@@ -43,6 +43,7 @@ import { StoryHost, readSave, clearSave } from './storyhost.js';   // STORY HOOK
 import { elementOf, shotAttach, shotMove, shotDetach, shotImpact, shotElement, Magic } from './magic.js';
 import { Parts, planParts } from './parts.js';   // PIECE 2: gates, shutters, hedges that move when their flag turns (docs/v2/ENGINE_API.md 15)
 import { PARTS_LIVE } from '../world/live.js';
+import { Stilled } from './stilled.js';   // PIECE 2: the stopped figures (docs/v2/ENGINE_API.md 15)
 import { LightsLayer } from './lights.js';   // PIECE 2: flames, lit mirrors, the amber rim, the wind; what a night remembers of them (docs/v2/ENGINE_API.md 15)
 import { Breakables } from './breakables.js';   // BREAK: jars, crates, barrels, their pieces and what drops out of them (docs/v2/ENGINE_API.md 13)
 import { Crossing } from './crossing.js';   // CROSSING: the bell crossing as a staged moment — ring, passage, reveal (docs/v2/ENGINE_API.md 12.3)
@@ -88,7 +89,7 @@ export default class V2Game extends Scene {
     try { globalThis.localStorage?.setItem('bn.v2.under', '1'); } catch { /* private mode */ }   // next launch boots with an alpha canvas
     this.story = typeof params?.story === 'function' ? params.story : null; this.ui = { dialog: null }; this.locked = false;
     this.area = null; this.W = null; this.sim = null; this.fx = null; this.cr = null; this.cast = null; this.hud = createBuiltinHud();
-    this.parts = new Parts(this); this.lights = new LightsLayer(this); this.brk = new Breakables(this); this._graceT = 0;   // BREAK: breakables + the coin count; _graceT = untouchable seconds after a save is restored
+    this.parts = new Parts(this); this.lights = new LightsLayer(this); this.still = new Stilled(this); this.brk = new Breakables(this); this._graceT = 0;   // BREAK: breakables + the coin count; _graceT = untouchable seconds after a save is restored
     this.people = new People(); this.anchors = new Anchors(); this.flags = new Set(); this.hidden = new Map(); this.lockOv = new Map(); this.storyFlag = null; this.worldFlags = {};
     this._use = false; this._ringTap = false; this._heroHid = false; this._occ = new Float32Array(0); this._occN = 0; this._caps = { skill: false, bell: false }; this._offT = 0; this._go = null; this.fadeA = 0; this.fadeTo = 0; this._flagFn = (n) => this.flag(n); this._useFn = () => { this._use = true; }; this._skyKey = ''; this._peopleN = 0;
     this.heroA = null; this.actors = []; this.pool = new Map(); this._ERef = null;
@@ -416,7 +417,7 @@ export default class V2Game extends Scene {
     const glr = this.glr, gl = glr.gl;
     if (this.fx) this.fx.clear();
     for (const m of this.envMeshes ?? []) { if (m.mesh.buf) { gl.deleteBuffer(m.mesh.buf); glr.stats.bufBytes -= m.mesh.data.byteLength; } const i = glr.meshList.indexOf(m.mesh); if (i >= 0) glr.meshList.splice(i, 1); }
-    this.envMeshes = null; this.sim = null; this._ERef = null; this.shotN = 0; this.brk.release(); this.parts.release(); this.lights.release();
+    this.envMeshes = null; this.sim = null; this._ERef = null; this.shotN = 0; this.brk.release(); this.parts.release(); this.lights.release(); this.still.release();
     for (const a of this.actors) this._free(a);
     this.actors.length = 0;
     this.people.release(this); this.anchors.list.length = 0; this.state.prompts = this.people.none;
@@ -435,6 +436,7 @@ export default class V2Game extends Scene {
     const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; cvs.push(c); return c; };
     this.urls = this.urls ?? new Set();
     // 1) world textures: v1 stone/wood files + env kit files, only the ones this area uses
+    this.lights.seed(area);   // PIECE 2: what this night remembers of candles, mirrors, hedges and the stopped - written into the area's rows, which the Sim reads once
     const plan = PARTS_LIVE ? planParts(area, this.worldFlags) : null;   // PIECE 2: the changing parts' meshes (and the textures they want)
     const need = [...new Set([...E.stats.textures, ...(plan?.tex ?? [])])].filter((n) => !(this.tex && this.tex[n]));
     const imgs = {}, jobs = [];
@@ -511,7 +513,7 @@ export default class V2Game extends Scene {
     // models: the hero, the enemy kinds this area spawns, the people who live here. What the new area does not use is freed first
     // (GPU memory stays bounded by one area). People get half-size textures: they stand in the background of a fight.
     const eModels = [...new Set(kinds.map((k) => KINDS[k].model))], sword = !glr.webgl2, weapons = [...(sword ? ['blade'] : []), ...new Set(kinds.map((k) => KINDS[k].weapon).filter(Boolean))];   // WebGL1 has no whip renderer: the box sword stays there
-    const pModels = People.models(area).filter((m) => m !== HERO_MODEL && !eModels.includes(m));
+    const pModels = [...new Set([...People.models(area), ...Stilled.models(area)])].filter((m) => m !== HERO_MODEL && !eModels.includes(m));
     this._dropModels(new Set([HERO_MODEL, ...eModels, ...pModels]), new Set(weapons));
     this.cx.mark(4);
     const cMods = [{ model: HERO_MODEL, hero: true }, ...eModels.map((m) => ({ model: m }))], cOpt = { texCap: this.perf.texCap, libWins: driveHero !== PLACEHOLDER_DRIVE_HERO }, pOpt = { texCap: Math.min(512, this.perf.texCap) };
@@ -537,7 +539,6 @@ export default class V2Game extends Scene {
     this.area = area; this.W = W; this.env.fog = W.fog;
     { const d = W.light.moonDir, l = hyp(d[0], d[1], d[2]) || 1; this.env.sunDir[0] = d[0] / l; this.env.sunDir[1] = d[1] / l; this.env.sunDir[2] = d[2] / l; }
     this.env.key = W.light.key ?? null; this.env.rimK = W.light.rimK ?? 1;   // WORLD-LOOK (light values only): the area's moon key and rim strength on characters (stage.light.key [r, g, b, darkSideRim] / .rimK; charr.js)
-    this.lights.seed(area);   // PIECE 2: what this night remembers of candles, mirrors, hedges and the stopped - written into the area's rows, which the Sim reads once
     this.sim = new Sim(W, this.brk.hook(this._hooks())); this.grown();
     this.lights.enter();
     this._enterAt(spawn, keep);
@@ -546,7 +547,7 @@ export default class V2Game extends Scene {
     if (this.shd) { for (const _ of this.shd.build(W, area.stage.parts, area.stage)) { await this.cx.breath(8); if (!this.glr) return; } }   // LIGHT: what takes a shadow here, the lamps, the things' own shadows
     this.parts.enter(plan);   // PIECE 2: the changing parts stand as their flags say
     this.brk.enter(area, this._quiet);   // BREAK: what was broken in this visit stays broken; the whole ones are baked into one buffer
-    this.people.build(this, area, groundAt); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
+    this.still.build(); this.people.build(this, area, groundAt); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
     { const B = W.boxes, V = []; for (let i = 0; i < B.length; i++) {   // what can hide the hero: walls and props (not floors, not the scene's own gate / person boxes)
         const b = B[i], P = b.part, m = P?.mesh; if (!b.solid || b.walk || b.gate || b.actor || b.brk !== undefined) continue;
         if (P ? P.t === 'blocker' || P.t === 'fence' && P.kind !== 'screen' || m === 'candles' || m === 'cemgate' : b.y1 - b.y0 > 700 && b.x1 - b.x0 < 100) continue;   // LOOK2: an unseen blocker, a railing, the bars of the cemetery gate hide nobody (his legs turned flat blue behind the thin rail at the great bell)
@@ -954,7 +955,7 @@ export default class V2Game extends Scene {
         else if (!sc.story && (name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown')) sc._bossNote(name, a, b);
         if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter
         if (name === 'summon') sc.mg.summon(a, b);   // FX3: a ghost the queen calls is seen rising out of its circle on the floor (magic.js summon)
-        if (sc.lights.n > 0) sc.lights.on(name, a, b);   // PIECE 2: a flame catches, a flame dies, the wind
+        if (name === 'stilled') sc.still.free(a.id); if (sc.lights.n > 0) sc.lights.on(name, a, b);   // PIECE 2: a flame catches, a flame dies, the wind
         if (sc.story) { sc.emit('play.' + name, playData(name, a, b, c, d));   // (PIECE 2: the events of PLAY_API 16 carry one plain object)
          
           const ph = name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown' ? sc.ch.phase(name, a, b) : null;   // STORY HOOK (DATA_FORMAT 6). CHAPTER: the flight and the return are staged in chapter.js, which raises flee / driven itself when the tear is over
@@ -1189,6 +1190,7 @@ export default class V2Game extends Scene {
     if (this.people.talking) { if (modal === 'dialog' || this.ui.dialog) this._talkT = 0; else if ((this._talkT += dt) > 0.5) this.people.talking = null; }
     // fires, embers, smoke, mist of the area (effects engine), culled off screen
     if (fx) this.anchors.tick(this, fx, fdt, this.vp, cam.tx, cam.tz);
+    this.still.tick(pdt);   // PIECE 2: the stopped hour
     this.lights.tick(fx ? fdt : dt, this.vp, cam.tx, cam.tz);   // PIECE 2
   }
   /**
@@ -1443,7 +1445,7 @@ export default class V2Game extends Scene {
         const bl = ac.rig.blend(k), K = ac.rig._k;
         ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz)); drawn++;
       }
-      if (pass === 0) { this.people.draw(this, cr, m, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }
+      if (pass === 0) { if (this.still.list.length > 0) this.still.draw(cr, m); this.people.draw(this, cr, m, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }
     }
     this.c3.drawn = drawn; this.c3.culled = culled;
   }
@@ -1548,7 +1550,7 @@ export default class V2Game extends Scene {
       world: { tris: Math.round(this.envStat.tris), draws: this.envStat.draws, chunks: this.envStat.chunks, texBytes: G?.stats.texBytes ?? 0, flatPropsDropped: this.area?.flatProps.length ?? 0 },
       chars: cr ? { draws: this.c3.draws, tris: Math.round(this.c3.tris), drawn: this.c3.drawn, culled: this.c3.culled, texBytes: cr.stats.texBytes, bufBytes: cr.stats.bufBytes, models: cast ? [...cast.assets.keys()] : [], weapons: cast ? [...cast.weapons.keys()] : [], clips: cast?.lib ? Object.keys(cast.lib.clips).length : 0, libError: cast?.libError ?? null, actors: this.actors.length, heroClip: this.heroA?.anim.cur?.name ?? '' } : null,
       fx: fx ? { tier: fx.tier, post: fx.postOn, bytes: fx.gpuBytes, particles: fx.particles.drawn ?? 0, lights: fx.lights.count } : null,
-      parts: { ...this.parts.stat },
+      parts: { ...this.parts.stat }, lit: { ...this.lights.stat }, stilled: { ...this.still.stat },
       breakables: { ...this.brk.stat, peak: this.brk.shPeak, coins: this.brk.coins }, res: this.res.info(), area: this.area?.id ?? '', people: { n: this.people.list.length, drawn: this.people.drawn ?? 0, spots: this.people.spots.length }, anchors: { n: this.anchors.list.length, live: this.anchors.live, lit: this.anchors.lit },
       mode: this.mode, hud: this.hudKind, resK: this.perf.resK, everyFrame: this.everyFrame, perfSaved: this.perf.saved, loadMs: this.loadMs ?? 0, cross: this.cx ? this.cx.info() : null,
       canvases: (this._canvases?.length ?? 0) + (G ? 1 : 0) + (this.layer.hud ? 1 : 0), assets: this.assetList(),

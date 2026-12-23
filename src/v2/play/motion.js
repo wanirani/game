@@ -192,6 +192,25 @@ function pinLegs(rig) {   // 떠다니는 적: 다리 뼈를 쉬는 자세로 �
   for (const b of LEGS) { const j = rig.key.get(b); if (j != null) for (let c = 0; c < 4; c++) rig.R[j * 4 + c] = rig.restR[j * 4 + c]; }
   rig.pose();
 }
+/**
+ * PIECE 2: gowns that hang from the hips (the bride, the dead of the convent). Both legs swing TOGETHER, so the skirt moves like one bell and never splits: it trails when she glides, swings on when she stops,
+ * and turns after her (`lag` s behind the chest). swing = degrees at full pace, side = degrees when she drifts sideways. The queen and the grave ghost are not in here: they stay as they are
+ */
+const GOWN = { elsebeth: { lag: 0.2, swing: 13, side: 7 }, elsebeth_old: { lag: 0.2, swing: 13, side: 7 }, ghost_nun: { lag: 0.12, swing: 17, side: 8 } };
+function gown(ch, e, S, G, D, dt) {
+  const rig = ch.rig, a = Math.atan2(ch.dz, ch.dx); let g = S.gw;
+  if (g === null) g = S.gw = { a: a + 0.001, x: e.x + 0.001, z: e.z + 0.001, p: 0.001, pv: 0.001, s: 0.001, sv: 0.001, vf: 0.001, vl: 0.001 };
+  if (dt > 0) {
+    const h = dt > 0.034 ? 0.034 : dt, vx = (e.x - g.x) / dt, vz = (e.z - g.z) / dt; let f = vx * ch.dx + vz * ch.dz, l = vz * ch.dx - vx * ch.dz; g.x = e.x; g.z = e.z; const m = (D.speed || 70) * 1.6; if (vx * vx + vz * vz > 360000) f = l = 0; f = f > m ? m : f < -m ? -m : f; l = l > m ? m : l < -m ? -m : l; g.vf += (f - g.vf) * Math.min(1, h * 9); g.vl += (l - g.vl) * Math.min(1, h * 9);
+    const sp = D.speed || 70, tp = G.swing * g.vf / sp, ts = G.side * g.vl / sp; g.pv += ((tp - g.p) * 46 - g.pv * 7) * h; g.p += g.pv * h; g.sv += ((ts - g.s) * 46 - g.sv * 7) * h; g.s += g.sv * h; g.p = g.p > 24 ? 24 : g.p < -20 ? -20 : g.p; g.s = g.s > 14 ? 14 : g.s < -14 ? -14 : g.s;
+    let d = a - g.a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; g.a += d * (1 - Math.exp(-h / G.lag * 1.6));
+  }
+  let y = (a - g.a) * 57.2958; while (y > 180) y -= 360; while (y < -180) y += 360; y = y > 38 ? 38 : y < -38 ? -38 : y;
+  if (Math.abs(y) > 0.4) { PB.deg = -y; pitchBoneS(rig, 'hips', 1); rig.poseW(); PB.deg = y * 0.6; pitchBoneS(rig, 'spine', 1); PB.deg = y * 0.4; pitchBoneS(rig, 'spine2', 1); bendFlush(rig); }
+  for (let i = 0; i < 8; i++) { const j = rig.key.get(LEGS[i]); if (j != null) for (let c = 0; c < 4; c++) rig.R[j * 4 + c] = rig.restR[j * 4 + c]; }
+  if (Math.abs(g.p) > 0.2 || Math.abs(g.s) > 0.2) { rig.poseW(); for (let i = 0; i < 2; i++) { PB.deg = g.p; pitchBoneS(rig, LEGS[i], 0); } rig.poseW(); for (let i = 0; i < 2; i++) { PB.deg = -g.s; pitchBoneS(rig, LEGS[i], 2); } }
+  rig.pose();
+}
 const _q = [0, 0, 0, 1], _a = [0, 0, 0, 1], _b = [0, 0, 0, 1], _c = [0, 0, 0, 1], _p = [0, 0, 0, 1], _r = [0, 0, 0, 1];
 /**
  * 뼈 하나를 모델 공간의 축으로 deg 만큼 더 돌린다. axis 0 = 옆 축(X: + 는 앞으로 숙임), 1 = 세로 축(Y: + 는 왼쪽으로 돌림), 2 = 앞 축(Z: + 는 오른쪽으로 기울임).
@@ -230,7 +249,7 @@ const pick = (C, a, b, c, d) => (a && C[a] ? a : b && C[b] ? b : c && C[c] ? c :
 // layout for good. Fields that came into being one by one as the fight needed them gave four layouts at once; the engine then threw the fast code away and boxed every number it read.
 const settle = (o) => { for (const k in o) if (typeof o[k] === 'number') { const v = o[k]; o[k] = 0.5; o[k] = v; } return o; };
 const heroPm = (ch) => settle({ turnDir: 0, landC: -1, wasDead: false, prev: '', prev0: '', ang: Math.atan2(ch.dz, ch.dx), angV: 0, ready: 0, lean: 0, coil: 0, look: 0, b: null });
-const actorPm = (e) => settle({ turnDir: 0, init: false, pitch: NaN, bow: 0, gx: NaN, gz: 0, gp: 0, g0: 0, rev: 0, b: null });
+const actorPm = (e) => settle({ kn: 0.001, up: 0.001, face: 0.001, gw: null, turnDir: 0, init: false, pitch: NaN, bow: 0, gx: NaN, gz: 0, gp: 0, g0: 0, rev: 0, b: null });
 /** PERF: the tables of the walk and the run (measured on the skeleton, 5 to 14 ms each the first time) are made while the area loads, not with the first step. ch = the hero, foes = the area's enemies, bodies = model name -> loaded body */
 export function warmMotion(ch, foes, bodies) {
   if (ch && attach(ch.asset, true)) for (const k of ['run', 'walk']) { const c = ch.asset.clips[k]; if (c) gaitWarp(ch, c); }
@@ -393,24 +412,28 @@ export function driveActor(ch, e, dt) {
   if (e.state !== 'dead' && !e.dead) { TG.x = e.dirX; TG.z = e.dirZ; turn(ch, S, dt, atk ? 24 : 13, 22); }
   let name = null, o = PO(0.14);   // (PO 는 하나를 돌려 쓴다 — 마지막에 부른 값이 남는다)
   if (e.state === 'dead' || e.dead) { name = pick(C, K.death, 'death'); if (name && !C[name].loop) o = PO(0.08, Math.min(Math.max(0, D.dieT - e.dying) * Math.max(1.25, (C[name].duration - 0.05) / Math.max(0.55, D.dieT - 0.75)) + 0.02, C[name].duration - 0.02)); }
+  else if (e.kneel > 0 && K.kneel && C[K.kneel] && C[K.kneel].own) { name = K.kneel; o = PO(0.18, Math.min(C[name].duration - 0.02, e.kneelT ?? 0)); S.up = 1.15; }   // PIECE 2: she has a kneel of her own: down once, then still (and up again by K.rise)
   else if (e.kneel > 0) { name = pick(C, K.kneel, K.stagger, K.hurt); if (name && !C[name].loop) o = PO(0.3, Math.min(C[name].duration - 0.05, 1.15 + 0.18 * Math.sin((e.t ?? 0) * 1.4))); }   // 무릎 꿇음: 머리를 감싼 자세로 숨만 쉰다
   else if (e.anim === 'buried' || e.state === 'rise') { name = pick(C, K.rise, 'rise'); if (name) o = PO(e.anim === 'buried' ? 0 : 0.1, e.anim === 'buried' ? 0.02 : Math.min(0.02 + e.stateT * (C[name].duration / (D.riseT ?? 1.25)), C[name].duration - 0.02)); }
   else if (e.state === 'stagger') { name = pick(C, e.staggerSide < 0 ? (K._staggerR ??= K.stagger + '_r') : null, K.stagger, K.hurt); if (name && !C[name].loop) o = PO(0.06, Math.min(0.02 + e.animT * 1.15, C[name].duration - 0.02)); }
   else if (e.anim === 'hurt') { name = pick(C, K.hurt); if (name && !C[name].loop) o = PO(0.04, 0.02 + e.animT * 1.3); }
   else if (atk) { name = pick(C, atk.clip); if (name) { if (C[name].loop) o = PO(0.08, null, e.phase === 'strike' ? 1.7 : 1.2); else { WM.t = e.stateT; warpAttackPO(C[name], atk); o = POT(0.07); } } }
   else if (e.anim === 'walk') { name = pick(C, K.walk); if (name && D.stride && !D.floats && !D.fly) { const c = C[name]; if (c._offR == null) footOff(c); walkPhase(ch, e, S, c, dt); o = POT(0.16); } }   // (적의 걸음은 stride 를 뼈대에서 재서 맞춰 두었다 — 표를 쓰지 않는다)
+  if (S.up > 0.01 && !(e.kneel > 0)) { S.up -= dt; if (name === null || name === K.walk) { if (K.rise && C[K.rise] && C[K.rise].own && e.state !== 'dead') { name = K.rise; o = PO(0.12, Math.max(0, C[name].duration - 0.02 - Math.max(0, S.up) * (C[name].duration / 1.15))); } } else S.up = 0.001; }
   if (!name) name = pick(C, K.idle, 'idle', 'run') ?? Object.keys(C)[0];
   A.play(name, o);
   if (!S.init) { S.init = true; if (!A.ext) A.t = (e.id * 0.37) % (C[name].duration || 1); }   // 떼로 나올 때 같은 박자로 움직이지 않게
   A.update(dt);
   // 숙임: 나는 것(박쥐)은 몸을 앞으로 숙여 날고 내리꽂을 때 더 숙인다. 떠다니는 것은 움직이는 만큼 숙여 자락이 뒤로 흐른다. (골반 뼈를 돌린다 → 장면은 ch.place 그대로)
-  const strike = atk && e.phase === 'strike', want = D.pitch ? D.pitch + (strike ? 24 : 0) : D.floats ? (e.kneel > 0 ? 52 : strike ? (atk.pulse ? 6 : 20) : 12 * clamp((e.moved ?? 0) / (D.speed || 60), 0, 1)) : 0;
+  const strike = atk && e.phase === 'strike', want = D.pitch ? D.pitch + (strike ? 24 : 0) : D.floats ? (e.kneel > 0 ? (S.up > 1 ? 0 : 52) : strike ? (atk.pulse ? 6 : 20) : 12 * clamp((e.moved ?? 0) / (D.speed || 60), 0, 1)) : 0;
   if (S.pitch !== S.pitch) S.pitch = want; S.pitch += (want - S.pitch) * Math.min(1, dt * 7);
   if (S.pitch > 0.5 && e.state !== 'dead') { PB.deg = S.pitch; pitchBoneS(ch.rig, 'hips', 0); }
-  S.bow += ((e.kneel > 0 && e.state !== 'dead' ? 1 : 0) - S.bow) * Math.min(1, dt * 5);   // 무릎 꿇음: 윗몸을 깊이 숙인다 (자락은 그대로 드리운 채)
+  S.bow += ((e.kneel > 0 && S.up < 1 && e.state !== 'dead' ? 1 : 0) - S.bow) * Math.min(1, dt * 5);   // 무릎 꿇음: 윗몸을 깊이 숙인다 (자락은 그대로 드리운 채)
   if (S.bow > 0.02) { pitchBone(ch.rig, 'spine', 24 * S.bow); pitchBone(ch.rig, 'spine2', 20 * S.bow); pitchBone(ch.rig, 'neck', 12 * S.bow); }
   if (D.floats || D.fly) bendFlush(ch.rig);
-  if (D.floats) pinLegs(ch.rig); else if (D.fly) { if (S.pitch > 0.5 && e.state !== 'dead') ch.rig.pose(); } else actorBody(ch, e, S, D, atk, dt);
+  if (D.floats) { const G = GOWN[D.model]; if (G !== undefined) gown(ch, e, S, G, D, dt); else pinLegs(ch.rig); } else if (D.fly) { if (S.pitch > 0.5 && e.state !== 'dead') ch.rig.pose(); } else actorBody(ch, e, S, D, atk, dt);
+  // PIECE 2: the face that flashes at a wind-up (the maid of glass): full for 0.15 s, then a glow that rises to the strike (cast.js draws it)
+  if (ch.glow) { const w = atk && e.phase === 'windup' ? (e.stateT < 0.15 ? 1 : 0.22 + 0.5 * clamp((e.stateT - 0.15) / Math.max(0.05, atk.windup - 0.15), 0, 1)) : 0; S.face += (w - S.face) * Math.min(1, dt * (w > S.face ? 40 : 12)); ch.faceK = S.face > 0.01 ? S.face : 0; }
   // 비침: 유령의 흐림 · 또렷함을 장면의 그리기 옵션에 바로 적는다 (장면이 e.alpha 를 스스로 읽으면 그 값이 이긴다 — 같은 값이다)
   if (ch.opt && (D.fade != null || D.boss)) ch.opt.alpha = e.state === 'dead' ? 1 : clamp(e.alpha ?? 1, 0.05, 1);
 }

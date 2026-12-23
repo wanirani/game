@@ -15,3 +15,5 @@ assets/v2/char3d/elsebeth.glb   # CAST-A
 assets/v2/char3d/elsebeth_old.glb   # CAST-A
 assets/v2/char3d/nun_young.glb   # CAST-A
 assets/v2/char3d/camilla.glb   # CAST-A
+assets/v2/char3d/w_thorn_whip.glb   # CAST-A
+assets/v2/char3d/w_gold_cup.glb   # CAST-A

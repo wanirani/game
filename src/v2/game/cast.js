@@ -30,6 +30,25 @@ export const GRIPS = {
   w_crystal_staff: { pos: [0, 7, 3], rotX: 100, rotY: 0, rotZ: 0, base: 60, tip: 100 },
   w_grave_spade: { pos: [0, 9, 4], rotX: -80, rotY: 0, rotZ: 0, base: 90, tip: 142 },
 };
+GRIPS.w_thorn_whip = { pos: [0, 7, 3], rotX: -60, rotY: 0, rotZ: 0, base: 0, tip: 21 };   // PIECE 2: the bride's whip handle: +Y = the end the thorns leave from (a lash drawn by the effects begins at weaponPoint(21)), the rose is its butt
+/**
+ * PIECE 2 (CAST-A): what a body always carries, whoever puts it into the scene (a row of KINDS needs no `weapon` for it). R = in the right hand like any weapon · L = in the left hand, kept upright: a cup does not
+ * spill while the arm goes up and down; the clips in TIP turn it over (seconds, degrees) · face = her face lights up at a wind-up: the middle of it and its half size (m)
+ */
+export const CARRIES = {
+  elsebeth: { R: 'w_thorn_whip', L: 'w_gold_cup' }, elsebeth_old: { R: 'w_thorn_whip', L: 'w_gold_cup' },
+  mirror_maid: { face: [0, 1.478, 0.075, 0.052, 0.084] },
+};
+const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };
+const FACE_TINT = [0.62, 0.9, 1];
+/** the triangles of a face as a small model of their own (same bones), lit from within when it flashes */
+function faceModel(model, f) {
+  const P = model.prims[0], ok = (i) => Math.abs(P.pos[i * 3] - f[0]) < f[3] && Math.abs(P.pos[i * 3 + 1] - f[1]) < f[4] && P.pos[i * 3 + 2] > f[2] - 0.05 && P.nrm[i * 3 + 2] > 0.1, idx = [];
+  for (let t = 0; t < P.idx.length; t += 3) if (ok(P.idx[t]) && ok(P.idx[t + 1]) && ok(P.idx[t + 2])) idx.push(P.idx[t], P.idx[t + 1], P.idx[t + 2]);
+  const used = [...new Set(idx)], at = new Map(used.map((v, i) => [v, i])), take = (A, n, T) => { const o = new T(used.length * n); used.forEach((v, i) => { for (let k = 0; k < n; k++) o[i * n + k] = A[v * n + k]; }); return o; };
+  const pos = take(P.pos, 3, Float32Array), nrm = take(P.nrm, 3, Float32Array); for (let i = 0; i < pos.length; i++) pos[i] += nrm[i] * 0.003;
+  return { prims: [{ pos, nrm, uv: null, joints: take(P.joints, 4, Uint8Array), weights: take(P.weights, 4, Float32Array), idx: Uint16Array.from(idx, (v) => at.get(v)), image: -1, color: [1, 1, 1] }], bitmaps: [] };
+}
 /** aliases for old state names used by the placeholder driveActor (only added when no clip of that name exists) */
 const ALIAS = { attack: 'atk2_fore', cast: 'cast_quick', hurt: 'hit_light', death: 'death_back', dash: 'roll', fall: 'air' };
 
@@ -66,6 +85,8 @@ export class Actor3D {
     this._pm = null; this._bd = null; this._pp = null; this._cr = 0.001; this._cx = 0.001; this._cy = 0.001; this._cz = 0.001; this.warnH = new Int32Array(8); this.warnN = 0; this.warnAtk = null; this.floatY = 0.5; this.floatY = 0; this.shK = 0.5; this.shK = 0;
     for (const o of [this.opt, this.wopt]) for (const k in o) if (typeof o[k] === 'number' && k !== 'cull') { const v = o[k]; o[k] = 0.5; o[k] = v; }
     for (const k of ['dx', 'dz', 'kbT', 'kbSp', 'hitAge', 'dieAge', 'dieHold', 'accDt', 'stride']) { const v = this[k]; this[k] = 0.5; this[k] = v; }
+    this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.gopt = null; this.faceK = 0.5; this.faceK = 0;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)
+    if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
     this.anim.play(asset.clips.idle ? 'idle' : Object.keys(asset.clips)[0], { fade: 0 }); this.anim.update(0);
   }
   /** world matrix for the play world (x right, y up, z into the screen); the model's +Z looks along (dx,dz) */
@@ -84,6 +105,15 @@ export class Actor3D {
     mul4(b, this._g, this._t);
     return mul4(M, this._t, this.WM);
   }
+  /** the left hand's thing: at the fist, upright in the body's own space, turned over by the clips of TIP (after place()) -> its world matrix */
+  offMatrix(M = this.M) {
+    if (this._handL === undefined) this._handL = this.rig.boneWorld('handL') ?? null; const b = this._handL; if (!b) return null;
+    const l = Math.sqrt(b[4] * b[4] + b[5] * b[5] + b[6] * b[6]) || 1, q = 0.078 / l, t = this._t, cl = this.anim.cur, T = cl ? TIP[cl.name] : undefined; let a = 0;
+    if (T !== undefined) { const u = this.anim.t; for (let i = 0; i < T.length; i += 2) { if (u < T[i]) { const p = i ? T[i - 1] : 0, w = i ? (u - T[i - 2]) / (T[i] - T[i - 2]) : 0; a = p + (T[i + 1] - p) * w; break; } } a *= 0.0174533; }
+    const c = Math.cos(a) * 0.01, s = Math.sin(a) * 0.01;   // (cm -> m; turned over towards her left)
+    t[0] = c; t[1] = -s; t[2] = 0; t[3] = 0; t[4] = s; t[5] = c; t[6] = 0; t[7] = 0; t[8] = 0; t[9] = 0; t[10] = 0.01; t[11] = 0; t[12] = b[12] + b[4] * q; t[13] = b[13] + b[5] * q; t[14] = b[14] + b[6] * q; t[15] = 1;
+    return mul4(M, t, this.offM);
+  }
   /** world position of a point `cm` along the weapon's +Y axis (after weaponMatrix()) -> out[0..2] */
   weaponPoint(cm, out) { const W = this.WM; out[0] = W[4] * cm + W[12]; out[1] = W[5] * cm + W[13]; out[2] = W[6] * cm + W[14]; return out; }
   draw(cr, M = this.M) {
@@ -92,12 +122,23 @@ export class Actor3D {
       const W = this.weaponMatrix(M);
       if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.weapon, null, W, b); }
     }
+    if (this.off) { const W = this.offMatrix(M); if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.off, null, W, b); } }
+    if (this.glow && this.faceK > 0.02 && this.opt.dis === 0) { const g = this.gopt, k = this.faceK * this.opt.alpha; g.tint[0] = FACE_TINT[0]; g.tint[1] = FACE_TINT[1]; g.tint[2] = FACE_TINT[2]; g.alpha = k > 1 ? 1 : k; cr.draw(this.glow, this.rig.jm, M, g); }
   }
 }
 
 export class Cast {
   /** cr: CharRenderer of the scene */
-  constructor(cr) { this.cr = cr; this.assets = new Map(); this.weapons = new Map(); this.lib = null; this.libError = null; this.urls = []; }
+  constructor(cr) { this.cr = cr; this.assets = new Map(); this.weapons = new Map(); this.lib = null; this.libError = null; this.urls = []; this.glows = new Map(); this.props = new Map(); }
+  /** PIECE 2: what the bodies of CARRIES hold and their lit faces belong to the bodies, not to the area's list of weapons: they come with a body and go when the scene has dropped it (looked after at every load) */
+  _sweep() {
+    for (const [id, g] of [...this.glows]) if (!this.assets.has(id)) { this.cr.remove(g); this.glows.delete(id); }
+    for (const [w, p] of [...this.props]) { let used = p.wait > 0; for (const id of this.assets.keys()) if (CARRIES[id]?.R === w || CARRIES[id]?.L === w) used = true; if (!used) { if (p.gpu) this.cr.remove(p.gpu); this.props.delete(w); } }
+  }
+  async _prop(w, texCap) {
+    let p = this.props.get(w); if (!p) { this.props.set(w, p = { id: w, gpu: null, grip: GRIPS[w] ?? GRIPS.blade, wait: 0, job: null }); p.job = loadGLB(CHAR_DIR + w + '.glb').then((m) => { this.urls.push(CHAR_DIR + w + '.glb'); p.gpu = this.cr.add(m, { maxTex: Math.min(512, texCap) }); }, (e) => console.warn('[v2g] a thing in the hand failed to load:', w, String(e?.message ?? e))); }
+    p.wait++; await p.job; p.wait--;
+  }
   /**
    * models: [{ model, hero? }], weapons: [id] ('blade' = built-in box sword). opts: { texCap, libWins(hero) }
    * Throws when a character model cannot be loaded (the scene shows the error; there is no flat fallback).
@@ -105,7 +146,7 @@ export class Cast {
   async load(models, weapons, opts = {}) {
     const texCap = opts.texCap ?? 1024;
     const libP = this.lib ? Promise.resolve(this.lib) : loadAnimLib(CHAR_DIR + 'clips/index.json', { groups: LIB_GROUPS }).then((l) => { this.urls.push(CHAR_DIR + 'clips/index.json', ...l.files); return l; }, (e) => { this.libError = String(e?.message ?? e); console.warn('[v2g] clip library failed to load; falling back to built-in clips:', this.libError); return null; });
-    const need = models.filter((m) => !this.assets.has(m.model));
+    this._sweep(); const need = models.filter((m) => !this.assets.has(m.model)); await Promise.all(need.flatMap((m) => [CARRIES[m.model]?.R, CARRIES[m.model]?.L]).filter(Boolean).map((w) => this._prop(w, texCap)));
     const [lib, loaded] = await Promise.all([libP, Promise.all(need.map((m) => loadGLB(CHAR_DIR + m.model + '.glb')))]);
     this.lib = lib;
     need.forEach((m, i) => {
@@ -115,8 +156,9 @@ export class Cast {
       else if (lib) Object.assign(clips, lib.clips); else Object.assign(clips, hand);
       if (!m.hero) Object.assign(clips, bodyClips(m.model, rig, model, clips));   // PIECE 2: the motions that belong to this body alone
       for (const a of Object.keys(ALIAS)) if (!clips[a] && clips[ALIAS[a]]) clips[a] = clips[ALIAS[a]];
-      const gpu = this.cr.add(model, { maxTex: texCap });
-      this.assets.set(m.model, { id: m.model, model, clips, gpu, height: rig.maxY - rig.minY, joints: model.stats?.joints ?? 0, tris: gpu.tris });
+      const CY = CARRIES[m.model], fm = CY?.face ? faceModel(model, CY.face) : null;
+      const gpu = this.cr.add(model, { maxTex: texCap }), glow = fm ? this.cr.add(fm, { mip: false }) : null; if (glow) this.glows.set(m.model, glow);
+      this.assets.set(m.model, { glow, id: m.model, model, clips, gpu, height: rig.maxY - rig.minY, joints: model.stats?.joints ?? 0, tris: gpu.tris });
     });
     const wl = weapons.filter((w) => w && !this.weapons.has(w));
     const wm = await Promise.all(wl.map((w) => (w === 'blade' ? Promise.resolve(boxModel(BLADE)) : loadGLB(CHAR_DIR + w + '.glb').catch((e) => { console.warn('[v2g] weapon model failed to load:', w, String(e?.message ?? e)); return null; }))));
@@ -127,5 +169,8 @@ export class Cast {
       this.weapons.set(w, { id: w, gpu, grip: GRIPS[w] ?? GRIPS.blade, tris: gpu.tris });
     });
   }
-  actor(modelId, weaponId, o) { const a = this.assets.get(modelId); if (!a) return null; return new Actor3D(a, weaponId ? this.weapons.get(weaponId) ?? null : null, o); }
+  actor(modelId, weaponId, o) {
+    const a = this.assets.get(modelId); if (!a) return null; const C = CARRIES[modelId], R = weaponId ? this.weapons.get(weaponId) : C?.R ? this.props.get(C.R) : null;
+    return new Actor3D(a, R?.gpu ? R : null, C?.L ? { ...o, off: this.props.get(C.L)?.gpu ?? null, grip: weaponId ? o?.grip : undefined } : o);
+  }
 }

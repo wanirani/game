@@ -10,6 +10,9 @@ import { AI, kindOf, kindId, rnd } from './enemies.js';
 import { atkOf, difficulty } from './difficulty.js';   // BALANCE: the choice of difficulty - a blow is taken from its table when it begins (startAttack), the number that may strike at once in mayAttack
 import { initBreakables, tickPickups, breakHits, breakCircle, rollBreaks, seedBreak } from './breakables.js';   // BREAK: jars, crates, barrels and what drops out of them (docs/v2/PLAY_API.md 13)
 import { initLights, tickLights, tickStand, aimLight, castLight, ringStill, passHits } from './lightables.js';   // PIECE 2: candles, mirrors, thorns, stands, the wind, the stopped (docs/v2/PLAY_API.md 16)
+import { initMarks, clearMarks, tickMarks } from './bosskit.js';   // PIECE 2: circles on the floor away from the one who laid them (docs/v2/PLAY_API.md 17)
+import { initBride, glasses } from './bride.js';   // PIECE 2: Elsebeth's record (sim.br)
+const NO_OPTS = Object.freeze({});
 
 export { TUNE };
 const sgn = (v) => (v < 0 ? -1 : 1);
@@ -38,8 +41,8 @@ export class Sim {
    *   옛 이름: hit(e,dmg,mv,x,y,z,info) kill(e) heroHurt(dmg,pit) shake(px) sfx(name) spark(x,y,z,kind) number(x,y,z,text,color) done()
    *   새 이름: step swing attack parry guard guardUp land roll jump tell enemySwing cast shot lock wake whiff stagger + event(name, …)
    */
-  constructor(W, hooks = {}) {
-    this.W = W; this.hooks = hooks; this.w = bindWorld(W); this.deaths = 0;
+  constructor(W, hooks = {}, opts = NO_OPTS) {   // opts (PIECE 2): { bind: true } = the bride binds the hunter at 15 % (only when the scene can swap the hero)
+    this.opts = opts ?? NO_OPTS; this.W = W; this.hooks = hooks; this.w = bindWorld(W); this.deaths = 0;
     this.qx = 0.5; this.qz = 0.5; this.qy = 0.5; this.g = 0.5; this.ex = 0.5; this.ez = 0.5; this._sx = 0.5; this._sz = 0.5; this._sv = 0.5; this._tx = 0.5; this._tz = 0.5; this._tr = 0.5; this._hx = 0.5; this._hz = 0.5; this._sc = 0.5;   // 숫자를 주고받는 칸 (인자 · 반환값으로 실수를 넘기면 상자가 생긴다 — collide.js groundAtS)
     this._cg = typeof W.groundAt === 'function'; this._cm = typeof W.moveXZ === 'function'; this._cs = typeof W.sectionAt === 'function'; this._ra = 0.5;
     this.cmx = 0.5; this.cmz = 0.5; this.cstep = 0.5; this.cpit = 0.5; this.cx = 0.5; this.cz = 0.5; this.cax = 0.5; this.caz = 0.5; this.cg = 0.5; this.cdrop = 0; this._bx = 0.5; this._bz = 0.5; this.carryN = 0; this.carryMax = 0.5; this.carryMax = 0; this.cway = 0; this.cwx = 0.5; this.cwz = 0.5;   // HOPFIX: the numbers of the carry (collide.js carryS) go through fields too · carryN = ticks a body was carried, carryMax = the largest carry of one tick (px) - for the tools · cway = 1: the hero is on his way to (cwx, cwz), past a second solid (H1)
@@ -50,7 +53,7 @@ export class Sim {
     this.caps = { charge: true, skill: true, bell: true, boss: true, heal: true, rest: true };   // 장면이 무엇을 쓸 수 있는지 묻는 자리
     // PIECE 2 (PLAY_API 16): the whip's hundred-year temper and the cells of resonance (setGrowth) · Sera's level (setCaller) · what the running call was aimed at · waves that wait
     this.temper = 1; this.resoTop = TUNE.resoCells; this.callLv = 1; this.waveN = 0; this.wv = { group: null, t: 0.5, secs: 0.5 }; this.wv.t = 0; this.wv.secs = 0;
-    initLights(this);
+    initLights(this); initMarks(this); initBride(this);
     this.reset();
   }
   /** 땅 높이: this.qx, this.qz 아래 · this.qy 이하에서 가장 높은 걷는 면 → this.g */
@@ -72,7 +75,7 @@ export class Sim {
     settle(this._probe);
     this.enemies = [];
     for (const s of W.spawns ?? []) this.addEnemy(s);
-    this.shots = [];
+    this.shots = []; clearMarks(this);
     initBreakables(this);   // BREAK: W.breakables -> this.breakables (+ their collision boxes) and the pickup pool this.pickups
     this.section = this.w.section(this.hero.x, this.hero.z)?.id ?? this.section ?? 'street';
   }
@@ -105,11 +108,11 @@ export class Sim {
   respawnAt(x, z, y) { if (x == null) { this.rest = null; return; } this.qx = x; this.qz = z; this.qy = (y ?? 1e9); this._gq(); this.rest = { x, z, y: this.g > -1e9 ? this.g : y ?? 0 }; }
   _revive() {
     const R = this.rest, old = this.hero, h = this._newHero(R.x, R.y, R.z); h.reso = 0; h.resoMax = old.resoMax; h.hpMax = old.hpMax; h.hp = h.hpMax; h.ifr = 1.2;
-    this.hero = h; this.shots.length = 0; this.lights.length = 0; this.stop = 0; this._aimL = null; this.wv.group = null; this.wv.t = 0;
+    this.hero = h; this.shots.length = 0; this.lights.length = 0; this.stop = 0; this._aimL = null; this.wv.group = null; this.wv.t = 0; if (this.markN > 0) clearMarks(this);
     for (const e of this.enemies) {
       if (e.dead || e.state === 'dead') continue;
       e.state = 'idle'; e.active = false; e.atk = null; e.phase = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.heat = 0; e.gritT = 0; e.kx = e.kz = 0; e.pullT = 0; e.cd = 0.6; e.x = e.homeX; e.z = e.homeZ; e.detourT = 0;
-      if (e.def.boss) { e.hp = e.hpMax; e.bphase = 1; e.kneel = 0; e.fled = false; e.solid = true; e.alpha = 1; e.poiseHp = 0; e.staggerK = 0; }
+      if (e.def.boss) { e.hp = e.hpMax; e.bphase = 1; e.kneel = 0; e.fled = false; e.solid = true; e.alpha = 1; e.poiseHp = 0; e.staggerK = 0; if (e.def.top !== undefined) e.def.top(this, e); }
       if (e.def.fade != null) { e.solid = false; e.alpha = e.def.fade; }
       if (e.def.step) { e.solid = true; e.alpha = 1; e.stepN = 0; } e.hid = false; e.flash = 0; e.waveGo = false; e.comeT = 0; if (e.sp.wave > 0) { if (e.wave > 0) this.waveN--; this._park(e); }   // PIECE 2: the waves come in their order again
       if (!e.def.fly && !e.def.floats) { this.qx = e.x; this.qz = e.z; this.qy = e.y + 400; this._gq(); if (this.g > -1e9) e.y = e.gy = this.g; }
@@ -132,7 +135,7 @@ export class Sim {
     e._px = e.x; e._py = gy; e._pz = e.z; e._gy = gy; e._sec = undefined; e._a3 = null; e._mk = undefined; e._g3 = 0; e._cs = 0; e._c0 = -1; e._c1 = -1; e._c2 = -1; e._cl = -1;
     e.sight = s.sight ?? D.sight; e.wakeBy = s.wake ?? null;
     e.sp = s; e.wr = s.group != null ? TUNE.waves[s.group] ?? NO_WAVE : NO_WAVE; if (s.wave > 0 && !s.active) this._park(e);   // PIECE 2: he waits for his turn (_waves)
-    if (D.boss) { e.bphase = s.phase ?? 1; e.poiseMax = D.poiseMax ?? 0; }
+    if (D.boss) { e.bphase = s.phase ?? 1; e.poiseMax = D.poiseMax ?? 0; if (D.top !== undefined) D.top(this, e); }
     { let fx = s.face ? s.face[0] : this.W.start.x - s.x, fz = s.face ? s.face[1] : this.W.start.z - s.z;   // 보는 쪽: 지역이 정한 쪽, 없으면 영웅이 들어오는 쪽에서 자리마다 다르게 튼 쪽
       // 자리마다 ±70° (자리 좌표로 정한다 - 난수 흐름은 건드리지 않는다). 모두가 들어오는 쪽만 보고 서 있으면 줄 세운 것처럼 보였다(소유자, 2026-11-18).
       // 앞쪽 시야가 ±105° 라 들어오는 쪽은 여전히 누구에게나 보인다. 보스와 지역이 방향을 정한 적은 그대로.
@@ -230,12 +233,14 @@ export class Sim {
       return;
     }
     this.time += dt; this._tick = (this._tick + 1) | 0; this.ldt = dt;
+    if (this.br.held === 1) { this.hero.ifr = Math.max(this.hero.ifr, 0.2); this._hero(dt, NOINP); } else   // PIECE 2: bound by her thorns - held, not hurt
     this._hero(dt, inp);
     if (this.lights.length) this._lights(dt);
     if (this.lightN > 0) tickLights(this, dt);   // PIECE 2: candles, wind, the stopped
     if (this.waveN > 0 || this.wv.t > 0) this._waves(dt);
     // HOPFIX: every enemy that walks or floats is taken out of a solid it is in after its turn (_carry) - not one that flies, one that is not in this night (the fled queen) or one still asleep
     { const E = this.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead) continue; this._bx = e.x; this._bz = e.z; this._enemy(e, dt); if (!e.dead && !e.def.fly && !e.fled && (e.active || e.state === 'dead')) this._carry(e, dt, 0); } }
+    if (this.markN > 0) tickMarks(this, dt);   // PIECE 2
     this._separate(dt);
     this._shots(dt);
     if (this.pickN > 0) tickPickups(this, dt);   // BREAK
@@ -834,11 +839,12 @@ export class Sim {
     const back = front < -0.3;
     if (!blocked && (back || e.stagger > 0)) dmg = Math.round(dmg * 1.3);   // 등 뒤 · 비틀거리는 틈
     if (this.temper !== 1 && byHero && mv.weapon === 'whip') dmg = Math.round(dmg * this.temper);   // PIECE 2: the hundred-year temper
+    const full = dmg; if (D.floor !== undefined) dmg = D.floor(this, e, dmg);   // PIECE 2: what her borrowed years give back (the gauge still fills by the whole blow)
     if (D.kneelAt != null && e.hp - dmg <= D.kneelAt * D.hp && !e.knelled) dmg = Math.max(0, e.hp - Math.ceil(D.kneelAt * D.hp));   // 조종으로만 보낼 수 있는 것: 체력이 바닥에서 멈춘다 (무릎 꿇음은 행동 함수가 건다)
     e.hp -= dmg; e.flashT = 0.13; if (!e.active) this.wake(e);
     const kill = e.hp <= 0;
-    if (D.slip > 0) e.heat += dmg;   // BALANCE: what the queen took in a row (enemies.js AI.boss: she slips away)
-    if (D.poiseMax) this.addPoise(e, blocked ? (D.poiseBlock ?? 0) * mv.mv : dmg * (D.poiseHit ?? 0.4) * (whip ? 2.2 : mv.str === 'F' ? 1.5 : 1));
+    if (D.slip > 0) e.heat += D.floor !== undefined ? full : dmg;   // BALANCE: what the queen took in a row (enemies.js AI.boss: she slips away)
+    if (D.poiseMax) this.addPoise(e, blocked ? (D.poiseBlock ?? 0) * mv.mv : (D.floor !== undefined ? full : dmg) * (D.poiseHit ?? 0.4) * (whip ? 2.2 : mv.str === 'F' ? 1.5 : 1));
     if (byHero) this.addReso((mv.reso ?? (mv.str === 'F' ? 0.2 : mv.str === 'H' ? 0.16 : mv.str === 'L' ? 0.08 : 0.1)) * (whip ? 0.6 + 0.9 * src.whipLv : 1) * (blocked ? 0.4 : 1));
     if (!blocked || kill) {
       const kb = mv.kb[0] * (1 - D.weight);
@@ -961,8 +967,9 @@ export class Sim {
     const E = this.enemies; let b = null;
     for (let i = 0; i < E.length; i++) if (E[i].def.boss && !E[i].dead && E[i].active) { b = E[i]; break; }
     if (!b) return null;
-    const o = (this._boss ??= { id: 0, name: '', hp: 0, hpMax: 1, stagger: 0, phase: 1, kneel: false, fled: false, staggered: false, sub: '' });
+    const o = (this._boss ??= { id: 0, name: '', hp: 0, hpMax: 1, stagger: 0, phase: 1, kneel: false, fled: false, staggered: false, sub: '', mirrors: null, look: 1, bound: false });
     o.id = b.id; o.name = b.def.name; o.hp = Math.max(0, b.hp); o.hpMax = b.hpMax; o.stagger = b.kneel > 0 || b.stagger > 0 ? 1 : b.staggerK; o.phase = b.bphase; o.kneel = b.kneel > 0; o.fled = !!b.fled; o.staggered = b.stagger > 0; o.sub = b.atk && b.atk.label ? b.atk.label : '';
+    if (b.def.mirrors !== undefined) { const m = (this._bossM ??= [0, 0]); m[0] = glasses(this, b.def); m[1] = this._gn; o.mirrors = m; o.look = b.bphase; o.bound = this.br.held === 1; if (b.state === 'sink' || b.state === 'gone') o.sub = b.def.glass.label; } else { o.mirrors = null; o.look = 1; o.bound = false; }   // PIECE 2: her mirrors [lit, all] · which of her two faces · the hunter is bound
     return o;
   }
   countKind(kid) { const E = this.enemies; let n = 0; for (let i = 0; i < E.length; i++) if (!E[i].dead && E[i].state !== 'dead' && E[i].kid === kid) n++; return n; }

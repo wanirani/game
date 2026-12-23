@@ -272,7 +272,7 @@ function wallDetail(G, F, len, c) {
   const planeOf = (y) => (yJ && y >= yJ ? [upper, jet, y1] : [lower, 0, topS]);
   const stone = lower !== 'plaster';
   const plainWall = !K.house && !yJ && y1 - y0 >= 200 && (style === 'rubble' || style === 'stone') && !(K.windows ?? []).length;   // a boundary wall, a crypt wall
-  if (stone) wallRelief(G, F, len, y0, y1, { lower, base, ph, segs, holes, keep, top: topS, seed, every: K.house ? 190 : 170,
+  if (stone && K.relief !== false) wallRelief(G, F, len, y0, y1, { lower, base, ph, segs, holes, keep, top: topS, seed, every: K.house ? 190 : 170,
     baseCourse: plainWall && ph ? 30 : 0, slit: plainWall ? (K.loculi ? { every: K.loculi.every ?? 210, w: 46, h: 26, y: K.loculi.y ?? 104, alt: K.loculi.alt ?? 66, dark: 0.1 } : K.slits === false ? null : { every: 330, w: 9, h: 50, y: (y1 - y0) * 0.66, jit: 16 }) : null,
     mend: plainWall && K.mend !== false ? { every: 560, mat: lower === 'stone' ? 'trimstone' : 'stone', k: 0.92 } : null,
     course: style === 'rubble' && !K.house && !(K.courses ?? []).length && y1 - y0 >= 200 && !yJ ? Math.round(y0 + (y1 - y0) * 0.56) : 0,

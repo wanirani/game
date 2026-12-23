@@ -67,12 +67,12 @@ Object.assign(PROPS, {
     G.tube('metal', [bx, ay, z - 3 * s], [bx, hy, z - 3 * s], 1.8 * s, 1.8 * s, 4, I);                                                        // hook
     G.tube('metal', [bx, hy, z - 3 * s], [bx + 4 * s, hy - 4 * s, z - 3 * s], 1.8 * s, 1.4 * s, 4, I);
     if (st !== 'empty') {
-      const yb = hy - 42 * s, B = { tint: old ? VERDI : BRONZE, vary: old ? 0.45 : 0.22 };
+      const yb = hy - 42 * s, fine = o.fine && !old, B = fine ? { tint: [1.5, 1.02, 0.5], vary: 0.1, L: [0.5, 0.48, 0.46], keep: true, shade: (px, py) => { const t = (px - bx) / (15 * s), v = (py - yb) / (38 * s); return 0.24 + 0.95 * Math.pow(Math.max(0, 1 - Math.abs(t - 0.34) * 1.15), 1.6) + (v > 0.16 && v < 0.3 ? -0.1 : 0) + 0.12 * Math.max(0, -t - 0.7); } } : { tint: old ? VERDI : BRONZE, vary: old ? 0.45 : 0.22 };   // fine (HILL-2): a cast bell with a lit side and a dark one
       G.lathe('metal', bx, z - 3 * s, [[15 * s, yb], [14 * s, yb + 3 * s], [11 * s, yb + 9 * s], [9 * s, yb + 20 * s], [7.6 * s, yb + 29 * s], [4.4 * s, yb + 35 * s], [1.6 * s, yb + 38 * s]], 10, { ...B, cap: true });
-      G.lathe('metal', bx, z - 3 * s, [[15.5 * s, yb + 0.8 * s], [15.5 * s, yb + 3.4 * s]], 10, { tint: old ? [0.9, 0.56, 0.36] : [1.9, 1.4, 0.7], vary: 0 });
+      G.lathe('metal', bx, z - 3 * s, [[15.5 * s, yb + 0.8 * s], [15.5 * s, yb + 3.4 * s]], 10, fine ? { ...B, tint: [1.9, 1.34, 0.66] } : { tint: old ? [0.9, 0.56, 0.36] : [1.9, 1.4, 0.7], vary: 0 });
       G.lathe('metal', bx, z - 3 * s, [[2 * s, yb - 5 * s], [3 * s, yb - 1.5 * s], [1.6 * s, yb + 3 * s]], 5, { vary: 0, k: 0.7 });                 // clapper
-      if (!old) G.tube('cloth', [bx, yb - 4 * s, z - 4 * s], [bx + 3 * s, yb - 44 * s, z - 6 * s], 1.7 * s, 1.7 * s, 4, { tint: [0.95, 0.82, 0.6], keep: true });
-      fx(G).glows.push({ x: bx, y: yb + 16 * s, z: z - 20 * s, r: 34 * s, c: old ? [0.6, 0.86, 0.9] : [1, 0.82, 0.5], flicker: false });     // the bell sigil's faint light: this is a place to cross
+      if (!old) G.tube('cloth', [bx, yb - 4 * s, z - 4 * s], [bx + 3 * s, yb - 44 * s, z - 6 * s], 1.7 * s, 1.7 * s, 4, { tint: fine ? [0.6, 0.5, 0.38] : [0.95, 0.82, 0.6], keep: true });
+      fx(G).glows.push({ x: bx, y: yb + 16 * s, z: z - 20 * s, r: 34 * s, c: old ? [0.6, 0.86, 0.9] : fine ? [0.34, 0.25, 0.13] : [1, 0.82, 0.5], flicker: false });     // the bell sigil's faint light: this is a place to cross
     }
     shadow(G, x, y, z, 26 * s, 18 * s, 0.5);
   },

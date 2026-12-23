@@ -93,6 +93,7 @@ export function lightUp(S, L) {
   const n = countLit(S, L.group), all = n === sizeOf(S, L.group);
   S.emit('light', { id: L.id, kind: L.kind, group: L.group }); S.emit('lightCount', { group: L.group, n });
   if (all && !(L.kind === 'candle' && !holds(S))) { for (let i = 0; i < S.winds.length; i++) if (S.winds[i].group === L.group) calm(S, S.winds[i]); S.emit('lightClear', { group: L.group }); }   // (all lit: the wind has nothing left to say. Candles that cannot hold yet are never "all lit")
+  const E = S.enemies; for (let i = 0; i < E.length; i++) if (E[i].def.onLight !== undefined) E[i].def.onLight(S, E[i], L);   // whom that light concerns (the bride: bride.js)
   return true;
 }
 function calm(S, w) { w.on = false; w.live = false; if (w.phase === 2) S.emit('gust', w, 'end'); w.phase = 0; w.t = 0; }

@@ -8,7 +8,8 @@
 import { UNIT, TUNE } from './tune.js';
 import { modelOf } from '../char3d/standins.js';   // PIECE 2: a new body, or who stands in for it until it has landed (the one place where stand-ins are named)
 import { putOut, snuffable } from './lightables.js';
-import { attackRow as A, kneels } from './bosskit.js';   // PIECE 2: what two bosses share - the row maker, the kneel and the rise
+import { attackRow as A, kneels, slips } from './bosskit.js';   // PIECE 2: what two bosses share - the row maker, the kneel and the rise, tearing loose
+import { brideMind, brideTop, brideLight, brideCall, brideFloor, BRIDE_STEP, BRIDE_ATTACKS, LASH as B_LASH, BLOOM as B_BLOOM, WALTZ as B_WALTZ } from './bride.js';   // PIECE 2: Elsebeth
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -99,10 +100,14 @@ export const KINDS = {
   mirror_maid: K({ name: '거울 시녀', model: modelOf('mirror_maid'), height: 1.7, material: 'cloth', ai: 'maid',
     hp: 220, grit: 2, gritT: 2, speed: 112, stride: 80, turn: 9, weight: 0.15, stun: 0.24, standoff: 88, ring: 60, step: 0.5, stepT: 0.5, goneT: 1.2, stepSee: 700, refuse: 1.4, attacks: [FAN, LUNGE], glass: GLASS, dieT: 1.3,
     clips: { idle: 'idle_combat', walk: 'walk', hurt: 'hit_light', stagger: 'stagger', death: 'death_back' } }),
-  // the count's first bride: a stub that stands (round 1); BRIDE fills her in (sheet 6)
-  elsebeth: K({ name: '엘제베트', model: modelOf('elsebeth'), height: 1.75, material: 'cloth', ai: 'elsebeth', boss: true, element: 'blood',
-    hp: 3600, r: 22, speed: 80, turn: 4, floats: true, hover: 12, weight: 1, stun: 0, poise: true, sight: 520, sightArc: 180, dieT: 2.4, attacks: [],
-    clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', kneel: 'stun', death: 'stun' } }),
+  // the count's first bride (bride.js; PLAY_API 17). mirrors = the group of her four glasses · youngAt = under this share nothing brings her while one of them is dark, and where her health runs to (ageT s) when the last is lit ·
+  //   glassNear, glassStun = a glass lit so near her · tieT, tieHold, poiseTie = the two whips · endAt = the last waltz twice as often · bindAt .. freeStun = the bind (only with sim.opts.bind) · model2 = her true age (e.bphase 2)
+  elsebeth: K({ name: '엘제베트', model: modelOf('elsebeth'), model2: modelOf('elsebeth_old'), height: 1.75, material: 'cloth', ai: 'elsebeth', boss: true, element: 'blood',
+    hp: 3600, slip: 90, cool: 12, slipT: 0.5, slipV: 5, r: 22, speed: 84, turn: 4, floats: true, hover: 12, weight: 1, stun: 0, poise: true, sight: 520, sightArc: 180, dieT: 2.4, attacks: [B_LASH, B_BLOOM, B_WALTZ], glass: BRIDE_STEP, keepNear: 150, keepFar: 230,
+    poiseMax: 100, poiseHit: 0.45, poiseParry: 40, poiseCall: 40, poiseBell: 12, staggerT: 2.6, kneelAt: 0.04, kneelWait: 12, kneelHeal: 0.15,
+    mirrors: 'bride', youngAt: 0.5, ageT: 1.2, ageRest: 0.5, glassNear: 300, glassStun: 2.6, stepT: 0.5, goneT: 1.2, refuse: 1.4, tieT: 0.6, tieHold: 0.12, poiseTie: 40, endAt: 0.15, bindAt: 0.15, bindFloor: 0.08, bindLights: 2, bindStun: 1.6, freeStun: 2.5,
+    top: brideTop, onLight: brideLight, onCall: brideCall, floor: brideFloor, onBell: (sim, e) => { sim.addPoise(e, e.def.poiseBell); },
+    clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', kneel: 'bride_kneel', rise: 'bride_rise', death: 'bride_kneel' } }),
 };
 const ALIAS = { melee: 'skeleton_soldier', soldier: 'skeleton_soldier', skeleton: 'skeleton_soldier', ranged: 'skeleton_mage', mage: 'skeleton_mage', corpse: 'plague_corpse', ghoul: 'plague_corpse',
   ghost: 'grave_ghost', armor: 'gravekeeper_armor', armour: 'gravekeeper_armor', boss: 'banshee_queen' };
@@ -199,8 +204,8 @@ export const AI = {
     if (e.state !== 'attack' && e.stepN === 0 && e.hp <= D.hp * D.step && sinkIn(sim, e, D)) return;
     const was = e.atk; AI.melee(sim, e, dt, D); if (e.atk !== null && e.atk !== was) e.flash = FLASH;
   },
-  /** PIECE 2: Elsebeth, for now: she stands and looks at him (BRIDE, round 2) */
-  elsebeth(sim, e, dt) { sim.faceHero(e, dt); sim.setAnim(e, 'idle', dt); },
+  /** PIECE 2: Elsebeth (bride.js) */
+  elsebeth: brideMind,
   /** 영웅 둘레를 맴돌다 한 마리씩 내리꽂는다 (박쥐) */
   bat(sim, e, dt, D) {
     const h = sim.hero, dx = h.x - e.x, dz = h.z - e.z, dist = hyp(dx, dz) || 1;
@@ -230,8 +235,7 @@ export const AI = {
     if (e.alpha < 1) e.alpha = Math.min(1, e.alpha + 2.5 * dt);
     if (e.state === 'attack') return sim.runAttack(e, dt);
     sim.faceHero(e, dt);
-    if (e.gritT > 0) { sim.steerHero(e, -0.86, 0.5 * e.side, D.slipV, dt, true); sim.setAnim(e, 'walk', dt); return; }   // BALANCE: slipping away
-    if (D.slip > 0 && e.heat > D.slip) { e.heat = 0; e.gritT = D.slipT; e.side = -e.side; e.cd = Math.max(e.cd, D.slipT + 0.1); return; }   // she took D.slip in a row: she tears herself loose - out of reach, and answers from there
+    if (slips(sim, e, dt, D)) return;   // BALANCE: she took D.slip in a row: she tears herself loose - out of reach, and answers from there (bosskit.js)
     e.sumCd -= dt; e.songCd -= dt;
     if (dist > D.keepFar) { sim.steerHero(e, 1, 0, 1, dt, true); sim.setAnim(e, 'walk', dt); }
     else if (dist < D.keepNear - 40) { sim.steerHero(e, -1, 0, 0.7, dt, true); sim.setAnim(e, 'walk', dt); }
@@ -282,5 +286,5 @@ export function registerKind(id, def, ai) {
   if (ai) { AI[id] = ai; KINDS[id].ai = id; }
   return KINDS[id];
 }
-export const ATTACKS = Object.freeze({ SLASH, STAB, BOLT, GRAB, SWOOP, SLAM, THRUST, DIVE, Q_WAIL, Q_SWEEP, Q_SCREAM, Q_SUMMON, Q_SONG, VEIL, SNUFF, FAN, LUNGE, GLASS });
+export const ATTACKS = Object.freeze({ SLASH, STAB, BOLT, GRAB, SWOOP, SLAM, THRUST, DIVE, Q_WAIL, Q_SWEEP, Q_SCREAM, Q_SUMMON, Q_SONG, VEIL, SNUFF, FAN, LUNGE, GLASS, ...BRIDE_ATTACKS });
 export { A as attackDef, rnd };

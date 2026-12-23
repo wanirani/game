@@ -35,7 +35,8 @@ export function makePlayer(name, R, can = {}) {
     for (const [k, q] of P) if (q.gone(sim)) P.delete(k);
     for (const e of E) {
       if (e.state !== 'attack' || !e.atk || e.phase === 'recover' || e.dead) continue;
-      const a = e.atk; if (a.shot || a.summon) { if (!(a.bell || a.kind === 'cast')) continue; if (a.summon || a.shot) continue; }
+      const a = e.atk; if (a.dance || a.bloom || a.bind) continue;   // (what lies on the floor away from her is answered below: FLOOR)
+      if (a.shot || a.summon) { if (!(a.bell || a.kind === 'cast')) continue; if (a.summon || a.shot) continue; }
       const key = e, was = P.get(e); if (was && was.a === a && e.stateT >= was.st) { was.st = e.stateT; continue; }
       const d = Math.hypot(e.x - h.x, e.z - h.z), R0 = reachOf(a); if (d > R0 + 90) continue;
       if (seen && !seen(e)) continue;   // (looked at again on the next tick: he sees it when it comes into the picture)
@@ -57,6 +58,18 @@ export function makePlayer(name, R, can = {}) {
       if (what === 'guard' && R() < Math.max(0.4, C.wait)) at = Math.max(at, t + eta - 0.2 + g() * 2 * C.sd);
       if (ok) me.answered++; else me.missed++;
       P.set(s, { s, what, at, end: t + eta + 0.12, done: false, gone: () => s.dead || s.friendly, side: R() < 0.5 ? 1 : -1 });
+    }
+    // ── FLOOR (PIECE 2, the bride): circles that somebody laid away from himself. Each is noticed or not, once; one that is noticed is walked out of (rolled out of when it is late), and not walked into ──
+    let fx = 0, fz = 0, flo = 0; me.wet = null;
+    if (sim.markN > 0 && h.act !== 'ring') {
+      const N = me.floor ??= new Map(), M = []; for (const m of sim.marks) {
+        if (!m.on || m.n < 0 || m.phase > 2) continue; let q = N.get(m.seq); if (!q) { q = { ok: R() < C.p + 0.12, at: t + u(C.rt[0], C.rt[1]) }; N.set(m.seq, q); if (q.ok) me.answered++; else me.missed++; if (N.size > 60) N.delete(N.keys().next().value); }
+        if (q.ok && t >= q.at) M.push(m);
+      }
+      const left = (m) => (m.phase === 0 ? m.wait - m.t + m.tell : m.phase === 1 ? m.tell - m.age : 0), hot = (x, z, w) => { let n = 0; for (const m of M) if (left(m) < w && Math.hypot(x - m.x, z - m.z) < m.r + 24) n++; return n; };
+      if (M.length) { me.wet = (x, z) => hot(x, z, 0.75) > 0;
+        if (hot(h.x, h.z, 0.75)) { let best = 1e9; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, c = Math.cos(a), s = Math.sin(a); let d = 30; while (d < 300 && (hot(h.x + c * d, h.z + s * d, 0.75) || (sim.clearLine && !sim.clearLine(h.x, h.z, h.x + c * (d + 20), h.z + s * (d + 20), h.y + 56)))) d += 30; if (d < best) { best = d; fx = c; fz = s; } } let w = 9; for (const m of M) if (Math.hypot(h.x - m.x, h.z - m.z) < m.r + 24) w = Math.min(w, left(m)); flo = best < 300 ? (w < 0.3 && best > 55 ? 2 : 1) : 0; } }
+      if (flo && h.hurtT <= 0 && !h.act && !(act && act.what === 'guard')) { inp.mx = fx; inp.mz = fz; if (flo === 2 && h.rollCd <= 0 && R() < 0.35) inp.dash = true; me.intent = 'floor'; return; }
     }
     // ── the answer whose time has come ──
     if (act) {
@@ -90,6 +103,11 @@ export function makePlayer(name, R, can = {}) {
     if (faint && can.bell && h.bellOk && fd < 240) { ghostT -= dt; if (ghostT <= 0) { ghostT = 1.2; if (R() < (faint.def.veilT ? C.bellGhost * (1 - C.back) : C.bellGhost)) {   // (a ghost nun: who has understood her keeps the ring for the lifted veil)
       inp.bell = true; me.intent = 'bell'; return; } } }
     if (can.call && h.reso >= 1 && h.callCd <= 0 && h.skillMode === 'call' && (faint || (tg && (tg.def.boss || tg.def.elite))) && Math.min(fd, bd) < 230 && R() < C.call * dt * 1.5) { inp.skill = true; me.intent = 'call'; return; }
+    if (can.glass && boss && sim.lits.some((q) => !q.lit)) {   // the bride is young: a dark mirror that wears its rim is lit (how soon = `call`); with a cell in hand he goes and stands before one
+      if (sim.callTarget() !== null && h.callCd <= 0) { if (R() < (0.5 + C.call * 3) * dt * 1.6) { inp.skill = true; me.intent = 'light'; return; } }
+      else if (h.reso >= 1 && h.callCd <= 0.6 && shy <= 0 && !hold) { goal -= dt; if (goal <= 0) { goal = u(0.8, 1.6); me.seek = R() < 0.35 + C.call * 0.6; }
+        if (me.seek) { let c = null, cd = 1e9; for (const q of sim.lits) if (!q.lit) { const d = Math.hypot(q.x - h.x, q.z - h.z); if (d < cd) { cd = d; c = q; } } const x = (c.x - h.x) / cd, z = (c.z - h.z) / cd; if (!(me.wet && me.wet(h.x + x * 50, h.z + z * 50))) { inp.mx = cd > 90 ? x : x * 0.3; inp.mz = cd > 90 ? z : z * 0.3; } me.walk++; me.intent = 'glass'; return; } }
+    }
     if (can.light && h.skillMode === 'call' && h.callCd <= 0) {   // PIECE 2, the chapel: a dark candle before him wears its rim - how soon he answers it = `call`
       if (sim.callTarget() !== null && R() < (0.4 + C.call * 2.6) * dt) { inp.skill = true; me.intent = 'light'; return; }
     }
@@ -110,6 +128,7 @@ export function makePlayer(name, R, can = {}) {
     let mx = gx - h.x, mz = gz - h.z; const d = Math.hypot(mx, mz) || 1; mx /= d; mz /= d;
     { const c = Math.cos(dirA), s = Math.sin(dirA), q = mx * c - mz * s; mz = mx * s + mz * c; mx = q; }
     const inReach = d0 < tg.r + 92 && Math.abs(tg.y - (tg.hover ?? 0) - h.y) < 70, can1 = tg.solid !== false;
+    if (me.wet && !inReach && me.wet(h.x + mx * 50, h.z + mz * 50)) { me.intent = 'floor'; return; }   // (he does not walk into a circle he has seen)
     if (d > near) { inp.mx = mx; inp.mz = mz; if (!inReach) { me.walk++; me.intent = 'walk'; } } else if (inReach && R() < 0.5) { inp.mx = mx * 0.5; inp.mz = mz * 0.5; }
     if (faint === tg && !can1 && !C.mash) { me.wait++; me.intent = 'wait'; if (d0 < 120) { inp.mx = -mx * 0.6; inp.mz = -mz * 0.6; } }
     // stuck against a thing: sideways, a hop
@@ -118,6 +137,6 @@ export function makePlayer(name, R, can = {}) {
     if (tapT <= 0 && shy <= 0 && !hold && !round && ((inReach && can1) || (C.mash && d0 < 230))) { inp.attack = true; down = 3; tapT = u(C.tap[0], C.tap[1]); if (inReach) me.intent = 'attack'; }
     if (h.move && h.guard === false && inReach) { inp.mx = inp.mx || mx * 0.3; inp.mz = inp.mz || mz * 0.3; }
   };
-  me.reset = () => { P.clear(); act = null; shy = 0; stuck = 0; goal = 0; blocked = 0; lastHp = 1e9; };
+  me.reset = () => { P.clear(); act = null; shy = 0; stuck = 0; goal = 0; blocked = 0; lastHp = 1e9; me.seek = false; me.floor?.clear(); };
   return me;
 }

@@ -1,5 +1,5 @@
 // BALANCE: how hard is chapter 1? (node, no browser) Every fight in its real place with its real group, played by three model players on touch (balance3d_players.mjs) against the real rules.
-//   node tools/v2/balance3d.mjs [--seeds 200] [--diff story|normal|red] [--players beginner,usual,good] [--fights sq,keeper] [--mode fights|chapter|both] [--jobs 2] [--json out.json] [--buy 0] [--hp 167]   (--hp: his greatest health; piece 1 = 100, piece 2 = 167: every finished chapter 1 has five candles, storyhost candleBonus 2 · --buy 0: he never buys a bottle from Rook)
+//   node tools/v2/balance3d.mjs [--seeds 200] [--diff story|normal|red] [--players beginner,usual,good] [--fights sq,keeper] [--mode fights|chapter|both] [--jobs 2] [--json out.json] [--buy 0] [--hp 167] [--revive]   (--revive: a fall stands him up again until the fight is won: falls = how often, back = seconds from standing up to his first blow · --hp: his greatest health; piece 1 = 100, piece 2 = 167: every finished chapter 1 has five candles, storyhost candleBonus 2 · --buy 0: he never buys a bottle from Rook)
 //   fights:   each fight alone, full health, no draught, a fall ends the try     chapter: all of them in order - health carried on, candles, jars, silver, Rook, draughts, falls where the game puts him back
 // Columns (mean over the seeds): t = seconds · p90 · lost = health lost in % of his greatest · blow = the hardest single blow % · win = share of tries won · off = blows from outside the picture (or two within 0.4 s) ·
 //   (--piece 2 also: up = most enemies on their feet at once · behind = share of the time with one of them close behind his back · stunned = share with one of them stunned)
@@ -56,6 +56,7 @@ export const STEPS2 = [
   { id: 'chapel_weep', label: 'SERA chapel: 7 candles, 3 + 3 nuns', room: [1920, 620], sp: [...['a', 'b', 'c'].map((_, i) => ['ghost_nun', 620 + 340 * i, 180, 0, 'chapel_weep_1']), ...['a', 'b', 'c'].map((_, i) => ['ghost_nun', 760 + 300 * i, 150, 0, 'chapel_weep_2'])], chapel: 1, start: [240, 330], bell: 0, call: 1, grow: { temper: 0.85, resoMax: 3 }, rest: 1, aim: 60 },
   { id: 'chapel_door', label: 'chapel door: 4 soldiers', room: [1920, 620], sp: row('skeleton_soldier', 0, [200, 240], [200, 380], [260, 280], [260, 340]), start: [560, 310], now: 1, bell: 1, call: 1, grow: G2, aim: 14 },
   { id: 'door_guard', label: 'ELITE: grave-keeper armour', room: [960, 620], sp: row('gravekeeper_armor', 0, [640, 310]), start: [300, 310], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 29 },
+  { id: 'bride', label: 'BRIDE: four mirrors, her true age', room: [1000, 700], sp: row('elsebeth', 0, [500, 520]), glass: [[150, 560], [380, 680], [620, 680], [850, 560]], start: [500, 90], now: 1, bell: 1, call: 1, rest: 1, boss: 'bride', grow: G2, aim: 115 },
 ];
 const MORE = args.more ? JSON.parse(args.more) : null;   // --more '{"side_gate":[["skeleton_soldier",1010,1500,0]]}': try a group with more bodies than its area has
 const PIECE = +(args.piece ?? 1), HP = +(args.hp ?? (PIECE === 2 ? 167 : 100)), LIST = PIECE === 2 ? STEPS2 : STEPS;
@@ -77,6 +78,7 @@ async function lab() {
         sections: [{ id: 'room', x0: -60, x1: w + 60, z0: -60, z1: d + 60, cam: { yaw: 0, pitch: 22 * D, dist: 880, lookY: 40, leadX: 0, leadZ: 60, minX: Math.min(w / 2, 420), maxX: Math.max(w / 2, w - 420), zFollow: 1, tallK: 0.12 } }],
         spawns: [...S.sp, ...(MORE?.[S.id] ?? [])].map(([kind, x, z, wave, group]) => ({ kind, x, y: 0, z, group: group ?? S.id, wake: 'trigger', ...(wave ? { wave } : {}), ...(S.well && kind === 'mirror_maid' ? { well: S.well } : {}) })) };
       if (S.mirrors) W.lightables = S.mirrors.map(([x, z, lit], i) => ({ id: 'm' + i, kind: 'mirror', group: 'glass', x, z, r: 60, lit }));
+      if (S.glass) W.lightables = S.glass.map(([x, z], i) => ({ id: 'b' + (i + 1), kind: 'mirror', group: 'bride', x, z, r: 60, lit: false }));
       if (S.chapel) { const gap = +(args.gap ?? 170), x0 = w / 2 - 3 * gap; W.lightables = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: 'c' + n, kind: 'candle', group: 'chapel', x: x0 + (n - 1) * gap, z: d - 70, r: 16, lit: false })); W.wind = [{ id: 'draught_rose', x0: x0 + 3.5 * gap, x1: x0 + 7 * gap, z0: d - 200, z1: d, period: 6, gust: 1.2, hard: false, from: 4 }]; }
       const r = { W, sectionAt, jars: 0, kinds: {}, A: null }; cache.set(key, r); return r;
     }
@@ -108,7 +110,7 @@ async function lab() {
   async function fight(S, who, seed, st, revive) {
     const { W } = await world(S), R = mulb(seed * 7919 + S.id.length * 131 + S.start[0]), R2 = mulb(seed * 104729 + 17), keep = Math.random; Math.random = R;
     const M = { t: 0, lost: 0, blow: 0, deaths: 0, dr: 0, off: 0, off1: 0, noctl: 0, walk: 0, wait: 0, quiet: 0, hits: 0, coins: 0, win: false, by: {} };
-    let last = -9, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell, call: !!S.call, light: !!S.chapel, path: PIECE === 2 && S.area ? (S.way ??= path(W)) : null });
+    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell, call: !!S.call, light: !!S.chapel, glass: !!S.glass, path: PIECE === 2 && S.area ? (S.way ??= path(W)) : null });
     const boss = () => sim.enemies.find((e) => e.def.boss);
     const place = () => { if (S.boss > 1) { const e = boss(), K = e.def; e.hp = Math.round(K.hp * (S.boss === 2 ? K.phaseAt : 0.25)); e.bphase = 2; e.fled = false; e.solid = true; e.alpha = 1; e.kneel = 0; e.sumCd = 0.5; e.songCd = 5; e.cd = 1.2; } };
     const wakeAll = (g) => { for (const e of sim.enemies) if (e.group === g) { sim.wake(e); } }; let gust = -1;
@@ -116,16 +118,17 @@ async function lab() {
       if (S.chapel) { if (n === 'lightCount' && a.n === 1 && !M.w1) { M.w1 = true; wakeAll('chapel_weep_1'); } else if (n === 'gust' && b === 'blow' && gust < 0) gust = M.t; else if (n === 'lightClear') { M.lit = M.t; } else if (n === 'blown') M.blown = (M.blown ?? 0) + 1; }
       if (n === 'heroHurt') { const d = a / sim.hero.hpMax; M.lost += d; M.blow = Math.max(M.blow, d); M.hits++; const s = c && (c.shot ?? c.e), id = (c && c.atk && c.atk.id) || (c && c.shot ? c.shot.kind : 'pit'); M.by[id] = (M.by[id] ?? 0) + 1; if (M.t - last < 0.4) M.off++; else if (s && !(M.t - (seenAt.get(s) ?? -9) < 0.6)) M.off++; last = M.t; quiet = 0; }
       else if (n === 'guard' && d2(arguments[4])) { M.lost += arguments[4] / sim.hero.hpMax; M.by.chip = (M.by.chip ?? 0) + 1; }
-      else if (n === 'hit') { quiet = 0; const inf = arguments[7]; if (inf && inf.blocked) pl.blockedHit(); }
+      else if (n === 'hit') { quiet = 0; if (fell > 0) { M.back = Math.max(M.back ?? 0, M.t - fell); fell = 0; } const inf = arguments[7]; if (inf && inf.blocked) pl.blockedHit(); }
       else if (n === 'draught') M.dr++;
+      else if (n === 'bossAge') M.age = M.t; else if (n === 'tell' && a.def.boss) (M.uses ??= {})[b.id] = (M.uses[b.id] ?? 0) + 1; else if (n === 'tie') M.tie = (M.tie ?? 0) + 1; else if (n === 'bossStagger') M.stag = (M.stag ?? 0) + 1;
       else if (n === 'heroDie') { M.deaths++; dead = true; }
-      else if (n === 'respawn') { place(); pl.reset(); }
+      else if (n === 'respawn') { place(); pl.reset(); fell = M.t; }
     } };
     const d2 = (v) => typeof v === 'number' && v > 0;
     sim = new Sim(W, hooks); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(S.grow); if (PIECE === 2) sim.setCaller('sera', S.room ? 2 : 1); sim.respawnAt(S.start[0], S.start[1], W.start.y);
     const h0 = sim.hero; h0.hpMax = st.hpMax; h0.hp = Math.min(st.hpMax, st.hp); h0.draughts = st.dr; h0.reso = st.reso ?? 0; { const f = W.spawns[0], dx = f.x - h0.x, dz = f.z - h0.z, l = Math.hypot(dx, dz) || 1; h0.dirX = dx / l; h0.dirZ = dz / l; } place();
     const inp = PIECE === 2 ? { jumpHeld: true } : {}, T = S.trig, tgG = S.tg ?? (S.g ? S.g[0] : S.id), first = [...W.spawns].sort((a, b) => Math.hypot(a.x - h0.x, a.z - h0.z) - Math.hypot(b.x - h0.x, b.z - h0.z));
-    const lim = S.boss ? 420 : 200; let n = 0;
+    const lim = S.boss ? (args.revive ? 1200 : 420) : 200; let n = 0;
     while (M.t < lim) {
       const h = sim.hero; seen = view(W, h); n++; M.t += DT;
       for (const e of sim.enemies) if (!e.dead && e.active && seen(e)) seenAt.set(e, M.t); for (const s of sim.shots) if (seen(s)) seenAt.set(s, M.t);
@@ -173,7 +176,7 @@ async function lab() {
 }
 if (!isMainThread) {
   const L = await lab();
-  parentPort.on('message', async (j) => { if (!j) process.exit(0); const out = []; for (let s = j.s0; s < j.s1; s++) out.push(j.kind === 'fight' ? await L.fight(LIST[j.i], j.who, s, { hp: HP, hpMax: HP, dr: 0, reso: 0.5 }, false) : await L.chapter(j.who, s)); parentPort.postMessage({ j, out }); });
+  parentPort.on('message', async (j) => { if (!j) process.exit(0); const out = []; for (let s = j.s0; s < j.s1; s++) out.push(j.kind === 'fight' ? await L.fight(LIST[j.i], j.who, s, { hp: HP, hpMax: HP, dr: 0, reso: 0.5 }, !!args.revive) : await L.chapter(j.who, s)); parentPort.postMessage({ j, out }); });
 } else if (process.argv[1] && process.argv[1].endsWith('balance3d.mjs')) {
   const t0 = Date.now(), jobs = [], F = args.fights ? String(args.fights).split(',') : null, res = {};
   if (MODE !== 'chapter') LIST.forEach((S, i) => { if (!F || F.includes(S.id)) for (const who of PLAYERS) for (let s = 0; s < N; s += 25) jobs.push({ kind: 'fight', i, who, s0: s + 1, s1: Math.min(N, s + 25) + 1 }); });
@@ -184,7 +187,7 @@ if (!isMainThread) {
   if (MODE !== 'chapter') {
     console.log('fight'.padEnd(31) + 'player      t   p90  lost%  blow%   win%   off  noctl walk% wait% quiet  struck by');
     LIST.forEach((S) => { for (const who of PLAYERS) { const L = res[S.id + '|' + who]; if (!L) continue; const W = L.filter((x) => x.win), Q = W.length ? W : L, by = {}; for (const x of L) for (const k in x.by) by[k] = (by[k] ?? 0) + x.by[k] / L.length;
-      console.log(S.label.padEnd(31) + who.padEnd(9) + f1(mean(Q, (x) => x.t), 4) + f1(pct(Q, (x) => x.t, 0.9), 6) + f1(100 * mean(L, (x) => x.lost), 7) + f1(100 * Math.max(...L.map((x) => x.blow)), 7) + f1(100 * W.length / L.length, 7) + f1(mean(L, (x) => x.off), 6, 2) + f1(Math.max(...L.map((x) => x.noctl)), 7, 2) + f1(100 * mean(L, (x) => x.walk), 6) + f1(100 * mean(L, (x) => x.wait), 6) + f1(mean(L, (x) => x.quiet), 6, 1) + '  ' + (PIECE === 2 ? `up ${Math.max(...L.map((x) => x.up))} behind ${f1(100 * mean(L, (x) => x.behind), 2)}% stunned ${f1(100 * mean(L, (x) => x.open), 2)}% · ` : '') + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k + ' ' + v.toFixed(1)).join(' ')); } });
+      console.log(S.label.padEnd(31) + who.padEnd(9) + f1(mean(Q, (x) => x.t), 4) + f1(pct(Q, (x) => x.t, 0.9), 6) + f1(100 * mean(L, (x) => x.lost), 7) + f1(100 * Math.max(...L.map((x) => x.blow)), 7) + f1(100 * W.length / L.length, 7) + f1(mean(L, (x) => x.off), 6, 2) + f1(Math.max(...L.map((x) => x.noctl)), 7, 2) + f1(100 * mean(L, (x) => x.walk), 6) + f1(100 * mean(L, (x) => x.wait), 6) + f1(mean(L, (x) => x.quiet), 6, 1) + '  ' + (args.revive ? `falls ${f1(mean(L, (x) => x.deaths), 4, 2)} back ${f1(mean(L.filter((x) => x.back), (x) => x.back), 3, 1)}s · ` : '') + (PIECE === 2 ? `up ${Math.max(...L.map((x) => x.up))} behind ${f1(100 * mean(L, (x) => x.behind), 2)}% stunned ${f1(100 * mean(L, (x) => x.open), 2)}% · ` : '') + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k + ' ' + v.toFixed(1)).join(' ')); } });
   }
   if (MODE !== 'fights') for (const who of PLAYERS) { const L = res['chapter|' + who]; if (!L) continue; const at = {}; for (const x of L) for (const k in x.at) at[k] = (at[k] ?? 0) + x.at[k] / L.length;
     console.log(`CHAPTER ${who.padEnd(9)} deaths ${mean(L, (x) => x.deaths).toFixed(1)} (p10 ${pct(L, (x) => x.deaths, 0.1)}, median ${pct(L, (x) => x.deaths, 0.5)}, p90 ${pct(L, (x) => x.deaths, 0.9)}) · fighting ${(mean(L, (x) => x.t) / 60).toFixed(1)} min · draughts used ${mean(L, (x) => x.dr).toFixed(1)}, bought ${mean(L, (x) => x.bought).toFixed(1)} · silver at Rook ${[0, 1, 2].map((i) => mean(L.filter((x) => x.silver.length > i), (x) => x.silver[i]).toFixed(0)).join(' / ')}, left ${mean(L, (x) => x.coins).toFixed(0)} · heals ${mean(L, (x) => x.heal).toFixed(1)} · village begun again ${mean(L, (x) => x.restart ?? 0).toFixed(1)}\n   falls per fight: ${Object.entries(at).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · ') || 'none'}`); }
