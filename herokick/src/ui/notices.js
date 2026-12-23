@@ -236,6 +236,12 @@ export class Notices {
     const lost = this.st && 1 - ev.team === this.st.mine ? 1 : 2;
     this.pending[lost] = null;
     this._fadePop(lost);
+    // 넣은 팀의 팝업('퍼펙트!')은 남기되, 화면 가운데 위의 '골!!' 과 닿을 자리로 올라가 있으면 거둔다
+    const won = 3 - lost, G = this.pops[won];
+    if (this.life[won] > 0 && G && G.box.style.top) {
+      const D = (this.ctx.dom && this.ctx.dom.hud) || {}, W = D.clientWidth || 1280, H = D.clientHeight || 720, x = G.box.offsetLeft, hw = G.box.offsetWidth / 2;
+      if (G.box.offsetTop < H * 0.42 && x + hw > W * 0.4 && x - hw < W * 0.6) this._fadePop(won);
+    }
     if (!this.sp || !(this.life[5] > 0)) return;
     this.sp.box.classList.add('nt-under');
     this.life[5] = Math.min(this.life[5], this._now() + 40);
@@ -295,7 +301,7 @@ export class Notices {
     if (opts.color) P.box.style.setProperty('--nt-c', opts.color); else P.box.style.removeProperty('--nt-c');
     P.box.style.display = '';
     setVar(P.box, '--nt-x', (this._clearX(P.box, slot, x, H) * 100).toFixed(1) + '%');
-    this._clearY(P.box, opts.who, H);
+    if (this._clearY(P.box, opts.who, H)) setVar(P.box, '--nt-x', (this._clearX(P.box, slot, x, H) * 100).toFixed(1) + '%');
     P.t0 = this._now(); P.len = opts.ticks || 48; P.step = -1;
     this._animPop(P, slot, P.t0);
     this.life[slot] = P.t0 + P.len;
@@ -317,13 +323,16 @@ export class Notices {
   }
 
   /** 팝업의 세로 자리: 그 선수를 덮게 되면 머리 위 게이지보다 높이 올린다. 찬 순간의 몸짓과 공, 곁에 뜨는 글자('뻥!' · '뚫었다!')가 가려지지 않게.
-   *  카메라가 공을 따라가면 찬 선수는 화면 높이의 0.2 남짓 밀려 오므로, 지금 겹치지 않아도 그만큼 가까우면 올린다 */
+   *  카메라가 공을 따라가면 찬 선수는 화면 높이의 0.2 남짓 밀려 오므로, 지금 겹치지 않아도 그만큼 가까우면 올린다.
+   *  그 선수가 화면 위쪽에 있어 게이지 위에 자리가 없으면 발밑 아래로 내린다 (true: 내렸으니 스틱 · 단추를 다시 비켜선다) */
   _clearY(box, who, H) {
     box.style.top = '';
-    if (!who || !(H > 0)) return;
+    if (!who || !(H > 0)) return false;
     const hh = box.offsetHeight / 2, cx = box.offsetLeft, cy = box.offsetTop;
-    if (Math.abs(who.x - cx) > box.offsetWidth / 2 + H * 0.34 || Math.abs(who.y - cy) > hh + H * 0.22) return;
-    box.style.top = Math.round(Math.max(H * 0.16 + hh, who.y - H * 0.16 - hh)) + 'px';
+    if (Math.abs(who.x - cx) > box.offsetWidth / 2 + H * 0.34 || Math.abs(who.y - cy) > hh + H * 0.22) return false;
+    const up = who.y - H * 0.16 - hh, low = up < H * 0.16 + hh - 4;
+    box.style.top = Math.round(low ? who.y + H * 0.2 + hh : up) + 'px';
+    return low;
   }
 
   _alertShow(text, icon, color, ticks) {

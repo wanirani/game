@@ -225,11 +225,13 @@ export function mvpScore(rec) {
     + rec.saves * W.save + rec.perfectDodges * W.perfectDodge + rec.clashWins * W.clashWin;
 }
 
-/** 그 경기의 최고 선수: 점수가 가장 높은 선수. 이긴 팀은 mvp.winner 점을 얹는다 (E12) — 진 팀의 선수는 크게 앞설 때만 뽑힌다. 비기면 얹지 않는다. */
+/** 그 경기의 최우수 선수: 이긴 팀에서 점수가 가장 높은 선수 (E12). 비겼으면 두 팀에서 고른다.
+ *  가산점으로는 모자란다: 슛을 많이 맞은 진 팀의 골키퍼가 세이브만으로 17점 안팎을 얻는다. */
 export function pickMvp(match, winner) {
   let best = -1; let bestScore = -Infinity;
   for (const p of match.players) {
-    const s = mvpScore(p.rec) + (p.team === winner ? M.mvp.winner : 0);
+    if (winner >= 0 && p.team !== winner) continue;
+    const s = mvpScore(p.rec);
     if (s > bestScore + 1e-9) { best = p.id; bestScore = s; }
   }
   return best;

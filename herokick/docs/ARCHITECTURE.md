@@ -1109,7 +1109,7 @@ Summary {
   score: [int, int], winner: 0|1|−1, golden: bool, ticks: int
   teams: [Team.stats, Team.stats]            possession 은 possessionTicks 의 비율(0…1)로 더한다
   players: [{ id, heroId, team, rec, mvp: number }]     mvp = BALANCE.match.mvp 의 가중합
-  mvp: int                                             이긴 팀 선수는 mvp.winner 점을 얹어 고른다 (players[].mvp 에는 넣지 않는다)
+  mvp: int                                             이긴 팀에서 players[].mvp 가 가장 높은 선수. 비기면 두 팀에서 고른다
 }
 
 Runner {                       // 대진표의 다른 경기, simtest

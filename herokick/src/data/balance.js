@@ -82,7 +82,7 @@ export const BALANCE = {
       dropBallHeight: 3.0,
     },
     assistWindowTicks: 300, // 이 안에 받은 패스의 주인이 도움
-    mvp: { goal: 3, assist: 2, steal: 1, knockdown: 0.5, save: 1.5, perfectDodge: 1, clashWin: 2, winner: 2 }, // winner = 이긴 팀 선수에게 얹는 점수 (E12)
+    mvp: { goal: 3, assist: 2, steal: 1, knockdown: 0.5, save: 1.5, perfectDodge: 1, clashWin: 2 },
     // 튜닝 목표(시뮬 테스트가 확인하는 범위, 2분×2 기준)
     // 두 팀 모두 컴퓨터인 경기의 기준 (PLAY3 3.3: 세 씨앗 120경기의 평균, simtest matches --seeds 1,101,7000). targets 밖 = 실패, goals 밖 = 경고
     targets: {
