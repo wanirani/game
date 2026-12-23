@@ -27,3 +27,5 @@
 - 07:53 chapter4_states: six rows at three moments each, seven saves of the four shapes, queen after bride in one page and in a new one: ALL OK (the anchor's last cut was the repair above).
 - 07:55 chapter_states (chapter 1, save after ev_boss_flee): ALL OK (28 checks), 0 page errors. NO REBUILD at quiet flags proven: seven candles with the story on: rebuildArea 0, loads 0, the longest tick 22.6 ms (first candle, load 15 on the box), middle 0.1-0.6 ms.
 - 07:57 docs/v2/ENGINE_API.md section 15 written (15.1-15.9).
+- 08:07 game_check fold_open: turn, interp OK; alloc OK: 13.8 KB a frame over the shell in the yard fight (measure 13-18), 0.3 KB standing still.
+- 08:09 CHAPTER 1 SAME PICTURES: today's tree against 04:31 (before chapter 2) at seven places of five areas, piece 1: mean difference 0.02-0.5 of 255 where nobody fights; the rest is moving fighters. Looked at side by side.

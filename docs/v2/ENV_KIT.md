@@ -891,6 +891,17 @@ Materials (`mats.js`): **`sod`** (grass and dead stalks, `k_sod.webp`), **`lime`
 
 Pieces read the night from `stage.wear` when `old` is not given.
 
+### 27.9 The hill a second time (HILL-2, round 2; written down by CONVENT-A) - `src/v2/env/props7.js`
+
+| piece | fields | what |
+|---|---|---|
+| `gardenhedge` · `appletree` | len, w, h, seed · h, seed, k, apples, leaves | made anew with `leafMass`: clumps of leaf with a dark heart; tonight's hedge is bare thicket |
+| `leafMass()` · `fieldrock()` | exported functions | a mass of leaves for a new bush or tree · a stone half sunk in a field, no two alike |
+| `tileSlope()` | x0, x1, eave, ridge, old, holes | a tile roof whose tiles are missing whole, with laths over the dark, lichen, slipped tiles |
+| `limefall()` · `limeworn` | n, r, k, grime · w, h, n | limewash fallen off a wall that faces the camera, bare field stone under it (for outside; inside use `whitefall`, 27.10) |
+| `hedgerow` · `moonridge` | x1, z1, n, tint, bare · x1, h, mx | a wild hedge along a line · tonight's far ridge under the red moon |
+| `earthbank` · `banksteps` | w, d, h, gap · w, d, h, steps | the bank by the road · old steps set into it |
+
 ### 27.10 The convent from the inside (CONVENT-A, round 2) - `src/v2/env/props8.js`
 
 Two floors painted for it: **`quarry`** (`k_quarry.webp`, old clay tiles laid square) and **`chess`** (`k_chess.webp`, black and white stone squares, worn). Both are hard ground (`ground.js` HARD 4 and 4.6). A piece that changes reads `o.phase` (0 = `from`, 1 = `to`).
