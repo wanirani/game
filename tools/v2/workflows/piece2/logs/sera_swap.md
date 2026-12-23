@@ -19,3 +19,4 @@
 16:57 S6: Edmund and the trapped woman are in the picture from their first word (stagecam.js _late, a 'far' picture when no near place is free): stage_check of chapter 1's four talks 7 of 7 pages in, before 2 outside and 2 under the box
 17:00 S4 (sleeping dead behind a close picture are away too, index.js), S5 (quarter turn to the picture), S6 door (he keeps his head): looked at, good. Every talk of both chapters runs as a regression
 17:07 S6 fires after a cut burn at once (anchors.js, only while a film or a talk holds the picture). Docs ENGINE_API 15.10, UI_API 11.3 written. 35 pages of the new chapter looked at. Queue: game_check alloc,ctx,turn; states both ways; chapter 1 talks
+17:25 88 pages of chapter 2's talks: no face outside or under the box except three of the smith's chest (two show the chest on purpose, the third: the tool sets him down elsewhere? being checked). Garbage in the yard fight 16.5 KB a frame, standing 3.1 KB; turning ok
