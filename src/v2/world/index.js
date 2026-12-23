@@ -10,22 +10,26 @@ import { eshville } from './eshville.js';
 import { graveyard } from './graveyard.js';
 import { belltower } from './belltower.js';
 import { ossuary } from './ossuary.js';
+import { rosehill } from './rosehill.js';               // PIECE 2: the convent's hill, the convent (stub), the inn (stub)
+import { convent } from './convent.js';
+import { inn } from './inn.js';
 import { lab2 } from './lab2.js';                      // PIECE 2: the test hall of the lantern's rules (only by address)
 import { reachGrid } from './reach.js';
 export { nearestFreeSpot } from './reach.js';   // WORLD-3: nearestFreeSpot(area, W, x, z) -> { x, z, y, moved } - where a crossing that would land inside something puts the hero (AREA_FORMAT 14)
 import { AREA_FOLDS } from './folds.js';
-import { finishLists } from './live.js';               // PIECE 2 (AREA_FORMAT 17): lights, stands, wind, stopped figures, mirrors, changing parts
+import { STAND_INS } from '../char3d/standins.js';
+import { finishLists, changingBoxes, PARTS_LIVE, LIGHT_KINDS, POSES, MOVES, flagOn } from './live.js';               // PIECE 2 (AREA_FORMAT 17): lights, stands, wind, stopped figures, mirrors, changing parts
 import { flameSpots } from '../env/props2.js';
 import { BREAK_KINDS } from '../play/breakables.js';   // BREAK: kinds and sizes of what the hero can break (AREA_FORMAT 15)
 
-export const ENEMY_KINDS = ['melee', 'ranged', 'skeleton_soldier', 'skeleton_mage', 'plague_corpse', 'grave_ghost', 'gravekeeper_armor', 'bat', 'banshee_queen'];
-export const ACTOR_MODELS = ['alberto', 'edmund', 'elise', 'hadwin', 'hadwin1', 'lotte', 'marta', 'rook', 'sera', 'villager_f', 'villager_m', 'kael'];
+export const ENEMY_KINDS = ['melee', 'ranged', 'skeleton_soldier', 'skeleton_mage', 'plague_corpse', 'grave_ghost', 'gravekeeper_armor', 'bat', 'banshee_queen', 'ghost_nun', 'mirror_maid', 'elsebeth'];
+export const ACTOR_MODELS = ['alberto', 'edmund', 'elise', 'hadwin', 'hadwin1', 'lotte', 'marta', 'rook', 'sera', 'villager_f', 'villager_m', 'kael', ...new Set(Object.entries(STAND_INS).flat())];   // (PIECE 2: the new bodies and whatever stands in for them)
 export const INTERACT_KINDS = ['bell', 'door', 'sign', 'chest', 'lever', 'grave', 'rest', 'shop', 'pull', 'ring'];   // ring = a whip ring (AREA_FORMAT 13): { x, z, y (ground under the ring), h (ring height above y), landing: {x, y, z} }
 export const ANCHOR_KINDS = ['fire', 'embers', 'smoke', 'mist', 'candle', 'glow_red', 'fog_bank', 'leaves'];
 export const ROOMS = ['street', 'alley', 'courtyard', 'hall', 'crypt', 'tower', 'field'];
 export const DEFAULT_AREA = 'eshville_now';
 /** kinds of the prototype rules (scene v2c walks areas with them) */
-export const PROTO_KIND = { melee: 'melee', ranged: 'ranged', skeleton_soldier: 'melee', skeleton_mage: 'ranged', plague_corpse: 'melee', grave_ghost: 'ranged', gravekeeper_armor: 'melee', bat: 'melee', banshee_queen: 'melee' };
+export const PROTO_KIND = { melee: 'melee', ranged: 'ranged', skeleton_soldier: 'melee', skeleton_mage: 'ranged', plague_corpse: 'melee', grave_ghost: 'ranged', gravekeeper_armor: 'melee', bat: 'melee', banshee_queen: 'melee', ghost_nun: 'ranged', mirror_maid: 'melee', elsebeth: 'melee' };
 
 /** the baked prop pack must be in memory before compileEnv (statues, gargoyles, trees are baked meshes) */
 export async function ensureWorldAssets() {
@@ -37,7 +41,7 @@ export function finishArea(a, flags = {}) {
   const st = a.stage, d = a.spawns.default;
   finishLists(a, flags);   // PIECE 2: the six lists, [] when absent; changing parts are baked while PARTS_LIVE is false
   st.start = { x: d.x, z: d.z };
-  st.spawns = a.enemies.map((e) => ({ kind: e.kind, x: e.x, z: e.z, yard: !!e.yard, active: !!e.active, group: e.group ?? null, face: e.face ?? null, rise: !!e.rise, ...(e.wake ? { wake: e.wake } : {}), ...(e.phase ? { phase: e.phase } : {}) }));   // rise: lies in the ground until the hero is near (PLAY_API)
+  st.spawns = a.enemies.map((e) => ({ kind: e.kind, x: e.x, z: e.z, yard: !!e.yard, active: !!e.active, group: e.group ?? null, face: e.face ?? null, rise: !!e.rise, ...(e.wake ? { wake: e.wake } : {}), ...(e.phase ? { phase: e.phase } : {}), ...(e.wave ? { wave: e.wave } : {}), ...(e.from ? { from: e.from } : {}) }));   // rise: lies in the ground until the hero is near (PLAY_API)
   st.decals = st.decals ?? [];
   if (st.folds == null) st.folds = AREA_FOLDS[a.id] ?? null;   // small materials drawn with a look-alike texture of their chunk (fewer draw calls; ENV_KIT 18)
   // whip rings -> the rules' hook points (src/v2/play/sim.js reads W.hookPoints: { id, x, z, y, h, to: [x, z] })
@@ -69,26 +73,36 @@ export const AREAS = {
   belltower_now: make((f) => belltower('now', f)),
   ossuary_now: make((f) => ossuary('now', f)),
   ossuary_past: make((f) => ossuary('past', f)),
+  rosehill_now: make((f) => rosehill('now', f)),
+  rosehill_past: make((f) => rosehill('past', f)),
+  convent_now: make((f) => convent('now', f)),
+  convent_past: make((f) => convent('past', f)),
+  inn_now: make(inn),
   lab2: make(lab2),
   slice0: make(slice0),
 };
 /** story flags that change what an area is built from (AREA_FORMAT 13). validateAll() checks the base state and every one of these states. */
 export const AREA_FLAGS = {
-  eshville_now: ['door_pulled', 'gate_open', 'promise', 'elise_home', 'bells_answered'],
-  eshville_past: ['past_gate_open', 'past_street_clear'],
-  graveyard_now: ['bell_hung', 'ossuary_open', 'carved_a', 'carved_b'],
-  graveyard_past: ['bell_hung', 'carved_a', 'carved_b'],
+  eshville_now: ['door_pulled', 'gate_open', 'promise', 'elise_home', 'bells_answered', 'sera_joined'],
+  eshville_past: ['past_gate_open', 'past_street_clear', 'p2_open'],
+  graveyard_now: ['bell_hung', 'ossuary_open', 'carved_a', 'carved_b', 'p2_open'],
+  graveyard_past: ['bell_hung', 'carved_a', 'carved_b', 'p2_open'],
   belltower_now: ['fell'],
   ossuary_now: ['wedge_stone', 'wedge_wood', 'knells_hung', 'queen_sent'],
   ossuary_past: ['wedge_stone', 'wedge_wood', 'knell_1', 'knell_2', 'knell_3', 'knell_4', 'queen_fled', 'queen_sent', 'elise_found'],
+  rosehill_now: ['bridge_bell', 'sera_convent'],
+  rosehill_past: ['bridge_bell', 'gate_held'],
+  convent_now: ['thorn_court', 'shutter_n', 'shutter_s', 'lantern_left', 'lantern_found', 'candles_lit', 'stilled_freed', 'prop_stone', 'prop_wood', 'elsebeth_sent', 'anchor_now', 'sera_convent'],
+  convent_past: ['shutter_n', 'shutter_s', 'lantern_left', 'prop_stone', 'prop_wood', 'anchor_past'],
+  inn_now: [],
   lab2: ['lab_door', 'lab_thorn'],
   slice0: [],
 };
-/** the states validateAll() walks: base, each flag alone, and all of them together (wedge_stone and wedge_wood never together) */
+/** the states validateAll() walks: base, each flag alone, and all of them together (wedge_stone and wedge_wood never together, nor prop_stone and prop_wood) */
 export function areaStates(id) {
   const F = AREA_FLAGS[id] ?? [], out = [{}];
   for (const f of F) out.push({ [f]: true });
-  if (F.length > 1) out.push(Object.fromEntries(F.filter((f) => f !== 'wedge_wood').map((f) => [f, true])));
+  if (F.length > 1) out.push(Object.fromEntries(F.filter((f) => f !== 'wedge_wood' && f !== 'prop_wood').map((f) => [f, true])));
   return out;
 }
 export const stateName = (flags) => Object.keys(flags ?? {}).filter((k) => flags[k]).join('+') || 'base';
@@ -143,7 +157,7 @@ export function validateArea(a, twin = null) {
   }
   for (const x of a.exits) {
     uniq(x.id, 'exit');
-    if (!(x.x1 > x.x0 && x.z1 > x.z0)) E(`exit ${x.id}: empty box`); else if (!G.anyIn(x.x0, x.x1, x.z0, x.z1)) E(`exit ${x.id}: no reachable ground inside the box`);
+    if (!(x.x1 > x.x0 && x.z1 > x.z0)) E(`exit ${x.id}: empty box`); else if (x.locked && x.lockAt ? !G.anyIn(x.lockAt.x0 - 20, x.lockAt.x1 + 20, x.lockAt.z0 - 20, x.lockAt.z1 + 20) : !G.anyIn(x.x0, x.x1, x.z0, x.z1)) E(`exit ${x.id}: no reachable ground inside the box`);
     if (!x.to || !x.spawn) E(`exit ${x.id}: needs to + spawn`); else if (!AREAS[x.to]) Wn(`exit ${x.id}: target area ${x.to} is not built yet`);
     if (!x.label) Wn(`exit ${x.id}: no label`);
   }
@@ -191,7 +205,7 @@ export function validateArea(a, twin = null) {
       const same = (p, q) => JSON.stringify(p) === JSON.stringify(q);
       if (!same(Object.keys(a.spawns).sort(), Object.keys(twin.spawns).sort())) E('twin: spawn names differ');
       else for (const n of Object.keys(a.spawns)) if (a.spawns[n].x !== twin.spawns[n].x || a.spawns[n].z !== twin.spawns[n].z) E(`twin: spawn ${n} stands elsewhere`);
-      if (!same(a.exits.map((x) => [x.id, x.x0, x.x1, x.z0, x.z1]), twin.exits.map((x) => [x.id, x.x0, x.x1, x.z0, x.z1]))) E('twin: exits differ');
+      if (!same(a.exits.filter((x) => !x.oneNight).map((x) => [x.id, x.x0, x.x1, x.z0, x.z1]), twin.exits.filter((x) => !x.oneNight).map((x) => [x.id, x.x0, x.x1, x.z0, x.z1]))) E('twin: exits differ');
       if (!same(a.stage.sections.map((s) => [s.id, s.x0, s.x1, s.z0, s.z1]), twin.stage.sections.map((s) => [s.id, s.x0, s.x1, s.z0, s.z1]))) E('twin: sections differ');
       const fp = (st) => st.parts.filter((p) => ['floor', 'wall', 'stairs', 'pave', 'block'].includes(p.t) && !p.state).map((p) => [p.t, p.x, p.z, p.w, p.d, p.y ?? 0]);   // a part with state: '<flag>' exists only in that story state of one night (a rebuilt stair): not part of the shared footprint
       if (!same(fp(a.stage), fp(twin.stage))) E('twin: floors / building footprints differ');
@@ -235,7 +249,7 @@ export async function validateAll() {
   const out = {};
   for (const id of Object.keys(AREAS)) for (const flags of areaStates(id)) {
     const a = await AREAS[id](flags), twin = a.twin && AREAS[a.twin] ? await AREAS[a.twin](flags) : null, r = validateArea(a, twin);
-    for (const x of a.exits) if (AREAS[x.to]) { const t = await AREAS[x.to](flags); if (!t.spawns[x.spawn]) r.errors.push(`exit ${x.id}: ${x.to} has no spawn ${x.spawn}`); }
+    for (const x of a.exits) if (AREAS[x.to]) { let t = await AREAS[x.to](flags); if (!t.spawns[x.spawn] && (AREA_FLAGS[x.to] ?? []).includes('p2_open')) t = await AREAS[x.to]({ ...flags, p2_open: true }); /* whoever stands in a place of chapter 2 has p2_open */ if (!t.spawns[x.spawn]) r.errors.push(`exit ${x.id}: ${x.to} has no spawn ${x.spawn}`); }
     out[stateName(flags) === 'base' ? id : id + '@' + stateName(flags)] = r;
   }
   return out;

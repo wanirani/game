@@ -118,3 +118,17 @@ export function beyondGraveyard(now) {
     { mesh: 'ridge', x: 3700, y: Y, z: 200, x1: 3900, z1: 3000, h: 260, amp: 0.4, seg: 260, depth: 380, tint: hill, seed: 12, to: [600, 1500] },
   ]);
 }
+
+/** PIECE 2: the convent's hill - the land the back road runs over, and what stands on it far away (both nights the same pieces) */
+export function beyondHill(now) {
+  const Y = -4, tree = now ? C(0.17, 0.145, 0.15) : C(0.19, 0.22, 0.16), fir = now ? C(0.13, 0.14, 0.155) : C(0.12, 0.19, 0.18);
+  return far([
+    { mesh: 'apron', x: -4000, y: Y, z: 0, w: 4000, d: 1060, cell: 420, tile: 520, k: 0.8 }, { mesh: 'apron', x: 1200, y: Y, z: 0, w: 4000, d: 1060, cell: 420, tile: 520, k: 0.8 },
+    { mesh: 'apron', x: -4000, y: Y, z: 1330, w: 4000, d: 970, cell: 420, tile: 520, k: 0.8 }, { mesh: 'apron', x: 1200, y: Y, z: 1330, w: 4000, d: 970, cell: 420, tile: 520, k: 0.8 },
+    { mesh: 'apron', x: -4000, y: Y, z: 2296, w: 9200, d: 5000, cell: 900, tile: 640, k: 0.72 },
+    { mesh: 'ridge', x: -7000, y: Y, z: 7300, x1: 8200, z1: 7300, h: 620, amp: 0.2, seg: 900, depth: 500, tint: C(0.17, 0.17, 0.2), seed: 3 },
+    { mesh: 'treeline', x: -400, y: Y, z: 2560, x1: 1600, z1: 2600, n: 12, h: 360, hv: 0.34, wob: 60, kind: 'fir', tint: fir, seed: 12 },
+    { mesh: 'treeline', x: -220, y: Y, z: 100, x1: -260, z1: 1000, n: 5, h: 330, hv: 0.3, wob: 60, kind: now ? 'bare' : 'round', tint: tree, seed: 4, detail: true },
+    { mesh: 'treeline', x: 1320, y: Y, z: 300, x1: 1380, z1: 1020, n: 4, h: 340, hv: 0.3, wob: 60, kind: now ? 'bare' : 'round', tint: tree, seed: 9, detail: true },
+  ]);
+}

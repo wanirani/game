@@ -13,8 +13,15 @@ import { TEXT } from './text.js';
 import { SHOP } from './shop.js';
 import { MAP, LETTERS } from './map.js';
 import { createStory } from './run.js';
+// chapter 2 (docs/v2/PIECE2.md, DATA_FORMAT 15): merged in only for piece 2
+import { P2_PEOPLE, P2_ITEMS, P2_OBJECTIVES, P2_CHRONICLE, P2_FLAGS, P2_LETTERS, P2_GROWTH, P2_TEXT, P2_MAP } from './p2_tables.js';
+import { P2_DIALOGS } from './p2_dialogs.js';
+import { P2_EVENTS } from './p2_events.js';
 
-export const STORY = {
+/** which chapters the game has: 1 = chapter 1 alone · 2 = with 「장미 수녀원」. The page asks src/v2/game/piece.js (address, then storage, then this) */
+export const PIECE = 1;
+
+const ONE = {
   version: 1,
   PEOPLE,
   DIALOGS: Object.assign({}, DIALOGS_NOW, DIALOGS_PAST, DIALOGS_DUNGEON),
@@ -29,5 +36,25 @@ export const STORY = {
   LETTERS,
 };
 
+/** the tables of the game with so many chapters. makeStory(1) is chapter 1 exactly as it was (tools/v2/story_check.mjs compares it with fixtures/story_piece1.json) */
+export function makeStory(piece = PIECE) {
+  if (!(piece >= 2)) return ONE;
+  const M = ONE.MAP, X = ONE.TEXT, P = P2_MAP, own = new Set(P.places.map((p) => p.id));
+  return {
+    ...ONE,
+    PEOPLE: { ...ONE.PEOPLE, agnes: { ...ONE.PEOPLE.agnes, model: 'agnes' }, ...P2_PEOPLE },
+    DIALOGS: { ...ONE.DIALOGS, ...P2_DIALOGS }, EVENTS: [...ONE.EVENTS, ...P2_EVENTS], ITEMS: { ...ONE.ITEMS, ...P2_ITEMS }, OBJECTIVES: { ...ONE.OBJECTIVES, ...P2_OBJECTIVES },
+    CHRONICLE: { ...ONE.CHRONICLE, ...P2_CHRONICLE }, FLAGS: { ...ONE.FLAGS, ...P2_FLAGS }, LETTERS: [...ONE.LETTERS, ...P2_LETTERS], GROWTH: P2_GROWTH,
+    TEXT: {
+      ...X, chapters: { ...X.chapters, ...P2_TEXT.chapters }, banners: P2_TEXT.banners, areas: { ...X.areas, ...P2_TEXT.areas }, sections: { ...X.sections, ...P2_TEXT.sections }, boss: { ...X.boss, ...P2_TEXT.boss },
+      attacks: P2_TEXT.attacks, kinds: P2_TEXT.kinds, toasts: P2_TEXT.toasts, system: { ...X.system, ...P2_TEXT.system }, screens: { ...X.screens, ...P2_TEXT.screens }, prompts: { ...X.prompts, ...P2_TEXT.prompts },
+      endings: { r1: X.ending, ...P2_TEXT.endings }, shots: { ...X.shots, ...P2_TEXT.shots }, music: { ...X.music, ...P2_TEXT.music },
+    },
+    // the convent is a place now (it was a name far off); the road to it goes over the hill
+    MAP: { ...M, rings: P.rings, areas: { ...M.areas, ...P.areas }, places: [...M.places.filter((p) => !own.has(p.id)), ...P.places], roads: [...M.roads.filter((r) => !own.has(r[1])), ...P.roads], bells: [...M.bells, ...P.bells], goals: { ...M.goals, ...P.goals } },
+  };
+}
+
+export const STORY = makeStory(PIECE);
 export { createStory };
 export default STORY;

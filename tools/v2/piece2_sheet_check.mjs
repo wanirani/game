@@ -184,6 +184,36 @@ const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
   for (const [a, L] of Object.entries(owed)) note(`owed ${a}: ${L.join(', ')}`);
 }
 
+// ───────────────────────── 1c. the sequences as they are written against the rows of 8.1 ─────────────────────────
+if (S2 !== S) {
+  const bad = []; let n = 0;
+  const cell = (t) => { const conds = [], any = []; const at = t.indexOf('`ifAny`'); const take = (x, L) => { for (const m of x.matchAll(/`([^`]+)`/g)) if (!m[1].startsWith('{') && m[1] !== 'ifAny') L.push(m[1]); }; take(at < 0 ? t : t.slice(0, at), conds); if (at >= 0) take(t.slice(at + 7), any); return { conds, any }; };
+  const sec = /### 8\.1[\s\S]*?(?=\n### 8\.2)/.exec(md)?.[0] ?? '';
+  const ev = new Map(S2.EVENTS.map((e) => [e.id, e]));
+  for (const ln of sec.split('\n')) {
+    const c = ln.split('|').map((x) => x.trim()); const id = /^`(ev4_[a-z0-9_]+)`$/.exec(c[2] ?? '')?.[1]; if (!id || !/^\d+$/.test(c[1])) continue;
+    const e = ev.get(id); if (!e) { bad.push(`${id}: not written yet`); continue; } n++;
+    const [on, ...rest] = c[4].split(' · '), name = /^`([a-z.A-Z]+)`/.exec(on)?.[1] ?? null, mt = /\{([^}]*)\}/.exec(on)?.[1], want = cell(rest.join(' · '));
+    if ((e.on ?? null) !== name) bad.push(`${id}: listens to ${e.on}, the row says ${name}`);
+    const m = {}; for (const q of (mt ?? '').matchAll(/(\w+): (?:'([^']*)'|(\d+))/g)) m[q[1]] = q[2] ?? +q[3];
+    if (JSON.stringify(Object.entries(e.match ?? {}).sort()) !== JSON.stringify(Object.entries(m).sort())) bad.push(`${id}: match ${JSON.stringify(e.match ?? {})}, the row says ${JSON.stringify(m)}`);
+    for (const [k, w] of [['if', want.conds], ['ifAny', want.any]]) if (JSON.stringify([...(e[k] ?? [])].sort()) !== JSON.stringify([...w].sort())) bad.push(`${id}: ${k} ${JSON.stringify(e[k] ?? [])}, the row says ${JSON.stringify(w)}`);
+    const again = /not once/.test(c[4]); if ((e.once === false) !== again) bad.push(`${id}: once is ${e.once !== false}, the row says ${!again}`);
+    const flat = (L) => (L ?? []).flatMap((s) => (s[0] === 'if' ? [...flat(s[2]), ...flat(s[3])] : s[0] === 'say' && typeof s[1] === 'string' ? [s, ...(S2.DIALOGS[s[1]] ?? []).flatMap((v) => [...flat(v.then), ...(v.choice?.options ?? []).flatMap((o) => flat(o.then))])] : [s]));
+    const F = flat(e.steps), sets = new Set(F.filter((s) => s[0] === 'setFlag').map((s) => s[1])), rowSets = [...(c[8] ?? '').matchAll(/`([a-z0-9_]+)`/g)].map((q) => q[1]);
+    if (id !== 'ev4_open_card' && JSON.stringify([...sets].sort()) !== JSON.stringify([...new Set(rowSets)].sort())) bad.push(`${id}: sets ${[...sets]}, the row says ${rowSets}`);
+    if (/; save\b|· save\b/.test(c[7]) !== (e.steps[e.steps.length - 1][0] === 'save')) bad.push(`${id}: save ${e.steps[e.steps.length - 1][0] === 'save' ? 'is there, the row has none' : 'is missing at the end'}`);
+    const says = new Set(F.map((s) => String(s[1]))); for (const o of c[7].matchAll(/objective `([a-z0-9_]+)`/g)) if (!F.some((s) => s[0] === 'objective' && s[1] === o[1])) bad.push(`${id}: objective ${o[1]} is not set`);
+    for (const o of c[7].matchAll(/(wakes|lesson|chronicle|\*film\*|shot) `([a-z0-9_]+)`/g)) if (!says.has(o[2])) bad.push(`${id}: ${o[1]} ${o[2]} is not in its steps`);
+    for (const o of c[7].matchAll(/(toast|banner|strip) `([a-z0-9_]+)`/g)) { const t = o[1] === 'toast' ? ids.toasts[o[2]] : ids.banners[o[2]]?.title; if (t && !F.some((s) => s.includes(t))) bad.push(`${id}: ${o[1]} ${o[2]} is not in its steps`); }
+  }
+  // every spoken line is the sheet's, letter by letter
+  const said = new Set(Object.entries(S2.DIALOGS).filter(([k]) => k.startsWith(ids.dialogPrefix)).flatMap(([, V]) => V.flatMap((v) => v.pages.map((p) => p[1].replace(/\n/g, '｜')))));
+  const ko = [...md.matchAll(/```ko\n([\s\S]*?)\n```/g)].flatMap((q) => q[1].split('\n').filter((x) => x.trim() && !x.startsWith('[')).map((x) => x.slice(x.indexOf(': ') + 2)));
+  for (const t of ko) if (!said.has(t)) bad.push(`not said by the game: ${t}`);
+  line(!bad.length, `sequences: ${n} of ${ids.sequences.length} written as their rows say (event, match, conditions, once, flags, save, goals, films, lessons) · ${ko.length} lines word for word`, bad);
+}
+
 // ───────────────────────── 2. widths ─────────────────────────
 {
   const bad = [];

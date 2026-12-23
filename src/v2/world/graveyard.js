@@ -4,9 +4,18 @@
 import { D, rnd, inChunk, rect, house } from './gen.js';
 import { beyondGraveyard, LOW_GROUND } from './beyond.js';   // WORLD-LOOK: the cemetery beyond its walls (AREA_FORMAT 16)
 
+/** PIECE 2 (sheet 4.4): the side gate in the east wall where the cross path meets it, only with `p2_open`. The wall's flanks are low beside it: at 250 they hid the gateway from
+ *  the field's camera. The road to the convent's hill goes out of it (exit to_rosehill). */
+const SIDE_GATE = (now) => {
+  const wall = (z, d, h, seed, o = {}) => ({ t: 'wall', x: 1100, z, w: 100, d, h, collideH: 800, mat: 'facade', kit: { style: 'rubble', lower: 'fieldstone', faces: h < 100 ? 'FL' : 'L', battlement: h > 200, ...(h < 100 ? { coping: true } : {}), ...o } }), ivy = (u, w, h, seed) => ({ type: 'ivy', side: 'L', u, y: 0, w, h, seed });
+  return [wall(900, 210, 250, 0, { buttress: [{ side: 'L', u: 130, h: 200, d: 20 }] }), wall(1110, 340, 62, 1), wall(1590, 110, 62, 2), wall(1700, 490, 250, 3, { buttress: [{ side: 'L', u: 100, h: 200, d: 20 }, { side: 'L', u: 400, h: 200, d: 20 }], hang: now ? [ivy(250, 90, 150, 55)] : [] }),
+    { t: 'floor', x: 1100, z: 1450, w: 100, d: 140, mat: 'dirt', kit: { mat: 'cobworn' } }, { t: 'blocker', x: 1200, z: 1440, w: 40, d: 160, y: -100, h: 1000 },
+    { t: 'deco', mesh: 'sidegate', x: 1150, z: 1520, w: 140, h: 132, old: now }];
+};
+
 /** flags (docs/v2/AREA_FORMAT.md 13): bell_hung · ossuary_open · carved_a · carved_b */
 export function graveyard(era = 'now', flags = {}) {
-  const now = era === 'now', TY = 140, hung = !!flags.bell_hung, P = [], anchors = [], r = rnd(7741), add = (chunk, ...parts) => P.push(...inChunk(chunk, parts.flat()));
+  const now = era === 'now', TY = 140, hung = !!flags.bell_hung, p2 = !!flags.p2_open, P = [], anchors = [], r = rnd(7741), add = (chunk, ...parts) => P.push(...inChunk(chunk, parts.flat()));
   const COLD = now ? [0.7, 0.85, 1] : [1, 0.74, 0.4], LP = (x, z, o = {}) => ({ t: 'prop', mesh: 'lanternpost', x: x + (o.flip ? 20 : -20), z, h: 180, solid: 9, solidZ: 9, light: { r: 300, i: 1.3, y: 120, c: COLD }, c: COLD, flicker: true, ...o });
   // ground
   add('road', { t: 'floor', x: 490, z: 0, w: 220, d: 900, mat: 'dirt', kit: { mat: 'cobworn', rag: 34, strips: [{ x0: 0, x1: 46, mat: 'soil' }, { x0: 174, x1: 220, mat: 'soil' }] } },
@@ -39,7 +48,7 @@ export function graveyard(era = 'now', flags = {}) {
     { t: 'deco', mesh: 'cemgate', x: 600, z: 930, w: 164, h: 210, open: 1.385 },   // FENCE-VERIFY: open leaves at 90 deg stand flush behind the posts (at 81 deg the leaf's collision stuck out past the post: a pocket an off-centre push snagged in)
     { t: 'blocker', x: 490, z: 912, w: 30, d: 36 }, { t: 'blocker', x: 680, z: 912, w: 30, d: 36 },
     { t: 'wall', x: 0, z: 900, w: 100, d: 1290, h: 250, mat: 'facade', kit: { style: 'rubble', lower: 'fieldstone', faces: 'R', battlement: true, buttress: [200, 520, 840, 1160].map((u) => ({ side: 'R', u, h: 200, d: 20 })), hang: now ? [{ type: 'ivy', side: 'R', u: 340, y: 0, w: 110, h: 200, seed: 45 }, { type: 'ivy', side: 'R', u: 660, y: 0, w: 100, h: 170, seed: 47 }, { type: 'ivy', side: 'R', u: 1010, y: 0, w: 90, h: 150, seed: 49 }] : [{ type: 'ivy', side: 'R', u: 660, y: 0, w: 70, h: 110, seed: 47 }] } },
-    { t: 'wall', x: 1100, z: 900, w: 100, d: 1290, h: 250, mat: 'facade', kit: { style: 'rubble', lower: 'fieldstone', faces: 'L', battlement: true, buttress: [130, 450, 770, 1090].map((u) => ({ side: 'L', u, h: 200, d: 20 })), hang: now ? [{ type: 'ivy', side: 'L', u: 300, y: 0, w: 100, h: 180, seed: 51 }, { type: 'ivy', side: 'L', u: 620, y: 0, w: 110, h: 200, seed: 53 }, { type: 'ivy', side: 'L', u: 930, y: 0, w: 90, h: 150, seed: 55 }] : [{ type: 'ivy', side: 'L', u: 620, y: 0, w: 70, h: 110, seed: 53 }] } },
+    ...(p2 ? SIDE_GATE(now) : [{ t: 'wall', x: 1100, z: 900, w: 100, d: 1290, h: 250, mat: 'facade', kit: { style: 'rubble', lower: 'fieldstone', faces: 'L', battlement: true, buttress: [130, 450, 770, 1090].map((u) => ({ side: 'L', u, h: 200, d: 20 })), hang: now ? [{ type: 'ivy', side: 'L', u: 300, y: 0, w: 100, h: 180, seed: 51 }, { type: 'ivy', side: 'L', u: 620, y: 0, w: 110, h: 200, seed: 53 }, { type: 'ivy', side: 'L', u: 930, y: 0, w: 90, h: 150, seed: 55 }] : [{ type: 'ivy', side: 'L', u: 620, y: 0, w: 70, h: 110, seed: 53 }] } }]),
     { t: 'wall', x: 100, z: 2100, w: 1000, d: 90, h: 400, mat: 'facade', kit: { style: 'rubble', lower: 'fieldstone', faces: 'F', battlement: true, buttress: [{ u: 140, h: 340, d: 22 }, { u: 860, h: 340, d: 22 }] } });
   // the roadside gardens (not walkable): graves, crosses, trees
   const KINDS = now ? ['round', 'point', 'cross', 'broken', 'round', 'obelisk', 'point'] : ['round', 'point', 'cross', 'round', 'round', 'obelisk', 'point'];   // that night nothing is broken yet
@@ -77,7 +86,7 @@ export function graveyard(era = 'now', flags = {}) {
   add('field', { t: 'prop', mesh: 'mausoleum', x: 600, z: 2040, w: 200, h: 150, d: 110, solid: 104, solidZ: 60, solidH: 200 },
     { t: 'prop', mesh: 'niche', x: 330, z: 2078, w: 170, h: 160, solid: 86, solidZ: 20 }, { t: 'prop', mesh: 'niche', x: 870, z: 2078, w: 170, h: 160, solid: 86, solidZ: 20 },
     { t: 'prop', mesh: 'gargoyle', x: 450, z: 2010, h: 150 }, { t: 'prop', mesh: 'gargoyle', x: 750, z: 2010, h: 150, flip: true },
-    { t: 'prop', mesh: 'angel', x: 190, z: 1520, h: 196 }, { t: 'prop', mesh: 'angel', x: 1010, z: 1520, h: 196, flip: true },
+    { t: 'prop', mesh: 'angel', x: 190, z: 1520, h: 196 }, { t: 'prop', mesh: 'angel', x: p2 ? 1040 : 1010, z: p2 ? 1668 : 1520, h: 196, flip: true },
     { t: 'deco', mesh: 'deadtree', x: -46, y: 0, z: 1090, h: 420 }, { t: 'deco', mesh: 'deadtree', x: 1250, y: 0, z: 1820, h: 400, flip: true }, { t: 'deco', mesh: 'deadtree', x: 1246, y: 0, z: 1130, h: 380 },   // the field's dead trees now stand OUTSIDE the side walls (crowns over the battlements): the generated tree has a wide root flare and hid the hero behind it
     { t: 'prop', mesh: 'cross', x: 400, z: 1700, h: 180, solid: 26, solidZ: 18 }, { t: 'prop', mesh: 'cross', x: 800, z: 1250, h: 170, solid: 26, solidZ: 18 },
     { t: 'prop', mesh: 'coffin', x: 800, z: 1716, solid: 60, solidZ: 22, h: 62, solidH: 50 },   /* (770, 1730 left 26 px between its end and the fallen stair: a slot that looks open to a body of 28 - the story bot pushed into it for 3000 ticks, 11-19; now 56) */ { t: 'prop', mesh: 'coffin', x: 300, z: 1300, solid: 56, solidZ: 20, h: 58, solidH: 46, flip: true },
@@ -104,6 +113,7 @@ export function graveyard(era = 'now', flags = {}) {
   const enemies = !now ? [[560, 660], [650, 560], [600, 800]].map(([x, z]) => ({ kind: 'plague_corpse', x, z, group: 'road', wake: 'trigger' })) : [
     ...[[540, 380], [660, 300]].map(([x, z]) => ({ kind: 'skeleton_soldier', x, z, group: 'road' })), ...[[600, 520], [560, 660], [650, 720]].map(([x, z]) => ({ kind: 'bat', x, z, group: 'bats' })),
     { kind: 'gravekeeper_armor', x: 600, z: 1090, group: 'gate', yard: true },
+    ...(p2 ? [[1046, 1482], [1030, 1560], [1004, 1518]].map(([x, z]) => ({ kind: 'skeleton_soldier', x, z, group: 'side_gate', wake: 'trigger', face: [-1, 0] })) : []),   // PIECE 2: the first thing the tempered whip strikes
     ...[[340, 1510, 'carved_a'], [860, 1510, 'carved_b'], [600, 1700], [600, 1880]].filter(([, , f]) => !(f && flags[f])).map(([x, z]) => ({ kind: 'grave_ghost', x, z, group: 'ghosts', yard: true })),   // a named grave lets its ghost go (GDD 2.3 carve)
   ];
   const camV = { yaw: 0, pitch: 14 * D, dist: 660, lookY: 62, leadX: 0, leadZ: 140, minX: 570, maxX: 630, zFollow: 1, tallK: 0.15 };
@@ -124,9 +134,10 @@ export function graveyard(era = 'now', flags = {}) {
       parts: P,
       decals: (now ? [[600, 200, 'puddle', 50, 40], [560, 480, 'leaves', 80, 70], [640, 760, 'moss', 40, 90], [600, 1000, 'stain', 110, 60], [320, 1500, 'leaves', 90, 60], [860, 1540, 'leaves', 90, 60], [600, 1300, 'puddle', 60, 44], [560, 1770, 'leaves', 70, 44], [600, 1940, 'moss', 110, 40], [760, 1700, 'stain', 90, 50], [250, 1250, 'moss', 90, 60]] : [[600, 200, 'puddle', 50, 40], [600, 1000, 'stain', 110, 60], [860, 1100, 'straw', 70, 40]]).map(([x, z, k, rx, rz]) => (z > 1850 ? { k, x, z, rx, rz, y: TY } : { k, x, z, rx, rz })),
     },
-    spawns: { default: { x: 600, z: 190, face: N, section: 'road' }, from_eshville: { x: 600, z: 190, face: N, section: 'road' }, from_ossuary: { x: 600, z: 1900, face: S, section: 'field' }, road_bell: { x: 530, z: 1868, face: S, section: 'field' }, gate: { x: 600, z: 1010, face: N, section: 'field' } },
+    spawns: { default: { x: 600, z: 190, face: N, section: 'road' }, from_eshville: { x: 600, z: 190, face: N, section: 'road' }, from_ossuary: { x: 600, z: 1900, face: S, section: 'field' }, road_bell: { x: 530, z: 1868, face: S, section: 'field' }, gate: { x: 600, z: 1010, face: N, section: 'field' }, ...(p2 ? { from_rosehill: { x: 1024, z: 1520, face: [-1, 0], section: 'field' } } : {}) },
     exits: [
       { id: 'to_eshville', ...rect(530, 0, 140, 56), to: 'eshville_' + era, spawn: 'from_graveyard', label: '에슈빌', locked: null },
+      ...(p2 ? [{ id: 'to_rosehill', ...rect(1112, 1462, 70, 116), to: 'rosehill_' + era, spawn: 'from_graveyard', label: '수녀원 언덕', locked: null }] : []),   // PIECE 2 (C3)
       { id: 'to_ossuary', ...rect(556, 1932, 88, 34), to: 'ossuary_' + era, spawn: 'entry', label: '배웅의 납골당', locked: flags.ossuary_open ? null : 'story:ossuary' },
     ],
     actors: now ? [] : [{ id: 'keeper', model: 'villager_m', x: 664, z: 1140, face: [0, -1], talk: 'keeper.graveyard', pose: 'idle', tint: [0.9, 0.9, 1.0] },

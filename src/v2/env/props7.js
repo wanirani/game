@@ -105,3 +105,20 @@ Object.assign(PROPS, {
     shadow(G, x, y, z, 14, 9, 0.4);
   },
 });
+
+// ───────── the hill ─────────
+Object.assign(PROPS, {
+  /** The side gate of the graveyard, across x (the way runs along x): two capped piers at z -+ w / 2 and an iron leaf at each, swung out along the way. old = rust, one leaf off its hinge, the first wild rose */
+  sidegate(G, x, y, z, o = {}) {
+    const w = o.w ?? 140, h = o.h ?? 132, old = o.old ?? WEAR.age === 'now', I = { tint: old ? [0.46, 0.34, 0.3] : IRON, vary: 0.1, keep: true };
+    for (const s of [-1, 1]) {
+      const zc = z + s * (w / 2 - 2), H = h * (old && s < 0 ? 0.86 : 1);
+      G.box('ashlar', x - 17, y, zc - 15, x + 17, y + H, zc + 15, { faces: 'FLRT', vary: 0.2, cell: 40 }); G.box('trimstone', x - 21, y, zc - 19, x + 21, y + 12, zc + 19, { faces: 'FLRT', vary: 0.12 });
+      if (!(old && s < 0)) { G.box('trimstone', x - 22, y + H, zc - 20, x + 22, y + H + 7, zc + 20, { faces: 'FLRT', vary: 0.12 }); G.lathe('trimstone', x, zc, [[9, y + H + 7], [6, y + H + 12], [11, y + H + 20], [9, y + H + 29], [0, y + H + 34]], 10, { vary: 0.1 }); }
+      const lean = old && s > 0 ? 0.16 : 0, L = 58, zl = zc - s * 15;
+      for (let i = 0; i <= 6; i++) { const u = 20 + L * i / 6, hh = h * (0.7 + 0.14 * Math.sin(i / 6 * 3.14)); G.tube('metal', [x + u, y + 5 - lean * u * 0.4, zl], [x + u + lean * 16, y + hh - lean * u, zl], 1.7, 1.5, 4, I); G.lathe('metal', x + u + lean * 16, zl, [[2.4, y + hh - lean * u], [1.6, y + hh - lean * u + 4], [0, y + hh - lean * u + 10]], 4, I); }
+      for (const f of [0.12, 0.6]) G.tube('metal', [x + 18, y + h * f, zl], [x + 20 + L, y + h * f - lean * (20 + L), zl], 2, 2, 4, I);
+    }
+    if (old) { cane(G, [[x - 24, y, z - w / 2 + 6], [x - 30, y + 50, z - w / 2 - 8], [x - 10, y + 104, z - w / 2 - 20], [x + 14, y + 126, z - w / 2 - 12]], 7, { r: 2.4, n: 8, roses: 0.4, size: 6 }); for (let i = 0; i < 5; i++) tuft(G, x - 26 + i * 12, y, z - w / 2 - 20, 15, 5, i * 3 + 2); }
+  },
+});

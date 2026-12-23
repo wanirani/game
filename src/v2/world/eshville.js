@@ -180,6 +180,7 @@ export function eshville(era, flags = {}) {
     interact.push({ id: 'inn_door', kind: 'door', x: 1800, z: 284, r: 54, label: '작은 주막', event: 'door.tavern', locked: 'not_built' }, { id: 'smithy_door', kind: 'shop', x: 2580, z: 284, r: 54, label: '대장간', event: 'shop.smithy1', locked: 'not_built' });
     triggers.push({ id: 'past_street', ...rect(1500, 0, 60, 300), event: 'past.street', wake: 'st_p' }, { id: 'square_enter', ...rect(3300, 0, 60, 300), event: 'square.enter', wake: 'sq_p' }, { id: 'church_steps', ...rect(3660, 1100, 480, 60), event: 'church.arrive' });
   }
+  if (past && flags.p2_open) for (const [x, z, w] of [[2210, 150, 0], [2300, 96, 0], [1950, 90, 1], [2050, 190, 1]]) enemies.push({ kind: 'plague_corpse', x, z, group: 'st_deep', wake: 'trigger', wave: w, ...(w ? { from: 'alley' } : {}) });   // PIECE 2: that night has gone on; the errand to the forge meets them (no geometry)
   interact.push({ id: 'big_bell', kind: 'bell', x: 4200, z: 1408, y: 84, r: 80, label: '종 치기', event: 'bell.ring' }, { id: 'church_rest', kind: 'rest', x: 3640, z: 1570, y: 84, r: 70, label: '촛불', event: 'rest' },
     { id: 'well', kind: 'sign', x: 3900, z: 400, r: 70, label: '우물', event: 'sign.well' }, { id: 'rook_shop', kind: 'shop', x: 3440, z: 140, r: 70, label: '로크', event: 'shop.rook' });
 
@@ -209,6 +210,7 @@ export function eshville(era, flags = {}) {
       from_belltower: { x: 3900, z: 1560, face: S, section: 'church' }, bell: { x: 4200, z: 1390, face: N, section: 'church' }, keepers: { x: 4044, z: 1396, face: E, section: 'church' }, inn: { x: 1800, z: 196, face: S, section: 'street' }, square: { x: 3900, z: 250, face: N, section: 'square' },
     },
     exits: [
+      ...(now && flags.sera_joined ? [{ id: 'to_inn', ...rect(1768, 262, 64, 34), to: 'inn_now', spawn: 'door', label: '흑묘 여관', locked: null, oneNight: true }] : []),   // PIECE 2 (C2): after the convent the Black Cat's door opens, tonight only
       // lockAt = where the lock is felt: the shut leaves, 210 px in front of the exit box at the end of the lane. The scene raises exit.locked there too
       // (the key turns in ev_gate_now / ev_gate_past). Without it nobody could get within the 36 px the scene asks for around the exit box, and the
       // gate never opened in either night (CHAPTER-AUDIT blocker 1 and 2, 2026-11-18). The exit box itself stays the same in both nights (twin rule).

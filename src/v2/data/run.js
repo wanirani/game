@@ -13,6 +13,7 @@ function freshState() {
   return {
     v: SAVE_VERSION, flags: {}, items: {}, done: [], seen: {}, chronicle: [], objective: null,
     exits: {}, actors: {}, area: null, era: 'now', spawn: null, moon: 0, ring: 0, candles: 3,
+    caller: 'sera', callLv: 1, hero: 'kael',   // PIECE 2 (DATA_FORMAT 15): who answers the call, how far her light reaches, who is played
   };
 }
 
@@ -45,6 +46,8 @@ export function createStory(data, opts) {
   const queue = [];          // waiting to start: { rec, api }
   let pumping = false, tokenSeq = 0, snap = null, lastApi = null;
 
+  function can(word) { if (typeof O.can !== 'function') return false; try { return !!O.can(word); } catch (e) { warn('opts.can threw: ' + (e && e.message)); return false; } }
+
   // ---------- conditions ----------
   function test(c) {
     let v;
@@ -55,6 +58,7 @@ export function createStory(data, opts) {
       case 'has': v = (state.items[c.k] | 0) > 0; break;
       case 'done': v = doneSet.has(c.k); break;
       case 'seen': v = (state.seen[c.k] | 0) > 0; break;
+      case 'can': v = can(c.k); break;   // PIECE 2: what this game can do (opts.can; e.g. can:playAs) - false when nobody answers
       default: warn('unknown condition "' + c.t + ':' + c.k + '"'); v = false;
     }
     return c.neg ? !v : v;
@@ -278,7 +282,7 @@ export function createStory(data, opts) {
         const p = TEXT.prompts && TEXT.prompts[s[1]];
         if (!p) { warn('prompt "' + s[1] + '" is not in TEXT.prompts'); break; }
         if (p.action) call(api, 'prompt', p); else callOpt(api, 'prompt', null);
-        if (p.tip) call(api, 'toast', p.tip, { kind: 'tip', id: s[1], action: p.action ?? null, label: p.label ?? '' });   // (kind 'tip' = a lesson: it stays until it was read and done - storyhost.js teach)
+        if (p.tip) call(api, 'toast', p.tip, { kind: 'tip', id: s[1], action: p.action ?? null, label: p.label ?? '', ...(p.until ? { until: p.until } : null) });   // (kind 'tip' = a lesson: it stays until it was read and done - storyhost.js teach)
         break;
       }
       case 'give': give(s[1], s[2] == null ? 1 : s[2], api, false); break;
@@ -354,6 +358,10 @@ export function createStory(data, opts) {
         if (!r.steps.length) markDone(r);
         break;
       }
+      // PIECE 2: who is called and how strong her light is; who is played. All three are remembered; a game without the api call goes on.
+      case 'caller': state.caller = s[1] || null; callOpt(api, 'caller', state.caller); break;
+      case 'callLevel': state.callLv = s[1] | 0; callOpt(api, 'callLevel', state.callLv); break;
+      case 'playAs': { state.hero = s[1] || 'kael'; const t = hold('cb'); if (!callOpt(api, 'playAs', state.hero, waiter(t))) resume(t); break; }   // waits for the swap's veil
       case 'end': callOpt(api, 'end', s[1]); break;
       default: warn('unknown step "' + op + '" in ' + (cur ? cur.rec.id : '?'));
     }
@@ -440,6 +448,7 @@ export function createStory(data, opts) {
       v: SAVE_VERSION, flags: Object.assign({}, s.flags), items: Object.assign({}, s.items), done: s.done.slice(), seen: Object.assign({}, s.seen),
       chronicle: s.chronicle.slice(), objective: s.objective, exits: Object.assign({}, s.exits), actors: Object.assign({}, s.actors),
       area: s.area, era: s.era, spawn: s.spawn, moon: s.moon, ring: s.ring, candles: s.candles,
+      ...(s.caller !== 'sera' ? { caller: s.caller } : null), ...(s.callLv !== 1 ? { callLv: s.callLv } : null), ...(s.hero !== 'kael' ? { hero: s.hero } : null),   // (written only once the story has touched them: a save of chapter 1 keeps its shape)
     };
   }
   function assign(src) {
@@ -457,6 +466,7 @@ export function createStory(data, opts) {
     state.moon = Number.isFinite(o.moon) ? o.moon : f.moon;
     state.ring = Number.isFinite(o.ring) ? o.ring : f.ring;
     state.candles = Number.isFinite(o.candles) ? o.candles : f.candles;
+    state.caller = typeof o.caller === 'string' || o.caller === null ? o.caller : f.caller; state.callLv = Number.isFinite(o.callLv) ? o.callLv : f.callLv; state.hero = typeof o.hero === 'string' ? o.hero : f.hero;
     doneSet.clear();
     for (let i = 0; i < state.done.length; i++) doneSet.add(state.done[i]);
     cur = null; queue.length = 0; snap = null;
@@ -474,8 +484,17 @@ export function createStory(data, opts) {
     return out;
   }
 
+  /** PIECE 2: what the hunter has grown to, read from the flags (never stored): { temper, resoMax }; a story without GROWTH: the numbers of chapter 1 */
+  function growth() {
+    const G = D.GROWTH; if (!G) return { temper: 1, resoMax: 3 };
+    const n = (L) => { let c = 0; for (let i = 0; i < (L || []).length; i++) if (state.flags[L[i]]) c++; return c; };
+    const M = G.temperMul || [1];
+    return { temper: M[Math.min(M.length - 1, n(G.temper))], resoMax: Math.min(G.resoCap, G.resoBase + G.resoPerBell * n(G.roadBells)) };
+  }
+
   return {
     story,
+    growth,
     state,
     talk: (key, api) => talkWith(key, null, api),
     save: () => (cur && snap ? snap : serialize()),
