@@ -30,6 +30,7 @@ const SAID_ONCE = { 'sister.watch': 'bridge_bell', 'agnes.court': 'lantern_left'
 const NAMED = { ev4_inn_night_1: 'p2.inn.night1', ev4_inn_again: 'p2.inn.again' };
 const D = {};
 for (const [k, pages] of Object.entries(talks)) {
+  if (['ev4_bride_face', 'ev4_bride_bind', 'ev4_bride_sent'].includes(k)) for (const p of pages) if (p[0] === 'elsebeth') p[2] = 'old';   // once her mirrors are lit her years are on her: the face beside her words too (VERIFY3)
   if (k.startsWith('talk:')) { const c = SAID_ONCE[k.slice(5)]; if (c && pages.length !== 2) throw new Error(k + ': two lines, the first for ' + c); D[k.slice(5)] = c ? [{ if: [c], pages: [pages[0]] }, { pages: [pages[1]] }] : [{ pages }]; continue; }   // a person of the area, spoken to
   const key = NAMED[k] ?? 'p2.' + k.slice(4), S = SPLIT[k];
   if (k === 'ev4_retry_bride') { D[key] = [{ if: ['mirrors_lit'], pages: [pages[1]] }, { pages: [pages[0]] }]; continue; }

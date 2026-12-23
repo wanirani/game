@@ -9,3 +9,5 @@
 11:52 REPAIR convent_back.js: the anchor bell of 1697 was missing: its niche stood empty while the prompt 「닻종」 hung there (prop state 'rope' existed, nobody had placed it). Placed, folds up to date, validate OK, looked at (bell.jpg).
 11:52 three old saves OK 3 of 3; chapter 1 bot tower bell -> ossuary: reached, helps 0, failed 0.
 11:54 wood walk stopped at side_gate: the tool asked the scene for its hero while no scene stood (sim null). Same thing VERIFY2 saw once. Goes on from its last save; cause looked for.
+11:57 cause: he steps through the open hill exit in the fight, no fault of the game; the tool now treats that as "fight left" (chapter2_play.mjs, group()). Wood walk goes on.
+11:57 chapter 1 bot to the end (ev_ending_home): failed 0, helps 0, page errors 0. enemies, body, vnode: OK. chapter4_beats / --stray / states started.

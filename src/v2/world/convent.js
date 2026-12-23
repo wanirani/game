@@ -123,7 +123,7 @@ export function convent(era = 'now', flags = {}) {
     T('chapel_enter', 5700, 970, 50, 310, 'chapel.enter'), T('stilled_enter', 7650, 860, 50, 420, 'stilled.enter'), T('door_guard', 9380, 800, 50, 490, 'door.guard'), T('bride_enter', 10330, 720, 50, 660, 'bride.enter')]
     : [T('ward_burst', 3660, 1080, 220, 60, 'ward.burst'), T('grille_near', 3930, CZ, 70, 250, 'grille.near'), T('table_past', 7790, 800, 60, 480, 'table.past')];
   const nun = modelOf('nun'), young = modelOf('nun_young'), gone = { when: '!anchor_rung' }, sister = (id, x, z, face, o = {}) => ({ id, model: nun, x, z, face, talk: id.replace('_', '.'), ...gone, ...o });   // once he has rung the anchor bell of 1697 they are on their way to the castle: the house stands empty with its lamps burning
-  const actors = now ? [{ id: 'sera', model: 'sera', x: 470, z: 262, face: S, talk: 'sera.court', pose: 'lantern', when: 'sera_convent' }]
+  const actors = now ? [{ id: 'sera', model: 'sera', x: 470, z: 262, face: S, tint: [0.66, 0.66, 0.7], talk: 'sera.court', pose: 'lantern', when: 'sera_convent' }]
     : [{ id: 'agnes', model: modelOf('agnes'), x: 620, z: 590, face: E, talk: 'agnes.court', pose: 'pack', ...gone }, sister('sister_cart', 1010, 600, W), sister('sister_cat', 1640, 1040, S), sister('sister_ward', 3890, 1240, S), { id: 'sister_young', model: young, x: 8130, z: 1230, face: S, talk: 'sister.young', ...gone }, sister('sister_table', 8480, 1230, S)];
 
   const at = (section, x, z, face = N) => ({ x, z, face, section });
