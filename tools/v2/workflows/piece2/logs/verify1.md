@@ -17,3 +17,59 @@
 - 06:38 UTC world_check rosehill_now/_past, 4 states each, fold_open: ALL OK; static triangles 50,543 / 59,690 at most, 20 draws. world_verify_node: whole run exit 0 (before), hill again after the stairs: running through. world_validate, world_gorge_test, folds --check, chapter_reach, whip 82, motion 53: OK after the repairs.
 - 06:46 UTC FOUND in the second honest run: he came home from 1697 with 28 health, fell at the rose wall and stood up at the candle of the near bank - tonight the bridge is broken, so the way back to the fight was two bells and a walk (the bot died 5 times and in the gorge). REPAIRED: rosehill.js says where the gorge parts the area (`banks`), game/area.js hands it on, game/chapter.js _rest: when the candle lies on the other bank he stands up where the bell last set him down; a rest taken later wins again. Tried in the page: tonight (876, 1393), 1697 at the candle as before. No other area has `banks`, so chapter 1 does the same as before.
 - 06:46 UTC After the engine edits: game_story boot 0, saves 0 (ALL OK); garbage in the fight 17.1 KB a frame, 14.4 over the shell (limit 32.8); draws with bodies 34 to 40 (limit 42), 144,000 to 198,000 triangles, picture memory 66 to 79 MB. balance3d --piece 2 --diff normal agrees with LANTERN's table within 1 s.
+
+## REPORT
+
+VERIFY1, piece 2, round 1: 06:12 to 06:54 UTC (box to 07:02). PIECE is 1. Nothing committed.
+VERDICT: YES WITH THE LIST. Round 2 may start.
+Log: tools/v2/workflows/piece2/logs/verify1.md. The ten worst, with lane: logs/verify1_worst.md.
+
+BY STEP
+1 chapter 1 unhurt DONE. 2 chapter 2 as a player DONE. 3 newer save DONE. 4 look DONE (34 places on fold_open, 6 on phone2, some in motion). 5 numbers DONE. 6 repairs DONE.
+
+FOUND AND REPAIRED (the lanes' reports had none of these)
+- FULL STOP in both nights: after the gate was held (1697) and after Sera came (tonight) the convent gate stayed shut. STORY's walk had jumped over it. storyhost.js _worldChanged.
+- LOCK: a load or fall inside the gate's fight left two enemies awake but unseen and out of reach; the fight had no end. sim.js _come, new test line (fails on the old rule).
+- The hill's only stairs could not be climbed on foot. rosehill.js; now a validator error.
+- After a fall at the rose wall he stood up on the wrong side of the broken bridge. New area word `banks`: rosehill.js, area.js, chapter.js.
+- Gate held before the bell hangs: the goal line stayed wrong. p2_events.js rows 18, 20.
+- Newer-save notice was cut in half and covered 이어 하기. title/pages.js.
+- A black block in the sky in side views on the phone. index.js _sky.
+- LANTERN's edits put in: hidden waves not drawn, nun's alpha, W.flags, wave words in st.spawns.
+- Pictures, props7.js: puddle, rope ends, windows of 1697, gorge wall now dark downward.
+Docs: AREA_FORMAT 17.V.
+
+NUMBERS (after the repairs unless said)
+- story_check 1 and 2: 0/0. Sheet check OK. world_validate, chapter_reach, gorge test OK. Rules 262, whip 82, motion 53, seedrun 180 of 180 equal. title_saves_check PASS. game_story boot, saves: exit 0.
+- world_verify_node: whole run OK before the repairs; the hill again after the stairs: OK. world_check hill, 8 states: OK.
+- Chapter 1 bot, before the graveyard to the ossuary: helps 0, page errors 0, before and after. Three old saves (APK 11, 13, 15), 45 s each: 3 ok (before).
+- piece2_saves_check: 90 ok (four shapes; newer save in three places and as a code, text byte-equal).
+- Hill: 50,543 / 59,690 static triangles (limit 65,000); up to 40 draws (42); up to 198,000 triangles with bodies (290,000); pictures 66 to 79 MB.
+- Garbage in a fight: 17.1 KB a frame, 14.4 over the shell (aim 13 to 18).
+- balance3d --piece 2, normal: agrees with LANTERN. door_guard wins 48 % beginner, 37 % usual.
+
+CHAPTER 2 BY HONEST TOUCH BOT (letter to tonight's convent stub), page errors 0 in all
+- First run stopped only at the two gates. Last full run: helps 1, one death, recovered by himself.
+- That help: the talk with the watching sister. The bot missed it in 2 of 3 full runs, with bridge corpses after him. She is off the main way; her first lines play by themselves.
+- Off the route (forge skipped, past the empty post, home before the gate is held, back by the ring): helps 0.
+- Hero put by tool only after a load, for stills, and in the page walk of talks.
+- Every page of talk from the letter to Sera read on both devices: all inside the box. Convent and inn lines beyond the first court: measured by the sheet check, not seen.
+
+THE TEN WORST, short
+1 first picture of chapter 2 behind the bell's fence, on the phone behind a branch (ENGINE). 2 corpses stand frozen behind the sister while she talks (CONVENT-A). 3 borrowed bodies: Agnes, sisters, nuns (ENGINE). 4 fights too short (BRIDE). 5 door_guard too hard for beginners (BRIDE). 6 trees, hedges, firs look cheap (CONVENT-A). 7 road like a carpet, kerbs like beads (CONVENT-A). 8 banners over talk (ENGINE). 9 world flags read once, parts baked (ENGINE). 10 the broken bridge hints too little (CONVENT-A, film ENGINE).
+
+NEXT LANES MUST KNOW
+- ENGINE: my gate repair rebuilds the area at a quiet flag while PARTS_LIVE is false; seven candles would hitch. W.candlesHold is set nowhere. HILL's sky line is NOT in: it changes the ossuary's sky.
+- An area split by a gap needs `banks`. Stair treads at least 15 deep.
+- Walk to every door by foot; a tool that travels hides shut doors.
+
+DEPARTURES
+I edited files of game, play and title myself, small, each with its check. No fight was looked at by a person's eye at full speed.
+
+STILL NOT GOOD
+Tonight's far meadow very dark. The cause of the missed talk with the sister is not found, only guessed.
+
+FOR THE OWNER
+2장은 종 편지부터 수녀원 문 앞까지 실제로 걸어서 갈 수 있고, 1장과 예전 저장은 그대로 잘 움직입니다.
+수녀원 문이 열리지 않아 이야기가 멈추던 문제와 끝나지 않던 싸움을 찾아서 고쳤습니다.
+수녀들은 아직 임시 모습이고 나무와 길은 더 다듬어야 해서, 다음 작업에서 할 일을 순서대로 적어 두었습니다.
