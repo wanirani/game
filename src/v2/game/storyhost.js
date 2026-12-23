@@ -145,7 +145,7 @@ export class StoryHost {
       ch: o.ch && typeof o.ch === 'object' ? (end ? { ...o.ch, end } : o.ch) : end ? { end } : null };   // CHAPTER: the last rest spot, the last bell, the queen's health (chapter.js; an old save has none)   // BREAK: the coin count (an old save without it reads 0) and what was broken in the saved area
   }
   /** new game: forget everything (the scene clears its own memory and the stored save) */
-  reset() { this.pt = 0; this.dir.drop(); try { this.st.reset(); } catch (e) { console.error('[v2g] story reset failed', e); } this.model.reset(); this.objective = ''; this.pillOn = false; this.waits.length = 0; this.moves.length = 0; this.walk = null; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false; this.inputLock = false; this.restSpot = null; this.dirty = false; this.ended = null; this.moon = null; this.candleBonus = 0; this.lastSave = null; }
+  reset() { this.pt = 0; this.dir.drop(); this.dir.forget(); try { this.st.reset(); } catch (e) { console.error('[v2g] story reset failed', e); } this.model.reset(); this.objective = ''; this.pillOn = false; this.waits.length = 0; this.moves.length = 0; this.walk = null; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false; this.inputLock = false; this.restSpot = null; this.dirty = false; this.ended = null; this.moon = null; this.candleBonus = 0; this.lastSave = null; }
   // ───────── save ─────────
   /** the save object for the state as it is (storyObj = st.save(): the copy from before a running sequence) */
   compose(storyObj) {

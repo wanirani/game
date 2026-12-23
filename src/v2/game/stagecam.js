@@ -12,13 +12,15 @@ import { groundAt } from '../b/world.js';
 import { shake as shakeSetting } from '../title/settings.js';
 import { input } from '../../core/input.js';
 import { FILMS } from './films.js';
+import { FONTS } from '../ui/draw.js';
+import { activeSlot } from './saveslots.js';
 
 const FOCAL = 880, MIN_CUT = 2.5, RELEASE = 0.5, D2R = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 // how each one speaks (clips of the shared library, the first the model has): the hands of the first page, of the next …
 const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['talk1', 'talk2'], lotte: ['talk1', 'talk2'], sera: ['talk2', 'talk1'], hadwin: ['talk2'], hadwin1: ['talk2', 'talk1'], edmund: ['talk2', 'talk1'], rook: ['talk1', 'talk2'], keeper: ['talk2'], kael: ['talk1'] };
-const NO_BODY = 1, HERO = 'kael';
+const HERO = 'kael', LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
 
 class Body {   // one who takes part: the hero, a person, the queen
   constructor() { this.k = ''; this.id = ''; this.p = null; this.e = null; this.a3 = null; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.hy = 0.5; this.r = 16.5; }
@@ -42,13 +44,14 @@ export class StageCam {
     this.film = null; this.filmT = 0.5; this.seg = 0; this.skipT = 0.001;
     this.X = { on: false, k: 1, back: false, turn: 0, year: 0, from: 'now', to: 'now', beat: 0, no: 0 };
     this.N1 = { t: '', s: '', k: 9.5, len: 0.5 };
+    this.LN = { e: null, t: 0.5, hp: 0.5, on: false }; this.met = null; this.metOf = -1; this.lookT = 1.5; this.tore = null;
     this.actT = 0.5; this.nodT = 0.5; this.lines = 0; this.heroClips = null; this.look = 0.5;
   }
   get on() { return this.mode !== ''; }
   /** the area changed, a new game, a fall: the play camera has the picture at once */
   drop() {
     if (this.N.on) { this.N.on = false; this.sc.cam.snap = true; }
-    this._filmEnd(); this._letGo(); this.mode = ''; this.next = null; this.d = null; this.pend = false;
+    this.LN.on = false; this.LN.e = null; this._filmEnd(); this._letGo(); this.mode = ''; this.next = null; this.d = null; this.pend = false;
   }
   // ───────── what the story says ─────────
   /** a page is shown (storyhost.js showDialog) */
@@ -63,6 +66,8 @@ export class StageCam {
     if (this.W !== sc.W) { this.drop2(); this._world(sc.W); }
     const talk = sc.hud?.modal === 'dialog' || (sc.ui && !!sc.ui.dialog);
     if (this.film !== null) this._filmTick(dt, talk);
+    if (this.LN.on) this._leanTick(dt, talk); else if (this.mode === '' && !talk && (this.lookT -= dt) <= 0) { this.lookT = 0.2; this._firstSight(); }
+    if (sc.ch?.tear && this.tore !== sc.ch.tear.e) this._tear(sc.ch.tear); else if (this.tore && !sc.ch?.tear) this.tore = null;
     this.N1.k += dt; this.cutT += dt; this.shotT += dt; this.lineT += dt;
     if (this.next && talk && !this.off) { const d = this.next; this.next = null; try { this._line(d); } catch (e) { this._fail(e); } }
     else if (!talk) this.next = null;
@@ -73,8 +78,47 @@ export class StageCam {
         this._bodies(dt);
       } else { this.gone += dt; if (this.gone > 0.05 && (H.shot !== null || !H.st.busy || this.gone > 0.4)) this._release(H.shot !== null && H.shotLock); }
     }
-    const t = this.mode === 'talk' || this.mode === 'film' ? 1 : 0, k = 1 - Math.exp(-dt * (t ? 9 : 7));
-    this.bar += (t - this.bar) * k; if (this.bar < 0.004) this.bar = 0; this.hudK += ((t ? 0 : 1) - this.hudK) * (1 - Math.exp(-dt * 12)); if (this.hudK < 0.01) this.hudK = 0; else if (this.hudK > 0.99) this.hudK = 1;
+    const t = this.mode === 'talk' || this.mode === 'film' ? 1 : this.LN.on && this.LN.t < LEAN - 0.35 ? 0.55 : 0, k = 1 - Math.exp(-dt * (t ? 9 : 7));
+    this.bar += (t - this.bar) * k; if (this.bar < 0.004) this.bar = 0; this.hudK += ((t === 1 ? 0 : 1) - this.hudK) * (1 - Math.exp(-dt * 12)); if (this.hudK < 0.01) this.hudK = 0; else if (this.hudK > 0.99) this.hudK = 1;
+  }
+  // ───────── the first sight of a kind of enemy ─────────
+  _met() {
+    const s = activeSlot(); if (this.met && this.metOf === s) return this.met; let o = null; try { o = JSON.parse(localStorage.getItem(MET) ?? 'null'); } catch { o = null; }
+    this.metOf = s; this.met = new Set(Array.isArray(o?.[s]) ? o[s] : []); return this.met;
+  }
+  _keep() { try { let o = null; try { o = JSON.parse(localStorage.getItem(MET) ?? 'null'); } catch { o = null; } if (!o || typeof o !== 'object' || Array.isArray(o)) o = {}; o[this.metOf] = [...this.met]; localStorage.setItem(MET, JSON.stringify(o)); } catch { /* private mode: once per visit */ } }
+  /** a new game in this place (storyhost.js reset) */
+  forget() { this._met().clear(); this._keep(); }
+  _calm(h) { return !h.dead && h.hurtT <= 0 && h.ifr <= 0 && h.onGround && !h.move && !h.act && !h.charging && h.dashT <= 0; }
+  _firstSight() {
+    const sc = this.sc, h = sc.sim.hero, E = sc.sim.enemies, g = sc.game, H = this.host; if (sc.area?.test || !(shakeSetting(g) > 0) || sc.xing || sc._go || sc.fadeA > 0.01 || H.st.busy || H.locks() || H.shot !== null || sc.ch?.tear || !this._calm(h)) return;
+    const M = this._met(), c = sc.cam, F = FOCAL * (1 + Math.max(0, g.viewH - 540) / 540 * 0.3), l = Math.sqrt(c.fx * c.fx + c.fz * c.fz) || 1; let best = null, bd = 620;
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i], d = Math.hypot(e.x - h.x, e.z - h.z);
+      if (d < 210 && !e.dead && e.active) return;   // one is at his throat already: no time for a look
+      if (d >= bd || e.dead || e.def?.boss || e.buried || !e._a3 || !(e.alpha > 0.5) || M.has(e.kind)) continue;
+      const dx = e.x - c.px, dy = e.y + 60 - c.py, dz = e.z - c.pz, w = dx * c.fx + dy * c.fy + dz * c.fz; if (w < 200) continue; const sx = (dx * c.fz - dz * c.fx) / l * F / w; if (Math.abs(sx) > g.viewW * 0.4) continue;
+      best = e; bd = d;
+    }
+    if (!best) return; M.add(best.kind); this._keep(); const L = this.LN; L.e = best; L.t = 0; L.hp = h.hp; L.on = true; const T = this.host.STORY.TEXT?.boss?.[best.kind]; this.name(T?.name ?? best.def.name, T?.sub ?? '', LEAN + 0.5);
+    if (this.log.length < 3000) this.log.push([sc.area?.id ?? '', 'sight', 0, best.kind, best.def.name, Math.round(bd) + ' px']);
+  }
+  _leanTick(dt, talk) {
+    const L = this.LN, h = this.sc.sim.hero; L.t += dt; if (L.t >= LEAN || L.e.dead || talk || this.mode === 'talk' || this.mode === 'film') { L.on = false; L.e = null; if (this.mode === '') this.N.on = false; return; }
+    if (L.t < LEAN - 0.3 && (h.hp < L.hp || h.hurtT > 0)) L.t = LEAN - 0.3;   // he is struck: back at once
+  }
+  _lean(c) {
+    const L = this.LN, N = this.N; N.px = c.px; N.py = c.py; N.pz = c.pz; N.fx = c.fx; N.fy = c.fy; N.fz = c.fz; N.tx = c.tx; N.tz = c.tz; N.on = true;
+    const e = L.e, k = ease(L.t / 0.38) * (1 - ease((L.t - (LEAN - 0.4)) / 0.4)), dx = e.x - c.px, dy = e.y + e._a3.height * 0.55 - c.py, dz = e.z - c.pz, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, go = Math.min(d * 0.3, Math.max(0, d - 330)) * k, q = 0.62 * k;
+    c.px += dx / d * go; c.py += dy / d * go * 0.8; c.pz += dz / d * go; this._dir(c, c.fx + (dx / d - c.fx) * q, c.fy + (dy / d - c.fy) * q, c.fz + (dz / d - c.fz) * q);
+  }
+  /** she tears through the hall's bell into the other night (chapter.js _tear, 0.9 s and the slowed clock): two pictures of it; the story's own film goes on from there */
+  _tear(T) {
+    this.tore = T.e; if (this.mode === 'talk') return; const q = T.e, bx = T.x1, bz = T.z1, h = this.sc.sim.hero;
+    this.play('tear', () => [
+      [0.46, [q.x - 40, 120, q.z - 330], [q.x - 24, 116, q.z - 290], [q.x, 120, q.z], [q.x + (bx - q.x) * 0.25, 116, q.z + (bz - q.z) * 0.25]],
+      [0.7, [bx - 330, 150, bz - 330], [bx - 300, 138, bz - 292], [bx - 30, 84, bz], [bx - 10, 92, bz]]]);
+    void h;
   }
   // ───────── films (films.js) ─────────
   /** a `camera` step of the story begins (storyhost.js api.camera) -> how long its film runs, 0 = it has none (the old rig has the picture) */
@@ -107,7 +151,7 @@ export class StageCam {
   boss() { const E = this.sc.sim?.enemies ?? []; for (let i = 0; i < E.length; i++) if (E[i].def?.boss) return E[i]; return null; }
   /** a name on the picture */
   name(t, sub, sec) { const n = this.N1; n.t = String(t ?? ''); n.s = String(sub ?? ''); n.k = 0; n.len = sec; }
-  drop2() { this.N.on = false; this._filmEnd(); this._letGo(); this.mode = ''; this.pend = false; this.d = null; }
+  drop2() { this.N.on = false; this._filmEnd(); this._letGo(); this.mode = ''; this.pend = false; this.d = null; this.LN.on = false; this.LN.e = null; this.tore = null; }
   _fail(e) { if (!this._err) { this._err = true; console.error('[v2g] stage camera failed (the play camera goes on):', e); } this.off = true; this.drop(); }
   /** the story lets the picture go: half a second back (hard = a cut, a shot of the story follows) */
   _release(hard) {
@@ -192,16 +236,22 @@ export class StageCam {
     let P = null, bd = 230; const me = this.cast.find((b) => b.k === 'hero'); if (!me) return;
     for (const b of this.cast) if (b.k === 'person') { const q = this._dist(b, me); if (q < bd) { bd = q; P = b; } }
     if (!P || Math.abs(P.y - h.y) > 14) return;
-    const dx = h.x - P.x, dz = h.z - P.z, l = Math.sqrt(dx * dx + dz * dz) || 1; if (l > 84 && l < 135 && Math.abs(dz) / l < 0.62) return;   // he stands well
+    const dx = h.x - P.x, dz = h.z - P.z, l = Math.sqrt(dx * dx + dz * dz) || 1; if (l > 84 && l < 135 && Math.abs(dz) / l < 0.62 && this._between(P, h.x, h.z) < 20) return;   // he stands well
     let best = 1e9, bx = 0, bz = 0; const face = P.p.turns ? 0 : 1, fx = P.a3.dx, fz = P.a3.dz;
     for (const sg of [-1, 1]) for (const a of [0, -18, 18, -34, 34]) for (const r of [104, 92, 118]) {
       const x = P.x + Math.cos(a * D2R) * sg * r, z = P.z + Math.sin(a * D2R) * r, m = Math.hypot(x - h.x, z - h.z) + Math.abs(a) * 0.7 + Math.abs(r - 104) + (face ? (1 - ((x - P.x) * fx + (z - P.z) * fz) / r) * 45 : 0);
-      if (m < best && this._stand(h, x, z, P)) { best = m; bx = x; bz = z; }
+      if (m < best && this._stand(h, x, z, P)) { const q = m + this._between(P, x, z); if (q < best) { best = q; bx = x; bz = z; } }
     }
     if (best > 1e8) return;
     h.x = bx; h.z = bz; h.vx = 0; h.vz = 0; const gy = groundAt(sc.W, bx, bz, h.y + 30); if (Number.isFinite(gy)) h.y = gy;
     h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc._whipReset = true; if (h.safe) { h.safe.x = h.x; h.safe.y = h.y; h.safe.z = h.z; } this._pos(me, h);
     this.moved = true;
+  }
+  /** a post or a burning lamp between her and that mark: every picture of the two would look through it */
+  _between(P, x, z) {
+    let c = this._ray(x, P.y + 90, z, P.x, P.y + 90, P.z) || this._ray(x, P.y + 50, z, P.x, P.y + 50, P.z) ? 90 : 0; const G = this.glow, dx = x - P.x, dz = z - P.z, l2 = dx * dx + dz * dz || 1;
+    for (let i = 0; i < G.length; i += 4) { if (G[i + 1] < P.y + 40 || G[i + 1] > P.y + 230) continue; const t = clamp(((G[i] - P.x) * dx + (G[i + 2] - P.z) * dz) / l2, 0, 1), q = Math.hypot(P.x + dx * t - G[i], P.z + dz * t - G[i + 2]); if (q < 80) c += (80 - q) * 1.2; }
+    return c;
   }
   _stand(h, x, z, P) {
     const sc = this.sc, W = sc.W, gy = groundAt(W, x, z, h.y + 24); if (!Number.isFinite(gy) || Math.abs(gy - h.y) > 10) return false;
@@ -242,7 +292,7 @@ export class StageCam {
   _first() { return this.kindOf === 'narrator' && !this.host.shot ? (this.S && this.L ? 'two' : 'wide') : this.S && this.L ? 'two' : this.kindOf === 'thought' || !this.S ? 'side' : 'close'; }
   _want() {
     if (this.kindOf === 'thought') return 'side'; if (this.kindOf === 'narrator' || this.kindOf === 'sign' || this.kindOf === 'voice') return this.S && this.L ? 'two' : 'side';
-    if (!this.L) return this.kind === 'close' ? 'near' : 'close';
+    if (!this.L) return this.kind === 'close' ? 'near' : 'close'; if (this.S.hy - this.S.y < 78) return 'two';   // (she kneels: he would stand in every near picture without a head)
     if (this.sinceTwo >= 5) return 'two';
     return this.kind === 'over' ? 'close' : this.kind === 'close' ? 'over' : this.nCut % 4 === 3 ? 'close' : 'over';
   }
@@ -350,6 +400,7 @@ export class StageCam {
   // ───────── index.js _camera: the play camera works on its own state (give), the director's picture goes over it (take) ─────────
   give(c) { const N = this.N; if (!N.on) return; c.px = N.px; c.py = N.py; c.pz = N.pz; c.fx = N.fx; c.fy = N.fy; c.fz = N.fz; c.tx = N.tx; c.tz = N.tz; }
   take(c, q, dt) {
+    if (this.mode === '' && this.LN.on) { this._lean(c); return; }
     if (this.mode === '' || (this.mode === 'talk' && !this.free)) { if (this.N.on) { this.N.on = false; this._mist(false); } return; }
     const N = this.N, O = this.O; N.px = c.px; N.py = c.py; N.pz = c.pz; N.fx = c.fx; N.fy = c.fy; N.fz = c.fz; N.tx = c.tx; N.tz = c.tz; N.on = true;
     if (this.mode === 'back') {
@@ -409,9 +460,9 @@ export class StageCam {
   _name(c, s, n) {   // the name of the queen, of a kind of enemy he sees for the first time: low on the left, a thin line under it
     const Vw = s.viewW, Vh = s.viewH, a = Math.min(1, n.k / 0.28, (n.len - n.k) / 0.3), z = Math.round(Vh * (n.s ? 0.058 : 0.043)), x = Math.round(Vw * 0.075 + (s.safe?.l ?? 0)), y = Math.round(Vh * 0.8); if (a <= 0) return;
     c.save(); c.globalAlpha = a; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 10;
-    c.font = `700 ${z}px 'BN Display', 'Noto Serif KR', serif`; c.fillStyle = '#f3e9d2'; c.fillText(n.t, x, y); const w = c.measureText(n.t).width;
+    c.font = `800 ${z}px ${FONTS.title}`; c.fillStyle = '#f3e9d2'; c.fillText(n.t, x, y); const w = c.measureText(n.t).width;
     c.shadowBlur = 0; const g = c.createLinearGradient(x, 0, x + w + z * 2, 0); g.addColorStop(0, 'rgba(214,184,120,0.95)'); g.addColorStop(1, 'rgba(214,184,120,0)'); c.fillStyle = g; c.fillRect(x, y + z * 0.28, (w + z * 2) * ease(n.k / 0.5), 1.6);
-    if (n.s) { c.shadowBlur = 8; c.font = `500 ${Math.round(z * 0.48)}px 'BN Text', 'Noto Sans KR', sans-serif`; c.fillStyle = '#cdbf9f'; c.fillText(n.s, x + 2, y + z * 1.02); }
+    if (n.s) { c.shadowBlur = 8; c.font = `600 ${Math.round(z * 0.48)}px ${FONTS.title}`; c.fillStyle = '#cdbf9f'; c.fillText(n.s, x + 2, y + z * 1.02); }
     c.restore();
   }
   _mist(on) {   // the ground behind a face lies a little further back in the area's own mist

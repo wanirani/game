@@ -72,16 +72,27 @@ function paintSheet(c, w, h, era, m, o) {
   curve(river, 11 * (now ? 1 : 1.3), now ? 'rgba(40,24,14,0.28)' : 'rgba(96,132,164,0.36)');
   c.save(); c.translate(0, -q * 0.13); curve(river, 0.9, K.soft); c.restore(); c.save(); c.translate(0, q * 0.13); curve(river, 0.9, K.soft); c.restore();
   for (let i = 0; i < 9; i++) { const t = i / 9, a = river[Math.floor(t * 6)], b = river[Math.floor(t * 6) + 1], f = t * 6 % 1, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f; line([[x - q * 0.16, y + J(2)], [x + q * 0.16, y + J(2)]], 0.5, K.soft); }
-  const hill = (x, y, s) => {
-    c.beginPath(); c.moveTo(x - s, y); c.quadraticCurveTo(x - s * 0.45, y - s * 1.02, x, y - s * 0.96); c.quadraticCurveTo(x + s * 0.5, y - s * 0.9, x + s * 1.05, y); c.fillStyle = paper; c.globalAlpha = 0.8; c.fill(); c.globalAlpha = 1; c.lineWidth = lw * 0.95; c.strokeStyle = K.soft; c.stroke();
-    for (let i = 0; i < 5; i++) { const k = 0.16 + i * 0.17, hx = x + s * k, hy = y - s * (0.92 - k * 0.78); line([[hx, hy], [hx + s * 0.05 + J(1), hy + s * (0.42 - i * 0.05)]], now ? 0.8 : 0.6, K.soft); }
+  const hill = (x, y, s) => {   // a ridge as an engraver cuts it: a broken crest, the lit side left bare, the far side in long hatching
+    const t = [[-1, 0], [-0.62, -0.46 - R() * 0.08], [-0.4, -0.6], [-0.12, -0.98 - R() * 0.08], [0.06, -0.84], [0.2, -0.88], [0.5, -0.52], [0.7, -0.42], [1.05, 0]].map(([a, b]) => [x + a * s, y + b * s]);
+    c.beginPath(); for (let k = 0; k < t.length; k++) k ? c.lineTo(t[k][0], t[k][1]) : c.moveTo(t[k][0], t[k][1]); c.closePath(); const F = c.createLinearGradient(0, y - s, 0, y); F.addColorStop(0, paper); F.addColorStop(0.6, paper); F.addColorStop(1, now ? 'rgba(207,174,118,0)' : 'rgba(239,229,203,0)'); c.fillStyle = F; c.fill();
+    c.lineJoin = 'round'; c.beginPath(); for (let k = 0; k < t.length; k++) k ? c.lineTo(t[k][0], t[k][1]) : c.moveTo(t[k][0], t[k][1]); c.lineWidth = lw * 0.95; c.strokeStyle = K.soft; c.stroke();
+    line([[x - s * 0.12, y - s * 0.95], [x - s * 0.02, y - s * 0.62], [x - s * 0.16, y - s * 0.4], [x - s * 0.06, y - s * 0.14]], 0.7, K.soft);
+    for (let i = 0; i < 9; i++) { const k = i / 9, hx = x + s * (0.0 + k * 0.82), top = -0.86 + k * 0.62, len = 0.5 - k * 0.32; line([[hx, y + s * (top + 0.06)], [hx + s * 0.07, y + s * (top + 0.06 + len)]], now ? 0.55 : 0.45, K.soft); }
+    for (let i = 0; i < 3; i++) line([[x - s * (0.34 + i * 0.16), y - s * (0.56 - i * 0.12)], [x - s * (0.38 + i * 0.17), y - s * (0.4 - i * 0.11)]], 0.45, K.soft);
   };
-  for (const [x, y, s] of [[-66, -92, 0.62], [-32, -112, 0.8], [8, -106, 0.7], [48, -120, 0.92], [92, -108, 0.74], [132, -92, 0.6], [290, -72, 0.7], [312, -44, 0.56], [286, 44, 0.6], [310, 64, 0.72], [-70, 40, 0.5]]) hill(...P(x, y), q * s);
+  // ploughed fields by the village, reeds along the water, a rose of the winds
+  for (const [fx, fy, a] of [[-62, 62, 0.1], [30, 72, -0.12], [-20, 92, 0.05]]) { const [x, y] = P(fx, fy); for (let i = 0; i < 6; i++) line([[x - q * 0.5 + i * q * 0.06, y + i * q * 0.09], [x + q * 0.5 + i * q * 0.06, y + i * q * 0.09 + a * q]], 0.5, K.soft); }
+  for (let i = 0; i < 15; i++) { const u = (i + R() * 0.6) / 15 * 5.6, k = Math.floor(u), f = u - k, a = river[k], b = river[k + 1], up = i % 2 ? -1 : 1, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f + up * q * 0.34; for (const d of [-0.07, 0, 0.07]) line([[x, y], [x + d * q, y - q * (0.17 - Math.abs(d))]], 0.5, K.soft); }
+  { const x = o.m + q * 0.95, y = h - o.m - q * 0.95, r = q * 0.62; c.beginPath(); c.arc(x, y, r * 0.72, 0, TAU); c.lineWidth = lw * 0.6; c.strokeStyle = K.soft; c.stroke();
+    for (let i = 0; i < 8; i++) { const t = i / 8 * TAU - Math.PI / 2, l = i % 2 ? 0.66 : i ? 1 : 1.2, n = t + Math.PI / 2, wd = r * 0.13, ex = x + Math.cos(t) * r * l, ey = y + Math.sin(t) * r * l; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(t) * wd + Math.cos(n) * wd, y + Math.sin(t) * wd + Math.sin(n) * wd); c.lineTo(ex, ey); c.closePath(); c.fillStyle = i ? K.soft : K.here; c.fill(); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(t) * wd - Math.cos(n) * wd, y + Math.sin(t) * wd - Math.sin(n) * wd); c.lineTo(ex, ey); c.closePath(); c.fillStyle = paper; c.fill(); c.lineWidth = lw * 0.5; c.strokeStyle = K.ink; c.stroke(); } }
+  for (const [x, y, s] of [[-66, -92, 0.62], [-32, -112, 0.8], [8, -106, 0.7], [48, -120, 0.92], [92, -108, 0.74], [132, -92, 0.6], [290, -72, 0.7], [312, -44, 0.56], [286, 44, 0.6], [310, 64, 0.72], [-78, 34, 0.5], [170, -118, 0.52], [272, -148, 0.5], [306, -132, 0.66]]) hill(...P(x, y), q * s);
   const tree = (x, y, s) => {
     if (now) { line([[x, y], [x + J(1), y - s * 0.55], [x + J(2), y - s]], 0.9, K.soft); for (const [a, b, d] of [[0.42, -0.34, 0.8], [0.52, 0.36, 0.94], [0.72, -0.24, 1.02], [0.8, 0.2, 1.1]]) line([[x, y - s * a], [x + s * b, y - s * d]], 0.6, K.soft); }
-    else { line([[x, y], [x, y - s * 0.4]], 0.9, K.soft); c.beginPath(); c.arc(x, y - s * 0.7, s * 0.34, 0, TAU); c.fillStyle = 'rgba(122,146,92,0.4)'; c.fill(); c.lineWidth = lw * 0.8; c.strokeStyle = K.soft; c.stroke(); line([[x + s * 0.06, y - s * 0.56], [x + s * 0.22, y - s * 0.6]], 0.6, K.soft); }
+    else {   // a full crown: five lobes, shaded on one side
+      line([[x, y], [x, y - s * 0.4]], 1, K.soft); c.beginPath(); for (let i = 0; i <= 7; i++) { const t = i / 7 * TAU + 0.5, r = s * 0.34, ex = x + Math.cos(t) * r, ey = y - s * 0.68 + Math.sin(t) * r * 1.05; if (!i) c.moveTo(ex, ey); else { const m = t - TAU / 14; c.quadraticCurveTo(x + Math.cos(m) * r * 1.45, y - s * 0.68 + Math.sin(m) * r * 1.5, ex, ey); } } c.closePath();
+      c.fillStyle = 'rgba(122,146,92,0.42)'; c.fill(); c.lineWidth = lw * 0.75; c.strokeStyle = K.soft; c.stroke(); for (let i = 0; i < 3; i++) line([[x + s * (0.04 + i * 0.09), y - s * (0.86 - i * 0.05)], [x + s * (0.0 + i * 0.1), y - s * (0.46 + i * 0.03)]], 0.45, K.soft); }
   };
-  for (const [x, y, s] of [[60, -46, 0.5], [74, -56, 0.42], [88, -44, 0.52], [102, -58, 0.44], [46, -58, 0.4], [58, 74, 0.46], [72, 84, 0.52], [88, 78, 0.42], [196, 74, 0.5], [212, 86, 0.44], [228, 76, 0.54], [182, 88, 0.4], [-48, 78, 0.44], [160, -66, 0.46], [172, -56, 0.4], [244, 108, 0.42]]) tree(...P(x, y), q * s);
+  for (const [x, y, s] of [[60, -46, 0.5], [74, -56, 0.42], [88, -44, 0.52], [102, -58, 0.44], [46, -58, 0.4], [58, 74, 0.46], [72, 84, 0.52], [88, 78, 0.42], [196, 74, 0.5], [212, 86, 0.44], [228, 76, 0.54], [182, 88, 0.4], [-48, 78, 0.44], [160, -66, 0.46], [172, -56, 0.4], [244, 108, 0.42], [118, 92, 0.44], [132, 104, 0.5], [148, 96, 0.4], [30, -44, 0.4], [16, -58, 0.44], [116, -48, 0.4], [-62, -40, 0.44], [-76, -28, 0.38], [270, 14, 0.4], [282, 0, 0.44], [196, 128, 0.4], [40, 196, 0.42], [56, 206, 0.48], [152, 216, 0.44], [168, 208, 0.4], [226, 210, 0.46]]) tree(...P(x, y), q * s);
 
   // ── the reach of the bells: rings of sound ──
   const sx = P(1, 0)[0] - E[0], sy = P(0, 1)[1] - E[1];
@@ -116,11 +127,12 @@ function paintSheet(c, w, h, era, m, o) {
     },
     graves(x, y) {
       c.beginPath(); c.moveTo(x - q * 0.95, y + q * 0.42); c.quadraticCurveTo(x, y - q * 0.28, x + q * 0.95, y + q * 0.42); c.closePath(); c.fillStyle = now ? 'rgba(110,84,48,0.5)' : 'rgba(136,156,104,0.5)'; c.fill(); c.lineWidth = lw; c.strokeStyle = K.ink; c.stroke();
-      stone(x - q * 0.5, y + q * 0.26, q * 0.4); stone(x - q * 0.06, y + q * 0.12, q * 0.46); stone(x + q * 0.36, y + q * 0.28, q * 0.36); cross(x + q * 0.68, y + q * 0.34, q * 0.4); cross(x - q * 0.28, y + q * 0.42, q * 0.32); tree(x - q * 0.8, y + q * 0.34, q * 0.95);
+      stone(x - q * 0.5, y + q * 0.26, q * 0.4); stone(x - q * 0.06, y + q * 0.12, q * 0.46); stone(x + q * 0.36, y + q * 0.28, q * 0.36); cross(x + q * 0.68, y + q * 0.34, q * 0.4); cross(x - q * 0.28, y + q * 0.42, q * 0.32); tree(x - q * 0.78, y + q * 0.34, q * (now ? 0.95 : 0.78));
       if (now) for (let i = 0; i < 3; i++) curve([[x - q * 0.9, y + q * (0.3 + i * 0.13)], [x - q * 0.3, y + q * (0.22 + i * 0.13)], [x + q * 0.3, y + q * (0.36 + i * 0.13)], [x + q * 0.95, y + q * (0.26 + i * 0.13)]], 0.8, 'rgba(244,226,184,0.55)');   // the mist
     },
     crypt(x, y) {
-      c.beginPath(); c.moveTo(x - q * 0.95, y + q * 0.44); c.quadraticCurveTo(x - q * 0.7, y - q * 0.7, x, y - q * 0.72); c.quadraticCurveTo(x + q * 0.7, y - q * 0.7, x + q * 0.95, y + q * 0.44); c.closePath(); c.fillStyle = now ? '#9a7a4c' : '#cfd0b4'; c.fill(); c.lineWidth = lw * 1.1; c.strokeStyle = K.ink; c.stroke();
+      c.beginPath(); c.moveTo(x - q * 1.05, y + q * 0.44); c.bezierCurveTo(x - q * 0.92, y - q * 0.1, x - q * 0.62, y - q * 0.6, x, y - q * 0.64); c.bezierCurveTo(x + q * 0.62, y - q * 0.6, x + q * 0.92, y - q * 0.1, x + q * 1.05, y + q * 0.44); c.closePath(); c.fillStyle = now ? '#9a7a4c' : '#cfd0b4'; c.fill(); c.lineWidth = lw * 1.1; c.strokeStyle = K.ink; c.stroke();
+      for (let i = 0; i < 5; i++) line([[x + q * (0.58 + i * 0.075), y - q * (0.32 - i * 0.12)], [x + q * (0.62 + i * 0.08), y + q * 0.38]], 0.5, K.soft); for (let i = 0; i < 3; i++) line([[x - q * (0.6 + i * 0.11), y + q * (0.02 + i * 0.1)], [x - q * (0.64 + i * 0.11), y + q * 0.36]], 0.45, K.soft);
       line([[x - q * 0.46, y + q * 0.42], [x - q * 0.46, y - q * 0.2], [x + q * 0.46, y - q * 0.2], [x + q * 0.46, y + q * 0.42]], 1.1, K.ink, true, paper); line([[x - q * 0.56, y - q * 0.18], [x, y - q * 0.56], [x + q * 0.56, y - q * 0.18]], 1.1, K.ink, true, paper);
       c.beginPath(); c.moveTo(x - q * 0.2, y + q * 0.42); c.lineTo(x - q * 0.2, y + q * 0.08); c.quadraticCurveTo(x, y - q * 0.2, x + q * 0.2, y + q * 0.08); c.lineTo(x + q * 0.2, y + q * 0.42); c.closePath(); c.fillStyle = K.ink; c.fill(); cross(x, y - q * 0.54, q * 0.26);
       for (const k of [-0.34, 0.34]) line([[x + q * k, y + q * 0.4], [x + q * k, y - q * 0.16]], 1.2, K.ink); line([[x - q * 0.6, y + q * 0.46], [x + q * 0.6, y + q * 0.46]], 1.4, K.ink);
@@ -148,7 +160,12 @@ function paintSheet(c, w, h, era, m, o) {
     const st = p.id === here && p.id === goal ? T.here + ' · ' + T.goal : p.id === here ? T.here : p.id === goal ? T.goal : p.far ? T.far : '';
     if (st) label(st, x, ly, o.tS, p.id === here ? K.here : p.id === goal ? K.goal : K.soft, 700, FONTS.body);
   }
-  { const b = P(0, 0), r = m.rings[0], a = 2.05; label(T.reach ?? '', b[0] + Math.cos(a) * r * sx * 0.98, Math.min(h - o.tS * 2.4, b[1] + Math.sin(a) * r * sy * 1.0), o.tS, K.goal, 700, FONTS.body); }
+  if (T.reach) {   // the words run along the ring, letter by letter
+    const str = T.reach, r = m.rings[0], X = r * sx + o.tS * 0.95, Y = r * sy + o.tS * 0.95; let a = Math.max(-1.12, -Math.asin(Math.min(1, (E[1] - o.m - o.tS * 1.6) / Y))); c.font = `700 ${o.tS}px ${FONTS.title}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    for (const ch of str) { const cw = c.measureText(ch).width * 1.12, ds = Math.hypot(X * Math.sin(a), Y * Math.cos(a)); a += cw * 0.5 / ds; c.save(); c.translate(E[0] + X * Math.cos(a), E[1] + Y * Math.sin(a)); c.rotate(Math.atan2(Y * Math.cos(a), -X * Math.sin(a))); c.lineWidth = o.tS * 0.34; c.strokeStyle = K.halo; c.strokeText(ch, 0, 0); c.fillStyle = K.goal; c.fillText(ch, 0, 0); c.restore(); a += cw * 0.5 / ds; }
+  }
+  // what flies over the valley: bats tonight, birds in 1697
+  for (const [bx, by, bs] of [[176, -96, 0.2], [188, -88, 0.15], [166, -82, 0.13], [22, -84, 0.16], [36, -92, 0.12]]) { const [x, y] = P(bx, by), r = q * bs; c.beginPath(); if (now) { c.moveTo(x - r, y - r * 0.3); c.quadraticCurveTo(x - r * 0.5, y - r * 0.5, x, y); c.quadraticCurveTo(x + r * 0.5, y - r * 0.5, x + r, y - r * 0.3); c.quadraticCurveTo(x + r * 0.6, y, x + r * 0.45, y + r * 0.3); c.lineTo(x, y + r * 0.35); c.lineTo(x - r * 0.45, y + r * 0.3); c.quadraticCurveTo(x - r * 0.6, y, x - r, y - r * 0.3); c.fillStyle = K.ink; c.fill(); } else { c.moveTo(x - r, y - r * 0.3); c.quadraticCurveTo(x - r * 0.4, y - r * 0.8, x, y); c.quadraticCurveTo(x + r * 0.4, y - r * 0.8, x + r, y - r * 0.3); c.lineWidth = lw * 0.9; c.strokeStyle = K.ink; c.stroke(); } }
 
   // ── the title in its ribbon, the moon of that night, the border ──
   const tw = measure(T.sub ?? '', o.tT, 800, FONTS.title), rx = o.m + q * 0.1, ry = o.m + q * 0.1, rw = tw + o.tT * 2.2, rh = o.tT * 1.75;
@@ -202,7 +219,7 @@ export function createMapView(env) {
     const top = G.y0 + G.hh + rd(px(6)), hIn = G.y1 - G.in - top; G.colW = rd(clamp(G.w * 0.36, px(230), px(400))); G.sx = G.x0 + G.in; G.sy = top; G.sw = G.w - G.in * 3 - G.colW; G.sh = hIn; G.lx = G.sx + G.sw + G.in; G.ly = top; G.lh = hIn;
     // the picture: the great bell a fifth in from the left, the convent above, the sluice below - wide on a phone, tall on the Fold
     G.kx = G.sw * 0.6 / 238; G.ky = G.sh * 0.6 / 294; G.ox = G.sw * 0.21; G.oy = G.sh * 0.225 + 134 * G.ky; G.q = Math.min(G.sw * 0.088, G.sh * 0.1, px(56));
-    G.rs = Math.min(L.s, 2);
+    G.rs = Math.min(L.s, 2.6);
     tabs = []; if (S.m.night) { const tw = rd(Math.min(px(172), (G.cx - G.x0) * 0.27)), gap = rd(px(6)); for (let i = 0; i < 2; i++) tabs.push({ x: G.cx - gap - (2 - i) * (tw + gap) + gap, y: G.cy, w: tw, h: G.B }); }
     side[0].ok = side[1].ok = false; bakeDesk(); bakeHead(); bakeMarks(); bakeCol(); bakeSide(S.side);
   }
@@ -260,7 +277,8 @@ export function createMapView(env) {
     const T = TX(), TM = T.map ?? {}, w = G.colW, h = G.lh, c = cv(colP, w, h, L.s), tN = tsz(16, L.tmin + 3.2), tB = tsz(13.5, L.tmin + 2), tS = tsz(12.5, L.tmin + 1.2), p = px(12), iw = w - p * 2, lh = tB * 1.45; rows = []; back = null;
     glassPanel(c, 2, 2, w - 4, h - 4, { cut: px(10), dense: 0.86, shadow: false });
     let y = p * 0.9; const LT = S.m.letters, head = (str, extra) => { text(c, str, p, y + tS * 0.75, tS, COL.gold, 800, FONTS.title); const x = p + measure(str, tS, 800, FONTS.title) + px(8); if (extra) text(c, fitText(extra, tS * 0.94, w - x - p, 600).str, x, y + tS * 0.78, tS * 0.94, DIM, 600); else { c.fillStyle = 'rgba(241,212,138,0.4)'; c.fillRect(x, y + tS * 0.75, Math.max(0, w - p - x), 1); } y += tS * 1.65; };
-    const letters = (withText) => { head(T.letters?.title ?? '', withText ? T.letters?.from ?? '' : ''); for (const l of LT) { const ll = wrapLines(l.text, iw - px(24), tB, 500); c.save(); chamfer(c, p, y, iw, tN * 1.7 + ll.length * lh, px(7)); c.fillStyle = 'rgba(226,206,160,0.12)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(241,212,138,0.45)'; c.stroke(); c.restore(); text(c, l.title, p + px(12), y + tN * 0.85, tN * 0.95, '#fff3d4', 800, FONTS.title); for (let i = 0; i < ll.length; i++) text(c, ll[i], p + px(12), y + tN * 1.45 + lh * (i + 0.5) - lh * 0.1, tB, TXT, 500); y += tN * 1.7 + ll.length * lh + px(6); } };
+    const letters = (withText) => { head(T.letters?.title ?? '', withText ? T.letters?.from ?? '' : ''); for (const l of LT) { const ll = wrapLines(l.text, iw - px(24), tB, 500); c.save(); chamfer(c, p, y, iw, tN * 1.7 + ll.length * lh, px(7)); const gp = c.createLinearGradient(0, y, 0, y + tN * 1.7 + ll.length * lh); gp.addColorStop(0, '#efe2c0'); gp.addColorStop(1, '#c9ae7a'); c.fillStyle = gp; c.fill(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(70,42,14,0.8)'; c.stroke(); c.restore();
+      const inkT = (str, y1, z, wt, fam) => { c.font = `${wt} ${z}px ${fam}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#2b170c'; c.fillText(str, p + px(12), y1); }; inkT(l.title, y + tN * 0.88, tN * 0.95, 800, FONTS.title); for (let i = 0; i < ll.length; i++) inkT(ll[i], y + tN * 1.45 + lh * (i + 0.5) - lh * 0.1, tB, 600, FONTS.body); y += tN * 1.7 + ll.length * lh + px(6); } };
     if (S.page === 1 && LT.length) { back = { x: G.lx + p, y: G.ly + h - p - G.B, w: iw, h: G.B }; letters(true); glassPanel(c, p, h - p - G.B + 2, iw, G.B - 4, { cut: px(8), dense: 0.4, shadow: false }); text(c, TM.title ?? '', w / 2, h - p - G.B / 2, tN, COL.silver, 800, FONTS.title, 'center'); return; }
     if (S.m.goal && S.m.goal.text) { head(TM.goal ?? ''); const gl = wrapLines(S.m.goal.text, iw - px(26), tN * 0.98, 700); diamond(c, p + px(9), y + tN * 0.72, px(6.5)); for (let i = 0; i < gl.length; i++) text(c, gl[i], p + px(24), y + tN * (0.72 + i * 1.4), tN * 0.98, '#fff6e0', 700); y += gl.length * tN * 1.4 + px(12); }
     head(TM.bells ?? '');
@@ -269,11 +287,12 @@ export function createMapView(env) {
       glassPanel(c, p, y + 2, iw, rh - 5, { cut: px(8), dense: sel ? 0.6 : 0.3, accent: sel || go ? 'gold' : null, shadow: false }); if (sel) { chamfer(c, p, y + 2, iw, rh - 5, px(8)); c.lineWidth = 2; c.strokeStyle = COL.gold; c.stroke(); }
       const mr = Math.min(rh * 0.36, px(20)); paintBell(c, p + px(8) + mr, y + rh / 2, mr, b.state);
       const tx = p + px(16) + mr * 2, st = b.go === 'here' && era() === S.m.era ? TM.here ?? '' : TM.state?.[b.state] ?? '', sub = b.mine ? st + ' · ' + (TM.mine ?? '') : st, room = iw - (tx - p) - px(8) - (go ? px(20) : 0), f = fitText(b.name, tN, room, 800, FONTS.title, 0.7);
-      text(c, f.str, tx, y + rh * 0.34, f.size, b.state === 'awake' ? '#fff3d4' : COL.silverDim, 800, FONTS.title); const f2 = fitText(sub, tS, room, 600, FONTS.body, 0.8); text(c, f2.str, tx, y + rh * 0.7, f2.size, b.go === 'here' ? '#ffb7bf' : b.state === 'awake' ? COL.gold : DIM, 600);
+      text(c, f.str, tx, y + rh * 0.34, f.size, b.state === 'awake' ? '#fff3d4' : COL.silverDim, 800, FONTS.title); const f2 = fitText(sub, tS, room, 600, FONTS.body, 0.8); text(c, f2.str, tx, y + rh * 0.7, f2.size, b.go === 'here' && era() === S.m.era ? '#ffb7bf' : b.state === 'awake' ? COL.gold : DIM, 600);
       if (go) { const q = px(5), ax = p + iw - px(14), ay = y + rh / 2; c.beginPath(); c.moveTo(ax - q, ay - q * 1.5); c.lineTo(ax + q, ay); c.lineTo(ax - q, ay + q * 1.5); c.lineWidth = 2.2; c.strokeStyle = COL.gold; c.stroke(); }
       y += rh + px(5);
     }
     y += px(4); const hs = hintNow(), hl = wrapLines(hs, iw, tB, 600), again = S.sel >= 0 && !S.why && S.m.bells[S.sel]?.go === 'ok'; for (let i = 0; i < hl.length; i++) text(c, hl[i], p, y + lh * (i + 0.5), tB, S.why ? '#ffb0bc' : again ? COL.gold : TXT, 600); y += hl.length * lh + px(10);
+    if (!LT.length && h - y > px(150)) { const r = Math.min((h - y) * 0.36, w * 0.3), by = y + (h - y) * 0.5; c.save(); c.globalAlpha = 0.2; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(w / 2, by, r * (0.62 + i * 0.16), 0, TAU); c.lineWidth = 1.4 - i * 0.25; c.strokeStyle = COL.gold; c.stroke(); } c.globalAlpha = 0.26; paintBell(c, w / 2, by, r * 0.5, 'awake'); c.restore(); }   // (nothing more to say: the great bell, cut into the glass)
     // the letters: written out when the column has room for them, else one row that turns the column over
     lettersIn = false; if (LT.length) {
       let need = tS * 1.65; for (const l of LT) need += tN * 1.7 + wrapLines(l.text, iw - px(24), tB, 500).length * lh + px(6);

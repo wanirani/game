@@ -134,10 +134,11 @@ if (want('boss')) {
 }
 
 if (want('bots')) {
-  const fight = (bot, sd) => { seed = sd; const s = mk([{ kind: 'banshee_queen', x: 260, z: 0, active: true }]); const inp = blank(), st = {}; let t = 0, end = null, e = null; while (t < 420 && !end) { bot(s, inp, st); step(s, inp); t += DT; e = e ?? bad(s); if (s.hero.dead || s.deaths > 0) end = 'lost'; else if (s.enemies[0].dead || s.enemies[0].state === 'dead') end = 'won'; } return { end: end ?? 'timeout', t, hp: s.hero.hp, bad: e }; };
+  const fight = (bot, sd) => { seed = sd; const s = mk([{ kind: 'banshee_queen', x: 260, z: 0, active: true }]); const inp = blank(), st = {}; let t = 0, end = null, e = null, br = 0; s.hero.draughts = 2; while (t < 420 && !end) { bot(s, inp, st); step(s, inp); t += DT; e = e ?? bad(s); if (br < 2 && !s.hero.dead && s.enemies[0].hp <= s.enemies[0].def.hp * (br ? 0.25 : 0.5)) { br++; s.heal(34); }   // (BALANCE: the breath the scene gives him between her stretches, chapter.js TEAR_HEAL)
+    if (s.hero.dead || s.deaths > 0) end = 'lost'; else if (s.enemies[0].dead || s.enemies[0].state === 'dead') end = 'won'; } return { end: end ?? 'timeout', t, hp: s.hero.hp, bad: e }; };
   const W = [], L = []; for (let i = 1; i <= 20; i++) { W.push(fight(bossBot, i * 7919)); L.push(fight(naiveBot, i * 104729)); }
   const sum = (R) => `${R.filter((r) => r.end === 'won').length} won / ${R.filter((r) => r.end === 'lost').length} lost / ${R.filter((r) => r.end === 'timeout').length} timeout · time ${Math.min(...R.map((r) => r.t)).toFixed(0)}–${Math.max(...R.map((r) => r.t)).toFixed(0)} s · hero hp at the end ${Math.min(...R.map((r) => r.hp))}–${Math.max(...R.map((r) => r.hp))}`;
-  ok('bots: the pilot that reads the tells wins 20 of 20 seeded fights', W.every((r) => r.end === 'won' && !r.bad), sum(W));
+  ok('bots: the pilot that reads the tells wins 20 of 20 seeded fights, with what the chapter gives him (two bottles, a breath between her stretches)', W.every((r) => r.end === 'won' && !r.bad), sum(W));
   ok('bots: the pilot that only mashes attack loses 20 of 20 seeded fights', L.every((r) => r.end === 'lost' && !r.bad), sum(L));
 }
 
