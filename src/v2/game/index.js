@@ -429,7 +429,7 @@ export default class V2Game extends Scene {
       if (TEX_SRC[n]) jobs.push(assets.load(TEX_SRC[n].src).then((im) => { imgs[n] = im && im.width > 1 ? im : null; }, () => { imgs[n] = null; }));
       else jobs.push(new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { imgs[n] = null; console.warn('[v2g] texture failed to load:', n); res(); }; im.src = ASSET_ROOT + kitTexPath(n); this.urls.add('assets/' + kitTexPath(n)); }));
     }
-    const skyKey = W.sky.img + '|' + W.sky.crop + '|' + W.fog.color.join(','), newSky = skyKey !== this._skyKey;   // sky picture and its fog colour belong to the area and its night
+    const skyKey = (W.sky.dark ? 'dark|' : '') + W.sky.img + '|' + W.sky.crop + '|' + W.fog.color.join(','), newSky = skyKey !== this._skyKey;   // sky picture and its fog colour belong to the area and its night
     if (newSky) jobs.push(assets.load(W.sky.img).then((im) => { imgs.__sky = im && im.width > 1 ? im : null; }, () => { imgs.__sky = null; }));
     await Promise.all(jobs);
     if (!this.glr) return;
@@ -444,7 +444,8 @@ export default class V2Game extends Scene {
     if (newSky) {   // sky backdrop: the top of the painted background, melted into this area's fog colour at the bottom (one canvas, one texture, redrawn per area)
       const c = this._skyC ?? (this._skyC = mk(2048, 512)), x = c.getContext('2d'), im = imgs.__sky, f = W.fog.color, fr = Math.round(f[0] * 255), fg = Math.round(f[1] * 255), fb = Math.round(f[2] * 255);
       x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, 2048, 512);
-      if (im) x.drawImage(im, 0, 0, im.width, im.height * W.sky.crop, 0, SKY_CAP, 2048, 512 - SKY_CAP);
+      if (W.sky.dark) { const t = W.sky.top; x.fillStyle = `rgb(${Math.round(t[0] * 255)},${Math.round(t[1] * 255)},${Math.round(t[2] * 255)})`; x.fillRect(0, 0, 2048, 512); }   // under the ground there is no sky: over the walls of the ossuary stands the dark
+      else if (im) x.drawImage(im, 0, 0, im.width, im.height * W.sky.crop, 0, SKY_CAP, 2048, 512 - SKY_CAP);
       else { const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#0a1018'); g.addColorStop(1, '#2a1a26'); x.fillStyle = g; x.fillRect(0, 0, 2048, 512); }
       {   // the cap above the picture: its top row drawn upward and melted into sky.top (= the clear colour), so a camera that looks above the picture (the opening's moon shot) never sees an edge
         const t = W.sky.top, tr = Math.round(t[0] * 255), tg = Math.round(t[1] * 255), tb = Math.round(t[2] * 255);

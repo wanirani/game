@@ -19,15 +19,21 @@ export function eshville(era, flags = {}) {
 
   // ───────────── ground ─────────────
   add('out', { t: 'floor', x: -60, z: 0, w: 1560, d: 300, mat: 'dirt', kit: { mat: 'cobworn', cell: 56, rag: 44, strips: [{ z0: 0, z1: 56, mat: 'soil' }, { z0: 232, z1: 300, mat: 'soil' }] } });
-  add('street', { t: 'floor', x: 1500, z: 0, w: 1800, d: 300, mat: 'cobble', kit: { cell: 56, rag: 30, strips: [{ z0: 104, z1: 196, mat: 'cobworn' }, { z0: 0, z1: 16, mat: 'flags' }] } },
+  add('street', { t: 'floor', x: 1500, z: 0, w: 1800, d: 300, mat: 'cobble', kit: { cell: 56, rag: 30, spill: ['L'], spillOn: 'cobworn', strips: [{ z0: 104, z1: 196, mat: 'cobworn' }, { z0: 0, z1: 16, mat: 'flags' }] } },
     { t: 'pave', x: 1500, z: 280, w: 1800, d: 20, h: 7, kerb: 'F' });
-  add('east', { t: 'floor', x: 3300, z: 0, w: 1400, d: 900, mat: 'cobble', kit: { mat: 'cobble2', cell: 62, rag: 38, strips: [{ x0: 470, x1: 730, z0: 320, z1: 580, mat: 'flags' }, { x0: 520, x1: 680, z0: 580, z1: 900, mat: 'flags' }, { x0: 0, x1: 470, z0: 104, z1: 196, mat: 'cobworn' }, { x0: 1180, x1: 1400, z0: 560, z1: 900, mat: 'cobworn' }] } });
-  add('east', { t: 'floor', x: 3660, z: 900, w: 480, d: 200, mat: 'stone', kit: { mat: 'flags', rag: 26, strips: [{ x0: 0, x1: 110, mat: 'cobble2' }, { x0: 370, x1: 480, mat: 'cobble2' }] } },
+  add('east', { t: 'floor', x: 3300, z: 0, w: 1400, d: 900, mat: 'cobble', kit: { mat: 'cobble2', cell: 62, rag: 38, spill: ['L', { s: 'K', a: 4484, b: 4696 }], spillOn: 'cobworn', strips: [{ x0: 470, x1: 730, z0: 320, z1: 580, mat: 'flags' }, { x0: 520, x1: 680, z0: 580, z1: 900, mat: 'flags' }, { x0: 0, x1: 470, z0: 104, z1: 196, mat: 'cobworn' }, { x0: 1180, x1: 1400, z0: 560, z1: 900, mat: 'cobworn' }] } });
+  add('east', { t: 'floor', x: 3660, z: 900, w: 480, d: 200, mat: 'stone', kit: { mat: 'flags', rag: 26, spill: ['F'], spillOn: 'cobble2', strips: [{ x0: 0, x1: 110, mat: 'cobble2' }, { x0: 370, x1: 480, mat: 'cobble2' }] } },
     { t: 'stairs', x: 3660, z: 1100, w: 480, d: 150, h: 84, dir: 'z+', steps: 7, mat: 'stone', kit: { cheeks: 'LR' } },
     { t: 'floor', x: 3460, z: 1250, w: 880, d: 400, y: 84, thick: 330, mat: 'stone', kit: { mat: 'flags', rag: 30, strips: [{ z0: 0, z1: 60, mat: 'cobble2' }, { x0: 0, x1: 150, z0: 60, z1: 400, mat: 'cobble2' }, { x0: 730, x1: 880, z0: 60, z1: 400, mat: 'cobble2' }] } },
     { t: 'floor', x: 3300, z: 990, w: 316, d: 260, mat: 'dirt', walk: false, kit: { mat: 'soil', cell: 60 } },
     { t: 'floor', x: 4184, z: 990, w: 256, d: 260, mat: 'dirt', walk: false, kit: { mat: 'soil', cell: 60 } });
   add('east', { t: 'floor', x: 4480, z: 900, w: 220, d: 600, mat: 'dirt', kit: { mat: 'cobworn', rag: 34, strips: [{ x0: 0, x1: 50, z0: 120, mat: 'soil' }, { x0: 170, x1: 220, z0: 120, mat: 'soil' }] } });
+  // GROUND (ENV_KIT 26): the ground is used - wheel ruts from the west gate through the whole street into the square, a gutter at the foot of the house kerb, standing water with
+  // reeds behind the low front wall of the meadow, roots under the old tree. All of it lies flat (under 1.4) or within 14 of a wall; the reeds stand at the very edge
+  add('out', { t: 'deco', mesh: 'carttrack', x: -56, y: 0, z: 146, len: 1552, seed: 1 }, { t: 'deco', mesh: 'reeds', x: 640, y: 0, z: 9, w: 170, n: 30, h: 38, seed: 4 }, { t: 'deco', mesh: 'reeds', x: 1310, y: 0, z: 8, w: 70, n: 12, h: 32, seed: 7 }, { t: 'deco', mesh: 'roots', x: 20, y: 0, z: 246, r: 96, n: 5, seed: 3 });
+  add('street', { t: 'deco', mesh: 'carttrack', x: 1500, y: 0, z: 148, len: 1800, deep: 0.62, seed: 1 }, { t: 'deco', mesh: 'gutter', x: 1500, y: 0, z: 271, len: 1800, drains: [212, 860, 1540] });
+  add('east', { t: 'deco', mesh: 'carttrack', x: 3300, y: 0, z: 148, len: 450, deep: 0.66, seed: 1 });
+  if (now) add('out', { t: 'deco', mesh: 'burntbeams', x: 150, y: 0, z: 300, w: 400, n: 7, seed: 2, hot: !out }, { t: 'deco', mesh: 'burntbeams', x: 1236, y: 0, z: 300, w: 480, n: 8, seed: 5, hot: !out });   // what the fire threw down along the two burning houses
   add('out', { t: 'blocker', x: -60, z: -60, w: 4900, d: 60, y: -400, h: 1200 }, { t: 'blocker', x: 4480, z: 1500, w: 220, d: 40, y: -400, h: 1200 });
 
   // ───────────── boundary walls ─────────────
@@ -55,9 +61,9 @@ export function eshville(era, flags = {}) {
     house({ hang: past ? [{ type: 'washline', u: 330, y: 152, w: 200, n: 5, seed: 2 }] : [], x: 960, z: 300, w: 540, h: now ? 230 : 240, style: 'stone', seed: 14, burnt: now, cold: out, lit: 0.55, sconce: past, roofMat: past ? 'thatch' : undefined, kit: now ? { merlonGaps: [[219, 461]] } : {} }));   // 1697: every roof west of the square is thatch (one roof material per chunk = one draw call less)
   add('street',
     house({ hang: past ? [{ type: 'garland', u: 130, y: 138, w: 150, sag: 16, seed: 3 }, { type: 'garland', u: 470, y: 138, w: 150, sag: 16, seed: 5 }] : out ? [{ type: 'feather', u: 215, y: 64, w: 7.2, len: 26 }] : [{ type: 'soot', u: 28, y: 190, w: 120, h: 130 }], x: 1500, z: 300, w: 580, h: now ? 340 : 300, style: 'timber', seed: 21, base: 7, lit: 0.85, door: 300, sign: true, sconce: true, shop: true, roofMat: past ? 'thatch' : undefined }),   // inn (now) / small tavern (past) · STORY2: once the bells are answered a crow feather lies on the sill of the window left of the door (window u 213, 42 wide, sill top y 64; props5.js feather) - the narrator's last line, camera shot inn_window
-    house({ hang: past ? [{ type: 'washline', u: 284, y: 152, w: 150, n: 4, seed: 4 }] : [], x: 2080, z: 300, w: 380, h: now ? 280 : 250, style: 'stone', seed: 22, base: 7, lit: now ? 0.15 : 0.5, door: 190, doorOpt: now && flags.door_pulled ? { open: true } : {}, banner: past ? BLACK : BLUE, roofMat: past ? 'thatch' : undefined }),                                  // the house with the trapped villager
+    house({ hang: [{ type: 'washline', u: 284, y: 152, w: 150, n: past ? 4 : 1, seed: 4 }], x: 2080, z: 300, w: 380, h: now ? 280 : 250, style: 'stone', seed: 22, base: 7, lit: now ? 0.15 : 0.5, door: 190, doorOpt: now && flags.door_pulled ? { open: true } : {}, banner: past ? BLACK : BLUE, roofMat: past ? 'thatch' : undefined }),                                  // the house with the trapped villager
     house({ hang: [{ type: 'soot', u: 240, y: 116, w: 84, h: 120, dark: now ? 0.3 : 0.48 }], x: 2460, z: 300, w: 460, h: 250, style: 'rubble', seed: 23, base: 7, lit: 0.7, door: 120, shop: true, sign: { c: [0.3, 0.2, 0.16] }, roofMat: past ? 'thatch' : undefined, roofKit: { chimneys: [{ u: 330, t: 0.7, w: 44, h: 60 }] }, kit: { lower: 'fieldstone' } }),   // smithy
-    house({ hang: past ? [{ type: 'washline', u: 200, y: 150, w: 190, n: 5, seed: 7 }] : [], x: 2920, z: 300, w: 380, h: now ? 320 : 280, style: past ? 'plaster' : 'timber', seed: 24, base: 7, lit: now ? 0.3 : 0.6, faces: 'FR', roofMat: past ? 'thatch' : undefined, kit: { jettySides: 'F' } }));
+    house({ hang: [{ type: 'washline', u: 200, y: 150, w: 190, n: past ? 5 : 2, seed: 7 }], x: 2920, z: 300, w: 380, h: now ? 320 : 280, style: past ? 'plaster' : 'timber', seed: 24, base: 7, lit: now ? 0.3 : 0.6, faces: 'FR', roofMat: past ? 'thatch' : undefined, kit: { jettySides: 'F' } }));
   add('east',
     house({ x: 3300, z: 900, w: 360, h: 300, style: 'timber', seed: 31, lit: now ? 0.3 : 0.7, faces: 'FR', sconce: true, kit: { jettySides: 'F' } }),
     house({ x: 4140, z: 900, w: 340, h: 320, style: 'stone', seed: 32, lit: now ? 0.25 : 0.6, faces: 'FLR', banner: past ? BLACK : RED }));
@@ -187,7 +193,7 @@ export function eshville(era, flags = {}) {
     id: 'eshville_' + era, name: '에슈빌', era, twin: 'eshville_' + (now ? 'past' : 'now'),
     room: 'street', rooms: { outskirts: 'field', street: 'street', square: 'courtyard', church: 'courtyard', graveroad: 'alley' }, music: now ? 'village_burning' : 'village_past',
     stage: {
-      id: 'eshville_' + era, name: '에슈빌', wear: era, skirtFoot: LOW_GROUND,   // DETAIL: relief and wear of the walls in this night; the meadow below the front wall (ENV_KIT 24)
+      id: 'eshville_' + era, name: '에슈빌', wear: era, grow: { seed: 3, field: 2600 }, skirtFoot: LOW_GROUND,   // DETAIL: relief and wear of the walls in this night; the meadow below the front wall (ENV_KIT 24)
       sky: { img: 'bg/s01_village', crop: 0.66, span: 84 * D, bottom: -7 * D, top: now ? [0.1, 0.035, 0.045] : [0.03, 0.045, 0.08] },
       fog: out ? { color: [0.085, 0.09, 0.12], near: 800, far: 3400, max: 0.93 } : now ? { color: [0.15, 0.075, 0.075], near: 760, far: 3300, max: 0.94 } : { color: [0.06, 0.085, 0.135], near: 800, far: 3400, max: 0.93 },
       light: out ? { ambient: [0.3, 0.3, 0.4], moon: [0.56, 0.46, 0.52], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.22, 0.22, 0.3, 1.5], rimK: 1.6 } : now ? { ambient: [0.37, 0.28, 0.33], moon: [0.7, 0.38, 0.34], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.24, 0.2, 0.22, 1.5], rimK: 1.6 } : { ambient: [0.27, 0.31, 0.45], moon: [0.42, 0.48, 0.68], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.24, 0.28, 0.42, 2.0], rimK: 2.5 },   // THINGS (11-29): 1697's light edge on the figures - rimK 1.6 -> 2.5 and the dark side's share 1.5 -> 2.0: the damp band DETAIL drew at the foot of the house fronts took the hero's edge at outskirts_east from 1.16 to 1.10 (look_read)   // key / rimK: WORLD-LOOK - a moon key and a cold light edge on the characters' dark side (charr.js)
@@ -237,7 +243,7 @@ function breakables(now) {
 function decals(now) {
   const d = [];
   const put = (k, x, z, rx, rz, y) => d.push(y ? { k, x, z, rx, rz, y } : { k, x, z, rx, rz });
-  for (const [x, z, rx, rz] of [[520, 110, 60, 28], [1150, 80, 46, 24], [1720, 200, 54, 26], [2360, 120, 66, 30], [3000, 70, 50, 24], [3620, 250, 70, 34], [4200, 640, 60, 40], [3800, 780, 54, 30]]) put('puddle', x, z, rx, rz);
+  for (const [x, z, rx, rz] of [[520, 110, 60, 28], [1150, 80, 46, 24], [1720, 200, 54, 26], [2360, 120, 66, 30], [3000, 70, 50, 24], [3620, 250, 70, 34], [4200, 640, 60, 40], [3800, 780, 54, 30], [640, 18, 104, 15], [1310, 16, 48, 12]]) put('puddle', x, z, rx, rz);   // the last two: standing water at the meadow's front edge, among the reeds
   for (const [x, z, rx, rz] of [[150, 250, 90, 30], [900, 270, 90, 24], [1640, 262, 90, 20], [2600, 30, 110, 30], [3380, 500, 40, 110], [4640, 500, 40, 120], [3690, 1000, 30, 80], [4110, 1040, 30, 80]]) put('moss', x, z, rx, rz);
   for (const [x, z, rx, rz] of [[700, 150, 120, 60], [1429, 150, 90, 60], [2190, 150, 130, 60], [2900, 170, 110, 50], [3900, 450, 150, 100], [3900, 980, 120, 70]]) put('stain', x, z, rx, rz);
   for (const [x, z, rx, rz] of [[1000, 150, 70, 40], [2050, 80, 80, 40], [3300, 150, 80, 50], [4100, 250, 90, 60], [3900, 760, 80, 50]]) put('crack', x, z, rx, rz);
@@ -245,6 +251,7 @@ function decals(now) {
   if (now) {
     for (const [x, z, rx, rz] of [[440, 236, 130, 50], [200, 262, 120, 36], [1290, 250, 120, 44], [1300, 276, 150, 26], [4560, 190, 120, 50]]) put('scorch', x, z, rx, rz);
     for (const [x, z, rx, rz] of [[330, 150, 90, 50], [760, 190, 80, 40], [1180, 70, 90, 44], [4440, 300, 90, 50]]) put('ash', x, z, rx, rz);
+    for (const [x, z, rx, rz] of [[40, 226, 80, 44], [1500, 50, 80, 34], [3372, 720, 60, 70], [4650, 860, 46, 60], [4590, 1240, 80, 60], [3350, 250, 40, 60]]) put('leaves', x, z, rx, rz);   // a hundred autumns: leaves blown into the corners
   } else {
     for (const [x, z, rx, rz] of [[430, 240, 90, 36], [2240, 226, 100, 30], [3060, 240, 80, 30], [3500, 790, 110, 36], [4300, 790, 110, 36]]) put('straw', x, z, rx, rz);
     for (const [x, z, rx, rz] of [[20, 230, 80, 40], [1500, 60, 80, 36], [3400, 700, 70, 60], [4590, 1100, 80, 70]]) put('leaves', x, z, rx, rz);

@@ -157,8 +157,9 @@ export function groundTop(G, R, y, mat, st, C, ao, W) {
 }
 /** stones of a floor lying over the seam to the floor beside it (kit.spill = 'L' | 'R' | 'F' | 'K' sides; soft = the neighbour's floor) */
 export function spill(G, R, y, mat, sides, soft, ao, W) {
-  for (const s of sides) {
-    const m = 58, B = s === 'L' ? { ...R, x0: R.x0 - m, x1: R.x0 + 30 } : s === 'R' ? { ...R, x0: R.x1 - 30, x1: R.x1 + m } : s === 'F' ? { ...R, z0: R.z0 - m, z1: R.z0 + 30 } : { ...R, z0: R.z1 - 30, z1: R.z1 + m };
+  for (const e of sides) {   // 'L' or { s: 'L', a, b } = only between a and b (world x of a front/back side, world z of a left/right one)
+    const s = e.s ?? e, m = 58, B = s === 'L' ? { ...R, x0: R.x0 - m, x1: R.x0 + 30 } : s === 'R' ? { ...R, x0: R.x1 - 30, x1: R.x1 + m } : s === 'F' ? { ...R, z0: R.z0 - m, z1: R.z0 + 30 } : { ...R, z0: R.z1 - 30, z1: R.z1 + m };
+    if (e.a !== undefined) { if (s === 'L' || s === 'R') { B.z0 = e.a; B.z1 = e.b; } else { B.x0 = e.a; B.x1 = e.b; } }
     const d = s === 'L' ? (x) => x - R.x0 : s === 'R' ? (x) => R.x1 - x : s === 'F' ? (x, z) => z - R.z0 : (x, z) => R.z1 - z, g = (x, z) => d(x, z) + 30 * (vnoise(x / 60 + 2, z / 60 + 7) - 0.25), tall = W.boxes.filter((b) => !b.inv && b.y1 > y + 20 && b.y0 < y + 10), o = { y, shade: ao, stray: 0.6, depth: 0, skip: (x, z) => tall.some((b) => x > b.x0 - 2 && x < b.x1 + 2 && z > b.z0 - 2 && z < b.z1 + 2) };
     edgeStones(G, mat, soft, g, B, { ...o, depth: 0 }); if (WEAR.age === 'now') grit(G, 'stone', g, B, o, 0.16);
   }

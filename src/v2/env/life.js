@@ -15,11 +15,11 @@ import { matAt } from './ground.js';
 const SOFT = { soil: 1, dirt: 1, cobworn: 0.7, moss: 0.9 }, UPF = [0, 0.8, -0.6];
 /** one tuft: n blades out of one root, each a strip with a bend and a tip. era 'past': short and green; 'now': long, dry, some broken over */
 export function tuft(G, x, y, z, h, n, seed, now = WEAR.age === 'now') {
-  const dry = now ? 0.3 + 0.7 * hash(seed, 11) : 0.35 * hash(seed, 11), A = [0.3 + 0.34 * dry, 0.44 + 0.1 * dry, 0.2 + 0.04 * dry];
+  const dry = now ? 0.3 + 0.7 * hash(seed, 11) : 0.35 * hash(seed, 11), A = [0.15 + 0.17 * dry, 0.23 + 0.035 * dry, 0.1 + 0.02 * dry];
   for (let i = 0; i < n; i++) {
-    const f = n > 1 ? i / (n - 1) - 0.5 : 0, hh = h * (0.55 + 0.6 * hash(seed, i + 2)), bx = x + f * 5 + (hash(i, seed) - 0.5) * 3, bz = z + (hash(seed + 3, i) - 0.5) * 4, ln = (f * 1.1 + (hash(i + 5, seed) - 0.5) * 0.7) * hh * 0.7, w = 1.1 + 0.7 * hash(i, seed + 7);
+    const f = n > 1 ? i / (n - 1) - 0.5 : 0, hh = h * (0.55 + 0.6 * hash(seed, i + 2)), bx = x + f * 5 + (hash(i, seed) - 0.5) * 3, bz = z + (hash(seed + 3, i) - 0.5) * 4, ln = (f * 1.1 + (hash(i + 5, seed) - 0.5) * 0.7) * hh * 0.7, w = 0.8 + 0.55 * hash(i, seed + 7);
     const fold = now && hash(i * 3, seed + 1) > 0.8, mx = bx + ln * 0.42, my = y + hh * 0.58, tx = bx + ln * (fold ? 1.7 : 1.15), ty = fold ? my - hh * 0.12 : y + hh, k = 0.8 + 0.4 * hash(seed, i * 5), S1 = Math.min(60, hh * 0.5), S2 = Math.min(60, hh * 1.5);
-    const lo = [A[0] * 0.42 * k, A[1] * 0.42 * k, A[2] * 0.42 * k], mi = [A[0] * k, A[1] * k, A[2] * k], hi = [A[0] * 1.45 * k, A[1] * 1.4 * k, A[2] * 1.2 * k], o = { vary: 0, keep: true, tint: [1, 1, 1] };
+    const lo = [A[0] * 0.42 * k, A[1] * 0.42 * k, A[2] * 0.42 * k], mi = [A[0] * k, A[1] * k, A[2] * k], hi = [A[0] * 1.6 * k, A[1] * 1.5 * k, A[2] * 1.3 * k], o = { vary: 0, keep: true, tint: [1, 1, 1] };
     G.quad4('white', [bx - w, y, bz], [bx + w, y, bz], [mx + w * 0.8, my, bz - 0.6], [mx - w * 0.8, my, bz - 0.6], UPF, { ...o, mul: [lo, lo, mi, mi], sway: [0, 0, S1, S1] });
     G.tri('white', [mx - w * 0.8, my, bz - 0.6], [mx + w * 0.8, my, bz - 0.6], [tx, ty, bz - 1.4], UPF, { ...o, mul: [mi, mi, hi], sway: [S1, S1, S2] });
   }
@@ -29,7 +29,7 @@ export function tuft(G, x, y, z, h, n, seed, now = WEAR.age === 'now') {
 export function growth(G, S, W, chunkOf) {
   const g = S.grow; if (!g || !WEAR.age) return; const now = WEAR.age === 'now', sd = g.seed ?? 1, tall = W.boxes.filter((b) => b.solid && !b.walk && b.y1 - b.y0 > 24);
   const free = (x, z, y, m = 1) => { for (const b of tall) if (x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m && b.y1 > y + 8 && b.y0 < y + 8) return false; return true; };
-  const put = (x, z, yMax, k, h0) => { const m = matAt(S, x, z, null, yMax); if (!m) return; const s = SOFT[m.mat] ?? (now ? 0.24 : 0.07); if (hash(x * 0.7 + sd, z) > s * k) return; const y = m.part.y ?? 0; if (!free(x, z, y)) return; G.chunk = chunkOf(S, m.part); tuft(G, x, y, z, h0 * (0.7 + 0.6 * hash(z, x)) * (s < 0.5 ? 0.55 : 1), s < 0.5 ? 3 : now ? 5 : 4, Math.round(x * 3 + z * 7)); };
+  const put = (x, z, yMax, k, h0) => { const m = matAt(S, x, z, null, yMax); if (!m) return; const s = SOFT[m.mat] ?? (now ? 0.24 : 0.07); if (hash(x * 0.7 + sd, z) > s * k) return; const y = m.part.y ?? 0; if (!free(x, z, y)) return; G.chunk = chunkOf(S, m.part); tuft(G, x, y, z, h0 * (0.7 + 0.6 * hash(z, x)) * (s < 0.5 ? 0.55 : 1), s < 0.5 ? 3 : now ? 6 : 5, Math.round(x * 3 + z * 7)); };
   G.lift = true;
   const run = (x0, z0, ux, uz, nx, nz, len, yb, skip, k) => { for (let u = 8; u < len - 6; u += 15 + 22 * hash(u, x0 + z0)) { if (skip.some(([a, b]) => u > a && u < b)) continue; if (vnoise((x0 + ux * u) / 90 + 1.3, (z0 + uz * u) / 90 + sd) < 0.34) continue; const w = 3.5 + 5 * hash(u, 3); put(x0 + ux * u + nx * w, z0 + uz * u + nz * w, yb + 30, k, now ? 19 : 12); } };
   for (const P of S.parts) {
@@ -69,7 +69,7 @@ export function houseLife(G, F, len, c, hit) {
     }
   }
   // wall irons: the crossed anchor plates that hold a stone front to its beams
-  if (c.lower !== 'plaster' && !c.yJ) { const n = Math.floor(len / 170), yy = y0 + base * 0 + 150; for (let i = 0; i < n; i++) { const u = len * (i + 0.5) / n + (hash(i, seed) - 0.5) * 30; if (yy + 14 > c.y1 - 20 || hit(u - 13, u + 13, yy - 13, yy + 13)) continue; for (const s of [-1, 1]) G.quad4('metal', F.pt(u - 10 * s - 1.8, yy - 10, 1.8), F.pt(u - 10 * s + 1.8, yy - 10, 1.8), F.pt(u + 10 * s + 1.8, yy + 10, 1.8), F.pt(u + 10 * s - 1.8, yy + 10, 1.8), F.n, { vary: 0, k: 0.75, tint: now ? [0.9, 0.6, 0.48] : [0.8, 0.8, 0.86] }); F.box(G, 'metal', u - 2.6, u + 2.6, yy - 2.6, yy + 2.6, 0, 3.6, { faces: 'FLRT', vary: 0, k: 1 }); if (now) G.quad4('white', F.pt(u - 1.6, yy - 34, 0.7), F.pt(u + 1.6, yy - 34, 0.7), F.pt(u + 3, yy - 10, 0.7), F.pt(u - 3, yy - 10, 0.7), F.n, { tint: [0.34, 0.2, 0.14], vary: 0.1, k: 0.8 }); } }   // rust runs down from it tonight
+  if (c.lower !== 'plaster' && !c.yJ) { const n = Math.floor(len / 170), yy = y0 + base * 0 + 150; for (let i = 0; i < n; i++) { const u = len * (i + 0.5) / n + (hash(i, seed) - 0.5) * 30; if (yy + 14 > c.y1 - 20 || doors.some((d) => Math.abs(d.u - u) < 70) || hit(u - 13, u + 13, yy - 13, yy + 13)) continue; for (const s of [-1, 1]) G.quad4('metal', F.pt(u - 10 * s - 1.8, yy - 10, 1.8), F.pt(u - 10 * s + 1.8, yy - 10, 1.8), F.pt(u + 10 * s + 1.8, yy + 10, 1.8), F.pt(u + 10 * s - 1.8, yy + 10, 1.8), F.n, { vary: 0, k: 0.6, tint: now ? [0.62, 0.5, 0.46] : [0.7, 0.7, 0.76] }); F.box(G, 'metal', u - 2.6, u + 2.6, yy - 2.6, yy + 2.6, 0, 3.6, { faces: 'FLRT', vary: 0, k: 1 }); } }
   // flower boxes on irons under the ground-floor windows
   for (const s of lo) {
     if (K.burnt || s.w > 70 || hash(s.u * 0.9 + 4, seed) > 0.62) continue; const y = s.y - 20, w = s.w / 2 + 3, gone = now && hash(seed, s.u + 1) < 0.35, tl = now ? (hash(s.u, 6) - 0.5) * 7 : 0;
@@ -113,26 +113,26 @@ Object.assign(WALLPROPS, {
 /** a strip of the floor's own material along x with a cross-section of shades: rows = [[dz, shade]], wobble(x) moves it sideways */
 function band(G, mat, x0, x1, y, z, rows, step, wob, o = {}) {
   const n = Math.max(1, Math.round((x1 - x0) / step));
-  for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n, wa = wob(a), wb = wob(b), end = (x) => Math.min(1, Math.min(x - x0, x1 - x) / 60), m = (s, x) => { const e = o.fade === false ? 1 : end(x), v = 1 + (s - 1) * e; return [v, v, v * (s < 1 ? 1.03 : 1)]; };
+  for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n, wa = wob(a), wb = wob(b), end = (x) => Math.min(1, Math.min(x - x0, x1 - x) / 60), m = (s, x) => { const e = o.fade === false ? 1 : end(x), v = 1 + (s - 1) * e * (o.fade === false ? 1 : 0.25 + 1.15 * vnoise(x / 46 + z, s * 3)); return [v, v, v * (s < 1 ? 1.03 : 1)]; };
     for (let j = 0; j + 1 < rows.length; j++) { const [p, sp] = rows[j], [q, sq] = rows[j + 1]; G.quad4(mat, [a, y, z + p + wa], [b, y, z + p + wb], [b, y, z + q + wb], [a, y, z + q + wa], [0, 1, 0], { ua: [1, 0, 0], va: [0, 0, 1], vary: 0.22, k: o.k?.(i) ?? 1, mul: [m(sp, a), m(sp, b), m(sq, b), m(sq, a)] }); } }
 }
 Object.assign(PROPS, {
   /** two worn wheel ruts along x: { len, gauge (42), mat (the floor's material there), deep (0.55 = how dark) } - x, z = the left end, the middle between the wheels */
   carttrack(G, x, y, z, o = {}) {
     const L = o.len ?? 600, g = (o.gauge ?? 42) / 2, d = o.deep ?? 0.55, l0 = G.lift; G.lift = false;
-    for (const s of [-1, 1]) band(G, o.mat ?? 'cobworn', x, x + L, y + 0.36, z + s * g, [[-9, 1], [-5.4, 1.2], [-2.6, d], [2.4, d * 1.08], [5.6, 1.16], [9, 1]], 38, (q) => 15 * (vnoise(q / 260 + (o.seed ?? 1), 2.2) - 0.5) + 3 * (vnoise(q / 40, 5 + s) - 0.5));
+    for (const s of [-1, 1]) band(G, o.mat ?? 'cobworn', x, x + L, y + 0.36, z + s * g, [[-7.5, 1], [-4.6, 1.2], [-2.6, d], [1.6, d * 1.1], [4.4, 1.2], [7.5, 1]], 32, (q) => 26 * (vnoise(q / 260 + (o.seed ?? 1), 2.2) - 0.5) + 5 * (vnoise(q / 40, 5 + s) - 0.5));
     G.lift = l0;
   },
   /** a laid gutter along x at the foot of a kerb: two rows of set stones and the wet run between them, an iron drain here and there: { len, mat, drains: [u] } */
   gutter(G, x, y, z, o = {}) {
     const L = o.len ?? 600, l0 = G.lift, m = o.mat ?? 'cobble'; G.lift = false;
-    band(G, m, x, x + L, y + 0.4, z, [[-8, 0.55], [-7, 1.05], [-3.2, 0.95], [-2, 0.36], [2, 0.32], [3.2, 0.92], [7, 1.0], [8, 0.5]], 30, () => 0, { fade: false, k: (i) => 0.92 + 0.16 * hash(i, z) });
+    band(G, m, x, x + L, y + 0.4, z, [[-8, 0.55], [-7, 1.05], [-3.2, 0.95], [-2, 0.36], [2, 0.32], [3.2, 0.92], [7, 1.0], [8, 0.5]], 46, () => 0, { fade: false, k: (i) => 0.92 + 0.16 * hash(i, z) });
     for (const u of o.drains ?? []) { const a = x + u - 15, b = x + u + 15; G.quad4('stone', [a, y + 0.6, z - 7.5], [b, y + 0.6, z - 7.5], [b, y + 0.6, z + 7.5], [a, y + 0.6, z + 7.5], [0, 1, 0], { k: 0.12, vary: 0 }); for (let i = 0; i <= 6; i++) G.box('metal', a + i * 5 - 1.1, y + 0.6, z - 7.5, a + i * 5 + 1.1, y + 1.3, z + 7.5, { faces: 'FT', k: 0.9, vary: 0 }); for (const e of [-7.5, 6]) G.box('metal', a - 1, y + 0.6, z + e, b + 1, y + 1.35, z + e + 1.5, { faces: 'FT', k: 0.8, vary: 0 }); }
     G.lift = l0;
   },
   /** reeds at the edge of standing water: { w, d, n, h } (put a 'puddle' sticker there) */
   reeds(G, x, y, z, o = {}) {
-    const w = o.w ?? 80, d = o.d ?? 12, n = o.n ?? 16, h = o.h ?? 40, sd = o.seed ?? 1, now = WEAR.age === 'now', T = now ? [0.6, 0.54, 0.3] : [0.36, 0.52, 0.24];
+    const w = o.w ?? 80, d = o.d ?? 12, n = o.n ?? 16, h = o.h ?? 40, sd = o.seed ?? 1, now = WEAR.age === 'now', T = now ? [0.32, 0.27, 0.15] : [0.19, 0.29, 0.13];
     for (let i = 0; i < n; i++) {
       const bx = x + (hash(i, sd) - 0.5) * w, bz = z + (hash(sd, i) - 0.5) * d, hh = h * (0.6 + 0.5 * hash(i + 3, sd)), ln = (hash(i, sd + 6) - 0.5) * hh * 0.4, mx = bx + ln * 0.35, my = y + hh * 0.6, k = 0.75 + 0.5 * hash(sd, i + 8), v = { vary: 0, keep: true, tint: T, k };
       G.quad4('white', [bx - 1.3, y, bz], [bx + 1.3, y, bz], [mx + 1.1, my, bz], [mx - 1.1, my, bz], UPF, { ...v, mul: [[0.4, 0.42, 0.5], [0.4, 0.42, 0.5], [1, 1, 1], [1, 1, 1]], sway: [0, 0, 18, 18] }); G.tri('white', [mx - 1.1, my, bz], [mx + 1.1, my, bz], [bx + ln, y + hh, bz - 1], UPF, { ...v, sway: [18, 18, 50] });

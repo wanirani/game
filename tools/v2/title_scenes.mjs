@@ -7,7 +7,7 @@ import { serve, launch, argv } from './cross_lib.mjs';
 const OUT = 'assets/v2/portraits/title/scenes.json', A = argv(), mode = process.argv[2];
 // id, name on the card, which save of the run (the event it was written at; null = a new game), minutes into the chapter (GDD table of the same events)
 export const LIST = [
-  ['opening', '서막 — 금 간 종', null, 0], ['tower', '종탑 꼭대기', 'ev_tower_enter', 15], ['past', '백 년 전의 식탁', 'ev_past_wake', 20], ['home', '돌아온 오늘 밤', 'ev_return_first', 33], ['grave', '안개의 묘지', 'ev_graveyard_enter', 36],
+  ['opening', '서막 — 금 간 종', null, 0], ['tower', '종탑을 오르며', 'ev_tower_enter', 15], ['past', '백 년 전의 식탁', 'ev_past_wake', 20], ['home', '돌아온 오늘 밤', 'ev_return_first', 33], ['grave', '안개의 묘지', 'ev_graveyard_enter', 36],
   ['keeper', '묘지기의 밤', 'ev_keeper_greets', 45], ['ossuary', '배웅의 납골당', 'ev_oss_enter', 68], ['queen', '밴시 여왕', 'ev_boss_rest', 100], ['after', '맺음 뒤의 에슈빌', 'ending', 120],
 ];
 if (mode === 'build') {
@@ -15,8 +15,32 @@ if (mode === 'build') {
   for (const [id, name, ev, min] of LIST) {
     if (!ev) { scenes.push({ id, name, min, era: 'now', save: null }); continue; }
     const f = ev === 'ending' ? String(A.ending ?? files.at(-1)) : files.find((x) => x.replace(/^\d+_/, '') === ev + '.json'); if (!f) { console.error('no save for', id, ev); process.exit(1); }
-    const o = JSON.parse(fs.readFileSync(f.includes('/') ? f : `${dir}/${f}`, 'utf8')), s = structuredClone(o.save ?? o); delete s.t; delete s.pt; delete s.why; if (id === 'after') s.why = 'end';
+    const o = JSON.parse(fs.readFileSync(f.includes('/') ? f : `${dir}/${f}`, 'utf8')), s = structuredClone(o.save ?? o); delete s.t; delete s.pt; delete s.why; s.hp = null; if (id === 'after') { s.why = 'end'; s.ch = { ...(s.ch ?? {}), card: true }; }   // (full health; after the ending: the card has been put away)
+    if (s.scr) { s.scr = { ...s.scr, chip: false, read: [] }; }
     s.pt = min * 60; scenes.push({ id, name, min, era: s.era, save: s }); console.log(id, f, s.area, s.era, 'hp', s.hp, 'coins', s.coins, JSON.stringify(s).length);
   }
   fs.writeFileSync(OUT, JSON.stringify({ v: 1, scenes })); console.log(OUT, fs.statSync(OUT).size);
+}
+
+if (mode === 'shoot') {
+  const O = String(A.out || '/tmp/claude-0/v3d/title/scenes'), dev = String(A.device || 'phone2'); fs.mkdirSync(O, { recursive: true }); let bad = 0; const only = A.only ? String(A.only).split(',') : null;
+  const S = await serve(A.root ? String(A.root) : undefined), { browser, page, errs } = await launch(dev), L = JSON.parse(fs.readFileSync(OUT, 'utf8')).scenes;
+  await page.addInitScript(() => { let v = { target: '3d' }; Object.defineProperty(window, '__BN_BUILD', { get: () => v, set: (o) => { v = { ...(o ?? {}), target: '3d' }; } }); });
+  for (const s of L) {
+    if (only && !only.includes(s.id)) continue; errs.length = 0;
+    try {
+      await page.goto(`http://localhost:${S.port}/index.html?still=1`); await page.evaluate(() => localStorage.clear()); await page.reload();
+      await page.waitForFunction(() => window.__game?.top?.name === 'v2title' && window.__game.top.pages?.host.scenes(), null, { timeout: 40000 });
+      const tap = async (id) => { const p = await page.evaluate((q) => { const g = window.__game, i = g.top.pages.info().items.find((x) => x.id === q), R = g.canvas.getBoundingClientRect(), k = R.width / g.viewW; return i ? [R.left + (i.x + i.w / 2) * k, R.top + (i.y + i.h / 2) * k] : null; }, id); if (!p) throw new Error('no row ' + id); await page.touchscreen.tap(p[0], p[1]); };
+      await page.waitForTimeout(300); await tap('scenes'); await page.waitForTimeout(500); if (!only || only[0] === s.id) await page.screenshot({ path: `${O}/page_${dev}.png` }); await tap('scene_' + s.id);
+      await page.waitForFunction(() => window.__game.top?.host && window.__game.top.ready, null, { timeout: 90000 });
+      await page.evaluate(() => { const h = window.__game.top.hud; h._d = h.draw; }); await page.waitForTimeout(Number(A.wait ?? 1400));
+      const st = await page.evaluate(() => { const c = window.__game.top, H = c.host; return { area: c.area.id, era: c.area.era, obj: H.objective, hp: c.sim.hero.hp, busy: H.st.busy, modal: c.hud.modal, lock: H.inputLock, x: Math.round(c.sim.hero.x), z: Math.round(c.sim.hero.z), slot: localStorage.getItem('bn.v2.slot') }; });
+      const want = s.save ? s.save.area : 'eshville_now', ok = st.area === want && !errs.length && (s.id === 'opening' || !!st.obj || s.id === 'after'); if (!ok) bad++;
+      console.log(ok ? 'ok  ' : 'FAIL', s.id, s.name, JSON.stringify(st), errs.slice(0, 2).join(' | ')); await page.screenshot({ path: `${O}/${s.id}_hud.png` });
+      await page.evaluate(() => { const c = window.__game.top, h = c.hud; h.draw = () => {}; for (const e of document.querySelectorAll('body > *')) if (e.tagName !== 'SCRIPT' && !e.contains(window.__game.canvas) && !e.querySelector('canvas') && e.tagName !== 'CANVAS') e.style.visibility = 'hidden'; });
+      await page.waitForTimeout(300); await page.screenshot({ path: `${O}/${s.id}.png` });
+    } catch (e) { bad++; console.log('FAIL', s.id, String(e).slice(0, 200)); }
+  }
+  await browser.close(); S.close(); process.exit(bad ? 1 : 0);
 }
