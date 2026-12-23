@@ -4,6 +4,7 @@
 // are gone: per-rig views are made once, the scratch quaternions live at module level.
 // PoseAnimator has the same public face as Animator (play, update, cur, t, ext, speed ...), so play's driveHero / driveActor use it as is.
 import { Animator, qmul, qconj } from '../char3d/skel.js';
+import { handsStep } from '../char3d/hands.js';
 
 // The scene's own copies of char3d's qnorm and sampleClip (B stays frozen). The only change: the length of a quaternion is a plain
 // square root. Math.hypot with four arguments makes a temporary array per call in V8 — per bone, per character, per tick that was the
@@ -82,6 +83,7 @@ export class PoseAnimator extends Animator {
   update(dt) {
     if (!this.cur) return;
     if (!this.ext) this.t += dt * this.speed;
+    if (this.rig.hands !== null) handsStep(this.rig.hands, this, dt);   // HANDS
     if (this.prev || this.snap) { this.fadeT += dt; if (this.fadeT >= this.fade) { this.prev = null; this.snap = false; } }
     sampleClip(this.cur, this.t, this.A);
     if (this.prev || this.snap) {

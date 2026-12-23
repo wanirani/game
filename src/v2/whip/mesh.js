@@ -13,9 +13,9 @@ const TRAIL_P = new Float32Array(TRAIL_N * 3), TRAIL_T = new Float32Array(TRAIL_
 
 // handle profile along its axis (px from the grip point; the lash leaves at +11): [s, radius, kind]
 const HANDLE = [
-  [-10.6, 0.05, 3], [-10.1, 1.9, 3], [-8.8, 2.6, 3], [-7.5, 2.0, 3], [-7.1, 1.55, 3],
-  [-7.0, 1.6, 2], [-4.6, 1.9, 2], [-2.0, 1.7, 2], [0.6, 1.9, 2], [3.2, 1.7, 2], [5.4, 1.8, 2],
-  [5.5, 2.1, 3], [6.2, 3.3, 3], [7.0, 3.3, 3], [7.7, 2.2, 3], [9.4, 1.9, 3], [11.0, 1.55, 3],
+  [-10.6, 0.05, 3], [-10.1, 1.6, 3], [-8.8, 2.2, 3], [-7.5, 1.7, 3], [-7.1, 1.15, 3],
+  [-7.0, 1.12, 2], [-4.6, 1.2, 2], [-2.0, 1.05, 2], [0.6, 1.12, 2], [3.2, 1.05, 2], [5.4, 1.2, 2],   // HANDS: a leather grip a hand can close round (3.5 .. 4 cm; it was 6)
+  [5.5, 1.75, 3], [6.2, 2.75, 3], [7.0, 2.75, 3], [7.7, 1.9, 3], [9.4, 1.75, 3], [11.0, 1.55, 3],
 ];
 // bell shard, local frame (t along the lash end, a, b across): an uneven sliver broken off a bronze bell
 const SH_V = [[0, 0, 0], [3.4, 3.3, 0.8], [5.8, 0.9, 1.6], [4.3, -2.4, 0.5], [4.9, 0.3, -1.2], [SHARD_LEN, -1.3, 0.3], [8.3, 2.7, 0.5]];   // 5 = the long point, 6 = the broken shoulder

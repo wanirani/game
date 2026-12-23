@@ -14,7 +14,7 @@ import { SERA_MOVES } from './moves.js';
 /** dome { stay, rest }: her lantern at her own feet: s it stays, s of rest after it. Its radius is that of the call at her level (TUNE.callLevels) */
 export const KITS = Object.freeze({
   kael: Object.freeze({ id: 'kael', model: 'kael', weapon: null, moves: null, whip: true, guard: true, bell: true, gauge: true, dome: null }),
-  sera: Object.freeze({ id: 'sera', model: 'sera', weapon: 'w_lantern_staff', grip: { pos: [0, 7, 3], rotX: -80, rotY: 0, rotZ: 0, base: 20, tip: 82 }, moves: SERA_MOVES, whip: false, guard: false, bell: false, gauge: false, dome: Object.freeze({ stay: 5, rest: 4 }) }),
+  sera: Object.freeze({ id: 'sera', model: 'sera', weapon: 'w_lantern_staff', grip: { pos: [-1.3, 9, 3], rotX: -80, rotY: 0, rotZ: 0, base: 20, tip: 82, thick: 1 }, moves: SERA_MOVES, whip: false, guard: false, bell: false, gauge: false, dome: Object.freeze({ stay: 5, rest: 4 }) }),
 });
 const NONE = Object.freeze([]);
 

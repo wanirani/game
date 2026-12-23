@@ -12,6 +12,7 @@ import { ASSET_ROOT } from '../../core/assets.js';
 import { loadAnimLib } from './animlib.js';
 import { drawOpts } from './charr.js';
 import { bodyClips } from '../char3d/clips2.js';
+import { fistOf } from '../char3d/hands.js';
 
 export const CHAR_DIR = ASSET_ROOT + 'v2/char3d/';
 export const LIB_GROUPS = ['locomotion', 'combat', 'reactions', 'magic', 'enemy', 'story'];   // story = the townspeople's poses (talk, kneel, sit ...)
@@ -25,12 +26,12 @@ const BLADE = [
 ];
 /** weapon id -> grip pose in the hand bone (docs/v2/CAST_R1_ENEMIES.md) + blade span along +Y (cm) for trails */
 export const GRIPS = {
-  blade: { pos: [0, 7, 3], rotX: -80, rotY: 0, rotZ: 0, base: 20, tip: 76 },
+  blade: { pos: [-4, 12, 3], rotX: -95, rotY: -12, rotZ: 0, base: 20, tip: 76 },   // HANDS: the hunter's whip lies in the curl of his fingers (it was in the middle of the palm); the point where the lash leaves has not moved
   w_rusty_sword: { pos: [0, 7, 3], rotX: -80, rotY: 0, rotZ: 0, base: 18, tip: 76 },
   w_crystal_staff: { pos: [0, 7, 3], rotX: 100, rotY: 0, rotZ: 0, base: 60, tip: 100 },
   w_grave_spade: { pos: [0, 9, 4], rotX: -80, rotY: 0, rotZ: 0, base: 90, tip: 142 },
 };
-GRIPS.w_thorn_whip = { pos: [0, 7, 3], rotX: -60, rotY: 0, rotZ: 0, base: 0, tip: 21 };   // PIECE 2: the bride's whip handle: +Y = the end the thorns leave from (a lash drawn by the effects begins at weaponPoint(21)), the rose is its butt
+GRIPS.w_thorn_whip = { pos: [-3.3, 13.3, 3], rotX: -76, rotY: -6, rotZ: 0, base: 0, tip: 21 };   // PIECE 2: the bride's whip handle: +Y = the end the thorns leave from (a lash drawn by the effects begins at weaponPoint(21)), the rose is its butt
 /**
  * PIECE 2 (CAST-A): what a body always carries, whoever puts it into the scene (a row of KINDS needs no `weapon` for it). R = in the right hand like any weapon · L = in the left hand, kept upright: a cup does not
  * spill while the arm goes up and down; the clips in TIP turn it over (seconds, degrees) · face = her face lights up at a wind-up: the middle of it and its half size (m)
@@ -91,6 +92,7 @@ export class Actor3D {
     for (const o of [this.opt, this.wopt]) for (const k in o) if (typeof o[k] === 'number' && k !== 'cull') { const v = o[k]; o[k] = 0.5; o[k] = v; }
     for (const k of ['dx', 'dz', 'kbT', 'kbSp', 'hitAge', 'dieAge', 'dieHold', 'accDt', 'stride']) { const v = this[k]; this[k] = 0.5; this[k] = v; }
     this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.floor = CARRIES[asset.id]?.floor ?? null; this.keep = CARRIES[asset.id]?.keep ?? 0.001; this.gopt = null; this.faceK = 0.5; this.faceK = 0;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)
+    this.grasp = 0; if (this.rig.hands !== null) this.rig.hands.a3 = this;   // HANDS: what the hands hold is asked of the body (weapon, off; grasp = 1: something of the scene's own is in the right hand - the whip)
     if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
     this.anim.play(asset.clips.idle ? 'idle' : Object.keys(asset.clips)[0], { fade: 0 }); this.anim.update(0);
   }
@@ -113,10 +115,10 @@ export class Actor3D {
   /** the left hand's thing: at the fist, upright in the body's own space, turned over by the clips of TIP (after place()) -> its world matrix */
   offMatrix(M = this.M) {
     if (this._handL === undefined) this._handL = this.rig.boneWorld('handL') ?? null; const b = this._handL; if (!b) return null;
-    const l = Math.sqrt(b[4] * b[4] + b[5] * b[5] + b[6] * b[6]) || 1, q = 0.078 / l, t = this._t, cl = this.anim.cur, T = cl ? TIP[cl.name] : undefined; let a = 0;
+    const f = fistOf(this.rig, 'L'), t = this._t, cl = this.anim.cur, T = cl ? TIP[cl.name] : undefined; let a = 0;
     if (T !== undefined) { const u = this.anim.t; for (let i = 0; i < T.length; i += 2) { if (u < T[i]) { const p = i ? T[i - 1] : 0, w = i ? (u - T[i - 2]) / (T[i] - T[i - 2]) : 0; a = p + (T[i + 1] - p) * w; break; } } a *= 0.0174533; }
     const c = Math.cos(a) * 0.01, s = Math.sin(a) * 0.01;   // (cm -> m; turned over towards her left)
-    t[0] = c; t[1] = -s; t[2] = 0; t[3] = 0; t[4] = s; t[5] = c; t[6] = 0; t[7] = 0; t[8] = 0; t[9] = 0; t[10] = 0.01; t[11] = 0; t[12] = b[12] + b[4] * q; t[13] = b[13] + b[5] * q; t[14] = b[14] + b[6] * q; t[15] = 1;
+    t[0] = c; t[1] = -s; t[2] = 0; t[3] = 0; t[4] = s; t[5] = c; t[6] = 0; t[7] = 0; t[8] = 0; t[9] = 0; t[10] = 0.01; t[11] = 0; t[12] = b[12] + b[0] * f[0] + b[4] * f[1] + b[8] * f[2]; t[13] = b[13] + b[1] * f[0] + b[5] * f[1] + b[9] * f[2]; t[14] = b[14] + b[2] * f[0] + b[6] * f[1] + b[10] * f[2]; t[15] = 1;
     return mul4(M, t, this.offM);
   }
   /** world position of a point `cm` along the weapon's +Y axis (after weaponMatrix()) -> out[0..2] */

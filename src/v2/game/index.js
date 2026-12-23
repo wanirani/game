@@ -523,7 +523,7 @@ export default class V2Game extends Scene {
     for (const k of [...kinds]) for (const at of KINDS[k].attacks ?? []) if (at.summon && KINDS[at.summon.kind] && !kinds.includes(at.summon.kind)) kinds.push(at.summon.kind);   // what a boss calls in (the queen's grave ghosts) is loaded with the area
     const missing = [...new Set(W.spawns.map((s) => s.kind))].filter((k) => !KINDS[k]);
     if (missing.length) console.warn('[v2g] spawn kinds without a KINDS entry are not drawn:', missing.join(', '));
-    if (!this.cr) { this.cr = new CharRenderer(glr.gl, { maxJoints: 32 }); this.cast = new Cast(this.cr); this._restored = glr.restored; }
+    if (!this.cr) { this.cr = new CharRenderer(glr.gl, { maxJoints: 40 }); this.cast = new Cast(this.cr); this._restored = glr.restored; }
     if (this.shd === undefined) { try { this.shd = new Shadows(glr, this.cr, this.perf.tier === 'low'); } catch (e) { this.shd = null; console.warn('[v2g] shadows are off:', String(e?.message ?? e)); } }   // LIGHT: the shadows of bodies and tall things
     // models: the hero, the enemy kinds this area spawns, the people who live here. What the new area does not use is freed first
     // (GPU memory stays bounded by one area). People get half-size textures: they stand in the background of a fight.
@@ -1131,7 +1131,7 @@ export default class V2Game extends Scene {
     // hero: animation, the whip, dash trail, steps
     this.visY = h.onGround && Math.abs(this.visY - h.y) < 40 && dt > 0 ? this.visY + (h.y - this.visY) * (1 - Math.exp(-dt * 28)) : h.y;   // stairs: do not pop
     if (this.fx) this.fx.feel.low = !h.dead && h.hp > 0 && h.hp < (h.hpMax ?? 100) * 0.3 && !this.state.dialog ? 1 : 0;   // LIGHT: little health left: a slow faint pulse at the very edge of the picture
-    if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
+    if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; ha.grasp = this.whip && this.duo.kit.whip && !(this.host !== null && this.host.dir.seat.k > 0) && !(this.rope !== null && this.rope.lent) ? 1 : 0; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
     ha.rig.keep(ha.dx, ha.dz);   // BODY: the pose of this tick and of the one before - drawn between the two like the place (_chars)
     if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); this.duo.light(ha); ha.opt.flash = Math.max(h.flash > 0 ? h.flash * 0.6 : 0, h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && this.duo.calm <= 0 && Math.floor(h.t * 22) % 2 === 0 ? 0.3 : 0); }   // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
     // the whip: hand from the posed skeleton, rule state -> mode, one step with the play dt (0 in hit-stop: the lash freezes with the world)

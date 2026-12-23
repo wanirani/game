@@ -8,6 +8,7 @@ import { TRAIL_N } from '../whip/sim.js';
 import { pose2clip } from '../char3d/clips2.js';
 import { CPose, applyPose } from '../char3d/skel.js';
 import { BEAT } from './parts.js';
+import { fistOf } from '../char3d/hands.js';
 
 const at = (rig, k) => { const o = rig.key.get(k) * 16; return [rig.world[o + 12], rig.world[o + 13], rig.world[o + 14]]; };
 
@@ -25,7 +26,7 @@ export function pullOf(a3) {
   return name;
 }
 
-const N = 16, FIST = 0.078, L = new Float32Array(3), R = new Float32Array(3), Y = new Float32Array(3), VP = [0, 0];
+const N = 16, L = new Float32Array(3), R = new Float32Array(3), Y = new Float32Array(3), VP = [0, 0];
 const FACE = { rope: { tone: [0.7, 0.6, 0.43], rim: 0.1, sides: 0 }, whip: { tone: [0.5, 0.3, 0.17], rim: 0.5, sides: 8 } };
 
 export class Rope {
@@ -45,14 +46,14 @@ export class Rope {
   /** the hunter's own whip is in her hands */
   get lent() { return this.who !== null && this.kind === 'whip'; }
   drawn(a, tmp) { tmp.set(this.p); return tmp; }
-  _fist(b, M, out) {   // the middle of a fist in the world
-    const l = Math.sqrt(b[4] * b[4] + b[5] * b[5] + b[6] * b[6]) || 1, q = FIST / l, x = b[12] + b[4] * q, y = b[13] + b[5] * q, z = b[14] + b[6] * q;
+  _fist(b, f, M, out) {   // the middle of a fist in the world
+    const x = b[12] + b[0] * f[0] + b[4] * f[1] + b[8] * f[2], y = b[13] + b[1] * f[0] + b[5] * f[1] + b[9] * f[2], z = b[14] + b[2] * f[0] + b[6] * f[1] + b[10] * f[2];
     out[0] = M[0] * x + M[4] * y + M[8] * z + M[12]; out[1] = M[1] * x + M[5] * y + M[9] * z + M[13]; out[2] = M[2] * x + M[6] * y + M[10] * z + M[14];
   }
   /** after the bodies (their places are those of this frame) */
   draw(w, h) {
     const p = this.who, sc = this.sc; if (p === null || this.wr === null) return; if (!p.on || sc.people.list.indexOf(p) < 0 || sc.parts.list.indexOf(this.part) < 0) { this.off(); return; }
-    const M = p.a3.M, P = this.p, G = this.grip, D = this.root, o = p.a3.opt, wr = this.wr; this._fist(this.hl, M, L); this._fist(this.hr, M, R); sc.parts.eye(this.part, Y);
+    const M = p.a3.M, P = this.p, G = this.grip, D = this.root, o = p.a3.opt, wr = this.wr; this._fist(this.hl, fistOf(p.a3.rig, 'L'), M, L); this._fist(this.hr, fistOf(p.a3.rig, 'R'), M, R); sc.parts.eye(this.part, Y);
     let dx = L[0] - R[0], dy = L[1] - R[1], dz = L[2] - R[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= l; dy /= l; dz /= l;
     let i0 = 0, ax = L[0], ay = L[1], az = L[2];
     if (this.kind === 'rope') {   // the loose end hangs from the hand behind

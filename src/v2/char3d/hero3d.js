@@ -17,7 +17,7 @@ const BLADE = [
   { min: [-2.2, -12, -2.2], max: [2.2, -9, 2.2], color: [0.78, 0.66, 0.36] },     // 자루 끝
 ];
 /** 손 뼈에서 검까지: 주먹을 쥔 것처럼 손바닥 가운데에서 팔과 직각으로 선다 (뷰어에서 맞춘 값) */
-export const GRIP = { pos: [0, 7, 3], rotX: -80, rotY: 0, rotZ: 0 };
+export const GRIP = { pos: [-4, 12, 3], rotX: -95, rotY: -12, rotZ: 0 };   // HANDS: = GRIPS.blade of game/cast.js
 
 export async function loadCharAsset(url = HERO_URL) {
   const model = await loadGLB(url);
