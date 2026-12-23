@@ -8,6 +8,11 @@ ALREADY DONE by the main session between the rounds (09:24 UTC; validate 0 error
  C. The flicker in every doorway (two faces in one plane), the glowing pumpkins, the paper cones of herbs, the flat black shutters of 1697 (each leaf has a small cross cut through it now: that night's moon looks in).
  D. 1697, a look of its own for each room: chapel laid tiles and white walls with the band of roses, hall boards, red runner, oak and two hangings, corridor low oak, court as it was. Rest, mirror room and inn are still bare: CONVENT-B.
 DONE BY THE MAIN SESSION SINCE (10:00): enemies come round corners and no longer strike through walls (src/v2/play/nav.js, Sim.shut; docs/v2/PLAY_API.md 18) · a candle or a glass within 110 px is meant whatever way he looks (TUNE.callNear) · on red the bride's lash and drain cost a tenth less (redK). In VERIFY-3 look at it once in play: the sick room's doorway, the graveyard's side gate.
+SEEN BY THE MAIN SESSION AT 10:00 (for VERIFY-3 to judge, CAST may read it too)
+ a. Agnes's dark band over the brow has a jagged upper edge and a stray light dash on her left side: at the hunters' table (near camera) it reads as a torn sticker. One clean strip of even height that follows the brow and vanishes under the veil on both sides, or no band and the veil's white edge right on the brow. The same band is on nun, nun_old, nun_young: look from as near.
+ b. A putlog hole read as a black square on the plastered front of the court: taken out in src/v2/env/wear.js (never in a wall of 'lime' or 'wall97').
+ c. All sixteen rooms photographed at 09:56 (/tmp/claude-0/v3d/p2/look/owner): no page errors, tonight 104.2 MB, 1697 98.1 MB. Weakest of them: the chapel's floor and pews are nearly black in both nights; the plaster of tonight shows long even bands like boards; the sick room's name stone reads as a stone with rows of dashes.
+
 MY FILES WHILE YOU WORK (tell me, do not edit): docs/v2/PIECE2.md chapters 7 and 8, src/v2/data/p2_dialogs.js, p2_tables.js, tools/v2/piece2_tables.mjs, src/v2/play/ except motion.js (I repair VERIFY2's row 5, the candle aim of row 7 and row 8 there while you build).
 COST NOW: tonight 104.2 MB of 110 with the new pictures, 1697 96.5; frames 17 to 37 draws, 50k to 104k triangles.
 

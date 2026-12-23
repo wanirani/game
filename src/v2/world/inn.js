@@ -18,7 +18,7 @@ export function inn() {
   // the window with the leaning moon, the settle under it, the dresser, a second rail of copper
   add({ t: 'deco', mesh: 'nightwindow', x: 452, y: 0, z: Z, w: 104, h: 150, y0: 118, moon: true, old: true, disc: 0.2 }, deco('settle', 452, 0, Z - 20, { w: 128 }), block(384, Z - 14, 136, 14, 96), deco('dresser', 640, 0, Z, { w: 156, h: 184 }), block(560, Z - 38, 160, 38, 176), deco('copperrail', 640, 246, Z, { w: 150, n: 6 }), deco('panelling', 2, 0, Z, { w: W - 4, h: 104 }), deco('ceilbeams', W / 2, 322, Z, { at: [72, 330, 548, 742], len: 260 }), deco('joists', W / 2, 330, Z, { w: W, len: 50, herbs: true }));
   // the table: four bowls; the place on the near side at the left is his
-  add({ t: 'prop', mesh: 'suppertable', x: TX, z: TZ, w: 300, h: 52, d: 64, old: false, places: [[-60, -1], [-60, 1], [70, 1], [72, -1]], loaves: [0.46], solid: 150, solidZ: 60, solidH: 56 }, deco('ragrug', TX - 40, 0, TZ - 40, { rx: 262, rz: 120 }));
+  add({ t: 'prop', mesh: 'suppertable', x: TX, z: TZ, w: 300, h: 52, d: 64, old: false, places: [[-60, -1], [-60, 1], [70, 1], [72, -1]], loaves: [0.46] }, block(TX - 150, TZ - 60, 300, 112, 56), deco('ragrug', TX - 40, 0, TZ - 40, { rx: 262, rz: 120 }));
   add(deco('bundle', 742, 0, 414, { n: 3 }), deco('wallcandle', 326, 0, Z, { y0: 176, lit: true }), deco('wallcandle', 550, 0, Z, { y0: 176, lit: true }), { t: 'deco', mesh: 'cat', x: 262, y: 0, z: 382, old: false });
   add(L(196, 60, 370, 430, [1, 0.56, 0.24], 1.25), L(TX, 120, TZ - 20, 360, HONEY, 0.75), L(326, 190, Z - 40, 220, HONEY, 0.5), L(550, 190, Z - 40, 240, HONEY, 0.55), L(452, 210, Z - 60, 170, [1, 0.26, 0.2], 0.4), L(120, 80, 30, 180, [0.5, 0.64, 1], 0.4), L(680, 160, 150, 420, HONEY, 0.3));
   return {
@@ -30,7 +30,7 @@ export function inn() {
     },
     spawns: { default: { x: 120, z: 110, face: N, section: 'table' }, door: { x: 120, z: 110, face: N, section: 'table' }, table: { x: 370, z: 178, face: N, section: 'table' } },
     exits: [{ id: 'to_eshville', ...rect(70, 0, 100, 40), to: 'eshville_now', spawn: 'inn', label: '에슈빌', locked: null }],
-    actors: [{ id: 'sera', model: 'sera', x: 370, z: 328, face: S, talk: null, pose: 'sit' }, { id: 'marta', model: 'marta', x: 604, z: 330, face: WEST, talk: 'p2.inn.again', pose: 'idle' }, { id: 'elise', model: 'elise', x: 452, z: 428, face: S, talk: null, pose: 'sit' }],
+    actors: [{ id: 'sera', model: 'sera', x: 370, z: 328, face: S, talk: null, pose: 'sit', apart: true }, { id: 'marta', model: 'marta', x: 604, z: 330, face: WEST, talk: 'p2.inn.again', pose: 'idle' }, { id: 'elise', model: 'elise', x: 452, z: 428, face: S, talk: null, pose: 'sit', apart: true }],
     enemies: [], triggers: [], interact: [{ id: 'inn_table', kind: 'sign', x: 370, z: 170, r: 78, label: '앉기', event: 'inn.table' }],
     anchors: [{ id: 'hearth_inn', kind: 'fire', x: 196, y: 10, z: Z - 14, size: 0.62, w: 66, light: true }, ...[326, 550].map((x) => ({ id: 'wall_' + x, kind: 'candle', x, y: 190, z: Z - 15, size: 1 })), ...[[-60, -1], [-60, 1], [70, 1], [72, -1]].map(([u, s], i) => ({ id: 'steam_' + i, kind: 'steam', x: TX + u, y: 62, z: TZ + s * 17, size: 1 }))], breakables: [],
   };

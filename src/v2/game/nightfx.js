@@ -1,0 +1,172 @@
+// v2g - THE NIGHT OF THE CONVENT, picture and sound of its people (PIECE 2, MAGIC; docs/v2/FX.md 18). The rules say what happens (PLAY_API 16, 17), this says how it looks:
+//   the bride   her thorned whip (a real rope from her hand: it hangs, is drawn back, cracks along the lane, is dragged home) · petals and thorns where her circles burst · her slippers' prints before the
+//               waltz · petals along the floor into her while she drinks the years · the two whips tied · the thorns round the bound hunter · in and out of the glass
+//   her mirrors each lit one throws a beam of amber over the floor to her; her shadow grows old with every one of them, before she does
+//   the maid    a flash in her face before she strikes, a ripple in the glass, twelve shards · the nun  her breath goes from her veil to the candle
+//   the stands  their lamp comes up when he comes near
+// Colours: rose crimson is hers, the thorns' dark red is the count's hold; the danger colours of the floor are bossmarks.js. Nothing is allocated per tick or frame.
+import { E, Q as K } from '../fx/engine.js';
+import { SPR } from '../fx/sprites.js';
+import { feel } from '../feel/index.js';
+
+export const NIGHT = {
+  whip: [0.16, 0.025, 0.04, 0.96], whipEdge: [1.0, 0.12, 0.16, 0.5], thorn: [0.34, 0.05, 0.07, 0.95], whipW: 4.6, reach: 320, n: 18,
+  crack: [1.7, 0.24, 0.3, 0.62], his: [1.5, 1.15, 0.62, 0.8],
+  beam: [1.25, 0.68, 0.2, 0.34], beamAir: [1.1, 0.62, 0.22, 0.15], body: [1, 0.62, 0.26],
+  shade: [0.01, 0.004, 0.012, 0.62], stand: [1.3, 0.76, 0.3, 0.6],
+};
+const PETALS = E({ sprite: SPR.FLAKE, add: 0, n: 16, shape: 2, rad: 14, h: [2, 14], speed: [70, 210], vy: [60, 230], drag: 1.6, grav: 230, life: [0.7, 1.4], size: [6, 11], spin: [-7, 7], c0: [0.82, 0.08, 0.14, 1], c1: [0.42, 0.03, 0.06, 0], fadeIn: 0.03, floor: 1, pri: 1, min: 6 });
+const THORNS = E({ sprite: SPR.SHARD, add: 0, n: 7, shape: 2, rad: 10, h: [0, 8], speed: [30, 90], vy: [120, 300], drag: 1, grav: 620, life: [0.4, 0.75], size: [6, 12], stretch: 1.8, c0: [0.26, 0.05, 0.06, 1], c1: [0.16, 0.03, 0.04, 0], floor: 1, min: 3 });
+const DRINK = E({ sprite: SPR.FLAKE, add: 0, n: 3, shape: 4, rad: 320, h: [3, 40], speed: [300, 420], life: [0.75, 0.95], size: [6, 10], spin: [-8, 8], c0: [0.5, 0.05, 0.09, 0.2], c1: [0.95, 0.14, 0.2, 1], fadeIn: 0.2, pri: 1, min: 1 });
+const YEARS = E({ sprite: SPR.DUST, add: 0, n: 5, shape: 3, rad: 24, h: [20, 130], speed: [-34, -10], grav: 40, life: [0.8, 1.5], size: [5, 11], grow: 1.8, c0: [0.62, 0.58, 0.55, 0.5], c1: [0.4, 0.38, 0.37, 0], fadeIn: 0.15, min: 2 });
+const SILVER = E({ sprite: SPR.EMBER, n: 12, shape: 3, rad: 34, h: [10, 140], speed: [16, 60], drag: 1.2, life: [0.4, 0.9], size: [2.6, 4.8], c0: [2.0, 2.4, 3.0, 1], c1: [0.7, 0.9, 1.5, 0], min: 5 });
+const SPARK = E({ sprite: SPR.EMBER, n: 4, shape: 1, speed: [60, 190], drag: 1.2, grav: 260, life: [0.2, 0.45], size: [2.2, 3.8], stretch: 2, c0: [3, 1.9, 0.8, 1], c1: [1.7, 0.4, 0.1, 0], pri: 1, min: 2 });
+const SHARDS = E({ sprite: SPR.SHARD, add: 0.35, n: 12, shape: 1, speed: [90, 260], drag: 0.6, grav: 520, life: [0.7, 1.2], size: [9, 20], spin: [-9, 9], c0: [1.1, 1.25, 1.45, 1], c1: [0.6, 0.7, 0.85, 0], floor: 1, pri: 1, min: 12 });
+const BREATH = E({ sprite: SPR.SMOKE, add: 0, n: 1, shape: 0, spread: 0.1, speed: [74, 100], drag: 0.5, life: [0.6, 0.8], size: [9, 14], grow: 2.2, c0: [0.78, 0.84, 0.95, 0.34], c1: [0.7, 0.76, 0.88, 0], fadeIn: 0.2, pri: 1, min: 1 });
+const SMOULDER = E({ sprite: SPR.EMBER, n: 9, shape: 2, rad: 40, h: [10, 90], speed: [10, 40], vy: [20, 90], drag: 1, life: [0.5, 1.0], size: [2.6, 4.6], c0: [3, 1.5, 0.4, 1], c1: [1.6, 0.3, 0.05, 0], pri: 1, min: 4 });
+const FLASH = [2.3, 2.5, 2.8, 0.9], RIPPLE = [0.8, 1.05, 1.5, 0.7], ROSE = [1.5, 0.2, 0.3, 0.75], AMBER = [1.6, 0.95, 0.35, 0.8], PRINT = [0.95, 0.12, 0.16, 0.7];
+const LIGHT_R = [1, 0.16, 0.22], LIGHT_A = [1, 0.62, 0.26], LIGHT_S = [0.7, 0.85, 1];
+const C = new Float64Array(5), P = new Float64Array(12), H3 = new Float64Array(3), UV = { u0: 0, v0: 0, u1: 1, v1: 1 }, SHAPE = [[0, 30], [0.2, 27], [0.38, 20], [0.52, 12], [0.68, 17], [0.79, 13], [0.84, 6], [0.9, 11], [0.97, 9], [1, 1]];
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => 1 - (1 - t) * (1 - t);
+
+export class NightFx {
+  constructor(sc) {
+    this.sc = sc; const n = NIGHT.n; this.p = new Float32Array((n + 1) * 3); this.fresh = false; this.on = false; this.b = null; this.atk = null; this.ph = null; this.T = new Float64Array(12); this.beams = []; this.stands = []; this.row = null; this.k4 = new Float32Array(8); this.acc = new Float32Array(6); this.seen = new Map(); this.lx = 0; this.lz = 0;
+    // T: [0] whip shown 0..1  [1] crack streak  [2] time of the phase  [3] thorns round him  [4] tie  [5] old shadow 0..1  [6..8] where the beams end x y z  [9] beams' flare  [10] stand clock  [11] knock clock
+  }
+  _s(n, p, v = 1, k = 1) { try { if (feel.has(n)) feel.play(n, p, v, k); } catch { /* no audio */ } }
+  /** the Sim of an area is made */
+  enter() {
+    const sc = this.sc, S = sc.sim, W = sc.W; this.release(); if (!S) return; const E0 = S.enemies ?? []; this.seen.clear();
+    for (const e of E0) if (e.kind === 'elsebeth') this.b = e; else if (e.kind === 'mirror_maid' || e.kind === 'ghost_nun') this.seen.set(e, { a: null, p: null, t: 0, dead: false });
+    for (const q of S.stands ?? []) { const row = { x: q.x + 20, y: 100, z: q.z - 30, r: 300, c: NIGHT.body, i: 0 }, y = S.w?.ground?.(q.x, q.z); W.lights?.push(row); this.stands.push({ x: q.x, y: Number.isFinite(y) ? y : 0, z: q.z, r: q.r ?? 120, row, k: 0 }); }
+    if (this.b || (S.lits ?? []).some((q) => q.group === 'bride')) {
+      const D = S.lits ?? []; for (let i = 0; i < D.length && this.beams.length < 8; i++) if (D[i].group === 'bride') this.beams.push(i);
+      let x = 0, z = 0; for (const i of this.beams) { x += D[i].x / this.beams.length; z += D[i].z / this.beams.length; } this.T[6] = x; this.T[7] = D.length ? D[this.beams[0]]?._gy ?? 0 : 0; this.T[8] = z - 420; for (let j = 0; j < this.beams.length; j++) this.k4[j] = D[this.beams[j]].lit ? 1 : 0;
+      this.row = { x, y: 90, z: z - 420, r: 380, c: NIGHT.body, i: 0 }; W.lights?.push(this.row); let lit = 0; for (const i of this.beams) if (D[i].lit) lit++; this.T[5] = this.beams.length ? lit / this.beams.length : 0;
+    }
+    this.on = !!this.b || this.beams.length > 0 || this.stands.length > 0 || this.seen.size > 0;
+  }
+  release() { this.b = null; this.beams.length = 0; this.stands.length = 0; this.row = null; this.on = false; this.fresh = false; this.atk = null; this.ph = null; this.T.fill(0); this.k4.fill(0); }
+  // ───────── the rules' events ─────────
+  event(name, a, b) {
+    if (name === 'stilled') { const L = this.sc.sim.still ?? []; for (let i = 0; i < L.length; i++) if (L[i].id === a.id) this._s('still.free', L[i]); return; }
+    if (name === 'thornHit') { this._s('thorn.hit', a); return; }
+    if (!this.on) return;
+    const fx = this.sc.fx, F = fx ? fx.particles : null, q = fx ? fx.quads : null, e = this.b, T = this.T, y = e ? e._gy ?? e.y : 0;
+    if (name === 'mark') this._mark(a, b, F, q);
+    else if (name === 'glassIn' || name === 'glassOut') {
+      const boss = a === e; if (F) { F.emit(SILVER, a.x, a._gy ?? a.y, a.z + 10, 0, 1, 0, 1, a._gy ?? a.y); if (boss) F.emit(PETALS, a.x, y, a.z, 0, 1, 0, 1, y); q.billboard(K.RING, b ?? a.x, (a._gy ?? a.y) + 84, a.z + 26, 74, 0.55, RIPPLE, 0.25, 1.15, 0.02); q.billboard(K.RING, b ?? a.x, (a._gy ?? a.y) + 84, a.z + 26, 60, 0.75, RIPPLE, 0.1, 0.95, 0.12); }
+      this._s(boss ? (name === 'glassIn' ? 'bride.glassin' : 'bride.glassout') : 'maid.step', a);
+    } else if (name === 'refused') { if (F) { F.emit(SILVER, a.x, a._gy ?? a.y, a.z, 0, 1, 0, 1.6, a._gy ?? a.y); q.billboard(K.GLOW, a.x, (a._gy ?? a.y) + 80, a.z + 8, 110, 0.32, FLASH, 0.7, 1.3, 0.01); fx.light(a.x, (a._gy ?? a.y) + 90, a.z - 30, 420, LIGHT_S, 1.6, 0.5, 0, 0); } this._s('bride.refused', a); }
+    else if (name === 'bossAge' && e) { T[9] = 1; if (F) { F.emit(YEARS, e.x, y, e.z, 0, 1, 0, 3, y); fx.light(e.x, y + 90, e.z - 40, 620, LIGHT_A, 2.2, 1.3, 0, 0); q.ground(K.RING, e.x, y + 1, e.z, 190, 160, 0, 1.0, AMBER, 1.25, 0.2, 0, 0, 1, 0, 0, 0.05); } this._s('bride.age', e); }
+    else if (name === 'bossClamp' && e) { if (F) { q.billboard(K.RING, e.x, y + 80, e.z - 12, 84, 0.5, ROSE, 1.15, 0.6, 0.02); F.emit(PETALS, e.x, y + 60, e.z, 0, 1, 0, 0.5, y); } this._s('bride.clamp', e); }
+    else if (name === 'tie' && e) { T[4] = 1; if (F) { const h = this.sc.sim.hero; F.emit(SPARK, (h.x + e.x) / 2, y + 70, (h.z + e.z) / 2 - 6, 0, 1, 0, 3, y); fx.light((h.x + e.x) / 2, y + 80, (h.z + e.z) / 2, 320, LIGHT_A, 1.5, 0.4, 0, 0); } this._s('bride.tie', e); }
+    else if (name === 'pull' && b === 'in' && a === e) { T[4] = 0; if (F) F.emit(PETALS, e.x, y, e.z, 0, 1, 0, 0.8, y); this._s('bride.pull', e); }
+    else if (name === 'bossBind') { const h = this.sc.sim.hero; T[3] = 1; if (F) F.emit(THORNS, h.x, h.y, h.z, 0, 1, 0, 2, h.y); this._s('bride.bind', h); }
+    else if (name === 'bindBurn') { const h = this.sc.sim.hero; if (F) { F.emit(SMOULDER, h.x, h.y, h.z, 0, 1, 0, 2, h.y); fx.light(h.x, h.y + 60, h.z - 30, 340, LIGHT_A, 1.6, 0.6, 0, 0); } this._s('bride.burn', h); }
+    else if (name === 'bossUnbind') { const h = this.sc.sim.hero; if (F) { F.emit(THORNS, h.x, h.y + 40, h.z, 0, 1, 0, 3, h.y); F.emit(PETALS, h.x, h.y + 30, h.z, 0, 1, 0, 1, h.y); } this._s('bride.free', h); }
+    else if (name === 'bossDown' && e) { if (F) { F.emit(PETALS, e.x, y + 30, e.z, 0, 1, 0, 2.4, y); F.emit(YEARS, e.x, y, e.z, 0, 1, 0, 4, y); } }
+  }
+  _mark(m, ph, F, q) {
+    const own = m.n >= 0; if (ph === 'print') {
+      if (m.n === 0) { this._s('bride.print', m); this.lx = this.b ? this.b.x : m.x; this.lz = this.b ? this.b.z : m.z; }
+      if (q && own) {   // two slippers, side by side, on the way she will come
+        const dx = m.x - this.lx, dz = m.z - this.lz, l = Math.sqrt(dx * dx + dz * dz) || 1, ux = dx / l, uz = dz / l, yaw = Math.atan2(dz, dx), life = Math.max(0.3, m.wait - m.t) + m.tell; for (let i = 0; i < 4; i++) { const s = i & 1 ? 9 : -9, f = i < 2 ? -58 : -8; q.ground(K.GLOW, m.x + ux * (f + (i & 1) * 16) - uz * s, m.y + 1.4, m.z + uz * (f + (i & 1) * 16) + ux * s, 13, 5.5, yaw, life, PRINT, 1, 1, 0, 0, 1, 0, 0, 0.1); }
+        this.lx = m.x; this.lz = m.z;
+      }
+    } else if (ph === 'burst' && own) { const R = m.r / 60; if (F) { F.emit(PETALS, m.x, m.y, m.z, 0, 1, 0, m.r > 90 ? 1.2 : 1, m.y); F.emit(THORNS, m.x, m.y, m.z, 0, 1, 0, m.r > 90 ? 0.6 : 1.2, m.y); q.ground(K.RING, m.x, m.y + 1.2, m.z, m.r, m.r, 0, 0.4, ROSE, 0.55, 1.22, 0, 0, 1, 0, 0, 0.01); if (m.n === 0 || R > 1.5) this.sc.fx.light(m.x, m.y + 40, m.z - 10, 260, LIGHT_R, 1.2, 0.3, 0, 0); } this._s('bride.burst', m, 1, 1 - 0.05 * (m.n % 3)); }
+  }
+  // ───────── tick ─────────
+  tick(dt) {
+    if (!this.on || dt <= 0) return; const sc = this.sc, S = sc.sim, fx = sc.fx, F = fx ? fx.particles : null, h = S.hero, T = this.T, A = this.acc;
+    for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j], dx = h.x - o.x, dz = h.z - o.z, d = Math.sqrt(dx * dx + dz * dz), to = clamp(1 - (d - o.r) / 220, 0.16, 1); o.k += (to - o.k) * Math.min(1, dt * 3); o.row.i = 0.9 * o.k; }
+    if (this.seen.size > 0) this._people(dt, S, F, fx);
+    if (this.beams.length > 0) {
+      const L = S.lits, e = this.b, there = e !== null && !e.dead && e.active && !e.hid; let lit = 0; for (let j = 0; j < this.beams.length; j++) { const on = L[this.beams[j]].lit; if (on) lit++; this.k4[j] += ((on ? 1 : 0) - this.k4[j]) * Math.min(1, dt * (on ? 4 : 6)); }
+      if (there) { const k = Math.min(1, dt * 6); T[6] += (e.x - T[6]) * k; T[7] = e._gy ?? e.y; T[8] += (e.z - T[8]) * k; }
+      const old = lit / this.beams.length; T[5] += ((there ? old : 0) - T[5]) * Math.min(1, dt * 2.2); if (T[9] > 0) T[9] = Math.max(0, T[9] - dt / 1.4);
+      const w = this.row; w.x = T[6]; w.y = T[7] + 90; w.z = T[8] + 40; w.i = 0.75 * old + 0.9 * T[9];
+    }
+    const e = this.b; if (e === null) return; const br = S.br, y = e._gy ?? e.y;
+    // her blows: what begins, what is on its way
+    const a = e.atk, ph = a ? e.phase : null; if (a !== this.atk || ph !== this.ph) { this.atk = a; this.ph = ph; T[2] = 0; if (a && ph === 'windup') this._s(a.id === 'drain' ? 'bride.drain' : a.id === 'lash' || a.id === 'step' ? 'bride.lash' : null, e); else if (a && ph === 'strike') { if (a.id === 'lash' || a.id === 'step') { T[1] = 1; this._s('bride.crack', e); if (F) { F.emit(PETALS, e.x + e.dirX * 210, y, e.z + e.dirZ * 210, 0, 1, 0, 0.6, y); } } else if (a.id === 'drain' && F) { F.emit(PETALS, e.x, y, e.z, 0, 1, 0, 2.4, y); fx.quads.ground(K.RING, e.x, y + 1.2, e.z, 170, 150, 0, 0.5, ROSE, 0.3, 1.2, 0, 0, 1, 0, 0, 0.01); fx.light(e.x, y + 80, e.z - 20, 480, LIGHT_R, 1.9, 0.45, 0, 0); } } }
+    T[2] += dt; if (T[1] > 0) T[1] = Math.max(0, T[1] - dt / 0.26);
+    if (F && a && a.id === 'drain' && ph === 'windup') { A[0] += dt; if (A[0] > 0.05) { A[0] = 0; F.emit(DRINK, e.x, y + 10, e.z, 0, 1, 0, 1, y); } }
+    if (F && e.state === 'age') { A[1] += dt; if (A[1] > 0.07) { A[1] = 0; F.emit(YEARS, e.x, y, e.z, 0, 1, 0, 1, y); } }
+    if (e.state !== 'tied') T[4] = 0; else if (F) { A[2] += dt; if (A[2] > 0.06) { A[2] = 0; F.emit(SPARK, (h.x + e.x) / 2, y + 68, (h.z + e.z) / 2 - 6, 0, 1, 0, 1, y); } }
+    if (br) T[3] += ((br.held === 1 ? br.bindK * 0.75 + 0.25 : 0) - T[3]) * Math.min(1, dt * 5);
+    this._whip(e, dt, a, ph, y);
+  }
+  /** the maid and the nun: what begins this tick */
+  _people(dt, S, F, fx) {
+    for (const [e, o] of this.seen) {
+      const a = e.atk, ph = a ? e.phase : null, y = e._gy ?? e.y, top = y + (e.hover ?? 0) + (e.h ?? 110); if ((e.dead || e.state === 'dead')) { if (!o.dead) { o.dead = true; if (e.kind === 'mirror_maid' && F) { F.emit(SHARDS, e.x, y + 70, e.z, 0, 1, 0, 1, y); fx.quads.billboard(K.GLOW, e.x, y + 80, e.z - 6, 80, 0.2, FLASH, 0.7, 1.4, 0.01); } } continue; } o.dead = false;
+      if (a !== o.a || ph !== o.p) {
+        o.a = a; o.p = ph; if (a && ph === 'windup') { if (e.kind === 'mirror_maid') { this._s('maid.flash', e); if (F) fx.quads.billboard(K.GLOW, e.x + e.dirX * 9, top - 12, e.z + e.dirZ * 9 - 10, 44, 0.2, FLASH, 0.5, 1.2, 0.01); } else if (a.snuff) this._s('veil.breath', S.lits[e.gl] ?? e); }
+        else if (a && ph === 'strike' && a.veil) this._s('veil.puff', e);
+      }
+      if (F && a && a.snuff && ph === 'windup' && e.gl >= 0) { o.t += dt; if (o.t > 0.04) { o.t = 0; const L = S.lits[e.gl], x = e.x, z = e.z, dx = L.x - x, dy = L.y - (top - 14), dz = L.z - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; F.emit(BREATH, x + dx / d * 12, top - 14, z + dz / d * 12, dx / d, dy / d, dz / d, 1, y); } }
+      // a hand beats on the glass from inside while the lantern is held to it
+      if (e.kind === 'mirror_maid' && e.hid && e.gl >= 0 && this.sc.lights.target === S.lits[e.gl]) { this.T[11] -= dt; if (this.T[11] <= 0) { this.T[11] = 0.42; const L = S.lits[e.gl]; this._s('maid.knock', L); if (F) { const k = (S.time * 7 | 0) & 1 ? 16 : -16; fx.quads.billboard(K.GLOW, L.x + k, (L._gy ?? 0) + 96, L.z + 4, 26, 0.3, FLASH, 0.6, 1, 0.01); fx.quads.billboard(K.RING, L.x + k, (L._gy ?? 0) + 96, L.z + 4, 40, 0.4, RIPPLE, 0.2, 1, 0.01); } } }
+    }
+  }
+  /** the rope: where it wants to be in this phase, and it follows (fast when it cracks) */
+  _whip(e, dt, a, ph, gy) {
+    const T = this.T, A3 = e._a3, p = this.p, n = NIGHT.n; const show = !e.dead && !e.hid && (e.alpha ?? 1) > 0.5 && !(e.kneel > 0); T[0] += ((show ? 1 : 0) - T[0]) * Math.min(1, dt * 9);
+    if (A3 && A3.weapon && A3.weaponMatrix(A3.place(e.x, e.y, e.z))) A3.weaponPoint(21, H3); else { H3[0] = e.x + e.dirX * 24; H3[1] = e.y + 84; H3[2] = e.z + e.dirZ * 24; }
+    const ux = e.dirX, uz = e.dirZ, sx = -uz, sz = ux, long = a && (a.id === 'lash' || a.id === 'step'), t = this.sc.sim.time, tied = e.state === 'tied'; let k = Math.min(1, dt * 14), w = 0, s = 0, r = 0;
+    if (long && ph === 'windup') w = clamp(T[2] / a.windup, 0, 1); else if (long && ph === 'strike') { s = clamp(T[2] / a.strike, 0, 1); k = Math.min(1, dt * 60); } else if (long && ph) { r = clamp(T[2] / Math.max(0.1, a.recover), 0, 1); k = Math.min(1, dt * 22); }
+    const hero = this.sc.sim.hero, R = NIGHT.reach;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, o = i * 3; let x, y, z;
+      if (tied) { x = H3[0] + (hero.x - H3[0]) * u; y = H3[1] + (hero.y + 62 - H3[1]) * u + 2.4 * Math.sin(t * 90 + i); z = H3[2] + (hero.z - H3[2]) * u; k = 1; }
+      else if (long && ph === 'windup') { const l = 40 + 130 * w, up = Math.sin(u * 2.6) * 70 * w, c = Math.sin(u * 5 + t * 6) * 12 * u; x = H3[0] - ux * l * u + sx * c; z = H3[2] - uz * l * u + sz * c; y = Math.max(gy + 3, H3[1] + up - (1 - w) * 90 * u - 26 * u * u); }
+      else if (long && ph === 'strike') { const l = R * ease(Math.min(1, s * 2.6)), c = 24 * Math.sin(u * 7 - s * 13) * (1 - s) * u; x = H3[0] + (e.x + ux * l - H3[0]) * u + sx * c; z = H3[2] + (e.z + uz * l - H3[2]) * u + sz * c; y = H3[1] + (gy + 26 - H3[1]) * u + 74 * Math.sin(u * 3.14159) * (1 - s); }
+      else if (long && ph) { const l = R * (1 - 0.75 * r * r), c = 15 * Math.sin(u * 6 + 1) * u * (0.4 + r); x = H3[0] + (e.x + ux * l - H3[0]) * u + sx * c; z = H3[2] + (e.z + uz * l - H3[2]) * u + sz * c; const f = Math.max(0, 1 - u * 5); y = gy + 3 + (H3[1] - gy - 3) * f * f; }
+      else { const d = Math.max(0, u - 0.52) * 2, l = 84 * u; x = H3[0] - ux * 26 * d + sx * 20 * d * Math.sin(d * 5 + t * 0.8); z = H3[2] - uz * 26 * d + sz * 20 * d; y = Math.max(gy + 3, H3[1] - 1.9 * l + 2 * Math.sin(t * 2 + u * 4)); }
+      if (!this.fresh || i === 0) { p[o] = x; p[o + 1] = y; p[o + 2] = z; } else { const q = i === 0 ? 1 : k * (1 - 0.35 * u) + (k >= 1 ? 0.35 * u : 0); p[o] += (x - p[o]) * q; p[o + 1] += (y - p[o + 1]) * q; p[o + 2] += (z - p[o + 2]) * q; }
+    }
+    this.fresh = true;
+  }
+  // ───────── picture ─────────
+  _far(x, z, tx, tz) { const dx = x - tx, dz = z - tz; return dx > 1500 || dx < -1500 || dz < -700 || dz > 2600; }
+  _strip(b, g, ax, ay, az, wa, bx, by, bz, wb, col, al, mode, bias) {   // a soft ribbon turned to the camera
+    const R = this.sc.camR, U = this.sc.camU, dx = bx - ax, dy = by - ay, dz = bz - az, u = dx * R[0] + dy * R[1] + dz * R[2], v = dx * U[0] + dy * U[1] + dz * U[2], l = Math.sqrt(u * u + v * v) || 1, nx = -v / l, ny = u / l, sx = R[0] * nx + U[0] * ny, sy = R[1] * nx + U[1] * ny, sz = R[2] * nx + U[2] * ny;
+    P[0] = ax - sx * wa; P[1] = ay - sy * wa; P[2] = az - sz * wa; P[3] = ax + sx * wa; P[4] = ay + sy * wa; P[5] = az + sz * wa; P[6] = bx + sx * wb; P[7] = by + sy * wb; P[8] = bz + sz * wb; P[9] = bx - sx * wb; P[10] = by - sy * wb; P[11] = bz - sz * wb;
+    UV.u0 = g.u0; UV.u1 = g.u1; UV.v0 = UV.v1 = (g.v0 + g.v1) / 2; C[0] = col[0]; C[1] = col[1]; C[2] = col[2]; C[3] = col[3] * al; C[4] = 1; b.quadC(P, UV, C, mode, 0, bias);
+  }
+  _floor(b, g, ax, ay, az, wa, bx, by, bz, wb, col, al, mode, bias) {   // the same, lying on the floor
+    const dx = bx - ax, dz = bz - az, l = Math.sqrt(dx * dx + dz * dz) || 1, sx = -dz / l, sz = dx / l;
+    P[0] = ax - sx * wa; P[1] = ay; P[2] = az - sz * wa; P[3] = ax + sx * wa; P[4] = ay; P[5] = az + sz * wa; P[6] = bx + sx * wb; P[7] = by; P[8] = bz + sz * wb; P[9] = bx - sx * wb; P[10] = by; P[11] = bz - sz * wb;
+    UV.u0 = g.u0; UV.u1 = g.u1; UV.v0 = UV.v1 = (g.v0 + g.v1) / 2; C[0] = col[0]; C[1] = col[1]; C[2] = col[2]; C[3] = col[3] * al; C[4] = 1; b.quadC(P, UV, C, mode, 0, bias);
+  }
+  /** on the floor: the beams of her mirrors and her shadow, the warm patch of a stand */
+  decals(b, tx, tz) {
+    if (!this.on) return; const g = this.sc.spr.glow, T = this.T, N = NIGHT, L = this.sc.sim.lits;
+    for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const r = 110 + 50 * o.k, x = o.x + 16, z = o.z - 10, y = o.y + 0.9; P[0] = x - r; P[1] = y; P[2] = z - r * 0.8; P[3] = x + r; P[4] = y; P[5] = z - r * 0.8; P[6] = x + r; P[7] = y; P[8] = z + r * 0.8; P[9] = x - r; P[10] = y; P[11] = z + r * 0.8; C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = 0.42 * o.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 4); }
+    if (this.beams.length === 0 || this._far(T[6], T[8], tx, tz)) return;
+    const ex = T[6], ey = T[7] + 1, ez = T[8]; let mx = 0, mz = 0, m = 0; for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]], f = k * (1 + 1.3 * T[9]); mx += q.x * k; mz += q.z * k; m += k; const x = q.x + (ex - q.x) * 0.5, z = q.z + (ez - q.z) * 0.5, y = (q._gy ?? 0) + 1; this._floor(b, g, q.x, y, q.z - 10, 30, x, ey, z, 42, N.beam, f, 0, 5); this._floor(b, g, x, ey, z, 42, ex, ey, ez, 58, N.beam, f, 0, 5); }
+    const e = this.b, s = T[5]; if (m < 0.01 || s < 0.02 || e === null || e.hid) return;
+    // the shadow she throws in that light: with every mirror more it stoops a little more
+    let dx = ex - mx / m, dz = ez - mz / m; const l = Math.sqrt(dx * dx + dz * dz) || 1; dx /= l; dz /= l; const len = 230 - 50 * s, bend = 96 * s * s, al = Math.min(1, s * 2); let px = e.x, pz = e.z, pw = SHAPE[0][1];
+    for (let i = 1; i < SHAPE.length; i++) { const u = SHAPE[i][0], c = bend * Math.pow(Math.max(0, u - 0.4), 1.4), w = SHAPE[i][1] * (1 + 0.25 * s * (u > 0.6 && u < 0.8 ? 1 : 0)) * 1.25, x = e.x + dx * len * u - dz * c, z = e.z + dz * len * u + dx * c; this._floor(b, g, px, ey + 0.3, pz, pw, x, ey + 0.3, z, w, N.shade, al, 1, 6); px = x; pz = z; pw = w; }
+  }
+  /** in the air: her whip, the thorns round him, the beams, a stand's lamp */
+  glows(b, tx, tz) {
+    if (!this.on) return; const sc = this.sc, g = sc.spr.glow, T = this.T, N = NIGHT, L = sc.sim.lits, R = sc.camR, U = sc.camU, t = sc.sim.time;
+    for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const f = 0.94 + 0.06 * Math.sin(t * 9 + j); for (let n = 0; n < 2; n++) { const r = (n ? 74 : 20) * (0.7 + 0.3 * o.k) * f, x = o.x + 22, y = o.y + 106, z = o.z - 8; for (let i = 0; i < 4; i++) { const u = i === 0 || i === 3 ? -r : r, v = i < 2 ? -r : r; P[i * 3] = x + R[0] * u + U[0] * v; P[i * 3 + 1] = y + R[1] * u + U[1] * v; P[i * 3 + 2] = z + R[2] * u + U[2] * v; } C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = (n ? 0.3 : 0.9) * o.k; C[4] = 0.7; b.quadC(P, g, C, 0, 0, 12); } }
+    if (this.beams.length > 0 && !this._far(T[6], T[8], tx, tz)) for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]]; this._strip(b, g, q.x, (q._gy ?? 0) + 92, q.z - 12, 26, T[6], T[7] + 70, T[8], 34, N.beamAir, k * (0.9 + 0.1 * Math.sin(t * 2.3 + j) + 1.6 * T[9]), 0, 6); }
+    const h = sc.sim.hero; if (T[3] > 0.02) for (let c = 0; c < 3; c++) {   // three hoops of thorn, drawn tight; they open as they burn
+      const n = 12, k = T[3], y = h.y + 26 + c * 24, r = (26 - c * 3) * (1 + 0.5 * (1 - k)); let px = 0, py = 0, pz = 0; for (let i = 0; i <= n; i++) { const an = i / n * 6.2832 + c * 1.1, x = h.x + Math.cos(an) * r, z = h.z + Math.sin(an) * r * 0.8 - 2, yy = y + 6 * Math.sin(an * 2 + c); if (i > 0) { this._strip(b, g, px, py, pz, 5, x, yy, z, 5, N.whip, k, 1, 9); this._strip(b, g, px, py, pz, 2, x, yy, z, 2, N.whipEdge, k, 0, 10); this._strip(b, g, x, yy, z, 2.2, x + Math.cos(an + 0.5) * 9, yy + 5, z + Math.sin(an + 0.5) * 9, 0.3, N.thorn, k, 1, 10); } px = x; py = yy; pz = z; }
+    }
+    const e = this.b; if (e === null || T[0] < 0.03 || !this.fresh || this._far(e.x, e.z, tx, tz)) return;
+    const p = this.p, n = N.n, al = T[0] * (e.alpha ?? 1), tied = e.state === 'tied';
+    for (let i = 0; i < n; i++) {
+      const o = i * 3, q = o + 3, w0 = N.whipW * (1 - 0.62 * i / n), w1 = N.whipW * (1 - 0.62 * (i + 1) / n);
+      if (T[1] > 0.01) this._strip(b, g, p[o], p[o + 1], p[o + 2], 16, p[q], p[q + 1], p[q + 2], 16, N.crack, T[1] * T[1] * al * (0.3 + 0.7 * i / n), 0, 8);
+      this._strip(b, g, p[o], p[o + 1], p[o + 2], w0 * 1.5, p[q], p[q + 1], p[q + 2], w1 * 1.5, tied && i >= n / 2 ? N.his : N.whip, al, tied && i >= n / 2 ? 0 : 1, 9); this._strip(b, g, p[o], p[o + 1], p[o + 2], w0 * 0.55, p[q], p[q + 1], p[q + 2], w1 * 0.55, N.whipEdge, al, 0, 10);
+      if (i > 0) { const s = i & 1 ? 1 : -1; this._strip(b, g, p[o], p[o + 1], p[o + 2], 1.9, p[o] + R[0] * 4 * s + (p[q] - p[o]) * 0.3, p[o + 1] + 7 * s, p[o + 2] + (p[q + 2] - p[o + 2]) * 0.3, 0.3, N.thorn, al, 1, 10); }
+    }
+  }
+}

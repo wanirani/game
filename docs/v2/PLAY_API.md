@@ -628,7 +628,9 @@ Falls over all of them, candles and all (the bride not counted): normal 2.1 · 1
 |---|---|---|---|
 | normal | 116 / 104 % / 8 % / 1.9 | 108 / 82 % / 67 % / 0.4 | 106 / 37 % / 100 % / 0 |
 | story | 120 / 55 % / 100 % / 0 | 108 / 36 % / 100 % / 0 | 104 / 16 % / 100 % / 0 |
-| red | with standing up again 53 % send her at all, 15.8 falls | 2.0 falls, all send her | 105 / 47 % / 100 % / 0 |
+| red | with standing up again 70 % send her at all, 12.6 falls | 1.4 falls, all send her | 108 / 44 % / 100 % / 0 |
+
+Red was measured again on 12-23 (120 seeds) after `redK: 0.9` on LASH and DRAIN (red only: lash 15, drain 21); before it was 53 % and 15.8 falls for the beginner, 2.0 falls for the usual player. Normal, the same day with the corners rule: beginner 106 s / 103 % / 8 % at once, usual 109 / 80 % / 75 %, good 107 / 38 % / 100 %. The whole chapter on red: beginner 12.5 falls, usual 2.0, good 0.
 
 **Tools**: `bride_page.mjs` (lab2 with her put in; `--look` pictures of every blow, else a bot fights through the pad) · `bride_states.mjs` (falls, loads, crossings in her own room, 17 checks) · `play_rules_test.mjs` lines "P2 bride".
 

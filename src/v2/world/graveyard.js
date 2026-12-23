@@ -143,7 +143,7 @@ export function graveyard(era = 'now', flags = {}) {
     actors: now ? [] : [{ id: 'keeper', model: 'villager_m', x: 664, z: 1140, face: [0, -1], talk: 'keeper.graveyard', pose: 'idle', tint: [0.9, 0.9, 1.0] },
       { id: 'edmund', model: 'edmund', x: 520, z: 1730, face: [0, -1], talk: 'grave.edmund', pose: 'idle', when: 'past_gate_open' }],   // at the foot of the broken stair, on the near side (DATA_FORMAT 12)
     enemies,
-    triggers: now ? [{ id: 'road_bats', ...rect(490, 420, 220, 50), event: 'bats.swoop', wake: 'bats' }, { id: 'gate_keeper', ...rect(520, 960, 160, 50), event: 'elite.gravekeeper', wake: 'gate' }, { id: 'echo_hint', ...rect(100, 1380, 1000, 50), event: 'echo.hint', wake: 'ghosts' }]
+    triggers: now ? [...(p2 ? [{ id: 'side_gate', ...rect(700, 1400, 50, 240), event: 'side.gate', wake: 'side_gate' }] : []), { id: 'road_bats', ...rect(490, 420, 220, 50), event: 'bats.swoop', wake: 'bats' }, { id: 'gate_keeper', ...rect(520, 960, 160, 50), event: 'elite.gravekeeper', wake: 'gate' }, { id: 'echo_hint', ...rect(100, 1380, 1000, 50), event: 'echo.hint', wake: 'ghosts' }]
       : [{ id: 'road_corpses', ...rect(490, 420, 220, 50), event: 'past.graveroad', wake: 'road', once: false },   // (once: false - after a fall the corpses sleep again and must be woken again)
       { id: 'keeper_greets', ...rect(520, 960, 160, 50), event: 'keeper.greets' }, { id: 'edmund_grave', ...rect(480, 1640, 240, 60), event: 'grave.edmund' }],
     interact: [

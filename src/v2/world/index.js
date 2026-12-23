@@ -224,7 +224,7 @@ export function validateArea(a, twin = null) {
     const m = K.r + 30;
     for (const x of a.exits) if (b.x + m > x.x0 && b.x - m < x.x1 && b.z + m > x.z0 && b.z - m < x.z1) E(at + `: blocks exit ${x.id}`);
     for (const t of a.triggers) if (b.x + K.r > t.x0 && b.x - K.r < t.x1 && b.z + K.r > t.z0 && b.z - K.r < t.z1) E(at + `: stands in trigger ${t.id}`);
-    for (const p of a.actors) if (Math.hypot(b.x - p.x, b.z - p.z) < K.r + (p.r ?? 16) + 34) E(at + `: too near actor ${p.id}`);
+    for (const p of a.actors) if ((p.talk || !p.apart) && Math.hypot(b.x - p.x, b.z - p.z) < K.r + (p.r ?? 16) + 34) E(at + `: too near actor ${p.id}`);
     for (const it of a.interact) if (Math.hypot(b.x - it.x, b.z - it.z) < K.r + 40) E(at + `: too near interact ${it.id}`);
     for (const [n, sp] of Object.entries(a.spawns)) if (Math.hypot(b.x - sp.x, b.z - sp.z) < K.r + 60) E(at + `: too near spawn ${n}`);
     a.enemies.forEach((e, j) => { if (Math.hypot(b.x - e.x, b.z - e.z) < K.r + 50) E(at + `: too near enemies[${j}] ${e.kind}`); });
@@ -241,7 +241,7 @@ export function validateArea(a, twin = null) {
     for (const x of a.exits) if (GW0.anyIn(x.x0, x.x1, x.z0, x.z1) && !GW1.anyIn(x.x0, x.x1, x.z0, x.z1)) E(`breakables narrow the way to exit ${x.id}`);
     for (const t of a.triggers) if (GW0.anyIn(t.x0, t.x1, t.z0, t.z1) && !GW1.anyIn(t.x0, t.x1, t.z0, t.z1)) E(`breakables narrow the way to trigger ${t.id}`);
     for (const it of a.interact) if (GW0.near(it.x, it.z, it.r) && !GW1.near(it.x, it.z, it.r)) E(`breakables narrow the way to interact ${it.id}`);
-    for (const p of a.actors) if (GW0.near(p.x, p.z, (p.r ?? 16) + 80) && !GW1.near(p.x, p.z, (p.r ?? 16) + 80)) E(`breakables narrow the way to actor ${p.id}`);
+    for (const p of a.actors) if ((p.talk || !p.apart) && GW0.near(p.x, p.z, (p.r ?? 16) + 80) && !GW1.near(p.x, p.z, (p.r ?? 16) + 80)) E(`breakables narrow the way to actor ${p.id}`);
   }
   const st = W.env.stats;
   return { errors, warnings, stats: { breakables: BRK.length, parts: a.stage.parts.length, boxes: W.boxes.length, lights: W.lights.length, tris: st.tris, chunks: st.chunks, bytes: st.bytes, textures: st.textures, reachCells: G.cells, enemies: a.enemies.length, actors: a.actors.length, exits: a.exits.length, triggers: a.triggers.length, interact: a.interact.length, anchors: (a.anchors ?? []).length, decals: a.stage.decals.length } };

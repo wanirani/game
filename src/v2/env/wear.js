@@ -94,7 +94,7 @@ export function wallRelief(G, F, len, y0, y1, o) {
   for (let i = 0; i < n; i++) {
     const u = len * (i + 0.15 + 0.7 * hash(sd + i * 1.9, 4.2)) / n, y = y0 + ph + 26 + hash(i * 3.3, sd + 2) * Math.max(10, h - ph - 84), hw = 9 + 6 * hash(i, sd + 7), hh = 6 + 3 * hash(sd, i + 1);
     if (y + hh > top - 26 || blocked(u - hw - 4, u + hw + 4, y - hh - 4, y + hh + 4)) continue;
-    if (i % 3 === 2) F.face(G, 'stone', u - 4.5, u + 4.5, y - 4.5, y + 4.5, 0.5, { k: 0.2, vary: 0 });                 // a putlog hole
+    if (i % 3 === 2) { if (o.lower !== 'lime' && o.lower !== 'wall97') F.face(G, 'stone', u - 4.5, u + 4.5, y - 4.5, y + 4.5, 0.5, { k: 0.2, vary: 0 }); }   // a putlog hole (12-23: not in a plastered wall, where it reads as a black square)
     else F.box(G, o.lower, u - hw, u + hw, y - hh, y + hh, 0, 2.4, { faces: 'FLRT', vary: 0.22, k: 1.1 });               // a stone standing proud
   }
 }

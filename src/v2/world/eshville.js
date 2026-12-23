@@ -31,6 +31,7 @@ export function eshville(era, flags = {}) {
   // GROUND (ENV_KIT 26): the ground is used - wheel ruts from the west gate through the whole street into the square, a gutter at the foot of the house kerb, standing water with
   // reeds behind the low front wall of the meadow, roots under the old tree. All of it lies flat (under 1.4) or within 14 of a wall; the reeds stand at the very edge
   add('out', { t: 'deco', mesh: 'carttrack', x: -56, y: 0, z: 146, len: 1552, seed: 1 }, { t: 'deco', mesh: 'reeds', x: 640, y: 0, z: 9, w: 170, n: 30, h: 38, seed: 4 }, { t: 'deco', mesh: 'reeds', x: 1310, y: 0, z: 8, w: 70, n: 12, h: 32, seed: 7 }, { t: 'deco', mesh: 'roots', x: 20, y: 0, z: 246, r: 96, n: 5, seed: 3 });
+  if (now && flags.sera_joined) add('street', { t: 'deco', mesh: 'litdoorway', x: 1800, y: 7, z: 300, w: 58, h: 104, d: 11 });   // PIECE 2: the exit to_inn is a door that stands open on a lit room (CONVENT-B)
   add('street', { t: 'deco', mesh: 'carttrack', x: 1500, y: 0, z: 148, len: 1800, deep: 0.62, seed: 1 }, { t: 'deco', mesh: 'gutter', x: 1500, y: 0, z: 271, len: 1800, drains: [212, 860, 1540] });
   add('east', { t: 'deco', mesh: 'carttrack', x: 3300, y: 0, z: 148, len: 450, deep: 0.66, seed: 1 });
   if (now) add('out', { t: 'deco', mesh: 'burntbeams', x: 150, y: 0, z: 300, w: 400, n: 7, seed: 2, hot: !out }, { t: 'deco', mesh: 'burntbeams', x: 1236, y: 0, z: 300, w: 480, n: 8, seed: 5, hot: !out });   // what the fire threw down along the two burning houses
