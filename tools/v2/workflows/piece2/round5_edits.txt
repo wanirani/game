@@ -41,3 +41,11 @@ AUDIT
  A5. The chest and its film are not yet in ENV_KIT.md and in the sheet's row of the smith: write them in.
 
 STAGE'S OPEN POINTS that Sera's play touches (logs/stage.md, last part): where the hero is fixed (stagecam.js `HERO`, `_body(HERO)`, TALK rows `kael`, `sera2`, `beside`; index.js `HERO_MODEL`; films2.js `d.mark`, `d.sit`, `hero:` clips, `lastPlace`; stage_check's name map; UI's `bl.none`).
+
+
+══ FROM THE MAIN SESSION, 16:55 UTC (laid into the live tree; VERIFY-5: look at it) ══
+M1. TWO LANTERNS ON ONE FLOOR. Seen in SERA-SWAP's frames (li_9 .. li_16 of the bind, the chapel on phone2): where two of her lights overlap the floor burned out to flat yellow and she became a white
+    silhouette. Cause: the lantern laid a pool of light under HER (fx.light) instead of in the middle of the ring, and two pools, two domes and two lights simply added up. Now (src/v2/fx/presets.js
+    seraLantern + STEP[KM.LANT], engine.js Quads.level and Lights.update, worldrings.js): the pool lies in the ring's middle, pools and lights that stand over one another share the place, the brighter dome counts.
+    Compare /tmp/claude-0/s/713172189151/scratchpad/r4/lit/cmp.jpg (above before, below after). One light looks as before. VERIFY-5: look at two and three lights in the chapel and in the mirror room on both devices.
+M2. For the repair list if VERIFY-5 agrees: the western edge of the hill's bank is a straight colour border (DRESS); Sera's strike flash on phone2 (0.4 s) still hides her face - judge whether it disturbs.

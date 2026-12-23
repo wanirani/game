@@ -404,6 +404,8 @@ export class Quads {
   }
   _ok(h) { const i = h & 0xff; return h >= 0 && this.gen[i] === (h >> 8) && this.death[i] > this.time ? i : -1; }
   move(h, x, y, z) { const i = this._ok(h); if (i < 0) return; const o = i * QF, m = i * 3, M = this.mp; M[m] = this.data[o]; M[m + 1] = this.data[o + 1]; M[m + 2] = this.data[o + 2]; this.mt[i] = this.time; this.data[o] = x; this.data[o + 1] = y; this.data[o + 2] = z; this._dirty(i); }
+  /** how strong it is from now on (col[3]) */
+  level(h, a) { const i = this._ok(h); if (i < 0) return; this.data[i * QF + 15] = a; this._dirty(i); }
   kill(h) { const i = this._ok(h); if (i < 0) return; this.death[i] = 0; this.data[i * QF + 7] = 0.0001; this._dirty(i); }
   update() { const time = this.time; let n = 0, hi = 0; for (let i = 0; i < this.hi; i++) if (this.death[i] > time) { n++; hi = i + 1; } this.live = n; this.hi = hi; }
   /** dir -1: put what was moved in the last tick on its way (before the upload) · 1: put it back where the tick left it */
@@ -803,7 +805,7 @@ export class Lights {
   constructor(max) {
     this.max = max; this.cap = max; this.pos = new Float32Array(MAX_LIGHTS * 4); this.col = new Float32Array(MAX_LIGHTS * 4); this.count = 0;
     this.s = new Float32Array(max * 12);   // x y z r · cr cg cb i · t0 life flicker curve
-    this.death = new Float32Array(max); this.gen = new Uint16Array(max); this.fr = new Float64Array(4);
+    this.death = new Float32Array(max); this.amp = new Float32Array(max); this.gen = new Uint16Array(max); this.fr = new Float64Array(4);
   }
   get time() { return this.fr[0]; }
   reset(cap) { this.cap = Math.min(this.max, cap); this.death.fill(0); this.count = 0; }
@@ -820,11 +822,13 @@ export class Lights {
   kill(h) { const i = this._ok(h); if (i >= 0) this.death[i] = 0; }
   /** 프레임마다: 살아 있는 빛을 pos/col 배열(장면 셰이더용)에 채운다 */
   update() {
-    const time = this.time; let n = 0; const S = this.s, P = this.pos, C = this.col;
+    const time = this.time; let n = 0; const S = this.s, P = this.pos, C = this.col, A = this.amp;
+    for (let i = 0; i < this.cap; i++) { const o = i * 12, k = (time - S[o + 8]) / S[o + 9]; A[i] = this.death[i] > time && S[o + 11] > 0.5 && S[o + 9] >= 4.5 ? S[o + 7] * Math.min(1, k * 12) * Math.min(1, (1 - k) * 6) : 0; }   // what stands and burns (two lanterns on one floor)
     for (let pass = 0; pass < 2; pass++) for (let i = 0; i < this.cap; i++) {   // LIGHT: the short ones first (a spark, a spell, the bell), then what burns on: the character shaders read the first four
       const o = i * 12; if (this.death[i] <= time || (S[o + 9] > 5) !== (pass === 1)) continue; const k = (time - S[o + 8]) / S[o + 9];
       let a = S[o + 7] * (S[o + 11] > 0.5 ? Math.min(1, k * 12) * Math.min(1, (1 - k) * 6) : (1 - k) * (1 - k));
       if (S[o + 10] > 0) a *= 1 - S[o + 10] * (0.5 + 0.5 * Math.sin(time * 61 + i * 2.1) * Math.sin(time * 37 + i));
+      if (A[i] > 0) { let v = 0; for (let j = 0; j < this.cap; j++) { if (j === i || A[j] <= 0) continue; const u = j * 12, dx = S[o] - S[u], dy = S[o + 1] - S[u + 1], dz = S[o + 2] - S[u + 2], q = 1 - (dx * dx + dy * dy + dz * dz) / (S[u + 3] * S[u + 3] + 1); if (q > 0) v += A[j] * q * q; } if (v > 0) a /= 1 + 0.8 * v / S[o + 7]; }   // lights that stand over one another share the place: the floor under two lanterns burned out to flat yellow
       const q = n * 4; P[q] = S[o]; P[q + 1] = S[o + 1]; P[q + 2] = S[o + 2]; P[q + 3] = S[o + 3]; C[q] = S[o + 4] * a; C[q + 1] = S[o + 5] * a; C[q + 2] = S[o + 6] * a; C[q + 3] = a; n++;
     }
     this.count = n;

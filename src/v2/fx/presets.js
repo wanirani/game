@@ -708,7 +708,7 @@ for (const [name, ko, fn] of [['cross.gather', '건넘 · 종빛이 모인다', 
 export const KNELL_T = [0.05, 1.0, 1.95];   // the three tolls of the knell that sends the queen off (seconds of the effect clock after the knell)
 export const KNELL_LEN = 3.4;
 const MG = {
-  silverL: [0.75, 0.88, 1], goldL: [1, 0.8, 0.42], coldL: [0.55, 0.8, 1], amberL: [1, 0.66, 0.3],
+  silverL: [0.75, 0.88, 1], goldL: [1, 0.8, 0.42], coldL: [0.55, 0.8, 1], amberL: [1, 0.66, 0.3], lantPool: [1, 0.66, 0.3, 0.62],
   // world rings
   echo: RG({ r1: 260, dur: 0.35, hold: 0.2, col: [0.78, 0.9, 1.15], str: 0.95, width: 2.2, ky: 0.35, gap: 30, gapStr: 0.3 }),
   echoNone: RG({ r1: 260, dur: 0.35, hold: 0.3, col: [0.6, 0.7, 0.92], str: 0.8, width: 2.2, ky: 0.35, gap: 30, gapStr: 0.22, soft: 1 }),
@@ -836,16 +836,22 @@ function seraLantern(fx, x, y, z, dx, dz, pow, tx, ty, tz) {
   fx.quads.billboard(Q.GLOW, tx, ty, tz, 74, 0.45, MG.amberGlow, 0.5, 1.7, 0.02); P.emit(MG.glintA, tx, ty, tz, 0, 1, 0, 1, y);   // the lantern is struck
   for (let i = 1; i <= 5; i++) { const k = i / 6; P.emit(MG.trail, tx + (x - tx) * k, ty + (y + 60 - ty) * k, tz + (z - tz) * k, 0, 1, 0, 1, y); }   // its light crosses to the spot
   fx.rings.play(MG.dome, x, y, z, pow, 1);                                                                                     // the dome: its edge on the floor is r
-  const h = fx.light(tx, ty, tz, r * 2.5, MG.amberL, 1.25, 5.0, 0.1, 1); if (s) s.h2 = h;
+  const h = s ? fx.lights.add(tx, ty, tz, r * 2.5, MG.amberL, 1.25, 5.0, 0.1, 1) : fx.light(tx, ty, tz, r * 2.5, MG.amberL, 1.25, 5.0, 0.1, 1);
+  if (s) { s.h2 = h; s.a = LANT_A; if (fx.lightPools) s.h1 = fx.quads.ground(Q.GLOW, x, y, z, r * 1.875, r * 1.875, 0, 5.0, MG.lantPool, 1, 1, 0, 0, 1, 0, 0, 0.12); }   // its pool lies in the middle of the ring; STEP keeps its handle: two pools that overlap share the floor
   P.emit(MG.dust, x, y + 4, z, 0, 1, 0, pow, y);
   fx.sfx('magic.lantern.strike', tx, ty, tz, 1);
 }
+const LANT_A = 0.62;
 STEP[KM.LANT] = (fx, s) => {
+  if (s.h1 >= 0) {   // two lanterns on one floor: each gives as much less as they stand over one another (they added up and the stone burned out to flat yellow)
+    let v = 0; const L = fx.seqs.list, R = 1 / (380 * 380 * s.pow * s.pow); for (let i = 0; i < fx.seqs.cap; i++) { const o = L[i]; if (!o.on || o === s || o.kind !== KM.LANT) continue; const dx = o.x - s.x, dz = o.z - s.z, q = 1 - (dx * dx + dz * dz) * R; if (q > 0) v += q * Math.min(1, o.t * 5) * Math.max(0, Math.min(1, (5 - o.t) * 2)); }
+    const a = LANT_A / (1 + v); if (Math.abs(a - s.a) > 0.002) { s.a += (a - s.a) * Math.min(1, fx.seqs.dt * 9); fx.quads.level(s.h1, s.a); }
+  }
   if (s.t < 0.45) { const k = s.t / 0.45, e = k * k * (3 - 2 * k); fx.lights.move(s.h2, s.tx + (s.x - s.tx) * e, s.ty + (s.y + 86 - s.ty) * e, s.tz + (s.z - s.tz) * e); }   // the light swings from the lantern to the spot: what it lights swings once
   else if (s.ph === 0) { s.ph = 1; fx.lights.move(s.h2, s.x, s.y + 86, s.z); }
   if (s.ph === 1 && s.t >= 1.5) { s.ph = 2; fx.particles.emit(MG.dust, s.x, s.y + 4, s.z, 0, 1, 0, s.pow, s.y); }
   if (s.ph === 2 && s.t >= 3.0) { s.ph = 3; fx.particles.emit(MG.dust, s.x, s.y + 4, s.z, 0, 1, 0, s.pow * 0.7, s.y); }
-  return s.t > 3.1;
+  return s.t > 5.0;
 };
 /** the lantern's light ends: the rim breaks (the scene plays it half a second before the rules let the ghosts go) */
 function seraLanternEnd(fx, x, y, z, dx, dz, pow) { fx.particles.emit(MG.crack, x, y + 4, z, 0, 1, 0, 1, y); fx.sfx('magic.lantern.crack', x, y, z, 1); }

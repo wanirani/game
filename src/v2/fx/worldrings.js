@@ -78,7 +78,7 @@ void main() {
     if (uS[i].z > -1.5) { vec2 dir = q.xz / max(length(q.xz), 0.001); m = smoothstep(uS[i].z - 0.02, uS[i].z + 0.02, dot(dir, uS[i].xy)); }   // (FX3: the fan's edge within about a degree of the rules' angle - it was three)
     float s = uP[i].x * m, up = 1.0 - uB[i].y * smoothstep(5.0, 20.0, P.y - uB[i].x);
     add += uK[i].rgb * ((rim * (1.0 + tw * 0.8) + halo + tail + second) * s * up);
-    fill += uK[i].rgb * (smoothstep(wd * 5.0, -wd * 5.0, x) * uP[i].w * min(1.0, s) * up);
+    fill = max(fill, uK[i].rgb * (smoothstep(wd * 5.0, -wd * 5.0, x) * uP[i].w * min(1.0, s) * up));   // (the brighter of two domes, not both: where two lanterns stood together the floor burned out to flat yellow)
   }
   c += fill * (c * 1.1 + 0.03) * land;                         // a dome lights what is there (it does not paint a disc)
   c += min(add, vec3(1.15)) * (1.0 - 0.5 * clamp(c, 0.0, 1.0)) * land;   // light on stone, never a flat white
