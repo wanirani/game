@@ -78,7 +78,7 @@ export const FILMS2 = {
   ]; },
   // dread: her back before four glasses, and in every glass the young face
   bride_mirror: (d) => { const e = d.boss(), turn = (k) => { if (!e) return; const a = -Math.PI * k; e.dirX = Math.sin(a) * 0.999 || 1e-3; e.dirZ = Math.cos(a); if (e._a3) { e._a3.dx = e.dirX; e._a3.dz = e.dirZ; } }; return [
-    [2.8, [10676, 92, 800], [10678, 96, 880], [10680, 104, 1300], [10680, 106, 1300], { on: () => turn(0), per: () => turn(0) }],
+    [2.4, [10676, 92, 800], [10678, 96, 880], [10680, 104, 1300], [10680, 106, 1300], { on: () => turn(0), per: () => turn(0) }],
     [2.6, [10425, 112, 1040], [10935, 112, 1040], [10425, 104, 1390], [10935, 104, 1390], { per: () => turn(0) }],
     [3, [10680, 100, 1036], [10680, 100, 1056], [10680, 94, 1180], [10680, 96, 1180], { per: (q, u) => turn(cl((u - 0.12) / 0.5, 0, 1) ** 2 * (3 - 2 * cl((u - 0.12) / 0.5, 0, 1))) }],
   ]; },
