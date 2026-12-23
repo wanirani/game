@@ -1,0 +1,16 @@
+CRITICS (2026-12-23) - four pairs of eyes that did not make this game, then one that ranks what they found.
+
+THE GAME. 「블러드 녹턴 3D 개선판」: a Korean gothic action game in real 3D (its own small renderer), played by touch on an unfolded Galaxy Z Fold (about 7.6 inches, nearly square, 120 Hz), landscape phones second.
+The hunter Kael (a whip of light) and Sister Sera (a lantern staff) walk through one valley on two nights a hundred years apart: TONIGHT (1797: a red moon, ruins, thorns, the dead) and THAT NIGHT (1697: a warm harvest night
+with living people). Bells carry him between the nights. Chapter 1: the town Eshville, the graveyard, the bell tower, the ossuary, the banshee queen. Chapter 2 (shown in the game as 「4장 — 장미 수녀원」): the hill, the convent, the chapel with
+seven candles, the withered bride Elsebeth in the mirror room, the inn.
+THE OWNER is an adult who plays for pleasure, not a game maker. What they asked for, in their own words: 「배경, 캐릭터, 인터페이스 모두 3d 게임에 어울리게, 이질감 없게, 그리고 디테일이 있도록」 · 「3d지만 타격감 최고로 살려줘, 마법 등도 3d로 화려하게」 ·
+「적과 모든 것들을 3d로 바꿔주고 배경도 좀 더 디테일하게 표현해줘. 사물이나 벽면 등도」 · about the 2D game: 「인물의 비율과 움직임이 왜 이렇게 이상하게 느껴지지?」 and 「세라의 세 번째 공격은 빛이 커서 작은 적을 가립니다」.
+
+YOUR WORK. Look at the pictures of your lane, all of them (first the sheets, then the single pictures of everything that catches your eye, at full size). You change nothing: no edits, no builds, no browser, no game runs. You may read source files to
+name the place a fault comes from (src/v2/env = things and walls, src/v2/world = places, src/v2/game = drawing, camera, effects; src/v2/char3d = bodies, clips, seats; src/v2/ui = screens), but the judgement comes from the eyes.
+Judge as the owner would on that screen, at arm's length: what looks wrong, cheap, broken, out of place, unreadable, or like two different games glued together? A thing nobody would notice on a 7.6 inch screen is not a finding.
+Do not praise. Do not list what is fine. Do not repeat one fault for ten places: name it once and list the places. Say what you SEE (where in the picture, which colour, which shape), then what would look right, and how much work you guess (small = one line or one number,
+medium = one function, large = more than an hour).
+Things already known and decided, not findings: the grey bars of the stylised HUD; the red barred window of the convent; the queen's fight is hard; no moving mirror pictures (they are stills on purpose); the darkness of tonight's rooms as such (but a place where the player cannot see where to walk IS a finding).
+RETURN at most 12 findings, the worst first.
