@@ -203,6 +203,12 @@ const DRAW = {
   },
   // the mark of a row that is still a blank: an empty frame
   blank(c) { c.setLineDash([7, 6]); c.beginPath(); c.rect(-30, -22, 60, 44); c.lineWidth = 3; c.strokeStyle = 'rgba(214,224,250,0.7)'; c.stroke(); c.setLineDash([]); },
+  // from the start again: an arrow that comes round to where it left (the pause row that begins the chapter anew)
+  again(c) {
+    const ring = () => { c.beginPath(); c.arc(0, 3, 31, -0.95, 3.95); }, head = () => { c.beginPath(); c.moveTo(-3, -38); c.lineTo(-35, -32); c.lineTo(-10, -5); c.closePath(); };
+    c.lineCap = 'round'; c.lineJoin = 'round'; ring(); c.lineWidth = 17; c.strokeStyle = INK; c.stroke(); head(); c.lineWidth = 8; c.stroke();
+    ring(); c.lineWidth = 10; c.strokeStyle = '#8ea6de'; c.stroke(); ring(); c.lineWidth = 4; c.strokeStyle = '#f2f6ff'; c.stroke(); head(); c.fillStyle = '#e6eeff'; c.fill(); glint(c, 0, 3, 12, '#bcd2ff');
+  },
   // close: a cross
   close(c) { c.lineCap = 'round'; c.beginPath(); c.moveTo(-18, -18); c.lineTo(18, 18); c.moveTo(18, -18); c.lineTo(-18, 18); c.lineWidth = 11; c.strokeStyle = INK; c.stroke(); c.lineWidth = 5.5; c.strokeStyle = LINE; c.stroke(); },
 };

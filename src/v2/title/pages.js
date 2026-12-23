@@ -238,7 +238,13 @@ export class Pages {
     if (this.page === 'settings') this._bakeSettings(c, M);
     if (this.page === 'scenes' && this.items.length < 2) this._text(c, '장면을 불러오는 중입니다.', R.x + R.w / 2, R.y + R.h / 2, this._ts(18), { align: 'center' });
     this.items.forEach((it, i) => { if (!it.setting) this._bakeItem(c, it, i === this.menu.index, M); });
-    if (this.say) { const y = R.sayY ?? R.y + R.h - 10, ts = this._ts(16); if (!R.sayY) { const w = measure(this.say, ts, 700) + 36; chamfer(c, R.x + R.w / 2 - w / 2, R.y + (M.tall ? 60 : 44), w, ts * 1.7, 7); c.fillStyle = 'rgba(8,10,26,0.94)'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = this.sayBad ? COL.ruby : COL.ice; c.stroke(); this._text(c, this.say, R.x + R.w / 2, R.y + (M.tall ? 60 : 44) + ts * 0.88, ts, { align: 'center', max: R.w - 40, color: this.sayBad ? '#ffb9c0' : COL.ice }); } else this._text(c, this.say, R.x + R.w / 2, y, ts, { align: 'center', max: R.w - 40, color: this.sayBad ? '#ffb9c0' : COL.ice }); }
+    if (this.say) {
+      const ts = this._ts(16), col = this.sayBad ? '#ffb9c0' : COL.ice, back = this.page === 'saves' ? this.items.find((i) => i.id === 'back') : null, room = back ? back.x - R.x - 34 : 0, w0 = measure(this.say, ts, 700) + 36;
+      if (R.sayY) this._text(c, this.say, R.x + R.w / 2, R.sayY, ts, { align: 'center', max: R.w - 40, color: col });
+      else {   // the places' page keeps its note in the free corner beside 돌아가기 (in two lines when it is long): over the first card's edge it hid the card's frame
+        const cut = back && w0 > room ? this.say.lastIndexOf(' ', Math.ceil(this.say.length * 0.56)) : -1, L = cut > 0 ? [this.say.slice(0, cut), this.say.slice(cut + 1)] : [this.say], w = Math.max(...L.map((l) => measure(l, ts, 700))) + 36, h = ts * (0.35 + 1.35 * L.length);
+        const cx = back ? R.x + 22 + room / 2 : R.x + R.w / 2, cy = back ? back.y + back.h / 2 : R.y + (M.tall ? 60 : 44) + ts * 0.88;
+        chamfer(c, cx - w / 2, cy - h / 2, w, h, 7); c.fillStyle = 'rgba(8,10,26,0.94)'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = this.sayBad ? COL.ruby : COL.ice; c.stroke(); L.forEach((l, i) => this._text(c, l, cx, cy + (i - (L.length - 1) / 2) * ts * 1.35, ts, { align: 'center', max: back ? room - 12 : R.w - 40, color: col })); } }
   }
   _bakeItem(c, it, sel, M) {
     const { x, y, w, h } = it, touch = input.mode === 'touch', on = sel && (!touch || it.id === 'cont' || !this.R.panel);

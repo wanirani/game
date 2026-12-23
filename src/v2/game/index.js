@@ -189,7 +189,7 @@ export default class V2Game extends Scene {
     const ui = this.hudKind === 'ui';
     if (!this.hud.openPause) { this._leave(); return; }
     const extra = [{ icon: 'next', label: ui ? '옛 단추로 바꾸기' : '새 단추로 바꾸기', onPick: () => this.setUi(!ui) }];
-    if (this.host) extra.push({ icon: 'next', label: '처음부터 다시', onPick: () => this._askRestart() });   // STORY HOOK
+    if (this.host) extra.push({ draw: 'again', label: '처음부터 다시', onPick: () => this._askRestart() });   // STORY HOOK
     import('../title/index.js').catch(() => null);   // TITLE: the settings page, ready when its row is pressed
     this.hud.openPause({ onLeave: () => this._leave(), extra, onSettings: () => this._settings() });
   }
