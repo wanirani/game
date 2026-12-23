@@ -446,12 +446,13 @@ export class StoryHost {
         if (H.shot && H.shotDone) H._shotEnd();
         // STAGE: a film of the deed itself (`built`): the place is built with what he has just done before it is looked at - behind the same short fade the rebuild has anyway, only now instead of after the scene
         if (shot && SHOTS[shot]?.built && H.dirty && sc.ready && !sc._go && !sc.xing && sc.rebuildArea()) { H.dirty = false; let n = 0; const go = () => { if ((sc._go || !sc.ready || !sc.sim) && ++n < 400) H.waits.push({ t: 0.03, fn: go }); else this.camera(shot, seconds, done); }; H.waits.push({ t: 0.03, fn: go }); return; }
-        const was = H.shot; if (shot) sc.night?.left(shot, seconds);   // MAGIC: the hundred years over one left thing (chapter 2 only)
+        const was = H.shot;
         H.shot = shot && SHOTS[shot] ? SHOTS[shot] : null;
         if (was !== H.shot && ((was && was.cut) || (H.shot && H.shot.cut))) sc.cam.snap = true;   // STORY2: a shot marked `cut` is cut to and cut away from (no travel between two far places)
         if (shot === 'years') { try { sc.cx?.prebuild?.(); } catch { /* the crossing builds it when it begins */ } }   // STORY2: the hundred years are the breath before a crossing - the other night is built meanwhile, from the flags as they are now and from where he stands now (his mark)
         if (!H.shot || !(seconds > 0)) { H.dir.shot(null, 0); done?.(); return; }
         { const n = H.dir.shot(shot, seconds); if (n > 0) seconds = n; }   // STAGE: a great moment has its film (films.js), as long as it runs
+        sc.night?.left(shot, seconds);   // MAGIC: the hundred years over one left thing (chapter 2 only) - after his mark, so it is the thing he stands at
         H.shotT = seconds; H.shotDone = done ?? null; H.shotLock = true;
         if (H.shot.shake) sc.fx?.feel.addTrauma(H.shot.shake); if (H.shot.flash) sc.fx?.feel.flash(1, 1, 1, 0.5);
       },

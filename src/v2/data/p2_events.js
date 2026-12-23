@@ -72,17 +72,22 @@ export const P2_EVENTS = [
     ['toast', T.tempered, 'info'],
     ['chronicle', 'smith_chest'],
     ['prompt', 'temper'],
-    ['if', ['!done:ev4_hill_enter'], [['objective', 'to_convent']]],
+    ['if', ['!done:ev4_hill_enter'], [['objective', 'to_side_gate']]],   // (VERIFY3: nothing in the village named the way: the graveyard's side gate)
     ['save'],
   ] },
-  /* 10 */ { id: 'ev4_side_gate', minute: '122-127', on: 'trigger', match: { event: 'side.gate' }, if: ['p2_open', '!done:ev4_hill_enter'], steps: [
+  // (VERIFY3: he could walk out of this fight by the hill's open exit: it is shut until the three are down)
+  /* 10 */ { id: 'ev4_side_gate', minute: '122-127', on: 'trigger', match: { event: 'side.gate' }, if: ['p2_open', '!done:ev4_hill_enter', '!done:ev4_side_clear'], steps: [
     ['wakeGroup', 'side_gate'],
+    ['lockExit', 'to_rosehill', 'story:sidegate', 'graveyard_now'],
+  ] },
+  { id: 'ev4_side_clear', minute: '122-127', on: 'group.clear', match: { group: 'side_gate' }, steps: [
+    ['unlockExit', 'to_rosehill', 'graveyard_now'],
   ] },
 
   // ═════════ 127–148 수녀원 언덕 ═════════
   /* 11 */ { id: 'ev4_hill_enter', minute: '127-135', on: 'area.enter', match: { area: 'rosehill_now' }, steps: [
     ['banner', 'area', A.rosehill_now.name, A.rosehill_now.sub],
-    ['if', ['!whip_tempered'], [['objective', 'to_convent']]],
+    ['if', ['!done:ev4_hill_past'], [['objective', 'to_convent']]],   // (up the hill of 1697 first: the goal he has from there stays)
   ] },
   /* 12 */ { id: 'ev4_hill_ghosts', minute: '127-135', on: 'trigger', match: { event: 'hill.enter' }, steps: [
     ['say', 'p2.hill_ghosts'],
@@ -195,6 +200,7 @@ export const P2_EVENTS = [
   ] },
   /* 31 */ { id: 'ev4_cloister_past', minute: '158-165', on: 'section.enter', match: { id: 'cloister' }, if: ['era:past', 'done:ev4_corridor_gap', '!done:ev4_grille'], steps: [
     ['say', 'p2.cloister_past'],
+    ['objective', 'corridor_bell'],
   ] },
   /* 32 */ { id: 'ev4_ward_burst', minute: '158-165', on: 'trigger', match: { event: 'ward.burst' }, if: ['era:past'], steps: [
     ['say', 'p2.ward_burst'],
@@ -207,7 +213,7 @@ export const P2_EVENTS = [
   /* 34 */ { id: 'ev4_ward_names', minute: 'any', on: 'interact', match: { event: 'sign.ward' }, if: ['era:now'], once: false, steps: [
     ['say', 'p2.ward_names'],
   ] },
-  /* 35 */ { id: 'ev4_grille', minute: '158-165', on: 'trigger', match: { event: 'grille.near' }, if: ['era:past'], steps: [
+  /* 35 */ { id: 'ev4_grille', minute: '158-165', on: 'trigger', match: { event: 'grille.near' }, if: ['era:past'], ifAny: ['!done:ev4_ward_burst', 'done:ev4_ward_clear'], steps: [   // (never over the fight in the sick room: he hears it when he comes by again)
     ['say', 'p2.grille'],
   ] },
   /* 36 */ { id: 'ev4_grille_look', minute: 'any', on: 'interact', match: { event: 'door.grille' }, if: ['era:past'], once: false, steps: [
@@ -216,6 +222,7 @@ export const P2_EVENTS = [
   /* 37 */ { id: 'ev4_corridor_east', minute: '165-169', on: 'trigger', match: { event: 'corridor.east' }, if: ['era:now'], steps: [
     ['say', 'p2.corridor_east'],
     ['prompt', 'mirror_light'],
+    ['if', ['!done:ev4_maids_clear'], [['objective', 'light_glass']]],
   ] },
   /* 38 */ { id: 'ev4_maid_refused', minute: '165-169', on: 'play.light', match: { kind: 'mirror', group: 'corridor' }, steps: [
     ['prompt', null],
@@ -282,7 +289,7 @@ export const P2_EVENTS = [
     ['camera', null],
     ['toast', T.lantern_in, 'info'],
     ['moveActor', 'agnes', 'agnes', { wait: false }],
-    ['objective', 'prop_shutters'],
+    ['objective', 'past_table'],
     ['save'],
   ] },
   /* 48 */ { id: 'ev4_table_past', minute: '176-181', on: 'trigger', match: { event: 'table.past' }, if: ['era:past', 'lantern_left'], steps: [
@@ -291,6 +298,7 @@ export const P2_EVENTS = [
     ['say', 'p2.table_past'],
     ['camera', null],
     ['moveActor', 'agnes', 'agnes', { wait: false }],
+    ['objective', 'prop_shutters'],
   ] },
   /* 49 */ { id: 'ev4_prop', minute: '176-181', on: 'interact', match: { event: 'mirror.prop' }, if: ['era:past', 'done:ev4_table_past', '!prop_stone', '!prop_wood'], steps: [
     ['putActor', 'agnes', 'mark_mirror', { face: 'hero' }],
@@ -547,11 +555,11 @@ export const P2_EVENTS = [
     ['callLevel', 3],
     ['setFlag', 'inn_night_1'],
     ['toast', T.lantern_grown, 'info'],
-    ['prompt', 'inn_night'],
-    ['banner', 'clear', C.end2.title, C.end2.sub],
     ['objective', 'r2_end'],
+    ['wait', 2.6],                                // (one thing after the other: the lantern has grown, then the closing banner that `end` raises, then the card)
     ['end', 'r2'],
     ['save'],
+    ['prompt', 'inn_night'],
   ] },
   /* 84 */ { id: 'ev4_inn_again', minute: 'any', on: 'interact', match: { event: 'inn.table' }, if: ['inn_night_1'], once: false, steps: [
     ['say', 'p2.inn.again'],

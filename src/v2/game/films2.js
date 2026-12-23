@@ -53,10 +53,10 @@ export const FILMS2 = {
     [2.2, [900, 122, 1150], [898, 118, 1168], [914, 84, 1420], [914, 84, 1420], { hero: 'look_around' }],
   ]; },
   // the gate opens from inside; warm light over the dead; she lifts her hand to see his face
-  agnes_gate: (d) => { d.mark(640, 1890, 660, 1990); d.put('agnes', 664, 1992, 640, 1890); return [
+  agnes_gate: (d) => { d.mark(612, 1890, 690, 1994); d.put('agnes', 690, 1996, 612, 1890); return [
     [2.8, [600, 176, 1560], [604, 160, 1610], [622, 92, 2060], [622, 96, 2060]],
     [2.2, [424, 300, 1800], [430, 300, 1816], [424, 214, 2130], [426, 214, 2130]],
-    [2.8, [588, 104, 1870], [592, 102, 1880], [664, 88, 1992], [664, 90, 1992], { act: { agnes: 'lantern_talk' } }],
+    [2.8, [628, 104, 1868], [631, 102, 1878], [690, 88, 1996], [690, 90, 1996], { act: { agnes: 'lantern_talk' } }],
   ]; },
   // the deed: his hands set the lantern in, the summer rose lies beside it; her face as she lets go
   glass_case: (d) => { d.mark(6594, 1196, 6551, 1254); d.put('agnes', 6500, 1200, 6551, 1254); return [
