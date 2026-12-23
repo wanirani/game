@@ -26,7 +26,8 @@ export const DRIVE_K = 0.25;   // that night she is driven back at a quarter of 
 export const TEAR_HEAL = 0.34;   // the share of his health the hero gets back each time she has fled
 const TEAR_T = 0.9;            // seconds of the tear: she streaks to the bell, the bell tolls, she is gone
 const GLASS4 = ['b1', 'b2', 'b3', 'b4'];   // PIECE 2: the bride's mirrors (docs/v2/PIECE2.md ids.lightables)
-const WAKE_T = 0.7;            // PIECE 2: so long after the hero stands free in the room of a boss the fight begins, story or not
+const WAKE_T = 0.7;            // PIECE 2: so long after the hero stands free in the room of a boss the fight begins ... (INTRO_T: while her entrance has not been played - its trigger stands a step inside the door)
+const INTRO_T = 6;
 const AWAY = '(away)';       // the group name of a boss that is not in this night
 const END_CARD = 1.6, END_LEAVE = 7;   // seconds after the story's end step: the card comes up (the closing banner had its time) · without a card the scene is left
 
@@ -124,7 +125,7 @@ export class Chapter {
     const sc = this.sc, sim = sc.sim, e = this._boss(); if (!e || e.fleeHold) return; const B = this.boss, D = e.def;
     if (e.active) { B.cur = Math.round(e.hp); if (D.mirrors !== undefined) { const L = sim.lits; for (let i = 0; i < L.length; i++) if (L[i].lit && L[i].group === D.mirrors && !B.lit.includes(L[i].id)) { B.lit.push(L[i].id); if (e.bphase === 2) B.hp = Math.round(D.hp * D.youngAt); } } this.bossT = 0; return; }
     if (sim.hero.dead || sc._go || sc.xing || sc.host.st.busy || sc.hud?.modal || !this._near(e)) { this.bossT = 0; return; }
-    this.bossT += dt; if (this.bossT >= WAKE_T) { if (e.group != null) sc.wakeGroup(e.group); else sim.wake(e); }
+    this.bossT += dt; if (this.bossT >= (e.kid !== 'elsebeth' || sc.host.st.isDone('ev4_bride_intro') ? WAKE_T : INTRO_T)) { if (e.group != null) sc.wakeGroup(e.group); else sim.wake(e); }
   }
   /** put the queen of this Sim into the stretch the story is in */
   _place(fresh) {
