@@ -30,7 +30,7 @@ export function rosehill(era = 'now', flags = {}) {
   // ── the far bank ──
   add('wall', soil(160, ZF, 920, GZ - ZF, { thick: 560 }), soil(0, ZF, 160, GZ - ZF, { walk: false, thick: 560, kit: { sides: true } }), soil(1080, ZF, 120, GZ - ZF, { walk: false, thick: 560, kit: { sides: true } }),
     soil(0, GZ, 1200, 240, { kit: { rag: 0 } }),
-    shut(100, ZF, 60, 1000), shut(1080, ZF, 60, 1000), shut(160, GZ + 104, 920, 60));
+    shut(100, ZF, 60, 1000), shut(1080, ZF, 60, 1000), shut(160, GZ + 104, 920, 60), shut(160, GZ + 40, GX - 90 - 160, 64), shut(GX + 90, GZ + 40, 1080 - GX - 90, 64));   // behind the wall he only stands in the gate's own depth
   add('wall', low(124, ZF + 26, 36, GZ - ZF - 26, 'FR'), low(1080, ZF + 26, 36, GZ - ZF - 26, 'FL'), { t: 'deco', mesh: 'hillroad', x: 0, y: 0, z: 0, pts: ROAD_N, w: RW, kerb: !now, ruts: now ? 0.8 : 0.6, seed: 9 },
     { t: 'deco', mesh: 'crag', x: -60, y: -330, z: ZF - 4, x1: 1260, h: 331, seed: 4 }, { t: 'deco', mesh: 'brokenedge', x: 600, y: 0, z: ZF, w: 1200, dir: -1, seed: 6 });
   // ── the gorge: the bridge that night, its stumps tonight ──

@@ -2,6 +2,7 @@
 //   node tools/v2/balance3d.mjs [--seeds 200] [--diff story|normal|red] [--players beginner,usual,good] [--fights sq,keeper] [--mode fights|chapter|both] [--jobs 2] [--json out.json] [--buy 0]   (--buy 0: he never buys a bottle from Rook)
 //   fights:   each fight alone, full health, no draught, a fall ends the try     chapter: all of them in order - health carried on, candles, jars, silver, Rook, draughts, falls where the game puts him back
 // Columns (mean over the seeds): t = seconds · p90 · lost = health lost in % of his greatest · blow = the hardest single blow % · win = share of tries won · off = blows from outside the picture (or two within 0.4 s) ·
+//   (--piece 2 also: up = most enemies on their feet at once · behind = share of the time with one of them close behind his back · stunned = share with one of them stunned)
 //   noctl = longest time without control (s) · walk = share of the time walking to an enemy · wait = share waiting for a ghost to be solid · quiet = longest time without a blow given or taken (s)
 // What it leaves out (docs/v2/PLAY_API.md 15): the whip ring, the charged lash, hiding behind walls, the time the story holds him. All ticks are counted, hit-stop too.
 import fs from 'node:fs';
@@ -132,6 +133,7 @@ async function lab() {
       if (S.now && n === 20) wakeAll(S.g ? S.g[0] : S.id);
       if (S.chapel) { h.reso = 3; if (h.callCd > 4 && h.act !== 'call') h.callCd = 4; if (gust >= 0 && !M.w2 && M.t > gust + 3) { M.w2 = true; wakeAll('chapel_weep_2'); } }   // (Sera: no gauge, 4 s between two domes; the second three come 3 s after the first soft gust)
       let act = 0; for (const e of sim.enemies) if (e.active && !e.dead && e.state !== 'dead') act++;
+      if (PIECE === 2) { M.up = Math.max(M.up ?? 0, act); let bk = 0, st = 0; for (const e of sim.enemies) if (e.active && !e.dead && e.state !== 'dead' && !e.hid) { if (Math.hypot(e.x - h.x, e.z - h.z) < 220 && (e.x - h.x) * h.dirX + (e.z - h.z) * h.dirZ < 0) bk = 1; if (e.stagger > 0) st = 1; } M.behind = (M.behind ?? 0) + bk; M.open = (M.open ?? 0) + st; }
       if (!act && !h.dead && !S.chapel) {   // nobody awake: he walks on to the next of them (and the scene's wake rules)
         const nx = first.map((q) => sim.enemies.find((e) => e.homeX === q.x && e.homeZ === q.z)).find((e) => e && !e.dead && e.state !== 'dead'); if (nx) { const w = S.way ? S.way(h, nx) : null, dx = (w ? w[0] : nx.x) - h.x, dz = (w ? w[1] : nx.z) - h.z, l = Math.hypot(dx, dz) || 1, j = n % 90 > 70 && Math.hypot(h.vx, h.vz) < 40; inp.mx = dx / l + (j ? 0.9 * ((n / 90) % 2 < 1 ? 1 : -1) : 0); inp.mz = dz / l; inp.jump = (j && n % 90 === 75) || !!(w && w[2] && h.onGround); inp.attack = false; }
         const inT = T && h.x > T[0] && h.x < T[1] && h.z > T[2] && h.z < T[3];
@@ -145,7 +147,7 @@ async function lab() {
       const b = S.boss ? boss() : null;
       if (S.boss === 1 ? b.fled : S.boss === 2 ? b.hp <= b.def.hp * 0.25 : S.chapel ? M.lit > 0 && sim.enemies.every((e) => !e.active || e.dead || e.state === 'dead') : sim.enemies.every((e) => e.dead || e.state === 'dead')) { M.win = !sim.hero.dead; if (M.win) break; }
     }
-    M.walk = pl.walk / n; M.wait = pl.wait / n; const h = sim.hero; st.hp = h.hp > 0 ? h.hp : st.hpMax; st.dr = h.draughts; st.reso = h.reso; M.coins = h.coins; Math.random = keep; M.end = h.hp / h.hpMax; return M;
+    if (PIECE === 2) { M.behind /= n; M.open /= n; } M.walk = pl.walk / n; M.wait = pl.wait / n; const h = sim.hero; st.hp = h.hp > 0 ? h.hp : st.hpMax; st.dr = h.draughts; st.reso = h.reso; M.coins = h.coins; Math.random = keep; M.end = h.hp / h.hpMax; return M;
   }
   /** the chapter from start to end: carried health, candles, jars, silver, draughts */
   async function chapter(who, seed) {
@@ -182,7 +184,7 @@ if (!isMainThread) {
   if (MODE !== 'chapter') {
     console.log('fight'.padEnd(31) + 'player      t   p90  lost%  blow%   win%   off  noctl walk% wait% quiet  struck by');
     LIST.forEach((S) => { for (const who of PLAYERS) { const L = res[S.id + '|' + who]; if (!L) continue; const W = L.filter((x) => x.win), Q = W.length ? W : L, by = {}; for (const x of L) for (const k in x.by) by[k] = (by[k] ?? 0) + x.by[k] / L.length;
-      console.log(S.label.padEnd(31) + who.padEnd(9) + f1(mean(Q, (x) => x.t), 4) + f1(pct(Q, (x) => x.t, 0.9), 6) + f1(100 * mean(L, (x) => x.lost), 7) + f1(100 * Math.max(...L.map((x) => x.blow)), 7) + f1(100 * W.length / L.length, 7) + f1(mean(L, (x) => x.off), 6, 2) + f1(Math.max(...L.map((x) => x.noctl)), 7, 2) + f1(100 * mean(L, (x) => x.walk), 6) + f1(100 * mean(L, (x) => x.wait), 6) + f1(mean(L, (x) => x.quiet), 6, 1) + '  ' + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k + ' ' + v.toFixed(1)).join(' ')); } });
+      console.log(S.label.padEnd(31) + who.padEnd(9) + f1(mean(Q, (x) => x.t), 4) + f1(pct(Q, (x) => x.t, 0.9), 6) + f1(100 * mean(L, (x) => x.lost), 7) + f1(100 * Math.max(...L.map((x) => x.blow)), 7) + f1(100 * W.length / L.length, 7) + f1(mean(L, (x) => x.off), 6, 2) + f1(Math.max(...L.map((x) => x.noctl)), 7, 2) + f1(100 * mean(L, (x) => x.walk), 6) + f1(100 * mean(L, (x) => x.wait), 6) + f1(mean(L, (x) => x.quiet), 6, 1) + '  ' + (PIECE === 2 ? `up ${Math.max(...L.map((x) => x.up))} behind ${f1(100 * mean(L, (x) => x.behind), 2)}% stunned ${f1(100 * mean(L, (x) => x.open), 2)}% · ` : '') + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k + ' ' + v.toFixed(1)).join(' ')); } });
   }
   if (MODE !== 'fights') for (const who of PLAYERS) { const L = res['chapter|' + who]; if (!L) continue; const at = {}; for (const x of L) for (const k in x.at) at[k] = (at[k] ?? 0) + x.at[k] / L.length;
     console.log(`CHAPTER ${who.padEnd(9)} deaths ${mean(L, (x) => x.deaths).toFixed(1)} (p10 ${pct(L, (x) => x.deaths, 0.1)}, median ${pct(L, (x) => x.deaths, 0.5)}, p90 ${pct(L, (x) => x.deaths, 0.9)}) · fighting ${(mean(L, (x) => x.t) / 60).toFixed(1)} min · draughts used ${mean(L, (x) => x.dr).toFixed(1)}, bought ${mean(L, (x) => x.bought).toFixed(1)} · silver at Rook ${[0, 1, 2].map((i) => mean(L.filter((x) => x.silver.length > i), (x) => x.silver[i]).toFixed(0)).join(' / ')}, left ${mean(L, (x) => x.coins).toFixed(0)} · heals ${mean(L, (x) => x.heal).toFixed(1)} · village begun again ${mean(L, (x) => x.restart ?? 0).toFixed(1)}\n   falls per fight: ${Object.entries(at).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · ') || 'none'}`); }

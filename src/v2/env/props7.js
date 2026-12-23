@@ -212,12 +212,12 @@ Object.assign(PROPS, {
   /** A clipped hedge of the house along z (or gone wild tonight): { len, w, h, old } from z on. Domes of leaf with a ragged skin; old = dark, thorny, bare in places, with roses */
   /** still water on the road with the moon in it: { rx, rz, c = the moon's colour } */
   moonpool(G, x, y, z, o = {}) {
-    const rx = o.rx ?? 60, rz = o.rz ?? 32, c = o.c ?? [1, 0.36, 0.3], n = 22, sd = o.seed ?? 3, R = (a) => 1 + 0.13 * Math.sin(2 * a + sd) + 0.08 * Math.sin(5 * a + sd * 2.1), at = (i, k) => { const a = (i % n) / n * 6.2832, r = R(a) * k; return [x + Math.cos(a) * r * rx, y + 1.9, z + Math.sin(a) * r * rz]; };
-    const sky = (p) => { const f = Math.max(0, Math.min(1, (p[2] - z) / rz * 0.5 + 0.5)); return [0.055 + 0.12 * f, 0.05 + 0.055 * f, 0.075 + 0.075 * f]; }, o1 = { emis: 0.55, vary: 0 };
-    for (let i = 0; i < n; i++) { const A = at(i, 1), B = at(i + 1, 1), C = at(i + 1, 0.5), D = at(i, 0.5), c0 = [x, y + 1.9, z]; G.quad4('white', A, B, C, D, UP, { ...o1, mul: [A, B, C, D].map(sky), keep: true }); G.tri('white', D, C, c0, UP, { ...o1, mul: [D, C, c0].map(sky) }); }
-    const mx = x + rx * 0.22, mz = z + rz * 0.12, r = rz * 0.34;   // the moon: a disc, and three broken strips of it towards him
-    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, b = (i + 1) / 10 * 6.2832; G.tri('white', [mx, y + 2.3, mz], [mx + Math.cos(a) * r * 1.25, y + 2.3, mz + Math.sin(a) * r], [mx + Math.cos(b) * r * 1.25, y + 2.3, mz + Math.sin(b) * r], UP, { tint: c, emis: 0.95, vary: 0 }); }
-    for (let k = 0; k < 3; k++) { const w = r * (1.1 - 0.25 * k), zz = mz - r * (1.35 + 0.42 * k), xx = mx + (hash(k, sd) - 0.5) * 6; G.quad4('white', [xx - w, y + 2.3, zz], [xx, y + 2.3, zz - 1.3], [xx + w, y + 2.3, zz], [xx, y + 2.3, zz + 1.3], UP, { tint: [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8], emis: 0.8, vary: 0 }); }
+    const rx = o.rx ?? 60, rz = o.rz ?? 32, c = o.c ?? [1, 0.36, 0.3], n = 22, sd = o.seed ?? 3, R = (a) => 1 + 0.2 * Math.sin(2 * a + sd) + 0.13 * Math.sin(3 * a + sd * 1.7) + 0.07 * Math.sin(7 * a + sd * 2.1), at = (i, k) => { const a = (i % n) / n * 6.2832, r = R(a) * k; return [x + Math.cos(a) * r * rx, y + 1.9, z + Math.sin(a) * r * rz]; };
+    const sky = (p) => { const f = Math.max(0, Math.min(1, (p[2] - z) / rz * 0.5 + 0.5)); return [0.17 + 0.2 * f, 0.15 + 0.11 * f, 0.19 + 0.14 * f]; }, rim = (p) => sky(p).map((v) => v * 0.55), o1 = { emis: 0.62, vary: 0 };
+    for (let i = 0; i < n; i++) { const A = at(i, 1), B = at(i + 1, 1), C = at(i + 1, 0.8), D = at(i, 0.8), c0 = [x, y + 1.9, z]; G.quad4('white', A, B, C, D, UP, { ...o1, mul: [rim(A), rim(B), sky(C), sky(D)], keep: true }); G.tri('white', D, C, c0, UP, { ...o1, mul: [D, C, c0].map(sky) }); }
+    const mx = x + rx * 0.3, mz = z + rz * 0.24, r = rz * 0.3;   // the moon: a disc, and three broken strips of it towards him
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, b = (i + 1) / 10 * 6.2832; G.tri('white', [mx, y + 2.3, mz], [mx + Math.cos(a) * r * 1.25, y + 2.3, mz + Math.sin(a) * r], [mx + Math.cos(b) * r * 1.25, y + 2.3, mz + Math.sin(b) * r], UP, { tint: c, emis: 0.62, vary: 0 }); }
+    for (let k = 0; k < 3; k++) { const w = r * (1.1 - 0.25 * k), zz = mz - r * (1.35 + 0.42 * k), xx = mx + (hash(k, sd) - 0.5) * 6; G.quad4('white', [xx - w, y + 2.3, zz], [xx, y + 2.3, zz - 1.3], [xx + w, y + 2.3, zz], [xx, y + 2.3, zz + 1.3], UP, { tint: [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8], emis: 0.6, vary: 0 }); }
   },
   gardenhedge(G, x, y, z, o = {}) {
     const L = o.len, w = o.w ?? 36, h = o.h ?? 74, old = o.old ?? WEAR.age === 'now', n = Math.round(L / 24), sd = o.seed ?? Math.round(x), LT = old ? [0.1, 0.1, 0.085] : [0.2, 0.31, 0.14], HT = old ? [0.36, 0.36, 0.42] : [0.62, 0.95, 0.6];
