@@ -63,6 +63,7 @@ add('whip_feel', 'page', 4, 900, () => ['node', T + 'whip_feel.mjs', '--out', S(
 add('smoke', 'page', 2, 900, ['node', 'tools/smoke.mjs']);
 add('p0_entry', 'page', 2, 900, ['node', T + 'p0_entry_check.mjs']);
 add('world_check', 'page', 2, 1800, ['node', T + 'world_check.mjs']);
+add('carried', 'page', 2, 1500, ['node', T + 'people_ground.mjs']);   // nobody sits on nothing (the owner, 12-24)
 add('gc_route', 'page', 2, 1500, () => ['node', T + 'game_check.mjs', '--only', 'route,troute', '--devices', 'fold_open,phone2', '--shots', S('gc_shots')]);
 add('gc_v1', 'page', 2, 900, () => ['node', T + 'game_check.mjs', '--only', 'v1,nogl,ctx,cycle', '--devices', 'fold_open', '--shots', S('gc_shots')]);
 add('gc_alloc', 'page', 4, 900, () => ['node', T + 'game_check.mjs', '--only', 'alloc', '--devices', 'fold_open', '--shots', S('gc_shots')]);
