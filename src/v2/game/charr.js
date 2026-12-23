@@ -12,7 +12,7 @@ const VS = (maxJ) => `
 attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUV; attribute vec4 aJ; attribute vec4 aW;
 uniform mat4 uVP; uniform mat4 uM; uniform vec4 uJ[${maxJ * 3}]; uniform vec3 uFog;
 uniform vec4 uLP[${NL}]; uniform vec4 uLC[${NL}];
-varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying vec3 vLit; varying float vHt;
+varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying vec3 vLit; varying vec2 vHt;
 void main() {
   vec4 p = vec4(aPos, 1.0); vec3 sp = vec3(0.0); vec3 sn = vec3(0.0);
   for (int k = 0; k < 4; k++) {
@@ -30,7 +30,7 @@ void main() {
     float a = max(0.0, 1.0 - q); a *= a;
     lit += uLC[i].rgb * (a * (0.16 + 1.0 * max(dot(n, d * inversesqrt(dot(d, d) + 1.0)), 0.0)));   // (LIGHT: 0.4 + 0.6 before - a spark or a spell lights the side it is on)
   }
-  vN = n; vWP = wp.xyz; vUV = aUV; vLit = lit; vHt = aPos.y;
+  vN = n; vWP = wp.xyz; vUV = aUV; vLit = lit; vHt = vec2(aPos.y, abs(aPos.x));
   vec4 c = uVP * wp;
   float f = clamp((c.w - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
   vFog = f * (2.0 - f) * uFog.z;
@@ -51,12 +51,16 @@ uniform vec2 uWh;                                         // how a body's near-w
 uniform float uKnee;                                      // LOOK2: where the highlight shoulder begins
 uniform vec4 uDis;                                        // dissolve 0..1, edge width, noise scale, seed
 uniform vec4 uDyA; uniform vec4 uDyB;                      // the dye of a body's grey wool (char3d/dyes.js): over the belt (rgb, height of the belt; 0 = no dye), under it and on the cap (rgb, height of the cap; under 0: no cap, and nothing dyed below that height)
-varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying vec3 vLit; varying float vHt;
+varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying vec3 vLit; varying vec2 vHt;
 void main() {
   vec4 t = texture2D(uTex, vUV);
   if (uDyA.w > 0.0) {   // DYE: what is grey - neither skin nor leather nor white linen - takes the colour, its folds stay
     float lo = min(t.r, min(t.g, t.b)), wool = (1.0 - smoothstep(0.26, 0.5, (max(t.r, max(t.g, t.b)) - lo) / max(lo, 0.05))) * (1.0 - smoothstep(0.62, 0.76, lo)) * smoothstep(0.08, 0.2, lo);
-    vec3 dy = mix(uDyB.rgb, uDyA.rgb, smoothstep(uDyA.w - 0.02, uDyA.w + 0.02, vHt) * (uDyB.w > 0.0 ? 1.0 - step(uDyB.w, vHt) : 1.0)); wool *= uDyB.w < 0.0 ? smoothstep(-0.02, 0.02, vHt + uDyB.w) * (1.0 - step(1.41, vHt)) : 1.0 - step(uDyB.w - 0.055, vHt) * step(vHt, uDyB.w);   // (never the face: its pale places are grey too)
+    float hi = vHt.x, ax = vHt.y, wm = step(uDyB.w, 0.0);   // height, distance from the middle line in the rest pose, 1 = the woman's body (no cap)
+    vec3 dy = mix(uDyB.rgb, uDyA.rgb, smoothstep(uDyA.w - 0.02, uDyA.w + 0.02, hi) * (1.0 - (1.0 - wm) * step(uDyB.w, hi)));
+    wool *= 1.0 - mix(step(ax, (hi - 1.33) * 0.5) * step(hi, uDyB.w), step(ax, 0.095) * step(1.265, hi), wm);          // the open neck, the scarf, the face: their pale places are grey too
+    wool *= 1.0 - step(mix(0.195, 0.163, wm), ax) * step(0.98, hi);                                                    // the sleeves are linen, also in the shade of their folds
+    wool *= mix(1.0, smoothstep(-0.02, 0.02, hi + uDyB.w) * (1.0 - step(1.41, hi)), wm);                               // her stockings, her head
     t.rgb = mix(t.rgb, dy * (dot(t.rgb, vec3(0.34)) * 2.1), wool);
   }
   float edge = 0.0;

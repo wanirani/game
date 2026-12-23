@@ -1,4 +1,5 @@
 # MEND2 PLACES-1 (log)
 21:10 started; read brief, critics, ossuary.js, geo.js.
 21:17 ossuary: vault (props4 vault), code-built coffins (307 tris) and bone heaps (1,038) in props3, corridor rows 78/60; ossuary_now 61.5k tris. ba_vault, ba_vault_past, ba_coffins.
-21:30 belltower (roost beam split, side windows raised, course clear of glass, hills+lit windows behind), kit: arch reveals closed, ironRail round, cracks thin (also wear.js crackUp, unowned)
+21:23 belltower (roost beam split, side windows raised, course clear of glass, hills+lit windows behind), kit: arch reveals closed, ironRail round, cracks thin (also wear.js crackUp, unowned)
+21:26 roofs: eave just under wall top (no strip through roofs, windows whole), washing lines clear of door/windows

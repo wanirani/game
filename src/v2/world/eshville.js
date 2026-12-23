@@ -65,9 +65,11 @@ export function eshville(era, flags = {}) {
     house({ hang: [{ type: 'washline', u: past ? 276 : 284, y: past ? 200 : 152, w: 150, n: past ? 4 : 1, seed: 4 }], x: 2080, z: 300, w: 380, h: now ? 280 : 250, style: 'stone', seed: 22, base: 7, lit: now ? 0.15 : 0.5, door: 190, doorOpt: now && flags.door_pulled ? { open: true } : {}, banner: past ? BLACK : BLUE, roofMat: past ? 'thatch' : undefined }),                                  // the house with the trapped villager
     house({ hang: [{ type: 'soot', u: 240, y: 116, w: 84, h: 120, dark: now ? 0.3 : 0.48 }], x: 2460, z: 300, w: 460, h: 250, style: 'rubble', seed: 23, base: 7, lit: 0.7, door: 120, shop: true, sign: { c: [0.3, 0.2, 0.16] }, roofMat: past ? 'thatch' : undefined, roofKit: { chimneys: [{ u: 330, t: 0.7, w: 44, h: 60 }] }, kit: { lower: 'fieldstone' } }),   // smithy
     house({ hang: [{ type: 'washline', u: 214, y: 146, w: 94, sag: 9, n: past ? 3 : 2, seed: 7 }], x: 2920, z: 300, w: 380, h: now ? 320 : 280, style: past ? 'plaster' : 'timber', seed: 24, base: 7, lit: now ? 0.3 : 0.6, faces: 'FR', roofMat: past ? 'thatch' : undefined, kit: { jettySides: 'F' } }));
+  const SHED = (x, w, faces) => ({ t: 'wall', x, z: 945, w, d: 45, h: 96, collideH: 300, mat: 'facade', kit: { style: 'rubble', lower: 'fieldstone', faces, coping: true } });
   add('east',
-    house({ x: 3300, z: 900, w: 360, h: 300, style: 'timber', seed: 31, lit: now ? 0.3 : 0.7, faces: 'FR', sconce: true, kit: { jettySides: 'F' } }),
-    house({ x: 4140, z: 900, w: 340, h: 320, style: 'stone', seed: 32, lit: now ? 0.25 : 0.6, faces: 'FLR', banner: past ? BLACK : RED }));
+    // MEND2: the two houses at the churchyard's mouth are half as deep, with a low shed behind each (same footprint for the feet): seen from before the church their high back ends stood right beside the camera as great blurs at the picture's edges
+    house({ x: 3300, z: 900, w: 360, h: 300, d: 45, style: 'timber', seed: 31, lit: now ? 0.3 : 0.7, faces: 'FR', sconce: true, roofH: 44, kit: { jettySides: 'F' } }), SHED(3300, 360, 'R'),
+    house({ x: 4140, z: 900, w: 340, h: 320, d: 45, style: 'stone', seed: 32, lit: now ? 0.25 : 0.6, faces: 'FLR', roofH: 44, banner: past ? BLACK : RED }), SHED(4140, 340, 'LR'));
   // ───────────── church + bell tower ─────────────
   // WORLD-LOOK: the church front is the same building in both nights, and more than its tint differs. 1697: whole and in use - every window lit, cloth swags
   // over the windows and the door, feast banners, wall lanterns, candles along the foot of the naves. Tonight: the nave windows dark and boarded up, cracks

@@ -8,3 +8,4 @@
 21:24 step 5 lock-on: TUNE.lockSeen 0.4 (sim.js _lock; off in play_seedrun.mjs), a locked ghost is drawn with 0.42 at least (index.js SEEN); seedrun 180 of 180 equal, play_rules_test 303 passed
 21:25 step 7 silhouette also behind foes taller than 118 (index.js _behind, _heroDraw), in and out over 0.15 s - pictures to come
 21:25 step 3 again: a deflected bolt has no ring of its own, its red light is half; the word is said once in 0.35 s
+21:27 step 7 looked at large: the bride and the queen (behind the queen he is dark blue, blue on her pale dress was not to be seen); pictures s/bride_0, s/queen_0

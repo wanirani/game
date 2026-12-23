@@ -102,7 +102,7 @@ export default class V2Game extends Scene {
     this.area = null; this.W = null; this.sim = null; this.fx = null; this.cr = null; this.cast = null; this.hud = createBuiltinHud();
     this.parts = new Parts(this); this.lights = new LightsLayer(this); this.still = new Stilled(this); this.night = new NightFx(this); this.glass = new Mirrors(this); this.brk = new Breakables(this); this._graceT = 0;   // BREAK: breakables + the coin count; _graceT = untouchable seconds after a save is restored
     this.people = new People(); this.anchors = new Anchors(); this.flags = new Set(); this.hidden = new Map(); this.lockOv = new Map(); this.storyFlag = null; this.worldFlags = {};
-    this._use = false; this._ringTap = false; this._heroHid = false; this._sil = new Float32Array(2); this._silM = null; this._parryT = -9.5; this._occ = new Float32Array(0); this._occN = 0; this._caps = { skill: false, bell: false }; this._offT = 0; this._go = null; this.fadeA = 0; this.fadeTo = 0; this._flagFn = (n) => this.flag(n); this._useFn = () => { this._use = true; }; this._skyKey = ''; this._peopleN = 0;
+    this._use = false; this._ringTap = false; this._heroHid = false; this._sil = new Float32Array(2); this._silM = null; this._silPale = false; this._parryT = -9.5; this._occ = new Float32Array(0); this._occN = 0; this._caps = { skill: false, bell: false }; this._offT = 0; this._go = null; this.fadeA = 0; this.fadeTo = 0; this._flagFn = (n) => this.flag(n); this._useFn = () => { this._use = true; }; this._skyKey = ''; this._peopleN = 0;
     this.heroA = null; this.actors = []; this.pool = new Map(); this._ERef = null;
     // STORY HOOK (storyhost.js): the plugged-in story, what each night remembers (fallen enemies, fired triggers), the crossing in progress and its veil
     this.host = null; this.nights = new Map(); this.xing = null; this.veil = '#000'; this._veilUnder = false; this._carry = null; this._armT = 0; this._holdT = 0; this._quiet = false; this._lastArea = ''; this._refused = false; this._reraise = false; this._hostErr = false;
@@ -1170,7 +1170,7 @@ export default class V2Game extends Scene {
       if (sp > 60 && !this._simSteps) { this.stride += sp * pdt; if (this.stride > 96) { this.stride = 0; this.bridge.speed = sp; this._fxp('move.step', h.x, h.y, h.z, ha.dx, ha.dz, 1, false); } } else this.stride = 60;
     }
     h._gy = groundAt(W, h.x, h.z, h.y + 20);
-    if (pdt > 0) { const S = this._sil, off = this.perf.tier === 'low' || (this.host !== null && (this.host.dir.k > 0 || this.host.st.busy)), was = S[0] > 0.5; this._heroHid = !off && (this._hidden(h) || this._behind(h, was)); S[0] = this._heroHid ? 1 : 0; S[1] = off ? 0 : Math.max(0, Math.min(1, S[1] + (this._heroHid ? pdt : -pdt) / 0.15)); }   // (never while a talk or a film holds the camera: a flat blue cut-out of him hung over the furniture beside the one who spoke)
+    if (pdt > 0) { const S = this._sil, off = this.perf.tier === 'low' || (this.host !== null && (this.host.dir.k > 0 || this.host.st.busy)), was = S[0] > 0.5; this._heroHid = !off && (this._behind(h, was) || this._hidden(h)); S[0] = this._heroHid ? 1 : 0; S[1] = off ? 0 : Math.max(0, Math.min(1, S[1] + (this._heroHid ? pdt : -pdt) / 0.15)); }   // (never while a talk or a film holds the camera: a flat blue cut-out of him hung over the furniture beside the one who spoke)
     // enemies
     const E = sim.enemies, L = this.actors;
     if (E !== this._ERef) {
@@ -1458,7 +1458,7 @@ export default class V2Game extends Scene {
         hid++; break;
       }
     }
-    return hid >= 2;
+    if (hid >= 2) this._silPale = false; return hid >= 2;
   }
   /** MEND2: does a foe taller than he (the bride 102, the queen 157) stand between the camera and him? two of three points of his body, each foe as an upright post; was = it was so a moment ago (then a little more has to clear: no flicker at the edge) */
   _behind(h, was) {
@@ -1469,7 +1469,7 @@ export default class V2Game extends Scene {
       const lx = ex - dx * t, lz = ez - dz * t, w = Math.max(e.r ?? 0, ac.height * 0.17) * (was ? 1.25 : 1); if (lx * lx + lz * lz > w * w) continue;
       const y0 = e.y + (KINDS[ac.kind]?.float ?? 0), y1 = y0 + ac.height * (was ? 1 : 0.94); let n = 0;
       for (let k = 0; k < 3; k++) { const y = c.py + (h.y + (k === 0 ? 14 : k === 1 ? 56 : 98) - c.py) * t; if (y > y0 && y < y1) n++; }
-      if (n >= 2) return true;
+      if (n >= 2) { this._silPale = ac.kind === 'banshee_queen'; return true; }
     }
     return false;
   }
@@ -1486,7 +1486,8 @@ export default class V2Game extends Scene {
     const ha = this.heroA, cr = this.cr;
     if (sil > 0) {   // the hero behind a wall, a gate post or a tall grave: the hidden part shows through as a faint cool silhouette (only on such frames: _hidden())
       const gl = this.glr.gl, o = ha.opt, t0 = o.tint[0], t1 = o.tint[1], t2 = o.tint[2], fl = o.flash;   // (reversed depth test against the world only: drawn before the hero's own body)
-      gl.depthFunc(gl.GREATER); o.solid = 1; o.alpha = 0.34 * sil; o.flash = 0; o.tint[0] = 0.36; o.tint[1] = 0.56; o.tint[2] = 1; o.rim = RIM_NONE;
+      gl.depthFunc(gl.GREATER); o.solid = 1; o.alpha = (this._silPale ? 0.5 : 0.34) * sil; o.flash = 0; o.tint[0] = 0.36; o.tint[1] = 0.56; o.tint[2] = 1; if (this._silPale) { o.tint[0] = 0.1; o.tint[1] = 0.17; o.tint[2] = 0.4; }   // (before the pale queen he is dark: pale blue on pale blue was not to be seen)
+      o.rim = RIM_NONE;
       cr.draw(ha.gpu, ha.rig.jm, HM, o);
       gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;
     }
