@@ -1,4 +1,4 @@
-# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 22:25 UTC   (git apply --3way on the base; new files are in it)
+# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 22:35 UTC   (git apply --3way on the base; new files are in it)
 diff --git a/docs/v2/GDD.md b/docs/v2/GDD.md
 index 8498800..0d0d44b 100644
 --- a/docs/v2/GDD.md
@@ -544,7 +544,7 @@ index 5cfaa68..626ffb2 100644
        if (dlg) {
          const w = Math.min(Wv - sf.l - sf.r - 40, 700), x0 = (Wv - w) / 2, hh = 112, y0 = Hv - sf.b - hh - 16;
 diff --git a/src/v2/game/index.js b/src/v2/game/index.js
-index c46af95..d7693c7 100644
+index c46af95..02cbe69 100644
 --- a/src/v2/game/index.js
 +++ b/src/v2/game/index.js
 @@ -45,6 +45,7 @@ import { Parts, planParts } from './parts.js';   // PIECE 2: gates, shutters, he
@@ -559,7 +559,7 @@ index c46af95..d7693c7 100644
  const SEEN = 0.58;   // MEND2: the least a locked-on ghost is drawn with (TUNE.lockSeen in the rules asks the same of a new target)
  const WORD = 'word';   // MEND2: a number that is a word (「거울이 지킨다」): ui/hud.js bakeNumber
  const HIDE_BTNS = ['sub', 'skill2', 'swap', 'mount', 'guard', 'lock', 'auto', 'maptog', 'bag'];   // v1 pad buttons with no meaning here (pause = leave, fullscreen stay). skill1 = the whip skill and ult = the bell stay: without them the old pad cannot ring the bell or use a whip ring (INTEGRATE-VERIFY)
-+const HIDE_ULT = HIDE_BTNS.filter((q) => q !== 'skill2');   // ULT: the old pad shows the great blow in the place of the second skill (named by padNames)
++const HIDE_ULT = HIDE_BTNS.filter((q) => q !== 'skill2');   // ULT: the old pad shows the great blow in the place of the second skill (named by padFaces)
  const DASH_TRAIL = RB({ mode: 1, life: 0.24, width: 58, col: [0.45, 0.8, 2.2, 0.5] });
  const WARN_COL = [1.5, 0.3, 0.14, 0.5], WARN_BREAK = [1.2, 0.24, 1.4, 0.5], WARN_AIR = [1.5, 0.6, 1.7, 0.7];   // attack warnings on the ground: red = can be guarded, violet = cannot; the ring in the air of a scream
  const CRACK_K = { L: 0.7, M: 1, H: 1.3, F: 1.6 };   // strength of the lash's crack by the move's strength (docs/v2/WHIP.md 7-3)
@@ -830,7 +830,7 @@ index c46af95..d7693c7 100644
        if (pass === 0) { if (this._sil[1] > 0.004 && this.perf.tier !== 'low') this._heroDraw(this._silM, this._sil[1]); if (this.still.list.length > 0) this.still.draw(cr, m); this.people.draw(this, cr, m, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }
      }
 diff --git a/src/v2/game/magic.js b/src/v2/game/magic.js
-index 16334c1..2f3f23d 100644
+index 16334c1..e957e2d 100644
 --- a/src/v2/game/magic.js
 +++ b/src/v2/game/magic.js
 @@ -131,10 +131,11 @@ export class Magic {
@@ -847,6 +847,15 @@ index 16334c1..2f3f23d 100644
    }
    /** SERA'S LANTERN: the light the rules have just put down (sim.lights) swells from her lantern - or, when she is not in this hall, from above the spot */
    lantern(x, y, z, dx, dz) {
+@@ -190,7 +191,7 @@ export class Magic {
+     if (!this.sc.fx) return false;
+     const k = e.kind, gy = e.gy ?? e.y;
+     if (beat === 0) {
+-      if (k === 'skeleton_mage') { const P = this._staff(e); this.play('death.mage.crystal', P[0], P[1], P[2], dx, dz, 1, e.x, gy, e.z); }
++      if (k === 'skeleton_mage' && !this.sc.ult.on) { /* (under the great blow nothing bursts red) */ const P = this._staff(e); this.play('death.mage.crystal', P[0], P[1], P[2], dx, dz, 1, e.x, gy, e.z); }
+       else if (k === 'gravekeeper_armor') this.play('death.armor.flame', e.x, gy, e.z, dx, dz, 1);
+       return false;   // (the bone burst of the blow itself stays the scene's)
+     }
 diff --git a/src/v2/game/people.js b/src/v2/game/people.js
 index 99b531b..6c89c71 100644
 --- a/src/v2/game/people.js
@@ -889,7 +898,7 @@ index cc1da2f..d07f93e 100644
      this.dir.tick(dt);   // STAGE
 diff --git a/src/v2/game/ultshow.js b/src/v2/game/ultshow.js
 new file mode 100644
-index 0000000..cf0c149
+index 0000000..91d973e
 --- /dev/null
 +++ b/src/v2/game/ultshow.js
 @@ -0,0 +1,211 @@
@@ -942,7 +951,7 @@ index 0000000..cf0c149
 +    this.x = 0.5; this.y = 0.5; this.z = 0.5; this.vx = 0.5; this.vz = 0.5;      // where he stood at the press; the way the camera looks (on the floor)
 +    this.mR = 130.5; this.mD = 150.5; this.top = 900.5;                          // the moon: how large it may be here, how far behind him; how high the place is
 +    this.camOn = false; this.N = { px: 0.5, py: 0.5, pz: 0.5, fx: 0.5, fy: 0.5, fz: 0.5 }; this.T = new Float64Array(6); this.cd = 0.6; this.cp = 0.15;
-+    this.dk = 0.001; this.tn = new Float32Array(3); this.wk = new Float32Array(9); this.wOn = false; this.rim = new Float32Array(4); this.rimH = new Float32Array(4); this.sx = 0.5; this.sz = 0.5; this.sy = 0.5; this.pet = 0.5; this.gat = 0.5; this.sent = 0; this.lastL = -1.5; this.bellAt = -9.5; this.bellN = 0; this.tone0 = null;
++    this.dk = 0.001; this.tn = new Float32Array(3); this.wk = new Float32Array(10); this.wOn = false; this.rim = new Float32Array(4); this.rimH = new Float32Array(4); this.sx = 0.5; this.sz = 0.5; this.sy = 0.5; this.pet = 0.5; this.gat = 0.5; this.sent = 0; this.lastL = -1.5; this.bellAt = -9.5; this.bellN = 0; this.tone0 = null;
 +    this.pos = { x: 0.5, y: 0.5, z: 0.5 };
 +  }
 +  /** with a new effect engine (an area, a tier, a context that came back) */
@@ -1067,7 +1076,7 @@ index 0000000..cf0c149
 +    const G = S.dial; G[0] = clamp((t - 0.05) / 0.45, 0, 1); G[1] = ss(0.02, 0.14, t) * (aft > 0 ? 1 - ss(0.05, 0.6, aft) : 1) * c; G[2] = pulse; G[3] = t; S.gx[1] = V[3] * 0.9;
 +    if (aft > 0) { const q = S.crack, ax = this.sx - x, az = this.sz - z; q[0] = ax * -this.vz + az * this.vx; q[1] = ax * this.vx + az * this.vz; q[2] = 60 + 300 * out3(aft / 0.22); q[3] = Math.exp(-aft * 4.2); S.gx[0] = (1 - ss(0.3, 1.2, aft)) * (0.72 + 0.28 * Math.exp(-aft * 3)) * c; } else S.gx[0] = 0;
 +    // the bell of light: it takes shape as the moon stands, swings, strikes at either end of its way, and goes up into the lances
-+    const B = S.bell, bk = S.bellK, gone = ss(A[2] + 0.1, A[2] + 0.42, t), H = this.mR >= 120 ? 108 : 94; B[0] = x + this.vx * 30; B[1] = y + this._bellY() + gone * 46; B[2] = z + this.vz * 30; B[3] = H * (0.86 + 0.14 * out3((t - 0.3) / 0.22)) * (1 + 0.035 * pulse); bk[0] = ss(0.3, 0.5, t) * (1 - gone) * c; bk[1] = pulse * 0.5; bk[2] = t;
++    const B = S.bell, bk = S.bellK, gone = ss(A[2] + 0.1, A[2] + 0.42, t), H = this.mR >= 120 ? 104 : 84; B[0] = x + this.vx * 30; B[1] = y + this._bellY() + gone * 46; B[2] = z + this.vz * 30; B[3] = H * (0.86 + 0.14 * out3((t - 0.3) / 0.22)) * (1 + 0.035 * pulse); bk[0] = ss(0.3, 0.5, t) * (1 - gone) * c; bk[1] = pulse * 0.5; bk[2] = t;
 +    const ph = (t - A[0]) / (A[1] - A[0]) * Math.PI, am = (0.30 + 0.16 * ss(A[0], A[2], t)) * ss(0.3, A[0], t); S.swing[0] = Math.cos(ph) * am; S.swing[1] = S.swing[0] + Math.cos(ph + 0.5) * am * 0.85;
 +    // the lash: turning slowly close to him, then three wide turns, then straight over his head and down
 +    const W = S.sheet[0]; W.on = false;
@@ -1086,8 +1095,8 @@ index 0000000..cf0c149
 +  tint(o) { const t = o.tint, s = this.tn, k = this.on ? this.dk * 0.75 : 0; s[0] = t[0]; s[1] = t[1]; s[2] = t[2]; if (k > 0) { t[0] *= 1 - 0.46 * k; t[1] *= 1 - 0.28 * k; t[2] *= 1 + 0.12 * k; } }
 +  untint(o) { const t = o.tint, s = this.tn; t[0] = s[0]; t[1] = s[1]; t[2] = s[2]; }
 +  /** the lash is moonlight while the great blow lasts: put on before the whip is drawn, taken off after */
-+  whip(wr, w) { if (!this.on) return; const k = ss(0.05, 0.35, this.t) * (1 - ss(TUNE.ult.slam + 0.5, TUNE.ult.slam + 1.2, this.t)) * (this.cut > 0 ? this.cut : 1), s = this.wk, T = wr.tone, C = wr.trailCol, G = w.glowCol; for (let i = 0; i < 3; i++) { s[i] = T[i]; s[3 + i] = C[i]; s[6 + i] = G[i]; T[i] += (W_TONE[i] - T[i]) * k; C[i] += (W_TRAIL[i] - C[i]) * k; G[i] += (W_GLOW[i] - G[i]) * k; } this.wOn = true; }
-+  unwhip(wr, w) { if (!this.wOn) return; this.wOn = false; const s = this.wk; for (let i = 0; i < 3; i++) { wr.tone[i] = s[i]; wr.trailCol[i] = s[3 + i]; w.glowCol[i] = s[6 + i]; } }
++  whip(wr, w) { if (!this.on) return; const k = ss(0.05, 0.35, this.t) * (1 - ss(TUNE.ult.slam + 0.5, TUNE.ult.slam + 1.2, this.t)) * (this.cut > 0 ? this.cut : 1), s = this.wk, T = wr.tone, C = wr.trailCol, G = w.glowCol; for (let i = 0; i < 3; i++) { s[i] = T[i]; s[3 + i] = C[i]; s[6 + i] = G[i]; T[i] += (W_TONE[i] - T[i]) * k; C[i] += (W_TRAIL[i] - C[i]) * k; G[i] += (W_GLOW[i] - G[i]) * k; } s[9] = wr.minPx; wr.minPx += (Math.max(3.4, this.sc.env.viewport[1] * 0.0052) - wr.minPx) * k; this.wOn = true; }
++  unwhip(wr, w) { if (!this.wOn) return; this.wOn = false; const s = this.wk; for (let i = 0; i < 3; i++) { wr.tone[i] = s[i]; wr.trailCol[i] = s[3 + i]; w.glowCol[i] = s[6 + i]; } wr.minPx = s[9]; }
 +  /** how much of their light the lamps and fires keep under the dark; who stands behind the moon is not seen before it */
 +  get lamps() { return this.on ? 1 - 0.72 * this.dk : 1; }
 +  behind(x, z) { return this.on && (x - this.x) * this.vx + (z - this.z) * this.vz > this.mD - 10 ? 1 - ss(0.2, 0.7, this.dk) : 1; }
@@ -1102,8 +1111,21 @@ index 0000000..cf0c149
 +    for (const k in LK) if (LK[k].sprite !== undefined) fx.particles.emit(LK[k], h.x + 50, h.y + 40, h.z, 0, 1, 0, 0.4, h.y);
 +  }
 +}
-+const W_TONE = [0.62, 0.76, 1.05], W_TRAIL = [0.95, 1.2, 1.75], W_GLOW = [0.62, 0.84, 1.4];
++const W_TONE = [1.05, 1.25, 1.65], W_TRAIL = [0.95, 1.2, 1.75], W_GLOW = [0.62, 0.84, 1.4];
 +const POOL = [0.55, 0.78, 1.45, 0.5], POOL2 = [1.2, 1.15, 1.1, 0.6];
+diff --git a/src/v2/play/bride.js b/src/v2/play/bride.js
+index 5913fbc..b919562 100644
+--- a/src/v2/play/bride.js
++++ b/src/v2/play/bride.js
+@@ -120,7 +120,7 @@ function begin(S, e, a) {
+ function strike(S, e, dt) {
+   const a = e.atk, h = S.hero, b = S.br, was = e.hitDone;
+   if (a.dance) danceOn(S, e, a, dt); else if (a.bloom) bloomOn(S, e, a);
+-  else if (a.pull && e.stateT < a.windup) { const dx = e.x - h.x, dz = e.z - h.z, d = Math.sqrt(dx * dx + dz * dz); if (d < a.pull.r && d > e.r + h.r + 12 && h.act !== 'hook') { S.qx = (dx / d) * a.pull.v * dt; S.qz = (dz / d) * a.pull.v * dt; S._mq(h); } }
++  else if (a.pull && e.stateT < a.windup) { const dx = e.x - h.x, dz = e.z - h.z, d = Math.sqrt(dx * dx + dz * dz); if (d < a.pull.r && d > e.r + h.r + 12 && h.act !== 'hook' && h.act !== 'ult') { S.qx = (dx / d) * a.pull.v * dt; S.qz = (dz / d) * a.pull.v * dt; S._mq(h); } }
+   S.runAttack(e, dt);
+   if (a.bind && e.phase === 'strike' && b.held === 0 && b.bindOff === 0) { b.held = 1; b.bindOff = 1; b.bindN = 0; b.bindK = 1; h.vx = h.vz = 0; h.move = null; h.dashT = 0; h.act = null; h.guard = false; S.dropPresses(); S.emit('bossBind', { id: e.kid }); }
+   if (a.id === 'lash' && !was && e.hitDone && h.parryOk >= TUNE.parryT - 1e-6 && e.stagger <= 0 && e.atk === a) {   // the parry: whip in whip
 diff --git a/src/v2/play/enemies.js b/src/v2/play/enemies.js
 index 8cbd8c2..0fa6533 100644
 --- a/src/v2/play/enemies.js
@@ -1162,7 +1184,7 @@ index bc7221f..8ec4d27 100644
  export { BREAK_KINDS, DROP_TABLE, PICK, WHAT, seedBreak, breakOne, breakSilent, spawnPickup } from './breakables.js';   // BREAK (docs/v2/PLAY_API.md 13)
  export { litCount, lightUp, putOut } from './lightables.js';   // PIECE 2 (docs/v2/PLAY_API.md 16): how many of a group are lit · light / put out one thing from outside (the story, a tool)
 diff --git a/src/v2/play/motion.js b/src/v2/play/motion.js
-index ec83387..ff2488c 100644
+index ec83387..ebdfb3d 100644
 --- a/src/v2/play/motion.js
 +++ b/src/v2/play/motion.js
 @@ -292,6 +292,7 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
@@ -1196,7 +1218,7 @@ index ec83387..ff2488c 100644
 +  }
 +  if (t < S - 0.24) { A.play('jump', PO(0.06, 0.02 + (t - S + 0.34) * 0.9)); return; }   // he sinks
 +  if (t < S - 0.15) { A.play('jump', PO(0.05, 0.12 + (t - S + 0.24) * 1.6)); return; }   // off the ground
-+  A.play('plunge', PO(0.05, t < S - 0.05 ? 0.10 + (t - S + 0.15) * 0.4 : t < S ? 0.14 + (t - S + 0.05) * 2.2 : Math.min(C.plunge ? C.plunge.duration - 0.03 : 0.9, 0.25 + Math.max(0, t - S - 0.05) * 1.25)));
++  A.play('plunge', PO(0.05, t < S - 0.05 ? 0.10 + (t - S + 0.15) * 0.4 : t < S ? 0.14 + (t - S + 0.05) * 3.2 : Math.min(C.plunge ? C.plunge.duration - 0.03 : 0.9, 0.36 + (t - S) * 0.9)));
 +}
 +
  /** 상태마다 몸이 땅에 어떻게 서는가 (char3d/body.js 에 묻는 값). reach · straight = 무릎을 펴는 정도, narrow = 두 발 사이, max = 발이 이만큼 처지면 한 발 옮긴다 */
@@ -1383,10 +1405,10 @@ index c35ad2f..48a2240 100644
    enemyPace: 1.2,                  // 적의 걷기 · 다가오기 빠르기 배수 (enemies.js 의 speed 에 곱한다). 예고(windup) 길이는 그대로 — 읽을 수 있어야 공정하다
 diff --git a/src/v2/play/ult.js b/src/v2/play/ult.js
 new file mode 100644
-index 0000000..6501b85
+index 0000000..50e8c2c
 --- /dev/null
 +++ b/src/v2/play/ult.js
-@@ -0,0 +1,169 @@
+@@ -0,0 +1,170 @@
 +// v2 play - THE BELL STRIKES, AND THE GREAT BLOW 「만월의 종」 (2026-12-24; docs/v2/PLAY_API.md 20). Rules only: it draws nothing and makes no sound.
 +//
 +//  A. THE BLOW OF THE BELL (TUNE.bellHit). The short ring is a ring that runs over the ground: sim.rb = { on, t, x, y, z, r } - r = its radius now = t x TUNE.bellV, up to TUNE.echoR. Whoever it reaches is struck on that tick.
@@ -1491,6 +1513,7 @@ index 0000000..6501b85
 +}
 +function start(S, h) {
 +  const U = S.U, T = TUNE.ult, E = S.enemies; clean2(U);
++  h.vx *= 0.3; h.vz *= 0.3;   // (a blow that was throwing him lets go of him)
 +  U.paid = h.reso; h.reso = 0; S.emit('reso', h, 0);
 +  if (h.charging) { h.charging = false; h.charge = 0; S.emit('charge', h, 'cancel', 0); }
 +  h.bufD = 0; h.bufDX = 0; h.bufDZ = 0; h.bufJ = 0; h.bufS = 0; h.bufSH = 0; h.sweepQ = false; h.sweepWin = 0; h.hurtT = 0; h.pullT = 0; h.parryOk = 0; h.blockT = 0; h.plungeLand = null; h.bellDown = false; h.bellWait = false; h.bellOk = false; h.atkHold = 0; h.landT = 0; h.hitIds.clear();
@@ -1570,7 +1593,7 @@ index 95a483b..fd5a409 100644
          if (pad.idAt(i) === 'pause') { R[TOP] = rd(cy + rr + px(12)); R[PX] = Math.floor(cx - rr - (8 + 2) / css - R[CB] / 2); R[PY] = rd(cy); }
          else if (cx > s.viewW * 0.5 && cy - rr - 10 / css < R[BOT]) R[BOT] = cy - rr - 10 / css;   // the highest button on that side: the cards end above it
 diff --git a/src/v2/ui/hud.js b/src/v2/ui/hud.js
-index 8663e4c..9502034 100644
+index 8663e4c..56e80be 100644
 --- a/src/v2/ui/hud.js
 +++ b/src/v2/ui/hud.js
 @@ -24,12 +24,12 @@ const NUM_SLOTS = 40, CALL_SLOTS = 10, TOAST_SLOTS = 3, PROMPT_SLOTS = 4;
@@ -1611,7 +1634,15 @@ index 8663e4c..9502034 100644
    function lessonTick(dt) {
      LS.t += dt;
      if (!LS.out) { if (LS.t > LS.max || (LS.t > LS.min && (LS.done || LS.next !== null))) LS.out = 1e-6; return; }
-@@ -415,6 +422,23 @@ export function createCanvasHud(game, opts = {}) {
+@@ -392,6 +399,7 @@ export function createCanvasHud(game, opts = {}) {
+     if (!stale(lessonP, LS.n * 2 + (LS.done ? 1 : 0), mode, Math.round(room))) return lessonP;
+     const ls = tsz(14.5, L.tmin + 2), ih = px(38), tx = 3 + px(11) + ih + px(11), maxW = room - tx - px(16); let ts = tsz(15, L.tmin + 2.5), lines = wrapLines(LS.text, maxW, ts, 600);
+     for (let i = 0; i < 6 && lines.length > 2; i++) { ts *= 0.94; lines = wrapLines(LS.text, maxW, ts, 600); }
++    if (lines.length === 2) for (let k = 0.94; k > 0.5 && measure(lines[1], ts, 600) < measure(lines[0], ts, 600) * 0.6; k -= 0.06) { const q = wrapLines(LS.text, maxW * k, ts, 600); if (q.length > 2) break; lines = q; }   // ULT: no single word left alone on the second line
+     let tw = LS.label ? measure(LS.label, ls, 800, FONTS.title) + px(30) : 0; for (const q of lines) tw = Math.max(tw, measure(q, ts, 600));
+     const lh = ts * 1.42, top = LS.label ? ls * 1.5 : 0, w = tx + tw + px(16), h = Math.max(ih + px(14), px(8) + top + lines.length * lh + px(8)), c = ctxOf(lessonP, w + 6, h + 8), iy = 3 + h / 2, ix = 3 + px(11) + ih / 2;
+     glassPanel(c, 3, 3, w, h, { cut: px(9), dense: 0.86, accent: 'gold' });
+@@ -415,6 +423,23 @@ export function createCanvasHud(game, opts = {}) {
      c.textBaseline = 'alphabetic'; return lessonP;
    }
  
@@ -1635,7 +1666,7 @@ index 8663e4c..9502034 100644
    // ───── events ─────
    function setBanner(kind, title, sub, auto) {   // auto = the test area's own 'done' banner (update below); a 'clear' banner asked through the API is the story's closing banner (MAGIC 6b, UI_API 10.10)
      banner.on = true; banner.kind = kind; banner.t = 0; banner.sub = sub ?? ''; banner.auto = auto === true;
-@@ -493,6 +517,8 @@ export function createCanvasHud(game, opts = {}) {
+@@ -493,6 +518,8 @@ export function createCanvasHud(game, opts = {}) {
      if (banner.on && !T.veil && !held) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
      if (LS.on && LS.action === 'lock' && !LS.done) { if (s.left > 0) LS.met = true; else if (LS.met) { LS.done = true; LS.met = false; } }   // the lesson 「다음 적」 is over when the fight is
      if (LS.on && !LS.hold && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt);
@@ -1644,7 +1675,7 @@ index 8663e4c..9502034 100644
      for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
      for (let i = 0; i < CALL_SLOTS; i++) { const o = calls[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
    }
-@@ -537,7 +563,7 @@ export function createCanvasHud(game, opts = {}) {
+@@ -537,7 +564,7 @@ export function createCanvasHud(game, opts = {}) {
        if (s.message2) { if (stale(msg2P, s.message2)) { const t = bakeText(String(s.message2), L.s, { size: tsz(13.5), weight: 500, fill: '#b3adc6' }, msg2P.t); msg2P.t = t; msg2P.c = t.c; msg2P.w = t.w; msg2P.h = t.h; } blit(ctx, msg2P, vw / 2 - msg2P.w / 2, vh / 2 + 12); }
        }
        // behind the loading screen: bake the static pieces now, so the first frame of play does not pay for them
@@ -1653,7 +1684,7 @@ index 8663e4c..9502034 100644
        return;
      }
      const mode = opts.forceMode ?? input?.mode ?? 'touch';
-@@ -610,7 +636,7 @@ export function createCanvasHud(game, opts = {}) {
+@@ -610,7 +637,7 @@ export function createCanvasHud(game, opts = {}) {
      const x0 = sf.l + px(10), y0 = sf.t + px(8);
      const which = (s.night ?? s.area?.era) === 'past' ? 'past' : 'now';
      if (!T.veil && T.dimB > 0) { const dp = bakeDim(); ctx.globalAlpha = 0.52 + 0.48 * T.bright;   // MEND2: always there, soft; full in the bright rooms
@@ -1662,7 +1693,7 @@ index 8663e4c..9502034 100644
      const bd = bakeBadge(which); if (!s.cross) blit(ctx, bd, x0, y0);   // (CROSSING: drawCross draws the badge while a crossing runs)
      // candles: one row up to eight; more stand on two altar tiers (the back tier is drawn first, half a step aside)
      const max = T.max, per = max > 8 ? Math.ceil(max / 2) : max, two = max > per, step = px(25), ch = px(43);
-@@ -634,7 +660,7 @@ export function createCanvasHud(game, opts = {}) {
+@@ -634,7 +661,7 @@ export function createCanvasHud(game, opts = {}) {
      }
      if (part > 0.02) { const gp = bakeGrow(part, cellH); blit(ctx, gp, cx0 + px(2) + cells * cstep - gp.w / 2, gy - cellH - 2); }   // PIECE 2: the rim of one more
      let rx = cx0 + (part > 0.02 ? cells + 1 : cells) * cstep + px(4);
@@ -1671,7 +1702,7 @@ index 8663e4c..9502034 100644
      if (s.section?.label && !T.veil) {   // the place name stays left of the boss bar (or of the screen centre) however long it is
        const secMax = (s.boss ? vw / 2 - bossW() / 2 + px(60) : vw * 0.5) - rx;   // (MEND2: it stands under the boss's bar, so its end may go a little way below it: no cut words)
        const sp = bakeSection(s.section.label, s.boss ? 0 : s.left ?? (s.section.id === 'yard' && !s.done ? (s.yardLeft | 0) : 0), secMax); blit(ctx, sp, rx - Math.round(px(9)), gy - cellH / 2 - sp.h / 2); keepOff(rx, gy - cellH / 2 - sp.h / 2, sp.t.w, sp.h);
-@@ -700,6 +726,7 @@ export function createCanvasHud(game, opts = {}) {
+@@ -700,6 +727,7 @@ export function createCanvasHud(game, opts = {}) {
        LS.w = lp.w * k; LS.h = lp.h * k; LS.x = vw / 2 - LS.w / 2; LS.y = vh - sf.b - low - LS.h + (LS.out ? 0 : (1 - a) * px(12));
        ctx.globalAlpha = a; ctx.drawImage(lp.c, LS.x, LS.y, LS.w, LS.h); ctx.globalAlpha = 1; keepOff(LS.x, LS.y, LS.w, LS.h);
      }
@@ -1679,7 +1710,7 @@ index 8663e4c..9502034 100644
      if (s.debug && s.debugLine) {
        if ((T.dbgN = (T.dbgN ?? 0) - 1) <= 0) { T.dbgN = 30; const t = bakeText(String(s.debugLine()), L.s, { size: 11, weight: 500, fill: 'rgba(225,228,245,0.7)', lw: 2 }, dbgP.t); dbgP.t = t; dbgP.c = t.c; dbgP.w = t.w; dbgP.h = t.h; }
        blit(ctx, dbgP, vw / 2 - dbgP.w / 2, vh - sf.b - dbgP.h + 2);
-@@ -732,7 +759,7 @@ export function createCanvasHud(game, opts = {}) {
+@@ -732,7 +760,7 @@ export function createCanvasHud(game, opts = {}) {
    }
  
    return {
@@ -1688,7 +1719,7 @@ index 8663e4c..9502034 100644
      draw,
      /** POLISH: the pause panel or one of its screens is up (index.js says so before every update and draw) - the banner is not drawn and its clock stands */
      veil(on) { T.veil = !!on; },
-@@ -752,8 +779,8 @@ export function createCanvasHud(game, opts = {}) {
+@@ -752,8 +780,8 @@ export function createCanvasHud(game, opts = {}) {
      },
      promptRects() { const o = []; for (let k = 0; k < taps.n; k++) o.push({ action: taps.ref[k]?.action, x: taps.rect[k * 4], y: taps.rect[k * 4 + 1], w: taps.rect[k * 4 + 2], h: taps.rect[k * 4 + 3] }); return o; },
      layout: L, px, tsz,
@@ -2345,6 +2376,18 @@ index bb4517b..a4cbd06 100644
          await down('attack'); await down('bell'); await step(2); await ev(() => { window.__v2.scene.sim.hurtHero(7, -1, 0, {}); }); const h1 = (await step(2))[1]; await mash(8); await T.upAll(); const a1 = (await step(60))[59];
          await ev(() => { const s = window.__v2.scene.sim; s.hero.ifr = 0; s.hurtHero(500, -1, 0, {}); }); const d1 = (await step(2))[1]; await mash(40); await T.upAll(); const S = await step(200); const e = S[S.length - 1];
          B.hurtDeath = { hurtAnim: h1.anim, afterHurt: a1.anim, deadAnim: d1.anim, dead: d1.dead, end: e.anim, hp: e.hp, endDead: e.dead }; (h1.hurtT > 0 && d1.dead && !e.dead && e.hp > 0 && rest(e) ? ok : fail)(`${dev} buttons mashed through hurt and through death: hurt → ${h1.anim} then ${a1.anim} · death → ${d1.anim} · afterwards ${e.anim} hp ${e.hp} dead ${e.dead}`); await ev(() => window.__pv.clear()); }
+diff --git a/tools/v2/screens_check.mjs b/tools/v2/screens_check.mjs
+index 5e12d8f..1c06076 100644
+--- a/tools/v2/screens_check.mjs
++++ b/tools/v2/screens_check.mjs
+@@ -47,6 +47,7 @@ if (want('node')) {
+     for (const q of B) M.seen(q); M.opened(); const o = JSON.parse(JSON.stringify(M.out()));
+     const st2 = createStory(STORY, { warn: () => {} }); st2.load(saveOf(33).story); const M2 = createModel({ STORY, st: st2, coins: () => 0, setCoins() {}, area: () => null, reso: () => null, fillReso() {} }); M2.load(o);
+     ok('rows that have been on screen stay read through the save (save.scr.read), the chip stays down', M2.unread() === 0 && M2.chip === false && o.read.length === 3, JSON.stringify(o));
++    { const M3 = createModel({ STORY, st: st2, coins: () => 0, setCoins() {}, area: () => null, reso: () => null, fillReso() {} }); const u0 = !('burst' in o) && M2.burst === false; M2.burst = true; const o3 = JSON.parse(JSON.stringify(M2.out())); M3.load(o3); const keeps = M3.burst === true; M3.load(o); ok('the lesson of the great blow: an old save has not seen it, one that has keeps it, a game loaded over it asks again', u0 && o3.burst === true && keeps && M3.burst === false); M2.burst = false; }   // ULT
+     M2.wrote(); ok('the chronicle step raises the chip again', M2.chip === true);
+     const bag = M.bag(); ok('the bag (033): story things and things that are used up are two lists', bag.story.map((q) => q.id).join(' ') === 'valkrein_knot wolfram_notice key_silver order_slip' && bag.use.map((q) => q.id).join(' ') === 'lotte_bread' && bag.story.every((q) => q.icon && q.name && q.desc), bag.story.map((q) => q.id + '/' + q.icon).join(' ') + ' | ' + bag.use.map((q) => q.id).join(' ')); }
+   { const { M } = mk(50); const r = M.book().find((q) => q.id === 'nameless_graves'); ok('both names carved, the stones not yet seen tonight (050): a half', !!r && r.kind === 'half', kinds(M)); }
 diff --git a/tools/v2/story_check.mjs b/tools/v2/story_check.mjs
 index ab4cfab..06be3dd 100644
 --- a/tools/v2/story_check.mjs
@@ -2448,6 +2491,45 @@ index c59ba20..a9aa58f 100644
      if (view === 'many' || view === 'night') { S.candles = { lit: 11.5, max: 16 }; S.resonance = { value: 5, cells: 5 }; S.night = 'past'; S.area = { id: 'eshville_past', name: '에슈빌', era: 'past' }; S.moon = { phase: 1 }; }
      if (view === 'kb' || view === 'padk' || view === 'play') S.prompts = [{ action: 'interact', label: '종을 살핀다' }, { action: 'skill1', label: '채찍 걸기' }, { action: 'interact', label: '문을 연다', x: vw() * 0.5, y: 0, z: vh() * 0.44 }];
      if (view === 'dialog') hud.showDialog({ speaker: '엘리제', portrait: 'elise', text: '종이 울리면 그 밤으로 건너가요. 돌아올 길은 종소리가 닿는 데까지예요.\n촛불을 아끼세요, 사냥꾼. 밤은 길고 우리는 아직 첫 종도 울리지 못했어요.', onDone() { log.push(['dialog', 'done']); } });
+diff --git a/tools/v2/ult_places.mjs b/tools/v2/ult_places.mjs
+new file mode 100644
+index 0000000..a8d6880
+--- /dev/null
++++ b/tools/v2/ult_places.mjs
+@@ -0,0 +1,33 @@
++// THE GREAT BLOW AND THE BELL IN EVERY PLACE (node, no page): in each real area, beside every enemy that stands there, the hero gives the great blow (even seeds) and then the short bell (odd seeds: the bell alone), the enemies awake and coming at him.
++//   node tools/v2/ult_places.mjs [--seeds 2]     exit 1 when: it does not end by itself, somebody dies before the slam, he is moved or hurt in it, a body rests in a solid or falls out of the world after it, a number is not finite
++// Counted beside it: whom it reached, who stood within reach and was not (behind a wall: --verbose 1 names them).
++import { loadPropsNode } from './world_node.mjs';
++const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, SEEDS = +arg('seeds', 2), VERB = !!arg('verbose', 0), ONLY = arg('area', '');
++loadPropsNode();
++const { AREAS } = await import('../../src/v2/world/index.js'), { compileEnv } = await import('../../src/v2/env/build.js'), { Sim, TUNE } = await import('../../src/v2/play/index.js');
++TUNE.ownHitstop = false; const DT = 1 / 60; let s0 = 1; Math.random = () => { s0 = (s0 * 1664525 + 1013904223) >>> 0; return s0 / 4294967296; };
++const FL = [{}, { p2_open: true, whip_left: true, whip_tempered: true, gate_held: true, bridge_bell: true, thorn_court: true, met_agnes: true, sera_convent: true, shutter_n: true, shutter_s: true, lantern_left: true, prop_stone: true, lantern_found: true, candles_lit: true, stilled_freed: true }];
++const bad = [], tot = { places: 0, reached: 0, fell: 0, kept: 0, near: 0, bell: 0, bellPx: 0 };
++const inside = (W, o, r) => { for (const b of W.boxes) if (b.solid && !b.walk && o.x > b.x0 - r && o.x < b.x1 + r && o.z > b.z0 - r && o.z < b.z1 + r && o.y + 40 > b.y0 && o.y + 24 < b.y1) return b; return null; };
++for (const id of Object.keys(AREAS)) { if (ONLY && id !== ONLY) continue; for (let f = 0; f < 2; f++) {
++  let A; try { A = await AREAS[id](FL[f]); } catch (e) { if (f === 0) console.log(id, 'not built:', e.message); continue; } if (f && !/rosehill|convent|eshville|graveyard/.test(id)) continue; const W0 = compileEnv(A.stage), n0 = { ...tot }; if (!A.stage.spawns?.length) continue;
++  const spots = A.stage.spawns; for (let k = 0; k < spots.length; k++) for (let sd = 0; sd < SEEDS; sd++) {
++    s0 = 977 * (k + 1) + 31 * sd + 7; const log = [], q = spots[k]; let slam = false, early = 0;
++    const W = { ...W0, boxes: W0.boxes.map((b) => ({ ...b })), start: { x: q.x, z: q.z, y: q.y ?? 0 }, spawns: spots, sprites: [], hookPoints: [], breakables: (A.breakables ?? []).map((b) => ({ ...b })) };
++    const sim = new Sim(W, { event: (n, ...a) => { log.push([n, ...a]); if (n === 'ult' && a[1] === 'slam') slam = true; if (n === 'kill' && !slam && sim.U.on) early++; } }), h = sim.hero; let ok = false;
++    for (let t = 0; t < 40 && !ok; t++) { const a = Math.random() * 6.283, r = 70 + Math.random() * 160; sim.qx = q.x + Math.cos(a) * r; sim.qz = q.z + Math.sin(a) * r; sim.qy = (q.y ?? 0) + 40; sim._gq(); if (sim.g > -100 && Math.abs(sim.g - (q.y ?? 0)) < 160 && !inside(W, { x: sim.qx, y: sim.g, z: sim.qz }, 16)) { h.x = sim.qx; h.z = sim.qz; h.y = sim.g; h.vy = 0; ok = true; } }
++    if (!ok) continue; tot.places++; const where = `${id}/${q.group ?? q.kind}#${k}.${sd} at ${h.x.toFixed(0)},${h.z.toFixed(0)},y${h.y.toFixed(0)}`, say = (m) => bad.push(where + ': ' + m);
++    for (const e of sim.enemies) if (Math.hypot(e.x - h.x, e.z - h.z) < 700 && !e.wave) sim.wake(e); for (let i = 0; i < 20 + sd * 40; i++) sim.update(DT, {}); if (h.dead) continue;
++    if (sd % 2 === 0) {
++    h.hp = h.hpMax; h.reso = h.resoMax; let i = 0; while (!sim.U.on && i++ < 90) { h.reso = h.resoMax; sim.update(DT, { ult: i % 12 === 1 }); } if (!sim.U.on) { say(`did not begin in 1.5 s (act ${h.act}, ground ${h.onGround}, dead ${h.dead})`); continue; }
++    const p = [h.x, h.y, h.z], hp = h.hp, E = sim.U.E.slice(), was = sim.enemies.filter((e) => e.active && !e.dead && e.state !== 'dead' && !e.hid && !e.buried && Math.hypot(e.x - h.x, e.z - h.z) < 460 && Math.abs(e.y - h.y) < 120); tot.near += was.length; tot.reached += E.length; if (VERB) for (const e of was) if (!E.includes(e)) console.log('  not reached', where, e.kind, e.x.toFixed(0), e.z.toFixed(0), e.y.toFixed(0));
++    let t = 0; while (sim.U.on && t < 4) { sim.update(DT, {}); t += DT; } if (sim.U.on || Math.abs(t - TUNE.ult.T) > 0.1) say(`ended after ${t.toFixed(2)} s`); if (early) say(early + ' died before the slam'); if (Math.hypot(h.x - p[0], h.z - p[2]) > 14 || Math.abs(h.y - p[1]) > 12) say(`moved ${Math.hypot(h.x - p[0], h.z - p[2]).toFixed(0)} px, y ${(h.y - p[1]).toFixed(0)}`); if (h.hp < hp) say('hurt in it');
++    tot.fell += E.filter((e) => e.dead || e.state === 'dead').length; tot.kept += E.filter((e) => !e.dead && e.state !== 'dead').length;
++    }
++    h.ifr = 99; h.bellCd = 0; const n1 = log.length, at = new Map(); for (const e of sim.enemies) at.set(e, [e.x, e.z]); for (let j = 0; j < 90; j++) sim.update(DT, { bell: j === 0 }); for (const l of log.slice(n1)) if (l[0] === 'hit' && l[3].id === 'bell') { tot.bell++; }
++    for (const e of sim.enemies) { if (![e.x, e.y, e.z].every(Number.isFinite)) say(e.kind + ' is nowhere'); if (e.dead || e.state === 'dead' || !e.active || e.def.fly || e.def.floats || e.hid) continue; if (e.y < h.y - 700) say(`${e.kind} fell out (y ${e.y.toFixed(0)})`); const b = inside(W, e, -6); if (b) say(`${e.kind} rests in a solid at ${e.x.toFixed(0)},${e.z.toFixed(0)}`); }
++    if (![h.x, h.y, h.z].every(Number.isFinite)) say('he is nowhere');
++  }
++  console.log(`${id}${f ? ' (piece 2)' : ''}: ${tot.places - n0.places} places · in reach ${tot.near - n0.near}, struck ${tot.reached - n0.reached}, fell ${tot.fell - n0.fell}, stood ${tot.kept - n0.kept} · bell struck ${tot.bell - n0.bell}`);
++} }
++console.log(`${tot.places} places · in reach ${tot.near}, struck ${tot.reached} · fell ${tot.fell}, stood ${tot.kept} · bell struck ${tot.bell}`); for (const b of bad.slice(0, 40)) console.log('BAD ' + b); console.log(bad.length ? `FAIL ${bad.length}` : 'OK'); process.exit(bad.length ? 1 : 0);
 diff --git a/tools/v2/ult_strips.mjs b/tools/v2/ult_strips.mjs
 new file mode 100644
 index 0000000..c86b2e8
