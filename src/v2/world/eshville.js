@@ -122,7 +122,7 @@ export function eshville(era, flags = {}) {
     { t: 'prop', mesh: 'anvil', x: 2823, z: 279, h: 66, solid: 28, solidZ: 20, solidH: 52, old: now, weeds: false });                    // and the next house; the anvil stands before the lit shop window (x 2840)
   add('east', { t: 'prop', mesh: 'trough', x: 3327, z: 600, h: 44, rot: -Math.PI / 2, solid: 27, solidZ: 67, solidH: 36, old: now },   // the horse trough of the square, along its west wall
     { t: 'prop', mesh: 'bench', x: 4681, z: 590, h: 70, rot: Math.PI / 2, solid: 19, solidZ: 49, solidH: 40, old: now });               // a bench against the east wall, its north end under the wall lantern (z 640)
-  if (past) add('street', { t: 'prop', mesh: 'huntertable', x: 1886, z: 258, h: 45, solid: 38, solidZ: 16, solidH: 45, code: true, light: { r: 170, i: 0.9, y: 60, c: [1, 0.74, 0.42] } });   // VERIFY3: the hunters' table beside the tavern door (its three bowls and the empty chair are what ev_table speaks of)
+  if (past) add('street', { t: 'prop', mesh: 'huntertable', x: 1932, z: 258, h: 45, solid: 38, solidZ: 16, solidH: 45, code: true, light: { r: 170, i: 0.9, y: 60, c: [1, 0.74, 0.42] } });   // VERIFY3: the hunters' table beside the tavern door (its three bowls and the empty chair are what ev_table speaks of; x 1840 to 1880 before it stays free: only there the door's own line is nearer than Edmund)
   if (past) add('out', { t: 'prop', mesh: 'woodpile', x: 1232, z: 277, h: 54, solid: 42, solidZ: 22, solidH: 46 });                   // 1697: the stone house's winter wood under its wall lantern, between the door (x 1152) and the plague post; tonight the wreck burns there
 
   // ───────────── era dressing ─────────────
@@ -236,7 +236,7 @@ function breakables(now) {
     put('urn', 3478, 1420); put('urn', 4322, 1500);   // offering urns on the church terrace (STORY, 11-19: the east one stood at 4322, 1420 - on tonight's place of Elise beside the bell; it stands where 1697 has it now)
   } else {
     put('jar', 212, 266); put('pot', 250, 270); put('barrel', 536, 262, { rot: 0.3 }); put('jar', 585, 266); put('jar', 940, 268); put('crate', 1392, 262, { rot: 0.12 });   // outskirts: the harvest road
-    put('barrel', 1632, 254); put('jar', 1676, 260); put('jar', 1946, 260); put('pot', 1986, 258); put('urn', 1966, 226); put('barrel', 2420, 254); put('pot', 2376, 258); put('jar', 2992, 260); put('pot', 2954, 258);   // street: the tavern side, the jars that were sacks, the smithy side
+    put('barrel', 1632, 254); put('jar', 1676, 260); put('jar', 2052, 260); put('pot', 2014, 258); put('urn', 1966, 226); put('barrel', 2420, 254); put('pot', 2376, 258); put('jar', 2992, 260); put('pot', 2954, 258);   // street: the tavern side, the jars that were sacks, the smithy side
     put('jar', 3340, 846); put('barrel', 3390, 852, { rot: 0.5 }); put('jar', 4160, 858); put('pot', 4200, 862); put('crate', 4400, 856, { rot: 0.2 }); put('pot', 4664, 470);   // the square: the market stalls' wares
     put('urn', 3478, 1420); put('urn', 4322, 1500);
   }

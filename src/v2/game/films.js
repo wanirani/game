@@ -97,7 +97,7 @@ export const FILMS = {
   // the hunters' table before the little tavern: the lit window, then the three bowls and the empty chair (the narrator's line lies over this one)
   table: () => [
     [1.4, [1790, 150, -40], [1812, 142, 0], [1880, 70, 280], [1884, 66, 280]],
-    [2.8, [1806, 116, 100], [1826, 106, 126], [1889, 44, 250], [1891, 44, 248]],
+    [2.8, [1852, 116, 100], [1872, 106, 126], [1935, 44, 250], [1937, 44, 248]],
   ],
   // the inn, and its lit window
   'inn_window:3.6': () => [

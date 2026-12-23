@@ -3,13 +3,17 @@
  "server": "059c3459-8a16-4f9a-84d0-008cf204d39d (Higgsfield MCP)",
  "cap_credits": 360,
  "balance_before": 4882.83,
- "credits": 130,
+ "credits": 193.5,
  "uploads": {
   "KAEL_APOSE": "4d830e27-c0e1-45ca-8d48-02a32f411e30",
   "nun_or.glb": "5f67c5e3-e740-4544-86c5-0a0ab208c4c7",
   "mirror_maid_or.glb": "d8a0fdb9-36b9-427f-93c6-5c16873e1ce2",
   "elsebeth_or.glb": "cff9cfd1-00c7-4760-883e-97a76ec2d513",
-  "agnes_or.glb": "1bbec183-9217-4f72-ae1f-adbb7f63ce4f"
+  "agnes_or.glb": "1bbec183-9217-4f72-ae1f-adbb7f63ce4f",
+  "KAEL_BUST": "c4db5e8f-79fb-4c7b-8319-5b2c4e960523",
+  "nun_young_or.glb": "05b0562c-c382-4407-b236-d63c52f2d7d8",
+  "camilla_or.glb": "4c66b3f9-cb3e-4223-96d9-c4bc660b6cf7",
+  "elsebeth_old_or.glb": "8e0bbc64-949c-40c4-96b6-a71f3d3a3062"
  },
  "note": "프롬프트는 docs/v2/piece2/gen_requests.json 의 것에서 나이만 어른으로 고쳤다(신부 스물다섯쯤, 막내 수녀 스물쯤, 카밀라 서른쯤, 거울 시녀는 '어른 여자'). 옷은 목까지 닫힌 옷",
  "jobs": [
@@ -283,6 +287,227 @@
    },
    "ref": "agnes_or.glb",
    "job_id": "6348724d-149e-4f71-891a-a0530c5179c9",
+   "credits": 8
+  },
+  {
+   "char": "w_thorn_whip",
+   "step": "design_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "bf65db22-3d55-482e-a3d9-0137b460bd2e",
+   "credits": 0.5
+  },
+  {
+   "char": "w_gold_cup",
+   "step": "design_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "5c591b72-0fdd-43d0-9592-d36b6f4fb06d",
+   "credits": 0.5
+  },
+  {
+   "char": "w_lantern_staff",
+   "step": "design_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "77e75f27-4611-4c17-afb3-a85ab9faaf51",
+   "credits": 0.5
+  },
+  {
+   "char": "agnes",
+   "step": "bust_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": "design + KAEL_BUST",
+   "job_id": "1f57a231-0dfb-4c39-9c0d-f1b1dd28bfbe",
+   "credits": 0.5
+  },
+  {
+   "char": "elsebeth",
+   "step": "bust_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": "design + KAEL_BUST",
+   "job_id": "7605d475-463c-46e3-8a09-c61a9581ee6b",
+   "credits": 0.5
+  },
+  {
+   "char": "elsebeth_old",
+   "step": "bust_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": "design + KAEL_BUST",
+   "job_id": "bf974f43-a0af-4794-bbda-66ecffdee3dc",
+   "credits": 0.5
+  },
+  {
+   "char": "camilla",
+   "step": "bust_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": "design v2 + KAEL_BUST",
+   "job_id": "20e294a1-af00-4de6-8a57-c2bbcf98f39f",
+   "credits": 0.5
+  },
+  {
+   "char": "elsebeth",
+   "step": "rig+clip2",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 1.72,
+    "enable_animation": true,
+    "animation_action_id": 136,
+    "animation": "mage_soell_cast_7"
+   },
+   "ref": "elsebeth_or.glb",
+   "job_id": "5a7cb973-a185-494f-86e8-ffb702aa7744",
+   "credits": 8
+  },
+  {
+   "char": "elsebeth",
+   "step": "rig+clip3",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 1.72,
+    "enable_animation": true,
+    "animation_action_id": 135,
+    "animation": "mage_soell_cast_6"
+   },
+   "ref": "elsebeth_or.glb",
+   "job_id": "285b6ac8-427f-4600-b0ef-e335972c432b",
+   "credits": 8
+  },
+  {
+   "char": "w_thorn_whip",
+   "step": "model_std",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 3000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "texture_alignment": "original_image"
+   },
+   "ref": "design bf65db22",
+   "job_id": "d83769bf-b8a2-4ae4-ba6f-01a21a5a86ea",
+   "credits": 9
+  },
+  {
+   "char": "w_gold_cup",
+   "step": "model_std",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 2500,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "texture_alignment": "original_image"
+   },
+   "ref": "design 5c591b72",
+   "job_id": "a3c90983-f298-47dd-8975-9cdb8f849545",
+   "credits": 9
+  },
+  {
+   "char": "w_lantern_staff",
+   "step": "model_std",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 4000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "texture_alignment": "original_image"
+   },
+   "ref": "design 77e75f27",
+   "job_id": "aba3e182-20ef-4e66-8fcc-6e86a4081cde",
+   "credits": 9
+  },
+  {
+   "char": "agnes",
+   "step": "bust_warm",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": "edit of 1f57a231",
+   "job_id": "0ca332f2-2c73-4ae1-8baf-959bb35fcc0b",
+   "credits": 0.5
+  },
+  {
+   "char": "sera",
+   "step": "bust_brave",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": "edit of 8da981d5",
+   "job_id": "2f3b38c5-dd09-4a5a-b930-c93c85254828",
+   "credits": 0.5
+  },
+  {
+   "char": "nun_young",
+   "step": "rig+clip",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 1.52,
+    "enable_animation": true,
+    "animation_action_id": 343,
+    "animation": "Sit_and_Drink"
+   },
+   "ref": "nun_young_or.glb",
+   "job_id": "b5b22af7-9970-4441-a48f-36106a616555",
+   "credits": 8
+  },
+  {
+   "char": "camilla",
+   "step": "rig+clip",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 1.68,
+    "enable_animation": true,
+    "animation_action_id": 341,
+    "animation": "Walk_Slowly_and_Look_Around"
+   },
+   "ref": "camilla_or.glb",
+   "job_id": "8fb3540b-cccc-4040-b4a7-252091612d91",
    "credits": 8
   }
  ]
