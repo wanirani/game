@@ -58,7 +58,7 @@ export class Ambience {
     if (this.eng !== e) {
       this._drop(); this.eng = e; const c = e.ctx; this.out = c.createGain(); this.out.gain.value = 0; this.out.connect(e.sfxG);
       this.bank = new V2Bank(BED_DIR); this.bank.ctx = c; this.bank.rate = this.bank.lazyRate = c.sampleRate > BED_RATE ? BED_RATE : 0; this.bank.index(); this.def = null; this.mode = '';
-      feel.tap('bell.toll', () => { this.bellT = 1; }); feel.sound.ground = (p) => this.ground.at(p);
+      feel.tap('bell.toll', () => { this.bellT = 1; }); feel.sound.ground = this.reads = (p) => this.ground.at(p);
     }
     return !!this.bank.ix;
   }
@@ -97,7 +97,7 @@ export class Ambience {
   release() {
     const e = this.eng; try { this._drop(); } catch { /* no audio */ }
     if (e) { try { const t = e.ctx.currentTime; for (const g of [e.musicIn, e.musicRev]) if (g) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(1, t, 0.1); } } catch { /* closed */ } feel.tap('bell.toll', null); }
-    if (feel.sound.ground) feel.sound.ground = null;
+    if (e && feel.sound.ground === this.reads) feel.sound.ground = null;   // (only its own: the picture behind the title is let go after the game has begun)
     this.bank = null; this.eng = null; this.area = null; this.def = null; this.places.length = 0; this.dead = true;
   }
   // ── the area ──

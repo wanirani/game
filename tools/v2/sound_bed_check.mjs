@@ -4,6 +4,7 @@
 //             loop's start against the sound before its end)
 //   --areas   the live game in a headless browser: stands him at places of each area; which voices sound, their levels, LUFS of bed / music on the real graph, 200 Hz phone figure
 //   --steps   what really sounds while he walks and while enemies come: the events by ground, the others' steps, who is heard before he is seen
+//   --title   the first screen (no bed), into the game, back to the first screen: nothing doubled, nothing left
 //   --states  dialogue, pause, a big fight, the great bell, the kneel, a crossing, a door, leaving to the title: levels follow and nothing is left behind
 //   --save    a chapter save (tools/v2/chapter_audit.mjs saves/*_ev_boss_driven.json) with --queen: her tune when she wakes again tonight, the kneel, after she is sent
 //   (no option = all). Levels are measured with WebAudio analysers behind K-weighting; they say how loud, not how it feels: that is for ears. Exit 1 when a check fails.
@@ -15,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), argv = process.argv.slice(2), has = (k) => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const OUT = opt('out', '/tmp/claude-0/v3d/ambience'), all = !has('files') && !has('areas') && !has('states') && !has('queen') && !has('steps'); fs.mkdirSync(OUT, { recursive: true });
+const OUT = opt('out', '/tmp/claude-0/v3d/ambience'), all = !has('files') && !has('areas') && !has('states') && !has('queen') && !has('steps') && !has('title'); fs.mkdirSync(OUT, { recursive: true });
 let bad = 0, n = 0; const ok = (c, t) => { n++; console.log((c ? 'ok   ' : 'FAIL ') + t); if (!c) bad++; };
 const DIR = path.join(root, 'assets/v2/audio/bed'), ix = JSON.parse(fs.readFileSync(path.join(DIR, 'index.json'), 'utf8'));
 const { BEDS, LEVELS, sealLoop } = await import(path.join(root, 'src/v2/game/ambience.js')).catch((e) => { console.log('(node cannot load the module: ' + String(e.message).slice(0, 100) + ')'); return {}; });
@@ -32,7 +33,7 @@ if (has('files') || all) {
     const jump = Math.abs(x[a] - x[b - 1]); ok(b + W < x.length && jump <= mx * 1.02 + 1e-4 && e / s < 0.5, `seam ${name.padEnd(11)} ${d.loop[1]} s: step over the seam ${db(jump).toFixed(0)} dB, largest inside ${db(mx).toFixed(0)} dB; both ends alike to ${(10 * Math.log10(e / s)).toFixed(0)} dB`);
   }
 }
-if (!(has('areas') || has('states') || has('queen') || has('steps') || all)) { console.log(`${n - bad}/${n}`); process.exit(bad ? 1 : 0); }
+if (!(has('areas') || has('states') || has('queen') || has('steps') || has('title') || all)) { console.log(`${n - bad}/${n}`); process.exit(bad ? 1 : 0); }
 
 const { chromium } = await import('playwright-core'), { start } = await import('../serve.mjs'), { m4aToWav } = await import('../audio/m4a_route.mjs'), { contextOptions } = await import('../qa/lib/viewports.mjs');
 const port = 9700 + Math.floor(Math.random() * 200), srv = await start(port), errors = [];
@@ -41,6 +42,14 @@ const ctx = await browser.newContext({ ...contextOptions('fold_open') }), page =
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 200))); page.on('console', (m) => { if (/ambience:/.test(m.text())) errors.push(m.text().slice(0, 300)); });
 await page.addInitScript((sv) => { window.__BN_AUDIO_CODECS = ['m4a']; if (sv) try { localStorage.setItem('bn.v2.save', sv); } catch { /* no storage */ } }, opt('save', '') ? JSON.stringify(((f) => f.save ?? f)(JSON.parse(fs.readFileSync(opt('save', ''), 'utf8')))) : '');
 await page.route(/\/assets\/(audio|v2\/audio)\/.+\.m4a(\?.*)?$/, (r) => { const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname)); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ status: 200, contentType: 'audio/wav', body: m4aToWav(f).wav }); });
+if (has('title')) {   // alone: it opens the game by the first screen
+  await page.goto(`http://localhost:${port}/index.html?scene=v2title&v2res=0.4`); await page.waitForFunction(() => window.__game?.top, null, { timeout: 60000 }); await page.waitForTimeout(5000); await page.keyboard.press('Shift'); await page.mouse.click(12, 400); await page.waitForTimeout(5000);
+  const st = () => page.evaluate(async () => { const { audio } = await import('/src/core/audio.js'), { feel } = await import('/src/v2/feel/index.js'), t = window.__game.top, L = Object.values(t).find((v) => v && v.amb) ?? null, a = t.amb ?? L?.amb ?? null; return { top: t.id ?? t.constructor.name, amb: a ? [!!a.out, a.info().voices, a.mode] : null, music: audio.eng ? +audio.eng.musicIn.gain.value.toFixed(2) : null, want: audio.want?.id ?? audio.want ?? null, ground: !!feel.sound.ground, old: window.__old ? [window.__old.out === null, window.__old.bed.length + window.__old.near.length + window.__old.once.length] : null }; });
+  let q = await st(); ok(q.music === 1 && !q.ground && !(q.amb && (q.amb[0] || q.amb[1])), 'the first screen has no bed: ' + JSON.stringify(q));
+  await page.evaluate(() => window.__game.top.leave('v2g', {}, true)); await page.waitForFunction(() => window.__game.top.amb && window.__game.top.ready && window.__game.top.amb.bed.length, null, { timeout: 45000 }).catch(() => {}); await page.waitForTimeout(3000);
+  q = await st(); ok(q.amb && q.amb[0] && q.amb[1] >= 1 && q.ground, 'in the game: ' + JSON.stringify(q)); await page.evaluate(() => { window.__old = window.__game.top.amb; window.__game.top._leave(); }); await page.waitForTimeout(8000);
+  q = await st(); ok(q.old && q.old[0] && q.old[1] === 0 && q.music === 1 && !q.ground, 'back at the first screen: ' + JSON.stringify(q)); ok(errors.length === 0, 'no errors ' + errors.slice(0, 3).join(' | ')); console.log(`${n - bad}/${n}`); await browser.close(); srv?.close?.(); process.exit(bad ? 1 : 0);
+}
 await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=0.4`);
 await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 180000 });
 await page.mouse.click(300, 300); await page.keyboard.press('Shift');

@@ -395,6 +395,8 @@ export function createCanvasHud(game, opts = {}) {
   const OB = new Float64Array(4 * 24), HB = new Float64Array(4), BP = new Float64Array(5); let OBN = 0; BP[0] = -1; BP[2] = 1; BP[3] = 1;   // BP: its y, the clock of the last frame, its scale, its share of alpha, the place it goes to
   function keepOff(x, y, w, h) { if (OBN < 24) { const i = OBN++ * 4; OB[i] = x; OB[i + 1] = y; OB[i + 2] = x + w; OB[i + 3] = y + h; } }
   function clash(x0, x1, y, h, g, hero) { let hit = 0; if (hero && HB[0] < x1 && HB[2] > x0) hit = Math.max(0, Math.min(HB[3], y + h / 2) - Math.max(HB[1], y - h / 2)); for (let i = 0; i < OBN; i++) { const q = i * 4; if (OB[q] >= x1 || OB[q + 2] <= x0) continue; const o = Math.min(OB[q + 3] + g, y + h / 2) - Math.max(OB[q + 1] - g, y - h / 2); if (o > hit) hit = o; } return hit; }
+  /** a number or a called word that would rise into the standing banner stays under it (y = the middle of the word) */
+  function offBanner(x, y, w, h) { return banner.on && !T.veil && BP[3] > 0.05 && banner.t > 0.05 && x + w / 2 > BR.x && x - w / 2 < BR.x + BR.w && y + h / 2 > BR.y && y - h / 2 < BR.y + BR.h ? BR.y + BR.h + h / 2 + 2 : y; }
   function placeBanner(vw, vh, sf, want) {
     const g = px(5), dt = clamp(T.t - BP[1], 0, 0.1), fresh = BP[0] < 0 || T.t - BP[1] > 0.25 || banner.t < 0.05; BP[1] = T.t;
     let y = want, k = 1;
@@ -456,12 +458,12 @@ export function createCanvasHud(game, opts = {}) {
       if (slot.str !== n.str || slot.color !== n.color || slot.big !== !!n.big || slot.ep !== L.epoch) bakeNumber(slot, n);
       s.project(n.x, n.y + n.t * 70, n.z, P); if (P.w <= 1) continue;
       const nk = clamp(880 / P.w, 0.6, 1.5);
-      drawPop(ctx, slot, P.x + (((i * 53) % 5) - 2) * 11 * nk, P.y, nk, n.t, 0.8, i);   // quick hits on one enemy fan out sideways instead of stacking on one spot
+      { const nx = P.x + (((i * 53) % 5) - 2) * 11 * nk; drawPop(ctx, slot, nx, offBanner(nx, P.y, slot.w * nk, slot.h * nk), nk, n.t, 0.8, i); }   // quick hits on one enemy fan out sideways instead of stacking on one spot
     }
     for (let i = 0; i < CALL_SLOTS; i++) {
       const o = calls[i]; if (!o.on) continue;
       s.project(o.x, o.y + o.t * 46, o.z, P); if (P.w <= 1) continue;
-      drawPop(ctx, o, P.x, P.y, clamp(880 / P.w, 0.7, 1.4), o.t, o.dur, i + 3);
+      const ck = clamp(880 / P.w, 0.7, 1.4); drawPop(ctx, o, P.x, offBanner(P.x, P.y, o.w * ck, o.h * ck), ck, o.t, o.dur, i + 3);
     }
     ctx.globalAlpha = 1;
 
@@ -506,7 +508,7 @@ export function createCanvasHud(game, opts = {}) {
     }
     let rx = cx0 + cells * cstep + px(4);
     if (s.moon) { const mp = bakeMoon(s.moon.phase ?? 0); blit(ctx, mp, rx, gy - cellH / 2 - mp.h / 2); rx += mp.w + px(4); }
-    if (s.section?.label) {   // the place name stays left of the boss bar (or of the screen centre) however long it is
+    if (s.section?.label && !T.veil) {   // the place name stays left of the boss bar (or of the screen centre) however long it is
       const secMax = (s.boss ? vw / 2 - bossW() / 2 - px(6) : vw * 0.5) - rx;
       const sp = bakeSection(s.section.label, s.left ?? (s.section.id === 'yard' && !s.done ? (s.yardLeft | 0) : 0), secMax); blit(ctx, sp, rx - Math.round(px(9)), gy - cellH / 2 - sp.h / 2); keepOff(rx, gy - cellH / 2 - sp.h / 2, sp.t.w, sp.h);
     }
