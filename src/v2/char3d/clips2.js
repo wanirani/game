@@ -110,9 +110,12 @@ const SISTER = {
 // Agnes carries her lantern low at her side; the right hand rests on the belt. She has packed since noon and cannot let a thing lie crooked: while she speaks she pulls a cuff straight, then sets something before her square with the edge of her hand.
 const AG0 = { spine: [0, 0, 0], spine2: [-1, 0, 0], neck: [0, 0, 0], head: [1, 0, 0], L: [0.09, 1.075, 0.21], R: [-0.085, 1.045, 0.225] };
 const G = (t, o = {}, stop = false) => V(t, { ...AG0, ...o }, stop), HOLD = { L: [0.3, 1.13, 0.27], poleL: [0.9, -0.8, -0.5], handL: [0, 0, 0], R: [-0.14, 1.07, 0.2], handR: [0, 40, 0] };
+const SIT = { spine: [15, 0, 0], spine2: [5, -6, 0], neck: [0, -8, 0], head: [0, -22, 0], L: [0.13, 0.83, 0.33], R: [-0.1, 0.83, 0.36], handL: [0, -30, 0], handR: [0, 30, 0] };
 const LEADER = {
   idle: { base: 'idle', dur: 5, keys: [G(0), G(1.2, { head: [0, 12, 0] }), G(2.6, { head: [2, 10, 0], spine2: [0, 2, 0] }), G(3.6, { head: [0, -9, 0] }), G(5)] },
   lantern_look: { base: 'idle', dur: 6, keys: [G(0, HOLD), G(1.5, { ...HOLD, L: [0.3, 1.14, 0.27], head: [1, 10, 0] }), G(3.4, { ...HOLD, L: [0.3, 1.125, 0.275], head: [3, -8, 0], spine2: [0, -2, 0] }), G(6, HOLD)] },
+  // at the hunters' table (chapter 1): straight on the bench, both hands on the board beside her bowl; she listens to the two men at the door on her right
+  sit_idle: { base: 'sit_idle', dur: 5.2, keys: [G(0, SIT), G(1.5, { ...SIT, head: [-2, -30, 0] }), G(2.8, { ...SIT, head: [9, -6, 0], neck: [4, 0, 0] }), G(3.8, { ...SIT, head: [-1, -26, 0] }), G(5.2, SIT)] },
   talk1: { base: 'idle', dur: 4.4, keys: [G(0), G(0.7, { L: [0.13, 1.12, 0.31], handL: [0, -30, 0], R: [-0.0, 1.135, 0.27], handR: [0, 50, 0], head: [12, 8, 0] }), G(1.2, { L: [0.15, 1.13, 0.32], handL: [0, -30, 0], R: [-0.045, 1.125, 0.26], handR: [0, 50, 0], head: [12, 8, 0] }), G(1.8, { L: [0.05, 1.07, 0.26], R: [-0.16, 1.1, 0.36], handR: [-10, 0, -30], head: [2, -4, 0] }), G(2.6, { R: [-0.18, 1.08, 0.38], handR: [-10, 0, -30], head: [3, -4, 0] }), G(3.5), G(4.4)] },
   talk2: { base: 'idle', dur: 4, keys: [G(0), G(0.6, { R: [-0.17, 1.06, 0.44], handR: [0, 0, 0], head: [10, -10, 0], spine: [5, 0, 0] }), G(1.05, { R: [-0.06, 1.05, 0.46], handR: [0, 20, 0], head: [10, -4, 0], spine: [5, 4, 0] }), G(1.6, { R: [-0.06, 1.05, 0.45], handR: [0, 20, 0], head: [0, 0, 0], spine: [2, 2, 0] }), G(2.5, { head: [1, 3, 0] }), G(4)] },
 };
@@ -134,7 +137,7 @@ export function bodyClips(id, rig, model, lib = null) {
   const out = {}, T = TABLE[id];
   for (const a of model.anims ?? []) if (a.extras) { const c = clipFromAnim(rig, a, { name: a.name, loop: !!a.extras.loop, rootRel: !a.extras.loop }); c.meta = { ...a.extras }; c.events = []; c.own = true; out[a.name] = c; }
   if (out.sit_drink && !out.sit_idle) out.sit_idle = out.sit_drink;   // (the youngest sits with her bowl: a row's pose 'sit')
-  if (T) for (const k in T) { const c = T[k].base ? (lib ? under(rig, k, lib[T[k].base], T[k]) : null) : pose2clip(rig, k, T[k]); if (c) out[k] = c; }
+  if (T) for (const k in T) { const c = T[k].base ? (lib ? under(rig, k, T[k].base === k && out[k] ? out[k] : lib[T[k].base], T[k]) : null) : pose2clip(rig, k, T[k]); if (c) out[k] = c; }
   if (T) { const P = new CPose(); P.clear(); applyPose(rig, P); }
   return out;
 }

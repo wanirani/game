@@ -24,7 +24,7 @@ const { BEDS, LEVELS, sealLoop } = await import(path.join(root, 'src/v2/game/amb
 if (has('files') || all) {
   let bytes = 0; const db = (x) => 20 * Math.log10(Math.max(1e-9, x));
   for (const [id, f] of Object.entries(ix.files)) { const b = fs.readFileSync(path.join(DIR, id + '.m4a')); bytes += b.length; if (crypto.createHash('sha1').update(b).digest('hex').slice(0, 8) !== f.m4a) ok(false, `hash of ${id}`); if (f.dpk > -0.95) ok(false, `peak of ${id} ${f.dpk} dBFS`); }
-  ok(bytes < 900 * 1024, `bed files ${Object.keys(ix.files).length}, ${(bytes / 1024).toFixed(0)} KB (< 900)`);
+  ok(bytes < 1000 * 1024, `bed files ${Object.keys(ix.files).length}, ${(bytes / 1024).toFixed(0)} KB (< 1000: chapter 2 brought twelve)`);
   if (BEDS) for (const [a, D] of Object.entries(BEDS)) for (const l of [...D.loops, ...D.once.filter((o) => o[1] === 'b')]) if (!ix.sfx[l[0]]) ok(false, `${a} asks for ${l[0]}, not in the index`);
   for (const [name, d] of Object.entries(ix.sfx)) if (d.loop) {
     const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', path.join(DIR, d.f[0] + '.m4a'), '-ac', '1', '-f', 'f32le', 'pipe:1'], { maxBuffer: 1 << 28 }), x = new Float32Array(new Uint8Array(raw).buffer), R = ix.rate;

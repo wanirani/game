@@ -16,7 +16,7 @@ export const SPEC = {
   nun: { from: 'nun', geo: 'nun.geo', tex: 'nun.webp', clips: [{ as: 'sit_idle', cut: [1, 6.2], loop: 0.6, fps: 10 }] },
   nun_old: { from: 'nun', geo: 'nun_old.geo', tex: 'nun_old.webp', clips: [] },   // round 3: the second woman among the sisters (cast2_habit.py)
   ghost_nun: { from: 'nun', tex: 'ghost_nun.webp', sew: 'ghost_nun', clips: [] },
-  agnes: { from: 'agnes', geo: 'agnes.geo', tex: 'agnes.webp', clips: [{ as: 'pack', cut: [0.4, 8.9], fps: 14, loop: 0.5 }] },
+  agnes: { from: 'agnes', geo: 'agnes.geo', tex: 'agnes.webp', clips: [{ as: 'pack', cut: [0.4, 8.9], fps: 14, loop: 0.5 }, { f: 'nun', as: 'sit_idle', cut: [1, 6.2], loop: 0.6, fps: 10 }] },
   mirror_maid: { from: 'mirror_maid', tex: 'mirror_maid.webp', clips: [] },
   elsebeth: { from: 'elsebeth_lash', clips: [] },   // (her dance, her lash, her cup: clips2.js. The three bought motions turn half way and back and swing her legs)
   nun_young: { from: 'nun_young', geo: 'nun_young.geo', tex: 'nun_young.webp', clips: [{ as: 'sit_drink', cut: [0.5, 9.5], fps: 12, loop: 0.6 }] },
