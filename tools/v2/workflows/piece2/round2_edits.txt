@@ -1,0 +1,16 @@
+EDITS ASKED FOR IN ROUND 1 (collected by the main session from the three reports; check each place, it may already stand; do yours in your first 20 minutes and write DONE in your log)
+ENGINE
+ - game/index.js `_chars`: after `const ac = L[i], e = ac.e, ...;` add `if (e.hid) continue;` (enemies of a later wave now show as faint standing bodies), and `clamp(e.alpha, 0.12, 1)` becomes `clamp(e.alpha, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1)`. Leave e.hid out of shadows, plates and the target button too.
+ - game/area.js after the lists line: `W.flags = flags ? { ...flags } : {};` and `W.candlesHold = !!flags?.lantern_found;`. Without W.flags every wind blows and a hedge opened earlier stands shut again.
+ - the api of the story (STORY's report, "ENGINE MUST"): caller(id), callLevel(n), playAs(id, done); host.cans.playAs / .armour; after every new Sim and flag change host.growth() and host.called(); lightClear / stilledClear again after a load; boss.phase {boss: 'elsebeth', phase: 'kneel'|'sent'}; tables only from host.STORY.
+ - game/index.js about 456: the plain gradient is painted over every sky without a tint: `else {` -> `if (!im && !W.sky.dark) {`. It changes chapter 1's ossuary: look before and after; if chapter 1 looks worse, leave it and say so.
+ - play events carry ONE plain object: hand on that object. The amber rim = sim.callTarget(), once a frame.
+CONVENT-A
+ - world/index.js, the st.spawns map: also hand on `well`, `left`, `after`, `behind`, `daze` (LANTERN's report has the line). The maid of court_well needs `well: [x, z]`.
+ - THE CHAPEL'S CANDLES: LANTERN measured 35 s for seven candles 170 apart and 81 s at 230 apart; the aim is 60 s: about 200 apart, every candle within 340 of a stand. This replaces "about 170" in your brief.
+ - cloister: one nun and one soldier more as wave 2 (24 s instead of 19, aim 28). court_well, chapel_door and the bats are short too: more by place and by how they come than by number.
+ - spawns mark_altar, mark_table, mark_mirror, mark_anchor; ids reliquary, anchor_bell; every trigger and hot spot of STORY's list "THE WORLD OWES" (story_check --piece 2 --strict prints what is still missing).
+BRIDE
+ - someone must wake the group `bride`: the story does not. Agree with ENGINE through the logs who does it (chapter.js, at bride.enter, is the natural place).
+ - door_guard is too hard as measured on a plain floor (beginner wins 50 %, usual 38 % at 보통; red 33 %): find out why (two maids at once?) and bring the usual player to 80 % or more without making it shorter than 24 s.
+EVERYBODY: run tools/v2/play_seedrun.mjs --against after any change in src/v2/play. A drawn icon is still owed for stone_block, wood_block, lantern (ui/icons.js; UI does it in round 4).
