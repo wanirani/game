@@ -12,7 +12,7 @@ import { STONES } from './stones.js';
 import { WEAR } from './wear.js';
 
 /** which floor lies over which where they meet: stones end, earth covers */
-export const HARD = { flags: 5, slabs: 4.6, moss: 4.5, trimstone: 5, cobble: 4, cobble2: 4, planks: 3.4, cellar: 3, cobworn: 2, soil: 1, dirt: 1 };
+export const HARD = { flags: 5, slabs: 4.6, moss: 4.5, trimstone: 5, cobble: 4, cobble2: 4, planks: 3.4, cellar: 3, cobworn: 2, soil: 1, dirt: 1, sod: 1 };
 const UP = [0, 1, 0];
 const area2 = (P) => { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return a; };
 /** keep the part of a polygon [[x, z]] inside a rectangle */

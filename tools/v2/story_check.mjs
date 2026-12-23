@@ -6,6 +6,10 @@
 //   node tools/v2/story_check.mjs                 # everything; exit 0 = clean
 //   node tools/v2/story_check.mjs --dir src/v2/data   # after the main session moved the folder
 //   node tools/v2/story_check.mjs --sync-flags    # rewrite the set / read lists of flags.js, then check
+//   node tools/v2/story_check.mjs --piece 2       # chapter 2 too (docs/v2/PIECE2.md): the same checks on makeStory(2), then chapter 2 walked in Node (story_walk2.mjs) with and
+//                                                 # without Sera played, the ways off the route and the flag walk. What the areas do not have yet is a list of its own ("the world owes"),
+//                                                 # with --strict an error. --stray = only name the ways off the route one by one. --walks n = how many wanderers (300)
+// Without --piece the story is chapter 1's, and must be equal to tools/v2/fixtures/story_piece1.json, letter by letter.
 // Writes /tmp/claude-0/v2/story/transcript.txt · transcript_bridge.txt · script_owner.md · font_new_chars.txt · report.json
 
 import fs from 'node:fs';
@@ -13,16 +17,19 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { MINUTES, ROUTE_A, ROUTE_B, NOISE } from './story_route.mjs';
+import { Walk, routes, strays, wander } from './story_walk2.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const argv = process.argv.slice(2);
 const argOf = (n, d) => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 const DIR = path.resolve(ROOT, argOf('--dir', 'src/v2/data'));
-const OUT = argOf('--out', '/tmp/claude-0/v2/story');
+const PIECE = Number(argOf('--piece', '1')), P2 = PIECE >= 2, STRICT = argv.includes('--strict');
+const OUT = argOf('--out', P2 ? '/tmp/claude-0/v2/story_p2' : '/tmp/claude-0/v2/story');
 fs.mkdirSync(OUT, { recursive: true });
 
 const errors = [], warnings = [], info = [];
 const err = (m) => errors.push(m), warn = (m) => warnings.push(m), note = (m) => info.push(m);
+const owed = new Map(), isP2 = (who) => P2 && /ev4_|p2\./.test(who), owe = (area, what) => { if (STRICT) { err(`the world owes ${area}: ${what}`); return; } if (!owed.has(area)) owed.set(area, new Set()); owed.get(area).add(what); };
 
 // ───────────────────────── 1. the folder itself ─────────────────────────
 const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.js')).sort();
@@ -59,7 +66,8 @@ for (const f of files) {
 }
 
 const mod = await import(pathToFileURL(path.join(DIR, 'index.js')).href);
-const S = mod.STORY, createStory = mod.createStory;
+const S = mod.makeStory(PIECE), createStory = mod.createStory, P2_AREAS = Object.keys(mod.makeStory(2).TEXT.areas).filter((a) => !mod.makeStory(1).TEXT.areas[a]);
+if (!P2) { const F = path.join(ROOT, 'tools/v2/fixtures/story_piece1.json'); if (fs.existsSync(F) && JSON.stringify(S, null, 1) + '\n' !== fs.readFileSync(F, 'utf8')) err('the story of piece 1 is not the one of tools/v2/fixtures/story_piece1.json any more (chapter 1 stays letter for letter; a wanted change: node tools/v2/fixtures/story_piece1_dump.mjs > that file)'); if (mod.PIECE === 1 && mod.STORY !== S) err('STORY is not makeStory(PIECE)'); }
 if (!S || typeof createStory !== 'function') { console.error('index.js must export STORY and createStory'); process.exit(1); }
 const { PEOPLE, DIALOGS, EVENTS, ITEMS, OBJECTIVES, CHRONICLE, FLAGS, TEXT } = S;
 const SHOP = S.SHOP || {};   // SCREENS (11-19): keepers' goods (DATA_FORMAT 7b)
@@ -72,20 +80,20 @@ const world = { areas: {}, ids: [] };
   const quiet = console.warn; console.warn = () => {};
   try {
     const w = await import(pathToFileURL(path.join(ROOT, 'src/v2/world/index.js')).href);
-    world.ids = Object.keys(w.AREAS);
-    for (const id of world.ids) { try { world.areas[id] = await w.AREAS[id](); } catch (e) { warn(`world area ${id} failed to load: ${e.message}`); } }
+    world.ids = Object.keys(w.AREAS).filter((id) => P2 || !P2_AREAS.includes(id));
+    for (const id of world.ids) { try { world.areas[id] = await w.AREAS[id](P2 ? { flags: { p2_open: true, sera_joined: true } } : undefined); if (P2) for (const flags of [{}, { p2_open: true, bridge_bell: true, gate_held: true, sera_convent: true }]) (world.more ??= []).push([id, await w.AREAS[id]({ flags })]); } catch (e) { warn(`world area ${id} failed to load: ${e.message}`); } }
   } catch (e) { warn('src/v2/world/index.js could not be imported: ' + e.message); }
   console.warn = quiet;
 }
 const built = (id) => !!world.areas[id];
 const hooks = { trigger: new Map(), interact: new Map(), exits: new Map(), groups: new Map(), talk: new Map(), actors: new Map(), when: new Map(), music: new Set() };
 const add = (map, k, v) => { if (!map.has(k)) map.set(k, []); map.get(k).push(v); };
-for (const [aid, a] of Object.entries(world.areas)) {
+for (const [aid, a] of [...Object.entries(world.areas), ...(world.more ?? [])]) {
   for (const t of a.triggers || []) { add(hooks.trigger, t.event, { area: aid, id: t.id, data: t.data }); if (t.wake) add(hooks.groups, t.wake, aid); }
   for (const t of a.interact || []) add(hooks.interact, t.event, { area: aid, id: t.id, data: t.data, locked: t.locked });
   for (const t of a.exits || []) add(hooks.exits, t.id, { area: aid, to: t.to, locked: t.locked });
   for (const t of a.enemies || []) if (t.group) add(hooks.groups, t.group, aid);
-  for (const t of a.actors || []) { add(hooks.talk, t.talk, { area: aid, id: t.id }); add(hooks.actors, aid + '/' + t.id, t); if (t.when) add(hooks.when, t.when, aid + '/' + t.id); }
+  for (const t of a.actors || []) { add(hooks.talk, t.talk, { area: aid, id: t.id }); add(hooks.actors, aid + '/' + t.id, t); if (t.when && !(hooks.when.get(t.when) ?? []).includes(aid + '/' + t.id)) add(hooks.when, t.when, aid + '/' + t.id); }
   if (a.music) hooks.music.add(a.music);
 }
 
@@ -94,10 +102,10 @@ const KINDS = new Set(['key', 'tool', 'keepsake', 'food', 'letter']);
 const BANNERS = new Set(['area', 'section', 'night', 'clear', 'dead']);
 const ACTIONS = new Set(['attack', 'jump', 'dash', 'guard', 'skill1', 'ult', 'lock', 'confirm']);
 const ENGINE_EVENTS = new Set(['area.enter', 'section.enter', 'enemy.kill', 'area.clear', 'hero.dead', 'hero.respawn', 'trigger', 'exit', 'exit.locked', 'exit.missing',
-  'interact', 'talk', 'group.clear', 'bell.echo', 'boss.phase', 'bell.held']);
+  'interact', 'talk', 'group.clear', 'bell.echo', 'boss.phase', 'bell.held', 'card.closed']);
 const STEP_ARITY = { say: [1, 1], banner: [2, 3], toast: [1, 2], prompt: [1, 1], give: [1, 2], take: [1, 2], setFlag: [1, 2], clearFlag: [1, 1], unlockExit: [1, 2], lockExit: [1, 3],
   wakeGroup: [1, 1], spawn: [2, 3], moveActor: [2, 3], moveHero: [1, 2], putActor: [2, 3], hideActor: [1, 2], showActor: [1, 2], camera: [1, 2], wait: [1, 1], sound: [1, 2], music: [1, 1], fx: [1, 2], objective: [1, 1],
-  chronicle: [1, 1], candle: [1, 1], moon: [1, 1], ring: [1, 1], save: [0, 0], gotoArea: [1, 2], bellCross: [0, 1], lockInput: [1, 1], if: [2, 3], run: [1, 1], end: [1, 1], shop: [1, 1], letter: [1, 1] };
+  chronicle: [1, 1], candle: [1, 1], moon: [1, 1], ring: [1, 1], save: [0, 0], gotoArea: [1, 2], bellCross: [0, 1], lockInput: [1, 1], if: [2, 3], run: [1, 1], end: [1, 1], shop: [1, 1], letter: [1, 1], caller: [1, 1], callLevel: [1, 1], playAs: [1, 1] };
 
 const width = (line) => { let w = 0; for (const ch of line) { const c = ch.codePointAt(0); w += (c >= 0x1100 && c <= 0x11ff) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3) || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xff00 && c <= 0xff60) ? 1 : 0.5; } return w; };
 const MAX_LINES = 2, MAX_W = 30;
@@ -143,6 +151,7 @@ const useCond = (list, who) => {
       if (t === 'has') { add(itemRead, k, who); if (!ITEMS[k]) err(`${who}: condition has:${k} — item unknown`); }
       else if (t === 'era') { if (k !== 'now' && k !== 'past') err(`${who}: era:${k}`); }
       else if (t === 'area') { if (!built(k) && !(TEXT.areas && TEXT.areas[k])) err(`${who}: area:${k} is neither built nor named in TEXT.areas`); }
+      else if (t === 'can') { if (!['playAs', 'armour'].includes(k)) err(`${who}: can:${k} - no host knows this word (storyhost.js cans)`); }
       else if (t === 'done') { if (!EVENTS.some((e) => e.id === k)) err(`${who}: done:${k} — no such sequence`); }
       else if (t === 'seen') { if (!DIALOGS[k]) err(`${who}: seen:${k} — no such dialogue`); }
       else err(`${who}: unknown condition "${s}"`);
@@ -169,12 +178,18 @@ function checkSteps(steps, who, ctx) {
       case 'clearFlag': add(flagSet, a, who + ' (clear)'); break;
       case 'unlockExit': case 'lockExit': {
         const area = op === 'unlockExit' ? b : c;
+        if (isP2(who) && !(area ? world.areas[area]?.exits ?? [] : [...hooks.exits.keys()].map((id) => ({ id }))).some((e) => e.id === a)) { owe(area ?? '?', `exit ${a}`); break; }
         if (!area) { if (!hooks.exits.has(a) && !ctx.waiting) err(`${w}: exit "${a}" is in no built area`); }
         else if (built(area)) { if (!(world.areas[area].exits || []).some((e) => e.id === a)) err(`${w}: area ${area} has no exit "${a}"`); }
         else if (!ctx.waiting) warn(`${w}: area ${area} is not built`);
         break;
       }
-      case 'wakeGroup': if (!hooks.groups.has(a) && !ctx.waiting) err(`${w}: enemy group "${a}" is in no built area`); break;
+      case 'moveHero': case 'putActor': case 'moveActor': {   // PIECE 2: a named mark must be a spawn, a hot spot or a person of some area
+        if (!isP2(who)) break; const mark = op === 'moveHero' ? a : b, face = (op === 'moveHero' ? b : c)?.face;
+        for (const q of [mark, face, op === 'moveHero' ? null : a]) if (typeof q === 'string' && q !== 'hero' && !Object.values(world.areas).some((A) => A.spawns?.[q] || (A.interact ?? []).some((t) => t.id === q) || (A.actors ?? []).some((t) => t.id === q))) owe('marks and people', `${q} (${who})`);
+        break;
+      }
+      case 'wakeGroup': if (!hooks.groups.has(a) && isP2(who)) { owe('groups', a); break; } if (!hooks.groups.has(a) && !ctx.waiting) err(`${w}: enemy group "${a}" is in no built area`); break;
       case 'hideActor': case 'showActor':
         if (b && built(b)) { if (!hooks.actors.has(b + '/' + a)) ctx.needActors.add(b + '/' + a); }
         else if (!b) err(`${w}: ${op} needs the area id (the sequence may run in another area)`);
@@ -186,7 +201,7 @@ function checkSteps(steps, who, ctx) {
       case 'shop': if (!SHOP[a]) err(`${w}: shop "${a}" is not in SHOP`); break;
       case 'letter': if (!LETTERS.some((l) => l.id === a)) err(`${w}: letter "${a}" is not in LETTERS`); add(refs.letter ??= new Map(), a, who); break;
       case 'save': if (!(ctx.top && i === steps.length - 1)) err(`${w}: save must be the last step of a sequence`); break;
-      case 'gotoArea': if (!built(a) && !ctx.waiting) err(`${w}: area "${a}" is not built (mark the sequence waiting)`); if (built(a) && b && !world.areas[a].spawns[b]) err(`${w}: area ${a} has no spawn "${b}"`); break;
+      case 'gotoArea': if (isP2(who) && !(built(a) && (!b || world.areas[a].spawns[b]))) { owe(a, `spawn ${b ?? 'default'}`); break; } if (!built(a) && !ctx.waiting) err(`${w}: area "${a}" is not built (mark the sequence waiting)`); if (built(a) && b && !world.areas[a].spawns[b]) err(`${w}: area ${a} has no spawn "${b}"`); break;
       case 'if': useCond(a, who); checkSteps(b, who + ' if', { ...ctx, top: false }); if (c) checkSteps(c, who + ' else', { ...ctx, top: false }); break;
       case 'run': if (!EVENTS.some((e) => e.id === a)) err(`${w}: run "${a}" — no such sequence`); add(refs.run, a, who); break;
       default: break;
@@ -231,7 +246,7 @@ const minuteSet = new Set(MINUTES.map((m) => m.m));
 const waitingList = [];
 for (const ev of EVENTS) {
   const who = ev.id || '(no id)';
-  if (!ev.id || !/^ev_[a-z0-9_]+$/.test(ev.id)) err(`event id "${ev.id}" must look like ev_name`);
+  if (!ev.id || !/^ev4?_[a-z0-9_]+$/.test(ev.id)) err(`event id "${ev.id}" must look like ev_name`);
   if (evById.has(ev.id)) err(`event id ${ev.id} is used twice`);
   evById.set(ev.id, ev);
   if (ev.on && !ENGINE_EVENTS.has(ev.on) && !ev.on.startsWith('play.')) err(`${who}: "${ev.on}" is not an engine event (ENGINE_API section 6 / DATA_FORMAT section 6)`);
@@ -242,7 +257,7 @@ for (const ev of EVENTS) {
   if (ev.waiting) waitingList.push(ev);
   // the hook the sequence listens to must exist in a built area (unless it waits for one)
   const m = ev.match || {};
-  const need = (ok, what) => { if (ok) return; if (ev.waiting) return; err(`${who}: ${what}`); };
+  const need = (ok, what) => { if (ok) return; if (ev.waiting) return; if (isP2(who)) { owe((ev.if ?? []).map((c) => /^era:/.test(c) ? c.slice(4) : /^area:/.test(c) ? c.slice(5) : '').filter(Boolean)[0] ?? 'some area', what.replace(/^no (built area has an?|interact|actor)/, '').trim()); return; } err(`${who}: ${what}`); };
   if (ev.on === 'trigger') need(m.event ? hooks.trigger.has(m.event) : m.id && [...hooks.trigger.values()].flat().some((t) => t.id === m.id), `no built area has a trigger with event "${m.event || m.id}"`);
   if (ev.on === 'interact') {
     const list = hooks.interact.get(m.event) || [];
@@ -295,7 +310,7 @@ for (const [id, c] of Object.entries(CHRONICLE)) {
     if (!Array.isArray(c.did) || !c.did.length) err(`CHRONICLE.${id}: a blank of this piece needs did (the conditions of the deed)`); else useCond(c.did, 'chronicle:' + id);
     for (const k of ['pastTitle', 'nowTitle']) if (!c[k] || width(c[k]) > 14) err(`CHRONICLE.${id}: ${k} missing or wider than 14`);
     const pl = c.place;
-    if (!pl || !pl.at || width(pl.at) > 14 || !built(pl.area)) err(`CHRONICLE.${id}: place needs { area (a built area), at (at most 14 wide), if }`); else { useCond(pl.if, 'chronicle:' + id); if (world.areas[pl.area].era !== 'past') err(`CHRONICLE.${id}: place.area is not a 1697 area (a deed is done that night)`); }
+    if (!pl || !pl.at || width(pl.at) > 14 || (!built(pl.area) && !(P2 && TEXT.areas[pl.area]))) err(`CHRONICLE.${id}: place needs { area (a built area), at (at most 14 wide), if }`); else { useCond(pl.if, 'chronicle:' + id); if ((world.areas[pl.area]?.era ?? 'past') !== 'past') err(`CHRONICLE.${id}: place.area is not a 1697 area (a deed is done that night)`); }
     for (const t of [c.past, c.now]) if (!/^(그 밤|오늘 밤) — /.test(t || '')) err(`CHRONICLE.${id}: past / now begin with 「그 밤 — 」 / 「오늘 밤 — 」 (the book strips it)`);
   }
 }
@@ -327,7 +342,7 @@ for (const k of ['close', 'pause', 'chronicle', 'bag', 'shop', 'choice', 'guide'
   for (const p of MP?.places ?? []) { if (!p.name || !Number.isFinite(p.x) || !Number.isFinite(p.y)) err(`MAP.${p.id}: name or point missing`); conds(p.open, `MAP.${p.id}`); conds(p.seen?.now, `MAP.${p.id}`); conds(p.seen?.past, `MAP.${p.id}`); if (!p.far && !p.seen) err(`MAP.${p.id}: seen missing`); }
   for (const [a, p] of Object.entries(MP?.areas ?? {})) if (!pl.has(p)) err(`MAP.areas.${a}: no place "${p}"`);
   for (const r of MP?.roads ?? []) for (const e of r) if (!pl.has(e)) err(`MAP.roads: no place "${e}"`);
-  for (const b of MP?.bells ?? []) { if (!pl.has(b.place)) err(`MAP.bells.${b.id}: no place "${b.place}"`); conds(b.awake, `MAP.bells.${b.id}`); conds(b.post, `MAP.bells.${b.id}`); for (const e of ['now', 'past']) { conds(b.reach?.[e], `MAP.bells.${b.id}`); const A = world.areas?.[b.place + '_' + e]; if (A && !A.spawns[b.spawn]) err(`MAP.bells.${b.id}: area ${b.place}_${e} has no spawn "${b.spawn}"`); } }
+  for (const b of MP?.bells ?? []) { if (!pl.has(b.place)) err(`MAP.bells.${b.id}: no place "${b.place}"`); conds(b.awake, `MAP.bells.${b.id}`); conds(b.post, `MAP.bells.${b.id}`); for (const e of ['now', 'past']) { conds(b.reach?.[e], `MAP.bells.${b.id}`); const A = world.areas?.[b.place + '_' + e]; if (A && !A.spawns[b.spawn] && P2 && P2_AREAS.includes(b.place + '_' + e)) owe(b.place + '_' + e, `spawn ${b.spawn} (map bell ${b.id})`); else if (A && !A.spawns[b.spawn]) err(`MAP.bells.${b.id}: area ${b.place}_${e} has no spawn "${b.spawn}"`); } }
   for (const o of Object.keys(OBJECTIVES)) if (o !== 'r1_end' && !MP?.goals?.[o]) err(`MAP.goals: objective "${o}" has no place`);
   for (const [o, g] of Object.entries(MP?.goals ?? {})) { if (!OBJECTIVES[o]) err(`MAP.goals.${o}: no such objective`); if (!pl.has(g[0]) || !['now', 'past'].includes(g[1]) || (g[2] && !(MP.bells ?? []).some((b) => b.id === g[2]))) err(`MAP.goals.${o}: ${JSON.stringify(g)}`); }
   for (const l of LETTERS) if (!refs.letter?.has(l.id)) err(`LETTERS.${l.id}: no line gives it`);
@@ -339,9 +354,9 @@ for (const [id, p] of Object.entries(TEXT.prompts || {})) {
   if (!used.prompts.has(id)) err(`TEXT.prompts.${id}: no sequence shows it`);
 }
 {
-  const chapterTitles = new Map(Object.values(TEXT.chapters || {}).map((c) => [c.title, c.sub]));
+  const chapterTitles = new Map(Object.values(TEXT.chapters || {}).map((c) => [c.title, c.sub])), areaTitles = new Map(P2_AREAS.map((a) => [TEXT.areas[a]?.name, TEXT.areas]));
   const seenCh = new Set();
-  const scan = (steps) => { for (const st of steps || []) { if (st[0] === 'banner' && (st[1] === 'area' || st[1] === 'clear')) { seenCh.add(st[2]); if (!chapterTitles.has(st[2])) err(`banner "${st[2]}" is not in TEXT.chapters`); else if (chapterTitles.get(st[2]) !== st[3]) err(`banner "${st[2]}": sub differs from TEXT.chapters`); } if (st[0] === 'if') { scan(st[2]); scan(st[3]); } } };
+  const scan = (steps) => { for (const st of steps || []) { if (st[0] === 'banner' && (st[1] === 'area' || st[1] === 'clear')) { seenCh.add(st[2]); if (areaTitles.has(st[2])) { if (!P2_AREAS.some((a) => TEXT.areas[a].name === st[2] && TEXT.areas[a].sub === st[3])) err(`banner "${st[2]}": sub differs from TEXT.areas`); } else if (!chapterTitles.has(st[2])) err(`banner "${st[2]}" is not in TEXT.chapters`); else if (chapterTitles.get(st[2]) !== st[3]) err(`banner "${st[2]}": sub differs from TEXT.chapters`); } if (st[0] === 'if') { scan(st[2]); scan(st[3]); } } };
   for (const ev of EVENTS) scan(ev.steps);
   for (const t of chapterTitles.keys()) if (!seenCh.has(t)) err(`TEXT.chapters "${t}" is shown by no sequence`);
   for (const ev of EVENTS) for (const st of ev.steps || []) if (st[0] === 'banner' && st[1] === 'dead' && (st[2] !== TEXT.death.title || st[3] !== TEXT.death.sub)) err(`${ev.id}: dead banner differs from TEXT.death`);
@@ -386,6 +401,15 @@ for (const [name, f] of Object.entries(FLAGS)) {
   if (!f.means) err(`FLAGS.${name}: no meaning`);
   if (f.reserved) { if (u.set.length) err(`FLAGS.${name}: reserved but set by ${u.set[0]}`); continue; }
   if (!u.set.length) err(`FLAGS.${name}: read but never set`);
+  if (P2) {   // the declared lists of chapter 2 come from the sheet: a dialogue that sets a flag counts as the sequence that says it; readers may be the area, the rules, the screens
+    if (!f.set?.some((q) => q.startsWith('ev4_'))) continue;
+    const by = [...new Set(u.set.flatMap((k) => (refs.say.has(k) ? refs.say.get(k) : [k])))].sort();
+    if (JSON.stringify(by) !== JSON.stringify([...f.set].sort())) err(`FLAGS.${name}: set by ${by}, the table says ${f.set}`);
+    if (!f.read?.length) err(`FLAGS.${name}: nothing reads it`);
+    for (const r of f.read ?? []) if (r.startsWith('ev4_') && !u.read.includes(r) && !u.read.some((k) => (refs.say.get(k) ?? []).includes(r))) err(`FLAGS.${name}: the table says ${r} reads it, it does not`);
+    if (hooks.when.has(name) && !f.world) err(`FLAGS.${name}: an area actor uses it in "when" - mark world: true`);
+    continue;
+  }
   if (!u.read.length) err(`FLAGS.${name}: set but never read (by a condition, a chronicle entry or an area actor)`);
   if (JSON.stringify(f.set || []) !== JSON.stringify(u.set) || JSON.stringify(f.read || []) !== JSON.stringify(u.read)) err(`FLAGS.${name}: set / read lists are stale — run with --sync-flags`);
   const worldUse = hooks.when.has(name);
@@ -394,10 +418,11 @@ for (const [name, f] of Object.entries(FLAGS)) {
 for (const [flag, actors] of hooks.when) if (!FLAGS[flag]) err(`area actor ${actors[0]} appears "when: ${flag}" — no such flag`);
 
 // talk keys of area actors ↔ dialogues; no orphan dialogue
-for (const [key, list] of hooks.talk) if (!DIALOGS[key]) err(`actor ${list[0].area}/${list[0].id} carries talk key "${key}" — no such dialogue`);
+for (const [key, list] of hooks.talk) if (!DIALOGS[key] && P2 && P2_AREAS.includes(list[0].area)) note(`${list[0].area}/${list[0].id} carries talk key "${key}": the sheet has no words for it - the game says its neutral line`); else if (!DIALOGS[key]) err(`actor ${list[0].area}/${list[0].id} carries talk key "${key}" — no such dialogue`);
 for (const key of Object.keys(DIALOGS)) if (!refs.say.has(key) && !hooks.talk.has(key)) err(`DIALOGS['${key}']: orphan (no say step and no area actor uses it)`);
 // people ↔ eras of the areas they stand in
 for (const [key, list] of hooks.talk) for (const t of list) {
+  if (P2 && P2_AREAS.includes(t.area) && !DIALOGS[key]) continue;
   const actor = hooks.actors.get(t.area + '/' + t.id)[0];
   const era = world.areas[t.area].era;
   const speakers = new Set((DIALOGS[key] || []).flatMap((v) => (v.pages || []).map((p) => p[0])));
@@ -573,14 +598,40 @@ for (const [x, y] of [[A, AD], [B, BD]]) {
   if (y.maxLater > 1) err(`play ${y.label}: ${y.maxLater} callbacks were pending at once (a waiting step did not wait)`);
   if (!y.midSaveOk) err(`play ${y.label}: save() in the middle of a sequence was never exercised`);
 }
+// ───────────────────────── 5b. chapter 2 (docs/v2/PIECE2.md 8.1), walked ─────────────────────────
+const X2 = { ended: new Set(), flags: new Set(), items: new Set(), dialogs: new Set() }, p2Lines = [];
+if (P2) {
+  const base = { ...JSON.parse(A.lastSave), area: 'eshville_now', era: 'now' };
+  const keep = (w) => { for (const id of w.finished) X2.ended.add(id); for (const k of Object.keys(w.st.state.seen)) if (!k.includes('#')) X2.dialogs.add(k); for (const f of Object.keys(w.st.state.flags)) if (w.st.state.flags[f]) X2.flags.add(f); for (const i of Object.keys(w.st.state.items)) X2.items.add(i); };
+  const ALWAYS = ['p2_open', 'whip_left', 'whip_tempered', 'bridge_bell', 'gate_held', 'met_agnes', 'sera_convent', 'thorn_court', 'shutter_n', 'shutter_s', 'lantern_left', 'prop_stone', 'lantern_found', 'candles_lit', 'stilled_freed', 'mirrors_lit', 'elsebeth_knelt', 'elsebeth_sent', 'anchor_past', 'anchor_now', 'sera_joined', 'inn_night_1'];
+  const check = (label, w, all) => {
+    for (const m of w.warn) err(`${label}: ${m}`);
+    if (!w.done) { err(`${label}: the end r2 is not reached (${w.area} / ${w.node}, objective ${w.st.state.objective})`); return; }
+    const s = w.st.state, miss = ALWAYS.filter((f) => !s.flags[f] && (all || !/^whip_/.test(f))); if (miss.length) err(`${label}: flags not set at the end: ${miss}`);
+    if (s.objective !== 'r2_end') err(`${label}: last objective ${s.objective}`);
+    if (s.flags.pending_change) err(`${label}: pending_change is still set at the end`); if (s.flags.prop_wood) err(`${label}: prop_wood is still set`);
+    for (const it of ['agnes_lantern', 'prayer_first']) if (!(s.items[it] > 0)) err(`${label}: ${it} is not in the bag`); if (s.items.road_bell) err(`${label}: the road bell is still in the bag`);
+    if (s.caller !== 'sera' || s.callLv !== 3 || s.hero !== 'kael') err(`${label}: caller ${s.caller}, level ${s.callLv}, hero ${s.hero} at the end (sera, 3, kael)`);
+    const g = w.st.growth(); if (Math.abs(g.resoMax - 3.8) > 1e-9 || g.temper !== (s.flags.whip_tempered ? 1.15 : 1)) err(`${label}: growth ${JSON.stringify(g)} (resonance 3.8, temper 1.15)`);
+  };
+  for (const can of [{}, { playAs: true, armour: true }]) {
+    const who = can.playAs ? 'Sera played' : 'Sera called', go = (label, r, all) => { const w = new Walk(S, createStory, base, 'eshville_now', 'church', { can, pick: () => r.pick ?? 0 }); try { w.run(r.steps); } catch (e) { err(`${who}, ${label}: ${e.message}`); if (argv.includes('--verbose')) console.log(w.log.join('\n')); } check(`${who}, ${label}`, w, all); keep(w); p2Lines.push(`${who} · ${label}: ${r.steps.length} actions, ${[...w.finished].filter((x) => x.startsWith('ev4_')).length} sequences, ${w.saves} saves, objectives ${[...new Set(w.objectives)].length}${w.done ? '' : ' - NOT AT THE END'}`); if (label === 'route A') fs.writeFileSync(path.join(OUT, `walk_${can.playAs ? 'played' : 'called'}.txt`), w.log.join('\n') + '\n'); return w; };
+    for (const [label, r] of Object.entries(routes(can))) go(label, r, true);
+    for (const [label, r] of Object.entries(strays(can))) go('off the route: ' + label, r, false);
+    // the flag walk: from wherever a player has wandered, the end is still there
+    const N = Number(argOf('--walks', '300')); let most = 0, sum = 0, bad = 0;
+    for (let i = 1; i <= N; i++) { let w = null; try { w = wander(S, createStory, base, i % 3 ? 'eshville_now' : i % 2 ? 'graveyard_now' : 'ossuary_past', i % 3 ? 'church' : i % 2 ? 'field' : 'oss', can, i); } catch (e) { err(`${who}, wanderer ${i}: ${e.message}`); bad++; continue; } most = Math.max(most, w.steps); sum += w.steps; if (!w.done || w.warn.length) { bad++; if (bad < 6) err(`${who}, wanderer ${i}: ${w.warn[0] ?? `after ${w.steps} actions not at the end (${w.area} / ${w.node}, objective ${w.st.state.objective}); last: ${w.log.slice(-6).join(' | ')}`}`); } keep(w); }
+    p2Lines.push(`${who} · flag walk: ${N - bad} of ${N} wanderers reach r2 (${Math.round(sum / N)} actions on average, ${most} at most)`);
+  }
+}
 // reach: every sequence, flag, item, dialogue is met in A or B
-const endedAll = new Set([...A.ended, ...B.ended]);
+const endedAll = new Set([...A.ended, ...B.ended, ...X2.ended]);
 // `safety: true` = a net for a broken or cut-off save; a normal play never reaches it (tools/v2/story_break.mjs plays it)
 for (const ev of EVENTS) if (!ev.safety && !endedAll.has(ev.id) && ![...refs.run.keys()].includes(ev.id)) err(`${ev.id}: never finished in play A or B (unreachable sequence?)`);
-for (const [id] of refs.run) { const done = A.st.isDone(id) || B.st.isDone(id) || evById.get(id).once === false; if (!done) err(`${id}: run target never finished`); }
-for (const name of Object.keys(FLAGS)) if (!FLAGS[name].reserved && !A.flagsSeen.has(name) && !B.flagsSeen.has(name)) err(`FLAGS.${name}: never set in play A or B`);
-for (const id of Object.keys(ITEMS)) if (!A.itemsSeen.has(id) && !B.itemsSeen.has(id)) err(`ITEMS.${id}: never given in play A or B`);
-const dlgSeen = new Set([...A.dialogsSeen, ...B.dialogsSeen]);
+for (const [id] of refs.run) { const done = A.st.isDone(id) || B.st.isDone(id) || X2.ended.has(id) || evById.get(id).once === false; if (!done) err(`${id}: run target never finished`); }
+for (const name of Object.keys(FLAGS)) if (!FLAGS[name].reserved && !A.flagsSeen.has(name) && !B.flagsSeen.has(name) && !X2.flags.has(name)) err(`FLAGS.${name}: never set in play A or B`);
+for (const id of Object.keys(ITEMS)) if (!A.itemsSeen.has(id) && !B.itemsSeen.has(id) && !X2.items.has(id)) err(`ITEMS.${id}: never given in play A or B`);
+const dlgSeen = new Set([...A.dialogsSeen, ...B.dialogsSeen, ...X2.dialogs]);
 for (const key of Object.keys(DIALOGS)) if (!dlgSeen.has(key)) err(`DIALOGS['${key}']: never played in play A or B`);
 // chronicle list of the UI
 const chron = A.st.chronicleList();
@@ -741,6 +792,8 @@ if (fontReport.other.length) console.log(`    other characters not in the body f
 if (used.needActors.size) console.log(`  actors the story shows / hides that the areas do not have yet: ${[...used.needActors].join(', ')}`);
 if (unusedHooks.length) console.log(`  world hooks without a sequence (fine): ${unusedHooks.join(', ')}`);
 if (noBust.length) console.log(`  speakers without a bust (name plate only): ${noBust.join(', ')}`);
+for (const l of p2Lines) console.log('  ' + l);
+if (P2) { let n = 0; for (const v of owed.values()) n += v.size; console.log(`  the world owes ${n}${n ? ':' : ''}`); for (const [a, v] of [...owed].sort()) console.log(`    ${a}: ${[...v].join(' · ')}`); }
 for (const m of info) console.log('  info: ' + m);
 for (const m of warnings) console.log('  WARN: ' + m);
 for (const m of errors) console.log('  ERROR: ' + m);

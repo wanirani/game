@@ -12,7 +12,7 @@ import './props5.js';
 import { WEAR } from './wear.js';
 import { matAt } from './ground.js';
 
-const SOFT = { soil: 1, dirt: 1, cobworn: 0.7, moss: 0.9 }, UPF = [0, 0.8, -0.6];
+const SOFT = { sod: 1, soil: 1, dirt: 1, cobworn: 0.7, moss: 0.9 }, UPF = [0, 0.8, -0.6];
 /** one tuft: n blades out of one root, each a strip with a bend and a tip. era 'past': short and green; 'now': long, dry, some broken over */
 export function tuft(G, x, y, z, h, n, seed, now = WEAR.age === 'now', lum = 1) {
   const dry = now ? 0.3 + 0.7 * hash(seed, 11) : 0.35 * hash(seed, 11), A = [0.15 + 0.17 * dry, 0.23 + 0.035 * dry, 0.1 + 0.02 * dry];
@@ -30,7 +30,8 @@ export function tuft(G, x, y, z, h, n, seed, now = WEAR.age === 'now', lum = 1) 
 export function growth(G, S, W, chunkOf) {
   const g = S.grow; if (!g || !WEAR.age) return; const FQ = { parts: S.parts.filter((P) => P.t === 'floor') }; const now = WEAR.age === 'now', sd = g.seed ?? 1, tall = W.boxes.filter((b) => b.solid && !b.walk && b.y1 - b.y0 > 24);
   const free = (x, z, y, m = 1) => { for (const b of tall) if (x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m && b.y1 > y + 8 && b.y0 < y + 8) return false; return true; };
-  const put = (x, z, yMax, k, h0) => { const m = matAt(FQ, x, z, null, yMax); if (!m) return; const s = SOFT[m.mat] ?? (now ? 0.24 : 0.07); if (hash(x * 0.7 + sd, z) > s * k) return; const y = m.part.y ?? 0; if (!free(x, z, y)) return; G.chunk = chunkOf(S, m.part); tuft(G, x, y, z, h0 * (0.7 + 0.6 * hash(z, x)) * (s < 0.5 ? 0.55 : 1), s < 0.5 ? 3 : now ? 6 : 5, Math.round(x * 3 + z * 7), now, g.k ?? 1); };
+  const RD = g.roads ?? [], onRoad = (x, z) => { for (const r of RD) for (let i = 0; i + 1 < r.pts.length; i++) { const [ax, az] = r.pts[i], dx = r.pts[i + 1][0] - ax, dz = r.pts[i + 1][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < r.w / 2 - 8) return true; } return false; };   // PIECE 2: a road drawn over the grass (props7 hillroad): nothing grows in its middle
+  const put = (x, z, yMax, k, h0) => { if (RD.length && onRoad(x, z)) return; const m = matAt(FQ, x, z, null, yMax); if (!m) return; const s = SOFT[m.mat] ?? (now ? 0.24 : 0.07); if (hash(x * 0.7 + sd, z) > s * k) return; const y = m.part.y ?? 0; if (!free(x, z, y)) return; G.chunk = chunkOf(S, m.part); tuft(G, x, y, z, h0 * (0.7 + 0.6 * hash(z, x)) * (s < 0.5 ? 0.55 : 1), s < 0.5 ? 3 : now ? 6 : 5, Math.round(x * 3 + z * 7), now, g.k ?? 1); };
   G.lift = true;
   const run = (x0, z0, ux, uz, nx, nz, len, yb, skip, k) => { for (let u = 8; u < len - 6; u += 15 + 22 * hash(u, x0 + z0)) { if (skip.some(([a, b]) => u > a && u < b)) continue; if (vnoise((x0 + ux * u) / 90 + 1.3, (z0 + uz * u) / 90 + sd) < 0.34) continue; const w = 3.5 + 5 * hash(u, 3); put(x0 + ux * u + nx * w, z0 + uz * u + nz * w, yb + 30, k, now ? 19 : 12); } };
   for (const P of S.parts) {
@@ -43,7 +44,7 @@ export function growth(G, S, W, chunkOf) {
     else if (P.t === 'prop' && (P.mesh === 'grave' || P.mesh === 'angel' || P.mesh === 'cross' || P.mesh?.startsWith('tomb'))) for (let i = 0; i < 3; i++) put(P.x + (i - 1) * 13 + (hash(P.x, i) - 0.5) * 8, P.z - (P.solidZ ?? 9) - 4 - 3 * hash(i, P.z), (P.y ?? 0) + 200, now ? 0.8 : 0.35, now ? 16 : 9);
     else if (P.t === 'floor' && g.field) {   // open soil: grass in patches, never in the trodden middle
       const st = Math.sqrt(g.field); for (let x = P.x + st / 2; x < P.x + P.w; x += st) for (let z = P.z + st / 2; z < P.z + P.d; z += st) {
-        const px = x + (hash(x, z) - 0.5) * st, pz = z + (hash(z, x) - 0.5) * st, m = matAt(S, px, pz, P.y ?? 0); if (!m || m.part !== P || (m.mat !== 'soil' && m.mat !== 'moss' && m.mat !== 'dirt')) continue;
+        const px = x + (hash(x, z) - 0.5) * st, pz = z + (hash(z, x) - 0.5) * st, m = matAt(S, px, pz, P.y ?? 0); if (!m || m.part !== P || (m.mat !== 'soil' && m.mat !== 'sod' && m.mat !== 'moss' && m.mat !== 'dirt')) continue;
         const v = vnoise(px / 130 + sd, pz / 110 + 4.4); if (v < 0.42) continue; put(px, pz, (P.y ?? 0) + 2, 1, (now ? 13 : 9) * (0.6 + v)); if (v > 0.6) put(px + 9, pz + 5, (P.y ?? 0) + 2, 1, now ? 11 : 8); } }
   }
   G.lift = false;

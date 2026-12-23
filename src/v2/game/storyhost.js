@@ -77,6 +77,7 @@ export class StoryHost {
       if (name === 'area.enter' && !(data && data.refused)) this.dirty = false;   // STORY2 (11-19): this area has just been built from the flags as they are. (A flag set in the area he left - elise_found under the altar - stayed "to be shown" through the journey, and the village was built a second time right after the two keepers' scene: 「불러오는 중…」)
       if (name === 'area.enter') { const id = this.sc.area?.music; if (id && MUSIC[id] && id !== this.musicId) this.api.music(id); }   // each night has its own tune (GDD 2.4 rule 1); a track the build does not ship is skipped by the audio module
       const trip = name === 'area.enter' && this.pendTravel; if (trip) this.pendTravel = null;   // MAP: set down by the other bell
+      if (this.piece >= 2 && (name === 'area.enter' || name === 'hero.respawn')) this._stirred();
       if (trip && trip === this.sc.area?.id && !(data && data.refused)) { try { this.sc.ch.arrived(); } catch { /* the chapter's rest place */ } this.api.sound('cross.arrive.' + this.sc.area.era); this.api.fx('bell.long'); }
       if (this.held !== null) { if (this.held.length < 200) this.held.push([name, data]); }   // PIECE 2
       else try { this.st.story(name, data, this.api); } catch (e) { console.error('[v2g] story failed on', name, e); }
@@ -121,6 +122,14 @@ export class StoryHost {
     const L = this.held; this.held = null; if (this.piece < 2) return;
     for (let i = 0; i < (L?.length ?? 0); i++) { try { this.st.story(L[i][0], L[i][1], this.api); } catch (e) { console.error('[v2g] story failed on', L[i][0], e); } }
     this.story('card.closed', { id });
+  }
+  /** a group of chapter 2 that a finished sequence has already woken once does not sleep "until the story wakes it" any more: after a fall, a journey or a load in the middle of its
+   *  fight it wakes by sight like everybody else (its sequence plays once - the gate of 1697 would have stayed shut for good) */
+  _stirred() {
+    const E = this.sc.sim?.enemies; if (!E) return;
+    const G = new Set(), scan = (L) => { for (const q of L ?? []) if (q[0] === 'wakeGroup') G.add(q[1]); else if (q[0] === 'if') { scan(q[2]); scan(q[3]); } };
+    for (const e of this.STORY.EVENTS) if (e.id.startsWith('ev4_') && this.st.isDone(e.id)) scan(e.steps);
+    for (let i = 0; i < E.length; i++) if (!E[i].active && E[i].wakeBy === 'trigger' && G.has(E[i].group)) E[i].wakeBy = null;
   }
   /** what the hunter has grown to, from the flags: { temper, resoMax } (ENGINE hands it to the rules after every new Sim) · who answers the call and who is played: { caller, level, hero } */
   growth() { return this.st.growth(); }

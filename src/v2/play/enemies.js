@@ -92,12 +92,12 @@ export const KINDS = {
     clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', kneel: 'stun', death: 'stun' } }),
   // ── PIECE 2 ── the convent's own old dead: unseen until the echo or a light shows her; a short ring while a veil is up breaks every lifted veil in reach (veilT s). folds = the last of a group folds her hands so long before she fades
   ghost_nun: K({ name: '유령 수녀', model: modelOf('ghost_nun'), height: 1.68, material: 'ghost', ai: 'nun',
-    hp: 64, speed: 92, turn: 6, floats: true, hover: 10, fade: 0.04, solidAfter: 1.0, standoff: 140, veilT: 1.5, folds: 1.2, attacks: [VEIL], snuff: SNUFF, dieT: 0.9,
+    hp: 84, speed: 92, turn: 6, floats: true, hover: 10, fade: 0.04, solidAfter: 1.0, standoff: 140, veilT: 1.5, folds: 1.2, attacks: [VEIL], snuff: SNUFF, dieT: 0.9,
     onBell: (sim, e) => { if (e.state === 'attack' && e.atk && e.atk.veil && e.phase === 'windup') { sim.staggerEnemy(e, e.def.veilT, true); sim.emit('veilBreak', e); } },
     clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', death: 'hit_heavy' } }),
   // the bride's maid: she walks the glass. step = under this share of her health she goes once through a mirror (or the water she came from: spawns[].well [x, z]); a glass the lantern has lit refuses her (refuse s)
   mirror_maid: K({ name: '거울 시녀', model: modelOf('mirror_maid'), height: 1.7, material: 'cloth', ai: 'maid',
-    hp: 130, grit: 3, gritT: 1.6, speed: 112, stride: 80, turn: 9, weight: 0.15, stun: 0.24, standoff: 88, ring: 60, step: 0.5, stepT: 0.5, goneT: 1.2, stepSee: 700, refuse: 1.4, attacks: [FAN, LUNGE], glass: GLASS, dieT: 1.3,
+    hp: 220, grit: 2, gritT: 2, speed: 112, stride: 80, turn: 9, weight: 0.15, stun: 0.24, standoff: 88, ring: 60, step: 0.5, stepT: 0.5, goneT: 1.2, stepSee: 700, refuse: 1.4, attacks: [FAN, LUNGE], glass: GLASS, dieT: 1.3,
     clips: { idle: 'idle_combat', walk: 'walk', hurt: 'hit_light', stagger: 'stagger', death: 'death_back' } }),
   // the count's first bride: a stub that stands (round 1); BRIDE fills her in (sheet 6)
   elsebeth: K({ name: '엘제베트', model: modelOf('elsebeth'), height: 1.75, material: 'cloth', ai: 'elsebeth', boss: true, element: 'blood',

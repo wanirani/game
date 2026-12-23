@@ -56,6 +56,7 @@ export const STEPS2 = [
   { id: 'chapel_door', label: 'chapel door: 4 soldiers', room: [1920, 620], sp: row('skeleton_soldier', 0, [200, 240], [200, 380], [260, 280], [260, 340]), start: [560, 310], now: 1, bell: 1, call: 1, grow: G2, aim: 14 },
   { id: 'door_guard', label: 'ELITE: grave-keeper armour', room: [960, 620], sp: row('gravekeeper_armor', 0, [640, 310]), start: [300, 310], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 29 },
 ];
+const MORE = args.more ? JSON.parse(args.more) : null;   // --more '{"side_gate":[["skeleton_soldier",1010,1500,0]]}': try a group with more bodies than its area has
 const PIECE = +(args.piece ?? 1), LIST = PIECE === 2 ? STEPS2 : STEPS;
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -73,12 +74,12 @@ async function lab() {
       const [w, d] = S.room, box = (x0, x1, z0, z1, y0, y1, solid) => ({ x0, x1, z0, z1, y0, y1, solid, walk: !solid });
       const W = { boxes: [box(0, w, 0, d, -40, 0, false), box(-60, 0, -60, d + 60, -40, 900, true), box(w, w + 60, -60, d + 60, -40, 900, true), box(0, w, -60, 0, -40, 900, true), box(0, w, d, d + 60, -40, 900, true)], sprites: [], hookPoints: [], breakables: [], start: { x: S.start[0], z: S.start[1], y: 0 },
         sections: [{ id: 'room', x0: -60, x1: w + 60, z0: -60, z1: d + 60, cam: { yaw: 0, pitch: 22 * D, dist: 880, lookY: 40, leadX: 0, leadZ: 60, minX: Math.min(w / 2, 420), maxX: Math.max(w / 2, w - 420), zFollow: 1, tallK: 0.12 } }],
-        spawns: S.sp.map(([kind, x, z, wave, group]) => ({ kind, x, y: 0, z, group: group ?? S.id, wake: 'trigger', ...(wave ? { wave } : {}), ...(S.well && kind === 'mirror_maid' ? { well: S.well } : {}) })) };
+        spawns: [...S.sp, ...(MORE?.[S.id] ?? [])].map(([kind, x, z, wave, group]) => ({ kind, x, y: 0, z, group: group ?? S.id, wake: 'trigger', ...(wave ? { wave } : {}), ...(S.well && kind === 'mirror_maid' ? { well: S.well } : {}) })) };
       if (S.mirrors) W.lightables = S.mirrors.map(([x, z, lit], i) => ({ id: 'm' + i, kind: 'mirror', group: 'glass', x, z, r: 60, lit }));
       if (S.chapel) { const gap = +(args.gap ?? 170), x0 = w / 2 - 3 * gap; W.lightables = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: 'c' + n, kind: 'candle', group: 'chapel', x: x0 + (n - 1) * gap, z: d - 70, r: 16, lit: false })); W.wind = [{ id: 'draught_rose', x0: x0 + 3.5 * gap, x1: x0 + 7 * gap, z0: d - 200, z1: d, period: 6, gust: 1.2, hard: false, from: 4 }]; }
       const r = { W, sectionAt, jars: 0, kinds: {}, A: null }; cache.set(key, r); return r;
     }
-    const A = await AREAS[S.area](S.flags ?? {}), W0 = compileEnv(A.stage), sp = A.stage.spawns.filter((e) => S.g.includes(e.group));
+    const A = await AREAS[S.area](S.flags ?? {}), W0 = compileEnv(A.stage), sp = A.stage.spawns.filter((e) => S.g.includes(e.group)); if (MORE) for (const [kind, x, z, wave] of MORE[S.id] ?? []) sp.push({ ...sp.find((q) => q.kind === kind), kind, x, z, wave: wave || undefined });
     const xs = [S.start[0], ...sp.map((e) => e.x)], zs = [S.start[1], ...sp.map((e) => e.z)], b = [Math.min(...xs) - 620, Math.max(...xs) + 620, Math.min(...zs) - 620, Math.max(...zs) + 620];
     const W = { boxes: W0.boxes.filter((q) => q.x1 > b[0] && q.x0 < b[1] && q.z1 > b[2] && q.z0 < b[3]).map((q) => ({ ...q })), sections: W0.sections, sprites: [], spawns: sp, start: { x: S.start[0], z: S.start[1], y: 0 }, hookPoints: [] };
     { let y = -1e9; for (const q of W.boxes) if (q.walk && S.start[0] >= q.x0 && S.start[0] <= q.x1 && S.start[1] >= q.z0 && S.start[1] <= q.z1 && q.y1 > y) y = q.y1; W.start.y = y > -1e9 ? y : 0; }
@@ -94,11 +95,19 @@ async function lab() {
     let px = lx - Math.sin(yaw) * cp * R.dist; px = Math.max(R.minX ?? -1e5, Math.min(R.maxX ?? 1e5, px)); const py = ly + sp * R.dist, pz = lz - Math.cos(yaw) * cp * R.dist;
     let fx = lx - px, fy = ly - py, fz = lz - pz; const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl; const rl = Math.hypot(fz, fx), rx = fz / rl, rz = -fx / rl, ux = fy * rz, uy = fz * rx - fx * rz, uz = -fy * rx;
     return (o) => { const dx = o.x - px, dy = o.y + 50 - py, dz = o.z - pz, f = dx * fx + dy * fy + dz * fz; if (f < 60) return false; return Math.abs((dx * rx + dz * rz) / f) * F < 480 && Math.abs((dx * ux + dy * uy + dz * uz) / f) * F < 400; }; };
+  /** PIECE 2: the way round banks and walls: a flood over squares of 12 px from the goal (he hops up what is at most 76 px high); -> the next point to walk to and whether to hop, or null when nothing is in the way */
+  const path = (W) => { const C = 12, B = W.boxes, bx = B.filter((b) => b.walk || b.solid), x0 = Math.min(...bx.map((b) => b.x0)), z0 = Math.min(...bx.map((b) => b.z0)), nx = Math.min(260, Math.ceil((Math.max(...bx.map((b) => b.x1)) - x0) / C)), nz = Math.min(320, Math.ceil((Math.max(...bx.map((b) => b.z1)) - z0) / C)), G = new Float32Array(nx * nz).fill(NaN);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * C, z = z0 + (j + 0.5) * C; let g = NaN; for (const b of bx) if (b.walk && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 < 200 && !(b.y1 <= g)) g = b.y1; if (g === g) for (const b of bx) if (b.solid && !b.walk && x + 16 > b.x0 && x - 16 < b.x1 && z + 16 > b.z0 && z - 16 < b.z1 && b.y1 > g + 24 && b.y0 < g + 80) { g = NaN; break; } G[j * nx + i] = g; }
+    const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1]], cell = (x, z) => Math.max(0, Math.min(nx - 1, Math.floor((x - x0) / C))) + nx * Math.max(0, Math.min(nz - 1, Math.floor((z - z0) / C)));
+    let tx = 1e9, tz = 0, dist = null; const near = (c) => { if (G[c] === G[c]) return c; for (let r = 1; r < 6; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const q = c + a + b * nx; if (q >= 0 && q < nx * nz && G[q] === G[q]) return q; } return c; };
+    return (h, t) => { const c = near(cell(t.x, t.z)); if (Math.hypot(t.x - tx, t.z - tz) > 50) { tx = t.x; tz = t.z; dist = new Int32Array(nx * nz).fill(-1); const Q = [c]; dist[c] = 0; for (let k = 0; k < Q.length; k++) { const q = Q[k], i = q % nx, j = (q / nx) | 0; for (const [a, b] of D8) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= nx || v >= nz) continue; const m = v * nx + u; if (dist[m] >= 0 || G[m] !== G[m] || G[q] > G[m] + 76) continue; dist[m] = dist[q] + 1; Q.push(m); } } }
+      const s0 = near(cell(h.x, h.z)); if (dist[s0] <= 0) return null; let q = s0; for (let k = 0; k < 5; k++) { const i = q % nx, j = (q / nx) | 0; let best = q; for (const [a, b] of D8) { const m = q + a + b * nx; if (i + a < 0 || i + a >= nx || j + b < 0 || j + b >= nz) continue; if (dist[m] >= 0 && dist[m] < dist[best] && !(G[m] > G[q] + 76)) best = m; } q = best; }
+      const up = G[q] > h.y + 20; return up || Math.abs(t.y - (t.hover ?? 0) - h.y) > 30 || dist[s0] * C > 1.5 * Math.hypot(t.x - h.x, t.z - h.z) + 40 ? [x0 + ((q % nx) + 0.5) * C, z0 + (((q / nx) | 0) + 0.5) * C, up] : null; }; };
   /** one fight. st = { hp, hpMax, dr, reso } goes in and out · revive = he stands up again and goes on, else a fall ends it */
   async function fight(S, who, seed, st, revive) {
     const { W } = await world(S), R = mulb(seed * 7919 + S.id.length * 131 + S.start[0]), R2 = mulb(seed * 104729 + 17), keep = Math.random; Math.random = R;
     const M = { t: 0, lost: 0, blow: 0, deaths: 0, dr: 0, off: 0, off1: 0, noctl: 0, walk: 0, wait: 0, quiet: 0, hits: 0, coins: 0, win: false, by: {} };
-    let last = -9, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell, call: !!S.call, light: !!S.chapel });
+    let last = -9, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell, call: !!S.call, light: !!S.chapel, path: PIECE === 2 && S.area ? (S.way ??= path(W)) : null });
     const boss = () => sim.enemies.find((e) => e.def.boss);
     const place = () => { if (S.boss > 1) { const e = boss(), K = e.def; e.hp = Math.round(K.hp * (S.boss === 2 ? K.phaseAt : 0.25)); e.bphase = 2; e.fled = false; e.solid = true; e.alpha = 1; e.kneel = 0; e.sumCd = 0.5; e.songCd = 5; e.cd = 1.2; } };
     const wakeAll = (g) => { for (const e of sim.enemies) if (e.group === g) { sim.wake(e); } }; let gust = -1;
@@ -114,7 +123,7 @@ async function lab() {
     const d2 = (v) => typeof v === 'number' && v > 0;
     sim = new Sim(W, hooks); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(S.grow); if (PIECE === 2) sim.setCaller('sera', S.room ? 2 : 1); sim.respawnAt(S.start[0], S.start[1], W.start.y);
     const h0 = sim.hero; h0.hpMax = st.hpMax; h0.hp = Math.min(st.hpMax, st.hp); h0.draughts = st.dr; h0.reso = st.reso ?? 0; { const f = W.spawns[0], dx = f.x - h0.x, dz = f.z - h0.z, l = Math.hypot(dx, dz) || 1; h0.dirX = dx / l; h0.dirZ = dz / l; } place();
-    const inp = {}, T = S.trig, tgG = S.tg ?? (S.g ? S.g[0] : S.id), first = [...W.spawns].sort((a, b) => Math.hypot(a.x - h0.x, a.z - h0.z) - Math.hypot(b.x - h0.x, b.z - h0.z));
+    const inp = PIECE === 2 ? { jumpHeld: true } : {}, T = S.trig, tgG = S.tg ?? (S.g ? S.g[0] : S.id), first = [...W.spawns].sort((a, b) => Math.hypot(a.x - h0.x, a.z - h0.z) - Math.hypot(b.x - h0.x, b.z - h0.z));
     const lim = S.boss ? 420 : 200; let n = 0;
     while (M.t < lim) {
       const h = sim.hero; seen = view(W, h); n++; M.t += DT;
@@ -124,7 +133,7 @@ async function lab() {
       if (S.chapel) { h.reso = 3; if (h.callCd > 4 && h.act !== 'call') h.callCd = 4; if (gust >= 0 && !M.w2 && M.t > gust + 3) { M.w2 = true; wakeAll('chapel_weep_2'); } }   // (Sera: no gauge, 4 s between two domes; the second three come 3 s after the first soft gust)
       let act = 0; for (const e of sim.enemies) if (e.active && !e.dead && e.state !== 'dead') act++;
       if (!act && !h.dead && !S.chapel) {   // nobody awake: he walks on to the next of them (and the scene's wake rules)
-        const nx = first.map((q) => sim.enemies.find((e) => e.homeX === q.x && e.homeZ === q.z)).find((e) => e && !e.dead && e.state !== 'dead'); if (nx) { const dx = nx.x - h.x, dz = nx.z - h.z, l = Math.hypot(dx, dz) || 1, j = n % 90 > 70 && Math.hypot(h.vx, h.vz) < 40; inp.mx = dx / l + (j ? 0.9 * ((n / 90) % 2 < 1 ? 1 : -1) : 0); inp.mz = dz / l; inp.jump = j && n % 90 === 75; inp.attack = false; }
+        const nx = first.map((q) => sim.enemies.find((e) => e.homeX === q.x && e.homeZ === q.z)).find((e) => e && !e.dead && e.state !== 'dead'); if (nx) { const w = S.way ? S.way(h, nx) : null, dx = (w ? w[0] : nx.x) - h.x, dz = (w ? w[1] : nx.z) - h.z, l = Math.hypot(dx, dz) || 1, j = n % 90 > 70 && Math.hypot(h.vx, h.vz) < 40; inp.mx = dx / l + (j ? 0.9 * ((n / 90) % 2 < 1 ? 1 : -1) : 0); inp.mz = dz / l; inp.jump = (j && n % 90 === 75) || !!(w && w[2] && h.onGround); inp.attack = false; }
         const inT = T && h.x > T[0] && h.x < T[1] && h.z > T[2] && h.z < T[3];
         for (const e of sim.enemies) if (!e.active && !e.dead && ((inT && e.group === tgG) || (n % 6 === 0 && Math.hypot(e.x - h.x, e.z - h.z) < 200))) { if (e.group != null) for (const o of sim.enemies) { if (o.group === e.group) sim.wake(o); } }
       } else if (T && h.x > T[0] && h.x < T[1] && h.z > T[2] && h.z < T[3]) for (const e of sim.enemies) if (!e.active && !e.dead && e.group === tgG) sim.wake(e);

@@ -70,7 +70,7 @@ export function makePlayer(name, R, can = {}) {
       if (q.done || q.what === 'none' || t < q.at || (q.from > 0 && q.e.stateT < q.from)) continue; q.done = true;
       const o = q.e ?? q.s; let dx = h.x - o.x, dz = h.z - o.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
       if (q.e && d > reachOf(q.a) + 45 && q.what !== 'leave') continue;   // he is out of its reach by now
-      if (q.what === 'bell') { if (h.bellOk) { inp.bell = true; me.intent = 'bell'; return; } q.what = 'roll'; }
+      if (q.what === 'bell') { if (h.bellOk) { inp.bell = true; me.intent = 'bell'; return; } q.what = 'roll'; if (q.a.veil && R() < C.wait) { q.from = q.a.windup - 0.13 + g() * 2 * C.sd; q.done = false; if (q.e.stateT < q.from) continue; q.done = true; } }   // (the bell still rests: a ghost nun can be rolled through as well, at the right moment)
       if (q.what === 'guard') { act = { what: 'guard' }; actT = Math.max(0.12, Math.min(q.end - t, C.hold + 0.25)); inp.dash = true; inp.guard = true; me.intent = 'guard'; return; }
       if (q.what === 'leave') { act = { what: 'leave', q, x: dx, z: dz }; actT = 4.5; return; }
       if (q.what === 'side') { const v = Math.hypot(q.s.vx, q.s.vz) || 1, k = (h.x - q.s.x) * -q.s.vz + (h.z - q.s.z) * q.s.vx >= 0 ? 1 : -1; act = { what: 'side', x: (-q.s.vz / v) * k, z: (q.s.vx / v) * k }; actT = 0.22; inp.mx = act.x; inp.mz = act.z; return; }
@@ -87,7 +87,8 @@ export function makePlayer(name, R, can = {}) {
       if (e.solid === false) { if (d < fd) { fd = d; faint = e; } } else if (d < bd) { bd = d; tg = e; }
     }
     if (h.act || h.hurtT > 0) { if (C.mash && tapT <= 0) { inp.attack = true; tapT = u(C.tap[0], C.tap[1]); } return; }
-    if (faint && can.bell && h.bellOk && fd < 240) { ghostT -= dt; if (ghostT <= 0) { ghostT = 1.2; if (R() < C.bellGhost) { inp.bell = true; me.intent = 'bell'; return; } } }
+    if (faint && can.bell && h.bellOk && fd < 240) { ghostT -= dt; if (ghostT <= 0) { ghostT = 1.2; if (R() < (faint.def.veilT ? C.bellGhost * (1 - C.back) : C.bellGhost)) {   // (a ghost nun: who has understood her keeps the ring for the lifted veil)
+      inp.bell = true; me.intent = 'bell'; return; } } }
     if (can.call && h.reso >= 1 && h.callCd <= 0 && h.skillMode === 'call' && (faint || (tg && (tg.def.boss || tg.def.elite))) && Math.min(fd, bd) < 230 && R() < C.call * dt * 1.5) { inp.skill = true; me.intent = 'call'; return; }
     if (can.light && h.skillMode === 'call' && h.callCd <= 0) {   // PIECE 2, the chapel: a dark candle before him wears its rim - how soon he answers it = `call`
       if (sim.callTarget() !== null && R() < (0.4 + C.call * 2.6) * dt) { inp.skill = true; me.intent = 'light'; return; }
@@ -104,6 +105,7 @@ export function makePlayer(name, R, can = {}) {
       goal -= dt; if (goal <= 0) { goal = u(1.1, 1.8); circ = R() < 0.5 ? 1 : -1; if (R() > C.back + 0.1) circ = 0; }
       if (circ && front > 0.12) { round = true; const a = Math.atan2(dz0, dx0) + circ * 0.9; gx = tg.x + Math.cos(a) * 96; gz = tg.z + Math.sin(a) * 96; near = 10; }
     }
+    if (can.path && d0 > 110) { const w = can.path(h, tg); if (w) { gx = w[0]; gz = w[1]; near = 12; if (w[2] && h.onGround) inp.jump = true; } }   // PIECE 2: a bank or a wall lies between: round it
     if (shy > 0) { gx = h.x + dx0; gz = h.z + dz0; near = 1; }   // hurt badly: he backs off for a moment
     let mx = gx - h.x, mz = gz - h.z; const d = Math.hypot(mx, mz) || 1; mx /= d; mz /= d;
     { const c = Math.cos(dirA), s = Math.sin(dirA), q = mx * c - mz * s; mz = mx * s + mz * c; mx = q; }
