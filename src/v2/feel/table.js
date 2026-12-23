@@ -184,7 +184,7 @@ export const BELLS = Object.freeze(Object.keys(BELL));
 const ev = (bus, layers, x) => Object.freeze({ bus, layers: Object.freeze(layers), gain: 1, ...x });
 export const EVENT = Object.freeze({
   // 이동 — 발소리는 애니메이션의 발 닿는 순간(contact)이 부른다. 속도(월드 단위/초)는 feel.step(speed) 가 walk/run/sprint 로 나눈다
-  'step.walk': ev('f3_step', [o('step_stone', 0, 1.0, 0.96)], { gain: 0.9 }),
+  'step.walk': ev('f3_step', [o('step_stone', 0, 1.0, 0.96)], { gain: 1.15 }),
   'step.run': ev('f3_step', [o('step_stone', 0, 1.0, 1.02), s('scuff', 0, 0.12, 1, 2)], { gain: 1.5 }),
   'step.sprint': ev('f3_step', [o('step_stone', 0, 1.0, 1.07), s('scuff', 0, 0.2, 1.1, 1), n('gear', 0.01, 0.1, 1.1, 2)], { gain: 1.6 }),
   'move.dash': ev('f3_foley', [o('dash_burst', 0, 0.8), o('dash', 0, 0.6, 1.05), n('cloth', 0.01, 0.4, 1.1, 1), s('air', 0, 0.3, 1.1, 1)], { haptic: 'dash' }),
@@ -301,14 +301,14 @@ const FX3X = {
 const GR = {
   earth: [[o('step_dirt', 0, 0.85, 0.95)], [o('step_dirt', 0, 0.5, 0.88)], 0.05],
   wood: [[o('step_wood', 0, 0.9, 0.98), s('knock', 0, 0.05, 0.62, 2)], [o('step_wood', 0, 1.0, 0.8), s('knock', 0, 0.2, 0.6)], 0.04],
-  grass: [[n('grass', 0, 0.5), o('step_dirt', 0, 0.35, 0.9, 1)], [n('grass', 0, 0.6, 0.85), o('step_dirt', 0, 0.35, 0.85)], 0],
+  grass: [[n('grass', 0, 0.13), o('step_dirt', 0, 0.4, 0.9)], [n('grass', 0, 0.2, 0.85), o('step_dirt', 0, 0.4, 0.85)], 0],
   water: [[o('step_water', 0, 0.85, 1.0), o('step_stone', 0, 0.35, 0.92, 1)], [o('step_water', 0, 1.0, 0.85), o('step_stone', 0, 0.4, 0.9)], 0],
   bone: [[o('step_bone', 0, 0.8, 1.05), o('step_dirt', 0, 0.35, 0.95, 1)], [o('step_bone', 0, 0.9, 0.85), o('bone_rattle', 0.02, 0.25, 1.1, 1)], 0.05],
 };
 const GRX = {};
 for (const g in GR) {
   const [st, ld, sc] = GR[g], sf = (k, q) => (sc ? [s('scuff', 0, sc * k, g === 'wood' ? 1.1 : 0.8, q)] : []);
-  GRX['step.walk.' + g] = ev('f3_step', st, { gain: 0.9 });
+  GRX['step.walk.' + g] = ev('f3_step', st, { gain: 1.15 });
   GRX['step.run.' + g] = ev('f3_step', [...st, ...sf(2, 2)], { gain: 1.5 });
   GRX['step.sprint.' + g] = ev('f3_step', [...st, ...sf(3, 1), n('gear', 0.01, 0.1, 1.1, 2)], { gain: 1.6 });
   GRX['move.land.' + g] = ev('f3_foley', [o('land', 0, 0.8), ...ld, n('gear', 0.015, 0.2, 0.95, 1)], { gain: 1.3, haptic: 'land' });
@@ -316,11 +316,11 @@ for (const g in GR) {
   GRX['move.dash.' + g] = ev('f3_foley', [o('dash_burst', 0, 0.6), o('dash', 0, 0.6, 1.05), n('cloth', 0.01, 0.4, 1.1, 1), ...ld.slice(0, 1), s('air', 0, 0.3, 1.1, 1)], { haptic: 'dash' });
 }
 const FOE = {
-  'step.iron': ev('f3_foe', [o('step_metal', 0, 0.8, 0.72), n('plates', 0.015, 0.5, 0.85), s('sub', 0, 0.16, 1.3, 1)], { gain: 1.2 }),
-  'step.bones': ev('f3_foe', [o('step_bone', 0, 0.7, 1.12)], { gain: 0.75 }),
-  'step.drag': ev('f3_foe', [o('step_flesh', 0, 0.6, 0.9), s('scuff', 0.02, 0.12, 0.6, 1)], { gain: 0.7 }),
-  'step.sera': ev('f3_foe', [n('heel', 0, 0.7), n('cloth', 0.01, 0.12, 1.3, 1)], { gain: 0.8 }),
-  'step.other': ev('f3_foe', [o('step_stone', 0, 0.7, 0.9)], { gain: 0.7 }),
+  'step.iron': ev('f3_foe', [o('step_metal', 0, 0.8, 0.72), n('plates', 0.015, 0.24, 0.85), s('sub', 0, 0.16, 1.3, 1)], { gain: 1.1 }),
+  'step.bones': ev('f3_foe', [o('step_bone', 0, 1.0, 1.12)], { gain: 1.0 }),
+  'step.drag': ev('f3_foe', [o('step_flesh', 0, 1.0, 0.9), s('scuff', 0.02, 0.2, 0.6, 1)], { gain: 1.1 }),
+  'step.sera': ev('f3_foe', [n('heel', 0, 0.26), n('cloth', 0.01, 0.06, 1.3, 1)], { gain: 0.8 }),
+  'step.other': ev('f3_foe', [o('step_stone', 0, 1.0, 0.9)], { gain: 0.9 }),
 };
 /** the event of a ground: GROUND_EVENT[name][code] (feel/ground.js GROUND: 0 stone, 1 earth, 2 wood, 3 grass, 4 water, 5 bone) - ready names, nothing is joined at a step */
 export const GROUND_EVENT = Object.freeze(Object.fromEntries(['step.walk', 'step.run', 'step.sprint', 'move.land', 'move.land_heavy', 'move.dash'].map((k) => [k, Object.freeze([k, ...Object.keys(GR).map((g) => k + '.' + g)])])));

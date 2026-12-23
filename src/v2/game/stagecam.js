@@ -41,6 +41,7 @@ export class StageCam {
     this.boxTop = 0.76; this.boxKnown = false; this.cardT = 0.001; this.off = false;
     this.film = null; this.filmT = 0.5; this.seg = 0; this.skipT = 0.001;
     this.X = { on: false, k: 1, back: false, turn: 0, year: 0, from: 'now', to: 'now', beat: 0, no: 0 };
+    this.N1 = { t: '', s: '', k: 9.5, len: 0.5 };
     this.actT = 0.5; this.nodT = 0.5; this.lines = 0; this.heroClips = null; this.look = 0.5;
   }
   get on() { return this.mode !== ''; }
@@ -62,7 +63,7 @@ export class StageCam {
     if (this.W !== sc.W) { this.drop2(); this._world(sc.W); }
     const talk = sc.hud?.modal === 'dialog' || (sc.ui && !!sc.ui.dialog);
     if (this.film !== null) this._filmTick(dt, talk);
-    this.cutT += dt; this.shotT += dt; this.lineT += dt;
+    this.N1.k += dt; this.cutT += dt; this.shotT += dt; this.lineT += dt;
     if (this.next && talk && !this.off) { const d = this.next; this.next = null; try { this._line(d); } catch (e) { this._fail(e); } }
     else if (!talk) this.next = null;
     if (this.mode === 'talk') {
@@ -93,14 +94,19 @@ export class StageCam {
   _segOn(i) { const o = this.film.G[i][5]; if (o && o.on) { try { o.on(this); } catch { /* an effect */ } } }
   _filmTick(dt, talk) {
     const f = this.film, G = f.G, H = this.host;
-    if (this.skipT >= 0) { this.skipT = -1; f.held = true; const o = G[this.seg][5]; if (o && o.end) o.end(this); if (H.shotLock && H.shotT > 0) H._shotEnd(); return; }
+    if (this.skipT >= 0) { this.skipT = -1; f.held = true; this.filmA = f.len; if (this.N1.k < this.N1.len - 0.3) this.N1.k = this.N1.len - 0.3; this._fin(f); const o = G[this.seg][5]; if (o && o.end) o.end(this); if (H.shotLock && H.shotT > 0) H._shotEnd(); return; }
     this.filmT += dt; this.filmA += dt;
-    while (this.seg < G.length - 1 && this.filmT >= G[this.seg][0]) { this.filmT -= G[this.seg][0]; const o = G[this.seg][5]; if (o && o.end) o.end(this); this.seg++; this.cut = true; this._segOn(this.seg); }
+    while (this.seg < G.length - 1 && this.filmT >= G[this.seg][0]) { this.filmT -= G[this.seg][0]; const o = G[this.seg][5]; if (o && o.end) o.end(this); this.seg++; this.cut = true; this._segOn(this.seg); if (this.seg === G.length - 1) this._fin(f); }
     const o = G[this.seg][5]; if (o && o.per) o.per(this, Math.min(1, this.filmT / G[this.seg][0]), dt);
     if (H.shotLock && this.filmA > 0.4 && (input.pointer.tapped || input.pressed('attack') || input.pressed('confirm') || input.pressed('jump'))) this.skipT = 0;   // one touch: the film is over (in the next tick: the touch that ended it does not turn the first page as well)
     if (talk) this.gone = 0; else if (!H.shotLock && this.filmA >= f.len) { this.gone += dt; if (this.gone > 0.05 && (H.shot === null || !H.st.busy) && !this.sc.xing && !this.sc.cx?.on) this._release(false); }
   }
-  _filmEnd() { const f = this.film; if (!f) return; this.film = null; const o = f.G[this.seg]?.[5]; if (o && o.end) { try { o.end(this); } catch { /* */ } } }
+  _fin(f) { const F = f.G.fin; if (F) { f.G.fin = null; try { F(); } catch { /* */ } } }
+  _filmEnd() { const f = this.film; if (!f) return; this.film = null; this._fin(f); const o = f.G[this.seg]?.[5]; if (o && o.end) { try { o.end(this); } catch { /* */ } } }
+  /** the queen, whatever state she is in */
+  boss() { const E = this.sc.sim?.enemies ?? []; for (let i = 0; i < E.length; i++) if (E[i].def?.boss) return E[i]; return null; }
+  /** a name on the picture */
+  name(t, sub, sec) { const n = this.N1; n.t = String(t ?? ''); n.s = String(sub ?? ''); n.k = 0; n.len = sec; }
   drop2() { this.N.on = false; this._filmEnd(); this._letGo(); this.mode = ''; this.pend = false; this.d = null; }
   _fail(e) { if (!this._err) { this._err = true; console.error('[v2g] stage camera failed (the play camera goes on):', e); } this.off = true; this.drop(); }
   /** the story lets the picture go: half a second back (hard = a cut, a shot of the story follows) */
@@ -153,10 +159,11 @@ export class StageCam {
       if (was && was !== S && this._dist(was, S) < 340) L = was; else if (was === S && this.L) L = this.L;
       if (!L) { let bd = 340; for (const b of this.cast) if (b !== S) { const q = this._dist(b, S); if (q < bd) { bd = q; L = b; } } }
     }
+    if (!S && this.kindOf === 'say') this.kindOf = 'voice';   // (a voice without a body: both who hear it)
     const newOne = S !== was; if (S) { this.S = S; this.L = L; }
     this.actT = 0; this.nodT = 0.9 + (this.lines % 3) * 0.7;
     if (open) { this._faces(true); this._cut(this._first()); }
-    else if (this.kindOf === 'narrator' && !newOne) { /* the picture stays */ }
+    else if (this.kindOf === 'narrator' && (!newOne || this.kind === 'two')) { /* the picture stays */ }
     else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 || !this._sees(S) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
     else this.pend = newOne ? this.len > 6 || !this._sees(S) : false;
     if (open && this.S && this.L && this.len > 22) this.pend = true;
@@ -234,7 +241,7 @@ export class StageCam {
   // ───────── the pictures ─────────
   _first() { return this.kindOf === 'narrator' && !this.host.shot ? (this.S && this.L ? 'two' : 'wide') : this.S && this.L ? 'two' : this.kindOf === 'thought' || !this.S ? 'side' : 'close'; }
   _want() {
-    if (this.kindOf === 'thought') return 'side'; if (this.kindOf === 'narrator' || this.kindOf === 'sign') return this.S && this.L ? 'two' : 'side';
+    if (this.kindOf === 'thought') return 'side'; if (this.kindOf === 'narrator' || this.kindOf === 'sign' || this.kindOf === 'voice') return this.S && this.L ? 'two' : 'side';
     if (!this.L) return this.kind === 'close' ? 'near' : 'close';
     if (this.sinceTwo >= 5) return 'two';
     return this.kind === 'over' ? 'close' : this.kind === 'close' ? 'over' : this.nCut % 4 === 3 ? 'close' : 'over';
@@ -396,7 +403,16 @@ export class StageCam {
         const D = H.metrics().dialog; if (!D || !D.choices) { c.save(); c.beginPath(); c.rect(Vw * 0.3, bh, Vw * 0.7, (D ? D.box.top : Vh) - bh); c.clip(); const p = s.prompts, b = s.boss; s.boss = null; try { H.draw(c, s); } finally { s.prompts = p; s.boss = b; c.restore(); } }
       }
     }
+    const n = this.N1; if (n.k < n.len) this._name(c, s, n);
     if (own && bh > 0) { c.globalCompositeOperation = 'destination-over'; bars(); c.globalCompositeOperation = 'source-over'; }
+  }
+  _name(c, s, n) {   // the name of the queen, of a kind of enemy he sees for the first time: low on the left, a thin line under it
+    const Vw = s.viewW, Vh = s.viewH, a = Math.min(1, n.k / 0.28, (n.len - n.k) / 0.3), z = Math.round(Vh * (n.s ? 0.058 : 0.043)), x = Math.round(Vw * 0.075 + (s.safe?.l ?? 0)), y = Math.round(Vh * 0.8); if (a <= 0) return;
+    c.save(); c.globalAlpha = a; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 10;
+    c.font = `700 ${z}px 'BN Display', 'Noto Serif KR', serif`; c.fillStyle = '#f3e9d2'; c.fillText(n.t, x, y); const w = c.measureText(n.t).width;
+    c.shadowBlur = 0; const g = c.createLinearGradient(x, 0, x + w + z * 2, 0); g.addColorStop(0, 'rgba(214,184,120,0.95)'); g.addColorStop(1, 'rgba(214,184,120,0)'); c.fillStyle = g; c.fillRect(x, y + z * 0.28, (w + z * 2) * ease(n.k / 0.5), 1.6);
+    if (n.s) { c.shadowBlur = 8; c.font = `500 ${Math.round(z * 0.48)}px 'BN Text', 'Noto Sans KR', sans-serif`; c.fillStyle = '#cdbf9f'; c.fillText(n.s, x + 2, y + z * 1.02); }
+    c.restore();
   }
   _mist(on) {   // the ground behind a face lies a little further back in the area's own mist
     const F = this.sc.W?.fog; if (!F) return; if (this.fog !== F) { this.fog = F; this.fog0 = F.near; }

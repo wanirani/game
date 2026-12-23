@@ -8,7 +8,7 @@ export const EVENTS = [
   // ═════════ 0–5 오늘 밤, 마을 외곽 ═════════
   { id: 'ev_opening', minute: '0-5', on: 'area.enter', match: { area: 'eshville_now' }, if: ['!fell'], steps: [
     ['banner', 'area', '서막 — 금 간 종', '붉은 달이 뜨는 밤'],
-    ['camera', 'moon_bell', 3],
+    ['camera', 'moon_bell', 9],                   // STAGE (12-23): the great moments are short films (src/v2/game/films.js); the seconds name the film and are how long it runs
     ['say', 'open.moon'],
     ['camera', null],
     ['objective', 'follow_bell'],
@@ -16,7 +16,9 @@ export const EVENTS = [
   ] },
   { id: 'ev_first_bell', minute: '0-5', on: 'trigger', match: { event: 'bell.toll' }, steps: [
     ['sound', 'bell.toll'],
+    ['camera', 'moon_bell', 4],
     ['say', 'open.bell'],
+    ['camera', null],
     ['prompt', 'attack'],
   ] },
   { id: 'ev_out_a_clear', minute: '0-5', on: 'group.clear', match: { group: 'out_a' }, if: ['era:now'], steps: [
@@ -103,10 +105,10 @@ export const EVENTS = [
     ['objective', 'guard_elise'],
   ] },
   { id: 'ev_tower_crack', minute: '15-20', on: 'group.clear', match: { group: 'tower_bats' }, if: ['promise', '!fell'], steps: [
-    ['camera', 'bell_crack', 2],
     ['sound', 'bell.crack'],
+    ['camera', 'bell_crack', 5],
     ['say', 'tower.crack'],
-    ['camera', 'fall', 3],
+    ['camera', 'fall', 4],
     ['give', 'bell_shard'],
     ['setFlag', 'fell'],
     ['clearFlag', 'street_clear'],
@@ -123,7 +125,7 @@ export const EVENTS = [
   // ═════════ 20–26 그 밤, 종탑 아래와 마을 ═════════
   { id: 'ev_past_wake', minute: '20-26', on: 'area.enter', match: { area: 'eshville_past' }, if: ['fell'], steps: [
     ['banner', 'area', '1장 — 백 년 전의 식탁', '그 밤의 사람들'],
-    ['camera', 'wake_past', 2],
+    ['camera', 'wake_past', 5.7],
     ['say', 'past.wake'],
     ['camera', null],
     ['objective', 'find_key'],
@@ -421,8 +423,8 @@ export const EVENTS = [
 
   // ═════════ 104–114 납골당 맨 안 — 밴시 여왕 ═════════
   { id: 'ev_boss_intro', minute: '104-114', on: 'trigger', match: { event: 'boss.enter' }, if: ['area:ossuary_now', '!queen_sent'], steps: [
-    ['camera', 'banshee_song', 3],
     ['music', 'boss_banshee'],
+    ['camera', 'banshee_song', 7.7],
     ['say', 'boss.intro'],
     ['camera', null],
     ['if', ['knells_hung'], [['prompt', 'knellpost']]],
@@ -431,7 +433,9 @@ export const EVENTS = [
   // The flight, the chase and the return are staged by the scene (src/v2/game/chapter.js): `flee` is raised when the queen has torn through the hall's bell at half
   // health and is gone from tonight; `driven` when the hero has brought her down to a quarter in 1697 and she has torn back. Each stretch ends in a save.
   { id: 'ev_boss_flee', minute: '104-114', on: 'boss.phase', match: { phase: 'flee' }, if: ['area:ossuary_now'], steps: [
+    ['camera', 'banshee_song', 2.4],
     ['say', 'boss.flee'],
+    ['camera', null],
     ['setFlag', 'queen_fled'],
     ['prompt', 'chase'],
     ['objective', 'chase_queen'],
@@ -444,7 +448,9 @@ export const EVENTS = [
     ['save'],
   ] },
   { id: 'ev_boss_driven', minute: '104-114', on: 'boss.phase', match: { phase: 'driven' }, if: ['area:ossuary_past'], steps: [
+    ['camera', 'banshee_song', 2.4],
     ['say', 'boss.driven'],
+    ['camera', null],
     ['setFlag', 'queen_driven'],
     ['prompt', 'chaseback'],
     ['objective', 'back_queen'],
@@ -457,6 +463,8 @@ export const EVENTS = [
   ] },
   { id: 'ev_boss_kneel', minute: '104-114', on: 'boss.phase', match: { phase: 'kneel' }, if: ['area:ossuary_now'], once: false, steps: [
     ['prompt', 'knell'],
+    ['camera', 'banshee_song', 1.9],
+    ['camera', null],
   ] },
   // tonight, while the queen is in her first act, the hall's bell does not carry the hero away: the scene refuses the crossing (chapter.js bellHeld) and raises bell.held.
   // (It used to set him down in an empty 1697 hall whose own bell is sealed; he came back by the riddle-room bell and she started again from full health - untold.)
@@ -472,8 +480,9 @@ export const EVENTS = [
   { id: 'ev_boss_sent', minute: '104-114', on: 'boss.phase', match: { phase: 'sent' }, if: ['area:ossuary_now', '!queen_sent'], steps: [
     ['prompt', null],
     ['music', 'quiet'],
-    ['lockInput', true], ['wait', 3.9], ['lockInput', false],   // MAP (12-23): the bell of light tolls its three times over her before the first line (the effect runs 3.4 s on the slowed clock: about 3.7 s of the story's)
+    ['lockInput', true], ['camera', 'banshee_song', 3.9], ['lockInput', false],   // MAP (12-23): the bell of light tolls its three times over her before the first line (the effect runs 3.4 s on the slowed clock: about 3.7 s of the story's)
     ['say', 'boss.sent'],
+    ['camera', null],
     ['setFlag', 'queen_sent'],
     ['if', ['knells_hung'], [['chronicle', 'four_knells']]],
     ['chronicle', 'banshee'],
@@ -502,7 +511,8 @@ export const EVENTS = [
     ['moveActor', 'elise', [4200, 1386]],
     ['moveActor', 'elise', [4296, 1436], { face: [4104, 1436] }],
     ['moveActor', 'lotte', [4104, 1436], { face: [4296, 1436] }],
-    ['wait', 0.5],
+    ['wait', 0.3],
+    ['camera', 'two_keepers', 5],
     ['say', 'keepers.promise'],
     ['camera', null],
     ['lockInput', false],
@@ -547,7 +557,7 @@ export const EVENTS = [
     ['moveHero', 'bell', { face: [4104, 1436], cap: 0 }],   // STORY2: he stands on the mark he crossed from (a save of an earlier build made in this scene has him wherever he rang: set there behind the load's fade)
     ['showActor', 'marta', 'eshville_now'],
     ['putActor', 'marta', [3900, 800]],           // STORY2: Marta is set down in the square below the church stairs - behind the camera of the bell's picture, under the edge of the wide one
-    ['camera', 'two_keepers', 1.2],
+    ['camera', 'two_keepers', 3.2],
     ['say', 'ending.bell'],
     ['setFlag', 'bells_answered'],
     ['banner', 'night', '오늘 밤이 달라졌다', '종소리가 제 울림을 되찾았다'],
@@ -560,17 +570,16 @@ export const EVENTS = [
     ['moveActor', 'marta', [4046, 1396], { face: [4296, 1436], wait: false }],
     ['fx', 'holy.bell', { x: 4200, y: 84, z: 1450, dx: 0, dz: -1, pow: 0.5 }],   // MAGIC (2026-11-29): one quiet toll (pow < 1: no zoom, no flash, no slow motion) ...
     ['fx', 'bell.widen', { x: 4200, y: 84, z: 1450 }],                            // ... and ONE thin gold ring that leaves the bell and runs out over floor, walls and roofs (1,600 px in 3 s; it was holy.bell twice)
-    ['camera', 'ring_widen', 2],
-    ['camera', 'ring_widen', 2],
+    ['camera', 'ring_widen', 9],
     ['ring', 1],
     ['toast', '종소리가 장미 수녀원과 잠긴 수문까지 닿는다', 'info'],
     ['camera', 'two_keepers', 0.9],
     ['moveActor', 'alberto', [4104, 1436], { face: [4296, 1436] }],   // (both are there by now, or the lines wait for them: he before her name is said, she before she speaks)
     ['moveActor', 'marta', [4046, 1396], { face: [4296, 1436] }],     // she walks into the bell's picture from its left edge
     ['say', 'ending.town'],
-    ['camera', 'inn_window', 1.3],                // the hook for what comes after: the inn's lit window (a cut, not a pan - it is 2,200 px west)
+    ['camera', 'inn_window', 3.6],                // the hook for what comes after: the inn's lit window (a cut, not a pan - it is 2,200 px west)
     ['say', 'ending.feather'],
-    ['camera', 'two_keepers', 0.9],               // and back to the bell, where everyone stands, for the end
+    ['camera', 'two_keepers', 2.6],               // and back to the bell, where everyone stands, for the end
     ['camera', null],
     ['lockInput', false],
     ['banner', 'clear', '달이 한 칸 기울었다', '종소리가 한 겹 더 멀리 닿는다'],

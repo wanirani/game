@@ -65,7 +65,7 @@ async function appPart() {
       for (const pg of ['scenes', 'saves', 'settings']) { await tap(page, pg); await page.waitForTimeout(300); const Q = await info(page); ok(Q.page === pg && Q.exit === false && good(Q) && low(Q) >= (pg === 'settings' ? 28 : 38), `${pg}: 열림 · 화면 안 · 겹침 없음 · 가장 낮은 줄 ${low(Q).toFixed(0)} CSS px`); await shot(page, `app_${pg}_${vp}`); await tap(page, 'back'); }
       if (vp === 'phone2') { ok(s.errs.length === 0, `페이지 오류 0${s.errs.length ? ' — ' + s.errs.slice(0, 2).join(' / ') : ''}`); await s.browser.close(); continue; }
       // 새로 시작 → 첫째 자리
-      await tap(page, 'new'); let g = await inGame(page); ok(g.area === 'eshville_now' && g.slot === '0', `새로 시작 → 첫째 자리에서 시작 (${JSON.stringify(g)})`);
+      await tap(page, 'new'); I = await info(page); ok(I.page === 'diff' && I.items.map((i) => i.id).join('|') === 'diff_story|diff_normal|diff_red|back' && good(I) && low(I) >= 40, `새로 시작 → 난이도 세 줄: ${I.items.map((i) => i.label).join(' · ')}`); await shot(page, 'app_diff'); await tap(page, 'diff_red'); let g = await inGame(page); ok(g.area === 'eshville_now' && g.slot === '0', `새로 시작 → 첫째 자리에서 시작 (${JSON.stringify(g)})`);
       await toTitle(page); ok((await info(page)).top === 'v2title', '나가면 제목으로 돌아온다');
       // 장면 고르기 → 빈자리, 멈춤 → 설정 → 멈춤
       await page.evaluate((o) => localStorage.setItem('bn.v2.save', o), sv('past')); await tap(page, 'scenes'); await tap(page, 'scene_keeper'); g = await inGame(page);
@@ -77,8 +77,8 @@ async function appPart() {
       await page.evaluate(() => window.__v2.scene.hud.closePause()); await toTitle(page);
       // 이어 하기 줄 · 세 자리가 다 찼을 때
       await page.evaluate((o) => localStorage.setItem('bn.v2.save3', o), sv('queen')); await page.evaluate(() => window.__game.top.pages.home()); await page.waitForTimeout(200); I = await info(page); ok(I.items[0].id === 'cont' && good(I) && low(I) >= 40, '기록이 있으면 첫 줄은 이어 하기'); await shot(page, 'app_title_saves');
-      await tap(page, 'new'); I = await info(page); ok(I.page === 'ask' && I.items.length === 4 && I.items[0].label === '그만둔다', `세 자리가 다 차면 어느 기록을 지울지 묻는다: ${I.items.map((i) => i.label).join(' / ')}`); await shot(page, 'app_ask');
-      await tap(page, '~셋째'); I = await info(page); const T = await page.evaluate(() => window.__game.top.pages.R.lines.join(' ')); ok(I.page === 'ask' && /셋째/.test(T) && /배웅의 납골당/.test(T) && /되돌릴 수 없습니다/.test(T), `무엇을 잃는지 말한다: ${T}`); await tap(page, '그만둔다'); await tap(page, '그만둔다');
+      await tap(page, 'new'); await tap(page, 'diff_normal'); I = await info(page); ok(I.page === 'ask' && I.items.length === 4 && I.items[0].label === '그만둔다', `세 자리가 다 차면 어느 기록을 지울지 묻는다: ${I.items.map((i) => i.label).join(' / ')}`); await shot(page, 'app_ask');
+      await tap(page, '~셋째'); I = await info(page); const T = await page.evaluate(() => window.__game.top.pages.R.lines.join(' ')); ok(I.page === 'ask' && /셋째/.test(T) && /배웅의 납골당/.test(T) && /되돌릴 수 없습니다/.test(T), `무엇을 잃는지 말한다: ${T}`); await tap(page, '그만둔다'); await tap(page, '그만둔다'); await tap(page, 'back');
       ok((await page.evaluate(() => [1, 2, 3].map((i) => !!localStorage.getItem('bn.v2.save' + (i > 1 ? i : ''))).join())) === 'true,true,true', '그만두면 아무것도 지워지지 않는다');
       // 코드: 내보내기 → 지우기 → 틀린 코드 → 가져오기
       await tap(page, 'saves'); const before = await page.evaluate(() => localStorage.getItem('bn.v2.save3')); await tap(page, 'out2'); await page.waitForFunction(() => window.__game.top.pages.box?.value, null, { timeout: 5000 }); const code = await page.evaluate(() => window.__game.top.pages.box.value); await shot(page, 'app_code'); await tap(page, 'back');

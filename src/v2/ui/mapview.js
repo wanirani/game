@@ -1,0 +1,365 @@
+// v2 interface - the map (docs/v2/UI_API.md 10.6): a drawn sheet of the valley lying on a dark table, one night on each side of it - tonight in thick
+// ink on burnt parchment under a candle, 1697 in a cleaner hand on pale paper with a ruled border. Beside it: where the story wants him, the bells
+// (asleep, an empty post, awake) and the bell letters. Between awake bells he travels from here: the first press chooses, the second rings.
+//   hud.openScreen('map', { onClose })      like every screen it rides on hud.modal 'pause' (the rules stand still); index.js sends the kind here
+// The sheet's two sides, the table and the column are baked (the second side one tick after the first); a still frame is a veil, four drawImages and the
+// few live marks. Nothing is allocated per frame (UI_API 7). What it shows comes from model.map(); the journey is model.travel(id).
+import { glassPanel, chamfer, sprite, bakeText, fitText, measure, wrapLines, makeCanvas, clamp, COL, FONTS, gem, TAU } from './draw.js';
+import { bakeIcon } from './icons.js';
+
+const OPEN_T = 0.18, OUT_T = 0.12, TURN_T = 0.36;
+const TXT = '#eef0fa', DIM = 'rgba(196,206,235,0.78)', GOLD = '#fff2d2', ZERO = { l: 0, t: 0, r: 0, b: 0 };
+const INKS = {   // the two hands
+  now: { ink: '#2b170c', soft: 'rgba(43,23,12,0.62)', halo: 'rgba(214,184,130,0.85)', lw: 1.75, wob: 1.5, here: '#8e1420', goal: '#7a4a06', ring: 'rgba(150,84,14,0.75)', far: 0.62, no: 0.5 },
+  past: { ink: '#33304a', soft: 'rgba(51,48,74,0.6)', halo: 'rgba(240,232,212,0.9)', lw: 1.15, wob: 0.35, here: '#9a1c30', goal: '#7d5510', ring: 'rgba(150,112,36,0.7)', far: 0.62, no: 0.5 },
+};
+/** a small seeded random: the sheet is the same drawing every time */
+function rnd(seed) { let a = seed | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// ───────────────────────── the drawing (bake time only) ─────────────────────────
+/** one side of the sheet, w x h units, into c. at(x, y) -> the point of the picture; m = model.map() */
+function paintSheet(c, w, h, era, m, o) {
+  const K = INKS[era], now = era === 'now', R = rnd(now ? 1797 : 1697), q = o.q, P = o.at;
+  const J = (a) => (R() - 0.5) * 2 * a;
+  // ── the paper ──
+  const edge = []; {   // its outline: torn and burnt tonight, cut straight in 1697
+    const step = now ? 13 : 60, a = now ? 3.4 : 0.5, in0 = now ? 5 : 3;
+    for (let x = in0; x < w - in0; x += step) edge.push([x, in0 + Math.abs(J(a))]); for (let y = in0; y < h - in0; y += step) edge.push([w - in0 - Math.abs(J(a)), y]);
+    for (let x = w - in0; x > in0; x -= step) edge.push([x, h - in0 - Math.abs(J(a))]); for (let y = h - in0; y > in0; y -= step) edge.push([in0 + Math.abs(J(a)), y]);
+  }
+  const outline = () => { c.beginPath(); for (let i = 0; i < edge.length; i++) i ? c.lineTo(edge[i][0], edge[i][1]) : c.moveTo(edge[i][0], edge[i][1]); c.closePath(); };
+  c.save(); c.shadowColor = 'rgba(0,0,0,0.75)'; c.shadowBlur = 14 * o.s; c.shadowOffsetY = 5 * o.s; outline(); c.fillStyle = now ? '#8a6a3e' : '#cbbb96'; c.fill(); c.restore();
+  c.save(); outline(); c.clip();
+  let g = c.createRadialGradient(w * 0.4, h * 0.5, 0, w * 0.45, h * 0.5, Math.hypot(w, h) * 0.6);
+  if (now) { g.addColorStop(0, '#dcc08a'); g.addColorStop(0.45, '#c9a56b'); g.addColorStop(0.78, '#94703f'); g.addColorStop(1, '#4b3018'); }
+  else { g.addColorStop(0, '#f5edd8'); g.addColorStop(0.6, '#ebdfc2'); g.addColorStop(1, '#cfbd95'); }
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  for (let i = 0, n = now ? 70 : 34; i < n; i++) {   // the cloud of the paper
+    const x = R() * w, y = R() * h, r = (0.04 + R() * 0.16) * w, dark = R() < 0.55, a = (now ? 0.07 : 0.035) * (0.4 + R());
+    g = c.createRadialGradient(x, y, 0, x, y, r); const col = dark ? '70,40,14' : '255,240,205'; g.addColorStop(0, `rgba(${col},${a.toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  c.lineCap = 'round';
+  for (let i = 0, n = Math.round(w * h / (now ? 420 : 640)); i < n; i++) {   // its fibres
+    const x = R() * w, y = R() * h, l = 2 + R() * 6, a = J(0.7); c.strokeStyle = R() < 0.5 ? `rgba(66,38,14,${now ? 0.13 : 0.06})` : `rgba(255,246,220,${now ? 0.11 : 0.16})`; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y + l * a); c.stroke();
+  }
+  for (const [x0, y0, x1, y1] of [[w / 3, 0, w / 3 + J(3), h], [w * 2 / 3, 0, w * 2 / 3 + J(3), h], [0, h / 2, w, h / 2 + J(3)]]) {   // the folds it was carried in
+    const vx = y1 - y0 > x1 - x0, k = now ? 0.3 : 0.12;
+    c.lineWidth = 1; c.strokeStyle = `rgba(50,28,10,${k})`; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = `rgba(255,244,214,${k})`; c.beginPath(); c.moveTo(x0 + (vx ? 1.4 : 0), y0 + (vx ? 0 : 1.4)); c.lineTo(x1 + (vx ? 1.4 : 0), y1 + (vx ? 0 : 1.4)); c.stroke();
+    g = vx ? c.createLinearGradient(x0, 0, x0 + w * 0.05, 0) : c.createLinearGradient(0, y0, 0, y0 + h * 0.05); g.addColorStop(0, `rgba(60,34,12,${k * 0.5})`); g.addColorStop(1, 'rgba(60,34,12,0)'); c.fillStyle = g; if (vx) c.fillRect(x0, 0, w * 0.05, h); else c.fillRect(0, y0, w, h * 0.05);
+  }
+
+  // ── the pen ──
+  const lw = K.lw * o.s;
+  /** a line through points, in the hand of that night: tonight thick and restless, drawn over once more; 1697 thin and sure */
+  const line = (pts, k = 1, col = K.ink, close = false, fill = null) => {
+    const pass = now && !fill ? 2 : 1;
+    for (let p = 0; p < pass; p++) {
+      const jw = K.wob * o.s * (p ? 1.2 : 0.7);
+      c.beginPath(); for (let i = 0; i < pts.length; i++) { const x = pts[i][0] + J(jw * 0.5), y = pts[i][1] + J(jw * 0.5); i ? c.lineTo(x, y) : c.moveTo(x, y); } if (close) c.closePath();
+      if (fill && !p) { c.fillStyle = fill; c.fill(); }
+      c.lineJoin = 'round'; c.lineWidth = lw * k * (p ? 0.55 : 1); c.strokeStyle = col; if (p) c.globalAlpha *= 0.6; c.stroke(); if (p) c.globalAlpha /= 0.6;
+    }
+  };
+  const curve = (pts, k, col, dash) => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length - 1; i++) c.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2); const e = pts[pts.length - 1]; c.lineTo(e[0], e[1]); if (dash) c.setLineDash(dash); c.lineWidth = lw * k; c.strokeStyle = col; c.stroke(); if (dash) c.setLineDash([]); };
+  const wash = (x, y, r, col, a) => { const G2 = c.createRadialGradient(x, y, 0, x, y, r); G2.addColorStop(0, `rgba(${col},${a})`); G2.addColorStop(0.7, `rgba(${col},${a * 0.6})`); G2.addColorStop(1, `rgba(${col},0)`); c.fillStyle = G2; c.fillRect(x - r, y - r, r * 2, r * 2); };
+  const paper = now ? '#cfae76' : '#efe5cb';
+
+  // ── the land: washes, the river, the hills, the woods ──
+  const E = P(0, 0);
+  if (now) { wash(E[0] + q * 0.2, E[1] - q * 0.3, q * 3.2, '150,34,16', 0.2); wash(w * 0.86, h * 0.9, w * 0.3, '30,16,6', 0.3); }
+  else { wash(E[0], E[1] + q, q * 3.6, '120,140,70', 0.2); wash(...P(150, 60), q * 3.4, '110,136,84', 0.2); wash(...P(222, -120), q * 3, '150,120,150', 0.14); }
+  const river = [P(-92, 96), P(-40, 128), P(30, 118), P(104, 160), P(170, 184), P(250, 150), P(340, 172)];
+  curve(river, 11 * (now ? 1 : 1.3), now ? 'rgba(40,24,14,0.28)' : 'rgba(96,132,164,0.36)');
+  c.save(); c.translate(0, -q * 0.13); curve(river, 0.9, K.soft); c.restore(); c.save(); c.translate(0, q * 0.13); curve(river, 0.9, K.soft); c.restore();
+  for (let i = 0; i < 9; i++) { const t = i / 9, a = river[Math.floor(t * 6)], b = river[Math.floor(t * 6) + 1], f = t * 6 % 1, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f; line([[x - q * 0.16, y + J(2)], [x + q * 0.16, y + J(2)]], 0.5, K.soft); }
+  const hill = (x, y, s) => {
+    c.beginPath(); c.moveTo(x - s, y); c.quadraticCurveTo(x - s * 0.45, y - s * 1.02, x, y - s * 0.96); c.quadraticCurveTo(x + s * 0.5, y - s * 0.9, x + s * 1.05, y); c.fillStyle = paper; c.globalAlpha = 0.8; c.fill(); c.globalAlpha = 1; c.lineWidth = lw * 0.95; c.strokeStyle = K.soft; c.stroke();
+    for (let i = 0; i < 5; i++) { const k = 0.16 + i * 0.17, hx = x + s * k, hy = y - s * (0.92 - k * 0.78); line([[hx, hy], [hx + s * 0.05 + J(1), hy + s * (0.42 - i * 0.05)]], now ? 0.8 : 0.6, K.soft); }
+  };
+  for (const [x, y, s] of [[-66, -92, 0.62], [-32, -112, 0.8], [8, -106, 0.7], [48, -120, 0.92], [92, -108, 0.74], [132, -92, 0.6], [290, -72, 0.7], [312, -44, 0.56], [286, 44, 0.6], [310, 64, 0.72], [-70, 40, 0.5]]) hill(...P(x, y), q * s);
+  const tree = (x, y, s) => {
+    if (now) { line([[x, y], [x + J(1), y - s * 0.55], [x + J(2), y - s]], 0.9, K.soft); for (const [a, b, d] of [[0.42, -0.34, 0.8], [0.52, 0.36, 0.94], [0.72, -0.24, 1.02], [0.8, 0.2, 1.1]]) line([[x, y - s * a], [x + s * b, y - s * d]], 0.6, K.soft); }
+    else { line([[x, y], [x, y - s * 0.4]], 0.9, K.soft); c.beginPath(); c.arc(x, y - s * 0.7, s * 0.34, 0, TAU); c.fillStyle = 'rgba(122,146,92,0.4)'; c.fill(); c.lineWidth = lw * 0.8; c.strokeStyle = K.soft; c.stroke(); line([[x + s * 0.06, y - s * 0.56], [x + s * 0.22, y - s * 0.6]], 0.6, K.soft); }
+  };
+  for (const [x, y, s] of [[60, -46, 0.5], [74, -56, 0.42], [88, -44, 0.52], [102, -58, 0.44], [46, -58, 0.4], [58, 74, 0.46], [72, 84, 0.52], [88, 78, 0.42], [196, 74, 0.5], [212, 86, 0.44], [228, 76, 0.54], [182, 88, 0.4], [-48, 78, 0.44], [160, -66, 0.46], [172, -56, 0.4], [244, 108, 0.42]]) tree(...P(x, y), q * s);
+
+  // ── the reach of the bells: rings of sound ──
+  const sx = P(1, 0)[0] - E[0], sy = P(0, 1)[1] - E[1];
+  for (let i = 0; i < m.rings.length; i++) for (let j = 0; j < 3; j++) {
+    const r = m.rings[i] * (1 - j * 0.045); c.beginPath(); c.ellipse(E[0], E[1], r * sx, r * sy, 0, 0, TAU); c.lineWidth = lw * (j ? 0.6 : 1.25); c.strokeStyle = K.ring; c.globalAlpha = j ? 0.5 - j * 0.14 : 1; if (j) c.setLineDash([5 * o.s, 4 * o.s]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+  }
+
+  // ── the roads ──
+  const pl = {}; for (const p of m.places) pl[p.id] = p;
+  for (const [a, b] of m.roads) {
+    const A = pl[a], B = pl[b]; if (!A || !B) continue; const p0 = P(A.x, A.y), p1 = P(B.x, B.y), been = !B.far && B[era], dx = p1[0] - p0[0], dy = p1[1] - p0[1], bend = q * (0.35 + R() * 0.3);
+    const pts = [p0, [p0[0] + dx * 0.34 - dy * 0.06, p0[1] + dy * 0.3 + bend * 0.7], [p0[0] + dx * 0.7, p0[1] + dy * 0.72 + bend * 0.3], p1];
+    c.globalAlpha = been ? 0.95 : 0.42; if (been && !now) { curve(pts, 4.2, 'rgba(51,48,74,0.5)'); curve(pts, 2.6, paper); } else curve(pts, been ? 1.7 : 1.1, K.ink, been ? [8 * o.s, 5 * o.s] : [2 * o.s, 6 * o.s]); c.globalAlpha = 1;
+  }
+
+  // ── the places ──
+  const house = (x, y, s, f) => {
+    line([[x - s * 0.5, y], [x - s * 0.5, y - s * 0.5], [x + s * 0.5, y - s * 0.5], [x + s * 0.5, y]], 0.95, K.ink, true, paper);
+    line([[x - s * 0.62, y - s * 0.46], [x - s * 0.24, y - s * 1.02], [x + s * 0.34, y - s * 1.02], [x + s * 0.62, y - s * 0.46]], 1, K.ink, true, now ? '#7c4a2c' : '#b5745a');
+    c.fillStyle = f ? (now ? '#d8501c' : '#e8b64a') : K.ink; c.fillRect(x - s * 0.13, y - s * 0.36, s * 0.24, s * 0.22);
+  };
+  const smoke = (x, y, s) => { c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + s * 0.4, y - s * 0.4, x - s * 0.3, y - s * 0.8, x + s * 0.2, y - s * 1.3); c.lineWidth = lw * (now ? 2.6 : 1); c.strokeStyle = now ? 'rgba(40,20,12,0.42)' : K.soft; c.stroke(); };
+  const cross = (x, y, s) => { line([[x, y], [x, y - s]], 1, K.ink); line([[x - s * 0.3, y - s * 0.66], [x + s * 0.3, y - s * 0.66]], 1, K.ink); };
+  const stone = (x, y, s) => { c.beginPath(); c.moveTo(x - s * 0.34, y); c.lineTo(x - s * 0.34, y - s * 0.56); c.quadraticCurveTo(x, y - s * 1.12, x + s * 0.34, y - s * 0.56); c.lineTo(x + s * 0.34, y); c.closePath(); c.fillStyle = now ? '#b9a07a' : '#dcd6cc'; c.fill(); c.lineWidth = lw; c.strokeStyle = K.ink; c.stroke(); };
+  const ART = {
+    town(x, y) {
+      for (const [a, b, s, f] of [[-0.98, -0.1, 0.42, 1], [-0.56, -0.24, 0.4, 0], [-0.86, 0.36, 0.5, 0], [-0.36, 0.42, 0.48, 1], [0.94, 0.4, 0.44, 1]]) { house(x + a * q, y + b * q, s * q, f); if (f) smoke(x + (a + 0.12) * q, y + (b - s) * q, q * 0.42); }
+      const bx = x + q * 0.3, by = y + q * 0.42;   // the church and its bell tower
+      line([[bx - q * 0.1, by], [bx - q * 0.1, by - q * 0.6], [bx + q * 0.52, by - q * 0.6], [bx + q * 0.52, by]], 1.1, K.ink, true, paper); line([[bx - q * 0.12, by - q * 0.58], [bx + q * 0.04, by - q * 0.96], [bx + q * 0.44, by - q * 0.96], [bx + q * 0.58, by - q * 0.58]], 1.1, K.ink, true, now ? '#5d3a26' : '#8a7f9a');
+      line([[bx - q * 0.4, by], [bx - q * 0.4, by - q * 1.0], [bx - q * 0.08, by - q * 1.0], [bx - q * 0.08, by]], 1.1, K.ink, true, paper); line([[bx - q * 0.46, by - q * 0.98], [bx - q * 0.24, by - q * 1.56], [bx - q * 0.02, by - q * 0.98]], 1.1, K.ink, true, now ? '#5d3a26' : '#8a7f9a'); cross(bx - q * 0.24, by - q * 1.54, q * 0.24);
+      c.beginPath(); c.arc(bx - q * 0.24, by - q * 0.76, q * 0.09, 0, TAU); c.fillStyle = K.ink; c.fill(); for (let i = 0; i < 3; i++) { c.fillStyle = i === 1 && now ? '#d8501c' : K.ink; c.fillRect(bx + q * (0.02 + i * 0.16), by - q * 0.4, q * 0.07, q * 0.2); }
+    },
+    graves(x, y) {
+      c.beginPath(); c.moveTo(x - q * 0.95, y + q * 0.42); c.quadraticCurveTo(x, y - q * 0.28, x + q * 0.95, y + q * 0.42); c.closePath(); c.fillStyle = now ? 'rgba(110,84,48,0.5)' : 'rgba(136,156,104,0.5)'; c.fill(); c.lineWidth = lw; c.strokeStyle = K.ink; c.stroke();
+      stone(x - q * 0.5, y + q * 0.26, q * 0.4); stone(x - q * 0.06, y + q * 0.12, q * 0.46); stone(x + q * 0.36, y + q * 0.28, q * 0.36); cross(x + q * 0.68, y + q * 0.34, q * 0.4); cross(x - q * 0.28, y + q * 0.42, q * 0.32); tree(x - q * 0.8, y + q * 0.34, q * 0.95);
+      if (now) for (let i = 0; i < 3; i++) curve([[x - q * 0.9, y + q * (0.3 + i * 0.13)], [x - q * 0.3, y + q * (0.22 + i * 0.13)], [x + q * 0.3, y + q * (0.36 + i * 0.13)], [x + q * 0.95, y + q * (0.26 + i * 0.13)]], 0.8, 'rgba(244,226,184,0.55)');   // the mist
+    },
+    crypt(x, y) {
+      c.beginPath(); c.moveTo(x - q * 0.95, y + q * 0.44); c.quadraticCurveTo(x - q * 0.7, y - q * 0.7, x, y - q * 0.72); c.quadraticCurveTo(x + q * 0.7, y - q * 0.7, x + q * 0.95, y + q * 0.44); c.closePath(); c.fillStyle = now ? '#9a7a4c' : '#cfd0b4'; c.fill(); c.lineWidth = lw * 1.1; c.strokeStyle = K.ink; c.stroke();
+      line([[x - q * 0.46, y + q * 0.42], [x - q * 0.46, y - q * 0.2], [x + q * 0.46, y - q * 0.2], [x + q * 0.46, y + q * 0.42]], 1.1, K.ink, true, paper); line([[x - q * 0.56, y - q * 0.18], [x, y - q * 0.56], [x + q * 0.56, y - q * 0.18]], 1.1, K.ink, true, paper);
+      c.beginPath(); c.moveTo(x - q * 0.2, y + q * 0.42); c.lineTo(x - q * 0.2, y + q * 0.08); c.quadraticCurveTo(x, y - q * 0.2, x + q * 0.2, y + q * 0.08); c.lineTo(x + q * 0.2, y + q * 0.42); c.closePath(); c.fillStyle = K.ink; c.fill(); cross(x, y - q * 0.54, q * 0.26);
+      for (const k of [-0.34, 0.34]) line([[x + q * k, y + q * 0.4], [x + q * k, y - q * 0.16]], 1.2, K.ink); line([[x - q * 0.6, y + q * 0.46], [x + q * 0.6, y + q * 0.46]], 1.4, K.ink);
+    },
+    abbey(x, y) {
+      c.beginPath(); c.moveTo(x - q * 1.05, y + q * 0.62); c.lineTo(x - q * 0.7, y + q * 0.34); c.lineTo(x + q * 0.72, y + q * 0.34); c.lineTo(x + q * 1.08, y + q * 0.66); c.fillStyle = paper; c.fill(); c.lineWidth = lw; c.strokeStyle = K.ink; c.stroke(); for (let i = 0; i < 6; i++) line([[x + q * (-0.62 + i * 0.25), y + q * 0.38], [x + q * (-0.7 + i * 0.27), y + q * 0.6]], 0.7, K.soft);
+      line([[x - q * 0.34, y + q * 0.34], [x - q * 0.34, y - q * 0.36], [x, y - q * 0.74], [x + q * 0.34, y - q * 0.36], [x + q * 0.34, y + q * 0.34]], 1.1, K.ink, true, paper);
+      for (const k of [-1, 1]) { const a = x + k * q * 0.5; line([[a - q * 0.14, y + q * 0.34], [a - q * 0.14, y - q * 0.5], [a, y - q * 0.98], [a + q * 0.14, y - q * 0.5], [a + q * 0.14, y + q * 0.34]], 1.1, K.ink, true, paper); }
+      c.beginPath(); c.arc(x, y - q * 0.2, q * 0.17, 0, TAU); c.fillStyle = now ? 'rgba(142,20,32,0.6)' : 'rgba(200,96,120,0.6)'; c.fill(); c.lineWidth = lw; c.stroke(); for (let i = 0; i < 4; i++) { const t = i * Math.PI / 4; line([[x - Math.cos(t) * q * 0.16, y - q * 0.2 - Math.sin(t) * q * 0.16], [x + Math.cos(t) * q * 0.16, y - q * 0.2 + Math.sin(t) * q * 0.16]], 0.6, K.ink); }
+      c.fillStyle = K.ink; c.fillRect(x - q * 0.07, y + q * 0.12, q * 0.14, q * 0.22);
+    },
+    sluice(x, y) {
+      for (const k of [-0.58, 0.58]) line([[x + q * (k - 0.13), y + q * 0.4], [x + q * (k - 0.13), y - q * 0.4], [x + q * (k + 0.13), y - q * 0.4], [x + q * (k + 0.13), y + q * 0.4]], 1.1, K.ink, true, paper);
+      line([[x - q * 0.45, y + q * 0.34], [x - q * 0.45, y - q * 0.14], [x + q * 0.45, y - q * 0.14], [x + q * 0.45, y + q * 0.34]], 1.1, K.ink, true, now ? '#7a5a38' : '#c4a878'); for (let i = 1; i < 5; i++) line([[x - q * 0.45 + i * q * 0.18, y - q * 0.12], [x - q * 0.45 + i * q * 0.18, y + q * 0.32]], 0.8, K.ink);
+      line([[x - q * 0.7, y - q * 0.42], [x + q * 0.7, y - q * 0.42]], 1.3, K.ink); c.beginPath(); c.arc(x, y - q * 0.42, q * 0.17, 0, TAU); c.lineWidth = lw * 1.3; c.strokeStyle = K.ink; c.stroke();
+    },
+  };
+  const label = (str, x, y, size, col, weight = 800, fam = FONTS.title) => { c.font = `${weight} ${size}px ${fam}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * 0.36; c.strokeStyle = K.halo; c.strokeText(str, x, y); c.fillStyle = col; c.fillText(str, x, y); };
+  const goal = m.goal && m.goal.era === era ? m.goal.place : null, here = m.era === era ? m.here : null, T = o.T;
+  for (const p of m.places) {
+    const [x, y] = P(p.x, p.y), been = !p.far && p[era];
+    c.globalAlpha = 0.9; g = c.createRadialGradient(x, y, q * 0.4, x, y, q * 1.25); g.addColorStop(0, paper); g.addColorStop(1, now ? 'rgba(207,174,118,0)' : 'rgba(239,229,203,0)'); c.fillStyle = g; c.fillRect(x - q * 1.3, y - q * 1.3, q * 2.6, q * 2.6);   // the pen lifts round a place: nothing runs through it
+    c.globalAlpha = been ? 1 : p.far ? K.far : K.no; ART[p.art]?.(x, y); c.globalAlpha = 1;
+    let ly = y + q * 0.62 + o.tN * 0.62; label(p.name, x, ly, o.tN, been ? K.ink : K.soft); ly += o.tN * 0.62 + o.tS * 0.66;
+    const st = p.id === here && p.id === goal ? T.here + ' · ' + T.goal : p.id === here ? T.here : p.id === goal ? T.goal : p.far ? T.far : '';
+    if (st) label(st, x, ly, o.tS, p.id === here ? K.here : p.id === goal ? K.goal : K.soft, 700, FONTS.body);
+  }
+  { const b = P(0, 0), r = m.rings[0], a = 2.05; label(T.reach ?? '', b[0] + Math.cos(a) * r * sx * 0.98, Math.min(h - o.tS * 2.4, b[1] + Math.sin(a) * r * sy * 1.0), o.tS, K.goal, 700, FONTS.body); }
+
+  // ── the title in its ribbon, the moon of that night, the border ──
+  const tw = measure(T.sub ?? '', o.tT, 800, FONTS.title), rx = o.m + q * 0.1, ry = o.m + q * 0.1, rw = tw + o.tT * 2.2, rh = o.tT * 1.75;
+  line([[rx - q * 0.12, ry + rh * 0.24], [rx + q * 0.2, ry + rh * 0.24], [rx + q * 0.2, ry + rh * 1.2], [rx - q * 0.12, ry + rh * 1.2], [rx + q * 0.03, ry + rh * 0.7]], 1, K.ink, true, now ? '#a47c46' : '#d9c79c'); line([[rx + rw + q * 0.12, ry + rh * 0.24], [rx + rw - q * 0.2, ry + rh * 0.24], [rx + rw - q * 0.2, ry + rh * 1.2], [rx + rw + q * 0.12, ry + rh * 1.2], [rx + rw - q * 0.03, ry + rh * 0.7]], 1, K.ink, true, now ? '#a47c46' : '#d9c79c');
+  line([[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]], 1.2, K.ink, true, now ? '#dcc28e' : '#f7f0dd');
+  c.font = `800 ${o.tT}px ${FONTS.title}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = K.ink; c.fillText(T.sub ?? '', rx + rw / 2, ry + rh * 0.53);
+  { const x = w - o.m - q * 0.62, y = o.m + q * 0.62, r = q * 0.4; wash(x, y, r * 2.1, now ? '150,16,20' : '255,250,226', now ? 0.4 : 0.8); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = now ? '#9c1c1e' : '#fbf6e2'; c.fill(); c.lineWidth = lw; c.strokeStyle = K.ink; c.stroke(); c.beginPath(); c.arc(x - r * 0.3, y - r * 0.15, r * 0.22, 0, TAU); c.moveTo(x + r * 0.5, y + r * 0.3); c.arc(x + r * 0.34, y + r * 0.3, r * 0.15, 0, TAU); c.lineWidth = lw * 0.6; c.strokeStyle = K.soft; c.stroke(); for (let i = 0; i < 16; i++) { const t = i / 16 * TAU, k = i % 2 ? 1.5 : 1.75; line([[x + Math.cos(t) * r * 1.24, y + Math.sin(t) * r * 1.24], [x + Math.cos(t) * r * k, y + Math.sin(t) * r * k]], 0.7, K.soft); } }
+  if (!now) {   // the ruled border of 1697, a small knot in each corner
+    const a = o.m * 0.52, b = o.m * 0.72; c.lineWidth = 1.5; c.strokeStyle = K.ink; c.strokeRect(a, a, w - a * 2, h - a * 2); c.lineWidth = 0.7; c.strokeRect(b, b, w - b * 2, h - b * 2);
+    for (const [x, y] of [[a, a], [w - a, a], [a, h - a], [w - a, h - a]]) { c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillStyle = '#efe5cb'; c.fillRect(-4, -4, 8, 8); c.lineWidth = 1.2; c.strokeRect(-4, -4, 8, 8); c.restore(); }
+  } else {   // tonight: wax fell on it, the rim is burnt, one corner was bled on
+    for (const [x, y, r] of [[w * 0.045, h * 0.62, q * 0.2], [w * 0.075, h * 0.67, q * 0.11], [w * 0.05, h * 0.71, q * 0.07]]) { c.save(); c.shadowColor = 'rgba(40,20,6,0.6)'; c.shadowBlur = 4 * o.s; c.shadowOffsetY = 1.5 * o.s; g = c.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r); g.addColorStop(0, '#fffaf0'); g.addColorStop(0.6, '#eadcb8'); g.addColorStop(1, '#b89a62'); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r, r * 0.86, 0.4, 0, TAU); c.fill(); c.restore(); }
+    for (let i = 0; i < 9; i++) { const x = w * 0.93 + J(q * 0.9), y = h * 0.66 + J(q * 1.1), r = q * (0.03 + R() * 0.11); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = 'rgba(96,12,12,0.5)'; c.fill(); }
+    for (let k = 0; k < 3; k++) { outline(); c.lineWidth = [26, 13, 5][k] * o.s; c.strokeStyle = ['rgba(40,20,6,0.2)', 'rgba(26,12,4,0.32)', 'rgba(10,5,2,0.6)'][k]; c.stroke(); }
+  }
+  c.restore();
+}
+
+/** a round plate with the bell on it: awake = gold and lit, asleep = dull iron, post = the empty yoke */
+function paintBell(c, x, y, r, state) {
+  const on = state === 'awake', g = c.createRadialGradient(x, y - r * 0.3, r * 0.1, x, y, r); g.addColorStop(0, on ? '#5a3c12' : '#3a3844'); g.addColorStop(1, on ? '#1e1206' : '#14131c');
+  c.beginPath(); c.arc(x, y + r * 0.08, r * 1.06, 0, TAU); c.fillStyle = 'rgba(0,0,0,0.45)'; c.fill(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = g; c.fill();
+  c.lineWidth = r * 0.11; c.strokeStyle = on ? '#f1d48a' : '#8d8ca0'; c.stroke(); c.beginPath(); c.arc(x, y, r * 0.83, 0, TAU); c.lineWidth = r * 0.035; c.strokeStyle = on ? 'rgba(255,240,200,0.6)' : 'rgba(255,255,255,0.22)'; c.stroke();
+  const col = on ? '#fbe3a4' : '#a9a8ba', dk = on ? '#a8752a' : '#5c5b6e', b = r * 0.5;
+  c.lineCap = 'round'; c.lineWidth = r * 0.12; c.strokeStyle = col; c.beginPath(); c.moveTo(x - b, y - b * 0.98); c.lineTo(x + b, y - b * 0.98); c.stroke();
+  if (state === 'post') { c.lineWidth = r * 0.1; c.beginPath(); c.moveTo(x + b * 0.7, y - b * 0.98); c.lineTo(x + b * 0.7, y + b * 1.15); c.stroke(); c.setLineDash([r * 0.12, r * 0.12]); c.lineWidth = r * 0.06; c.beginPath(); c.arc(x - b * 0.15, y - b * 0.1, b * 0.55, 0, TAU); c.stroke(); c.setLineDash([]); return; }
+  const g2 = c.createLinearGradient(x - b, 0, x + b, 0); g2.addColorStop(0, dk); g2.addColorStop(0.4, col); g2.addColorStop(1, dk); const t = y - b * 0.84, m = y + b * 0.72;
+  c.beginPath(); c.moveTo(x - b * 0.86, m); c.quadraticCurveTo(x - b * 0.55, m - b * 0.4, x - b * 0.48, t + b * 0.66); c.quadraticCurveTo(x - b * 0.44, t, x, t); c.quadraticCurveTo(x + b * 0.44, t, x + b * 0.48, t + b * 0.66); c.quadraticCurveTo(x + b * 0.55, m - b * 0.4, x + b * 0.86, m); c.closePath(); c.fillStyle = g2; c.fill();
+  c.beginPath(); c.arc(x, m + b * 0.14, b * 0.17, 0, TAU); c.fillStyle = col; c.fill();
+}
+
+export function createMapView(env) {
+  const L = env.hud.layout, px = env.hud.px, tsz = env.hud.tsz, rd = Math.round;
+  const S = { open: false, o: null, m: null, side: 0, epoch: -1, rev: -1, vw: 0, vh: 0, sel: -1, why: '', page: 0, last: null };   // side: 0 tonight · 1 that night
+  const A = new Float64Array(8), T0 = 0, OUT = 1, ARM = 2, TURN = 3, SHAKE = 4, KEY = 5, WHY = 6; const G = { B: 56 };
+  const deskP = pc(), headP = pc(), closeP = pc(), colP = pc(), pinP = pc(), starP = pc(), glowP = pc(), bellP = { awake: pc(), asleep: pc(), post: pc() }, side = [pc(), pc()];
+  let rows = [], tabs = [], back = null, lettersIn = false, D = { on: false, id: -1 }, bakeMs = 0;
+  function pc() { return { c: null, w: 0, h: 0, ok: false }; }
+  const model = () => (env.model ? env.model() : null), TX = () => model()?.T ?? {};
+  const sound = (n) => { try { model()?.sound?.(n); } catch { /* no audio */ } };
+  function cv(p, w, h, s) { const cw = Math.max(1, Math.ceil(w * s)), ch = Math.max(1, Math.ceil(h * s)); if (!p.c) p.c = makeCanvas(cw, ch); else if (p.c.width !== cw || p.c.height !== ch) { p.c.width = cw; p.c.height = ch; } p.w = w; p.h = h; p.ok = true; const c = p.c.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch); c.setTransform(s, 0, 0, s, 0, 0); return c; }
+  const text = (c, str, x, y, size, col, weight = 500, family = FONTS.body, align = 'left') => { c.font = `${weight} ${size}px ${family}`; c.textAlign = align; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = Math.max(2, size * 0.17); c.strokeStyle = 'rgba(4,4,12,0.8)'; c.strokeText(str, x, y); c.fillStyle = col; c.fillText(str, x, y); };
+  const era = () => (S.side ? 'past' : 'now');
+
+  // ───────────────────────── layout ─────────────────────────
+  function layout(s) {
+    const M = model(), sf = s.safe ?? ZERO, m = px(12); S.epoch = L.epoch; S.rev = M ? M.rev : 0; S.vw = s.viewW; S.vh = s.viewH; S.m = M ? M.map() : null; if (!S.m) return;
+    G.B = Math.ceil(Math.max(56 / L.css, px(44))); G.x0 = Math.ceil(sf.l + m); G.x1 = Math.floor(s.viewW - sf.r - m); G.y0 = Math.ceil(sf.t + px(8)); G.y1 = Math.floor(s.viewH - sf.b - px(8));
+    const wMax = rd(px(1240)); if (G.x1 - G.x0 > wMax) { const c = rd((G.x0 + G.x1) / 2); G.x0 = c - (wMax >> 1); G.x1 = G.x0 + wMax; }
+    G.w = G.x1 - G.x0; G.h = G.y1 - G.y0; G.hh = Math.max(G.B, rd(px(54))); G.cut = rd(px(16)); G.in = rd(px(10)); G.cw = G.B; G.cx = G.x1 - G.B - rd(px(4)); G.cy = G.y0 + ((G.hh - G.B) >> 1) + rd(px(2));
+    const top = G.y0 + G.hh + rd(px(6)), hIn = G.y1 - G.in - top; G.colW = rd(clamp(G.w * 0.36, px(230), px(400))); G.sx = G.x0 + G.in; G.sy = top; G.sw = G.w - G.in * 3 - G.colW; G.sh = hIn; G.lx = G.sx + G.sw + G.in; G.ly = top; G.lh = hIn;
+    // the picture: the great bell a fifth in from the left, the convent above, the sluice below - wide on a phone, tall on the Fold
+    G.kx = G.sw * 0.6 / 238; G.ky = G.sh * 0.6 / 294; G.ox = G.sw * 0.21; G.oy = G.sh * 0.225 + 134 * G.ky; G.q = Math.min(G.sw * 0.088, G.sh * 0.1, px(56));
+    G.rs = Math.min(L.s, 2);
+    tabs = []; if (S.m.night) { const tw = rd(Math.min(px(172), (G.cx - G.x0) * 0.27)), gap = rd(px(6)); for (let i = 0; i < 2; i++) tabs.push({ x: G.cx - gap - (2 - i) * (tw + gap) + gap, y: G.cy, w: tw, h: G.B }); }
+    side[0].ok = side[1].ok = false; bakeDesk(); bakeHead(); bakeMarks(); bakeCol(); bakeSide(S.side);
+  }
+  const at = (x, y) => [G.ox + x * G.kx, G.oy + y * G.ky];
+  function bakeSide(i) {
+    const t0 = performance.now(), c = cv(side[i], G.sw, G.sh, G.rs), T = TX().map ?? {};
+    paintSheet(c, G.sw, G.sh, i ? 'past' : 'now', S.m, { q: G.q, at, s: Math.max(0.8, px(1)), m: px(16), tN: tsz(15.5, L.tmin + 2.6), tS: tsz(12.5, L.tmin + 1.2), tT: tsz(17, L.tmin + 4), T });
+    bakeMs = performance.now() - t0;
+  }
+  /** the table the sheet lies on: dark boards under a candle, the frame of every screen round it */
+  function bakeDesk() {
+    const w = G.w, h = G.h, c = cv(deskP, w, h, Math.min(G.rs, 1.5)), R = rnd(9), bh = px(74);
+    c.save(); chamfer(c, 1, 1, w - 2, h - 2, G.cut); c.clip(); c.fillStyle = '#160d09'; c.fillRect(0, 0, w, h);
+    for (let y = 0, i = 0; y < h; y += bh, i++) {
+      const v = 0.6 + R() * 0.5, g = c.createLinearGradient(0, y, 0, y + bh); g.addColorStop(0, `rgba(${rd(66 * v)},${rd(40 * v)},${rd(24 * v)},0.95)`); g.addColorStop(1, `rgba(${rd(38 * v)},${rd(22 * v)},${rd(14 * v)},0.95)`); c.fillStyle = g; c.fillRect(0, y, w, bh - 1.5);
+      for (let k = 0; k < 26; k++) { const yy = y + R() * bh, xx = R() * w, l = w * (0.1 + R() * 0.4); c.strokeStyle = R() < 0.6 ? 'rgba(10,5,2,0.32)' : 'rgba(160,104,60,0.12)'; c.lineWidth = 0.8 + R(); c.beginPath(); c.moveTo(xx, yy); c.bezierCurveTo(xx + l * 0.3, yy + (R() - 0.5) * 7, xx + l * 0.6, yy + (R() - 0.5) * 7, xx + l, yy); c.stroke(); }
+    }
+    let g = c.createRadialGradient(w * 0.2, h * 0.7, 0, w * 0.3, h * 0.6, w * 0.8); g.addColorStop(0, 'rgba(255,170,80,0.22)'); g.addColorStop(0.5, 'rgba(120,60,20,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0.62)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    g = c.createLinearGradient(0, 0, 0, G.hh + px(10)); g.addColorStop(0, 'rgba(6,7,18,0.94)'); g.addColorStop(0.86, 'rgba(6,7,18,0.86)'); g.addColorStop(1, 'rgba(6,7,18,0)'); c.fillStyle = g; c.fillRect(0, 0, w, G.hh + px(10));
+    c.restore();
+    chamfer(c, 1, 1, w - 2, h - 2, G.cut); c.lineWidth = 1.4; c.strokeStyle = 'rgba(214,224,250,0.7)'; c.stroke(); chamfer(c, 4, 4, w - 8, h - 8, G.cut - 2); c.lineWidth = 0.8; c.strokeStyle = 'rgba(241,212,138,0.28)'; c.stroke();
+    const B = G.B, cc = cv(closeP, B, B, L.s), r = Math.min(B * 0.42, px(23)); gem(cc, B / 2, B / 2, r, { facets: 10 }); const ib = bakeIcon('close', r * 1.5, L.s); cc.drawImage(ib.c, B / 2 - ib.w / 2, B / 2 - ib.w / 2, ib.w, ib.w);
+  }
+  function bakeHead() {
+    const T = TX(), c = cv(headP, G.w, G.hh + px(8), L.s), ic = G.hh * 0.72, tx = px(16) + ic + px(8), ts = tsz(23, L.tmin + 7), ib = bakeIcon('map', ic, L.s);
+    c.drawImage(ib.c, px(14) + ic / 2 - ib.w / 2, G.hh / 2 - ib.w / 2 + px(2), ib.w, ib.w);
+    const tb = bakeText(T.map?.title ?? '지도', L.s, { size: ts, family: FONTS.title, weight: 800, fill: ['#ffffff', '#cdd5f3'], lw: 3.5, stroke: 'rgba(6,6,18,0.86)' }); c.drawImage(tb.c, tx - tb.w * 0.06, G.hh / 2 - tb.h / 2 + px(2), tb.w, tb.h);
+    for (let i = 0; i < tabs.length; i++) {   // the two sides of the sheet
+      const t = tabs[i], on = i === S.side, x = t.x - G.x0, y = t.y - G.y0 + px(4), h = t.h - px(8), lab = i ? T.chronicle?.past ?? '1697' : T.chronicle?.now ?? '1797', col = i ? '#ffd9de' : COL.silver;
+      glassPanel(c, x, y, t.w, h, { cut: px(8), dense: on ? 0.7 : 0.2, accent: on ? 'gold' : null, shadow: false }); if (on) { chamfer(c, x, y, t.w, h, px(8)); c.lineWidth = 1.8; c.strokeStyle = COL.gold; c.stroke(); }
+      const ih = h * 0.72; sprite(c, i ? 'night_past' : 'night_now', x + px(6) + ih / 2, y + h / 2, ih, ih); const goal = S.m.goal && (S.m.goal.era === 'past') === !!i && !on, room = t.w - ih - px(16) - (goal ? px(14) : 0), f = fitText(lab, tsz(13.5, L.tmin + 2), room, 800, FONTS.title, 0.6); c.globalAlpha = on ? 1 : 0.8; text(c, f.str, x + px(10) + ih, y + h / 2 + 1, f.size, col, 800, FONTS.title); c.globalAlpha = 1;
+      if (goal) diamond(c, x + t.w - px(12), y + h / 2, px(5.5));   // the story wants him on the other side
+    }
+  }
+  function diamond(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r * 1.25); c.lineTo(x + r, y); c.lineTo(x, y + r * 1.25); c.lineTo(x - r, y); c.closePath(); const g = c.createLinearGradient(0, y - r, 0, y + r); g.addColorStop(0, '#fff4cf'); g.addColorStop(1, '#c98f2e'); c.fillStyle = g; c.fill(); c.lineWidth = Math.max(1, r * 0.2); c.strokeStyle = 'rgba(40,20,4,0.9)'; c.stroke(); c.beginPath(); c.moveTo(x, y - r * 0.7); c.lineTo(x + r * 0.5, y); c.lineTo(x, y + r * 0.7); c.lineTo(x - r * 0.5, y); c.closePath(); c.lineWidth = 0.8; c.strokeStyle = 'rgba(255,255,255,0.75)'; c.stroke(); }
+  function bakeMarks() {
+    const r = G.mr = Math.max(px(17), 13 / L.css), s = L.s; for (const k in bellP) { const c = cv(bellP[k], r * 2.4, r * 2.4, s); paintBell(c, r * 1.2, r * 1.2, r, k); }
+    { const w = r * 1.5, h = r * 2.2, c = cv(pinP, w, h, s), x = w / 2, y = w * 0.46, q = w * 0.38, g = c.createRadialGradient(x - q * 0.3, y - q * 0.4, q * 0.1, x, y, q * 1.2); g.addColorStop(0, '#ff8a92'); g.addColorStop(0.5, '#c41f34'); g.addColorStop(1, '#5c0a16');   // where he is: a pin of red wax
+      c.save(); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 4 * s; c.shadowOffsetY = 2 * s; c.beginPath(); c.moveTo(x, h - 3); c.quadraticCurveTo(x - q * 0.2, y + q * 1.7, x - q * 0.9, y + q * 0.45); c.arc(x, y, q, Math.PI * 0.86, Math.PI * 2.14); c.quadraticCurveTo(x + q * 0.2, y + q * 1.7, x, h - 3); c.closePath(); c.fillStyle = g; c.fill(); c.restore(); c.lineWidth = 1.4; c.strokeStyle = '#ffdfe2'; c.stroke();
+      c.beginPath(); c.moveTo(x - q * 0.42, y - q * 0.36); c.lineTo(x, y + q * 0.44); c.lineTo(x + q * 0.42, y - q * 0.36); c.lineWidth = q * 0.24; c.strokeStyle = '#fff0f0'; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); }
+    { const w = r * 1.5, c = cv(starP, w, w * 1.2, s); diamond(c, w / 2, w * 0.6, w * 0.34); }
+    { const c = cv(glowP, 64, 64, 1), g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,196,96,0.9)'); g.addColorStop(0.4, 'rgba(255,150,50,0.4)'); g.addColorStop(1, 'rgba(255,120,30,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
+    // where the live marks stand on the sheet: the bell over its place, the pin at its left, the gold mark at its right
+    const P = {}; for (const p of S.m.places) P[p.id] = at(p.x, p.y);
+    G.marks = S.m.bells.map((b) => { const p = P[b.place], road = b.id !== 'big_bell'; return { b, x: rd(p[0] + (road ? G.q * 0.5 : G.q * 0.08)), y: rd(p[1] - G.q * (road ? 0.62 : 1.45) - r * (road ? 0.5 : 0.35)) }; });
+    G.pin = S.m.here && P[S.m.here] ? { x: rd(P[S.m.here][0] - G.q * 0.98), y: rd(P[S.m.here][1] - G.q * 0.18) } : null; G.star = S.m.goal && P[S.m.goal.place] ? { x: rd(P[S.m.goal.place][0] + G.q * 1.12), y: rd(P[S.m.goal.place][1] - G.q * 0.5) } : null;
+  }
+  const hintNow = () => {
+    const H = TX().map?.hint ?? {}, m = S.m; if (S.why) return H[S.why] ?? '';
+    if (era() !== m.era) return H.night ?? ''; if (!m.awake) return H.none ?? ''; const b = S.sel >= 0 ? m.bells[S.sel] : null;
+    return b ? (b.go === 'ok' ? H.again : H[b.go]) ?? '' : m.at ? (m.bells.some((q) => q.go === 'ok') ? H.pick : H.here) ?? '' : H.nobell ?? '';
+  };
+  /** the column: where the story wants him, the bells, one line of help, the letters */
+  function bakeCol() {
+    const T = TX(), TM = T.map ?? {}, w = G.colW, h = G.lh, c = cv(colP, w, h, L.s), tN = tsz(16, L.tmin + 3.2), tB = tsz(13.5, L.tmin + 2), tS = tsz(12.5, L.tmin + 1.2), p = px(12), iw = w - p * 2, lh = tB * 1.45; rows = []; back = null;
+    glassPanel(c, 2, 2, w - 4, h - 4, { cut: px(10), dense: 0.86, shadow: false });
+    let y = p * 0.9; const LT = S.m.letters, head = (str, extra) => { text(c, str, p, y + tS * 0.75, tS, COL.gold, 800, FONTS.title); const x = p + measure(str, tS, 800, FONTS.title) + px(8); if (extra) text(c, fitText(extra, tS * 0.94, w - x - p, 600).str, x, y + tS * 0.78, tS * 0.94, DIM, 600); else { c.fillStyle = 'rgba(241,212,138,0.4)'; c.fillRect(x, y + tS * 0.75, Math.max(0, w - p - x), 1); } y += tS * 1.65; };
+    const letters = (withText) => { head(T.letters?.title ?? '', withText ? T.letters?.from ?? '' : ''); for (const l of LT) { const ll = wrapLines(l.text, iw - px(24), tB, 500); c.save(); chamfer(c, p, y, iw, tN * 1.7 + ll.length * lh, px(7)); c.fillStyle = 'rgba(226,206,160,0.12)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(241,212,138,0.45)'; c.stroke(); c.restore(); text(c, l.title, p + px(12), y + tN * 0.85, tN * 0.95, '#fff3d4', 800, FONTS.title); for (let i = 0; i < ll.length; i++) text(c, ll[i], p + px(12), y + tN * 1.45 + lh * (i + 0.5) - lh * 0.1, tB, TXT, 500); y += tN * 1.7 + ll.length * lh + px(6); } };
+    if (S.page === 1 && LT.length) { back = { x: G.lx + p, y: G.ly + h - p - G.B, w: iw, h: G.B }; letters(true); glassPanel(c, p, h - p - G.B + 2, iw, G.B - 4, { cut: px(8), dense: 0.4, shadow: false }); text(c, TM.title ?? '', w / 2, h - p - G.B / 2, tN, COL.silver, 800, FONTS.title, 'center'); return; }
+    if (S.m.goal && S.m.goal.text) { head(TM.goal ?? ''); const gl = wrapLines(S.m.goal.text, iw - px(26), tN * 0.98, 700); diamond(c, p + px(9), y + tN * 0.72, px(6.5)); for (let i = 0; i < gl.length; i++) text(c, gl[i], p + px(24), y + tN * (0.72 + i * 1.4), tN * 0.98, '#fff6e0', 700); y += gl.length * tN * 1.4 + px(12); }
+    head(TM.bells ?? '');
+    for (let i = 0; i < S.m.bells.length; i++) {
+      const b = S.m.bells[i], sel = i === S.sel, rh = G.B, go = b.go === 'ok' && era() === S.m.era, r = { i, id: b.id, x: G.lx + p, y: G.ly + y, w: iw, h: rh }; rows.push(r);
+      glassPanel(c, p, y + 2, iw, rh - 5, { cut: px(8), dense: sel ? 0.6 : 0.3, accent: sel || go ? 'gold' : null, shadow: false }); if (sel) { chamfer(c, p, y + 2, iw, rh - 5, px(8)); c.lineWidth = 2; c.strokeStyle = COL.gold; c.stroke(); }
+      const mr = Math.min(rh * 0.36, px(20)); paintBell(c, p + px(8) + mr, y + rh / 2, mr, b.state);
+      const tx = p + px(16) + mr * 2, st = b.go === 'here' && era() === S.m.era ? TM.here ?? '' : TM.state?.[b.state] ?? '', sub = b.mine ? st + ' · ' + (TM.mine ?? '') : st, room = iw - (tx - p) - px(8) - (go ? px(20) : 0), f = fitText(b.name, tN, room, 800, FONTS.title, 0.7);
+      text(c, f.str, tx, y + rh * 0.34, f.size, b.state === 'awake' ? '#fff3d4' : COL.silverDim, 800, FONTS.title); const f2 = fitText(sub, tS, room, 600, FONTS.body, 0.8); text(c, f2.str, tx, y + rh * 0.7, f2.size, b.go === 'here' ? '#ffb7bf' : b.state === 'awake' ? COL.gold : DIM, 600);
+      if (go) { const q = px(5), ax = p + iw - px(14), ay = y + rh / 2; c.beginPath(); c.moveTo(ax - q, ay - q * 1.5); c.lineTo(ax + q, ay); c.lineTo(ax - q, ay + q * 1.5); c.lineWidth = 2.2; c.strokeStyle = COL.gold; c.stroke(); }
+      y += rh + px(5);
+    }
+    y += px(4); const hs = hintNow(), hl = wrapLines(hs, iw, tB, 600), again = S.sel >= 0 && !S.why && S.m.bells[S.sel]?.go === 'ok'; for (let i = 0; i < hl.length; i++) text(c, hl[i], p, y + lh * (i + 0.5), tB, S.why ? '#ffb0bc' : again ? COL.gold : TXT, 600); y += hl.length * lh + px(10);
+    // the letters: written out when the column has room for them, else one row that turns the column over
+    lettersIn = false; if (LT.length) {
+      let need = tS * 1.65; for (const l of LT) need += tN * 1.7 + wrapLines(l.text, iw - px(24), tB, 500).length * lh + px(6);
+      if (y + need < h - p * 0.6) { letters(true); lettersIn = true; }
+      else { const by = Math.min(y, h - p * 0.7 - G.B); back = { x: G.lx + p, y: G.ly + by, w: iw, h: G.B }; glassPanel(c, p, by + 2, iw, G.B - 4, { cut: px(8), dense: 0.4, accent: LT.some((l) => l.isNew) ? 'gold' : null, shadow: false }); const ib = bakeIcon('letter', G.B * 0.62, L.s); c.drawImage(ib.c, p + px(8), by + G.B / 2 - ib.w / 2, ib.w, ib.w); text(c, (T.letters?.title ?? '') + ' ' + LT.length, p + px(16) + ib.w, by + G.B / 2, tN, '#fff3d4', 800, FONTS.title); }
+    }
+  }
+
+  // ───────────────────────── open / close / press ─────────────────────────
+  function show(o, s) {
+    const M = model(); if (!M || !M.map || !s || s.cross || s.loading || s.message) return false; const m = M.map(); if (!m) return false;
+    S.open = true; S.o = o ?? null; S.sel = -1; S.why = ''; S.page = 0; S.side = m.era === 'past' ? 1 : 0; A.fill(0); D.on = false; layout(s); sound('ui.open'); return true;
+  }
+  function shut(quiet) {
+    if (!S.open) return; const o = S.o; S.open = false; S.o = null; A[OUT] = OUT_T; D.on = false; if (lettersIn) model()?.lettersSeen?.();
+    if (!quiet) { sound('ui.close'); try { o?.onClose?.(); } catch (e) { console.error('[v2ui] map onClose', e); } }
+  }
+  function turn(i) { if (i === S.side || !tabs.length || A[TURN] > 0) return; S.side = i; S.sel = -1; S.why = ''; A[TURN] = TURN_T; if (!side[i].ok) bakeSide(i); bakeHead(); bakeCol(); sound('ui.tab'); }
+  /** a bell was pressed (a row, its mark on the sheet, or by key): the first press chooses, the second rings and he is on his way */
+  function press(i) {
+    const b = S.m.bells[i]; if (!b) return;
+    if (era() !== S.m.era) { S.why = 'night'; A[WHY] = 3; sound('ui.deny'); bakeCol(); return; }
+    if (S.sel !== i) { S.sel = i; S.why = b.go === 'ok' ? '' : b.go; A[WHY] = 3.5; A[ARM] = 0; sound(b.go === 'ok' ? 'ui.move' : 'ui.deny'); if (b.go !== 'ok') A[SHAKE] = 0.25; bakeCol(); return; }
+    if (A[ARM] < 0.12) return;   // (the same press, doubled by a bounce)
+    const r = b.go === 'ok' ? model().travel(b.id) : b.go; S.last = { id: b.id, r };
+    if (r === 'ok') { shut(true); return; }
+    S.why = r; A[WHY] = 3.5; A[SHAKE] = 0.25; sound('ui.deny'); bakeCol();
+  }
+  const inR = (x, y, r) => !!r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  function tap(x, y) {
+    if (x >= G.cx && x <= G.cx + G.cw && y >= G.cy && y <= G.cy + G.cw) { shut(false); return; }
+    for (let i = 0; i < tabs.length; i++) if (inR(x, y, tabs[i])) { turn(i); return; }
+    for (const r of rows) if (inR(x, y, r)) { press(r.i); return; }
+    if (inR(x, y, back)) { S.page = S.page ? 0 : 1; if (S.page) model()?.lettersSeen?.(); sound('ui.tab'); bakeCol(); return; }
+    const hr = Math.max(28 / L.css, G.mr); let best = -1, bd = hr * hr; for (let i = 0; i < G.marks.length; i++) { const k = G.marks[i], dx = x - G.sx - k.x, dy = y - G.sy - k.y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } } if (best >= 0) { press(best); return; }
+    if (S.sel >= 0 || S.why) { S.sel = -1; S.why = ''; bakeCol(); }
+  }
+  function free() { for (const p of [deskP, headP, colP, side[0], side[1]]) if (p.c) { p.c.width = 1; p.c.height = 1; p.ok = false; } S.epoch = -1; }
+
+  return {
+    get open() { return S.open ? 'map' : null; }, show, close() { shut(false); },
+    down(x, y, id) { if (!S.open || A[T0] < 0.05) return; D.on = true; D.id = id; D.x = x; D.y = y; },
+    move(x, y, id) { if (D.on && id === D.id && Math.hypot(x - D.x, y - D.y) > 22 / L.css) { const dx = x - D.x, dy = y - D.y; D.on = false; if (Math.abs(dx) > Math.abs(dy) * 1.4 && D.x < G.lx) turn(S.side ? 0 : 1); } },   // (a swipe across the sheet turns it over)
+    up(x, y, id, cancel) { if (!D.on || id !== D.id) return; D.on = false; if (!cancel && S.open) tap(D.x, D.y); },
+    update(dt, s) {
+      if (A[OUT] > 0) { A[OUT] = Math.max(0, A[OUT] - dt); if (A[OUT] <= 0 && !S.open) free(); }
+      if (!S.open) return; const M = model(); if (!M) { shut(false); return; }
+      if (S.epoch !== L.epoch || S.rev !== M.rev || S.vw !== s.viewW || S.vh !== s.viewH) { layout(s); if (!S.m) { shut(false); return; } }
+      A[T0] += dt; A[ARM] += dt; A[KEY] += dt; if (A[TURN] > 0) A[TURN] = Math.max(0, A[TURN] - dt); if (A[SHAKE] > 0) A[SHAKE] = Math.max(0, A[SHAKE] - dt);
+      if (S.why && (A[WHY] -= dt) <= 0) { S.why = ''; if (S.sel >= 0 && S.m.bells[S.sel]?.go !== 'ok') S.sel = -1; bakeCol(); }
+      if (A[T0] > OPEN_T + 0.05 && tabs.length && !side[S.side ? 0 : 1].ok) bakeSide(S.side ? 0 : 1);   // the other side, once this one lies there
+      const inp = env.input; if (!inp || !inp.pressed || A[KEY] < 0.12) return; const n = S.m.bells.length;
+      if (inp.pressed('up') || inp.pressed('down')) { if (n) { const d = inp.pressed('down') ? 1 : -1, i = S.sel < 0 ? (d > 0 ? 0 : n - 1) : (S.sel + d + n) % n; press(i); } }
+      else if (inp.pressed('left') || inp.pressed('right')) turn(inp.pressed('right') ? 1 : 0);
+      else if (inp.pressed('confirm') || inp.pressed('attack')) { if (S.sel < 0) { const i = S.m.bells.findIndex((b) => b.go === 'ok'); press(i < 0 ? 0 : i); } else { A[ARM] = 1; press(S.sel); } }
+      else if (inp.pressed('cancel') || inp.pressed('menu')) { if (S.page) { S.page = 0; bakeCol(); } else shut(false); }
+    },
+    draw(ctx, s) {
+      if (!S.open && A[OUT] <= 0) return; if (S.open && (S.epoch !== L.epoch || S.vw !== s.viewW || S.vh !== s.viewH)) layout(s); if (!deskP.ok || !S.m) return;
+      const a = S.open ? clamp(A[T0] / OPEN_T, 0, 1) : A[OUT] / OUT_T, rise = S.open && a < 1 ? rd((1 - a) * G.in) : 0, t = A[T0];
+      ctx.globalAlpha = 0.84 * a; ctx.fillStyle = '#04050c'; ctx.fillRect(0, 0, s.viewW, s.viewH); ctx.globalAlpha = a;
+      ctx.drawImage(deskP.c, G.x0, G.y0 + rise, deskP.w, deskP.h); ctx.drawImage(headP.c, G.x0, G.y0 + rise, headP.w, headP.h); ctx.drawImage(closeP.c, G.cx, G.cy + rise, closeP.w, closeP.h);
+      const shx = A[SHAKE] > 0 ? rd(Math.sin(A[SHAKE] * 60) * px(4) * (A[SHAKE] / 0.25)) : 0; ctx.drawImage(colP.c, G.lx + shx, G.ly + rise, colP.w, colP.h);
+      // the sheet; while it is turned over it stands on its edge and the other side comes round
+      const k = A[TURN] > 0 ? 1 - A[TURN] / TURN_T : 1, half = k < 0.5, i = half ? 1 - S.side : S.side, sc = k >= 1 ? 1 : Math.max(0.02, Math.abs(Math.cos(k * Math.PI))), P = side[i], sy = G.sy + rise;
+      if (P.ok) { if (sc < 1) { const w = P.w * sc; ctx.drawImage(P.c, G.sx + (P.w - w) / 2, sy - (1 - sc) * px(6), w, P.h + (1 - sc) * px(12)); } else ctx.drawImage(P.c, G.sx, sy, P.w, P.h); }
+      const ma = k < 1 ? clamp((k - 0.8) * 5, 0, 1) : 1;
+      if (!S.side) { const f = 0.13 + 0.035 * Math.sin(t * 7.3) * Math.sin(t * 3.1) + 0.02 * Math.sin(t * 17); ctx.globalAlpha = a * f * sc; const gw = G.sw * 1.1; ctx.drawImage(glowP.c, G.sx - gw * 0.4, sy + G.sh * 0.68 - gw / 2, gw, gw); }   // the candle by the sheet
+      if (ma > 0) {
+        for (let j = 0; j < G.marks.length; j++) {
+          const K = G.marks[j], x = G.sx + K.x, y = sy + K.y, b = bellP[K.b.state], on = K.b.state === 'awake';
+          if (on) for (let q = 0; q < 2; q++) { const u = (t * 0.45 + q * 0.5 + j * 0.3) % 1; ctx.globalAlpha = a * ma * (1 - u) * 0.75; ctx.beginPath(); ctx.arc(x, y, G.mr * (1 + u * 1.5), 0, TAU); ctx.lineWidth = 2 * (1 - u) + 0.6; ctx.strokeStyle = S.side ? '#a5781e' : '#ffd98a'; ctx.stroke(); }   // an awake bell sounds on
+          ctx.globalAlpha = a * ma; ctx.drawImage(b.c, x - b.w / 2, y - b.h / 2, b.w, b.h);
+          if (j === S.sel) { ctx.beginPath(); ctx.arc(x, y, G.mr * 1.22 + Math.sin(t * 6) * 1.5, 0, TAU); ctx.lineWidth = 2.4; ctx.strokeStyle = '#fff2c8'; ctx.stroke(); }
+        }
+        if (G.star && (S.m.goal.era === 'past') === !!S.side) { const u = (t * 0.7) % 1, x = G.sx + G.star.x, y = sy + G.star.y; ctx.globalAlpha = a * ma * (1 - u) * 0.8; ctx.beginPath(); ctx.arc(x, y, G.mr * (0.5 + u * 0.9), 0, TAU); ctx.lineWidth = 1.8; ctx.strokeStyle = '#c98f2e'; ctx.stroke(); ctx.globalAlpha = a * ma; ctx.drawImage(starP.c, x - starP.w / 2, y - starP.h / 2, starP.w, starP.h); }
+        if (G.pin && (S.m.era === 'past') === !!S.side) { const x = G.sx + G.pin.x, y = sy + G.pin.y - Math.abs(Math.sin(t * 2.6)) * px(4); ctx.globalAlpha = a * ma; ctx.drawImage(pinP.c, x - pinP.w / 2, y - pinP.h, pinP.w, pinP.h); }
+      }
+      ctx.globalAlpha = 1;
+    },
+    /** QA: geometry in logical px */
+    info() {
+      if (!S.open) return null; const m = S.m;
+      return { kind: 'map', t: A[T0], frame: { x: G.x0, y: G.y0, w: G.w, h: G.h }, close: { x: G.cx, y: G.cy, w: G.cw, h: G.cw }, sheet: { x: G.sx, y: G.sy, w: G.sw, h: G.sh }, column: { x: G.lx, y: G.ly, w: G.colW, h: G.lh }, side: era(), turning: A[TURN] > 0, tabs: tabs.map((q) => ({ ...q })), sel: S.sel, why: S.why, hint: hintNow(), page: S.page, letters: m.letters.map((l) => l.id), lettersIn, back: back ? { ...back } : null,
+        rows: rows.map((r) => ({ ...r, state: m.bells[r.i].state, go: m.bells[r.i].go })), marks: G.marks.map((k) => ({ id: k.b.id, x: G.sx + k.x, y: G.sy + k.y, r: G.mr })), pin: G.pin && m.era === era() ? { x: G.sx + G.pin.x, y: G.sy + G.pin.y } : null, goal: m.goal ? { ...m.goal, x: G.star ? G.sx + G.star.x : null, y: G.star ? G.sy + G.star.y : null } : null, places: m.places.map((p) => ({ id: p.id, far: p.far, now: p.now, past: p.past })), here: m.here, at: m.at, era: m.era, bakeMs, last: S.last, B: G.B };
+    },
+    release() { free(); for (const p of [closeP, pinP, starP, glowP, bellP.awake, bellP.asleep, bellP.post]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } S.open = false; },
+  };
+}

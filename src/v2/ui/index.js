@@ -7,11 +7,24 @@ import { createCanvasHud } from './hud.js';
 import { createDialog, createPause } from './dialog.js';
 import { createEndCard } from './endcard.js';   // CHAPTER: the ending card of the first release
 import { createScreens } from './screens.js';   // SCREENS: the chronicle book, the bag, the shop (UI_API 10)
+import { createMapView } from './mapview.js';   // MAP: the valley's sheet, the bells, the journey, the letters (UI_API 10.6)
 import { createCards } from './cards.js';       // SCREENS: the rising cards and the book chip
 import { loadAtlas, atlas } from './draw.js';
 
 export { padLayout, BUTTONS } from './pad.js';
 export const UI_ASSETS = ['assets/v2/ui/gem/atlas.webp'];
+
+/** MAP: the book, the bag and the shop (screens.js) and the map (mapview.js) as one: at most one of them is open */
+function joinScreens(book, map) {
+  const top = () => (map.open ? map : book);
+  return {
+    get open() { return book.open || map.open; },
+    show(kind, o, s) { if (kind !== 'map') return book.show(kind, o, s); return !book.open && map.show(o, s); },
+    close() { top().close(); }, down(x, y, id) { top().down(x, y, id); }, move(x, y, id) { top().move(x, y, id); }, up(x, y, id, cancel) { top().up(x, y, id, cancel); },
+    update(dt, s) { book.update(dt, s); map.update(dt, s); }, draw(ctx, s) { book.draw(ctx, s); map.draw(ctx, s); },
+    info() { return map.info() ?? book.info(); }, release() { book.release(); map.release(); },
+  };
+}
 
 export function createHud(game, opts = {}) {
   const input = opts.input ?? game.input;
@@ -22,7 +35,7 @@ export function createHud(game, opts = {}) {
   const canvas = createCanvasHud(game, opts);
   // SCREENS: opts.model() -> the screens' model (src/v2/ui/model.js; the story host owns it) or null (no story: no screens, no cards, no chip)
   const env = { game, input, hud: canvas, portraitBase: opts.portraitBase ?? 'assets/v2/portraits/', model: () => (opts.model ? opts.model() ?? null : null), last: () => last, screens: null };
-  const dialog = createDialog(env), pause = createPause(env), end = createEndCard(env), screens = (env.screens = createScreens(env)), cards = createCards(env);
+  const dialog = createDialog(env), pause = createPause(env), end = createEndCard(env), screens = (env.screens = joinScreens(createScreens(env), createMapView(env))), cards = createCards(env);
   const perf = { draw: new Float32Array(240), n: 0, i: 0, upd: 0, updN: 0 };
   let last = null, released = false;
 
@@ -30,7 +43,7 @@ export function createHud(game, opts = {}) {
     hidePad: opts.pad !== false,
     get ready() { return atlas.ready; },
     get modal() { return pause.open || screens.open ? 'pause' : dialog.open ? 'dialog' : end.open ? 'end' : null; },   // 'end' = the ending card is up (CHAPTER). SCREENS: a screen rides on 'pause' - the scene stops the rules exactly as for the panel
-    get screen() { return screens.open; },   // 'chronicle' | 'bag' | 'shop' | null
+    get screen() { return screens.open; },   // 'chronicle' | 'bag' | 'shop' | 'map' | null
     get dialogOpen() { return dialog.open; },
     get pauseOpen() { return pause.open; },
 
@@ -63,7 +76,7 @@ export function createHud(game, opts = {}) {
     preloadPortraits(ids) { return dialog.preload(ids); }, get portraitsReady() { return dialog.preloaded; },   // STORY2: the speakers' busts ahead of the first line (UI_API 2) -> a promise { n, ms }
     openPause(o) { pause.show(o); }, closePause() { pause.close(); },
     showEnd(o) { end.show(o); }, tapEnd(x, y) { return end.tap(x, y); }, moveEnd(d) { end.move(d); }, closeEnd() { end.close(); },   // CHAPTER: the ending card (endcard.js)
-    // SCREENS (UI_API 10): a full screen that stops the game (kind 'chronicle' | 'bag' | 'shop'; o = { at: entry id, shop: shop id, onClose }) -> false when it cannot open
+    // SCREENS (UI_API 10): a full screen that stops the game (kind 'chronicle' | 'bag' | 'shop' | 'map'; o = { at: entry id, shop: shop id, onClose }) -> false when it cannot open
     // (no story model, a crossing or a load under way); a card that rises without stopping anything
     openScreen(kind, o) { return screens.show(kind, o, last); }, closeScreen() { screens.close(); },
     card(kind, o) { cards.push(kind, o); },
@@ -108,6 +121,7 @@ export function createHud(game, opts = {}) {
       const c = cardHit(e);
       if (c) {   // the chip, or the card 「연대기에 적혔다」: the book opens (at that entry). The touch goes nowhere else - no roll, no swing.
         e.stopPropagation(); if (e.cancelable) e.preventDefault();
+        if (c === 'map') { screens.show('map', null, last); return; }   // MAP: the map button beside the pause button
         const at = c === 'chip' ? null : c.id; cards.take(c); screens.show('chronicle', { at }, last);
         return;
       }

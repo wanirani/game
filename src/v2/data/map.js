@@ -8,10 +8,10 @@ export const MAP = {
   areas: { eshville: 'eshville', belltower: 'eshville', graveyard: 'graveyard', ossuary: 'ossuary' },   // area without its night -> place
   places: [
     { id: 'eshville', name: '에슈빌', x: 0, y: 0, art: 'town', seen: { now: [], past: ['done:ev_past_wake'] } },
-    { id: 'graveyard', name: '안개의 묘지', x: 160, y: 10, art: 'graves', seen: { now: ['done:ev_graveyard_enter'], past: ['past_gate_open'] } },
-    { id: 'ossuary', name: '배웅의 납골당', x: 232, y: -30, art: 'crypt', open: ['gate_open'], seen: { now: ['done:ev_oss_enter'], past: ['done:ev_oss_past_first'] } },
-    { id: 'convent', name: '장미 수녀원', x: 250, y: -120, art: 'abbey', ring: 1, far: true },
-    { id: 'sluice', name: '잠긴 수문', x: 120, y: 165, art: 'sluice', ring: 1, far: true },
+    { id: 'graveyard', name: '안개의 묘지', x: 150, y: 34, art: 'graves', seen: { now: ['done:ev_graveyard_enter'], past: ['past_gate_open'] } },
+    { id: 'ossuary', name: '배웅의 납골당', x: 238, y: -22, art: 'crypt', open: ['gate_open'], seen: { now: ['done:ev_oss_enter'], past: ['done:ev_oss_past_first'] } },
+    { id: 'convent', name: '장미 수녀원', x: 222, y: -134, art: 'abbey', ring: 1, far: true },
+    { id: 'sluice', name: '잠긴 수문', x: 104, y: 160, art: 'sluice', ring: 1, far: true },
   ],
   roads: [['eshville', 'graveyard'], ['graveyard', 'ossuary'], ['graveyard', 'convent'], ['eshville', 'sluice']],
   bells: [

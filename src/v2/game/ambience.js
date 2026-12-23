@@ -50,7 +50,7 @@ export class Ambience {
     this.sc = sc; this.bank = null; this.out = null; this.eng = null; this.area = null; this.def = null; this.t = 0; this.next = 4; this.want = [];
     this.bed = []; this.old = []; this.places = []; this.near = []; this.once = []; this.hist = ''; this.ground = new Ground(); this.gW = null;
     this.mode = ''; this.modeT = 0; this.bellT = 0; this.bossT = 0; this.idleT = 0; this.lastMusic = ''; this.gait = new Float32Array(96); this.gaitE = new Array(96).fill(null); this.walkers = new Map(); this.bad = 0;
-    this.pos = { x: 0, y: 0, z: 0 }; this.stat = { ms: 0, max: 0, n: 0, voices: 0, peak: 0, once: 0 }; this.told = new WeakSet(); this.annT = 0;
+    this.did = ''; this.stat = { ms: 0, max: 0, n: 0, voices: 0, peak: 0, once: 0 }; this.told = new WeakSet(); this.annT = 0;
   }
   // ── engine side ──
   _ready() {
@@ -101,6 +101,7 @@ export class Ambience {
   }
   // ── the area ──
   _enter(area) {
+    this.did = 'enter ';
     const sc = this.sc, D = BEDS[area.id] ?? null, cross = !!(sc.cx && sc.cx.on), B = cross ? sc.cx.bell : null;
     for (const v of this.bed) { this._end(v, cross ? 0.35 : 0.25); this.old.push(v); } this.bed.length = 0;
     for (const p of this.near) if (p.v) { this._end(p.v, 0.12); p.v = null; } this.near.length = 0;
@@ -110,7 +111,7 @@ export class Ambience {
   /** start the bed's loops once their files are here */
   _beds() {
     const D = this.def; if (!D || this.ready) return; for (const l of D.loops) if (!this.bank.smp.get(l[0])) return;
-    this.ready = true; const t = this.eng.ctx.currentTime;
+    this.ready = true; this.did += 'beds'; const t = this.eng.ctx.currentTime;
     for (const l of D.loops) { const v = this._voice(l[0], true, this.from !== null ? this.from : l[2], 0, 1); if (!v) continue; v.l = l; if (this.from !== null && v.p) v.p.pan.setTargetAtTime(l[2], t + 0.5, 0.9); this.bed.push(v); }   // a night that comes over a crossing enters from the side of the bell its wave spreads from, then stands around him
   }
   _level(v, h) {
@@ -128,7 +129,7 @@ export class Ambience {
       const h = this.sc.sim?.hero; if (h && this.eng && this.sc.ready && dt > 0) this._others(dt, h);
       if (this.bellT > 0) this.bellT -= dt;
       if ((this.t += dt) < STEP && !(this.bellT > 0.9)) return;
-      const a = performance.now(), d = this.t; this.t = 0; this._work(d); const ms = performance.now() - a; const S = this.stat; S.ms += ms; S.n++; if (ms > S.max) S.max = ms;
+      const a = performance.now(), d = this.t; this.t = 0; this._work(d); const ms = performance.now() - a; const S = this.stat; S.ms += ms; S.n++; if (ms > S.max) { S.max = ms; S.at = this.did; } this.did = '';
     } catch (e) { if (this.bad++ < 3) console.warn('[v2g] ambience:', String(e?.message ?? e)); }
   }
   _work(d) {
@@ -170,7 +171,7 @@ export class Ambience {
     for (let i = 0; i < P.length; i++) {
       const p = P[i]; if (p.v || p.d > 1) continue;
       if (N.length + this.old.length >= MAX_PLACED) { far = 0; for (let j = 1; j < N.length; j++) if (N[j].d > N[far].d) far = j; if (!N.length || N[far].d < p.d + 0.12) continue; this._end(N[far].v, 0.06); this.old.push(N[far].v); N[far].v = null; N.splice(far, 1); }
-      const v = this._voice(p.name, true, this._side(p.x, p.y, p.z), 9000, p.rate); if (!v) continue; p.v = v; N.push(p);
+      const v = this._voice(p.name, true, this._side(p.x, p.y, p.z), 9000, p.rate); if (!v) continue; this.did = 'place'; p.v = v; N.push(p);
     }
     for (let i = 0; i < N.length; i++) {
       const p = N[i], v = p.v, u = clamp(1 - p.d, 0, 1), k = p.g * u * u * (0.35 + 0.65 * u);
@@ -230,7 +231,7 @@ export class Ambience {
     if (queen && queen.active && !queen.fleeHold && !(queen.kneel > 0) && !queen.knelled && queen.alpha > 0.5 && !this.sung) { if ((this.bossT += d) > 1.5 && sc.host.musicId !== 'boss_banshee') api.music('boss_banshee'); } else this.bossT = 0;   // she is awake again tonight: her tune comes back (it was left on the ossuary's)
     if (sc.host.musicId == null) { if ((this.idleT += d) > 3) { this.idleT = 0; api.music(MUSIC_OF[sc.area.id] ?? 'village_burning'); } } else this.idleT = 0;   // a save in the bell tower (it has no tune of its own) woke in silence
   }
-  info() { const S = this.stat; return { area: this.area?.id ?? null, mode: this.mode, bed: this.bed.map((v) => [v.name, +v.lvl.toFixed(3)]), old: this.old.length, placed: this.near.map((p) => [p.id, p.v.name, +p.v.lvl.toFixed(3), +(p.v.s ?? 0).toFixed(2)]), once: this.once.map((v) => v.name), last: this.lastOnce ?? null, voices: S.voices, peak: S.peak, singles: S.once, bytes: this.bytes(), ms: S.n ? +(S.ms / S.n).toFixed(3) : 0, max: +S.max.toFixed(2), bad: this.bad }; }
+  info() { const S = this.stat; return { area: this.area?.id ?? null, mode: this.mode, bed: this.bed.map((v) => [v.name, +v.lvl.toFixed(3)]), old: this.old.length, placed: this.near.map((p) => [p.id, p.v.name, +p.v.lvl.toFixed(3), +(p.v.s ?? 0).toFixed(2)]), once: this.once.map((v) => v.name), last: this.lastOnce ?? null, voices: S.voices, peak: S.peak, singles: S.once, bytes: this.bytes(), ms: S.n ? +(S.ms / S.n).toFixed(3) : 0, max: +S.max.toFixed(2), maxAt: S.at ?? '', bad: this.bad }; }
 }
 
 /** the places of an area that sound: fires (those that stand together are one), candles, the forge */

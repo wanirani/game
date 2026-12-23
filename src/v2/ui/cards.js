@@ -15,9 +15,11 @@ export function createCards(env) {
   const L = env.hud.layout, px = env.hud.px, tsz = env.hud.tsz;
   const cards = []; for (let i = 0; i < SLOTS; i++) cards.push({ c: null, w: 0, h: 0, on: false, t: 0, dur: 2, kind: '', text: '', icon: '', id: null, tap: false, x: 0, y: 0, ep: -1, order: 0, tint: 'gold' });
   const queue = [];
+  const mapB = { c: null, w: 0, h: 0, ep: -1, r: 0 };   // MAP: the map is one touch away in play
   const chip = { c: null, w: 0, h: 0, ep: -1, r: 0 }, CH = new Float64Array(2), CA = 0, CT = 1;   // CH: the chip's alpha and age
   // where they stand, kept in a typed array: a fractional number stored into a plain object's field is a new boxed number every tick (UI_API 7)
-  const R = new Float64Array(9), RIGHT = 0, TOP = 1, BOT = 2, MAX = 3, RH = 4, GAP = 5, PX = 6, PY = 7, CB = 8; R[MAX] = 1; R[CB] = 56;
+  const R = new Float64Array(11), RIGHT = 0, TOP = 1, BOT = 2, MAX = 3, RH = 4, GAP = 5, PX = 6, PY = 7, CB = 8, MX = 9, MA = 10;   // MX: the map button (left of the pause button; the chip stands left of it), MA its alpha
+  R[MAX] = 1; R[CB] = 56;
   let seq = 0, n = 0;
   const model = () => (env.model ? env.model() : null);
   const sound = (name) => { try { model()?.sound?.(name); } catch { /* no audio */ } };
@@ -39,6 +41,10 @@ export function createCards(env) {
     const tx = ix + ih / 2 + px(10); c.strokeText(ft.str, tx, iy + 1); c.fillStyle = '#fff2d2'; c.fillText(ft.str, tx, iy + 1);
     if (o.tap) { const q = px(4.4), ax = 4 + w - px(13); c.beginPath(); c.moveTo(ax - q, iy - q * 1.5); c.lineTo(ax + q, iy); c.lineTo(ax - q, iy + q * 1.5); c.lineWidth = 2; c.strokeStyle = COL.gold; c.stroke(); }   // it can be pressed: the book opens there
     c.textBaseline = 'alphabetic'; o.ep = L.epoch;
+  }
+  function bakeMap() {
+    const r = Math.round(px(19)), w = r * 2 + 14, c = canvasFor(mapB, w, w); gem(c, w / 2, w / 2, r, { facets: 10 });
+    const b = bakeIcon('map', r * 1.42, L.s || 2); c.drawImage(b.c, w / 2 - b.w / 2, w / 2 - b.w / 2, b.w, b.w); mapB.r = r; mapB.ep = L.epoch;
   }
   function bakeChip() {
     const r = Math.round(px(19)), w = r * 2 + 14, c = canvasFor(chip, w, w);
@@ -63,6 +69,7 @@ export function createCards(env) {
       }
     }
     if (R[PX] < 0) { R[PX] = rd(s.viewW - sf.r - px(14) - R[CB] / 2); R[PY] = rd(sf.t + px(12) + R[CB] / 2); R[TOP] = rd(R[PY] + R[CB] / 2 + px(6)); }
+    R[MX] = R[PX]; if (model()?.map) R[PX] -= R[CB] + Math.ceil(2 / css);   // (two targets of 56 px side by side)
     R[MAX] = clamp(Math.floor((R[BOT] - R[TOP] + R[GAP]) / (R[RH] + 10 + R[GAP])), 1, SLOTS);
   }
 
@@ -94,6 +101,7 @@ export function createCards(env) {
           if (o.t >= o.dur) o.on = false;
         }
       }
+      { const w = M && M.map && !modal && !s.message && !s.cut && !s.loading ? 1 : 0; R[MA] += (w - R[MA]) * Math.min(1, dt * (w ? 9 : 14)); if (R[MA] < 0.01) R[MA] = 0; }
       // the chip: up while something was written and the book has not been opened
       const want = M && M.chip && !modal && !s.message ? 1 : 0;
       CH[CA] += (want - CH[CA]) * Math.min(1, dt * (want ? 9 : 14)); if (CH[CA] < 0.01) CH[CA] = 0; CH[CT] += dt;
@@ -101,6 +109,7 @@ export function createCards(env) {
     draw(ctx, s, modal) {
       if (modal === 'end' || s.message) return;
       const k = s.cross ? clamp(s.cross.k, 0, 1) : 1; if (k <= 0.004) return;
+      if (R[MA] > 0) { if (mapB.ep !== L.epoch) bakeMap(); ctx.globalAlpha = R[MA] * k; ctx.drawImage(mapB.c, R[MX] - mapB.w / 2, R[PY] - mapB.w / 2, mapB.w, mapB.w); ctx.globalAlpha = 1; }
       if (CH[CA] > 0) {
         if (chip.ep !== L.epoch) bakeChip();
         const pop = CH[CT] < 3 ? 1 + 0.06 * Math.sin(CH[CT] * 7) : 1, w = chip.w * pop;
@@ -118,9 +127,10 @@ export function createCards(env) {
         y += o.h + R[GAP];
       }
     },
-    /** what a touch at a logical point would press: 'chip', a card that can be pressed, or null (hit areas are 56 CSS px or more) */
+    /** what a touch at a logical point would press: 'map', 'chip', a card that can be pressed, or null (hit areas are 56 CSS px or more) */
     hit(x, y, s, modal) {
       if (modal || !s || s.cross || s.message || s.loading) return null;
+      if (R[MA] > 0.5 && Math.abs(x - R[MX]) <= R[CB] / 2 && Math.abs(y - R[PY]) <= R[CB] / 2) return 'map';
       if (CH[CA] > 0.5 && Math.abs(x - R[PX]) <= R[CB] / 2 && Math.abs(y - R[PY]) <= R[CB] / 2) return 'chip';
       for (let i = 0; i < SLOTS; i++) {
         const o = cards[i]; if (!o.on || !o.tap || o.t < 0.12) continue;
@@ -135,9 +145,9 @@ export function createCards(env) {
     info() {
       const up = []; for (let i = 0; i < SLOTS; i++) { const o = cards[i]; if (o.on) up.push({ kind: o.kind, text: o.text, icon: o.icon, id: o.id, tap: o.tap, t: o.t, dur: o.dur, x: o.x + 4, y: o.y + 4, w: o.w - 8, h: o.h - 10, hitH: Math.max(o.h, R[CB]) }); }
       up.sort((a, b) => a.y - b.y);
-      return { up, waiting: queue.length, max: R[MAX], top: R[TOP], bot: R[BOT], chip: CH[CA] > 0.5 ? { x: R[PX] - R[CB] / 2, y: R[PY] - R[CB] / 2, w: R[CB], h: R[CB], a: CH[CA], r: chip.r } : null };
+      return { up, waiting: queue.length, map: R[MA] > 0.5 ? { x: R[MX] - R[CB] / 2, y: R[PY] - R[CB] / 2, w: R[CB], h: R[CB], r: mapB.r } : null, max: R[MAX], top: R[TOP], bot: R[BOT], chip: CH[CA] > 0.5 ? { x: R[PX] - R[CB] / 2, y: R[PY] - R[CB] / 2, w: R[CB], h: R[CB], a: CH[CA], r: chip.r } : null };
     },
-    release() { for (const p of [chip, ...cards]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } queue.length = 0; },
+    release() { for (const p of [chip, mapB, ...cards]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } queue.length = 0; },
   };
 }
 const ZERO = { l: 0, t: 0, r: 0, b: 0 };

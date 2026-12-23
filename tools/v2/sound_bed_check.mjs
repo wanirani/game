@@ -63,7 +63,7 @@ if (has('areas') || all) {
     for (const [x, z] of SPOTS[id]) {
       const at = await ev((p) => window.__am.put(...p), [x, z]); await wait(2600); const m = await ev(() => window.__am.meters(5)), s = await info(); table.push({ id, at, ...m, s });
       const D = BEDS?.[id]; ok(s.area === id && s.bed.length === (D ? D.loops.length : s.bed.length) && s.placed.length <= 6 && s.voices <= 10, `${id} ${at}: bed ${s.bed.map((b) => b.join(' ')).join(', ')} | places ${s.placed.map((p) => p.join(' ')).join(', ') || '-'} | singles ${s.singles}`);
-      console.log(`       LUFS bed ${m.bed.lufs} (phone ${m.bed.phone}), music ${m.music.lufs} (phone ${m.music.phone}), all ${m.all.lufs} pk ${m.all.peak} | ${(s.bytes / 1048576).toFixed(1)} MB, ${s.ms} ms a pass (max ${s.max})`);
+      console.log(`       LUFS bed ${m.bed.lufs} (phone ${m.bed.phone}), music ${m.music.lufs} (phone ${m.music.phone}), all ${m.all.lufs} pk ${m.all.peak} | ${(s.bytes / 1048576).toFixed(1)} MB, ${s.ms} ms a pass (max ${s.max} ${s.maxAt})`);
       ok(m.all.peak < -0.3, `no clipping (${m.all.peak} dBFS)`); ok(s.bytes < 12 * 1048576, `decoded ${(s.bytes / 1048576).toFixed(1)} MB < 12`);
       if (m.music.lufs > -60) ok(m.bed.lufs < m.music.lufs + 1, `the bed stays under the music (${m.bed.lufs} / ${m.music.lufs})`);
     }

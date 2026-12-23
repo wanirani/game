@@ -29,8 +29,8 @@ export const STEPS = [
   { id: 'hall', label: 'ossuary: 2 rise', area: 'ossuary_now', g: ['oss_hall'], start: [600, 300], trig: [380, 820, 500, 560], bell: 1 },
   { id: 'arena', label: 'ossuary: 3 ghosts 2 mages', area: 'ossuary_now', g: ['oss_arena'], start: [600, 1480], trig: [100, 1100, 1510, 1560], bell: 1, call: 1, rest: 1 },
   { id: 'queen1', label: 'QUEEN 1: to half', area: 'ossuary_now', g: ['boss'], start: [600, 3000], trig: [100, 1100, 3010, 3700], bell: 1, call: 1, boss: 1 },
-  { id: 'queen2', label: 'QUEEN 2: 1697, to a quarter', area: 'ossuary_past', flags: { queen_fled: true }, g: ['boss'], start: [600, 3120], trig: [100, 1100, 3010, 3700], bell: 1, call: 1, boss: 2, full: 1 },
-  { id: 'queen3', label: 'QUEEN 3: tonight, knell', area: 'ossuary_now', flags: { queen_fled: true, queen_driven: true }, g: ['boss'], start: [600, 3120], trig: [100, 1100, 3010, 3700], bell: 1, call: 1, boss: 3 },
+  { id: 'queen2', label: 'QUEEN 2: 1697, to a quarter', area: 'ossuary_past', flags: { queen_fled: true }, g: ['boss'], start: [600, 3120], trig: [100, 1100, 3010, 3700], bell: 1, call: 1, boss: 2, breath: 0.34 },
+  { id: 'queen3', label: 'QUEEN 3: tonight, knell', area: 'ossuary_now', flags: { queen_fled: true, queen_driven: true }, g: ['boss'], start: [600, 3120], trig: [100, 1100, 3010, 3700], bell: 1, call: 1, boss: 3, breath: 0.34 },
 ];
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -105,7 +105,8 @@ async function lab() {
     const C = SKILL[who], R = mulb(seed * 65537 + 3), st = { hp: 100, hpMax: 100, dr: 0, reso: 0 }, K = DIFFS?.[DIFF] ?? {}, out = { deaths: 0, t: 0, dr: 0, silver: [], bought: 0, heal: 0, by: {}, at: {}, coins: 0 }; let coins = 0, haveRest = false, extra = K.draughts ?? 0;
     st.dr = extra; let area0 = 0;
     for (let i = 0; i < STEPS.length; i++) {
-      const S = STEPS[i]; if (S.full) st.hp = st.hpMax; const before = i;
+      const S = STEPS[i]; if (S.breath) st.hp = Math.min(st.hpMax, st.hp + st.hpMax * (CHECK ? S.breath : 0));   // (chapter.js TEAR_HEAL; before this lane: nothing)
+      const before = i;
       if (i && STEPS[i - 1].area !== S.area) area0 = i;
       const m = await fight(S, who, seed * 53 + i, st, haveRest || !!CHECK || i > 4); out.t += m.t; out.dr += m.dr; out.deaths += m.deaths; if (m.deaths) out.at[S.id] = (out.at[S.id] ?? 0) + m.deaths; coins += m.coins; out.by[S.id] = m.deaths;
       if (!m.win && !(haveRest || CHECK || i > 4)) { out.restart = (out.restart ?? 0) + 1; st.hp = st.hpMax; if (out.restart < 30) { i = area0 - 1; continue; } }

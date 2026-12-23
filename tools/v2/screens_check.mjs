@@ -30,7 +30,7 @@ if (want('node')) {
   const mk = (n, o = {}) => {
     const st = createStory(STORY, { warn: () => {} }), sv = n ? saveOf(n) : null; if (sv) st.load(sv.story);
     const E = { coins: o.coins ?? (sv ? sv.coins ?? 0 : 0), area: o.area ?? (sv ? { id: sv.area, era: sv.era, twin: sv.area.replace(/_(now|past)$/, (m, e) => (e === 'now' ? '_past' : '_now')) } : null), reso: { v: o.reso ?? 0, max: 3 }, filled: 0 };
-    const M = createModel({ STORY, st, coins: () => E.coins, setCoins: (v) => { E.coins = v; }, area: () => E.area, reso: () => E.reso, fillReso: () => { E.reso.v = E.reso.max; E.filled++; } });
+    const M = createModel({ STORY, st, coins: () => E.coins, setCoins: (v) => { E.coins = v; }, area: () => E.area, reso: () => E.reso, fillReso: () => { E.reso.v = E.reso.max; E.filled++; }, ...(o.env ?? {}) });
     M.load(sv ? sv.scr ?? null : null);
     return { M, st, E, sv };
   };
@@ -54,6 +54,23 @@ if (want('node')) {
     // (the bot's line of play does not go back to look at the two stones tonight: 이름 없는 무덤 둘 stays a half - the deed done, tonight not seen)
     ok('the end of the chapter (084): five rows of deeds (pairs, or a half where tonight was not looked at), three written lines, five blanks stay open', n('pair') + n('half') === 5 && n('pair') >= 4 && n('line') === 3 && n('blank') === 5 && n('sealed') === 0, kinds(M)); }
   { const { M } = mk(55); const r = M.book().find((q) => q.id === 'banshee'); ok('a line the chronicle has not finished (배웅하는 노래 before the queen is sent) shows its title only', !!r && r.kind === 'sealed' && r.R && r.R.text === '', r ? r.kind : 'not listed'); }
+  // MAP: the valley, the bells, the journey, the letters (src/v2/data/map.js)
+  { const go = (m) => m.bells.map((b) => b.id + ':' + b.state + ':' + b.go).join(' '), T = [], env = (at, block = null) => ({ bellAt: () => at, travelBlock: () => block, travel: (b) => { T.push(b.id); return true; } });
+    let m = mk(13, { env: env('big_bell') }).M.map(); ok('map (013, before the fall): one bell, asleep, no journey; the other night is not on the sheet; the story wants him in the village', go(m) === 'big_bell:asleep:asleep' && !m.night && m.goal.place === 'eshville' && m.goal.era === 'now' && m.here === 'eshville' && m.places.map((q) => q.id).join(' ') === 'eshville graveyard convent sluice', go(m) + ' · ' + m.places.map((q) => q.id).join(' '));
+    m = mk(33, { env: env('big_bell') }).M.map(); ok('map (033, the great bell woken): he stands at it, nowhere to go yet', go(m) === 'big_bell:awake:here' && m.night && m.awake === 1, go(m));
+    m = mk(41, { env: env(null) }).M.map(); ok('map (041, the gate is open): the ossuary is on the sheet, an empty post stands before it; the goal is on the side of that night', go(m) === 'big_bell:awake:nobell road_bell:post:post' && m.places.some((q) => q.id === 'ossuary') && m.goal.era === 'past' && m.goal.place === 'graveyard', go(m));
+    let k = mk(54, { env: env('road_bell') }); m = k.M.map(); ok('map (054, the road bell hung): from the road bell to the great bell', go(m) === 'big_bell:awake:ok road_bell:awake:here' && m.bells[1].mine, go(m));
+    ok('…travel: the bell he stands at is refused, the other one is rung', k.M.travel('road_bell') === 'here' && k.M.travel('big_bell') === 'ok' && T.join() === 'big_bell', T.join());
+    k = mk(54, { env: env('road_bell', 'fight') }); ok('…an enemy close by: refused, nothing rung', k.M.travel('big_bell') === 'fight' && T.length === 1);
+    k = mk(54, { env: env(null) }); ok('…away from every bell: refused', k.M.travel('big_bell') === 'nobell' && T.length === 1);
+    k = mk(82, { env: env('big_bell') }); ok('…while the two keepers stand at the bell (082): refused - the way home is the crossing', k.M.travel('road_bell') === 'busy' && T.length === 1, go(k.M.map()));
+    m = mk(84, { env: env('big_bell') }).M.map(); ok('map (084, after the ending): the second ring is there, every place of the chapter was visited in both nights', m.rings.length === 2 && m.places.filter((q) => !q.far).every((q) => q.now && q.past) && go(m) === 'big_bell:awake:here road_bell:awake:ok', m.rings.join(' ') + ' · ' + go(m));
+    ok('a new game: the map opens on the village', (() => { const q = mk(0, { area: { id: 'eshville_now', era: 'now', twin: 'eshville_past' } }).M.map(); return q.here === 'eshville' && !q.night && q.letters.length === 0; })()); }
+  { const { M, st } = mk(84), said = []; let done = 0; const api = new Proxy({}, { get: (t, k) => (k === 'dialog' || k === 'say' ? (d, cb) => { said.push(d); (typeof cb === 'function' ? cb : () => {})(); } : k === 'letter' ? (id) => { said.push('letter ' + id); } : undefined) });
+    ok('letters: none before Elise tells them', M.letters().length === 0); st.state.seen['letter:bells'] = 1; M.touch(); ok('letters: one that came is on the map, new until it was seen, and stays read through the save', M.letters().length === 1 && M.letters()[0].isNew && (M.lettersSeen(), !M.letters()[0].isNew) && M.out().read.includes('letter:bells')); }
+  { // leftover c: the names on the two stones are written at the ossuary's door, once
+    const st = createStory(STORY, { warn: () => {} }), sv = saveOf(52), V = STORY.DIALOGS['door.ossuary.now'].find((v) => JSON.stringify(v.if ?? '').includes('!ossuary_open') && v.then); st.load(sv.story);
+    ok('the line at the ossuary\'s door writes 「이름 없는 무덤 둘」 before the door opens', !!V && JSON.stringify(V.then[0]) === '["chronicle","nameless_graves"]', V ? JSON.stringify(V.then[0]) : 'no variant'); }
   // the shop
   { const { M, E } = mk(33, { coins: 0, reso: 0 }); let s = M.shop('rook');
     ok('Rook\'s goods: three rows with a price in silver, his line of tonight', s.goods.length === 3 && s.goods.every((g) => g.price > 0 && g.name && g.line && g.icon) && s.line === STORY.SHOP.rook.line.now && s.keeper === '로크', s.goods.map((g) => g.id + ' ' + g.price + ' ' + g.state).join(' · '));
@@ -107,7 +124,7 @@ if (want('node')) {
 }
 
 // ════════════════════════════ PAGE ════════════════════════════
-const PAGE_PARTS = ['pause', 'book', 'cards', 'bag', 'choice', 'shop', 'persist', 'cut', 'ending', 'alloc'];
+const PAGE_PARTS = ['pause', 'book', 'cards', 'bag', 'choice', 'shop', 'map', 'travel', 'letters', 'places', 'persist', 'cut', 'ending', 'alloc'];
 if (PAGE_PARTS.some(want)) {
   const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
   const port = 8200 + Math.floor(Math.random() * 700), srv = await start(port);
@@ -190,7 +207,7 @@ if (PAGE_PARTS.some(want)) {
         const p = await ev(() => { const F = window.__F; const okP = F.openPause(); const m = F.M(); return { okP, pause: m.pause, safe: F.safe(), modal: m.modal, pad: m.pad?.shown }; });
         if (want('pause')) {
           const P = p.pause, S = p.safe;
-          ok(`${DEV}: the pause button (touch) opens the panel with 「연대기」 and 「가방」 under 「이어 하기」, 「나가기」 last`, p.okP && P.ids.join(' ') === 'resume chronicle bag settings extra extra leave', P ? P.ids.join(' ') + ` · ${P.cols} column(s)` : 'no panel');
+          ok(`${DEV}: the pause button (touch) opens the panel with 「연대기」, 「지도」 and 「가방」 under 「이어 하기」, 「나가기」 last`, p.okP && P.ids.join(' ') === 'resume chronicle map bag settings extra extra leave', P ? P.ids.join(' ') + ` · ${P.cols} column(s)` : 'no panel');
           ok(`${DEV}: every row is a target of 56 px or more, inside the safe area, none on another`, P.rows.every((r) => r.h * S.css >= 55.5 && r.w * S.css >= 56 && inside(r, S)) && P.rows.every((a, i) => P.rows.every((b, j) => i === j || !hits(a, b))), P.rows.map((r) => Math.round(r.w * S.css) + 'x' + Math.round(r.h * S.css)).join(' ') + ' CSS px');
           ok(`${DEV}: the pad is gone while the panel is open`, p.pad === false && p.modal === 'pause');
           await shot('pause');
@@ -537,6 +554,59 @@ if (PAGE_PARTS.some(want)) {
       }
 
       // ───────────── allocation per frame with each screen open and still; thirty entries flung ─────────────
+      // ───────────── MAP: the map, one touch from play and from the pause panel ─────────────
+      if (want('map')) {
+        await open(54);
+        const a = await ev(() => { const F = window.__F; F.tick(40); const m = F.M(); return { map: m.cards.map, chip: m.cards.chip, pause: m.pad?.buttons?.find((q) => q.id === 'pause') ?? null, rect: window.__game.canvasRect, safe: F.safe(), w: F.world() }; }), S = a.safe;
+        { const c = a.map, p = a.pause, px = p ? (p.cx - a.rect.x) / S.css : 0, py = p ? (p.cy - a.rect.y) / S.css : 0, gap = c && p ? Math.hypot(Math.max(c.x - px, 0, px - c.x - c.w), Math.max(c.y - py, 0, py - c.y - c.h)) - (p.d / 2 + 8) / S.css : -1;
+          ok(`${DEV}: the map button stands beside the pause button: a target of 56 px inside the safe area, clear of the pause circle and of the book chip`, !!c && c.w * S.css >= 55.5 && inside(c, S) && gap >= -0.01 && (!a.chip || !hits(a.chip, c)), c ? `${R(c)} gap ${gap.toFixed(1)} chip ${R(a.chip)}` : 'none'); }
+        await shot('play_mapbutton');
+        const b = await ev(() => { const F = window.__F, sc = window.__v2.scene, h0 = F.hero(); F.tapRect(F.M().cards.map); F.tick(16); const m = F.M(); return { screen: sc.hud.screen, modal: sc.hud.modal, m: m.screen, pad: m.pad?.shown, h0, h1: F.hero(), w: F.world() }; }), m = b.m;
+        ok(`${DEV}: one touch on it opens the map; the game stands still, nothing was swung or rolled`, b.screen === 'map' && b.modal === 'pause' && b.pad === false && b.h1.move === null && b.h1.buf === '', `screen ${b.screen}`);
+        ok(`${DEV}: frame, sheet, column, close button and tabs lie inside the safe area, none on another`, !!m && inside(m.frame, S) && inside(m.sheet, m.frame) && inside(m.column, m.frame) && inside(m.close, m.frame) && !hits(m.sheet, m.column) && m.tabs.length === 2 && m.tabs.every((t) => inside(t, m.frame) && !hits(t, m.close) && !hits(t, m.sheet)), m ? `sheet ${R(m.sheet)} column ${R(m.column)}` : '');
+        ok(`${DEV}: every target is 56 px or more (close, tabs, bells)`, !!m && [m.close, ...m.tabs, ...m.rows].every((r) => r.w * S.css >= 55.5 && r.h * S.css >= 55.5) && m.rows.every((r) => inside(r, m.column)), m ? m.rows.map((r) => R(r)).join(' ') : '');
+        ok(`${DEV}: the side of the night he is in, his pin, the goal, two awake bells`, m.side === 'now' && !!m.pin && m.goal.place === 'ossuary' && m.rows.map((r) => r.id + ':' + r.state + ':' + r.go).join(' ') === 'big_bell:awake:ok road_bell:awake:here' && m.at === 'road_bell', m.rows.map((r) => r.id + ':' + r.state + ':' + r.go).join(' ') + ` at ${m.at} · bake ${m.bakeMs.toFixed(0)} ms`);
+        ok(`${DEV}: the marks lie on the sheet`, [...m.marks, m.pin].every((q) => q.x > m.sheet.x + 8 && q.x < m.sheet.x + m.sheet.w - 8 && q.y > m.sheet.y + 8 && q.y < m.sheet.y + m.sheet.h - 8));
+        await shot('map_now');
+        const t = await ev(() => { const F = window.__F; const w0 = F.world(); F.tapRect(F.M().screen.tabs[1]); F.tick(10); F.draw(); const k = F.M().screen.turning; return { k, w0 }; }); await shot('map_turning');
+        const u = await ev(() => { const F = window.__F; F.tick(40); return { m: F.M().screen, w: F.world() }; });
+        ok(`${DEV}: the tab of that night turns the sheet over; the clock of the game has not moved`, t.k && u.m.side === 'past' && !u.m.turning && !u.m.pin && u.w.t === t.w0.t && u.w.E === t.w0.E, u.m.hint); await shot('map_past');
+        const n = await ev(() => { const F = window.__F, sc = window.__v2.scene; F.tapRect(F.M().screen.rows[0]); F.tick(4); const why = F.M().screen.why; F.tapRect(F.M().screen.tabs[0]); F.tick(40); F.tapRect(F.M().screen.close); F.tick(12); return { why, screen: sc.hud.screen, modal: sc.hud.modal }; });
+        ok(`${DEV}: on the other night's side a bell is refused; the close button leads straight back into play`, n.why === 'night' && n.screen === null && n.modal === null, JSON.stringify(n));
+        const q = await ev(() => { const F = window.__F, sc = window.__v2.scene; F.openPause(); F.pauseRow('map'); F.tick(12); const a = sc.hud.screen; F.key('Escape'); F.tick(12); const p = F.M().pause; return { a, sel: p ? p.ids[p.sel] : null, modal: sc.hud.modal }; });
+        ok(`${DEV}: the row 「지도」 opens it too; back leads to the panel with that row chosen`, q.a === 'map' && q.sel === 'map' && q.modal === 'pause', JSON.stringify(q)); await touchMode();
+        for (const [n, name] of [[13, 'before'], [41, 'post'], [68, 'ossuary']]) { await open(n); await ev(() => { const F = window.__F; F.tick(30); F.tapRect(F.M().cards.map); F.tick(16); }); await shot('map_' + name); const k = await ev(() => window.__F.M().screen); ok(`${DEV}: the map of save ${n} (${name})`, !!k && k.kind === 'map' && k.rows.every((r) => inside(r, k.column)), k ? k.side + ' ' + k.rows.map((r) => r.id + ':' + r.state).join(' ') + ' tabs ' + k.tabs.length + ' · ' + k.hint : 'not open'); }
+      }
+
+      // ───────────── MAP: from bell to bell ─────────────
+      if (want('travel')) {
+        await open(54);
+        const r = await ev(async () => {
+          const F = window.__F, sc = window.__v2.scene; F.tick(30); const from = { area: sc.area.id, moonlit: sc.host.st.state.moon }; F.tapRect(F.M().cards.map); F.tick(16); const s0 = F.sounds.length; F.tapRect(F.M().screen.rows[0]); F.tick(12); const c = F.M().screen; F.draw(); return { from, sel: c.sel, hint: c.hint, screen: sc.hud.screen };
+        });
+        ok(`${DEV}: the first touch on the great bell chooses it and says what the second does`, r.sel === 0 && r.hint === '한 번 더 누르면 종소리를 타고 간다' && r.screen === 'map', r.hint); await shot('map_chosen');
+        const g = await ev(async () => {
+          const F = window.__F, sc = window.__v2.scene, t0 = F.n; localStorage.setItem('bn.v2.save.mark', '1'); F.tapRect(F.M().screen.rows[0]); const at = { screen: sc.hud.screen, go: !!sc._go, pend: sc.host.pendTravel };
+          let n = 0; while ((sc.area?.id !== 'eshville_now' || !sc.ready || sc.host.pendTravel) && n < 3000) { F.tick(1, n % 10 === 0); n++; await new Promise((q) => setTimeout(q, n % 4 ? 0 : 12)); } F.tick(40);
+          const h = sc.sim.hero, sp = sc.area.spawns.bell, sv = JSON.parse(localStorage.getItem('bn.v2.save')); return { at, area: sc.area.id, d: Math.hypot(h.x - sp.x, h.z - sp.z), ticks: F.n - t0, sounds: F.sounds.slice(-6), save: sv.area + ' ' + sv.why, bell: sc.ch.bell, modal: sc.hud.modal, locked: sc.locked, chron: sc.host.st.state.chronicle.length, busy: sc.host.st.busy };
+        });
+        ok(`${DEV}: the second touch closes the map and he is on his way`, g.at.screen === null && g.at.go && g.at.pend === 'eshville_now', JSON.stringify(g.at));
+        ok(`${DEV}: …he stands at the great bell of the same night, free to move, the journey is saved there, a fall would set him down here`, g.area === 'eshville_now' && g.d < 40 && !g.locked && g.modal === null && g.save === 'eshville_now travel' && g.bell?.area === 'eshville_now', `${g.area} ${g.d.toFixed(0)} px from the spawn · save ${g.save} · ${g.ticks} ticks`); await shot('travel_there');
+        const bk = await ev(async () => { const F = window.__F, sc = window.__v2.scene; F.tapRect(F.M().cards.map); F.tick(16); const m = F.M().screen, go = m.rows.map((q) => q.id + ':' + q.go).join(' '); F.tapRect(m.rows[1]); F.tick(12); F.tapRect(F.M().screen.rows[1]); let n = 0; while ((sc.area?.id !== 'graveyard_now' || !sc.ready || sc.host.pendTravel) && n < 3000) { F.tick(1, n % 10 === 0); n++; await new Promise((q) => setTimeout(q, n % 4 ? 0 : 12)); } F.tick(20); const h = sc.sim.hero, hp = h.hp; F.tick(120); return { go, area: sc.area.id, x: h.x, z: h.z, hp, hp1: h.hp, calm: sc.people.calm }; });
+        ok(`${DEV}: …and back to the road bell; nobody strikes him in the first two seconds there`, bk.go === 'big_bell:here road_bell:ok' && bk.area === 'graveyard_now' && bk.hp1 === bk.hp, JSON.stringify(bk)); await shot('travel_back');
+        const aw = await ev(() => { const F = window.__F; F.put(600, 1100); F.tick(20); F.tapRect(F.M().cards.map); F.tick(16); F.tapRect(F.M().screen.rows[0]); F.tick(12); F.tapRect(F.M().screen.rows[0]); F.tick(6); const m = F.M().screen; return { open: !!m, why: m?.why, hint: m?.hint, go: !!window.__v2.scene._go }; });
+        ok(`${DEV}: away from a bell both touches only say why`, aw.open && aw.why === 'nobell' && !aw.go, aw.hint);
+      }
+
+      // ───────────── MAP: the bell letters; the words of the play screen behind a panel ─────────────
+      if (want('letters')) {
+        await open(84);
+        const l = await ev(async () => { const F = window.__F, sc = window.__v2.scene; F.tick(40); const say = async () => { sc.emit('talk', { talk: 'elise.promise', id: 'elise' }); let n = 0; const lines = []; while (n < 400) { F.tick(4, false); n++; const d = sc.hud.metrics().dialog; if (sc.hud.modal === 'dialog') { if (d?.full && !lines.includes(d.full)) lines.push(d.full); const c = window.__game.canvasRect; F.tapCss(c.x + c.w / 2, c.y + c.h * 0.8, 1); } else if (n > 6) break; } return lines.length || n; };
+          const seen = []; for (let i = 0; i < 4; i++) { await say(); seen.push(sc.host.model.letters().map((q) => q.id).join('+')); } F.tick(10); const cards = F.M().cards.up.map((c) => c.text); F.draw(); return { seen, cards, waiting: F.M().cards.waiting, log: sc.host.seen.filter((q) => q[0] === 'line').slice(-4).map((q) => q[2]) }; });
+        ok(`${DEV}: Elise tells the two letters one by one, then says that none is left`, l.seen[3] === 'bells+convent' && /아직/.test(l.log.at(-1)), JSON.stringify(l.seen) + ' · ' + l.log.at(-1)); await shot('letter_card');
+        const p = await ev(() => { const F = window.__F; F.tapRect(F.M().cards.map); F.tick(16); let m = F.M().screen; const inl = m.lettersIn; if (!inl && m.back) { F.tapRect(m.back); F.tick(6); m = F.M().screen; } return { inl, page: m.page, letters: m.letters, col: m.column, back: m.back }; });
+        ok(`${DEV}: both letters can be read on the map`, p.letters.length === 2 && (p.inl || p.page === 1), JSON.stringify({ inl: p.inl, page: p.page })); await shot('map_letters');
+      }
       if (want('alloc')) {
         await open(33);
         const cdp = await ctx.newCDPSession(page);

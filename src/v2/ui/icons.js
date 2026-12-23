@@ -1,7 +1,7 @@
 // v2 interface - the small pictures of things, drawn in code in the kit's line (docs/v2/UI_API.md 10.5): a dark outline, a pale silver line over
 // it, one soft fill, a gold or ruby accent where the thing has one. No image is loaded. Bake time only: icon(ctx, name, cx, cy, size) draws into the
 // current units, bakeIcon(name, size, s) keeps one small canvas per (name, size, scale).
-//   the chronicle and the bag (pause rows, chip, headers): book bag            things of the story: shard knot notice key_silver key_rust slip bread
+//   the chronicle, the map and the bag (pause rows, chip, map button, headers): book map bag · a bell letter: letter            things of the story: shard knot notice key_silver key_rust slip bread
 //   chisel handbell knell feather            choices: key_silver key_iron statue crate            Rook's pack (the shop's header) and goods: pack draught oil guide            coin
 import { makeCanvas, COL, TAU } from './draw.js';
 
@@ -46,6 +46,21 @@ const DRAW = {
     for (let i = 0; i < 3; i++) { seg(c, -34, -12 + i * 10, -9, -16 + i * 10); c.stroke(); seg(c, 9, -16 + i * 10, 34, -12 + i * 10); c.stroke(); }
     seg(c, 0, -24, 0, 26); c.lineWidth = 3; c.strokeStyle = COL.gold; c.stroke();
     c.beginPath(); c.moveTo(-4, 26); c.lineTo(0, 38); c.lineTo(4, 26); c.closePath(); c.fillStyle = COL.gold; c.fill();
+  },
+  // the map: a sheet folded in three, a road across it, red wax where he stands
+  map(c) {
+    c.beginPath(); c.moveTo(-40, -26); c.lineTo(-14, -34); c.lineTo(14, -26); c.lineTo(40, -34); c.lineTo(40, 26); c.lineTo(14, 34); c.lineTo(-14, 26); c.lineTo(-40, 34); c.closePath(); done(c, ['#efdcae', '#a9854c'], '#fff3d6', -34, 34);
+    c.beginPath(); c.moveTo(-14, -34); c.lineTo(14, -26); c.lineTo(14, 34); c.lineTo(-14, 26); c.closePath(); c.fillStyle = 'rgba(70,40,10,0.26)'; c.fill();
+    c.lineWidth = 2; c.strokeStyle = 'rgba(70,40,10,0.65)'; seg(c, -14, -33, -14, 25); c.stroke(); seg(c, 14, -25, 14, 33); c.stroke();
+    c.setLineDash([6, 5]); c.beginPath(); c.moveTo(-32, 20); c.quadraticCurveTo(-18, -4, -2, 8); c.quadraticCurveTo(12, 18, 24, -8); c.lineWidth = 3.4; c.strokeStyle = 'rgba(60,30,8,0.9)'; c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.moveTo(25, -2); c.quadraticCurveTo(14, -14, 25, -24); c.quadraticCurveTo(36, -14, 25, -2); c.closePath(); done(c, [COL.ruby, COL.rubyDeep], '#ffd0d6', -24, -2, 2.4);
+  },
+  // a bell letter: a folded sheet closed with a wax seal in the shape of a bell
+  letter(c) {
+    c.beginPath(); c.rect(-38, -26, 76, 54); done(c, ['#efe6cf', '#b8a880'], '#fff8e4', -26, 28);
+    c.beginPath(); c.moveTo(-38, -26); c.lineTo(0, 6); c.lineTo(38, -26); c.lineWidth = 3.2; c.lineJoin = 'round'; c.strokeStyle = 'rgba(70,46,20,0.8)'; c.stroke(); c.lineWidth = 2; seg(c, -37, 27, -12, 2); c.stroke(); seg(c, 37, 27, 12, 2); c.stroke();
+    c.beginPath(); c.arc(0, 6, 14, 0, TAU); done(c, [COL.ruby, COL.rubyDeep], '#ffb0bc', -8, 20, 2.6);
+    bellPath(c, 0, -2, 11, 7); c.fillStyle = '#ffe2c0'; c.fill(); dot(c, 0, 13, 2, '#ffe2c0');
   },
   // the bag: a satchel with its flap and strap
   bag(c) {

@@ -19,6 +19,7 @@ import { setDifficulty, difficulty } from '../play/difficulty.js';
 
 const QHP = KINDS.banshee_queen.hp;   // her full health (written beside her health in the save: BALANCE may change it)
 export const DRIVE_K = 0.25;   // that night she is driven back at a quarter of her health (flight at a half: the rules' phaseAt; kneel at 4 %: kneelAt)
+export const TEAR_HEAL = 0.34;   // the share of his health the hero gets back each time she has fled
 const TEAR_T = 0.9;            // seconds of the tear: she streaks to the bell, the bell tolls, she is gone
 const AWAY = '(away)';       // the group name of a boss that is not in this night
 const END_CARD = 1.6, END_LEAVE = 7;   // seconds after the story's end step: the card comes up (the closing banner had its time) · without a card the scene is left
@@ -169,7 +170,7 @@ export class Chapter {
       if (k >= 1) {
         this.tear = null; this._fx('cross.glow', T.x1, e.gy, T.z1, dir);
         if (T.back) { this.q.hp = Math.max(Math.ceil(e.def.hp * (e.def.kneelAt ?? 0)) + 1, Math.round(e.hp)); this.q.cur = 0; }
-        this._gone(e);
+        this._gone(e); sim.heal(sim.hero.hpMax * TEAR_HEAL);   // BALANCE (PLAY_API 15): between two stretches he gets his breath back (one candle of three); it used to be nothing
         sc.emit('boss.phase', { boss: e.kind, phase: T.back ? 'driven' : 'flee' });
       }
       return;

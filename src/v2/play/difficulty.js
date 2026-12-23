@@ -9,7 +9,7 @@
 export const DIFFICULTY = Object.freeze({
   story: Object.freeze({ id: 'story', name: '이야기', line: '적이 약하고 천천히 덤벼, 이야기를 따라가기 좋습니다.', dmg: 0.5, more: -1, tell: 1.15, pause: 1.35, draughts: 2 }),
   normal: Object.freeze({ id: 'normal', name: '보통', line: '예고를 보고 막거나 구르면 이길 수 있습니다.', dmg: 1, more: 0, tell: 1, pause: 1, draughts: 0 }),
-  red: Object.freeze({ id: 'red', name: '붉은 달', line: '적이 더 아프게, 더 빨리, 한꺼번에 덤빕니다.', dmg: 1.2, more: 1, tell: 0.88, pause: 0.85, draughts: 0 }),
+  red: Object.freeze({ id: 'red', name: '붉은 달', line: '적이 더 아프게, 더 빨리, 한꺼번에 덤벼듭니다.', dmg: 1.2, more: 1, tell: 0.88, pause: 0.85, draughts: 0 }),
 });
 export const DIFFICULTY_IDS = Object.freeze(['story', 'normal', 'red']);
 let cur = DIFFICULTY.normal;

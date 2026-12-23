@@ -217,12 +217,12 @@ export function createPause(env) {
     show(o) {
       M.o = o ?? null; M.open = true; M.sel = 0; M.t = 0; M.key = -1;
       const ex = Array.isArray(o?.extra) ? o.extra.slice(0, 2).filter((x) => x && x.label) : [];
-      // SCREENS: while the story's model is there, 「연대기」 and 「가방」 stand right under 「이어 하기」. A row opens its screen in the same press (hud.modal stays 'pause'
+      // SCREENS: while the story's model is there, 「연대기」, 「지도」 and 「가방」 stand right under 「이어 하기」. A row opens its screen in the same press (hud.modal stays 'pause'
       // from the panel to the screen); closing the screen brings the panel back with that row chosen - back / ESC closes the top one first.
       const top = [], md = env.model?.(), scr = env.screens;
       if (md && scr && o?.screens !== false) {
         const T = md.T?.pause ?? {}, self = this;
-        for (const k of ['chronicle', 'bag']) top.push([k, T[k] ?? k, { id: k, draw: k === 'chronicle' ? 'book' : 'bag', onPick: () => { const i = M.rows.findIndex((r) => r[2] && r[2].id === k); if (!scr.show(k, { onClose: () => { self.show(M.o); M.sel = Math.max(0, i); } }, env.last?.())) { self.show(M.o); M.sel = Math.max(0, i); } } }]);
+        for (const k of ['chronicle', 'map', 'bag']) top.push([k, T[k] ?? k, { id: k, draw: k === 'chronicle' ? 'book' : k, onPick: () => { const i = M.rows.findIndex((r) => r[2] && r[2].id === k); if (!scr.show(k, { onClose: () => { self.show(M.o); M.sel = Math.max(0, i); } }, env.last?.())) { self.show(M.o); M.sel = Math.max(0, i); } } }]);
       }
       M.rows = ex.length || top.length ? [ROWS[0], ...top, ROWS[1], ...ex.map((x) => [x.icon ?? 'next', String(x.label), x]), ROWS[2]] : ROWS;
     },
