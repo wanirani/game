@@ -188,7 +188,7 @@ function paintSheet(c, w, h, era, m, o) {
   const label = (str, x, y, size, col, weight = 800, fam = FONTS.title) => { c.font = `${weight} ${size}px ${fam}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * 0.36; c.strokeStyle = K.halo; c.strokeText(str, x, y); c.fillStyle = col; c.fillText(str, x, y); };
   const goal = m.goal && m.goal.era === era ? m.goal.place : null, here = m.era === era ? m.here : null, T = o.T;
   // PIECE 2 (S3): a name never lies on another name: under its place, else pushed to the side, else over it (the sheet of a phone is narrow)
-  const NM = [], wide = (str, z, fam) => { c.font = `800 ${z}px ${fam}`; return c.measureText(str).width + z * 0.5; };
+  const NM = m.house ? [slipAt(w, h, o)] : [], wide = (str, z, fam) => { c.font = `800 ${z}px ${fam}`; return c.measureText(str).width + z * 0.5; };
   const spot = (p, x, y, st) => {
     const w2 = Math.max(wide(p.name, o.tN, FONTS.title), st ? wide(st, o.tS, FONTS.body) : 0) / 2, up = o.tN * 0.62, dn = o.tN * 0.62 + (st ? o.tS * 1.3 : 0), y1 = Math.min(y + q * 0.62 + o.tN * 0.62, h - o.m * 1.05 - o.tN * 0.62 - o.tS * 1.2), y2 = y - q * 0.95 - dn; let best = null, bc = 1e9;
     for (const v of [y1, y1 + o.tN * 0.7, y1 - o.tN * 0.7, y2]) for (const k of [0, -0.35, 0.35, -0.7, 0.7, -1, 1]) {
@@ -230,9 +230,11 @@ function paintSheet(c, w, h, era, m, o) {
 }
 
 function diamond2(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r * 1.25); c.lineTo(x + r, y); c.lineTo(x, y + r * 1.25); c.lineTo(x - r, y); c.closePath(); c.fillStyle = '#f1c25a'; c.fill(); c.lineWidth = Math.max(1, r * 0.24); c.strokeStyle = 'rgba(40,20,4,0.9)'; c.stroke(); }
+/** where that slip lies on a sheet of w x h units: left, top, right, bottom (the names of the places keep clear of it) */
+function slipAt(w, h, o) { const x = o.m * 1.5, sw = w - x * 2, sh = Math.min(h * 0.33, Math.max(sw * 0.27, o.tS * 7.4)), y = h - o.m * (h < w * 0.7 ? 0.8 : 1.4) - sh; return [x, y, x + sw, y + sh]; }
 /** PIECE 2: while he is in the convent a slip with the plan of the house lies on the lower end of the sheet: its rooms in a row, the bells of the rooms, where he stands, where the errand is */
 function house2(c, w, h, era, m, o, K, line, label, mark) {
-  const now = era === 'now', x0 = o.m * 1.5, sw = w - x0 * 2, sh = Math.min(h * 0.33, Math.max(sw * 0.27, o.tS * 7.4)), y0 = h - o.m * (h < w * 0.7 ? 0.8 : 1.4) - sh, pad = o.tS * 0.9, tz = o.tS;
+  const now = era === 'now', [x0, y0, x1, y1] = slipAt(w, h, o), sw = x1 - x0, sh = y1 - y0, pad = o.tS * 0.9, tz = o.tS;
   c.save(); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 10 * o.s; c.shadowOffsetY = 4 * o.s; c.beginPath(); c.moveTo(x0, y0 + 3); c.lineTo(x0 + sw * 0.4, y0); c.lineTo(x0 + sw, y0 + 4); c.lineTo(x0 + sw - 2, y0 + sh); c.lineTo(x0 + 3, y0 + sh - 2); c.closePath(); c.fillStyle = now ? '#d9bd86' : '#f6eeda'; c.fill(); c.restore(); c.lineWidth = 1; c.strokeStyle = K.soft; c.stroke();
   const pl = m.places.find((p) => p.id === m.here), room = m.era === era ? m.section : null, goal = m.goal && m.goal.era === era && m.objective ? HOUSE.goal[m.objective] ?? null : null, top = y0 + tz * 1.75, kx = (sw - pad * 2) / HOUSE.w, ky = (y0 + sh - pad * 0.8 - top) / HOUSE.h, X = (v) => x0 + pad + v * kx, Y = (v) => top + v * ky;
   if (pl) { c.font = `800 ${tz}px ${FONTS.title}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = K.ink; c.fillText(pl.name, x0 + pad, y0 + tz * 1.05); }

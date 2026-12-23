@@ -736,7 +736,7 @@ Fourteen pages, about a minute. He walks in, takes the free seat, and the talk b
 카엘: 뒷줄은 돌아와서 적겠다고 하셨습니다.
 세라: 그럼 기다릴래요.｜…너무 늦으시면 제가 가고요.
 엘리제: …으음. 약속….
-마르타: 자, 한 그릇 더!｜심심하면 소금 쳐!
+마르타: 얘기하다 수프 다 식겠네!｜심심하면 소금 쳐!
 ```
 
 The people who stand on the hill, spoken to again (talk keys of the area; added in round 1 — the lines above are said once by their scenes):
