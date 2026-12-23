@@ -1,0 +1,113 @@
+// BALANCE: three model players on touch - BEGINNER · USUAL · GOOD. Pure (no imports, no globals): used by tools/v2/balance3d.mjs (Node) and injected into the real page (balance3d_page.mjs).
+//   const pl = makePlayer('usual', rng, { bell, call });   each rule tick (also during hit-stop: a thumb does not stop):   pl.think(sim, inp, seen)
+//   seen(o) -> is the thing (enemy or shot: x, y, z) inside the picture. inp gets { mx, mz, attack, attackHeld, dash, guard, skill, bell, bellHeld, jump }
+// How a player answers a wound-up blow: he notices it with probability `p`, `rt` seconds after the tell began (never if the enemy is outside the picture). With `wait` he holds his
+// answer for the right moment (spread `sd`), else he answers at once - a roll that is too early ends before the blow. What he does: guard (parry when it falls in the window), roll, bell.
+export const SKILL = {
+  beginner: { p: 0.33, rt: [0.45, 0.6], wait: 0.1, sd: 0.11, guard: 0.4, wrong: 0.3, tap: [0.17, 0.3], mash: true, back: 0.12, bellGhost: 0.12, bellBoss: 0.15, call: 0.1, hold: 0.55, aim: 0.3, restAt: 0.45, brk: 0.35, buy: 0.5, kneel: [1.5, 4], breather: 0 },
+  usual: { p: 0.6, rt: [0.3, 0.4], wait: 0.55, sd: 0.08, guard: 0.45, wrong: 0.08, tap: [0.19, 0.3], mash: false, back: 0.55, bellGhost: 0.5, bellBoss: 0.45, call: 0.5, hold: 0.4, aim: 0.14, restAt: 0.8, brk: 0.55, buy: 0.8, kneel: [0.8, 2], breather: 0.5 },
+  good: { p: 0.85, rt: [0.22, 0.28], wait: 0.9, sd: 0.045, guard: 0.6, wrong: 0, tap: [0.2, 0.27], mash: false, back: 0.9, bellGhost: 0.9, bellBoss: 0.85, call: 0.9, hold: 0.3, aim: 0.07, restAt: 0.95, brk: 0.7, buy: 1, kneel: [0.4, 1], breather: 0.7 },
+};
+export function makePlayer(name, R, can = {}) {
+  const C = SKILL[name], P = new Map(), dt = 1 / 60;
+  const u = (a, b) => a + (b - a) * R(), g = () => (R() + R() + R() + R() - 2) * 0.866;   // about a normal with sd 0.5 .. x2 below
+  let t = 0, tapT = 0, down = 0, act = null, actT = 0, goal = 0, lastHp = 100, shy = 0, knT = -1, ghostT = 0, blocked = 0, dirA = 0, dirT = 0, stuck = 0, lx = 0, lz = 0, esc = 0, escS = 1, circ = 1, jumpT = 0;
+  const me = { cfg: C, answered: 0, missed: 0, walk: 0, wait: 0, ticks: 0, intent: '' };
+  const reachOf = (a) => (a.box ? a.box.f1 + (a.lunge ?? 0) : a.radius ? a.radius.r + a.radius.fwd + (a.lunge ?? 0) : a.arc ? a.arc.r : a.pulse ? a.pulse.r : 0);
+  me.blockedHit = () => { blocked++; };
+  me.think = (sim, inp, seen) => {
+    const h = sim.hero, E = sim.enemies; t += dt; me.ticks++;
+    inp.mx = inp.mz = 0; inp.attack = inp.dash = inp.guard = inp.skill = inp.bell = inp.bellHeld = inp.jump = false; inp.attackHeld = false; me.intent = '';
+    if (h.dead) { P.clear(); act = null; knT = -1; return; }
+    if (h.hp < lastHp - 0.5 && C.breather && R() < C.breather && h.hp < h.hpMax * 0.35) shy = u(0.6, 1.4);
+    lastHp = h.hp; shy -= dt; tapT -= dt; dirT -= dt; if (dirT <= 0) { dirT = u(0.3, 0.7); dirA = g() * C.aim; }
+    // the kneeling queen: walk up, ring long
+    let boss = null; for (const e of E) if (e.def.boss && !e.dead && e.state !== 'dead' && !(e.fled && e.alpha < 0.2)) boss = e;
+    if (boss && boss.kneel > 0) {
+      if (knT < 0) knT = t + u(C.kneel[0], C.kneel[1]);
+      if (h.act === 'ring') { inp.bell = false; inp.bellHeld = true; me.intent = 'ring'; return; }
+      const d = Math.hypot(boss.x - h.x, boss.z - h.z);
+      if (d > 140) { inp.mx = (boss.x - h.x) / d; inp.mz = (boss.z - h.z) / d; me.walk++; } else if (t > knT) { inp.bell = true; inp.bellHeld = true; }
+      me.intent = 'ring'; return;
+    }
+    knT = -1;
+    // ── what is coming: every new wound-up attack and every shot gets one plan ──
+    for (const [k, q] of P) if (q.gone(sim)) P.delete(k);
+    for (const e of E) {
+      if (e.state !== 'attack' || !e.atk || e.phase === 'recover' || e.dead) continue;
+      const a = e.atk; if (a.shot || a.summon) { if (!(a.bell || a.kind === 'cast')) continue; if (a.summon || a.shot) continue; }
+      const key = e.id + ':' + Math.round((sim.time - e.stateT) * 30); let known = P.has(key) || P.has(e.id + ':' + (Math.round((sim.time - e.stateT) * 30) + 1)) || P.has(e.id + ':' + (Math.round((sim.time - e.stateT) * 30) - 1)); if (known) continue;
+      const d = Math.hypot(e.x - h.x, e.z - h.z), R0 = reachOf(a); if (d > R0 + 90) continue;
+      if (seen && !seen(e)) continue;   // (looked at again on the next tick: he sees it when it comes into the picture)
+      const st = e.stateT, brk = a.guard === 'break', ok = R() < C.p;
+      let what = 'none', at = t + u(C.rt[0], C.rt[1]), until = 0;
+      if (ok) {
+        me.answered++;
+        if (a.bell && can.bell && R() < C.bellBoss) { what = 'bell'; }
+        else if (a.pulse) what = 'leave';
+        else { what = R() < C.guard ? 'guard' : 'roll'; if (what === 'guard' && brk && R() >= C.wrong) what = 'roll'; if (what === 'guard' && !brk && a.guard === 'chip' && R() < C.back * 0.5) what = 'roll'; }
+        if (R() < C.wait && what !== 'bell' && what !== 'leave') { const lead = what === 'guard' ? 0.11 : 0.13, hitIn = a.windup - st - lead + g() * 2 * C.sd; at = Math.max(at, t + hitIn); }
+      } else me.missed++;
+      P.set(key, { e, a, what, at, end: a.windup - st + a.strike + t + 0.05, done: false, gone: (s) => e.dead || e.state !== 'attack' || e.atk !== a, side: R() < 0.5 ? 1 : -1, back: R() < C.back });
+    }
+    for (const s of sim.shots) {
+      if (s.dead || s.friendly || P.has(s)) continue; if (seen && !seen(s)) continue;
+      const dx = h.x - s.x, dz = h.z - s.z, v = Math.hypot(s.vx, s.vz) || 1, along = (dx * s.vx + dz * s.vz) / v, off = Math.abs(dx * s.vz - dz * s.vx) / v; if (along < 0 || off > 46 || along > 420) continue;
+      const ok = R() < C.p + 0.1, eta = along / v; let at = t + u(C.rt[0], C.rt[1]); const what = !ok ? 'none' : R() < C.guard ? 'guard' : 'side';
+      if (what === 'guard' && R() < Math.max(0.4, C.wait)) at = Math.max(at, t + eta - 0.2 + g() * 2 * C.sd);
+      if (ok) me.answered++; else me.missed++;
+      P.set(s, { s, what, at, end: t + eta + 0.12, done: false, gone: () => s.dead || s.friendly, side: R() < 0.5 ? 1 : -1 });
+    }
+    // ── the answer whose time has come ──
+    if (act) {
+      actT -= dt;
+      if (act.what === 'guard') { inp.guard = true; me.intent = 'guard'; if (actT <= 0) act = null; return; }
+      if (act.what === 'roll') { inp.mx = act.x; inp.mz = act.z; if (actT <= 0) act = null; me.intent = 'roll'; return; }
+      if (act.what === 'side' || act.what === 'leave') { inp.mx = act.x; inp.mz = act.z; if (act.what === 'leave') { const e = act.q.e, d = Math.hypot(h.x - e.x, h.z - e.z) || 1; inp.mx = (h.x - e.x) / d; inp.mz = (h.z - e.z) / d; if (d > reachOf(act.q.a) + 30 || act.q.gone()) act = null; } if (actT <= 0) act = null; me.intent = 'away'; return; }
+      act = null;
+    }
+    for (const [, q] of P) {
+      if (q.done || q.what === 'none' || t < q.at) continue; q.done = true;
+      const o = q.e ?? q.s; let dx = h.x - o.x, dz = h.z - o.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+      if (q.e && d > reachOf(q.a) + 45 && q.what !== 'leave') continue;   // he is out of its reach by now
+      if (q.what === 'bell') { if (h.bellOk) { inp.bell = true; me.intent = 'bell'; return; } q.what = 'roll'; }
+      if (q.what === 'guard') { act = { what: 'guard' }; actT = Math.max(0.12, Math.min(q.end - t, C.hold + 0.25)); inp.dash = true; inp.guard = true; me.intent = 'guard'; return; }
+      if (q.what === 'leave') { act = { what: 'leave', q, x: dx, z: dz }; actT = 4.5; return; }
+      if (q.what === 'side') { const v = Math.hypot(q.s.vx, q.s.vz) || 1, k = (h.x - q.s.x) * -q.s.vz + (h.z - q.s.z) * q.s.vx >= 0 ? 1 : -1; act = { what: 'side', x: (-q.s.vz / v) * k, z: (q.s.vx / v) * k }; actT = 0.22; inp.mx = act.x; inp.mz = act.z; return; }
+      let x = dx, z = dz;   // roll: away, or past the enemy's side (behind him) when he knows how
+      if (q.back) { x = -dx * 0.75 - dz * q.side * 0.66; z = -dz * 0.75 + dx * q.side * 0.66; } else { const s = q.side * u(0.2, 0.9); x = dx - dz * s; z = dz + dx * s; }
+      const l = Math.hypot(x, z) || 1; act = { what: 'roll', x: x / l, z: z / l }; actT = 0.1; inp.mx = act.x; inp.mz = act.z; inp.dash = true; me.intent = 'roll'; return;
+    }
+    // ── the fight: the nearest enemy that can be struck, else the nearest at all ──
+    let tg = null, bd = 1e9, faint = null, fd = 1e9;
+    for (const e of E) {
+      if (e.dead || e.state === 'dead' || !e.active || e.buried || (e.fled && !e.solid)) continue;
+      const d = Math.hypot(e.x - h.x, e.z - h.z) * (e.def.ai === 'ranged' && !C.mash ? 0.8 : 1) * (e.id === h.lock ? 0.85 : 1) + (e.def.fly ? 60 : 0);
+      if (e.solid === false) { if (d < fd) { fd = d; faint = e; } } else if (d < bd) { bd = d; tg = e; }
+    }
+    if (h.act || h.hurtT > 0) { if (C.mash && tapT <= 0) { inp.attack = true; tapT = u(C.tap[0], C.tap[1]); } return; }
+    if (faint && can.bell && h.bellOk && fd < 240) { ghostT -= dt; if (ghostT <= 0) { ghostT = 1.2; if (R() < C.bellGhost) { inp.bell = true; me.intent = 'bell'; return; } } }
+    if (can.call && h.reso >= 1 && h.callCd <= 0 && h.skillMode === 'call' && (faint || (tg && (tg.def.boss || tg.def.elite))) && Math.min(fd, bd) < 230 && R() < C.call * dt * 1.5) { inp.skill = true; me.intent = 'call'; return; }
+    if (!tg || (faint && fd < bd * 0.4 && C.mash)) tg = faint ?? tg;
+    if (!tg) return;
+    let gx = tg.x, gz = tg.z, near = tg.r + (tg.def.fly ? 62 : 74);
+    const D = tg.def, dx0 = h.x - tg.x, dz0 = h.z - tg.z, d0 = Math.hypot(dx0, dz0) || 1, front = (dx0 * tg.dirX + dz0 * tg.dirZ) / d0;
+    if (D.armorFront && tg.stagger <= 0 && front > 0.1 && (R() < 0.02 || goal > 0 || blocked > (C.mash ? 14 : 3))) {   // the armoured front: go round to the back (beginners only after many blows that rang off)
+      if (goal <= 0) { goal = 1.2; circ = R() < 0.5 ? 1 : -1; if (R() > C.back + (C.mash ? 0.25 : 0.1)) goal = 0; blocked = C.mash ? 6 : 0; }
+      if (goal > 0) { goal -= dt; const a = Math.atan2(dz0, dx0) + circ * 1.1; gx = tg.x + Math.cos(a) * 92; gz = tg.z + Math.sin(a) * 92; near = 12; }
+    } else goal = 0;
+    if (shy > 0) { gx = h.x + dx0; gz = h.z + dz0; near = 1; }   // hurt badly: he backs off for a moment
+    let mx = gx - h.x, mz = gz - h.z; const d = Math.hypot(mx, mz) || 1; mx /= d; mz /= d;
+    { const c = Math.cos(dirA), s = Math.sin(dirA), q = mx * c - mz * s; mz = mx * s + mz * c; mx = q; }
+    const inReach = d0 < tg.r + 92 && Math.abs(tg.y - (tg.hover ?? 0) - h.y) < 70, can1 = tg.solid !== false;
+    if (d > near) { inp.mx = mx; inp.mz = mz; if (!inReach) { me.walk++; me.intent = 'walk'; } } else if (inReach && R() < 0.5) { inp.mx = mx * 0.5; inp.mz = mz * 0.5; }
+    if (faint === tg && !can1 && !C.mash) { me.wait++; me.intent = 'wait'; if (d0 < 120) { inp.mx = -mx * 0.6; inp.mz = -mz * 0.6; } }
+    // stuck against a thing: sideways, a hop
+    if ((inp.mx || inp.mz) && !inReach) { if (Math.hypot(h.x - lx, h.z - lz) < 1.2) stuck += dt; else stuck = Math.max(0, stuck - dt); if (stuck > 0.4) { stuck = 0; esc = 0.45; escS = R() < 0.5 ? 1 : -1; inp.jump = true; } } lx = h.x; lz = h.z;
+    if (esc > 0) { esc -= dt; const q = inp.mx; inp.mx = inp.mx * 0.3 - inp.mz * escS; inp.mz = inp.mz * 0.3 + q * escS; }
+    if (tapT <= 0 && shy <= 0 && ((inReach && can1) || (C.mash && d0 < 230))) { inp.attack = true; down = 3; tapT = u(C.tap[0], C.tap[1]); if (inReach) me.intent = 'attack'; }
+    if (h.move && h.guard === false && inReach) { inp.mx = inp.mx || mx * 0.3; inp.mz = inp.mz || mz * 0.3; }
+  };
+  me.reset = () => { P.clear(); act = null; shy = 0; stuck = 0; goal = 0; blocked = 0; lastHp = 1e9; };
+  return me;
+}

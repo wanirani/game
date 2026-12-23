@@ -536,7 +536,7 @@ export default class V2Game extends Scene {
     { const B = W.boxes, V = []; for (let i = 0; i < B.length; i++) {   // what can hide the hero: walls and props (not floors, not the scene's own gate / person boxes)
         const b = B[i], P = b.part, m = P?.mesh; if (!b.solid || b.walk || b.gate || b.actor || b.brk !== undefined) continue;
         if (P ? P.t === 'blocker' || P.t === 'fence' && P.kind !== 'screen' || m === 'candles' || m === 'cemgate' : b.y1 - b.y0 > 700 && b.x1 - b.x0 < 100) continue;   // LOOK2: an unseen blocker, a railing, the bars of the cemetery gate hide nobody (his legs turned flat blue behind the thin rail at the great bell)
-        const y1 = P && (P.t === 'wall' || P.collideH) && P.h ? Math.min(b.y1, (P.y ?? 0) + P.h) : b.y1;   // as high as it is DRAWN: a low wall's collision goes on far above it
+        const y1 = P && (P.t === 'wall' || P.t === 'stairs' || P.collideH) && P.h ? Math.min(b.y1, (P.y ?? 0) + P.h) : b.y1;   // as high as it is DRAWN: a low wall's collision goes on far above it
         V.push(b.x0, b.x1, b.y0, y1, b.z0, b.z1);
       }
       this._occ = new Float32Array(V); this._occN = V.length; }

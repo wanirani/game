@@ -154,15 +154,15 @@ Object.assign(PROPS, {
   },
   /** LOOK2: the open roof of a burnt house over its front wall (y = the wall's top, z = its face): charred rafters up to a broken ridge, some snapped off, laths across: { w, d, h, n, hot } */
   burntroof(G, x, y, z, o = {}) {
-    const w = o.w ?? 240, d = o.d ?? 84, h = o.h ?? 74, n = o.n ?? 8, sd = o.seed ?? 1, B = { tint: [0.36, 0.32, 0.32], vary: 0.4, keep: true }, l0 = G.lift, br = x + w * (0.08 + 0.2 * hash(sd, 3));   // br: where the ridge broke
+    const w = o.w ?? 240, d = o.d ?? 84, h = o.h ?? 74, n = o.n ?? 8, sd = o.seed ?? 1, B = { tint: o.hot ? [0.6, 0.37, 0.28] : [0.5, 0.45, 0.45], vary: 0.4, keep: true }, l0 = G.lift, br = x + w * (0.08 + 0.2 * hash(sd, 3));   // br: where the ridge broke
     const at = (cx, f, back) => [cx + 7 * (hash(Math.round(cx), sd) - 0.5) * f, y - 3 + h * f, back ? z + d - 6 - (d / 2 - 6) * f : z + 7 + (d / 2 - 6) * f];
     for (let i = 0; i <= n; i++) {
-      const cx = x - w / 2 + w * i / n + (hash(i, sd) - 0.5) * 9, whole = cx < br && hash(sd, i + 4) > 0.22, f = whole ? 1.05 : 0.34 + 0.5 * hash(i + 2, sd), r = 3.9 + 1.3 * hash(i, sd + 9);
+      const cx = x - w / 2 + w * i / n + (hash(i, sd) - 0.5) * 9, whole = cx < br && hash(sd, i + 4) > 0.22, f = whole ? 1.05 : 0.34 + 0.5 * hash(i + 2, sd), r = 6.2 + 1.8 * hash(i, sd + 9);
       G.tube('timber', at(cx, 0, false), at(cx, f, false), r, r * (whole ? 0.85 : 0.55), 6, B); if (i % 2 === 0) G.tube('timber', at(cx, 0, true), at(cx, whole ? 1 : f * 0.8, true), r * 0.9, r * 0.6, 5, B);
       if (o.hot) { const a = at(cx, f * 0.42, false), b = at(cx, f * 0.42 + 0.2, false); G.quad4('white', [a[0] - 1.6, a[1], a[2] - r - 0.4], [a[0] + 1.4, a[1], a[2] - r - 0.4], [b[0] + 0.7, b[1], b[2] - r - 0.4], [b[0] - 0.9, b[1], b[2] - r - 0.4], [0, 0.4, -0.9], { emis: 1, tint: [0.95, 0.26, 0.06], keep: true }); }
     }
-    const R0 = at(x - w / 2 - 8, 1.05, false), R1 = at(br, 1.02, false); G.tube('timber', R0, R1, 5.6, 5, 6, B); G.tube('timber', [br - 4, y + h * 0.98, z + d / 2], [x + w / 2 + 6, y + 6, z + d * 0.4], 5, 3.6, 6, B);   // the ridge, and its far half fallen across the wall
-    for (const [f, a, b] of [[0.36, 0, 0.62], [0.68, 0.06, 0.4], [0.3, 0.7, 0.98]]) { const p = at(x - w / 2 + w * a, f, false), q = at(x - w / 2 + w * b, f, false); p[2] -= 5; q[2] -= 5; q[1] -= 4 * hash(sd, 7); G.tube('timber', p, q, 2.3, 1.9, 5, B); }
+    const R0 = at(x - w / 2 - 8, 1.05, false), R1 = at(br, 1.02, false); G.tube('timber', R0, R1, 8, 7, 6, B); G.tube('timber', [br - 4, y + h * 0.98, z + d / 2], [x + w / 2 + 6, y + 6, z + d * 0.4], 5, 3.6, 6, B);   // the ridge, and its far half fallen across the wall
+    for (const [f, a, b] of [[0.36, 0, 0.62], [0.68, 0.06, 0.4], [0.3, 0.7, 0.98]]) { const p = at(x - w / 2 + w * a, f, false), q = at(x - w / 2 + w * b, f, false); p[2] -= 5; q[2] -= 5; q[1] -= 4 * hash(sd, 7); G.tube('timber', p, q, 3.4, 2.8, 5, B); }
     G.lift = l0;
   },
   /** roots running out from a tree over the ground, half sunk (never higher than 5): { r, n } */

@@ -133,8 +133,8 @@ export function eshville(era, flags = {}) {
     // LOOK2: every fire has something that burns: the roofs' rafters over the wall tops, and a window each for the two fires on the house fronts (they hung on a bare wall)
     add('out', { t: 'deco', mesh: 'burntroof', x: 200, y: 210, z: 300, w: 256, n: 8, seed: 3, hot: !out }, { t: 'deco', mesh: 'burntroof', x: 440, y: 96, z: 300, w: 146, h: 62, n: 5, seed: 6, hot: !out }, { t: 'deco', mesh: 'burntroof', x: 1300, y: 230, z: 300, w: 276, h: 82, n: 9, seed: 8, hot: !out });
     if (!out) for (const p of P) if (p.t === 'wall' && p.x === -60 && p.kit?.burnt) for (const q of p.kit.windows) if (q.u === 344) q.lit = 0.95;   // the window that burns is lit from inside
-    fire('out', 'fire_h1a', 284, 72, 297, 36, 56); fire('out', 'fire_h1roof', 200, 208, 314, 190, 84, 520); fire('out', 'fire_ruin', 440, 94, 314, 120, 64, 380);
-    fire('out', 'fire_h3a', 1028, 74, 297, 36, 60); fire('out', 'fire_h3roof', 1300, 228, 314, 210, 90, 540);
+    fire('out', 'fire_h1a', 284, 72, 297, 36, 56); fire('out', 'fire_h1roof', 196, 206, 344, 200, 84, 520); fire('out', 'fire_ruin', 440, 92, 340, 116, 64, 380);
+    fire('out', 'fire_h3a', 1028, 74, 297, 36, 60); fire('out', 'fire_h3roof', 1296, 226, 342, 220, 90, 540);
     if (!out) for (const [x, z] of [[230, 120], [760, 200], [1180, 60]]) anchors.push({ id: 'embers_' + x, kind: 'embers', x, y: 0, z, size: 1 });
     add('street', { t: 'prop', mesh: 'hay', x: 3060, z: 262, h: 62, solid: 34, solidZ: 16 });   // (BREAK: the crate at 2150 and the sacks at 1960 are breakables now)
     add('east', { t: 'prop', mesh: 'wreck', x: 4560, z: 200, w: 140, solid: 64, solidZ: 26, solidH: 60, ...(out ? { fire: false } : { light: FIRE(440, 2.0) }) }, { t: 'prop', mesh: 'cart', x: 3560, z: 830, h: 104, solid: 90, solidZ: 36 });   // (BREAK: the barrel at 4080, 846 and the sacks at 4340, 842 are breakables now)
