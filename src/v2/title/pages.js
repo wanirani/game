@@ -34,7 +34,8 @@ export class Pages {
   // ───────── moving between pages ─────────
   open(page, o = {}) { if (this.page) this.stack.push([this.page, this.menu.index, this.arg]); this._to(page, o.index ?? 0, o.arg ?? null); }
   back() {
-    this.box?.close(); this.box = null; const p = this.stack.pop();
+    if (this.page === 'ask') this.box?.hide(false); else { this.box?.close(); this.box = null; }   // (a question over the code page: the field comes back with the page)
+    const p = this.stack.pop();
     if (!p) { this.host.onClose?.(); return; }
     this._to(p[0], p[1], p[2]);
   }
@@ -172,7 +173,7 @@ export class Pages {
     if (!TEXT.areas[r.save.area]) { this.note(WHY.version, true); return; }
     const put = () => { const ok = writeSlot(i, r.save); while (this.page !== 'saves' && this.stack.length) this.back(); this.note(ok ? `${NUM[i]} 자리에 기록을 가져왔습니다.` : '기기의 저장 공간이 모자라 가져오지 못했습니다.', !ok); };
     if (slotState(i) === 'empty') { put(); return; }
-    b.hide(true); this.question('코드 가져오기', [`${NUM[i]} 자리에 있던 기록이 사라집니다.`, this._what(i) + '.', '그래도 가져올까요?'], [['그만둔다', () => { this.back(); b.hide(false); this.box = b; }], ['가져온다', put, true]]); this.box = b;
+    b.hide(true); this.question('코드 가져오기', [`${NUM[i]} 자리에 있던 기록이 사라집니다.`, this._what(i) + '.', '그래도 가져올까요?'], [['그만둔다', () => this.back()], ['가져온다', put, true]]);
   }
   // ───────── each tick ─────────
   update(dt) {

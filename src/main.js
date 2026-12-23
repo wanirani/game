@@ -50,8 +50,9 @@ async function boot() {
   const canvas = document.getElementById('screen');
   const params = new URLSearchParams(location.search);
   const asked = params.get('scene');
-  // 3D 앱(build_target '3d'): 주소에 장면이 없으면 3D 고르기 화면(v2pick)으로 시작한다 — 진짜 부팅이라 디버그 칸으로 돌리지 않는다
-  const start = asked || (APP_3D ? 'v2pick' : null);
+  // 3D 앱(build_target '3d'): 주소에 장면이 없으면 3D 타이틀(v2title)로 시작한다 — 진짜 부팅이라 디버그 칸으로 돌리지 않는다
+  const start = asked || (APP_3D ? 'v2title' : null);
+  const title3 = APP_3D && start === 'v2title'; // 첫 화면은 정지 그림 + 글자라 나머지 장면(2D 포함)을 기다리지 않는다
   const direct = !!start && start !== 'title'; // ?scene=stage 등: 나머지 장면이 올 때까지 기다린다
   if (direct && asked) saves.markDebugBoot(); // 디버그 부팅: 메타(업적·기록·해금)는 진짜 칸·클라우드 대신 디버그 칸에만 (core/save.js)
   game.settings = saves.loadSettings();
@@ -60,6 +61,8 @@ async function boot() {
   game.onSettingsAuto = (st) => saves.saveSettings(st); // 자동 품질 조정 결과를 다음 실행에도 유지
   saves.onFail((f) => game.saveFailed(f)); // 저장 공간 부족·차단: '저장 완료' 대신 경고 (PS-01)
   audio.setVolumes(game.settings.musicVol, game.settings.sfxVol);
+  // 3D 앱은 첫 실행부터 WebGL 캔버스를 아래에 깐다 (core/game.js 가 init 때 읽는 표시; 끈 사람 '0' 은 그대로)
+  if (APP_3D) { try { if (localStorage.getItem('bn.v2.under') === null) localStorage.setItem('bn.v2.under', '1'); } catch { /* 저장소 없음 */ } }
   game.init(canvas);
   initPlatform(game); // [hook:plat] 안전 영역·전체 화면·화면 꺼짐 방지·커서·서비스 워커 (game.platform)
   telemetry.init(game); // [hook:plat] 익명 통계·오류 보내기 (game.telemetry; 자동화·로컬·개발 스위치·설정 끔이면 아무것도 하지 않는다, docs/TELEMETRY.md)
@@ -88,17 +91,19 @@ async function boot() {
   const bg = direct ? null : Promise.resolve(assets.preload(['bg/title'])).catch(() => null);
   // 나머지 장면: ?scene= 으로 곧바로 가면 지금, 타이틀이면 첫 화면을 그린 뒤 받는다 (느린 연결에서 첫 화면의 글꼴·배경·main 조각과
   // 대역폭을 다투지 않게 — 타이틀에서 다른 장면을 고르면 도착할 때까지 '불러오는 중' 자리 장면이 기다린다)
-  const restP = game.lazyScenes(loadRest, { defer: !direct });
+  const restP = game.lazyScenes(loadRest, { defer: !direct || title3 });
+  const firstP = title3 ? import('./v2/title/index.js') : null; // 글꼴과 함께 받는다
+  firstP?.then((m) => m.default.preload(game)).catch(() => null);
   // 첫 화면 글꼴 (core/ui.js 가 부팅 때 시작한 로딩; 시간 제한이 있어 실패해도 시스템 글꼴로 계속된다)
   try { await fontsReady; } catch { /* 글꼴 실패 무시 */ }
   BOOT?.step?.('fonts');
-  if (direct && !(await restP)) throw game._lazy?.err ?? new Error('장면을 불러오지 못했습니다');
+  if (direct && !title3 && !(await restP)) throw game._lazy?.err ?? new Error('장면을 불러오지 못했습니다');
   if (APP_3D) {
-    // 3D 앱: 고르기 화면은 첫 장면이라 지금 받아 등록한다 (2D 앱은 타이틀이 고를 때 받는다). 뒤 그림 bg/title 은 기다리지 않는다
-    if (!game.registry.v2pick) game.register('v2pick', (await import('./v2/chooser.js')).default);
-    Promise.resolve(assets.preload(['bg/title'])).catch(() => null);
+    // 3D 앱: 타이틀은 첫 장면이라 지금 등록한다. 정지 그림은 1.2초까지만 기다린다 (그 뒤에는 검은 바탕 위에 줄이 먼저 선다)
+    const T = (await (firstP ?? import('./v2/title/index.js'))).default; game.register('v2title', T);
+    if (title3) await Promise.race([Promise.resolve(T.preload(game)).catch(() => null), new Promise((r) => setTimeout(r, 1200))]);
   }
-  if (!direct || !game.registry[start]) {
+  if ((!direct || !game.registry[start]) && !title3) {
     await Promise.race([bg ?? Promise.resolve(assets.preload(['bg/title'])).catch(() => null), new Promise((r) => setTimeout(r, TITLE_BG_WAIT))]);
   }
   BOOT?.step?.('title');

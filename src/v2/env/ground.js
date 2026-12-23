@@ -171,22 +171,18 @@ export function matAt(S, x, z, y = 0) {
   for (const s of K.strips ?? []) if (x > best.x + (s.x0 ?? 0) && x < best.x + (s.x1 ?? best.w) && z > best.z + (s.z0 ?? 0) && z < best.z + (s.z1 ?? best.d)) return { mat: s.mat, part: best };
   return { mat: base, part: best };
 }
-/** water lying on a floor: d = { x, z, rx, rz, y }, mat = the floor's material there, sky = [far, near] colours of the surface */
-export function puddle(G, d, mat, sky, ao) {
-  // the lamp or fire nearest behind the water stands in it: a warm column at its own x, drawn towards the viewer
+/**
+ * Wet ground under a 'puddle' sticker: the floor's own stones, darkened by water (a long soft rim), and the light behind the puddle standing in it as a warm column.
+ * The surface itself (sky sheen, sharp waterline, glints) is the sticker: half transparent, so the stones stay visible through the water. A closed disc of plain colour read as a slab.
+ */
+export function puddle(G, d, mat, ao) {
   let lamp = null, lk = 0; for (const L of G.W.lights ?? []) { const dz = L.z - d.z, dx = Math.abs(L.x - d.x); if (dz < -40 || dx > d.rx + 260 || dz > 700) continue; const k = (L.i ?? 1) * Math.exp(-Math.max(0, dx - d.rx * 0.6) / 110) * Math.exp(-dz / 420); if (k > lk) { lk = k; lamp = L; } }
-  const lx = lamp ? Math.max(d.x - d.rx * 0.55, Math.min(d.x + d.rx * 0.55, lamp.x)) : 0, lc = lamp?.c ?? [1, 0.7, 0.4];
-  const y = d.y ?? 0, n = 18, sd = d.x * 0.7 + d.z, R = []; for (let i = 0; i < n; i++) { const a = i / n * 6.2832; R.push([Math.cos(a), Math.sin(a), 0.62 + 0.5 * vnoise(Math.cos(a) * 1.5 + sd, Math.sin(a) * 1.5 + 4.2) + 0.12 * (hash(i, sd) - 0.5)]); }
-  const at = (i, k) => { const q = R[i % n]; return [d.x + q[0] * q[2] * d.rx * k, d.z + q[1] * q[2] * d.rz * k]; }, o = { vary: 0.22, shade: ao, ua: [1, 0, 0], va: [0, 0, 1] }, W1 = [0.36, 0.37, 0.4];
+  const y = d.y ?? 0, n = 24, sd = d.x * 0.7 + d.z, p1 = 6.28 * hash(sd, 1), p2 = 6.28 * hash(sd, 2), RX = Math.abs(d.rx), lx = lamp ? Math.max(d.x - RX * 0.5, Math.min(d.x + RX * 0.5, lamp.x)) : 0, lc = lamp?.c ?? [1, 0.7, 0.4];
+  const at = (i, k) => { const a = (i % n) / n * 6.2832, r = k * (1 + (k > 1 ? 0.13 * Math.sin(2 * a + p1) + 0.09 * Math.sin(5 * a + p2) : 0)); return [d.x + Math.cos(a) * r * RX, y + 0.32, d.z + Math.sin(a) * r * d.rz]; };
+  const wet = (p, k) => { const w = lamp && k < 1 ? Math.min(1.5, lk) * Math.exp(-(((p[0] - lx) / (RX * 0.2)) ** 2)) : 0, b = k > 1.2 ? 1 : k > 0.9 ? 0.52 : 0.42; return [b + lc[0] * w * 0.9, b + lc[1] * w * 0.9, b * 1.06 + lc[2] * w * 0.9]; };
+  const o = { vary: 0.22, shade: ao, ua: [1, 0, 0], va: [0, 0, 1] }, K = [1.3, 0.96, 0.6, 0.28];
   for (let i = 0; i < n; i++) {
-    const a = at(i, 1.34), b = at(i + 1, 1.34), c = at(i + 1, 0.98), e = at(i, 0.98);
-    G.quad4(mat, [a[0], y + 0.3, a[1]], [b[0], y + 0.3, b[1]], [c[0], y + 0.3, c[1]], [e[0], y + 0.3, e[1]], UP, { ...o, mul: [[1, 1, 1], [1, 1, 1], W1, W1] });
-    const col = (p) => { const t = sm(-0.9, 0.9, (p[2] - d.z) / d.rz), r = Math.hypot((p[0] - d.x) / d.rx, (p[2] - d.z) / d.rz), k = r > 0.55 ? 0.8 : 1; const w = lamp ? Math.min(0.75, lk * 0.55) * Math.exp(-(((p[0] - lx) / (d.rx * 0.32)) ** 2)) * (0.45 + 0.55 * t) : 0; return [0, 1, 2].map((q) => (sky[1][q] + (sky[0][q] - sky[1][q]) * t) * k + lc[q] * w); };
-    const m0 = at(i, 0.5), m1 = at(i + 1, 0.5); G.quad4('white', [e[0], y + 0.42, e[1]], [c[0], y + 0.42, c[1]], [m1[0], y + 0.42, m1[1]], [m0[0], y + 0.42, m0[1]], UP, { emis: col, fog: 1 }); G.tri('white', [m0[0], y + 0.42, m0[1]], [m1[0], y + 0.42, m1[1]], [d.x, y + 0.42, d.z], UP, { emis: col, fog: 1 });
+    for (let r = 0; r < 3; r++) { const A = at(i, K[r]), B = at(i + 1, K[r]), C = at(i + 1, K[r + 1]), D = at(i, K[r + 1]); G.quad4(mat, A, B, C, D, UP, { ...o, mul: [wet(A, K[r]), wet(B, K[r]), wet(C, K[r + 1]), wet(D, K[r + 1])] }); }
+    const A = at(i, K[3]), B = at(i + 1, K[3]), c = [d.x, y + 0.32, d.z]; G.tri(mat, A, B, c, UP, { ...o, mul: [wet(A, 0.3), wet(B, 0.3), wet(c, 0)] });
   }
-}
-/** the two colours of still water under this sky: far (what lies low over the horizon) and near (what stands overhead, darker) */
-export function waterSky(S) {
-  const f = S.fog?.color ?? [0.08, 0.09, 0.12], m = S.light?.moon ?? [0.4, 0.45, 0.6];
-  return [[0, 1, 2].map((i) => f[i] * 1.5 + m[i] * 0.42), [0, 1, 2].map((i) => f[i] * 0.55 + m[i] * 0.1)];
 }

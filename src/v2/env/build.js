@@ -13,7 +13,7 @@ import { bakedDef, bakedProp } from './baked.js';
 import { BAKED_EXTRA, BAKED_ARGS, cemgateBoxes } from './props2.js';
 import './props5.js';                                     // DETAIL: wall hangings of the two nights (washing line, garland ...), the carpenter's screen, things of a kept place, better far land pieces (ENV_KIT 24)
 import { WEAR } from './wear.js';
-import { puddle, matAt, waterSky } from './ground.js';     // GROUND: water, floor edges (ENV_KIT 26)
+import { puddle, matAt } from './ground.js';     // GROUND: water, floor edges (ENV_KIT 26)
 import './props6.js';                                     // THINGS: the stair stump and things with a footprint that people put down (ENV_KIT 25)
 import './props4.js';                                     // WORLD-LOOK: what lies beyond an area's edge (apron, ridge, treeline, farhouse, farwall, gravefield) + wall dressing (boards, crack, ivy, drape)
 import { GEN_ALIAS } from './props3.js';                  // WORLD-2: whip ring, road bell, bridges, crypt furniture stand-ins + names of generated second tries   // WORLD 구역의 소품을 PROPS 에 더한다 + 구운 소품에 덧붙이는 것
@@ -100,8 +100,8 @@ function compileEnv0(S, { cull = true, fold, flames = false } = {}) {
       default: throw new Error('모르는 part: ' + P.t);
     }
   }
-    // GROUND: every 'puddle' sticker of a stage with wear lies on real water: a wet rim in the floor's own material and a surface with the sky's colour (the sticker itself is only the glint)
-    if (WEAR.age) { const sky = waterSky(S); for (const d of S.decals ?? []) if (d.k === 'puddle') { const m = matAt(S, d.x, d.z, d.y ?? 0); if (m) { G.chunk = chunkOf(S, m.part); puddle(G, d, m.mat, sky, null); } } }
+    // GROUND: every 'puddle' sticker of a stage with wear lies on wet ground: the floor's own stones, darkened, with the lamp behind it standing in the water (ENV_KIT 26)
+    if (WEAR.age) for (const d of S.decals ?? []) if (d.k === 'puddle') { const m = matAt(S, d.x, d.z, d.y ?? 0); if (m) { G.chunk = chunkOf(S, m.part); puddle(G, d, m.mat, null); } }
   };
   let folds = fold === false ? null : fold && typeof fold === 'object' ? fold : S.folds && typeof S.folds === 'object' ? S.folds : null;
   if (fold === 'auto' || (fold !== false && S.folds === 'auto')) { const G0 = new Geo(W, { cull }); G0.cnt = new Map(); G0.fx = { glows: [], pools: [], shadows: [] }; G0.flames = !!flames; emit(G0, [], {}); folds = foldPlan(G0.cnt); }
@@ -112,7 +112,7 @@ function compileEnv0(S, { cull = true, fold, flames = false } = {}) {
   W.start.y = groundAt(W, W.start.x, W.start.z);
   const out = G.done(), per = {};
   for (const m of out.meshes) { const c = per[m.chunk] ?? (per[m.chunk] = { tris: 0, bytes: 0, draws: 0 }); c.tris += m.count / 3; c.bytes += m.data.byteLength; c.draws++; }
-  W.env = { meshes: out.meshes, bounds: out.bounds, fx: G.fx, decals: S.decals ?? [], stats: { tris: out.tris, bytes: out.meshes.reduce((a, m) => a + m.data.byteLength, 0), chunks: per, textures: [...new Set(out.meshes.map((m) => m.tex))], props: propTris, folds } };
+  W.env = { meshes: out.meshes, bounds: out.bounds, fx: G.fx, decals: (S.decals ?? []).map((d) => (S.wear && d.k === 'puddle' && ((d.x + d.z) & 32) ? { ...d, rx: -d.rx } : d)), stats: { tris: out.tris, bytes: out.meshes.reduce((a, m) => a + m.data.byteLength, 0), chunks: per, textures: [...new Set(out.meshes.map((m) => m.tex))], props: propTris, folds } };
   W.stats = { ...W.stats, bTris: W.stats.tris, tris: out.tris, boxes: W.boxes.length };
   uniformBoxes(W);
   return W;

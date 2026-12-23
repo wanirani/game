@@ -12,6 +12,8 @@ const LOADERS = {
   v2b: () => import('../v2/b/index.js'),
   v2c: () => import('../v2/env/index.js'),       // 꾸민 배경 시범 (B 의 세계 + 세밀한 건물·소품 키트)
   v2bench: () => import('../v2/bench/index.js'), // 기기 성능 진단 (방식·해상도별 프레임 시간 표)
+  v2title: () => import('../v2/title/index.js'), // 3D 앱의 첫 화면 (제목 · 기록 세 자리 · 장면 고르기 · 설정)
+  v2settings: () => import('../v2/title/index.js').then((m) => ({ default: m.V2Settings })),   // 멈춤 창의 「설정」
   v2g: () => import('../v2/game/index.js'),     // 본 게임 (P1 — docs/v2/P1_CONTRACT.md)
 };
 
@@ -29,7 +31,7 @@ function lazyScene(id, load) {
     }
     update(dt) {
       this.t += dt;
-      if (this.err && (input.pressed('cancel') || input.pressed('confirm') || input.pointer.tapped) && this.game.registry.title) this.game.go(APP_3D && this.game.registry.v2pick ? 'v2pick' : 'title', {}, { fade: false });   // 3D 앱은 고르기 화면이 처음 화면
+      if (this.err && (input.pressed('cancel') || input.pressed('confirm') || input.pointer.tapped) && this.game.registry.title) this.game.go(APP_3D && this.game.registry.v2title && id !== 'v2title' ? 'v2title' : 'title', {}, { fade: false });   // 3D 앱은 고르기 화면이 처음 화면
     }
     render(ctx) {
       const g = this.game, W = g.viewW, H = 540;

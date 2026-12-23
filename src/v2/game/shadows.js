@@ -13,7 +13,7 @@ import { compileEnv } from '../env/build.js';
 
 const SIZE = 1024, CW = 256, CH = 128, NDYN = 16, SW = 128, NSTAT = 32, FL = 14, MOON = -1;
 const PER_FRAME = 4, KEEP = 8;      // draws into the atlas per frame for everybody but the hero · bodies with a cell at the same time (the hero not counted)
-const A_MOON = 0.5, A_LAMP = 0.56, A_THING = 0.42;
+const A_MOON = 0.76, A_LAMP = 0.8, A_THING = 0.66;
 const VSC = (nj) => `
 attribute vec3 aPos; attribute vec4 aJ; attribute vec4 aW;
 uniform mat4 uM; uniform vec4 uJ[${nj * 3}]; uniform vec4 uD; uniform vec4 uA; uniform vec4 uF;   // uD: dir x z, length per height, 1 / height · uA: a0, a1, b0, b1 · uF: the feet
@@ -24,7 +24,7 @@ void main() {
   sp /= max(aW.x + aW.y + aW.z + aW.w, 0.0001);
   vec3 r = (uM * vec4(sp, 1.0)).xyz - uF.xyz;
   float a = dot(r.xz, uD.xy) + r.y * uD.z, b = r.z * uD.x - r.x * uD.y;
-  vV = 1.0 - 0.62 * clamp(r.y * uD.w, 0.0, 1.0);
+  vV = 1.0 - 0.5 * clamp(r.y * uD.w, 0.0, 1.0);
   gl_Position = vec4((a - uA.x) / (uA.y - uA.x) * 2.0 - 1.0, (b - uA.z) / (uA.w - uA.z) * 2.0 - 1.0, 0.0, 1.0);
 }`;
 const FSC = `precision mediump float; varying float vV; void main() { gl_FragColor = vec4(vV, 0.0, 0.0, 1.0); }`;
@@ -115,7 +115,7 @@ export class Shadows {
       let y = P.y; if (y == null) { y = -1e9; for (let i = 0; i < R.length; i += 5) if (P.x >= R[i] && P.x <= R[i + 1] && P.z >= R[i + 2] && P.z <= R[i + 3] && R[i + 4] > y) y = R[i + 4]; if (y < -1e8) continue; }
       const k = (P.h ?? c.h) / c.h, kl = this._lamp(P.x, y + 60, P.z), al = A_THING * (1 - 0.8 * ss(0.4, 0.9, this.lk / (this.lk + this.moon.k + 1e-6)));
       if (kl === -2) continue;
-      this._lay(P.x, y, P.z, this.moon.dx, this.moon.dz, this.moon.L, c.a0 * k, c.a1 * k, c.b0 * k, c.b1 * k, c.H * k, (nkX(c.i)) / SIZE, (512 + ((c.i / 8) | 0) * SW) / SIZE, SW / SIZE, SW / SIZE, al, 0.022);
+      this._lay(P.x, y, P.z, this.moon.dx, this.moon.dz, this.moon.L, c.a0 * k, c.a1 * k, c.b0 * k, c.b1 * k, c.H * k, (nkX(c.i)) / SIZE, (512 + ((c.i / 8) | 0) * SW) / SIZE, SW / SIZE, SW / SIZE, al, 0.016);
     }
     this.nStat = this.n; this._re = true; gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
@@ -203,7 +203,7 @@ export class Shadows {
       c.drawn = this.frameN;
     }
     if (c.drawn < 0) return;
-    const k = al * c.fade; if (k > 0.01) this._lay(x, y, z, c.dx, c.dz, c.L, c.a0, c.a1, c.b0, c.b1, c.H, (c.i & 3) * CW / SIZE, (c.i >> 2) * CH / SIZE, CW / SIZE, CH / SIZE, k, 0.02);
+    const k = al * c.fade; if (k > 0.01) this._lay(x, y, z, c.dx, c.dz, c.L, c.a0, c.a1, c.b0, c.b1, c.H, (c.i & 3) * CW / SIZE, (c.i >> 2) * CH / SIZE, CW / SIZE, CH / SIZE, k, 0.012);
   }
   _model(m, jm, M) {
     const gl = this.glr.gl; gl.uniform4fv(this.u.J, jm); gl.uniformMatrix4fv(this.u.M, false, M);

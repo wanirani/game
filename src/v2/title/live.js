@@ -13,7 +13,7 @@ export const AREA = 'eshville_now';
 export const HERO = { x: 3946, z: 1052, face: [0.1, 1] };
 export const VIEWS = {
   tall: { eye: [3896, 56, 496], at: [4019, 270, 1496], drift: [16, 8, 22], lift: 0.33, turn: 0.12, scale: 0.86 },
-  wide: { eye: [3896, 56, 496], at: [3990, 222, 1496], drift: [16, 7, 22], lift: 0.292, turn: 0.13, scale: 0.8 },
+  wide: { eye: [3896, 56, 496], at: [3990, 238, 1496], drift: [16, 7, 22], lift: 0.262, turn: 0.13, scale: 0.8 },
 };   // lift, turn, scale: the painted sky stands a little higher and turned here - the red moon rises beside the tower, not behind it
 /** slow haze on the ground of the square (anchors.js 'mist'), in both nights */
 const HAZE = [[3780, 0, 1030, 1.1], [4080, 0, 1010, 1.2], [3700, 84, 1330, 1], [4120, 84, 1320, 1.1], [3930, 0, 860, 1]];

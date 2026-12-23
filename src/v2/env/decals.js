@@ -2,7 +2,7 @@
 // 되풀이 무늬를 깨는 싼 방법: 텍스처를 키우지 않고, 바닥에 반투명 얼룩을 드문드문 붙인다 (동적 묶음 1회에 같이 그려진다).
 //   drawDecalSprites(ctx, ox, oy) → { 이름: [px, py] }  (칸 128², 4 × 2 줄 = 528 × 264 px)
 //   이름: moss 이끼 · puddle 물웅덩이 · stain 때 · crack 금 · scorch 그을음 · ash 재 · leaves 낙엽 · straw 짚
-export const DECAL_ALPHA = { moss: 0.8, puddle: 0.8, stain: 0.6, crack: 0.8, scorch: 0.8, ash: 0.6, leaves: 0.9, straw: 0.85 };
+export const DECAL_ALPHA = { moss: 0.8, puddle: 0.95, stain: 0.6, crack: 0.8, scorch: 0.8, ash: 0.6, leaves: 0.9, straw: 0.85 };
 export const DECAL_NAMES = ['moss', 'puddle', 'stain', 'crack', 'scorch', 'ash', 'leaves', 'straw'];
 export function drawDecalSprites(x, ox, oy) {
   const R = (seed) => { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
@@ -19,9 +19,13 @@ export function drawDecalSprites(x, ox, oy) {
   cell(0, 'moss', (cx, cy) => {   // cushions of moss: many small dabs gathered in clumps, dark under, lit on top
     const r = R(7); for (let k = 0; k < 26; k++) { const a = r() * 6.283, d = Math.sqrt(r()) * 46, px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d * 0.9, w = 5 + 9 * r(); for (let i = 0; i < 14; i++) { const b = r() * 6.283, e = Math.sqrt(r()) * w, q = 1.6 + 2.2 * r(); x.fillStyle = `rgba(48,66,34,${0.5 + 0.3 * r()})`; x.beginPath(); x.ellipse(px + Math.cos(b) * e, py + Math.sin(b) * e + 1.2, q, q * 0.8, 0, 0, 7); x.fill(); x.fillStyle = `rgba(${96 + 50 * r() | 0},${124 + 46 * r() | 0},${62 + 26 * r() | 0},0.75)`; x.beginPath(); x.ellipse(px + Math.cos(b) * e, py + Math.sin(b) * e, q * 0.8, q * 0.6, 0, 0, 7); x.fill(); } }
   });
-  cell(1, 'puddle', (cx, cy) => {   // only what the sky does on the water (the water is geometry: ground.js puddle): thin bright lines lying across, a pale sheen on the far side
-    const g = x.createRadialGradient(cx + 6, cy - 14, 0, cx + 6, cy - 14, 34); g.addColorStop(0, 'rgba(176,190,226,0.3)'); g.addColorStop(1, 'rgba(176,190,226,0)'); x.fillStyle = g; x.fillRect(cx - 40, cy - 48, 92, 68);
-    const r = R(11); for (let i = 0; i < 15; i++) { const px = cx + (r() - 0.5) * 56, py = cy + (r() - 0.5) * 50, w = 4 + 13 * r() * (1 - Math.abs(py - cy) / 40); x.fillStyle = `rgba(226,234,255,${0.25 + 0.5 * r()})`; x.beginPath(); x.ellipse(px, py, w, 0.7 + 0.7 * r(), 0, 0, 7); x.fill(); }
+  cell(1, 'puddle', (cx, cy) => {   // the surface of the water: a sheet of sky, half transparent over the wet stones (ground.js puddle), a crisp uneven waterline, brighter towards the far side (top)
+    const line = (k) => { x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * 6.2832, r = k * (47 + 6 * Math.sin(2 * a + 0.6) + 5 * Math.sin(3 * a + 2.1) + 2.6 * Math.sin(5 * a + 4) + 1.3 * Math.sin(9 * a)); x[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); } x.closePath(); };
+    line(1); x.save(); x.clip();
+    const g = x.createLinearGradient(0, cy - 54, 0, cy + 54); g.addColorStop(0, 'rgba(206,216,240,0.62)'); g.addColorStop(0.3, 'rgba(150,164,198,0.4)'); g.addColorStop(0.7, 'rgba(84,96,128,0.22)'); g.addColorStop(1, 'rgba(60,70,100,0.12)'); x.fillStyle = g; x.fillRect(cx - 64, cy - 64, 128, 128);
+    const r = R(11); for (let i = 0; i < 26; i++) { const px = cx + (r() - 0.5) * 80, py = cy - 44 + 78 * Math.pow(r(), 1.3), w = 8 + 20 * r(), h = 1.2 + 2 * r(), G = x.createRadialGradient(0, 0, 0, 0, 0, 1); G.addColorStop(0, `rgba(222,230,250,${0.1 + 0.2 * r()})`); G.addColorStop(1, 'rgba(222,230,250,0)'); x.save(); x.translate(px, py); x.scale(w, h); x.fillStyle = G; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); }   // soft bands of ripple
+    x.lineWidth = 3; line(0.985); x.strokeStyle = 'rgba(12,14,20,0.4)'; x.stroke(); x.restore();
+    x.save(); x.beginPath(); x.rect(cx - 64, cy - 64, 128, 50); x.clip(); x.lineWidth = 1.1; line(0.94); x.strokeStyle = 'rgba(236,241,255,0.5)'; x.stroke(); x.restore();   // the far rim catches the sky
   });
   cell(2, 'stain', (cx, cy) => {   // trodden mud and old spills: blotches with gaps, flecks at the rim
     const r = R(17); for (let i = 0; i < 46; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 50, w = 3 + 8 * r(), px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d * 0.9; x.fillStyle = `rgba(${26 + 14 * r() | 0},${20 + 8 * r() | 0},14,${0.18 + 0.24 * r()})`; x.beginPath(); for (let k = 0; k <= 7; k++) { const b = k / 7 * 6.283, q = w * (0.6 + 0.6 * ((Math.sin(i * 3.1 + k % 7 * 2.3) + 1) / 2)); x[k ? 'lineTo' : 'moveTo'](px + Math.cos(b) * q * 1.3, py + Math.sin(b) * q * 0.8); } x.fill(); }
