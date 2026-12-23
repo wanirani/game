@@ -31,8 +31,10 @@ const atAnchor = (d, id) => { d.mark(10652, 1304, 10770, 1310); d.put(id, 10768,
 /** the two pictures in the glass (assets/v2/env/glass_hill.webp: left and right half), painted in the game's own hill of 1697 */
 let hillIm = null;
 const hill = (g, k) => { if (!g || !g.picture) return; if (!hillIm) { hillIm = new Image(); hillIm.src = 'assets/v2/env/glass_hill.webp'; }
-  const put = () => { const c = document.createElement('canvas'), w = hillIm.width / 2; c.width = w; c.height = hillIm.height; c.getContext('2d').drawImage(hillIm, k * w, 0, w, c.height, 0, 0, w, c.height); g.picture('b3', c); };
+  const put = () => { const c = document.createElement('canvas'), w = hillIm.width / 2; c.width = w; c.height = hillIm.height; c.getContext('2d').drawImage(hillIm, k * w, 0, w, c.height, 0, 0, w, c.height); if (g.held !== true) { g.held = true; g.list = g.list.filter((q) => q.id === 'b3'); } g.picture('b3', c); };   // (one texture of glasses is drawn in a frame: while this picture hangs the three others are out of the list)
   if (hillIm.complete && hillIm.width) put(); else hillIm.addEventListener('load', put, { once: true }); };
+
+const glassBack = (g) => { if (g && g.held === true) { g.held = false; g.clear(); } };   // her four faces again
 
 // ───────── the inn: the two across the table ─────────
 const INN_TWO = [[316, 94, 262], [322, 92, 262], [502, 46, 262], [502, 46, 262]];
@@ -71,7 +73,7 @@ export const FILMS2 = {
   // Agnes and the six walk out into the hour he came from; he may only look after them
   seven_go: (d) => { const A = d.host.api, six = [2, 1, 3, 4, 5, 6]; return [
     [2.8, [10520, 104, 800], [10480, 104, 812], [10490, 66, 1086], [10420, 66, 1086], { on: () => { d.mark(10712, 1196, 10200, 1080); d.put('agnes', 10470, 1084, 10180, 1084); A.moveActor('agnes', [9940, 1084], { wait: false }); six.forEach((n, i) => { d.put('leaves_' + n, 10534 + 58 * i, 1084 + (i & 1 ? 12 : -10), 10180, 1084); A.moveActor('leaves_' + n, [9990 + 50 * i, 1084], { wait: false }); }); } }],
-    [2.8, [10880, 118, 1128], [10866, 120, 1132], [10300, 66, 1090], [10290, 68, 1090]],
+    [2.8, [10330, 112, 880], [10336, 112, 892], [10500, 66, 1120], [10500, 68, 1120]],
   ]; },
   // the same picture tonight: her hands on his whip. And in the glass, twice, the hill road of that night - a sister without a lamp turns her head
   anchor_answer: (d) => { atAnchor(d, 'sera'); const g = d.sc.glass; return [
@@ -80,7 +82,7 @@ export const FILMS2 = {
     [2.1, [10850, 112, 1212], [10850, 112, 1224], [10850, 108, 1390], [10850, 108, 1390], { on: () => hill(g, 1) }],
   ]; },
   // and the ring that carries it: from the bell over glass and floor, and out by the high window
-  anchor_widen: (d) => { const ring = (r) => { try { d.sc.cx?.ringAt?.(10680, 150, 1440, r); } catch { /* no effects */ } }; return [
+  anchor_widen: (d) => { glassBack(d.sc.glass); const ring = (r) => { try { d.sc.cx?.ringAt?.(10680, 150, 1440, r); } catch { /* no effects */ } }; return [
     [2.2, [10700, 104, 1230], [10694, 112, 1246], [10680, 150, 1446], [10680, 156, 1446], { on: () => { snd(d, 'bell.toll', 0.7); } }],
     [3, [10680, 250, 640], [10680, 300, 560], [10680, 90, 1240], [10680, 100, 1240], { on: () => ring(1800), hero: 'look_around', act: { sera: 'look_around' } }],
     [2.6, [10676, 190, 1090], [10680, 236, 1180], [10680, 230, 1480], [10680, 284, 1480]],
@@ -117,7 +119,7 @@ export const PAGES = {
   'p2.anchor_past.1': (d) => { atAnchor(d, 'agnes'); return [[[10706, 118, 984], [10706, 114, 1010], [10706, 92, 1320], [10706, 92, 1320]], [[10738, 98, 1200], [10734, 98, 1206], [10662, 86, 1304], [10660, 86, 1304], { hero: 'talk2' }]]; },
   'p2.anchor_past.2': (d) => { atAnchor(d, 'agnes'); const her = [[10690, 96, 1190], [10694, 96, 1198], [10760, 84, 1312], [10760, 84, 1312]]; return [her, [[10738, 98, 1200], [10734, 98, 1206], [10662, 86, 1304], [10660, 86, 1304]], her]; },
   'p2.anchor_home.1': (d) => { atAnchor(d, 'sera'); return [[[10690, 92, 1180], [10694, 92, 1188], [10758, 88, 1312], [10758, 90, 1312], { act: { sera: 'look_around' } }], [[10706, 118, 1010], [10706, 114, 1030], [10706, 88, 1320], [10706, 88, 1320], { hero: 'carry' }], [[10690, 92, 1180], [10694, 92, 1188], [10758, 84, 1312], [10758, 84, 1312], { act: { sera: 'pull_rope' } }]]; },
-  'p2.anchor_home.2': (d) => { atAnchor(d, 'sera'); return [[[10690, 92, 1170], [10696, 92, 1182], [10758, 86, 1312], [10758, 88, 1312], { act: { sera: 'look_around' } }]]; },
+  'p2.anchor_home.2': (d) => { atAnchor(d, 'sera'); glassBack(d.sc.glass); return [[[10690, 92, 1170], [10696, 92, 1182], [10758, 86, 1312], [10758, 88, 1312], { act: { sera: 'look_around' } }]]; },
   'p2.anchor_home.3': (d) => { atAnchor(d, 'sera'); return [[[10706, 114, 1040], [10706, 112, 1060], [10706, 84, 1320], [10706, 84, 1320], { act: { sera: 'talk1' } }]]; },
   'p2.inn.night1': (d) => { inn(d); const her = [[418, 82, 212], [422, 81, 216], [500, 54, 318], [500, 54, 318]], he = [[424, 116, 300], [427, 114, 298], [500, 46, 212], [500, 46, 212]], two = INN_TWO; return [
     [[566, 96, 156], [570, 95, 164], [604, 68, 330], [604, 68, 330], { act: { marta: 'talk1' } }], her, 'keep', he, two, her, he, her, he, two, he, her, [[424, 96, 262], [426, 92, 280], [432, 46, 426], [432, 46, 426]], [[566, 96, 156], [570, 95, 164], [604, 68, 330], [604, 68, 330], { act: { marta: 'talk1' } }],

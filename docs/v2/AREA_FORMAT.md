@@ -459,6 +459,9 @@ mirrors:    [{ id: 'm1', x, z, y, w, h, shows: 'twin' | 'face' }],              
 - `eshville_now` with `sera_joined`: the Black Cat's door is drawn open and lit (`litdoorway`) where `to_inn` is.
 - Validator: a person without words who is `apart` keeps no breakable away (nobody walks up to him).
 
+### 17.4 The rooms' look (ROOMS, round 4)
+No new area field. `convent_now` only: walls carry `kit.skin` (ENV_KIT 27.12), the one large thing on each wall stands at the end of `world/convent_walls.js` (`if (now)`), `pale(chunk, [x], strength, { y, z, r })` in `world/convent.js` lights the front of the floors. A `changing` row may hand its mesh drawing options through `look: {...}`; walking boxes come from `box` alone. Ids, boxes, enemies, triggers and exits are as they were.
+
 ### 17.V What VERIFY1 added (2026-12-23)
 - **Stairs**: a tread is at least 15 px deep (the body's radius is 14): with 12 px treads he runs on the spot. Now an error in `b/world.js` when `h` is over STEP_UP; `rosehill` has 80 px for 4 steps.
 - **`banks: z`** (an area's own word, beside `room`): a gorge parts the area there. A candle on the other bank is no place to stand up at after a fall: he stands up where the bell last set him down on this area's own bank, until he rests again (`game/chapter.js _rest`). `banksX: x` = the same for an area that is parted along x (the convent: the fallen corridor tonight, the oak door in 1697).

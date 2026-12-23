@@ -238,7 +238,7 @@ export function createCanvasHud(game, opts = {}) {
     if (!bandP.c || stale(bandP, 1)) {   // the soft dark band behind big banners: a 1 px wide gradient, stretched when drawn
       const k = ctxOf(bandP, 1, 64), g = k.createLinearGradient(0, 0, 0, 64);
       g.addColorStop(0, 'rgba(4,4,12,0)'); g.addColorStop(0.32, 'rgba(4,4,12,0.56)'); g.addColorStop(0.68, 'rgba(4,4,12,0.56)'); g.addColorStop(1, 'rgba(4,4,12,0)');
-      k.fillStyle = g; k.fillRect(0, 0, 1, 64);
+      k.fillStyle = g; k.fillRect(0, 0, 4, 64);   // (over the edge: at a scale of 2.7 the last pixel was covered by a part only, and stretched over the screen that was a hard upright edge)
     }
   }
   function bakeToast(o) {
@@ -554,7 +554,7 @@ export function createCanvasHud(game, opts = {}) {
       const hold = banner.dur > 1e8 || (banner.kind === 'clear' && !banner.auto), a = clamp(hold ? banner.t / 0.5 : Math.min(banner.t / 0.4, (banner.dur - banner.t) / 0.8), 0, 1) * T.bv * BP[3];
       const big = banner.kind !== 'section', cy = placeBanner(vw, vh, sf, banner.kind === 'section' ? sf.t + vh * 0.2 : vh * (banner.kind === 'night' ? 0.36 : 0.33)), bk = BP[2];
       ctx.globalAlpha = a;
-      if (big && bandP.c) ctx.drawImage(bandP.c, 0, cy - bannerP.h * bk * 0.85, vw, bannerP.h * bk * 1.7);
+      if (big && bandP.c) ctx.drawImage(bandP.c, 0, 0, 1, bandP.c.height, 0, cy - bannerP.h * bk * 0.85, vw, bannerP.h * bk * 1.7);
       const rise = (1 - clamp(banner.t / 0.5, 0, 1)) * px(10);
       const bw = bannerP.w * bk, bh = bannerP.h * bk; ctx.drawImage(bannerP.c, vw / 2 - bw / 2, cy - bh / 2 + rise, bw, bh);
       ctx.globalAlpha = 1; BR.x = vw / 2 - bw / 2; BR.y = cy - bh / 2; BR.w = bw; BR.h = bh;   // (QA: where the banner's own box is - the cards keep clear of it)

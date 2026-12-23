@@ -938,3 +938,32 @@ Loaded by `build.js` **after** `props9.js` (props9 replaces pieces of props8, so
 | `doorstump`, `litdoorway`, `sundial`, `haypole` | w, x0, x1 / w, h, d / r / h | front of a cut open room, an open lit door on a street, two small things of the court |
 
 `nightwindow` takes `disc` (the moon's radius in the window's width) and `at: [s, t]`: a moon that reads from the far side of a room, its lost side leaning. `glasscase` has a lit back, a red cloth, a lid with a rim, a pane and a knob.
+
+### 27.12 The rooms' faces (ROOMS, round 4) - `src/v2/env/skins.js`, `src/v2/env/props11.js`
+
+Tonight every room of the convent has its own wall, so that five pictures can be told apart at a glance. 1697 keeps its one honey-coloured lime.
+
+- **`kit.skin = { F, L, R: name | null }`** on a wall: the side is drawn in the skin's material and every corner of its light grid is multiplied by `SKINS[name].at(a, y, z)` (a = the place along the wall: x for a face, z for a side). No triangle and no draw call more; the detail is as fine as the grid (`cell` 40), so only soft things belong there: colour, damp, soot, runs. A wall without `skin` builds as before. `world/convent.js` chooses with `skins(x, z, w, d)`.
+
+| Skin | Room | Material | What it says |
+| --- | --- | --- | --- |
+| `cloister` | cloister | wall97 | lime gone green with damp; the arcade's front takes `lime: [r,g,b]` |
+| `mirrors` | corridor | plaster | ochre |
+| `ward` | sick room | wall97 | white over a blue dado |
+| `chapel` | chapel | wall97 | white, over the frieze a painted night sky |
+| `stilled` | long table | fieldstone | bare stone, soot over the hearth |
+| `rest` | before the door | oldbrick | bare brick |
+| `boss` | mirror room | wall97 | old rose, dark runs |
+
+| Piece | Options | What it is |
+| --- | --- | --- |
+| `barefield` | w, h, seed, skin, mat, tint, proud | a great ragged hole in the plaster; `proud` = the last island of plaster on a bare wall. 270 / 400 triangles |
+| `rootcrack` | h, lean (px over the whole length), seed, roots, r, tint | a crack from the roof down and the roots that made it |
+| `starsky` | w, h, n, off, seed | gold stars, some lost |
+
+Changed pieces: `brickfall`, `whitefall` take `skin`; `arcade`, `hearth` take `lime` (a tint); `roseclimb` takes `wild` (side shoots with a bunch at the end); `thornhedge` takes `tall` (drawn height only: in a `changing` row write `look: { tall }`, the box stays); `cane` takes `spike` (size of the thorns); `thorncrown`'s trunks have knees and a second cane wound round each; `earthbank` has a broken lip and hanging roots; the seven cups of `suppertable` stand in a drawn shadow.
+
+**Brighter floors are made with lights, never with the floor's tint**: `floorlight`, the table's red pool and the cups' shadow repeat the floor's own light and would show as boxes. See `pale(...)` in `world/convent.js`: low pale lights before the walking strip.
+
+After any change to the corridor's walls run `tools/v2/mirror_bake.mjs`; after any new material in a chunk `tools/v2/world_folds.mjs`.
+
