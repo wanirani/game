@@ -124,13 +124,13 @@ Object.assign(PROPS, {
   /** two worn wheel ruts along x: { len, gauge (42), mat (the floor's material there), deep (0.55 = how dark) } - x, z = the left end, the middle between the wheels */
   carttrack(G, x, y, z, o = {}) {
     const L = o.len ?? 600, g = (o.gauge ?? 42) / 2, d = o.deep ?? 0.62, l0 = G.lift; G.lift = false;
-    for (const s of [-1, 1]) band(G, o.mat ?? 'cobworn', x, x + L, y + 0.36, z + s * g, [[-7.5, 1], [-4.6, 1.2], [-2.6, d], [1.6, d * 1.1], [4.4, 1.2], [7.5, 1]], 44, (q) => 26 * (vnoise(q / 260 + (o.seed ?? 1), 2.2) - 0.5) + 5 * (vnoise(q / 40, 5 + s) - 0.5));
+    for (const s of [-1, 1]) band(G, o.mat ?? 'cobworn', x, x + L, y + 0.36, z + s * g, [[-7.5, 1], [-4.6, 1.2], [-2.6, d], [1.6, d * 1.1], [4.4, 1.2], [7.5, 1]], 58, (q) => 26 * (vnoise(q / 260 + (o.seed ?? 1), 2.2) - 0.5) + 5 * (vnoise(q / 60, 5 + s) - 0.5));
     G.lift = l0;
   },
   /** a laid gutter along x at the foot of a kerb: two rows of set stones and the wet run between them, an iron drain here and there: { len, mat, drains: [u] } */
   gutter(G, x, y, z, o = {}) {
     const L = o.len ?? 600, l0 = G.lift, m = o.mat ?? 'cobble'; G.lift = false;
-    band(G, m, x, x + L, y + 0.4, z, [[-8, 0.55], [-7, 1.05], [-3.2, 0.95], [-2, 0.36], [2, 0.32], [3.2, 0.92], [7, 1.0], [8, 0.5]], 46, () => 0, { fade: false, k: (i) => 0.92 + 0.16 * hash(i, z) });
+    band(G, m, x, x + L, y + 0.4, z, [[-8, 0.55], [-7, 1.05], [-3.2, 0.95], [-2, 0.36], [2, 0.32], [3.2, 0.92], [7, 1.0], [8, 0.5]], 54, () => 0, { fade: false, k: (i) => 0.92 + 0.16 * hash(i, z) });
     for (const u of o.drains ?? []) { const a = x + u - 15, b = x + u + 15; G.quad4('stone', [a, y + 0.6, z - 7.5], [b, y + 0.6, z - 7.5], [b, y + 0.6, z + 7.5], [a, y + 0.6, z + 7.5], [0, 1, 0], { k: 0.12, vary: 0 }); for (let i = 0; i <= 6; i++) G.box('metal', a + i * 5 - 1.1, y + 0.6, z - 7.5, a + i * 5 + 1.1, y + 1.3, z + 7.5, { faces: 'FT', k: 0.9, vary: 0 }); for (const e of [-7.5, 6]) G.box('metal', a - 1, y + 0.6, z + e, b + 1, y + 1.35, z + e + 1.5, { faces: 'FT', k: 0.8, vary: 0 }); }
     G.lift = l0;
   },

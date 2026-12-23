@@ -19,7 +19,7 @@ try {
     await page.goto(`http://localhost:${port}/index.html?scene=v2g&area=${area}&v2auto=0&v2story=0&piece=2`);
     await page.waitForFunction(() => window.__v2 && ((window.__v2.ready && window.__v2.scene?.sim) || window.__v2.error), null, { timeout: 120000 });
     if (fl) await page.evaluate((flags) => { const sc = window.__v2.scene, o = { ...(sc.worldFlags || {}) }; for (const f of flags) o[f] = true; sc.setWorldFlags(o); }, fl.split(','));
-    if (fl) await page.waitForTimeout(1500); await page.waitForFunction(() => window.__v2.ready && window.__v2.scene?.sim, null, { timeout: 120000 });   // (DRESS: on a busy machine `ready` came a moment before the rules stood)
+    if (fl) await page.waitForFunction(() => { const w = window, ok = w.__v2.ready && w.__v2.scene?.sim && w.__v2.scene.fadeA < 0.5; w.__okT = ok ? w.__okT ?? performance.now() : null; return ok && performance.now() - w.__okT > 2500; }, null, { timeout: 600000 }); await page.waitForFunction(() => window.__v2.ready && window.__v2.scene?.sim, null, { timeout: 120000 });   // (DRESS: on a busy machine `ready` came a moment before the rules stood)
     if (!args.hud) await page.addStyleTag({ content: 'body * { visibility: hidden !important; } #v2g-gl { visibility: visible !important; } body { background: #000; }' });
     await page.evaluate(() => { const g = window.__game, sc = window.__v2.scene; g._pageHidden = true; sc.sim.update = function () {}; });
     for (const [name, , x, z, , o = {}] of list) {
