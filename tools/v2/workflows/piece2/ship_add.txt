@@ -20,3 +20,4 @@ assets/v2/char3d/w_gold_cup.glb   # CAST-A
 assets/v2/env/mirror_twins_past.webp   # MAGIC (what the corridor's glasses show; tools/v2/mirror_bake.mjs)
 assets/v2/env/mirror_twins_now.webp   # MAGIC
 assets/v2/portraits/mirror_faces.webp   # MAGIC (the bride's four glasses)
+assets/v2/char3d/w_hand_lantern.glb   # CAST (the sisters' lantern; tools/v2/cast2_lantern.py)

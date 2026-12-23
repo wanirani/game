@@ -37,6 +37,7 @@ GRIPS.w_thorn_whip = { pos: [0, 7, 3], rotX: -60, rotY: 0, rotZ: 0, base: 0, tip
  */
 export const CARRIES = {
   elsebeth: { R: 'w_thorn_whip', L: 'w_gold_cup' }, elsebeth_old: { R: 'w_thorn_whip', L: 'w_gold_cup' },
+  agnes: { lamp: 'w_hand_lantern' }, nun: { lamp: 'w_hand_lantern' },   // round 3: a lantern in the left hand of whoever stands with the pose `lantern` (Cast.held, asked by people.js)
   mirror_maid: { face: [0, 1.478, 0.075, 0.052, 0.084] },
 };
 const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };
@@ -133,7 +134,7 @@ export class Cast {
   /** PIECE 2: what the bodies of CARRIES hold and their lit faces belong to the bodies, not to the area's list of weapons: they come with a body and go when the scene has dropped it (looked after at every load) */
   _sweep() {
     for (const [id, g] of [...this.glows]) if (!this.assets.has(id)) { this.cr.remove(g); this.glows.delete(id); }
-    for (const [w, p] of [...this.props]) { let used = p.wait > 0; for (const id of this.assets.keys()) if (CARRIES[id]?.R === w || CARRIES[id]?.L === w) used = true; if (!used) { if (p.gpu) this.cr.remove(p.gpu); this.props.delete(w); } }
+    for (const [w, p] of [...this.props]) { let used = p.wait > 0; for (const id of this.assets.keys()) if (CARRIES[id]?.R === w || CARRIES[id]?.L === w || CARRIES[id]?.lamp === w) used = true; if (!used) { if (p.gpu) this.cr.remove(p.gpu); this.props.delete(w); } }
   }
   async _prop(w, texCap) {
     let p = this.props.get(w); if (!p) { this.props.set(w, p = { id: w, gpu: null, grip: GRIPS[w] ?? GRIPS.blade, wait: 0, job: null }); p.job = loadGLB(CHAR_DIR + w + '.glb').then((m) => { this.urls.push(CHAR_DIR + w + '.glb'); p.gpu = this.cr.add(m, { maxTex: Math.min(512, texCap) }); }, (e) => console.warn('[v2g] a thing in the hand failed to load:', w, String(e?.message ?? e))); }
@@ -146,7 +147,7 @@ export class Cast {
   async load(models, weapons, opts = {}) {
     const texCap = opts.texCap ?? 1024;
     const libP = this.lib ? Promise.resolve(this.lib) : loadAnimLib(CHAR_DIR + 'clips/index.json', { groups: LIB_GROUPS }).then((l) => { this.urls.push(CHAR_DIR + 'clips/index.json', ...l.files); return l; }, (e) => { this.libError = String(e?.message ?? e); console.warn('[v2g] clip library failed to load; falling back to built-in clips:', this.libError); return null; });
-    this._sweep(); const need = models.filter((m) => !this.assets.has(m.model)); await Promise.all(need.flatMap((m) => [CARRIES[m.model]?.R, CARRIES[m.model]?.L]).filter(Boolean).map((w) => this._prop(w, texCap)));
+    this._sweep(); const need = models.filter((m) => !this.assets.has(m.model)); await Promise.all(need.flatMap((m) => [CARRIES[m.model]?.R, CARRIES[m.model]?.L, CARRIES[m.model]?.lamp]).filter(Boolean).map((w) => this._prop(w, texCap)));
     const [lib, loaded] = await Promise.all([libP, Promise.all(need.map((m) => loadGLB(CHAR_DIR + m.model + '.glb')))]);
     this.lib = lib;
     need.forEach((m, i) => {
@@ -169,6 +170,8 @@ export class Cast {
       this.weapons.set(w, { id: w, gpu, grip: GRIPS[w] ?? GRIPS.blade, tris: gpu.tris });
     });
   }
+  /** what a person of this body has in the left hand in this pose: the lantern's model or null */
+  held(modelId, pose) { const C = CARRIES[modelId]; return C === undefined ? null : C.L ? this.props.get(C.L)?.gpu ?? null : C.lamp && pose === 'lantern' ? this.props.get(C.lamp)?.gpu ?? null : null; }
   actor(modelId, weaponId, o) {
     const a = this.assets.get(modelId); if (!a) return null; const C = CARRIES[modelId], R = weaponId ? this.weapons.get(weaponId) : C?.R ? this.props.get(C.R) : null;
     return new Actor3D(a, R?.gpu ? R : null, C?.L ? { ...o, off: this.props.get(C.L)?.gpu ?? null, grip: weaponId ? o?.grip : undefined } : o);

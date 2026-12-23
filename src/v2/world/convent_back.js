@@ -13,7 +13,7 @@ export function dressBack({ push, now, past, F, add, deco, L, room, candleW, bea
   push({ t: 'deco', chunk: 'far', mat: 'sod', y: -6, mesh: 'firs', x: 8900, z: 1760, x1: 12000, z1: 1700, n: 13, h: 460, tint: now ? [0.12, 0.125, 0.145] : [0.1, 0.17, 0.15], seed: 23 }, { t: 'deco', chunk: 'far', mat: 'sod', y: -6, mesh: 'ridge', x: 5200, z: 2700, x1: 14200, z1: 2700, h: 420, amp: 0.42, seg: 560, depth: 400, tint: now ? [0.5, 0.55, 0.7] : [0.6, 0.62, 0.66], seed: 5 });
 
   // ═════════ the long-table hall ═════════
-  add('hall', deco('joists', 8350, 330, ZF, { w: 1500, len: 60 }), deco('ceilbeams', 8350, 332, ZF, { w: 1500, n: 5, len: 300 }),
+  add('hall', deco('joists', 8350, 330, ZF, { w: 1500, len: 60 }), deco('ceilbeams', 8350, 332, ZF, { at: [7690, 7986, 8229, 8434, 8680, 8940], len: 300 }),
     { t: 'prop', mesh: 'hearth', x: 8800, z: ZF, w: 176, h: 330, d: 44, lit: past, pot: past, solid: 92, solidZ: 46, solidH: 200 }, deco('dresser', 7850, 0, ZF, { w: 150, h: 178 }), deco('nightwindow', 8331, 0, ZF, { w: 96, h: 146, y0: 150, leaves: past ? 'shut' : 'open', openDeg: 150, moon: true }));
   if (now) {
     room('hall', [8000, 8700], 320, 1000, 760, 0.5, MOON); add('hall', L(8331, 200, ZF - 70, 380, MOON, 1)); red('hall', 8331, ZF - 20, { mat: 'planks', d: 330, w: 104, skew: -0.12 });
@@ -27,7 +27,7 @@ export function dressBack({ push, now, past, F, add, deco, L, room, candleW, bea
   }
 
   // ═════════ before the door ═════════ (floor free from wall to wall: his thrust reaches 226)
-  add('rest', deco('joists', 9640, 330, ZF, { w: 1000, len: 60, herbs: past }), deco('ceilbeams', 9640, 332, ZF, { w: 1000, n: 3, len: 280, broken: 1 }), deco('guardniche', 9760, 0, ZF, { w: 116, h: 204 }), deco('nightwindow', 9470, 0, ZF, { w: 92, h: 150, y0: 112, leaves: past ? 'shut' : 'open', openDeg: 150 }),
+  add('rest', deco('joists', 9640, 330, ZF, { w: 1000, len: 60, herbs: past }), deco('ceilbeams', 9640, 332, ZF, { at: [9380, 9664, 9868], len: 280, broken: 1 }), deco('guardniche', 9760, 0, ZF, { w: 116, h: 204 }), deco('nightwindow', 9470, 0, ZF, { w: 92, h: 150, y0: 112, leaves: past ? 'shut' : 'open', openDeg: 150 }),
     deco('leaftablet', 9960, 86, ZF, { w: 164, h: 84, open: past ? !!(F.prop_stone || F.prop_wood) : !!F.prop_stone }), deco('sidebar', 10131, 190, 0, { z0: 996, z1: ZF, arm: 1080, s: -1 }), deco('leafbar', 10058, 190, ZF, { w: 146, at: [9998] }));
   if (now) {
     room('rest', [9640], 320, 1000, 760, 0.55, MOON); add('rest', L(9470, 180, ZF - 70, 360, MOON, 1), L(10070, 60, 1200, 300, [1, 0.72, 0.36], 0.5)); red('rest', 9470, ZF - 20, { w: 100, d: 380, skew: -0.16 }); worn('rest', 9170, 960, 230, 4, 35, ZF, 30, [[9400, 9540], [9670, 9850], [9860, 10060]]);
@@ -39,13 +39,13 @@ export function dressBack({ push, now, past, F, add, deco, L, room, candleW, bea
 
   // ═════════ the mirror room ═════════ (x 10180..11180, z 690..1390, the apse to z 1500; flat, nothing to stand behind)
   const BZ = 1390, AP = 1500, MX = [10340, 10510, 10850, 11020], BX = 10680, open = past ? !!(F.prop_stone || F.prop_wood) : true;
-  add('boss', ...[10240, 10425, 10935, 11120].map((x) => deco('pilaster', x, 0, BZ, { h: 330 })), deco('rosefloor', BX, 0, 1030, { r: 165 }), deco('leafbar', 10402, 203, BZ, { w: 316, at: MX.slice(0, 2).map((x) => x - 8), drop: 12, turn: 1010 }), deco('leafbar', 10960, 203, BZ, { w: 316, at: MX.slice(2).map((x) => x - 8), drop: 12 }), deco('leafbar', BX, 203, BZ, { w: 244, at: [], gap: [[10570, 10790]] }),
-    deco('nightwindow', BX, 0, AP, { w: 104, h: 150, y0: 214, moon: true, leaves: false }), deco('balcony', BX, 214, AP, { w: 156, d: 42 }), deco('altarrail', BX, 0, 1402, { w: 232, h: 44, gone: now ? [0.56, 0.82] : undefined }), deco('smallmirror', 10770, 0, AP, { w: 38, h: 104, y0: 34 }),
-    deco('longcurtain', 10562, 0, AP, { w: 52, h: 380, dir: 1, seed: 1 }), deco('longcurtain', 10798, 0, AP, { w: 40, h: 380, dir: -1, seed: 3 }), deco('ceilbeams', BX, 372, BZ, { w: 1000, n: 2, len: 240 }),
+  add('boss', ...[10240, 10425, 10935, 11120].map((x) => deco('pilaster', x, 0, BZ, { h: 330 })), deco('rosefloor', BX, 0, 960, { r: 140 }), deco('leafbar', 10402, 203, BZ, { w: 316, at: MX.slice(0, 2).map((x) => x - 8), drop: 12, turn: 1010 }), deco('leafbar', 10960, 203, BZ, { w: 316, at: MX.slice(2).map((x) => x - 8), drop: 12 }), deco('leafbar', BX, 203, BZ, { w: 244, at: [], gap: [[10570, 10790]] }),
+    deco('nightwindow', BX, 0, AP, { w: 104, h: 150, y0: 214, moon: true, leaves: false }), deco('balcony', BX, 214, AP, { w: 156, d: 42 }), deco('altarrail', BX, 0, 1402, { w: 232, h: 44, gone: now ? [0.56, 0.82] : undefined }), deco('smallmirror', 10764, 0, AP, { w: 32, h: 104, y0: 34 }),
+    deco('longcurtain', 10562, 0, AP, { w: 52, h: 380, dir: 1, seed: 1 }), deco('longcurtain', 10799, 0, AP, { w: 30, h: 380, dir: -1, seed: 3 }), deco('ceilbeams', BX, 372, BZ, { at: [10425, 10935], len: 240, post: false }),
     deco('chandelier', 11098, now ? 176 : 214, 1290, { h: 120, lit: past }), deco('rope', 11098, now ? 290 : 328, 1290, { h: 200 }));
   if (now) {
-    room('boss', [10680], 340, 1100, 900, 0.5, MOON); add('boss', L(BX, 250, AP - 60, 420, REDM, 1.1), L(BX, 150, 1240, 460, [1, 0.3, 0.24], 0.28)); red('boss', BX, 1386, { mat: 'chess', w: 150, d: 560, spread: 1.5, skew: -0.1, c: [0.42, 0.07, 0.06] });
-    worn('boss', 10190, 980, 170, 4, 41, BZ, 200, [[10270, 10580], [10780, 11090]]); add('boss', deco('roseclimb', 10212, 0, BZ - 2, { w: 56, h: 280, dens: 8, roses: 0.4 }), deco('roseclimb', 11150, 0, BZ - 2, { w: 56, h: 250, dens: 8, roses: 0.4 })); decal('leaves', 11080, 1310, 70, 40); decal('leaves', 10260, 820, 70, 40);
+    room('boss', [10680], 340, 1100, 900, 0.5, MOON); add('boss', L(BX, 250, AP - 60, 420, REDM, 1.1), L(BX, 150, 1240, 460, [1, 0.3, 0.24], 0.28)); red('boss', BX, 1386, { mat: 'chess', w: 150, d: 280, spread: 1.4, skew: -0.1, c: [0.42, 0.07, 0.06] });
+    worn('boss', 10190, 980, 170, 4, 41, BZ, 200, [[10270, 10830], [10780, 11090]]); add('boss', deco('roseclimb', 10212, 0, BZ - 2, { w: 56, h: 280, dens: 8, roses: 0.4 }), deco('roseclimb', 11150, 0, BZ - 2, { w: 56, h: 250, dens: 8, roses: 0.4 })); decal('leaves', 11080, 1310, 70, 40); decal('leaves', 10260, 820, 70, 40);
   } else {
     room('boss', [10680], 320, 1150, 900, 0.38, HONEY); for (const x of [10425, 10935]) candleW('boss', x, { z: BZ - 12, y0: 134 }); add('boss', L(BX, 200, AP - 60, 260, [0.7, 0.8, 1], 0.5), L(11090, 200, 1260, 380, HONEY, 0.7));
     add('boss', { t: 'prop', mesh: 'crate', x: 10214, z: 1290, h: 34, w: 44, solid: 22, solidZ: 20, solidH: 34 }, ...[[11112, 1180, [0.5, 0.3, 0.26]], [11112, 1100, [0.34, 0.38, 0.5]], [11112, 1020, [0.5, 0.44, 0.3]]].map(([x, z, tint]) => deco('strawbed', x, 0, z, { tint })), deco('bundle', 11130, 0, 1240, { n: 3 })); decal('straw', 11060, 960, 90, 50);

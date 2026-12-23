@@ -48,8 +48,8 @@ export const TUNE = {
   pullT: 0.2,                      // 휘감기에 끌려오고 · 끌려가는 시간
   resoCells: 3, resoParry: 0.5,    // 울림 눈금 칸 수 · 튕겨낼 때 차는 양 (타격: L 0.08 · M 0.1 · H 0.16 · F 0.2 · 휘감기 0.18–0.45)
   hookRange: 330, hookRise: 280, hookThrow: 0.16, hookSpeed: 760,      // 채찍 걸기: 고리가 이 거리 안 · 이 높이 차 안이면 · 던지는 시간 · 날아가는 빠르기
-  callCd: 6, callAt: 0.32, callT: 0.7, callR: 190, callDur: 5, callAim: 260,   // 부름(세라의 등불): 쉼 · 빛이 놓이는 때 · 동작 길이 · 빛의 반지름 · 머무는 시간 · 락온 대상이 이 거리 안이면 그 발밑에
-  // ── the lantern (PIECE 2, PLAY_API 16, lightables.js): [radius, stays, rests] by level (level 1 = callR, callDur, callCd above) · a lantern stand: reach, rest · how far the light looks for a thing = callAim
+  callCd: 6, callAt: 0.32, callT: 0.7, callR: 190, callDur: 5, callAim: 260, callNear: 110,   // 부름(세라의 등불): 쉼 · 빛이 놓이는 때 · 동작 길이 · 빛의 반지름 · 머무는 시간 · 락온 대상이 이 거리 안이면 그 발밑에
+  // ── the lantern (PIECE 2, PLAY_API 16, lightables.js): [radius, stays, rests] by level (level 1 = callR, callDur, callCd above) · a lantern stand: reach, rest · how far the light looks for a thing = callAim (before him), callNear (all round)
   callLevels: [[190, 5, 6], [220, 6, 5.5], [250, 7, 5]], standR: 120, standCd: 2,
   candleR: 130, burnT: 15, burnLean: 4, gustAt: 0.25,   // a burning candle's circle (the dead are seen in it) · a candle that cannot hold burns so long after her light has left it, leaning in the last burnLean · how far into a hard gust the flame goes
   snuffSee: 620, stillR: 20, stillGap: 0.25, flinchT: 0.6, waveGap: 0.35, waveIn: 0.25, bellDaze: 1.6,   // how far a nun sees a candle · body of a stopped figure · between two of them after a ring · a struck hedge · from "so few are left" to the next wave · from a wave's coming to the hand bell

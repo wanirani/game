@@ -90,7 +90,44 @@ const MAID = {
 const C0 = { spine: [-2, 0, 0], spine2: [-2, 0, 0], neck: [-2, 0, 0], head: [3, 0, 0], L: [0.05, 0.93, 0.24], R: [-0.05, 0.95, 0.25], handL: [0, -20, 0], handR: [0, 20, 0], root: [0, 0, 0] };
 const C = (t, o = {}) => ({ ...C0, ...o, t });
 const STILL = { idle: { dur: 6.4, loop: true, keys: [C(0), C(2.6, { spine2: [-3.4, 0, 0], head: [4.2, 0, 0], L: [0.05, 0.936, 0.243], R: [-0.05, 0.956, 0.253] }), C(6.4)] } };
-const TABLE = { camilla: STILL, elsebeth: BRIDE, elsebeth_old: BRIDE, ghost_nun: DEAD, mirror_maid: MAID };
+// The living of 1697 (CAST, round 3). They have no fingers of their own: a hand is a loose fist, so it always lies on something - the other hand, the belt, the rope, the lantern's ring. Legs and hips stay those of the library (`base`),
+// so feet, start, stop and turn are what they were. Places in metres of the 1.64 m sister (belt 1.09, breast 1.25); `size` = this body to her.
+const S0 = { spine: [1, 0, 0], spine2: [1, 0, 0], neck: [2, 0, 0], head: [2, 0, 0], L: [0.088, 1.06, 0.196], R: [-0.08, 1.03, 0.21], handL: [0, -14, 0], handR: [0, 14, 0], poleL: [0.95, -0.7, -0.35], poleR: [-0.95, -0.7, -0.35] };
+const V = (t, o = {}, stop = false) => ({ ...S0, ...o, t, stop });
+const LAMP_L = { L: [0.33, 1.4, 0.3], poleL: [1, -0.75, 0], handL: [0, 0, 0] };
+const SISTER = {
+  // three ways of standing (people.js deals them out by id): hands one in the other · one hand on the cross at her breast · hands low, the head a little to the side
+  idle: { base: 'idle', dur: 5, keys: [V(0), V(1.4, { head: [3, 9, 1], L: [0.088, 1.067, 0.195], R: [-0.08, 1.037, 0.209] }), V(2.9, { head: [1, 7, 0], spine2: [2, 2, 0] }), V(4.1, { head: [4, -5, -1] }), V(5)] },
+  stand_b: { base: 'idle', dur: 6, keys: [V(0, { L: [0.072, 1.225, 0.182], handL: [-30, -20, 0], R: [-0.07, 1.045, 0.205], head: [5, 0, 2] }), V(2, { L: [0.072, 1.232, 0.182], handL: [-30, -20, 0], R: [-0.07, 1.05, 0.204], head: [6, -7, 3] }), V(4, { L: [0.07, 1.228, 0.182], handL: [-30, -20, 0], R: [-0.07, 1.046, 0.205], head: [3, 6, 0] }), V(6, { L: [0.072, 1.225, 0.182], handL: [-30, -20, 0], R: [-0.07, 1.045, 0.205], head: [5, 0, 2] })] },
+  stand_c: { base: 'idle', dur: 5.6, keys: [V(0, { L: [0.092, 0.955, 0.222], R: [-0.085, 0.975, 0.23], head: [8, 4, 5], neck: [4, 0, 2] }), V(1.9, { L: [0.092, 0.96, 0.221], R: [-0.085, 0.98, 0.229], head: [9, -4, 6], neck: [4, 0, 2] }), V(3.7, { L: [0.092, 0.958, 0.221], R: [-0.085, 0.978, 0.229], head: [5, -12, 4], neck: [3, 0, 2] }), V(5.6, { L: [0.092, 0.955, 0.222], R: [-0.085, 0.975, 0.23], head: [8, 4, 5], neck: [4, 0, 2] })] },
+  walk: { base: 'walk', dur: 1, keys: [V(0, { spine2: [2, -3, 0] }), V(0.25, { L: [0.088, 1.05, 0.2], R: [-0.08, 1.02, 0.214] }), V(0.5, { spine2: [2, 3, 0] }), V(0.75, { L: [0.088, 1.05, 0.2], R: [-0.08, 1.02, 0.214] }), V(1, { spine2: [2, -3, 0] })] },
+  // the watch at the wall: the lantern held up and out over the dark, the other hand at the rope; she looks along the road one way, then the other
+  lantern_look: { base: 'idle', dur: 7, keys: [V(0, { ...LAMP_L, R: [-0.075, 1.04, 0.205], head: [0, 14, 0], spine2: [-1, 6, 0] }), V(2, { ...LAMP_L, L: [0.33, 1.415, 0.3], R: [-0.075, 1.044, 0.205], head: [-1, 24, 2], spine2: [-1, 8, 0] }), V(3.4, { ...LAMP_L, R: [-0.075, 1.04, 0.205], head: [1, 4, 0], spine2: [-1, 2, 0] }), V(5, { ...LAMP_L, L: [0.32, 1.41, 0.31], R: [-0.075, 1.042, 0.205], head: [0, -22, -2], spine2: [-1, -4, 0] }), V(7, { ...LAMP_L, R: [-0.075, 1.04, 0.205], head: [0, 14, 0], spine2: [-1, 6, 0] })] },
+  // speaking: one hand opens from the belt towards the other, comes back; the second way shows the way with a small lift of the forearm
+  talk1: { base: 'idle', dur: 3.2, keys: [V(0), V(0.6, { R: [-0.2, 1.13, 0.36], handR: [-20, 0, -40], head: [0, -6, 2], spine2: [2, -3, 0] }), V(1.2, { R: [-0.23, 1.11, 0.36], handR: [-20, 0, -50], head: [4, -4, 0], spine2: [3, -3, 0] }), V(2, { R: [-0.1, 1.05, 0.23], head: [2, 4, 0] }), V(3.2)] },
+  talk2: { base: 'idle', dur: 3.6, keys: [V(0), V(0.7, { L: [0.16, 1.17, 0.32], handL: [-20, 0, 40], R: [-0.13, 1.1, 0.32], handR: [-20, 0, -40], head: [1, 5, -2] }), V(1.5, { L: [0.18, 1.14, 0.32], handL: [-20, 0, 45], R: [-0.16, 1.08, 0.32], handR: [-20, 0, -45], head: [5, 2, 0], spine: [3, 0, 0] }), V(2.5, { head: [2, -5, 0] }), V(3.6)] },
+};
+// Agnes carries her lantern low at her side; the right hand rests on the belt. She has packed since noon and cannot let a thing lie crooked: while she speaks she pulls a cuff straight, then sets something before her square with the edge of her hand.
+const AG0 = { spine: [0, 0, 0], spine2: [-1, 0, 0], neck: [0, 0, 0], head: [1, 0, 0], L: [0.09, 1.075, 0.21], R: [-0.085, 1.045, 0.225] };
+const G = (t, o = {}, stop = false) => V(t, { ...AG0, ...o }, stop), HOLD = { L: [0.3, 1.13, 0.27], poleL: [0.9, -0.8, -0.5], handL: [0, 0, 0], R: [-0.14, 1.07, 0.2], handR: [0, 40, 0] };
+const LEADER = {
+  idle: { base: 'idle', dur: 5, keys: [G(0), G(1.2, { head: [0, 12, 0] }), G(2.6, { head: [2, 10, 0], spine2: [0, 2, 0] }), G(3.6, { head: [0, -9, 0] }), G(5)] },
+  lantern_look: { base: 'idle', dur: 6, keys: [G(0, HOLD), G(1.5, { ...HOLD, L: [0.3, 1.14, 0.27], head: [1, 10, 0] }), G(3.4, { ...HOLD, L: [0.3, 1.125, 0.275], head: [3, -8, 0], spine2: [0, -2, 0] }), G(6, HOLD)] },
+  talk1: { base: 'idle', dur: 4.4, keys: [G(0), G(0.7, { L: [0.13, 1.12, 0.31], handL: [0, -30, 0], R: [-0.0, 1.135, 0.27], handR: [0, 50, 0], head: [12, 8, 0] }), G(1.2, { L: [0.15, 1.13, 0.32], handL: [0, -30, 0], R: [-0.045, 1.125, 0.26], handR: [0, 50, 0], head: [12, 8, 0] }), G(1.8, { L: [0.05, 1.07, 0.26], R: [-0.16, 1.1, 0.36], handR: [-10, 0, -30], head: [2, -4, 0] }), G(2.6, { R: [-0.18, 1.08, 0.38], handR: [-10, 0, -30], head: [3, -4, 0] }), G(3.5), G(4.4)] },
+  talk2: { base: 'idle', dur: 4, keys: [G(0), G(0.6, { R: [-0.17, 1.06, 0.44], handR: [0, 0, 0], head: [10, -10, 0], spine: [5, 0, 0] }), G(1.05, { R: [-0.06, 1.05, 0.46], handR: [0, 20, 0], head: [10, -4, 0], spine: [5, 4, 0] }), G(1.6, { R: [-0.06, 1.05, 0.45], handR: [0, 20, 0], head: [0, 0, 0], spine: [2, 2, 0] }), G(2.5, { head: [1, 3, 0] }), G(4)] },
+};
+// The youngest holds the knot of her rope with both hands when somebody looks at her; when she speaks one hand lets go and comes back to it.
+const KNOT = { L: [0.082, 1.12, 0.19], R: [-0.078, 1.095, 0.2], handL: [-20, -14, 0], handR: [-20, 14, 0], poleL: [1, -0.5, -0.2], poleR: [-1, -0.5, -0.2] };
+const Y = (t, o = {}, stop = false) => V(t, { ...KNOT, head: [3, 0, 3], ...o }, stop);
+const YOUNG = {
+  idle: { base: 'idle', dur: 4, keys: [Y(0), Y(0.9, { head: [1, 14, 4], L: [0.084, 1.13, 0.19] }), Y(2.0, { head: [6, 3, 0], R: [-0.08, 1.108, 0.2] }), Y(3, { head: [2, -13, -3] }), Y(4)] },
+  walk: { base: 'walk', dur: 1, keys: [Y(0, { spine2: [2, -5, 0] }), Y(0.5, { spine2: [2, 5, 0] }), Y(1, { spine2: [2, -5, 0] })] },
+  talk1: { base: 'idle', dur: 2.8, keys: [Y(0), Y(0.45, { R: [-0.17, 1.24, 0.31], handR: [-30, 0, -30], head: [-3, 5, -4] }), Y(0.9, { R: [-0.21, 1.2, 0.33], handR: [-30, 0, -45], head: [0, 6, -4] }), Y(1.5, { head: [6, 0, 3] }), Y(2.8)] },
+  talk2: { base: 'idle', dur: 3, keys: [Y(0), Y(0.5, { head: [10, 0, 6], L: [0.1, 1.13, 0.195], R: [-0.098, 1.105, 0.2] }), Y(1.1, { head: [12, -6, 6], L: [0.076, 1.125, 0.195], R: [-0.07, 1.1, 0.204] }), Y(1.7, { head: [-4, 8, 0], spine2: [-2, 0, 0] }), Y(3)] },
+};
+/** the same motion for a smaller or larger body: only the places of the hands change */
+const sized = (T, k) => { const o = {}; for (const n in T) o[n] = { ...T[n], keys: T[n].keys.map((q) => ({ ...q, L: q.L.map((v) => v * k), R: q.R.map((v) => v * k) })) }; return o; };
+const TABLE = { nun: SISTER, agnes: sized(LEADER, 1.66 / 1.64), nun_young: sized(YOUNG, 1.52 / 1.64), camilla: STILL, elsebeth: BRIDE, elsebeth_old: BRIDE, ghost_nun: DEAD, mirror_maid: MAID };
 
 /** the motions of this one body: { name: clip } (empty for a body that has none). lib = the clips it already has (the doll's legs come from there) */
 export function bodyClips(id, rig, model, lib = null) {

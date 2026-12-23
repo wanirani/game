@@ -546,7 +546,7 @@ One plain object, made new each time, so a reader may keep it: `light { id, kind
 
 ### 16.4 Calls
 
-`setCaller(id, level = the level she has)` · `setGrowth({ temper, resoMax })` (kept by a fall and by `reset`; a new Sim starts at 1 and 3) · `callTarget()`. A call lights the nearest unlit thing (nearest point of a hedge) within `callAim` 260 and the 120 degrees before him, at a stand all round; what he saw rimmed at the press is what is lit. Everything unlit whose middle lies in the light (a hedge: whose nearest leaf) is lit too — **with candles 170 apart and level 2 (220) one call lights three**.
+`setCaller(id, level = the level she has)` · `setGrowth({ temper, resoMax })` (kept by a fall and by `reset`; a new Sim starts at 1 and 3) · `callTarget()`. A call lights the nearest unlit thing (nearest point of a hedge) within `callAim` 260 and the 120 degrees before him, within `callNear` 110 and at a stand all round; what he saw rimmed at the press is what is lit. Everything unlit whose middle lies in the light (a hedge: whose nearest leaf) is lit too — **with candles 170 apart and level 2 (220) one call lights three**.
 
 ### 16.5 The kinds
 

@@ -614,6 +614,8 @@ def resample(y, rate, per=False):
 
 
 def main():
+    import piece2_sounds as P2                      # PIECE 2 (MAGIC): the convent's own recipes, built and listed with these
+    LOOPS.update(P2.LOOPS), SINGLES.update(P2.SINGLES), STEPS.update(P2.STEPS)
     ap = argparse.ArgumentParser()
     ap.add_argument('--only', default='')
     ap.add_argument('--wav', default='')

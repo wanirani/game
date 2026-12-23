@@ -28,6 +28,9 @@ def make(name):
     arm = np.isin(nm, ARMS); shoe = (P[:, 1] < 0.21) & np.isin(nm, FEET); trunk = np.isin(nm, TRUNK); hang = np.zeros(len(P), bool)
     if name == 'agnes': hang = trunk & (P[:, 1] > 0.8) & (P[:, 1] < K['cut']) & (col[:, 0] > col[:, 2] * 1.25) & (L > 0.05) & (np.hypot(P[:, 0] / 0.2, (P[:, 2] - 0.01) / 0.15) > 0.93)   # pouch, scissors, bell on her belt
     ok = arm | shoe | (P[:, 1] > K['cut']) | hang; X = B['idx']; tri = X[ok[X].all(1)]
+    if hang.any():   # only whole things hang there: flecks of three or four triangles go
+        from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+        h = hang[tri].any(1); e_ = W[tri[h]]; k_ = coo_matrix((np.ones(len(e_) * 2), (np.concatenate([e_[:, 0], e_[:, 1]]), np.concatenate([e_[:, 1], e_[:, 2]]))), shape=(len(weld),) * 2); lb = connected_components(k_, False)[1]; sz = np.bincount(lb[e_[:, 0]], minlength=lb.max() + 1); print(name, 'things on the belt', sorted(sz[sz > 0])[::-1][:12]); bad = np.where(h)[0][sz[lb[e_[:, 0]]] < K.get('least', 60)]; tri = np.delete(tri, bad, 0)
     # ── the ring under the belt: how wide the body is there, every way ──
     n = 48; seg = []
     for t in X:
@@ -122,11 +125,13 @@ def make(name):
         a = np.zeros(len(weld)); b = np.zeros(len(weld)); E = W[X]
         for i, k in itertools.permutations(range(3), 2): np.add.at(a, E[:, i], isv[E[:, k]]); np.add.at(b, E[:, i], 1)
         r_ = a / np.maximum(b, 1); be = np.zeros(len(weld), bool); be[W[(P[:, 2] < -0.02) & back]] = True; isv = np.where((r_ > 0.55) & be, True, np.where((r_ < 0.2), False, isv))
+    # the light on the veil too: half of the relief of the folds goes, so that it lies like linen and not like strands
+    vi = np.where(isv[W] & (P[:, 2] < 0.02))[0]; tr = cKDTree(P[vi]); sm_ = np.array([N[vi[q_]][(N[vi[q_]] @ N[vi[k_]]) > -0.2].mean(0) for k_, q_ in enumerate(tr.query_ball_point(P[vi], 0.055))]); sm_ /= np.linalg.norm(sm_, axis=1, keepdims=True) + 1e-9; N[vi] = N[vi] * 0.3 + sm_ * 0.7; N[vi] /= np.linalg.norm(N[vi], axis=1, keepdims=True)
     E = W[X]; mix = isv[E].any(1) & ~isv[E].all(1); pw = np.zeros((len(weld), 3)); pw[W] = P; ed = np.unique(E[mix][isv[E[mix]]]); ed = ed[pw[ed, 2] > 0.02]; d_face = cKDTree(pw[ed]).query(P)[0]; d_edge = P[:, 1] - ybot + 9 * ss(1.55, 1.9, np.abs(az))
     M, Cv = lay(B, np.concatenate([P, N, isv[W][:, None].astype(float), np.minimum(d_edge, 1)[:, None], arm[:, None].astype(float), shoe[:, None].astype(float), d_face[:, None]], 1), S); mf = M[..., 10]; mp, mn, mv, md, ma, ms = M[..., :3], M[..., 3:6], ss(0.4, 0.6, M[..., 6]), M[..., 7] / np.maximum(0.45, np.sqrt(np.clip(1 - (M[..., 4] / np.maximum(1e-6, np.linalg.norm(M[..., 3:6], axis=-1))) ** 2, 0, 1))), M[..., 8], ss(0.05, 0.3, M[..., 9])
     Lt = T @ [0.3, 0.59, 0.11]; O = T.copy(); K_ = lambda c: np.array(c)
     # the veil: smooth linen. The light folds the service painted are taken down to a third, a fine weave comes in; then the border: hem, woven band, and the dark band over the brow
-    lm = Lt[mv > 0.5].mean(); sm = gaussian_filter(np.where(mv > 0.5, Lt, lm), 7); v = 1 + 0.42 * (sm - lm) / lm + 0.10 * (Lt - sm) / lm; wv_ = noise(S, S, 0.7, 3); linen = K_(K['veil']) * (v * (1 + 0.018 * wv_))[..., None]
+    lm = Lt[mv > 0.5].mean(); sm = gaussian_filter(np.where(mv > 0.5, Lt, lm), 7); v = 1 + 0.26 * (sm - lm) / lm + 0.07 * (Lt - sm) / lm; wv_ = noise(S, S, 0.7, 3); linen = K_(K['veil']) * (v * (1 + 0.018 * wv_))[..., None]
     brow = ss(0.034, 0.028, mf) * ss(0.02, 0.04, mp[..., 2]) * ss(top_ - 0.17 * hh, top_ - 0.15 * hh, mp[..., 1]); face_side = 0
     linen = linen * (1 - 0.16 * ss(0.012, 0.0, md))[..., None]; stripe = ss(0.010, 0.013, md) * ss(0.036, 0.033, md) * (1 - face_side); st2 = ss(0.041, 0.043, md) * ss(0.049, 0.047, md) * (1 - face_side); sg = np.clip(stripe + 0.8 * st2, 0, 1) * 0.92
     linen = linen * (1 - sg)[..., None] + K_(K['edge']) * (0.75 + 0.3 * v)[..., None] * sg[..., None]; linen = linen * (1 - brow)[..., None] + K_(K['band']) * (0.7 + 0.5 * v)[..., None] * brow[..., None]

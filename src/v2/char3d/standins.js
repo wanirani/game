@@ -20,5 +20,5 @@ export const standTint = (name) => (isStandIn(name) ? TINT[BODY[name] ?? name] :
  * PIECE 2 (CAST-A): the sisters of 1697 share one body; the cloth and the light on it tell them apart. By actor id: multiply (r, g, b) on the whole picture, so all stay near 1 - the faces must stay alive.
  * watch = the oldest, dark wool · wall_l = grey blue · wall_r = warm brown · ward = grey blue, cart = warm brown, cat = green grey, table = dark (convent_past) · the youngest has a body of her own (nun_young) and gets none
  */
-const SISTERS = Object.freeze({ sister_watch: [0.7, 0.66, 0.68], sister_wall_l: [0.86, 0.89, 0.94], sister_wall_r: [1.0, 0.86, 0.76], sister_ward: [0.86, 0.89, 0.94], sister_cart: [1.0, 0.86, 0.76], sister_cat: [0.93, 0.95, 0.88], sister_table: [0.74, 0.7, 0.7], sister_bell: [0.93, 0.95, 0.88], sister_kitchen: [1.04, 1, 0.88] });
+const SISTERS = Object.freeze({ sister_watch: [0.7, 0.66, 0.68], sister_wall_l: [0.86, 0.89, 0.94], sister_wall_r: [0.98, 0.9, 0.84], sister_ward: [0.86, 0.89, 0.94], sister_cart: [0.98, 0.9, 0.84], sister_cat: [0.93, 0.95, 0.88], sister_table: [0.74, 0.7, 0.7], sister_bell: [0.93, 0.95, 0.88], sister_kitchen: [1.04, 1, 0.88] });
 export const sisterTint = (id) => SISTERS[id] ?? null;

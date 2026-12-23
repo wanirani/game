@@ -11,10 +11,10 @@ import { VERT_BYTES } from '../b/world.js';
 
 export const ROSE = {
   heart: 0.45, open: 1.5, down: 0.9, fall: 1.7,      // seconds after the seventh: the heart lights · it opens · the floor begins · it has fallen
-  glass: 1.05, glassLit: 0.34, floor: 0.6,           // how bright: the window's own light (over dead glass / over the lit glass of the next build), its picture on the floor
+  glass: 0.74, glassLit: 0.3, floor: 0.46,          // how bright: the window's own light (over dead glass / over the lit glass of the next build), its picture on the floor
   rx: 285, rz: 190, dz: 235,                         // the picture on the floor: half sizes, how far before the wall its middle lies
   // the shafts and what a body wears in them: [where across the picture -1..1, half width, colour]
-  shaft: [[-0.8, 46, [0.95, 0.16, 0.2]], [-0.36, 40, [1.15, 0.5, 0.16]], [0.04, 54, [1.2, 0.76, 0.34]], [0.44, 38, [1.0, 0.26, 0.24]], [0.84, 44, [0.24, 0.4, 1.15]]], shaftA: 0.17,
+  shaft: [[-0.8, 46, [0.95, 0.16, 0.2]], [-0.36, 40, [1.15, 0.5, 0.16]], [0.04, 54, [1.2, 0.76, 0.34]], [0.44, 38, [1.0, 0.26, 0.24]], [0.84, 44, [0.24, 0.4, 1.15]]], shaftA: 0.3,
   body: [[-150, [1.0, 0.24, 0.3], 0.95], [10, [1.0, 0.7, 0.32], 0.9], [165, [0.34, 0.46, 1.0], 0.95]], bodyR: 250,
   room: [0.5, 0.2, 0.19],                            // what the window adds to the room's own light (its middle third)
 };
@@ -71,7 +71,7 @@ export class RoseLight {
   }
   /** colours of this moment. The window opens from the heart; the floor's picture comes down from the wall */
   _ink() {
-    const u = this.buf, f = this.f32, a = this._open(), d = this._down(), full = this.t >= 60, br = full ? 1 : 1 + 0.45 * sm((this.t - 0.6) / 1.1) * (1 - sm((this.t - 2.2) / 2.2)), g = (this.baked ? ROSE.glassLit : ROSE.glass) * br, fl = ROSE.floor * (0.7 + 0.3 * br); let o = 0;
+    const u = this.buf, f = this.f32, a = this._open(), d = this._down(), full = this.t >= 60, br = full ? 1 : 1 + 0.4 * sm((this.t - 0.6) / 1.1) * (1 - sm((this.t - 2.2) / 2.2)), g = (this.baked ? ROSE.glassLit : ROSE.glass) * br, fl = ROSE.floor * (0.7 + 0.3 * br); let o = 0;
     for (let s = 0; s < 2; s++) for (let i = 0; i < VN; i++) {
       const b = o * VERT_BYTES; let k;
       if (s === 0) { const x = (f[o * 7] - this.x) / this.r, y = (f[o * 7 + 1] - this.y) / this.r, q = Math.sqrt(x * x + y * y); k = g * sm((a * 1.5 - q) / 0.5); u[b + 20] = byte(1.1 * k); u[b + 21] = byte(1.0 * k); u[b + 22] = byte(0.92 * k); u[b + 26] = 6; }

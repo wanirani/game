@@ -62,14 +62,14 @@ function reach(S, L) {
 /** may light from (S.qx, S.qz), in the hero's room, fall on it? The same room - or, over a room's edge, nothing solid between */
 function open(S, L) { if (L.sec === null || S.here === null || L.sec === S.here) return true; reach(S, L); return S.clearLine(S.qx, S.qz, S._pt.x, S._pt.z, S.hero.y + 60); }
 
-/** THE AIM (7.1): the nearest thing that is not lit within TUNE.callAim of him and inside the 120 degrees before him (the stick, else his face; at a stand all round) -> its record | null */
+/** THE AIM (7.1): the nearest thing that is not lit within TUNE.callAim of him and inside the 120 degrees before him (the stick, else his face; at a stand, and within TUNE.callNear = an arm and a step, all round: who stands beside a candle means that candle) -> its record | null */
 export function aimLight(S) {
   const h = S.hero, fx = h.m > 0.15 ? h.ux : h.dirX, fz = h.m > 0.15 ? h.uz : h.dirZ, A = S.lits, all = S.stand !== null; let best = null, bd = TUNE.callAim;
   S.qx = h.x; S.qz = h.z;
   for (let i = 0; i < A.length; i++) {
     const L = A[i]; if (L.lit) continue;
     reach(S, L); const d = S._ld; if (!(d < bd)) continue;
-    if (!all && d > 30 && (S._pt.x - h.x) * fx + (S._pt.z - h.z) * fz < 0.5 * d) continue;
+    if (!all && d > TUNE.callNear && (S._pt.x - h.x) * fx + (S._pt.z - h.z) * fz < 0.5 * d) continue;
     if (!open(S, L)) continue;
     bd = d; best = L;
   }
