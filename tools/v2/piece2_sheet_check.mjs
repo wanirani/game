@@ -234,7 +234,7 @@ const seqSet = new Set(ids.sequences);
 // the fields of the engine's events: docs/v2/DATA_FORMAT.md section 6 and the emits of src/v2/game/index.js; the rules' new ones come from ids.playEvents (one plain object each)
 const EVENT_FIELDS = {
   'area.enter': ['area', 'era'], 'section.enter': ['id', 'from'], 'group.clear': ['group'], 'enemy.kill': ['enemy'], 'area.clear': ['area'], 'hero.dead': [], 'hero.respawn': [],
-  trigger: ['id', 'event', 'data'], interact: ['id', 'kind', 'event', 'data'], talk: ['id', 'talk'], 'boss.phase': ['boss', 'phase'], 'bell.echo': [], 'bell.held': [], 'card.closed': ['id'],
+  trigger: ['id', 'event', 'data'], interact: ['id', 'kind', 'event', 'data'], talk: ['id', 'talk'], 'boss.phase': ['boss', 'phase'], 'bell.echo': ['r'], 'card.closed': ['id'],
 };
 const beat81 = new Map();
 for (const l of section('8.', '9.').split('\n')) { const c = cellsOf(l); if (c.length >= 8 && /^\d+$/.test(c[0])) { const id = ticks(c[1])[0]; if (id) beat81.set(id, { n: +c[0], min: c[2], on: c[3], where: c[4], what: c[6] }); } }
@@ -269,6 +269,7 @@ for (const l of section('8.', '9.').split('\n')) { const c = cellsOf(l); if (c.l
     for (const c of ticks(r.on)) { const f = c.replace(/^!/, ''); if (/^done:/.test(f) && !seqSet.has(f.slice(5)) && !liveEvents.has(f.slice(5))) bad.push(`${id}: condition "${c}" names an unknown sequence`); if (/^area:/.test(f) && !ids.areas[f.slice(5)] && !(f.slice(5) in liveAreas)) bad.push(`${id}: condition "${c}" names an unknown area`); }
     if (on === 'area.enter' && /\b(big|anchor|chapel) bell\b|the side altar/.test(r.where)) bad.push(`${id}: staged at "${r.where}" but started by area.enter — he may stand anywhere (use section.enter)`);
     const cross = r.what.search(/`(gotoArea|bellCross)\b/); if (cross >= 0 && /[;,]\s*(save|objective|toast|banner|`)/.test(r.what.slice(cross).replace(/^`[^`]*`/, ''))) bad.push(`${id}: steps after the area change ("${r.what.slice(cross)}")`);
+    if (/^play\.light(Count|Clear)$/.test(on) && /'chapel'/.test(head) && !/`lantern_found`/.test(r.on)) bad.push(`${id}: the chapel's candles count only once \`lantern_found\` is set — else the chapel ends without the lantern`);
     if (/\bsave; ./.test(r.what)) bad.push(`${id}: "save" is not its last step`);
   }
   numbers.sort((a, b) => a - b); if (numbers.some((n, i) => n !== i + 1)) bad.push('the rows of 8.1 are not numbered 1 … n once each');
@@ -409,6 +410,19 @@ const MAPX = await imp('src/v2/data/map.js');
   const hangul = (plain.match(/[가-힣]/g) ?? []).length; if (hangul > 2400) bad.push(`${hangul} syllables: more than three minutes`);
   if (/약 ?90분/.test(plain)) bad.push('it still promises 90 minutes');
   line(!bad.length, `owner page: ${hangul} syllables (three minutes = 2,400), no English`, bad);
+}
+
+// ───────────────────────── 5i. every finding of the readers has an answer ─────────────────────────
+{
+  const bad = [], logs = path.join(ROOT, 'tools/v2/workflows/piece2/logs'), s14 = md.slice(md.search(/^## 14\./m)), rows = new Map(), tally = { yes: 0, part: 0, no: 0 };
+  for (const l of s14.split('\n')) { const c = cellsOf(l); if (c.length !== 3 || !/^(S-[A-F]|B|P)\d*$/.test(c[0])) continue; const v = c[2].match(/^(yes|part|no)\b/)?.[1]; if (rows.has(c[0])) bad.push(`${c[0]} twice`); rows.set(c[0], v); if (!v) bad.push(`${c[0]}: the answer starts with yes, part or no`); else tally[v]++; if (v && v !== 'yes' && c[2].length < 12) bad.push(`${c[0]}: "${v}" without a reason`); }
+  const want = [];
+  const read = (f) => fs.existsSync(path.join(logs, f)) ? fs.readFileSync(path.join(logs, f), 'utf8') : '';
+  let sec = ''; for (const l of read('read_story.md').split('\n')) { const h = l.match(/^## ([A-G])\./); if (h) { sec = h[1]; if ('DEF'.includes(sec)) want.push('S-' + sec); } const n = l.match(/^(\d+)\. /); if (n && 'ABC'.includes(sec) && sec) want.push(`S-${sec}${n[1]}`); }
+  const plain = (f, k, from, to) => { const t = read(f); const cut = t.slice(Math.max(0, t.indexOf(from)), to ? t.indexOf(to) : undefined); for (const m of cut.matchAll(/^(\d+)\. (?:\*\*|O, )/gm)) want.push(k + m[1]); };
+  plain('read_build.md', 'B', '## Findings', '## The 35 corrections'); plain('read_play.md', 'P', '## FINDINGS', '## IS THERE');
+  for (const w of new Set(want)) if (!rows.has(w)) bad.push(`finding ${w} has no answer in section 14`);
+  line(!bad.length, `readers: ${rows.size} answers (${tally.yes} taken in, ${tally.part} in part, ${tally.no} refused) for ${new Set(want).size} findings counted in the logs`, bad);
 }
 
 // ───────────────────────── 6. the Korean pages ─────────────────────────

@@ -487,8 +487,8 @@ export class StageCam {
     const n = this.N1; if (n.k < n.len) this._name(c, s, n);
     if (own && bh > 0) { c.globalCompositeOperation = 'destination-over'; bars(); c.globalCompositeOperation = 'source-over'; }
   }
-  _name(c, s, n) {   // the name of the queen, of a kind of enemy he sees for the first time: low on the left, a thin line under it
-    const Vw = s.viewW, Vh = s.viewH, a = Math.min(1, n.k / 0.28, (n.len - n.k) / 0.3), z = Math.round(Vh * (n.s ? 0.058 : 0.043)), x = Math.round(n.mid ? Vw * 0.5 : Vw * 0.075 + (s.safe?.l ?? 0)), y = Math.round(Vh * (n.mid ? 0.74 : 0.8)); if (a <= 0) return;
+  _name(c, s, n) {   // the name of the queen: low on the left, a thin line under it; of a kind of enemy he sees for the first time: in the free upper middle (VERIFY3: at 0.74 it lay over the hero's boots)
+    const Vw = s.viewW, Vh = s.viewH, a = Math.min(1, n.k / 0.28, (n.len - n.k) / 0.3), z = Math.round(Vh * (n.s ? 0.058 : 0.043)), x = Math.round(n.mid ? Vw * 0.5 : Vw * 0.075 + (s.safe?.l ?? 0)), y = Math.round(Vh * (n.mid ? 0.25 : 0.8)); if (a <= 0) return;
     c.save(); c.globalAlpha = a; c.textAlign = n.mid ? 'center' : 'left'; c.textBaseline = 'alphabetic'; c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 10;
     c.font = `800 ${z}px ${FONTS.title}`; c.fillStyle = '#f3e9d2'; c.fillText(n.t, x, y); const w = c.measureText(n.t).width;
     const x0 = n.mid ? x - w / 2 - z : x; c.shadowBlur = 0; const g = c.createLinearGradient(x0, 0, x0 + w + z * 2, 0); g.addColorStop(0, n.mid ? 'rgba(214,184,120,0)' : 'rgba(214,184,120,0.95)'); g.addColorStop(0.5, 'rgba(214,184,120,0.9)'); g.addColorStop(1, 'rgba(214,184,120,0)'); c.fillStyle = g; c.fillRect(x0, y + z * 0.28, (w + z * 2) * ease(n.k / 0.5), 1.6);

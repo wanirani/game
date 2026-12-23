@@ -69,7 +69,7 @@ Rules the table must pass (GDD line 343; the check enforces them on **both** clo
 ### 2.1 How the table passes
 
 - *The story clock:* the longest stretch without a fight is 5.0 minutes — the ending (205–210), which is the piece's rest.
-- *The hand clock:* the check adds the last column up and prints the sums. It is **reckoned**: talk at four seconds a page, fights at the aims of §5.5, walking by the sizes of §4. Whoever builds a row replaces its numbers with the bot's (`chapter_audit --chapter 4` writes the seconds of each beat). Falls, wandering and reading slowly come on top: hence "under an hour" for a first player, never "90 minutes". If the owner wants it longer, length comes from another room or another fight, never from walking or text (his own words: 「light and brisk」).
+- *The hand clock:* the check adds the last column up and prints the sums. It is **reckoned**: talk at four seconds a page, fights at the aims of §5.5, walking by the sizes of §4. Whoever builds a row replaces its numbers with the bot's (`chapter_audit --chapter 4` writes the seconds of each beat). Falls, wandering and reading slowly come on top: hence "under an hour" for a first player, never "90 minutes". If the owner wants it longer, length comes from another room or another fight, never from walking or text (he asked for light and brisk play).
 - *1697 is quiet nowhere for long, and the house is still whole.* "Whole" means intact, lit and lived in — not safe. The four dangers of 1697 all come **from outside the house's own life** and break nothing: plague dead on the bridge and at the gate; the last four of the sick room, who died this evening and rose (the sisters cannot strike those they nursed); the red moon's bats at the open shutters; one mirror maid out of the glass the moment it is opened. No sister falls, no wall breaks, no fire. **Nobody sick is left behind:** the four were the last, and that is why the seven are free to go.
 - *Each ground fight of 1697 is its own problem* though the enemy is the same slow corpse: the street = two behind him (roll); the bridge = a line (the long lash); the gate = the hand bell's daze (strike the front row while it stands); the sick room = a doorway he holds. If work is short the street falls first.
 - *Nine new things, each taught where it is first needed and in peace, never two in one fight:* N1 the tempering · N2 thorns at a stand · N3 reading a mirror · N4 lighting a mirror (a maid behind the glass, nobody attacks) · N5 candle and wind · N6 playing Sera (first candle without an enemy) · N7 the stopped place · N8 the anchor bell · N9 the inn night. **Not counted, and why:** the ghost nun and the maid at the well are met with the 1.2 s first look and known answers; hanging, closing, setting in and propping are chapter 1's verbs.
@@ -271,6 +271,7 @@ GDD §4 ②, line 164: that night the mirror room's shutters are propped with a 
 - The light acts on what it covers: **ghosts** are shown and held · a **candle** catches · a **thorn** hedge shrinks and its box goes off · a **mirror** turns to plain silver and refuses the maids and the bride · **fog** opens for the light's stay (in the contract, placed nowhere).
 - **A burning candle keeps a circle of r 130** in which ghosts are seen and can be struck. The seven candles are the fight, not an errand beside it.
 - **Wind** (tonight's chapel). *Hard* draughts `draught_n` (over `c1`–`c4`) and `draught_s` (over `c4`–`c7`) blow while that night's shutter was left open: 1.2 s every 6 s, they put a candle out even under a light. *The soft draught* `draught_rose` (`c5`, `c6`, `c7`) begins only when four candles burn: petals run over the floor 1 s before each gust; it **bends** a flame. A candle in it burns **15 s after her light has left it** (leaning and shrinking in the last 4 s), then goes out; **after it has gone out twice it holds**; on 이야기 it never goes out. Proof: seven lit in under 90 s in 20 of 20 seeds, on every difficulty. It cannot be failed for good (rule 9).
+- **Before `lantern_found` no candle holds**, with or without wind: a called light makes one catch, it burns 15 s and goes out. Otherwise he could light all seven between crossing 6 and the case and the chapel would be over without Agnes's lantern. They hold only when they are lit from her flame: that is what the lantern is for.
 - **A struck thorn hedge** flinches and closes again in 0.6 s: the whip is not the way.
 - **Stopped figures**: solid, radius 20, never locked on, never hurt; the echo frees those within `echoR` 260, nearest first, 0.25 s apart.
 
@@ -369,7 +370,7 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 | 52 | `ev4_case_now` | 180.5 | `interact` `{ event: 'chapel.case' }` · `era:now`, `lantern_left`, `!lantern_found` | the side altar | Sera, the hunter | she lifts the burning lantern out; gives `agnes_lantern`, `prayer_first`; then, after the talk, **`playAs sera`** (banner `play_sera`); lesson `sera_light`; objective `sera_candles` (without the swap `kael_candles`); save | `lantern_found` |
 | 53 | `ev4_candles_1` | 181 | `play.lightCount` `{ group: 'chapel', n: 1 }` · `lantern_found` · once | the chapel | — | wakes `chapel_weep_1`; lesson `sera_staff` when the first nun is seen | — |
 | 54 | `ev4_candles_4` | 184.5 | `play.lightCount` `{ group: 'chapel', n: 4 }` · `lantern_found` · once | the chapel | — | the soft draught begins; 3 s after its first gust wakes `chapel_weep_2` | — |
-| 55 | `ev4_candles_lit` | 187 | `play.lightClear` `{ group: 'chapel' }` | the chapel | Sera | *film* `rose_wakes`; toast `candles`; chronicle `seven_candles`; the thorns let the inner door go; **`playAs kael`** (banner `play_kael`); wakes `chapel_door`; save | `candles_lit`, `sera_walked` |
+| 55 | `ev4_candles_lit` | 187 | `play.lightClear` `{ group: 'chapel' }` · `lantern_found` | the chapel | Sera | *film* `rose_wakes`; toast `candles`; chronicle `seven_candles`; the thorns let the inner door go; **`playAs kael`** (banner `play_kael`); wakes `chapel_door`; save | `candles_lit`, `sera_walked` |
 | 56 | `ev4_chapel_door_clear` | 188 | `group.clear` `{ group: 'chapel_door' }` | the west door | — | objective `to_door` | — |
 | 57 | `ev4_stilled_enter` | 189 | `trigger` `{ event: 'stilled.enter' }` · `era:now`, `!stilled_freed` · once | the long-table hall | Sera, the hunter | *film* `stilled_table`; banner `stilled`; lesson `stilled`; objective `wake_stilled` | — |
 | 58 | `ev4_stilled_hit` | 189.5 | `play.stilledHit` · once | the hall | — | toast `stilled_hit` | — |
@@ -634,7 +635,7 @@ What the picture shows is not said by the narrator (`people.js`: 「화면에 �
 세라: 이제 어디서든 부르세요.｜달려갈게요.
 
 [ev4_home]
-마르타: 하하! 저녁상은 네 벌이야.｜수녀님 자리도 놨어!
+마르타: 하하! 오늘은 수저가 네 벌이야.｜수녀님 자리도 놨어!
 
 [ev4_inn_again]
 마르타: 앉아, 앉아!｜수프는 늘 있어, 하하!
@@ -1418,7 +1419,7 @@ The risk: rounds 3 and 5 leave little slack; if a verifier finds more than a rep
 **Owner app 1** (after round 3): from the forge to the last door, 1697 whole; the chapel in its **cut version**; the fallback mirror picture everywhere and **one real one in the corridor for the Fold's measure**. **Owner app 2** (after round 5): everything — Sera played in both places and the real mirror pictures if they passed.
 **The stop rule for Sera.** If after round 4 the hunter's equal run differs, or the kit needs more than `heroes.js`, `moves.js` and three hooks in `sim.js`, or her body fails `body3d_check`: stop. The piece ships with calling only, and SERA-SWAP becomes a repair lane.
 **The cut version, in one place** (built and proven first, always kept). Chapel: Sera stands at `stand_chapel_w` and `stand_chapel_e`; the hunter calls her light onto the candles while the two waves come at him; the seventh candle frees the door; no swap, no `chapel_door` group. Boss: no `bind`. Text: `kael_candles` for `sera_candles`; `sera_light`, `sera_staff`, the banners `play_*`, `sera_last` and `no_bell` are never shown.
-**App size:** the improved app is 26.3 MB; chapter 2 may weigh **10 MB** (reckoned 8.3): models at 1024 pictures (persons 512), second pack 0.8, music 2.0, busts 0.65, sounds 0.3.
+**App size:** the improved app is 26.3 MB; chapter 2 may weigh **10 MB** (reckoned 8.3): models at 1024 pictures (persons 512), second pack 0.8, music 2.0, busts 0.65, sounds 0.3. Room can be won first: `kael`, `sera`, `edmund` and `banshee_queen` ship 2048 pictures although the scene shrinks them to 1024 (reckoned 0.9 MB; check the trial scenes and the speed test, which draw `kael` too), and `web3d_ship.txt` still carries the pictures of the two trial versions.
 **If the box runs short**, in this order: the street corpses of 1697 → Sera's boss stretch → Sera's chapel stretch → the real mirror pictures → the second prop pack → Elsebeth's second model (one model, a colder tint, a drawn crack mask) → Camilla in 3D (her bust and her line from a dark window) → the inn room (the talk over the shot `inn_window`) → the tempering → the sick room. Never left out: the supper in both nights, the lantern that burns, the anchor bell in both nights, Sera joining, the weakness made in 1697, the road bell, a finished chapter-1 save walking on, a green chain.
 
 ---
@@ -1471,17 +1472,131 @@ The risk: rounds 3 and 5 leave little slack; if a verifier finds more than a rep
 
 ---
 
-## 14. What the three readers found, and what was done
+## 14. What the three readers found, and the answer to every finding
 
-Accepted = the sheet is changed. **Settled** where two readers disagreed.
+`yes` = taken in, with the place in this sheet. `part` = taken in with the change named. `no` = refused, with the reason. (The check fails when a finding has no row.)
 
-**Story** (`read_story.md`). Accepted: A1–A15, B1–B11, C2–C10, D 1–10, E, F. In part: C1 (the talk is hers, cut from 25 pages to 14: play 24) · B3 (two still pictures in the glass, the owner's answer on mirrors) · B9 (Camilla's figure in 1697 is a shape behind the voice, no second look) · C3 (Sera keeps two lines about the candles and the door: the goal must be said once).
-Refused: none whole.
+**Story and canon** (`read_story.md`)
 
-**Build** (`read_build.md`). Accepted: 1–10, 12–34, the order of work, the generation table. In part: 11 (the ordinary enemies take the numbers between the two readers; Elsebeth 3,600, not 4,500: below) · 21 (eight scenes, not seven, with names of the story).
-Refused: none whole.
+| # | finding, short | answer |
+|---|---|---|
+| S-A1 | Agnes never corrected the hunter | yes: §5.1, court and inn lines |
+| S-A2 | Sera remembers "before" | yes: the memory is his, §3, `ev4_chapel_changed` |
+| S-A3 | an iron grille that rusts open | yes: an oak door, §3 crossing 4, §4.2 |
+| S-A4 | a rope after a hundred years | yes: the whip through the iron eye, `ev4_anchor_home` |
+| S-A5 | Hadwin I knows the name | yes: he asks, `ev4_order` |
+| S-A6 | Elsebeth does not know him | yes: §5.3, `ev4_bride_intro` |
+| S-A7 | the prayer comes from nowhere | yes: it goes in with the lantern, `ev4_case_past` |
+| S-A8 | "the doors are not locked" | yes: 「안쪽 문만 밤이라 잠갔습니다」 |
+| S-A9 | why not walk with Sera | yes: the path takes one lantern-bearer |
+| S-A10 | the sick are abandoned | yes: the last four died this evening, four names in the stone |
+| S-A11 | the word 「닻」 is never explained | yes, said in the mirror room beside the bell (`ev4_maid_past_clear`), not at the case, which has enough to carry; banner and chronicle changed |
+| S-A12 | "every problem is solved in 1697" is not true | yes: §1 line 5, the owner's page; the third problem is seen through the bars |
+| S-A13 | "no shadow" proves nothing | yes: the soup steams |
+| S-A14 | the seniors struck down without a word | yes: the last folds her hands, `ev4_cloister_clear` |
+| S-A15 | Agnes's body in chapter 1 | yes: §4.4 |
+| S-B1 | the supper of 1697 must be a scene | yes: `ev4_table_past`, film `supper`, his own bowl tonight |
+| S-B2 | the lantern burns, the prayer is heard | yes: crossings 5 and 6, film `flame_waited` |
+| S-B3 | Agnes's side hears the answer | yes: film `anchor_answer`, two still pictures in the glass |
+| S-B4 | the anchor told by the narrator, cut by the knight | yes: new order; the knight goes to the corridor, silent |
+| S-B5 | the covering bell is narrated | yes: a sound |
+| S-B6 | the case of 1697 must not be empty | yes: the summer rose |
+| S-B7 | Elsebeth's reason is not on screen | yes: one page |
+| S-B8 | her entrance | yes: film `bride_mirror` |
+| S-B9 | her end | yes: v1's line, the empty window, the red figure in 1697 |
+| S-B10 | seven candles open a door by magic | yes: thorns grip it, one candle for each sister |
+| S-B11 | leave something after the hall | yes: seven silver cups |
+| S-C1 | the inn talk explains itself | part: her talk, cut from 25 pages to 14 (P24) |
+| S-C2 | the narrator says what is on the picture | yes: 「해설」 speaks twice in the chapter |
+| S-C3 | Sera is a manual | part: her new lines; two about candles and door stay, because the goal must be said once |
+| S-C4 | the stopped table's words | yes |
+| S-C5 | Hadwin's lines | yes |
+| S-C6 | Hadwin I's lines | yes |
+| S-C7 | 「식탁의 길손이시군요」 | yes: replaced |
+| S-C8 | shutters, the road bell | yes |
+| S-C9 | gorge, Edmund | yes |
+| S-C10 | 「빛이 함께하기를」 four times, 「그녀」 | yes: once, and nowhere |
+| S-D | ten film moments | yes: §8.4 (all ten, and eight more) |
+| S-E | three things that must survive | yes: untouched |
+| S-F | what is new, place by place | yes: §4, 8.4–8.7, 10 |
 
-**Play** (`read_play.md`). Accepted: 1–4, 6–25, 27–37. In part: 5 (the hand clock is a column; the aim of 8–9 minutes of fighting is not reached by the written groups: about 7½; more only if the owner wants it longer) · 26 (the opening is trimmed and the tempering is made to be felt, but the forge **stays the first objective**: the owner asked for the tempering at the head) · 24 (its favourite line of the inn is not kept: the story reader is right that it says the theme aloud).
-Refused: none whole.
+**Can it be built** (`read_build.md`)
 
-**Settled.** *Elsebeth's health:* 3,600 with an aim of 105–125 s (play) over 4,500 (build): the owner wants it brisk and the fight has a second half; the meter decides. *Nun and maid:* 64 and 130 between 60 / 110 and 75 / 150; the meter decides. *How long the inn talk is:* 14 pages. *Scene names:* the story reader's eight.
+| # | finding, short | answer |
+|---|---|---|
+| B1 | rule events cannot be matched | yes: one plain object, §10.3, 10.4, `ids.playEvents` |
+| B2 | kneel and knell on the wrong events | yes: `boss.phase` |
+| B3 | a save cut inside a decisive scene | yes: §10.4 `_raiseCleared`, §11.3 |
+| B4 | an older app can erase the save | yes: §10.4 |
+| B5 | nobody owns the changing things | yes: §10.1 b, `ids.parts` |
+| B6 | the card of `r2` is lost | yes: `ch.cards`, §10.4 |
+| B7 | bell scenes started by `area.enter` | yes: `section.enter`, flag `anchor_rung` |
+| B8 | two sequences the runner cannot run | yes: split; `gotoArea` last |
+| B9 | more than three shapes of a finished chapter 1 | yes: shape (d), `ev4_bell_waits` |
+| B10 | the card already closes into play | yes: §10.4, 11.4 |
+| B11 | every number predates the balance | part: nun 64, maid 130 (between the two readers); Elsebeth 3,600 and 105–125 s, not 4,500 and 2–2.5 min: the owner wants it brisk; the meter decides |
+| B12 | calling and growth are not in the rules | yes: §10.3 |
+| B13 | any boss is taken for the queen | yes: §10.4 |
+| B14 | the stage camera | part: all of it, but the hundred years get a picture at four bells (P14), not only at the anchor |
+| B15 | the chapel's light | yes: §4.2, 10.4 |
+| B16 | bodies for the seven | yes: §5.6 |
+| B17 | the world's sounds | yes: §8.6 |
+| B18 | the map needs rows | yes: `ids.screens.map`, `ids.goals` |
+| B19 | chronicle and item fields | yes, and checked |
+| B20 | lessons cannot be finished | part: all of it; `knell2`, `anchor`, `play_sera` are gone (P11) |
+| B21 | no room in 장면 고르기 | part: a second page; eight scenes with the story reader's names, not seven |
+| B22 | section numbers taken | yes, and checked |
+| B23 | lists that refuse the new names | yes: §10.1, `ids.standIns` |
+| B24 | the mirror pictures | yes: §10.4 |
+| B25 | the second hero | yes: §10.4 |
+| B26 | two looks as two models, memory | yes: §10.4; the youngest sister's own body is one small model more (P22), inside the same 110 MB |
+| B27 | triangles | yes: aim 60,000, never over 65,000 |
+| B28 | app size | yes: §12 |
+| B29 | two ship lists | yes: §12 |
+| B30 | old proof numbers, missing tools | yes: §10.3, 12 |
+| B31 | flags | yes: `ev4_prop_again` clears `prop_wood` |
+| B32 | "or" in a condition | yes: `ifAny` |
+| B33 | the check passes all of this | yes: nine new lines in the check |
+| B34 | the owner's page | yes: rewritten |
+
+**Play, pace, feel, look** (`read_play.md`)
+
+| # | finding, short | answer |
+|---|---|---|
+| P1 | the lantern cannot be aimed at a mirror | yes: §7.1 |
+| P2 | numbers from before BALANCE | part: Elsebeth as asked; nun 64 and maid 130, between the two readers |
+| P3 | the candles as a game of luck | yes: §7.1 wind |
+| P4 | the prop is no puzzle | yes: seen first through the bars; the card describes |
+| P5 | the minute table measures nothing | part: the hand clock is a column and is checked; fighting comes to about 7 minutes, not 8–9: more needs another room, which is a question to the owner |
+| P6 | groups too small | yes: §5.5 |
+| P7 | the same corpse four times | yes: §2.1, 5.5 |
+| P8 | the first new enemy comes late | yes: the maid at the well |
+| P9 | the nun asks nothing new | yes: the veil |
+| P10 | two lessons under pressure | yes: §8.1 rows 37–38, 52–54 |
+| P11 | a tip with two buttons | yes: `sera_light`, `sera_staff` |
+| P12 | Sera helpless between two domes | yes: candle circles |
+| P13 | the wood branch is a walk | yes: `bell_chapel` beside the altar, the dead stay down |
+| P14 | four crossings look alike | yes: §3, 8.4 |
+| P15 | crossings 3 and 4 leave nothing | yes: the four names |
+| P16 | waltz marks too short | yes: §6 |
+| P17 | the lantern should break her | yes: §6; her fourth call is the notice `bride_aged` instead of 「넷!」 |
+| P18 | the splendid moment of light | yes: §6, 10.6 |
+| P19 | red on red | yes: black and bone-white floor |
+| P20 | reads at 80 pixels | yes: §5.5 |
+| P21 | chapter 1's stone with roses | yes: §4 |
+| P22 | six sisters with one face | yes: `nun`, `nun_young` |
+| P23 | the request file is lost | yes: `docs/v2/piece2/gen_requests.json` |
+| P24 | the end is 38 pages | part: the inn is 14 pages; its line 「기도는 뒤에 올 사람한테…」 is not kept, it says the theme aloud (S-C1) |
+| P25 | five errands from one mouth | yes: three speakers' beats, the prop is no request |
+| P26 | the opening delays | part: trimmed and made to be felt; the forge stays the first objective, the owner asked for the tempering at the head |
+| P27 | what the whip meets | yes: §10.7 |
+| P28 | whip against whip | yes: §6 `lash` |
+| P29 | the bind takes the end away | yes: §6 |
+| P30 | the elite in half a screen | yes: one screen |
+| P31 | budgets are old | yes: §10.1 |
+| P32 | where can he stop | part: map goals and travel bells as asked; the scenes carry the story reader's names |
+| P33 | a way to be lost | yes: `ev4_ring_line`, the pit's edge |
+| P34 | falls at the bride | yes: §6 |
+| P35 | the sound of the house | yes: §8.6 |
+| P36 | Sera passes the hero's measure | yes: §7.3 |
+| P37 | smaller things | yes: the notice within 1 s, at most 7 figures, the bread joke kept |

@@ -201,8 +201,8 @@ Object.assign(PROPS, {
     G.box('timber', x - 5 * s, y + 14 * s, z - 5 * s, x + 5 * s, y + h * 0.93, z + 5 * s, { faces: 'FLRT', vary: 0.2 });
     G.box('metal', x - 6 * s, y + h * 0.5, z - 6 * s, x + 6 * s, y + h * 0.53, z + 6 * s, { faces: 'FLR', vary: 0, k: 0.8 });
     const I = { vary: 0, k: 0.75, keep: true };
-    G.tube('metal', [x, y + h * 0.88, z], [ax, y + h * 0.9, z], 2.4 * s, 2.4 * s, 4, I); G.tube('metal', [x, y + h * 0.74, z], [x + (ax - x) * 0.7, y + h * 0.89, z], 2 * s, 2 * s, 4, I);
-    G.tube('metal', [ax, y + h * 0.9, z], [ax, ly + lh + 8 * s, z], 1.6 * s, 1.6 * s, 4, I);
+    { const e = ax + Math.sign(ax - x) * 6 * s; G.box('timber', Math.min(x, e), y + h * 0.872, z - 3.4 * s, Math.max(x, e), y + h * 0.915, z + 3.4 * s, { faces: 'FLRTB', vary: 0.12, k: 1.15 }); } G.tube('timber', [x, y + h * 0.72, z], [x + (ax - x) * 0.7, y + h * 0.88, z], 2.6 * s, 2.6 * s, 6, { vary: 0.1, keep: true, k: 1.1 });   // VERIFY3: the arm is of the post's own wood and as thick as one (two black wires on a dark street: the lamps of 1697 seemed to float beside their posts)
+    G.tube('metal', [ax, y + h * 0.88, z], [ax, ly + lh + 8 * s, z], 1.9 * s, 1.9 * s, 5, { ...I, k: 1.2 });
     const w = 8 * s;
     G.box('white', ax - w, ly, z - w, ax + w, ly + lh, z + w, lit ? { faces: 'FLR', emis: 1.5, tint: c, fog: 0.5 } : { faces: 'FLR', tint: [0.2, 0.22, 0.26], vary: 0 });
     for (const dx of [-1, 1]) G.box('metal', ax + dx * w - 1.3, ly - 2, z - w - 1.3, ax + dx * w + 1.3, ly + lh + 1, z - w + 1.3, { faces: 'FLR', vary: 0, k: 0.7 });

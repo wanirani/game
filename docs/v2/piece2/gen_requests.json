@@ -2,8 +2,8 @@
  "piece": 2,
  "written": "2026-12-23, by the revision of docs/v2/PIECE2.md; nothing has been generated and nothing spent",
  "cap": 360,
- "sum": 315.0,
- "redo_allowance": 30,
+ "sum": 330.0,
+ "redo_allowance": 45,
  "without_redo": 285.0,
  "by_batch": {
   "1": 114,
