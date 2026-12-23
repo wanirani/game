@@ -120,7 +120,7 @@ export class Ambience {
     if (m) {
       if (m.x) k *= lerpAt(m.x, h.x);
       if (m.z) { const [z0, k0, z1, k1] = m.z, u = clamp((h.z - z0) / (z1 - z0), 0, 1); k *= k0 + (k1 - k0) * u * u; }
-      if (m.song && (this.sung || h.z > (this.def.hall ?? 1e9) - 120)) k = 0;   // her far song stops where she is, and for good once she is sent
+      if (m.song && (this.sung || this.awake || h.z > (this.def.hall ?? 1e9) - 120)) k = 0;   // her far song stops where she is, and for good once she is sent
     }
     return k * this.hall;
   }
@@ -142,13 +142,13 @@ export class Ambience {
     const E = sc.sim?.enemies ?? []; let act = 0, elite = false, queen = null, kneel = false;
     for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead') continue; if (e.def.boss) { queen = e; if (e.kneel > 0) kneel = true; } if (e.active && !e.buried && !e.fleeHold) { act++; if (e.def.elite || e.def.boss) elite = true; } }
     const modal = sc.hud?.modal ?? null, ph = cx && cx.on ? cx.phase : '';
-    const mode = !sc.ready || !h ? (ph === 'passage' || ph === 'ring' ? 'passage' : 'away') : modal === 'pause' ? 'pause' : modal === 'end' ? 'away' : ph === 'passage' ? 'passage' : sc.fadeTo > 0 && !cx?.on ? 'away' : this.bellT > 0 ? 'bell' : kneel ? 'kneel' : modal === 'dialog' ? 'dialog' : act >= 4 || elite ? 'fight' : 'walk';
+    const mode = !sc.ready || !h ? (ph === 'passage' || ph === 'ring' ? 'passage' : 'away') : modal === 'pause' ? 'pause' : modal === 'end' ? 'away' : ph === 'passage' ? 'passage' : sc.fadeTo > 0 && !cx?.on ? 'away' : kneel ? 'kneel' : this.bellT > 0 ? 'bell' : modal === 'dialog' ? 'dialog' : act >= 4 || elite ? 'fight' : 'walk';
     if (mode !== this.mode) {
       const L = LEVELS[mode], up = mode === 'walk' && this.mode === 'fight' ? 2.2 : mode === 'bell' ? 0.03 : mode === 'fight' ? 0.7 : ph === 'reveal' ? 0.55 : 0.3; this.mode = mode;
       this.out.gain.cancelScheduledValues(t); this.out.gain.setTargetAtTime(L.b, t, up);
       for (const g of [this.eng.musicIn, this.eng.musicRev]) if (g) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(L.m, t, up); }
     }
-    this.sung = !!sc._flagFn?.('queen_sent');
+    this.sung = !!sc._flagFn?.('queen_sent'); this.awake = !!queen && queen.active && !queen.fleeHold;
     this._music(sc, d, mode, queen, ph);
     if (!this.area || !this.def || !h || !sc.ready) { this._sweep(t); return; }
     if (this.q.length) this._fetch(); this._beds();

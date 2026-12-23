@@ -351,3 +351,8 @@ Sound names the script asks for: `bell.toll` (opening) · `bell.crack`. Music id
 - Outputs: `/tmp/claude-0/v2/story/transcript.txt` (route A) · `transcript_bridge.txt` (route B) · `script_owner.md` · `font_new_chars.txt` · `report.json`.
 - Numbers: 25 people · 73 dialogue sets · 75 sequences (27 wait for the bell tower / ossuary / one hook, 4 bridges) · 11 items · 22 objectives · 13 chronicle entries (8 written or filled in the first release, 5 blanks stay open) · 43 flags · 24 tutorial prompts.
 - Font cost when the folder moves under `src/`: 11 new Hangul syllables (`넜닭댓둡딨밧뵌샌앓칩켠`), no other new characters.
+
+## 14. The map and the bell letters — `MAP`, `LETTERS` (`src/v2/data/map.js`, 2026-12-23)
+
+`MAP.rings` the reach of the bells · `areas` area without its night → place · `places[]` `{ id, name, x, y, art, open?, seen: { now, past }, ring?, far? }` (conditions as everywhere; `far` = named, never entered in this chapter) · `roads[]` pairs · `bells[]` `{ id, name, place, spot (interact id), spawn, awake, post?, mine?, reach? }` · `goals` objective → `[place, era, bell?]`. **Every objective needs a goal**: `story_check` fails without one.
+`LETTERS[]` `{ id, title, text }`. Step `['letter', id]` gives one: `state.seen['letter:' + id] = 1` (inside the old save shape) and `api.letter?.(id)` shows the card.

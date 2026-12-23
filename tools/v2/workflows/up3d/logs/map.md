@@ -3,3 +3,4 @@
 - 01:51 map data (src/v2/data/map.js), strings, model map()/travel()/letters(); story_check 0/0, fonts ok
 - 01:56 mapview.js + wiring (index, cards map button, pause row, icons map/letter), host travel, step letter; now checks
 02:12 banner / objective rule in hud.js (keepOff + placeBanner: banner takes the free place nearest its own; prompts drawn over the band; objective, section and guide on a soft dark ground; banner fades while a choice is asked). screens_check places fold_open 8 ok 0 failed. Map drawing redone (ridges, crowns, fields, reeds, compass, ring words, bats/birds); phone2 map 12 ok.
+02:20 docs: UI_API 10.8/10.11, DATA_FORMAT 14, STORY_SCRIPT regenerated; the pin on the map is now his candle; white drops off the sheet; sluice label kept inside on phone2.

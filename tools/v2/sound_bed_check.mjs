@@ -38,7 +38,7 @@ const port = 9700 + Math.floor(Math.random() * 200), srv = await start(port), er
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext({ ...contextOptions('fold_open') }), page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 200))); page.on('console', (m) => { if (/ambience:/.test(m.text())) errors.push(m.text().slice(0, 300)); });
-await page.addInitScript((sv) => { window.__BN_AUDIO_CODECS = ['m4a']; if (sv) try { localStorage.setItem('bn.v2.save', sv); } catch { /* no storage */ } }, opt('save', '') ? fs.readFileSync(opt('save', ''), 'utf8') : '');
+await page.addInitScript((sv) => { window.__BN_AUDIO_CODECS = ['m4a']; if (sv) try { localStorage.setItem('bn.v2.save', sv); } catch { /* no storage */ } }, opt('save', '') ? JSON.stringify(((f) => f.save ?? f)(JSON.parse(fs.readFileSync(opt('save', ''), 'utf8')))) : '');
 await page.route(/\/assets\/(audio|v2\/audio)\/.+\.m4a(\?.*)?$/, (r) => { const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname)); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ status: 200, contentType: 'audio/wav', body: m4aToWav(f).wav }); });
 await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=0.4`);
 await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 180000 });
