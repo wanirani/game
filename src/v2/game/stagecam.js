@@ -543,8 +543,8 @@ export class StageCam {
     const body = (x, y, z) => { const w = (x - T[0]) * T[3] + (y - T[1]) * T[4] + (z - T[2]) * T[5]; if (w > wS - 20 || w < 24) return 0; const s = ((x - T[0]) * T[5] - (z - T[2]) * T[3]) / fl / w, r = 15 / wS + 19 / w; return clamp(1.25 - Math.abs(s - sS) / r, 0, 1); };
     // (and nobody is cut in two by the edge of the picture)
     const edge = (x, y, z) => { const w = (x - T[0]) * T[3] + (y - T[1]) * T[4] + (z - T[2]) * T[5]; if (w < 40 || w > 520) return 0; const s = Math.abs((x - T[0]) * T[5] - (z - T[2]) * T[3]) / fl * this.F / w - this.Vw / 2; return clamp(1.2 - Math.abs(s + 4) * w / this.F / 17, 0, 1) * Math.min(1, 170 / w); };
-    const eL = over ? this.L : null; let o = 0, g = 0; if (S.k !== 'hero' && !this.seat.on) { o = body(h.x, h.y + 60, h.z); if (eL === null || eL.k !== 'hero') g = edge(h.x, h.y + 60, h.z); }
-    for (let i = 0; i < P.length; i++) { const q = P[i]; if (q.on && q !== S.p && Math.abs(q.x - S.x) + Math.abs(q.z - S.z) < 700) { o = Math.max(o, body(q.x, (q.y ?? S.y) + 60, q.z)); if (eL === null || eL.p !== q) g += edge(q.x, (q.y ?? S.y) + 60, q.z); } }
+    const eL = over ? this.L : null; let o = 0, g = 0; if (S.k !== 'hero' && !this.seat.on) { o = body(h.x, h.y + 60, h.z); g = edge(h.x, h.y + 60, h.z) * (eL !== null && eL.k === 'hero' ? 0.6 : 1); }
+    for (let i = 0; i < P.length; i++) { const q = P[i]; if (q.on && q !== S.p && Math.abs(q.x - S.x) + Math.abs(q.z - S.z) < 700) { o = Math.max(o, body(q.x, (q.y ?? S.y) + 60, q.z)); g += edge(q.x, (q.y ?? S.y) + 60, q.z) * (eL !== null && eL.p === q ? 0.6 : 1); } }
     p += o * 190 + Math.min(1.5, g) * 26; let ax = S.a3?.dx ?? 0, az = S.a3?.dz ?? 0; if (this.L !== null) { ax = this.L.x - S.x; az = this.L.z - S.z; } const al = Math.sqrt(ax * ax + az * az) || 1, t = -(ax * T[3] + az * T[5]) / al / fl; return p + Math.max(0, -0.12 - t) * 90;
   }
   /** what stands in the way of this place: 1e4 = it cannot be, else a small cost */

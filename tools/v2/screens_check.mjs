@@ -166,6 +166,8 @@ if (PAGE_PARTS.some(want)) {
     F.btn = (id) => { const b = F.M().pad?.buttons?.find((q) => q.id === id); return b ? [b.cx, b.cy] : null; };
     /** the pause button, then a row of the panel by id - all by touch */
     // (a still takes seconds of real time: the pad's watchdog has taken the pad off meanwhile - two game ticks bring it back, as on a device where the game never stops ticking)
+    /** MEND2: the book opens at the newest entry: draw its page down to the first one, so every row has been on screen */
+    F.readUp = () => { const c = window.__game.canvasRect, x = c.x + c.w * 0.3; for (let k = 0; k < 24 && (F.M().screen?.scroll ?? 0) > 0; k++) { F.fire('pointerdown', 53, x, c.y + c.h * 0.4); F.tick(2, false); F.fire('pointermove', 53, x, c.y + c.h * 0.6); F.tick(2, false); F.fire('pointermove', 53, x, c.y + c.h * 0.8); F.tick(6, false); F.fire('pointerup', 53, x, c.y + c.h * 0.8); F.tick(80); } };
     F.openPause = () => { F.tick(2, false); const p = F.pauseBtn(); if (!p) return false; F.tapCss(p[0], p[1]); F.tick(4); return sc.hud.modal === 'pause' && !!F.M().pause; };
     F.pauseRow = (id) => { const m = F.M().pause; if (!m) return false; const i = m.ids.indexOf(id); if (i < 0) return false; F.tapRect(m.rows[i]); F.tick(3); return true; };
     F.closeBtn = () => { const m = F.M().screen; if (!m) return false; F.tapRect(m.close); F.tick(2); return true; };
@@ -254,7 +256,7 @@ if (PAGE_PARTS.some(want)) {
           ok(`${DEV}: touches where the attack button and the stick would be go nowhere (no press, no stick, the hero as he was)`, ft.screen === 'chronicle' && ft.h1.x === ft.h0.x && ft.h1.move === null && ft.h1.buf === '' && ft.h1.inp === '' && !ft.atk && !(ft.stick > 0), JSON.stringify({ move: ft.h1.move, buf: ft.h1.buf, stick: ft.stick }));
           // new rows glow until they have been on screen
           const gl = await ev(() => { const F = window.__F, c = window.__game.canvasRect; F.tick(70);   // MEND2: the book opens at the newest entry; the older ones are read by drawing the page down
-            for (let k = 0; k < 8 && F.M().screen.scroll > 0; k++) { F.fire('pointerdown', 53, c.x + c.w * 0.3, c.y + c.h * 0.4); F.tick(2, false); F.fire('pointermove', 53, c.x + c.w * 0.3, c.y + c.h * 0.6); F.tick(2, false); F.fire('pointermove', 53, c.x + c.w * 0.3, c.y + c.h * 0.8); F.tick(6, false); F.fire('pointerup', 53, c.x + c.w * 0.3, c.y + c.h * 0.8); F.tick(80); }
+            F.readUp();
             return { rows: F.M().screen.rows.filter((r) => r.kind !== 'blank').map((r) => r.isNew), model: F.model() }; });
           ok(`${DEV}: a new entry stops glowing once it has been on screen (0.8 s), and is marked read`, gl.rows.every((x) => x === false) && gl.model.unread === 0 && gl.model.out.read.length >= 3, `read ${gl.model.out.read.join(' ')}`);
           // close: by the button, back to the panel; the closing tap swings nothing
@@ -453,7 +455,7 @@ if (PAGE_PARTS.some(want)) {
 
         // ───────────── a save and load, a crossing and a fall with the screens' state ─────────────
         if (want('persist')) {
-          const p0 = await ev(() => { const F = window.__F, sc = window.__v2.scene; const a = F.openPause(), b = F.pauseRow('chronicle'), c = sc.hud.screen; F.tick(70); F.closeBtn(); F.tick(8); F.pauseRow('resume'); F.tick(6); const ok = sc.host.saveNow('test'); const o = JSON.parse(localStorage.getItem('bn.v2.save')); return { ok, dbg: [a, b, c, sc.hud.modal, F.pauseBtn()], scr: o.scr, coins: o.coins, why: o.why, model: F.model() }; });
+          const p0 = await ev(() => { const F = window.__F, sc = window.__v2.scene; const a = F.openPause(), b = F.pauseRow('chronicle'), c = sc.hud.screen; F.tick(70); F.readUp(); F.closeBtn(); F.tick(8); F.pauseRow('resume'); F.tick(6); const ok = sc.host.saveNow('test'); const o = JSON.parse(localStorage.getItem('bn.v2.save')); return { ok, dbg: [a, b, c, sc.hud.modal, F.pauseBtn()], scr: o.scr, coins: o.coins, why: o.why, model: F.model() }; });
           ok(`${DEV}: the save keeps what the screens remember (save.scr: read rows, the chip, the draughts, the guide candle) and the silver`, p0.ok && p0.scr && p0.scr.dr === 2 && p0.scr.chip === false && p0.scr.read.length === 3 && p0.coins === 33, JSON.stringify(p0.scr) + ' coins ' + p0.coins + ' why ' + p0.why + ' dbg ' + JSON.stringify(p0.dbg));
           await open(undefined);
           const p1 = await ev(() => { const F = window.__F; F.tick(10); const m = F.M(); return { model: F.model(), hero: F.hero(), dr: m.hud.draughts, chip: !!m.cards.chip }; });
@@ -694,7 +696,7 @@ if (PAGE_PARTS.some(want)) {
           sc.hud.closeDialog(); F.tick(4);
           for (let i = 0; i < 30; i++) { const src = real[i % real.length], k = i % 3; R30.push(k === 0 ? { id: 'p' + i, kind: 'pair', era: 'past', title: '묘지 문 열쇠 ' + (i + 1), hint: '', L: { title: '대장간에 맡긴 열쇠', text: '하드윈 1세에게 묘지 문 열쇠를 맡겼다.' }, R: { title: '손자의 서랍', text: '손자 하드윈의 서랍에 은 열쇠와 빈칸 주문서가 있었다.' }, key: 'p' + i, isNew: i < 3 } : k === 1 ? { id: 'l' + i, kind: 'line', era: i % 2 ? 'now' : 'past', title: '넷째 붉은 달 ' + (i + 1), hint: '', L: i % 2 ? null : { title: '넷째 붉은 달', text: '1697년 붉은 달 밤, 에드문트 발크레인이 수녀 일곱과 총잡이 울프람을 데리고 성에 올랐다. 백작은 쓰러졌다. 일행은 돌아오지 못했다.' }, R: i % 2 ? { title: '금 간 종', text: '1797년 붉은 달 밤, 박쥐 떼가 성당의 종에 금을 냈다. 종지기 엘리제와 사냥꾼 한 사람이 금 사이로 떨어졌다.' } : null, key: 'l' + i, isNew: false } : { id: 'b' + i, kind: 'blank', era: 'past', title: '식탁의 빈 의자 ' + (i + 1), hint: '그 밤 주막의 식탁에는 의자가 하나 비어 있었다. 누구의 자리였는지 적혀 있지 않다.', L: null, R: null, key: 'b' + i, isNew: false }); }
           M.book = () => R30; M.touch();
-          F.openPause(); F.pauseRow('chronicle'); F.tick(20);
+          F.openPause(); F.pauseRow('chronicle'); F.tick(20); F.readUp();
           const m0 = F.M().screen, L = m0.list, cx = L.x + L.w * 0.3, cy = L.y + L.h * 0.7, id = 71, c0 = F.toClient(cx, cy);
           F.fire('pointerdown', id, c0[0], c0[1]); F.frames(1);
           const T = []; for (let k = 1; k <= 6; k++) { const c = F.toClient(cx, cy - k * 80); F.fire('pointermove', id, c[0], c[1]); T.push(...F.timed(1)); }

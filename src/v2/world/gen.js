@@ -29,7 +29,11 @@ export function house(o) {
   }
   if (o.burnt) for (const s of wins) if (r() < 0.3) s.lit = o.cold ? 0 : 0.95;   // fire inside (o.cold: the fires are out - same random draws, dark windows)
   if (o.sign) hang.push({ type: 'sign', u: du ?? w / 2, y: 126, w: 78, h: 20, ...(typeof o.sign === 'object' ? o.sign : {}) });
-  if (o.banner) hang.push({ type: 'banner', u: Math.round(w * 0.5 + (du != null && Math.abs(w * 0.5 - du) < 60 ? 90 : 0)), y: 62, len: 88, w: 34, c: o.banner });
+  if (o.banner) {   // MEND 2: a banner hangs on the bare wall between the openings of the ground floor, never before a window or a door; nearest to the middle where there is room
+    const shut = [...doors, ...wins.filter((q) => q.y < 150)].map((q) => [q.u, q.w / 2 + 8]), room = (u) => Math.min(u - 20, w - 20 - u, ...shut.map(([c, hw]) => Math.abs(u - c) - hw), o.sconce ? Math.abs(u - (du ?? w * 0.4) - 62) - 8 : 99);
+    let at = 0, best = -1e9; for (let u = 24; u <= w - 24; u += 2) { const q = Math.min(room(u), 26) * 5 - Math.abs(u - w * 0.5) * 0.12; if (q > best) { best = q; at = u; } }
+    const m = room(at); if (m >= 12) hang.push({ type: 'banner', u: at, y: 62, len: 88, w: Math.min(34, Math.floor(m * 2) - 4), c: o.banner });
+  }
   if (o.sconce) hang.push({ type: 'sconce', u: Math.round((du ?? w * 0.4) + 62), y: 118 });
   if (o.hang) hang.push(...o.hang);   // DETAIL: more wall dressing from the area (soot, washing lines, garlands ... - ENV_KIT 24)
   const tint = o.burnt ? [0.52, 0.46, 0.46] : o.tint ?? [0.96 + 0.08 * r(), 0.95 + 0.06 * r(), 0.94 + 0.1 * r()];

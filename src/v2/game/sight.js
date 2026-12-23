@@ -13,7 +13,7 @@ export class Sight {
     this.rows = H; this.looks = 0; this.ms = 0.5;
   }
   /** the triangles within r of (x, z), up to y1; nothing is done while the talk stays where it was */
-  gather(x, z, y, r = 640) {
+  gather(x, z, y, r = 520) {
     const L = this.sc.glr?.meshList ?? []; if (Math.abs(x - this.x) + Math.abs(z - this.z) < 60 && L.length === this.nMesh && this.n > 0) return;
     this.x = x; this.z = z; this.r = r; this.nMesh = L.length; let n = 0; const x0 = x - r, x1 = x + r, z0 = z - r, z1 = z + r, y1 = y + 420;
     for (let i = 0; i < L.length; i++) {
