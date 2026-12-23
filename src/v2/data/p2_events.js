@@ -374,6 +374,7 @@ export const P2_EVENTS = [
     ['objective', 'to_door'],
   ] },
   /* 57 */ { id: 'ev4_stilled_enter', minute: '189-193', on: 'trigger', match: { event: 'stilled.enter' }, if: ['era:now', '!stilled_freed'], steps: [
+    ['moveHero', [7830, 1120], { face: [8300, 1120], cap: 0 }],   // under the cut: at the door's edge, where the box fires, the post stood before Sera for all her lines (VERIFY5)
     ['camera', 'stilled_table', 7],
     ['camera', null],
     ['banner', 'section', B.stilled.title, B.stilled.sub],
