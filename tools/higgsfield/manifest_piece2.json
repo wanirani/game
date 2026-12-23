@@ -3,9 +3,13 @@
  "server": "059c3459-8a16-4f9a-84d0-008cf204d39d (Higgsfield MCP)",
  "cap_credits": 360,
  "balance_before": 4882.83,
- "credits": 62,
+ "credits": 130,
  "uploads": {
-  "KAEL_APOSE": "4d830e27-c0e1-45ca-8d48-02a32f411e30"
+  "KAEL_APOSE": "4d830e27-c0e1-45ca-8d48-02a32f411e30",
+  "nun_or.glb": "5f67c5e3-e740-4544-86c5-0a0ab208c4c7",
+  "mirror_maid_or.glb": "d8a0fdb9-36b9-427f-93c6-5c16873e1ce2",
+  "elsebeth_or.glb": "cff9cfd1-00c7-4760-883e-97a76ec2d513",
+  "agnes_or.glb": "1bbec183-9217-4f72-ae1f-adbb7f63ce4f"
  },
  "note": "프롬프트는 docs/v2/piece2/gen_requests.json 의 것에서 나이만 어른으로 고쳤다(신부 스물다섯쯤, 막내 수녀 스물쯤, 카밀라 서른쯤, 거울 시녀는 '어른 여자'). 옷은 목까지 닫힌 옷",
  "jobs": [
@@ -176,6 +180,110 @@
    "ref": "design c3f702db",
    "job_id": "bc19dc6e-5dab-44cf-bc59-44eec3b5cc8c",
    "credits": 18
+  },
+  {
+   "char": "nun_young",
+   "step": "model_std",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 12000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "texture_alignment": "original_image"
+   },
+   "ref": "design eef665f5",
+   "job_id": "b8350991-27c4-4549-8468-b40d22b8eb96",
+   "credits": 9
+  },
+  {
+   "char": "elsebeth_old",
+   "step": "model_hd",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 24000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "texture_alignment": "original_image"
+   },
+   "ref": "design a1faa6d2",
+   "job_id": "83f62d95-7530-4529-a0b6-b5777c1ec055",
+   "credits": 18
+  },
+  {
+   "char": "camilla",
+   "step": "model_std",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 14000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "texture_alignment": "original_image"
+   },
+   "ref": "design v2 c17418d8",
+   "job_id": "415e3d88-5292-4837-9533-fe8fae27af36",
+   "credits": 9
+  },
+  {
+   "char": "nun",
+   "step": "rig+clip",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 1.64,
+    "enable_animation": true,
+    "animation_action_id": 32,
+    "animation": "Chair_Sit_Idle_F"
+   },
+   "ref": "nun_or.glb",
+   "job_id": "3c005d96-0a64-4c85-9c75-62a064b37c29",
+   "credits": 8
+  },
+  {
+   "char": "mirror_maid",
+   "step": "rig+clip",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 1.62,
+    "enable_animation": true,
+    "animation_action_id": 137,
+    "animation": "mage_soell_cast_8"
+   },
+   "ref": "mirror_maid_or.glb",
+   "job_id": "105d3a1e-d2e4-4f91-9487-49361e47dbd1",
+   "credits": 8
+  },
+  {
+   "char": "elsebeth",
+   "step": "rig+clip",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 1.72,
+    "enable_animation": true,
+    "animation_action_id": 133,
+    "animation": "mage_soell_cast_4"
+   },
+   "ref": "elsebeth_or.glb",
+   "job_id": "737dd75f-ac3a-4238-9d1d-b958af133e5b",
+   "credits": 8
+  },
+  {
+   "char": "agnes",
+   "step": "rig+clip",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 1.66,
+    "enable_animation": true,
+    "animation_action_id": 274,
+    "animation": "Female_Crouch_Pick_Up_Place_Side"
+   },
+   "ref": "agnes_or.glb",
+   "job_id": "6348724d-149e-4f71-891a-a0530c5179c9",
+   "credits": 8
   }
  ]
 }

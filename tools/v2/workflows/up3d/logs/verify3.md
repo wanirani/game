@@ -13,3 +13,4 @@
 - 04:04 fix 9 (rel2 + game): engine.js a flattened beam's normals (hard edges of the queen's tear), worldrings.js round sparks instead of squares, kit.js spearheads of railings with three faces that sit on their bars; being looked at
 - 04:07 fix 10 (rel2 + game): engine.js a beam fades to its edges in its own space: looked at in the flight film, good (rounds stay as they were). Next: fx_check --quick, game_check v1, smoke, world_check, lessons, owner sheet
 - 04:09 lessons by real touch 7/7 after fix 6; checks running (chain.txt); making the owner's pictures
+- 04:15 owner_final.png and owner_dialogue.png made and looked at; replay of the 1697 street and the tower door with the fixes running
