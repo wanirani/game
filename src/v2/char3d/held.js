@@ -127,17 +127,17 @@ export function thing(cr, name) { const K = of(cr), key = 'thing:' + name; let g
  * a sash of blue wool with the hem's pale stripes round the waist of who wears a jacket over a skirt of another piece (Agnes: the jacket ended torn, the skirt stood open behind like a tub). Its rings lie on the
  * body's own outline at rest, every point hangs on the joints of the nearest point of her cloth (below: the skirt, above: the jacket), so it bends, sits and kneels with her. lo, hi, seam = heights at rest (m)
  */
-const SASH = { agnes: { lo: 0.93, hi: 1.075, seam: 0.985 } };
+const SASH = { agnes: { lo: 0.93, hi: 1.06, seam: 0.985 } };
 export function sash(cr, a3) {
   const A = a3.asset, S = SASH[A.id]; if (S === undefined) return null; const K = of(cr), key = 'sash:' + A.id; let g = K.get(key); if (g !== undefined) return g;
   try {
-    const B = A.model.prims.find((p) => p.joints), P = B.pos, n = P.length / 3, m = 32, TAU = 6.283185, near = []; for (let i = 0; i < n; i++) { const y = P[i * 3 + 1]; if (y > S.lo - 0.3 && y < S.hi + 0.06 && Math.hypot(P[i * 3], P[i * 3 + 2]) < 0.34) near.push(i); }
+    const B = A.model.prims.find((p) => p.joints), P = B.pos, n = P.length / 3, m = 32, TAU = 6.283185, near = [], arm = A.model.skin.names.map((q) => /arm|hand|finger|thumb|shoulder/i.test(q)); for (let i = 0; i < n; i++) { const y = P[i * 3 + 1]; let h = 0; for (let k = 0; k < 4; k++) if (arm[B.joints[i * 4 + k]]) h += B.weights[i * 4 + k]; if (h < 0.02 && y > S.lo - 0.3 && y < S.hi + 0.06 && Math.hypot(P[i * 3], P[i * 3 + 2]) < 0.27) near.push(i); }
     const cz = 0, at = (i) => { const x = P[i * 3], z = P[i * 3 + 2] - cz; return [(Math.atan2(z, x) / TAU + 1) % 1, Math.hypot(x, z), P[i * 3 + 1]]; }, Q = near.map(at);
     const hull = (y0, y1) => { const R = new Float64Array(m); for (const [a, d, y] of Q) if (y > y0 && y < y1) for (let k = -1; k < 2; k++) { const u = (Math.round(a * m) + k + m) % m; R[u] = Math.max(R[u], d * (k ? 0.985 : 1)); } return Array.from(R, (v, i) => (v * 2 + R[(i + 1) % m] + R[(i + m - 1) % m]) / 4); };
     const low = hull(S.lo - 0.06, S.seam + 0.015), top = hull(S.hi - 0.03, S.hi + 0.03);
     const V = [], N = [], U = [], J = [], W = [], I = [], hang = (x, y, z, skirt) => { let b = 0, bd = 9; for (let k = 0; k < near.length; k++) { const i = near[k], py = P[i * 3 + 1]; if (skirt ? py > S.seam + 0.004 : py < S.seam + 0.012) continue; const d = (P[i * 3] - x) ** 2 + (P[i * 3 + 2] - z) ** 2 + 0.6 * (py - y) ** 2; if (d < bd) { bd = d; b = i; } } for (let k = 0; k < 4; k++) { J.push(B.joints[b * 4 + k]); W.push(B.weights[b * 4 + k]); } };
     const put = (x, y, z, nx, ny, nz, v, skirt) => { const l = Math.hypot(nx, ny, nz) || 1; V.push(x, y, z); N.push(nx / l, ny / l, nz / l); U.push((SW.sash * 8 + 4) / 64, 1 - v); hang(x, y, z, skirt); return V.length / 3 - 1; };
-    const ROWS = [[0, -0.012, -0.5], [0, 0.003, -0.3], [0.16, 0.006, 0.25], [0.33, 0.002, -0.25], [0.5, 0.008, 0.25], [0.66, 0.003, -0.25], [0.84, 0.008, 0.2], [1, 0.003, 0.5], [1.02, -0.03, 1]];
+    const ROWS = [[0, -0.012, -0.5], [0, 0.006, -0.3], [0.16, 0.009, 0.25], [0.33, 0.007, -0.25], [0.5, 0.012, 0.25], [0.66, 0.008, -0.25], [0.84, 0.011, 0.2], [1, 0.005, 0.5], [1.02, -0.03, 1]];
     ROWS.forEach(([v, out, ny]) => { for (let i = 0; i <= m; i++) { const a = i / m * TAU, y = S.lo + (S.hi - S.lo) * v + 0.006 * Math.sin(a * 2 + 0.7), k = Math.min(1, Math.max(0, (v - 0.3) / 0.6)), r = low[i % m] * (1 - k) + top[i % m] * k + out + 0.0025 * Math.sin(a * 5 + v * 9); put(Math.cos(a) * r, y, Math.sin(a) * r + cz, Math.cos(a), ny, Math.sin(a), Math.min(0.99, Math.max(0.01, v)), v < 0.55); } });
     for (let q = 0; q < ROWS.length - 1; q++) for (let i = 0; i < m; i++) { const a = q * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; I.push(a, c, b, b, c, d); }
     // the knot, a hand to her left of the middle, and its two ends

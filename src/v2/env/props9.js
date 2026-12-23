@@ -145,10 +145,10 @@ Object.assign(PROPS, {
         const a = (p[0] - mx) / r, b = (p[1] - my) / r, d = a * a + b * b, l = st(-0.98, -0.42, a * 0.8 - b * 0.6 + 0.12 * (1 - d)); let k = 1.02 - 0.2 * d * d; for (const [sx, sy, sr] of sea) k -= 0.27 * Math.max(0, 1 - ((a - sx) ** 2 + (b - sy) ** 2) / (sr * sr));
         return [D0[0] + (C[0] * k - D0[0]) * l, D0[1] + (C[1] * k * (0.9 + 0.1 * k) - D0[1]) * l, D0[2] + (C[2] * k - D0[2]) * l]; };
       // MEND2: no ring of haze round it (its last ring was one flat colour, darker than the painted sky: a disc like a sticker). The disc lies on the painted moon, whose own lit clouds are its glow; the lost side goes over into the colour of that sky; the window's leads run on before it
-      const lead = { emis: red ? [0.2, 0.055, 0.06] : [0.08, 0.12, 0.17], vary: 0, keep: true }, U = 500, V = 738, sl = 0.7206, gap = 98.4;
+      const lead = { emis: red ? [0.46, 0.12, 0.12] : [0.2, 0.28, 0.36], vary: 0, keep: true }, U = 500, V = 738, sl = 0.7206, gap = 98.4;
       if (o.moon) for (const s of [1, -1]) for (let c = (s > 0 ? 249.3 : 436.7) - 6 * gap; c < 1100; c += gap) {   // both families of the painted lattice, cut at the disc
         const at = (v) => [x0 + (c + s * sl * v) / U * w - mx, y0 + (1 - v / V) * h - my], a = at(0), b = at(V), dx = b[0] - a[0], dy = b[1] - a[1], q2 = Math.hypot(dx, dy), ux = dx / q2, uy = dy / q2, t0 = -(a[0] * ux + a[1] * uy), px = a[0] + ux * t0, py = a[1] + uy * t0, e = r * r - px * px - py * py; if (e <= 4) continue;
-        const l = Math.sqrt(e), k = 0.44, X = (t, n1) => [mx + px + ux * t - uy * n1, my + py + uy * t + ux * n1, z - 1.7]; G.quad4('white', X(-l, k), X(l, k), X(l, -k), X(-l, -k), FWD, lead);
+        const l = Math.sqrt(e), k = 0.4, X = (t, n1) => [mx + px + ux * t - uy * n1, my + py + uy * t + ux * n1, z - 1.7]; G.quad4('white', X(-l, k), X(l, k), X(l, -k), X(-l, -k), FWD, lead);
       }
       for (let i = 0; i < n; i++) { for (let j = 0; j < m; j++) { const f = j / m, g = (j + 1) / m; if (j === 0) G.tri('white', [mx, my, z - 1.3], q(i, g, 1.3), q(i + 1, g, 1.3), FWD, { emis: face, vary: 0, keep: true }); else G.quad4('white', q(i, f, 1.3), q(i + 1, f, 1.3), q(i + 1, g, 1.3), q(i, g, 1.3), FWD, { emis: face, vary: 0, keep: true }); } }
     }

@@ -3,3 +3,4 @@
 21:17 item 1 works: asleep_04 and talk_elise_01 stand free of the fence, asleep_06/07/09 free of the bell's leg. stage_check counts bars (behind head/breast/hips/legs).
 21:22 hang_01..03: Edmund stands beside Kael on the terrace (films2 PAGES grave.hang), faces seen; also counts other people in the way, back views, people cut by the edge.
 21:31 temper_home_04 (Kael with the grip), bridge_sign_01, open_04 set by hand; full run of both chapters going (a1).
+21:44 looked at 60 pages of chapter 1 in the new pictures: nobody covered; rook_01 (crate) tuned, over-shoulder edge cuts tuned.

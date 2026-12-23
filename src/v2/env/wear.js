@@ -49,13 +49,15 @@ export function limewash(G, F, mat, w, u, y, wd, h, seed = 1, o = {}) {
   for (let i = 0; i < n; i++) { G.tri(mat, F.pt(u, y, w), P(i, 0.72), P(i + 1, 0.72), F.n, { ...q, mul: [C, M(i), M(i + 1)] }); G.quad4(mat, P(i, 1.12), P(i + 1, 1.12), P(i + 1, 0.72), P(i, 0.72), F.n, { ...q, mul: [ONE, ONE, M(i + 1), M(i)] }); }
 }
 /** a crack running up the face from (u, y): thin dark slivers of the trim sheet's white piece */
-export function crackUp(G, F, w, u0, y0, len, seed = 1, lean = 0) {
-  const n = Math.max(3, Math.round(len / 28)), D = [0.035, 0.035, 0.045], E = [0.36, 0.35, 0.37], q = { vary: 0.2, mul: [D, E, E, D] };   // MEND2: thinner, one side dark, the other a pale broken edge, and now and then it breaks off and starts again beside (it was a flat black marker line)
-  let u = u0, y = y0, wd = 1.5;
+export function crackUp(G, F, w, u0, y0, len, seed = 1, lean = 0, forks = false) {
+  // MEND2: a chain of thin splinters, each wide at its foot and running out to a point, zigzag, narrower the higher; dark at the foot, nearly the wall's own tone at the point (it was one flat black line of even width, like a wire; the same number of triangles)
+  const n = 2 * Math.max(3, Math.round(len / 28)), D = [0.05, 0.045, 0.055], L = [0.2, 0.18, 0.2], q = { vary: 0.1, mul: [D, D, L] };
+  let u = u0, y = y0;
   for (let i = 0; i < n; i++) {
-    const nu = u + (hash(i + seed, u0) - 0.5) * 28 + lean * len / n, ny = y + len / n * (0.7 + 0.6 * hash(seed, i + 2)), nw = wd * 0.8;
-    G.quad4('white', F.pt(u - wd, y, w), F.pt(u + wd, y, w), F.pt(nu + nw, ny, w), F.pt(nu - nw, ny, w), F.n, q);
-    u = nu + (i % 3 === 2 ? (hash(seed, i + 5) - 0.5) * 9 : 0); y = ny; wd = nw;
+    const up = len / n * (0.55 + 0.9 * hash(seed, i + 2)), nu = u + (i % 2 ? -1 : 1) * (2.5 + 9 * hash(i + seed, u0)) * (hash(seed, i * 3 + 1) < 0.2 ? -1 : 1) + lean * up, ny = y + up, wd = (2.3 - 1.5 * i / n) * (0.7 + 0.6 * hash(i, seed + 4));
+    G.tri('white', F.pt(u - wd, y - 1.5, w), F.pt(u + wd, y + 1, w), F.pt(nu, ny + 2, w), F.n, q);
+    if (forks && i % 4 === 2) { const e = hash(i, seed + 9) > 0.5 ? 1 : -1; G.tri('white', F.pt(u - 1.1, y, w), F.pt(u + 1.1, y + 1.5, w), F.pt(u + e * (13 + 14 * hash(seed, i)), y + 13 + 12 * hash(i, seed), w), F.n, q); }
+    u = nu - (i % 2 ? 0 : (hash(seed, i + 5) - 0.5) * 3); y = ny;
   }
 }
 

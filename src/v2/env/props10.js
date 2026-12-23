@@ -11,9 +11,10 @@ const IRON = [0.42, 0.43, 0.5], RUST = [0.62, 0.36, 0.26], OAK = [0.86, 0.72, 0.
 const lerp = (a, b, t) => a + (b - a) * t, mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], night = (o) => o.old ?? WEAR.age === 'now';
 const ball = (G, mat, x, y, z, r, o) => G.lathe(mat, x, z, [[r * 0.5, y - r * 0.86], [r, y - r * 0.1], [r * 0.8, y + r * 0.6], [0, y + r]], 8, o);
 /** a round plate, pan or dish on a wall or a shelf, its face to the camera: rim, well, a gleam at its upper left */
-function dish(G, x, y, z, r, T, k = 1) {
-  const n = 14, p = (i, f, d) => [x + Math.cos(i / n * 6.2832) * r * f, y + Math.sin(i / n * 6.2832) * r * f, z - d];
-  for (let i = 0; i < n; i++) { const l = 0.8 + 0.5 * Math.max(0, Math.cos(i / n * 6.2832 - 2.2)), m = 0.8 + 0.5 * Math.max(0, Math.cos(i / n * 6.2832 + 0.94)); G.quad4('metal', p(i, 1, 1.5), p(i + 1, 1, 1.5), p(i + 1, 0.7, 2.6), p(i, 0.7, 2.6), FWD, { tint: T, vary: 0, keep: true, k: k * l }); G.tri('metal', p(i, 0.7, 2.6), p(i + 1, 0.7, 2.6), [x, y, z - 1.4], FWD, { tint: T, vary: 0, keep: true, k: k * m * 0.86 }); }
+function dish(G, x, y, z, r, T, k = 1, n = 14) {   // MEND2: its light runs smoothly round it (a rim turned to the light above on the left, a well that answers on the other side; every facet had one tone of its own before); n = its corners
+  const p = (i, f, d) => [x + Math.cos(i / n * 6.2832) * r * f, y + Math.sin(i / n * 6.2832) * r * f, z - d], at = (px, py) => { const a = (px - x) / r, b = (py - y) / r; return [Math.hypot(a, b), (-a * 0.6 + b * 0.8)]; };
+  const rim = (px, py) => { const [d, l] = at(px, py); return 0.94 + 0.34 * l + (d > 0.96 ? 0.16 : 0); }, well = (px, py) => { const [d, l] = at(px, py); return d < 0.1 ? 0.98 : 0.86 - 0.42 * l; }, O = { tint: T, vary: 0, keep: true, k };
+  for (let i = 0; i < n; i++) { G.quad4('metal', p(i, 1, 1.5), p(i + 1, 1, 1.5), p(i + 1, 0.7, 2.6), p(i, 0.7, 2.6), FWD, { ...O, shade: rim }); G.tri('metal', p(i, 0.7, 2.6), p(i + 1, 0.7, 2.6), [x, y, z - 1.4], FWD, { ...O, shade: well }); }
 }
 /** a cup of silver on a foot */
 const cup = (G, x, y, z, T, s = 1) => {
@@ -151,13 +152,13 @@ Object.assign(PROPS, {
     G.quad4('timber', [a + 4, y + bh + 5, z - 2], [b - 4, y + bh + 5, z - 2], [b - 4, y + h, z - 2], [a + 4, y + h, z - 2], FWD, { ...W, keep: true, k: 0.5 }); for (const u of [a, b - 5]) G.box('timber', u, y + bh + 5, z - 20, u + 5, y + h, z, { faces: 'FLR', ...W, k: 0.95 });
     const S = [y + bh + 5, y + bh + 5 + (h - bh - 5) * 0.52]; G.box('timber', a + 4, S[1] - 3, z - 20, b - 4, S[1], z, { faces: 'FTB', ...W, k: 1.1 }); G.box('timber', a - 5, y + h, z - 24, b + 5, y + h + 7, z, { faces: 'FLRTB', ...W, k: 1.1 });
     const C = [[0.72, 0.84, 1.05], PEWTER, COPPER, [1.2, 1.1, 0.9]]; for (const [r, yy] of S.entries()) { const m = Math.round(w / 27); for (let i = 0; i < m; i++) { if (old && hash(i + r * 9, Math.round(x)) < 0.55) continue; const px = a + 14 + (w - 28) * i / (m - 1), k = Math.floor(hash(i, r + 4) * 4), T = old ? [0.5, 0.52, 0.58] : C[k]; if (r === 0 && i % 3 === 1) { const c = old ? GREY : [[0.72, 0.46, 0.3], [0.5, 0.58, 0.62], [0.8, 0.74, 0.6]][i % 3]; // MEND2: thrown on a wheel: a foot, a belly, a neck and a lip, and the glaze's one light (four straight cones before)
-      G.lathe('white', px, z - 11, [[4.6, yy], [4.4, yy + 1], [6.4, yy + 3.6], [7.5, yy + 7], [7, yy + 10.4], [5, yy + 14], [4.2, yy + 16.4], [4.5, yy + 18.6], [5.6, yy + 20.4]], 16, { tint: c, vary: 0, cap: true, capK: 0.3, shade: glaze }); const H = [[4.6, 17.6], [8.4, 18.4], [10.4, 15.6], [9.8, 11.6], [6.8, 8.8]]; for (let j = 0; j < 4; j++) G.tube('white', [px + H[j][0], yy + H[j][1], z - 12], [px + H[j + 1][0], yy + H[j + 1][1], z - 12], 0.95, 0.95, 5, { tint: c, vary: 0, keep: true, shade: glaze }); } else dish(G, px, yy + 11.4, z - 6, 11, T, 0.9); } }
+      G.lathe('white', px, z - 11, [[4.6, yy], [4.4, yy + 1], [6.4, yy + 3.6], [7.5, yy + 7], [7, yy + 10.4], [5, yy + 14], [4.2, yy + 16.4], [4.5, yy + 18.6], [5.6, yy + 20.4]], 16, { tint: c, vary: 0, cap: true, capK: 0.3, shade: glaze }); const H = [[4.6, 17.6], [8.4, 18.4], [10.4, 15.6], [9.8, 11.6], [6.8, 8.8]]; for (let j = 0; j < 4; j++) G.tube('white', [px + H[j][0], yy + H[j][1], z - 12], [px + H[j + 1][0], yy + H[j + 1][1], z - 12], 0.95, 0.95, 5, { tint: c, vary: 0, keep: true, shade: glaze }); } else dish(G, px, yy + 11.4, z - 6, 11, T, 0.9, o.fine ? 28 : 14); } }
     shadow(G, x, y, z - d, w * 0.55, 16, 0.45);
   },
   /** Pans and ladles on an iron rail along a wall. { w = 150, n } y = the rail */
   copperrail(G, x, y, z, o = {}) {
     const w = o.w ?? 150, n = o.n ?? 6, old = night(o), I = { tint: old ? RUST : IRON, vary: 0 }; G.tube('metal', [x - w / 2, y, z - 7], [x + w / 2, y, z - 7], 1.5, 1.5, 5, I); for (const s of [-1, 1]) G.box('metal', x + s * (w / 2 - 8) - 1.5, y - 2, z - 7, x + s * (w / 2 - 8) + 1.5, y + 2, z, { faces: 'FLRT', ...I });
-    for (let i = 0; i < n; i++) { const px = x - w / 2 + 14 + (w - 28) * i / (n - 1), r = i % 3 === 2 ? 4 : 8 + 5 * hash(i, 5), L = 12 + 6 * hash(i, 8); G.tube('metal', [px, y + 1, z - 8], [px, y - L, z - 5], 1, 1.4, 4, { tint: old ? RUST : [1, 0.62, 0.4], vary: 0 }); dish(G, px, y - L - r + 1, z - 3, r, old ? [0.5, 0.42, 0.38] : COPPER, 0.92 + 0.16 * hash(i, 2)); }
+    for (let i = 0; i < n; i++) { const px = x - w / 2 + 14 + (w - 28) * i / (n - 1), r = i % 3 === 2 ? 4 : 8 + 5 * hash(i, 5), L = 12 + 6 * hash(i, 8); G.tube('metal', [px, y + 1, z - 8], [px, y - L, z - 5], 1, 1.4, 4, { tint: old ? RUST : [1, 0.62, 0.4], vary: 0 }); dish(G, px, y - L - r + 1, z - 3, r, old ? [0.5, 0.42, 0.38] : COPPER, 0.92 + 0.16 * hash(i, 2), o.fine ? 28 : 14); }
   },
   /** A high-backed settle by the fire, a blanket over its arm. { w = 116 } The seat is at 25, its front looks at the camera */
   settle(G, x, y, z, o = {}) {

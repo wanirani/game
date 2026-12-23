@@ -10,6 +10,7 @@
 //   { t: 'deco', mesh: 'vault',    x, y, z, d, side, ribs: [z], R, k }  or { end: true, x, y, z, w }                     MEND2: the beginning of a vault over the walls of a crypt, lost in black
 //   { t: 'deco', mesh: 'gravefield', x, z, w, d, y, n, h, mat, tint, seed }                                            n small leaning stones and crosses scattered over a patch (x, z = its near left corner)
 import { hash, vnoise } from './geo.js';
+import { crackUp } from './wear.js';
 import { PROPS, WALLPROPS } from './props.js';
 
 /** backdrops are not lifted like props (they are scenery, not obstacles) and take no shade or tint of the piece built before them */
@@ -75,7 +76,6 @@ const TREE = {
   },
 };
 
-const CRK = [[0.035, 0.035, 0.045], [0.36, 0.35, 0.37], [0.36, 0.35, 0.37], [0.035, 0.035, 0.045]];   // MEND2: a crack is dark on one side and has a pale broken edge on the other (left foot, right foot, right top, left top)
 Object.assign(PROPS, {
   /** MEND2 The foot of a post that is let into the earth: a low mound and a square collar of dressed stone, chamfered and a little askew (~45 triangles; x, z = the post's middle). { r = 13: half the collar's width, h = 11: its height } */
   postfoot(G, x, y, z, o = {}) {
@@ -234,16 +234,7 @@ Object.assign(WALLPROPS, {
       G.quad4('timber', F.pt(u0, yy + th - sl / 2, 3.4), F.pt(u1, yy + th + sl / 2, 3.4), F.pt(u1, yy + th + sl / 2, 0), F.pt(u0, yy + th - sl / 2, 0), [0, 1, 0], { ...q, k: 1.1 });
     }
   },
-  crack(G, F, s) {
-    const len = s.len ?? 160, n = Math.max(3, Math.round(len / 26)), sd = s.seed ?? 1, q = { vary: 0.2, mul: CRK }, qt = { vary: 0, mul: [CRK[0], CRK[0], CRK[1]] };
-    let u = s.u, y = s.y, wd = 1.5;   // LOOK-VERIFY: half-width at the foot 2.2 (was 3.4: at the church door the crack read as a black ribbon laid on the wall)
-    for (let i = 0; i < n; i++) {
-      const nu = u + (hash(i + sd, s.u) - 0.5) * 30 + (s.lean ?? 0) * len / n, ny = y + len / n * (0.7 + 0.6 * hash(sd, i + 2)), nw = wd * 0.8;
-      G.quad4('white', F.pt(u - wd, y, 0.7), F.pt(u + wd, y, 0.7), F.pt(nu + nw, ny, 0.7), F.pt(nu - nw, ny, 0.7), F.n, q);
-      if (i % 2 === 1) { const bu = u + (hash(i, sd + 9) > 0.5 ? 1 : -1) * (16 + 14 * hash(sd, i)), by = y + 16 + 10 * hash(i, sd); G.tri('white', F.pt(u - 1, y, 0.7), F.pt(u + 1, y + 2, 0.7), F.pt(bu, by, 0.7), F.n, qt); }
-      u = nu + (i % 3 === 2 ? (hash(sd, i + 5) - 0.5) * 9 : 0); y = ny; wd = nw;
-    }
-  },
+  crack(G, F, s) { crackUp(G, F, 0.7, s.u, s.y, s.len ?? 160, s.seed ?? 1, s.lean ?? 0, true); },
   ivy(G, F, s) {
     const w = s.w ?? 120, h = s.h ?? 180, sd = s.seed ?? 1, n = s.n ?? Math.max(10, Math.round(w * h / 1000));
     for (let i = 0; i < n; i++) {
