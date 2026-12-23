@@ -346,6 +346,7 @@ const P2X = {
   'light.blown': ev('f3_magic', [n('veil_breath', 0, 0.26, 1.7), s('scuff', 0.02, 0.3, 0.6, 1)], { gain: 1 }),
   'thorn.hit': ev('f3_magic', [n('thorn', 0, 0.62, 1.1), n('grass', 0.02, 0.2, 1.3, 1)], { gain: 1 }),
   'cloth.tear': ev('f3_magic', [n('cloth', 0, 0.7, 1.3), o('slash', 0, 0.3, 1.5, 1), n('cloth', 0.06, 0.4, 0.8, 1)], { gain: 0.8 }),
+  'whip.temper': ev('f3_magic', [n('hoop_ring', 0, 0.2, 0.5, 0, { pv: 0.02 }), n('ring', 0.004, 0.12, 0.42, 1)], { gain: 1 }),
   'mirror.dull': ev('f3_magic', [n('glass_ring', 0, 0.2, 0.55), s('knock', 0, 0.5, 0.7), n('ring', 0.004, 0.16, 0.6, 1)], { gain: 1 }),
   'wind.warn': ev('f3_magic', [n('gust', 0, 0.2, 1.5), n('grass', 0.05, 0.12, 1.6, 1)], { gain: 1 }),
   'wind.gust': ev('f3_magic', [n('gust', 0, 0.62, 1)], { gain: 1 }),

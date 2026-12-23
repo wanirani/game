@@ -26,6 +26,9 @@ const BREATH = E({ sprite: SPR.SMOKE, add: 0, n: 1, shape: 0, spread: 0.1, speed
 const SMOULDER = E({ sprite: SPR.EMBER, n: 9, shape: 2, rad: 40, h: [10, 90], speed: [10, 40], vy: [20, 90], drag: 1, life: [0.5, 1.0], size: [2.6, 4.6], c0: [3, 1.5, 0.4, 1], c1: [1.6, 0.3, 0.05, 0], pri: 1, min: 4 });
 const DUSTFALL = E({ sprite: SPR.SMOKE, add: 0, n: 3, shape: 0, spread: 0.7, speed: [12, 46], drag: 1, grav: 18, life: [0.8, 1.5], size: [12, 22], grow: 2, c0: [0.5, 0.47, 0.44, 0.3], c1: [0.4, 0.38, 0.36, 0], fadeIn: 0.12, floor: 1, min: 1 });
 const CINDER = E({ sprite: SPR.DUST, add: 0, n: 7, shape: 3, rad: 60, h: [0, 70], speed: [-40, 10], grav: 60, life: [0.7, 1.4], size: [4, 9], c0: [0.4, 0.36, 0.35, 0.7], c1: [0.24, 0.22, 0.22, 0], fadeIn: 0.08, floor: 1, min: 2 });
+const RUSTY = E({ sprite: SPR.CORE, add: 1, n: 6, shape: 0, spread: 1, speed: [70, 190], drag: 2, grav: 260, life: [0.18, 0.4], size: [2.2, 4], c0: [1.5, 0.5, 0.2, 0.9], c1: [0.6, 0.12, 0.05, 0], floor: 1, min: 2 });
+const RAGS = E({ sprite: SPR.FLAKE, add: 0, n: 7, shape: 0, spread: 0.9, speed: [40, 130], drag: 1.6, grav: 90, life: [0.7, 1.3], size: [6, 12], spin: [-5, 5], c0: [0.78, 0.75, 0.68, 0.9], c1: [0.6, 0.57, 0.52, 0], fadeIn: 0.02, floor: 1, min: 2 });
+const SUN = [1.0, 0.8, 0.5], MOON = [0.42, 0.56, 1.0], EMBER = [1.15, 0.42, 0.12];
 const MOTH = [1.1, 0.95, 0.7, 0.9];
 const SHEEN = [1.1, 1.3, 1.7, 0.6], YEAR = [1.2, 0.68, 0.24, 0.5], RIPPLE = [0.8, 1.05, 1.5, 0.7], ROSE = [1.5, 0.2, 0.3, 0.75], AMBER = [1.6, 0.95, 0.35, 0.8], PRINT = [0.95, 0.12, 0.16, 0.7];
 const LIGHT_R = [1, 0.16, 0.22], LIGHT_A = [1, 0.62, 0.26], LIGHT_S = [0.7, 0.85, 1];
@@ -34,7 +37,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => 1 - (1 - t
 
 export class NightFx {
   constructor(sc) {
-    this.sc = sc; const n = NIGHT.n; this.p = new Float32Array((n + 1) * 3); this.fresh = false; this.on = false; this.b = null; this.atk = null; this.ph = null; this.T = new Float64Array(12); this.beams = []; this.stands = []; this.row = null; this.k4 = new Float32Array(8); this.acc = new Float32Array(6); this.seen = new Map(); this.lx = 0; this.lz = 0;
+    this.sc = sc; const n = NIGHT.n; this.p = new Float32Array((n + 1) * 3); this.fresh = false; this.on = false; this.b = null; this.atk = null; this.ph = null; this.T = new Float64Array(12); this.beams = []; this.stands = []; this.row = null; this.k4 = new Float32Array(8); this.acc = new Float32Array(6); this.seen = new Map(); this.meets = []; this.mv = null; this.mute = 0; this.tem = null; this.Y = { x: 0, y: 0, z: 0, T: 3, t: 0, a: 0, w: -1, u: 0, k: 0, sun: true, row: null }; this.lx = 0; this.lz = 0;
     // T: [0] whip shown 0..1  [1] crack streak  [2] time of the phase  [3] thorns round him  [4] tie  [5] old shadow 0..1  [6..8] where the beams end x y z  [9] beams' flare  [10] stand clock  [11] knock clock
   }
   _s(n, p, v = 1, k = 1) { try { if (feel.has(n)) feel.play(n, p, v, k); } catch { /* no audio */ } }
@@ -48,14 +51,17 @@ export class NightFx {
       let x = 0, z = 0; for (const i of this.beams) { x += D[i].x / this.beams.length; z += D[i].z / this.beams.length; } this.T[6] = x; this.T[7] = D.length ? D[this.beams[0]]?._gy ?? 0 : 0; this.T[8] = z - 420; for (let j = 0; j < this.beams.length; j++) this.k4[j] = D[this.beams[j]].lit ? 1 : 0;
       this.row = { x, y: 90, z: z - 420, r: 380, c: NIGHT.body, i: 0 }; W.lights?.push(this.row); let lit = 0; for (const i of this.beams) if (D[i].lit) lit++; this.T[5] = this.beams.length ? lit / this.beams.length : 0;
     }
+    this.mv = null; this.mute = 0; this.tem = null; this.meets.length = 0; this.Y.t = 0; this.Y.row = null;
     this.two = /^(rosehill|convent|inn)/.test(sc.area?.id ?? ''); this.on = this.two || !!this.b || this.beams.length > 0 || this.stands.length > 0 || this.seen.size > 0;
+    if (this.two) { const gy = (x, z) => { const y = S.w?.ground?.(x, z); return Number.isFinite(y) ? y : 0; }; for (const q of W.mirrors ?? []) this.meets.push({ x: q.x, y: gy(q.x, q.z - 20), z: q.z, r: 44, h: 170, glass: true }); for (const p of sc.area.stage?.parts ?? []) if (p.t === 'deco' && (p.mesh === 'linen' || p.mesh === 'longcurtain')) this.meets.push({ x: p.x, y: gy(p.x, p.z - 20), z: p.z, r: p.mesh === 'linen' ? 50 : 34, h: 150, glass: false }); }
     if (this.two) for (const s of W.env?.fx?.glows ?? []) if (!s._cool && s.c && s.c[2] > s.c[0] * 1.15) { s._cool = true; s.c = [s.c[0] * 0.55, s.c[1] * 0.55, s.c[2] * 0.6]; }   // the bells' cold light stays under Sera's lamp
   }
   release() { this.b = null; this.beams.length = 0; this.stands.length = 0; this.row = null; this.on = false; this.fresh = false; this.atk = null; this.ph = null; this.T.fill(0); this.k4.fill(0); }
   // ───────── the rules' events ─────────
   event(name, a, b) {
     if (name === 'stilled') { const L = this.sc.sim.still ?? []; for (let i = 0; i < L.length; i++) if (L[i].id === a.id) this._s('still.free', L[i]); return; }
-    if (name === 'thornHit') { this._s('thorn.hit', a); return; }
+    if (name === 'stilledHit') { const w = this.sc.whip, L = this.sc.sim.still ?? []; if (w) { w.sw.hitCrack = true; w.trailLive = 0; } this.mute = 0.25; if (this.sc.fx) for (let i = 0; i < L.length; i++) if (L[i].id === a.id) this.sc.fx.particles.emit(DUSTFALL, L[i].x, L[i].y + 64, L[i].z - 14, 0, -1, 0, 0.7, L[i].y); return; }   // no sound at all, the streak ends inside him, a little of the hundred years falls off
+    if (name === 'thornHit') { if (a.kind === 'candle' || a.kind === 'mirror') return; this._s('thorn.hit', a); const P = this.sc.sim._pt ?? a, y = a._gy ?? 0, X = this.sc.fx; if (X) { X.particles.emit(THORNS, P.x, y + 50, P.z - 8, 0, 1, 0, 1.2, y); X.particles.emit(PETALS, P.x, y + 56, P.z - 8, 0, 1, 0, 0.5, y); X.particles.emit(RUSTY, P.x, y + 54, P.z - 12, 0, 1, 0, 1, y); } return; }
     if (!this.on) return;
     const fx = this.sc.fx, F = fx ? fx.particles : null, q = fx ? fx.quads : null, e = this.b, T = this.T, y = e ? e._gy ?? e.y : 0;
     if (name === 'mark') this._mark(a, b, F, q);
@@ -83,7 +89,7 @@ export class NightFx {
   }
   // ───────── tick ─────────
   tick(dt) {
-    if (!this.on || dt <= 0) return; const sc = this.sc, S = sc.sim, fx = sc.fx, F = fx ? fx.particles : null, h = S.hero, T = this.T, A = this.acc;
+    if (!this.on || dt <= 0) return; this._met(dt); if (this.Y.t > 0) this._years(dt); const sc = this.sc, S = sc.sim, fx = sc.fx, F = fx ? fx.particles : null, h = S.hero, T = this.T, A = this.acc;
     for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j], dx = h.x - o.x, dz = h.z - o.z, d = Math.sqrt(dx * dx + dz * dz), to = clamp(1 - (d - o.r) / 220, 0.16, 1); o.k += (to - o.k) * Math.min(1, dt * 3); o.row.i = 0.9 * o.k; }
     { const L = S.enemies; for (let i = 0; i < L.length; i++) { const e = L[i]; if ((e.kind === 'mirror_maid' || e.kind === 'ghost_nun') && !this.seen.has(e)) this.seen.set(e, { a: null, p: null, t: 0, dead: false }); } }   // (one that came later: made once)
     if (this.seen.size > 0) this._people(dt, S, F, fx);
@@ -102,6 +108,27 @@ export class NightFx {
     if (e.state !== 'tied') T[4] = 0; else if (F) { A[2] += dt; if (A[2] > 0.06) { A[2] = 0; F.emit(SPARK, (h.x + e.x) / 2, y + 68, (h.z + e.z) / 2 - 6, 0, 1, 0, 1, y); } }
     if (br) T[3] += ((br.held === 1 ? br.bindK * 0.75 + 0.25 : 0) - T[3]) * Math.min(1, dt * 5);
     this._whip(e, dt, a, ph, y);
+  }
+  /** what the whip meets that the rules know nothing of (SOUND_FEEL 21): the glasses of the two halls give a dull ring and do not crack, linen and curtains tear. Asked once in a swing, in its first striking tick */
+  _met() {
+    const S = this.sc.sim, h = S.hero, mv = h.move; if (this.mute > 0) this.mute -= 1 / 60;
+    if (S.temper > 1 && this.sc.whip && this.tem !== this.sc.whip) { this.tem = this.sc.whip; this.sc.whip.glowCol.set(EMBER); }   // the iron that lay a hundred years: an ember line along the lash
+    if (!mv || !mv.hit || !(mv.box || mv.arc)) { this.mv = null; return; } if (h.moveT < mv.hit[0]) { this.mv = null; return; } if (this.mv === mv) return; this.mv = mv;
+    const M = this.meets, F = this.sc.fx ? this.sc.fx.particles : null; for (let i = 0; i < M.length; i++) { const q = M[i], dx = q.x - h.x, dz = q.z - h.z; if (dx > 420 || dx < -420 || dz > 420 || dz < -420 || !S._inShapeO(h, mv, q)) continue;
+      if (q.glass) { this._s('mirror.dull', q); if (F) { this.sc.fx.quads.billboard(K.RING, q.x + (h.x - q.x) * 0.2, q.y + 84, q.z - 8, 46, 0.45, RIPPLE, 0.15, 1.1, 0.01); F.emit(SILVER, q.x, q.y + 40, q.z - 10, 0, 1, 0, 0.3, q.y); } }
+      else { this._s('cloth.tear', q); if (F) F.emit(RAGS, q.x + (h.x - q.x) * 0.12, q.y + 74, q.z - 10, h.dirX, 0.3, h.dirZ, 1, q.y); } return; }
+  }
+  /** the story looks at one thing that was left (storyhost.js camera): the hundred years run over it - suns and moons pass, dust falls, petals come; the thing stands still. shot -> what it is, nearest to him */
+  left(shot, secs) {
+    const mesh = shot === 'bell_post' || shot === 'years' ? 'roadbell' : shot === 'flame_waited' ? 'glasscase' : null; if (!this.two || mesh === null || !this.sc.fx) return; const h = this.sc.sim.hero, P = this.sc.area?.stage?.parts ?? []; let b = null, d = 9e9;
+    if (mesh === 'glasscase') { for (const o of this.sc.parts?.list ?? []) if (o.c.mesh === mesh) b = o.c; }
+    for (const p of P) { if (p.mesh !== mesh) continue; const q = (p.x - h.x) ** 2 + (p.z - h.z) ** 2; if (q < d) { d = q; b = p; } } if (b) this.years(b.x, b.y || (this.sc.sim.w?.ground?.(b.x, b.z) ?? 0), b.z, Math.min(3, secs || 3)); else this.years(h.x, h.y, h.z + 40, 3);
+  }
+  years(x, y, z, secs = 3) { const Y = this.Y; Y.x = x; Y.y = y; Y.z = z; Y.T = secs; Y.t = secs; Y.a = 0; Y.w = -1; if (!Y.row) Y.row = { x, y: y + 150, z: z - 40, r: 420, c: SUN, i: 0 }; const L = this.sc.W?.lights; if (L && !L.includes(Y.row)) L.push(Y.row); this._s('cross.rush', null, 0.5); }
+  _years(dt) {
+    const Y = this.Y, F = this.sc.fx ? this.sc.fx.particles : null; Y.t = Math.max(0, Y.t - dt); const k = 1 - Y.t / Y.T, n = k * 6, u = n - Math.floor(n), env = Math.sin(Math.min(1, k * 1.02) * 3.14159); Y.u = u; Y.sun = (Math.floor(n) & 1) === 0; Y.k = Y.t > 0 ? Math.sin(u * 3.14159) * (0.45 + 0.55 * env) : 0;
+    { const w = Math.floor(n * 3); if (w !== Y.w && Y.t > 0 && this.sc.fx) { Y.w = w; const m = ((w % 3) + 0.5) / 3; this.sc.fx.light(Y.x - 260 + 520 * m, Y.y + 170, Y.z - 90, 460, Y.sun ? SUN : MOON, (Y.sun ? 2.4 : 1.9) * (0.5 + 0.5 * env), 0.42, 0, 1); } }
+    Y.row.c = Y.sun ? SUN : MOON; Y.row.x = Y.x - 330 + 660 * u; Y.row.i = 2.2 * Y.k; Y.a += dt; if (F && Y.a > 0.06) { Y.a = 0; F.emit(YEARS, Y.x, Y.y, Y.z, 0, 1, 0, 0.7, Y.y); if (k > 0.35) F.emit(PETALS, Y.x, Y.y + 20, Y.z, 0, 1, 0, 0.12, Y.y); }
   }
   /** a changing part moves (parts.js): what falls from it. k = its way 0..1, dir 1 = to its end, end = it has arrived */
   part(p, dt, start, end) {
@@ -131,7 +158,8 @@ export class NightFx {
     if (A3 && A3.weapon && A3.weaponMatrix(A3.place(e.x, e.y, e.z))) A3.weaponPoint(21, H3); else { H3[0] = e.x + e.dirX * 24; H3[1] = e.y + 84; H3[2] = e.z + e.dirZ * 24; }
     const ux = e.dirX, uz = e.dirZ, sx = -uz, sz = ux, long = a && (a.id === 'lash' || a.id === 'step'), t = this.sc.sim.time, tied = e.state === 'tied'; let k = Math.min(1, dt * 14), w = 0, s = 0, r = 0;
     let out = false;
-    if (long && ph === 'windup') { w = clamp(T[2] / (a.windup - 0.09), 0, 1); if (w >= 1) { out = true; s = 0.4 * clamp((T[2] - a.windup + 0.09) / 0.09, 0, 1); k = 1; if (T[1] <= 0) T[1] = 1; } } else if (long && ph === 'strike') { out = true; s = 0.4 + 0.6 * clamp(T[2] / a.strike, 0, 1); k = 1; }   // (it leaves her hand a tenth of a second before the blow counts: in the tick that hurts him the thorns are on him) else if (long && ph) { r = clamp(T[2] / Math.max(0.1, a.recover), 0, 1); k = Math.min(1, dt * 22); }
+    if (long && ph === 'windup') { w = clamp(T[2] / (a.windup - 0.09), 0, 1); if (w >= 1) { out = true; s = 0.4 * clamp((T[2] - a.windup + 0.09) / 0.09, 0, 1); k = 1; if (T[1] <= 0) T[1] = 1; } } else if (long && ph === 'strike') { out = true; s = 0.4 + 0.6 * clamp(T[2] / a.strike, 0, 1); k = 1; }   // (it leaves her hand a tenth of a second before the blow counts: in the tick that hurts him the thorns are on him)
+    else if (long && ph) { r = clamp(T[2] / Math.max(0.1, a.recover), 0, 1); k = Math.min(1, dt * 22); }
     const hero = this.sc.sim.hero, R = NIGHT.reach;
     for (let i = 0; i <= n; i++) {
       const u = i / n, o = i * 3; let x, y, z;
@@ -160,6 +188,7 @@ export class NightFx {
   decals(b, tx, tz) {
     if (!this.on) return; const g = this.sc.spr.glow, T = this.T, N = NIGHT, L = this.sc.sim.lits;
     for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const tm = this.sc.sim.time, r = 110 + 50 * o.k + 4 * Math.sin(tm * 6.1 + j), x = o.x + 16 + 9 * o.k * Math.sin(tm * 2.7 + j), z = o.z - 10 + 5 * o.k * Math.sin(tm * 3.6 + j), y = o.y + 0.9; P[0] = x - r; P[1] = y; P[2] = z - r * 0.8; P[3] = x + r; P[4] = y; P[5] = z - r * 0.8; P[6] = x + r; P[7] = y; P[8] = z + r * 0.8; P[9] = x - r; P[10] = y; P[11] = z + r * 0.8; C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = 0.42 * o.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 4); }
+    if (this.Y.t > 0) { const Y = this.Y, c = Y.sun ? SUN : MOON, x = Y.x - 330 + 660 * Y.u, r = 170; P[0] = x - r; P[1] = Y.y + 1; P[2] = Y.z - 150; P[3] = x + r; P[4] = Y.y + 1; P[5] = Y.z - 150; P[6] = x + r; P[7] = Y.y + 1; P[8] = Y.z + 130; P[9] = x - r; P[10] = Y.y + 1; P[11] = Y.z + 130; C[0] = c[0]; C[1] = c[1]; C[2] = c[2]; C[3] = 0.8 * Y.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 5); }
     if (this.beams.length === 0 || this._far(T[6], T[8], tx, tz)) return;
     const ex = T[6], ey = T[7] + 1, ez = T[8]; let mx = 0, mz = 0, m = 0; for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]], f = k * (1 + 1.3 * T[9]); mx += q.x * k; mz += q.z * k; m += k; const x = q.x + (ex - q.x) * 0.5, z = q.z + (ez - q.z) * 0.5, y = (q._gy ?? 0) + 1; this._floor(b, g, q.x, y, q.z - 10, 30, x, ey, z, 46, N.beam, f, 0, 5); this._floor(b, g, x, ey, z, 46, ex, ey, ez, 20, N.beam, f, 0, 5); }
     if (m > 0.01) { const r = 96, k = Math.min(1.4, 0.35 * m) * (1 + T[9]); P[0] = ex - r; P[1] = ey; P[2] = ez - r * 0.85; P[3] = ex + r; P[4] = ey; P[5] = ez - r * 0.85; P[6] = ex + r; P[7] = ey; P[8] = ez + r * 0.85; P[9] = ex - r; P[10] = ey; P[11] = ez + r * 0.85; C[0] = N.beam[0]; C[1] = N.beam[1]; C[2] = N.beam[2]; C[3] = 0.5 * k; C[4] = 1; b.quadC(P, g, C, 0, 0, 5); }   // where they meet
