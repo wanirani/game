@@ -20,7 +20,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => { while (a
 const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 // how each one speaks (clips of the shared library, the first the model has): the hands of the first page, of the next …
 const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['talk1', 'talk2'], lotte: ['talk1', 'talk2'], sera: ['talk2', 'talk1'], hadwin: ['talk2'], hadwin1: ['talk2', 'talk1'], edmund: ['talk2', 'talk1'], rook: ['talk1', 'talk2'], keeper: ['talk2'], kael: ['talk1'] };
-const KNEEL = /지키마/, HERO = 'kael', LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
+const HERO = 'kael', LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
 
 class Body {   // one who takes part: the hero, a person, the queen
   constructor() { this.k = ''; this.id = ''; this.p = null; this.e = null; this.a3 = null; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.hy = 0.5; this.r = 16.5; }
@@ -206,8 +206,6 @@ export class StageCam {
       if (!L) { let bd = 340; for (const b of this.cast) if (b !== S) { const q = this._dist(b, S); if (q < bd) { bd = q; L = b; } } }
     }
     if (!S && this.kindOf === 'say') this.kindOf = 'voice';   // (a voice without a body: both who hear it)
-    // he goes down on one knee before the child when he gives her his word ("너는 내가 지키마"), and stays there until the talk is over
-    if (!this.knee && S && S.k === 'hero' && L && L.k === 'person' && L.a3.height < 104 && KNEEL.test(d.text ?? '') && this._dist(S, L) < 190 && sc.heroA.asset.clips.kneel_down) this.knee = true;
     const newOne = S !== was; if (S) { this.S = S; this.L = L; }
     this.actT = 0; this.nodT = 0.9 + (this.lines % 3) * 0.7;
     if (open) { this._faces(true); if (!(hold && this._holds())) this._cut(this._first()); }
@@ -232,7 +230,7 @@ export class StageCam {
   }
   _open(d) {
     const sc = this.sc, h = sc.sim.hero; this.mode === 'back' && (this.N.on = this.N.on);
-    this.mode = 'talk'; this.knee = false; this.cast.length = 0; this.S = null; this.L = null; this.nCut = 0; this.sinceTwo = 0; this.gone = 0; this.free = false; this.lines = 0;
+    this.mode = 'talk'; this.cast.length = 0; this.S = null; this.L = null; this.nCut = 0; this.sinceTwo = 0; this.gone = 0; this.free = false; this.lines = 0;
     for (const id of this._castOf(d)) { const b = this._body(id); if (b) this.cast.push(b); }
     this.said = this.cast.some((b) => b.k === 'hero');
     // he who is spoken to by a person belongs to it although he says nothing
@@ -299,7 +297,7 @@ export class StageCam {
       if (b.k === 'person') { const p = b.p, T = TALK[p.id] ?? TALK[p.def.model] ?? TALK.edmund; let a = null; if (p.turns && !mv) { if (b === S && say) { a = /__joy$/.test(this.d?.portrait ?? '') && p.a3.asset.clips.cheer ? 'cheer' : T[(this.lines >> 1) % T.length]; } else if (b === L && this.nodT < 0 && this.nodT > -2.6) a = 'nod'; else a = 'idle'; } p.act = a && p.a3.asset.clips[a] ? a : null; }
     }
     if (this.nodT > -9) this.nodT -= dt;
-    const hs = this.knee ? 'kneel_down' : S && S.k === 'hero' && say && C.talk1 ? 'talk1' : L && L.k === 'hero' && this.nodT < 0 && this.nodT > -2.6 && C.nod ? 'nod' : '';
+    const hs = S && S.k === 'hero' && say && C.talk1 ? 'talk1' : L && L.k === 'hero' && this.nodT < 0 && this.nodT > -2.6 && C.nod ? 'nod' : '';
     this._heroClip(hs);
   }
   /** what he does while he stands (his own table of clips with one put in the place of standing; the guard he stands in before an enemy rests as well: it hides his face) */
@@ -311,7 +309,7 @@ export class StageCam {
   _first() { return this.kindOf === 'narrator' && !this.host.shot ? (this.S && this.L ? 'two' : 'wide') : this.S && this.L ? 'two' : this.kindOf === 'thought' || !this.S ? 'side' : 'close'; }
   _want() {
     if (this.kindOf === 'thought') return 'side'; if (this.kindOf === 'narrator' || this.kindOf === 'sign' || this.kindOf === 'voice') return this.S && this.L ? 'two' : 'side';
-    if (this.knee) return 'two'; if (!this.L) return this.kind === 'close' ? 'near' : 'close'; if (this.S.hy - this.S.y < 78) return 'two';   // (she kneels: he would stand in every near picture without a head)
+    if (!this.L) return this.kind === 'close' ? 'near' : 'close'; if (this.S.hy - this.S.y < 78) return 'two';   // (she kneels: he would stand in every near picture without a head)
     if (this.sinceTwo >= 5) return 'two';
     return this.kind === 'over' ? 'close' : this.kind === 'close' ? 'over' : this.nCut % 4 === 3 ? 'close' : 'over';
   }
@@ -389,8 +387,9 @@ export class StageCam {
     const PL = sc.people.list, h = sc.sim.hero;
     for (let i = -1; i < PL.length; i++) {   // someone else between the camera and a face, or right before the camera
       const p = i < 0 ? h : PL[i]; if (i >= 0 && !p.on) continue; if (i < 0 ? S.k === 'hero' : S.p === p) continue; const isL = L && (i < 0 ? L.k === 'hero' : L.p === p); if (Math.abs(p.y - S.y) > 110) continue;
-      const q = this._near2(ex, ez, S.x, S.z, p.x, p.z); if (q < (isL ? 26 : 30)) return 1e4; if (!isL) { const d = Math.hypot(p.x - ex, p.z - ez); if (d < 95) return 1e4; if (q < 60) c += 14; if (L && kind === 'two' && this._near2(ex, ez, L.x, L.z, p.x, p.z) < 28) return 1e4; }
-      else if (kind !== 'over' && kind !== 'two') { const d = Math.hypot(p.x - ex, p.z - ez); if (d < 80) return 1e4; }
+      const q = this._near2(ex, ez, S.x, S.z, p.x, p.z); if (q < (isL ? 26 : 30)) return 1e4; if (!isL) { const d = Math.hypot(p.x - ex, p.z - ez); if (d < 95) return 1e4; if (q < 60) c += 14; const wx = ex + hx * 1.9, wz = ez + hz * 1.9; if (q > 1e8 && this._near2(S.x, S.z, wx, wz, p.x, p.z) < 26) c += 22;   // (nor another head right behind the speaker's)
+        if (L && kind === 'two' && this._near2(ex, ez, L.x, L.z, p.x, p.z) < 28) return 1e4; }
+      else if (kind !== 'over' && kind !== 'two') { const d = Math.hypot(p.x - ex, p.z - ez); if (d < 80) return 1e4; if (d < 150) { const w = (p.x - ex) * hx + (p.z - ez) * hz, l = Math.sqrt(hx * hx + hz * hz) || 1, f = w / l, s2 = Math.abs((p.x - ex) * hz - (p.z - ez) * hx) / l; if (f > 20 && s2 / f < 0.5) c += (150 - d) * 0.9; } }   // (his back does not fill a picture that is hers alone)
     }
     const EN = sc.sim.enemies; for (let i = 0; i < EN.length; i++) { const e = EN[i]; if (e.dead || e.state === 'dead' || e === S.e || (L && e === L.e)) continue; if (this._near2(ex, ez, S.x, S.z, e.x, e.z) < 34 || Math.hypot(e.x - ex, e.z - ez) < 110) return 1e4; }
     return c;
