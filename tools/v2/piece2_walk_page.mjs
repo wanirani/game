@@ -50,7 +50,7 @@ for (const s of STEPS) {
 if (argv.includes('--route')) {
   const { makeStory } = await import('../../src/v2/data/index.js'), { createStory } = await import('../../src/v2/data/run.js'), { Walk, routes } = await import('./story_walk2.mjs');
   const can = { playAs: argv.includes('--play') }, log = [], w = new Walk(makeStory(2), createStory, save.story, 'eshville_now', 'church', { can }), tell = w.tell.bind(w);
-  w.tell = (name, d) => { log.push({ name, d, area: w.area }); tell(name, d); }; const R = routes(can), list = (Array.isArray(R) ? R[0][1] ?? R[0].list : Object.values(R)[0]); w.run(Array.isArray(list) ? list : list.list);
+  w.tell = (name, d) => { log.push({ name, d, area: w.area }); tell(name, d); }; w.run(Object.values(routes(can))[0].steps);
   let i = log.findIndex((q) => q.name === 'area.enter' && q.area === 'convent_now'); console.log(`  the walk: ${log.length} events, from no. ${i} on in the page`); await page.evaluate((p) => { window.__v2.scene.host.cans.playAs = p; }, can.playAs);
   for (; i < log.length; i++) {
     const q = log[i], here = await page.evaluate(() => [window.__v2.area, window.__v2.section]); if (q.area !== here[0]) { await page.evaluate((a) => window.__v2.scene.travelTo(a, null), q.area); await settle('to_' + q.area); }

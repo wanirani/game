@@ -48,16 +48,16 @@ Object.assign(PROPS, {
   thornhedge(G, x, y, z, o = {}) {
     const w = o.w ?? 300, h = o.h ?? 130, d = o.d ?? 50, ph = o.phase ?? 0, sd = o.seed ?? Math.round(x * 0.7 + z), past = !!o.past, x0 = x - w / 2, keep = o.keep ?? 34, dry = ph > 0.5;
     // every point of the grown hedge is carried towards the nearer end and down as the phase grows: the live drawer may ask for any phase
-    const P = (px, py, pz) => { const side = px < x ? 0 : 1, e = side ? x0 + w - keep * (1 - (px - x) / (w / 2)) : x0 + keep * ((px - x0) / (w / 2)); return [lerp(Math.max(x0 - 6, Math.min(x0 + w + 6, px)), e, ph), y + py * (1 - 0.66 * ph), pz]; };
+    let side = 0; const P = (px, py, pz) => { const f = Math.max(0, Math.min(1, (px - x0) / w)), e = side ? x0 + w - keep * 1.3 * (1 - f) : x0 + keep * 1.3 * f; return [lerp(Math.max(x0 - 6, Math.min(x0 + w + 6, px)), e, ph), y + py * (1 - 0.66 * ph), pz]; };
     const look = (r, n) => ({ r, n, thorns: past ? 0 : r > 2.6 ? 2 : 1, leaves: dry ? 0.12 : past ? 1 : 0.66, roses: dry ? 0 : past ? 0.22 : 0.24, size: past ? 4.2 : 6.8, past, ...(dry ? { tint: [0.4, 0.36, 0.35] } : {}) });
-    const n = Math.round((o.n ?? w / 15) * (1 - 0.5 * ph)), m = Math.max(2, Math.round(w / 46 * (1 - 0.6 * ph)));
-    for (let i = 0; i < n; i++) {   // the stems: each climbs its own crooked way, leans over and hangs
-      const bx = x0 + w * (i + 0.15 + 0.7 * hash(i, sd)) / n, zz = z - d / 2 + d * hash(i, sd + 1), L = h * (1.0 + 0.55 * hash(sd, i * 3)), s = hash(i, sd + 4) > 0.5 ? 1 : -1, Q = [P(bx, -3, zz)]; let a = 1.57 - s * 0.35 * hash(i, 4), px = bx, py = 0, pz = zz;
+    const n = Math.round(o.n ?? w / 13), m = Math.max(2, Math.round(w / 46)), few = ph > 0.8;   // (the same canes at every phase, so a live drawer never sees one jump; at the very end every other one is left out)
+    for (let i = 0; i < n; i++) if (!few || i % 2 === 0) {   // the stems: each climbs its own crooked way, leans over and hangs
+      const bx = x0 + w * (i + 0.15 + 0.7 * hash(i, sd)) / n, zz = z - d / 2 + d * hash(i, sd + 1), L = h * (1.05 + 0.6 * hash(sd, i * 3)), s = hash(i, sd + 4) > 0.5 ? 1 : -1; side = bx < x ? 0 : 1; const Q = [P(bx, -3, zz)]; let a = 1.57 - s * 0.35 * hash(i, 4), px = bx, py = 0, pz = zz;
       for (let k = 1; k <= 5; k++) { a += s * (0.12 + 0.13 * k) + (hash(i + sd, k * 3.1) - 0.5) * 0.9; const st = L / 5 * (0.8 + 0.4 * hash(k, i)); px += Math.cos(a) * st; py = Math.max(8, Math.min(h, py + Math.sin(a) * st)); pz = zz + (hash(k * 2.3, i) - 0.6) * 20; Q.push(P(px, py, pz)); }
       cane(G, Q, sd + i * 7, look(past ? 1.7 : 2.2 + 3.4 * Math.pow(hash(sd, i), 1.5), 8));
     }
-    for (let i = 0; i < m; i++) {   // the runners: thin canes that weave the stems together from low to high
-      const L = 120 + 90 * hash(i, sd + 6), a0 = x0 + (w - L * 0.7) * (i + hash(sd, i)) / m - 10, h0 = h * (0.14 + 0.62 * hash(i * 1.7, sd)), zz = z - d * (0.15 + 0.4 * hash(i, 9)), Q = []; for (let k = 0; k <= 4; k++) Q.push(P(a0 + L * k / 4, Math.max(5, h0 + h * 0.36 * (hash(k * 1.3, i + sd) - 0.5)), zz - 10 * hash(k, i)));
+    for (let i = 0; i < m; i++) if (!few || i % 3 === 0) {   // the runners: thin canes that weave the stems together from low to high
+      const L = 120 + 90 * hash(i, sd + 6), a0 = x0 + (w - L * 0.7) * (i + hash(sd, i)) / m - 10, h0 = h * (0.14 + 0.62 * hash(i * 1.7, sd)), zz = z - d * (0.15 + 0.4 * hash(i, 9)), Q = []; side = a0 + L / 2 < x ? 0 : 1; for (let k = 0; k <= 4; k++) Q.push(P(a0 + L * k / 4, Math.max(5, h0 + h * 0.36 * (hash(k * 1.3, i + sd) - 0.5)), zz - 10 * hash(k, i)));
       cane(G, Q, sd + 300 + i * 11, look(past ? 1.3 : 2.1, 9));
     }
     if (ph < 0.5) shadow(G, x, y, z, w * 0.54, d * 0.8, 0.62); else for (const s of [0, 1]) shadow(G, s ? x0 + w - 18 : x0 + 18, y, z, 30, d * 0.6, 0.5);
