@@ -45,7 +45,7 @@ Object.assign(PROPS, {
   },
   /** A tapestry on a rod: the wedding of a tall man without a face. It hangs in shallow waves. (x = its middle, z = the wall) { w = 150, h, y1 = 318 (the rod), side } old = its foot is torn, its red is brown */
   tapestry(G, x, y, z, o = {}) {
-    const w = o.w ?? 150, h = o.h ?? w / ASPECT.tapestry, old = night(o), W = wallPlane(x, y + (o.y1 ?? 318), z, o.side), sd = o.seed ?? 3, nu = old ? 18 : 10, nv = 5, bow = (s, t) => Math.sin(s * 15.7 + 0.5 + sd) * (1 + 3.4 * (1 - t)), T = old ? [0.68, 0.6, 0.6] : [1.2, 1.12, 1.05];
+    const w = o.w ?? 150, h = o.h ?? w / ASPECT.tapestry, old = night(o), W = wallPlane(x, y + (o.y1 ?? 318), z, o.side), sd = o.seed ?? 3, nu = old ? 18 : 10, nv = 5, bow = (s, t) => Math.sin(s * 15.7 + 0.5 + sd) * (1 + 3.4 * (1 - t)), T = old ? [0.92, 0.8, 0.82] : [1.2, 1.12, 1.05];
     const from = old ? (s) => { const i = Math.round(s * nu), a = hash(i, sd); return 0.015 + 0.05 * hash(i, sd + 5) + (a > 0.62 ? (a - 0.62) * 0.9 : 0) + 0.12 * Math.max(0, vnoise(s * 4 + sd, 2) - 0.45); } : undefined;   // a hundred years: torn upwards in strips
     pic(G, 'tapestry', (s, t) => W.P(-w / 2 + w * s, -5 - h * (1 - t) - (!old && t < 0.01 ? 3 * hash(Math.round(s * 10), sd) : 0), 8 + bow(s, t)), W.N, { nu, nv, from, tint: T, shade: (s, t) => (1 + 0.2 * Math.cos(s * 15.7 + 0.5 + sd) * (0.4 + 0.6 * (1 - t))) * (0.84 + 0.16 * t) * (old ? 1 - 0.3 * vnoise(s * 5, t * 6 + sd) : 1) });
     const R = { tint: old ? GREYWOOD : OAKD, vary: 0.1, keep: true }, a = W.P(-w / 2 - 14, 0, 9), b = W.P(w / 2 + 14, 0, 9), I = { tint: old ? RUST : IRON, vary: 0.1, keep: true }; G.tube('timber', a, b, 3, 3, 6, R);
@@ -53,8 +53,8 @@ Object.assign(PROPS, {
   },
   /** A painted band of roses along a wall. (x, y, z) = its lower left corner on the wall; { w (its length), h = 40, side } */
   frieze(G, x, y, z, o = {}) {
-    const w = o.w ?? 300, h = o.h ?? 40, old = night(o), W = wallPlane(x, y, z, o.side), L = h * ASPECT.frieze, n = Math.max(1, Math.ceil(w / L - 0.02)), T = old ? [0.7, 0.66, 0.68] : [1.04, 1.0, 0.95];
-    for (let i = 0; i < n; i++) { const a = i * L, e = Math.min(w, a + L), f = (e - a) / L; pic(G, 'frieze', (s, t) => W.P(lerp(a, e, s), h * t, 0.8), W.N, { nu: Math.max(1, Math.round(3 * f)), nv: 1, sub: [0, 0, f, 1], tint: T, shade: old ? (s) => 1 - 0.36 * vnoise((a + (e - a) * s) / 46, h) : undefined }); }
+    const w = o.w ?? 300, h = o.h ?? 40, old = night(o), W = wallPlane(x, y, z, o.side), L = h * ASPECT.frieze, n = Math.max(1, Math.ceil(w / L - 0.02)), T = old ? [0.54, 0.51, 0.56] : [1.04, 1.0, 0.95];
+    for (let i = 0; i < n; i++) { const a = i * L, e = Math.min(w, a + L), f = (e - a) / L; pic(G, 'frieze', (s, t) => W.P(lerp(a, e, s), h * t, 0.8), W.N, { nu: Math.max(1, Math.round(3 * f)), nv: 1, sub: [0, 0, f, 1], tint: T, shade: old ? (s, t) => 1.06 - 0.62 * vnoise((a + (e - a) * s) / 40, h + t) : undefined }); }
   },
   /** Oak panelling: pairs of panels with carved folds, a plinth and a moulded rail on top. (x, y, z) = its lower left corner on the wall; { w, h = 122, side, gone: share of pairs that are missing tonight = 0.12 } */
   panelling(G, x, y, z, o = {}) {
@@ -117,10 +117,10 @@ Object.assign(PROPS, {
     for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * 6.2832, c = p(a, r * 1.1, 10.6), e = r * 0.034; G.poly('trimstone', [0, 1, 2, 3, 4, 5].map((k) => [c[0] + Math.cos(k * 1.047) * e, c[1] + Math.sin(k * 1.047) * e, c[2]]), FWD, { ...S, k: 1.22 }); }
     if (lit) { fx(G).glows.push({ x, y, z: z - 22, r: r * 2.1, c: [1, 0.56, 0.36], a: 0.2 }); }
   },
-  /** A leaded window in a deep stone frame and the valley behind it, under this night's own moon (replaces the flat pane of props8.js: same call). { w, h, y0 (sill), leaves: false | 'open' | 'shut', moon: false = the part of the view without it, flip } The live leaves are the piece `ironleaves` */
+  /** A leaded window in a deep stone frame and the valley behind it, under this night's own moon (replaces the flat pane of props8.js: same call). { w, h, y0 (sill), leaves: false | 'open' | 'shut', moon: true = the part of the view with the moon in it, flip } The live leaves are the piece `ironleaves` */
   nightwindow(G, x, y, z, o = {}) {
     const w = o.w ?? 84, h = o.h ?? 132, y0 = y + (o.y0 ?? 84), y1 = y0 + h, x0 = x - w / 2, x1 = x + w / 2, S = { vary: 0.14 }, red = night(o), m = 8, sp = w * 0.28, top = (s) => 1 - sp / h * (1 - Math.sqrt(Math.max(0, 1 - (2 * s - 1) * (2 * s - 1)))), D = 5;   // the glass lies D behind the wall's face: its frame is seen from the side
-    const P = (s, t) => [x0 + w * s, y0 + h * top(s) * t, z - 0.8], sub = o.moon === false ? [0, 0, 0.66, 0.68] : [0, 0, 1, 1], R = ART[red ? 'window_now' : 'window97'], uv = (s, t) => { let a = sub[0] + (sub[2] - sub[0]) * s; const b = sub[1] + (sub[3] - sub[1]) * top(s) * t; if (o.flip) a = 1 - a; return [R[0] + (R[2] - R[0]) * a, R[3] - (R[3] - R[1]) * b]; }, E = { emis: o.dim ?? (red ? 0.86 : 1.2), tint: red ? [1, 0.86, 0.9] : [0.92, 0.98, 1.05] };
+    const P = (s, t) => [x0 + w * s, y0 + h * top(s) * t, z - 0.8], sub = o.moon ? [0, 0, 1, 1] : [0, 0, 0.66, 0.68], R = ART[red ? 'window_now' : 'window97'], uv = (s, t) => { let a = sub[0] + (sub[2] - sub[0]) * s; const b = sub[1] + (sub[3] - sub[1]) * top(s) * t; if (o.flip) a = 1 - a; return [R[0] + (R[2] - R[0]) * a, R[3] - (R[3] - R[1]) * b]; }, E = { emis: o.dim ?? (red ? 0.86 : 1.2), tint: red ? [1, 0.86, 0.9] : [0.92, 0.98, 1.05] };
     for (let i = 0; i < m; i++) { const a = i / m, b = (i + 1) / m; G.quad4('art', P(a, 0), P(b, 0), P(b, 1), P(a, 1), FWD, { vary: 0, keep: true, ...E, uv: [uv(a, 0), uv(b, 0), uv(b, 1), uv(a, 1)] }); }
     const sh = { emis: 1, tint: red ? [0.035, 0.03, 0.045] : [0.03, 0.038, 0.06], keep: true, vary: 0 }; G.quad4('white', [x0, y0, z - 1.2], [x0 + D, y0, z - 1.2], [x0 + D, y1 - sp, z - 1.2], [x0, y1 - sp, z - 1.2], FWD, sh);   // the depth of the wall: the side turned from the eye is dark
     G.box('trimstone', x0 - 10, y0, z - 7, x0, y1 - sp, z, { faces: 'FLR', ...S }); G.box('trimstone', x1, y0, z - 7, x1 + 10, y1 - sp, z, { faces: 'FLR', ...S }); G.box('trimstone', x0 - 15, y0 - 11, z - 14, x1 + 15, y0, z, { faces: 'FLRT', ...S, k: 1.1 });
@@ -132,5 +132,41 @@ Object.assign(PROPS, {
   starniche(G, x, y, z, o = {}) {
     const w = o.w ?? 108, h = o.h ?? 104, old = night(o), sp = w * 0.39, m = 8, top = (s) => 1 - sp / h * (1 - Math.sqrt(Math.max(0, 1 - (2 * s - 1) * (2 * s - 1)))), R = ART.fresco, b = [0.1, 0.62, 0.5, 0.92], uv = (s, t) => [R[0] + (R[2] - R[0]) * (b[0] + (b[2] - b[0]) * s), R[3] - (R[3] - R[1]) * (b[1] + (b[3] - b[1]) * t)], P = (s, t) => [x - w / 2 + w * s, y + h * t, z - 0.8];
     for (let i = 0; i < m; i++) for (let j = 0; j < 2; j++) { const a = i / m, c = (i + 1) / m, T = (s, k) => top(s) * k / 2; G.quad4('art', P(a, T(a, j)), P(c, T(c, j)), P(c, T(c, j + 1)), P(a, T(a, j + 1)), FWD, { vary: 0, keep: true, tint: old ? [0.8, 0.8, 0.95] : [1.35, 1.35, 1.5], uv: [uv(a, T(a, j)), uv(c, T(c, j)), uv(c, T(c, j + 1)), uv(a, T(a, j + 1))] }); }
+  },
+  /** What a hundred years took off a whitewashed wall (replaces the stickers of props8.js: same call): few places, of very different size, the largest low down where the damp stands; what fell lies at the wall's foot. { w, h, n, size, seed, side, off, foot, heap } */
+  whitefall(G, x, y, z, o = {}) {
+    const w = o.w ?? 300, h = o.h ?? 180, n = Math.max(1, Math.round((o.n ?? 4) / 2.6)), sd = o.seed ?? Math.round(x + z), side = o.side ?? 'F';
+    for (let i = 0; i < n; i++) {
+      const t = hash(i, sd + 3), R = (o.size ?? 46) * (i % 3 === 0 ? 1.25 + 0.5 * t : 0.5 + 0.45 * t), u = w * (i + 0.18 + 0.64 * hash(sd, i)) / n, v = Math.min(h - R * 0.5, i % 3 === 0 ? R * 0.5 + h * 0.14 * hash(i, 8) : h * (0.3 + 0.7 * hash(i * 3.3, sd + 2))); if ((o.off ?? []).some(([a, b]) => u > a - R * 1.2 && u < b + R * 1.2)) continue;
+      const at = side === 'F' ? [x + u, y + v, z] : [x, y + v, z + u]; PROPS.brickfall(G, at[0], at[1], at[2], { size: R, seed: sd * 3 + i * 5, side, wide: 0.95 + 0.5 * hash(i, 12), high: 0.75 + 0.3 * hash(i, 13), tint: o.tint });
+      if (side !== 'F' || o.heap === false || i % 3) continue;
+      for (let k = 0; k < 9; k++) { const px = at[0] + (hash(k, i + sd) - 0.5) * R * 2.6, c = hash(i, k * 1.7 + sd), pz = z - 9 - 40 * c * c, a = hash(k, sd) * 6.28, r = 3 + 6 * hash(sd, k + i), h1 = 1.4 + r * 0.42, y0 = y - (o.foot ?? 30), q = [0, 1, 2, 3].map((j) => [px + Math.cos(a + j * 1.57) * r * (0.7 + 0.5 * hash(j, k)), y0 + 0.3, pz + Math.sin(a + j * 1.57) * r * 0.8]), T = [px, y0 + h1, pz]; for (let j = 0; j < 4; j++) { const p = q[j], e = q[(j + 1) % 4], m = [(p[0] + e[0]) / 2 - px, 0.8 * r, (p[2] + e[2]) / 2 - pz], l = Math.hypot(...m) || 1; if (m[2] > r * 0.5) continue; G.tri(k % 4 ? 'lime' : 'oldbrick', p, e, T, m.map((d) => d / l), { vary: 0.1, keep: true, k: k % 4 ? 0.86 : 0.9 }); } }
+    }
+  },
+  /** A small looking-glass in an oak frame (replaces the blank pane of props8.js: same call). What stands in it is the leaded window on the other side of the room, dim, and a slant of light. { w, h, y0, cracked } */
+  smallmirror(G, x, y, z, o = {}) {
+    const w = o.w ?? 34, h = o.h ?? 46, y0 = y + (o.y0 ?? 84), old = night(o), x0 = x - w / 2, W = wallPlane(x, y0, z), F = { tint: old ? [0.42, 0.4, 0.44] : [0.8, 0.62, 0.5], vary: 0.1 }, sd = Math.round(x) % 7, q = 0.3 + 0.1 * (sd % 3), T = old ? [0.34, 0.42, 0.56] : [0.62, 0.62, 0.72], G1 = (s, t) => [x0 + w * s, y0 + h * t, z - 5.6];
+    bar(G, W, -w / 2 - 5, w / 2 + 5, h, h + 5, 0, 7, 'timber', { ...F, k: 1.1 }); bar(G, W, -w / 2 - 6, w / 2 + 6, -5.5, 0, 0, 8, 'timber', { ...F, k: 0.95, under: true }); for (const s of [-1, 1]) bar(G, W, s < 0 ? -w / 2 - 5 : w / 2, s < 0 ? -w / 2 : w / 2 + 5, 0, h, 0, 7, 'timber', F);
+    pic(G, 'window97', (s, t) => [x0 + w * s, y0 + h * t, z - 5.3], FWD, { nu: 2, nv: 3, sub: [q * 0.4, 0.22, q * 0.4 + 0.62, 0.86], flip: sd % 2 === 0, emis: 1, tint: T, k: 1 });
+    for (const [a, b, e] of [[0.1, 0.3, 0.1], [0.36, 0.42, 0.075]]) G.quad4('white', G1(a, 0.02), G1(b, 0.02), G1(Math.min(0.98, b + 0.42), 0.98), G1(Math.min(0.9, a + 0.42), 0.98), FWD, { emis: (p) => { const f = (p[1] - y0) / h; return old ? [e * 0.5 + 0.05 * f, e * 0.62 + 0.07 * f, e * 0.8 + 0.1 * f] : [e + 0.12 * f, e * 0.94 + 0.11 * f, e * 0.86 + 0.12 * f]; }, keep: true });
+    if (o.cracked) { const c = [x + w * 0.1, y0 + h * 0.6]; for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.2, R = Math.min(w * 0.6, h * 0.5) * (0.6 + 0.6 * hash(i, 2)), e = [Math.max(x0, Math.min(x0 + w, c[0] + Math.cos(a) * R)), Math.max(y0, Math.min(y0 + h, c[1] + Math.sin(a) * R * 1.4))]; G.tri('white', [c[0], c[1], z - 6.1], [e[0], e[1], z - 6.1], [e[0] + 0.9, e[1] + 0.9, z - 6.1], FWD, { emis: 1, tint: [0.5, 0.57, 0.68], keep: true, vary: 0 }); } }
+  },
+  /** The harvest on the floor: three ribbed pumpkins with dry stalks and two sheaves (replaces the glowing ones of props2.js: same call) */
+  harvest(G, x, y, z, o = {}) {
+    const s = (o.h ?? 46) / 46, m = 9, rows = [[0.3, 0.02], [0.92, 0.32], [1, 0.72], [0.8, 1.12], [0.24, 1.26]];
+    for (const [dx, dz, k, c] of [[-18, -4, 1, 0], [2, -10, 0.8, 1], [-4, 6, 1.15, 2]]) {
+      const cx = x + dx * s, cz = z + dz * s, r = 11.5 * s * k, C = [[0.8, 0.44, 0.17], [0.74, 0.5, 0.24], [0.68, 0.36, 0.15]][c], P = (i, j) => { const a = i / (2 * m) * 6.2832 + c, g = i % 2 ? 0.88 : 1, q = r * rows[j][0] * g; return [cx + Math.cos(a) * q, y + r * rows[j][1] * (0.98 + 0.02 * g), cz + Math.sin(a) * q]; };
+      for (let i = 0; i < 2 * m; i++) for (let j = 0; j < 4; j++) { const a = (i + 0.5) / (2 * m) * 6.2832 + c, up = [-0.5, 0, 0.4, 0.9][j], n = [Math.cos(a) * (1 - Math.abs(up) * 0.5), up, Math.sin(a) * (1 - Math.abs(up) * 0.5)]; if (n[2] > 0.5 && up < 0.8) continue; const e = [0.6, 0.6, 0.6], f = [1.04, 1.04, 1.04], A = i % 2 ? e : f, B = i % 2 ? f : e; G.quad4('white', P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), n, { tint: C, vary: 0.05, keep: true, mul: [A, B, B, A] }); }
+      const t = y + r * 1.2; G.tube('timber', [cx, t, cz], [cx + 1.4 * s, t + r * 0.3, cz - s], 2 * s, 1.4 * s, 5, { keep: true, tint: [0.42, 0.4, 0.26], vary: 0.1 }); G.tube('timber', [cx + 1.4 * s, t + r * 0.3, cz - s], [cx + 5 * s, t + r * 0.42, cz - 2 * s], 1.4 * s, 1.1 * s, 4, { keep: true, tint: [0.42, 0.4, 0.26], vary: 0.1 });
+    }
+    for (const [dx, dz] of [[22, 2], [34, -6]]) { G.lathe('straw', x + dx * s, z + dz * s, [[8 * s, y], [5 * s, y + 22 * s], [5.5 * s, y + 26 * s], [10 * s, y + 42 * s], [12 * s, y + 46 * s]], 7, { vary: 0.25, cap: true, tint: [0.86, 0.76, 0.58] }); G.lathe('timber', x + dx * s, z + dz * s, [[5.8 * s, y + 21 * s], [5.8 * s, y + 25 * s]], 7, { vary: 0.1, tint: [0.6, 0.5, 0.36] }); }
+    if (G.fx) G.fx.shadows.push({ x, y, z, rx: 40 * s, rz: 16 * s, a: 0.4 });
+  },
+  /** A broad jamb stone beside a doorway that faces the camera, with names cut into it from top to bottom; the last four are paler. (x = its middle, z = the middle of the wall) { w = 58, h = 126, d = 50, fresh } */
+  namestone(G, x, y, z, o = {}) {
+    const w = o.w ?? 58, h = o.h ?? 126, d = (o.d ?? 50) / 2, S = { vary: 0.08 }, l0 = G.lift; G.box('trimstone', x - w / 2, y, z - d, x + w / 2, y + h, z + d, { faces: 'FLRT', cell: 200, ...S }); G.box('trimstone', x - w / 2 - 5, y + h, z - d - 5, x + w / 2 + 5, y + h + 9, z + d + 5, { faces: 'FLRT', ...S, k: 1.1 }); G.box('trimstone', x - w / 2 - 5, y, z - d - 5, x + w / 2 + 5, y + 11, z + d, { faces: 'FLRT', ...S, k: 0.95 });
+    G.lift = false; const n = 9, x0 = x - w / 2 + 7, x1 = x + w / 2 - 7;
+    for (let r = 0; r < n; r++) { const yy = y + h - 12 - r * (h - 32) / n, late = r >= n - 4; let u = x0 + 4 * hash(r, 3); for (let i = 0; i < 2 && u < x1 - 5; i++) { const L = Math.min(x1 - u, i ? 9 + 14 * hash(r, i + 5) : 11 + 12 * hash(i, r)); for (let k = 0; k < L / 2.6; k++) { const v = 2.6 + 2.8 * hash(k * 1.9 + r, i), a = u + k * 2.6; G.quad('white', [a, yy - v / 2, z - d - 0.7], [1.15, 0, 0], [0, v, 0], FWD, late && o.fresh !== false ? { emis: 1, tint: night(o) ? [0.5, 0.5, 0.5] : [0.62, 0.56, 0.44], keep: true } : { tint: [0.17, 0.17, 0.18], vary: 0, keep: true }); } u += L + 6; } }
+    G.lift = l0;
   },
 });

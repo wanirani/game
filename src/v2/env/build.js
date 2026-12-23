@@ -18,6 +18,7 @@ import { puddle, matAt } from './ground.js';     // GROUND: water, floor edges (
 import './props6.js';                                     // THINGS: the stair stump and things with a footprint that people put down (ENV_KIT 25)
 import './props7.js';                                     // PIECE 2: roses and thorns, oak gate, mirror, lantern stand, the hill's bridge (ENV_KIT 27)
 import './props8.js';   // PIECE 2: the convent from the inside
+import './props9.js';   // PIECE 2: the pictures on its walls
 import './props4.js';                                     // WORLD-LOOK: what lies beyond an area's edge (apron, ridge, treeline, farhouse, farwall, gravefield) + wall dressing (boards, crack, ivy, drape)
 import { GEN_ALIAS } from './props3.js';                  // WORLD-2: whip ring, road bell, bridges, crypt furniture stand-ins + names of generated second tries   // WORLD 구역의 소품을 PROPS 에 더한다 + 구운 소품에 덧붙이는 것
 

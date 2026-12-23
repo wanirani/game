@@ -70,8 +70,22 @@ const GALLERY = {
   ],
 };
 
-const mode = AREA_DEF || q.get('mode') === 'slice' ? 'slice' : 'gallery';
-const STAGE = AREA_DEF ? AREA_DEF.stage : mode === 'slice' ? SLICE : GALLERY;
+
+const ARTS = (() => {   // ?mode=art : the convent's pictures (props9.js), 1697 on the left wall, tonight on the right one
+  const parts = [], lights = [], wall = (x, w, old) => ({ t: 'wall', x, z: 400, w, d: 40, h: 400, mat: 'plaster', kit: { style: 'rubble', lower: old ? 'lime' : 'wall97', faces: 'F', plinth: 22, plain: true, cornice: false } });
+  const set = (x0, old) => {
+    const d = (mesh, x, y, z, o = {}) => parts.push({ t: 'deco', mesh, x: x0 + x, y, z, old, ...o });
+    parts.push(wall(x0, 2600, old), { t: 'floor', x: x0, z: 0, w: 900, d: 400, mat: 'stone', kit: { mat: old ? 'chess' : 'rosetile', cell: 60 } }, { t: 'floor', x: x0 + 900, z: 0, w: 900, d: 400, mat: 'stone', kit: { mat: 'planks', cell: 60 } }, { t: 'floor', x: x0 + 1800, z: 0, w: 800, d: 400, mat: 'stone', kit: { mat: 'quarry', cell: 60 } });
+    d('fresco', 230, 0, 400, { w: 330 }); d('rosewindow', 560, 250, 400, { r: 84, lit: !old }); d('nightwindow', 790, 0, 400, { leaves: false, moon: false, flip: true }); d('frieze', 20, 40, 400, { w: 860 });
+    d('panelling', 900, 0, 400, { w: 860 }); d('tapestry', 1130, 0, 400, { w: 150, y1: 372 }); d('tapestry', 1500, 0, 400, { w: 120, y1: 330, seed: 8 }); d('runner', 1330, 0, 190, { l: 780 });
+    d('medshelf', 1960, 0, 400); d('icon', 2140, 0, 400); d('nightwindow', 2300, 0, 400, { leaves: false }); d('brickfall', 2460, 170, 400, { size: 52 }); d('brickfall', 2400, 300, 400, { size: 30 }); d('sidealtar', 420, 0, 330, { w: 150, h: 62, d: 52 }); d('altarcloth', 420, 62, 303, { w: 150 }); d('starniche', 420, 62, 355, { w: 108 });
+    for (let x = 150; x < 2600; x += 330) lights.push({ x: x0 + x, y: 210, z: 290, r: 420, c: old ? [0.55, 0.68, 0.95] : [1, 0.78, 0.5], i: old ? 0.85 : 1.15 });
+  };
+  set(0, false); set(2800, true);
+  return { ...GALLERY, id: 'arts', parts, lights, sections: [{ id: 'street', label: '', x0: -500, x1: 6000, z0: -500, z1: 1500, cam: { yaw: 0, pitch: 14 * D, dist: 620, lookY: 90 } }] };
+})();
+const mode = AREA_DEF || q.get('mode') === 'slice' ? 'slice' : q.get('mode') === 'art' ? 'art' : 'gallery';
+const STAGE = AREA_DEF ? AREA_DEF.stage : mode === 'slice' ? SLICE : mode === 'art' ? ARTS : GALLERY;
 const Wd = compileEnv(STAGE, { cull: mode === 'slice' });   // 늘어놓기는 돌려 보므로 뒷면도 만든다
 const glr = new GLR();
 document.getElementById('gl').appendChild(glr.canvas);
@@ -80,7 +94,7 @@ const loadImg = (url) => new Promise((res) => { const im = new Image(); im.onloa
 const tex = {};
 async function loadTex() {
   const A = '../../assets/';
-  const jobs = [...Object.entries(B_TEX).map(([n, [src, desat]]) => [n, A + src + '.webp', desat, true]), ...Object.keys(KIT_TEX).map((n) => [n, A + 'v2/env/' + n + '.webp', 0, KIT_TEX[n].repeat])];
+  const jobs = [...Object.entries(B_TEX).map(([n, [src, desat]]) => [n, A + src + '.webp', desat, true]), ...[...new Set([...Object.keys(KIT_TEX), ...Wd.env.meshes.map((m) => m.tex).filter((n) => !B_TEX[n])])].map((n) => [n, A + 'v2/env/' + n + '.webp', 0, KIT_TEX[n]?.repeat ?? true])];
   await Promise.all(jobs.map(async ([n, url, desat, repeat]) => {
     const im = await loadImg(url), c = document.createElement('canvas'); c.width = im?.width ?? 64; c.height = im?.height ?? 64;
     const x = c.getContext('2d'); if (im) x.drawImage(im, 0, 0); else { x.fillStyle = '#806070'; x.fillRect(0, 0, 64, 64); }
@@ -131,7 +145,7 @@ cv.addEventListener('pointerup', () => { drag = null; });
 cv.addEventListener('wheel', (e) => { cam.dist = Math.max(150, Math.min(4000, cam.dist * (1 + e.deltaY * 0.001))); e.preventDefault(); }, { passive: false });
 const keys = new Set(); addEventListener('keydown', (e) => keys.add(e.key.toLowerCase())); addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 // 소품별 삼각형 수 (늘어놓기 안내용)
-const propTris = Object.fromEntries(Object.keys(PROPS).map((n) => { const G = new Geo(Wd); PROPS[n](G, 0, 0, 0, {}); return [n, G.tris]; }));
+const propTris = Object.fromEntries(Object.keys(PROPS).map((n) => { const G = new Geo(Wd); try { PROPS[n](G, 0, 0, 0, {}); } catch { return [n, 0]; } return [n, G.tris]; }));   // (a piece that needs its own data cannot be counted without it)
 function frame() {
   const sp = 6 * (keys.has('shift') ? 3 : 1), cs = Math.cos(cam.yaw), sn = Math.sin(cam.yaw);
   let mx = 0, mz = 0; if (keys.has('arrowleft') || keys.has('a')) mx -= 1; if (keys.has('arrowright') || keys.has('d')) mx += 1; if (keys.has('arrowup') || keys.has('w')) mz += 1; if (keys.has('arrowdown') || keys.has('s')) mz -= 1;
