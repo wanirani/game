@@ -11,3 +11,4 @@
   Chain so far: story sheet tables rules reach beats meter states wood loose all OK.
 18:10 CHAIN with the repairs: 14 of 14 OK, 87 of 87 rows, 394 s (one browser). Now the cut rows. FOUND: after the row case_past he stands ON the altar (y 79), in my walk and in AUDIT's.
 18:14 WITHDRAWN: "stands on the altar": played by hand he stays on the floor; the bots' last tap of the talk had landed on the jump button (y 79 = top of a jump).
+18:19 Cut version, rows from the prop to the anchor (--cut 1): ALL OK. LIGHTS ON TOP OF EACH OTHER, phone2 and fold_open, chapel (lantern + candles + red window + target ring) and mirror room (lantern + red ring + four beams): tiles stay readable, orange not yellow; only the 0.1 s of a blow is white-yellow. The strike flash on phone2 hides her face for 2 stills of 6 ticks (0.2 s): does not disturb. In her own lantern light Sera herself becomes one cream shape on the phone, face lost.

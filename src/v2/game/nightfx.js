@@ -156,9 +156,9 @@ export class NightFx {
       if (e.kind === 'mirror_maid' && e.hid && e.gl >= 0 && this.sc.lights.target === S.lits[e.gl]) { this.T[11] -= dt; if (this.T[11] <= 0) { this.T[11] = 0.42; const L = S.lits[e.gl]; this._s('maid.knock', L); if (F) { const k = (S.time * 7 | 0) & 1 ? 16 : -16; fx.quads.billboard(K.GLOW, L.x + k, (L._gy ?? 0) + 96, L.z + 4, 17, 0.3, SHEEN, 0.7, 1, 0.01); fx.quads.billboard(K.RING, L.x + k, (L._gy ?? 0) + 96, L.z + 4, 40, 0.4, RIPPLE, 0.2, 1, 0.01); } } }
     }
   }
-  /** the rope: where it wants to be in this phase, and it follows (fast when it cracks) */
+  /** the rope: where it wants to be in this phase, and it follows (fast when it cracks). VERIFY5: at rest, while the hand with the whip is at her cheek (her own gesture), the thorns fade: they hung straight across her face on the page "I am still twenty" */
   _whip(e, dt, a, ph, gy) {
-    const T = this.T, A3 = e._a3, p = this.p, n = NIGHT.n; const show = !e.dead && !e.hid && (e.alpha ?? 1) > 0.5 && !(e.kneel > 0); T[0] += ((show ? 1 : 0) - T[0]) * Math.min(1, dt * 9);
+    const T = this.T, A3 = e._a3, p = this.p, n = NIGHT.n; const show = !e.dead && !e.hid && (e.alpha ?? 1) > 0.5 && !(e.kneel > 0) && !(!a && e.state !== 'tied' && this.fresh && this.p[1] - e.y > 122); T[0] += ((show ? 1 : 0) - T[0]) * Math.min(1, dt * 9);
     if (A3 && A3.weapon && A3.weaponMatrix(A3.place(e.x, e.y, e.z))) A3.weaponPoint(21, H3); else { H3[0] = e.x + e.dirX * 24; H3[1] = e.y + 84; H3[2] = e.z + e.dirZ * 24; }
     const ux = e.dirX, uz = e.dirZ, sx = -uz, sz = ux, long = a && (a.id === 'lash' || a.id === 'step'), t = this.sc.sim.time, tied = e.state === 'tied'; let k = Math.min(1, dt * 14), w = 0, s = 0, r = 0;
     let out = false;
