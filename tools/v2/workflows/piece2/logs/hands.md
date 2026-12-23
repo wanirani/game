@@ -21,3 +21,4 @@
 - 19:20 owner_hands.png made (6 cuts, before above, after below)
 - 19:32 whole chapter 2 in the game in two runs; first run stopped at 'Failed to open a new tab' after 38 scenes (12 GB free) - looking
 - 19:38 chapter 1: 12 talks, 69 pages in the game, page errors 0; chapter 2 in all 38 scenes
+- 19:49 the 'new tab' stop is the tool's own: the old tree stops there too (after 59 pages, mine after 86). Close look at 8 more chapter 1 hands: good
