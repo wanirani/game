@@ -656,7 +656,8 @@ export class StageCam {
     if (!own) bars();
     if (s.cross || s.message || this.sc.hudKind !== 'ui' || this.hudK >= 1 || (!own && this.hudK > 0.5)) H.draw(c, s);
     else {
-      const era = this.sc.area?.era ?? 'now', q = 118; X.k = own ? this.hudK : 0; X.from = X.to = era; s.cross = X;
+      const era = this.sc.area?.era ?? 'now', q = H.modal === 'pause' ? -1e4 : 118;   // (the book opened during a cut is drawn whole: its icon stands in that corner)
+      X.k = own ? this.hudK : 0; X.from = X.to = era; s.cross = X;
       c.save(); c.beginPath(); c.rect(0, 0, Vw, Vh); c.rect(0, 0, q + (s.safe?.l ?? 0), q + (s.safe?.t ?? 0)); c.clip('evenodd');
       try { H.draw(c, s); } finally { s.cross = null; c.restore(); }
       if (this.cardT > 0 && this.hudK <= 0) {   // what has just been given, or a title: drawn alone, over the picture

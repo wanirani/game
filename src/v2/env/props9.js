@@ -115,7 +115,7 @@ Object.assign(PROPS, {
     const rad = Array.from({ length: m }, (_, k) => { const a = k / m * 6.2832; return R * (0.5 + 0.5 * vnoise(Math.cos(a) * 1.5 + sd * 3.7, Math.sin(a) * 1.5 + sd) + 0.36 * vnoise(Math.cos(a) * 3.6 + sd, Math.sin(a) * 3.6 + 9) + 0.2 * (hash(k, sd) - 0.5)); });
     const pt = (k, g, d, add = 0) => { const a = (k % m) / m * 6.2832, l = rad[k % m] * g + add; return W.P(Math.cos(a) * l * sx, Math.sin(a) * l * sy, d); }, up = (e) => Math.sin(e / m * 6.2832);
     for (let k = 0; k < m; k++) {
-      const K = (e) => up(e) > 0 ? 0.62 - 0.3 * up(e) : 0.66 - 0.36 * up(e), a = K(k), b = K(k + 1);
+      const K = (e) => up(e) > 0 ? 0.6 - 0.3 * up(e) : 0.58 - 0.12 * up(e), a = K(k), b = K(k + 1);
       G.quad4(crust, pt(k, 1, 1.4, 1.9), pt(k + 1, 1, 1.4, 1.9), pt(k + 1, 1, 0.9), pt(k, 1, 0.9), W.N, { ...C, mul: [[a, a, a], [b, b, b], [b, b, b], [a, a, a]] });                                                                                                       // the broken edge of the plaster
       const e = 0.9 - 0.62 * Math.max(0, up(k)), f = 0.9 - 0.62 * Math.max(0, up(k + 1)), c = 1.02, g = Math.min(0.94, 1 - 7 / rad[k]), h = Math.min(0.94, 1 - 7 / rad[(k + 1) % m]);                                                                                 // its shadow, 7 deep, on the bricks
       G.quad4('oldbrick', pt(k, 1, 0.7), pt(k + 1, 1, 0.7), pt(k + 1, h, 0.7), pt(k, g, 0.7), W.N, { ...q, vary: 0, tint: o.tint, mul: [[e, e, e], [f, f, f], [c, c, c], [c, c, c]] }); G.tri('oldbrick', pt(k, g, 0.7), pt(k + 1, h, 0.7), W.P(0, 0, 0.7), W.N, { ...q, vary: 0, tint: o.tint, k: c });
