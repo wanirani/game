@@ -49,7 +49,7 @@ export const AREA_FOLDS = {
   "ossuary_now": {
     "c2": {
       "wood": "timber",
-      "dirt": "flags",
+      "dirt": "soil",
       "flag": "flags",
       "k_ashlar": "stone"
     },

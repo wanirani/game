@@ -75,7 +75,7 @@ export function houseLife(G, F, len, c, hit) {
     if (K.burnt || s.w > 70 || hash(s.u * 0.9 + 4, seed) > 0.62) continue; const y = s.y - 20, w = s.w / 2 + 3, gone = now && hash(seed, s.u + 1) < 0.35, tl = now ? (hash(s.u, 6) - 0.5) * 7 : 0;
     for (const e of [-1, 1]) { F.box(G, 'metal', s.u + e * (w - 6) - 1, s.u + e * (w - 6) + 1, y - 3, y - 1, 0, 11, { faces: 'FLRT', ...M }); F.box(G, 'metal', s.u + e * (w - 6) - 1, s.u + e * (w - 6) + 1, y - 10, y - 1, 0, 1.6, { faces: 'FLR', ...M }); }
     if (gone) continue; const p = (u, yy, ww) => F.pt(s.u + u, y + yy + tl * u / w, ww), Q = { tint: now ? [0.62, 0.56, 0.52] : [0.95, 0.72, 0.52], vary: 0.2 };
-    G.quad4('timber', p(-w, -1, 11), p(w, -1, 11), p(w, 9, 12), p(-w, 9, 12), F.n, Q); G.quad4('timber', p(-w, -1, 1), p(-w, -1, 11), p(-w, 9, 12), p(-w, 9, 1), F.vec(-1, 0, 0), Q); G.quad4('timber', p(w, -1, 11), p(w, -1, 1), p(w, 9, 1), p(w, 9, 12), F.vec(1, 0, 0), Q); G.quad4('soil', p(-w, 8, 12), p(w, 8, 12), p(w, 8, 1), p(-w, 8, 1), [0, 1, 0], { k: 0.6, vary: 0.2 });
+    G.quad4('timber', p(-w, -1, 11), p(w, -1, 11), p(w, 9, 12), p(-w, 9, 12), F.n, Q); G.quad4('timber', p(-w, -1, 1), p(-w, -1, 11), p(-w, 9, 12), p(-w, 9, 1), F.vec(-1, 0, 0), Q); G.quad4('timber', p(w, -1, 11), p(w, -1, 1), p(w, 9, 1), p(w, 9, 12), F.vec(1, 0, 0), Q); G.quad4('white', p(-w, 8, 12), p(w, 8, 12), p(w, 8, 1), p(-w, 8, 1), [0, 1, 0], { tint: [0.2, 0.15, 0.11], vary: 0.2 });   // (the kit's white: earth would be one texture and one draw more in the street)
     const n = now ? 5 : 11;
     for (let i = 0; i < n; i++) {
       const u = -w + 4 + (2 * w - 8) * (i + hash(i, s.u) * 0.7) / n, ww = 4 + 6 * hash(s.u, i), hh = now ? 7 + 9 * hash(i + 2, seed) : 7 + 5 * hash(i + 2, seed), ln = (hash(i, seed + 5) - 0.5) * 9;

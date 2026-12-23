@@ -11,7 +11,7 @@ import { TEXT } from '../data/text.js';
 import { FONTS, clamp, bakeText, makeCanvas } from '../ui/draw.js';
 import { readPerf } from '../game/perf.js';
 import { readSlot, setActiveSlot, clearSlot } from '../game/saveslots.js';
-import { Pages, describe, hair } from './pages.js';
+import { Pages, hair } from './pages.js';
 import { cover } from './cover.js';
 import { quality } from './settings.js';
 
@@ -52,10 +52,10 @@ export default class V2Title extends Scene {
   play(slot, fresh) {
     if (this.left) return; const s = fresh ? null : readSlot(slot); if (!fresh && !s) { this.pages.note('이 기록은 열 수 없습니다.', true); return; }
     setActiveSlot(slot); if (fresh) clearSlot(slot);
-    const d = s ? describe(s) : { place: TEXT.areas.eshville_now.name, night: '오늘 밤 · 1797' }; this.leave('v2g', fresh ? { fresh: true } : {}, d.place, d.night);
+    this.leave('v2g', fresh ? { fresh: true } : {}, true);
   }
-  leave(id, params, name, sub) {
-    this.left = true; this.canLive = false; if (name) cover(this.game, (x, W, H) => this._still(x, W, H), name, sub);
+  leave(id, params, cov) {
+    this.left = true; this.canLive = false; if (cov) cover(this.game, (x, W, H) => this._still(x, W, H));
     this.game.go(id, params, { fade: true, fadeTime: 0.3 });
   }
   update(dt) {

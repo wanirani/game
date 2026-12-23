@@ -21,7 +21,9 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
 const DEVICES = String(args.devices || 'fold_open,phone2').split(','), SHOTS = String(args.shots ?? '1') !== '0', OUT = '/tmp/claude-0/v2/world/shots';
 const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', GL_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 // WORLD-LOOK (2026-11-18): +8,000 triangles and +2 draws for the land beyond the walls (the 'far' chunk; ENV_KIT 23) - the budget was 35,000 / 40 / 30
-const BUDGET = { tris: 43000, draws: 42, staticDraws: 32, texMB: 8 }, WITH_STATES = String(args.states ?? '1') !== '0';
+// GROUND (2026-12-23, round 2 of the improved edition; ENV_KIT 26): 43,000 -> 72,000 static triangles for floor edges of whole stones, round things, grass, ruts and ivy (Eshville's worst view
+// 42,888 -> about 67,000; round 2 may add 60,000 to a frame, people's shadows included). Draws, static draws and texture memory: as before
+const BUDGET = { tris: 72000, draws: 42, staticDraws: 32, texMB: 8 }, WITH_STATES = String(args.states ?? '1') !== '0';
 const SPOTS = {
   eshville: [['1_outskirts', 330, 150], ['2_outskirts_b', 1160, 150], ['3_street_inn', 1840, 150], ['4_street_smithy', 2660, 150], ['5_square_south', 3900, 220], ['6_square_well', 3900, 640], ['7_church_steps', 3900, 1040], ['8_church_front', 3900, 1440], ['9_grave_road', 4590, 1090]],
   graveyard: [['1_road', 600, 300], ['2_road_b', 600, 700], ['3_gate', 600, 1010], ['4_field', 600, 1300], ['5_field_west', 380, 1540], ['6_mausoleum', 600, 1860]],
