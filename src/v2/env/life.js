@@ -69,8 +69,8 @@ export function houseLife(G, F, len, c, hit) {
       G.box('metal', ...(() => { const A = P(-1, h - 2, 1), B = P(1, h - 0.4, 2.6); return [Math.min(A[0], B[0]), A[1], Math.min(A[2], B[2]), Math.max(A[0], B[0]), B[1], Math.max(A[2], B[2])]; })(), { faces: 'FLR', vary: 0, k: 0.5 });
     }
   }
-  // wall irons: the crossed anchor plates that hold a stone front to its beams
-  if (c.lower !== 'plaster' && !c.yJ) { const n = Math.floor(len / 170), yy = y0 + base * 0 + 150; for (let i = 0; i < n; i++) { const u = len * (i + 0.5) / n + (hash(i, seed) - 0.5) * 30; if (yy + 14 > c.y1 - 20 || doors.some((d) => Math.abs(d.u - u) < 70) || hit(u - 13, u + 13, yy - 13, yy + 13)) continue; for (const s of [-1, 1]) G.quad4('metal', F.pt(u - 10 * s - 1.8, yy - 10, 1.8), F.pt(u - 10 * s + 1.8, yy - 10, 1.8), F.pt(u + 10 * s + 1.8, yy + 10, 1.8), F.pt(u + 10 * s - 1.8, yy + 10, 1.8), F.n, { vary: 0, k: 0.6, tint: now ? [0.62, 0.5, 0.46] : [0.7, 0.7, 0.76] }); F.box(G, 'metal', u - 2.6, u + 2.6, yy - 2.6, yy + 2.6, 0, 3.6, { faces: 'FLRT', vary: 0, k: 1 }); } }
+  // wall irons: the upright anchor bars (a short foot at each end, a boss in the middle) that hold a stone front to its beams
+  if (c.lower !== 'plaster' && !c.yJ) { const n = Math.floor(len / 170), yy = y0 + base * 0 + 150; for (let i = 0; i < n; i++) { const u = len * (i + 0.5) / n + (hash(i, seed) - 0.5) * 30; if (yy + 14 > c.y1 - 20 || doors.some((d) => Math.abs(d.u - u) < 70) || hit(u - 13, u + 13, yy - 13, yy + 13)) continue; const q = { vary: 0, k: 0.62, tint: now ? [0.62, 0.5, 0.46] : [0.7, 0.7, 0.76] }; F.box(G, 'metal', u - 1.7, u + 1.7, yy - 15, yy + 15, 0, 2.2, { ...q, faces: 'FLRT' }); for (const e of [-15, 15]) F.box(G, 'metal', u - 4, u + 4, yy + e - 1.7, yy + e + 1.7, 0, 2.4, { ...q, faces: 'FLRT' }); F.box(G, 'metal', u - 2.6, u + 2.6, yy - 2.6, yy + 2.6, 0, 3.6, { faces: 'FLRT', vary: 0, k: 1 }); } }
   // flower boxes on irons under the ground-floor windows
   for (const s of lo) {
     if (K.burnt || s.w > 70 || hash(s.u * 0.9 + 4, seed) > 0.62) continue; const y = s.y - 20, w = s.w / 2 + 3, gone = now && hash(seed, s.u + 1) < 0.35, tl = now ? (hash(s.u, 6) - 0.5) * 7 : 0;
@@ -104,7 +104,7 @@ Object.assign(WALLPROPS, {
     for (let i = 0; i < n; i++) {
       const st = stems[i % ns], t = Math.pow((i + hash(i, sd)) / n, 1.25), f = t * (st.length - 1), j = Math.min(st.length - 2, Math.floor(f)), g = f - j, cu = st[j][0] + (st[j + 1][0] - st[j][0]) * g, cy = st[j][1] + (st[j + 1][1] - st[j][1]) * g;
       const uu = cu + (hash(sd * 2.2, i * 1.9) - 0.5) * w * 0.3 * (1 - 0.7 * t), yy = cy + (hash(i, sd * 3.7) - 0.3) * 16 + 4, r = (7.8 + 4.4 * hash(i, sd + 3)) * (1 - 0.35 * t), a = (hash(i + sd, 8.8) - 0.5) * 1.2, out = 2.5 + 4 * hash(i, sd), ca = Math.cos(a), sa = Math.sin(a), P = (x, y, o) => F.pt(uu + (x * ca - y * sa) * r, yy + (x * sa + y * ca) * r, 1.4 + o * out);
-      const dry = now && hash(i, sd + 12) > 0.8, gr = 0.17 + 0.17 * hash(sd, i * 2.7), k = 0.75 + 0.5 * hash(i + 4, sd), T = dry ? [gr * 1.3, gr * 0.8, gr * 0.36] : [gr * 0.5, gr, gr * 0.4], q = { tint: T, vary: 0.2, k, keep: true }, N = [F.nx * 0.55, 0.83, F.nz * 0.55], sw = now ? 7 : 5;
+      const dry = now && hash(i, sd + 12) > 0.8, gr = 0.17 + 0.17 * hash(sd, i * 2.7), k = 0.75 + 0.5 * hash(i + 4, sd), T = dry ? [gr * 0.72, gr * 0.52, gr * 0.27] : [gr * 0.5, gr, gr * 0.4], q = { tint: T, vary: 0.2, k, keep: true }, N = [F.nx * 0.55, 0.83, F.nz * 0.55], sw = now ? 7 : 5;
       // the leaf: stalk (0, 0), two side points, the long point down and out; folded along the rib (its halves take the light differently)
       G.quad4('white', P(0, 0.1, 0.2), P(-0.62, 0.02, 0.5), P(-0.3, -0.42, 0.8), P(0, -1, 1), N, { ...q, sway: [0, sw, sw, sw * 2] }); G.quad4('white', P(0, 0.1, 0.2), P(0, -1, 1), P(0.3, -0.42, 0.8), P(0.62, 0.02, 0.5), N, { ...q, k: k * 0.8, sway: [0, sw * 2, sw, sw] });
     }

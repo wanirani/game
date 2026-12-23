@@ -174,6 +174,12 @@ const CORNER = [0, 1, 2, 0, 2, 3];
 export class SpriteBatch {
   constructor(glr) { this.glr = glr; this.n = 0; }
   reset() { this.n = 0; }
+  /** LIGHT: n finished vertices (a Uint8Array of n x VERT_BYTES written by another batch) */
+  copy(u8, n) {
+    let d = this.glr.dyn;
+    while (this.n + n > d.cap) { const old = d.u; this.glr._growDyn(d.cap * 2); d = this.glr.dyn; d.u.set(old); }
+    d.u.set(u8, this.n * VERT_BYTES); this.n += n;
+  }
   /** four corners (bottom-left, bottom-right, top-right, top-left) in world space + uv rect + colour */
   quad(p, u0, v0, u1, v1, r, g, b, a, mode = 1, flash = 0, bias = 0, fog = 1) {
     let d = this.glr.dyn;

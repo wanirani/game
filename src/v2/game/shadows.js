@@ -62,7 +62,7 @@ export class Shadows {
     this.cells = []; for (let i = 0; i < NDYN; i++) this.cells.push({ i, own: null, slot: 0, seen: -1, drawn: -9, li: MOON, want: MOON, fade: 0, dx: 0, dz: 1, L: 0.9, H: 104, a0: 0, a1: 1, b0: 0, b1: 1, x: 0, y: 0, z: 0, al: 0 });
     this.pick = []; this.pd = new Float64Array(KEEP + 1); for (let i = 0; i <= KEEP; i++) this.pick.push(null); this.nPick = 0;
     this.rcv = new Float32Array(0); this.nR = 0; this.wal = new Float32Array(0); this.nW = 0; this.lig = new Float32Array(0); this.nL = 0; this.moon = { dx: 0, dz: 1, L: 0.9, k: 0.3 };
-    this.cap = 0; this.f = null; this.nStat = 0; this.n = 0; this._dirty = 0; this.stat = []; this.box = new Float32Array(4); this.v4 = new Float32Array(4); this.u = null; this._id = new Float32Array(384); this._id[0] = this._id[5] = this._id[10] = 1; this._m1 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    this.cap = 0; this.f = null; this.nStat = 0; this.n = 0; this._dirty = 0; this.stat = []; this.box = new Float32Array(4); this.v4 = new Float32Array(4); this.S = new Float64Array(18); this.V = new Float64Array(12); this.u = null; this._id = new Float32Array(384); this._id[0] = this._id[5] = this._id[10] = 1; this._m1 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     this._grow(1200); this._init();
   }
   _grow(verts) { const o = this.f; this.cap = verts; this.f = new Float32Array(verts * FL); if (o) this.f.set(o); this._re = true; }
@@ -116,7 +116,7 @@ export class Shadows {
       let y = P.y; if (y == null) { y = -1e9; for (let i = 0; i < R.length; i += 6) if (P.x >= R[i] && P.x <= R[i + 1] && P.z >= R[i + 2] && P.z <= R[i + 3] && R[i + 4] > y) y = R[i + 4]; if (y < -1e8) continue; }
       const k = (P.h ?? c.h) / c.h, kl = this._lamp(P.x, y + 60, P.z), al = A_THING * (1 - 0.8 * ss(0.4, 0.9, this.lk / (this.lk + this.moon.k + 1e-6)));
       if (kl === -2) continue;
-      this._lay(P.x, y, P.z, this.moon.dx, this.moon.dz, this.moon.L, c.a0 * k, c.a1 * k, c.b0 * k, c.b1 * k, c.H * k, (nkX(c.i)) / SIZE, (512 + ((c.i / 8) | 0) * SW) / SIZE, SW / SIZE, SW / SIZE, al, 0.016);
+      const S = this.S; S[0] = P.x; S[1] = y; S[2] = P.z; S[3] = this.moon.dx; S[4] = this.moon.dz; S[5] = this.moon.L; S[6] = c.a0 * k; S[7] = c.a1 * k; S[8] = c.b0 * k; S[9] = c.b1 * k; S[10] = nkX(c.i) / SIZE; S[11] = (512 + ((c.i / 8) | 0) * SW) / SIZE; S[12] = S[13] = SW / SIZE; S[14] = al; S[15] = 0.016; S[16] = c.H * k; this._lay();
     }
     this.nStat = this.n; this._re = true; gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
@@ -204,7 +204,7 @@ export class Shadows {
       c.drawn = this.frameN;
     }
     if (c.drawn < 0) return;
-    const k = al * c.fade; if (k > 0.01) this._lay(x, y, z, c.dx, c.dz, c.L, c.a0, c.a1, c.b0, c.b1, c.H, (c.i & 3) * CW / SIZE, (c.i >> 2) * CH / SIZE, CW / SIZE, CH / SIZE, k, 0.012);
+    const k = al * c.fade; if (k > 0.01) { const S = this.S; S[0] = x; S[1] = y; S[2] = z; S[3] = c.dx; S[4] = c.dz; S[5] = c.L; S[6] = c.a0; S[7] = c.a1; S[8] = c.b0; S[9] = c.b1; S[10] = (c.i & 3) * CW / SIZE; S[11] = (c.i >> 2) * CH / SIZE; S[12] = CW / SIZE; S[13] = CH / SIZE; S[14] = k; S[15] = 0.012; S[16] = c.H; this._lay(); }
   }
   _model(m, jm, M) {
     const gl = this.glr.gl; gl.uniform4fv(this.u.J, jm); gl.uniformMatrix4fv(this.u.M, false, M);
@@ -217,7 +217,10 @@ export class Shadows {
   }
   // ───────────────────────── laying a cell on the world ─────────────────────────
   /** (x, y, z) = the feet, (dx, dz) = away from the light, L = length per height, a0..b1 = what the cell holds (along, across), then the cell's place in the atlas, darkness, softness */
-  _lay(x, y, z, dx, dz, L, a0, a1, b0, b1, H, cx, cy, cw, ch, al, soft) {
+  // everything goes through S (0 x, 1 y, 2 z, 3 dx, 4 dz, 5 L, 6 a0, 7 a1, 8 b0, 9 b1, 10..13 the cell, 14 darkness, 15 softness, 16 height, 17 cut) and the corners through V: numbers with a
+  // fraction handed over as arguments are boxed by the engine at every call that is not inlined - thirty of them for each quad were 9 KB of garbage a frame
+  _lay() {
+    const S = this.S, V = this.V, x = S[0], y = S[1], z = S[2], dx = S[3], dz = S[4], L = S[5], a0 = S[6], a1 = S[7], b0 = S[8], b1 = S[9], H = S[16];
     // 1) the first tall wall on the way: the ground part ends there, the rest climbs it
     const Q = this.wal, ex = a1; let cut = 1e6, hit = -1, face = 0;
     for (let i = 0; i < this.nW; i += 6) {
@@ -226,10 +229,10 @@ export class Shadows {
       if (dx > 1e-3 || dx < -1e-3) { let p = x0 / dx, q = x1 / dx, g = 1; if (p > q) { const w = p; p = q; q = w; g = 2; } if (p > t0) { t0 = p; f = g; } if (q < t1) t1 = q; } else if (x0 > 0 || x1 < 0) continue;
       if (dz > 1e-3 || dz < -1e-3) { let p = z0 / dz, q = z1 / dz, g = 3; if (p > q) { const w = p; p = q; q = w; g = 4; } if (p > t0) { t0 = p; f = g; } if (q < t1) t1 = q; } else if (z0 > 0 || z1 < 0) continue;
       if (t0 > t1 || t0 < -12 || t0 >= cut) continue;
-      if (Q[i + 5] > y + H * 0.8) { cut = t0; hit = i; face = f; } else if (hit < 0 && f !== 4) this._wall(i, f, x, y, z, dx, dz, L, a0, a1, b0, b1, H, cx, cy, cw, ch, al * 0.8, soft);   // (a low wall or a block: its front takes its part, the shadow goes on behind it)
+      if (Q[i + 5] > y + H * 0.8) { cut = t0; hit = i; face = f; } else if (hit < 0 && f !== 4) this._wall(i, f);   // (a low wall or a block: its front takes its part, the shadow goes on behind it)
     }
     // 2) every floor, pavement and stair step under it
-    const R = this.rcv, r0 = Math.min(a0, a0 - 0.8 * H * L), m = Math.max(-b0, b1);
+    S[17] = cut; const R = this.rcv, r0 = Math.min(a0, a0 - 0.8 * H * L), m = Math.max(-b0, b1);
     for (let i = 0; i < this.nR; i += 6) {
       const Y = R[i + 4], up = Y - y; if (up > H * 0.8 || up < -170) continue;
       const s0 = a0 - up * L, s1 = a1 - up * L; if (s1 < r0 * 2) continue;
@@ -237,24 +240,24 @@ export class Shadows {
       const xa = dx * s0, xb = dx * s1, za = dz * s0, zb = dz * s1, wx = Math.abs(dz) * m, wz = Math.abs(dx) * m;
       const X0 = Math.max(R[i], x + Math.min(xa, xb) - wx), X1 = Math.min(R[i + 1], x + Math.max(xa, xb) + wx); if (X1 - X0 < 0.5) continue;
       const Z0 = Math.max(R[i + 2], z + Math.min(za, zb) - wz), Z1 = Math.min(R[i + 3], z + Math.max(za, zb) + wz); if (Z1 - Z0 < 0.5) continue;
-      this._quad(X0, Y + 0.8, Z0, X1, Y + 0.8, Z0, X1, Y + 0.8, Z1, X0, Y + 0.8, Z1, x, y, z, dx, dz, L, a0, a1, b0, b1, cx, cy, cw, ch, al, soft, cut, 4);
-      if (R[i + 5] > 0 && Z0 === R[i + 2]) this._quad(X0, Y - 22, Z0 - 0.8, X1, Y - 22, Z0 - 0.8, X1, Y + 0.8, Z0 - 0.8, X0, Y + 0.8, Z0 - 0.8, x, y, z, dx, dz, L, a0, a1, b0, b1, cx, cy, cw, ch, al * 0.8, soft, cut, 4);   // the front of a stair step: the shadow runs on down it
+      V[0] = V[9] = X0; V[3] = V[6] = X1; V[1] = V[4] = V[7] = V[10] = Y + 0.8; V[2] = V[5] = Z0; V[8] = V[11] = Z1; this._quad(4, false);
+      if (R[i + 5] > 0 && Z0 === R[i + 2]) { V[1] = V[4] = Y - 22; V[2] = V[5] = V[8] = V[11] = Z0 - 0.8; this._quad(4, true); }   // the front of a stair step: the shadow runs on down it
     }
-    if (hit >= 0 && face !== 4) this._wall(hit, face, x, y, z, dx, dz, L, a0, a1, b0, b1, H, cx, cy, cw, ch, al * 0.8, soft);
+    if (hit >= 0 && face !== 4) this._wall(hit, face);
   }
-  _wall(i, face, x, y, z, dx, dz, L, a0, a1, b0, b1, H, cx, cy, cw, ch, al, soft) {   // face 1: its left side (the shadow runs to +x), 2: its right side, 3: its front
-    const Q = this.wal, y0 = Math.max(Q[i + 4], y - 30), y1 = Math.min(Q[i + 5], y + H * 1.25), G = 5; if (y1 - y0 < 4) return;
-    if (face === 3) { const X0 = Math.max(Q[i], x - 2.1 * H), X1 = Math.min(Q[i + 1], x + 2.1 * H), Z = Q[i + 2] - G; if (X1 - X0 > 1) this._quad(X0, y0, Z, X1, y0, Z, X1, y1, Z, X0, y1, Z, x, y, z, dx, dz, L, a0, a1, b0, b1, cx, cy, cw, ch, al, soft, 1e6, 10); }
-    else { const Z0 = Math.max(Q[i + 2], z - 2.1 * H), Z1 = Math.min(Q[i + 3], z + 2.1 * H), X = face === 1 ? Q[i] - G : Q[i + 1] + G; if (Z1 - Z0 > 1) this._quad(X, y0, Z0, X, y0, Z1, X, y1, Z1, X, y1, Z0, x, y, z, dx, dz, L, a0, a1, b0, b1, cx, cy, cw, ch, al, soft, 1e6, 10); }
+  _wall(i, face) {   // face 1: its left side (the shadow runs to +x), 2: its right side, 3: its front
+    const S = this.S, V = this.V, x = S[0], y = S[1], z = S[2], H = S[16], c17 = S[17], Q = this.wal, y0 = Math.max(Q[i + 4], y - 30), y1 = Math.min(Q[i + 5], y + H * 1.25), G = 5; if (y1 - y0 < 4) return;
+    if (face === 3) { const X0 = Math.max(Q[i], x - 2.1 * H), X1 = Math.min(Q[i + 1], x + 2.1 * H), Z = Q[i + 2] - G; if (X1 - X0 > 1) { V[0] = V[9] = X0; V[3] = V[6] = X1; V[1] = V[4] = y0; V[7] = V[10] = y1; V[2] = V[5] = V[8] = V[11] = Z; S[17] = 1e6; this._quad(10, true); S[17] = c17; } }
+    else { const Z0 = Math.max(Q[i + 2], z - 2.1 * H), Z1 = Math.min(Q[i + 3], z + 2.1 * H), X = face === 1 ? Q[i] - G : Q[i + 1] + G; if (Z1 - Z0 > 1) { V[0] = V[3] = V[6] = V[9] = X; V[1] = V[4] = y0; V[7] = V[10] = y1; V[2] = V[11] = Z0; V[5] = V[8] = Z1; S[17] = 1e6; this._quad(10, true); S[17] = c17; } }
   }
-  _quad(ax, ay, az, bx, by, bz, ex, ey, ez, fx, fy, fz, x, y, z, dx, dz, L, a0, a1, b0, b1, cx, cy, cw, ch, al, soft, cut, bias) {
+  _quad(bias, weak) {   // the four corners in V, the shadow in S
     if (this.n + 6 > this.cap) this._grow(this.cap * 2);
-    const F = this.f, ia = 1 / (a1 - a0), ib = 1 / (b1 - b0);
+    const S = this.S, V = this.V, F = this.f, x = S[0], y = S[1], z = S[2], dx = S[3], dz = S[4], L = S[5], a0 = S[6], b0 = S[8], ia = 1 / (S[7] - a0), ib = 1 / (S[9] - b0), al = weak ? S[14] * 0.8 : S[14], cut = S[17];
     for (let k = 0; k < 6; k++) {
-      const q = k === 0 || k === 3 ? 0 : k === 1 ? 1 : k === 5 ? 3 : 2, px = q === 0 ? ax : q === 1 ? bx : q === 2 ? ex : fx, py = q === 0 ? ay : q === 1 ? by : q === 2 ? ey : fy, pz = q === 0 ? az : q === 1 ? bz : q === 2 ? ez : fz;
+      const q = (k === 0 || k === 3 ? 0 : k === 1 ? 1 : k === 5 ? 3 : 2) * 3, px = V[q], py = V[q + 1], pz = V[q + 2];
       const rx = px - x, rz = pz - z, s = rx * dx + rz * dz, o = this.n++ * FL;
       F[o] = px; F[o + 1] = py; F[o + 2] = pz; F[o + 3] = (s + (py - y) * L - a0) * ia; F[o + 4] = (rz * dx - rx * dz - b0) * ib;
-      F[o + 5] = Math.min(400, cut - s); F[o + 6] = al; F[o + 7] = soft; F[o + 8] = 0; F[o + 9] = cx; F[o + 10] = cy; F[o + 11] = cw; F[o + 12] = ch; F[o + 13] = bias;
+      F[o + 5] = Math.min(400, cut - s); F[o + 6] = al; F[o + 7] = S[15]; F[o + 8] = 0; F[o + 9] = S[10]; F[o + 10] = S[11]; F[o + 11] = S[12]; F[o + 12] = S[13]; F[o + 13] = bias;
     }
   }
   /** the one draw: after the ground decals, before the bodies. Leaves its own program and buffer bound. */

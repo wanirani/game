@@ -2,6 +2,7 @@
 // hangs in the damp air, and the glass itself is deep (dark towards the lintel and the jambs, a candle's glow low behind it) instead of one flat yellow.
 // All of it is quads of the scene's own batches (ground decals and lamp glows): no draw call, no texture of its own - three little pictures in the scene's
 // sprite atlas. Built once per area from the wall parts (kit.windows with lit, open doors with a glow), about 12 quads a window, only near ones are written.
+import { SpriteBatch } from './glr.js';
 const WARM = [1, 0.6, 0.27], DEEP = [0.24, 0.085, 0.02];   // DEEP: what the dark parts of a glass go to: amber brown, not black
 /** the three pictures, 128 x 128 each, at (ox, oy), (ox + 132, oy), (ox + 264, oy) of the atlas canvas -> { name: [x, y] } */
 export function drawWindowSprites(x, ox, oy) {
@@ -17,8 +18,8 @@ export function drawWindowSprites(x, ox, oy) {
 }
 const hash = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 
-/** wall parts -> { ground: [q], glass: [q], air: [q] }, q = { P (12 numbers), k (sprite), r, g, b, a, add, bias, x, z } */
-export function buildWindows(W, parts, groundAt) {
+/** wall parts -> { ground, glass, air }, each a list of baked strips; while it is built q = { P (12 numbers), k (sprite), r, g, b, a, add, bias, x, z } */
+export function buildWindows(W, parts, groundAt, spr) {
   const ground = [], glass = [], air = [];
   const each = (P, K, s, y, h, lit, pane) => {
     const side = s.side ?? 'F', y0 = P.y ?? 0, out = K.storey && s.y >= K.storey && (K.jettySides ?? 'F').includes(side) ? K.jetty ?? 0 : 0;
@@ -52,12 +53,20 @@ export function buildWindows(W, parts, groundAt) {
     put(ground, 'glow', 0.15 * k, 4, [x - w * 1.5, g + 0.8, z - w, x + w * 1.5, g + 0.8, z - w, x + w * 1.5, g + 0.8, z + w, x - w * 1.5, g + 0.8, z + w]);
     for (const [s, o] of [[1, 0], [0.55, w * 0.18]]) put(air, 'shaft', 0.15 * k, 3, [x + o - w * 1.05 * s, g + 6, z, x + o + w * 1.05 * s, g + 6, z, x + o + w * 0.6 * s + w * 0.25, g + h, z, x + o - w * 0.6 * s + w * 0.25, g + h, z], 0.02, 0.86);   // two leaning sheets, the inner one narrower: the beam has a core
   }
-  return { ground, glass, air };
+  return { ground: bake(ground, spr), glass: bake(glass, spr), air: bake(air, spr) };
 }
-/** writes the near ones into the batch */
-export function writeWindows(b, L, spr, tx, tz) {
-  for (let i = 0; i < L.length; i++) {
-    const q = L[i]; if (Math.abs(q.x - tx) > 1500 || q.z - tz < -700 || q.z - tz > 2200) continue;
-    const s = spr[q.k], h = s.v1 - s.v0; b.quad(q.P, s.u0, s.v0 + h * q.v0, s.u1, s.v0 + h * q.v1, q.r, q.g, q.b, q.a, q.add ? 0 : 1, 0, q.bias, q.add ? 0.9 : 0.72);
+/** the quads as finished vertices, in strips of 400 along x and 700 into the screen: [{ x, z, u8, n }] (one copy per near strip and frame, no garbage) */
+function bake(L, spr) {
+  const M = new Map(), out = [];
+  for (const q of L) { const k = Math.floor(q.x / 400) + ',' + Math.floor(q.z / 700); if (!M.has(k)) M.set(k, []); M.get(k).push(q); }
+  for (const A of M.values()) {
+    const u = new Uint8Array(A.length * 6 * 28), b = new SpriteBatch({ dyn: { cap: A.length * 6, u, f: new Float32Array(u.buffer) } }); let x = 0, z = 0;
+    for (const q of A) { const s = spr[q.k], h = s.v1 - s.v0; x += q.x / A.length; z += q.z / A.length; b.quad(q.P, s.u0, s.v0 + h * q.v0, s.u1, s.v0 + h * q.v1, q.r, q.g, q.b, q.a, q.add ? 0 : 1, 0, q.bias, q.add ? 0.9 : 0.72); }
+    out.push({ x, z, u, n: b.n });
   }
+  return out;
+}
+/** copies the near strips into the batch */
+export function writeWindows(b, L, tx, tz) {
+  for (let i = 0; i < L.length; i++) { const q = L[i], dx = q.x - tx, dz = q.z - tz; if (dx > 1700 || dx < -1700 || dz < -1000 || dz > 2500) continue; b.copy(q.u, q.n); }
 }

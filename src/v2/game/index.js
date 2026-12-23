@@ -527,7 +527,7 @@ export default class V2Game extends Scene {
     this.sim = new Sim(W, this.brk.hook(this._hooks()));
     this._enterAt(spawn, keep);
     await this.cx.breath(8); if (!this.glr) return;
-    W.shafts = area.stage.shafts ?? null; this.wins = buildWindows(W, area.stage.parts, groundAt);   // LIGHT
+    W.shafts = area.stage.shafts ?? null; this.wins = buildWindows(W, area.stage.parts, groundAt, this.spr);   // LIGHT
     if (this.shd) { for (const _ of this.shd.build(W, area.stage.parts, area.stage)) { await this.cx.breath(8); if (!this.glr) return; } }   // LIGHT: what takes a shadow here, the lamps, the things' own shadows
     this.brk.enter(area, this._quiet);   // BREAK: what was broken in this visit stays broken; the whole ones are baked into one buffer
     this.people.build(this, area, groundAt); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
@@ -1426,7 +1426,7 @@ export default class V2Game extends Scene {
       const l = d._c, al = d.a ?? DECAL_ALPHA[d.k] ?? 0.7;
       b.quad(this._flat(d.x, (d.y ?? 0) + 0.6, d.z, d.rx, d.rz), uv.u0, uv.v0, uv.u1, uv.v1, l[0], l[1], l[2], al, 1, 0, 3, 1);
     }
-    if (this.wins) { writeWindows(b, this.wins.ground, S, tx, tz); writeWindows(b, this.wins.glass, S, tx, tz); }   // LIGHT
+    if (this.wins) { writeWindows(b, this.wins.ground, tx, tz); writeWindows(b, this.wins.glass, tx, tz); }   // LIGHT
     const PL = E.fx.pools;
     for (let i = 0; i < PL.length; i++) {
       const p = PL[i]; if (Math.abs(p.x - tx) > 1500 || p.z - tz < -700 || p.z - tz > 2600) continue;
@@ -1464,7 +1464,7 @@ export default class V2Game extends Scene {
   /** lamp halos (camera facing, additive); without effects (WebGL1) the shots are drawn here too */
   _glows(b) {
     const E = this.W.env, R = this.camR, U = this.camU, g = this.spr.glow, c = this.cam, t = this.sim.time ?? 0, P = this.P12, G = E.fx.glows;
-    if (this.wins) writeWindows(b, this.wins.air, this.spr, c.tx, c.tz);   // LIGHT: the shafts
+    if (this.wins) writeWindows(b, this.wins.air, c.tx, c.tz);   // LIGHT: the shafts
     for (let n = 0; n < G.length; n++) {
       const s = G[n]; if (Math.abs(s.x - c.tx) > 1700 || s.z - c.tz < -700 || s.z - c.tz > 2600) continue;
       const k = s.flicker ? 0.9 + 0.12 * Math.sin(t * 13 + s.x) + 0.06 * Math.sin(t * 31 + s.z) : 1;
