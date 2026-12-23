@@ -3,3 +3,4 @@
 - 01:49 built: 41 bed files (801 KB, 24 kHz) + 8 step files (22 KB); ambience.js + ground.js in and hooked by four lines in index.js; step/land/roll events by ground in table.js. Next: sound_bed_check.mjs
 - 01:54 sound_bed_check: files 13/13 (seams), states 12/12 (dialogue, pause, fight, bell, crossing, hidden tab, leaving), areas: numbers in the report. Average pass 0.1-0.2 ms, eight a second
 - 02:00 step events levelled: all grounds within about 3 dB of stone; sound_check --quick passes; fx_sound_link passes
+- 02:10 bed files fetched one a pass (20 at once held a frame 20-45 ms on this loaded machine); states 12/12 again; peak now taken after the limiter

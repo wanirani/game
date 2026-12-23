@@ -601,11 +601,26 @@ if (PAGE_PARTS.some(want)) {
       // ───────────── MAP: the bell letters; the words of the play screen behind a panel ─────────────
       if (want('letters')) {
         await open(84);
-        const l = await ev(async () => { const F = window.__F, sc = window.__v2.scene; F.tick(40); const say = async () => { sc.emit('talk', { talk: 'elise.promise', id: 'elise' }); let n = 0; const lines = []; while (n < 400) { F.tick(4, false); n++; const d = sc.hud.metrics().dialog; if (sc.hud.modal === 'dialog') { if (d?.full && !lines.includes(d.full)) lines.push(d.full); const c = window.__game.canvasRect; F.tapCss(c.x + c.w / 2, c.y + c.h * 0.8, 1); } else if (n > 6) break; } return lines.length || n; };
+        const l = await ev(async () => { const F = window.__F, sc = window.__v2.scene; F.tick(40); for (let i = 0, was = false; i < 60; i++) { F.tick(20, false); const e = F.M().end; if (e?.open) was = true; if (e?.ready && e.rows) F.tapRect(e.rows[0]); if (was && !e?.open) break; } F.tick(20); const say = async () => { sc.emit('talk', { talk: 'elise.promise', id: 'elise' }); let n = 0; const lines = []; while (n < 400) { F.tick(4, false); n++; const d = sc.hud.metrics().dialog; if (sc.hud.modal === 'dialog') { if (d?.full && !lines.includes(d.full)) lines.push(d.full); const c = window.__game.canvasRect; F.tapCss(c.x + c.w / 2, c.y + c.h * 0.8, 1); } else if (n > 6) break; } return lines.length || n; };
           const seen = []; for (let i = 0; i < 4; i++) { await say(); seen.push(sc.host.model.letters().map((q) => q.id).join('+')); } F.tick(10); const cards = F.M().cards.up.map((c) => c.text); F.draw(); return { seen, cards, waiting: F.M().cards.waiting, log: sc.host.seen.filter((q) => q[0] === 'line').slice(-4).map((q) => q[2]) }; });
         ok(`${DEV}: Elise tells the two letters one by one, then says that none is left`, l.seen[3] === 'bells+convent' && /아직/.test(l.log.at(-1)), JSON.stringify(l.seen) + ' · ' + l.log.at(-1)); await shot('letter_card');
         const p = await ev(() => { const F = window.__F; for (let i = 0; i < 60 && !F.M().cards.map; i++) { F.tick(4, false); const c = window.__game.canvasRect; if (window.__v2.scene.hud.modal === 'dialog') F.tapCss(c.x + c.w / 2, c.y + c.h * 0.8, 1); } F.tapRect(F.M().cards.map); F.tick(16); let m = F.M().screen; const inl = m.lettersIn; if (!inl && m.back) { F.tapRect(m.back); F.tick(6); m = F.M().screen; } return { inl, page: m.page, letters: m.letters, col: m.column, back: m.back }; });
         ok(`${DEV}: both letters can be read on the map`, p.letters.length === 2 && (p.inl || p.page === 1), JSON.stringify({ inl: p.inl, page: p.page })); await shot('map_letters');
+      }
+      // ───────────── MAP (verify1, 9): one rule of places for the words of the play screen ─────────────
+      if (want('places')) {
+        for (const [n, name, x, z] of [[33, 'bell', 4200, 1398], [54, 'graveyard', null, null], [33, 'gate', 4590, 1150], [13, 'square', null, null]]) {
+          await open(n); const r = await ev(([x, z]) => {
+            const F = window.__F, sc = window.__v2.scene, out = { bad: [], box: null, prompts: 0, frames: 0, least: 9 }; if (x !== null) F.put(x, z); F.tick(50);
+            for (const [kind, t, sub] of [['area', '안개의 묘지', '성당 앞'], ['section', '납골당 앞마당', ''], ['night', '오늘 밤이 달라졌다', '대장간 서랍에 은 열쇠가 남았다'], ['area', '배웅의 납골당', '']]) {
+              sc.hud.banner(kind, t, sub); for (let i = 0; i < 100; i++) { F.tick(1, i % 4 === 0); if (i % 4 || i < 36) continue; const q = sc.hud.metrics().hud, b = q.bannerBox; if (!b) continue; out.frames++; out.least = Math.min(out.least, b.k); const P = sc.hud.metrics().prompts ?? []; out.prompts = Math.max(out.prompts, P.length);
+                for (const o of [...q.boxes, ...P]) if (b.x < o.x + o.w - 1 && o.x < b.x + b.w - 1 && b.y < o.y + o.h - 1 && o.y < b.y + b.h - 1) out.bad.push(kind + ' ' + [b.y, b.h, o.y, o.h].map(Math.round).join(',')); }
+              if (kind === 'night') { F.draw(); break; } }
+            return out; }, [x, z]);
+          ok(`${DEV}: ${name}: no banner lies on a prompt, the objective, a notice or the boss bar`, r.bad.length === 0 && r.frames > 10, `${r.frames} frames, ${r.prompts} prompt(s), smallest ${r.least.toFixed(2)}${r.bad.length ? ' · ' + r.bad.slice(0, 3).join(' | ') : ''}`); await shot('places_' + name);
+          const v = await ev(() => { const F = window.__F; F.openPause(); F.tick(10); const q = window.__v2.scene.hud.metrics(); return { boxes: q.hud.boxes.length, prompts: (q.prompts ?? []).length, banner: q.hud.bannerBox }; });
+          ok(`${DEV}: ${name}: behind the pause panel no prompt, objective or banner is drawn`, v.prompts === 0 && !v.banner, JSON.stringify(v)); if (n === 54) await shot('places_pause');
+        }
       }
       if (want('alloc')) {
         await open(33);

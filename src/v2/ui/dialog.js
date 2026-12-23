@@ -94,6 +94,7 @@ export function createDialog(env) {   // env: { game, input, hud (canvas HUD: la
 
   return {
     get open() { return D.open; },
+    get asking() { return D.open && asking(); },   // MAP: the choice cards are up - the banner steps aside (hud.js hush)
     show(d, fromState = false) { D.d = d; D.fromState = fromState; D.open = true; D.page = 0; D.shown = 0; D.sel = 0; D.t = 0; D.epoch = -1; D.done = false; cards.close(); },
     close() { D.open = false; D.d = null; cards.close(); },
     /** state.dialog path: the same object keeps the same conversation; a new object starts a new one; null closes. */

@@ -159,12 +159,20 @@ export function createCanvasHud(game, opts = {}) {
     f.fillStyle = g; f.fillRect(0, barH, bw, barH);
     return bossP;
   }
+  /** MAP (verify1, 9): a baked line on its own soft dark ground - it reads over fire, lit windows and pale walls. The ground is feathered away to the right and above and below; text t is blitted at (padX, 0) */
+  const GRD = { x: 10 };
+  function onGround(p, t, k = 1) {
+    const pad = GRD.x = Math.round(px(9)), w = t.w + pad + px(30), h = t.h, c = ctxOf(p, w, h);
+    let g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(5,6,16,0)'); g.addColorStop(pad / w, `rgba(5,6,16,${0.6 * k})`); g.addColorStop(clamp((t.w + pad * 0.6) / w, 0.3, 0.9), `rgba(5,6,16,${0.52 * k})`); g.addColorStop(1, 'rgba(5,6,16,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.globalCompositeOperation = 'destination-in'; g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.24, 'rgba(0,0,0,1)'); g.addColorStop(0.76, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over';
+    c.drawImage(t.c, pad, 0, t.w, t.h); return p;
+  }
   function bakeSection(label, left, maxW) {
     if (!stale(secP, label, left, Math.round(maxW))) return secP;
     const full = left > 0 ? label + ' · ' + (opts.labels?.left ?? '남은 적') + ' ' + left : label;
     const ft = fitText(full, tsz(12.5), Math.max(px(40), maxW - 12), 600, FONTS.body, 0.85), str = ft.str;
     const t = bakeText(str, L.s, { size: ft.size, weight: 600, fill: left > 0 ? '#ffd9de' : COL.silverDim, lw: 2.6, stroke: 'rgba(6,6,16,0.8)' }, secP.t);
-    secP.t = t; secP.c = t.c; secP.w = t.w; secP.h = t.h;
+    secP.t = t; onGround(secP, t, 0.85);
     return secP;
   }
   /** the objective line under the resonance cells (state.objective, one short gold line; '' = none) */
@@ -172,7 +180,7 @@ export function createCanvasHud(game, opts = {}) {
     if (!stale(objP, text, Math.round(maxW), 0)) return objP;
     const ft = fitText(text, tsz(13), Math.max(px(60), maxW - 12), 700, FONTS.body, 0.8);
     const t = bakeText(ft.str, L.s, { size: ft.size, weight: 700, fill: ['#fff2c8', COL.gold], lw: 2.8, stroke: 'rgba(8,6,16,0.86)' }, objP.t);
-    objP.t = t; objP.c = t.c; objP.w = t.w; objP.h = t.h;
+    objP.t = t; onGround(objP, t);
     return objP;
   }
   function bakeBanner() {
@@ -242,7 +250,7 @@ export function createCanvasHud(game, opts = {}) {
   function bakeGuide(text, maxW) {
     if (!stale(guideP, text, Math.round(maxW), 0)) return guideP;
     const ih = px(17), ft = fitText(text, tsz(12.5), Math.max(px(60), maxW - ih - 12), 700, FONTS.body, 0.8), tw = measure(ft.str, ft.size, 700), h = Math.max(ih, ft.size * 1.5) + 4, w = ih + px(4) + tw + 8;
-    const c = ctxOf(guideP, w, h);
+    const c = ctxOf(guideP, w + px(24), h); { const g = c.createLinearGradient(0, 0, w + px(24), 0); g.addColorStop(0, 'rgba(5,6,16,0.5)'); g.addColorStop(0.75, 'rgba(5,6,16,0.46)'); g.addColorStop(1, 'rgba(5,6,16,0)'); c.fillStyle = g; c.fillRect(0, h * 0.12, w + px(24), h * 0.76); }
     const b = bakeIcon('guide', ih, L.s); c.drawImage(b.c, ih / 2 - b.w / 2, h / 2 - b.w / 2, b.w, b.w);
     c.font = `700 ${ft.size}px ${FONTS.body}`; c.textBaseline = 'middle'; c.textAlign = 'left'; c.lineWidth = 2.8; c.strokeStyle = 'rgba(8,6,16,0.86)'; c.lineJoin = 'round';
     c.strokeText(ft.str, ih + px(4), h / 2 + 1); c.fillStyle = '#ffe9b8'; c.fillText(ft.str, ih + px(4), h / 2 + 1); c.textBaseline = 'alphabetic';
@@ -373,11 +381,33 @@ export function createCanvasHud(game, opts = {}) {
     if (hero.dead && !(banner.on && banner.kind === 'dead')) setBanner('dead', opts.labels?.dead ?? '촛불이 꺼졌다');
     else if (!hero.dead && banner.on && banner.kind === 'dead') banner.on = false;
     // POLISH (11-19): while the pause panel or one of its screens is up (T.veil, set by the glue) no banner is drawn and its clock stands - it does not run out unseen
+    BP[3] = clamp(BP[3] + (T.hush ? -dt / 0.15 : dt / 0.3), 0, 1);
     // behind a long pause; when the panel closes the banner comes back over a third of a second and goes on for the rest of its time
     if (T.veil) T.bv = 0; else if (T.bv < 1) T.bv = Math.min(1, T.bv + dt / 0.32);
     if (banner.on && !T.veil) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
     for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
     for (let i = 0; i < CALL_SLOTS; i++) { const o = calls[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
+  }
+
+  // ───── MAP (verify1, 9): one rule of places for the words of the play screen ─────
+  // A banner never lies on a button prompt, the objective, a notice or the boss bar: every frame the boxes drawn are noted (keepOff) and the next frame's banner takes the
+  // free place nearest to its own - over or under them - and glides there; where nothing is free it is drawn smaller. While a choice is asked (hush) it steps aside entirely.
+  const OB = new Float64Array(4 * 24), BP = new Float64Array(5); let OBN = 0; BP[0] = -1; BP[2] = 1; BP[3] = 1;   // BP: its y, the clock of the last frame, its scale, its share of alpha, the place it goes to
+  function keepOff(x, y, w, h) { if (OBN < 24) { const i = OBN++ * 4; OB[i] = x; OB[i + 1] = y; OB[i + 2] = x + w; OB[i + 3] = y + h; } }
+  function clash(x0, x1, y, h, g) { let hit = 0; for (let i = 0; i < OBN; i++) { const q = i * 4; if (OB[q] >= x1 || OB[q + 2] <= x0) continue; const o = Math.min(OB[q + 3] + g, y + h / 2) - Math.max(OB[q + 1] - g, y - h / 2); if (o > hit) hit = o; } return hit; }
+  function placeBanner(vw, vh, sf, want) {
+    const g = px(5), dt = clamp(T.t - BP[1], 0, 0.1), fresh = BP[0] < 0 || T.t - BP[1] > 0.25 || banner.t < 0.05; BP[1] = T.t;
+    let y = want, k = 1;
+    for (let pass = 0; pass < 3; pass++) {
+      k = pass === 0 ? 1 : pass === 1 ? 0.8 : 0.64; const h = bannerP.h * k, w = bannerP.w * k, x0 = vw / 2 - w / 2, x1 = vw / 2 + w / 2, lo = sf.t + h / 2 + 2, hi = vh * 0.68; y = Math.max(lo, want);
+      if (clash(x0, x1, y, h, g) <= 0) break;
+      let best = -1, bd = 1e9;
+      for (let i = 0; i < OBN * 2; i++) { const q = (i >> 1) * 4, c = i & 1 ? OB[q + 3] + g + h / 2 + 0.5 : OB[q + 1] - g - h / 2 - 0.5; if (c < lo || c > hi) continue; const d = Math.abs(c - want) * (c > want ? 1.35 : 1); if (d < bd && clash(x0, x1, c, h, g) <= 0) { bd = d; best = c; } }
+      if (best >= 0) { y = best; break; }
+      if (pass === 2) y = want;
+    }
+    BP[4] = y; if (fresh) { BP[0] = y; BP[2] = k; } else { const e = 1 - Math.exp(-dt * 11); BP[0] += (y - BP[0]) * e; BP[2] += (k - BP[2]) * e; }
+    return BP[0];
   }
 
   // ───── per frame ─────
@@ -434,20 +464,22 @@ export function createCanvasHud(game, opts = {}) {
       drawPop(ctx, o, P.x, P.y, clamp(880 / P.w, 0.7, 1.4), o.t, o.dur, i + 3);
     }
     ctx.globalAlpha = 1;
-    const PR = s.prompts;
-    if (PR && !T.veil) { let j = 0; for (let i = 0; i < PR.length && j < PROMPT_SLOTS; i++) { const p = PR[i]; if (p.x == null) continue; const slot = wprompts[j++]; bakeWorldPrompt(slot, p, mode); s.project(p.x, p.y ?? 0, p.z ?? 0, P); if (P.w > 1) { const wx = clamp(P.x - slot.w / 2, sf.l + 4, vw - sf.r - slot.w - 4), wy = P.y - slot.h - 8; blit(ctx, slot, wx, wy + Math.sin(T.t * 3) * 2); tapAdd(p, wx, wy, slot.w, slot.h); } } }
 
     // the banner goes under the status block and the toasts (its soft dark band spans the screen)
     if (banner.on && !T.veil) {
       if (banner.dirty || bannerP.key2 !== L.epoch) { bakeBanner(); banner.dirty = false; bannerP.key2 = L.epoch; }
-      const hold = banner.dur > 1e8 || (banner.kind === 'clear' && !banner.auto), a = clamp(hold ? banner.t / 0.5 : Math.min(banner.t / 0.4, (banner.dur - banner.t) / 0.8), 0, 1) * T.bv;
-      const big = banner.kind !== 'section', cy = banner.kind === 'section' ? sf.t + vh * 0.2 : vh * (banner.kind === 'night' ? 0.36 : 0.33);
+      const hold = banner.dur > 1e8 || (banner.kind === 'clear' && !banner.auto), a = clamp(hold ? banner.t / 0.5 : Math.min(banner.t / 0.4, (banner.dur - banner.t) / 0.8), 0, 1) * T.bv * BP[3];
+      const big = banner.kind !== 'section', cy = placeBanner(vw, vh, sf, banner.kind === 'section' ? sf.t + vh * 0.2 : vh * (banner.kind === 'night' ? 0.36 : 0.33)), bk = BP[2];
       ctx.globalAlpha = a;
-      if (big && bandP.c) ctx.drawImage(bandP.c, 0, cy - bannerP.h * 0.85, vw, bannerP.h * 1.7);
+      if (big && bandP.c) ctx.drawImage(bandP.c, 0, cy - bannerP.h * bk * 0.85, vw, bannerP.h * bk * 1.7);
       const rise = (1 - clamp(banner.t / 0.5, 0, 1)) * px(10);
-      blit(ctx, bannerP, vw / 2 - bannerP.w / 2, cy - bannerP.h / 2 + rise);
-      ctx.globalAlpha = 1; BR.x = vw / 2 - bannerP.w / 2; BR.y = cy - bannerP.h / 2; BR.w = bannerP.w; BR.h = bannerP.h;   // (QA: where the banner's own box is - the cards keep clear of it)
+      const bw = bannerP.w * bk, bh = bannerP.h * bk; ctx.drawImage(bannerP.c, vw / 2 - bw / 2, cy - bh / 2 + rise, bw, bh);
+      ctx.globalAlpha = 1; BR.x = vw / 2 - bw / 2; BR.y = cy - bh / 2; BR.w = bw; BR.h = bh;   // (QA: where the banner's own box is - the cards keep clear of it)
     }
+    // (the button prompts stand on top of the banner's dark band, and the banner keeps off them: placeBanner)
+    OBN = 0;
+    const PR = s.prompts;
+    if (PR && !T.veil) { let j = 0; for (let i = 0; i < PR.length && j < PROMPT_SLOTS; i++) { const p = PR[i]; if (p.x == null) continue; const slot = wprompts[j++]; bakeWorldPrompt(slot, p, mode); s.project(p.x, p.y ?? 0, p.z ?? 0, P); if (P.w > 1) { const wx = clamp(P.x - slot.w / 2, sf.l + 4, vw - sf.r - slot.w - 4), wy = P.y - slot.h - 8; blit(ctx, slot, wx, wy + Math.sin(T.t * 3) * 2); keepOff(wx, wy - 2, slot.w, slot.h + 4); tapAdd(p, wx, wy, slot.w, slot.h); } } }
     // 2) top left: night badge, candles on their ledge, resonance cells, moon cell, place name
     const x0 = sf.l + px(10), y0 = sf.t + px(8);
     const which = (s.night ?? s.area?.era) === 'past' ? 'past' : 'now';
@@ -476,15 +508,16 @@ export function createCanvasHud(game, opts = {}) {
     if (s.moon) { const mp = bakeMoon(s.moon.phase ?? 0); blit(ctx, mp, rx, gy - cellH / 2 - mp.h / 2); rx += mp.w + px(4); }
     if (s.section?.label) {   // the place name stays left of the boss bar (or of the screen centre) however long it is
       const secMax = (s.boss ? vw / 2 - bossW() / 2 - px(6) : vw * 0.5) - rx;
-      const sp = bakeSection(s.section.label, s.left ?? (s.section.id === 'yard' && !s.done ? (s.yardLeft | 0) : 0), secMax); blit(ctx, sp, rx, gy - cellH / 2 - sp.h / 2);
+      const sp = bakeSection(s.section.label, s.left ?? (s.section.id === 'yard' && !s.done ? (s.yardLeft | 0) : 0), secMax); blit(ctx, sp, rx - Math.round(px(9)), gy - cellH / 2 - sp.h / 2); keepOff(rx, gy - cellH / 2 - sp.h / 2, sp.t.w, sp.h);
     }
 
     // 2b) the objective of the story (state.objective): one gold line under the cells, a small mark in front of it
     let objH = 0;
     if (s.objective && !T.veil) {   // MAP: nothing of the play screen's words shows through the pause panel or a screen
       const op = bakeObjective(String(s.objective), vw * 0.46 - cx0), oy = gy + cellH / 2 + px(3);
+      blit(ctx, op, cx0 + px(11) - Math.round(px(9)), oy);
       ctx.fillStyle = COL.gold; ctx.beginPath(); ctx.moveTo(cx0 + px(4), oy + op.h / 2 - px(4)); ctx.lineTo(cx0 + px(8), oy + op.h / 2); ctx.lineTo(cx0 + px(4), oy + op.h / 2 + px(4)); ctx.lineTo(cx0, oy + op.h / 2); ctx.closePath(); ctx.fill();
-      blit(ctx, op, cx0 + px(11), oy); objH = op.h + px(4); if (!T.objR) T.objR = { x: 0, y: 0, w: 0, h: 0 }; T.objR.x = cx0; T.objR.y = oy; T.objR.w = op.w + px(11); T.objR.h = op.h; T.objOn = true;
+      objH = op.h + px(4); if (!T.objR) T.objR = { x: 0, y: 0, w: 0, h: 0 }; T.objR.x = cx0; T.objR.y = oy; T.objR.w = op.t.w + px(11); T.objR.h = op.h; T.objOn = true; keepOff(T.objR.x, oy, T.objR.w, op.h);
     } else T.objOn = false;
     { const gl = MD && !T.veil ? MD.guideLine() : '';   // SCREENS: the guide candle - where the nearest blank can be filled, one small line under the objective
       if (gl) { const gp = bakeGuide(gl, vw * 0.46 - cx0), gy2 = gy + cellH / 2 + px(3) + objH; blit(ctx, gp, cx0, gy2); objH += gp.h + px(2); if (!T.guideR) T.guideR = { x: 0, y: 0, w: 0, h: 0 }; T.guideR.x = cx0; T.guideR.y = gy2; T.guideR.w = gp.w; T.guideR.h = gp.h; T.guideOn = true; } else T.guideOn = false; }
@@ -493,20 +526,21 @@ export function createCanvasHud(game, opts = {}) {
     let ty = Math.max(y0 + bd.h + px(52), gy + cellH / 2 + px(3) + objH);
     if (CN.a > 0) {   // the coin chip takes the first place of the toast column (toasts move down under it: nothing is ever covered)
       const cp = bakeCoins(Math.floor(CN.shown + 1e-6)), k = Math.min(1, CN.a), cx = x0 - 3 - (1 - k) * px(26);
-      ctx.globalAlpha = k; blit(ctx, cp, cx, ty); ctx.globalAlpha = 1; T.coinR = T.coinR ?? { x: 0, y: 0, w: 0, h: 0, a: 0, n: 0 }; T.coinR.x = cx; T.coinR.y = ty; T.coinR.w = cp.w; T.coinR.h = cp.h; T.coinR.a = k; T.coinR.n = Math.floor(CN.shown + 1e-6);
+      ctx.globalAlpha = k; blit(ctx, cp, cx, ty); ctx.globalAlpha = 1; T.coinR = T.coinR ?? { x: 0, y: 0, w: 0, h: 0, a: 0, n: 0 }; T.coinR.x = cx; T.coinR.y = ty; T.coinR.w = cp.w; T.coinR.h = cp.h; T.coinR.a = k; T.coinR.n = Math.floor(CN.shown + 1e-6); keepOff(cx, ty, cp.w, cp.h);
       ty += cp.h + px(2);
     } else if (T.coinR) T.coinR.a = 0;
     for (let i = 0; i < TOAST_SLOTS; i++) {
       const o = toasts[i]; if (!o.on) continue;
       if (o.dirty || o.ep !== L.epoch) { bakeToast(o); o.dirty = false; o.ep = L.epoch; }
       const a = clamp(Math.min(o.t / 0.22, (o.dur - o.t) / 0.4), 0, 1), slide = (1 - clamp(o.t / 0.22, 0, 1)) * -px(26);
-      ctx.globalAlpha = a; blit(ctx, o, x0 - 3 + slide, ty); ctx.globalAlpha = 1; o.rx = x0 - 3; o.ry = ty; ty += o.h + px(2);
+      ctx.globalAlpha = a; blit(ctx, o, x0 - 3 + slide, ty); ctx.globalAlpha = 1; o.rx = x0 - 3; o.ry = ty; keepOff(x0 - 3, ty, o.w, o.h); ty += o.h + px(2);
     }
 
     // 4) top centre: boss, or the banner
     const b = s.boss;
     if (b) {
       const bp = bakeBoss(b), bx = vw / 2 - bp.w / 2, by = sf.t + px(4);
+      keepOff(bx, by, bp.w, bp.h);
       blit(ctx, bp, bx, by);
       const k = clamp(b.hp / (b.hpMax || 1), 0, 1), fx = bx + bp.barX + 1.5, fy = by + bp.barY + 1.5, fw = bp.barW - 3, fh = bp.barH - 3, S = L.s;
       if (T.bossShown > k) ctx.drawImage(bossFill.c, 0, bp.barH * S, fw * T.bossShown * S, fh * S, fx, fy, fw * T.bossShown, fh);
@@ -562,6 +596,8 @@ export function createCanvasHud(game, opts = {}) {
     draw,
     /** POLISH: the pause panel or one of its screens is up (index.js says so before every update and draw) - the banner is not drawn and its clock stands */
     veil(on) { T.veil = !!on; },
+    /** MAP: a choice is being asked: no banner over or under its cards (it fades; its clock runs on) */
+    hush(on) { T.hush = !!on; },
     number(x, y, z, str, o) { addCallout(x, y, z, String(str), 'num', !!o?.big); },
     resize() { L.epoch++; L.s = 0; },
     /** touch: the prompt chip under a logical point (hit area grown to 44 CSS px), or null */
@@ -574,7 +610,7 @@ export function createCanvasHud(game, opts = {}) {
     },
     promptRects() { const o = []; for (let k = 0; k < taps.n; k++) o.push({ action: taps.ref[k]?.action, x: taps.rect[k * 4], y: taps.rect[k * 4 + 1], w: taps.rect[k * 4 + 2], h: taps.rect[k * 4 + 3] }); return o; },
     layout: L, px, tsz,
-    info() { return { scale: L.s, hs: L.hs, textSize: L.textSize, epoch: L.epoch, banner: banner.on ? banner.kind : null, bannerTitle: banner.on ? banner.title : '', bannerShown: banner.on && !T.veil, bannerT: banner.on ? banner.t : 0, toasts: toasts.filter((q) => q.on).length, lit: T.lit, max: T.max, coins: T.coinR && T.coinR.a > 0 ? { ...T.coinR } : null, bannerRect: banner.on ? { ...BR } : null, toastRects: toasts.filter((q) => q.on).map((q) => ({ x: q.rx, y: q.ry, w: q.w, h: q.h })), objective: T.objOn && T.objR ? { ...T.objR } : null, guide: T.guideOn && T.guideR ? { ...T.guideR } : null, draughts: T.drR && T.drR.n > 0 ? { ...T.drR } : null, statusR: T.statusR }; },
+    info() { return { scale: L.s, hs: L.hs, textSize: L.textSize, epoch: L.epoch, banner: banner.on ? banner.kind : null, bannerTitle: banner.on ? banner.title : '', bannerShown: banner.on && !T.veil, bannerT: banner.on ? banner.t : 0, bannerBox: banner.on && !T.veil ? { x: BR.x, y: BR.y, w: BR.w, h: BR.h, a: BP[3], k: BP[2], to: BP[4] } : null, boxes: Array.from({ length: OBN }, (_, i) => ({ x: OB[i * 4], y: OB[i * 4 + 1], w: OB[i * 4 + 2] - OB[i * 4], h: OB[i * 4 + 3] - OB[i * 4 + 1] })), toasts: toasts.filter((q) => q.on).length, lit: T.lit, max: T.max, coins: T.coinR && T.coinR.a > 0 ? { ...T.coinR } : null, bannerRect: banner.on ? { ...BR } : null, toastRects: toasts.filter((q) => q.on).map((q) => ({ x: q.rx, y: q.ry, w: q.w, h: q.h })), objective: T.objOn && T.objR ? { ...T.objR } : null, guide: T.guideOn && T.guideR ? { ...T.guideR } : null, draughts: T.drR && T.drR.n > 0 ? { ...T.drR } : null, statusR: T.statusR }; },
     release() { for (const p of [badge.now, badge.past, yearP, ...Object.values(shelves), moonP, bossP, bossFill, bannerP, bandP, promptRow, msgP, msg2P, dbgP, drP, guideP, ...nums, ...calls, ...toasts, ...wprompts]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } icons.clear(); },
   };
 }

@@ -58,7 +58,7 @@ const HIDE_BTNS = ['sub', 'skill2', 'swap', 'mount', 'guard', 'lock', 'auto', 'm
 const DASH_TRAIL = RB({ mode: 1, life: 0.24, width: 58, col: [0.45, 0.8, 2.2, 0.5] });
 const WARN_COL = [1.5, 0.3, 0.14, 0.5], WARN_BREAK = [1.2, 0.24, 1.4, 0.5], WARN_AIR = [1.5, 0.6, 1.7, 0.7];   // attack warnings on the ground: red = can be guarded, violet = cannot; the ring in the air of a scream
 const CRACK_K = { L: 0.7, M: 1, H: 1.3, F: 1.6 };   // strength of the lash's crack by the move's strength (docs/v2/WHIP.md 7-3)
-const SUN = [0.56, 0.56, 0.62], AMB = [0.76, 0.77, 0.84], RIM_HERO = [0.6, 0.7, 1, 0.5], RIM_WARN = [1.7, 0.35, 0.2, 0.85], RIM_ENEMY = [0.55, 0.65, 0.9, 0.35], RIM_HIT = [1.6, 1.3, 0.9, 0.42], RIM_PEOPLE = [0.6, 0.66, 0.85, 0.3], RIM_NONE = [0, 0, 0, 0], RIM_QUEEN = [0.85, 1.1, 1.3, 0.72];   // LOOK2: the queen's pale dress had exactly the brightness of her blue floor: she wears a cold bright edge of her own
+const SUN = [0.56, 0.56, 0.62], AMB = [0.76, 0.77, 0.84], RIM_HERO = [0.6, 0.7, 1, 0.5], RIM_WARN = [1.7, 0.35, 0.2, 0.85], RIM_ENEMY = [0.55, 0.65, 0.9, 0.35], RIM_HIT = [1.6, 1.3, 0.9, 0.42], RIM_PEOPLE = [0.6, 0.66, 0.85, 0.3], RIM_NONE = [0, 0, 0, 0], RIM_QUEEN = [0.8, 1.1, 1.35, 0.5];   // LOOK2: the queen's pale dress had exactly the brightness of her blue floor: she wears a cold bright edge of her own
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);   // Math.hypot makes a temporary array per call in V8
 const wrapPi = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -1143,7 +1143,7 @@ export default class V2Game extends Scene {
         }
       }
       this._bodyTint(e.x, e.y + 50, e.z, a.opt); if (a.kind === 'plague_corpse') { const T = a.opt.tint; T[0] *= 0.8; T[1] *= 0.84; T[2] *= 0.56; }   // LOOK2: dead flesh, not a plaster statue (the 1697 night's commonest enemy was flat white)
-      if (a.kind === 'banshee_queen') { const T = a.opt.tint; T[0] *= 1.4; T[1] *= 1.44; T[2] *= 1.42; }   // LOOK2: her own light: brighter than the floor behind her
+      if (a.kind === 'banshee_queen') { const T = a.opt.tint; T[0] *= 1.16; T[1] *= 1.18; T[2] *= 1.16; }   // LOOK2: her own light: brighter than the floor behind her
       e._gy = e.gy !== undefined ? e.gy : groundAt(W, e.x, e.z, e.y - (e.hover ?? 0) + 20);   // ground under it, once per pose (shadow and warnings read it every drawn frame)
     }
     for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.vis || a.dieAge >= 0) a.rig.keep(a.dx, a.dz); else a.rig.cut(); }   // BODY: as for the hero
@@ -1466,7 +1466,7 @@ export default class V2Game extends Scene {
       const ex = e._px === undefined ? e.x : e._px + (e.x - e._px) * a, ez = e._pz === undefined ? e.z : e._pz + (e.z - e._pz) * a;
       if (ac.kind === 'grave_ghost') { const gy = e._gy ?? e.y - (e.hover ?? 0), r = 78, al = 0.3 * (e.alpha ?? 1) * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1); if (Number.isFinite(gy)) { LQ[0] = ex; LQ[1] = gy + 0.9; LQ[2] = ez; LQ[3] = r; LQ[4] = r * 0.7; QC[0] = 0.5; QC[1] = 0.85; QC[2] = 1.05; QC[3] = al; QC[4] = 1; this._lay(b, g, 0, 4); } }   // LIGHT: a ghost throws no shadow: its own cold light lies on the ground
       else { SQ[0] = ex; SQ[1] = ez; SQ[2] = e.y - (e.hover ?? 0); SQ[3] = 26 - 6 * (ac.shK ?? 0); SQ[4] = (0.9 - 0.35 * (ac.shK ?? 0)) * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1) * (e.alpha ?? 1); SQ[5] = e._gy ?? NaN; this._shadow(b); }
-      if (ac.kind === 'banshee_queen' && ac.dieAge < 0) { const gy = e._gy ?? e.y - (e.hover ?? 0), r = 190; if (Number.isFinite(gy)) { LQ[0] = ex; LQ[1] = gy + 0.7; LQ[2] = ez; LQ[3] = r; LQ[4] = r * 0.62; QC[0] = 0.32; QC[1] = 0.78; QC[2] = 1.1; QC[3] = 0.34 * (e.alpha ?? 1); QC[4] = 1; this._lay(b, g, 0, 4); } }   // LOOK2: the queen's cold light on the floor round her
+      if (ac.kind === 'banshee_queen' && ac.dieAge < 0) { const gy = e._gy ?? e.y - (e.hover ?? 0), r = 190; if (Number.isFinite(gy)) { LQ[0] = ex; LQ[1] = gy + 0.7; LQ[2] = ez; LQ[3] = r; LQ[4] = r * 0.62; QC[0] = 0.32; QC[1] = 0.78; QC[2] = 1.1; QC[3] = 0.24 * (e.alpha ?? 1); QC[4] = 1; this._lay(b, g, 0, 4); } }   // LOOK2: the queen's cold light on the floor round her
       // where the attack will land. Newer rules give e.tele (0..1) and the attack's reach; the prototype rules give a wind-up time
       let k = 0, reach = 46, rad = 0, wide = 30;
       const A = e.atk;

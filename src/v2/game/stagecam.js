@@ -142,7 +142,8 @@ export class StageCam {
     if (this.skipT >= 0) { this.skipT = -1; f.held = true; this.filmA = f.len; if (this.N1.k < this.N1.len - 0.3) this.N1.k = this.N1.len - 0.3; this._fin(f); const o = G[this.seg][5]; if (o && o.end) o.end(this); if (H.shotLock && H.shotT > 0) H._shotEnd(); return; }
     this.filmT += dt; this.filmA += dt;
     while (this.seg < G.length - 1 && this.filmT >= G[this.seg][0]) { this.filmT -= G[this.seg][0]; const o = G[this.seg][5]; if (o && o.end) o.end(this); this.seg++; this.cut = true; this._segOn(this.seg); if (this.seg === G.length - 1) this._fin(f); }
-    const o = G[this.seg][5]; if (o && o.per) o.per(this, Math.min(1, this.filmT / G[this.seg][0]), dt);
+    const o = G[this.seg][5]; this._heroClip(o?.hero ?? ''); if (o && o.act) for (const id in o.act) { const p = this.sc.people.byId(id); if (p && p.on && p.a3.asset.clips[o.act[id]]) p.act = o.act[id]; }
+    if (o && o.per) o.per(this, Math.min(1, this.filmT / G[this.seg][0]), dt);
     if (H.shotLock && this.filmA > 0.4 && (input.pointer.tapped || input.pressed('attack') || input.pressed('confirm') || input.pressed('jump'))) this.skipT = 0;   // one touch: the film is over (in the next tick: the touch that ended it does not turn the first page as well)
     if (talk) this.gone = 0; else if (!H.shotLock && this.filmA >= f.len) { this.gone += dt; if (this.gone > 0.05 && (H.shot === null || !H.st.busy) && !this.sc.xing && !this.sc.cx?.on) this._release(false); }
   }
@@ -287,7 +288,12 @@ export class StageCam {
     }
     if (this.nodT > -9) this.nodT -= dt;
     const hs = S && S.k === 'hero' && say && C.talk1 ? 'talk1' : L && L.k === 'hero' && this.nodT < 0 && this.nodT > -2.6 && C.nod ? 'nod' : '';
-    if (hs) { if (!this.heroClips) this.heroClips = {}; const Q = this.heroClips; if (Q.of !== C) { this.heroClips = { ...C, of: C }; } if (this.heroClips.idle !== C[hs]) { this.heroClips.idle = C[hs]; } ha.anim.clips = this.heroClips; } else if (ha.anim.clips !== C) ha.anim.clips = C;
+    this._heroClip(hs);
+  }
+  /** what he does while he stands (his own table of clips with one put in the place of standing; the guard he stands in before an enemy rests as well: it hides his face) */
+  _heroClip(n) {
+    const ha = this.sc.heroA, C = ha.asset.clips, c = C[n] ?? C.idle; if (!this.heroClips || this.heroClips.of !== C) this.heroClips = { ...C, of: C };
+    this.heroClips.idle = c; if (C.idle_combat) this.heroClips.idle_combat = c; ha.anim.clips = this.heroClips;
   }
   // ───────── the pictures ─────────
   _first() { return this.kindOf === 'narrator' && !this.host.shot ? (this.S && this.L ? 'two' : 'wide') : this.S && this.L ? 'two' : this.kindOf === 'thought' || !this.S ? 'side' : 'close'; }

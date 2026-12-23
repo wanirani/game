@@ -16,6 +16,9 @@ const atBell = (d, h) => {
   return [bell, L ? face(L, 104, 1.1) : [1.1, [h.x - 118, h.y + 118, h.z - 142], [h.x - 104, h.y + 118, h.z - 126], [h.x - 6, h.y + 98, h.z], [h.x - 4, h.y + 100, h.z]], ...(E ? [face(E, 84, 1.1)] : []), [1.3, [4192, 238, 1112], [4192, 232, 1136], [4200, 170, 1440], [4200, 172, 1440]]];
 };
 
+/** she stays where she is while a film looks at her (the rules let a boss drift) */
+const pin = (q) => { const x = q.x, z = q.z; return () => { q.x = x; q.z = z; q.vx = 0; q.vz = 0; }; };
+
 export const FILMS = {
   // ───────── the opening: the burning street, the dead in it, the red moon ─────────
   moon_bell: () => [
@@ -37,8 +40,8 @@ export const FILMS = {
   fall: (d, h) => {
     const p = d.sc.people.byId('elise'), ex = p && p.on ? p.x : h.x, ez = p && p.on ? p.z : h.z, mx = (h.x + ex) / 2, mz = (h.z + ez) / 2;
     return [
-      [1.3, [mx + 20, TOP + 330, mz - 120], [mx + 10, TOP + 236, mz - 96], [mx, TOP + 20, mz], [mx, TOP + 30, mz], { on: () => shake(d, 0.6) }],
-      [1.2, [mx - 40, TOP + 34, mz - 226], [mx - 30, TOP + 46, mz - 196], [mx, TOP + 74, mz], [mx, TOP + 70, mz], { on: () => shake(d, 0.45) }],
+      [1.3, [mx + 20, TOP + 330, mz - 120], [mx + 10, TOP + 236, mz - 96], [mx, TOP + 20, mz], [mx, TOP + 30, mz], { on: () => shake(d, 0.6), hero: 'point', act: { elise: 'cast_channel' } }],
+      [1.2, [mx - 40, TOP + 34, mz - 226], [mx - 30, TOP + 46, mz - 196], [mx, TOP + 74, mz], [mx, TOP + 70, mz], { on: () => shake(d, 0.45), hero: 'point', act: { elise: 'cast_channel' } }],
       [1.5, [330, TOP + 30, 1010], [336, TOP + 8, 1040], [366, TOP + 236, 1180], [366, TOP + 260, 1180], { on: () => { shake(d, 0.6); d.sc.fx?.feel.flash(1, 1, 1, 0.5); } }],
     ];
   },
@@ -52,10 +55,10 @@ export const FILMS = {
   years: atBell,
   // ───────── the queen ─────────
   banshee_song: (d) => {
-    const q = d.boss(); if (!q) return null; const y0 = q.y, G = [
-      [2.2, [548, 116, 2952], [566, 108, 3060], [604, 92, 3560], [604, 96, 3560], { on: () => { q.alpha = 0; }, per: () => { q.alpha = 0; } }],
-      [2.5, [q.x - 74, 30, q.z - 236], [q.x - 58, 46, q.z - 218], [q.x, 34, q.z], [q.x, 124, q.z], { on: () => { snd(d, 'queen.sweep'); d.host.api.fx('queen.aura', { x: q.x, y: 10, z: q.z, dx: 0, dz: -1, pow: 1 }); }, per: (s, u) => { const k = 1 - (1 - u) * (1 - u); q.alpha = Math.min(1, 0.15 + k * 1.1); q.y = y0 - 172 * (1 - k); } }],
-      [3, [q.x + 62, 158, q.z - 224], [q.x + 40, 166, q.z - 152], [q.x + 6, 156, q.z], [q.x + 4, 164, q.z], { on: () => { q.alpha = 1; q.y = y0; snd(d, 'queen.scream'); const T = d.host.STORY.TEXT?.boss?.banshee_queen; d.name(T?.name ?? q.def.name, T?.sub ?? '', 3.4); } }]];
+    const q = d.boss(); if (!q) return null; const y0 = q.y, still = pin(q), G = [
+      [2.2, [548, 116, 2952], [566, 108, 3060], [604, 92, 3560], [604, 96, 3560], { on: () => { q.alpha = 0; }, per: () => { q.alpha = 0; still(); } }],
+      [2.5, [q.x - 74, 30, q.z - 236], [q.x - 58, 46, q.z - 218], [q.x, 34, q.z], [q.x, 124, q.z], { on: () => { snd(d, 'queen.sweep'); d.host.api.fx('queen.aura', { x: q.x, y: 10, z: q.z, dx: 0, dz: -1, pow: 1 }); }, per: (s, u) => { still(); const k = 1 - (1 - u) * (1 - u); q.alpha = Math.min(1, 0.15 + k * 1.1); q.y = y0 - 172 * (1 - k); } }],
+      [3, [q.x + 62, 158, q.z - 224], [q.x + 40, 166, q.z - 152], [q.x + 6, 156, q.z], [q.x + 4, 164, q.z], { on: () => { q.alpha = 1; q.y = y0; snd(d, 'queen.scream'); const T = d.host.STORY.TEXT?.boss?.banshee_queen; d.name(T?.name ?? q.def.name, T?.sub ?? '', 3.4); }, per: still }]];
     G.fin = () => { q.alpha = 1; q.y = y0; }; return G;
   },
   // she has torn through the bell into the other night (chapter.js; the two pictures before this one are the director's: stagecam.js `tear`)
@@ -64,14 +67,14 @@ export const FILMS = {
   ],
   // she kneels
   'banshee_song:1.9': (d) => { const q = d.boss(); return q ? [
-    [0.9, [q.x - 150, 220, q.z - 300], [q.x - 130, 196, q.z - 262], [q.x, 70, q.z], [q.x, 74, q.z]],
-    [1, [q.x + 70, 78, q.z - 206], [q.x + 60, 82, q.z - 178], [q.x, 92, q.z], [q.x, 94, q.z]],
+    [0.9, [q.x - 150, 220, q.z - 300], [q.x - 130, 196, q.z - 262], [q.x, 70, q.z], [q.x, 74, q.z], { per: pin(q) }],
+    [1, [q.x + 70, 78, q.z - 206], [q.x + 60, 82, q.z - 178], [q.x, 92, q.z], [q.x, 94, q.z], { per: pin(q) }],
   ] : null; },
   // the bell of light tolls three times over her, and she goes
   'banshee_song:3.9': (d) => { const q = d.boss(); return q ? [
-    [1.3, [q.x - 66, 58, q.z - 236], [q.x - 54, 66, q.z - 204], [q.x, 104, q.z], [q.x, 116, q.z]],
-    [1.3, [q.x - 250, 330, q.z - 430], [q.x - 220, 306, q.z - 390], [q.x, 96, q.z], [q.x, 110, q.z]],
-    [1.6, [q.x + 74, 112, q.z - 214], [q.x + 60, 128, q.z - 182], [q.x, 116, q.z], [q.x, 176, q.z]],
+    [1.3, [q.x - 66, 58, q.z - 236], [q.x - 54, 66, q.z - 204], [q.x, 104, q.z], [q.x, 116, q.z], { per: pin(q) }],
+    [1.3, [q.x - 250, 330, q.z - 430], [q.x - 220, 306, q.z - 390], [q.x, 96, q.z], [q.x, 110, q.z], { per: pin(q) }],
+    [1.6, [q.x + 74, 112, q.z - 214], [q.x + 60, 128, q.z - 182], [q.x, 116, q.z], [q.x, 176, q.z], { per: pin(q) }],
   ] : null; },
   // ───────── two keepers, a hundred years apart ─────────
   'two_keepers:5': () => [
