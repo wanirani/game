@@ -20,14 +20,17 @@ export function convent(era = 'now', flags = {}) {
   const L = (x, y, z, r, c, i, o = {}) => ({ t: 'light', x, y, z, r, c, i, ...o }), shut = (x, z, w, d, o = {}) => ({ t: 'blocker', x, z, w, d, y: -300, h: 1300, ...o });
   const floor = (x, z, w, d, mat, o = {}) => ({ t: 'floor', x, z, w, d, mat: 'stone', ...o, kit: { mat, cell: 60, ends: false, skirt: 'plain', ...o.kit } });
   // ── walls ──
+  /** ROOMS: which room's colour a wall shows on each of its faces tonight (env/skins.js) */
+  const roomAt = (x, z) => x < 1220 ? null : z > 1326 && x > 3380 && x < 4160 ? 'ward' : x < 2460 ? 'cloister' : x < 5500 ? 'mirrors' : x < 7580 ? 'chapel' : x < 9120 ? 'stilled' : x < 10160 ? 'rest' : 'boss';
+  const skins = (x, z, w, d) => now && x > 1190 ? { skin: { F: roomAt(x + w / 2, z - 2), L: roomAt(x - 30, z + d / 2), R: roomAt(x + w + 30, z + d / 2) } } : {};
   const lime = (faces, o = {}) => ({ style: 'rubble', lower: now ? 'lime' : 'wall97', faces, plinth: 22, plain: true, cornice: false, ...(past ? { tint: [1.04, 1.1, 1.24] } : {}), ...o });
-  const far = (x, w, h, o = {}, k = {}) => ({ t: 'wall', x, z: o.z ?? ZF, w, d: o.d ?? 40, h, collideH: 1000, mat: 'plaster', kit: lime('F', k) });
+  const far = (x, w, h, o = {}, k = {}) => ({ t: 'wall', x, z: o.z ?? ZF, w, d: o.d ?? 40, h, collideH: 1000, mat: 'plaster', kit: lime('F', { ...skins(x, o.z ?? ZF, w, 40), ...(now && x > 1190 ? { cell: 32 } : {}), ...k }) });
   /** a wall that runs along z with a door in it: low towards the camera (the house is cut open there), full height from a little before the door to the far wall */
   const doorWall = (chunk, x, z0, z1, o = {}) => {
     const h = o.h ?? 300, a = o.a ?? DZ0, b = o.b ?? DZ1, j = o.jamb ?? 44, dh = 172, w = 40;
     add(chunk, a - j > z0 && { t: 'wall', x, z: z0, w, d: a - j - z0, h: 54, collideH: 1000, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces: 'FLR', coping: true } },
-      { t: 'wall', x, z: a - j, w, d: j, h, collideH: 1000, mat: 'plaster', kit: lime('FLR') }, b < z1 && { t: 'wall', x, z: b, w, d: z1 - b, h, collideH: 1000, mat: 'plaster', kit: lime('FLR') },
-      { t: 'wall', x, z: a, w, d: b - a, y: dh, h: h - dh, mat: 'plaster', kit: lime('LR') }, floor(x, a, w, b - a, 'slabs', { kit: { skirt: false } }), deco('doorframe', x + 20, 0, (a + b) / 2, { w: b - a, h: dh, d: w }), shut(x, z0 - 60, w, 60));
+      { t: 'wall', x, z: a - j, w, d: j, h, collideH: 1000, mat: 'plaster', kit: lime('FLR', skins(x, a - j, w, j)) }, b < z1 && { t: 'wall', x, z: b, w, d: z1 - b, h, collideH: 1000, mat: 'plaster', kit: lime('FLR', skins(x, b, w, z1 - b)) },
+      { t: 'wall', x, z: a, w, d: b - a, y: dh, h: h - dh, mat: 'plaster', kit: lime('LR', skins(x, a, w, b - a)) }, floor(x, a, w, b - a, 'slabs', { kit: { skirt: false } }), deco('doorframe', x + 20, 0, (a + b) / 2, { w: b - a, h: dh, d: w }), shut(x, z0 - 60, w, 60));
   };
   const front = (chunk, x, z, w) => shut(x, z - 60, w, 60, { chunk });
 
@@ -64,7 +67,7 @@ export function convent(era = 'now', flags = {}) {
 
   // ═════════ 4 · ward 병자의 방 ═════════  x 3430..4110, z 1330..1790
   const WZ0 = 1330, WZ1 = 1790, cots = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => 3480 + i * 83);
-  add('ward', floor(3430, WZ0, 680, WZ1 - WZ0, 'quarry', { kit: { skirt: false } }), far(3390, 760, TALL, { z: WZ1 }), { t: 'wall', x: 3390, z: WZ0, w: 40, d: WZ1 - WZ0, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('R') }, { t: 'wall', x: 4110, z: WZ0, w: 40, d: WZ1 - WZ0, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('L') },
+  add('ward', floor(3430, WZ0, 680, WZ1 - WZ0, 'quarry', { kit: { skirt: false } }), far(3390, 760, TALL, { z: WZ1 }), { t: 'wall', x: 3390, z: WZ0, w: 40, d: WZ1 - WZ0, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('R', now ? { skin: { R: 'ward' } } : {}) }, { t: 'wall', x: 4110, z: WZ0, w: 40, d: WZ1 - WZ0, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('L', now ? { skin: { L: 'ward' } } : {}) },
     shut(3430, WZ0, 250, 66), shut(3860, WZ0, 250, 66), ...cots.map((x) => ({ t: 'prop', mesh: 'cot', x, z: 1726, solid: 28, solidZ: 54, solidH: 60, lying: past && [3563, 3729, 3895].some((q) => Math.abs(q - x) < 40) })));
 
   // ═════════ 5 · chapel 예배당 ═════════  x 5520..7560, z 790..1290
@@ -89,7 +92,7 @@ export function convent(era = 'now', flags = {}) {
   add('rest', deco('irondoor', 10184, 0, 1080, { w: 140, h: 172, phase: leafOpen ? 1 : 0 }), !leafOpen && shut(10144, 1010, 32, 140, { door: 'mirror_door' }));
   const BX = CONVENT.bell;
   add('boss', floor(10180, BZ0, 1000, BZ1 - BZ0, 'chess'), front('boss', 10180, BZ0, 1000), far(10180, 380, TALL, { z: BZ1 }), far(10800, 380, TALL, { z: BZ1 }), floor(10560, BZ1, 240, 110, 'slabs', { walk: false, kit: { skirt: false } }), far(10540, 280, TALL, { z: BZ1 + 110 }), shut(10560, BZ1 - 6, 240, 60),
-    { t: 'wall', x: 11180, z: BZ0 - 60, w: 40, d: 760, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('L') }, ...CONVENT.mirrors.map((x, i) => ({ t: 'prop', mesh: 'tallmirror', x, z: BZ1 - 8, w: 96, h: 168, id: 'b' + (i + 1) })));
+    { t: 'wall', x: 11180, z: BZ0 - 60, w: 40, d: 760, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('L', now ? { skin: { L: 'boss' } } : {}) }, ...CONVENT.mirrors.map((x, i) => ({ t: 'prop', mesh: 'tallmirror', x, z: BZ1 - 8, w: 96, h: 168, id: 'b' + (i + 1) })));
 
   const breakables = [];
   dress({ push: (...p) => P.push(...p), now, past, F, add, deco, L, room: (chunk, xs, y, z, r, i, c) => add(chunk, xs.map((x) => L(x, y, z, r, c, i))), mir, CX, AX, ZF, AZ, CZ, WZ1, HZ, cots, anchors, decals, breakables });
@@ -183,7 +186,7 @@ function dress(q) {
   const HONEY = [1, 0.74, 0.42], MOON = [0.6, 0.76, 1], AMBER = [0.9, 0.56, 0.24], R = rnd(7741);
   const lampW = (chunk, x, y, z, o = {}) => add(chunk, deco('hanglamp', x, y, z), L(x, y - 24, z - 24, o.r ?? 330, HONEY, o.i ?? 0.9)), candleW = (chunk, x, o = {}) => add(chunk, deco('wallcandle', x, 0, o.z ?? ZF, { y0: o.y0 ?? 124, lit: past }), past && L(x, 128, (o.z ?? ZF) - 40, 320, HONEY, o.i ?? 0.95), past && anchors.push({ id: 'wall_' + x, kind: 'candle', x, y: (o.y0 ?? 124) + 14, z: (o.z ?? ZF) - 15, size: 1 }) && null);
   const beams = (chunk, x, w, y = 318, z = ZF) => add(chunk, deco('joists', x + w / 2, y, z, { w, len: 90, herbs: true })), decal = (k, x, z, rx, rz) => decals.push({ k, x, z, rx, rz });
-  const worn = (chunk, x, w, h, n, seed, z = ZF, y = 30, off = []) => now && add(chunk, deco('whitefall', x, y, z, { w, h, n: Math.round(n * 1.6), seed, size: 34, foot: y, off: off.map(([a, b]) => [a - x, b - x]) }));
+  const worn = (chunk, x, w, h, n, seed, z = ZF, y = 30, off = []) => now && add(chunk, deco('whitefall', x, y, z, { w, h, n: Math.round(n * 1.6), seed, size: 34, foot: y, skin: { cloister: 'cloister', west: 'mirrors', mid: 'mirrors', east: 'mirrors', ward: 'ward', chapel: 'chapel', boss: 'boss' }[chunk], off: off.map(([a, b]) => [a - x, b - x]) }));
   /** moonlight that lies on a floor as the shape of what it came through */
   const moonOn = (chunk, x, z, o = {}) => now && add(chunk, deco('floorlight', x, 0, z, { w: 90, d: 170, c: [0.3, 0.39, 0.56], k: 1, ...o }));
 

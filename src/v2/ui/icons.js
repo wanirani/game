@@ -201,6 +201,31 @@ const DRAW = {
     c.beginPath(); c.arc(0, 0, 24, 0, TAU); c.lineWidth = 2.4; c.strokeStyle = 'rgba(40,48,90,0.6)'; c.stroke();
     bellPath(c, 0, -14, 10, 13); c.fillStyle = 'rgba(40,48,90,0.72)'; c.fill(); dot(c, 0, 14, 3.4, 'rgba(40,48,90,0.72)');
   },
+  // Sera's lantern: a ring, a roof, four glass sides with the flame between them (chapter 2: she left it in the case for a hundred years)
+  lantern(c) {
+    c.beginPath(); c.arc(0, -36, 9, 0, TAU); c.lineWidth = 8; c.strokeStyle = INK; c.stroke(); c.lineWidth = 3.6; c.strokeStyle = LINE; c.stroke();
+    const g = c.createRadialGradient(0, 10, 2, 0, 10, 44); g.addColorStop(0, 'rgba(255,214,130,0.55)'); g.addColorStop(1, 'rgba(255,180,80,0)'); c.fillStyle = g; c.fillRect(-46, -36, 92, 92);
+    c.beginPath(); c.moveTo(-20, -12); c.lineTo(20, -12); c.lineTo(25, 30); c.lineTo(-25, 30); c.closePath(); done(c, ['rgba(255,226,150,0.85)', 'rgba(214,120,40,0.7)'], '#fff3d6', -12, 30);
+    c.beginPath(); c.moveTo(0, -8); c.quadraticCurveTo(14, 10, 8, 20); c.quadraticCurveTo(0, 29, -8, 20); c.quadraticCurveTo(-14, 10, 0, -8); c.closePath(); c.fillStyle = '#fffbe6'; c.fill();
+    c.lineWidth = 3; c.strokeStyle = 'rgba(30,18,10,0.78)'; seg(c, -10, -12, -13, 30); c.stroke(); seg(c, 10, -12, 13, 30); c.stroke();
+    c.beginPath(); c.moveTo(-10, -28); c.lineTo(10, -28); c.lineTo(28, -11); c.lineTo(-28, -11); c.closePath(); done(c, ['#eef2ff', '#6f7ca8'], '#ffffff', -28, -11);
+    c.beginPath(); c.rect(-29, 29, 58, 9); done(c, ['#eef2ff', '#6f7ca8'], '#ffffff', 29, 38);
+  },
+  // a block of stone that keeps a shutter open for a hundred years: heavy, grey, chipped at one corner
+  stone_block(c) {
+    c.beginPath(); c.moveTo(-36, -12); c.lineTo(-14, -28); c.lineTo(38, -22); c.lineTo(18, -4); c.closePath(); done(c, ['#e6e9f2', '#a4abc0'], '#ffffff', -28, -4);
+    c.beginPath(); c.moveTo(-36, -12); c.lineTo(18, -4); c.lineTo(16, 34); c.lineTo(-34, 24); c.closePath(); done(c, ['#aeb5ca', '#5f667f'], '#dfe5f6', -12, 34);
+    c.beginPath(); c.moveTo(18, -4); c.lineTo(38, -22); c.lineTo(38, 6); c.lineTo(31, 12); c.lineTo(32, 18); c.lineTo(16, 34); c.closePath(); done(c, ['#7d849d', '#3b415a'], '#c3cbe2', -22, 34);
+    c.lineWidth = 2.6; c.strokeStyle = 'rgba(24,28,44,0.7)'; c.beginPath(); c.moveTo(-22, -9); c.lineTo(-16, 4); c.lineTo(-24, 12); c.stroke(); seg(c, -4, 16, 6, 20); c.stroke();
+  },
+  // a block of wood: the rings of the cut end, light and dry (it rots away in a hundred years)
+  wood_block(c) {
+    c.beginPath(); c.moveTo(-18, -26); c.lineTo(34, -26); c.lineTo(34, 18); c.lineTo(-18, 18); c.closePath(); done(c, ['#d9aa6a', '#8d5c2c'], '#f6d6a4', -26, 18);
+    c.lineWidth = 2.6; c.strokeStyle = 'rgba(70,38,12,0.62)'; seg(c, 6, -15, 30, -15); c.stroke(); seg(c, 10, -4, 30, -4); c.stroke(); seg(c, 6, 8, 30, 8); c.stroke();
+    c.beginPath(); c.ellipse(-16, 4, 22, 27, 0, 0, TAU); done(c, ['#f3d29a', '#bd8848'], '#ffeccb', -23, 31);
+    c.lineWidth = 2.4; c.strokeStyle = 'rgba(96,54,18,0.75)'; c.beginPath(); c.ellipse(-16, 4, 14, 18, 0, 0, TAU); c.stroke(); c.beginPath(); c.ellipse(-16, 4, 7, 9.5, 0, 0, TAU); c.stroke(); dot(c, -16, 4, 2.6, 'rgba(96,54,18,0.85)');
+    c.beginPath(); c.moveTo(-16, 4); c.lineTo(-2, 21); c.stroke();
+  },
   // the mark of a row that is still a blank: an empty frame
   blank(c) { c.setLineDash([7, 6]); c.beginPath(); c.rect(-30, -22, 60, 44); c.lineWidth = 3; c.strokeStyle = 'rgba(214,224,250,0.7)'; c.stroke(); c.setLineDash([]); },
   // from the start again: an arrow that comes round to where it left (the pause row that begins the chapter anew)

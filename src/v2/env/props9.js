@@ -3,6 +3,8 @@
 import { hash, vnoise } from './geo.js';
 import { PROPS } from './props.js';
 import { WEAR } from './wear.js';
+import { KMATS } from './mats.js';
+import { SKINS, skinTint } from './skins.js';
 
 const fx = (G) => G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] });
 const UP = [0, 1, 0], FWD = [0, 0, -1], WEST = [-1, 0, 0], EAST = [1, 0, 0], SX = [1, 0, 0], SY = [0, 1, 0], SZ = [0, 0, 1];
@@ -95,7 +97,7 @@ Object.assign(PROPS, {
   },
   /** One place where the plaster has come off and the thin old bricks show. The plaster's broken edge is a finger thick: dark above, where it throws its shadow on the bricks, light below. (x, y) = its middle on the wall's plane z; { size = 40, seed, side, tint, wide = 1.12, high = 0.86 } */
   brickfall(G, x, y, z, o = {}) {
-    const R = o.size ?? 40, sd = o.seed ?? Math.round(x + y), W = wallPlane(x, y, z, o.side), m = R > 34 ? 34 : 24, crust = o.crust ?? 'lime', q = { ua: W.ua, va: SY, keep: true }, C = { ...q, vary: 0, ...(o.crustTint ? { tint: o.crustTint } : {}) }, sx = o.wide ?? 1.12, sy = o.high ?? 0.86;
+    const R = o.size ?? 40, sd = o.seed ?? Math.round(x + y), W = wallPlane(x, y, z, o.side), m = R > 34 ? 34 : 24, SK = o.skin ? SKINS[o.skin] : null, crust = o.crust ?? (SK ? SK.mat : 'lime'), q = { ua: W.ua, va: SY, keep: true }, C = { ...q, vary: 0, ...(o.crustTint ? { tint: o.crustTint } : SK ? { tint: skinTint(o.skin, KMATS[SK.mat].tint, x, y, z).map((v) => v * 0.8) } : {}) }, sx = o.wide ?? 1.12, sy = o.high ?? 0.86;
     const rad = Array.from({ length: m }, (_, k) => { const a = k / m * 6.2832; return R * (0.5 + 0.5 * vnoise(Math.cos(a) * 1.5 + sd * 3.7, Math.sin(a) * 1.5 + sd) + 0.36 * vnoise(Math.cos(a) * 3.6 + sd, Math.sin(a) * 3.6 + 9) + 0.2 * (hash(k, sd) - 0.5)); });
     const pt = (k, g, d, add = 0) => { const a = (k % m) / m * 6.2832, l = rad[k % m] * g + add; return W.P(Math.cos(a) * l * sx, Math.sin(a) * l * sy, d); }, up = (e) => Math.sin(e / m * 6.2832);
     for (let k = 0; k < m; k++) {
@@ -143,7 +145,7 @@ Object.assign(PROPS, {
     const w = o.w ?? 300, h = o.h ?? 180, n = Math.max(1, Math.round((o.n ?? 4) / 2.6)), sd = o.seed ?? Math.round(x + z), side = o.side ?? 'F';
     for (let i = 0; i < n; i++) {
       const t = hash(i, sd + 3), R = (o.size ?? 46) * (i % 3 === 0 ? 1.25 + 0.5 * t : 0.5 + 0.45 * t), u = w * (i + 0.18 + 0.64 * hash(sd, i)) / n, v = Math.min(h - R * 0.5, i % 3 === 0 ? R * 0.5 + h * 0.14 * hash(i, 8) : h * (0.3 + 0.7 * hash(i * 3.3, sd + 2))); if ((o.off ?? []).some(([a, b]) => u > a - R * 1.2 && u < b + R * 1.2)) continue;
-      const at = side === 'F' ? [x + u, y + v, z] : [x, y + v, z + u]; PROPS.brickfall(G, at[0], at[1], at[2], { size: R, seed: sd * 3 + i * 5, side, wide: 0.95 + 0.5 * hash(i, 12), high: 0.75 + 0.3 * hash(i, 13), tint: o.tint });
+      const at = side === 'F' ? [x + u, y + v, z] : [x, y + v, z + u]; PROPS.brickfall(G, at[0], at[1], at[2], { size: R, seed: sd * 3 + i * 5, side, wide: 0.95 + 0.5 * hash(i, 12), high: 0.75 + 0.3 * hash(i, 13), tint: o.tint, skin: o.skin });
       if (side !== 'F' || o.heap === false || i % 3) continue;
       for (let k = 0; k < 9; k++) { const px = at[0] + (hash(k, i + sd) - 0.5) * R * 2.6, c = hash(i, k * 1.7 + sd), pz = z - 9 - 40 * c * c, a = hash(k, sd) * 6.28, r = 3 + 6 * hash(sd, k + i), h1 = 1.4 + r * 0.42, y0 = y - (o.foot ?? 30), q = [0, 1, 2, 3].map((j) => [px + Math.cos(a + j * 1.57) * r * (0.7 + 0.5 * hash(j, k)), y0 + 0.3, pz + Math.sin(a + j * 1.57) * r * 0.8]), T = [px, y0 + h1, pz]; for (let j = 0; j < 4; j++) { const p = q[j], e = q[(j + 1) % 4], m = [(p[0] + e[0]) / 2 - px, 0.8 * r, (p[2] + e[2]) / 2 - pz], l = Math.hypot(...m) || 1; if (m[2] > r * 0.5) continue; G.tri(k % 4 ? 'lime' : 'oldbrick', p, e, T, m.map((d) => d / l), { vary: 0.1, keep: true, k: k % 4 ? 0.86 : 0.9 }); } }
     }

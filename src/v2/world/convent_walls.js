@@ -20,4 +20,14 @@ export function conventWalls({ now, add, deco, ZF, WZ1, AX }) {
   // ── long-table hall ──
   oak('hall', 112, [[7604, 9096]], ZF, { gone: 0.16 });
   add('hall', deco('tapestry', 8128, 0, ZF, { w: 122, y1: 305 }), deco('tapestry', 8534, 0, ZF, { w: 122, y1: 305, seed: 8 }), deco('runner', 8350, 0, 978, { l: 1240, w: 108 }));
+  // ── tonight: ONE large thing on each wall that no mason laid (ROOMS, round 4; the colours of the walls themselves: env/skins.js). Nothing here lies behind a mirror, a window or a picture ──
+  if (now) {
+    const bare = (chunk, x, y, w, h, o = {}) => add(chunk, deco('barefield', x, y, o.z ?? ZF, { w, h, ...o }));
+    bare('west', 2880, 268, 330, 230, { skin: 'mirrors', seed: 3 }); bare('east', 4690, 312, 470, 150, { skin: 'mirrors', seed: 8 }); bare('east', 5130, 330, 210, 120, { skin: 'mirrors', seed: 5 });
+    bare('ward', 3772, 312, 300, 110, { skin: 'ward', seed: 6, z: WZ1 });
+    add('chapel', deco('starsky', 5524, 290, ZF, { w: 2030, h: 104, n: 84, off: [[900, 1152]] }), deco('rootcrack', 6282, 398, ZF, { h: 300, lean: 26, seed: 14 })); bare('chapel', 6990, 322, 330, 130, { skin: 'chapel', seed: 9 });
+    bare('hall', 7716, 262, 260, 210, { proud: true, skin: 'stilled', mat: 'wall97', tint: [0.86, 0.74, 0.6], seed: 4 }); bare('hall', 8650, 250, 90, 120, { proud: true, skin: 'stilled', mat: 'wall97', tint: [0.6, 0.5, 0.42], seed: 7 });
+    bare('rest', 9268, 262, 330, 250, { proud: true, skin: 'rest', mat: 'wall97', tint: [0.8, 0.84, 0.9], seed: 12 }); bare('rest', 9952, 282, 320, 160, { proud: true, skin: 'rest', mat: 'wall97', tint: [0.78, 0.82, 0.88], seed: 2 });
+    add('boss', deco('rootcrack', 10332, 398, 1390, { h: 196, lean: -18, seed: 3, tint: [0.2, 0.14, 0.17] }), deco('rootcrack', 11030, 398, 1390, { h: 190, lean: 24, seed: 6, tint: [0.2, 0.14, 0.17] }));
+  }
 }

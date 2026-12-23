@@ -17,7 +17,6 @@ export function dressBack({ push, now, past, F, add, deco, L, room, candleW, bea
     { t: 'prop', mesh: 'hearth', x: 8800, z: ZF, w: 176, h: 330, d: 44, lit: past, pot: past, solid: 92, solidZ: 46, solidH: 200 }, deco('dresser', 7850, 0, ZF, { w: 150, h: 178 }), deco('nightwindow', 8331, 0, ZF, { w: 96, h: 146, y0: 150, leaves: past ? 'shut' : 'open', openDeg: 150, moon: true, disc: now ? 0.17 : 0, at: [0.64, 0.74] }));
   if (now) {
     room('hall', [8000, 8700], 320, 1000, 760, 0.5, MOON); add('hall', L(8331, 200, ZF - 70, 380, MOON, 1)); red('hall', 8331, ZF - 20, { mat: 'planks', d: 330, w: 104, skew: -0.12 });
-    worn('hall', 7640, 1420, 170, 5, 31, ZF, 160, [[7760, 7940], [8040, 8216], [8260, 8400], [8446, 8622], [8690, 8910]]);
     add('hall', deco('roseclimb', 9010, 0, ZF - 2, { w: 110, h: 260, dens: 7, roses: 0.4 }), deco('rosehang', 7690, 330, ZF - 30, { w: 120, h: 110, dens: 5 }), deco('tilebits', 8800, 2, 1216, { w: 120, d: 40, n: 6 })); decal('leaves', 8930, 1180, 90, 40); decal('leaves', 7700, 900, 80, 50);
     if (!F.stilled_freed) anchors.push({ id: 'steam_own', kind: 'steam', x: 8150, y: 53, z: 1093, size: 1, until: 'stilled_freed' });
   } else {
@@ -30,7 +29,7 @@ export function dressBack({ push, now, past, F, add, deco, L, room, candleW, bea
   add('rest', deco('joists', 9640, 330, ZF, { w: 1000, len: 60, herbs: past }), deco('ceilbeams', 9640, 332, ZF, { at: [9380, 9664, 9868], len: 280, broken: 1 }), deco('guardniche', 9760, 0, ZF, { w: 116, h: 204 }), deco('nightwindow', 9470, 0, ZF, { w: 92, h: 150, y0: 112, leaves: past ? 'shut' : 'open', openDeg: 150 }),
     deco('leaftablet', 9960, 86, ZF, { w: 164, h: 84, open: past ? !!(F.prop_stone || F.prop_wood) : !!F.prop_stone }), deco('sidebar', 10131, 190, 0, { z0: 996, z1: ZF, arm: 1080, s: -1 }), deco('leafbar', 10058, 190, ZF, { w: 146, at: [9998] }));
   if (now) {
-    room('rest', [9640], 320, 1000, 760, 0.55, MOON); add('rest', L(9470, 180, ZF - 70, 360, MOON, 1), L(10070, 60, 1200, 300, [1, 0.72, 0.36], 0.5)); red('rest', 9470, ZF - 20, { w: 100, d: 380, skew: -0.16 }); worn('rest', 9170, 960, 230, 4, 35, ZF, 30, [[9400, 9540], [9670, 9850], [9860, 10060]]);
+    room('rest', [9640], 320, 1000, 760, 0.55, MOON); add('rest', L(9470, 180, ZF - 70, 360, MOON, 1), L(10070, 60, 1200, 300, [1, 0.72, 0.36], 0.5)); red('rest', 9470, ZF - 20, { w: 100, d: 380, skew: -0.16 });
     add('rest', deco('roseclimb', 9200, 0, ZF - 2, { w: 120, h: 260, dens: 6, roses: 0.4 }), deco('rosehang', 9300, 330, ZF - 30, { w: 150, h: 120, dens: 5 }), deco('longcurtain', 9586, 0, ZF, { w: 60, h: 312, dir: 1, seed: 2 }), deco('tilebits', 9760, 0, 1236, { w: 100, d: 30, n: 7 })); decal('leaves', 9240, 1190, 90, 40);
   } else {
     room('rest', [9640], 300, 1050, 800, 0.36, HONEY); for (const x of [9260, 9660, 9860]) candleW('rest', x, { y0: 140 });

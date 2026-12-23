@@ -38,6 +38,7 @@ export class Geo {
     this.W = W; this.chunk = 'main'; this.out = new Map(); this.cull = cull; this.tris = 0; this.bounds = new Map();
     this.shade = null;   // (x,y,z,n) → 배율: 지금 짓는 덩어리에 거는 그늘 (처마 밑 · 벽 밑동 …)
     this.tintMul = null; // [r,g,b] 지금 짓는 덩어리의 색조 (집마다 다르게)
+    this.wash = null;    // ROOMS: (x, y, z) -> [r, g, b], a colour for every corner of a wall's light grid (skins.js); null = as before
     this.lift = false;   // true 면 구운 빛을 들어 올린다 (소품)
     this.cnt = null;     // Map('chunk|tex' -> triangles): a counting pass (nothing is lit or written) - build.js uses it to plan the folds
     this.fold = null;    // { chunk: { texture: look-alike material } } (mats.js foldPlan): small materials are drawn with a texture the chunk uses anyway
@@ -64,6 +65,7 @@ export class Geo {
     if (o.shade && !mm) k *= o.shade(p[0], p[1], p[2], n);
     if (p[1] < -1) k *= Math.max(0.1, 1 + p[1] / 170);                                   // 구덩이 속은 아래로 갈수록 어둡게 (B 와 같다)
     if (o.vary !== 0) { const a = o.vary ?? 0.16; k *= 1 - a * 0.5 + a * vnoise((p[0] + p[2] * 0.7) / 150 + 3.1, (p[1] + p[2] * 0.3) / 110 + 7.7); }
+    if (this.wash) { const q = this.wash(p[0], p[1], p[2]); c[0] *= q[0]; c[1] *= q[1]; c[2] *= q[2]; }
     const t = o.tint ?? M.tint, tm = this.tintMul, mu = M.mul;
     if (mu) { c[0] *= mu[0]; c[1] *= mu[1]; c[2] *= mu[2]; }   // a folded material: the colour ratio of the two textures
     return tm && !o.noTintMul ? [c[0] * k * t[0] * tm[0], c[1] * k * t[1] * tm[1], c[2] * k * t[2] * tm[2]] : [c[0] * k * t[0], c[1] * k * t[1], c[2] * k * t[2]];

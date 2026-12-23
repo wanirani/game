@@ -4,6 +4,7 @@
 //   dressFloor / dressBlock / dressStairs / dressPillar / arch / gate / pave / fence
 // 모든 조각은 "벽면 틀"(Frame: u 오른쪽 · y 위 · w 바깥) 위에서 짓기 때문에 벽이 어느 쪽을 보든 같은 코드다.
 import { Frame, sm, hash, vnoise } from './geo.js';
+import { SKINS } from './skins.js';   // ROOMS: the colour of a room's walls (kit.skin; ENV_KIT 27.12)
 import { WEAR, wallRelief, soot, damp, streak, patch, crackUp, skirt } from './wear.js';   // DETAIL: relief and wear (ENV_KIT 24) - only when the stage asks for it (stage.wear)
 import { houseLife } from './life.js';                 // GROUND: what people fixed to a house front
 import { groundTop, spill, partEnds } from './ground.js';   // GROUND: where two floors meet (ENV_KIT 26) - only with stage.wear
@@ -180,11 +181,12 @@ export function wallLights(P) {
 export function dressWall(G, P, boxes) {
   const K = P.kit ?? {}, FS = FACES(P), y0 = FS.y0, y1 = FS.y1, base = y0 + (K.base ?? 0);
   const style = K.style ?? (P.mat === 'plaster' ? 'plaster' : P.mat === 'stone' ? 'low' : 'stone');
-  const lower = K.lower ?? { timber: 'ashlar', plaster: 'plaster', rubble: 'rubble', low: 'stone', stone: 'ashlar' }[style];
-  const upper = style === 'timber' ? 'plaster' : lower, yJ = K.storey ? y0 + K.storey : null, ph = K.plinth ?? (style === 'low' ? 0 : 30);
+  const lower0 = K.lower ?? { timber: 'ashlar', plaster: 'plaster', rubble: 'rubble', low: 'stone', stone: 'ashlar' }[style];
+  const upper = style === 'timber' ? 'plaster' : lower0, yJ = K.storey ? y0 + K.storey : null, ph = K.plinth ?? (style === 'low' ? 0 : 30);
   const eaves = K.eaves ?? (style === 'timber' || style === 'plaster');
   G.tintMul = K.tint ?? null;
   for (const side of K.faces ?? 'FLR') {
+    const skin = K.skin ? SKINS[K.skin[side]] : null, lower = skin ? skin.mat : lower0;
     const [F, len] = FS[side], jet = yJ && (K.jettySides ?? 'F').includes(side) ? (K.jetty ?? 0) : 0;
     const wins = featsOf(K, 'windows', side).map((s) => ({ ...s, y: y0 + s.y })), doors = featsOf(K, 'doors', side);
     G.shade = (x, y) => (0.52 + 0.48 * sm(0, 70, y - base)) * (eaves ? 0.64 + 0.36 * sm(0, 38, y1 - y) : 1) * (jet && y < yJ ? 0.66 + 0.34 * sm(0, 30, yJ - y) : 1);
@@ -192,7 +194,8 @@ export function dressWall(G, P, boxes) {
     const dh = doors.map((s) => ({ u0: s.u - s.w / 2, u1: s.u + s.w / 2, y0: base, y1: base + (s.rise ?? 0) + s.h }));
     const lo = wins.filter((s) => !yJ || s.y < yJ), hi = wins.filter((s) => yJ && s.y >= yJ);
     const go = K.cell ? { cell: K.cell } : {};   // 큰 벽은 빛 굽는 격자를 성기게 (삼각형 절약)
-    wallGrid(G, F, lower, 0, len, y0, yJ ?? y1, 0, [...lo.map(hole), ...dh], go);
+    if (skin) G.wash = side === 'F' ? (x, y, z) => skin.at(x, y, z) : (x, y, z) => skin.at(z, y, z);
+    wallGrid(G, F, lower, 0, len, y0, yJ ?? y1, 0, [...lo.map(hole), ...dh], go); G.wash = null;
     if (yJ) {
       wallGrid(G, F, upper, 0, len, yJ, y1, jet, hi.map(hole), go);
       if (jet) {   // 내민 위층: 옆 마구리 + 장선 끝
@@ -232,7 +235,7 @@ export function dressWall(G, P, boxes) {
   if (K.battlement) for (const side of K.faces ?? 'FLR') {
     const [F, len] = FS[side], n = Math.max(2, Math.round(len / 46));
     const gaps = side === 'F' ? K.merlonGaps ?? [] : [];   // [[u0, u1], ...] along the front: no merlon stands there (burnt away under a wall-top fire - FIRE leftovers: their bright tops showed through the flames as hard-edged slivers)
-    for (let i = 0; i < n; i++) if (i % 2 === 0 && !gaps.some(([a, b]) => len * i / n < b && len * (i + 1) / n > a)) F.box(G, lower, len * i / n, len * (i + 1) / n, y1, y1 + 24, -16, 6, { faces: 'FLRT', top: 'trimstone', vary: 0.1 });
+    for (let i = 0; i < n; i++) if (i % 2 === 0 && !gaps.some(([a, b]) => len * i / n < b && len * (i + 1) / n > a)) F.box(G, lower0, len * i / n, len * (i + 1) / n, y1, y1 + 24, -16, 6, { faces: 'FLRT', top: 'trimstone', vary: 0.1 });
   }
   if (K.rail) for (const side of K.rail) { const [F, len] = FS[side]; railing(G, F, 4, len - 4, y1 + (K.coping ? 6 : 0), K.railH ?? 38, -(side === 'F' ? P.d : P.w) / 2); }
   // 낮은 담의 기둥. FENCE (11-18): a pier goes through the wall's thickness, so it is drawn only on the faces the wall runs along (on the short end
