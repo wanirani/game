@@ -37,7 +37,10 @@ SPRITES += [('burst', 'burst', 144, 144, 'thing')]   # 2026-12-23: the button of
 # the interface looked like two games. Their names in the atlas are i_<name of icons.js>; icons.js draws the painted one when the atlas is there and its own drawing when it is not.
 # mode thing: a story item in the colours of its own material - its body is filled, so that dark iron, rust and feathers stay dark things and do not let the panel through.
 # The box is as large as the picture is ever shown (the cards of a choice show theirs near 190 px).
-SPRITES += [('i_' + n, 'i_' + n, b, b, 'solid') for n, b in (('lantern', 144), ('staff', 144), ('book', 128), ('map', 128), ('bag', 112), ('letter', 128), ('pack', 112), ('again', 96), ('draught', 128), ('coin', 96))]
+SPRITES += [('i_' + n, 'i_' + n, b, b, 'solid') for n, b in (('lantern', 144), ('staff', 144), ('again', 96), ('draught', 128), ('coin', 96))]
+# 2026-12-24: book, map and bag stand side by side as small round buttons and were all the same silver blue. What is made of paper, leather or cloth has the colour of paper, leather
+# or cloth now (`material` below); metal stays silver.
+SPRITES += [('i_' + n, 'i_' + n, b, b, 'thing') for n, b in (('book', 128), ('map', 128), ('bag', 112), ('letter', 128), ('pack', 112))]
 SPRITES += [('i_' + n, 'i_' + n, b, b, 'thing') for n, b in (
     ('key_silver', 192), ('key_iron', 192), ('statue', 192), ('crate', 192), ('stone_block', 192), ('wood_block', 192),
     ('shard', 128), ('knot', 128), ('notice', 128), ('slip', 128), ('key_rust', 128), ('bread', 128), ('chisel', 128), ('handbell', 128), ('knell', 128), ('feather', 128), ('oil', 128), ('guide', 128))]
@@ -56,6 +59,41 @@ def load(stem, raw_dir):
         im = Image.open(keep).convert('RGB')
         return im.resize((im.width * 1024 // max(im.size), im.height * 1024 // max(im.size)), Image.LANCZOS)
     sys.exit('missing source image: ' + stem)
+
+
+PAPER = [(0.0, (30, 20, 12)), (0.22, (104, 72, 40)), (0.5, (190, 150, 96)), (0.75, (236, 208, 156)), (1.0, (255, 246, 222))]
+IVORY = [(0.0, (34, 28, 22)), (0.25, (116, 98, 76)), (0.5, (204, 186, 152)), (0.75, (244, 232, 204)), (1.0, (255, 252, 240))]
+LEATHER = [(0.0, (22, 11, 6)), (0.25, (92, 46, 22)), (0.55, (166, 92, 44)), (0.8, (222, 150, 84)), (1.0, (255, 226, 176))]
+CANVAS = [(0.0, (16, 18, 10)), (0.25, (66, 68, 36)), (0.55, (128, 128, 74)), (0.8, (190, 184, 122)), (1.0, (244, 236, 190))]
+CRIMSON = [(0.0, (30, 4, 6)), (0.25, (116, 14, 20)), (0.55, (196, 36, 36)), (0.8, (244, 104, 84)), (1.0, (255, 214, 196))]
+GOLD = [(0.0, (60, 32, 4)), (0.3, (176, 112, 26)), (0.6, (244, 190, 70)), (0.85, (255, 232, 150)), (1.0, (255, 252, 228))]
+
+
+def tone(rgb, stops, gain=1.0, soft=0.0):
+    """the light and dark of a picture in the colours of another material; soft: how much of the glitter of the cut glass is smoothed away (leather and paper have none)"""
+    L = (rgb @ np.array([0.30, 0.59, 0.11], dtype=np.float32)) / 255.0
+    if soft:
+        w = (L > 0.03).astype(np.float32); s = max(rgb.shape[:2]) / 1024.0; B = ndi.gaussian_filter(L * w, 26 * s) / np.maximum(ndi.gaussian_filter(w, 26 * s), 0.05); L = L * (1 - soft) + B * soft
+    L = np.clip(L * gain, 0, 1)
+    xs = [q[0] for q in stops]
+    return np.dstack([np.interp(L, xs, [q[1][k] for q in stops]) for k in range(3)]).astype(np.float32)
+
+
+def material(name, rgb):
+    mx, mn = rgb.max(axis=2), rgb.min(axis=2); sat = (mx - mn) / np.maximum(mx, 1.0)
+    red = np.clip((rgb[..., 0] - rgb[..., 2] * 1.15) / 30.0, 0, 1)[..., None]                    # rubies and sealing wax keep their own colour
+    blue = ndi.gaussian_filter(np.clip((sat - (0.36 if name == 'i_book' else 0.24)) / 0.12, 0, 1).astype(np.float32), 1.6)[..., None]   # crystal: what was cut from blue glass
+    lit = np.clip(mx / 26.0, 0, 1)[..., None]
+    if name == 'i_map': out = tone(rgb, PAPER, 1.12)
+    elif name == 'i_book': out = tone(rgb, IVORY, 1.22) * (1 - blue) + tone(rgb, CRIMSON, 1.15) * blue
+    elif name == 'i_letter': out = rgb * 1.08 * (1 - blue) + tone(rgb, IVORY, 1.1, 0.72) * blue
+    elif name == 'i_bag': out = rgb * 1.12 * (1 - blue) + tone(rgb, LEATHER, 1.0, 0.74) * blue
+    elif name == 'i_pack': out = rgb * 1.12 * (1 - blue) + tone(rgb, CANVAS, 1.05, 0.7) * blue
+    elif name == 'interact':   # the hand of the prompts: brighter, under a golden star
+        star = np.zeros_like(lit); h = rgb.shape[0]; star[:int(h * 0.385)] = 1.0; x = np.arange(rgb.shape[1])[None, :, None] / rgb.shape[1]; star = star * (x > 0.375) * (x < 0.645)
+        k = np.clip(rgb * 1.24 + 5.0, 0, 255); out = k * (1 - star) + tone(rgb, GOLD, 1.3) * star; return out * lit + rgb * (1 - lit)
+    else: return rgb
+    return np.clip((out * (1 - red) + rgb * 1.1 * red) * lit + rgb * (1 - lit), 0, 255).astype(np.float32)
 
 
 def to_rgba(rgb, mode, shade=1.0):
@@ -130,7 +168,7 @@ def main():
     raw = args.raw if os.path.isdir(args.raw) else None
     imgs = {}
     for name, stem, bw, bh, mode in SPRITES:
-        rgb = np.asarray(load(stem, raw)).astype(np.float32)
+        rgb = material(name, np.asarray(load(stem, raw)).astype(np.float32))
         c, a = to_rgba(rgb, mode)
         imgs[name] = trim_fit(c, a, bw, bh)
     imgs.update(candle_parts(raw))

@@ -1,4 +1,23 @@
-# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 22:45 UTC   (git apply --3way on the base; new files are in it)
+# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 22:55 UTC   (git apply --3way on the base; new files are in it)
+diff --git a/docs/v2/FX.md b/docs/v2/FX.md
+index 910b3d4..d35a3e4 100644
+--- a/docs/v2/FX.md
++++ b/docs/v2/FX.md
+@@ -702,3 +702,14 @@ Files: `src/v2/game/nightfx.js` (new: the bride, the maid, the nun, the stands'
+ - No object is made in a frame; things that stand in the area (stands, beams, cloths, glasses) are listed once in `enter()`.
+ 
+ Corrections against the sheet (PIECE2.md 10.6): the glass turning to plain silver is not built; the cloth tears but does not swing (it is baked into the area); the rust on the bell is the area's next state, not a change under the light.
++
++## 19. The great blow 「만월의 종」 and the blow of the bell (ULT, lane SHOW, 2026-12-23)
++Rules: `src/v2/play/ult.js`, PLAY_API 18. The picture decides nothing: it listens to the event `ult` (start | toll | lance | slam | end) and reads `hero.actT`.
++- **`src/v2/fx/ult.js` `UltLook`**: what no preset can give. `under()` is drawn after the world and its shadows and BEFORE the bodies: the night (a multiply over the picture, on every tier, no post pass), the full moon (98 pieces that fit each other, a face of 256 x 256 painted once by the GPU), the dial of twelve moons and the cracked ground (one grid laid on the real heights at the press). `over()` is drawn after the bodies: the bell of light, up to three sheets (the wide turn of the lash, the line over his head, the ring in the air), the lances. At most 8 draws, all compiled and drawn once while the area loads (`warm`).
++- **`src/v2/game/ultshow.js` `UltShow`**: every curve is a function of the time since the press (`_state`), so slow time, hit-stop, 60 and 120 Hz show the same. `_room` looks for a wall behind him and a ceiling (radius 138, 104 where the camera is near, down to 92 under a low roof; its depth is taken a little toward the eye so that no shutter cuts it). `_place` finds the nearer, lower camera with a free sight; `give` / `take` lay it over the play camera and take it off before the next tick (as the director does). `tint` and `rimOf` put the night and the edge of light on bodies, `whip` makes the lash silver, `lamps` lowers the glows, `behind` hides people and fires behind the moon, `quench` puts an old shot out in silver. Whom it kills dissolves in silver (`e._ulk`, charr.js `pale`).
++- **Colours**: silver, pale blue, bell gold. Red stays the enemies' warning; only seven drops of blood at the slam.
++- **World rings** of both blows light the FLOOR only (`spare: 0.8`): up a wall or over a cart they were bright tubes.
++- **The bell's blow** (`bell()`): silver ring to `TUNE.echoR` in `echoR / bellV` seconds = the ring that strikes; a gold one after it, one in the air, a small bell of light that swings over his hand (`_small`). Each body gets its light, stop and sound when the rules hit it (`hit`), only the first of a ring stops the time. With `TUNE.bellHit` off: `bell.echo` as before.
++- **Sound and hand**: `bell.blow`, `bell.strike`, `ult.rise | toll | lance | leap | slam`, touches `bellBlow`, `ultToll`, `ultSlam` (feel/table.js). Shake, flash and touch go through `fx.feel` and `feel`: the settings hold.
++- **A cut** (story, swap, another place) takes everything away within a quarter of a second; a new effect engine makes the look anew (`make`).
++- **Tools**: `tools/v2/ult_strips.mjs` (strips and films of eight places, `--bell`, `--tier low`, `--device phone2`), `tools/v2/ult_alloc.mjs` (garbage: 212 bytes a frame for the great blow, 368 for the bell). Trap: a hook wrapped by another file must pass ALL arguments on (breakables.js cut the place of a lance off: NaN in a ring = a white picture).
 diff --git a/docs/v2/GDD.md b/docs/v2/GDD.md
 index 8498800..0d0d44b 100644
 --- a/docs/v2/GDD.md
@@ -97,7 +116,7 @@ index 8ee81ab..92c2cea 100644
 +
 +**Tests**: 39 lines "BELL" and "GREAT BLOW" at the end of `play_rules_test.mjs`. `play_seedrun.mjs` turns both flags off. The model players and both chapter bots use both.
 diff --git a/docs/v2/UI_API.md b/docs/v2/UI_API.md
-index b24e845..3ad630e 100644
+index b24e845..12334d5 100644
 --- a/docs/v2/UI_API.md
 +++ b/docs/v2/UI_API.md
 @@ -4,6 +4,7 @@
@@ -108,6 +127,15 @@ index b24e845..3ad630e 100644
  - 12-23 13:10 **PIECE 2 — 자라는 울림 칸 · 부르는 이의 얼굴 · 수녀원의 지도 · 장면 고르기 두 장** (영어; 새 절 **§11**). `HudState.boss.mirrors/look`, `pad.bell.none`, `hud.metrics()` 의 `none`; 1장만 있는 게임의 화면은 그대로다.
  - 11-19 13:00 **SCREENS — 연대기 · 가방 · 로크의 가게 · 카드 · 갈래 카드** (영어; 새 절 **§10** 에 화면마다 한 절). ① Three full screens drawn on the canvas with the kit (`src/v2/ui/screens.js`): **`hud.openScreen('chronicle' | 'bag' | 'shop', { at, shop, onClose })`** → `true` / `false`, `hud.closeScreen()`, `hud.screen`. While one is open **`hud.modal === 'pause'`** - no new value: the scene stops the rules exactly as for the pause panel, the pad is off, no touch reaches the game, `cancel` / `menu` (ESC, the device's back button) closes it. ② The pause panel has two more rows, **「연대기」 and 「가방」**, between 「이어 하기」 and 「설정」 whenever a story model exists (`metrics().pause.ids` = `resume chronicle bag settings extra… leave`); **every row is a 56 CSS px target** (it was 46) and the rows stand in two columns when they do not fit the height (phone2). ③ Cards that do not stop the game (`src/v2/ui/cards.js`): **`hud.card('chronicle' | 'item' | 'note', o)`**, and the **book chip** left of the pause button. ④ **A choice is two large cards, confirmed by a second tap** (`src/v2/ui/choice.js`, the dialogue's `choiceMeta`): the press that turns the last page never chooses any more; the old pad's built-in HUD asks on the same cards (`attachChoiceCards`). ⑤ **`createHud(game, { model })`**: `opts.model()` → the screens' model (`src/v2/ui/model.js`, owned by the story host) or `null` (no story: no screens, no cards, no chip, no new pause rows). ⑥ HUD marks: the draughts carried stand right of the candles, the guide candle's line under the objective. `metrics().hud` gained `bannerRect, toastRects, objective, guide, draughts, statusR`; `metrics()` gained `screen` and `cards`; `metrics().dialog` gained `cards` (the choice cards) and `choiceRects` are the cards' boxes. ⑦ `pad.setBack(true)` (a bell crossing) takes the **pause button** off at once instead of fading it: the scene takes no pause while a crossing runs, and a button that cannot answer is not drawn (a crossing inside a story cut used to leave it on screen alone and deaf); it fades back in with the others. New pad readers for the cards' placing: `pad.at(i, out)`, `pad.idAt(i)`, `pad.count`, `pad.cut`, `pad.back`. ⑧ Five feel-table entries at the end of `src/v2/feel/table.js`: `book.chime`, `card.rise`, `shop.buy`, `shop.deny`, `draught.use`. Check: `node tools/v2/screens_check.mjs` (§10.9).
  - 11-19 08:20 **STORY2 — 컷 동안에도 「멈춤」은 남는다 · 장소 이름은 장면을 덮지 않는다 · 초상은 미리** (영어). ① **`HudState.cut`**: while it is true and no dialogue, pause panel, ending card or message is up, the pad shows the **pause button only** - the stick and every other button are off screen and take no touch (`pad.setCut(on)`, `pad.metrics().cut`); the pause button works as always (a player can stop and leave from the first second, by touch as by key - `tools/v2/p0_entry_check.mjs` taps it during the opening's cut). A dialogue hides the whole pad as before. ② **`HudState.story`** (boolean): a story sequence is running. **The place name** (`setBanner('area', …)` on a new area id) never sits over a scene: it is not shown on arriving in the other night of the same place (the same `area.name` - the night badge, the year stamp and the night banner say it); otherwise it waits while `story` or `cut` is true and comes up when the story lets go, or is dropped when that takes longer than five seconds. The story's own banners (`hud.banner`) are untouched - the opening's 「서막 — 금 간 종」 used to be replaced by 「에슈빌」 the tick after it was set. `hud.metrics().hud.bannerTitle` = the title on screen. ③ **`hud.preloadPortraits(ids)`** → a promise `{ n, ms }`; `hud.portraitsReady`: the dialogue box loads and decodes the busts ahead (`dialog.preload`), so the first page of a speaker's first line of a session opens with the bust in its frame (it used to open with an empty frame and bake the box again when the image arrived).
+@@ -48,7 +49,7 @@ ENGINE_API §4 의 `state` 를 그대로 받는다. 아래에서 **굵은 칸은
+ | `candles` `{lit, max}` | 촛불(체력, GDD §8). 없으면 `max = candleMax ?? 5`, `lit = hp / heroHpMax × max`(소수 = 마지막 촛불의 불꽃 크기). `max` 는 3–16 |
+ | `resonance` `{value, cells}` | 울림 눈금. `cells` 3–5(기본 3), `value` 0–cells(소수 = 차오르는 칸). 없으면 빈 3칸 |
+ | `night` `'now'｜'past'` | 밤 표시(오늘 밤 / 그 밤). 없으면 `area.era`, 그것도 없으면 `'now'` |
+-| `moon` `{phase}` | 달의 칸. `phase` 0–1 (0 = 초승, 1 = 보름). 없으면 그리지 않는다 |
++| `moon` `{phase}` | 달의 칸. `phase` 0–1 (0 = 초승, 1 = 보름). 없으면 그리지 않는다. 필살기 단추가 있는 동안에는 `pad.burst.k` 를 대신 보여 준다(§11.4) |
+ | **`area{id, name}`** · **`section{id, label}`** · `left` | 지역 · 구역 이름. `area.id` 가 바뀌면 지역 이름 띠, `section.id` 가 바뀌면 구역 이름 띠가 저절로 뜬다. 구역 이름은 눈금 옆에 작게 늘 보인다. `left` > 0 이면 「· 남은 적 N」을 붙인다(없으면 `section.id === 'yard'` 일 때 `yardLeft`) |
+ | **`enemies[]`** `{id, x, y, z, h, hp, hpMax, dead, state}` | 적. 락온 표식 · 작은 체력 막대에 쓴다 |
+ | `boss` `{name, hp, hpMax, sub?, stagger?}` ｜ `null` | 보스 이름 + 막대(위 가운데). `stagger` 0–1 = 무릎 꿇음 눈금(선택) |
 @@ -88,10 +89,11 @@ ENGINE_API §4 의 `state` 를 그대로 받는다. 아래에서 **굵은 칸은
  | 구르기/막기 `구르기` | 66 / 54 | `dash` **와** `guard` 를 함께 | PLAY 의 `Sim` 이 가른다(움직이며 누름 = 구르기, 제자리에서 누르고 있음 = 막기). `opts.rollGuard: 'split'` 이면 패드가 가른다(스틱이 기울었으면 `dash`, 아니면 `guard`) |
  | 솜씨 `솜씨` | 62 / 50 | `skill1` | v1 에 있는 이름. 길게 누르기(사냥꾼 고르기)는 장면이 `input.down('skill1')` 시간으로 |
@@ -129,7 +157,7 @@ index b24e845..3ad630e 100644
 +### 11.4 The great blow (ULT, 2026-12-24)
 +
 +- **Button `burst` 「필살기」** (`pad.js`, action `skill2` → `inp.ult`): `state.pad.burst = { gone, k: 0..1, full }`, filled by the scene from `hero.ultK`. `gone` (Sera is played, or `TUNE.ult.on` is false) = the button is not there and `metrics().buttons` leaves it out; until the state says otherwise it is gone. Not full = the emblem dimmed and a silver arc from below up both sides, repainted only when `k` crosses one of 30 steps. Full = gold rim, gold plate and a halo that breathes: a canvas of its own under the button, painted once a layout, moved only by `transform` and `opacity`. The moment it fills: the feel event `moon.full` (one short bell, one light tap; never for a moon that is already full when a place begins). Pressed too early: the notice `TEXT.ult.need`.
-+- **The moon of the status block** breathes with it (one baked glow behind it, `hud.js` `drawGlow`); its own phase is still the story's.
++- **The moon of the status block** breathes with it (one baked glow behind it, `hud.js` `drawGlow`); and while he has the great blow it shows the gauge: its phase = `burst.k` (`moonPhase`). The lesson says 「달이 가득 찼습니다」, and a moon left dark beside those words was a contradiction. Without the button (`gone`) it is the story's `state.moon.phase`, as before.
 +- **The name:** `hud.blow(text)` → 1.1 s, the lettering of the names of places, low in the left third (over the stick, not on it). Where it stands is said once, at its start: a hero who stands there himself gets it on his other side. Baked before the first use, then one `drawImage` a frame. `hud.stats().blow = { str, t, x, y, w, h, hero } | null`.
 +- **The lesson** (`storyhost.js` `_burstTick`, words `TEXT.prompts.burst`): once in a game, the first time the moon is full while an enemy is awake, in a quiet moment. It goes when he has used it (`hud.lessonDone('burst', true)` = at once) or after 18 s. Kept as `burst: true` in `save.scr`, written only once it has been shown; an older app does not look at it.
 +- **Old pad:** the scene names the buttons itself: `scene.padFaces = { skill1, skill2, ult: { label, k?, full? } }` (`core/touchpad.js` `faceOf`): 「솜씨」 「필살」 「종」, `k` = the arc round the rim. A scene without `padFaces` (the 2D game) is painted as before.
@@ -244,7 +272,7 @@ index b69d7bf..d185a23 100644
    'knell.toll': ev('f3_bell', [n('bell_toll', 0, 0.78, 0.84, 0, { pv: 0 }), s('drop', 0, 0.55, 0.8), s('sub', 0.004, 0.45, 0.8), o('bell', 0.004, 0.3, 0.42, 1), n('cross_tail_past', 0.06, 0.3, 0.84, 1, { pv: 0 })], { duck: [0.5, 2.6], haptic: 'toll' }),
 diff --git a/src/v2/fx/ult.js b/src/v2/fx/ult.js
 new file mode 100644
-index 0000000..ce99ce7
+index 0000000..528bc30
 --- /dev/null
 +++ b/src/v2/fx/ult.js
 @@ -0,0 +1,173 @@
@@ -331,7 +359,7 @@ index 0000000..ce99ce7
 +const LANCE_FS = H + `in vec2 v; in vec3 w; out vec4 o; void main(){ float t=w.x, x=abs(v.x), y=v.y; float head=1.-smoothstep(0.,.13,t); float below=smoothstep(head-.02,head+.12,y); float core=exp(-pow(x/.13,2.)), halo=exp(-x*4.2)*(1.-x); float top=(1.-smoothstep(.35,1.,y)); float fade=pow(1.-t,1.7); float foot=exp(-y*w.z/26.); vec3 c=vec3(1.15,1.2,1.3)*core*(.75+.5*foot)+vec3(.30,.48,1.05)*halo*(.62+.6*foot); c+=vec3(1.1,.85,.45)*halo*foot*.5*(1.-smoothstep(0.,.5,t)); float a=below*top*fade; o=vec4(c*a,core*a*.55); }`;
 +
 +const NA = 72, NR = 9, SA = 72, SR = 5, LMAX = 24;
-+const V4 = (g, u, a) => g.uniform4f(u, a[0], a[1], a[2], a[3]);
++const V4 = (g, u, a) => g.uniform4fv(u, a);   // (arrays, not numbers: a number read out of an array and handed over is a new object each time)
 +
 +export class UltLook {
 +  /** tex = fx.tex (its noise). Everything is compiled, painted and drawn once by warm() while the area loads */
@@ -408,15 +436,15 @@ index 0000000..ce99ce7
 +  under(vp, eye, R, U, F) {
 +    const gl = this.gl, S = this.S; this._begin();
 +    if (S.veil[3] > 0.003) { const p = this.pVeil; gl.useProgram(p.p); gl.bindVertexArray(this.none); V4(gl, p.u.uC, S.veil); V4(gl, p.u.uP, S.pool); gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.DST_COLOR, gl.ZERO); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); this.draws++; }
-+    if (S.moonK[1] > 0.003) { const p = this.pMoon; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, vp); V4(gl, p.u.uM, S.moon); gl.uniform3f(p.u.uRt, R[0], R[1], R[2]); gl.uniform3f(p.u.uUp, U[0], U[1], U[2]); gl.uniform3f(p.u.uFw, F[0], F[1], F[2]); gl.uniform1f(p.u.uB, S.brk); gl.uniform2f(p.u.uZ, S.depth, S.grid[1]); V4(gl, p.u.uK, S.moonK); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(p.u.uT, 0); gl.bindVertexArray(this.moon.vao); gl.drawArrays(gl.TRIANGLES, 0, this.moonN); this.draws++; }
-+    if (S.dial[1] > 0.003 || S.gx[0] > 0.003 || S.gx[1] > 0.003) { const p = this.pGrid; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, vp); V4(gl, p.u.uC, S.grid); gl.uniform3f(p.u.uE, eye[0], eye[1], eye[2]); gl.uniform2f(p.u.uF, S.fwd[0], S.fwd[1]); V4(gl, p.u.uD, S.dial); V4(gl, p.u.uS, S.crack); V4(gl, p.u.uX, S.gx); gl.uniform1f(p.u.uLow, this.low ? 1 : 0); this._tex(); gl.uniform1i(p.u.uN, 0); gl.bindVertexArray(this.grid.vao); gl.drawElements(gl.TRIANGLES, this.gridN, gl.UNSIGNED_SHORT, 0); this.draws++; }
++    if (S.moonK[1] > 0.003) { const p = this.pMoon; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, vp); V4(gl, p.u.uM, S.moon); gl.uniform3fv(p.u.uRt, R); gl.uniform3fv(p.u.uUp, U); gl.uniform3fv(p.u.uFw, F); gl.uniform1f(p.u.uB, S.brk); gl.uniform2f(p.u.uZ, S.depth, S.grid[1]); V4(gl, p.u.uK, S.moonK); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(p.u.uT, 0); gl.bindVertexArray(this.moon.vao); gl.drawArrays(gl.TRIANGLES, 0, this.moonN); this.draws++; }
++    if (S.dial[1] > 0.003 || S.gx[0] > 0.003 || S.gx[1] > 0.003) { const p = this.pGrid; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, vp); V4(gl, p.u.uC, S.grid); gl.uniform3fv(p.u.uE, eye); gl.uniform2fv(p.u.uF, S.fwd); V4(gl, p.u.uD, S.dial); V4(gl, p.u.uS, S.crack); V4(gl, p.u.uX, S.gx); gl.uniform1f(p.u.uLow, this.low ? 1 : 0); this._tex(); gl.uniform1i(p.u.uN, 0); gl.bindVertexArray(this.grid.vao); gl.drawElements(gl.TRIANGLES, this.gridN, gl.UNSIGNED_SHORT, 0); this.draws++; }
 +    return this._end();
 +  }
 +  over(vp, eye, R) {
 +    const gl = this.gl, S = this.S; this._begin();
-+    if (S.bellK[0] > 0.003) { const p = this.pBell; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, vp); V4(gl, p.u.uB, S.bell); gl.uniform3f(p.u.uRt, R[0], 0, R[2]); gl.uniform2f(p.u.uW, S.swing[0], S.swing[1]); gl.uniform3f(p.u.uE, eye[0], eye[1], eye[2]); V4(gl, p.u.uK, S.bellK); this._tex(); gl.uniform1i(p.u.uN, 0); gl.bindVertexArray(this.bell.vao); gl.drawElements(gl.TRIANGLES, this.bellN, gl.UNSIGNED_SHORT, 0); this.draws++; }
-+    for (let i = 0; i < 3; i++) { const s = S.sheet[i]; if (!s.on) continue; const p = this.pSheet; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, vp); V4(gl, p.u.uC, s.c); gl.uniform3f(p.u.uA, s.a[0], s.a[1], s.a[2]); gl.uniform3f(p.u.uV, s.v[0], s.v[1], s.v[2]); V4(gl, p.u.uH, s.h); V4(gl, p.u.uK, s.k); V4(gl, p.u.uL, s.l); gl.uniform3f(p.u.uCa, s.ca[0], s.ca[1], s.ca[2]); gl.uniform3f(p.u.uCb, s.cb[0], s.cb[1], s.cb[2]); this._tex(); gl.uniform1i(p.u.uN, 0); gl.bindVertexArray(this.sheet.vao); gl.drawElements(gl.TRIANGLES, this.sheetN, gl.UNSIGNED_SHORT, 0); this.draws++; }
-+    if (S.lances > 0) { const p = this.pLance, T = S.lance; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, vp); gl.uniform3f(p.u.uE, eye[0], eye[1], eye[2]); gl.uniform3f(p.u.uT, T[0], T[1], T[2]); gl.uniform3f(p.u.uRt, R[0], R[1], R[2]); gl.bindVertexArray(this.lv.vao); gl.drawArrays(gl.TRIANGLES, 0, LMAX * 6); this.draws++; }
++    if (S.bellK[0] > 0.003) { const p = this.pBell; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, vp); V4(gl, p.u.uB, S.bell); gl.uniform3f(p.u.uRt, R[0], 0, R[2]); gl.uniform2fv(p.u.uW, S.swing); gl.uniform3fv(p.u.uE, eye); V4(gl, p.u.uK, S.bellK); this._tex(); gl.uniform1i(p.u.uN, 0); gl.bindVertexArray(this.bell.vao); gl.drawElements(gl.TRIANGLES, this.bellN, gl.UNSIGNED_SHORT, 0); this.draws++; }
++    for (let i = 0; i < 3; i++) { const s = S.sheet[i]; if (!s.on) continue; const p = this.pSheet; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, vp); V4(gl, p.u.uC, s.c); gl.uniform3fv(p.u.uA, s.a); gl.uniform3fv(p.u.uV, s.v); V4(gl, p.u.uH, s.h); V4(gl, p.u.uK, s.k); V4(gl, p.u.uL, s.l); gl.uniform3fv(p.u.uCa, s.ca); gl.uniform3fv(p.u.uCb, s.cb); this._tex(); gl.uniform1i(p.u.uN, 0); gl.bindVertexArray(this.sheet.vao); gl.drawElements(gl.TRIANGLES, this.sheetN, gl.UNSIGNED_SHORT, 0); this.draws++; }
++    if (S.lances > 0) { const p = this.pLance, T = S.lance; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, vp); gl.uniform3fv(p.u.uE, eye); gl.uniform3fv(p.u.uT, T); gl.uniform3fv(p.u.uRt, R); gl.bindVertexArray(this.lv.vao); gl.drawArrays(gl.TRIANGLES, 0, LMAX * 6); this.draws++; }
 +    return this._end();
 +  }
 +  dispose() { const gl = this.gl; for (const p of [this.pVeil, this.pMoon, this.pGrid, this.pBell, this.pSheet, this.pLance]) gl.deleteProgram(p.p); for (const m of [this.moon, this.grid, this.bell, this.sheet, this.lv]) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.buf); } gl.deleteVertexArray(this.none); gl.deleteTexture(this.tex); }
@@ -907,10 +935,10 @@ index cc1da2f..d07f93e 100644
      this.dir.tick(dt);   // STAGE
 diff --git a/src/v2/game/ultshow.js b/src/v2/game/ultshow.js
 new file mode 100644
-index 0000000..2841893
+index 0000000..bee8373
 --- /dev/null
 +++ b/src/v2/game/ultshow.js
-@@ -0,0 +1,218 @@
+@@ -0,0 +1,220 @@
 +// THE SHOW OF THE GREAT BLOW 「만월의 종」 AND OF THE BELL'S BLOW (ULT, lane SHOW). docs/v2/FX.md 19 · the rules: src/v2/play/ult.js (PLAY_API 20)
 +//   It decides nothing. It listens to the rules' event 'ult' (start | toll | lance | slam | end) and reads hero.actT: every curve below is a function of that time, so slow motion, hit-stop, 60 and 120 Hz
 +//   all show the same thing. After the end its own clock runs on by the played time until the last petal is down. A cut (the story, a swap, another place) takes the dark away within a quarter of a second.
@@ -977,7 +1005,8 @@ index 0000000..2841893
 +    const sc = this.sc, c = sc.cam, fx = sc.fx, L = this.look; this.on = true; this.cut = 0; this.t = this.tp = h.actT ?? 0; this.x = h.x; this.y = h.y; this.z = h.z; this.pet = 0; this.gat = 0; this.lastL = -1; this.sent = 0; this.bt = -1;
 +    const l = Math.hypot(c.fx, c.fz) || 1; this.vx = c.fx / l; this.vz = c.fz / l; this._room(); this._place();
 +    if (L) { L.clear(); L.low = fx.tier === 'low'; const W = sc.W; L.ground(h.x, h.z, h.y, TUNE.ult.r, (x, z) => groundAt(W, x, z, h.y + 90)); L.S.fwd[0] = this.vx; L.S.fwd[1] = this.vz; }
-+    if (fx) { fx.rings.ready(); fx.lights.add(this.x + this.vx * this.mD * 0.7, this.y + this.mR * 1.2, this.z + this.vz * this.mD * 0.7, 760, SILVER, 1.25, 3.2, 0, 1); }
++    if (fx) { const Q = sc.sim.shots; for (let i = 0; i < Q.length; i++) { const s = Q[i]; if (!s.dead && s._lt >= 0) { fx.lights.kill(s._lt); s._lt = -1; } }   // (a shot that hangs in the held night throws no red on the people round it)
++      fx.rings.ready(); fx.lights.add(this.x + this.vx * this.mD * 0.7, this.y + this.mR * 1.2, this.z + this.vz * this.mD * 0.7, 760, SILVER, 1.25, 3.2, 0, 1); }
 +    this.play('ult.rise', null);
 +  }
 +  /** how much room is there: a wall behind him (the moon hangs before it), a ceiling (it stays under it) */
@@ -1057,6 +1086,7 @@ index 0000000..2841893
 +    if (this.cut > 0) { this.cut -= pdt / 0.25; if (this.cut <= 0) { this.stop(); return; } }
 +    if (this.t > TUNE.ult.slam + END) { this.stop(); return; }
 +    if (!fx || pdt <= 0) return; const t = this.t, S = TUNE.ult.slam, low = fx.tier === 'low';
++    if (this.sent === 0 && t >= S - 0.24 && t < S && this.cut <= 0) { this.sent = 1; this.play('ult.leap', null); }
 +    if (t < 1.4) { this.gat += pdt; if (this.gat > (low ? 0.09 : 0.045)) { this.gat = 0; if (t < 0.5) { fx.particles.emit(LK.gather, h.x, this.y + 118, h.z, 0, 1, 0, 1, this.y); } fx.particles.emit(LK.rise, this.x, this.y, this.z, 0, 1, 0, 1, this.y); } }
 +    if (t > S + 0.1 && t < S + 0.95) { this.pet += pdt; if (this.pet > (low ? 0.16 : 0.06)) { this.pet = 0; fx.particles.emit(LK.petal, this.x, this.y, this.z, 0, 1, 0, 1, this.y); } }
 +  }
@@ -1081,7 +1111,7 @@ index 0000000..2841893
 +    // the dark
 +    const V = S.veil; V[0] = 0.13; V[1] = 0.17; V[2] = 0.33; V[3] = 0.96 * ss(0, 0.3, t) * (1 - done) * (1 - 0.10 * pulse) * c; { const m = vp, w = m[3] * x + m[7] * (y + 60) + m[11] * z + m[15] || 1, P = S.pool; P[0] = (m[0] * x + m[4] * (y + 60) + m[8] * z + m[12]) / w; P[1] = (m[1] * x + m[5] * (y + 60) + m[9] * z + m[13]) / w; P[2] = w / (m[0] * R[0] + m[8] * R[2]) / 330; P[3] = w / Math.abs(m[5] || 1) / 200; }
 +    // the moon: up from behind the ground, breathing with each toll, broken by the blow
-+    const up = out3((t - 0.03) / 0.5), M = S.moon, r = this.mR * (1 + 0.07 * ss(A[0], A[2], t)); M[0] = x + this.vx * this.mD; M[1] = y - r * 1.05 + (r * 2.02 + 6) * up; M[2] = z + this.vz * this.mD; M[3] = r; const K = S.moonK; K[0] = 0.74 + 0.16 * pulse; K[1] = ss(0.02, 0.12, t) * c * (aft > 0 ? 1 - ss(0.5, 1.15, aft) : 1); S.depth = this.mD * 0.85; K[2] = (0.8 + 0.45 * pulse) * (aft > 0 ? Math.max(0, 1 - aft * 3) : 1); K[3] = 0; S.brk = aft > 0 ? Math.max(0.001, 1 - Math.pow(1 - clamp(aft / 1.15, 0, 1), 1.9)) : 0;
++    const up = out3((t - 0.03) / 0.5), M = S.moon, r = this.mR * (1 + 0.07 * ss(A[0], A[2], t)); M[0] = x + this.vx * this.mD; M[1] = y - r * 1.05 + (r * 2.02 + 6) * up; M[2] = z + this.vz * this.mD; M[3] = r; const K = S.moonK; K[0] = 0.74 + 0.16 * pulse; K[1] = ss(0.02, 0.12, t) * c * (aft > 0 ? 1 - ss(0.5, 1.15, aft) : 1); S.depth = this.mD; K[2] = (0.8 + 0.45 * pulse) * (aft > 0 ? Math.max(0, 1 - aft * 3) : 1); K[3] = 0; S.brk = aft > 0 ? Math.max(0.001, 1 - Math.pow(1 - clamp(aft / 1.15, 0, 1), 1.9)) : 0;
 +    // the dial and the broken ground
 +    const G = S.dial; G[0] = clamp((t - 0.05) / 0.45, 0, 1); G[1] = ss(0.02, 0.14, t) * (aft > 0 ? 1 - ss(0.05, 0.6, aft) : 1) * c; G[2] = pulse; G[3] = t; S.gx[1] = V[3] * 0.9;
 +    if (aft > 0) { const q = S.crack, ax = this.sx - x, az = this.sz - z; q[0] = ax * -this.vz + az * this.vx; q[1] = ax * this.vx + az * this.vz; q[2] = 60 + 300 * out3(aft / 0.22); q[3] = Math.exp(-aft * 4.2); S.gx[0] = (1 - ss(0.3, 1.2, aft)) * (0.72 + 0.28 * Math.exp(-aft * 3)) * c; } else S.gx[0] = 0;
@@ -1103,7 +1133,7 @@ index 0000000..2841893
 +  /** the bell's blow: a small bell of light over his hand swings once and strikes; its ring in the air runs with the ring on the ground (TUNE.bellV to TUNE.echoR) */
 +  _small(a) {
 +    const S = this.look.S, t = this.btp + (this.bt - this.btp) * a, B = S.bell, K = S.bellK, Y = S.sheet[2], c = this.sc.cam, l = Math.hypot(c.fx, c.fz) || 1, hit = Math.exp(-t * 7); S.sheet[0].on = S.sheet[1].on = false; S.lances = 0;
-+    B[0] = this.bx - c.fx / l * 14; B[1] = this.by + 214 + 10 * ss(0.2, 0.62, t); B[2] = this.bz - c.fz / l * 14; B[3] = 62 * (0.8 + 0.2 * out3(t / 0.08)) * (1 + 0.05 * hit); K[0] = ss(-0.02, 0.03, t) * (1 - ss(0.24, 0.6, t)); K[1] = 0.55 * hit; K[2] = t; S.swing[0] = 0.62 * Math.cos(t * 9.5) * Math.exp(-t * 1.6); S.swing[1] = 0.8 * Math.cos(t * 9.5 + 0.6) * Math.exp(-t * 1.2);
++    B[0] = this.bx - c.fx / l * 14; B[1] = this.by + 208 + 10 * ss(0.2, 0.62, t); B[2] = this.bz - c.fz / l * 14; B[3] = 54 * (0.8 + 0.2 * out3(t / 0.08)) * (1 + 0.05 * hit); K[0] = ss(-0.02, 0.03, t) * (1 - ss(0.24, 0.6, t)); K[1] = 0.55 * hit; K[2] = t; S.swing[0] = 0.62 * Math.cos(t * 9.5) * Math.exp(-t * 1.6); S.swing[1] = 0.8 * Math.cos(t * 9.5 + 0.6) * Math.exp(-t * 1.2);
 +    const Rr = Math.max(16, TUNE.bellV * t), k = Rr / TUNE.echoR; Y.on = k < 1.25; if (Y.on) { this._basis(Y, this.bx, this.by + 104 - 26 * Math.min(1, k), this.bz, Math.min(Rr, TUNE.echoR * 1.02)); Y.h[0] = 0; Y.h[1] = 6.2832; Y.h[2] = Math.max(0, 1 - 60 / Y.c[3]); Y.h[3] = 0; Y.k[0] = 0.8 * (1 - ss(0.6, 1.25, k)); Y.k[2] = 1; Y.k[3] = t; Y.l[2] = Y.c[3]; Y.ca[0] = 1.3; Y.ca[1] = 1.15; Y.ca[2] = 0.85; }
 +  }
 +  _basis(s, x, y, z, r) { s.c[0] = x; s.c[1] = y; s.c[2] = z; s.c[3] = r; s.a[0] = 1; s.a[1] = 0; s.a[2] = 0; s.v[0] = 0; s.v[1] = 0; s.v[2] = 1; s.ca[0] = 1.05; s.ca[1] = 1.15; s.ca[2] = 1.35; s.cb[0] = 0.42; s.cb[1] = 0.62; s.cb[2] = 1.2; }
@@ -1609,7 +1639,7 @@ index 95a483b..fd5a409 100644
          if (pad.idAt(i) === 'pause') { R[TOP] = rd(cy + rr + px(12)); R[PX] = Math.floor(cx - rr - (8 + 2) / css - R[CB] / 2); R[PY] = rd(cy); }
          else if (cx > s.viewW * 0.5 && cy - rr - 10 / css < R[BOT]) R[BOT] = cy - rr - 10 / css;   // the highest button on that side: the cards end above it
 diff --git a/src/v2/ui/hud.js b/src/v2/ui/hud.js
-index 8663e4c..56e80be 100644
+index 8663e4c..a6e37e3 100644
 --- a/src/v2/ui/hud.js
 +++ b/src/v2/ui/hud.js
 @@ -24,12 +24,12 @@ const NUM_SLOTS = 40, CALL_SLOTS = 10, TOAST_SLOTS = 3, PROMPT_SLOTS = 4;
@@ -1627,7 +1657,16 @@ index 8663e4c..56e80be 100644
    const phase = new Float32Array(16), smoke = new Float32Array(16);
    for (let i = 0; i < 16; i++) phase[i] = (i * 2.399) % TAU;
  
-@@ -146,6 +146,12 @@ export function createCanvasHud(game, opts = {}) {
+@@ -132,6 +132,8 @@ export function createCanvasHud(game, opts = {}) {
+     glassPanel(c, 2, 2, w, h, { cut: px(3.5), shadow: false, top: 'rgba(40,46,80,0.50)', bot: 'rgba(8,9,22,0.62)' });
+     return shelf;
+   }
++  /** ULT: the lesson says 「the moon is full」, so the one moon on the screen shows just that: it grows with the gauge while he has the great blow. Without it (Sera, an older build of the rules) the story's phase, as before */
++  const moonPhase = (s) => { const b = s.pad?.burst; return b && !b.gone ? b.k : s.moon?.phase ?? 0; };
+   function bakeMoon(ph) {
+     const q = Math.round(clamp(ph, 0, 1) * 24);
+     if (!stale(moonP, q)) return moonP;
+@@ -146,6 +148,12 @@ export function createCanvasHud(game, opts = {}) {
      c.lineWidth = 0.8; c.strokeStyle = 'rgba(2,3,10,0.55)'; c.beginPath(); c.arc(cx, cx, r + 1, 0, TAU); c.stroke();
      return moonP;
    }
@@ -1640,7 +1679,7 @@ index 8663e4c..56e80be 100644
    function bossW() { return Math.max(px(150), Math.min(px(400), L.vw * 0.44, 2 * (L.vw / 2 - (T.statusR || 0) - px(14)))); }
    function bakeBoss(b) {
      const BT = b.look && opts.model ? opts.model()?.bossText ?? null : null, face = BT ? (b.look === 2 ? BT.elsebeth_old : BT.elsebeth) : null;   // PIECE 2: the bride has two faces, each with its name and its line; while she strikes the line is the stroke's name
-@@ -381,7 +387,8 @@ export function createCanvasHud(game, opts = {}) {
+@@ -381,7 +389,8 @@ export function createCanvasHud(game, opts = {}) {
      LS.on = true; LS.n++; LS.met = false; LS.t = 0; LS.out = 0; LS.done = false; LS.next = null; LS.id = o.id ?? ''; LS.label = o.label ?? ''; LS.text = String(text); { const q = `「${LS.label}」 — `; if (LS.label && LS.text.startsWith(q)) LS.text = LS.text.slice(q.length); }   // (the name stands above the line already)
      LS.action = o.action ?? null; LS.min = 2.4 + LS.text.length * 0.07; LS.max = LS.action !== null || LS.id === 'move' ? LESSON_MAX : LS.min + 4;   // (a line with nothing to do is only read)
    }
@@ -1650,7 +1689,7 @@ index 8663e4c..56e80be 100644
    function lessonTick(dt) {
      LS.t += dt;
      if (!LS.out) { if (LS.t > LS.max || (LS.t > LS.min && (LS.done || LS.next !== null))) LS.out = 1e-6; return; }
-@@ -392,6 +399,7 @@ export function createCanvasHud(game, opts = {}) {
+@@ -392,6 +401,7 @@ export function createCanvasHud(game, opts = {}) {
      if (!stale(lessonP, LS.n * 2 + (LS.done ? 1 : 0), mode, Math.round(room))) return lessonP;
      const ls = tsz(14.5, L.tmin + 2), ih = px(38), tx = 3 + px(11) + ih + px(11), maxW = room - tx - px(16); let ts = tsz(15, L.tmin + 2.5), lines = wrapLines(LS.text, maxW, ts, 600);
      for (let i = 0; i < 6 && lines.length > 2; i++) { ts *= 0.94; lines = wrapLines(LS.text, maxW, ts, 600); }
@@ -1658,7 +1697,7 @@ index 8663e4c..56e80be 100644
      let tw = LS.label ? measure(LS.label, ls, 800, FONTS.title) + px(30) : 0; for (const q of lines) tw = Math.max(tw, measure(q, ts, 600));
      const lh = ts * 1.42, top = LS.label ? ls * 1.5 : 0, w = tx + tw + px(16), h = Math.max(ih + px(14), px(8) + top + lines.length * lh + px(8)), c = ctxOf(lessonP, w + 6, h + 8), iy = 3 + h / 2, ix = 3 + px(11) + ih / 2;
      glassPanel(c, 3, 3, w, h, { cut: px(9), dense: 0.86, accent: 'gold' });
-@@ -415,6 +423,23 @@ export function createCanvasHud(game, opts = {}) {
+@@ -415,6 +425,23 @@ export function createCanvasHud(game, opts = {}) {
      c.textBaseline = 'alphabetic'; return lessonP;
    }
  
@@ -1682,7 +1721,7 @@ index 8663e4c..56e80be 100644
    // ───── events ─────
    function setBanner(kind, title, sub, auto) {   // auto = the test area's own 'done' banner (update below); a 'clear' banner asked through the API is the story's closing banner (MAGIC 6b, UI_API 10.10)
      banner.on = true; banner.kind = kind; banner.t = 0; banner.sub = sub ?? ''; banner.auto = auto === true;
-@@ -493,6 +518,8 @@ export function createCanvasHud(game, opts = {}) {
+@@ -493,6 +520,8 @@ export function createCanvasHud(game, opts = {}) {
      if (banner.on && !T.veil && !held) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
      if (LS.on && LS.action === 'lock' && !LS.done) { if (s.left > 0) LS.met = true; else if (LS.met) { LS.done = true; LS.met = false; } }   // the lesson 「다음 적」 is over when the fight is
      if (LS.on && !LS.hold && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt);
@@ -1691,16 +1730,16 @@ index 8663e4c..56e80be 100644
      for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
      for (let i = 0; i < CALL_SLOTS; i++) { const o = calls[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
    }
-@@ -537,7 +564,7 @@ export function createCanvasHud(game, opts = {}) {
+@@ -537,7 +566,7 @@ export function createCanvasHud(game, opts = {}) {
        if (s.message2) { if (stale(msg2P, s.message2)) { const t = bakeText(String(s.message2), L.s, { size: tsz(13.5), weight: 500, fill: '#b3adc6' }, msg2P.t); msg2P.t = t; msg2P.c = t.c; msg2P.w = t.w; msg2P.h = t.h; } blit(ctx, msg2P, vw / 2 - msg2P.w / 2, vh / 2 + 12); }
        }
        // behind the loading screen: bake the static pieces now, so the first frame of play does not pay for them
 -      if (atlas.ready && T.warm !== L.epoch) { T.warm = L.epoch; bakeBadge('now'); bakeBadge('past'); bakeShelf(T.max > 8 ? Math.ceil(T.max / 2) : T.max, px(25)); bakeMoon(s.moon?.phase ?? 0); }
-+      if (atlas.ready && T.warm !== L.epoch) { T.warm = L.epoch; bakeBadge('now'); bakeBadge('past'); bakeShelf(T.max > 8 ? Math.ceil(T.max / 2) : T.max, px(25)); bakeMoon(s.moon?.phase ?? 0); if (s.pad?.burst && !s.pad.burst.gone) bakeBlow(WARM); }
++      if (atlas.ready && T.warm !== L.epoch) { T.warm = L.epoch; bakeBadge('now'); bakeBadge('past'); bakeShelf(T.max > 8 ? Math.ceil(T.max / 2) : T.max, px(25)); bakeMoon(moonPhase(s)); if (s.pad?.burst && !s.pad.burst.gone) bakeBlow(WARM); }
        return;
      }
      const mode = opts.forceMode ?? input?.mode ?? 'touch';
-@@ -610,7 +637,7 @@ export function createCanvasHud(game, opts = {}) {
+@@ -610,7 +639,7 @@ export function createCanvasHud(game, opts = {}) {
      const x0 = sf.l + px(10), y0 = sf.t + px(8);
      const which = (s.night ?? s.area?.era) === 'past' ? 'past' : 'now';
      if (!T.veil && T.dimB > 0) { const dp = bakeDim(); ctx.globalAlpha = 0.52 + 0.48 * T.bright;   // MEND2: always there, soft; full in the bright rooms
@@ -1709,16 +1748,16 @@ index 8663e4c..56e80be 100644
      const bd = bakeBadge(which); if (!s.cross) blit(ctx, bd, x0, y0);   // (CROSSING: drawCross draws the badge while a crossing runs)
      // candles: one row up to eight; more stand on two altar tiers (the back tier is drawn first, half a step aside)
      const max = T.max, per = max > 8 ? Math.ceil(max / 2) : max, two = max > per, step = px(25), ch = px(43);
-@@ -634,7 +661,7 @@ export function createCanvasHud(game, opts = {}) {
+@@ -634,7 +663,7 @@ export function createCanvasHud(game, opts = {}) {
      }
      if (part > 0.02) { const gp = bakeGrow(part, cellH); blit(ctx, gp, cx0 + px(2) + cells * cstep - gp.w / 2, gy - cellH - 2); }   // PIECE 2: the rim of one more
      let rx = cx0 + (part > 0.02 ? cells + 1 : cells) * cstep + px(4);
 -    if (s.moon) { const mp = bakeMoon(s.moon.phase ?? 0); blit(ctx, mp, rx, gy - cellH / 2 - mp.h / 2); rx += mp.w + px(4); }
-+    if (s.moon) { const mp = bakeMoon(s.moon.phase ?? 0); if (T.moonK > 0) drawGlow(ctx, rx + mp.w / 2, gy - cellH / 2); blit(ctx, mp, rx, gy - cellH / 2 - mp.h / 2); rx += mp.w + px(4); }
++    if (s.moon) { const mp = bakeMoon(moonPhase(s)); if (T.moonK > 0) drawGlow(ctx, rx + mp.w / 2, gy - cellH / 2); blit(ctx, mp, rx, gy - cellH / 2 - mp.h / 2); rx += mp.w + px(4); }
      if (s.section?.label && !T.veil) {   // the place name stays left of the boss bar (or of the screen centre) however long it is
        const secMax = (s.boss ? vw / 2 - bossW() / 2 + px(60) : vw * 0.5) - rx;   // (MEND2: it stands under the boss's bar, so its end may go a little way below it: no cut words)
        const sp = bakeSection(s.section.label, s.boss ? 0 : s.left ?? (s.section.id === 'yard' && !s.done ? (s.yardLeft | 0) : 0), secMax); blit(ctx, sp, rx - Math.round(px(9)), gy - cellH / 2 - sp.h / 2); keepOff(rx, gy - cellH / 2 - sp.h / 2, sp.t.w, sp.h);
-@@ -700,6 +727,7 @@ export function createCanvasHud(game, opts = {}) {
+@@ -700,6 +729,7 @@ export function createCanvasHud(game, opts = {}) {
        LS.w = lp.w * k; LS.h = lp.h * k; LS.x = vw / 2 - LS.w / 2; LS.y = vh - sf.b - low - LS.h + (LS.out ? 0 : (1 - a) * px(12));
        ctx.globalAlpha = a; ctx.drawImage(lp.c, LS.x, LS.y, LS.w, LS.h); ctx.globalAlpha = 1; keepOff(LS.x, LS.y, LS.w, LS.h);
      }
@@ -1726,7 +1765,7 @@ index 8663e4c..56e80be 100644
      if (s.debug && s.debugLine) {
        if ((T.dbgN = (T.dbgN ?? 0) - 1) <= 0) { T.dbgN = 30; const t = bakeText(String(s.debugLine()), L.s, { size: 11, weight: 500, fill: 'rgba(225,228,245,0.7)', lw: 2 }, dbgP.t); dbgP.t = t; dbgP.c = t.c; dbgP.w = t.w; dbgP.h = t.h; }
        blit(ctx, dbgP, vw / 2 - dbgP.w / 2, vh - sf.b - dbgP.h + 2);
-@@ -732,7 +760,7 @@ export function createCanvasHud(game, opts = {}) {
+@@ -732,7 +762,7 @@ export function createCanvasHud(game, opts = {}) {
    }
  
    return {
@@ -1735,7 +1774,7 @@ index 8663e4c..56e80be 100644
      draw,
      /** POLISH: the pause panel or one of its screens is up (index.js says so before every update and draw) - the banner is not drawn and its clock stands */
      veil(on) { T.veil = !!on; },
-@@ -752,8 +780,8 @@ export function createCanvasHud(game, opts = {}) {
+@@ -752,8 +782,8 @@ export function createCanvasHud(game, opts = {}) {
      },
      promptRects() { const o = []; for (let k = 0; k < taps.n; k++) o.push({ action: taps.ref[k]?.action, x: taps.rect[k * 4], y: taps.rect[k * 4 + 1], w: taps.rect[k * 4 + 2], h: taps.rect[k * 4 + 3] }); return o; },
      layout: L, px, tsz,
@@ -1977,7 +2016,7 @@ index 0cd11b4..ea82d07 100644
      },
    };
 diff --git a/src/v2/whip/drive.js b/src/v2/whip/drive.js
-index cf02fe8..fc0ba97 100644
+index cf02fe8..f66569a 100644
 --- a/src/v2/whip/drive.js
 +++ b/src/v2/whip/drive.js
 @@ -18,6 +18,10 @@ export function driveWhip(whip, h, T, pull) {
@@ -1986,11 +2025,35 @@ index cf02fe8..fc0ba97 100644
    }
 +  if (a === 'ult') {   // the great blow (ULT): the lash turns over him, faster with every toll; then one long blow straight over his head that lands on the slam
 +    const sl = (T && T.ult && T.ult.slam) || 2.14, t = h.actT; if (t < sl - 0.3) { P.level = t < 0.5 ? 0.12 : Math.min(1, 0.4 + (t - 0.5) * 0.5); whip.set('spin', P); return; }
-+    HIT[0] = 0.3; HIT[1] = 0.42; P.move = 'charge'; P.t = t - sl + 0.36; P.hit = HIT; P.dur = 0.8; whip.set('swing', P); return;
++    HIT[0] = 0.36; HIT[1] = 0.46; P.move = 'ult'; P.t = t - sl + 0.36; P.hit = HIT; P.dur = 0.8; whip.set('swing', P); return;
 +  }
    if (h.charging) { P.level = h.charge ?? 0.5; whip.set('spin', P); return; }
    const mv = h.move;
    if (mv) { P.move = mv.id; P.t = h.moveT; P.hit = mv.hit; P.dur = mv.dur; P.landT = h.plungeLand ?? null; whip.set('swing', P); return; }
+diff --git a/src/v2/whip/shapes.js b/src/v2/whip/shapes.js
+index 85f39a1..f142c89 100644
+--- a/src/v2/whip/shapes.js
++++ b/src/v2/whip/shapes.js
+@@ -129,6 +129,19 @@ export const WHIP_SHAPES = {
+     [1.5, 70, -10, 3, 0.1, -1, 0, 0.3],
+     [2.0, 30, -8, 3, 0.0, 0, 0, -1],
+   ]) },
++  // the great blow (ULT): off the ground with him, back, straight up over his head like a line of light, and down before him on the tick of the slam
++  ult: { peak: PEAK, ev: 'crack', len: [0.9, 1.5], nominal: { dur: 0.8, hit: [0.3, 0.42], box: { f0: -10, f1: 152, side: 42, y0: 0, y1: 150 } }, keys: S(0.55, [
++    [-1.0, -56, 16, 70, 0.6, -1, 0, -0.4],
++    [-0.62, -96, 6, 170, 0.9, -1, 0, 0.2],
++    [-0.25, -46, 2, 300, 1.0, -1, 0, 0.3],
++    [0.12, 26, 0, 322, 1.0, -1, 0, 0.4],
++    [0.38, 116, 0, 226, 1.0, -1, 0, 0.6],
++    [0.55, 150, 0, 14, 1.0, -0.5, 0, 1],
++    [0.8, 152, -4, 4, 0.97, -1, 0, 0.6],
++    [1.0, 140, -8, 3, 0.8, -1, 0, 0.6],
++    [1.5, 78, -10, 3, 0.15, -1, 0, 0.3],
++    [2.0, 30, -8, 3, 0.0, 0, 0, -1],
++  ]) },
+   // far bell strike: thrown at a distant point (frame 'aim': f = fraction of the way from the chest to the target)
+   far: { peak: PEAK, ev: 'crack', frame: 'aim', trail: false, len: [0.6, 4.2], nominal: { dur: 0.6, hit: [0.2, 0.34], reach: 380 }, keys: S(0.6, [
+     [-1.0, -0.1, 24, -30, 0.4, -1, 0, -1],
 diff --git a/tools/v2/balance3d.mjs b/tools/v2/balance3d.mjs
 index 56bcb51..a9802a1 100644
 --- a/tools/v2/balance3d.mjs
@@ -2507,6 +2570,31 @@ index c59ba20..a9aa58f 100644
      if (view === 'many' || view === 'night') { S.candles = { lit: 11.5, max: 16 }; S.resonance = { value: 5, cells: 5 }; S.night = 'past'; S.area = { id: 'eshville_past', name: '에슈빌', era: 'past' }; S.moon = { phase: 1 }; }
      if (view === 'kb' || view === 'padk' || view === 'play') S.prompts = [{ action: 'interact', label: '종을 살핀다' }, { action: 'skill1', label: '채찍 걸기' }, { action: 'interact', label: '문을 연다', x: vw() * 0.5, y: 0, z: vh() * 0.44 }];
      if (view === 'dialog') hud.showDialog({ speaker: '엘리제', portrait: 'elise', text: '종이 울리면 그 밤으로 건너가요. 돌아올 길은 종소리가 닿는 데까지예요.\n촛불을 아끼세요, 사냥꾼. 밤은 길고 우리는 아직 첫 종도 울리지 못했어요.', onDone() { log.push(['dialog', 'done']); } });
+diff --git a/tools/v2/ult_alloc.mjs b/tools/v2/ult_alloc.mjs
+new file mode 100644
+index 0000000..a24c604
+--- /dev/null
++++ b/tools/v2/ult_alloc.mjs
+@@ -0,0 +1,19 @@
++// The great blow and the bell's blow (ULT, lane SHOW): bytes allocated per frame by src/v2/game/ultshow.js + src/v2/fx/ult.js, by a heap so large that nothing is collected while it is measured.
++//   node tools/v2/ult_alloc.mjs [--blows 400]      gl, effect engine and scene are stand-ins that keep nothing (their own cost is not in it). 60 ticks + 60 pictures a second.
++import { spawnSync } from 'node:child_process';
++import { fileURLToPath } from 'node:url';
++const here = fileURLToPath(import.meta.url);
++if (typeof globalThis.gc !== 'function') { const r = spawnSync(process.execPath, ['--expose-gc', '--min-semi-space-size=512', '--max-semi-space-size=512', '--max-old-space-size=4096', here, ...process.argv.slice(2)], { encoding: 'utf8' }); console.log(r.stdout); if (r.stderr) console.log(r.stderr.split('\n').slice(0, 14).join('\n')); process.exit(r.status ?? 1); }
++globalThis.window = globalThis.window ?? globalThis; const N = Number(process.argv.find((a, i, A) => A[i - 1] === '--blows') || 400);
++const { UltShow } = await import('../../src/v2/game/ultshow.js'); const { TUNE } = await import('../../src/v2/play/index.js'); const { UltLook } = await import('../../src/v2/fx/ult.js');
++const nil = () => {}, one = {}, gl = new Proxy({ canvas: null }, { get: (t, k) => (k in t ? t[k] : k === 'getShaderParameter' || k === 'getProgramParameter' ? (s, q) => (q === 'n' ? 0 : true) : typeof k === 'string' && /^create/.test(k) ? () => one : k === 'getUniformLocation' ? () => one : k === 'getParameter' ? () => [0, 0, 1, 1] : k === 'isContextLost' ? () => false : typeof k === 'string' && /^[A-Z_0-9]+$/.test(k) ? 1 : nil) });
++for (const k of ['useProgram', 'uniformMatrix4fv', 'uniform1i', 'uniform1f', 'uniform2f', 'uniform3f', 'uniform4f', 'bindVertexArray', 'drawArrays', 'drawElements', 'activeTexture', 'bindTexture', 'enable', 'disable', 'blendFunc', 'depthMask', 'bindBuffer', 'bufferSubData', 'uniform4fv', 'uniform3fv', 'uniform2fv']) gl[k] = nil;
++const particles = { emit: nil }, F = { hitStop: nil, zoomPunch: nil, flash: nil, kick: nil }, fx = { gl, tex: { noise: one }, tier: 'high', particles, feel: F, rings: { play: nil, ready: nil }, lights: { add: nil }, quads: { ground: nil }, trauma: nil, groundY: 0 };
++const m = new Float32Array(16); m[0] = 1.4; m[5] = 1.9; m[11] = 1; m[15] = 900; const h = { x: 0, y: 0, z: 0, dirX: 1, dirZ: 0, act: null, actT: 0 }, cam = { px: 0, py: 420, pz: -700, fx: 0, fy: -0.4, fz: 0.9 };
++const sc = { fx, cam, W: { boxes: [{ x0: -400, x1: 400, z0: 300, z1: 340, y0: 0, y1: 500 }], floors: [], ground: [] }, _sec: null, _occ: new Float32Array(6), _occN: 0, sim: { hero: h, time: 0 }, camR: new Float32Array([1, 0, 0]), camU: new Float32Array([0, 1, 0]), camF: new Float32Array([0, 0, 1]) };
++const U = new UltShow(sc); U.play = () => null; try { U.look = new UltLook(gl, fx.tex); } catch (e) { console.log('look:', e.message); } const E = { x: 60, y: 0, z: 80, r: 18, h: 90 }, T = TUNE.ult, eye = new Float32Array([0, 420, -700]); let frames = 0;
++{ const g = { ...gl }; for (const k of ['BLEND', 'ONE', 'ONE_MINUS_SRC_ALPHA', 'DEPTH_TEST', 'CULL_FACE', 'DST_COLOR', 'ZERO', 'TRIANGLES', 'UNSIGNED_SHORT', 'TEXTURE0', 'TEXTURE_2D', 'ARRAY_BUFFER']) g[k] = 1; if (U.look) U.look.gl = g; }   // (a plain object: the stand-in above answers through a Proxy, which makes garbage of its own)
++if (U.look) U.look.ground = nil;   // (asked once at the press: measured apart)
++function blow() { h.act = 'ult'; h.actT = 0; U.event(h, 'start'); let k = 0, l = 0, s = false; for (let i = 0; i < 235; i++) { h.actT += 1 / 60; if (h.actT > T.T) h.act = null; while (k < 3 && h.actT >= T.tolls[k]) { U.event(h, 'toll', k++, null, 0, 0, 0); } while (l < 12 && h.actT >= T.lances[0] + l * 0.04) { U.event(h, 'lance', l++, E, E.x, E.y, E.z); } if (!s && h.actT >= T.slam) { s = true; U.event(h, 'slam'); } if (h.act === 'ult') U.t = h.actT - 1 / 60; U.tick(h, 1 / 60); U.give(cam); U.take(cam); U.under(0.5, m, eye); U.over(0.5, m, eye); frames++; } }
++function bell() { h.act = null; U.bell(0, 0, 0, 1, 0); for (let i = 0; i < 42; i++) { U.tick(h, 1 / 60); U.over(0.5, m, eye); frames++; } }
++for (const [n, f] of [['great blow', blow], ['bell blow', bell]]) { for (let i = 0; i < 60; i++) f(); gc(); frames = 0; const a = process.memoryUsage().heapUsed, c = performance.now(); for (let i = 0; i < N; i++) f(); const ms = performance.now() - c, b = process.memoryUsage().heapUsed; console.log(`${n}: ${((b - a) / frames).toFixed(0)} bytes a frame, ${(ms / frames * 1000).toFixed(1)} microseconds a frame (${frames} frames)`); }
 diff --git a/tools/v2/ult_places.mjs b/tools/v2/ult_places.mjs
 new file mode 100644
 index 0000000..a8d6880

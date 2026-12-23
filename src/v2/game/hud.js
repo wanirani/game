@@ -30,7 +30,7 @@ export function createBuiltinHud() {
     builtin: true,
     get modal() { return pause ? 'pause' : dlg ? 'dialog' : null; },
     /** rows: resume, the caller's extra rows ({label, onPick}), leave */
-    openPause(o) { pause = [['이어 하기', o?.onResume ?? null], ...(o?.extra ?? []).map((x) => [String(x.label), x.onPick ?? null]), ['나가기', o?.onLeave ?? null]]; psel = 0; pt = 0; },
+    openPause(o) { pause = [['이어하기', o?.onResume ?? null], ...(o?.extra ?? []).map((x) => [String(x.label), x.onPick ?? null]), ['나가기', o?.onLeave ?? null]]; psel = 0; pt = 0; },
     closePause() { pause = null; },
     showDialog(d) { dlg = d ?? null; dlgT = 0; },
     closeDialog() { dlg = null; },

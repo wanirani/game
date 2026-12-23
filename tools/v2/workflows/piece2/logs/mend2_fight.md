@@ -13,3 +13,38 @@
 21:45 step 9: the blow's light lies over the grass (no black blades), the skeleton mage's violet is dull until he casts, the ghost nun's warning is an even red (index.js, fx/index.js); step 3: shot glow fades above the floor; step 2: the newest number stands lowest, none leaves the picture
 21:50 step 5 again: the locked ghost is drawn with 0.58 at least and a cold edge; before/after pairs ba_*.jpg made; whip_check 82 passed, fx_sound_link and fonts pass
 21:55 step 7 again: softer before the bride (0.27); chapel_sera and elite looked at; final checks run
+22:55 final checks: rules 303, seedrun 180/180, whip_check 82, fx_sound_link, motion 53, fx_check pass; game_check alloc NOT completed (two time-outs under load)
+
+## REPORT
+FIGHT, MEND 2, ended 22:55 UTC. All nine built and looked at; the closing alloc check did NOT complete.
+
+1 DONE ring and star on the body struck, one leading blow a moment (fx/presets.js, magic.js)
+2 DONE numbers white to gold, red only for the hero's loss, two a foe, beside and above the bar. PART with two foes in one spot: up to four in a column
+3 DONE one flash, one ring, one word a deflect. Middle of picture, worst of 16: near-white square 7.28 -> 0.72 %, cloister 4.02 -> 0.58, hill 3.40 -> 1.86; mean red square 9.77 -> 1.61
+4 DONE no grey statue, colours stay, cold edge pulses
+5 DONE no new lock under alpha 0.4 (TUNE.lockSeen, 0 in play_seedrun.mjs); locked ghost drawn at 0.58 or more, cold edge
+6 DONE bride warded: 「거울이 지킨다」, cold ring, mirrors light up
+7 DONE (first step) hero shows through bride and queen; off in talks and on tier low. Before the bride he is a blue veil, not a clear figure
+8 DONE trail smooth
+9 DONE grass, mage violet, even red nuns
+
+PAIRS /tmp/claude-0/v3d/mend2/fight/ba_{ring,numbers,deflect,blink,lock,bride_ward,silhouette,trail,grass,mage,nun_warning}.jpg
+Fights differ run to run: pairs are similar moments, not the same frame. ba_silhouette is the same scene with it off and on.
+
+CHECKS
+play_rules_test: 303 passed, 0 failed
+play_seedrun: 180 of 180 runs equal to the base of 2026-12-23
+whip_check: 82 passed, 0 failed (once failed at 67 us, limit 60, under load; passed on rerun)
+fx_sound_link: 맞물림 검사 통과
+play_motion_check: 53 passed, 0 failed
+fx_check: 모두 통과
+build_fonts --check: 글꼴 검사 통과 (before the last edits)
+game_check --only alloc, fold_open: FAIL 1, twice, both cut by my time limits (15, 25 min) at load about 30. Run 1 did pass its allocation line: fight 20252 bytes a frame, 17605 over shell, limit 32768; stopped in the later draw-call stage. Run 2 stopped before measuring. My own small run of that stage: six places, errors []. RERUN IT on a quiet machine.
+magic2_alloc: PART. Corridor 8329, maids 12123, nuns 13043 bytes a frame; browser closed before the bride: her fight is not measured.
+whip_fuzz (extra): 180147 violations, nearly all rope spacing with the root under the ground; 636 with a realistic hand and an odd target, worst 245 %. In whip/sim.js, last changed 01:21 UTC, before this lane; no old-tree run made. Not looked into.
+phone2: square and hill only.
+
+EDITS NEEDED FROM OTHERS: no exact edits.
+STILL NOT GOOD: foes stand inside each other (FIGHTS 2); nuns share one pose and react stiffly (FIGHTS 7, clips); the grave-keeper is hidden behind the hero in the gate (FIGHTS 8, camera).
+
+주인께: 때리는 순간의 빛과 고리가 이제 맞은 적의 몸 위에 나타나고, 여럿과 싸울 때 화면이 하얗거나 붉게 덮이는 일이 크게 줄었습니다. 적에게 준 피해는 흰색과 금색으로, 내가 잃은 체력만 붉은색으로 보입니다. 다만 적들이 서로 겹쳐 서는 문제는 남아 있고, 메모리 점검은 컴퓨터가 붐벼 끝내지 못해 다시 해야 합니다.
