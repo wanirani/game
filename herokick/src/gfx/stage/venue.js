@@ -9,21 +9,16 @@ import { BufferGeometryUtils } from '../three.js';
 import { canvasTexture, disposeObject, loadGLB } from '../gltf.js';
 import { BALANCE } from '../../data/index.js';
 import { getClub } from '../../data/career/leagues.js';
-import { SKIN } from '../../data/career/look_paint.js';
-import { CAST, CROWD_PALETTE, LIGHT, SHOPS, venueRow } from '../../data/career/venues.js';
+import { CROWD_PALETTE, SHOPS, venueRow } from '../../data/career/venues.js';
 import { hashF } from './crowdmood.js';
 import { buildCatalog, entryMatrix } from './props.js';
-import { teamPalette } from './teamcolors.js';
 import { PLATE } from './pitch.js';
 import { createGoalStage, sightsOf } from './venuecam.js';
 import { col, createStripBuilder, mixHex, seeded, shadeHex } from './util.js';
 
 export const VENUE_INDEX = 'props/index.venue.json';
-export const PEOPLE_PATH = 'props/venue_people.glb';
+const STOOL_PATH = 'props/venue_stool.glb';                  // 돗자리의 사람이 앉는 파란 의자 (앉는 높이 0.45 m = 그림 사람의 엉덩이)
 const F = BALANCE.field;
-const PARTS = 7;                                             // 살 · 머리 · 윗옷 · 아래옷 · 신 · 모자 · 눈
-const [SKIN_, HAIR_, TOP_, BOTTOM_, SHOES_, HAT_, EYES_] = [0, 1, 2, 3, 4, 5, 6];
-const SHADE_K = 1.36;                                        // venue_people.glb 의 음영은 흰색이 0.71 (props_venue.py fig_object)
 
 // ── 맥락 → 구장 (순수) ────────────────────────────────────────────────────────
 
@@ -94,14 +89,6 @@ export function venueEntries(row, count) {
 // ── 사람 배치 (순수) ──────────────────────────────────────────────────────────
 
 const pick = (list, r) => list[Math.min(list.length - 1, (r * list.length) | 0)];
-function pickWeighted(list, r) {
-  let sum = 0;
-  for (const [, w] of list) sum += w;
-  let t = r * sum;
-  for (const [v, w] of list) { t -= w; if (t < 0) return v; }
-  return list[list.length - 1][0];
-}
-
 /** 관중석의 자리: 소품 meta.seatRows 의 줄마다 0.53 m 간격, 가운데 통로는 비운다 */
 export function standSeats(entries, prop, meta) {
   const out = [];
@@ -179,156 +166,6 @@ export function placePeople({ venue, n, stands = {} }) {
   return out;
 }
 
-// ── 사람 몸 (venue_people.glb → 배열) ─────────────────────────────────────────
-
-let figures = null;                                          // 이름 → 배열 묶음. 경기마다 다시 풀지 않는다 (서른 개, 약 1 MB)
-
-async function loadFigures() {
-  if (figures) return figures;
-  const glb = await loadGLB(PEOPLE_PATH);
-  if (!glb) return null;
-  const map = new Map();
-  glb.scene.updateMatrixWorld(true);
-  const v = new THREE.Vector3();
-  glb.scene.traverse((o) => {
-    if (!o.isMesh) return;
-    const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color;
-    const M = g.morphAttributes.position || [], k = o.matrixWorld.elements[0], n = P.count;
-    const f = { n, pos: new Float32Array(n * 3), nor: new Float32Array(n * 3), shade: new Float32Array(n), part: new Uint8Array(n), cheer: new Float32Array(n * 3), clap: new Float32Array(n * 3), index: Array.from(g.index.array), top: 0 };
-    for (let i = 0; i < n; i++) {
-      v.fromBufferAttribute(P, i).multiplyScalar(k).toArray(f.pos, i * 3);
-      f.top = Math.max(f.top, v.y);
-      v.fromBufferAttribute(N, i).normalize().toArray(f.nor, i * 3);
-      f.shade[i] = C.getX(i) * SHADE_K;
-      f.part[i] = Math.min(PARTS - 1, (C.getW(i) * 8) | 0);
-      if (M[0]) v.fromBufferAttribute(M[0], i).multiplyScalar(k).toArray(f.cheer, i * 3);
-      if (M[1]) v.fromBufferAttribute(M[1], i).multiplyScalar(k).toArray(f.clap, i * 3);
-    }
-    map.set(o.name, f);
-  });
-  disposeObject(glb.scene);
-  figures = map;
-  return map;
-}
-
-/** 가벼운 판의 이름. 없으면 null (그 사람은 온전한 판으로 남는다) */
-function lightName(figs, name, tail) {
-  const alt = LIGHT[tail][name];
-  if (alt === null) return null;
-  const id = (alt || name) + '_' + tail;
-  return figs.has(id) ? id : null;
-}
-
-/** 자리의 사람에게 몸 · 색 · 키를 준다. 색은 선형 [r,g,b] × 7 */
-function dressPeople(people, venue, figs) {
-  const row = venue.row, P = CROWD_PALETTE;
-  const H = (i, b) => hashF(venue.cast % 100003 + i * 131 + 7, b);
-  const used = new Map();
-  const rgb = (hex) => col(hex).toArray();
-  for (const q of people) {
-    const i = q.i, stand = q.kind === 'stand';
-    let list = CAST[q.kind] || CAST.stand;
-    if (stand && H(i, 31) < row.crowd.kids) list = CAST.kid;
-    let name = pick(list, H(i, 33));
-    if (used.get(q.group) === name) name = pick(list, H(i, 35));   // 곁의 사람과 같은 몸을 되도록 피한다
-    used.set(q.group, name);
-    q.fig = figs.has(name) ? name : figs.keys().next().value;
-    const kid = CAST.kid.includes(name), grey = CAST.greyish.includes(name) && H(i, 37) < 0.7;
-    q.sy = kid ? 0.88 + H(i, 41) * 0.22 : stand ? 0.94 + H(i, 41) * 0.12 : 0.98 + H(i, 41) * 0.05;
-    q.sx = 0.93 + H(i, 43) * 0.17;
-    q.ph = H(i, 47);
-    const g = H(q.group, 53);
-    q.fan = g < row.crowd.home ? 0 : g < row.crowd.home + row.crowd.away ? 1 : -1;
-    q.wear = q.fan >= 0 && H(i, 59) < row.crowd.wear;
-    q.pal = [rgb(SKIN[pickWeighted(P.skin, H(i, 61))]), rgb(pick(grey ? P.grey : P.hair, H(i, 67))), rgb(pick(P.top, H(i, 71))),
-      rgb(pick(P.bottom, H(i, 73))), rgb(pick(P.shoes, H(i, 79))), rgb(pick(P.hat, H(i, 83))), rgb(P.eyes)];
-  }
-}
-
-/** 삼각형 한도 안에서 가까운 사람부터 온전한 몸을 준다. tail = '' | '_lo' | '_xs' */
-function chooseDetail(people, figs, budget, hiCap) {
-  const tris = (name) => figs.get(name).index.length / 3;
-  const light = people.map((q) => { const xs = lightName(figs, q.fig, 'xs'), lo = lightName(figs, q.fig, 'lo'); return { q, lo: lo || q.fig, base: xs || lo || q.fig }; });
-  let sum = 0;
-  for (const l of light) { l.name = l.base; l.near = Math.abs(l.q.x) * 0.55 + Math.abs(-15 - l.q.z) + (l.q.z > 0 ? 6 : 0); sum += tris(l.name); }
-  const order = light.slice().sort((a, b) => a.near - b.near || a.q.i - b.q.i);
-  let hi = 0;
-  for (const l of order) { const d = tris(l.q.fig) - tris(l.name); if (hi < hiCap && sum + d <= budget) { l.name = l.q.fig; sum += d; hi++; } }
-  for (const l of order) if (l.name === l.base && l.lo !== l.base) { const d = tris(l.lo) - tris(l.base); if (sum + d <= budget) { l.name = l.lo; sum += d; } }
-  for (const l of light) { l.q.hi = l.name === l.q.fig; l.q.body = l.name; }
-  return sum;
-}
-
-const PEOPLE_HEAD = `
-attribute vec3 aCheer; attribute vec3 aClap; attribute vec4 aWho; attribute vec4 aAt;
-uniform float uT; uniform vec2 uArms, uClap, uJoy, uSad, uLean;`;
-// aWho = (박자 0…1, 응원하는 쪽 0 · 1 · 0.5, 앉음 0 · 1, 안 씀)  aAt = (발 x, y, z, 보는 방향)
-const PEOPLE_BODY = `
-  { float ph = aWho.x, s = aWho.y, mid = 1.0 - abs(s * 2.0 - 1.0), sit = aWho.z;
-    #define HKSIDE(v) mix(mix(v.x, v.y, step(0.5, s)), max(v.x, v.y) * 0.72, mid)
-    float arms = HKSIDE(uArms), clap = HKSIDE(uClap), joy = HKSIDE(uJoy), sad = HKSIDE(uSad), lean = HKSIDE(uLean);
-    float up = smoothstep(ph * 0.5, ph * 0.5 + 0.45, max(arms, joy * 0.95)) * (0.9 + 0.1 * sin(uT * (7.0 + ph * 3.0) + ph * 41.0));
-    float beat = sin(uT * (15.0 + ph * 4.0) + ph * 37.0);
-    float cl = (1.0 - up) * smoothstep(ph * 0.55, ph * 0.55 + 0.3, clap) * (0.8 + 0.2 * beat);
-    vec3 hkm = aCheer * up + aClap * cl;
-    float h = max(0.0, position.y - aAt.y);
-    float hop = abs(sin(uT * (5.4 + ph * 1.8) + ph * 29.0)) * joy;
-    hkm.y += hop * mix(0.17, 0.035, sit);
-    vec2 fw = vec2(sin(aAt.w), cos(aAt.w));
-    float k = (lean * 0.075 + sad * 0.10) * (1.0 - joy) + 0.010 * sin(uT * (0.55 + ph * 0.5) + ph * 50.0);
-    hkm.xz += fw * k * h * h + vec2(fw.y, -fw.x) * 0.012 * h * sin(uT * (0.42 + ph * 0.4) + ph * 23.0);
-    hkm.y -= sad * 0.03 * h;
-    transformed += hkm; }`;
-
-function peopleMaterial(U) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
-  m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + PEOPLE_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>' + PEOPLE_BODY);
-  };
-  m.customProgramCacheKey = () => 'venue-people';
-  return m;
-}
-
-function mergePeople(list, figs, center) {
-  let nv = 0, ni = 0;
-  for (const q of list) { const f = figs.get(q.body); q.at = nv; nv += f.n; ni += f.index.length; }
-  const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), colr = new Float32Array(nv * 3), cheer = new Float32Array(nv * 3), clap = new Float32Array(nv * 3);
-  const who = new Float32Array(nv * 4), at = new Float32Array(nv * 4), index = new Uint32Array(ni);
-  let ip = 0;
-  for (const q of list) {
-    const f = figs.get(q.body), c = Math.cos(q.yaw), s = Math.sin(q.yaw), o = q.at;
-    for (let i = 0; i < f.n; i++) {
-      const a = i * 3, b = (o + i) * 3, d = (o + i) * 4;
-      const x = f.pos[a] * q.sx, y = f.pos[a + 1] * q.sy, z = f.pos[a + 2] * q.sx;
-      pos[b] = q.x + x * c + z * s; pos[b + 1] = q.y + y; pos[b + 2] = q.z - x * s + z * c;
-      const nx = f.nor[a], nz = f.nor[a + 2];
-      nor[d] = (nx * c + nz * s) * 127; nor[d + 1] = f.nor[a + 1] * 127; nor[d + 2] = (-nx * s + nz * c) * 127;
-      for (const [src, dst] of [[f.cheer, cheer], [f.clap, clap]]) {
-        const dx = src[a] * q.sx, dz = src[a + 2] * q.sx;
-        dst[b] = dx * c + dz * s; dst[b + 1] = src[a + 1] * q.sy; dst[b + 2] = -dx * s + dz * c;
-      }
-      who[d] = q.ph; who[d + 1] = q.fan < 0 ? 0.5 : q.fan === 0 ? center.home : 1 - center.home; who[d + 2] = q.kind === 'stand' ? 0 : 1;
-      at[d] = q.x; at[d + 1] = q.y; at[d + 2] = q.z; at[d + 3] = q.yaw;
-    }
-    for (let i = 0; i < f.index.length; i++) index[ip++] = o + f.index[i];
-  }
-  const g = new THREE.BufferGeometry();
-  const A = (name, arr, size, norm = false) => g.setAttribute(name, new THREE.BufferAttribute(arr, size, norm));
-  A('position', pos, 3); A('normal', nor, 4, true); A('color', colr, 3); A('aCheer', cheer, 3); A('aClap', clap, 3); A('aWho', who, 4); A('aAt', at, 4);
-  g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(index) : index, 1));
-  g.computeBoundingSphere();
-  g.boundingSphere.radius += 0.8;                            // 팔을 들고 뛰는 만큼
-  return g;
-}
-
-function paintPerson(q, f, arr) {
-  for (let i = 0; i < f.n; i++) {
-    const c = f.part[i] === TOP_ && q.shirt ? q.shirt : q.pal[f.part[i]], k = f.part[i] === EYES_ ? 1 : f.shade[i], b = (q.at + i) * 3;
-    arr[b] = c[0] * k; arr[b + 1] = c[1] * k; arr[b + 2] = c[2] * k;
-  }
-}
-
 /** 발밑과 소품 밑의 부드러운 그늘 (모든 품질): [x, z, 반지름 x, 반지름 z, 돌림각, 진하기][] → 메시 하나 */
 function contactShade(list) {
   const SEG = 12, pos = [], colr = [], idx = [];
@@ -355,13 +192,8 @@ function contactShade(list) {
   return m;
 }
 
-/** 품질 단계 → 사람 { k 그릴 비율, tris 삼각형 한도, hi 온전한 몸의 수 } */
-function peopleBudget(quality, row) {
-  const d = quality.crowdDensity ?? 1;
-  const t = d >= 1 ? { k: 1, tris: 72000, hi: 40 } : d >= 0.5 ? { k: 1, tris: 64000, hi: 24 } : { k: 0.65, tris: 40000, hi: 8 };
-  if (row.crowd.exact) t.k = 1;
-  return t;
-}
+/** 낮은 품질에서 사람이 마흔 명을 넘으면 셋에 둘만 그린다 (수가 정해진 구장은 그대로) */
+const drawShare = (quality, row) => ((quality.crowdDensity ?? 1) >= 0.5 || row.crowd.exact ? 1 : 0.65);
 
 /**
  * buildSpectators({ venue, quality, entries, catalog, mood }) → crowd.js 와 같은 쓰임의 관중
@@ -370,43 +202,29 @@ function peopleBudget(quality, row) {
 export async function buildSpectators({ venue, quality, entries, catalog, mood, assets = null }) {
   const group = new THREE.Group();
   group.name = 'venuePeople';
-  const Z = () => new THREE.Vector2();
-  const U = { uT: { value: 0 }, uArms: { value: Z() }, uClap: { value: Z() }, uJoy: { value: Z() }, uSad: { value: Z() }, uLean: { value: Z() } };
-  const budget = peopleBudget(quality, venue.row);
-  const n = venue.count > 0 ? Math.round(venue.count * (venue.count <= 40 ? 1 : budget.k)) : 0;
+  const n = venue.count > 0 ? Math.round(venue.count * (venue.count <= 40 ? 1 : drawShare(quality, venue.row))) : 0;
   const stands = {};
   for (const s of venue.row.people) if (s.kind === 'seats') stands[s.prop] = { seats: standSeats(entries, s.prop, (catalog.get(s.prop) || {}).meta) };
-  const everybody = n ? placePeople({ venue, n, stands }) : [];
-  // 앉거나 선 사람은 영웅 경기장의 관중과 같은 그림 사람(crowd.js)이고, 돗자리에 앉은 사람만 입체 몸이다
-  const drawn = everybody.filter((q) => q.kind !== 'floor'), people = everybody.filter((q) => q.kind === 'floor');
-  const figs = people.length ? await loadFigures() : null;
-  if (!figs) people.length = 0;
-  let tris = 0;
-  const meshes = [];
-  const crowd = drawn.length ? await paintedPeople(drawn) : null;
-  if (crowd) { group.add(crowd.group); tris += drawn.length * 6; }
-  if (people.length) {
-    dressPeople(people, venue, figs);
-    tris += chooseDetail(people, figs, budget.tris, budget.hi);
-    // 묶음: 먼 옆줄의 온전한 몸(그림자를 드리운다) · 먼 옆줄 왼쪽 / 오른쪽의 가벼운 몸 · 왼쪽 끝 · 오른쪽 끝 · 가까운 쪽 — 카메라 밖의 묶음은 통째로 걸러진다
-    const lots = new Map();
-    for (const q of people) {
-      const k = Math.abs(q.x) > F.halfLength + 1.5 && q.kind !== 'seats' ? (q.x < 0 ? 'left' : 'right') : q.z > 0 ? 'near' : q.hi ? 'front' : q.x < 0 ? 'farL' : 'farR';
-      if (!lots.has(k)) lots.set(k, []);
-      lots.get(k).push(q);
-    }
-    const mat = peopleMaterial(U), cast = quality.shadowCasters === 'near' || quality.shadowCasters === 'all';
-    for (const [k, list] of lots) {
-      const mesh = new THREE.Mesh(mergePeople(list, figs, { home: venue.homeTeam }), mat);
-      mesh.name = 'people:' + k;
-      mesh.castShadow = cast && k !== 'farL' && k !== 'farR';
-      mesh.receiveShadow = true;
+  // 모두 영웅 경기장의 관중과 같은 그림 사람(crowd.js)이다. 돗자리의 사람은 낮은 의자에 앉는다: 그림에는 바닥에 앉은 자세가 없다
+  const all = n ? placePeople({ venue, n, stands }) : [];
+  const crowd = all.length ? await paintedPeople(all) : null;
+  if (crowd) group.add(crowd.group);
+  let tris = crowd ? all.length * 6 : 0;
+  const onMat = all.filter((q) => q.kind === 'floor'), glb = onMat.length ? await loadGLB(STOOL_PATH) : null;
+  if (glb) {
+    glb.scene.updateMatrixWorld(true);
+    const m = new THREE.Matrix4();
+    glb.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const mesh = new THREE.InstancedMesh(o.geometry, o.material, onMat.length);
+      mesh.name = 'stools';
+      onMat.forEach((q, i) => mesh.setMatrixAt(i, m.makeRotationY(q.yaw).setPosition(q.x, q.y, q.z).multiply(o.matrixWorld)));
+      mesh.castShadow = quality.shadowCasters === 'near' || quality.shadowCasters === 'all'; mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
       group.add(mesh);
-      meshes.push({ mesh, list });
-    }
+      tris += ((o.geometry.index || o.geometry.attributes.position).count / 3) * onMat.length;
+    });
   }
-  const fans = people.filter((q) => q.wear);
-  const all = [...drawn, ...people];
   const seats = all.map((q) => ({ wx: q.x, wy: q.y + 0.9, wz: q.z }));
   const ultras = [0, 1].map((t) => all.map((q, k) => k).filter((k) => all[k].fan >= 0 && (all[k].fan === 0 ? venue.homeTeam : 1 - venue.homeTeam) === t));
 
@@ -414,7 +232,7 @@ export async function buildSpectators({ venue, quality, entries, catalog, mood, 
   async function paintedPeople(list) {
     const row = venue.row, H = (i, b) => hashF(venue.cast % 100003 + i * 131 + 7, b);
     const given = list.map((q) => {
-      const g = H(q.group, 53), kid = q.kind === 'stand' && H(q.i, 31) < row.crowd.kids;
+      const g = H(q.group, 53), kid = q.kind === 'stand' ? H(q.i, 31) < row.crowd.kids : q.kind === 'floor' && H(q.i, 31) < 0.3;
       q.fan = g < row.crowd.home ? 0 : g < row.crowd.home + row.crowd.away ? 1 : -1;
       q.wear = q.fan >= 0 && H(q.i, 59) < row.crowd.wear;
       q.sx = kid ? 0.8 : 1; q.hi = true;
@@ -424,30 +242,13 @@ export async function buildSpectators({ venue, quality, entries, catalog, mood, 
     return (await import('./crowd.js')).buildCrowd({ stands: [], given, pitchId: 'dirt', mood, assets, texMax: quality.textureMaxSize }).catch((e) => { console.warn('[hk:venue] people failed', e); return null; });
   }
 
-  function paint(match) {
-    const main = match ? teamPalette(match).main.map((c) => c.toArray()) : null;
-    for (const q of fans) q.shirt = main ? main[q.fan === 0 ? venue.homeTeam : 1 - venue.homeTeam] : null;
-    for (const { mesh, list } of meshes) {
-      const a = mesh.geometry.attributes.color;
-      for (const q of list) paintPerson(q, figs.get(q.body), a.array);
-      a.needsUpdate = true;
-    }
-  }
-  paint(null);
-
   return {
     group, count: all.length, seats, ultras, homeSign: venue.homeTeam === 0 ? 1 : -1, people: all,
     stats: { fans: all.length, cards: 0, tris: Math.round(tris), told: venue.told, hi: all.filter((q) => q.hi).length, wear: all.filter((q) => q.wear).length },
-    shade: all.filter((q) => q.kind !== 'seats').map((q) => (q.kind === 'floor' ? [q.x, q.z, 0.5, 0.46, q.yaw, 0.42] : q.kind === 'bench' ? [q.x + Math.sin(q.yaw) * 0.4, q.z + Math.cos(q.yaw) * 0.4, 0.27, 0.24, q.yaw, 0.34] : [q.x, q.z, 0.34 * q.sx, 0.27, q.yaw, 0.46])),
-    setTeams(match) { paint(match); if (crowd) crowd.setTeams(match); },
+    shade: all.filter((q) => q.kind !== 'seats').map((q) => (q.kind === 'floor' ? [q.x + Math.sin(q.yaw) * 0.16, q.z + Math.cos(q.yaw) * 0.16, 0.36, 0.42, q.yaw, 0.42] : q.kind === 'bench' ? [q.x + Math.sin(q.yaw) * 0.4, q.z + Math.cos(q.yaw) * 0.4, 0.27, 0.24, q.yaw, 0.34] : [q.x, q.z, 0.34 * q.sx, 0.27, q.yaw, 0.46])),
+    setTeams(match) { if (crowd) crowd.setTeams(match); },
     update(dt, realDt, match) {
       if (crowd) crowd.update(dt, realDt, match);
-      U.uT.value = (U.uT.value + dt) % 3600;
-      U.uArms.value.set(mood.armsUp0, mood.armsUp1);
-      U.uClap.value.set(mood.clap0, mood.clap1);
-      U.uJoy.value.set(mood.celebrate0, mood.celebrate1);
-      U.uSad.value.set(mood.despair0, mood.despair1);
-      U.uLean.value.set(mood.lean0, mood.lean1);
     },
     dispose() { if (crowd) { group.remove(crowd.group); crowd.dispose(); } disposeObject(group); },
   };

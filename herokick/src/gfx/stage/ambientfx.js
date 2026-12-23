@@ -28,7 +28,7 @@ void main() {
   if (kind > 4.5) {
     // persistent cards: 5 mist drift · 6 shimmer wobble · 7 glint twinkle
     float ph = sd * 6.2831;
-    p += kind < 5.5 ? vec3(sin(uTime * 0.05 + ph) * 5.0, 0.0, cos(uTime * 0.04 + ph * 1.3) * 3.0) : vec3(0.0, sin(uTime * 1.7 + ph) * 0.25, 0.0);
+    p += kind < 5.5 ? vec3(sin(uTime * 0.05 + ph) * 5.0, 0.0, cos(uTime * 0.04 + ph * 1.3) * 0.4) : vec3(0.0, sin(uTime * 1.7 + ph) * 0.25, 0.0);
     al = kind < 6.5 ? 0.55 + 0.45 * sin(uTime * (kind < 5.5 ? 0.3 : 2.3) + ph) : pow(max(0.0, sin(uTime * (1.5 + sd * 2.0) + ph * 7.0)), 24.0);
     v = vec3(0.0);
     k = 0.0;

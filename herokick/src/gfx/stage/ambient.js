@@ -52,7 +52,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
   // ── particle pool + persistent cards ──
   const cards = [];
   const pick = (arr) => (arr ? arr[tier] : 0);
-  for (let i = 0; i < pick(th.mist); i++) { const s = i % 2 ? 1 : -1; cards.push(['mist', R(-30, 30), 0.6, s * R(17, 24), R(6, 9), '#E4F2FF']); }
+  for (let i = 0; i < pick(th.mist); i++) { const s = i % 2 ? 1 : -1; cards.push(['mist', R(-24, 24), 0.5, s * R(15.7, 16.5), R(2.4, 3.6), '#E4F2FF']); }   // 펜스와 관중석 사이의 좁은 길에 깔린다: 크면 출입구를 뿌옇게 막는다
   for (let i = 0; i < pick(th.glints); i++) cards.push(['glint', R(-24, 24), 0.04, R(-15.5, 15.5), 0.14, '#FFFFFF']);
   const lavaM = matsOf(th.lava);
   for (let i = 0; i < Math.min(pick(th.shimmer), lavaM.length); i++) cards.push(['shimmer', lavaM[i].elements[12], 1.4, lavaM[i].elements[14], 2.6, '#FF9A50']);

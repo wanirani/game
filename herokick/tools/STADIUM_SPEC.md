@@ -415,7 +415,8 @@ mood.update(dt, match)             // dt = crowdDt (0 in time-stop)
 > - Section shares: behind each goal 0.94 of one team, the sides 0.82, a mixed middle block 0.36 / 0.36. The singing block is 7 % of all seats
 >   (30–110), standing in the middle behind the goal, with drum, lettered cloths and big flags.
 > - Career grounds V0 / V1 (`venue.js`) hand their people to `buildCrowd({ given })`: the number, places, sides and team shirts stay the rule of
->   the venue, only the drawing is shared. People sitting on the ground mats keep the 3D bodies of `venue_people.glb`.
+>   the venue, only the drawing is shared. People on the ground mats sit on `venue_stool.glb`
+>   (the atlas has no pose for sitting on the floor); the 3D bodies of `venue_people.glb` are gone.
 > - Reactions (`crowdmood.js` → vertex shader): a blow sends a ring of people to their feet from the place it happened (`kick`, 0.40 m), a near miss
 >   or a post puts hands on heads, a special brings phone lights and cards, a goal lifts one side (first hop 0.62 m) with small flags out of the
 >   pocket while the other side sinks and gets darker.

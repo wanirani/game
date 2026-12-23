@@ -121,7 +121,7 @@ export class Notices {
     this.chance.level = 0; this.chance.cool = -1e9; this.chance.said = 0;
     this.lateSaid = 0;
     this.chainShown = 0;
-    this.lineSeed = (match && match.cfg && match.cfg.seed) | 0;
+    this.lineSeed = (match && match.cfg && match.cfg.seed) >>> 0;
     this.lineCount = Object.create(null);
     this.practice.shots = 0; this.practice.perfect = 0;
     if (this.root) this._hideAll();
