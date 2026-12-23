@@ -4473,8 +4473,9 @@ function sharedGeos() {
 ```
 
 ```js 바꿈
-// 도전 모드의 내 선수: 금빛 별 이름표(늘 보인다 — 높이 px)와 발밑의 금빛 바깥 고리(두께 px)
-const ME = Object.freeze({ tagPx: 30, ringPx: 3, ringOut: 0.2, lift: 0.34, overBall: 0.25 });
+// 도전 모드의 내 선수: 금빛 별 이름표(늘 보인다 — 높이 px)와 발밑의 금빛 바깥 고리(두께 px).
+// 화면 위 topPx(720 기준: 점수판 자리) 안으로 들어가면 발밑으로 옮기고, 거기서 backPx 만큼 더 내려와야 머리 위로 되돌린다 (깜박이지 않게)
+const ME = Object.freeze({ tagPx: 30, ringPx: 3, ringOut: 0.2, lift: 0.34, overBall: 0.25, topPx: 78, backPx: 26 });
 
 function meTexture(text) {
   const w = 256, h = 64, gold = '#FFD23F';
@@ -4608,6 +4609,11 @@ function sharedGeos() {
         if (on) {
           m.tag.scale.set(s * 4, s, 1);
           m.tag.position.y = m.arrow.visible ? m.arrow.position.y + (CTRL.arrowPx[1] * px) / S.ppm + s * 0.6 : top + ME.lift + s * 0.5;
+          if (cam) {
+            const v = (this._v1 || (this._v1 = new THREE.Vector3())).set(at.x, m.tag.position.y + s / 2, at.z).project(cam);
+            m.tagLow = (1 - v.y) * 0.5 * S.H < (ME.topPx + (m.tagLow ? ME.backPx : 0)) * px;
+            if (m.tagLow) m.tag.position.y = -((RING.radius + ME.ringOut) * S.tilt + s * 0.6) / Math.max(0.35, Math.sqrt(1 - S.tilt * S.tilt));
+          }
           m.tag.material.opacity = cam && ball && !ball.hidden && this._overBall(cam, S, at.x, m.tag.position.y - s / 2, at.z, 110 * px, ME.tagPx * px, ball) ? ME.overBall : 1;
           const r = RING.radius + ME.ringOut;
           setArcs(m.meGeo, r - this._width(ME.ringPx, S), r);
@@ -5001,6 +5007,19 @@ spendStamina, footFor, footScale, drive,
 - **명단의 검사는 도구만 부른다.** `src/data/index.js` 가 `validate.js`(36.9 KB)를 내보내지 않는다. `tools/check.mjs` 와 `tools/simtest.mjs` 가 `src/data/validate.js` 의 `validateData` 를 바로 부른다. 타이틀까지의 여유가 33.2 KB 에서 68.8 KB 가 되었다(브라우저가 받은 것으로 잰 값). `check` 는 이제 검사의 결과를 늘 한 줄로 찍고, 결과가 나오지 않으면 FAIL 이다. 누가 다시 `src` 에서 들이면 그 묶음의 바이트에 들어간다.
 - **`KIT_MIN_DIST` 0.16 → 0.173.** 일본(#6647EA)과 이탈리아(#B03AE0)가 0.172 라 두 팀이 비슷한 보라색이었다. 이제 원정 이탈리아는 금색, 원정 일본은 미색을 입는다. 나라 56쌍 가운데 바뀐 것은 이 둘뿐이고 가장 가까운 쌍은 한국과 이집트의 0.175 다. 구단끼리의 자(0.21)는 그대로다. G3-05 의 글을 지금의 코드에 맞췄다. `kit_check` 가 56쌍과 둘째 옷을 입는 쌍의 이름까지 본다.
 - **난이도 조언.** `hooked_proof` 에 `easier`(권역, 1000×609, 손가락)와 `harder`(동네, 1280×720, 자판)를 더했다. 세 판을 진짜로 뛰고 점수만 정해 둔 뒤, 조언이 셋째 경기 뒤에만 뜨는지, 설정에서 따르면 바로 다음 경기의 AI 와 상대 능력치가 한 칸 바뀌는지를 시작한 경기의 값으로 본다.
-- **남은 흠 둘 (화면의 일).** ① 조언은 기록 화면의 숫자가 다 오른 뒤(2–3초)에 뜬다. '다음 경기로' 를 1.5초 안에 누르면 못 보고, 그 시즌에는 다시 말하지 않는다(`--early 1000` 으로 잰다). ② 조언의 띠가 승패 글자와 점수의 위쪽을 2.5초 가린다. 둘 다 `src/ui/screens/career_post.js` 와 `css/career.css` 의 `.cr-toasts` 에서 고친다.
+- 그때 남긴 흠 둘(조언이 늦게 뜬다, 띠가 점수를 가린다)은 아래 '시험판 5 의 고치기' 에서 고쳤다.
 
 <!-- trial5-numbers 끝 -->
+
+<!-- trial5-fix 시작 -->
+
+## 시험판 5 의 고치기 (2026-12-23)
+
+- **난이도 조언은 띠가 아니라 줄이다.** 기록 화면이 열리자마자 맨 아래에 나오고, 허브와 경기 전 화면에도 단추와 함께 남는다(`kitx.js` `tipLine`, 저장은 `season.tip`). 다음 경기를 하거나 설정을 바꾸면 사라진다. 그래서 일찍 눌러도 놓치지 않는다. 그 밖의 알림 띠는 자리를 그대로 두고, 경기 전 화면에서만 위로 올렸다(`.cr-toasts`: VS 와 팀 이름을 덮지 않게).
+- **미션이 라운드마다 바뀐다.** 첫째는 늘 포지션 기본, 뒤의 둘은 셋 가운데서 돌아간다(`src/career/missions.js` `offerMissions`). 더한 넷의 달성률은 `src/data/career/missions.js` 의 주석과 `measured.json` 에 있다. `real_sim --gate` 의 문은 38 → 64개다.
+- **스카우트의 말**: 평판이 이미 찼으면 '시즌이 끝나면 위 리그에서 제안이 옵니다' 라고 한다(`career_view.js` `scoutLine`).
+- **통닭의 둘째 옷**: `#FFE0B2` → `#3E2723`(짙은 갈색). 모래 바닥에서 크림색이 보이지 않았다.
+- **내 이름표**: 점수판 뒤로 들어갈 자리면 발밑으로 내려간다(`gfx/chars/markers.js` `ME.topPx`).
+- 바꾼 시험: `hooked_proof` 의 `easier` · `harder` 는 조언을 줄에서 찾고, 화면이 다 들어온 뒤에 재며, `--early` 도 판정한다. `career_proof` 에 스카우트의 말(4)과 새 미션의 글을 더했다.
+
+<!-- trial5-fix 끝 -->

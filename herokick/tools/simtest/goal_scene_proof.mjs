@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tools/simtest/goal_scene_proof.mjs — 골 장면이 차분한가 (골이 먼저, 화면은 한 번만 바뀐다). 진짜 경기 화면을 틱마다 밟아 잰다. 1분쯤.
-//   node tools/simtest/goal_scene_proof.mjs [--cases word,rest,hold,near,grip,press,mash,pad,golden,whistle,late,off,own,concede,beside,special] [--root <다른 트리>] [--size 1000x609] [--rows <파일>]
+//   node tools/simtest/goal_scene_proof.mjs [--cases word,rest,hold,near,grip,press,mash,pad,golden,whistle,late,off,own,concede,beside,palace,party,special] [--root <다른 트리>] [--size 1000x609] [--rows <파일>]
 // 그림은 그리지 않는다(소프트웨어 렌더러가 느리다) — 카메라 자세 · 글자 칸 · 보기 전용 선수의 자리를 숫자로 읽는다. 눈으로 볼 그림은 tools/shot.mjs 로 찍는다.
 //
 // 재는 법 (0 = 공이 줄을 넘은 틱, 60틱 = 1초)
@@ -10,6 +10,7 @@
 //   글자의 색      (word) 구단 열여섯과 나라 여덟의 색으로 쓴 '골!!' 이 제 먹 테두리와 갈리는 밝기 비. 먹 테두리와 크림색 바깥 테가 바닥의 색과 상관없이 글자를 떼어 놓는다
 //   글자가 덮는 몫  1부의 카메라가 다 다가선 뒤(60틱부터) '골!!' 의 글자 칸이 넣은 선수의 몸을 덮는 넓이의 몫
 //   그물 속 공     (rest) 화면 없이 여덟 구장에서 잰다: 그물에 닿은 뒤 1부가 끝날 때까지 골라인에서 얼마나 깊이 있는가
+//   앞을 막는 몫    (palace) 골 1초 뒤 화면 24×14칸의 광선 가운데 공까지 거리의 62% 안에서 경기장 소품에 닿는 칸의 몫
 //   건너뛰기       진짜 입력(터치 · 키보드 · 패드 대역)으로 누른다. 'skip' 사건과 골 단계의 틱을 본다
 // 끝 코드: FAIL 이 있으면 1, 준비 실패는 2.
 import path from 'node:path';
@@ -21,7 +22,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const ROOT = path.resolve(arg('root', path.join(HERE, '../..')));
 const [W, H] = arg('size', '1000x609').split('x').map(Number);
-const ALL = ['word', 'rest', 'hold', 'near', 'grip', 'press', 'mash', 'pad', 'golden', 'whistle', 'late', 'off', 'own', 'concede', 'beside', 'special'];
+const ALL = ['word', 'rest', 'hold', 'near', 'grip', 'press', 'mash', 'pad', 'golden', 'whistle', 'late', 'off', 'own', 'concede', 'beside', 'palace', 'party', 'special'];
 const want = arg('cases', ALL.join(',')).split(',');
 const require = createRequire(import.meta.url);
 let pw = null;
@@ -83,6 +84,24 @@ function eye() {
   };
 }
 
+/** 카메라와 공 사이에 선 경기장 소품: 화면 칸의 몫 · 지금 감춘 소품의 수 (그리기를 끈 채로도 재도록 행렬을 손수 맞춘다) */
+async function front() {
+  const T = await import('three'), hk = window.__hk, st = hk.ctx.stage, cam = st.camera, b = hk.match.ball, props = st.active.placed;
+  cam.updateMatrixWorld(true);
+  const rc = new T.Raycaster(), m = new T.Matrix4(), meshes = [], D = cam.position.distanceTo(new T.Vector3(b.x, b.y, b.z));
+  let gone = 0, all = 0, hit = 0;
+  for (const [id, rec] of props) {
+    for (let i = 0; i < rec.mats.length && rec.meshes.length; i++) { rec.meshes[0].getMatrixAt(i, m); all += 1; if (Math.abs(m.determinant()) < 1e-9) gone += 1; }
+    if (!/^(goal|fence|cornerflag)$/.test(id)) for (const ms of rec.meshes) { ms.updateWorldMatrix(true, false); ms.boundingSphere = null; meshes.push(ms); }
+  }
+  for (let i = 0; i < 24; i++) for (let j = 0; j < 14; j++) {
+    rc.setFromCamera(new T.Vector2((i + 0.5) / 12 - 1, 1 - (j + 0.5) / 7), cam);
+    const h = rc.intersectObjects(meshes, false)[0];
+    if (h && h.distance < D * 0.62) hit += 1;
+  }
+  return { cover: hit / 336, gone, all, veil: st.active.veil ? st.active.veil.ids : [] };
+}
+
 // ── 장면 ───────────────────────────────────────────────────────────────────────
 const L = F.halfLength - 2, R90 = Math.PI / 2;
 const srv = await startServer({ port: 0, quiet: true, root: ROOT });
@@ -98,7 +117,7 @@ async function goal({ device, scene = 'normal', replay = 'goal', script = {}, ho
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e.message)));
   if (device === 'pad0') await page.addInitScript(padStub);
-  await page.goto(`${srv.url.replace(/\/$/, '')}/index.html?scene=match&human=0&home=kor&away=fra&pitch=grass&seed=7&hazards=0&cutin=full&camview=diagonal&quality=low&replay=${replay}&tips=0&intro=0&mute=1&device=${device}`, { waitUntil: 'load' });
+  await page.goto(`${srv.url.replace(/\/$/, '')}/index.html?scene=match&human=0&home=kor&away=fra&pitch=${scene === 'palace' ? 'palace' : 'grass'}&seed=7&hazards=0&cutin=full&camview=diagonal&quality=low&replay=${replay}&tips=0&intro=0&mute=1&device=${device}`, { waitUntil: 'load' });
   await page.waitForFunction(() => document.documentElement.dataset.hk === 'ready' && window.__hk && window.__hk.match, null, { timeout: 60000 });
   await page.evaluate(() => window.__hk.loop.setPaused(true));
   await page.addStyleTag({ content: '*{transition:none !important;animation:none !important}' });        // 틱을 빨리 밟으므로 벽시계로 흐르는 전환 · 등장 동작은 끝난 모양으로 본다
@@ -110,9 +129,10 @@ async function goal({ device, scene = 'normal', replay = 'goal', script = {}, ho
   const h = await page.evaluate(() => window.__hk.match.teams[0].ctrl);
   const spots = [[14, -7], [9, 6], [6, -2], [0, 4]], at = { 5: [L - 1.5, -2, -R90], 6: [L - 7, -4, -R90], 7: [L - 6, 5.2, -R90], 8: [6, -8, -R90], 9: [4, 8, -R90], [h]: scene === 'own' ? [L - 9, 1.2, R90] : [L - 9, 2, R90] };
   for (let i = 1, k = 0; i < 5; i++) if (i !== h) { const s = spots[k++]; at[i] = [s[0], s[1], R90]; }
-  if (scene === 'concede' || scene === 'beside') Object.assign(at, { 0: [-L - 1, 3.4, R90], 1: [-10, -5, R90], 2: [-12, 5, R90], 3: [-9, -3, R90], 4: [2, 4, R90], 5: [L + 1, 0, -R90], 6: [-L + 7, -1.5, -R90], 7: [-8, 6, -R90], 8: [2, -8, -R90], 9: [8, 2, -R90] });
-  const free = scene === 'own' ? { x: 17, y: 0.4, z: 0.5, vx: 17, vy: 1.2, vz: 1.2, by: 7 } : scene === 'concede' || scene === 'beside' ? { x: -14, y: 0.3, z: -1.5, vx: -19, vy: 2.2, vz: 1.6, by: 6 } : null;      // 이미 날아가는 공
+  if (scene === 'concede' || scene === 'beside' || scene === 'palace') Object.assign(at, { 0: [-L - 1, 3.4, R90], 1: [-10, -5, R90], 2: [-12, 5, R90], 3: [-9, -3, R90], 4: [2, 4, R90], 5: [L + 1, 0, -R90], 6: [-L + 7, -1.5, -R90], 7: [-8, 6, -R90], 8: [2, -8, -R90], 9: [8, 2, -R90] });
+  const free = scene === 'own' ? { x: 17, y: 0.4, z: 0.5, vx: 17, vy: 1.2, vz: 1.2, by: 7 } : scene === 'concede' || scene === 'beside' || scene === 'palace' ? { x: -14, y: 0.3, z: -1.5, vx: -19, vy: 2.2, vz: 1.6, by: 6 } : null;      // 이미 날아가는 공
   if (scene === 'beside') { at[6] = [-17, -1.8, -R90]; Object.assign(free, { x: -18.6, z: -1.2, vz: -0.4 }); }       // 골문 가까이서 넣고 그 자리에 선 선수: 화면의 오른쪽 위
+  if (scene === 'palace') { at[6] = [-L + 7, -3.5, -R90]; at[0] = [-L + 5, 6, R90]; Object.assign(free, { z: 0, vz: 0 }); }                                                  // 골문 한가운데로: 궁궐의 큰 깃발이 카메라 앞에 서는 자리
   if (scene === 'near') { at[h] = [21.5, -1.6, R90]; at[5] = [22.5, -3, -R90]; }
   await page.evaluate(({ at, h, scene, free }) => {
     const hk = window.__hk;
@@ -130,6 +150,7 @@ async function goal({ device, scene = 'normal', replay = 'goal', script = {}, ho
   const put = async (id, x, y, type) => { fingers.set(id, pt(id, x, y)); await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...fingers.values()] }); };
   const lift = async (id) => { const f = fingers.get(id); if (!f) return; fingers.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: fingers.size ? [f] : [] }); };
   const act = {
+    page,
     async down(k) { if (touch) await put(2, P[k].x, P[k].y, 'touchStart'); else if (device === 'kb') await page.keyboard.down(KEY[k]); else await pad((s, i) => { s.b[i] = 1; }, k === 'a' ? 0 : 1); },
     async up(k) { if (touch) await lift(2); else if (device === 'kb') await page.keyboard.up(KEY[k]); else await pad((s, i) => { s.b[i] = 0; }, k === 'a' ? 0 : 1); },
     async stick() { if (touch) { await put(1, 150, H * 0.68, 'touchStart'); await put(1, 210, H * 0.68 + 12, 'touchMove'); } else if (device === 'kb') await page.keyboard.down('ArrowRight'); else await pad((s) => { s.ax[0] = 0.98; s.ax[1] = 0.2; }); },
@@ -397,6 +418,36 @@ await run('beside', "먹힌 골, 넣은 선수가 '골!!' 이 설 자리에 있�
   check(M.goalText > 0 && M.cover <= 0.12, "'골!!' 이 넣은 선수를 비켜선다 (덮는 몫 ≤ 12%)", `${(M.cover * 100).toFixed(0)}%`);
   check(M.seen >= 72, '비켜서도 공을 덮지 않는다 (보이는 시간 ≥ 1.2초)', `${sec(M.seen)}초`);
 });
+const sight = {};
+await run('palace', '궁궐 돌마당에서 먹힌 골 (큰 깃발이 카메라 앞에 선다)', { device: 'touch', scene: 'palace', max: 200, script: { 60: async (a) => { sight.net = await a.page.evaluate(front); }, 190: async (a) => { sight.after = await a.page.evaluate(front); } } }, (M) => {
+  check(sight.net && sight.net.cover <= 0.05, '공이 든 그물을 볼 때 소품이 앞을 막지 않는다 (화면의 ≤ 5%)', `${(sight.net.cover * 100).toFixed(0)}% · 감춘 것 ${sight.net.veil.join(', ') || '없음'}`);
+  check(sight.net.gone > 0 && sight.after && sight.after.gone === 0, '감춘 소품은 넣은 선수의 화면에서 모두 제자리에 있다', `${sight.net.gone} → ${sight.after ? sight.after.gone : '?'} (모두 ${sight.net.all})`);
+  check(M.seen >= 72, '공이 보이는 시간 ≥ 1.2초', `${sec(M.seen)}초`);
+});
+// 넣은 선수의 축하: 한 경기에서 바로 앞 골과 같은 것이 나오지 않는다. 다를 때는 sim 이 고른 것 그대로다 (브라우저 없이)
+if (want.includes('party')) {
+  console.log('\n[party] 이어진 골의 축하가 서로 다르다');
+  const A = await import(pathToFileURL(path.join(ROOT, 'src/gfx/chars/animmap.js')).href);
+  const shown = (match, k, lead = true) => { const o = A.resolveAnim({ id: 3, state: 'emote', sub: 'celebrate' + k, act: { lead }, ki: 0 }, match, { s: 200, dur: () => 4, speed: () => 1, memo: {} }); return o.clip; };
+  const own = [1, 2, 3, 4].map((k) => shown({ goal: { tick: k }, rng: {} }, k));
+  let same = 0, moved = 0, wobble = 0, n = 0;
+  for (let seed = 1; seed <= 50; seed++) {
+    const m = { goal: null, rng: {} };
+    let q = seed * 7919, last = '';
+    for (let g = 0; g < 8; g++) {
+      q = (Math.imul(q, 1103515245) + 12345) >>> 0;
+      const k = 1 + ((q >>> 16) % 4);
+      m.goal = { tick: g * 1000 };
+      const shell = Object.create(m);                                              // 게임처럼: 골 장면은 골마다 새 껍데기로 그린다 (gfx/goalview.js)
+      const a = shown(g % 2 ? shell : m, k);
+      for (let t = 0; t < 4; t++) if (shown(t % 2 ? shell : m, k) !== a) wobble += 1;   // 한 골 안에서는 바뀌지 않는다
+      m.goal = null; shown(m, k);                                                  // 골 장면이 끝난 틱
+      n += 1; if (a === last) same += 1; if (a !== own[k - 1] && own[k - 1] !== last) moved += 1;
+      last = a;
+    }
+  }
+  check(new Set(own).size === 4 && same === 0 && moved === 0 && wobble === 0, '400골에서 이어진 같은 축하 0', `같은 것 ${same} · 까닭 없이 바뀐 것 ${moved} · 도중에 바뀐 것 ${wobble} · 골 ${n} · 가짓수 ${new Set(own).size}`);
+}
 await run('special', '앞서 다른 동료가 슛한 뒤, 필살 슛으로 넣은 골의 다시 보기', { device: 'touch', scene: 'special', max: 440 }, (M) => {
   const r = M.A.filter((x) => x.cur === 'replay'), far = Math.max(0, ...r.slice(1).map((b, i) => Math.hypot(b.pos[0] - r[i].pos[0], b.pos[1] - r[i].pos[1], b.pos[2] - r[i].pos[2])));
   check(r.length >= 150 && far <= 1, '다시 보기의 카메라가 튀지 않는다 (한 틱에 1 m 이하)', `가장 큰 걸음 ${far.toFixed(2)} m · ${sec(r.length)}초`);

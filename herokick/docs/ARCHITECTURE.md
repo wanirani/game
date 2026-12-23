@@ -347,7 +347,7 @@ export function elementInfo(element)        // → BALANCE.fx.elements[element] 
 export function statLerp(range, stat)       // range 가 [a,b] 면 a + (b−a)·(stat−1)/9, 숫자면 그대로.  stat 은 1…10
 export function resolveTeam(side)           // 'kor' 또는 CustomLineup → ResolvedTeam (3.3절). 규칙 위반은 Error
 export function resolveKits(home, away)     // ResolvedTeam 둘 → [colors0, colors1]  (색이 비슷하면 원정이 보조색을 입는다)
-export function validateData()              // → { ok, errors: string[], warnings: string[] }
+// validateData() 는 src/data/validate.js 에 있다 (도구만 부른다. 타이틀의 바이트에 넣지 않는다) → { ok, errors: string[], warnings: string[] }
 ```
 
 모양 (데이터 파일 그대로):
@@ -387,7 +387,7 @@ ResolvedTeam  { id, name, short, colors, homePitch|null, custom: bool,
 
 - `short`: 나라 팀은 id 의 대문자(`KOR`), 드림팀은 이름의 앞 세 글자.
 - 드림팀 규칙(GDD 16.1): GK 칸에는 `role === 'GK'` 인 영웅만, 필드 칸에는 필드 영웅 누구나. **칸이 역할을 정한다** — `slots[i].role` 은 칸의 역할이고 영웅의 원래 `role` 과 다를 수 있다. 필살기는 영웅이 원래 가진 것만 쓴다(돌파 기술이 없는 영웅은 어느 칸에서도 없다). 한 팀에 같은 영웅 둘은 안 된다. 양 팀에 같은 영웅이 있는 것은 된다(선수 `id` 로 구분하므로).
-- `resolveKits`: 두 `primary` 의 RGB 거리(0…1 로 정규화한 유클리드 거리 ÷ √3)가 0.16 미만이면 원정 팀의 `primary` 와 `secondary` 를 맞바꾼다. 그래도 0.16 미만이면 원정 `primary` 를 `'#F2F2F2'` 와 `'#20242C'` 중 홈 색에서 먼 쪽으로 한다. 영웅 모델의 옷 색은 바꾸지 않는다 — 팀 구분은 발밑 고리·이름표·화살표의 색이 맡는다.
+- `resolveKits`: 두 `primary` 의 RGB 거리(0…1 로 정규화한 유클리드 거리 ÷ √3)가 `KIT_MIN_DIST`(0.173) 미만이면 원정 팀의 `primary` 와 `secondary` 를 맞바꾼다. 그래도 가까우면 원정 `primary` 를 `'#F2F2F2'` 와 `'#20242C'` 중 홈 색에서 먼 쪽으로 한다. 영웅 모델의 옷 색은 바꾸지 않는다 — 팀 구분은 발밑 고리·이름표·화살표의 색이 맡는다.
 
 ### 3.4 이름 상수 (`src/data/enums.js`)
 
@@ -3701,7 +3701,7 @@ export function isStub(mod)             // → bool.  mod instanceof NullModule 
 | 파일 | 내보낼 이름 |
 |---|---|
 | `index.html` · `css/base.css` · 각 담당의 빈 CSS (`fx2d` `ui` `hud` `touch` `cutin`) | — |
-| `src/data/index.js` | 3.1 · 3.2절의 이름 전부 (`BALANCE` `PITCHES` `PITCH_DEFAULT` `loadData` `dataReady` `listTeams` … `validateData`) |
+| `src/data/index.js` | 3.1 · 3.2절의 이름 전부 (`BALANCE` `PITCHES` `PITCH_DEFAULT` `loadData` `dataReady` `listTeams` …). `validateData` 는 `src/data/validate.js` |
 | `src/data/enums.js` · `validate.js` | 3.4절의 상수 전부 · `validateData` |
 | `src/core/params.js` · `loop.js` · `input.js` · `bus.js` · `save.js` · `rng.js` · `math.js` · `assets.js` · `scenes.js` · `debug.js` | `PARAM_SPEC` `parseParams` `matchIntentFromParams` `withOverrides` `paramsToSearch` · `createLoop` · `createInput` · `createBus` · `createSave` · 11.5절의 여덟 · 11.6절의 열넷 · `createAssets` · `createScenes` · `installDebug` |
 | `src/main.js` · `src/scenes/boot.js` `menu.js` `match.js` | 장면은 `default` |
@@ -3814,7 +3814,7 @@ export function isStub(mod)             // → bool.  mod instanceof NullModule 
 |---|---|---|---|
 | 1 | BRIEF 3장: 데이터를 `teams.js` · `heroes.js` · `specials.js` 로 나눈다 | 실제로 온 `roster.json` 한 파일(팀 8 · 영웅 40 · 필살기 104 · 소환물 14)을 `src/data/index.js` 로만 읽는다 | 3장 |
 | 2 | BRIEF 7장: 경기장 값이 평평하다(`gravity`, `ballFriction` …) | 파일은 `physics` · `hazards` · `look` 으로 묶여 있다. `getPitch()` 가 BRIEF 의 이름을 별칭으로 붙인다 | 3.3절 |
-| 3 | 팀 색이 겹칠 때의 규칙이 어디에도 없다 (ROSTER.md 는 나라 팀끼리 20° 떨어뜨렸을 뿐 — 드림팀은 겹칠 수 있다) | `resolveKits`: 거리 0.16 미만이면 원정의 주 · 보조색을 맞바꾸고, 그래도 가까우면 흰색 · 짙은 회색 중 먼 쪽 | 3.3절 |
+| 3 | 팀 색이 겹칠 때의 규칙이 어디에도 없다 (ROSTER.md 는 나라 팀끼리 20° 떨어뜨렸을 뿐 — 드림팀은 겹칠 수 있다) | `resolveKits`: 거리 0.173 미만이면 원정의 주 · 보조색을 맞바꾸고, 그래도 가까우면 흰색 · 짙은 회색 중 먼 쪽 | 3.3절 |
 | 4 | `roster.json` 의 영웅 `height` | **그림 전용**. 판정은 `BALANCE.player` 의 캡슐 하나를 모두 같이 쓴다 | 4.3절 |
 | 5 | BRIEF 8장: "공용 클립 71개" | 검수 뒤 `assets/clips/index.json` 132줄 = 진짜 123 + 다른 이름 1 + 거울상 8 | 14장 |
 | 6 | GDD 16.3 · `BALANCE.modes.options.quality` 의 주석: 낮음 · 중간 · 높음 · 자동 | `ultra` 를 더한다(데스크톱이 남는 힘을 쓰게). 자동 조절이 올라가서만 닿는다. 검수(20.14절)에서 `balance.js` 에 `fx.particleScale.ultra = 1.0` 과 주석을 더했다 | 3.4 · 17.1절 |
@@ -4231,7 +4231,7 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 거북선 | `gfx/fx/ship.js` · `camera/shots.js` `SHIP_BACK` · `EXTRA_SHOTS.ship` | 배를 시전자의 뒤로 `SHIP_BACK` 만큼 물리고 준비 동작을 제 카메라로 잡는다. 돌진하는 배가 공을 가리면 0.35 로 비친다 |
 | 몸을 뚫은 퍼펙트 슛 | 사건 `shotThrough` → `BALANCE.feel.shotThrough` · `fx/feel.js` · `shotfx.js` `shot_through` · `audio/matchfx.js` `_through()` | 등급표(`feel.classes`, 31줄)의 밖에 있는 조리표다. 정지는 sim 이 `body_block` 으로 건다. 줌이 없고(슛의 줌이 공을 타고 있다) 꼬리 · 길 · 관중의 기대를 끊지 않는다. 글자 '뚫었다!'는 사람 팀의 슛에만 |
 | 서서 뺏기 | `fx/feel.js` `strikeEv` · `feel.audio.stealUnder` | `steal` 의 `how` 가 `strike` 면 `heavy` 의 그림 · 글자 · 흔들림과 `hit_heavy` 소리를 한 번 더 낸다. 규칙의 등급은 그대로다 |
-| 골 장면 — 카메라 | `camera/goalseq.js` `goalWatch` → `goalCeleb` · `feel.goalSeq.watch` · `change` | 골이 먼저다. 플레이어가 보던 쪽 그대로 36 틱에 한 번 다가가 그물 · 공 · 골키퍼를 잡고 1.7초까지 끊지 않는다. 공이 기둥 · 골키퍼에 가릴 때만 26° 안에서 돈다(`clearView`). 그 뒤 화면은 한 번만 바뀐다: 넣은 선수가 이미 화면 안이고 갈 길이 7 m 안이면 48 틱에 걸쳐 옮겨 가고, 아니면 22 틱 동안 겹쳐 넘긴다(`gfx/dissolve.js`). 끊는 화면은 없다 |
+| 골 장면 — 카메라 | `camera/goalseq.js` `goalWatch` → `goalCeleb` · `feel.goalSeq.watch` · `change` | 골이 먼저다. 플레이어가 보던 쪽 그대로 36 틱에 한 번 다가가 그물 · 공 · 골키퍼를 잡고 1.7초까지 끊지 않는다. 공이 기둥 · 골키퍼에 가릴 때만 26° 안에서 돈다(`clearView`). 카메라 앞을 크게 막는 경기장 소품(궁궐의 큰 깃발)은 이 화면 동안만 감춘다(`stage/sight.js` `clearSight`, 다음 화면에서 되돌린다). 그 뒤 화면은 한 번만 바뀐다: 넣은 선수가 이미 화면 안이고 갈 길이 7 m 안이면 48 틱에 걸쳐 옮겨 가고, 아니면 22 틱 동안 겹쳐 넘긴다(`gfx/dissolve.js`). 끊는 화면은 없다 |
 | 골 장면 — 사람 | `gfx/goalplan.js`(자리, 골의 순간에 한 번) · `gfx/goalview.js`(보기 전용 경기) | sim 은 골 단계에 선수의 시계를 멈춘다. 렌더가 선수마다 껍데기를 씌워 축하 동작을 처음부터 흘리고, 무적 깜빡임과 발밑의 고리를 걷고, 상대를 화면 밖으로 내보내고, 동료 둘을 옆 뒤에 세운다. 골키퍼는 1부 내내 골문 앞에 있다가 화면이 넘어갈 때 비킨다. sim 의 값은 고치지 않는다 |
 | 골 장면 — 글자 · 축포 | `ui/hud.js` `_goalSide()` · `match.goal.bannerDelay` · `stage/arena.js` `held` · `fx/index.js` `goalPaper()` | '골!!' 은 공이 그물에 닿을 때(28 틱) 공의 반대쪽에 뜨고, 경기 중의 글자와 슛 막대는 골과 함께 걷힌다. 넣은 선수나 골키퍼가 글자 자리에 서 있으면 위로 올리고(`hud-side-up`), 그래도 넣은 선수와 겹치면 옆으로 화면 폭의 8% 까지 비킨다(`_goalNudge()` — 카메라가 다 다가선 자리에서 그가 보일 곳 `goalPlan.seen` 으로 잰다). 글자는 세 겹이다: 팀 색(`litColor()` 가 남색 · 보라처럼 어두운 색만 밝힌다) → 먹 테두리 → 크림색 바깥 테(`css/hud.css` 의 `::before`). 바닥과 닿는 것은 바깥 테뿐이라 모래 위의 노랑도 읽힌다. '경기 종료' 도 같은 테를 쓴다. 슛의 충격 고리 · 불꽃은 느린 화면을 타지 않고 `goalSeq.clearSec`(0.25초) 안에 사라진다(`hurry()`). 축포 · 색종이 · 전광판은 화면이 넣은 선수에게 넘어갈 때 시작한다. 그의 뒤로도 팀색 색종이가 내린다 |
 | 골 장면 — 다시 보기 | `gfx/replay.js` · `feel.replay.one` | 겹쳐 들어와 각도 하나로 킥부터 그물까지 2.8초. 카메라는 이 골을 만든 선수의 뒤에서 떠난다: 찬 골이면 `mark.kickBy`, 필살 골이면 `mark.spBy` (앞서 슛한 다른 선수의 자리에서 떠나면 놓는 순간 튄다). 서는 자리는 멎은 공이 골키퍼 · 기둥에 가리지 않는 쪽(`restWeight`). 이름표와 발밑의 고리는 걷는다. 적힌 빠르기는 찬 순간의 값이다. 나갈 때도 겹쳐 넘긴다. 골든골로 끝나면 '경기 종료' 와 이긴 팀이 뜨고, 끝난 화면에는 터치 단추가 없다 |

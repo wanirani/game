@@ -13,6 +13,7 @@ export const SHAPE = Object.freeze({ dot: 0, star: 1, ring: 2, shard: 3 });
 
 // 플립북 칸(aFlip.y ≥ 0): vFlip = (수명 0–1, 칸 번호 + 돌림). 칸 그림의 밝기(검은 바탕) 또는 알파가 모양이고 점 크기는 uFlipSize 배.
 //   점이 커서 땅이 아래쪽을 반듯하게 자르므로 깊이만 지름 0.6 배 카메라 쪽으로 당긴다. 칸이 없으면(−1) 지금과 똑같다
+// uNear(먼지 못만 1): 화면에서 크게 보이는 덩이(big)는 옅어지고, 렌즈 바로 앞이면 사라진다 (낮은 필살 카메라 앞에 멈춘 달 먼지가 화면 아래 셋째를 덮었다). 빛 · 불꽃은 그대로
 const VERT = `
 attribute float aSize;
 attribute float aAlpha;
@@ -34,7 +35,6 @@ void main() {
     vec4 cz = projectionMatrix * vec4(mv.xy, mv.z + min(aSize * k * 0.6, -mv.z * 0.5), 1.0);
     gl_Position.z = cz.z / cz.w * gl_Position.w;
   }
-  // 먼지: 화면에서 크게 보이는 덩이는 옅어지고, 렌즈 바로 앞이면 사라진다 (낮은 필살 카메라 앞에 멈춘 달 먼지가 화면 아래 셋째를 덮었다). 빛 · 불꽃은 그대로
   float big = aSize * k / max(0.2, -mv.z);
   float near = mix(1.0, mix(1.0, 0.4, smoothstep(0.15, 0.26, big)) * mix(1.0, smoothstep(1.0, 3.5, -mv.z), smoothstep(0.1, 0.2, big)), uNear);
   vColor = vec4(aColor, aAlpha * near);

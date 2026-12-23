@@ -64,7 +64,8 @@ export default async function settings(ui, params = {}) {
     const now = {};                     // 줄 이름 → 지금 값 (설명을 고르는 데 쓴다)
     let bar = null;
     let descEl = null;
-    const describe = (key) => { if (descEl) descEl.textContent = key ? descOf(key, now[key], keyDevice(ctx)) : ''; };
+    let said = null;                    // 지금 설명하는 줄. 장치가 바뀌면(패드를 집거나 화면을 만지면) 그 줄을 다시 적는다
+    const describe = (key) => { said = key; if (descEl) descEl.textContent = key ? descOf(key, now[key], keyDevice(ctx)) : ''; };
     const row = (key, label, value, options, save) => {
       now[key] = value;
       return {
@@ -118,6 +119,7 @@ export default async function settings(ui, params = {}) {
           index: tab,
           hint: t('set.turnTab'),
           onStrip: () => describe(null),
+          onDevice: () => describe(said),
           onTab: (i, dir, onStrip) => {
             tab = i;
             showTab(i);

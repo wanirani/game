@@ -424,12 +424,14 @@ function onceThen(o, view, clip, next, nextMode, at = 0) {
   return set(o, clip, 'state');
 }
 
-/** 넣은 선수의 축하 번호(0–3). sim 이 고른 것을 따르되, 한 경기에서 바로 앞 골과 같으면 다음 것으로 넘긴다 (보기 전용 — sim 의 값은 그대로다) */
+/** 넣은 선수의 축하 번호(0–3). sim 이 고른 것을 따르되, 한 경기에서 바로 앞 골과 같으면 다음 것으로 넘긴다 (보기 전용 — sim 의 값은 그대로다).
+ *  골 장면은 골마다 새 껍데기(Object.create(match), gfx/goalview.js)로 그리므로, 껍데기가 함께 물려받는 rng 를 그 경기의 이름으로 쓴다 */
 const partyOf = new WeakMap();
 function partyAt(match, i) {
-  let m = match && partyOf.get(match);
-  if (!match) return i;
-  if (!m) partyOf.set(match, m = { goal: null, at: -1 });
+  if (!match || !match.goal) return i;
+  const key = match.rng || match;
+  let m = partyOf.get(key);
+  if (!m) partyOf.set(key, m = { goal: null, at: -1 });
   if (m.goal !== match.goal) { m.goal = match.goal; m.at = i === m.at ? (i + 1) % CELEBRATE.length : i; }
   return m.at;
 }
