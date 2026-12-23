@@ -460,4 +460,16 @@ A save written while a sequence's last step already leaves the area keeps the pl
 **15.9 The two tools.** `chapter4_beats.mjs --out <dir> --cut 1`: the whole route of chapter 2 in the real page (118 actions, about 100 s), each row: ran, seconds, flags, next objective, page errors, real or by hand; a save after every row, `--from <row>` goes on from it; `--stray all` the ways off the route. The fights are felled, the bride's fight is told by hand (the bot plays it: `chapter2_play.mjs`).
 `chapter4_states.mjs --saves <dir>/saves`: the app hidden inside six decisive rows at three moments, loaded, next objective; seven saves of the four shapes; a queen's save after a bride's in one page. Run it after every change of `storyhost.js`, `chapter.js`, `lights.js` or the order of steps in `p2_events.js`.
 
-**Not built:** `host.cans.playAs` and `.armour` are false (the swap of the hunter is round 5); the real mirror pictures.
+**Not built:** `host.cans.armour` is false (the played Sera: 15.10); the real mirror pictures.
+
+### 15.10 Who is played — `src/v2/game/duo.js` (`sc.duo`, `sc.heroId`; SERA-SWAP, round 5)
+
+The rules' half is `src/v2/play/heroes.js` (PLAY_API 19); this is the scene's. No place of the scene says `'kael'` for "the hero" any more: it asks `sc.heroId` (`'kael' | 'sera'`) or `sc.duo.kit` (`.whip .bell .guard .weapon .grip`).
+
+- **Switches** (`storyhost.js`): `PLAY_SERA` → `host.cans.playAs` (the chapel, what the story asks with `can:playAs`), `PLAY_BRIDE` → `host.cans['playAs.bride']` (the bind; the story does not ask: the rules bind only with `new Sim(..., { bind: true })`, so without it `play.bossBind` never comes). In the address: `v2play=0` the cut version, `v2play=chapel` the chapel alone, `v2play=bride`, `v2play=1` both.
+- **Where**: tonight's convent only, while `candles_lit` is not set, and only if her body and `w_lantern_staff` are loaded (`duo.can(area)`). A save that says `state.hero = 'sera'` anywhere else, or with the switch off, begins with him; her lines of the objective become his (`sera_candles` → `kael_candles`, `sera_last` → `face_bride`).
+- **`duo.play(id, done)`** = the step `playAs`. The SAME Sim goes on (`sim.setHero`): the dead stay dead, candles, health, silver, bottles are one. Veil 0.4 s (0.16 to black, the change, 0.24 back), the camera is cut under it (`dir.part()`), 1.2 s nothing hurts whoever took over. `-> false`: nothing to do (she is asked for and she is it), the story goes on by itself.
+- **The other one** is a person: `people.join(...)` puts him at the west door (`p.duo`), shown while he is not played; her own person is hidden while she is. She does not leave the chapel by the west door and stands up in the chapel after a fall. After the seventh candle he takes over at (5890, 1140).
+- **The bind**: no veil. `sim.swapHero('sera', gate)`; he is drawn at `sim.duo.away` inside the thorns (`nightfx.js _held`), the camera keeps 0.4 of him. The rules end it (`heroSwap` → `duo.swapped(to)`): second light or a fall. A second bind after a fall comes without the story.
+- **White cloth**: `cast.js CLOTH[asset id] = [darker, folds]` → `drawOpts().wh, .fold` → `charr.js uWh`: only near-white texels, the side away from the light is darker. Everybody else 0.3, 0 (the picture as before).
+- **Talks**: `dir.aside(p)` hides people far behind somebody's close picture; Sera, standing left of whom she speaks to, turns a quarter to the room.

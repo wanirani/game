@@ -310,3 +310,9 @@ Everything here appears only in a game of piece 2 (`pieceOf() >= 2`; the model k
 - **The ending card** of `r2`: `TEXT.endings.r2`; with two rings heard a third one is drawn inside.
 - **「장면 고르기」** has two pages, 「서막 ~ 3장」 and 「4장」 (the story's own chapter names). `scenes2.json` + `scenes2.webp` beside the first two files, made by `title_scenes.mjs build|shoot --chapter 2` and `title_scenes.py <dir> --chapter2`, rows from the sheet's `screens.scenes`. A card opens when its `after` stands in `story.done` of one of the three places. The save cards carry the picture of the last scene reached.
 - **Proof:** `node tools/v2/screens_check.mjs --only node2,p2` (saves of `tools/v2/fixtures/saves_p2/`).
+
+### 11.3 While Sera is played (SERA-SWAP, round 5)
+
+- `state.pad.bell.none` is true: the bell's place is grey and still answers a press (`play.noBell` → the story says why). `skill` is her lantern (`mode: 'call'`, rest 9 s, no price); the moon of the gauge stays full.
+- **Phone lying down** (`title/pages.js`): with a game to go on with the first page is the card and two by two rows (54–56 css px, before 41); 「설정」 stands in two columns (56 css px, before 33–36). The unfolded Fold is unchanged.
+- **Map** (`mapview.js`): a place's name never lies on another: under its place, else to the side, else over it.

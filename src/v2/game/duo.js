@@ -1,4 +1,4 @@
-// v2g duo — WHO IS PLAYED, as the scene sees it (PIECE 2, SERA-SWAP; docs/v2/ENGINE_API.md 15.11, docs/v2/PIECE2.md 6, 7.3). The rules have their own half of it: src/v2/play/heroes.js (the kits, sim.setHero, sim.swapHero).
+// v2g duo — WHO IS PLAYED, as the scene sees it (PIECE 2, SERA-SWAP; docs/v2/ENGINE_API.md 15.10, docs/v2/PIECE2.md 6, 7.3). The rules have their own half of it: src/v2/play/heroes.js (the kits, sim.setHero, sim.swapHero).
 //   sc.duo.id        'kael' | 'sera': whose body the pad moves. Every place of the scene that used to say 'kael' asks here (sc.heroId is the same word)
 //   play(id, done)   the story's step playAs: a black veil of VEIL s, under it the other body stands up, done() goes to the story while the veil falls. -> false = nothing to do (done is not called)
 //   can(area)        may she be played here at all? (storyhost.js cans.playAs; tonight's convent only; her body and her staff are loaded)
@@ -11,7 +11,7 @@ const HE = 'kael', SHE = 'sera', AREA = 'convent_now', VEIL = 0.4, DARK = 0.16, 
 /** the west door of the chapel: where he stands, how near she comes, where she stands up after a fall; where he takes over (three steps into the room: whoever comes in by the door has to come to him first) */
 const DOOR = { x: 5752, z: 1150 }, WALL = 5800, RISE = { x: 6420, z: 1130 }, BACK = { x: 5890, z: 1140, face: [-1, 0] };
 /** where she comes in when he is bound: the door of the mirror room, the wall across from it */
-const GATES = [{ x: 10275, z: 1080 }, { x: 11050, z: 1080 }];
+const GATES = [{ x: 10330, z: 1080 }, { x: 11030, z: 1080 }];
 const HIS = { sera_candles: 'kael_candles', sera_last: 'face_bride' };
 const ROW = { id: HE, model: HE, x: DOOR.x, z: DOOR.z, face: [-1, 0], talk: null, solid: false };
 
@@ -79,7 +79,7 @@ export class Duo {
   }
   /** the rules changed the hero by themselves (sim.swapHero: into the bind; the second light and a fall of hers: out of it) */
   swapped(to) {
-    if (to === this.id || !this._wear(to)) return; const sc = this.sc, S = sc.sim, h = S.hero, A = S.duo.away, p = sc.people.byId(HE); sc.host.st.state.hero = to; if (to === HE && S.br.held === 0 && S.br.bindN < 2) this._goal(); h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc.heroA.dx = h.dirX; sc.heroA.dz = h.dirZ; this.calm = GRACE; sc._makeFxHandles();
+    if (to === this.id || !this._wear(to)) return; const sc = this.sc, S = sc.sim, h = S.hero, A = S.duo.away, p = sc.people.byId(HE); sc.host.st.state.hero = to; if (to === HE) this._goal(); else if (A.on && sc.host.st.state.objective === 'face_bride') { sc.host.st.state.objective = 'sera_last'; sc.host.objective = sc.host.st.objectiveText?.() ?? sc.host.objective; } h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc.heroA.dx = h.dirX; sc.heroA.dz = h.dirZ; this.calm = GRACE; sc._makeFxHandles();
     if (p && p.duo) { const on = to === SHE && A.on, q = on ? A : DOOR; p.x = q.x; p.z = q.z; p.y = on ? A.y : 0; p.put = on; p.turns = !on; const c = p.a3.asset.clips; p.clip = on ? (c.stun ? 'stun' : c.idle_combat ? 'idle_combat' : 'idle') : c.look_around ? 'look_around' : 'idle'; if (on) { p.a3.dx = p.hx = A.dirX; p.a3.dz = p.hz = A.dirZ; } p.a3.anim.play(p.clip, { fade: 0, restart: true }); }
   }
   /** after the rules' tick: he holds the door */

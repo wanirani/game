@@ -97,7 +97,7 @@ export const P2_OBJECTIVES = {
   kael_candles: { id: 'kael_candles', text: '등불대에서 초를 켠다' },
   to_door: { id: 'to_door', text: '거울 방 문 앞으로 간다' },
   wake_stilled: { id: 'wake_stilled', text: '멈춘 식탁 앞에서 종을 친다' },
-  prop_again: { id: 'prop_again', text: '그 밤에 돌로 다시 받친다' },
+  prop_again: { id: 'prop_again', text: '그 밤의 덧문을 돌로 다시 받친다' },
   face_bride: { id: 'face_bride', text: '엘제베트와 맞선다' },
   light_mirrors: { id: 'light_mirrors', text: '등불로 거울 넷을 비춘다' },
   sera_last: { id: 'sera_last', text: '세라 — 등불을 두 번 비춘다' },

@@ -50,7 +50,7 @@ import { NightFx } from './nightfx.js';   // PIECE 2 (MAGIC): the bride, the mai
 import { Breakables } from './breakables.js';   // BREAK: jars, crates, barrels, their pieces and what drops out of them (docs/v2/ENGINE_API.md 13)
 import { Crossing } from './crossing.js';   // CROSSING: the bell crossing as a staged moment — ring, passage, reveal (docs/v2/ENGINE_API.md 12.3)
 import { Ambience } from './ambience.js';   // AMBIENCE: the bed of each night, sounds of places, steps of the others, how far forward the music stands (docs/v2/SOUND_FEEL.md 20)
-import { Duo } from './duo.js';   // PIECE 2 (SERA-SWAP): who is played (docs/v2/ENGINE_API.md 15.11)
+import { Duo } from './duo.js';   // PIECE 2 (SERA-SWAP): who is played (docs/v2/ENGINE_API.md 15.10)
 import { Chapter } from './chapter.js';   // CHAPTER: the last rest spot, the queen's flight · chase · return, the ending card (docs/v2/ENGINE_API.md 12.4)
 const WAKE_NEAR = 200;   // px: a sleeping enemy this close (in sight, on his level) sets off its group's wake trigger (see _sync)
 const SKY_CAP = 96;   // rows of the 512-row sky canvas above the painted picture: its top row melting into the area's sky.top (see _sky)
@@ -1276,6 +1276,7 @@ export default class V2Game extends Scene {
     c.leadX += ((R.leadX ?? 0) * c.face - c.leadX) * k; c.leadZ += ((R.leadZ ?? 0) - c.leadZ) * k;
     if (c.zf == null) c.zf = R.zFollow; c.zf += (R.zFollow - c.zf) * k;
     let tx = h.x + c.leadX, tz = 130 + (h.z - 130) * c.zf + c.leadZ;
+    { const A = this.sim.duo.away; if (A.on) { tx += (A.x - tx) * 0.4; tz += (A.z - tz) * 0.25; } }   // PIECE 2 (the bind): he whom the thorns hold stays in the picture while she is played
     if (R.lookMin !== undefined) tx = clamp(tx, R.lookMin, R.lookMax ?? 1e5);   // a small room: not only the eye stays inside (minX, maxX), what it looks at does too - else it turns after him and shows the black outside the wall
     c.ck += ((R.center?.k ?? 0) - c.ck) * k;
     if (c.ck > 0.001) { const C = R.center ?? c.lastCenter; if (C) { c.lastCenter = C; tx += (C.x - tx) * c.ck; tz += (C.z - tz) * c.ck; } }
