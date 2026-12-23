@@ -1428,11 +1428,16 @@ export default class V2Game extends Scene {
     this.c3.drawn = drawn; this.c3.culled = culled;
   }
   _sky(b) {
-    const S = this.W.sky, e = this.eye, R = 9000, hw = R * Math.tan(S.span / 2), yb = e[1] + R * Math.tan(S.bottom), hh = hw * 2 * (940 * S.crop) / 2520 * (512 / (512 - SKY_CAP)), P = this.P12;   // the picture keeps its size; the cap rows stand above it
+    const S = this.W.sky, e = this.eye, R = 4000, hw = R * Math.tan(S.span / 2), yb = e[1] + R * Math.tan(S.bottom), hh = hw * 2 * (940 * S.crop) / 2520 * (512 / (512 - SKY_CAP)), P = this.P12;   // the picture keeps its size; the cap rows stand above it
     for (let i = -1; i <= 1; i++) {
       const x0 = e[0] + (i * 2 - 1) * hw, x1 = x0 + 2 * hw, z = e[2] + R;
       P[0] = x0; P[1] = yb; P[2] = z; P[3] = x1; P[4] = yb; P[5] = z; P[6] = x1; P[7] = yb + hh; P[8] = z; P[9] = x0; P[10] = yb + hh; P[11] = z;
       b.quad(P, i ? 1 : 0, 0.002, i ? 0 : 1, 0.998, 1, 1, 1, 1, 1, 0, 0, 0);
+    }
+    for (let i = -1; i <= 1; i += 2) {   // (VERIFY1) a talk's camera that looks along the road saw the end of the three pictures: a black block with a ruler-straight edge. The picture turns the corner and goes on (R 9000 -> 4000: the corner stood behind the far plane; round the eye the size makes no other difference)
+      const x = e[0] + i * 3 * hw, z0 = e[2] + R, z1 = z0 - 3.2 * hw;
+      P[0] = x; P[1] = yb; P[2] = z0; P[3] = x; P[4] = yb; P[5] = z1; P[6] = x; P[7] = yb + hh; P[8] = z1; P[9] = x; P[10] = yb + hh; P[11] = z0;
+      b.quad(P, i > 0 ? 0 : 1, 0.002, i > 0 ? 1 : 0, 0.998, 1, 1, 1, 1, 1, 0, 0, 0);
     }
   }
   _flat(x, y, z, rx, rz) { const P = this.P12; P[0] = x - rx; P[1] = y; P[2] = z - rz; P[3] = x + rx; P[4] = y; P[5] = z - rz; P[6] = x + rx; P[7] = y; P[8] = z + rz; P[9] = x - rx; P[10] = y; P[11] = z + rz; return P; }
