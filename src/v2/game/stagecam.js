@@ -225,6 +225,7 @@ export class StageCam {
     const sc = this.sc, h = sc.sim.hero; this.mode === 'back' && (this.N.on = this.N.on);
     this.mode = 'talk'; this.knee = false; this.cast.length = 0; this.S = null; this.L = null; this.nCut = 0; this.sinceTwo = 0; this.gone = 0; this.free = false; this.lines = 0;
     for (const id of this._castOf(d)) { const b = this._body(id); if (b) this.cast.push(b); }
+    this.said = this.cast.some((b) => b.k === 'hero');
     // he who is spoken to by a person belongs to it although he says nothing
     if (!this.cast.some((b) => b.k === 'hero') && this.cast.some((b) => b.k !== 'hero')) { const b = this._body(HERO); if (b && this.cast.some((q) => q !== b && this._dist(q, b) < 340)) this.cast.push(b); }
     const t = sc.people.talking; if (t && !this.cast.some((b) => b.p === t)) { const b = this._body(t.id); if (b) this.cast.push(b); }
@@ -237,9 +238,9 @@ export class StageCam {
   /** two people talk side by side, not one behind the other: when he stands south of her (the way he comes to everyone) he steps to her side under the cut */
   _marks(h) {
     const sc = this.sc, st = this.host.st; if (this.cast.length < 2 || h.dead || !h.onGround || this.host.walk || this.host.inputLock || this.host.moves.length) return;
-    let P = null, bd = 230; const me = this.cast.find((b) => b.k === 'hero'); if (!me) return;
+    let P = null, bd = this.said ? 470 : 230; const me = this.cast.find((b) => b.k === 'hero'); if (!me) return;
     for (const b of this.cast) if (b.k === 'person') { const q = this._dist(b, me); if (q < bd) { bd = q; P = b; } }
-    if (!P || Math.abs(P.y - h.y) > 14) return;
+    if (!P || Math.abs(P.y - h.y) > (this.said ? 96 : 14)) return;   // (he who has lines in the scene steps up to the others - up the church stairs as well, when there is a way on foot)
     const dx = h.x - P.x, dz = h.z - P.z, l = Math.sqrt(dx * dx + dz * dz) || 1; if (l > 84 && l < 135 && Math.abs(dz) / l < 0.62 && this._between(P, h.x, h.z) < 20) return;   // he stands well
     let best = 1e9, bx = 0, bz = 0; const face = P.p.turns ? 0 : 1, fx = P.a3.dx, fz = P.a3.dz;
     for (const sg of [-1, 1]) for (const a of [0, -18, 18, -34, 34]) for (const r of [104, 92, 118]) {
@@ -247,7 +248,7 @@ export class StageCam {
       if (m < best && this._stand(h, x, z, P)) { const q = m + this._between(P, x, z); if (q < best) { best = q; bx = x; bz = z; } }
     }
     if (best > 1e8) return;
-    h.x = bx; h.z = bz; h.vx = 0; h.vz = 0; const gy = groundAt(sc.W, bx, bz, h.y + 30); if (Number.isFinite(gy)) h.y = gy;
+    h.x = bx; h.z = bz; h.vx = 0; h.vz = 0; const gy = groundAt(sc.W, bx, bz, P.y + 30); if (Number.isFinite(gy)) h.y = gy;
     h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc._whipReset = true; if (h.safe) { h.safe.x = h.x; h.safe.y = h.y; h.safe.z = h.z; } this._pos(me, h);
     this.moved = true;
   }
@@ -258,12 +259,12 @@ export class StageCam {
     return c;
   }
   _stand(h, x, z, P) {
-    const sc = this.sc, W = sc.W, gy = groundAt(W, x, z, h.y + 24); if (!Number.isFinite(gy) || Math.abs(gy - h.y) > 10) return false;
+    const sc = this.sc, W = sc.W, gy = groundAt(W, x, z, P.y + 24); if (!Number.isFinite(gy) || Math.abs(gy - P.y) > 10) return false;
     const B = W.boxes, R = 20; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.solid && !b.walk && x > b.x0 - R && x < b.x1 + R && z > b.z0 - R && z < b.z1 + R && gy + 60 > b.y0 && gy + 12 < b.y1) return false; }
-    const n = 8; for (let k = 1; k < n; k++) { const qx = h.x + (x - h.x) * k / n, qz = h.z + (z - h.z) * k / n, g = groundAt(W, qx, qz, h.y + 24); if (!Number.isFinite(g) || Math.abs(g - h.y) > 24) return false; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.solid && !b.walk && !b.actor && qx > b.x0 - 4 && qx < b.x1 + 4 && qz > b.z0 - 4 && qz < b.z1 + 4 && gy + 60 > b.y0 && gy + 12 < b.y1) return false; } }
+    const n = Math.max(6, Math.ceil(Math.hypot(x - h.x, z - h.z) / 14)); let gp = h.y; for (let k = 1; k < n; k++) { const qx = h.x + (x - h.x) * k / n, qz = h.z + (z - h.z) * k / n, g = groundAt(W, qx, qz, gp + 24); if (!Number.isFinite(g) || Math.abs(g - gp) > 24) return false; gp = g; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.solid && !b.walk && !b.actor && qx > b.x0 - 4 && qx < b.x1 + 4 && qz > b.z0 - 4 && qz < b.z1 + 4 && g + 60 > b.y0 && g + 12 < b.y1) return false; } }
     for (const q of sc.people.list) if (q.on && q !== P.p && (q.x - x) ** 2 + (q.z - z) ** 2 < 3600) return false;
     for (const q of sc.area.exits ?? []) if (x > q.x0 - 40 && x < q.x1 + 40 && z > q.z0 - 40 && z < q.z1 + 40) return false;
-    for (const t of sc.area.triggers ?? []) { const a = x >= t.x0 && x < t.x1 && z >= t.z0 && z < t.z1, b = h.x >= t.x0 && h.x < t.x1 && h.z >= t.z0 && h.z < t.z1; if (a !== b) return false; }
+    for (const t of sc.area.triggers ?? []) { if (sc.fired?.has(t.id)) continue; const a = x >= t.x0 && x < t.x1 && z >= t.z0 && z < t.z1, b = h.x >= t.x0 && h.x < t.x1 && h.z >= t.z0 && h.z < t.z1; if (a !== b) return false; }
     return true;
   }
   // ───────── bodies: who looks where, hands, a nod ─────────
@@ -307,13 +308,14 @@ export class StageCam {
   }
   /** search a place for the picture `kind`; when there is none, the next best kind; when there is none at all the picture that is up stays */
   _cut(kind) {
-    const order = kind === 'two' ? ['two', 'over', 'close', 'side'] : kind === 'over' ? ['over', 'close', 'near', 'two', 'side'] : kind === 'close' ? ['close', 'over', 'near', 'two', 'side'] : kind === 'near' ? ['near', 'close', 'side'] : kind === 'side' ? ['side', 'close', 'near', 'two'] : ['wide', 'side', 'close'];
+    const order = kind === 'two' ? ['two', 'over', 'close', 'side'] : kind === 'over' ? (this.kind === 'close' ? ['over', 'near', 'close', 'two', 'side'] : ['over', 'close', 'near', 'two', 'side']) : kind === 'close' ? ['close', 'over', 'near', 'two', 'side'] : kind === 'near' ? ['near', 'close', 'side'] : kind === 'side' ? ['side', 'close', 'near', 'two'] : ['wide', 'side', 'close'];
     this._geom(); let got = '';
     for (const k of order) if (this._search(k)) { got = k; break; }
     const S = this.S ?? this.cast[0] ?? null;
     if (this.log.length < 3000) this.log.push([this.sc.area?.id ?? '', this.d?.who ?? '', this.len, kind, got || 'play', String(this.d?.text ?? '').slice(0, 18)]);
     if (!got) { if (!this.free) { this.free = false; } return; }
-    const E = this.E, T = this.T; for (let i = 0; i < 11; i++) E[i] = T[i];
+    const E = this.E, T = this.T; if (this.free && this.mode === 'talk' && this.at === S && Math.abs(T[0] - E[0]) + Math.abs(T[2] - E[2]) < 40 && Math.abs(T[3] - E[3]) + Math.abs(T[5] - E[5]) < 0.12) { this.cutT = Math.max(this.cutT, 1); return; }   // (the same place again: the picture goes on)
+    for (let i = 0; i < 11; i++) E[i] = T[i];
     this.kind = got; this.free = true; this.cut = true; this.cutT = 0; this.shotT = 0; this.nCut++; this.sinceTwo = got === 'two' ? 0 : this.sinceTwo + 1; this.drift[0] = this.drift[1] = 0; this.at = S; this.ax = S ? S.x : 0; this.az = S ? S.z : 0;
   }
   _geom() {

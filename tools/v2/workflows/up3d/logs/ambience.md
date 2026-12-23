@@ -4,3 +4,4 @@
 - 01:54 sound_bed_check: files 13/13 (seams), states 12/12 (dialogue, pause, fight, bell, crossing, hidden tab, leaving), areas: numbers in the report. Average pass 0.1-0.2 ms, eight a second
 - 02:00 step events levelled: all grounds within about 3 dB of stone; sound_check --quick passes; fx_sound_link passes
 - 02:10 bed files fetched one a pass (20 at once held a frame 20-45 ms on this loaded machine); states 12/12 again; peak now taken after the limiter
+- 02:16 game_check alloc: standing +243 B a frame over the shell, fight +17780 (limits 12288 / 32768)

@@ -82,7 +82,7 @@ function paintSheet(c, w, h, era, m, o) {
   };
   // ploughed fields by the village, reeds along the water, a rose of the winds
   for (const [fx, fy, a] of [[-62, 62, 0.1], [30, 72, -0.12], [-20, 92, 0.05]]) { const [x, y] = P(fx, fy); for (let i = 0; i < 6; i++) line([[x - q * 0.5 + i * q * 0.06, y + i * q * 0.09], [x + q * 0.5 + i * q * 0.06, y + i * q * 0.09 + a * q]], 0.5, K.soft); }
-  for (let i = 0; i < 15; i++) { const u = (i + R() * 0.6) / 15 * 5.6, k = Math.floor(u), f = u - k, a = river[k], b = river[k + 1], up = i % 2 ? -1 : 1, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f + up * q * 0.34; for (const d of [-0.07, 0, 0.07]) line([[x, y], [x + d * q, y - q * (0.17 - Math.abs(d))]], 0.5, K.soft); }
+  for (let i = 0; i < 15; i++) { const u = (i + R() * 0.6) / 15 * 5.6, k = Math.floor(u), f = u - k, a = river[k], b = river[k + 1], up = i % 2 ? -1 : 1, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f + up * q * 0.34; for (const d of [-0.16, -0.07, 0.03, 0.13]) line([[x + d * q * 0.3, y], [x + d * q * 0.55, y - q * 0.13], [x + d * q, y - q * (0.27 - Math.abs(d) * 0.5)]], 0.5, K.soft); }
   { const x = o.m + q * 0.95, y = h - o.m - q * 0.95, r = q * 0.62; c.beginPath(); c.arc(x, y, r * 0.72, 0, TAU); c.lineWidth = lw * 0.6; c.strokeStyle = K.soft; c.stroke();
     for (let i = 0; i < 8; i++) { const t = i / 8 * TAU - Math.PI / 2, l = i % 2 ? 0.66 : i ? 1 : 1.2, n = t + Math.PI / 2, wd = r * 0.13, ex = x + Math.cos(t) * r * l, ey = y + Math.sin(t) * r * l; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(t) * wd + Math.cos(n) * wd, y + Math.sin(t) * wd + Math.sin(n) * wd); c.lineTo(ex, ey); c.closePath(); c.fillStyle = i ? K.soft : K.here; c.fill(); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(t) * wd - Math.cos(n) * wd, y + Math.sin(t) * wd - Math.sin(n) * wd); c.lineTo(ex, ey); c.closePath(); c.fillStyle = paper; c.fill(); c.lineWidth = lw * 0.5; c.strokeStyle = K.ink; c.stroke(); } }
   for (const [x, y, s] of [[-66, -92, 0.62], [-32, -112, 0.8], [8, -106, 0.7], [48, -120, 0.92], [92, -108, 0.74], [132, -92, 0.6], [290, -72, 0.7], [312, -44, 0.56], [286, 44, 0.6], [310, 64, 0.72], [-78, 34, 0.5], [170, -118, 0.52], [272, -148, 0.5], [306, -132, 0.66]]) hill(...P(x, y), q * s);
@@ -114,7 +114,7 @@ function paintSheet(c, w, h, era, m, o) {
     line([[x - s * 0.62, y - s * 0.46], [x - s * 0.24, y - s * 1.02], [x + s * 0.34, y - s * 1.02], [x + s * 0.62, y - s * 0.46]], 1, K.ink, true, now ? '#7c4a2c' : '#b5745a');
     c.fillStyle = f ? (now ? '#d8501c' : '#e8b64a') : K.ink; c.fillRect(x - s * 0.13, y - s * 0.36, s * 0.24, s * 0.22);
   };
-  const smoke = (x, y, s) => { c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + s * 0.4, y - s * 0.4, x - s * 0.3, y - s * 0.8, x + s * 0.2, y - s * 1.3); c.lineWidth = lw * (now ? 2.6 : 1); c.strokeStyle = now ? 'rgba(40,20,12,0.42)' : K.soft; c.stroke(); };
+  const smoke = (x, y, s) => { c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + s * 0.4, y - s * 0.4, x - s * 0.3, y - s * 0.8, x + s * 0.2, y - s * 1.3); c.lineWidth = lw * (now ? 1.7 : 1); c.strokeStyle = now ? 'rgba(40,20,12,0.36)' : K.soft; c.stroke(); };
   const cross = (x, y, s) => { line([[x, y], [x, y - s]], 1, K.ink); line([[x - s * 0.3, y - s * 0.66], [x + s * 0.3, y - s * 0.66]], 1, K.ink); };
   const stone = (x, y, s) => { c.beginPath(); c.moveTo(x - s * 0.34, y); c.lineTo(x - s * 0.34, y - s * 0.56); c.quadraticCurveTo(x, y - s * 1.12, x + s * 0.34, y - s * 0.56); c.lineTo(x + s * 0.34, y); c.closePath(); c.fillStyle = now ? '#b9a07a' : '#dcd6cc'; c.fill(); c.lineWidth = lw; c.strokeStyle = K.ink; c.stroke(); };
   const ART = {
@@ -156,12 +156,12 @@ function paintSheet(c, w, h, era, m, o) {
     const [x, y] = P(p.x, p.y), been = !p.far && p[era];
     c.globalAlpha = 0.9; g = c.createRadialGradient(x, y, q * 0.4, x, y, q * 1.25); g.addColorStop(0, paper); g.addColorStop(1, now ? 'rgba(207,174,118,0)' : 'rgba(239,229,203,0)'); c.fillStyle = g; c.fillRect(x - q * 1.3, y - q * 1.3, q * 2.6, q * 2.6);   // the pen lifts round a place: nothing runs through it
     c.globalAlpha = been ? 1 : p.far ? K.far : K.no; ART[p.art]?.(x, y); c.globalAlpha = 1;
-    let ly = y + q * 0.62 + o.tN * 0.62; label(p.name, x, ly, o.tN, been ? K.ink : K.soft); ly += o.tN * 0.62 + o.tS * 0.66;
+    let ly = Math.min(y + q * 0.62 + o.tN * 0.62, h - o.m * 1.05 - o.tN * 0.62 - o.tS * 1.2); label(p.name, x, ly, o.tN, been ? K.ink : K.soft); ly += o.tN * 0.62 + o.tS * 0.66;
     const st = p.id === here && p.id === goal ? T.here + ' · ' + T.goal : p.id === here ? T.here : p.id === goal ? T.goal : p.far ? T.far : '';
     if (st) label(st, x, ly, o.tS, p.id === here ? K.here : p.id === goal ? K.goal : K.soft, 700, FONTS.body);
   }
   if (T.reach) {   // the words run along the ring, letter by letter
-    const str = T.reach, r = m.rings[0], X = r * sx + o.tS * 0.95, Y = r * sy + o.tS * 0.95; let a = Math.max(-1.12, -Math.asin(Math.min(1, (E[1] - o.m - o.tS * 1.6) / Y))); c.font = `700 ${o.tS}px ${FONTS.title}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const str = T.reach, r = m.rings[0], X = r * sx + o.tS * 0.95, Y = r * sy + o.tS * 0.95; let a = Math.max(h < w ? -1.35 : -1.12, -Math.asin(Math.min(1, (E[1] - o.m * 0.9 - o.tS * 0.75) / Y))); c.font = `700 ${o.tS}px ${FONTS.title}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     for (const ch of str) { const cw = c.measureText(ch).width * 1.12, ds = Math.hypot(X * Math.sin(a), Y * Math.cos(a)); a += cw * 0.5 / ds; c.save(); c.translate(E[0] + X * Math.cos(a), E[1] + Y * Math.sin(a)); c.rotate(Math.atan2(Y * Math.cos(a), -X * Math.sin(a))); c.lineWidth = o.tS * 0.34; c.strokeStyle = K.halo; c.strokeText(ch, 0, 0); c.fillStyle = K.goal; c.fillText(ch, 0, 0); c.restore(); a += cw * 0.5 / ds; }
   }
   // what flies over the valley: bats tonight, birds in 1697
@@ -176,8 +176,7 @@ function paintSheet(c, w, h, era, m, o) {
   if (!now) {   // the ruled border of 1697, a small knot in each corner
     const a = o.m * 0.52, b = o.m * 0.72; c.lineWidth = 1.5; c.strokeStyle = K.ink; c.strokeRect(a, a, w - a * 2, h - a * 2); c.lineWidth = 0.7; c.strokeRect(b, b, w - b * 2, h - b * 2);
     for (const [x, y] of [[a, a], [w - a, a], [a, h - a], [w - a, h - a]]) { c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillStyle = '#efe5cb'; c.fillRect(-4, -4, 8, 8); c.lineWidth = 1.2; c.strokeRect(-4, -4, 8, 8); c.restore(); }
-  } else {   // tonight: wax fell on it, the rim is burnt, one corner was bled on
-    for (const [x, y, r] of [[w * 0.045, h * 0.62, q * 0.2], [w * 0.075, h * 0.67, q * 0.11], [w * 0.05, h * 0.71, q * 0.07]]) { c.save(); c.shadowColor = 'rgba(40,20,6,0.6)'; c.shadowBlur = 4 * o.s; c.shadowOffsetY = 1.5 * o.s; g = c.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r); g.addColorStop(0, '#fffaf0'); g.addColorStop(0.6, '#eadcb8'); g.addColorStop(1, '#b89a62'); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r, r * 0.86, 0.4, 0, TAU); c.fill(); c.restore(); }
+  } else {   // tonight: the rim is burnt, one corner was bled on
     for (let i = 0; i < 9; i++) { const x = w * 0.93 + J(q * 0.9), y = h * 0.66 + J(q * 1.1), r = q * (0.03 + R() * 0.11); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = 'rgba(96,12,12,0.5)'; c.fill(); }
     for (let k = 0; k < 3; k++) { outline(); c.lineWidth = [26, 13, 5][k] * o.s; c.strokeStyle = ['rgba(40,20,6,0.2)', 'rgba(26,12,4,0.32)', 'rgba(10,5,2,0.6)'][k]; c.stroke(); }
   }
@@ -201,7 +200,7 @@ export function createMapView(env) {
   const L = env.hud.layout, px = env.hud.px, tsz = env.hud.tsz, rd = Math.round;
   const S = { open: false, o: null, m: null, side: 0, epoch: -1, rev: -1, vw: 0, vh: 0, sel: -1, why: '', page: 0, last: null };   // side: 0 tonight · 1 that night
   const A = new Float64Array(8), T0 = 0, OUT = 1, ARM = 2, TURN = 3, SHAKE = 4, KEY = 5, WHY = 6; const G = { B: 56 };
-  const deskP = pc(), headP = pc(), closeP = pc(), colP = pc(), pinP = pc(), starP = pc(), glowP = pc(), bellP = { awake: pc(), asleep: pc(), post: pc() }, side = [pc(), pc()];
+  const deskP = pc(), headP = pc(), closeP = pc(), colP = pc(), pinP = pc(), starP = pc(), glowP = pc(), flameP = pc(), bellP = { awake: pc(), asleep: pc(), post: pc() }, side = [pc(), pc()];
   let rows = [], tabs = [], back = null, lettersIn = false, D = { on: false, id: -1 }, bakeMs = 0;
   function pc() { return { c: null, w: 0, h: 0, ok: false }; }
   const model = () => (env.model ? env.model() : null), TX = () => model()?.T ?? {};
@@ -257,9 +256,16 @@ export function createMapView(env) {
   function diamond(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r * 1.25); c.lineTo(x + r, y); c.lineTo(x, y + r * 1.25); c.lineTo(x - r, y); c.closePath(); const g = c.createLinearGradient(0, y - r, 0, y + r); g.addColorStop(0, '#fff4cf'); g.addColorStop(1, '#c98f2e'); c.fillStyle = g; c.fill(); c.lineWidth = Math.max(1, r * 0.2); c.strokeStyle = 'rgba(40,20,4,0.9)'; c.stroke(); c.beginPath(); c.moveTo(x, y - r * 0.7); c.lineTo(x + r * 0.5, y); c.lineTo(x, y + r * 0.7); c.lineTo(x - r * 0.5, y); c.closePath(); c.lineWidth = 0.8; c.strokeStyle = 'rgba(255,255,255,0.75)'; c.stroke(); }
   function bakeMarks() {
     const r = G.mr = Math.max(px(17), 13 / L.css), s = L.s; for (const k in bellP) { const c = cv(bellP[k], r * 2.4, r * 2.4, s); paintBell(c, r * 1.2, r * 1.2, r, k); }
-    { const w = r * 1.5, h = r * 2.2, c = cv(pinP, w, h, s), x = w / 2, y = w * 0.46, q = w * 0.38, g = c.createRadialGradient(x - q * 0.3, y - q * 0.4, q * 0.1, x, y, q * 1.2); g.addColorStop(0, '#ff8a92'); g.addColorStop(0.5, '#c41f34'); g.addColorStop(1, '#5c0a16');   // where he is: a pin of red wax
-      c.save(); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 4 * s; c.shadowOffsetY = 2 * s; c.beginPath(); c.moveTo(x, h - 3); c.quadraticCurveTo(x - q * 0.2, y + q * 1.7, x - q * 0.9, y + q * 0.45); c.arc(x, y, q, Math.PI * 0.86, Math.PI * 2.14); c.quadraticCurveTo(x + q * 0.2, y + q * 1.7, x, h - 3); c.closePath(); c.fillStyle = g; c.fill(); c.restore(); c.lineWidth = 1.4; c.strokeStyle = '#ffdfe2'; c.stroke();
-      c.beginPath(); c.moveTo(x - q * 0.42, y - q * 0.36); c.lineTo(x, y + q * 0.44); c.lineTo(x + q * 0.42, y - q * 0.36); c.lineWidth = q * 0.24; c.strokeStyle = '#fff0f0'; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); }
+    { const w = r * 2, h = r * 2.6, c = cv(pinP, w, h, s), x = w / 2, by = h - r * 0.42, cw = r * 0.27, ct = by - r * 1.05;   // where he is: his candle, standing on the sheet in a small brass dish (the flame is drawn live)
+      c.save(); c.fillStyle = 'rgba(20,8,2,0.45)'; c.filter = 'none'; c.beginPath(); c.ellipse(x + r * 0.1, by + r * 0.14, r * 0.8, r * 0.25, 0, 0, TAU); c.fill(); c.restore();
+      const br = c.createLinearGradient(x - r * 0.7, 0, x + r * 0.7, 0); br.addColorStop(0, '#6d4312'); br.addColorStop(0.3, '#f3cf7d'); br.addColorStop(0.55, '#b27a28'); br.addColorStop(1, '#4b2b0a');
+      c.beginPath(); c.ellipse(x, by, r * 0.7, r * 0.24, 0, 0, TAU); c.fillStyle = br; c.fill(); c.lineWidth = 1.1; c.strokeStyle = '#3a1f08'; c.stroke(); c.beginPath(); c.ellipse(x, by - r * 0.05, r * 0.5, r * 0.14, 0, 0, TAU); c.fillStyle = 'rgba(40,20,4,0.55)'; c.fill();
+      const wx = c.createLinearGradient(x - cw, 0, x + cw, 0); wx.addColorStop(0, '#c99a72'); wx.addColorStop(0.35, '#fff4dc'); wx.addColorStop(0.7, '#e9cfa2'); wx.addColorStop(1, '#8a5c38');
+      c.beginPath(); c.moveTo(x - cw, ct + r * 0.06); c.lineTo(x - cw, by - r * 0.04); c.quadraticCurveTo(x, by + r * 0.1, x + cw, by - r * 0.04); c.lineTo(x + cw, ct); c.quadraticCurveTo(x, ct + r * 0.14, x - cw, ct + r * 0.06); c.closePath(); c.fillStyle = wx; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(58,28,8,0.85)'; c.stroke();
+      c.beginPath(); c.moveTo(x + cw * 0.35, ct + r * 0.06); c.lineTo(x + cw * 0.3, ct + r * 0.5); c.quadraticCurveTo(x + cw * 0.62, ct + r * 0.66, x + cw * 0.86, ct + r * 0.46); c.lineTo(x + cw, ct); c.closePath(); c.fillStyle = 'rgba(255,248,226,0.85)'; c.fill();
+      c.beginPath(); c.moveTo(x, ct + r * 0.06); c.lineTo(x + r * 0.02, ct - r * 0.14); c.lineWidth = 1.6; c.strokeStyle = '#2a1408'; c.stroke(); pinP.top = h - (ct - r * 0.08); }
+    { const w = r * 0.7, h = r * 1.15, c = cv(flameP, w, h, s), x = w / 2, g = c.createLinearGradient(0, h, 0, 0); g.addColorStop(0, '#ff9a2e'); g.addColorStop(0.35, '#ffe08a'); g.addColorStop(0.7, '#ffc04a'); g.addColorStop(1, 'rgba(255,120,30,0.55)');
+      c.beginPath(); c.moveTo(x, 1); c.bezierCurveTo(x + w * 0.1, h * 0.36, x + w * 0.42, h * 0.5, x + w * 0.34, h * 0.8); c.quadraticCurveTo(x + w * 0.2, h - 1, x, h - 1); c.quadraticCurveTo(x - w * 0.2, h - 1, x - w * 0.34, h * 0.8); c.bezierCurveTo(x - w * 0.42, h * 0.5, x - w * 0.1, h * 0.36, x, 1); c.closePath(); c.fillStyle = g; c.fill(); c.beginPath(); c.ellipse(x, h * 0.74, w * 0.15, h * 0.18, 0, 0, TAU); c.fillStyle = 'rgba(255,255,240,0.95)'; c.fill(); }
     { const w = r * 1.5, c = cv(starP, w, w * 1.2, s); diamond(c, w / 2, w * 0.6, w * 0.34); }
     { const c = cv(glowP, 64, 64, 1), g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,196,96,0.9)'); g.addColorStop(0.4, 'rgba(255,150,50,0.4)'); g.addColorStop(1, 'rgba(255,120,30,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
     // where the live marks stand on the sheet: the bell over its place, the pin at its left, the gold mark at its right
@@ -369,7 +375,7 @@ export function createMapView(env) {
           if (j === S.sel) { ctx.beginPath(); ctx.arc(x, y, G.mr * 1.22 + Math.sin(t * 6) * 1.5, 0, TAU); ctx.lineWidth = 2.4; ctx.strokeStyle = '#fff2c8'; ctx.stroke(); }
         }
         if (G.star && (S.m.goal.era === 'past') === !!S.side) { const u = (t * 0.7) % 1, x = G.sx + G.star.x, y = sy + G.star.y; ctx.globalAlpha = a * ma * (1 - u) * 0.8; ctx.beginPath(); ctx.arc(x, y, G.mr * (0.5 + u * 0.9), 0, TAU); ctx.lineWidth = 1.8; ctx.strokeStyle = '#c98f2e'; ctx.stroke(); ctx.globalAlpha = a * ma; ctx.drawImage(starP.c, x - starP.w / 2, y - starP.h / 2, starP.w, starP.h); }
-        if (G.pin && (S.m.era === 'past') === !!S.side) { const x = G.sx + G.pin.x, y = sy + G.pin.y - Math.abs(Math.sin(t * 2.6)) * px(4); ctx.globalAlpha = a * ma; ctx.drawImage(pinP.c, x - pinP.w / 2, y - pinP.h, pinP.w, pinP.h); }
+        if (G.pin && (S.m.era === 'past') === !!S.side) { const x = G.sx + G.pin.x, y = sy + G.pin.y, f = Math.sin(t * 11) * 0.05 + Math.sin(t * 23.7) * 0.04, fw = flameP.w * (1 - f), fh = flameP.h * (1 + f * 1.6), fy = y - pinP.top, gw = G.mr * (6.4 + f * 6); ctx.globalAlpha = a * ma * 0.8; ctx.drawImage(glowP.c, x - gw / 2, fy - gw / 2, gw, gw); ctx.globalAlpha = a * ma; ctx.drawImage(pinP.c, x - pinP.w / 2, y - pinP.h, pinP.w, pinP.h); ctx.drawImage(flameP.c, x - fw / 2 + Math.sin(t * 5) * 0.6, fy - fh, fw, fh); }
       }
       ctx.globalAlpha = 1;
     },
@@ -379,6 +385,6 @@ export function createMapView(env) {
       return { kind: 'map', t: A[T0], frame: { x: G.x0, y: G.y0, w: G.w, h: G.h }, close: { x: G.cx, y: G.cy, w: G.cw, h: G.cw }, sheet: { x: G.sx, y: G.sy, w: G.sw, h: G.sh }, column: { x: G.lx, y: G.ly, w: G.colW, h: G.lh }, side: era(), turning: A[TURN] > 0, tabs: tabs.map((q) => ({ ...q })), sel: S.sel, why: S.why, hint: hintNow(), page: S.page, letters: m.letters.map((l) => l.id), lettersIn, back: back ? { ...back } : null,
         rows: rows.map((r) => ({ ...r, state: m.bells[r.i].state, go: m.bells[r.i].go })), marks: G.marks.map((k) => ({ id: k.b.id, x: G.sx + k.x, y: G.sy + k.y, r: G.mr })), pin: G.pin && m.era === era() ? { x: G.sx + G.pin.x, y: G.sy + G.pin.y } : null, goal: m.goal ? { ...m.goal, x: G.star ? G.sx + G.star.x : null, y: G.star ? G.sy + G.star.y : null } : null, places: m.places.map((p) => ({ id: p.id, far: p.far, now: p.now, past: p.past })), here: m.here, at: m.at, era: m.era, bakeMs, last: S.last, B: G.B };
     },
-    release() { free(); for (const p of [closeP, pinP, starP, glowP, bellP.awake, bellP.asleep, bellP.post]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } S.open = false; },
+    release() { free(); for (const p of [closeP, pinP, starP, glowP, flameP, bellP.awake, bellP.asleep, bellP.post]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } S.open = false; },
   };
 }
