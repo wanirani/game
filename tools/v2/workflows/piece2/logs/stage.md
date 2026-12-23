@@ -8,3 +8,4 @@
 13:45 --stray: 8 of 9 ways whole, 0 failed, 0 page errors (ev4_door_wood runs inside one tick, the tool cannot see it: its goal came); every film skipped at each tenth: 17 films, 9/9 each, nobody left seated or locked
 13:55 the bride no longer walks out of her own film and talk (stagecam pin(), after the rules' update; chapter 2 only): bride_ages + her line looked at in the real fight; pictures by hand for the chapter's first talk, Agnes's call, the maid's end; the smith's first word 2.08 -> 0.0 s; lessons thorn/candle/stilled close with the deed
 14:00 who knelt at her place and is sent elsewhere stands there (Sera at the bell: left_ch1 row, both chapters); the case film no longer cuts his arm at the lens; supper / stilled_table laid over each other: same frame, picture 1 and 2 match; phone2 run started
+14:05 stage_check ch. 2 phone2: 115 pages, 110 with a body, 110 a third or taller, 0 outside, 0 under the box, 1 covered, 0 page errors; owner sheet made
