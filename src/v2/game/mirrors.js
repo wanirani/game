@@ -8,7 +8,7 @@ import { areaDef } from './area.js';
 
 const CW = 192, CH = 336, PER = 5, TW = 1024, TH = 512, VIEW = 620, FACE = 'elsebeth';   // a cell of the canvas · cells · the canvas · half of the stretch a glass shows (px of the world) · the bust's file name
 const DOOR = /door|gate|grille|leaves/i, BARE = /doorframe/i;
-const NIGHT = { now: { wall: ['#1d2636', '#2b3850'], floor: ['#33405a', '#222c40'], lip: '#6d7fa3', glow: 'rgba(120,160,230,', wood: '#3a3440' }, past: { wall: ['#6a4526', '#b57a3e'], floor: ['#e0ae6a', '#7d5230'], lip: '#ffdca0', glow: 'rgba(255,190,96,', wood: '#6b4022' } };
+const NIGHT = { now: { wall: ['#1d2636', '#2b3850'], floor: ['#33405a', '#222c40'], clay: ['#3b2d33', '#241c24'], lip: '#6d7fa3', glow: 'rgba(120,160,230,', wood: '#3a3440' }, past: { wall: ['#6a4526', '#b57a3e'], floor: ['#e0ae6a', '#7d5230'], clay: ['#b86a3c', '#5c2f1b'], lip: '#ffdca0', glow: 'rgba(255,190,96,', wood: '#6b4022' } };
 const P = new Float64Array(12), Q = new Float64Array(5), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
 export class Mirrors {
@@ -41,8 +41,9 @@ export class Mirrors {
     x.fillStyle = '#020306'; x.fillRect(0, HZ, CW, CH - HZ); const run = []; for (let i = 0, on = false; i <= 64; i++) { const h = i < 64 && holds(o.x - VIEW * 1.02 + (i + 0.5) / 64 * VIEW * 2.04), s = px(o.x - VIEW * 1.02 + i / 64 * VIEW * 2.04); if (h && !on) run.push([s, CW]); if (!h && on) run[run.length - 1][1] = s; on = h; }
     for (const [a, b] of run) {
       x.save(); x.beginPath(); x.moveTo(a, HZ); x.lineTo(b, HZ); const jag = (s, dir) => { for (let k = 1; k <= 8; k++) x.lineTo(spread(s, k / 8) + (s > 2 && s < CW - 2 ? dir * ((k * 7) % 5) * 1.6 : dir * 40), FY(k / 8)); }, back = (s, dir) => { for (let k = 8; k >= 1; k--) x.lineTo(spread(s, k / 8) + (s > 2 && s < CW - 2 ? dir * ((k * 7) % 5) * 1.6 : dir * 40), FY(k / 8)); }; jag(b, 1); back(a, -1); x.closePath(); x.clip();
-      x.fillStyle = ink(N.floor[0], N.floor[1], HZ, CH); x.fillRect(0, HZ, CW, CH - HZ);
-      x.fillStyle = 'rgba(0,0,0,.24)'; for (let j = 0; j < 6; j++) { const k0 = (j / 6) ** 1.5, k1 = ((j + 1) / 6) ** 1.5; for (let i = -9; i < 9; i += 1) if ((i + j) & 1) { const s0 = CW / 2 + i * 13, s1 = s0 + 13; x.beginPath(); x.moveTo(spread(s0, k0), FY(k0)); x.lineTo(spread(s1, k0), FY(k0)); x.lineTo(spread(s1, k1), FY(k1)); x.lineTo(spread(s0, k1), FY(k1)); x.fill(); } }
+      const clay = (fl.find((p) => p.walk !== false && o.x >= p.x && o.x <= p.x + p.w) ?? fl.find((p) => p.walk !== false))?.mat === 'quarry', F = clay ? N.clay : N.floor;   // VERIFY2: the corridor's own floor is red clay tile - a yellow chequer in the glass was another house, nobody could tell that it is the same place
+      x.fillStyle = ink(F[0], F[1], HZ, CH); x.fillRect(0, HZ, CW, CH - HZ);
+      x.fillStyle = clay ? 'rgba(0,0,0,.12)' : 'rgba(0,0,0,.24)'; for (let j = 0; j < 6; j++) { const k0 = (j / 6) ** 1.5, k1 = ((j + 1) / 6) ** 1.5; for (let i = -9; i < 9; i += 1) if ((i + j) & 1) { const s0 = CW / 2 + i * 13, s1 = s0 + 13; x.beginPath(); x.moveTo(spread(s0, k0), FY(k0)); x.lineTo(spread(s1, k0), FY(k0)); x.lineTo(spread(s1, k1), FY(k1)); x.lineTo(spread(s0, k1), FY(k1)); x.fill(); } }
       x.restore(); x.strokeStyle = N.lip; x.lineWidth = 2.6; for (const [s, d] of [[a, -1], [b, 1]]) if (s > 2 && s < CW - 2) { x.beginPath(); x.moveTo(s, HZ); for (let k = 1; k <= 8; k++) x.lineTo(spread(s, k / 8) + d * ((k * 7) % 5) * 1.6, FY(k / 8)); x.stroke(); }
     }
     x.fillStyle = 'rgba(0,0,0,.4)'; x.fillRect(0, HZ - 3, CW, 4);
@@ -61,8 +62,8 @@ export class Mirrors {
   /** a face without a bust: a pale oval, hair, two shut eyes; nobody one could name */
   _pale(x) {
     let g = x.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#121a28'); g.addColorStop(1, '#26334a'); x.fillStyle = g; x.fillRect(0, 0, CW, CH);
-    const e = (a, b, c, d, col) => { x.fillStyle = col; x.beginPath(); x.ellipse(a, b, c, d, 0, 0, 7); x.fill(); }; x.filter = 'blur(5px)'; e(96, 150, 50, 74, '#3a2b2e'); e(96, 262, 82, 92, '#4b2230'); e(96, 205, 17, 40, '#a9a6b4'); e(96, 146, 33, 45, '#c9c4ce'); x.filter = 'blur(2.4px)'; e(96, 108, 38, 18, '#33262a');
-    x.strokeStyle = 'rgba(52,40,54,.9)'; x.lineWidth = 2.4; for (const s of [-1, 1]) { x.beginPath(); x.arc(96 + s * 13, 141, 7, 0.4, 2.7); x.stroke(); } e(96, 169, 7, 2.6, '#8d4450'); x.filter = 'none';
+    const e = (a, b, c, d, col) => { x.fillStyle = col; x.beginPath(); x.ellipse(a, b, c, d, 0, 0, 7); x.fill(); }; x.filter = 'blur(9px)'; e(96, 150, 50, 74, '#2c2329'); e(96, 262, 82, 92, '#3a2029'); e(96, 205, 15, 38, '#5f606f'); e(96, 146, 31, 44, '#868593'); x.filter = 'blur(5px)'; e(96, 106, 38, 20, '#2a2127');
+    x.filter = 'blur(1.6px)'; x.strokeStyle = 'rgba(40,32,46,.75)'; x.lineWidth = 2.6; for (const s of [-1, 1]) { x.beginPath(); x.arc(96 + s * 13, 141, 7, 0.4, 2.7); x.stroke(); } e(96, 169, 7, 2.6, '#5e3a47'); x.filter = 'none';
   }
   _bust(cell, me) {
     const im = new Image(); im.onload = () => { if (me !== this.run || !this.cv) return; const x = this._cell(cell); let g = x.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#0d131f'); g.addColorStop(1, '#1f2b40'); x.fillStyle = g; x.fillRect(0, 0, CW, CH); const s = Math.max(CW / im.width, CH * 0.74 / im.height), w = im.width * s, h = im.height * s; x.filter = 'saturate(.5) brightness(.8)'; x.drawImage(im, (CW - w) / 2, CH - h, w, h); x.filter = 'none'; x.fillStyle = 'rgba(70,100,160,.22)'; x.fillRect(0, 0, CW, CH); this._rim(x); x.restore(); this._up(); };
