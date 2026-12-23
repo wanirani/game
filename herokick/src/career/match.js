@@ -15,7 +15,7 @@ import { venueName } from '../data/career/venues.js';
 import '../data/playerdef.js';                    // 공용 필살기 표와 골키퍼의 색을 data/index.js 에 건다 (경기 앞의 화면도 같은 색을 쓴다)
 import { DIFFICULTIES } from '../data/enums.js';
 import { hash } from './rng.js';
-import { clamp, teamBars } from './attrs.js';
+import { clamp, teamBars, playerBars } from './attrs.js';
 import { clone, _addXp, _grant, levelCap } from './growth.js';
 import { countsOf, ratingOf, contribOf } from './rating.js';
 import { SLOT_ROLES, MY_SLOT, mySquad, squadOf, teamOvr } from './gen.js';
@@ -57,7 +57,7 @@ export function oppSquad(state, clubId) {
 
 /** 난이도 · 길이 · 편의 선택지를 바꾼다. 모르는 값은 버린다 */
 export function setOption(state, key, value) {
-  const ok = { difficulty: [-1, 0, 1], lengthMul: CB.opts.lengths, lock: [true, false], autoAp: [true, false], stopNews: [true, false] }[key];
+  const ok = { difficulty: [-1, 0, 1], lengthMul: CB.opts.lengths, lock: [true, false], autoAp: [true, false] }[key];
   if (!ok || !ok.includes(value)) return state;
   const s = clone(state);
   s.opts[key] = value;
@@ -66,7 +66,7 @@ export function setOption(state, key, value) {
 
 function sideOf(clubId, lineup) {
   const c = getClub(clubId);
-  return { id: clubId, name: `${c.city} ${c.nick}`, short: c.short, colors: { primary: c.colors[0], secondary: c.colors[1], accent: c.colors[1] }, lineup, captain: null };
+  return { id: clubId, name: `${c.city} ${c.nick}`, short: c.nick, colors: { primary: c.colors[0], secondary: c.colors[1], accent: c.colors[1] }, lineup, captain: null };
 }
 
 /** 경기 전 화면의 값. 시즌이 끝났으면 null */
@@ -81,7 +81,7 @@ export function preview(state) {
     season: state.season.n, round: f.round, home: f.home, rival: f.rival, opp: f.opp, half, ai: aiOf(state), pitch: CB.venue.pitch, crowd: crowdAt(state, f.round),
     venue: venueName(state.club.tier, getClub(f.home ? state.club.id : f.opp)),
     ranks: state.season.round ? [rankOf(state, state.club.id), rankOf(state, f.opp)] : [lastRank(state, state.club.id), lastRank(state, f.opp)],
-    squads: [mine, opp], mySlot: MY_SLOT[state.me.role], bars: [teamBars(mine), teamBars(opp)], ovr: [Math.round(teamOvr(mine)), Math.round(teamOvr(opp))],
+    squads: [mine, opp], mySlot: MY_SLOT[state.me.role], bars: [teamBars(mine), teamBars(opp)], mine: playerBars(mine[MY_SLOT[state.me.role]]), ovr: [Math.round(teamOvr(mine)), Math.round(teamOvr(opp))],
     missions: offerMissions().map((id) => ({ ...missionInfo(id, state.me.role, half), hard: isHard(id), reward: { xp: Math.round(CB.xp.mission * T.xf), coin: Math.round(missionPay(id) * state.club.wage) } })),
     pick: state.season.missions.pick,
   };
@@ -96,7 +96,7 @@ export function setMission(state, i) {
 
 /**
  * 킥오프: tries 를 올린 새 state 와 경기 의도. opts = { device, cutin, autoSwitch, ball, intro, controlScheme } (설정에서 온 값, 없으면 뺀다)
- * config.lineup 에는 선수 정의 객체가 들어 있다 (S-1). options.mySlot 은 S-11 이 들어온 뒤 withSlot = true 로 켠다.
+ * config.lineup 에는 선수 정의 객체가 들어 있다 (S-1). options.mySlot = 내 선수의 칸: 킥오프를 내 선수로 시작한다. 조종을 붙들어 두는 lockSlot(S-11)은 CA2 의 일이다.
  */
 export function kickoff(state, opts = {}) {
   const f = currentFixture(state);
@@ -104,10 +104,9 @@ export function kickoff(state, opts = {}) {
   const s = clone(state);
   s.season.tries += 1;
   const p = preview(s);
-  const options = { hazards: false, golden: false, intro: opts.intro !== false };
+  const options = { hazards: false, golden: false, intro: opts.intro !== false, mySlot: p.mySlot };
   if (opts.cutin) options.cutin = opts.cutin;
   if (opts.autoSwitch) options.autoSwitch = opts.autoSwitch;
-  if (opts.withSlot) { options.mySlot = p.mySlot; if (s.opts.lock) options.lockSlot = p.mySlot; }
   const config = {
     home: sideOf(s.club.id, p.squads[0]), away: sideOf(f.opp, p.squads[1]), pitch: p.pitch, halfSeconds: p.half, difficulty: [p.ai, p.ai],
     seed: hash(s.seed, s.season.n, f.round, s.season.tries), humans: [{ team: 0, device: opts.device || 'kb' }], mode: MODE, options,
@@ -263,6 +262,9 @@ function finish(s, report, { firstWin = false, hadCap = false }) {
   if (report.xp.capped && !hadCap && !report.forfeit) note('cap');
   const run = s.season.results.slice(-CB.opts.lossAdvice);
   if (!s.season.advised && s.opts.difficulty > -1 && run.length === CB.opts.lossAdvice && run.every((x) => x[0] === 'L')) { s.season.advised = true; note('easier'); }
+  const W = CB.opts.winAdvice;
+  const good = s.season.results.slice(-W.run);
+  if (!s.season.advisedUp && s.opts.difficulty < 1 && good.length === W.run && good.every((x) => { const [a, b] = x.slice(1).split('-').map(Number); return x[0] === 'W' && a - b >= W.by; })) { s.season.advisedUp = true; note('harder'); }
   if (seasonOver(s)) { _closeSeason(s); report.ended = true; }
   s.season.missions.match = offerMissions();
   return { ok: true, state: s, report };

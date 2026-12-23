@@ -1,0 +1,44 @@
+{
+ "id": "xiang_yu",
+ "design": {
+  "job_id": "ddd37315-0418-4498-8be5-80681fa111f8",
+  "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view, both feet inside the frame. Keep the face, thick eyebrows, short rough beard, topknot, giant broad build, armour design, colours of the armour and the red cloth, lion-face buckle, pose with open empty hands, plain flat light grey background and framing exactly. Change only this: (1) all armour skirt panels are shorter and end at mid-thigh, a full hand width above the knees, level all the way round, the side panels exactly as short as the front panel and the back exactly as short as the front; the yellow cloth tails between the legs are completely removed, only the plain light grey background is visible between the two legs, and the red trousers are visible from mid-thigh down to the knees; (2) the boots are light chestnut-brown leather and the shin guards are mid-grey steel, clearly mid-value, not dark; the steel of the armour and forearm guards is a clear mid-tone grey; (3) the yellow sash is wrapped flat, its ends are tucked in, nothing hangs; (4) no hairpin, only the small flat steel hairpiece around the topknot; the sideburns and the hair at the temples are combed back smooth without loose strands. Soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading, about 7 heads tall. Nothing darker than dark grey and no pure white. Hands empty. No cape, no hanging cloth or straps, no weapon, no text, no letters, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "sheet": {
+  "job_id": "b934dce4-a2bc-4753-8fe8-e0f15ab29f1b",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. In both profile views the near arm is seen hanging straight down beside the body, not reaching forwards or backwards. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: huge towering Chinese warlord in his late twenties with thick eyebrows, fierce wide eyes and a short rough beard, dark brown-black hair combed back smooth into one small compact topknot held by a small flat steel hairpiece, no hairpin, no loose strands, giant broad build, a high red cloth collar with a cream inner collar, a chest armour of clear mid-tone grey steel, clearly mid-value and not dark, with thin bronze edges and two plain steel straps over the shoulders, two broad layered mid-tone grey steel shoulder guards sitting flat on the shoulders and the outer upper arms, their upper edge clearly below the chin, ending well above the elbows, bright dark-red cloth sleeves fitted to the arm, the sleeves clearly separated from the sides of the body with an open gap under each arm up to the armpit, mid-tone grey steel forearm guards, broad steel waist armour with a bronze lion-face buckle, a flat wrapped imperial yellow sash with tucked ends, short armour skirt panels of mid-tone grey steel scales with bright yellow borders, wide deep red trousers gathered below the knee, mid-tone grey steel shin guards, light chestnut-brown leather boots, big bare hands. The armour skirt ends at mid-thigh, a full hand width above the knees, level all the way round, equally short at the front, the sides and the back, split at the front centre and at the back centre so that both knees and both legs are fully visible and apart in every view, only the plain background is visible between the two legs. On the back the armour is one plain mid-tone grey steel back plate with thin bronze edges, the yellow sash runs round once with no knot and no ends, below it the same short scale panels with yellow borders, exactly as short as at the front, the topknot is one small compact bun, no emblem on the back, no cape, no weapon, no quiver, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/xiang_yu/upload/xiang_yu_front.png",
+    "tools/pipeline/.work/xiang_yu/upload/xiang_yu_left.png",
+    "tools/pipeline/.work/xiang_yu/upload/xiang_yu_back.png",
+    "tools/pipeline/.work/xiang_yu/upload/xiang_yu_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 3
+}

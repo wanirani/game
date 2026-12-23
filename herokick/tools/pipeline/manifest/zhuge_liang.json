@@ -1,0 +1,45 @@
+{
+ "id": "zhuge_liang",
+ "design": {
+  "job_id": null,
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: tall slim calm Chinese scholar-strategist with clear thoughtful eyes and a short tidy black beard, small neat folded scholar cap on a topknot, white tunic ending at mid-thigh with black collar trim, a white crane-feather pattern along the hem and narrow wrist-length sleeves, imperial yellow sash, light grey trousers tucked into black cloth boots, empty hands, legs clearly separated, no cape, no long skirt, no hanging sleeves. Any armor skirt, robe or coat ends above the knees and is split at the front centre so both legs are fully visible and apart. Colour values: every dark material stays clearly readable as a mid-tone colour, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 0,
+  "promptFrom": "prompts.json design_front (meta.json 에 prompt 가 없어 틀을 채움)"
+ },
+ "sheet": {
+  "job_id": "02312cf4-93c2-46f8-ad66-acb8868b9f3f",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. In both profile views the near arm is seen hanging straight down beside the body, not reaching forwards or backwards. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: tall slim calm Chinese scholar-strategist in his forties with clear thoughtful eyes, a thin moustache and a short tidy pointed dark brown-black chin beard, dark brown-black hair combed up smooth, no loose hair at the ears, a small neat upright folded slate-blue scholar cap with vertical folds and a thin gold band, a warm cream-white cloth tunic with a slate-grey crossed collar band running from the neck to the waist over a cream inner collar, pale grey crane-feather pattern lying flat on the cloth along the hem and on the shoulders, the short shoulder caps lie completely flat and close on the upper arms and do not stick out, narrow long cream sleeves that follow the arm and close at the wrists with bright imperial yellow cuffs, the sleeves clearly separated from the sides of the body with an open gap under each arm up to the armpit, a wide flat imperial yellow sash with one small round white jade button and no hanging ends, light grey full-length trousers, mid-grey soft cloth knee-high boots, clearly mid-value, bare hands. The tunic ends at mid-thigh, a full hand width above the knees, level all the way round, equally short at the front, the sides and the back, split at the front centre and at the back centre so that both knees and both legs are fully visible and apart in every view, only the plain background is visible between the two legs. On the back the cream tunic is one plain smooth cloth with the slate-grey collar band at the neck and the same narrow pale grey feather band along the short hem, the yellow sash runs round once with no knot and no ends, the cap is plain at the back with no ribbons and no tails, no emblem on the back, no cape, no weapon, no fan, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/zhuge_liang/upload/zhuge_liang_front.png",
+    "tools/pipeline/.work/zhuge_liang/upload/zhuge_liang_left.png",
+    "tools/pipeline/.work/zhuge_liang/upload/zhuge_liang_back.png",
+    "tools/pipeline/.work/zhuge_liang/upload/zhuge_liang_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 1.5
+}

@@ -1,0 +1,64 @@
+{
+ "id": "khufu",
+ "design": {
+  "job_id": "f99c0a7b-3832-402c-8a7f-c89281687434",
+  "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME man exactly: same broad stone-steady face, same gold brow band with the small cobra ornament, same gold and turquoise collar necklace, same sandstone-ochre sleeveless tunic with the two bright orange vertical bands and the bright orange border, same wide orange sash with the big square gold buckle, same gold arm bands and wrist bands, same full tan leather gloves, same loose cream trousers, same tan boots with gold shin plates, same wide symmetrical pose with both arms far away from the body and open empty hands, same hand-painted style, same framing, same plain flat light grey background. Change only this: (1) the headcloth is a smooth rounded royal cream-white linen headdress of an ancient Egyptian pharaoh with fine even folds, it covers all the hair, sits a little fuller and rounder over the crown and beside the temples, and closes flat at the nape behind the neck, NO knot, NO bundle, NO cloth ends beside the neck, nothing on the shoulders, both sides of the neck are free; (2) the beard is a short narrow straight braided ceremonial chin beard with one thin gold band, it does not touch the necklace, the rest of the chin and cheeks is clean-shaven; (3) the tunic is SHORTER: its hem ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, the split at the front centre stays open from the sash down to the hem so both thighs in the cream trousers are visible, nothing is visible behind or between the legs, only the plain light grey background between the two legs. Bright orange, warm sandstone and cream, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, no hanging cloth, no text, no letters, no border, no extra views.",
+  "credits": 1.5
+ },
+ "sheet": {
+  "job_id": "52dfad90-6735-4020-9b5c-eb847e75be86",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a very wide clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image, face, chest, hips and both feet pointing straight at the camera; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, a clear gap between the arms and the torso, legs apart; in the two side views the near arm hangs straight down exactly beside the hip in line with the body, it does not reach forward and does not reach backward. Identical costume, colours and proportions in all four views, the figures never overlap or touch, no hand reaches into the column of the neighbour, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: massive heavy barrel-chested broad-shouldered ancient Egyptian pharaoh about fifty years old with bronze skin and a broad stone-steady face, cream-white linen royal headcloth with fine even folds that is one smooth rounded cap ending at the shoulders line with a straight lower edge, without any knot and without cloth ends, gold brow band with a small gold cobra ornament, short narrow braided chin beard with one gold band that stays free of the necklace, wide flat gold and turquoise collar necklace, sandstone-ochre sleeveless tunic with two bright orange vertical bands and a bright orange border, wide bright orange sash with one big square gold buckle, very muscular bare arms held well away from the torso with clear background visible in the armpits, gold arm bands and gold wrist bands, full tan leather gloves covering all fingers, loose cream trousers tucked into tan leather boots with gold shin plates. The tunic skirt ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view, only plain background between the legs. On the back the headcloth closes flat and smooth at the nape and ends in one straight edge at the base of the neck, no knot, no bundle, no tail, below it the plain sandstone tunic with the same two orange vertical bands, the sash runs round once without a knot, the same orange border, no emblem on the back, no cape, no weapon, nothing hanging. The figures fill nine tenths of the picture height. Colour values: every material is clearly readable and mid-value, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "3d6b0055-6fc1-46b3-b3d0-d985655a7438",
+  "credits": 9,
+  "tris": 13772,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "6391bd5f-8430-4f78-9dad-134c8e9361ed",
+  "credits": 8,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/khufu/upload/khufu_front.png",
+    "tools/pipeline/.work/khufu/upload/khufu_left.png",
+    "tools/pipeline/.work/khufu/upload/khufu_back.png",
+    "tools/pipeline/.work/khufu/upload/khufu_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/khufu/upload/khufu_oriented.glb",
+    "bytes": 1104492
+   },
+   "heroes/khufu.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/khufu.glb",
+    "bytes": 428580,
+    "budgetKB": 600,
+    "tris": 13772,
+    "candidate": "tools/pipeline/.work/khufu/khufu.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/khufu/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.0003,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/khufu.glb",
+  "bytes": 428580
+ }
+}

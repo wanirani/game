@@ -6,15 +6,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "93cfa689-100f-4c4b-964c-c562c86298a6",
+  "credits": 9,
+  "tris": 13668,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "585ca7e9-0934-420a-b5fc-e52a9255d113",
+  "credits": 8,
+  "clipId": 35,
+  "clipName": "Clapping_Run"
  },
  "local": {
   "date": "2026-12-23",
@@ -24,16 +25,54 @@
     "tools/pipeline/.work/boudica/upload/boudica_left.png",
     "tools/pipeline/.work/boudica/upload/boudica_back.png",
     "tools/pipeline/.work/boudica/upload/boudica_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/boudica/upload/boudica_oriented.glb",
+    "bytes": 1160752
+   },
+   "heroes/boudica.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/boudica.glb",
+    "bytes": 491464,
+    "budgetKB": 600,
+    "tris": 13668,
+    "candidate": "tools/pipeline/.work/boudica/boudica.packed.glb",
+    "result": "replaced"
+   },
+   "views4": "tools/pipeline/.work/boudica/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
-  "replaced": [],
-  "kept": []
+  "replaced": [
+   {
+    "key": "heroes/boudica.glb",
+    "old": {
+     "sha": "30acb2efef5d",
+     "bytes": 490460,
+     "backup": "tools/pipeline/.work/_replaced/heroes/boudica.2026-12-23T0621.glb"
+    },
+    "new": {
+     "sha": "df4dab84c182",
+     "bytes": 491464
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
+  "kept": [],
+  "albedo": {
+   "before": 0.0208,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 1.5
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "7b61082a-1475-4db9-814f-4d04f7383a1f",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: tall strong broad-shouldered ancient Celtic warrior queen of about thirty-five with a strong square jaw, sun-tanned freckled skin and fierce green eyes, copper-red braids wound flat around the head like a crown and pinned tightly, nothing hanging at the back and no loose hair strands, thick twisted gold neck ring, a narrow russet fur collar resting only on the shoulders, sleeveless tunic of rose-pink wool with a large simple two-colour check of pink and navy closed high at the neck, fitted cream wool sleeves closed at the wrist, one broad bronze band around each upper arm, light tan leather bracers, broad light tan leather belt with a round bronze buckle and no loose belt end, plain slate-blue wool trousers with no seams and no pockets tucked into light brown leather boots with short fur tops. All leather is light tan-brown, clearly mid-value, not dark. The tunic ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view. On the back the fur collar ends at the shoulder line as a smooth low band, no fur hanging down the back, the checked tunic and the belt continue plain, no emblem, no cape, no weapon, no shield, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/boudica.glb",
+  "bytes": 491464
+ }
 }

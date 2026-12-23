@@ -1,0 +1,64 @@
+{
+ "id": "hatshepsut",
+ "design": {
+  "job_id": "686996ac-2a33-4449-bc47-abee0db8e6b6",
+  "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME woman exactly: same dignified face with dark kohl lines, same straight dark brown jaw-length bob, same low gold bird crown, same gold bead collar necklace, same turquoise tunic cloth on the body, same orange sash with the round gold clasp, same gold arm bands and gold bracers, same loose cream trousers from the waist into the tan gold-trimmed boots, same wide symmetrical pose with both arms far away from the body and open empty hands, same hand-painted style, same framing, same plain flat light grey background. Change only this: (1) the tunic skirt is SPLIT at the front centre from the sash all the way down to the hem, both halves stand apart like an open coat so that both thighs in the cream trousers are visible in the gap, the hem still ends at mid-thigh, it is split and equally short at the back, nothing is visible behind or between the legs, only the plain light grey background between the two legs; (2) the hem band and both split edges are one broad bright orange band with a thin gold line; (3) the upper sleeves from the shoulder seam to the gold arm bands are bright orange, close-fitting, one single layer without a flared edge, the lower sleeves below the arm bands stay turquoise. The sash has no hanging end. She is modest and fully covered from neck to boots, no bare skin on the legs. Bright orange, turquoise, cream and gold, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, no hanging cloth, no text, no letters, no border, no extra views.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "064a4b71-a8be-4da2-88ff-e09ca6eaa0d9",
+  "credits": 9,
+  "tris": 13956,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "fd85e115-227e-42f6-993b-b6a073e704c7",
+  "credits": 8,
+  "clipId": 116,
+  "clipName": "Run_to_Walk_Transition"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/hatshepsut/upload/hatshepsut_front.png",
+    "tools/pipeline/.work/hatshepsut/upload/hatshepsut_left.png",
+    "tools/pipeline/.work/hatshepsut/upload/hatshepsut_back.png",
+    "tools/pipeline/.work/hatshepsut/upload/hatshepsut_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/hatshepsut/upload/hatshepsut_oriented.glb",
+    "bytes": 1076200
+   },
+   "heroes/hatshepsut.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/hatshepsut.glb",
+    "bytes": 424664,
+    "budgetKB": 600,
+    "tris": 13956,
+    "candidate": "tools/pipeline/.work/hatshepsut/hatshepsut.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/hatshepsut/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.0065,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "713cb6be-bde0-49ce-be16-a9c9a0d26182",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a very wide clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image, face, chest, hips and both feet pointing straight at the camera; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, a clear gap between the arms and the torso, legs apart; in the two side views the near arm hangs straight down exactly beside the hip in line with the body, it does not reach forward and does not reach backward. Identical costume, colours and proportions in all four views, the figures never overlap or touch, no hand reaches into the column of the neighbour, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: stately ancient Egyptian woman pharaoh about forty years old with warm bronze skin, a long oval face, high cheekbones and almond-shaped eyes with kohl lines, straight smooth brown hair cut in one neat blunt jaw-length bob that is one solid smooth mass with an even lower edge, the same length at the back, low gold crown shaped like a bird whose two spread wings lie flat against the hair, no earrings, wide flat gold collar necklace, turquoise linen tunic with a closed round neck, bright orange close-fitting upper sleeves from the shoulder to the gold arm bands and turquoise close-fitting lower sleeves down to the gold bracers, one flat bright orange sash with a round gold clasp at the front, loose cream trousers tucked into tan boots with gold trim. She is modest and fully covered from neck to boots. The turquoise tunic skirt with its broad orange border and thin gold line ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view, only plain background between the legs. On the back the same plain turquoise tunic, the gold collar runs round the neck as one flat band, the orange sash runs round once without a knot, the same orange border at the hem, no emblem on the back, no cape, no weapon, nothing hanging. Colour values: every material is clearly readable and mid-value, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/hatshepsut.glb",
+  "bytes": 424664
+ }
+}

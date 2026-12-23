@@ -9,14 +9,14 @@ import { el } from '../hud.js';
 import { statRows } from './result.js';
 
 /** match → 결과 화면과 같은 모양의 요약 조각 { home, away, score, teams[{…stats, possession}] } */
-export function halfSummary(match) {
+export function halfSummary(match, plain = false) {
   const st = (i) => (match.teams[i] && match.teams[i].stats) || {};
   const pt = (st(0).possessionTicks || 0) + (st(1).possessionTicks || 0);
   const team = (i) => ({ ...st(i), possession: pt > 0 ? (st(i).possessionTicks || 0) / pt : 0.5 });
   return {
     home: { name: match.teams[0].name }, away: { name: match.teams[1].name },
     colors: [match.teams[0].colors && match.teams[0].colors.primary, match.teams[1].colors && match.teams[1].colors.primary],
-    score: match.score.slice(), teams: [team(0), team(1)],
+    score: match.score.slice(), teams: [team(0), team(1)], plain,
   };
 }
 
@@ -45,12 +45,13 @@ function build(root, s) {
 export function mountHalftime(ui, host, match) {
   const root = el('div', 'ui-halftime', host);
   root.dataset.screen = 'halftime';
-  const v = build(root, halfSummary(match));
+  const F = ui.ctx.cueHud, plain = !!F && F.plainTeam(match, 0) && F.plainTeam(match, 1);
+  const v = build(root, halfSummary(match, plain));
   const skipAfter = BALANCE.match.halftime.skipAfter;
   let last = '';
   return {
     update(m) {
-      const s = halfSummary(m);
+      const s = halfSummary(m, plain);
       const humans = (m.cfg.humans || []).length > 0;
       const key = `${s.score[0]}:${s.score[1]}|${humans && m.phaseTick >= skipAfter}`;
       if (key === last) return;

@@ -1,0 +1,64 @@
+{
+ "id": "marcus_aurelius",
+ "design": {
+  "job_id": "13572beb-ea9d-495c-a044-fd420a3dba92",
+  "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME man: same gentle face with heavy-lidded kind eyes, same thick curly dark-brown hair with grey temples and full short curly beard, same thin gold leaf wreath, same bright royal purple tunic with gold borders, same tan belt with the round buckle, same tan padded leather gloves, same warm-grey trousers and laced brown boots, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) the purple tunic is SLEEVELESS and ends neatly at the shoulder seams with close-fitting armholes, no loose short over-sleeves and no flared purple flaps; the fitted cream sleeves come straight out of the armholes and follow the arms closely down to the gloves, with clear open space under both armpits; (2) the diagonal cream cloth band is one flat smooth narrow band whose end is tucked behind the belt at the right hip, nothing hangs below the belt; (3) the tunic hem is level all the way round at mid-thigh, a full hand width above the knees, equally short at the back, with a slightly wider split at the front centre so both legs are clearly visible and apart; (4) the figure is a little larger so that it fills the height of the frame with a small margin above the head and below the feet. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "8a8643b8-b659-4d4c-89cb-b66b611fa1ef",
+  "credits": 9,
+  "tris": 13756,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "5550c14c-12f9-429a-b72a-a136cab68296",
+  "credits": 8,
+  "clipId": 273,
+  "clipName": "Male_Run_Forward_Pick_Up_Left"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/marcus_aurelius/upload/marcus_aurelius_front.png",
+    "tools/pipeline/.work/marcus_aurelius/upload/marcus_aurelius_left.png",
+    "tools/pipeline/.work/marcus_aurelius/upload/marcus_aurelius_back.png",
+    "tools/pipeline/.work/marcus_aurelius/upload/marcus_aurelius_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/marcus_aurelius/upload/marcus_aurelius_oriented.glb",
+    "bytes": 1141440
+   },
+   "heroes/marcus_aurelius.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/marcus_aurelius.glb",
+    "bytes": 425048,
+    "budgetKB": 600,
+    "tris": 13756,
+    "candidate": "tools/pipeline/.work/marcus_aurelius/marcus_aurelius.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/marcus_aurelius/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.0276,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "1d4d0c01-0697-4a8d-aa6b-53cb80dcb05f",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: calm thoughtful Roman emperor of about fifty with deep gentle heavy-lidded eyes, thick curly dark-brown hair with grey temples cut short above the collar, a full short curly brown beard ending above the chest, thin gold leaf wreath lying close on the hair, sleeveless royal purple tunic with broad gold borders at the neck, the armholes and the hem, close-fitting armholes that end at the shoulder seams, fitted cream sleeves following the arms closely down to the gloves with clear open space under both armpits, one flat smooth narrow cream cloth band worn diagonally from his left shoulder to his right hip with its end tucked behind the belt, mid-tan leather belt with a round brass buckle and no loose belt end, thick padded mid-tan leather gloves, fitted warm-grey trousers tucked into closed laced light brown leather boots up to the calf. All leather is light tan-brown, clearly mid-value, not dark. The purple tunic skirt ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split exactly at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view. On the back the tunic is plain purple cloth with the same gold hem, the cream band continues flat across the back from the left shoulder to the right hip with no knot and no ends, no emblem, no cape, no weapon, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/marcus_aurelius.glb",
+  "bytes": 425048
+ }
+}

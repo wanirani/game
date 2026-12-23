@@ -1,0 +1,64 @@
+{
+ "id": "tomoe_gozen",
+ "design": {
+  "job_id": "ce646c60-4782-4199-adb0-c6c8686202f5",
+  "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view, both feet inside the frame. Keep the SAME woman: same calm determined face, same cream headband, same high closed cream collar, same slate-grey lamellar armour with bright violet lacing and thin gold edges, same square shoulder guards, same cherry-blossom pink sleeves and wide trousers, same violet belt, same slate-grey forearm and shin guards, same brown boots, same symmetrical A-pose with straight arms and open empty hands, same plain flat light grey background. Change only this: (1) all her hair is combed back completely smooth from the forehead and the temples, no strands in front of the ears or beside the face, tied into one short compact high ponytail that ends above the shoulders with one smooth solid outline; (2) the armour skirt is one level ring of short panels ending at mid-thigh, exactly the same short length at the front, the sides and the back, with an open gap at the front centre between the two front panels, nothing visible hanging lower behind the legs; (3) slightly narrower shoulders and waist of a strong athletic woman; (4) the violet belt has a flat knot without hanging ends; (5) more and thicker bright violet lacing rows across the chest, shoulder guards and skirt panels, the plates between them clear mid-tone slate grey. Soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading, about 7 heads tall. Nothing darker than dark grey and no pure white. Hands empty. No cape, no hanging cloth or straps, no weapon, no text, no letters, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "7819931b-b53a-4d22-86d7-883485af6682",
+  "credits": 9,
+  "tris": 13876,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "2500e442-95cb-4141-b3d8-47f3f41a85dc",
+  "credits": 8,
+  "clipId": 217,
+  "clipName": "Sweeping_Kick"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/tomoe_gozen/upload/tomoe_gozen_front.png",
+    "tools/pipeline/.work/tomoe_gozen/upload/tomoe_gozen_left.png",
+    "tools/pipeline/.work/tomoe_gozen/upload/tomoe_gozen_back.png",
+    "tools/pipeline/.work/tomoe_gozen/upload/tomoe_gozen_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/tomoe_gozen/upload/tomoe_gozen_oriented.glb",
+    "bytes": 1313172
+   },
+   "heroes/tomoe_gozen.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/tomoe_gozen.glb",
+    "bytes": 467124,
+    "budgetKB": 600,
+    "tris": 13876,
+    "candidate": "tools/pipeline/.work/tomoe_gozen/tomoe_gozen.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/tomoe_gozen/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.019,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "34e706f9-f21b-4a6c-9d10-5e123f390107",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: tall strong athletic Japanese woman warrior about twenty-five years old with a calm determined pale oval face, dark brown-black hair combed back completely smooth and tied high at the back of the head as one short solid compact ponytail mass ending above the shoulders with one smooth outline, no loose hair strands, no earrings, plain flat cream cloth headband without tails, a high closed cream collar, closed lamellar chest armour of clear mid-tone slate-grey plates laced with thick rows of bright violet cords and thin gold edges, two flat square shoulder guards of the same plates and lacing resting on the upper arms and ending well above the elbows, bright violet cloth belt with a flat knot and no hanging ends, a short armour skirt of slate-grey panels with violet lacing, fitted cherry-blossom pink sleeves with light slate-grey forearm guards, the sleeves clearly separated from the sides of the body with an open gap under each arm, cherry-blossom pink wide trousers gathered into light grey shin guards, clearly light mid-grey and not dark, warm chestnut-brown leather ankle boots, clearly mid-value, practical modest battle armour with natural proportions, fully covered from neck to boots. The armour skirt panels end at mid-thigh, a full hand width above the knees, level all the way round, the back panel of the armour skirt exactly as short as the front, with an open gap at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view. On the back the armour shows the same plate rows, violet lacing and gold edges as one plain back plate, the violet belt runs round once with no knot and no ends, no emblem on the back, no cape, no weapon, no quiver, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/tomoe_gozen.glb",
+  "bytes": 467124
+ }
+}

@@ -1,0 +1,64 @@
+{
+ "id": "minamoto_yoshitsune",
+ "design": {
+  "job_id": "59e612ef-0560-4f7d-8a71-030218a2f57d",
+  "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view, both feet inside the frame. Keep the SAME young man: same delicate handsome clean-shaven face and slight smile, same folded slate-violet cap tied under the chin with a thin violet cord, same silver-grey chest armour with bright violet lacing and thin gold edges, same violet belt, same pale violet trousers, cream shin wraps and tan ankle boots, same symmetrical A-pose with straight arms and open empty hands, same plain flat light grey background. Change only this: (1) remove the open western coat with lapels and turned-up collar completely; instead he wears a CLOSED warm cream old Japanese jacket UNDER the armour, only its small crossed collar shows at the neck, with narrow fitted cream sleeves closed at the wrists by violet bands, and its short level hem shows under the armour; (2) the chest armour lies on top of the jacket and covers the whole chest and the shoulder straps, made of small silver-grey plates with many rows of thick bright violet lacing; (3) one small rounded shoulder guard with violet lacing on each upper arm, lying directly on the cream sleeve; (4) a slim, light and agile youth with narrow shoulders and slender arms and legs; (5) the chin cord ends in a tiny knot without loops or hanging ends; (6) plain tan ankle boots without laces. Soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading, about 7 heads tall. Nothing darker than dark grey and no pure white. Hands empty. No cape, no hanging cloth or straps, no weapon, no text, no letters, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "b33c5e6a-f3bf-4d33-a309-43f3fa91bf85",
+  "credits": 9,
+  "tris": 13992,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "594b01e0-e709-47f3-8f38-466306d2b95c",
+  "credits": 8,
+  "clipId": 467,
+  "clipName": "Jump_Over_Obstacle_2"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/minamoto_yoshitsune/upload/minamoto_yoshitsune_front.png",
+    "tools/pipeline/.work/minamoto_yoshitsune/upload/minamoto_yoshitsune_left.png",
+    "tools/pipeline/.work/minamoto_yoshitsune/upload/minamoto_yoshitsune_back.png",
+    "tools/pipeline/.work/minamoto_yoshitsune/upload/minamoto_yoshitsune_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/minamoto_yoshitsune/upload/minamoto_yoshitsune_oriented.glb",
+    "bytes": 1268708
+   },
+   "heroes/minamoto_yoshitsune.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/minamoto_yoshitsune.glb",
+    "bytes": 446472,
+    "budgetKB": 600,
+    "tris": 13992,
+    "candidate": "tools/pipeline/.work/minamoto_yoshitsune/minamoto_yoshitsune.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/minamoto_yoshitsune/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.0036,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "686215dd-a497-4d15-8e8d-84dc94f6acef",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: small, slender and agile young Japanese warrior about twenty years old with a delicate handsome clean-shaven face and bright alert eyes, one small stiff folded slate-violet cap standing up on the head, tied under the chin with a thin violet cord that ends in one small flat knot without loose ends, black hair tucked away under the cap, no loose hair at the ears, a small crossed warm cream inner collar, light close-fitting chest armour of polished silver-grey plates laced with many rows of thick bright violet cords and edged with thin gold, one small rounded shoulder guard with violet lacing lying flat on each upper arm, narrow fitted warm cream sleeves closed at the wrists by violet bands, the sleeves clearly separated from the sides of the body with an open gap under each arm, bright violet cloth belt with a flat front and no hanging ends, short armour panels with violet lacing over the short level hem of the warm cream jacket, pale violet wide trousers gathered just below the knee, pale cream cloth shin wraps, plain light tan leather ankle boots without laces, narrow shoulders and slender arms and legs. The jacket hem and the armour panels end at mid-thigh, a full hand width above the knees, level all the way round, the hem equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view. On the back the armour shows the same silver-grey plate rows and violet lacing as one plain back plate, the violet belt runs round once with no knot and no ends, the cap is plain at the back with no tail and no ribbons, no emblem on the back, no cape, no weapon, no quiver, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/minamoto_yoshitsune.glb",
+  "bytes": 446472
+ }
+}

@@ -6,15 +6,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "af516084-b7f1-49cc-ae78-8d5909b95ef7",
+  "credits": 9,
+  "tris": 13650,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "40919a05-20aa-43fa-956e-f9a013c5a5b7",
+  "credits": 8,
+  "clipId": 259,
+  "clipName": "Step_Forward_and_Push"
  },
  "local": {
   "date": "2026-12-23",
@@ -24,16 +25,54 @@
     "tools/pipeline/.work/heracles/upload/heracles_left.png",
     "tools/pipeline/.work/heracles/upload/heracles_back.png",
     "tools/pipeline/.work/heracles/upload/heracles_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/heracles/upload/heracles_oriented.glb",
+    "bytes": 1945752
+   },
+   "heroes/heracles.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/heracles.glb",
+    "bytes": 443672,
+    "budgetKB": 600,
+    "tris": 13650,
+    "candidate": "tools/pipeline/.work/heracles/heracles.packed.glb",
+    "result": "replaced"
+   },
+   "views4": "tools/pipeline/.work/heracles/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
-  "warn": 0,
-  "replaced": [],
-  "kept": []
+  "warn": 1,
+  "replaced": [
+   {
+    "key": "heroes/heracles.glb",
+    "old": {
+     "sha": "9cf11e9b3226",
+     "bytes": 443672,
+     "backup": "tools/pipeline/.work/_replaced/heroes/heracles.2026-12-23T0620.glb"
+    },
+    "new": {
+     "sha": "1b2e9059804b",
+     "bytes": 443672
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
+  "kept": [],
+  "albedo": {
+   "before": 0,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 1.5
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "1374d443-c8ec-448d-aeba-6d310d1006c4",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a wide clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image, face, chest, hips and both feet pointing straight at the camera; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, a clear gap between the arms and the torso, legs apart, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: gigantic cheerful muscular Greek hero with a broad face, a closed-mouth smile, short curly chestnut hair and a short curly chestnut beard, golden lion-head fur hood with two small rounded ears worn on the head, the golden lion fur lies short and flat over the tops of the shoulders with one smooth rounded edge and no loose tufts, bright turquoise cyan sleeveless tunic, two crossed flat brown leather straps on the chest, wide tan leather belt with a round bronze buckle, very muscular bare arms held well away from the torso with clear background visible in the armpits, tan leather wrist bands, sand-brown trousers tucked into light chestnut-brown laced leather boots with a folded cuff. The tunic skirt is one simple clean skirt that ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split exactly at the front centre and at the back centre so both legs are fully visible and apart in every view. On the back the lion hood ends in one short smooth rounded edge at the shoulder blades, no pelt and no tail hanging down the back, below it the plain cyan tunic with the two crossed straps and the belt, no emblem on the back, no cape, no weapon, nothing hanging. Colour values: every material is clearly readable and mid-value, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/heracles.glb",
+  "bytes": 443672
+ }
 }

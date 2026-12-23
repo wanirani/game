@@ -1,0 +1,39 @@
+{
+ "id": "julius_caesar",
+ "design": {
+  "job_id": "60fd4b2f-2699-428e-aaf2-080762cb10ce",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: lean sharp-featured ancient Roman commander in his fifties with a high forehead, strong aquiline nose, short dark brown hair, clean-shaven face and piercing eyes, thin gold leaf wreath on the head, sculpted bronze chest armor with a small gold bird motif, thigh-length skirt of brown leather strips with gold studs, a short purple cloth mantle wrapped only around the shoulders like a scarf and ending above the elbows, nothing hanging down the back, short-sleeved cream tunic, gold bracers, fitted cream knee-length breeches, closed laced brown leather boots up to the calf, empty hands, legs clearly separated, no cape, no long skirt. The strip skirt ends at mid-thigh so both legs are fully visible and apart. Colour values: the mantle is a vivid mid-tone royal purple, the leather is warm mid brown, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/julius_caesar/upload/julius_caesar_front.png",
+    "tools/pipeline/.work/julius_caesar/upload/julius_caesar_left.png",
+    "tools/pipeline/.work/julius_caesar/upload/julius_caesar_back.png",
+    "tools/pipeline/.work/julius_caesar/upload/julius_caesar_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 1.5
+}

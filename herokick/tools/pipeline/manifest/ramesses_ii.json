@@ -1,0 +1,64 @@
+{
+ "id": "ramesses_ii",
+ "design": {
+  "job_id": "8a26db6f-ef9f-462e-8eb0-7972d4341e78",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: tall, strong and heavily built confident ancient Egyptian pharaoh with warm bronze skin, a firm jaw and proud eyes, rounded solid blue war crown with a small gold cobra ornament at the brow, gold scale chest armor, wide gold and turquoise collar necklace, wide orange cloth sash with a gold front panel ending at the upper thigh, gold arm bands and bracers, cream knee-length linen trousers, brown leather boots with gold shin guards, empty hands, legs clearly separated, no cape, no long skirt. The sash panel ends at the upper thigh so both legs are fully visible and apart. Colour values: the crown is a clear mid-tone cobalt blue, the sash is bright orange, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "sheet": {
+  "job_id": "e3737363-7d5c-46d2-929f-079841c51d38",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a very wide clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image, face, chest, hips and both feet pointing straight at the camera; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, a clear gap between the arms and the torso, legs apart; in the two side views the near arm hangs straight down exactly beside the hip in line with the body, it does not reach forward and does not reach backward. Identical costume, colours and proportions in all four views, the figures never overlap or touch, no hand reaches into the column of the neighbour, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: tall, strong and heavily built confident ancient Egyptian pharaoh with warm bronze skin, a firm jaw and proud eyes, tall solid mid-tone cobalt blue war crown that flares out to both sides exactly as in the reference with thin gold lines and a small gold cobra ornament at the brow, wide gold and turquoise collar necklace, short gold scale chest armour, bare muscular midriff as in the reference, muscular bare arms held well away from the torso with clear background visible in the armpits, gold arm bands and gold bracers, wide bright orange cloth sash with a gold front panel, cream knee-length linen trousers, mid-value chestnut-brown leather boots with gold shin guards. The orange hip cloth is short and lies close to the hips, it ends at mid-thigh, equally short at the back as at the sides, both legs are fully visible and apart in every view. In the side views the gold front panel is a thin flat plate that hangs straight down in front, clearly separate from the legs. On the back the crown is a plain smooth blue shell with the same gold lines, the gold and turquoise collar runs round the neck as one flat band, the gold scale armour is one short band across the upper back, bare muscular lower back, the orange sash runs round the waist without a knot and the orange hip cloth ends level at mid-thigh, no emblem on the back, no cape, no weapon, no tail, nothing hanging below mid-thigh. Colour values: every material is clearly readable and mid-value, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "fea27387-77d6-4c19-abf9-dd049339e1f6",
+  "credits": 9,
+  "tris": 13952,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "5579b304-c643-44e2-96dc-060f88f6ad54",
+  "credits": 8,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/ramesses_ii/upload/ramesses_ii_front.png",
+    "tools/pipeline/.work/ramesses_ii/upload/ramesses_ii_left.png",
+    "tools/pipeline/.work/ramesses_ii/upload/ramesses_ii_back.png",
+    "tools/pipeline/.work/ramesses_ii/upload/ramesses_ii_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/ramesses_ii/upload/ramesses_ii_oriented.glb",
+    "bytes": 1241052
+   },
+   "heroes/ramesses_ii.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/ramesses_ii.glb",
+    "bytes": 471676,
+    "budgetKB": 600,
+    "tris": 13952,
+    "candidate": "tools/pipeline/.work/ramesses_ii/ramesses_ii.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/ramesses_ii/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.029,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/ramesses_ii.glb",
+  "bytes": 471676
+ }
+}

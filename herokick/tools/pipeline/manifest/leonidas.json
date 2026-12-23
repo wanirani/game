@@ -6,15 +6,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "fa5dc181-1bd1-40f3-854b-6dc2c831785b",
+  "credits": 9,
+  "tris": 13940,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "e48c31fa-7d41-4b27-9f6b-5a442a5f7be3",
+  "credits": 8,
+  "clipId": 393,
+  "clipName": "baseball_pitching"
  },
  "local": {
   "date": "2026-12-23",
@@ -24,16 +25,54 @@
     "tools/pipeline/.work/leonidas/upload/leonidas_left.png",
     "tools/pipeline/.work/leonidas/upload/leonidas_back.png",
     "tools/pipeline/.work/leonidas/upload/leonidas_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/leonidas/upload/leonidas_oriented.glb",
+    "bytes": 1149668
+   },
+   "heroes/leonidas.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/leonidas.glb",
+    "bytes": 453640,
+    "budgetKB": 600,
+    "tris": 13940,
+    "candidate": "tools/pipeline/.work/leonidas/leonidas.packed.glb",
+    "result": "replaced"
+   },
+   "views4": "tools/pipeline/.work/leonidas/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
-  "replaced": [],
-  "kept": []
+  "replaced": [
+   {
+    "key": "heroes/leonidas.glb",
+    "old": {
+     "sha": "0bfff6e09787",
+     "bytes": 453640,
+     "backup": "tools/pipeline/.work/_replaced/heroes/leonidas.2026-12-23T0619.glb"
+    },
+    "new": {
+     "sha": "c8cdcc007328",
+     "bytes": 453640
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
+  "kept": [],
+  "albedo": {
+   "before": 0.0051,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 1.5
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "3f3889cb-51bf-44c3-bc50-06fe6418a666",
+  "prompt": "Edit of the FIRST reference image, a character turnaround model sheet with four full-body views of the SAME man in this exact order from left to right: (1) front view, (2) left side profile view with the nose and toes pointing to the left edge, (3) back view, (4) right side profile view with the nose and toes pointing to the right edge. The SECOND reference image shows the same man from the front. Keep everything the same as the first image: the four positions, the same weathered bearded face, bronze helmet with short cheek guards and cyan brush crest, crimson shoulder mantle, bronze breastplate and plain bronze back plate, turquoise cyan tunic, tan-brown leather strip skirt at mid-thigh, slate-blue trousers, bronze shin guards, tan leather gloves, the same height and foot line in every view, the front view and the back view with both arms held about 40 degrees out to the sides, the plain flat light grey background. Change only this: (a) in view (2) and in view (4) the arm does NOT reach forward; seen exactly from the side the whole arm hangs straight down in line with the shoulder and the hip, the upper arm, the bronze forearm guard and the glove form one vertical line in the middle of the body, the open glove is beside the outer thigh with relaxed fingers pointing down, nothing of the arm or hand sticks out in front of the chest, belly or legs; (b) the cyan sash runs round the waist as one plain band, its end is fully tucked in, no hanging sash end; (c) the boot leather is lighter mid-value chestnut brown. Nothing darker than dark grey and no pure white. No cape, no weapon, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/leonidas.glb",
+  "bytes": 453640
+ }
 }

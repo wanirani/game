@@ -1,0 +1,44 @@
+{
+ "id": "tutankhamun",
+ "design": {
+  "job_id": "1f9c2dfd-b4f1-43d7-9f36-d71fcf1b8005",
+  "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME young man: same youthful face with the lively smile and dark kohl lines, same body proportions with the small head and long legs, same gold and cobalt blue striped headcloth with the gold brow band and cobra ornament, same wide gold collar necklace, same cream sleeveless linen tunic with the orange and gold hem band ending at mid-thigh, same orange sash with the round gold clasp, same gold arm bands and wrist bands, same light tan gold-trimmed boots, same wide symmetrical pose with both arms far away from the body and open empty hands, same hand-painted style, same plain flat light grey background. Change only this: (1) he wears complete long bright orange linen TROUSERS: one continuous pair of loose trousers that starts at the waist under the tunic, covers both thighs, both knees and both calves completely and is tucked into the boots, NO bare thighs, NO bare knees, no bare skin anywhere on the legs, no separate leg pieces; (2) remove the cream cloth tails that hang behind the legs completely, only the plain light grey background is visible between the two legs, the back hem is as short as the front hem; (3) the orange sash has no hanging end, it is only a flat wide band around the waist; (4) the two front ends of the striped headcloth are shorter and end just above the collar necklace, they do not lie on the necklace. Fully dressed. Bright orange, warm ivory cream, nothing darker than dark grey and no pure white. No cape, no hanging cloth, no weapon, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "sheet": {
+  "job_id": "2a4619da-520f-4091-8cea-78fa5cef75ca",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a very wide clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image, face, chest, hips and both feet pointing straight at the camera; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, a clear gap between the arms and the torso, legs apart; in the two side views the near arm hangs straight down exactly beside the hip in line with the body, it does not reach forward and does not reach backward. Identical costume, colours and proportions in all four views, the figures never overlap or touch, no hand reaches into the column of the neighbour, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: slender lively young Egyptian king about seventeen years old with warm bronze skin, a youthful face with a bold curious smile and large bright eyes with kohl lines, short gold and cobalt blue striped headcloth, its two front ends stop just above the collar necklace and do not lie on it, gold brow band with a small gold cobra ornament, wide flat gold collar necklace, warm ivory cream sleeveless linen tunic with a bright orange and gold hem band, one flat bright orange sash with a round gold clasp and no hanging ends, gold arm bands and gold wrist bands, complete long loose bright orange linen trousers from the waist down over both knees and both calves tucked into light tan boots with gold trim. Fully dressed, no bare skin on the legs. The tunic skirt ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view, only plain background between the legs. On the back the striped headcloth ends in one smooth rounded edge at the nape of the neck, no tail, no braid and no bundle down the back, the gold collar runs round the neck as one flat band, the plain cream tunic, the sash runs round once without a knot, the same orange and gold hem band, no emblem on the back, no cape, no weapon, nothing hanging. Colour values: every material is clearly readable and mid-value, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/tutankhamun/upload/tutankhamun_front.png",
+    "tools/pipeline/.work/tutankhamun/upload/tutankhamun_left.png",
+    "tools/pipeline/.work/tutankhamun/upload/tutankhamun_back.png",
+    "tools/pipeline/.work/tutankhamun/upload/tutankhamun_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 3
+}

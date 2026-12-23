@@ -50,7 +50,8 @@ export function randomDraft(seed, nation = 'kor') {
   const r = hashRng('draft', seed);
   const d = defaultDraft();
   d.nation = nation;
-  d.role = ROLES[Math.floor(rand(r) * ROLES.length)];
+  const open = ROLES.filter((x) => !C.closed.includes(x));
+  d.role = open[Math.floor(rand(r) * open.length)];
   const R = C.random;
   d.foot = R.foot[Math.floor(rand(r) * R.foot.length)];
   d.h = randInt(r, ...(d.role === 'GK' ? R.hGK : R.h));
@@ -94,10 +95,10 @@ export function createCareer(draft, seed) {
   const left = checkPoints(draft).left;
   return {
     fmt: FORMAT, v: VERSION, rev: 0, updatedAt: 0, sum: '', seed: sd, rng: initStreams(sd),
-    opts: { difficulty: 0, lengthMul: 1, lock: false, autoAp: false, stopNews: false },
+    opts: { difficulty: 0, lengthMul: 1, lock: false, autoAp: false },
     me: {
       name: checkName(draft.name).name, nameEn: checkBackName(draft.nameEn || backName(draft.name)).name, no: draft.no, nation: draft.nation, age: C.ageStart, role: draft.role, foot: draft.foot,
-      h: draft.h, w: draft.w, look: { ...baseLook(), ...draft.look }, ownBoots: [draft.look.boots], rebuild: 0,
+      h: draft.h, w: draft.w, look: { ...baseLook(), ...draft.look }, ownBoots: [draft.look.boots], ownAcc: [0], rebuild: 0,
       attr: draftAttrs(draft), gauge: zeros(), apUsed: zeros(), lv: 1, xp: 0, bank: 0, ap: left, pop: 0, caps: 0, captain: false, freeReset: false,
       sp: { slots: {}, known: {} },
     },
@@ -210,9 +211,9 @@ export function setName(state, name, nameEn) {
   return { ok: true, code: null, state: s };
 }
 
-/** 외형을 고친다 (축구화 색은 growth.js 의 buyBoots) */
+/** 외형을 고친다 (축구화 색과 장신구는 growth.js 의 buyGear) */
 export function setLook(state, look) {
   const s = JSON.parse(JSON.stringify(state));
-  for (const k of Object.keys(baseLook())) if (k !== 'boots' && Number.isInteger(look[k])) s.me.look[k] = look[k];
+  for (const k of Object.keys(baseLook())) if (k !== 'boots' && k !== 'acc' && Number.isInteger(look[k])) s.me.look[k] = look[k];
   return s;
 }

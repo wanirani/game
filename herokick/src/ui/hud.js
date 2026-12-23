@@ -512,16 +512,18 @@ export class Hud {
 
   _fillTeams(match) {
     if (!this.root || !match) return;
+    this.meId = -1;
     for (let ti = 0; ti < 2; ti++) {
       const panel = this.panels[ti];
       panel.textContent = '';
       this.minis[ti] = [];
+      toggle(panel, 'hud-noki', this._plain(match, ti));
       const look = this._teamLook(match, ti);
       for (const p of match.players) {
         if (p.team !== ti) continue;
         const box = el('div', 'hud-mini', panel);
         const who = this.ctx.data.whoOf(match, p);
-        if (who.kind === 'custom') el('i', 'hud-mini-me', box, '★');
+        if (who.kind === 'custom') { el('i', 'hud-mini-me', box, '★'); this.meId = p.id; }
         const src = this._portrait(who, look, 80, '');
         const face = src.cloneNode(false);
         face.getContext('2d').drawImage(src, 0, 0);
@@ -571,6 +573,9 @@ export class Hud {
     }
   }
 
+  /** 필살기를 배운 선수가 없는 팀인가 (도전 모드) */
+  _plain(m, ti) { const F = this.ctx.cueHud; return !!F && F.plainTeam(m, ti); }
+
   /** 필살 수비에 드는 기력 (hint.dCost — 규칙이 정한 값. 안내가 없으면 표의 값) */
   _cost(m, ti) {
     const h = m.teams[ti] && m.teams[ti].hint;
@@ -605,6 +610,7 @@ export class Hud {
       // 긴 이름(마르쿠스 아우렐리우스 · 알렉산드로스 대왕)은 칸(200)을 넘어 잘리므로 글자 크기를 한 단계씩 줄인다
       setStyle(this.cardName, 'fontSize', `calc(${nameFontU(name)} * var(--u))`);
       setText(this.cardRole, t('role.' + p.role));
+      toggle(this.cardEl, 'hud-noki', this._plain(m, p.team));
       toggle(this.cardCap, 'hud-hidden', !p.isCaptain);
       setStyle(this.cardEl, 'borderColor', this._teamColor(m, p.team));
     }
@@ -729,7 +735,11 @@ export class Hud {
     for (const p of m.players) {
       g.fillStyle = this._teamColor(m, p.team);
       g.beginPath();
-      g.arc(sx(p.x), sz(p.z), p.ctrl >= 0 ? 7 : 5, 0, Math.PI * 2);
+      if (p.id === this.meId) {
+        g.fillStyle = '#FFD23F';
+        for (let i = 0; i < 10; i++) { const a = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 5 : 11; g.lineTo(sx(p.x) + Math.cos(a) * r, sz(p.z) + Math.sin(a) * r); }
+        g.closePath();
+      } else g.arc(sx(p.x), sz(p.z), p.ctrl >= 0 ? 7 : 5, 0, Math.PI * 2);
       g.fill();
       if (p.ctrl >= 0) { g.strokeStyle = '#FFFFFF'; g.lineWidth = 2; g.stroke(); }
     }

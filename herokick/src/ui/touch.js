@@ -645,6 +645,8 @@ export class Touch {
       } else if (B.key === 'ult') {
         gone = !(hint && hint.ult);                     // 주장이 3칸일 때만 나타난다 (GDD 17.2)
         label = t('hud.ult');
+      } else if (B.key === 's' && ti >= 0 && this.ctx.cueHud && this.ctx.cueHud.plainTeam(m, ti) && !(hint && hint.s === 'gkSave')) {
+        gone = true; label = '';                        // 필살기를 배운 선수가 없는 팀 (도전 모드)
       } else if (B.key === 'switch') {
         off = !!hint && !hint.sw;
         label = t('hud.switch');

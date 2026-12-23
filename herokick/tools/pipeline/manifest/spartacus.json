@@ -1,0 +1,39 @@
+{
+ "id": "spartacus",
+ "design": {
+  "job_id": "959163ba-1378-49d3-af62-4ba96ad5ffa5",
+  "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME man: same broad square face with short black hair and stubble, same very massive muscular build, same sand-coloured sleeveless leather torso armour with two crossed tan chest straps, same bronze shoulder guard and cream quilted arm wrap on the left arm, same bronze bracer on the right forearm, same bright purple waist sash and kilt, same bronze shin guards and light brown boots, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) the bright purple kilt is one simple short kilt with a level hem at mid-thigh, a full hand width above the knees, equally short at the front, the sides and the back, one small split at the front centre, no longer middle panel and nothing hanging lower between the legs; the warm-grey breeches cover the whole thighs under it, no bare skin on the legs; (2) all hanging strap ends are removed from the belt, the chest and the arm; the wide tan belt with round bronze plates is one clean band; (3) the bronze shoulder guard is smooth and rounded with a plain rim, no animal picture, and the bronze knee plates are smooth; (4) clean healthy smooth face, no scratches, no scars, no red marks. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/spartacus/upload/spartacus_front.png",
+    "tools/pipeline/.work/spartacus/upload/spartacus_left.png",
+    "tools/pipeline/.work/spartacus/upload/spartacus_back.png",
+    "tools/pipeline/.work/spartacus/upload/spartacus_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 1.5
+}

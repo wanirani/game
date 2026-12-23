@@ -29,7 +29,7 @@ const OPT = BALANCE.modes.options;
 const KI = BALANCE.ki;
 // ball: 경기 공 id (FOOTBALL2 6.1 — 모르는 id 는 실패가 아니라 기본 공). controlScheme: 사람 단추를 푸는 방식 (부록 B.5 — 없으면 'classic')
 const TOP_KEYS = ['home', 'away', 'pitch', 'halfSeconds', 'difficulty', 'seed', 'humans', 'mode', 'options', 'practice', 'headless', 'debug', 'ball', 'controlScheme'];
-const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay', 'recvAssist', 'flightSlow', 'saveReplay'];
+const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay', 'recvAssist', 'flightSlow', 'saveReplay', 'mySlot'];
 const PRACTICE_KEYS = ['infiniteKi', 'dummy', 'noClock'];
 const MODES = ['quick', 'cup', 'practice', 'demo', 'career', 'league', 'worldcup'];
 const CUTINS = ['full', 'short', 'off'];
@@ -115,6 +115,7 @@ function normOptions(o) {
     autoSwitch: pick(auto, AUTO_SWITCH, OPT.autoSwitch === 'on' ? 'always' : OPT.autoSwitch, 'options.autoSwitch'),
     golden: bool(src.golden, true, 'options.golden'),
     intro: bool(src.intro, true, 'options.intro'),
+    ...(src.mySlot === undefined ? null : { mySlot: Number.isInteger(src.mySlot) && src.mySlot >= 0 && src.mySlot < 5 ? src.mySlot : fail(`bad options.mySlot '${src.mySlot}'`) }),   // 도전 모드: 홈 팀에서 내 선수의 칸
     replay: pick(src.replay, REPLAYS, 'goal', 'options.replay'),
     saveReplay: bool(src.saveReplay, false, 'options.saveReplay'),   // 슈퍼세이브 뒤의 다시 보기 창 (specials/saveview.js) — 그림이 틀 수 있을 때만 켠다
     recvAssist: pick(src.recvAssist, RECV_ASSISTS, OPT.recvAssist, 'options.recvAssist'),   // 받기 도움 (PLAY3 2.1)
@@ -223,7 +224,7 @@ function makeTeam(cfg, t, resolved, colors) {
     captain: ci >= 0 ? t * 5 + ci : -1,
     ultimate: ci >= 0 ? resolved.ultimate || null : null,
     human: humanIdx,
-    ctrl: humanIdx >= 0 ? t * 5 + 2 : -1,
+    ctrl: humanIdx >= 0 ? t * 5 + (t === 0 && cfg.options.mySlot > 0 ? cfg.options.mySlot : 2) : -1,
     switchCd: 0, autoSwitchCd: 0,
     // 전환 (switching.js): 버튼의 얼린 순서 · 마지막 누름 틱 · 다음 평가 틱 · 자동 전환 쿨다운 · 공 가진 채 넘긴 선수 잠금 · 1순위 미리 보기 · 방금 떠난 선수
     swOrder: [], swAt: -999, swNext: 0, swCd: 0, lockCarrier: -1, swBest: -1, swPrev: -1, swPrevAt: -999, swReq: 0, swPass: null, swHoldUntil: -999,

@@ -1,0 +1,64 @@
+{
+ "id": "hua_mulan",
+ "design": {
+  "job_id": "29d36ec7-5985-47df-be82-ee77a978c3fb",
+  "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view, both feet inside the frame. Keep the face, hair topknot with the flat yellow band, brown leather armour vest, yellow scarf, yellow sash, slate-blue trousers, brown boots, colours, plain flat light grey background and framing exactly. Change only this: (1) the red tunic hem is split at the front centre up to the edge of the leather vest, both halves stand apart in an open inverted V so that both trousered thighs are visible, the hem still ends at mid-thigh, split and equally short at the back, nothing visible hanging behind the legs; (2) both arms are lifted far out to the sides, upper arm and forearm in one straight line about 40 degrees below horizontal, a wide open gap between each arm and the body, hands at hip height, open and empty; (3) the head is upright and points straight at the camera, no loose hair in front of the ears. She is fully covered from neck to boots, no bare skin on the legs. Soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading, about 7 heads tall. Nothing darker than dark grey and no pure white. Hands empty. No cape, no hanging cloth or straps, no weapon, no text, no letters, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "56990f60-47d0-4d4f-9809-cfb702c490b0",
+  "credits": 9,
+  "tris": 13448,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "01ea8d67-2135-47d3-8293-3ab22a7997da",
+  "credits": 8,
+  "clipId": 297,
+  "clipName": "Personalized_Gesture"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/hua_mulan/upload/hua_mulan_front.png",
+    "tools/pipeline/.work/hua_mulan/upload/hua_mulan_left.png",
+    "tools/pipeline/.work/hua_mulan/upload/hua_mulan_back.png",
+    "tools/pipeline/.work/hua_mulan/upload/hua_mulan_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/hua_mulan/upload/hua_mulan_oriented.glb",
+    "bytes": 1021368
+   },
+   "heroes/hua_mulan.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/hua_mulan.glb",
+    "bytes": 405068,
+    "budgetKB": 600,
+    "tris": 13448,
+    "candidate": "tools/pipeline/.work/hua_mulan/hua_mulan.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/hua_mulan/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.001,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "867fc5b6-781a-4967-b27e-ec8f13c06dbc",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. In both profile views the near arm is seen hanging straight down beside the body, not reaching forwards or backwards. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: brave young Chinese woman warrior about twenty years old with clear determined dark brown eyes and a calm closed-mouth face, dark brown-black hair combed back completely smooth into one small compact round topknot on the crown of the head with a flat plain yellow band around it, no hair in front of the ears, no loose hair strands, no earrings, a short bright imperial yellow neck scarf wound flat and close around the neck below the chin like a collar, with a visible step between chin and scarf and no hanging ends, a sleeveless close-fitting lamellar vest of clearly mid-value warm chestnut-brown leather plates with two small flat leather shoulder straps, vest reaching from the chest to just below the waist, bright imperial yellow cloth sash with a flat front knot and no hanging ends, a bright warm red tunic under the vest with narrow fitted sleeves, the sleeves clearly separated from the sides of the body with an open gap under each arm up to the armpit, brown leather forearm bracers, slate-blue full-length trousers, clearly mid-value and not dark, tucked into knee-high light chestnut-brown leather riding boots with a turned-down cuff, slender athletic build, natural youthful proportions, modest and fully covered from neck to boots. The red tunic hem ends at mid-thigh, a full hand width above the knees, level all the way round, equally short at the front, the sides and the back, split at the front centre and at the back centre so that both knees and both legs are fully visible and apart in every view, only the plain background is visible between the two legs. On the back the brown leather vest continues as one plain back with the same plate rows, the yellow sash runs round once with no knot and no ends, the scarf is wound flat round the neck with no tail, below the vest the red tunic hem is exactly as short as at the front and split at the back centre, no emblem on the back, no cape, no weapon, no quiver, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/hua_mulan.glb",
+  "bytes": 405068
+ }
+}

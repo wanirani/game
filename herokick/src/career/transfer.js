@@ -5,7 +5,6 @@ import { getLeague, leagueOfTier } from '../data/career/leagues.js';
 import { draw, rand } from './rng.js';
 import { clamp } from './attrs.js';
 import { clone, _releaseBank } from './growth.js';
-import { MY_SLOT, squadOf } from './gen.js';
 import {
   standings, myLeague, avgRate, isSeasonMvp, seasonOver, swaps, _rollOver, _startSeason, rankOf,
 } from './season.js';
@@ -132,6 +131,7 @@ export function _closeSeason(state) {
   state.me.freeReset = true;
   const raw = state.season.my.raw;
   state.history.push({ s: state.season.n, club: state.club.id, tier, rank, m: raw.m, g: raw.g, a: raw.a, rate: Math.round(avgRate(state) * 100) / 100 });
+  if (champ && myLeague(state).up === null) _makeArticle(state, 'champ', { stat: statOf(state.me.role, raw) });      // 더 올라갈 곳이 없는 우승은 기사로 남긴다 (승격은 재계약 기사가 있다)
   const offers = _drawOffers(state, rep, mvp);
   state.season.end = {
     rank, champ, mvp, rep, rate: Math.round(avgRate(state) * 100) / 100, prize, pop: [popFrom, state.me.pop], moves: swaps(state), offers, pick: recommend(offers, tier),
@@ -141,25 +141,12 @@ export function _closeSeason(state) {
 
 // ── 서명 ──────────────────────────────────────────────────────────────────────
 
-/** 그 구단에서 쓸 번호: 비어 있으면 그대로, 아니면 가장 가까운 빈 번호 */
-export function freeNumber(state, clubId, want) {
-  const mySlot = MY_SLOT[state.me.role];
-  const used = new Set(squadOf(state, clubId).filter((_, i) => i !== mySlot).map((d) => d.no));
-  for (let k = 0; k < 99; k++) for (const n of [want + k, want - k]) if (n >= 1 && n <= 99 && !used.has(n)) return n;
-  return want;
-}
-
-/** 등 번호 바꾸기 → { ok, state } */
+/** 등 번호 바꾸기 → { ok, state }. 동료가 달고 있던 번호면 동료가 비켜 준다 (gen.js 의 mySquad) */
 export function setNumber(state, no) {
-  if (!Number.isInteger(no) || no < 1 || no > 99 || (state.club && freeNumber(state, state.club.id, no) !== no)) return { ok: false, state };
+  if (!Number.isInteger(no) || no < 1 || no > 99) return { ok: false, state };
   const s = clone(state);
   s.me.no = no;
   return { ok: true, state: s };
-}
-
-/** 우리 팀에서 이미 쓰는 등 번호들 (나는 뺀다) */
-export function takenNumbers(state) {
-  return state.club ? squadOf(state, state.club.id).filter((_, i) => i !== MY_SLOT[state.me.role]).map((d) => d.no) : [];
 }
 
 const signInfo = (kind, state, fee) => ({ kind, club: state.club.id, tier: state.club.tier, wage: state.club.wage, games: CB.tiers[state.club.tier].n, no: state.me.no, fee });
@@ -174,7 +161,6 @@ export function joinClub(state, clubId) {
   const s = clone(state);
   s.club = { id: clubId, tier: 0, since: 1, years: 1, card: null, wage: wageOf(0), loyal: 0 };
   _startSeason(s, 1);
-  s.me.no = freeNumber(s, clubId, s.me.no);
   const article = _makeArticle(s, 'join', {});
   return { state: s, sign: signInfo('book', s, 0), article };
 }
@@ -195,7 +181,6 @@ export function acceptOffer(state, index) {
     wage: o.wage, loyal: same ? Math.min(CB.pay.loyalMax, s.club.loyal + 1) : 0,
   };
   s.wallet.coin += o.fee;
-  s.me.no = freeNumber(s, o.club, s.me.no);
   const bank = climb ? _releaseBank(s) : null;
   const kind = o.kind === 'promo' ? 'up' : same ? 'stay' : 'join';
   const article = _makeArticle(s, kind, { from: same ? null : from, stat, climb });

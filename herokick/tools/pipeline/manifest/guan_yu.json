@@ -1,0 +1,44 @@
+{
+ "id": "guan_yu",
+ "design": {
+  "job_id": "bb043ca7-a5fd-4889-b11a-2f2038580ef6",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: very tall, heavily built and broad-shouldered Chinese general of the late Han era, warm reddish-brown face, long narrow phoenix eyes and a full thick black beard reaching the collarbone shaped as one compact mass, small teal cloth cap tied over a topknot, thigh-length jade-teal tunic with fitted sleeves and gold bracers, gold armor plates on the chest and one shoulder with a dragon motif, bright imperial yellow sash belt with red trim, charcoal-grey trousers tucked into grey boots with gold trim, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the tunic is a clear mid-tone jade teal, the beard is dark brown-black with soft highlights, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "sheet": {
+  "job_id": "afc6d6cb-fea6-43f3-9344-22c96d11c941",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. In both profile views the near arm is seen hanging straight down beside the body, not reaching forwards or backwards. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: very tall, heavily built and broad-shouldered Chinese general of the late Han era with a warm reddish-brown face, long narrow phoenix eyes and a full thick dark brown-black beard with soft lighter highlights reaching just below the collarbone, shaped as one compact smooth solid mass in front of the neck, dark hair combed back smooth, a small teal cloth cap tied over a topknot with a small flat knot and no long ribbon tails, a jade-teal cloth tunic with fitted sleeves that follow the arm closely, the sleeves clearly separated from the sides of the body with an open gap under each arm up to the armpit, one gold armour plate with a raised dragon motif on the chest, held by dark straps, one gold armour guard on his left shoulder only, lying flat on the shoulder, gold forearm bracers, a bright imperial yellow sash belt wound flat with narrow red cords, the red cords tied flat with two very short ends that stop at the belt, charcoal-grey wide trousers gathered below the knee, clearly mid-value grey and not black, mid-grey boots with gold trim, big bare hands. The tunic with its thin gold border line ends at mid-thigh, a full hand width above the knees, level all the way round, equally short at the front, the sides and the back, split at the front centre and at the back centre so that both knees and both legs are fully visible and apart in every view, only the plain background is visible between the two legs. On the back the jade-teal tunic is one plain smooth cloth with the two dark straps of the chest plate and the same thin gold border line along the short hem, the gold guard is seen on his left shoulder only, the yellow sash with the red cords runs round once with no knot and no ends, the cap is plain with no ribbon tails, no emblem on the back, no cape, no weapon, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/guan_yu/upload/guan_yu_front.png",
+    "tools/pipeline/.work/guan_yu/upload/guan_yu_left.png",
+    "tools/pipeline/.work/guan_yu/upload/guan_yu_back.png",
+    "tools/pipeline/.work/guan_yu/upload/guan_yu_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 3
+}

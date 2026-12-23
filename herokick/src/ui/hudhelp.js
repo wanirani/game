@@ -24,7 +24,7 @@ import { t, tk, keyDevice, addText } from './text.js';
 import { keyCapName, PAD_GLYPHS } from './keycaps.js';
 import { HUD_TEXT } from '../data/text_hud.js';
 import * as CUES from './cuelook_hud.js';
-import { CUE_HUD, Glide, humanPlayer, notePassAim, noteTouchPass, passCue, pressedPass, tackleCue, humanRec } from './cuelook_hud.js';
+import { CUE_HUD, Glide, humanPlayer, notePassAim, noteTouchPass, passCue, plainTeam, pressedPass, tackleCue, humanRec } from './cuelook_hud.js';
 
 addText(HUD_TEXT);
 
@@ -499,10 +499,11 @@ export class HudHelp {
     }
     this._slot('sprint', K.sprint, t('hint.run'), pad, !!(p && p.exhausted), !!(p && p.sprinting), false, false);
     this._slot('c', K.c, lab(h.c) || t('hint.dodge'), pad, h.c === 'none', false, false, false);
-    this._slot('s', K.s, lab(h.s) || t('hint.special'), pad, h.s === 'none', false, this.sp.ready, h.s === 'mash');
+    const plain = plainTeam(m, m.teams.indexOf(team));       // 필살기를 배운 선수가 없으면 두 칸을 비운다
+    this._slot('s', K.s, plain && h.s !== 'gkSave' ? null : lab(h.s) || t('hint.special'), pad, h.s === 'none', false, this.sp.ready, h.s === 'mash');
     toggle(this.slots.s.box, 'hud-pop', this.sp.ready && m.tick - this.sp.t0 < C.special.popTicks);
     this._slot('sw', K.sw, fb ? null : t('hint.switch'), pad, !h.sw, false, false, false);
-    this._slot('ult', K.ult, t('hint.ultReady'), pad, !h.ult, false, !!h.ult, false);
+    this._slot('ult', K.ult, plain ? null : t('hint.ultReady'), pad, !h.ult, false, !!h.ult, false);
   }
 
   // ── 슛 게이지 ──
@@ -851,6 +852,7 @@ export class HudHelp {
     const S = this.ctx.settings || {};
     if (!m || !m.cfg || p.tips === false) return;
     const humans = Array.isArray(m.cfg.humans) ? m.cfg.humans : [];
+    T.order = humans.length && plainTeam(m, humans[0].team) ? C.tips.order.filter((id) => id !== 'special') : C.tips.order;
     const real = humans.some((h) => h && h.device && h.device !== 'script');
     const mode = m.cfg.mode || 'quick';
     if (!real || mode === 'practice' || mode === 'demo') return;
@@ -880,7 +882,7 @@ export class HudHelp {
     const span = TP.showTicks + TP.gapTicks;
     const k = T.clock - TP.startTicks;
     const idx = k < 0 ? -1 : Math.floor(k / span);
-    if (idx >= C.tips.order.length) {
+    if (idx >= T.order.length) {
       T.done = true;
       if (this.ctx.save && this.ctx.settings && this.ctx.settings.tips && !this.ctx.settings.tips.intro) this.ctx.save.setSetting('tips.intro', true);
       toggle(this.tipEl, 'hud-hidden', true);
@@ -893,8 +895,8 @@ export class HudHelp {
     toggle(this.tipEl, 'hud-up', this.lowText);
     if (idx !== T.idx) {
       T.idx = idx;
-      setText(this.tipText, this._tipText(C.tips.order[idx]));
-      this.tipEl.dataset.tip = C.tips.order[idx];
+      setText(this.tipText, this._tipText(T.order[idx]));
+      this.tipEl.dataset.tip = T.order[idx];
       this.tipEl.classList.remove('hud-tip-in');
       void this.tipEl.offsetWidth;
       this.tipEl.classList.add('hud-tip-in');

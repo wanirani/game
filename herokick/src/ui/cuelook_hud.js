@@ -37,6 +37,14 @@ export function humanTeam(m) {
   return -1;
 }
 
+const PLAIN = new WeakMap();           // match → 팀마다 [필살기를 배운 선수가 하나도 없는가]
+/** 이 팀의 누구도 필살기를 배우지 않았는가 (도전 모드의 일반 선수들). 그때는 필살기의 단추 · 안내 · 기력을 보이지 않는다 */
+export function plainTeam(m, ti) {
+  let a = PLAIN.get(m);
+  if (!a) { a = [0, 1].map((t) => m.players.every((p) => p.team !== t || !!(p.d && p.d.sp && !Object.values(p.d.sp).some(Boolean)))); PLAIN.set(m, a); }
+  return a[ti] === true;
+}
+
 /** 사람 팀의 조종 선수 (없으면 null) */
 export function humanPlayer(m) {
   const t = humanTeam(m);

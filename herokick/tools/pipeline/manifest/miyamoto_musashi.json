@@ -1,0 +1,64 @@
+{
+ "id": "miyamoto_musashi",
+ "design": {
+  "job_id": "17a03dc8-9810-4394-b5ed-985f8ccecd5c",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: rugged lean Japanese swordsman in his thirties with sharp intense eyes and dark stubble, wild black hair tied back in a short rough high ponytail, violet cloth headband, hip-length indigo kimono jacket with the sleeves tied up short above the elbows by a cream cord, bare sinewy forearms, wide violet cloth belt, ash-grey wide trousers gathered into grey shin wraps, closed brown leather ankle boots, empty hands, legs clearly separated, no swords at the belt, no cape, no long skirt. The jacket ends at the hips so both legs are fully visible and apart. Colour values: the jacket is a clear mid-tone indigo blue, the belt and headband are bright violet, the hair is dark brown-black with soft highlights, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "d66b2924-dfa3-45ba-bda4-74fddff15bb8",
+  "credits": 9,
+  "tris": 13904,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "ca9084f0-aea0-4055-9626-b062e6379a4f",
+  "credits": 8,
+  "clipId": 377,
+  "clipName": "Relax_arms_then_strike_battle_pose"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/miyamoto_musashi/upload/miyamoto_musashi_front.png",
+    "tools/pipeline/.work/miyamoto_musashi/upload/miyamoto_musashi_left.png",
+    "tools/pipeline/.work/miyamoto_musashi/upload/miyamoto_musashi_back.png",
+    "tools/pipeline/.work/miyamoto_musashi/upload/miyamoto_musashi_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/miyamoto_musashi/upload/miyamoto_musashi_oriented.glb",
+    "bytes": 2046640
+   },
+   "heroes/miyamoto_musashi.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/miyamoto_musashi.glb",
+    "bytes": 476940,
+    "budgetKB": 600,
+    "tris": 13904,
+    "candidate": "tools/pipeline/.work/miyamoto_musashi/miyamoto_musashi.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/miyamoto_musashi/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 1,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "88e2f9aa-289f-45a5-94d4-bc97ee7498b6",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) strict FRONT view of the same man in the same costume, but with the face, chest, hips and both feet pointing straight at the viewer, shoulders level, no three-quarter turn; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: athletic rugged young Japanese swordsman about thirty years old with a stern face, thick eyebrows, short stubble beard, wild dark brown hair tied up into one short spiky topknot at the back of the head, the hair as solid clumps, flat violet cloth headband with only one very short tail lying against the hair, a deep-blue short jacket with a crossed collar, a cream cord tied across the chest and round both shoulders holding the sleeves up, wide short sleeves gathered up above the elbows that end at the middle of the upper arm and stay clearly separated from the sides of the body with an open gap under each arm up to the armpit, bare strong forearms, broad violet cloth sash with a flat front knot and two short ends that stop at the hips, one small flat grey-blue leather pouch on his left hip, wide mid-tone slate-blue grey trousers gathered below the knee, clearly mid-value and not dark, grey cloth shin wraps, warm chestnut-brown leather ankle boots, clearly mid-value. The jacket ends at the hips just below the sash, level all the way round and equally short at the back, so both legs in the wide trousers are fully visible and apart in every view. On the back the blue jacket continues plain with the cream cord crossing once between the shoulder blades, the violet sash runs round once with no knot and no ends, no emblem on the back, no cape, no weapon, no sword, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/miyamoto_musashi.glb",
+  "bytes": 476940
+ }
+}

@@ -135,6 +135,27 @@ function nameTexture(text, color) {
   }, { flipY: true, mips: false, aniso: 1 });
 }
 
+// 도전 모드의 내 선수: 금빛 별 이름표(늘 보인다 — 높이 px)와 발밑의 금빛 바깥 고리(두께 px)
+const ME = Object.freeze({ tagPx: 30, ringPx: 3, ringOut: 0.2, lift: 0.34, overBall: 0.25 });
+
+function meTexture(text) {
+  const w = 256, h = 64, gold = '#FFD23F';
+  return canvasTexture(w, h, (g) => {
+    g.font = '400 38px "HK UI", "Noto Sans KR", sans-serif';
+    const tw = Math.min(168, g.measureText(text).width), all = 46 + tw + 26, x0 = (w - all) / 2;
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(12,14,22,0.82)';
+    g.fillRect(x0, 6, all, h - 12);
+    g.fillStyle = gold;
+    g.fillRect(x0, h - 13, all, 7);
+    g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 7.5 : 17; g.lineTo(x0 + 26 + Math.cos(a) * r, h / 2 - 3 + Math.sin(a) * r); }
+    g.fill();
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+    g.fillText(text, x0 + 49, h / 2 - 3, 168);
+  }, { flipY: true, mips: false, aniso: 1 });
+}
+
 /** 공용 지오메트리 (모든 선수가 나눠 쓴다) */
 function sharedGeos() {
   return {
@@ -155,8 +176,9 @@ function sharedGeos() {
 
 /** 선수 한 명의 표시 묶음 */
 class PlayerMarker {
-  constructor(geos, team, name, colorHex) {
+  constructor(geos, team, name, colorHex, me = false) {
     this.color = new THREE.Color(colorHex);
+    this.me = me;
     this.group = new THREE.Group();
     this.group.name = 'marker';
     this.ring = new THREE.Mesh(geos.ringThin, overlayMat(this.color, THIN.opacity));
@@ -201,11 +223,12 @@ class PlayerMarker {
     this.bar = new THREE.Group();
     this.bar.add(this.barBg, this.barPerfect, this.barFill);
     this.head.add(this.bar);
-    this.nameTex = nameTexture(name, '#' + this.color.getHexString());
+    this.nameTex = me ? meTexture(name) : nameTexture(name, '#' + this.color.getHexString());
     this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.nameTex, transparent: true, depthWrite: false, depthTest: false, toneMapped: false }));
     this.tag.scale.set(1.1, 0.275, 1);
     this.tag.renderOrder = 10;
     this.group.add(this.tag);
+    if (me) { this.meGeo = arcGeo(FULL, 48); this.meRing = arcMesh(this.meGeo, GOLD, 3, 0.026); this.group.add(this.meRing); }
     this.stars = [];
     for (let i = 0; i < 3; i++) {
       const s = new THREE.Mesh(geos.star, overlayMat(GOLD, 1));
@@ -219,6 +242,7 @@ class PlayerMarker {
   dispose() {
     this.group.traverse((o) => { if (o.material) { o.material.dispose(); } });
     if (this.nameTex) this.nameTex.dispose();
+    if (this.meGeo) this.meGeo.dispose();
     if (this.group.parent) this.group.parent.remove(this.group);
   }
 }
@@ -373,7 +397,8 @@ export class Markers {
     if (!this.geos) this.geos = sharedGeos();
     for (const p of match.players) {
       const t = match.teams[p.team];
-      const m = new PlayerMarker(this.geos, p.team, names[p.id] || p.heroId, (t.colors && t.colors.primary) || '#ffffff');
+      const who = this.ctx.data && this.ctx.data.whoOf ? this.ctx.data.whoOf(match, p) : null;
+      const m = new PlayerMarker(this.geos, p.team, names[p.id] || p.heroId, (t.colors && t.colors.primary) || '#ffffff', !!who && who.kind === 'custom');
       this.list.push(m);
       this.root.add(m.group);
     }
@@ -433,9 +458,9 @@ export class Markers {
       const ultReady = p.isCaptain && team.hint && team.hint.ult;
       m.ringThick.material.opacity = ultReady ? 0.7 + 0.3 * Math.sin(this.time * 10) : 1;
       // 기력 칸
-      const ki = Math.floor(p.ki + 1e-6);
+      const ki = Math.floor(p.ki + 1e-6), noKi = !!this.ctx.cueHud && this.ctx.cueHud.plainTeam(match, p.team);
       for (let i = 0; i < 3; i++) {
-        m.pips[i].visible = visible && (ctrl || ki > 0);
+        m.pips[i].visible = visible && !noKi && (ctrl || ki > 0);
         m.pips[i].material.color.copy(i < ki ? m.color : DIM);
         m.pips[i].material.opacity = i < ki ? 1 : 0.55;
       }
@@ -481,6 +506,18 @@ export class Markers {
       const nameOn = phaseAll || (this.nameUntil.get(p.id) ?? -1) > match.tick;
       m.tag.visible = nameOn && !out && S.ppm * m.tag.scale.y * TAG_EM >= TAG_MIN_PX * Math.max(1, S.H / REF_H);
       m.tag.position.set(0, top + (m.arrow.visible ? 0.85 : 0.42), 0);
+      if (m.me) {
+        const px = Math.max(1, S.H / REF_H), s = (ME.tagPx * px) / S.ppm, on = !out && match.phase !== 'goal' && !match.cine;
+        m.tag.visible = on;
+        m.meRing.visible = on && visible;
+        if (on) {
+          m.tag.scale.set(s * 4, s, 1);
+          m.tag.position.y = m.arrow.visible ? m.arrow.position.y + (CTRL.arrowPx[1] * px) / S.ppm + s * 0.6 : top + ME.lift + s * 0.5;
+          m.tag.material.opacity = cam && ball && !ball.hidden && this._overBall(cam, S, at.x, m.tag.position.y - s / 2, at.z, 110 * px, ME.tagPx * px, ball) ? ME.overBall : 1;
+          const r = RING.radius + ME.ringOut;
+          setArcs(m.meGeo, r - this._width(ME.ringPx, S), r);
+        }
+      }
       // 넉다운의 별
       const down = p.state === 'down';
       for (let i = 0; i < 3; i++) {

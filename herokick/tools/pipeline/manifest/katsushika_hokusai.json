@@ -1,0 +1,64 @@
+{
+ "id": "katsushika_hokusai",
+ "design": {
+  "job_id": "42f17943-d553-48cd-ac20-22460aecd300",
+  "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view, both feet inside the frame. Keep the SAME old man: same lean kind face with laugh lines and white eyebrows, same short white hair, same small round indigo cap, same bright sky-blue jacket with curling cream sea waves, same crossed collar, same violet sash, same grey trousers, cream shin wraps and tan ankle boots, same symmetrical A-pose with straight arms and open empty hands, same plain flat light grey background. Change only this: (1) remove the wide open kimono sleeves completely: each sleeve is one single NARROW fitted sleeve that follows the arm closely from the shoulder to the wrist and closes neatly around the wrist, sky blue with the wave pattern, no second layer, no wide opening, nothing hanging under the arms; (2) remove the small silver metal object above the sash; (3) the bamboo brush case is short and lies completely flat, tucked inside the violet sash, not reaching below it by more than two fingers; (4) the jacket hem has the same short length at the front, the sides and the back, nothing visible hanging lower behind the legs; (5) a small, thin, light old body with narrow shoulders. Soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading, about 7 heads tall. Nothing darker than dark grey and no pure white. Hands empty. No cape, no hanging cloth or straps, no weapon, no text, no letters, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "f06593a2-12dc-475b-977c-e09ecdcd7e4a",
+  "credits": 9,
+  "tris": 13904,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "2233f451-00bb-4ff9-8029-ed4a3522bbb1",
+  "credits": 8,
+  "clipId": 31,
+  "clipName": "Catching_Breath"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/katsushika_hokusai/upload/katsushika_hokusai_front.png",
+    "tools/pipeline/.work/katsushika_hokusai/upload/katsushika_hokusai_left.png",
+    "tools/pipeline/.work/katsushika_hokusai/upload/katsushika_hokusai_back.png",
+    "tools/pipeline/.work/katsushika_hokusai/upload/katsushika_hokusai_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/katsushika_hokusai/upload/katsushika_hokusai_oriented.glb",
+    "bytes": 1216044
+   },
+   "heroes/katsushika_hokusai.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/katsushika_hokusai.glb",
+    "bytes": 474996,
+    "budgetKB": 600,
+    "tris": 13904,
+    "candidate": "tools/pipeline/.work/katsushika_hokusai/katsushika_hokusai.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/katsushika_hokusai/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.0043,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "3f86c294-3ea3-4425-8791-ac4822992f79",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: small, thin and spry elderly Japanese painter in his seventies with a lean kind weathered face, laugh lines, bushy white eyebrows, clean-shaven chin, short cropped silver-white hair, a small round indigo-blue cloth cap with a small round knob on top, a short bright sky-blue jacket with a crossed collar over a cream inner collar, printed with a bold pattern of large curling cream sea waves on the sleeves and along the hem, the same pattern in the same places in every view, narrow fitted sky-blue sleeves that follow the arm closely and close at the wrists, the sleeves clearly separated from the sides of the body with an open gap under each arm, broad bright violet cloth sash with a flat smooth front and no hanging ends, one very short bamboo brush case lying completely flat against the sash on his left hip and not reaching below the sash, mid-grey wide trousers gathered just below the knee, pale cream cloth shin wraps, plain light tan leather ankle boots without laces, narrow shoulders and thin limbs. The jacket covers only the hips and the upper half of the thighs and ends at mid-thigh, a full hand width above the knees, level all the way round, the hem equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view. On the back the sky-blue jacket continues with the same cream wave pattern along the short hem and on the sleeves and a plain sky-blue upper back, the violet sash runs round once with no knot and no ends, no emblem on the back, no cape, no weapon, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/katsushika_hokusai.glb",
+  "bytes": 474996
+ }
+}

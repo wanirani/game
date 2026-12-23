@@ -1,0 +1,39 @@
+{
+ "id": "romulus",
+ "design": {
+  "job_id": "9d56f13a-e55f-45ca-aacc-3e901315c7d2",
+  "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME young man: same tanned angular clean-shaven face with amber eyes, same light-grey wolf-head fur hood with two upright ears, same warm cream tunic with the bright purple hem band, same bright purple forearm wraps, same light brown fur-topped boots, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) the tunic hem is level all the way round at mid-thigh, a full hand width above the knees, and exactly as short at the back as at the front, no part of the back panel hangs lower between the legs; (2) the bright purple sash is one broad flat wrapped band with a small flat knot and no hanging ends, no button; (3) one plain solid tan leather chest guard covers the whole upper chest over the tunic, and the tunic is closed up to the base of the neck; (4) the wolf hood is a little smaller and closer to the head with simple compact fur, the mouth is closed with no visible teeth, and the fur ends at the shoulder line; (5) the hair is short and tucked inside the hood without flying strands; (6) the trousers are a lighter mid-tone warm brown. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/romulus/upload/romulus_front.png",
+    "tools/pipeline/.work/romulus/upload/romulus_left.png",
+    "tools/pipeline/.work/romulus/upload/romulus_back.png",
+    "tools/pipeline/.work/romulus/upload/romulus_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 1.5
+}

@@ -90,7 +90,8 @@ export function draftAttrs(draft) {
 export function spreadPoints(role, points, room) {
   const W = CB.ovr[role];
   const out = zeros();
-  const ids = ATTRS.map((id, i) => i).filter((i) => W[ATTRS[i]] > 0);
+  const all = ATTRS.map((id, i) => i).filter((i) => W[ATTRS[i]] > 0);
+  let ids = all.filter((i) => !CB.soon.includes(ATTRS[i]));      // 아직 다 반영되지 않는 능력치는 권하지 않는다
   let left = points;
   while (left > 0) {
     let best = -1;
@@ -100,7 +101,7 @@ export function spreadPoints(role, points, room) {
       const s = W[ATTRS[i]] / (out[i] + 1);     // 몫 나누기: 무게가 큰 칸이 먼저, 받을수록 뒤로
       if (s > score + 1e-12) { score = s; best = i; }
     }
-    if (best < 0) break;
+    if (best < 0) { if (ids === all) break; ids = all; continue; }      // 나머지가 모두 찼을 때만 그쪽에도 준다
     out[best] += 1;
     left -= 1;
   }
@@ -170,6 +171,13 @@ export function footMul(a) {
 // ── 팀 비교 막대 (2.3) ─────────────────────────────────────────────────────────
 
 const back = (s) => clamp(s * 10 - 1, 0, 99);   // sim 의 1 … 10 → 0 … 99. 영웅과 같은 자에 놓으려고 접힌 값으로 잰다
+
+/** 선수 한 명의 막대 넷 0 … 99. 팀 막대(teamBars)와 같은 자로 잰다. 골키퍼의 수비는 선방이다 */
+export function playerBars(d) {
+  const s = d.stats;
+  const raw = { attack: (s.shot + s.tech) / 2, defense: d.role === 'GK' ? s.defense : (s.defense + s.power) / 2, speed: s.speed, tech: (s.pass + s.tech) / 2 };
+  return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Math.round(back(v))]));
+}
 
 /**
  * 선수 정의 다섯(GK · DF · MF · FW · FW) → 막대 다섯 0 … 99 { attack, defense, speed, tech, special }.

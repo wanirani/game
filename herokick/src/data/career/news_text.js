@@ -3,7 +3,7 @@
 // 조사는 {name|을} 처럼 적는다. news.js 가 받침을 보고 을/를 · 이/가 · 은/는 · 과/와 · 으로/로 를 고른다.
 // 칸: t 글 · roles 이 포지션만 · kin 'home'(한국 선수만) 'abroad'(다른 나라 선수만) · kind 쓰는 때(없으면 join: 새 구단에 들어감)
 //   climb: 아랫단계에서 올라온 이적에만
-//   kind: join 가입 · 이적 / up 승격 · 재계약 / stay 잔류
+//   kind: join 가입 · 이적 / up 승격 · 재계약 / stay 잔류 / champ 더 오를 곳이 없는 리그의 우승
 
 export const PAPERS = {
   N0: ['{dong} 주민 게시판', '{dong} 알림판'],
@@ -46,6 +46,9 @@ export const HEADLINES = {
     { t: '{city} 잔치 분위기… {club} 승격, {name} 재계약', kind: 'up' },
     { t: '{name}, {club|과} 한 시즌 더', kind: 'stay' },
     { t: '{nick} 잔류 택한 {name} "끝낼 일이 남았다"', kind: 'stay' },
+    { t: '{club} 우승! {league} 정상에 서다', kind: 'champ' },
+    { t: '우승컵은 {city|으로}… {nick|이} 해냈다', kind: 'champ' },
+    { t: '{pos} {name}, {stat|으로} 우승을 이끌다', kind: 'champ' },
   ],
 };
 
@@ -68,6 +71,9 @@ export const BODIES = {
     { t: '승격이 정해진 날, {dong}에는 늦게까지 불이 켜져 있었다. {name|은} "이 팀으로 더 올라가고 싶다"고 했다.', kind: 'up' },
     { t: '{name|이} {club}에 남는다. 지난 시즌 {stat|을} 올린 {age}세 {pos|은} "아직 할 일이 있다"고 말했다.', kind: 'stay' },
     { t: '{nick|이} {name|과} 재계약했다. 지난 시즌 순위는 {rank}위. 이번에는 더 높은 곳을 본다.', kind: 'stay' },
+    { t: '{club|이} {league} 우승을 차지했다. {name|은} {stat|으로} 힘을 보탰다. 구단은 다음 시즌에도 우승컵을 지키겠다고 밝혔다.', kind: 'champ' },
+    { t: '우승이 정해지자 {dong} 운동장에 꽃가루가 날렸다. {name|은} "응원해 준 이웃들 덕분"이라며 고개를 숙였다.', kind: 'champ' },
+    { t: '{nick} 선수들은 운동장을 한 바퀴 돌며 인사했다. {age}세 {pos} {name|은} "내년에도 이 자리에 서겠다"고 말했다.', kind: 'champ' },
   ],
 };
 

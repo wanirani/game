@@ -36,14 +36,28 @@
     "budgetKB": 600,
     "tris": 13850,
     "candidate": "tools/pipeline/.work/odysseus/odysseus.packed.glb",
-    "result": "new"
+    "result": "replaced"
    },
    "views4": "tools/pipeline/.work/odysseus/views4.png"
   },
   "missing": [],
   "fail": 0,
   "warn": 0,
-  "replaced": [],
+  "replaced": [
+   {
+    "key": "heroes/odysseus.glb",
+    "old": {
+     "sha": "d34ca524c475",
+     "bytes": 441996,
+     "backup": "tools/pipeline/.work/_replaced/heroes/odysseus.2026-12-23T0621.glb"
+    },
+    "new": {
+     "sha": "32744a890d99",
+     "bytes": 441996
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
   "kept": [],
   "albedo": {
    "before": 0.0006,

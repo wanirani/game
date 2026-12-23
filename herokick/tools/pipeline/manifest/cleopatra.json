@@ -1,0 +1,64 @@
+{
+ "id": "cleopatra",
+ "design": {
+  "job_id": "de170620-4972-490b-a2ed-cdf7bf827750",
+  "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME woman: same intelligent face with the slight smile and winged dark kohl lines, same dark brown braided jaw-length bob with the straight fringe and gold beads, same gold headband with the cobra ornament, same wide gold and turquoise collar necklace, same cream tunic ending at mid-thigh with gold trim and front split, same orange sash with the gold clasp, same loose cream trousers gathered at the ankles, same short gold boots, same wide symmetrical pose with both arms far away from the body and open empty hands, same hand-painted style. Change only this: (1) the bright orange sleeves are part of one complete fitted orange undershirt: they start at the neck and cover the shoulders, armpits and arms completely down to the wrists without any gap, NO bare shoulders, NO bare upper arms, no detached sleeves; (2) the gold snake arm bands are simple flat rings that lie close around the upper arms, nothing sticks out; (3) the cream tunic has a plain smooth front like a straight modest linen tunic, with a broad bright orange band along the hem and gold edging, no chest triangle, no small flower drawings, no signs; (4) the back hem is as short as the front hem, no cloth visible behind the legs, only plain background between the two legs; (5) the background is plain flat LIGHT grey. Modest and fully covered from neck to boots, no earrings, no loose hair strands. Bright orange, warm ivory cream, nothing darker than dark grey and no pure white. No cape, no weapon, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "sheet": {
+  "job_id": "30836de5-5401-4a12-9d06-483f083c4ee3",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a very wide clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image, face, chest, hips and both feet pointing straight at the camera; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, a clear gap between the arms and the torso, legs apart; in the two side views the near arm hangs straight down exactly beside the hip in line with the body, it does not reach forward and does not reach backward. Identical costume, colours and proportions in all four views, the figures never overlap or touch, no hand reaches into the column of the neighbour, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: elegant slender Egyptian queen about thirty years old with warm olive skin, a heart-shaped face and bright clever eyes with winged kohl liner, dark brown hair in one solid rounded jaw-length braided bob with a straight blunt fringe, the bob is one closed even mass that ends at the jaw all the way round with one smooth lower edge and small gold beads, no separate strands, plain gold headband with a small gold cobra ornament, no earrings, wide flat collar necklace with plain gold and turquoise stripes only, fitted bright orange undershirt that covers the neck, shoulders and arms down to the wrists, flat gold ring bands on the upper arms, warm ivory cream sleeveless linen tunic with a broad bright orange band and gold edging along the hem, flat bright orange sash with one gold clasp at the front and no hanging ends, loose cream trousers gathered at the ankles, short gold boots. She is modest and fully covered from neck to boots. The tunic skirt ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view, only plain background between the legs. On the back the bob is one smooth rounded mass that ends at the nape, the collar runs round the neck as one flat band, the plain cream tunic, the sash runs round once without a knot, the same orange and gold hem band, no emblem on the back, no cape, no weapon, nothing hanging. Colour values: every material is clearly readable and mid-value, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "f5bf438e-7e94-4774-80dc-00bd2de542f7",
+  "credits": 9,
+  "tris": 13822,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "7c70ab5e-ffb6-4aab-b426-67d90931d9d7",
+  "credits": 8,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/cleopatra/upload/cleopatra_front.png",
+    "tools/pipeline/.work/cleopatra/upload/cleopatra_left.png",
+    "tools/pipeline/.work/cleopatra/upload/cleopatra_back.png",
+    "tools/pipeline/.work/cleopatra/upload/cleopatra_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/cleopatra/upload/cleopatra_oriented.glb",
+    "bytes": 1136332
+   },
+   "heroes/cleopatra.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/cleopatra.glb",
+    "bytes": 453660,
+    "budgetKB": 600,
+    "tris": 13822,
+    "candidate": "tools/pipeline/.work/cleopatra/cleopatra.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/cleopatra/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.0099,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/cleopatra.glb",
+  "bytes": 453660
+ }
+}

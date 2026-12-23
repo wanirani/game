@@ -6,15 +6,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "dccac05a-bd94-46bd-bb3e-6943d2479223",
+  "credits": 9,
+  "tris": 13838,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "d7a6d202-4100-4239-a540-d0d4fba0a5e0",
+  "credits": 8,
+  "clipId": 448,
+  "clipName": "Jump_and_Grab_Wall"
  },
  "local": {
   "date": "2026-12-23",
@@ -24,16 +25,40 @@
     "tools/pipeline/.work/nelson/upload/nelson_left.png",
     "tools/pipeline/.work/nelson/upload/nelson_back.png",
     "tools/pipeline/.work/nelson/upload/nelson_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/nelson/upload/nelson_oriented.glb",
+    "bytes": 1110272
+   },
+   "heroes/nelson.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/nelson.glb",
+    "bytes": 423032,
+    "budgetKB": 600,
+    "tris": 13838,
+    "candidate": "tools/pipeline/.work/nelson/nelson.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/nelson/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
   "replaced": [],
-  "kept": []
+  "kept": [],
+  "albedo": {
+   "before": 0.013,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 1.5
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "24c65134-531c-44fb-9589-f0c88b5f3806",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: slim lean British naval admiral of about forty-five with a narrow clean-shaven weathered face, hollow cheeks, a long straight nose and calm pale blue eyes, silver-grey hair combed back into one short compact pigtail exactly at the centre of the back of the neck, ending above the collar's lower edge, slate-blue cocked hat with gold trim exactly as in the reference image, fitted mid-tone navy-blue naval coat with two short gold epaulettes lying flat on the shoulders, plain gold buttons, a rose-pink standing collar, rose-pink lapels and wide rose-pink cuffs, one broad rose-pink silk sash worn flat diagonally across the chest from his right shoulder to his left hip, plain navy chest with no badge, no star and no medal, cream waistcoat, fitted wrist-length sleeves, fitted cream breeches tucked into knee-high light grey leather boots, clearly mid-value, not dark, thick padded cream leather goalkeeper gloves. The coat ends at upper thigh, level all the way round and equally short at the back as at the front, split at the back centre, so both legs are fully visible and apart in every view. On the back the coat is plain mid-tone navy cloth, the sash continues flat across the back from the right shoulder to the left hip with no knot and no ends, no long coat tails, no emblem, no cape, no weapon, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/nelson.glb",
+  "bytes": 423032
+ }
 }

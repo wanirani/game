@@ -125,6 +125,8 @@ export function squadOf(state, clubId, boost = 0) {
 export function mySquad(state) {
   const list = squadOf(state, state.club.id);
   const slot = MY_SLOT[state.me.role];
+  const mate = list.find((d, i) => i !== slot && d.no === state.me.no);
+  if (mate) mate.no = list[slot].no;             // 내 번호는 내가 고른 대로 간다. 같은 번호를 달던 동료는 내가 밀어낸 선수의 번호를 받는다
   list[slot] = myDef(state);
   return list;
 }

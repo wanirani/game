@@ -292,7 +292,9 @@ export function kickoffSpot(match, p) {
   let x = spawn[p.slot].x;
   let z = spawn[p.slot].z;
   if (p.team === match.kickoffTeam) {
-    if (p.slot === 'MF') { x = spawn.kickoffTaker.x; z = spawn.kickoffTaker.z; }
+    const k = kickoffTaker(match);
+    if (p.id === k) { x = spawn.kickoffTaker.x; z = spawn.kickoffTaker.z; }
+    else if (p.slot === 'MF') { const s = spawn[match.players[k].slot]; x = s.x; z = s.z; }      // 차는 선수가 미드필더가 아니면 자리를 맞바꾼다
   } else {
     const R = BALANCE.match.kickoff.protectRadius + P.radius;
     const d = Math.hypot(x, z);
@@ -326,9 +328,10 @@ export function seatOut(match, p) {
   p.tp = true;
 }
 
-/** 이 선수의 킥오프 선수 id (킥오프 팀의 MF). */
+/** 이 선수의 킥오프 선수 id (킥오프 팀의 MF. 도전 모드에서 내 선수가 공격수면 홈 팀은 내 선수 — options.mySlot). */
 export function kickoffTaker(match) {
-  return match.kickoffTeam * 5 + 2;
+  const my = match.cfg.options.mySlot;
+  return match.kickoffTeam * 5 + (match.kickoffTeam === 0 && my > 2 ? my : 2);
 }
 
 // ── 7장 7단계: 선수 운동 ────────────────────────────────────────────────────────

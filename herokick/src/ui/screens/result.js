@@ -43,7 +43,7 @@ export function statRows(s) {
     ['stat.specials', st(0).specials, st(1).specials],
     ['stat.saves', st(0).saves, st(1).saves],
     ['stat.possession', pct(st(0).possession), pct(st(1).possession)],
-  ].map(([k, a, b]) => [k, String(a ?? 0), String(b ?? 0)]);
+  ].filter(([k]) => !(s.plain && k === 'stat.specials')).map(([k, a, b]) => [k, String(a ?? 0), String(b ?? 0)]);
 }
 
 function teamColor(ui, s, intent, i) {

@@ -7637,12 +7637,12 @@
    "model": "tripo_h3_1_multiview_to_3d",
    "args": "stage3 3d-eng: nelson 4 views front,left,back,right face_limit 14000 texture standard no pbr",
    "quoted": 9,
-   "charged": null,
+   "charged": 9,
    "keys": [
     "heroes/nelson.glb"
    ],
    "hero": "nelson",
-   "job_id": null
+   "job_id": "dccac05a-bd94-46bd-bb3e-6943d2479223"
   },
   {
    "id": "L0514",
@@ -7652,12 +7652,12 @@
    "model": "tripo_h3_1_multiview_to_3d",
    "args": "stage3 3d-eng: boudica 4 views front,left,back,right face_limit 14000 texture standard no pbr",
    "quoted": 9,
-   "charged": null,
+   "charged": 9,
    "keys": [
     "heroes/boudica.glb"
    ],
    "hero": "boudica",
-   "job_id": null
+   "job_id": "93cfa689-100f-4c4b-964c-c562c86298a6"
   },
   {
    "id": "L0515",
@@ -7667,12 +7667,12 @@
    "model": "tripo_h3_1_multiview_to_3d",
    "args": "stage3 3d-eng: elizabeth_i 4 views front,left,back,right face_limit 14000 texture standard no pbr",
    "quoted": 9,
-   "charged": null,
+   "charged": 9,
    "keys": [
     "heroes/elizabeth_i.glb"
    ],
    "hero": "elizabeth_i",
-   "job_id": null
+   "job_id": "26c6fd5a-ca10-482a-b85f-044e38e1b21c"
   },
   {
    "id": "L0516",
@@ -7682,13 +7682,13 @@
    "model": "tripo_h3_1_multiview_to_3d",
    "args": "stage3 3d-eng: king_arthur 4 views front,left,back,right face_limit 14000 texture standard no pbr",
    "quoted": 9,
-   "charged": null,
+   "charged": 9,
    "keys": [
     "heroes/king_arthur.glb"
    ],
    "hero": "king_arthur",
    "captain": true,
-   "job_id": null
+   "job_id": "7fe4bafe-e04c-46e1-8bca-88f92efbf94b"
   },
   {
    "id": "L0517",
@@ -7755,6 +7755,862 @@
    "keys": [],
    "hero": "minamoto_yoshitsune",
    "job_id": "686215dd-a497-4d15-8e8d-84dc94f6acef"
+  },
+  {
+   "id": "L0522",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-gre: heracles 3D multiview face_limit 14000 texture standard pbr off",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [],
+   "hero": "heracles",
+   "job_id": "af516084-b7f1-49cc-ae78-8d5909b95ef7"
+  },
+  {
+   "id": "L0523",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-gre: alexander 3D multiview face_limit 14000 texture standard pbr off",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [],
+   "hero": "alexander",
+   "captain": true,
+   "job_id": "39be5ead-7ad0-445f-9373-8a8ecde5341a"
+  },
+  {
+   "id": "L0524",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-gre: achilles 3D multiview face_limit 14000 texture standard pbr off",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [],
+   "hero": "achilles",
+   "job_id": "6dae3a67-9e83-4e27-ab41-8b70e5db45a5"
+  },
+  {
+   "id": "L0525",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-gre: leonidas 3D multiview face_limit 14000 texture standard pbr off",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [],
+   "hero": "leonidas",
+   "job_id": "fa5dc181-1bd1-40f3-854b-6dc2c831785b"
+  },
+  {
+   "id": "L0526",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-eng: nelson rig 1.8 m + bonus clip 448",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/nelson.glb"
+   ],
+   "hero": "nelson",
+   "job_id": "d7a6d202-4100-4239-a540-d0d4fba0a5e0"
+  },
+  {
+   "id": "L0527",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-eng: boudica rig 1.8 m + bonus clip 35",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/boudica.glb"
+   ],
+   "hero": "boudica",
+   "job_id": "585ca7e9-0934-420a-b5fc-e52a9255d113"
+  },
+  {
+   "id": "L0528",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-eng: elizabeth_i rig 1.8 m + bonus clip 402",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/elizabeth_i.glb"
+   ],
+   "hero": "elizabeth_i",
+   "job_id": "7527d1ce-0b90-43cc-8f4b-d975a2e19cc3"
+  },
+  {
+   "id": "L0529",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-eng: king_arthur rig 1.8 m + bonus clip 101",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/king_arthur.glb"
+   ],
+   "hero": "king_arthur",
+   "captain": true,
+   "job_id": "99e3f162-72cf-41c6-97c9-d3d222f30cd4"
+  },
+  {
+   "id": "L0530",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-jpn: tomoe_gozen 4-view to 3D, face_limit 14000 standard",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [],
+   "hero": "tomoe_gozen",
+   "job_id": "7819931b-b53a-4d22-86d7-883485af6682"
+  },
+  {
+   "id": "L0531",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-jpn: katsushika_hokusai 4-view to 3D, face_limit 14000 standard",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [],
+   "hero": "katsushika_hokusai",
+   "job_id": "f06593a2-12dc-475b-977c-e09ecdcd7e4a"
+  },
+  {
+   "id": "L0532",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-jpn: miyamoto_musashi 4-view to 3D, face_limit 14000 standard",
+   "quoted": 9,
+   "charged": 0,
+   "keys": [],
+   "hero": "miyamoto_musashi",
+   "captain": true,
+   "job_id": "0b5bb430-b2a8-4660-ae08-245bb91c9dea"
+  },
+  {
+   "id": "L0533",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-jpn: minamoto_yoshitsune 4-view to 3D, face_limit 14000 standard",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [],
+   "hero": "minamoto_yoshitsune",
+   "job_id": "b33c5e6a-f3bf-4d33-a309-43f3fa91bf85"
+  },
+  {
+   "id": "L0534",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-gre: heracles rig height 1.8 + clip 259",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [],
+   "hero": "heracles",
+   "job_id": "40919a05-20aa-43fa-956e-f9a013c5a5b7"
+  },
+  {
+   "id": "L0535",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-gre: alexander rig height 1.8 + clip 110",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [],
+   "hero": "alexander",
+   "captain": true,
+   "job_id": "796819db-23d3-462e-b033-567cf6eb8467"
+  },
+  {
+   "id": "L0536",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-gre: achilles rig height 1.8 + clip 582",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [],
+   "hero": "achilles",
+   "job_id": "db0a34f4-6844-46eb-9733-cf2f9bb22a57"
+  },
+  {
+   "id": "L0537",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-gre: leonidas rig height 1.8 + clip 393",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [],
+   "hero": "leonidas",
+   "job_id": "e48c31fa-7d41-4b27-9f6b-5a442a5f7be3"
+  },
+  {
+   "id": "L0538",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-jpn: miyamoto_musashi 4-view to 3D, retry 1 same inputs (L0532 failed on the service side, refunded)",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [],
+   "hero": "miyamoto_musashi",
+   "captain": true,
+   "job_id": "d66b2924-dfa3-45ba-bda4-74fddff15bb8"
+  },
+  {
+   "id": "L0539",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-jpn: tomoe_gozen rig 1.8 m, clip 217",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [],
+   "hero": "tomoe_gozen",
+   "job_id": "2500e442-95cb-4141-b3d8-47f3f41a85dc"
+  },
+  {
+   "id": "L0540",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-jpn: katsushika_hokusai rig 1.8 m, clip 31",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [],
+   "hero": "katsushika_hokusai",
+   "job_id": "2233f451-00bb-4ff9-8029-ed4a3522bbb1"
+  },
+  {
+   "id": "L0541",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-jpn: minamoto_yoshitsune rig 1.8 m, clip 467",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [],
+   "hero": "minamoto_yoshitsune",
+   "job_id": "594b01e0-e709-47f3-8f38-466306d2b95c"
+  },
+  {
+   "id": "L0542",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-jpn: miyamoto_musashi rig 1.8 m, clip 377",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [],
+   "hero": "miyamoto_musashi",
+   "captain": true,
+   "job_id": "ca9084f0-aea0-4055-9626-b062e6379a4f"
+  },
+  {
+   "id": "L0543",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-ita: marcus_aurelius turnaround sheet 2k 16:9 characters opaque, ref finished design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/marcus_aurelius.glb"
+   ],
+   "hero": "marcus_aurelius",
+   "job_id": "1d4d0c01-0697-4a8d-aa6b-53cb80dcb05f"
+  },
+  {
+   "id": "L0544",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-egy: hatshepsut turnaround sheet 2k 16:9 characters opaque, ref finished design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/hatshepsut.glb"
+   ],
+   "hero": "hatshepsut",
+   "job_id": "713cb6be-bde0-49ce-be16-a9c9a0d26182"
+  },
+  {
+   "id": "L0545",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-ita: marcus_aurelius 4 views front,left,back,right face_limit 14000 texture standard no pbr",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/marcus_aurelius.glb"
+   ],
+   "hero": "marcus_aurelius",
+   "job_id": "8a8643b8-b659-4d4c-89cb-b66b611fa1ef"
+  },
+  {
+   "id": "L0546",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-egy: hatshepsut 4 views to 3D, face_limit 14000 standard",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/hatshepsut.glb"
+   ],
+   "hero": "hatshepsut",
+   "job_id": "064a4b71-a8be-4da2-88ff-e09ca6eaa0d9"
+  },
+  {
+   "id": "L0547",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-chn: hua_mulan turnaround sheet 2k 16:9 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "hua_mulan",
+   "job_id": "867fc5b6-781a-4967-b27e-ec8f13c06dbc"
+  },
+  {
+   "id": "L0548",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-chn: hua_mulan 4-view to 3D, face_limit 14000 standard",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [],
+   "hero": "hua_mulan",
+   "job_id": "56990f60-47d0-4d4f-9809-cfb702c490b0"
+  },
+  {
+   "id": "L0549",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-egy: hatshepsut rig 1.8 m, clip 116",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/hatshepsut.glb"
+   ],
+   "hero": "hatshepsut",
+   "job_id": "fd85e115-227e-42f6-993b-b6a073e704c7"
+  },
+  {
+   "id": "L0550",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-ita: marcus_aurelius rig 1.8 m + bonus clip 273 Male_Run_Forward_Pick_Up_Left",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/marcus_aurelius.glb"
+   ],
+   "hero": "marcus_aurelius",
+   "job_id": "5550c14c-12f9-429a-b72a-a136cab68296"
+  },
+  {
+   "id": "L0551",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-egy: khufu turnaround sheet 2k 16:9 characters opaque, ref finished design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/khufu.glb"
+   ],
+   "hero": "khufu",
+   "job_id": "52dfad90-6735-4020-9b5c-eb847e75be86"
+  },
+  {
+   "id": "L0552",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-egy: cleopatra turnaround sheet 2k 16:9 characters opaque, ref finished design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/cleopatra.glb"
+   ],
+   "hero": "cleopatra",
+   "job_id": "30836de5-5401-4a12-9d06-483f083c4ee3"
+  },
+  {
+   "id": "L0553",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-egy: ramesses_ii turnaround sheet 2k 16:9 characters opaque, ref finished design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/ramesses_ii.glb"
+   ],
+   "hero": "ramesses_ii",
+   "captain": true,
+   "job_id": "e3737363-7d5c-46d2-929f-079841c51d38"
+  },
+  {
+   "id": "L0554",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-egy: tutankhamun turnaround sheet 2k 16:9 characters opaque, ref finished design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/tutankhamun.glb"
+   ],
+   "hero": "tutankhamun",
+   "job_id": "2a4619da-520f-4091-8cea-78fa5cef75ca"
+  },
+  {
+   "id": "L0555",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-ita: spartacus turnaround sheet 2k 16:9 characters opaque, ref finished design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/spartacus.glb"
+   ],
+   "hero": "spartacus",
+   "job_id": "d98349e4-91cd-45fd-a944-3eaa9b46a9d0"
+  },
+  {
+   "id": "L0556",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-ita: leonardo_da_vinci turnaround sheet 2k 16:9 characters opaque, ref finished design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/leonardo_da_vinci.glb"
+   ],
+   "hero": "leonardo_da_vinci",
+   "job_id": "ff35d2cc-1d26-4fe0-8047-bbe9e57d8f11"
+  },
+  {
+   "id": "L0557",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-ita: julius_caesar turnaround sheet 2k 16:9 characters opaque, ref finished design",
+   "quoted": 1.5,
+   "charged": 0,
+   "keys": [
+    "heroes/julius_caesar.glb"
+   ],
+   "hero": "julius_caesar",
+   "captain": true,
+   "job_id": "81f04ceb-8b20-4720-b083-d437de9c39e9"
+  },
+  {
+   "id": "L0558",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-ita: romulus turnaround sheet 2k 16:9 characters opaque, ref finished design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/romulus.glb"
+   ],
+   "hero": "romulus",
+   "job_id": "70fafdee-02b5-4b87-8ace-ea9b9f6e5ac8"
+  },
+  {
+   "id": "L0559",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-chn: hua_mulan rig 1.8 m, clip 297",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [],
+   "hero": "hua_mulan",
+   "job_id": "01ea8d67-2135-47d3-8293-3ab22a7997da"
+  },
+  {
+   "id": "L0560",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-chn: qin_shi_huang turnaround sheet 2k 16:9 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "qin_shi_huang",
+   "job_id": "dc3069f1-3568-41e3-b55b-aebdb8986cfb"
+  },
+  {
+   "id": "L0561",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-chn: xiang_yu turnaround sheet 2k 16:9 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "xiang_yu",
+   "job_id": "b934dce4-a2bc-4753-8fe8-e0f15ab29f1b"
+  },
+  {
+   "id": "L0562",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-chn: zhuge_liang turnaround sheet 2k 16:9 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "zhuge_liang",
+   "job_id": "02312cf4-93c2-46f8-ad66-acb8868b9f3f"
+  },
+  {
+   "id": "L0563",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-chn: guan_yu turnaround sheet 2k 16:9 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "guan_yu",
+   "captain": true,
+   "job_id": "afc6d6cb-fea6-43f3-9344-22c96d11c941"
+  },
+  {
+   "id": "L0564",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-egy: khufu 3D model from 4 views, face_limit 14000",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/khufu.glb"
+   ],
+   "hero": "khufu",
+   "job_id": "3d6b0055-6fc1-46b3-b3d0-d985655a7438"
+  },
+  {
+   "id": "L0565",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-egy: cleopatra 3D model from 4 views, face_limit 14000",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/cleopatra.glb"
+   ],
+   "hero": "cleopatra",
+   "job_id": "f5bf438e-7e94-4774-80dc-00bd2de542f7"
+  },
+  {
+   "id": "L0566",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-egy: ramesses_ii 3D model from 4 views, face_limit 14000",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/ramesses_ii.glb"
+   ],
+   "hero": "ramesses_ii",
+   "captain": true,
+   "job_id": "fea27387-77d6-4c19-abf9-dd049339e1f6"
+  },
+  {
+   "id": "L0567",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-egy: tutankhamun 3D model from 4 views, face_limit 14000",
+   "quoted": 9,
+   "charged": 0,
+   "keys": [
+    "heroes/tutankhamun.glb"
+   ],
+   "hero": "tutankhamun",
+   "job_id": "b4aee11b-7222-4092-b8bf-930f9e6fc73f"
+  },
+  {
+   "id": "L0568",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-ita: julius_caesar turnaround sheet retry 1 (L0557 refused by the provider's copyright check, refunded; wording of the approved design used) 2k 16:9",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/julius_caesar.glb"
+   ],
+   "hero": "julius_caesar",
+   "captain": true,
+   "job_id": "a0ae0a7c-2879-43b0-86ec-81578609abe9"
+  },
+  {
+   "id": "L0569",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-chn: xiang_yu sheet retry 1 (edit: arms lifted away from the body in front and back view) 2k 16:9",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "xiang_yu",
+   "job_id": "48822ce1-c763-4143-ae67-0192ca78b6da"
+  },
+  {
+   "id": "L0570",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-egy: tutankhamun 3D model from 4 views, face_limit 14000 (2nd call, L0567 failed on the server and was refunded)",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/tutankhamun.glb"
+   ],
+   "hero": "tutankhamun",
+   "job_id": "02926da2-b146-42c7-8772-ea9097b9af76"
+  },
+  {
+   "id": "L0571",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-egy: khufu rig 1.8 m, clip 262",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/khufu.glb"
+   ],
+   "hero": "khufu",
+   "job_id": "6391bd5f-8430-4f78-9dad-134c8e9361ed"
+  },
+  {
+   "id": "L0572",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-egy: cleopatra rig 1.8 m, clip 117",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/cleopatra.glb"
+   ],
+   "hero": "cleopatra",
+   "job_id": "7c70ab5e-ffb6-4aab-b426-67d90931d9d7"
+  },
+  {
+   "id": "L0573",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-egy: ramesses_ii rig 1.8 m, clip 28",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/ramesses_ii.glb"
+   ],
+   "hero": "ramesses_ii",
+   "captain": true,
+   "job_id": "5579b304-c643-44e2-96dc-060f88f6ad54"
+  },
+  {
+   "id": "L0574",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-ita: spartacus stage3 3d-ita: spartacus 4 views front,left,back,right face_limit 14000 texture standard no pbr",
+   "quoted": 9,
+   "charged": null,
+   "keys": [
+    "heroes/spartacus.glb"
+   ],
+   "hero": "spartacus",
+   "job_id": null
+  },
+  {
+   "id": "L0575",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-ita: leonardo_da_vinci stage3 3d-ita: leonardo_da_vinci 4 views front,left,back,right face_limit 14000 texture standard no pbr",
+   "quoted": 9,
+   "charged": null,
+   "keys": [
+    "heroes/leonardo_da_vinci.glb"
+   ],
+   "hero": "leonardo_da_vinci",
+   "job_id": null
+  },
+  {
+   "id": "L0576",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-ita: romulus stage3 3d-ita: romulus 4 views front,left,back,right face_limit 14000 texture standard no pbr",
+   "quoted": 9,
+   "charged": null,
+   "keys": [
+    "heroes/romulus.glb"
+   ],
+   "hero": "romulus",
+   "job_id": null
+  },
+  {
+   "id": "L0577",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-ita: julius_caesar stage3 3d-ita: julius_caesar 4 views front,left,back,right face_limit 14000 texture standard no pbr",
+   "quoted": 9,
+   "charged": null,
+   "keys": [
+    "heroes/julius_caesar.glb"
+   ],
+   "hero": "julius_caesar",
+   "captain": true,
+   "job_id": null
+  },
+  {
+   "id": "L0578",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-chn: qin_shi_huang 4-view to 3D, face_limit 14000 standard",
+   "quoted": 9,
+   "charged": null,
+   "keys": [],
+   "hero": "qin_shi_huang",
+   "job_id": null
+  },
+  {
+   "id": "L0579",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-chn: xiang_yu 4-view to 3D, face_limit 14000 standard",
+   "quoted": 9,
+   "charged": null,
+   "keys": [],
+   "hero": "xiang_yu",
+   "job_id": null
+  },
+  {
+   "id": "L0580",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-chn: zhuge_liang 4-view to 3D, face_limit 14000 standard",
+   "quoted": 9,
+   "charged": null,
+   "keys": [],
+   "hero": "zhuge_liang",
+   "job_id": null
+  },
+  {
+   "id": "L0581",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-chn: guan_yu 4-view to 3D, face_limit 14000 standard",
+   "quoted": 9,
+   "charged": null,
+   "keys": [],
+   "hero": "guan_yu",
+   "captain": true,
+   "job_id": null
   }
  ]
 }

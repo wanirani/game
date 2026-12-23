@@ -6,15 +6,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "7fe4bafe-e04c-46e1-8bca-88f92efbf94b",
+  "credits": 9,
+  "tris": 13958,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "99e3f162-72cf-41c6-97c9-d3d222f30cd4",
+  "credits": 8,
+  "clipId": 101,
+  "clipName": "Sword_Shout"
  },
  "local": {
   "date": "2026-12-23",
@@ -24,16 +25,40 @@
     "tools/pipeline/.work/king_arthur/upload/king_arthur_left.png",
     "tools/pipeline/.work/king_arthur/upload/king_arthur_back.png",
     "tools/pipeline/.work/king_arthur/upload/king_arthur_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/king_arthur/upload/king_arthur_oriented.glb",
+    "bytes": 2197616
+   },
+   "heroes/king_arthur.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/king_arthur.glb",
+    "bytes": 487848,
+    "budgetKB": 600,
+    "tris": 13958,
+    "candidate": "tools/pipeline/.work/king_arthur/king_arthur.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/king_arthur/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
-  "warn": 0,
+  "warn": 1,
   "replaced": [],
-  "kept": []
+  "kept": [],
+  "albedo": {
+   "before": 0,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 1.5
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "4278d0ff-81fc-47fd-99f0-1e51817d7acb",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: noble young legendary British king with short golden hair and a neat short golden beard, gold crown with small points, polished light silver breastplate with a small cream panel and a rose-pink dragon on the chest exactly as in the reference image, layered light silver shoulder plates, mid-grey chain mail sleeves fitted close to the arms, light silver forearm guards, bare hands, short cream surcoat skirt with a thin rose-pink edge, navy-blue leather belt worn once around the waist with only a very short end, short rose-pink shoulder mantle, slate-blue fitted trousers, light silver knee guards with small rose-pink cloth edges and light silver armoured boots. All steel is light silver, clearly brighter than mid-grey, with soft highlights and no black gaps. The cream skirt ends at mid-thigh, well above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both legs are fully visible and apart in every view. On the back the rose-pink mantle covers only the shoulders and shoulder blades and ends high above the waist as a smooth stiff short cape lying close to the back, below it the plain light silver back plate, the navy belt and the plain cream skirt are visible, no emblem on the back, no long cape, no weapon, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/king_arthur.glb",
+  "bytes": 487848
+ }
 }

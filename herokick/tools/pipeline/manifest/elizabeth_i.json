@@ -6,15 +6,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "26c6fd5a-ca10-482a-b85f-044e38e1b21c",
+  "credits": 9,
+  "tris": 13704,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "7527d1ce-0b90-43cc-8f4b-d975a2e19cc3",
+  "credits": 8,
+  "clipId": 402,
+  "clipName": "Run_and_Leap"
  },
  "local": {
   "date": "2026-12-23",
@@ -24,16 +25,40 @@
     "tools/pipeline/.work/elizabeth_i/upload/elizabeth_i_left.png",
     "tools/pipeline/.work/elizabeth_i/upload/elizabeth_i_back.png",
     "tools/pipeline/.work/elizabeth_i/upload/elizabeth_i_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/elizabeth_i/upload/elizabeth_i_oriented.glb",
+    "bytes": 1083304
+   },
+   "heroes/elizabeth_i.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/elizabeth_i.glb",
+    "bytes": 419140,
+    "budgetKB": 600,
+    "tris": 13704,
+    "candidate": "tools/pipeline/.work/elizabeth_i/elizabeth_i.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/elizabeth_i/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
   "replaced": [],
-  "kept": []
+  "kept": [],
+  "albedo": {
+   "before": 0.0171,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 1.5
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "1de79b34-cdba-48a8-994b-ead0ae195a04",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: slender regal English Renaissance queen of about forty with a long pale oval face, a high forehead, thin arched eyebrows, a fine narrow nose and composed intelligent dark eyes, light auburn-red curly hair pinned up high into one compact rounded heart-shaped mass with no loose strands and nothing hanging, small gold crown set with pearls, small stiff cream ruff collar close around the neck, fitted rose-pink silk doublet closed up to the neck with broad vertical gold bands and one row of pearl buttons, small rounded gold shoulder caps lying close on the shoulders, fitted rose-pink wrist-length sleeves with small cream cuffs, navy-blue cloth sash wound once around the waist with no knot and no ends, slightly loose mid-tone navy-blue trousers, clearly lighter than black, tucked into mid-tan leather knee boots with one gold band at the top, no bare skin on the legs, no earrings. The doublet skirt with its gold edging ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both legs are fully visible and apart in every view. On the back the doublet is plain rose-pink silk with the same vertical gold bands and gold hem, the ruff runs round the neck, no train, no emblem, no cape, no weapon, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/elizabeth_i.glb",
+  "bytes": 419140
+ }
 }

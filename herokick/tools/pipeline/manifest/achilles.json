@@ -6,15 +6,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "6dae3a67-9e83-4e27-ab41-8b70e5db45a5",
+  "credits": 9,
+  "tris": 13594,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "db0a34f4-6844-46eb-9733-cf2f9bb22a57",
+  "credits": 8,
+  "clipId": 582,
+  "clipName": "Run_Turn_Right"
  },
  "local": {
   "date": "2026-12-23",
@@ -24,16 +25,54 @@
     "tools/pipeline/.work/achilles/upload/achilles_left.png",
     "tools/pipeline/.work/achilles/upload/achilles_back.png",
     "tools/pipeline/.work/achilles/upload/achilles_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/achilles/upload/achilles_oriented.glb",
+    "bytes": 1353980
+   },
+   "heroes/achilles.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/achilles.glb",
+    "bytes": 467264,
+    "budgetKB": 600,
+    "tris": 13594,
+    "candidate": "tools/pipeline/.work/achilles/achilles.packed.glb",
+    "result": "replaced"
+   },
+   "views4": "tools/pipeline/.work/achilles/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
-  "replaced": [],
-  "kept": []
+  "replaced": [
+   {
+    "key": "heroes/achilles.glb",
+    "old": {
+     "sha": "10d88f8d4a8a",
+     "bytes": 467264,
+     "backup": "tools/pipeline/.work/_replaced/heroes/achilles.2026-12-23T0626.glb"
+    },
+    "new": {
+     "sha": "4cea972e4604",
+     "bytes": 467264
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
+  "kept": [],
+  "albedo": {
+   "before": 0.0284,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 1.5
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "fd9c5d2c-40ad-4ae1-aff9-4a32a4add452",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a wide clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image, face, chest, hips and both feet pointing straight at the camera; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, a clear gap between the arms and the torso, legs apart, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: tall lean long-legged athletic young Greek warrior about twenty-two years old, clean-shaven with an angular face, high cheekbones and piercing green eyes, very short cropped wavy pale blond hair with the ears uncovered, thin bronze band across the forehead, no helmet, short light golden-bronze sculpted breastplate ending at the waist with bright cyan edging and plain bronze shoulder straps, sleeveless bright turquoise cyan tunic under it, wide bright cyan cloth belt, the bright cyan leather strips with small bronze studs form one closed short skirt that ends at mid-thigh all round, athletic bare arms with light golden-bronze forearm guards, warm cream trousers, plain smooth golden-bronze shin guards with plain smooth knee caps on light tan leather boots, the cloth behind the shin guards is mid-tone slate, one bright cyan ribbon wrapped flat around the right ankle without loose ends. The strip skirt ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back so both knees and both legs are fully visible and apart in every view. On the back a plain smooth golden-bronze back plate, the same cyan belt and cyan strip skirt, no emblem on the back, no cape, no shoulder cloth, no weapon, nothing hanging. Colour values: every material is clearly readable and mid-value, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/achilles.glb",
+  "bytes": 467264
+ }
 }

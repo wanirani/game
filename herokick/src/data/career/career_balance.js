@@ -46,7 +46,8 @@ export const CB = {
       { id: 'stopper', role: 'DF', foot: 'R', h: 188, w: 88, pts: { tackle: 15, strength: 15, speed: 10, pass: 10, touch: 10 }, look: { skin: 3, hair: 1, hairCol: 0 } },
       { id: 'keeper', role: 'GK', foot: 'R', h: 192, w: 88, pts: { keeper: 15, pass: 15, strength: 10, speed: 10, touch: 10 }, look: { skin: 2, hair: 3, hairCol: 1 } },
     ],
-    look: { skin: [1, 5], hair: 12, hairCol: 8, face: 6, beard: 3, boots: 6 },   // CA1 이 여는 만큼 (8.1 의 표 순서. skin 만 1부터)
+    closed: ['GK'],                             // 만들 때 고를 수 없는 포지션: 골키퍼는 조종을 붙들어 두는 S-11(CA2)이 들어오면 비운다. 전에 만든 골키퍼는 그대로 뛴다
+    look: { skin: [1, 5], hair: 12, hairCol: 8, face: 6, beard: 3, boots: 6, acc: 4 },   // CA1 이 여는 만큼 (8.1 의 표 순서. skin 만 1부터)
   },
 
   foot: { min: 0.80, gain: 0.20, from: 20, span: 40, max: 1.05, frontDeg: 10 },   // 4.2 S-4
@@ -88,14 +89,14 @@ export const CB = {
     ],
     first: { FW: 'tr_shot', MF: 'tr_pass', DF: 'tr_tackle', GK: 'tr_pass' },   // 처음 골라 둔 종목
   },
-  shop: { boots: 60, resetPerLv: 20 },          // 코인 쓸 곳: 축구화 색 하나, 포인트 초기화 = 레벨 × 20
+  shop: { boots: 60, acc: [0, 120, 90, 200], resetPerLv: 20 },          // 코인 쓸 곳: 축구화 색 하나, 장신구(없음 · 머리띠 · 손목 밴드 · 긴소매), 포인트 초기화 = 레벨 × 20
 
   // opp = 상대 다섯이 경기에 들고 들어가는 sim 능력치에 더하는 값(골키퍼는 defense 만). 종합 능력 · 순위표 계산은 그대로다. PLAY3 뒤로 능력치 몇 점(OVR ±4)으로는 승부가
   //   거의 움직이지 않아 넣었다. 달리는 빠르기가 가장 크게 듣는다: −2.5 는 달리기 6%쯤. 우리 팀 이김 50–55% → 65%, 서툰 사람 대신(human_setup.mjs --model weak)의 짐 57% → 30%.
   // 5.1 + 6.1 + 6.3. n 리그 경기, cup 컵 평균 경기(어림), half 반 길이(초), W 수당, xf 경험치 배수, g · pcap 인기도, pneed 들어가는 인기도
   tiers: [
     { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [24, 32], opp: { speed: -2.5, shot: -1, defense: -1 }, W: 30, crowd: [0, 30], xf: 1.0, g: 0.7, pcap: 12, lvCap: 8, pneed: 0 },
-    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [29, 37], opp: { speed: -2, shot: -0.5, defense: -0.5 }, W: 45, crowd: [80, 300], xf: 1.2, g: 0.9, pcap: 20, lvCap: 14, pneed: 4 },
+    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [29, 37], opp: { speed: -1, shot: -0.5, defense: -0.5 }, W: 45, crowd: [80, 300], xf: 1.2, g: 0.9, pcap: 20, lvCap: 14, pneed: 4 },
     { n: 7, cup: 2, half: 60, ai: 'normal', ovr: [34, 42], W: 70, crowd: [50, 500], xf: 1.45, g: 1.0, pcap: 28, lvCap: 20, pneed: 10 },
     { n: 7, cup: 2, half: 90, ai: 'normal', ovr: [39, 48], W: 100, crowd: [200, 1500], xf: 1.75, g: 1.0, pcap: 36, lvCap: 26, pneed: 18 },
     { n: 11, cup: 2, half: 90, ai: 'normal', ovr: [45, 55], W: 150, crowd: [1000, 8000], xf: 2.1, g: 0.9, pcap: 46, lvCap: 33, pneed: 26 },
@@ -104,7 +105,7 @@ export const CB = {
     { n: 7, cup: 2, half: 120, ai: 'hard', ovr: [67, 79], W: 520, crowd: [8000, 60000], xf: 3.3, g: 1.0, pcap: 80, lvCap: 52, pneed: 56 },
     { n: 7, cup: 2, half: 120, ai: 'legend', ovr: [76, 90], W: 800, crowd: [25000, 80000], xf: 3.8, g: 1.0, pcap: 100, lvCap: 60, pneed: 70 },
   ],
-  opts: { diffOvr: 4, easyOpp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 }, lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 3 },   // 5.1 선택지, 16.3 의 조언. easyOpp = '쉬움' 에서 상대에게 더 거는 값 (tiers[].opp 와 같은 모양)
+  opts: { diffOvr: 4, easyOpp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 }, lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 3, winAdvice: { run: 3, by: 3 } },   // 5.1 선택지, 16.3 의 조언(잇달아 진 경기 수 · 잇달아 크게 이긴 경기 수와 골 차). easyOpp = '쉬움' 에서 상대에게 더 거는 값 (tiers[].opp 와 같은 모양)
   forfeit: { goals: 3, rate: 4 },               // 13.4 의 9: 경기 포기는 0 대 3. 경험치 · 수당 · 인기도는 없다
 
   rate: {                                       // 6.2. 횟수는 모두 60초 반으로 바꾼 값
