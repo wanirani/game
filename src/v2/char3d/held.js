@@ -93,8 +93,8 @@ const WAYS = {
 export function ways(a3, way) { const n = 'hand_' + way; try { return overIdle(a3, n, WAYS[way](a3.asset.height / 1.7)) ? n : null; } catch (e) { console.warn('[v2g] no gesture ' + way + ':', String(e?.message ?? e)); return null; } }
 
 /** one small picture for all of them: 8 colours, the crust from its dark foot to its floured top */
-const SW = { crust: 0, crumb: 1, silver: 2, paper: 3, ink: 4 };
-let swatch = null; const swatches = () => { if (swatch) return swatch; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const C = [['#4e2a12', '#b87a3a'], ['#e6cf9c', '#f0dfb4'], ['#8d949f', '#dfe5ee'], ['#c2a870', '#d8c190'], ['#4a3826', '#4a3826']]; C.forEach(([a, b], i) => { const q = g.createLinearGradient(0, 64, 0, 0); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(i * 8, 0, 8, 64); }); return (swatch = c); };
+const SW = { crust: 0, crumb: 1, silver: 2, paper: 3, ink: 4, sash: 5 };
+let swatch = null; const swatches = () => { if (swatch) return swatch; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const C = [['#4e2a12', '#b87a3a'], ['#e6cf9c', '#f0dfb4'], ['#8d949f', '#dfe5ee'], ['#c2a870', '#d8c190'], ['#4a3826', '#4a3826'], ['#1c232e', '#333d4c']]; C.forEach(([a, b], i) => { const q = g.createLinearGradient(0, 64, 0, 0); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(i * 8, 0, 8, 64); }); g.fillStyle = '#a39d90'; g.fillRect(40, 4, 8, 5); g.fillRect(40, 55, 8, 5); return (swatch = c); };
 function mesh(build) {
   const V = [], N = [], U = [], I = [], tri = (P, col, vs) => { const [a, b, c] = P, e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n) || 1, o = V.length / 3; P.forEach((p, i) => { V.push(...p); const m = p.n ?? n.map((v) => v / l); N.push(...m); U.push((SW[col] * 8 + 4) / 64, vs ? vs[i] : 0.4); }); I.push(o, o + 1, o + 2); };
   const quad = (a, b, c, d, col, vs) => { tri([a, b, c], col, vs && [vs[0], vs[1], vs[2]]); tri([a, c, d], col, vs && [vs[0], vs[2], vs[3]]); };
@@ -122,3 +122,30 @@ const THINGS = {
   },
 };
 export function thing(cr, name) { const K = of(cr), key = 'thing:' + name; let g = K.get(key); if (g === undefined) { try { g = cr.add(mesh(THINGS[name])); } catch (e) { console.warn('[v2g] no ' + name + ':', String(e?.message ?? e)); g = null; } K.set(key, g); } return g; }
+
+/**
+ * a sash of blue wool with the hem's pale stripes round the waist of who wears a jacket over a skirt of another piece (Agnes: the jacket ended torn, the skirt stood open behind like a tub). Its rings lie on the
+ * body's own outline at rest, every point hangs on the joints of the nearest point of her cloth (below: the skirt, above: the jacket), so it bends, sits and kneels with her. lo, hi, seam = heights at rest (m)
+ */
+const SASH = { agnes: { lo: 0.93, hi: 1.075, seam: 0.985 } };
+export function sash(cr, a3) {
+  const A = a3.asset, S = SASH[A.id]; if (S === undefined) return null; const K = of(cr), key = 'sash:' + A.id; let g = K.get(key); if (g !== undefined) return g;
+  try {
+    const B = A.model.prims.find((p) => p.joints), P = B.pos, n = P.length / 3, m = 32, TAU = 6.283185, near = []; for (let i = 0; i < n; i++) { const y = P[i * 3 + 1]; if (y > S.lo - 0.3 && y < S.hi + 0.06 && Math.hypot(P[i * 3], P[i * 3 + 2]) < 0.34) near.push(i); }
+    const cz = 0, at = (i) => { const x = P[i * 3], z = P[i * 3 + 2] - cz; return [(Math.atan2(z, x) / TAU + 1) % 1, Math.hypot(x, z), P[i * 3 + 1]]; }, Q = near.map(at);
+    const hull = (y0, y1) => { const R = new Float64Array(m); for (const [a, d, y] of Q) if (y > y0 && y < y1) for (let k = -1; k < 2; k++) { const u = (Math.round(a * m) + k + m) % m; R[u] = Math.max(R[u], d * (k ? 0.985 : 1)); } return Array.from(R, (v, i) => (v * 2 + R[(i + 1) % m] + R[(i + m - 1) % m]) / 4); };
+    const low = hull(S.lo - 0.06, S.seam + 0.015), top = hull(S.hi - 0.03, S.hi + 0.03);
+    const V = [], N = [], U = [], J = [], W = [], I = [], hang = (x, y, z, skirt) => { let b = 0, bd = 9; for (let k = 0; k < near.length; k++) { const i = near[k], py = P[i * 3 + 1]; if (skirt ? py > S.seam + 0.004 : py < S.seam + 0.012) continue; const d = (P[i * 3] - x) ** 2 + (P[i * 3 + 2] - z) ** 2 + 0.6 * (py - y) ** 2; if (d < bd) { bd = d; b = i; } } for (let k = 0; k < 4; k++) { J.push(B.joints[b * 4 + k]); W.push(B.weights[b * 4 + k]); } };
+    const put = (x, y, z, nx, ny, nz, v, skirt) => { const l = Math.hypot(nx, ny, nz) || 1; V.push(x, y, z); N.push(nx / l, ny / l, nz / l); U.push((SW.sash * 8 + 4) / 64, 1 - v); hang(x, y, z, skirt); return V.length / 3 - 1; };
+    const ROWS = [[0, -0.012, -0.5], [0, 0.003, -0.3], [0.16, 0.006, 0.25], [0.33, 0.002, -0.25], [0.5, 0.008, 0.25], [0.66, 0.003, -0.25], [0.84, 0.008, 0.2], [1, 0.003, 0.5], [1.02, -0.03, 1]];
+    ROWS.forEach(([v, out, ny]) => { for (let i = 0; i <= m; i++) { const a = i / m * TAU, y = S.lo + (S.hi - S.lo) * v + 0.006 * Math.sin(a * 2 + 0.7), k = Math.min(1, Math.max(0, (v - 0.3) / 0.6)), r = low[i % m] * (1 - k) + top[i % m] * k + out + 0.0025 * Math.sin(a * 5 + v * 9); put(Math.cos(a) * r, y, Math.sin(a) * r + cz, Math.cos(a), ny, Math.sin(a), Math.min(0.99, Math.max(0.01, v)), v < 0.55); } });
+    for (let q = 0; q < ROWS.length - 1; q++) for (let i = 0; i < m; i++) { const a = q * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; I.push(a, c, b, b, c, d); }
+    // the knot, a hand to her left of the middle, and its two ends
+    const ka = TAU * 0.19, kr = low[Math.round(0.19 * m)] + 0.016, kx = Math.cos(ka) * kr, kz = Math.sin(ka) * kr, ky = S.lo + (S.hi - S.lo) * 0.45, tx = -Math.sin(ka), tz = Math.cos(ka), ux = Math.cos(ka), uz = Math.sin(ka);
+    const ends = (dx, len, lean) => { const o = V.length / 3; for (let q = 0; q < 6; q++) { const f = q / 5, w = 0.02 + 0.012 * f, y = ky - len * f, c = dx + lean * f, e = 0.004 + 0.02 * f + 0.004 * Math.sin(f * 7 + dx * 90); for (const s of [-1, 1]) put(kx + tx * (c + s * w) + ux * e, y, kz + tz * (c + s * w) + uz * e, ux + tx * s * 0.4, 0.1, uz + tz * s * 0.4, q === 5 ? 0.09 : 0.3 + 0.3 * f, true); } for (let q = 0; q < 5; q++) { const a = o + q * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2, a, a + 2, a + 1, a + 1, a + 2, a + 3); } };
+    ends(-0.012, 0.25, -0.02); ends(0.016, 0.2, 0.03);
+    { const o = V.length / 3, r = 6; for (let j = 0; j <= 4; j++) for (let i = 0; i <= r; i++) { const a = i / r * TAU, b = -1.5 + j * 0.75, c = Math.cos(b), dx = Math.cos(a) * c, dy = Math.sin(a) * c, dn = Math.sin(b); put(kx + tx * dx * 0.03 + ux * dn * 0.017, ky + dy * 0.034, kz + tz * dx * 0.03 + uz * dn * 0.017, tx * dx + ux * dn, dy, tz * dx + uz * dn, 0.4 + 0.2 * dy, true); } for (let j = 0; j < 4; j++) for (let i = 0; i < r; i++) { const a = o + j * (r + 1) + i, b = a + 1, c = a + r + 1, d = c + 1; I.push(a, b, c, b, d, c, a, c, b, b, c, d); } }
+    g = cr.add({ nodes: [], order: [], skin: null, prims: [{ pos: new Float32Array(V), nrm: new Float32Array(N), uv: new Float32Array(U), joints: new Uint16Array(J), weights: new Float32Array(W), idx: new Uint16Array(I), image: 0, color: [1, 1, 1] }], images: [], bitmaps: [swatches()], anims: [], stats: {} });
+  } catch (e) { console.warn('[v2g] no sash:', String(e?.message ?? e)); g = null; }
+  K.set(key, g); return g;
+}

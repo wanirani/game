@@ -100,7 +100,7 @@ export function convent(era = 'now', flags = {}) {
      shut(10560, BZ1 - 6, 240, 60),
     { t: 'wall', x: 11180, z: BZ0 - 60, w: 40, d: 760, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('L', now ? { skin: { L: 'boss' } } : {}) }, ...CONVENT.mirrors.map((x, i) => ({ t: 'prop', mesh: 'tallmirror', x, z: BZ1 - 8, w: 96, h: 168, id: 'b' + (i + 1) })));
 
-  foot('west', 2440, PIT1, CZ); foot('mid', PIT1, OX + 20, CZ); foot('east', OX + 20, 5480, CZ); foot('chapel', 5476, 7580, HZ); foot('chapel', 5520, 5520 + (CZ - HZ) + 4, HZ, { side: 'L' }); foot('hall', 7580, 9120, HZ); foot('rest', 9120, 10140, HZ); foot('boss', 10140, 11220, BZ0);
+  foot('west', 2440, PIT1, CZ, { core: 'stone', pave: 'stone', rocks: false }); foot('mid', PIT1, OX + 20, CZ); foot('east', OX + 20, 5480, CZ); foot('chapel', 5476, 7580, HZ); foot('chapel', 5520, 5520 + (CZ - HZ) + 4, HZ, { side: 'L' }); foot('hall', 7580, 9120, HZ); foot('rest', 9120, 10140, HZ); foot('boss', 10140, 11220, BZ0, { core: 'stone', rocks: false });
   const breakables = [];
   dress({ push: (...p) => P.push(...p), now, past, F, add, deco, L, room: (chunk, xs, y, z, r, i, c) => add(chunk, xs.map((x) => L(x, y, z, r, c, i))), mir, CX, AX, ZF, AZ, CZ, WZ1, HZ, cots, anchors, decals, breakables });
   conventWalls({ now, add, deco, ZF, WZ1, AX });   // the pictures on the walls, the floors' runners

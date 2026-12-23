@@ -537,7 +537,7 @@ export class StageCam {
   }
   _covered(T, S, L, near, over) {
     const G = this.sight; G.look(T, this.F, this.Vw, this.Vh, this.boxTop, S, L, near); let p = Math.max(0, G.clut - 0.08) * 220;
-    for (let b = 0; b < (L ? 2 : 1); b++) p += (b ? 0.75 : 1) * (Math.max(0, G.head[b] - 0.04) * 700 + Math.max(0, G.chest[b] - 0.06) * 330 + Math.max(0, G.hips[b] - 0.12) * 170 + Math.max(0, G.legs[b] - 0.3) * 50);
+    for (let b = 0; b < (L ? 2 : 1); b++) p += (b ? 0.75 : 1) * (Math.max(0, G.head[b] - 0.04) * 700 + Math.max(0, G.chest[b] - 0.06) * 330 + Math.max(0, G.hips[b] - 0.08) * 260 + Math.max(0, G.legs[b] - 0.18) * 110);
     // other people: nobody stands between the camera and him who speaks, and he is not shown from behind when he can be shown from the side
     const fl = Math.sqrt(T[3] * T[3] + T[5] * T[5]) || 1, wS = (S.x - T[0]) * T[3] + (S.hy - 24 - T[1]) * T[4] + (S.z - T[2]) * T[5], sS = ((S.x - T[0]) * T[5] - (S.z - T[2]) * T[3]) / fl / Math.max(30, wS), h = this.sc.sim.hero, P = this.sc.people.list;
     const body = (x, y, z) => { const w = (x - T[0]) * T[3] + (y - T[1]) * T[4] + (z - T[2]) * T[5]; if (w > wS - 20 || w < 24) return 0; const s = ((x - T[0]) * T[5] - (z - T[2]) * T[3]) / fl / w, r = 15 / wS + 19 / w; return clamp(1.25 - Math.abs(s - sS) / r, 0, 1); };

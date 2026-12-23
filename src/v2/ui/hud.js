@@ -603,7 +603,7 @@ export function createCanvasHud(game, opts = {}) {
       ctx.globalAlpha = 1; BR.x = vw / 2 - bw / 2; BR.y = cy - bh / 2; BR.w = bw; BR.h = bh;   // (QA: where the banner's own box is - the cards keep clear of it)
     }
     // (the button prompts stand on top of the banner's dark band, and the banner keeps off them: placeBanner)
-    OBN = 0; HB[0] = HB[2] = 0; if (hero.x != null) { s.project(hero.x, (hero.y ?? 0) + 92, hero.z, P); if (P.w > 1) { const hw = 26 * clamp(880 / P.w, 0.5, 1.6); HB[0] = P.x - hw; HB[2] = P.x + hw; HB[1] = P.y; s.project(hero.x, hero.y ?? 0, hero.z, P); HB[3] = P.y; } }
+    OBN = 0; HB[0] = HB[2] = 0; if (hero.x != null) { s.project(hero.x, (hero.y ?? 0) + 92, hero.z, P); if (P.w > 1) { const hw = 26 * clamp(880 / P.w, 0.5, 1.6); HB[0] = P.x - hw; HB[2] = P.x + hw; HB[1] = P.y - px(7); s.project(hero.x, hero.y ?? 0, hero.z, P); HB[3] = P.y; } }
     const PR = s.prompts;
     if (PR && !T.veil) { let j = 0; for (let i = 0; i < PR.length && j < PROMPT_SLOTS; i++) { const p = PR[i]; if (p.x == null) continue; const slot = wprompts[j++]; bakeWorldPrompt(slot, p, mode); s.project(p.x, p.y ?? 0, p.z ?? 0, P); if (P.w > 1) { const wx = clamp(P.x - slot.w / 2, sf.l + 4, vw - sf.r - slot.w - 4), wy = P.y - slot.h - 8; blit(ctx, slot, wx, wy + Math.sin(T.t * 3) * 2); keepOff(wx, wy - 2, slot.w, slot.h + 4); tapAdd(p, wx, wy, slot.w, slot.h); } } }
     // 2) top left: night badge, candles on their ledge, resonance cells, moon cell, place name
@@ -636,7 +636,7 @@ export function createCanvasHud(game, opts = {}) {
     let rx = cx0 + (part > 0.02 ? cells + 1 : cells) * cstep + px(4);
     if (s.moon) { const mp = bakeMoon(s.moon.phase ?? 0); blit(ctx, mp, rx, gy - cellH / 2 - mp.h / 2); rx += mp.w + px(4); }
     if (s.section?.label && !T.veil) {   // the place name stays left of the boss bar (or of the screen centre) however long it is
-      const secMax = (s.boss ? vw / 2 - bossW() / 2 - px(6) : vw * 0.5) - rx;
+      const secMax = (s.boss ? vw / 2 - bossW() / 2 + px(60) : vw * 0.5) - rx;   // (MEND2: it stands under the boss's bar, so its end may go a little way below it: no cut words)
       const sp = bakeSection(s.section.label, s.boss ? 0 : s.left ?? (s.section.id === 'yard' && !s.done ? (s.yardLeft | 0) : 0), secMax); blit(ctx, sp, rx - Math.round(px(9)), gy - cellH / 2 - sp.h / 2); keepOff(rx, gy - cellH / 2 - sp.h / 2, sp.t.w, sp.h);
     }
 

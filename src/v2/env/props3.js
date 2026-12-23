@@ -315,6 +315,16 @@ Object.assign(PROPS, {
   },
 });
 
+// MEND2 The generated bell in its frame: the inner sides of its two posts and half of its clapper wear the wrong part of the painting (a green, torn strip beside the bell; a clapper half of wood). Oak is laid
+// over the posts' inner sides, and the clapper (model units: |x| < 9, y 54..86) is left out and made anew in iron.
+BAKED_ARGS.bell = (o) => ({ ...o, drop: (mx, my, mz) => Math.abs(mx) < 9 && Math.abs(mz) < 12 && my > 53 && my < 88 });
+BAKED_EXTRA.bell = (G, x, y, z, o, s) => {
+  if (o.rot) return;
+  const T = { tint: [0.95, 1.4, 1.45], vary: 0.14, keep: true };
+  for (const e of [-1, 1]) for (const [p, a, q, b, k] of [[20, 41.6, 78, 42, 0.62], [78, 42, 134, 39.6, 0.7]]) { const P = (v, u, d) => [x + e * u * s, y + v * s, z + d * s]; G.quad4('timber', P(p, a, -17), P(p, a, 25), P(q, b, 25), P(q, b, -17), [-e, 0, 0], { ...T, k }); }
+  G.lathe('metal', x, z, [[1.5 * s, y + 54 * s], [6 * s, y + 60 * s], [2.6 * s, y + 71 * s], [1.8 * s, y + 92 * s]], 6, { tint: [0.95, 0.9, 0.86], vary: 0.06, flat: true });
+};
+
 // The generated cart: the decimated model joins its two thin shafts into one flat wedge (ENV_KIT 17 "still weak"). The wedge's 13 triangles are left out
 // (model units: beyond x 27, under y 56) and two tapered shafts are built in their place.
 BAKED_ARGS.cart = (o) => ({ ...o, drop: (mx, my) => mx > 27 && my < 56 });

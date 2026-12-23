@@ -7,7 +7,7 @@
 // The scene raises the events (talk / interact); until the story lane is plugged in, each person has one neutral line (LINES).
 import { seatOf, floorOf } from '../char3d/seats.js';
 import { sisterTint, personBody } from '../char3d/standins.js';
-import { blanket, HANDED, ways, thing } from '../char3d/held.js';
+import { blanket, HANDED, ways, thing, sash } from '../char3d/held.js';
 import { fistOf } from '../char3d/hands.js';
 import { dyeOf } from '../char3d/dyes.js';
 const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack', table: 'seat_bowl' };   // table: at a table with a bowl before her (char3d/seats.js, made for this body when she is placed)
@@ -70,7 +70,7 @@ export class People {
           // PIECE 2: `when: '!flag'` = here until the flag is set (read once: no string is cut in the tick)
         on: true, fresh: true, vis: false, turns: !!TURNS[pose] && d.model !== 'camilla', name: d.name ?? NAMES[d.id] ?? NAMES[d.model] ?? '', label: d.label ?? '말을 건다', talkT: 0, acc: 0,
         portrait: PORTRAITS[d.model] ? d.model : null, act: null, face: null, eye: null, tempo: TEMPO[d.model] ?? 1,   // STAGE (stagecam.js): while a dialogue runs - the clip of the moment, where she turns to, whom she looks at
-        nap,
+        nap, sash: sc.cr ? sash(sc.cr, a3) : null,
         duo: false,   // PIECE 2: the one who waits while the other is played (duo.js)
         look: Array.isArray(d.look) ? { x: d.look[0], z: d.look[1] } : null,   // STORY: a place she keeps looking at (the two keepers look at each other across the bell) - the story may set it too (moveActor opts.face)
       });
@@ -189,7 +189,7 @@ export class People {
       }
       if (sc.host) sc.host.dir.light(p, o);   // STAGE
       o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1; if (p.comes) o.alpha *= sc.host.dir.comp.k;   // STAGE: she who came along for a talk (stagecam.js _bring)
-      a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++; if (p.nap !== null && p.nap.cloth !== null) { const c = a3.anim.cur; if (c !== null && (c.name === p.nap.clip || c.name === p.nap.wake)) cr.draw(p.nap.cloth, null, a3.M, o); }
+      a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++; if (p.sash !== null) cr.draw(p.sash, a3.rig.jm, a3.M, o); if (p.nap !== null && p.nap.cloth !== null) { const c = a3.anim.cur; if (c !== null && (c.name === p.nap.clip || c.name === p.nap.wake)) cr.draw(p.nap.cloth, null, a3.M, o); }
       if (this.hand.id !== null && this.hand.id === p.id && a3.anim.cur?.name === this.hand.clip) this._drawHeld(cr, a3, o);
     }
     this.drawn = drawn; this.culled = culled;
