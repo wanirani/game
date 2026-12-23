@@ -30,7 +30,8 @@ export function convent(era = 'now', flags = {}) {
     const h = o.h ?? 300, a = o.a ?? DZ0, b = o.b ?? DZ1, j = o.jamb ?? 44, dh = 172, w = 40;
     add(chunk, a - j > z0 && { t: 'wall', x, z: z0, w, d: a - j - z0, h: 54, collideH: 1000, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces: 'FLR', coping: true } },
       { t: 'wall', x, z: a - j, w, d: j, h, collideH: 1000, mat: 'plaster', kit: lime('FLR', skins(x, a - j, w, j)) }, b < z1 && { t: 'wall', x, z: b, w, d: z1 - b, h, collideH: 1000, mat: 'plaster', kit: lime('FLR', skins(x, b, w, z1 - b)) },
-      { t: 'wall', x, z: a, w, d: b - a, y: dh, h: h - dh, mat: 'plaster', kit: lime('LR', skins(x, a, w, b - a)) }, floor(x, a, w, b - a, 'slabs', { kit: { skirt: false } }), deco('doorframe', x + 20, 0, (a + b) / 2, { w: b - a, h: dh, d: w }), shut(x, z0 - 60, w, 60));
+      { t: 'wall', x, z: a, w, d: b - a, y: dh, h: h - dh, mat: 'plaster', kit: lime('LR', skins(x, a, w, b - a)) }, floor(x, a, w, b - a, 'slabs', { kit: { skirt: false } }), deco('doorframe', x + 20, 0, (a + b) / 2, { w: b - a, h: dh, d: w }), shut(x, z0 - 60, w, 60),
+      o.pier && { t: 'wall', x, z: o.pier, w, d: z1 + 40 - o.pier, y: h, h: TALL - h, mat: 'plaster', kit: lime('FLR', { ...skins(x, o.pier, w, 40), plinth: 0 }) });   // 12-23: the pier over it where two far walls meet (a black slit stood there, the night behind the house)
   };
   const front = (chunk, x, z, w) => shut(x, z - 60, w, 60, { chunk });
 
@@ -49,20 +50,21 @@ export function convent(era = 'now', flags = {}) {
   add('cloister', floor(1240, 430, 1200, ZF - 430, 'quarry', { kit: { rag: 22, strips: [{ x0: 210, x1: 960, z0: 150, z1: 560, mat: 'sod', rag: 26 }] } }), front('cloister', 1240, 430, 1200),
     far(1240, 1200, 300), ...bays.filter((i) => !open.includes(i)).map((i) => shut(1240 + 200 * i - 12, AZ - 9, 224, 18)), deco('arcade', 1840, 0, AZ, { w: 1200, n: 6, h: 212, d: 180, open, broken: 2, holes: 0.2, ...(now ? { lime: [0.6, 0.64, 0.54] } : {}) }),
     { t: 'prop', mesh: 'lanternstand', x: 1900, z: 1010, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 });
+  add('cloister', { t: 'wall', x: 1200, z: 920, w: 40, d: ZF - 880, h: 300, collideH: 1000, mat: 'plaster', kit: lime('FR', skins(1200, 920, 40, ZF - 880)) });   // 12-23: the walk's west end (it stood open to the dark field)
   doorWall('cloister', 2440, 430, ZF);
 
   // ═════════ 3 · mirrors 거울 복도 ═════════  x 2480..5480, z 1000..1290. West ledge, the pit (tonight), the landing with the ward's door, the oak door (1697), the east half
   const CZ = 1000, cor = (x, w, o = {}) => floor(x, CZ, w, ZF - CZ, 'quarry', o), mir = [['m1', 2690], ['m2', 3950], ['m3', 4560], ['m4', 5000]];
-  add('west', cor(2480, PIT0 - 2480, { thick: 260 }), far(2480, 950, TALL), front('west', 2480, CZ, PIT1 - 2480));
+  add('west', cor(2480, PIT0 - 2480, { thick: 260 }), far(2480, 950, TALL, {}, { faces: 'FR' }), front('west', 2480, CZ, PIT1 - 2480));
   if (past) add('west', cor(PIT0, PIT1 - PIT0, { state: 'corridor' }));
   else add('west', { t: 'floor', x: PIT0, z: CZ, w: PIT1 - PIT0, d: ZF - CZ, y: -240, walk: false, mat: 'stone', state: 'pit', kit: { mat: 'soil', cell: 60 } }, deco('pitwall', (PIT0 + PIT1) / 2, 0, ZF, { w: PIT1 - PIT0, d: ZF - CZ }), deco('pitedge', PIT0, 0, CZ, { d: ZF - CZ, dir: 1 }), deco('pitedge', PIT1, 0, CZ, { d: ZF - CZ, dir: -1 }));
   add('mid', cor(PIT1, OX - PIT1, { thick: 260 }), front('mid', PIT1, CZ, OX + 40 - PIT1),
     // the corridor's far wall is low before the sick room, so that both rooms are seen in one look
     // (after VERIFY2: he holds this doorway, so nothing stands over it: the wall west of it is low, the doorway open at the top, the names on its west jamb)
     far(3430, 270, 56), far(3840, 270, 190), floor(3700, ZF, 140, 40, 'slabs', { kit: { skirt: false } }), deco('doorframe', 3770, 0, ZF + 20, { rot: 1, w: 140, h: 118, d: 40, open: true }), deco('namestone', 3656, 0, ZF + 20, { w: 56, h: 118, fresh: now }));
-  doorWall('mid', OX, CZ, ZF, { h: 330 });
-  add('east', cor(OX + 40, 5480 - OX - 40), far(4110, 1370, TALL), front('east', OX + 40, CZ, 5480 - OX - 40), { t: 'prop', mesh: 'lanternstand', x: 4680, z: 1236, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 });
-  doorWall('east', 5480, CZ, ZF, { h: 330 });
+  doorWall('mid', OX, CZ, ZF, { h: 330, pier: ZF });
+  add('east', cor(OX + 40, 5480 - OX - 40), far(4110, 1370, TALL, {}, { faces: 'FL' }), front('east', OX + 40, CZ, 5480 - OX - 40), { t: 'prop', mesh: 'lanternstand', x: 4680, z: 1236, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 });
+  doorWall('east', 5480, CZ, ZF, { h: 330, pier: ZF });
   for (const [id, x] of mir) add(x < 3000 ? 'west' : x < 4000 ? 'mid' : 'east', { t: 'prop', mesh: 'tallmirror', x, z: ZF - 8, w: 96, h: 168, id });
 
   // ═════════ 4 · ward 병자의 방 ═════════  x 3430..4110, z 1330..1790
@@ -79,16 +81,16 @@ export function convent(era = 'now', flags = {}) {
     deco('barwindow', 6750, 0, ZF, { red: now && !!F.prop_stone, warm: past }), deco('nightwindow', 5950, 0, ZF, { leaves: now ? (F.shutter_n ? 'shut' : 'open') : false, moon: true }), deco('nightwindow', 6950, 0, ZF, { leaves: now ? (F.shutter_s ? 'shut' : 'open') : false }),
     deco('candles', 5600, 0, 1262, { light: { r: 200, i: 0.9, y: 24 } }));
   for (const z of [850, 935]) for (const x of [5760, 5960, 6160, 6360, 6740, 6940, 7140, 7340]) add('chapel', { t: 'prop', mesh: 'pew', x, z, w: 170, h: 42, solid: 88, solidZ: 16, solidH: 44 });
-  doorWall('chapel', 7560, HZ, ZF, { h: 340 });
+  doorWall('chapel', 7560, HZ, ZF, { h: 340, pier: ZF });
 
   // ═════════ 6–8 · behind the chapel (plain: CONVENT-B) ═════════
   const [TX, TZ] = CONVENT.table;
-  add('hall', floor(7600, HZ, 1500, ZF - HZ, 'planks'), front('hall', 7600, HZ, 1500), far(7600, 1500, TALL), deco('southwall', 7600, 0, HZ, { w: 1500, win: [7860, 8130, 8560, 8850], gone: 0.2, skin: 'stilled' }), deco('southwall', 9099, 0, DZ0 - 44, { side: 'L', w: DZ0 - 44 - HZ, h: 330, gone: 0.2, seed: 12, skin: 'stilled', k: now ? 0.6 : 0.9 }));
+  add('hall', floor(7600, HZ, 1500, ZF - HZ, 'planks'), front('hall', 7600, HZ, 1500), far(7600, 1500, TALL), deco('southwall', 7600, 0, HZ, { w: 1500, win: [7860, 8130, 8560, 8850], gone: 0.2, skin: 'stilled' }), deco('southwall', 9099, 0, DZ0 - 44, { side: 'L', w: DZ0 - 44 - HZ, h: 330, gone: 0.2, seed: 12, skin: 'stilled' }));
   if (past) add('hall', { t: 'prop', mesh: 'suppertable', x: TX, z: TZ, w: 700, h: 43, d: 64, ...SUPPER, solid: 350, solidZ: 60, solidH: 47 });   // tonight: the changing part `supper_table`
-  doorWall('hall', 9100, HZ, ZF);
+  doorWall('hall', 9100, HZ, ZF, { pier: ZF });
   add('rest', floor(9140, HZ, 1000, ZF - HZ, 'quarry'), front('rest', 9140, HZ, 1000), far(9140, 1000, TALL), deco('candles', 10070, 0, 1262, { light: { r: 240, i: 1.1, y: 24 } }));
   const BZ0 = 690, BZ1 = 1390, bossDoor = { a: 1010, b: 1150 };
-  doorWall('rest', 10140, BZ0, BZ1, { ...bossDoor, h: 330 });
+  doorWall('rest', 10140, BZ0, BZ1, { ...bossDoor, h: 330, pier: ZF });
   const leafOpen = past || !!F.prop_stone;   // the bar that opens the four mirrors opens the door: without the stone it is shut for good
   add('rest', deco('irondoor', 10184, 0, 1080, { w: 140, h: 172, phase: leafOpen ? 1 : 0 }), !leafOpen && shut(10144, 1010, 32, 140, { door: 'mirror_door' }));
   const BX = CONVENT.bell;

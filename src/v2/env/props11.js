@@ -18,9 +18,10 @@ Object.assign(PROPS, {
    */
   southwall(G, x, y, z, o = {}) {
     const w = o.w ?? 600, h = o.h ?? 330, p = o.panel ?? 112, old = o.old ?? WEAR.age === 'now', side = o.side ?? 'B', W = side === 'B' ? wallPlane(x + w, y, z, 'B') : wallPlane(x, y, z, side), { N } = W, n = Math.ceil(w / 64), m = Math.ceil((h - p) / 56), T = o.tint ?? (old ? [0.86, 0.8, 0.78] : [1.04, 1.1, 1.24]), at = (i, j) => W.P(w * i / n, p + (h - p) * j / m, 0), sh = (px, py, pz) => (o.k ?? 1) * (0.72 + 0.28 * Math.min(1, (py - y - p) / 60)) * (0.62 + 0.38 * Math.min(1, (y + h - py) / 70)) * (0.9 + 0.2 * vnoise((px + pz) / 90, py / 70));
-    const sk = old && o.skin ? SKINS[o.skin] : null, tint = sk ? undefined : T, was = G.wash; if (sk) G.wash = side === 'B' ? (a, b, c) => sk.at(a, b, c) : (a, b, c) => sk.at(c, b, c);
+    const sk = old && o.skin ? SKINS[o.skin] : null, tint = sk ? undefined : T, was = G.wash, l0 = G.lift; if (side !== 'B') G.lift = false;   // a side wall that play sees stands in the wall's own light: lifted like a thing it was a white sheet beside its brown neighbour
+    if (sk) G.wash = side === 'B' ? (a, b, c) => sk.at(a, b, c) : (a, b, c) => sk.at(c, b, c);
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) G.quad4(sk ? sk.mat : o.mat ?? (old ? 'lime' : 'wall97'), at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), N, { ua: W.ua, va: [0, 1, 0], keep: true, vary: 0, tint, shade: sh });
-    G.wash = was;
+    G.wash = was; G.lift = l0;
     if (p) { const c = W.P(0, 0, 0); PROPS.panelling(G, c[0], c[1], c[2], { w, h: p, side, gone: o.gone ?? 0.1, seed: o.seed ?? 31, face: side === 'B' }); }
     for (const wx of o.win ?? []) {
       const a = wx - 38, b = wx + 38, c = y + 146, d = y + 268, F = (u, v, e) => [b - (b - a) * u, c + (d - c) * v, z + e], R = { tint: old ? [0.5, 0.46, 0.46] : [0.84, 0.68, 0.56], keep: true, vary: 0.12 };
