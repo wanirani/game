@@ -9,6 +9,7 @@ import { MOVES, COMBO } from './moves.js';
 import { AI, kindOf, kindId, rnd } from './enemies.js';
 import { atkOf, difficulty } from './difficulty.js';   // BALANCE: the choice of difficulty - a blow is taken from its table when it begins (startAttack), the number that may strike at once in mayAttack
 import { initBreakables, tickPickups, breakHits, breakCircle, rollBreaks, seedBreak } from './breakables.js';   // BREAK: jars, crates, barrels and what drops out of them (docs/v2/PLAY_API.md 13)
+import { initLights, tickLights, tickStand, aimLight, castLight, ringStill, passHits } from './lightables.js';   // PIECE 2: candles, mirrors, thorns, stands, the wind, the stopped (docs/v2/PLAY_API.md 16)
 
 export { TUNE };
 const sgn = (v) => (v < 0 ? -1 : 1);
@@ -46,6 +47,9 @@ export class Sim {
     this.freezeSection = true; this.rest = null; this.here = null;
     this.hold = false;   // CHAPTER: set by the scene while the story holds the hero (a dialogue, a camera shot, a crossing) - enemies wait (_wait)
     this.caps = { charge: true, skill: true, bell: true, boss: true, heal: true, rest: true };   // 장면이 무엇을 쓸 수 있는지 묻는 자리
+    // PIECE 2 (PLAY_API 16): the whip's hundred-year temper and the cells of resonance (setGrowth) · Sera's level (setCaller) · what the running call was aimed at · waves that wait
+    this.temper = 1; this.resoTop = TUNE.resoCells; this.callLv = 1; this.waveN = 0; this.wv = { group: null, t: 0.5, secs: 0.5 }; this.wv.t = 0; this.wv.secs = 0;
+    initLights(this);
     this.reset();
   }
   /** 땅 높이: this.qx, this.qz 아래 · this.qy 이하에서 가장 높은 걷는 면 → this.g */
@@ -62,7 +66,7 @@ export class Sim {
     const W = this.W, T = TUNE;
     this.time = 0; this._tick = 0; this.stop = 0; this.done = false; this.kills = 0; this._buf = { attack: false, dash: false, jump: false, lockNext: false, skill: false, bell: false };
     this._src = this._src ?? { e: null, atk: null, shot: null }; this._probe = this._probe ?? { x: 0, z: 0, y: 0, r: 0, h: 0, def: null };
-    this.lights = []; this.hookPoints = (W.hookPoints ?? []).map((p, i) => ({ id: p.id ?? 'hook' + i, y: 0, ...p })); this.caller = this.caller ?? 'sera'; this._nid = 0;
+    this.lights = []; this.hookPoints = (W.hookPoints ?? []).map((p, i) => ({ id: p.id ?? 'hook' + i, y: 0, ...p })); this.caller = this.caller ?? 'sera'; this._nid = 0; this.waveN = 0; this.wv.t = 0; this._aimL = null;
     this.hero = this._newHero(W.start.x, W.start.y, W.start.z);
     settle(this._probe);
     this.enemies = [];
@@ -82,7 +86,7 @@ export class Sim {
       move: null, moveT: 0, combo: 0, hitIds: new Set(), assist: null, queued: 0, bufD: 0, bufDX: 0, bufDZ: 0, bufJ: 0, bufS: 0, bufSH: 0, swung: false, stepDist: 0, airAtk: false, plungeLand: null, plungeEta: 1,
       lock: null, lockT: 0, lockHold: 0, lockX: 0, lockY: 0, lockZ: 0, cutOn: 0,
       act: null, actT: 0, actDone: false, actP: null, charging: false, charge: 0, chargeFullT: 0, atkHold: 0, whipLv: 1, pullT: 0, pullX: 0, pullZ: 0, whipOn: 0, whipX: 0, whipY: 0, whipZ: 0,
-      coins: 0, draughts: 0, reso: 0, resoMax: T.resoCells, callCd: 0, callCdMax: T.callCd, bellCd: 0, bellCdMax: T.bellCd, bellCharge: 0, bellDown: false, bellWait: false, bellHoldT: 0, bellOk: true, knellId: null, hookId: null, skillMode: 'call', hookFX: 0, hookFY: 0, hookFZ: 0, hookTX: 0, hookTY: 0, hookTZ: 0, hookDur: 0.3,
+      coins: 0, draughts: 0, reso: 0, resoMax: this.resoTop, callCd: 0, callCdMax: T.callCd, bellCd: 0, bellCdMax: T.bellCd, bellCharge: 0, bellDown: false, bellWait: false, bellHoldT: 0, bellOk: true, knellId: null, hookId: null, skillMode: 'call', hookFX: 0, hookFY: 0, hookFZ: 0, hookTX: 0, hookTY: 0, hookTZ: 0, hookDur: 0.3,
       gait: 0, gaitMode: 'run', wasMoving: false, pushed: false, pivot: 0, pivotT: 0, pivotA: 0, pivotV: 0, pivotG: 0.86, lastStep: 'L', wishX: 1, wishZ: 0, mx: 0, mz: 0, m: 0, ux: 0, uz: 0,
       anim: 'idle', animT: 0, t: 0, cut: false, landT: 0, landV: 0, recoil: 0,   // recoil: picture only (the bell that stays shut - written by the scene's crossing, read by motion.js; the rules never read it)
       safe: { x: sx, z: sz, y: sy },
@@ -100,12 +104,13 @@ export class Sim {
   respawnAt(x, z, y) { if (x == null) { this.rest = null; return; } this.qx = x; this.qz = z; this.qy = (y ?? 1e9); this._gq(); this.rest = { x, z, y: this.g > -1e9 ? this.g : y ?? 0 }; }
   _revive() {
     const R = this.rest, old = this.hero, h = this._newHero(R.x, R.y, R.z); h.reso = 0; h.resoMax = old.resoMax; h.hpMax = old.hpMax; h.hp = h.hpMax; h.ifr = 1.2;
-    this.hero = h; this.shots.length = 0; this.lights.length = 0; this.stop = 0;
+    this.hero = h; this.shots.length = 0; this.lights.length = 0; this.stop = 0; this._aimL = null; this.wv.group = null; this.wv.t = 0;
     for (const e of this.enemies) {
       if (e.dead || e.state === 'dead') continue;
       e.state = 'idle'; e.active = false; e.atk = null; e.phase = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.heat = 0; e.gritT = 0; e.kx = e.kz = 0; e.pullT = 0; e.cd = 0.6; e.x = e.homeX; e.z = e.homeZ; e.detourT = 0;
       if (e.def.boss) { e.hp = e.hpMax; e.bphase = 1; e.kneel = 0; e.fled = false; e.solid = true; e.alpha = 1; e.poiseHp = 0; e.staggerK = 0; }
       if (e.def.fade != null) { e.solid = false; e.alpha = e.def.fade; }
+      if (e.def.step) { e.solid = true; e.alpha = 1; e.stepN = 0; } e.hid = false; e.flash = 0; e.waveGo = false; if (e.wave === 0 && e.sp.wave > 0) { e.wave = e.sp.wave; this.waveN++; }   // PIECE 2: the waves come in their order again
       if (!e.def.fly && !e.def.floats) { this.qx = e.x; this.qz = e.z; this.qy = e.y + 400; this._gq(); if (this.g > -1e9) e.y = e.gy = this.g; }
     }
     this.emit('respawn', h, R);
@@ -120,11 +125,12 @@ export class Sim {
       // (모든 칸을 여기서 한 번에 만든다: 적마다 칸 차림이 같아야 엔진이 숫자를 상자에 담지 않고 읽는다 — 틱마다 쓰레기를 만들지 않는 조건. 새 칸을 더할 때도 여기에)
       homeX: s.x, homeZ: s.z, buried: false, sight: D.sight, wakeBy: null, staggerSide: 1, staggerK: 0, kneelT: 0, fled: false, fleeT: 0, fleeHold: false, heat: 0, gritT: 0, lastAtk: null, sumCd: 3, songCd: 6, pulseT: 0, summoned: false, active: !!s.active, solid: true, alpha: 1, hover: D.hover ?? 0, solidT: 0, revealT: 0,
       anim: 'idle', animT: 0, t: rnd(0, 5), hitDone: false, swung: false, kx: 0, kz: 0, gait: rnd(0, 1), moved: 0,
-      side: id % 2 ? 1 : -1, detourT: 0, detX: 0, detZ: 0, stuckT: 0, orb: rnd(0, 6.28), orbW: (id % 2 ? 1 : -1) * rnd(1.1, 1.7), orbR: D.orbit ? rnd(D.orbit[0], D.orbit[1]) : 0,
+      side: id % 2 ? 1 : -1, flash: 0, hid: false, folded: false, stepN: 0, gl: -1, gx: 0, gz: 0, wave: 0, waveGo: false, sp: null, detourT: 0, detX: 0, detZ: 0, stuckT: 0, orb: rnd(0, 6.28), orbW: (id % 2 ? 1 : -1) * rnd(1.1, 1.7), orbR: D.orbit ? rnd(D.orbit[0], D.orbit[1]) : 0,
     };
     // (and what the scene writes on it - where it stood a tick ago, the ground under it, its body, its mark, a cast's lights: game/index.js, game/magic.js - so that a drawn enemy and one that sleeps have the same layout)
     e._px = e.x; e._py = gy; e._pz = e.z; e._gy = gy; e._sec = undefined; e._a3 = null; e._mk = undefined; e._g3 = 0; e._cs = 0; e._c0 = -1; e._c1 = -1; e._c2 = -1; e._cl = -1;
     e.sight = s.sight ?? D.sight; e.wakeBy = s.wake ?? null;
+    e.sp = s; if (s.wave > 0 && !s.active) { e.wave = s.wave; this.waveN++; }   // PIECE 2: he waits for his turn (_waves)
     if (D.boss) { e.bphase = s.phase ?? 1; e.poiseMax = D.poiseMax ?? 0; }
     { let fx = s.face ? s.face[0] : this.W.start.x - s.x, fz = s.face ? s.face[1] : this.W.start.z - s.z;   // 보는 쪽: 지역이 정한 쪽, 없으면 영웅이 들어오는 쪽에서 자리마다 다르게 튼 쪽
       // 자리마다 ±70° (자리 좌표로 정한다 - 난수 흐름은 건드리지 않는다). 모두가 들어오는 쪽만 보고 서 있으면 줄 세운 것처럼 보였다(소유자, 2026-11-18).
@@ -143,6 +149,9 @@ export class Sim {
   /** 잠든 적을 깨운다 (장면의 사건 · 무리 깨우기) */
   wake(e) {
     if (!e || e.dead || e.active) return;
+    if (this.waveN > 0 && e.group != null) { const E = this.enemies; for (let i = 0; i < E.length; i++) if (E[i].group === e.group && E[i].wave > 0) E[i].waveGo = true; }   // PIECE 2: the group is called - those of a later wave hear it and come when it is their turn
+    if (e.wave > 0) return;
+    if (e.sp.daze > 0 && this.wv.group !== e.group) { this.wv.group = e.group; this.wv.t = TUNE.bellDaze; this.wv.secs = e.sp.daze; }
     e.active = true; e.stateT = 0;
     if (e.buried) { e.buried = false; e.state = 'rise'; } else if (e.state === 'idle') e.state = 'chase';   // 누워 있던 것은 먼저 일어선다
     this.emit('wake', e); if (e.def.wakeSound) this.hooks.sound?.(e.def.wakeSound, e);
@@ -152,6 +161,49 @@ export class Sim {
       const dx = o.x - e.x, dz = o.z - e.z, lim = e.group != null && o.group === e.group ? 420 : 220;
       if (dx * dx + dz * dz < lim * lim && (e.group != null ? o.group === e.group : o.group == null) && this.clearLine(e.x, e.z, o.x, o.z, e.gy + 56)) this.wake(o);
     }
+  }
+  /** is nobody else of this one's group left? */
+  _lastOf(e) { const E = this.enemies; for (let i = 0; i < E.length; i++) { const o = E[i]; if (o !== e && o.group === e.group && !o.dead && o.state !== 'dead') return false; } return true; }
+  /**
+   * PIECE 2: WAVES OF ONE GROUP (PLAY_API 16.6). A spawn row may say when he comes: wave: 1, 2 .. (none or 0 = with the first) · left: n = when at most n of those who came before are on their feet (0) ·
+   * after: kind = as soon as the last one of that kind has fallen · behind: px = he is set down so far behind the hero's back, if there is floor (for one who is not seen) · daze: s = 1.6 s after his
+   * wave has come a hand bell stuns its front row (the two nearest to the hero) so long: event handbell { group }. The group's wake (trigger, story, sight) starts it; groupLeft counts who still waits
+   */
+  _waves(dt) {
+    const E = this.enemies, w = this.wv;
+    if (w.t > 0 && !this.hold) { w.t -= dt; if (w.t <= 0) { w.t = 0; this._handbell(w.group, w.secs); } }
+    if (this.waveN === 0 || this.hold) return;
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i]; if (!(e.wave > 0) || !e.waveGo || e.dead) continue;
+      let up = 0, first = true, kin = 0; const k = e.sp.after;
+      for (let j = 0; j < E.length; j++) { const o = E[j]; if (o === e || o.group !== e.group || o.dead || o.state === 'dead') continue; if (o.wave > 0) { if (o.wave < e.wave) first = false; } else { up++; if (k !== undefined && o.kind === k) kin++; } }
+      if (!first || (k !== undefined ? kin > 0 : up > (e.sp.left ?? 0))) { e.cd = Math.max(e.cd, 0.2); e.stateT = 0; continue; }
+      e.stateT += dt; if (e.stateT >= TUNE.waveGap) this._come(e.group, e.wave);
+    }
+  }
+  /** a wave of a group comes: all of it on one tick */
+  _come(group, n) {
+    const E = this.enemies, h = this.hero; let k = 0;
+    for (let i = 0; i < E.length; i++) if (E[i].group === group && E[i].wave === n) { E[i].wave = 0; this.waveN--; }
+    this.wv.group = null;
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i]; if (e.group !== group || e.active || e.dead || e.state === 'dead' || (e.sp.wave | 0) !== n) continue;
+      if (e.sp.behind > 0) { const s = k++ % 2 ? 0.45 : -0.45, bx = -h.dirX - h.dirZ * s, bz = -h.dirZ + h.dirX * s; this._setDown(e, h.x + bx * e.sp.behind, h.z + bz * e.sp.behind * 0.8); }
+      this.wake(e);
+    }
+    this.emit('wave', group, n);
+  }
+  /** put a body at (x, z) if it can stand there on the hero's floor -> true */
+  _setDown(e, x, z) {
+    const h = this.hero, p = this._probe; this.qx = x; this.qz = z; this.qy = h.y + STEP_UP; this._gq(); if (!(this.g > h.y - 40)) return false; const g = this.g;
+    p.x = x; p.z = z; p.y = g; p.r = e.r; p.h = e.h; p.def = e.def; this.qx = x; this.qz = z; if (this.W.boxes !== undefined && !fitsS(this.W, p, this)) return false;
+    if (!this.clearLine(h.x, h.z, x, z, g + 56)) return false;
+    e.x = x; e.z = z; e.gy = g; e.y = g + e.hover; const dx = h.x - x, dz = h.z - z, d = Math.sqrt(dx * dx + dz * dz) || 1; e.dirX = dx / d; e.dirZ = dz / d; return true;
+  }
+  _handbell(group, secs) {
+    const E = this.enemies, h = this.hero; let n = 0;
+    for (let k = 0; k < 2; k++) { let best = null, bd = 1e12; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.group !== group || !e.active || e.dead || e.state === 'dead' || e.state === 'rise' || e.stagger > 0) continue; const dx = e.x - h.x, dz = e.z - h.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = e; } } if (best !== null) { this.staggerEnemy(best, secs, true); n++; } }
+    if (n > 0) this.emit('handbell', { group });
   }
   /** 효과 · 소리 쪽이 정한 경직을 넣는다 (초) */
   hitStop(sec) { this.stop = Math.max(this.stop, sec); }
@@ -176,6 +228,8 @@ export class Sim {
     this.time += dt; this._tick = (this._tick + 1) | 0; this.ldt = dt;
     this._hero(dt, inp);
     if (this.lights.length) this._lights(dt);
+    if (this.lightN > 0) tickLights(this, dt);   // PIECE 2: candles, wind, the stopped
+    if (this.waveN > 0 || this.wv.t > 0) this._waves(dt);
     // HOPFIX: every enemy that walks or floats is taken out of a solid it is in after its turn (_carry) - not one that flies, one that is not in this night (the fled queen) or one still asleep
     { const E = this.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead) continue; this._bx = e.x; this._bz = e.z; this._enemy(e, dt); if (!e.dead && !e.def.fly && !e.fled && (e.active || e.state === 'dead')) this._carry(e, dt, 0); } }
     this._separate(dt);
@@ -212,6 +266,7 @@ export class Sim {
       if (pSkill && !pAttack && h.dashT > 0) h.sweepQ = false;   // (the newest press wins inside a roll too: a skill pressed after an attack takes the sweep's place)
     }
     h.callCd = Math.max(0, h.callCd - dt); h.bellCd = Math.max(0, h.bellCd - dt); h.whipOn = 0; h.cutOn = 0;
+    if (this.stands.length > 0) tickStand(this);
     h.t += dt; h.ifr = Math.max(0, h.ifr - dt); h.rollCd = Math.max(0, h.rollCd - dt); h.dashCd = h.rollCd; h.flash = Math.max(0, h.flash - dt * 5); h.landT = Math.max(0, h.landT - dt);
     h.parryT = Math.max(0, h.parryT - dt); h.parryCd = Math.max(0, h.parryCd - dt); h.parryOk = Math.max(0, h.parryOk - dt); h.blockT = Math.max(0, h.blockT - dt);
     h.sweepWin = Math.max(0, h.sweepWin - dt); h.guardTap = Math.max(0, h.guardTap - dt);
@@ -367,7 +422,7 @@ export class Sim {
     if (!inp.bellHeld) h.bellWait = false; else if (pBell) h.bellWait = true;   // CHAPTER: a press of the bell that is still held is remembered until the bell is ready (it used to be dropped for as long as it was held when it began during the bell's rest, a move or a jump)
     if (h.act) return this._act(h, dt, inp, kn);
     const freeS = freeNow && !(h.queued > 0 && h.move !== null && h.move.kind === 'combo' && h.move.n < 2);   // WHIP2: a combo hit that is already queued goes first - the skill follows it
-    const sFire = h.bufS > 0 && freeS && (hk ? true : h.reso >= 1 && h.callCd <= 0 && !!this.caller);   // 들고 있는 솜씨 눌림이 이 틱에 나갈 수 있는가
+    const sFire = h.bufS > 0 && freeS && (hk ? true : (h.reso >= 1 || this.stand !== null) && h.callCd <= 0 && !!this.caller);   // 들고 있는 솜씨 눌림이 이 틱에 나갈 수 있는가
     if (h.charging && sFire) { h.charging = false; h.charge = 0; this.emit('charge', h, 'cancel', 0); }   // 모으던 것을 풀고 솜씨가 나간다 (공격 단추를 누르고 있는 동안 솜씨 눌림이 삼켜지던 것)
     if (h.charging) {   // 모으는 중: 제자리에서 스틱 쪽으로 돌 수 있다. 놓으면 휘감기, 구르기 · 솜씨로 끊을 수 있다
       if (h.bufD > 0 && moving) { h.charging = false; h.charge = 0; this.emit('charge', h, 'cancel', 0); return false; }
@@ -392,7 +447,7 @@ export class Sim {
     // 솜씨: 빛나는 고리가 가까우면 채찍 걸기, 아니면 부름 (울림 한 칸)
     if (h.bufS > 0) {   // 들고 있는 솜씨 눌림 (바쁜 동안 누른 것은 bufT 안에 풀리는 첫 틱에 나간다 — 예전에는 그 자리에서 'busy' 로 버렸다)
       if (this._skillGo(h, hk, freeS)) return true;
-      const why = hk ? 'busy' : h.reso < 1 ? 'reso' : h.callCd > 0 ? 'cd' : 'busy';
+      const why = hk ? 'busy' : h.reso < 1 && this.stand === null ? 'reso' : h.callCd > 0 ? 'cd' : 'busy';
       if (why !== 'busy' || h.bufS <= dt) { h.bufS = 0; this.emit('deny', h, 'skill', why); }   // 울림이 모자라다 · 쉬는 중 = 곧바로 알린다. 바쁘다 = 들고 있다가 끝내 못 쓴 틱에만 알린다
     }
     // 공격을 길게: 연타의 판정이 끝난 뒤(또는 서서)부터 모으기 시작
@@ -412,7 +467,10 @@ export class Sim {
       h.ifr = Math.max(h.ifr, T.hookThrow + h.hookDur);
       this._face(h, hk.x - h.x, hk.z - h.z); this._startAct(h, 'hook'); this.emit('hook', h, hk, 'throw'); this.hooks.sfx?.('slash'); return true;
     }
-    if (!hk && free && h.reso >= 1 && h.callCd <= 0 && this.caller) { h.reso -= 1; h.callCd = h.callCdMax = T.callCd; this._startAct(h, 'call'); this.emit('call', h, this.caller, 'start'); return true; }
+    if (!hk && free && (h.reso >= 1 || this.stand !== null) && h.callCd <= 0 && this.caller) {
+      if (this.stand === null) h.reso -= 1;   // (at a lantern stand the call is free and rests TUNE.standCd: lightables.js tickStand)
+      h.callCd = h.callCdMax = this.callLv > 1 ? T.callLevels[this.callLv - 1][2] : T.callCd; this._aimL = this.lits.length > 0 ? aimLight(this) : null; this._startAct(h, 'call'); this.emit('call', h, this.caller, 'start'); return true;
+    }
     return false;
   }
   _startAct(h, kind) { h.act = kind; h.actT = 0; h.actDone = false; h.move = null; h.combo = 0; h.queued = 0; if (kind === 'hook' || kind === 'call') h.bufS = 0; h.guard = false; h.guardTap = 0; h.pivot = 0; h.bellCharge = 0; this.emit('act', h, kind); }
@@ -450,15 +508,20 @@ export class Sim {
       if (e.def.onBell) e.def.onBell(this, e, 'echo');
       else if (e.state === 'attack' && e.atk && e.atk.kind === 'cast' && e.phase === 'windup') { this._cancelAttack(e, 1.2); e.stun = Math.max(e.stun, 0.45); this.emit('silence', e); }
     }
+    if (this.still.length > 0) ringStill(this);   // PIECE 2: the stopped hour moves on
     this.emit('bell', h, 'echo', r); this.hooks.fx?.('bell.echo', h.x, h.y, h.z, h.dirX, h.dirZ, 1); this.emit('shake', 3);
   }
   /** 부름(세라의 등불): 빛의 동그라미를 놓는다 — 안의 유령은 드러나 굳고, 다른 적은 비틀거린다. 보스는 종류표의 onCall 이 답한다 */
   _call(h) {
     const T = TUNE, le = h.lock != null ? this.byId(h.lock) : null, near = le && (le.x - h.x) * (le.x - h.x) + (le.z - h.z) * (le.z - h.z) < T.callAim * T.callAim;
-    const L = { who: this.caller, x: near ? le.x : h.x + h.dirX * 80, z: near ? le.z : h.z + h.dirZ * 80, y: h.y, r: T.callR, t: T.callDur, dur: T.callDur }, E = this.enemies;
+    const lv = this.callLv > 1 ? T.callLevels[this.callLv - 1] : null, L = { who: this.caller, x: near ? le.x : h.x + h.dirX * 80, z: near ? le.z : h.z + h.dirZ * 80, y: h.y, r: lv ? lv[0] : T.callR, t: lv ? lv[1] : T.callDur, dur: lv ? lv[1] : T.callDur }, E = this.enemies;
+    if (this.lits.length > 0) {   // PIECE 2 (sheet 7.1): a candle, a glass or a hedge that is not lit comes before the locked enemy - the one he saw rimmed when he pressed (nearest point of a hedge)
+      let a = this._aimL; if (a === null || a.lit) a = aimLight(this); if (a !== null) { const b = a.area; L.x = b === null ? a.x : clamp(h.x, b.x0, b.x1); L.z = b === null ? a.z : clamp(h.z, b.z0, b.z1); } this._aimL = null;
+    }
     this.lights.push(L);
+    if (this.lits.length > 0) castLight(this, L);
     for (let i = 0; i < E.length; i++) {
-      const e = E[i]; if (e.dead || e.state === 'dead' || !e.active) continue;
+      const e = E[i]; if (e.dead || e.state === 'dead' || !e.active || e.hid) continue;
       const dx = e.x - L.x, dz = e.z - L.z; if (dx * dx + dz * dz > L.r * L.r) continue;
       if (e.def.onCall) e.def.onCall(this, e, L);
       else if (e.def.fade != null) { e.revealT = Math.max(e.revealT, L.dur); e.stun = Math.max(e.stun, 0.3); if (e.state === 'attack') this._cancelAttack(e, 1); }
@@ -485,9 +548,21 @@ export class Sim {
   seedDrops(seed) { seedBreak(this, seed); }
   breakAt(x, z, r, by = 'area') { return this.brkLive > 0 ? breakCircle(this, x, z, r, -1e9, 1e9, by) : 0; }
   /** 부를 사냥꾼을 정한다 (null = 부를 수 없다). 첫 출시는 'sera'(등불) 하나 */
-  setCaller(id) { this.caller = id; }
+  setCaller(id, level = this.callLv) { this.caller = id; this.callLv = clamp(level | 0, 1, TUNE.callLevels.length); }
+  /**
+   * PIECE 2: what his own call would light if he pressed now -> the record of sim.lits (the amber rim is drawn on it) | null: nothing dark in reach, a whip ring is nearer, nobody to call, no cell,
+   * or Sera still rests. While the call is under way it stays on what it is meant for. Asked once a frame: makes no object
+   */
+  callTarget() {
+    if (this.lits.length === 0) return null; const h = this.hero; if (h.dead || !this.caller) return null;
+    if (h.act === 'call') return h.actT < TUNE.callAt && this._aimL !== null && !this._aimL.lit ? this._aimL : null;
+    if (h.skillMode === 'hook' || h.callCd > 0 || (h.reso < 1 && this.stand === null)) return null;
+    return aimLight(this);
+  }
+  /** PIECE 2: growth that the story gives. temper = the whip's damage times this (after everything else) · resoMax = cells of resonance, may be 3.4: whole cells are what he can fill and spend */
+  setGrowth({ temper = 1, resoMax = TUNE.resoCells } = {}) { this.temper = temper; this.resoTop = resoMax; const h = this.hero; h.resoMax = resoMax; if (h.reso > Math.floor(resoMax + 1e-6)) h.reso = Math.floor(resoMax + 1e-6); }
   /** 울림 눈금을 채운다 (칸 단위) */
-  addReso(v) { const h = this.hero, a = Math.floor(h.reso + 1e-6); h.reso = clamp(h.reso + v, 0, h.resoMax); const b = Math.floor(h.reso + 1e-6); if (b !== a) this.emit('reso', h, b); }
+  addReso(v) { const h = this.hero, a = Math.floor(h.reso + 1e-6); h.reso = clamp(h.reso + v, 0, Math.floor(h.resoMax + 1e-6)); const b = Math.floor(h.reso + 1e-6); if (b !== a) this.emit('reso', h, b); }
   /**
    * 걷고 달리기. 속도는 늘 몸이 보는 쪽(dirX,dirZ)으로만 난다 — 스틱을 꺾어도 옆 · 뒤로 미끄러지지 않는다.
    *   작은 꺾음: 몸이 스틱 쪽으로 돌고(turnRate) 속도가 그 몸을 따라간다 (달리던 채로 굽어 돈다)
@@ -619,7 +694,7 @@ export class Sim {
     this.emit('roll', ux, uz, h); this.hooks.sfx?.('dash'); this.hooks.spark?.(h.x, h.y + 6, h.z, 'dust');
   }
   /** 락온: 가까운 적에게 저절로 걸리고(앞쪽을 조금 더 친다), lockNext 로 다음 적. 손으로 바꾼 뒤 4초는 저절로 바뀌지 않는다 */
-  _lockOk(e, h, lim) { const dx = e.x - h.x, dz = e.z - h.z; return !e.dead && e.state !== 'dead' && e.active && Math.abs(e.gy - h.y) < 170 && dx * dx + dz * dz < lim * lim; }
+  _lockOk(e, h, lim) { const dx = e.x - h.x, dz = e.z - h.z; return !e.dead && e.state !== 'dead' && e.active && !e.hid && Math.abs(e.gy - h.y) < 170 && dx * dx + dz * dz < lim * lim; }
   _lockScore(e, h) { const ex = e.x - h.x, ez = e.z - h.z, d = Math.sqrt(ex * ex + ez * ez) || 1; return (this._sc = d * (1.25 - 0.25 * ((ex * h.dirX + ez * h.dirZ) / d))); }   // (틱마다 부르는 쪽은 돌려준 값 대신 this._sc 를 읽는다)
   _lock(h, next, dt) {
     const T = TUNE, E = this.enemies; let cur = h.lock != null ? this.byId(h.lock) : null;
@@ -703,6 +778,7 @@ export class Sim {
       if (!this._inShape(h, mv, s.x, s.z, 10, s.y - 12, s.y + 12)) continue;
       s.dead = true; this.hooks.spark?.(s.x, s.y, s.z, 'shot'); this.emit('shot', s, 'cut'); this.hooks.sfx?.('parry');
     }
+    if (this.passN > 0) passHits(this, h, mv);   // PIECE 2: through a stopped figure · a hedge flinches
     if (this.brkLive > 0) breakHits(this, h, mv);   // BREAK: the same hit shape breaks jars, crates and barrels
   }
   _plungeImpact(h, mv) {
@@ -752,6 +828,7 @@ export class Sim {
     if (D.armorFront && e.stagger <= 0 && front > Math.cos(D.armorFront.arc * RAD)) { blocked = true; dmg = Math.max(1, Math.round(dmg * D.armorFront.k)); }
     const back = front < -0.3;
     if (!blocked && (back || e.stagger > 0)) dmg = Math.round(dmg * 1.3);   // 등 뒤 · 비틀거리는 틈
+    if (this.temper !== 1 && byHero && mv.weapon === 'whip') dmg = Math.round(dmg * this.temper);   // PIECE 2: the hundred-year temper
     if (D.kneelAt != null && e.hp - dmg <= D.kneelAt * D.hp && !e.knelled) dmg = Math.max(0, e.hp - Math.ceil(D.kneelAt * D.hp));   // 조종으로만 보낼 수 있는 것: 체력이 바닥에서 멈춘다 (무릎 꿇음은 행동 함수가 건다)
     e.hp -= dmg; e.flashT = 0.13; if (!e.active) this.wake(e);
     const kill = e.hp <= 0;
@@ -782,7 +859,8 @@ export class Sim {
     return true;
   }
   _kill(e) {
-    e.state = 'dead'; e.dying = e.def.dieT; e.phase = null; e.atk = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.kx *= 1.4; e.kz *= 1.4; e.solid = true;
+    e.state = 'dead'; e.dying = e.def.dieT; e.phase = null; e.atk = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.hid = false; e.flash = 0; e.kx *= 1.4; e.kz *= 1.4; e.solid = true;
+    if (e.def.folds > 0 && e.group != null && this._lastOf(e)) { e.folded = true; e.dying += e.def.folds; e.kx = e.kz = 0; }
     if (this.rest !== null && this.rest.auto === true && !e.def.boss) this._checkpoint();
     this.emit('kill', e); if (e.def.boss) this.emit('bossDown', e, !!e.knelled);
   }
@@ -847,7 +925,7 @@ export class Sim {
   }
   /** 적을 비틀거리게 한다 (튕겨냄 · 종소리). 박쥐처럼 작은 것은 그대로 떨어진다 */
   staggerEnemy(e, t = 1.2, force = false) {
-    if (e.dead || e.state === 'dead') return;
+    if (e.dead || e.state === 'dead' || e.hid) return;
     if (e.def.poiseMax && !force) { this.addPoise(e, e.def.poiseParry ?? 35); return; }   // 보스는 한 번에 비틀거리지 않는다 — 눈금이 찬다
     if (e.def.fly) { e.hp = 0; this._kill(e); return; }
     e.stagger = t; e.state = 'stagger'; e.stateT = 0; e.phase = null; e.atk = null; e.tele = 0; e.stun = 0; e.solid = true; e.staggerSide = e.side;
@@ -886,16 +964,17 @@ export class Sim {
   // ───────────────────────── 적 ─────────────────────────
   _enemy(e, dt) {
     const h = this.hero, D = e.def;
-    e.t += dt; e.flashT = Math.max(0, e.flashT - dt); e.cd -= dt; if (e.gritT > 0) e.gritT = Math.max(0, e.gritT - dt); else if (e.heat > 0) e.heat = Math.max(0, e.heat - (D.cool ?? 1) * dt); e.revealT = Math.max(0, e.revealT - dt); e.moved = 0;
+    e.t += dt; e.flashT = Math.max(0, e.flashT - dt); e.cd -= dt; if (e.flash > 0) e.flash = Math.max(0, e.flash - dt); if (e.gritT > 0) e.gritT = Math.max(0, e.gritT - dt); else if (e.heat > 0) e.heat = Math.max(0, e.heat - (D.cool ?? 1) * dt); e.revealT = Math.max(0, e.revealT - dt); e.moved = 0;
     if (e.state === 'dead') {   // 쓰러지는 중: 밀려나며 눕는다
       e.dying -= dt; e.kx *= 1 - Math.min(1, 5 * dt); e.kz *= 1 - Math.min(1, 5 * dt);
       this._emove(e, e.kx * dt, e.kz * dt);
       if (D.fly) e.hover = Math.max(0, e.hover - 320 * dt);
-      if (D.fade != null) e.alpha = Math.max(0, e.alpha - dt / D.dieT);
+      if (D.fade != null) { if (e.folded && e.dying > D.dieT) e.alpha = Math.min(1, e.alpha + 4 * dt); else e.alpha = Math.max(0, e.alpha - dt / D.dieT); }
       this._place(e);
       if (e.dying <= 0) { e.dead = true; this.kills++; }
-      this._anim(e, 'death', dt); return;
+      this._anim(e, e.folded && e.dying > D.dieT ? 'folded' : 'death', dt); return;   // PIECE 2: the last of her group folds her hands first (D.folds seconds)
     }
+    if (e.wave > 0 && e.active) { e.active = false; e.state = 'idle'; e.stateT = 0; }   // PIECE 2: the scene's wakeGroup says active to every one of the group - a later wave still waits
     const dx = h.x - e.x, dz = h.z - e.z, dist = hyp(dx, dz);
     if (!e.active) {
       if (!h.dead && e.wakeBy !== 'trigger' && (!e.yard || this.section === 'yard' || this.section === 'done' || this.here === 'yard') && Math.abs(h.y - e.gy) < 130 && this._sees(e, h, dist, D)) this.wake(e);

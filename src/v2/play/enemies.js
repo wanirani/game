@@ -6,6 +6,8 @@
 //   cut [클립 초, 클립 초] 무기가 몸 앞을 지나는 클립 구간 — 판정 구간(strike 초 동안)에 겹쳐 튼다 (없으면 클립 자료의 strike; 재는 법: node tools/v2/play_cliptrace.mjs <clip>),
 //   cd[최소,최대] 다음 공격까지, weapon · str (소리 · 타격감 표의 무기와 세기), sound (예고가 시작될 때 hooks.sound 로 낼 사건 이름 — SOUND_FEEL §6) }
 import { UNIT, TUNE } from './tune.js';
+import { modelOf } from '../char3d/standins.js';   // PIECE 2: a new body, or who stands in for it until it has landed (the one place where stand-ins are named)
+import { putOut, snuffable } from './lightables.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -37,6 +39,20 @@ const Q_SCREAM = A({ id: 'scream', label: '비명', clip: 'scream', cut: [0.75, 
 const Q_SUMMON = A({ id: 'summon', label: '유령 부르기', kind: 'cast', clip: 'cast_big', cut: [1.62, 1.95], range: 9999, windup: 1.3, strike: 0.12, recover: 0.8, dmg: 0, track: 0, cd: [1.5, 2.2], summon: { kind: 'grave_ghost', n: 2, r: 150 }, mark: { radius: { r: 46, fwd: 0 }, ring: 150 } });
 const Q_SONG = A({ id: 'song', label: '배웅가', kind: 'cast', clip: 'cast_channel', cut: [0.17, 1.0], range: 9999, windup: 1.0, strike: 4.0, recover: 1.1, dmg: 5, track: 0, guard: 'break', parry: false, cd: [2.2, 3], weapon: 'blunt', str: 'L', knock: 60, air: true, bell: true,
   pulse: { every: 0.7, r: 330, reso: 0.2 }, mark: { radius: { r: 330, fwd: 0 } } });
+
+// ── PIECE 2: the dead of the rose convent (docs/v2/PLAY_API.md 16.5, sheet 5.5) ──
+//   VEIL: she lifts her veil (0.7 s: cold light, a rising breath), then glides 220 px. `veil: true` = a short ring breaks it (KINDS.ghost_nun.onBell). SNUFF: the same tell over a candle; it strikes nobody (its radius lies under the floor)
+const VEIL = A({ id: 'veil', label: '베일', clip: 'cast_channel', range: 214, windup: 0.7, strike: 0.34, recover: 0.95, dmg: 12, lunge: 220, track: 5, staggerT: 1.5, cd: [1.3, 2.2], weapon: 'dagger', veil: true, bell: true,
+  box: { f0: -4, f1: 70, side: 38, y0: 0, y1: 130 } });
+const SNUFF = A({ id: 'snuff', label: '베일', clip: 'cast_channel', range: 0, windup: 0.7, strike: 0.2, recover: 0.9, dmg: 0, track: 0, cd: [1.6, 2.4], weapon: 'dagger', veil: true, bell: true, snuff: true,
+  radius: { r: 1, fwd: 0, y0: -999, y1: -998 } });
+//   the mirror maid: FAN = arm wide to the side · LUNGE = arm drawn back low · GLASS = out of a glass behind a floor mark (she is not seen and not struck before it strikes)
+const FAN = A({ id: 'fan', label: '부채 베기', clip: 'atk2_fore', cut: [0.28, 0.46], range: 104, windup: 0.5, strike: 0.15, recover: 0.5, dmg: 13, lunge: 16, track: 5, cd: [0.7, 1.2], weapon: 'dagger',
+  arc: { r: 112, deg: 170, y0: 0, y1: 118 } });
+const LUNGE = A({ id: 'lunge', label: '유리 찌르기', clip: 'stab', range: [104, 214], chance: 0.7, windup: 0.58, strike: 0.17, recover: 0.62, dmg: 14, lunge: 132, track: 5, staggerT: 1.4, cd: [0.8, 1.4], weapon: 'dagger', str: 'H',
+  box: { f0: 0, f1: 98, side: 25, y0: 8, y1: 104 } });
+const GLASS = A({ id: 'glass', label: '거울 걸음', clip: 'atk2_fore', cut: [0.28, 0.46], range: 0, windup: 0.6, strike: 0.14, recover: 0.6, dmg: 13, track: 0, staggerT: 1.5, cd: [0.9, 1.4], weapon: 'dagger',
+  radius: { r: 90, fwd: 0, y0: -10, y1: 118 } });
 
 // stride = 걷기 클립 한 주기에 나아가는 거리(px). 디딘 발이 가장 덜 미끄러지는 값을 뼈대에서 재서 넣었다 (병사 11 % · 술사 31 % · 주검 52 % · 갑주 32 % — 주검의 어기적 걸음은 본래 발을 끄는 동작이다)
 const K = (o) => {
@@ -73,6 +89,19 @@ export const KINDS = {
     attacks: [Q_WAIL, Q_SWEEP, Q_SCREAM, Q_SUMMON, Q_SONG], keepNear: 150, keepFar: 196,
     poiseMax: 100, poiseHit: 0.45, poiseParry: 40, poiseCall: 40, poiseBell: 12, staggerT: 2.6, phaseAt: 0.5, fleeAuto: 4, kneelAt: 0.04, kneelWait: 12, kneelHeal: 0.15, ghostMax: 2,
     onBell: (sim, e) => sim.bossBell(e), onCall: (sim, e) => { sim.addPoise(e, e.def.poiseCall); },
+    clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', kneel: 'stun', death: 'stun' } }),
+  // ── PIECE 2 ── the convent's own old dead: unseen until the echo or a light shows her; a short ring while a veil is up breaks every lifted veil in reach (veilT s). folds = the last of a group folds her hands so long before she fades
+  ghost_nun: K({ name: '유령 수녀', model: modelOf('ghost_nun'), height: 1.68, material: 'ghost', ai: 'nun',
+    hp: 64, speed: 92, turn: 6, floats: true, hover: 10, fade: 0.04, solidAfter: 1.0, standoff: 140, veilT: 1.5, folds: 1.2, attacks: [VEIL], snuff: SNUFF, dieT: 0.9,
+    onBell: (sim, e) => { if (e.state === 'attack' && e.atk && e.atk.veil && e.phase === 'windup') { sim.staggerEnemy(e, e.def.veilT, true); sim.emit('veilBreak', e); } },
+    clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', death: 'hit_heavy' } }),
+  // the bride's maid: she walks the glass. step = under this share of her health she goes once through a mirror (or the water she came from: spawns[].well [x, z]); a glass the lantern has lit refuses her (refuse s)
+  mirror_maid: K({ name: '거울 시녀', model: modelOf('mirror_maid'), height: 1.7, material: 'cloth', ai: 'maid',
+    hp: 130, grit: 3, gritT: 1.6, speed: 112, stride: 80, turn: 9, weight: 0.15, stun: 0.24, standoff: 88, ring: 60, step: 0.5, stepT: 0.5, goneT: 1.2, stepSee: 700, refuse: 1.4, attacks: [FAN, LUNGE], glass: GLASS, dieT: 1.3,
+    clips: { idle: 'idle_combat', walk: 'walk', hurt: 'hit_light', stagger: 'stagger', death: 'death_back' } }),
+  // the count's first bride: a stub that stands (round 1); BRIDE fills her in (sheet 6)
+  elsebeth: K({ name: '엘제베트', model: modelOf('elsebeth'), height: 1.75, material: 'cloth', ai: 'elsebeth', boss: true, element: 'blood',
+    hp: 3600, r: 22, speed: 80, turn: 4, floats: true, hover: 12, weight: 1, stun: 0, poise: true, sight: 520, sightArc: 180, dieT: 2.4, attacks: [],
     clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', kneel: 'stun', death: 'stun' } }),
 };
 const ALIAS = { melee: 'skeleton_soldier', soldier: 'skeleton_soldier', skeleton: 'skeleton_soldier', ranged: 'skeleton_mage', mage: 'skeleton_mage', corpse: 'plague_corpse', ghoul: 'plague_corpse',
@@ -138,6 +167,40 @@ export const AI = {
     else sim.steerHero(e, 0, e.side, 0.6, dt, true);
     sim.setAnim(e, 'walk', dt);
   },
+  /**
+   * PIECE 2: the ghost nun. Unseen she glides round him; her attack is her tell (she comes out of the dark while the veil goes up). Where candles burn she goes for the nearest one that can still go
+   * out, with the same tell - unless he stands close (then him), she is struck or a light holds her
+   */
+  nun(sim, e, dt, D) {
+    const h = sim.hero, dx = h.x - e.x, dz = h.z - e.z, dist = hyp(dx, dz) || 1;
+    if (e.state === 'attack') {
+      const a = e.atk; if (e.stateT > a.windup * 0.3) e.solidT = Math.max(e.solidT, D.solidAfter);
+      sim.runAttack(e, dt);
+      if (a.snuff === true && e.atk === a && e.phase === 'strike' && !e.hitDone) { e.hitDone = true; const L = e.gl >= 0 ? sim.lits[e.gl] : null; if (L && L.lit) putOut(sim, L); }
+      return;
+    }
+    const L = sim.lits.length > 0 && dist > 105 ? snuffable(sim, e) : null;
+    if (L !== null) {
+      const cx = L.x - e.x, cz = L.z - e.z, cd = hyp(cx, cz) || 1; sim.turnTo(e, cx, cz, D.turn, dt);
+      if (cd < 58) { if (e.cd <= 0) { e.gl = sim.lits.indexOf(L); return sim.startAttack(e, D.snuff); } } else sim.steer(e, cx / cd, cz / cd, D.speed, dt, false);
+      sim.setAnim(e, 'walk', dt); return;
+    }
+    sim.faceHero(e, dt);
+    if (e.cd <= 0 && dist < D.attacks[0].range && e.solidT <= 0 && sim.mayAttack(e)) return sim.startAttack(e, D.attacks[0]);
+    const st = D.standoff;
+    if (dist > st + 30) sim.steerHero(e, 1, 0, 1, dt, false);
+    else if (dist < st - 30 || e.solidT > 0) sim.steerHero(e, -1, 0, 0.7, dt, true);
+    else sim.steerHero(e, 0, e.side, 0.6, dt, true);
+    sim.setAnim(e, 'walk', dt);
+  },
+  /** PIECE 2: the mirror maid. On her feet she fights like a soldier (melee); e.flash = her blank face flashes at each wind-up. Under half her health: once through the glass (states sink -> gone -> the attack GLASS; e.hid while she cannot be seen or struck) */
+  maid(sim, e, dt, D) {
+    if (e.hid) return glassWalk(sim, e, dt, D);
+    if (e.state !== 'attack' && e.stepN === 0 && e.hp <= D.hp * D.step && sinkIn(sim, e, D)) return;
+    const was = e.atk; AI.melee(sim, e, dt, D); if (e.atk !== null && e.atk !== was) e.flash = FLASH;
+  },
+  /** PIECE 2: Elsebeth, for now: she stands and looks at him (BRIDE, round 2) */
+  elsebeth(sim, e, dt) { sim.faceHero(e, dt); sim.setAnim(e, 'idle', dt); },
   /** 영웅 둘레를 맴돌다 한 마리씩 내리꽂는다 (박쥐) */
   bat(sim, e, dt, D) {
     const h = sim.hero, dx = h.x - e.x, dz = h.z - e.z, dist = hyp(dx, dz) || 1;
@@ -189,11 +252,41 @@ export const AI = {
   },
 };
 
+const FLASH = 0.15;   // s: the flash in her blank face when an arm goes back
+/** the mirror nearest to (x, z) within `see` -> its place in sim.lits | -1. dark = only one that is not lit · not = this one is left out */
+function glassAt(sim, x, z, see, dark, not) {
+  const A = sim.lits; let k = -1, bd = see; for (let i = 0; i < A.length; i++) { const L = A[i]; if (i === not || L.kind !== 'mirror' || (dark && L.lit)) continue; const d = hyp(L.x - x, L.z - z); if (d < bd && (L.sec === null || sim.here === null || L.sec === sim.here)) { bd = d; k = i; } } return k;
+}
+/** she turns to the nearest glass (or her water). A lit one throws her back: D.refuse s -> true = something happened (she does it once) */
+function sinkIn(sim, e, D) {
+  const w = e.sp.well, k = w ? -1 : glassAt(sim, e.x, e.z, D.stepSee, false, -1); if (!w && k < 0) return false;
+  e.stepN = 1; if (k >= 0 && sim.lits[k].lit) return refuse(sim, e, D, sim.lits[k]);
+  e.gl = k; e.gx = w ? w[0] : sim.lits[k].x; e.gz = w ? w[1] : sim.lits[k].z - 34;   // (glass hangs on walls that face the camera: she stands before it)
+  e.state = 'sink'; e.stateT = 0; e.hid = true; e.solid = false; e.atk = null; e.phase = null; e.tele = 0; e.kx = e.kz = 0; sim.emit('glassIn', e, e.gx, e.gz); return true;
+}
+function refuse(sim, e, D, L) { e.hid = false; e.solid = true; e.alpha = 1; sim.staggerEnemy(e, D.refuse, true); sim.emit('refused', e, L); return true; }
+function glassWalk(sim, e, dt, D) {
+  if (e.state === 'sink') {   // half a second to the glass: a shimmer nobody can touch
+    const k = Math.min(1, dt / Math.max(dt, D.stepT - e.stateT)); e.x += (e.gx - e.x) * k; e.z += (e.gz - e.z) * k; e.alpha = Math.max(0, 1 - e.stateT / D.stepT); sim.setAnim(e, 'walk', dt);
+    if (e.stateT >= D.stepT) { e.state = 'gone'; e.stateT = 0; e.alpha = 0; } return;
+  }
+  if (e.state === 'gone') {   // 1.2 s away; for the second half of it the floor shows where she will come out
+    e.alpha = 0; sim.setAnim(e, 'idle', dt); if (e.stateT < D.goneT - e.def.glass.windup) return;
+    const h = sim.hero; let k = -1;
+    if (e.gl >= 0) { k = glassAt(sim, h.x, h.z, D.stepSee, true, e.gl); if (k < 0) k = e.gl; const L = sim.lits[k]; sim._setDown(e, L.x, L.z - 34); if (L.lit) return refuse(sim, e, D, L); e.gl = k; }   // (the only dark glass was lit behind her: it lets her out, but not on her feet)
+    else if (!sim._setDown(e, h.x - h.dirX * 84, h.z - h.dirZ * 84) && !sim._setDown(e, h.x + h.dirZ * 84, h.z - h.dirX * 84)) sim._setDown(e, h.x - h.dirZ * 84, h.z + h.dirX * 84);   // out of the water: behind him
+    e.hid = true; e.solid = false; sim.startAttack(e, D.glass); e.flash = FLASH; sim.emit('glassOut', e, e.x, e.z); return;
+  }
+  if (e.state !== 'attack') { e.hid = false; e.solid = true; e.alpha = 1; return; }   // (the story took the attack back: she stands there)
+  if (e.gl >= 0 && sim.lits[e.gl].lit && e.phase === 'windup') return refuse(sim, e, D, sim.lits[e.gl]);
+  sim.runAttack(e, dt); if (e.phase !== 'windup') { e.hid = false; e.solid = true; e.alpha = 1; }
+}
+
 /** 새 종류를 더한다: registerKind('wolfman', { model, height, material, ai: 'melee', attacks: [...], clips: {...} }, 행동 함수(없으면 ai 이름의 것)) */
 export function registerKind(id, def, ai) {
   KINDS[id] = K(def);
   if (ai) { AI[id] = ai; KINDS[id].ai = id; }
   return KINDS[id];
 }
-export const ATTACKS = Object.freeze({ SLASH, STAB, BOLT, GRAB, SWOOP, SLAM, THRUST, DIVE, Q_WAIL, Q_SWEEP, Q_SCREAM, Q_SUMMON, Q_SONG });
+export const ATTACKS = Object.freeze({ SLASH, STAB, BOLT, GRAB, SWOOP, SLAM, THRUST, DIVE, Q_WAIL, Q_SWEEP, Q_SCREAM, Q_SUMMON, Q_SONG, VEIL, SNUFF, FAN, LUNGE, GLASS });
 export { A as attackDef, rnd };
