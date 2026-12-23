@@ -1,0 +1,136 @@
+// env kit - pieces of PIECE 2, third part (2026-12-23): the pictures on the convent's walls, so that no two rooms look alike. Same shape as props7.js / props8.js: PROPS[name](G, x, y, z, o), o.old = a hundred years on (default: the night of the stage).
+// The pictures come from ONE sheet, assets/v2/env/k_art.webp (tools/v2/convent_art.py): a room that uses three of them costs one draw call. Walls and floors that repeat have their own files (k_wall97, k_rosetile, k_oldbrick).
+import { hash, vnoise } from './geo.js';
+import { PROPS } from './props.js';
+import { WEAR } from './wear.js';
+
+const fx = (G) => G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] });
+const UP = [0, 1, 0], FWD = [0, 0, -1], WEST = [-1, 0, 0], EAST = [1, 0, 0], SX = [1, 0, 0], SY = [0, 1, 0], SZ = [0, 0, 1];
+const lerp = (a, b, t) => a + (b - a) * t, night = (o) => o.old ?? WEAR.age === 'now';
+const OAKD = [0.62, 0.5, 0.42], GREYWOOD = [0.42, 0.4, 0.42], IRON = [0.42, 0.43, 0.5], RUST = [0.62, 0.36, 0.26], GILT = [0.95, 0.76, 0.42];
+
+const cell = (x, y, w, h) => [(x + 4) / 1024, (y + 4) / 512, (x + w - 4) / 1024, (y + h - 4) / 512];
+/** the regions of the sheet (= CELLS in tools/v2/convent_art.py, without their 4 px rim): [u0, v0, u1, v1], v down. ASPECT = width : height as the picture was painted */
+export const ART = { rose: cell(0, 0, 320, 320), fresco: cell(320, 0, 480, 320), tapestry: cell(800, 0, 216, 320), window97: cell(0, 320, 130, 192), window_now: cell(130, 320, 130, 192), oak: cell(260, 320, 130, 192), carpet: cell(390, 320, 160, 96), shelf: cell(390, 416, 160, 96), frieze: cell(550, 320, 360, 104), altar: cell(550, 424, 360, 88), icon: cell(910, 320, 114, 192) };
+export const ASPECT = { rose: 1, fresco: 1.506, tapestry: 0.672, window97: 0.672, window_now: 0.672, oak: 0.656, carpet: 1.664, shelf: 1.787, frieze: 3.724, altar: 4.4, icon: 0.56 };
+
+/**
+ * A picture of the sheet on a flat or bent face. at(s, t) -> [x, y, z]: s from left to right and t from bottom to top (0..1) as the eye sees it.
+ * o: nu, nv (cells: the lamps' light falls softly on it) · sub [s0, t0, s1, t1] (the part of the picture shown) · flip (left for right) · shade(s, t) -> brightness · skip(i, j) -> true = this cell is torn away · from(s) -> the picture begins only at this t (a ragged foot) · tint, emis, k … as anywhere in the kit
+ */
+export function pic(G, name, at, n, o = {}) {
+  const { nu = 2, nv = 2, sub = [0, 0, 1, 1], flip, shade, skip, from, ...q } = o, R = ART[name], T = (s, j) => { const f = from ? from(s) : 0; return f + (1 - f) * j / nv; };
+  const uv = (s, t) => { let a = sub[0] + (sub[2] - sub[0]) * s; const b = sub[1] + (sub[3] - sub[1]) * t; if (flip) a = 1 - a; return [R[0] + (R[2] - R[0]) * a, R[3] - (R[3] - R[1]) * b]; }, K = (s, t) => { const k = shade(s, t); return [k, k, k]; };
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+    if (skip && skip(i, j)) continue; const a = i / nu, b = (i + 1) / nu, c = T(a, j), d = T(a, j + 1), e = T(b, j), f = T(b, j + 1);
+    G.quad4('art', at(a, c), at(b, e), at(b, f), at(a, d), n, { vary: 0, keep: true, ...q, uv: [uv(a, c), uv(b, e), uv(b, f), uv(a, d)], ...(shade ? { mul: [K(a, c), K(b, e), K(b, f), K(a, d)] } : {}) });
+  }
+}
+/** the plane of a wall: side 'F' (it looks at the camera, plane z), 'L' (it looks west, plane x) or 'R' -> P(u along, v up, d out of the wall), its normal, and the texture axes */
+const wallPlane = (x, y, z, side = 'F') => side === 'F' ? { P: (u, v, d) => [x + u, y + v, z - d], N: FWD, ua: SX } : side === 'L' ? { P: (u, v, d) => [x - d, y + v, z - u], N: WEST, ua: [0, 0, -1] } : { P: (u, v, d) => [x + d, y + v, z + u], N: EAST, ua: SZ };
+/** a bar on a wall plane: from u0 to u1, v0 to v1, standing d out of it: its face, its top and its two ends */
+function bar(G, W, u0, u1, v0, v1, d0, d, mat, t) {
+  const k = t.k ?? 1, q = { ...t, ua: W.ua, va: SY, keep: true }, { P, N } = W;
+  G.quad4(mat, P(u0, v0, d), P(u1, v0, d), P(u1, v1, d), P(u0, v1, d), N, q); G.quad4(mat, P(u0, v1, d), P(u1, v1, d), P(u1, v1, d0), P(u0, v1, d0), UP, { ...q, va: undefined, ua: undefined, k: k * 1.25 }); if (t.under) G.quad4(mat, P(u0, v0, d0), P(u1, v0, d0), P(u1, v0, d), P(u0, v0, d), [0, -1, 0], { ...q, va: undefined, ua: undefined, k: k * 0.45 });
+  for (const [u, s] of [[u0, -1], [u1, 1]]) { const e = P(s, 0, 0), o = P(0, 0, 0); G.quad4(mat, P(u, v0, d0), P(u, v0, d), P(u, v1, d), P(u, v1, d0), [e[0] - o[0], 0, e[2] - o[2]], { ...q, ua: undefined, va: undefined, k: k * 0.8 }); }
+}
+
+Object.assign(PROPS, {
+  /** The wall painting of the chapel: seven women climb a hill with their lamps, the last one turns and holds hers out to an eighth who was only drawn, never painted. On the plaster itself. (x = its middle, z = the far wall) { w = 330, h, y0 = 96 (its foot above the floor) } */
+  fresco(G, x, y, z, o = {}) {
+    const w = o.w ?? 330, h = o.h ?? w / ASPECT.fresco, y0 = y + (o.y0 ?? 96), old = night(o), T = old ? [0.74, 0.72, 0.8] : [1.16, 1.1, 1.02];
+    pic(G, 'fresco', (s, t) => [x - w / 2 + w * s, y0 + h * t, z - 0.9], FWD, { nu: 6, nv: 4, tint: T, shade: old ? (s, t) => 1 - 0.42 * Math.max(0, vnoise(s * 5 + 3, t * 4 + 8) - 0.42) / 0.58 - 0.2 * (1 - t) * (1 - t) : undefined });
+    const W = wallPlane(x, y0, z), S = { vary: 0.12, tint: old ? [0.86, 0.84, 0.9] : undefined }; bar(G, W, -w / 2 - 9, w / 2 + 9, -10, -1.5, 0, 6, 'trimstone', { ...S, k: 1.04, under: true }); bar(G, W, -w / 2 - 5, w / 2 + 5, h + 0.5, h + 6, 0, 3.4, 'trimstone', S);
+    if (old) PROPS.brickfall(G, x - w * 0.36, y0 + h * 0.03, z - 1.2, { size: 27, seed: 21 }), PROPS.brickfall(G, x + w * 0.4, y0 + h * 0.86, z - 1.2, { size: 22, seed: 5 });
+  },
+  /** A tapestry on a rod: the wedding of a tall man without a face. It hangs in shallow waves. (x = its middle, z = the wall) { w = 150, h, y1 = 318 (the rod), side } old = its foot is torn, its red is brown */
+  tapestry(G, x, y, z, o = {}) {
+    const w = o.w ?? 150, h = o.h ?? w / ASPECT.tapestry, old = night(o), W = wallPlane(x, y + (o.y1 ?? 318), z, o.side), sd = o.seed ?? 3, nu = old ? 18 : 10, nv = 5, bow = (s, t) => Math.sin(s * 15.7 + 0.5 + sd) * (1 + 3.4 * (1 - t)), T = old ? [0.68, 0.6, 0.6] : [1.2, 1.12, 1.05];
+    const from = old ? (s) => { const i = Math.round(s * nu), a = hash(i, sd); return 0.015 + 0.05 * hash(i, sd + 5) + (a > 0.62 ? (a - 0.62) * 0.9 : 0) + 0.12 * Math.max(0, vnoise(s * 4 + sd, 2) - 0.45); } : undefined;   // a hundred years: torn upwards in strips
+    pic(G, 'tapestry', (s, t) => W.P(-w / 2 + w * s, -5 - h * (1 - t) - (!old && t < 0.01 ? 3 * hash(Math.round(s * 10), sd) : 0), 8 + bow(s, t)), W.N, { nu, nv, from, tint: T, shade: (s, t) => (1 + 0.2 * Math.cos(s * 15.7 + 0.5 + sd) * (0.4 + 0.6 * (1 - t))) * (0.84 + 0.16 * t) * (old ? 1 - 0.3 * vnoise(s * 5, t * 6 + sd) : 1) });
+    const R = { tint: old ? GREYWOOD : OAKD, vary: 0.1, keep: true }, a = W.P(-w / 2 - 14, 0, 9), b = W.P(w / 2 + 14, 0, 9), I = { tint: old ? RUST : IRON, vary: 0.1, keep: true }; G.tube('timber', a, b, 3, 3, 6, R);
+    for (const s of [-1, 1]) { const e = W.P(s * (w / 2 + 15), 0, 9); G.tube('metal', e, W.P(s * (w / 2 + 21), 0, 9), 4.6, 2.2, 6, I); bar(G, W, s * (w / 2 + 7) - 1.6, s * (w / 2 + 7) + 1.6, -5, 6, 0, 8, 'metal', { ...I, k: 0.8 }); } for (let i = 0; i <= 6; i++) bar(G, W, -w / 2 + w * i / 6 - 2, -w / 2 + w * i / 6 + 2, -6.5, 3.4, 5, 12.4, 'metal', { ...I, k: 0.9 });
+  },
+  /** A painted band of roses along a wall. (x, y, z) = its lower left corner on the wall; { w (its length), h = 40, side } */
+  frieze(G, x, y, z, o = {}) {
+    const w = o.w ?? 300, h = o.h ?? 40, old = night(o), W = wallPlane(x, y, z, o.side), L = h * ASPECT.frieze, n = Math.max(1, Math.ceil(w / L - 0.02)), T = old ? [0.7, 0.66, 0.68] : [1.04, 1.0, 0.95];
+    for (let i = 0; i < n; i++) { const a = i * L, e = Math.min(w, a + L), f = (e - a) / L; pic(G, 'frieze', (s, t) => W.P(lerp(a, e, s), h * t, 0.8), W.N, { nu: Math.max(1, Math.round(3 * f)), nv: 1, sub: [0, 0, f, 1], tint: T, shade: old ? (s) => 1 - 0.36 * vnoise((a + (e - a) * s) / 46, h) : undefined }); }
+  },
+  /** Oak panelling: pairs of panels with carved folds, a plinth and a moulded rail on top. (x, y, z) = its lower left corner on the wall; { w, h = 122, side, gone: share of pairs that are missing tonight = 0.12 } */
+  panelling(G, x, y, z, o = {}) {
+    const w = o.w ?? 400, h = o.h ?? 122, old = night(o), W = wallPlane(x, y, z, o.side), n = Math.max(1, Math.round(w / (h * ASPECT.oak))), pw = w / n, sd = o.seed ?? Math.round(x * 0.1 + z), T = old ? [0.74, 0.72, 0.76] : [1.5, 1.36, 1.24], R = { tint: old ? [0.52, 0.48, 0.48] : [0.86, 0.7, 0.58], vary: 0.14 };
+    for (let i = 0; i < n; i++) {
+      const k = 0.86 + 0.28 * hash(i, sd), miss = old && hash(i * 5 + 1, sd) < (o.gone ?? 0.12);
+      if (miss) { G.quad4('oldbrick', W.P(i * pw, 8, 0.7), W.P((i + 1) * pw, 8, 0.7), W.P((i + 1) * pw, h - 7, 0.7), W.P(i * pw, h - 7, 0.7), W.N, { ua: W.ua, va: SY, keep: true, k: 0.62 }); for (const u of [i * pw, (i + 1) * pw - 4]) bar(G, W, u, u + 4, 8, h - 7, 0, 4.4, 'timber', { ...R, k: 0.7 }); continue; }
+      pic(G, 'oak', (s, t) => W.P((i + s) * pw, 7 + (h - 13) * t, 5), W.N, { nu: 1, nv: 2, tint: T, k, flip: i % 2 === 1 });
+    }
+    bar(G, W, -1, w + 1, 0, 9, 0, 8.4, 'timber', { ...R, k: 0.9 }); bar(G, W, -2, w + 2, h - 7, h - 1, 0, 7.4, 'timber', R); bar(G, W, -3, w + 3, h - 1, h + 4, 0, 11, 'timber', { ...R, k: 1.12, under: true });
+  },
+  /** A runner of red wool on the floor, roses down its middle. (x, z) = its middle; { l = 600, w = 104, along: 'x' | 'z' } */
+  runner(G, x, y, z, o = {}) {
+    const l = o.l ?? 600, w = o.w ?? 104, old = night(o), ax = (o.along ?? 'x') === 'x', L = w / ASPECT.carpet, n = Math.max(1, Math.round(l / L)), s1 = l / n, T = old ? [0.62, 0.52, 0.54] : [1.24, 1.1, 1.06], sd = o.seed ?? 7;
+    const at = (i) => (s, t) => { const u = -l / 2 + (i + t) * s1, v = (0.5 - s) * w, up = y + 1.7 + 1.1 * vnoise(u / 60 + sd, v / 40); return ax ? [x + u, up, z + v] : [x - v, up, z + u]; };
+    for (let i = 0; i < n; i++) pic(G, 'carpet', at(i), UP, { nu: 4, nv: 1, tint: T, shade: (s, t) => 0.8 + 0.34 * vnoise((i + t) * 0.9 + sd, s * 3) - (old ? 0.3 * Math.max(0, vnoise((i + t) * 0.5, s * 2 + sd) - 0.5) : 0) });
+  },
+  /** The cloth on the front of an altar. (x = its middle, y = the altar's top, z = its front) { w = 150, h, white: true = the linen on top of it } */
+  altarcloth(G, x, y, z, o = {}) {
+    const w = o.w ?? 150, h = o.h ?? w / ASPECT.altar * 1.35, old = night(o), W = wallPlane(x, y, z);
+    pic(G, 'altar', (s, t) => W.P(-w / 2 + w * s, 0.6 - h * (1 - t), 1.6 + Math.sin(s * 22) * 1.3 * (1 - t)), FWD, { nu: 12, nv: 2, tint: old ? [0.66, 0.66, 0.68] : [1.3, 1.24, 1.12], shade: (s, t) => (1 + 0.14 * Math.cos(s * 22) * (1 - t)) * (0.86 + 0.14 * t) });
+    if (o.white !== false) { const L = { tint: old ? [0.6, 0.58, 0.56] : [0.98, 0.95, 0.88], vary: 0.06, keep: true }, d = o.d ?? 40; G.quad4('white', [x - w / 2 - 2, y + 1, z - 2.4], [x + w / 2 + 2, y + 1, z - 2.4], [x + w / 2 + 2, y + 1, z + d], [x - w / 2 - 2, y + 1, z + d], UP, L); for (let i = 0; i < 10; i++) { const a = x - w / 2 - 2 + (w + 4) * i / 10, b = a + (w + 4) / 10; G.tri('white', [a, y + 1, z - 2.6], [b, y + 1, z - 2.6], [(a + b) / 2, y - 7, z - 3.4], FWD, { ...L, k: 0.94 }); } }
+  },
+  /** The cupboard of the sick room: jars, flasks, linen, herbs, behind a deep oak frame. (x = its middle, z = the wall) { w = 132, y0 = 78 } */
+  medshelf(G, x, y, z, o = {}) {
+    const w = o.w ?? 132, h = w / ASPECT.shelf, y0 = y + (o.y0 ?? 78), old = night(o), W = wallPlane(x, y0, z, o.side), R = { tint: old ? GREYWOOD : [0.92, 0.76, 0.62], vary: 0.14 };
+    pic(G, 'shelf', (s, t) => W.P(-w / 2 + w * s, h * t, 1), W.N, { nu: 3, nv: 2, tint: old ? [0.5, 0.5, 0.56] : [1.5, 1.36, 1.2] });
+    for (const s of [-1, 1]) bar(G, W, s < 0 ? -w / 2 - 7 : w / 2, s < 0 ? -w / 2 : w / 2 + 7, -5, h + 5, 0, 17, 'timber', R);
+    bar(G, W, -w / 2 - 9, w / 2 + 9, -8, -1, 0, 20, 'timber', { ...R, k: 1.05, under: true }); bar(G, W, -w / 2, w / 2, h * 0.46, h * 0.46 + 3, 0, 13, 'timber', { ...R, k: 1.05, under: true }); bar(G, W, -w / 2 - 10, w / 2 + 10, h + 1, h + 8, 0, 21, 'timber', { ...R, k: 1.1, under: true });
+  },
+  /** A small painted panel of a holy woman with a lantern, with a gabled roof and a lamp before it. (x = its middle, z = the wall) { h = 78, y0 = 104, lit } */
+  icon(G, x, y, z, o = {}) {
+    const h = o.h ?? 78, w = h * ASPECT.icon, y0 = y + (o.y0 ?? 104), old = night(o), W = wallPlane(x, y0, z, o.side), R = { tint: old ? GREYWOOD : [0.8, 0.62, 0.5], vary: 0.12 }, I = { tint: old ? RUST : GILT, vary: 0.08, keep: true };
+    pic(G, 'icon', (s, t) => W.P(-w / 2 + w * s, h * t, 3), W.N, { nu: 1, nv: 3, tint: old ? [0.62, 0.58, 0.6] : [1.34, 1.24, 1.1] });
+    for (const s of [-1, 1]) bar(G, W, s < 0 ? -w / 2 - 5 : w / 2, s < 0 ? -w / 2 : w / 2 + 5, -4, h, 0, 6.4, 'timber', R); bar(G, W, -w / 2 - 8, w / 2 + 8, -8, -2.5, 0, 14, 'timber', { ...R, under: true });
+    const g = [W.P(-w / 2 - 11, h, 9), W.P(w / 2 + 11, h, 9), W.P(0, h + 17, 9)], b = [W.P(-w / 2 - 11, h, 0), W.P(w / 2 + 11, h, 0), W.P(0, h + 17, 0)]; G.tri('timber', g[0], g[1], g[2], W.N, { ...R, keep: true, k: 0.8 }); G.quad4('timber', g[0], g[2], b[2], b[0], [-0.6, 0.8, 0], { ...R, keep: true, k: 1.2 }); G.quad4('timber', g[2], g[1], b[1], b[2], [0.6, 0.8, 0], { ...R, keep: true, k: 1.1 });
+    const c = W.P(0, -2, 10); G.lathe('metal', c[0], c[2], [[2, c[1]], [4.6, c[1] + 2.4], [4.2, c[1] + 5.4]], 8, { ...I, cap: true }); if (o.lit ?? !old) fx(G).glows.push({ x: c[0], y: c[1] + 9, z: c[2] - 2, r: 40, c: [1, 0.74, 0.38], flicker: true });
+  },
+  /** One place where the plaster has come off and the thin old bricks show. The plaster's broken edge is a finger thick: dark above, where it throws its shadow on the bricks, light below. (x, y) = its middle on the wall's plane z; { size = 40, seed, side, tint, wide = 1.12, high = 0.86 } */
+  brickfall(G, x, y, z, o = {}) {
+    const R = o.size ?? 40, sd = o.seed ?? Math.round(x + y), W = wallPlane(x, y, z, o.side), m = R > 34 ? 34 : 24, crust = o.crust ?? 'lime', q = { ua: W.ua, va: SY, keep: true }, C = { ...q, vary: 0, ...(o.crustTint ? { tint: o.crustTint } : {}) }, sx = o.wide ?? 1.12, sy = o.high ?? 0.86;
+    const rad = Array.from({ length: m }, (_, k) => { const a = k / m * 6.2832; return R * (0.5 + 0.5 * vnoise(Math.cos(a) * 1.5 + sd * 3.7, Math.sin(a) * 1.5 + sd) + 0.36 * vnoise(Math.cos(a) * 3.6 + sd, Math.sin(a) * 3.6 + 9) + 0.2 * (hash(k, sd) - 0.5)); });
+    const pt = (k, g, d, add = 0) => { const a = (k % m) / m * 6.2832, l = rad[k % m] * g + add; return W.P(Math.cos(a) * l * sx, Math.sin(a) * l * sy, d); }, up = (e) => Math.sin(e / m * 6.2832);
+    for (let k = 0; k < m; k++) {
+      const K = (e) => up(e) > 0 ? 0.62 - 0.3 * up(e) : 0.66 - 0.36 * up(e), a = K(k), b = K(k + 1);
+      G.quad4(crust, pt(k, 1, 1.4, 1.9), pt(k + 1, 1, 1.4, 1.9), pt(k + 1, 1, 0.9), pt(k, 1, 0.9), W.N, { ...C, mul: [[a, a, a], [b, b, b], [b, b, b], [a, a, a]] });                                                                                                       // the broken edge of the plaster
+      const e = 0.9 - 0.62 * Math.max(0, up(k)), f = 0.9 - 0.62 * Math.max(0, up(k + 1)), c = 1.02, g = Math.min(0.94, 1 - 7 / rad[k]), h = Math.min(0.94, 1 - 7 / rad[(k + 1) % m]);                                                                                 // its shadow, 7 deep, on the bricks
+      G.quad4('oldbrick', pt(k, 1, 0.7), pt(k + 1, 1, 0.7), pt(k + 1, h, 0.7), pt(k, g, 0.7), W.N, { ...q, vary: 0, tint: o.tint, mul: [[e, e, e], [f, f, f], [c, c, c], [c, c, c]] }); G.tri('oldbrick', pt(k, g, 0.7), pt(k + 1, h, 0.7), W.P(0, 0, 0.7), W.N, { ...q, vary: 0, tint: o.tint, k: c });
+    }
+    for (let i = 0; i < 3; i++) { let k = Math.floor(hash(i, sd + 4) * m); const a0 = k / m * 6.2832; let u = Math.cos(a0) * (rad[k] * sx + 1), v = Math.sin(a0) * (rad[k] * sy + 1), a = a0; for (let j = 0; j < 4; j++) { a += (hash(i * 7 + j, sd) - 0.5) * 1.5; const L = R * (0.16 + 0.2 * hash(j, i + sd)), u1 = u + Math.cos(a) * L, v1 = v + Math.sin(a) * L, h = 0.9 - 0.18 * j; G.quad4(crust, W.P(u, v - h, 0.5), W.P(u1, v1 - h * 0.7, 0.5), W.P(u1, v1 + h * 0.7, 0.5), W.P(u, v + h, 0.5), W.N, { ...C, k: 0.4 }); u = u1; v = v1; } }   // cracks run out of it
+  },
+  /** The rose window high in the chapel's far wall: six petals round a heart, a rose in each (replaces the wheel of props8.js: same call). lit = the light of an evening stands behind it; else dead glass, some panes gone tonight. { r } */
+  rosewindow(G, x, y, z, o = {}) {
+    const r = o.r ?? 70, lit = !!o.lit, old = night(o), S = { vary: 0.12, keep: true }, R = ART.rose, uc = (R[0] + R[2]) / 2, vc = (R[1] + R[3]) / 2, ru = (R[2] - R[0]) / 2 * 0.985, rv = (R[3] - R[1]) / 2 * 0.985, n = 36, E = lit ? { emis: 1.28, tint: [1, 0.92, 0.84] } : old ? { emis: 1, tint: [0.3, 0.2, 0.26] } : { emis: 1, tint: [0.42, 0.42, 0.52] };
+    const p = (a, q, d) => [x + Math.cos(a) * q, y + Math.sin(a) * q, z - d], uv = (a, f) => [uc + Math.cos(a) * ru * f, vc - Math.sin(a) * rv * f], A = (i) => i / n * 6.2832, Q = (q0, q1, i, j, e, d = 1) => G.quad4('art', p(A(i), r * q0, d), p(A(j), r * q0, d), p(A(j), r * q1, d), p(A(i), r * q1, d), FWD, { vary: 0, keep: true, ...e, uv: [uv(A(i), q0), uv(A(j), q0), uv(A(j), q1), uv(A(i), q1)] });
+    for (let i = 0; i < n; i++) { G.tri('art', p(0, 0, 1), p(A(i), r * 0.36, 1), p(A(i + 1), r * 0.36, 1), FWD, { vary: 0, keep: true, ...E, uv: [uv(0, 0), uv(A(i), 0.36), uv(A(i + 1), 0.36)] }); Q(0.36, 0.7, i, i + 1, E); Q(0.7, 1, i, i + 1, E); }
+    if (old && !lit) for (let i = 0; i < 9; i++) { const a = 6.2832 * hash(i, 31), q = r * (0.42 + 0.46 * hash(i, 7)), e = 3 + 5 * hash(i, 9), c = p(a, q, 1.5); G.poly('white', [0, 1, 2, 3, 4].map((k) => [c[0] + Math.cos(k * 1.257 + i) * e * (0.6 + 0.6 * hash(k, i)), c[1] + Math.sin(k * 1.257 + i) * e * (0.6 + 0.6 * hash(i, k)), c[2]]), FWD, { emis: 1, tint: [0.3, 0.13, 0.15], keep: true, vary: 0 }); }   // where a pane is gone, the red sky
+    const ring = (q0, q1, d0, d1, k) => { for (let i = 0; i < n; i++) { const a = A(i), b = A(i + 1), m = (a + b) / 2, l = 0.86 + 0.3 * Math.max(0, Math.sin(m) * (q1 > q0 ? 1 : -1)); G.quad4('trimstone', p(a, r * q0, d0), p(b, r * q0, d0), p(b, r * q1, d1), p(a, r * q1, d1), FWD, { ...S, k: k * l }); } };
+    ring(0.975, 1.03, 1, 9, 0.62); ring(1.03, 1.17, 9, 9, 1.02); ring(1.17, 1.22, 9, 4, 0.72); ring(1.22, 1.33, 4, 4, 0.92); ring(1.33, 1.36, 4, 0, 0.66);
+    for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * 6.2832, c = p(a, r * 1.1, 10.6), e = r * 0.034; G.poly('trimstone', [0, 1, 2, 3, 4, 5].map((k) => [c[0] + Math.cos(k * 1.047) * e, c[1] + Math.sin(k * 1.047) * e, c[2]]), FWD, { ...S, k: 1.22 }); }
+    if (lit) { fx(G).glows.push({ x, y, z: z - 22, r: r * 2.1, c: [1, 0.56, 0.36], a: 0.2 }); }
+  },
+  /** A leaded window in a deep stone frame and the valley behind it, under this night's own moon (replaces the flat pane of props8.js: same call). { w, h, y0 (sill), leaves: false | 'open' | 'shut', moon: false = the part of the view without it, flip } The live leaves are the piece `ironleaves` */
+  nightwindow(G, x, y, z, o = {}) {
+    const w = o.w ?? 84, h = o.h ?? 132, y0 = y + (o.y0 ?? 84), y1 = y0 + h, x0 = x - w / 2, x1 = x + w / 2, S = { vary: 0.14 }, red = night(o), m = 8, sp = w * 0.28, top = (s) => 1 - sp / h * (1 - Math.sqrt(Math.max(0, 1 - (2 * s - 1) * (2 * s - 1)))), D = 5;   // the glass lies D behind the wall's face: its frame is seen from the side
+    const P = (s, t) => [x0 + w * s, y0 + h * top(s) * t, z - 0.8], sub = o.moon === false ? [0, 0, 0.66, 0.68] : [0, 0, 1, 1], R = ART[red ? 'window_now' : 'window97'], uv = (s, t) => { let a = sub[0] + (sub[2] - sub[0]) * s; const b = sub[1] + (sub[3] - sub[1]) * top(s) * t; if (o.flip) a = 1 - a; return [R[0] + (R[2] - R[0]) * a, R[3] - (R[3] - R[1]) * b]; }, E = { emis: o.dim ?? (red ? 0.86 : 1.2), tint: red ? [1, 0.86, 0.9] : [0.92, 0.98, 1.05] };
+    for (let i = 0; i < m; i++) { const a = i / m, b = (i + 1) / m; G.quad4('art', P(a, 0), P(b, 0), P(b, 1), P(a, 1), FWD, { vary: 0, keep: true, ...E, uv: [uv(a, 0), uv(b, 0), uv(b, 1), uv(a, 1)] }); }
+    const sh = { emis: 1, tint: red ? [0.035, 0.03, 0.045] : [0.03, 0.038, 0.06], keep: true, vary: 0 }; G.quad4('white', [x0, y0, z - 1.2], [x0 + D, y0, z - 1.2], [x0 + D, y1 - sp, z - 1.2], [x0, y1 - sp, z - 1.2], FWD, sh);   // the depth of the wall: the side turned from the eye is dark
+    G.box('trimstone', x0 - 10, y0, z - 7, x0, y1 - sp, z, { faces: 'FLR', ...S }); G.box('trimstone', x1, y0, z - 7, x1 + 10, y1 - sp, z, { faces: 'FLR', ...S }); G.box('trimstone', x0 - 15, y0 - 11, z - 14, x1 + 15, y0, z, { faces: 'FLRT', ...S, k: 1.1 });
+    for (let i = 0; i < m; i++) { const p = P(i / m, 1), q = P((i + 1) / m, 1), f = 1.24, l = 10 * Math.sin(i / m * Math.PI), e = 10 * Math.sin((i + 1) / m * Math.PI); G.quad4('trimstone', [p[0], p[1], z - 7], [q[0], q[1], z - 7], [x + (q[0] - x) * f, q[1] + e, z - 7], [x + (p[0] - x) * f, p[1] + l, z - 7], FWD, { ...S, k: 1.06 }); G.quad4('trimstone', [p[0], p[1], z - 0.8], [q[0], q[1], z - 0.8], [q[0], q[1], z - 7], [p[0], p[1], z - 7], [0, -1, -0.4], { ...S, keep: true, k: 0.4 }); }
+    const I = { tint: IRON, vary: 0, keep: true, k: 0.42 }; for (const f of [0.34, 0.66]) G.tube('metal', [x0, y0 + h * f, z - 3], [x1, y0 + h * f, z - 3], 1.3, 1.3, 4, I);
+    if (o.leaves) PROPS.ironleaves(G, x, y, z, { ...o, phase: o.leaves === 'shut' ? 1 : 0 });
+  },
+  /** Painted stars in an arched niche (behind an altar), out of the wall painting's own sky. (x = its middle, y = its foot, z = its wall) { w = 108, h = 104 } */
+  starniche(G, x, y, z, o = {}) {
+    const w = o.w ?? 108, h = o.h ?? 104, old = night(o), sp = w * 0.39, m = 8, top = (s) => 1 - sp / h * (1 - Math.sqrt(Math.max(0, 1 - (2 * s - 1) * (2 * s - 1)))), R = ART.fresco, b = [0.1, 0.62, 0.5, 0.92], uv = (s, t) => [R[0] + (R[2] - R[0]) * (b[0] + (b[2] - b[0]) * s), R[3] - (R[3] - R[1]) * (b[1] + (b[3] - b[1]) * t)], P = (s, t) => [x - w / 2 + w * s, y + h * t, z - 0.8];
+    for (let i = 0; i < m; i++) for (let j = 0; j < 2; j++) { const a = i / m, c = (i + 1) / m, T = (s, k) => top(s) * k / 2; G.quad4('art', P(a, T(a, j)), P(c, T(c, j)), P(c, T(c, j + 1)), P(a, T(a, j + 1)), FWD, { vary: 0, keep: true, tint: old ? [0.8, 0.8, 0.95] : [1.35, 1.35, 1.5], uv: [uv(a, T(a, j)), uv(c, T(c, j)), uv(c, T(c, j + 1)), uv(a, T(a, j + 1))] }); }
+  },
+});
