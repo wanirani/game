@@ -1,2 +1,4 @@
 # CONVENT-B log (round 3)
 - 09:35 UTC start (box 100 min, to 11:15). No earlier log. Reading.
+- 09:52 FOR MAGIC (anchors.js, one small new kind, please): `steam` - a thin, pale, slow wisp over a hot bowl (white-grey, alpha about .12, 14 px wide growing to 26, rises 40 px, life 1.6 s, 1 to 2 alive). I write anchors of kind 'steam' (world/index.js knows the name): his own bowl in tonight's stopped supper (x 8150, y 62, z 1093; field `until: 'stilled_freed'` = not any more once that flag stands), the bowls of the inn, the supper of 1697. Until you have it nothing is drawn, nothing breaks.
+- 09:52 plan: new pieces in src/v2/env/props10.js (loaded by props8.js), new file src/v2/world/convent_back.js for hall, rest and mirror room. The supper table becomes the eleventh changing part `supper_table` (flag stilled_freed): red and whole -> grey -> dust, seven silver cups in a row on the floor.

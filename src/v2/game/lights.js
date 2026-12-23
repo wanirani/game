@@ -10,6 +10,7 @@
 import { E } from '../fx/engine.js';
 import { SPR } from '../fx/sprites.js';
 import { feel } from '../feel/index.js';
+import { RoseLight } from './rosewindow.js';
 
 export const LOOK = {
   beat: 0.42, leanBeat: 0.16,                       // seconds between two flame quads of a wick
@@ -31,9 +32,10 @@ const PETAL = E({ sprite: SPR.FLAKE, add: 0, shape: 0, spread: 0.16, speed: [230
 const DRAFT = E({ sprite: SPR.SMOKE, add: 0, shape: 0, spread: 0.06, speed: [420, 620], drag: 0.2, life: [0.4, 0.65], size: [26, 44], grow: 1.5, stretch: 2.4, c0: [0.5, 0.56, 0.62, 0.13], c1: [0.5, 0.56, 0.62, 0], jit: 34, fadeIn: 0.25, min: 0 });
 const FALL = E({ sprite: SPR.FLAKE, add: 0, n: 10, shape: 3, rad: 60, h: [20, 90], speed: [10, 60], grav: 120, drag: 0.8, life: [0.8, 1.5], size: [4, 7.5], spin: [-5, 5], c0: [0.4, 0.05, 0.06, 0.95], c1: [0.24, 0.1, 0.08, 0], fadeIn: 0.05, floor: 1, min: 4 });
 
+const NOTE = [0, 2, 4, 7, 9, 11, 12].map((q) => Math.pow(2, q / 12));
 const P = new Float64Array(12), Q = new Float64Array(5), NONE = [];
 export class LightsLayer {
-  constructor(sc) { this.sc = sc; this.n = 0; this.K = new Float32Array(0); this.B = new Float32Array(0); this.lits = NONE; this.third = []; this.glass = []; this.target = null; this.tk = new Float32Array(2); this.sig = ''; this.wind = new Float32Array(0); this.wP = new Float32Array(12); this.wC = new Float32Array(9); this.wB = new Float32Array(4); this.wK = 0.5; this.stat = { lit: 0, of: 0, warm: 0, silver: 0, freed: 0 }; }
+  constructor(sc) { this.sc = sc; this.rose = new RoseLight(sc); this.n = 0; this.K = new Float32Array(0); this.B = new Float32Array(0); this.lits = NONE; this.third = []; this.glass = []; this.target = null; this.tk = new Float32Array(2); this.sig = ''; this.wind = new Float32Array(0); this.wP = new Float32Array(12); this.wC = new Float32Array(9); this.wB = new Float32Array(4); this.wK = 0.5; this.stat = { lit: 0, of: 0, warm: 0, silver: 0, freed: 0 }; }
   // ───────── memory ─────────
   /** the flag that a finished group sets: the story's own sequence on play.lightClear / play.stilledClear of that group (its first setFlag) -> name | null */
   flagOf(ev, group) {
@@ -81,9 +83,10 @@ export class LightsLayer {
     this.wK = 1; for (const o of this.third) { let q = 0; for (const p of this.third) { const f = Math.max(0, 1 - ((o.x - p.x) ** 2 + (o.z - p.z) ** 2) / (LOOK.wallR * LOOK.wallR)); q += f * f; } this.wK = Math.min(this.wK, 1 / q); }   // (thirds that stand close together share one light: three candles on one table are not three suns)
     for (let i = 0; i < this.n; i++) if (L[i].kind === 'mirror') { const q = (W.mirrors ?? []).find((o) => o.id === L[i].id) ?? null; this.glass.push({ i, x: q?.x ?? L[i].x, y: q?.y ?? L[i].y - 84, z: (q?.z ?? L[i].z) - 5, w: q?.w ?? 96, h: q?.h ?? 168, gy: this._floor(L[i].x, L[i].z - 60) }); }
     for (let i = 0; i < this.n; i++) L[i]._gy = this._floor(L[i].x, L[i].z);
+    { const g = C.length ? L[C[0]].group : null; let all = C.length > 0; for (const i of C) if (!L[i].lit) all = false; this.rose.enter(sc.area, g, all, C.length ? this._floor(L[C[0]].x, L[C[0]].z - 60) : 0); }   // MAGIC: the window that wakes with the last of them
   }
   _floor(x, z) { const g = this.sc.sim?.w?.ground?.(x, z); return Number.isFinite(g) ? g : 0; }
-  release() { const fx = this.sc.fx; for (const t of this.third) if (fx && t.h >= 0) fx.lights.kill(t.h); this.third = []; this.glass = []; this.lits = NONE; this.n = 0; this.target = null; this.stat.lit = this.stat.of = this.stat.warm = this.stat.silver = 0; }
+  release() { const fx = this.sc.fx; this.rose.release(); for (const t of this.third) if (fx && t.h >= 0) fx.lights.kill(t.h); this.third = []; this.glass = []; this.lits = NONE; this.n = 0; this.target = null; this.stat.lit = this.stat.of = this.stat.warm = this.stat.silver = 0; }
   /** a new effect engine (context lost and back): the old handles are dead */
   lost() { for (const t of this.third) t.h = -1; }
   /** for a camera or an effect: where the light of this id is and how far it has risen -> { x, y, z, k } | null */
@@ -93,11 +96,15 @@ export class LightsLayer {
     const sc = this.sc, fx = sc.fx, F = fx?.particles ?? null, L = a && a.id !== undefined ? this._of(a.id) : null;
     if (name === 'light' && L) {
       if (F) { if (L.kind === 'candle') F.emit(CATCH, L.x, L.y + 4, L.z, 0, 1, 0, 1, L._gy); else if (L.kind === 'mirror') F.emit(BURST, L.x, L._gy, L.z - 16, 0, 1, 0, 1, L._gy); else if (L.area) { const w = L.area.x1 - L.area.x0, n = Math.min(8, Math.round(w / 70)); for (let i = 0; i < n; i++) F.emit(FALL, L.area.x0 + w * (i + 0.5) / n, L._gy, L.z, 0, 1, 0, 1, L._gy); } }
+      if (L.kind === 'candle') { let k = 0; for (let i = 0; i < this.n; i++) if (this.lits[i].lit && this.lits[i].group === L.group) k++; this.rose.one(L, k); this._note(k, L); } else
       this._snd(L.kind === 'mirror' ? 'light.mirror' : L.kind === 'candle' ? 'light.candle' : 'light.thorn', L.kind === 'mirror' ? 'bell.found' : 'world.torch.light', L);
-    } else if (name === 'blown' && L) { if (F) F.emit(SMOKE, L.x, L.y + 6, L.z - 2, 0.15, 0.98, 0, 1, L._gy); this._snd('light.blown', 'move.land', L); }
+    } else if (name === 'lightClear') { if (a && a.group === this.rose.group) { this.rose.all(); if (this.rose.on) this._snd('rose.wake', 'bell.dawn', null); } }
+    else if (name === 'blown' && L) { if (F) F.emit(SMOKE, L.x, L.y + 6, L.z - 2, 0.15, 0.98, 0, 1, L._gy); this._snd('light.blown', 'move.land', L); }
     else if (name === 'thornHit' && a) { if (F) F.emit(FALL, sc.sim.hero.x + sc.sim.hero.dirX * 60, a._gy ?? a.y, a.z, 0, 1, 0, 0.5, a._gy ?? a.y); }
     else if (name === 'gust' && a && b !== 'end') this._snd(b === 'warn' ? 'wind.warn' : 'wind.gust', null, null);
   }
+  /** the n-th flame of a room: its catch, and its note - each a step higher than the one before (the sixth leans on the octave, the seventh is the octave) */
+  _note(n, p) { const k = NOTE[Math.min(NOTE.length, n) - 1]; try { if (feel.has('light.candle')) { feel.play('light.candle', p, 1, 1); feel.play('light.note', p, 1, k); } else if (feel.has('world.torch.light')) feel.play('world.torch.light', p, 0.55); } catch { /* no audio */ } }
   _of(id) { for (let i = 0; i < this.n; i++) if (this.lits[i].id === id) return this.lits[i]; return null; }
   _snd(n, alt, p) { try { if (feel.has(n)) feel.play(n, p); else if (alt && feel.has(alt)) feel.play(alt, p, 0.55); } catch { /* no audio */ } }
   // ───────── tick ─────────
@@ -128,6 +135,7 @@ export class LightsLayer {
       if (near) { let i = fx.lights._ok(t.h); if (i < 0) { t.h = fx.lights.add(t.x, t.y + 40, t.z - 40, 420, LOOK.warm, 0.5, 1e7, 0.16, 1); i = fx.lights._ok(t.h); if (i >= 0) fx.lights.s[i * 12 + 8] -= 2e6; } if (i >= 0) fx.lights.s[i * 12 + 7] = 0.75 * s; }   // (born long ago: the engine's slow rise of an endless light would take a week)
       else if (t.h >= 0) { fx.lights.kill(t.h); t.h = -1; }
     }
+    this.rose.tick(dt, cx, cz);
     st.lit = lit; st.of = this.n; st.warm = warm; st.silver = sil;
     // what would be lit now
     const c = S.callTarget !== undefined && !S.hold ? S.callTarget() : null, tk = this.tk; if (c !== null) this.target = c; tk[0] += ((c !== null ? 1 : 0) - tk[0]) * Math.min(1, dt * 10); if (tk[0] < 0.01 && c === null) { tk[0] = 0; this.target = null; } tk[1] += dt;
@@ -137,7 +145,7 @@ export class LightsLayer {
   world(glr) {
     const T = this.third; if (T.length === 0 || this.stat.warm === 0) return false; const C = this.wC, c = LOOK.wall, t = this.sc.sim.time;
     for (let j = 0; j < T.length; j++) { const k = this.wK * T[j].k[0] * (0.96 + 0.025 * Math.sin(t * 7.1 + j * 2) + 0.015 * Math.sin(t * 12.7 + j)); C[j * 3] = c[0] * k; C[j * 3 + 1] = c[1] * k; C[j * 3 + 2] = c[2] * k; }
-    glr.lit(this.wP, C, this.wB); return true;
+    if (T.length > 1) this.rose.room(C, 3); glr.lit(this.wP, C, this.wB); return true;
   }
   /** light lying on the floor, into the scene's ground batch */
   decals(b, tx, tz) {
@@ -158,6 +166,7 @@ export class LightsLayer {
       this._face(q.x + 3 * q.bend, q.y + 7, q.z - 4, LOOK.haloR * k * f, LOOK.haloR * k * f); Q[0] = C[0]; Q[1] = C[1]; Q[2] = C[2]; Q[3] = C[3] * k * f; Q[4] = 0.7; b.quadC(P, g, Q, 0, 0, 12);
       if (bare) { this._face(q.x + 5 * q.bend, q.y + 6, q.z - 5, 4.2, 9 * f); Q[0] = 1.9; Q[1] = 1.5; Q[2] = 0.9; Q[3] = 0.95 * k; b.quadC(P, g, Q, 0, 0, 13); }   // (no effect engine: WebGL1)
     }
+    this.rose.glows(b, tx, tz, g);
     for (let j = 0; j < this.glass.length; j++) {
       const o = this.glass[j], k = K[o.i]; if (k <= 0.004 || this._far(o, tx, tz)) continue; const C = LOOK.silver, w = o.w * 0.5, h = o.h * 0.5, cy = o.y + h;
       this._up(o.x, cy, o.z - 1, w * 1.5, h * 1.3); Q[0] = C[0]; Q[1] = C[1]; Q[2] = C[2]; Q[3] = C[3] * k; Q[4] = 0.8; b.quadC(P, g, Q, 0, 0, 8);

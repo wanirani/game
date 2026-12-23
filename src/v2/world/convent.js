@@ -5,6 +5,7 @@
 import { D, rnd, inChunk, rect } from './gen.js';
 import { modelOf } from '../char3d/standins.js';
 import { conventWalls } from './convent_walls.js';
+import { dressBack, SUPPER } from './convent_back.js';
 
 /** the numbers other files may need (tools, stage camera) */
 export const CONVENT = { far: 1290, door: [1130, 1270], pit: [2790, 3560], oak: 4060, candles: [5850, 6050, 6250, 6450, 6650, 6850, 7050], altar: 6550, table: [8350, 1110], mirrors: [10340, 10510, 10850, 11020], bell: 10680 };
@@ -63,7 +64,7 @@ export function convent(era = 'now', flags = {}) {
 
   // ═════════ 4 · ward 병자의 방 ═════════  x 3430..4110, z 1330..1790
   const WZ0 = 1330, WZ1 = 1790, cots = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => 3480 + i * 83);
-  add('ward', floor(3430, WZ0, 680, WZ1 - WZ0, 'quarry', { kit: { skirt: false } }), far(3390, 760, TALL, { z: WZ1 }), { t: 'wall', x: 3390, z: WZ0, w: 40, d: WZ1 - WZ0, h: 200, collideH: 1000, mat: 'plaster', kit: lime('R') }, { t: 'wall', x: 4110, z: WZ0, w: 40, d: WZ1 - WZ0, h: 200, collideH: 1000, mat: 'plaster', kit: lime('L') },
+  add('ward', floor(3430, WZ0, 680, WZ1 - WZ0, 'quarry', { kit: { skirt: false } }), far(3390, 760, TALL, { z: WZ1 }), { t: 'wall', x: 3390, z: WZ0, w: 40, d: WZ1 - WZ0, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('R') }, { t: 'wall', x: 4110, z: WZ0, w: 40, d: WZ1 - WZ0, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('L') },
     shut(3430, WZ0, 250, 66), shut(3860, WZ0, 250, 66), ...cots.map((x) => ({ t: 'prop', mesh: 'cot', x, z: 1726, solid: 28, solidZ: 54, solidH: 60, lying: past && [3563, 3729, 3895].some((q) => Math.abs(q - x) < 40) })));
 
   // ═════════ 5 · chapel 예배당 ═════════  x 5520..7560, z 790..1290
@@ -79,7 +80,7 @@ export function convent(era = 'now', flags = {}) {
   // ═════════ 6–8 · behind the chapel (plain: CONVENT-B) ═════════
   const [TX, TZ] = CONVENT.table;
   add('hall', floor(7600, HZ, 1500, ZF - HZ, 'planks'), front('hall', 7600, HZ, 1500), far(7600, 1500, TALL));
-  if (past || !F.stilled_freed) add('hall', { t: 'prop', mesh: 'longtable', x: TX, z: TZ, w: 700, h: 52, d: 64, bowls: 8, solid: 350, solidZ: 60, solidH: 56 });
+  if (past) add('hall', { t: 'prop', mesh: 'suppertable', x: TX, z: TZ, w: 700, h: 52, d: 64, ...SUPPER, solid: 350, solidZ: 60, solidH: 56 });   // tonight: the changing part `supper_table`
   doorWall('hall', 9100, HZ, ZF);
   add('rest', floor(9140, HZ, 1000, ZF - HZ, 'quarry'), front('rest', 9140, HZ, 1000), far(9140, 1000, TALL), deco('candles', 10070, 0, 1262, { light: { r: 240, i: 1.1, y: 24 } }));
   const BZ0 = 690, BZ1 = 1390, bossDoor = { a: 1010, b: 1150 };
@@ -88,7 +89,7 @@ export function convent(era = 'now', flags = {}) {
   add('rest', deco('irondoor', 10160, 0, 1080, { w: 140, h: 172, phase: leafOpen ? 1 : 0 }), !leafOpen && shut(10144, 1010, 32, 140, { door: 'mirror_door' }));
   const BX = CONVENT.bell;
   add('boss', floor(10180, BZ0, 1000, BZ1 - BZ0, 'chess'), front('boss', 10180, BZ0, 1000), far(10180, 380, TALL, { z: BZ1 }), far(10800, 380, TALL, { z: BZ1 }), floor(10560, BZ1, 240, 110, 'slabs', { walk: false, kit: { skirt: false } }), far(10540, 280, TALL, { z: BZ1 + 110 }), shut(10560, BZ1 - 6, 240, 60),
-    { t: 'wall', x: 11180, z: BZ0 - 60, w: 40, d: 760, h: 200, collideH: 1000, mat: 'plaster', kit: lime('L') }, ...CONVENT.mirrors.map((x, i) => ({ t: 'prop', mesh: 'tallmirror', x, z: BZ1 - 8, w: 96, h: 168, id: 'b' + (i + 1) })));
+    { t: 'wall', x: 11180, z: BZ0 - 60, w: 40, d: 760, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('L') }, ...CONVENT.mirrors.map((x, i) => ({ t: 'prop', mesh: 'tallmirror', x, z: BZ1 - 8, w: 96, h: 168, id: 'b' + (i + 1) })));
 
   const breakables = [];
   dress({ push: (...p) => P.push(...p), now, past, F, add, deco, L, room: (chunk, xs, y, z, r, i, c) => add(chunk, xs.map((x) => L(x, y, z, r, c, i))), mir, CX, AX, ZF, AZ, CZ, WZ1, HZ, cots, anchors, decals, breakables });
@@ -159,9 +160,10 @@ export function convent(era = 'now', flags = {}) {
     lightables: now ? [{ id: 'hedge_court', kind: 'thorn', x: 620, z: 447, y: 0, r: 60, group: 'court', lit: !!F.thorn_court, box: { x0: 400, x1: 840, z0: 424, z1: 472 } }, ...mir.slice(2).map(([id, x]) => ({ id, kind: 'mirror', x, z: ZF - 20, y: 100, r: 60, group: 'corridor', lit: false })), ...CX.map((x, i) => candle('c' + (i + 1), x)), ...CONVENT.mirrors.map((x, i) => ({ id: 'b' + (i + 1), kind: 'mirror', x, z: BZ1 - 20, y: 100, r: 60, group: 'bride', lit: false }))] : [],
     stands: now ? [['court', 690, 350], ['cloister', 1900, 1010], ['mirrors', 4680, 1236], ['chapel_w', 6150, 1190], ['chapel_e', 6850, 1190]].map(([id, x, z]) => ({ id: 'stand_' + id, x, z, r: 120 })) : [],
     wind: now ? [{ id: 'draught_n', x0: 5790, x1: 6330, z0: 1000, z1: 1290, period: 6, gust: 1.2, hard: true, when: '!shutter_n', from: 0 }, { id: 'draught_s', x0: 6590, x1: 7110, z0: 1000, z1: 1290, period: 6, gust: 1.2, hard: true, when: '!shutter_s', from: 0 }] : [],
-    stilled: now ? [[8060, 1010, 'stand', N], [8230, 1006, 'cup', N], [8420, 1010, 'sit', N], [8600, 1006, 'turn', W], [8250, 1215, 'sit', S], [9040, 1165, 'bundle', W, { x0: 9010, x1: 9070, z0: 1110, z1: 1205 }], [9040, 1245, 'stand', W, { x0: 9010, x1: 9070, z0: 1205, z1: 1290 }]].map(([x, z, pose, face, box], i) => ({ id: 's' + (i + 1), x, z, pose, face, group: 'hall', freed: !!F.stilled_freed, ...(box ? { box } : {}) })) : [],
+    stilled: now ? [[8060, 1010, 'stand', N, null, [9120, 1000]], [8230, 1044, 'cup', N, null, [9120, 1010]], [8420, 1044, 'sit', N, null, [9120, 1000]], [8600, 1008, 'turn', W, null, [9120, 1000]], [8250, 1176, 'sit', S, null, [9120, 1230]], [9040, 1165, 'bundle', W, { x0: 9010, x1: 9070, z0: 1110, z1: 1205 }], [9040, 1245, 'stand', W, { x0: 9010, x1: 9070, z0: 1205, z1: 1290 }]].map(([x, z, pose, face, box, to], i) => ({ id: 's' + (i + 1), x, z, pose, face, group: 'hall', freed: !!F.stilled_freed, ...(to ? { to } : {}), ...(box ? { box } : {}) })) : [],
     mirrors: [...mir.map(([id, x]) => ({ id, x, z: ZF - 11, y: 16, w: 96, h: 168, shows: 'twin' })), ...CONVENT.mirrors.map((x, i) => ({ id: 'b' + (i + 1), x, z: BZ1 - 11, y: 16, w: 96, h: 168, shows: 'face' }))],
     changing: now ? [
+      { id: 'supper_table', mesh: 'suppertable', x: TX, z: TZ, y: 0, rot: 0, w: 700, h: 52, d: 64, flag: 'stilled_freed', from: 'stopped', to: 'gone', move: 'shrink', secs: 3.2, sound: null, solid: { from: true, to: false }, box: { x0: TX - 350, x1: TX + 350, z0: TZ - 60, z1: TZ + 60 }, collideH: 56, keys: [0, 0.35, 0.7, 0.98, 0.981, 1], look: { ...SUPPER, pool: true } },
       { id: 'hedge_court', mesh: 'thornhedge', x: 620, z: 448, y: 0, rot: 0, w: 440, h: 124, d: 48, flag: 'thorn_court', from: 'grown', to: 'gone', move: 'shrink', secs: 1.2, sound: 'thorn', solid: { from: true, to: false }, box: { x0: 400, x1: 840, z0: 424, z1: 472 } },
       { id: 'case_now', mesh: 'glasscase', x: AX, z: 1254, y: 63, rot: 0, w: 58, h: 62, d: 34, flag: 'lantern_found', from: 'shut', to: 'open', move: 'swing', secs: 0.6, sound: 'glass', solid: { from: true, to: true }, look: { hold: F.lantern_left ? 'lantern' : null, empties: true } },
       { id: 'chapel_door', mesh: 'sidedoor', x: 7580, z: DZM, y: 0, rot: 0, w: 140, h: 168, d: 20, flag: 'candles_lit', from: 'shut', to: 'open', move: 'shrink', secs: 1.2, sound: 'thorn', solid: { from: true, to: false }, box: { x0: 7564, x1: 7596, z0: DZ0, z1: DZ1 }, look: { thorns: true } },
@@ -254,16 +256,7 @@ function dress(q) {
     room('chapel', [5800, 6550, 7300], 340, 980, 640, 0.32, HONEY); for (const [i, x] of CX.entries()) { add('chapel', L(x, 120, ZF - 50, 330, HONEY, 0.34)); add('chapel', deco('litwick', x, 94, 1262)); } candleW('chapel', 7515); candleW('chapel', 5716);
     add('chapel', deco('bundle', 7300, 0, 1262, { n: 3 }));
   }
-  // ── behind the chapel (CONVENT-B) ──
-  add('hall', deco('joists', 8350, 318, ZF, { w: 1500, len: 90 })); beams('rest', 9140, 1000);
-  if (now) { room('hall', [8000, 8700], 320, 1000, 760, 0.5, MOON); room('rest', [9640], 320, 1000, 760, 0.55, MOON); room('boss', [10680], 340, 1100, 900, 0.6, MOON); worn('hall', 7650, 1400, 190, 6, 31, ZF, 150, [[8040, 8216], [8446, 8622]]); worn('rest', 9180, 900, 230, 4, 35); }
-  else {
-    room('hall', [8000, 8700], 260, 1050, 800, 0.44, HONEY); room('rest', [9640], 300, 1050, 800, 0.36, HONEY); room('boss', [10680], 320, 1150, 900, 0.42, HONEY);
-    for (const x of [7760, 8020, 8640, 8900]) candleW('hall', x, { y0: 156 }); for (const x of [9260, 9500, 9900]) candleW('rest', x); for (const x of [10270, 10425, 10935, 11095]) candleW('boss', x, { z: 1390 });
-    add('hall', deco('nightwindow', 8330, 0, ZF, { w: 92, h: 130, y0: 150, leaves: 'shut' }), deco('smallmirror', 7890, 0, ZF, { y0: 150 }), deco('smallmirror', 8770, 0, ZF, { y0: 150 }), deco('bundle', 7730, 0, 1262, { n: 3 }), deco('harvest', 8960, 0, 1262, {}), deco('linen', 8940, 0, 1280, { w: 120, h: 128, sway: 0.3 }));
-    add('rest', deco('nightwindow', 9700, 0, ZF, { w: 92, h: 140, y0: 110, leaves: 'shut' }), deco('bundle', 9380, 0, 1262, { n: 3 }), deco('hayrick', 9880, 0, 1240, { h: 100 }), deco('smallmirror', 9600, 0, ZF, {})); decal('straw', 9960, 1180, 90, 50);
-    add('boss', { t: 'prop', mesh: 'crate', x: 10214, z: 1290, h: 34, w: 44, solid: 22, solidZ: 20, solidH: 34 }, deco('joists', 10680, 330, 1500, { w: 236, len: 60 }));
-  }
+  dressBack({ push: q.push, now, past, F, add, deco, L, room, candleW, beams, worn, moonOn, decal, anchors, ZF });   // hall, before the door, mirror room (convent_back.js)
   // ── things he can break: along the walls and in the corners, off every way ──
   const B = (kind, x, z, rot = 0) => breakables.push({ kind, x, z, ...(rot ? { rot } : {}) });
   for (const [k, x, z, r] of now ? [['pot', 150, 140], ['jar', 190, 120], ['barrel', 1120, 700], ['crate', 1150, 180, 0.2], ['jar', 760, 820], ['pot', 200, 820], ['crate', 1290, 1250, 0.1], ['pot', 1700, 1258], ['jar', 1740, 1262], ['urn', 2390, 1250], ['barrel', 2390, 560], ['jar', 2520, 1040], ['pot', 3650, 1032], ['jar', 4120, 1030], ['jar', 4900, 1262], ['pot', 5400, 1032], ['crate', 4290, 1030, 0.15],

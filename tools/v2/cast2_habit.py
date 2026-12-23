@@ -25,7 +25,7 @@ def make(name):
     K = C[name]; B = body(name); P, N, T = B['pos'], B['nrm'], B['tex']; nm = np.array(B['names'])[np.take_along_axis(B['j'], B['w'].argmax(1)[:, None], 1)[:, 0]]; col = smp(T, B['uv']); L = col @ [0.3, 0.59, 0.11]
     weld = {}; W = np.array([weld.setdefault(tuple(np.round(p, 4)), len(weld)) for p in P])
     # ── what stays ──
-    arm = np.isin(nm, ARMS); shoe = (P[:, 1] < 0.36) & np.isin(nm, FEET); trunk = np.isin(nm, TRUNK); hang = np.zeros(len(P), bool)
+    arm = np.isin(nm, ARMS); shoe = (P[:, 1] < 0.21) & np.isin(nm, FEET); trunk = np.isin(nm, TRUNK); hang = np.zeros(len(P), bool)
     if name == 'agnes': hang = trunk & (P[:, 1] > 0.8) & (P[:, 1] < K['cut']) & (col[:, 0] > col[:, 2] * 1.25) & (L > 0.05) & (np.hypot(P[:, 0] / 0.2, (P[:, 2] - 0.01) / 0.15) > 0.93)   # pouch, scissors, bell on her belt
     ok = arm | shoe | (P[:, 1] > K['cut']) | hang; X = B['idx']; tri = X[ok[X].all(1)]
     # ── the ring under the belt: how wide the body is there, every way ──
@@ -45,9 +45,10 @@ def make(name):
             x, z = ex, ez
         rp.append(np.stack([x, np.full(n + 1, y) + (0.006 * np.cos(7 * A) if r == len(rows) else 0), z], 1)); ru.append(np.stack([np.abs(A) / np.pi, np.full(n + 1, (y0 - y) / H)], 1))
     rp = np.array(rp); m = len(rp); e1 = np.roll(rp[:, :-1], -1, 1) - np.roll(rp[:, :-1], 1, 1); e1 = np.concatenate([e1, e1[:, :1]], 1); e2 = np.concatenate([rp[1:2] - rp[:1], rp[2:] - rp[:-2], rp[-1:] - rp[-2:-1]], 0); rn = np.cross(e1, e2); rn *= np.sign((rn[..., 0] * rp[..., 0] + rn[..., 2] * rp[..., 2]).sum()); rn /= np.linalg.norm(rn, axis=-1, keepdims=True)
-    J = {k: B['names'].index(k) for k in ('Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg')}; hip, knee = K['cut'] - 0.09, 0.52 * P[:, 1].max() / 1.64
-    q = rp.reshape(-1, 3); right = ss(0.17, -0.17, q[:, 0]); th = K.get('k', 0.62) * ss(hip, hip - 0.42, q[:, 1]); kn = ss(knee + 0.08, knee - 0.34, q[:, 1]) * 0.8; rj = np.tile([J['LeftUpLeg'], J['RightUpLeg'], J['LeftLeg'], J['RightLeg']], (len(q), 1)); rw = np.stack([th * (1 - kn) * (1 - right), th * (1 - kn) * right, th * kn * (1 - right), th * kn * right], 1)
-    lo = rw.argmin(1); left = 1 - rw.sum(1); rw[np.arange(len(q)), lo] = 0; s = rw.sum(1, keepdims=True); rj[np.arange(len(q)), lo] = J['Hips']; rw = rw * ((1 - left)[:, None] / np.maximum(s, 1e-9)); rw[np.arange(len(q)), lo] = left
+    J = {k: B['names'].index(k) for k in ('Hips',)}; nb = len(B['names']); F1, F2, B1, B2 = nb, nb + 1, nb + 2, nb + 3; yk = 0.5 * P[:, 1].max() / 1.64; y1 = y0 - 0.05; at_ = lambda y, c: float(np.interp(y, [v[0] for v in rows][::-1], [c(v) for v in rows][::-1]))
+    gown = dict(y1=y1, zf=0.10, zb=-0.075, yk=yk, zfk=at_(yk, lambda v: v[3] + v[2]), zbk=at_(yk, lambda v: v[3] - v[2]), yh=rows[-1][0], zfh=rows[-1][3] + rows[-1][2], zbh=rows[-1][3] - rows[-1][2])
+    q = rp.reshape(-1, 3); fw = ss(-0.5, 0.5, np.cos(np.tile(A, m))); th = ss(y0 - 0.03, y0 - 0.17, q[:, 1]); kn = ss(yk + 0.13, yk - 0.13, q[:, 1])   # before / behind · waist / free · above / below the knee
+    al = np.stack([1 - th, th * fw * (1 - kn), th * fw * kn, th * (1 - fw) * (1 - kn), th * (1 - fw) * kn], 1); jn_ = np.array([J['Hips'], F1, F2, B1, B2]); od = np.argsort(-al, 1)[:, :4]; rj = jn_[od]; rw = np.take_along_axis(al, od, 1); rw /= rw.sum(1, keepdims=True)
     rt = []
     for r in range(m - 1):
         for i in range(n): a = r * (n + 1) + i; b, c, d = a + 1, a + n + 1, a + n + 2; rt += [(a, c, b), (b, c, d)]; rt += [(a, b, c), (b, d, c)] if r == m - 2 else []   # (the last row is seen from inside when she lifts a foot)
@@ -59,7 +60,7 @@ def make(name):
     def tube(path, rad, cid, k=6):
         b = len(ex['pos'])
         for i, (c, r) in enumerate(zip(path, rad)):
-            for s_ in range(k): t = s_ / k * 2 * np.pi; ex['pos'].append([c[0] + np.sin(t) * r, c[1], c[2] + np.cos(t) * r]); ex['nrm'].append([np.sin(t), 0.25, np.cos(t)]); f = float(ss(K['cut'], K['cut'] - 0.5, c[1])) * 0.55; ex['w'].append([1 - f, f]); ex['cid'].append(cid)
+            for s_ in range(k): t = s_ / k * 2 * np.pi; ex['pos'].append([c[0] + np.sin(t) * r, c[1], c[2] + np.cos(t) * r]); ex['nrm'].append([np.sin(t), 0.25, np.cos(t)]); f = float(ss(K['cut'] - 0.0, K['cut'] - 0.16, c[1])) * 1.0; ex['w'].append([1 - f, f]); ex['cid'].append(cid)
         for i in range(len(path) - 1):
             for s_ in range(k): a, d = b + i * k + s_, b + i * k + (s_ + 1) % k; ex['tri'] += [(a, a + k, d), (d, a + k, d + k)]
     if K['rope']:
@@ -131,7 +132,7 @@ def make(name):
     linen = linen * (1 - sg)[..., None] + K_(K['edge']) * (0.75 + 0.3 * v)[..., None] * sg[..., None]; linen = linen * (1 - brow)[..., None] + K_(K['band']) * (0.7 + 0.5 * v)[..., None] * brow[..., None]
     O = O * (1 - mv)[..., None] + linen * mv[..., None]
     # shins: dark stockings; shoes a little darker, so that nothing light shows under the hem
-    leg = ms * ss(0.13, 0.2, mp[..., 1]); sh_ = ms * (1 - ss(0.13, 0.2, mp[..., 1])); stock = K_((0.085, 0.075, 0.078)) * (0.6 + 0.9 * Lt)[..., None]; O = O * (1 - leg)[..., None] + stock * leg[..., None]; O = O * (1 - 0.35 * sh_)[..., None]
+    leg = ms * ss(0.115, 0.135, mp[..., 1]); sh_ = ms * (1 - ss(0.115, 0.135, mp[..., 1])); stock = K_((0.085, 0.075, 0.078)) * (0.6 + 0.9 * Lt)[..., None]; O = O * (1 - leg)[..., None] + stock * leg[..., None]; O = O * (1 - 0.35 * sh_)[..., None]
     sc_ = None
     if K['scap'] is not None:   # the panel over the breast and the back, from the collar down to the belt
         x = np.abs(mp[..., 0]); dark = ss(0.42, 0.3, Lt) * (1 - mv) * (1 - ma) * ss(K['belt'] + 0.0, K['belt'] + 0.02, mp[..., 1]) * ss(K['neck'] + 0.005, K['neck'] - 0.015, mp[..., 1]); rope = ss(0.13, 0.2, T[..., 0] - T[..., 2]) * (np.abs(mp[..., 1] - K['belt'] - 0.05) < 0.07); p_ = dark * (1 - rope) * ss(K['scapw'], K['scapw'] - 0.005, x) * ss(0.12, 0.35, np.abs(mn[..., 2])); ds = Lt / 0.2
@@ -156,11 +157,11 @@ def make(name):
     ruv = np.stack([(x0 + 3 + ru_[:, 0] * w) / S for ru_ in ru]).reshape(-1), np.stack([(y0_ + 4 + ru_[:, 1] * h) / S for ru_ in ru]).reshape(-1)
     c0, c1 = int(0.68 * S), int(0.84 * S); yb_ = S - 40; Q[yb_:, int(0.625 * S):int(0.75 * S)] = K_((0.47, 0.37, 0.25)) * (0.8 + 0.3 * ((np.add.outer(np.arange(S - yb_), np.arange(int(0.75 * S) - int(0.625 * S))) // 4) % 2))[..., None]; Q[yb_:, int(0.75 * S):] = K_((0.36, 0.36, 0.38))
     # ── together ──
-    used = np.unique(tri); mp_ = np.zeros(len(P), int); mp_[used] = np.arange(len(used)); b0, b1 = len(used), len(used) + len(q); kp = len(ex['pos']); hj = J['Hips']; exj = np.array([[hj, J['LeftUpLeg'], 0, 0]] * kp).reshape(-1, 4); exw = np.array([list(v) + [0, 0] for v in ex['w']]).reshape(-1, 4); cid = np.array(ex['cid'], int); exu = np.stack([np.where(cid == 0, c0, c1) / S + 0.012 * (np.arange(kp) % 5) / 5, np.full(kp, (S - 20) / S)], 1).reshape(-1, 2)
+    used = np.unique(tri); mp_ = np.zeros(len(P), int); mp_[used] = np.arange(len(used)); b0, b1 = len(used), len(used) + len(q); kp = len(ex['pos']); hj = J['Hips']; exj = np.array([[hj, F1, 0, 0]] * kp).reshape(-1, 4); exw = np.array([list(v) + [0, 0] for v in ex['w']]).reshape(-1, 4); cid = np.array(ex['cid'], int); exu = np.stack([np.where(cid == 0, c0, c1) / S + 0.012 * (np.arange(kp) % 5) / 5, np.full(kp, (S - 20) / S)], 1).reshape(-1, 2)
     j_, w_ = B['j'][used], B['w'][used]
     pos = np.concatenate([P[used], q, np.array(ex['pos']).reshape(-1, 3)]); nrm = np.concatenate([N[used], rn.reshape(-1, 3), np.array(ex['nrm']).reshape(-1, 3)]); uv_ = np.concatenate([new[used], np.stack(ruv, 1), exu]); jj = np.concatenate([j_, rj, exj]); ww = np.concatenate([w_, rw, exw]); et = np.array(ex['tri'], int).reshape(-1, 3)
     if len(et): g = np.cross(np.array(ex['pos'])[et[0, 1]] - np.array(ex['pos'])[et[0, 0]], np.array(ex['pos'])[et[0, 2]] - np.array(ex['pos'])[et[0, 0]]); et = et[:, ::-1] if ((g * np.array(ex['nrm'])[et[0, 0]]).sum() > 0) != bodyout else et
-    idx = np.concatenate([mp_[tri], rt + b0, et + b1]).astype(np.uint32); head_j = json.dumps(dict(n=len(pos), t=len(idx))).encode(); head_j += b' ' * (64 - len(head_j)); os.makedirs(OUT, exist_ok=True)
+    idx = np.concatenate([mp_[tri], rt + b0, et + b1]).astype(np.uint32); head_j = json.dumps(dict(n=len(pos), t=len(idx), gown={k: round(v, 4) for k, v in gown.items()})).encode(); head_j += b' ' * (256 - len(head_j)); os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, name + '.geo'), 'wb') as fo: fo.write(head_j); [fo.write(a.tobytes()) for a in (pos.astype('<f4'), nrm.astype('<f4'), uv_.astype('<f4'), jj.astype('<u4'), ww.astype('<f4'), idx.astype('<u4'))]
     print(name, len(pos), 'points', len(idx), 'triangles (was', len(X), ')'); save(name, Q, S, 86)
 if __name__ == '__main__':

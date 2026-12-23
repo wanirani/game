@@ -135,6 +135,7 @@ export const AI = {
   melee(sim, e, dt, D) {
     const h = sim.hero, dx = h.x - e.x, dz = h.z - e.z, dist = hyp(dx, dz) || 1;
     if (e.state === 'attack') return sim.runAttack(e, dt);
+    if (sim.shut(e, dt)) return;   // CORNERS: a wall is between them: it goes the way round
     sim.faceHero(e, dt);
     const aligned = (dx * e.dirX + dz * e.dirZ) / dist > 0.7;
     if (e.cd <= 0 && aligned && Math.abs(h.y - e.y) < 70 && sim.mayAttack(e)) { const a = pickAttack(sim, e, D, dist); if (a) return sim.startAttack(e, a); }
@@ -149,6 +150,7 @@ export const AI = {
   ranged(sim, e, dt, D) {
     const h = sim.hero, dx = h.x - e.x, dz = h.z - e.z, dist = hyp(dx, dz) || 1;
     if (e.state === 'attack') return sim.runAttack(e, dt);
+    if (sim.shut(e, dt)) return;
     sim.faceHero(e, dt);
     const close = dist < D.near * 0.6;   // 코앞에서는 쏘지 않고 먼저 물러선다 (1초 넘게 쫓기면 그냥 쏜다)
     e.fleeT = close ? (e.fleeT ?? 0) + dt : 0;
@@ -164,6 +166,7 @@ export const AI = {
       const a = e.atk; if (e.stateT > a.windup * 0.45) e.solidT = Math.max(e.solidT, D.solidAfter);
       return sim.runAttack(e, dt);
     }
+    if (sim.shut(e, dt)) return;
     sim.faceHero(e, dt);
     if (e.cd <= 0 && dist < D.attacks[0].range && e.solidT <= 0 && sim.mayAttack(e)) return sim.startAttack(e, D.attacks[0]);
     const st = D.standoff;
@@ -190,6 +193,7 @@ export const AI = {
       if (cd < 58) { if (e.cd <= 0) { e.gl = sim.lits.indexOf(L); return sim.startAttack(e, D.snuff); } } else sim.steer(e, cx / cd, cz / cd, D.speed, dt, false);
       sim.setAnim(e, 'walk', dt); return;
     }
+    if (sim.shut(e, dt)) return;
     sim.faceHero(e, dt);
     if (e.cd <= 0 && dist < D.attacks[0].range && e.solidT <= 0 && sim.mayAttack(e)) return sim.startAttack(e, D.attacks[0]);
     const st = D.standoff;

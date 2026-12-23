@@ -8,6 +8,7 @@
 // 축: glTF 기본(오른손) — 캐릭터가 +Z 를 보고 서 있고 +Y 가 위, +X 가 캐릭터의 왼쪽.
 
 // ───────────────────────── 쿼터니언 (x,y,z,w) ─────────────────────────
+import { gownOf, gownPose } from './gown.js';
 export const qmul = (a, b, o = [0, 0, 0, 1]) => {
   const ax = a[0], ay = a[1], az = a[2], aw = a[3], bx = b[0], by = b[1], bz = b[2], bw = b[3];
   o[0] = aw * bx + ax * bw + ay * bz - az * by; o[1] = aw * by - ax * bz + ay * bw + az * bx;
@@ -92,11 +93,12 @@ export class Rig {
     this.jm = new Float32Array(this.nj * 12);  // 뼈 행렬 (3×4 행 우선) — 셰이더 uniform
     this.jw = new Float32Array(this.nj * 16);  // 뼈 세계 행렬 (모델 공간) — 무기 붙이기용
     this.poseN = 0;                            // 자세를 새로 입힌 횟수 (덧입히는 쪽이 새 자세인지 안다)
-    this.pose(); this.restHipY = this.key.has('hips') ? this.world[this.key.get('hips') * 16 + 13] : 1;
+    this.gown = null; this.pose(); this.restHipY = this.key.has('hips') ? this.world[this.key.get('hips') * 16 + 13] : 1;
     // 쉬는 자세의 키 (머리 끝 ~ 발)
     let lo = 1e9, hi = -1e9;
     for (const p of model.prims) for (let i = 1; i < p.pos.length; i += 3) { if (p.pos[i] < lo) lo = p.pos[i]; if (p.pos[i] > hi) hi = p.pos[i]; }
     this.minY = lo; this.maxY = hi;
+    this.gown = gownOf(this); if (this.gown !== null) this.pose();   // PIECE 2: a robe to the ankle (gown.js); null for everybody else
   }
   /** 지금의 T·R(로컬) → 세계 행렬 → 뼈 행렬 */
   pose() { this.poseW(); this.poseJ(); }
@@ -128,7 +130,7 @@ export class Rig {
   }
   /** 세계 행렬 → 뼈 행렬 (그림에 쓰는 것) */
   poseJ() {
-    this.poseN++;
+    this.poseN++; if (this.gown !== null) gownPose(this, this.gown);
     const W = this.world, sk = this.model.skin, jm = this.jm, jw = this.jw;
     if (!sk) { jm.fill(0); jm[0] = jm[5] = jm[10] = 1; return; }
     for (let k = 0; k < sk.joints.length; k++) {

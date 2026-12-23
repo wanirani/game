@@ -1353,7 +1353,7 @@ export default class V2Game extends Scene {
     this._sky(b); const nSky = b.n;
     if (this.shd) { const now = performance.now(); this.shd.frame(this, a, Math.min(0.1, (now - (this._shT ?? now)) / 1000)); this._shT = now; }   // LIGHT: the bodies' shadows are drawn into their atlas before the picture is begun
     this._decals(b, a); const nDecal = b.n - nSky;
-    this._glows(b); this.lights.glows(b, this.cam.tx, this.cam.tz); this.brk.glows(b, a); const nGlow = b.n - nSky - nDecal; this.glass.quads(b, this.cam.tx, this.cam.tz); const nGlass = b.n - nSky - nDecal - nGlow;   // PIECE 2: the glasses
+    this._glows(b); this.lights.glows(b, this.cam.tx, this.cam.tz); this.brk.glows(b, a); const nGlow = b.n - nSky - nDecal; this.glass.quads(b, this.cam.tx, this.cam.tz); const nGlass = b.n - nSky - nDecal - nGlow, artT = this.lights.n > 0 ? this.lights.rose.art(b, this.cam.tx, this.cam.tz) : null, nArt = b.n - nSky - nDecal - nGlow - nGlass;   // PIECE 2: the glasses · MAGIC: the light of the rose window
 
     const cxT = this.cx.on ? this.cx.target(w, hgt) : null;   // CROSSING: while the ring runs over the old night / the new night opens, the frame goes into a copy (colour + depth) first
     const rgOn = !cxT && fx !== null && fx.rings.active, rgT = rgOn ? fx.rings.target(w, hgt, this.perf.ringaa) : null;   // MAGIC: while a ring of light runs over the world (echo, knell, lantern, the queen's voice) the frame goes into the effect engine's copy (src/v2/fx/worldrings.js; FX3: multisampled where the screen is - switch v2ringaa)
@@ -1370,6 +1370,7 @@ export default class V2Game extends Scene {
     if (lit) glr.litOff();
     gl.bindBuffer(gl.ARRAY_BUFFER, glr.dyn.buf); glr._attribs();
     if (nGlass > 0) glr.drawDyn(this.glass.tex, nSky + nDecal + nGlow, nGlass, true);
+    if (artT !== null) glr.drawDyn(artT, nSky + nDecal + nGlow + nGlass, nArt, true);
     glr.drawDyn(this.sprTex, nSky, nDecal, true);
     if (this.shd) { this.shd.draw(vp, W.fog, this.A); glr.stats.draws += this.shd.draws; glr.stats.tris += this.shd.tris; }   // LIGHT: one draw lays every shadow
     // characters

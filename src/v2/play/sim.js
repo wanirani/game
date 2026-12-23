@@ -11,6 +11,7 @@ import { atkOf, difficulty } from './difficulty.js';   // BALANCE: the choice of
 import { initBreakables, tickPickups, breakHits, breakCircle, rollBreaks, seedBreak } from './breakables.js';   // BREAK: jars, crates, barrels and what drops out of them (docs/v2/PLAY_API.md 13)
 import { initLights, tickLights, tickStand, aimLight, castLight, ringStill, passHits } from './lightables.js';   // PIECE 2: candles, mirrors, thorns, stands, the wind, the stopped (docs/v2/PLAY_API.md 16)
 import { initMarks, clearMarks, tickMarks } from './bosskit.js';   // PIECE 2: circles on the floor away from the one who laid them (docs/v2/PLAY_API.md 17)
+import { wayRound } from './nav.js';   // CORNERS: the way round a wall for one who has no free line to him
 import { initBride, glasses } from './bride.js';   // PIECE 2: Elsebeth's record (sim.br)
 const NO_OPTS = Object.freeze({});
 
@@ -111,7 +112,7 @@ export class Sim {
     this.hero = h; this.shots.length = 0; this.lights.length = 0; this.stop = 0; this._aimL = null; this.wv.group = null; this.wv.t = 0; if (this.markN > 0) clearMarks(this);
     for (const e of this.enemies) {
       if (e.dead || e.state === 'dead') continue;
-      e.state = 'idle'; e.active = false; e.atk = null; e.phase = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.heat = 0; e.gritT = 0; e.kx = e.kz = 0; e.pullT = 0; e.cd = 0.6; e.x = e.homeX; e.z = e.homeZ; e.detourT = 0;
+      e.state = 'idle'; e.active = false; e.atk = null; e.phase = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.heat = 0; e.gritT = 0; e.kx = e.kz = 0; e.pullT = 0; e.cd = 0.6; e.x = e.homeX; e.z = e.homeZ; e.detourT = 0; e.blind = false; e.blindT = 0; e.wayT = 0; e.detN = 0;
       if (e.def.boss) { e.hp = e.hpMax; e.bphase = 1; e.kneel = 0; e.fled = false; e.solid = true; e.alpha = 1; e.poiseHp = 0; e.staggerK = 0; if (e.def.top !== undefined) e.def.top(this, e); }
       if (e.def.fade != null) { e.solid = false; e.alpha = e.def.fade; }
       if (e.def.step) { e.solid = true; e.alpha = 1; e.stepN = 0; } e.hid = false; e.flash = 0; e.waveGo = false; e.comeT = 0; if (e.sp.wave > 0) { if (e.wave > 0) this.waveN--; this._park(e); }   // PIECE 2: the waves come in their order again
@@ -129,7 +130,7 @@ export class Sim {
       // (모든 칸을 여기서 한 번에 만든다: 적마다 칸 차림이 같아야 엔진이 숫자를 상자에 담지 않고 읽는다 — 틱마다 쓰레기를 만들지 않는 조건. 새 칸을 더할 때도 여기에)
       homeX: s.x, homeZ: s.z, buried: false, sight: D.sight, wakeBy: null, staggerSide: 1, staggerK: 0, kneelT: 0, fled: false, fleeT: 0, fleeHold: false, heat: 0, gritT: 0, lastAtk: null, sumCd: 3, songCd: 6, pulseT: 0, summoned: false, active: !!s.active, solid: true, alpha: 1, hover: D.hover ?? 0, solidT: 0, revealT: 0,
       anim: 'idle', animT: 0, t: rnd(0, 5), hitDone: false, swung: false, kx: 0, kz: 0, gait: rnd(0, 1), moved: 0,
-      side: id % 2 ? 1 : -1, flash: 0, hid: false, folded: false, stepN: 0, gl: -1, gx: 0, gz: 0, wave: 0, waveGo: false, comeT: 0, sp: null, wr: null, detourT: 0, detX: 0, detZ: 0, stuckT: 0, orb: rnd(0, 6.28), orbW: (id % 2 ? 1 : -1) * rnd(1.1, 1.7), orbR: D.orbit ? rnd(D.orbit[0], D.orbit[1]) : 0,
+      side: id % 2 ? 1 : -1, flash: 0, hid: false, folded: false, stepN: 0, gl: -1, gx: 0, gz: 0, wave: 0, waveGo: false, comeT: 0, sp: null, wr: null, detourT: 0, detX: 0, detZ: 0, stuckT: 0, blind: false, blindT: 0, wayT: 0, detN: 0, detA: 0, orb: rnd(0, 6.28), orbW: (id % 2 ? 1 : -1) * rnd(1.1, 1.7), orbR: D.orbit ? rnd(D.orbit[0], D.orbit[1]) : 0,
     };
     // (and what the scene writes on it - where it stood a tick ago, the ground under it, its body, its mark, a cast's lights: game/index.js, game/magic.js - so that a drawn enemy and one that sleeps have the same layout)
     e._px = e.x; e._py = gy; e._pz = e.z; e._gy = gy; e._sec = undefined; e._a3 = null; e._mk = undefined; e._g3 = 0; e._cs = 0; e._c0 = -1; e._c1 = -1; e._c2 = -1; e._cl = -1;
@@ -1056,6 +1057,21 @@ export class Sim {
     }
     return true;
   }
+  /** CORNERS: the same for a body w px to each side of its middle: may it walk straight from (x0,z0) to (x1,z1), nothing taller than y in its way */
+  clearWay(x0, z0, x1, z1, y, w) {
+    const B = this.W.boxes; if (!B) return true;
+    const dx = x1 - x0, dz = z1 - z0, a0 = Math.min(x0, x1) - w, a1 = Math.max(x0, x1) + w, c0 = Math.min(z0, z1) - w, c1 = Math.max(z0, z1) + w;
+    for (let i = 0; i < B.length; i++) {
+      const b = B[i]; if (!b.solid || b.y1 <= y || b.y0 >= y || b.x1 <= a0 || b.x0 >= a1 || b.z1 <= c0 || b.z0 >= c1) continue;
+      let t0 = 0, t1 = 1;
+      if (dx > -1e-9 && dx < 1e-9) { if (x0 <= b.x0 - w || x0 >= b.x1 + w) continue; }
+      else { let a = (b.x0 - w - x0) / dx, c = (b.x1 + w - x0) / dx; if (a > c) { const q = a; a = c; c = q; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 >= t1) continue; }
+      if (dz > -1e-9 && dz < 1e-9) { if (z0 <= b.z0 - w || z0 >= b.z1 + w) continue; }
+      else { let a = (b.z0 - w - z0) / dz, c = (b.z1 + w - z0) / dz; if (a > c) { const q = a; a = c; c = q; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 >= t1) continue; }
+      return false;
+    }
+    return true;
+  }
   _fade(e, D, dt) {
     if (D.fade == null) return;
     e.solidT = Math.max(0, e.solidT - (e.state === 'attack' ? 0 : dt));
@@ -1094,6 +1110,18 @@ export class Sim {
     const h = this.hero, dx = h.x - e.x, dz = h.z - e.z, d = Math.sqrt(dx * dx + dz * dz) || 1;
     this._sx = (dx / d) * f - (dz / d) * s; this._sz = (dz / d) * f + (dx / d) * s; this._sv = e.def.speed * k;
     return this._steer(e, dt, straight);
+  }
+  /**
+   * CORNERS: no free line to him for a third of a second (a wall, a tall thing between them), or three times stopped on the way within four seconds: it does not stand at the wall and strike at the stones, it goes the way round (nav.js) until
+   * the line is free again -> true = it is on its way, its own mind rests this tick. The minds of AI ask this first (enemies.js: melee, ranged, ghost, nun). The line is looked at every eighth tick
+   */
+  shut(e, dt) {
+    const h = this.hero; if (((this._tick + e.id) & 7) === 0) e.blind = !this.clearWay(e.x, e.z, h.x, h.z, e.gy + 56, 11);
+    if (e.detN >= 3) { e.detN = 0; e.wayT = 1.5; }
+    if (e.blind) { e.blindT += dt; if (e.blindT > 0.35) e.wayT = Math.max(e.wayT, 0.25); } else e.blindT = 0;
+    if (!(e.wayT > 0)) return false;
+    e.wayT -= dt; if (!wayRound(this, e)) return false;
+    this._tx = this._sx; this._tz = this._sz; this._tr = e.def.turn; this._turnS(e, dt); this._sv = e.def.speed; this._steer(e, dt, true); this.setAnim(e, 'walk', dt); e.detourT = 0; return true;
   }
   /** 한 번에 덤비는 수를 묶는다: 같은 부류(걷는 것 / 나는 것)에서 공격 중인 적이 max 보다 적을 때만 */
   mayAttack(e, max = 2) {
@@ -1193,7 +1221,7 @@ export class Sim {
           const d = hyp(p.x - e.x, p.z - e.z);
           if (bd < 0 || d > bd + 4) { bd = d; bk = k; }
         }
-        if (bd > 6) { const q = bk === 0 ? s0 : -s0; e.detX = -wz * q * 0.92 + wx * 0.08; e.detZ = wx * q * 0.92 + wz * 0.08; e.detourT = 0.55 + rnd(0, 0.2); e.stuckT = 0; if (bk !== 0) e.side = -e.side; }
+        if (bd > 6) { const q = bk === 0 ? s0 : -s0; e.detX = -wz * q * 0.92 + wx * 0.08; e.detZ = wx * q * 0.92 + wz * 0.08; e.detourT = 0.55 + rnd(0, 0.2); e.stuckT = 0; if (this.time - e.detA > 4) { e.detA = this.time; e.detN = 0; } e.detN++; if (bk !== 0) e.side = -e.side; }
         else { e.side = -e.side; e.stuckT = 0; }
       }
     } else e.stuckT = 0;

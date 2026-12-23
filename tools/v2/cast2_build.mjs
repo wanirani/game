@@ -25,7 +25,7 @@ export const SPEC = {
 const load = (f) => { const G = readGLB(path.join(BODY, f + '.glb')), M = buildModel(G); return { G, M, rig: new Rig(M) }; };
 
 /** points and triangles made by cast2_habit.py (the habits of the living): they take the place of the body's own */
-function geo(f) { const b = fs.readFileSync(path.join(TEX, f)), { n, t } = JSON.parse(b.subarray(0, 64).toString()), A = b.buffer.slice(b.byteOffset, b.byteOffset + b.length); let o = 64; const take = (T, k) => { const a = new T(A, o, k); o += k * 4; return a; }; return { pos: take(Float32Array, n * 3), nrm: take(Float32Array, n * 3), uv: take(Float32Array, n * 2), joints: take(Uint32Array, n * 4), weights: take(Float32Array, n * 4), idx: take(Uint32Array, t * 3) }; }
+function geo(f) { const b = fs.readFileSync(path.join(TEX, f)), { n, t, gown } = JSON.parse(b.subarray(0, 256).toString()), A = b.buffer.slice(b.byteOffset, b.byteOffset + b.length); let o = 256; const take = (T, k) => { const a = new T(A, o, k); o += k * 4; return a; }; return { pos: take(Float32Array, n * 3), nrm: take(Float32Array, n * 3), uv: take(Float32Array, n * 2), joints: take(Uint32Array, n * 4), weights: take(Float32Array, n * 4), idx: take(Uint32Array, t * 3), gown }; }
 
 export function build(id) {
   const S = SPEC[id], B = load(S.from), { G, M, rig } = B, P = M.prims[0], sewn = S.geo ? geo(S.geo) : S.sew ? SEW[S.sew](P, M, rig) : null, V = sewn ?? P;
@@ -38,7 +38,9 @@ export function build(id) {
     let s = 0, a = 0, b = 0; for (let k = 0; k < 4; k++) s += V.weights[i * 4 + k]; for (let k = 0; k < 4; k++) { const w = Math.round((V.weights[i * 4 + k] / (s || 1)) * 255); wt[i * 4 + k] = w; jn[i * 4 + k] = w ? V.joints[i * 4 + k] : 0; a += w; if (w > wt[i * 4 + b]) b = k; } wt[i * 4 + b] += 255 - a;
   }
   const attributes = { POSITION: acc({ bufferView: view(Float32Array.from(V.pos), { target: 34962 }), componentType: 5126, count: nv, type: 'VEC3', min: mn, max: mx }), NORMAL: acc({ bufferView: view(nrm, { target: 34962, byteStride: 4 }), componentType: 5120, normalized: true, count: nv, type: 'VEC3' }), TEXCOORD_0: acc({ bufferView: view(uv, { target: 34962 }), componentType: 5123, normalized: true, count: nv, type: 'VEC2' }), JOINTS_0: acc({ bufferView: view(jn, { target: 34962 }), componentType: 5121, count: nv, type: 'VEC4' }), WEIGHTS_0: acc({ bufferView: view(wt, { target: 34962 }), componentType: 5121, normalized: true, count: nv, type: 'VEC4' }) };
-  const indices = acc({ bufferView: view(Uint16Array.from(V.idx), { target: 34963 }), componentType: 5123, count: V.idx.length, type: 'SCALAR' }), ibm = acc({ bufferView: view(M.skin.ibm), componentType: 5126, count: M.skin.joints.length, type: 'MAT4' });
+  const indices = acc({ bufferView: view(Uint16Array.from(V.idx), { target: 34963 }), componentType: 5123, count: V.idx.length, type: 'SCALAR' }), gw = V.gown, GJ = gw ? [['gownF1', gw.y1, gw.zf], ['gownF2', gw.yk, gw.zfk], ['gownB1', gw.y1, gw.zb], ['gownB2', gw.yk, gw.zbk]] : [];   // (the robe's four joints: no parent, src/v2/char3d/gown.js puts them)
+  const IB = new Float32Array((M.skin.joints.length + GJ.length) * 16); IB.set(M.skin.ibm); GJ.forEach(([, y, z], i) => IB.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -y, -z, 1], (M.skin.joints.length + i) * 16));
+  const ibm = acc({ bufferView: view(IB), componentType: 5126, count: IB.length / 16, type: 'MAT4' });
   // ── motions ──
   const animations = [], PA = new CPose(), PB = new CPose();
   for (const c of S.clips) {
@@ -58,8 +60,9 @@ export function build(id) {
   }
   const im = S.tex ? fs.readFileSync(path.join(TEX, S.tex)) : M.images[P.image].bytes, image = view(new Uint8Array(im)), J = G.json;
   const nodes = J.nodes.map((n) => { const o = { name: n.name }; for (const k of ['children', 'translation', 'rotation', 'scale', 'matrix']) if (n[k]) o[k] = n[k]; if (n.mesh != null) { o.mesh = 0; if (n.skin != null) o.skin = 0; } return o; });
-  const json = { asset: { version: '2.0', generator: 'bloodmoon tools/v2/cast2_build.mjs' }, extensionsUsed: ['EXT_texture_webp', 'KHR_mesh_quantization'], extensionsRequired: ['EXT_texture_webp', 'KHR_mesh_quantization'], scene: 0, scenes: [{ nodes: J.scenes[J.scene ?? 0].nodes }], nodes,
-    meshes: [{ name: 'body', primitives: [{ attributes, indices, material: 0 }] }], materials: [{ name: 'body', pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.9 } }], skins: [{ joints: J.skins[0].joints, inverseBindMatrices: ibm }], textures: [{ extensions: { EXT_texture_webp: { source: 0 } } }], images: [{ bufferView: image, mimeType: 'image/webp' }], accessors, bufferViews: views, ...(animations.length ? { animations } : {}) };
+  const own = nodes.length; GJ.forEach(([name, y, z], i) => nodes.push({ name, translation: [0, y, z], ...(i ? {} : { extras: { gown: gw } }) })); const more = GJ.map((_, i) => own + i);
+  const json = { asset: { version: '2.0', generator: 'bloodmoon tools/v2/cast2_build.mjs' }, extensionsUsed: ['EXT_texture_webp', 'KHR_mesh_quantization'], extensionsRequired: ['EXT_texture_webp', 'KHR_mesh_quantization'], scene: 0, scenes: [{ nodes: [...J.scenes[J.scene ?? 0].nodes, ...more] }], nodes,
+    meshes: [{ name: 'body', primitives: [{ attributes, indices, material: 0 }] }], materials: [{ name: 'body', pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.9 } }], skins: [{ joints: [...J.skins[0].joints, ...more], inverseBindMatrices: ibm }], textures: [{ extensions: { EXT_texture_webp: { source: 0 } } }], images: [{ bufferView: image, mimeType: 'image/webp' }], accessors, bufferViews: views, ...(animations.length ? { animations } : {}) };
   const bin = new Uint8Array(size); { let o = 0; for (const c of chunks) { bin.set(c, o); o += c.byteLength; } }
   const bytes = writeGLB(path.join(OUT, id + '.glb'), json, bin);
   console.log(`${id.padEnd(13)} ${(bytes / 1024).toFixed(0)} KB · ${V.idx.length / 3} triangles · ${nv} points · picture ${(im.length / 1024).toFixed(0)} KB · ${animations.map((a) => a.name).join(', ') || 'no motion of its own'}`);
