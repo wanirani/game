@@ -324,7 +324,7 @@ export const P2_FLAGS = {
     means: '거울 방 덧문을 받침목으로 받쳤다 (백 년 뒤 삭는다)',
     world: true,
     quiet: true,
-    set: ['ev4_prop', 'ev4_prop_again'],
+    set: ['ev4_prop'],
     read: ['area:convent_past/mirror_prop', 'area:convent_now/mirror_door', 'ev4_door_wood', 'ev4_prop_again'],
   },
   lantern_found: {

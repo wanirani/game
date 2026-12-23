@@ -4,6 +4,7 @@
 (The body is in English so that every lane can read it fast. Everything the player sees is Korean.)
 
 ## 바뀐 것
+- 12-23 05:20 **PIECE 2 — the second chapter's tables, behind one switch** (§15): `makeStory(piece)`, `src/v2/game/piece.js`, the steps `caller` `callLevel` `playAs`, the condition `can:<word>`, `until` of a lesson, `TEXT.endings`, `STORY.GROWTH`, the event `card.closed`. With piece 1 (the tree and every app so far) nothing changes: `STORY` is letter for letter the same (`tools/v2/fixtures/story_piece1.json`, compared by `story_check`).
 - 11-19 13:00 **SCREENS — what the screens read** (the chronicle book, the bag, the choice cards, Rook's shop: UI_API §10). ① **`CHRONICLE[id]`** (§8): `era` on written lines; `did`, `pastTitle`, `nowTitle`, `place` on blanks - filled for all eight entries of the first piece (`bell_cracked` now · `fourth_moon` past · `banshee` now; `graveyard_key`, `nameless_graves`, `road_bell`, `four_knells`, `two_keepers`). ② **`ITEMS[id]`** (§7): `icon`, `gone`. ③ **A choice option** (§3) may carry `icon` and `line` → the dialogue object gets `choiceMeta: [{ icon, line }, …]` beside `choices` (filled for the key of silver / iron and for the statue / crate). ④ **New table `SHOP`** (`src/v2/data/shop.js`, §7b) and **new step `shop`** ⏳ `id` → `api.shop(id, done)`: the step waits until the screen is closed (no `api.shop`: it goes on at once). `ev_rook_shop` is now `[['shop', 'rook']]` - it was `['say', 'rook.shop']`; Rook's line stands on the screen (`SHOP.rook.line.now / past`). ⑤ **`api.onItem(id, count, change)`**: an answer of `true` means the game has shown the thing itself (the item card) and the runner adds no notice of its own; any other answer: as before. ⑥ **`TEXT.screens`**: every word of the screens (titles, page heads, card lines, refusals). ⑦ `storyObj.save()` is unchanged; what the screens remember is the scene's `save.scr` (ENGINE_API §12.2). `node tools/v2/story_check.mjs` knows the new fields and the step.
 - 11-19 09:18 **STORY2-VERIFY — Elise stays for the hundred years' shot** (`events.js` `ev_ending`): the step `['hideActor', 'elise', 'eshville_past']` is gone from `ev_ending`. She used to vanish from the close picture the tick Lotte's last line was turned, three seconds before the crossing (in the published build too). Now she stands right of the bell through `camera years` and crosses with the hunter; `ev_ending_home` (its second step) takes her out of that night, and a refused crossing leaves her where she is. No id, flag or save field changed. Proof: `node tools/v2/chapter_cuts.mjs --saves <bot saves> --out <dir> --devices fold_open,phone2 --chains tools/v2/story_verify2_chains.mjs --only w_end_rail` (stills `rail_years_t2`, `rail_years_t30`).
 - 11-19 08:20 **STORY2 — the ending on its marks** (proofs: `node tools/v2/chapter_cuts.mjs --saves <bot saves> --out <dir> --devices fold_open --chains tools/v2/story_end_chains.mjs --only end_west,end_east,end_south,end_farN,end_farW,end_farE,end_farS` · `--chains tools/v2/story_pause_chains.mjs --only pause_open,pause_keepers,pause_leave` · `--chains tools/v2/story_more_chains.mjs --only promise_after,rebuild_real,busts,banners,held_bell2` · a camera shot looked at before it is used: `--chains tools/v2/story_probe_chains.mjs --only probe --probe <json>`).
@@ -356,3 +357,42 @@ Sound names the script asks for: `bell.toll` (opening) · `bell.crack`. Music id
 
 `MAP.rings` the reach of the bells · `areas` area without its night → place · `places[]` `{ id, name, x, y, art, open?, seen: { now, past }, ring?, far? }` (conditions as everywhere; `far` = named, never entered in this chapter) · `roads[]` pairs · `bells[]` `{ id, name, place, spot (interact id), spawn, awake, post?, mine?, reach? }` · `goals` objective → `[place, era, bell?]`. **Every objective needs a goal**: `story_check` fails without one.
 `LETTERS[]` `{ id, title, text }`. Step `['letter', id]` gives one: `state.seen['letter:' + id] = 1` (inside the old save shape) and `api.letter?.(id)` shows the card.
+
+## 15. PIECE 2: the switch, three steps, hooks, growth (2026-12-23)
+
+The plan is `docs/v2/PIECE2.md` (10.2 = this contract, 8.1 = the sequences, 9 = every id). This is what stands in the code.
+
+### 15.1 The switch
+- `src/v2/data/index.js`: `export const PIECE = 1` · `export function makeStory(piece = PIECE)` · `export const STORY = makeStory(PIECE)`. `makeStory(1)` is chapter 1 alone; `makeStory(2)` merges `p2_tables.js`, `p2_dialogs.js` (both **written by `node tools/v2/piece2_tables.mjs` out of the sheet; never edit them by hand**: change the sheet, run it, `--check` compares) and `p2_events.js` (by hand).
+- In the page only `src/v2/game/piece.js` decides: `pieceOf()` = `?piece=1|2` in the address, else `localStorage['bn.v2.piece']`, else `PIECE`. `storyOf()` = the one story object of the page: `StoryHost`, the title and its pages all hold this object. **Read tables from `host.STORY` or `storyOf()`, never from `src/v2/data/text.js`.**
+- What is new in the tables of piece 2: `TEXT.banners`, `TEXT.toasts`, `TEXT.attacks`, `TEXT.kinds`, `TEXT.endings { r1, r2 }` (`TEXT.ending` = r1), `TEXT.system.newer_save` (two lines), `TEXT.screens.caller / inn`, `STORY.GROWTH`, `MAP.rings` with a third ring. `PEOPLE.agnes.model` is `'agnes'` (piece 1: none).
+- No chapter-2 sequence can finish before `ev_ending_home` (every one carries `done:ev_ending_home` or a flag only chapter 2 sets, or stands on something only chapter 2 has).
+
+### 15.2 Steps, condition, state
+| step | args | api call (optional: a game without it goes on, no warning) | state |
+|---|---|---|---|
+| `caller` | `id \| null` | `api.caller(id)` | `caller` (`'sera'`) |
+| `callLevel` | `n` | `api.callLevel(n)` | `callLv` (1) |
+| `playAs` | `'sera' \| 'kael'` | `api.playAs(id, done)` — **the step waits for `done`** (the swap's veil); no api or `false` = go on | `hero` (`'kael'`) |
+
+The three are saved only when they are not the default (a save of chapter 1 keeps its shape). `host.called()` → `{ caller, level, hero }`.
+- **`can:<word>`** in any `if` / `ifAny` asks `createStory(…, { can: (word) => bool })`; false when nobody answers. The host's answers are the plain object **`host.cans = { playAs: false, armour: false }`**: whoever builds the thing sets it true. `playAs` = the scene can swap the hunter for Sera (rows 52, 53, 55, 71, 72 have both sides) · `armour` = the mirror m4 shows the silver armour pass (else the hunter says what he saw).
+- **`moveHero` opts `open: 'walk'`** (with `cap: 0`): behind a fade (load, crossing, arrival) he is set on the mark at once; when the picture is open he came on foot and walks there.
+- **Marks.** Where a chapter-2 scene names `mark_…` it means a **spawn** of that area; a person's own id as the target of `moveActor` = back to the place the area gives him. A name the area does not have is passed over in silence.
+
+### 15.3 Events
+- The rules' new events carry one plain object (PLAY_API 16) and reach the story as that object: `light lightCount lightClear blown stilled stilledHit stilledClear bossClamp bossBind bossUnbind noBell tie` → `play.<name>` with `match: { group: 'court' }`. The list is `P2_PLAY_EVENTS`; every other rule event keeps its array `[a, b, c, d]`. In a debug tool: `scene.bridge.event('light', { id, kind, group })`.
+- **`card.closed { id }`**: the ending's card `id` was put away and he stays in the world. Once, after everything that was held back (15.4).
+- A lesson's **`until: 'play.light:mirror'`** = it closes when the event `play.light` arrives whose data has `kind: 'mirror'`; without the colon the event alone. With `until` a press alone does not close it; `['prompt', null]` still does.
+
+### 15.4 Endings, the card, the save
+- `save.ch.cards = { r1: true, … }` (piece 2 only; `ch.card` stays = r1's). After a load the LAST finished sequence with an `end` step decides; its card comes up when `cards` does not name it. Older saves: `ch.card: true`, or `why: 'end'` without `cards`, or `ev4_open` done = r1 was put away.
+- **While a card is up** (from the `end` step, or from a load that owes it, until the first row is pressed) no event reaches the runner in piece 2: `host.held` keeps them in order, `host.cardClosed(id)` tells them, then `card.closed`. The second row (to the title) tells nothing.
+- **A save this app does not understand** (`understands(save)` in piece.js: an area that `TEXT.areas` does not name, or `ev4_open` / `p2_open` in a game of piece 1; in the scene also an area that is not built) is never opened and never written over: title, scene and save code say `NEWER_SAVE` / `why: 'version'`.
+- A group that a finished `ev4_` sequence has woken once wakes by sight after a fall, a journey or a load (`host._stirred`): `wake: 'trigger'` in the area is right and does not lock.
+
+### 15.5 Growth
+`STORY.GROWTH = { roadBells, resoBase, resoPerBell, resoCap, temper, temperMul }`. **Derived, never stored:** `host.growth()` → `{ temper, resoMax }` (piece 1: `{ 1, 3 }`; after chapter 1 with piece 2: 3.4; at the end of chapter 2: 1.15 and 3.8). ENGINE hands it to `sim.setGrowth` after every new Sim and whenever a flag of it changes.
+
+### 15.6 Checks
+`node tools/v2/story_check.mjs` (piece 1) · `--piece 2` (both ways of C6, the wood, the ways off the route, 300 wanderers each; prints what the areas still owe, `--strict` = an error) · `node tools/v2/piece2_sheet_check.mjs` (the tables and sequences against the sheet, row by row, line by line) · `node tools/v2/piece2_tables.mjs --check` · `node tools/v2/piece2_saves_check.mjs` (the four shapes and the newer saves, in the page).

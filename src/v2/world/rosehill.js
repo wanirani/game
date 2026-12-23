@@ -23,7 +23,7 @@ export function rosehill(era = 'now', flags = {}) {
     soil(0, 0, 200, ZN, { walk: false, thick: 560, kit: { sides: true, skirt: false } }), soil(640, 0, 560, 380, { walk: false, kit: { sides: true, skirt: false } }), soil(1000, 380, 200, ZN - 380, { walk: false, thick: 560, kit: { sides: true } }),
     shut(140, -60, 60, ZN + 60), shut(200, -60, 440, 60), shut(640, -60, 40, 420), shut(640, 340, 420, 40), shut(1000, 380, 60, ZN - 380));
   const low = (x, z, w, d, faces, o = {}) => ({ t: 'wall', x, z, w, d, h: 40, collideH: 900, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces, coping: true }, ...o });
-  add('lane', low(164, -300, 36, 910, 'FR'), low(640, -300, 36, 630, 'FL'), { t: 'deco', mesh: 'apron', x: -400, y: -0.8, z: -700, w: 2000, d: 700, mat: 'sod', cell: 160, k: 0.92 }, low(1000, 400, 36, ZN - 440, 'FL'),
+  add('lane', low(164, -300, 36, 910, 'FR'), low(640, -300, 36, 630, 'FL'), { t: 'deco', mesh: 'apron', x: -400, y: -0.15, z: -700, w: 2000, d: 712, mat: 'sod', cell: 160, k: 0.92 }, low(1000, 400, 36, ZN - 440, 'FL'),
     { t: 'deco', mesh: 'hillroad', x: 0, y: 0, z: 0, pts: ROAD_S, w: RW, kerb: !now, ruts: now ? 1 : 0.7, seed: 3 },
     { t: 'deco', mesh: 'earthbank', x: 200, y: 0, z: 620, w: 360, d: ZN - 620, h: BY, gap: [130, 226] },
     { t: 'deco', mesh: 'brokenedge', x: 780, y: 0, z: ZN, w: 440, dir: 1, seed: 2 }, { t: 'deco', mesh: 'brokenedge', x: 380, y: BY, z: ZN, w: 360, dir: 1, seed: 5 }, { t: 'deco', mesh: 'brokenedge', x: 100, y: 0, z: ZN, w: 200, dir: 1, seed: 7 }, { t: 'deco', mesh: 'brokenedge', x: 1100, y: 0, z: ZN, w: 200, dir: 1, seed: 9 });
@@ -35,7 +35,7 @@ export function rosehill(era = 'now', flags = {}) {
     { t: 'deco', mesh: 'crag', x: -60, y: -330, z: ZF - 4, x1: 1260, h: 331, seed: 4 }, { t: 'deco', mesh: 'brokenedge', x: 600, y: 0, z: ZF, w: 1200, dir: -1, seed: 6 });
   // ── the gorge: the bridge that night, its stumps tonight ──
   if (now) add('lane', { t: 'deco', mesh: 'hillstump', x: BXM, y: 0, z: ZN, w: 170, dir: 1 }), add('wall', { t: 'deco', mesh: 'hillstump', x: BXM, y: 0, z: ZF, w: 170, dir: -1 });
-  if (now) add('gorge', { t: 'blocker', x: 0, z: ZF - 46, w: 1200, d: 14, y: -400, h: 1300, gorge: true });   // no roll in the air carries a body over (the ring's pull is not held by it: it only shuts the way north)
+  if (now) add('gorge', { t: 'blocker', x: 0, z: ZF - 20, w: 1200, d: 14, y: -400, h: 1300, gorge: true });   // no roll in the air carries a body over (the ring's pull is not held by it: it only shuts the way north)
   else add('lane', { t: 'deco', mesh: 'hillbridge', x: BXM, y: 0, z: (ZN + ZF) / 2, w: 170, len: ZF - ZN }, lampW(BX1 - 10, 96, (ZN + ZF) / 2, { r: 330 })), add('lane', { t: 'floor', x: BX0, z: ZN, w: BX1 - BX0, d: ZF - ZN, y: 0, thick: 14, mat: 'wood', state: 'bridge', kit: { mat: 'planks', cell: 90, ends: false } },
     shut(BX0 - 40, ZN, 40, ZF - ZN, { h: 340, state: 'bridge' }), shut(BX1, ZN, 40, ZF - ZN, { h: 340, state: 'bridge' }));
   // ── the rose wall and its gate ──
@@ -82,7 +82,7 @@ export function rosehill(era = 'now', flags = {}) {
     room: 'field', rooms: { lane: 'field', gorge: 'field', wall: 'field' }, music: now ? 'hill_now' : 'hill_past',
     stage: {
       id: 'rosehill_' + era, name: '수녀원 언덕', wear: era, grow: { seed: 11, field: 2600, k: 1.3, roads: [{ pts: ROAD_S, w: RW }, { pts: ROAD_N, w: RW }] },
-      sky: { img: now ? 'bg/hub' : 'bg/hub', crop: 0.42, span: 84 * D, bottom: -7 * D, top: now ? [0.05, 0.03, 0.045] : [0.03, 0.045, 0.08], tint: now ? null : [112, 126, 158, 0.86] },
+      sky: { img: now ? 'bg/hub' : 'bg/hub', crop: 0.42, span: 84 * D, bottom: -7 * D, top: now ? [0.05, 0.03, 0.045] : [0.03, 0.045, 0.08], tint: now ? [150, 40, 46, 0.12] : [112, 126, 158, 0.86] },
       fog: now ? { color: [0.13, 0.125, 0.16], near: 1000, far: 3300, max: 0.94 } : { color: [0.135, 0.125, 0.14], near: 1000, far: 3800, max: 0.9 },
       light: now ? { ambient: [0.36, 0.41, 0.52], moon: [0.84, 0.62, 0.62], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.5, 0.36, 0.42, 1.8], rimK: 2.3 } : { ambient: [0.4, 0.4, 0.47], moon: [0.66, 0.66, 0.78], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.36, 0.4, 0.54, 1.8], rimK: 2.0 },
       sections: [
@@ -90,7 +90,7 @@ export function rosehill(era = 'now', flags = {}) {
         { id: 'gorge', label: '골짜기 다리', x0: 0, x1: 1200, z0: 860, z1: 1430, cam: cam({ pitch: 22 * D, dist: 860, leadZ: 130, minX: 480, maxX: 800 }) },
         { id: 'wall', label: '장미 담장', x0: 0, x1: 1200, z0: 1430, z1: 2300, cam: cam({ pitch: 19 * D, dist: 860, leadZ: 120, minX: 470, maxX: 770 }) },
       ],
-      parts: P, decals: (now ? [[452, 318, 'puddle', 62, 34], [800, 836, 'puddle', 66, 36], [600, 1900, 'leaves', 90, 50], [760, 640, 'leaves', 90, 60], [420, 760, 'leaves', 80, 50, BY]] : [[430, 260, 'straw', 80, 60], [640, 520, 'straw', 90, 50], [780, 780, 'straw', 80, 70], [740, 1010, 'straw', 70, 40], [700, 1680, 'straw', 80, 50]]).map(([x, z, k, rx, rz, y]) => ({ k, x, z, rx, rz, ...(y ? { y } : {}) })),
+      parts: P, decals: (now ? [[452, 318, 'puddle', 62, 34], [800, 836, 'puddle', 66, 36], [600, 1900, 'leaves', 90, 50], [760, 640, 'leaves', 90, 60], [420, 760, 'leaves', 80, 50, BY]] : [[446, 270, 'straw', 52, 34], [640, 520, 'straw', 50, 30], [800, 780, 'straw', 52, 36], [744, 1010, 'straw', 48, 28], [712, 1680, 'straw', 48, 30]]).map(([x, z, k, rx, rz, y]) => ({ k, x, z, rx, rz, ...(y ? { y } : {}) })),
     },
     spawns: {
       default: { x: 420, z: 130, face: N, section: 'lane' }, from_graveyard: { x: 420, z: 130, face: N, section: 'lane' }, bell: { x: 880, z: 936, face: N, section: 'gorge' },

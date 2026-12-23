@@ -404,7 +404,7 @@ for (const [name, f] of Object.entries(FLAGS)) {
   if (!u.set.length) err(`FLAGS.${name}: read but never set`);
   if (P2) {   // the declared lists of chapter 2 come from the sheet: a dialogue that sets a flag counts as the sequence that says it; readers may be the area, the rules, the screens
     if (!f.set?.some((q) => q.startsWith('ev4_'))) continue;
-    const by = [...new Set(u.set.flatMap((k) => (refs.say.has(k) ? refs.say.get(k) : [k])))].sort();
+    const by = [...new Set((flagSet.get(name) || []).filter((q) => !q.endsWith(' (clear)')).flatMap((k) => (refs.say.has(k) ? refs.say.get(k) : [k])))].sort();
     if (JSON.stringify(by) !== JSON.stringify([...f.set].sort())) err(`FLAGS.${name}: set by ${by}, the table says ${f.set}`);
     if (!f.read?.length) err(`FLAGS.${name}: nothing reads it`);
     for (const r of f.read ?? []) if (r.startsWith('ev4_') && !u.read.includes(r) && !u.read.some((k) => (refs.say.get(k) ?? []).includes(r))) err(`FLAGS.${name}: the table says ${r} reads it, it does not`);

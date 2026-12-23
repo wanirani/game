@@ -25,10 +25,11 @@ export function initLights(S) {
     return L;
   };
   const floor = (x, z, y) => { if (Number.isFinite(y)) return y; const g = S.w.ground(x, z); return Number.isFinite(g) ? g : 0; };
+  const done = (id) => { const c = W.changing.find((k) => k.id === id && k.flag); return !!c && on(c.flag, W.flags); };   // a hedge whose changing part stands in its end state is gone, whatever its row says
   for (const q of arr(W.lightables)) {
     const b = q.box ?? null, shut = q.kind === 'thorn' || q.kind === 'fog', x = q.x ?? (b ? (b.x0 + b.x1) / 2 : 0), z = q.z ?? (b ? (b.z0 + b.z1) / 2 : 0), y = floor(x, z, shut ? undefined : q.floor);
-    const o = { id: q.id, kind: q.kind, group: q.group ?? q.id, x, y: q.y ?? y, z, r: q.r ?? 16, h: 120, sec: S.w.section(x, z)?.id ?? null, area: b && shut ? { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 } : null, lit: !!q.lit, t: 0.5, under: false, burnT: -1.5, bend: 0.5, outs: 0, flinch: 0.5, hitAt: -9.5, boxes: null };
-    o.t = q.lit ? 99 : 0; o.burnT = -1; o.bend = 0; o.flinch = 0; o.hitAt = -9;
+    const o = { id: q.id, kind: q.kind, group: q.group ?? q.id, x, y: q.y ?? y, z, r: q.r ?? 16, h: 120, sec: S.w.section(x, z)?.id ?? null, area: b && shut ? { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 } : null, lit: !!q.lit || (shut && W.flags && Array.isArray(W.changing) ? done(q.id) : false), t: 0.5, under: false, burnT: -1.5, bend: 0.5, outs: 0, flinch: 0.5, hitAt: -9.5, boxes: null };
+    o.t = o.lit ? 99 : 0; o.burnT = -1; o.bend = 0; o.flinch = 0; o.hitAt = -9;
     if (o.area) { o.boxes = box(o.id, b.x0, b.x1, b.z0, b.z1, y, 220); for (const k of o.boxes) k.solid = !o.lit; S.passN++; }
     S.lits.push(o);
   }

@@ -1,3 +1,6 @@
 assets/v2/env/k_sod.webp   # HILL
 assets/v2/env/k_lime.webp   # HILL
 assets/v2/env/k_tile.webp   # HILL
+assets/audio/music/s11.m4a   # STORY (convent_now)
+assets/audio/music/story.m4a   # STORY (convent_past)
+assets/audio/music/boss2.m4a   # STORY (boss_bride)

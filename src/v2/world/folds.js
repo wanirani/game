@@ -67,6 +67,24 @@ export const AREA_FOLDS = {
       "flag": "flags"
     }
   },
+  "rosehill_now": {
+    "wall": {
+      "wood": "planks"
+    }
+  },
+  "rosehill_past": {
+    "wall": {
+      "wood": "planks"
+    }
+  },
+  "convent_now": {},
+  "convent_past": {},
+  "inn_now": {},
+  "lab2": {
+    "main": {
+      "wood": "timber"
+    }
+  },
   "slice0": {
     "street": {
       "wood": "timber"
