@@ -128,6 +128,7 @@ export function convent(era = 'now', flags = {}) {
   const candle = (id, x) => ({ id, kind: 'candle', x, z: 1262, y: 92, r: 130, group: 'chapel', lit: now && !!F.candles_lit });
   return {
     id: 'convent_' + era, name: '장미 수녀원', era, twin: 'convent_' + (now ? 'past' : 'now'), room: 'hall', music: now ? 'convent_now' : 'convent_past',
+    banksX: now ? (PIT0 + PIT1) / 2 : OX,   // VERIFY2: tonight the fallen floor parts the house, that night the oak door: a candle on the other side is no place to stand up at after a fall (game/chapter.js _rest)
     rooms: { court: 'courtyard', cloister: 'courtyard', mirrors: 'hall', ward: 'hall', chapel: 'hall', stilled: 'hall', rest: 'hall', boss: 'hall' },
     stage: {
       id: 'convent_' + era, name: '장미 수녀원', wear: era, sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -7 * D, top: now ? [0.02, 0.026, 0.036] : [0.03, 0.028, 0.03] },
@@ -257,7 +258,7 @@ function dress(q) {
     room('hall', [8000, 8700], 260, 1050, 800, 0.44, HONEY); room('rest', [9640], 300, 1050, 800, 0.36, HONEY); room('boss', [10680], 320, 1150, 900, 0.42, HONEY);
     for (const x of [7760, 8040, 8620, 8900]) candleW('hall', x); for (const x of [9260, 9500, 9900]) candleW('rest', x); for (const x of [10270, 10425, 10935, 11095]) candleW('boss', x, { z: 1390 });
     add('hall', deco('nightwindow', 8330, 0, ZF, { w: 92, h: 130, y0: 150, leaves: 'shut' }), deco('smallmirror', 7900, 0, ZF, {}), deco('smallmirror', 8760, 0, ZF, {}), deco('bundle', 7730, 0, 1262, { n: 3 }), deco('harvest', 8960, 0, 1262, {}), deco('linen', 8940, 0, 1280, { w: 120, h: 128, sway: 0.3 }));
-    add('rest', deco('nightwindow', 9700, 0, ZF, { w: 92, h: 140, y0: 110, leaves: 'shut' }), deco('bundle', 9380, 0, 1262, { n: 3 }), deco('hayrick', 10040, 0, 1240, { h: 100 }), deco('smallmirror', 9600, 0, ZF, {})); decal('straw', 9960, 1180, 90, 50);
+    add('rest', deco('nightwindow', 9700, 0, ZF, { w: 92, h: 140, y0: 110, leaves: 'shut' }), deco('bundle', 9380, 0, 1262, { n: 3 }), deco('hayrick', 10190, 0, 1244, { h: 100 }), deco('smallmirror', 9600, 0, ZF, {})); decal('straw', 9960, 1180, 90, 50);
     add('boss', { t: 'prop', mesh: 'crate', x: 10214, z: 1290, h: 34, w: 44, solid: 22, solidZ: 20, solidH: 34 }, deco('joists', 10680, 330, 1500, { w: 236, len: 60 }));
   }
   // ── things he can break: along the walls and in the corners, off every way ──

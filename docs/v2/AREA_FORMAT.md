@@ -440,5 +440,5 @@ mirrors:    [{ id: 'm1', x, z, y, w, h, shows: 'twin' | 'face' }],              
 
 ### 17.V What VERIFY1 added (2026-12-23)
 - **Stairs**: a tread is at least 15 px deep (the body's radius is 14): with 12 px treads he runs on the spot. Now an error in `b/world.js` when `h` is over STEP_UP; `rosehill` has 80 px for 4 steps.
-- **`banks: z`** (an area's own word, beside `room`): a gorge parts the area there. A candle on the other bank is no place to stand up at after a fall: he stands up where the bell last set him down on this area's own bank, until he rests again (`game/chapter.js _rest`).
+- **`banks: z`** (an area's own word, beside `room`): a gorge parts the area there. A candle on the other bank is no place to stand up at after a fall: he stands up where the bell last set him down on this area's own bank, until he rests again (`game/chapter.js _rest`). `banksX: x` = the same for an area that is parted along x (the convent: the fallen corridor tonight, the oak door in 1697).
 - **A quiet flag that a `changing` part reads** rebuilds the area as long as `PARTS_LIVE` is false (`game/storyhost.js _worldChanged`): otherwise the convent's gate stays shut after its scene. With PARTS_LIVE true this falls silent.
