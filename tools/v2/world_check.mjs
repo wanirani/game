@@ -30,6 +30,7 @@ const SPOTS = {
   graveyard: [['1_road', 600, 300], ['2_road_b', 600, 700], ['3_gate', 600, 1010], ['4_field', 600, 1300], ['5_field_west', 380, 1540], ['6_mausoleum', 600, 1860]],
   rosehill: [['1_lane', 420, 190], ['2_bend', 660, 540], ['3_bank', 380, 880], ['4_gorge', 780, 1000], ['5_far', 780, 1400], ['6_wall', 620, 1760], ['7_gate', 620, 1990]], 
   convent: [['1_court', 620, 250], ['2_well', 760, 610], ['3_garth', 1800, 760], ['4_west', 2680, 1160], ['5_ward_door', 3780, 1150], ['6_ward', 3770, 1560], ['7_east', 4680, 1130], ['8_chapel_w', 5950, 1120], ['9_altar', 6550, 1120], ['a_inner_door', 7300, 1120], ['b_table', 8300, 960], ['c_door', 9640, 1080], ['d_boss', 10680, 1050]],
+  inn: [['1_door', 120, 110], ['2_seat', 370, 178], ['3_marta', 640, 220]],
   lab2: [['1_mid', 700, 300], ['2_glass', 330, 640]],
   slice0: [['1_garden', 2190, 1250], ['2_yard', 2190, 1860]],
   belltower: [['1_door', 360, 80], ['2_floor1', 200, 320], ['3_roost', 360, 480], ['4_floor3', 200, 640], ['5_floor4', 500, 800], ['6_bell', 360, 1000]],
@@ -53,6 +54,7 @@ const WALKS = {
   // PIECE 2, the convent (AREA_FORMAT 17.2). Tonight the gap in the mirror corridor is passed only through that night
   convent_now: [['', 'default', [620, 380], 'walks to the hedge'], ['thorn_court', 'default', 'mirrors', 'walks through the court and the cloister to the gap in the corridor'], ['thorn_court', [3700, 1150], 'chapel', 'walks from the far side of the gap to the chapel'], ['thorn_court', [3700, 1150], [3770, 1600], 'walks into the sick room'],
     ['thorn_court,lantern_left,shutter_n,shutter_s,lantern_found,candles_lit,stilled_freed,prop_stone,elsebeth_sent', 'chapel', 'anchor', 'walks from the chapel past the table to the anchor bell']],
+  inn_now: [['', 'door', 'table', 'walks from the door to his seat']],
   convent_past: [['', 'default', [3900, 1150], 'walks from the gate to the inner door'], ['', [3900, 1150], [3770, 1600], 'walks into the sick room'], ['', 'chapel', 'boss', 'walks from the chapel to the mirror room'], ['prop_stone', 'default', [3900, 1150], 'walks from the gate to the inner door']],
   graveyard_now: [['bell_hung,ossuary_open', 'default', 'from_ossuary', 'walks the rebuilt stair up to the ossuary door']],
 };

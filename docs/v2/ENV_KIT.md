@@ -922,3 +922,19 @@ Two floors painted for it: **`quarry`** (`k_quarry.webp`, old clay tiles laid sq
 | `carvednames` | - | four names cut in a lintel |
 
 Learned: a far wall under 400 high ends in a black band at the top of the picture (rooms with the camera at pitch 20..24 degrees). A light on a floor painted as its own brightness instead of an addition shows as a dark box.
+
+### 27.11 The last rooms and the inn (CONVENT-B, round 3) - `src/v2/env/props10.js`
+
+Loaded by `build.js` **after** `props9.js` (props9 replaces pieces of props8, so nothing in props8 may import props9 or props10). All take `(G, x, y, z, o)`; `o.old` = a hundred years on.
+
+| Piece | Options | What it is |
+| --- | --- | --- |
+| `suppertable` | w, h, d, places [[u, side, 'own'?]], rowAt, cups, loaves, pool, phase | the supper of both nights; tonight phase 0 = stopped in red, 1 = gone, cups in a row |
+| `hearth` | w, h, d, lit, pot | stone jambs, oak beam, plaster hood; the world adds the fire anchor at y 10, z - 14 |
+| `dresser`, `copperrail`, `settle`, `ragrug` | w, h / w, n / w / rx, rz | the inn's things; the first also in the hall |
+| `ceilbeams` | at [x], len, post, broken | great beams cut open towards the camera, on braces |
+| `leafbar`, `sidebar`, `leaftablet` | at, gap, turn / z0, z1, arm / open | the one bar of the house and the stone that explains it |
+| `guardniche`, `balcony`, `altarrail`, `longcurtain`, `strawbed`, `rosefloor` | see the file | last door and mirror room |
+| `doorstump`, `litdoorway`, `sundial`, `haypole` | w, x0, x1 / w, h, d / r / h | front of a cut open room, an open lit door on a street, two small things of the court |
+
+`nightwindow` takes `disc` (the moon's radius in the window's width) and `at: [s, t]`: a moon that reads from the far side of a room, its lost side leaning. `glasscase` has a lit back, a red cloth, a lid with a rim, a pane and a knob.

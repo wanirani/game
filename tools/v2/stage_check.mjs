@@ -1,7 +1,6 @@
 // The pictures of every dialogue, page by page (docs/v2/ENGINE_API.md 8, src/v2/game/stagecam.js): a story scene is played from a save of the chapter bot at a reader's
 // pace, every page is drawn when it has been read and measured: how tall the speaker is, where his head stands, whether the dialogue box or a thing of the world covers it.
 //   node tools/v2/stage_check.mjs --saves <dir of chapter_audit saves> --out <dir> [--devices fold_open,phone2] [--only church,table,…] [--res 0.5] [--strip 12] [--pace 1]
-//   --piece 2 [--faces]: talks of chapter 2 (watch,gate,court,cart,cat,ward,young,case,supper), no --saves needed
 //   --strip n: also a picture every n ticks (12 = 0.2 s) -> <out>/<device>/<scene>/f####.jpg   ·   --fast n: a press every n ticks instead of reading   ·   --skip n: each film is skipped n ticks after it began
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -11,7 +10,7 @@ import { contextOptions } from '../qa/lib/viewports.mjs';
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
 const DIR = String(args.saves ?? '/tmp/claude-0/v3d/verify1/chapter/saves'), OUT = String(args.out), DEVS = String(args.devices || 'fold_open').split(','), ONLY = args.only ? String(args.only).split(',') : null, RES = Number(args.res ?? 0.5), STRIP = Number(args.strip ?? 0), FAST = Number(args.fast ?? 0), SKIP = Number(args.skip ?? 0), PACE = Number(args.pace ?? 1);
 fs.mkdirSync(OUT, { recursive: true });
-const FILES = (fs.existsSync(DIR) ? fs.readdirSync(DIR) : []).filter((f) => /^\d+_.*\.json$/.test(f)).sort(), idOf = (f) => f.replace(/^\d+_/, '').replace(/\.json$/, '');
+const FILES = fs.readdirSync(DIR).filter((f) => /^\d+_.*\.json$/.test(f)).sort(), idOf = (f) => f.replace(/^\d+_/, '').replace(/\.json$/, '');
 const read = (f) => { const o = JSON.parse(fs.readFileSync(`${DIR}/${f}`, 'utf8')); return JSON.stringify(o.save ?? o); };
 const after = (id) => read(FILES.filter((x) => idOf(x) === id).pop()), before = (id) => read(FILES[FILES.findIndex((x) => idOf(x) === id) - 1]);
 const port = 9100 + Math.floor(Math.random() * 600), srv = await start(port);
@@ -86,18 +85,6 @@ const S = {   // scene -> [the save, what is pressed]
   asleep: [() => after('ev_boss_sent'), async () => { await P('ring', 'bell_arena'); for (let i = 0; i < 60; i++) { const s = await run(60); if (s === 'idle') break; } await P('putY', 600, 3760, 0); return P('use'); }],
   keepers: [() => { const o = JSON.parse(after('ev_elise_wake')), q = o.story; delete q.flags.keepers_promised; q.done = q.done.filter((x) => x !== 'ev_keepers'); q.objective = 'to_lotte'; delete q.seen['keepers.found']; delete q.seen['keepers.promise']; return JSON.stringify(o); }, async () => ''], ending: [() => after('ev_keepers'), () => P('ring', null)],
 };
-// PIECE 2 (CAST, round 3): --piece 2 = these talks of chapter 2 instead, each from a save made here (chapter 1 done, the flags named, every other beat of chapter 2 told already); --faces = the busts of chapter 2 shown as the people table will name them
-if (Number(args.piece ?? 1) === 2) {
-  const { makeStory } = await import('../../src/v2/data/index.js'), EV = makeStory(2).EVENTS.filter((e) => /^ev4_/.test(e.id) && !JSON.stringify(e.steps ?? []).includes('["end"')).map((e) => e.id), BASE = JSON.parse(fs.readFileSync(new URL('./fixtures/saves_p2/_src_084_ev_ending_home.json', import.meta.url), 'utf8')).save;
-  const at = (area, x, z, open = [], off = []) => () => { const o = JSON.parse(JSON.stringify(BASE)), q = o.story, era = area.endsWith('_past') ? 'past' : 'now'; for (const f of ['p2_open', 'crossed', 'bridge_bell', 'gate_held', 'met_agnes', 'sera_joined', 'ghosts_seen', 'shutter_n', 'shutter_s', 'lantern_left']) if (!off.includes(f)) q.flags[f] = true; for (const f of off) delete q.flags[f];
-    q.done.push(...EV.filter((i) => !open.includes(i))); q.area = o.area = area; q.era = o.era = era; o.spawn = q.spawn = null; o.ch.card = true; o.pos = { x, z, y: 0, face: [0, 1] }; return JSON.stringify(o); };
-  const talk = (id) => async () => (await P('beside', id)) || P('use');
-  for (const k in S) delete S[k];
-  Object.assign(S, {
-    watch: [at('rosehill_past', 640, 900), talk('sister_watch')], gate: [at('rosehill_past', 650, 1880, ['ev4_gate_held'], ['met_agnes']), () => P('emit', 'group.clear', { group: 'gate_corpses' })], court: [at('convent_past', 620, 520), talk('agnes')], cart: [at('convent_past', 960, 560), talk('sister_cart')], cat: [at('convent_past', 1640, 960), talk('sister_cat')],
-    ward: [at('convent_past', 3890, 1160), talk('sister_ward')], young: [at('convent_past', 8130, 1150), talk('sister_young')], case: [at('convent_past', 6400, 1180, ['ev4_case_past'], ['lantern_left']), async () => (await P('beside', 'case')) || P('use')], supper: [at('convent_past', 7700, 1100, ['ev4_table_past']), () => P('trig', 'table.past')],
-  });
-}
 let page = null, errors = [], DEV = '';
 const P = (n, ...a) => page.evaluate(([n, a]) => window.__st[n](...a), [n, a]);
 const run = async (n) => { const r = await P('run', n); if (r.s === 'load') await page.waitForTimeout(200); return r.s; };
@@ -107,13 +94,11 @@ for (DEV of DEVS) for (const id of Object.keys(S)) {
   const ctx = await browser.newContext({ ...contextOptions(DEV) }); page = await ctx.newPage(); page.on('pageerror', (e) => { errors.push(`${DEV}/${id}: ${String(e).slice(0, 200)}`); console.log('PAGE ERROR', String(e).slice(0, 300)); }); page.on('console', (m) => { if (m.type() === 'error' && /v2g|stage/.test(m.text())) { errors.push(`${DEV}/${id}: ${m.text().slice(0, 200)}`); console.log('ERR', m.text().slice(0, 400)); } });
   try {
     const save = S[id][0](); await page.addInitScript((s) => { try { if (sessionStorage.getItem('__s')) return; sessionStorage.setItem('__s', '1'); if (s) localStorage.setItem('bn.v2.save', s); else localStorage.removeItem('bn.v2.save'); } catch { /* */ } }, save);
-    await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=${RES}${args.piece ? '&piece=' + args.piece : ''}`);
+    await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=${RES}`);
     await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 120000 }); await page.waitForFunction(() => window.__v2?.stats?.hud === 'ui', null, { timeout: 30000 }).catch(() => {});
-    if (args.faces) await page.evaluate(() => { const q = window.__v2.scene.host.STORY.PEOPLE, F = { agnes: 'agnes', sister_watch: 'nun', sister_ward: 'nun', sister_young: 'nun_young', elsebeth: 'elsebeth', camilla: 'camilla' }; for (const k in F) if (q[k]) q[k].portrait = F[k]; });
     await page.evaluate(install, { strip: STRIP, fast: FAST, pace: PACE, skip: SKIP });
     const auto = ['opening', 'towerin', 'wake', 'keepers'].includes(id);
     if (!auto) for (let i = 0; i < 40 && (await run(60)) !== 'idle'; i++); await page.evaluate(() => { window.__st.still = 0; window.__st.key = null; });
-    if (args.debug) console.log(await page.evaluate(() => { const sc = window.__v2.scene; return JSON.stringify({ area: sc.area?.id, h: [sc.sim.hero.x, sc.sim.hero.z], calm: sc.people.calm, err: String(window.__v2.error ?? ''), L: sc.people.list.map((p) => [p.id, p.on, p.x, p.z]), t: sc.people.target?.id ?? null, modal: sc.hud.modal ?? null }); }));
     const err = await S[id][1](); if (err && typeof err === 'string') console.log(`     ${id}: ${err}`);
     let taps = 0; const dir = `${OUT}/${DEV}`; fs.mkdirSync(`${dir}/${id}`, { recursive: true }); let n = 0, f = 0, idle = 0;
     for (let i = 0; i < 1400; i++) {

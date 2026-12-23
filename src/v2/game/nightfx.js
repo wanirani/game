@@ -22,12 +22,12 @@ const YEARS = E({ sprite: SPR.DUST, add: 0, n: 5, shape: 3, rad: 24, h: [20, 130
 const SILVER = E({ sprite: SPR.EMBER, n: 12, shape: 3, rad: 34, h: [10, 140], speed: [16, 60], drag: 1.2, life: [0.4, 0.9], size: [2.6, 4.8], c0: [2.0, 2.4, 3.0, 1], c1: [0.7, 0.9, 1.5, 0], min: 5 });
 const SPARK = E({ sprite: SPR.EMBER, n: 4, shape: 1, speed: [60, 190], drag: 1.2, grav: 260, life: [0.2, 0.45], size: [2.2, 3.8], stretch: 2, c0: [3, 1.9, 0.8, 1], c1: [1.7, 0.4, 0.1, 0], pri: 1, min: 2 });
 const SHARDS = E({ sprite: SPR.SHARD, add: 0.35, n: 12, shape: 1, speed: [90, 260], drag: 0.6, grav: 520, life: [0.7, 1.2], size: [9, 20], spin: [-9, 9], c0: [1.1, 1.25, 1.45, 1], c1: [0.6, 0.7, 0.85, 0], floor: 1, pri: 1, min: 12 });
-const BREATH = E({ sprite: SPR.SMOKE, add: 0, n: 1, shape: 0, spread: 0.1, speed: [74, 100], drag: 0.5, life: [0.6, 0.8], size: [9, 14], grow: 2.2, c0: [0.78, 0.84, 0.95, 0.34], c1: [0.7, 0.76, 0.88, 0], fadeIn: 0.2, pri: 1, min: 1 });
+const BREATH = E({ sprite: SPR.SMOKE, add: 0, n: 1, shape: 0, spread: 0.1, speed: [74, 100], drag: 0.5, life: [0.6, 0.8], size: [11, 17], grow: 2.4, c0: [0.8, 0.87, 1.0, 0.55], c1: [0.7, 0.76, 0.88, 0], fadeIn: 0.2, pri: 1, min: 1 });
 const SMOULDER = E({ sprite: SPR.EMBER, n: 9, shape: 2, rad: 40, h: [10, 90], speed: [10, 40], vy: [20, 90], drag: 1, life: [0.5, 1.0], size: [2.6, 4.6], c0: [3, 1.5, 0.4, 1], c1: [1.6, 0.3, 0.05, 0], pri: 1, min: 4 });
 const DUSTFALL = E({ sprite: SPR.SMOKE, add: 0, n: 3, shape: 0, spread: 0.7, speed: [12, 46], drag: 1, grav: 18, life: [0.8, 1.5], size: [12, 22], grow: 2, c0: [0.5, 0.47, 0.44, 0.3], c1: [0.4, 0.38, 0.36, 0], fadeIn: 0.12, floor: 1, min: 1 });
 const CINDER = E({ sprite: SPR.DUST, add: 0, n: 7, shape: 3, rad: 60, h: [0, 70], speed: [-40, 10], grav: 60, life: [0.7, 1.4], size: [4, 9], c0: [0.4, 0.36, 0.35, 0.7], c1: [0.24, 0.22, 0.22, 0], fadeIn: 0.08, floor: 1, min: 2 });
 const MOTH = [1.1, 0.95, 0.7, 0.9];
-const FLASH = [2.3, 2.5, 2.8, 0.9], SHEEN = [1.1, 1.3, 1.7, 0.6], YEAR = [1.2, 0.68, 0.24, 0.5], RIPPLE = [0.8, 1.05, 1.5, 0.7], ROSE = [1.5, 0.2, 0.3, 0.75], AMBER = [1.6, 0.95, 0.35, 0.8], PRINT = [0.95, 0.12, 0.16, 0.7];
+const SHEEN = [1.1, 1.3, 1.7, 0.6], YEAR = [1.2, 0.68, 0.24, 0.5], RIPPLE = [0.8, 1.05, 1.5, 0.7], ROSE = [1.5, 0.2, 0.3, 0.75], AMBER = [1.6, 0.95, 0.35, 0.8], PRINT = [0.95, 0.12, 0.16, 0.7];
 const LIGHT_R = [1, 0.16, 0.22], LIGHT_A = [1, 0.62, 0.26], LIGHT_S = [0.7, 0.85, 1];
 const C = new Float64Array(5), P = new Float64Array(12), H3 = new Float64Array(3), UV = { u0: 0, v0: 0, u1: 1, v1: 1 }, SHAPE = [[0, 30], [0.2, 27], [0.38, 20], [0.52, 12], [0.68, 17], [0.79, 13], [0.84, 6], [0.9, 11], [0.97, 9], [1, 1]];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => 1 - (1 - t) * (1 - t);
@@ -115,14 +115,14 @@ export class NightFx {
   /** the maid and the nun: what begins this tick */
   _people(dt, S, F, fx) {
     for (const [e, o] of this.seen) {
-      const a = e.atk, ph = a ? e.phase : null, y = e._gy ?? e.y, top = y + (e.hover ?? 0) + (e.h ?? 110); if ((e.dead || e.state === 'dead')) { if (!o.dead) { o.dead = true; if (e.kind === 'mirror_maid' && F) { F.emit(SHARDS, e.x, y + 70, e.z, 0, 1, 0, 1, y); fx.quads.billboard(K.GLOW, e.x, y + 80, e.z - 6, 80, 0.2, FLASH, 0.7, 1.4, 0.01); } } continue; } o.dead = false;
+      const a = e.atk, ph = a ? e.phase : null, y = e._gy ?? e.y, top = y + (e.hover ?? 0) + (e.h ?? 110); if ((e.dead || e.state === 'dead')) { if (!o.dead) { o.dead = true; if (e.kind === 'mirror_maid' && F) { F.emit(SHARDS, e.x, y + 70, e.z, 0, 1, 0, 1, y); fx.quads.billboard(K.GLOW, e.x, y + 80, e.z - 6, 34, 0.12, SHEEN, 0.6, 1.5, 0.01); fx.quads.billboard(K.RING, e.x, y + 76, e.z - 8, 70, 0.4, RIPPLE, 0.2, 1.2, 0.01); } } continue; } o.dead = false;
       if (a !== o.a || ph !== o.p) {
-        o.a = a; o.p = ph; if (a && ph === 'windup') { if (e.kind === 'mirror_maid') { this._s('maid.flash', e); if (F) fx.quads.billboard(K.GLOW, e.x + e.dirX * 9, top - 12, e.z + e.dirZ * 9 - 10, 44, 0.2, FLASH, 0.5, 1.2, 0.01); } else if (a.snuff) this._s('veil.breath', S.lits[e.gl] ?? e); }
+        o.a = a; o.p = ph; if (a && ph === 'windup') { if (e.kind === 'mirror_maid') { this._s('maid.flash', e); if (F) fx.quads.billboard(K.GLOW, e.x + e.dirX * 9, top - 12, e.z + e.dirZ * 9 - 10, 15, 0.16, SHEEN, 0.4, 1.5, 0.01); } else if (a.snuff) this._s('veil.breath', S.lits[e.gl] ?? e); }
         else if (a && ph === 'strike' && a.veil) this._s('veil.puff', e);
       }
       if (F && a && a.snuff && ph === 'windup' && e.gl >= 0) { o.t += dt; if (o.t > 0.04) { o.t = 0; const L = S.lits[e.gl], x = e.x, z = e.z, dx = L.x - x, dy = L.y - (top - 14), dz = L.z - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; F.emit(BREATH, x + dx / d * 12, top - 14, z + dz / d * 12, dx / d, dy / d, dz / d, 1, y); } }
       // a hand beats on the glass from inside while the lantern is held to it
-      if (e.kind === 'mirror_maid' && e.hid && e.gl >= 0 && this.sc.lights.target === S.lits[e.gl]) { this.T[11] -= dt; if (this.T[11] <= 0) { this.T[11] = 0.42; const L = S.lits[e.gl]; this._s('maid.knock', L); if (F) { const k = (S.time * 7 | 0) & 1 ? 16 : -16; fx.quads.billboard(K.GLOW, L.x + k, (L._gy ?? 0) + 96, L.z + 4, 26, 0.3, FLASH, 0.6, 1, 0.01); fx.quads.billboard(K.RING, L.x + k, (L._gy ?? 0) + 96, L.z + 4, 40, 0.4, RIPPLE, 0.2, 1, 0.01); } } }
+      if (e.kind === 'mirror_maid' && e.hid && e.gl >= 0 && this.sc.lights.target === S.lits[e.gl]) { this.T[11] -= dt; if (this.T[11] <= 0) { this.T[11] = 0.42; const L = S.lits[e.gl]; this._s('maid.knock', L); if (F) { const k = (S.time * 7 | 0) & 1 ? 16 : -16; fx.quads.billboard(K.GLOW, L.x + k, (L._gy ?? 0) + 96, L.z + 4, 17, 0.3, SHEEN, 0.7, 1, 0.01); fx.quads.billboard(K.RING, L.x + k, (L._gy ?? 0) + 96, L.z + 4, 40, 0.4, RIPPLE, 0.2, 1, 0.01); } } }
     }
   }
   /** the rope: where it wants to be in this phase, and it follows (fast when it cracks) */
