@@ -69,12 +69,11 @@ export function shotElement(sim, x, y, z) {
 }
 /** burst where a shot hit something (or was cut). Its glow and ring stand BEHIND who was struck (FX.md 17.8), the pieces fly at the contact point */
 export function shotImpact(fx, el, x, y, z, gy) {
-  const P = fx.particles, F = fx.cam.fwd, l = Math.sqrt(F[0] * F[0] + F[2] * F[2]) || 1, bx = x + (F[0] / l) * 96, bz = z + (F[2] / l) * 96; fx.source(5);
+  const P = fx.particles, F = fx.cam.fwd, B = y + F[1] * 46 < gy + 12 ? Math.max(0, (y - gy - 12) / Math.max(0.01, -F[1])) : 46, bx = x + F[0] * B, by = y + F[1] * B, bz = z + F[2] * B; fx.source(5);   // MEND2: behind him along the line of sight, as the light of a blow (fx/presets.js back())
   P.emit(el.burst, x, y, z, 0, 1, 0, 1, gy); P.emit(el.mist, x, y, z, 0, 1, 0, 1, gy);
-  fx.quads.billboard(Q.RING, bx, y, bz, 84, 0.26, el.ring, 0.2, 1, 0);
-  fx.quads.billboard(Q.GLOW, bx, y, bz, 104, 0.2, el.glow, 1, 1.5, 0);
-  fx.quads.ground(Q.RING, x, gy, z, 110, 110, 0, 0.4, el.ring, 0.2, 1, 0, 0, 1, 0, 0, 0);
-  fx.light(x, y, z, 330, el.light, 1.4, 0.35, 0, 0); fx.source(0);
+  fx.quads.soft(fx.quads.billboard(Q.RING, bx, by, bz, 60, 0.22, el.ring, 0.2, 1, 0), gy);
+  fx.quads.soft(fx.quads.billboard(Q.GLOW, bx, by, bz, 62, 0.16, el.glow, 1, 1.4, 0), gy);
+  fx.light(x, y, z, 200, el.light, 0.9, 0.22, 0, 0); fx.source(0);   // MEND2: the red of a bolt covered the floor two bodies round him (a ring on the floor and a light of 330): a warning on the ground could not be seen in it
 }
 
 // ───────────────────────── MAGIC (2026-11-29): the scene's side of the chapter's magic — docs/v2/FX.md 16 ─────────────────────────

@@ -62,6 +62,7 @@ const TEX_SRC = {
   flag: { src: 'tex/tex_mossy_stone', desat: 0.35 }, block: { src: 'tex/tex_castle_stone' }, brick: { src: 'tex/tex_wet_stone', desat: 0.8 },
   wood: { src: 'tex/tex_wood' }, dirt: { src: 'tex/tex_dirt' },
 };
+const WORD = 'word';   // MEND2: a number that is a word (「거울이 지킨다」): ui/hud.js bakeNumber
 const HIDE_BTNS = ['sub', 'skill2', 'swap', 'mount', 'guard', 'lock', 'auto', 'maptog', 'bag'];   // v1 pad buttons with no meaning here (pause = leave, fullscreen stay). skill1 = the whip skill and ult = the bell stay: without them the old pad cannot ring the bell or use a whip ring (INTEGRATE-VERIFY)
 const DASH_TRAIL = RB({ mode: 1, life: 0.24, width: 58, col: [0.45, 0.8, 2.2, 0.5] });
 const WARN_COL = [1.5, 0.3, 0.14, 0.5], WARN_BREAK = [1.2, 0.24, 1.4, 0.5], WARN_AIR = [1.5, 0.6, 1.7, 0.7];   // attack warnings on the ground: red = can be guarded, violet = cannot; the ring in the air of a scream
@@ -126,7 +127,7 @@ export default class V2Game extends Scene {
     this.samples = new Float32Array(300); this.sampleN = 0; this.sorted = new Float32Array(300); this.updMs = 0;
     this.inp = { mx: 0, mz: 0, jump: false, jumpHeld: false, attack: false, attackHeld: false, dash: false, guard: false, lockNext: false, jumpUsed: false, skill: false, skillHeld: false, bell: false, bellHeld: false };
     this.people.prompt.onTap = this._useFn; this._talkT = 0;
-    this.numbers = []; for (let i = 0; i < 16; i++) this.numbers.push(frac({ on: false, x: 0, y: 0, z: 0, str: '', color: '#fff', t: 0, big: false }));
+    this.numbers = []; for (let i = 0; i < 16; i++) this.numbers.push(frac({ on: false, x: 0, y: 0, z: 0, str: '', color: '#fff', t: 0, big: false, e: null, side: 1, up: 0 }));
     this.P12 = new Float32Array(12); this.tmpA = new Float32Array(3); this.tmpB = new Float32Array(3); this.tint = new Float32Array(3); this.pos = { x: 0, y: 0, z: 0 }; this.pr = { x: 0, y: 0, w: 0 };
     this.visY = 0; this.visYP = 0; this.stride = 0; this._mv = null; this._rb = -1; this._swung = false; this._turnDir = 0; this._turnHold = 0; this.tickN = 0; this._dashRb = -1; this._secId = ''; this._deaths = 0; this._ts = 1; this.doneT = 0; this._restored = 0;
     this.c3 = { draws: 0, tris: 0, drawn: 0, culled: 0 }; this.envStat = { chunks: 0, tris: 0, draws: 0 };
@@ -895,9 +896,9 @@ export default class V2Game extends Scene {
   /** one melee contact: effect + sound + haptics in ONE call (bridge.strike); the screen feel is applied once from the table recipe */
   _strike(weapon, material, st, flags, x, y, z, dx, dz) {
     const fx = this.fx; let r = null;
-    if (fx) fx.feelOn = false;
+    if (fx) { fx.feelOn = false; const gy = groundAt(this.W, x, z, y + 10); fx.groundY = Number.isFinite(gy) && y - gy < 400 ? gy : 0; }   // MEND2: the floor under the blow (a terrace, steps): its light lies on it, its ring fades before it
     try { r = this.bridge.strike(fx, weapon, material, st, flags, x, y, z, dx, dz); } catch { r = null; }
-    if (fx) fx.feelOn = true;
+    if (fx) { fx.feelOn = true; fx.groundY = 0; }
     const F = fx ? fx.feel : null;
     if (F && r) {
       F.hitStop(r.stop, !!r.big); fx.trauma(r.shake, dx, 0, dz); if (r.kick) F.kick(dx, 0, dz, r.kick);
@@ -911,22 +912,31 @@ export default class V2Game extends Scene {
   _hooks() {
     const sc = this;
     const snd = (name, pos) => { try { return feel.play(name, pos); } catch { return null; } };
-    const number = (x, y, z, str, color, big) => { const N = sc.numbers; let n = N[0]; for (let i = 0; i < N.length; i++) { if (!N[i].on) { n = N[i]; break; } if (N[i].t > n.t) n = N[i]; } n.on = true; n.x = x; n.y = y; n.z = z; n.str = str; n.color = color; n.t = 0; n.big = !!big; };
+    // MEND2: e = whose number it is (null: a number of the hero). It stands beside his bar on the side away from the hero and goes with him; two at most a body: a new one pushes the last one up and takes the place of the one before
+    const number = (x, y, z, str, color, big, e = null) => {
+      const N = sc.numbers; let n = null, last = null;
+      if (e !== null) for (let i = 0; i < N.length; i++) { const q = N[i]; if (!q.on || q.e !== e) continue; if (color === WORD) { if (q.color === WORD) { if (q.t > 0.12) q.t = 0.12; return; } continue; } if (last === null) last = q; else if (q.t > last.t) { n = q; } else { n = last; last = q; } }   // (a word is said once and stays while the blows go on)
+      if (last !== null) last.up = 1;
+      if (n === null) { n = N[0]; for (let i = 0; i < N.length; i++) { if (!N[i].on) { n = N[i]; break; } if (N[i].t > n.t) n = N[i]; } }
+      n.on = true; n.x = x; n.y = y; n.z = z; n.str = str; n.color = color; n.t = 0; n.big = !!big; n.e = e; n.up = 0; n.side = e !== null && e.x < sc.sim.hero.x - 6 ? -1 : 1;
+    };
     return {
       hit(e, dmg, mv, x, y, z, info) {
         const h = sc.sim.hero, K = KINDS[e.kind], kill = e.hp <= 0, blocked = !!info?.blocked && !kill;
         const st = mv?.strength ?? mv?.str ?? (mv?.finisher || mv?.id === 'sw3' ? 'H' : 'M');
-        let flags = (mv?.crit ? FLAG.crit : 0) | (blocked ? FLAG.guard : 0);
+        const ward = e.kind === 'elsebeth' && dmg <= 0 && !kill;   // MEND2: her years are kept by the dark mirrors (bride.js brideFloor), or by the thorns that hold him: the blow rings on glass, no warm star, and says why
+        let flags = (mv?.crit ? FLAG.crit : 0) | (blocked || ward ? FLAG.guard : 0);
         if (kill) { flags |= FLAG.kill; let left = 0; const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) if (E[i] !== e && !E[i].dead && E[i].state !== 'dead' && E[i].hp > 0 && (E[i].yard || !e.yard)) left++; if (e.yard && left === 0) flags |= FLAG.finisher; }
         const dx = info?.dirX ?? h.dirX ?? h.facing ?? 1, dz = info?.dirZ ?? h.dirZ ?? 0;
         const wpn = mv?.weapon ?? 'whip';
         if (sc.whip && wpn === 'whip') { const C = sc.whipCrack; C.x = x; C.y = y; C.z = z; C.strength = CRACK_K[st] ?? 1; sc.whip.set('crack', C); }   // the tip lands on the hit point in this tick; the hit-stop freezes it there
         sc._hitSnap = true;   // WHIP: the frames of this tick show the tick itself (no interpolation lag) - lash on the enemy, spark, number and flinch share one frame and the freeze starts on it (tools/v2/whip_feel.mjs)
-        const r = sc._strike(wpn, skinOf(e) ?? info?.material ?? K?.material ?? 'bone', st, flags, x, y, z, dx, dz);
+        const r = sc._strike(wpn, ward ? 'armor' : skinOf(e) ?? info?.material ?? K?.material ?? 'bone', st, flags, x, y, z, dx, dz);
         if (sc.sim.temper > 1 && wpn === 'whip' && !blocked) snd('whip.temper', e); if (e.kind === 'mirror_maid' && !blocked && (e._blows = (e._blows | 0) + 1) % 3 === 0) snd('maid.ring', e);   // PIECE 2: the iron that lay a hundred years rings lower under the crack
-        if (!blocked) sc._fxp('enemy.hurt', x, y, z, dx, dz, 1, true);
-        if (e._a3) e._a3.hitAge = 0;
-        if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 14, e.z, String(dmg), blocked ? '#9fb4d8' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit));
+        if (ward) { number(e.x, e.y + (e.h ?? 80) + 26, e.z, e.bphase === 1 ? '거울이 지킨다' : '가시가 지킨다', WORD, false, e); if (e.bphase === 1) { try { sc.night.warded(x, y, z); } catch { /* effect */ } } }
+        if (!blocked && !ward) sc._fxp('enemy.hurt', x, y, z, dx, dz, 1, true);
+        if (e._a3 && !ward) e._a3.hitAge = 0;
+        if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 26, e.z, String(dmg), blocked ? '#9fb4d8' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit), e);
         try { input.rumble?.(0.3, 0.5, 40); } catch { /* no pad */ }
         return r;   // the rules may read r.stop (same table); the scene still owns the freeze
       },
@@ -1059,7 +1069,7 @@ export default class V2Game extends Scene {
     this._sync(pdt, dt);
     this.mg.tick(fx ? fx.fr[3] : dt);   // MAGIC: finds of the echo, marks, the lantern's end, flares, the knells' lights
     this._camera(dt);
-    for (let i = 0; i < this.numbers.length; i++) { const n = this.numbers[i]; if (n.on && (n.t += dt) >= 0.8) n.on = false; }
+    for (let i = 0; i < this.numbers.length; i++) { const n = this.numbers[i]; if (n.on && (n.t += dt) >= (n.color === WORD ? 1.1 : 0.8)) { n.on = false; n.e = null; } }
     this._state(); try { this.hud.update(dt, this.state); } catch (e) { this._hudFail(e); }
     const c = this.cam;
     try { feel.setListener(c.px, c.py, c.pz, c.fx, c.fy, c.fz, c.dist, (g.viewW / 2) / this.focal); feel.update(); } catch { /* no audio */ }
@@ -1312,7 +1322,7 @@ export default class V2Game extends Scene {
     if (this.fx) { this.fx.at = a; this.fx.feel.applyToEye(e0, R, U, e); zoom = this.fx.feel.zoomAt; } else { e[0] = e0[0]; e[1] = e0[1]; e[2] = e0[2]; }
     const px = e[0], py = e[1], pz = e[2];
     const F = FOCAL * (1 + Math.max(0, Hv - 540) / 540 * 0.3) * zoom; this.focal = F;
-    const sx = F / (Wv / 2), sy = F / (Hv / 2), A = (FAR + NEAR) / (FAR - NEAR), B = -2 * FAR * NEAR / (FAR - NEAR);
+    const Z = this.host !== null ? Math.max(NEAR, this.host.dir.near) : NEAR, sx = F / (Wv / 2), sy = F / (Hv / 2), A = (FAR + Z) / (FAR - Z), B = -2 * FAR * Z / (FAR - Z);   // (a talk's picture may begin behind a railing or a beam that would stand before the two: stagecam.js near)
     const rd = -(rx * px + rz * pz), ud = -(ux * px + uy * py + uz * pz), fd = -(fx * px + fy * py + fz * pz);
     m[0] = sx * rx; m[4] = 0; m[8] = sx * rz; m[12] = sx * rd;
     m[1] = sy * ux; m[5] = sy * uy; m[9] = sy * uz; m[13] = sy * ud;

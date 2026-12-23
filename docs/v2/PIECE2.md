@@ -1135,7 +1135,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "ring_anchor_now": "오늘 밤의 닻종을 울린다",
     "to_inn": "흑묘 여관에 들른다",
     "sit_table": "식탁에 앉는다",
-    "r2_end": "종소리가 두 겹 넓어졌다"
+    "r2_end": "이야기는 다음 편에서 이어진다"
   },
   "reusedObjectives": ["ring_big_bell"],
   "prompts": {
@@ -1196,7 +1196,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "attacks": ["가시 채찍", "핏빛 장미", "피의 왈츠", "거울 걸음", "세월 흡수", "마지막 왈츠", "가시 굴레"]
   },
   "endings": {
-    "r2": {"title": "블러드 녹턴", "sub": "종소리가 한 겹 더 멀리 닿는다", "home": "에슈빌", "far": ["불탄 목장", "요새 터"], "cont": "이야기는 다음 종소리로 이어집니다", "rows": ["이 밤에 남아 계속한다", "처음 화면으로 나간다"]}
+    "r2": {"title": "블러드 녹턴", "sub": "종소리가 한 겹 더 멀리 닿는다", "home": "에슈빌", "far": ["불탄 목장", "요새 터"], "cont": "이야기는 다음 종소리로 이어진다", "rows": ["이 밤에 남아 계속한다", "처음 화면으로 나간다"]}
   },
   "screens": {
     "map": {

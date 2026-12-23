@@ -3,6 +3,7 @@
 // The crypt furniture (sarcophagus, coffin stack, bone pile, skull wall, candelabrum, chandelier, altar, mourner, crypt door, wooden stairs) has a
 // plain code-built stand-in here; when the baked pack holds a generated model of the same name, build.js uses that instead.
 import { Frame, hash } from './geo.js';
+import { TRIM } from './mats.js';
 import { PROPS } from './props.js';
 import { bakedDef, bakedProp } from './baked.js';
 import { BAKED_ARGS, BAKED_EXTRA } from './props2.js';
@@ -19,6 +20,82 @@ const candle = (G, cx, y, cz, ch, r = 2.6, lit = true) => {
   G.lathe('white', cx, cz, [[r, y], [r * 0.86, y + ch]], 5, { tint: WAX, vary: 0, cap: true });
   if (lit) G.tri('white', [cx - 2.2, y + ch, cz - 1], [cx + 2.2, y + ch, cz - 1], [cx, y + ch + 9, cz - 1], [0, 0, -1], { emis: 1.6, tint: [1, 0.8, 0.4], fog: 0.4, keep: true });
 };
+
+// ───────────── MEND2: coffins and bones of the ossuary ─────────────
+const CWOOD = [[0.98, 0.9, 0.86], [0.72, 0.7, 0.72], [0.86, 0.74, 0.64], [1.12, 1.02, 0.94], [0.62, 0.56, 0.55]], BONES = [[0.86, 0.8, 0.66], [0.74, 0.68, 0.56], [0.95, 0.89, 0.75]];
+const TBR = TRIM.timber, tuv = (a, l) => [TBR[0] + Math.max(0, Math.min(1, a)) * (TBR[2] - TBR[0]), TBR[3] - Math.max(0, Math.min(1, l)) * (TBR[3] - TBR[1])];   // boards: a = across (4 boards), l = along the grain
+/** One coffin: O = the middle of its bottom, U = towards the foot, V = across, N = up (unit vectors: it may lie, lean or stand). o.s scale, o.deco 0 cross | 1 iron bands | 2 plain, o.open: the lid is pushed aside */
+function coffin6(G, O, U, V, N, o = {}) {
+  const s = o.s ?? 1, L = 59 * s, sh = -21 * s, HW = 12.5 * s, W = 19 * s, FW = 10 * s, H = 21 * s, T = o.tint ?? CWOOD[0], sd = (o.seed ?? 0) * 0.137, keep = true;
+  const mk = (O1, U1, V1) => (u, v, w) => [O1[0] + U1[0] * u + V1[0] * v + N[0] * w, O1[1] + U1[1] * u + V1[1] * v + N[1] * w, O1[2] + U1[2] * u + V1[2] * v + N[2] * w];
+  const hex = (e) => [[-L - e, -HW - e], [-L - e, HW + e], [sh, W + e * 1.1], [L + e, FW + e], [L + e, -FW - e], [sh, -W - e * 1.1]];
+  const nv = (U1, V1, a, b, c) => { const n = [U1[0] * a + V1[0] * b + N[0] * c, U1[1] * a + V1[1] * b + N[1] * c, U1[2] * a + V1[2] * b + N[2] * c], l = Math.hypot(...n) || 1; return [n[0] / l, n[1] / l, n[2] / l]; };
+  const seen = (n) => n[2] < 0.62 && n[1] > -0.75;
+  /** the sloping or upright faces between two outlines (ring a at height w0, ring b at w1), boards along the edge */
+  const band = (P, U1, V1, A, w0, B, w1, k, b0, b1, up = 0) => { for (let i = 0; i < 6; i++) {
+    const j = (i + 1) % 6, a = A[i], b = A[j], du = b[0] - a[0], dv = b[1] - a[1], l = Math.hypot(du, dv), n = nv(U1, V1, -dv / l, du / l, up); if (!seen(n)) continue;
+    const t0 = hash(i, sd) * Math.max(0, 1 - l / (128 * s)), t1 = t0 + l / (128 * s);
+    G.quad4('timber', P(a[0], a[1], w0), P(b[0], b[1], w0), P(B[j][0], B[j][1], w1), P(B[i][0], B[i][1], w1), n, { keep, vary: 0.22, k, tint: T, uv: [tuv(b0, t0), tuv(b0, t1), tuv(b1, t1), tuv(b1, t0)] });
+  } };
+  const P = mk(O, U, V), low = hex(-2.2 * s), mid = hex(0);
+  band(P, U, V, low, 0, mid, H, 0.86, 0.02, 0.48);
+  if (o.deco === 1) for (const u of [-0.62, 0.45]) for (const sd1 of [-1, 1]) {   // iron bands: up the sides
+    const n = nv(U, V, 0, sd1, 0); if (!seen(n)) continue; const w = (u < sh / L ? HW + (W - HW) * (u * L + L) / (sh + L) : W + (FW - W) * (u * L - sh) / (L - sh)) + 0.9 * s, a = u * L - 2.6 * s, b = u * L + 2.6 * s;
+    G.quad4('metal', P(a, sd1 * (w - 2.2 * s), 0), P(b, sd1 * (w - 2.2 * s), 0), P(b, sd1 * w, H), P(a, sd1 * w, H), n, { keep, vary: 0, tint: IRON });
+  }
+  // the lid
+  let O2 = O, U2 = U, V2 = V;
+  if (o.open) {
+    const a = (0.34 + 0.2 * hash(sd, 2)) * (hash(sd, 5) > 0.5 ? 1 : -1), c = Math.cos(a), e = Math.sin(a); U2 = [U[0] * c + V[0] * e, U[1] * c + V[1] * e, U[2] * c + V[2] * e]; V2 = [V[0] * c - U[0] * e, V[1] * c - U[1] * e, V[2] * c - U[2] * e]; O2 = P(L * 0.3, 0, 0);
+    // inside: the rim, dark boards, a shroud over what is left, a skull at the head
+    const inn = hex(-2.6 * s), flo = hex(-4 * s);
+    for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, a0 = mid[i], b0 = mid[j], n0 = nv(U, V, a0[1] - b0[1], b0[0] - a0[0], 0);
+      G.quad4('timber', P(a0[0], a0[1], H), P(b0[0], b0[1], H), P(inn[j][0], inn[j][1], H), P(inn[i][0], inn[i][1], H), N, { keep, tint: T, k: 1.15, vary: 0.1, uv: [tuv(0.02, 0.1), tuv(0.02, 0.6), tuv(0.08, 0.6), tuv(0.08, 0.1)] });
+      const ni = [-n0[0], -n0[1], -n0[2]]; if (seen(ni)) G.quad4('timber', P(inn[j][0], inn[j][1], H), P(inn[i][0], inn[i][1], H), P(flo[i][0], flo[i][1], 5 * s), P(flo[j][0], flo[j][1], 5 * s), ni, { keep, tint: T, k: 0.34, vary: 0, uv: [tuv(0.4, 0.6), tuv(0.4, 0.1), tuv(0.1, 0.1), tuv(0.1, 0.6)] }); }
+    G.poly('white', flo.map((q) => P(q[0], q[1], 5 * s)), N, { keep, tint: [0.1, 0.085, 0.08], vary: 0 });
+    const SH = [[-37, 4.5, 8.5], [-29, 11.5, 12], [-20, 13, 15], [-6, 11.5, 13], [10, 9, 12], [26, 7, 10]], F = [[-1, 0], [-0.72, 0.62], [-0.1, 1], [0.62, 0.7], [1, 0]];
+    for (let i = 0; i + 1 < SH.length; i++) for (let k = 0; k < 4; k++) { const g = (q, m) => { const f = F[m], w = 1 + 0.16 * Math.sin(q * 2.7 + m * 1.9 + sd); return P(SH[q][0] * s, f[0] * SH[q][1] * s * w, (5 + f[1] * SH[q][2] * w * 0.86) * s); }, n = nv(U, V, 0, (F[k][0] + F[k + 1][0]) / 2, (F[k][1] + F[k + 1][1]) / 2 + 0.2); if (seen(n)) G.quad4('cloth', g(i, k), g(i + 1, k), g(i + 1, k + 1), g(i, k + 1), n, { keep, tint: [0.62, 0.58, 0.5], k: 0.6 + 0.14 * ((i + k) % 3), vary: 0.2 }); }
+    const Q = P(-45 * s, 0, 13 * s); skull(G, Q, 8.2 * s, Math.atan2(-U[0], U[2]) * 0.25, -0.95, 0.25 * (hash(sd, 8) - 0.5), BONES[0]);
+  }
+  const Q = mk(O2, U2, V2), r1 = hex(1.8 * s), r3 = hex(-5.4 * s), t0 = H + (o.open ? 0.5 : 0) * s, t1 = t0 + 3.4 * s, t2 = t1 + 4.4 * s;
+  band(Q, U2, V2, r1, t0, r1, t1, 1.12, 0.5, 0.56); band(Q, U2, V2, r1, t1, r3, t2, 1, 0.52, 0.7, 1.1);
+  if (seen(N)) {
+    const g = (q) => Q(q[0], q[1], t2), uq = (q) => tuv(0.5 + q[1] / (56 * s), 0.5 + q[0] / (128 * s));
+    for (const f of [[0, 1, 2, 5], [5, 2, 3, 4]]) G.quad4('timber', ...f.map((i) => g(r3[i])), N, { keep, tint: T, k: 1.06, vary: 0.25, uv: f.map((i) => uq(r3[i])) });
+    /** a thin batten on the lid */
+    const slab = (mat, u0, u1, v0, v1, w, q) => { const w0 = t2 - 0.4 * s, w1 = t2 + w; G.quad4(mat, Q(u0, v0, w1), Q(u1, v0, w1), Q(u1, v1, w1), Q(u0, v1, w1), N, { keep, vary: 0.1, ...q });
+      for (const [a, b, n] of [[[u0, v0], [u1, v0], [0, -1]], [[u1, v1], [u0, v1], [0, 1]], [[u0, v1], [u0, v0], [-1, 0]], [[u1, v0], [u1, v1], [1, 0]]]) { const nn = nv(U2, V2, n[0], n[1], 0); if (seen(nn)) G.quad4(mat, Q(a[0], a[1], w0), Q(b[0], b[1], w0), Q(b[0], b[1], w1), Q(a[0], a[1], w1), nn, { keep, vary: 0, ...q, k: 0.6 }); } };
+    if (o.deco === 1) for (const u of [-0.62, 0.45]) slab('metal', u * L - 2.6 * s, u * L + 2.6 * s, -(u < 0 ? 11 : 8) * s, (u < 0 ? 11 : 8) * s, 1.1 * s, { tint: IRON });
+    else if (o.deco !== 2) { const C = { tint: [T[0] * 1.6, T[1] * 1.62, T[2] * 1.7] }; slab('timber', -45 * s, 30 * s, -2.5 * s, 2.5 * s, 2 * s, C); slab('timber', -26 * s, -20.5 * s, -11.5 * s, 11.5 * s, 2.2 * s, C); }
+  }
+}
+/** A thigh bone from a to b: a thin shaft with two knuckles */
+function longbone(G, a, b, r, tint) {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, e = d.map((v) => v / l), at = (t) => [a[0] + e[0] * t, a[1] + e[1] * t, a[2] + e[2] * t], q = { tint, vary: 0.15 }, sl = Math.hypot(e[0], e[2]) || 1, sx = -e[2] / sl * r * 0.95, sz = e[0] / sl * r * 0.95;
+  G.tube('white', at(r * 1.6), at(l - r * 1.6), r, r * 0.92, 5, q);
+  for (const [t, m] of [[0, 1], [l, -1]]) for (const k of [-1, 1]) { const p = at(t + m * r), c = [p[0] + sx * k, p[1], p[2] + sz * k], f = at(t - m * r * 0.9); G.tube('white', at(t + m * r * 2.6), c, r * 0.7, r * 1.35, 4, q); G.tube('white', c, [f[0] + sx * k * 1.2, f[1], f[2] + sz * k * 1.2], r * 1.35, 0, 4, q); }
+}
+/** A skull: C = its middle, R = half its height, yaw (0 = it looks at the camera, -z), pitch (> 0 looks down), roll */
+function skull(G, C, R, yaw, pitch, roll, tint) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
+  const rot = (a, b, c) => { const x1 = a * cr - b * sr, y1 = a * sr + b * cr, y2 = y1 * cp + c * sp, z2 = -y1 * sp + c * cp; return [x1 * cy + z2 * sy, y2, -x1 * sy + z2 * cy]; }, P = (a, b, c) => { const q = rot(a, b, c); return [C[0] + q[0] * R, C[1] + q[1] * R, C[2] + q[2] * R]; };   // local: x right, y up, -z = the face
+  const T = { tint, vary: 0.12, keep: true }, D = { tint: [0.075, 0.06, 0.055], vary: 0, keep: true }, seen = (n) => n[2] < 0.62 && n[1] > -0.75, K = 8, rings = [[0.36, 0.02], [0.74, 0.26], [0.84, 0.56], [0.7, 0.86], [0.4, 1.06], [0, 1.14]];
+  // the dome: wider behind the temples than at the brow
+  const pt = (i, k) => { const a = i * 2 * Math.PI / K + Math.PI / 8, [r, h] = rings[k], c = Math.cos(a), e = Math.sin(a), bk = e > 0 ? 1.16 : 0.86; return [c * r * (e > 0.2 ? 0.98 : 0.86), h - 0.18, e * r * bk + 0.1]; };
+  for (let i = 0; i < K; i++) for (let k = 0; k + 1 < rings.length; k++) {
+    const q = [pt(i + 1, k), pt(i, k), pt(i, k + 1), pt(i + 1, k + 1)], ns = q.map((p) => { const l = Math.hypot(p[0], p[1] - 0.4, p[2] - 0.1) || 1; return rot(p[0] / l, (p[1] - 0.4) / l, (p[2] - 0.1) / l); }), m = [0, 1, 2].map((w) => ns.reduce((a, n) => a + n[w], 0) / 4); if (!seen(m)) continue;
+    if (k === rings.length - 2) G.tri('white', P(...q[0]), P(...q[1]), P(...q[2]), m, { ...T, ns: ns.slice(0, 3) }); else G.quad4('white', ...q.map((p) => P(...p)), m, { ...T, ns });
+  }
+  // the face: brow, cheekbones, the upper jaw with its row of teeth
+  const face = [[-0.6, 0.34, -0.5], [0.6, 0.34, -0.5], [0.66, -0.06, -0.52], [0.36, -0.4, -0.66], [0.32, -0.82, -0.62], [-0.32, -0.82, -0.62], [-0.36, -0.4, -0.66], [-0.66, -0.06, -0.52]], nf = rot(0, 0, -1);
+  if (seen(nf)) {
+    const c = P(0, 0.02, -0.76); for (let i = 0; i < 8; i++) { const a = face[i], b = face[(i + 1) % 8]; G.tri('white', P(...b), P(...a), c, nf, { ...T, k: i > 2 && i < 6 ? 0.9 : 1.02 }); }
+    for (const e of [-1, 1]) { const o = [[0.1, 0.12], [0.3, 0.27], [0.54, 0.16], [0.5, -0.12], [0.24, -0.16]].map(([a, b]) => P(a * e, b, -0.82 + a * 0.24)); G.poly('white', o, nf, D); }
+    G.tri('white', P(-0.13, -0.42, -0.79), P(0.13, -0.42, -0.79), P(0, -0.12, -0.83), nf, D);
+    G.quad4('white', P(-0.27, -0.66, -0.7), P(0.27, -0.66, -0.7), P(0.27, -0.59, -0.71), P(-0.27, -0.59, -0.71), nf, D);
+  }
+  for (const e of [-1, 1]) { const n = rot(e, -0.1, 0.1); if (seen(n)) { G.quad4('white', P(e * 0.66, -0.06, -0.52), P(e * 0.6, -0.02, 0.25), P(e * 0.66, 0.34, 0.1), P(e * 0.6, 0.34, -0.5), n, { ...T, k: 0.86 }); G.quad4('white', P(e * 0.32, -0.82, -0.62), P(e * 0.3, -0.5, 0.1), P(e * 0.62, -0.04, 0.1), P(e * 0.66, -0.06, -0.52), n, { ...T, k: 0.72 }); } }
+}
 
 Object.assign(PROPS, {
   /**
@@ -152,14 +229,42 @@ Object.assign(PROPS, {
     G.box('trimstone', x - w * 0.8, y + 62 * s, z - d * 0.6, x + w * 0.8, y + 70 * s, z + d * 0.6, { faces: 'FLRT', vary: 0.2 });
     shadow(G, x, y, z, w * 1.2, d * 1.3, 0.5);
   },
+  /**
+   * MEND2: coffins that are read as coffins - the six-sided outline, boards, a raised lid with a cross or iron bands, the top one often broken open with
+   * a shroud and a skull inside. Built here (the parts say code: true), same box to bump into as the baked stack: about 1.28 h wide and 0.72 h deep.
+   * o.h = height; o.v = 0 | 1 | 2 the arrangement (default: by place); o.flip = mirrored; o.open = false: all lids shut
+   */
   coffinstack(G, x, y, z, o = {}) {
-    const h = o.h ?? 120, s = h / 120;
-    for (const [dx, dy, dz, len] of [[-44, 0, 0, 84], [44, 0, 4, 84], [0, 0, -18, 84], [-22, 38, 0, 80], [24, 38, 2, 80], [2, 76, 0, 76]]) PROPS.coffin(G, x + dx * s, y + dy * s, z + dz * s, { len: len * s, tint: [0.42, 0.36, 0.36] });
+    const h = o.h ?? 120, n = Math.max(1, Math.round(h / 33)), s = Math.min(1.2, h / (n * 30.5)), sg = o.flip ? -1 : 1, v = o.v ?? Math.floor(hash(x, z) * 2.999), H = 30.5 * s;
+    const put = (i, dx, yy, dz, rot, q = {}) => { const a = (rot + (hash(x + i, z) - 0.5) * 5) * Math.PI / 180, c = Math.cos(a) * sg, e = Math.sin(a); coffin6(G, [x + dx * s * sg, yy, z + dz * s], [c, 0, e], [-e * sg, 0, c * sg], [0, 1, 0], { s, tint: CWOOD[(i * 3 + Math.floor(hash(z, x) * 5)) % CWOOD.length], deco: (i + v) % 3, seed: x + z + i * 7, ...q }); };
+    let i = 0;
+    for (let k = 0; k < n; k++) {
+      const top = k === n - 1, yy = y + k * H + (k ? 0.4 : 0);
+      if (top && n > 1) { put(i++, v === 1 ? -5 : 4, yy, v === 2 ? 5 : -2, [-13, 9, 188][v], { open: o.open !== false && v !== 1 ? 1 : 0, deco: v }); if (v === 1 && n > 2) put(i++, 8, yy, 17, 176); }
+      else { put(i++, (hash(k, x) - 0.5) * 7, yy, -16.5, k & 1 ? 183 : -2); put(i++, (hash(k, z) - 0.5) * 7, yy, 16.5, k & 1 ? 2 : 180); }
+    }
+    shadow(G, x, y, z, 74 * s, 42 * s, 0.6);
   },
+  /** MEND2: a heap of bones: a low dark mound, skulls and long bones lying on it and in front of it, a rib cage half sunk in. o.h (about 2.6 h wide, 1.7 h deep) */
   bonepile(G, x, y, z, o = {}) {
-    const h = o.h ?? 46, r = (o.w ?? h * 2.6) / 2;
-    G.lathe('bone', x, z, [[r, y], [r * 0.86, y + h * 0.4], [r * 0.5, y + h * 0.82], [r * 0.12, y + h]], 9, { sq: 0.62, tint: BONE, vary: 0.3, cap: true });
-    shadow(G, x, y, z, r * 1.1, r * 0.7, 0.45);
+    const h = o.h ?? 46, r = (o.w ?? h * 2.5) / 2, sd = x * 0.31 + z * 0.17, q = Math.max(0.86, Math.min(1.12, h / 50)), dz = 0.62, up = (px, pz) => { const t = Math.min(1, Math.hypot((px - x) / r, (pz - z) / (r * dz))); return y + h * 0.56 * (1 - t * t); };
+    const R = (i, k) => r * k * (0.86 + 0.26 * hash(i % 11 + sd, 3)), pt = (i, k, f) => { const a = i * 2 * Math.PI / 11; return [x + Math.cos(a) * R(i, k), y + h * f, z + Math.sin(a) * R(i, k) * dz]; };
+    for (let i = 0; i < 11; i++) for (const [k0, f0, k1, f1] of [[1, 0, 0.62, 0.34], [0.62, 0.34, 0.26, 0.52]]) { const a = (i + 0.5) * 2 * Math.PI / 11; G.quad4('soil', pt(i + 1, k0, f0), pt(i, k0, f0), pt(i, k1, f1), pt(i + 1, k1, f1), [Math.cos(a) * 0.6, 0.76, Math.sin(a) * 0.5], { k: 0.62, vary: 0.4, tile: 160, tint: [1, 0.95, 0.92] }); }
+    { const c = []; for (let i = 0; i < 11; i++) c.push(pt(i, 0.26, 0.52)); G.poly('soil', c, [0, 1, 0], { k: 0.62, tile: 160 }); }
+    const big = h >= 48;
+    if (big) {   // a rib cage: six bows out of the earth and the spine they hang on
+      const cx = x + r * 0.3 * (hash(sd, 1) > 0.5 ? 1 : -1), cz = z - r * 0.12, cy = up(cx, cz) - 3, T = { tint: BONES[1], vary: 0.2, keep: true };
+      for (let i = 0; i < 5; i++) { const u = (i - 2) * 5.4 * q, w = (13 - Math.abs(i - 1.6) * 1.5) * q, hh = (17 - Math.abs(i - 1.4) * 2) * q; for (let k = 0; k < 4; k++) { const a = Math.PI * (0.06 + 0.88 * k / 4), b = Math.PI * (0.06 + 0.88 * (k + 1) / 4); G.tube('white', [cx + u + Math.cos(a) * 2, cy + Math.sin(a) * hh, cz - Math.cos(a) * w], [cx + u + Math.cos(b) * 2, cy + Math.sin(b) * hh, cz - Math.cos(b) * w], 1.15 * q, 1.15 * q, 3, T); } }
+      G.tube('white', [cx - 15 * q, cy + 15 * q, cz], [cx + 13 * q, cy + 16.4 * q, cz], 2 * q, 1.7 * q, 5, T);
+    }
+    const nb = big ? 9 : 6;
+    for (let i = 0; i < nb; i++) {   // thigh and arm bones, lying as they fell: most of them on the side one sees
+      const a = -Math.PI * (0.04 + 0.92 * ((i + 0.5) / nb)) + (hash(i, sd) - 0.5) * 0.4, rr = r * (0.42 + 0.46 * hash(sd, i)), bx = x + Math.cos(a) * rr, bz = z + Math.sin(a) * rr * dz, d = hash(i + 4, sd) * Math.PI, l = (13 + 7 * hash(i, 7 + sd)) * q, ex = Math.cos(d) * l, ez = Math.sin(d) * l * 0.7;
+      longbone(G, [bx - ex, up(bx - ex, bz - ez) + 2.4, bz - ez], [bx + ex, up(bx + ex, bz + ez) + 2.8 + 3 * hash(i, 2), bz + ez], 1.75 * q, BONES[i % 3]);
+    }
+    const S = big ? [[-0.06, -0.06, 1.12, 0.1], [-0.42, -0.22, 1, 0.5], [0.34, -0.42, 1.02, -0.45], [-0.16, -0.6, 0.94, 0.9], [0.68, -0.3, 0.9, -0.9], [-0.76, -0.16, 0.86, 0.15]] : [[0.04, -0.05, 1.06, -0.2], [-0.46, -0.36, 0.98, 0.5], [0.44, -0.44, 0.94, -0.6], [-0.05, -0.68, 0.86, 0.3]];
+    S.forEach(([u, w, k, yaw], i) => { const px = x + u * r, pz = z + w * r * dz, R1 = 8.6 * k * q; skull(G, [px, up(px, pz) + R1 * 0.72, pz], R1, yaw + (hash(i, sd) - 0.5) * 0.9, (hash(sd, i + 3) - 0.35) * 0.5, (hash(i + 9, sd) - 0.5) * 0.9, BONES[(i + 1) % 3]); });
+    shadow(G, x, y, z, r * 1.1, r * 0.72, 0.5);
   },
   skullwall(G, x, y, z, o = {}) { PROPS.niche(G, x, y, z, { ...o, w: o.w ?? (o.h ?? 160) * 1.4 }); },
   candelabrum(G, x, y, z, o = {}) {

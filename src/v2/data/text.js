@@ -120,7 +120,7 @@ export const TEXT = {
   ending: {
     title: '블러드 녹턴', sub: '종소리가 한 겹 더 멀리 닿는다',
     home: '에슈빌', far: ['장미 수녀원', '잠긴 수문'],
-    cont: '이야기는 다음 종소리로 이어집니다', hint: '화면을 누르면 처음으로 돌아갑니다',
+    cont: '이야기는 다음 종소리로 이어진다', hint: '화면을 누르면 처음으로 돌아갑니다',
   },
 
   // the "what keeps for a hundred years" card (shown only where the player chooses what to leave)

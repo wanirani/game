@@ -350,9 +350,10 @@ export function createCanvasHud(game, opts = {}) {
   function bakeNumber(slot, n) {
     slot.str = n.str; slot.color = n.color; slot.big = !!n.big; slot.ep = L.epoch;
     const big = !!n.big, col = n.color || '#fff', white = col === '#fff' || col === '#ffffff' || col === 'white';
-    const o = NUM_STYLE; o.size = tsz(big ? 52 : 35, L.tmin + 6); o.lw = big ? 5 : 4;
-    NUM_FILL[0] = big ? '#fff5da' : white ? '#ffffff' : col; NUM_FILL[1] = big ? '#ff5a72' : white ? '#c9d3f5' : col; o.fill = NUM_FILL;
-    o.glow = big ? 'rgba(226,54,78,0.6)' : null; o.swoosh = big ? 'rgba(226,54,78,0.8)' : null;
+    // MEND2: his blows are white to gold (a strong one larger and brighter gold), red is only what he loses himself; a word (game/index.js WORD) is small and cold
+    const o = NUM_STYLE, word = col === 'word', red = col === '#ff7060', gold = col === '#ffd870'; o.size = word ? tsz(23, L.tmin + 4) : tsz(big ? 47 : gold ? 38 : 33, L.tmin + 6); o.lw = big ? 5.5 : 4.5; o.stroke = red ? 'rgba(26,2,8,0.94)' : word ? 'rgba(6,12,26,0.92)' : 'rgba(26,13,4,0.94)';
+    NUM_FILL[0] = word ? '#f2f9ff' : red ? '#ff9c92' : big ? '#fffbe6' : gold ? '#fff3c4' : white ? '#ffffff' : col; NUM_FILL[1] = word ? '#9cc8ea' : red ? '#f0303f' : big ? '#ffb41e' : gold ? '#ffc64a' : white ? '#ffe3a6' : col; o.fill = NUM_FILL;
+    o.glow = big ? 'rgba(255,176,48,0.55)' : word ? 'rgba(120,190,240,0.5)' : null; o.swoosh = null;
     bakeText(String(n.str), L.s, o, slot);
   }
   const CALL_STYLE = {
@@ -552,11 +553,17 @@ export function createCanvasHud(game, opts = {}) {
     }
     const N = s.numbers;
     if (N) for (let i = 0; i < N.length && i < NUM_SLOTS; i++) {
-      const n = N[i]; if (n.on === false || n.str == null || n.t >= 0.8) continue;
+      const n = N[i], e = n.e ?? null, dur = n.color === 'word' ? 1.1 : 0.8; if (n.on === false || n.str == null || n.t >= dur) continue;
       const slot = nums[i];
       if (slot.str !== n.str || slot.color !== n.color || slot.big !== !!n.big || slot.ep !== L.epoch) bakeNumber(slot, n);
-      s.project(n.x, n.y + n.t * 70, n.z, P); if (P.w <= 1) continue;
+      const live = e !== null && !e.dead && e.state !== 'dead';
+      if (live) s.project(mid(e._px, e.x, A), mid(e._py, e.y, A) + (e.h ?? 80) + 26, mid(e._pz, e.z, A), P); else s.project(n.x, n.y + (e !== null ? 0 : n.t * 70), n.z, P); if (P.w <= 1) continue;
       const nk = clamp(880 / P.w, 0.6, 1.5);
+      if (e !== null) {   // MEND2: beside his bar, on the side away from the hero, rising and going outward: neither the bar nor a face lies under it; the number before it stands a line higher
+        if (n.color !== 'word') { if (live) { n.x = e.x; n.y = e.y + (e.h ?? 80) + 26; n.z = e.z; } const q = 1 - (1 - n.t / dur) * (1 - n.t / dur), nx = P.x + n.side * (26 * nk + slot.w * nk * 0.42 + 16 * nk * q); let ny = P.y - slot.h * nk * 0.1 - 26 * nk * q; if (n.up) ny -= slot.h * nk * 0.52; drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), n.up ? nk * 0.86 : nk, n.t, dur, i); }
+        else { const nx = P.x, ny = P.y - slot.h * nk * 0.75; drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), nk, n.t, dur, 3); }
+        continue;
+      }
       { const nx = P.x + (((i * 53) % 5) - 2) * 11 * nk; drawPop(ctx, slot, nx, offBanner(nx, P.y, slot.w * nk, slot.h * nk), nk, n.t, 0.8, i); }   // quick hits on one enemy fan out sideways instead of stacking on one spot
     }
     for (let i = 0; i < CALL_SLOTS; i++) {

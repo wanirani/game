@@ -53,7 +53,7 @@ const P_VS = `#version 300 es
 layout(location=0) in vec4 aP; layout(location=1) in vec4 aV; layout(location=2) in vec4 aS; layout(location=3) in vec4 aM;
 layout(location=4) in vec4 aF; layout(location=5) in vec4 aC0; layout(location=6) in vec4 aC1; layout(location=7) in vec2 aCorner;
 uniform mat4 uVP; uniform vec3 uRight; uniform vec3 uUp; uniform vec3 uFwd; uniform vec4 uTG; uniform vec4 uProt[4];
-out vec2 vUV; out vec4 vCol; out float vAdd; out float vTone;
+out vec2 vUV; out vec4 vCol; out float vAdd; out float vTone; out float vH;
 void main() {
   float age = uTG.x - aP.w; float k = age / aV.w;
   if (age < 0.0 || k >= 1.0) { gl_Position = vec4(0.0, 0.0, -9.0, 1.0); return; }
@@ -63,7 +63,8 @@ void main() {
   vec3 p = aP.xyz + aV.xyz * e; p.y -= aM.x * gq;
   vec3 vel = aV.xyz * ex; vel.y -= aM.x * e;
   float still = 0.0;   // seconds this piece has been lying still (it no longer turns)
-  if (aF.w > 1.5) {   // a piece that bounces once and lies (FX 2026-12-22). Its free fall is read back: how long ago it met the floor (ts) and how fast (vl); then one low bounce, then rest.
+  bool soft = aF.w > 2.5;   // MEND2: floor 3 = a flash or star that stands still and fades before the floor (aF.y) instead of being cut by it
+  if (soft) { } else if (aF.w > 1.5) {   // a piece that bounces once and lies (FX 2026-12-22). Its free fall is read back: how long ago it met the floor (ts) and how fast (vl); then one low bounce, then rest.
     // (Before, the fall below the floor was mirrored upward x 0.32 for the rest of its life: bones, plates and shards landed and rose into the air again, 200 px and more within a second.)
     float fl = aF.y + aS.x * 0.3, h = p.y - fl;   // (it lies ON the floor: a quad whose middle is at the floor is half cut away by it)
     if (h < 0.0 && vel.y < 0.0) {
@@ -108,14 +109,15 @@ void main() {
     vec2 cell = vec2(mod(si, 4.0), floor(si * 0.25));
     vUV = (cell + vec2(aCorner.x, 1.0 - aCorner.y) * 0.9375 + 0.03125) * 0.125;
   }
-  gl_Position = uVP * vec4(p + uRight * q.x + uUp * q.y, 1.0);
+  vec3 wp = p + uRight * q.x + uUp * q.y; vH = soft ? (wp.y - aF.y) / 30.0 : 1.0;
+  gl_Position = uVP * vec4(wp, 1.0);
 }`;
 const P_FS = `#version 300 es
 precision mediump float;
-in highp vec2 vUV; in vec4 vCol; in float vAdd; in float vTone; uniform sampler2D uAtlas; out vec4 o;   // highp (FIRE-2): the atlas is 1024 wide now - a 16-bit mediump coordinate would step by half a texel in its far half
+in highp vec2 vUV; in vec4 vCol; in float vAdd; in float vTone; in float vH; uniform sampler2D uAtlas; out vec4 o;   // highp (FIRE-2): the atlas is 1024 wide now - a 16-bit mediump coordinate would step by half a texel in its far half
 void main() { vec4 t = texture(uAtlas, vUV);
   if (vTone > 0.5) t.rgb = vec3(dot(t.rgb, vec3(${TONE_PALE[0].map((v) => v.toFixed(3)).join(', ')})), dot(t.rgb, vec3(${TONE_PALE[1].map((v) => v.toFixed(3)).join(', ')})), dot(t.rgb, vec3(${TONE_PALE[2].map((v) => v.toFixed(3)).join(', ')})));   // DETAIL: the pale tone of the flame sheet (only sprites 18 / 19 take this branch: every other particle is computed exactly as before)
-  o = vec4(t.rgb * vCol.rgb * vCol.a, t.a * vCol.a * (1.0 - vAdd)); }`;
+  o = vec4(t.rgb * vCol.rgb * vCol.a, t.a * vCol.a * (1.0 - vAdd)) * clamp(vH, 0.0, 1.0); }`;
 
 /** 방출 명세의 기본값을 채운다 (모듈을 읽을 때 한 번). 실행 중에는 명세를 새로 만들지 않는다. */
 export function E(o) {
@@ -207,7 +209,7 @@ export class Particles {
       D[o + 4] = vx; D[o + 5] = vy; D[o + 6] = vz; D[o + 7] = life;
       D[o + 8] = sz0; D[o + 9] = sz0 * s.grow; D[o + 10] = s.useAngle ? this.angle + (rnd() - 0.5) * s.rotJit : (s.rot ? rnd() * 6.2832 : 0); D[o + 11] = s.spin[0] + (s.spin[1] - s.spin[0]) * rnd();
       D[o + 12] = s.grav; D[o + 13] = s.drag; D[o + 14] = s.stretch; D[o + 15] = s.sprite;
-      D[o + 16] = s.add; D[o + 17] = floorY + sz0 * 0.3; D[o + 18] = s.fadeIn; D[o + 19] = s.floor;
+      D[o + 16] = s.add; D[o + 17] = s.floor === 3 ? floorY : floorY + sz0 * 0.3; D[o + 18] = s.fadeIn; D[o + 19] = s.floor;
       const b = o * 4 + 80, m = (1 - s.cv * rnd()) * 63.75;
       U[b] = Math.min(255, c0[0] * m); U[b + 1] = Math.min(255, c0[1] * m); U[b + 2] = Math.min(255, c0[2] * m); U[b + 3] = c0[3] * 255;
       U[b + 4] = Math.min(255, c1[0] * m); U[b + 5] = Math.min(255, c1[1] * m); U[b + 6] = Math.min(255, c1[2] * m); U[b + 7] = c1[3] * 255;
@@ -304,7 +306,8 @@ void main() {
   float r = aQ.y * age; float cs = cos(r), sn = sin(r);
   vP = vec2(c.x * cs - c.y * sn, c.x * sn + c.y * cs);
   vCol = aCol; vA = vec4(ty, k, aPr.z > 0.0 ? clamp(age / aPr.z, 0.0, 1.0) : 1.0, aPr.w); vB = vec4(aQ.x, aQ.z, uTG.x, env);
-  vec4 p = uVP * vec4(aC.xyz + (U * c.x + V * c.y) * g, 1.0);
+  vec3 wp = aC.xyz + (U * c.x + V * c.y) * g; if (ty > 4.5 && ty < 6.5) vB.y = bb && aPr.z < 0.0 ? (wp.y - aPr.w) / 34.0 : 1.0;   // MEND2: height over the floor: a ring that stands in the floor fades out before it, it is not cut along a line
+  vec4 p = uVP * vec4(wp, 1.0);
   if (!bb) p.z -= 0.0006 * p.w;
   gl_Position = p;
 }`;
@@ -313,7 +316,7 @@ precision highp float;
 in vec2 vP; in vec4 vCol; in vec4 vA; in vec4 vB;
 uniform sampler2D uDecal; uniform sampler2D uNoise; uniform float uGain; out vec4 o;
 void main() {
-  int ty = int(vA.x + 0.5); float k = vA.y, f = vA.z, env = vB.w;
+  int ty = int(vA.x + 0.5); float k = vA.y, f = vA.z, env = vB.w; if (ty == 5 || ty == 6) env *= clamp(vB.y, 0.0, 1.0);
   float r = length(vP); vec3 c = vCol.rgb; float add = 0.0, al = 0.0; vec3 body = vec3(0.0);
   if (ty == 5) {
     float w = mix(0.2, 0.06, k); float b = smoothstep(w, 0.0, abs(r - (1.0 - w)));
@@ -402,6 +405,8 @@ export class Quads {
     this.death[i] = this.time + life; this._dirty(i); this.src[i] = this.tag;
     return i | (this.gen[i] << 8);
   }
+  /** MEND2: a billboard made just now lets go of the floor at height gy: it fades over the last 34 px above it instead of being cut by it */
+  soft(h, gy) { const i = h & 0xff, o = i * QF; this.data[o + 18] = -1; this.data[o + 19] = gy; this._dirty(i); return h; }
   _ok(h) { const i = h & 0xff; return h >= 0 && this.gen[i] === (h >> 8) && this.death[i] > this.time ? i : -1; }
   move(h, x, y, z) { const i = this._ok(h); if (i < 0) return; const o = i * QF, m = i * 3, M = this.mp; M[m] = this.data[o]; M[m + 1] = this.data[o + 1]; M[m + 2] = this.data[o + 2]; this.mt[i] = this.time; this.data[o] = x; this.data[o + 1] = y; this.data[o + 2] = z; this._dirty(i); }
   /** how strong it is from now on (col[3]) */

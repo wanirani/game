@@ -19,6 +19,7 @@ import { sampleClip } from './anim.js';
 import { qmul, qeuler } from '../char3d/skel.js';
 import { seatOf } from '../char3d/seats.js';
 import { Rope, pullOf } from './rope.js';   // somebody at a table: hips on the bench, soles on the floor, hands on the board
+import { Sight } from './sight.js';   // what really stands before the people: bars, beams, wall tops
 import { KINDS } from '../play/enemies.js';   // PIECE 2: which names are bosses
 
 const FOCAL = 880, MIN_CUT = 2.5, RELEASE = 0.5, D2R = Math.PI / 180;
@@ -30,7 +31,7 @@ const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['talk1', 'talk2'], lotte: ['talk1', 'talk2'], sera: ['talk2', 'talk1'], hadwin: ['talk2'], hadwin1: ['talk2', 'talk1'], edmund: ['talk2', 'talk1'], rook: ['talk1', 'talk2'], keeper: ['talk2'], kael: ['talk1'],
   agnes: ['talk1', 'talk2'], nun: ['talk1', 'talk2'], sister_ward: ['talk2', 'talk1'], nun_young: ['talk2', 'talk1'], camilla: ['idle'], sera2: ['talk1', 'talk3'] };   // PIECE 2 (CAST): each has her own talk1 / talk2 in char3d/clips2.js: Agnes sets things straight, the youngest holds the knot, Camilla does not move
 const FAR_A = [62, 44, 80, 98, 26, 116, 134], FAR_K = [1.7, 1.95, 2.25, 1.45], FAR_UP = [22, 60, 96], NEAR_K = [1, 0.86, 1.2, 1.45], NEAR_UP = [3, 22];
-const LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
+const LOOKS = 22, LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
 
 class Body {   // one who takes part: the hero, a person, the queen
   constructor() { this.k = ''; this.id = ''; this.p = null; this.e = null; this.a3 = null; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.hy = 0.5; this.r = 16.5; }
@@ -44,9 +45,10 @@ export class StageCam {
     this.S = null; this.L = null; this.cast = [];
     this.W = null; this.box = new Float32Array(0); this.boxN = 0;
     this.N = { px: 0.5, py: 0.5, pz: 0.5, fx: 0.5, fy: 0.5, fz: 0.5, tx: 0.5, tz: 0.5, on: false };   // the play camera's own state while the director holds the picture
-    this.E = new Float64Array(12);      // the shot: eye x y z, look direction x y z, push (share of the way to the face), face x y z, the face's distance, tx tz are the face's
+    this.E = new Float64Array(14);      // the shot: eye x y z, look direction x y z, push (share of the way to the face), face x y z, the face's distance, tx tz are the face's
     this.O = new Float64Array(6);       // the picture of the last tick (eye, direction): where the way back begins
-    this.T = new Float64Array(14);      // the candidate under test
+    this.T = new Float64Array(14);      // the candidate under test ([11] = where the picture begins: dir.near)
+    this.sight = new Sight(host.sc); this.CL = new Float64Array(13 * 260); this.cn = 0;      // the places that could be, dearest last looked at (_search)
     this.shotT = 0.5; this.lineT = 0.5; this.cutT = 9.5; this.gone = 0.5; this.backT = 0.5; this.bar = 0.001; this.hudK = 1.001; this.drift = new Float64Array(3);
     this.kind = ''; this.cut = false; this.pend = false; this.free = false; this.nCut = 0; this.sinceTwo = 0; this.nx = 0; this.nz = -1; this.len = 0.5;
     this.keyOf = null; this.log = [];   // log: every page's picture (tools read it)
@@ -65,6 +67,8 @@ export class StageCam {
     this.actT = 0.5; this.nodT = 0.5; this.lines = 0; this.heroClips = null; this.look = 0.5;
   }
   get on() { return this.mode !== ''; }
+  /** where the picture begins (depth): 60, or just behind a thing that would stand between the camera and the two of a talk (sight.js) */
+  get near() { if (this.mode === 'talk' && this.free) return this.sh === null ? this.E[11] : this.sh[4]?.near ?? 60; if (this.mode === 'film') return this.film.G[this.seg][5]?.near ?? 60; return 60; }
   /** the area changed, a new game, a fall: the play camera has the picture at once */
   drop() {
     this.getUp(); this.free3();
@@ -327,7 +331,7 @@ export class StageCam {
     const S = this.S, L = this.L, c = this.sc.cam, E = this.E; if (!S || !L) return false; this._geom(); this.free = true;
     const a = Math.hypot(S.x - c.px, S.hy - c.py, S.z - c.pz), ok = Math.max(a, Math.hypot(L.x - c.px, L.hy - c.py, L.z - c.pz)) < 112 * this.F / (0.26 * this.Vh) && this._sees(S) && this._sees(L) && this._blocked('two', c.px, c.py, c.pz, S, L) < 1e4;
     if (!ok) { this.free = false; return false; }
-    E[0] = c.px; E[1] = c.py; E[2] = c.pz; E[3] = c.fx; E[4] = c.fy; E[5] = c.fz; E[6] = 0.03; E[7] = S.x; E[8] = S.hy; E[9] = S.z; E[10] = a;
+    E[0] = c.px; E[1] = c.py; E[2] = c.pz; E[3] = c.fx; E[4] = c.fy; E[5] = c.fz; E[6] = 0.03; E[11] = 60; E[7] = S.x; E[8] = S.hy; E[9] = S.z; E[10] = a;
     this.kind = 'two'; this.cutT = 0; this.shotT = 0; this.nCut++; this.sinceTwo = 0; this.drift[0] = this.drift[1] = 0; this.at = S; this.ax = S.x; this.az = S.z;
     if (this.log.length < 3000) this.log.push([this.sc.area?.id ?? '', this.d?.who ?? '', this.len, 'two', 'film', String(this.d?.text ?? '').slice(0, 18)]); return true;
   }
@@ -452,13 +456,15 @@ export class StageCam {
     const order = kind === 'two' ? ['two', 'over', 'close', 'side'] : kind === 'over' ? (this.kind === 'close' ? ['over', 'near', 'close', 'two', 'side'] : ['over', 'close', 'near', 'two', 'side']) : kind === 'close' ? ['close', 'over', 'near', 'two', 'side'] : kind === 'near' ? ['near', 'close', 'side'] : kind === 'side' ? ['side', 'close', 'near', 'two'] : ['wide', 'side', 'close'];
     this._geom(); let got = '';
     const Q = this.S, low = Q !== null && this.L !== null && Q.k === 'person' && (Q.p.pose === 'kneel' || Q.p.pose === 'cower');   // (S6: he stood in her near picture without a head)
-    for (const k of order) { if (low && k !== 'two' && this._search('far')) { got = 'far'; break; } if (this._search(k)) { got = k; break; } }
-    if (!got && Q !== null && Q.k === 'person' && this._search('far')) got = 'far';   // (S6: Edmund at the foot of the stair spoke from under the box: no near place was free)
+    const T = this.T, K = this._K ?? (this._K = new Float64Array(14)); let bp = 1e9, i = 0; this._sightAt();
+    for (const k0 of order) { let k = low && k0 !== 'two' ? 'far' : k0; if (!this._search(k)) { if (k === k0 || !this._search(k0)) continue; k = k0; } const p = this.pen + i++ * 22; if (p < bp) { bp = p; got = k; for (let j = 0; j < 12; j++) K[j] = T[j]; } if (this.pen <= 24 || k === 'far') break; }   // the first kind whose people stand free; when there is none, the freest
+    if ((!got || bp > 110) && Q !== null && Q.k === 'person' && this._search('far') && this.pen + 30 < bp) { got = 'far'; for (let j = 0; j < 12; j++) K[j] = T[j]; }
+    if (got) for (let j = 0; j < 12; j++) T[j] = K[j];   // (S6: Edmund at the foot of the stair spoke from under the box: no near place was free)
     const S = this.S ?? this.cast[0] ?? null;
     if (this.log.length < 3000) this.log.push([this.sc.area?.id ?? '', this.d?.who ?? '', this.len, kind, got || 'play', String(this.d?.text ?? '').slice(0, 18)]);
     if (!got) { if (!this.free) { this.free = false; } return; }
-    const E = this.E, T = this.T; if (this.free && this.mode === 'talk' && this.at === S && Math.abs(T[0] - E[0]) + Math.abs(T[2] - E[2]) < 40 && Math.abs(T[3] - E[3]) + Math.abs(T[5] - E[5]) < 0.12) { this.cutT = Math.max(this.cutT, 1); return; }   // (the same place again: the picture goes on)
-    for (let i = 0; i < 11; i++) E[i] = T[i];
+    const E = this.E; if (this.free && this.mode === 'talk' && this.at === S && Math.abs(T[0] - E[0]) + Math.abs(T[2] - E[2]) < 40 && Math.abs(T[3] - E[3]) + Math.abs(T[5] - E[5]) < 0.12) { this.cutT = Math.max(this.cutT, 1); return; }   // (the same place again: the picture goes on)
+    for (let j = 0; j < 12; j++) E[j] = T[j];
     this.kind = got; this.free = true; this.cut = true; this.cutT = 0; this.shotT = 0; this.nCut++; this.sinceTwo = got === 'two' ? 0 : this.sinceTwo + 1; this.drift[0] = this.drift[1] = 0; this.at = S; this.ax = S ? S.x : 0; this.az = S ? S.z : 0; this._halos(S, 0.42);
   }
   _geom() {
@@ -468,20 +474,20 @@ export class StageCam {
   }
   _search(kind) {
     const S = this.S ?? this.cast.find((b) => b.k === 'hero') ?? this._body(this.sc.heroId), L = this.L, T = this.T, F = this.F, Vw = this.Vw, Vh = this.Vh; if (!S) return false;
-    let best = 1e9; const B = this._B ?? (this._B = new Float64Array(12));
+    const CL = this.CL, over = kind === 'over'; this.cn = 0;
     const hv = clamp(this.boxTop * 0.4, 0.24, 0.31), child = S.hy - S.y < 92;
     const tryIt = (ex, ey, ez, hx, hy, hz, u, v, cost) => {
-      if (cost >= best) return;
+      if (this.cn >= 260) return;
       const dx = hx - ex, dy = hy - ey, dz = hz - ez, dh = Math.sqrt(dx * dx + dz * dz) || 1;
       const yaw = Math.atan2(dx, dz) - Math.atan((u - 0.5) * Vw / F), pit = Math.atan2(dy, dh) - Math.atan((0.5 - v) * Vh / F * 0.985), fz = Math.cos(yaw) * Math.cos(pit); if (fz < 0.26) return;
-      const c = cost + this._blocked(kind, ex, ey, ez, S, L); if (c >= best) return;
-      best = c; B[0] = ex; B[1] = ey; B[2] = ez; B[3] = Math.sin(yaw) * Math.cos(pit); B[4] = Math.sin(pit); B[5] = fz; B[6] = kind === 'two' ? 0.035 : 0.05; B[7] = hx; B[8] = hy; B[9] = hz; B[10] = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      const c = cost + this._blocked(kind, ex, ey, ez, S, L); if (c > 900) return;
+      const o = 13 * this.cn++; CL[o] = ex; CL[o + 1] = ey; CL[o + 2] = ez; CL[o + 3] = Math.sin(yaw) * Math.cos(pit); CL[o + 4] = Math.sin(pit); CL[o + 5] = fz; CL[o + 6] = kind === 'two' ? 0.035 : 0.05; CL[o + 7] = hx; CL[o + 8] = hy; CL[o + 9] = hz; CL[o + 10] = Math.sqrt(dx * dx + dy * dy + dz * dz); CL[o + 11] = 60; CL[o + 12] = c;
     };
     const side = (ex, ez, mx, mz) => ((ex - mx) * this.nx + (ez - mz) * this.nz < 0 ? 60 : 0);
     if (kind === 'two' || kind === 'wide') {
       const A = S, O = L ?? S, mx = (A.x + O.x) / 2, mz = (A.z + O.z) / 2, dx = O.x - A.x, dz = O.z - A.z, sep = Math.sqrt(dx * dx + dz * dz); if (kind === 'two' && (!L || sep > 430)) return false;
       const hy = Math.max(A.hy, O.hy) * 0.5 + (A.hy + O.hy) * 0.25, base = Math.atan2(this.nz, this.nx), tall = kind === 'wide' ? 0.3 : 0.5, D0 = Math.max(112 * F / (tall * Vh), (sep + 62) * F / (0.62 * Vw));
-      for (const a of [0, 14, -14, 28, -28, 42, -42, 58, -58]) for (const k of [1, 0.84, 1.18, 1.4]) for (const up of [16, 44]) {
+      for (const a of [0, 14, -14, 28, -28, 42, -42, 58, -58]) for (const k of [1, 0.84, 1.18, 1.4, 0.7]) for (const up of [16, 44]) {
         const an = base + a * D2R, D = D0 * k, ex = mx + Math.cos(an) * D, ez = mz + Math.sin(an) * D, rx = Math.abs(-Math.sin(an) * dx + Math.cos(an) * dz) / (sep || 1);
         if (sep > 40 && rx < 0.55) continue;   // one would stand behind the other
         tryIt(ex, hy + up, ez, mx, hy, mz, 0.5, hv + 0.02, Math.abs(a) * 0.5 + Math.abs(k - 1) * 40 + (up > 20 ? 12 : 0) + side(ex, ez, mx, mz));
@@ -504,7 +510,34 @@ export class StageCam {
         tryIt(ex, S.hy + up, ez, S.x, S.hy, S.z, toR ? 0.41 : 0.59, hv + 0.03, A.indexOf(th) * 7 + Math.abs(k - 1) * 30 + (up > 9 ? 8 : 0) + (L ? side(ex, ez, S.x, S.z) : 0));
       }
     }
-    if (best > 900) return false; for (let i = 0; i < 11; i++) T[i] = B[i]; return true;
+    return this._freest(S, kind === 'two' ? L : null, over);
+  }
+  /** the world's triangles round the two, for this cut */
+  _sightAt() { const S = this.S ?? this.cast.find((b) => b.k === 'hero') ?? this._body(this.sc.heroId), L = this.L; if (!S) return; this.sight.gather(L ? (S.x + L.x) / 2 : S.x, L ? (S.z + L.z) / 2 : S.z, S.y); }
+  /** of the places in CL the cheapest one from which the people are really seen: -> T, this.pen = how much is still in the way. The cheap ones are looked at first; at most LOOKS of them */
+  _freest(S, L, over) {
+    const CL = this.CL, T = this.T, n = this.cn, G = this.sight; let best = 1e9, bp = 1e9; this.pen = 1e9;
+    for (let q = 0; q < LOOKS; q++) {
+      let c = best, i = -1; for (let j = 0; j < n; j++) { const v = CL[j * 13 + 12]; if (v < c) { c = v; i = j; } } if (i < 0) break;
+      const o = i * 13; for (let j = 0; j < 12; j++) T[j] = CL[o + j]; CL[o + 12] = 1e9;
+      let p = this._covered(T, S, L, 60), z = 60;
+      if (p > 12 && G.far > 0) {   // what stands before them may be left out: the picture begins behind it, as long as nobody and no ground is cut away with it
+        let lim = G.floor - 14; for (const b of this.cast) { const w = (b.x - T[0]) * T[3] + (b.hy - 30 - T[1]) * T[4] + (b.z - T[2]) * T[5]; if (w > 40) lim = Math.min(lim, w - 48); } const w = (S.x - T[0]) * T[3] + (S.hy - 30 - T[1]) * T[4] + (S.z - T[2]) * T[5]; lim = Math.min(lim, w - 48);
+        const want = G.far + 4; if (want > 60 && want <= lim) { const p2 = this._covered(T, S, L, want) + 7 + G.cut * 260; if (p2 < p) { p = p2; z = want; } }
+      }
+      if (c + p < best) { best = c + p; bp = p; if (this._W === undefined) this._W = new Float64Array(12); for (let j = 0; j < 12; j++) this._W[j] = T[j]; this._W[11] = z; }
+    }
+    if (best > 1800) return false; for (let j = 0; j < 12; j++) T[j] = this._W[j]; this.pen = bp; return true;
+  }
+  /** how much of the people stands behind things in the picture that is up (the tools ask: stage_check.mjs) */
+  seen() {
+    const c = this.sc.cam, G = this.sight, S = this.S ?? this.cast.find((b) => b.k === 'hero') ?? null; if (S === null) return null; this._geom(); this._sightAt(); const L = this.L !== null && this._sees(this.L) ? this.L : null, f = (v) => Math.round(v * 100);
+    G.look([c.px, c.py, c.pz, c.fx, c.fy, c.fz], this.F, this.Vw, this.Vh, this.boxTop, S, L, this.near); return { S: [f(G.head[0]), f(G.chest[0]), f(G.hips[0]), f(G.legs[0])], L: L ? [f(G.head[1]), f(G.chest[1]), f(G.hips[1]), f(G.legs[1])] : null, clut: f(G.clut), near: Math.round(this.near) };
+  }
+  _covered(T, S, L, near) {
+    const G = this.sight; G.look(T, this.F, this.Vw, this.Vh, this.boxTop, S, L, near); let p = Math.max(0, G.clut - 0.05) * 240;
+    for (let b = 0; b < (L ? 2 : 1); b++) p += (b ? 0.75 : 1) * (Math.max(0, G.head[b] - 0.04) * 700 + Math.max(0, G.chest[b] - 0.06) * 330 + Math.max(0, G.hips[b] - 0.12) * 170 + Math.max(0, G.legs[b] - 0.3) * 50);
+    return p;
   }
   /** what stands in the way of this place: 1e4 = it cannot be, else a small cost */
   _blocked(kind, ex, ey, ez, S, L) {

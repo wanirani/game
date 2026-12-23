@@ -30,13 +30,11 @@ export function whipFx(fx, feel, opts = {}) {
       pos.x = x; pos.y = y; pos.z = z;
       if (name === 'crack') {
         if (P) {
-          // a hit's light stands BEHIND the struck body as seen by the camera (as the hit presets' light does, FX.md 17.8): the flash and the ring never lie over him
-          let bx = x, bz = z; if (e.kind === 'hit') { const F = fx.cam.fwd, l = Math.sqrt(F[0] * F[0] + F[2] * F[2]) || 1; bx = x + (F[0] / l) * 96; bz = z + (F[2] / l) * 96; }
-          P.emit(S.flash, bx, y, bz, 0, 1, 0, k, 0); P.emit(S.core, x, y, z, 0, 1, 0, 1, 0);
+          // MEND2: a hit has its star, ring and light from the blow itself (fx/presets.js) - the crack adds only the white point at the tip and its sparks; the ring and the light are for a lash that cracks in the air
+          const hit = e.kind === 'hit'; if (!hit) P.emit(S.flash, x, y, z, 0, 1, 0, k, 0); P.emit(S.core, x, y, z, 0, 1, 0, 1, 0);
           P.emit(S.ring, x, y, z, e.dx, e.dy, e.dz, e.kind === 'hit' ? 1.3 * k : 0.7 * k, fx.groundY);
           if (e.kind === 'hit') P.emit(S.ember, x, y, z, -e.dx, 0.6, -e.dz, k, fx.groundY);
-          fx.quads.billboard(Q.RING, bx, y, bz, e.kind === 'hit' ? 46 * k : 26 * k, 0.16, C.ringW, 0.2, 1, 0.01);
-          fx.light(x, y, z, 150 + 60 * k, C.warm, e.kind === 'hit' ? 1.0 : 0.6, 0.1, 0, 0);
+          if (!hit) { fx.quads.billboard(Q.RING, x, y, z, 26 * k, 0.16, C.ringW, 0.2, 1, 0.01); fx.light(x, y, z, 150 + 60 * k, C.warm, 0.6, 0.1, 0, 0); }
         }
         // sound: a hit is voiced by the scene's strike (feel.hit with weapon 'whip'); the lash cracking in the air is ours
         if (feel && L.sound && e.kind !== 'hit') { try { feel.sound.host?.sfx?.('whip_crack', { volume: 0.5, rate: 1.1 }); } catch { /* no audio */ } if (feel.vibrate) feel.haptics?.play?.('tap'); }

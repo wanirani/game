@@ -7,6 +7,7 @@
 //   { t: 'deco', mesh: 'treeline', x, z, x1, z1, y, n | gap, h, hv, wob, kind: 'fir' | 'bare' | 'round', tint, mat, seed }
 //   { t: 'deco', mesh: 'farhouse', x, z, w, d, h, rh, y, tint, roofTint, lit, mat, seed }                                x, z = the middle of its front
 //   { t: 'deco', mesh: 'farwall',  x, z, x1, z1, y, h, mat, tint, piers, to: [x, z] }                                    a plain long wall with a coping and piers
+//   { t: 'deco', mesh: 'vault',    x, y, z, d, side, ribs: [z], R, k }  or { end: true, x, y, z, w }                     MEND2: the beginning of a vault over the walls of a crypt, lost in black
 //   { t: 'deco', mesh: 'gravefield', x, z, w, d, y, n, h, mat, tint, seed }                                            n small leaning stones and crosses scattered over a patch (x, z = its near left corner)
 import { hash, vnoise } from './geo.js';
 import { PROPS, WALLPROPS } from './props.js';
@@ -75,6 +76,35 @@ const TREE = {
 };
 
 Object.assign(PROPS, {
+  /**
+   * MEND2: the beginning of a vault over a side wall of a crypt: rough masonry springs from the wall's top, bends inwards and is lost in black; stone ribs rise from corbels
+   * at o.ribs (z positions). x = the wall's face, y = its top, z .. z + o.d; o.side = 1 (the hall lies to the right, +x) | -1; o.R = the arc's radius; o.k; o.rib = rib width.
+   * o.end: the same above an end wall instead: x .. x + o.w at z, straight up. Its front only is drawn; it never reaches further into the hall than the light does.
+   */
+  vault(G, x, y, z, o = {}) {
+    plain(G, () => {
+      const R = o.R ?? 480, sg = o.side ?? 1, k0 = o.k ?? 0.6, A = [0, 6, 13, 22, 34, 48].map((a) => a * Math.PI / 180), F = [1, 0.8, 0.52, 0.27, 0.09, 0], m3 = (k) => [k, k, k], mat = o.mat ?? 'fieldstone';
+      if (o.end) {
+        const n = Math.max(1, Math.round(o.w / 110)), Y = [0, 45, 95, 160, 240, 330], P = (i, j) => [x + o.w * i / n, y + Y[j], z + (j ? (hash(i * 3.7 + x, j * 5.1) - 0.5) * 26 : 0)];
+        for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) G.quad4(mat, P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), [0, 0, -1], { keep: true, k: k0, vary: 0.4, ua: [1, 0, 0], va: [0, 1, 0], mul: [m3(F[j]), m3(F[j]), m3(F[j + 1]), m3(F[j + 1])], fogs: [F[j], F[j], F[j + 1], F[j + 1]] });
+        return;
+      }
+      const n = Math.max(1, Math.round(o.d / 105)), arc = (a, r) => [x + sg * (R - Math.cos(a) * r), y + Math.sin(a) * r * 0.94], P = (i, j) => { const q = arc(A[j], R + (j ? (hash(i * 2.9 + z, j * 7.3 + x) - 0.4) * 24 : 0)); return [q[0], q[1], z + o.d * i / n + (j && i && i < n ? (hash(i + z, j) - 0.5) * 30 : 0)]; };
+      for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) { const am = (A[j] + A[j + 1]) / 2, a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1), f = 1 + 0.16 * (hash(i + 3, j + z) - 0.5);
+        G.quad4(mat, a, b, c, d, [sg * Math.cos(am), -Math.sin(am), 0], { keep: true, k: k0 * f, vary: 0.4, ua: [0, 0, 1], va: [0, 1, 0], mul: [m3(F[j]), m3(F[j]), m3(F[j + 1]), m3(F[j + 1])], fogs: [F[j], F[j], F[j + 1], F[j + 1]] }); }
+      const rw = (o.rib ?? 34) / 2, rd = o.ribD ?? 20, rm = o.ribMat ?? 'trimstone', rk = (o.ribK ?? 1) * k0 * 1.5;
+      for (const rz of o.ribs ?? []) {
+        // the corbel under it: three courses that step out of the wall
+        for (const [c0, c1, dd, ww] of [[-52, -36, 7, 0.62], [-36, -18, 14, 0.82], [-18, 0, 21, 1.02]]) { const xa = Math.min(x, x + sg * dd), xb = Math.max(x, x + sg * dd); G.box(rm, xa, y + c0, rz - rw * ww, xb, y + c1, rz + rw * ww, { faces: sg > 0 ? 'FRB' : 'FLB', vary: 0.2, k: rk, underY: 1e9, keep: true }); }
+        for (let j = 0; j < 5; j++) {   // the rib: its underside towards the hall and its side towards the camera
+          const [x0, y0] = arc(A[j], R - rd), [x1, y1] = arc(A[j + 1], R - rd), [u0, v0] = arc(A[j], R + 14), [u1, v1] = arc(A[j + 1], R + 14), am = (A[j] + A[j + 1]) / 2, q = { keep: true, k: rk, vary: 0.24, fogs: [F[j], F[j], F[j + 1], F[j + 1]], mul: [m3(F[j]), m3(F[j]), m3(F[j + 1]), m3(F[j + 1])] };
+          G.quad4(rm, [x0, y0, rz - rw], [x0, y0, rz + rw], [x1, y1, rz + rw], [x1, y1, rz - rw], [sg * Math.cos(am), -Math.sin(am), 0], { ...q, ua: [0, 0, 1], va: [0, 1, 0] });
+          G.quad4(rm, [u0, v0, rz - rw], [x0, y0, rz - rw], [x1, y1, rz - rw], [u1, v1, rz - rw], [0, 0, -1], { ...q, k: rk * 0.78, ua: [1, 0, 0], va: [0, 1, 0] });
+          G.quad4(rm, [u0, v0, rz + rw], [x0, y0, rz + rw], [x1, y1, rz + rw], [u1, v1, rz + rw], [0, 0, 1], { ...q, k: rk * 0.6, ua: [1, 0, 0], va: [0, 1, 0] });
+        }
+      }
+    });
+  },
   apron(G, x, y, z, o = {}) {
     plain(G, () => {
       const cell = o.cell ?? 320, mat = o.mat ?? 'soil';

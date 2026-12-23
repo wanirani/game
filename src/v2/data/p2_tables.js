@@ -106,7 +106,7 @@ export const P2_OBJECTIVES = {
   ring_anchor_now: { id: 'ring_anchor_now', text: '오늘 밤의 닻종을 울린다' },
   to_inn: { id: 'to_inn', text: '흑묘 여관에 들른다' },
   sit_table: { id: 'sit_table', text: '식탁에 앉는다' },
-  r2_end: { id: 'r2_end', text: '종소리가 두 겹 넓어졌다' },
+  r2_end: { id: 'r2_end', text: '이야기는 다음 편에서 이어진다' },
 };
 
 export const P2_CHRONICLE = {
@@ -494,7 +494,7 @@ export const P2_TEXT = {
       sub: '종소리가 한 겹 더 멀리 닿는다',
       home: '에슈빌',
       far: ['불탄 목장', '요새 터'],
-      cont: '이야기는 다음 종소리로 이어집니다',
+      cont: '이야기는 다음 종소리로 이어진다',
       rows: ['이 밤에 남아 계속한다', '처음 화면으로 나간다'],
     },
   },

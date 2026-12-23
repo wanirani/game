@@ -75,6 +75,7 @@ function install(cfg) {
         o.seen = full ? +(vis / full).toFixed(2) : 0; o.lum = full ? Math.round(lum / full) : 0; sc._heroHid = hid; sc._gl(Wv, Hv, 1, false);
       }
     }
+    try { o.free = H.dir?.seen?.() ?? null; } catch (e) { o.free = String(e); }   // MEND 2: what of him is behind bars, beams, wall tops: [head, breast, hips, legs] in %, clut = near things in the picture
     // everyone who takes part: how tall in the picture, is the whole head in it, are both hands (S2: a head cut at the picture's edge or a hand under it is not "inside")
     o.cast = (H.dir?.cast ?? []).map((b) => {
       const k = b.a3.scale, q = b.a3, at = (n) => { const w = q.rig.boneWorld(n); if (!w) return null; const X = w[12] * k, Y = w[13] * k, Z = w[14] * k; return sc.project(b.x - q.dz * X + q.dx * Z, b.y + Y, b.z + q.dx * X + q.dz * Z, {}); };
@@ -132,7 +133,7 @@ for (DEV of DEVS) for (const id of Object.keys(S)) {
       const r = await P('run', 90);
       if (r.s === 'load') { await page.waitForTimeout(150); continue; }
       if (r.s === 'strip') { await page.screenshot({ path: `${dir}/${id}/f${String(++f).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 80 }); continue; }
-      if (r.s === 'page' && r.m) { const m = r.m; n++; rows.push({ dev: DEV, scene: id, n, ...m }); await page.screenshot({ path: `${dir}/${id}_${String(n).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 85 }); console.log(`${DEV === 'phone2' ? 'ph' : 'fo'} ${id.padEnd(9)} ${String(n).padStart(2)} ${m.kind.padEnd(5)} ${String(m.who).padEnd(13)} tall ${String(m.tall ?? '-').padStart(4)} ${String(m.pct ?? '-').padStart(4)} head ${(m.head ?? ['-']).join(',')} seen ${m.seen ?? '-'} lum ${m.lum ?? '-'}${m.inside === false ? ' OUTSIDE' : ''}${m.under ? ' UNDER-BOX' : ''}  ${m.text.slice(0, 34)}`); }
+      if (r.s === 'page' && r.m) { const m = r.m; n++; rows.push({ dev: DEV, scene: id, n, ...m }); await page.screenshot({ path: `${dir}/${id}_${String(n).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 85 }); console.log(`${DEV === 'phone2' ? 'ph' : 'fo'} ${id.padEnd(9)} ${String(n).padStart(2)} ${m.kind.padEnd(5)} ${String(m.who).padEnd(13)} tall ${String(m.tall ?? '-').padStart(4)} ${String(m.pct ?? '-').padStart(4)} head ${(m.head ?? ['-']).join(',')} seen ${m.seen ?? '-'} lum ${m.lum ?? '-'}${m.inside === false ? ' OUTSIDE' : ''}${m.under ? ' UNDER-BOX' : ''}${m.free && m.free.S ? ` behind ${m.free.S.join('/')}${m.free.L ? ' | ' + m.free.L.join('/') : ''} clut ${m.free.clut} near ${m.free.near}${Math.max(m.free.S[0], m.free.S[1]) > 12 ? ' COVERED' : ''}` : ''}  ${m.text.slice(0, 34)}`); }
       if (r.s === 'tap') { const b = page.viewportSize(); taps++; await page.touchscreen.tap(b.width * 0.5, b.height * 0.35); continue; }   // (a real touch on the picture)
       if (r.s === 'idle' && ++idle > (n || auto ? 0 : 3)) break;
     }

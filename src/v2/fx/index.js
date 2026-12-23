@@ -52,7 +52,7 @@ class Fx {
     this.protect = new Float32Array(16);                           // 가리면 안 되는 자리 4곳 (x,y,z,반지름); 옅어지는 한계는 fx.protMin (기본 0.4)
     this.chain = new Float32Array(12); this.chainN = 0;            // 연쇄 번개 표적 (최대 4)
     this.dtIn = 0.5; this.dt = 0.5; this.profile = !!opts.profile;   // profile: fx.stats 를 채우고 update/draw 의 JS 시간을 잰다 (숫자 상자가 생긴다 → 평소엔 끔)
-    this.last = -1;                                                // 마지막 프리셋이 만든 '따라다닐 것'의 손잡이 (보호막)
+    this._pool = -1; this.last = -1;                                                // 마지막 프리셋이 만든 '따라다닐 것'의 손잡이 (보호막)
     this.cam = { vp: new Float32Array(16), eye: new Float32Array(3), right: new Float32Array([1, 0, 0]), up: new Float32Array([0, 1, 0]), fwd: new Float32Array([0, 0, 1]) };
     this.stats = { draws: 0, particles: 0, quads: 0, ribbons: 0, ribbonVerts: 0, meshes: 0, meshTris: 0, lights: 0, seqs: 0, coverage: 0, gain: 1, cpuUpdate: 0, cpuDraw: 0, spawned: 0, dropped: 0, sfx: 0, postPasses: 0 };
     this.sfxLog = new Array(8).fill(''); this.sfxN = 0;
@@ -151,7 +151,8 @@ class Fx {
   sfx(name, x, y, z, vol) { this.stats.sfx++; this.sfxLog[this.sfxN++ & 7] = name; if (this.onEvent) this.onEvent(name, x, y, z, vol); }
   /** 잠깐 사는 빛. lightPools 가 켜져 있으면 바닥에 빛 웅덩이도 깐다 (장면 셰이더가 빛 목록을 읽지 못할 때) */
   light(x, y, z, radius, col, inten, life, flicker, curve) {
-    if (this.lightPools) { _lc[0] = col[0]; _lc[1] = col[1]; _lc[2] = col[2]; _lc[3] = Math.min(1, inten * 0.5); this.quads.ground(Q.GLOW, x, this.groundY, z, radius * 0.75, radius * 0.75, 0, life, _lc, 1, 1, 0, 0, 1, 0, 0, 0.03); }
+    const tag = this.quads.tag, blow = tag === 2 || tag === 5;   // MEND2: the light of blows and of bursting shots on the floor: one pool at a time (the newest), well below white - small enemies stand in it and must be read
+    if (this.lightPools) { if (blow) this.quads.kill(this._pool); _lc[0] = col[0]; _lc[1] = col[1]; _lc[2] = col[2]; _lc[3] = blow ? Math.min(0.26, inten * 0.28) : Math.min(1, inten * 0.5); const q = this.quads.ground(Q.GLOW, x, this.groundY, z, radius * 0.75, radius * 0.75, 0, life, _lc, 1, 1, 0, 0, 1, 0, 0, 0.03); if (blow) this._pool = q; }
     return this.lights.add(x, y, z, radius, col, inten, life, flicker, curve);
   }
   /** 흔들림을 세계 방향으로 (카메라 평면 성분으로 바꿔 넘긴다) */

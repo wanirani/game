@@ -7,6 +7,7 @@
 // The scene raises the events (talk / interact); until the story lane is plugged in, each person has one neutral line (LINES).
 import { seatOf } from '../char3d/seats.js';
 import { sisterTint, personBody } from '../char3d/standins.js';
+import { blanket } from '../char3d/held.js';
 import { dyeOf } from '../char3d/dyes.js';
 const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack', table: 'seat_bowl' };   // table: at a table with a bowl before her (char3d/seats.js, made for this body when she is placed)
 /** PIECE 2: a whip ring is offered only where the whip reaches it and it carries him somewhere else: not to a man who stands on the bank it leads to (one who stands below or above it is let through) */
@@ -49,7 +50,9 @@ export class People {
     const W = area.W; {
       const body = personBody(d), a3 = sc.cast.actor(body, null, {}); if (!a3) { console.warn('[v2g] actor model missing:', d.model); return null; }
       const f = Array.isArray(d.face) ? d.face : [0, -1], l = Math.sqrt(f[0] * f[0] + f[1] * f[1]) || 1, gy = groundAt(W, d.x, d.z, d.y != null ? d.y + 40 : Infinity);
-      const pose = POSE[d.pose] ? d.pose : 'idle'; if (pose === 'table') seatOf(a3, 'bowl'); const st = STAND[d.id] ?? STAND[d.model], clip = pose === 'idle' && a3.asset.clips[st] ? st : a3.asset.clips[POSE[pose]] ? POSE[pose] : 'idle';
+      const pose = POSE[d.pose] ? d.pose : 'idle'; let clip = 'idle'; if (pose === 'table') seatOf(a3, 'bowl'); const st = STAND[d.id] ?? STAND[d.model]; clip = pose === 'idle' && a3.asset.clips[st] ? st : a3.asset.clips[POSE[pose]] ? POSE[pose] : 'idle';
+      // MEND 2: a row's `nap: { bench, front, back, chin, wakes }` (world px; bench = the top of the seat, front = where it ends before her, back = how far she sits back on it): asleep on it under a wool blanket (seats.js nap, held.js blanket)
+      const nap = d.nap ? { clip: seatOf(a3, 'nap', d.nap), wake: d.nap.wakes ? seatOf(a3, 'wake', d.nap) : null, flag: d.nap.wakes ?? '', cloth: null } : null; if (nap !== null) { clip = nap.clip; const u = 1 / a3.scale, N = d.nap; nap.cloth = sc.cr ? blanket(sc.cr, a3, clip, { bench: N.bench * u, front: N.front * u, chin: (N.chin ?? 49) * u, wide: 1.06, long: N.long ?? 1.04, side: N.side ?? 0.04 }) : null; }
       a3.dx = f[0] / l; a3.dz = f[1] / l; a3.anim.play(clip, { fade: 0, restart: true }); a3.anim.update(pose === 'kneel' || pose === 'cower' ? 5 : Math.random() * 3);
       a3.tintK = body === 'sera' ? null : Array.isArray(d.tint) ? d.tint : sisterTint(d.id);   // (PIECE 2: Sera's white cloth is held back by itself, cast.js CLOTH: the grey over her whole body took the blue and the warm light of the room with it)   // (CAST-A: the seven sisters each in cloth of their own; also clears what a pooled body kept)
       a3.opt.dye = dyeOf(d.id, body);   // (the villagers' wool in a colour of its own; also clears what a pooled body kept)
@@ -63,6 +66,7 @@ export class People {
           // PIECE 2: `when: '!flag'` = here until the flag is set (read once: no string is cut in the tick)
         on: true, fresh: true, vis: false, turns: !!TURNS[pose] && d.model !== 'camilla', name: d.name ?? NAMES[d.id] ?? NAMES[d.model] ?? '', label: d.label ?? '말을 건다', talkT: 0, acc: 0,
         portrait: PORTRAITS[d.model] ? d.model : null, act: null, face: null, eye: null, tempo: TEMPO[d.model] ?? 1,   // STAGE (stagecam.js): while a dialogue runs - the clip of the moment, where she turns to, whom she looks at
+        nap,
         duo: false,   // PIECE 2: the one who waits while the other is played (duo.js)
         look: Array.isArray(d.look) ? { x: d.look[0], z: d.look[1] } : null,   // STORY: a place she keeps looking at (the two keepers look at each other across the bell) - the story may set it too (moveActor opts.face)
       });
@@ -127,6 +131,7 @@ export class People {
       }
       let want = p.act !== null && p.clip !== 'walk' ? p.act : this.talking === p && a3.asset.clips.talk1 && p.turns ? 'talk1' : p.pose === 'pack' && !packs && p.clip === 'pack' ? 'idle' : p.clip;
       if (p.lamp && want !== p.clip && p.clip !== 'walk') want = want === 'talk1' || want === 'talk2' ? 'lantern_talk' : p.clip;   // PIECE 2: she speaks and listens with the lantern in her hand
+      if (p.nap !== null && p.nap.wake !== null && p.act === null && want === p.nap.clip && dist < 170 && flag(p.nap.flag)) want = p.nap.wake;   // MEND 2: she has been woken: the same seat, the head up
       if (a3.anim.cur?.name !== want) { const cut = p.pose === 'pack' && !packs && !p.vis; a3.anim.play(want, { fade: cut ? 0 : p.act !== null ? 0.4 : 0.25 }); if (cut) a3.anim.update(0.001); }   // (moved while nobody saw her: she is not seen straightening up)
       // pose: visible people every tick when near, every 3rd tick further away, never when off screen
       p.acc += dt;
@@ -161,7 +166,7 @@ export class People {
       }
       if (sc.host) sc.host.dir.light(p, o);   // STAGE
       o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1; if (p.comes) o.alpha *= sc.host.dir.comp.k;   // STAGE: she who came along for a talk (stagecam.js _bring)
-      a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++;
+      a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++; if (p.nap !== null && p.nap.cloth !== null) { const c = a3.anim.cur; if (c !== null && (c.name === p.nap.clip || c.name === p.nap.wake)) cr.draw(p.nap.cloth, null, a3.M, o); }
     }
     this.drawn = drawn; this.culled = culled;
   }

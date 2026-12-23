@@ -33,7 +33,37 @@ Object.assign(PROPS, {
         else { const c = C(m, 1, 0); fieldrock(G, c[0], Y - 1, c[2], 11 + 7 * hash(i, 7), 9 + 6 * hash(i, 8), i * 5 + id, 0.65); tuft(G, c[0] + ax[0] * 15, Y, c[2] + ax[2] * 15, 22 * wild, 6, i * 3 + id); }
         if (hash(i * 2.3, id) > 0.62) { const s = (hash(i, 1) - 0.5) * 16, A = C(m, -14, Y + 1), B = C(m + s * 0.4, 9, Y + 5), D = C(m + s, 18, Y - 9), E = C(m + s * 1.6, 14, Y - 26 - 16 * hash(i, 9)), t = { tint: [0.56, 0.45, 0.38], vary: 0.2 }; G.tube('timber', A, B, 1.4, 2.6, 5, t); G.tube('timber', B, D, 2.6, 2.1, 5, t); G.tube('timber', D, E, 2.1, 0.6, 4, t); }
         u = e + 4 + 16 * hash(i, id * 2.1); } };
-    run((u) => [x + u, z], g[0], 0, -1, 1); if (g[1] < w) run((u) => [x + g[1] + u, z], w - g[1], 0, -1, 40); if (o.right !== false) run((u) => [x + w, z + u], d, 1, 0, 80);
+    run((u) => [x + u, z], g[0], 0, -1, 1); if (g[1] < w) run((u) => [x + g[1] + u, z], w - g[1], 0, -1, 40); if (o.right !== false) run((u) => [x + w, z + u], d, 1, 0, 80); if (o.left) run((u) => [x, z + u], d, -1, 0, 120);   // MEND 2: the side that turns away from the camera: only its brow is seen, and without it the edge is a ruler's line
+  },
+  /**
+   * MEND 2: the open land beside an area, as ONE meadow with its floors: the same material, the same pattern and the same colour at the shared edge (`side` 'L' = the land lies to the left of x, 'R' = to the right),
+   * coarse only far away. x = the shared edge, z..z + d along it (cut like a floor of cell 44, so both have the same corners), w = how far it reaches; it sinks to y a little away from the edge. Tufts stand over the line.
+   */
+  meadow(G, x, y, z, o = {}) {
+    const s = o.side === 'L' ? -1 : 1, d = o.d, n = Math.max(1, Math.round(d / (o.cell ?? 44))), w = o.w ?? 3000, X = [0, 44, 92, 150, 240, 400, 700, 1300, w].filter((v, i, a) => v < w || i === a.length - 1), k0 = o.k ?? 0.84, l0 = G.lift, s0 = G.shade; G.lift = false; G.shade = null;
+    const P = (i, j) => [x + s * X[i], (o.y0 ?? -0.3) + (y - (o.y0 ?? -0.3)) * sm(0, 240, X[i]), z + d * j / n], K = (i) => { const k = lerp(1, k0, sm(60, 800, X[i])); return [k, k, k]; };
+    for (let i = 0; i + 1 < X.length; i++) for (let j = 0; j < n; j += i > 4 ? 2 : 1) { const e = Math.min(n, j + (i > 4 ? 2 : 1)); G.quad4('sod', P(i, j), P(i + 1, j), P(i + 1, e), P(i, e), UP, { ua: SX, va: SZ, vary: 0.22, mul: [K(i), K(i + 1), K(i + 1), K(i)] }); }
+    G.lift = true; const m = Math.round(d / (o.gap ?? 46)); for (let i = 0; i < m; i++) { const u = d * (i + hash(i, x)) / m, v = (hash(x + 3, i) - 0.35) * 190; if (vnoise((x + s * v) / 130 + 11, (z + u) / 110 + 4.4) < 0.4) continue; tuft(G, x + s * v, -0.5, z + u, 9 + 9 * hash(i, 4), 5, i * 7 + Math.round(x), undefined, 1.2); }
+    G.lift = l0; G.shade = s0;
+  },
+  /**
+   * MEND 2: the far wall of a gorge and the lip of turf over it, along x from x to x1 (both ends far outside the picture), in one piece: buttresses, clefts and ledges of bare rock, lit under the edge, cooler and darker
+   * with every step down, black below -200. x..x1, y = the level of the land, z = its edge; core [a, b] = where it is cut finely; h = how deep. The rock is the plain face of ONE dressed block of the kit's stone.
+   */
+  gorgewall(G, x, y, z, o = {}) {
+    const [ca, cb] = o.core ?? [-300, 1500], sd = o.seed ?? 4, cut = (st) => { const L = []; let v = ca; for (let g = st; v > x; g *= 1.32) { v -= g; L.unshift(Math.max(x, v)); } for (v = ca; v < cb - st * 0.5; v += st) L.push(v); L.push(cb); v = cb; for (let g = st; v < o.x1; g *= 1.32) { v += g; L.push(Math.min(o.x1, v)); } return L; };
+    const lip = (u) => 5 + 24 * vnoise(u / 74 + sd, 3.1) + 13 * vnoise(u / 24 + sd, 8.7), Y = [-7, -26, -56, -92, -134, -190, -o.h], X = cut(o.seg ?? 34), m = Y.length - 1, T = o.tint ?? [0.92, 0.9, 0.96], l0 = G.lift, s0 = G.shade; G.lift = false; G.shade = null;
+    const cleft = (i) => hash(i * 3.1 + sd, 6) < 0.2, bay = (u) => vnoise(u / 150 + sd * 3, 1.7), R = (i, j) => { const u = X[i], jx = j ? (hash(i, j + sd) - 0.5) * 24 : 0, b = 44 * sm(0.3, 0.75, bay(u + jx)) + 14 * vnoise(u / 41 + sd, j * 0.9) + (j % 2 ? 17 : 5) * (0.5 + hash(i * 1.7 + sd, j * 2.3)) - (cleft(i) ? 26 : 0); return [u + jx, y + Y[j] + (j && j < m ? 13 * (hash(sd + i, j) - 0.5) : 0), z - (j ? b * (0.65 + 0.12 * j) : Math.min(8, lip(u) * 0.4))]; };
+    const V = X.map((_, i) => Y.map((_, j) => R(i, j))), cool = (p) => { const t = sm(0, 1, (y - p[1] - 6) / 150), q = lerp(1.12, 0.3, t) * (0.7 + 0.5 * vnoise(p[0] / 33 + sd, p[1] / 20)) * (0.55 + 0.45 * sm(0.2, 0.5, bay(p[0]))); return [q * lerp(1.02, 0.56, t), q * lerp(0.92, 0.74, t), q * lerp(0.84, 1.08, t)]; };
+    const uv = (p, i, j) => { const a = 0.32 + 0.3 * hash(i, j + 3), b = 0.3 + 0.03 * hash(j, i), c = V[i][j]; return [a + Math.max(-0.03, Math.min(0.24, (p[0] - c[0]) / 330)), b + Math.max(-0.02, Math.min(0.15, (c[1] - p[1]) / 330))]; };
+    const tri = (a, b, c, i, j) => { const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let N = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; const l = Math.hypot(...N) || 1, g = N[2] > 0 ? -1 / l : 1 / l; N = [N[0] * g, N[1] * g, N[2] * g]; const w = (0.34 + 1.25 * Math.max(0, N[0] * 0.62 + N[1] * 0.62 - N[2] * 0.48)) * (cleft(i) || cleft(i + 1) ? 0.6 : 1) * (0.84 + 0.32 * hash(i * 2 + sd, j)); G.tri('stone', a, b, c, FWD, { k: w, keep: true, tint: T, vary: 0, uv: [uv(a, i, j), uv(b, i, j), uv(c, i, j)], mul: [cool(a), cool(b), cool(c)] }); };
+    for (let i = 0; i + 1 < X.length; i++) for (let j = 0; j < m; j++) { const a = V[i][j + 1], b = V[i + 1][j + 1], c = V[i + 1][j], d = V[i][j]; if (hash(i, j * 3 + sd) > 0.5) { tri(a, b, c, i, j); tri(a, c, d, i, j); } else { tri(a, b, d, i, j); tri(b, c, d, i, j); } }
+    // the lip: the meadow runs out over the edge in tongues, sags, and breaks off in a thick torn rim of roots and earth
+    const S = cut(26); for (let i = 0; i + 1 < S.length; i++) { const a = S[i], b = S[i + 1], da = lip(a), db = lip(b), sa = 0.6 + da * 0.12, sb = 0.6 + db * 0.12, ta = 7 + 7 * hash(a, 2), tb = 7 + 7 * hash(b, 2), q = { ua: SX, va: SZ, vary: 0.22 }, D = [0.78, 0.78, 0.8], Fk = [0.62, 0.56, 0.52], F0 = [0.2, 0.18, 0.19], y1 = y - 0.2;
+      G.quad4('sod', [a, y1 + 0.5, z + 14], [b, y1 + 0.5, z + 14], [b, y1 + 0.3, z - 2], [a, y1 + 0.3, z - 2], UP, { ...q, mul: [[1, 1, 1], [1, 1, 1], [1.08, 1.08, 1.04], [1.08, 1.08, 1.04]] }); G.quad4('sod', [a, y1 + 0.3, z - 2], [b, y1 + 0.3, z - 2], [b, y - sb, z - db], [a, y - sa, z - da], UP, { ...q, mul: [[1.08, 1.08, 1.04], [1.08, 1.08, 1.04], D, D] });
+      G.quad4('sod', [a, y - sa, z - da], [b, y - sb, z - db], [b, y - sb - tb, z - db * 0.86 + 2], [a, y - sa - ta, z - da * 0.86 + 2], FWD, { ua: SX, va: SY, vary: 0.2, mul: [Fk, Fk, F0, F0] });
+      if (a > ca && b < cb) { G.lift = true; if (hash(i, sd + 3) > 0.42) tuft(G, (a + b) / 2, y - 1, z - da * 0.5, 9 + 9 * hash(i, 6), 5, i * 3 + sd); G.lift = false; if (hash(sd, i * 1.9) > 0.66) { const k = (hash(i, 9) - 0.5) * 26, zz = z - da * 0.9 - 1; G.tube('timber', [a, y - 6, zz], [a + k * 0.5, y - 22, zz - 5], 1.5, 1, 3, { tint: [0.5, 0.42, 0.36], vary: 0.1 }); G.tube('timber', [a + k * 0.5, y - 22, zz - 5], [a + k, y - 34 - 18 * hash(i, 4), zz - 1], 1, 0.3, 3, { tint: [0.42, 0.36, 0.33], vary: 0.1 }); } } }
+    G.lift = l0; G.shade = s0;
   },
   /**
    * The mist that lies in a gorge: soft level clouds at several depths (they are drawn with the light pools of the lamps: no draw call, no picture, nothing that moves), the deeper the denser.

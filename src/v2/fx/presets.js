@@ -20,12 +20,13 @@ const S = {
   cutLf: E({ sprite: SPR.STREAK, spread: 0, speed: 2, stretch: 2500, size: 14, grow: 1.05, life: 0.017, c0: [3, 3, 3, 1], c1: [1.2, 1.8, 3, 0], pri: 1, min: 1 }),
   cutHf: E({ sprite: SPR.STREAK, spread: 0, speed: 2, stretch: 2700, size: 20, grow: 1.05, life: 0.018, c0: [3.4, 3.2, 3, 1], c1: [2.2, 1.2, 0.5, 0], pri: 1, min: 1 }),
   cutFf: E({ sprite: SPR.STREAK, spread: 0, speed: 2, stretch: 2900, size: 27, grow: 1.05, life: 0.02, c0: [4, 3.8, 3.4, 1], c1: [3, 0.8, 0.3, 0], pri: 1, min: 1 }),
-  flashL: E({ sprite: SPR.GLOW, size: 46, grow: 1.6, life: 0.08, c0: [1.5, 1.4, 1.3, 0.6], c1: [1.2, 0.8, 0.4, 0], pri: 1, min: 1 }),
-  flashH: E({ sprite: SPR.GLOW, size: 66, grow: 1.6, life: 0.11, c0: [1.6, 1.4, 1.2, 0.7], c1: [1.6, 0.7, 0.25, 0], pri: 1, min: 1 }),
-  flashF: E({ sprite: SPR.GLOW, size: 104, grow: 1.5, life: 0.16, c0: [1.7, 1.4, 1.1, 0.6], c1: [2, 0.5, 0.2, 0], pri: 1, min: 1 }),
+  flashL: E({ floor: 3, sprite: SPR.GLOW, size: 46, grow: 1.6, life: 0.08, c0: [1.5, 1.4, 1.3, 0.6], c1: [1.2, 0.8, 0.4, 0], pri: 1, min: 1 }),
+  flashH: E({ floor: 3, sprite: SPR.GLOW, size: 66, grow: 1.6, life: 0.11, c0: [1.6, 1.4, 1.2, 0.7], c1: [1.6, 0.7, 0.25, 0], pri: 1, min: 1 }),
+  flashF: E({ floor: 3, sprite: SPR.GLOW, size: 104, grow: 1.5, life: 0.16, c0: [1.7, 1.4, 1.1, 0.6], c1: [2, 0.5, 0.2, 0], pri: 1, min: 1 }),
   spark: E({ sprite: SPR.STREAK, stretch: 2.4, n: 9, spread: 0.7, speed: [260, 680], grav: 1100, drag: 1.4, life: [0.16, 0.36], size: [9, 15], grow: 0.5, c0: [3, 2.2, 1.1, 1], c1: [2, 0.5, 0.1, 0], cv: 0.3, floor: 2 }),
-  star: E({ sprite: SPR.STAR, size: 72, grow: 1.5, life: 0.15, spin: [-3, 3], c0: [2.2, 2.2, 2.2, 0.9], c1: [1.8, 1.4, 0.7, 0], pri: 1, min: 1 }),
-  starBig: E({ sprite: SPR.STAR, size: 124, grow: 1.5, life: 0.2, spin: [-2, 2], c0: [2.4, 2.3, 2, 0.9], c1: [2.4, 1.6, 0.5, 0], pri: 1, min: 1 }),
+  star: E({ floor: 3, sprite: SPR.STAR, size: 72, grow: 1.5, life: 0.15, spin: [-3, 3], c0: [2.2, 2.2, 2.2, 0.9], c1: [1.8, 1.4, 0.7, 0], pri: 1, min: 1 }),
+  starBig: E({ floor: 3, sprite: SPR.STAR, size: 124, grow: 1.5, life: 0.2, spin: [-2, 2], c0: [2.4, 2.3, 2, 0.9], c1: [2.4, 1.6, 0.5, 0], pri: 1, min: 1 }),
+  starGuard: E({ floor: 3, sprite: SPR.STAR, size: 88, grow: 1.45, life: 0.16, spin: [-2, 2], c0: [1.7, 2.2, 2.5, 0.9], c1: [0.6, 1.2, 2.2, 0], pri: 1, min: 1 }),   // MEND2: a deflect is cold light on iron
   chip: E({ sprite: SPR.SHARD, add: 0, n: 8, spread: 1.0, speed: [140, 400], vy: [140, 340], grav: 1500, drag: 0.4, life: [0.55, 0.95], size: [7, 13], spin: [-14, 14], c0: [0.6, 0.6, 0.66, 1], c1: [0.42, 0.42, 0.48, 1], cv: 0.3, floor: 2 }),
   puff: E({ sprite: SPR.DUST, add: 0, n: 4, shape: 2, rad: 6, speed: [40, 120], vy: [10, 55], drag: 3, life: [0.35, 0.6], size: [28, 46], grow: 2, c0: [0.62, 0.6, 0.67, 0.4], c1: [0.5, 0.5, 0.57, 0], fadeIn: 0.1 }),
   pierce: E({ sprite: SPR.STREAK, stretch: 7, spread: 0, speed: 1200, drag: 7, life: 0.15, size: 28, c0: [3, 3, 3, 1], c1: [1.2, 2, 3, 0], pri: 1, min: 1 }),
@@ -106,7 +107,7 @@ export const TRAIL = {
 // ───────────── 색 ─────────────
 const C = {
   white: [1, 1, 1, 1], warm: [1, 0.72, 0.4], steel: [1.1, 1.5, 2.2, 1], steelDk: [0.3, 0.55, 1.2, 1], heavy: [2.4, 1.5, 0.7, 1], heavyDk: [1.4, 0.4, 0.1, 1],
-  ringW: [1.6, 1.5, 1.4, 0.9], ringGold: [2.2, 1.6, 0.5, 0.9], ringCyan: [0.6, 1.6, 2.2, 0.9], ringRed: [2.2, 0.25, 0.2, 0.9], ringViolet: [1.2, 0.9, 2.6, 0.9], ringDust: [0.7, 0.7, 0.78, 0.45],
+  ringW: [1.6, 1.5, 1.4, 0.9], ringHit: [1.5, 1.25, 0.95, 0.6], ringGold: [2.2, 1.6, 0.5, 0.9], ringCyan: [0.6, 1.6, 2.2, 0.9], ringRed: [2.2, 0.25, 0.2, 0.9], ringViolet: [1.2, 0.9, 2.6, 0.9], ringDust: [0.7, 0.7, 0.78, 0.45],
   scorch: [0.02, 0.015, 0.015, 0.75], bloodSplat: [0.22, 0.0, 0.02, 0.8], crackDk: [0.01, 0.01, 0.012, 0.85], dustDecal: [0.5, 0.48, 0.52, 0.22], shadow: [0, 0, 0, 0.5],
   fire: [1.6, 0.6, 0.12, 1], fireA: [3.2, 1.7, 0.45, 1], fireB: [1.7, 0.28, 0.03, 1], fireL: [1, 0.5, 0.18],
   ice: [0.5, 1.3, 1.9, 1], iceA: [1.8, 2.6, 3.2, 0.92], iceB: [0.25, 0.6, 0.95, 1], iceL: [0.4, 0.75, 1],
@@ -183,65 +184,66 @@ const K = { BREATH: 15, FIREBOLT: 0, FIREPILLAR: 1, METEOR: 2, ICELANCE: 3, ICEN
 function cut(fx, spec, x, y, z, ang) { const Cm = fx.cam, c = Math.cos(ang), s = Math.sin(ang); fx.particles.emit(spec, x, y, z, Cm.right[0] * c + Cm.up[0] * s, Cm.right[1] * c + Cm.up[1] * s, Cm.right[2] * c + Cm.up[2] * s, 1, 0); }
 function sparkDir(fx, spec, x, y, z, dx, dz, up, k) { const l = 1 / Math.hypot(dx, up, dz); fx.particles.emit(spec, x, y, z, dx * l, up * l, dz * l, k, fx.groundY); }
 // FX (2026-12-22, docs/v2/FX.md 17.8): A HIT'S LIGHT STANDS BEHIND WHO WAS STRUCK. The glow, the star and the ring of a blow lie BACK px further from the camera than the contact point: the body
-// is drawn over them (depth test) and stands out against the light; the cut and the sparks stay in front, at the contact point. BH = [x, z] of that place (one buffer, nothing allocated).
-const BH = new Float32Array(2), BACK = 96;
-function back(fx, x, z) { const F = fx.cam.fwd, l = Math.sqrt(F[0] * F[0] + F[2] * F[2]); if (l > 0.01) { BH[0] = x + (F[0] / l) * BACK; BH[1] = z + (F[2] / l) * BACK; } else { BH[0] = x; BH[1] = z; } }
+// is drawn over them (depth test) and stands out against the light; the cut and the sparks stay in front, at the contact point. BH = [x, y, z] of that place (one buffer, nothing allocated).
+// MEND2 (2026-12-23): the shift goes along the LINE OF SIGHT, down with it: on the picture ring, star and sparks have one middle, the place where the whip touches him. (Along the floor, 96 px
+// away, the ring climbed the tilted picture and hung over his head.) What comes near the floor fades out before it (quads.soft, floor: 3 of a particle).
+const BH = new Float32Array(3), BACK = 46;
+function back(fx, x, y, z) { const F = fx.cam.fwd, d = y - fx.groundY - 12, b = F[1] < -0.01 && d + F[1] * BACK < 0 ? Math.max(0, -d / F[1]) : BACK; BH[0] = x + F[0] * b; BH[1] = y + F[1] * b; BH[2] = z + F[2] * b; }
+// MEND2: ONE BLOW LEADS. Several bodies struck within one tick (a wide blow, a deflect in a group): only the strongest wears the star, the ring and the light; every other body gets its cut, a small glow
+// and its sparks. LD = [when the leading blow fell, its rank], LH = its ring and its light (put out when a stronger one comes in the same tick; its pool on the floor goes by itself, index.js light()).
+const LD = new Float64Array([-9, 0]), LH = new Int32Array([-1, -1]);
+function lead(fx, rank) { const t = fx.fr[0], d = t - LD[0]; if (d >= 0 && d < 0.03) { if (rank <= LD[1]) return false; fx.quads.kill(LH[0]); fx.lights.kill(LH[1]); } LD[0] = t; LD[1] = rank; LH[0] = LH[1] = -1; return true; }
+function hitRing(fx, r, life, col) { LH[0] = fx.quads.soft(bRing(fx, BH[0], BH[1], BH[2], r, life, col), fx.groundY); }
 function hitSlashLight(fx, x, y, z, dx, dz, pow) {
-  const P = fx.particles, ang = (dx >= 0 ? 0.55 : PI - 0.55) + (rnd() - 0.5) * 0.7;
-  back(fx, x, z); cut(fx, S.cutLf, x, y, z, ang); cut(fx, S.cutL, BH[0], y, BH[1], ang); P.emit(S.flashL, BH[0], y, BH[1], 0, 1, 0, 1, 0); sparkDir(fx, S.spark, x, y, z, dx, dz, 0.3, pow);
-  fx.light(x, y, z, 180, C.warm, 0.8, 0.12, 0, 0);
+  const P = fx.particles, gy = fx.groundY, ang = (dx >= 0 ? 0.55 : PI - 0.55) + (rnd() - 0.5) * 0.7;
+  back(fx, x, y, z); cut(fx, S.cutLf, x, y, z, ang); cut(fx, S.cutL, BH[0], BH[1], BH[2], ang); P.emit(S.flashL, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); sparkDir(fx, S.spark, x, y, z, dx, dz, 0.3, pow);
+  if (lead(fx, 1)) LH[1] = fx.light(x, y, z, 160, C.warm, 0.7, 0.12, 0, 0);
   feel(fx, 0.05, 3, 0.10, dx, dz); fx.sfx('hit.slash.light', x, y, z, 1);
 }
 function hitSlashHeavy(fx, x, y, z, dx, dz, pow) {
-  const P = fx.particles, ang = (dx >= 0 ? 0.6 : PI - 0.6) + (rnd() - 0.5) * 0.4;
-  back(fx, x, z); cut(fx, S.cutHf, x, y, z, ang); cut(fx, S.cutH, BH[0], y, BH[1], ang); cut(fx, S.cutL, BH[0], y, BH[1], ang + 1.25); P.emit(S.flashH, BH[0], y, BH[1], 0, 1, 0, 1, 0);
-  sparkDir(fx, S.spark, x, y, z, dx, dz, 0.35, 0.6 * pow); sparkDir(fx, S.spark, BH[0], y, BH[1], dx, dz, 0.35, pow); sparkDir(fx, S.chip, BH[0], y, BH[1], dx, dz, 0.2, 0.5 * pow);   // (most of the sparks fly behind the body, a few in front of it at the contact point)
-  bRing(fx, BH[0], y, BH[1], 78, 0.22, C.ringW);
-  fx.light(x, y, z, 270, C.warm, 1.1, 0.16, 0, 0);
+  const P = fx.particles, gy = fx.groundY, ang = (dx >= 0 ? 0.6 : PI - 0.6) + (rnd() - 0.5) * 0.4, first = lead(fx, 2);
+  back(fx, x, y, z); cut(fx, S.cutHf, x, y, z, ang); cut(fx, S.cutH, BH[0], BH[1], BH[2], ang); if (first) cut(fx, S.cutL, BH[0], BH[1], BH[2], ang + 1.25); P.emit(first ? S.flashH : S.flashL, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy);
+  sparkDir(fx, S.spark, x, y, z, dx, dz, 0.35, 0.6 * pow); sparkDir(fx, S.spark, BH[0], BH[1], BH[2], dx, dz, 0.35, first ? pow : 0.5 * pow); sparkDir(fx, S.chip, BH[0], BH[1], BH[2], dx, dz, 0.2, 0.5 * pow);   // (most of the sparks fly behind the body, a few in front of it at the contact point)
+  if (first) { hitRing(fx, 64, 0.2, C.ringHit); LH[1] = fx.light(x, y, z, 220, C.warm, 0.9, 0.15, 0, 0); }
   feel(fx, 0.10, 8, 0.24, dx, dz); fx.sfx('hit.slash.heavy', x, y, z, 1);
 }
 function hitBlunt(fx, x, y, z, dx, dz, pow) {
-  const P = fx.particles;
-  back(fx, x, z); P.emit(S.star, BH[0], y, BH[1], 0, 1, 0, 1, 0); P.emit(S.flashH, BH[0], y, BH[1], 0, 1, 0, 1, 0);
-  bRing(fx, BH[0], y, BH[1], 96, 0.26, C.ringW);
-  sparkDir(fx, S.chip, x, y, z, dx, dz, 0.5, 1.2 * pow); P.emit(S.puff, x, fx.groundY + 6, z, 0, 1, 0, pow, fx.groundY);
-  if (y - fx.groundY < 90) gRing(fx, x, fx.groundY, z, 110, 0.35, C.ringDust);
-  fx.light(x, y, z, 250, C.warm, 1, 0.16, 0, 0);
+  const P = fx.particles, gy = fx.groundY, first = lead(fx, 3);
+  back(fx, x, y, z); if (first) P.emit(S.star, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); P.emit(first ? S.flashH : S.flashL, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy);
+  sparkDir(fx, S.chip, x, y, z, dx, dz, 0.5, 1.2 * pow); P.emit(S.puff, x, gy + 6, z, 0, 1, 0, pow, gy);
+  if (first) { hitRing(fx, 76, 0.24, C.ringHit); if (y - gy < 90) gRing(fx, x, gy, z, 110, 0.35, C.ringDust); LH[1] = fx.light(x, y, z, 220, C.warm, 0.9, 0.15, 0, 0); }
   feel(fx, 0.10, 8, 0.28, dx, dz); fx.sfx('hit.blunt', x, y, z, 1);
 }
 function hitPierce(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles;
-  P.emit(S.pierce, x - dx * 40, y, z - dz * 40, dx, 0, dz, 1, 0); P.emit(S.flashL, x, y, z, 0, 1, 0, 1, 0);
+  P.emit(S.pierce, x - dx * 40, y, z - dz * 40, dx, 0, dz, 1, 0); P.emit(S.flashL, x, y, z, 0, 1, 0, 1, fx.groundY);
   sparkDir(fx, S.pierceSpark, x, y, z, dx, dz, 0.05, pow); sparkDir(fx, S.spark, x, y, z, -dx, -dz, 0.4, 0.35 * pow);
-  bRing(fx, x, y, z, 46, 0.16, C.ringCyan);
-  fx.light(x, y, z, 170, C.iceL, 0.8, 0.12, 0, 0);
+  if (lead(fx, 1)) { back(fx, x, y, z); hitRing(fx, 46, 0.16, C.ringCyan); LH[1] = fx.light(x, y, z, 160, C.iceL, 0.7, 0.12, 0, 0); }
   feel(fx, 0.06, 5, 0.12, dx, dz); fx.sfx('hit.pierce', x, y, z, 1);
 }
 function hitCrit(fx, x, y, z, dx, dz, pow) {
-  const P = fx.particles;
-  back(fx, x, z); cut(fx, S.cutHf, x, y, z, dx >= 0 ? 0.6 : PI - 0.6); cut(fx, S.cutH, BH[0], y, BH[1], dx >= 0 ? 0.6 : PI - 0.6); P.emit(S.starBig, BH[0], y, BH[1], 0, 1, 0, 1, 0); P.emit(S.flashH, BH[0], y, BH[1], 0, 1, 0, 1, 0);
-  P.emit(S.gold, x, y, z, 0, 1, 0, pow, fx.groundY);
-  bRing(fx, BH[0], y, BH[1], 120, 0.28, C.ringGold);
-  fx.light(x, y, z, 320, C.holyL, 1.3, 0.2, 0, 0);
+  const P = fx.particles, gy = fx.groundY, a = dx >= 0 ? 0.6 : PI - 0.6, first = lead(fx, 4);
+  back(fx, x, y, z); cut(fx, S.cutHf, x, y, z, a); cut(fx, S.cutH, BH[0], BH[1], BH[2], a); if (first) P.emit(S.starBig, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); P.emit(first ? S.flashH : S.flashL, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy);
+  P.emit(S.gold, x, y, z, 0, 1, 0, first ? pow : 0.5 * pow, gy);
+  if (first) { hitRing(fx, 92, 0.26, C.ringGold); LH[1] = fx.light(x, y, z, 260, C.holyL, 1.0, 0.18, 0, 0); }
   feel(fx, 0.133, 8, 0.3, dx, dz); if (fx.feelOn) { fx.feel.zoomPunch(0.04); fx.feel.flash(1, 0.92, 0.7, 0.16, 9); }
   fx.sfx('hit.crit', x, y, z, 1);
 }
 function hitGuard(fx, x, y, z, dx, dz, pow) {
-  const P = fx.particles;
-  P.emit(S.star, x, y, z, 0, 1, 0, 1, 0); sparkDir(fx, S.guard, x, y, z, -dx, -dz, 0.3, pow);
-  bRing(fx, x, y, z, 62, 0.2, C.ringCyan);
-  fx.light(x, y, z, 220, C.iceL, 1, 0.14, 0, 0);
+  const P = fx.particles, gy = fx.groundY, parry = pow > 1.2, first = lead(fx, parry ? 5 : 2);
+  back(fx, x, y, z); if (first) P.emit(parry ? S.starGuard : S.star, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); sparkDir(fx, S.guard, x, y, z, -dx, -dz, 0.3, first ? pow : 0.5 * pow);
+  if (first) { hitRing(fx, parry ? 104 : 58, parry ? 0.26 : 0.18, C.ringCyan); LH[1] = fx.light(x, y, z, 210, C.iceL, 0.9, 0.14, 0, 0); }   // (a deflect was a star, two rings and a pool of light on top of everything else that burst in the same tick: one ring, the sparks, the stop and the sound carry it)
   feel(fx, 0.07, 4, 0.14, -dx, -dz);
-  if (pow > 1.2) { bRing(fx, x, y, z, 130, 0.3, C.ringCyan); if (fx.feelOn) { fx.feel.slowMo(0.4, 0.14); fx.feel.zoomPunch(0.03); } fx.sfx('hit.parry', x, y, z, 1); } else fx.sfx('hit.guard', x, y, z, 1);
+  if (parry) { if (fx.feelOn) { fx.feel.slowMo(0.4, 0.14); fx.feel.zoomPunch(0.03); } fx.sfx('hit.parry', x, y, z, 1); } else fx.sfx('hit.guard', x, y, z, 1);
 }
 function hitFinisher(fx, x, y, z, dx, dz, pow) {
-  const P = fx.particles, gy = fx.groundY, ang = dx >= 0 ? 0.5 : PI - 0.5;
-  back(fx, x, z); cut(fx, S.cutFf, x, y, z, ang); cut(fx, S.cutF, BH[0], y, BH[1], ang); cut(fx, S.cutH, BH[0], y, BH[1], ang + 1.3);
-  P.emit(S.starBig, BH[0], y, BH[1], 0, 1, 0, 1, 0); P.emit(S.flashF, BH[0], y, BH[1], 0, 1, 0, 1, 0);
-  sparkDir(fx, S.spark, x, y, z, dx, dz, 0.4, 0.8 * pow); sparkDir(fx, S.spark, BH[0], y, BH[1], dx, dz, 0.4, 2 * pow); sparkDir(fx, S.chip, BH[0], y, BH[1], dx, dz, 0.4, 1.2 * pow); P.emit(S.puff, x, gy + 6, z, 0, 1, 0, 1.5, gy);
-  bRing(fx, BH[0], y, BH[1], 150, 0.3, C.ringBig); gRing(fx, x, gy, z, 230, 0.5, C.ringBig); gRing(fx, x, gy, z, 140, 0.4, C.ringGold);
+  const P = fx.particles, gy = fx.groundY, ang = dx >= 0 ? 0.5 : PI - 0.5; lead(fx, 6);
+  back(fx, x, y, z); cut(fx, S.cutFf, x, y, z, ang); cut(fx, S.cutF, BH[0], BH[1], BH[2], ang); cut(fx, S.cutH, BH[0], BH[1], BH[2], ang + 1.3);
+  P.emit(S.starBig, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); P.emit(S.flashF, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy);
+  sparkDir(fx, S.spark, x, y, z, dx, dz, 0.4, 0.8 * pow); sparkDir(fx, S.spark, BH[0], BH[1], BH[2], dx, dz, 0.4, 2 * pow); sparkDir(fx, S.chip, BH[0], BH[1], BH[2], dx, dz, 0.4, 1.2 * pow); P.emit(S.puff, x, gy + 6, z, 0, 1, 0, 1.5, gy);
+  hitRing(fx, 130, 0.3, C.ringBig); gRing(fx, x, gy, z, 230, 0.5, C.ringBig);
   crack(fx, x, gy, z, 120, 5, C.crackDk, 0); scorch(fx, x, gy, z, 90, 5, C.scorch, 0.4);
-  fx.light(x, y, z, 460, C.warm, 1.6, 0.35, 0, 0);
+  LH[1] = fx.light(x, y, z, 380, C.warm, 1.2, 0.35, 0, 0);
   if (fx.feelOn) { const F = fx.feel; F.hitStop(0.133, true); F.slowMo(0.25, 0.3); F.zoomPunch(0.08, 0.12); F.flash(1, 0.96, 0.9, 0.45, 8); F.vignette(0.9, 0.3, 0.1, 0.3, 3); F.kick(dx, 0, dz, 12); fx.trauma(0.5, dx, 0, dz); }
   fx.sfx('hit.finisher', x, y, z, 1); fx.sfx('feel.slowmo', x, y, z, 1);
 }
@@ -259,7 +261,7 @@ function moveJump(fx, x, y, z) { fx.particles.emit(S.jumpPuff, x, y + 5, z, 0, 1
 function enemyHurt(fx, x, y, z, dx, dz, pow) { sparkDir(fx, S.hurt, x, y, z, dx, dz, 0.3, pow); fx.sfx('enemy.hurt', x, y, z, 1); }
 function deathBone(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles;
-  sparkDir(fx, S.bone, x, y + 55, z, dx, dz, 0.6, pow); back(fx, x, z); P.emit(S.boneDust, BH[0], y + 45, BH[1], 0, 1, 0, 1, y); P.emit(S.flashL, BH[0], y + 55, BH[1], 0, 1, 0, 1, 0);
+  sparkDir(fx, S.bone, x, y + 55, z, dx, dz, 0.6, pow); back(fx, x, y + 55, z); P.emit(S.boneDust, BH[0], BH[1] - 10, BH[2], 0, 1, 0, 1, y); P.emit(S.flashL, BH[0], BH[1], BH[2], 0, 1, 0, 1, y);
   scorch(fx, x, y, z, 54, 4, C.dustDecal, 0);
   feel(fx, 0.05, 0, 0.14, dx, dz); fx.sfx('enemy.death.bone', x, y, z, 1);
 }
@@ -862,7 +864,7 @@ function queenSweep(fx, x, y, z, dx, dz, pow) {
   const h = fx.rings.play(MG.sweep, x, y + 40, z, k, 1); fx.rings.sector(h, dx, dz, 1.8326);
   if (s) { s.a = 0; s.b = k; }
   sparkDir(fx, MG.voice, x + dx * 20, y + 96, z + dz * 20, dx, dz, 0.05, 1);
-  back(fx, x, z); fx.quads.billboard(Q.GLOW, BH[0], y + 104, BH[1], 60, 0.3, MG.coldGlow, 0.6, 1.6, 0.02);   // (FX: behind her - she is seen against it)
+  back(fx, x, y + 104, z); fx.quads.billboard(Q.GLOW, BH[0], BH[1], BH[2], 60, 0.3, MG.coldGlow, 0.6, 1.6, 0.02);   // (FX: behind her - she is seen against it)
   fx.light(x + dx * 60, y + 80, z + dz * 60, 520, MG.coldL, 0.7, 0.4, 0, 0);
   feel(fx, 0, 0, 0.14, dx, dz); fx.sfx('magic.queen.sweep', x, y + 90, z, 1);
 }
@@ -873,7 +875,7 @@ function queenScream(fx, x, y, z, dx, dz, pow) {
   fx.rings.play(MG.scream, x, y + 118, z, k, 1); fx.rings.play(MG.screamRed, x, y + 118, z, k, 1); if (fx.tier !== 'low') fx.rings.play(MG.screamBurstRed, x, y + 118, z, k, 1);
   if (s) { s.a = 1; s.b = k; }
   fx.particles.emit(MG.shriek, x, y + 118, z, 0, 1, 0, 1, y); if (fx.tier !== 'low') fx.particles.emit(MG.chill, x, y + 10, z, 0, 1, 0, 1, y);
-  back(fx, x, z); bRing(fx, BH[0], y + 118, BH[1], 90, 0.3, MG.coldRing);
+  back(fx, x, y + 118, z); bRing(fx, BH[0], BH[1], BH[2], 90, 0.3, MG.coldRing);
   fx.light(x, y + 120, z, 640, MG.coldL, 1.6, 0.45, 0, 0);
   fx.sfx('magic.queen.scream', x, y + 118, z, 1);
 }

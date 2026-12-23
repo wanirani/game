@@ -59,5 +59,5 @@ export const OBJECTIVES = {
   wake_elise: { id: 'wake_elise', text: '그 밤의 엘리제를 깨운다' },
   to_lotte: { id: 'to_lotte', text: '로테에게 돌아간다' },
   go_home: { id: 'go_home', text: '큰 종에서 오늘 밤으로 돌아간다' },
-  r1_end: { id: 'r1_end', text: '종소리가 한 겹 넓어졌다' },
+  r1_end: { id: 'r1_end', text: '큰 종 앞의 엘리제에게 간다' },
 };
