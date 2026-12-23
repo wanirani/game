@@ -249,8 +249,8 @@ function breakables(now) {
 function decals(now) {
   const d = [];
   const put = (k, x, z, rx, rz, y) => d.push(y ? { k, x, z, rx, rz, y } : { k, x, z, rx, rz });
-  for (const [x, z, rx, rz] of [[520, 110, 60, 28], [1150, 80, 46, 24], [1720, 200, 54, 26], [2360, 120, 66, 30], [3000, 70, 50, 24], [3620, 250, 70, 34], [4200, 640, 60, 40], [3800, 780, 54, 30], [640, 18, 104, 15], [1310, 16, 48, 12]]) put('puddle', x, z, rx, rz);   // the last two: standing water at the meadow's front edge, among the reeds
-  for (const [x, z, rx, rz] of [[150, 250, 90, 30], [900, 270, 90, 24], [1640, 262, 90, 20], [2600, 30, 110, 30], [3380, 500, 40, 110], [4640, 500, 40, 120], [3690, 1000, 30, 80], [4110, 1040, 30, 80]]) put('moss', x, z, rx, rz);
+  for (const [x, z, rx, rz] of [[520, 110, 60, 28], [1150, 80, 46, 24], [1720, 200, 54, 26], [2360, 120, 66, 30], [3000, 70, 50, 24], [3620, 250, 70, 34], [3800, 780, 54, 30], [640, 18, 104, 15], [1310, 16, 48, 12]]) put('puddle', x, z, rx, rz);   // (the one at the front of the square, 4200 / 640, is gone: no lamp stands behind it, so it was only a dark oval) the last two: standing water at the meadow's front edge, among the reeds
+  for (const [x, z, rx, rz] of [[150, 250, 90, 30], [900, 270, 90, 24], [2600, 30, 110, 30], [3380, 500, 40, 110], [4640, 500, 40, 120], [3690, 1000, 30, 80], [4110, 1040, 30, 80]]) put('moss', x, z, rx, rz);
   for (const [x, z, rx, rz] of [[700, 150, 120, 60], [1429, 150, 90, 60], [2190, 150, 130, 60], [2900, 170, 110, 50], [3900, 450, 150, 100], [3900, 980, 120, 70]]) put('stain', x, z, rx, rz);
   for (const [k, x, z, rx, rz] of [['straw', 1000, 190, 70, 34], ['straw', 3330, 176, 64, 34], ['stain', 4100, 250, 90, 60], ['stain', 3900, 760, 80, 50]]) put(k, x, z, rx, rz);   // GROUND: were cracks - earth and set stones do not crack in a star (it read as an insect)
   put('moss', 3600, 1300, 90, 40, 84); put('stain', 3900, 1450, 160, 90, 84); put('crack', 4050, 1400, 80, 50, 84); put('puddle', 3760, 1380, 50, 30, 84);

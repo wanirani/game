@@ -381,7 +381,7 @@ The three are saved only when they are not the default (a save of chapter 1 keep
 - **Marks.** Where a chapter-2 scene names `mark_…` it means a **spawn** of that area; a person's own id as the target of `moveActor` = back to the place the area gives him. A name the area does not have is passed over in silence.
 
 ### 15.3 Events
-- The rules' new events carry one plain object (PLAY_API 16) and reach the story as that object: `light lightCount lightClear blown stilled stilledHit stilledClear bossClamp bossBind bossUnbind noBell tie` → `play.<name>` with `match: { group: 'court' }`. The list is `P2_PLAY_EVENTS`; every other rule event keeps its array `[a, b, c, d]`. In a debug tool: `scene.bridge.event('light', { id, kind, group })`.
+- The rules' new events carry one plain object (PLAY_API 16) and reach the story as that object: `light lightCount lightClear blown stilled stilledHit stilledClear bossClamp bossBind bossUnbind noBell tie` → `play.<name>` with `match: { group: 'court' }`. The list is `P2_PLAY_EVENTS`; every other rule event keeps its array `[a, b, c, d]`. In a debug tool: `scene.sim.hooks.event('light', { id, kind, group })`.
 - **`card.closed { id }`**: the ending's card `id` was put away and he stays in the world. Once, after everything that was held back (15.4).
 - A lesson's **`until: 'play.light:mirror'`** = it closes when the event `play.light` arrives whose data has `kind: 'mirror'`; without the colon the event alone. With `until` a press alone does not close it; `['prompt', null]` still does.
 

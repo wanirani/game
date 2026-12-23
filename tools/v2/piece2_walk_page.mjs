@@ -33,8 +33,8 @@ await page.evaluate(() => {
     if (k === 'trigger') { const t = A.triggers.find((q) => q.id === a); if (!t) return `no trigger ${a} in ${A.id}`; S.put((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2); return 1; }
     if (k === 'talk') { const p = A.actors.find((q) => q.talk === a); if (p) S.put(p.x + 70, p.z + 30); s.emit('talk', { id: p?.id ?? null, talk: a }); return p ? 1 : `nobody with the talk key ${a}`; }
     if (k === 'fell') { let n = 0; for (const e of s.sim.enemies) if (e.group === a && !e.dead) { if (!e.active) { S.asleep = (S.asleep ?? 0) + 1; } n++; } if (!n) return `no group ${a}`; const as = S.asleep ?? 0; S.asleep = 0; for (let r = 0; r < 4; r++) for (const e of s.sim.enemies) if (e.group === a && !e.dead && e.state !== 'dead') { e.hp = 0; s.sim._kill(e); } return as === n ? `group ${a} was never woken` : 1; }
-    if (k === 'play') { const i = a.indexOf(':'); s.bridge.event(a.slice(0, i), JSON.parse(a.slice(i + 1))); return 1; }
-    if (k === 'emit') { const i = a.indexOf(':'), n = a.slice(0, i), d = JSON.parse(a.slice(i + 1)); if (n.startsWith('play.')) s.bridge.event(n.slice(5), d); else s.emit(n, d); return 1; }
+    if (k === 'play') { const i = a.indexOf(':'); s.sim.hooks.event(a.slice(0, i), JSON.parse(a.slice(i + 1))); return 1; }
+    if (k === 'emit') { const i = a.indexOf(':'), n = a.slice(0, i), d = JSON.parse(a.slice(i + 1)); if (n.startsWith('play.')) s.sim.hooks.event(n.slice(5), d); else s.emit(n, d); return 1; }
     if (k === 'save') { s.host.saveNow('leave'); return 1; } return 1;
   };
   S.st = () => { const s = sc(), h = s.sim?.hero, st = s.host.st.state; return { area: s.area?.id, sec: window.__v2.section, x: Math.round(h?.x ?? 0), z: Math.round(h?.z ?? 0), obj: s.host.objective, ev: (st.done ?? []).length, last: s.host.st.save().done.slice(-3).join(' '), warn: s.host.warnings.splice(0) }; };
@@ -57,7 +57,7 @@ if (argv.includes('--route')) {
     if (q.name === 'area.enter' || q.name === 'section.enter' && here[1] === q.d?.id && q.area === here[0]) continue;
     const n0 = await page.evaluate(() => window.__v2.scene.host.st.save().done.length); await page.evaluate(([n, d]) => window.__w.do('emit', n + ':' + JSON.stringify(d ?? {})), [q.name, q.d]); await settle(`${q.name}_${q.d?.id ?? q.d?.group ?? q.d?.event ?? q.d?.phase ?? ''}`);
     const s = await page.evaluate((n) => { const H = window.__v2.scene.host; return { d: H.st.save().done.slice(n), o: H.objective, w: H.warnings.splice(0), e: H.ended, c: window.__v2.scene.ch.card }; }, n0); if (s.d.length) console.log(`  ${q.name} ${JSON.stringify(q.d)} -> ${s.d.join(' ')} · 「${s.o}」`); for (const x of s.w) { bad++; console.log('  FAIL warning: ' + x); }
-    if (s.e || s.c) break;
+    if (s.e === 'r2' || s.c) break;
   }
   let c = null; for (let k = 0; k < 40 && !c?.card; k++) c = await page.evaluate(() => { for (let j = 0; j < 60; j++) { window.__game._pageHidden = true; window.__game.tick(1 / 60); } const s = window.__v2.scene; return { card: s.ch.card, id: s.ch.endId, t: s.ch.endT, modal: s.hud.modal ?? null, music: s.host.musicId, growth: s.host.growth(), held: s.host.held?.length ?? null }; });
   await page.evaluate(() => { for (let j = 0; j < 400; j++) { window.__game._pageHidden = true; window.__game.tick(1 / 60); } }); await pic('end_card'); console.log('  the end: ' + JSON.stringify(c)); if (!c?.card || c.id !== 'r2') { bad++; console.log('  FAIL no card of r2'); }
