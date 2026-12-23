@@ -11,3 +11,4 @@
 - 21:50 hill: the slit at the corner of the earth bank (bare grey masonry behind the candles) closed with earth, turf and stones: props12 bankbrow option corner.
 - 21:54 rest: the arched niche is a round hollow of stone courses (props12 nichehollow), it was a dark sheet with a fold.
 - 21:55 hall 1697: the bare end wall was grey-green beside warm plaster, now the same warm plaster.
+- 22:01 world_validate and chapter_reach once more after the last edits: ALL OK rc 0, both. Walking the whole convent again in both nights.

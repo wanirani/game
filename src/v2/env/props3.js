@@ -252,7 +252,7 @@ Object.assign(PROPS, {
     for (let i = 0; i < N; i++) for (const [k0, f0, k1, f1, kk] of [[0.86, 0, 0.62, 0.42, 0.78], [0.62, 0.42, 0.26, 0.66, 0.95]]) { const a = (i + 0.5) * 2 * Math.PI / N; if (Math.sin(a) > 0.6) continue; G.quad4('bone', pt(i + 1, k0, f0), pt(i, k0, f0), pt(i, k1, f1), pt(i + 1, k1, f1), [Math.cos(a) * 0.6, 0.76, Math.sin(a) * 0.5], { ...ST, k: kk * 1.05 }); }
     { const c = []; for (let i = 0; i < N; i++) c.push(pt(i, 0.26, 0.66)); G.poly('bone', c, [0, 1, 0], { ...ST, k: 1.05 }); }
     const big = h >= 48, deep = (py) => 0.62 + 0.42 * Math.min(1, (py - y) / (h * 0.62)), dim = (c, py) => { const f = deep(py) * 0.84; return [c[0] * f, c[1] * f * (0.94 + 0.06 * f), c[2] * f * (0.86 + 0.14 * f)]; };
-    const nb = big ? 10 : 7;
+    const nb = big ? 7 : 5;
     for (let i = 0; i < nb; i++) {   // thigh and arm bones, lying as they fell: most of them on the side one sees, some over the edge of the heap
       const a = -Math.PI * (0.02 + 0.96 * ((i * 0.618 + 0.1) % 1)), rr = r * (0.16 + 0.6 * Math.sqrt((i + 0.5) / nb)), bx = x + Math.cos(a) * rr, bz = z + Math.sin(a) * rr * dz, d = a + 1.57 + (hash(i + 4, sd) - 0.5) * 1.3, l = (9 + 5 * hash(i, 7 + sd)) * q, ex = Math.cos(d) * l, ez = Math.sin(d) * l * 0.75, b0 = up(bx - ex, bz - ez) + 1.4, b1 = up(bx + ex, bz + ez) + 1.6 + 1.6 * hash(i, 2);
       longbone(G, [bx - ex, b0, bz - ez], [bx + ex, b1, bz + ez], (1.7 + 0.5 * hash(i, 5)) * q, dim(BONES[i % 3], (b0 + b1) / 2));

@@ -77,8 +77,8 @@ export function belltower(era = 'now', flags = {}) {
     { t: 'deco', mesh: 'beam', x: -12, y: TOP + 300, z: ZT + 300, len: W + 24, r: 13, tint: OAK }, { t: 'deco', mesh: 'beam', x: 268, y: TOP + 296, z: ZT + 226, len: 80, r: 7, dz: true, tint: OAK },
     ...[13, W - 13].map((x) => ({ t: 'deco', mesh: 'stoneblock', x, y: TOP + 258, z: ZT + 300, w: 26, d: 40, h: 29 })));   // the top beam and the short arm the rope runs over
   // MEND2: what one sees over the battlements from the highest place of the story: the wooded hills round Eshville under the red night, a few lit windows far below (it was flat black)
-  add('far', { t: 'deco', mesh: 'ridge', x: -6500, z: 7600, x1: 7300, z1: 7600, y: 0, h: 720, amp: 0.13, seg: 420, depth: 900, mat: 'white', tint: [0.2, 0.07, 0.09], k: 1, seed: 5, fog: 0.55 },
-    { t: 'deco', mesh: 'ridge', x: -4200, z: 3500, x1: 5000, z1: 3300, y: 0, h: 800, amp: 0.06, seg: 230, depth: 420, mat: 'white', tint: [0.085, 0.055, 0.075], k: 1, seed: 2, fog: 0.4 },
+  add('far', { t: 'deco', mesh: 'ridge', x: -6500, z: 7600, x1: 7300, z1: 7600, y: 0, h: 720, amp: 0.13, seg: 420, depth: 900, mat: 'white', tint: [0.34, 0.12, 0.15], k: 1, seed: 5, fog: 0.55 },
+    { t: 'deco', mesh: 'ridge', x: -4200, z: 3500, x1: 5000, z1: 3300, y: 0, h: 800, amp: 0.06, seg: 230, depth: 420, mat: 'white', tint: [0.15, 0.09, 0.125], k: 1, seed: 2, fog: 0.4 },
     { t: 'deco', mesh: 'treeline', x: -3900, z: 3700, x1: 4700, z1: 3500, y: 720, n: 64, h: 150, hv: 0.5, wob: 130, kind: 'fir', detail: false, mat: 'white', tint: [0.045, 0.03, 0.045], seed: 4 },
     ...[[-760, 752, 0], [-560, 742, 1], [160, 748, 2], [330, 760, 3], [980, 746, 4], [1500, 756, 5], [2050, 750, 6], [-1500, 750, 7]].map(([x, y, i]) => ({ t: 'deco', mesh: 'farhouse', x, y, z: 3290 + (i % 3) * 30, w: 84, d: 60, h: 44, rh: 34, mat: 'white', tint: [0.07, 0.055, 0.07], roofTint: [0.05, 0.04, 0.055], lit: 1, seed: i + 3 })));
   anchors.push({ id: 'brazier_l', kind: 'fire', x: 70, y: TOP + 96, z: ZT + 324, size: 0.5, light: true }, { id: 'brazier_r', kind: 'fire', x: 650, y: TOP + 96, z: ZT + 324, size: 0.5, light: true },

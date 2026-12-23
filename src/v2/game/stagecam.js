@@ -31,6 +31,7 @@ const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['talk1', 'talk2'], lotte: ['talk1', 'talk2'], sera: ['talk2', 'talk1'], hadwin: ['talk2'], hadwin1: ['talk2', 'talk1'], edmund: ['talk2', 'talk1'], rook: ['talk1', 'talk2'], keeper: ['talk2'], kael: ['talk1'],
   agnes: ['talk1', 'talk2'], nun: ['talk1', 'talk2'], sister_ward: ['talk2', 'talk1'], nun_young: ['talk2', 'talk1'], camilla: ['idle'], sera2: ['talk1', 'talk3'] };   // PIECE 2 (CAST): each has her own talk1 / talk2 in char3d/clips2.js: Agnes sets things straight, the youngest holds the knot, Camilla does not move
 const FAR_A = [62, 44, 80, 98, 26, 116, 134], FAR_K = [1.7, 1.95, 2.25, 1.45], FAR_UP = [22, 60, 96], NEAR_K = [1, 0.86, 1.2, 1.45], NEAR_UP = [3, 22];
+const SIDE2 = [72, 60, 86, 100, 46], SIDE1 = [72, 60, 86, 100, 46, 114, 130, 146];   // (alone and looking north, away from every camera: over his shoulder, at what he looks at)
 const LOOKS = 22, LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
 
 class Body {   // one who takes part: the hero, a person, the queen
@@ -503,7 +504,7 @@ export class StageCam {
         tryIt(ex, S.hy + (L.hy - S.hy) * 0.4 + 9, ez, S.x, S.hy, S.z, right ? 0.4 : 0.6, hv + 0.03, Math.abs(th - 30) + Math.abs(add - 104) * 0.4 + side(ex, ez, S.x, S.z));
       }
     } else {
-      const f = L ? Math.atan2(L.z - S.z, L.x - S.x) : Math.atan2(S.a3.dz, S.a3.dx), far = kind === 'far', sidev = kind === 'side', A = far ? FAR_A : sidev ? [72, 60, 86, 100, 46] : kind === 'near' ? [44, 58, 30, 72, 88] : [36, 48, 62, 26, 76, 90], big = child ? 0.9 : 1;
+      const f = L ? Math.atan2(L.z - S.z, L.x - S.x) : Math.atan2(S.a3.dz, S.a3.dx), far = kind === 'far', sidev = kind === 'side', A = far ? FAR_A : sidev ? (L === null ? SIDE1 : SIDE2) : kind === 'near' ? [44, 58, 30, 72, 88] : [36, 48, 62, 26, 76, 90], big = child ? 0.9 : 1;
       const D0 = (sidev ? 178 : kind === 'near' ? 142 : 168) * big * (F / 970) * (725 / Vh) ** 0.35;
       for (const sg of [1, -1]) for (const th of A) for (const k of far ? FAR_K : NEAR_K) for (const up of far ? FAR_UP : NEAR_UP) {
         const an = f + sg * th * D2R, D = D0 * k, ex = S.x + Math.cos(an) * D, ez = S.z + Math.sin(an) * D;

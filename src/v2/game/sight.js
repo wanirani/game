@@ -38,7 +38,7 @@ export class Sight {
   /** the picture from (e = eye x y z, direction x y z) with nothing nearer than `near`; A, B = the bodies ({ x, y, z, hy }); top = where the dialogue box begins (share of the height) */
   look(e, F, Vw, Vh, top, A, B, near = 60) {
     const t0 = performance.now(), D = this.D, K = this.K, T = this.T, P = this.P, h = Math.min(H, Math.round(W * Vh / Vw)), ex = e[0], ey = e[1], ez = e[2], fx = e[3], fy = e[4], fz = e[5], l = Math.sqrt(fx * fx + fz * fz) || 1;
-    const rx = fz / l, rz = -fx / l, ux = -fx * fy / l, uy = l, uz = -fz * fy / l, kx = F / Vw * W, ky = F / Vh * h, cx = W / 2, cy = h / 2; this.rows = h; D.fill(1e9); K.fill(0);
+    const rx = fz / l, rz = -fx / l, ux = -fx * fy / l, uy = l, uz = -fz * fy / l, kx = F / Vw * W, ky = F / Vh * h, cx = W / 2, cy = h / 2; this.rows = h; D.fill(1e-9); K.fill(0);   // (D: one over the depth)
     const wa = A ? (A.x - ex) * fx + (A.hy - 20 - ey) * fy + (A.z - ez) * fz : 0, wb = B ? (B.x - ex) * fx + (B.hy - 20 - ey) * fy + (B.z - ez) * fz : 0, deep = Math.max(wa, wb);
     for (let i = 0; i < this.n; i++) {
       const k = i * 9; let lo = 0, w = 0;
@@ -50,9 +50,12 @@ export class Sight {
         const ia = 1 / V[2], ib = 1 / V[q * 3 + 2], ic = 1 / V[q * 3 + 5], x0 = cx + V[0] * ia * kx, y0 = cy - V[1] * ia * ky, x1 = cx + V[q * 3] * ib * kx, y1 = cy - V[q * 3 + 1] * ib * ky, x2 = cx + V[q * 3 + 3] * ic * kx, y2 = cy - V[q * 3 + 4] * ic * ky;
         const ar = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0); if (ar > -1e-4) continue;   // (seen from behind: the renderer does not draw it either)
         const a0 = Math.max(0, Math.ceil(Math.min(x0, x1, x2) - 0.5)), a1 = Math.min(W - 1, Math.floor(Math.max(x0, x1, x2) - 0.5)), b0 = Math.max(0, Math.ceil(Math.min(y0, y1, y2) - 0.5)), b1 = Math.min(h - 1, Math.floor(Math.max(y0, y1, y2) - 0.5));
-        for (let y = b0; y <= b1; y++) for (let x = a0; x <= a1; x++) {
-          const px = x + 0.5, py = y + 0.5, u = ((x1 - px) * (y2 - py) - (x2 - px) * (y1 - py)) / ar, v = ((x2 - px) * (y0 - py) - (x0 - px) * (y2 - py)) / ar, s = 1 - u - v; if (u < 0 || v < 0 || s < 0) continue;
-          const d = 1 / (u * ia + v * ib + s * ic), o = y * W + x; if (d < D[o]) { D[o] = d; K[o] = this.F[i]; }
+        if (a1 < a0 || b1 < b0) continue;
+        const g = this.F[i], ux1 = (y1 - y2) / ar, vx1 = (y2 - y0) / ar, uy1 = (x2 - x1) / ar, vy1 = (x0 - x2) / ar, px = a0 + 0.5, py = b0 + 0.5, dq = ux1 * (ia - ic) + vx1 * (ib - ic);
+        let u0 = ((x1 - px) * (y2 - py) - (x2 - px) * (y1 - py)) / ar, v0 = ((x2 - px) * (y0 - py) - (x0 - px) * (y2 - py)) / ar;
+        for (let y = b0; y <= b1; y++, u0 += uy1, v0 += vy1) {
+          let u = u0, v = v0, d = ic + u0 * (ia - ic) + v0 * (ib - ic), o = y * W + a0;
+          for (let x = a0; x <= a1; x++, o++, u += ux1, v += vx1, d += dq) if (u >= 0 && v >= 0 && u + v <= 1 && d > D[o]) { D[o] = d; K[o] = g; }
         }
       }
     }
@@ -64,12 +67,12 @@ export class Sight {
       for (let p = 0; p < 4; p++) {
         const hi = p === 0 ? q.hy + 10 : q.hy - 14 - tall * (p === 1 ? 0 : p === 2 ? 0.36 : 0.57), lo = p === 0 ? q.hy - 14 : q.hy - 14 - tall * (p === 1 ? 0.36 : p === 2 ? 0.57 : 0.98), hw = (p === 0 ? 10 : p === 1 ? 17 : 14) / wq * kx;
         const r0 = Math.max(y0, Math.round(at(hi))), r1 = Math.min(yb, Math.round(at(lo))), c0 = Math.max(0, Math.round(sx - hw)), c1 = Math.min(W, Math.round(sx + hw)); let n = 0, c = 0;
-        for (let y = r0; y < r1; y++) for (let x = c0; x < c1; x++) { n++; const d = D[y * W + x]; if (d < lim) { c++; if (d > far) far = d; } }
+        for (let y = r0; y < r1; y++) for (let x = c0; x < c1; x++) { n++; const d = 1 / D[y * W + x]; if (d < lim) { c++; if (d > far) far = d; } }
         (p === 0 ? this.head : p === 1 ? this.chest : p === 2 ? this.hips : this.legs)[b] = n ? c / n : 0;
       }
     }
     let n = 0, c = 0, s = 0; const nearer = (B ? Math.min(wa, wb) : wa) * 0.8;
-    for (let y = y0; y < ys; y++) for (let x = 0; x < W; x++) { const o = y * W + x, d = D[o]; if (K[o] === 1) { if (d < fl) fl = d; continue; } if (y >= yb) continue; if (d < nearer) c++; if (near > 61 && d < near + 9) s++; }
+    for (let y = y0; y < ys; y++) for (let x = 0; x < W; x++) { const o = y * W + x, d = 1 / D[o]; if (K[o] === 1) { if (d < fl) fl = d; continue; } if (y >= yb) continue; if (d < nearer) c++; if (near > 61 && d < near + 9) s++; }
     n = (yb - y0) * W; this.clut = c / n; this.cut = s / n; this.far = far; this.floor = fl; this.looks++; this.ms += performance.now() - t0;
   }
 }

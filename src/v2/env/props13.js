@@ -71,7 +71,7 @@ Object.assign(PROPS, {
     // what is sold. From left to right: apples, loaves, cheeses, turnips, a pumpkin; a jug behind
     const T = yT + 0.5, bx = x0 + 19, bz = z - 6;
     G.lathe('straw', bx, bz, [[9.4, T], [11.6, T + 4], [12.8, T + 8.6], [13.4, T + 9]], 12, { flat: true, vary: 0.3, tint: [0.62, 0.5, 0.36], shade: (px, py) => 0.62 + 0.42 * ((py - T) / 9) }); G.lathe('straw', bx, bz, [[13.9, T + 7.6], [13.9, T + 9.8]], 12, { flat: true, vary: 0.2, tint: [0.72, 0.58, 0.42] });
-    for (let i = 0; i < 9; i++) { const a = i * 2.4 + sd, r = i < 6 ? 8.2 : 3.2, c = [[0.52, 0.12, 0.09], [0.6, 0.22, 0.1], [0.5, 0.46, 0.18]][(H(i, 30) * 2.6) | 0]; ball(G, bx + Math.cos(a) * r, T + 10 + (i < 6 ? 0 : 3.6), bz + Math.sin(a) * r, 3.7 + 0.5 * H(i, 31), c); }
+    for (let i = 0; i < 8; i++) { const a = i * 2.4 + sd, r = i < 6 ? 8.2 : 3.2, c = [[0.52, 0.12, 0.09], [0.6, 0.22, 0.1], [0.5, 0.46, 0.18]][(H(i, 30) * 2.6) | 0]; ball(G, bx + Math.cos(a) * r, T + 10 + (i < 6 ? 0 : 3.6), bz + Math.sin(a) * r, 3.7 + 0.5 * H(i, 31), c); }
     for (const [dx, dz, dy, r, k] of [[-7, 5, 0, 8.6, 0.94], [6.5, -5, 0, 8.2, 1.06], [0, 1, 6.6, 7.8, 1]]) { const lx = x - 19 + dx, lz = z - 2 + dz, ly = T + dy; G.lathe('white', lx, lz, [[r * 0.8, ly], [r, ly + 3], [r * 0.74, ly + 6.4], [0, ly + 8.2]], 12, { sq: 0.7, tint: [0.6, 0.36, 0.18], vary: 0, k, shade: (px, py, pz) => (0.5 + 0.66 * (py - ly) / 8) * (0.88 + 0.26 * vnoise(px / 2.8, pz / 2.8)) }); G.quad4('white', [lx - r * 0.42, ly + 7, lz - r * 0.2], [lx - r * 0.3, ly + 6.9, lz - r * 0.3], [lx + r * 0.42, ly + 7, lz - r * 0.04], [lx + r * 0.3, ly + 7.3, lz + r * 0.06], UP, { tint: [0.84, 0.7, 0.5], vary: 0, keep: true }); }
     for (const [dx, dz, dy, r, k] of [[0, 4, 0, 9, 1], [2, 2, 5.6, 8, 1.06]]) { const lx = x + 11 + dx, lz = z + dz, ly = T + dy; G.lathe('white', lx, lz, [[r, ly], [r + 0.7, ly + 2.8], [r, ly + 5.4]], 12, { tint: [0.68, 0.5, 0.22], capTint: [0.76, 0.6, 0.32], cap: true, vary: 0, k, shade: (px, py) => 0.7 + 0.34 * (py - ly) / 5.4 }); }
     { const c = [x + 13, T, z - 12], A = [c[0] - 6, c[1], c[2] - 1], B2 = [c[0] + 6.5, c[1], c[2] - 2.5], C = [c[0] + 1, c[1], c[2] + 7], u = (p) => [p[0], p[1] + 5, p[2]], o2 = { vary: 0, keep: true }; G.quad4('white', A, B2, u(B2), u(A), norm([-0.12, 0, -1]), { ...o2, tint: [0.84, 0.72, 0.44] }); G.tri('white', u(A), u(B2), u(C), UP, { ...o2, tint: [0.86, 0.74, 0.46] }); G.quad4('white', B2, C, u(C), u(B2), norm([1, 0, 0.5]), { ...o2, tint: [0.68, 0.5, 0.22] }); }   // the piece that was cut
@@ -84,7 +84,7 @@ Object.assign(PROPS, {
       G.tube('white', [px, T + r * 1.1, pz], [px + 2.4, T + r * 1.6, pz - 1], 1.7, 1.1, 5, { keep: true, tint: [0.4, 0.38, 0.22], vary: 0 }); }
     G.lathe('white', x + 27, z + 16, [[4.8, T], [7.6, T + 7], [3.9, T + 15], [4.8, T + 20]], 10, { tint: [0.5, 0.32, 0.24], vary: 0, shade: (px, py) => 0.7 + 0.36 * (py - T) / 20 });
     // under the roof: a string of onions, two bundles of herbs
-    { const hx = x0 + 15, hz = zf + 1, top = E - 4; for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1; ball(G, hx + s * 2.3, top - 5 - i * 4.1, hz - 1.6 + s * 0.4, 3.1, i % 3 ? [0.62, 0.38, 0.2] : [0.48, 0.18, 0.22], true); } G.quad('white', [hx - 0.5, top - 4, hz - 1.6], [1, 0, 0], [0, 5, 0], FWD, { tint: [0.6, 0.5, 0.34], vary: 0 }); }
+    { const hx = x0 + 15, hz = zf + 1, top = E - 4; for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1; ball(G, hx + s * 2.3, top - 5 - i * 4.1, hz - 1.6 + s * 0.4, 3.1, i % 3 ? [0.62, 0.38, 0.2] : [0.48, 0.18, 0.22]); } G.quad('white', [hx - 0.5, top - 4, hz - 1.6], [1, 0, 0], [0, 5, 0], FWD, { tint: [0.6, 0.5, 0.34], vary: 0 }); }
     for (const [u, c] of [[0.6, [0.36, 0.42, 0.24]], [0.78, [0.5, 0.42, 0.44]]]) { const hx = mix(x0, x1, u), hz = zf, top = E - 4.4; for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.24, L = 15 + 4 * H(i, u * 9), ex = hx + Math.sin(a) * L; G.quad4('white', [ex - 1.5, top - L * 0.92, hz - 1 - (i % 2)], [ex + 1.5, top - L, hz - 1 - (i % 2)], [hx + 1, top, hz - 0.6], [hx - 1, top, hz - 0.6], FWD, { tint: c.map((v) => v * (0.8 + 0.4 * H(i, 3))), vary: 0, keep: true }); } }
     (G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] })).shadows.push({ x, y, z: z - 4, rx: w * 0.64, rz: 44, a: 0.55 });
   },
@@ -117,7 +117,6 @@ Object.assign(PROPS, {
       const w = 0.2 * (H(i, c) - 0.5), a = (i + c * 0.5 + w * 0.5) / m * TAU + 0.022, b = (i + 1 + c * 0.5 + 0.2 * (H(i + 1 < m ? i + 1 : 0, c) - 0.5) * 0.5) / m * TAU - 0.022, am = (a + b) / 2; if (Math.sin(am) > 0.56) continue;
       const r = 37 + 1.7 * H(i, c + 3) + (2 - c) * 0.7, y0 = y + c * 12.2 + 0.7, y1 = y0 + 11.1 - 0.5 * H(i, c + 9), k = 0.82 + 0.36 * H(i, c + 6), ao = c === 0 ? 0.6 : 0.84, wet = c === 0 && H(i, 14) > 0.4 ? [0.72, 0.86, 0.6] : H(i, c + 17) > 0.8 ? [0.86, 0.92, 0.74] : [1, 0.98, 0.96];
       G.quad4('stone', A(r, b, y0), A(r, a, y0), A(r - 0.7, a, y1), A(r - 0.7, b, y1), out(am), { ...S, k, tint: [0.98 * wet[0], 0.96 * wet[1], 1.0 * wet[2]], ns: [out(b), out(a), norm([out(a)[0], 0.5, out(a)[2]]), norm([out(b)[0], 0.5, out(b)[2]])], uo: H(i, c + 20), vo: H(c, i + 5), mul: [K(ao), K(ao), K(1.12), K(1.12)] });
-      G.quad4('stone', A(r - 0.7, b, y1), A(r - 0.7, a, y1), A(35.4, a, y1), A(35.4, b, y1), UP, { ...S, k: k * 0.95, tint: [0.98 * wet[0], 0.96 * wet[1], 1.0 * wet[2]] });
     }
     // the inside: what is seen of its far wall, then the water with one gleam
     for (let i = 0; i < 9; i++) for (let c = 0; c < 2; c++) { const a = (0.02 + i * 0.107 + (c ? 0.05 : 0)) * Math.PI, b = Math.min(Math.PI, a + 0.1 * Math.PI), am = (a + b) / 2, t = c ? 0.42 : 0.16, u = c ? 0.86 : 0.4; G.quad4('stone', A(27.6, a, y + 13 + c * 12.4), A(27.6, b, y + 13 + c * 12.4), A(27.6, b, y + 24.8 + c * 12.4), A(27.6, a, y + 24.8 + c * 12.4), out(am).map((v) => -v), { ...S, k: 0.8 + 0.3 * H(i, c + 30), tint: [0.8, 0.86, 0.8], mul: [K(t), K(t), K(u), K(u)] }); }
@@ -136,7 +135,7 @@ Object.assign(PROPS, {
       G.box('trimstone', x + s * px - 6.4, y, z - 6.4, x + s * px + 6.4, y + 7.5, z + 6.4, { faces: 'FLRT', k: 0.82, vary: 0.1 }); G.shade = (a, b) => 0.62 + 0.38 * Math.min(1, (b - y - 6) / 34); stick(G, [x + s * px, y + 7, z], [x + s * (px - 0.8), E + 9, z], 4.1, 4.1, { ...W, k: 0.96 + 0.1 * s }); G.shade = null;
       stick(G, [x + s * (px - 1), E - 17, z - 1], [x + s * (px - 14), E + 1.5, z - 1], 2.2, 2.2, { ...W, k: 0.86 }); stick(G, [x + s * (px - 0.5), E - 1, z], [x + s * (px - 0.5), E + 1, zf + 4], 2.6, 2.4, { ...W, k: 0.8 });
     }
-    stick(G, [x - 57, E - 0.6, zf + 3], [x + 57, E - 0.6, zf + 3], 2.4, 2.4, { ...W, k: 0.92 });
+    stick(G, [x - 53, E - 0.6, zf + 3], [x + 53, E - 0.6, zf + 3], 2.4, 2.4, { ...W, k: 0.92 });
     // the windlass: barrel, five turns of rope, iron pins, the crank with its worn handle
     const yw = y + 73, M = { tint: [0.5, 0.52, 0.58], vary: 0 };
     tubeN(G, 'wood', [x - px + 4, yw, z], [x + px - 4, yw, z], 4.9, 4.9, 8, { ...W, k: 1.05 }); for (let i = 0; i < 5; i++) tubeN(G, 'white', [x - 13.6 + i * 3.1, yw, z], [x - 10.8 + i * 3.1, yw, z], 6.2, 6.2, 7, { tint: i % 2 ? [0.6, 0.5, 0.34] : [0.72, 0.61, 0.43], vary: 0 });
@@ -147,16 +146,16 @@ Object.assign(PROPS, {
       for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, b = (i + 1) / 9 * TAU; if (Math.sin((a + b) / 2) < -0.1) continue; const Q = (r, t, yy) => [bx + Math.cos(t) * r, yy, bz + Math.sin(t) * r]; G.quad4('wood', Q(6.6, a, b1 - 2), Q(6.6, b, b1 - 2), Q(7.2, b, b1), Q(7.2, a, b1), [-Math.cos((a + b) / 2), 0.3, -Math.sin((a + b) / 2)], { ...W, k: 0.7, keep: true }); }
       for (const s of [-1, 1]) stick(G, [bx + s * 7, b1 - 0.5, bz], [bx + s * 0.6, b1 + 8.6, bz], 0.65, 0.65, { tint: [0.4, 0.42, 0.48], vary: 0 }); }
     // the roof: five rows of split shingles, each its own piece; bargeboards, the ridge; under it a dark face for low cameras
-    const hw = 58, zr = z - 1.5, rows = 5, slope = (t) => [mix(E - 2.2, B - 1, t), mix(zf - 5.5, zr, t)], N = norm([0, zr - zf + 5.5, -(B - E + 1.2)]);
+    const hw = 54, zr = z - 1.5, rows = 5, slope = (t) => [mix(E - 2.2, B - 1, t), mix(zf - 5.5, zr, t)], N = norm([0, zr - zf + 5.5, -(B - E + 1.2)]);
     G.quad4('darkwood', [x - hw + 3, E - 4, zf - 4], [x + hw - 3, E - 4, zf - 4], [x + hw - 3, B - 3, zr], [x - hw + 3, B - 3, zr], N, { k: 0.4, vary: 0, keep: true }); G.quad4('darkwood', [x + hw - 3, E - 4, z + 27], [x - hw + 3, E - 4, z + 27], [x - hw + 3, B - 3, zr], [x + hw - 3, B - 3, zr], norm([0, 0.6, 0.8]), { k: 0.6, vary: 0, keep: true });
     for (let r = rows - 1; r >= 0; r--) { let u = -hw - 2 * H(r, 50); const t0 = r / rows - 0.012, t1 = (r + 1) / rows + 0.045; for (let i = 0; u < hw - 3; i++) {
-      const w = 9.4 + 6.2 * H(i, r + 51), u1 = Math.min(hw + 1.5 * H(r, 52), u + w), j = 0.045 * (H(i, r + 57) - 0.5), a = slope(Math.max(-0.03, t0 + j)), b = slope(Math.min(1, t1)), l = 1.9 + 0.8 * H(i, r + 63), g = H(i, r + 69), moss = g > 0.76 ? [0.62, 0.78, 0.46] : g < 0.14 ? [0.78, 0.7, 0.62] : [0.96, 0.92, 0.9], k = 0.8 + 0.42 * H(i, r + 75), T = { tint: [0.92 * moss[0], 0.84 * moss[1], 0.78 * moss[2]], vary: 0, k, keep: true };
+      const w = 9.4 + 6.2 * H(i, r + 51), u1 = Math.min(hw + 1.5 * H(r, 52), u + w), j = 0.045 * (H(i, r + 57) - 0.5), a = slope(Math.max(-0.03, t0 + j)), b = slope(Math.min(1, t1)), l = 1.9 + 0.8 * H(i, r + 63), g = H(i, r + 69), moss = g > 0.84 ? [0.8, 0.86, 0.62] : g < 0.2 ? [0.76, 0.7, 0.66] : [0.98, 0.93, 0.9], low = g > 0.6 && r < 3 ? [0.86, 1.06, 0.7] : K(1.12), k = 0.8 + 0.42 * H(i, r + 75), T = { tint: [0.92 * moss[0], 0.84 * moss[1], 0.78 * moss[2]], vary: 0, k, keep: true };
       const p = [x + u + 0.35, a[0] + l * N[1], a[1] + l * N[2]], c = [x + u1 - 0.35, a[0] + (l + 0.5 * (g - 0.5)) * N[1], a[1] + l * N[2]], d = [x + u1 - 0.35, b[0] + 0.3, b[1]], e = [x + u + 0.35, b[0] + 0.3, b[1]];
-      G.quad4('wood', p, c, d, e, N, { ...T, ua: norm(sub(e, p)), va: [1, 0, 0], uo: H(i, r + 81), vo: H(i, r + 87), mul: [K(1.12), K(1.12), K(0.6), K(0.6)] }); G.quad4('wood', [p[0], p[1] - 2.1, p[2] + 0.5], [c[0], c[1] - 2.1, c[2] + 0.5], c, p, norm([0, -0.2, -1]), { ...T, k: k * 0.5 }); u = u1; } }
+      G.quad4('wood', p, c, d, e, N, { ...T, ua: norm(sub(e, p)), va: [1, 0, 0], uo: H(i, r + 81), vo: H(i, r + 87), mul: [low, low, K(0.6), K(0.6)] }); G.quad4('wood', [p[0], p[1] - 2.1, p[2] + 0.5], [c[0], c[1] - 2.1, c[2] + 0.5], c, p, norm([0, -0.2, -1]), { ...T, k: k * 0.5 }); u = u1; } }
     for (const s of [-1, 1]) { const a = slope(-0.06), b = slope(1); stick(G, [x + s * hw, a[0] + 0.6, a[1]], [x + s * hw, b[0] + 2, b[1]], 1.7, 2.6, { ...W, k: 1.0 }); G.tri('darkwood', [x + s * (hw - 2), E - 4, zf - 3], [x + s * (hw - 2), E - 4, z + 25], [x + s * (hw - 2), B - 3, zr], [s, 0, 0], { k: 0.8, keep: true }); }
     stick(G, [x - hw - 3, B + 0.6, zr], [x + hw + 3, B + 0.2, zr], 2.6, 2.4, { ...W, k: 1.12 });
     // the stone people stand on, and grass where no foot goes
-    G.box('trimstone', x - 19, y, z - 44, x + 15, y + 3.4, z - 31, { faces: 'FLRT', k: 0.8, vary: 0.2 });
+    G.box('trimstone', x - 19, y, z - 44, x + 15, y + 3.4, z - 31, { faces: 'FLRT', k: 0.98, vary: 0.2 });
     for (let i = 0; i < 9; i++) { const a = (1.03 + 0.94 * H(i, 92)) * Math.PI; if (Math.abs(Math.cos(a)) < 0.45) continue; const g = A(40 + 2 * H(i, 93), a, y), s = (H(i, 94) - 0.5) * 5, L = 5 + 5 * H(i, 95); G.tri('white', [g[0] - 1.1, y, g[2]], [g[0] + 1.1, y, g[2]], [g[0] + s, y + L, g[2] - 2], [0, 0.5, -0.86], { tint: [0.24, 0.3, 0.13], vary: 0, keep: true, k: 0.8 + 0.5 * H(i, 96) }); }
     (G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] })).shadows.push({ x, y, z, rx: 62, rz: 45, a: 0.6 });
   },
@@ -166,7 +165,7 @@ Object.assign(PROPS, {
    * three sacks tied with cord, a basket of turnips, straw. { h (default 104, the size of all), seed }. About 640 triangles.
    */
   cart(G, x, y, z, o = {}) {
-    const f = (o.h ?? 104) / 104, sd = o.seed ?? Math.round(x) % 83, H = (i, j = 0) => hash(sd + i * 1.7, j * 2.9 + 4), K = (v) => [v, v, v], R = 28 * f, ax = x - 22 * f, ay = y + R, th = -0.115, cs = Math.cos(th), sn = Math.sin(th);
+    const f = (o.h ?? 104) / 104, sd = o.seed ?? Math.round(x) % 83, H = (i, j = 0) => hash(sd + i * 1.7, j * 2.9 + 4), K = (v) => [v, v, v], R = 28 * f, ax = x - 22 * f, ay = y + R + 1.4, th = -0.115, cs = Math.cos(th), sn = Math.sin(th);
     const P = (px, py, pz) => { const a = px * f + (x - ax), b = py * f - R; return [ax + a * cs - b * sn, ay + a * sn + b * cs, z + pz * f]; }, V = (a, b, c) => [a * cs - b * sn, a * sn + b * cs, c], W = { tint: [0.92, 0.75, 0.58], vary: 0.2 }, D = { tint: [0.72, 0.57, 0.45], vary: 0.2 };   // P: a place on the cart (origin: the ground under its middle), leaning
     const L0 = -64, L1 = 38, zf = -25, zb = 25, by = 37;
     // the bed: what is seen of its floor, the inner sides, then the boards of the near side between their stakes
@@ -180,7 +179,7 @@ Object.assign(PROPS, {
     tubeN(G, 'wood', [ax, ay, z - 30 * f], [ax, ay, z + 28 * f], 3 * f, 3 * f, 6, { ...D, k: 0.7 });
     // the wheels: felloes (front, tread, inner side), iron tyre, spokes that taper, the hub
     const wheel = (wz, near) => {
-      const n = near ? 18 : 12, r1 = R, r2 = R * 0.915, r3 = R * 0.79, w = 4.2 * f, a0 = 0.13, Q = (r, a, dz) => [ax + Math.cos(a) * r, ay + Math.sin(a) * r, wz + dz], o0 = { vary: 0.14, keep: true, tint: [0.88, 0.7, 0.54], k: near ? 1 : 0.5 }, iron = { vary: 0, keep: true, tint: [0.4, 0.41, 0.46], k: near ? 1 : 0.5 };
+      const n = near ? 20 : 10, r1 = R, r2 = R * 0.94, r3 = R * 0.79, w = 4.2 * f, a0 = 0.13, Q = (r, a, dz) => [ax + Math.cos(a) * r, ay + Math.sin(a) * r, wz + dz], o0 = { vary: 0.14, keep: true, tint: [0.88, 0.7, 0.54], k: near ? 1 : 0.5 }, iron = { vary: 0, keep: true, tint: [0.27, 0.26, 0.28], k: near ? 1 : 0.5 };
       for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.2832, b = a0 + (i + 1) / n * 6.2832, am = (a + b) / 2, lit = 0.86 + 0.2 * Math.sin(am), jo = near && i % 3 === 0 ? 0.62 : 1;
         G.quad4('wood', Q(r3, a, 0), Q(r2, a, 0), Q(r2, b, 0), Q(r3, b, 0), FWD, { ...o0, mul: [K(lit * jo), K(lit * jo), K(lit), K(lit)] }); if (near) G.quad4('white', Q(r2, a, 0), Q(r1, a, 0), Q(r1, b, 0), Q(r2, b, 0), FWD, { ...iron, k: 0.9 * lit });
         if (Math.sin(am) > 0.05) G.quad4('white', Q(r1, b, 0), Q(r1, a, 0), Q(r1, a, w), Q(r1, b, w), [Math.cos(am), Math.sin(am), 0], iron); else if (near && Math.sin(am) < -0.2) G.quad4('wood', Q(r3, a, 0), Q(r3, b, 0), Q(r3, b, w), Q(r3, a, w), [-Math.cos(am), -Math.sin(am), 0], { ...o0, k: 0.8 }); }
@@ -189,11 +188,11 @@ Object.assign(PROPS, {
     };
     wheel(z + 27 * f, false); wheel(z - 33 * f, true);
     // the load
-    const sack = (sx, sz, r, hh, tint, lean, i) => { const b = P(sx, by, sz), u = (t) => b[1] + hh * f * t, g = r * f, dx = (t) => lean * f * t * t; blob(G, 'cloth', b[0], b[2], [[g * 0.86, u(0)], [g * 1.04, u(0.22)], [g * 0.98, u(0.5)], [g * 0.62, u(0.76)], [g * 0.2, u(0.86)], [g * 0.36, u(1)]], 9, { tint, vary: 0.2, k: 0.98, fold: 0.07, sd: sd + i * 3 }, 0.86, dx, hh * f, b[1]); const n = P(sx, by, sz), yy = u(0.845); blob(G, 'white', n[0] + dx(0.85), n[2], [[g * 0.27, yy], [g * 0.27, yy + 1.6 * f]], 6, { tint: [0.42, 0.3, 0.18], vary: 0 }, 0.86); };
-    sack(-46, 6, 14.5, 38, [0.74, 0.65, 0.48], -3, 1); sack(-20, 9, 15.5, 41, [0.66, 0.58, 0.44], 2.5, 2); sack(-33, -9, 13.5, 32, [0.8, 0.71, 0.54], 1.5, 3);
+    const sack = (sx, sz, r, hh, tint, lean, i) => { const b = P(sx, by, sz), u = (t) => b[1] + hh * f * t, g = r * f, dx = (t) => lean * f * t * t; blob(G, 'cloth', b[0], b[2], [[g * 0.94, u(0)], [g * 1.1, u(0.24)], [g * 1.02, u(0.5)], [g * 0.66, u(0.74)], [g * 0.2, u(0.85)], [g * 0.4, u(1)]], 10, { tint, vary: 0.2, k: 0.98, fold: 0.1, sd: sd + i * 3 }, 0.86, dx, hh * f, b[1]); const n = P(sx, by, sz), yy = u(0.845); blob(G, 'white', n[0] + dx(0.85), n[2], [[g * 0.27, yy], [g * 0.27, yy + 1.6 * f]], 6, { tint: [0.42, 0.3, 0.18], vary: 0 }, 0.86); };
+    sack(-47, 5, 14.5, 32, [0.62, 0.54, 0.41], -5, 1); sack(-19, 8, 15.5, 35, [0.54, 0.47, 0.37], 4, 2); sack(-33, -9, 13.5, 27, [0.68, 0.6, 0.46], 2.5, 3);
     { const c = P(17, by, -1), g = 14 * f, t = c[1] + 13 * f; blob(G, 'straw', c[0], c[2], [[g * 0.8, c[1] - 2], [g, c[1] + 8 * f], [g * 1.08, t]], 10, { tint: [0.6, 0.48, 0.34], vary: 0.3 }, 0.9); blob(G, 'straw', c[0], c[2], [[g * 1.13, t - 2 * f], [g * 1.13, t + 1.2 * f]], 10, { tint: [0.74, 0.6, 0.42], vary: 0.2 }, 0.9);
-      for (let i = 0; i < 8; i++) { const a = i * 2.4 + sd, r = (i < 6 ? 8.6 : 2.6) * f; ball(G, c[0] + Math.cos(a) * r, t + (i < 6 ? 1.2 : 5) * f, c[2] + Math.sin(a) * r * 0.9, (4 + 0.7 * H(i, 31)) * f, [0.8, 0.74, 0.62], false, 0.86, [0.64, 0.4, 0.54]); } }
-    for (let i = 0; i < 12; i++) { const u = L0 + 6 + (L1 - L0 - 12) * H(i, 33), c = P(u, by + 17 + 3 * H(i, 34), zf + 2 + 6 * H(i, 35)), s = (H(i, 36) - 0.5) * 16 * f, L = (5 + 7 * H(i, 37)) * f; G.tri('straw', [c[0] - 1, c[1] - 3, c[2]], [c[0] + 1, c[1] - 3, c[2]], [c[0] + s, c[1] + L * (i % 3 ? 0.7 : -0.8), c[2] - 6 * f], [0, 0.4, -0.9], { tint: [0.88, 0.76, 0.5], vary: 0, keep: true }); }
+      for (let i = 0; i < 8; i++) { const a = i * 2.4 + sd, r = (i < 6 ? 8.6 : 2.6) * f; ball(G, c[0] + Math.cos(a) * r, t + (i < 6 ? 1.2 : 5) * f, c[2] + Math.sin(a) * r * 0.9, (4 + 0.7 * H(i, 31)) * f, [0.66, 0.6, 0.5], false, 0.86, [0.44, 0.3, 0.38]); } }
+    for (let i = 0; i < 12; i++) { const u = L0 + 16 + (L1 - L0 - 30) * H(i, 33), c = P(u, by + 20, zf - (i % 3 ? -3 : 3.4)), s = (H(i, 36) - 0.5) * 12 * f, L = (5 + 7 * H(i, 37)) * f; G.tri('straw', [c[0] - 1, c[1] - 3, c[2]], [c[0] + 1, c[1] - 3, c[2]], [c[0] + s, c[1] + L * (i % 3 ? 0.7 : -0.8), c[2] - 6 * f], [0, 0.4, -0.9], { tint: [0.72, 0.62, 0.42], vary: 0, keep: true }); }
     (G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] })).shadows.push({ x: x - 8 * f, y, z, rx: 78 * f, rz: 44 * f, a: 0.55 });
   },
 });
