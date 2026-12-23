@@ -539,6 +539,7 @@ trigBeat('corridor_east', '동쪽 복도', 'corridor.east', { budget: 6000 });
 add('m3', '거울 속의 하녀를 비춘다', async () => { const r = await light('m3', { d: 80 }); return { ok: r.ok && await has('ev4_maid_refused'), why: r.why }; });
 groupBeat('maids', '거울 하녀 셋', 'corridor_maids', { budget: 9000 });
 trigBeat('chapel', '예배당', 'chapel.enter', { budget: 6000 });
+spotBeat('chapel_rest', '예배당의 촛불', 'chapel_rest');   // (ROAD: he passes it at the door with a third of his health left - a person sits down)
 spotBeat('case_empty', '빈 유리함', 'reliquary');
 add('blown', '촛불이 꺼진다', async () => { const r = await light('c2', { till: 'ev4_blown' }); if (!(await has('ev4_blown'))) await play(600, { bot: true }); await settle(); return { ok: await has('ev4_blown'), why: 'ev4_blown did not run; ' + r.why }; });
 crossBeat('bell_chapel', '예배당의 종 → 1697', 'bell_chapel', 'convent_past', { budget: 5400 });
@@ -574,6 +575,7 @@ add('last_door', '거울 방의 문', async () => { const w = await walk(10290, 
 
 // ── the last door to the inn (ROAD, round 3): the bride with the story on, the anchor bell in both nights, home, the table
 add('bride_door', '신부의 방에 들어선다', async () => { const w = await walkTrig('bride.enter', { budget: 5400 }); await settle(6000); return { ok: await has('ev4_bride_intro'), why: 'ev4_bride_intro did not run; ' + (w.why ?? '') }; });
+if (process.env.FLEE) add('bride_flee', '방을 나가 본다 (따라오는가)', async () => { const L = []; for (const x of [9400, 8900]) { const w = await walk(x, 1000, { r: 80, budget: 1500 }); L.push([x, w.s?.x, JSON.stringify((await ev(() => { const b = window.__v2.scene.sim.enemies.find((e) => e.def?.boss && !e.dead); return b ? [Math.round(b.x), Math.round(b.z), b.state] : null; })))]); } note('he left the room: [aim, he, she] ' + JSON.stringify(L)); return { ok: true }; });
 add('bride', '엘제베트와 싸운다 (컷 판)', async () => {
   await ev(() => { window.__ca.bride = true; }); let s = await st(), used = 0, d0 = s.deaths, t0 = s.ticks, last = s.deaths, tTry = s.ticks, low = false; const LIMIT = 60000 * KB, tries = [], q0 = await ev(() => window.__ca.brideInfo()); note('she stands: ' + JSON.stringify(q0));
   const sent = (q) => q.flags.includes('elsebeth_sent');
@@ -618,7 +620,7 @@ try {
   const o = await open(); log(`opened: ${JSON.stringify(o)}${resume ? ' (continuing after beat ' + resume.beat + ' ' + resume.beatId + ')' : ' (clean save)'}`);
   if (o.err || !o.story || o.hud !== 'ui') throw new Error('the game did not open as 「본 게임」 with the story and the new interface: ' + JSON.stringify(o));
   ST.open = o;
-  if (resume) await settle(3000);
+  if (resume) { await settle(3000); const s = await st(); log(`resumed: ${s.area} ${s.x},${s.z},y${s.y} hp ${s.hp}/${s.hpMax} goal 「${s.obj}」 modal ${s.modal} enemies ${s.left}`); }
   for (const b of P) {
     if (ONLY ? !ONLY.includes(b.id) : (b.side || SKIP.includes(b.id) || (resume && b.n <= RB))) continue;
     BEAT = b.id; beatHelp = []; const t0 = Date.now(); let r;
