@@ -21,7 +21,7 @@ function slab(G, P, u0, u1, y0, y1, v0, v1, mat, t) {
 }
 /** one iron leaf of a shutter: hinge at P(0), lw wide, h high */
 function ironLeaf(G, P, y, lw, h, old, bar) {
-  const I = { tint: old ? [0.44, 0.31, 0.27] : [0.36, 0.37, 0.43], vary: old ? 0.4 : 0.12 }, S = { tint: old ? RUST : [0.5, 0.52, 0.6], vary: 0.14 };
+  const I = { tint: old ? [0.56, 0.38, 0.32] : [0.54, 0.55, 0.62], vary: old ? 0.4 : 0.12 }, S = { tint: old ? RUST : [0.5, 0.52, 0.6], vary: 0.14 };
   slab(G, P, 1, lw, y, y + h, -1.6, 1.6, 'metal', I); for (const u of [0.24, 0.62]) slab(G, P, lw * u, lw * u + 2, y + 4, y + h - 4, -2.6, -1.6, 'metal', { ...S, k: 0.7 });
   for (const f of [0.1, 0.5, 0.9]) { slab(G, P, 0, lw * 0.97, y + h * f - 3.4, y + h * f + 3.4, -3.8, -1.6, 'metal', S); for (let i = 0; i < 4; i++) { const u = lw * (0.12 + 0.25 * i); slab(G, P, u - 1.6, u + 1.6, y + h * f - 1.6, y + h * f + 1.6, -5, -3.8, 'metal', { ...S, k: 1.3 }); } }
   if (bar) slab(G, P, lw * 0.2, lw * 1.04, y + h * 0.42 - 4, y + h * 0.42 + 4, -8, -4.4, 'metal', { ...S, k: 1.1 });
@@ -37,14 +37,14 @@ const candleOn = (G, x, y, z, h, lit) => { G.lathe('white', x, z, [[2.6, y], [2.
 
 Object.assign(PROPS, {
   // ───────── walls ─────────
-  /** Whitewash fallen off in maps: n ragged islands of bare stone in a rectangle of a wall, with the lip of the lime round them. side 'F' (the wall looks at the camera, plane z), 'L' (looks west, plane x) or 'R'. { w, h, n, size, seed } (x, y = the rectangle's lower left corner) */
+  /** Whitewash fallen off in maps: n ragged islands of bare stone in a rectangle of a wall, with the lip of the lime round them. side 'F' (the wall looks at the camera, plane z), 'L' (looks west, plane x) or 'R'. { w, h, n, size, seed, off: [[u0, u1], ...] (no island there: windows, mirrors) } (x, y = the rectangle's lower left corner) */
   whitefall(G, x, y, z, o = {}) {
     const w = o.w ?? 300, h = o.h ?? 180, n = o.n ?? 4, sd = o.seed ?? Math.round(x + z), side = o.side ?? 'F', N = side === 'F' ? FWD : side === 'L' ? WEST : EAST, l0 = G.lift; G.lift = false;
     const P = side === 'F' ? (u, v, d) => [x + u, y + v, z - d] : side === 'L' ? (u, v, d) => [x - d, y + v, z + u] : (u, v, d) => [x + d, y + v, z + u], q = { ua: side === 'F' ? SX : SZ, va: SY };
     for (let i = 0; i < n; i++) {
-      const R = (o.size ?? 46) * (0.55 + 0.9 * hash(i, sd)), c = [w * (i + 0.2 + 0.6 * hash(sd, i)) / n, h * hash(i * 3.3, sd + 2)], m = 13, pt = (k, a) => { const t = k / m * 6.283, r = R * a * (0.62 + 0.62 * vnoise(k * 0.9 + i * 7, sd * 1.3)) * (k === m ? 1 : 1); return [Math.max(0, Math.min(w, c[0] + Math.cos(t) * r)), Math.max(0, Math.min(h, c[1] + Math.sin(t) * r * 0.8))]; };
+      const R = (o.size ?? 46) * (0.45 + 0.8 * hash(i, sd)), c = [w * (i + 0.2 + 0.6 * hash(sd, i)) / n, h * hash(i * 3.3, sd + 2)], m = 19; if ((o.off ?? []).some(([a, b]) => c[0] > a - R && c[0] < b + R)) continue; const pt = (k, a) => { const t = k / m * 6.283, r = R * a * (0.36 + 0.9 * vnoise(k * 0.8 + i * 7, sd * 1.3) + 0.22 * hash(k, i + sd)); return [Math.max(0, Math.min(w, c[0] + Math.cos(t) * r)), Math.max(0, Math.min(h, c[1] + Math.sin(t) * r * 0.8))]; };
       const ring = (a, d) => Array.from({ length: m }, (_, k) => { const p = pt(k, a); return P(p[0], p[1], d); }), A = ring(1.09, 0.5), B = ring(1, 0.7), C = P(c[0], c[1], 0.7);
-      for (let k = 0; k < m; k++) { const k1 = (k + 1) % m, up = Math.sin((k + 0.5) / m * 6.283); G.quad4('lime', A[k], A[k1], B[k1], B[k], N, { ...q, vary: 0, k: up > 0 ? 0.52 : 1.22 }); G.tri('stone', C, B[k], B[k1], N, { ...q, vary: 0.22, tint: o.tint ?? [0.94, 0.66, 0.54], k: 0.9 }); }
+      for (let k = 0; k < m; k++) { const k1 = (k + 1) % m, up = Math.sin((k + 0.5) / m * 6.283); G.quad4('lime', A[k], A[k1], B[k1], B[k], N, { ...q, vary: 0, k: up > 0 ? 0.52 : 1.22 }); G.tri('stone', C, B[k], B[k1], N, { ...q, vary: 0.22, tint: o.tint ?? [0.86, 0.74, 0.68], k: 0.86 }); }
     }
     G.lift = l0;
   },
@@ -81,11 +81,11 @@ Object.assign(PROPS, {
     G.box('timber', x0 - 6, yT - 2, z - 15, x0 + w + 6, yT + 5, z - 8, { faces: 'FT', k: 0.7, vary: 0.2 });
     const nx = Math.round(w / 62), rr = o.rise ?? 62; for (let i = 0; i < nx; i++) for (let j = 0; j < 3; j++) { if (old && hash(i * 1.7, j + 11) < (o.holes ?? 0.14)) continue; const a = x0 - 6 + (w + 12) * i / nx, b = x0 - 6 + (w + 12) * (i + 1) / nx, f0 = j / 3, f1 = (j + 1) / 3, Z = (f) => z - 18 + (d + 18) * f, Y = (f) => yT + 6 + rr * f - (old ? 5 * hash(i, j) : 0); G.quad4('claytile', [a, Y(f0), Z(f0)], [b, Y(f0), Z(f0)], [b, Y(f1), Z(f1)], [a, Y(f1), Z(f1)], [0, 0.9, -0.42], { ua: SX, va: [0, 0.4, 0.9], vary: 0.26, k: 1.02 }); }
   },
-  /** Light lying on a floor: an arch of the moon ('arch'), a beam that falls out of a mirror or a window ('beam', from w wide at z to w * spread at z - d) or a plain square. It is the floor's own picture, brighter. { w, d, mat, c, k, skew } */
+  /** Light lying on a floor: an arch of the moon ('arch'), a beam that falls out of a mirror or a window ('beam', from w wide at z to w * spread at z - d) or a plain square. It is the floor's own picture, brighter: the floor's light plus c * k, nothing at the rim. d < 0 = it falls away from the camera. { w, d, mat, c, k, skew, spread } */
   floorlight(G, x, y, z, o = {}) {
     const w = o.w ?? 90, d = o.d ?? 120, c = o.c ?? [0.62, 0.78, 1.1], k = o.k ?? 1, sk = o.skew ?? 0, mat = o.mat ?? 'quarry', sh = o.shape ?? 'arch', n = 6, m = 9, sp = o.spread ?? (sh === 'beam' ? 1.7 : 1);
     const half = (f) => (sh === 'arch' ? w / 2 * (f < 0.62 ? 1 : Math.sqrt(Math.max(0, 1 - Math.pow((f - 0.62) / 0.38, 2)))) : w / 2 * lerp(1, sp, f)), P = (f, u) => [x + u * half(f) + sk * f * d, y + 0.7, z - d * f];
-    const e = (p) => { const f = (z - p[2]) / d, u = Math.abs(p[0] - x - sk * f * d) / (half(Math.min(0.96, f)) + 0.01), q = k * (sh === 'beam' ? Math.pow(1 - f, 1.3) : 1 - 0.35 * f) * (1 - Math.pow(Math.min(1, u), 3) * 0.9); return [c[0] * q + (o.base ?? 0.2) * 0.34, c[1] * q + (o.base ?? 0.2) * 0.37, c[2] * q + (o.base ?? 0.2) * 0.44]; };
+    const e = (p) => { const f = Math.max(0, Math.min(1, (z - p[2]) / d)), u = Math.abs(p[0] - x - sk * f * d) / (half(Math.min(0.96, f)) + 0.01), q = k * (sh === 'beam' ? Math.pow(1 - f, 1.3) : 1 - 0.35 * f) * (1 - Math.pow(Math.min(1, u), 3)), l = G.litAt(p[0], y, p[2]); return [c[0] * q + l[0] * 0.96, c[1] * q + l[1] * 0.95, c[2] * q + l[2] * 0.96]; };   // the floor's own light and what falls on it: at its rim nothing is seen of it
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const f0 = j / m, f1 = (j + 1) / m, a = -1 + 2 * i / n, b = -1 + 2 * (i + 1) / n; G.quad4(mat, P(f1, a), P(f1, b), P(f0, b), P(f0, a), UP, { ua: SX, va: SZ, emis: e }); }
   },
 
@@ -94,20 +94,32 @@ Object.assign(PROPS, {
     const w = o.w ?? 600, n = o.n ?? Math.round(w / 130), len = o.len ?? 70, old = night(o), W = { tint: old ? [0.5, 0.48, 0.52] : [0.8, 0.66, 0.54], vary: 0.18 }, x0 = x - w / 2; G.box('timber', x0, y - 7, z - 9, x0 + w, y + 5, z, { faces: 'FT', ...W, k: 0.9 });
     for (let i = 0; i < n; i++) { const cx = x0 + w * (i + 0.5) / n, L = old && hash(i, x) > 0.86 ? len * 0.4 : len; G.box('timber', cx - 9, y, z - L, cx + 9, y + 20, z, { faces: 'FLRB', ...W, k: 0.86 + 0.2 * hash(i, 2) }); G.quad4('trimstone', [cx - 8, y - 26, z - 2], [cx + 8, y - 26, z - 2], [cx + 10, y - 7, z - 22], [cx - 10, y - 7, z - 22], [0, -0.5, -0.85], { vary: 0.1 }); for (const s of [-1, 1]) G.tri('trimstone', [cx + s * 9, y - 7, z - 22], [cx + s * 9, y - 7, z], [cx + s * 8, y - 26, z], [s, 0, 0], { vary: 0.1, k: 0.8 }); }
   },
+  /** What is seen of the hole in the floor from above: the wall under the floor's level behind it, and a heap of joists and tiles at the bottom. x = its middle, z = the far wall. { w, dep, d } */
+  pitwall(G, x, y, z, o = {}) {
+    const w = o.w ?? 800, dep = o.dep ?? 240, d = o.d ?? 290, x0 = x - w / 2, m = 5, n = Math.round(w / 90); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = x0 + w * i / n, b = x0 + w * (i + 1) / n, y1 = y - dep * j / m, y2 = y - dep * (j + 1) / m; G.quad4('stone', [a, y2, z - 0.4], [b, y2, z - 0.4], [b, y1, z - 0.4], [a, y1, z - 0.4], FWD, { ua: SX, va: SY, vary: 0.2, keep: true, k: 0.86 - 0.6 * (j + 0.5) / m }); }
+    for (let i = 0; i < n; i++) { const a = x0 + w * i / n, b = x0 + w * (i + 1) / n, q = 6 + 26 * vnoise(i * 0.9, 4.1), r = 6 + 26 * vnoise((i + 1) * 0.9, 4.1); G.quad4('quarry', [a, y + 0.5, z], [b, y + 0.5, z], [b, y - 2, z - r], [a, y - 2, z - q], UP, { ua: SX, va: SZ, vary: 0.2, keep: true }); G.quad4('stone', [a, y - 2, z - q], [b, y - 2, z - r], [b, y - 15, z - r * 0.6], [a, y - 15, z - q * 0.6], FWD, { ua: SX, va: SY, vary: 0.2, keep: true, k: 0.7 }); }   // a ragged lip of tiles still holds to the wall
+    for (let i = 0; i < n; i += 2) { const cx = x0 + w * (i + 0.3 + 0.5 * hash(i, 3)) / n, L = 40 + 80 * hash(i, 7); G.tube('timber', [cx, y - 20, z], [cx + 14 * (hash(i, 5) - 0.5), y - 24 - 30 * hash(i, 1), z - L], 7, 5.5, 5, { tint: [0.66, 0.58, 0.56], vary: 0.2, keep: true }); }
+    for (let i = 0; i < 16; i++) { const cx = x0 + w * hash(i, 11), cz = z - d * (0.2 + 0.7 * hash(i, 13)), a = hash(i, 17) * 3.1, L = 50 + 60 * hash(i, 19), yb = y - dep + 16 + 26 * hash(i, 23); G.tube('timber', [cx - Math.cos(a) * L, yb, cz - Math.sin(a) * L * 0.5], [cx + Math.cos(a) * L, yb + 40 * (hash(i, 29) - 0.3), cz + Math.sin(a) * L * 0.5], 7, 6, 5, { tint: [0.7, 0.62, 0.6], vary: 0.3, keep: true, k: 1.3 }); }
+  },
+  /** One slope of old clay tiles that climbs away from the camera, along x: x = its middle, y = the eaves, z = the wall's face. { w, d, rise, holes } */
+  tileroof(G, x, y, z, o = {}) {
+    const w = o.w ?? 600, d = o.d ?? 110, rr = o.rise ?? 66, old = night(o), nx = Math.round(w / 62), x0 = x - w / 2; G.box('timber', x0, y - 6, z - 16, x0 + w, y + 2, z, { faces: 'FB', k: 0.7, vary: 0.2 });
+    for (let i = 0; i < nx; i++) for (let j = 0; j < 3; j++) { if (old && hash(i * 1.7, j + 5) < (o.holes ?? 0.1)) continue; const a = x0 + w * i / nx, b = x0 + w * (i + 1) / nx, f0 = j / 3, f1 = (j + 1) / 3, Z = (f) => z - 22 + (d + 22) * f, Y = (f) => y + 2 + rr * f - (old ? 6 * hash(i, j) : 0); G.quad4('claytile', [a, Y(f0), Z(f0)], [b, Y(f0), Z(f0)], [b, Y(f1), Z(f1)], [a, Y(f1), Z(f1)], [0, 0.9, -0.42], { ua: SX, va: [0, 0.4, 0.9], vary: 0.26 }); }
+  },
   /** A half column on a far wall from which the ribs of a vault spring and bend towards the camera: { h (to the capital), w, rise, reach } */
   pilaster(G, x, y, z, o = {}) {
-    const h = o.h ?? 236, w = (o.w ?? 40) / 2, S = { vary: 0.13 }, R = o.reach ?? 120, H = o.rise ?? 110; G.box('trimstone', x - w - 7, y, z - 22, x + w + 7, y + 16, z, { faces: 'FLRT', ...S }); G.box('trimstone', x - w - 3, y + 16, z - 18, x + w + 3, y + 24, z, { faces: 'FLRT', ...S });
+    const h = o.h ?? 236, w = (o.w ?? 40) / 2, S = { vary: 0.13 }, R = o.reach ?? 190, H = o.rise ?? 170; G.box('trimstone', x - w - 7, y, z - 22, x + w + 7, y + 16, z, { faces: 'FLRT', ...S }); G.box('trimstone', x - w - 3, y + 16, z - 18, x + w + 3, y + 24, z, { faces: 'FLRT', ...S });
     G.box('trimstone', x - w, y + 24, z - 13, x + w, y + h - 18, z, { faces: 'FLR', ...S, cell: 50 }); G.box('trimstone', x - 7, y + 24, z - 19, x + 7, y + h - 18, z - 13, { faces: 'FLR', ...S, k: 1.08, cell: 50 }); G.box('trimstone', x - w - 4, y + h - 18, z - 18, x + w + 4, y + h - 10, z, { faces: 'FLRB', ...S }); G.box('trimstone', x - w - 9, y + h - 10, z - 24, x + w + 9, y + h, z, { faces: 'FLRTB', ...S, k: 1.1 });
     for (const s of o.ribs ?? [-1, 0, 1]) { let p = null; for (let i = 0; i <= 6; i++) { const a = i / 6 * 1.35, c = [x + s * (R * 0.95) * (1 - Math.cos(a)), y + h + Math.sin(a) * H, z - 12 - (s ? R * 0.35 : R) * (1 - Math.cos(a))]; if (p) G.tube('trimstone', p, c, 6.5, 6.5, 5, { vary: 0.1, k: 0.95 - 0.07 * i }); p = c; } }
   },
   /** The rose window high in the chapel's far wall: a stone wheel of eight petals round a heart. lit = it glows from inside (rose, amber, blue); else dead glass with a trace of the sky. { r } */
   rosewindow(G, x, y, z, o = {}) {
-    const r = o.r ?? 70, lit = !!o.lit, old = night(o), S = { vary: 0.12, keep: true }, C = lit ? [[1.5, 0.3, 0.32], [1.5, 0.8, 0.3], [0.5, 0.7, 1.5], [1.3, 0.36, 0.6]] : old ? [[0.13, 0.07, 0.11], [0.13, 0.12, 0.13], [0.08, 0.12, 0.2], [0.11, 0.08, 0.13]] : [[0.36, 0.13, 0.14], [0.4, 0.27, 0.14], [0.15, 0.2, 0.36], [0.3, 0.12, 0.2]];
+    const r = o.r ?? 70, lit = !!o.lit, old = night(o), S = { vary: 0.12, keep: true }, C = lit ? [[0.86, 0.13, 0.14], [0.9, 0.46, 0.14], [0.24, 0.36, 0.86], [0.76, 0.16, 0.32]] : old ? [[0.13, 0.07, 0.11], [0.13, 0.12, 0.13], [0.08, 0.12, 0.2], [0.11, 0.08, 0.13]] : [[0.36, 0.13, 0.14], [0.4, 0.27, 0.14], [0.15, 0.2, 0.36], [0.3, 0.12, 0.2]];
     const p = (a, q, d) => [x + Math.cos(a) * q, y + Math.sin(a) * q, z - d], ring = (q0, q1, d, k, n = 24) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; G.quad4('trimstone', p(a, q0, d), p(b, q0, d), p(b, q1, d), p(a, q1, d), FWD, { ...S, k }); } };
     for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832, b = (i + 1) / 24 * 6.2832; G.tri('white', p(0, 0, 1), p(a, r * 0.96, 1), p(b, r * 0.96, 1), FWD, { emis: 1, tint: C[Math.floor((i + 1) / 3) % 4] }); }
     ring(r * 0.94, r * 1.2, 7, 1); ring(r * 1.2, r * 1.32, 3, 0.8); ring(r * 0.2, r * 0.3, 5, 1.05, 12); ring(0, r * 0.14, 2, lit ? 2 : 0.5, 8);
     for (let i = 0; i < 8; i++) { const a = (i / 8 + 1 / 24) * 6.2832, c = Math.cos(a), s = Math.sin(a), n = [-s * 3.4, c * 3.4]; G.quad4('trimstone', [x + c * r * 0.28 + n[0], y + s * r * 0.28 + n[1], z - 5], [x + c * r * 0.28 - n[0], y + s * r * 0.28 - n[1], z - 5], [x + c * r - n[0], y + s * r - n[1], z - 5], [x + c * r + n[0], y + s * r + n[1], z - 5], FWD, S); const m = p(a + 0.3927, r * 0.8, 4); for (let j = 0; j < 6; j++) { const t = (j / 6 - 0.5) * 2.6 + a + 0.3927, u = ((j + 1) / 6 - 0.5) * 2.6 + a + 0.3927, q = (e, l) => [m[0] + Math.cos(e) * l, m[1] + Math.sin(e) * l, z - 4.5]; G.quad4('trimstone', q(t, r * 0.2), q(u, r * 0.2), q(u, r * 0.26), q(t, r * 0.26), FWD, S); } }
-    if (lit) fx(G).glows.push({ x, y, z: z - 20, r: 150, c: [1, 0.62, 0.5], a: 0.5 });
+    if (lit) fx(G).glows.push({ x, y, z: z - 20, r: 130, c: [1, 0.5, 0.4], a: 0.16 });
   },
   /** A candle in a small iron arm on a far wall: lit or a stump. { y0, lit } */
   wallcandle(G, x, y, z, o = {}) {
@@ -138,10 +150,10 @@ Object.assign(PROPS, {
   },
   /** A deep window in a far wall with the night behind it: stone frame, sill, iron cross bars, two iron leaves on it. { w, h, y0 (sill height), leaves: false | 'open' | 'shut' , moon: true } The live leaves are the piece `ironleaves` */
   nightwindow(G, x, y, z, o = {}) {
-    const w = o.w ?? 84, h = o.h ?? 132, y0 = y + (o.y0 ?? 84), y1 = y0 + h, x0 = x - w / 2, x1 = x + w / 2, S = { vary: 0.14 }, c0 = o.c0 ?? [0.1, 0.17, 0.32], c1 = o.c1 ?? [0.34, 0.5, 0.78], rr = 0.55;
+    const w = o.w ?? 84, h = o.h ?? 132, y0 = y + (o.y0 ?? 84), y1 = y0 + h, x0 = x - w / 2, x1 = x + w / 2, S = { vary: 0.14 }, c0 = o.c0 ?? [0.07, 0.11, 0.19], c1 = o.c1 ?? [0.2, 0.29, 0.44], rr = 0.55;
     const A = (t) => { const a = Math.PI * (1 - t); return [x + Math.cos(a) * w / 2, y1 - w * 0.28 + Math.sin(a) * w * 0.28 * (rr + 0.45)]; }, m = 8, e = (p) => { const f = (p[1] - y0) / h; return [lerp(c0[0], c1[0], f), lerp(c0[1], c1[1], f), lerp(c0[2], c1[2], f)]; };
     const pts = [[x0, y0, z - 0.6], [x1, y0, z - 0.6]]; for (let i = m; i >= 0; i--) { const p = A(i / m); pts.push([p[0], p[1], z - 0.6]); } for (let i = 1; i + 1 < pts.length; i++) G.tri('white', pts[0], pts[i], pts[i + 1], FWD, { emis: e });
-    if (o.moon) { const mx = x + w * 0.12, my = y0 + h * 0.62, r = w * 0.15; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, b = (i + 1) / 14 * 6.283; G.tri('white', [mx, my, z - 0.9], [mx + Math.cos(a) * r, my + Math.sin(a) * r, z - 0.9], [mx + Math.cos(b) * r, my + Math.sin(b) * r, z - 0.9], FWD, { emis: 1, tint: o.moonc ?? [1.5, 1.6, 1.8] }); } }
+    if (o.moon) { const mx = x + w * 0.12, my = y0 + h * 0.62, r = w * 0.15; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, b = (i + 1) / 14 * 6.283; G.tri('white', [mx, my, z - 0.9], [mx + Math.cos(a) * r, my + Math.sin(a) * r, z - 0.9], [mx + Math.cos(b) * r, my + Math.sin(b) * r, z - 0.9], FWD, { emis: 1, tint: o.moonc ?? [0.86, 0.94, 1.06] }); } }
     G.box('trimstone', x0 - 10, y0, z - 7, x0, y1 - w * 0.28, z, { faces: 'FLR', ...S }); G.box('trimstone', x1, y0, z - 7, x1 + 10, y1 - w * 0.28, z, { faces: 'FLR', ...S }); G.box('trimstone', x0 - 15, y0 - 11, z - 14, x1 + 15, y0, z, { faces: 'FLRT', ...S, k: 1.1 });
     for (let i = 0; i < m; i++) { const p = A(i / m), q = A((i + 1) / m), f = 1.24; G.quad4('trimstone', [p[0], p[1], z - 7], [q[0], q[1], z - 7], [x + (q[0] - x) * f, q[1] + 10 * Math.sin((i + 1) / m * Math.PI), z - 7], [x + (p[0] - x) * f, p[1] + 10 * Math.sin(i / m * Math.PI), z - 7], FWD, { ...S, k: 1.06 }); }
     const I = { tint: IRON, vary: 0, keep: true, k: 0.5 }; G.tube('metal', [x, y0, z - 2.4], [x, y1 - 2, z - 2.4], 1.6, 1.6, 4, I); for (const f of [0.3, 0.6]) G.tube('metal', [x0, y0 + h * f, z - 2.4], [x1, y0 + h * f, z - 2.4], 1.4, 1.4, 4, I);

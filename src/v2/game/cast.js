@@ -140,7 +140,7 @@ export class Cast {
     p.wait++; await p.job; p.wait--;
   }
   /**
-   * models: [{ model, hero? }], weapons: [id] ('blade' = built-in box sword). opts: { texCap, libWins(hero) }
+   * models: [{ model, hero?, tex? }] (tex = this body's own cap on its picture: a crowded area takes its old enemies at 512), weapons: [id] ('blade' = built-in box sword). opts: { texCap, libWins(hero) }
    * Throws when a character model cannot be loaded (the scene shows the error; there is no flat fallback).
    */
   async load(models, weapons, opts = {}) {
@@ -157,7 +157,7 @@ export class Cast {
       if (!m.hero) Object.assign(clips, bodyClips(m.model, rig, model, clips));   // PIECE 2: the motions that belong to this body alone
       for (const a of Object.keys(ALIAS)) if (!clips[a] && clips[ALIAS[a]]) clips[a] = clips[ALIAS[a]];
       const CY = CARRIES[m.model], fm = CY?.face ? faceModel(model, CY.face) : null;
-      const gpu = this.cr.add(model, { maxTex: texCap }), glow = fm ? this.cr.add(fm, { mip: false }) : null; if (glow) this.glows.set(m.model, glow);
+      const gpu = this.cr.add(model, { maxTex: m.tex ? Math.min(m.tex, texCap) : texCap }), glow = fm ? this.cr.add(fm, { mip: false }) : null; if (glow) this.glows.set(m.model, glow);
       this.assets.set(m.model, { glow, id: m.model, model, clips, gpu, height: rig.maxY - rig.minY, joints: model.stats?.joints ?? 0, tris: gpu.tris });
     });
     const wl = weapons.filter((w) => w && !this.weapons.has(w));

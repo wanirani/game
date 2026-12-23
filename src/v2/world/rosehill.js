@@ -136,7 +136,7 @@ function beyond(now) {
     now ? { mesh: 'moonridge', x: -7000, y: Y, z: 7300, x1: 8200, h: 420, mx: 2700, seed: 3 } : { mesh: 'ridge', x: -7000, y: Y, z: 7300, x1: 8200, z1: 7300, h: 400, amp: 0.42, seg: 560, depth: 500, tint: rgb(0.17, 0.17, 0.2), seed: 3 },
     { mesh: 'firs', x: -900, y: Y, z: 2300, x1: 130, z1: 2640, n: 9, h: 400, tint: fir, seed: 12 }, { mesh: 'firs', x: 1420, y: Y, z: 2560, x1: 2500, z1: 2240, n: 9, h: 400, tint: fir, seed: 17 },
     ...(now ? [{ mesh: 'treeline', x: -220, y: Y, z: 100, x1: -260, z1: 1000, n: 5, h: 330, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 4, detail: true }, { mesh: 'treeline', x: 1320, y: Y, z: 300, x1: 1380, z1: 1020, n: 4, h: 340, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 9, detail: true }]
-      : [[-170, 250, 250], [-330, 560, 270], [-190, 900, 240], [1330, 640, 260], [1420, 950, 250]].map(([x, z, h]) => ({ mesh: 'appletree', x, y: Y, z, h, k: 0.8, apples: false }))),   // that night an orchard stands on both sides of the lane
+      : [[-170, 250, 250], [-190, 900, 240], [1330, 640, 260], [1420, 950, 250]].map(([x, z, h]) => ({ mesh: 'appletree', x, y: Y, z, h, k: 0.8, apples: false }))),   // that night an orchard stands on both sides of the lane
     row(1290, 1900, 2600, 1760, 5, now ? { n: 11, twigs: 5, leaves: 10 } : {}), row(-1400, 1780, -90, 1930, 8, now ? { n: 11, twigs: 5, leaves: 10 } : {}), row(1320, 1460, 1900, 1640, 3, { n: 6, wob: 150, leaves: now ? 16 : 34, twigs: 8 }), row(-700, 1450, -110, 1620, 6, { n: 6, wob: 150, leaves: now ? 16 : 34, twigs: 8 }),   // hedgerows that part the meadows, and what stands in them
   ].map((p) => ({ t: 'deco', chunk: 'far', mat: 'soil', ...p }));
 }

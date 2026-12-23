@@ -53,6 +53,7 @@ export const P2_EVENTS = [
     ['wakeGroup', 'st_deep'],
   ] },
   /* 8 */ { id: 'ev4_order', minute: '122-127', on: 'talk', match: { talk: 'hadwin1.smithy' }, if: ['p2_open', '!whip_left'], steps: [
+    ['moveHero', [2554, 204], { face: 'hadwin1', cap: 2 }],   // on the lamp's side of him: on the other side stands the smith's fire basin, and every picture of the two would look through it
     ['camera', 'beside', 1.2],
     ['say', 'p2.order'],
     ['camera', null],

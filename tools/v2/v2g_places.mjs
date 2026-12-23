@@ -29,7 +29,7 @@ try {
         for (const e of sc.sim.enemies) { e.x0 ??= e.x; e.x = o.foes ? e.x0 : -99999; }
         for (const q of sc.sim.lits ?? []) q.lit = (o.lit ?? []).includes(q.id) || q.lit === true;
         h.x = x; h.z = z; h.y = gy; h.vx = h.vz = h.vy = 0; if (o.face) { h.fx = o.face[0]; h.fz = o.face[1]; } sc.cam.snap = true; let extra = null; if (o.js) extra = (0, eval)(o.js);
-        for (let i = 0; i < 40; i++) g.tick(1 / 60); sc.cam.snap = true; g.tick(1 / 60); g.render(); const st = v.stats;
+        for (let i = 0; i < 16; i++) g.tick(1 / 60); sc.cam.snap = true; g.tick(1 / 60); g.render(); const st = v.stats;
         return { extra, sec: v.section, draws: st.gl?.draws, tris: st.gl?.tris, stat: st.env?.visibleStaticTris, sdraws: st.env?.staticDraws, chunks: st.env?.visibleChunks, texMB: +((st.gl?.texBytes ?? 0) / 1048576).toFixed(1) };
       }, [x, z, o]);
       await page.screenshot({ path: path.join(OUT, name + '.png') }); num[name] = r; console.log(name, JSON.stringify(r));

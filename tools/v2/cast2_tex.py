@@ -58,7 +58,7 @@ def mirror_maid():
     q = y + 0.10 * x + 0.05 * np.sin(x * 5); sky = 0.66 + 0.3 * ss(0.0, 0.9, q); low = 0.4 + 0.24 * ss(-0.05, -0.9, q); v = np.where(q > 0, sky, low) + 0.3 * np.exp(-((x - 0.45 + 0.5 * y) / 0.16) ** 2) * (q > 0.05)
     glass = np.clip(v, 0, 0.98)[..., None] * np.array([0.9, 0.99, 1.08]); g = on * ss(1.0, 0.9, d); seam = on * ss(0.86, 0.98, d) * ss(1.22, 1.06, d)
     O = O * (1 - g)[..., None] + glass * g[..., None]; O = O * (1 - 0.75 * seam)[..., None] + np.array([0.2, 0.2, 0.22]) * (0.2 * seam)[..., None]
-    save('mirror_maid', O, 1024, 84)
+    save('mirror_maid', O, 512, 88)
 def camilla():
     """her hair is one dark fall (the service painted its back grey: in this story only the drained have white hair)"""
     B = body('camilla'); T = B['tex']; S = T.shape[0]; M, C = lay(B, np.concatenate([B['pos'], B['nrm']], 1), S); P = M[..., :3]; L = T @ [0.3, 0.59, 0.11]; sat = T.max(-1) - T.min(-1)
