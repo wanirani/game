@@ -121,7 +121,8 @@ export const P2_EVENTS = [
     ['camera', null],
     ['toast', T.reso_grown, 'info'],
     ['chronicle', 'bridge_bell'],
-    ['objective', 'hold_gate'],
+    ['if', ['!gate_held'], [['objective', 'hold_gate']]],   // (he may have walked past the empty post and held the gate first: then the bell was the last thing asked for)
+    ['if', ['gate_held'], [['objective', 'meet_agnes']]],
     ['save'],
   ] },
   /* 19 */ { id: 'ev4_gate_press', minute: '140-144', on: 'trigger', match: { event: 'gate.press' }, if: ['era:past', 'bridge_bell'], steps: [
@@ -136,7 +137,8 @@ export const P2_EVENTS = [
     ['say', 'p2.gate_held'],
     ['camera', null],
     ['chronicle', 'seven_sisters'],
-    ['objective', 'meet_agnes'],
+    ['if', ['bridge_bell'], [['objective', 'meet_agnes']]],
+    ['if', ['!bridge_bell'], [['objective', 'hang_bridge_bell']]],   // (gate first, bell after: he is still told of the bell - without it tonight's hill has no way over)
   ] },
   /* 21 */ { id: 'ev4_court_past', minute: '144-148', on: 'section.enter', match: { id: 'court' }, if: ['era:past', 'met_agnes', '!sera_convent'], steps: [
     ['say', 'p2.court_past'],
