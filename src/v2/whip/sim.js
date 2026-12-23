@@ -611,20 +611,15 @@ export class Whip {
 
   /**
    * The centre line AS DRAWN (mesh.js builds the lash from this; tools measure it). sample() plus two things that are display only:
-   *  1 the hand end goes with the drawn hand. The scene draws the hero in this tick's pose at a place interpolated between the ticks, so the hand is at
-   *    "this tick's hand, moved back by the part of the step not yet shown" - not half way between the two hands. Interpolating the root like the other
-   *    nodes left the lash up to 18 px off the hand on in-between frames of a fast arm (seen as "the lash is a frame behind the hand" in the third hit).
-   *    The correction is all of it at the root and fades out along the lash (square), so the tip keeps its own smooth path.
+   *  1 the hand end goes with the drawn hand. PERF 2026-12-23: the scene now draws the hero's POSE between the two ticks as well (Rig.blend), so the hand is half way
+   *    between the two hands and the root is interpolated like every other node. (While the pose was this tick's own, the root was moved to this tick's hand: kept
+   *    after the pose was blended, that left the lash up to 28 px off the hand on every second picture of a 120 Hz screen.)
    *  2 a hit that landed to the side of the authored strike (pin): the lash is turned about the hand from the bearing it had toward the bearing of
    *    what it hit, eased over 0.07 s of real time - it gets there by moving while the hit-stop holds the world, not by a jump in the tick of the hit.
    */
   drawn(alpha, out) {
     const P = this.nodes, Q = this.prev, n = this.n, m = n * 3, a = alpha == null ? 1 : alpha, k1 = 1 - a;
     for (let i = 0; i < m; i++) out[i] = Q[i] + (P[i] - Q[i]) * a;
-    if (k1 > 0) {
-      const B = this.pb, cx = (P[0] - Q[0] - (this.bx - B[0])) * k1, cy = (P[1] - Q[1] - (this.by - B[1])) * k1, cz = (P[2] - Q[2] - (this.bz - B[2])) * k1, inv = 1 / (n - 1);
-      if (cx * cx + cy * cy + cz * cz < 3600) for (let i = 0; i < n; i++) { const o = i * 3, w = 1 - i * inv, w2 = w * w; out[o] += cx * w2; out[o + 1] += cy * w2; out[o + 2] += cz * w2; }
-    }
     if (k1 > 0 && this._arc) {   // 3 the tip rides the arc the streak remembers for this tick (hist: tip now, at 2/3, at 1/3, tip of the tick before), not the chord
       const H = this.hist, P3 = TRAIL_PER * 4, f = a * TRAIL_PER, j = f >= TRAIL_PER ? TRAIL_PER - 1 : f | 0, u = f - j, p = P3 - j * 4, q = p - 4, e3 = m - 3, inv = 1 / (n - 1);
       const dx = H[p] + (H[q] - H[p]) * u - out[e3], dy = H[p + 1] + (H[q + 1] - H[p + 1]) * u - out[e3 + 1], dz = H[p + 2] + (H[q + 2] - H[p + 2]) * u - out[e3 + 2];

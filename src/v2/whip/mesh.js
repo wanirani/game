@@ -87,11 +87,11 @@ export function writeWhipMesh(whip, vtx, alpha, tmp) {
     }
   }
   // handle: a lathe around the handle axis, interpolated like the nodes
-  // (WHIP2: in the drawn hand - this tick's grip and direction, moved with the hero's drawn place. It used to be half way between the two ticks' hands while the arm was drawn in this tick's pose)
-  const g = whip.grip, r = whip.root, pb = whip.pb, k1 = a - 1;
-  let jx = (whip.bx - pb[0]) * k1, jy = (whip.by - pb[1]) * k1, jz = (whip.bz - pb[2]) * k1; if (jx * jx + jy * jy + jz * jz > 3600) { jx = 0; jy = 0; jz = 0; }
+  // (PERF 2026-12-23: half way between the two ticks' hands, because the arm is drawn half way between the two ticks' poses - Rig.blend)
+  const g = whip.grip, r = whip.root, pg = whip.pg; let k1 = a - 1;
+  let jx = g.x - pg[0], jy = g.y - pg[1], jz = g.z - pg[2]; if (jx * jx + jy * jy + jz * jz > 40000) k1 = 0; jx *= k1; jy *= k1; jz *= k1;
   const gx = g.x + jx, gy = g.y + jy, gz = g.z + jz;
-  let dx = r.dx, dy = r.dy, dz = r.dz; const dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= dl; dy /= dl; dz /= dl;
+  let dx = r.dx + (r.dx - pg[3]) * k1, dy = r.dy + (r.dy - pg[4]) * k1, dz = r.dz + (r.dz - pg[5]) * k1; const dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= dl; dy /= dl; dz /= dl;
   let ax, ay, az;
   if (Math.abs(dy) < 0.9) { ax = dz; ay = 0; az = -dx; } else { ax = 0; ay = -dz; az = dy; }   // cross(d, up) or cross(d, x)
   const al = Math.sqrt(ax * ax + ay * ay + az * az) || 1; ax /= al; ay /= al; az /= al;

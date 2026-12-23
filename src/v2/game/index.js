@@ -817,7 +817,7 @@ export default class V2Game extends Scene {
       const d = Math.sqrt(d2) + 1, q = 1 - d / p.r; if (q <= 0) continue; const k = q * q * 0.7 * p.i, w = k * (p.c[0] * 0.35 + p.c[1] * 0.5 + p.c[2] * 0.15) / d;
       lr += p.c[0] * k; lg += p.c[1] * k; lb += p.c[2] * k; dx0 += dx * w; dy0 += dy * w * 0.6; dz0 += dz * w; sum += w * d;
     }
-    const len = Math.sqrt(dx0 * dx0 + dy0 * dy0 + dz0 * dz0), dir = sum > 1e-5 ? Math.min(1, len / sum) : 0, away = 0.72 * dir, f = 0.7 * (1 - away), g = 2.2 * 0.7 * away, r = 0.55;
+    const len = Math.sqrt(dx0 * dx0 + dy0 * dy0 + dz0 * dz0), dir = sum > 1e-5 ? Math.min(1, len / sum) : 0, away = 0.72 * dir, bk = len > 1e-6 && dz0 > 0 ? dz0 / len : 0, f = 0.7 * (1 - away * (1 - 0.85 * bk)) + 0.16 * bk * dir, g = 2.2 * 0.7 * away, r = 0.55;   // bk: a fire BEHIND him (deeper in the picture) must not leave the side we see in the dark: there he keeps the light from all around
     out[0] = clamp(0.5 + 0.7 * (L.ambient[0] + L.moon[0] * r) + f * lr, 0, 1.6); out[1] = clamp(0.5 + 0.7 * (L.ambient[1] + L.moon[1] * r) + f * lg, 0, 1.6); out[2] = clamp(0.5 + 0.7 * (L.ambient[2] + L.moon[2] * r) + f * lb, 0, 1.6);
     if (len > 1e-6) { lp[0] = dx0 / len; lp[1] = dy0 / len; lp[2] = dz0 / len; } lp[4] = Math.min(1.5, g * lr); lp[5] = Math.min(1.5, g * lg); lp[6] = Math.min(1.5, g * lb);
   }

@@ -11,3 +11,4 @@
 - 01:01 scenes proven with the bot (right wrapper): tower past home grave keeper ossuary queen each open in the saved area and run 4-15 further beats, 0 helps / errors / lost; "after" has no beats left, the bot walked it to the graveyard. (3 first failed on LIGHT's half-saved shadows.js 00:52-00:55: rerun from a frozen copy)
 - 01:01 own regression found and fixed: leaving the end card in the dev tree (?scene=v2g) fell to the 2D title; chapter.js leave()
 - 01:02 new game filmed (10 shots over 24 s): cover -> opening, title once, no black
+- 01:19 full p0_entry_check 111 rows ok exit 0 (also proven to fail on a tree with a broken title); game_story boot, saves ALL OK; old saves 4/4 OK (apk11:074 apk13:046 apk15:066 apk15:082); story_check, chapter_reach, fonts ok
