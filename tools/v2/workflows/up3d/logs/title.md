@@ -5,3 +5,4 @@
 - 00:17 items 4, 5 in: settings page (title + pause panel), end card with two rows, leaving goes to the title
 - 00:22 item 3: scenes.json (9 prepared saves, 27 KB) from the bot's clean run; pictures being taken
 - 00:33 p0_entry_check --app-only: all rows of the touch part ok (title, pages, places, codes, scenes, settings from the pause panel)
+- 00:39 first screen up / boot screen gone, unbundled tree, 30 MB/s: before (list) 2.1-3.5 s, now (title) 0.9-1.4 / 1.1-1.6 s

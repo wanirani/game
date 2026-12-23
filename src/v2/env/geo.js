@@ -51,10 +51,12 @@ export class Geo {
     return X;
   }
   _wr(tex) { const k = this.chunk + '|' + tex; let w = this.out.get(k); if (!w) { w = new Writer(); w.chunk = this.chunk; w.tex = tex; this.out.set(k, w); } return w; }
+  /** the baked light on level ground at a point, for o.L: one look-up for a cobble, a chip or a tuft of grass instead of one per corner */
+  litAt(x, y, z) { return lightAt(this.W, x, y + 2, z, 0, 1, 0); }
   /** 꼭짓점 하나의 색 */
   _col(M, p, n, o) {
     if (o.emis) { if (typeof o.emis === 'function') return o.emis(p); const e = o.emis === true ? 1 : o.emis, t = o.tint ?? M.tint; return [t[0] * e, t[1] * e, t[2] * e]; }   // emis 가 함수면 꼭짓점마다 색을 준다 (불꽃의 구운 색 흐름)
-    const c = lightAt(this.W, p[0] + n[0] * 2, p[1] + n[1] * 2, p[2] + n[2] * 2, n[0], n[1], n[2]);
+    const c = o.L ? [o.L[0], o.L[1], o.L[2]] : lightAt(this.W, p[0] + n[0] * 2, p[1] + n[1] * 2, p[2] + n[2] * 2, n[0], n[1], n[2]);   // o.L (GROUND): the light of a small thing, looked up once (litAt)
     if (this.lift) { c[0] = Math.min(1.6, 0.42 + 0.72 * c[0]); c[1] = Math.min(1.6, 0.42 + 0.72 * c[1]); c[2] = Math.min(1.6, 0.42 + 0.72 * c[2]); }   // 소품은 캐릭터와 같은 식으로 밝힌다 (B 의 그림판 색조와 같은 생각 — 어두운 길에서도 장애물이 읽히게)
     let k = o.k ?? 1;
     if (this.shade) k *= this.shade(p[0], p[1], p[2], n);

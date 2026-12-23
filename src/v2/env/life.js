@@ -16,10 +16,11 @@ const SOFT = { soil: 1, dirt: 1, cobworn: 0.7, moss: 0.9 }, UPF = [0, 0.8, -0.6]
 /** one tuft: n blades out of one root, each a strip with a bend and a tip. era 'past': short and green; 'now': long, dry, some broken over */
 export function tuft(G, x, y, z, h, n, seed, now = WEAR.age === 'now', lum = 1) {
   const dry = now ? 0.3 + 0.7 * hash(seed, 11) : 0.35 * hash(seed, 11), A = [0.15 + 0.17 * dry, 0.23 + 0.035 * dry, 0.1 + 0.02 * dry];
+  const L = G.litAt(x, y, z);
   for (let i = 0; i < n; i++) {
     const f = n > 1 ? i / (n - 1) - 0.5 : 0, hh = h * (0.55 + 0.6 * hash(seed, i + 2)), bx = x + f * 5 + (hash(i, seed) - 0.5) * 3, bz = z + (hash(seed + 3, i) - 0.5) * 4, ln = (f * 1.1 + (hash(i + 5, seed) - 0.5) * 0.7) * hh * 0.7, w = 0.8 + 0.55 * hash(i, seed + 7);
     const fold = now && hash(i * 3, seed + 1) > 0.8, mx = bx + ln * 0.42, my = y + hh * 0.58, tx = bx + ln * (fold ? 1.7 : 1.15), ty = fold ? my - hh * 0.12 : y + hh, k = lum * (0.8 + 0.4 * hash(seed, i * 5)), S1 = Math.min(60, hh * 0.5), S2 = Math.min(60, hh * 1.5);
-    const lo = [A[0] * 0.42 * k, A[1] * 0.42 * k, A[2] * 0.42 * k], mi = [A[0] * k, A[1] * k, A[2] * k], hi = [A[0] * 1.6 * k, A[1] * 1.5 * k, A[2] * 1.3 * k], o = { vary: 0, keep: true, tint: [1, 1, 1] };
+    const lo = [A[0] * 0.42 * k, A[1] * 0.42 * k, A[2] * 0.42 * k], mi = [A[0] * k, A[1] * k, A[2] * k], hi = [A[0] * 1.6 * k, A[1] * 1.5 * k, A[2] * 1.3 * k], o = { vary: 0, keep: true, tint: [1, 1, 1], L };
     G.quad4('white', [bx - w, y, bz], [bx + w, y, bz], [mx + w * 0.8, my, bz - 0.6], [mx - w * 0.8, my, bz - 0.6], UPF, { ...o, mul: [lo, lo, mi, mi], sway: [0, 0, S1, S1] });
     G.tri('white', [mx - w * 0.8, my, bz - 0.6], [mx + w * 0.8, my, bz - 0.6], [tx, ty, bz - 1.4], UPF, { ...o, mul: [mi, mi, hi], sway: [S1, S1, S2] });
   }
@@ -27,9 +28,9 @@ export function tuft(G, x, y, z, h, n, seed, now = WEAR.age === 'now', lum = 1) 
 }
 /** grass of an area: S.grow = { seed, field (px2 of open soil per tuft), k (how light the blades are: more under a pale moon) } */
 export function growth(G, S, W, chunkOf) {
-  const g = S.grow; if (!g || !WEAR.age) return; const now = WEAR.age === 'now', sd = g.seed ?? 1, tall = W.boxes.filter((b) => b.solid && !b.walk && b.y1 - b.y0 > 24);
+  const g = S.grow; if (!g || !WEAR.age) return; const FQ = { parts: S.parts.filter((P) => P.t === 'floor') }; const now = WEAR.age === 'now', sd = g.seed ?? 1, tall = W.boxes.filter((b) => b.solid && !b.walk && b.y1 - b.y0 > 24);
   const free = (x, z, y, m = 1) => { for (const b of tall) if (x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m && b.y1 > y + 8 && b.y0 < y + 8) return false; return true; };
-  const put = (x, z, yMax, k, h0) => { const m = matAt(S, x, z, null, yMax); if (!m) return; const s = SOFT[m.mat] ?? (now ? 0.24 : 0.07); if (hash(x * 0.7 + sd, z) > s * k) return; const y = m.part.y ?? 0; if (!free(x, z, y)) return; G.chunk = chunkOf(S, m.part); tuft(G, x, y, z, h0 * (0.7 + 0.6 * hash(z, x)) * (s < 0.5 ? 0.55 : 1), s < 0.5 ? 3 : now ? 6 : 5, Math.round(x * 3 + z * 7), now, g.k ?? 1); };
+  const put = (x, z, yMax, k, h0) => { const m = matAt(FQ, x, z, null, yMax); if (!m) return; const s = SOFT[m.mat] ?? (now ? 0.24 : 0.07); if (hash(x * 0.7 + sd, z) > s * k) return; const y = m.part.y ?? 0; if (!free(x, z, y)) return; G.chunk = chunkOf(S, m.part); tuft(G, x, y, z, h0 * (0.7 + 0.6 * hash(z, x)) * (s < 0.5 ? 0.55 : 1), s < 0.5 ? 3 : now ? 6 : 5, Math.round(x * 3 + z * 7), now, g.k ?? 1); };
   G.lift = true;
   const run = (x0, z0, ux, uz, nx, nz, len, yb, skip, k) => { for (let u = 8; u < len - 6; u += 15 + 22 * hash(u, x0 + z0)) { if (skip.some(([a, b]) => u > a && u < b)) continue; if (vnoise((x0 + ux * u) / 90 + 1.3, (z0 + uz * u) / 90 + sd) < 0.34) continue; const w = 3.5 + 5 * hash(u, 3); put(x0 + ux * u + nx * w, z0 + uz * u + nz * w, yb + 30, k, now ? 19 : 12); } };
   for (const P of S.parts) {

@@ -62,7 +62,7 @@ function lid(G, mat, P, y, o, from = null) {
  */
 export function edgeStones(G, mat, soft, g, R, o) {
   const M = G._m(mat), Q = STONES[M.tex]; if (!Q || M.reg) return 0;
-  const T = M.tile, now = WEAR.age === 'now', i0 = Math.floor(R.x0 / T) - 1, i1 = Math.floor(R.x1 / T) + 1, j0 = Math.floor(-R.z1 / T) - 1, j1 = Math.floor(-R.z0 / T) + 1, big = M.tex === 'k_flag' || M.tex === 'flag', so = { vary: 0.22, shade: o.shade };
+  const T = M.tile, now = WEAR.age === 'now', i0 = Math.floor(R.x0 / T) - 1, i1 = Math.floor(R.x1 / T) + 1, j0 = Math.floor(-R.z1 / T) - 1, j1 = Math.floor(-R.z0 / T) + 1, big = M.tex === 'k_flag' || M.tex === 'flag', so0 = { vary: 0.22, shade: o.shade };
   let n = 0;
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let k = 0; k < Q.length; k++) {
     const W0 = place(Q[k], i, j, T); let cx = 0, cz = 0; for (const p of W0) { cx += p[0]; cz += p[1]; } cx /= W0.length; cz /= W0.length;
@@ -72,7 +72,8 @@ export function edgeStones(G, mat, soft, g, R, o) {
     if (v < -rad * 0.15 && h > o.stray * (1 + v / (rad * (big ? 1.3 : 2.8)))) continue;
     if (o.skip && o.skip(cx, cz)) continue;
     let P = clipRect(W0, R); if (!P) continue;
-    const lift = big ? 0.55 + 0.75 * hash(cz, k + cx) : 0.45 + 0.5 * h, y = o.y + lift, kk = { ...so, k: 0.97 + 0.12 * hash(k + cx, cz) };
+    const L = G.litAt(cx, o.y, cz), so = { ...so0, L }, s0 = o.shade ? o.shade(cx, o.y, cz) : 1, sl = big ? so0 : { vary: 0.22, L: [L[0] * s0, L[1] * s0, L[2] * s0] };
+    const lift = big ? 0.55 + 0.75 * hash(cz, k + cx) : 0.45 + 0.5 * h, y = o.y + lift, kk = { ...sl, k: 0.97 + 0.12 * hash(k + cx, cz) };
     if (now && big && v < rad * 0.5 && h < 0.42 && P.length > 5) {             // tonight: cracked through, its outer half slipped away
       const m = 1 + ((h * 97) | 0) % 2, a = P.slice(m, m + (P.length >> 1) + 1), b = [...P.slice(m + (P.length >> 1)), ...P.slice(0, m + 1)];
       for (const [H, s] of [[a, 1], [b, -1]]) { const c = [0, 0]; for (const p of H) { c[0] += p[0] / H.length; c[1] += p[1] / H.length; } const dx = (c[0] - cx) * 0.07, dz = (c[1] - cz) * 0.07, t = (h - 0.2) * 0.16 * s, D = H.map((p) => [c[0] + (p[0] - c[0]) * 0.97 - (p[1] - c[1]) * t + dx, c[1] + (p[1] - c[1]) * 0.97 + (p[0] - c[0]) * t + dz]); lid(G, mat, D, y - (s < 0 ? 0.3 : 0), kk, H); foot(G, soft, D, [c[0] + dx, c[1] + dz], o.y + 0.1, y - (s < 0 ? 0.3 : 0), 2.6, so); }
@@ -88,7 +89,7 @@ function grit(G, mat, g, R, o, per) {
     const h = hash(x * 1.3, z * 0.7); if (h > per) continue; const px = x + (hash(z, x) - 0.5) * st, pz = z + (hash(x + 5, z) - 0.5) * st, v = g(px, pz);
     if (v > 6 || v < -52 || (o.skip && o.skip(px, pz))) continue;
     const r = 2.2 + 4.2 * hash(px, pz) * (1 + v / 70), a = h * 40, P = [0, 1, 2, 3].map((i) => { const b = a + i * 1.5708 + (hash(i, px) - 0.5) * 0.7, q = r * (0.75 + 0.5 * hash(pz, i)); return [px + Math.cos(b) * q, pz + Math.sin(b) * q * 0.85]; });
-    lid(G, mat, P, o.y + 1.1, { vary: 0.2, shade: o.shade, k: 1.02 }); foot(G, mat, P, [px, pz], o.y + 0.05, o.y + 1.1, 1.2, { vary: 0, shade: o.shade, k: 0.8 }); n++;
+    const L = G.litAt(px, o.y, pz); lid(G, mat, P, o.y + 1.1, { vary: 0.2, shade: o.shade, k: 1.02, L }); foot(G, mat, P, [px, pz], o.y + 0.05, o.y + 1.1, 1.2, { vary: 0, shade: o.shade, k: 0.8, L }); n++;
   }
   return n;
 }
@@ -169,7 +170,8 @@ export function spill(G, R, y, mat, sides, soft, ao, W) {
  * Found by itself from the stage: tonight stones lie over the line (spill), 1697 keeps a kerb. Sides named in kit.spill are left alone. `kit.ends: false` switches it off.
  */
 export function partEnds(G, S, P, R, y, given, ao, W) {
-  const has = new Set((given ?? []).map((e) => e.s ?? e)), hard = (m) => (HARD[m] ?? 2) >= 4, st = 20;
+  const has = new Set((given ?? []).map((e) => e.s ?? e)), hard = (m) => (HARD[m] ?? 2) >= 4, st = 20, Q = { parts: S.parts.filter((q) => q.t === 'floor' && Math.abs((q.y ?? 0) - y) < 3 && q.x < R.x1 + 4 && q.x + q.w > R.x0 - 4 && q.z < R.z1 + 4 && q.z + q.d > R.z0 - 4) };
+  if (Q.parts.length < 2 || ![P.kit?.mat ?? 'flags', ...(P.kit?.strips ?? []).map((q) => q.mat)].some(hard)) return;
   for (const s of ['F', 'K', 'L', 'R']) {
     if (has.has(s)) continue; const alongX = s === 'F' || s === 'K', a0 = alongX ? R.x0 : R.z0, a1 = alongX ? R.x1 : R.z1, at = (u, d) => (s === 'F' ? [u, R.z0 + d] : s === 'K' ? [u, R.z1 - d] : s === 'L' ? [R.x0 + d, u] : [R.x1 - d, u]);
     let run = null; const close = () => { if (run && run.b - run.a > 50) {
@@ -177,7 +179,7 @@ export function partEnds(G, S, P, R, y, given, ao, W) {
       else { const B = alongX ? { x0: q.a, x1: q.b, z0: R.z0, z1: R.z1 } : { x0: R.x0, x1: R.x1, z0: q.a, z1: q.b }, K = { ...B }; if (s === 'F') K.z0 += 9; else if (s === 'K') K.z1 -= 9; else if (s === 'L') K.x0 += 9; else K.x1 -= 9; kerbOf(G, K, B, { y, shade: ao }); }
     } run = null; };
     for (let u = a0; u < a1 - 1; u += st) {
-      const b = Math.min(a1, u + st), c = (u + b) / 2, i = matAt(S, ...at(c, 2), y), o = matAt(S, ...at(c, -3), y), ok = i && o && i.part === P && o.part !== P && hard(i.mat) && (HARD[o.mat] ?? 2) < 2.5;
+      const b = Math.min(a1, u + st), c = (u + b) / 2, i = matAt(Q, ...at(c, 2), y), o = matAt(Q, ...at(c, -3), y), ok = i && o && i.part === P && o.part !== P && hard(i.mat) && (HARD[o.mat] ?? 2) < 2.5;
       if (!ok || (run && (run.m !== i.mat || run.o !== o.mat))) close(); if (ok) { run ??= { a: u, m: i.mat, o: o.mat }; run.b = b; }
     }
     close();
