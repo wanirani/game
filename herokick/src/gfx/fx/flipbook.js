@@ -13,7 +13,7 @@ import { BALANCE, getSpecial } from '../../data/index.js';
 export const FLIPBOOK_INDEX = 'tex/fx/flipbooks.json';
 const OVER_PLAYERS = BALANCE.fx.readability.fxAlphaOverPlayers;
 const CAP = 16;                 // 그림판 하나에 동시에 도는 수 (넘치면 가장 많이 산 것을 덮는다)
-const MAX_SHEETS = 12;          // 한꺼번에 들고 있는 그림판 (asset_specs: 한 경기 9~12장)
+const MAX_SHEETS = 13;          // 한꺼번에 들고 있는 그림판 (asset_specs: 한 경기 9~12장)
 const DOT = 0, STAR = 1, SHARD = 3;   // particles.js 의 SHAPE 값 (서로 들여오지 않으려고 숫자로)
 
 /** 이름마다의 기본: size = 크기 1 의 지름(m), ground = 땅에 눕힘, tint = 효과 색을 곱함. 항목의 size · orient · tint 가 이긴다 */
@@ -25,15 +25,16 @@ const DEFAULTS = {
   splash: { size: 3, tint: true, psize: 1.5 }, debris: { size: 3, tint: true, psize: 1.3 },
 };
 // psize = 입자 칸의 점 크기 배율. 플립북 칸은 그림이 칸의 가운데 일부만 채우지만(덩이가 칸 안에서 자람) 지금의 점은 점 전체를 채우므로 키운다
-const BURST_NAMES = Object.fromEntries(Object.keys(BALANCE.fx.elements).map((el) => [el, [el + '_burst', 'burst_' + el, 'burst']]));
+const BURST_NAMES = Object.fromEntries(Object.keys(BALANCE.fx.elements).map((el) => [el, [el + '_burst', 'burst_' + el, ...(el === 'dark' ? ['wind_burst'] : []), 'burst']]));   // 어둠은 제 그림이 없다: 거의 흰 회오리를 보라로 물들인다 (혼불은 제 푸른빛이 남는다)
+const DARK_CORE = 0.1;
 const GENERIC_BURST = ['burst'];
 /** 임팩트마다 원소 폭발의 크기 배율 */
 const IMPACT_FLIP = { flash: 1, shock: 0.85, crack: 0.75, burst: 1.25, freeze: 1 };
 /** 입자 칸: 종류마다 찾는 이름 차례. 빛 풀 = 별, 먼지 풀 = 땅 먼지 · 오르는 연기 · 떨어지는 물보라 · 조각 */
 const GLOW_KINDS = [['hit_spark']];
-const DUST_KINDS = [['dust', 'smoke'], ['smoke', 'dust'], ['splash'], ['debris']];   // 물보라 · 파편은 제 그림이 있을 때만
+const DUST_KINDS = [['dust', 'smoke'], ['smoke', 'dust'], ['splash'], ['debris'], ['hit_spark']];   // 물보라 · 파편은 제 그림이 있을 때만. 끝 = 불꽃의 테두리
 const glowKind = (b) => (b.shape === STAR ? 0 : -1);
-const dustKind = (b) => (b.shape === SHARD ? 3 : b.shape !== DOT ? -1 : b.grav > 0.75 ? 1 : b.grav < -1 ? 2 : 0);
+const dustKind = (b) => (b.shape === SHARD ? 3 : b.shape === STAR ? 4 : b.shape !== DOT ? -1 : b.grav > 0.75 ? 1 : b.grav < -1 ? 2 : 0);
 
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d);
 
@@ -96,6 +97,7 @@ varying vec2 vUv0;
 varying vec2 vUv1;
 varying float vMix;
 varying float vAlpha;
+varying float vCore;
 varying vec3 vTint;
 vec2 cell(float f, vec2 q) {
   return vec2((mod(f, uGrid.x) + q.x) / uGrid.x, 1.0 - (floor(f / uGrid.x) + 1.0 - q.y) / uGrid.y);
@@ -118,6 +120,7 @@ void main() {
   vUv1 = cell(f1, q);
   vMix = iAnim.z - f0;
   vAlpha = iAnim.y;
+  vCore = iAnim.w;
   vTint = iTint;
 }`;
 
@@ -125,19 +128,22 @@ const FRAG = `
 uniform sampler2D uMap;
 uniform vec3 uMode;
 uniform float uOcc;
+uniform float uEdge;
 varying vec2 vUv0;
 varying vec2 vUv1;
 varying float vMix;
 varying float vAlpha;
+varying float vCore;
 varying vec3 vTint;
 void main() {
   vec4 t = mix(texture2D(uMap, vUv0), texture2D(uMap, vUv1), vMix);
   float lum = max(t.r, max(t.g, t.b));
   vec3 c = t.rgb;
-  if (uMode.y > 0.5) c *= mix(vTint, vec3(1.0), smoothstep(0.6, 1.0, lum) * 0.75);
+  c *= mix(vTint, vec3(1.0), smoothstep(0.6, 1.0, lum) * vCore);
   if (uMode.x > 0.5) {
     if (lum * vAlpha < 0.003) discard;
-    gl_FragColor = vec4(c * vAlpha, lum * uOcc * vAlpha);
+    float cov = mix(lum * uOcc, min(1.0, 1.6 * sqrt(lum)), uEdge);
+    gl_FragColor = vec4(c * vAlpha, cov * vAlpha);
   } else {
     float a = t.a * vAlpha;
     if (a < 0.003) discard;
@@ -147,6 +153,18 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/**
+ * 밝은 바닥(모래 · 얼음 · 박석)에서 0…1: 더하기 그림은 밝은 바닥 위에서 하얗게 녹는다. 밝은 만큼 뒤를 더 가리되 옅은 가장자리일수록
+ * 더 가려(어두운 색 테가 남아) 모양이 서게 한다. 모든 판이 이 값 하나를 함께 본다. 어두운 바닥은 0 = 예전 그대로
+ */
+const EDGE = { value: 0 };
+function edgeOf(m) {
+  const g = m && m.pitch && m.pitch.look && m.pitch.look.ground, c = g && g.colors && g.colors[0];
+  const n = typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? parseInt(c.slice(1), 16) : 0;
+  const luma = (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) / 255;
+  return Math.min(1, Math.max(0, (luma - 0.55) / 0.25));
+}
+
 class Sheet {
   constructor(e, tex) {
     this.e = e;
@@ -154,7 +172,7 @@ class Sheet {
     this.n = 0;
     this.used = 0;
     this.p = new Float32Array(CAP * 4);      // x y z 지름
-    this.an = new Float32Array(CAP * 4);     // 돌림 알파 칸 -
+    this.an = new Float32Array(CAP * 4);     // 돌림 알파 칸 흰심(밝은 곳에 남기는 제 색의 몫)
     this.tn = new Float32Array(CAP * 3);
     this.age = new Float32Array(CAP);
     this.life = new Float32Array(CAP);
@@ -174,8 +192,8 @@ class Sheet {
       uniforms: {
         uMap: { value: tex },
         uGrid: { value: new THREE.Vector4(e.cols, e.rows, e.frames, e.loop ? 1 : 0) },
-        uMode: { value: new THREE.Vector3(e.additive ? 1 : 0, e.tint ? 1 : 0, e.ground ? 1 : 0) },
-        uOcc: { value: e.occlude },
+        uMode: { value: new THREE.Vector3(e.additive ? 1 : 0, 0, e.ground ? 1 : 0) },
+        uOcc: { value: e.occlude }, uEdge: EDGE,
       },
       vertexShader: VERT, fragmentShader: FRAG,
       transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: !e.additive,
@@ -194,13 +212,13 @@ class Sheet {
     this.mesh.visible = false;
   }
 
-  spawn(x, y, z, size, rot, spin, alpha, c, life, world) {
+  spawn(x, y, z, size, rot, spin, alpha, c, life, world, core = 0.75) {
     let i = this.n;
     if (i >= CAP) { i = 0; for (let k = 1; k < CAP; k++) if (this.age[k] / this.life[k] > this.age[i] / this.life[i]) i = k; }
     else this.n++;
     const i4 = i * 4, i3 = i * 3;
     this.p[i4] = x; this.p[i4 + 1] = y; this.p[i4 + 2] = z; this.p[i4 + 3] = size;
-    this.an[i4] = rot; this.an[i4 + 1] = alpha; this.an[i4 + 2] = 0;
+    this.an[i4] = rot; this.an[i4 + 1] = alpha; this.an[i4 + 2] = 0; this.an[i4 + 3] = core;
     this.tn[i3] = c.r; this.tn[i3 + 1] = c.g; this.tn[i3 + 2] = c.b;
     this.age[i] = 0; this.life[i] = life; this.a0[i] = alpha; this.s0[i] = size; this.spin[i] = spin; this.world[i] = world ? 1 : 0;
   }
@@ -256,7 +274,7 @@ export class FlipbookPlayer {
     this.clock = 0;
     this.warmed = [false, false];
     this.disposed = false;
-    this._o = { scale: 1, rot: NaN, tint: null, alpha: -1, world: false, life: 0, spin: 0 };
+    this._o = { scale: 1, rot: NaN, tint: null, alpha: -1, world: false, life: 0, spin: 0, core: -1 };
     this.group = new THREE.Group();
     this.group.name = 'flipbooks';
     if (fx.root) fx.root.add(this.group);
@@ -292,7 +310,7 @@ export class FlipbookPlayer {
     const rot = o && Number.isFinite(o.rot) ? o.rot : Math.random() * Math.PI * 2;
     const life = e.loop && o && o.life > 0 ? o.life : e.life;
     s.used = this.clock;
-    s.spawn(x, e.ground ? 0.06 : y, z, size, rot, (o && o.spin) || 0, alpha, rgbOf(o && o.tint), life, !!(o && o.world));
+    s.spawn(x, e.ground ? 0.06 : y, z, size, rot, (o && o.spin) || 0, alpha, rgbOf(e.tint || (o && o.core >= 0) ? o && o.tint : null), life, !!(o && o.world), o && o.core >= 0 ? o.core : 0.75);
     return true;
   }
 
@@ -305,8 +323,9 @@ export class FlipbookPlayer {
     so.rot = NaN;
     so.scale = base * (IMPACT_FLIP[impact] || 1);
     let n = 0;
+    so.core = o && o.element === 'dark' ? DARK_CORE : -1;          // 빌려 쓰는 그림은 밝은 곳까지 제 색으로
     if (this._play(this.pick(o && BURST_NAMES[o.element] || GENERIC_BURST), x, y, z, so)) n++;
-    so.scale = base;
+    so.scale = base; so.core = -1;
     if (this._play('imp_' + impact, x, y, z, so)) n++;
     return n;
   }
@@ -385,6 +404,7 @@ export class FlipbookPlayer {
       this.lanes.push(n);
       pool.setFlip(lane, t, e.cols, e.rows, e.frames, e.additive ? 1 : 2, e.tint, e.psize);
     });
+    pool.starFlip = kindLane[kindOf({ shape: STAR })] >= 0;
     pool.setFlipLanes((b) => {
       const k = kindOf(b);
       const lane = k < 0 ? -1 : kindLane[k];
@@ -442,6 +462,7 @@ export class FlipbookPlayer {
    *  계약과 다름: 17.4절은 경기 load 에서 받게 하지만 Fx.load(index.js)를 고치지 않으므로 begin 뒤 첫 프레임(경기 소개 동안)에 받는다 */
   _prefetch(m) {
     this.need.clear();
+    EDGE.value = edgeOf(m);
     for (const p of m.players || []) {
       for (const id of Object.values((p && p.d && p.d.sp) || {})) {
         let sp = null;
@@ -471,6 +492,14 @@ export function flipbooksOf(fx) {
 export function flipImpact(fx, impact, x, y, z, o) {
   const p = flipbooksOf(fx);
   return p ? p.impact(impact, x, y, z, o) : 0;
+}
+
+/** 그 원소의 폭발만 한 장 (필살기에 맞은 자리 — index.js hit_special) */
+export function flipBurst(fx, element, x, y, z, o) {
+  const p = flipbooksOf(fx);
+  if (!p || !p.entries) return false;
+  if (element === 'dark') o.core = DARK_CORE;
+  return p._play(p.pick(BURST_NAMES[element] || GENERIC_BURST), x, y, z, o);
 }
 
 /** particles.js: 풀이 생길 때. 그 풀을 가진 Fx 를 찾아 플레이어를 붙인다.

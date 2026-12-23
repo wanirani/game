@@ -20,6 +20,8 @@ export const LEDGER = process.env.HK_LEDGER ? path.resolve(process.env.HK_LEDGER
 export const DEFAULT_CAPS = { 0: 100, 1: 310, 2: 650, 3: 1500, 4: 700, opt: 450, reserve: 300 };
 const PHASE_NAME = { pre: '페이블 전', 0: '0 가격·접근 확인 + 시범', 1: '1 메뉴 · 문장 · 주장 디자인', 2: '2 수직 조각', 3: '3 나머지 30명', 4: '4 소환물 · 소리 · 마무리', opt: '선택 항목', reserve: '예비' };
 const HERO_CAP = { hero: 50, captain: 55 };
+/** 목소리의 값은 한 명 상한(그림 · 3D 의 다시 만들기를 막는 선) 밖에 따로 적는다. 단계의 합에는 그대로 들어간다 (2026-12-23) */
+const isVoice = (e) => /audio|elevenlabs|tts/i.test(String(e.model));
 const ROSTER_FILE = path.resolve(HERE, '../../src/data/roster.json');
 let _roster;
 /** roster.json → { heroes: Set, captains: Set } (못 읽으면 null — 검사를 건너뛴다) */
@@ -72,7 +74,10 @@ export function summary(L = readLedger()) {
   for (const e of L.entries) {
     const m = (byModel[e.model] ??= { count: 0, quoted: 0, charged: 0 });
     m.count++; m.quoted = r2(m.quoted + (e.quoted ?? 0)); m.charged = r2(m.charged + cost(e));
-    if (e.hero) { const h = (byHero[e.hero] ??= { charged: 0, open: 0, captain: isCaptain(e.hero, e) }); h.charged = r2(h.charged + cost(e)); h.open = r2(h.open + pending(e)); }
+    if (!e.hero) continue;
+    const h = (byHero[e.hero] ??= { charged: 0, open: 0, voice: 0, captain: isCaptain(e.hero, e) });
+    if (isVoice(e)) h.voice = r2(h.voice + cost(e) + pending(e));
+    else { h.charged = r2(h.charged + cost(e)); h.open = r2(h.open + pending(e)); }
   }
   const fable = L.entries.filter((e) => String(e.phase) !== 'pre');
   return {
@@ -113,6 +118,7 @@ const HELP = `쓰는 법: node tools/pipeline/ledger.mjs <add|charge|list|summar
            [--keys a,b] [--hero <heroId>] [--job <job_id>] [--tool generate_image] [--date YYYY-MM-DD] [--note …]
            청구를 빼면 "견적만"으로 적고 상한 계산에 미리 넣는다. 생성 전에 add, 끝나면 charge.
            --hero 는 roster.json 의 id 만 (주장 = 한 명 상한 55 는 roster 의 teams[].captain 에서 정함, --captain 은 필요 없음).
+           목소리 모델(이름에 audio · elevenlabs · tts)의 값은 한 명 상한에 넣지 않고 따로 보인다. 단계 상한에는 들어간다.
   charge   <entryId> --charged <청구> [--job <job_id>]
   list     [--phase P] [--model M] [--hero H] [--date YYYY-MM-DD] [--json]
   summary  [--json]   단계별(상한 = FABLE_PLAN 4) · 모델별 · 영웅별 합. 상한의 warnAt(ledger.json, 기본 0.8 = 80%) 에 닿으면 경고
@@ -179,7 +185,7 @@ function main() {
       for (const s of S.phases) if (s.count || s.cap != null) console.log(`${padW(s.name, 28)} ${String(s.spent).padStart(8)} ${String(s.quotedOpen).padStart(12)} ${String(s.cap ?? '-').padStart(7)} ${String(s.remaining ?? '-').padStart(7)}  ${{ ok: '', near: `${Math.round((L.warnAt ?? 0.8) * 100)}% 넘음`, over: '상한 초과', none: '' }[s.level]}`);
       console.log('\n모델                           줄    견적 합   청구 합');
       for (const [m, v] of Object.entries(S.byModel).sort((a, b) => b[1].charged - a[1].charged)) console.log(`${m.padEnd(28)} ${String(v.count).padStart(4)} ${String(v.quoted).padStart(9)} ${String(v.charged).padStart(9)}`);
-      if (Object.keys(S.byHero).length) { console.log('\n영웅 (한 명 상한 50 · 주장 55, 주장은 roster 에서)'); for (const [h, v] of Object.entries(S.byHero)) console.log(`${h.padEnd(22)} 청구 ${v.charged} · 청구 전 ${v.open} / ${v.captain ? '55 (주장)' : '50'}`); }
+      if (Object.keys(S.byHero).length) { console.log('\n영웅 (한 명 상한 50 · 주장 55, 주장은 roster 에서. 목소리는 상한 밖)'); for (const [h, v] of Object.entries(S.byHero)) console.log(`${h.padEnd(22)} 청구 ${v.charged} · 청구 전 ${v.open} / ${v.captain ? '55 (주장)' : '50'}${v.voice ? ` · 목소리 ${v.voice}` : ''}`); }
       console.log(`\n전체 청구 ${S.total.charged} (페이블 ${S.total.fableCharged}) · 청구 전 견적 ${S.total.open}`);
     }
     for (const w of warns) console.log(w);

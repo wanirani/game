@@ -7,6 +7,8 @@
 import * as THREE from '../three.js';
 import { loadGLB } from '../gltf.js';
 import { col } from './elements.js';
+import { rigSummon, HORSE_COAT } from './summonrig.js';
+import { RIDE_POINT } from '../ride.js';
 
 const GLOW_K = 2.2;
 const _c = new THREE.Color();
@@ -163,14 +165,16 @@ function paint(kind, c1, c2, mats) {
  * 소환물 하나의 모습 → { obj: THREE.Group, mats: Material[], fromGlb: bool }.
  * templates: Map(summonId → THREE.Object3D | null) — load 에서 받아 둔 GLB 원본.
  */
-export function buildSummon(summonId, c1, c2, templates) {
+export function buildSummon(summonId, c1, c2, templates, { team, specialId } = {}) {
   const obj = new THREE.Group();
   obj.name = 'summon-' + (summonId || 'unknown');
   const mats = [];
   const tpl = templates && templates.get(summonId);
   if (tpl) {
-    obj.add(tpl.clone(true));
-    return { obj, mats, fromGlb: true };
+    // 노드 이름이 있는 모델은 색(팀 · 말 털)과 움직임을 얻는다 (summonrig.js). 재질은 이 개체만의 것 — 비치기 · 치우기가 듣는다
+    const rig = rigSummon(summonId, tpl.clone(true), { glow: c1, team, coat: HORSE_COAT[specialId], oneHand: RIDE_POINT.has(specialId) });
+    obj.add(rig.root);
+    return { obj, mats: rig.mats, rig, fromGlb: true };
   }
   for (const [kind, size, pos, rot, pt] of SHAPES[summonId] || SHAPE_DEFAULT) {
     const mesh = new THREE.Mesh(geo(kind, size), paint(pt, c1, c2, mats));
@@ -194,9 +198,9 @@ export async function loadSummonTemplates(ids) {
 
 /**
  * 등장 · 행동 · 퇴장의 지금 모양 → out { s 크기 배율, y 높이 더함, fwd 앞으로 더함, glow 발광 배율 }.
- * stage = 'appear' | 'act' | 'leave' | null, t = 그 단계에 들어선 뒤 지난 초
+ * stage = 'appear' | 'act' | 'fire' | 'leave' | null, t = 그 단계에 들어선 뒤 지난 초. act = 소환물마다의 { lunge, pulse } (summonrig.js SUMMON_ACT)
  */
-export function summonPose(stage, t, out) {
+export function summonPose(stage, t, out, act = null) {
   out.s = 1; out.y = 0; out.fwd = 0; out.glow = 1;
   if (stage === 'appear') {
     const M = SUMMON_MOTION.appear, u = Math.min(1, t / M.sec);
@@ -207,8 +211,8 @@ export function summonPose(stage, t, out) {
   } else if (stage === 'act') {
     const M = SUMMON_MOTION.act, u = Math.min(1, t / M.sec);
     const hump = Math.sin(Math.PI * Math.min(1, u * 1.6));
-    out.fwd = M.lunge * hump;
-    out.s = 1 + M.pulse * hump;
+    out.fwd = (act ? act.lunge : M.lunge) * hump;
+    out.s = 1 + (act ? act.pulse : M.pulse) * hump;
     out.glow = 1 + hump;
   } else if (stage === 'leave') {
     const M = SUMMON_MOTION.leave, u = Math.min(1, t / M.sec);

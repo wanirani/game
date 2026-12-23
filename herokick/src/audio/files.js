@@ -1,0 +1,286 @@
+// src/audio/files.js — 소리 파일의 반쪽 (ARCHITECTURE 13.6 · 17.4절). 담당 audio.
+//
+// 받기 · 풀기 · 놓아주기, 파일 효과음, 합성 곡에서 파일 곡으로 넘겨주기, 영웅의 녹음 대사.
+// 타이틀까지의 길에는 없다: 타이틀이 뜬 뒤(index.js loadFileAudio) 또는 경기를 읽어 들일 때(loadMatchAudio) 받아
+// AudioSys · MusicPlayer · Voice 의 prototype 에 건다. 걸리기 전과 파일이 아직 없는 동안에는 모두 합성음이 낸다.
+//
+// 기다리지 않는다: load 는 받을 목록만 넘기고 곧 돌아온다. 타격음 → 경기 곡 → 목소리 → 나머지 차례로 뒤에서 받아 풀고,
+// 이미 다 온 것부터 그 순간의 다음 소리에서 파일로 바뀐다. 끝 곡(골든골 · 승리 · 패배)은 받아만 두었다가 막판에 푼다 (메모리).
+
+import { BALANCE, getHero, getSpecial } from '../data/index.js';
+import { SFX_NAMES, renderSfx } from './sfx.js';
+import { clamp, dbToGain } from './mixer.js';
+import { DRUM, TRACK_LEVEL, stepSeconds } from './music.js';
+
+// ── 표: 파일에서 잰 값 (tools/pipeline/ready/stage2b 의 sounds.json · music.json). 파일을 바꾸면 다시 잰다 ──
+
+/** 파일의 '쾅'이 있는 자리 (초) */
+const HIT_AT = Object.freeze({ cutin_in: 0.183, cutin_ult: 0.317, cutin_clash: 0.116 });
+/** 박자에 맞추는 파일은 높낮이를 흔들지 않는다 (흔들면 '쾅'의 자리도 움직인다) */
+const STEADY = new Set([...Object.keys(HIT_AT), 'cross_drop']);
+const HEAVY = /^(hit|shot|kick)_/;
+/** 맨 앞에 서는 소리: 몸 · 공 · 골키퍼 · 필살기의 '맞는 순간'. 파일은 합성보다 평균 1 dB 작게 다듬어져 있어 조금 올린다 (약한 타격도 예전 합성보다 작아지지 않게) */
+const FRONT = /^(hit|shot|kick|head_shot|tackle_clean|steal|block|gk_block|parry|catch|post|body_fall|clash|sp_hit|sp_launch|sp_imp)/;
+const FRONT_GAIN = 1.2;          // +1.6 dB
+
+/** 녹음 곡의 박자와 조성: bpm = 똑딱의 박, lead = 첫 박이 파일에서 오는 자리(초), root · scale = 스팅어의 조. 합성 곡의 값은 music.js TRACKS */
+export const FILE_TRACKS = Object.freeze({
+  menu: { bpm: 127, lead: 0.014, root: 50, scale: 'gung' },          // 라장조
+  match_a: { bpm: 140, lead: 0.014, root: 40, scale: 'gyemyeon' },   // 마단조
+  golden: { bpm: 156, lead: 0.014, root: 41, scale: 'gyemyeon' },    // 바단조
+  victory: { bpm: 0, lead: 0, root: 50, scale: 'gung' },
+  defeat: { bpm: 0, lead: 0, root: 40, scale: 'gyemyeon' },
+});
+const HARD_START = new Set(['match_a', 'match_b', 'match_c', 'match_d', 'golden', 'victory']);   // 첫 박이 센 곡: 서서히 키우지 않는다
+
+const HALF_BAR = 8;              // 넘겨주는 줄: 합성 곡의 반 마디 (16분 여덟 칸)
+const HAND_IN = 0.7;             // 초 — 파일이 다 커질 때까지
+const VOICE_DUCK = -4;           // dB — 대사가 울리는 동안의 음악
+const DIP = 0.5;                 // 큰 타격(A · S)이 터지는 순간 대사를 이만큼으로 (−6 dB)
+const DIP_SEC = 0.26;
+const LANES = 4;                 // 한꺼번에 받는 수
+const FIRST = /^(hit|shot|kick|pass|swing|tackle|steal|body|block|post|net|gk|cutin|sp|goal|clash|head|trap|catch|parry|smother|cross|whiff)/;   // 먼저 받는 소리
+const END_TRACKS = ['golden', 'victory', 'defeat'];
+const ANN = ['goal', 'ownGoal', 'kickoff', 'golden', 'judge', 'clash', 'catch', 'parry', 'reflect', 'perfectReflect', 'buzzer', 'duel', 'half', 'full', 'win', 'lose'];
+const sfx = (n) => 'audio/sfx/' + n + '.mp3';
+const voice = (n) => 'audio/voice/' + n + '.mp3';
+const track = (id) => 'audio/music/' + id + '.mp3';
+
+// ── AudioSys 의 것 ────────────────────────────────────────────────────────────
+
+class FileSys {
+  /** 경기에서 쓸 파일의 목록을 세운다 (받기는 뒤에서 — 소리가 풀리기 전이면 풀릴 때). 목록에 있다고 적힌 것만: 모름 모드에서 404 를 내지 않는다 */
+  async _planFiles(info) {
+    const assets = this.ctx.assets;
+    if (!assets || !info) return;
+    const pitch = info.pitch;
+    const list = SFX_NAMES.filter((n) => FIRST.test(n)).map(sfx);
+    this._nextTrack = pitch ? pitch.music : null;
+    if (pitch && pitch.music) list.push(track(pitch.music));
+    for (const sp of info.specials || []) if (sp && sp.id) list.push(voice('sp_' + sp.id));
+    for (const id of info.heroIds || []) for (const k of ['shout', 'goal', 'hit']) list.push(voice(id + '_' + k));
+    list.push(...SFX_NAMES.filter((n) => !FIRST.test(n)).map(sfx), ...ANN.map((k) => voice('ann_' + k)));
+    const com = await import('../data/commentary.js').catch(() => null);
+    if (com) for (const k of com.COMMENTARY_KEYS) list.push(voice('com_' + k));
+    if (pitch) list.push(...END_TRACKS.map(track));
+    if (pitch && pitch.ambience) list.push('audio/amb/' + pitch.ambience + '.mp3');
+    this._plan = list.filter((p) => assets.has(p) === true);
+    const keep = new Set(this._plan);
+    for (const p of this._files.keys()) if (p.startsWith('audio/voice/') && !keep.has(p)) this._files.delete(p);   // 지난 경기 영웅의 녹음을 놓는다
+    this._fetchPlan();
+  }
+
+  /** 세워 둔 목록을 받기 시작한다 (소리가 풀린 뒤) */
+  _fetchPlan() {
+    if (!this.ac || !this._plan) return;
+    this._todo = this._plan.filter((p) => !this._files.has(p));
+    this._plan = null;
+    while ((this._lanes | 0) < LANES && this._todo.length > (this._lanes | 0)) { this._lanes = (this._lanes | 0) + 1; this._lane(); }
+  }
+
+  async _lane() {
+    while (this.ac && this._todo.length) {
+      const p = this._todo.shift();
+      if (END_TRACKS.some((id) => p === track(id))) { if (await this.ctx.assets.buffer(p)) this._here.add(p); } else await this._loadFile(p);
+    }
+    this._lanes--;
+  }
+
+  /** 막판(마지막 1분 · 골든골): 끝 곡을 미리 풀어 둔다 */
+  _endFiles() {
+    for (const id of END_TRACKS) if (this._here.has(track(id))) this._loadFile(track(id));
+  }
+
+  /** → Promise<AudioBuffer|null>. near = 바이트는 와 있고 풀기만 남았다 (곡이 합성으로 먼저 시작하지 않고 조금 더 기다린다) */
+  _loadFile(path) {
+    const cur = this._files.get(path);
+    if (cur) return Promise.resolve(cur);
+    if (cur === null || !this.ac || !this.ctx.assets) return Promise.resolve(null);
+    const going = this._pending.get(path);
+    if (going) return going;
+    const p = this.ctx.assets.buffer(path).then((raw) => {
+      if (!raw) { this._files.set(path, null); return null; }
+      this._here.add(path);
+      return this.ac ? this._decode(path, raw) : null;
+    }).finally(() => { this._pending.delete(path); });
+    p.near = this._here.has(path);
+    this._pending.set(path, p);
+    return p;
+  }
+
+  _decode(path, raw) {
+    return this.ac.decodeAudioData(raw.slice(0)).then((buf) => {
+      this._files.set(path, buf);
+      if (path.startsWith('audio/music/')) this._sweepMusic();      // 푸는 동안 다른 곡으로 바뀌었으면 도로 놓는다
+      return buf;
+    }, () => {
+      console.warn('[hk:audio] 소리 파일을 풀지 못함', path);
+      this._files.set(path, null);
+      return null;
+    });
+  }
+
+  /** 지금 곡과 이어질 곡(메뉴에서는 받아 둔 다음 경기의 곡) 말고는 푼 것을 놓는다: 메뉴 곡 하나가 35 MB 다 (바이트는 assets 가 갖고 있어 다시 풀기만 하면 된다) */
+  _sweepMusic() {
+    const id = this._want.music;
+    if (id !== 'menu') this._nextTrack = null;
+    const keep = id === 'menu' || !id ? [id, this._nextTrack] : id === 'victory' || id === 'defeat' ? [id, 'menu'] : [id, ...END_TRACKS];
+    const paths = keep.map(track);
+    for (const p of this._files.keys()) if (p.startsWith('audio/music/') && !paths.includes(p)) this._files.delete(p);
+  }
+
+  /** 푼 파일의 크기 (32비트 실수) → { files, mb, music, sfx, voice } — 시험 · audiolab */
+  fileMemory() {
+    const m = { files: 0, mb: 0, music: 0, sfx: 0, voice: 0, amb: 0 };
+    for (const [p, b] of this._files) {
+      if (!b) continue;
+      const mb = b.length * b.numberOfChannels * 4 / 1048576;
+      m.files++; m.mb += mb; m[p.split('/')[1]] += mb;
+    }
+    for (const k in m) m[k] = Math.round(m[k] * 100) / 100;
+    return m;
+  }
+
+  /**
+   * 파일 효과음 → 끝 시각. 파일은 한 가지 소리뿐이라, 세기(power)와 공 무게(body)를 크기 · 빠르기로 옮긴다: 셀수록 크고 낮다.
+   */
+  _fileSfx(file, name, t, pitch, out, opts) {
+    const ac = this.ac;
+    const power = Number.isFinite(opts.power) ? clamp(opts.power, 0, 1) : null;
+    const rate = (STEADY.has(name) ? opts.pitch ?? 1 : pitch) * (power === null ? 1 : 1.04 - 0.08 * power) * (Number.isFinite(opts.body) ? Math.sqrt(clamp(opts.body, 0.7, 1.4)) : 1);
+    const src = ac.createBufferSource();
+    src.buffer = file;
+    src.playbackRate.value = rate;
+    // '쾅'의 자리(HIT_AT)를 화면의 박자(opts.beat)에 맞춘다: 늦으면 파일의 앞을 건너뛰고, 이르면 기다린다
+    const lead = HIT_AT[name] !== undefined && Number.isFinite(opts.beat) ? HIT_AT[name] / rate - opts.beat : 0;
+    const at = t + Math.max(0, -lead);
+    const skip = Math.max(0, lead) * rate;
+    const g = ac.createGain();
+    const level = power === null ? 1 : 0.8 + 0.3 * power;
+    if (skip > 0) { g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(level, at + 0.005); } else g.gain.value = level;
+    src.connect(g).connect(out);
+    if (FRONT.test(name)) out.gain.value *= FRONT_GAIN;
+    src.start(at, skip);
+    if (opts.low > 0 || (power !== null && power >= 0.7 && HEAVY.test(name))) renderSfx(ac, out, 'sub_thump', at, { pitch: 1, power: opts.power });   // 파일에도 낮은 층 (F-28)
+    return at + (file.duration - skip) / rate;
+  }
+
+  /**
+   * 녹음 대사가 나왔다: 필살기 · 골의 대사 동안 음악만 낮추고(타격 소리는 그대로 — index.js _pump 가 푼다),
+   * bus 'voice:line' { player, heroId, kind, specialId, text, at, end } 로 자막(ui/subtitle.js)에 알린다. at · end 는 오디오 시계의 초.
+   */
+  _spoken(line, player) {
+    if (line.special || line.kind === 'goal') { this._lineUntil = Math.max(this._lineUntil, line.end); this.mix.hold('voice', VOICE_DUCK); }
+    if (this.ctx.bus) this.ctx.bus.emit('voice:line', { player, heroId: line.hero, kind: line.kind, specialId: line.special, text: line.text, at: line.at, end: line.end });
+  }
+}
+
+// ── MusicPlayer 의 것 ─────────────────────────────────────────────────────────
+
+class FileTracks {
+  /**
+   * 곡의 파일이 왔다. 아직 아무 소리도 나지 않았으면 파일로 바로 시작하고, 합성이 울리고 있으면 그 반 마디 줄에서 넘겨받는다:
+   * 합성은 그 줄부터 새 음을 내지 않고 잦아들고, 파일은 첫 박을 그 줄에 맞춰 들어온다. 한 번 도는 곡(승리 · 패배)은 도중에 바꾸지 않는다.
+   */
+  _take(run, buf) {
+    if (!buf || run.stopping || !this.ac || this.cur !== run || run.src) return;
+    const now = this.ac.currentTime;
+    if (run.n === 0) {
+      run.loading = false;
+      if (HARD_START.has(run.id)) { run.gain.gain.cancelScheduledValues(now); run.gain.gain.setValueAtTime(TRACK_LEVEL, now); }
+      this._roll(run, buf, run.gain, now);
+      return;
+    }
+    if (!run.spec.loop) return;
+    let line = run.time;
+    for (let n = run.n; n % HALF_BAR; n++) line += stepSeconds(run.spec, n, this.tempo);
+    const g = this.ac.createGain();
+    g.gain.setValueAtTime(TRACK_LEVEL * (HARD_START.has(run.id) ? 1 : 0.25), now);
+    g.gain.setValueAtTime(TRACK_LEVEL * (HARD_START.has(run.id) ? 1 : 0.25), line);
+    g.gain.linearRampToValueAtTime(TRACK_LEVEL, line + HAND_IN);
+    g.connect(this.out);
+    const next = { id: run.id, spec: run.spec, gain: g, n: run.n, time: run.time, cut: Infinity, stopping: false, stopAt: Infinity, src: null, endAt: Infinity };
+    this._roll(next, buf, g, Math.max(now, line - (FILE_TRACKS[run.id] ? FILE_TRACKS[run.id].lead : 0)));
+    run.cut = line;                      // 여기부터 새 음 없음. 멈춘 것은 아니다: 줄에 닿기 전에 곡이 바뀌면 _fadeOut 이 함께 끈다
+    run.stopAt = line + 1.5;
+    run.gain.gain.setTargetAtTime(0.0001, line, 0.3);
+    this.runs.push(next);
+    this.cur = next;
+  }
+
+  /** 파일을 at 에 건다. pos = 파일의 어디쯤인가 (초) — 똑딱을 박에 맞춘다 */
+  _roll(run, buf, out, at) {
+    const src = this.ac.createBufferSource();
+    src.buffer = buf;
+    src.loop = run.spec.loop;
+    src.connect(out);
+    src.start(at);
+    Object.assign(run, { src, fileId: run.id, key: FILE_TRACKS[run.id] || null, base: 1, rate: 1, pos: 0, posAt: at, beat: 0 });
+    if (!run.spec.loop) run.endAt = at + buf.duration + 0.2;
+  }
+
+  /** 파일로 도는 곡: 빠르기(재생 속도)와 마지막 10초의 똑딱. 세기(intensity) 층은 파일에 없다 */
+  _follow(r, now) {
+    r.pos += (now - r.posAt) * r.rate;
+    r.posAt = now;
+    const rate = r === this.cur ? r.base * this.tempo : r.rate;
+    if (Math.abs(rate - r.rate) > 0.0005) { r.rate = rate; r.src.playbackRate.setValueAtTime(rate, now); }
+    const f = r.key;
+    if (!f || !f.bpm || r !== this.cur || r.stopping) return;
+    const beat = 60 / f.bpm;
+    const next = Math.ceil((r.pos - f.lead) / beat);          // 똑딱이 꺼져 있던 박은 몰아 내지 않는다
+    if (r.beat < next) r.beat = next;
+    for (;;) {
+      const at = now + (f.lead + r.beat * beat - r.pos) / r.rate;
+      if (at >= now + 0.12) break;
+      if (this.urgency > 0) DRUM.tak(this.ac, r.gain, at, 0.4 + 0.5 * this.urgency);
+      r.beat++;
+    }
+  }
+}
+
+// ── Voice 의 것 ───────────────────────────────────────────────────────────────
+
+class FileVoice {
+  /**
+   * 영웅의 녹음: 골 · 필살기 대사는 그 선수가 내던 소리를 0.06초에 지우고 나오고, 맞는 소리는 대사를 끊지 않는다 → 끝 시각 | null.
+   * 나온 대사는 this.line 에 남는다 (자막). 글은 명단의 것 그대로다: 필살기는 special.quote, 나머지는 hero.voice[kind]
+   */
+  _heroFile(buf, at, key, kind, heroId, sp) {
+    const old = this._lines.get(key);
+    if (old && old.end > at) {
+      if (kind === 'hit') return null;
+      old.gain.gain.cancelScheduledValues(at);
+      old.gain.gain.setTargetAtTime(0, at, 0.02);
+      old.cut = true;
+    }
+    const end = this._playFile(buf, at);
+    this._lines.set(key, { end, gain: this._lastGain, kind, cut: false });
+    const special = sp && this.file('voice/sp_' + sp.id) === buf ? sp : null;
+    const hero = this.getHero(heroId);
+    this.line = { hero: heroId, kind, special: special ? special.id : null, text: special ? special.quote : hero && hero.voice && hero.voice[kind], at, end };
+    return end;
+  }
+
+  /** 큰 타격이 터진다: 울리고 있는 녹음 대사를 그 순간만 한 걸음 물린다 — 타격이 늘 앞에 선다 (matchfx.js _feel) */
+  dip() {
+    const now = this.ac.currentTime;
+    for (const l of this._lines.values()) {
+      if (l.cut || l.end <= now) continue;
+      const g = l.gain.gain;
+      g.cancelScheduledValues(now);
+      g.setTargetAtTime(DIP, now, 0.008);
+      g.setTargetAtTime(1, now + DIP_SEC, 0.07);
+    }
+  }
+}
+
+/** AudioSys · MusicPlayer · Voice 에 파일의 반쪽을 건다 (한 번) */
+export function installFiles(AudioSys, MusicPlayer, Voice) {
+  for (const [to, from] of [[AudioSys, FileSys], [MusicPlayer, FileTracks], [Voice, FileVoice]]) {
+    for (const k of Object.getOwnPropertyNames(from.prototype)) {
+      if (k !== 'constructor') Object.defineProperty(to.prototype, k, { value: from.prototype[k], writable: true, configurable: true });
+    }
+  }
+  return true;
+}

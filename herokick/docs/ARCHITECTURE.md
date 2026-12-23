@@ -132,6 +132,7 @@
 | `src/gfx/fx/index.js` | `Fx` (12.4절) |
 | `src/gfx/fx/particles.js` `trails.js` `shock.js` `decals.js` | 입자 풀, 꼬리, 충격파·고리, 바닥 자국 |
 | `src/gfx/fx/elements.js` `archetypes.js` `impacts.js` `summons.js` | 원소 10종, 원형별 모습, 임팩트 5종, 소환물 |
+| `src/gfx/fx/summonrig.js` · `src/gfx/ride.js` | 소환물 모델의 움직임, 말에 앉아 타는 자세의 수와 곡선 (20.19절) |
 | `src/gfx/fx/feel.js` | **타격감 다리**: `cls` 가 붙은 사건 → 불꽃·번쩍임·흔들림·의성어·진동 |
 | `src/gfx/fx/ents.js` `ballfx.js` `hazardfx.js` | 시뮬레이션 개체의 모습, 공 꼬리·낙하지점 고리, 해저드의 **순간** 이펙트 |
 | `src/gfx/fx/screen.js` + `css/fx2d.css` | 화면 2D 층: 번쩍임, 집중선, 위아래 검은 띠 |
@@ -2048,7 +2049,7 @@ export function drawCutin(canvas, hero, team, special)    // 그려 낸 컷인
 
 | `summonId` | 대역 도형 (가로 × 높이 × 길이 m) |
 |---|---|
-| `turtle_ship` | `src/gfx/fx/ship.js` 가 따로 짓는다(경기와 함께 받는 파일): 뾰족한 배 바닥 + 못이 박힌 둥근 지붕 + 뱃머리의 금빛 용머리 + 붉은 노와 깃발. 첫 틱부터 배로 보인다 (20.17절) |
+| `turtle_ship` | (대역) `src/gfx/fx/ship.js` 가 따로 짓는다(경기와 함께 받는 파일): 뾰족한 배 바닥 + 못이 박힌 둥근 지붕 + 뱃머리의 금빛 용머리 + 붉은 노와 깃발. 첫 틱부터 배로 보인다 (20.17절) |
 | `oar_sword` | 납작한 긴 상자 0.9 × 0.25 × 9 + 둥근 손잡이, 가장자리 발광 |
 | `dragon_blade` | 원기둥 자루 5.5 + 초승달 판 날 2.5 × 1.1 (전체 8) |
 | `grand_cannon` | 원뿔대 포신(길이 3.2) + 원통 바퀴 둘(지름 1.5), 포구 발광 |
@@ -2064,6 +2065,15 @@ export function drawCutin(canvas, hero, team, special)    // 그려 낸 컷인
 | `ornithopter` | 삼각 판 날개 둘(폭 5) + 가운데 막대 틀(길이 2.8) |
 
 ### 13.6 소리의 이름과 합성 대역 (`src/audio/sfx.js`)
+
+**소리 파일 (2026-12-23)** — 파일의 코드는 `src/audio/files.js` 한 곳에 있고 타이틀이 뜬 뒤(`data-hk` 가 `loading` 을 벗어난 뒤)에만 받는다. 타이틀 예산에는 들어가지 않는다.
+
+- 받는 때: 소리의 잠금이 풀린 뒤. 메뉴는 `music/menu` 하나, 경기는 `load(info)` 가 세운 목록을 네 줄로 받는다. 차례는 자주 나는 타격 · 킥 → 음악 → 그 경기 영웅의 대사 → 나머지. `load` 는 파일을 기다리지 않는다. 받지 못한 파일은 한 번만 적고 합성음으로 계속한다.
+- 없거나 아직 안 온 소리는 합성음이다. 파일이 있는 것은 효과음 89개, 음악 `menu` `match_a` `golden` `victory` `defeat`, 대한민국과 프랑스 영웅의 대사 40줄. 발소리 · 휘슬 · 관중 · 해설 · 다른 나라와 도전 모드 선수의 목소리는 합성음 그대로다.
+- 음악 넘기기: 합성 곡이 도는 동안 파일이 오면 다음 반 마디에서 엇갈려 넘긴다. 골든골 · 승리 · 패배 곡은 받아만 두고 경기 막판에 푼다(메모리).
+- 파일의 세기: 맞는 소리 · 차는 소리 · 필살기의 터짐은 `FRONT_GAIN` 1.2배. 큰 타격(A · S)이 터지면 울리던 대사가 0.26초 동안 6 dB 물러난다(`Voice.dip`). 필살기 대사는 컷인의 첫 '쿵' 바로 뒤에 시작한다. 휘슬은 0.6배.
+- 대사가 나면 bus `'voice:line'` `{ player, heroId, kind, specialId, text, at, end }` 가 나간다. **자막** `src/ui/subtitle.js` + `css/subtitle.css`(`.hk-sub`, 경기 묶음과 함께 받음)가 그동안 이름과 대사를 보인다. 글은 명단의 것(필살기 `quote`, 나머지 `hero.voice`) 그대로다. 설정 `voiceSubtitle` (기본 `true`)로 끈다.
+- 시험: `tools/simtest/audio_files_test.mjs`, `tools/simtest/audio_smoke.mjs`, 소리 실험실의 `check()`(목록의 파일을 모두 풀어 NaN · 넘침 · 늦은 첫 소리를 본다). 대사의 높이를 바꾸는 도구는 `tools/pipeline/voice_shift.py`.
 
 `audio.play(name)` 의 이름표다. 이름마다 **합성 조리법이 반드시 있고**, `audio/sfx/<name>.mp3` 가 있으면 그 파일이 이긴다. `names()` 는 이 표 전체를 준다. 모르는 이름의 `play` 는 조용히 `null`.
 
@@ -2421,7 +2431,7 @@ u 가 1 을 넘는 틱:  공을 정확히 Pc 에 놓고 special{phase:'release',
 | `dash` | `charge_run` 으로 0.08초에 섞어 들어간다 | `charge_run` (`loop`) | `run_stop` (`state`, `at` 0.05) |
 | `whirl` | `whirl` 로 섞어 들어간다 | `whirl` (`loop`) | 0.2초에 다음 자세로 |
 | `blink` | 덧입힘 `charge_ki` (웅크림). 사라지는 것은 fx 가 `setGhost` 로 | 보이지 않는다(`travelTicks`) | `run_stop` (`state`, `at` 0.05) — 도착점에서 미끄러지며 선다 |
-| `ride` | `jump` (`state`) — 탈것에 올라탄다 | `ride` (`loop`). `spec.lift` = 탈것의 올라서는 높이(`war_horse` 1.55 · `war_chariot` 0.6 · `ornithopter` 1.4 · 그 밖 1.2 m) | `land` (`state`) |
+| `ride` | `jump` (`state`) — 탈것에 올라탄다 | `ride` (`loop`). `spec.lift` = 탈것의 올라서는 높이(`war_chariot` 0.6 · `ornithopter` 1.4 · 그 밖 1.2 m). `war_horse` 는 서지 않고 앉는다: `spec.ride` · `gfx/ride.js` (20.19절) | `land` (`state`) |
 | `clone` | `cast_quick` — `sync` `release`, `sEv = act.windup` | (상태가 곧 `move` 로 돌아간다 — `dribble`) | — |
 | `shock` | 앞 40%: `jump` (`state`) → 나머지: `plunge` — `sync` `hit`, `sEv = act.windup` (ANIM.md 12.2절. `sp_stomp` 은 발동 `stomp` 의 앞 동작으로만 쓴다) | 이어서 | 이어서 끝까지 |
 | `rush` | `dash_strike` — `seg`: `windup` ↔ `[0, 0.74]` | `active` ↔ `[0.74, 0.95]` | `recovery` ↔ `[0.95, 1.33]` |
@@ -3451,7 +3461,7 @@ PerfReport {
 | 영웅 GLB 하나 | ≤ 600 KB | 450 KB (`yi_sunsin`) |
 | 소품: kit + 그 경기장 테마 | ≤ 1.0 MB | 0.40 MB + 0.19–0.45 MB |
 | 바닥 · 하늘 질감 | ≤ 1.0 MB | 없음 (그려 낸다) |
-| 소리 (한 경기에 쓰는 것) | ≤ 3.0 MB | 없음 (합성) |
+| 소리 (한 경기에 쓰는 것, 경기가 기다리지 않는다) | ≤ 3.0 MB | 대한민국 대 프랑스 133개 2.2 MB, 다른 나라 93개 1.8 MB |
 | **경기 하나를 시작하는 데 더 받는 합** (영웅 10명) | **≤ 12 MB** | |
 | 초상 · 컷인 · 궁극기 컷인 하나 | ≤ 60 KB · ≤ 150 KB · ≤ 300 KB | 없음 |
 
@@ -3463,7 +3473,7 @@ PerfReport {
 
 - `__hk.timings` 로 잰다. `shot.mjs` 의 보고서에 남지만 판정하지 않는다(소프트웨어 렌더러 · 로컬 서버라서).
 - 타이틀은 경기용 에셋을 기다리지 않는다. 메뉴는 글꼴과 UI 그림만 받는다. 경기용 에셋은 경기 장면의 `load` 가 로딩 화면(`ui.loading`)과 함께 받는다.
-- 경기 중에는 아무것도 새로 받지 않는다: 그 경기의 소환물(`info.summons`), 원소 공, 효과음 풀기, 셰이더를 모두 `load` 에서 끝낸다(17.3절).
+- 경기 중에는 아무것도 새로 받지 않는다: 그 경기의 소환물(`info.summons`), 원소 공, 셰이더를 모두 `load` 에서 끝낸다(17.3절). **소리 파일만 다르다**(13.6절): 경기는 소리를 기다리지 않는다. 파일은 뒤에서 네 줄로 받고, 온 것부터 파일로 난다.
 - 타이틀은 `document.fonts.ready` 를 1.5초까지만 기다린다(그 뒤는 시스템 글꼴로 먼저 그린다).
 
 ### 17.5 모바일 · 터치
@@ -4227,7 +4237,7 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 흙 · 빛 필살의 공 | `flightpath.js` `furrow()` · `headStar()` · `shed.out`, `chars/ball.js` `INK_WIDE` | 흙은 파편과 흙기둥을 길의 양옆으로 보내고 공 뒤에 흙 물결을 세운다. 빛은 공 뒤에 짙은 테의 금빛 별을 단다. 두 원소의 공은 짙은 테가 더 두껍다 |
 | 카메라 앞의 벽 | `gfx/fx/ents.js` `WALL_CLEAR` · `_wallWant()` | 벽이 카메라에서 8 m 안이거나 비행 시점에서 공보다 앞에 있으면 진하기 0.13, 공 · 조종 선수를 가리면 0.4. 공이 2.2 m 안에 들면(막는 순간) 온전한 벽 |
 | 큰 수비 소품 | `gfx/fx/defensefx.js` `LOOK.clear` · `_hides()` · `_clear()` | 맞은 뒤에는 옅어지고, 공이나 조종 선수를 가리는 동안에도 옅다. 격돌의 가까운 화면에서는 골키퍼의 가슴 아래로 내려간다 |
-| 거북선 | `gfx/fx/ship.js` · `camera/shots.js` `SHIP_BACK` · `EXTRA_SHOTS.ship` | 배를 시전자의 뒤로 `SHIP_BACK` 만큼 물리고 준비 동작을 제 카메라로 잡는다. 돌진하는 배가 공을 가리면 0.35 로 비친다 |
+| 거북선 | `gfx/fx/ship.js` · `camera/shots.js` `SHIP_BACK` · `EXTRA_SHOTS.ship` | 배를 시전자의 뒤로 `SHIP_BACK` 만큼 물리고 준비 동작을 제 카메라로 잡는다. 돌진하는 배가 공을 가리면 대역은 0.35, 모델은 0.5 로 비친다 (20.19절) |
 | 몸을 뚫은 퍼펙트 슛 | 사건 `shotThrough` → `BALANCE.feel.shotThrough` · `fx/feel.js` · `shotfx.js` `shot_through` · `audio/matchfx.js` `_through()` | 등급표(`feel.classes`, 31줄)의 밖에 있는 조리표다. 정지는 sim 이 `body_block` 으로 건다. 줌이 없고(슛의 줌이 공을 타고 있다) 꼬리 · 길 · 관중의 기대를 끊지 않는다. 글자 '뚫었다!'는 사람 팀의 슛에만 |
 | 서서 뺏기 | `fx/feel.js` `strikeEv` · `feel.audio.stealUnder` | `steal` 의 `how` 가 `strike` 면 `heavy` 의 그림 · 글자 · 흔들림과 `hit_heavy` 소리를 한 번 더 낸다. 규칙의 등급은 그대로다 |
 | 골 장면 — 카메라 | `camera/goalseq.js` `goalWatch` → `goalCeleb` · `feel.goalSeq.watch` · `change` | 골이 먼저다. 플레이어가 보던 쪽 그대로 36 틱에 한 번 다가가 그물 · 공 · 골키퍼를 잡고 1.7초까지 끊지 않는다. 공이 기둥 · 골키퍼에 가릴 때만 26° 안에서 돈다(`clearView`). 카메라 앞을 크게 막는 경기장 소품(궁궐의 큰 깃발)은 이 화면 동안만 감춘다(`stage/sight.js` `clearSight`, 다음 화면에서 되돌린다). 그 뒤 화면은 한 번만 바뀐다: 넣은 선수가 이미 화면 안이고 갈 길이 7 m 안이면 48 틱에 걸쳐 옮겨 가고, 아니면 22 틱 동안 겹쳐 넘긴다(`gfx/dissolve.js`). 끊는 화면은 없다 |
@@ -4259,3 +4269,23 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 기분 | `stage/crowdmood.js` | `match.events` 에서 읽는다. 태클의 충격은 맞은 자리에서 번지고, 필살기에는 휴대폰 불빛이 켜지고, 골이면 한쪽이 뛰고 다른 쪽은 굳었다가 앉는다 |
 | 그리는 차례 | `renderOrder` 관중석 0.5 · 하늘 0.6 (`sky.js`) | 하늘을 맨 뒤에 그려 가린 점을 칠하지 않는다. 관중석이 늘어난 몫을 이것으로 갚으므로 되돌리지 않는다 |
 | 검사 | `tools/stands/sight_check.mjs` · `tools/simtest/goal_scene_proof.mjs --cases palace,sights` · `tools/stadium_check.mjs` | 경기 카메라에서 공을 가리는 관중석 0 · 여덟 구장의 진짜 골 64개에서 카메라와 그물 사이에 아무것도 없음 · 예산 |
+
+### 20.19 움직이는 소환물 · 앉아 타는 말 · 새 이펙트 그림 (2026-12-23)
+
+거북선 · 대포 · 군마가 진짜 모델(`props/<id>.glb`)로 들어왔다. 경기 결과를 정하는 값(`src/sim`, `src/data`)은 하나도 바꾸지 않았다.
+
+| 무엇 | 자리 | 계약 |
+|---|---|---|
+| 모델의 움직임 | `gfx/fx/summonrig.js` `rigSummon()` · `SUMMON_ACT` | 노드 이름(`leg_*` · `barrel` · `wheel_*` · `oar_*` · `head` …)으로 움직인다. 재질은 개체마다 제 것이고 처음부터 `transparent: true` + `depthWrite: true` 다(나중에 바꾸면 경기 중에 셰이더를 다시 만든다). `SUMMON_ACT` 는 행동 때의 앞으로 튀어 나감 · 부풀기를 소환물마다 정한다 |
+| 두 시계 | `EntViews.tick(rdt, wdt)` | 퇴장 · 진하기는 실제 시간, 말이 내린 뒤 달려 나가는 것은 세계 시간으로 흐른다. 사람이 탄 말은 시간이 아니라 **탄 선수의 상태 시계**로 걷는다(`rig.gait(u)`) |
+| 앉아 타기 | `gfx/ride.js`(수와 곡선, three 를 읽지 않는다) · `chars/motion.js` `_ride()` · `fx/ents.js` `_ridden()` · `_runOn()` | 말과 탄 사람이 `ride.js` 의 같은 함수에 같은 시계를 넣는다. 엉덩이는 안장에, 발목은 배 옆에, 손은 고삐에 두 뼈 IK 로 붙어 키가 다른 영웅도 맞게 앉는다. 준비 16 틱: 말이 카메라에서 먼 옆줄로 달려 들어오고 선수가 뛰어올라 앉는다. 끝: 선수가 뛰어내리고 말은 0.55초 더 달려 나가며 사라진다. 슛으로 내리면 발이 공에 닿는 틱에 꼭 땅에 있다 |
+| 누가 어떻게 타는가 | `RIDE_POINT` | 두 손으로 고삐를 쥔다. `alps_crossing` 만 오른손으로 앞을 가리킨다. 무기는 등에 멘 채다 |
+| 거북선 | `fx/ship.js` `SHIP_BACK` · `SHIP_BOXES` · `summonrig.js` `surge()` | sim 의 배는 4 m, 그림의 배는 7 m 다. 그림을 `SHIP_BACK` 만큼 물려 용머리가 늘 공의 뒤에 있다. 쏠 때 앞으로 튀지 않고 이물을 7.5° 든다 |
+| 대포 | `ents.js` `FIRES` · 이펙트 `cannon_fire` | 대포(`summonProp`)는 `act` 뒤에도 제자리에 남아 뒤로 밀린다. 쓸고 가는 `sweeper` 는 불꼬리를 단 쇠공으로 그린다. 포구의 불 · 연기 · 바퀴 먼지는 쏘는 틱에 한 번 |
+| 비치기 | `ents.js` `SOLID` · `_shipWant()` | 배와 대포는 실제 몸에 맞춘 상자로 잰다. 공이 정말 뒤에 숨거나 카메라가 0.8 m 안에 들 때만 비치고, 비치는 동안에도 깊이를 적는다(속이 겹쳐 보이지 않게) |
+| 원소 폭발 | `tex/fx/<원소>_burst_sheet.webp` · `flipbook.js` | 열두 장이 늘었다. 한꺼번에 드는 그림판은 13장까지다(`MAX_SHEETS`). 어둠(`dark`)은 제 그림이 없어 바람 그림을 보라로 물들인다(`core`). 필살기에 맞은 자리에도 `flipBurst` 로 작게 한 장 뜬다 |
+| 밝은 바닥 | `flipbook.js` `EDGE` · `edgeOf()` | 모래 · 얼음 · 박석에서는 그림의 옅은 가장자리가 바닥을 더 가려 어두운 테가 생긴다. 잔디 · 용암 · 달은 0, 흙은 0.07 이라 예전과 같다 |
+| 불꽃 | `elements.js` `star()` · `STAR` · `ParticlePool.starFlip` · `turn()` · `brush.hold` | `hit_spark` 그림이 있으면 모든 별 불꽃이 붓 그림이 된다: 먼지 풀에 진한 테두리 한 겹, 빛 풀에 밝은 속 한 겹(같은 각). 그리기는 늘지 않는다. 그림이 없으면 예전의 십자 별 |
+| 때리기 | `fx/index.js` `HIT` · `hit()` | 약 · 중 · 강 · 반격이 크기만이 아니라 겹의 수로 갈린다(고리 · 조각 · 속 불꽃 · 먼지) |
+| 받는 때 | `fx/index.js` `load()` | `summons.js` · `summonrig.js` · `ride.js` 는 경기에서만 받는다. 타이틀까지의 받기에 들지 않게 정적 import 로 바꾸지 않는다 |
+| 검사 | `tools/simtest/summon_test.mjs` | 노드 이름 · 색 · 진하기 · 대포가 제자리에서 쏘는가 · 말이 탄 선수를 따르는가. 브라우저 없이 돈다 |

@@ -196,7 +196,7 @@ node tools/pipeline/ledger.mjs check          # 상한 80% 경고, 넘으면 끝
 node tools/pipeline/ledger.mjs --help
 ```
 - 끝 코드: 0 · 2 = 입력 오류로 **적지 않음**(모르는 단계 · `--quoted`/`--charged` 가 0 이상의 수가 아님 · roster 에 없는 `--hero`, 비슷한 id 를 알려 줌) · 3 = add/charge 가 적었지만 그 줄의 단계나 영웅이 상한을 넘음 → `ledger.mjs charge … && 다음 호출` 이 멈춘다. `check` 는 어디든 넘으면 1.
-- 경고선은 `manifest/ledger.json` 의 `warnAt`(0.8 = 80%)이고 단계 · 영웅 모두 같은 선. 한 명 상한 50 · 주장 55, 주장은 `roster.json` 의 `teams[].captain` 에서 정한다(`--captain` 은 필요 없음).
+- 경고선은 `manifest/ledger.json` 의 `warnAt`(0.8 = 80%)이고 단계 · 영웅 모두 같은 선. 한 명 상한 50 · 주장 55, 주장은 `roster.json` 의 `teams[].captain` 에서 정한다(`--captain` 은 필요 없음). 목소리의 값(모델 이름에 audio · elevenlabs · tts)은 한 명 상한에 넣지 않고 영웅 줄 끝에 따로 보인다 — 단계의 합에는 그대로 들어간다.
 씨앗: PIPELINE.md · clip_plan · clips_review 에 적힌 12-17 청구 51줄(403, 단계 `pre`). 12-13 · 12-16 의 gpt_image_2_6 · elevenlabs · magi_2 는 개수가 문서에 없어 넣지 않았다. `HK_LEDGER=<파일>` 로 다른 장부.
 
 ### img_finish.py — 그림 → WebP
@@ -284,3 +284,5 @@ python3 tools/pipeline/menu_art_sheet.py   # → docs/img/artdir/stage1/menu_art
 
 - 패널 · 카드 = 9조각(판 바탕은 CSS 그러데이션), 버튼 · 컷인 띠 · 콤보 띠 · 먹 획 = 가로 3조각, 나머지는 늘리지 않음 (kit.json 의 kind).
 - 버튼 3상태는 한 장에 세 개를 세로로 그려 잘랐다 (모양 · 크기가 같게). 원소 아이콘은 불 아이콘 job 을 참고 그림으로 나머지 9개를 그려 한 벌로 맞췄다.
+
+녹음 대사의 높이만 옮길 때는 `voice_shift.py`: `python3 tools/pipeline/voice_shift.py <in> --key audio/voice/<이름>.mp3 --semitones -3 --assets <DIR>`. 길이는 그대로 두고, 옮기기 앞뒤의 길이 · 크기 · 높이 · 배음 대 잡음 · 크기 윤곽을 JSON 으로 견준다. 샤를마뉴의 세 대사가 이렇게 반음 셋 낮아졌다(원본: `ready/stage2b/assets/audio/voice/`).

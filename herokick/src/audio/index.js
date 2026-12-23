@@ -5,7 +5,8 @@
 //   music.js  음악 (파일 → 없으면 다섯 음 음계의 합성 순서기). 경기 상태(골든골 · 마지막 10초 · 결과)에 따라 바뀐다
 //   crowd.js  관중 바닥과 경기장 배경음, 함성 · 야유
 //   voice.js  해설과 영웅의 기합 (파일 → 없으면 음절을 따르는 합성음)
-// 효과음은 sfx.js 의 합성 조리법이 기본이고, 에셋 목록에 audio/sfx/<name>.mp3 가 있으면 그 파일이 이긴다.
+// 효과음은 sfx.js 의 합성 조리법이 기본이고, audio/sfx/<name>.mp3 가 와 있으면 그 파일이 이긴다.
+// 파일을 받고 푸는 일 · 파일로 내는 일은 files.js 에 있다 — 타이틀이 뜬 뒤에 받는다. 그전과 파일이 오는 동안은 합성음.
 // 경기 상태는 읽기만 한다(20.13절). 음악 · 관중 · 해설은 onEvent 로 받은 사건과 sync 의 상태로만 움직인다.
 // 잠금이 풀리기 전에 받은 부탁(음악 · 배경음 · 경기장)은 기억해 두었다가 풀리는 순간 건다.
 // 경기에서만 쓰는 반쪽(사건 → 소리, 관중의 두 단계 반응, 게이지 · 막판)은 matchfx.js 에 있고 load 가 받아 건다.
@@ -30,14 +31,22 @@ const heroOf = safe(getHero);
 const specialOf = safe(getSpecial);
 const pitchOf = safe(getPitch);
 
+const filesIn = () => import('./files.js').then((m) => m.installFiles(AudioSys, MusicPlayer, Voice)).catch(() => false);      // 받지 못하면 모두 합성음
+let fileAudio = null;
+/** 메뉴 곡의 파일을 위해: 타이틀이 뜨고 나서(core/debug.js 가 적는 data-hk) files.js 를 받아 건다 → Promise<bool> */
+function loadFileAudio() {
+  const up = (res) => { if (typeof document === 'undefined' || document.documentElement.dataset.hk !== 'loading') res(); else setTimeout(up, 250, res); };
+  return fileAudio || (fileAudio = new Promise(up).then(filesIn).catch(() => { fileAudio = null; return false; }));
+}
+
 let matchAudio = null;
 /**
- * 경기의 반쪽을 받아 건다 (한 번) → Promise: matchfx.js(사건 → 소리 · 관중의 두 단계 반응 · 게이지 · 막판) 와 sfx_match.js(경기의 조리법).
+ * 경기의 반쪽을 받아 건다 (한 번) → Promise: matchfx.js(사건 → 소리 · 관중의 두 단계 반응 · 게이지 · 막판) 와 sfx_match.js(경기의 조리법), files.js.
  * 타이틀까지의 길에는 없다 (17.4절) — AudioSys.load 가 경기를 받을 때 기다린다.
  */
 export function loadMatchAudio() {
   if (!matchAudio) {
-    matchAudio = Promise.all([import('./matchfx.js'), loadMatchSfx()]).then(([fx]) => { fx.installMatchFx(AudioSys); return fx; }, (err) => {
+    matchAudio = Promise.all([import('./matchfx.js'), loadMatchSfx(), filesIn()]).then(([fx]) => { fx.installMatchFx(AudioSys); return fx; }, (err) => {
       console.warn('[hk:audio] 경기의 소리를 받지 못함', err);
       matchAudio = null;
       return null;
@@ -61,8 +70,11 @@ export class AudioSys {
     this._unlocked = false;
     this._voices = [];           // { out, end, name }
     this._lastPlay = new Map();  // name → ac 시각
-    this._files = new Map();     // 경로 → AudioBuffer | 'pending' | null
-    this._raw = new Map();       // 경로 → ArrayBuffer (맥락이 생기기 전에 받은 것)
+    this._files = new Map();     // 경로 → AudioBuffer | null(풀지 못함)
+    this._pending = new Map();   // 경로 → 받는 중인 Promise
+    this._here = new Set();      // 바이트가 와 있는 경로
+    this._todo = [];             // 뒤에서 받을 차례
+    this._lineUntil = 0;         // 녹음 대사가 끝나는 때
     this._want = { music: 'menu', ambience: null, pitch: null };
     this._dir = { urgency: 0, golden: -1, period: 0, ended: false };
     this._vis = 1;
@@ -125,8 +137,8 @@ export class AudioSys {
       this._unlocked = ac.state === 'running';
       if (this._unlocked && this._held) ac.suspend().catch(() => {});
       if (this._unlocked) {
-        this._decodePending();
         if (first) this._applyWants();
+        if (this._plan) this._fetchPlan();
       }
       return this._unlocked;
     }, () => false);
@@ -156,6 +168,7 @@ export class AudioSys {
   /** 음악 · 관중의 예약과 끝난 목소리 치우기 (타이머) */
   _pump() {
     if (!this.ac || this.ac.state !== 'running') return;
+    if (this._lineUntil && this.ac.currentTime > this._lineUntil) { this._lineUntil = 0; this.mix.release('voice'); }
     this.tracks.pump();
     this.crowd.pump();
     this._reap(false);
@@ -209,19 +222,9 @@ export class AudioSys {
     else if (world && rank === 0 && now < this._bigUntil) trim = dB(A.smallAfterBig.db);
     const out = this._voiceOut(opts, world, crowd ? this.mix.input.crowd : world ? this.mix.input.world : this.mix.input.ui, trim);
     const file = this._file('sfx/' + name);
-    let end;
-    if (file) {
-      const src = ac.createBufferSource();
-      src.buffer = file;
-      src.playbackRate.value = pitch;
-      src.connect(out);
-      src.start(t);
-      end = t + file.duration / pitch;
-      if (opts.low > 0) renderSfx(ac, out, 'sub_thump', t, { pitch: 1, power: opts.power });   // 파일에도 키보드의 낮은 층 (F-28)
-    } else {
-      end = renderSfx(ac, out, name, t, { pitch, power: opts.power, body: opts.body, low: opts.low, beat: opts.beat });
-    }
-    const voice = { name, end, out, rank, stop: () => this._stopVoice(voice) };
+    const end = file ? this._fileSfx(file, name, t, pitch, out, opts)
+      : renderSfx(ac, out, name, t, { pitch, power: opts.power, body: opts.body, low: opts.low, beat: opts.beat });
+    const voice = { name, end, out, rank, file: !!file, stop: () => this._stopVoice(voice) };
     this._voices.push(voice);
     return voice;
   }
@@ -235,6 +238,7 @@ export class AudioSys {
     this.tracks.setUrgency(0);
     this.tracks.setTempo(1);
     this.tracks.play(want, { fade: opts.fade ?? 1 });
+    if (this._sweepMusic) this._sweepMusic();
   }
 
   /** 경기장 배경음 (pitch.ambience). 파일이 없으면 걸러 낸 잡음. null 이면 끈다 */
@@ -300,23 +304,7 @@ export class AudioSys {
   async load(info) {
     await loadMatchAudio();
     this._want.sound = info && info.context && info.context.venue ? (await import('./crowd_few.js')).soundFor(info.context) : null;
-    const assets = this.ctx.assets;
-    if (!assets || !info) return;
-    const paths = [];
-    for (const name of SFX_NAMES) paths.push('audio/sfx/' + name + '.mp3');
-    for (const id of info.heroIds || []) for (const k of ['shout', 'goal', 'hit']) paths.push('audio/voice/' + id + '_' + k + '.mp3');
-    for (const sp of info.specials || []) if (sp && sp.id) paths.push('audio/voice/sp_' + sp.id + '.mp3');
-    for (const key of ['goal', 'ownGoal', 'kickoff', 'golden', 'judge', 'clash', 'catch', 'parry', 'reflect', 'perfectReflect', 'buzzer', 'duel', 'half', 'full', 'win', 'lose']) {
-      paths.push('audio/voice/ann_' + key + '.mp3');
-    }
-    try { for (const key of (await import('../data/commentary.js')).COMMENTARY_KEYS) paths.push('audio/voice/com_' + key + '.mp3'); } catch { /* 해설 녹음 없이 */ }
-    const pitch = info.pitch;
-    if (pitch) {
-      for (const id of [pitch.music, 'golden', 'victory', 'defeat']) if (id) paths.push('audio/music/' + id + '.mp3');
-      if (pitch.ambience) paths.push('audio/amb/' + pitch.ambience + '.mp3');
-    }
-    // 목록에 있다고 적힌 파일만 받는다(모름 모드에서 404 를 내지 않는다). 경기 중에는 새로 받지 않는다 (17.4절)
-    await Promise.all(paths.filter((p) => assets.has(p) === true).map((p) => this._loadFile(p)));
+    if (this._planFiles) await this._planFiles(info);      // 목록만 세운다: 받기는 뒤에서, 오기 전까지는 합성음 (files.js)
   }
 
   begin(match) {
@@ -495,45 +483,13 @@ export class AudioSys {
     } catch { return null; }
   }
 
-  /** 받아 둔 파일 → AudioBuffer | null (경기 중에는 load 에서 받아 둔 것만) */
-  _file(rel) {
-    const v = this._files.get('audio/' + rel + '.mp3');
-    return v && v !== 'pending' ? v : null;
-  }
+  /** 받아 푼 파일 → AudioBuffer | null */
+  _file(rel) { return this._files.get('audio/' + rel + '.mp3') || null; }
 
   /** 에셋 목록에 있는 파일이면 Promise<AudioBuffer|null>, 아니면 null (합성으로) */
   _listedFile(path) {
     const assets = this.ctx.assets;
     if (!assets || typeof assets.has !== 'function' || assets.has(path) !== true) return null;
-    return this._loadFile(path);
-  }
-
-  _loadFile(path) {
-    const cur = this._files.get(path);
-    if (cur && cur !== 'pending') return Promise.resolve(cur);
-    if (!this.ctx.assets) return Promise.resolve(null);
-    if (cur === 'pending' && this._pending && this._pending.has(path)) return this._pending.get(path);
-    this._files.set(path, 'pending');
-    if (!this._pending) this._pending = new Map();
-    const p = this.ctx.assets.buffer(path).then((raw) => {
-      if (!raw) { this._files.set(path, null); return null; }
-      if (!this.ac) { this._raw.set(path, raw); return null; }
-      return this._decode(path, raw);
-    }).finally(() => { this._pending.delete(path); });
-    this._pending.set(path, p);
-    return p;
-  }
-
-  _decode(path, raw) {
-    return this.ac.decodeAudioData(raw.slice(0)).then((buf) => { this._files.set(path, buf); return buf; }, () => {
-      console.warn('[hk:audio] 소리 파일을 풀지 못함', path);
-      this._files.set(path, null);
-      return null;
-    });
-  }
-
-  _decodePending() {
-    for (const [path, raw] of this._raw) this._decode(path, raw);
-    this._raw.clear();
+    return this._loadFile ? this._loadFile(path) : loadFileAudio().then((ok) => (ok ? this._loadFile(path) : null));
   }
 }

@@ -69,7 +69,7 @@ export const DRIBBLE_ANIM = Object.freeze({
   dash: { windup: { clip: 'charge_run', mode: 'loop', fade: 0.08 }, active: { clip: 'charge_run', mode: 'loop' }, recovery: { clip: 'run_stop', mode: 'state', at: 0.05 } },
   whirl: { windup: { clip: 'whirl', mode: 'loop' }, active: { clip: 'whirl', mode: 'loop' }, recovery: { next: true, fade: 0.2 } },
   blink: { windup: { loco: true, overlay: 'charge_ki' }, active: { hidden: true, clip: 'idle', mode: 'loop' }, recovery: { clip: 'run_stop', mode: 'state', at: 0.05 } },
-  ride: { windup: { clip: 'jump', mode: 'state' }, active: { clip: 'ride', mode: 'loop', lift: 'mount' }, recovery: { clip: 'land', mode: 'state' } },
+  ride: { windup: { clip: 'jump', mode: 'state' }, active: { clip: 'ride', mode: 'loop', lift: 'mount' }, recovery: { clip: 'land', mode: 'state' } },   // 말은 앉는다 (archRow · motion.js 의 _ride)
   clone: { windup: { clip: 'cast_quick', mode: 'sync', ev: 'release' }, active: { loco: true }, recovery: { loco: true } },
 });
 export const DEFENSE_ANIM = Object.freeze({
@@ -81,7 +81,7 @@ export const DEFENSE_ANIM = Object.freeze({
 });
 
 /** 탈것의 올라서는 높이 (14.5절 (마)) */
-const MOUNT_LIFT = Object.freeze({ war_horse: 1.55, war_chariot: 0.6, ornithopter: 1.4 });
+const MOUNT_LIFT = Object.freeze({ war_chariot: 0.6, ornithopter: 1.4 });
 
 const CELEBRATE = ['celebrate_backflip', 'flex', 'cheer', 'celebrate_slide'];
 const CELEBRATE_WAIT = (B.match && B.match.goal ? B.match.goal.netCamTicks : 40) + 24;   // 넣은 선수의 축하가 시작되는 시계 (gfx/goalview.js — 카메라가 그를 화면에 담는 박자)
@@ -123,6 +123,8 @@ export function createSpec() {
     // motion.js (14.8절): loco = 걸음 섞임으로 그림 (clip 은 옛 애니메이터용), idleClip = 그 섞임의 서기 클립,
     // upper = 걸음 위 윗몸 층 클립 (upperMode · upperAt · upperRate · upperW), mod = 킥 변형, modFoot = 차는 발 (+1 오른발)
     loco: 0, idleClip: null, upper: null, upperMode: 'state', upperAt: 0, upperRate: 1, upperW: 0, mod: null, modFoot: 1,
+    // 말 타기 (motion.js 의 _ride · ride.js): 0 아님 · 1 뛰어오름 · 2 달림 · 3 내림, rideS = 그 시계(틱), rideW = 준비 틱
+    ride: 0, rideS: 0, rideW: 1, rideId: null,
   };
 }
 
@@ -131,6 +133,7 @@ function reset(o) {
   o.overlay = null; o.ovW = 0; o.ov2 = null; o.ov2W = 0; o.yawOffset = 0; o.lift = 0; o.liftKind = null; o.liftV = 0;
   o.cat = 'idle'; o.s = NaN; o.tMax = Infinity; o.phase0 = 0; o.cycles = 1; o.hidden = false; o.align = null; o.root = null; o.key = '';
   o.loco = 0; o.idleClip = null; o.upper = null; o.upperMode = 'state'; o.upperAt = 0; o.upperRate = 1; o.upperW = 0; o.mod = null; o.modFoot = 1;
+  o.ride = 0; o.rideS = 0; o.rideW = 1; o.rideId = null;
   return o;
 }
 function set(o, clip, mode, cat) { o.clip = clip; o.mode = mode; o.cat = cat || o.cat; return o; }
@@ -599,9 +602,11 @@ function archRow(o, p, match, view, table) {
   if (c.at != null) o.at = c.at;
   if (c.fade) o.fade = c.fade;
   if (c.mode === 'state') o.s = st;
-  if (c.lift === 'mount') {
-    const sp = view.special(a.id);
-    o.lift = MOUNT_LIFT[sp && sp.summon] ?? 1.2;
+  if (a.archetype === 'ride') {
+    const sp = view.special(a.id), sm = sp && sp.summon;
+    // 말: 앉는다. 자세 · 높이는 motion.js 의 _ride 가 말과 같은 시계(ride.js)로 정한다. 다른 탈것은 예전대로 그 위에 선다
+    if (sm === 'war_horse') { o.ride = a.stage === 'windup' ? 1 : a.stage === 'active' ? 2 : 3; o.rideS = a.stage === 'recovery' ? st : view.s; o.rideW = Math.max(1, a.windup || 1); o.rideId = a.id; }
+    else if (c.lift === 'mount') o.lift = MOUNT_LIFT[sm] ?? 1.2;
   }
   return o;
 }

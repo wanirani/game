@@ -71,11 +71,51 @@ export function scatter(pool, n, x, y, z, v0, v1, o, spread, up = 0) {
 }
 
 /** 별 섬광 하나 */
-export function star(fx, x, y, z, size, c, life = 0.14) {
-  brush(fx.glow, c, 1.4, life, size, size * 0.35, SHAPE.star, 0, 0, false, false);
-  fx.glow.brush.lifeJitter = 0;
-  fx.glow.emit(x, y, z, 0, 0, 0);
+export function star(fx, x, y, z, size, c, life = 0.14, rim = null) {
+  const g = fx.glow, d = fx.dust;
+  if (!g.starFlip) {
+    brush(g, c, 1.4, life, size, size * 0.35, SHAPE.star, 0, 0, false, false);
+    g.brush.lifeJitter = 0;
+    g.emit(x, y, z, 0, 0, 0);
+    return;
+  }
+  // 붓 그림의 불꽃(tex/fx/hit_spark): 그림이 스스로 터져 나가므로 점은 줄지 않고 자란다. 빛은 밝은 바닥(얼음 · 모래)에서 안 보이므로
+  // 같은 그림을 진한 색으로 한 겹 먼저 깔아 테두리를 만든다 (보통 섞기 — 먼지 풀, 그리기는 늘지 않는다)
+  const L = life * STAR.life;
+  if (size > STAR.soft) size = STAR.soft + (size - STAR.soft) * 0.6;
+  let turn = 0;
+  if (d.starFlip && size >= STAR.rimFrom) {
+    brush(d, rim || rimOf(c), 1, L * 1.1, size * STAR.rim, size * STAR.rim * STAR.grow, SHAPE.star, 0, 0, false, false, STAR.rimAlpha);
+    d.brush.lifeJitter = 0; d.brush.hold = true;
+    d.emit(x, y, z, 0, 0, 0);
+    d.brush.hold = false;
+    turn = d.turn();
+  }
+  brush(g, c, STAR.k, L, size, size * STAR.grow, SHAPE.star, 0, 0, false, false);
+  g.brush.lifeJitter = 0; g.brush.hold = true;
+  g.emit(x, y, z, 0, 0, 0);
+  g.brush.hold = false;
+  if (turn > 0) g.turn(turn);
 }
+
+/**
+ * 붓 불꽃: 수명 · 자라는 배율 · 테두리의 크기 · 진하기 · 테두리를 두르는 가장 작은 크기(m).
+ * k = 밝기 (면이 넓어 옛 십자 별의 1.4 로는 번짐이 두 선수를 하얗게 덮었다), soft = 이보다 큰 불꽃은 넘는 만큼을 6할만 키운다
+ */
+const STAR = Object.freeze({ k: 0.92, soft: 1.6, life: 1.45, grow: 1.12, rim: 1.38, rimAlpha: 1, rimFrom: 0.45 });
+const _rims = new Map();
+/** 불꽃 색 → 테두리 색: 흰 · 크림 · 금빛은 주황, 그 밖에는 같은 색을 짙게 */
+function rimOf(c) {
+  const k = c && c.isColor ? c.getHexString() : c;
+  let r = _rims.get(k);
+  if (!r) {
+    const h = col(c).getHSL(_hsl);
+    r = h.s < 0.25 || h.l > 0.86 || (h.h > 0.08 && h.h < 0.17) ? new THREE.Color('#F0780F') : new THREE.Color().setHSL(h.h, Math.min(1, h.s * 1.1), Math.min(h.l, 0.55) * 0.62);
+    _rims.set(k, r);
+  }
+  return r;
+}
+const _hsl = { h: 0, s: 0, l: 0 };
 
 /** 빛 공 하나 (크기 s0 → s1) */
 export function orb(fx, x, y, z, c, k, life, s0, s1, world = false) {

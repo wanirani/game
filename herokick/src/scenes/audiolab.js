@@ -1,7 +1,8 @@
 // src/scenes/audiolab.js — 소리 실험실 (ARCHITECTURE 16.2절). 담당 audio.
 // 화면의 단추로 음악 · 관중 · 배경음 · 해설 · 영웅 목소리 · 효과음(분류별) · 믹서를 하나씩 틀어 본다.
 // 화면을 처음 누를 때 main.js 가 잠금을 풀고, 단추도 사용자 동작 안에서 unlock() 을 한 번 더 부른다.
-// check() 는 잠금 없이 OfflineAudioContext 로 모든 소리를 그려 NaN · 무음(최대 < 0.001) · 넘침(최대 > 1.0)을 센다.
+// check() 는 잠금 없이 OfflineAudioContext 로 모든 소리를 그려 NaN · 무음(최대 < 0.001) · 넘침(최대 > 1.0)을 센다. 소리 파일도 모두 풀어 같은 것과 첫 소리가 늦지 않은지 본다.
+// 실험실의 소리는 처음에는 합성음이다. '파일 받기' 를 누르면 그때부터 파일로 난다 (경기와 같은 길 — audio/files.js).
 // 조작판 글자는 만드는 사람용이라 한국어로 직접 쓴다 (16.2절의 예외).
 
 import { listHeroes, heroSpecials, listPitches, getPitch, getSpecial, getHero } from '../data/index.js';
@@ -106,10 +107,39 @@ function offlinePlay(ac, out) {
   };
 }
 
+const NOW_SFX = /^(hit|shot|kick|pass|block|gk_block|steal|tackle_clean|parry|catch|sp_hit|sp_launch|sp_imp|clash$|post)/;   // 누르는 순간 · 맞는 순간의 소리
+const NOW_SEC = 0.03;
+
+/** 목록에 있는 소리 파일의 경로 */
+function listedFiles(assets) {
+  if (!assets || typeof assets.has !== 'function') return [];
+  const paths = [...SFX_NAMES.map((n) => 'audio/sfx/' + n), ...MUSIC_IDS.map((id) => 'audio/music/' + id), ...ANNOUNCER_KEYS.map((k) => 'audio/voice/ann_' + k)];
+  for (const h of listHeroes()) {
+    for (const [kind] of HERO_KINDS) paths.push('audio/voice/' + h.id + '_' + kind);
+    for (const s of Object.values(heroSpecials(h.id))) if (s && s.id) paths.push('audio/voice/sp_' + s.id);
+  }
+  return [...new Set(paths)].map((p) => p + '.mp3').filter((p) => assets.has(p) === true);
+}
+
+async function checkFile(path, assets) {
+  const Offline = offlineCtor();
+  const buf = await new Offline(1, 1, 44100).decodeAudioData((await assets.buffer(path)).slice(0));
+  const item = verdict('file:' + path, measureBuffer(buf), 'sound', buf.duration.toFixed(2) + '초');
+  if (NOW_SFX.test(path.split('/').pop())) {
+    const d = buf.getChannelData(0);
+    const half = item.value / 2;
+    const at = d.findIndex((v) => Math.abs(v) >= half) / buf.sampleRate;
+    item.note += '; 꼭짓점의 절반까지 ' + Math.round(at * 1000) + ' ms';
+    if (!(at <= NOW_SEC)) { item.ok = false; item.note += ' (늦음)'; }
+  }
+  return item;
+}
+
 /** 검사할 일 목록 → [{ name, run() → Promise<item> }] */
-function checkJobs(text) {
+function checkJobs(text, assets) {
   const jobs = [];
   const add = (name, run) => jobs.push({ name, run });
+  for (const p of listedFiles(assets)) add('file:' + p, () => checkFile(p, assets));
 
   // 효과음: 조리법마다 0.5초 (16.2절)
   for (const name of SFX_NAMES) {
@@ -273,12 +303,12 @@ function measureAt(name, buf, expect = 'sound', note = '', from = 0, to = Infini
   return verdict(name, measureBuffer(buf, from, to), expect, note);
 }
 
-/** 오프라인 검사 전체 → LabCheck (+ counts). onProgress(done, total) */
-export async function runAudioCheck(text, onProgress) {
+/** 오프라인 검사 전체 → LabCheck (+ counts). onProgress(done, total). assets 를 주면 소리 파일도 */
+export async function runAudioCheck(text, onProgress, assets = null) {
   if (!offlineCtor()) return { ok: true, items: [], counts: { total: 0, nan: 0, silent: 0, clip: 0, failed: 0, skipped: 0 }, note: 'OfflineAudioContext 없음' };
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   await loadMatchSfx();   // 경기의 조리법 (경기를 받을 때 걸리는 것 — 실험실은 여기서 받는다)
-  const jobs = checkJobs(text);
+  const jobs = checkJobs(text, assets);
   const items = [];
   for (let i = 0; i < jobs.length; i += BATCH) {
     const part = jobs.slice(i, i + BATCH);
@@ -522,6 +552,15 @@ function createSession(ctx) {
       for (const n of rest) button(r, n, () => playItem(n), n);
     }
 
+    // 파일
+    const fl = section(grid, '소리 파일');
+    button(row(fl), '파일 받기', () => act(async (a) => {
+      const all = listedFiles(ctx.assets);
+      const heroes = listHeroes().filter((h) => all.some((p) => p.includes('/' + h.id + '_')));
+      await a.load({ heroIds: heroes.map((h) => h.id), specials: heroes.flatMap((h) => Object.values(heroSpecials(h.id)).filter((x) => x && x.id)), pitch: { music: 'match_a', ambience: null } });
+      setStatus('소리 파일 ' + all.length + '개를 뒤에서 받습니다. 온 것부터 파일로 납니다.');
+    }));
+
     // 믹서
     const mx = section(grid, '믹서');
     const vol = readVolumes(ctx.settings);
@@ -608,7 +647,7 @@ function createSession(ctx) {
     async check() {
       if (s.checking) return s.checking;
       if (s.result) s.result.textContent = '검사 중...';
-      s.checking = runAudioCheck(text, (n, total) => { if (s.result) s.result.textContent = '검사 중... ' + n + ' / ' + total; });
+      s.checking = runAudioCheck(text, (n, total) => { if (s.result) s.result.textContent = '검사 중... ' + n + ' / ' + total; }, ctx.assets);
       try {
         const r = await s.checking;
         lab.last = r;

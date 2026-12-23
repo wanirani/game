@@ -8,11 +8,12 @@
 export const ORDER = Object.freeze([
   'css/fonts.css', 'css/base.css', 'css/fx2d.css', 'css/ui.css', 'css/hud.css', 'css/touch.css', 'css/cutin.css', 'css/intro.css',
   'css/hudhelp.css', 'css/notices.css', 'css/resultfx.css',
+  'css/subtitle.css',
 ]);
 
 export const GROUPS = Object.freeze({
   menu: Object.freeze(['css/ui.css']),
-  match: Object.freeze(['css/fx2d.css', 'css/ui.css', 'css/hud.css', 'css/touch.css', 'css/cutin.css', 'css/hudhelp.css', 'css/notices.css', 'css/resultfx.css']),
+  match: Object.freeze(['css/fx2d.css', 'css/ui.css', 'css/hud.css', 'css/touch.css', 'css/cutin.css', 'css/hudhelp.css', 'css/notices.css', 'css/resultfx.css', 'css/subtitle.css']),
 });
 
 /** 스스로 link 를 거는 모듈(ui/hudhelp.js · notices.js · resultfx.js)이 찾는 id — 이미 있으면 그쪽은 다시 걸지 않는다 */

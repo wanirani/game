@@ -594,3 +594,13 @@ G-M6 · G-M7 · F12 와 `possession` 은 씨앗 하나만 보면 값이 크게 �
 - 틀 · 큰 그림 · 팀 선택과 결과 · 컵, 드림팀, 설정, 연습 · 도전 모드 · 경기 화면(HUD) 여섯 토막이 모두 끝났다. 크레딧 0.
 - 보관: `tools/pipeline/ready/ui2/build.patch`, `build_assets/`, `reports.md`.
 - 다음: 관중석과 소리 묶음(wf_ab062c80-d53)이 끝나면 `t6/finish.js` 로 합치기 → 검토 둘 → 고치기 → 업데이트.
+
+
+## 시험판 6 소리 묶음 (2026-12-23, 본 트리에 들어감)
+
+- 들어간 것: 효과음 89, 음악 5(메뉴 · 경기 A · 골든골 · 승리 · 패배), 대한민국과 프랑스 영웅 대사 40줄, 대사 자막. 새 파일 134개 3.2 MB. 구조와 규칙은 `docs/ARCHITECTURE.md` 13.6절.
+- **합칠 때**: `src/core/sheets.js` 의 `ORDER` 와 `GROUPS.match` 에 `'css/subtitle.css'` 가 있어야 한다(본 트리에는 넣었다). 새 설정 화면에 자막 스위치가 필요하다: 열쇠 `voiceSubtitle`, 기본 켬(`src/core/save.js`). `src/audio/index.js` 의 `'ui:sfx'` 줄은 새 메뉴 쪽이 고쳤으므로 여기서는 건드리지 않았다.
+- **올릴 때**: 새 소리 파일 134개를 그대로 묶으면 한 판 512개를 넘는다. mp3 도 `upload_asset` 으로 올리고 manifest `urls` 에 적는다.
+- 샤를마뉴의 세 대사는 롤랑과 비슷하게 들릴 수 있어 반음 셋을 내렸다(`tools/pipeline/voice_shift.py`). 원본은 `tools/pipeline/ready/stage2b/assets/audio/voice/` 에 있다.
+- 귀로만 알 수 있는 것: 목소리의 자연스러움, 내린 샤를마뉴, 합성 곡에서 파일 곡으로 넘어가는 느낌, 작아진 휘슬, 큰 타격 때 대사가 물러나는 느낌.
+- 아직 합성음인 것: 발소리, 공이 튀는 소리, 휘슬, 관중, 해설, 경기 곡 B · C · D, 여섯 나라와 도전 모드 선수의 목소리.

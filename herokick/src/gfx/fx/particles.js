@@ -92,7 +92,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 function makeBrush() {
   return {
     life: 0.5, lifeJitter: 0.3, s0: 0.3, s1: 0.05, r: 1, g: 1, b: 1, a: 1,
-    drag: 1.5, grav: 0, shape: SHAPE.dot, world: false, floor: true,
+    drag: 1.5, grav: 0, shape: SHAPE.dot, world: false, floor: true, hold: false,   // hold = 끝의 3할에서만 옅어진다 (붓 불꽃)
     color(c, k = 1) { this.r = c.r * k; this.g = c.g * k; this.b = c.b * k; return this; },
   };
 }
@@ -128,8 +128,9 @@ export class ParticlePool {
     this.a0 = new Float32Array(n);
     this.drag = new Float32Array(n);
     this.grav = new Float32Array(n);
-    this.flags = new Uint8Array(n);       // 1 = 세계 시간, 2 = 바닥에서 멈춤
+    this.flags = new Uint8Array(n);       // 1 = 세계 시간, 2 = 바닥에서 멈춤, 4 = 끝에서만 옅어짐
     this.flip = new Float32Array(n * 2).fill(-1);   // 플립북: (수명 0–1, 칸 번호 + 돌림) · −1 = 칸 없음
+    this.starFlip = false;                // 별 모양이 붓 그림(hit_spark)으로 그려지는가 (elements.js star)
     this.flipLaneOf = null;               // (붓) → 칸 번호 | −1. flipbook.js 가 건다
     this.flipbooks = null;                // 이 풀의 update · clear · dispose 를 같이 타는 플립북 그림판 (빛 풀)
     this.dirty = false;
@@ -207,10 +208,18 @@ export class ParticlePool {
     this.shape[i] = b.shape;
     this.drag[i] = b.drag;
     this.grav[i] = b.grav;
-    this.flags[i] = (b.world ? 1 : 0) | (b.floor ? 2 : 0);
+    this.flags[i] = (b.world ? 1 : 0) | (b.floor ? 2 : 0) | (b.hold ? 4 : 0);
     this.flip[i * 2] = 0;
     this.flip[i * 2 + 1] = this.flipLaneOf ? this.flipLaneOf(b) : -1;
     this.dirty = true;
+  }
+
+  /** 방금 낸 점의 플립북 돌림(0…1)을 읽거나 정한다 — 겹친 두 점을 같은 각으로 */
+  turn(v) {
+    const i = ((this.head || this.limit) - 1) * 2 + 1, l = Math.floor(this.flip[i]);
+    if (l < 0) return 0;
+    if (v !== undefined) this.flip[i] = l + v;
+    return this.flip[i] - l;
   }
 
   _kill(i) {
@@ -246,7 +255,7 @@ export class ParticlePool {
       if (f & 2 && pos[i3 + 1] < 0.03) { pos[i3 + 1] = 0.03; vel[i3 + 1] = 0; vel[i3] *= 0.7; vel[i3 + 2] *= 0.7; }
       const u = t / L;
       size[i] = s0[i] + (s1[i] - s0[i]) * u;
-      alpha[i] = a0[i] * (u < 0.08 ? u / 0.08 : Math.pow(1 - (u - 0.08) / 0.92, 1.4));
+      alpha[i] = a0[i] * (f & 4 ? Math.min(1, (1 - u) / 0.3) : u < 0.08 ? u / 0.08 : Math.pow(1 - (u - 0.08) / 0.92, 1.4));
       if (fu) fu[i * 2] = u;
     }
     this._upload();

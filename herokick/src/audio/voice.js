@@ -196,6 +196,8 @@ export class Voice {
     this.volume = 1;
     this._last = new Map();
     this._busyUntil = 0;
+    this._lines = new Map();      // 선수 → 지금 울리는 녹음 { end, gain, kind }
+    this.line = null;             // 마지막 녹음 대사 (files.js)
   }
 
   /** Web Speech 를 쓸지 (기본 끔). 쓸 수 있는 한국어 기기 안 음성이 없으면 false */
@@ -243,6 +245,7 @@ export class Voice {
     const g = ac.createGain();
     g.gain.value = gain;
     src.connect(g).connect(this.out);
+    this._lastGain = g;
     src.start(at);
     return at + buf.duration;
   }
@@ -292,7 +295,7 @@ export class Voice {
     const at = this.ac.currentTime + (opts.delay || 0);
     const sp = opts.specialId ? this.getSpecial(opts.specialId) : null;
     const buf = (sp && this.file('voice/sp_' + sp.id)) || this.file('voice/' + (heroId.id || heroId) + '_' + kind);
-    if (buf) return this._playFile(buf, at);
+    if (buf) return this._heroFile(buf, at, opts.key ?? heroId, kind, heroId.id || heroId, sp);
     const hero = this.getHero(heroId);
     const v = heroVoice(hero || { id: heroId });
     const line = hero && hero.ext ? (sp && hero.cry && hero.cry[sp.kind]) || '' : kind === 'shout' && sp ? sp.name : hero && hero.voice ? hero.voice[kind] : '';

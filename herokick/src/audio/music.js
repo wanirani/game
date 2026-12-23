@@ -4,7 +4,7 @@
 //   menu 느리게 · match_a…d 는 빠르기와 음색만 다르게 · golden 긴장(골든골) · victory · defeat 는 4마디 한 번 뒤 next 로.
 //   선율은 곡의 씨앗으로 정해지는 걸음(같은 곡은 언제나 같은 선율)이고, 강박에서는 화음의 음에 내려앉는다.
 // 세기(intensity 0…1): 높을수록 16분 하이햇 · 아르페지오 · 심벌 · 채움이 붙는다. 빠르기 배율(tempo)은 마디를 넘으며 천천히 따라간다.
-// 파일: audio/music/<id>.mp3 가 에셋 목록에 있으면(assets.has === true) 그것을 순환해 튼다(victory · defeat 는 한 번).
+// 파일: audio/music/<id>.mp3 가 에셋 목록에 있으면 그것을 순환해 튼다(victory · defeat 는 한 번). 오는 동안은 합성이 울리다 넘겨준다 (files.js).
 // 계약과 다름: golden 은 13.1절의 음악 id 목록 밖의 덧붙인 곡이다 (골든골 긴장). 파일이 없고 지금 곡이 파일이면 그 파일을 빠르게(×1.08) 튼다.
 // 같은 scheduleStep 을 실시간(MusicPlayer)과 오프라인(renderMusic — audiolab 의 검사)이 같이 쓴다.
 
@@ -18,7 +18,7 @@ export const SCALES = Object.freeze({
 });
 
 const STEPS = 16;                  // 한 마디의 16분 음표
-const TRACK_LEVEL = 0.72;          // 곡 하나의 출력 크기 (오프라인 검사의 꼭짓점이 1.0 아래가 되게)
+export const TRACK_LEVEL = 0.72;          // 곡 하나의 출력 크기 (오프라인 검사의 꼭짓점이 1.0 아래가 되게)
 const LOOKAHEAD = 0.3;             // 초 — 이만큼 앞까지 미리 예약한다 (느린 기기의 타이머에도 끊기지 않게)
 const PUMP_MS = 40;
 const ONE_SHOT_TAIL = 2.2;         // 한 번 도는 곡이 끝난 뒤 울림이 사라질 때까지
@@ -125,7 +125,7 @@ export const MUSIC_IDS = Object.freeze(Object.keys(TRACKS));
 // ── 악기 ──────────────────────────────────────────────────────────────────────
 // (ac, out, t, freq, dur, vel) → 끝 시각. freq 는 북에서는 쓰지 않는다.
 
-const DRUM = {
+export const DRUM = {
   kick: (ac, o, t, v) => Math.max(
     tone(ac, o, t, { f0: 150, f1: 46, glide: 0.12, decay: 0.3, gain: 0.4 * v }),
     noise(ac, o, t, { filter: 'lowpass', f0: 2500, attack: 0.001, decay: 0.012, gain: 0.08 * v })),
@@ -366,12 +366,13 @@ export const STINGERS = Object.freeze({
 });
 export const STINGER_IDS = Object.freeze(Object.keys(STINGERS));
 
-/** 스팅어 하나를 trackId 곡의 조성으로 t 부터 낸다 → 끝 시각 (모르는 이름이면 −1). 실시간 · 오프라인이 같이 쓴다 */
-export function renderStinger(ac, out, kind, trackId, t = 0, level = 1) {
+/** 스팅어 하나를 trackId 곡의 조성(key 가 있으면 그 녹음의 조)으로 t 부터 낸다 → 끝 시각 (모르는 이름이면 −1). 실시간 · 오프라인이 같이 쓴다 */
+export function renderStinger(ac, out, kind, trackId, t = 0, level = 1, key = null) {
   const st = STINGERS[kind];
   if (!st) return -1;
   const spec = TRACKS[trackId] || TRACKS.match_a;
-  const scale = SCALES[spec.scale] || SCALES.gung;
+  const { root, scale: name } = key || spec;
+  const scale = SCALES[name] || SCALES.gung;
   const step = Math.max(0.085, Math.min(0.125, 60 / spec.bpm / 4));
   const g = ac.createGain();
   g.gain.value = TRACK_LEVEL * st.gain * level;
@@ -379,7 +380,7 @@ export function renderStinger(ac, out, kind, trackId, t = 0, level = 1) {
   const inst = INST[st.inst] || INST.pluck;
   let end = t;
   for (const [at, deg, len, vel] of st.notes) {
-    end = Math.max(end, inst(ac, g, t + at * step, hz(spec.root + 12 * (st.oct + 1) + degreeSemis(scale, deg)), len * step, vel));
+    end = Math.max(end, inst(ac, g, t + at * step, hz(root + 12 * (st.oct + 1) + degreeSemis(scale, deg)), len * step, vel));
   }
   if (st.drum && DRUM[st.drum]) end = Math.max(end, DRUM[st.drum](ac, g, t, 1));
   return end;
@@ -411,7 +412,7 @@ export class MusicPlayer {
   /** 스팅어를 지금 곡의 조성으로 낸다 (out 이 없으면 음악 출력으로) → 끝 시각 | −1 */
   stinger(kind, out, level = 1) {
     const id = this.cur ? this.cur.id : this.want;
-    return renderStinger(this.ac, out || this.out, kind, id, this.ac.currentTime + 0.03, level);
+    return renderStinger(this.ac, out || this.out, kind, id, this.ac.currentTime + 0.03, level, this.cur && this.cur.key);
   }
 
   /** 한 번 도는 곡이 끝나면 부른다: fn(id, next) */
@@ -422,7 +423,7 @@ export class MusicPlayer {
     if (this.cur && this.cur.id === id && !this.cur.stopping) return;
     if (id === 'golden' && this.cur && this.cur.src && !this.file('golden')) {
       // 파일로 도는 경기 음악에 골든골 파일이 없다: 같은 파일을 빠르게 (13.6절 "golden 에는 빠르기를 올리고")
-      this.cur.src.playbackRate.setTargetAtTime(1.08, this.ac.currentTime, 0.5);
+      this.cur.base = 1.08;
       this.cur.id = 'golden';
       return;
     }
@@ -433,24 +434,16 @@ export class MusicPlayer {
     g.gain.value = 0.0001;
     g.gain.setTargetAtTime(TRACK_LEVEL, ac.currentTime, Math.max(0.01, fade / 3));
     g.connect(this.out);
-    const run = { id, spec: TRACKS[id], gain: g, n: 0, time: ac.currentTime + 0.06, stopping: false, stopAt: Infinity, src: null, endAt: Infinity };
+    const run = { id, spec: TRACKS[id], gain: g, n: 0, time: ac.currentTime + 0.06, cut: Infinity, stopping: false, stopAt: Infinity, src: null, endAt: Infinity };
     this.runs.push(run);
     this.cur = run;
     this.tempo = this.tempoTarget;
     const pending = this.file(id);
     if (pending) {
       run.loading = true;
-      pending.then((buf) => {
-        run.loading = false;
-        if (!buf || run.stopping || !this.ac) return;
-        const src = this.ac.createBufferSource();
-        src.buffer = buf;
-        src.loop = run.spec.loop;
-        src.connect(g);
-        src.start();
-        run.src = src;
-        if (!run.spec.loop) run.endAt = this.ac.currentTime + buf.duration + 0.2;
-      }, () => { run.loading = false; });
+      run.synthAt = ac.currentTime + (pending.near ? 0.9 : 0.05);      // 이때까지 파일이 없으면 합성으로 시작하고, 오면 넘겨준다 (files.js _take)
+      const none = () => { run.synthAt = 0; };
+      pending.then((buf) => { if (buf) this._take(run, buf); else none(); }, none);
     }
     this._ensureTimer();
     this.pump();
@@ -485,12 +478,13 @@ export class MusicPlayer {
     const now = ac.currentTime;
     this.tempo += (this.tempoTarget - this.tempo) * 0.2;
     for (const r of this.runs) {
-      if (r.src || r.loading) continue;
+      if (r.src) { this._follow(r, now); continue; }
+      if (r.loading) { if (now < r.synthAt) continue; r.loading = false; r.time = now + 0.02; }
       // 타이머가 오래 멈췄다(탭 가림 · 긴 프레임): 지난 칸을 몰아 내지 않고 지금으로 건너뛴다
       if (r.time < now - 0.1) r.time = now + 0.02;
       const last = r.spec.loop ? Infinity : r.spec.bars * STEPS;
       const mods = { intensity: r === this.cur && this.intensity !== null ? this.intensity : r.spec.intensity, tempo: this.tempo, urgency: r === this.cur ? this.urgency : 0 };
-      while (r.time < now + LOOKAHEAD && r.n < last && r.time < r.stopAt) {
+      while (r.time < now + LOOKAHEAD && r.n < last && r.time < Math.min(r.stopAt, r.cut)) {
         scheduleStep(ac, r.gain, r.spec, r.n, r.time, mods);
         r.time += stepSeconds(r.spec, r.n, this.tempo);
         r.n++;

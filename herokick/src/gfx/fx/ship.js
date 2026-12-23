@@ -56,6 +56,10 @@ function parts() {
 /** 개체의 자리에서 본 배의 상자 (카메라와 공 사이를 가리는지 재는 데 쓴다) */
 export const SHIP_BOX = new THREE.Box3(new THREE.Vector3(-1.35, 0, -3.5 - SHIP_BACK), new THREE.Vector3(1.35, 2.7, 4.3 - SHIP_BACK));
 
+/** 모델(props/turtle_ship.glb)의 배: 둥근 지붕이라 상자 하나로 재면 옆 · 앞의 빈 곳까지 배로 쳐서, 공이 보이는데도 배가 비쳤다 → 선체 · 지붕 · 용머리 */
+export const SHIP_BOXES = Object.freeze([[-1.25, 0, -3.3, 1.25, 1.25, 2.6], [-0.75, 1.25, -2.4, 0.75, 2.3, 2.2], [-0.42, 0.45, 2.1, 0.42, 1.8, 3.45]]
+  .map((b) => new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2] - SHIP_BACK), new THREE.Vector3(b[3], b[4], b[5] - SHIP_BACK))));
+
 /** 거북선 하나 → Prop (모습 · 진하기는 ents.js 가 다룬다). 솟기는 소환물의 등장 곡선이 맡으므로 처음부터 온전한 모양이다 */
 export function buildShip() {
   const p = new Prop(bakedOf('summon:turtle_ship', () => bake(parts(), '#FFFFFF', '#FFFFFF', 0.03)));

@@ -30,6 +30,7 @@ const CLS_RANK = {
 const SWING = { slide: 'swing_slide', barge: 'swing_heavy', roundhouse: 'swing_heavy', spike: 'swing_heavy' };
 const ENT_SOUND = { wall: 'ent_wall', saveWall: 'ent_wall', freeze: 'ent_freeze', shock: 'ent_shock' };
 const WHISTLE = { kickoff: 'whistle_start', drop: 'whistle_start', goal: 'whistle_goal', half: 'whistle_half', full: 'whistle_full' };
+const WHISTLE_GAIN = 0.6;                 // −4.4 dB: 휘슬이 가장 센 타격보다 10 dB 크게 들렸다 (귀에 가장 예민한 3 kHz 의 긴 음)
 const CLOCK = { count: 'count_tick', zero: 'count_zero', buzzer: 'buzzer' };
 const HAZARD_START = { meteor: 'hazard_meteor', vent: 'hazard_vent', tide: 'hazard_tide', gust: 'hazard_gust' };
 const PROMPT = { perfect: 'prompt_perfect', good: 'prompt_good', ok: 'prompt_ok', miss: 'prompt_miss' };
@@ -216,9 +217,11 @@ class MatchFx {
   _watchLate(m) {
     const L = BALANCE.feel.musicFx.late;
     let late = 0;
-    if (m.phase === 'play' && m.period === 2 && m.clock && m.score && Math.abs(m.score[0] - m.score[1]) <= L.maxDiff) {
+    if (m.period !== 2) this._ends = false;
+    if (m.phase === 'play' && m.period === 2 && m.clock && m.score) {
       const left = (m.clock.limit - m.clock.ticks) / 60;
-      late = left <= L.tempoFrom ? 2 : left <= L.from ? 1 : 0;
+      if (left <= 40 && !this._ends && this._ready) { this._ends = true; if (this._endFiles) this._endFiles(); }      // 끝 곡의 파일을 미리 풀어 둔다 (files.js)
+      if (Math.abs(m.score[0] - m.score[1]) <= L.maxDiff) late = left <= L.tempoFrom ? 2 : left <= L.from ? 1 : 0;
     }
     if (late === this._late) return;
     this._late = late;
@@ -342,6 +345,7 @@ class MatchFx {
     const rank = TIER_RANK[tier] || 0;
     const low = rank >= TIER_RANK[A.kbSub.from] && this._kb() && (c.scope === 'global' || this._humanIn(ev)) ? 0.35 * dB(A.kbSub.db) : 0;
     this.play(name, { ...at, gain, pitch, tier, power, body, low });
+    if (rank >= TIER_RANK.A && this.voice.dip) this.voice.dip();
 
     if (ev.cls === 'special_release' && ev.impact && ev.kind !== 'save') {
       this.play('sp_imp_' + ev.impact, { ...at, gain: MINUS_3DB });
@@ -428,8 +432,8 @@ class MatchFx {
   _event(ev) {
     const at = () => this._pos(ev);
     switch (ev.type) {
-      case 'whistle': if (WHISTLE[ev.kind] && !(ev.kind === 'kickoff' && this._passingKickoff())) this.play(WHISTLE[ev.kind]); if (ev.kind === 'half') this.voice.announce('half', { delay: 0.6 }); break;
-      case 'phase': if (ev.phase === 'fulltime' && this.match && this.match.period === 3 && !(this.match.golden && this.match.golden.judged)) this.play(WHISTLE.full); break;      // 골든골로 끝난 경기: 종료 휘슬 사건이 따로 없다
+      case 'whistle': if (WHISTLE[ev.kind] && !(ev.kind === 'kickoff' && this._passingKickoff())) this.play(WHISTLE[ev.kind], { gain: WHISTLE_GAIN }); if (ev.kind === 'half') this.voice.announce('half', { delay: 0.6 }); break;
+      case 'phase': if (ev.phase === 'fulltime' && this.match && this.match.period === 3 && !(this.match.golden && this.match.golden.judged)) this.play(WHISTLE.full, { gain: WHISTLE_GAIN }); break;      // 골든골로 끝난 경기: 종료 휘슬 사건이 따로 없다
       case 'clock':
         if (CLOCK[ev.kind]) this.play(CLOCK[ev.kind]);
         if (ev.kind === 'buzzer') { this.voice.announce('buzzer', { delay: 0.2 }); this.crowd.react('chance'); }
@@ -542,10 +546,11 @@ class MatchFx {
       const shooter = b && b.sp && match.players ? match.players[b.sp.by] : null;
       const caster = match && match.players ? match.players[ev.by] : null;
       const versus = ev.kind === 'save' && shooter && caster && shooter.team !== caster.team;
-      this.play(ev.ultimate ? 'cutin_ult' : versus ? 'cutin_clash' : 'cutin_in', { ui: true, beat: this._cutinBeat(ev, match, !!versus) });
+      const beat = this._cutinBeat(ev, match, !!versus);
+      this.play(ev.ultimate ? 'cutin_ult' : versus ? 'cutin_clash' : 'cutin_in', { ui: true, beat });
       const len = Number.isFinite(ev.len) && ev.len > 0 ? ev.len / 60 : 0.8;
       this.duck(DUCK.cutin, len + 0.2);
-      this._voice(ev.by, 'shout', 0.12, ev.id);
+      this._voice(ev.by, 'shout', Math.max(0.12, beat + 0.05), ev.id);      // 외침은 '쾅' 바로 뒤에: 겹치면 서로 묻힌다
     } else if (ev.phase === 'windup') {
       this.play(ev.kind === 'defense' ? 'sp_tell' : 'sp_windup', this._pos(ev));
     } else if (ev.phase === 'impact' && (!ev.victims || ev.victims.length === 0) && ev.what !== 'player') {
@@ -629,7 +634,10 @@ class MatchFx {
     const m = this.match;
     const p = m && m.players && Number.isInteger(playerId) && playerId >= 0 ? m.players[playerId] : null;
     if (!p) return null;
-    return this.voice.hero(whoOf(m, p), kind, { key: playerId, delay, specialId });
+    const end = this.voice.hero(whoOf(m, p), kind, { key: playerId, delay, specialId });
+    if (end && this.voice.line) this._spoken(this.voice.line, playerId);      // 녹음이 나왔다: 음악을 낮추고 자막에 알린다 (files.js)
+    this.voice.line = null;
+    return end;
   }
 }
 

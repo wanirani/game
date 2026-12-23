@@ -14,6 +14,7 @@ import {
   TICK, col, rnd, clamp, makeOpts, resetOpts, brush, scatter, star, sparks, lines, puff, rays, elementBurst, elementLook, specialColors,
 } from './elements.js';
 import { groundRing, vRing } from './shock.js';
+import { flipBurst } from './flipbook.js';
 // impacts.js(필살 임팩트 다섯) · ents.js(개체 모습)는 경기 장면에서만 쓴다 — load() 가 처음 받는다 (타이틀까지의 받기에 들지 않게)
 const RELEASE_STOP = (BALANCE.feel.classes.special_release.hitStop || 12) * TICK;
 let IMPACT_PRESETS = null, impactPoint = null;
@@ -23,7 +24,6 @@ import { auraFrame } from './archetypes.js';
 import { BallFx } from './ballfx.js';
 import { Screen2D } from './screen.js';
 import { Decals } from './decals.js';
-import { loadSummonTemplates } from './summons.js';
 
 export { col };
 
@@ -43,11 +43,31 @@ const STUN_STYLE = { freeze: 'stun_freeze', shock: 'stun_shock', burn: 'stun_bur
 // ── 이름 붙은 이펙트 (presets) ───────────────────────────────────────────────
 // 모두 (fx, x, y, z, o). o.scale · o.color · o.color2 · o.element · o.dx/dy/dz · o.world · o.mag
 
-function hit(fx, x, y, z, o, size, nLines, ring, c) {
-  star(fx, x, y, z, size, c || '#FFF6D0');
-  sparks(fx, x, y, z, 6 + 8 * size, c || '#FFE7A0', 3, 7 + 3 * size, o, 0.6, 0.28);
-  lines(fx, x, y, z, nLines, '#FFFFFF', o, 0.6 + 0.4 * size, 8 + 4 * size);
-  if (ring) groundRing(fx, x, z, 0.2, 0.6 + 0.6 * size, 0.32, fx.dustHex, 0.9);
+/**
+ * 때리기 한 번. 센 것일수록 겹이 는다 (소유자: 타격감 · 박진감이 그림보다 먼저):
+ *   불꽃(테두리 rim) → 튀는 불티 → 때린 쪽으로 뻗는 줄 → 맞은 쪽을 보는 고리(v) → 진한 조각(chips — 밝은 바닥에서도 읽힌다) → 땅 고리
+ * big = 불꽃 크기의 배, life = 불꽃의 초
+ */
+const HIT = Object.freeze({
+  light: { big: 1.35, life: 0.13, lines: 3, rim: '#F0780F' },
+  medium: { big: 1.4, life: 0.15, lines: 5, rim: '#EE5A0C', v: 1.0, chips: 5, ring: true },
+  heavy: { big: 1.45, life: 0.18, lines: 9, rim: '#E22A08', v: 1.5, v2: 0.9, chips: 11, ring: true, core: 0.6 },
+  counter: { big: 1.6, life: 0.2, lines: 12, rim: '#C80A3A', v: 1.7, v2: 1.1, chips: 16, ring: true, core: 0.65, color: '#FFFFFF' },
+  special: { big: 1.1, life: 0.16, lines: 6, v: 1.0, chips: 8, ring: true, core: 0.5 },
+});
+function hit(fx, x, y, z, o, size, h, c = null) {
+  const k = c || h.color, rim = c ? null : h.rim;
+  star(fx, x, y, z, size * h.big, k || '#FFF6D0', h.life, rim);
+  if (h.core) star(fx, x, y, z, size * h.big * h.core, '#FFFFFF', h.life * 0.6, c || rim);
+  sparks(fx, x, y, z, 7 + 9 * size, k || '#FFE7A0', 3, 8 + 4 * size, o, 0.6, 0.32, 0.12 + 0.03 * size);
+  lines(fx, x, y, z, h.lines, '#FFFFFF', o, 0.7 + 0.6 * size, 9 + 5 * size);
+  if (h.v) vRing(fx, x, y, z, 0.2 * size, h.v * size, 0.22, k || '#FFF0C0', o);
+  if (h.v2) vRing(fx, x, y, z, 0.1, h.v2 * size, 0.16, c || h.rim, o);
+  if (h.chips) {
+    brush(fx.dust, c || h.rim, 1, 0.42, 0.13 + 0.05 * size, 0.05, SHAPE.shard, 2.6, -11, false, true, 0.95);
+    scatter(fx.dust, fx.n(h.chips), x, y, z, 3, 7 + 2 * size, o, 0.6, 1.5);
+  }
+  if (h.ring) groundRing(fx, x, z, 0.2, 0.7 + 0.8 * size, 0.32, fx.dustHex, 0.9);
 }
 
 const PRESETS = {
@@ -55,13 +75,14 @@ const PRESETS = {
   spark_medium: (fx, x, y, z, o) => star(fx, x, y, z, 0.9 * o.scale, o.color || '#FFF6D0'),
   spark_heavy: (fx, x, y, z, o) => star(fx, x, y, z, 1.4 * o.scale, o.color || '#FFF6D0'),
   spark_special: (fx, x, y, z, o) => star(fx, x, y, z, 2.2 * o.scale, o.color || '#FFFFFF'),
-  hit_light: (fx, x, y, z, o) => hit(fx, x, y, z, o, o.scale, 2, false),
-  hit_medium: (fx, x, y, z, o) => hit(fx, x, y, z, o, o.scale, 3, true),
-  hit_heavy: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale, 5, true); puff(fx, x, z, 6, fx.dustHex, 1, 3, 0.35, 0.9, 0.6, o); },
-  hit_counter: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale, 6, true, '#FFFFFF'); vRing(fx, x, y, z, 0.2, 1.6, 0.25, '#FFFFFF', o); },
+  hit_light: (fx, x, y, z, o) => hit(fx, x, y, z, o, o.scale, HIT.light),
+  hit_medium: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale, HIT.medium); puff(fx, x, z, 3, fx.dustHex, 0.8, 2.2, 0.28, 0.7, 0.45, o); },
+  hit_heavy: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale, HIT.heavy); puff(fx, x, z, 9, fx.dustHex, 1.4, 4, 0.38, 1.05, 0.65, o); },
+  hit_counter: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale, HIT.counter); puff(fx, x, z, 11, fx.dustHex, 1.6, 4.6, 0.4, 1.15, 0.7, o); },
   hit_special: (fx, x, y, z, o) => {
     if (o.ev && o.ev.kind === 'defense') return;          // 수비 필살기가 닿은 자리는 defensefx.js 가 그린다 (두 번 터지면 하얗게 탄다)
-    hit(fx, x, y, z, o, o.scale * 0.8, 5, true, o.color); elementBurst(fx, x, y, z, 26, o, 3, 8, 0.45);
+    hit(fx, x, y, z, o, o.scale * 0.8, HIT.special, o.color); elementBurst(fx, x, y, z, 26, o, 3, 8, 0.45);
+    flipBurst(fx, o.element, x, y, z, { scale: 0.26 * o.scale, tint: o.color });   // 맞은 자리에도 그 원소가 터진다 (약 2.6 m)
   },
   kick_soft: (fx, x, y, z, o) => puff(fx, x, z, 3, fx.dustHex, 0.6, 1.6, 0.18, 0.45, 0.35, o),
   kick_hard: (fx, x, y, z, o) => {
@@ -140,6 +161,15 @@ const PRESETS = {
     groundRing(fx, x, z, 0.3, 2.2, 0.5, o.color || '#FFFFFF', 0.9);
   },
   summon_act: (fx, x, y, z, o) => { vRing(fx, x, Math.max(1, y + 1), z, 0.3, 3, 0.35, o.color || '#FFFFFF', o); elementBurst(fx, x, Math.max(1, y + 1), z, 24, o, 3, 8, 0.45); },
+  cannon_fire: (fx, x, y, z, o) => {
+    star(fx, x, y, z, 2.4, '#FFE7A0', 0.16);
+    brush(fx.glow, '#FF9A3A', 1.6, 0.28, 0.9, 0.2, SHAPE.dot, 6, 0, false, false);
+    scatter(fx.glow, fx.n(16), x, y, z, 6, 16, o, 0.28);
+    brush(fx.dust, '#F2ECE0', 0.95, 1.1, 0.6, 2.3, SHAPE.dot, 4.5, 1.2, false, true, 0.85);
+    scatter(fx.dust, fx.n(26), x, y, z, 1, 11, o, 0.4);
+    for (const s of [0.64, -0.64]) puff(fx, x - o.dx * 1.9 + o.dz * s, z - o.dz * 1.9 - o.dx * s, 5, fx.dustHex, 1, 3, 0.3, 0.95, 0.6, o);
+    groundRing(fx, x - o.dx * 1.7, z - o.dz * 1.7, 0.6, 2.6, 0.32, fx.dustHex, 0.9);
+  },
   ent_puff: (fx, x, y, z, o) => { elementBurst(fx, x, Math.max(0.4, y), z, 14 * o.scale, o, 1.5, 4, 0.4); },
   ent_break: (fx, x, y, z, o) => {
     star(fx, x, Math.max(0.6, y), z, 1.2, '#FFFFFF');
@@ -191,6 +221,7 @@ export class Fx {
     this._p = new THREE.Vector3();
     this._q = { x: 0, y: 0, z: 0 };
     this._cam = new THREE.Vector3(0, 20, 30);
+    this._at = { x: 0, z: 0 };
     this._warned = new Set();
     this._flashAt = [-9, -9, -9];              // 최근 전체 화면 섬광의 시각 (초당 횟수 상한)
     this._speedOff = () => this.speedLines(false);
@@ -239,7 +270,7 @@ export class Fx {
     const ids = (info && info.summons) || [];
     const need = ids.filter((id) => !this.entViews.templates || !this.entViews.templates.has(id));
     if (need.length) {
-      const got = await loadSummonTemplates(need);
+      const got = await (await import('./summons.js')).loadSummonTemplates(need);   // 소환물(모형 · 말 타기)도 경기에서만 받는다
       const all = this.entViews.templates || new Map();
       for (const [k, v] of got) all.set(k, v);
       this.entViews.templates = all;
@@ -305,7 +336,7 @@ export class Fx {
     this.streak.update(rdt, wdt, this._cam);
     this.rings.update(rdt, wdt);
     this.decals.update(wdt);
-    this.entViews.tick(rdt);
+    this.entViews.tick(rdt, wdt);
     const m = this.match;
     if (m) {
       this.ballFx.draw(this, this.wtime, wdt);
@@ -602,7 +633,10 @@ export class Fx {
         this._paint(o, ev.specialId, null);
         this.entViews.onSummon(ev);
         if (ev.stage === 'act') { o.dx = Math.sin(ev.yaw || 0); o.dz = Math.cos(ev.yaw || 0); PRESETS.summon_act(this, ev.x, ev.y || 0, ev.z, o); }
-        else PRESETS.summon_puff(this, ev.x, ev.y || 0, ev.z, o);
+        else {
+          const at = ev.stage === 'appear' && this.entViews.startOf ? this.entViews.startOf(ev, m, this._cam, this._at) : ev;
+          PRESETS.summon_puff(this, at.x, ev.y || 0, at.z, o);
+        }
         break;
       }
       case 'entSpawn': this._entSpawn(ev, m, o); break;

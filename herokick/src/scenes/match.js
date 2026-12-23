@@ -8,6 +8,7 @@ import { rotateStick } from '../core/input.js';
 import { cleanSetting } from '../core/save.js';
 import { loadSheets } from '../core/sheets.js';
 import { BALANCE } from '../data/index.js';
+import { Subtitle } from '../ui/subtitle.js';
 
 const EVENT_RING = 600;
 // 시점 단추가 도는 차례 (설정 cameraView 의 값 — gfx/camera.js 와 같은 BALANCE.camera.viewOrder)와 알림 길이 (실제 틱)
@@ -145,7 +146,7 @@ function scenariosOf(s) {
 
 function createSession(ctx, driver) {
   const p = ctx.params;
-  const frameOrder = [ctx.stage, ctx.chars, ctx.fx, ctx.camera, ctx.ui.hud, ctx.audio];
+  const frameOrder = [ctx.stage, ctx.chars, ctx.fx, ctx.camera, ctx.ui.hud, ctx.audio, new Subtitle(ctx)];      // 자막은 소리 뒤에: 이번 프레임에 나온 대사까지
   const eventOrder = [ctx.camera, ctx.stage, ctx.chars, ctx.fx, ctx.ui.hud, ctx.audio];
   const ring = [];
   const s = {

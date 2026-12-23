@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """voice_shift.py — 녹음 대사의 높이를 반음 단위로 옮기고, 옮긴 것이 멀쩡한지 숫자로 견준다 (크레딧 0).
 
-  python3 tools/pipeline/voice_shift.py <in.wav> --key audio/voice/<이름>.mp3 --semitones -3 [--formant shifted|preserved] [--assets DIR] [--target -20.5]
+  python3 tools/pipeline/voice_shift.py <in.wav> --key audio/voice/<이름>.mp3 --semitones -3 [--formant tempo|shifted|preserved] [--assets DIR] [--target -20.5]
 
-rubberband(ffmpeg)로 길이는 그대로 두고 높이만 옮긴 뒤 audio_finish.py one 으로 다른 대사와 같은 크기 · 꼭짓점 · kbps 로 다듬는다.
-formant shifted = 성도의 울림까지 함께 낮춘다(몸이 큰 사람의 소리), preserved = 울림은 두고 목청만 낮춘다.
+길이는 그대로 두고 높이만 옮긴 뒤 audio_finish.py one 으로 다른 대사와 같은 크기 · 꼭짓점 · kbps 로 다듬는다.
+  tempo     = 느리게 돌려 낮춘 뒤(테이프처럼 — 성도의 울림까지 낮아져 몸이 큰 사람의 소리) atempo 로 길이를 되돌린다. 물소리가 가장 적다 (기본)
+  shifted   = rubberband, 울림도 함께.   preserved = rubberband, 울림은 두고 목청만
 견주는 값: 길이, LUFS-M, 꼭짓점, 목청 높이의 중앙값과 옮긴 반음, 배음 대 잡음(HNR — 뚝 떨어지면 쇳소리 · 물소리), 크기 윤곽의 닮음(10 ms, 1 = 같음).
 """
 import argparse, json, os, subprocess, sys, tempfile
@@ -37,8 +38,8 @@ def pitch_track(x, lo=90, hi=520):
                 k = max(a, j - 3) + int(np.argmax(r[max(a, j - 3):j + 4]))
         p = min(0.9999, r[k])
         if p > 0.5:
-            out.append((SR / k, 10 * np.log10(p / (1 - p))))
-    return np.array(out) if out else np.zeros((0, 2))
+            out.append((SR / k, 10 * np.log10(p / (1 - p)), i // hop))
+    return np.array(out) if out else np.zeros((0, 3))
 
 
 def look(path):
@@ -49,7 +50,7 @@ def look(path):
     hz = np.arange(len(p)) * SR / len(x)
     env = np.sqrt(np.convolve(x ** 2, np.ones(441) / 441, 'same')[::441])
     return {'sec': len(x) / SR, 'lufsM': float(loudness(x.reshape(-1, 1), 'M')[0]), 'peakDb': db(float(np.abs(x).max())), 'f0': float(np.median(t[:, 0])) if len(t) else 0,
-            'hnr': float(np.median(t[:, 1])) if len(t) else 0, 'voiced': len(t), 'centroid': float((hz * p).sum() / p.sum()), 'env': env}
+            'hnr': float(np.median(t[:, 1])) if len(t) else 0, 'voiced': len(t), 'centroid': float((hz * p).sum() / p.sum()), 'env': env, 'track': t}
 
 
 def like(a, b):
@@ -62,15 +63,23 @@ def like(a, b):
     return best
 
 
+def moved(a, b):
+    """같은 때의 창끼리 목청 높이의 비 → 반음의 중앙값 (둘 다 주기가 뚜렷한 창만)"""
+    B = {int(r[2]): r[0] for r in b}
+    d = [12 * np.log2(min((B[j] for j in range(int(r[2]) - 2, int(r[2]) + 3) if j in B), key=lambda v: abs(12 * np.log2(v / r[0]) + 3)) / r[0]) for r in a if any(j in B for j in range(int(r[2]) - 2, int(r[2]) + 3))]
+    return round(float(np.median(d)), 2) if d else None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('inp'); ap.add_argument('--key', required=True); ap.add_argument('--semitones', type=float, required=True)
-    ap.add_argument('--formant', choices=['shifted', 'preserved'], default='shifted'); ap.add_argument('--assets', default=os.path.join(HERE, '..', '..', 'assets')); ap.add_argument('--target', default='-20.5')
+    ap.add_argument('--formant', choices=['tempo', 'shifted', 'preserved'], default='tempo'); ap.add_argument('--assets', default=os.path.join(HERE, '..', '..', 'assets')); ap.add_argument('--target', default='-20.5')
     a = ap.parse_args()
     with tempfile.TemporaryDirectory() as td:
         wav = os.path.join(td, 'shifted.wav')
         r = 2 ** (a.semitones / 12)
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.inp, '-af', f'rubberband=pitch={r:.6f}:formant={a.formant}:pitchq=quality:transients=mixed:window=standard', '-ar', str(SR), '-ac', '1', '-c:a', 'pcm_s16le', wav], check=True)
+        af = f'aresample={SR},asetrate={round(SR * r)},aresample={SR}:resampler=swr:filter_size=64,atempo={1 / r:.6f}' if a.formant == 'tempo' else f'rubberband=pitch={r:.6f}:formant={a.formant}:pitchq=quality:transients=mixed:window=standard'
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.inp, '-af', af, '-ar', str(SR), '-ac', '1', '-c:a', 'pcm_s16le', wav], check=True)
         out = subprocess.run([sys.executable, os.path.join(HERE, 'audio_finish.py'), 'one', wav, '--key', a.key, '--assets', a.assets, '--target', a.target], capture_output=True, text=True)
         if out.returncode:
             sys.exit(out.stdout + out.stderr)
@@ -78,8 +87,8 @@ def main():
         os.makedirs(ref)
         subprocess.run([sys.executable, os.path.join(HERE, 'audio_finish.py'), 'one', a.inp, '--key', a.key, '--assets', ref, '--target', a.target], check=True, capture_output=True)
         b, c = look(os.path.join(ref, a.key)), look(os.path.join(a.assets, a.key))
-    rep = {'key': a.key, 'formant': a.formant, 'before': {k: round(v, 2) for k, v in b.items() if k != 'env'}, 'after': {k: round(v, 2) for k, v in c.items() if k != 'env'},
-           'semitones': round(12 * np.log2(c['f0'] / b['f0']), 2) if b['f0'] and c['f0'] else None, 'envelope': round(like(b['env'], c['env']), 3)}
+    rep = {'key': a.key, 'formant': a.formant, 'before': {k: round(v, 2) for k, v in b.items() if k not in ('env', 'track')}, 'after': {k: round(v, 2) for k, v in c.items() if k not in ('env', 'track')},
+           'semitones': moved(b['track'], c['track']), 'envelope': round(like(b['env'], c['env']), 3)}
     print(json.dumps(rep, ensure_ascii=False))
 
 
