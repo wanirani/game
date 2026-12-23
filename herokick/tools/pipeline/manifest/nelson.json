@@ -1,0 +1,39 @@
+{
+ "id": "nelson",
+ "design": {
+  "job_id": "d03bd29b-ef5a-430c-a49c-75d2592aee95",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, both arms straight and lowered to about 40 degrees below the horizontal, well away from the body, feet shoulder-width apart with clear background visible between the legs, empty open hands with palms to the front and separated fingers, neutral calm heroic expression. Character: slim lean British naval admiral of about forty-five with a narrow clean-shaven weathered face, hollow cheeks, a long straight nose and calm pale blue eyes, silver-grey hair combed back and tied in a short queue behind the neck, slate-blue bicorne hat with gold trim worn front-to-back, so its narrow pointed front end faces the camera above the forehead and the hat looks tall and slim, never wide from side to side, fitted navy-blue naval coat with two short gold epaulettes, plain gold buttons, a rose-pink standing collar, rose-pink lapels and wide rose-pink cuffs, broad rose-pink silk sash worn flat diagonally across the chest, cream waistcoat, fitted wrist-length sleeves, fitted cream breeches tucked into knee-high mid-grey leather boots, thick padded cream leather goalkeeper gloves, no medals, no star badges. The coat is a short jacket that ends level at the hips all the way round, no coat tails at the front or back, so both legs are fully visible and apart. Colour values: the coat is a clear mid-tone navy blue with soft highlights, the sash, lapels and cuffs are bright rose-pink, the boots are mid grey, the breeches are warm cream, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging down the back, nothing hanging below the knees, no loose hair strands, no earrings. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/nelson/upload/nelson_front.png",
+    "tools/pipeline/.work/nelson/upload/nelson_left.png",
+    "tools/pipeline/.work/nelson/upload/nelson_back.png",
+    "tools/pipeline/.work/nelson/upload/nelson_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 1.5
+}

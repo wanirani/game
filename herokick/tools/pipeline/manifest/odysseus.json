@@ -1,0 +1,64 @@
+{
+ "id": "odysseus",
+ "design": {
+  "job_id": "4317643d-9d5d-458f-b1fc-701fe908a653",
+  "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME man: same weathered sun-tanned face with the sly smile and the short greying beard, same egg-shaped cream felt cap, same brown leather chest guard, same diagonal bright cyan sash across the chest, same cream tunic with the cyan hem border, same leather forearm guards, same bright cyan trousers, same laced tan boots, same wide symmetrical pose with both arms far away from the body and open empty hands, same hand-painted style. Change only this: (1) no earring, both ears are bare; (2) the sleeves are ONE single fitted cream layer from the shoulder to the wrist, no short outer sleeve, no cyan band on the upper arms; (3) the tunic is shorter, its hem ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre, no cloth visible behind the legs, only plain background between the two legs; (4) the cyan sash ends at the belt with its end tucked in, no hanging sash end, and the rope belt is a plain thick rope ring without hanging rope ends; (5) the leather chest guard ends at the belt, no leather flaps and no fringes below the belt; (6) the background is plain flat LIGHT grey. Bright turquoise cyan, warm ivory cream, light brown leather, nothing darker than dark grey and no pure white. No cape, no weapon, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "94f60e9f-c003-4b9f-b3d4-446f52e57575",
+  "credits": 9,
+  "tris": 13850,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "71945cda-aeb0-4ff1-a16a-e73964ed3e96",
+  "credits": 8,
+  "clipId": 164,
+  "clipName": "Stand_Dodge_3"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/odysseus/upload/odysseus_front.png",
+    "tools/pipeline/.work/odysseus/upload/odysseus_left.png",
+    "tools/pipeline/.work/odysseus/upload/odysseus_back.png",
+    "tools/pipeline/.work/odysseus/upload/odysseus_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/odysseus/upload/odysseus_oriented.glb",
+    "bytes": 1114508
+   },
+   "heroes/odysseus.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/odysseus.glb",
+    "bytes": 441996,
+    "budgetKB": 600,
+    "tris": 13850,
+    "candidate": "tools/pipeline/.work/odysseus/odysseus.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/odysseus/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.0006,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "9bce5ac5-73c1-4093-8ae2-dcfdbd9acc4e",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a wide clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image, face, chest, hips and both feet pointing straight at the camera; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, a clear gap between the arms and the torso, legs apart, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: clever weathered sun-tanned Greek sailor-king with a sly smile and a short curly greying brown beard, small egg-shaped cream felt cap fitted close to the head, short dark brown curls only around the ears, no earrings, light brown leather chest guard of rectangular plates that ends at the belt, one bright turquoise cyan cloth sash worn flat and diagonally from the right shoulder to the left hip with its end tucked in, warm ivory cream tunic with one fitted cream sleeve layer closed to the wrist and a cyan hem border, light brown leather forearm guards, plain thick rope belt that is a simple ring without hanging ends, bright cyan trousers tucked into light tan-brown leather boots whose laces lie flat without loops. The tunic hem ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view. On the back the leather guard is a plain leather back plate, the cyan sash crosses the back flat as one narrow band, the cream tunic is plain with the same cyan border, no emblem on the back, no cape, no weapon, no quiver, nothing hanging. Colour values: every material is clearly readable and mid-value, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/odysseus.glb",
+  "bytes": 441996
+ }
+}

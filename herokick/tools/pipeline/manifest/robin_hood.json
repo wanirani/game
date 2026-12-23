@@ -1,0 +1,64 @@
+{
+ "id": "robin_hood",
+ "design": {
+  "job_id": "24f0e861-7e52-41c3-bfaf-d994c9f5ae37",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, both arms straight and lowered to about 40 degrees below the horizontal, well away from the body, feet shoulder-width apart with clear background visible between the legs, empty open hands with palms to the front and separated fingers, neutral calm heroic expression. Character: slim nimble young English forest archer of about twenty-five with a narrow fox-like face, a playful closed-mouth smile, bright hazel eyes, short tousled chestnut-brown hair and a short brown chin beard with a thin moustache, small pointed warm-brown felt cap with the brim turned up and one short rose-pink feather lying back flat along its side, bright rose-pink cloth hood collar lying flat around the neck and shoulders only and ending at the shoulder line, russet-orange wool tunic with fitted wrist-length sleeves and broad rose-pink bands at the cuffs and the hem, fitted hip-length sleeveless tan leather jerkin laced at the front, leather archery bracer on the left forearm, light brown leather belt with a small brass buckle, fitted olive-grey trousers tucked into soft tan leather boots with folded tops, no quiver, no bow. The tunic ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart. Colour values: the hood collar and the bands are bright rose-pink, the tunic is warm mid-tone russet, the leather is light tan and clearly mid-value, the trousers are mid-tone olive grey, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging down the back, nothing hanging below the knees, no loose hair strands, no earrings. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "502a747b-b6e8-483f-a162-df425f66953d",
+  "credits": 9,
+  "tris": 13920,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "899b765d-22cd-4d76-a1e3-4c48f49970e5",
+  "credits": 8,
+  "clipId": 224,
+  "clipName": "Archery_Shot"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/robin_hood/upload/robin_hood_front.png",
+    "tools/pipeline/.work/robin_hood/upload/robin_hood_left.png",
+    "tools/pipeline/.work/robin_hood/upload/robin_hood_back.png",
+    "tools/pipeline/.work/robin_hood/upload/robin_hood_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/robin_hood/upload/robin_hood_oriented.glb",
+    "bytes": 1065180
+   },
+   "heroes/robin_hood.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/robin_hood.glb",
+    "bytes": 434544,
+    "budgetKB": 600,
+    "tris": 13920,
+    "candidate": "tools/pipeline/.work/robin_hood/robin_hood.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/robin_hood/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.0155,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "b8acadf4-76b3-4665-b659-82dd75490d73",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: slim nimble young English forest archer of about twenty-five with a narrow fox-like face, a playful closed-mouth smile, bright hazel eyes, short tousled chestnut-brown hair cut above the collar, a short brown chin beard with a thin moustache, small pointed warm-brown felt cap with the brim turned up and one short rose-pink feather lying flat against the side of the cap, bright rose-pink cloth hood collar lying flat and close around the neck and shoulders only, russet-orange wool tunic with fitted wrist-length sleeves closed at the wrist and broad rose-pink bands at the cuffs and the hem, fitted hip-length sleeveless leather jerkin in light tan-brown laced at the front, its armholes lying flat on the shoulders with no shoulder flaps, one leather archery bracer in the same light tan-brown on his LEFT forearm only, light brown leather belt with a small brass buckle and no loose belt end, fitted light olive-grey trousers tucked into soft tan leather boots with folded tops. All leather is light tan-brown, clearly mid-value, not dark. The tunic ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view. On the back the pink hood collar ends at the shoulder line as a smooth low round fold, no pointed hood tail, the jerkin is plain leather, the tunic below the belt is plain russet with the same pink hem band, no emblem, no cape, no weapon, no quiver, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/robin_hood.glb",
+  "bytes": 434544
+ }
+}

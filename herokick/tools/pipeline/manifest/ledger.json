@@ -7376,6 +7376,385 @@
    ],
    "hero": "robin_hood",
    "job_id": "bf6d99d4-5887-4db2-95bb-ddf33e1926c0"
+  },
+  {
+   "id": "L0495",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-gre: odysseus turnaround sheet 2k 16:9 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "odysseus",
+   "job_id": "9bce5ac5-73c1-4093-8ae2-dcfdbd9acc4e"
+  },
+  {
+   "id": "L0496",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-jpn: kintaro turnaround sheet 2k 16:9 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "kintaro",
+   "job_id": "e467570c-f282-4cf2-9589-9ba1736d3547"
+  },
+  {
+   "id": "L0497",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-eng: robin_hood turnaround sheet 2k 16:9 characters opaque, ref approved design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/robin_hood.glb"
+   ],
+   "hero": "robin_hood",
+   "job_id": "b8acadf4-76b3-4665-b659-82dd75490d73"
+  },
+  {
+   "id": "L0498",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-eng: robin_hood 3D from 4 views (front,left,back,right) face_limit 14000 texture standard",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/robin_hood.glb"
+   ],
+   "hero": "robin_hood",
+   "job_id": "502a747b-b6e8-483f-a162-df425f66953d"
+  },
+  {
+   "id": "L0499",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-gre: odysseus 3D from 4 views face_limit 14000 standard",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [],
+   "hero": "odysseus",
+   "job_id": "94f60e9f-c003-4b9f-b3d4-446f52e57575"
+  },
+  {
+   "id": "L0500",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-jpn: kintaro 4-view to 3D, face_limit 14000 standard",
+   "quoted": 9,
+   "charged": 0,
+   "keys": [],
+   "hero": "kintaro",
+   "job_id": "3a99012a-3775-40d4-acbd-53040804901a"
+  },
+  {
+   "id": "L0501",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-eng: robin_hood rig 1.8 m + bonus clip 224 Archery_Shot",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/robin_hood.glb"
+   ],
+   "hero": "robin_hood",
+   "job_id": "899b765d-22cd-4d76-a1e3-4c48f49970e5"
+  },
+  {
+   "id": "L0502",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-jpn: kintaro 4-view to 3D, face_limit 14000 standard (retry 1 after refunded failure L0500)",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [],
+   "hero": "kintaro",
+   "job_id": "0a6aef1b-2b42-4eb1-97ca-2dbd7d541432"
+  },
+  {
+   "id": "L0503",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-gre: odysseus rig 1.8 m + clip 164 Stand_Dodge_3",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [],
+   "hero": "odysseus",
+   "job_id": "71945cda-aeb0-4ff1-a16a-e73964ed3e96"
+  },
+  {
+   "id": "L0504",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "stage3 3d-jpn: kintaro rig 1.8 m + bonus clip 396 Burpee_Exercise",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/kintaro.glb"
+   ],
+   "hero": "kintaro",
+   "job_id": "0d94b4d0-d9f8-4694-ace2-07d7f8d497aa"
+  },
+  {
+   "id": "L0505",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-eng: boudica turnaround sheet 2k 16:9 characters opaque, ref approved design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/boudica.glb"
+   ],
+   "hero": "boudica",
+   "job_id": "7b61082a-1475-4db9-814f-4d04f7383a1f"
+  },
+  {
+   "id": "L0506",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-eng: elizabeth_i turnaround sheet 2k 16:9 characters opaque, ref approved design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/elizabeth_i.glb"
+   ],
+   "hero": "elizabeth_i",
+   "job_id": "1de79b34-cdba-48a8-994b-ead0ae195a04"
+  },
+  {
+   "id": "L0507",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-eng: king_arthur turnaround sheet 2k 16:9 characters opaque, ref approved design",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/king_arthur.glb"
+   ],
+   "hero": "king_arthur",
+   "captain": true,
+   "job_id": "4278d0ff-81fc-47fd-99f0-1e51817d7acb"
+  },
+  {
+   "id": "L0508",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-eng: nelson turnaround sheet 2k 16:9 characters opaque, ref uploaded design.png",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/nelson.glb"
+   ],
+   "hero": "nelson",
+   "job_id": "24c65134-531c-44fb-9589-f0c88b5f3806"
+  },
+  {
+   "id": "L0509",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-gre: leonidas turnaround sheet 2k 16:9 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "leonidas",
+   "job_id": "80087718-2a85-42a1-a361-64ac4bd0165a"
+  },
+  {
+   "id": "L0510",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-gre: heracles turnaround sheet 2k 16:9 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "heracles",
+   "job_id": "1374d443-c8ec-448d-aeba-6d310d1006c4"
+  },
+  {
+   "id": "L0511",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-gre: alexander turnaround sheet 2k 16:9 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "alexander",
+   "captain": true,
+   "job_id": "63e7153e-2da8-440b-8bed-c1db22396b25"
+  },
+  {
+   "id": "L0512",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-gre: achilles turnaround sheet 2k 16:9 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "achilles",
+   "job_id": "fd9c5d2c-40ad-4ae1-aff9-4a32a4add452"
+  },
+  {
+   "id": "L0513",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-eng: nelson 4 views front,left,back,right face_limit 14000 texture standard no pbr",
+   "quoted": 9,
+   "charged": null,
+   "keys": [
+    "heroes/nelson.glb"
+   ],
+   "hero": "nelson",
+   "job_id": null
+  },
+  {
+   "id": "L0514",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-eng: boudica 4 views front,left,back,right face_limit 14000 texture standard no pbr",
+   "quoted": 9,
+   "charged": null,
+   "keys": [
+    "heroes/boudica.glb"
+   ],
+   "hero": "boudica",
+   "job_id": null
+  },
+  {
+   "id": "L0515",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-eng: elizabeth_i 4 views front,left,back,right face_limit 14000 texture standard no pbr",
+   "quoted": 9,
+   "charged": null,
+   "keys": [
+    "heroes/elizabeth_i.glb"
+   ],
+   "hero": "elizabeth_i",
+   "job_id": null
+  },
+  {
+   "id": "L0516",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "stage3 3d-eng: king_arthur 4 views front,left,back,right face_limit 14000 texture standard no pbr",
+   "quoted": 9,
+   "charged": null,
+   "keys": [
+    "heroes/king_arthur.glb"
+   ],
+   "hero": "king_arthur",
+   "captain": true,
+   "job_id": null
+  },
+  {
+   "id": "L0517",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-gre: leonidas sheet retry 1 (edit: arms straight down in both profile views) 2k 16:9",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "leonidas",
+   "job_id": "3f3889cb-51bf-44c3-bc50-06fe6418a666"
+  },
+  {
+   "id": "L0518",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-jpn: tomoe_gozen turnaround sheet 2k 16:9 opaque",
+   "quoted": 1.5,
+   "charged": null,
+   "keys": [],
+   "hero": "tomoe_gozen",
+   "job_id": null
+  },
+  {
+   "id": "L0519",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-jpn: katsushika_hokusai turnaround sheet 2k 16:9 opaque",
+   "quoted": 1.5,
+   "charged": null,
+   "keys": [],
+   "hero": "katsushika_hokusai",
+   "job_id": null
+  },
+  {
+   "id": "L0520",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-jpn: miyamoto_musashi turnaround sheet 2k 16:9 opaque",
+   "quoted": 1.5,
+   "charged": null,
+   "keys": [],
+   "hero": "miyamoto_musashi",
+   "captain": true,
+   "job_id": null
+  },
+  {
+   "id": "L0521",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 3d-jpn: minamoto_yoshitsune turnaround sheet 2k 16:9 opaque",
+   "quoted": 1.5,
+   "charged": null,
+   "keys": [],
+   "hero": "minamoto_yoshitsune",
+   "job_id": null
   }
  ]
 }

@@ -1,0 +1,39 @@
+{
+ "id": "elizabeth_i",
+ "design": {
+  "job_id": "96dd73c9-9e94-4cd2-bf25-e48578502db2",
+  "prompt": "Edit of the reference image. Keep the face, hair, crown, ruff, doublet, sleeves, sash, painting style, plain light grey background and framing exactly. Strict FRONT view, whole body with both feet inside the frame. Change only this: (1) she wears slightly looser mid-navy-blue breeches, clearly lighter than black, in one continuous piece from the waist to below the knee, tucked into knee-high warm tan leather boots with one gold band at the top, no bare skin on the legs; (2) both arms are lifted further out to the sides, upper arm and forearm in one straight line about 40 degrees below horizontal, well away from the body, hands open and empty with separated fingers, palms to the front. The front split of the doublet skirt stays open so both thighs are visible, and the hem stays at mid-thigh, equally short at the back, nothing visible behind or between the legs except the plain background. No text, no letters, no logo, no watermark.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/elizabeth_i/upload/elizabeth_i_front.png",
+    "tools/pipeline/.work/elizabeth_i/upload/elizabeth_i_left.png",
+    "tools/pipeline/.work/elizabeth_i/upload/elizabeth_i_back.png",
+    "tools/pipeline/.work/elizabeth_i/upload/elizabeth_i_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 1.5
+}

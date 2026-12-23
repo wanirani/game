@@ -1,0 +1,78 @@
+{
+ "id": "kintaro",
+ "design": {
+  "job_id": "a20b2638-f25b-4f0c-8c16-3383ae47bfe2",
+  "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view, both feet inside the frame. Keep the SAME young man: same round friendly face with rosy cheeks and closed-mouth smile, same bowl-cut hair and violet headband, same powerful heavy body, same cream fitted sleeves with violet wrist wraps, same thick twisted violet rope belt, same cream shin wraps and tan boots, same symmetrical A-pose with open empty hands, same plain flat light grey background. Change only this: (1) the red garment must not look like a modern padded jacket: remove all quilting, stitch rows and puffy sections; it is a sleeveless ancient Japanese strongman's jacket of thick SMOOTH bright red woven cloth, lying close to the body, its two front panels crossing in a V at the neck; (2) remove the separate gold neck ring; one wide smooth gold border runs along the crossing neckline and along the hem; the plain gold diamond plate stays in the middle of the chest; (3) the red jacket is much SHORTER: below the rope belt it covers only the hips and the upper half of the thighs and ends at mid-thigh, a full hand width above the knees, the same short length at the front, the sides and the back, split at the front centre, nothing visible hanging lower behind the legs; (4) the wide knee-length trousers are clear mid-tone violet, the same violet as the belt but a little softer. Soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading, about 7 heads tall. Nothing darker than dark grey and no pure white. Hands empty. No cape, no hanging cloth or straps, no weapon, no text, no letters, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "0a6aef1b-2b42-4eb1-97ca-2dbd7d541432",
+  "credits": 9,
+  "tris": 13538,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "0d94b4d0-d9f8-4694-ace2-07d7f8d497aa",
+  "credits": 8,
+  "clipId": 396,
+  "clipName": "Burpee_Exercise"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/kintaro/upload/kintaro_front.png",
+    "tools/pipeline/.work/kintaro/upload/kintaro_left.png",
+    "tools/pipeline/.work/kintaro/upload/kintaro_back.png",
+    "tools/pipeline/.work/kintaro/upload/kintaro_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/kintaro/upload/kintaro_oriented.glb",
+    "bytes": 1033216
+   },
+   "heroes/kintaro.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/kintaro.glb",
+    "bytes": 415160,
+    "budgetKB": 600,
+    "tris": 13610,
+    "candidate": "tools/pipeline/.work/kintaro/kintaro.packed.glb",
+    "result": "replaced"
+   },
+   "views4": "tools/pipeline/.work/kintaro/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [
+   {
+    "key": "heroes/kintaro.glb",
+    "old": {
+     "sha": "20f75e145dea",
+     "bytes": 411396,
+     "backup": "tools/pipeline/.work/_replaced/heroes/kintaro.2026-12-23T0601.glb"
+    },
+    "new": {
+     "sha": "30c48bb8327e",
+     "bytes": 415160
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
+  "kept": [],
+  "albedo": {
+   "before": 0.0005,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "e467570c-f282-4cf2-9589-9ba1736d3547",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: stocky, thickset and very broad cheerful young Japanese strongman in his early twenties with a round full face, rosy cheeks and a closed-mouth smile, a smooth dark brown-black bob haircut cut level with the ears, straight fringe, the side ends turned inwards against the cheeks as one smooth solid shape, flat violet cloth headband, a sleeveless jacket of thick smooth bright red woven cloth lying close to the body with its two front panels crossing in a V at the neck, one wide smooth gold border along the crossing neckline and along the hem, one plain gold diamond plate on the chest, a very thick twisted violet rope belt round the waist, fitted warm cream long sleeves closed at the wrists by violet wrist wraps, the sleeves clearly separated from the sides of the body with an open gap under each arm, soft mid-tone violet wide trousers gathered just below the knee, pale cream cloth shin wraps, plain light tan leather ankle boots, big strong bare hands. The red jacket covers only the hips and the upper half of the thighs and ends at mid-thigh, a full hand width above the knees, level all the way round, the hem equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view. On the back the red jacket continues plain and smooth with the same gold border along the short hem, the rope belt runs round once with no knot and no ends, the headband has no tails, the hair at the back is one smooth solid bob ending at the nape, no emblem on the back, no cape, no weapon, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/kintaro.glb",
+  "bytes": 415160
+ }
+}

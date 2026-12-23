@@ -1,0 +1,39 @@
+{
+ "id": "boudica",
+ "design": {
+  "job_id": "270f5207-ffbc-40d8-b722-2900f08cdbdd",
+  "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME woman and the SAME costume. Change only this: (1) below the belt the rose-pink and navy checked tunic has one straight open split at the front centre, from a hand width below the buckle down to the hem, so the two front panels stand slightly apart like an upside-down narrow V and the plain slate-blue trousers are visible in the gap; the hem keeps its present height at mid-thigh, level on both sides, and nothing of the back panel hangs lower between the legs; (2) one broad bronze band around each upper arm on top of the cream sleeve. Everything else stays exactly the same: same face, same pose with straight arms and open empty hands, same colours, same boots, same plain flat light grey background, same soft hand-painted semi-realistic shading. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/boudica/upload/boudica_front.png",
+    "tools/pipeline/.work/boudica/upload/boudica_left.png",
+    "tools/pipeline/.work/boudica/upload/boudica_back.png",
+    "tools/pipeline/.work/boudica/upload/boudica_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 1.5
+}

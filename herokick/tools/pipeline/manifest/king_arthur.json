@@ -1,0 +1,39 @@
+{
+ "id": "king_arthur",
+ "design": {
+  "job_id": "cc7235e9-937d-462c-822f-19cdfa17b4db",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: noble young legendary British king with short golden hair and a neat short golden beard, low gold crown with small points, polished silver breastplate and shoulder plates over chain mail sleeves, short cream surcoat with a rose-pink dragon emblem on the chest ending at mid-thigh, navy blue belt, stiff short rose-pink shoulder mantle covering only the shoulders, slate-blue fitted trousers with silver knee guards and silver armored boots, empty hands, legs clearly separated, no cape, no long skirt. The surcoat ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the steel is bright mid-tone silver, the mantle is a vivid rose pink, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/king_arthur/upload/king_arthur_front.png",
+    "tools/pipeline/.work/king_arthur/upload/king_arthur_left.png",
+    "tools/pipeline/.work/king_arthur/upload/king_arthur_back.png",
+    "tools/pipeline/.work/king_arthur/upload/king_arthur_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 1.5
+}
