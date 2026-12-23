@@ -167,8 +167,10 @@ export class Pages {
   }
   _short(i) { const s = readSlot(i); if (!s) return '읽을 수 없는 기록'; const d = describe(s); return line(d.place, d.night, d.time || d.date); }
   erase(i) { this.question('지우기', [`${NUM[i]} 자리의 기록을 지울까요?`, this._what(i) + '.', '되돌릴 수 없습니다.'], [['그만둔다', () => this.back()], ['지운다', () => { clearSlot(i); this.back(); this.note(`${NUM[i]} 자리를 비웠습니다.`); }, true]]); }
-  playScene(s) {
-    const go = (i) => { setDifficulty('normal'); if (!s.save) { this.host.onPlay(i, true); return; } if (!writeSlot(i, { ...s.save, t: Date.now() })) { this.back(); this.note('기기의 저장 공간이 모자라 장면을 열지 못했습니다.', true); return; } this.host.onPlay(i, false); };
+  playScene(s) { this.pickDiff(() => this._playScene(s)); }   // a scene asks how hard it shall be, as a new game does
+  _playScene(s) {
+    const own = s.save ? { ...s.save, ch: { ...(s.save.ch ?? {}), diff: difficulty().id } } : null;   // (the save carries the choice: chapter.js load)
+    const go = (i) => { if (!s.save) { this.host.onPlay(i, true); return; } if (!writeSlot(i, { ...own, t: Date.now() })) { this.back(); this.note('기기의 저장 공간이 모자라 장면을 열지 못했습니다.', true); return; } this.host.onPlay(i, false); };
     const e = emptySlot(); if (e >= 0) go(e); else this.pickPlace('장면 고르기', `「${s.name}」 장면을 넣을 빈자리가 없습니다. 어느 기록을 지울까요?`, go);
   }
   async codeOut(i) {
