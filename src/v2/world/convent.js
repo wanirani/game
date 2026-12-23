@@ -107,10 +107,10 @@ export function convent(era = 'now', flags = {}) {
     ...en('bat', 'court_well', [[840, 660], [900, 640], [960, 660], [870, 700], [940, 700]], { from: 'well' }), ...en('mirror_maid', 'court_well', [[900, 660, 1]], { well: [900, 690], from: 'well' }),
     ...en('ghost_nun', 'cloister', [[1640, 900], [1840, 960], [2060, 900], [1700, 760, 2]], { yard: true }), ...en('skeleton_soldier', 'cloister', [[1540, 760], [2140, 760]], { yard: true }), ...en('skeleton_soldier', 'cloister', [[1540, 1190, 1], [1940, 1190, 1], [2030, 700, 2]], { yard: true, from: 'arches' }), ...en('skeleton_mage', 'cloister', [[2340, 1190, 1]], { yard: true, from: 'arches' }),
     ...en('mirror_maid', 'corridor_maids', [[5000, 1190], [4700, 1100, 1], [5240, 1130, 1]], { from: 'mirror' }), ...en('ghost_nun', 'ward_ghost', [[3780, 1580]]),
-    ...en('ghost_nun', 'chapel_weep_1', [[6000, 1080], [6420, 1050], [6860, 1080]]), ...en('ghost_nun', 'chapel_weep_2', [[5860, 1070], [6620, 1050], [7160, 1090]]), ...en('skeleton_soldier', 'chapel_door', [[5570, 1160], [5560, 1230], [5640, 1140], [5650, 1070]], { from: 'west_door', face: E }),
+    ...en('ghost_nun', 'chapel_weep_1', [[6000, 1080], [6420, 1050], [6860, 1080]]), ...en('ghost_nun', 'chapel_weep_2', [[5860, 1070], [6620, 1050], [7160, 1090]]), ...en('skeleton_soldier', 'chapel_door', [[5570, 1160], [5560, 1080], [5640, 1140], [5650, 1070]], { from: 'west_door', face: E }),
     ...en('gravekeeper_armor', 'door_guard', [[9800, 1060]], { face: W }), ...(F.elsebeth_sent ? [] : en('elsebeth', 'bride', [[10680, 1180]])),
   ] : [
-    ...en('plague_corpse', 'ward_dead', [[3700, 1600], [3860, 1590, 1], [3560, 1580, 2], [3980, 1580, 3]]), ...en('bat', 'chapel_bats_n', [[5900, 1200], [5950, 1180], [6000, 1200], [5950, 1230]], { from: 'window_n' }), ...en('bat', 'chapel_bats_s', [[6900, 1200], [6950, 1180], [7000, 1200], [6950, 1230]], { from: 'window_s' }),
+    ...en('plague_corpse', 'ward_dead', [[3700, 1600], [3860, 1590, 1], [3560, 1580, 2], [3980, 1580, 3]]), ...en('bat', 'chapel_bats_n', [[5880, 1150], [5840, 1190], [6020, 1150], [6060, 1190]], { from: 'window_n' }), ...en('bat', 'chapel_bats_s', [[6880, 1150], [6840, 1190], [7020, 1150], [7060, 1190]], { from: 'window_s' }),
     ...en('mirror_maid', 'mirror_maid_past', [[10520, 1260]], { from: 'mirror' }),
   ];
   const T = (id, x, z, w, d, event) => ({ id, ...rect(x, z, w, d), event, once: false });
@@ -186,7 +186,7 @@ function dress(q) {
     add('court', deco('thorncoil', 300, 0, 728, { r: 30, h: 150, n: 5 }), deco('roseclimb', 130, 0, 856, { w: 220, h: 210, dens: 5, roses: 0.4 }), deco('roseclimb', 1060, 0, 856, { w: 240, h: 240, dens: 5, roses: 0.4 }), deco('roseclimb', 600, 120, 856, { w: 150, h: 90, dens: 5, roses: 0.4 }),
       deco('tilebits', 200, 0, 800, { w: 300, d: 80, n: 14 }), deco('tilebits', 980, 0, 810, { w: 300, d: 70, n: 12 }), deco('gardenhedge', 60, 0, 470, { len: 260, w: 44, h: 76, seed: 4 }), deco('reeds', 1120, 0, 500, { w: 110, n: 16, h: 42, seed: 6 }), deco('reeds', 90, 0, 250, { w: 110, n: 16, h: 44, seed: 3 }), deco('deadtree', 70, 0, 330, { h: 330 }), deco('tilebits', 1090, 0, 330, { w: 140, d: 90, n: 12 }));
     worn('court', 40, 1120, 130, 7, 5, 860, 34, [100, 300, 470, 730, 900, 1090].map((u) => [u - 30, u + 60])); decal('puddle', 560, 240, 34, 18); decal('puddle', 760, 610, 38, 20); decal('leaves', 330, 640, 90, 50); decal('leaves', 980, 600, 90, 50);
-    anchors.push({ id: 'mist_court', kind: 'mist', x: 900, y: 0, z: 640, size: 1.1 }, { id: 'petals_court', kind: 'leaves', x: 620, y: 60, z: 420, size: 1 });
+    anchors.push({ id: 'petals_court', kind: 'leaves', x: 620, y: 60, z: 420, size: 1 });
   } else {
     room('court', [300, 900], 420, 420, 860, 0.42, [1, 0.84, 0.6]); for (const x of [250, 560, 720, 1010]) lampW('court', x, 160, 846, { r: 300, i: 0.8 });
     add('court', { t: 'prop', mesh: 'cart', x: 1010, z: 690, h: 104, solid: 62, solidZ: 30, solidH: 70 }, deco('bundle', 1100, 0, 760, { n: 3 }), deco('bundle', 930, 0, 800, { n: 2 }), deco('hayrick', 90, 0, 600, { h: 120 }), deco('hayrick', 150, 0, 520, { h: 110, flip: true }), deco('harvest', 220, 0, 830, {}), deco('harvest', 1130, 0, 400, {}), deco('hayrick', 1110, 0, 250, { h: 120 }),
@@ -199,15 +199,15 @@ function dress(q) {
     for (const [x, z, w, d] of [[-3000, -900, 2960, 4200], [1250, -900, 3400, 1310], [2490, 420, 3000, 560], [5490, 200, 3630, 570], [9120, 100, 2400, 570], [-40, 1000, 1260, 2300], [1220, 1330, 1240, 1970]]) q.push(out({ mesh: 'apron', x, z, w, d, cell: 420, k: now ? 0.7 : 0.8 }));
     q.push(out({ mesh: 'firs', x: -900, z: 1500, x1: 700, z1: 1420, n: 9, h: 420, tint: fir, seed: 12 }), out({ mesh: 'firs', x: 900, z: 1560, x1: 2500, z1: 1700, n: 9, h: 430, tint: fir, seed: 17 }), out({ mesh: 'treeline', x: -210, z: 60, x1: -240, z1: 900, n: 4, h: 330, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 4, detail: true }), out({ mesh: 'ridge', x: -3000, z: 2700, x1: 5200, z1: 2700, h: 420, amp: 0.42, seg: 420, depth: 400, tint: now ? [0.5, 0.55, 0.7] : [0.6, 0.62, 0.66], seed: 3 })); }
   // ── cloister ──
-  candleW('cloister', 1560, { i: 0.8 }); candleW('cloister', 2060, { i: 0.8 });
+  candleW('cloister', 1560, { i: 0.55 }); candleW('cloister', 2060, { i: 0.55 });
   if (now) {
     room('cloister', [1500, 2150], 420, 720, 860, 0.78, MOON); worn('cloister', 1280, 1120, 170, 6, 9);
     for (const i of [0, 1, 2, 3, 4, 5]) if (i !== 2) moonOn('cloister', 1340 + 200 * i, AZ + 6, { w: 140, d: -165, skew: 0.18, c: [0.5, 0.64, 0.9] });
     add('cloister', deco('rosehang', 1770, 206, AZ + 60, { w: 260, h: 130, dens: 5 }), deco('rosehang', 2060, 206, AZ - 10, { w: 170, h: 90, dens: 5 }), deco('roseclimb', 1740, 0, AZ - 14, { w: 90, h: 190, dens: 9, roses: 0.4 }), deco('roseclimb', 2240, 0, AZ - 14, { w: 80, h: 170, dens: 8, roses: 0.4 }), deco('roseclimb', 1330, 0, ZF - 2, { w: 150, h: 200, dens: 5, roses: 0.4 }),
       deco('tilebits', 1780, 0, AZ - 40, { w: 260, d: 90, n: 18 }), deco('tilebits', 1840, 0, 1190, { w: 220, d: 90, n: 12 }), deco('reeds', 1520, 0, 660, { w: 150, n: 16, h: 40, seed: 5 }), deco('reeds', 2120, 0, 940, { w: 130, n: 14, h: 36, seed: 8 }), deco('thornhedge', 1330, 0, 470, { w: 150, h: 70, d: 40, n: 8, seed: 5 }), deco('thornhedge', 2350, 0, 480, { w: 150, h: 66, d: 40, n: 8, seed: 8 }));
-    decal('leaves', 1700, 1040, 100, 40); decal('leaves', 2000, 640, 90, 50); decal('puddle', 1370, 800, 30, 20); anchors.push({ id: 'mist_garth', kind: 'mist', x: 1840, y: 0, z: 760, size: 1.2 }, { id: 'petals_garth', kind: 'leaves', x: 1780, y: 120, z: 1080, size: 1 });
+    decal('leaves', 1700, 1040, 100, 40); decal('leaves', 2000, 640, 90, 50); decal('puddle', 1370, 800, 30, 20); anchors.push({ id: 'petals_garth', kind: 'leaves', x: 1780, y: 120, z: 1080, size: 1 });
   } else {
-    room('cloister', [1500, 2150], 420, 800, 860, 0.36, [1, 0.84, 0.6]); for (const i of [0, 1, 2, 3, 4, 5]) lampW('cloister', 1340 + 200 * i, 196, AZ + 10, { r: 260, i: 0.56 });
+    room('cloister', [1500, 2150], 420, 800, 860, 0.3, [1, 0.84, 0.6]); for (const i of [0, 1, 2, 3, 4, 5]) lampW('cloister', 1340 + 200 * i, 196, AZ + 10, { r: 260, i: 0.4 });
     add('cloister', { t: 'prop', mesh: 'crate', x: 1690, z: 1090, h: 34, w: 60, solid: 34, solidZ: 22, solidH: 60 }, deco('bundle', 1690, 34, 1090, { n: 1 }), deco('cat', 1692, 58, 1084, {}), deco('bundle', 1770, 0, 1080, { n: 3 }), deco('bundle', 1480, 0, 1250, { n: 3 }), deco('bundle', 2300, 0, 1254, { n: 3 }), deco('harvest', 1940, 0, 1262, {}), ...[1590, 1640, 1690, 1990, 2040, 2090].map((x, i) => deco('gardenhedge', x, 0, 560, { len: 130 + 40 * (i % 2), w: 20, h: 15 + 5 * (i % 3), seed: 20 + i })), deco('gardenhedge', 1470, 0, 610, { len: 330, w: 34, h: 38, seed: 4 }), deco('gardenhedge', 2180, 0, 610, { len: 330, w: 34, h: 38, seed: 9 }), deco('roseclimb', 1330, 0, ZF - 2, { w: 120, h: 150, dens: 3, roses: 0.3, past: true }));
     decal('straw', 1730, 1000, 70, 36); decal('straw', 2050, 1180, 60, 30);
   }
@@ -246,7 +246,7 @@ function dress(q) {
     if (F.prop_stone) add('chapel', deco('floorlight', 6750, 0, ZF - 24, { mat: 'chess', shape: 'beam', w: 90, d: 150, c: [0.62, 0.07, 0.05], k: 0.8, base: 0.1 }), L(6750, 110, ZF - 60, 200, [1, 0.16, 0.1], 0.7));
     add('chapel', deco('roseclimb', 7500, 0, ZF - 2, { w: 110, h: 250, dens: 7, roses: 0.4 }), deco('roseclimb', 7270, 0, ZF - 2, { w: 180, h: 150, dens: 4, roses: 0.36 }), deco('tilebits', 7420, 0, 870, { w: 130, d: 70, n: 10 })); decal('leaves', 5980, 1140, 90, 40); decal('leaves', 7380, 1180, 80, 50);
   } else {
-    room('chapel', [5800, 6550, 7300], 340, 980, 640, 0.42, HONEY); for (const [i, x] of CX.entries()) { add('chapel', L(x, 120, ZF - 50, 330, HONEY, 0.44)); add('chapel', deco('litwick', x, 94, 1262)); } candleW('chapel', 7230); candleW('chapel', 7480); candleW('chapel', 5690);
+    room('chapel', [5800, 6550, 7300], 340, 980, 640, 0.32, HONEY); for (const [i, x] of CX.entries()) { add('chapel', L(x, 120, ZF - 50, 330, HONEY, 0.34)); add('chapel', deco('litwick', x, 94, 1262)); } candleW('chapel', 7230); candleW('chapel', 7480); candleW('chapel', 5690);
     add('chapel', deco('bundle', 7300, 0, 1262, { n: 3 }));
   }
   // ── behind the chapel (CONVENT-B) ──
