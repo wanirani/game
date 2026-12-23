@@ -41,6 +41,23 @@ const INN_TWO = [[316, 94, 262], [322, 92, 262], [502, 46, 262], [502, 46, 262]]
 const inn = (d) => { if (d.sc.area?.id !== 'inn_now') return; d.mark(502, 160, 502, 262); d.sit(502, 203, 0, 1); d.seatFor('sera', 500, 320, 0, -1, 7); };
 
 export const FILMS2 = {
+  // the broken bridge: fog and wind, low behind him, and up to the post that waits without a bell
+  bridge_gap: (d, h) => { const x = cl(h.x, 720, 840); d.mark(x, 1012, x + 10, 1400); return [
+    [2.4, [x - 150, 250, 690], [x - 120, 226, 730], [790, 0, 1190], [790, 4, 1190]],
+    [2.6, [x - 62, 88, 884], [x - 56, 82, 900], [820, 66, 1330], [836, 70, 1330]],
+    [2.4, [850, 96, 1130], [862, 108, 1160], [900, 96, 1396], [900, 112, 1396]],
+  ]; },
+  // the deed: the bell hangs there alone, and the hundred years run over it
+  bell_post: (d) => { d.mark(860, 1404, 940, 1424); return [
+    [3.4, [968, 112, 1240], [966, 114, 1246], [966, 128, 1424], [966, 128, 1424]],
+    [2.2, [900, 122, 1150], [898, 118, 1168], [914, 84, 1420], [914, 84, 1420], { hero: 'look_around' }],
+  ]; },
+  // the gate opens from inside; warm light over the dead; she lifts her hand to see his face
+  agnes_gate: (d) => { d.mark(640, 1890, 660, 1990); d.put('agnes', 664, 1992, 640, 1890); return [
+    [2.8, [600, 176, 1560], [604, 160, 1610], [622, 92, 2060], [622, 96, 2060]],
+    [2.2, [424, 300, 1800], [430, 300, 1816], [424, 214, 2130], [426, 214, 2130]],
+    [2.8, [588, 104, 1870], [592, 102, 1880], [664, 88, 1992], [664, 90, 1992], { act: { agnes: 'lantern_talk' } }],
+  ]; },
   // the deed: his hands set the lantern in, the summer rose lies beside it; her face as she lets go
   glass_case: (d) => { d.mark(6594, 1196, 6551, 1254); d.put('agnes', 6500, 1200, 6551, 1254); return [
     [2.6, [6548, 104, 960], [6548, 98, 1000], [6548, 74, 1230], [6548, 74, 1230], { hero: 'carry' }],
@@ -73,7 +90,7 @@ export const FILMS2 = {
   // Agnes and the six walk out into the hour he came from; he may only look after them
   seven_go: (d) => { const A = d.host.api, six = [2, 1, 3, 4, 5, 6]; return [
     [2.8, [10520, 104, 800], [10480, 104, 812], [10490, 66, 1086], [10420, 66, 1086], { on: () => { d.mark(10712, 1196, 10200, 1080); d.put('agnes', 10470, 1084, 10180, 1084); A.moveActor('agnes', [9940, 1084], { wait: false }); six.forEach((n, i) => { d.put('leaves_' + n, 10534 + 58 * i, 1084 + (i & 1 ? 12 : -10), 10180, 1084); A.moveActor('leaves_' + n, [9990 + 50 * i, 1084], { wait: false }); }); } }],
-    [2.8, [10330, 112, 880], [10336, 112, 892], [10500, 66, 1120], [10500, 68, 1120]],
+    [2.8, [10650, 112, 850], [10630, 114, 864], [10350, 60, 1110], [10320, 62, 1110]],
   ]; },
   // the same picture tonight: her hands on his whip. And in the glass, twice, the hill road of that night - a sister without a lamp turns her head
   anchor_answer: (d) => { atAnchor(d, 'sera'); const g = d.sc.glass; return [

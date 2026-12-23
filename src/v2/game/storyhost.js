@@ -36,6 +36,7 @@ export const SHOTS = {
   // STAGE (chapter 2): the films of films2.js; when a film cannot be made these are its picture
   glass_case: { pitch: 0.22, dist: 230, lookY: 78, at: [6551, 1240], yaw: 0, tallK: 0 }, flame_waited: { pitch: 0.22, dist: 230, lookY: 78, at: [6551, 1240], yaw: 0, tallK: 0 }, rose_wakes: { pitch: -0.05, dist: 620, lookY: 220, at: [6980, 1270], yaw: 0, tallK: 0 },
   seven_go: { pitch: 0.12, dist: 330, lookY: 96, at: [10706, 1320], yaw: 0, tallK: 0 }, anchor_answer: { pitch: 0.12, dist: 330, lookY: 96, at: [10706, 1320], yaw: 0, tallK: 0 }, anchor_widen: { pitch: 0.3, dist: 700, lookY: 110, at: [10680, 1300], yaw: 0, tallK: 0 }, inn_supper: { pitch: 0.36, dist: 420, lookY: 60, at: [440, 280], yaw: 0, tallK: 0 },
+  bridge_gap: { pitch: 0.2, dist: 700, lookY: 60, at: [800, 1250], yaw: 0, tallK: 0 }, bell_post: { built: true, pitch: 0.14, dist: 300, lookY: 100, at: [900, 1396], yaw: 0, tallK: 0 }, agnes_gate: { pitch: 0.16, dist: 330, lookY: 84, at: [650, 1960], yaw: 0, tallK: 0 },
   bride_mirror: { pitch: 0.1, dist: 520, lookY: 96, at: [10680, 1300], yaw: 0, tallK: 0 }, anchor_two: { pitch: 0.12, dist: 330, lookY: 96, at: [10706, 1320], yaw: 0, tallK: 0 },
   supper: { pitch: 0.24, dist: 620, lookY: 60, at: [8350, 1110], yaw: 0, tallK: 0 }, stilled_table: { pitch: 0.24, dist: 620, lookY: 60, at: [8350, 1110], yaw: 0, tallK: 0 },
   camilla_window: { pitch: 0.12, dist: 620, lookY: 120, at: [10680, 1200], yaw: 0, tallK: 0 }, bride_goes: { pitch: 0.1, dist: 560, lookY: 130, at: [10680, 1240], yaw: 0, tallK: 0 },
@@ -443,6 +444,8 @@ export class StoryHost {
       },
       camera(shot, seconds, done) {
         if (H.shot && H.shotDone) H._shotEnd();
+        // STAGE: a film of the deed itself (`built`): the place is built with what he has just done before it is looked at - behind the same short fade the rebuild has anyway, only now instead of after the scene
+        if (shot && SHOTS[shot]?.built && H.dirty && sc.ready && !sc._go && !sc.xing && sc.rebuildArea()) { H.dirty = false; let n = 0; const go = () => { if ((sc._go || !sc.ready || !sc.sim) && ++n < 400) H.waits.push({ t: 0.03, fn: go }); else this.camera(shot, seconds, done); }; H.waits.push({ t: 0.03, fn: go }); return; }
         const was = H.shot; if (shot) sc.night?.left(shot, seconds);   // MAGIC: the hundred years over one left thing (chapter 2 only)
         H.shot = shot && SHOTS[shot] ? SHOTS[shot] : null;
         if (was !== H.shot && ((was && was.cut) || (H.shot && H.shot.cut))) sc.cam.snap = true;   // STORY2: a shot marked `cut` is cut to and cut away from (no travel between two far places)

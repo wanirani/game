@@ -23,3 +23,4 @@ by
 ### HAND-OVER TO SERA-SWAP (src/v2/game/index.js `_state()`, after `bl.disabled = !this._caps.bell;`)
     bl.none = this.heroId === 'sera';
 and keep `_caps.bell` true while she is played: the button is greyed and her kit answers the press with noBell.
+13:11 left_ch1: band's hard edge cured (1 px wide picture at a broken scale), lesson 다음 적 ends with the fight, second-fall line, tap guard by the clock, night's name waits for the talk: DONE. Enemy's name card on the section's name: LOOKED, no such card in hud.js/cards.js any more and no picture named: LEFT. Inn's list: LEFT (Marta's line stands in, 8.x row 84; one talk only).
