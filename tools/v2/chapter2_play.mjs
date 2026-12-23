@@ -493,7 +493,8 @@ go('to_convent', 'convent_now');
 async function light(id, { budget = 5400, d = 90 } = {}) {
   const L = () => ev((q) => { const l = window.__v2.scene.sim.lits.find((o) => o.id === q), h = window.__v2.scene.sim.hero; return l ? { x: l.x, z: l.z, lit: !!l.lit, d: Math.hypot(l.x - h.x, l.z - h.z), can: h.skillCd ?? null, reso: h.reso ?? null } : null; }, id);
   let t = await L(), used = 0, presses = 0; if (!t) return { ok: false, why: `no light "${id}" here` };
-  while (!t.lit && used < budget) { const w = await walk(t.x, t.z - d, { r: 40, budget: 1800 }); used += w.used + 200; await ev(() => window.__ca.skill()); presses++; await play(110, { bot: true }); await settle(3000); t = await L(); if (!t) return { ok: false, why: 'the area changed' }; }
+  while (!t.lit && used < budget) { if (presses) { const b = await walk(t.x, t.z - d - 90, { r: 30, budget: 900 }); used += b.used; }   // (he may stand beside it with his face along the wall: the aim looks 60 degrees to each side of his face, so he steps back and comes at it from the front)
+    const w = await walk(t.x, t.z - d, { r: presses ? 24 : 40, budget: 1800 }); used += w.used + 200; await ev(() => window.__ca.skill()); presses++; await play(110, { bot: true }); await settle(3000); t = await L(); if (!t) return { ok: false, why: 'the area changed' }; }
   note(`light ${id}: lit ${t.lit} after ${presses} presses, ${used} ticks`); return { ok: t.lit, why: `"${id}" not lit after ${presses} presses (${JSON.stringify(t)})` };
 }
 const done = (id, label, row, max = 6000) => add(id, label, async () => { await settle(max); const s = await st(); note(`goal 「${s.obj}」 at ${s.x},${s.z}`); return { ok: await has(row), why: row + ' did not run' }; });
