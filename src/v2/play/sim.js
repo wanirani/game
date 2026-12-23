@@ -193,8 +193,8 @@ export class Sim {
       const e = E[i]; if (e.group !== group || e.active || e.dead || e.state === 'dead' || (e.sp.wave | 0) !== n) continue;
       const b = e.sp.behind ?? e.wr.behind; e.hid = false; e.comeT = TUNE.waveIn; if (e.def.fade == null) e.solid = true;
       if (b > 0) { const s = k++ % 2 ? 0.45 : -0.45, bx = -h.dirX - h.dirZ * s, bz = -h.dirZ + h.dirX * s; this._setDown(e, h.x + bx * b, h.z + bz * b * 0.8); }
-      this.wake(e);
     }
+    for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.group === group && (e.sp.wave | 0) === n && e.comeT > 0) this.wake(e); }   // (after all of them are there: the first one woken wakes his neighbours, and one who was awake already used to stay unseen and out of reach - after a load, a fall or a journey the gate's fight had no end)
     this.emit('wave', group, n);
   }
   /** put a body at (x, z) if it can stand there on the hero's floor -> true */

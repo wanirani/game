@@ -836,6 +836,10 @@ try {
     ok('P2 waves: those of a later wave wait (also when the scene says active to all), and come when `left` are on their feet', a === 2 && a2 === 2 && b === 4 && miss && hid && !w0.hid && w0.solid && w0.alpha === 1, `${a} · ${a2} · after a fall ${b}`);
     ok('P2 the hand bell: 1.6 s after a wave has come the two in front are stunned 2 s, once', st === 2 && s.log.filter((l) => l[0] === 'handbell').length === 1 && plain(s.log.find((l) => l[0] === 'handbell')[1]), `${st} stunned ${when.toFixed(2)} s later`);
     s.hero.dirX = 1; s.hero.dirZ = 0; for (let i = 1; i < 5; i++) s._kill(s.enemies[i], {}); const z = s.enemies[5]; let bx = null; run(s, 1, {}, (q) => { if (z.active && bx === null) bx = z.x - q.hero.x; }); ok('P2 waves: `behind` sets him down behind the hero\'s back', bx !== null && bx < -100, `x ${bx && bx.toFixed(0)} from him`); }
+  // (VERIFY1) woken by sight, as after a load in the middle of the fight: the comrades wake each other as the wave comes - every one of them must be seen and be hit
+  { const s = flat([[0, 0], [1, 0], [1, 60], [1, 120], [2, -60], [2, 60]].map(([w, z]) => ({ kind: 'plague_corpse', x: 250, z, group: 'gate_corpses', wave: w }))); run(s, 0.5); let ghost = 0;
+    for (let n = 0; n < 3; n++) { for (const e of s.enemies) if (e.active && !e.dead && e.state !== 'dead') s._kill(e, {}); run(s, 1.2, {}, (q) => { q.hero.hp = q.hero.hpMax; for (const e of q.enemies) if (e.active && e.hid) ghost++; }); }
+    ok('P2 waves: woken by sight, nobody of a later wave is awake and unseen, and the group has an end', ghost === 0 && s.enemies.every((e) => e.dead || e.state === 'dead'), `${ghost} ticks unseen, ${s.enemies.filter((e) => !e.dead && e.state !== 'dead').length} left`); }
 }
 
 Math.random = realRandom;
