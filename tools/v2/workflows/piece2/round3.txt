@@ -1,12 +1,15 @@
 ROUND 3 - BODIES, MAGIC, SOUND AND THE LAST ROOMS. After it the house is whole.
 Read also: logs/verify2.md and logs/verify2_worst.md (lines marked with your lane are yours, FIRST) and the REPORT parts of the logs of round 2.
-BEFORE IT (main session): generation batches 1 and 2 are in (else CAST works with what is there, and the rest stays a stand-in). What was generated, with job ids and result addresses, stands in tools/higgsfield/manifest_piece2.json; the files lie in /tmp/claude-0/v3d/p2/gen/ (load them again from the manifest's addresses if the machine was replaced).
+GENERATED: everything is in (tools/v2/gen2/, README there); the bodies were put into the game in round 2 by CAST-A. Read round3_edits.txt beside this file if it exists: exact lines round 2 asked for, sorted by lane.
 
 THREE TRACKS, each with its own files:
-- CONVENT-B (100 minutes), THEN ROAD (60) on the same track. CONVENT-B: src/v2/world/, src/v2/env/props7.js, world tools, AREA_FORMAT.md, ENV_KIT.md. ROAD: tools/v2/chapter_audit.mjs, chapter4_beats.mjs, game_bot.mjs, new saves in tools/v2/fixtures/saves_p2/; after CONVENT-B has ended also small repairs in src/v2/world/.
+- CONVENT-B (100 minutes), THEN ROAD (60) on the same track. CONVENT-B: src/v2/world/, src/v2/env/props7.js, props8.js, world tools, AREA_FORMAT.md, ENV_KIT.md. ROAD: tools/v2/chapter2_play.mjs (the honest touch bot of chapter 2, made by VERIFY1 out of chapter_audit.mjs), chapter4_beats.mjs, game_bot.mjs, new saves in tools/v2/fixtures/saves_p2/; after CONVENT-B has ended also small repairs in src/v2/world/.
 - CAST (120): assets/v2/char3d/, assets/v2/portraits/, src/v2/char3d/, src/v2/game/cast.js, people.js, stagecam.js (only the TALK rows), src/v2/play/motion.js, clip library (tools/v2/animlib_*), body3d_*, castenemy_*, src/v2/world/eshville.js ONLY the one actor row of Agnes at the tavern table (announce it in your log; CONVENT-B leaves that row alone). Documents: CAST_R1_PEOPLE.md, CAST_R1_ENEMIES.md, ANIM_LIBRARY.md.
 - MAGIC (120): src/v2/fx/, src/v2/feel/, src/v2/game/magic.js, lights.js, ambience.js, anchors.js, index.js (only what an effect or a sound needs, and the list of VERIFY2), storyhost.js, parts.js (repairs), assets/v2/audio/, tools/v2/audio/, sound_*, magic_*, fx_*. Documents: FX.md, SOUND_FEEL.md.
 Nobody owns: play/ except motion.js, ui/, title/, data/ (MAGIC repairs a fault of data that VERIFY2 named).
+
+MACHINE: one headless browser at a time in your lane, never two; pictures at half size unless you judge detail; measurements of time and garbage only when `uptime` shows a load under 5.
+WHAT ROUND 1 TAUGHT: all tools were green while the convent's gate stayed shut in both nights. Walk to every door on foot; load in the middle of every fight; fall once in every section and see where he stands up.
 
 HANDED OVER WITHIN THE ROUND
  minute 20: CAST has the nun (the most used body) standing in the game through standins.js READY, or says in its log that it is not there.

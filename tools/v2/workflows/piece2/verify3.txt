@@ -1,6 +1,6 @@
 YOU ARE VERIFY3 - an independent eye on round 3 (CONVENT-B, ROAD, CAST, MAGIC). You trust no report. Time box 60 minutes. Log: logs/verify3.md. You work in the live tree; no lane builds while you do. Up to two browsers at a time.
 1. CHAPTER 1 IS UNHURT (as verify1.txt point 1), Agnes at the tavern's table looked at; three old saves played on.
-2. THE WHOLE ROAD: chapter_audit --chapter 4 from a finished chapter 1 to the inn (cut version), once more with --wood 1: helps, page errors, its stills all looked at. chapter4_states. chapter4_beats --stray.
+2. THE WHOLE ROAD: chapter2_play.mjs from a finished chapter 1 to the inn (cut version, --to ev4_inn_night_1), once more with --wood 1: helps, page errors, its stills all looked at. chapter4_states. chapter4_beats --stray.
 3. PEOPLE, as the owner looks: each new body in motion beside the hero, near and at the game's distance, front and side. Proportions, feet, knees, hems, hands, whiteness. Which would he call strange?
 4. THE GREAT MOMENTS in motion (frames 0.1 s): seven candles, the rose window, four beams, the hedge, the stopped table let go, the tolls. Splendid, or only bright? One fight with the maids and the nuns: readable, fair, brisk?
 5. SOUND: beds of the five areas, the wind that ends, the silence of the hall, one hit on each new material against a hit of chapter 1.

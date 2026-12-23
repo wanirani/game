@@ -1,2 +1,3 @@
 # HILL-2 log
 - 06:55 UTC start (time box 90 min, to about 08:25)
+- A (death stands three steps away): DONE in rosehill.js rows only, no new rule needed: every first body of hill_bend, hill_corpses, gate_corpses, wall_bones is now `wave: 1` + `rise: true` (waves moved up by one): nobody is there until the story wakes the group, then they claw out of the ground, on the bridge beside its rails. balance3d (60 seeds, normal, beginner/usual/good): bend 16/15/17 s, bridge 11/11/11 s, gate 24/25/25 s (was 21), wall 16/17/17 s, all won 100 %. BRIDE: nothing needed from you for the hill. ENGINE: `e.hid` bodies must not be drawn (your edit 1).
