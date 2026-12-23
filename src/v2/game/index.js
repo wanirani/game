@@ -1157,7 +1157,7 @@ export default class V2Game extends Scene {
       if (sp > 60 && !this._simSteps) { this.stride += sp * pdt; if (this.stride > 96) { this.stride = 0; this.bridge.speed = sp; this._fxp('move.step', h.x, h.y, h.z, ha.dx, ha.dz, 1, false); } } else this.stride = 60;
     }
     h._gy = groundAt(W, h.x, h.z, h.y + 20);
-    if (pdt > 0) this._heroHid = this.perf.tier !== 'low' && this._hidden(h);
+    if (pdt > 0) this._heroHid = this.perf.tier !== 'low' && !(this.host !== null && (this.host.dir.k > 0 || this.host.st.busy)) && this._hidden(h);   // (never while a talk or a film holds the camera: a flat blue cut-out of him hung over the furniture beside the one who spoke)
     // enemies
     const E = sim.enemies, L = this.actors;
     if (E !== this._ERef) {

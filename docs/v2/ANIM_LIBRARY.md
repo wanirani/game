@@ -489,7 +489,7 @@ node tools/v2/animlib_extract.mjs assets/v2/char3d/<캐릭터>.glb <애니메이
 - `strike: [처음, 끝]` 이 타격의 창이고 규칙의 준비 · 타격 · 회수 시간에 맞춰 늘고 준다. KINDS 줄에 `cut` 을 따로 적지 않는다.
 - 저절로 나오는 것: `K.kneel` 이 제 클립이면 끝 자세에서 멎고, 일어설 때 `K.rise` 가 1.15초 나온다. 상태 `age` 에서는 `bride_age`.
 - **3차에 더한 표**: `SISTER`(nun, nun_old) · `LEADER`(agnes) · `YOUNG`(nun_young). 저마다 `idle` · `talk1` · `talk2` 가 있다. 등불을 드는 두 표(SISTER, LEADER)에는 `lantern_look` · `lantern_talk`, SISTER 에는 `stand_b` · `stand_c` · `walk`, LEADER 에는 `sit_idle`, YOUNG 에는 `walk` 가 더 있다. 아그네스는 말하며 소매와 물건을 바로 놓고, 어린 수녀는 매듭을 쥔다.
-- **엘제베트의 `float_idle`** 은 9.6초이고 5.8~8.5초에 손등을 뺨에 댄다. 말하는 동안 늘 이 클립이므로 따로 부를 것이 없다.
+- **엘제베트의 `float_idle`** 은 9.6초이고 5.9~8.3초에 손을 뺨 옆으로 올린다. 가시 채찍을 쥐고 있으므로 자루는 얼굴 옆에 선다(얼굴 앞을 지나게 하지 않는다). 말하는 동안 늘 이 클립이므로 따로 부를 것이 없다.
 - **카밀라의 `idle`** 은 두 발을 몸 아래로 모은다(`uplegL/R` ±10도).
 
 ## 13. 세라를 조작할 때의 몸 (SERA-KIT, 2026-12-23) — `motion.js FT.sera`, `STAFF`
