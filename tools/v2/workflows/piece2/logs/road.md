@@ -6,3 +6,8 @@
 - 11:02 the bot reached the inn's table and the ending card (13 beats after the door, helps 0, page errors 0, one fall at the bride). FOUND: nothing keeps her in her room: he stepped out of the door and she followed him to the long table (8203, 1109), knelt at 8843. Full run from the first row started.
 - 11:04 FOUND: the hero can stand on a person's head (Hadwin I, 2576/131, y 91; picture road/c/shots/004_forge.png): a jump beside him lands there. Chapter 1's rule too.
 - 11:10 second whole walk (with pictures) is at the armour before the last door; 1 fall (chapel, 15 health left: the bot did not sit down at the candle; it does now).
+- 11:11 run c (one unbroken walk, letter to ending card, with pictures): 93 beats, beats failed 0, helps 0, page errors 0, 1 fall (chapel). Before the chapel_rest beat existed.
+- 11:14 eleven saves copied to fixtures/saves_p2 (s1..s8, m1..m3); each opened once and stands. HEALTH SET TO 167 AND RESONANCE TO 3 BY ME in all of them; `how` says so for health.
+- 11:16 the bride's leash: `den` on her row in convent.js + passed through by world/index.js finishArea. DOES NOTHING until sim.js reads it (not my file). Scratch copy /dev/shm/road with the line: her lowest x -100 of den -100; without it -454.
+- 11:20 wood walk (from the save after ev4_table_past): 0 helps, 0 page errors, reaches the end. ev4_door_wood fires; `done` stays false because the row is once: false.
+- 11:20 run d started: the same whole walk with the bot as it is now (chapel_rest) and the den edit in the tree. This one is the proof.
