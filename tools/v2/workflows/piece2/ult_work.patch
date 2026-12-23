@@ -1,4 +1,4 @@
-# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 22:55 UTC   (git apply --3way on the base; new files are in it)
+# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 23:05 UTC   (git apply --3way on the base; new files are in it)
 diff --git a/docs/v2/FX.md b/docs/v2/FX.md
 index 910b3d4..d35a3e4 100644
 --- a/docs/v2/FX.md
@@ -572,7 +572,7 @@ index 5cfaa68..626ffb2 100644
        if (dlg) {
          const w = Math.min(Wv - sf.l - sf.r - 40, 700), x0 = (Wv - w) / 2, hh = 112, y0 = Hv - sf.b - hh - 16;
 diff --git a/src/v2/game/index.js b/src/v2/game/index.js
-index c46af95..34e6513 100644
+index c46af95..6b7e5d3 100644
 --- a/src/v2/game/index.js
 +++ b/src/v2/game/index.js
 @@ -45,6 +45,7 @@ import { Parts, planParts } from './parts.js';   // PIECE 2: gates, shutters, he
@@ -643,6 +643,15 @@ index c46af95..34e6513 100644
      const dark = why === 'reso' && !!this.sim.stands?.length && this.sim.lits.some((l) => !l.lit);   // (a room with something to light and a lantern stand: say where the fire is)
      this._toast(dark ? '울림이 모자라다. 등불대 곁에서는 울림 없이도 켠다' : why === 'reso' ? '울림이 모자라다' : why === 'cd' ? '아직 쓸 수 없다' : '지금은 쓸 수 없다', 'info');
    }
+@@ -365,7 +369,7 @@ export default class V2Game extends Scene {
+   /** whose body the pad moves: 'kael' | 'sera' (duo.js) */
+   get heroId() { return this.duo.id; }
+   /** living enemies of a spawn group */
+-  groupLeft(group) { const E = this.sim?.enemies ?? []; let n = 0; for (let i = 0; i < E.length; i++) if (E[i].group === group && !E[i].dead && E[i].state !== 'dead') n++; return n; }
++  groupLeft(group) { const E = this.sim?.enemies ?? []; let n = 0; for (let i = 0; i < E.length; i++) if (E[i].group === group && !E[i].dead && E[i].state !== 'dead') n++; return n === 0 && this.ult?.won.indexOf(group) >= 0 ? 1 : n; }   // ULT: won by the great blow: open until the moon has fallen
+   /** leave this area for another one (resources of the old area are released). opts.keepPosition: stand at the same x, z (twin areas — the bell crossing) */
+   async gotoArea(id, spawn, opts) {
+     if (!this.glr) return false;
 @@ -559,6 +563,7 @@ export default class V2Game extends Scene {
      this.area = area; this.W = W; this.env.fog = W.fog;
      { const d = W.light.moonDir, l = hyp(d[0], d[1], d[2]) || 1; this.env.sunDir[0] = d[0] / l; this.env.sunDir[1] = d[1] / l; this.env.sunDir[2] = d[2] / l; }
@@ -696,7 +705,15 @@ index c46af95..34e6513 100644
          if (e._a3 && !ward) e._a3.hitAge = 0;
          if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 26, e.z, String(dmg), blocked ? '#9fb4d8' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit), e);
          try { input.rumble?.(0.3, 0.5, 40); } catch { /* no pad */ }
-@@ -971,6 +980,7 @@ export default class V2Game extends Scene {
+@@ -949,6 +958,7 @@ export default class V2Game extends Scene {
+         const bone = (K?.death ?? (K?.material === 'bone' ? 'bone' : 'ash')) === 'bone';
+         if (bone) sc._fxp('enemy.death.bone', e.x, e.y, e.z, dx, dz, 1, true);   // the kill layer of the hit sound already carries the collapse
+         sc.mg.death(e, 0, dx, dz);   // FX3: each kind dies its own death - the beat of the killing blow (magic.js death: the mage's crystal bursts, a blue flame leaves the keeper's helmet)
++        if (sc.ult.on && sc.sim.hero.act === 'ult' && e.group && sc.groupLeft(e.group) === 0) sc.ult.won.push(e.group);   // ULT: a fight won by the great blow - the story speaks when the moon has fallen (update below)
+         sc.emit('enemy.kill', { enemy: e });
+         if (e.group && sc.groupLeft(e.group) === 0) sc.emit('group.clear', { group: e.group });
+       },
+@@ -971,6 +981,7 @@ export default class V2Game extends Scene {
          else { const mv = h.move; try { feel.swing(mv?.weapon ?? 'whip', mv?.strength ?? mv?.str ?? (h.combo >= 2 ? 'H' : 'M'), h); } catch { /* no audio */ } }   // the picture is the lash itself (_sync)
        },
        spark(x, y, z, kind) {
@@ -704,7 +721,7 @@ index c46af95..34e6513 100644
          if (kind === 'shot') { const el = shotElement(sc.sim, x, y, z); if (sc.fx) { const gy = groundAt(sc.W, x, z, y + 20); shotImpact(sc.fx, el, x, y, z, Number.isFinite(gy) ? gy : y - 50); } sc.pos.x = x; sc.pos.y = y; sc.pos.z = z; try { feel.magic(el.sound, 'impact', sc.pos); } catch { /* no audio */ } }
          else if (kind === 'hit' || kind === 'wisp') sc._fxp('enemy.hurt', x, y, z, 1, 0, kind === 'wisp' ? 0.6 : 1, true);
          else if (kind === 'slam') { sc._fxp('move.land', x, y, z, 1, 0, 1.5, true); sc.fx?.feel.addTrauma(0.12); }
-@@ -985,10 +995,12 @@ export default class V2Game extends Scene {
+@@ -985,10 +996,12 @@ export default class V2Game extends Scene {
        cast(e, phase) { if (phase === 'charge') { try { feel.magic(elementOf(sc.pos, KINDS[e.kind]?.element).sound, 'charge', e); } catch { /* no audio */ } } },
        // a full effect preset by name (magic, shield, pickup ...): the preset brings its own sound events and screen feel
        fx(name, x, y, z, dx = 1, dz = 0, pow = 1, tx = x + dx * 320, ty = y, tz = z + dz * 320) { if (name === 'holy.bell' && sc.cx.shutNow()) return; if (sc.mg.fx(name, x, y, z, dx, dz, pow, tx, ty, tz)) return; const id = PRESET_IDS[name]; if (sc.fx && id !== undefined) sc.fx.playAt(id, x, y, z, dx, dz, pow, tx, ty, tz); },   // (WHIP2: no golden light from a bell that has just stayed shut)
@@ -718,7 +735,15 @@ index c46af95..34e6513 100644
          else if (name === 'act') { if (b === 'ring' && a === sc.sim?.hero) sc.cx.prebuild(); }   // CROSSING: the long ring is being wound up in front of a bell - the other night is built now, so its answer is there when the bell sounds
          else if (!sc.story && (name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown')) sc._bossNote(name, a, b);
          if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter
-@@ -1048,6 +1060,7 @@ export default class V2Game extends Scene {
+@@ -1007,6 +1020,7 @@ export default class V2Game extends Scene {
+   update(dt) {
+     const t0 = performance.now(), g = this.game;
+     this.amb.tick(dt);   // AMBIENCE
++    if (this.ult.won.length > 0 && (!this.ult.on || this.ult.t > TUNE.ult.slam + 1)) { const w = this.ult.won; this.ult.won = []; if (this.ready && this.sim) for (const q of w) if (this.groupLeft(q) === 0) this.emit('group.clear', { group: q }); }   // ULT
+     if (this._offT > 0) this._offT -= dt;
+     if (this._armT > 0) this._armT -= dt;
+     if (this.cx.on) this.cx.tick(dt);   // CROSSING: gather -> ring -> passage (starts the load) -> reveal -> glow (crossing.js)
+@@ -1048,6 +1062,7 @@ export default class V2Game extends Scene {
        if (input.pressed('skill1')) { if (this._caps.skill) inp.skill = true; else this._padOff('skill'); }
        if (this._ringTap) { this._ringTap = false; inp.skill = true; }
        if (input.pressed('ult')) { if (this._caps.bell) inp.bell = true; else this._padOff('bell'); }
@@ -726,7 +751,7 @@ index c46af95..34e6513 100644
        if (this.people.target && (this._use || input.pressed('confirm'))) { inp.attack = false; this._useTarget(); }   // the prompt: a tap on it, or the confirm key
      }
      this._use = false;
-@@ -1063,10 +1076,10 @@ export default class V2Game extends Scene {
+@@ -1063,10 +1078,10 @@ export default class V2Game extends Scene {
        sim.update(pdt, inp); this.duo.hold();
        if (host !== null && host.piece >= 2) host.dir.pin();   // PIECE 2: the bride waits in her own picture
        if (inp.jumpUsed) input.consume('jump');
@@ -739,7 +764,7 @@ index c46af95..34e6513 100644
      this.parts.tick(pdt);   // PIECE 2: a part whose flag has turned moves
      this.brk.tick(pdt);   // BREAK: pieces fly, pickups are followed, the coin count goes to the HUD state
      this._sync(pdt, dt);
-@@ -1078,9 +1091,9 @@ export default class V2Game extends Scene {
+@@ -1078,9 +1093,9 @@ export default class V2Game extends Scene {
      try { feel.setListener(c.px, c.py, c.pz, c.fx, c.fy, c.fz, c.dist, (g.viewW / 2) / this.focal); feel.update(); } catch { /* no audio */ }
      this.updMs += performance.now() - t0;
    }
@@ -751,7 +776,7 @@ index c46af95..34e6513 100644
    _savePrev() {
      const sim = this.sim, h = sim.hero, c = this.cam, q = this.camP;
      h._px = h.x; h._py = h.y; h._pz = h.z; this.visYP = this.visY;
-@@ -1146,16 +1159,16 @@ export default class V2Game extends Scene {
+@@ -1146,16 +1161,16 @@ export default class V2Game extends Scene {
      if (this.fx) this.fx.feel.low = !h.dead && h.hp > 0 && h.hp < (h.hpMax ?? 100) * 0.3 && !this.state.dialog ? 1 : 0;   // LIGHT: little health left: a slow faint pulse at the very edge of the picture
      if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; ha.grasp = this.whip && this.duo.kit.whip && !(this.host !== null && this.host.dir.seat.k > 0) && !(this.rope !== null && this.rope.lent) ? 1 : 0; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
      ha.rig.keep(ha.dx, ha.dz);   // BODY: the pose of this tick and of the one before - drawn between the two like the place (_chars)
@@ -771,7 +796,7 @@ index c46af95..34e6513 100644
        if (this._whipReset) { this._whipReset = false; this.whipPullE = null; pull = null; wp.reset(H); }   // new area / respawn / new chain: hang from the hand, no speed
        wp.aim(this._aimPts, sim.strikePreview(this._aimPts));   // WHIP3: the lash turns toward an enemy beside the hero while the strike winds up - it is on him on the tick he is struck (docs/v2/WHIP.md)
        driveWhip(wp, h, TUNE, pull); wp.update(pdt, H, dt);   // (dt = the real tick: it only runs the drawn swing-over of a side hit while the hit-stop holds the world - WHIP.md 3. WHIP 2026-11-19: the whip module no longer calls Math.hypot; tools/v2/whip_bits.mjs)
-@@ -1224,7 +1237,7 @@ export default class V2Game extends Scene {
+@@ -1224,7 +1239,7 @@ export default class V2Game extends Scene {
        for (let i = this.shotN - 1; i >= 0; i--) {
          const s = this.shotL[i];
          if (s.dead || S.indexOf(s) < 0) { shotDetach(fx, s); this.shotL[i] = this.shotL[--this.shotN]; this.shotL[this.shotN] = null; continue; }
@@ -780,7 +805,7 @@ index c46af95..34e6513 100644
        }
      }
      // people and usable spots: who is here, who looks at the hero, the one prompt on offer (none while a fight is near)
-@@ -1277,12 +1290,21 @@ export default class V2Game extends Scene {
+@@ -1277,12 +1292,21 @@ export default class V2Game extends Scene {
        sk.mode = hh.skillMode === 'call' ? 'call' : 'hook'; sk.cd = hh.callCdMax > 0 ? clamp(hh.callCd / hh.callCdMax, 0, 1) : 0;
        bl.charge = hh.bellCharge > 0 ? hh.bellCharge : 0; bl.mode = hh.bellCharge > 0 || hh.knellId != null ? 'long' : 'short'; bl.cd = hh.bellCdMax > 0 ? clamp(hh.bellCd / hh.bellCdMax, 0, 1) : 0;
        if (hh.reso !== undefined) { s.resonance.value = hh.reso; s.resonance.cells = clamp(Math.floor((hh.resoMax ?? 3) + 1e-6), 3, 5); }
@@ -803,7 +828,7 @@ index c46af95..34e6513 100644
      const sec = sectionAt(W, h.x, h.z) ?? this._sec ?? W.sections[0]; this._sec = sec;
      const R = sec.cam, snap = c.snap, SH = this.host !== null ? this.host.shot : null;   // STORY HOOK: SH = a camera shot of the story (storyhost.js SHOTS) bends pitch, distance and height of the section rig
      const k = snap ? 1 : 1 - Math.exp(-dt * 2.3), kt = snap ? 1 : 1 - Math.exp(-dt * 8.5), kf = snap ? 1 : 1 - Math.exp(-dt * 2);   // kt 5.5 → 8.5: 달리는 영웅(410 px/초) 뒤로 처지는 거리 75 → 48 px(예전 275 px/초 때의 50 px 와 같게; 화면에서 82 → 54 px, 흔들림 0.1 px/틱) · kf 1.5 → 2: 앞쪽 여백이 방향을 조금 더 빨리 따른다
-@@ -1315,6 +1337,7 @@ export default class V2Game extends Scene {
+@@ -1315,6 +1339,7 @@ export default class V2Game extends Scene {
      c.fx = fx / fl; c.fy = fy / fl; c.fz = fz / fl;
      if (snap) { const q = this.camP; q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; }
      c.snap = false; if (this.host !== null) this.host.dir.take(c, this.camP, dt);   // STAGE (stagecam.js)
@@ -811,7 +836,7 @@ index c46af95..34e6513 100644
    }
    /** view-projection for a moment `a` (0..1) between the last two ticks */
    _matrix(Wv, Hv, a) {
-@@ -1411,6 +1434,7 @@ export default class V2Game extends Scene {
+@@ -1411,6 +1436,7 @@ export default class V2Game extends Scene {
      if (artT !== null) glr.drawDyn(artT, nSky + nDecal + nGlow + nGlass, nArt, true);
      glr.drawDyn(this.sprTex, nSky, nDecal, true);
      if (this.shd) { this.shd.draw(vp, W.fog, this.A); glr.stats.draws += this.shd.draws; glr.stats.tris += this.shd.tris; }   // LIGHT: one draw lays every shadow
@@ -819,7 +844,7 @@ index c46af95..34e6513 100644
      // characters
      cr.begin(this.env, fx ? fx.tex.noise : null, fx ? fx.lights.pos : null, fx ? fx.lights.col : null);
      this._chars(a, vp);
-@@ -1420,12 +1444,15 @@ export default class V2Game extends Scene {
+@@ -1420,12 +1446,15 @@ export default class V2Game extends Scene {
        const wr = this.wr, o = this.heroA.opt, h = sim.hero, V = this._whipVp;
        wr.tint[0] = o.tint[0]; wr.tint[1] = o.tint[1]; wr.tint[2] = o.tint[2]; wr.flash = o.flash; wr.alpha = o.alpha ?? 1;
        this.env.lightPos = fx ? fx.lights.pos : null; this.env.lightCol = fx ? fx.lights.col : null; V[0] = w; V[1] = hgt; this.env.viewport = V;
@@ -836,7 +861,7 @@ index c46af95..34e6513 100644
      glr.stats.draws += cr.stats.draws; glr.stats.tris += cr.stats.tris;
      if (fx) { fx.draw(this.fxCam); fx.post.end(fx.feel.screen); }
      if (cxT) this.cx.compose(w, hgt);   // CROSSING: one pass composes the screen from the copy (crossing.js)
-@@ -1495,12 +1522,12 @@ export default class V2Game extends Scene {
+@@ -1495,12 +1524,12 @@ export default class V2Game extends Scene {
        gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;
      }
      const dk = this.host !== null ? this.host.dir.k : 0; if (dk > 0) { const t = ha.opt.tint, l = Math.max(t[0], t[1], t[2]) || 1; for (let i = 0; i < 3; i++) RIM_NEAR[i] = RIM_HERO[i] + (0.86 * t[i] / l - RIM_HERO[i]) * 0.65 * dk; RIM_NEAR[3] = RIM_HERO[3] * (1 - 0.56 * dk); }   // (seen from near in a warm room the cold bright edge that makes him readable in play stood round his face like a cut-out)
@@ -851,7 +876,7 @@ index c46af95..34e6513 100644
        const ST = this.host !== null ? this.host.dir.seat : null; let HM;   // STAGE: he sits at a table (stagecam.js sit): his body is drawn on the bench, the rules keep him where he stood
        if (ST !== null && ST.k > 0) { const q = ST.k * ST.k * (3 - 2 * ST.k); HM = ha.place(h.x + (ST.x - h.x) * q, y + (ST.y - y) * q, h.z + (ST.z - h.z) * q, ha.dx, ha.dz); }
        else HM = ha.place(h._px + (h.x - h._px) * k, snap ? h.y : y, h._pz + (h.z - h._pz) * k, bl ? K.x : ha.dx, bl ? K.z : ha.dz);
-@@ -1514,11 +1541,12 @@ export default class V2Game extends Scene {
+@@ -1514,11 +1543,12 @@ export default class V2Game extends Scene {
          const x = e._px === undefined ? e.x : e._px + (e.x - e._px) * k, y = e._py === undefined ? e.y : e._py + (e.y - e._py) * k, z = e._pz === undefined ? e.z : e._pz + (e.z - e._pz) * k;
          ac.vis = !e.hid && this._seen(m, x, y, z, ac.height) && !(!e.active && this.host !== null && this.host.dir.aside(e)); ac.floatY = KINDS[ac.kind]?.float ?? 0;
          if (!ac.vis) { culled++; continue; }
@@ -935,7 +960,7 @@ index cc1da2f..d07f93e 100644
      this.dir.tick(dt);   // STAGE
 diff --git a/src/v2/game/ultshow.js b/src/v2/game/ultshow.js
 new file mode 100644
-index 0000000..bee8373
+index 0000000..2d18ad2
 --- /dev/null
 +++ b/src/v2/game/ultshow.js
 @@ -0,0 +1,220 @@
@@ -988,7 +1013,7 @@ index 0000000..bee8373
 +    this.sc = sc; this.look = null; this.on = false; this.t = 0.001; this.tp = 0.001; this.cut = 0.001; this.n = { ends: 0, tolls: 0, lances: 0 };
 +    this.x = 0.5; this.y = 0.5; this.z = 0.5; this.vx = 0.5; this.vz = 0.5;      // where he stood at the press; the way the camera looks (on the floor)
 +    this.mR = 130.5; this.mD = 150.5; this.top = 900.5;                          // the moon: how large it may be here, how far behind him; how high the place is
-+    this.bt = -1; this.btp = -1; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.camOn = false; this.N = { px: 0.5, py: 0.5, pz: 0.5, fx: 0.5, fy: 0.5, fz: 0.5 }; this.T = new Float64Array(6); this.cd = 0.6; this.cp = 0.15;
++    this.won = []; this.bt = -1; this.btp = -1; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.camOn = false; this.N = { px: 0.5, py: 0.5, pz: 0.5, fx: 0.5, fy: 0.5, fz: 0.5 }; this.T = new Float64Array(6); this.cd = 0.6; this.cp = 0.15;
 +    this.dk = 0.001; this.tn = new Float32Array(3); this.wk = new Float32Array(10); this.wOn = false; this.rim = new Float32Array(4); this.rimH = new Float32Array(4); this.sx = 0.5; this.sz = 0.5; this.sy = 0.5; this.pet = 0.5; this.gat = 0.5; this.sent = 0; this.lastL = -1.5; this.bellAt = -9.5; this.bellN = 0; this.tone0 = null;
 +    this.pos = { x: 0.5, y: 0.5, z: 0.5 };
 +  }
@@ -1101,7 +1126,7 @@ index 0000000..bee8373
 +    let k = ss(0, 0.44, t); k -= 0.30 * ss(A[0], A[0] + 0.2, t) + 0.28 * ss(A[1], A[1] + 0.2, t) + 0.26 * ss(A[2], A[2] + 0.22, t); k += 0.26 * ss(1.86, 2.04, t) - 0.42 * ss(S, S + 0.09, t); if (t >= S + 0.09) k = 0; if (this.cut > 0) k *= this.cut; k = clamp(k, 0, 1); if (k <= 0.0005) return;
 +    const N = this.N; N.px = c.px; N.py = c.py; N.pz = c.pz; N.fx = c.fx; N.fy = c.fy; N.fz = c.fz; this.camOn = true;
 +    const fy = this.y + 104, D = Math.hypot(c.px - this.x, c.py - fy, c.pz - this.z), P0 = Math.asin(clamp((c.py - fy) / D, -1, 1)), p = P0 - this.cp, d = D * this.cd, ex = this.x - this.vx * Math.cos(p) * d, ey = fy + Math.sin(p) * d, ez = this.z - this.vz * Math.cos(p) * d;
-+    c.px += (ex - c.px) * k; c.py += (ey - c.py) * k; c.pz += (ez - c.pz) * k; const q = (c.px - this.x) * -this.vx + (c.pz - this.z) * -this.vz; let gx = this.vx * Math.cos(p), gy = -Math.sin(p), gz = this.vz * Math.cos(p); gx = N.fx + (gx - N.fx) * k; gy = N.fy + (gy - N.fy) * k; gz = N.fz + (gz - N.fz) * k; const l = Math.hypot(gx, gy, gz) || 1; c.fx = gx / l; c.fy = gy / l; c.fz = gz / l; if (q < 40) this.give(c);
++    c.px += (ex - c.px) * k; c.py += (ey - c.py) * k; c.pz += (ez - c.pz) * k; const q = (c.px - this.x) * -this.vx + (c.pz - this.z) * -this.vz; let gx = this.vx * Math.cos(p), gy = -Math.sin(p), gz = this.vz * Math.cos(p); gx = N.fx + (gx - N.fx) * k; gy = N.fy + (gy + 0.055 - N.fy) * k; gz = N.fz + (gz - N.fz) * k; const l = Math.hypot(gx, gy, gz) || 1; c.fx = gx / l; c.fy = gy / l; c.fz = gz / l; if (q < 40) this.give(c);
 +  }
 +  // ───────── inside the picture ─────────
 +  /** all of its numbers for the moment between two ticks. vp = the picture's matrix */
@@ -2144,7 +2169,7 @@ index f32bdc5..5ae54ad 100644
        if (sim.callTarget() !== null && h.callCd <= 0) { if (R() < (0.5 + C.call * 3) * dt * 1.6) { inp.skill = true; me.intent = 'light'; return; } }
        else if (h.reso >= 1 && h.callCd <= 0.6 && shy <= 0 && !hold) { goal -= dt; if (goal <= 0) { goal = u(0.8, 1.6); me.seek = R() < 0.35 + C.call * 0.6; }
 diff --git a/tools/v2/chapter2_play.mjs b/tools/v2/chapter2_play.mjs
-index 678b717..021de65 100644
+index 678b717..950c8a3 100644
 --- a/tools/v2/chapter2_play.mjs
 +++ b/tools/v2/chapter2_play.mjs
 @@ -79,7 +79,7 @@ function installCa() {
@@ -2202,7 +2227,7 @@ index 678b717..021de65 100644
  if (resume && fs.existsSync(`${OUT}/seen.txt`)) { for (const l of fs.readFileSync(`${OUT}/seen.txt`, 'utf8').split('\n')) if (l) SEEN.push(l); SEEN.push(`══ resumed from ${resume.file.split('/').pop()}`); }
  async function collect(beat, result, still) {
 -  const c = await ev((from) => { const A = window.__ca, H = window.__v2.scene.host; return { completed: A.completed.splice(0), raised: A.raised.splice(0), done: H.st.state.done.slice(), lost: A.lost.splice(0), warnings: H.warnings.slice(), seen: A.seen(from), ticks: A.ticks, deaths: A.deaths, status: A.status(0), save: A.save(), clk: (() => { const C = A.clk ?? null; A.clk = { t: 0, x: 0, f: 0, w: 0, px: 0, lx: null, lz: 0 }; return C; })(), walks: (A.walks ?? []).splice(0) }; }, seenAt);
-+  const c = await ev((from) => { const A = window.__ca, H = window.__v2.scene.host; return { completed: A.completed.splice(0), raised: A.raised.splice(0), done: H.st.state.done.slice(), lost: A.lost.splice(0), warnings: H.warnings.slice(), seen: A.seen(from), ults: A.ultLog?.splice(0) ?? [], echoes: A.echoes, ticks: A.ticks, deaths: A.deaths, status: A.status(0), save: A.save(), clk: (() => { const C = A.clk ?? null; A.clk = { t: 0, x: 0, f: 0, w: 0, px: 0, lx: null, lz: 0 }; return C; })(), walks: (A.walks ?? []).splice(0) }; }, seenAt);
++  const c = await ev((from) => { const A = window.__ca, H = window.__v2.scene.host; return { completed: A.completed.splice(0), raised: A.raised.splice(0), done: H.st.state.done.slice(), lost: A.lost.splice(0), warnings: H.warnings.slice(), seen: A.seen(from), ults: A.ultC ? [] : A.ultLog?.splice(0) ?? [], echoes: A.echoes, ticks: A.ticks, deaths: A.deaths, status: A.status(0), save: A.save(), clk: (() => { const C = A.clk ?? null; A.clk = { t: 0, x: 0, f: 0, w: 0, px: 0, lx: null, lz: 0 }; return C; })(), walks: (A.walks ?? []).splice(0) }; }, seenAt);
    c.ticks += T_BASE; c.deaths += D_BASE; for (const o of c.completed) { o.t0 += T_BASE; o.t1 += T_BASE; }
    const base = seenAt; seenAt += c.seen.length; SEEN.push(`── ${beat.id} — ${beat.label}`); for (const e of c.seen) SEEN.push('   ' + fmtSeen(e));
    const newErr = errs.splice(0); for (const e of newErr) ST.errors.push(e); for (const l of c.lost) ST.lost.push({ beat: beat.id, ...l });
@@ -2215,7 +2240,7 @@ index 678b717..021de65 100644
    // saves: one file per story event that completed in this beat (the game's own save object, composed now) + the beat to continue after
    if (c.save && !c.save.err && c.status.ready && !c.status.busy) for (const id of evs.length ? evs : []) { const f = `${SAVES}/${String(++saveN).padStart(3, '0')}_${id}.json`; fs.writeFileSync(f, JSON.stringify({ event: id, beat: beat.n, beatId: beat.id, ticks: c.ticks, at: new Date().toISOString(), save: c.save })); ST.num.saves++; }
 diff --git a/tools/v2/chapter_audit.mjs b/tools/v2/chapter_audit.mjs
-index 9623a35..09e1ea2 100644
+index 9623a35..1746e5c 100644
 --- a/tools/v2/chapter_audit.mjs
 +++ b/tools/v2/chapter_audit.mjs
 @@ -76,7 +76,7 @@ function installCa() {
@@ -2269,7 +2294,7 @@ index 9623a35..09e1ea2 100644
  if (resume && fs.existsSync(`${OUT}/seen.txt`)) { for (const l of fs.readFileSync(`${OUT}/seen.txt`, 'utf8').split('\n')) if (l) SEEN.push(l); SEEN.push(`══ resumed from ${resume.file.split('/').pop()}`); }
  async function collect(beat, result, still) {
 -  const c = await ev((from) => { const A = window.__ca, H = window.__v2.scene.host; return { completed: A.completed.splice(0), raised: A.raised.splice(0), done: H.st.state.done.slice(), lost: A.lost.splice(0), warnings: H.warnings.slice(), seen: A.seen(from), ticks: A.ticks, deaths: A.deaths, status: A.status(0), save: A.save() }; }, seenAt);
-+  const c = await ev((from) => { const A = window.__ca, H = window.__v2.scene.host; return { completed: A.completed.splice(0), raised: A.raised.splice(0), done: H.st.state.done.slice(), lost: A.lost.splice(0), warnings: H.warnings.slice(), seen: A.seen(from), ults: A.ultLog?.splice(0) ?? [], echoes: A.echoes, ticks: A.ticks, deaths: A.deaths, status: A.status(0), save: A.save() }; }, seenAt);
++  const c = await ev((from) => { const A = window.__ca, H = window.__v2.scene.host; return { completed: A.completed.splice(0), raised: A.raised.splice(0), done: H.st.state.done.slice(), lost: A.lost.splice(0), warnings: H.warnings.slice(), seen: A.seen(from), ults: A.ultC ? [] : A.ultLog?.splice(0) ?? [], echoes: A.echoes, ticks: A.ticks, deaths: A.deaths, status: A.status(0), save: A.save() }; }, seenAt);
    c.ticks += T_BASE; c.deaths += D_BASE; for (const o of c.completed) { o.t0 += T_BASE; o.t1 += T_BASE; }
    const base = seenAt; seenAt += c.seen.length; SEEN.push(`── ${beat.id} — ${beat.label}`); for (const e of c.seen) SEEN.push('   ' + fmtSeen(e));
    const newErr = errs.splice(0); for (const e of newErr) ST.errors.push(e); for (const l of c.lost) ST.lost.push({ beat: beat.id, ...l });
