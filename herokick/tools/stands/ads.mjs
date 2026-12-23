@@ -5,7 +5,8 @@
 //   ads_led.webp    national and world sponsors (grass · ice · beach · moon, and the ink of volcano · desert)
 //   ads_cloth.webp  neighbourhood shops on cloth and wood (dirt · palace)
 // Alpha = ink mask: 0.5 on the ground, 1.0 on letters and marks (0.5 so that a premultiplying decoder keeps the ground colour);
-// boards.js uses it to carve the same boards into basalt and sandstone. Every company is invented (CAREER_SPEC chapter 11).
+// boards.js uses it to carve the same boards into basalt and sandstone. Every company is invented (CAREER_SPEC chapter 11);
+// three boards carry the game's own names, because the invented English names turned out to be registered marks.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -25,17 +26,17 @@ const star = (x, y, r, c) => Pth(Array.from({ length: 10 }, (_, i) => { const a 
 // [ground, ink]
 const LED = [
   [R(0, 0, 512, 64, '#0B2E8A') + Pth('M0 0H120L88 64H0Z', '#F2701D') + Pth('M128 0H150L118 64H96Z', '#F9A23B'),
-    Pth('M22 14L46 32L22 50V38L32 32L22 26Z M46 14L70 32L46 50V38L56 32L46 26Z', '#fff') + T(172, 48, 'NOVARO', 46, { f: 'Inter Display', w: 900, ls: 5, skew: -12 })],
+    Pth('M22 14L46 32L22 50V38L32 32L22 26Z M46 14L70 32L46 50V38L56 32L46 26Z', '#fff') + T(172, 49, 'HERO KICK', 45, { f: 'Inter Display', w: 900, ls: 1, skew: -12 })],
   [R(0, 0, 512, 64, '#10131C') + R(0, 58, 512, 6, '#27D3B5'),
     star(44, 24, 15, '#27D3B5') + Pth('M12 50Q44 34 76 50L76 56Q44 41 12 56Z', '#fff') + T(96, 48, '별마루 전자', 43) + T(500, 45, '더 밝은 내일', 25, { f: 'DH', a: 'end', c: '#27D3B5' })],
   [R(0, 0, 512, 64, '#C6192B') + Pth('M392 0H512V64H360Z', '#8E0F1E'),
-    T(24, 50, 'ZENTARA', 50, { f: 'Inter Display', w: 900, ls: -1 }) + Pth('M410 14H484L444 38H482L474 50H398L438 26H402Z', '#fff')],
+    T(24, 50, '풍운축구', 50, { ls: 2 }) + Pth('M452 6L418 38H440L430 58L472 26H448L466 6Z', '#fff')],
   [R(0, 0, 512, 64, '#F4F6F2') + R(0, 0, 14, 64, '#1C9A54'),
     Pth('M52 52C28 46 26 22 50 12C54 28 56 40 52 52Z', '#1C9A54') + Pth('M58 52C58 34 68 22 88 22C88 40 76 52 58 52Z', '#7BC043') + T(106, 48, '누리봄 통신', 43, { c: '#123A2A' }) + T(500, 45, '어디서나 봄', 25, { f: 'DH', a: 'end', c: '#1C9A54' })],
   [R(0, 0, 512, 64, '#F6C21C') + Array.from({ length: 9 }, (_, i) => Pth(`M${i * 14 - 6} 0h7l12 32l-12 32h-7l12 -32Z`, '#1B1B1E')).join('') + R(128, 0, 6, 64, '#1B1B1E'),
     T(150, 50, '미르 타이어', 47, { c: '#1B1B1E' }) + T(500, 46, '끝까지 버틴다', 25, { f: 'DH', a: 'end', c: '#B3261E' })],
   ['<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#3A1C8F"/><stop offset=".55" stop-color="#7A2BD0"/><stop offset="1" stop-color="#1FA9E0"/></linearGradient></defs>' + R(0, 0, 512, 64, 'url(#g)'),
-    `<circle cx="48" cy="32" r="19" fill="none" stroke="#fff" stroke-width="6" class="ln"/><circle cx="48" cy="32" r="7" fill="#fff"/>` + T(92, 48, 'LUMIVO', 45, { f: 'Inter Display', w: 900, ls: 14 }) + R(420, 20, 70, 6, '#fff') + R(438, 34, 52, 6, '#fff')],
+    `<circle cx="48" cy="32" r="19" fill="none" stroke="#fff" stroke-width="6" class="ln"/><circle cx="48" cy="32" r="7" fill="#fff"/>` + T(92, 48, '영웅 격투 리그', 44, { ls: 1 }) + R(420, 20, 70, 6, '#fff') + R(438, 34, 52, 6, '#fff')],
   [R(0, 0, 512, 64, '#0C8F9C') + Pth('M0 64V44Q64 24 128 44T256 44T384 44T512 44V64Z', '#0A6F80') + '<circle cx="300" cy="18" r="8" fill="#5CD0D6"/><circle cx="322" cy="34" r="6" fill="#5CD0D6"/><circle cx="284" cy="38" r="5" fill="#5CD0D6"/>',
     Pth('M30 12H66L60 54H36Z', '#fff') + Pth('M35 26H61L58 48H38Z', '#F2A33A') + R(50, 2, 5, 14, '#fff') + T(86, 49, '솔찬 음료', 46) + T(500, 46, '한 모금 시원하게', 24, { f: 'DH', a: 'end', c: '#FFE9A8' })],
   [R(0, 0, 512, 64, '#DDE3EA') + Pth('M330 0H512V64H290Z', '#12233F'),
