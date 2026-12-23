@@ -72,8 +72,8 @@ Object.assign(PROPS, {
   roseclimb(G, x, y, z, o = {}) {
     const w = o.w ?? 200, h = o.h ?? 160, sd = o.seed ?? Math.round(x + z), past = !!o.past, n = Math.max(2, Math.round(w / 100 * (o.dens ?? 5)));
     for (let i = 0; i < n; i++) { const bx = x - w / 2 + w * (i + 0.3 + 0.4 * hash(i, sd)) / n, hh = h * (0.45 + 0.6 * hash(sd, i)), s = (hash(i, sd + 2) - 0.5) * 90, zz = z - 3 - 6 * hash(i, 5), e = Math.max(x - w / 2, Math.min(x + w / 2, bx + s * 1.5)); cane(G, [[bx, y - 2, zz - 3], [bx + s * 0.3, y + hh * 0.4, zz], [bx - s * 0.1, y + hh * 0.75, zz - 2], [e, y + hh, zz - 1]], sd + i * 5, { r: past ? 1.6 : 2.2 + 1.5 * hash(i, sd), n: 7, thorns: past ? 0 : 1, leaves: past ? 1 : 0.8, roses: o.roses ?? (past ? 0.2 : 0.3), size: past ? 4.6 : 7, past });
-      if (o.wild) for (let j = 0; j < 3; j++) {   // (ROOMS) a hundred years without a gardener: every cane throws shoots to its sides, which hang over with a bunch at the end
-        const f = 0.34 + 0.2 * j + 0.1 * hash(i, j + 3), sx = (i + j) % 2 ? 1 : -1, ln = 26 + 30 * hash(j, i + sd), X = bx + s * 0.3 * Math.sin(f * 3), Y = y + hh * f, end = [X + sx * ln, Y + 14 - 18 * hash(i, j), zz - 11]; cane(G, [[X, Y, zz - 1], [X + sx * ln * 0.4, Y + 17, zz - 5], [X + sx * ln * 0.8, Y + 20, zz - 9], end], sd + i * 31 + j, { r: 1.7, n: 5, thorns: 1, spike: 1.3, leaves: 1, roses: 0 }); if (j !== 1 || i % 2) roseBunch(G, end[0], end[1], end[2] - 2, 3, sd + i * 7 + j, 6.6); }
+      if (o.wild) for (let j = 0; j < 2; j++) {   // (ROOMS) a hundred years without a gardener: every cane throws shoots to its sides, which hang over with a bunch at the end
+        const f = 0.36 + 0.3 * j + 0.1 * hash(i, j + 3), sx = (i + j) % 2 ? 1 : -1, ln = 26 + 30 * hash(j, i + sd), X = bx + s * 0.3 * Math.sin(f * 3), Y = y + hh * f, end = [X + sx * ln, Y + 14 - 18 * hash(i, j), zz - 11]; cane(G, [[X, Y, zz - 1], [X + sx * ln * 0.4, Y + 17, zz - 5], [X + sx * ln * 0.8, Y + 20, zz - 9], end], sd + i * 31 + j, { r: 1.7, n: 4, thorns: 1, spike: 1.3, leaves: 1, roses: 0 }); roseBunch(G, end[0], end[1], end[2] - 2, 2 + (i + j) % 2, sd + i * 7 + j, 6.6); }
     }
   },
 

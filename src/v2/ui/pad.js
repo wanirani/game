@@ -65,7 +65,7 @@ export function createPad(game, opts = {}) {
     cv.className = 'v2b'; cv.dataset.id = def.id;
     cv.style.cssText = 'position:absolute;left:0;top:0;will-change:transform;transform-origin:50% 42%;transition:transform 70ms ease-out;';
     root.appendChild(cv);
-    return { id: def.id, def, sent: '', cv, ctx: cv.getContext('2d'), cx: 0, cy: 0, d: 0, pad: 0, cw: 0, ch: 0, lw: 0, down: false, ptr: -1, t0: 0, n0: 0, cd: 0, charge: 0, disabled: false, icon: def.icon, label: def.label, who: null, level: 1, im: null, dirty: true };
+    return { id: def.id, def, sent: '', cv, ctx: cv.getContext('2d'), cx: 0, cy: 0, d: 0, pad: 0, cw: 0, ch: 0, lw: 0, down: false, ptr: -1, t0: 0, n0: 0, cd: 0, charge: 0, disabled: false, none: false, icon: def.icon, label: def.label, who: null, level: 1, im: null, dirty: true };
   });
   const byId = Object.fromEntries(B.map((b) => [b.id, b]));
   const mk = (cls) => { const c = document.createElement('canvas'); c.className = cls; c.style.cssText = 'position:absolute;left:0;top:0;will-change:transform,opacity;'; root.appendChild(c); return c; };
@@ -161,8 +161,8 @@ export function createPad(game, opts = {}) {
     const s = dpr(), ctx = b.ctx, L = S.L;
     ctx.setTransform(s, 0, 0, s, 0, 0); ctx.clearRect(0, 0, b.cw, b.ch);
     const cx = b.cw / 2, cy = b.pad + b.d / 2, r = b.d / 2;
-    gem(ctx, cx, cy, r, { pressed: b.down && !b.disabled, disabled: b.disabled, tint: b.def.tint, held: b.charge > 0 });
-    ctx.globalAlpha = b.disabled ? 0.34 : 1;
+    gem(ctx, cx, cy, r, { pressed: b.down && !b.disabled, disabled: b.disabled || b.none, tint: b.def.tint, held: b.charge > 0 });
+    ctx.globalAlpha = b.disabled || b.none ? 0.34 : 1;
     if (b.id === 'skill' && b.icon === 'call' && b.who === 'sera') { const g = b.d * 0.62; icon(ctx, 'lantern', cx - r * 0.1, cy + r * 0.06, g); }   // PIECE 2: what he calls is her lantern
     else sprite(ctx, b.icon, cx, cy - r * 0.02, b.d * b.def.iconK, b.d * b.def.iconK);
     ctx.globalAlpha = 1;
@@ -179,7 +179,7 @@ export function createPad(game, opts = {}) {
       ctx.beginPath(); ctx.arc(cx, cy, r - ctx.lineWidth * 0.5, -TAU / 4, -TAU / 4 + TAU * clamp(b.charge, 0, 1)); ctx.stroke(); ctx.lineCap = 'butt';
     }
     if (b.id === 'skill' && b.icon === 'call' && b.who !== null) bust(ctx, b, cx, cy, r);
-    plate(ctx, b.label, cx, b.pad + b.d + L.labelPx * 0.12, L.labelPx, { alpha: b.disabled ? 0.5 : 1 });
+    plate(ctx, b.label, cx, b.pad + b.d + L.labelPx * 0.12, L.labelPx, { alpha: b.disabled || b.none ? 0.5 : 1 });
     b.dirty = false; S.repaints++;
   }
   /** PIECE 2: who answers - her round bust at the button's upper right with one pip for each step of her light, all of it inside the button's own circle of touch */
@@ -312,12 +312,12 @@ export function createPad(game, opts = {}) {
         const b = byId[id], v = p[id]; if (!b || !v) continue;
         const cd = v.cd > 0 ? Math.ceil(clamp(v.cd, 0, 1) * CD_STEPS) / CD_STEPS : 0;
         const ch = v.charge > 0 ? Math.ceil(clamp(v.charge, 0, 1) * CD_STEPS) / CD_STEPS : 0;
-        const dis = !!v.disabled;
+        const dis = !!v.disabled, none = !!v.none;   // PIECE 2: none = the one who is played has nothing for this place (Sera: no bell). Drawn greyed, but the press goes to the rules as ever: her kit answers with noBell (src/v2/play/heroes.js)
         let icon = b.def.icon;
         if (id === 'skill' && v.mode === 'call') icon = 'call'; else if (id === 'bell' && v.mode === 'long') icon = 'bell_long'; else if (id === 'roll' && v.mode === 'guard') icon = 'guard';
-        if (cd !== b.cd || ch !== b.charge || dis !== b.disabled || icon !== b.icon) {
+        if (cd !== b.cd || ch !== b.charge || dis !== b.disabled || none !== b.none || icon !== b.icon) {
           if (dis && !b.disabled && b.down) press(b, false, -1, true);
-          b.cd = cd; b.charge = ch; b.disabled = dis; b.icon = icon; b.dirty = true;
+          b.cd = cd; b.charge = ch; b.disabled = dis; b.none = none; b.icon = icon; b.dirty = true;
         }
       }
     },

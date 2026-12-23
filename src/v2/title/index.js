@@ -10,7 +10,7 @@ import { APP_3D } from '../../core/build_target.js';
 import { storyOf, understands, NEWER_SAVE, pieceOf } from '../game/piece.js';   // PIECE 2: the same story object as the game's
 import { FONTS, clamp, bakeText, makeCanvas } from '../ui/draw.js';
 import { readPerf } from '../game/perf.js';
-import { readSlot, setActiveSlot, clearSlot } from '../game/saveslots.js';
+import { readSlot, setActiveSlot, clearSlot, lastSlot } from '../game/saveslots.js';
 import { Pages, hair } from './pages.js';
 import { cover } from './cover.js';
 import { quality } from './settings.js';
@@ -90,11 +90,13 @@ export default class V2Title extends Scene {
     c.drawImage(this.shade, 0, 0, W, H);
     if (!q) {
       const a = bakeText('블러드 녹턴', s, { size: sz, family: FONTS.title, weight: 800, fill: ['#ffffff', '#a9c6f2'], lw: 4.5, stroke: 'rgba(5,7,22,0.9)', glow: 'rgba(140,186,255,0.55)', glowBlur: 16 }), b = makeCanvas(420 * s, 60 * s), t = b.getContext('2d'); t.setTransform(s, 0, 0, s, 0, 0);
-      hair(t, 150, 12, 300); t.font = `600 ${tall ? 19 : 19}px ${FONTS.title}`; t.textAlign = 'center'; t.textBaseline = 'middle'; t.lineJoin = 'round'; t.lineWidth = 3; t.strokeStyle = 'rgba(5,7,22,0.85)'; t.strokeText(TEXT.chapters.ch1.title, 150, 38); t.fillStyle = '#d5e4ff'; t.fillText(TEXT.chapters.ch1.title, 150, 38);
+      hair(t, 150, 12, 300); t.font = `600 ${tall ? 19 : 19}px ${FONTS.title}`; t.textAlign = 'center'; t.textBaseline = 'middle'; t.lineJoin = 'round'; t.lineWidth = 3; t.strokeStyle = 'rgba(5,7,22,0.85)'; const ch = this._chapter(); t.strokeText(ch, 150, 38); t.fillStyle = '#d5e4ff'; t.fillText(ch, 150, 38);
       q = this.letters = { a, b, s };
     }
     const u = clamp((this.t - 0.05) / 0.7, 0, 1) * lk, w = q.a.w, cx = x - 12 + w / 2; if (u <= 0.003) return; c.globalAlpha = u; c.drawImage(q.a.c, x - 24, y, w, q.a.h); c.drawImage(q.b, cx - 150 - 8, y + q.a.h * 0.8, q.b.width / q.s, q.b.height / q.s); c.globalAlpha = 1;
   }
+  /** the chapter's name under the lettering: the first one, or (PIECE 2) 「장미 수녀원」 once the game he goes on with has begun it */
+  _chapter() { const C = TEXT.chapters; if (pieceOf() >= 2) { const i = lastSlot(), d = i >= 0 ? readSlot(i)?.story?.done : null; if (Array.isArray(d) && d.includes('ev4_open')) return C.ch4.title; } return C.ch1.title; }
   info() { return { t: this.t, liveK: this.liveK, live: !!this.live, ready: !!this.live?.ready, err: this.liveErr, still: !!img[this.game.viewH > 600 ? 'still_tall.webp' : 'still_wide.webp']?.ok, pages: this.pages?.info() ?? null }; }
 }
 

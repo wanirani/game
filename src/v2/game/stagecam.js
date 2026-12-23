@@ -232,7 +232,7 @@ export class StageCam {
   sit(x, z, dx, dz, y = -4) { const s = this.seat, h = this.sc.sim?.hero; if (!h) return; s.on = true; s.k = 1; s.x = x; s.z = z; s.y = h.y + y; s.dx = dx; s.dz = dz; this.turnHero(dx, dz); s.clip = sitUp(this.sc.heroA, 'sit_idle', 44); this._heroClip(s.clip); this.sc.heroA.anim.play('idle', { fade: 0, restart: true }); }
   /** tonight's convent: Sera waits in the court (her light comes when he calls), but in her talks she stands beside him. Under the first cut she is put near him; she stays until he has walked on, calls her light or fights - then she is in the court again */
   _bring(d) {
-    const sc = this.sc, C = this.comp, h = sc.sim.hero; if (sc.area?.id !== 'convent_now' || !d.pages?.some((q) => (q.who ?? q[0]) === 'sera')) return;
+    const sc = this.sc, C = this.comp, h = sc.sim.hero; if (sc.area?.id !== 'convent_now' || !this._castOf(d).includes('sera')) return;
     const p = sc.people.byId('sera'); if (!p || !p.on || (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 300 * 300) { if (C.p !== null) C.k = 1; return; }
     if (C.p === null) { C.p = p; C.x = p.x; C.y = p.y; C.z = p.z; C.dx = p.a3.dx; C.dz = p.a3.dz; C.solid = p.solid; C.put = p.put; C.look = p.look; C.hx = p.hx; C.hz = p.hz; } C.k = 1; p.comes = true; p.solid = false;
     const s = h.x > 640 && h.dirX < -0.25 ? 1 : -1; for (const r of [92, 78, 112, 64]) for (const a of [0, 24, -24, 48, -48, 75, -75, 180, 156, -156]) { const x = h.x + s * Math.cos(a * D2R) * r, z = h.z + Math.sin(a * D2R) * r; if (this._stand(h, x, z, { y: h.y, p })) { this.beside(x, z); return; } }

@@ -11,3 +11,4 @@
 - 12:55 step 5: FT.sera + staffHold in motion.js, cast_raise for the dome, third blow leads the lantern round its arc; body3d_check sera 17 rows ALL AIMS MET, hunter 18 rows ALL MET
 - 12:56 staff went through her thigh in a run (58 ticks): arm held out, now 0; seedrun 180/180 twice more
 - 12:56 body3d_check --only hero equal byte for byte with the tree before my edits
+- 13:00 K1: the picture of ROAD is a man in mid-jump 130 px IN FRONT of the smith (hero 2576/131 y 91, smith 2640/262); 2852 jumps at a person's box: never at rest on it. A line in the rules test keeps it so

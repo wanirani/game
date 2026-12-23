@@ -6,7 +6,7 @@ import { audio } from '../../core/audio.js';
 import { saves } from '../../core/save.js';
 import { hudSafe } from '../../render/hud_layout.js';
 import { TapMenu } from '../../scenes/front/common.js';
-import { storyOf, understands } from '../game/piece.js';   // PIECE 2: the same story object as the game's
+import { storyOf, understands, pieceOf } from '../game/piece.js';   // PIECE 2: the same story object as the game's
 import { FONTS, COL, clamp, chamfer, glassPanel, sprite, bakeText, fitText, measure, wrapLines, makeCanvas, loadAtlas, onAtlas } from '../ui/draw.js';
 import { SAVE_KEYS, readSlot, slotState, writeSlot, clearSlot, setActiveSlot, activeSlot, emptySlot, lastSlot, encodeSave, decodeSave } from '../game/saveslots.js';
 import * as SET from './settings.js';
@@ -32,7 +32,7 @@ const line = (...a) => a.filter(Boolean).join('  ·  ');
 export class Pages {
   /** host: { title: bool, onPlay(slot, fresh), onBench(), onClose(), scenes() -> list | null, thumbs() -> image | null } */
   constructor(game, host) {
-    this.game = game; this.host = host; this.page = ''; this.stack = []; this.items = []; this.menu = new TapMenu(0); this.t = 0; this.key = ''; this.c = null; this.R = { x: 0, y: 0, w: 1, h: 1 }; this.ask = null; this.box = null; this.busy = false; this.rev = 0; this.say = ''; this.sayT = 0; this.sayBad = false;
+    this.game = game; this.host = host; this.page = ''; this.stack = []; this.items = []; this.menu = new TapMenu(0); this.t = 0; this.key = ''; this.c = null; this.R = { x: 0, y: 0, w: 1, h: 1 }; this.ask = null; this.box = null; this.busy = false; this.rev = 0; this.say = ''; this.sayT = 0; this.sayBad = false; this.big = pieceOf() >= 2;
     loadAtlas('assets/v2/ui/gem/'); onAtlas(() => { this.rev++; });
   }
   release() { this.box?.close(); this.box = null; if (this.c) { this.c.width = this.c.height = 1; this.c = null; } }
@@ -57,7 +57,7 @@ export class Pages {
   }
   /** letters: n logical px, never under 12.5 css px */
   _ts(n) { return Math.max(n, 12.5 / this.M.css); }
-  _touch(min = 48) { return min / this.M.css; }
+  _touch(min = 48) { return (this.big ? Math.max(57, min) : min) / this.M.css; }   // (PIECE 2: every target at least 56 css px)
   // ───────── what is on the page ─────────
   layout() {
     const M = this._m(); this.items = []; this.R = { x: 0, y: 0, w: 10, h: 10 };
@@ -104,9 +104,9 @@ export class Pages {
   _scenes2(M) {
     const L2 = this.host.scenes2() ?? null; if (this.part === undefined) { if (!L2) this.part = 0; else this.part = L2.some((s) => this.reached(s)) ? 1 : 0; }
     const part = this.part, L = part ? L2 : this.host.scenes?.() ?? null, P = this._panel(M, M.tall ? 900 : 1080, M.tall ? 704 : 536, '장면 고르기'), p = M.tall ? 22 : 16, head = M.tall ? 74 : 50, foot = this._touch(57), cols = M.tall ? 3 : 5, rows = M.tall ? 3 : 2, gap = M.tall ? 12 : 9;
-    if (L) { const cw = (P.w - p * 2 - gap * (cols - 1)) / cols, ch = (P.h - head - foot - p - gap * rows) / rows, n4 = part && cols === 5; L.forEach((s, i) => { const k = n4 ? 4 : cols, x0 = n4 ? (cw + gap) / 2 : 0, open = !part || this.reached(s); this.add({ id: 'scene_' + s.id, x: P.x + p + x0 + (i % k) * (cw + gap), y: P.y + head + Math.floor(i / k) * (ch + gap), w: cw, h: ch, scene: s, cell: i, part, shut: !open, on: () => (open ? this.playScene(s) : this.note('아직 닿지 않은 장면입니다. 이야기를 이어 가면 열립니다.', true)) }); }); }
+    if (L) { const cw = (P.w - p * 2 - gap * (cols - 1)) / cols, ch = (P.h - head - foot - p - gap * rows) / rows, n4 = part && cols === 5; L.forEach((s, i) => { const k = n4 ? 4 : cols, x0 = n4 ? (cw + gap) / 2 : 0, open = !part || this.reached(s); this.add({ id: 'scene_' + s.id, x: P.x + p + x0 + (i % k) * (cw + gap), y: P.y + head + Math.floor(i / k) * (ch + gap), w: cw, h: ch, scene: s, cell: i, part, shut: !open, on: () => (open ? this.playScene(s) : this.note('아직 닿지 않은 장면입니다.', true)) }); }); }
     const y = P.y + P.h - foot - p * 0.55, w = Math.min(210, (P.w - p * 2 - 24) / 4);
-    [['서막 ~ 3장', 0], ['4장', 1]].forEach(([label, k]) => this.add({ id: 'part' + k, x: P.x + p + k * (w + 10), y, w, h: foot, label, btn: true, tab: true, chosen: part === k, first: part === k, on: () => { this.part = k; this.menu.age = 0; this.rev++; } }));
+    [['서막 ~ 3장', 0], ['4장', 1]].forEach(([label, k]) => this.add({ id: 'part' + k, x: P.x + p + k * (w + 10), y, w, h: foot, label, btn: true, tab: true, chosen: part === k, first: part === k, on: () => { this.part = k; this.say = ''; this.sayT = 0; this.menu.age = 0; this.rev++; } }));
     this.add({ id: 'back', x: P.x + P.w - p - w, y, w, h: foot, label: '돌아가기', on: () => { audio.sfx('menu_cancel'); this.back(); }, btn: true, quiet: true });
     P.head2 = !L; this.items.cols = 0;
   }
@@ -124,7 +124,7 @@ export class Pages {
     ];
     if (inGame) rows.push({ id: 'diff', label: '난이도', hint: '다음 공격부터 바뀝니다', opts: DIFFICULTY_IDS.map((q) => [q, DIFFICULTY[q].name]), cur: difficulty().id, set: (v) => setDifficulty(v), own: true });
     if (!inGame) rows.push({ id: 'pad', label: '단추 모양', opts: [[true, '새 단추'], [false, '옛 단추']], cur: SET.newButtons(), set: (v) => SET.setNewButtons(v), own: true });
-    const head = M.tall ? 74 : 48, foot = this._touch(44), p = M.tall ? 24 : 14, rh = clamp((M.H - M.t - M.b - 12 - head - foot - p * 1.6) / rows.length, 30, M.tall ? 66 : 58), P = this._panel(M, 780, head + foot + p * 1.6 + rh * rows.length, '설정');
+    const head = M.tall ? 74 : 48, foot = 44 / M.css, p = M.tall ? 24 : 14, rh = clamp((M.H - M.t - M.b - 12 - head - foot - p * 1.6) / rows.length, 30, M.tall ? 66 : 58), P = this._panel(M, 780, head + foot + p * 1.6 + rh * rows.length, '설정');
     P.rows = [];
     rows.forEach((r, i) => {
       const y = P.y + head + i * rh, x = P.x + p, w = P.w - p * 2, cx = x + w * 0.34, cw = w * 0.66; P.rows.push({ ...r, x, y, w, h: rh, cx, cw });
@@ -175,7 +175,7 @@ export class Pages {
   /** BALANCE: how hard - three rows with a sentence each, then on */
   pickDiff(then) { this.open('diff', { arg: { then }, index: 1 }); }
   _diff(M) {
-    const rh = M.tall ? 92 : 80, foot = this._touch(46), head = M.tall ? 80 : 56, p = M.tall ? 26 : 18, P = this._panel(M, 640, head + (rh + 10) * 3 + foot + p * 1.6, '난이도'); let y = P.y + head;
+    const rh = Math.max(M.tall ? 92 : 80, this.big ? this._touch() : 0), foot = this._touch(46), head = M.tall ? 80 : 56, p = M.tall ? 26 : 18, P = this._panel(M, 640, head + (rh + 10) * 3 + foot + p * 1.6, '난이도'); let y = P.y + head;
     for (const id of DIFFICULTY_IDS) { const d = DIFFICULTY[id]; this.add({ id: 'diff_' + id, x: P.x + p, y, w: P.w - p * 2, h: rh, label: d.name, line: d.line, btn: true, first: true, on: () => { setDifficulty(id); this.arg.then(); } }); y += rh + 10; }
     this._backRow(P, foot, p); this.items.cols = 1;
   }
@@ -261,7 +261,7 @@ export class Pages {
       if (R.sayY) this._text(c, this.say, R.x + R.w / 2, R.sayY, ts, { align: 'center', max: R.w - 40, color: col });
       else {   // the places' page keeps its note in the free corner beside 돌아가기 (in two lines when it is long): over the first card's edge it hid the card's frame
         const cut = (back || main) && w0 > Math.min(room, 420) ? (main && this.say.indexOf('. ') > 0 ? this.say.indexOf('. ') + 1 : this.say.lastIndexOf(' ', Math.ceil(this.say.length * 0.56))) : -1, L = cut > 0 ? [this.say.slice(0, cut), this.say.slice(cut + 1)] : [this.say], w = Math.max(...L.map((l) => measure(l, ts, 700))) + 36, h = ts * (0.35 + 1.35 * L.length);
-        const cx = back ? R.x + 22 + room / 2 : main ? R.x + R.w - 16 - room / 2 : R.x + R.w / 2, cy = two ? two.y - h / 2 - 8 : back ? back.y + back.h / 2 : main ? M.H - M.b - 26 - h / 2 : R.y + (M.tall ? 60 : 44) + ts * 0.88;
+        const cx = back ? R.x + 22 + room / 2 : main ? R.x + R.w - 16 - room / 2 : two ? R.x + R.w - 24 - w / 2 : R.x + R.w / 2, cy = two ? R.y + (M.tall ? 37 : 26) : back ? back.y + back.h / 2 : main ? M.H - M.b - 26 - h / 2 : R.y + (M.tall ? 60 : 44) + ts * 0.88;
         chamfer(c, cx - w / 2, cy - h / 2, w, h, 7); c.fillStyle = 'rgba(8,10,26,0.94)'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = this.sayBad ? COL.ruby : COL.ice; c.stroke(); L.forEach((l, i) => this._text(c, l, cx, cy + (i - (L.length - 1) / 2) * ts * 1.35, ts, { align: 'center', max: back || main ? room - 12 : R.w - 40, color: col })); } }   // (VERIFY1: on the first page a note stands at the foot of the free side: on the card of 이어 하기 it hid the card and was cut at its width - 'put a newer app on' was the half that was missing)
   }
   _bakeItem(c, it, sel, M) {

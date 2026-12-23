@@ -28,6 +28,16 @@ const CASE = [[6550, 96, 1118], [6550, 92, 1136], [6551, 80, 1254], [6551, 80, 1
 const ANCHOR = [[10706, 120, 960], [10706, 112, 1000], [10706, 96, 1320], [10706, 100, 1320]];
 const atAnchor = (d, id) => { d.mark(10652, 1304, 10770, 1310); d.put(id, 10768, 1312, 10652, 1304); };
 
+/** the two pictures in the glass (assets/v2/env/glass_hill.webp: left and right half), painted in the game's own hill of 1697 */
+let hillIm = null;
+const hill = (g, k) => { if (!g || !g.picture) return; if (!hillIm) { hillIm = new Image(); hillIm.src = 'assets/v2/env/glass_hill.webp'; }
+  const put = () => { const c = document.createElement('canvas'), w = hillIm.width / 2; c.width = w; c.height = hillIm.height; c.getContext('2d').drawImage(hillIm, k * w, 0, w, c.height, 0, 0, w, c.height); g.picture('b3', c); };
+  if (hillIm.complete && hillIm.width) put(); else hillIm.addEventListener('load', put, { once: true }); };
+
+// ───────── the inn: the two across the table ─────────
+const INN_TWO = [[318, 88, 262], [324, 86, 262], [502, 56, 262], [502, 56, 262]];
+const inn = (d) => { if (d.sc.area?.id !== 'inn_now') return; d.mark(502, 160, 502, 262); d.sit(502, 203, 0, 1); d.seatFor('sera', 500, 320, 0, -1, 7); };
+
 export const FILMS2 = {
   // the deed: his hands set the lantern in, the summer rose lies beside it; her face as she lets go
   glass_case: (d) => { d.mark(6594, 1196, 6551, 1254); d.put('agnes', 6500, 1200, 6551, 1254); return [
@@ -48,15 +58,38 @@ export const FILMS2 = {
     [2.6, [6490, 330, 640], [6500, 300, 700], [6556, 170, 1230], [6556, 150, 1220]],
   ]; },
   // dread: her back before four glasses, and in every glass the young face
-  bride_mirror: (d) => { const e = d.boss(), turn = (k) => { if (!e || !e._a3) return; const a = -Math.PI * k; e.dirX = Math.sin(a) * 0.999 || 1e-3; e.dirZ = Math.cos(a); e._a3.dx = e.dirX; e._a3.dz = e.dirZ; }; return [
+  bride_mirror: (d) => { const e = d.boss(), turn = (k) => { if (!e) return; const a = -Math.PI * k; e.dirX = Math.sin(a) * 0.999 || 1e-3; e.dirZ = Math.cos(a); if (e._a3) { e._a3.dx = e.dirX; e._a3.dz = e.dirZ; } }; return [
     [2.8, [10676, 92, 800], [10678, 96, 880], [10680, 104, 1300], [10680, 106, 1300], { on: () => turn(0), per: () => turn(0) }],
     [2.6, [10425, 112, 1040], [10935, 112, 1040], [10425, 104, 1390], [10935, 104, 1390], { per: () => turn(0) }],
     [3, [10680, 100, 1036], [10680, 100, 1056], [10680, 94, 1180], [10680, 96, 1180], { per: (q, u) => turn(cl((u - 0.12) / 0.5, 0, 1) ** 2 * (3 - 2 * cl((u - 0.12) / 0.5, 0, 1))) }],
   ]; },
   anchor_two: (d) => { atAnchor(d, 'agnes'); return [
     [3, ...ANCHOR, { hero: 'talk2', act: { agnes: 'pull_rope' } }],
-    [2.4, [10700, 104, 1230], [10694, 112, 1246], [10680, 150, 1446], [10680, 156, 1446]],
-    [2.6, [10726, 98, 1226], [10722, 98, 1230], [10660, 92, 1304], [10658, 92, 1304], { hero: 'talk2' }],
+    [2.4, [10700, 104, 1230], [10694, 112, 1246], [10680, 150, 1446], [10680, 156, 1446], { on: () => snd(d, 'bell.toll', 0.5) }],
+    [2.6, [10738, 98, 1206], [10734, 98, 1212], [10662, 90, 1304], [10660, 90, 1304], { hero: 'talk2', act: { agnes: 'pull_rope' } }],
+  ]; },
+  // Agnes and the six walk out into the hour he came from; he may only look after them
+  seven_go: (d) => { const A = d.host.api, six = [2, 1, 3, 4, 5, 6]; return [
+    [2.8, [10560, 104, 900], [10530, 104, 910], [10540, 66, 1180], [10470, 66, 1180], { on: () => { d.mark(10770, 1296, 10400, 1200); d.put('agnes', 10560, 1176, 10180, 1176); A.moveActor('agnes', [10230, 1176], { wait: false }); six.forEach((n, i) => { d.put('leaves_' + n, 10626 + 58 * i, 1176 + (i & 1 ? 16 : -10), 10180, 1176); A.moveActor('leaves_' + n, [10250 + 24 * i, 1176], { wait: false }); }); } }],
+    [2.6, [10850, 116, 1090], [10838, 118, 1100], [10420, 74, 1190], [10400, 76, 1190]],
+  ]; },
+  // the same picture tonight: her hands on his whip. And in the glass, twice, the hill road of that night - a sister without a lamp turns her head
+  anchor_answer: (d) => { atAnchor(d, 'sera'); const g = d.sc.glass; return [
+    [2.2, ...ANCHOR, { act: { sera: 'pull_rope' } }],
+    [1.9, [10850, 112, 1196], [10850, 112, 1206], [10850, 106, 1390], [10850, 106, 1390], { on: () => hill(g, 0) }],
+    [2.1, [10850, 112, 1212], [10850, 112, 1224], [10850, 108, 1390], [10850, 108, 1390], { on: () => hill(g, 1) }],
+  ]; },
+  // and the ring that carries it: from the bell over glass and floor, and out by the high window
+  anchor_widen: (d) => { const ring = (r) => { try { d.sc.cx?.ringAt?.(10680, 150, 1440, r); } catch { /* no effects */ } }; return [
+    [2.2, [10700, 104, 1230], [10694, 112, 1246], [10680, 150, 1446], [10680, 156, 1446], { on: () => { snd(d, 'bell.toll', 0.7); } }],
+    [3, [10680, 250, 640], [10680, 300, 560], [10680, 90, 1240], [10680, 100, 1240], { on: () => ring(1800), hero: 'look_around', act: { sera: 'look_around' } }],
+    [2.6, [10676, 190, 1090], [10680, 236, 1180], [10680, 230, 1480], [10680, 284, 1480]],
+  ]; },
+  // the inn: soup, four bowls, and he sits down with them
+  inn_supper: (d) => { inn(d); return [
+    [2.2, [430, 190, -190], [430, 176, -130], [440, 70, 280], [440, 72, 280]],
+    [2, [470, 92, 160], [478, 90, 170], [604, 80, 330], [604, 80, 330], { act: { marta: 'talk1' } }],
+    [2.2, ...INN_TWO],
   ]; },
   supper: (d) => { supper(d); return [
     [2.8, ...TABLE], [2.4, ...ALONG], [2.2, ...BOWL],
@@ -81,6 +114,14 @@ export const FILMS2 = {
 };
 
 export const PAGES = {
+  'p2.anchor_past.1': (d) => { atAnchor(d, 'agnes'); return [[[10706, 118, 984], [10706, 114, 1010], [10706, 92, 1320], [10706, 92, 1320]], [[10738, 98, 1200], [10734, 98, 1206], [10662, 86, 1304], [10660, 86, 1304], { hero: 'talk2' }]]; },
+  'p2.anchor_past.2': (d) => { atAnchor(d, 'agnes'); const her = [[10690, 96, 1190], [10694, 96, 1198], [10760, 84, 1312], [10760, 84, 1312]]; return [her, [[10738, 98, 1200], [10734, 98, 1206], [10662, 86, 1304], [10660, 86, 1304]], her]; },
+  'p2.anchor_home.1': (d) => { atAnchor(d, 'sera'); return [[[10690, 92, 1180], [10694, 92, 1188], [10758, 88, 1312], [10758, 90, 1312], { act: { sera: 'look_around' } }], [[10706, 118, 1010], [10706, 114, 1030], [10706, 88, 1320], [10706, 88, 1320], { hero: 'carry' }], [[10690, 92, 1180], [10694, 92, 1188], [10758, 84, 1312], [10758, 84, 1312], { act: { sera: 'pull_rope' } }]]; },
+  'p2.anchor_home.2': (d) => { atAnchor(d, 'sera'); return [[[10690, 92, 1170], [10696, 92, 1182], [10758, 86, 1312], [10758, 88, 1312], { act: { sera: 'look_around' } }]]; },
+  'p2.anchor_home.3': (d) => { atAnchor(d, 'sera'); return [[[10706, 114, 1040], [10706, 112, 1060], [10706, 84, 1320], [10706, 84, 1320], { act: { sera: 'talk1' } }]]; },
+  'p2.inn.night1': (d) => { inn(d); const her = [[424, 78, 218], [428, 77, 222], [502, 54, 318], [502, 54, 318]], he = [[412, 100, 312], [416, 98, 310], [502, 52, 210], [502, 52, 210]], two = INN_TWO; return [
+    [[504, 96, 176], [510, 95, 184], [604, 78, 330], [604, 78, 330], { act: { marta: 'talk1' } }], her, 'keep', he, two, her, he, her, he, two, he, her, [[424, 96, 262], [426, 92, 280], [432, 46, 426], [432, 46, 426]], [[504, 96, 176], [510, 95, 184], [604, 78, 330], [604, 78, 330], { act: { marta: 'talk1' } }],
+  ]; },
   'p2.table_past': (d) => { supper(d); const two = [[7984, 84, 1096], [7990, 82, 1097], [8180, 48, 1112], [8180, 48, 1112]], her = [[8068, 78, 1052], [8073, 77, 1058], [8142, 52, 1164], [8142, 52, 1164]], he = [[8124, 94, 1172], [8126, 92, 1168], [8148, 58, 1056], [8148, 58, 1056]]; return [
     [[8176, 78, 1062], [8182, 77, 1068], [8246, 56, 1166], [8246, 56, 1166]], her, he, two, he, 'keep', her,
   ]; },

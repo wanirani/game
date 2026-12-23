@@ -52,7 +52,8 @@ export class People {
       this.list.push({
         lamp: pose === 'lantern' && !!a3.asset.clips.lantern_talk,
         def: d, id: d.id, a3, x: d.x, y: (d.apart && d.y != null ? d.y : Number.isFinite(gy) ? gy : d.y ?? 0) + (d.seat ?? 0), z: d.z, hx: a3.dx, hz: a3.dz, pose, clip, r: d.r ?? 16, solid: d.solid !== false, box,
-        when: w ? String(w).replace(/^!/, '') : null, not: String(w ?? '')[0] === '!',   // PIECE 2: `when: '!flag'` = here until the flag is set (read once: no string is cut in the tick)
+        when: w ? String(w).replace(/^!/, '') : null, not: String(w ?? '')[0] === '!', until: d.until ?? null,   // (STAGE: `until: flag` = and only until that flag is set)
+          // PIECE 2: `when: '!flag'` = here until the flag is set (read once: no string is cut in the tick)
         on: true, fresh: true, vis: false, turns: !!TURNS[pose] && d.model !== 'camilla', name: d.name ?? NAMES[d.id] ?? NAMES[d.model] ?? '', label: d.label ?? '말을 건다', talkT: 0, acc: 0,
         portrait: PORTRAITS[d.model] ? d.model : null, act: null, face: null, eye: null, tempo: TEMPO[d.model] ?? 1,   // STAGE (stagecam.js): while a dialogue runs - the clip of the moment, where she turns to, whom she looks at
         look: Array.isArray(d.look) ? { x: d.look[0], z: d.look[1] } : null,   // STORY: a place she keeps looking at (the two keepers look at each other across the bell) - the story may set it too (moveActor opts.face)
@@ -97,7 +98,7 @@ export class People {
     this.calm = calm;
     let best = null, bd = 1e9, bestSpot = null;
     for (let i = 0; i < L.length; i++) {
-      const p = L[i], ov = hidden ? hidden.get(p.id) : undefined, on = ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not);   // a story override (hide / show) wins over `when`
+      const p = L[i], ov = hidden ? hidden.get(p.id) : undefined, on = ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not) && (p.until === null || !flag(p.until));   // a story override (hide / show) wins over `when`
       if (on !== p.on || p.fresh) { const came = on && (!p.on || p.fresh); p.on = on; p.fresh = false; if (came && !p.put) this._stand(sc, p, hero); }   // WORLD-LOOK: where a person stands when shown (STORY2: not one the story has just set down somewhere - storyhost.js putActor)
       if (p.box) p.box.solid = on && p.solid;
       if (!on) continue;

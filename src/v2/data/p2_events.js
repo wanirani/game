@@ -486,11 +486,12 @@ export const P2_EVENTS = [
     ['moveHero', 'anchor', MARK_ANCHOR],
     ['putActor', 'agnes', 'mark_anchor', { face: 'hero' }],
     ['say', 'p2.anchor_past.1'],
-    ['setFlag', 'anchor_past'],
-    ['setFlag', 'pending_change'],
     ['sound', 'anchor.warm'],                     // (the bell that covers his words: heard, not told)
     ['camera', 'anchor_two', 8],
     ['say', 'p2.anchor_past.2'],
+    ['camera', 'seven_go', 5],                // (the seven go out with six lamps; the house is empty)
+    ['setFlag', 'anchor_past'],
+    ['setFlag', 'pending_change'],
     ['camera', null],
     ['objective', 'ring_anchor_now'],
   ] },
@@ -539,7 +540,7 @@ export const P2_EVENTS = [
     ['objective', 'sit_table'],
   ] },
   /* 83 */ { id: 'ev4_inn_night_1', minute: '208-210', on: 'interact', match: { event: 'inn.table' }, if: ['sera_joined', '!inn_night_1'], steps: [
-    ['camera', 'table', 2],
+    ['camera', 'inn_supper', 6],
     ['say', 'p2.inn.night1'],
     ['camera', null],
     ['callLevel', 3],

@@ -3,7 +3,8 @@ import json, os, sys
 from PIL import Image, ImageEnhance
 N = '2' if '--chapter2' in sys.argv else ''   # PIECE 2: the eight cards of the second page, their own atlas
 D, W, H, F = sys.argv[1], 344, 196, f'assets/v2/portraits/title/scenes{N}.webp'
-CROP = {'opening': (0.18, 0.2, 0.8), 'tower': (0.2, 0.12, 0.6), 'past': (0.24, 0.1, 0.62), 'home': (0.2, 0.2, 0.62), 'grave': (0.22, 0.12, 0.6), 'keeper': (0.24, 0.05, 0.62), 'ossuary': (0.2, 0.12, 0.62), 'queen': (0.36, 0.02, 0.56), 'after': (0.36, 0.18, 0.5)}  # left, top, width (parts of the picture)
+CROP = {'opening': (0.18, 0.2, 0.8), 'tower': (0.2, 0.12, 0.6), 'past': (0.24, 0.1, 0.62), 'home': (0.2, 0.2, 0.62), 'grave': (0.22, 0.12, 0.6), 'keeper': (0.24, 0.05, 0.62), 'ossuary': (0.2, 0.12, 0.62), 'queen': (0.36, 0.02, 0.56), 'after': (0.36, 0.18, 0.5),
+        'p2_forge': (0.32, 0.12, 0.44), 'p2_bridge': (0.3, 0.02, 0.6), 'p2_gate': (0.24, 0.0, 0.6), 'p2_corridor': (0.26, 0.08, 0.58), 'p2_candles': (0.38, 0.1, 0.58), 'p2_supper': (0.12, 0.0, 0.6), 'p2_bride': (0.2, 0.04, 0.58), 'p2_inn': (0.36, 0.06, 0.56)}  # left, top, width (parts of the picture)
 a = Image.new('RGB', (W * 3, H * 3))
 for i, s in enumerate(json.load(open(f'assets/v2/portraits/title/scenes{N}.json'))['scenes']):
     im = Image.open(f"{D}/{s['id']}.png").convert('RGB'); x, y, w = CROP.get(s['id'], (0.2, 0.1, 0.62)); w = int(w * im.width); h = int(w * H / W); x = min(int(x * im.width), im.width - w); y = min(int(y * im.height), im.height - h)

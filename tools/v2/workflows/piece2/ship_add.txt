@@ -62,3 +62,6 @@ assets/v2/audio/thorn_3.m4a   # MAGIC
 assets/v2/audio/veil_breath_1.m4a   # MAGIC
 assets/v2/audio/veil_breath_2.m4a   # MAGIC
 assets/v2/char3d/w_lantern_staff.glb   # SERA-KIT
+# ui
+assets/v2/portraits/title/scenes2.json
+assets/v2/portraits/title/scenes2.webp
