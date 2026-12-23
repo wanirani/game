@@ -1,7 +1,8 @@
 ROUND 5 - SERA HERSELF, THE HOUSE DRESSED, THE WHOLE CHAPTER MEASURED. After it: OWNER APP 2, the finished chapter.
 Read FIRST round5_edits.txt (same folder): what the main session has already repaired and what it saw; its rows go before your own list, after the owner's words. Read also: logs/verify4.md and logs/verify4_worst.md (lines marked with your lane are yours, FIRST), what the owner said about app 1 if tools/v2/workflows/piece2/logs/owner_app1.md exists (it goes before every list), and the REPORT parts of the logs of round 4.
-BEFORE IT (main session): owner app 1 is out and frozen in its own tree; PIECE is 2 in the live tree; generation batch 3 is in, if it was ordered (files as in round 3, /tmp/claude-0/v3d/p2/gen/, addresses in tools/higgsfield/manifest_piece2.json). Without batch 3 DRESS builds with what the kit has.
+BEFORE IT (main session): owner app 1 is frozen in its own tree /tmp/claude-0/v3d/rel3 (read only; it goes out while you build); PIECE is 2 in the live tree; the furniture of generation batch 3 is in: tools/v2/gen2/props/.
 VERIFY4 HAS SAID GO OR STOP for Sera. With STOP the lane SERA-SWAP is a REPAIR lane (see the end of sera_swap.txt).
+VERIFY4 HAS SAID: GO for Sera.
 FROZEN SINCE APP 1: ids, layouts, places and names of enemies, spots of saves. Dressing adds, it never moves a wall or a foe.
 
 SIDE BY SIDE, each with its own files:
