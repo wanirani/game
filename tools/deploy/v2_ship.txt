@@ -143,6 +143,7 @@ assets/v2/char3d/clips/story.glb
 
 # 꾸민 배경 질감 (14)
 assets/v2/env/k_ashlar.webp
+assets/v2/env/k_block.webp
 assets/v2/env/k_bone.webp
 assets/v2/env/k_cellar.webp
 assets/v2/env/k_cobble.webp
