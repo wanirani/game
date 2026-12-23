@@ -61,6 +61,30 @@ Object.assign(PROPS, {
   },
 });
 
+// VERIFY3 (12-23): the hunters' table before the little tavern in 1697 - "three bowls of soup on the table, and one empty chair" is said there, and there was no table. x, z = the middle of the
+// table (76 x 32, 45 high; the area gives it a solid box of that size); behind it a bench, at its near side the empty chair (drawn only, turned a little from the table).
+Object.assign(PROPS, {
+  huntertable(G, x, y, z) {
+    const W = { tint: [1.02, 0.84, 0.7], vary: 0.14 }, D = { tint: [0.86, 0.7, 0.58], vary: 0.1 }, box = (x0, y0, z0, x1, y1, z1, o) => G.box('wood', x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, { faces: 'FLRT', ...o });
+    for (let i = 0; i < 4; i++) box(-38 + (i % 2), 41.6, -16 + i * 8, 38 - (i * 5) % 3, 45, -8.6 + i * 8, W);                               // the top: four boards
+    for (const s of [-1, 1]) { box(s * 28 - 2.4, 3, -12, s * 28 + 2.4, 41.6, -7.6, D); box(s * 28 - 2.4, 3, 7.6, s * 28 + 2.4, 41.6, 12, D); box(s * 28 - 3.4, 0, -14.5, s * 28 + 3.4, 3.6, 14.5, D); box(s * 28 - 2.9, 37.6, -14, s * 28 + 2.9, 41.6, 14, D); }
+    box(-27, 15, -1.8, 27, 19, 1.8, D);                                                                                                  // the stretcher
+    box(-36, 22, 19, 36, 25.4, 28, D); for (const s of [-1, 1]) box(s * 28 - 2, 0, 20, s * 28 + 2, 22, 27, D);                              // the bench at the wall
+    // three bowls of soup, spoons, a loaf that was cut, a candle in its dish
+    for (const [bx, bz] of [[-25, 4], [1, 7], [25, 2]]) { const cx = x + bx, cz = z + bz, h = y + 45; G.lathe('white', cx, cz, [[2.6, h], [3.2, h + 0.9], [5, h + 2.4], [6.2, h + 4.7], [6.3, h + 5.3], [5.5, h + 5.2]], 14, { tint: [0.56, 0.37, 0.26], vary: 0, cap: 'white', capTint: [0.5, 0.25, 0.1] }); }
+    G.lathe('white', x + 12, z - 7, [[4.4, y + 45], [5.8, y + 46], [6.2, y + 47.4], [5.8, y + 48.9], [4.6, y + 50.2], [2.6, y + 51.1], [0, y + 51.4]], 16, { sq: 0.72, tint: [0.62, 0.38, 0.2], vary: 0 });
+    G.lathe('metal', x - 11, z - 3, [[4.4, y + 45], [4.8, y + 46.2], [1.8, y + 46.4]], 12, { tint: [0.8, 0.66, 0.44], vary: 0 }); G.lathe('white', x - 11, z - 3, [[1.7, y + 46.2], [1.6, y + 54]], 8, { tint: [0.9, 0.82, 0.62], vary: 0, cap: true });
+    G.lathe('white', x - 11, z - 3, [[0.3, y + 54.4], [1.05, y + 55.8], [0.75, y + 57.6], [0, y + 60]], 8, { tint: [1, 0.76, 0.36], emis: 1.5, fog: 0.4, vary: 0 });   // its small flame, and the light it gives
+    fx(G).glows.push({ x: x - 11, y: y + 58, z: z - 9, r: 30, c: [1, 0.72, 0.36], flicker: true });
+    // the empty chair: its back to the street
+    const cx = 20, cz = -31, q = 0.2, c = Math.cos(q), s = Math.sin(q), P = (u, v, h) => [x + cx + c * u - s * v, y + h, z + cz + s * u + c * v], F = (a, b, e, f, n, o) => G.quad4('wood', a, b, e, f, n, { ...D, keep: true, ...o });
+    F(P(-9, -9, 26), P(9, -9, 26), P(9, 9, 26), P(-9, 9, 26), [0, 1, 0], { k: 1.1 }); F(P(-9, -9, 23.6), P(9, -9, 23.6), P(9, -9, 26), P(-9, -9, 26), [s, 0, -c]); F(P(9, -9, 23.6), P(9, 9, 23.6), P(9, 9, 26), P(9, -9, 26), [c, 0, s]); F(P(-9, 9, 23.6), P(-9, -9, 23.6), P(-9, -9, 26), P(-9, 9, 26), [-c, 0, -s]);
+    for (const [u, v, h] of [[-8, -8, 58], [8, -8, 58], [-8, 8, 24], [8, 8, 24]]) { const e = 1.3; F(P(u - e, v - e, 0), P(u + e, v - e, 0), P(u + e, v - e, h), P(u - e, v - e, h), [s, 0, -c]); F(P(u + e, v - e, 0), P(u + e, v + e, 0), P(u + e, v + e, h), P(u + e, v - e, h), [c, 0, s]); F(P(u - e, v + e, 0), P(u - e, v - e, 0), P(u - e, v - e, h), P(u - e, v + e, h), [-c, 0, -s]); F(P(u + e, v + e, 0), P(u - e, v + e, 0), P(u - e, v + e, h), P(u + e, v + e, h), [-s, 0, c]); }
+    for (const [h0, h1] of [[34, 38], [43, 47], [52, 57]]) { F(P(-8, -8.6, h0), P(8, -8.6, h0), P(8, -8.6, h1), P(-8, -8.6, h1), [s, 0, -c], { k: 1.06 }); F(P(8, -7, h0), P(-8, -7, h0), P(-8, -7, h1), P(8, -7, h1), [-s, 0, c], { k: 0.8 }); }
+    shadow(G, x, y, z, 46, 22, 0.55); shadow(G, x + cx, y, z + cz, 13, 11, 0.4);
+  },
+});
+
 // ───────── things with a footprint (generated models in the prop pack: ENV_KIT 25.2) ─────────
 // The same model stands in both nights. A part with `old: true` is the thing a hundred years on: darker and greener, leaning or lying (`tip`, `tipX`, `sink` of
 // bakedProp - the part may give its own), weeds grown through it. In 1697 it is the part itself (upright, in use); the area sets a lantern beside it.

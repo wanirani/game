@@ -184,7 +184,7 @@ Object.assign(PROPS, {
       G.box('stone', px - 22, y, z - 22, px + 22, y + 24, z + 22, { faces: 'FLRT', top: 'trimstone' });
       G.box('ashlar', px - 18, y + 24, z - 18, px + 18, y + h, z + 18, { faces: 'FLR', cell: 50 });
       G.box('trimstone', px - 23, y + h, z - 23, px + 23, y + h + 10, z + 23, { faces: 'FLRT', vary: 0.1 });
-      G.lathe('trimstone', px, z, [[6, y + h + 10], [11, y + h + 20], [12, y + h + 30], [6, y + h + 38], [8.5, y + h + 43], [0, y + h + 47]], 8, { vary: 0.2 });
+      G.lathe('trimstone', px, z, [[5.4, 0], [8, 1.4], [8, 3.4], [4.8, 5.6], [7.6, 9], [10.8, 14.5], [12.3, 20], [12, 25], [9.8, 30], [6.6, 33.6], [5.4, 36], [7.8, 37.8], [8.6, 39.6], [7, 41.6], [3.4, 44.4], [0, 47]].map(([r, q]) => [r, y + h + 10 + q]), 16, { vary: 0.03 });   // VERIFY3: a turned urn (it was six rings with a tone of its own on every facet: a crystal, large in the picture when he stands behind the gate)
     }
     const arc = (i, lift) => { const t = i / 10, u = -1 + 2 * t; return [x + u * gap / 2, y + h - 34 + lift + 44 * (1 - Math.abs(u) ** 1.7), z]; }, I = { tint: IRON, vary: 0, keep: true };
     for (let i = 0; i < 10; i++) { G.tube('metal', arc(i, 0), arc(i + 1, 0), 3, 3, 4, I); G.tube('metal', arc(i, -16), arc(i + 1, -16), 2.4, 2.4, 4, I); if (i % 2 === 1) G.tube('metal', arc(i, -16), arc(i, 0), 2, 2, 4, I); }

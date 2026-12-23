@@ -251,9 +251,9 @@ export class Pages {
     // a row of the title: dark glass that thins out towards the picture, a hairline under it, a cut stone in front of the chosen one
     chamfer(c, x, y, w, h, 10); const g = c.createLinearGradient(x, 0, x + w, 0), d = on ? 0.86 : 0.66; g.addColorStop(0, `rgba(10,13,32,${d})`); g.addColorStop(0.62, `rgba(12,16,38,${d * 0.82})`); g.addColorStop(1, 'rgba(12,16,38,0.16)'); c.fillStyle = g; c.fill();
     const e = c.createLinearGradient(x, 0, x + w, 0); e.addColorStop(0, on ? 'rgba(241,212,138,0.95)' : 'rgba(205,222,255,0.6)'); e.addColorStop(1, on ? 'rgba(241,212,138,0.1)' : 'rgba(205,222,255,0.04)'); c.strokeStyle = e; c.lineWidth = on ? 1.8 : 1.1; c.stroke();
-    const gx = x + 26, gy = it.big ? y + h * 0.27 : y + h / 2; stone(c, gx, gy, on ? 7.5 : 5.5, on);
+    const gx = x + 26, gy = it.big ? y + h * (M.tall ? 0.27 : 0.23) : y + h / 2; stone(c, gx, gy, on ? 7.5 : 5.5, on);
     const ts = this._ts(it.big ? 25 : 22), tx = x + 46; this._text(c, it.label, tx, gy + 1, ts, { family: FONTS.title, weight: 800, max: w - 60, color: on ? '#fff3d4' : '#f4f7ff' });
-    if (it.big) { this._text(c, it.sub, tx, y + h * 0.58, this._ts(15.5), { weight: 700, max: w - 56, color: COL.ice, lw: 2.6 }); this._text(c, it.sub2, tx, y + h * 0.82, this._ts(14), { weight: 600, max: w - 56, color: COL.silverDim, lw: 2.6 }); }
+    if (it.big) { this._text(c, it.sub, tx, y + h * (M.tall ? 0.58 : 0.54), this._ts(15.5), { weight: 700, max: w - 56, color: COL.ice, lw: 2.6 }); this._text(c, it.sub2, tx, y + h * (M.tall ? 0.82 : 0.83), this._ts(14), { weight: 600, max: w - 56, color: COL.silverDim, lw: 2.6 }); }
   }
   _bakeCards(c, M) {
     for (const q of this.R.cards) {

@@ -122,6 +122,7 @@ export function eshville(era, flags = {}) {
     { t: 'prop', mesh: 'anvil', x: 2823, z: 279, h: 66, solid: 28, solidZ: 20, solidH: 52, old: now, weeds: false });                    // and the next house; the anvil stands before the lit shop window (x 2840)
   add('east', { t: 'prop', mesh: 'trough', x: 3327, z: 600, h: 44, rot: -Math.PI / 2, solid: 27, solidZ: 67, solidH: 36, old: now },   // the horse trough of the square, along its west wall
     { t: 'prop', mesh: 'bench', x: 4681, z: 590, h: 70, rot: Math.PI / 2, solid: 19, solidZ: 49, solidH: 40, old: now });               // a bench against the east wall, its north end under the wall lantern (z 640)
+  if (past) add('street', { t: 'prop', mesh: 'huntertable', x: 1886, z: 258, h: 45, solid: 38, solidZ: 16, solidH: 45, code: true, light: { r: 170, i: 0.9, y: 60, c: [1, 0.74, 0.42] } });   // VERIFY3: the hunters' table beside the tavern door (its three bowls and the empty chair are what ev_table speaks of)
   if (past) add('out', { t: 'prop', mesh: 'woodpile', x: 1232, z: 277, h: 54, solid: 42, solidZ: 22, solidH: 46 });                   // 1697: the stone house's winter wood under its wall lantern, between the door (x 1152) and the plague post; tonight the wreck burns there
 
   // ───────────── era dressing ─────────────
