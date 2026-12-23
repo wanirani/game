@@ -11,7 +11,7 @@ export const HILL = { bridge: [695, 865], near: 1060, far: 1330, gate: 620, gate
 export function rosehill(era = 'now', flags = {}) {
   const now = era === 'now', hung = !!flags.bridge_bell, open = now ? !!flags.sera_convent : !!flags.gate_held, P = [], anchors = [], add = (chunk, ...parts) => P.push(...inChunk(chunk, parts.flat()));
   const [BX0, BX1] = HILL.bridge, ZN = HILL.near, ZF = HILL.far, BY = HILL.bank, GX = HILL.gate, GZ = HILL.gateZ, BXM = (BX0 + BX1) / 2;
-  const WARM = [1, 0.74, 0.4], COLD = [0.7, 0.85, 1], MIST = now ? [0.8, 0.76, 1.05] : [0.6, 0.62, 0.78];
+  const WARM = [1, 0.74, 0.4], COLD = [0.7, 0.85, 1], MIST = now ? [0.48, 0.44, 0.62] : [0.42, 0.42, 0.54];
   const soil = (x, z, w, d, o = {}) => ({ t: 'floor', x, z, w, d, mat: 'dirt', ...o, kit: { mat: 'sod', rag: 40, cell: 44, ends: false, ...o.kit } });
   const ROAD_S = [[420, -330], [420, -60], [420, 200], [436, 350], [560, 470], [716, 560], [778, 700], [780, 900], [780, ZN + 6]], ROAD_N = [[780, ZF - 6], [778, 1420], [742, 1590], [660, 1760], [GX + 4, 1930], [GX, GZ + 90], [GX, GZ + 380]], RW = 164;
   const r = rnd(4177), lampW = (x, y, z, o = {}) => ({ t: 'light', x, y, z, r: 270, c: WARM, i: 0.82, ...o });
@@ -32,7 +32,7 @@ export function rosehill(era = 'now', flags = {}) {
     shut(100, ZF, 60, 1000), shut(1080, ZF, 60, 1000), shut(160, GZ + 104, 920, 60), shut(160, GZ + 40, GX - 90 - 160, 64), shut(GX + 90, GZ + 40, 1080 - GX - 90, 64));   // behind the wall he only stands in the gate's own depth
   add('wall', low(124, ZF + 26, 36, GZ - ZF - 26, 'FR'), low(1080, ZF + 26, 36, GZ - ZF - 26, 'FL'), { t: 'deco', mesh: 'hillroad', x: 0, y: 0, z: 0, pts: ROAD_N, w: RW, kerb: !now, ruts: now ? 0.8 : 0.6, seed: 9 },
     { t: 'deco', mesh: 'crag', x: -60, y: -330, z: ZF - 4, x1: 1260, h: 331, seed: 4, haze: MIST }, { t: 'deco', mesh: 'brokenedge', x: 600, y: 0, z: ZF, w: 1200, dir: -1, seed: 6 });
-  add('wall', { t: 'deco', mesh: 'gorgemist', x: 600, y: -26, z: (ZN + ZF) / 2 + 50, w: 2300, d: 60, n: 10, rows: 3, dy: 30, c: now ? [0.62, 0.58, 0.72] : [0.5, 0.52, 0.64], a: 0.9 });
+  add('wall', { t: 'deco', mesh: 'gorgemist', x: 600, y: -26, z: (ZN + ZF) / 2 + 50, w: 2300, d: 60, n: 10, rows: 3, dy: 30, c: now ? [0.5, 0.46, 0.58] : [0.44, 0.46, 0.56], a: 0.42 });
   // ── the gorge: the bridge that night, its stumps tonight ──
   if (now) add('lane', { t: 'deco', mesh: 'hillstump', x: BXM, y: 0, z: ZN, w: 170, dir: 1 }), add('wall', { t: 'deco', mesh: 'hillstump', x: BXM, y: 0, z: ZF, w: 170, dir: -1 });
   if (now) add('gorge', { t: 'blocker', x: 0, z: ZF - 20, w: 1200, d: 14, y: -400, h: 1300, gorge: true });   // no roll in the air carries a body over (the ring's pull is not held by it: it only shuts the way north)
@@ -131,7 +131,7 @@ function beyond(now) {
   const Y = -4, tree = now ? rgb(0.17, 0.145, 0.15) : rgb(0.19, 0.22, 0.16), fir = now ? [0.12, 0.125, 0.145] : [0.1, 0.17, 0.15];
   const LEAF = now ? [[0.17, 0.13, 0.11], [0.13, 0.12, 0.1], [0.21, 0.13, 0.1]] : [[0.13, 0.19, 0.09], [0.17, 0.22, 0.1], [0.24, 0.22, 0.09]], row = (x, z, x1, z1, seed, o = {}) => ({ mesh: 'hedgerow', x, y: Y, z, x1, z1, tint: LEAF, seed, k: 1.1, bare: now, ...o });
   return [
-    ...[[-1900, -60], [1260, 3100]].map(([a, b], i) => ({ mesh: 'crag', x: a, y: -330, z: 1326, x1: b, h: 327, seg: 110, seed: 14 + i, haze: now ? [0.8, 0.76, 1.05] : [0.6, 0.62, 0.78] })),
+    ...[[-1900, -60], [1260, 3100]].map(([a, b], i) => ({ mesh: 'crag', x: a, y: -330, z: 1326, x1: b, h: 327, seg: 110, seed: 14 + i, haze: now ? [0.48, 0.44, 0.62] : [0.42, 0.42, 0.54] })),
     ...[[-4000, 0, 1060], [1200, 0, 1060], [-4000, 1330, 970], [1200, 1330, 970]].map(([x, z, d]) => ({ mesh: 'apron', x, y: Y, z, w: 4000, d, cell: 420, mat: 'sod', k: 0.86 })),
     { mesh: 'apron', x: -4000, y: Y, z: 2296, w: 9200, d: 5000, cell: 900, mat: 'sod', tile: 420, k: now ? 0.95 : 0.8 },
     now ? { mesh: 'moonridge', x: -7000, y: Y, z: 7300, x1: 8200, h: 420, mx: 2700, seed: 3 } : { mesh: 'ridge', x: -7000, y: Y, z: 7300, x1: 8200, z1: 7300, h: 400, amp: 0.42, seg: 560, depth: 500, tint: rgb(0.17, 0.17, 0.2), seed: 3 },

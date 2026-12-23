@@ -1,3 +1,4 @@
 15:46 start; briefs, round5_edits, verify4 read (box to 17:46).
 15:48 read index.js, heroes.js, bride.js, sheet 6, 7.3, 8.1, 10.4, 11
 15:53 steps 2, 3 work behind the switch (address v2play=1): new file src/v2/game/duo.js; swap in the chapel, save + load as Sera, a fall as Sera: page errors 0, hero sera, candles stay
+15:55 step 4: chapter4_beats (own copy with can.playAs, address v2play=chapel) rows ev4_case_now .. ev4_door_guard: 57 asked, 0 missing, 0 failed, 0 page errors, all real actions; swap back with the seventh candle, chapel_door fought by him
