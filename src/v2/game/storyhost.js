@@ -56,6 +56,7 @@ export class StoryHost {
     this.sc = sc; this.STORY = mod.STORY; this.areaFlags = info?.AREA_FLAGS ?? {};
     this.warnings = []; this.seen = [];   // seen: what the player was shown, in order (tools read it: banners, lines, notices, objectives, prompts)
     this.cans = { playAs: false, armour: false };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
+    this.tellT = 0; this.placeT = 0;             // STAGE: seconds until the next notice may come (_turn) · seconds the name of a place keeps the prompt away
     this._early = false; this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
     this.st = mod.createStory(mod.STORY, { can: (w) => this.cans[w] === true, warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
     this.objective = ''; this.pill = { action: 'confirm', label: '', icon: undefined }; this.pillOn = false; this.pillT = 0; this.pills = [this.pill]; this.les = { on: false, id: '', a: null, until: null, x: 0, z: 0 };
@@ -82,7 +83,7 @@ export class StoryHost {
       if (name === 'play.draught') { this.model.draughtUsed(); this._card('note', { text: this.model.T.bag?.draught ?? '', icon: 'draught' }); this.model.sound('draught.use'); this.api.fx('holy.bell'); return; }
       if (name === 'area.enter' && !(data && data.refused)) this.model.enterArea(this.sc.area?.id ?? null);
       if (name === 'interact' && data && data.kind === 'rest') this.restSpot = { area: this.sc.area?.id ?? null, def: data.spot ?? data };   // CHAPTER
-      if (name === 'area.enter' && !(data && data.refused)) this.dirty = false;   // STORY2 (11-19): this area has just been built from the flags as they are. (A flag set in the area he left - elise_found under the altar - stayed "to be shown" through the journey, and the village was built a second time right after the two keepers' scene: 「불러오는 중…」)
+      if (name === 'area.enter' && !(data && data.refused)) { this.dirty = false; if (this.piece >= 2 && this.st.flag('p2_open')) this.placeT = 2.6; }   // STORY2 (11-19): this area has just been built from the flags as they are. (A flag set in the area he left - elise_found under the altar - stayed "to be shown" through the journey, and the village was built a second time right after the two keepers' scene: 「불러오는 중…」)
       if (name === 'area.enter') { const id = this.sc.area?.music; if (id && MUSIC[id] && id !== this.musicId) this.api.music(id); }   // each night has its own tune (GDD 2.4 rule 1); a track the build does not ship is skipped by the audio module
       const trip = name === 'area.enter' && this.pendTravel; if (trip) this.pendTravel = null;   // MAP: set down by the other bell
       if (this.piece >= 2 && (name === 'area.enter' || name === 'hero.respawn')) this._stirred();
@@ -99,11 +100,17 @@ export class StoryHost {
   }
   release() { try { globalThis.document?.removeEventListener('visibilitychange', this._onHide); } catch { /* no DOM */ } this.waits.length = 0; this.moves.length = 0; this.walk = null; if (this.musicId) { try { audio.stopMusic?.(0.6); } catch { /* no audio */ } this.musicId = null; } }
   /** SCREENS: a card through the cut-glass HUD (hud.card); with the old pad's HUD the same words as a notice. Either way `seen` gets the line (tools read it). */
-  _card(kind, o) {
+  _card(kind, o) { this._turn(() => this._card1(kind, o), 1.5); }
+  _card1(kind, o) {
     const sc = this.sc, T = this.model.T, text = kind === 'chronicle' ? String(T.chronicle?.card ?? '{title}').replace('{title}', o.title ?? '') : kind === 'item' ? String(T.bag?.got ?? this.STORY.TEXT?.system?.got ?? '{name}').replace('{name}', o.name ?? '') + (o.n > 1 ? ' ×' + o.n : '') : String(o.text ?? '');
     if (!text) return; this.dir.card(3);   // (STAGE: the HUD's cards stay on a picture of the story)
     if (sc.hudKind === 'ui' && typeof sc.hud.card === 'function') { this.note('notice', text); try { sc.hud.card(kind, o); } catch (e) { console.warn('[v2g] card:', String(e?.message ?? e)); } }
     else sc._toast(text, kind === 'item' ? 'item' : 'info');
+  }
+  /** STAGE (chapter 2 only): what the story tells comes one after the other. go = show it; secs = how long it has the place to itself; what is already up is waited for */
+  _turn(go, secs) {
+    if (this.piece < 2 || !this.st.flag('p2_open')) { go(); return; }
+    if (this.tellT > 0) this.waits.push({ t: this.tellT, fn: go }); else { this.tellT = 0; go(); } this.tellT += secs;
   }
   /** is the hero's input held by the story (a camera shot, a lockInput step)? */
   // ───── MAP: from one awake bell to another, in the same night (model.js map / travel; docs/v2/UI_API.md 10.6) ─────
@@ -243,6 +250,7 @@ export class StoryHost {
     if (this.piece >= 2 && this.st.busy) this._where();
     if (this.pt !== null) this.pt += dt;   // TITLE: play time (the scene does not call this while it is paused or loading)
     { const h = this.sc.sim?.hero; if (h) h.draughts = this.model.dr; }   // SCREENS: the draughts the rules may use (a new Sim after every crossing, journey and load starts with none - like the silver)
+    if (this.tellT > 0) this.tellT -= dt; if (this.placeT > 0) this.placeT -= dt;
     const W = this.waits;
     for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; if ((w.t -= dt) > 0) continue; W.splice(i, 1); try { w.fn(); } catch (e) { console.error('[v2g] story wait', e); } }
     if (this.shot && this.shotT > 0 && (this.shotT -= dt) <= 0) this._shotEnd();
@@ -355,7 +363,7 @@ export class StoryHost {
     const H = this, sc = this.sc;
     return {
       // the runner prefers scene.hud.toast over api.toast (DATA_FORMAT 5): it gets a small face of the scene whose notice goes through the scene (so `seen` has it)
-      scene: { get area() { return sc.area; }, hud: { toast(text, o) { if (o && o.kind === 'tip') { H.teach(text, o); return; } sc._toast(text, typeof o === 'string' ? o : o?.kind); } } }, get sim() { return sc.sim; },
+      scene: { get area() { return sc.area; }, hud: { toast(text, o) { if (o && o.kind === 'tip') { H.teach(text, o); return; } H._turn(() => sc._toast(text, typeof o === 'string' ? o : o?.kind), 2); } } }, get sim() { return sc.sim; },
       showDialog(d) {
         H.note('line', d.speaker || (d.who === 'sign' ? '(글씨)' : '(해설)'), d.text);
         if (d.choices) H.note('choice', d.choices.join(' / '));
@@ -364,8 +372,8 @@ export class StoryHost {
         sc._say(d);
       },
       setDialog(d) { sc.ui.dialog = d ?? null; },
-      banner(kind, title, sub) { H.dir.card(3.6); H.note('banner', title ?? kind, sub); if (sc.hud.banner && sc.hudKind === 'ui') sc.hud.banner(kind, title, sub); else if (title) sc._toast(sub ? title + ' — ' + sub : title, 'info'); },
-      toast(text, o) { if (o && o.kind === 'tip') { H.teach(text, o); return; } sc._toast(text, typeof o === 'string' ? o : o?.kind); },   // (the scene writes every notice into `seen`)
+      banner(kind, title, sub) { if (H.piece >= 2 && H.st.flag('p2_open')) { H.tellT = Math.max(H.tellT, 2.4); if (kind === 'area' || kind === 'night') H.placeT = 2.6; } H.dir.card(3.6); H.note('banner', title ?? kind, sub); if (sc.hud.banner && sc.hudKind === 'ui') sc.hud.banner(kind, title, sub); else if (title) sc._toast(sub ? title + ' — ' + sub : title, 'info'); },
+      toast(text, o) { if (o && o.kind === 'tip') { H.teach(text, o); return; } H._turn(() => sc._toast(text, typeof o === 'string' ? o : o?.kind), 2); },   // (the scene writes every notice into `seen`)
       lock(on) { H.inputLock = !!on; },
       gotoArea(id, spawn) { H.note('goto', id, spawn); if (!sc.travelTo(id, spawn ?? null)) throw new Error('area change refused: ' + id); },
       bellCross(o) {

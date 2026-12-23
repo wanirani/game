@@ -2,12 +2,14 @@
 // pace, every page is drawn when it has been read and measured: how tall the speaker is, where his head stands, whether the dialogue box or a thing of the world covers it.
 //   node tools/v2/stage_check.mjs --saves <dir of chapter_audit saves> --out <dir> [--devices fold_open,phone2] [--only church,table,…] [--res 0.5] [--strip 12] [--pace 1]
 //   --strip n: also a picture every n ticks (12 = 0.2 s) -> <out>/<device>/<scene>/f####.jpg   ·   --fast n: a press every n ticks instead of reading   ·   --skip n: each film is skipped n ticks after it began
+//   --piece 2: every talk and film of chapter 2, one scene a row of p2_events.js (named without ev4_), from the saves of chapter4_beats / of VERIFY3's walk
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import { start } from '../serve.mjs';
 import { contextOptions } from '../qa/lib/viewports.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
+const PIECE2 = String(args.piece ?? '1') === '2';
 const DIR = String(args.saves ?? '/tmp/claude-0/v3d/verify1/chapter/saves'), OUT = String(args.out), DEVS = String(args.devices || 'fold_open').split(','), ONLY = args.only ? String(args.only).split(',') : null, RES = Number(args.res ?? 0.5), STRIP = Number(args.strip ?? 0), FAST = Number(args.fast ?? 0), SKIP = Number(args.skip ?? 0), PACE = Number(args.pace ?? 1);
 fs.mkdirSync(OUT, { recursive: true });
 const FILES = fs.readdirSync(DIR).filter((f) => /^\d+_.*\.json$/.test(f)).sort(), idOf = (f) => f.replace(/^\d+_/, '').replace(/\.json$/, '');
@@ -29,6 +31,15 @@ function install(cfg) {
   P.use = () => { const sc = S0(); for (let i = 0; i < 60 && !sc.people.target; i++) P.tick(1); const t = sc.people.target; if (!t) return 'no prompt'; sc._useTarget(); P.tick(1); return ''; };
   P.ring = (id) => { const sc = S0(), d = sc.area.interact.find((q) => q.id === id || (!id && q.kind === 'bell' && q.event === 'bell.ring')); if (!d) return 'no bell'; P.beside(d.id, -44); sc.emit('interact', { id: d.id, kind: d.kind, event: d.event ?? null, data: d.data ?? null, locked: d.locked ?? null, spot: d, ring: 'long' }); return ''; };
   P.fell = (group) => { const sim = S0().sim; let n = 0; for (const e of sim.enemies) if (e.group === group && !e.dead) { e.hp = 0; sim._kill(e); n++; } return n; };
+  P.go2 = (on, m) => {   // chapter 2: put him there and let it happen
+    const sc = S0(); let r = '';
+    if (on === 'trigger') return P.trig(m.event);
+    if (on === 'talk') { const p = sc.people.list.find((q) => q.def?.talk === m.talk); if (!p) return 'nobody says ' + m.talk; return P.beside(p.id) || P.use(); }
+    if (on === 'interact') { const d = sc.area.interact.find((q) => q.event === m.event && (!m.id || q.id === m.id)); if (!d) return 'no spot ' + m.event; r = P.beside(d.id, -44); sc.emit('interact', { id: d.id, kind: d.kind, event: d.event ?? null, data: d.data ?? null, locked: d.locked ?? null, spot: d, ring: 'long' }); return r; }
+    if (on === 'group.clear') { const e = sc.sim.enemies.find((q) => q.group === m.group); if (e) { P.putY(e.x + 60, e.z - 40, e.y); P.fell(m.group); } P.tick(4); if (!sc.host.st.busy) P.emit(on, m); return ''; }
+    if (on === 'section.enter') { const s = sc.area.stage.sections.find((q) => q.id === m.id); if (s && sc._secId !== m.id) { for (let x = s.x0 + 110; x < s.x1; x += 60) for (const f of [0.5, 0.35, 0.65]) { const z = s.z0 + (s.z1 - s.z0) * f; if (sc._spotOk({ x, z, y: 0 })) { P.putY(x, z, 0); P.tick(4); if (!sc.host.st.busy) P.emit(on, m); return ''; } } } P.emit(on, m); return ''; }
+    P.emit(on, m ?? {}); return '';
+  };
   P.area = () => v.area; P.travel = (id, sp) => { S0().travelTo(id, sp); return ''; };
   P.emit = (n, d) => { S0().host.story(n, d); return ''; };
   /** run until: a page has been read ('page'), a frame of the strip is due ('strip'), the scene is over ('idle'), or the time is up */
@@ -91,6 +102,16 @@ const S = {   // scene -> [the save, what is pressed]
   asleep: [() => after('ev_boss_sent'), async () => { await P('ring', 'bell_arena'); for (let i = 0; i < 60; i++) { const s = await run(60); if (s === 'idle') break; } await P('putY', 600, 3760, 0); return P('use'); }],
   keepers: [() => { const o = JSON.parse(after('ev_elise_wake')), q = o.story; delete q.flags.keepers_promised; q.done = q.done.filter((x) => x !== 'ev_keepers'); q.objective = 'to_lotte'; delete q.seen['keepers.found']; delete q.seen['keepers.promise']; return JSON.stringify(o); }, async () => ''], ending: [() => after('ev_keepers'), () => P('ring', null)],
 };
+if (PIECE2) {   // chapter 2: every row of its table that shows a picture or says a line; the save before it, and he is put where he would stand
+  for (const k of Object.keys(S)) delete S[k];
+  const E = (await import('../../src/v2/data/p2_events.js')).P2_EVENTS, says = (L) => (L ?? []).some((s) => s[0] === 'say' || s[0] === 'camera' || (s[0] === 'if' && (says(s[2]) || says(s[3]))));
+  const ALT = { ev4_ward_names: 'ev4_maids_clear', ev4_door_wood: 'ev4_stilled_free', ev4_talk_elise: 'ev4_open', ev4_talk_hadwin: 'ev4_temper_home', ev4_talk_alberto: 'ev4_open', ev4_talk_edmund: 'ev4_open', ev4_ring_line: 'ev4_bridge_mid', ev4_court_past: 'ev4_gate_held', ev4_bride_face: 'ev4_bride_intro' }, have = (id) => FILES.some((x) => idOf(x) === id);
+  for (const e of E) {
+    if (!says(e.steps) || !e.on) continue; const id = e.id.replace('ev4_', ''), base = ALT[e.id] && have(ALT[e.id]) ? () => after(ALT[e.id]) : have(e.id) ? () => before(e.id) : null; if (!base) { console.log('     no save for ' + e.id); continue; }
+    const era = [...(e.if ?? [])].find((c) => c.startsWith('era:'))?.slice(4);
+    S[id] = [base, async () => { if (e.on === 'area.enter') { await P('travel', e.match.area, null); return ''; } if (era) { const a = await P('area'); if (!a.endsWith('_' + era)) { await P('travel', a.replace(/_(now|past)$/, '_' + era), null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')).endsWith('_' + era)) break; } } return P('go2', e.on, e.match ?? null); }];
+  }
+}
 let page = null, errors = [], DEV = '';
 const P = (n, ...a) => page.evaluate(([n, a]) => window.__st[n](...a), [n, a]);
 const run = async (n) => { const r = await P('run', n); if (r.s === 'load') await page.waitForTimeout(200); return r.s; };
@@ -100,7 +121,7 @@ for (DEV of DEVS) for (const id of Object.keys(S)) {
   const ctx = await browser.newContext({ ...contextOptions(DEV) }); page = await ctx.newPage(); page.on('pageerror', (e) => { errors.push(`${DEV}/${id}: ${String(e).slice(0, 200)}`); console.log('PAGE ERROR', String(e).slice(0, 300)); }); page.on('console', (m) => { if (m.type() === 'error' && /v2g|stage/.test(m.text())) { errors.push(`${DEV}/${id}: ${m.text().slice(0, 200)}`); console.log('ERR', m.text().slice(0, 400)); } });
   try {
     const save = S[id][0](); await page.addInitScript((s) => { try { if (sessionStorage.getItem('__s')) return; sessionStorage.setItem('__s', '1'); if (s) localStorage.setItem('bn.v2.save', s); else localStorage.removeItem('bn.v2.save'); } catch { /* */ } }, save);
-    await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=${RES}`);
+    await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=${RES}${PIECE2 ? '&piece=2' : ''}`);
     await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 120000 }); await page.waitForFunction(() => window.__v2?.stats?.hud === 'ui', null, { timeout: 30000 }).catch(() => {});
     await page.evaluate(install, { strip: STRIP, fast: FAST, pace: PACE, skip: SKIP });
     const auto = ['opening', 'towerin', 'wake', 'keepers'].includes(id);

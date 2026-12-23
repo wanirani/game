@@ -24,3 +24,4 @@ by
     bl.none = this.heroId === 'sera';
 and keep `_caps.bell` true while she is played: the button is greyed and her kit answers the press with noBell.
 13:11 left_ch1: band's hard edge cured (1 px wide picture at a broken scale), lesson 다음 적 ends with the fight, second-fall line, tap guard by the clock, night's name waits for the talk: DONE. Enemy's name card on the section's name: LOOKED, no such card in hud.js/cards.js any more and no picture named: LEFT. Inn's list: LEFT (Marta's line stands in, 8.x row 84; one talk only).
+13:17 piece 1 fold_open 164/1 (the one: 87 B/frame sampler in the open bag; the old tree gave 13 fold / 115 phone2 = noise, seen again below). Pictures against the old tree: only the name of the place that now waits for the end of a talk, and moments of a fade.

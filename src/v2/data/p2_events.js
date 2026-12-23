@@ -556,10 +556,11 @@ export const P2_EVENTS = [
     ['setFlag', 'inn_night_1'],
     ['toast', T.lantern_grown, 'info'],
     ['objective', 'r2_end'],
-    ['wait', 2.6],                                // (one thing after the other: the lantern has grown, then the closing banner that `end` raises, then the card)
+    ['wait', 2.6],                                // (one thing after the other: the lantern has grown, then the closing banner, then the card)
+    ['prompt', 'inn_night'],                      // (it waits under the card until he stays)
+    ['banner', 'clear', C.end2.title, C.end2.sub],
     ['end', 'r2'],
     ['save'],
-    ['prompt', 'inn_night'],
   ] },
   /* 84 */ { id: 'ev4_inn_again', minute: 'any', on: 'interact', match: { event: 'inn.table' }, if: ['inn_night_1'], once: false, steps: [
     ['say', 'p2.inn.again'],
