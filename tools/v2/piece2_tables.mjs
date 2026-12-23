@@ -25,10 +25,12 @@ for (const m of sheet.matchAll(/```ko\n([\s\S]*?)\n```/g)) {
 }
 // a talk with a step in the middle of it: pages of the first part, of the second, …
 const SPLIT = { ev4_open: [3, 2], ev4_blown: [2, 1], ev4_case_past: [5, 3], ev4_case_now: [3, 4], ev4_prop: [1, 1], ev4_bride_sent: [3, 1], ev4_anchor_past: [2, 3], ev4_anchor_home: [3, 1, 1] };
+// a standing talk with two lines: the first one is said once this holds, else the second (sheet 8.3)
+const SAID_ONCE = { 'sister.watch': 'bridge_bell', 'agnes.court': 'lantern_left', 'sister.ward': 'done:ev4_ward_clear', 'sister.young': 'done:ev4_table_past' };
 const NAMED = { ev4_inn_night_1: 'p2.inn.night1', ev4_inn_again: 'p2.inn.again' };
 const D = {};
 for (const [k, pages] of Object.entries(talks)) {
-  if (k.startsWith('talk:')) { D[k.slice(5)] = k === 'talk:sister.watch' ? [{ if: ['bridge_bell'], pages: [pages[0]] }, { pages: [pages[1]] }] : [{ pages }]; continue; }   // a person of the area, spoken to
+  if (k.startsWith('talk:')) { const c = SAID_ONCE[k.slice(5)]; if (c && pages.length !== 2) throw new Error(k + ': two lines, the first for ' + c); D[k.slice(5)] = c ? [{ if: [c], pages: [pages[0]] }, { pages: [pages[1]] }] : [{ pages }]; continue; }   // a person of the area, spoken to
   const key = NAMED[k] ?? 'p2.' + k.slice(4), S = SPLIT[k];
   if (k === 'ev4_retry_bride') { D[key] = [{ if: ['mirrors_lit'], pages: [pages[1]] }, { pages: [pages[0]] }]; continue; }
   if (!S) { D[key] = [{ pages }]; continue; }

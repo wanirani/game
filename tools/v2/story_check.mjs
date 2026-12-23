@@ -93,7 +93,7 @@ for (const [aid, a] of [...Object.entries(world.areas), ...(world.more ?? [])]) 
   for (const t of a.interact || []) add(hooks.interact, t.event, { area: aid, id: t.id, data: t.data, locked: t.locked });
   for (const t of a.exits || []) add(hooks.exits, t.id, { area: aid, to: t.to, locked: t.locked });
   for (const t of a.enemies || []) if (t.group) add(hooks.groups, t.group, aid);
-  for (const t of a.actors || []) { add(hooks.talk, t.talk, { area: aid, id: t.id }); add(hooks.actors, aid + '/' + t.id, t); if (t.when && !(hooks.when.get(t.when) ?? []).includes(aid + '/' + t.id)) add(hooks.when, t.when, aid + '/' + t.id); }
+  for (const t of a.actors || []) { add(hooks.talk, t.talk, { area: aid, id: t.id }); add(hooks.actors, aid + '/' + t.id, t); const w = t.when?.replace(/^!/, ''); if (w && !(hooks.when.get(w) ?? []).includes(aid + '/' + t.id)) add(hooks.when, w, aid + '/' + t.id); }   // (`when: '!flag'` = here until the flag is set)
   if (a.music) hooks.music.add(a.music);
 }
 

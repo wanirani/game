@@ -90,7 +90,7 @@ export const AREA_FOLDS = {
       "flag": "stone"
     },
     "hall": {
-      "wood": "timber",
+      "wood": "planks",
       "flag": "stone"
     },
     "rest": {
@@ -120,7 +120,7 @@ export const AREA_FOLDS = {
       "flag": "stone"
     },
     "hall": {
-      "wood": "timber",
+      "wood": "planks",
       "flag": "stone"
     },
     "rest": {

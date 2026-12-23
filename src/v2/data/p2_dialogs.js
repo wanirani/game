@@ -15,13 +15,13 @@ export const P2_DIALOGS = {
   'p2.talk_elise': [{ pages: [['elise', '다리 앞 길종이요, 아저씨!\n두 밤에 다 걸려 있대요.']] }],
   'p2.talk_hadwin': [{ pages: [['hadwin', '…좋은 쇠는 묵혀야 하오.\n내게는 묵힐 세월이 없소.']] }],
   'p2.talk_alberto': [{ pages: [['alberto', '장미 수녀원이라….\n백 년 동안 아무도 오르지 않은 언덕일세.']] }],
-  'p2.deep_street': [{ pages: [['lotte', '아저씨, 밤이 깊어졌어요.\n큰길에 또 일어났어요. 조심해요!']] }],
+  'p2.deep_street': [{ pages: [['lotte', '아저씨, 밤이 깊어졌어요.\n큰길에 주검이 또 일어났어요!']] }],
   'p2.talk_edmund': [{ pages: [['edmund', '아그네스 수녀는 수녀원에 올라갔다.\n자매들을 데려온다더군.']] }],
   'p2.order': [
     {
       pages: [
         ['hadwin1', '허, 길손 아니시오.\n이번엔 무얼 벼리오?'],
-        ['kael', '채찍 손잡이가 닳았습니다.\n감을 쇠를 백 년만 묵혀 주십시오.'],
+        ['kael', '채찍 손잡이가 닳았습니다.\n새로 감을 쇠를 백 년만 묵혀 주십시오.'],
         ['hadwin1', '허, 또 백 년이오?\n쇠는 그냥 두면 녹만 스오.'],
         ['hadwin1', '기름에 재워 궤짝에 넣겠소.\n해마다 기름을 갈라고 적어 두지.'],
         ['hadwin1', '이번엔 이름을 적겠소.\n뭐라고 적으면 되오?'],
@@ -40,7 +40,7 @@ export const P2_DIALOGS = {
     },
   ],
   'p2.hill_ghosts': [{ pages: [['kael', '(울음소리. 묘지의 것과는 다르다.)']] }],
-  'p2.gorge': [{ pages: [['kael', '(그 밤엔 성했다고 했지.)']] }],
+  'p2.gorge': [{ pages: [['kael', '(이 다리, 그 밤엔 성했다고 했지.)']] }],
   'p2.ring_line': [{ pages: [['kael', '(고리가 있다. 돌아갈 때는 저것이다.)']] }],
   'p2.hill_past': [
     {
@@ -191,5 +191,21 @@ export const P2_DIALOGS = {
   ],
   'agnes.gate': [{ pages: [['agnes', '들어오십시오. 채비가 한창입니다.']] }],
   'sera.wall': [{ pages: [['sera', '먼저 가세요, 사냥꾼님!\n등불은 제가 들게요.']] }],
+  'agnes.court': [
+    { if: ['lantern_left'], pages: [['agnes', '오르는 길은 여섯 등불이면 됩니다.\n하나는 이 집에 남겼으니까요.']] },
+    { pages: [['agnes', '달이 지기 전에 떠나야 합니다.\n카엘 씨는 집을 둘러보십시오.']] },
+  ],
+  'sister.cart': [{ pages: [['sister', '담요부터 싣습니다.\n성은 여름에도 춥다고 들었습니다.']] }],
+  'sister.cat': [{ pages: [['sister', '고양이는 집을 지킬 겁니다.\n먹을 것은 넉넉히 두었습니다.']] }],
+  'sister.ward': [
+    { if: ['done:ev4_ward_clear'], pages: [['sister_ward', '네 분의 이름을 문틀 돌에 새기겠습니다.\n자리가 아직 남았습니다.']] },
+    { pages: [['sister_ward', '조용히 지나가 주십시오.\n오늘 저녁 네 분을 보냈습니다.']] },
+  ],
+  'sister.young': [
+    { if: ['done:ev4_table_past'], pages: [['sister_young', '매듭이 이번엔 안 풀립니다.\n성에 가서도 안 풀릴 겁니다.']] },
+    { pages: [['sister_young', '곧 저녁입니다.\n앉아서 기다리셔도 됩니다.']] },
+  ],
+  'sister.table': [{ pages: [['sister', '그릇은 씻어서 엎어 두고 갑니다.\n돌아오면 바로 써야 하니까요.']] }],
+  'sera.court': [{ pages: [['sera', '가시는 불빛을 싫어해요!\n막힌 곳이 있으면 부르세요.']] }],
   'p2.maids_clear': [{ pages: [['kael', '(거울에 은빛 갑옷이 스쳤다.\n돌아보니 없다.)']] }],
 };

@@ -441,14 +441,14 @@ What the picture shows is not said by the narrator (`people.js`: 「화면에 �
 알베르토 신부: 장미 수녀원이라….｜백 년 동안 아무도 오르지 않은 언덕일세.
 
 [ev4_deep_street]
-로테: 아저씨, 밤이 깊어졌어요.｜큰길에 또 일어났어요. 조심해요!
+로테: 아저씨, 밤이 깊어졌어요.｜큰길에 주검이 또 일어났어요!
 
 [ev4_talk_edmund]
 에드문트 발크레인: 아그네스 수녀는 수녀원에 올라갔다.｜자매들을 데려온다더군.
 
 [ev4_order]
 하드윈 1세: 허, 길손 아니시오.｜이번엔 무얼 벼리오?
-카엘: 채찍 손잡이가 닳았습니다.｜감을 쇠를 백 년만 묵혀 주십시오.
+카엘: 채찍 손잡이가 닳았습니다.｜새로 감을 쇠를 백 년만 묵혀 주십시오.
 하드윈 1세: 허, 또 백 년이오?｜쇠는 그냥 두면 녹만 스오.
 하드윈 1세: 기름에 재워 궤짝에 넣겠소.｜해마다 기름을 갈라고 적어 두지.
 하드윈 1세: 이번엔 이름을 적겠소.｜뭐라고 적으면 되오?
@@ -464,7 +464,7 @@ What the picture shows is not said by the narrator (`people.js`: 「화면에 �
 카엘: (울음소리. 묘지의 것과는 다르다.)
 
 [ev4_gorge]
-카엘: (그 밤엔 성했다고 했지.)
+카엘: (이 다리, 그 밤엔 성했다고 했지.)
 
 [ev4_ring_line]
 카엘: (고리가 있다. 돌아갈 때는 저것이다.)
@@ -694,9 +694,33 @@ The people who stand on the hill, spoken to again (talk keys of the area; added 
 
 [talk:sera.wall]
 세라: 먼저 가세요, 사냥꾼님!｜등불은 제가 들게요.
+
+[talk:agnes.court]
+아그네스 수녀: 오르는 길은 여섯 등불이면 됩니다.｜하나는 이 집에 남겼으니까요.
+아그네스 수녀: 달이 지기 전에 떠나야 합니다.｜카엘 씨는 집을 둘러보십시오.
+
+[talk:sister.cart]
+수녀: 담요부터 싣습니다.｜성은 여름에도 춥다고 들었습니다.
+
+[talk:sister.cat]
+수녀: 고양이는 집을 지킬 겁니다.｜먹을 것은 넉넉히 두었습니다.
+
+[talk:sister.ward]
+병자 곁의 수녀: 네 분의 이름을 문틀 돌에 새기겠습니다.｜자리가 아직 남았습니다.
+병자 곁의 수녀: 조용히 지나가 주십시오.｜오늘 저녁 네 분을 보냈습니다.
+
+[talk:sister.young]
+어린 수녀: 매듭이 이번엔 안 풀립니다.｜성에 가서도 안 풀릴 겁니다.
+어린 수녀: 곧 저녁입니다.｜앉아서 기다리셔도 됩니다.
+
+[talk:sister.table]
+수녀: 그릇은 씻어서 엎어 두고 갑니다.｜돌아오면 바로 써야 하니까요.
+
+[talk:sera.court]
+세라: 가시는 불빛을 싫어해요!｜막힌 곳이 있으면 부르세요.
 ```
 
-`sister.watch`: the first line once `bridge_bell` is set, else the second.
+Where a talk has two lines, the first is said once its condition holds, else the second: `sister.watch` `bridge_bell` · `agnes.court` `lantern_left` · `sister.ward` `done:ev4_ward_clear` · `sister.young` `done:ev4_table_past`.
 
 ### 8.4 The films (rows of `FILMS`, `src/v2/game/films.js`; ENGINE_API §14 STAGE)
 
