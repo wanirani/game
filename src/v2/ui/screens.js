@@ -375,7 +375,7 @@ export function createScreens(env) {
       }
       // MEND2: the list goes on up or down: it sinks into the dark there and a small arrow says so. (Whole px and constants only: a broken number handed to the canvas is an object a frame)
       if (S.max > 0 && fadeP.c) {
-        const fh = G.fh, q = G.aq, ax = two ? G.lx + G.colW + (G.sp >> 1) : G.x1 - G.in6 - 1, up = S.scroll > 1, dn = S.scroll < S.max - 1, bl = G.ly + G.lh + rise;
+        const fh = G.fh | 0, q = G.aq | 0, ax = (two ? G.lx + G.colW + (G.sp >> 1) : G.x1 - G.in6 - 1) | 0, up = S.scroll > 1, dn = S.scroll < S.max - 1, bl = (G.ly + G.lh + rise) | 0;
         if (up) { if (S.scroll < fh) ctx.globalAlpha = a * S.scroll / fh; ctx.drawImage(fadeP.c, 0, 0, 4, 32, G.lx - 2, ly, G.lw + 4, fh); if (a >= 1) ctx.globalAlpha = 1; else ctx.globalAlpha = a; }
         if (dn) { if (S.max - S.scroll < fh) ctx.globalAlpha = a * (S.max - S.scroll) / fh; ctx.drawImage(fadeP.c, 0, 32, 4, 32, G.lx - 2, bl - fh, G.lw + 4, fh); if (a >= 1) ctx.globalAlpha = 1; else ctx.globalAlpha = a; }
         ctx.lineWidth = 2; ctx.strokeStyle = COL.gold; ctx.lineCap = 'round';
@@ -383,7 +383,7 @@ export function createScreens(env) {
         if (dn) { ctx.beginPath(); ctx.moveTo(ax - q, bl - q - 3); ctx.lineTo(ax, bl - 3); ctx.lineTo(ax + q, bl - q - 3); ctx.stroke(); }
         ctx.lineCap = 'butt';
       }
-      if (K === 'bag' && restP.on && restP.c) ctx.drawImage(restP.c, G.lx + G.colW + G.sp, ly + G.ry, restP.w, restP.h);
+      if (K === 'bag' && restP.on && restP.c) ctx.drawImage(restP.c, (G.lx + G.colW + G.sp) | 0, (ly + G.ry) | 0, restP.w | 0, restP.h | 0);
       ctx.restore();
       if (S.max > 0) {   // where the window is in the list: a small gold mark on the fold (or at the right edge)
         const mx = two ? G.lx + G.colW + (G.sp >> 1) : G.x1 - G.in6, k = clamp(S.scroll / S.max, 0, 1), th = Math.max(26, Math.round(G.lh * G.lh / total)), m0 = G.aq + 8, my = ly + m0 + Math.round((G.lh - m0 * 2 - th) * k);   // (between the two arrows)
