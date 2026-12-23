@@ -1,0 +1,43 @@
+EXACT LINES ROUND 2 ASKED FOR, sorted by the lane of round 3 that owns the file. Written by the main session from the five reports of round 2 and from its own look at the owner's sheets. VERIFY2's list (logs/verify2_worst.md) comes first; where both name the same thing, VERIFY2's words count. Tick each line off in your log (DONE / LEFT, why).
+
+CONVENT-B
+ 1. Tonight's `hall`, `rest`, `boss` have walls, floor, joists, fallen whitewash and moonlight at the right size: coordinates in AREA_FORMAT.md 17.2. The seven candles are not baked: the lights layer brings them.
+ 2. A part or thing in front of a mirror stands 25 px or more off the glass (the glass is drawn with a depth bias).
+ 3. The inn: an interact `inn_table` with the event `inn.table` (asked for three times; story_check --piece 2 --strict still counts it, and chapter4_beats ends in FAIL only for this).
+ 4. PEOPLE OF 1697 AFTER THE BELL: once he has rung the anchor bell of that night (`anchor_rung`) Agnes and her six are on their way to the castle. On a later visit the house of 1697 stands empty with its lamps burning: the actor rows of convent_past and rosehill_past (Agnes, all sisters) get `when: '!anchor_rung'`. They must still stand in the scene of `ev4_anchor_past` itself, which sets only `anchor_past`. people.js does not know the leading `!` today (it asks st.flag of the whole word and gets false, so the person would never be there): CAST adds it (CAST 7); write your rows after CAST's log says it is in.
+ 5. TALK KEYS (the words are in the sheet 8.3 and in src/v2/data/p2_dialogs.js since the main session put them there between the rounds): sister_cart talk 'sister.cart' · sister_cat 'sister.cat' · sister_ward 'sister.ward' · sister_young 'sister.young' · sister_table 'sister.table' (today they have talk: null). agnes.court and sera.court have words now.
+ 6. Agnes packs: a row or step with pose 'pack' plays her own packing motion (people.js knows it since round 2). One place where she can be seen at it before he comes near: the court, by the cart.
+ 7. THE PLASTER OF 1697: its brown stains repeat at the same distance over the whole wall and look like the coat of an animal (court, corridor, sick room, chapel). Three or four stains where water really runs (under a sill, at a gutter, over the skirting), the rest of the wall quiet; or a second picture turned round against the first. The first thing the owner's eye falls on in every room of 1697.
+ 8. The pumpkins (`harvest`, props2.js, chapter 1 too) are far too orange: down to a dull ochre with a dark stalk; look at chapter 1's market beside it.
+ 9. The sick room: the top of the front wall and the big stone lintel cover the lower third of the picture. Lower the front wall there or cut it open like the inn's front, and keep the names in the lintel readable where he stands to read them.
+10. Tonight's court: plain dark ground and a dead tree that fills the left edge at its west side; the meadow in front is flat. The cat is tiny. The torn linen is barely torn.
+11. The rooms are dark brown boxes with things along the back wall. One thing per room that has height and depth in front of the wall (a rope of bundles from a beam, a ladder, a hanging frame with herbs, a banister, a niche with a figure), and the beams of the ceiling cut open at the top edge of the picture, so that a room is a room and not a stage set.
+12. HILL-2's leftovers, small: the front of the bank is a straight box from afar; thorn trunks read a little like arches; nothing in the gorge moves; tonight's chapel gable is rather light. 1,400 (1697) and 2,500 (tonight) triangles are free on the hill.
+13. Texture memory of tonight's convent with everybody loaded: CAST-A read 103.8 MB of 110 (106.5 with the youngest and Camilla). New pictures cost: measure with everybody in, wait 20 s after loading (2 MB of scenery arrive late).
+
+CAST
+ 1. The sisters share one face: at least turn of the head, veil tint and age lines so that two of them in one picture do not look copied; the shots never hold two of them near.
+ 2. All hands are fists: open or half open hands for those who stand and talk (Agnes, Elsebeth, Camilla first), if the skeleton has fingers; if not, say so and leave it.
+ 3. Camilla stands with her feet wide; the maid is a little pale in cold light; nobody has seen the motion bride_age, or Camilla at her window: look at both.
+ 4. People of chapter 1 who stand beside a strong lamp are flat or orange (Elise, the wounded pair): CAST-A's two caps did not help; it suspects the cream cloth and the bright floor, not the lamp. Not first; only if a cheap way shows itself.
+ 5. Portraits (step 6): a bust of Elsebeth also for the mirrors: put `elsebeth.webp` in and add its name to HAVE in src/v2/game/mirrors.js (you may touch that one line; tell MAGIC). Today the faces in the bride's four glasses look like cut paper: the owner's eye will fall on them in the great moment. Young in the untouched glass, old in the lit one, painted for a glass (dim, a little to one side, no hard outline).
+ 6. The sister on watch raises her arm in a borrowed pose (rosehill_past): one of her own.
+ 7. people.js, FIRST THING (minute 10, CONVENT-B waits for it): a person's `when` may begin with `!`. Read it once in the constructor (no slice in the tick: that is garbage at 60 Hz), say so in your log.
+ 8. Sera's staff (tools/v2/gen2/props) is not installed: put it in now if it costs less than ten minutes, else leave it to SERA-KIT in round 4 and say so.
+
+MAGIC
+ 1. BRIDE's moments that have no picture or sound yet: mark (print, on, burst, off), tie, pull 'in', glassIn, glassOut, refused, bossAge, bossClamp, bossBind, bindBurn (1 to 0), bossUnbind (PLAY_API.md 17). Today only the plain floor marks of game/bossmarks.js are there. The lash starts at a3.weaponPoint(21, out).
+ 2. In the light of four mirrors the violet ring of the drain washes out to pink: it must read as violet, in grey too.
+ 3. LOOK in lights.js and STILL_LOOK in stilled.js are yours to restyle.
+ 4. anchors.js: MIST (150 to 230 px, alpha .085) costs up to 1.2 screens of overdraw and cannot be seen in the gorge, the court or the garth; make it few, low and visible, or take it away. COLUMN smoke is dark on a dark sky: a lighter night colour. Petals and chimney smoke on the hill are hardly seen.
+ 5. index.js, two small things from BRIDE: beside `if (host !== null) {` (chapter tick) add `else this.ch.marks.tick();` so that her circles are drawn in the lab without a story (then take the same call out of tools/v2/bride_page.mjs), and _bossNote says 「여왕이」 for any boss when no story is plugged in: ask e.kid === 'banshee_queen'.
+ 6. Garbage of chapter 2's fights (the cloister's two waves, the bride) has not been measured, nor phone2: measure both when the load is under 5 (chapter 1's yard: 13 to 18 KB a frame).
+ 7. One more light in the convent of tonight that MOVES (a moth round Sera's lamp, a flame behind a pane going by, cloud over the moon on the floor): the house stands very still.
+
+ROAD
+ 1. In one of ENGINE's walks the row `ev4_door_wood` was not noted although its goal appeared: walk the wood way (--wood 1) and find out.
+ 2. The bride has never been fought honestly from the door to the knell with the story on (bride_states sets her health and the mirrors itself): your bot's run is the first.
+ 3. BRIDE's balance3d rows chapel_bats_n / _s: eight bats and one soldier were moved out of hot spots after she measured; run the two rows again. The label 「3+3+2」 of the gate is 3+3+2+1 now. For 29 to 30 s at the gate add [560,1880] and [740,1884] to G_CORPSES; only if the fight feels short to your bot.
+
+LEFT FOR ROUND 4 (do not do it now)
+ UI: icons `stone_block`, `wood_block`, `lantern` in src/v2/ui/icons.js. SERA-KIT: red is too hard for a beginner against the bride (15.8 falls, 53 % ever send her): first try drain and lash 10 % lower on red only; the usual player at normal falls 0.4 times (asked 0.5 to 1).
