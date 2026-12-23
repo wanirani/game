@@ -168,9 +168,10 @@ export class Notices {
     if (c) { const go = this.gate.offer(c, match.tick | 0); if (go) this._say(go, match); }
     switch (ev.type) {
       case 'passDone': this._chain(match); break;
-      case 'goal': this._yieldGoal();   // falls through
+      case 'goal': this._yieldGoal(ev);   // falls through
       case 'possession': case 'kickoff': if (this.st.chain.n < (PR.chainShow ?? 3)) this._chainOff(); break;
       case 'shotCharged': if (ev.stage === 'start') this._chargeTip(ev, match); break;
+      case 'shotThrough': this._yieldAt(ev); break;
       case 'shot': this._practiceShot(ev, match); break;
       case 'matchEnd': this._stash(); break;
       default: break;
@@ -181,6 +182,7 @@ export class Notices {
     if (n.side === 'result') { this._result(n, match); return; }
     const slot = n.tier <= 2 ? 0 : n.tier === 4 ? 3 : n.side === 'theirs' ? 2 : n.side === 'hit' ? -1 : 1;
     if (slot < 0) { this.hud._combo(n.vars ? n.vars.n : 3); return; }        // 연타는 맞은 쪽 옆 (기존 그림)
+    if (n.icon === 'steal' && n.delay > 12) return;      // 늦은 '공을 뺏었다!' 는 내지 않는다 (큰 글자 뒤에서 기다리는 사이 공이 다시 넘어가면 거꾸로 읽힌다)
     if (n.delay > 0) { n.dueAt = (match.tick | 0) + n.delay; this.pending[slot] = n; return; }
     this._show(slot, n, match);
   }
@@ -229,10 +231,31 @@ export class Notices {
   }
 
   /** 골이 났다: 떠 있던 수비 결과 글자는 '골!!' 밑으로 작게 물러나고, 축하 장면이 시작되면 끝난다 */
-  _yieldGoal() {
+  _yieldGoal(ev) {
+    // 먹힌 팀의 칭찬 팝업(튀어나온 공을 다시 넣기 전의 '슈퍼세이브!' 등)은 곧바로 사라지기 시작한다. '골!!' 옆에 남으면 막은 것처럼 읽힌다
+    const lost = this.st && 1 - ev.team === this.st.mine ? 1 : 2;
+    this.pending[lost] = null;
+    this._fadePop(lost);
     if (!this.sp || !(this.life[5] > 0)) return;
     this.sp.box.classList.add('nt-under');
     this.life[5] = Math.min(this.life[5], this._now() + 40);
+  }
+
+  /** 떠 있는 칭찬 팝업을 지금부터 12틱에 걸쳐 거둔다 (popFrame 의 흐려지는 구간, 마지막 4분의 1만 남긴다) */
+  _fadePop(slot) {
+    const now = this._now(), P = this.pops[slot];
+    if (P && this.life[slot] > now + 12) { P.len = 48; P.t0 = now - 36; this.life[slot] = now + 12; }
+  }
+
+  /** 슛이 몸을 뚫은 자리의 글자('뚫었다!')를 앞서 뜬 '퍼펙트!' 가 덮고 있으면 팝업이 비켜 준다 */
+  _yieldAt(ev) {
+    const s = this.hud._toScreen ? this.hud._toScreen(ev.x, ev.y, ev.z) : null;
+    if (!s || !s.on) return;
+    for (let i = 1; i <= 2; i++) {
+      if (!(this.life[i] > 0)) continue;
+      const r = this.pops[i].box.getBoundingClientRect(), m = r.height * 1.1;
+      if (s.x > r.left - m && s.x < r.right + m && s.y > r.top - m && s.y < r.bottom + m) this._fadePop(i);
+    }
   }
 
   _popup(slot, n, match) {
@@ -245,7 +268,7 @@ export class Notices {
     const best = slot === 1 && !!n.best && n.kmh > 0 && this.st.bestKmh >= (PR.bestFrom ?? 60);
     const sub = n.kmh > 0 ? t('banner.speed', { v: n.kmh }) + (best ? '  ' + t('banner.best') : '') : '';
     // hud.popup 을 거친다 (feelprobe 가 그 함수를 감싸 기록한다)
-    this.hud.popup(t(n.key, n.vars), { side: slot === 2 ? 'theirs' : 'mine', cls: n.cls, sub, best, color: n.color, ticks: n.ticks, x: fx });
+    this.hud.popup(t(n.key, n.vars), { side: slot === 2 ? 'theirs' : 'mine', cls: n.cls, sub, best, color: n.color, ticks: n.ticks, x: fx, who: s && s.on ? s : null });
     // 짧은 스팅어 (F-17 · F-32): 내 편의 A 칭찬에만
     const au = this.ctx.audio;
     if (au && slot === 1 && n.cls !== 'B' && typeof au.stinger === 'function') {
@@ -254,7 +277,7 @@ export class Notices {
     }
   }
 
-  /** 칭찬 팝업 한 개 (hud.popup 이 부른다). opts = { side 'mine'|'theirs', cls, sub, best, color, ticks, x 0…1 } */
+  /** 칭찬 팝업 한 개 (hud.popup 이 부른다). opts = { side 'mine'|'theirs', cls, sub, best, color, ticks, x 0…1, who {x, y} 그 선수의 화면 자리 } */
   popup(text, opts = {}) {
     if (!this.root || !text) return;
     const slot = opts.side === 'theirs' ? 2 : 1;
@@ -272,6 +295,7 @@ export class Notices {
     if (opts.color) P.box.style.setProperty('--nt-c', opts.color); else P.box.style.removeProperty('--nt-c');
     P.box.style.display = '';
     setVar(P.box, '--nt-x', (this._clearX(P.box, slot, x, H) * 100).toFixed(1) + '%');
+    this._clearY(P.box, opts.who, H);
     P.t0 = this._now(); P.len = opts.ticks || 48; P.step = -1;
     this._animPop(P, slot, P.t0);
     this.life[slot] = P.t0 + P.len;
@@ -290,6 +314,16 @@ export class Notices {
       if (slot === 2) for (const b of Object.values(I.buttons)) if (b.r > 0 && hit(b, b.r)) hi = Math.min(hi, b.x - b.r - hw);
     }
     return Math.min(Math.max(x * W, lo), Math.max(hi, lo)) / W;
+  }
+
+  /** 팝업의 세로 자리: 그 선수를 덮게 되면 머리 위 게이지보다 높이 올린다. 찬 순간의 몸짓과 공, 곁에 뜨는 글자('뻥!' · '뚫었다!')가 가려지지 않게.
+   *  카메라가 공을 따라가면 찬 선수는 화면 높이의 0.2 남짓 밀려 오므로, 지금 겹치지 않아도 그만큼 가까우면 올린다 */
+  _clearY(box, who, H) {
+    box.style.top = '';
+    if (!who || !(H > 0)) return;
+    const hh = box.offsetHeight / 2, cx = box.offsetLeft, cy = box.offsetTop;
+    if (Math.abs(who.x - cx) > box.offsetWidth / 2 + H * 0.34 || Math.abs(who.y - cy) > hh + H * 0.22) return;
+    box.style.top = Math.round(Math.max(H * 0.16 + hh, who.y - H * 0.16 - hh)) + 'px';
   }
 
   _alertShow(text, icon, color, ticks) {
