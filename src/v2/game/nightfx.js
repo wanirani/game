@@ -30,14 +30,14 @@ const RUSTY = E({ sprite: SPR.CORE, add: 1, n: 6, shape: 0, spread: 1, speed: [7
 const RAGS = E({ sprite: SPR.FLAKE, add: 0, n: 7, shape: 0, spread: 0.9, speed: [40, 130], drag: 1.6, grav: 90, life: [0.7, 1.3], size: [6, 12], spin: [-5, 5], c0: [0.78, 0.75, 0.68, 0.9], c1: [0.6, 0.57, 0.52, 0], fadeIn: 0.02, floor: 1, min: 2 });
 const SUN = [1.0, 0.8, 0.5], MOON = [0.42, 0.56, 1.0], EMBER = [1.15, 0.42, 0.12];
 const MOTH = [1.1, 0.95, 0.7, 0.9];
-const WARD = [0.75, 1.05, 1.5, 0.75], SHEEN = [1.1, 1.3, 1.7, 0.6], YEAR = [1.2, 0.68, 0.24, 0.5], RIPPLE = [0.8, 1.05, 1.5, 0.7], ROSE = [1.5, 0.2, 0.3, 0.75], AMBER = [1.6, 0.95, 0.35, 0.8], PRINT = [0.95, 0.12, 0.16, 0.7];
+const WARD = [0.55, 0.85, 1.2, 0.5], SHEEN = [1.1, 1.3, 1.7, 0.6], YEAR = [1.2, 0.68, 0.24, 0.5], RIPPLE = [0.8, 1.05, 1.5, 0.7], ROSE = [1.5, 0.2, 0.3, 0.75], AMBER = [1.6, 0.95, 0.35, 0.8], PRINT = [0.95, 0.12, 0.16, 0.7];
 const LIGHT_R = [1, 0.16, 0.22], LIGHT_A = [1, 0.62, 0.26], LIGHT_S = [0.7, 0.85, 1];
 const C = new Float64Array(5), P = new Float64Array(12), H3 = new Float64Array(3), UV = { u0: 0, v0: 0, u1: 1, v1: 1 }, SHAPE = [[0, 30], [0.2, 27], [0.38, 20], [0.52, 12], [0.68, 17], [0.79, 13], [0.84, 6], [0.9, 11], [0.97, 9], [1, 1]];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => 1 - (1 - t) * (1 - t);
 
 export class NightFx {
   constructor(sc) {
-    this.sc = sc; this.hush = 1.001; const n = NIGHT.n; this.p = new Float32Array((n + 1) * 3); this.fresh = false; this.on = false; this.b = null; this.atk = null; this.ph = null; this.T = new Float64Array(12); this.beams = []; this.stands = []; this.row = null; this.k4 = new Float32Array(8); this.acc = new Float32Array(6); this.seen = new Map(); this.who = []; this.meets = []; this.mv = null; this.mute = 0; this.tem = null; this.Y = { x: 0, y: 0, z: 0, T: 3, t: 0, a: 0, w: -1, u: 0, k: 0, sun: true, row: null }; this.lx = 0; this.lz = 0;
+    this.sc = sc; this.wardT = new Float64Array([-9]); this.hush = 1.001; const n = NIGHT.n; this.p = new Float32Array((n + 1) * 3); this.fresh = false; this.on = false; this.b = null; this.atk = null; this.ph = null; this.T = new Float64Array(12); this.beams = []; this.stands = []; this.row = null; this.k4 = new Float32Array(8); this.acc = new Float32Array(6); this.seen = new Map(); this.who = []; this.meets = []; this.mv = null; this.mute = 0; this.tem = null; this.Y = { x: 0, y: 0, z: 0, T: 3, t: 0, a: 0, w: -1, u: 0, k: 0, sun: true, row: null }; this.lx = 0; this.lz = 0;
     // T: [0] whip shown 0..1  [1] crack streak  [2] time of the phase  [3] thorns round him  [4] tie  [5] old shadow 0..1  [6..8] where the beams end x y z  [9] beams' flare  [10] stand clock  [11] knock clock
   }
   _s(n, p, v = 1, k = 1) { try { if (feel.has(n)) feel.play(n, p, v, k); } catch { /* no audio */ } }
@@ -61,8 +61,7 @@ export class NightFx {
   // ───────── the rules' events ─────────
   /** MEND2: a blow on her that takes nothing while her mirrors keep her young: a cold glass ring on her, and every mirror that is still dark lights up at once - the eye goes to where the answer is */
   warded(x, y, z) {
-    const fx = this.sc.fx, L = this.sc.sim.lits; if (!fx || !this.on) return; const q = fx.quads;
-    for (let j = 0; j < this.beams.length; j++) { const m = L[this.beams[j]]; if (m.lit) continue; const my = (m._gy ?? 0) + 96; q.billboard(K.GLOW, m.x, my, m.z - 16, 74, 0.5, WARD, 0.8, 1.15, 0.03); q.billboard(K.RING, m.x, my, m.z - 18, 66, 0.55, RIPPLE, 0.55, 1.1, 0.02); q.ground(K.GLOW, m.x, (m._gy ?? 0) + 1, m.z - 40, 120, 80, 0, 0.5, WARD, 1, 1, 0, 0, 1, 0, 0, 0.03); }
+    const fx = this.sc.fx, L = this.sc.sim.lits; if (!fx || !this.on) return; const q = fx.quads, W = this.wardT, t = this.sc.sim.time; if (t - W[0] > 0.55 || t < W[0]) { W[0] = t; for (let j = 0; j < this.beams.length; j++) { const m = L[this.beams[j]]; if (m.lit) continue; const my = (m._gy ?? 0) + 96; q.billboard(K.GLOW, m.x, my, m.z - 16, 78, 0.5, WARD, 0.8, 1.1, 0.05); q.billboard(K.RING, m.x, my, m.z - 18, 58, 0.55, RIPPLE, 0.5, 1.1, 0.03); q.ground(K.GLOW, m.x, (m._gy ?? 0) + 1, m.z - 40, 100, 62, 0, 0.5, WARD, 1, 1, 0, 0, 1, 0, 0, 0.05); } }
     fx.particles.emit(SILVER, x, y - 30, z, 0, 1, 0, 0.5, y - 80);
   }
   event(name, a, b) {

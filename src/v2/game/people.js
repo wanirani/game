@@ -5,7 +5,7 @@
 //   - one prompt at a time (the nearest person or spot in reach) and only while no awake enemy is close: people never get in the way of a fight
 //   - solid people are collision boxes of the world (area.js adds them), so the rules' own collision keeps the hero and the enemies out
 // The scene raises the events (talk / interact); until the story lane is plugged in, each person has one neutral line (LINES).
-import { seatOf } from '../char3d/seats.js';
+import { seatOf, floorOf } from '../char3d/seats.js';
 import { sisterTint, personBody } from '../char3d/standins.js';
 import { blanket } from '../char3d/held.js';
 import { dyeOf } from '../char3d/dyes.js';
@@ -52,7 +52,8 @@ export class People {
       const f = Array.isArray(d.face) ? d.face : [0, -1], l = Math.sqrt(f[0] * f[0] + f[1] * f[1]) || 1, gy = groundAt(W, d.x, d.z, d.y != null ? d.y + 40 : Infinity);
       const pose = POSE[d.pose] ? d.pose : 'idle'; let clip = 'idle'; if (pose === 'table') seatOf(a3, 'bowl'); const st = STAND[d.id] ?? STAND[d.model]; clip = pose === 'idle' && a3.asset.clips[st] ? st : a3.asset.clips[POSE[pose]] ? POSE[pose] : 'idle';
       // MEND 2: a row's `nap: { bench, front, back, chin, wakes }` (world px; bench = the top of the seat, front = where it ends before her, back = how far she sits back on it): asleep on it under a wool blanket (seats.js nap, held.js blanket)
-      const nap = d.nap ? { clip: seatOf(a3, 'nap', d.nap), wake: d.nap.wakes ? seatOf(a3, 'wake', d.nap) : null, flag: d.nap.wakes ?? '', cloth: null } : null; if (nap !== null) { clip = nap.clip; const u = 1 / a3.scale, N = d.nap; nap.cloth = sc.cr ? blanket(sc.cr, a3, clip, { bench: N.bench * u, front: N.front * u, chin: (N.chin ?? 49) * u, wide: 1.06, long: N.long ?? 1.04, side: N.side ?? 0.04 }) : null; }
+      const nap = d.nap ? { clip: seatOf(a3, 'nap', d.nap), wake: d.nap.wakes ? seatOf(a3, 'wake', d.nap) : null, flag: d.nap.wakes ?? '', cloth: null } : null; if (nap !== null) { clip = nap.clip; const u = 1 / a3.scale, N = d.nap; nap.cloth = sc.cr ? blanket(sc.cr, a3, clip, { bench: N.bench * u, front: N.front * u, chin: (N.chin ?? 49) * u, wide: 1.16, long: N.long ?? 0.94, side: N.side ?? 0.04 }) : null; }
+      const way = d.way ?? (pose === 'cower' ? 'cower' : null); if (way !== null) clip = floorOf(a3, way);   // MEND 2: on the ground, each by the bones of this body (seats.js FLOOR): `way` = cower | hurt | tend
       a3.dx = f[0] / l; a3.dz = f[1] / l; a3.anim.play(clip, { fade: 0, restart: true }); a3.anim.update(pose === 'kneel' || pose === 'cower' ? 5 : Math.random() * 3);
       a3.tintK = body === 'sera' ? null : Array.isArray(d.tint) ? d.tint : sisterTint(d.id);   // (PIECE 2: Sera's white cloth is held back by itself, cast.js CLOTH: the grey over her whole body took the blue and the warm light of the room with it)   // (CAST-A: the seven sisters each in cloth of their own; also clears what a pooled body kept)
       a3.opt.dye = dyeOf(d.id, body);   // (the villagers' wool in a colour of its own; also clears what a pooled body kept)

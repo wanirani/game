@@ -51,3 +51,25 @@ export function seatOf(a3, kind, where = null) {
   if (a3.anim.clips !== C && a3.anim.clips[name] === undefined) a3.anim.clips[name] = C[name];
   return name;
 }
+
+/**
+ * MEND 2: on the ground, each by the bones of this body: k = this body against the hunter, up = its thigh, sh = its shin, fy = the ankle over the sole
+ *   cower   a woman on both knees: the thighs upright, so that her skirt falls straight to the ground (one knee up held it out like a board), the hands clasped at her breast, a look up now and then
+ *   hurt    a man who has sat down on the stones: one leg out, one knee up, a hand behind him on the ground, the other arm held out to her who binds it
+ *   tend    she on one knee before him, both hands at his arm
+ */
+const FLOOR = {
+  cower: ({ up, sh, k }) => { const h = up + 0.075, F = { root: h, FL: [0.1, 0.085, -sh + 0.05], FR: [-0.1, 0.085, -sh + 0.02], kneeL: [0.1, -0.35, 1], kneeR: [-0.1, -0.35, 1], toeL: -6, toeR: -6, L: [0.055, h + 0.36 * k, 0.21], R: [-0.045, h + 0.33 * k, 0.225], aimL: [[-0.45, 0.86, 0.1], [-0.6, -0.1, -0.75]], aimR: [[0.45, 0.86, 0.12], [0.6, -0.1, -0.75]], poleL: [0.8, -0.9, -0.1], poleR: [-0.8, -0.9, -0.1], spine: [9, 0, 0], spine2: [9, 0, 0], neck: [8, 0, 0], head: [12, 0, 3] }; return { dur: 6.4, keys: [{ t: 0, ...F }, { t: 1.5, ...F, spine2: [11, 0, 0], head: [14, 3, 4] }, { t: 2.7, ...F, spine2: [5, 0, 0], neck: [-2, 0, 0], head: [-8, -5, 2] }, { t: 4.4, ...F, spine2: [6, 0, 0], neck: [-2, 0, 0], head: [-6, 6, 1] }, { t: 5.5, ...F, head: [10, 0, 3] }, { t: 6.4, ...F }] }; },
+  hurt: ({ up, sh, fy, k }) => { const h = 0.12, F = { root: h, FL: [0.2, 0.075, up + sh - 0.06], FR: [-0.15, fy, 0.42 * k], kneeL: [0.35, 1, 0.2], kneeR: [-0.2, 1, 0.5], toeL: 18, toeR: 10, L: [0.13, h + 0.36 * k, 0.33], R: [-0.36, 0.055, -0.3], aimL: [[-0.55, 0.05, 0.85], [-0.2, 0.95, 0.1]], aimR: [[-0.4, -0.12, -0.9], [0, -1, 0]], poleL: [0.9, -0.8, -0.1], poleR: [-0.6, 0.1, -1], spine: [-15, 4, 0], spine2: [-3, 4, 0], neck: [10, 0, 0], head: [10, 0, -4] }; return { dur: 5.8, keys: [{ t: 0, ...F }, { t: 1.3, ...F, spine2: [-1, 4, 0], head: [16, 4, -5] }, { t: 2.8, ...F, spine2: [-5, 4, 0], head: [2, -3, -2] }, { t: 4.3, ...F, spine2: [-2, 4, 0], head: [5, 3, -3] }, { t: 5.8, ...F }] }; },
+  tend: ({ up, sh, fy, k }) => { const h = up + 0.075, F = { root: h, FL: [0.13, fy, up * 0.95], FR: [-0.12, 0.1, -sh + 0.06], kneeL: [0.12, 0.6, 1], kneeR: [-0.12, -0.35, 1], toeL: 6, toeR: -4, L: [0.06, h + 0.09 * k, 0.52 * k], R: [-0.13, h + 0.05 * k, 0.5 * k], aimL: [[-0.75, -0.1, 0.65], [-0.15, -0.97, 0]], aimR: [[0.35, 0.05, 0.93], [0.25, 0.95, 0]], poleL: [0.9, -0.8, 0], poleR: [-0.9, -0.8, 0], spine: [17, 0, 0], spine2: [10, 0, 0], neck: [6, 0, 0], head: [10, 0, 0] }; return { dur: 5.2, keys: [{ t: 0, ...F }, { t: 1, ...F, L: [0.03, h + 0.1 * k, 0.5 * k], head: [13, 0, 0] }, { t: 1.8, ...F, L: [0.09, h + 0.1 * k, 0.52 * k], head: [12, 2, 0] }, { t: 3, ...F, head: [-4, 0, 0], neck: [2, 0, 0] }, { t: 4.2, ...F, L: [0.05, h + 0.09 * k, 0.52 * k], head: [8, 0, 0] }, { t: 5.2, ...F }] }; },
+};
+/** the motion `way` of the body a3 on the ground -> its name in that body's table */
+export function floorOf(a3, way) {
+  const C = a3.asset.clips, name = 'floor_' + way; if (C[name] === undefined) {
+    const rig = a3.rig, P = new CPose(); P.clear(); applyPose(rig, P); const hip = at(rig, 'uplegL'), knee = at(rig, 'legL'), foot = at(rig, 'footL'), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const F = FLOOR[way]({ up: d(hip, knee), sh: d(knee, foot), fy: foot[1], k: (rig.maxY - rig.minY) / 1.8 });
+    const c = pose2clip(rig, name, { dur: F.dur, loop: true, keys: F.keys.map((q) => ({ ...q, root: [0, (q.root - hip[1]) / rig.restHipY, 0] })) }); c.sit = true; C[name] = c; P.clear(); applyPose(rig, P);
+  }
+  if (a3.anim.clips !== C && a3.anim.clips[name] === undefined) a3.anim.clips[name] = C[name];
+  return name;
+}

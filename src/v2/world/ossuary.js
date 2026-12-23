@@ -34,7 +34,7 @@ export function ossuary(era = 'now', flags = {}) {
     { t: 'wall', x: X1, z, w: 100, d, h: HW, mat: 'facade', kit: { style: 'rubble', lower: 'fieldstone', cell: 70, faces: 'L', cornice: true, loculi: { every: 230 }, buttress: butt.map((u) => ({ side: 'L', u: d - u, ...B })), hang: SCN('L', sc, d) } });
   // MEND2: the hall is a crypt cut into the rock: over the side walls the beginnings of its vault rise from corbels and are lost in the dark (two plains of soil lay on the wall
   // tops: "a ditch in a field"). Drawn only; it bends inwards far above the cameras (at x 380 it would stand 660 high) and is black long before.
-  const vault = (chunk, z, d, ribs, rib = 34) => add(chunk, { t: 'deco', mesh: 'vault', x: X0, y: HW - 1, z, d, side: 1, ribs, rib }, { t: 'deco', mesh: 'vault', x: X1, y: HW - 1, z, d, side: -1, ribs, rib });
+  const vault = (chunk, z, d, ribs, rib = 34) => add(chunk, { t: 'deco', mesh: 'vault', x: X0 + 6, y: HW - 1, z, d, side: 1, ribs, rib }, { t: 'deco', mesh: 'vault', x: X1 - 6, y: HW - 1, z, d, side: -1, ribs, rib });
   vault('c1', -60, 1060, [170, 400, 700, 1000]); vault('c2', 1000, 1100, [1250, 1500, 1800]); vault('c3', 2100, 900, [2115, 2450, 2800]); vault('c4', 3000, 930, [3150, 3350, 3550, 3750], 60);
   add('c4', { t: 'deco', mesh: 'vault', end: true, x: X0 - 40, y: HW + 59, z: 3902, w: X1 - X0 + 80 });
   // WORLD-LOOK: the rock the hall is cut into, left and right of the open front (it was empty there: the clear colour beside the side walls)
@@ -107,7 +107,7 @@ export function ossuary(era = 'now', flags = {}) {
     const ST = (chunk, x, z, o = {}) => { const h = Math.min(o.h ?? 104, 104); add(chunk, { t: 'prop', mesh: 'coffinstack', code: true, x, z, solid: h * 0.64, solidZ: h * 0.36, solidH: h * 0.87, ...o, h }); },   // WORLD-3: no stack on the floor is taller than 104 (150-170 hid the hero behind it: the camera's ray to his head clears 100 + 0.49 x distance)
       BP = (chunk, x, z, h = 56, o = {}) => add(chunk, { t: o.deco ? 'deco' : 'prop', mesh: 'bonepile', code: true, x, z, h, ...(o.deco ? {} : { solid: h * 1.1, solidZ: h * 0.8, solidH: h * 0.7 }), ...o });
     // the corridor is walled up: three stacks across the walk + stacks on both banks
-    for (const [x, z, h, f] of [[450, 712, 110, 0], [600, 716, 110, 1], [750, 712, 110, 0], [525, 668, 96, 1], [675, 668, 96, 0]]) add('c1', { t: 'deco', mesh: 'coffinstack', code: true, x, z, h, flip: !!f });   // two low rows (WORLD-3: three stacks 150-170 high hid 73-80 cells right behind the wall, where a crossing at the corridor bell lands)
+    for (const [x, z, h, f] of [[450, 712, 78, 0], [600, 716, 78, 1], [750, 712, 78, 0], [525, 666, 60, 1], [675, 666, 60, 0]]) add('c1', { t: 'deco', mesh: 'coffinstack', code: true, x, z, h, flip: !!f });   // two low rows (MEND2: 78 and 60, were 110 and 96: the hero behind them showed only his head. WORLD-3: three stacks 150-170 high hid 73-80 cells right behind the wall, where a crossing at the corridor bell lands)
     add('c1', { t: 'blocker', x: 380, z: 640, w: 440, d: 130, h: 800 });
     for (const [x, z, f, hh] of [[230, 520, 0], [260, 700, 1], [215, 850, 0, 100], [960, 500, 1], [950, 670, 0], [970, 830, 1, 100]]) add('c1', { t: 'deco', mesh: 'coffinstack', code: true, x, y: 62, z, h: hh ?? 140, flip: !!f });   // the last one on each bank is low and stands back from the bank's end (it hid the hero in the next room)
     BP('c1', 170, 240); BP('c1', 1020, 250, 50); BP('c1', 440, 590, 44); BP('c1', 760, 830, 44, { deco: true });

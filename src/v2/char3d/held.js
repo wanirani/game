@@ -16,7 +16,7 @@ export function skinned(a3) {
  * -> { pos (n*3), nu, nv }: the sheet at rest
  */
 export function drape(pts, where) {
-  const C = 0.02, NX = 80, NY = 90, NZ = 80, X0 = -0.8, Z0 = -0.6, E = 0.014, top = where.chin + 0.03;
+  const C = 0.02, NX = 80, NY = 90, NZ = 80, X0 = -0.8, Z0 = -0.6, E = 0.021, top = where.chin + 0.03;
   const D = new Float32Array(NX * NY).fill(-9), H = new Float32Array(NX * NZ).fill(-9), SL = new Float32Array(NY * NZ).fill(-9), SR = new Float32Array(NY * NZ).fill(9);
   for (const A of pts) for (let i = 0; i < A.length; i += 3) {   // three shadows of the body: from before, from above, from the sides, each a cell wider than the points
     const x = A[i], y = A[i + 1], z = A[i + 2]; if (y > top) continue; const a = Math.floor((x - X0) / C), b = Math.floor(y / C), c = Math.floor((z - Z0) / C); if (a < 1 || a > NX - 2 || b < 0 || b > NY - 2 || c < 1 || c > NZ - 2) continue;
@@ -59,7 +59,7 @@ function sheetModel(S, bitmap, thick = 0.009) {
 /** a brown-red wool blanket, two ochre bands near either end, a stitched hem: the weave is in the picture, 256 px for a metre */
 function woolPicture() {
   const c = document.createElement('canvas'), S = 256; c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S), d = im.data; let r = 9; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  const G0 = [122, 58, 44], OC = [176, 132, 74], DK = [70, 42, 38], soft = new Float32Array(S * S); for (let i = 0; i < S * S; i++) soft[i] = rnd();
+  const G0 = [98, 53, 46], OC = [150, 116, 72], DK = [58, 38, 38], soft = new Float32Array(S * S); for (let i = 0; i < S * S; i++) soft[i] = rnd();
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const q = Math.min(y, S - 1 - y), e = Math.min(x, y, S - 1 - x, S - 1 - y), C = (q > 26 && q < 33) || (q > 44 && q < 51) ? OC : q > 34 && q < 43 ? DK : G0, hem = e < 6 ? (e === 5 ? 0.55 : 0.84) : 1, big = 0.94 + 0.12 * soft[(y >> 4) * S + (x >> 4)], k = hem * big * (0.86 + 0.2 * soft[y * S + x] + ((x + (y >> 1)) & 3) * 0.035), i = (y * S + x) * 4; for (let b = 0; b < 3; b++) d[i + b] = Math.min(255, C[b] * k); d[i + 3] = 255; }
   g.putImageData(im, 0, 0); return c;
 }

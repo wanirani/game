@@ -22,7 +22,7 @@ const candle = (G, cx, y, cz, ch, r = 2.6, lit = true) => {
 };
 
 // ───────────── MEND2: coffins and bones of the ossuary ─────────────
-const CWOOD = [[0.98, 0.9, 0.86], [0.72, 0.7, 0.72], [0.86, 0.74, 0.64], [1.12, 1.02, 0.94], [0.62, 0.56, 0.55]], BONES = [[0.86, 0.8, 0.66], [0.74, 0.68, 0.56], [0.95, 0.89, 0.75]];
+const CWOOD = [[0.66, 0.76, 0.96], [0.5, 0.56, 0.7], [0.74, 0.74, 0.8], [0.8, 0.92, 1.16], [0.46, 0.46, 0.54]], BONES = [[0.7, 0.62, 0.48], [0.56, 0.5, 0.4], [0.8, 0.73, 0.58]];
 const TBR = TRIM.timber, tuv = (a, l) => [TBR[0] + Math.max(0, Math.min(1, a)) * (TBR[2] - TBR[0]), TBR[3] - Math.max(0, Math.min(1, l)) * (TBR[3] - TBR[1])];   // boards: a = across (4 boards), l = along the grain
 /** One coffin: O = the middle of its bottom, U = towards the foot, V = across, N = up (unit vectors: it may lie, lean or stand). o.s scale, o.deco 0 cross | 1 iron bands | 2 plain, o.open: the lid is pushed aside */
 function coffin6(G, O, U, V, N, o = {}) {
@@ -61,7 +61,7 @@ function coffin6(G, O, U, V, N, o = {}) {
   band(Q, U2, V2, r1, t0, r1, t1, 1.12, 0.5, 0.56); band(Q, U2, V2, r1, t1, r3, t2, 1, 0.52, 0.7, 1.1);
   if (seen(N)) {
     const g = (q) => Q(q[0], q[1], t2), uq = (q) => tuv(0.5 + q[1] / (56 * s), 0.5 + q[0] / (128 * s));
-    for (const f of [[0, 1, 2, 5], [5, 2, 3, 4]]) G.quad4('timber', ...f.map((i) => g(r3[i])), N, { keep, tint: T, k: 1.06, vary: 0.25, uv: f.map((i) => uq(r3[i])) });
+    for (const f of [[0, 1, 2, 5], [5, 2, 3, 4]]) G.quad4('timber', ...f.map((i) => g(r3[i])), N, { keep, tint: T, k: 1.16, vary: 0.3, uv: f.map((i) => uq(r3[i])) });
     /** a thin batten on the lid */
     const slab = (mat, u0, u1, v0, v1, w, q) => { const w0 = t2 - 0.4 * s, w1 = t2 + w; G.quad4(mat, Q(u0, v0, w1), Q(u1, v0, w1), Q(u1, v1, w1), Q(u0, v1, w1), N, { keep, vary: 0.1, ...q });
       for (const [a, b, n] of [[[u0, v0], [u1, v0], [0, -1]], [[u1, v1], [u0, v1], [0, 1]], [[u0, v1], [u0, v0], [-1, 0]], [[u1, v0], [u1, v1], [1, 0]]]) { const nn = nv(U2, V2, n[0], n[1], 0); if (seen(nn)) G.quad4(mat, Q(a[0], a[1], w0), Q(b[0], b[1], w0), Q(b[0], b[1], w1), Q(a[0], a[1], w1), nn, { keep, vary: 0, ...q, k: 0.6 }); } };
@@ -72,16 +72,16 @@ function coffin6(G, O, U, V, N, o = {}) {
 /** A thigh bone from a to b: a thin shaft with two knuckles */
 function longbone(G, a, b, r, tint) {
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, e = d.map((v) => v / l), at = (t) => [a[0] + e[0] * t, a[1] + e[1] * t, a[2] + e[2] * t], q = { tint, vary: 0.15 }, sl = Math.hypot(e[0], e[2]) || 1, sx = -e[2] / sl * r * 0.95, sz = e[0] / sl * r * 0.95;
-  G.tube('white', at(r * 1.6), at(l - r * 1.6), r, r * 0.92, 5, q);
-  for (const [t, m] of [[0, 1], [l, -1]]) for (const k of [-1, 1]) { const p = at(t + m * r), c = [p[0] + sx * k, p[1], p[2] + sz * k], f = at(t - m * r * 0.9); G.tube('white', at(t + m * r * 2.6), c, r * 0.7, r * 1.35, 4, q); G.tube('white', c, [f[0] + sx * k * 1.2, f[1], f[2] + sz * k * 1.2], r * 1.35, 0, 4, q); }
+  G.tube('white', at(r * 1.2), at(l - r * 1.2), r, r * 0.92, 4, q);
+  for (const [t, m] of [[0, 1], [l, -1]]) for (const k of [-1, 1]) { const p = at(t + m * r), f = at(t - m * r * 1.1), g = at(t + m * r * 2.8); G.tube('white', [g[0], g[1], g[2]], [p[0] + sx * k, p[1], p[2] + sz * k], r * 0.8, r * 1.3, 3, q); G.tube('white', [p[0] + sx * k, p[1], p[2] + sz * k], [f[0] + sx * k * 1.2, f[1], f[2] + sz * k * 1.2], r * 1.3, 0, 3, q); }
 }
 /** A skull: C = its middle, R = half its height, yaw (0 = it looks at the camera, -z), pitch (> 0 looks down), roll */
 function skull(G, C, R, yaw, pitch, roll, tint) {
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
   const rot = (a, b, c) => { const x1 = a * cr - b * sr, y1 = a * sr + b * cr, y2 = y1 * cp + c * sp, z2 = -y1 * sp + c * cp; return [x1 * cy + z2 * sy, y2, -x1 * sy + z2 * cy]; }, P = (a, b, c) => { const q = rot(a, b, c); return [C[0] + q[0] * R, C[1] + q[1] * R, C[2] + q[2] * R]; };   // local: x right, y up, -z = the face
-  const T = { tint, vary: 0.12, keep: true }, D = { tint: [0.075, 0.06, 0.055], vary: 0, keep: true }, seen = (n) => n[2] < 0.62 && n[1] > -0.75, K = 8, rings = [[0.36, 0.02], [0.74, 0.26], [0.84, 0.56], [0.7, 0.86], [0.4, 1.06], [0, 1.14]];
+  const T = { tint, vary: 0.12, keep: true }, D = { tint: [0.075, 0.06, 0.055], vary: 0, keep: true }, seen = (n) => n[2] < 0.62 && n[1] > -0.75, K = 7, rings = [[0.5, 0.02], [0.8, 0.34], [0.78, 0.72], [0.48, 1.03], [0, 1.14]];
   // the dome: wider behind the temples than at the brow
-  const pt = (i, k) => { const a = i * 2 * Math.PI / K + Math.PI / 8, [r, h] = rings[k], c = Math.cos(a), e = Math.sin(a), bk = e > 0 ? 1.16 : 0.86; return [c * r * (e > 0.2 ? 0.98 : 0.86), h - 0.18, e * r * bk + 0.1]; };
+  const pt = (i, k) => { const a = i * 2 * Math.PI / K + Math.PI / 14, [r, h] = rings[k], c = Math.cos(a), e = Math.sin(a), bk = e > 0 ? 1.16 : 0.86; return [c * r * (e > 0.2 ? 0.98 : 0.86), h - 0.18, e * r * bk + 0.1]; };
   for (let i = 0; i < K; i++) for (let k = 0; k + 1 < rings.length; k++) {
     const q = [pt(i + 1, k), pt(i, k), pt(i, k + 1), pt(i + 1, k + 1)], ns = q.map((p) => { const l = Math.hypot(p[0], p[1] - 0.4, p[2] - 0.1) || 1; return rot(p[0] / l, (p[1] - 0.4) / l, (p[2] - 0.1) / l); }), m = [0, 1, 2].map((w) => ns.reduce((a, n) => a + n[w], 0) / 4); if (!seen(m)) continue;
     if (k === rings.length - 2) G.tri('white', P(...q[0]), P(...q[1]), P(...q[2]), m, { ...T, ns: ns.slice(0, 3) }); else G.quad4('white', ...q.map((p) => P(...p)), m, { ...T, ns });
@@ -245,26 +245,27 @@ Object.assign(PROPS, {
     }
     shadow(G, x, y, z, 74 * s, 42 * s, 0.6);
   },
-  /** MEND2: a heap of bones: a low dark mound, skulls and long bones lying on it and in front of it, a rib cage half sunk in. o.h (about 2.6 h wide, 1.7 h deep) */
+  /** MEND2: a heap of bones: a low dark mound all but hidden under long bones, skulls on and before it, in the larger ones a rib cage half sunk in. o.h (about 2.6 h wide, 1.7 h deep) */
   bonepile(G, x, y, z, o = {}) {
-    const h = o.h ?? 46, r = (o.w ?? h * 2.5) / 2, sd = x * 0.31 + z * 0.17, q = Math.max(0.86, Math.min(1.12, h / 50)), dz = 0.62, up = (px, pz) => { const t = Math.min(1, Math.hypot((px - x) / r, (pz - z) / (r * dz))); return y + h * 0.56 * (1 - t * t); };
-    const R = (i, k) => r * k * (0.86 + 0.26 * hash(i % 11 + sd, 3)), pt = (i, k, f) => { const a = i * 2 * Math.PI / 11; return [x + Math.cos(a) * R(i, k), y + h * f, z + Math.sin(a) * R(i, k) * dz]; };
-    for (let i = 0; i < 11; i++) for (const [k0, f0, k1, f1] of [[1, 0, 0.62, 0.34], [0.62, 0.34, 0.26, 0.52]]) { const a = (i + 0.5) * 2 * Math.PI / 11; G.quad4('soil', pt(i + 1, k0, f0), pt(i, k0, f0), pt(i, k1, f1), pt(i + 1, k1, f1), [Math.cos(a) * 0.6, 0.76, Math.sin(a) * 0.5], { k: 0.62, vary: 0.4, tile: 160, tint: [1, 0.95, 0.92] }); }
-    { const c = []; for (let i = 0; i < 11; i++) c.push(pt(i, 0.26, 0.52)); G.poly('soil', c, [0, 1, 0], { k: 0.62, tile: 160 }); }
-    const big = h >= 48;
-    if (big) {   // a rib cage: six bows out of the earth and the spine they hang on
-      const cx = x + r * 0.3 * (hash(sd, 1) > 0.5 ? 1 : -1), cz = z - r * 0.12, cy = up(cx, cz) - 3, T = { tint: BONES[1], vary: 0.2, keep: true };
-      for (let i = 0; i < 5; i++) { const u = (i - 2) * 5.4 * q, w = (13 - Math.abs(i - 1.6) * 1.5) * q, hh = (17 - Math.abs(i - 1.4) * 2) * q; for (let k = 0; k < 4; k++) { const a = Math.PI * (0.06 + 0.88 * k / 4), b = Math.PI * (0.06 + 0.88 * (k + 1) / 4); G.tube('white', [cx + u + Math.cos(a) * 2, cy + Math.sin(a) * hh, cz - Math.cos(a) * w], [cx + u + Math.cos(b) * 2, cy + Math.sin(b) * hh, cz - Math.cos(b) * w], 1.15 * q, 1.15 * q, 3, T); } }
-      G.tube('white', [cx - 15 * q, cy + 15 * q, cz], [cx + 13 * q, cy + 16.4 * q, cz], 2 * q, 1.7 * q, 5, T);
+    const h = o.h ?? 46, r = (o.w ?? h * 2.4) / 2, sd = x * 0.31 + z * 0.17, q = Math.max(0.9, Math.min(1.1, h / 50)), dz = 0.64, N = 13, up = (px, pz) => { const t = Math.min(1, Math.hypot((px - x) / r, (pz - z) / (r * dz))); return y + h * 0.7 * (1 - t * t); };
+    const R = (i, k) => r * k * (0.8 + 0.42 * hash(i % N + sd, 3)), pt = (i, k, f) => { const a = i * 2 * Math.PI / N; return [x + Math.cos(a) * R(i, k), y + h * f, z + Math.sin(a) * R(i, k) * dz]; }, ST = { vary: 0.5, tile: 130, tint: [1.12, 1.04, 0.94] };
+    for (let i = 0; i < N; i++) for (const [k0, f0, k1, f1, kk] of [[0.86, 0, 0.62, 0.42, 0.78], [0.62, 0.42, 0.26, 0.66, 0.95]]) { const a = (i + 0.5) * 2 * Math.PI / N; if (Math.sin(a) > 0.6) continue; G.quad4('soil', pt(i + 1, k0, f0), pt(i, k0, f0), pt(i, k1, f1), pt(i + 1, k1, f1), [Math.cos(a) * 0.6, 0.76, Math.sin(a) * 0.5], { ...ST, k: kk }); }
+    { const c = []; for (let i = 0; i < N; i++) c.push(pt(i, 0.26, 0.66)); G.poly('soil', c, [0, 1, 0], { ...ST, k: 1 }); }
+    const big = h >= 48, deep = (py) => 0.62 + 0.42 * Math.min(1, (py - y) / (h * 0.62)), dim = (c, py) => { const f = deep(py); return [c[0] * f, c[1] * f * (0.94 + 0.06 * f), c[2] * f * (0.86 + 0.14 * f)]; };
+    const nb = big ? 17 : 12;
+    for (let i = 0; i < nb; i++) {   // thigh and arm bones, lying as they fell: most of them on the side one sees, some over the edge of the heap
+      const a = -Math.PI * (0.02 + 0.96 * ((i * 0.618 + 0.1) % 1)), rr = r * (0.2 + 0.66 * Math.sqrt((i + 0.5) / nb)), bx = x + Math.cos(a) * rr, bz = z + Math.sin(a) * rr * dz, d = a + 1.57 + (hash(i + 4, sd) - 0.5) * 2.4, l = (11 + 7 * hash(i, 7 + sd)) * q, ex = Math.cos(d) * l, ez = Math.sin(d) * l * 0.75, b0 = up(bx - ex, bz - ez) + 2, b1 = up(bx + ex, bz + ez) + 2.4 + 4 * hash(i, 2);
+      longbone(G, [bx - ex, b0, bz - ez], [bx + ex, b1, bz + ez], (1.7 + 0.5 * hash(i, 5)) * q, dim(BONES[i % 3], (b0 + b1) / 2));
     }
-    const nb = big ? 9 : 6;
-    for (let i = 0; i < nb; i++) {   // thigh and arm bones, lying as they fell: most of them on the side one sees
-      const a = -Math.PI * (0.04 + 0.92 * ((i + 0.5) / nb)) + (hash(i, sd) - 0.5) * 0.4, rr = r * (0.42 + 0.46 * hash(sd, i)), bx = x + Math.cos(a) * rr, bz = z + Math.sin(a) * rr * dz, d = hash(i + 4, sd) * Math.PI, l = (13 + 7 * hash(i, 7 + sd)) * q, ex = Math.cos(d) * l, ez = Math.sin(d) * l * 0.7;
-      longbone(G, [bx - ex, up(bx - ex, bz - ez) + 2.4, bz - ez], [bx + ex, up(bx + ex, bz + ez) + 2.8 + 3 * hash(i, 2), bz + ez], 1.75 * q, BONES[i % 3]);
+    const side = hash(sd, 1) > 0.5 ? 1 : -1;
+    if (big) {   // a rib cage: four bows and the breast bone they meet in
+      const cx = x + r * 0.36 * side, cz = z - r * 0.02, cy = up(cx, cz) - 4, T = { tint: BONES[1], vary: 0.2 };
+      for (let i = 0; i < 4; i++) { const u = (i - 1.5) * 6 * q, w = (13 - Math.abs(i - 1.4) * 1.5) * q, hh = (17 - Math.abs(i - 1.2) * 2) * q; for (let k = 0; k < 4; k++) { const a = Math.PI * (0.06 + 0.88 * k / 4), b = Math.PI * (0.06 + 0.88 * (k + 1) / 4); G.tube('white', [cx + u + Math.cos(a) * 2, cy + Math.sin(a) * hh, cz - Math.cos(a) * w], [cx + u + Math.cos(b) * 2, cy + Math.sin(b) * hh, cz - Math.cos(b) * w], 1.3 * q, 1.3 * q, 3, T); } }
+      G.tube('white', [cx - 13 * q, cy + 15 * q, cz], [cx + 12 * q, cy + 16.4 * q, cz], 2 * q, 1.7 * q, 4, T);
     }
-    const S = big ? [[-0.06, -0.06, 1.12, 0.1], [-0.42, -0.22, 1, 0.5], [0.34, -0.42, 1.02, -0.45], [-0.16, -0.6, 0.94, 0.9], [0.68, -0.3, 0.9, -0.9], [-0.76, -0.16, 0.86, 0.15]] : [[0.04, -0.05, 1.06, -0.2], [-0.46, -0.36, 0.98, 0.5], [0.44, -0.44, 0.94, -0.6], [-0.05, -0.68, 0.86, 0.3]];
-    S.forEach(([u, w, k, yaw], i) => { const px = x + u * r, pz = z + w * r * dz, R1 = 8.6 * k * q; skull(G, [px, up(px, pz) + R1 * 0.72, pz], R1, yaw + (hash(i, sd) - 0.5) * 0.9, (hash(sd, i + 3) - 0.35) * 0.5, (hash(i + 9, sd) - 0.5) * 0.9, BONES[(i + 1) % 3]); });
-    shadow(G, x, y, z, r * 1.1, r * 0.72, 0.5);
+    const S = big ? [[-0.1, 0.02, 1.14], [-0.42, -0.2, 1.02], [0.12, -0.36, 1.06], [-0.2, -0.62, 0.96], [0.46, -0.5, 1], [-0.72, -0.3, 0.9], [0.76, -0.12, 0.88]] : [[0.04, 0, 1.08], [-0.36, -0.26, 1], [0.4, -0.3, 0.98], [-0.04, -0.58, 0.92], [0.7, -0.24, 0.86]];
+    S.forEach(([u, w, k], i) => { const px = x + u * side * r, pz = z + w * r * dz, R1 = 9 * k * q, py = up(px, pz) + R1 * 0.7; skull(G, [px, py, pz], R1, (hash(i, sd) - 0.5) * 2.2, (hash(sd, i + 3) - 0.45) * 0.9, (hash(i + 9, sd) - 0.5) * 1.5, dim(BONES[(i + 1) % 3], py)); });
+    shadow(G, x, y, z, r * 1.12, r * 0.74, 0.55);
   },
   skullwall(G, x, y, z, o = {}) { PROPS.niche(G, x, y, z, { ...o, w: o.w ?? (o.h ?? 160) * 1.4 }); },
   candelabrum(G, x, y, z, o = {}) {

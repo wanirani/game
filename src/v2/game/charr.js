@@ -56,7 +56,7 @@ void main() {
   vec4 t = texture2D(uTex, vUV);
   if (uDyA.w > 0.0) {   // DYE: what is grey - neither skin nor leather nor white linen - takes the colour, its folds stay
     float lo = min(t.r, min(t.g, t.b)), wool = (1.0 - smoothstep(0.26, 0.5, (max(t.r, max(t.g, t.b)) - lo) / max(lo, 0.05))) * (1.0 - smoothstep(0.62, 0.76, lo)) * smoothstep(0.08, 0.2, lo);
-    vec3 dy = mix(uDyB.rgb, uDyA.rgb, smoothstep(uDyA.w - 0.02, uDyA.w + 0.02, vHt) * (uDyB.w > 0.0 ? 1.0 - step(uDyB.w, vHt) : 1.0)); wool *= uDyB.w < 0.0 ? smoothstep(-0.02, 0.02, vHt + uDyB.w) * (1.0 - step(1.36, vHt)) : 1.0 - step(uDyB.w - 0.12, vHt) * step(vHt, uDyB.w);   // (never the face: its pale places are grey too)
+    vec3 dy = mix(uDyB.rgb, uDyA.rgb, smoothstep(uDyA.w - 0.02, uDyA.w + 0.02, vHt) * (uDyB.w > 0.0 ? 1.0 - step(uDyB.w, vHt) : 1.0)); wool *= uDyB.w < 0.0 ? smoothstep(-0.02, 0.02, vHt + uDyB.w) * (1.0 - step(1.41, vHt)) : 1.0 - step(uDyB.w - 0.055, vHt) * step(vHt, uDyB.w);   // (never the face: its pale places are grey too)
     t.rgb = mix(t.rgb, dy * (dot(t.rgb, vec3(0.34)) * 2.1), wool);
   }
   float edge = 0.0;

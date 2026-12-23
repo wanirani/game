@@ -89,7 +89,7 @@ Object.assign(PROPS, {
         for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) G.quad4(mat, P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), [0, 0, -1], { keep: true, k: k0, vary: 0.4, ua: [1, 0, 0], va: [0, 1, 0], mul: [m3(F[j]), m3(F[j]), m3(F[j + 1]), m3(F[j + 1])], fogs: [F[j], F[j], F[j + 1], F[j + 1]] });
         return;
       }
-      const n = Math.max(1, Math.round(o.d / 105)), arc = (a, r) => [x + sg * (R - Math.cos(a) * r), y + Math.sin(a) * r * 0.94], P = (i, j) => { const q = arc(A[j], R + (j ? (hash(i * 2.9 + z, j * 7.3 + x) - 0.4) * 24 : 0)); return [q[0], q[1], z + o.d * i / n + (j && i && i < n ? (hash(i + z, j) - 0.5) * 30 : 0)]; };
+      const n = Math.max(1, Math.round(o.d / 105)), arc = (a, r) => [x + sg * (R - Math.cos(a) * r), y + Math.sin(a) * r * 0.94], P = (i, j) => { const q = arc(A[j], R + (j ? (hash((z + o.d * i / n) * 0.29, j * 7.3 + x) - 0.4) * 24 : 0)); return [q[0], q[1], z + o.d * i / n + (j && i && i < n ? (hash(i + z, j) - 0.5) * 30 : 0)]; };
       for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) { const am = (A[j] + A[j + 1]) / 2, a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1), f = 1 + 0.16 * (hash(i + 3, j + z) - 0.5);
         G.quad4(mat, a, b, c, d, [sg * Math.cos(am), -Math.sin(am), 0], { keep: true, k: k0 * f, vary: 0.4, ua: [0, 0, 1], va: [0, 1, 0], mul: [m3(F[j]), m3(F[j]), m3(F[j + 1]), m3(F[j + 1])], fogs: [F[j], F[j], F[j + 1], F[j + 1]] }); }
       const rw = (o.rib ?? 34) / 2, rd = o.ribD ?? 20, rm = o.ribMat ?? 'trimstone', rk = (o.ribK ?? 1) * k0 * 1.5;

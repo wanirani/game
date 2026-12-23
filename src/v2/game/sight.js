@@ -63,7 +63,7 @@ export class Sight {
         (p === 0 ? this.head : p === 1 ? this.chest : p === 2 ? this.hips : this.legs)[b] = n ? c / n : 0;
       }
     }
-    let n = 0, c = 0, s = 0; const nearer = wa * 0.55;
+    let n = 0, c = 0, s = 0; const nearer = (B ? Math.min(wa, wb) : wa) * 0.8;
     for (let y = y0; y < ys; y++) for (let x = 0; x < W; x++) { const o = y * W + x, d = D[o]; if (K[o] === 1) { if (d < fl) fl = d; continue; } if (y >= yb) continue; if (d < nearer) c++; if (near > 61 && d < near + 9) s++; }
     n = (yb - y0) * W; this.clut = c / n; this.cut = s / n; this.far = far; this.floor = fl; this.looks++; this.ms += performance.now() - t0;
   }

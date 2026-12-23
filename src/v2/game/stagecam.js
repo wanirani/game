@@ -535,7 +535,7 @@ export class StageCam {
     G.look([c.px, c.py, c.pz, c.fx, c.fy, c.fz], this.F, this.Vw, this.Vh, this.boxTop, S, L, this.near); return { S: [f(G.head[0]), f(G.chest[0]), f(G.hips[0]), f(G.legs[0])], L: L ? [f(G.head[1]), f(G.chest[1]), f(G.hips[1]), f(G.legs[1])] : null, clut: f(G.clut), near: Math.round(this.near) };
   }
   _covered(T, S, L, near) {
-    const G = this.sight; G.look(T, this.F, this.Vw, this.Vh, this.boxTop, S, L, near); let p = Math.max(0, G.clut - 0.05) * 240;
+    const G = this.sight; G.look(T, this.F, this.Vw, this.Vh, this.boxTop, S, L, near); let p = Math.max(0, G.clut - 0.08) * 220;
     for (let b = 0; b < (L ? 2 : 1); b++) p += (b ? 0.75 : 1) * (Math.max(0, G.head[b] - 0.04) * 700 + Math.max(0, G.chest[b] - 0.06) * 330 + Math.max(0, G.hips[b] - 0.12) * 170 + Math.max(0, G.legs[b] - 0.3) * 50);
     return p;
   }

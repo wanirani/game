@@ -560,7 +560,7 @@ export function createCanvasHud(game, opts = {}) {
       if (live) s.project(mid(e._px, e.x, A), mid(e._py, e.y, A) + (e.h ?? 80) + 26, mid(e._pz, e.z, A), P); else s.project(n.x, n.y + (e !== null ? 0 : n.t * 70), n.z, P); if (P.w <= 1) continue;
       const nk = clamp(880 / P.w, 0.6, 1.5);
       if (e !== null) {   // MEND2: beside his bar, on the side away from the hero, rising and going outward: neither the bar nor a face lies under it; the number before it stands a line higher
-        if (n.color !== 'word') { if (live) { n.x = e.x; n.y = e.y + (e.h ?? 80) + 26; n.z = e.z; } const q = 1 - (1 - n.t / dur) * (1 - n.t / dur), nx = P.x + n.side * (26 * nk + slot.w * nk * 0.42 + 16 * nk * q); let ny = P.y - slot.h * nk * 0.1 - 26 * nk * q; if (n.up) ny -= slot.h * nk * 0.52; drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), n.up ? nk * 0.86 : nk, n.t, dur, i); }
+        if (n.color !== 'word') { if (live) { n.x = e.x; n.y = e.y + (e.h ?? 80) + 26; n.z = e.z; } const q = 1 - (1 - n.t / dur) * (1 - n.t / dur), nx = P.x + n.side * (26 * nk + slot.w * nk * 0.42 + 16 * nk * q); let ny = P.y - slot.h * nk * 0.42 - 24 * nk * q; if (n.up) ny -= slot.h * nk * 0.5; drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), n.up ? nk * 0.86 : nk, n.t, dur, i); }
         else { const nx = P.x, ny = P.y - slot.h * nk * 0.75; drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), nk, n.t, dur, 3); }
         continue;
       }
