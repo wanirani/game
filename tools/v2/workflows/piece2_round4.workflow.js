@@ -1,9 +1,9 @@
-// 3D 2장 「장미 수녀원」 4차 — 연출 · 화면 · 세라의 조작 (이 차례 뒤에 소유자 앱 1)
+// 3D 2장 「장미 수녀원」 4차 — 연출 · 화면 · 세라의 조작 · 오늘 밤의 방 (이 차례 뒤에 소유자 앱 1)
 export const meta = {
   name: 'piece2-round4',
-  description: '3D 2장 「장미 수녀원」 4차: 연출 · 화면 · 세라의 조작 → 독립 검수',
+  description: '3D 2장 「장미 수녀원」 4차: 연출 · 화면 · 세라의 조작 · 오늘 밤의 방 → 독립 검수',
   phases: [
-    { title: 'Build', detail: 'STAGE ‖ UI ‖ SERA-KIT' },
+    { title: 'Build', detail: 'STAGE ‖ UI ‖ SERA-KIT ‖ ROOMS' },
     { title: 'Verify', detail: '독립 검수 4: 직접 해 보고, 그림을 보고, 작은 것은 고치고, 나쁜 것 열 가지를 적는다' },
   ],
 }
@@ -12,7 +12,7 @@ const brief = (id) => 'Read these three files whole before anything else - toget
 const cut = (r) => r == null ? 'null' : String(r).slice(0, 6000)
 
 phase('Build')
-const LANES = [['stage', 'STAGE'], ['ui', 'UI'], ['sera_kit', 'SERA-KIT']]
+const LANES = [['stage', 'STAGE'], ['ui', 'UI'], ['sera_kit', 'SERA-KIT'], ['rooms', 'ROOMS']]
 const NAMES = LANES.map((l) => l[1])
 const R = await parallel(LANES.map(([id, name]) => () => agent(brief(id), { label: name, phase: 'Build', effort: 'high' })))
 

@@ -6,7 +6,8 @@ SIDE BY SIDE, each with its own files:
 - STAGE (120 minutes): src/v2/game/ (all of it; index.js only few lines), src/v2/data/ except the map rows of p2_tables.js; small placements in src/v2/world/ that VERIFY3 or a film asks for (never an id, a layout or an enemy's place). Tools stage_check, chapter4_beats, chapter4_states. Document: ENGINE_API.md 14, 15.
 - UI (100): src/v2/ui/, src/v2/title/, assets/v2/portraits/title/, tools/v2/title_scenes.mjs, title_*, screens_check.mjs, and in src/v2/data/p2_tables.js ONLY the map rows, letters and goals. Document: UI_API.md section 11.
 - SERA-KIT (100): src/v2/play/ (new heroes.js; moves.js, sim.js, motion.js, tune.js, enemies.js for the list of VERIFY3), src/v2/char3d/, assets/v2/char3d/ (Sera's body and staff only), tools play_*, balance3d*, body3d_*, animlib_*. Document: PLAY_API.md, ANIM_LIBRARY.md.
-Nobody owns: src/v2/fx/, feel/, env/. An exact edit there goes into your report.
+- ROOMS (90): src/v2/env/, assets/v2/env/, and in src/v2/world/ the LOOK of tonight's convent, the inn and the hill (colours, cloths, stains, lights, flat things). STAGE and ROOMS both touch world files: read the file again right before each edit, small exact edits, never a whole file; whoever changes boxes (nobody should) says so in the log at once. Documents: ENV_KIT.md, AREA_FORMAT.md 17.
+Nobody owns: src/v2/fx/, feel/. An exact edit there goes into your report. (Exception: STAGE may turn the beams and the knell down while people speak, one call: game/nightfx.js and the calls into fx/presets.js.)
 
 HANDED OVER WITHIN THE ROUND
  STAGE and UI meet at three places: the ending card of r2 (STAGE gives `TEXT.endings.r2`, end id and the two rows; UI draws), the caller's bust (state.caller / callLv exist since round 1), the map after `anchor_now` (the flag exists). Both test by jumping there with a save of tools/v2/fixtures/saves_p2/; nobody waits.

@@ -1,5 +1,6 @@
 YOUR LANE: DRESS - the house gets its things: the case, the long table with its bowls, the mirror frames, the wedding under dust; and a mirror that shows the other night. Time box 110 minutes. Log: logs/dress.md.
 READ: sheet 4, 10.1, 10.4 (Mirrors), 10.8, batch 3 in docs/v2/piece2/gen_requests.json; ENV_KIT.md 13, 26, 27; VERIFY4's table of the eye; src/v2/env/baked.js (the first pack: how generated models come in with one atlas), src/v2/game/mirrors.js, crossing.js `_build`; the pictures of all places from CONVENT-A and B.
+BEFORE YOU: the lane ROOMS gave tonight's rooms their own colours and lighter floors in round 4 (rooms.txt, logs/rooms.md): read what it left, go on from there, undo nothing of it.
 IN THIS ORDER
  1. VERIFY4's lines for you and the owner's words about places.
  2. THE SECOND PACK, if batch 3 came: orient, reduce, one atlas 1024, a second list beside the first pack; each thing looked at in the kit before it is set. Without it: the same eight things from the kit's own shapes, better made than today's.

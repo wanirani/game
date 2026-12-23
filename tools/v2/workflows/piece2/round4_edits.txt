@@ -4,6 +4,8 @@ ALREADY REPAIRED by the main session between the rounds (do not repeat, build on
  a. The iron door of the mirror room opened straight into the room and covered him at the prop (1697) and in the bride's last talk (still 085: a brown post over his whole body). It now lies flat against the wall (env/props8.js irondoor, `deg`).
  b. Both long tables were as high as his belt (52 units = 0.90 m). They are 43 (0.74 m); boxes and steam went with them.
  c. Sera at the inn sat under the table. She has a seat (`seat: 7` in the actor row, people.js) and a motion of her own (clips2.js GUEST): upright, both hands round her bowl, looks into it and up at him.
+ d. The bride's lit glass showed a blonde woman, the dark one a black-haired one: two people. Her true age has silver hair now (tools/v2/convent_art.py silver(), assets/v2/portraits/mirror_faces.webp).
+ e. The beams of her mirrors begin in the glass and run down to the middle of the floor (game/nightfx.js `beamAir`); the first one is already plain to see.
 
 STAGE
  S0. THE BRIDE'S LAST TALK IS THE WORST PICTURE OF THE CHAPTER, and it is its heart (stills 085 of VERIFY-3 and of the main session's run after the door was repaired: /tmp/claude-0/s/713172189151/scratchpad/r3/bride/shots/085_bride.png). She kneels cut off at the left edge with her face to the floor, he stands in the middle with both arms still up from the ring, floor and bodies are blown out to plain yellow. Wanted: both in the frame, her face (the old one) readable and about a third of the picture, he from the knees up with his arms down and his head to her, the four beams and the ground light at about 0.4 while anybody speaks (they may swell again when she goes), Camilla's voice from the high window: one picture up to her there.
@@ -19,7 +21,6 @@ STAGE
  S7. `ev4_grille` completes while the fight in the sick room is still on: only when the room is quiet.
  S8. Still to make: `bell_post`, `flame_waited`, `anchor_answer`, `anchor_widen`. Eye points: AREA_FORMAT.md 17.3 and MAGIC's report (candles and rose window about 2 s from 6500,1090 to the altar 6550 · the beams' middle 10620,960 · the age ring 1.4 s · hundred years 3 s `sc.night.years(x, y, z, 3)` · hedge 2.5 to 3 s at 620,330 · stopped table: release 1.2 s, then 2 s of supper sound · `bell.widen` ring 3 s).
  S9. The moods `warm` (Agnes), `brave` (Sera), `old` (Elsebeth) are drawn, few pages use them. Where a line asks for it, use them.
- S10. The seven silver cups on the floor seem to float: a small shadow under each (env/props10.js suppertable draws one while the table falls; check it after the load, too).
 
 UI
  U1. Icons `stone_block`, `wood_block`, `lantern` (three owed errors of story_check --piece 2 --strict).
@@ -35,4 +36,6 @@ SERA-KIT
  K3. The hem of the habits opens to a stiff bell in a full stride; the shoe's sole shows when she kneels; the youngest's brow band is ragged near by. (gown.js; only if your list leaves time.)
  K4. Sera's seat at the inn is new (see c): look at it once from the side; hands on the bowl, not in it.
 
-KEPT FOR ROUND 5 (DRESS; do not start on it): the chapel's floor and pews nearly black until the candles burn · one blue-grey wall with even bands in all of tonight's rooms · the sick room's lintel hides him · the name stone reads as dashes · chapel roses are bare sticks · linen does not swing · Rosehill's low mist is not visible · the corridor's glass does not turn to plain silver · a big wall in the foreground at the graveyard's side gate · the hill's bank reads as a straight box.
+ROOMS has its own list in rooms.txt.
+
+KEPT FOR ROUND 5 (DRESS; do not start on it): linen does not swing · the corridor's glass does not turn to plain silver · what ROOMS leaves.
