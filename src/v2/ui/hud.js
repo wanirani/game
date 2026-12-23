@@ -163,7 +163,7 @@ export function createCanvasHud(game, opts = {}) {
   const GRD = { x: 10 };
   function onGround(p, t, k = 1) {
     const pad = GRD.x = Math.round(px(9)), w = t.w + pad + px(30), h = t.h, c = ctxOf(p, w, h);
-    let g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(5,6,16,0)'); g.addColorStop(pad / w, `rgba(5,6,16,${0.6 * k})`); g.addColorStop(clamp((t.w + pad * 0.6) / w, 0.3, 0.9), `rgba(5,6,16,${0.52 * k})`); g.addColorStop(1, 'rgba(5,6,16,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    let g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(5,6,16,0)'); g.addColorStop(pad / w, `rgba(5,6,16,${0.7 * k})`); g.addColorStop(clamp((t.w + pad * 0.6) / w, 0.3, 0.9), `rgba(5,6,16,${0.62 * k})`); g.addColorStop(1, 'rgba(5,6,16,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
     c.globalCompositeOperation = 'destination-in'; g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.24, 'rgba(0,0,0,1)'); g.addColorStop(0.76, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over';
     c.drawImage(t.c, pad, 0, t.w, t.h); return p;
   }

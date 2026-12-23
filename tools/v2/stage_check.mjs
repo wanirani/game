@@ -51,7 +51,7 @@ function install(cfg) {
   P.choose = () => { const sc = S0(), g0 = sc.hud.metrics().dialog.cards, r = g0?.rects?.[0] ?? g0?.cards?.[0] ?? null; if (r) { sc.hud.tapDialog?.(r.x + 5, r.y + 5); } window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })); g.tick(1 / 60); g.tick(1 / 60); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); g.tick(1 / 60); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })); g.tick(1 / 60); g.tick(1 / 60); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); };
   P.measure = () => {
     const sc = S0(), gl = sc.glr.gl, Wv = g.viewW, Hv = g.viewH, sim = sc.sim, h = sim.hero, H = sc.host, L = H.seen.filter((q) => q[0] === 'line').pop() ?? ['', '', ''], d = H.dir?.d, box = sc.hud.metrics().dialog?.box ?? null, who = d?.who ?? P.who?.() ?? '';
-    const c = sc.cam, o = { who: who || L[1], name: L[1], text: String(L[2]).replace(/\n/g, ' '), kind: H.dir ? (H.dir.free ? H.dir.kind : 'play') : 'old', shot: !!H.shot, thought: /^\(/.test(L[2]), box: box ? +(box.y / Hv).toFixed(2) : 0, dist: 0, eye: [c.px, c.py, c.pz].map(Math.round), fwd: [c.fx, c.fy, c.fz].map((q) => +q.toFixed(2)) };
+    const c = sc.cam, o = { who: who || L[1], name: L[1], text: String(L[2]).replace(/\n/g, ' '), kind: H.dir ? (H.dir.mode === 'film' ? 'film' : H.dir.free ? H.dir.kind : 'play') : 'old', shot: !!H.shot, thought: /^\(/.test(L[2]), box: box ? +(box.y / Hv).toFixed(2) : 0, dist: 0, eye: [c.px, c.py, c.pz].map(Math.round), fwd: [c.fx, c.fy, c.fz].map((q) => +q.toFixed(2)) };
     const NM = { 카엘: 'kael' }, p = (who === 'kael' || L[1] === '카엘') ? { a3: sc.heroA, x: h.x, y: h.y, z: h.z } : sc.people.list.find((q) => q.on && (q.id === who || (!who && q.name === L[1]))) ?? (() => { const e = sim.enemies.find((q) => q.def?.boss && q._a3 && !q.dead); return e && /여왕/.test(L[1]) ? { a3: e._a3, x: e.x, y: e.y, z: e.z } : null; })();
     if (p) {
       const hgt = p.a3.height, w = p.a3.rig.boneWorld('head'), hy = p.y + (w ? w[13] * p.a3.scale + 7 : hgt * 0.9), pf = sc.project(p.x, p.y, p.z, {}), pt = sc.project(p.x, p.y + hgt, p.z, {}), ph = sc.project(p.x, hy, p.z, {});
@@ -81,7 +81,7 @@ const S = {   // scene -> [the save, what is pressed]
   coffins: [() => before('ev_oss_coffins'), () => P('trig', 'oss.coffins')], lamp: [() => before('ev_oss_lamp'), () => P('trig', 'oss.lamp')], riddle: [() => before('ev_oss_riddle'), async () => (await P('beside', 'oss_riddle')) || P('use')],
   queen: [() => before('ev_boss_intro'), () => P('putY', 600, 3150, 0)], sent: [() => before('ev_boss_sent'), () => P('emit', 'boss.phase', { phase: 'sent' })],
   asleep: [() => after('ev_boss_sent'), async () => { await P('ring', 'bell_arena'); for (let i = 0; i < 60; i++) { const s = await run(60); if (s === 'idle') break; } await P('putY', 600, 3760, 0); return P('use'); }],
-  keepers: [() => before('ev_keepers'), async () => ''], ending: [() => after('ev_keepers'), () => P('ring', null)],
+  keepers: [() => { const o = JSON.parse(after('ev_elise_wake')), q = o.story; delete q.flags.keepers_promised; q.done = q.done.filter((x) => x !== 'ev_keepers'); q.objective = 'to_lotte'; delete q.seen['keepers.found']; delete q.seen['keepers.promise']; return JSON.stringify(o); }, async () => ''], ending: [() => after('ev_keepers'), () => P('ring', null)],
 };
 let page = null, errors = [], DEV = '';
 const P = (n, ...a) => page.evaluate(([n, a]) => window.__st[n](...a), [n, a]);

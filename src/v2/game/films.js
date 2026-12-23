@@ -58,7 +58,7 @@ export const FILMS = {
     const q = d.boss(); if (!q) return null; const y0 = q.y, still = pin(q), G = [
       [2.2, [548, 116, 2952], [566, 108, 3060], [604, 92, 3560], [604, 96, 3560], { on: () => { q.alpha = 0; }, per: () => { q.alpha = 0; still(); } }],
       [2.5, [q.x - 74, 30, q.z - 236], [q.x - 58, 46, q.z - 218], [q.x, 34, q.z], [q.x, 124, q.z], { on: () => { snd(d, 'queen.sweep'); d.host.api.fx('queen.aura', { x: q.x, y: 10, z: q.z, dx: 0, dz: -1, pow: 1 }); }, per: (s, u) => { still(); const k = 1 - (1 - u) * (1 - u); q.alpha = Math.min(1, 0.15 + k * 1.1); q.y = y0 - 172 * (1 - k); } }],
-      [3, [q.x + 62, 158, q.z - 224], [q.x + 40, 166, q.z - 152], [q.x + 6, 156, q.z], [q.x + 4, 164, q.z], { on: () => { q.alpha = 1; q.y = y0; snd(d, 'queen.scream'); const T = d.host.STORY.TEXT?.boss?.banshee_queen; d.name(T?.name ?? q.def.name, T?.sub ?? '', 3.4); }, per: still }]];
+      [3, [q.x + 62, 158, q.z - 224], [q.x + 40, 166, q.z - 152], [q.x + 6, 150, q.z], [q.x + 4, 147, q.z], { on: () => { q.alpha = 1; q.y = y0; snd(d, 'queen.scream'); const T = d.host.STORY.TEXT?.boss?.banshee_queen; d.name(T?.name ?? q.def.name, T?.sub ?? '', 3.4); }, per: still }]];
     G.fin = () => { q.alpha = 1; q.y = y0; }; return G;
   },
   // she has torn through the bell into the other night (chapter.js; the two pictures before this one are the director's: stagecam.js `tear`)
@@ -100,6 +100,6 @@ export const FILMS = {
     [2.4, [1664, 94, 6], [1680, 89, 84], [1706, 82, 300], [1706, 80, 300]],
   ],
   'two_keepers:2.6': () => [
-    [2.6, [4192, 236, 1120], [4168, 352, 860], [4200, 172, 1440], [4180, 190, 1440]],
+    [2.6, [4204, 226, 1150], [4186, 258, 1074], [4200, 172, 1440], [4190, 178, 1440]],
   ],
 };
