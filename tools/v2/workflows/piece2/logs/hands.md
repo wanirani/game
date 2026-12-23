@@ -17,3 +17,4 @@
 - 19:06 Sera's staff is as thick as a wrist: her fingers were inside it. A second grip (HAND.staff, weapon grip thick: 1): four fingers half round it, thumb along it; seen in idle, strike, run from five sides
 - 19:11 11 talks of chapter 2 in the game (53 pages, no page error)
 - 19:15 five node checks again green with the staff grip (53, 302, 82, all aims, all ok); 'before' pictures of 8 talks taken from the old tree
+- 19:19 Sera in the running game with the new grip: cast, strike, run at 26 moments, staff in the hand in all; talk gesture sera_wall as moving frames 1/30 s apart: opens and closes without a jump; owner picture begun

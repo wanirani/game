@@ -6,7 +6,7 @@
    * procedural (periodic noise, wrapped cell noise) - organic cobbles, setts, worn muddy cobbles, rubble wall, thatch
    * derived from the game's own painted v1 tiles (assets/tex/*.webp, already seamless): bones, bark, wet cellar stone, planks, grave soil
    * generated squares (tools/v2/world_src/tex/<name>.webp, 1024 px; docs/v2/ENV_KIT.md 16): made to tile (make_tile) and graded to the night palette
-     (to_night). Today: k_ashlar k_plaster k_slate k_flag k_rubble k_thatch. --proc k_rubble gives the procedural version back. --out <dir> writes elsewhere.
+     (to_night). Today: k_ashlar k_plaster k_slate k_flag k_rubble k_thatch k_block. --proc k_rubble gives the procedural version back. --out <dir> writes elsewhere.
  The default run rewrites every texture it owns; the files in assets/v2/env/ are byte for byte what it writes.
 """
 import sys, os, argparse
@@ -228,20 +228,21 @@ def seam_ratio(a):
     return (np.abs(a[:, 0] - a[:, -1]).mean() / max(1e-6, np.abs(a[:, 1:] - a[:, :-1]).mean()), np.abs(a[0] - a[-1]).mean() / max(1e-6, np.abs(a[1:] - a[:-1]).mean()))
 
 
-def make_tile(path, n=N):
+def make_tile(path, n=N, cross=1.35):
     """a generated / painted square -> a tiling one, WITHOUT ghosting structured patterns (courses, slates, slabs):
        1. flatten the slow brightness drift (a tile with a bright corner shows its repeat at once)
        2. per axis: if the square already nearly tiles (seam ratio <= 1.35: the generator was asked for a tileable picture) only the small step across
           the seam is spread over a band (offset correction: no second copy is mixed in, so no double edges);
-          else the edge band is cross-faded with the half-offset copy along a noisy line, then the same correction."""
+          else the edge band is cross-faded with the half-offset copy along a noisy line, then the same correction.
+       cross = that limit: a picture that does tile but has its joint ON the edge (k_block: 2.08) must not be cross-faded (it got half joints of its own copy)."""
     a = np.array(Image.open(path).convert('RGB').resize((n, n), Image.LANCZOS)).astype(np.float32)
     low = np.array(Image.fromarray(a.astype(np.uint8)).filter(ImageFilter.GaussianBlur(n / 5))).astype(np.float32)
     a = a - low + low.mean((0, 1), keepdims=True)
     rx, ry = seam_ratio(a)
     yy, xx = np.mgrid[0:n, 0:n] / n; nz = (fbm(beta=2.0, seed=5) - 0.5) * 0.08
-    if rx > 1.35:
+    if rx > cross:
         b = np.roll(a, n // 2, 1); w = sm(0.03, 0.16, np.minimum(xx, 1 - xx) + nz)[:, :, None]; a = a * w + b * (1 - w)
-    if ry > 1.35:
+    if ry > cross:
         b = np.roll(a, n // 2, 0); w = sm(0.03, 0.16, np.minimum(yy, 1 - yy) + nz.T)[:, :, None]; a = a * w + b * (1 - w)
     m = n // 16; ramp = (1 - (np.arange(m) + 0.5) / m) ** 2 * 0.5   # 0.5 at the seam -> 0
     d = a[:, 0] - a[:, -1]; d = np.array(Image.fromarray(np.clip(d[:, None, :] + 128, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))).astype(np.float32)[:, 0, :] - 128   # the step, smoothed along the seam (keeps grain)
@@ -275,14 +276,15 @@ GEN = {
     'k_flag': dict(ref=(118, 116, 116), hue=0.75, contrast=1.0, sat=0.75),
     'k_rubble': dict(ref=(112, 108, 104), hue=0.7, contrast=0.95, sat=0.7),
     'k_thatch': dict(ref=(112, 98, 64), hue=0.7, contrast=1.0, sat=0.9),
+    'k_block': dict(ref=(98, 100, 100), hue=0.8, contrast=1.35, sat=0.9, calm=2.2, cross=9),     # STONE (12-23): the large squared blocks of steps, low walls, plinths, buttresses and copings - in place of v1's flat painted tile (assets/tex/tex_castle_stone)
 }
 # tried in game and NOT taken (the procedural / v1-derived texture is as good): k_cobble k_cobworn k_soil. Not tried (no area uses them yet): k_cellar k_planks k_cobble2 (its fan pattern does not repeat vertically).
 
 
 def tex_gen(name):
-    t, before, after = make_tile(os.path.join(SRC, name + '.webp'))
+    g = dict(GEN[name]); t, before, after = make_tile(os.path.join(SRC, name + '.webp'), cross=g.pop('cross', 1.35))
     print(f'  {name}: seam ratio x {before[0]:.2f} y {before[1]:.2f} -> {after[0]:.2f} {after[1]:.2f}')
-    return to_night(t, **GEN[name])
+    return to_night(t, **g)
 
 
 TEX = {'k_cobble': tex_cobble, 'k_cobble2': tex_cobble2, 'k_cobworn': tex_cobworn, 'k_rubble': tex_rubble, 'k_thatch': tex_thatch, 'k_soil': tex_soil,
@@ -308,7 +310,7 @@ if __name__ == '__main__':
     if A.out: OUT = A.out
     for k in [x for x in A.proc.split(',') if x]: TEX[k] = PROC[k]
     if A.src:
-        t = make_tile(A.src)[0]; ims[A.name] = save(A.name, to_night(t, **GEN[A.name]) if A.name in GEN else t)
+        t = make_tile(A.src)[0]; ims[A.name] = save(A.name, to_night(t, **{k: v for k, v in GEN[A.name].items() if k != 'cross'}) if A.name in GEN else t)
     else:
         for k, f in TEX.items():
             if A.only and k not in A.only.split(','): continue

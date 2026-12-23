@@ -21,8 +21,8 @@ export const KMATS = {
   // 벽
   ashlar: { tex: 'k_ashlar', tile: 250, tint: [0.84, 0.85, 0.97] },          // 다듬은 돌 쌓기
   rubble: { tex: 'brick', tile: 210, tint: [0.8, 0.76, 0.86] },              // 거친 돌 (B 의 facade)
-  stone: { tex: 'block', tile: 256, tint: [0.88, 0.88, 0.98] },              // 큰 돌 (단상·옹벽·계단)
-  trimstone: { tex: 'block', tile: 170, tint: [1.08, 1.05, 1.1] },           // 밝은 마감 돌 (모서리돌·띠·창틀·갓돌)
+  stone: { tex: 'k_block', tile: 256, tint: [0.88, 0.88, 0.98] },              // 큰 돌 (단상·옹벽·계단)
+  trimstone: { tex: 'k_block', tile: 170, tint: [1.08, 1.05, 1.1] },           // 밝은 마감 돌 (모서리돌·띠·창틀·갓돌)
   plaster: { tex: 'k_plaster', tile: 300, tint: [0.98, 0.9, 0.8] },          // 회벽
   slate: { tex: 'k_slate', tile: 190, tint: [0.78, 0.8, 0.98] },             // 지붕 돌기와
   // 바닥
@@ -69,7 +69,7 @@ export const KMATS = {
 // ───────────── WORLD-2: folding small materials (fewer draw calls per chunk - docs/v2/ENV_KIT.md 18) ─────────────
 /** average colour of each texture as the scenes load it (0..1; a TRIM piece by its name): keeps the look when a material is drawn with another texture */
 export const TEX_AVG = {
-  wood: [0.238, 0.22, 0.219], dirt: [0.278, 0.258, 0.24], flag: [0.498, 0.471, 0.418], block: [0.386, 0.394, 0.393], brick: [0.237, 0.25, 0.262],
+  wood: [0.238, 0.22, 0.219], dirt: [0.278, 0.258, 0.24], flag: [0.498, 0.471, 0.418], block: [0.386, 0.394, 0.393], k_block: [0.386, 0.394, 0.393], brick: [0.237, 0.25, 0.262],
   k_planks: [0.341, 0.282, 0.249], k_soil: [0.274, 0.24, 0.198], k_flag: [0.462, 0.455, 0.44], k_ashlar: [0.436, 0.438, 0.45], k_rubble: [0.442, 0.422, 0.395], k_cobworn: [0.307, 0.27, 0.225], k_slate: [0.3, 0.331, 0.395],
   timber: [0.329, 0.235, 0.162], k_sod: [0.38, 0.34, 0.23], k_lime: [0.75, 0.72, 0.66], k_tile: [0.43, 0.28, 0.22], k_chess: [0.42, 0.41, 0.39], k_quarry: [0.5, 0.35, 0.28],
   k_art: [0.31, 0.25, 0.21], k_wall97: [0.77, 0.75, 0.7], k_rosetile: [0.43, 0.33, 0.26], k_oldbrick: [0.43, 0.36, 0.31],
