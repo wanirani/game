@@ -81,7 +81,7 @@ export default class V2Title extends Scene {
   }
   /** the dark that carries the letters and rows, the lettering, its hairline and the chapter's name - baked once, two drawImage a frame */
   _letters(c, W, H, lk = 1) {
-    const g = this.game, s = g.scale || 1; let q = this.letters; const S = hudSafe(g), tall = H > 600, x = (S.l || 0) + (tall ? 40 : 44), y = (S.t || 0) + (tall ? 36 : 14), sz = tall ? 66 : 58;
+    const g = this.game, s = g.scale || 1; let q = this.letters; const S = hudSafe(g), tall = H > 600, x = (S.l || 0) + (tall ? 40 : 44), y = (S.t || 0) + (tall ? 36 : 0), sz = tall ? 66 : 58;
     if (!this.shade) { const d = (this.shade = makeCanvas(64, 64)), a = d.getContext('2d'), gx = a.createLinearGradient(0, 0, 64, 0); gx.addColorStop(0, 'rgba(4,5,16,0.86)'); gx.addColorStop(0.3, 'rgba(4,5,16,0.6)'); gx.addColorStop(0.62, 'rgba(4,5,16,0)'); a.fillStyle = gx; a.fillRect(0, 0, 64, 64); const gy = a.createLinearGradient(0, 0, 0, 64); gy.addColorStop(0, 'rgba(4,5,16,0.5)'); gy.addColorStop(0.3, 'rgba(4,5,16,0)'); gy.addColorStop(0.86, 'rgba(4,5,16,0)'); gy.addColorStop(1, 'rgba(4,5,16,0.55)'); a.fillStyle = gy; a.fillRect(0, 0, 64, 64); }
     c.drawImage(this.shade, 0, 0, W, H);
     if (!q) {

@@ -1,3 +1,4 @@
 - 03:19 started, reading briefs
 - 03:25 node checks running, web build 37.5 MB (rel1 36.0), first ten minutes on fold_open by real touch in the built app: title, new game, play OK so far
 - 03:31 p0_entry --app-only PASS; own touch runs in the built app fold_open: first launch..continue OK (0 errors), three places + code out/in + 6 bad codes + questions OK, 12/12 quick taps; eshville texMB 98.5 (rel1 171.7), ring +18.3 MB buffer (way 2), draws/tris there max 50 / 209K; scenes and map runs going on (scripts /tmp/claude-0/v3d/verify2/ten1..4.mjs, chain br2.sh -> chain/steps_br.txt)
+- 03:38 fix 1 (rel2 + game): src/v2/ui/index.js - objective, section and lesson no longer show through the settings page opened from the pause (hud.draw undid rest()). fix 2 (rel2 + game): src/v2/title/index.js - on phone2 the row 이어 하기 lay over the chapter's name; the lettering stands 14 px higher. 9/9 scenes open and walk (fold), travel both ways OK, ten minutes on phone2 OK
