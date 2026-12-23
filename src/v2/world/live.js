@@ -23,6 +23,8 @@ export const partMesh = (c, phase) => ({ ...c.look, t: 'deco', mesh: c.mesh, x: 
 /** finishArea calls this: fill the six lists; while the parts are not live, bake them */
 export function finishLists(a, flags = {}) {
   for (const k of LISTS) if (!Array.isArray(a[k])) a[k] = [];
+  // a hedge, a fog bank or a stopped figure with a `box` of its own shuts the way until it is lit / freed (`part` = its id; a changing part of the same id brings the box itself)
+  for (const r of [...a.lightables, ...a.stilled]) if (r.box && !r.lit && !r.freed && !a.changing.some((c) => c.id === r.id)) a.stage.parts.push({ t: 'blocker', x: r.box.x0, z: r.box.z0, w: r.box.x1 - r.box.x0, d: r.box.z1 - r.box.z0, y: (r.y ?? 0) - 20, h: 620, part: r.id });
   if (PARTS_LIVE) return a;
   for (const c of a.changing) {
     const done = partDone(c, flags), P = a.stage.parts;

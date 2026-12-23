@@ -18,7 +18,8 @@ import { reachGrid } from './reach.js';
 export { nearestFreeSpot } from './reach.js';   // WORLD-3: nearestFreeSpot(area, W, x, z) -> { x, z, y, moved } - where a crossing that would land inside something puts the hero (AREA_FORMAT 14)
 import { AREA_FOLDS } from './folds.js';
 import { STAND_INS } from '../char3d/standins.js';
-import { finishLists, changingBoxes, PARTS_LIVE, LIGHT_KINDS, POSES, MOVES, flagOn } from './live.js';               // PIECE 2 (AREA_FORMAT 17): lights, stands, wind, stopped figures, mirrors, changing parts
+import { finishLists, changingBoxes, PARTS_LIVE } from './live.js';               // PIECE 2 (AREA_FORMAT 17): lights, stands, wind, stopped figures, mirrors, changing parts
+import { checkLists } from './lists_check.js';
 import { flameSpots } from '../env/props2.js';
 import { BREAK_KINDS } from '../play/breakables.js';   // BREAK: kinds and sizes of what the hero can break (AREA_FORMAT 15)
 
@@ -120,7 +121,7 @@ export function validateArea(a, twin = null) {
   for (const [s, r] of Object.entries(a.rooms ?? {})) if (!ROOMS.includes(r)) Wn(`rooms.${s}: unknown tag ${r}`);
   const ground = { ...a.stage, spawns: [] };   // the prototype's own flood knows no whip rings, bells or hops: enemies are checked below against this lane's reach grid (same rule: standable + reachable)
   let W = null;
-  try { const r = validateEnv(ground); for (const e of r.errors) if (!e.includes('닿을 수 있는 바닥')) E('stage: ' + e); /* the prototype's flood knows no hops, rings or bells: sections are checked below with this lane's reach grid */ W = compileEnv(a.stage); } catch (e) { E('compile failed: ' + String(e?.message ?? e)); }
+  try { const r = validateEnv(ground); for (const e of r.errors) if (!e.includes('닿을 수 있는 바닥')) E('stage: ' + e); /* the prototype's flood knows no hops, rings or bells: sections are checked below with this lane's reach grid */ W = compileEnv(a.stage); if (PARTS_LIVE) W.boxes.push(...changingBoxes(a)); } catch (e) { E('compile failed: ' + String(e?.message ?? e)); }
   if (!W || !a.spawns.default) return { errors, warnings, stats: {} };
   if (W.sprites.some((s) => s.kind === 'prop')) E('flat prop cards left: ' + W.sprites.filter((s) => s.kind === 'prop').map((s) => s.img).join(', '));
   W.hookPoints = a.stage.hookPoints ?? [];
@@ -135,7 +136,7 @@ export function validateArea(a, twin = null) {
   const entry = (a.entry ?? []).map((n) => a.spawns[n]).filter(Boolean).map((s) => [s.x, s.z]);
   let G = reachGrid(W, d.x, d.z, 14, { hooks: W.hookPoints, seeds: entry });
   if (twin && twin.twin === a.id) {
-    let W2 = null; try { W2 = compileEnv(twin.stage); W2.hookPoints = twin.stage.hookPoints ?? []; for (const b of twin.breakables ?? []) brkBox(W2, b); } catch { W2 = null; }
+    let W2 = null; try { W2 = compileEnv(twin.stage); if (PARTS_LIVE) W2.boxes.push(...changingBoxes(twin)); W2.hookPoints = twin.stage.hookPoints ?? []; for (const b of twin.breakables ?? []) brkBox(W2, b); } catch { W2 = null; }
     if (W2) {
       const bells = (ar) => ar.interact.filter((it) => it.kind === 'bell' && it.event === 'bell.ring'), seedsA = [], seedsB = [], td = twin.spawns.default;
       for (let pass = 0, grew = true; pass < 6 && grew; pass++) {
@@ -155,6 +156,7 @@ export function validateArea(a, twin = null) {
     if (!unit(s.face)) E(`spawn ${n}: face must be a unit [dx, dz]`);
     const sec = sectionAt(W, s.x, s.z); if (!sec) E(`spawn ${n}: outside every section`); else if (s.section && s.section !== sec.id) E(`spawn ${n}: section says ${s.section}, stands in ${sec.id}`);
   }
+  checkLists(a, W, G, (x, z) => sectionAt(W, x, z), E, Wn);   // PIECE 2: lights, stands, wind, stopped figures, mirrors, changing parts (AREA_FORMAT 17)
   for (const x of a.exits) {
     uniq(x.id, 'exit');
     if (!(x.x1 > x.x0 && x.z1 > x.z0)) E(`exit ${x.id}: empty box`); else if (x.locked && x.lockAt ? !G.anyIn(x.lockAt.x0 - 20, x.lockAt.x1 + 20, x.lockAt.z0 - 20, x.lockAt.z1 + 20) : !G.anyIn(x.x0, x.x1, x.z0, x.z1)) E(`exit ${x.id}: no reachable ground inside the box`);

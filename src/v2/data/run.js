@@ -361,7 +361,7 @@ export function createStory(data, opts) {
       // PIECE 2: who is called and how strong her light is; who is played. All three are remembered; a game without the api call goes on.
       case 'caller': state.caller = s[1] || null; callOpt(api, 'caller', state.caller); break;
       case 'callLevel': state.callLv = s[1] | 0; callOpt(api, 'callLevel', state.callLv); break;
-      case 'playAs': { state.hero = s[1] || 'kael'; const t = hold('cb'); if (!callOpt(api, 'playAs', state.hero, waiter(t))) resume(t); break; }   // waits for the swap's veil
+      case 'playAs': { state.hero = s[1] || 'kael'; const t = hold('cb'), o = find(api, 'playAs'); let r = false; if (o) { try { r = o.playAs(state.hero, waiter(t)); } catch (e) { r = false; warn('api.playAs threw: ' + (e && e.message)); } } if (r === false) resume(t); break; }   // waits for the swap's veil (false = not done: the story goes on)
       case 'end': callOpt(api, 'end', s[1]); break;
       default: warn('unknown step "' + op + '" in ' + (cur ? cur.rec.id : '?'));
     }
