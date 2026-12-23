@@ -1195,7 +1195,7 @@ export default class V2Game extends Scene {
     // what the cut-glass HUD shows (docs/v2/UI_API.md 1): candles from health, enemies of the fight at hand, which pad buttons work
     { const hp = sim.hero.hp > 0 ? sim.hero.hp : 0, c = s.candles; c.lit = hp / (s.heroHpMax || 1) * c.max; }
     s.left = this.area.test ? 0 : awake;
-    { const H = this.host; if (H !== null) { s.objective = H.objective; s.cut = H.locks(); s.story = H.st.busy; if (H.pillOn && !s.cut && !this.hud.modal && s.prompts === this.people.none) s.prompts = H.pills; } }   // STORY HOOK: the objective under the section name, the tutorial pill; state.cut = a camera cut or a lockInput step holds the hero (no pill here, no pad in the HUD)
+    { const H = this.host; if (H !== null) { s.objective = H.objective; s.cut = H.locks() || !!this.ch?.tear; s.story = H.st.busy; if (H.pillOn && !s.cut && !this.hud.modal && s.prompts === this.people.none) s.prompts = H.pills; } }   // STORY HOOK: the objective under the section name, the tutorial pill; state.cut = a camera cut or a lockInput step holds the hero (no pill here, no pad in the HUD)
     { const bs = sim.bossState ? sim.bossState() : null, B = this._bossS;   // the boss bar: name, health, stagger and act straight from the rules (PLAY_API 7)
       if (bs) { B.id = bs.id; B.name = bs.name; B.hp = bs.hp; B.hpMax = bs.hpMax; B.stagger = bs.stagger; B.phase = bs.phase; B.kneel = bs.kneel; B.fled = bs.fled; B.staggered = bs.staggered;
         B.sub = bs.kneel ? '종을 길게 울려라' : bs.fled ? (this.area.era === 'past' ? '오늘 밤으로 쫓겨났다' : '그 밤으로 달아났다') : bs.staggered ? '비틀거린다' : bs.sub || (bs.phase === 2 ? '둘째 막' : ''); s.boss = B; }

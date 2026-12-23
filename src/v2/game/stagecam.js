@@ -8,7 +8,7 @@
 //   - the films (FILMS): the great moments as a few moving pictures each, over the `camera` steps of the story; one touch ends one
 //   - at the end the picture goes back to the play camera in half a second
 // The scene calls: tick (storyhost.js tick), take / give (index.js _camera), light (a body's light), hud (index.js render). Nothing is allocated per frame.
-import { groundAt } from '../b/world.js';
+import { groundAt, sectionAt } from '../b/world.js';
 import { shake as shakeSetting } from '../title/settings.js';
 import { input } from '../../core/input.js';
 import { FILMS } from './films.js';
@@ -115,11 +115,10 @@ export class StageCam {
   }
   /** she tears through the hall's bell into the other night (chapter.js _tear, 0.9 s and the slowed clock): two pictures of it; the story's own film goes on from there */
   _tear(T) {
-    this.tore = T.e; if (this.mode === 'talk') return; const q = T.e, bx = T.x1, bz = T.z1, h = this.sc.sim.hero;
+    this.tore = T.e; if (this.mode === 'talk') return; const q = T.e, bx = T.x1, bz = T.z1, sec = sectionAt(this.sc.W, bx, bz), ex = (x) => sec ? Math.max(sec.x0 + 90, Math.min(sec.x1 - 90, x)) : x;   // VERIFY3: the eye stays inside the hall (she was struck beside the west wall: half the picture was the end of a pillar and the black behind it)
     this.play('tear', () => [
-      [0.46, [q.x - 40, 120, q.z - 330], [q.x - 24, 116, q.z - 290], [q.x, 120, q.z], [q.x + (bx - q.x) * 0.25, 116, q.z + (bz - q.z) * 0.25]],
-      [0.7, [bx - 330, 150, bz - 330], [bx - 300, 138, bz - 292], [bx - 30, 84, bz], [bx - 10, 92, bz]]]);
-    void h;
+      [0.46, [ex(q.x - 40), 120, q.z - 330], [ex(q.x - 24), 116, q.z - 290], [q.x, 120, q.z], [q.x + (bx - q.x) * 0.25, 116, q.z + (bz - q.z) * 0.25]],
+      [0.7, [ex(bx - 330), 150, bz - 330], [ex(bx - 300), 138, bz - 292], [bx - 30, 84, bz], [bx - 10, 92, bz]]]);
   }
   // ───────── films (films.js) ─────────
   /** a `camera` step of the story begins (storyhost.js api.camera) -> how long its film runs, 0 = it has none (the old rig has the picture) */

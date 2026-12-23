@@ -1,0 +1,818 @@
+{
+ "piece": 2,
+ "written": "2026-12-23, by the revision of docs/v2/PIECE2.md; nothing has been generated and nothing spent",
+ "cap": 360,
+ "sum": 315.0,
+ "redo_allowance": 30,
+ "without_redo": 285.0,
+ "by_batch": {
+  "1": 114,
+  "2": 95.0,
+  "3": 76.0
+ },
+ "who": "The main session generates; lanes only ask. Pictures only with gpt_image_2_5, models only through generate_3d. Ask for the price before every batch and stop when the sum of what was really paid plus what is still planned passes the cap.",
+ "when": {
+  "1": "before round 1 (nun, maid, Elsebeth young, Agnes)",
+  "2": "after round 1 (the youngest sister, Elsebeth old, Camilla, hand props, busts)",
+  "3": "after owner app 1 (the second prop pack), only if batches 1 and 2 stayed inside their sums"
+ },
+ "prices_from": "tools/higgsfield/manifest_castpeople.json and docs/v2/CAST_R1_ENEMIES.md (seen 2026-11-17): picture 2k medium 1, 1k medium 0.5; image to 3D standard 9, detailed texture and geometry 18; rigging with one motion 8, each further motion 8. NOT asked again on 2026-12-23.",
+ "references": {
+  "KAEL_APOSE": "tools/v2/char3d_samples/kael3_apose_front.webp (finish, camera, pose, scale only)",
+  "KAEL_BUST": "the green-background bust of the hunter named in manifest_castpeople.json",
+  "note": "an id of this list used as a reference = the picture that request made"
+ },
+ "after_each_model": [
+  "turn it to face +Z (char3d_orient.mjs; a figure without feet needs +x by hand)",
+  "repack to the triangle and picture size given",
+  "castenemy_check.mjs, body3d_check.mjs",
+  "a still at the game camera on the unfolded Fold: does it read at 80 pixels?"
+ ],
+ "look": "Chapter 1's people are the measure: semi-realistic, believable cloth, one clear colour identity each. In a dark room Sera must stay the only white body, the nun is dark, the maid silver, the bride crimson, Camilla wine red, Agnes charcoal blue with white linen.",
+ "falls_first": [
+  {
+   "what": "the second prop pack",
+   "saves": 76.0,
+   "then": "every prop has a stand-in built in code",
+   "ids": [
+    "p_saint_design",
+    "p_saint_model",
+    "p_well_design",
+    "p_well_model",
+    "p_case_design",
+    "p_case_model",
+    "p_pew_design",
+    "p_pew_model",
+    "p_lectern_design",
+    "p_lectern_model",
+    "p_bed_design",
+    "p_bed_model",
+    "p_arbour_design",
+    "p_arbour_model",
+    "p_gate_design",
+    "p_gate_model"
+   ]
+  },
+  {
+   "what": "hand props",
+   "saves": 28.5,
+   "then": "built in code",
+   "ids": [
+    "w_thorn_whip_design",
+    "w_thorn_whip_model",
+    "w_gold_cup_design",
+    "w_gold_cup_model",
+    "w_lantern_staff_design",
+    "w_lantern_staff_model"
+   ]
+  },
+  {
+   "what": "Elsebeth's second model",
+   "saves": 27.5,
+   "then": "one model, a colder tint, a drawn crack mask; keep the bust if 1.5 credits are left",
+   "ids": [
+    "elsebeth_old_design",
+    "elsebeth_old_model",
+    "elsebeth_old_rig",
+    "elsebeth_old_bust"
+   ]
+  },
+  {
+   "what": "Camilla in 3D",
+   "saves": 17,
+   "then": "her design sheet and bust stay: a dark window and her voice",
+   "ids": [
+    "camilla_model",
+    "camilla_rig"
+   ]
+  },
+  {
+   "what": "the youngest sister's own body",
+   "saves": 18,
+   "then": "the older body, a head shorter, never close to the camera",
+   "ids": [
+    "nun_young_design",
+    "nun_young_model",
+    "nun_young_rig"
+   ]
+  }
+ ],
+ "requests": [
+  {
+   "id": "nun_design",
+   "for": "nun",
+   "use": "design sheet: ghost nun, five of the six sisters, the stopped figures",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 1,
+   "batch": 1,
+   "order": 1,
+   "size": "3:4, 2k, medium",
+   "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a nun of a mountain convent in the late seventeenth century, about fifty, lean and upright, a long weathered face with strong cheekbones and thin brows, grey hair hidden under the veil; calm, tired, kind. OUTFIT (colour identity: black-brown wool and undyed linen): a plain dark wool habit OPEN at the front from the waist, KNEE-LENGTH, over straight linen trousers and low laced leather boots so that both lower legs are fully visible and separate; a long undyed linen veil falling only to the shoulder blades; a white linen collar; a rope belt with a small pewter bell; sleeves close to the forearms, slightly frayed cuffs. The habit is in one even neutral dark tone so that it can be tinted later. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy hunting-action game; realistic proportions; lifelike, attractive, likeable face; crisp believable hand-crafted materials with stitching, embroidery, tooling and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes.",
+   "references": [
+    "KAEL_APOSE"
+   ]
+  },
+  {
+   "id": "nun_model",
+   "for": "nun",
+   "use": "ghost nun, five of the six sisters, the stopped figures",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 1,
+   "order": 2,
+   "size": "8000 triangles after repacking, picture 1024 px, 1.64 m",
+   "after": "nun_design",
+   "grade": "standard"
+  },
+  {
+   "id": "nun_rig",
+   "for": "nun",
+   "use": "humanoid skeleton of 24 bones, the same as every person of chapter 1, and one motion",
+   "tool": "generate_3d",
+   "model": "rigging",
+   "credits": 8,
+   "batch": 1,
+   "order": 3,
+   "size": "height 1.64 m",
+   "after": "nun_model",
+   "motion": "walk with folded hands, slow"
+  },
+  {
+   "id": "mirror_maid_design",
+   "for": "mirror_maid",
+   "use": "design sheet: mirror maid (enemy)",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 1,
+   "batch": 1,
+   "order": 4,
+   "size": "3:4, 2k, medium",
+   "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a slight young lady's maid who came out of a mirror, very narrow waist, small head on a long neck; INSTEAD OF A FACE a smooth blank oval of polished silver mirror, no eyes, no nose, no mouth; ash-pale hair pinned up tightly under a small lace cap. OUTFIT (colour identity: tarnished silver and cold blue): a servant's livery of silvered brocade with hundreds of tiny mirror scales on the bodice, long narrow sleeves ending in pointed glass-like cuffs, a KNEE-LENGTH bell skirt with cracked-mirror embroidery, silver stockings and heeled shoes, both lower legs fully visible and separate; thin black ribbon at the neck. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy hunting-action game; realistic proportions; the head shape is human and delicate, the mirror surface is clean and slightly darkened at the rim; crisp believable hand-crafted materials with stitching, embroidery, tooling and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes.",
+   "references": [
+    "KAEL_APOSE"
+   ]
+  },
+  {
+   "id": "mirror_maid_model",
+   "for": "mirror_maid",
+   "use": "mirror maid (enemy)",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 1,
+   "order": 5,
+   "size": "11000 triangles after repacking, picture 1024 px, 1.62 m",
+   "after": "mirror_maid_design",
+   "grade": "standard"
+  },
+  {
+   "id": "mirror_maid_rig",
+   "for": "mirror_maid",
+   "use": "humanoid skeleton of 24 bones, the same as every person of chapter 1, and one motion",
+   "tool": "generate_3d",
+   "model": "rigging",
+   "credits": 8,
+   "batch": 1,
+   "order": 6,
+   "size": "height 1.62 m",
+   "after": "mirror_maid_model",
+   "motion": "quick bow, arms swept wide"
+  },
+  {
+   "id": "elsebeth_design",
+   "for": "elsebeth",
+   "use": "design sheet: the boss, young look",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 1,
+   "batch": 1,
+   "order": 7,
+   "size": "3:4, 2k, medium",
+   "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a noble bride who seems sixteen but holds herself like a queen of four hundred years; oval doll-like face, porcelain skin, wide dark eyes with heavy lashes, small dark red mouth, a faint sweet smile; very long black hair in loose waves down her back. OUTFIT (colour identity: rose crimson, black lace, old gold): a crown of living dark red roses set on black lace; a crimson silk bridal gown with a tight bodice of black lace and gold thread, roses sewn along the neckline, long lace sleeves close to the arms, the skirt in layered petals of silk. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; the gown falls as ONE closed bell shape to just below where the ankles would be and ends in a torn, petal-like hem; no legs and no feet are visible, the figure hovers; head upright facing the viewer. The whole body inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy hunting-action game; realistic proportions; lifelike, beautiful, unsettlingly calm face; crisp believable hand-crafted materials with stitching, embroidery, tooling and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes.",
+   "references": [
+    "KAEL_APOSE"
+   ]
+  },
+  {
+   "id": "elsebeth_model",
+   "for": "elsebeth",
+   "use": "the boss, young look",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 18,
+   "batch": 1,
+   "order": 8,
+   "size": "24000 triangles after repacking, picture 1024 px, 1.72 m",
+   "after": "elsebeth_design",
+   "grade": "detailed texture and geometry"
+  },
+  {
+   "id": "elsebeth_rig",
+   "for": "elsebeth",
+   "use": "humanoid skeleton of 24 bones, the same as every person of chapter 1, and one motion",
+   "tool": "generate_3d",
+   "model": "rigging",
+   "credits": 8,
+   "batch": 1,
+   "order": 9,
+   "size": "height 1.72 m",
+   "after": "elsebeth_model",
+   "motion": "waltz turn with one arm raised"
+  },
+  {
+   "id": "elsebeth_clip2",
+   "for": "elsebeth",
+   "use": "one more motion on the same skeleton",
+   "tool": "generate_3d",
+   "model": "rigging",
+   "credits": 8,
+   "batch": 1,
+   "order": 10,
+   "size": "-",
+   "after": "elsebeth_rig",
+   "motion": "whip lash from the shoulder, right arm"
+  },
+  {
+   "id": "elsebeth_clip3",
+   "for": "elsebeth",
+   "use": "one more motion on the same skeleton",
+   "tool": "generate_3d",
+   "model": "rigging",
+   "credits": 8,
+   "batch": 1,
+   "order": 11,
+   "size": "-",
+   "after": "elsebeth_rig",
+   "motion": "raising a cup high with the right hand, then turning it over"
+  },
+  {
+   "id": "elsebeth_clip4",
+   "for": "elsebeth",
+   "use": "one more motion on the same skeleton",
+   "tool": "generate_3d",
+   "model": "rigging",
+   "credits": 8,
+   "batch": 1,
+   "order": 12,
+   "size": "-",
+   "after": "elsebeth_rig",
+   "motion": "deep curtsey, held for a moment"
+  },
+  {
+   "id": "agnes_design",
+   "for": "agnes",
+   "use": "design sheet: Agnes: chapter 2, her seat at the table of chapter 1, chapter 14",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 1,
+   "batch": 1,
+   "order": 13,
+   "size": "3:4, 2k, medium",
+   "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a nun and leader of seven sisters in the late seventeenth century, about forty, straight back, calm exact bearing; a clear intelligent oval face, grey-blue eyes, fine lines at the eyes, a few strands of dark blond hair at the temple under the veil. OUTFIT (colour identity: charcoal blue, white linen, silver): a fine charcoal-blue wool habit OPEN at the front from the waist and ending at MID-CALF, over grey riding trousers and sturdy laced boots so that both lower legs are fully visible and separate; a crisp white linen veil to the shoulder blades with a narrow silver band; a white collar with small embroidered roses; a broad leather travelling belt with keys, a small prayer book and a silver bell; leather wrist guards. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy hunting-action game; realistic proportions; lifelike, attractive, likeable face; crisp believable hand-crafted materials with stitching, embroidery, tooling and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes.",
+   "references": [
+    "KAEL_APOSE"
+   ]
+  },
+  {
+   "id": "agnes_model",
+   "for": "agnes",
+   "use": "Agnes: chapter 2, her seat at the table of chapter 1, chapter 14",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 18,
+   "batch": 1,
+   "order": 14,
+   "size": "18000 triangles after repacking, picture 1024 px, 1.66 m",
+   "after": "agnes_design",
+   "grade": "detailed texture and geometry"
+  },
+  {
+   "id": "agnes_rig",
+   "for": "agnes",
+   "use": "humanoid skeleton of 24 bones, the same as every person of chapter 1, and one motion",
+   "tool": "generate_3d",
+   "model": "rigging",
+   "credits": 8,
+   "batch": 1,
+   "order": 15,
+   "size": "height 1.66 m",
+   "after": "agnes_model",
+   "motion": "kneel down on one knee and place something with both hands"
+  },
+  {
+   "id": "nun_young_design",
+   "for": "nun_young",
+   "use": "design sheet: the youngest sister, near camera at the table",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 1,
+   "batch": 2,
+   "order": 16,
+   "size": "3:4, 2k, medium",
+   "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a young nun of about seventeen in the late seventeenth century, small, a round open face with freckles, large brown eyes, short nose, a lock of copper hair escaping from the veil; earnest and a little cheeky. OUTFIT (colour identity: black-brown wool and undyed linen): a plain dark wool habit OPEN at the front from the waist, KNEE-LENGTH, over straight linen trousers and low laced leather boots so that both lower legs are fully visible and separate; a long undyed linen veil falling only to the shoulder blades; a white linen collar; a rope belt with a small pewter bell; sleeves close to the forearms, slightly frayed cuffs. The habit is a little too large for her, the sleeves are rolled up once; same cloth and colours as the older sisters. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy hunting-action game; realistic proportions; lifelike, attractive, likeable face; crisp believable hand-crafted materials with stitching, embroidery, tooling and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes.",
+   "references": [
+    "KAEL_APOSE"
+   ]
+  },
+  {
+   "id": "nun_young_model",
+   "for": "nun_young",
+   "use": "the youngest sister, near camera at the table",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 2,
+   "order": 17,
+   "size": "8000 triangles after repacking, picture 1024 px, 1.52 m",
+   "after": "nun_young_design",
+   "grade": "standard"
+  },
+  {
+   "id": "nun_young_rig",
+   "for": "nun_young",
+   "use": "humanoid skeleton of 24 bones, the same as every person of chapter 1, and one motion",
+   "tool": "generate_3d",
+   "model": "rigging",
+   "credits": 8,
+   "batch": 2,
+   "order": 18,
+   "size": "height 1.52 m",
+   "after": "nun_young_model",
+   "motion": "sitting at a table, tying a knot with both hands"
+  },
+  {
+   "id": "elsebeth_old_design",
+   "for": "elsebeth_old",
+   "use": "design sheet: the boss, her true age (same dress, same height)",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 1,
+   "batch": 2,
+   "order": 19,
+   "size": "3:4, 2k, medium",
+   "prompt": "Character model reference sheet for a 3D game character. CHARACTER: the same bride as in the first reference image, but her true age has come back: a very old, gaunt noblewoman, the skin of face, neck and hands like cracked white porcelain with fine dark lines, sunken cheeks, the same wide dark eyes, thin long white hair. OUTFIT (colour identity: faded rose, grey lace, tarnished gold): exactly the same gown and crown as in the first reference image, but the silk is faded and torn into rags, the lace is grey and full of holes, the roses of the crown are dry and brown. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; the gown falls as ONE closed bell shape to just below where the ankles would be and ends in a torn, petal-like hem; no legs and no feet are visible, the figure hovers; head upright facing the viewer. The whole body inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy hunting-action game; realistic proportions; lifelike, dignified, sorrowful face, not a monster; crisp believable hand-crafted materials with stitching, embroidery, tooling and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes.",
+   "references": [
+    "elsebeth_design",
+    "KAEL_APOSE"
+   ]
+  },
+  {
+   "id": "elsebeth_old_model",
+   "for": "elsebeth_old",
+   "use": "the boss, her true age (same dress, same height)",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 18,
+   "batch": 2,
+   "order": 20,
+   "size": "18000 triangles after repacking, picture 1024 px, 1.7 m",
+   "after": "elsebeth_old_design",
+   "grade": "detailed texture and geometry"
+  },
+  {
+   "id": "elsebeth_old_rig",
+   "for": "elsebeth_old",
+   "use": "humanoid skeleton of 24 bones, the same as every person of chapter 1, and one motion",
+   "tool": "generate_3d",
+   "model": "rigging",
+   "credits": 8,
+   "batch": 2,
+   "order": 21,
+   "size": "height 1.7 m",
+   "after": "elsebeth_old_model",
+   "motion": "arms opened wide, drawing in, then thrown down"
+  },
+  {
+   "id": "camilla_design",
+   "for": "camilla",
+   "use": "design sheet: Camilla, seen once in a high window",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 1,
+   "batch": 2,
+   "order": 22,
+   "size": "3:4, 2k, medium",
+   "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a noblewoman who looks twenty, tall and still, a narrow cool face with high cheekbones, pale skin, dark wine-red eyes, straight very dark hair with NO white strand, parted in the middle and falling to the waist. OUTFIT (colour identity: dark wine red and black): a dark red riding coat of velvet OPEN at the front and ending at MID-CALF, black embroidery like thorn branches, high collar, black trousers and tall black boots so that both lower legs are fully visible and separate; a single black glove. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy hunting-action game; realistic proportions; lifelike, attractive, likeable face; crisp believable hand-crafted materials with stitching, embroidery, tooling and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes.",
+   "references": [
+    "KAEL_APOSE"
+   ]
+  },
+  {
+   "id": "camilla_model",
+   "for": "camilla",
+   "use": "Camilla, seen once in a high window",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 2,
+   "order": 23,
+   "size": "10000 triangles after repacking, picture 512 px, 1.68 m",
+   "after": "camilla_design",
+   "grade": "standard"
+  },
+  {
+   "id": "camilla_rig",
+   "for": "camilla",
+   "use": "humanoid skeleton of 24 bones, the same as every person of chapter 1, and one motion",
+   "tool": "generate_3d",
+   "model": "rigging",
+   "credits": 8,
+   "batch": 2,
+   "order": 24,
+   "size": "height 1.68 m",
+   "after": "camilla_model",
+   "motion": "standing perfectly still, breathing"
+  },
+  {
+   "id": "w_thorn_whip_design",
+   "for": "w_thorn_whip",
+   "use": "design picture: grip of the bride's whip (the lash itself is drawn by the game)",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 2,
+   "order": 25,
+   "size": "1:1, 1k, medium",
+   "prompt": "One single object for a 3D game, lying upright, seen straight from the side, centred, the whole object inside the frame with a margin: the grip of a whip as long as a forearm, wound from living rose canes with real thorns, silver wire between them, a small dark red rosebud as pommel; the whip itself is cut off right after the grip. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+  },
+  {
+   "id": "w_thorn_whip_model",
+   "for": "w_thorn_whip",
+   "use": "grip of the bride's whip (the lash itself is drawn by the game)",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 2,
+   "order": 26,
+   "size": "1500 triangles after repacking, picture 512 px",
+   "after": "w_thorn_whip_design",
+   "grade": "standard"
+  },
+  {
+   "id": "w_gold_cup_design",
+   "for": "w_gold_cup",
+   "use": "design picture: the bride's cup; also the stopped supper in silver tint",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 2,
+   "order": 27,
+   "size": "1:1, 1k, medium",
+   "prompt": "One single object for a 3D game, lying upright, seen straight from the side, centred, the whole object inside the frame with a margin: a slender goblet of old gold with a rose engraved around the bowl, a dented rim, three small rubies at the knot of the stem. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+  },
+  {
+   "id": "w_gold_cup_model",
+   "for": "w_gold_cup",
+   "use": "the bride's cup; also the stopped supper in silver tint",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 2,
+   "order": 28,
+   "size": "1000 triangles after repacking, picture 512 px",
+   "after": "w_gold_cup_design",
+   "grade": "standard"
+  },
+  {
+   "id": "w_lantern_staff_design",
+   "for": "w_lantern_staff",
+   "use": "design picture: Sera's staff with her lantern, the played kit",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 2,
+   "order": 29,
+   "size": "1:1, 1k, medium",
+   "prompt": "One single object for a 3D game, lying upright, seen straight from the side, centred, the whole object inside the frame with a margin: a straight walking staff of pale ash wood, as tall as a person's chin, brass bands, at its top a hooked iron arm from which a small six-sided brass lantern with clear glass hangs close to the wood; the lantern is empty and unlit. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+  },
+  {
+   "id": "w_lantern_staff_model",
+   "for": "w_lantern_staff",
+   "use": "Sera's staff with her lantern, the played kit",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 2,
+   "order": 30,
+   "size": "2800 triangles after repacking, picture 512 px",
+   "after": "w_lantern_staff_design",
+   "grade": "standard"
+  },
+  {
+   "id": "agnes_bust",
+   "for": "agnes",
+   "use": "Agnes in the talk box",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 2,
+   "order": 31,
+   "size": "1:1, 1k, medium, cut out from the green",
+   "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST (a full-body character sheet on a grey background) shows the character to draw - keep exactly this person: the nun with the white veil, charcoal-blue habit and silver bell. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, crop size, lighting and head angle to match - do not copy that man. Draw the character as a bust: head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right, eyes looking at the viewer, arms down at the sides. EXPRESSION: neutral and calm, mouth closed. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame.",
+   "after": "agnes_design",
+   "references": [
+    "agnes_design",
+    "KAEL_BUST"
+   ]
+  },
+  {
+   "id": "agnes_bust_warm",
+   "for": "agnes",
+   "use": "Agnes, second mood (the table, the case)",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 2,
+   "order": 32,
+   "size": "1:1, 1k, medium, cut out from the green",
+   "prompt": "Edit this bust portrait. Keep everything exactly the same - the person, hair, clothes, framing, lighting, finish and the flat solid green background. Change ONLY the expression: a small warm smile, the eyes a little softer.",
+   "after": "agnes_bust",
+   "references": [
+    "agnes_bust"
+   ]
+  },
+  {
+   "id": "elsebeth_bust",
+   "for": "elsebeth",
+   "use": "Elsebeth, young",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 2,
+   "order": 33,
+   "size": "1:1, 1k, medium, cut out from the green",
+   "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST (a full-body character sheet on a grey background) shows the character to draw - keep exactly this person: the bride with the crown of dark red roses. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, crop size, lighting and head angle to match - do not copy that man. Draw the character as a bust: head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right, eyes looking at the viewer, arms down at the sides. EXPRESSION: a faint sweet smile that does not reach the eyes, mouth closed. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame.",
+   "after": "elsebeth_design",
+   "references": [
+    "elsebeth_design",
+    "KAEL_BUST"
+   ]
+  },
+  {
+   "id": "elsebeth_old_bust",
+   "for": "elsebeth_old",
+   "use": "Elsebeth, her true age",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 2,
+   "order": 34,
+   "size": "1:1, 1k, medium, cut out from the green",
+   "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST (a full-body character sheet on a grey background) shows the character to draw - keep exactly this person: the very old bride with cracked porcelain skin and white hair. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, crop size, lighting and head angle to match - do not copy that man. Draw the character as a bust: head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right, eyes looking at the viewer, arms down at the sides. EXPRESSION: wounded pride and grief, mouth slightly open. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame.",
+   "after": "elsebeth_old_design",
+   "references": [
+    "elsebeth_old_design",
+    "KAEL_BUST"
+   ]
+  },
+  {
+   "id": "camilla_bust",
+   "for": "camilla",
+   "use": "Camilla (also the fallback if her model falls)",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 2,
+   "order": 35,
+   "size": "1:1, 1k, medium, cut out from the green",
+   "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST (a full-body character sheet on a grey background) shows the character to draw - keep exactly this person: the noblewoman in dark red with the straight dark hair. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, crop size, lighting and head angle to match - do not copy that man. Draw the character as a bust: head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right, eyes looking at the viewer, arms down at the sides. EXPRESSION: cool, unreadable, mouth closed. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame.",
+   "after": "camilla_design",
+   "references": [
+    "camilla_design",
+    "KAEL_BUST"
+   ]
+  },
+  {
+   "id": "kael_bust",
+   "for": "kael",
+   "use": "the hunter, who has no portrait in the talk box today",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 2,
+   "order": 36,
+   "size": "1:1, 1k, medium, cut out from the green",
+   "prompt": "Edit this bust portrait. Keep everything exactly the same - the person, hair, clothes, framing, lighting, finish and the flat solid green background. Change ONLY nothing in the person; draw him turned slightly toward the viewer's LEFT instead of the right, so that he can stand on the other side of a talk.",
+   "references": [
+    "KAEL_BUST"
+   ]
+  },
+  {
+   "id": "sera_bust_brave",
+   "for": "sera",
+   "use": "Sera, new mood (the bind, the candles)",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 2,
+   "order": 37,
+   "size": "1:1, 1k, medium, cut out from the green",
+   "prompt": "Edit this bust portrait. Keep everything exactly the same - the person, hair, clothes, framing, lighting, finish and the flat solid green background. Change ONLY the expression: brave and close to tears, brows drawn together, lips pressed.",
+   "references": [
+    "the shipped portrait of Sera"
+   ]
+  },
+  {
+   "id": "p_saint_design",
+   "for": "p_saint",
+   "use": "design picture: saint's statue of the court",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 3,
+   "order": 38,
+   "size": "1:1, 1k, medium",
+   "prompt": "One single object for a 3D game, seen from the front at a slight angle from above so that its depth can be read, centred, the whole object inside the frame with a margin: a life-size statue of a calm saint in a long robe holding a small bell to the chest, pale limestone, on a low square plinth, weathered nose and fingers. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+  },
+  {
+   "id": "p_saint_model",
+   "for": "p_saint",
+   "use": "saint's statue of the court",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 3,
+   "order": 39,
+   "size": "1400 triangles after baking, 320 px cell of the 1024 px atlas of the second prop pack",
+   "after": "p_saint_design",
+   "grade": "standard"
+  },
+  {
+   "id": "p_well_design",
+   "for": "p_well",
+   "use": "design picture: well of the court with roses",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 3,
+   "order": 40,
+   "size": "1:1, 1k, medium",
+   "prompt": "One single object for a 3D game, seen from the front at a slight angle from above so that its depth can be read, centred, the whole object inside the frame with a margin: a round well of whitewashed brick with a stone rim, an oak frame with a rope drum above it, a few climbing rose canes on one side. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+  },
+  {
+   "id": "p_well_model",
+   "for": "p_well",
+   "use": "well of the court with roses",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 3,
+   "order": 41,
+   "size": "1300 triangles after baking, 320 px cell of the 1024 px atlas of the second prop pack",
+   "after": "p_well_design",
+   "grade": "standard"
+  },
+  {
+   "id": "p_case_design",
+   "for": "p_case",
+   "use": "design picture: the glass case of the side altar",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 3,
+   "order": 42,
+   "size": "1:1, 1k, medium",
+   "prompt": "One single object for a 3D game, seen from the front at a slight angle from above so that its depth can be read, centred, the whole object inside the frame with a margin: a reliquary case: a rectangular box of clear old glass panes in a dark silver frame with small silver roses at the corners, a hinged glass lid, dark blue velvet on the inner floor, empty. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+  },
+  {
+   "id": "p_case_model",
+   "for": "p_case",
+   "use": "the glass case of the side altar",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 3,
+   "order": 43,
+   "size": "1200 triangles after baking, 320 px cell of the 1024 px atlas of the second prop pack",
+   "after": "p_case_design",
+   "grade": "standard"
+  },
+  {
+   "id": "p_pew_design",
+   "for": "p_pew",
+   "use": "design picture: carved pew",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 3,
+   "order": 44,
+   "size": "1:1, 1k, medium",
+   "prompt": "One single object for a 3D game, seen from the front at a slight angle from above so that its depth can be read, centred, the whole object inside the frame with a margin: a short church pew of dark oak with carved rose ends, worn seat, one split board. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+  },
+  {
+   "id": "p_pew_model",
+   "for": "p_pew",
+   "use": "carved pew",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 3,
+   "order": 45,
+   "size": "1000 triangles after baking, 320 px cell of the 1024 px atlas of the second prop pack",
+   "after": "p_pew_design",
+   "grade": "standard"
+  },
+  {
+   "id": "p_lectern_design",
+   "for": "p_lectern",
+   "use": "design picture: lectern of the chapel",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 3,
+   "order": 46,
+   "size": "1:1, 1k, medium",
+   "prompt": "One single object for a 3D game, seen from the front at a slight angle from above so that its depth can be read, centred, the whole object inside the frame with a margin: a standing lectern of dark oak shaped like a folded wing, a brass rail at its lower edge, no book. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+  },
+  {
+   "id": "p_lectern_model",
+   "for": "p_lectern",
+   "use": "lectern of the chapel",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 3,
+   "order": 47,
+   "size": "900 triangles after baking, 320 px cell of the 1024 px atlas of the second prop pack",
+   "after": "p_lectern_design",
+   "grade": "standard"
+  },
+  {
+   "id": "p_bed_design",
+   "for": "p_bed",
+   "use": "design picture: bed of the sick room",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 3,
+   "order": 48,
+   "size": "1:1, 1k, medium",
+   "prompt": "One single object for a 3D game, seen from the front at a slight angle from above so that its depth can be read, centred, the whole object inside the frame with a margin: a narrow convent bed of oak with a straw mattress, a folded linen sheet and a grey wool blanket, neatly made. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+  },
+  {
+   "id": "p_bed_model",
+   "for": "p_bed",
+   "use": "bed of the sick room",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 3,
+   "order": 49,
+   "size": "1000 triangles after baking, 320 px cell of the 1024 px atlas of the second prop pack",
+   "after": "p_bed_design",
+   "grade": "standard"
+  },
+  {
+   "id": "p_arbour_design",
+   "for": "p_arbour",
+   "use": "design picture: rose arbour of the rose wall",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 3,
+   "order": 50,
+   "size": "1:1, 1k, medium",
+   "prompt": "One single object for a 3D game, seen from the front at a slight angle from above so that its depth can be read, centred, the whole object inside the frame with a margin: an arched garden arbour of iron rods completely overgrown with thick thorny rose canes and very dark red, almost black roses. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+  },
+  {
+   "id": "p_arbour_model",
+   "for": "p_arbour",
+   "use": "rose arbour of the rose wall",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 3,
+   "order": 51,
+   "size": "1400 triangles after baking, 320 px cell of the 1024 px atlas of the second prop pack",
+   "after": "p_arbour_design",
+   "grade": "standard"
+  },
+  {
+   "id": "p_gate_design",
+   "for": "p_gate",
+   "use": "design picture: one leaf of the convent gate",
+   "tool": "generate_image",
+   "model": "gpt_image_2_5",
+   "credits": 0.5,
+   "batch": 3,
+   "order": 52,
+   "size": "1:1, 1k, medium",
+   "prompt": "One single object for a 3D game, seen from the front at a slight angle from above so that its depth can be read, centred, the whole object inside the frame with a margin: one tall leaf of an oak gate with a pointed top, iron bands ending in rose shapes, a small barred window, seen straight from the front. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+  },
+  {
+   "id": "p_gate_model",
+   "for": "p_gate",
+   "use": "one leaf of the convent gate",
+   "tool": "generate_3d",
+   "model": "image_to_3d",
+   "credits": 9,
+   "batch": 3,
+   "order": 53,
+   "size": "1200 triangles after baking, 320 px cell of the 1024 px atlas of the second prop pack",
+   "after": "p_gate_design",
+   "grade": "standard"
+  }
+ ]
+}

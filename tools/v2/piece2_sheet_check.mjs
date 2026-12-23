@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PIECE 2 sheet check (unit U0 of docs/v2/plans/plan_piece2.md). Node only, about a second, no browser. It only READS src/ and assets/.
+// PIECE 2 sheet check (unit U0 of docs/v2/plans/plan_piece2.md; grown on 2026-12-23 with what three readers found it passing: events no match can read, objectives without a goal, the hand clock, films, beds, scenes, parts, taken section numbers, the generation list, the owner's page). Node only, about a second, no browser. It only READS src/ and assets/.
 // Reads docs/v2/PIECE2.md (the fenced `json ids` block, the minute table of section 2, the beat table of section 8.1, the fenced `ko` blocks)
 // and the live tables (src/v2/data, src/v2/world, src/v2/play, the story host's shot and music lists, the shipped fonts) and prints one line per rule.
 //
@@ -226,8 +226,189 @@ const seqSet = new Set(ids.sequences);
   for (const k of Object.keys(ids.prompts)) if (!sec.includes('`' + k + '`')) bad.push(`tip "${k}" is used by no beat of 8.1`);
   for (const k of Object.keys(ids.chronicle)) if (ids.chronicle[k].open !== 'never' && !sec.includes('`' + k + '`')) bad.push(`chronicle entry "${k}" is written by no beat of 8.1`);
   for (const k of Object.keys(ids.shots)) if (!sec.includes('`' + k + '`')) bad.push(`shot "${k}" is used by no beat of 8.1`);
-  for (const g of ids.enemyGroups) if (!sec.includes('`' + g.id + '`') && g.id !== 'ward_ghost' && g.id !== 'bride' && g.id !== 'gorge_bats' && g.id !== 'hill_bend') bad.push(`enemy group "${g.id}" is woken by no beat of 8.1`);
+  for (const g of ids.enemyGroups) if (!sec.includes('`' + g.id + '`') && g.id !== 'ward_ghost' && g.id !== 'bride' && g.id !== 'hill_bend') bad.push(`enemy group "${g.id}" is woken by no beat of 8.1`);
   line(!bad.length, `every flag has a setter beat and a reader (${Object.keys(ids.flags).length} flags, ${ids.sequences.length} sequences; objectives, tips, chronicle entries, shots and groups are all used by a beat)`, bad);
+}
+
+// ───────────────────────── 5b. what each beat listens to (12-23: a `match` that no event carries starts nothing) ─────────────────────────
+// the fields of the engine's events: docs/v2/DATA_FORMAT.md section 6 and the emits of src/v2/game/index.js; the rules' new ones come from ids.playEvents (one plain object each)
+const EVENT_FIELDS = {
+  'area.enter': ['area', 'era'], 'section.enter': ['id', 'from'], 'group.clear': ['group'], 'enemy.kill': ['enemy'], 'area.clear': ['area'], 'hero.dead': [], 'hero.respawn': [],
+  trigger: ['id', 'event', 'data'], interact: ['id', 'kind', 'event', 'data'], talk: ['id', 'talk'], 'boss.phase': ['boss', 'phase'], 'bell.echo': [], 'bell.held': [], 'card.closed': ['id'],
+};
+const beat81 = new Map();
+for (const l of section('8.', '9.').split('\n')) { const c = cellsOf(l); if (c.length >= 8 && /^\d+$/.test(c[0])) { const id = ticks(c[1])[0]; if (id) beat81.set(id, { n: +c[0], min: c[2], on: c[3], where: c[4], what: c[6] }); } }
+{
+  const bad = [], fields = { ...EVENT_FIELDS };
+  for (const [k, f] of Object.entries(ids.playEvents ?? {})) fields['play.' + k] = f;
+  if (!Object.keys(ids.playEvents ?? {}).length || Array.isArray(ids.playEvents)) bad.push('ids.playEvents does not say which fields each rule event carries');
+  const hooks = new Set([...ids.hotspots, ...ids.triggers].map((h) => h.event)), groups = new Set(ids.enemyGroups.map((g) => g.id)), litGroups = new Set([...ids.lightables.map((l) => l.group), ids.stilled.group]);
+  const sectionIds = new Set(Object.values(ids.sections).flatMap((s) => Object.keys(s)));
+  for (const a of Object.values(liveAreas)) for (const s of a?.stage?.sections ?? []) sectionIds.add(s.id);
+  const kinds = new Set(ids.lightables.map((l) => l.kind)), sets = Object.keys(S.DIALOGS), numbers = [];
+  let matched = 0;
+  for (const [id, r] of beat81) {
+    numbers.push(r.n);
+    if (/^run by /.test(r.on)) continue;
+    const head = r.on.split(' · ')[0], names = ticks(head).filter((x) => x in fields || x.startsWith('play.') || EVENT_FIELDS[x]);
+    if (names.length !== 1) { bad.push(`${id}: ${names.length} events in "${head}" — a sequence listens to exactly one`); continue; }
+    const on = names[0]; if (!fields[on]) { bad.push(`${id}: "${on}" is no event of the engine or of ids.playEvents`); continue; }
+    const m = head.match(/`\{([^}]*)\}`/);
+    if (m) for (const [, k, v] of m[1].matchAll(/(\w+):\s*('[^']*'|\d+)/g)) {
+      matched++; const val = v.replace(/'/g, '');
+      if (!fields[on].includes(k)) bad.push(`${id}: ${on} carries no field "${k}" (it has ${fields[on].join(', ') || 'none'})`);
+      if (k === 'event' && !hooks.has(val) && !liveWorldEvents.has(val)) bad.push(`${id}: no hot spot or trigger raises "${val}"`);
+      if (k === 'group' && on === 'group.clear' && !groups.has(val)) bad.push(`${id}: no enemy group "${val}"`);
+      if (k === 'group' && on.startsWith('play.') && !litGroups.has(val)) bad.push(`${id}: no lightable or stopped group "${val}"`);
+      if (k === 'kind' && on === 'play.light' && !kinds.has(val)) bad.push(`${id}: no lightable of kind "${val}"`);
+      if (k === 'area' && !ids.areas[val] && !(val in liveAreas)) bad.push(`${id}: area "${val}" unknown`);
+      if (k === 'id' && on === 'section.enter' && !sectionIds.has(val)) bad.push(`${id}: section "${val}" unknown`);
+      if (k === 'boss' && !ids.kinds[val]) bad.push(`${id}: boss "${val}" unknown`);
+      if (k === 'talk' && !sets.some((s) => s === val || s.startsWith(val + '.'))) bad.push(`${id}: no talk "${val}" in DIALOGS`);
+    } else if (['trigger', 'interact', 'talk', 'group.clear', 'section.enter', 'boss.phase', 'play.light', 'play.lightCount', 'play.lightClear', 'play.stilledClear', 'card.closed'].includes(on)) bad.push(`${id}: ${on} without a match would answer to every one of them`);
+    for (const c of ticks(r.on)) { const f = c.replace(/^!/, ''); if (/^done:/.test(f) && !seqSet.has(f.slice(5)) && !liveEvents.has(f.slice(5))) bad.push(`${id}: condition "${c}" names an unknown sequence`); if (/^area:/.test(f) && !ids.areas[f.slice(5)] && !(f.slice(5) in liveAreas)) bad.push(`${id}: condition "${c}" names an unknown area`); }
+    if (on === 'area.enter' && /\b(big|anchor|chapel) bell\b|the side altar/.test(r.where)) bad.push(`${id}: staged at "${r.where}" but started by area.enter — he may stand anywhere (use section.enter)`);
+    const cross = r.what.search(/`(gotoArea|bellCross)\b/); if (cross >= 0 && /[;,]\s*(save|objective|toast|banner|`)/.test(r.what.slice(cross).replace(/^`[^`]*`/, ''))) bad.push(`${id}: steps after the area change ("${r.what.slice(cross)}")`);
+    if (/\bsave; ./.test(r.what)) bad.push(`${id}: "save" is not its last step`);
+  }
+  numbers.sort((a, b) => a - b); if (numbers.some((n, i) => n !== i + 1)) bad.push('the rows of 8.1 are not numbered 1 … n once each');
+  line(!bad.length, `beats: ${beat81.size} rows, one event each, ${matched} match fields that their event really carries; nothing after an area change; scenes at a bell start on their section`, bad);
+}
+
+// ───────────────────────── 5c. the tables that live screens read ─────────────────────────
+const MAPX = await imp('src/v2/data/map.js');
+{
+  const bad = [], liveBells = new Set((MAPX.MAP?.bells ?? []).map((b) => b.id)), places = new Set([...(MAPX.MAP?.places ?? []).map((p) => p.id), ...ids.screens.map.places.map((p) => p.id)]);
+  const icons = new Set([...fs.readFileSync(path.join(ROOT, 'src/v2/ui/icons.js'), 'utf8').matchAll(/^  (\w+)\(c\b/gm)].map((m) => m[1]).concat(ids.newIcons ?? []));   // read as text: the module draws, it needs a page
+  for (const o of Object.keys(ids.objectives)) if (!o.endsWith('_end') && !ids.goals?.[o]) bad.push(`objective "${o}" has no goal on the map`);
+  for (const [o, g] of Object.entries(ids.goals ?? {})) {
+    if (!ids.objectives[o] && !S.OBJECTIVES[o]) bad.push(`goals.${o}: no such objective`);
+    if (!places.has(g[0]) || !['now', 'past'].includes(g[1])) bad.push(`goals.${o}: ${JSON.stringify(g)} names no place and night`);
+    if (g[2] && !ids.bells.some((b) => b.id === g[2] && b.area === g[0]) && !liveBells.has(g[2])) bad.push(`goals.${o}: bell "${g[2]}" unknown`);
+  }
+  const rings = ids.screens.map.rings; if (rings.length !== 3 || rings.some((r, i) => i && r <= rings[i - 1])) bad.push('screens.map.rings: three growing numbers are needed');
+  for (const p of ids.screens.map.places) { if (![p.x, p.y].every(Number.isFinite) || !p.art) bad.push(`map place ${p.id}: x, y or art missing`); if ((MAPX.MAP?.places ?? []).some((q) => q.id === p.id) && p.replaces !== p.id) bad.push(`map place ${p.id} exists already and does not say that it replaces it`); }
+  for (const b of ids.bells) if (typeof b.travel !== 'boolean' || (b.travel && (!places.has(b.area) || !b.name))) bad.push(`bell ${b.id}: travel yes or no, and a travel bell has a name and a place equal to its area's base name`);
+  const liveLetters = new Set((Array.isArray(MAPX.LETTERS) ? MAPX.LETTERS : Object.values(MAPX.LETTERS ?? {})).map((l) => l.id));
+  for (const l of ids.screens.letters) if (liveLetters.has(l.id)) bad.push(`letter "${l.id}" exists already`);
+  for (const [k, c] of Object.entries(ids.chronicle)) {
+    if (c.kind === 'blank') { for (const f of ['pastTitle', 'nowTitle', 'did', 'place']) if (!(f in c)) bad.push(`chronicle ${k}: "${f}" is missing (the book shows a half row and the guide candle by it)`); for (const f of c.did ?? []) if (!ids.flags[f]) bad.push(`chronicle ${k}: did "${f}" is no flag`); }
+    else if (!['now', 'past'].includes(c.era)) bad.push(`chronicle ${k}: a line entry needs its era`);
+    if (c.place) { if (!ids.areas[c.place.area] && !(c.place.area in liveAreas)) bad.push(`chronicle ${k}: place.area unknown`); if (!c.place.at) bad.push(`chronicle ${k}: place.at missing`); }
+  }
+  for (const [k, it] of Object.entries(ids.items)) { if (!it.icon || !icons.has(it.icon)) bad.push(`item ${k}: icon "${it.icon}" is neither drawn nor in newIcons`); if ([...beat81.values()].some((r) => r.what.includes('takes `' + k + '`')) && !it.gone) bad.push(`item ${k} is taken away but says no "gone"`); }
+  for (const [k, c] of Object.entries(ids.choices)) if (!icons.has(c.icon)) bad.push(`choice ${k}: icon "${c.icon}" unknown`);
+  for (const c of Object.values(ids.choices)) if (/백 년|삭|남는다|그대로/.test(c.line)) bad.push(`choice ${c.name}: the card prints the answer (「${c.line}」)`);
+  const actions = new Set(Object.values(S.TEXT.prompts).map((p) => p.action).filter(Boolean));
+  for (const [k, p] of Object.entries(ids.prompts)) {
+    if (!('action' in p) || !('until' in p)) bad.push(`lesson ${k}: action and until must be written (null = by time)`);
+    if (p.action && !actions.has(p.action)) bad.push(`lesson ${k}: action "${p.action}" is not one of chapter 1's (${[...actions].join(', ')})`);
+    if (p.until) { const [ev, kind] = p.until.split(':'); if (!ids.playEvents[ev.replace('play.', '')]) bad.push(`lesson ${k}: until "${p.until}" is no rule event`); if (kind && !ids.lightables.some((l) => l.kind === kind)) bad.push(`lesson ${k}: nothing of kind "${kind}" can be lit`); }
+    if ((p.tip.match(/「/g) ?? []).length > 1) bad.push(`lesson ${k}: one panel follows one button`);
+  }
+  line(!bad.length, `screens: ${Object.keys(ids.goals ?? {}).length} map goals for ${Object.keys(ids.objectives).length} objectives · chronicle rows with did / place / titles · items and choices with a drawn icon · ${Object.keys(ids.prompts).length} lessons with action and end`, bad);
+}
+
+// ───────────────────────── 5d. the hand clock ─────────────────────────
+{
+  const bad = [], aim = Object.fromEntries(ids.enemyGroups.map((g) => [g.id, g.aim])); let total = 0, F = 0, quiet = 0, longest = 0, where = '', t = { w: 0, t: 0 };
+  for (const l of section('2.', '3.').split('\n')) {
+    const c = cellsOf(l); if (!/^\d+(?:\.\d+)?–\d+(?:\.\d+)?$/.test(c[0] ?? '') || c.length < 7) continue;
+    if (!c[7]) { bad.push(`row ${c[0]}: no hand clock`); continue; }
+    let f = 0;
+    for (const p of c[7].split(/\s+/)) { const m = p.match(/^([wtF])(\d+)$/); if (!m) { bad.push(`row ${c[0]}: "${p}" is not w, t or F with seconds`); continue; } const s = +m[2]; total += s; if (m[1] === 'F') { F += s; f += s; quiet = 0; } else { t[m[1]] += s; quiet += s; if (quiet > longest) { longest = quiet; where = c[0]; } } }
+    const want = ticks(c[4]).reduce((a, g) => a + (aim[g] ?? 0), 0);
+    if (Math.abs(want - f) > 0.5) bad.push(`row ${c[0]}: F adds up to ${f} s, the aims of its groups to ${want} s`);
+  }
+  if (longest > 300) bad.push(`${longest} s without a fight up to row ${where}`);
+  const b = ids.balance, b5 = section('5.', '6.');
+  for (const g of ids.enemyGroups) {
+    if (!(g.aim > 0) || !g.arrive) bad.push(`group ${g.id}: an aim in seconds and a way of arriving are needed`);
+    const hold = b.hold.includes(g.id), [lo, hi] = hold ? b.holdSeconds : b.commonSeconds;
+    if (!['bride', 'door_guard', 'chapel_weep_1', 'chapel_weep_2', 'ward_ghost', 'chapel_bats_n', 'chapel_bats_s'].includes(g.id) && (g.aim < lo || g.aim > hi)) bad.push(`group ${g.id}: ${g.aim} s is outside ${lo}–${hi} s`);
+    if (!b5.includes('`' + g.id + '`')) bad.push(`group ${g.id} has no row in the table of 5.5`);
+  }
+  const boss = ids.enemyGroups.find((g) => g.id === 'bride').aim; if (boss < b.bossSeconds[0] || boss > b.bossSeconds[1]) bad.push(`the bride's aim ${boss} s is outside ${b.bossSeconds.join('–')} s`);
+  for (const m of section('6.', '7.').matchAll(/mark (\d\.\d+)/g)) if (+m[1] < b.markFloor) bad.push(`a floor mark of ${m[1]} s is under the floor of ${b.markFloor} s`);
+  for (const [k, K] of Object.entries(ids.kinds)) if (!(K.hp > 0)) bad.push(`kind ${k}: no health`);
+  const mm = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  line(!bad.length, `hand clock (reckoned, not measured): ${mm(total)} = fights ${mm(F)} · talk and films ${mm(t.t)} · walking ${mm(t.w)}; longest without a fight ${longest} s (must be <= 300); ${ids.enemyGroups.length} groups with an aim`, bad);
+}
+
+// ───────────────────────── 5e. films, beds, scenes, changing parts, stand-ins ─────────────────────────
+{
+  const bad = [], films = ids.films ?? [], sec84 = section('8.', '9.');
+  const f84 = (sec84.split('### 8.4')[1] ?? '').split('### 8.5')[0];
+  for (const f of films) {
+    const y = f.id.match(/^years@(\w+)$/);
+    if (y ? !ids.bells.some((b) => b.id === y[1]) : !ids.shots[f.id]) bad.push(`film ${f.id}: no such shot or bell`);
+    if (f.secs < 3 || f.secs > 8) bad.push(`film ${f.id}: ${f.secs} s (3 to 8)`); if (!f.falls) bad.push(`film ${f.id}: no fallback`);
+    if (!seqSet.has(f.on) && !liveEvents.has(f.on)) bad.push(`film ${f.id}: beat "${f.on}" unknown`);
+    else if (!y && !beat81.get(f.on)?.what.includes('`' + f.id + '`')) bad.push(`film ${f.id}: the row of ${f.on} does not name it`);
+    if (!new RegExp('\\| (years over )?`' + (y ? y[1] : f.id) + '` \\|').test(f84)) bad.push(`film ${f.id}: no row in 8.4`);
+  }
+  const bedDir = path.join(ROOT, 'assets/v2/audio/bed'), have = new Set((fs.existsSync(bedDir) ? fs.readdirSync(bedDir) : []).filter((f) => f.endsWith('.m4a')).map((f) => f.slice(0, -4).replace(/_\d+$/, ''))), amb = fs.readFileSync(path.join(ROOT, 'src/v2/game/ambience.js'), 'utf8');
+  for (const w of amb.matchAll(/\['(\w+)'/g)) have.add(w[1]);
+  for (const a of Object.keys(ids.areas)) { const b = ids.beds?.[a]; if (!b) { bad.push(`area ${a} has no sound bed`); continue; } if (b.loops.length > 2) bad.push(`bed ${a}: ${b.loops.length} loops (2 at most)`); for (const s of [...b.loops, ...b.once]) if (!have.has(s) && !ids.newSounds.includes(s)) bad.push(`bed ${a}: sound "${s}" neither exists nor is in newSounds`); }
+  const scenesSrc = fs.readFileSync(path.join(ROOT, 'tools/v2/title_scenes.mjs'), 'utf8');
+  for (const s of ids.screens.scenes) {
+    if (new RegExp(`\\['${s.id}'`).test(scenesSrc)) bad.push(`scene ${s.id} exists already`);
+    if (!beat81.has(s.after)) bad.push(`scene ${s.id}: beat "${s.after}" unknown`); else if (!/\bsave$/.test(beat81.get(s.after).what)) bad.push(`scene ${s.id}: the row of ${s.after} does not end with a save`);
+    if (width(s.name) > 12) bad.push(`scene ${s.id}: name ${width(s.name)} wide (12)`);
+  }
+  if (ids.screens.scenes.length > 9) bad.push(`${ids.screens.scenes.length} scenes: a page of the Fold holds nine`);
+  const owned = new Set([ids.stilled.group && 'stilled_freed']);
+  for (const p of ids.parts ?? []) for (const [a, fl] of Object.entries(p.flags)) for (const f of fl.split('|')) { owned.add(f); if (!ids.flags[f]) bad.push(`part ${p.id}: flag "${f}" unknown`); else if (!ids.flags[f].quiet) bad.push(`part ${p.id}: flag "${f}" is not quiet`); else if (!(ids.areaFlags[a] ?? []).includes(f)) bad.push(`part ${p.id}: ${a} is not built from "${f}"`); }
+  for (const [f, d] of Object.entries(ids.flags)) if (d.quiet && d.world && !owned.has(f)) if (!['anchor_past'].includes(f)) bad.push(`flag ${f} changes the picture while he stands there, and no part owns it`);
+  for (const m of ids.models) { const s = ids.standIns?.[m]; if (!s) bad.push(`model ${m}: no stand-in`); else if (modelFiles.size && !modelFiles.has(s)) bad.push(`model ${m}: stand-in "${s}" is not on disk`); }
+  line(!bad.length, `films: ${films.length}, each with a beat, a length and a fallback · beds for ${Object.keys(ids.beds ?? {}).length} areas · ${ids.screens.scenes.length} scenes for 장면 고르기 · ${(ids.parts ?? []).length} changing parts own every quiet flag · stand-ins on disk`, bad);
+}
+
+// ───────────────────────── 5f. section numbers of the contracts ─────────────────────────
+{
+  const bad = [], seen = [];
+  for (const m of md.matchAll(/^### 10\.\d+ → `(docs\/v2\/[\w]+\.md)` §(\d+)/gm)) {
+    const f = path.join(ROOT, m[1]); if (!fs.existsSync(f)) { bad.push(`${m[1]} does not exist`); continue; }
+    const nums = [...fs.readFileSync(f, 'utf8').matchAll(/^## (\d+)\./gm)].map((x) => +x[1]); seen.push(path.basename(m[1], '.md') + ' ' + m[2]);
+    if (nums.includes(+m[2]) && !/PIECE 2/.test(fs.readFileSync(f, 'utf8').match(new RegExp(`^## ${m[2]}\\..*$`, 'm'))[0])) bad.push(`${m[1]} §${m[2]} is taken (the last one is ${Math.max(...nums)})`);
+  }
+  if (seen.length < 8) bad.push(`${seen.length} contracts found in section 10, eight are expected`);
+  line(!bad.length, `contracts: the section numbers are free — ${seen.join(' · ')}`, bad);
+}
+
+// ───────────────────────── 5g. what has to be generated ─────────────────────────
+{
+  const bad = [], f = path.join(ROOT, 'docs/v2/piece2/gen_requests.json'); let sum = 0, n = 0, cap = 360;
+  if (!fs.existsSync(f)) bad.push('docs/v2/piece2/gen_requests.json does not exist');
+  else {
+    const G = JSON.parse(fs.readFileSync(f, 'utf8')), all = G.requests ?? []; cap = G.cap;
+    if (cap !== 360) bad.push(`the cap is ${cap}, the owner said 360`);
+    const idsSeen = new Set();
+    for (const r of all) {
+      n++; sum += r.credits; if (idsSeen.has(r.id)) bad.push(`request ${r.id} twice`); idsSeen.add(r.id);
+      for (const k of ['id', 'for', 'use', 'tool', 'credits', 'batch', 'order', 'size']) if (r[k] === undefined) bad.push(`request ${r.id}: "${k}" missing`);
+      if (!['generate_image', 'generate_3d'].includes(r.tool)) bad.push(`request ${r.id}: tool ${r.tool}`); if (r.tool === 'generate_image' && r.model !== 'gpt_image_2_5') bad.push(`request ${r.id}: pictures only with gpt_image_2_5`);
+      if (r.tool === 'generate_image' && !(r.prompt?.length > 80)) bad.push(`request ${r.id}: no prompt`);
+      if (/[가-힣]/.test(r.prompt ?? '')) bad.push(`request ${r.id}: the prompt is not English`);
+      if (/\b(castlevania|bloodborne|dark souls|elden|diablo|nintendo|konami|disney|pixar|ghibli|blizzard|capcom|sega|marvel|netflix|unreal|in the style of)\b/i.test(r.prompt ?? '')) bad.push(`request ${r.id}: the prompt names a game, a studio or a brand`);
+      if (r.after && !all.some((q) => q.id === r.after)) bad.push(`request ${r.id}: needs "${r.after}", which is not in the list`);
+      if (r.after) { const q = all.find((x) => x.id === r.after); if (q && q.order >= r.order) bad.push(`request ${r.id} comes before what it needs`); }
+    }
+    sum += G.redo_allowance ?? 0; if (Math.abs(sum - G.sum) > 0.001) bad.push(`the sum says ${G.sum}, the rows give ${sum}`); if (sum > cap) bad.push(`${sum} credits are over the cap of ${cap}`);
+    for (const m of [...ids.models, ...ids.handProps]) if (!all.some((r) => r.tool === 'generate_3d' && r.for === m)) bad.push(`model "${m}" has no 3D request`);
+    if (!Array.isArray(G.falls_first) || !G.falls_first.length) bad.push('falls_first is missing');
+    else for (const x of G.falls_first) for (const i of x.ids ?? []) if (!idsSeen.has(i)) bad.push(`falls_first names "${i}", which is no request`);
+  }
+  line(!bad.length, `generation: ${n} requests, ${sum} credits with the redo allowance (cap ${cap}); every new model is asked for; no game, studio or brand in a prompt`, bad);
+}
+
+// ───────────────────────── 5h. the owner's page ─────────────────────────
+{
+  const bad = [], t = fs.readFileSync(path.join(ROOT, 'docs/v2/PIECE2_OWNER.md'), 'utf8'), plain = t.replace(/`[^`]*`/g, '');
+  const latin = [...plain.matchAll(/[A-Za-z]{2,}/g)].map((m) => m[0]).filter((w) => !['PIECE'].includes(w)); if (latin.length) bad.push('Latin words: ' + [...new Set(latin)].join(', '));
+  const hangul = (plain.match(/[가-힣]/g) ?? []).length; if (hangul > 2400) bad.push(`${hangul} syllables: more than three minutes`);
+  if (/약 ?90분/.test(plain)) bad.push('it still promises 90 minutes');
+  line(!bad.length, `owner page: ${hangul} syllables (three minutes = 2,400), no English`, bad);
 }
 
 // ───────────────────────── 6. the Korean pages ─────────────────────────

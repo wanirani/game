@@ -4,3 +4,5 @@
 - 03:33 bot: HELP in past_street (hero stood at 2608,190 for the whole budget with the stick to the west): to be repeated from save 023
 - 03:33 own seeds (60/40/40): normal 2.9/1.8/0.1 falls, red 8.3/6.4/0.3, story 0/0/0 = BALANCE's table holds; stills to 036 looked at
 - 03:44 fix 2 being tried in a copy: the hunters' table before the tavern (three bowls, the empty chair: the words had no picture), round urns on the cemetery gate
+- 03:46 chapter bot done: 84 of 89 rows reached to ev_ending_home, failed 0, helps 1 (past_street), page errors 0, context lost 0. fix 2 (rel2 + game): props6.js huntertable, eshville.js its place (1886,258 in 1697), films.js table film, props2.js round urns on the cemetery gate; world_validate ALL OK
+- 03:48 fix 3 (rel2 + game): stagecam.js the tear film's eye stays inside the hall; fix 4: index.js the touch buttons leave during her flight (state.cut). past_street HELP not repeated in run 1 of 3. st3 (all films again, my saves) running

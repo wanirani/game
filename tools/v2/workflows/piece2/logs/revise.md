@@ -4,3 +4,4 @@
 - Order of writing: ids block -> sections 1-7 -> 8 -> 10-13 -> check -> requests -> owner page. Working parts in /tmp/claude-0/s/713172189151/scratchpad/p2/.
 - 03:41 after a cut: re-read the sheet and the three readers' files; ids block generated (scratch); writing sections 1-8 now.
 - 03:44 sections 1-8 drafted (scratch p2/a.md, b.md); next: 9 intro, 10-14, join, check.
+- 03:47 PIECE2.md written (first whole pass); the check grown by 8 lines. Left: gen_requests.json, owner page, fix what the check finds, re-read.
