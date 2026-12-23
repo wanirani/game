@@ -16,3 +16,4 @@
 - 19:01 browser from 19:00: Kael in eshville_past at 34 ticks (idle, run, three strikes 1/30 s apart, roll, jump), no page error, handle in the closed hand in all; same ticks of the old tree taken
 - 19:06 Sera's staff is as thick as a wrist: her fingers were inside it. A second grip (HAND.staff, weapon grip thick: 1): four fingers half round it, thumb along it; seen in idle, strike, run from five sides
 - 19:11 11 talks of chapter 2 in the game (53 pages, no page error)
+- 19:15 five node checks again green with the staff grip (53, 302, 82, all aims, all ok); 'before' pictures of 8 talks taken from the old tree
