@@ -135,9 +135,10 @@ export class Parts {
     const L = this.list; if (!L.length) return; let mv = 0;
     for (let i = 0; i < L.length; i++) {
       const p = L[i], w = this._want(p);
-      if (w !== p.done) { p.done = w; if (!w || p.K[0] === null) this._full(p); this._sound(p, false); p.snd = true; }
+      if (w !== p.done) { p.done = w; if (!w || p.K[0] === null) this._full(p); this._sound(p, false); p.snd = true; this.sc.night?.part(p, dt, true, false); }
       const to = p.done ? 1 : 0; if (p.t === to) continue;
-      mv++; const s = dt / p.secs; p.t = to > p.t ? Math.min(1, p.t + s) : Math.max(0, p.t - s); this._pose(p, true);
+      mv++; const s = p.c.sound === 'thorn' ? dt / p.secs * (0.46 + 1.7 * Math.max(0, Math.sin(p.t * 34))) : dt / p.secs;   // (MAGIC: a hedge gives way cane by cane: it holds, and gives, and holds)
+      p.t = to > p.t ? Math.min(1, p.t + s) : Math.max(0, p.t - s); this._pose(p, true); this.sc.night?.part(p, dt, false, p.t === to);
       if (p.t === to && p.snd) { p.snd = false; this._sound(p, true); }
     }
     this.stat.moving = mv; this._boxes(false);

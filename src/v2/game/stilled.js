@@ -16,7 +16,8 @@ export const STILL_POSE = {
   sit: { clip: 'sit_idle', t: 1.2 }, cup: { clip: 'sit_idle', t: 0.4, arm: ['lantern_look', 2.2] }, bundle: { clip: 'pickup', t: 1.2 }, turn: { clip: 'look_around', t: 2.1 }, stand: { clip: 'idle', t: 0.6 },
 };
 export const STILL_LOOK = {
-  red: [0.36, 0.045, 0.05], rimRed: [1.0, 0.09, 0.08, 0.72], warm: [1.16, 0.9, 0.64], rimWarm: [1.0, 0.7, 0.4, 0.3],
+  // MAGIC: they are stopped, they do not burn: their own cloth and skin, drained and pale as if a hundred years of dust lay on them, and a thin dull red at the edge that comes and goes as slowly as a held breath
+  red: [0.46, 0.4, 0.4], dust: 0.32, rimRed: [0.95, 0.13, 0.12, 0.3], breath: 0.14, beat: 0.9, warm: [1.16, 0.9, 0.64], rimWarm: [1.0, 0.7, 0.4, 0.3],
   drain: 0.7, rise: 0.55, walk: 64, steps: 1.75, fade: 1.2,                                  // seconds: the red drains · the gesture ends · px a second · seconds of steps · the last of them thinning out
 };
 const ARM = new Set(['shoulderR', 'armR', 'forearmR', 'handR']);
@@ -48,7 +49,7 @@ export class Stilled {
     } else a3.anim.play(c.name && C[c.name] ? c.name : P.clip, { fade: 0, restart: true });
     a3.anim.t = 0; a3.anim.update(t); a3.rig.cut?.();
   }
-  release() { const sc = this.sc; for (const o of this.list) if (o.on) sc._poolOf(o.a3.asset.id).push(o.a3); this.list.length = 0; const s = this.stat; s.n = s.held = s.leaving = s.drawn = 0; }
+  release() { const sc = this.sc; for (const o of this.list) if (o.on) { o.a3.opt.solid = 0; sc._poolOf(o.a3.asset.id).push(o.a3); } this.list.length = 0; const s = this.stat; s.n = s.held = s.leaving = s.drawn = 0; }
   /** the ring has reached this one */
   free(id) {
     const h = this.sc.sim.hero; for (const o of this.list) {
@@ -69,7 +70,7 @@ export class Stilled {
         const gy = groundAt(this.sc.W, o.x, o.z, o.y + 30); if (gy > -1e4) o.y += (gy - o.y) * Math.min(1, dt * 12);
       }
       const end = K.rise + K.steps; o.al = o.t < end - K.fade ? 1 : Math.max(0, (end - o.t) / K.fade); a3.anim.update(dt);
-      if (o.t >= end) { o.on = false; this.sc._poolOf(a3.asset.id).push(a3); }
+      if (o.t >= end) { o.on = false; a3.opt.solid = 0; this.sc._poolOf(a3.asset.id).push(a3); }
     }
   }
   draw(cr, m) {
@@ -80,6 +81,7 @@ export class Stilled {
       if (k > 0) sc._bodyTint(o.x, o.y + 50, o.z, p); else { T[0] = K.red[0]; T[1] = K.red[1]; T[2] = K.red[2]; }
       if (k > 0) for (let c = 0; c < 3; c++) { T[c] = K.red[c] + (T[c] * K.warm[c] - K.red[c]) * k; p.lamp[4 + c] *= k; }
       for (let c = 0; c < 4; c++) R[c] = K.rimRed[c] + (K.rimWarm[c] - K.rimRed[c]) * k;
+      if (k < 1) R[3] += (1 - k) * K.breath * Math.sin(sc.sim.time * K.beat + i * 1.3); p.solid = K.dust * (1 - k);
       p.flash = 0; p.dis = 0; p.alpha = o.al; a3.draw(cr, a3.place(o.x, o.y, o.z)); n++;
     }
     this.stat.drawn = n;

@@ -24,6 +24,9 @@ const SPARK = E({ sprite: SPR.EMBER, n: 4, shape: 1, speed: [60, 190], drag: 1.2
 const SHARDS = E({ sprite: SPR.SHARD, add: 0.35, n: 12, shape: 1, speed: [90, 260], drag: 0.6, grav: 520, life: [0.7, 1.2], size: [9, 20], spin: [-9, 9], c0: [1.1, 1.25, 1.45, 1], c1: [0.6, 0.7, 0.85, 0], floor: 1, pri: 1, min: 12 });
 const BREATH = E({ sprite: SPR.SMOKE, add: 0, n: 1, shape: 0, spread: 0.1, speed: [74, 100], drag: 0.5, life: [0.6, 0.8], size: [9, 14], grow: 2.2, c0: [0.78, 0.84, 0.95, 0.34], c1: [0.7, 0.76, 0.88, 0], fadeIn: 0.2, pri: 1, min: 1 });
 const SMOULDER = E({ sprite: SPR.EMBER, n: 9, shape: 2, rad: 40, h: [10, 90], speed: [10, 40], vy: [20, 90], drag: 1, life: [0.5, 1.0], size: [2.6, 4.6], c0: [3, 1.5, 0.4, 1], c1: [1.6, 0.3, 0.05, 0], pri: 1, min: 4 });
+const DUSTFALL = E({ sprite: SPR.SMOKE, add: 0, n: 3, shape: 0, spread: 0.7, speed: [12, 46], drag: 1, grav: 18, life: [0.8, 1.5], size: [12, 22], grow: 2, c0: [0.5, 0.47, 0.44, 0.3], c1: [0.4, 0.38, 0.36, 0], fadeIn: 0.12, floor: 1, min: 1 });
+const CINDER = E({ sprite: SPR.DUST, add: 0, n: 7, shape: 3, rad: 60, h: [0, 70], speed: [-40, 10], grav: 60, life: [0.7, 1.4], size: [4, 9], c0: [0.4, 0.36, 0.35, 0.7], c1: [0.24, 0.22, 0.22, 0], fadeIn: 0.08, floor: 1, min: 2 });
+const MOTH = [1.1, 0.95, 0.7, 0.9];
 const FLASH = [2.3, 2.5, 2.8, 0.9], SHEEN = [1.1, 1.3, 1.7, 0.6], YEAR = [1.2, 0.68, 0.24, 0.5], RIPPLE = [0.8, 1.05, 1.5, 0.7], ROSE = [1.5, 0.2, 0.3, 0.75], AMBER = [1.6, 0.95, 0.35, 0.8], PRINT = [0.95, 0.12, 0.16, 0.7];
 const LIGHT_R = [1, 0.16, 0.22], LIGHT_A = [1, 0.62, 0.26], LIGHT_S = [0.7, 0.85, 1];
 const C = new Float64Array(5), P = new Float64Array(12), H3 = new Float64Array(3), UV = { u0: 0, v0: 0, u1: 1, v1: 1 }, SHAPE = [[0, 30], [0.2, 27], [0.38, 20], [0.52, 12], [0.68, 17], [0.79, 13], [0.84, 6], [0.9, 11], [0.97, 9], [1, 1]];
@@ -45,7 +48,8 @@ export class NightFx {
       let x = 0, z = 0; for (const i of this.beams) { x += D[i].x / this.beams.length; z += D[i].z / this.beams.length; } this.T[6] = x; this.T[7] = D.length ? D[this.beams[0]]?._gy ?? 0 : 0; this.T[8] = z - 420; for (let j = 0; j < this.beams.length; j++) this.k4[j] = D[this.beams[j]].lit ? 1 : 0;
       this.row = { x, y: 90, z: z - 420, r: 380, c: NIGHT.body, i: 0 }; W.lights?.push(this.row); let lit = 0; for (const i of this.beams) if (D[i].lit) lit++; this.T[5] = this.beams.length ? lit / this.beams.length : 0;
     }
-    this.on = !!this.b || this.beams.length > 0 || this.stands.length > 0 || this.seen.size > 0;
+    this.two = /^(rosehill|convent|inn)/.test(sc.area?.id ?? ''); this.on = this.two || !!this.b || this.beams.length > 0 || this.stands.length > 0 || this.seen.size > 0;
+    if (this.two) for (const s of W.env?.fx?.glows ?? []) if (!s._cool && s.c && s.c[2] > s.c[0] * 1.15) { s._cool = true; s.c = [s.c[0] * 0.55, s.c[1] * 0.55, s.c[2] * 0.6]; }   // the bells' cold light stays under Sera's lamp
   }
   release() { this.b = null; this.beams.length = 0; this.stands.length = 0; this.row = null; this.on = false; this.fresh = false; this.atk = null; this.ph = null; this.T.fill(0); this.k4.fill(0); }
   // ───────── the rules' events ─────────
@@ -81,6 +85,7 @@ export class NightFx {
   tick(dt) {
     if (!this.on || dt <= 0) return; const sc = this.sc, S = sc.sim, fx = sc.fx, F = fx ? fx.particles : null, h = S.hero, T = this.T, A = this.acc;
     for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j], dx = h.x - o.x, dz = h.z - o.z, d = Math.sqrt(dx * dx + dz * dz), to = clamp(1 - (d - o.r) / 220, 0.16, 1); o.k += (to - o.k) * Math.min(1, dt * 3); o.row.i = 0.9 * o.k; }
+    { const L = S.enemies; for (let i = 0; i < L.length; i++) { const e = L[i]; if ((e.kind === 'mirror_maid' || e.kind === 'ghost_nun') && !this.seen.has(e)) this.seen.set(e, { a: null, p: null, t: 0, dead: false }); } }   // (one that came later: made once)
     if (this.seen.size > 0) this._people(dt, S, F, fx);
     if (this.beams.length > 0) {
       const L = S.lits, e = this.b, there = e !== null && !e.dead && e.active && !e.hid; let lit = 0; for (let j = 0; j < this.beams.length; j++) { const on = L[this.beams[j]].lit; if (on) lit++; this.k4[j] += ((on ? 1 : 0) - this.k4[j]) * Math.min(1, dt * (on ? 4 : 6)); }
@@ -97,6 +102,15 @@ export class NightFx {
     if (e.state !== 'tied') T[4] = 0; else if (F) { A[2] += dt; if (A[2] > 0.06) { A[2] = 0; F.emit(SPARK, (h.x + e.x) / 2, y + 68, (h.z + e.z) / 2 - 6, 0, 1, 0, 1, y); } }
     if (br) T[3] += ((br.held === 1 ? br.bindK * 0.75 + 0.25 : 0) - T[3]) * Math.min(1, dt * 5);
     this._whip(e, dt, a, ph, y);
+  }
+  /** a changing part moves (parts.js): what falls from it. k = its way 0..1, dir 1 = to its end, end = it has arrived */
+  part(p, dt, start, end) {
+    const fx = this.sc.fx, F = fx ? fx.particles : null, c = p.c, s = c.sound; if (F === null) return; const w = Math.min(420, Math.max(40, p.x1 - p.x0)), y = p.y0, z = c.z - 12;
+    if (s === 'thorn') { if (start) fx.light(c.x, y + 70, z - 40, 380, LIGHT_A, 1.2, Math.min(2.4, p.secs), 0.3, 1); p.fx = (p.fx ?? 0) + dt; if (p.fx > 0.09) { p.fx = 0; const x = p.x0 + w * ((this.sc.sim.time * 5.17) % 1); F.emit(SMOULDER, x, y, z, 0, 1, 0, 0.6, y); F.emit(PETALS, x, y + 40, z, 0, 1, 0, 0.22, y); if (p.t < 0.6) F.emit(THORNS, x, y + 30, z, 0, 1, 0, 0.3, y); } if (end) F.emit(CINDER, c.x, y, z, 0, 1, 0, 2, y); return; }
+    if (s === 'glass') { if (start || end) F.emit(SILVER, c.x, y + 40, z, 0, 1, 0, 0.8, y); return; }
+    if (c.id === 'supper_table') { p.fx = (p.fx ?? 0) + dt; if (p.fx > 0.05) { p.fx = 0; F.emit(CINDER, p.x0 + w * ((this.sc.sim.time * 7.31) % 1), y + 50, z, 0, 1, 0, 0.7, y); } return; }
+    if (start || end) for (let i = 0; i < 3; i++) F.emit(DUSTFALL, p.x0 + w * (i + 0.5) / 3, y + (start ? (c.h ?? 150) : 4), z, 0, start ? -1 : 1, 0, end ? 1.2 : 0.8, y);
+    if (end && (s === 'door' || s === 'slide')) fx.trauma(0.07, 1, 0, 0);
   }
   /** the maid and the nun: what begins this tick */
   _people(dt, S, F, fx) {
@@ -145,7 +159,7 @@ export class NightFx {
   /** on the floor: the beams of her mirrors and her shadow, the warm patch of a stand */
   decals(b, tx, tz) {
     if (!this.on) return; const g = this.sc.spr.glow, T = this.T, N = NIGHT, L = this.sc.sim.lits;
-    for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const r = 110 + 50 * o.k, x = o.x + 16, z = o.z - 10, y = o.y + 0.9; P[0] = x - r; P[1] = y; P[2] = z - r * 0.8; P[3] = x + r; P[4] = y; P[5] = z - r * 0.8; P[6] = x + r; P[7] = y; P[8] = z + r * 0.8; P[9] = x - r; P[10] = y; P[11] = z + r * 0.8; C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = 0.42 * o.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 4); }
+    for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const tm = this.sc.sim.time, r = 110 + 50 * o.k + 4 * Math.sin(tm * 6.1 + j), x = o.x + 16 + 9 * o.k * Math.sin(tm * 2.7 + j), z = o.z - 10 + 5 * o.k * Math.sin(tm * 3.6 + j), y = o.y + 0.9; P[0] = x - r; P[1] = y; P[2] = z - r * 0.8; P[3] = x + r; P[4] = y; P[5] = z - r * 0.8; P[6] = x + r; P[7] = y; P[8] = z + r * 0.8; P[9] = x - r; P[10] = y; P[11] = z + r * 0.8; C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = 0.42 * o.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 4); }
     if (this.beams.length === 0 || this._far(T[6], T[8], tx, tz)) return;
     const ex = T[6], ey = T[7] + 1, ez = T[8]; let mx = 0, mz = 0, m = 0; for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]], f = k * (1 + 1.3 * T[9]); mx += q.x * k; mz += q.z * k; m += k; const x = q.x + (ex - q.x) * 0.5, z = q.z + (ez - q.z) * 0.5, y = (q._gy ?? 0) + 1; this._floor(b, g, q.x, y, q.z - 10, 30, x, ey, z, 46, N.beam, f, 0, 5); this._floor(b, g, x, ey, z, 46, ex, ey, ez, 20, N.beam, f, 0, 5); }
     if (m > 0.01) { const r = 96, k = Math.min(1.4, 0.35 * m) * (1 + T[9]); P[0] = ex - r; P[1] = ey; P[2] = ez - r * 0.85; P[3] = ex + r; P[4] = ey; P[5] = ez - r * 0.85; P[6] = ex + r; P[7] = ey; P[8] = ez + r * 0.85; P[9] = ex - r; P[10] = ey; P[11] = ez + r * 0.85; C[0] = N.beam[0]; C[1] = N.beam[1]; C[2] = N.beam[2]; C[3] = 0.5 * k; C[4] = 1; b.quadC(P, g, C, 0, 0, 5); }   // where they meet
@@ -157,7 +171,12 @@ export class NightFx {
   /** in the air: her whip, the thorns round him, the beams, a stand's lamp */
   glows(b, tx, tz) {
     if (!this.on) return; const sc = this.sc, g = sc.spr.glow, T = this.T, N = NIGHT, L = sc.sim.lits, R = sc.camR, U = sc.camU, t = sc.sim.time;
-    for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const f = 0.94 + 0.06 * Math.sin(t * 9 + j); for (let n = 0; n < 2; n++) { const r = (n ? 74 : 20) * (0.7 + 0.3 * o.k) * f, x = o.x + 22, y = o.y + 106, z = o.z - 8; for (let i = 0; i < 4; i++) { const u = i === 0 || i === 3 ? -r : r, v = i < 2 ? -r : r; P[i * 3] = x + R[0] * u + U[0] * v; P[i * 3 + 1] = y + R[1] * u + U[1] * v; P[i * 3 + 2] = z + R[2] * u + U[2] * v; } C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = (n ? 0.3 : 0.9) * o.k; C[4] = 0.7; b.quadC(P, g, C, 0, 0, 12); } }
+    for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const f = 0.94 + 0.06 * Math.sin(t * 9 + j); for (let n = 0; n < 2; n++) { const r = (n ? 74 : 20) * (0.7 + 0.3 * o.k) * f, x = o.x + 22, y = o.y + 106, z = o.z - 8; for (let i = 0; i < 4; i++) { const u = i === 0 || i === 3 ? -r : r, v = i < 2 ? -r : r; P[i * 3] = x + R[0] * u + U[0] * v; P[i * 3 + 1] = y + R[1] * u + U[1] * v; P[i * 3 + 2] = z + R[2] * u + U[2] * v; } C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = (n ? 0.3 : 0.9) * o.k; C[4] = 0.7; b.quadC(P, g, C, 0, 0, 12); }
+      if (o.k > 0.3) for (let n = 0; n < 2; n++) {   // two moths round the glass: the light on the floor stirs with them (the second moving light of the convent)
+        const q = t * (2.7 + n * 0.9) + n * 2.4 + j, d = 17 + 9 * Math.sin(t * 1.9 + n * 3 + j), w = 1.5 + 2.6 * Math.abs(Math.sin(t * 24 + n * 2)), x = o.x + 22 + Math.cos(q) * d, y = o.y + 106 + 10 * Math.sin(q * 1.7 + n) + 5 * Math.sin(t * 5.3 + n), z = o.z - 12 + Math.sin(q) * d * 0.5;
+        for (let i = 0; i < 4; i++) { const u = i === 0 || i === 3 ? -w : w, v = i < 2 ? -2.6 : 2.6; P[i * 3] = x + R[0] * u + U[0] * v; P[i * 3 + 1] = y + R[1] * u + U[1] * v; P[i * 3 + 2] = z + R[2] * u + U[2] * v; } C[0] = MOTH[0]; C[1] = MOTH[1]; C[2] = MOTH[2]; C[3] = MOTH[3] * o.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 13);
+      }
+    }
     if (this.beams.length > 0 && !this._far(T[6], T[8], tx, tz)) for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]]; this._strip(b, g, q.x, (q._gy ?? 0) + 92, q.z - 12, 26, T[6], T[7] + 70, T[8], 34, N.beamAir, k * (0.9 + 0.1 * Math.sin(t * 2.3 + j) + 1.6 * T[9]), 0, 6); }
     const h = sc.sim.hero; if (T[3] > 0.02) for (let c = 0; c < 3; c++) {   // three hoops of thorn, drawn tight; they open as they burn
       const n = 12, k = T[3], y = h.y + 26 + c * 24, r = (26 - c * 3) * (1 + 0.5 * (1 - k)); let px = 0, py = 0, pz = 0; for (let i = 0; i <= n; i++) { const an = i / n * 6.2832 + c * 1.1, x = h.x + Math.cos(an) * r, z = h.z + Math.sin(an) * r * 0.8 - 2, yy = y + 6 * Math.sin(an * 2 + c); if (i > 0) { this._strip(b, g, px, py, pz, 5, x, yy, z, 5, N.whip, k, 1, 9); this._strip(b, g, px, py, pz, 2, x, yy, z, 2, N.whipEdge, k * 0.45, 0, 10); this._strip(b, g, x, yy, z, 2.2, x + Math.cos(an + 0.5) * 9, yy + 5, z + Math.sin(an + 0.5) * 9, 0.3, N.thorn, k, 1, 10); } px = x; py = yy; pz = z; }
