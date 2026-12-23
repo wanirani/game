@@ -139,6 +139,8 @@ export class Geo {
   }
   /** 회전체: prof = [[반지름, 높이], …] 아래→위. sides 각형. 뒤쪽 면은 만들지 않는다. o.cap = 맨 위를 덮는다, o.sq = z 방향 납작 비율 */
   lathe(mat, cx, cz, prof, sides = 8, o = {}) {
+    // GROUND (ENV_KIT 26): round things are round. A stage with wear gets the sides its size on the screen needs (5 .. 12 were drawn: corners on every bell, barrel, candle); `flat` things (spires, rocks, far trees) keep theirs
+    if (this.round && !o.flat && sides >= 5 && this.chunk !== 'far') { let R = 0; for (const p of prof) if (p[0] > R) R = p[0]; const w = R < 2 ? 6 : R < 5.5 ? 8 : R < 10 ? 12 : R < 17 ? 16 : R < 30 ? 20 : 24; if (w > sides) { if (o.a0 === undefined) o = { ...o, a0: Math.PI / w }; sides = w; } }
     const T = (this._m(mat).tile ?? 128), sq = o.sq ?? 1, a0 = o.a0 ?? Math.PI / sides;
     const pt = (r, y, a) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r * sq];
     for (let i = 0; i < sides; i++) {

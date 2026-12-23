@@ -103,7 +103,8 @@ export class Shadows {
     this.lig = new Float32Array(W.lights.length * 5); this.nL = 0;
     for (const p of W.lights) { const o = this.nL; this.lig[o] = p.x; this.lig[o + 1] = p.y; this.lig[o + 2] = p.z; this.lig[o + 3] = p.r; this.lig[o + 4] = p.i * lum(p.c); this.nL += 5; }
     const d = W.light.moonDir, h = Math.hypot(d[0], d[2]) || 1e-4, l = Math.hypot(h, d[1]) || 1;
-    this.moon.dx = -d[0] / h; this.moon.dz = -d[2] / h; this.moon.L = Math.min(1, Math.max(0.3, h / Math.max(0.05, d[1]))); this.moon.k = lum(W.light.moon) * (d[1] / l);
+    const q = W.light.shade ?? [-d[0], -d[2]], ql = Math.hypot(q[0], q[1]) || 1;   // light.shade [x, z]: where the moon's shadows fall. The painted moon stands ahead and to the right in both nights, so they come towards the one who looks; the walls keep their light from the front (light.moonDir)
+    this.moon.dx = q[0] / ql; this.moon.dz = q[1] / ql; this.moon.L = Math.min(1, Math.max(0.3, h / Math.max(0.05, d[1]))); this.moon.k = lum(W.light.moon) * (d[1] / l);
     // things: one cell per kind (name, variant, turn), as many quads as things
     const keys = new Map(), byName = new Map(), gl = this.glr.gl; let nk = 0;
     for (const P of parts) {

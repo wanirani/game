@@ -1,2 +1,3 @@
 23:57 start; frozen tree rel1 = bfa5f9e; baseline c7f8a8d in /dev/shm/apk15
 00:07 fix 1 (rel1 + game): src/v2/whip/fxlink.js - the whip's own flash and ring of a hit stand 96 px behind the struck body (FX's open request)
+00:15 chapter bot clean save -> ev_ending_home: 84 rows, failed 0, helps 0, page errors 0; alloc bisected (JIT warm-up of the new body code); draws/tris = APK 15; texMB +73 (ring copy) under inspection; fx_cover ALL OK with fix 1

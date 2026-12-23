@@ -62,9 +62,9 @@ export class Pages {
   add(o) { this.items.push(o); return o; }
   /** the title's own rows: a column on the left third, under the lettering */
   _main(M) {
-    const last = lastSlot(), sv = last >= 0 ? readSlot(last) : null, x = M.l + (M.tall ? 40 : 44), w = Math.min(M.tall ? 316 : 372, (M.W - M.l - M.r) * 0.36), top = M.t + (M.tall ? 212 : 158), bot = M.H - M.b - (M.tall ? 48 : 16);
-    const n = sv ? 4 : 4, gap = M.tall ? 10 : 6, contH = sv ? (M.tall ? 96 : 84) : 0, room = bot - top - contH - gap * (n - (sv ? 0 : 1)), h = clamp(room / n, Math.min(this._touch(44), room / n), M.tall ? 68 : 62);
-    let y = M.tall ? Math.max(top, bot - (contH + (sv ? gap : 0) + h * n + gap * (n - 1))) : top;
+    const last = lastSlot(), sv = last >= 0 ? readSlot(last) : null, x = M.l + (M.tall ? 40 : 44), w = Math.min(M.tall ? 316 : 372, (M.W - M.l - M.r) * 0.36), top = M.t + (M.tall ? 212 : 164), bot = M.H - M.b - (M.tall ? 48 : 22);
+    const n = sv ? 4 : 4, gap = M.tall ? 10 : 6, contH = sv ? (M.tall ? 96 : 84) : 0, room = bot - top - contH - gap * (n - (sv ? 0 : 1)), h = clamp(room / n, Math.min(this._touch(44), room / n), M.tall ? 68 : 68);
+    let y = Math.max(top, bot - (contH + (sv ? gap : 0) + h * n + gap * (n - 1)));
     if (sv) { const d = describe(sv); this.add({ id: 'cont', x, y, w, h: contH, label: '이어 하기', sub: line(d.place, d.night), sub2: line(d.time, d.date), big: true, on: () => this.host.onPlay(last, false) }); y += contH + gap; }
     for (const [id, label, on] of [['new', '새로 시작', () => this.newGame()], ['scenes', '장면 고르기', () => this.open('scenes')], ['saves', '기록 보관', () => this.open('saves')], ['settings', '설정', () => this.open('settings')]]) { this.add({ id, x, y, w, h, label, on }); y += h + gap; }
     this.R = { x: x - 14, y: this.items[0].y - 14, w: w + 28, h: y - this.items[0].y + 28 };

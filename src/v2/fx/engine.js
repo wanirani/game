@@ -797,8 +797,8 @@ export class Lights {
   /** 프레임마다: 살아 있는 빛을 pos/col 배열(장면 셰이더용)에 채운다 */
   update() {
     const time = this.time; let n = 0; const S = this.s, P = this.pos, C = this.col;
-    for (let i = 0; i < this.cap; i++) {
-      if (this.death[i] <= time) continue; const o = i * 12, k = (time - S[o + 8]) / S[o + 9];
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < this.cap; i++) {   // LIGHT: the short ones first (a spark, a spell, the bell), then what burns on: the character shaders read the first four
+      const o = i * 12; if (this.death[i] <= time || (S[o + 9] > 5) !== (pass === 1)) continue; const k = (time - S[o + 8]) / S[o + 9];
       let a = S[o + 7] * (S[o + 11] > 0.5 ? Math.min(1, k * 12) * Math.min(1, (1 - k) * 6) : (1 - k) * (1 - k));
       if (S[o + 10] > 0) a *= 1 - S[o + 10] * (0.5 + 0.5 * Math.sin(time * 61 + i * 2.1) * Math.sin(time * 37 + i));
       const q = n * 4; P[q] = S[o]; P[q + 1] = S[o + 1]; P[q + 2] = S[o + 2]; P[q + 3] = S[o + 3]; C[q] = S[o + 4] * a; C[q + 1] = S[o + 5] * a; C[q + 2] = S[o + 6] * a; C[q + 3] = a; n++;

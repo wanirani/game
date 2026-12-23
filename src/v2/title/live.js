@@ -13,7 +13,7 @@ export const AREA = 'eshville_now';
 export const HERO = { x: 3946, z: 1052, face: [0.1, 1] };
 export const VIEWS = {
   tall: { eye: [3896, 56, 496], at: [4019, 270, 1496], drift: [16, 8, 22], lift: 0.33, turn: 0.12, scale: 0.86 },
-  wide: { eye: [3896, 56, 496], at: [3990, 238, 1496], drift: [16, 7, 22], lift: 0.262, turn: 0.13, scale: 0.8 },
+  wide: { eye: [3896, 56, 496], at: [3990, 246, 1496], drift: [16, 7, 22], lift: 0.256, turn: 0.262, scale: 0.72 },
 };   // lift, turn, scale: the painted sky stands a little higher and turned here - the red moon rises beside the tower, not behind it
 /** slow haze on the ground of the square (anchors.js 'mist'), in both nights */
 const HAZE = [[3780, 0, 1030, 1.1], [4080, 0, 1010, 1.2], [3700, 84, 1330, 1], [4120, 84, 1320, 1.1], [3930, 0, 860, 1]];
@@ -33,7 +33,7 @@ const SOUNDS = { 'bell.toll': 0.34, 'cross.arrive.past': 0.26, 'cross.arrive.now
 export default class TitleLive extends V2Game {
   constructor(game, owner) { super(game); this.owner = owner; this.want = false; this.clock = 0; this.nextBell = FIRST; this.view = 'tall'; this.still = false; this._gl0 = null; }
   enter() {
-    this.clock = 0; this.nextBell = FIRST; this._look = { x: 0, z: 0 };
+    this._begun = false; this.clock = 0; this.nextBell = FIRST; this._look = { x: 0, z: 0 };
     feel.play = (name, pos, vol, pitch) => (SOUNDS[name] ? Object.getPrototypeOf(feel).play.call(feel, name, null, SOUNDS[name], pitch ?? 1) : undefined);
     feel.loopStart = () => 0; this._vib = feel.vibrate; feel.vibrate = false; input.rumble = no;
     super.enter({});
@@ -63,7 +63,8 @@ export default class TitleLive extends V2Game {
   _pause() {} _leave() {} _api() {} _toast() {} _padOff() {} emit() {}
   _show(v) { super._show(!!v && this.want && this.game.top === this.owner); }
   update(dt) {
-    this.clock += dt; this.locked = true; input.consume?.('menu');
+    if (this.ready || this._begun) { if (!this._begun) { this._begun = true; this.clock = 0; this.nextBell = FIRST; } this.clock += dt; }   // (the picture starts where the still stands, however long the load took)
+    this.locked = true; input.consume?.('menu');
     if (this.ready && !this.still && !this.cx.on && this.clock >= this.nextBell && this.cx.usable && this.want) { this.nextBell = this.clock + STAY + 4; this.cross(null); }
     super.update(dt);
   }

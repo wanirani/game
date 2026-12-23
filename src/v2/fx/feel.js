@@ -20,7 +20,8 @@ export class Feel {
     this._log = new Float32Array(LOG * 2); this._logN = 0;
     this._flashLog = new Float32Array(4); this._flashN = 0;
     this.cam = { sx: 0, sy: 0, kx: 0, ky: 0, kz: 0, roll: 0, zoom: 1 };
-    this.screen = { flash: new Float32Array(4), flashDecay: 6, vig: new Float32Array(4), vigDecay: 3, desat: 0, dark: 0 };
+    this.screen = { flash: new Float32Array(4), flashDecay: 6, vig: new Float32Array(4), vigDecay: 3, desat: 0, dark: 0, edge: new Float32Array(4) };   // edge = what the picture shows at its rim: the strongest of vig, the hurt veil and the low-health pulse
+    this.hurtT = 9; this.hurtA = 0; this.low = 0;
     this.calls = 0;           // 통계: 이번 프레임에 받은 손맛 호출 수
   }
   /** 놀이 시간 배율: 타격 멈춤 중 0, 슬로모션 중 slowScale, 아니면 1 */
@@ -61,6 +62,8 @@ export class Feel {
   }
   /** 가장자리 색 번짐 (피격·필살기) */
   vignette(r, g, b, a, decay = 3) { this.calls++; const V = this.screen.vig; if (a >= V[3]) { V[0] = r; V[1] = g; V[2] = b; V[3] = Math.min(0.8, a); this.screen.vigDecay = decay; } }
+  /** LIGHT: the hero is struck: a thin red rim, up in two frames, gone in a third of a second (the blow itself is felt in the body, the shake and the sound) */
+  hurt(a = 0.85) { this.hurtT = 0; this.hurtA = a; }
   /** 슬로모션: 실제 dur 초 동안 놀이를 scale 배로 */
   slowMo(scale, dur) { this.calls++; if (dur > this.slowT || scale < this.slowScale) { this.slowT = Math.max(this.slowT, dur); this.slowScale = scale; } }
   /** 필살기 동안 화면을 어둡게(0..0.6) — 효과가 또렷해진다. 스스로 0 으로 돌아오지 않으니 끝날 때 0 을 준다 */
@@ -95,6 +98,8 @@ export class Feel {
     const S = this.screen;
     S.flash[3] = Math.max(0, S.flash[3] - S.flash[3] * S.flashDecay * dt - 0.15 * dt);
     S.vig[3] = Math.max(0, S.vig[3] - S.vig[3] * S.vigDecay * dt - 0.05 * dt);
+    { const E = S.edge, V = S.vig; this.hurtT += dt; const t = this.hurtT, hu = t < 0.033 ? this.hurtA * Math.max(0.4, t / 0.033) : t < 0.333 ? this.hurtA * (1 - (t - 0.033) / 0.3) * (1 - (t - 0.033) / 0.3) : 0, lo = this.low * (0.2 + 0.12 * Math.sin(this.t * 4.4)), h = Math.max(hu, lo);
+      if (h > V[3]) { E[0] = 0.86; E[1] = 0.02; E[2] = 0.08; E[3] = h; } else { E[0] = V[0]; E[1] = V[1]; E[2] = V[2]; E[3] = V[3]; } }
     const ds = this.slowT > 0 ? 0.35 : 0; S.desat += (ds - S.desat) * Math.min(1, dt * 10);
     this.dtOut = dt * scale;
   }
@@ -104,7 +109,7 @@ export class Feel {
     out[0] = eye[0] + right[0] * C.sx + up[0] * C.sy + C.kx; out[1] = eye[1] + right[1] * C.sx + up[1] * C.sy + C.ky; out[2] = eye[2] + right[2] * C.sx + up[2] * C.sy + C.kz;
     return out;
   }
-  reset() { this.stop = 0; this.slowT = 0; this.slowScale = 1; this.trauma = 0; this.kx = this.ky = this.kz = this.kvx = this.kvy = this.kvz = 0; this.zoom = 0; this.zoomHold = 0; this.zoomTarget = 0; this.screen.flash[3] = 0; this.screen.vig[3] = 0; this.screen.desat = 0; this.screen.dark = 0; this._log.fill(0); this._flashLog.fill(0); }
+  reset() { this.stop = 0; this.slowT = 0; this.slowScale = 1; this.trauma = 0; this.kx = this.ky = this.kz = this.kvx = this.kvy = this.kvz = 0; this.zoom = 0; this.zoomHold = 0; this.zoomTarget = 0; this.screen.flash[3] = 0; this.screen.vig[3] = 0; this.screen.edge[3] = 0; this.hurtT = 9; this.low = 0; this.screen.desat = 0; this.screen.dark = 0; this._log.fill(0); this._flashLog.fill(0); }
 }
 
 /** 맞은 캐릭터의 흰 번쩍임 세기 (0..1). age = 맞은 뒤 흐른 초(효과 시계 — 멈춤 중에는 0.3배라 한 틱에 0.005). 캐릭터 셰이더의 '번쩍임' 값에 그대로 넣는다.

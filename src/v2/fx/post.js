@@ -38,6 +38,7 @@ precision mediump float;
 in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom;
 uniform vec4 uK;      // (bloom gain, base vignette, desaturate, darken)
 uniform vec4 uFlash; uniform vec4 uVig; uniform vec4 uTP; out vec4 o;
+float ed(vec2 u) { vec2 d = clamp(1.0 - min(u, 1.0 - u) / vec2(0.075, 0.095), 0.0, 1.0); d *= d; return 1.0 - (1.0 - d.x) * (1.0 - d.y); }   // LIGHT: a colour at the edge of the picture is a thin soft rim (7.5 % of the width at each side), not a wash
 void main() {
   vec3 c = texture(uScene, vUV).rgb;
   vec3 b = texture(uBloom, vUV + uTP.xy * vec2(-1.0, -1.0)).rgb + texture(uBloom, vUV + uTP.xy * vec2(1.0, 1.0)).rgb;
@@ -50,7 +51,7 @@ void main() {
   float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, vec3(l) * vec3(0.92, 0.97, 1.08), uK.z);
   vec2 q = vUV - 0.5; float e = smoothstep(0.38, 0.98, length(q) * 1.28);
   c *= 1.0 - uK.y * e;
-  c = mix(c, uVig.rgb, uVig.a * e);
+  c = mix(c, uVig.rgb, uVig.a * ed(vUV));
   c = mix(c, uFlash.rgb, uFlash.a);
   c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;   // anti-banding dither
   o = vec4(c, 1.0);
@@ -59,8 +60,9 @@ void main() {
 const FS_OVER = `#version 300 es
 precision mediump float;
 in vec2 vUV; uniform vec4 uFlash; uniform vec4 uVig; uniform vec4 uK; out vec4 o;
+float ed(vec2 u) { vec2 d = clamp(1.0 - min(u, 1.0 - u) / vec2(0.075, 0.095), 0.0, 1.0); d *= d; return 1.0 - (1.0 - d.x) * (1.0 - d.y); }   // LIGHT: a colour at the edge of the picture is a thin soft rim (7.5 % of the width at each side), not a wash
 void main() {
-  vec2 q = vUV - 0.5; float e = smoothstep(0.38, 0.98, length(q) * 1.28);
+  float e = ed(vUV);
   float av = uVig.a * e, af = uFlash.a, ad = uK.w;
   float a = 1.0 - (1.0 - av) * (1.0 - af) * (1.0 - ad);
   vec3 c = (uVig.rgb * av * (1.0 - af) + uFlash.rgb * af) / max(a, 0.001);
@@ -108,7 +110,7 @@ export class Post {
   }
   /** 장면·효과를 다 그린 뒤에. screen = feel.screen */
   end(screen) {
-    const gl = this.gl, F = screen.flash, Vg = screen.vig, V = this._v; this.passes = 0;   // V: 실수 유니폼은 배열로 올린다 (숫자 상자를 만들지 않게)
+    const gl = this.gl, F = screen.flash, Vg = screen.edge ?? screen.vig, V = this._v; this.passes = 0;   // V: 실수 유니폼은 배열로 올린다 (숫자 상자를 만들지 않게)
     gl.bindVertexArray(this.vao); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE);
     if (!this.active) {
       if (F[3] > 0.004 || Vg[3] > 0.004 || screen.dark > 0.004) {

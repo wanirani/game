@@ -53,9 +53,6 @@ export const AREA_FOLDS = {
       "flag": "flags",
       "k_ashlar": "stone"
     },
-    "c3": {
-      "k_ashlar": "stone"
-    },
     "c4": {
       "flag": "flags"
     }
@@ -64,9 +61,6 @@ export const AREA_FOLDS = {
     "c2": {
       "wood": "timber",
       "flag": "flags",
-      "k_ashlar": "stone"
-    },
-    "c3": {
       "k_ashlar": "stone"
     },
     "c4": {

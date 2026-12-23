@@ -785,6 +785,22 @@ export default class V2Game extends Scene {
     else { out[0] = clamp(0.5 + 0.7 * r, 0, max); out[1] = clamp(0.5 + 0.7 * g, 0, max); out[2] = clamp(0.5 + 0.7 * b, 0, max); }
     return out;
   }
+  /**
+   * LIGHT: the light on a body standing at (x, y, z). o.tint = what comes from all around (sky, moon and a part of the lamps), o.lamp = the other part of the
+   * lamps with its direction: the side towards the lamp is bright, the far side is not, and it goes when he has walked past. The sum is about what the flat
+   * tint was - the picture does not get brighter. Between two equal lamps there is no side: more of their light stays all around.
+   */
+  _bodyTint(x, y, z, o) {
+    const W = this.W, L = W.light, PL = W.lights, out = o.tint, lp = o.lamp; let lr = 0, lg = 0, lb = 0, dx0 = 0, dy0 = 0, dz0 = 0, sum = 0;
+    for (let i = 0; i < PL.length; i++) {
+      const p = PL[i], dx = p.x - x, dy = p.y - y, dz = p.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > p.r * p.r) continue;
+      const d = Math.sqrt(d2) + 1, q = 1 - d / p.r; if (q <= 0) continue; const k = q * q * 0.7 * p.i, w = k * (p.c[0] * 0.35 + p.c[1] * 0.5 + p.c[2] * 0.15) / d;
+      lr += p.c[0] * k; lg += p.c[1] * k; lb += p.c[2] * k; dx0 += dx * w; dy0 += dy * w * 0.6; dz0 += dz * w; sum += w * d;
+    }
+    const len = Math.sqrt(dx0 * dx0 + dy0 * dy0 + dz0 * dz0), dir = sum > 1e-5 ? Math.min(1, len / sum) : 0, away = 0.72 * dir, f = 0.7 * (1 - away), g = 1.75 * 0.7 * away, r = 0.55;
+    out[0] = clamp(0.5 + 0.7 * (L.ambient[0] + L.moon[0] * r) + f * lr, 0, 1.6); out[1] = clamp(0.5 + 0.7 * (L.ambient[1] + L.moon[1] * r) + f * lg, 0, 1.6); out[2] = clamp(0.5 + 0.7 * (L.ambient[2] + L.moon[2] * r) + f * lb, 0, 1.6);
+    if (len > 1e-6) { lp[0] = dx0 / len; lp[1] = dy0 / len; lp[2] = dz0 / len; } lp[4] = Math.min(1.5, g * lr); lp[5] = Math.min(1.5, g * lg); lp[6] = Math.min(1.5, g * lb);
+  }
   // ───────────────────────── rule hooks -> feel + effects ─────────────────────────
   /**
    * One-shot effect preset owned by the scene: picture + its sound event through the bridge, WITHOUT the preset's own
@@ -846,7 +862,7 @@ export default class V2Game extends Scene {
       },
       heroHurt(dmg, pit) {
         const h = sc.sim.hero, r = snd('hero.hurt', h), F = sc.fx?.feel;
-        if (F) { F.hitStop(r?.stop ?? 0.07); F.addTrauma(r?.shake ?? 0.4); F.vignette(1, 0, 0.12, 0.5, 2.5); } else sc.game.vignette?.('#ff0020', 0.5, 2.5);
+        if (F) { F.hitStop(r?.stop ?? 0.07); F.addTrauma(r?.shake ?? 0.4); F.hurt(0.85); } else sc.game.vignette?.('#ff0020', 0.26, 6);   // LIGHT: a thin rim for a third of a second, not a red picture
         if (!pit) sc._fxp('enemy.hurt', h.x, h.y + 55, h.z, -(h.dirX ?? 1), -(h.dirZ ?? 0), 1.4, true);
         sc.feelN++;
       },
@@ -1028,9 +1044,10 @@ export default class V2Game extends Scene {
     }
     // hero: animation, the whip, dash trail, steps
     this.visY = h.onGround && Math.abs(this.visY - h.y) < 40 && dt > 0 ? this.visY + (h.y - this.visY) * (1 - Math.exp(-dt * 28)) : h.y;   // stairs: do not pop
+    if (this.fx) this.fx.feel.low = !h.dead && h.hp > 0 && h.hp < (h.hpMax ?? 100) * 0.3 && !this.state.dialog ? 1 : 0;   // LIGHT: little health left: a slow faint pulse at the very edge of the picture
     if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
     ha.rig.keep(ha.dx, ha.dz);   // BODY: the pose of this tick and of the one before - drawn between the two like the place (_chars)
-    if (pdt > 0) { this._tintAt(W, h.x, h.y + 50, h.z, 0, 1.6, ha.opt.tint); ha.opt.flash = Math.max(h.flash > 0 ? h.flash * 0.6 : 0, h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && Math.floor(h.t * 22) % 2 === 0 ? 0.3 : 0); }   // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
+    if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); ha.opt.flash = Math.max(h.flash > 0 ? h.flash * 0.6 : 0, h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && Math.floor(h.t * 22) % 2 === 0 ? 0.3 : 0); }   // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
     // the whip: hand from the posed skeleton, rule state -> mode, one step with the play dt (0 in hit-stop: the lash freezes with the world)
     if (this.whip && ha.weaponMatrix(ha.place(h.x, this.visY, h.z))) {
       const wp = this.whip, H = this.whipHand, P = this.whipPull, pe = this.whipPullE; let pull = null;
@@ -1092,7 +1109,7 @@ export default class V2Game extends Scene {
           const cur = Math.atan2(oz, ox), ang = cur + wrapPi(Math.atan2(tz, tx) - cur) * (1 - Math.exp(-adt * 10)); a.dx = Math.cos(ang); a.dz = Math.sin(ang);
         }
       }
-      this._tintAt(W, e.x, e.y + 50, e.z, 0, 1.6, a.opt.tint);
+      this._bodyTint(e.x, e.y + 50, e.z, a.opt);
       e._gy = e.gy !== undefined ? e.gy : groundAt(W, e.x, e.z, e.y - (e.hover ?? 0) + 20);   // ground under it, once per pose (shadow and warnings read it every drawn frame)
     }
     for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.vis || a.dieAge >= 0) a.rig.keep(a.dx, a.dz); else a.rig.cut(); }   // BODY: as for the hero

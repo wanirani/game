@@ -85,7 +85,7 @@ export class Actor3D {
     cr.draw(this.gpu, this.rig.jm, M, this.opt);
     if (this.weapon) {
       const W = this.weaponMatrix(M);
-      if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.weapon, null, W, b); }
+      if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.weapon, null, W, b); }
     }
   }
 }

@@ -65,7 +65,7 @@ function compileEnv0(S, { cull = true, fold, flames = false } = {}) {
   const W = compileStage(toB(S));
   W.mesh = {};                                                           // B 의 납작한 메시는 쓰지 않는다
   W.sprites = W.sprites.filter((s) => s.kind === 'prop' && s.img !== '__mesh');   // 그림판으로 남긴 소품만
-  const G = new Geo(W, { cull }); G.fx = { glows: [], pools: [], shadows: [] }; G.flames = !!flames;
+  const G = new Geo(W, { cull }); G.fx = { glows: [], pools: [], shadows: [] }; G.flames = !!flames; G.round = !!S.wear;
   const extra = [], propTris = {};
   // 1) 굽기 전에 빛을 모은다: 불 켜진 창 · 벽등
   for (const P of S.parts) {
@@ -104,7 +104,7 @@ function compileEnv0(S, { cull = true, fold, flames = false } = {}) {
     if (WEAR.age) for (const d of S.decals ?? []) if (d.k === 'puddle') { const m = matAt(S, d.x, d.z, d.y ?? 0); if (m) { G.chunk = chunkOf(S, m.part); puddle(G, d, m.mat, null); } }
   };
   let folds = fold === false ? null : fold && typeof fold === 'object' ? fold : S.folds && typeof S.folds === 'object' ? S.folds : null;
-  if (fold === 'auto' || (fold !== false && S.folds === 'auto')) { const G0 = new Geo(W, { cull }); G0.cnt = new Map(); G0.fx = { glows: [], pools: [], shadows: [] }; G0.flames = !!flames; emit(G0, [], {}); folds = foldPlan(G0.cnt); }
+  if (fold === 'auto' || (fold !== false && S.folds === 'auto')) { const G0 = new Geo(W, { cull }); G0.cnt = new Map(); G0.fx = { glows: [], pools: [], shadows: [] }; G0.flames = !!flames; G0.round = !!S.wear; emit(G0, [], {}); folds = foldPlan(G0.cnt); }
   G.fold = folds;
   emit(G, extra, propTris);
   W.boxes.push(...extra);

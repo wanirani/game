@@ -50,6 +50,8 @@ function profNormals(prof) {
   const seg = []; for (let j = 0; j < prof.length - 1; j++) { const dr = prof[j + 1][0] - prof[j][0], dy = prof[j + 1][1] - prof[j][1], l = Math.hypot(dr, dy) || 1; seg.push([dy / l, -dr / l]); }
   return prof.map((_, j) => { const a = seg[Math.max(0, j - 1)], b = seg[Math.min(seg.length - 1, j)], x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; });
 }
+/** GROUND (ENV_KIT 26): round things are round - sides of every lathe here (12 until 2026-12-23: the corners of a jar showed near the camera) */
+const ROUND = 20;
 const A0 = Math.PI / 2;   // the lathe seam looks away from the camera (+z)
 const ang = (i, sides) => A0 + (i / sides) * TAU;
 /**
@@ -57,7 +59,7 @@ const ang = (i, sides) => A0 + (i / sides) * TAU;
  * o: { sides, i0, i1 (side range), col | colAt(j), vy: [yLow, yHigh] (v range in world y; default the profile's own), inside (normals inward, offset), k }
  */
 function lathe(mb, prof, reg, o = {}) {
-  const sides = o.sides ?? 12, i0 = o.i0 ?? 0, i1 = o.i1 ?? sides, N = profNormals(prof), yl = o.vy ? o.vy[0] : prof[0][1], yh = o.vy ? o.vy[1] : prof[prof.length - 1][1], sg = o.inside ? -1 : 1;
+  const sides = o.sides ?? ROUND, i0 = o.i0 ?? 0, i1 = o.i1 ?? sides, N = profNormals(prof), yl = o.vy ? o.vy[0] : prof[0][1], yh = o.vy ? o.vy[1] : prof[prof.length - 1][1], sg = o.inside ? -1 : 1;
   const U = (i) => reg[0] + (reg[2] - reg[0]) * (i / sides), V = (y) => reg[3] - (reg[3] - reg[1]) * Math.max(0, Math.min(1, (y - yl) / ((yh - yl) || 1)));
   const P = (j, i) => { const a = ang(i, sides), r = prof[j][0]; return [Math.cos(a) * r, prof[j][1], Math.sin(a) * r]; };
   const NN = (j, i) => { const a = ang(i, sides); return [Math.cos(a) * N[j][0] * sg, N[j][1] * sg, Math.sin(a) * N[j][0] * sg]; };
@@ -74,7 +76,7 @@ function lathe(mb, prof, reg, o = {}) {
   }
 }
 /** flat disc (fan) at height y, radius r, facing up (ny 1) or down; uv = the round middle of a region */
-function disc(mb, y, r, reg, col, sides = 12, up = 1) {
+function disc(mb, y, r, reg, col, sides = ROUND, up = 1) {
   const cu = (reg[0] + reg[2]) / 2, cv = (reg[1] + reg[3]) / 2, ru = (reg[2] - reg[0]) / 2, rv = (reg[3] - reg[1]) / 2, n = [0, up, 0];
   for (let i = 0; i < sides; i++) {
     const a0 = ang(i, sides), a1 = ang(i + 1, sides);
@@ -90,8 +92,14 @@ export const PROFILE = {
   pot: [[11, 0], [15.6, 5], [19, 14], [19, 23], [16, 31], [12.6, 35], [13, 37.5], [15, 40]],
   urn: [[5.6, 0], [8.2, 4], [10.8, 11], [10.6, 17], [8, 23], [5.6, 26.5], [6.6, 28.5]],
 };
+/** the same things whole: with a turned foot, a neck and a rolled lip (the pieces keep the plainer rings of PROFILE: a shard is cut along them) */
+const FINE = {
+  jar: [[9.6, 0], [10.4, 1.6], [9.9, 3.4], [12.8, 6.6], [15.7, 14], [17, 23], [17, 31], [15.6, 43], [11.8, 52], [9.2, 56.4], [8.3, 60.4], [9.6, 63], [11.1, 64.2], [11.2, 65.4], [10.4, 66.2]],
+  pot: [[11.2, 0], [12, 1.5], [11.6, 3], [15.8, 6.6], [18.6, 13], [19.2, 19], [18.4, 26], [15.4, 32], [12.7, 35.4], [12.8, 37], [14.9, 38.2], [15.3, 39.4], [14.6, 40.2]],
+  urn: [[6, 0], [6.6, 1.2], [5.2, 2.8], [8, 5], [10.4, 10], [10.8, 14.4], [9.8, 19.6], [7, 24.4], [5.6, 26.6], [6.9, 27.8], [6.9, 28.7]],
+};
 const barrelR = (f) => 23 * (0.8 + 0.2 * Math.sin(Math.PI * f));
-const BARREL = [0, 0.2, 0.4, 0.6, 0.8, 1].map((f) => [barrelR(f), 70 * f]);
+const BARREL = [0, 0.16, 0.33, 0.5, 0.67, 0.84, 1].map((f) => [barrelR(f), 70 * f]);
 const BARREL_SH = [0, 0.34, 0.67, 1].map((f) => [barrelR(f), 70 * f]);
 const HOOPS = [0.11, 0.5, 0.89];
 const CLOTH_CAP = [[12.4, 56.5], [10.9, 60.6], [11.9, 66.4], [7.6, 68.6], [0, 69.2]];   // a linen cover over the mouth of a jar, gathered under the lip
@@ -109,20 +117,20 @@ function ropeRing(mb, r, y, w = 1.9) { lathe(mb, [[r + 0.3, y - w], [r + w * 1.1
 function build(kind, v) {
   const mb = new MB();
   if (kind === 'jar') {
-    const P = PROFILE.jar, top = 66, dark = v === 2;
+    const P = FINE.jar, top = 66, dark = v === 2;
     clayBody(mb, P, dark ? REG.glazeB : REG.glazeA, top, { tone: dark ? [1.02, 1.04, 1.06] : v === 1 ? [1.06, 0.98, 0.9] : W });
     if (v === 1) {   // a linen cover tied down with rope
       lathe(mb, CLOTH_CAP, REG.cloth, { col: [1, 0.97, 0.9], vy: [56, 70] });
       ropeRing(mb, 10.4, 60.6, 1.7);
-    } else { mouth(mb, 9.2, 66); lathe(mb, [[10.6, 66], [9.2, 66]], REG.raw, { col: [1.02, 0.96, 0.9] }); ropeRing(mb, 8.5, 59.2, 1.6); }
+    } else { mouth(mb, 9, 65.8); lathe(mb, [[10.4, 66.2], [9, 65.8]], REG.raw, { col: [1.02, 0.96, 0.9] }); ropeRing(mb, 8.5, 59.2, 1.6); }
   } else if (kind === 'pot') {
-    const P = PROFILE.pot, top = 40;
+    const P = FINE.pot, top = 40;
     clayBody(mb, P, v === 1 ? REG.glazeB : REG.glazeA, top, { tone: v === 1 ? [1.08, 1.06, 1.0] : [1.04, 0.94, 0.86], span: 10 });
-    if (v === 2) { disc(mb, 41.2, 16.2, REG.lid, [1, 0.95, 0.88]); lathe(mb, [[16.2, 39.4], [16.2, 41.2]], REG.frame, { col: [0.86, 0.8, 0.74] }); lathe(mb, [[3, 41.2], [3.6, 44], [2, 45.2], [0, 45.4]], REG.frame, { col: [0.9, 0.84, 0.78], sides: 6 }); }   // a wooden lid with a knob
-    else { mouth(mb, 13.4, 40, 8); lathe(mb, [[15, 40], [13.4, 40]], REG.raw, { col: [1.02, 0.96, 0.9] }); }
+    if (v === 2) { disc(mb, 41.2, 16.2, REG.lid, [1, 0.95, 0.88]); lathe(mb, [[16.2, 39.4], [16.2, 41.2]], REG.frame, { col: [0.86, 0.8, 0.74] }); lathe(mb, [[3, 41.2], [3.6, 44], [2, 45.2], [0, 45.4]], REG.frame, { col: [0.9, 0.84, 0.78], sides: 10 }); }   // a wooden lid with a knob
+    else { mouth(mb, 13.2, 39.8, 8); lathe(mb, [[14.6, 40.2], [13.2, 39.8]], REG.raw, { col: [1.02, 0.96, 0.9] }); }
     for (const s of [-1, 1]) mb.box(s * 18.2 - 2.2, 25.5, -3.4, s * 18.2 + 2.2, 29.5, 3.4, REG.raw, [0.9, 0.78, 0.7], 'LRUFBD');   // two lug handles
   } else if (kind === 'urn') {
-    const P = PROFILE.urn, top = 28.5;
+    const P = FINE.urn, top = 28.5;
     clayBody(mb, P, v === 1 ? REG.glazeA : REG.glazeB, top, { tone: v === 1 ? [0.96, 0.9, 0.86] : [1.1, 1.12, 1.14], span: 8 });
     lathe(mb, [[7.2, 28.2], [6.4, 30.4], [2.4, 32], [1.7, 33.6], [2.6, 35.4], [0, 36.2]], v === 1 ? REG.glazeA : REG.glazeB, { col: v === 1 ? [0.9, 0.84, 0.8] : [1.04, 1.06, 1.08], vy: [22, 37] });   // lid with a knob
   } else if (kind === 'crate') {
@@ -146,7 +154,7 @@ function build(kind, v) {
     for (const s of [-1, 1]) mb.box(s * (hw - 3.2) - 3.4, h - 1.4, -hw - 1.6, s * (hw - 3.2) + 3.4, h + 0.6, hw + 1.6, REG.frame, [0.96, 0.92, 0.88], 'LRUFB');   // two battens on the lid
   } else if (kind === 'barrel') {
     lathe(mb, BARREL, REG.stave, { colAt: (j) => { const k = ao(BARREL[j][1], 18); return [k, k * 0.98, k * 0.95]; }, vy: [0, 70] });
-    for (const f of HOOPS) { const r = barrelR(f) + 0.9, y = 70 * f; lathe(mb, [[r, y - 3.2], [r + 0.5, y], [r, y + 3.2]], REG.iron, { col: [1, 1, 1.04] }); }
+    for (const f of HOOPS) { const y = 70 * f, r = (d) => barrelR((y + d) / 70); lathe(mb, [[r(-3.3), y - 3.3], [r(-3.3) + 1.5, y - 3.1], [r(3.3) + 1.5, y + 3.1]], REG.iron, { col: [1, 1, 1.04] }); lathe(mb, [[r(3.3) + 1.5, y + 3.1], [r(3.3) - 0.3, y + 3.5]], REG.iron, { col: [1.35, 1.35, 1.42] }); }   // the hoops stand off the staves: an edge below, a lit edge on top
     lathe(mb, [[barrelR(1), 70], [barrelR(1) - 2.2, 70]], REG.frame, { col: [0.8, 0.76, 0.72] });   // the chime (rim) around a sunk head
     lathe(mb, [[barrelR(1) - 2.2, 67.6], [barrelR(1) - 2.2, 70]], REG.stave, { inside: true, col: [0.5, 0.47, 0.45] });
     disc(mb, 67.6, barrelR(1) - 2.2, REG.lid, [0.92, 0.88, 0.84]);
@@ -175,7 +183,7 @@ function piece(mb, flat, restH, stay = false) {
 }
 const mirror = (u) => (u > 1 ? 2 - u : u < 0 ? -u : u);   // a shard across the seam: the glaze runs on mirrored instead of jumping
 /** a curved clay shard: a patch of the lathe (sides i0..i1, rings j0..j1) with a glazed outside, a raw inside 1.8 nearer the axis and a raw edge; corners pulled in = a broken outline */
-function clayShard(prof, look, top, i0, i1, j0, j1, rnd, sides = 12) {
+function clayShard(prof, look, top, i0, i1, j0, j1, rnd, sides = 16) {
   const mb = new MB(), N = profNormals(prof), th = 1.9, reg = look.reg, raw = REG.raw, tone = look.tone;
   const jag = (i, j) => {   // grid vertex -> [angle index (float), ring position (float)]
     let fi = i, fj = j; const ei = i === i0 || i === i1, ej = j === j0 || j === j1;
@@ -213,8 +221,8 @@ function clayShard(prof, look, top, i0, i1, j0, j1, rnd, sides = 12) {
 function clayPieces(kind, v) {
   const prof = PROFILE[kind], look = clayLook(kind, v), top = prof[prof.length - 1][1], rnd = lcg(kind.charCodeAt(0) * 977 + v * 131 + 7), out = [], R = prof.length - 1;
   const bands = kind === 'jar' ? [[1, 3], [3, 5], [5, R]] : kind === 'pot' ? [[1, 3], [3, R]] : [[1, 3], [3, R]];
-  const per = kind === 'urn' ? 3 : 4, step = 12 / per;
-  bands.forEach((b, bi) => { const sh = (bi * 1.5) % step; for (let s = 0; s < per; s++) out.push(clayShard(prof, look, top, sh + s * step, sh + (s + 1) * step, b[0], b[1], rnd)); });
+  const per = 4, step = 16 / per;
+  bands.forEach((b, bi) => { const sh = (bi * 2) % step; for (let s = 0; s < per; s++) out.push(clayShard(prof, look, top, sh + s * step, sh + (s + 1) * step, b[0], b[1], rnd)); });
   {   // the foot stays where it stood: a low broken bowl (outside glazed, the floor raw)
     const mb = new MB(), k = 0.7, tone = look.tone;
     lathe(mb, [prof[0], prof[1]], look.reg, { col: [tone[0] * k, tone[1] * k, tone[2] * k], vy: [0, top] });
@@ -223,9 +231,9 @@ function clayPieces(kind, v) {
     disc(mb, 1.2, prof[0][0] - 1.5, REG.raw, [0.62, 0.58, 0.56]);
     out.push(piece(mb, [0, 1, 0], prof[1][1] / 2, true));
   }
-  if (kind === 'urn') { const mb = new MB(); lathe(mb, [[7.2, 28.2], [6.4, 30.4], [2.4, 32], [1.7, 33.6], [2.6, 35.4], [0, 36.2]], look.reg, { col: look.tone, vy: [22, 37] }); disc(mb, 28.2, 7.2, REG.raw, [0.8, 0.76, 0.74], 12, -1); out.push(piece(mb, [0, 1, 0], 3)); }
+  if (kind === 'urn') { const mb = new MB(); lathe(mb, [[7.2, 28.2], [6.4, 30.4], [2.4, 32], [1.7, 33.6], [2.6, 35.4], [0, 36.2]], look.reg, { col: look.tone, vy: [22, 37] }); disc(mb, 28.2, 7.2, REG.raw, [0.8, 0.76, 0.74], ROUND, -1); out.push(piece(mb, [0, 1, 0], 3)); }
   if (kind === 'jar' && v === 1) { const mb = new MB(); lathe(mb, CLOTH_CAP, REG.cloth, { col: [1, 0.97, 0.9], vy: [56, 70] }); out.push(piece(mb, [0, 1, 0], 3)); }
-  if (kind === 'pot' && v === 2) { const mb = new MB(); disc(mb, 41.2, 16.2, REG.lid, [1, 0.95, 0.88]); disc(mb, 39.6, 16.2, REG.lid, [0.7, 0.66, 0.62], 12, -1); lathe(mb, [[16.2, 39.6], [16.2, 41.2]], REG.frame, { col: [0.86, 0.8, 0.74] }); out.push(piece(mb, [0, 1, 0], 1.2)); }
+  if (kind === 'pot' && v === 2) { const mb = new MB(); disc(mb, 41.2, 16.2, REG.lid, [1, 0.95, 0.88]); disc(mb, 39.6, 16.2, REG.lid, [0.7, 0.66, 0.62], ROUND, -1); lathe(mb, [[16.2, 39.6], [16.2, 41.2]], REG.frame, { col: [0.86, 0.8, 0.74] }); out.push(piece(mb, [0, 1, 0], 1.2)); }
   return out;
 }
 function cratePieces() {

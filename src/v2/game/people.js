@@ -128,8 +128,8 @@ export class People {
       const cdx = p.x - sc.cam.tx, cdz = p.z - sc.cam.tz, cd2 = cdx * cdx + cdz * cdz, a3 = p.a3;
       p.vis = cd2 < FAR2 && sc._seen(m, p.x, p.y, p.z, a3.height);
       if (!p.vis) { culled++; continue; }
-      const o = a3.opt; sc._tintAt(sc.W, p.x, p.y + 50, p.z, 0, 1.6, o.tint);
-      if (a3.tintK) { o.tint[0] *= a3.tintK[0]; o.tint[1] *= a3.tintK[1]; o.tint[2] *= a3.tintK[2]; }
+      const o = a3.opt; sc._bodyTint(p.x, p.y + 50, p.z, o);
+      if (a3.tintK) { o.tint[0] *= a3.tintK[0]; o.tint[1] *= a3.tintK[1]; o.tint[2] *= a3.tintK[2]; o.lamp[4] *= a3.tintK[0]; o.lamp[5] *= a3.tintK[1]; o.lamp[6] *= a3.tintK[2]; }
       o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1;
       a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++;
     }
