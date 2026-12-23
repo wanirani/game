@@ -306,6 +306,7 @@ for (const dev of DEVICES) {
     if (want('v1')) {
     R.v1 = await page.evaluate(async () => {
       const g = window.__game, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      g._pageHidden = false;   // step 1 stops the page's own clock (it steps the scene by hand); with --only v1 no later step had let it go again, and the 2D hero stood still
       g.go('title', {}, { fade: false }); await wait(400);
       const dom = document.querySelectorAll('canvas').length, v2 = typeof window.__v2;
       const { newGameState } = await import('/src/game/state.js'); g.state = g.saves.markDebug(newGameState({ slot: 1, difficulty: 'normal', charId: 'kael' }));
