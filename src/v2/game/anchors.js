@@ -101,12 +101,13 @@ export class Anchors {
     P.tag = 1;   // FX3: everything the anchors emit counts as ambient in fx.measureView (set back below, after the loop)
     for (let i = 0; i < L.length; i++) {
       const a = L[i], dx = a.x - cx, dz = a.z - cz; a.d2 = dx * dx + dz * dz;
-      a.vis = a.d2 < RANGE2 && sc._seen(m, a.x, a.y, a.z, a.rad);
+      const was = a.vis; a.vis = a.d2 < RANGE2 && sc._seen(m, a.x, a.y, a.z, a.rad);
       if (!a.vis || dt <= 0 || (a.until && sc.worldFlags?.[a.until])) continue;   // (until: a flag that ends it)
       live++;
       const s = a.size, k = dt * (a.d2 > 1200 * 1200 ? 0.55 : 1);   // far fires burn with fewer particles
       if (a.kind === 'fire') {
         const F = a.set, R = a.rate, A = a.acc, Q = a.seq, kf = k * this.fireK, ks = k * this.softK * P.gov, y = a.y, z = a.z, x0 = a.x - a.span * 0.5, sp = a.span;
+        if (!was && sc.host !== null && sc.host.dir.mode !== '') { A[0] += R[0] * 0.42; A[1] += R[1] * 0.2; A[2] += R[2] * 0.36; A[3] += R[3] * 0.3; }   // S6: a cut of a film or a talk shows this fire: it burns already (three quads a tick: full within a tenth of a second), it does not begin now
         // each layer: the accumulator fills at its rate; every whole count is one quad at the next place along the width (at most 3 a tick)
         A[0] += R[0] * kf; for (let n = 0; A[0] >= 1 && n < 3; n++) { A[0] -= 1; P.emit(F.BODY, x0 + frac(++Q[0] * GOLD) * sp, y, z, 0, 1, 0, 0, y); }
         A[1] += R[1] * kf; for (let n = 0; A[1] >= 1 && n < 3; n++) { A[1] -= 1; P.emit(F.CORE, x0 + frac(++Q[1] * GOLD) * sp, y, z - 2, 0, 1, 0, 0, y); }
