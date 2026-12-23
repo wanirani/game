@@ -577,7 +577,7 @@ export function dressPillar(G, P) {
   G.shade = (px, py) => 0.6 + 0.4 * sm(0, 50, py - y);
   G.box('stone', x - r * 1.3, y, z - r * 1.3, x + r * 1.3, y + 12, z + r * 1.3, { faces: 'FLRT', top: 'trimstone' });
   G.lathe('trimstone', x, z, [[r * 1.18, y + 12], [r * 1.02, y + 20], [r, y + 24]], 10, { vary: 0 });
-  G.lathe('ashlar', x, z, [[r, y + 24], [r * 0.97, y + h * 0.5], [r * 0.9, y + h - 26]], 10, { vary: 0.2 });
+  G.lathe(P.kit?.mat ?? 'ashlar', x, z, [[r, y + 24], [r * 0.97, y + h * 0.5], [r * 0.9, y + h - 26]], 10, { vary: 0.2 });
   G.lathe('trimstone', x, z, [[r * 0.9, y + h - 26], [r * 0.98, y + h - 22], [r * 0.92, y + h - 18], [r * 1.25, y + h - 9]], 10, { vary: 0 });
   G.shade = null;
   G.box('trimstone', x - r * 1.32, y + h - 9, z - r * 1.32, x + r * 1.32, y + h, z + r * 1.32, { faces: 'FLRT' });

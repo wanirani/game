@@ -321,6 +321,7 @@ export class StageCam {
       this._did(d, 'set'); return;
     }
     this.sh = null;
+    if (open && this.S !== null && this.S.k === 'hero' && this.L === null && this.kindOf === 'say' && !this.host.walk && !this.seat.on && sc.sim.hero.dirZ > 0.2) this.turnHero(sc.sim.hero.dirX < 0 ? -0.9 : 0.9, -0.42);   // (she calls to somebody who is not in the picture: with her face to the room, not to the wall)
     if (open) { this._faces(true); if (!(hold && this._holds())) this._cut(this._first()); }
     else if (this.kindOf === 'narrator' && (!newOne || this.kind === 'two')) { /* the picture stays */ }
     else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }

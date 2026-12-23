@@ -13,3 +13,4 @@
 - 21:55 hall 1697: the bare end wall was grey-green beside warm plaster, now the same warm plaster.
 - 22:01 world_validate and chapter_reach once more after the last edits: ALL OK rc 0, both. Walking the whole convent again in both nights.
 - 22:09 cloister: the lawn's edge is turf that hangs over the tiles (rag [26,'turf']), both nights. Working on the bare end wall of the queen's hall.
+- 22:11 queen's hall: the bare end wall has pilasters and a string course like the back wall, tonight climbing roses, in 1697 an icon over the beds (props12 endwall); draws unchanged.

@@ -978,3 +978,14 @@ After any change to the corridor's walls run `tools/v2/mirror_bake.mjs`; after a
 - `lightfall { at: [[x,z] x 4], mat, c, k, soft }`: light on a floor in any direction (`floorlight` only falls towards the camera): the first two corners at the door, the last two where it ends. `mat` must be the floor's own material.
 - `garland { at: [nails], sag, lamps, seed }`, `paperlamp { hang, r, h, c, glow }`, `opendoor { w, h }` (a warm room painted by light alone in front of the shut kit door, two leaves of the pack).
 - `linen` sways: `wind` (0 to 60; by itself 40 out of doors when `sway` is given, 7 in a room).
+
+### 27.14 Things seen from close by, built again (MEND 2, 2026-12-23) - `src/v2/env/props13.js`, `src/v2/env/build.js` HAND, `src/v2/world/gen.js` banners
+
+The owner stands in the village square and sees its things at 1.3 pixels a unit; the generated models of these had 110 to 440 triangles of a decimated scan and read as crumpled paper. They are built by hand now, each keeps its footprint, its size parameter and its place, so no walk and no check of a route changes.
+
+- `stall` (999 triangles), `hay` (183), `well` (628), `cart` (790), `goods` (551), `wreck` (254, fewer than the model had), `trough` (118), `grindstone` (190), `bench` (56). Same parameters as the models: `h` (or `w` for the wreck), `rot` (trough, bench, grindstone: turned like a baked prop), `flip` (goods), `fire: false` (wreck). The flames of a wreck are still set by `flameSpots` (props2.js), the numbers of its place are the same.
+- **`HAND`** in build.js: the names that are built by hand although the pack has a model of that name (`bPart` still takes the footprint from the pack where a part gives none). `GEN_ALIAS` no longer sends `stall` and `wreck` to their second tries.
+- Tools for more of them, in props13.js: `stick` (a squared post from a to b), `blob` (a round body with exactly as many sides as it is given; `geo.js` `lathe` raises the number in a stage with wear, which made a cask cost 210), `boxAt` + `turned` (a box on a thing that is turned), `ball`, `sackAt`, `tubeN`.
+- What makes a hand-built thing look made: every stone, board and shingle is a face of its own with its own brightness, 0.7 to 1.2, and the dark is behind the joints; the `mul` of a face lights its upper edge; nothing is quite straight (`H(i, j)` = the thing's own dice); one detail that tells of use (the worn crank, the patch on the cloth, the piece cut from the cheese).
+- Banners between two houses hang between the openings of a wall: `gen.js` asks where the windows and doors of the wall are and moves a banner to the free stretch next to it, or leaves it out.
+- Pictures from close by: `scratchpad/r5/nearmany.mjs` of the session (many looks in one visit); in the repository `tools/v2/v2g_places.mjs`. How many triangles a thing costs in a place: `node tools/v2/prop_count.mjs <area> "" 40`.

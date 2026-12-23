@@ -6,3 +6,4 @@
 21:33 moon (disc on the painted moon, no haze ring, leads before it), church section edges (two houses d 45 + low shed, same footprint), lantern posts on stone collars and out of stone/angels
 21:43 (extras) bell: oak laid over the green inner sides of the frame, iron clapper; inn: thrown jugs, round smooth dishes, 28-sided bowls
 21:58 bone heaps are heaps (mound wears the painted bones), arch of the cemetery gate in old iron, cracks as thin splinters; chapter_reach ALL OK; world_check running
+22:10 world_check run 1: 5 FAIL = ossuary_now 33 static draws (my painted bones; c3's two short pillars now of 'stone': 32 again) and eshville 76,485/76,219 static triangles (new stall, hay, well and cart of props13: +1,400/+2,400). Paid back out of my things: urns of the cemetery gate -220, second row of far trees in 1697 -294: 75,822 / 75,832. Notices and cracks keep clear of hanging banners (kit.js hit). Run 2 started

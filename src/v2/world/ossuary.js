@@ -48,7 +48,7 @@ export function ossuary(era = 'now', flags = {}) {
   // the door of the last hall: two tall pillars with fire bowls and low walls to the sides (a wall across would hide the hall)
   add('c3', { t: 'wall', x: X0, z: 2970, w: 320, d: 30, h: 56, collideH: 800, mat: 'stone', kit: { style: 'low', faces: 'F', coping: true, rail: 'F', piers: 106 } },
     { t: 'wall', x: 780, z: 2970, w: 320, d: 30, h: 56, collideH: 800, mat: 'stone', kit: { style: 'low', faces: 'F', coping: true, rail: 'F', piers: 106 } },
-    { t: 'pillar', x: 450, z: 2985, r: 26, h: 80 }, { t: 'pillar', x: 750, z: 2985, r: 26, h: 80 },
+    { t: 'pillar', x: 450, z: 2985, r: 26, h: 80, kit: { mat: 'stone' } }, { t: 'pillar', x: 750, z: 2985, r: 26, h: 80, kit: { mat: 'stone' } },
     // WORLD-3: the bays between the corner statues and the outer knell posts are filled by a low bank (78 wide, they shut the hero in with the boss at the mouth)
     { t: 'wall', x: 158, z: 3846, w: 78, d: 54, h: 44, collideH: 800, mat: 'stone', kit: { style: 'low', faces: 'FLR', coping: true } }, { t: 'wall', x: 964, z: 3846, w: 78, d: 54, h: 44, collideH: 800, mat: 'stone', kit: { style: 'low', faces: 'FLR', coping: true } });   // waist-high fire posts (WORLD-3: 80, was 118 - seven cells of the fight floor behind each were hidden; nothing on or at the fight floor is taller than 104)
   // ───────────── things that stand in both nights at the same spots ─────────────

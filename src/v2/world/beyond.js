@@ -40,12 +40,12 @@ export function beyondEshville(now, cold = false) {
     { mesh: 'ridge', x: 16800, y: Y, z: 300, x1: 16800, z1: 17500, h: 980, amp: 0.12, seg: 2400, depth: 700, tint: C(0.2, 0.2, 0.22), seed: 7, to: [2000, 8000] },
     // the road west: a row of trees on either side, a hedge, a farm
     { mesh: 'treeline', x: -230, y: Y, z: 44, x1: -2300, z1: 20, n: 8, h: 330, hv: 0.3, wob: 26, kind, tint: tree, seed: 4, detail: true, leafy },
-    { mesh: 'treeline', x: -210, y: Y, z: 262, x1: -2300, z1: 300, n: 7, h: 350, hv: 0.3, wob: 26, kind, tint: tree, seed: 9, detail: true, leafy },
+    { mesh: 'treeline', x: -210, y: Y, z: 262, x1: -2300, z1: 300, n: leafy ? 6 : 7, h: 350, hv: 0.3, wob: 26, kind, tint: tree, seed: 9, detail: true, leafy },
     { mesh: 'hedge', x: -180, y: Y, z: 222, x1: -1300, z1: 230, h: 50, seg: 58, depth: 22, tint: hedge, seed: 2 }, { mesh: 'hedge', x: -180, y: Y, z: 78, x1: -1300, z1: 72, h: 44, seg: 58, depth: 20, tint: hedge, seed: 8 },   // DETAIL: hedges with a crest that goes up and down (they were straight slopes)
     H(-640, 470, 250, 150, 86, 3), H(-1320, 560, 200, 130, 80, 5, { lit: lit * 0.6 }),
     // behind the house row: back gardens, a row of trees, far houses, firs
     { mesh: 'ridge', x: -100, y: Y, z: 468, x1: 3200, z1: 476, h: 46, amp: 0.3, seg: 110, depth: 20, tint: fir, seed: 6 },
-    { mesh: 'treeline', x: -150, y: Y, z: 560, x1: 3180, z1: 600, n: 15, h: 330, hv: 0.34, wob: 60, kind, tint: tree, seed: 12, leafy },
+    { mesh: 'treeline', x: -150, y: Y, z: 560, x1: 3180, z1: 600, n: leafy ? 14 : 15, h: 330, hv: 0.34, wob: 60, kind, tint: tree, seed: 12, leafy },
     H(240, 760, 260, 160, 90, 7), H(900, 860, 220, 140, 84, 8), H(1560, 780, 300, 180, 96, 11), H(2260, 900, 230, 150, 86, 13), H(2860, 800, 260, 170, 92, 17),
     { mesh: 'firs', x: -900, y: Y, z: 1240, x1: 3100, z1: 1300, n: 12, m: 5, h: 420, hv: 0.3, wob: 90, tint: FIR, seed: 21 },
     { mesh: 'firs', x: -1600, y: Y, z: 2100, x1: 6400, z1: 2200, n: 14, m: 5, h: 470, hv: 0.3, wob: 120, tint: FIR, seed: 25 },   // far out: five whorls
