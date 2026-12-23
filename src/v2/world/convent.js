@@ -88,7 +88,8 @@ export function convent(era = 'now', flags = {}) {
   add('boss', floor(10180, BZ0, 1000, BZ1 - BZ0, 'chess'), front('boss', 10180, BZ0, 1000), far(10180, 380, TALL, { z: BZ1 }), far(10800, 380, TALL, { z: BZ1 }), floor(10560, BZ1, 240, 110, 'slabs', { walk: false, kit: { skirt: false } }), far(10540, 280, TALL, { z: BZ1 + 110 }), shut(10560, BZ1 - 6, 240, 60),
     { t: 'wall', x: 11180, z: BZ0 - 60, w: 40, d: 760, h: 200, collideH: 1000, mat: 'plaster', kit: lime('L') }, ...CONVENT.mirrors.map((x, i) => ({ t: 'prop', mesh: 'tallmirror', x, z: BZ1 - 8, w: 96, h: 168, id: 'b' + (i + 1) })));
 
-  dress({ now, past, F, add, deco, L, room: (chunk, xs, y, z, r, i, c) => add(chunk, xs.map((x) => L(x, y, z, r, c, i))), mir, CX, AX, ZF, AZ, CZ, WZ1, HZ, cots, anchors, decals });
+  const breakables = [];
+  dress({ now, past, F, add, deco, L, room: (chunk, xs, y, z, r, i, c) => add(chunk, xs.map((x) => L(x, y, z, r, c, i))), mir, CX, AX, ZF, AZ, CZ, WZ1, HZ, cots, anchors, decals, breakables });
 
   // ═════════ people, the dead, what is asked of him ═════════
   const interact = [], bell = (chunk, id, x, z) => { add(chunk, { t: 'prop', mesh: 'roadbell', x, z, h: 168, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: { r: 170, i: 0.6, y: 120, c: now ? [0.6, 0.86, 0.9] : [1, 0.82, 0.5] } }); interact.push({ id, kind: 'bell', x: x + 30, z: z - 30, r: 74, label: '종 치기', event: 'bell.ring' }); };
@@ -149,7 +150,7 @@ export function convent(era = 'now', flags = {}) {
     // spawns behind something that is shut in this state (they start the validator's walk); what the bells of the other night open is found by itself
     entry: now ? [...(F.thorn_court ? [] : ['cloister']), 'chapel', ...(F.candles_lit ? [] : ['mark_table']), ...(F.stilled_freed ? [] : ['rest']), ...(leafOpen ? [] : ['boss'])] : ['chapel'],
     exits: [{ id: 'to_rosehill', ...rect(556, 0, 128, 50), to: 'rosehill_' + era, spawn: 'from_convent', label: '수녀원 언덕', locked: null }],
-    actors, enemies, triggers, interact, anchors, breakables: [],
+    actors, enemies, triggers, interact, anchors, breakables,
     lightables: now ? [{ id: 'hedge_court', kind: 'thorn', x: 620, z: 447, y: 0, r: 60, group: 'court', lit: !!F.thorn_court, box: { x0: 400, x1: 840, z0: 424, z1: 472 } }, ...mir.slice(2).map(([id, x]) => ({ id, kind: 'mirror', x, z: ZF - 20, y: 100, r: 60, group: 'corridor', lit: false })), ...CX.map((x, i) => candle('c' + (i + 1), x)), ...CONVENT.mirrors.map((x, i) => ({ id: 'b' + (i + 1), kind: 'mirror', x, z: BZ1 - 20, y: 100, r: 60, group: 'bride', lit: false }))] : [],
     stands: now ? [['court', 690, 350], ['cloister', 1900, 1010], ['mirrors', 4680, 1236], ['chapel_w', 6150, 1190], ['chapel_e', 6850, 1190]].map(([id, x, z]) => ({ id: 'stand_' + id, x, z, r: 120 })) : [],
     wind: now ? [{ id: 'draught_n', x0: 5790, x1: 6330, z0: 1000, z1: 1290, period: 6, gust: 1.2, hard: true, when: '!shutter_n', from: 0 }, { id: 'draught_s', x0: 6590, x1: 7110, z0: 1000, z1: 1290, period: 6, gust: 1.2, hard: true, when: '!shutter_s', from: 0 }] : [],
@@ -171,7 +172,7 @@ export function convent(era = 'now', flags = {}) {
 
 /** what stands in the rooms and what light falls there. Tonight: blue-grey, black-red roses, tarnished silver and ONE warm colour, the lantern's and what a mirror lets through; 1697: honey and straw */
 function dress(q) {
-  const { now, past, F, add, deco, L, room, mir, CX, AX, ZF, AZ, CZ, WZ1, HZ, cots, anchors, decals } = q;
+  const { now, past, F, add, deco, L, room, mir, CX, AX, ZF, AZ, CZ, WZ1, HZ, cots, anchors, decals, breakables } = q;
   const HONEY = [1, 0.74, 0.42], MOON = [0.6, 0.76, 1], AMBER = [0.9, 0.56, 0.24], R = rnd(7741);
   const lampW = (chunk, x, y, z, o = {}) => add(chunk, deco('hanglamp', x, y, z), L(x, y - 24, z - 24, o.r ?? 330, HONEY, o.i ?? 0.9)), candleW = (chunk, x, o = {}) => add(chunk, deco('wallcandle', x, 0, o.z ?? ZF, { y0: o.y0 ?? 124, lit: past }), past && L(x, 128, (o.z ?? ZF) - 40, 320, HONEY, o.i ?? 0.95), past && anchors.push({ id: 'wall_' + x, kind: 'candle', x, y: (o.y0 ?? 124) + 14, z: (o.z ?? ZF) - 15, size: 1 }) && null);
   const beams = (chunk, x, w, y = 318, z = ZF) => add(chunk, deco('joists', x + w / 2, y, z, { w, len: 90 })), decal = (k, x, z, rx, rz) => decals.push({ k, x, z, rx, rz });
@@ -248,4 +249,9 @@ function dress(q) {
   beams('hall', 7600, 1500); beams('rest', 9140, 1000);
   if (now) { room('hall', [8000, 8700], 320, 1000, 760, 0.5, MOON); room('rest', [9640], 320, 1000, 760, 0.55, MOON); room('boss', [10680], 340, 1100, 900, 0.6, MOON); worn('hall', 7650, 1400, 230, 6, 31); worn('rest', 9180, 900, 230, 4, 35); }
   else { room('hall', [8000, 8700], 260, 1050, 800, 0.7, HONEY); room('rest', [9640], 300, 1050, 800, 0.6, HONEY); room('boss', [10680], 320, 1150, 900, 0.7, HONEY); }
+  // ── things he can break: along the walls and in the corners, off every way ──
+  const B = (kind, x, z, rot = 0) => breakables.push({ kind, x, z, ...(rot ? { rot } : {}) });
+  for (const [k, x, z, r] of now ? [['pot', 150, 140], ['jar', 190, 120], ['barrel', 1120, 700], ['crate', 1150, 180, 0.2], ['jar', 760, 820], ['pot', 200, 820], ['crate', 1290, 1250, 0.1], ['pot', 1700, 1258], ['jar', 1740, 1262], ['urn', 2390, 1250], ['barrel', 2390, 560], ['jar', 2520, 1040], ['pot', 3650, 1032], ['jar', 4120, 1030], ['jar', 4900, 1262], ['pot', 5400, 1032], ['crate', 4290, 1030, 0.15],
+    ['jar', 3490, 1420], ['pot', 4050, 1420], ['urn', 4054, 1470], ['urn', 6250, 890], ['jar', 7480, 880], ['pot', 7520, 920], ['crate', 5570, 830, 0.2], ['urn', 7300, 1010]]
+    : [['jar', 170, 130], ['barrel', 1130, 160], ['barrel', 1160, 210], ['pot', 760, 826], ['crate', 1160, 60, 0.15], ['jar', 1840, 1262], ['pot', 1886, 1258], ['barrel', 2400, 1240], ['crate', 1280, 1250, 0.1], ['jar', 3010, 1262], ['pot', 2530, 1030], ['jar', 4120, 1030], ['pot', 4900, 1262], ['jar', 3490, 1420], ['pot', 4050, 1420], ['jar', 7480, 880], ['pot', 7520, 920], ['barrel', 5570, 830], ['crate', 9190, 850, 0.1], ['jar', 7650, 1258], ['barrel', 9050, 1250]]) B(k, x, z, r);
 }

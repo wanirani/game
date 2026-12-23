@@ -485,7 +485,7 @@ const P_STAND = { idle: 5, talk1: 3, talk2: 3, talk3: 2, look_around: 4, lantern
  * p = { x, y, z } · near = 볼 것 { x, z } 또는 null. 걷는 사람은 옮겨지는 빠르기에 걸음을 맞춘다 (보폭을 1.4배까지 늘리고 나머지는 빠르게)
  */
 export function drivePerson(ch, p, dt, near = null) {
-  const B = bodyOf(ch), rig = ch.rig, c = ch.anim.cur; if (!c || !B.ok) return;
+  const B = bodyOf(ch), rig = ch.rig, c = ch.anim.cur; ch.calm = true; if (!c || !B.ok) return;
   const S = (ch._pp ??= { x: p.x, z: p.z, v: 0.001, look: 0.001, acc: 0.001, back: 3.001, reach: 0.9, go: 0.001 });
   S.acc += dt; { const dx = p.x - S.x, dz = p.z - S.z, d = Math.sqrt(dx * dx + dz * dz); S.x = p.x; S.z = p.z; if (dt > 0) S.v += ((d < 60 ? d / dt : 0) - S.v) * Math.min(1, dt * 28); }
   if (rig.poseN === B.poseN) return;

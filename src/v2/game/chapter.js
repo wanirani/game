@@ -19,6 +19,7 @@ import { sectionAt } from '../b/world.js';
 import { input } from '../../core/input.js';
 import { KINDS } from '../play/enemies.js';
 import { setDifficulty, difficulty } from '../play/difficulty.js';
+import { BossMarks } from './bossmarks.js';   // PIECE 2: the bride's circles on the floor
 
 const QHP = KINDS.banshee_queen.hp;   // her full health (written beside her health in the save: BALANCE may change it)
 export const DRIVE_K = 0.25;   // that night she is driven back at a quarter of her health (flight at a half: the rules' phaseAt; kneel at 4 %: kneelAt)
@@ -34,7 +35,7 @@ const spotIn = (o) => (o && typeof o === 'object' && typeof o.area === 'string' 
 
 export class Chapter {
   constructor(sc) {
-    this.sc = sc; this.given = false;
+    this.sc = sc; this.given = false; this.marks = new BossMarks(sc);
     this.rest = null;              // { area, x, z, y } the rest spot the hero last used
     this.bell = null;              // { area, x, z, y } where he last arrived by a crossing
     this.q = { hp: 0, cur: 0 };    // the queen's health at the start of the stretch that is on · as it is now in that stretch (0 = not known: the stretch's own start)
@@ -100,7 +101,7 @@ export class Chapter {
   _near(e) { const sc = this.sc, h = sc.sim.hero, a = sectionAt(sc.W, h.x, h.z), b = sectionAt(sc.W, e.homeX, e.homeZ); return !!a && a === b; }
   /** after every new Sim (first load, crossing, journey, rebuild, restart) */
   enter() {
-    const sc = this.sc; this.tear = null;
+    const sc = this.sc; this.tear = null; this.marks.clear();
     if (!sc.sim || !sc.area || sc.area.test || !sc.host) return;
     this._rest(); this._place(true); this._stand(true); if (!this.given) { this.given = true; this._water(); }
   }
@@ -184,6 +185,7 @@ export class Chapter {
   tick(dt) {
     const sc = this.sc, sim = sc.sim;
     if (this.endT >= 0) this._ending(dt);
+    if (sim) this.marks.tick();
     if (!sim || !sc.host || !sc.area || sc.area.test) return;
     if (this.pend && this.endT < 0 && sc.ready && !sc._go && !sc.xing && !sc.hud.modal && !sc.host.st.busy && sc.fadeA <= 0.01) { const id = this.pend; this.pend = null; try { sc.host.api.end(id); } catch (e) { console.warn('[v2g] the ending did not come back after the load:', String(e?.message ?? e)); } }   // a reload on the ending card: the card again, then the chooser
     const T = this.tear;

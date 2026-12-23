@@ -28,6 +28,7 @@ try {
     for (let k = 0; k < 60 && mine.some((e) => !e._a3); k++) { F(1); await new Promise((r) => setTimeout(r, 120)); }
     if (js) { (0, eval)(js); await new Promise((r) => setTimeout(r, 300)); F(2); await new Promise((r) => setTimeout(r, 2500)); } F(+(window.__pre ?? 20));
   }, [hx, hz, dx, dz, put, opt('who', '').split(',').filter(Boolean), !!opt('still', ''), js, opt('walk', '') ? opt('walk', '').split(';').map((s) => { const [id, x, z] = s.split(':'); return { id, x: +x, z: +z }; }) : null, opt('alpha', '')]);
+  if (opt('nocalm', '')) await pg.evaluate(async () => { (await import('/src/v2/game/cast.js')).CALM.on = false; });
   const at = opt('at', '') ? opt('at', '').split(',').map(Number) : null, w = +opt('w', 420), H = +opt('h', 260), frames = opt('frames', '0').split(',').map(Number), shots = []; let t = 0;
   for (const k of frames) {
     const c = await pg.evaluate(([n, at]) => { window.__T(n); const sc = window.__v2.scene, g = window.__game, h = sc.sim.hero; g.alpha = 1; g.render(); const q = at ? { x: at[0], y: at[2] ?? h.y, z: at[1] } : h, m = sc.vp, y = q.y + 52, w = m[3] * q.x + m[7] * y + m[11] * q.z + m[15]; return [(m[0] * q.x + m[4] * y + m[8] * q.z + m[12]) / w * 0.5 + 0.5, 0.5 - (m[1] * q.x + m[5] * y + m[9] * q.z + m[13]) / w * 0.5, window.__mine.map((e) => [e.kind, e.state, e.atk?.id ?? '', e.phase ?? '', +(e.stateT ?? 0).toFixed(2), +(e.alpha ?? 1).toFixed(2), e._a3?.anim.cur?.name, Math.round(e.x), Math.round(e.y), Math.round(e.z)].join(' '))]; }, [k - t, at]); t = k;

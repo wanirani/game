@@ -10,3 +10,4 @@
 - 07:22 road edge without wedges, all puddle decals gone, tonight's hedgerows are bare thickets, `gorge_ring` not offered before bridge_bell tonight, fog banks in the gorge. 62,461 at most tonight / 63,948 in 1697. gorge test ok, story_check --piece 2 ok, sheet check: only convent_now cloister (CONVENT-A/BRIDE). NOTE CONVENT-A: folds.js is written fresh by me at 07:19; write it again after your last change.
 - 07:38 far ground is grass (sod) not cracked earth; phone2 looked at (d, e, j both nights): sign clear of him, ring dark. Next: Agnes / open gate pictures, chapter 1 geometry equal, world_check, look_read.
 - 07:42 chapter 1's eight areas compile bit-equal to the tree before (vertex data md5, both flag sets). Agnes beside the gate, Sera, open gate both nights: looked, right.
+- 07:32 world_check, hill states, fold_open: 106 ticks, ALL OK.

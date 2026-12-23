@@ -66,3 +66,40 @@ export function candleBot(sim, inp, st, opts = {}) {
   if (c && !opts.sera && h.reso < 1 && sim.stands.length) { let s = null, sd = 1e9; for (const q of sim.stands) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (d < sd) { sd = d; s = q; } } if (sd < 370) { const k = 104 / (sd || 1); gx = s.x + (c.x - s.x) * k; gz = s.z + (c.z - s.z) * k; } else if (near || sim.enemies.some((e) => e.active && !e.dead)) { const e = near ?? sim.enemies.find((q) => q.active && !q.dead && q.state !== 'dead'); if (e) { gx = e.x; gz = e.z; } } }   // the hunter without a cell: the stand that sees it, else a fight for the gauge
   const l = Math.hypot(gx - h.x, gz - h.z); if (l > 14) { inp.mx = (gx - h.x) / l; inp.mz = (gz - h.z) / l; } else if (c) { inp.mz = 0.2; }
 }
+/**
+ * PIECE 2: Elsebeth, the cut version (no bind). While she is young: the four mirrors - with a cell in hand he walks to the nearest dark one and calls when it wears its rim. Out of every circle on the
+ * floor before it bursts, a guard at the last moment for the lash, out of the drain's burst with a roll, combos in between, her light on her when she is old, the long bell when she kneels.
+ * st = { cd, g, r } (kept between ticks). opts.mirrors false: he never lights one (the test of the clamp)
+ */
+export function brideBot(sim, inp, st, opts = {}) {
+  const h = sim.hero, dt = 1 / 60; st.cd = (st.cd ?? 0) - dt; st.g = (st.g ?? 0) - dt; st.r = (st.r ?? 0) - dt;
+  inp.mx = 0; inp.mz = 0; inp.attack = false; inp.attackHeld = false; inp.dash = false; inp.guard = false; inp.skill = false; inp.bell = false; inp.bellHeld = false;
+  if (h.act === 'ring' && !h.actDone) { inp.bellHeld = true; return; }
+  if (h.act || h.dead) return;
+  let b = null; for (const e of sim.enemies) if (e.def.boss && !e.dead && e.state !== 'dead') b = e; if (!b) return;
+  const d = D(b, h) || 1, ux = (b.x - h.x) / d, uz = (b.z - h.z) / d;
+  if (b.kneel > 0) { if (d > 150) { inp.mx = ux; inp.mz = uz; } else if (h.bellOk) { inp.bell = true; inp.bellHeld = true; } return; }
+  if (b.state === 'tied') { inp.attack = st.t !== b.stateT && b.stateT < 0.02; inp.attackHeld = true; return; }   // the two whips: hold
+  // the circles: the nearest way to a place none of them covers
+  const M = sim.marks.filter((m) => m.on && m.n >= 0 && m.phase < 3), left = (m) => (m.phase === 0 ? m.wait - m.t + m.tell : m.phase === 1 ? m.tell - m.age : 0), wet = (x, z) => M.some((m) => left(m) < 0.8 && Math.hypot(x - m.x, z - m.z) < m.r + 26);
+  if (M.length && wet(h.x, h.z)) {
+    let best = 1e9, fx = 0, fz = 0; for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, c = Math.cos(a), s = Math.sin(a); let q = 24; while (q < 320 && (wet(h.x + c * q, h.z + s * q) || !sim.clearLine(h.x, h.z, h.x + c * (q + 20), h.z + s * (q + 20), h.y + 56))) q += 24; if (q < best) { best = q; fx = c; fz = s; } }
+    let w = 9; for (const m of M) if (Math.hypot(h.x - m.x, h.z - m.z) < m.r + 26) w = Math.min(w, left(m)); inp.mx = fx; inp.mz = fz; if (w < best / 270 && w < 0.34 && st.r <= 0) { inp.dash = true; st.r = 0.6; } return;
+  }
+  if (b.state === 'attack' && b.atk) {
+    const a = b.atk, t = a.windup - b.stateT;
+    if (a.pull && b.phase !== 'recover') { if (d < 230) { inp.mx = -ux; inp.mz = -uz; if (t < 0.5 && d < 200 && st.r <= 0) { inp.dash = true; st.r = 0.8; } } return; }
+    if ((a.id === 'lash' || a.id === 'step') && b.phase !== 'recover' && t < 0.13 && d < 340) { inp.guard = true; st.g = 0.2; return; }
+  }
+  if (st.g > 0) { inp.guard = true; return; } if (h.hurtT > 0) return;
+  const young = b.bphase === 1 && opts.mirrors !== false;
+  if (h.skillMode === 'call' && h.callCd <= 0 && h.reso >= 1) {
+    const q = sim.callTarget(); if (young ? q !== null : q === null && b.bphase === 2 && b.stagger <= 0 && !b.hid && d < 240 && h.reso >= 2) { inp.skill = true; return; }
+  }
+  if (young && h.reso >= 1 && h.callCd < 0.5) {
+    let c = null, cd = 1e9; for (const q of sim.lits) if (!q.lit) { const k = D(q, h); if (k < cd) { cd = k; c = q; } }
+    if (c) { const x = (c.x - h.x) / (cd || 1), z = (c.z - h.z) / (cd || 1); if (!wet(h.x + x * 40, h.z + z * 40)) { inp.mx = x; inp.mz = z; } return; }
+  }
+  if (b.hid) return;
+  if (d > b.r + 78) { if (!wet(h.x + ux * 40, h.z + uz * 40)) { inp.mx = ux; inp.mz = uz; } } else if (st.cd <= 0) { inp.attack = true; st.cd = 0.28; }
+}
