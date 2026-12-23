@@ -51,7 +51,8 @@ function wear(g, look) {
   for (const name of SWAP) if (look[name]) g.setAttribute(name, look[name]);
 }
 
-function fitMap(tex, max) {
+/** 질감의 긴 변을 max px 까지 줄인다. max 0 = 원래 크기로 (소환물도 쓴다: fx/summons.js) */
+export function fitMap(tex, max) {
   const full = tex.userData.full || tex.image;
   if (!full || !full.width) return;
   const big = Math.max(full.width, full.height), want = max && big > max ? max : big;

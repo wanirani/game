@@ -9,7 +9,7 @@ import { BALANCE } from '../../data/index.js';
 import { col, clamp, OVER_PLAYERS, specialColors, brush, scatter } from './elements.js';
 import { SHAPE } from './particles.js';
 import { drawShockEnt, drawTrapRings } from './shock.js';
-import { buildSummon, summonPose, SUMMON_MOTION } from './summons.js';
+import { buildSummon, summonPose, fitSummons, SUMMON_MOTION } from './summons.js';
 import { SUMMON_ACT } from './summonrig.js';
 import { RIDE, rideGait, rideIn, rideSide } from '../ride.js';
 import { Trail } from './trails.js';
@@ -140,6 +140,9 @@ function boxDist(o, lb, p) {
   return Math.hypot(dx, dy, dz);
 }
 
+/** 등장 물보라 · 먼지의 자리: 몸의 반너비 · 반길이 · 뒤로 물린 만큼 (m). color null = 그 바닥의 먼지 색 */
+const HULL_PUFF = { turtle_ship: { wide: 1.7, long: 3.6, back: SHIP_BACK, color: '#DDF1FA' }, grand_cannon: { wide: 1.1, long: 1.7, back: 0, color: null } };
+
 export class EntViews {
   constructor() {
     this.group = new THREE.Group();
@@ -151,6 +154,26 @@ export class EntViews {
     this.dt = 0;
     this.players = null;
     this.cam = new THREE.Vector3();   // 지난 프레임의 카메라
+    this.warmed = [];                 // 셰이더를 미리 짜 둔 소환물 (그리지 않는다)
+  }
+
+  /**
+   * 경기 첫 프레임: 이 경기에 나올 소환물의 그림을 화질에 맞춰 줄여 GPU 에 올리고 셰이더를 짜 둔다 (컷인 도중에 끊기지 않게 — 17.3절).
+   * 낮은 화질은 셰이더를 미리 짜지 않는다: 프로그램 수의 몫(17.2절)이 빠듯하고 그 셰이더는 짧다
+   */
+  warm(stage, quality) {
+    if (!this.templates || !this.templates.size || !stage) return;
+    const max = (quality && quality.textureMaxSize) || 2048, r = stage.renderer;
+    for (const t of fitSummons(this.templates, max)) { try { r.initTexture(t); } catch { /* 처음 그릴 때 올린다 */ } }
+    for (const o of this.warmed) for (const mat of o.mats) mat.dispose();
+    this.warmed.length = 0;
+    if (max < 1024 || typeof stage.precompile !== 'function') return;
+    for (const [id, tpl] of this.templates) {
+      if (!tpl) continue;
+      const o = buildSummon(id, '#FFFFFF', '#FFFFFF', this.templates);
+      stage.precompile(o.obj);
+      this.warmed.push(o);                 // 재질을 치우면 짠 프로그램도 같이 사라진다: 다음 경기까지 들고 있는다
+    }
   }
 
   _make(e, m) {
@@ -258,6 +281,9 @@ export class EntViews {
     out.x -= fx * _in.back - fz * l; out.z -= fz * _in.back + fx * l;
     return out;
   }
+
+  /** 모델이 있는 큰 소환물의 등장 먼지 자리 | null (index.js _hullPuff) */
+  hullOf(id) { return (this.templates && this.templates.get(id) && HULL_PUFF[id]) || null; }
 
   /** summon 사건: 그 개체 모습의 단계를 바꾼다 (등장 · 행동 · 퇴장) */
   onSummon(ev) {

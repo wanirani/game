@@ -196,7 +196,7 @@ export class Fx {
     this.streak = new StreakPool(384);
     this.rings = new RingPool(128);
     this.decals = new Decals();
-    this.entViews = { group: new THREE.Group(), templates: null, sync() {}, tick() {}, draw() {}, clear() {}, onSummon() {} };   // load() 가 진짜로 바꾼다
+    this.entViews = { group: new THREE.Group(), templates: null, warm() {}, sync() {}, tick() {}, draw() {}, clear() {}, onSummon() {} };   // load() 가 진짜로 바꾼다
     this.ballFx = new BallFx();
     this.hazardFx = new HazardFx();
     this.root = new THREE.Group();
@@ -279,11 +279,22 @@ export class Fx {
 
   begin(match) {
     this.match = match;
+    this.coldSummons = true;
     this._clearAll();
     this._rescale();
     if (this.defense) this.defense.begin(match);
     if (this.replay) this.replay.begin(match);
     if (this.backNet) this.backNet.reset();
+  }
+
+  /** 큰 소환물의 등장: 한 자리에서 뭉게뭉게 피지 않고 몸 둘레의 바닥을 따라 물보라 · 먼지가 인다 (한 덩이가 옆구리에 얼룩처럼 붙지 않게) */
+  _hullPuff(h, ev, o) {
+    const s = Math.sin(ev.yaw || 0), c = Math.cos(ev.yaw || 0), N = 10;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2, w = Math.cos(a) * h.wide, l = Math.sin(a) * h.long - h.back;
+      puff(this, ev.x + s * l + c * w, ev.z + c * l - s * w, 3, h.color || this.dustHex, 0.6, 2.2, 0.3, 0.9, 0.55, o);
+    }
+    groundRing(this, ev.x - s * h.back, ev.z - c * h.back, h.wide, h.long, 0.5, o.color || '#FFFFFF', 0.9);
   }
 
   /** 장면의 tick 끝 (사건이 나간 뒤): 다시 보기 버퍼에 이번 틱을 담는다 — 읽기만 한다 */
@@ -336,6 +347,7 @@ export class Fx {
     this.streak.update(rdt, wdt, this._cam);
     this.rings.update(rdt, wdt);
     this.decals.update(wdt);
+    if (this.coldSummons && this.match) { this.coldSummons = false; this.entViews.warm(stage, this._ctx.quality); }
     this.entViews.tick(rdt, wdt);
     const m = this.match;
     if (m) {
@@ -635,7 +647,8 @@ export class Fx {
         if (ev.stage === 'act') { o.dx = Math.sin(ev.yaw || 0); o.dz = Math.cos(ev.yaw || 0); PRESETS.summon_act(this, ev.x, ev.y || 0, ev.z, o); }
         else {
           const at = ev.stage === 'appear' && this.entViews.startOf ? this.entViews.startOf(ev, m, this._cam, this._at) : ev;
-          PRESETS.summon_puff(this, at.x, ev.y || 0, at.z, o);
+          const hull = ev.stage === 'appear' && this.entViews.hullOf ? this.entViews.hullOf(ev.summon) : null;
+          if (hull) this._hullPuff(hull, ev, o); else PRESETS.summon_puff(this, at.x, ev.y || 0, at.z, o);
         }
         break;
       }

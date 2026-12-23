@@ -98,6 +98,7 @@ varying vec2 vUv1;
 varying float vMix;
 varying float vAlpha;
 varying float vCore;
+varying vec3 vClip;
 varying vec3 vTint;
 vec2 cell(float f, vec2 q) {
   return vec2((mod(f, uGrid.x) + q.x) / uGrid.x, 1.0 - (floor(f / uGrid.x) + 1.0 - q.y) / uGrid.y);
@@ -122,21 +123,37 @@ void main() {
   vAlpha = iAnim.y;
   vCore = iAnim.w;
   vTint = iTint;
+  vClip = gl_Position.xyw;
 }`;
 
+// lin(): 검은 바탕 그림은 RGB565 다 (메모리 절반). 값은 감마 그대로 들어 있어 셰이더에서 편다. 5비트의 계단은 한 칸 안의 잡음으로 흩는다 — 검정에는 잡음이 없다
 const FRAG = `
 uniform sampler2D uMap;
 uniform vec3 uMode;
 uniform float uOcc;
 uniform float uEdge;
+uniform vec4 uBall;
+uniform vec2 uWide;
 varying vec2 vUv0;
 varying vec2 vUv1;
 varying float vMix;
 varying float vAlpha;
 varying float vCore;
+varying vec3 vClip;
 varying vec3 vTint;
+vec3 lin(vec3 c, float n) {
+  c = max(vec3(0.0), c + n * smoothstep(0.02, 0.14, max(c.r, max(c.g, c.b))));
+  return pow(c, vec3(2.2));
+}
 void main() {
-  vec4 t = mix(texture2D(uMap, vUv0), texture2D(uMap, vUv1), vMix);
+  vec4 a0 = texture2D(uMap, vUv0), a1 = texture2D(uMap, vUv1);
+  if (uMode.x > 0.5) {
+    float n = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 31.0;
+    a0.rgb = lin(a0.rgb, n); a1.rgb = lin(a1.rgb, n);
+  }
+  vec4 t = mix(a0, a1, vMix);
+  float open = 1.0 - uWide.y * (1.0 - smoothstep(0.55, 1.5, length((vClip.xy / vClip.z - uBall.xy) * vec2(uWide.x, 1.0)) / uBall.z));
+  t *= open;
   float lum = max(t.r, max(t.g, t.b));
   vec3 c = t.rgb;
   c *= mix(vTint, vec3(1.0), smoothstep(0.6, 1.0, lum) * vCore);
@@ -163,6 +180,33 @@ function edgeOf(m) {
   const n = typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? parseInt(c.slice(1), 16) : 0;
   const luma = (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) / 255;
   return Math.min(1, Math.max(0, (luma - 0.55) / 0.25));
+}
+
+/**
+ * 공의 자리만 비운다: 폭발의 흰 속이 공을 덮지 않게, 히트스톱이 풀리면 공 둘레 HOLE_M 미터의 그림이 옅어진다 (모든 판이 함께 본다).
+ * BALL = 화면 자리(-1…1) x · y, 반지름, 안 씀. WIDE = 가로 세로 비, 비운 정도 0…HOLE_K. 히트스톱 동안은 0 — 맞는 순간은 온 그림이 터진다
+ */
+const BALL = { value: new THREE.Vector4(0, 0, 1, 0) }, WIDE = { value: new THREE.Vector2(1, 0) };
+const HOLE_M = 0.42, HOLE_K = 0.85, HOLE_SEC = 0.07;
+const _b = new THREE.Vector3();
+function openBall(m, cam, wdt) {
+  const b = m && m.ball, w = WIDE.value;
+  if (!b || !cam) { w.y = 0; return; }
+  if (m.time && m.time.hitStop > 0) w.y = 0; else w.y = Math.min(HOLE_K, w.y + (HOLE_K / HOLE_SEC) * wdt);
+  _b.set(b.x, b.y, b.z).applyMatrix4(cam.matrixWorldInverse);
+  const d = Math.max(0.3, -_b.z);
+  _b.applyMatrix4(cam.projectionMatrix);
+  BALL.value.set(_b.x, _b.y, (HOLE_M * cam.projectionMatrix.elements[5]) / d, 0);
+  w.x = cam.aspect || 1.6;
+}
+
+/**
+ * 그림판의 긴 변 px 상한 (질감 메모리: 한 경기에 13장). 높은 화질은 원래 크기(한 칸 256), 보통은 768(한 칸 192 — 화면도 1.25배까지만 그린다),
+ * 낮음은 textureMaxSize 512. 먼지 칸은 화면에서 작아 한 단계 더 작게
+ */
+function sheetMax(q, small) {
+  const t = (q && q.textureMaxSize) || 2048;
+  return t >= 2048 ? (small ? 512 : 1024) : t >= 1024 ? (small ? 512 : 768) : small ? 256 : 512;
 }
 
 class Sheet {
@@ -193,10 +237,10 @@ class Sheet {
         uMap: { value: tex },
         uGrid: { value: new THREE.Vector4(e.cols, e.rows, e.frames, e.loop ? 1 : 0) },
         uMode: { value: new THREE.Vector3(e.additive ? 1 : 0, 0, e.ground ? 1 : 0) },
-        uOcc: { value: e.occlude }, uEdge: EDGE,
+        uOcc: { value: e.occlude }, uEdge: EDGE, uBall: BALL, uWide: WIDE,
       },
       vertexShader: VERT, fragmentShader: FRAG,
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: !e.additive,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
     });
     if (e.additive) {
       // 미리 곱한 더하기: occlude 0 이면 순수 더하기(One, One)와 같다
@@ -272,7 +316,7 @@ export class FlipbookPlayer {
     this.laneTex = [];
     this.match = null;
     this.clock = 0;
-    this.warmed = [false, false];
+    this.warmed = [false];
     this.disposed = false;
     this._o = { scale: 1, rot: NaN, tint: null, alpha: -1, world: false, life: 0, spin: 0, core: -1 };
     this.group = new THREE.Group();
@@ -334,6 +378,7 @@ export class FlipbookPlayer {
     this.clock += rdt;
     const m = this.fx.match;
     if (m !== this.match) { this.match = m; if (m && this.entries) this._prefetch(m); }
+    openBall(m, this.fx.ctx && this.fx.ctx.stage && this.fx.ctx.stage.camera, wdt);
     for (let i = 0; i < this.list.length; i++) this.list[i].update(rdt, wdt);
   }
 
@@ -373,9 +418,11 @@ export class FlipbookPlayer {
     return true;
   }
 
-  /** srgb false: 입자 칸은 밝기를 알파로 쓰므로 그림의 값(감마 그대로)을 읽는다 — 선형으로 풀면 중간 회색이 0.2 로 꺼져 먼지가 안 보인다 */
-  _tex(e, srgb = true) {
-    return loadTexture(e.file, { srgb, flipY: true, mips: true, aniso: 1 }).then((t) => {
+  /** lane = 입자 칸. 입자 칸은 밝기를 알파로 쓰므로 그림의 값(감마 그대로)을 읽는다 — 선형으로 풀면 중간 회색이 0.2 로 꺼져 먼지가 안 보인다 */
+  _tex(e, lane = false) {
+    const max = sheetMax(this.fx.ctx && this.fx.ctx.quality, lane && e.name !== 'hit_spark');
+    return loadTexture(e.file, { srgb: !e.additive && !lane, flipY: true, mips: lane, aniso: 1, max }).then((t) => {
+      if (t && e.additive) { t.internalFormat = 'RGB565'; t.format = THREE.RGBFormat; }      // 검은 바탕 그림은 알파가 없다
       const r = this.fx.ctx && this.fx.ctx.stage && this.fx.ctx.stage.renderer;
       if (t && r && typeof r.initTexture === 'function') { try { r.initTexture(t); } catch { /* 처음 그릴 때 올린다 */ } }
       return t;
@@ -395,7 +442,7 @@ export class FlipbookPlayer {
       kindLane[k] = lane;
     });
     if (!names.length) return;
-    const texs = await Promise.all(names.map((n) => this._tex(this.entries.get(n), false)));
+    const texs = await Promise.all(names.map((n) => this._tex(this.entries.get(n), true)));
     if (this.disposed) return;
     names.forEach((n, lane) => {
       const e = this.entries.get(n), t = texs[lane];
@@ -433,12 +480,11 @@ export class FlipbookPlayer {
     return null;
   }
 
-  /** 셰이더를 처음 쓰기 전에 만든다 (17.3절: 처음 쓰는 필살기에서 끊기지 않게). 더하기 / 보통 섞기 하나씩 */
+  /** 셰이더를 처음 쓰기 전에 만든다 (17.3절: 처음 쓰는 필살기에서 끊기지 않게). 모든 판이 한 프로그램을 쓴다 */
   _warm(sh) {
     const st = this.fx.ctx && this.fx.ctx.stage;
-    const k = sh.e.additive ? 1 : 0;
-    if (this.warmed[k] || !st || typeof st.precompile !== 'function') return;
-    this.warmed[k] = true;
+    if (this.warmed[0] || !st || typeof st.precompile !== 'function') return;
+    this.warmed[0] = true;
     st.precompile(sh.mesh);
   }
 

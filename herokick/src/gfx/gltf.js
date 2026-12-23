@@ -124,9 +124,9 @@ function applyTexOpts(tex, o) {
 }
 
 /** 큰 그림을 textureMaxSize 로 줄인다 (17.1절). */
-function fitImage(img) {
+function fitImage(img, cap = Infinity) {
   const q = quality();
-  const max = q && q.textureMaxSize ? q.textureMaxSize : 2048;
+  const max = Math.min(cap, q && q.textureMaxSize ? q.textureMaxSize : 2048);
   const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
   if (!(w > max || h > max)) return img;
   const s = max / Math.max(w, h);
@@ -136,17 +136,17 @@ function fitImage(img) {
   return c;
 }
 
-/** → THREE.Texture | null.  opts = { srgb: true, repeat: false, flipY: false, mips: true, aniso: 4 } */
+/** → THREE.Texture | null.  opts = { srgb: true, repeat: false, flipY: false, mips: true, aniso: 4, max: 긴 변의 상한 px (없으면 품질의 textureMaxSize 만) } */
 export async function loadTexture(path, opts = {}) {
   const o = { ...TEX_DEFAULTS, ...opts };
-  const key = path + '|' + (o.srgb ? 1 : 0) + (o.repeat ? 1 : 0) + (o.flipY ? 1 : 0) + (o.mips ? 1 : 0) + o.aniso;
+  const key = path + '|' + (o.srgb ? 1 : 0) + (o.repeat ? 1 : 0) + (o.flipY ? 1 : 0) + (o.mips ? 1 : 0) + o.aniso + (o.max ? 'm' + o.max : '');
   if (!state.tex.has(key)) {
     state.tex.set(key, (async () => {
       if (!state.ctx || !state.ctx.assets) return null;
       const img = await state.ctx.assets.image(path);
       if (!img) return null;
       try {
-        return applyTexOpts(new THREE.Texture(fitImage(img)), o);
+        return applyTexOpts(new THREE.Texture(fitImage(img, o.max || Infinity)), o);
       } catch (err) {
         warn('texture failed: ' + path + ' (' + (err && err.message ? err.message : err) + ')');
         return null;
