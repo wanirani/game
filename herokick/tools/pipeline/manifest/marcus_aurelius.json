@@ -31,7 +31,7 @@
     "bytes": 1141440
    },
    "heroes/marcus_aurelius.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/marcus_aurelius.glb",
+    "path": "assets/heroes/marcus_aurelius.glb",
     "bytes": 425048,
     "budgetKB": 600,
     "tris": 13756,
@@ -58,7 +58,12 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/marcus_aurelius.glb",
+  "glb": "assets/heroes/marcus_aurelius.glb",
   "bytes": 425048
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/marcus_aurelius.glb",
+  "bytes": 425048,
+  "sha256": "a3b45b7387fac50a4ac4158cc375fc930b6903b1dd5cfb3e9bcea18c86314428"
  }
 }

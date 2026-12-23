@@ -31,7 +31,7 @@
     "bytes": 1353980
    },
    "heroes/achilles.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/achilles.glb",
+    "path": "assets/heroes/achilles.glb",
     "bytes": 467264,
     "budgetKB": 600,
     "tris": 13594,
@@ -72,7 +72,16 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/achilles.glb",
+  "glb": "assets/heroes/achilles.glb",
   "bytes": 467264
+ },
+ "localRepairs": {
+  "sheet": "0 크레딧: 정강이 천·장화·가죽띠 치마·청동 밝힘(sheet_lift.py 방식) + 오른쪽 옆모습에 빠진 발목 시안 띠를 뒷모습에서 옮겨 붙임 (원본 sheet_raw.png)",
+  "rig": "0 크레딧: 둘레 면과 반대로 향한 꼭짓점 법선 40개만 면 평균 법선으로 바로잡음(작은 검은 얼룩이 사라짐, 원본 rigged_raw.glb)"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/achilles.glb",
+  "bytes": 467264,
+  "sha256": "4cea972e4604b3ffe2cfa4e0c8919a6b8176c116b965a2735ec14de75383e049"
  }
 }

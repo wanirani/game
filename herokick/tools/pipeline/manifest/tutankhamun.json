@@ -36,7 +36,7 @@
     "bytes": 1146232
    },
    "heroes/tutankhamun.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/tutankhamun.glb",
+    "path": "assets/heroes/tutankhamun.glb",
     "bytes": 436720,
     "budgetKB": 600,
     "tris": 13946,
@@ -58,7 +58,15 @@
  },
  "creditsTotal": 20,
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/tutankhamun.glb",
+  "glb": "assets/heroes/tutankhamun.glb",
   "bytes": 436720
+ },
+ "localRepairs": {
+  "rig": "fixnormals.py only (29 points). Original = rigged_raw.glb"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/tutankhamun.glb",
+  "bytes": 436720,
+  "sha256": "2d0d850680632bdbc3dd7cb64cfee129fef7e993b9c9e1b43d3b056699bd5e07"
  }
 }

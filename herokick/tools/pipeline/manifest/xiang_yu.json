@@ -36,7 +36,7 @@
     "bytes": 1150864
    },
    "heroes/xiang_yu.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/xiang_yu.glb",
+    "path": "assets/heroes/xiang_yu.glb",
     "bytes": 438544,
     "budgetKB": 600,
     "tris": 13948,
@@ -72,7 +72,17 @@
  },
  "creditsTotal": 21.5,
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/xiang_yu.glb",
+  "glb": "assets/heroes/xiang_yu.glb",
   "bytes": 438544
+ },
+ "localRepairs": {
+  "sheet": "0 크레딧: 머리 둘레 잔머리 지움, 머리·강철·가죽·붉은 천·장화를 밝힘(lift.py), 원본 sheet_candidates/A.png",
+  "model": "0 크레딧: 리깅에 올리기 전 옷단 밑 바지에 흘러내린 노란 자국을 붉은 천 색으로(fix_xiang.py)",
+  "rig": "0 크레딧: 둘레 면과 반대로 향한 법선 바로잡음(manifest/repair/fixnormals.py). 원본 rigged_service.glb 검수 뒤 색 고침(0 크레딧, manifest/repair/recolor.py): 갑옷을 은색에서 어두운 쇠색으로, 머리 · 수염 · 눈썹을 검정으로. 고치기 전 rigged_before_recolor.glb"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/xiang_yu.glb",
+  "bytes": 438544,
+  "sha256": "6304ff32c95aca366ca50c62cb576b3ece6924ce2eb665406649b0f44d232ad6"
  }
 }

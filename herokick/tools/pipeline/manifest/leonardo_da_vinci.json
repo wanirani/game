@@ -31,7 +31,7 @@
     "bytes": 1044800
    },
    "heroes/leonardo_da_vinci.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/leonardo_da_vinci.glb",
+    "path": "assets/heroes/leonardo_da_vinci.glb",
     "bytes": 415832,
     "budgetKB": 600,
     "tris": 13850,
@@ -72,7 +72,15 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/leonardo_da_vinci.glb",
+  "glb": "assets/heroes/leonardo_da_vinci.glb",
   "bytes": 415832
+ },
+ "localRepairs": {
+  "rig": "spots.py: 옆모습의 손 · 소매가 옷에 찍힌 얼룩(오른 엉덩이 손 8,762 · 왼 엉덩이 그늘 8,976 · 허리 위 두 곳 5,502 텍셀)을 3D 에서 가까운 옷감 색으로 채움 · 조각 둘레 여백 10,126 텍셀도 새 색으로 넓힘(여백에 남은 옛 색이 줄무늬로 비침) · fixnormals.py: 뒤집힌 법선 35개. 서비스 원본은 3d_candidates/rigged_service.glb (0 크레딧)"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/leonardo_da_vinci.glb",
+  "bytes": 415832,
+  "sha256": "3792a4a2115a6dcb414a5e26b82f2cf0c26a1627adc8106e8cfb3eef2e455f8c"
  }
 }

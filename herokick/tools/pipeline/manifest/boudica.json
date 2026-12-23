@@ -31,7 +31,7 @@
     "bytes": 1160752
    },
    "heroes/boudica.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/boudica.glb",
+    "path": "assets/heroes/boudica.glb",
     "bytes": 491464,
     "budgetKB": 600,
     "tris": 13668,
@@ -72,7 +72,15 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/boudica.glb",
+  "glb": "assets/heroes/boudica.glb",
   "bytes": 491464
+ },
+ "localRepairs": {
+  "rig": "texture only: 22,016 hand-coloured texels on both hips (projected from the arm in the side views) refilled from the nearest cloth texels in 3D; script in the inbox as 3d_candidates/patch_tex.py; service file kept as 3d_candidates/rigged_service.glb"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/boudica.glb",
+  "bytes": 491464,
+  "sha256": "df4dab84c182bae9a6f4cf318cb4be0b0c511b22a9783aedce1616e36ae3db3b"
  }
 }

@@ -36,7 +36,7 @@
     "bytes": 1104492
    },
    "heroes/khufu.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/khufu.glb",
+    "path": "assets/heroes/khufu.glb",
     "bytes": 428600,
     "budgetKB": 600,
     "tris": 13772,
@@ -58,7 +58,15 @@
  },
  "creditsTotal": 20,
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/khufu.glb",
+  "glb": "assets/heroes/khufu.glb",
   "bytes": 428600
+ },
+ "localRepairs": {
+  "rig": "fixnormals.py (few inward normals) -> rest_arms.py --arm 61 --fore 41 (arms rested 63-65/43-46 deg) -> pit_weights.py defaults (torso side inside the arm hole follows the spine, not the arm). Original = rigged_raw.glb"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/khufu.glb",
+  "bytes": 428600,
+  "sha256": "49239ac05fa934b59a2c748c1c403d2ad8f96c7348a0ee99eee1bd184b16513e"
  }
 }

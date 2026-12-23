@@ -31,7 +31,7 @@
     "bytes": 1313172
    },
    "heroes/tomoe_gozen.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/tomoe_gozen.glb",
+    "path": "assets/heroes/tomoe_gozen.glb",
     "bytes": 467124,
     "budgetKB": 600,
     "tris": 13876,
@@ -58,7 +58,12 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/tomoe_gozen.glb",
+  "glb": "assets/heroes/tomoe_gozen.glb",
   "bytes": 467124
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/tomoe_gozen.glb",
+  "bytes": 467124,
+  "sha256": "b58d7697a39cc79d606d10ca140ddda3f59c999eb76c865881d7b02f0b6767ab"
  }
 }

@@ -31,7 +31,7 @@
     "bytes": 1092676
    },
    "heroes/spartacus.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/spartacus.glb",
+    "path": "assets/heroes/spartacus.glb",
     "bytes": 432956,
     "budgetKB": 600,
     "tris": 13936,
@@ -72,7 +72,15 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/spartacus.glb",
+  "glb": "assets/heroes/spartacus.glb",
   "bytes": 432956
+ },
+ "localRepairs": {
+  "rig": "flank.py: 겨드랑이 아래 옆구리가 위팔 뼈를 따라 날개처럼 늘어나던 무게를 척추로 옮김(점 580개, 높이 1.17~1.30 m) · spots.py: 정강이받이의 회색 얼룩(텍셀 13,636)과 오른 팔찌의 보라 얼룩(1,162)을 가까운 청동색으로 채움 · 조각 둘레 여백 8,033 텍셀도 새 색으로 넓힘(여백에 남은 옛 색이 줄무늬로 비침) · fixnormals.py: 뒤집힌 법선 35개. 서비스 원본은 3d_candidates/rigged_service.glb (0 크레딧)"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/spartacus.glb",
+  "bytes": 432956,
+  "sha256": "141fd8dd25b02b318ba067ac2d2294f61e7640242abda54caea551026040bc43"
  }
 }

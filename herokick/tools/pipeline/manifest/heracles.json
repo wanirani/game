@@ -31,7 +31,7 @@
     "bytes": 1945752
    },
    "heroes/heracles.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/heracles.glb",
+    "path": "assets/heroes/heracles.glb",
     "bytes": 443672,
     "budgetKB": 600,
     "tris": 13650,
@@ -72,7 +72,16 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/heracles.glb",
+  "glb": "assets/heroes/heracles.glb",
   "bytes": 443672
+ },
+ "localRepairs": {
+  "sheet": "0 크레딧: 장화·바지·띠·수염·튜닉 밝힘(sheet_lift.py 방식) + 네 그림을 넓은 판에 다시 놓음(원본은 팔이 옆 그림 칸을 넘어 자르기가 실패) + 뒷모습은 오른쪽 절반을 거울로 옮겨 오므린 왼손을 편 손으로 (원본 sheet_raw.png)",
+  "rig": "0 크레딧: 쉬는 팔이 다른 영웅보다 낮아(위팔 67.6° · 아래팔 45.6°) rest_arms.py --arm 61 --fore 41 로 맞춤. phVsHero 0.105 → 0.095 (원본 rigged_raw.glb) / 0 크레딧: 둘레 면과 반대로 향한 꼭짓점 법선 55개만 면 평균 법선으로 바로잡음(작은 검은 얼룩이 사라짐, 원본 rigged_raw.glb)"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/heracles.glb",
+  "bytes": 443672,
+  "sha256": "1b2e9059804b042dfd96ac661f6e3f746993d8fd8124d48de1fb8d6c6c2ae2c0"
  }
 }

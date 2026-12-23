@@ -36,7 +36,7 @@
     "bytes": 1241052
    },
    "heroes/ramesses_ii.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/ramesses_ii.glb",
+    "path": "assets/heroes/ramesses_ii.glb",
     "bytes": 471676,
     "budgetKB": 600,
     "tris": 13952,
@@ -58,7 +58,15 @@
  },
  "creditsTotal": 20,
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/ramesses_ii.glb",
+  "glb": "assets/heroes/ramesses_ii.glb",
   "bytes": 471676
+ },
+ "localRepairs": {
+  "rig": "fixnormals.py -> pit_weights.py --full 1.25 --none 1.32 --xmax .235 --smooth 6. Original = rigged_raw.glb"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/ramesses_ii.glb",
+  "bytes": 471676,
+  "sha256": "c9fccf14a0df2454894ee4689e2f4dc7ff2d0a5d6045e73c74fe99066e2ffac4"
  }
 }

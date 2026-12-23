@@ -31,7 +31,7 @@
     "bytes": 2046640
    },
    "heroes/miyamoto_musashi.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/miyamoto_musashi.glb",
+    "path": "assets/heroes/miyamoto_musashi.glb",
     "bytes": 476940,
     "budgetKB": 600,
     "tris": 13904,
@@ -58,7 +58,12 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/miyamoto_musashi.glb",
+  "glb": "assets/heroes/miyamoto_musashi.glb",
   "bytes": 476940
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/miyamoto_musashi.glb",
+  "bytes": 476940,
+  "sha256": "97a5104192428fe9aea99c14a4f60969220d696c427d3dfe97c5de8949cd97f3"
  }
 }

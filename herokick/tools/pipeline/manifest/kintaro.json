@@ -31,7 +31,7 @@
     "bytes": 1033216
    },
    "heroes/kintaro.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/kintaro.glb",
+    "path": "assets/heroes/kintaro.glb",
     "bytes": 415160,
     "budgetKB": 600,
     "tris": 13610,
@@ -47,12 +47,12 @@
    {
     "key": "heroes/kintaro.glb",
     "old": {
-     "sha": "20f75e145dea",
-     "bytes": 411396,
-     "backup": "tools/pipeline/.work/_replaced/heroes/kintaro.2026-12-23T0601.glb"
+     "sha": "5b36039392fb",
+     "bytes": 415160,
+     "backup": "tools/pipeline/.work/_replaced/heroes/kintaro.2026-12-23T0930.glb"
     },
     "new": {
-     "sha": "30c48bb8327e",
+     "sha": "3417146c7a68",
      "bytes": 415160
     },
     "why": "이 도구가 지난번에 쓴 것"
@@ -72,7 +72,15 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/kintaro.glb",
+  "glb": "assets/heroes/kintaro.glb",
   "bytes": 415160
+ },
+ "localRepairs": {
+  "rig": "both armpits cut open locally from 1.15 m up to 1.27 m and capped (armpit_cut.py --top 1.275 --bottom 1.125, cap colour taken separately from the sleeve and from the jacket); untouched service file rigged_service.glb 겨드랑이를 가른 자리의 몸통 쪽 덮개를 둘레의 붉은 천과 같은 색으로 옮기고 덮개의 법선을 실제 면이 향하는 쪽으로 고침 (manifest/repair/capcolor.py)"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/kintaro.glb",
+  "bytes": 415160,
+  "sha256": "3417146c7a68fdfea37ce7554aaa234f25badc5c45682b97e9b718effb6de090"
  }
 }

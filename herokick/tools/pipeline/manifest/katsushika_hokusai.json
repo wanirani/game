@@ -31,7 +31,7 @@
     "bytes": 1216044
    },
    "heroes/katsushika_hokusai.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/katsushika_hokusai.glb",
+    "path": "assets/heroes/katsushika_hokusai.glb",
     "bytes": 474996,
     "budgetKB": 600,
     "tris": 13904,
@@ -58,7 +58,12 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/katsushika_hokusai.glb",
+  "glb": "assets/heroes/katsushika_hokusai.glb",
   "bytes": 474996
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/katsushika_hokusai.glb",
+  "bytes": 474996,
+  "sha256": "0ff52d9b99aeab727e7a4dcb9e59d5645b68f3a1ce1a523b37e9fc7d909c9497"
  }
 }

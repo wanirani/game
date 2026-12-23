@@ -31,7 +31,7 @@
     "bytes": 1110272
    },
    "heroes/nelson.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/nelson.glb",
+    "path": "assets/heroes/nelson.glb",
     "bytes": 423032,
     "budgetKB": 600,
     "tris": 13838,
@@ -58,7 +58,12 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/nelson.glb",
+  "glb": "assets/heroes/nelson.glb",
   "bytes": 423032
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/nelson.glb",
+  "bytes": 423032,
+  "sha256": "784cb019c83a61081775beff7c37207fff356e6eaa97df8679c6a0767f863a93"
  }
 }

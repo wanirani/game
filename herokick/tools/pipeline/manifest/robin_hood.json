@@ -31,7 +31,7 @@
     "bytes": 1065180
    },
    "heroes/robin_hood.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/robin_hood.glb",
+    "path": "assets/heroes/robin_hood.glb",
     "bytes": 434544,
     "budgetKB": 600,
     "tris": 13920,
@@ -58,7 +58,12 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/robin_hood.glb",
+  "glb": "assets/heroes/robin_hood.glb",
   "bytes": 434544
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/robin_hood.glb",
+  "bytes": 434544,
+  "sha256": "a500659224a705dacbc8323e245bbf7f623ba46b985097fd0d41a020622415be"
  }
 }

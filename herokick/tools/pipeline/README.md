@@ -114,6 +114,23 @@ node tools/pipeline/proof_shot.mjs --page brush.html --q 'font=/cand/x.woff2' --
 - **컷인 재시도 4번(선덕 2 · 세종 1 · 달타냥 1)** 은 모두 손 · 모자 · 깃털이 위에서 잘렸거나 팔이 하나 더 생긴 것. 통한 고침: 첫 그림과 디자인을 함께 참고로 주고 `Change only this: exactly TWO arms … Zoom out: about four fifths of its present size … a clear empty gap of one tenth of the frame height above the highest point`. 뒤로 든 손은 허리 높이로 내린다.
 - `phVsHero` 는 0.061 ~ 0.083 인 다섯 명도 눈으로는 괜찮았다(임시 선 0.10 유지). 검수는 달리기만 말고 **팔을 드는 자세**(`cheer`, `gk_catch_high`, `hit_heavy`, `overhead_kick`)로 한다.
 
+### 영웅 30명에서 배운 것 (2026-12-23, 일본 · 중국 · 영국 · 이탈리아 · 그리스 · 이집트)
+
+3D 값은 영웅 한 명에 18.5(시트 1.5 · Tripo 9 · 리깅 8)이고 합계는 558.0이다. 시트를 다시 뽑은 영웅은 항우와 레오니다스 두 명이다. 도구는 `manifest/repair/` 에, 영웅마다 고친 내용은 `manifest/<id>.json` 의 `localRepairs` 에 있다.
+
+- **서비스 쪽 실패**: Tripo 7번과 Seedream 1번이 실패했고 몇 분 안에 모두 환불됐다. 3D는 같은 입력으로 다시 불러 모두 됐다. 15초쯤 간격을 두고 부르며, `charge` 는 작업이 끝난 뒤에 적는다. 카이사르 시트는 저작권 검사로 거절됐다가 승인된 디자인의 문장을 그대로 쓰자 통과했다.
+- **시트는 돈을 쓰기 전에 PIL로 고친다**: 늘어진 끈을 지우고, 겨드랑이를 벌리고, 뒤 트임을 그려 넣고, 뒷손은 멀쩡한 쪽을 거울로 옮긴다(`repair/hero_fixes/`). 팔이 옆 그림의 칸을 넘으면 `repair/relayout.py` 로 다시 놓는다.
+- **밝히기**: 영웅 30명의 값은 `manifest/sheet_lift_ops.json` 에 있고 `sheet_lift.py` 가 읽는다. 보라색 천은 색상 범위를 넓게 잡고, 남색은 1.2~1.5배까지만 밝히고, 강철은 구역을 정해서 밝힌다. 3D 뒤에 명도를 올린 영웅은 헤라클레스 한 명이다.
+- **밝히면 초상보다 옅어진다**: 진시황의 바지가 살색이 되어 맨다리로 보였고 항우의 쇠 갑옷은 은색이 됐다. 3D를 받으면 초상과 나란히 놓고 보고, 다르면 `repair/recolor.py` 로 텍스처 색만 되돌린다(어두운 텍셀 3% 이하 확인).
+- **텍스처는 리깅에 올리기 전에 고친다**: 리깅된 파일이 고친 텍스처를 그대로 가지므로 두 번 고칠 일이 없다. `repair/texlib.py` 는 몸의 위치로 텍셀을 찾는다.
+- **엉덩이에 묻은 손 색**: 옆모습에서 팔이 엉덩이를 가리면 생긴다. `cheer` 를 옆(yaw 90 · -90)에서, `hit_heavy` 를 145에서 본다. `repair/spots.py` 나 `patch_tex.py` 로 가까운 천 색을 채우고 조각 둘레의 여백까지 새 색으로 넓힌다. 여백의 옛 색은 얇은 줄로 비친다.
+- **팔을 들 때 옆구리가 끌려 올라가면 가중치 문제다**: `repair/flank.py`(허리 옆) · `repair/pit_weights.py --full 1.25 --none 1.32`(맨팔의 넓은 몸). 팔이 처지면 `rest_arms.py --arm 61 --fore 41`.
+- **붙은 소매**: `repair/slices.py` 로 어디까지 붙었는지 본다. 킨타로(1.15 m까지)만 `armpit_cut.py` 가 필요했다. 가른 자리가 뒤에서 하얗게 뜨면 색이 아니라 덮개의 법선 탓이므로 `repair/capcolor.py` 로 고친다.
+- **작은 검은 얼룩**: 텍스처가 깨끗하면 안쪽으로 향한 법선이다. `repair/fixnormals.py` 로 고친다. 목과 깃 사이의 검은 점은 외곽선이라 남는다.
+- **고치기 전에 원인을 본다**: 이상한 색이 손 그림자나 반사광일 때가 있었다. 텍스처의 그 자리를 먼저 읽는다. `gk_catch_high` 는 화각 24, 보는 높이 1.3으로 찍어야 손이 잘리지 않는다.
+- **올리기**: `media_upload` 의 답이 권하는 `sandbox_exec` 는 소유자 화면에 창을 띄우므로 쓰지 않는다. 이 기계의 `curl` PUT으로 충분하다. 답이 길면 파일로 저장되니 주소는 스크립트로 읽는다.
+- **궁극기 컷인의 머리가 잘리면** `focus.json` 의 y는 거의 듣지 않는다. 틀과 그림의 비율이 비슷하기 때문이다. 여백 안에서 그림을 내린다(아서 왕, `cutin_ult_padded_low.png`).
+
 ## 페이블 받은 함 → 게임 (FABLE_PLAN 5.1 의 9 · 13번 — 영웅 · 그림 · 소리 다듬기)
 
 일요일에 Higgsfield 가 만든 파일을 **받은 함에 넣고 돌리기만 하면** 게임 열쇠(ARCH 13.1)에 들어가게 하는 로컬 절반이다. 이 도구들은 Higgsfield 를 부르지 않는다(0 크레딧). 규격은 한 곳 `asset_specs.json`(그림 크기 · 예산 · 알파, 영웅 GLB, 소리 kind), 프롬프트 틀 · 호출 단계는 `prompts.json`(FABLE 2.4 · 3.2 · 4.1), 이름의 정본은 게임 코드(`lib/names.mjs` 가 읽는다).

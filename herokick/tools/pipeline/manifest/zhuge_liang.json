@@ -37,7 +37,7 @@
     "bytes": 1059916
    },
    "heroes/zhuge_liang.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/zhuge_liang.glb",
+    "path": "assets/heroes/zhuge_liang.glb",
     "bytes": 414548,
     "budgetKB": 600,
     "tris": 13486,
@@ -59,7 +59,17 @@
  },
  "creditsTotal": 18.5,
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/zhuge_liang.glb",
+  "glb": "assets/heroes/zhuge_liang.glb",
   "bytes": 414548
+ },
+ "localRepairs": {
+  "sheet": "0 크레딧: 잔머리 지움, 뒤 트임을 그려 넣음(fix_sheet.py), 머리·관·깃·장화를 밝힘(lift.py), 원본 sheet_candidates/A.png",
+  "model": "0 크레딧: 리깅에 올리기 전 옷 양옆과 허리띠에 그려진 손 그림자를 고른 천으로(fix_zhuge.py)",
+  "rig": "0 크레딧: 둘레 면과 반대로 향한 법선 바로잡음(manifest/repair/fixnormals.py). 원본 rigged_service.glb"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/zhuge_liang.glb",
+  "bytes": 414548,
+  "sha256": "721f23d822066461007f71941623137c9b9da6f0e5253b6c471a9b43d299947b"
  }
 }

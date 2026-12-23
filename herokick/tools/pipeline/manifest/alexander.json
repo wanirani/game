@@ -31,7 +31,7 @@
     "bytes": 1308776
    },
    "heroes/alexander.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/alexander.glb",
+    "path": "assets/heroes/alexander.glb",
     "bytes": 461276,
     "budgetKB": 600,
     "tris": 13650,
@@ -72,7 +72,16 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/alexander.glb",
+  "glb": "assets/heroes/alexander.glb",
   "bytes": 461276
+ },
+ "localRepairs": {
+  "sheet": "0 크레딧: 장화·바지·시안 천 밝힘(sheet_lift.py 방식, 원본 sheet_raw.png)",
+  "rig": "0 크레딧: 둘레 면과 반대로 향한 꼭짓점 법선 85개만 면 평균 법선으로 바로잡음(작은 검은 얼룩이 사라짐, 원본 rigged_raw.glb)"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/alexander.glb",
+  "bytes": 461276,
+  "sha256": "85d6477b8460205847c6066898620629d52202b892586d38495cea6701c3cf6e"
  }
 }

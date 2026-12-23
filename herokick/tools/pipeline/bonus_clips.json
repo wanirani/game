@@ -341,6 +341,186 @@
       "src": "Run_Sharp_Turn_Right",
       "for": "cut (후보, 드리블)",
       "why": "2026-12-22 아트 2단계 dartagnan 리깅의 덤으로 받음. 원본 .work/inbox/fra/dartagnan/rigged.glb, 꺼낸 것 .work/_clips/581/raw.json (assign.dartagnan 참고)"
+    },
+    {
+      "actionId": 396,
+      "src": "Burpee_Exercise",
+      "for": "gk_catch_high (키퍼)",
+      "why": "2026-12-23 아트 3단계 kintaro 리깅의 덤으로 받음. 원본 .work/inbox/jpn/kintaro/rigged.glb, 꺼낸 것 .work/_clips/396/raw.json (assign.kintaro 참고)"
+    },
+    {
+      "actionId": 217,
+      "src": "Sweeping_Kick",
+      "for": "tackle_stand (후보)",
+      "why": "2026-12-23 아트 3단계 tomoe_gozen 리깅의 덤으로 받음. 원본 .work/inbox/jpn/tomoe_gozen/rigged.glb, 꺼낸 것 .work/_clips/217/raw.json (assign.tomoe_gozen 참고)"
+    },
+    {
+      "actionId": 31,
+      "src": "Catching_Breath",
+      "for": "tired · defeat (후보)",
+      "why": "2026-12-23 아트 3단계 katsushika_hokusai 리깅의 덤으로 받음. 원본 .work/inbox/jpn/katsushika_hokusai/rigged.glb, 꺼낸 것 .work/_clips/31/raw.json (assign.katsushika_hokusai 참고)"
+    },
+    {
+      "actionId": 377,
+      "src": "Relax_arms_then_strike_battle_pose",
+      "for": "celebrate (주장)",
+      "why": "2026-12-23 아트 3단계 miyamoto_musashi 리깅의 덤으로 받음. 원본 .work/inbox/jpn/miyamoto_musashi/rigged.glb, 꺼낸 것 .work/_clips/377/raw.json (assign.miyamoto_musashi 참고)"
+    },
+    {
+      "actionId": 467,
+      "src": "Jump_Over_Obstacle_2",
+      "for": "hurdle (후보)",
+      "why": "2026-12-23 아트 3단계 minamoto_yoshitsune 리깅의 덤으로 받음. 원본 .work/inbox/jpn/minamoto_yoshitsune/rigged.glb, 꺼낸 것 .work/_clips/467/raw.json (assign.minamoto_yoshitsune 참고)"
+    },
+    {
+      "actionId": 149,
+      "src": "Two_Handed_Parry",
+      "for": "gk_parry (키퍼)",
+      "why": "2026-12-23 아트 3단계 qin_shi_huang 리깅의 덤으로 받음. 원본 .work/inbox/chn/qin_shi_huang/rigged.glb, 꺼낸 것 .work/_clips/149/raw.json (assign.qin_shi_huang 참고)"
+    },
+    {
+      "actionId": 190,
+      "src": "Knock_Down_1",
+      "for": "tripped (후보)",
+      "why": "2026-12-23 아트 3단계 xiang_yu 리깅의 덤으로 받음. 원본 .work/inbox/chn/xiang_yu/rigged.glb, 꺼낸 것 .work/_clips/190/raw.json (assign.xiang_yu 참고)"
+    },
+    {
+      "actionId": 295,
+      "src": "Wave_for_Help_3",
+      "for": "call_ball · command (후보)",
+      "why": "2026-12-23 아트 3단계 zhuge_liang 리깅의 덤으로 받음. 원본 .work/inbox/chn/zhuge_liang/rigged.glb, 꺼낸 것 .work/_clips/295/raw.json (assign.zhuge_liang 참고)"
+    },
+    {
+      "actionId": 96,
+      "src": "Kung_Fu_Punch",
+      "for": "celebrate (주장)",
+      "why": "2026-12-23 아트 3단계 guan_yu 리깅의 덤으로 받음. 원본 .work/inbox/chn/guan_yu/rigged.glb, 꺼낸 것 .work/_clips/96/raw.json (assign.guan_yu 참고)"
+    },
+    {
+      "actionId": 297,
+      "src": "Personalized_Gesture",
+      "for": "celebrate (후보)",
+      "why": "2026-12-23 아트 3단계 hua_mulan 리깅의 덤으로 받음. 원본 .work/inbox/chn/hua_mulan/rigged.glb, 꺼낸 것 .work/_clips/297/raw.json (assign.hua_mulan 참고)"
+    },
+    {
+      "actionId": 448,
+      "src": "Jump_and_Grab_Wall",
+      "for": "gk_catch_high · gk_tip (키퍼)",
+      "why": "2026-12-23 아트 3단계 nelson 리깅의 덤으로 받음. 원본 .work/inbox/eng/nelson/rigged.glb, 꺼낸 것 .work/_clips/448/raw.json (assign.nelson 참고)"
+    },
+    {
+      "actionId": 35,
+      "src": "Clapping_Run",
+      "for": "celebrate (후보)",
+      "why": "2026-12-23 아트 3단계 boudica 리깅의 덤으로 받음. 원본 .work/inbox/eng/boudica/rigged.glb, 꺼낸 것 .work/_clips/35/raw.json (assign.boudica 참고)"
+    },
+    {
+      "actionId": 402,
+      "src": "Run_and_Leap",
+      "for": "celebrate (후보)",
+      "why": "2026-12-23 아트 3단계 elizabeth_i 리깅의 덤으로 받음. 원본 .work/inbox/eng/elizabeth_i/rigged.glb, 꺼낸 것 .work/_clips/402/raw.json (assign.elizabeth_i 참고)"
+    },
+    {
+      "actionId": 101,
+      "src": "Sword_Shout",
+      "for": "celebrate (주장)",
+      "why": "2026-12-23 아트 3단계 king_arthur 리깅의 덤으로 받음. 원본 .work/inbox/eng/king_arthur/rigged.glb, 꺼낸 것 .work/_clips/101/raw.json (assign.king_arthur 참고)"
+    },
+    {
+      "actionId": 224,
+      "src": "Archery_Shot",
+      "for": "celebrate (후보)",
+      "why": "2026-12-23 아트 3단계 robin_hood 리깅의 덤으로 받음. 원본 .work/inbox/eng/robin_hood/rigged.glb, 꺼낸 것 .work/_clips/224/raw.json (assign.robin_hood 참고)"
+    },
+    {
+      "actionId": 273,
+      "src": "Male_Run_Forward_Pick_Up_Left",
+      "for": "gk_scoop (키퍼)",
+      "why": "2026-12-23 아트 3단계 marcus_aurelius 리깅의 덤으로 받음. 원본 .work/inbox/ita/marcus_aurelius/rigged.glb, 꺼낸 것 .work/_clips/273/raw.json (assign.marcus_aurelius 참고)"
+    },
+    {
+      "actionId": 12,
+      "src": "Idle_03",
+      "for": "celebrate (후보)",
+      "why": "2026-12-23 아트 3단계 spartacus 리깅의 덤으로 받음. 원본 .work/inbox/ita/spartacus/rigged.glb, 꺼낸 것 .work/_clips/12/raw.json (assign.spartacus 참고)"
+    },
+    {
+      "actionId": 317,
+      "src": "Shrug",
+      "for": "react_miss (후보)",
+      "why": "2026-12-23 아트 3단계 leonardo_da_vinci 리깅의 덤으로 받음. 원본 .work/inbox/ita/leonardo_da_vinci/rigged.glb, 꺼낸 것 .work/_clips/317/raw.json (assign.leonardo_da_vinci 참고)"
+    },
+    {
+      "actionId": 308,
+      "src": "Talk_Passionately",
+      "for": "celebrate (주장)",
+      "why": "2026-12-23 아트 3단계 julius_caesar 리깅의 덤으로 받음. 원본 .work/inbox/ita/julius_caesar/rigged.glb, 꺼낸 것 .work/_clips/308/raw.json (assign.julius_caesar 참고)"
+    },
+    {
+      "actionId": 518,
+      "src": "sliding_rool",
+      "for": "diving_header · celebrate_belly (후보)",
+      "why": "2026-12-23 아트 3단계 romulus 리깅의 덤으로 받음. 원본 .work/inbox/ita/romulus/rigged.glb, 꺼낸 것 .work/_clips/518/raw.json (assign.romulus 참고)"
+    },
+    {
+      "actionId": 393,
+      "src": "baseball_pitching",
+      "for": "gk_throw (키퍼)",
+      "why": "2026-12-23 아트 3단계 leonidas 리깅의 덤으로 받음. 원본 .work/inbox/gre/leonidas/rigged.glb, 꺼낸 것 .work/_clips/393/raw.json (assign.leonidas 참고)"
+    },
+    {
+      "actionId": 259,
+      "src": "Step_Forward_and_Push",
+      "for": "jostle (후보)",
+      "why": "2026-12-23 아트 3단계 heracles 리깅의 덤으로 받음. 원본 .work/inbox/gre/heracles/rigged.glb, 꺼낸 것 .work/_clips/259/raw.json (assign.heracles 참고)"
+    },
+    {
+      "actionId": 164,
+      "src": "Stand_Dodge_3",
+      "for": "feint (후보)",
+      "why": "2026-12-23 아트 3단계 odysseus 리깅의 덤으로 받음. 원본 .work/inbox/gre/odysseus/rigged.glb, 꺼낸 것 .work/_clips/164/raw.json (assign.odysseus 참고)"
+    },
+    {
+      "actionId": 110,
+      "src": "Hello_Run",
+      "for": "celebrate_run (주장)",
+      "why": "2026-12-23 아트 3단계 alexander 리깅의 덤으로 받음. 원본 .work/inbox/gre/alexander/rigged.glb, 꺼낸 것 .work/_clips/110/raw.json (assign.alexander 참고)"
+    },
+    {
+      "actionId": 582,
+      "src": "Run_Turn_Right",
+      "for": "cut (후보)",
+      "why": "2026-12-23 아트 3단계 achilles 리깅의 덤으로 받음. 원본 .work/inbox/gre/achilles/rigged.glb, 꺼낸 것 .work/_clips/582/raw.json (assign.achilles 참고)"
+    },
+    {
+      "actionId": 262,
+      "src": "Crouch_and_Push_Forward",
+      "for": "gk_smother (키퍼)",
+      "why": "2026-12-23 아트 3단계 khufu 리깅의 덤으로 받음. 원본 .work/inbox/egy/khufu/rigged.glb, 꺼낸 것 .work/_clips/262/raw.json (assign.khufu 참고)"
+    },
+    {
+      "actionId": 116,
+      "src": "Run_to_Walk_Transition",
+      "for": "run_to_walk (후보)",
+      "why": "2026-12-23 아트 3단계 hatshepsut 리깅의 덤으로 받음. 원본 .work/inbox/egy/hatshepsut/rigged.glb, 꺼낸 것 .work/_clips/116/raw.json (assign.hatshepsut 참고)"
+    },
+    {
+      "actionId": 117,
+      "src": "Red_Carpet_Walk",
+      "for": "celebrate_walk · intro (후보)",
+      "why": "2026-12-23 아트 3단계 cleopatra 리깅의 덤으로 받음. 원본 .work/inbox/egy/cleopatra/rigged.glb, 꺼낸 것 .work/_clips/117/raw.json (assign.cleopatra 참고)"
+    },
+    {
+      "actionId": 28,
+      "src": "Big_Wave_Hello",
+      "for": "celebrate (주장)",
+      "why": "2026-12-23 아트 3단계 ramesses_ii 리깅의 덤으로 받음. 원본 .work/inbox/egy/ramesses_ii/rigged.glb, 꺼낸 것 .work/_clips/28/raw.json (assign.ramesses_ii 참고)"
+    },
+    {
+      "actionId": 118,
+      "src": "Skip_Forward",
+      "for": "celebrate_run (후보)",
+      "why": "2026-12-23 아트 3단계 tutankhamun 리깅의 덤으로 받음. 원본 .work/inbox/egy/tutankhamun/rigged.glb, 꺼낸 것 .work/_clips/118/raw.json (assign.tutankhamun 참고)"
     }
   ]
 }

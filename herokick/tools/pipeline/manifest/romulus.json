@@ -31,7 +31,7 @@
     "bytes": 1100540
    },
    "heroes/romulus.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/romulus.glb",
+    "path": "assets/heroes/romulus.glb",
     "bytes": 428928,
     "budgetKB": 600,
     "tris": 13968,
@@ -72,7 +72,15 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/romulus.glb",
+  "glb": "assets/heroes/romulus.glb",
   "bytes": 428928
+ },
+ "localRepairs": {
+  "rig": "fixnormals.py: 뒤집힌 법선 43개만. 서비스 원본은 3d_candidates/rigged_service.glb (0 크레딧)"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/romulus.glb",
+  "bytes": 428928,
+  "sha256": "787822ecbf6d56da9de537ddd644bef127d7f09a0addf5e3c4e7de8ea88de7a5"
  }
 }

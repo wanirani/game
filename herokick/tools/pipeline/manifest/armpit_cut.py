@@ -151,10 +151,17 @@ for side, S in ((1, 'Left'), (-1, 'Right')):
     hh, ww, _ = TEX.shape; uvp = V['TEXCOORD_0'][c]; lum = TEX[np.clip((uvp[:, 1] % 1 * hh).astype(int), 0, hh - 1), np.clip((uvp[:, 0] % 1 * ww).astype(int), 0, ww - 1)].astype(float) @ [.3, .59, .11]
     ref = c[np.argsort(lum)[int(len(c) * .6)]]; uvc = V['TEXCOORD_0'][ref].copy(); Fnew = []
     D = dense(); caps = {}
+    # 판의 색을 쪽마다 따로: 그쪽 면의 점 가운데 길에서 3~12 cm 인 것들의 가운데 색에 가장 가까운 점의 uv
+    def refuv(which):
+        vs = np.unique(np.concatenate([F2[f] for f in range(len(F)) if side_of.get(f) == which])); vs = vs[vs < n0]
+        dd = np.min(np.linalg.norm(P[vs][:, None] - pq[None], axis=2), axis=1); vs = vs[(dd > (.07 if which == 'arm' else .03)) & (dd < (.20 if which == 'arm' else .12))]
+        uv = V['TEXCOORD_0'][vs]; col = TEX[np.clip((uv[:, 1] % 1 * hh).astype(int), 0, hh - 1), np.clip((uv[:, 0] % 1 * ww).astype(int), 0, ww - 1)].astype(float); md = np.median(col, 0)
+        ch = col / np.maximum(col.sum(1, keepdims=True), 1); near_ = np.argsort(np.abs(ch - np.median(ch, 0)).sum(1))[:max(3, len(col) // 2)]; lm = col[near_].sum(1); k = int(near_[np.argsort(lm)[int(len(lm) * .8)]]); report[S]['cap_' + which] = [int(x) for x in col[k]]; return V['TEXCOORD_0'][vs[k]].copy()
+    UV = {w: refuv(w) for w in ('body', 'arm')}
     for who, sgn in (('body', 1), ('arm', -1)):
         n1 = len(V['POSITION'])
         for k in V: V[k] = np.concatenate([V[k], V[k][rep[path]]])
-        V['TEXCOORD_0'][n1:] = uvc; V['NORMAL'][n1:] = [side * sgn * .6, 0, .8]      # 가장자리 빛은 (1-|N·V|)^3 이라 옆면 법선이면 판이 하얗게 뜬다 → 앞으로 기울인 한 방향
+        V['TEXCOORD_0'][n1:] = UV[who]; V['NORMAL'][n1:] = [side * sgn * .6, 0, .8]      # 가장자리 빛은 (1-|N·V|)^3 이라 옆면 법선이면 판이 하얗게 뜬다 → 앞으로 기울인 한 방향
         if 'TANGENT' in V: V['TANGENT'][n1:] = [0, 0, 1, 1]
         caps[who] = (n1, n1 + len(path))
         for a_, b_, c_ in T:

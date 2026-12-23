@@ -36,7 +36,7 @@
     "bytes": 1135764
    },
    "heroes/guan_yu.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/guan_yu.glb",
+    "path": "assets/heroes/guan_yu.glb",
     "bytes": 467036,
     "budgetKB": 600,
     "tris": 13844,
@@ -72,7 +72,17 @@
  },
  "creditsTotal": 20,
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/guan_yu.glb",
+  "glb": "assets/heroes/guan_yu.glb",
   "bytes": 467036
+ },
+ "localRepairs": {
+  "sheet": "0 크레딧: 관의 긴 끈 지움(뒤로 늘어지는 것 없음), 네 면의 옷단을 넓적다리 가운데로 맞춤, 뒤 트임 그려 넣음(fix_sheet.py), 머리·수염·끈·바지·장화·금장식을 밝힘(lift.py), 원본 sheet_candidates/A.png",
+  "model": "0 크레딧: 리깅에 올리기 전 왼쪽 어깨 갑옷 옆면의 깨진 무늬를 앞쪽 비늘로 채움, 두 다리 사이로 보이던 흰 점을 옷 색으로(fix_guan.py)",
+  "rig": "0 크레딧: 둘레 면과 반대로 향한 법선 바로잡음(manifest/repair/fixnormals.py). 원본 rigged_service.glb 검수 뒤 색 고침(0 크레딧, manifest/repair/recolor.py): 색이 빠진 머리 · 수염 · 눈썹을 승인된 디자인의 흑갈색으로. 고치기 전 rigged_before_recolor.glb"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/guan_yu.glb",
+  "bytes": 467036,
+  "sha256": "2e10ac8a06d41d29962672028654cc88ec57e018f198c8ca55e844a5c6e23db7"
  }
 }

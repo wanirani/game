@@ -31,7 +31,7 @@
     "bytes": 1021368
    },
    "heroes/hua_mulan.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/hua_mulan.glb",
+    "path": "assets/heroes/hua_mulan.glb",
     "bytes": 409164,
     "budgetKB": 600,
     "tris": 13448,
@@ -72,7 +72,16 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/hua_mulan.glb",
+  "glb": "assets/heroes/hua_mulan.glb",
   "bytes": 409164
+ },
+ "localRepairs": {
+  "sheet": "0 크레딧: 머리·가죽 조끼·바지·장화·붉은 옷 그늘을 밝힘(sheet_lift.py 방식), 원본 sheet_candidates/A.png",
+  "rig": "0 크레딧: 이마 앞으로 삐져나온 머리카락 조각 23점을 살갗 밑으로 밀어 넣음, 둘레 면과 반대로 향한 법선 바로잡음(manifest/repair/fixnormals.py). 원본 rigged_service.glb 검수 뒤 색 고침(0 크레딧, manifest/repair/recolor.py): 갈색을 띤 머리를 검정으로. 고치기 전 rigged_before_recolor.glb"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/hua_mulan.glb",
+  "bytes": 409164,
+  "sha256": "f8e77731ca421547280beaccbf2a60786154921b499357f881f440d45fbadbbd"
  }
 }

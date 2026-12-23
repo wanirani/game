@@ -31,7 +31,7 @@
     "bytes": 1213832
    },
    "heroes/julius_caesar.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/julius_caesar.glb",
+    "path": "assets/heroes/julius_caesar.glb",
     "bytes": 497536,
     "budgetKB": 600,
     "tris": 13892,
@@ -72,7 +72,15 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/julius_caesar.glb",
+  "glb": "assets/heroes/julius_caesar.glb",
   "bytes": 497536
+ },
+ "localRepairs": {
+  "rig": "fixnormals.py: 뒤집힌 법선 108개만. 서비스 원본은 3d_candidates/rigged_service.glb (0 크레딧)"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/julius_caesar.glb",
+  "bytes": 497536,
+  "sha256": "80ee223d6f2758db5e3360631ddcd5a2d33bff72207fd0cdf7f8cdcb4ce7a690"
  }
 }

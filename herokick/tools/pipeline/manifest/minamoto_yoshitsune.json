@@ -31,7 +31,7 @@
     "bytes": 1268708
    },
    "heroes/minamoto_yoshitsune.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/minamoto_yoshitsune.glb",
+    "path": "assets/heroes/minamoto_yoshitsune.glb",
     "bytes": 446472,
     "budgetKB": 600,
     "tris": 13992,
@@ -58,7 +58,12 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/minamoto_yoshitsune.glb",
+  "glb": "assets/heroes/minamoto_yoshitsune.glb",
   "bytes": 446472
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/minamoto_yoshitsune.glb",
+  "bytes": 446472,
+  "sha256": "e62f6886acddde479d4ef67171b13fb693c2dec4cdab3b241df8ae63f4eead5b"
  }
 }

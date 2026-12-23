@@ -31,7 +31,7 @@
     "bytes": 1076200
    },
    "heroes/hatshepsut.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/hatshepsut.glb",
+    "path": "assets/heroes/hatshepsut.glb",
     "bytes": 424664,
     "budgetKB": 600,
     "tris": 13956,
@@ -58,7 +58,16 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/hatshepsut.glb",
+  "glb": "assets/heroes/hatshepsut.glb",
   "bytes": 424664
+ },
+ "localRepairs": {
+  "sheet": "lift: hair 1.75, boots 1.3, gold 1.25, faces kept (sheet_raw.png = as received)",
+  "rig": "fixnormals.py only. Original = rigged_raw.glb"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/hatshepsut.glb",
+  "bytes": 424664,
+  "sha256": "49084b214ab75c6ee3947cc086f717039df99013ddd3ea3de0e225751feb76de"
  }
 }

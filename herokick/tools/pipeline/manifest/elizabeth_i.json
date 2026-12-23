@@ -31,7 +31,7 @@
     "bytes": 1083304
    },
    "heroes/elizabeth_i.glb": {
-    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/elizabeth_i.glb",
+    "path": "assets/heroes/elizabeth_i.glb",
     "bytes": 419140,
     "budgetKB": 600,
     "tris": 13704,
@@ -58,7 +58,12 @@
   "credits": 1.5
  },
  "files": {
-  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/elizabeth_i.glb",
+  "glb": "assets/heroes/elizabeth_i.glb",
   "bytes": 419140
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/elizabeth_i.glb",
+  "bytes": 419140,
+  "sha256": "666100ccdd1fbfc7c3b0d29790fdb921fb0ac2da7f3c9206edeffaea2fbc0b14"
  }
 }
