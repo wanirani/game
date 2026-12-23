@@ -381,10 +381,10 @@ export class StageCam {
     for (const t of sc.area.triggers ?? []) { if (sc.fired?.has(t.id)) continue; const a = x >= t.x0 && x < t.x1 && z >= t.z0 && z < t.z1, b = h.x >= t.x0 && h.x < t.x1 && h.z >= t.z0 && h.z < t.z1; if (a !== b) return false; }
     return true;
   }
-  /** PIECE 2 (S4): somebody's close picture is up and this person is far behind it, with no part in the talk: not drawn (they stood like grey statues over his shoulder in the smith's street) */
+  /** PIECE 2 (S4): somebody's close picture is up and this person is far behind it, with no part in the talk: not drawn (they stood like grey statues over his shoulder in the smith's street; there it was the dead who still sleep: index.js asks for them too) */
   aside(p) {
-    const S = this.S; if (this.mode !== 'talk' || !this.free || S === null || this.kind === 'wide') return false; const dx = p.x - S.x, dz = p.z - S.z; if (dx * dx + dz * dz < (this.kind === 'close' || this.kind === 'over' ? 84000 : 260000)) return false;
-    for (let i = 0; i < this.cast.length; i++) if (this.cast[i].p === p) return false; return true;
+    const S = this.S; if (this.mode !== 'talk' || !this.free || S === null || this.kind === 'wide') return false; const dx = p.x - S.x, dz = p.z - S.z; if (dx * dx + dz * dz < (this.kind === 'close' || this.kind === 'over' ? 48000 : 260000)) return false;
+    for (let i = 0; i < this.cast.length; i++) if (this.cast[i].p === p || this.cast[i].e === p) return false; return true;
   }
   // ───────── bodies: who looks where, hands, a nod ─────────
   _faces(now) {
@@ -403,7 +403,7 @@ export class StageCam {
   }
   /** he who speaks came into the street in the same moment as his first word (a flag of the row before put him there): the picture is his after all (S6) */
   _late() {
-    const b = this._body(this.d.who); if (!b || !b.p || !b.p.on) return; this._pos(b); this.cast.push(b); let L = null, bd = 340; for (const q of this.cast) if (q !== b) { const d = this._dist(q, b); if (d < bd) { bd = d; L = q; } }
+    const b = this._body(this.d.who); if (!b || !b.p || !b.p.on) return; this._pos(b); if (!this.cast.some((q) => q.k === 'hero')) { const h = this._body(this.sc.heroId); if (h) { this._pos(h); if (this._dist(h, b) < 340) this.cast.push(h); } } this.cast.push(b); let L = null, bd = 340; for (const q of this.cast) if (q !== b) { const d = this._dist(q, b); if (d < bd) { bd = d; L = q; } }
     this.S = b; this.L = L; this.kindOf = 'say'; this._faces(true); this._cut(this._first());
   }
   _bodies(dt) {

@@ -1474,7 +1474,7 @@ export default class V2Game extends Scene {
         if (thin !== (pass === 1)) continue;
         const k = e._px === undefined || Math.abs(e.x - e._px) > 250 ? 1 : a;
         const x = e._px === undefined ? e.x : e._px + (e.x - e._px) * k, y = e._py === undefined ? e.y : e._py + (e.y - e._py) * k, z = e._pz === undefined ? e.z : e._pz + (e.z - e._pz) * k;
-        ac.vis = !e.hid && this._seen(m, x, y, z, ac.height); ac.floatY = KINDS[ac.kind]?.float ?? 0;
+        ac.vis = !e.hid && this._seen(m, x, y, z, ac.height) && !(!e.active && this.host !== null && this.host.dir.aside(e)); ac.floatY = KINDS[ac.kind]?.float ?? 0;
         if (!ac.vis) { culled++; continue; }
         const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * 0.85; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed;
         o.alpha = thin ? clamp(e.alpha, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1) : 1;   // ghosts fade in and out by the rules (PIECE 2: e.hid, one line above = he is not there yet, nor his shadow)

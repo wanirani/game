@@ -17,3 +17,4 @@
 16:36 a real fight with the bots in the page: 89.7 s, bound at 69.6, free at 80.9, bride sent, errors 0. PLAY_BRIDE = true
 16:51 memory of tonight's convent: textures 98.3 MB cut version, 99.7 with her (staff), 98.3 in the mirror room; garbage of a fight of four in the chapel, her 22 KB a frame (him: see mem0)
 16:57 S6: Edmund and the trapped woman are in the picture from their first word (stagecam.js _late, a 'far' picture when no near place is free): stage_check of chapter 1's four talks 7 of 7 pages in, before 2 outside and 2 under the box
+17:00 S4 (sleeping dead behind a close picture are away too, index.js), S5 (quarter turn to the picture), S6 door (he keeps his head): looked at, good. Every talk of both chapters runs as a regression
