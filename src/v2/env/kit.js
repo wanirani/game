@@ -269,7 +269,7 @@ export function dressWall(G, P, boxes) {
 function wallDetail(G, F, len, c) {
   const { K, side, style, lower, upper, y0, y1, base, ph, yJ, jet, segs, holes, seed } = c, now = WEAR.age === 'now', topS = yJ ?? y1, hang = featsOf(K, 'hang', side);
   const butt = featsOf(K, 'buttress', side).map((b) => [b.u - (b.w ?? 36) / 2 - 5, b.u + (b.w ?? 36) / 2 + 5]), gates = featsOf(K, 'gates', side).map((g) => [g.u - g.w / 2 - 48, g.u + g.w / 2 + 48]), keep = [...butt, ...gates];
-  const hit = (a, b, lo, hi) => holes.some((r) => a < r.u1 + 5 && b > r.u0 - 5 && lo < r.y1 + 5 && hi > r.y0 - 8) || gates.some(([p, q]) => a < q && b > p);
+  const hit = (a, b, lo, hi) => holes.some((r) => a < r.u1 + 5 && b > r.u0 - 5 && lo < r.y1 + 5 && hi > r.y0 - 8) || gates.some(([p, q]) => a < q && b > p) || hang.some((h) => h.type === 'banner' && a < h.u + (h.w ?? 34) / 2 + 6 && b > h.u - (h.w ?? 34) / 2 - 6);   // MEND2: a crack, a stain, a notice keep clear of a hanging banner too
   /** how high something that starts at (u +- half, ys) may rise before it meets an opening or the top of its wall plane */
   const room = (u, half, ys, want, cap) => { let m = Math.min(want, cap - ys); for (const r of holes) if (u - half < r.u1 + 4 && u + half > r.u0 - 4 && r.y1 > ys) m = Math.min(m, r.y0 - 9 - ys); return m; };
   houseLife(G, F, len, c, hit);

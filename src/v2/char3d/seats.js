@@ -15,7 +15,7 @@ const at = (rig, k) => { const o = rig.key.get(k) * 16; return [rig.world[o + 12
 /** key poses of one kind. b = board, e = edge (m), k = how large this body is against the hunter (hands and lean) */
 // HANDS: how the hands lie (fingers, palm; clips2.js aimL, aimR): flat on the board · round a bowl · one laid on the other · held out open
 const two = (f, p) => ({ aimL: [[-f[0], f[1], f[2]], [-p[0], p[1], p[2]]], aimR: [f, p] }), FLAT = two([0.42, -0.1, 0.9], [0.1, -1, 0]), ROUND = two([0.3, -0.12, 0.95], [0.9, 0.12, -0.35]), LAID = two([0.88, -0.02, 0.46], [0, -1, 0]), GIVE = [[-0.12, 0.12, 0.97], [0.5, 0.85, -0.05]];
-const NEAR = 0.1, BENT = 11;   // MEND 2: how far before the middle of the bench one sits at a table (m), how far one bends over it (degrees): so the elbows are bent and the lap is under the board
+const NEAR = 0.14, BENT = 11;   // MEND 2: how far before the middle of the bench one sits at a table (m), how far one bends over it (degrees): so the elbows are bent and the lap is under the board
 const KINDS = {
   board: (b, e) => ({ dur: 7.2, keys: [
     { t: 0, ...FLAT, L: [0.075 + 0.02, b + 0.034, e + 0.085], R: [-0.12, b + 0.034, e + 0.1] },

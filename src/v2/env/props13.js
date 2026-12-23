@@ -1,4 +1,4 @@
-// env kit - things seen from close by, built again (MEND 2, 2026-12-23; docs/v2/ENV_KIT.md 27.14): the market stall and the tied hay. Same shape as props12.js. Loaded by build.js.
+// env kit - things seen from close by, built again (MEND 2, 2026-12-23; docs/v2/ENV_KIT.md 27.14): the market stall, the tied hay, the well and the farm cart. Same shape as props12.js. Loaded by build.js.
 // The generated stall (stall2) read as a crumpled box beside the woman who keeps it; the hay read as gold bars. Both keep their footprint, so nobody walks another way.
 import { hash, vnoise } from './geo.js';
 import { PROPS } from './props.js';
@@ -19,6 +19,15 @@ function ball(G, x, y, z, r, tint, whole = false, sq = 0.9, cap = null) {
   const N = (i, j) => { const a = a0 + i / m * 6.2832, q = rows[j]; return norm([Math.cos(a) * q[0], q[1], Math.sin(a) * q[0]]); }, o = { tint, vary: 0, keep: true };
   for (let i = 0; i < m; i++) { if (Math.sin(a0 + (i + 0.5) / m * 6.2832) > 0.7) continue; for (let j = 0; j + 1 < rows.length; j++) { const n = N(i + 0.5, j); if (rows[j + 1][0]) G.quad4('white', P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), n, { ...o, ns: [N(i, j), N(i + 1, j), N(i + 1, j + 1), N(i, j + 1)], mul: [g[j], g[j], g[j + 1], g[j + 1]] }); else G.tri('white', P(i, j), P(i + 1, j), P(i, j + 1), UP, { ...o, ns: [N(i, j), N(i + 1, j), UP], mul: [g[j], g[j], g[j + 1]] }); } }
 }
+
+/** a round body with as many sides as it is given (geo.js lathe rounds everything up): smooth, only what can be seen. sq = its depth / its width; lean(t) = how far its middle goes aside at the height t 0..1; o.fold = soft folds of a sack */
+function blob(G, mat, cx, cz, prof, m, o, sq = 1, lean = null, hh = 1, y0 = 0) {
+  const fo = o.fold ?? 0, R = (i, j) => prof[j][0] * (1 + (fo ? fo * Math.sin(i * 2.4 + j * 1.3 + (o.sd ?? 0)) : 0)), P = (i, j) => { const a = i / m * 6.2832 + 0.3, r = R(i % m, j); return [cx + (lean ? lean(Math.max(0, (prof[j][1] - y0) / hh)) : 0) + Math.cos(a) * r, prof[j][1], cz + Math.sin(a) * r * sq]; };
+  const N = (i, j) => { const a = i / m * 6.2832 + 0.3, p = prof[Math.max(0, j - 1)], q = prof[Math.min(prof.length - 1, j + 1)], dy = q[1] - p[1] || 1e-3, s = Math.atan2(p[0] - q[0], dy), c = Math.cos(s); return norm([Math.cos(a) * c, Math.sin(s), Math.sin(a) * c / sq]); };
+  for (let i = 0; i < m; i++) { if (Math.sin((i + 0.5) / m * 6.2832 + 0.3) > 0.62) continue; for (let j = 0; j + 1 < prof.length; j++) { const f = (v) => { const t = fo ? 0.9 + 0.16 * Math.sin(v * 2.4 + j * 1.3 + (o.sd ?? 0)) : 1; return [t, t, t]; }; G.quad4(mat, P(i + 1, j), P(i, j), P(i, j + 1), P(i + 1, j + 1), N(i + 0.5, j), { ...o, keep: true, ns: [N(i + 1, j), N(i, j), N(i, j + 1), N(i + 1, j + 1)], mul: fo ? [f(i + 1), f(i), f(i), f(i + 1)] : undefined }); } }
+}
+/** a pole of m sides from a to b, without the sides nobody sees */
+function tubeN(G, mat, a, b, ra, rb, m, o) { G.tube(mat, a, b, ra, rb, m, { ...o }); }
 
 Object.assign(PROPS, {
   /**
@@ -93,6 +102,99 @@ Object.assign(PROPS, {
     };
     truss(x - w * 0.52, y, z, 0.96, 1 + Math.round(x) % 13); truss(x + w * 0.52, y, z + 2, 0.9, 5 + Math.round(x) % 11); truss(x + 2, y + h * 0.97, z + 1, 1.02, 9 + Math.round(x) % 7);
     (G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] })).shadows.push({ x, y, z, rx: w * 1.25, rz: d * 0.9, a: 0.5 });
+  },
+
+  /**
+   * The well of the village: three courses of single stones with open joints, a ring of worn coping slabs, black water with a gleam deep in it, two oak posts on stone shoes with knee braces, a windlass
+   * with its rope and an iron crank, a bucket that hangs over the mouth, and a small roof of split shingles with moss on them. { h (default 132), seed }. About 560 triangles.
+   */
+  well(G, x, y, z, o = {}) {
+    const h = o.h ?? 132, sd = o.seed ?? Math.round(x) % 89, q = 0.76, H = (i, j = 0) => hash(sd + i * 1.9, j * 2.7 + 2), A = (r, a, yy) => [x + Math.cos(a) * r, yy, z + Math.sin(a) * r * q], out = (a) => norm([Math.cos(a), 0, Math.sin(a) / q]), TAU = Math.PI * 2;
+    const S = { vary: 0.1, keep: true }, m = 13, K = (v) => [v, v, v];
+    // the curb: behind the joints it is dark; every stone is a face of its own, lighter at its upper edge
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, b = (i + 1) / 12 * TAU; if (Math.sin((a + b) / 2) > 0.6) continue; G.quad4('stone', A(35.4, b, y), A(35.4, a, y), A(35.4, a, y + 37), A(35.4, b, y + 37), out((a + b) / 2), { vary: 0, keep: true, tint: [0.2, 0.19, 0.2] }); }
+    for (let c = 0; c < 3; c++) for (let i = 0; i < m; i++) {
+      const w = 0.2 * (H(i, c) - 0.5), a = (i + c * 0.5 + w * 0.5) / m * TAU + 0.022, b = (i + 1 + c * 0.5 + 0.2 * (H(i + 1 < m ? i + 1 : 0, c) - 0.5) * 0.5) / m * TAU - 0.022, am = (a + b) / 2; if (Math.sin(am) > 0.56) continue;
+      const r = 37 + 1.7 * H(i, c + 3) + (2 - c) * 0.7, y0 = y + c * 12.2 + 0.7, y1 = y0 + 11.1 - 0.5 * H(i, c + 9), k = 0.82 + 0.36 * H(i, c + 6), ao = c === 0 ? 0.6 : 0.84, wet = c === 0 && H(i, 14) > 0.4 ? [0.72, 0.86, 0.6] : H(i, c + 17) > 0.8 ? [0.86, 0.92, 0.74] : [1, 0.98, 0.96];
+      G.quad4('stone', A(r, b, y0), A(r, a, y0), A(r - 0.7, a, y1), A(r - 0.7, b, y1), out(am), { ...S, k, tint: [0.98 * wet[0], 0.96 * wet[1], 1.0 * wet[2]], ns: [out(b), out(a), norm([out(a)[0], 0.5, out(a)[2]]), norm([out(b)[0], 0.5, out(b)[2]])], uo: H(i, c + 20), vo: H(c, i + 5), mul: [K(ao), K(ao), K(1.12), K(1.12)] });
+      G.quad4('stone', A(r - 0.7, b, y1), A(r - 0.7, a, y1), A(35.4, a, y1), A(35.4, b, y1), UP, { ...S, k: k * 0.95, tint: [0.98 * wet[0], 0.96 * wet[1], 1.0 * wet[2]] });
+    }
+    // the inside: what is seen of its far wall, then the water with one gleam
+    for (let i = 0; i < 9; i++) for (let c = 0; c < 2; c++) { const a = (0.02 + i * 0.107 + (c ? 0.05 : 0)) * Math.PI, b = Math.min(Math.PI, a + 0.1 * Math.PI), am = (a + b) / 2, t = c ? 0.42 : 0.16, u = c ? 0.86 : 0.4; G.quad4('stone', A(27.6, a, y + 13 + c * 12.4), A(27.6, b, y + 13 + c * 12.4), A(27.6, b, y + 24.8 + c * 12.4), A(27.6, a, y + 24.8 + c * 12.4), out(am).map((v) => -v), { ...S, k: 0.8 + 0.3 * H(i, c + 30), tint: [0.8, 0.86, 0.8], mul: [K(t), K(t), K(u), K(u)] }); }
+    { const P = []; for (let i = 0; i < 10; i++) P.push(A(28.4, i / 10 * TAU, y + 13)); G.poly('white', P, UP, { tint: [0.03, 0.045, 0.07], vary: 0, keep: true }); G.quad4('white', [x - 13, y + 13.4, z + 9], [x + 4, y + 13.4, z + 7], [x + 8, y + 13.4, z + 10.4], [x - 9, y + 13.4, z + 12.6], UP, { tint: [0.2, 0.26, 0.36], vary: 0, keep: true }); }
+    // the coping: slabs, no two at the same height
+    for (let i = 0; i < 11; i++) {
+      const a = (i + 0.14 * (H(i, 40) - 0.5)) / 11 * TAU + 0.02, b = (i + 1 + 0.14 * (H((i + 1) % 11, 40) - 0.5)) / 11 * TAU - 0.02, am = (a + b) / 2, r1 = 41 + 1.4 * H(i, 41), r0 = 27.4 - 1.2 * H(i, 42), t = y + 42.6 + 1.3 * H(i, 43), k = 0.94 + 0.26 * H(i, 44), T = { ...S, k, tint: H(i, 45) > 0.72 ? [0.94, 1.0, 0.82] : [1.08, 1.05, 1.06] };
+      G.quad4('trimstone', A(r1 - 1.2, b, t), A(r1 - 1.2, a, t), A(r0, a, t - 0.3), A(r0, b, t - 0.3), UP, { ...T, ua: [1, 0, 0], va: [0, 0, 1], uo: H(i, 46), vo: H(i, 47) });
+      if (Math.sin(am) < 0.56) { G.quad4('trimstone', A(r1, b, y + 36.6), A(r1, a, y + 36.6), A(r1, a, t - 1.2), A(r1, b, t - 1.2), out(am), { ...T, k: k * 0.92, mul: [K(0.7), K(0.7), K(1), K(1)] }); G.quad4('trimstone', A(r1, b, t - 1.2), A(r1, a, t - 1.2), A(r1 - 1.2, a, t), A(r1 - 1.2, b, t), norm([out(am)[0], 1, out(am)[2]]), { ...T, k: k * 1.12, vary: 0 }); }
+      if (Math.sin(am) > -0.15) G.quad4('trimstone', A(r0, a, y + 36.6), A(r0, b, y + 36.6), A(r0, b, t - 0.3), A(r0, a, t - 0.3), out(am).map((v) => -v), { ...T, k: k * 0.7 });
+      if (Math.sin(am) < 0.3) for (const e of [a - 0.02]) G.quad4('stone', A(r1 - 2, e + 0.03, t - 1.4), A(r1 - 2, e - 0.03, t - 1.4), A(r0, e - 0.04, t - 1.6), A(r0, e + 0.04, t - 1.6), UP, { vary: 0, keep: true, tint: [0.22, 0.21, 0.22] });
+    }
+    // posts on their shoes, the braces, the beam under the eaves
+    const W = { tint: [0.86, 0.7, 0.56], vary: 0.2 }, E = y + h * 0.735, B = y + h, px = 45, zf = z - 27;
+    for (const s of [-1, 1]) {
+      G.box('trimstone', x + s * px - 6.4, y, z - 6.4, x + s * px + 6.4, y + 7.5, z + 6.4, { faces: 'FLRT', k: 0.82, vary: 0.1 }); G.shade = (a, b) => 0.62 + 0.38 * Math.min(1, (b - y - 6) / 34); stick(G, [x + s * px, y + 7, z], [x + s * (px - 0.8), E + 9, z], 4.1, 4.1, { ...W, k: 0.96 + 0.1 * s }); G.shade = null;
+      stick(G, [x + s * (px - 1), E - 17, z - 1], [x + s * (px - 14), E + 1.5, z - 1], 2.2, 2.2, { ...W, k: 0.86 }); stick(G, [x + s * (px - 0.5), E - 1, z], [x + s * (px - 0.5), E + 1, zf + 4], 2.6, 2.4, { ...W, k: 0.8 });
+    }
+    stick(G, [x - 57, E - 0.6, zf + 3], [x + 57, E - 0.6, zf + 3], 2.4, 2.4, { ...W, k: 0.92 });
+    // the windlass: barrel, five turns of rope, iron pins, the crank with its worn handle
+    const yw = y + 73, M = { tint: [0.5, 0.52, 0.58], vary: 0 };
+    tubeN(G, 'wood', [x - px + 4, yw, z], [x + px - 4, yw, z], 4.9, 4.9, 8, { ...W, k: 1.05 }); for (let i = 0; i < 5; i++) tubeN(G, 'white', [x - 13.6 + i * 3.1, yw, z], [x - 10.8 + i * 3.1, yw, z], 6.2, 6.2, 7, { tint: i % 2 ? [0.6, 0.5, 0.34] : [0.72, 0.61, 0.43], vary: 0 });
+    tubeN(G, 'white', [x + px + 3, yw, z], [x + px + 11, yw, z], 1.5, 1.5, 5, M); stick(G, [x + px + 10, yw + 1.5, z], [x + px + 10.6, yw - 13.5, z - 6], 1.5, 1.1, { tint: [0.42, 0.44, 0.5], vary: 0 }); tubeN(G, 'wood', [x + px + 10, yw - 13, z - 6], [x + px + 21, yw - 13.4, z - 6], 2, 1.7, 6, { ...W, k: 1.2 });
+    // the rope and the bucket over the mouth
+    { const bx = x - 9, bz = z - 5, b0 = y + 45.5, b1 = b0 + 13, R = { tint: [0.66, 0.56, 0.39], vary: 0 }; tubeN(G, 'white', [bx, b1 + 8, bz], [bx + 0.6, yw - 3, bz], 0.9, 0.9, 4, R);
+      blob(G, 'wood', bx, bz, [[5.8, b0], [7.2, b1]], 9, { ...W, k: 1.08 }, 1); for (const [yy, r] of [[b0 + 2.2, 6.4], [b1 - 3.4, 7.3]]) blob(G, 'white', bx, bz, [[r, yy], [r + 0.15, yy + 1.7]], 9, M, 1); { const P = []; for (let i = 0; i < 8; i++) P.push([bx + Math.cos(i / 8 * TAU) * 6.5, b1 - 1.6, bz + Math.sin(i / 8 * TAU) * 6.5]); G.poly('white', P, UP, { tint: [0.05, 0.07, 0.1], vary: 0, keep: true }); }
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, b = (i + 1) / 9 * TAU; if (Math.sin((a + b) / 2) < -0.1) continue; const Q = (r, t, yy) => [bx + Math.cos(t) * r, yy, bz + Math.sin(t) * r]; G.quad4('wood', Q(6.6, a, b1 - 2), Q(6.6, b, b1 - 2), Q(7.2, b, b1), Q(7.2, a, b1), [-Math.cos((a + b) / 2), 0.3, -Math.sin((a + b) / 2)], { ...W, k: 0.7, keep: true }); }
+      for (const s of [-1, 1]) stick(G, [bx + s * 7, b1 - 0.5, bz], [bx + s * 0.6, b1 + 8.6, bz], 0.65, 0.65, { tint: [0.4, 0.42, 0.48], vary: 0 }); }
+    // the roof: five rows of split shingles, each its own piece; bargeboards, the ridge; under it a dark face for low cameras
+    const hw = 58, zr = z - 1.5, rows = 5, slope = (t) => [mix(E - 2.2, B - 1, t), mix(zf - 5.5, zr, t)], N = norm([0, zr - zf + 5.5, -(B - E + 1.2)]);
+    G.quad4('darkwood', [x - hw + 3, E - 4, zf - 4], [x + hw - 3, E - 4, zf - 4], [x + hw - 3, B - 3, zr], [x - hw + 3, B - 3, zr], N, { k: 0.4, vary: 0, keep: true }); G.quad4('darkwood', [x + hw - 3, E - 4, z + 27], [x - hw + 3, E - 4, z + 27], [x - hw + 3, B - 3, zr], [x + hw - 3, B - 3, zr], norm([0, 0.6, 0.8]), { k: 0.6, vary: 0, keep: true });
+    for (let r = rows - 1; r >= 0; r--) { let u = -hw - 2 * H(r, 50); const t0 = r / rows - 0.012, t1 = (r + 1) / rows + 0.045; for (let i = 0; u < hw - 3; i++) {
+      const w = 9.4 + 6.2 * H(i, r + 51), u1 = Math.min(hw + 1.5 * H(r, 52), u + w), j = 0.045 * (H(i, r + 57) - 0.5), a = slope(Math.max(-0.03, t0 + j)), b = slope(Math.min(1, t1)), l = 1.9 + 0.8 * H(i, r + 63), g = H(i, r + 69), moss = g > 0.76 ? [0.62, 0.78, 0.46] : g < 0.14 ? [0.78, 0.7, 0.62] : [0.96, 0.92, 0.9], k = 0.8 + 0.42 * H(i, r + 75), T = { tint: [0.92 * moss[0], 0.84 * moss[1], 0.78 * moss[2]], vary: 0, k, keep: true };
+      const p = [x + u + 0.35, a[0] + l * N[1], a[1] + l * N[2]], c = [x + u1 - 0.35, a[0] + (l + 0.5 * (g - 0.5)) * N[1], a[1] + l * N[2]], d = [x + u1 - 0.35, b[0] + 0.3, b[1]], e = [x + u + 0.35, b[0] + 0.3, b[1]];
+      G.quad4('wood', p, c, d, e, N, { ...T, ua: norm(sub(e, p)), va: [1, 0, 0], uo: H(i, r + 81), vo: H(i, r + 87), mul: [K(1.12), K(1.12), K(0.6), K(0.6)] }); G.quad4('wood', [p[0], p[1] - 2.1, p[2] + 0.5], [c[0], c[1] - 2.1, c[2] + 0.5], c, p, norm([0, -0.2, -1]), { ...T, k: k * 0.5 }); u = u1; } }
+    for (const s of [-1, 1]) { const a = slope(-0.06), b = slope(1); stick(G, [x + s * hw, a[0] + 0.6, a[1]], [x + s * hw, b[0] + 2, b[1]], 1.7, 2.6, { ...W, k: 1.0 }); G.tri('darkwood', [x + s * (hw - 2), E - 4, zf - 3], [x + s * (hw - 2), E - 4, z + 25], [x + s * (hw - 2), B - 3, zr], [s, 0, 0], { k: 0.8, keep: true }); }
+    stick(G, [x - hw - 3, B + 0.6, zr], [x + hw + 3, B + 0.2, zr], 2.6, 2.4, { ...W, k: 1.12 });
+    // the stone people stand on, and grass where no foot goes
+    G.box('trimstone', x - 19, y, z - 44, x + 15, y + 3.4, z - 31, { faces: 'FLRT', k: 0.8, vary: 0.2 });
+    for (let i = 0; i < 9; i++) { const a = (1.03 + 0.94 * H(i, 92)) * Math.PI; if (Math.abs(Math.cos(a)) < 0.45) continue; const g = A(40 + 2 * H(i, 93), a, y), s = (H(i, 94) - 0.5) * 5, L = 5 + 5 * H(i, 95); G.tri('white', [g[0] - 1.1, y, g[2]], [g[0] + 1.1, y, g[2]], [g[0] + s, y + L, g[2] - 2], [0, 0.5, -0.86], { tint: [0.24, 0.3, 0.13], vary: 0, keep: true, k: 0.8 + 0.5 * H(i, 96) }); }
+    (G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] })).shadows.push({ x, y, z, rx: 62, rz: 45, a: 0.6 });
+  },
+
+  /**
+   * A farm cart that somebody has unhitched: it leans on its shafts. Bed of loose boards between stakes, one wheel towards us with felloes, spokes, a hub and an iron tyre, the far wheel behind it, and what it carries:
+   * three sacks tied with cord, a basket of turnips, straw. { h (default 104, the size of all), seed }. About 640 triangles.
+   */
+  cart(G, x, y, z, o = {}) {
+    const f = (o.h ?? 104) / 104, sd = o.seed ?? Math.round(x) % 83, H = (i, j = 0) => hash(sd + i * 1.7, j * 2.9 + 4), K = (v) => [v, v, v], R = 28 * f, ax = x - 22 * f, ay = y + R, th = -0.115, cs = Math.cos(th), sn = Math.sin(th);
+    const P = (px, py, pz) => { const a = px * f + (x - ax), b = py * f - R; return [ax + a * cs - b * sn, ay + a * sn + b * cs, z + pz * f]; }, V = (a, b, c) => [a * cs - b * sn, a * sn + b * cs, c], W = { tint: [0.92, 0.75, 0.58], vary: 0.2 }, D = { tint: [0.72, 0.57, 0.45], vary: 0.2 };   // P: a place on the cart (origin: the ground under its middle), leaning
+    const L0 = -64, L1 = 38, zf = -25, zb = 25, by = 37;
+    // the bed: what is seen of its floor, the inner sides, then the boards of the near side between their stakes
+    G.quad4('wood', P(L0, by, zf), P(L1, by, zf), P(L1, by, zb), P(L0, by, zb), V(0, 1, 0), { ...D, k: 0.62, keep: true }); G.quad4('wood', P(L0, by, zb), P(L1, by, zb), P(L1, by + 20, zb + 3), P(L0, by + 20, zb + 3), FWD, { ...W, k: 0.66, keep: true });
+    for (let i = 0; i < 2; i++) { const a = by - 5 + i * 13.2, b = a + 11.4 + 0.6 * H(i, 1), s = (H(i, 2) - 0.5) * 1.6, w = (t) => zf - 1.6 - t * 0.12; G.quad4('wood', P(L0 - 2 * H(i, 3), a, w(a - by)), P(L1 + 2 * H(i, 4), a + s, w(a - by)), P(L1 + 2 * H(i, 4), b + s, w(b - by)), P(L0 - 2 * H(i, 3), b, w(b - by)), FWD, { ...W, k: 0.86 + 0.24 * H(i, 5), mul: [K(0.78), K(0.78), K(1.06), K(1.06)] }); G.quad4('wood', P(L0 - 2 * H(i, 3), b, w(b - by)), P(L1 + 2 * H(i, 4), b + s, w(b - by)), P(L1, b + s, w(b - by) + 2.8), P(L0, b, w(b - by) + 2.8), V(0, 1, 0), { ...W, k: 1.1 }); }
+    for (const e of [L0, L1]) { const s = e < 0 ? -1 : 1; for (let i = 0; i < 2; i++) { const a = by - 4 + i * 11.6, q0 = P(e, a, s < 0 ? zb : zf), q1 = P(e, a, s < 0 ? zf : zb), q2 = P(e + s, a + 10.6, s < 0 ? zf : zb), q3 = P(e + s, a + 10.6, s < 0 ? zb : zf); G.quad4('wood', q0, q1, q2, q3, V(s, 0, 0), { ...W, k: 0.72 + 0.2 * H(i, 6 + e), keep: true }); } G.quad4('wood', P(e - s * 2.4, by + 18.4, zf), P(e + s, by + 18.4, zf), P(e + s, by + 18.4, zb), P(e - s * 2.4, by + 18.4, zb), V(0, 1, 0), { ...W, k: 1.05, keep: true }); }
+    for (const [i, u] of [[0, L0 + 7], [1, -24], [2, 8], [3, L1 - 6]]) { const t = by + 23 + 4 * H(i, 9); stick(G, P(u, by - 8, zf - 2.6), P(u + 1.4 * (H(i, 10) - 0.5), t, zf - 6.4), 2 * f, 1.5 * f, { ...W, k: 1.02 }); stick(G, P(u, by + 8, zb + 1), P(u, t - 1, zb + 4.6), 2 * f, 1.5 * f, { ...D, k: 0.8 }); }
+    // under it: the two long beams that run on as shafts to the ground, the axle, a cross piece
+    for (const q of [zf + 7, zb - 7]) { tubeN(G, 'wood', P(L0 + 3, by - 6, q), P(L1 + 1, by - 6.5, q), 3 * f, 3.1 * f, 5, { ...D, k: 0.84 }); tubeN(G, 'wood', P(L1 + 1, by - 6.5, q), P(L1 + 63, by - 16, q * 0.84), 3.1 * f, 2.1 * f, 6, { ...W, k: 0.94 }); }
+    stick(G, P(L1 + 22, by - 7.6, zf + 8), P(L1 + 22, by - 7.6, zb - 8), 1.7 * f, 1.7 * f, W);
+    tubeN(G, 'wood', [ax, ay, z - 30 * f], [ax, ay, z + 28 * f], 3 * f, 3 * f, 6, { ...D, k: 0.7 });
+    // the wheels: felloes (front, tread, inner side), iron tyre, spokes that taper, the hub
+    const wheel = (wz, near) => {
+      const n = near ? 18 : 12, r1 = R, r2 = R * 0.915, r3 = R * 0.79, w = 4.2 * f, a0 = 0.13, Q = (r, a, dz) => [ax + Math.cos(a) * r, ay + Math.sin(a) * r, wz + dz], o0 = { vary: 0.14, keep: true, tint: [0.88, 0.7, 0.54], k: near ? 1 : 0.5 }, iron = { vary: 0, keep: true, tint: [0.4, 0.41, 0.46], k: near ? 1 : 0.5 };
+      for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.2832, b = a0 + (i + 1) / n * 6.2832, am = (a + b) / 2, lit = 0.86 + 0.2 * Math.sin(am), jo = near && i % 3 === 0 ? 0.62 : 1;
+        G.quad4('wood', Q(r3, a, 0), Q(r2, a, 0), Q(r2, b, 0), Q(r3, b, 0), FWD, { ...o0, mul: [K(lit * jo), K(lit * jo), K(lit), K(lit)] }); if (near) G.quad4('white', Q(r2, a, 0), Q(r1, a, 0), Q(r1, b, 0), Q(r2, b, 0), FWD, { ...iron, k: 0.9 * lit });
+        if (Math.sin(am) > 0.05) G.quad4('white', Q(r1, b, 0), Q(r1, a, 0), Q(r1, a, w), Q(r1, b, w), [Math.cos(am), Math.sin(am), 0], iron); else if (near && Math.sin(am) < -0.2) G.quad4('wood', Q(r3, a, 0), Q(r3, b, 0), Q(r3, b, w), Q(r3, a, w), [-Math.cos(am), -Math.sin(am), 0], { ...o0, k: 0.8 }); }
+      const sp = near ? 10 : 6; for (let i = 0; i < sp; i++) { const a = a0 + 0.2 + i / sp * 6.2832, c = Math.cos(a), s = Math.sin(a), g = (r, hw, dz) => [ax + c * r - s * hw, ay + s * r + c * hw, wz + 1.2 * f + dz], h0 = 2.3 * f, h1 = 1.6 * f; G.quad4('wood', g(4 * f, -h0, 0), g(r3 + 0.5, -h1, 0), g(r3 + 0.5, h1, 0), g(4 * f, h0, 0), FWD, { ...o0, k: o0.k * (0.9 + 0.2 * H(i, 20)) }); if (near) { const u = c >= 0 ? 1 : -1; G.quad4('wood', g(4 * f, h0 * u, 0), g(r3, h1 * u, 0), g(r3, h1 * u, 2.4 * f), g(4 * f, h0 * u, 2.4 * f), [-s * u, c * u, 0], { ...o0, k: 1.1 }); } }
+      if (near) { const ring = (r, dz) => { const L = []; for (let i = 0; i < 9; i++) L.push(Q(r, i / 9 * 6.2832, dz)); return L; }, A = ring(6.6 * f, 1), B = ring(5.2 * f, -5.4 * f), C = ring(2.3 * f, -5.6 * f); for (let i = 0; i < 9; i++) { const j = (i + 1) % 9, am = (i + 0.5) / 9 * 6.2832, n0 = norm([Math.cos(am), Math.sin(am), -0.3]); if (Math.sin(am) > -0.75) G.quad4('wood', A[i], A[j], B[j], B[i], n0, { ...o0, k: 0.94 }); G.quad4('wood', C[i], B[i], B[j], C[j], FWD, { ...o0, k: 0.8 }); } G.poly('white', C.map((p) => [p[0], p[1], p[2] - 0.6]), FWD, { ...iron, k: 1.2 }); }
+    };
+    wheel(z + 27 * f, false); wheel(z - 33 * f, true);
+    // the load
+    const sack = (sx, sz, r, hh, tint, lean, i) => { const b = P(sx, by, sz), u = (t) => b[1] + hh * f * t, g = r * f, dx = (t) => lean * f * t * t; blob(G, 'cloth', b[0], b[2], [[g * 0.86, u(0)], [g * 1.04, u(0.22)], [g * 0.98, u(0.5)], [g * 0.62, u(0.76)], [g * 0.2, u(0.86)], [g * 0.36, u(1)]], 9, { tint, vary: 0.2, k: 0.98, fold: 0.07, sd: sd + i * 3 }, 0.86, dx, hh * f, b[1]); const n = P(sx, by, sz), yy = u(0.845); blob(G, 'white', n[0] + dx(0.85), n[2], [[g * 0.27, yy], [g * 0.27, yy + 1.6 * f]], 6, { tint: [0.42, 0.3, 0.18], vary: 0 }, 0.86); };
+    sack(-46, 6, 14.5, 38, [0.74, 0.65, 0.48], -3, 1); sack(-20, 9, 15.5, 41, [0.66, 0.58, 0.44], 2.5, 2); sack(-33, -9, 13.5, 32, [0.8, 0.71, 0.54], 1.5, 3);
+    { const c = P(17, by, -1), g = 14 * f, t = c[1] + 13 * f; blob(G, 'straw', c[0], c[2], [[g * 0.8, c[1] - 2], [g, c[1] + 8 * f], [g * 1.08, t]], 10, { tint: [0.6, 0.48, 0.34], vary: 0.3 }, 0.9); blob(G, 'straw', c[0], c[2], [[g * 1.13, t - 2 * f], [g * 1.13, t + 1.2 * f]], 10, { tint: [0.74, 0.6, 0.42], vary: 0.2 }, 0.9);
+      for (let i = 0; i < 8; i++) { const a = i * 2.4 + sd, r = (i < 6 ? 8.6 : 2.6) * f; ball(G, c[0] + Math.cos(a) * r, t + (i < 6 ? 1.2 : 5) * f, c[2] + Math.sin(a) * r * 0.9, (4 + 0.7 * H(i, 31)) * f, [0.8, 0.74, 0.62], false, 0.86, [0.64, 0.4, 0.54]); } }
+    for (let i = 0; i < 12; i++) { const u = L0 + 6 + (L1 - L0 - 12) * H(i, 33), c = P(u, by + 17 + 3 * H(i, 34), zf + 2 + 6 * H(i, 35)), s = (H(i, 36) - 0.5) * 16 * f, L = (5 + 7 * H(i, 37)) * f; G.tri('straw', [c[0] - 1, c[1] - 3, c[2]], [c[0] + 1, c[1] - 3, c[2]], [c[0] + s, c[1] + L * (i % 3 ? 0.7 : -0.8), c[2] - 6 * f], [0, 0.4, -0.9], { tint: [0.88, 0.76, 0.5], vary: 0, keep: true }); }
+    (G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] })).shadows.push({ x: x - 8 * f, y, z, rx: 78 * f, rz: 44 * f, a: 0.55 });
   },
 });
 delete GEN_ALIAS.stall;   // the hand-built stall stands again wherever a part says `stall`
