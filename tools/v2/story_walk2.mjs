@@ -25,6 +25,7 @@ const EXITS = [
   ['eshville_now', 'street', 'to_inn', 'inn_now', 'room', F('sera_joined')], ['inn_now', 'room', 'to_eshville', 'eshville_now', 'street', open],
 ];
 const TRIGGERS = [
+  ['graveyard_now', 'gate', 'side_gate', 'side.gate'],
   ['rosehill_now', 'lane', 'hill_enter', 'hill.enter'], ['rosehill_now', 'gorge', 'gorge_edge', 'gorge.edge'], ['rosehill_now', 'far', 'ring_near', 'gorge.ring'], ['rosehill_past', 'gorge', 'bridge_mid', 'bridge.mid'], ['rosehill_past', 'far', 'bridge_mid', 'bridge.mid'],
   ['rosehill_past', 'wall', 'gate_press', 'gate.press'], ['convent_now', 'court', 'hedge_near', 'hedge.near'], ['convent_now', 'garth', 'court_enter', 'court.enter'], ['convent_now', 'cloister', 'cloister_enter', 'cloister.enter'],
   ['convent_now', 'west', 'corridor_gap', 'corridor.gap'], ['convent_now', 'east', 'corridor_east', 'corridor.east'], ['convent_now', 'chapel', 'chapel_enter', 'chapel.enter'], ['convent_now', 'hall', 'stilled_enter', 'stilled.enter'],
@@ -129,7 +130,7 @@ export class Walk {
 // ───────────────────────── the routes ─────────────────────────
 const S_ = (s) => s.trim().split(/\s+/);
 const T_FORGE = 'bell:big_bell go:street fight:st_deep talk:edmund.tavern talk:hadwin1.smithy go:church bell:big_bell talk:elise.promise talk:alberto.church';
-const T_ROAD = 'go:street exit:to_graveyard go:gate fight:side_gate exit:to_rosehill trigger:hill_enter fight:hill_ghosts go:gorge trigger:gorge_edge do:bridge_sign';
+const T_ROAD = 'go:street exit:to_graveyard go:gate trigger:side_gate fight:side_gate exit:to_rosehill trigger:hill_enter fight:hill_ghosts go:gorge trigger:gorge_edge do:bridge_sign';
 const T_HANG = 'bell:hill_bell talk:sister.watch trigger:bridge_mid go:far fight:hill_corpses do:bridge_bell';
 const T_GATE = 'go:wall trigger:gate_press fight:gate_corpses talk:agnes.gate';
 const T_COURT = 'exit:to_convent talk:agnes.court talk:sister.cart exit:to_rosehill';
