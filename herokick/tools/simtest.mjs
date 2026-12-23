@@ -15,8 +15,9 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  loadData, listTeams, listPitches, validateData, getSpecial, heroSpecials, resolveTeam, statLerp, BALANCE,
+  loadData, listTeams, listPitches, getSpecial, heroSpecials, resolveTeam, statLerp, BALANCE,
 } from '../src/data/index.js';
+import { validateData } from '../src/data/validate.js';
 import { DIFFICULTIES, ARCHETYPES } from '../src/data/enums.js';
 import { hashSeed, makeRng, rand, randInt } from '../src/core/rng.js';
 import * as simIndex from '../src/sim/index.js';

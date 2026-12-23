@@ -145,8 +145,8 @@ export function teamScreen(ui, params = {}) {
       const c = info.colors || {};
       five.textContent = '';
       const s = [null, null];
-      s[mine] = K.teamSide(ui, boxes[mine], info, isTaken ? takenLabel : null);
-      s[1 - mine] = K.teamSide(ui, boxes[1 - mine], other, other ? takenLabel : null);
+      s[mine] = K.teamSide(ui, boxes[mine], info, isTaken ? takenLabel : null, mine === 0);
+      s[1 - mine] = K.teamSide(ui, boxes[1 - mine], other, other ? takenLabel : null, mine === 1);
       const oc = (other && other.colors && other.colors.primary) || undefined;
       grade(boxes[mine], s[mine]);
       grade(boxes[1 - mine], s[1 - mine]);
@@ -297,7 +297,7 @@ const ROLES = ['GK', 'DF', 'MF', 'FW', 'FW'];
 function teamPanel(kit, parent, ui, info, tag, right, id) {
   const box = kit.el('div', 'ui-vs-team' + (right ? ' ui-vs-right' : ''), parent);
   const top = kit.el('div', 'ui-vs-top', box);
-  K.bust(ui, info.captain, info.colors, top);
+  K.bust(ui, info.captain, info.colors, top, !right);
   const idBox = kit.el('div', 'ui-vs-id', top);
   if (!(ui.clubArt && info.club && ui.clubArt.crest(info.club, idBox, 'cr-vsbig-crest'))) K.crest(ui.ctx, id, info.colors, idBox, true);
   const head = kit.el('div', 'ui-vs-head', idBox);

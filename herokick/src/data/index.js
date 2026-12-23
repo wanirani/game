@@ -8,7 +8,7 @@ import { SLOTS } from './enums.js';
 
 export { BALANCE } from './balance.js';
 export { PITCHES, PITCH_DEFAULT } from './pitches.js';
-export { validateData } from './validate.js';
+// 검사(validate.js 의 validateData)는 여기서 내보내지 않는다: 쓰는 것은 도구(tools/check.mjs · tools/simtest.mjs)뿐인데 36.9 KB 를 타이틀까지 끌고 온다. 도구가 그 파일을 바로 부른다
 
 // ── 얼리기 ────────────────────────────────────────────────────────────────────
 
@@ -309,10 +309,10 @@ export function resolveTeam(side) {
 
 // ── 유니폼 색 (3.3절) ─────────────────────────────────────────────────────────
 
-const KIT_MIN_DIST = 0.16;
+const KIT_MIN_DIST = 0.173;             // 일본(남보라)과 이탈리아(보라)가 0.172 라 원정이 둘째 옷을 입는다. 다음으로 가까운 한국과 이집트는 0.175
 const KIT_LIGHT = '#F2F2F2';
 const KIT_DARK = '#20242C';
-const CLUB_MIN_DIST = 0.21;             // 일반 구단끼리의 윗옷. 영웅 팀이 낀 경기는 위의 0.16 그대로다
+const CLUB_MIN_DIST = 0.21;             // 일반 구단끼리의 윗옷. 영웅 팀이 낀 경기는 위의 값이다
 
 function hexRgb01(hex) {
   const n = parseInt(String(hex).slice(1, 7), 16);

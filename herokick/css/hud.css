@@ -177,8 +177,8 @@
 }
 /* '골!!' 은 그물 속 공의 반대쪽에 선다 (hud.js _goalSide). 사라질 때는 부드럽게 */
 .hud-banner-goal { transition: opacity 0.22s; }
-.hud-banner-goal.hud-side-l { left: 2%; right: 54%; }
-.hud-banner-goal.hud-side-r { left: 54%; right: 2%; }
+.hud-banner-goal.hud-side-l { left: calc(2% + var(--nx, 0px)); right: calc(54% - var(--nx, 0px)); }
+.hud-banner-goal.hud-side-r { left: calc(54% + var(--nx, 0px)); right: calc(2% - var(--nx, 0px)); }
 .hud-banner-goal.hud-side-up { top: 10%; }
 .hud-banner-small { top: auto; bottom: calc(150 * var(--u)); }
 .hud-banner-small .hud-banner-text { font-size: calc(30 * var(--u)); }

@@ -539,7 +539,7 @@ const N = (s) => s.trim().split(/\s+/);
 const MILESTONE_FILES = {
   M0: [
     ['index.html'], ['css/base.css'], ['css/fx2d.css'], ['css/ui.css'], ['css/hud.css'], ['css/touch.css'], ['css/cutin.css'],
-    ['src/data/index.js', N('BALANCE PITCHES PITCH_DEFAULT loadData dataReady listTeams getTeam listHeroes getHero getSpecial heroSpecials getSummon listPitches getPitch getDifficulty elementInfo statLerp resolveTeam resolveKits validateData')],
+    ['src/data/index.js', N('BALANCE PITCHES PITCH_DEFAULT loadData dataReady listTeams getTeam listHeroes getHero getSpecial heroSpecials getSummon listPitches getPitch getDifficulty elementInfo statLerp resolveTeam resolveKits')],   // validateData 는 validate.js 에서 바로 부른다 (타이틀까지의 바이트)
     ['src/data/enums.js', N('SLOTS ROLES PHASES STATES KINDS ARCHETYPES ELEMENTS LAUNCHES GUARDS IMPACTS CAMERAS ATK_STYLES DIFFICULTIES QUALITIES DEVICES EVENTS')],
     ['src/data/validate.js', ['validateData']],
     ['src/core/params.js', N('PARAM_SPEC parseParams matchIntentFromParams withOverrides paramsToSearch')],
@@ -677,6 +677,7 @@ function checkExports(required) {
 
 // ── node-load ─────────────────────────────────────────────────────────────────
 
+const VALIDATE = 'src/data/validate.js';
 const NODE_LOAD = ['src/data/index.js', 'src/sim/index.js', 'src/core/rng.js', 'src/core/math.js'];
 
 function checkNodeLoad(required) {
@@ -684,8 +685,10 @@ function checkNodeLoad(required) {
   for (const file of NODE_LOAD) {
     if (!exists(file)) { report('node-load', lvl, file, 0, `파일 없음 — 불러 볼 수 없음 (담당 ${ownerOf(file)})`); continue; }
     const url = pathToFileURL(abs(file)).href;
-    const extra = file === 'src/data/index.js'
-      ? 'await m.loadData(); const v = m.validateData(); if (!v.ok) process.stdout.write("VALIDATE " + v.errors.length + " " + (v.errors[0] || "") + "\\n");'
+    // 명단의 검사는 도구만 부른다(src 의 누구도 validate.js 를 들이지 않는다). 결과는 늘 한 줄로 찍게 해서 '검사가 돌지 않았다' 와 '오류가 없다' 를 가른다
+    const data = file === 'src/data/index.js';
+    const extra = data
+      ? `const { validateData } = await import(${JSON.stringify(pathToFileURL(abs(VALIDATE)).href)}); await m.loadData(); const v = validateData(); process.stdout.write('VALIDATE ' + v.errors.length + ' ' + (v.errors[0] || '') + '\\n');`
       : '';
     const script = `const m = await import(${JSON.stringify(url)}); ${extra}`;
     const res = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 15000, cwd: ROOT });
@@ -696,7 +699,9 @@ function checkNodeLoad(required) {
       continue;
     }
     const v = /VALIDATE (\d+) (.*)/.exec(res.stdout || '');
-    if (v) report('node-load', 'WARN', file, 0, `불러왔지만 validateData() 오류 ${v[1]}건: ${v[2].slice(0, 120)}`);
+    if (data && !v) report('node-load', 'FAIL', VALIDATE, 0, 'validateData() 의 결과가 나오지 않음 — 명단의 검사가 돌지 않았다');
+    else if (v && v[1] !== '0') report('node-load', 'WARN', file, 0, `불러왔지만 validateData() 오류 ${v[1]}건: ${v[2].slice(0, 120)}`);
+    else if (v) report('node-load', 'INFO', VALIDATE, 0, 'validateData() 오류 0건');
   }
 }
 
@@ -772,7 +777,7 @@ export async function titleBudget() {
 }
 
 function checkNamesAndSize(files, sheets) {
-  const sum = { title: 0, match: 0, lazy: 0, data: 0, dev: 0, none: 0 };
+  const sum = { title: 0, match: 0, lazy: 0, data: 0, dev: 0, tool: 0, none: 0 };
   const code = codeGroups();
   const css = sheets ? cssGroups(sheets) : { title: new Set(files.filter((r) => r.endsWith('.css'))), menu: new Set(), match: new Set() };
   for (const r of files) {
@@ -786,7 +791,7 @@ function checkNamesAndSize(files, sheets) {
     // 계약과 다름: 17.4절의 1.2 MB 는 "타이틀까지의 합" 의 한 줄이다 — 브라우저가 타이틀 앞에서 정말 받는 것만 센다. 경기를 고른 뒤 받는 것(시뮬레이션 ·
     // 경기 장면 · HUD 의 스타일시트), 화면을 열 때 받는 것(메뉴 · 모드 화면 · 경기장 쇼), 받침(src/dev/**)과 실험실 장면은 따로 적는다.
     // 표의 글자 그대로(전부 합쳐 1.2 MB)를 넘으면 WARN 으로 남긴다 — 예산을 정하는 것은 주인의 몫이다.
-    const kind = isDevOnly(r) ? 'dev' : code.title.has(r) || css.title.has(r) ? 'title' : code.match.has(r) || css.match.has(r) ? 'match' : code.lazy.has(r) || css.menu.has(r) || r.endsWith('.css') ? 'lazy' : 'none';
+    const kind = isDevOnly(r) ? 'dev' : code.title.has(r) || css.title.has(r) ? 'title' : code.match.has(r) || css.match.has(r) ? 'match' : code.lazy.has(r) || css.menu.has(r) || r.endsWith('.css') ? 'lazy' : r === VALIDATE ? 'tool' : 'none';      // 누가 다시 들이면 그 묶음에 들어간다
     sum[kind] += size;
   }
   // 계약과 다름: 데이터 세 파일은 17.4절에서 따로 0.35 MB 예산을 가지므로 src+css 1.2 MB 와 파일당 150 KB 에서 빼고 따로 잰다.
@@ -795,7 +800,7 @@ function checkNamesAndSize(files, sheets) {
   const dataTotal = sum.data;
   const room = BUDGET_CODE - sum.title;
   if (room < 0) report('size', 'FAIL', 'src+css', 0, `타이틀까지 받는 src+css ${mb(sum.title, 2)} MB — 17.4절의 예산 1.2 MB 를 넘음`);
-  else report('size', 'INFO', 'src+css', 0, `타이틀까지 ${mb(sum.title)} MB / 1.2 MB (${sum.title.toLocaleString('en')} 바이트, 여유 ${(room / KB).toFixed(1)} KB) · 경기를 고른 뒤 더 받는 시뮬레이션 · 경기 장면 ${mb(sum.match)} MB · 그 화면을 열 때 받는 메뉴 · 모드 화면 · 경기장 쇼 ${mb(sum.lazy)} MB (데이터 세 파일 ${mb(dataTotal)} MB / 0.35 MB, 받침 · 실험실 ${mb(sum.dev)} MB${sum.none ? `, 아직 아무도 부르지 않는 파일 ${mb(sum.none)} MB` : ''} 는 따로)`);
+  else report('size', 'INFO', 'src+css', 0, `타이틀까지 ${mb(sum.title)} MB / 1.2 MB (${sum.title.toLocaleString('en')} 바이트, 여유 ${(room / KB).toFixed(1)} KB) · 경기를 고른 뒤 더 받는 시뮬레이션 · 경기 장면 ${mb(sum.match)} MB · 그 화면을 열 때 받는 메뉴 · 모드 화면 · 경기장 쇼 ${mb(sum.lazy)} MB (데이터 세 파일 ${mb(dataTotal)} MB / 0.35 MB, 받침 · 실험실 ${mb(sum.dev)} MB, 도구만 부르는 검사 ${mb(sum.tool)} MB${sum.none ? `, 아직 아무도 부르지 않는 파일 ${mb(sum.none)} MB` : ''} 는 따로)`);
   if (room >= 0 && room < MARGIN_CODE) report('size', 'WARN', 'src+css', 0, `타이틀 예산의 여유가 ${(room / KB).toFixed(1)} KB — ${MARGIN_CODE / KB} KB 는 비워 둔다. 타이틀 뒤에 쓰는 것은 import() · src/core/sheets.js 로 미룬다`);
   if (all > BUDGET_CODE) report('size', 'WARN', 'src+css', 0, `보통 실행이 받는 src+css 전부 ${mb(all, 2)} MB — 17.4절 표의 글자 그대로(src/** + css/** ≤ 1.2 MB)로는 넘음. 타이틀까지는 ${mb(sum.title, 2)} MB (예산을 어떻게 읽을지는 주인 결정)`);
   if (dataTotal > BUDGET_DATA) report('size', 'FAIL', 'src/data', 0, `데이터 세 파일 ${(dataTotal / 1048576).toFixed(2)} MB — 17.4절의 예산 0.35 MB 를 넘음`);

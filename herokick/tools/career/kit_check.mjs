@@ -2,7 +2,7 @@
 //   node tools/career/kit_check.mjs [--root <폴더>]      토막을 넣은 나무에서 돈다. 넣지 않은 나무에서는 SKIP
 //
 // 같은 리그의 쌍을 홈 · 원정 두 차례로 모두 본다(승격으로 만날 수 있는 다른 리그의 쌍은 따로 센다). 거리는 게임이 쓰는 RGB 자와 눈에 가까운 OKLab 자 둘로 잰다.
-// 영웅 팀이 낀 경기의 색이 예전 규칙 그대로인지도 본다.
+// 영웅 팀이 낀 경기의 색이 제 규칙 그대로인지, 여덟 나라의 56쌍이 모두 갈리고 둘째 옷을 입는 쌍이 정한 그대로인지도 본다.
 
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,7 +16,7 @@ const { CLUBS } = await use('src/data/career/leagues.js');
 await use('src/data/playerdef.js').catch(() => null);     // 골키퍼의 색이 여기에 있다
 if (!D.keeperColor) { console.log('SKIP  이 나무에는 G3 의 토막이 없다'); process.exit(0); }
 
-const SHIRT_RGB = 0.16, SHIRT_LAB = 0.12, KEEPER_RGB = 0.22, KEEPER_LAB = 0.12;
+const HERO_RGB = 0.173, SHIRT_RGB = 0.16, SHIRT_LAB = 0.12, KEEPER_RGB = 0.22, KEEPER_LAB = 0.12;
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 function lab(h) {
@@ -47,16 +47,31 @@ ok(worst.far.rgb >= SHIRT_RGB && worst.far.lab >= SHIRT_LAB, `다른 리그 ${co
 ok(keeper.rgb >= KEEPER_RGB && keeper.lab >= KEEPER_LAB, `골키퍼의 옷과 두 윗옷 · 상대 골키퍼: 가장 가까운 ${show(keeper)}`);
 ok(used.size >= 4, `골키퍼 색 ${used.size}가지: ${[...used].map(([c, n]) => `${c} ${n}`).join(', ')}. 원정이 둘째 옷을 입는 경기 ${count.swap}. 골키퍼의 옷이 제 팀의 둘째 색(줄무늬 · 바지)과 가까운 경기 ${count.trim}`);
 
-// 영웅 팀이 낀 경기: 0.16 의 옛 규칙, keeper 칸 없음
+// 영웅 팀이 낀 경기: 구단의 0.21 이 아니라 제 규칙(0.173. 2026-12-23 에 0.16 에서 올렸다: 일본과 이탈리아가 0.172), keeper 칸 없음
 const old = (h, a) => {
-  if (D.kitDistance(h.primary, a.primary) >= 0.16) return [h, a];
+  if (D.kitDistance(h.primary, a.primary) >= HERO_RGB) return [h, a];
   const s = { ...a, primary: a.secondary, secondary: a.primary };
-  if (D.kitDistance(h.primary, s.primary) < 0.16) s.primary = D.kitDistance(h.primary, '#F2F2F2') >= D.kitDistance(h.primary, '#20242C') ? '#F2F2F2' : '#20242C';
+  if (D.kitDistance(h.primary, s.primary) < HERO_RGB) s.primary = D.kitDistance(h.primary, '#F2F2F2') >= D.kitDistance(h.primary, '#20242C') ? '#F2F2F2' : '#20242C';
   return [h, s];
 };
 const nation = CLUBS.map((c, i) => ({ id: 'n' + i, colors: { primary: c.colors[0], secondary: c.colors[1], accent: c.colors[1] }, slots: [0, 1, 2, 3, 4].map(() => ({ heroId: 'x' })) }));
 let same = 0, all = 0;
 for (const h of nation) for (const a of nation) { if (h === a) continue; all += 1; if (JSON.stringify(D.resolveKits(h, a)) === JSON.stringify(old({ ...h.colors }, { ...a.colors }))) same += 1; }
-ok(same === all, `영웅 팀끼리의 색은 옛 규칙 그대로: ${same}/${all}쌍, 골키퍼 칸 없음`);
+ok(same === all, `영웅 팀끼리의 색은 제 규칙(${HERO_RGB}) 그대로: ${same}/${all}쌍, 골키퍼 칸 없음`);
+
+// 여덟 나라의 56쌍 (홈 · 원정)
+await D.loadData();
+const land = D.listTeams().map((t) => D.resolveTeam(t.id)), near = { rgb: 9, lab: 9 }, second = [];
+let pairs = 0;
+for (const h of land) for (const a of land) {
+  if (h === a) continue;
+  pairs += 1;
+  const [x, y] = D.resolveKits(h, a), who = `${h.id}-${a.id}`;
+  if (y.primary !== a.colors.primary) second.push(who);
+  for (const [k, d] of [['rgb', D.kitDistance(x.primary, y.primary)], ['lab', eye(x.primary, y.primary)]]) if (d < near[k]) { near[k] = d; near[k + 'Who'] = `${who} ${x.primary}/${y.primary}`; }
+}
+ok(near.rgb >= HERO_RGB && near.lab >= SHIRT_LAB, `나라 ${pairs}쌍의 윗옷: 가장 가까운 ${show(near)}`);
+const SECOND = 'fra-jpn ita-jpn jpn-fra jpn-ita';
+ok(second.sort().join(' ') === SECOND, `원정이 둘째 옷을 입는 나라 쌍: ${second.join(' ')} (정한 것 ${SECOND})`);
 console.log(bad ? `실패 ${bad}` : '실패 0');
 process.exit(bad ? 1 : 0);

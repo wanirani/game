@@ -539,8 +539,10 @@ export class Replay {
   /** 카메라의 길: 슈터의 뒤 조금 위에서 떠나 공을 따라 골문 앞까지. 옆으로는 경기장 안쪽으로 비켜 선다 */
   _sceneOne() {
     const P = this.plan, s = this.so, F = BALANCE.field;
-    const fk = this._frame(P.kick), by = this.mark.kickBy;
-    const sp = (P.kick === this.mark.kick || P.kick === this.mark.rel) && by >= 0 ? fk.players[by] || fk.ball : fk.ball;
+    const m = this.mark, fk = this._frame(P.kick);
+    // 떠나는 자리는 이 골을 만든 선수의 뒤. 필살기에서 시작하면 그것을 쓴 선수다 (kickBy 는 앞서 슛한 다른 선수일 수 있다 — 그 뒤에서 떠나면 놓는 순간 카메라가 튄다)
+    const by = P.kick === m.rel ? m.spBy : P.kick === m.kick ? m.kickBy : -1;
+    const sp = (by >= 0 && fk.players[by]) || fk.ball;
     const e = this._frame(P.hit).ball;
     s.sx = sp.x; s.sz = sp.z; s.ex = e.x; s.ez = clamp(e.z, -F.goal.halfWidth, F.goal.halfWidth);
     let dx = s.ex - s.sx, dz = s.ez - s.sz;

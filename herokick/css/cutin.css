@@ -177,7 +177,8 @@ html.ci-dim #hk-touch { filter: opacity(0.38); }
 .ci-f-v-ult .ci-f-s1.ci-f-flip .ci-f-text { flex-direction: row-reverse; }
 .ci-f-v-ult .ci-f-s1 .ci-f-hero { font-size: calc(56 * var(--ci-u)); }
 .ci-f-v-ult .ci-f-s1 .ci-f-tag { font-size: max(11px, calc(24 * var(--ci-u))); color: #07060a; background: var(--ci-f-gold); border: 0; padding: calc(3 * var(--ci-u)) calc(14 * var(--ci-u)); text-shadow: none; letter-spacing: 0.22em; }
-.ci-f-v-ult .ci-f-s1 .ci-f-quote { margin: 0 0 0 calc(18 * var(--ci-u)); font-size: max(11px, calc(25 * var(--ci-u))); }
+/* 대사가 밝은 붓 자국 위에 놓인다: 흰 글자에 굵은 먹 테 */
+.ci-f-v-ult .ci-f-s1 .ci-f-quote { margin: 0 0 0 calc(18 * var(--ci-u)); font-size: max(11px, calc(25 * var(--ci-u))); font-weight: 700; color: #fff; -webkit-text-stroke: calc(5 * var(--ci-u)) #07060a; paint-order: stroke fill; }
 .ci-f-v-ult .ci-f-s1.ci-f-flip .ci-f-quote { margin: 0 calc(18 * var(--ci-u)) 0 0; }
 .ci-f-v-ult .ci-f-s1 .ci-f-edge::after { display: none; }
 .ci-f-v-ult .ci-f-title {

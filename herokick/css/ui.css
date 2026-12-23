@@ -159,6 +159,7 @@
 .ui-bust-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 /* 전신 그림(768x1024, 발이 그림의 아랫변)은 틀 앞에 선다: 발은 아래 막대 위에, 머리는 틀 위로 나온다 */
 .ui-bust-img { position: absolute; z-index: 1; left: -13%; bottom: -3.5%; width: 126%; aspect-ratio: 3 / 4; filter: drop-shadow(0 var(--s3) var(--s4) rgba(6, 10, 30, 0.55)); }
+.ui-bust-turn .ui-bust-img { transform: scaleX(-1); }     /* 왼쪽을 보게 그린 주장이 왼쪽 편일 때 */
 .ui-bust-frame { pointer-events: none; }
 
 /* ── 로딩 · 막대 ── */
@@ -235,6 +236,7 @@
 .ui-ts-right .ui-ts-id { margin: 0 calc(-30 * var(--u)) 0 0; }
 .ui-ts-cap { max-width: calc(124 * var(--u)); padding: var(--s2) var(--s8); background: var(--kit-plate); font-size: var(--f16); line-height: 1.15; text-align: center; }
 .ui-ts-name { display: flex; align-items: center; gap: var(--s8); font-family: var(--font-title); font-style: italic; font-size: calc(29 * var(--u)); line-height: 1.15; white-space: nowrap; }
+.ui-ts-long { font-size: calc(21.5 * var(--u)); min-height: calc(33.4 * var(--u)); gap: var(--s5); }     /* 긴 이름(이탈리아(로마))도 영어 이름까지 판 안에 든다 */
 .ui-ts-name .ui-tag { background: var(--kit-yellow); color: var(--kit-ink); }
 .ui-ts-rate { display: flex; align-items: center; gap: var(--s14); min-height: var(--s36); }
 .ui-ts-grade { display: flex; flex-direction: column; gap: var(--s2); font-size: var(--f14); line-height: 1.1; white-space: nowrap; }
@@ -250,7 +252,7 @@
 .ui-lineup > .ui-detail-desc { grid-column: 1 / -1; }
 .ui-lu { display: flex; flex-direction: column; align-items: center; gap: var(--s4); text-align: center; }
 .ui-lu-cap .ui-portrait { box-shadow: 0 0 0 var(--s3) var(--kit-yellow), 0 0 0 var(--s5) var(--kit-ink); }
-.ui-lu-name { font-size: var(--f13); line-height: 1.15; }
+.ui-lu-name { margin: 0 calc(-2 * var(--u)); font-size: var(--f13); line-height: 1.15; letter-spacing: -0.06em; word-break: keep-all; overflow-wrap: normal; text-wrap: balance; }   /* 이름이 낱말 가운데에서 끊기지 않는다 */
 .ui-strip { display: flex; justify-content: center; gap: var(--s9); margin-top: var(--s4); }
 .ui-strip-chip { flex: 0 1 calc(112 * var(--u)); min-width: 0; align-items: center; gap: var(--s3); padding-top: var(--s4); }
 .ui-strip-chip .ui-crest { width: var(--s44); height: var(--s44); }
@@ -402,7 +404,7 @@
 .ui-hero-grid-few { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ui-hero-card { align-items: center; text-align: center; padding: var(--s5) var(--s2) var(--s3); gap: var(--s3); border-width: var(--kit-key); box-shadow: none; }
 .ui-hero-in { background: var(--kit-tint2); border-color: var(--kit-blue); }
-.ui-hero-name { font-size: var(--f13); line-height: 1.15; min-height: var(--s30); display: flex; align-items: center; }
+.ui-hero-name { font-size: var(--f13); line-height: 1.15; letter-spacing: -0.06em; word-break: keep-all; overflow-wrap: normal; text-wrap: balance; min-height: var(--s30); display: flex; align-items: center; }
 .ui-pick-detail { flex: 0 0 calc(330 * var(--u)); min-height: 0; }
 .ui-pick-head { display: flex; gap: var(--s10); align-items: center; }
 .ui-pick-id { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }

@@ -18,7 +18,8 @@ const DIM = new THREE.Color(0x30323a);
 // 조종 선수: 발밑 고리(화면에서 px 이상) + 머리 위 삼각표. 조종이 바뀌면 popTicks 동안 커졌다 줄어든다
 const CTRL = Object.freeze({ ringPx: 3.4, ringMin: 0.1, ringMax: 0.3, popTicks: 12, popScale: 0.6, arrowPx: Object.freeze([19, 14]), arrowLift: 0.3 });
 // 다른 선수의 가는 고리 (팀 색이 어두운 테에 묻혀 갈색으로 보이지 않게)
-const THIN = Object.freeze({ width: 0.075, back: 0.02, backOpacity: 0.34, opacity: 0.95 });
+// 어두운 테는 얼음 위의 하늘색 팀에게 꼭 있어야 한다 (0.02 · 0.34 에서는 고리가 얼음에 묻혔다)
+const THIN = Object.freeze({ width: 0.075, back: 0.045, backOpacity: 0.62, opacity: 0.95 });
 const RING_BACK = Object.freeze({ color: 0x0b0d14, opacity: 0.42 });
 const REF_H = BALANCE.hud.refHeight;
 const TAG_MIN_PX = 11;                  // 이름표의 글자가 이보다 작게 보이면 읽을 수 없다 → 그리지 않는다 (카드가 이름을 보인다)

@@ -90,6 +90,7 @@ export function done(m) {
   s = r.state;
   if (spend && s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
   const e = SE.seasonOver(s) ? s.season.end : null;
+  for (const n of r.report.notes) { const w = /career\.note\.(easier|harder)/.exec(n.key); if (w) c.adv = w[1]; }        // 난이도 조언 (시즌에 한 번씩)
   return { ...c, score: sum.score, rec: sum.players[ctx.mySlot].rec, rate: r.report.rate, xp: r.report.xp.gain, mis: r.report.mission.done, lv, end: e ? { rank: e.rank, rep: e.rep, up: e.offers.some((o) => o.tier > s.club.tier) } : null };
 }
 
@@ -104,5 +105,5 @@ export function report(list) {
   console.log(`  슛 ${f2(mean((x) => x.team.shots))} (유효 ${f2(mean((x) => x.team.on))}) 대 ${f2(mean((x) => x.opp.shots))} (유효 ${f2(mean((x) => x.opp.on))}) · 사람이 직접 찬 슛 ${f2(mean((x) => x.hand.shots))}, 골 ${f2(mean((x) => x.hand.goals))}`);
   console.log(`  내 선수: 공을 잡음 ${f2(mean((x) => x.me.got))}번, 참 ${f2(mean((x) => x.me.kicks))}번, 공을 가진 시간 ${f2(mean((x) => x.me.ball / 60))}초, 내가 조종한 시간 ${f2(mean((x) => (100 * x.me.ctrl) / x.ticks))}% · 슛 ${f2(mean((x) => x.me.shots))} 골 ${f2(mean((x) => x.me.goals))} 도움 ${f2(mean((x) => x.rec.assists))} · 한 번도 못 만진 판 ${pct((x) => !x.me.got)}`);
   const ends = list.filter((x) => x.end).map((x) => x.end);
-  console.log(`  평점 ${f2(mean((x) => x.rate))} 경험치 ${f2(mean((x) => x.xp))} 미션 ${pct((x) => x.mis)}${ends.length ? ` · 시즌 ${ends.length}번: 순위 ${f2(ends.reduce((a, e) => a + e.rank, 0) / ends.length)}, 평판 ${f2(ends.reduce((a, e) => a + e.rep, 0) / ends.length)}, 윗단계 제안 ${ends.filter((e) => e.up).length}/${ends.length}` : ''}`);
+  console.log(`  평점 ${f2(mean((x) => x.rate))} 경험치 ${f2(mean((x) => x.xp))} 미션 ${pct((x) => x.mis)}${ends.length ? ` · 시즌 ${ends.length}번: 순위 ${f2(ends.reduce((a, e) => a + e.rank, 0) / ends.length)}, 평판 ${f2(ends.reduce((a, e) => a + e.rep, 0) / ends.length)}, 윗단계 제안 ${ends.filter((e) => e.up).length}/${ends.length}` : ''} · 난이도 조언: 낮추기 ${list.filter((x) => x.adv === 'easier').length}번, 올리기 ${list.filter((x) => x.adv === 'harder').length}번`);
 }

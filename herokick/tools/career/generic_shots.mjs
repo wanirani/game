@@ -207,6 +207,9 @@ const SETS = {
     await shot('goal');
     const banner = await page.evaluate(() => { const g = window.__hk.match.goal; const cfg = window.__it.config; return { by: g && (g.scorer < 5 ? cfg.home : cfg.away).lineup[g.scorer % 5].name, text: document.querySelector('.hud-banner') ? document.querySelector('.hud-banner').textContent : '' }; });
     ok('골 띠에 넣은 선수의 이름', goal > 0 && !!banner.by && banner.text.includes(banner.by), JSON.stringify(banner));
+    // 전광판 · 축포는 화면이 넣은 선수에게 넘어갈 때(match.goal.netCamTicks) 시작한다. 그때까지는 그물 속 공을 본다
+    await page.evaluate(async () => { const { BALANCE } = await import('/src/data/index.js'), at = BALANCE.match.goal.netCamTicks + 40; await window.__hk.stepUntil((m) => m.phase !== 'goal' || m.phaseTick >= at, 200); });
+    await page.waitForTimeout(400);
     const jumbo = await board();
     if (jumbo) save('jumbo', jumbo);
     ok('전광판의 판을 떴다', !!jumbo);

@@ -82,12 +82,16 @@ export function stars(parent, v) {
   return s;
 }
 
+/** 전신 그림이 화면 왼쪽을 보고 선 주장 */
+const LOOKS_LEFT = Object.freeze(['julius_caesar', 'alexander']);
+
 /**
  * 주장 흉상 칸: 팀 색 판 + 그림 창 + 금박 틀(frame_hero 의 창 [16,28,325,408] / 342x512 — 자리는 CSS).
  * 창에는 전신 그림(portraits/<id>_full.webp)이 있으면 그것을 머리 쪽에 맞춰 채우고, 없으면 초상(그림 또는 그려 낸 것)을 넣는다.
+ * left = 화면 왼쪽에 서는 편: 왼쪽을 보게 그린 주장은 그림을 뒤집어 상대를 보게 한다.
  */
-export function bust(ui, heroId, colors, parent) {
-  const box = el('div', 'ui-bust' + (heroId ? '' : ' ui-bust-none'), parent);
+export function bust(ui, heroId, colors, parent, left = false) {
+  const box = el('div', 'ui-bust' + (heroId ? '' : ' ui-bust-none') + (left && LOOKS_LEFT.includes(heroId) ? ' ui-bust-turn' : ''), parent);
   if (colors && colors.primary) box.style.setProperty('--c1', colors.primary);
   const win = el('div', 'ui-bust-win', box);
   if (heroId && (typeof heroId !== 'string' || !img(ui.ctx, `portraits/${heroId}_full.webp`, 'ui-bust-img', win))) win.appendChild(ui.portrait(heroId, 160, { colors }));
@@ -116,8 +120,8 @@ export function compare(parent, a, b, ca, cb) {
   }
 }
 
-/** 팀 고르기의 한쪽 판: 주장 흉상 · 국기 · 문장 · 이름 · 별. info = teamselect.js 의 teamInfo 값 | null (아직 고르지 않은 쪽) → 능력치 평균 */
-export function teamSide(ui, box, info, tag) {
+/** 팀 고르기의 한쪽 판: 주장 흉상 · 국기 · 문장 · 이름 · 별. info = teamselect.js 의 teamInfo 값 | null (아직 고르지 않은 쪽), left = 왼쪽 판 → 능력치 평균 */
+export function teamSide(ui, box, info, tag, left) {
   const data = ui.ctx.data;
   const c = (info && info.colors) || null;
   const nation = info && info.kind === 'nation' ? info.value : null;
@@ -125,7 +129,7 @@ export function teamSide(ui, box, info, tag) {
   box.classList.toggle('ui-ts-none', !c);
   box.style.setProperty('--c1', c ? c.primary : '');
   const top = el('div', 'ui-ts-top', box);
-  bust(ui, info && info.captain, c, top);
+  bust(ui, info && info.captain, c, top, left);
   const id = el('div', 'ui-ts-id', top);
   if (nation) flag(ui.ctx, nation, id);
   crest(ui.ctx, nation, c, id, true);
@@ -135,7 +139,7 @@ export function teamSide(ui, box, info, tag) {
     el('span', 'ui-tag ui-tag-captain', id, t('team.captain'));
     el('div', 'ui-ts-cap', id, cap);
   }
-  const name = el('div', 'ui-ts-name', box, info ? info.name : t('opt.away'));
+  const name = el('div', 'ui-ts-name' + (info && info.name.length > 6 ? ' ui-ts-long' : ''), box, info ? info.name : t('opt.away'));
   if (tag) el('span', 'ui-tag', name, tag);
   const s = info ? teamStats(data, info.lineup) : null;
   const rate = el('div', 'ui-ts-rate', box);

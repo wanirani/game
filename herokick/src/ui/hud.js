@@ -371,6 +371,7 @@ export class Hud {
     if (rank >= BANNER_RANK.big) this.bannerText.dataset.t = text;      // 큰 글자의 바깥 테 (css/hud.css ::before)
     setStyle(this.bannerEl, 'color', rank === BANNER_RANK.goal ? litColor(opts.color) : opts.color || '#FFFFFF');
     this.bannerEl.className = 'hud-banner hud-banner-' + (opts.rank || 'normal') + (opts.rank === 'goal' ? this._goalSide() : '');
+    if (rank === BANNER_RANK.goal) this._goalNudge();
     void this.bannerEl.offsetWidth;            // 애니메이션을 처음부터
     this.bannerEl.classList.add('hud-on');
     this.bannerEl['__c_hud-on'] = true;
@@ -391,6 +392,22 @@ export class Hud {
       up = x >= 0 && Math.abs(x - W * (right ? 0.76 : 0.24)) < W * 0.2 && y < H * 0.46 && f.y > H * 0.2;
     }
     return (right ? ' hud-side-r' : ' hud-side-l') + (up ? ' hud-side-up' : '');
+  }
+
+  /** 그래도 넣은 선수와 겹치면 글자를 옆으로 조금 비킨다. 카메라가 다 다가선 자리에서 그가 보일 곳(gfx/camera/goalseq.js 의 plan.seen)으로 잰다 */
+  _goalNudge() {
+    const plan = this.ctx.camera && this.ctx.camera.goalPlan, s = plan && plan.seen, host = this.ctx.dom && this.ctx.dom.hud;
+    let dx = 0;
+    this.bannerEl.style.setProperty('--nx', '0px');
+    if (s && host && document.createRange) {
+      const r = document.createRange(); r.selectNodeContents(this.bannerText);
+      const g = r.getBoundingClientRect(), o = host.getBoundingClientRect(), W = o.width, H = o.height;
+      const cx = o.left + (0.5 + s.x / 2) * W, cy = o.top + (0.5 - s.y / 2) * H, m = s.m * H;          // 가슴의 자리 · 1 m 의 화소 수
+      const pad = g.height * 0.09, half = m * 0.6, left = g.left - pad, right = g.right + pad;            // 바깥 테 · 벌린 팔
+      if (cy - m * 1.3 < g.bottom + pad && cy + m > g.top - pad && cx + half > left && cx - half < right) dx = cx > (left + right) / 2 ? cx - half - right : cx + half - left;
+      dx = clamp(dx, -0.08 * W, 0.08 * W);
+    }
+    if (dx) this.bannerEl.style.setProperty('--nx', dx.toFixed(1) + 'px');
   }
 
   /** 칭찬 팝업 한 개 (F-17 — ui/notices.js). opts = { side 'mine'|'theirs', cls 'B'|'A'|'S', sub, ticks, color } */

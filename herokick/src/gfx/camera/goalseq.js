@@ -94,6 +94,7 @@ export function onGoal(cam, ev, match) {
   cam.goalPlan = plan;
   if (!plan) return;
   plan.tick = match.goal ? match.goal.tick : -1;
+  plan.seen = seenAt(w, ball, plan, aspect);      // '골!!' 이 그를 비켜서게 (ui/hud.js _goalNudge)
   // 도전 모드의 구장: 사람과 관중석이 뒤에 오는 쪽에서 잡는다 (stage/venuecam.js). 영웅 경기의 경기장에는 goalCam 이 없다
   const arena = cam.ctx.stage && cam.ctx.stage.active;
   if (arena && arena.goalCam && arena.goalCam.shoot(cam, match, GOAL_FNS, plan)) return;
@@ -103,16 +104,22 @@ export function onGoal(cam, ev, match) {
   cam._queueShot('goalCeleb', GOAL_FNS.goalCeleb, cs, CELEB * TICK, plan.far ? { blend: 0, fovKeep: true, endless: true } : { blend: (CHANGE.moveTicks ?? 38) * TICK, lead: CHANGE.lookLead ?? 1.15, endless: true });
 }
 
-/** 1부가 끝나는 자세(공은 그물 바닥에, 카메라는 다 다가선 자리)에서 넣은 선수가 화면 안에 있는가 (가장자리 12% 는 뺀다) */
-function inShot(w, ball, plan, aspect) {
+/** 1부가 끝나는 자세(공은 그물 바닥에, 카메라는 다 다가선 자리)에서 넣은 선수의 가슴이 보일 곳: x · y 는 화면 가운데에서 −1…1, m 은 1 m 가 차지하는 화면 높이의 몫. 카메라 뒤면 null */
+function seenAt(w, ball, plan, aspect) {
   const D = w.dist * (1 - (WATCH.creep ?? 0.05)), d = w.dir, h = Math.hypot(d.x, d.z) || 1;
   watchFocus(_b.set(w.side * (F.halfLength + 1.5), 0.2, ball.z), w.side, _a);
   const x = plan.x - (_a.x + w.ux * w.up * D - d.x * D), y = 1 - (_a.y + w.uy * w.up * D - d.y * D), z = plan.z - (_a.z + w.uz * w.up * D - d.z * D);
   const depth = x * d.x + y * d.y + z * d.z;
-  if (depth < 1) return false;
-  const t = Math.tan(((w.fov + ZOOM) * DEG) / 2) * depth * 0.88;
+  if (depth < 1) return null;
+  const t = Math.tan(((w.fov + ZOOM) * DEG) / 2) * depth;
   const side = (z * d.x - x * d.z) / h, up = y * h - ((x * d.x + z * d.z) / h) * d.y;
-  return Math.abs(side) < t * aspect && Math.abs(up) < t;
+  return { x: side / (t * aspect), y: up / t, m: 1 / (2 * t) };
+}
+
+/** 그 자세에서 넣은 선수가 화면 안에 있는가 (가장자리 12% 는 뺀다) */
+function inShot(w, ball, plan, aspect) {
+  const s = seenAt(w, ball, plan, aspect);
+  return !!s && Math.abs(s.x) < 0.88 && Math.abs(s.y) < 0.88;
 }
 
 /** 다가선 자세: 지금 보는 수평 방향을 지키고(공이 기둥에 가릴 때만 조금 돈다 — clearView), 공이 pxPerM 로 보일 거리에 선다. 물러나지는 않는다 */
