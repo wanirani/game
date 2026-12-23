@@ -8,3 +8,4 @@
 - 04:03 states 28/28 after fix 4; app rebuilt with all fixes (dist/web3d_v2c, 0 warnings), fixes 1-3 seen good on both screens; whip_bell held2 red ('the ring never became full'), being repeated alone on rel2/rel1
 - 04:13 alloc x3 OK (16.4/20.1/16.3 KB over the shell in a fight, limit 32.8); screens alloc alone 8/0 (the red row was load); whip_bell held2 alone OK 2x on rel2 and on rel1; rel1 saves 5/5 play on, old saves 6/6; whip_feel OK; 120 Hz: lash root against the hand 28.1 -> 3.7 px. Running: cross_edge, game_check; then the report
 - 04:22 game_check (all but alloc/route) OK, cross_edge OK, owner_fix OK; p0_entry app part cut by my own time limit in its last part, running again; then the report
+- 04:27 p0_entry app part after the fixes PASS (36 rows). target_check.mjs: my patch was applied in both trees at 04:11, not by me. All my processes ended. Report handed back
