@@ -3,7 +3,7 @@ export const meta = {
   name: 'piece2-round2',
   description: '3D 2장 「장미 수녀원」 2차: 움직이는 세계 · 수녀원 앞쪽 · 신부의 규칙 → 독립 검수',
   phases: [
-    { title: 'Build', detail: 'ENGINE ‖ CONVENT-A ‖ BRIDE ‖ HILL-2' },
+    { title: 'Build', detail: 'ENGINE ‖ CONVENT-A ‖ BRIDE ‖ HILL-2 ‖ CAST-A' },
     { title: 'Verify', detail: '독립 검수 2: 직접 해 보고, 그림을 보고, 작은 것은 고치고, 나쁜 것 열 가지를 적는다' },
   ],
 }
@@ -12,7 +12,7 @@ const brief = (id) => 'Read these three files whole before anything else - toget
 const cut = (r) => r == null ? 'null' : String(r).slice(0, 6000)
 
 phase('Build')
-const LANES = [['engine', 'ENGINE'], ['convent_a', 'CONVENT-A'], ['bride', 'BRIDE'], ['hill2', 'HILL-2']]
+const LANES = [['engine', 'ENGINE'], ['convent_a', 'CONVENT-A'], ['bride', 'BRIDE'], ['hill2', 'HILL-2'], ['cast_a', 'CAST-A']]
 const NAMES = LANES.map((l) => l[1])
 const R = await parallel(LANES.map(([id, name]) => () => agent(brief(id), { label: name, phase: 'Build', effort: 'high' })))
 

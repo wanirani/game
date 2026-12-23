@@ -6,11 +6,19 @@ GENERATION is finished (tools/v2/gen2/README.md); nothing of it is used before r
 SIDE BY SIDE, each with its own files:
 - ENGINE (120 minutes): src/v2/game/ except chapter.js and stagecam.js (index.js, area.js, storyhost.js, people.js, cast.js, anchors.js, new parts.js, lights.js, mirrors.js), src/v2/world/live.js, src/v2/data/ (repairs of round 1 only, never the words); tools chapter4_beats.mjs, chapter4_states.mjs (new), chapter_states.mjs. Document: ENGINE_API.md section 15.
 - CONVENT-A (120): src/v2/world/ except live.js and rosehill.js, src/v2/env/props8.js (new), world tools. Documents: AREA_FORMAT.md, ENV_KIT.md.
-- HILL-2 (60, a short fourth lane): src/v2/world/rosehill.js and src/v2/env/props7.js, both nights of the hill once more by the eye. The hill's lines of verify1_worst.md are HILL-2's, not CONVENT-A's. THEREFORE CONVENT-A writes its new pieces into src/v2/env/props8.js (new, registered beside props7 in the kit), uses the pieces of props7.js as they are and leaves rosehill.js alone; a change it needs in props7.js it writes into its log for HILL-2.
+- HILL-2 (90): src/v2/world/rosehill.js and src/v2/env/props7.js, both nights of the hill once more by the eye. The hill's lines of verify1_worst.md are HILL-2's, not CONVENT-A's. THEREFORE CONVENT-A writes its new pieces into src/v2/env/props8.js (new, registered beside props7 in the kit), uses the pieces of props7.js as they are and leaves rosehill.js alone; a change it needs in props7.js it writes into its log for HILL-2.
 - BRIDE (110): src/v2/play/ (all of it), src/v2/game/chapter.js and stagecam.js. Tools play_bot, balance3d*, play_rules_test, play_seedrun. Document: PLAY_API.md.
-Nobody owns: ui/, fx/, feel/, title/, char3d/. The HUD shows whole cells until round 4: ENGINE hands it floor(resoMax).
+- CAST-A (120): assets/v2/char3d/, src/v2/char3d/, src/v2/game/cast.js, src/v2/play/motion.js, the clip library and the body tools; in people.js only table rows. The models are made, so the bodies come now and not in round 3 (worst thing 3 of VERIFY1).
+Nobody owns: ui/, fx/, feel/, title/. The HUD shows whole cells until round 4: ENGINE hands it floor(resoMax).
+
+WHAT VERIFY1 TEACHES (all of round 1's tools were green while the convent's gate stayed shut in both nights):
+ - Walk to every door ON FOOT. A tool that travels with go: hides shut doors. tools/v2/chapter2_play.mjs is an honest touch bot for chapter 2 (made by VERIFY1): use it, extend it.
+ - An area split by a gap needs the word `banks` (where a fall puts him); stair treads at least 15 deep; a fight must still end after a load in the middle of it.
+ - Worst things 1 (the talk behind the bell's fence), 8 (banners over the talk) and the film of 10 are done in round 4 by STAGE and UI: not now.
+MACHINE: five lanes on four processors. One headless browser at a time in your lane, never two; pictures at half size unless you judge detail; measurements of time and garbage only when `uptime` shows a load under 5, else later.
 
 HANDED OVER WITHIN THE ROUND
+ minute 30: CAST-A has the nun's body in the game (READY); ENGINE's stopped figures and BRIDE's fights take it by modelOf without an edit.
  minute 25: ENGINE has the world's changing parts drawn (parts.js) and turns PARTS_LIVE to true; from then on CONVENT-A's parts move in the page. Until then they are baked: CONVENT-A loses nothing.
  minute 30: BRIDE has in chapter.js `ch.bossLit()` (the ids of the lit mirrors) and `ch.bossLight(id)`: ENGINE's lights.js uses them for the group `bride` instead of nights.lit. BRIDE has the kind `elsebeth` with her lash and a body that walks, and the lift of the queen's kneel, rise and knell into one helper: ENGINE may put her into lab2 by hand to test marks and bars.
  minute 60: CONVENT-A has all of convent_1697 walkable with its ids (bare is enough): ENGINE's beats tool goes on into it. By the end tonight's house stands from the court to the chapel; the rooms behind it are plain stubs that can be crossed.

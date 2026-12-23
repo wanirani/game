@@ -67,14 +67,15 @@ export function rosehill(era = 'now', flags = {}) {
   P.push(...beyondHill(now));
   const S = [0, -1], N = [0, 1];
   const G_CORPSES = [[520, 1880], [620, 1850], [720, 1884], [206, 1690], [212, 1780], [204, 1870], [1034, 1720], [1030, 1830]];
+  // nobody of the dead stands about before he is called: wave 1 = the first of a group is not there yet when the way is quiet; it claws itself out of the ground (over the bridge's edge) when the story wakes it
   const enemies = now ? [
     ...[[420, 480], [540, 520], [262, 176], [590, 170]].map(([x, z], i) => ({ kind: 'ghost_nun', x, z, group: 'hill_ghosts', wake: 'trigger', wave: i < 2 ? 0 : 1 })),
-    ...[[730, 450], [880, 500], [700, 590]].map(([x, z]) => ({ kind: 'skeleton_soldier', x, z, group: 'hill_bend', wake: 'trigger', face: [-1, 0] })), { kind: 'skeleton_mage', x: 440, z: 720, group: 'hill_bend', wake: 'trigger', face: S },
-    ...[[640, 1150], [760, 1190], [880, 1140], [980, 1200]].map(([x, z]) => ({ kind: 'bat', x, z, group: 'hill_bend', wake: 'trigger', wave: 1 })),
-    ...(hung ? [0, 2, 3, 5, 6].map((i) => ({ kind: 'skeleton_soldier', x: G_CORPSES[i][0], z: G_CORPSES[i][1], group: 'wall_bones', wake: 'trigger', rise: true, state: 'bridge_bell' })) : []),
+    ...[[730, 450], [880, 500], [700, 590]].map(([x, z]) => ({ kind: 'skeleton_soldier', x, z, group: 'hill_bend', wake: 'trigger', wave: 1, rise: true, face: [-1, 0] })), { kind: 'skeleton_mage', x: 440, z: 720, group: 'hill_bend', wake: 'trigger', wave: 1, rise: true, face: S },
+    ...[[640, 1150], [760, 1190], [880, 1140], [980, 1200]].map(([x, z]) => ({ kind: 'bat', x, z, group: 'hill_bend', wake: 'trigger', wave: 2 })),
+    ...(hung ? [0, 2, 3, 5, 6].map((i) => ({ kind: 'skeleton_soldier', x: G_CORPSES[i][0], z: G_CORPSES[i][1], group: 'wall_bones', wake: 'trigger', wave: 1, rise: true, state: 'bridge_bell' })) : []),
   ] : [
-    ...[[780, 1180, 0], [760, 1240, 0], [800, 1298, 0], [724, 1140, 1], [836, 1216, 1]].map(([x, z, w]) => ({ kind: 'plague_corpse', x, z, group: 'hill_corpses', wake: 'trigger', wave: w, face: S, ...(w ? { from: 'parapet' } : {}) })),
-    ...(flags.gate_held ? [] : G_CORPSES.map(([x, z], i) => ({ kind: 'plague_corpse', x, z, group: 'gate_corpses', yard: true, wake: 'trigger', wave: i < 3 ? 0 : i < 6 ? 1 : 2, from: i < 3 ? 'road' : i < 6 ? 'hedge_l' : 'hedge_r', face: i < 3 ? N : i < 6 ? [1, 0] : [-1, 0] }))),
+    ...[[812, 1186, 1], [744, 1240, 1], [806, 1300, 1], [724, 1140, 2], [836, 1216, 2]].map(([x, z, w]) => ({ kind: 'plague_corpse', x, z, group: 'hill_corpses', wake: 'trigger', wave: w, rise: true, face: S, from: 'parapet' })),
+    ...(flags.gate_held ? [] : G_CORPSES.map(([x, z], i) => ({ kind: 'plague_corpse', x, z, group: 'gate_corpses', yard: true, wake: 'trigger', wave: i < 3 ? 1 : i < 6 ? 2 : 3, rise: true, from: i < 3 ? 'road' : i < 6 ? 'hedge_l' : 'hedge_r', face: i < 3 ? N : i < 6 ? [1, 0] : [-1, 0] }))),
   ];
   const cam = (o) => ({ yaw: 0, pitch: 18 * D, dist: 780, lookY: 50, leadX: 0, leadZ: 110, minX: 400, maxX: 800, zFollow: 1, tallK: 0.14, ...o });
   return {

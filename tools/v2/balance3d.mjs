@@ -1,5 +1,5 @@
 // BALANCE: how hard is chapter 1? (node, no browser) Every fight in its real place with its real group, played by three model players on touch (balance3d_players.mjs) against the real rules.
-//   node tools/v2/balance3d.mjs [--seeds 200] [--diff story|normal|red] [--players beginner,usual,good] [--fights sq,keeper] [--mode fights|chapter|both] [--jobs 2] [--json out.json] [--buy 0]   (--buy 0: he never buys a bottle from Rook)
+//   node tools/v2/balance3d.mjs [--seeds 200] [--diff story|normal|red] [--players beginner,usual,good] [--fights sq,keeper] [--mode fights|chapter|both] [--jobs 2] [--json out.json] [--buy 0] [--hp 167]   (--hp: his greatest health; piece 1 = 100, piece 2 = 167: every finished chapter 1 has five candles, storyhost candleBonus 2 · --buy 0: he never buys a bottle from Rook)
 //   fights:   each fight alone, full health, no draught, a fall ends the try     chapter: all of them in order - health carried on, candles, jars, silver, Rook, draughts, falls where the game puts him back
 // Columns (mean over the seeds): t = seconds · p90 · lost = health lost in % of his greatest · blow = the hardest single blow % · win = share of tries won · off = blows from outside the picture (or two within 0.4 s) ·
 //   (--piece 2 also: up = most enemies on their feet at once · behind = share of the time with one of them close behind his back · stunned = share with one of them stunned)
@@ -58,7 +58,7 @@ export const STEPS2 = [
   { id: 'door_guard', label: 'ELITE: grave-keeper armour', room: [960, 620], sp: row('gravekeeper_armor', 0, [640, 310]), start: [300, 310], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 29 },
 ];
 const MORE = args.more ? JSON.parse(args.more) : null;   // --more '{"side_gate":[["skeleton_soldier",1010,1500,0]]}': try a group with more bodies than its area has
-const PIECE = +(args.piece ?? 1), LIST = PIECE === 2 ? STEPS2 : STEPS;
+const PIECE = +(args.piece ?? 1), HP = +(args.hp ?? (PIECE === 2 ? 167 : 100)), LIST = PIECE === 2 ? STEPS2 : STEPS;
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 async function lab() {
@@ -151,7 +151,7 @@ async function lab() {
   }
   /** the chapter from start to end: carried health, candles, jars, silver, draughts */
   async function chapter(who, seed) {
-    const C = args.buy === undefined ? SKILL[who] : { ...SKILL[who], buy: +args.buy }, R = mulb(seed * 65537 + 3), st = { hp: PIECE === 2 ? 118 : 100, hpMax: PIECE === 2 ? 118 : 100, dr: 0, reso: 0 }, K = DIFFS?.[DIFF] ?? {}, out = { deaths: 0, t: 0, dr: 0, silver: [], bought: 0, heal: 0, by: {}, at: {}, coins: 0 }; let coins = 0, haveRest = false, extra = K.draughts ?? 0;
+    const C = args.buy === undefined ? SKILL[who] : { ...SKILL[who], buy: +args.buy }, R = mulb(seed * 65537 + 3), st = { hp: HP, hpMax: HP, dr: 0, reso: 0 }, K = DIFFS?.[DIFF] ?? {}, out = { deaths: 0, t: 0, dr: 0, silver: [], bought: 0, heal: 0, by: {}, at: {}, coins: 0 }; let coins = 0, haveRest = false, extra = K.draughts ?? 0;
     st.dr = extra; let area0 = 0;
     for (let i = 0; i < LIST.length; i++) {
       const S = LIST[i]; if (S.breath) st.hp = Math.min(st.hpMax, st.hp + st.hpMax * (CHECK ? S.breath : 0));   // (chapter.js TEAR_HEAL; before this lane: nothing)
@@ -173,7 +173,7 @@ async function lab() {
 }
 if (!isMainThread) {
   const L = await lab();
-  parentPort.on('message', async (j) => { if (!j) process.exit(0); const out = []; for (let s = j.s0; s < j.s1; s++) out.push(j.kind === 'fight' ? await L.fight(LIST[j.i], j.who, s, { hp: 100, hpMax: 100, dr: 0, reso: 0.5 }, false) : await L.chapter(j.who, s)); parentPort.postMessage({ j, out }); });
+  parentPort.on('message', async (j) => { if (!j) process.exit(0); const out = []; for (let s = j.s0; s < j.s1; s++) out.push(j.kind === 'fight' ? await L.fight(LIST[j.i], j.who, s, { hp: HP, hpMax: HP, dr: 0, reso: 0.5 }, false) : await L.chapter(j.who, s)); parentPort.postMessage({ j, out }); });
 } else if (process.argv[1] && process.argv[1].endsWith('balance3d.mjs')) {
   const t0 = Date.now(), jobs = [], F = args.fights ? String(args.fights).split(',') : null, res = {};
   if (MODE !== 'chapter') LIST.forEach((S, i) => { if (!F || F.includes(S.id)) for (const who of PLAYERS) for (let s = 0; s < N; s += 25) jobs.push({ kind: 'fight', i, who, s0: s + 1, s1: Math.min(N, s + 25) + 1 }); });

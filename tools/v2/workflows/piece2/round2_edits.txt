@@ -1,10 +1,14 @@
-EDITS ASKED FOR IN ROUND 1 (collected by the main session from the three reports; check each place, it may already stand; do yours in your first 20 minutes and write DONE in your log)
+EDITS ASKED FOR IN ROUND 1 (collected by the main session from the reports and from VERIFY1; check each place: VERIFY1 has already put in e.hid, the nun's alpha, W.flags, the wave words in st.spawns and `banks`; do yours in your first 20 minutes and write DONE in your log)
 ENGINE
  - game/index.js `_chars`: after `const ac = L[i], e = ac.e, ...;` add `if (e.hid) continue;` (enemies of a later wave now show as faint standing bodies), and `clamp(e.alpha, 0.12, 1)` becomes `clamp(e.alpha, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1)`. Leave e.hid out of shadows, plates and the target button too.
  - game/area.js after the lists line: `W.flags = flags ? { ...flags } : {};` and `W.candlesHold = !!flags?.lantern_found;`. Without W.flags every wind blows and a hedge opened earlier stands shut again.
  - the api of the story (STORY's report, "ENGINE MUST"): caller(id), callLevel(n), playAs(id, done); host.cans.playAs / .armour; after every new Sim and flag change host.growth() and host.called(); lightClear / stilledClear again after a load; boss.phase {boss: 'elsebeth', phase: 'kneel'|'sent'}; tables only from host.STORY.
  - game/index.js about 456: the plain gradient is painted over every sky without a tint: `else {` -> `if (!im && !W.sky.dark) {`. It changes chapter 1's ossuary: look before and after; if chapter 1 looks worse, leave it and say so.
  - play events carry ONE plain object: hand on that object. The amber rim = sim.callTarget(), once a frame.
+ - THE FORGE OF 1697 (ev4_order): Kael stands INSIDE the big fire basin and is drawn as a blue ghost through it, on both screens (/tmp/claude-0/v3d/p2/verify1/wf1.jpg row 2). Give that talk a place for him in front of Hadwin with nothing before the camera (chapter 1's own talk with Hadwin the first shows how), and look at the same talk in chapter 1.
+ - `남은 적 3` at the gate counts only those who have come: count the waves still to come too, or show no number while waves are waiting.
+ - VERIFY1's repair in storyhost.js `_worldChanged` rebuilds the area at a quiet flag while PARTS_LIVE is false. When your parts are live this must fall silent: prove it with the seven candles (no rebuild, no hitch).
+ - Your step 7 (STAND and TEMPO rows) is CAST-A's now. In people.js you have the code, CAST-A only table rows.
 CONVENT-A
  - world/index.js, the st.spawns map: also hand on `well`, `left`, `after`, `behind`, `daze` (LANTERN's report has the line). The maid of court_well needs `well: [x, z]`.
  - THE CHAPEL'S CANDLES: LANTERN measured 35 s for seven candles 170 apart and 81 s at 230 apart; the aim is 60 s: about 200 apart, every candle within 340 of a stand. This replaces "about 170" in your brief.

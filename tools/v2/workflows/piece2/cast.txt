@@ -1,4 +1,5 @@
 YOUR LANE: CAST - Agnes, her sisters, the maid, the bride in both her ages and Camilla stand, walk and speak like people of this valley. The owner sees at once when a body stands or walks wrong. Time box 120 minutes. Log: logs/cast.md.
+ROUND 2's lane CAST-A has done the first half (steps 1 to 5 and the walk rows): read logs/cast_a.md and what VERIFY2 says about its bodies; what is not good there comes FIRST; then Agnes's seat of step 2, and steps 6, 7, 8.
 READ: sheet 5 whole, 6 (clips of her attacks), 7.3 (Sera is measured as a hero in round 4: her body table is SERA-KIT's), 9 (models, handProps, standIns), 10.4 (memory); docs/v2/piece2/gen_requests.json; CAST_R1_PEOPLE.md 3, 4, 7, 9; CAST_R1_ENEMIES.md 3, 4, 7, 10; ANIM_LIBRARY.md 5, 9, 11; the pictures of chapter 1's people; BRIDE's list of clips. No generation: what is missing you ask for in your report, and use the stand-in.
 THE WAY OF EACH MODEL: orient (front +Z) - pack (char3d_pack: triangles and picture as the request says, WebP) - castenemy_check - standins.js READY - in the game - body3d_check - a still at 80 pixels and one from near.
 IN THIS ORDER, each finished before the next begins
