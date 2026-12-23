@@ -63,7 +63,7 @@ export const FILMS2 = {
   // the gate opens from inside; warm light over the dead; she lifts her hand to see his face
   agnes_gate: (d) => { d.mark(612, 1890, 690, 1994); d.put('agnes', 690, 1996, 612, 1890); return [
     [2.8, [600, 176, 1560], [604, 160, 1610], [622, 92, 2060], [622, 96, 2060]],
-    [2.2, [424, 300, 1800], [430, 300, 1816], [424, 214, 2130], [426, 214, 2130]],
+    [2.2, [420, 262, 1910], [426, 262, 1924], [424, 196, 2130], [426, 196, 2130]],
     [2.8, [628, 104, 1868], [631, 102, 1878], [690, 88, 1996], [690, 90, 1996], { act: { agnes: 'lantern_talk' } }],
   ]; },
   // the deed: his hands set the lantern in, the summer rose lies beside it; her face as she lets go
