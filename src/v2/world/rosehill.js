@@ -110,7 +110,7 @@ export function rosehill(era = 'now', flags = {}) {
     actors: now ? [{ id: 'sera', model: 'sera', x: GX - 70, z: 1960, face: S, talk: 'sera.wall', pose: 'lantern', when: 'sera_convent' }]
       : [{ id: 'sister_watch', model: modelOf('nun'), x: 640, z: 990, face: S, talk: 'sister.watch', pose: 'lantern' }, ...[[372, 'l'], [476, 'r']].map(([x, k]) => ({ id: 'sister_wall_' + k, model: modelOf('nun'), x, z: GZ + 74, face: S, talk: null, pose: 'lantern', apart: true })), { id: 'agnes', model: modelOf('agnes'), x: GX + 74, z: 1998, face: S, talk: 'agnes.gate', pose: 'lantern', when: 'gate_held' }],
     enemies,
-    triggers: now ? [{ id: 'hill_enter', ...rect(200, 230, 440, 50), event: 'hill.enter', once: false }, { id: 'gorge_edge', ...rect(200, 880, 800, 50), event: 'gorge.edge', once: false }, { id: 'ring_near', ...rect(160, ZF, 920, 44), event: 'gorge.ring', once: false }]
+    triggers: now ? [{ id: 'hill_enter', ...rect(200, 230, 440, 50), event: 'hill.enter', once: false }, { id: 'hill_bend', ...rect(200, 390, 880, 40), event: 'hill.bend', wake: 'hill_bend', once: false }, { id: 'gorge_edge', ...rect(200, 880, 800, 50), event: 'gorge.edge', once: false }, { id: 'ring_near', ...rect(160, ZF, 920, 44), event: 'gorge.ring', once: false }]
       : [{ id: 'bridge_mid', ...rect(BX0, 1090, 170, 40), event: 'bridge.mid', once: false }, { id: 'gate_press', ...rect(160, 1600, 920, 50), event: 'gate.press', once: false }],
     interact: [
       { id: 'hill_bell', kind: 'bell', x: 930, z: 930, r: 70, label: '종 치기', event: 'bell.ring' },

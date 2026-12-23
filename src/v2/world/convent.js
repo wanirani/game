@@ -103,11 +103,12 @@ export function convent(era = 'now', flags = {}) {
   if (now) add('mid', deco('sidedoor', OX + 20, 0, DZM, { w: 140, h: 168, bare: true }));
 
   const en = (kind, group, list, o = {}) => list.map(([x, z, wave, q]) => ({ kind, x, z, group, wake: 'trigger', face: S, ...(wave ? { wave } : {}), ...o, ...q }));
+  // (VERIFY2: nobody stands frozen in sight before his hour: the bats of the well and the four at the chapel's west door are `wave: 1` - a stray blow used to wake those four on the first visit, and the goal then said 「거울 방 문 앞으로 간다」 in the dark chapel. The nun of the sick room has no caller: she wakes by sight)
   const enemies = now ? [
-    ...en('bat', 'court_well', [[840, 660], [900, 640], [960, 660], [870, 700], [940, 700]], { from: 'well' }), ...en('mirror_maid', 'court_well', [[900, 660, 1]], { well: [900, 690], from: 'well' }),
+    ...en('bat', 'court_well', [[840, 660, 1], [900, 640, 1], [960, 660, 1], [870, 700, 1], [940, 700, 1]], { from: 'well' }), ...en('mirror_maid', 'court_well', [[900, 660, 2]], { well: [900, 690], from: 'well' }),
     ...en('ghost_nun', 'cloister', [[1640, 900], [1840, 960], [2060, 900], [1700, 760, 2]], { yard: true }), ...en('skeleton_soldier', 'cloister', [[1540, 760], [2140, 760]], { yard: true }), ...en('skeleton_soldier', 'cloister', [[1540, 1190, 1], [1940, 1190, 1], [2030, 700, 2]], { yard: true, from: 'arches' }), ...en('skeleton_mage', 'cloister', [[2340, 1190, 1]], { yard: true, from: 'arches' }),
-    ...en('mirror_maid', 'corridor_maids', [[5000, 1190], [4700, 1100, 1], [5240, 1130, 1]], { from: 'mirror' }), ...en('ghost_nun', 'ward_ghost', [[3780, 1580]]),
-    ...en('ghost_nun', 'chapel_weep_1', [[6000, 1080], [6420, 1050], [6860, 1080]]), ...en('ghost_nun', 'chapel_weep_2', [[5860, 1070], [6620, 1050], [7160, 1090]]), ...en('skeleton_soldier', 'chapel_door', [[5570, 1160], [5560, 1080], [5640, 1140], [5650, 1070]], { from: 'west_door', face: E }),
+    ...en('mirror_maid', 'corridor_maids', [[5000, 1190], [4700, 1100, 1], [5240, 1130, 1]], { from: 'mirror' }), ...en('ghost_nun', 'ward_ghost', [[3780, 1580]], { wake: null }),
+    ...en('ghost_nun', 'chapel_weep_1', [[6000, 1080], [6420, 1050], [6860, 1080]]), ...en('ghost_nun', 'chapel_weep_2', [[5860, 1070], [6620, 1050], [7160, 1090]]), ...en('skeleton_soldier', 'chapel_door', [[5570, 1160, 1], [5560, 1080, 1], [5640, 1140, 1], [5650, 1070, 1]], { from: 'west_door', face: E }),
     ...en('gravekeeper_armor', 'door_guard', [[9800, 1060]], { face: W }), ...(F.elsebeth_sent ? [] : en('elsebeth', 'bride', [[10680, 1180]])),
   ] : [
     ...en('plague_corpse', 'ward_dead', [[3700, 1600], [3860, 1590, 1], [3560, 1580, 2], [3980, 1580, 3]]), ...en('bat', 'chapel_bats_n', [[5880, 1150], [5840, 1190], [6020, 1150], [6060, 1190]], { from: 'window_n' }), ...en('bat', 'chapel_bats_s', [[6880, 1150], [6840, 1190], [7020, 1150], [7060, 1190]], { from: 'window_s' }),
