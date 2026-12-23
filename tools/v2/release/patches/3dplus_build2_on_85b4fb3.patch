@@ -1,0 +1,485 @@
+diff --git a/src/v2/env/kit.js b/src/v2/env/kit.js
+index e234f89..b3d0cce 100644
+--- a/src/v2/env/kit.js
++++ b/src/v2/env/kit.js
+@@ -342,7 +342,10 @@ export function railing(G, F, u0, u1, y, h, w = 0, o = {}) {
+   const step = o.step ?? 14;   // 창살은 굵게·성기게 (가는 창살은 안티에일리어싱 없는 화면에서 톱니로 보였다)
+   for (let u = u0 + step; u < u1 - 2; u += step) {
+     F.box(G, 'metal', u - 1.7, u + 1.7, y + 5, y + h, w - 1.4, w + 1.4, { ...M, faces: 'FLR' });
+-    G.tri('metal', F.pt(u - 3.2, y + h, w), F.pt(u + 3.2, y + h, w), F.pt(u, y + h + 9, w), F.n, M);
++    if (G.round) {   // VERIFY3: a spearhead with three faces that sits on its bar (one flat triangle stood behind the open top of the bar: seen from above or near, every point floated)
++      const a = F.pt(u - 3.2, y + h - 1.5, w + 2.4), b = F.pt(u + 3.2, y + h - 1.5, w + 2.4), c = F.pt(u + 3.2, y + h - 1.5, w - 2.4), d = F.pt(u - 3.2, y + h - 1.5, w - 2.4), t = F.pt(u, y + h + 10, w), s = 0.94, q = 0.34;
++      G.tri('metal', a, b, t, [F.n[0] * s, q, F.n[2] * s], M); G.tri('metal', b, c, t, [F.ux * s, q, F.uz * s], { ...M, keep: true, k: M.k * 0.86 }); G.tri('metal', d, a, t, [-F.ux * s, q, -F.uz * s], { ...M, keep: true, k: M.k * 0.86 });
++    } else G.tri('metal', F.pt(u - 3.2, y + h, w), F.pt(u + 3.2, y + h, w), F.pt(u, y + h + 9, w), F.n, M);
+   }
+ }
+ /** 나무 울타리: 기둥 + 가로 널 두 줄 + 뾰족 말뚝 */
+diff --git a/src/v2/env/props2.js b/src/v2/env/props2.js
+index 79d559d..9a4910a 100644
+--- a/src/v2/env/props2.js
++++ b/src/v2/env/props2.js
+@@ -184,7 +184,7 @@ Object.assign(PROPS, {
+       G.box('stone', px - 22, y, z - 22, px + 22, y + 24, z + 22, { faces: 'FLRT', top: 'trimstone' });
+       G.box('ashlar', px - 18, y + 24, z - 18, px + 18, y + h, z + 18, { faces: 'FLR', cell: 50 });
+       G.box('trimstone', px - 23, y + h, z - 23, px + 23, y + h + 10, z + 23, { faces: 'FLRT', vary: 0.1 });
+-      G.lathe('trimstone', px, z, [[6, y + h + 10], [11, y + h + 20], [12, y + h + 30], [6, y + h + 38], [8.5, y + h + 43], [0, y + h + 47]], 8, { vary: 0.2 });
++      G.lathe('trimstone', px, z, [[5.4, 0], [8, 1.4], [8, 3.4], [4.8, 5.6], [7.6, 9], [10.8, 14.5], [12.3, 20], [12, 25], [9.8, 30], [6.6, 33.6], [5.4, 36], [7.8, 37.8], [8.6, 39.6], [7, 41.6], [3.4, 44.4], [0, 47]].map(([r, q]) => [r, y + h + 10 + q]), 16, { vary: 0.03 });   // VERIFY3: a turned urn (it was six rings with a tone of its own on every facet: a crystal, large in the picture when he stands behind the gate)
+     }
+     const arc = (i, lift) => { const t = i / 10, u = -1 + 2 * t; return [x + u * gap / 2, y + h - 34 + lift + 44 * (1 - Math.abs(u) ** 1.7), z]; }, I = { tint: IRON, vary: 0, keep: true };
+     for (let i = 0; i < 10; i++) { G.tube('metal', arc(i, 0), arc(i + 1, 0), 3, 3, 4, I); G.tube('metal', arc(i, -16), arc(i + 1, -16), 2.4, 2.4, 4, I); if (i % 2 === 1) G.tube('metal', arc(i, -16), arc(i, 0), 2, 2, 4, I); }
+@@ -201,8 +201,8 @@ Object.assign(PROPS, {
+     G.box('timber', x - 5 * s, y + 14 * s, z - 5 * s, x + 5 * s, y + h * 0.93, z + 5 * s, { faces: 'FLRT', vary: 0.2 });
+     G.box('metal', x - 6 * s, y + h * 0.5, z - 6 * s, x + 6 * s, y + h * 0.53, z + 6 * s, { faces: 'FLR', vary: 0, k: 0.8 });
+     const I = { vary: 0, k: 0.75, keep: true };
+-    G.tube('metal', [x, y + h * 0.88, z], [ax, y + h * 0.9, z], 2.4 * s, 2.4 * s, 4, I); G.tube('metal', [x, y + h * 0.74, z], [x + (ax - x) * 0.7, y + h * 0.89, z], 2 * s, 2 * s, 4, I);
+-    G.tube('metal', [ax, y + h * 0.9, z], [ax, ly + lh + 8 * s, z], 1.6 * s, 1.6 * s, 4, I);
++    { const e = ax + Math.sign(ax - x) * 6 * s; G.box('timber', Math.min(x, e), y + h * 0.872, z - 3.4 * s, Math.max(x, e), y + h * 0.915, z + 3.4 * s, { faces: 'FLRTB', vary: 0.12, k: 1.15 }); } G.tube('timber', [x, y + h * 0.72, z], [x + (ax - x) * 0.7, y + h * 0.88, z], 2.6 * s, 2.6 * s, 6, { vary: 0.1, keep: true, k: 1.1 });   // VERIFY3: the arm is of the post's own wood and as thick as one (two black wires on a dark street: the lamps of 1697 seemed to float beside their posts)
++    G.tube('metal', [ax, y + h * 0.88, z], [ax, ly + lh + 8 * s, z], 1.9 * s, 1.9 * s, 5, { ...I, k: 1.2 });
+     const w = 8 * s;
+     G.box('white', ax - w, ly, z - w, ax + w, ly + lh, z + w, lit ? { faces: 'FLR', emis: 1.5, tint: c, fog: 0.5 } : { faces: 'FLR', tint: [0.2, 0.22, 0.26], vary: 0 });
+     for (const dx of [-1, 1]) G.box('metal', ax + dx * w - 1.3, ly - 2, z - w - 1.3, ax + dx * w + 1.3, ly + lh + 1, z - w + 1.3, { faces: 'FLR', vary: 0, k: 0.7 });
+diff --git a/src/v2/env/props3.js b/src/v2/env/props3.js
+index 528a24b..7aa6a23 100644
+--- a/src/v2/env/props3.js
++++ b/src/v2/env/props3.js
+@@ -57,7 +57,7 @@ Object.assign(PROPS, {
+     const h = o.h ?? 176, s = h / 176, st = o.state ?? 'empty', old = st === 'rusty' || o.old, T = { vary: 0.25, tint: old ? [0.62, 0.6, 0.62] : [0.95, 0.86, 0.8] }, I = { tint: old ? RUST : IRON, vary: 0.1, keep: true };
+     G.box('stone', x - 20 * s, y, z - 18 * s, x + 20 * s, y + 12 * s, z + 18 * s, { faces: 'FLRT', top: 'trimstone' });
+     G.box('stone', x - 14 * s, y + 12 * s, z - 13 * s, x + 14 * s, y + 26 * s, z + 13 * s, { faces: 'FLRT', top: 'trimstone' });
+-    G.box('timber', x - 8 * s, y + 26 * s, z - 8 * s, x + 8 * s, y + h, z + 8 * s, { faces: 'FLRT', ...T });
++    for (let i = 0, y0 = y + 26 * s, q = (y + h - y0) / 6; i < 6; i++) G.box('timber', x - 8 * s, y0 + q * i, z - 8 * s, x + 8 * s, y0 + q * (i + 1), z + 8 * s, { faces: 'FLR', ...T, vary: 0 });   // VERIFY3: in six lengths: the lamps are baked on the corners, and one long board beside a bright bell was cut by a bright and a black triangle
+     G.box('timber', x - 12 * s, y + h, z - 12 * s, x + 12 * s, y + h + 7 * s, z + 12 * s, { faces: 'FLRT', ...T });                    // cap
+     const ax = x + 46 * s, ay = y + h - 22 * s;
+     G.box('timber', x - 16 * s, ay, z - 6 * s, ax + 6 * s, ay + 12 * s, z + 6 * s, { faces: 'FLRT', ...T });                                // arm
+@@ -171,6 +171,15 @@ Object.assign(PROPS, {
+   },
+   chandelier(G, x, y, z, o = {}) {
+     const h = o.h ?? 90, s = h / 90, R = 44 * s, lit = o.lit !== false, I = { tint: IRON, vary: 0.1, keep: true };
++    if (G.round) {   // VERIFY3: a forged ring of iron with pans, four thin chains and a crossbar. The queen's film passes right beside it: ten corners and the brass flecks of the shared metal picture looked like a warning tape there
++      const J = { tint: [0.17, 0.16, 0.18], vary: 0.04, keep: true, sq: 0.7 }, F = { ...J, sq: undefined }, P = (a, k, h2) => [x + Math.cos(a) * R * k, y + h2 * s, z + Math.sin(a) * R * k * 0.7];
++      G.lathe('white', x, z, [[R - 1.6 * s, y + 1 * s], [R + 1.4 * s, y + 0.4 * s], [R + 2.6 * s, y + 1.8 * s], [R + 1.4 * s, y + 3.2 * s], [R + 1.4 * s, y + 8.4 * s], [R + 2.6 * s, y + 9.8 * s], [R + 1.4 * s, y + 11.2 * s], [R - 1.6 * s, y + 10.6 * s], [R - 1.6 * s, y + 1 * s]], 30, J);
++      for (let i = 0; i < 2; i++) { const a = i * Math.PI / 2 + 0.6; G.tube('white', P(a, 1, 5), P(a + Math.PI, 1, 5), 1.5 * s, 1.5 * s, 6, F); }
++      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6, n = 9; for (let j = 0; j < n; j++) { const q0 = P(a, 1 - j / n, 10 + (h / s - 10) * j / n), q1 = P(a, 1 - (j + 0.86) / n, 10 + (h / s - 10) * (j + 0.86) / n); G.tube('white', q0, q1, (j % 2 ? 0.8 : 1.7) * s, (j % 2 ? 0.8 : 1.7) * s, 5, F); } }
++      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = P(a, 1, 0); G.lathe('white', q[0], q[2], [[1.4 * s, y + 9.4 * s], [5.4 * s, y + 11 * s], [6 * s, y + 12.6 * s], [5 * s, y + 12.2 * s]], 10, { ...F, cap: true }); candle(G, q[0], y + 12 * s, q[2], (lit ? 10 + 6 * hash(i, x) : 3 + 6 * hash(i, x)) * s, 3.2 * s, lit); }
++      if (lit) fx(G).glows.push({ x, y: y + 26 * s, z: z - R, r: 80 * s, c: [1, 0.74, 0.38], flicker: true });
++      return;
++    }
+     G.lathe('metal', x, z, [[R, y], [R + 3 * s, y + 3 * s], [R + 3 * s, y + 9 * s], [R, y + 12 * s]], 10, { ...I, sq: 0.7 });
+     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6; G.tube('metal', [x + Math.cos(a) * R, y + 10 * s, z + Math.sin(a) * R * 0.7], [x, y + h, z], 2 * s, 2 * s, 4, I); }
+     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; if (Math.sin(a) > 0.5) continue; candle(G, x + Math.cos(a) * R, y + 12 * s, z + Math.sin(a) * R * 0.7, (10 + 6 * hash(i, x)) * s, 3.2 * s, lit); }
+diff --git a/src/v2/env/props6.js b/src/v2/env/props6.js
+index 7ac33e0..de8230c 100644
+--- a/src/v2/env/props6.js
++++ b/src/v2/env/props6.js
+@@ -61,6 +61,30 @@ Object.assign(PROPS, {
+   },
+ });
+ 
++// VERIFY3 (12-23): the hunters' table before the little tavern in 1697 - "three bowls of soup on the table, and one empty chair" is said there, and there was no table. x, z = the middle of the
++// table (76 x 32, 45 high; the area gives it a solid box of that size); behind it a bench, at its near side the empty chair (drawn only, turned a little from the table).
++Object.assign(PROPS, {
++  huntertable(G, x, y, z) {
++    const W = { tint: [1.02, 0.84, 0.7], vary: 0.14 }, D = { tint: [0.86, 0.7, 0.58], vary: 0.1 }, box = (x0, y0, z0, x1, y1, z1, o) => G.box('wood', x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, { faces: 'FLRT', ...o });
++    for (let i = 0; i < 4; i++) box(-38 + (i % 2), 41.6, -16 + i * 8, 38 - (i * 5) % 3, 45, -8.6 + i * 8, W);                               // the top: four boards
++    for (const s of [-1, 1]) { box(s * 28 - 2.4, 3, -12, s * 28 + 2.4, 41.6, -7.6, D); box(s * 28 - 2.4, 3, 7.6, s * 28 + 2.4, 41.6, 12, D); box(s * 28 - 3.4, 0, -14.5, s * 28 + 3.4, 3.6, 14.5, D); box(s * 28 - 2.9, 37.6, -14, s * 28 + 2.9, 41.6, 14, D); }
++    box(-27, 15, -1.8, 27, 19, 1.8, D);                                                                                                  // the stretcher
++    box(-36, 22, 19, 36, 25.4, 28, D); for (const s of [-1, 1]) box(s * 28 - 2, 0, 20, s * 28 + 2, 22, 27, D);                              // the bench at the wall
++    // three bowls of soup, spoons, a loaf that was cut, a candle in its dish
++    for (const [bx, bz] of [[-25, 4], [1, 7], [25, 2]]) { const cx = x + bx, cz = z + bz, h = y + 45; G.lathe('white', cx, cz, [[2.6, h], [3.2, h + 0.9], [5, h + 2.4], [6.2, h + 4.7], [6.3, h + 5.3], [5.5, h + 5.2]], 14, { tint: [0.56, 0.37, 0.26], vary: 0, cap: 'white', capTint: [0.5, 0.25, 0.1] }); }
++    G.lathe('white', x + 12, z - 7, [[4.4, y + 45], [5.8, y + 46], [6.2, y + 47.4], [5.8, y + 48.9], [4.6, y + 50.2], [2.6, y + 51.1], [0, y + 51.4]], 16, { sq: 0.72, tint: [0.62, 0.38, 0.2], vary: 0 });
++    G.lathe('metal', x - 11, z - 3, [[4.4, y + 45], [4.8, y + 46.2], [1.8, y + 46.4]], 12, { tint: [0.8, 0.66, 0.44], vary: 0 }); G.lathe('white', x - 11, z - 3, [[1.7, y + 46.2], [1.6, y + 54]], 8, { tint: [0.9, 0.82, 0.62], vary: 0, cap: true });
++    G.lathe('white', x - 11, z - 3, [[0.3, y + 54.4], [1.05, y + 55.8], [0.75, y + 57.6], [0, y + 60]], 8, { tint: [1, 0.76, 0.36], emis: 1.5, fog: 0.4, vary: 0 });   // its small flame, and the light it gives
++    fx(G).glows.push({ x: x - 11, y: y + 58, z: z - 9, r: 30, c: [1, 0.72, 0.36], flicker: true });
++    // the empty chair: its back to the street
++    const cx = 20, cz = -31, q = 0.2, c = Math.cos(q), s = Math.sin(q), P = (u, v, h) => [x + cx + c * u - s * v, y + h, z + cz + s * u + c * v], F = (a, b, e, f, n, o) => G.quad4('wood', a, b, e, f, n, { ...D, keep: true, ...o });
++    F(P(-9, -9, 26), P(9, -9, 26), P(9, 9, 26), P(-9, 9, 26), [0, 1, 0], { k: 1.1 }); F(P(-9, -9, 23.6), P(9, -9, 23.6), P(9, -9, 26), P(-9, -9, 26), [s, 0, -c]); F(P(9, -9, 23.6), P(9, 9, 23.6), P(9, 9, 26), P(9, -9, 26), [c, 0, s]); F(P(-9, 9, 23.6), P(-9, -9, 23.6), P(-9, -9, 26), P(-9, 9, 26), [-c, 0, -s]);
++    for (const [u, v, h] of [[-8, -8, 58], [8, -8, 58], [-8, 8, 24], [8, 8, 24]]) { const e = 1.3; F(P(u - e, v - e, 0), P(u + e, v - e, 0), P(u + e, v - e, h), P(u - e, v - e, h), [s, 0, -c]); F(P(u + e, v - e, 0), P(u + e, v + e, 0), P(u + e, v + e, h), P(u + e, v - e, h), [c, 0, s]); F(P(u - e, v + e, 0), P(u - e, v - e, 0), P(u - e, v - e, h), P(u - e, v + e, h), [-c, 0, -s]); F(P(u + e, v + e, 0), P(u - e, v + e, 0), P(u - e, v + e, h), P(u + e, v + e, h), [-s, 0, c]); }
++    for (const [h0, h1] of [[34, 38], [43, 47], [52, 57]]) { F(P(-8, -8.6, h0), P(8, -8.6, h0), P(8, -8.6, h1), P(-8, -8.6, h1), [s, 0, -c], { k: 1.06 }); F(P(8, -7, h0), P(-8, -7, h0), P(-8, -7, h1), P(8, -7, h1), [-s, 0, c], { k: 0.8 }); }
++    shadow(G, x, y, z, 46, 22, 0.55); shadow(G, x + cx, y, z + cz, 13, 11, 0.4);
++  },
++});
++
+ // ───────── things with a footprint (generated models in the prop pack: ENV_KIT 25.2) ─────────
+ // The same model stands in both nights. A part with `old: true` is the thing a hundred years on: darker and greener, leaning or lying (`tip`, `tipX`, `sink` of
+ // bakedProp - the part may give its own), weeds grown through it. In 1697 it is the part itself (upright, in use); the area sets a lantern beside it.
+diff --git a/src/v2/fx/engine.js b/src/v2/fx/engine.js
+index 5763d11..3da0778 100644
+--- a/src/v2/fx/engine.js
++++ b/src/v2/fx/engine.js
+@@ -612,14 +612,18 @@ void main() {
+   else if (uMode == 1) { float s = mix(1.8, 1.0, smoothstep(0.0, 0.14, k)) * (1.0 - smoothstep(0.55, 1.0, k) * 0.9); p.xz *= s; p.y *= smoothstep(0.0, 0.07, k); }
+   else if (uMode == 4) { float ph = aUV.x; float g = smoothstep(ph * 0.3, ph * 0.3 + 0.14, k * 1.25); g += sin(g * 3.14159) * 0.2; p *= vec3(mix(0.45, 1.0, g), g, mix(0.45, 1.0, g)); }
+   else if (uMode == 6) { float a = sin(uPar.y * uPar.w) * 0.42 * (1.0 - k * 0.6); float c = cos(a), s = sin(a); p.y -= 1.0; p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); p.y += 1.0; }
+-  vec4 w = uM * vec4(p, 1.0); vW = w.xyz; vN = mat3(uM) * aN; vUV = aUV; gl_Position = uVP * w;
++  vec4 w = uM * vec4(p, 1.0); vW = w.xyz; vN = uMode == 1 ? aN : mat3(uM) * aN; vUV = aUV; gl_Position = uVP * w;
+ }`;
+ const M_FS = `#version 300 es
+ precision highp float;
+ in vec3 vN; in vec3 vW; in vec2 vUV;
+-uniform vec4 uCA; uniform vec4 uCB; uniform vec4 uPar; uniform highp int uMode; uniform vec3 uEye; uniform sampler2D uNoise; uniform vec3 uTAG; out vec4 o;
++uniform vec4 uCA; uniform vec4 uCB; uniform vec4 uPar; uniform highp int uMode; uniform mat4 uM; uniform vec3 uEye; uniform sampler2D uNoise; uniform vec3 uTAG; out vec4 o;
+ void main() {
+   float k = uPar.x, tm = uTAG.x; vec3 n = normalize(vN); vec3 v = normalize(uEye - vW); float nv = abs(dot(n, v));
++  if (uMode == 1) {   // VERIFY3: a beam fades towards its two edges as a ROUND one does, also when it is flattened (the tear of the queen, 11 x 34, ended in two ruled lines): the eye is taken into the tube's own space
++    vec3 q = uEye - vW, ax = uM[1].xyz; float l = dot(v, ax) / max(length(ax), 1e-4); vec2 h = vec2(dot(q, uM[0].xyz) / max(dot(uM[0].xyz, uM[0].xyz), 1e-6), dot(q, uM[2].xyz) / max(dot(uM[2].xyz, uM[2].xyz), 1e-6));
++    nv = abs(dot(n.xz, h)) / max(length(h), 1e-6) * sqrt(max(0.0, 1.0 - l * l));
++  }
+   vec3 rgb; float a; float env = smoothstep(0.0, 0.08, k) * (1.0 - smoothstep(0.6, 1.0, k));
+   if (uMode == 0) {
+     float u = vUV.x, w = vUV.y, head = k * 1.9;
+diff --git a/src/v2/fx/worldrings.js b/src/v2/fx/worldrings.js
+index 072d443..9ff7bd6 100644
+--- a/src/v2/fx/worldrings.js
++++ b/src/v2/fx/worldrings.js
+@@ -59,7 +59,7 @@ void main() {
+   vec3 Px = dFdx(P), Py = dFdy(P);
+   vec3 Nn = cross(Px, Py); float flat_ = smoothstep(0.25, 0.8, abs(Nn.y) / max(length(Nn), 1e-6));   // LOOK2: 1 on a floor, 0 on a wall: up a wall the ring is a soft wash of light, not a thin neon outline
+   float land = z > 0.99999 ? 0.0 : 1.0;                       // the sky has no place in the world
+-  float tw = step(0.86, h21(floor(P.xz / 7.0) + floor(P.y / 7.0) * 3.1 + floor(uT * 24.0)));
++  vec3 tq = P / 5.0; float tw = step(0.8, h21(floor(tq.xz) + floor(tq.y) * 3.1 + floor(uT * 24.0))) * (1.0 - smoothstep(0.12, 0.42, length(fract(tq) - 0.5)));   // VERIFY3: round sparks (they were whole cells of 7: blue squares on a wall when a film stands near)
+   vec3 add = vec3(0.0), fill = vec3(0.0);
+   for (int i = 0; i < ${MAX_RINGS}; i++) {
+     if (i >= uN) break;
+diff --git a/src/v2/game/films.js b/src/v2/game/films.js
+index 2572c1c..749f1bf 100644
+--- a/src/v2/game/films.js
++++ b/src/v2/game/films.js
+@@ -24,7 +24,7 @@ export const FILMS = {
+   moon_bell: () => [
+     [2.9, [-190, 330, -430], [-50, 266, -336], [500, 92, 350], [560, 96, 340]],
+     [2.3, [236, 44, 34], [318, 54, 46], [900, 92, 330], [930, 96, 320]],
+-    [3.8, [210, 176, -1330], [330, 206, -1090], [240, 420, 200], [330, 486, 200]],
++    [3.8, [210, 176, -1330], [330, 206, -1090], [240, 330, 200], [330, 330, 200]],
+   ],
+   // the first bell he hears: the bell itself, then where it stands over the square
+   'moon_bell:4': () => [
+@@ -94,6 +94,11 @@ export const FILMS = {
+     [2.4, [980, 280, -480], [1140, 318, -540], [2090, 146, 400], [2130, 190, 400]],
+     [2.6, [3330, 380, -260], [3200, 520, -470], [3990, 150, 1300], [3990, 420, 1500]],
+   ],
++  // the hunters' table before the little tavern: the lit window, then the three bowls and the empty chair (the narrator's line lies over this one)
++  table: () => [
++    [1.4, [1790, 150, -40], [1812, 142, 0], [1880, 70, 280], [1884, 66, 280]],
++    [2.8, [1852, 116, 100], [1872, 106, 126], [1935, 44, 250], [1937, 44, 248]],
++  ],
+   // the inn, and its lit window
+   'inn_window:3.6': () => [
+     [1.6, [1540, 170, -190], [1576, 154, -136], [1720, 116, 300], [1716, 112, 300]],
+diff --git a/src/v2/game/index.js b/src/v2/game/index.js
+index 4eafd0e..1cfd364 100644
+--- a/src/v2/game/index.js
++++ b/src/v2/game/index.js
+@@ -189,7 +189,7 @@ export default class V2Game extends Scene {
+     const ui = this.hudKind === 'ui';
+     if (!this.hud.openPause) { this._leave(); return; }
+     const extra = [{ icon: 'next', label: ui ? '옛 단추로 바꾸기' : '새 단추로 바꾸기', onPick: () => this.setUi(!ui) }];
+-    if (this.host) extra.push({ icon: 'next', label: '처음부터 다시', onPick: () => this._askRestart() });   // STORY HOOK
++    if (this.host) extra.push({ draw: 'again', label: '처음부터 다시', onPick: () => this._askRestart() });   // STORY HOOK
+     import('../title/index.js').catch(() => null);   // TITLE: the settings page, ready when its row is pressed
+     this.hud.openPause({ onLeave: () => this._leave(), extra, onSettings: () => this._settings() });
+   }
+@@ -1195,7 +1195,7 @@ export default class V2Game extends Scene {
+     // what the cut-glass HUD shows (docs/v2/UI_API.md 1): candles from health, enemies of the fight at hand, which pad buttons work
+     { const hp = sim.hero.hp > 0 ? sim.hero.hp : 0, c = s.candles; c.lit = hp / (s.heroHpMax || 1) * c.max; }
+     s.left = this.area.test ? 0 : awake;
+-    { const H = this.host; if (H !== null) { s.objective = H.objective; s.cut = H.locks(); s.story = H.st.busy; if (H.pillOn && !s.cut && !this.hud.modal && s.prompts === this.people.none) s.prompts = H.pills; } }   // STORY HOOK: the objective under the section name, the tutorial pill; state.cut = a camera cut or a lockInput step holds the hero (no pill here, no pad in the HUD)
++    { const H = this.host; if (H !== null) { s.objective = H.objective; s.cut = H.locks() || !!this.ch?.tear; s.story = H.st.busy; if (H.pillOn && !s.cut && !this.hud.modal && s.prompts === this.people.none) s.prompts = H.pills; } }   // STORY HOOK: the objective under the section name, the tutorial pill; state.cut = a camera cut or a lockInput step holds the hero (no pill here, no pad in the HUD)
+     { const bs = sim.bossState ? sim.bossState() : null, B = this._bossS;   // the boss bar: name, health, stagger and act straight from the rules (PLAY_API 7)
+       if (bs) { B.id = bs.id; B.name = bs.name; B.hp = bs.hp; B.hpMax = bs.hpMax; B.stagger = bs.stagger; B.phase = bs.phase; B.kneel = bs.kneel; B.fled = bs.fled; B.staggered = bs.staggered;
+         B.sub = bs.kneel ? '종을 길게 울려라' : bs.fled ? (this.area.era === 'past' ? '오늘 밤으로 쫓겨났다' : '그 밤으로 달아났다') : bs.staggered ? '비틀거린다' : bs.sub || (bs.phase === 2 ? '둘째 막' : ''); s.boss = B; }
+diff --git a/src/v2/game/stagecam.js b/src/v2/game/stagecam.js
+index 24b252a..69e15f8 100644
+--- a/src/v2/game/stagecam.js
++++ b/src/v2/game/stagecam.js
+@@ -8,7 +8,7 @@
+ //   - the films (FILMS): the great moments as a few moving pictures each, over the `camera` steps of the story; one touch ends one
+ //   - at the end the picture goes back to the play camera in half a second
+ // The scene calls: tick (storyhost.js tick), take / give (index.js _camera), light (a body's light), hud (index.js render). Nothing is allocated per frame.
+-import { groundAt } from '../b/world.js';
++import { groundAt, sectionAt } from '../b/world.js';
+ import { shake as shakeSetting } from '../title/settings.js';
+ import { input } from '../../core/input.js';
+ import { FILMS } from './films.js';
+@@ -97,10 +97,11 @@ export class StageCam {
+       const e = E[i], d = Math.hypot(e.x - h.x, e.z - h.z);
+       if (d < 210 && !e.dead && e.active) return;   // one is at his throat already: no time for a look
+       if (d >= bd || e.dead || e.def?.boss || e.buried || !e._a3 || !(e.alpha > 0.5) || M.has(e.kind)) continue;
+-      const dx = e.x - c.px, dy = e.y + 60 - c.py, dz = e.z - c.pz, w = dx * c.fx + dy * c.fy + dz * c.fz; if (w < 200) continue; const sx = (dx * c.fz - dz * c.fx) / l * F / w; if (Math.abs(sx) > g.viewW * 0.4) continue;
++      const dx = e.x - c.px, dy = e.y + 60 - c.py, dz = e.z - c.pz, w = dx * c.fx + dy * c.fy + dz * c.fz; if (w < 200) continue; const sx = (dx * c.fz - dz * c.fx) / l * F / w; if (Math.abs(sx) > g.viewW * 0.4 || Math.abs((dy * l - (dx * c.fx + dz * c.fz) * c.fy / l) * F / w) > g.viewH * 0.42) continue;   // (above or below the picture: not seen yet - the bats under the tower's roof)
+       best = e; bd = d;
+     }
+-    if (!best) return; M.add(best.kind); this._keep(); const L = this.LN; L.e = best; L.h = best._a3.height; L.t = 0; L.hp = h.hp; L.on = true; const T = this.host.STORY.TEXT?.boss?.[best.kind]; this.name(T?.name ?? best.def.name, T?.sub ?? '', LEAN + 0.5, true);
++    if (!best || sc.hud.stats?.().bannerShown) return;   // (the name of the place is read first)
++    M.add(best.kind); this._keep(); const L = this.LN; L.e = best; L.h = best._a3.height; L.t = 0; L.hp = h.hp; L.on = true; const T = this.host.STORY.TEXT?.boss?.[best.kind]; this.name(T?.name ?? best.def.name, T?.sub ?? '', LEAN + 0.5, true);
+     if (this.log.length < 3000) this.log.push([sc.area?.id ?? '', 'sight', 0, best.kind, best.def.name, Math.round(bd) + ' px']);
+   }
+   _leanTick(dt, talk) {
+@@ -114,11 +115,10 @@ export class StageCam {
+   }
+   /** she tears through the hall's bell into the other night (chapter.js _tear, 0.9 s and the slowed clock): two pictures of it; the story's own film goes on from there */
+   _tear(T) {
+-    this.tore = T.e; if (this.mode === 'talk') return; const q = T.e, bx = T.x1, bz = T.z1, h = this.sc.sim.hero;
++    this.tore = T.e; if (this.mode === 'talk') return; const q = T.e, bx = T.x1, bz = T.z1, sec = sectionAt(this.sc.W, bx, bz), ex = (x) => sec ? Math.max(sec.x0 + 90, Math.min(sec.x1 - 90, x)) : x;   // VERIFY3: the eye stays inside the hall (she was struck beside the west wall: half the picture was the end of a pillar and the black behind it)
+     this.play('tear', () => [
+-      [0.46, [q.x - 40, 120, q.z - 330], [q.x - 24, 116, q.z - 290], [q.x, 120, q.z], [q.x + (bx - q.x) * 0.25, 116, q.z + (bz - q.z) * 0.25]],
+-      [0.7, [bx - 330, 150, bz - 330], [bx - 300, 138, bz - 292], [bx - 30, 84, bz], [bx - 10, 92, bz]]]);
+-    void h;
++      [0.46, [ex(q.x - 40), 120, q.z - 330], [ex(q.x - 24), 116, q.z - 290], [q.x, 120, q.z], [q.x + (bx - q.x) * 0.25, 116, q.z + (bz - q.z) * 0.25]],
++      [0.7, [ex(bx - 330), 150, bz - 330], [ex(bx - 300), 138, bz - 292], [bx - 30, 84, bz], [bx - 10, 92, bz]]]);
+   }
+   // ───────── films (films.js) ─────────
+   /** a `camera` step of the story begins (storyhost.js api.camera) -> how long its film runs, 0 = it has none (the old rig has the picture) */
+@@ -487,8 +487,8 @@ export class StageCam {
+     const n = this.N1; if (n.k < n.len) this._name(c, s, n);
+     if (own && bh > 0) { c.globalCompositeOperation = 'destination-over'; bars(); c.globalCompositeOperation = 'source-over'; }
+   }
+-  _name(c, s, n) {   // the name of the queen, of a kind of enemy he sees for the first time: low on the left, a thin line under it
+-    const Vw = s.viewW, Vh = s.viewH, a = Math.min(1, n.k / 0.28, (n.len - n.k) / 0.3), z = Math.round(Vh * (n.s ? 0.058 : 0.043)), x = Math.round(n.mid ? Vw * 0.5 : Vw * 0.075 + (s.safe?.l ?? 0)), y = Math.round(Vh * (n.mid ? 0.74 : 0.8)); if (a <= 0) return;
++  _name(c, s, n) {   // the name of the queen: low on the left, a thin line under it; of a kind of enemy he sees for the first time: in the free upper middle (VERIFY3: at 0.74 it lay over the hero's boots)
++    const Vw = s.viewW, Vh = s.viewH, a = Math.min(1, n.k / 0.28, (n.len - n.k) / 0.3), z = Math.round(Vh * (n.s ? 0.058 : 0.043)), x = Math.round(n.mid ? Vw * 0.5 : Vw * 0.075 + (s.safe?.l ?? 0)), y = Math.round(Vh * (n.mid ? 0.25 : 0.8)); if (a <= 0) return;
+     c.save(); c.globalAlpha = a; c.textAlign = n.mid ? 'center' : 'left'; c.textBaseline = 'alphabetic'; c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 10;
+     c.font = `800 ${z}px ${FONTS.title}`; c.fillStyle = '#f3e9d2'; c.fillText(n.t, x, y); const w = c.measureText(n.t).width;
+     const x0 = n.mid ? x - w / 2 - z : x; c.shadowBlur = 0; const g = c.createLinearGradient(x0, 0, x0 + w + z * 2, 0); g.addColorStop(0, n.mid ? 'rgba(214,184,120,0)' : 'rgba(214,184,120,0.95)'); g.addColorStop(0.5, 'rgba(214,184,120,0.9)'); g.addColorStop(1, 'rgba(214,184,120,0)'); c.fillStyle = g; c.fillRect(x0, y + z * 0.28, (w + z * 2) * ease(n.k / 0.5), 1.6);
+diff --git a/src/v2/game/storyhost.js b/src/v2/game/storyhost.js
+index 7d1291c..1eea29c 100644
+--- a/src/v2/game/storyhost.js
++++ b/src/v2/game/storyhost.js
+@@ -38,6 +38,7 @@ export function readSave() { return readSlot(activeSlot()); }
+ export function writeSave(o) { return writeSlot(activeSlot(), o); }
+ export function clearSave() { clearSlot(activeSlot()); }
+ 
++const LONG = { guard: 1, coil: 1, cross: 1, chase: 1, knell: 1 };   // VERIFY3: these are taught as 'keep it pressed': a short press (a roll, a blow, the echo) is not yet the thing the lesson speaks of
+ export class StoryHost {
+   /** sc = the scene, mod = src/v2/data/index.js, info = { AREA_FLAGS } of the world module (may be null) */
+   constructor(sc, mod, info) {
+@@ -176,7 +177,7 @@ export class StoryHost {
+   }
+   _lessonTick() {
+     const sc = this.sc, L = this.les, h = sc.sim?.hero; if (!h || this.locks() || sc.hud.modal) return;
+-    if (L.a ? sc.game.input.pressed(L.a) : L.id === 'move' && Math.hypot(h.x - L.x, h.z - L.z) > 140) { L.on = false; sc.hud.lessonDone?.(L.id); }
++    if (L.a ? (LONG[L.id] ? sc.game.input.heldFor(L.a) > 0.3 : sc.game.input.pressed(L.a)) : L.id === 'move' && Math.hypot(h.x - L.x, h.z - L.z) > 140) { L.on = false; sc.hud.lessonDone?.(L.id); }
+   }
+   tick(dt) {
+     if (this.pt !== null) this.pt += dt;   // TITLE: play time (the scene does not call this while it is paused or loading)
+diff --git a/src/v2/title/index.js b/src/v2/title/index.js
+index 7293ad7..274a5eb 100644
+--- a/src/v2/title/index.js
++++ b/src/v2/title/index.js
+@@ -81,7 +81,7 @@ export default class V2Title extends Scene {
+   }
+   /** the dark that carries the letters and rows, the lettering, its hairline and the chapter's name - baked once, two drawImage a frame */
+   _letters(c, W, H, lk = 1) {
+-    const g = this.game, s = g.scale || 1; let q = this.letters; const S = hudSafe(g), tall = H > 600, x = (S.l || 0) + (tall ? 40 : 44), y = (S.t || 0) + (tall ? 36 : 14), sz = tall ? 66 : 58;
++    const g = this.game, s = g.scale || 1; let q = this.letters; const S = hudSafe(g), tall = H > 600, x = (S.l || 0) + (tall ? 40 : 44), y = (S.t || 0) + (tall ? 36 : 0), sz = tall ? 66 : 58;
+     if (!this.shade) { const d = (this.shade = makeCanvas(64, 64)), a = d.getContext('2d'), gx = a.createLinearGradient(0, 0, 64, 0); gx.addColorStop(0, 'rgba(4,5,16,0.86)'); gx.addColorStop(0.3, 'rgba(4,5,16,0.6)'); gx.addColorStop(0.62, 'rgba(4,5,16,0)'); a.fillStyle = gx; a.fillRect(0, 0, 64, 64); const gy = a.createLinearGradient(0, 0, 0, 64); gy.addColorStop(0, 'rgba(4,5,16,0.5)'); gy.addColorStop(0.3, 'rgba(4,5,16,0)'); gy.addColorStop(0.86, 'rgba(4,5,16,0)'); gy.addColorStop(1, 'rgba(4,5,16,0.55)'); a.fillStyle = gy; a.fillRect(0, 0, 64, 64); }
+     c.drawImage(this.shade, 0, 0, W, H);
+     if (!q) {
+diff --git a/src/v2/title/pages.js b/src/v2/title/pages.js
+index 99b9c4e..164b2f7 100644
+--- a/src/v2/title/pages.js
++++ b/src/v2/title/pages.js
+@@ -238,7 +238,13 @@ export class Pages {
+     if (this.page === 'settings') this._bakeSettings(c, M);
+     if (this.page === 'scenes' && this.items.length < 2) this._text(c, '장면을 불러오는 중입니다.', R.x + R.w / 2, R.y + R.h / 2, this._ts(18), { align: 'center' });
+     this.items.forEach((it, i) => { if (!it.setting) this._bakeItem(c, it, i === this.menu.index, M); });
+-    if (this.say) { const y = R.sayY ?? R.y + R.h - 10, ts = this._ts(16); if (!R.sayY) { const w = measure(this.say, ts, 700) + 36; chamfer(c, R.x + R.w / 2 - w / 2, R.y + (M.tall ? 60 : 44), w, ts * 1.7, 7); c.fillStyle = 'rgba(8,10,26,0.94)'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = this.sayBad ? COL.ruby : COL.ice; c.stroke(); this._text(c, this.say, R.x + R.w / 2, R.y + (M.tall ? 60 : 44) + ts * 0.88, ts, { align: 'center', max: R.w - 40, color: this.sayBad ? '#ffb9c0' : COL.ice }); } else this._text(c, this.say, R.x + R.w / 2, y, ts, { align: 'center', max: R.w - 40, color: this.sayBad ? '#ffb9c0' : COL.ice }); }
++    if (this.say) {
++      const ts = this._ts(16), col = this.sayBad ? '#ffb9c0' : COL.ice, back = this.page === 'saves' ? this.items.find((i) => i.id === 'back') : null, room = back ? back.x - R.x - 34 : 0, w0 = measure(this.say, ts, 700) + 36;
++      if (R.sayY) this._text(c, this.say, R.x + R.w / 2, R.sayY, ts, { align: 'center', max: R.w - 40, color: col });
++      else {   // the places' page keeps its note in the free corner beside 돌아가기 (in two lines when it is long): over the first card's edge it hid the card's frame
++        const cut = back && w0 > room ? this.say.lastIndexOf(' ', Math.ceil(this.say.length * 0.56)) : -1, L = cut > 0 ? [this.say.slice(0, cut), this.say.slice(cut + 1)] : [this.say], w = Math.max(...L.map((l) => measure(l, ts, 700))) + 36, h = ts * (0.35 + 1.35 * L.length);
++        const cx = back ? R.x + 22 + room / 2 : R.x + R.w / 2, cy = back ? back.y + back.h / 2 : R.y + (M.tall ? 60 : 44) + ts * 0.88;
++        chamfer(c, cx - w / 2, cy - h / 2, w, h, 7); c.fillStyle = 'rgba(8,10,26,0.94)'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = this.sayBad ? COL.ruby : COL.ice; c.stroke(); L.forEach((l, i) => this._text(c, l, cx, cy + (i - (L.length - 1) / 2) * ts * 1.35, ts, { align: 'center', max: back ? room - 12 : R.w - 40, color: col })); } }
+   }
+   _bakeItem(c, it, sel, M) {
+     const { x, y, w, h } = it, touch = input.mode === 'touch', on = sel && (!touch || it.id === 'cont' || !this.R.panel);
+@@ -251,9 +257,9 @@ export class Pages {
+     // a row of the title: dark glass that thins out towards the picture, a hairline under it, a cut stone in front of the chosen one
+     chamfer(c, x, y, w, h, 10); const g = c.createLinearGradient(x, 0, x + w, 0), d = on ? 0.86 : 0.66; g.addColorStop(0, `rgba(10,13,32,${d})`); g.addColorStop(0.62, `rgba(12,16,38,${d * 0.82})`); g.addColorStop(1, 'rgba(12,16,38,0.16)'); c.fillStyle = g; c.fill();
+     const e = c.createLinearGradient(x, 0, x + w, 0); e.addColorStop(0, on ? 'rgba(241,212,138,0.95)' : 'rgba(205,222,255,0.6)'); e.addColorStop(1, on ? 'rgba(241,212,138,0.1)' : 'rgba(205,222,255,0.04)'); c.strokeStyle = e; c.lineWidth = on ? 1.8 : 1.1; c.stroke();
+-    const gx = x + 26, gy = it.big ? y + h * 0.27 : y + h / 2; stone(c, gx, gy, on ? 7.5 : 5.5, on);
++    const gx = x + 26, gy = it.big ? y + h * (M.tall ? 0.27 : 0.23) : y + h / 2; stone(c, gx, gy, on ? 7.5 : 5.5, on);
+     const ts = this._ts(it.big ? 25 : 22), tx = x + 46; this._text(c, it.label, tx, gy + 1, ts, { family: FONTS.title, weight: 800, max: w - 60, color: on ? '#fff3d4' : '#f4f7ff' });
+-    if (it.big) { this._text(c, it.sub, tx, y + h * 0.58, this._ts(15.5), { weight: 700, max: w - 56, color: COL.ice, lw: 2.6 }); this._text(c, it.sub2, tx, y + h * 0.82, this._ts(14), { weight: 600, max: w - 56, color: COL.silverDim, lw: 2.6 }); }
++    if (it.big) { this._text(c, it.sub, tx, y + h * (M.tall ? 0.58 : 0.54), this._ts(15.5), { weight: 700, max: w - 56, color: COL.ice, lw: 2.6 }); this._text(c, it.sub2, tx, y + h * (M.tall ? 0.82 : 0.83), this._ts(14), { weight: 600, max: w - 56, color: COL.silverDim, lw: 2.6 }); }
+   }
+   _bakeCards(c, M) {
+     for (const q of this.R.cards) {
+diff --git a/src/v2/ui/icons.js b/src/v2/ui/icons.js
+index cc2035d..e1db893 100644
+--- a/src/v2/ui/icons.js
++++ b/src/v2/ui/icons.js
+@@ -203,6 +203,12 @@ const DRAW = {
+   },
+   // the mark of a row that is still a blank: an empty frame
+   blank(c) { c.setLineDash([7, 6]); c.beginPath(); c.rect(-30, -22, 60, 44); c.lineWidth = 3; c.strokeStyle = 'rgba(214,224,250,0.7)'; c.stroke(); c.setLineDash([]); },
++  // from the start again: an arrow that comes round to where it left (the pause row that begins the chapter anew)
++  again(c) {
++    const ring = () => { c.beginPath(); c.arc(0, 3, 31, -0.95, 3.95); }, head = () => { c.beginPath(); c.moveTo(-3, -38); c.lineTo(-35, -32); c.lineTo(-10, -5); c.closePath(); };
++    c.lineCap = 'round'; c.lineJoin = 'round'; ring(); c.lineWidth = 17; c.strokeStyle = INK; c.stroke(); head(); c.lineWidth = 8; c.stroke();
++    ring(); c.lineWidth = 10; c.strokeStyle = '#8ea6de'; c.stroke(); ring(); c.lineWidth = 4; c.strokeStyle = '#f2f6ff'; c.stroke(); head(); c.fillStyle = '#e6eeff'; c.fill(); glint(c, 0, 3, 12, '#bcd2ff');
++  },
+   // close: a cross
+   close(c) { c.lineCap = 'round'; c.beginPath(); c.moveTo(-18, -18); c.lineTo(18, 18); c.moveTo(18, -18); c.lineTo(-18, 18); c.lineWidth = 11; c.strokeStyle = INK; c.stroke(); c.lineWidth = 5.5; c.strokeStyle = LINE; c.stroke(); },
+ };
+diff --git a/src/v2/ui/index.js b/src/v2/ui/index.js
+index 24ab0c2..3388727 100644
+--- a/src/v2/ui/index.js
++++ b/src/v2/ui/index.js
+@@ -37,7 +37,7 @@ export function createHud(game, opts = {}) {
+   const env = { game, input, hud: canvas, portraitBase: opts.portraitBase ?? 'assets/v2/portraits/', model: () => (opts.model ? opts.model() ?? null : null), last: () => last, screens: null };
+   const dialog = createDialog(env), pause = createPause(env), end = createEndCard(env), screens = (env.screens = joinScreens(createScreens(env), createMapView(env))), cards = createCards(env);
+   const perf = { draw: new Float32Array(240), n: 0, i: 0, upd: 0, updN: 0 };
+-  let last = null, released = false;
++  let last = null, released = false, resting = false;
+ 
+   const hud = {
+     hidePad: opts.pad !== false,
+@@ -49,7 +49,7 @@ export function createHud(game, opts = {}) {
+ 
+     update(dt, s) {
+       const t0 = performance.now();
+-      last = s;
++      last = s; resting = false;
+       if (s.dialog !== undefined) dialog.sync(s.dialog);
+       const scr = !!screens.open; screens.update(dt, s);   // (a screen that closes in this tick hands nothing on: the key that closed it is not read by the panel under it)
+       if (!scr) { if (pause.open) pause.update(dt, s); else if (dialog.open) dialog.update(dt, s); else if (end.open) end.update(dt); }
+@@ -64,7 +64,7 @@ export function createHud(game, opts = {}) {
+     draw(ctx, s) {
+       const t0 = performance.now();
+       last = s; pad?.alive();
+-      canvas.veil(pause.open || !!screens.open);   // (a panel opened by a touch since the last tick: the frame drawn before the next tick has no banner either)
++      canvas.veil(resting || pause.open || !!screens.open);   // (a panel opened by a touch since the last tick: the frame drawn before the next tick has no banner either)
+       canvas.draw(ctx, s); cards.draw(ctx, s, hud.modal);
+       if (!s.message) { end.draw(ctx, s); dialog.draw(ctx, s); pause.draw(ctx, s); screens.draw(ctx, s); }
+       perf.draw[perf.i] = performance.now() - t0; perf.i = (perf.i + 1) % perf.draw.length; if (perf.n < perf.draw.length) perf.n++;
+@@ -81,7 +81,7 @@ export function createHud(game, opts = {}) {
+     openScreen(kind, o) { return screens.show(kind, o, last); }, closeScreen() { screens.close(); },
+     card(kind, o) { cards.push(kind, o); },
+     setPad(p) { pad?.setState(p); },
+-    rest() { canvas.veil(true); pad?.tick(true, null); },   // TITLE: another scene goes on top (the settings page): the buttons and the banner step aside at once - the next update brings them back
++    rest() { resting = true; canvas.veil(true); pad?.tick(true, null); },   // TITLE: another scene goes on top (the settings page): the buttons and the banner step aside at once - the next update brings them back
+ 
+     stats() {
+       const n = perf.n, a = Array.from(perf.draw.subarray(0, n)).sort((x, y) => x - y);
+diff --git a/src/v2/world/eshville.js b/src/v2/world/eshville.js
+index 689d2a7..c0eb1b9 100644
+--- a/src/v2/world/eshville.js
++++ b/src/v2/world/eshville.js
+@@ -122,6 +122,7 @@ export function eshville(era, flags = {}) {
+     { t: 'prop', mesh: 'anvil', x: 2823, z: 279, h: 66, solid: 28, solidZ: 20, solidH: 52, old: now, weeds: false });                    // and the next house; the anvil stands before the lit shop window (x 2840)
+   add('east', { t: 'prop', mesh: 'trough', x: 3327, z: 600, h: 44, rot: -Math.PI / 2, solid: 27, solidZ: 67, solidH: 36, old: now },   // the horse trough of the square, along its west wall
+     { t: 'prop', mesh: 'bench', x: 4681, z: 590, h: 70, rot: Math.PI / 2, solid: 19, solidZ: 49, solidH: 40, old: now });               // a bench against the east wall, its north end under the wall lantern (z 640)
++  if (past) add('street', { t: 'prop', mesh: 'huntertable', x: 1932, z: 258, h: 45, solid: 38, solidZ: 16, solidH: 45, code: true, light: { r: 170, i: 0.9, y: 60, c: [1, 0.74, 0.42] } });   // VERIFY3: the hunters' table beside the tavern door (its three bowls and the empty chair are what ev_table speaks of; x 1840 to 1880 before it stays free: only there the door's own line is nearer than Edmund)
+   if (past) add('out', { t: 'prop', mesh: 'woodpile', x: 1232, z: 277, h: 54, solid: 42, solidZ: 22, solidH: 46 });                   // 1697: the stone house's winter wood under its wall lantern, between the door (x 1152) and the plague post; tonight the wreck burns there
+ 
+   // ───────────── era dressing ─────────────
+@@ -235,7 +236,7 @@ function breakables(now) {
+     put('urn', 3478, 1420); put('urn', 4322, 1500);   // offering urns on the church terrace (STORY, 11-19: the east one stood at 4322, 1420 - on tonight's place of Elise beside the bell; it stands where 1697 has it now)
+   } else {
+     put('jar', 212, 266); put('pot', 250, 270); put('barrel', 536, 262, { rot: 0.3 }); put('jar', 585, 266); put('jar', 940, 268); put('crate', 1392, 262, { rot: 0.12 });   // outskirts: the harvest road
+-    put('barrel', 1632, 254); put('jar', 1676, 260); put('jar', 1946, 260); put('pot', 1986, 258); put('urn', 1966, 226); put('barrel', 2420, 254); put('pot', 2376, 258); put('jar', 2992, 260); put('pot', 2954, 258);   // street: the tavern side, the jars that were sacks, the smithy side
++    put('barrel', 1632, 254); put('jar', 1676, 260); put('jar', 2052, 260); put('pot', 2014, 258); put('urn', 1966, 226); put('barrel', 2420, 254); put('pot', 2376, 258); put('jar', 2992, 260); put('pot', 2954, 258);   // street: the tavern side, the jars that were sacks, the smithy side
+     put('jar', 3340, 846); put('barrel', 3390, 852, { rot: 0.5 }); put('jar', 4160, 858); put('pot', 4200, 862); put('crate', 4400, 856, { rot: 0.2 }); put('pot', 4664, 470);   // the square: the market stalls' wares
+     put('urn', 3478, 1420); put('urn', 4322, 1500);
+   }
+diff --git a/src/v2/world/ossuary.js b/src/v2/world/ossuary.js
+index 09fb96a..575a44a 100644
+--- a/src/v2/world/ossuary.js
++++ b/src/v2/world/ossuary.js
+@@ -71,7 +71,7 @@ export function ossuary(era = 'now', flags = {}) {
+     ...KP.map(([x, z], i) => ({ t: 'prop', mesh: 'roadbell', x, z, h: 168, solid: 14, solidZ: 12, solidH: 140, state: (now ? flags.knells_hung : flags['knell_' + (i + 1)]) ? (now ? 'rusty' : 'hung') : 'empty', old: now })));
+   // two chandeliers over the bell-post corridor, the same in both nights (lit in 1697, dead iron tonight). Only here: the camera is never closer than 650 to
+   // them and the hero can never be 500 or more beyond them, so they cannot come between the camera and the hero (one over the arena filled the screen)
+-  for (const x of [365, 835]) add('c4', { t: 'deco', mesh: 'chandelier', x, y: 236, z: 3744, h: 120, lit: past, light: past ? { r: 480, i: 1.5, y: 20, c: WARM } : null },
++  for (const x of [365, 835]) add('c4', { t: 'deco', mesh: 'chandelier', x, y: 236, z: 3744, h: 120, lit: past, code: !past, light: past ? { r: 480, i: 1.5, y: 20, c: WARM } : null },
+     { t: 'deco', mesh: 'rope', x, y: 236 + 112, z: 3744, len: 190, chain: true });
+   // ───────────── the gap: a stone statue or a wooden crate pushed in, in 1697 (GDD 2.3: stone stays, wood rots) ─────────────
+   if (stone) add('c2', { t: 'prop', mesh: 'stoneblock', x: 600, z: 1300, y: -200, w: 170, d: 180, h: 200, solid: 85, solidZ: 90, solidH: 200, walk: true },     // the statue's plinth fills the gap: step across beside the figure
+diff --git a/tools/deploy/target_check.mjs b/tools/deploy/target_check.mjs
+index 584e1f1..05017b7 100644
+--- a/tools/deploy/target_check.mjs
++++ b/tools/deploy/target_check.mjs
+@@ -3,8 +3,8 @@
+ //   node tools/deploy/target_check.mjs --dir dist/web3d [--shots <폴더>] [--areas eshville_now,…] [--scenes v2b,v2c,v2bench] [--res 0.5]
+ //   node tools/deploy/target_check.mjs --dir dist/web   [--shots <폴더>] [--devices phone2,phone1,fold_open,fold_cover]
+ // 대상은 <dir>/build-info.js 의 window.__BN_BUILD.target 으로 정한다 (없으면 all → 실패: 이 점검은 v1·3d 용).
+-//  3d: ① 주소에 장면이 없으면 3D 고르기 화면(v2pick)으로 부팅, 2D 타이틀을 거치지 않음, 「돌아가기」 줄 없음, exitOnBack,
+-//         Esc 를 눌러도 고르기 화면 그대로 (휴대폰 · 폴드 화면 캡처)
++//  3d: ① 주소에 장면이 없으면 3D 제목 화면(v2title)으로 부팅, 2D 타이틀을 거치지 않음, 「돌아가기」 줄 없음, exitOnBack,
++//         Esc 를 눌러도 제목 화면 그대로 (휴대폰 · 폴드 화면 캡처)
+ //      ② 「본 게임」(첫 줄)을 고르면 v2g 가 열리고 입체 영웅이 선다
+ //      ③ src/v2/world/index.js 의 AREAS 지역마다 index.html?scene=v2g&area=<id> → 영웅 · 페이지 오류 0 · 4xx 0
+ //      ④ (--scenes) 다른 3D 장면도 연다 (v2b · v2c · v2bench · v2a)
+@@ -82,36 +82,35 @@ const tail = (o) => `${o.bad.length ? ` — 4xx: ${o.bad.slice(0, 4).join(', ')}
+ try {
+   console.log(`대상 ${TARGET} · ${path.relative(ROOT, DIR)} (${INFO?.version}, bn-${INFO?.hash})`);
+   if (TARGET === '3d') {
+-    // ① 첫 화면 = 고르기 화면
++    // ① 첫 화면 = 제목 화면
+     for (const dev of DEVICES) {
+       console.log(`\n== 부팅 (${dev}) ==`);
+       const o = await open(dev, '/index.html?nosw', `boot ${dev}`);
+       try {
+-        await page_wait(o.page, () => window.__game?.top?.name === 'v2pick', 30000);
++        await page_wait(o.page, () => window.__game?.top?.name === 'v2title' && window.__game.top.info().still, 30000);
+         await o.page.waitForTimeout(1500);
+         const st = await o.page.evaluate(() => {
+-          const g = window.__game, t = g.top;
+-          return { top: t?.name, stack: g.scenes.map((s) => s.name), exitOnBack: t?.exitOnBack, rows: t?.menu?.count, rects: (t?.menu?.rects || []).filter(Boolean).length, layout: t?.layout, W: g.uiW || g.viewW, H: g.uiH || g.viewH, title: document.title, debugBoot: !!g.saves?.debugBoot };
++          const g = window.__game, t = g.top, p = t.info().pages;
++          return { top: t?.name, stack: g.scenes.map((s) => s.name), exitOnBack: t?.exitOnBack, items: p.items, page: p.page, W: g.viewW, H: g.viewH, title: document.title };
+         });
+-        ok(st.top === 'v2pick' && st.stack.join('>') === 'v2pick', `첫 장면이 3D 고르기 화면 (장면 ${st.stack.join('>')}, 창 제목 ${st.title})`);
++        ok(st.top === 'v2title' && st.stack.join('>') === 'v2title', `첫 장면이 3D 제목 화면 (장면 ${st.stack.join('>')}, 창 제목 ${st.title})`);
+         ok(st.title === '블러드 녹턴 3D', `창 제목 「블러드 녹턴 3D」 (${st.title})`);
+-        ok(st.rows === 5 && st.rects === 5, `줄 다섯 (「돌아가기」 없음): 줄 ${st.rows} · 터치 영역 ${st.rects}`);
+-        const L = st.layout;
+-        ok(L && L.top >= 0 && L.top + L.total <= st.H + 0.5 && L.cardH >= 46, `줄이 화면 안 (위 ${L && Math.round(L.top)} · 높이 ${L && Math.round(L.total)} / ${Math.round(st.H)} · 줄 ${L?.cardH})`);
+-        ok(st.exitOnBack === true, '고르기 화면 exitOnBack (안드로이드 뒤로 = 종료 확인)');
+-        await shot(o.page, `3d_chooser_${dev}`);
++        ok(st.page === 'main' && st.items.map((i) => i.id).join() === 'new,scenes,saves,settings', `기록이 없을 때의 네 줄: ${st.items.map((i) => i.label).join(' · ')}`);
++        ok(st.items.every((i) => i.x >= 0 && i.y >= 0 && i.x + i.w <= st.W + 0.5 && i.y + i.h <= st.H + 0.5), '줄이 화면 안');
++        ok(st.exitOnBack === true, '제목 화면 exitOnBack (안드로이드 뒤로 = 종료 확인)');
++        await shot(o.page, `3d_title_${dev}`);
+         await key(o.page, 'Escape');
+         await o.page.waitForTimeout(800);
+         const after = await o.page.evaluate(() => window.__game.scenes.map((s) => s.name).join('>'));
+-        ok(after === 'v2pick', `Esc 를 눌러도 고르기 화면 그대로 (2D 타이틀로 가지 않음): ${after}`);
++        ok(after === 'v2title', `Esc 를 눌러도 제목 화면 그대로 (2D 타이틀로 가지 않음): ${after}`);
+         if (dev === DEVICES[0]) {
+-          // ② 「본 게임」 = 첫 줄 → v2g, 입체 영웅
+-          await key(o.page, 'Enter');
++          // ② 「새로 시작」 = 첫 줄 → 난이도(보통이 골라져 있다) → v2g, 입체 영웅
++          await key(o.page, 'Enter'); await page_wait(o.page, () => window.__game.top.info?.().pages?.page === 'diff', 10000); await o.page.waitForTimeout(900); await key(o.page, 'Enter');
+           await page_wait(o.page, () => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error) && !!window.__v2.hero, 90000).catch(() => {});
+           await o.page.waitForTimeout(2500);
+           const g = await o.page.evaluate(() => ({ top: window.__game.top?.name, id: window.__v2?.id, hero: !!window.__v2?.hero, err: window.__v2?.error ? String(window.__v2.error) : null, area: window.__v2?.area?.id ?? window.__v2?.areaId ?? null }));
+-          ok(g.top === 'v2g' && g.hero && !g.err, `「본 게임」 → v2g, 입체 영웅 (지역 ${g.area}${g.err ? ' · 오류 ' + g.err : ''})`);
+-          await shot(o.page, `3d_v2g_from_chooser_${dev}`);
++          ok(g.top === 'v2g' && g.hero && !g.err, `「새로 시작」 → v2g, 입체 영웅 (지역 ${g.area}${g.err ? ' · 오류 ' + g.err : ''})`);
++          await shot(o.page, `3d_v2g_from_title_${dev}`);
+         }
+         ok(o.bad.length === 0 && o.errs.length === 0, `4xx 0 · 페이지 오류 0${tail(o)}`);
+       } catch (e) { ok(false, `부팅 ${dev}: ${String(e.message).split('\n')[0]}${tail(o)}`); }
+diff --git a/tools/v2/chapter_states.mjs b/tools/v2/chapter_states.mjs
+index 37dca83..07b6e97 100644
+--- a/tools/v2/chapter_states.mjs
++++ b/tools/v2/chapter_states.mjs
+@@ -41,6 +41,7 @@ function install() {
+   P.atBell = (id) => { const sc = v.scene, d = sc.area.interact.find((q) => q.id === id); if (!d) return null; for (const [ox, oz] of [[0, -44], [0, 44], [-44, 0], [44, 0], [-40, -40], [40, -40]]) if (sc._spotOk({ x: d.x + ox, z: d.z + oz, y: 0 })) return P.put(d.x + ox, d.z + oz); return null; };
+   P.cross = () => v.scene.cross({});
+   P.travel = (id, spawn) => v.scene.travelTo(id, spawn);
++  P.queenMax = () => queen()?.def.hp ?? 900;
+   P.queenHp = (hp) => { const e = queen(); if (!e) return null; e.hp = hp; return Math.round(e.hp); };
+   P.die = () => { const sim = v.scene.sim; sim._die(sim.hero); return true; };
+   P.saved = () => localStorage.getItem('bn.v2.save');
+@@ -98,7 +99,7 @@ try {
+   ok(s.area === 'ossuary_past' && near([s.x, s.z], bread, 70), `a fall in 1697: the hero stands up at the bread, in the night he fell in (${s.area} ${s.x},${s.z}; hp ${s.hp})`);
+   ok(!!s.queen && s.queen.hp === kept && s.queen.phase === 2 && !s.queen.active, `the chase starts again: she is back at ${s.queen?.hp} (${kept}), asleep in her hall (${J(s.queen)})`);
+   s = await intoHall();
+-  const drive = Math.floor(900 * 0.25) - 6; await ev((h) => window.__cs.queenHp(h), drive);
++  const drive = Math.floor((await ev(() => window.__cs.queenMax())) * 0.25) - 6; await ev((h) => window.__cs.queenHp(h), drive);
+   s = await wait((q) => q.flags.includes('queen_driven') && q.idle, 200);
+   ok(s.flags.includes('queen_driven') && gone(s), `brought down to ${drive}: she tears back, 'driven' is told and she is gone from 1697 (${J(s.queen)}; kept ${J(s.q)})`);
+   const driven = s.q.hp;
