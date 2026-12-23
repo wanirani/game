@@ -391,20 +391,20 @@ export function createCanvasHud(game, opts = {}) {
 
   // ───── MAP (verify1, 9): one rule of places for the words of the play screen ─────
   // A banner never lies on a button prompt, the objective, a notice or the boss bar: every frame the boxes drawn are noted (keepOff) and the next frame's banner takes the
-  // free place nearest to its own - over or under them - and glides there; where nothing is free it is drawn smaller. While a choice is asked (hush) it steps aside entirely.
-  const OB = new Float64Array(4 * 24), BP = new Float64Array(5); let OBN = 0; BP[0] = -1; BP[2] = 1; BP[3] = 1;   // BP: its y, the clock of the last frame, its scale, its share of alpha, the place it goes to
+  // free place nearest to its own - higher first, clear of the hero as well, then a little smaller, then under them - and glides there. While a choice is asked (hush) it steps aside entirely.
+  const OB = new Float64Array(4 * 24), HB = new Float64Array(4), BP = new Float64Array(5); let OBN = 0; BP[0] = -1; BP[2] = 1; BP[3] = 1;   // BP: its y, the clock of the last frame, its scale, its share of alpha, the place it goes to
   function keepOff(x, y, w, h) { if (OBN < 24) { const i = OBN++ * 4; OB[i] = x; OB[i + 1] = y; OB[i + 2] = x + w; OB[i + 3] = y + h; } }
-  function clash(x0, x1, y, h, g) { let hit = 0; for (let i = 0; i < OBN; i++) { const q = i * 4; if (OB[q] >= x1 || OB[q + 2] <= x0) continue; const o = Math.min(OB[q + 3] + g, y + h / 2) - Math.max(OB[q + 1] - g, y - h / 2); if (o > hit) hit = o; } return hit; }
+  function clash(x0, x1, y, h, g, hero) { let hit = 0; if (hero && HB[0] < x1 && HB[2] > x0) hit = Math.max(0, Math.min(HB[3], y + h / 2) - Math.max(HB[1], y - h / 2)); for (let i = 0; i < OBN; i++) { const q = i * 4; if (OB[q] >= x1 || OB[q + 2] <= x0) continue; const o = Math.min(OB[q + 3] + g, y + h / 2) - Math.max(OB[q + 1] - g, y - h / 2); if (o > hit) hit = o; } return hit; }
   function placeBanner(vw, vh, sf, want) {
     const g = px(5), dt = clamp(T.t - BP[1], 0, 0.1), fresh = BP[0] < 0 || T.t - BP[1] > 0.25 || banner.t < 0.05; BP[1] = T.t;
     let y = want, k = 1;
-    for (let pass = 0; pass < 3; pass++) {
-      k = pass === 0 ? 1 : pass === 1 ? 0.8 : 0.64; const h = bannerP.h * k, w = bannerP.w * k, x0 = vw / 2 - w / 2, x1 = vw / 2 + w / 2, lo = sf.t + h / 2 + 2, hi = vh * 0.68; y = Math.max(lo, want);
-      if (clash(x0, x1, y, h, g) <= 0) break;
+    // 0..2: at its own place or higher, clear of the hero too, a little smaller each time · 3: under the prompt, over him if it must be · 4: nothing is free
+    for (let pass = 0; pass < 5; pass++) {
+      const up = pass < 3; k = pass === 1 ? 0.8 : pass === 2 || pass === 4 ? 0.64 : 1; const h = bannerP.h * k, w = bannerP.w * k, x0 = vw / 2 - w / 2, x1 = vw / 2 + w / 2, lo = sf.t + h / 2 + 2, hi = up ? want : vh * 0.68; y = Math.max(lo, want);
+      if (pass === 4 || clash(x0, x1, y, h, g, up) <= 0) break;
       let best = -1, bd = 1e9;
-      for (let i = 0; i < OBN * 2; i++) { const q = (i >> 1) * 4, c = i & 1 ? OB[q + 3] + g + h / 2 + 0.5 : OB[q + 1] - g - h / 2 - 0.5; if (c < lo || c > hi) continue; const d = Math.abs(c - want) * (c > want ? 1.35 : 1); if (d < bd && clash(x0, x1, c, h, g) <= 0) { bd = d; best = c; } }
+      for (let i = up ? -1 : 0; i < OBN * 2; i++) { const q = (i >> 1) * 4, c = i < 0 ? HB[1] - h / 2 - 1 : i & 1 ? OB[q + 3] + g + h / 2 + 0.5 : OB[q + 1] - g - h / 2 - 0.5; if (c < lo || c > hi) continue; const d = Math.abs(c - want); if (d < bd && clash(x0, x1, c, h, g, up) <= 0) { bd = d; best = c; } }
       if (best >= 0) { y = best; break; }
-      if (pass === 2) y = want;
     }
     BP[4] = y; if (fresh) { BP[0] = y; BP[2] = k; } else { const e = 1 - Math.exp(-dt * 11); BP[0] += (y - BP[0]) * e; BP[2] += (k - BP[2]) * e; }
     return BP[0];
@@ -477,7 +477,7 @@ export function createCanvasHud(game, opts = {}) {
       ctx.globalAlpha = 1; BR.x = vw / 2 - bw / 2; BR.y = cy - bh / 2; BR.w = bw; BR.h = bh;   // (QA: where the banner's own box is - the cards keep clear of it)
     }
     // (the button prompts stand on top of the banner's dark band, and the banner keeps off them: placeBanner)
-    OBN = 0;
+    OBN = 0; HB[0] = HB[2] = 0; if (hero.x != null) { s.project(hero.x, (hero.y ?? 0) + 92, hero.z, P); if (P.w > 1) { const hw = 26 * clamp(880 / P.w, 0.5, 1.6); HB[0] = P.x - hw; HB[2] = P.x + hw; HB[1] = P.y; s.project(hero.x, hero.y ?? 0, hero.z, P); HB[3] = P.y; } }
     const PR = s.prompts;
     if (PR && !T.veil) { let j = 0; for (let i = 0; i < PR.length && j < PROMPT_SLOTS; i++) { const p = PR[i]; if (p.x == null) continue; const slot = wprompts[j++]; bakeWorldPrompt(slot, p, mode); s.project(p.x, p.y ?? 0, p.z ?? 0, P); if (P.w > 1) { const wx = clamp(P.x - slot.w / 2, sf.l + 4, vw - sf.r - slot.w - 4), wy = P.y - slot.h - 8; blit(ctx, slot, wx, wy + Math.sin(T.t * 3) * 2); keepOff(wx, wy - 2, slot.w, slot.h + 4); tapAdd(p, wx, wy, slot.w, slot.h); } } }
     // 2) top left: night badge, candles on their ledge, resonance cells, moon cell, place name

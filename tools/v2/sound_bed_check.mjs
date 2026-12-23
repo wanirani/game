@@ -3,6 +3,7 @@
 //   --files   the files only, no browser: hashes, sizes, peaks, and the seam of every loop (the step over the seam against the steps inside; the sound before the
 //             loop's start against the sound before its end)
 //   --areas   the live game in a headless browser: stands him at places of each area; which voices sound, their levels, LUFS of bed / music on the real graph, 200 Hz phone figure
+//   --steps   what really sounds while he walks and while enemies come: the events by ground, the others' steps, who is heard before he is seen
 //   --states  dialogue, pause, a big fight, the great bell, the kneel, a crossing, a door, leaving to the title: levels follow and nothing is left behind
 //   --save    a chapter save (tools/v2/chapter_audit.mjs saves/*_ev_boss_driven.json) with --queen: her tune when she wakes again tonight, the kneel, after she is sent
 //   (no option = all). Levels are measured with WebAudio analysers behind K-weighting; they say how loud, not how it feels: that is for ears. Exit 1 when a check fails.
@@ -14,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), argv = process.argv.slice(2), has = (k) => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const OUT = opt('out', '/tmp/claude-0/v3d/ambience'), all = !has('files') && !has('areas') && !has('states') && !has('queen'); fs.mkdirSync(OUT, { recursive: true });
+const OUT = opt('out', '/tmp/claude-0/v3d/ambience'), all = !has('files') && !has('areas') && !has('states') && !has('queen') && !has('steps'); fs.mkdirSync(OUT, { recursive: true });
 let bad = 0, n = 0; const ok = (c, t) => { n++; console.log((c ? 'ok   ' : 'FAIL ') + t); if (!c) bad++; };
 const DIR = path.join(root, 'assets/v2/audio/bed'), ix = JSON.parse(fs.readFileSync(path.join(DIR, 'index.json'), 'utf8'));
 const { BEDS, LEVELS, sealLoop } = await import(path.join(root, 'src/v2/game/ambience.js')).catch((e) => { console.log('(node cannot load the module: ' + String(e.message).slice(0, 100) + ')'); return {}; });
@@ -31,7 +32,7 @@ if (has('files') || all) {
     const jump = Math.abs(x[a] - x[b - 1]); ok(b + W < x.length && jump <= mx * 1.02 + 1e-4 && e / s < 0.5, `seam ${name.padEnd(11)} ${d.loop[1]} s: step over the seam ${db(jump).toFixed(0)} dB, largest inside ${db(mx).toFixed(0)} dB; both ends alike to ${(10 * Math.log10(e / s)).toFixed(0)} dB`);
   }
 }
-if (!(has('areas') || has('states') || has('queen') || all)) { console.log(`${n - bad}/${n}`); process.exit(bad ? 1 : 0); }
+if (!(has('areas') || has('states') || has('queen') || has('steps') || all)) { console.log(`${n - bad}/${n}`); process.exit(bad ? 1 : 0); }
 
 const { chromium } = await import('playwright-core'), { start } = await import('../serve.mjs'), { m4aToWav } = await import('../audio/m4a_route.mjs'), { contextOptions } = await import('../qa/lib/viewports.mjs');
 const port = 9700 + Math.floor(Math.random() * 200), srv = await start(port), errors = [];
@@ -86,6 +87,18 @@ if (has('states') || all) {
   // a tab hidden, then leaving
   await ev(() => window.__am.audio.suspend()); await wait(400); ok((await ev(() => window.__am.audio.ctx.state)) === 'suspended', 'tab hidden: the whole sound stands still'); await ev(() => window.__am.audio.resume()); await wait(500); ok((await ev(() => window.__am.audio.ctx.state)) === 'running', 'and goes on');
   const left = await ev(async () => { const T = window.__am, A = T.sc.amb, o = A.out; T.sc.game.setScene ? 0 : 0; A.release(); await new Promise((r) => setTimeout(r, 600)); T.sc.amb.tick(1); return { v: A.bed.length + A.near.length + A.old.length + A.once.length, out: A.out === null, music: +T.audio.eng.musicIn.gain.value.toFixed(2), g: T.feel.sound.ground, o: !!o }; }); ok(left.v === 0 && left.out && left.music > 0.97 && left.g === null, `leaving: ${JSON.stringify(left)}`);
+}
+if (has('steps') || all) {
+  const r = await ev(async () => {
+    const T = window.__am, sc = T.sc, S = T.feel.sound, { EVENTS } = await import('/src/v2/feel/table.js'), N = new Map(Object.entries(EVENTS).map(([k, v]) => [v, k])), W = (ms) => new Promise((f) => setTimeout(f, ms)); let C = {}; const f0 = S.fire.bind(S); S.fire = (rec, ...a) => { const n = N.get(rec); if (n && /^(step|move)/.test(n)) C[n] = (C[n] ?? 0) + 1; return f0(rec, ...a); };
+    const out = {}, take = (k) => { out[k] = C; C = {}; }, steps = (n) => { for (let i = 0; i < n; i++) for (const v of [100, 200, 350]) T.feel.step(v, sc.sim.hero); T.feel.play('move.land', sc.sim.hero); T.feel.play('move.dash', sc.sim.hero); };
+    await T.go('eshville_now'); await W(1500); for (const [k, x, z] of [['earth', 700, 150], ['stone', 2200, 60], ['water', 1720, 200], ['grass', ...((m) => [m.x, m.z])(sc.area.stage.decals.find((d) => d.k === 'moss' && S.ground({ x: d.x, y: 0, z: d.z }) === 3))]]) { T.put(x, z); steps(1); take(k); }
+    T.calm(); await T.go('ossuary_now'); await W(1500); const b = sc.area.stage.parts.find((p) => p.mesh === 'bonepile'); S.ground && 0; T.feel.step(200, { x: b.x + 60, y: 0, z: b.z }); take('bones');
+    const kinds = {}, heard = []; const A = sc.amb, f1 = A._fire.bind(A); A._fire = (...a) => { const v = f1(...a); if (a[8]) heard.push([a[0], A.lastOnce?.pan]); return v; };
+    for (const e of sc.sim.enemies) { if (e.dead || e.def.boss || kinds[e.kind]) continue; kinds[e.kind] = 1; const x = Math.min(980, Math.max(220, e.x)), z = e.z > 500 ? e.z - 420 : e.z + 420; T.put(x, z); await W(900); A.annT = 0; await W(300); }
+    take('walk-by'); for (const e of sc.sim.enemies) if (!e.dead && !e.def.boss) sc.sim.wake?.(e); { const e = sc.sim.enemies.find((q) => !q.dead && q.def.material === 'bone'); T.put(500, Math.max(200, e.z - 500)); } const gm = sc.game; gm._pageHidden = true; for (let i = 0; i < 20; i++) { for (let j = 0; j < 30; j++) gm.tick(1 / 60); await W(30); } gm._pageHidden = false; take('awake'); S.fire = f0; return { out, kinds: Object.keys(kinds), heard };
+  });
+  for (const k in r.out) console.log('       ' + k.padEnd(9) + JSON.stringify(r.out[k])); for (const g of ['earth', 'water', 'grass']) ok(r.out[g]['step.run.' + g] === 1 && r.out[g]['move.land.' + g] === 1 && r.out[g]['move.dash.' + g] === 1, `${g}: walk, run, sprint, landing and roll take it`); ok(r.out.stone['step.run'] === 1, 'stone keeps its old steps'); ok(r.out.bones['step.run.bone'] === 1, 'a heap of bones'); ok(r.heard.length > 0, `heard before seen, among ${r.kinds.join(', ')}: ${JSON.stringify(r.heard)}`); const o = Object.keys(r.out.awake).concat(Object.keys(r.out['walk-by'])).filter((k) => /iron|bones|drag/.test(k)); ok(o.length > 0, 'the steps of the others: ' + [...new Set(o)].join(', '));
 }
 if (has('queen')) {
   const r = await ev(async () => { const T = window.__am, sc = T.sc, L = []; let last = ''; T.log = L; const t0 = performance.now(); T.obs = setInterval(() => { const A = sc.amb, S = sc.sim?.enemies.find((e) => e.def?.boss && !e.dead), q = [sc.area?.id, sc.cx.phase || '-', A.mode, sc.host.musicId, 'queen ' + (S ? (S.active ? 'awake' : 'still') + (S.kneel > 0 ? ' kneels' : '') : '-'), sc.hud.modal ?? '', A.bed.map((v) => v.name).join('+')].join(' | '); if (q !== last) { last = q; L.push(((performance.now() - t0) / 1000).toFixed(1) + ' ' + q); } }, 60);
