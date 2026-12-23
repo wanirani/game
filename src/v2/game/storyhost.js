@@ -13,6 +13,7 @@ import { groundAt } from '../b/world.js';
 import { createModel } from '../ui/model.js';          // SCREENS: what the chronicle, the bag, the shop, the cards and the HUD's small marks show (pure; UI_API 10)
 import { storyOf, pieceOf } from './piece.js';   // PIECE 2: which chapters this game has, and the one story object everybody holds (DATA_FORMAT 15)
 import { SAVE_KEYS, SAVE_V, activeSlot, readSlot, writeSlot, clearSlot } from './saveslots.js';   // TITLE: three places, and which one is being played
+import { PARTS_LIVE } from '../world/live.js';   // PIECE 2: do the changing parts move in the page yet
 import { StageCam } from './stagecam.js';   // STAGE: the director of every dialogue and of the great moments
 import { attachChoiceCards } from '../ui/choice.js';   // SCREENS: the old pad's built-in HUD asks a choice on the same two cards
 
@@ -458,6 +459,8 @@ export class StoryHost {
     // sequence that sets it has already walked them there - keepers_promised, elise_home: the next load builds the area from it all the same)
     const sc = this.sc, was = !!sc.worldFlags?.[name];
     sc.setWorldFlags(this.worldFlags(), { reload: false });
-    const L = this.areaFlags[sc.area?.id]; if (L && L.includes(name) && was !== !!sc.worldFlags?.[name] && !this.STORY.FLAGS?.[name]?.quiet) this.dirty = true;
+    const L = this.areaFlags[sc.area?.id]; if (!L || !L.includes(name) || was === !!sc.worldFlags?.[name]) return;
+    // PIECE 2 (VERIFY1): a quiet flag that turns a changing part (the convent's gate) waits for parts.js to move it; while the parts are baked into the area (PARTS_LIVE false) only a rebuild opens it - else the gate stood shut in front of him in both nights
+    if (!this.STORY.FLAGS?.[name]?.quiet || (!PARTS_LIVE && (sc.W?.changing ?? []).some((c) => String(c.flag ?? '').split('|').some((f) => f === name || f === '!' + name)))) this.dirty = true;
   }
 }

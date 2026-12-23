@@ -1,3 +1,7 @@
 # VERIFY1 log
 06:12 UTC start, box to 07:02.
 - 06:16 UTC Node checks run (story_check 1 and 2, sheet, fonts, folds, validate, whip, motion, rules, seedrun, chapter_reach, fx link, title_saves): exit 0 each. world_verify_node running. An honest touch bot for chapter 2 made out of chapter_audit.mjs (its page part, my own beats) is playing from b_dismissed with ?piece=2.
+- 06:17 UTC FOUND + REPAIRED, src/v2/world/rosehill.js: the only stairs of the hill (up the bank, both nights) could not be walked: 12 px deep treads under a body of radius 14, he ran on the spot at z 570. Now 80 deep (treads of 20). src/v2/b/world.js validator: stairs with treads under 15 are an error (all areas pass). World_validate OK.
+- 06:19 UTC chapter 1 bot from 013_ev_square_clear to ev_oss_enter: helps 0, failed beats 0, page errors 0. game_story boot and saves exit 0.
+- 06:19 UTC REPAIRED (LANTERN's exact edits): game/index.js _chars (e.hid not drawn, no shadow; ghost_nun may fade to 0.04), game/area.js W.flags, world/index.js well / left / after / behind / daze handed on. candlesHold left to ENGINE.
+- 06:20 UTC FOUND, A STOP ON THE MAIN WAY, both nights: after gate_held (1697) and sera_convent (tonight) the convent's gate stayed shut in front of him (the flags are `quiet`, the gate is a baked changing part, nobody rebuilt the area). STORY's page walk had travelled past it with go:. REPAIRED in game/storyhost.js _worldChanged: while PARTS_LIVE is false such a flag asks for a rebuild. Ends by itself when ENGINE turns PARTS_LIVE.
