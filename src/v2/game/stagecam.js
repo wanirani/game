@@ -62,6 +62,7 @@ export class StageCam {
     this.seat = { on: false, clip: 'sit_idle', k: 0.001, x: 0.5, y: 0.5, z: 0.5, dx: 0.001, dz: 0.001 };      // he sits: where his body is drawn, k = 1 .. 0 while he gets up (his place in the rules stays where he stood)
     this.comp = { p: null, k: 1.0001, x: 0.5, y: 0.5, z: 0.5, dx: 0.001, dz: 0.001, solid: true };      // she who came along for a talk
     this.sat = [];      // the people who sit for this scene
+    this.pn = { e: null, x: 0.5, z: 0.5, dx: 0.001, dz: 0.001 };
     this.held = { e: null, a3: null, x: 0.5, z: 0.5, dx: 0.001, dz: 0.001, up: 0.001, t: 0.5 };      // a boss that has been sent stays until her last word is said
     this.hush = 1.001;      // the beams of her mirrors and what they lay on the floor: turned down while anybody speaks (nightfx.js)
     this.actT = 0.5; this.nodT = 0.5; this.lines = 0; this.heroClips = null; this.look = 0.5;
@@ -172,6 +173,12 @@ export class StageCam {
   _fin(f) { const F = f.G.fin; if (F) { f.G.fin = null; try { F(); } catch { /* */ } } }
   _filmEnd() { const f = this.film; if (!f) return; this.film = null; this._fin(f); const o = f.G[this.seg]?.[5]; if (o && o.end) { try { o.end(this); } catch { /* */ } } }
   /** the queen, whatever state she is in */
+  /** PIECE 2 (after the rules' tick, while they hold): the bride waits where she stands as long as a film or a talk is up - the rules let a boss come on while the story speaks, and she walked out of her own picture. pn.dx, pn.dz = where she looks (a film may set it) */
+  pin() {
+    const q = this.pn, e = this.mode === 'film' || this.mode === 'talk' ? this.boss() : null; if (e === null || e.kid !== 'elsebeth' || e.dead || !e.active || (e.state !== 'chase' && e.state !== 'age')) { q.e = null; return; }
+    if (q.e !== e) { q.e = e; q.x = e.x; q.z = e.z; q.dx = e.dirX; q.dz = e.dirZ; }
+    e.x = q.x; e.z = q.z; e.dirX = q.dx; e.dirZ = q.dz; if (e.anim === 'walk') e.anim = 'idle';
+  }
   boss() { const E = this.sc.sim?.enemies ?? []; let q = null; for (let i = 0; i < E.length; i++) if (E[i].def?.boss) { if (!E[i].dead && E[i].state !== 'dead') return E[i]; q ??= E[i]; } return q; }   // (whoever is the boss of the room; the one on her feet before one that is sent)
   /** a name on the picture */
   name(t, sub, sec, mid = false) { const n = this.N1; n.mid = mid; n.t = String(t ?? ''); n.s = String(sub ?? ''); n.k = 0; n.len = sec; }

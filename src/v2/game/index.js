@@ -1040,6 +1040,7 @@ export default class V2Game extends Scene {
     if (pdt > 0) {
       this._fallV = sim.hero.vy ?? 0;
       sim.update(pdt, inp);
+      if (host !== null && host.piece >= 2) host.dir.pin();   // PIECE 2: the bride waits in her own picture
       if (inp.jumpUsed) input.consume('jump');
       inp.attack = false; inp.dash = false; inp.lockNext = false; inp.skill = false; inp.bell = false; inp.jump = false;
       if (sim.stop > 0) sim.stop = 0;   // hit-stop is owned by the feel table (ENGINE_API 1)
