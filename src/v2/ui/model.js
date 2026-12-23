@@ -131,7 +131,7 @@ export function createModel(env) {
   /** may he go to this bell now? 'ok' or the first reason that applies: here · post · asleep · nobell · shut · fight | busy */
   function bellGo(b, at) {
     const s = bellState(b); if (at === b.id) return 'here'; if (s !== 'awake') return s === 'post' ? 'post' : 'asleep';
-    if (!at) return 'nobell';
+    if (!at) return inRoom() ? 'room' : 'nobell';   // PIECE 2: a bell of a room joins the two nights, it does not travel
     const r = b.reach && b.reach[eraNow()]; if (r && !test(r)) return 'shut';
     if (test(['keepers_promised', '!elise_home'])) return 'busy';   // (the two keepers at the bell: the way home is the crossing, nothing else)
     return blocked() || 'ok';
@@ -140,14 +140,18 @@ export function createModel(env) {
     const id = env.bellAt ? env.bellAt() : null, a = env.area ? env.area() : null; if (!id || !a || !MP) return null;
     const pl = MP.areas[place(a.id)], b = MP.bells.find((q) => q.spot === id && q.place === pl); return b && bellState(b) === 'awake' ? b.id : null;
   }
+  /** PIECE 2: he stands at a bell that is not on the map (a room's own) */
+  const inRoom = () => two && !!(env.bellAt && env.bellAt());
   /** what the map shows (made when it opens and when something changed, never per frame) */
   function map() {
     if (!MP) return null;
     const a = env.area ? env.area() : null, at = bellAt(), G = MP.goals[st.state.objective] ?? null, O = G && (S.OBJECTIVES ?? {})[st.state.objective];
     const bells = []; for (const b of MP.bells) { const s = bellState(b); if (!s) continue; bells.push({ id: b.id, name: b.name, place: b.place, mine: !!b.mine && s === 'awake', state: s, go: bellGo(b, at) }); }
+    const reach = st.state.ring | 0, here = a ? MP.areas[place(a.id)] ?? null : null, X = S.TEXT ?? {};
     return {
+      wide: MP.rings.length > 2 && reach >= 2, room: !at && inRoom() ? X.toasts?.room_bell ?? '' : '', house: two && here === 'convent' ? X.sections?.convent ?? null : null, objective: G ? st.state.objective : null,   // PIECE 2 (mapview.js)
       era: eraNow(), here: a ? MP.areas[place(a.id)] ?? null : null, at, rings: MP.rings.slice(0, Math.min(MP.rings.length, Math.max(0, st.state.ring | 0) + 1)), roads: MP.roads,
-      places: MP.places.filter((p) => !p.open || test(p.open)).map((p) => ({ id: p.id, name: p.name, x: p.x, y: p.y, art: p.art, far: !!p.far, now: !!p.seen && test(p.seen.now), past: !!p.seen && test(p.seen.past) })),
+      places: MP.places.filter((p) => (!p.open || test(p.open)) && !(p.ring === 2 && reach < 2)).map((p) => ({ id: p.id, name: p.name, x: p.x, y: p.y, art: p.art, far: !!p.far, now: !!p.seen && test(p.seen.now), past: !!p.seen && test(p.seen.past) })),
       bells, awake: bells.filter((b) => b.state === 'awake').length, night: test(['done:ev_past_wake']),   // night: he has been in the other one
       goal: G ? { place: G[0], era: G[1], bell: G[2] ?? null, text: O ? O.text : '' } : null, letters: letters(),
     };

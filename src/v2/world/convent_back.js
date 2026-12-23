@@ -14,7 +14,7 @@ export function dressBack({ push, now, past, F, add, deco, L, room, candleW, bea
 
   // ═════════ the long-table hall ═════════
   add('hall', deco('joists', 8350, 330, ZF, { w: 1500, len: 60 }), deco('ceilbeams', 8350, 332, ZF, { at: [7690, 7986, 8229, 8434, 8680, 8940], len: 300 }),
-    { t: 'prop', mesh: 'hearth', x: 8800, z: ZF, w: 176, h: 330, d: 44, lit: past, pot: past, solid: 92, solidZ: 46, solidH: 200 }, deco('dresser', 7850, 0, ZF, { w: 150, h: 178 }), deco('nightwindow', 8331, 0, ZF, { w: 96, h: 146, y0: 150, leaves: past ? 'shut' : 'open', openDeg: 150, moon: true, disc: now ? 0.17 : 0, at: [0.64, 0.74] }));
+    { t: 'prop', mesh: 'hearth', x: 8800, z: ZF, w: 176, h: 330, d: 44, lit: past, pot: past, ...(now ? { lime: [0.62, 0.52, 0.44] } : {}), solid: 92, solidZ: 46, solidH: 200 }, deco('dresser', 7850, 0, ZF, { w: 150, h: 178 }), deco('nightwindow', 8331, 0, ZF, { w: 96, h: 146, y0: 150, leaves: past ? 'shut' : 'open', openDeg: 150, moon: true, disc: now ? 0.17 : 0, at: [0.64, 0.74] }));
   if (now) {
     room('hall', [8000, 8700], 320, 1000, 760, 0.5, MOON); add('hall', L(8331, 200, ZF - 70, 380, MOON, 1)); red('hall', 8331, ZF - 20, { mat: 'planks', d: 330, w: 104, skew: -0.12 });
     add('hall', deco('roseclimb', 9010, 0, ZF - 2, { w: 110, h: 260, dens: 7, roses: 0.4 }), deco('rosehang', 7690, 330, ZF - 30, { w: 120, h: 110, dens: 5 }), deco('tilebits', 8800, 2, 1216, { w: 120, d: 40, n: 6 })); decal('leaves', 8930, 1180, 90, 40); decal('leaves', 7700, 900, 80, 50);

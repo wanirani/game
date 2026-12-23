@@ -6,7 +6,7 @@ import { audio } from '../../core/audio.js';
 import { saves } from '../../core/save.js';
 import { hudSafe } from '../../render/hud_layout.js';
 import { TapMenu } from '../../scenes/front/common.js';
-import { storyOf } from '../game/piece.js';   // PIECE 2: the same story object as the game's
+import { storyOf, understands } from '../game/piece.js';   // PIECE 2: the same story object as the game's
 import { FONTS, COL, clamp, chamfer, glassPanel, sprite, bakeText, fitText, measure, wrapLines, makeCanvas, loadAtlas, onAtlas } from '../ui/draw.js';
 import { SAVE_KEYS, readSlot, slotState, writeSlot, clearSlot, setActiveSlot, activeSlot, emptySlot, lastSlot, encodeSave, decodeSave } from '../game/saveslots.js';
 import * as SET from './settings.js';
@@ -14,11 +14,15 @@ import { CodeBox } from './codebox.js';
 import { DIFFICULTY, DIFFICULTY_IDS, difficulty, setDifficulty } from '../play/difficulty.js';   // BALANCE: the choice of difficulty (new game: one step; settings in the game: a row)
 
 export const NUM = ['첫째', '둘째', '셋째'];
+const CH1 = ['ev_opening', 'ev_tower_enter', 'ev_past_wake', 'ev_return_first', 'ev_graveyard_enter', 'ev_keeper_greets', 'ev_oss_enter', 'ev_boss_rest'];   // the beats of the first page's cards, in their order
+const NEWER = '더 새로운 판의 기록';   // PIECE 2: a saved game of a newer app, wherever its place would be named
 const TEXT = storyOf().TEXT;
 const NIGHT = { now: '오늘 밤 · 1797', past: '그 밤 · 1697' };
 const WHY = { empty: '코드를 먼저 붙여 넣으세요.', foreign: '이 게임의 기록 코드가 아닙니다.', version: '더 새로운 판에서 만든 코드입니다. 앱을 새 판으로 바꾼 뒤 다시 해 보세요.', broken: '코드가 온전하지 않습니다. 처음부터 끝까지 다시 복사해 주세요.', device: '이 기기에서는 이 코드를 풀 수 없습니다.' };
+const when = (s) => { const d = new Date(Number(s.t) || 0), h = d.getHours(); return Number(s.t) > 0 ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}` : ''; };
 /** what a saved game says about itself: { place, night, time, date } (time '' for a save that never counted it) */
 export function describe(s) {
+  if (!understands(s)) return { place: NEWER, night: '', time: '', date: when(s), newer: true };
   const a = TEXT.areas[s.area], m = Number.isFinite(s.pt) ? Math.floor(s.pt / 60) : -1, d = new Date(Number(s.t) || 0), h = d.getHours();
   return { place: a?.name ?? '알 수 없는 곳', night: NIGHT[s.era === 'past' ? 'past' : 'now'], time: m < 0 ? '' : m < 1 ? '1분 안쪽' : m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간 ${m % 60}분`,
     date: Number(s.t) > 0 ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}` : '' };
@@ -91,10 +95,23 @@ export class Pages {
   }
   _backRow(P, foot, p, label = '돌아가기') { this.add({ id: 'back', x: P.x + P.w / 2 - 110, y: P.y + P.h - foot - p * 0.55, w: 220, h: foot, label, on: () => { audio.sfx('menu_cancel'); this.back(); }, btn: true, quiet: true }); }
   _scenes(M) {
+    if (this.host.scenes2) return this._scenes2(M);
     const L = this.host.scenes?.() ?? null, P = this._panel(M, M.tall ? 900 : 1080, M.tall ? 690 : 530, '장면 고르기'), p = M.tall ? 22 : 16, head = M.tall ? 74 : 50, foot = this._touch(44), cols = M.tall ? 3 : 5, rows = M.tall ? 3 : 2, gap = M.tall ? 12 : 9;
     if (L) { const cw = (P.w - p * 2 - gap * (cols - 1)) / cols, ch = (P.h - head - foot - p - gap * rows) / rows; L.forEach((s, i) => this.add({ id: 'scene_' + s.id, x: P.x + p + (i % cols) * (cw + gap), y: P.y + head + Math.floor(i / cols) * (ch + gap), w: cw, h: ch, scene: s, cell: i, on: () => this.playScene(s) })); }
     this._backRow(P, foot, p); this.items.cols = L ? cols : 1;
   }
+  /** PIECE 2: the page is two pages, one for each half of the story so far. A card of the second opens once its beat was reached in one of the three places. */
+  _scenes2(M) {
+    const L2 = this.host.scenes2() ?? null; if (this.part === undefined) { if (!L2) this.part = 0; else this.part = L2.some((s) => this.reached(s)) ? 1 : 0; }
+    const part = this.part, L = part ? L2 : this.host.scenes?.() ?? null, P = this._panel(M, M.tall ? 900 : 1080, M.tall ? 704 : 536, '장면 고르기'), p = M.tall ? 22 : 16, head = M.tall ? 74 : 50, foot = this._touch(57), cols = M.tall ? 3 : 5, rows = M.tall ? 3 : 2, gap = M.tall ? 12 : 9;
+    if (L) { const cw = (P.w - p * 2 - gap * (cols - 1)) / cols, ch = (P.h - head - foot - p - gap * rows) / rows, n4 = part && cols === 5; L.forEach((s, i) => { const k = n4 ? 4 : cols, x0 = n4 ? (cw + gap) / 2 : 0, open = !part || this.reached(s); this.add({ id: 'scene_' + s.id, x: P.x + p + x0 + (i % k) * (cw + gap), y: P.y + head + Math.floor(i / k) * (ch + gap), w: cw, h: ch, scene: s, cell: i, part, shut: !open, on: () => (open ? this.playScene(s) : this.note('아직 닿지 않은 장면입니다. 이야기를 이어 가면 열립니다.', true)) }); }); }
+    const y = P.y + P.h - foot - p * 0.55, w = Math.min(210, (P.w - p * 2 - 24) / 4);
+    [['서막 ~ 3장', 0], ['4장', 1]].forEach(([label, k]) => this.add({ id: 'part' + k, x: P.x + p + k * (w + 10), y, w, h: foot, label, btn: true, tab: true, chosen: part === k, first: part === k, on: () => { this.part = k; this.menu.age = 0; this.rev++; } }));
+    this.add({ id: 'back', x: P.x + P.w - p - w, y, w, h: foot, label: '돌아가기', on: () => { audio.sfx('menu_cancel'); this.back(); }, btn: true, quiet: true });
+    P.head2 = !L; this.items.cols = 0;
+  }
+  /** was the beat of this card reached in one of the three places? */
+  reached(s) { for (let i = 0; i < SAVE_KEYS.length; i++) { const d = readSlot(i)?.story?.done; if (Array.isArray(d) && d.includes(s.after)) return true; } return false; }
   _settings(M) {
     const g = this.game, s = g.settings ?? {}, inGame = !this.host.title, pct = (v) => (v > 0.001 ? Math.round(v * 100) + '%' : '끔');
     const vib = s.vibration === false || s.vibeLevel === 'off' ? 'off' : s.vibeLevel ?? 'mid';
@@ -152,7 +169,7 @@ export class Pages {
   }
   // ───────── what the rows do ─────────
   question(title, text, rows) { this.open('ask', { arg: { title, text, rows } }); }
-  _what(i) { const s = readSlot(i); if (!s) return '읽을 수 없는 기록'; const d = describe(s); return `${d.place}, ${d.night}${d.time ? `, ${d.time} 동안 한 기록` : d.date ? `, ${d.date}의 기록` : ''}`; }
+  _what(i) { const s = readSlot(i); if (!s) return '읽을 수 없는 기록'; if (!understands(s)) return NEWER; const d = describe(s); return `${d.place}, ${d.night}${d.time ? `, ${d.time} 동안 한 기록` : d.date ? `, ${d.date}의 기록` : ''}`; }
   /** 새로 시작: into an empty place; when there is none, which one to give up - and what would be lost with it */
   newGame() { this.pickDiff(() => this._newGame()); }
   /** BALANCE: how hard - three rows with a sentence each, then on */
@@ -166,7 +183,7 @@ export class Pages {
   pickPlace(title, text, fn) {
     this.question(title, [text], [['그만둔다', () => this.back()], ...SAVE_KEYS.map((k, i) => [`${NUM[i]} 자리 — ${this._short(i)}`, () => this.question('기록을 지웁니다', [`${NUM[i]} 자리의 기록이 사라집니다.`, this._what(i) + '.', '되돌릴 수 없습니다.'], [['그만둔다', () => this.back()], ['지우고 시작한다', () => fn(i), true]])])]);
   }
-  _short(i) { const s = readSlot(i); if (!s) return '읽을 수 없는 기록'; const d = describe(s); return line(d.place, d.night, d.time || d.date); }
+  _short(i) { const s = readSlot(i); if (!s) return '읽을 수 없는 기록'; if (!understands(s)) return NEWER; const d = describe(s); return line(d.place, d.night, d.time || d.date); }
   erase(i) { this.question('지우기', [`${NUM[i]} 자리의 기록을 지울까요?`, this._what(i) + '.', '되돌릴 수 없습니다.'], [['그만둔다', () => this.back()], ['지운다', () => { clearSlot(i); this.back(); this.note(`${NUM[i]} 자리를 비웠습니다.`); }, true]]); }
   playScene(s) { this.pickDiff(() => this._playScene(s)); }   // a scene asks how hard it shall be, as a new game does
   _playScene(s) {
@@ -237,21 +254,21 @@ export class Pages {
     if (R.lines) R.lines.forEach((l, i) => this._text(c, l, R.x + R.w / 2, R.y + R.head + R.ts * (0.7 + i * 1.48), R.ts, { align: 'center', weight: 600, max: R.w - 40 }));
     if (this.page === 'saves') this._bakeCards(c, M);
     if (this.page === 'settings') this._bakeSettings(c, M);
-    if (this.page === 'scenes' && this.items.length < 2) this._text(c, '장면을 불러오는 중입니다.', R.x + R.w / 2, R.y + R.h / 2, this._ts(18), { align: 'center' });
+    if (this.page === 'scenes' && (this.items.length < 2 || R.head2)) this._text(c, '장면을 불러오는 중입니다.', R.x + R.w / 2, R.y + R.h / 2, this._ts(18), { align: 'center' });
     this.items.forEach((it, i) => { if (!it.setting) this._bakeItem(c, it, i === this.menu.index, M); });
     if (this.say) {
-      const ts = this._ts(16), col = this.sayBad ? '#ffb9c0' : COL.ice, back = this.page === 'saves' ? this.items.find((i) => i.id === 'back') : null, main = this.page === 'main', room = back ? back.x - R.x - 34 : main ? R.w - this.items[0].w - 44 : 0, w0 = measure(this.say, ts, 700) + 36;
+      const ts = this._ts(16), col = this.sayBad ? '#ffb9c0' : COL.ice, back = this.page === 'saves' ? this.items.find((i) => i.id === 'back') : null, two = this.page === 'scenes' && this.items.find((i) => i.id === 'part1'), main = this.page === 'main', room = back ? back.x - R.x - 34 : main ? R.w - this.items[0].w - 44 : 0, w0 = measure(this.say, ts, 700) + 36;
       if (R.sayY) this._text(c, this.say, R.x + R.w / 2, R.sayY, ts, { align: 'center', max: R.w - 40, color: col });
       else {   // the places' page keeps its note in the free corner beside 돌아가기 (in two lines when it is long): over the first card's edge it hid the card's frame
         const cut = (back || main) && w0 > Math.min(room, 420) ? (main && this.say.indexOf('. ') > 0 ? this.say.indexOf('. ') + 1 : this.say.lastIndexOf(' ', Math.ceil(this.say.length * 0.56))) : -1, L = cut > 0 ? [this.say.slice(0, cut), this.say.slice(cut + 1)] : [this.say], w = Math.max(...L.map((l) => measure(l, ts, 700))) + 36, h = ts * (0.35 + 1.35 * L.length);
-        const cx = back ? R.x + 22 + room / 2 : main ? R.x + R.w - 16 - room / 2 : R.x + R.w / 2, cy = back ? back.y + back.h / 2 : main ? M.H - M.b - 26 - h / 2 : R.y + (M.tall ? 60 : 44) + ts * 0.88;
+        const cx = back ? R.x + 22 + room / 2 : main ? R.x + R.w - 16 - room / 2 : R.x + R.w / 2, cy = two ? two.y - h / 2 - 8 : back ? back.y + back.h / 2 : main ? M.H - M.b - 26 - h / 2 : R.y + (M.tall ? 60 : 44) + ts * 0.88;
         chamfer(c, cx - w / 2, cy - h / 2, w, h, 7); c.fillStyle = 'rgba(8,10,26,0.94)'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = this.sayBad ? COL.ruby : COL.ice; c.stroke(); L.forEach((l, i) => this._text(c, l, cx, cy + (i - (L.length - 1) / 2) * ts * 1.35, ts, { align: 'center', max: back || main ? room - 12 : R.w - 40, color: col })); } }   // (VERIFY1: on the first page a note stands at the foot of the free side: on the card of 이어 하기 it hid the card and was cut at its width - 'put a newer app on' was the half that was missing)
   }
   _bakeItem(c, it, sel, M) {
     const { x, y, w, h } = it, touch = input.mode === 'touch', on = sel && (!touch || it.id === 'cont' || !this.R.panel);
     if (it.scene) { this._bakeScene(c, it, on, M); return; }
     if (it.btn) {
-      glassPanel(c, x, y, w, h, { cut: 8, shadow: false, dense: on ? 0.42 : it.quiet ? 0.2 : 0.3, accent: on ? 'gold' : null }); chamfer(c, x, y, w, h, 8); c.lineWidth = on ? 1.8 : 1.1; c.strokeStyle = on ? COL.gold : it.danger ? 'rgba(226,54,78,0.85)' : 'rgba(191,214,255,0.42)'; c.stroke();
+      glassPanel(c, x, y, w, h, { cut: 8, shadow: false, dense: on ? 0.42 : it.quiet ? 0.2 : 0.3, accent: on ? 'gold' : null }); chamfer(c, x, y, w, h, 8); c.lineWidth = on || it.chosen ? 1.8 : 1.1; c.strokeStyle = on || it.chosen ? COL.gold : it.danger ? 'rgba(226,54,78,0.85)' : 'rgba(191,214,255,0.42)'; c.stroke();
       if (it.line) this._text(c, it.line, x + w / 2, y + h * 0.7, this._ts(16), { align: 'center', max: w - 24, weight: 600, color: COL.ice, lw: 2.6 });
       this._text(c, it.label, x + w / 2, y + h * (it.line ? 0.34 : 0.5) + 1, this._ts(it.line ? 22 : 17), { align: 'center', max: w - 14, color: on ? '#fff3d4' : it.danger ? '#ffc2c9' : it.first ? '#ffffff' : COL.silver }); return;
     }
@@ -262,15 +279,26 @@ export class Pages {
     const ts = this._ts(it.big ? 25 : 22), tx = x + 46; this._text(c, it.label, tx, gy + 1, ts, { family: FONTS.title, weight: 800, max: w - 60, color: on ? '#fff3d4' : '#f4f7ff' });
     if (it.big) { this._text(c, it.sub, tx, y + h * (M.tall ? 0.58 : 0.54), this._ts(15.5), { weight: 700, max: w - 56, color: COL.ice, lw: 2.6 }); this._text(c, it.sub2, tx, y + h * (M.tall ? 0.82 : 0.83), this._ts(14), { weight: 600, max: w - 56, color: COL.silverDim, lw: 2.6 }); }
   }
+  /** PIECE 2: the picture of a saved place: the last card of 「장면 고르기」 its story has reached (null = none) -> [image, cell] */
+  _picOf(i) {
+    const s = readSlot(i), d = s?.story?.done; if (!this.host.scenes2 || !Array.isArray(d) || !understands(s)) return null; const L = this.host.scenes2() ?? []; let k = -1; L.forEach((q, n) => { if (d.includes(q.after)) k = n; });
+    if (k >= 0) { const im = this.host.thumbs(1); return im ? [im, k] : null; } k = 0; CH1.forEach((e, n) => { if (d.includes(e)) k = n; }); if (s.story.flags?.elise_home) k = 8; const im = this.host.thumbs(0); return im ? [im, k] : null;
+  }
   _bakeCards(c, M) {
     for (const q of this.R.cards) {
-      glassPanel(c, q.x, q.y, q.w, q.h, { cut: 10, shadow: false, dense: 0.22 }); const x = q.x + 18, tall = M.tall, iw = tall ? q.w - 36 : q.w * 0.36 - 26, y1 = q.y + (tall ? 25 : q.h * 0.25);
+      glassPanel(c, q.x, q.y, q.w, q.h, { cut: 10, shadow: false, dense: 0.22 }); const pic = this._picOf(q.i); if (pic) this._pic(c, q, pic); const x = q.x + 18, tall = M.tall, iw = tall ? q.w - 36 : q.w * 0.36 - 26, y1 = q.y + (tall ? 25 : q.h * 0.25);
       this._text(c, `${NUM[q.i]} 자리`, x, y1, this._ts(tall ? 20 : 18), { family: FONTS.title, weight: 800, color: q.used ? COL.gold : '#ffffff' });
       if (q.used) this._text(c, '마지막으로 한 기록', q.x + (tall ? q.w - 18 : q.w * 0.36 - 8), y1, this._ts(13), { align: 'right', color: COL.gold, weight: 600 });
       if (!q.d) { this._text(c, q.st === 'other' ? '읽을 수 없는 기록' : '비어 있습니다', x, tall ? q.y + 56 : q.y + q.h * 0.6, this._ts(16), { color: COL.silverDim, weight: 600, max: iw }); continue; }
       if (tall) { this._text(c, line(q.d.place, q.d.night), x, q.y + 56, this._ts(18), { color: COL.ice, max: iw * 0.6 }); this._text(c, line(q.d.time, q.d.date), q.x + q.w - 18, q.y + 56, this._ts(15.5), { align: 'right', color: COL.silverDim, weight: 600, max: iw * 0.42 }); }
       else { this._text(c, line(q.d.place, q.d.night), x, q.y + q.h * 0.53, this._ts(16), { color: COL.ice, max: iw }); this._text(c, line(q.d.time, q.d.date), x, q.y + q.h * 0.79, this._ts(14), { color: COL.silverDim, weight: 600, max: iw }); }
     }
+  }
+  /** …behind the right half of its card (tall) or behind its words (wide), melting into the glass */
+  _pic(c, q, [im, k]) {
+    const cw = im.width / 3, ch = im.height / 3, tall = this.M.tall, w = tall ? q.w * 0.5 : q.w * 0.36, h = q.h - 2, x = tall ? q.x + q.w - w - 1 : q.x + 1, y = q.y + 1, z = Math.max(w / cw, h / ch), sw = w / z, sh = h / z, t = this._t ?? (this._t = makeCanvas(1, 1)), s = this.sc; t.width = Math.ceil(w * s); t.height = Math.ceil(h * s); const a = t.getContext('2d');
+    a.drawImage(im, (k % 3) * cw + (cw - sw) / 2, Math.floor(k / 3) * ch + (ch - sh) * 0.45, sw, sh, 0, 0, t.width, t.height); a.globalCompositeOperation = 'destination-in'; const g = a.createLinearGradient(0, 0, t.width, 0); g.addColorStop(0, `rgba(0,0,0,${tall ? 0 : 0.42})`); g.addColorStop(tall ? 0.5 : 0.6, `rgba(0,0,0,${tall ? 0.5 : 0.42})`); g.addColorStop(1, `rgba(0,0,0,${tall ? 0.6 : 0})`); a.fillStyle = g; a.fillRect(0, 0, t.width, t.height);
+    c.save(); chamfer(c, q.x + 1, q.y + 1, q.w - 2, q.h - 2, 10); c.clip(); c.drawImage(t, x, y, w, h); c.restore(); t.width = t.height = 1;
   }
   _bakeSettings(c, M) {
     this.R.rows.forEach((r, i) => {
@@ -286,12 +314,19 @@ export class Pages {
     });
   }
   _bakeScene(c, it, on, M) {
-    const { x, y, w, h, scene: s } = it, im = this.host.thumbs?.(), th = h - (M.tall ? 56 : 62); c.save(); chamfer(c, x, y, w, h, 9); c.clip(); c.fillStyle = 'rgba(8,10,26,0.92)'; c.fillRect(x, y, w, h);
+    if (it.shut) { this._bakeShut(c, it, on); return; }
+    const { x, y, w, h, scene: s } = it, im = this.host.thumbs?.(it.part | 0), th = h - (M.tall ? 56 : 62); c.save(); chamfer(c, x, y, w, h, 9); c.clip(); c.fillStyle = 'rgba(8,10,26,0.92)'; c.fillRect(x, y, w, h);
     if (im && im.width) { const cw = im.width / 3, ch = im.height / 3, k = Math.max(w / cw, th / ch), sw = w / k, sh = th / k; c.drawImage(im, (it.cell % 3) * cw + (cw - sw) / 2, Math.floor(it.cell / 3) * ch + (ch - sh) * 0.45, sw, sh, x, y, w, th); }
     const g = c.createLinearGradient(0, y + th - 26, 0, y + th); g.addColorStop(0, 'rgba(8,10,26,0)'); g.addColorStop(1, 'rgba(8,10,26,0.92)'); c.fillStyle = g; c.fillRect(x, y + th - 26, w, 26.5); c.restore();
     chamfer(c, x, y, w, h, 9); c.lineWidth = on ? 2 : 1.1; c.strokeStyle = on ? COL.gold : s.era === 'past' ? 'rgba(150,190,255,0.6)' : 'rgba(226,120,120,0.5)'; c.stroke();
     this._text(c, s.name, x + 12, y + th + (h - th) * 0.26, this._ts(M.tall ? 18.5 : 17), { family: FONTS.title, weight: 800, max: w - 22, color: on ? '#fff3d4' : '#ffffff' });
     this._text(c, line(s.era === 'past' ? '그 밤' : '오늘 밤', s.min ? `${s.min}분쯤` : '처음'), x + 12, y + th + (h - th) * 0.72, this._ts(14), { weight: 600, max: w - 22, color: s.era === 'past' ? COL.ice : '#ffc9b8' });
+  }
+  /** a card whose beat was not reached yet: dark glass, a shut lock, no name and no picture */
+  _bakeShut(c, it, on) {
+    const { x, y, w, h } = it, cx = x + w / 2, cy = y + h * 0.42, r = Math.min(w, h) * 0.11; chamfer(c, x, y, w, h, 9); c.fillStyle = 'rgba(8,10,26,0.72)'; c.fill(); c.lineWidth = on ? 1.8 : 1; c.strokeStyle = on ? COL.gold : 'rgba(191,214,255,0.24)'; c.stroke();
+    c.lineWidth = Math.max(1.6, r * 0.2); c.strokeStyle = 'rgba(191,214,255,0.5)'; c.beginPath(); c.arc(cx, cy - r * 0.5, r * 0.62, Math.PI, 0); c.lineTo(cx + r * 0.62, cy); c.moveTo(cx - r * 0.62, cy - r * 0.5); c.lineTo(cx - r * 0.62, cy); c.stroke(); chamfer(c, cx - r, cy, r * 2, r * 1.5, r * 0.25); c.fillStyle = 'rgba(191,214,255,0.34)'; c.fill();
+    this._text(c, '아직 닿지 않은 장면', cx, y + h * 0.78, this._ts(14), { align: 'center', weight: 600, max: w - 16, color: COL.silverDim });
   }
   info() { const M = this.M; return { page: this.page, index: this.menu.index, css: M?.css, panel: { ...this.R, rows: undefined, cards: undefined }, say: this.say, items: this.items.map((i) => ({ id: i.id, x: i.x, y: i.y, w: i.w, h: i.h, label: i.label ?? i.row?.label ?? i.scene?.name })) }; }
 }

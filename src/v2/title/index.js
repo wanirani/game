@@ -7,7 +7,7 @@ import { Scene } from '../../core/game.js';
 import { audio } from '../../core/audio.js';
 import { hudSafe } from '../../render/hud_layout.js';
 import { APP_3D } from '../../core/build_target.js';
-import { storyOf, understands, NEWER_SAVE } from '../game/piece.js';   // PIECE 2: the same story object as the game's
+import { storyOf, understands, NEWER_SAVE, pieceOf } from '../game/piece.js';   // PIECE 2: the same story object as the game's
 import { FONTS, clamp, bakeText, makeCanvas } from '../ui/draw.js';
 import { readPerf } from '../game/perf.js';
 import { readSlot, setActiveSlot, clearSlot } from '../game/saveslots.js';
@@ -20,7 +20,7 @@ const DIR = 'assets/v2/portraits/title/';   // (a folder the 3D build ships: too
 const F0 = { tall: 880 * (1 + 220 / 540 * 0.3), wide: 880 };
 const img = {};   // kept for the visit: going back to the title shows it in the first frame
 const load = (name) => img[name] ?? (img[name] = (() => { const im = new Image(); im.decoding = 'async'; im.src = DIR + name; im.ok = false; im.onload = () => { im.ok = true; }; return im; })());
-let scenesP = null, scenes = null;
+let scenesP = null, scenes = null, scenes2P = null, scenes2 = null;   // (2: the cards of 「장미 수녀원」, only in a game that has it)
 
 export default class V2Title extends Scene {
   constructor(game) { super(game); this.glUnder = true; this.hidePad = true; this.hideToasts = true; this.everyFrame = false; this.exitOnBack = APP_3D; this.live = null; this.liveK = 0; this.pages = null; }
@@ -30,12 +30,13 @@ export default class V2Title extends Scene {
     this.game.v2home = 'v2title';   // (who opened the game: leaving it comes back here)
     this.t = 0; this.liveK = 0; this.live = null; this.liveErr = null; this.left = false; this.letters = null;
     this.pages = new Pages(this.game, {
-      title: true, slow: () => this.canLive && (!this.live?.ready || !!this.live.cx?.on), onPlay: (slot, fresh) => this.play(slot, fresh), onBench: () => this.leave('v2bench', {}), onClose: () => this.pages.home(), scenes: () => scenes, thumbs: () => { const im = load('scenes.webp'); if (!im.ok && !im._w) { im._w = true; im.addEventListener('load', () => { if (this.pages) this.pages.rev++; }); } return im.ok ? im : null; },
+      title: true, slow: () => this.canLive && (!this.live?.ready || !!this.live.cx?.on), onPlay: (slot, fresh) => this.play(slot, fresh), onBench: () => this.leave('v2bench', {}), onClose: () => this.pages.home(), scenes: () => scenes, ...(pieceOf() >= 2 ? { scenes2: () => scenes2 } : null), thumbs: (part) => { const im = load(part ? 'scenes2.webp' : 'scenes.webp'); if (!im.ok && !im._w) { im._w = true; im.addEventListener('load', () => { if (this.pages) this.pages.rev++; }); } return im.ok ? im : null; },
       onSetting: (id) => { if (id === 'quality' && quality() === 'light') this._drop(); },
     });
     this.pages.home(0); if (params?.page === 'saves' || params?.page === 'scenes' || params?.page === 'settings') this.pages.open(params.page);
     if (params?.note) this.pages.note(String(params.note), true);   // PIECE 2: why the game sent him back here
     if (!scenesP) scenesP = fetch(DIR + 'scenes.json').then((r) => (r.ok ? r.json() : null)).then((o) => { scenes = Array.isArray(o?.scenes) ? o.scenes : []; if (this.pages) this.pages.rev++; }).catch(() => { scenesP = null; });
+    if (pieceOf() >= 2 && !scenes2P) scenes2P = fetch(DIR + 'scenes2.json').then((r) => (r.ok ? r.json() : null)).then((o) => { scenes2 = Array.isArray(o?.scenes) ? o.scenes : []; if (this.pages) { if (this.pages.page === 'scenes') this.pages.part = undefined; this.pages.rev++; } }).catch(() => { scenes2P = null; });
     V2Title.preload(this.game); try { audio.music('church', { fade: 2.5 }); } catch { /* no audio */ }   // (heard from the first touch on: the browser lets sound out only then)
     const p = readPerf(); this.canLive = quality() !== 'light' && p.tier !== 'low' && !this.game.settings?.reduceMotion && !((globalThis.navigator?.deviceMemory ?? 8) <= 2) && !/[?&]still=1/.test(globalThis.location?.search ?? '');
     this._startAt = 0.45;

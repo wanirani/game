@@ -4,13 +4,24 @@
 //   python part (atlas): tools/v2/title_scenes.py <dir>                           -> assets/v2/portraits/title/scenes.webp (3 x 3)
 import fs from 'node:fs';
 import { serve, launch, argv } from './cross_lib.mjs';
-const OUT = 'assets/v2/portraits/title/scenes.json', A = argv(), mode = process.argv[2];
+const A = argv(), mode = process.argv[2], CH2 = String(A.chapter ?? '1') === '2', OUT = `assets/v2/portraits/title/scenes${CH2 ? '2' : ''}.json`;   // PIECE 2: --chapter 2 = the eight cards of 「장미 수녀원」, their own two files (the first page stays as it is)
 // id, name on the card, which save of the run (the event it was written at; null = a new game), minutes into the chapter (GDD table of the same events)
 export const LIST = [
   ['opening', '서막 — 금 간 종', null, 0], ['tower', '종탑을 오르며', 'ev_tower_enter', 15], ['past', '백 년 전의 식탁', 'ev_past_wake', 20], ['home', '돌아온 오늘 밤', 'ev_return_first', 33], ['grave', '안개의 묘지', 'ev_graveyard_enter', 36],
   ['keeper', '묘지기의 밤', 'ev_keeper_greets', 45], ['ossuary', '배웅의 납골당', 'ev_oss_enter', 68], ['queen', '밴시 여왕', 'ev_boss_rest', 100], ['after', '맺음 뒤의 에슈빌', 'ending', 120],
 ];
-if (mode === 'build') {
+// PIECE 2: the eight cards of the second page come from the sheet (docs/v2/PIECE2.md, ids block, screens.scenes) - never retyped
+export const LIST2 = JSON.parse(`[${[...fs.readFileSync('docs/v2/PIECE2.md', 'utf8').matchAll(/\{"id": "p2_[a-z]+", "name": "[^"]+", "after": "ev4_[a-z_]+", "min": \d+\}/g)].map((m) => m[0]).join(',')}]`);
+if (mode === 'build' && CH2) {
+  const dir = String(A.from || '/tmp/claude-0/v3d/p2/verify3/walk/saves'), files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort(), scenes = [];
+  for (const { id, name, after, min } of LIST2) {
+    const f = files.find((x) => x.replace(/^\d+_/, '') === after + '.json'); if (!f) { console.error('no save for', id, after); process.exit(1); }
+    const o = JSON.parse(fs.readFileSync(`${dir}/${f}`, 'utf8')), s = structuredClone(o.save ?? o); delete s.t; delete s.why; s.hp = null; s.pt = min * 60; if (s.scr) s.scr = { ...s.scr, chip: false, read: [] };
+    if (!s.story.done.includes(after)) { console.error('the save of', id, 'does not hold', after); process.exit(1); }
+    scenes.push({ id, name, min, era: s.era, after, save: s }); console.log(id, f, s.area, s.era, JSON.stringify(s).length);
+  }
+  fs.writeFileSync(OUT, JSON.stringify({ v: 1, scenes })); console.log(OUT, fs.statSync(OUT).size);
+} else if (mode === 'build') {
   const dir = String(A.from || '/tmp/claude-0/v3d/fx/bot/saves'), files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort(), scenes = [];
   for (const [id, name, ev, min] of LIST) {
     if (!ev) { scenes.push({ id, name, min, era: 'now', save: null }); continue; }

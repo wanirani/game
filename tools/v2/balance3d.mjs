@@ -61,6 +61,7 @@ export const STEPS2 = [
 ];
 const MORE = args.more ? JSON.parse(args.more) : null;   // --more '{"side_gate":[["skeleton_soldier",1010,1500,0]]}': try a group with more bodies than its area has
 const PIECE = +(args.piece ?? 1), HP = +(args.hp ?? (PIECE === 2 ? 167 : 100)), LIST = PIECE === 2 ? STEPS2 : STEPS;
+const SLV = +(args.slv ?? 1);   // SERA-KIT: her light's level in the chapel (it grows to 2 only with the anchor bell, after the bride)
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 async function lab() {
@@ -112,7 +113,7 @@ async function lab() {
   async function fight(S, who, seed, st, revive) {
     const { W } = await world(S), R = mulb(seed * 7919 + S.id.length * 131 + S.start[0]), R2 = mulb(seed * 104729 + 17), keep = Math.random; Math.random = R;
     const M = { t: 0, lost: 0, blow: 0, deaths: 0, dr: 0, off: 0, off1: 0, noctl: 0, walk: 0, wait: 0, quiet: 0, hits: 0, coins: 0, win: false, by: {} };
-    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell, call: !!S.call, light: !!S.chapel && !S.sera, sera: S.sera ? TUNE.callLevels[1][0] : 0, glass: !!S.glass, path: PIECE === 2 && S.area ? (S.way ??= path(W)) : null });
+    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell, call: !!S.call, light: !!S.chapel && !S.sera, sera: S.sera ? TUNE.callLevels[SLV - 1][0] : 0, glass: !!S.glass, path: PIECE === 2 && S.area ? (S.way ??= path(W)) : null });
     const boss = () => sim.enemies.find((e) => e.def.boss);
     const place = () => { if (S.boss > 1) { const e = boss(), K = e.def; e.hp = Math.round(K.hp * (S.boss === 2 ? K.phaseAt : 0.25)); e.bphase = 2; e.fled = false; e.solid = true; e.alpha = 1; e.kneel = 0; e.sumCd = 0.5; e.songCd = 5; e.cd = 1.2; } };
     const wakeAll = (g) => { for (const e of sim.enemies) if (e.group === g) { sim.wake(e); } }; let gust = -1;
@@ -127,7 +128,7 @@ async function lab() {
       else if (n === 'respawn') { place(); pl.reset(); fell = M.t; }
     } };
     const d2 = (v) => typeof v === 'number' && v > 0;
-    sim = new Sim(W, hooks, S.sera ? { hero: 'sera' } : undefined); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(S.grow); if (PIECE === 2) sim.setCaller('sera', S.room || S.sera ? 2 : 1); sim.respawnAt(S.start[0], S.start[1], W.start.y);
+    sim = new Sim(W, hooks, S.sera ? { hero: 'sera' } : undefined); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(S.grow); if (PIECE === 2) sim.setCaller('sera', S.room ? 2 : S.sera ? SLV : 1); sim.respawnAt(S.start[0], S.start[1], W.start.y);
     const h0 = sim.hero; h0.hpMax = st.hpMax; h0.hp = Math.min(st.hpMax, st.hp); h0.draughts = st.dr; h0.reso = st.reso ?? 0; { const f = W.spawns[0], dx = f.x - h0.x, dz = f.z - h0.z, l = Math.hypot(dx, dz) || 1; h0.dirX = dx / l; h0.dirZ = dz / l; } place();
     const inp = PIECE === 2 ? { jumpHeld: true } : {}, T = S.trig, tgG = S.tg ?? (S.g ? S.g[0] : S.id), first = [...W.spawns].sort((a, b) => Math.hypot(a.x - h0.x, a.z - h0.z) - Math.hypot(b.x - h0.x, b.z - h0.z));
     const lim = S.boss ? (args.revive ? 1200 : 420) : 200; let n = 0;

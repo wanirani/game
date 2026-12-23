@@ -9,10 +9,10 @@ const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 const snd = (d, n, v) => { try { d.host.api.sound(n, v); } catch { /* no audio */ } };
 
 // ───────── the mirror room: where the two end, and what is seen of it ─────────
-const SHE = [10700, 1046], HE = [10598, 1040];
+const SHE = [10706, 1082], HE = [10606, 1028];
 /** her last minutes: both on their marks, she on her knees, he upright before her */
-const lastMarks = (d) => { const e = d.boss(); if (!e) return; if (d.held.e === null) d.hold(e, 0.3); d.holdAt(SHE[0], SHE[1], HE[0], HE[1] - 10, 0.36); d.mark(HE[0], HE[1], SHE[0], SHE[1]); };
-const WINDOW = [[10694, 238, 1150], [10690, 246, 1186], [10680, 276, 1480], [10680, 280, 1480]];
+const lastMarks = (d) => { const e = d.boss(); if (!e) return; if (d.held.e === null) d.hold(e, 0.3); d.holdAt(SHE[0], SHE[1], HE[0] + 20, HE[1] - 40, 0.42); d.mark(HE[0], HE[1], SHE[0], SHE[1]); };
+const WINDOW = [[10692, 246, 1196], [10688, 254, 1236], [10680, 276, 1480], [10680, 280, 1480]];
 
 export const FILMS2 = {
   // ───────── the bride: the bell of light over her, the window, her sister in it ─────────
@@ -26,15 +26,15 @@ export const FILMS2 = {
   },
   // and she goes: petals, the light of the four glasses, up to the window - nobody stands there any more
   bride_goes: (d) => [
-    [2.2, [10660, 104, 760], [10656, 112, 730], [10672, 70, 1050], [10676, 92, 1050], { hush: 1, on: () => { d.free3(); snd(d, 'bell.toll', 0.3); } }],
-    [2.4, [10668, 150, 900], [10672, 176, 960], [10680, 170, 1480], [10680, 262, 1480], { hush: 0.8, on: () => d.sc.setActor('camilla', d.sc.area?.id, 'hide') }],
+    [2.2, [10652, 118, 790], [10650, 124, 752], [10662, 76, 1060], [10670, 84, 1060], { hush: 1, on: () => { d.free3(); snd(d, 'bell.toll', 0.3); } }],
+    [2.4, [10670, 130, 1010], [10674, 168, 1080], [10680, 160, 1480], [10680, 256, 1480], { hush: 0.8, on: () => d.sc.setActor('camilla', d.sc.area?.id, 'hide') }],
   ],
 };
 
 export const PAGES = {
   'p2.bride_sent.1': (d) => { lastMarks(d); return [
     WINDOW,
-    [[10616, 92, 868], [10626, 88, 886], [10676, 74, 1046], [10680, 72, 1046]],
-    [[10640, 116, 812], [10640, 112, 826], [10650, 92, 1044], [10650, 90, 1044]],
+    [[10650, 106, 874], [10656, 101, 892], [10688, 78, 1076], [10690, 78, 1076]],
+    [[10646, 130, 796], [10648, 126, 812], [10656, 80, 1050], [10656, 79, 1050]],
   ]; },
 };

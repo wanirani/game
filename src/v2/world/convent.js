@@ -47,7 +47,7 @@ export function convent(era = 'now', flags = {}) {
   // ═════════ 2 · cloister 회랑 ═════════  x 1240..2440, z 430..1290: the garth flat in the middle, a covered walk along its far side behind six arches
   const AZ = 1110, bays = [0, 1, 2, 3, 4, 5], open = [1, 3, 5];
   add('cloister', floor(1240, 430, 1200, ZF - 430, 'quarry', { kit: { rag: 22, strips: [{ x0: 210, x1: 960, z0: 150, z1: 560, mat: 'sod', rag: 26 }] } }), front('cloister', 1240, 430, 1200),
-    far(1240, 1200, 300), ...bays.filter((i) => !open.includes(i)).map((i) => shut(1240 + 200 * i - 12, AZ - 9, 224, 18)), deco('arcade', 1840, 0, AZ, { w: 1200, n: 6, h: 212, d: 180, open, broken: 2, holes: 0.2 }),
+    far(1240, 1200, 300), ...bays.filter((i) => !open.includes(i)).map((i) => shut(1240 + 200 * i - 12, AZ - 9, 224, 18)), deco('arcade', 1840, 0, AZ, { w: 1200, n: 6, h: 212, d: 180, open, broken: 2, holes: 0.2, ...(now ? { lime: [0.74, 0.82, 0.64] } : {}) }),
     { t: 'prop', mesh: 'lanternstand', x: 1900, z: 1010, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 });
   doorWall('cloister', 2440, 430, ZF);
 
@@ -243,6 +243,9 @@ function dress(q) {
     room('west', [2640, 3200], 300, 1100, 560, 0.36, HONEY); room('mid', [3780], 300, 1150, 560, 0.5, HONEY); room('east', [4400, 5050], 300, 1100, 560, 0.36, HONEY);
     add('west', deco('bundle', 3230, 0, 1262, { n: 3 }), deco('smallmirror', 2900, 0, ZF, {})); add('east', deco('bundle', 4260, 0, 1262, { n: 2 }), deco('smallmirror', 4790, 0, ZF, { w: 60, h: 100, y0: 98 }), deco('smallmirror', 4400, 0, ZF, {}), deco('smallmirror', 5368, 0, ZF, {})); decal('straw', 3100, 1200, 60, 30);
   }
+  // ROOMS: moonlight that comes in on the open side and lies on the front of the floors (tonight they were nearly black). Low and before him: it lights the floor and hardly the walls
+  const pale = (chunk, xs, i, o = {}) => now && add(chunk, xs.map((x) => L(x, o.y ?? 210, o.z ?? 900, o.r ?? 620, [0.84, 0.9, 1], i)));
+  pale('west', [2660], 0.34, { z: 1000 }); pale('mid', [3800], 0.34, { z: 1000 }); pale('east', [4400, 4900, 5330], 0.34, { z: 1000 }); pale('chapel', [5780, 6240, 6700, 7160], 0.58, { z: 880 }); pale('ward', [3770], 0.4, { z: 1500, r: 460, y: 240 }); pale('hall', [7850, 8350, 8850], 0.5); pale('rest', [9640], 0.46, { z: 860, r: 800 });
   // ── the sick room ──
   add('ward', deco('joists', 3770, 300, WZ1, { w: 670, len: 70 }), ...[3604, 3936].map((x) => deco('nightwindow', x, 0, WZ1, { w: 70, h: 104, y0: 132, leaves: now ? 'open' : 'shut', openDeg: 150 })));
   if (now) {

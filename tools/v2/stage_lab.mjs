@@ -38,5 +38,16 @@ L.film = async (name, at, tag = name) => {
   await L.page.evaluate(() => { const D = window.__v2.scene.host.dir; D.drop2(); window.__v2.scene.cam.snap = true; window.__st.tick(2); }); return { n, errs: L.errs.slice() };
 };
 L.pages = async (tag, max = 20) => { const out = []; let n = 0, still = 0; for (let i = 0; i < 400 && n < max; i++) { const r = await L.P('run', 90); if (r.s === 'load') { await L.page.waitForTimeout(150); continue; } if (r.s === 'page') { n++; const m = r.m ?? {}; await L.page.screenshot({ path: `${OUT}/${tag}_${String(n).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 86 }); out.push([n, m.kind, m.who, m.pct, m.head, m.seen, m.lum, m.inside === false ? 'OUT' : '', m.under ? 'BOX' : '', (m.text ?? '').slice(0, 22)].join(' ')); } if (r.s === 'idle' && ++still > 1) break; } return out; };
+// everything that follows, to the end: a picture of every page, and every `every` seconds of a film. -> the pages' numbers
+L.all = async (tag, o = {}) => {
+  const out = [], every = o.every ?? 0.7; let k = 0, pg = 0, ft = 0, still = 0;
+  for (let i = 0; i < 9000; i++) {
+    const f = await L.page.evaluate(() => window.__v2.scene?.host?.dir.film?.name ?? ''); const r = await L.P('run', f ? 6 : 24); if (r.s === 'load') { await L.page.waitForTimeout(120); continue; }
+    if (f) { ft += 0.1; if (ft >= every) { ft = 0; await L.shot(`${tag}_${String(++k).padStart(2, '0')}_${f.replace(/\W/g, '')}`); } } else ft = every - 0.3;
+    if (r.s === 'page') { await L.shot(`${tag}_${String(++k).padStart(2, '0')}_p${++pg}`); const m = r.m; out.push(m ? `${pg} ${m.who} ${m.kind} ${m.pct ?? '-'} head ${m.head ?? '-'} seen ${m.seen ?? '-'} lum ${m.lum ?? '-'} | ${m.cast.map((c) => c.id + ' ' + c.pct + (c.head ? '' : ' HEAD OUT') + (c.low ? ' UNDER BOX' : '') + (c.hands ? '' : ' hands out')).join(', ')} | ${m.text.slice(0, 22)}` : `${pg}`); if (pg >= (o.max ?? 99)) break; }
+    if (r.s === 'idle' && ++still > (o.still ?? 1)) break; if (r.s === 'page') still = 0;
+  }
+  return { out, errs: L.errs.slice(), where: await L.where() };
+};
 http.createServer((q, r) => { let b = ''; q.on('data', (d) => (b += d)); q.on('end', async () => { let o; try { o = await new (Object.getPrototypeOf(async () => {}).constructor)('L', b)(L); } catch (e) { o = 'STOP ' + String(e.stack ?? e).slice(0, 700); } r.end(JSON.stringify(o ?? null, null, 0) + (L.errs.length ? '\nERRS ' + JSON.stringify(L.errs.slice(0, 5)) : '') + '\n'); }); }).listen(Number(args.port ?? 8191), '127.0.0.1');
 console.log('lab up, pid ' + process.pid);

@@ -13,6 +13,17 @@ const INKS = {   // the two hands
   now: { ink: '#2b170c', soft: 'rgba(43,23,12,0.62)', halo: 'rgba(214,184,130,0.85)', lw: 1.75, wob: 1.5, here: '#8e1420', goal: '#7a4a06', ring: 'rgba(150,84,14,0.75)', far: 0.62, no: 0.5 },
   past: { ink: '#33304a', soft: 'rgba(51,48,74,0.6)', halo: 'rgba(240,232,212,0.9)', lw: 1.15, wob: 0.35, here: '#9a1c30', goal: '#7d5510', ring: 'rgba(150,112,36,0.7)', far: 0.62, no: 0.5 },
 };
+/** PIECE 2: where the pen puts a place whose true spot is taken (the hill lies behind the graveyard, on the way to the convent: between them its drawing would lie on both) */
+const PUT = { rosehill: [126, -72] };
+/** the wide sheet, once the third ring is known: the valley as it is, what lies beyond it drawn together (a smooth bend, then 2 : 5), so that the burnt ranch and the fort stand on the same sheet */
+const far = (d) => 0.4 * d + 24 * (1 - Math.exp(-d / 40)), bendX = (x) => (x < -40 ? -40 - far(-40 - x) : x), bendY = (y) => (y < -150 ? -150 - far(-150 - y) : y);
+/** the plan of the convent: [room, x, y, w, h] in the house's own measures (src/v2/world/convent.js sections, the depth drawn double), the rooms' own bells [room, x, y], and the room each errand is in */
+const HOUSE = {
+  w: 11240, h: 3780, rooms: [['court', 0, 0, 1220, 1840], ['cloister', 1220, 740, 1240, 1880], ['mirrors', 2460, 1820, 3040, 800], ['ward', 3390, 2620, 760, 1040], ['chapel', 5500, 1460, 2080, 1160], ['stilled', 7580, 1460, 1540, 1160], ['rest', 9120, 1260, 1040, 1540], ['boss', 10160, 1260, 1080, 1760]],
+  bells: [['cloister', 2140, 2130], ['mirrors', 3592, 2430], ['chapel', 6350, 2430]], anchor: [10700, 2640],
+  doors: [[1220, 1300], [2460, 2220], [3770, 2620], [5500, 2100], [7580, 2100], [9120, 2100], [10160, 2100], [610, 0]],
+  goal: { part_thorns: 'court', meet_agnes: 'court', to_convent: 'court', through_cloister: 'cloister', read_mirrors: 'mirrors', prop_shutters: 'boss', prop_again: 'boss', to_chapel: 'chapel', try_candle: 'chapel', close_shutters: 'chapel', leave_lantern: 'chapel', to_chapel_bell: 'chapel', open_case: 'chapel', sera_candles: 'chapel', kael_candles: 'chapel', wake_stilled: 'stilled', to_door: 'rest', face_bride: 'boss', light_mirrors: 'boss', sera_last: 'boss', send_bride: 'boss', to_anchor_past: 'boss', ring_anchor_now: 'boss' },
+};
 /** a small seeded random: the sheet is the same drawing every time */
 function rnd(seed) { let a = seed | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -94,10 +105,15 @@ function paintSheet(c, w, h, era, m, o) {
   };
   for (const [x, y, s] of [[60, -46, 0.5], [74, -56, 0.42], [88, -44, 0.52], [102, -58, 0.44], [46, -58, 0.4], [58, 74, 0.46], [72, 84, 0.52], [88, 78, 0.42], [196, 74, 0.5], [212, 86, 0.44], [228, 76, 0.54], [182, 88, 0.4], [-48, 78, 0.44], [160, -66, 0.46], [172, -56, 0.4], [244, 108, 0.42], [118, 92, 0.44], [132, 104, 0.5], [148, 96, 0.4], [30, -44, 0.4], [16, -58, 0.44], [116, -48, 0.4], [-62, -40, 0.44], [-76, -28, 0.38], [270, 14, 0.4], [282, 0, 0.44], [196, 128, 0.4], [40, 196, 0.42], [56, 206, 0.48], [152, 216, 0.44], [168, 208, 0.4], [226, 210, 0.46]]) tree(...P(x, y), q * s);
 
+  if (m.wide) {   // PIECE 2: the land beyond the valley - bare heath, a dead wood, the ridge under the fort
+    for (const [x, y, s] of [[-470, -60, 0.6], [-420, -330, 0.62], [-330, -360, 0.8], [-20, -330, 0.86], [40, -400, 0.62], [70, -260, 0.6], [-250, 60, 0.56], [-430, 110, 0.66], [180, -380, 0.7], [250, -320, 0.56]]) hill(...P(x, y), q * s);
+    for (const [x, y, s] of [[-210, -120, 0.42], [-190, -90, 0.46], [-160, -130, 0.4], [-230, -250, 0.44], [-210, -270, 0.4], [-120, -200, 0.44], [-90, -230, 0.4], [-190, 10, 0.44], [-160, 26, 0.4], [100, -330, 0.42], [120, -300, 0.4]]) tree(...P(x, y), q * s);
+  }
+
   // ── the reach of the bells: rings of sound ──
   const sx = P(1, 0)[0] - E[0], sy = P(0, 1)[1] - E[1];
   for (let i = 0; i < m.rings.length; i++) for (let j = 0; j < 3; j++) {
-    const r = m.rings[i] * (1 - j * 0.045); c.beginPath(); c.ellipse(E[0], E[1], r * sx, r * sy, 0, 0, TAU); c.lineWidth = lw * (j ? 0.6 : 1.25); c.strokeStyle = K.ring; c.globalAlpha = j ? 0.5 - j * 0.14 : 1; if (j) c.setLineDash([5 * o.s, 4 * o.s]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    const r = m.rings[i] * (1 - j * 0.045); c.beginPath(); if (m.wide) { for (let k = 0; k <= 120; k++) { const t = k / 120 * TAU, e = P(Math.cos(t) * r, Math.sin(t) * r); k ? c.lineTo(e[0], e[1]) : c.moveTo(e[0], e[1]); } } else c.ellipse(E[0], E[1], r * sx, r * sy, 0, 0, TAU); c.lineWidth = lw * (j ? 0.6 : 1.25); c.strokeStyle = K.ring; c.globalAlpha = j ? 0.5 - j * 0.14 : 1; if (j) c.setLineDash([5 * o.s, 4 * o.s]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
   }
 
   // ── the roads ──
@@ -118,6 +134,31 @@ function paintSheet(c, w, h, era, m, o) {
   const cross = (x, y, s) => { line([[x, y], [x, y - s]], 1, K.ink); line([[x - s * 0.3, y - s * 0.66], [x + s * 0.3, y - s * 0.66]], 1, K.ink); };
   const stone = (x, y, s) => { c.beginPath(); c.moveTo(x - s * 0.34, y); c.lineTo(x - s * 0.34, y - s * 0.56); c.quadraticCurveTo(x, y - s * 1.12, x + s * 0.34, y - s * 0.56); c.lineTo(x + s * 0.34, y); c.closePath(); c.fillStyle = now ? '#b9a07a' : '#dcd6cc'; c.fill(); c.lineWidth = lw; c.strokeStyle = K.ink; c.stroke(); };
   const ART = {
+    // PIECE 2: the hill of the convent - the gorge with its bridge (whole in that night, broken off tonight), the wall of roses behind it
+    hill(x, y) {
+      const top = [[-1.1, 0.42], [-0.92, 0.02], [-0.62, -0.3], [-0.26, -0.36], [-0.2, 0.5]], rt = [[0.24, 0.5], [0.3, -0.4], [0.62, -0.5], [0.94, -0.12], [1.1, 0.42]];
+      for (const s of [top, rt]) line(s.map(([a, b]) => [x + a * q, y + b * q]), 1.1, K.ink, true, now ? '#a5834f' : '#c8d0ac');
+      for (let i = 0; i < 4; i++) { line([[x - q * (0.28 + i * 0.05), y - q * (0.2 - i * 0.16)], [x - q * (0.46 + i * 0.04), y - q * (0.1 - i * 0.16)]], 0.55, K.soft); line([[x + q * (0.32 + i * 0.02), y - q * (0.24 - i * 0.16)], [x + q * (0.5 + i * 0.03), y - q * (0.14 - i * 0.16)]], 0.55, K.soft); }
+      const by = y - q * 0.36, span = now ? [[-0.42, -0.1], [0.16, 0.44]] : [[-0.42, 0.44]];
+      for (const [a, b] of span) { line([[x + a * q, by], [x + b * q, by - (now ? -0.05 : 0.02) * q]], 1.8, K.ink); line([[x + a * q, by - q * 0.17], [x + b * q, by - q * (now ? 0.11 : 0.19)]], 0.9, K.ink); for (let u = a; u <= b + 1e-6; u += 0.13) line([[x + u * q, by], [x + u * q, by - q * 0.17]], 0.8, K.ink); }
+      if (now) line([[x - q * 0.1, by + q * 0.05], [x - q * 0.03, by + q * 0.24]], 0.8, K.ink);
+      line([[x + q * 0.5, y - q * 0.46], [x + q * 0.5, y - q * 0.74], [x + q * 1.0, y - q * 0.56], [x + q * 1.0, y - q * 0.12]], 1, K.ink, true, paper);
+      for (const [a, b] of [[0.58, -0.6], [0.7, -0.5], [0.8, -0.58], [0.92, -0.4], [0.64, -0.44], [0.86, -0.3]]) { c.beginPath(); c.arc(x + a * q, y + b * q, q * 0.06, 0, TAU); c.fillStyle = now ? '#8e1420' : '#c86078'; c.fill(); }
+    },
+    // the ranch: a barn and its fence; tonight two walls and the ribs of the roof
+    ranch(x, y) {
+      if (now) { line([[x - q * 0.6, y + q * 0.4], [x - q * 0.6, y - q * 0.2], [x - q * 0.36, y - q * 0.12], [x - q * 0.3, y + q * 0.4]], 1.1, K.ink, true, '#6b4a2c'); line([[x + q * 0.24, y + q * 0.4], [x + q * 0.3, y - q * 0.05], [x + q * 0.52, y - q * 0.24], [x + q * 0.56, y + q * 0.4]], 1.1, K.ink, true, '#6b4a2c');
+        for (const k of [-0.5, -0.2, 0.1, 0.4]) line([[x + k * q, y - q * 0.1], [x + (k * 0.4 + 0.02) * q, y - q * 0.74]], 1, K.ink); line([[x - q * 0.3, y - q * 0.7], [x + q * 0.24, y - q * 0.74]], 1.1, K.ink); smoke(x - q * 0.1, y - q * 0.7, q * 0.5); smoke(x + q * 0.3, y - q * 0.4, q * 0.36); }
+      else { line([[x - q * 0.56, y + q * 0.4], [x - q * 0.56, y - q * 0.16], [x, y - q * 0.7], [x + q * 0.56, y - q * 0.16], [x + q * 0.56, y + q * 0.4]], 1.1, K.ink, true, '#c08a6a'); c.fillStyle = K.ink; c.fillRect(x - q * 0.16, y + q * 0.02, q * 0.32, q * 0.38); }
+      for (let i = 0; i < 6; i++) { if (now && i === 2) continue; const u = -1.0 + i * 0.4; line([[x + u * q, y + q * 0.58], [x + u * q, y + q * 0.36]], 1, K.ink); if (i < 5 && !(now && i === 1)) line([[x + u * q, y + q * 0.46], [x + (u + 0.4) * q, y + q * 0.46]], 0.8, K.ink); }
+    },
+    // the fort: a keep on its rock, its battlements; tonight the wall is down on one side
+    fort(x, y) {
+      c.beginPath(); c.moveTo(x - q * 1.0, y + q * 0.5); c.quadraticCurveTo(x - q * 0.7, y - q * 0.02, x - q * 0.3, y); c.lineTo(x + q * 0.4, y); c.quadraticCurveTo(x + q * 0.8, y + q * 0.06, x + q * 1.0, y + q * 0.5); c.closePath(); c.fillStyle = now ? '#927247' : '#cfcbb6'; c.fill(); c.lineWidth = lw; c.strokeStyle = K.ink; c.stroke();
+      const tower = (a, w, h, broken) => { const n = 5, p = [[a - w, 0.04], [a - w, -h]]; if (broken) p.push([a - w * 0.3, -h * 0.86], [a + w * 0.1, -h * 0.6], [a + w * 0.5, -h * 0.56], [a + w, -h * 0.3]); else for (let i = 0; i < n; i++) { const u = a - w + (i / n) * 2 * w, v = a - w + ((i + 1) / n) * 2 * w, z = i % 2 ? -h : -h - 0.12; p.push([u, z], [v, z]); } p.push([a + w, 0.04]); line(p.map(([u, v]) => [x + u * q, y + v * q]), 1.1, K.ink, true, paper); };
+      tower(-0.42, 0.2, 0.62, now); tower(0.36, 0.17, 0.52, false); tower(-0.03, 0.26, 0.92, false); c.fillStyle = K.ink; c.fillRect(x - q * 0.1, y - q * 0.2, q * 0.14, q * 0.22); c.fillRect(x - q * 0.07, y - q * 0.66, q * 0.08, q * 0.16);
+      for (let i = 0; i < 4; i++) line([[x + q * (-0.7 + i * 0.4), y + q * 0.16], [x + q * (-0.78 + i * 0.42), y + q * 0.42]], 0.5, K.soft);
+    },
     town(x, y) {
       for (const [a, b, s, f] of [[-0.98, -0.1, 0.42, 1], [-0.56, -0.24, 0.4, 0], [-0.86, 0.36, 0.5, 0], [-0.36, 0.42, 0.48, 1], [0.94, 0.4, 0.44, 1]]) { house(x + a * q, y + b * q, s * q, f); if (f) smoke(x + (a + 0.12) * q, y + (b - s) * q, q * 0.42); }
       const bx = x + q * 0.3, by = y + q * 0.42;   // the church and its bell tower
@@ -162,7 +203,7 @@ function paintSheet(c, w, h, era, m, o) {
   }
   if (T.reach) {   // the words run along the ring, letter by letter
     const str = T.reach, r = m.rings[0], off = o.tS * (h < w ? -0.95 : 0.95), X = r * sx + off, Y = r * sy + off; let a = Math.max(h < w ? -1.35 : -1.12, -Math.asin(Math.min(1, (E[1] - o.m * 0.9 - o.tS * 0.75) / Y))); c.font = `700 ${o.tS}px ${FONTS.title}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-    for (const ch of str) { const cw = c.measureText(ch).width * 1.12, ds = Math.hypot(X * Math.sin(a), Y * Math.cos(a)); a += cw * 0.5 / ds; c.save(); c.translate(E[0] + X * Math.cos(a), E[1] + Y * Math.sin(a)); c.rotate(Math.atan2(Y * Math.cos(a), -X * Math.sin(a))); c.lineWidth = o.tS * 0.34; c.strokeStyle = K.halo; c.strokeText(ch, 0, 0); c.fillStyle = K.goal; c.fillText(ch, 0, 0); c.restore(); a += cw * 0.5 / ds; }
+    for (const ch of str) { const cw = c.measureText(ch).width * 1.12, ds = Math.hypot(X * Math.sin(a), Y * Math.cos(a)); a += cw * 0.5 / ds; c.save(); if (m.wide) { const u = P((r + off / sx) * Math.cos(a), (r + off / sy) * Math.sin(a)), v = P((r + off / sx) * Math.cos(a + 0.02), (r + off / sy) * Math.sin(a + 0.02)); c.translate(u[0], u[1]); c.rotate(Math.atan2(v[1] - u[1], v[0] - u[0])); } else { c.translate(E[0] + X * Math.cos(a), E[1] + Y * Math.sin(a)); c.rotate(Math.atan2(Y * Math.cos(a), -X * Math.sin(a))); } c.lineWidth = o.tS * 0.34; c.strokeStyle = K.halo; c.strokeText(ch, 0, 0); c.fillStyle = K.goal; c.fillText(ch, 0, 0); c.restore(); a += cw * 0.5 / ds; }
   }
   // what flies over the valley: bats tonight, birds in 1697
   for (const [bx, by, bs] of [[176, -96, 0.2], [188, -88, 0.15], [166, -82, 0.13], [22, -84, 0.16], [36, -92, 0.12]]) { const [x, y] = P(bx, by), r = q * bs; c.beginPath(); if (now) { c.moveTo(x - r, y - r * 0.3); c.quadraticCurveTo(x - r * 0.5, y - r * 0.5, x, y); c.quadraticCurveTo(x + r * 0.5, y - r * 0.5, x + r, y - r * 0.3); c.quadraticCurveTo(x + r * 0.6, y, x + r * 0.45, y + r * 0.3); c.lineTo(x, y + r * 0.35); c.lineTo(x - r * 0.45, y + r * 0.3); c.quadraticCurveTo(x - r * 0.6, y, x - r, y - r * 0.3); c.fillStyle = K.ink; c.fill(); } else { c.moveTo(x - r, y - r * 0.3); c.quadraticCurveTo(x - r * 0.4, y - r * 0.8, x, y); c.quadraticCurveTo(x + r * 0.4, y - r * 0.8, x + r, y - r * 0.3); c.lineWidth = lw * 0.9; c.strokeStyle = K.ink; c.stroke(); } }
@@ -173,6 +214,7 @@ function paintSheet(c, w, h, era, m, o) {
   line([[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]], 1.2, K.ink, true, now ? '#dcc28e' : '#f7f0dd');
   c.font = `800 ${o.tT}px ${FONTS.title}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = K.ink; c.fillText(T.sub ?? '', rx + rw / 2, ry + rh * 0.53);
   { const x = w - o.m - q * 0.62, y = o.m + q * 0.62, r = q * 0.4; wash(x, y, r * 2.1, now ? '150,16,20' : '255,250,226', now ? 0.4 : 0.8); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = now ? '#9c1c1e' : '#fbf6e2'; c.fill(); c.lineWidth = lw; c.strokeStyle = K.ink; c.stroke(); c.beginPath(); c.arc(x - r * 0.3, y - r * 0.15, r * 0.22, 0, TAU); c.moveTo(x + r * 0.5, y + r * 0.3); c.arc(x + r * 0.34, y + r * 0.3, r * 0.15, 0, TAU); c.lineWidth = lw * 0.6; c.strokeStyle = K.soft; c.stroke(); for (let i = 0; i < 16; i++) { const t = i / 16 * TAU, k = i % 2 ? 1.5 : 1.75; line([[x + Math.cos(t) * r * 1.24, y + Math.sin(t) * r * 1.24], [x + Math.cos(t) * r * k, y + Math.sin(t) * r * k]], 0.7, K.soft); } }
+  if (m.house) house2(c, w, h, era, m, o, K, line, label, diamond2);
   if (!now) {   // the ruled border of 1697, a small knot in each corner
     const a = o.m * 0.52, b = o.m * 0.72; c.lineWidth = 1.5; c.strokeStyle = K.ink; c.strokeRect(a, a, w - a * 2, h - a * 2); c.lineWidth = 0.7; c.strokeRect(b, b, w - b * 2, h - b * 2);
     for (const [x, y] of [[a, a], [w - a, a], [a, h - a], [w - a, h - a]]) { c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillStyle = '#efe5cb'; c.fillRect(-4, -4, 8, 8); c.lineWidth = 1.2; c.strokeRect(-4, -4, 8, 8); c.restore(); }
@@ -182,6 +224,27 @@ function paintSheet(c, w, h, era, m, o) {
   }
   c.restore();
 }
+
+function diamond2(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r * 1.25); c.lineTo(x + r, y); c.lineTo(x, y + r * 1.25); c.lineTo(x - r, y); c.closePath(); c.fillStyle = '#f1c25a'; c.fill(); c.lineWidth = Math.max(1, r * 0.24); c.strokeStyle = 'rgba(40,20,4,0.9)'; c.stroke(); }
+/** PIECE 2: while he is in the convent a slip with the plan of the house lies on the lower end of the sheet: its rooms in a row, the bells of the rooms, where he stands, where the errand is */
+function house2(c, w, h, era, m, o, K, line, label, mark) {
+  const now = era === 'now', x0 = o.m * 1.5, sw = w - x0 * 2, sh = Math.min(h * 0.33, Math.max(sw * 0.27, o.tS * 7.4)), y0 = h - o.m * 1.4 - sh, pad = o.tS * 0.9, tz = o.tS;
+  c.save(); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 10 * o.s; c.shadowOffsetY = 4 * o.s; c.beginPath(); c.moveTo(x0, y0 + 3); c.lineTo(x0 + sw * 0.4, y0); c.lineTo(x0 + sw, y0 + 4); c.lineTo(x0 + sw - 2, y0 + sh); c.lineTo(x0 + 3, y0 + sh - 2); c.closePath(); c.fillStyle = now ? '#d9bd86' : '#f6eeda'; c.fill(); c.restore(); c.lineWidth = 1; c.strokeStyle = K.soft; c.stroke();
+  const pl = m.places.find((p) => p.id === m.here), room = m.era === era ? m.section : null, goal = m.goal && m.goal.era === era && m.objective ? HOUSE.goal[m.objective] ?? null : null, top = y0 + tz * 1.75, kx = (sw - pad * 2) / HOUSE.w, ky = (y0 + sh - pad * 0.8 - top) / HOUSE.h, X = (v) => x0 + pad + v * kx, Y = (v) => top + v * ky;
+  if (pl) { c.font = `800 ${tz}px ${FONTS.title}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = K.ink; c.fillText(pl.name, x0 + sw * 0.17, y0 + tz * 1.05); }
+  for (const [id, x, y, rw, rh] of HOUSE.rooms) line([[X(x), Y(y)], [X(x + rw), Y(y)], [X(x + rw), Y(y + rh)], [X(x), Y(y + rh)]], 1.05, K.ink, true, id === room ? (now ? 'rgba(178,48,36,0.42)' : 'rgba(206,92,104,0.36)') : now ? 'rgba(120,84,44,0.22)' : 'rgba(150,146,180,0.16)');
+  for (const [x, y] of HOUSE.doors) { const v = HOUSE.rooms.some((r) => y === r[2] || y === r[2] + r[4]), a = X(x), b = Y(y), g = tz * 0.42; c.beginPath(); if (v) { c.moveTo(a - g, b); c.lineTo(a + g, b); } else { c.moveTo(a, b - g); c.lineTo(a, b + g); } c.lineWidth = 4.2 * o.s; c.strokeStyle = now ? '#d9bd86' : '#f6eeda'; c.stroke(); }
+  c.fillStyle = K.ink; for (let i = 0; i < 2; i++) for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(X(1500 + k * 170), Y(i ? 2280 : 1080), 1.3 * o.s, 0, TAU); c.fill(); }   // the pillars of the cloister, the mirrors of the corridor and of her room
+  for (const x of [2900, 3250, 4480, 4860]) line([[X(x), Y(1860)], [X(x + 170), Y(1860)]], 1.8, K.goal); for (const x of [10290, 10540, 10790, 11040]) line([[X(x - 50), Y(2960)], [X(x + 90), Y(2960)]], 1.8, K.goal);
+  for (const [, x, y] of HOUSE.bells) { const r = tz * 0.36; bellMark(c, X(x), Y(y), r, K.goal); } bellMark(c, X(HOUSE.anchor[0]), Y(HOUSE.anchor[1]), tz * 0.5, K.here);
+  for (const [id, x, y, rw, rh] of HOUSE.rooms) {
+    const str = m.house[id] ?? '', box = rw * kx - 4, two = str.indexOf(' ') > 0 && measure(str, tz * 0.94, 800, FONTS.title) > box, ls = two ? [str.slice(0, str.lastIndexOf(' ')), str.slice(str.lastIndexOf(' ') + 1)] : [str], cx = X(x + rw / 2), cy = Y(y + rh * (id === 'boss' || id === 'cloister' ? 0.4 : id === 'mirrors' || id === 'chapel' ? 0.42 : 0.5)), z = Math.min(tz * 0.94, tz * 0.94 * box / Math.max(...ls.map((q) => measure(q, tz * 0.94, 800, FONTS.title))));
+    for (let i = 0; i < ls.length; i++) label(ls[i], cx, cy + (i - (ls.length - 1) / 2) * z * 1.12, z, id === room ? K.here : K.ink);
+    if (id === goal) mark(c, cx, Y(y) - tz * 0.1, tz * 0.46);
+  }
+}
+/** a bell as the pen marks it on a plan */
+function bellMark(c, x, y, r, col) { c.beginPath(); c.moveTo(x - r, y + r * 0.7); c.quadraticCurveTo(x - r * 0.6, y + r * 0.3, x - r * 0.55, y - r * 0.3); c.quadraticCurveTo(x - r * 0.4, y - r, x, y - r); c.quadraticCurveTo(x + r * 0.4, y - r, x + r * 0.55, y - r * 0.3); c.quadraticCurveTo(x + r * 0.6, y + r * 0.3, x + r, y + r * 0.7); c.closePath(); c.fillStyle = col; c.fill(); c.beginPath(); c.arc(x, y + r * 0.95, r * 0.26, 0, TAU); c.fill(); }
 
 /** a round plate with the bell on it: awake = gold and lit, asleep = dull iron, post = the empty yoke */
 function paintBell(c, x, y, r, state) {
@@ -212,17 +275,19 @@ export function createMapView(env) {
   // ───────────────────────── layout ─────────────────────────
   function layout(s) {
     const M = model(), sf = s.safe ?? ZERO, m = px(12); S.epoch = L.epoch; S.rev = M ? M.rev : 0; S.vw = s.viewW; S.vh = s.viewH; S.m = M ? M.map() : null; if (!S.m) return;
+    S.m.section = s.section?.id ?? null; for (const p of S.m.places) if (PUT[p.id]) { p.x = PUT[p.id][0]; p.y = PUT[p.id][1]; }   // PIECE 2
     G.B = Math.ceil(Math.max(56 / L.css, px(44))); G.x0 = Math.ceil(sf.l + m); G.x1 = Math.floor(s.viewW - sf.r - m); G.y0 = Math.ceil(sf.t + px(8)); G.y1 = Math.floor(s.viewH - sf.b - px(8));
     const wMax = rd(px(1240)); if (G.x1 - G.x0 > wMax) { const c = rd((G.x0 + G.x1) / 2); G.x0 = c - (wMax >> 1); G.x1 = G.x0 + wMax; }
     G.w = G.x1 - G.x0; G.h = G.y1 - G.y0; G.hh = Math.max(G.B, rd(px(54))); G.cut = rd(px(16)); G.in = rd(px(10)); G.cw = G.B; G.cx = G.x1 - G.B - rd(px(4)); G.cy = G.y0 + ((G.hh - G.B) >> 1) + rd(px(2));
     const top = G.y0 + G.hh + rd(px(6)), hIn = G.y1 - G.in - top; G.colW = rd(clamp(G.w * 0.36, px(230), px(400))); G.sx = G.x0 + G.in; G.sy = top; G.sw = G.w - G.in * 3 - G.colW; G.sh = hIn; G.lx = G.sx + G.sw + G.in; G.ly = top; G.lh = hIn;
     // the picture: the great bell a fifth in from the left, the convent above, the sluice below - wide on a phone, tall on the Fold
     G.kx = G.sw * 0.6 / 238; G.ky = G.sh * 0.6 / 294; G.ox = G.sw * 0.21; G.oy = G.sh * 0.225 + 134 * G.ky; G.q = Math.min(G.sw * 0.088, G.sh * 0.1, px(56));
+    G.wide = S.m.wide; if (G.wide) { G.kx = G.sw * 0.68 / 418; G.ky = G.sh * 0.64 / 442; G.ox = G.sw * 0.155 + 180 * G.kx; G.oy = G.sh * 0.19 + 282 * G.ky; G.q = Math.min(G.sw * 0.074, G.sh * 0.082, px(50)); }   // PIECE 2: the third ring
     G.rs = Math.min(L.s, 2.6);
     tabs = []; if (S.m.night) { const tw = rd(Math.min(px(172), (G.cx - G.x0) * 0.27)), gap = rd(px(6)); for (let i = 0; i < 2; i++) tabs.push({ x: G.cx - gap - (2 - i) * (tw + gap) + gap, y: G.cy, w: tw, h: G.B }); }
     side[0].ok = side[1].ok = false; bakeDesk(); bakeHead(); bakeMarks(); bakeCol(); bakeSide(S.side);
   }
-  const at = (x, y) => [G.ox + x * G.kx, G.oy + y * G.ky];
+  const at = (x, y) => (G.wide ? [G.ox + bendX(x) * G.kx, G.oy + bendY(y) * G.ky] : [G.ox + x * G.kx, G.oy + y * G.ky]);
   function bakeSide(i) {
     const t0 = performance.now(), c = cv(side[i], G.sw, G.sh, G.rs), T = TX().map ?? {};
     paintSheet(c, G.sw, G.sh, i ? 'past' : 'now', S.m, { q: G.q, at, s: Math.max(0.8, px(1)), m: px(16), tN: tsz(15.5, L.tmin + 2.6), tS: tsz(12.5, L.tmin + 1.2), tT: tsz(17, L.tmin + 4), T });
@@ -270,13 +335,13 @@ export function createMapView(env) {
     { const c = cv(glowP, 64, 64, 1), g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,196,96,0.9)'); g.addColorStop(0.4, 'rgba(255,150,50,0.4)'); g.addColorStop(1, 'rgba(255,120,30,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
     // where the live marks stand on the sheet: the bell over its place, the pin at its left, the gold mark at its right
     const P = {}; for (const p of S.m.places) P[p.id] = at(p.x, p.y);
-    G.marks = S.m.bells.map((b) => { const p = P[b.place], road = b.id !== 'big_bell'; return { b, x: rd(p[0] + (road ? G.q * 0.5 : G.q * 0.08)), y: rd(p[1] - G.q * (road ? 0.62 : 1.45) - r * (road ? 0.5 : 0.35)) }; });
+    G.marks = S.m.bells.map((b) => { const p = P[b.place], road = b.id !== 'big_bell'; if (b.id === 'hill_bell') return { b, x: rd(p[0] - G.q * 0.72), y: rd(p[1] - G.q * 0.62 - r * 0.5) }; if (b.id === 'bridge_bell') return { b, x: rd(p[0] + G.q * 0.62), y: rd(p[1] - G.q * 0.9 - r * 0.5) }; return { b, x: rd(p[0] + (road ? G.q * 0.5 : G.q * 0.08)), y: rd(p[1] - G.q * (road ? 0.62 : 1.45) - r * (road ? 0.5 : 0.35)) }; });
     G.pin = S.m.here && P[S.m.here] ? { x: rd(P[S.m.here][0] - G.q * 0.98), y: rd(P[S.m.here][1] - G.q * 0.18) } : null; G.star = S.m.goal && P[S.m.goal.place] ? { x: rd(P[S.m.goal.place][0] + G.q * 1.12), y: rd(P[S.m.goal.place][1] - G.q * 0.5) } : null;
   }
   const hintNow = () => {
-    const H = TX().map?.hint ?? {}, m = S.m; if (S.why) return H[S.why] ?? '';
+    const H = TX().map?.hint ?? {}, m = S.m; if (S.why) return S.why === 'room' ? m.room : H[S.why] ?? '';
     if (era() !== m.era) return H.night ?? ''; if (!m.awake) return H.none ?? ''; const b = S.sel >= 0 ? m.bells[S.sel] : null;
-    return b ? (b.go === 'ok' ? H.again : H[b.go]) ?? '' : m.at ? (m.bells.some((q) => q.go === 'ok') ? H.pick : H.here) ?? '' : H.nobell ?? '';
+    return b ? (b.go === 'ok' ? H.again : b.go === 'room' ? m.room : H[b.go]) ?? '' : m.at ? (m.bells.some((q) => q.go === 'ok') ? H.pick : H.here) ?? '' : m.room || (H.nobell ?? '');
   };
   /** the column: where the story wants him, the bells, one line of help, the letters */
   function bakeCol() {

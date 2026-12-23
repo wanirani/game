@@ -79,7 +79,7 @@ Object.assign(PROPS, {
    * tonight: tiles gone, one arch broken.
    */
   arcade(G, x, y, z, o = {}) {
-    const w = o.w ?? 900, n = o.n ?? 6, h = o.h ?? 212, d = o.d ?? 120, old = night(o), bw = w / n, r = o.r ?? 8.5, ys = y + h * 0.56, x0 = x - w / 2, hw = bw / 2 - r * 1.3, S = { vary: 0.12 }, rise = h * 0.27, T = { mat: old ? 'lime' : 'plaster', o: { ua: SX, va: SY, vary: 0.12, ...(old ? {} : { tint: [1.1, 1.2, 1.44] }) } }, yT = y + h, m = 7;
+    const w = o.w ?? 900, n = o.n ?? 6, h = o.h ?? 212, d = o.d ?? 120, old = night(o), bw = w / n, r = o.r ?? 8.5, ys = y + h * 0.56, x0 = x - w / 2, hw = bw / 2 - r * 1.3, S = { vary: 0.12 }, rise = h * 0.27, T = { mat: old ? 'lime' : 'plaster', o: { ua: SX, va: SY, vary: 0.12, ...(old ? (o.lime ? { tint: o.lime } : {}) : { tint: [1.1, 1.2, 1.44] }) } }, yT = y + h, m = 7;
     for (let i = 0; i <= n; i++) {
       const cx = x0 + bw * i; G.box('trimstone', cx - r * 1.7, y + 26, z - r * 1.7, cx + r * 1.7, y + 34, z + r * 1.7, { faces: 'FLRT', ...S }); G.lathe('trimstone', cx, z, [[r * 1.35, y + 34], [r * 1.35, y + 38], [r, y + 43], [r * 0.9, ys - 16], [r * 1.1, ys - 13], [r * 0.95, ys - 10], [r * 1.7, ys]], 9, { vary: 0.1, k: 0.9 + 0.2 * hash(i, 5) });
       G.box('trimstone', cx - r * 1.9, ys, z - r * 1.9, cx + r * 1.9, ys + 7, z + r * 1.9, { faces: 'FLRT', ...S });
@@ -233,7 +233,7 @@ Object.assign(PROPS, {
   pew(G, x, y, z, o = {}) {
     const w = o.w ?? 170, h = o.h ?? 42, old = night(o), W = { tint: old ? GREY : OAK, vary: 0.2 }, x0 = x - w / 2, tip = old && o.fallen ? 0.5 : 0;
     for (const u of [0, 0.5, 1]) { const px = x0 + (w - 6) * u; G.box('wood', px, y, z - 9, px + 6, y + h * 0.5, z + 15, { faces: 'FLRT', ...W, k: 0.8 }); G.box('wood', px, y + h * 0.5, z - 9, px + 6, y + h, z - 4, { faces: 'FLRT', ...W, k: 0.9 }); }
-    G.box('wood', x0 - 3, y + h * 0.46, z - 8, x0 + w + 3, y + h * 0.54, z + 17, { faces: 'FLRT', ...W }); G.box('wood', x0 - 3, y + h * 0.9, z - 11, x0 + w + 3, y + h, z - 3, { faces: 'FLRT', ...W, k: 1.14 }); if (!tip) G.box('wood', x0, y + h * 0.6, z - 8, x0 + w, y + h * 0.84, z - 5, { faces: 'F', ...W, k: 0.86 });
+    G.box('wood', x0 - 3, y + h * 0.46, z - 8, x0 + w + 3, y + h * 0.54, z + 17, { faces: 'FLRT', ...W }); G.box('wood', x0 - 3, y + h * 0.9, z - 11, x0 + w + 3, y + h, z - 3, { faces: 'FLRT', ...W, k: old ? 1.5 : 1.14 }); if (!tip) G.box('wood', x0, y + h * 0.6, z - 8, x0 + w, y + h * 0.84, z - 5, { faces: 'F', ...W, k: 0.86 });
     shadow(G, x, y, z + 2, w * 0.56, 18, 0.45);
   },
 

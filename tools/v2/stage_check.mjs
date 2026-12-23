@@ -53,7 +53,7 @@ function install(cfg) {
   P.measure = () => {
     const sc = S0(), gl = sc.glr.gl, Wv = g.viewW, Hv = g.viewH, sim = sc.sim, h = sim.hero, H = sc.host, L = H.seen.filter((q) => q[0] === 'line').pop() ?? ['', '', ''], d = H.dir?.d, box = sc.hud.metrics().dialog?.box ?? null, who = d?.who ?? P.who?.() ?? '';
     const c = sc.cam, o = { who: who || L[1], name: L[1], text: String(L[2]).replace(/\n/g, ' '), kind: H.dir ? (H.dir.mode === 'film' ? 'film' : H.dir.free ? H.dir.kind : 'play') : 'old', shot: !!H.shot, thought: /^\(/.test(L[2]), box: box ? +(box.y / Hv).toFixed(2) : 0, dist: 0, eye: [c.px, c.py, c.pz].map(Math.round), fwd: [c.fx, c.fy, c.fz].map((q) => +q.toFixed(2)) };
-    const NM = { 카엘: 'kael' }, p = (who === 'kael' || L[1] === '카엘') ? { a3: sc.heroA, x: h.x, y: h.y, z: h.z } : sc.people.list.find((q) => q.on && (q.id === who || (!who && q.name === L[1]))) ?? (() => { const e = sim.enemies.find((q) => q.def?.boss && q._a3 && !q.dead); return e && (/여왕/.test(L[1]) || e.kid === who) ? { a3: e._a3, x: e.x, y: e.y, z: e.z } : null; })();
+    const NM = { 카엘: 'kael' }, p = (who === 'kael' || L[1] === '카엘') ? (H.dir?.seat?.on ? { a3: sc.heroA, x: H.dir.seat.x, y: H.dir.seat.y, z: H.dir.seat.z } : { a3: sc.heroA, x: h.x, y: h.y, z: h.z }) : sc.people.list.find((q) => q.on && (q.id === who || (!who && q.name === L[1]))) ?? (() => { const e = sim.enemies.find((q) => q.def?.boss && q._a3 && !q.dead); return e && (/여왕/.test(L[1]) || e.kid === who) ? { a3: e._a3, x: e.x, y: e.y, z: e.z } : null; })();
     if (p) {
       const hgt = p.a3.height, w = p.a3.rig.boneWorld('head'), hy = p.y + (w ? w[13] * p.a3.scale + 7 : hgt * 0.9), pf = sc.project(p.x, p.y, p.z, {}), pt = sc.project(p.x, p.y + hgt, p.z, {}), ph = sc.project(p.x, hy, p.z, {});
       o.tall = Math.round(pf.y - pt.y); o.pct = +((pf.y - pt.y) / Hv).toFixed(2); o.head = [+(ph.x / Wv).toFixed(2), +(ph.y / Hv).toFixed(2)]; o.w = Math.round(ph.w); o.inside = ph.w > 0 && ph.x > 20 && ph.x < Wv - 20 && ph.y > Hv * 0.05 && ph.y < Hv; o.under = !!box && ph.y > box.y - 6;
@@ -64,6 +64,12 @@ function install(cfg) {
         o.seen = full ? +(vis / full).toFixed(2) : 0; o.lum = full ? Math.round(lum / full) : 0; sc._heroHid = hid; sc._gl(Wv, Hv, 1, false);
       }
     }
+    // everyone who takes part: how tall in the picture, is the whole head in it, are both hands (S2: a head cut at the picture's edge or a hand under it is not "inside")
+    o.cast = (H.dir?.cast ?? []).map((b) => {
+      const k = b.a3.scale, q = b.a3, at = (n) => { const w = q.rig.boneWorld(n); if (!w) return null; const X = w[12] * k, Y = w[13] * k, Z = w[14] * k; return sc.project(b.x - q.dz * X + q.dx * Z, b.y + Y, b.z + q.dx * X + q.dz * Z, {}); };
+      const top = (box ? box.y : Hv * 0.93), inn = (p, r) => !!p && p.w > 0 && p.x > r && p.x < Wv - r && p.y > Hv * 0.06 + r * 0.6 && p.y < Hv - r, hd = at('head'), l = at('handL'), R = at('handR'), r0 = hd && hd.w > 0 ? 13 * sc.focal / hd.w : 0, f = sc.project(b.x, b.y, b.z, {}), t = sc.project(b.x, b.y + q.height, b.z, {});
+      return { id: b.id, pct: +((f.y - t.y) / Hv).toFixed(2), head: inn(hd, r0), low: !!hd && hd.y > top, hands: inn(l, 3) && inn(R, 3) };
+    });
     return o;
   };
 }

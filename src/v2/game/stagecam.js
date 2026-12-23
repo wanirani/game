@@ -20,6 +20,8 @@ import { KINDS } from '../play/enemies.js';   // PIECE 2: which names are bosses
 
 const FOCAL = 880, MIN_CUT = 2.5, RELEASE = 0.5, D2R = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+/** a joint bent back (degrees < 0: the face comes up) over what the clip says */
+const lift = (q, deg) => { const a = deg * D2R / 2, s = Math.sin(a), c = Math.cos(a), x = q[0], y = q[1], z = q[2], w = q[3]; q[0] = c * x + s * w; q[1] = c * y - s * z; q[2] = c * z + s * y; q[3] = c * w - s * x; };
 const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 // how each one speaks (clips of the shared library, the first the model has): the hands of the first page, of the next …
 const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['talk1', 'talk2'], lotte: ['talk1', 'talk2'], sera: ['talk2', 'talk1'], hadwin: ['talk2'], hadwin1: ['talk2', 'talk1'], edmund: ['talk2', 'talk1'], rook: ['talk1', 'talk2'], keeper: ['talk2'], kael: ['talk1'],
@@ -222,7 +224,7 @@ export class StageCam {
   /** a boss that has just been sent: she stays as she kneels until free3() or the end of the sequence. up = how far she has lifted her head and body (0 kneels low .. 1) */
   hold(e, up = 0.4) {
     const q = this.held, a3 = e?._a3; if (!a3) return false; q.e = e; q.a3 = a3; q.x = e.x; q.z = e.z; q.up = up; q.t = 0; q.dx = a3.dx; q.dz = a3.dz;
-    const C = a3.asset.clips, R = C.bride_rise ?? C.bride_kneel; if (R) { const o = { ...C }, c = { name: 'held', duration: 1, loop: true, tracks: [], events: [], own: true, fn: (t, P) => { sampleClip(R, Math.max(0, q.up * R.duration + 0.012 * Math.sin(q.t * 1.7)), P); } }; o.bride_kneel = c; a3.anim.clips = o; }
+    const C = a3.asset.clips, R = C.bride_rise ?? C.bride_kneel; if (R) { const o = { ...C }, c = { name: 'held', duration: 1, loop: true, tracks: [], events: [], own: true, fn: (t, P) => { sampleClip(R, Math.max(0, q.up * R.duration + 0.012 * Math.sin(q.t * 1.7)), P); lift(P.q('neck'), -14 * Math.min(1, q.up * 2.4)); lift(P.q('head'), -26 * Math.min(1, q.up * 2.4)); } }; o.bride_kneel = c; a3.anim.clips = o; }
     this._hold(0); return true;
   }
   _hold(dt) { const q = this.held, e = q.e; if (e.dead || e._a3 !== q.a3 || (!this.host.st.busy && q.t > 0.5)) { this.free3(); return; } q.t += dt; e.dying = Math.max(1.2, e.dying); q.a3.dieAge = 0; q.a3.dieHold = 1; e.x = q.x; e.z = q.z; e.dirX = q.dx; e.dirZ = q.dz; q.a3.dx = q.dx; q.a3.dz = q.dz; }
