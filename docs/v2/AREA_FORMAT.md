@@ -239,7 +239,7 @@ Unknown flags are ignored, so the scene may pass its whole flag table. A state c
 | `riddle` (석관의 방) | 2450–2800 | three sarcophagi, bell `bell_riddle` | | `interact oss_riddle` (kind `sign`, event `oss.riddle`) |
 | `rest` (문 앞) | 2800–3000 | two waist-high fire posts and low rail walls = the door of the last hall | `interact past_rest` | **`interact boss_rest`** (kind `rest`) |
 | `boss` (맨 안) | 3000–3700 | flat 1000 × 700, wall piers only (nothing to stand behind), the arena bell `bell_arena` in the middle (600, 3350) | the queen when `queen_fled` | trigger `boss.enter` (wakes `boss`: `banshee_queen` at (600, 3600)) |
-| `posts` (종대의 회랑) | 3700–3900 | four knell posts (250 / 480 / 720 / 950, 3790), the sealed crypt door, two chandeliers | `interact knell_1…4` (kind `bell`, event `oss.knell`, `data: { post }`); actor `elise` (`when: 'queen_sent'`) + `interact oss_elise` | |
+| `posts` (종 기둥의 회랑) | 3700–3900 | four knell posts (250 / 480 / 720 / 950, 3790), the sealed crypt door, two chandeliers | `interact knell_1…4` (kind `bell`, event `oss.knell`, `data: { post }`); actor `elise` (`when: 'queen_sent'`) + `interact oss_elise` | |
 
 - spawns (both nights, same x, z): `default` = `entry` (600, 110) · `wedge_far` (600, 1450) · `lamp` · `rest` · `boss` (600, 3120). Bells: every `kind: 'bell'` with `event: 'bell.ring'` is a crossing spot.
 - `area.knells = [{ post, x, z, y, h, hung }]` — the knell bells the whip strikes in the fight (for PLAY / the scene). `area.entry = ['wedge_far']` while nothing bridges the gap: spawn names that lie behind something shut in this state (the validator starts its flood from them too; `eshville_*` uses it for `from_graveyard` behind the shut gate).

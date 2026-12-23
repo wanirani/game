@@ -18,9 +18,9 @@ export const MINUTES = [
   { m: '33-36', place: '성당 앞 큰 종', does: '길게 쳐서 오늘 밤으로. 손자 하드윈의 서랍, 빈칸 주문서. 연대기 첫 줄', learn: '건넘, 달라진 오늘 밤' },
   { m: '36-45', place: '묘지 가는 길', does: '은 열쇠로 문을 연다. 무덤지기 갑주. 메아리로 숨은 유령을 드러낸다', learn: '튕겨내기, 메아리' },
   { m: '45-58', place: '안개의 묘지', does: '이름 없는 무덤의 유령 → 그 밤에 이름을 새긴다. 비석 셋과 넷, 깎인 한 줄', learn: '새긴다' },
-  { m: '58-68', place: '묘지 깊은 곳', does: '그 밤 묘지에서 에드문트와 다시. 빈 종대에 길종을 건다', learn: '건다, 채찍 걸기' },
+  { m: '58-68', place: '묘지 깊은 곳', does: '그 밤 묘지에서 에드문트와 다시. 빈 종 기둥에 길종을 건다', learn: '건다, 채찍 걸기' },
   { m: '68-82', place: '납골당 앞 절반', does: '「백 년 치 관」, 「돌과 나무」, 싸움 방', learn: '방 안에서 건너기, 묵는 표' },
-  { m: '82-100', place: '납골당 뒤 절반', does: '세라의 등불. 「누구의 관인가」. 종대 넷에 조종을 건다', learn: '세라의 등불(부름)' },
+  { m: '82-100', place: '납골당 뒤 절반', does: '세라의 등불. 「누구의 관인가」. 종 기둥 넷에 조종을 건다', learn: '세라의 등불(부름)' },
   { m: '100-104', place: '보스 방 앞', does: '노랫소리. 쉬는 자리, 로테가 준 빵', learn: '—' },
   { m: '104-114', place: '납골당 맨 안', does: '밴시 여왕. 쫓아 건너 몰아내고, 오늘 밤에서 조종으로 보낸다', learn: '보스 보내기(조종)' },
   { m: '114-118', place: '그 밤의 종탑', does: '로테와 엘리제가 종 줄을 사이에 두고 선다. 「약속!」', learn: '종 편지' },
@@ -220,12 +220,12 @@ const TOWER = [
 ];
 const HANG = [
   ['m', '58-68'],
-  ['note', '납골당 앞, 끊긴 돌길. 이쪽에 에드문트, 건너편에 빈 종대.'],
+  ['note', '납골당 앞, 끊긴 돌길. 이쪽에 에드문트, 건너편에 빈 종 기둥.'],
   T('edmund_grave', 'grave.edmund'),
-  ['note', '고리에 채찍을 걸어 건너가면 문턱이 빈 종대를 가리킨다.'],
+  ['note', '고리에 채찍을 걸어 건너가면 문턱이 빈 종 기둥을 가리킨다.'],
   LOCKED('to_ossuary', 'story:ossuary'),
   I('ossuary_door', 'door', 'door.ossuary'),
-  ['note', '빈 종대 앞에서 길종을 건다.'],
+  ['note', '빈 종 기둥 앞에서 길종을 건다.'],
   I('road_bell', 'bell', 'bell.hang'),
 ];
 /** the dungeon. crate = the other branch of 「돌과 나무」: the wooden crate first (it has rotted away tonight), then the statue */
@@ -252,7 +252,7 @@ const DUNGEON = (crate) => [
   ['ev', 'bell.echo', {}],
   I('oss_riddle', 'sign', 'oss.riddle'),
   BELL('bell_riddle'),
-  ['note', '그 밤의 맨 안. 종대 넷에 조종을 건다.'],
+  ['note', '그 밤의 맨 안. 종 기둥 넷에 조종을 건다.'],
   I('knell_1', 'bell', 'oss.knell', { post: 1 }),
   I('knell_2', 'bell', 'oss.knell', { post: 2 }),
   I('knell_3', 'bell', 'oss.knell', { post: 3 }),

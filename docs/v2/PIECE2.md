@@ -472,7 +472,7 @@ What the picture shows is not said by the narrator (`people.js`: 「화면에 �
 
 [ev4_hill_past]
 망보는 수녀: 거기 서십시오! …사람이군요.｜채찍 든 길손. 말씀은 들었습니다.
-망보는 수녀: 다리 건너 종대가 비었습니다.｜저는 이 자리를 뜰 수 없습니다.
+망보는 수녀: 다리 건너 종 기둥이 비었습니다.｜저는 이 자리를 뜰 수 없습니다.
 망보는 수녀: 이 길종을 걸어 주시겠습니까.｜누가 울면 누가 듣고 달려오도록.
 
 [ev4_gate_held]
@@ -1002,7 +1002,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "p2_open": {"means": "조각 2가 열렸다 (묘지 옆문이 열려 있고, 그 밤의 큰길이 깊어졌다)", "world": true, "quiet": false, "set": ["ev4_open"], "read": ["area:graveyard_now/rose_gate", "area:graveyard_past/rose_gate", "area:eshville_past/st_deep", "area:graveyard_now/side_gate", "ev4_deep_street", "ev4_side_gate", "ev4_talk_elise", "ev4_talk_hadwin", "ev4_talk_alberto", "ev4_talk_edmund", "ev4_order", "ev4_bell_waits"]},
     "whip_left": {"means": "그 밤의 대장간에 채찍 자루의 쇠를 맡겼다", "world": false, "quiet": false, "set": ["ev4_order"], "read": ["ev4_temper_home", "ev4_deep_street", "ev4_talk_hadwin", "chronicle:smith_chest"]},
     "whip_tempered": {"means": "첫 백 년 벼림을 받았다 (채찍 피해 1.15배)", "world": false, "quiet": false, "set": ["ev4_temper_home"], "read": ["rules:GROWTH.temper", "chronicle:smith_chest"]},
-    "bridge_bell": {"means": "다리 건너 종대에 길종을 걸었다", "world": true, "quiet": false, "set": ["ev4_hang"], "read": ["area:rosehill_now/bridge_bell", "area:rosehill_past/bridge_bell", "rules:GROWTH.roadBells", "ev4_gorge", "ev4_ring_line", "ev4_hill_past", "ev4_gate_press", "chronicle:bridge_bell"]},
+    "bridge_bell": {"means": "다리 건너 종 기둥에 길종을 걸었다", "world": true, "quiet": false, "set": ["ev4_hang"], "read": ["area:rosehill_now/bridge_bell", "area:rosehill_past/bridge_bell", "rules:GROWTH.roadBells", "ev4_gorge", "ev4_ring_line", "ev4_hill_past", "ev4_gate_press", "chronicle:bridge_bell"]},
     "gate_held": {"means": "그 밤의 수녀원 문을 지켰다 (문이 열려 있다)", "world": true, "quiet": true, "set": ["ev4_gate_held"], "read": ["area:rosehill_past/to_convent", "area:rosehill_past/agnes"]},
     "met_agnes": {"means": "아그네스 수녀를 만났다", "world": false, "quiet": false, "set": ["ev4_gate_held"], "read": ["ev4_court_past", "talk:p2.agnes.court"]},
     "sera_convent": {"means": "세라가 장미 담장에 와 있다 (등불대마다 선다)", "world": true, "quiet": true, "set": ["ev4_sera_wall"], "read": ["area:rosehill_now/to_convent", "area:convent_now/sera", "ev4_wall_now"]},
@@ -1033,7 +1033,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
   "reusedItems": ["road_bell"],
   "choices": {"prop_stone": {"name": "받침돌", "icon": "stone_block", "line": "무겁고 차갑다"}, "prop_wood": {"name": "받침목", "icon": "wood_block", "line": "가볍고 단단하다"}},
   "chronicle": {
-    "bridge_bell": {"order": 9, "kind": "blank", "title": "골짜기 다리의 길종", "text": "수녀원 가는 다리는 끊겼고, 건너편 종대는 비어 있다.", "past": "그 밤 — 다리 건너 빈 종대에 길종을 걸었다.", "now": "오늘 밤 — 녹슨 길종이 백 년째 걸려 있다. 끊긴 다리 너머에서 건널 수 있다.", "pastTitle": "빈 종대에 건 종", "nowTitle": "백 년째 걸린 종", "did": ["bridge_bell"], "place": {"area": "rosehill_past", "at": "그 밤 다리 건너 종대", "if": ["done:ev4_gorge"]}},
+    "bridge_bell": {"order": 9, "kind": "blank", "title": "골짜기 다리의 길종", "text": "수녀원 가는 다리는 끊겼고, 건너편 종 기둥은 비어 있다.", "past": "그 밤 — 다리 건너 빈 종 기둥에 길종을 걸었다.", "now": "오늘 밤 — 녹슨 길종이 백 년째 걸려 있다. 끊긴 다리 너머에서 건널 수 있다.", "pastTitle": "빈 종 기둥에 건 종", "nowTitle": "백 년째 걸린 종", "did": ["bridge_bell"], "place": {"area": "rosehill_past", "at": "그 밤 다리 건너 종 기둥", "if": ["done:ev4_gorge"]}},
     "seven_sisters": {"order": 10, "kind": "line", "title": "일곱 수녀", "text": "1697년 붉은 달 밤, 장미 수녀원의 아그네스 수녀와 자매 여섯이 길 떠날 채비를 했다. 달이 지기 전에 성에 올랐다.", "era": "past"},
     "for_the_next": {"order": 11, "kind": "blank", "title": "뒤에 올 수녀에게", "text": "수녀원 예배당의 유리함은 백 년째 비어 있다.", "past": "그 밤 — 아그네스 수녀의 등불을 유리함에 넣었다.", "now": "오늘 밤 — 등불은 유리 속에서 백 년 동안 켜져 있었다. 세라가 받았다.", "pastTitle": "유리함에 넣은 등불", "nowTitle": "꺼지지 않은 불", "did": ["lantern_left"], "place": {"area": "convent_past", "at": "그 밤 예배당의 유리함", "if": ["done:ev4_chapel_wind"]}},
     "seven_candles": {"order": 12, "kind": "blank", "title": "기도초 일곱 자루", "text": "예배당의 초는 백 년째 켜지지 않는다. 열린 덧문으로 바람이 지나간다.", "past": "그 밤 — 예배당의 쇠 덧문 둘을 닫았다.", "now": "오늘 밤 — 덧문이 녹슨 채 닫혀 있다. 일곱 자루가 모두 켜졌다.", "pastTitle": "닫은 덧문 둘", "nowTitle": "켜진 초 일곱", "did": ["shutter_n", "shutter_s"], "place": {"area": "convent_past", "at": "그 밤 예배당의 두 창", "if": ["done:ev4_chapel_wind"]}},

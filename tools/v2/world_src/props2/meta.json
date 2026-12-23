@@ -1,0 +1,13 @@
+{
+ "about": "PIECE 2, round 5 (DRESS): the SECOND prop pack - the convent's furniture (batch 3). Same fields as ../props/meta.json. Bake: node tools/v2/world_props_bake.mjs --glb tools/v2/world_src/props2 --out assets/v2/props2 --atlas 1024 --maxh 512 --nosculpt 1 --tmp <scratch>. Only the areas of the chapter load it (src/v2/env/baked.js). p_case is not here: its panes are torn, only its frame was a pattern for the hand-built glasscase (props8.js)",
+ "pitch": 24, "yaw": 70, "sideScale": 0.36, "topScale": 0.4, "texels": 440000,
+ "props": {
+  "r_saint": { "h": 196, "foot": [28, 24], "px": 2.3, "lum": 112, "tris": 1100, "sat": 0.85 },
+  "r_well": { "h": 134, "foot": [46, 40], "px": 2.0, "lum": 96, "tris": 900, "sat": 0.75 },
+  "r_pew": { "h": 74, "rotY": 270, "foot": [43, 18], "px": 2.5, "lum": 74, "tris": 210, "sat": 0.9 },
+  "r_lectern": { "h": 112, "foot": [20, 16], "px": 1.9, "lum": 70, "tris": 420, "sat": 0.9 },
+  "r_bed": { "h": 58, "foot": [28, 56], "px": 2.4, "lum": 96, "tris": 330, "sat": 0.85 },
+  "r_arbour": { "h": 196, "foot": [0, 0], "px": 1.5, "lum": 70, "tris": 1100, "sat": 0.95 },
+  "r_gate": { "h": 150, "foot": [0, 0], "px": 2.4, "lum": 74, "tris": 420, "sat": 0.85 }
+ }
+}

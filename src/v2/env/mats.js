@@ -12,8 +12,10 @@ export const TRIM = {
 export const KIT_TEX = { k_cobble2: { repeat: true }, k_cobworn: { repeat: true }, k_rubble: { repeat: true }, k_thatch: { repeat: true }, k_soil: { repeat: true }, k_cellar: { repeat: true }, k_planks: { repeat: true }, k_bone: { repeat: true },
   k_ashlar: { repeat: true }, k_plaster: { repeat: true }, k_slate: { repeat: true }, k_cobble: { repeat: true }, k_flag: { repeat: true }, k_trim: { repeat: false },
   k_art: { repeat: false },   // PIECE 2: the convent's pictures (props9.js)
+  '../props2/props_atlas': { repeat: false },   // PIECE 2 (DRESS): the convent's furniture = assets/v2/props2/props_atlas.webp, 1024 x 512
   '../props/props_atlas': { repeat: false } };   // 구운 소품 아틀라스 = assets/v2/props/props_atlas.webp (이름이 env 폴더 기준 상대 경로다)
 export const KMATS = {
+  props2: { tex: '../props2/props_atlas', tile: 1, tint: [1, 1, 1] },
   props: { tex: '../props/props_atlas', tile: 1, tint: [1, 1, 1] },          // 구운 소품 아틀라스 (baked.js — uv 는 묶음에 들어 있다)
 
   // 벽

@@ -486,7 +486,7 @@ spotBeat('hill_rest', '언덕의 촛불', 'hill_rest');
 crossBeat('hill_bell', '길종 → 1697', 'hill_bell', 'rosehill_past');
 spotBeat('sister_watch', '다리 앞의 수녀', 'sister_watch');
 if (process.env.STRAY) {
-add('stray_wall', '빈 종대를 지나쳐 담장까지', async () => { const r = await walk(620, 1900, { r: 60, budget: 9000 }); await settle(); const s = await st(); note('past the empty post: obj 「' + s.obj + '」 ev ' + s.lr.join(' ')); return r; });
+add('stray_wall', '빈 종 기둥을 지나쳐 담장까지', async () => { const r = await walk(620, 1900, { r: 60, budget: 9000 }); await settle(); const s = await st(); note('past the empty post: obj 「' + s.obj + '」 ev ' + s.lr.join(' ')); return r; });
 add('stray_gate', '문을 밀어 본다', async () => { const r = await pushExit('to_convent'); const s = await st(); note('gate pushed: ' + s.lr.join(' ') + ' seen ' + JSON.stringify((await ev((n) => window.__ca.seen(n), Math.max(0, s.seen - 6))))); return r; });
 }
 trigBeat('bridge_mid', '1697년의 다리', 'bridge.mid', { budget: 3600 });

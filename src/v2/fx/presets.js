@@ -910,7 +910,7 @@ for (const [name, ko, fn, args, sfx, fl] of [
   ['bell.long', '긴 종 · 금빛 고리', bellLong, 'self', [], '— (the rules toll)'],
   ['bell.knell', '조종 · 여왕을 보낸다', bellKnell, 'aim', ['magic.knell.toll1', 'magic.knell.toll2', 'magic.knell.toll3', 'magic.knell.breath', 'magic.knell.shimmer'], 'toll 1: slowMo 0.45x0.5s · zoomPunch 0.04 · trauma 0.16 / 0.16 / 0.22 · toll 3: flash 0.20'],
   ['bell.knell.small', '조종 · 작은 것을 보낸다', (fx, x, y, z, dx, dz, pow, tx, ty, tz) => bellKnell(fx, x, y, z, dx, dz, 0.5, tx, ty, tz), 'aim', ['magic.knell.small'], 'trauma 0.10'],
-  ['bell.post', '조종 · 종대에 건 빛', bellPost, 'self', ['magic.knell.post'], '—'],
+  ['bell.post', '조종 · 종 기둥에 건 빛', bellPost, 'self', ['magic.knell.post'], '—'],
   ['sera.lantern', '세라의 등불 · 빛의 지붕', seraLantern, 'aim', ['magic.lantern.strike'], '—'],
   ['sera.lantern.end', '세라의 등불 · 꺼진다', seraLanternEnd, 'self', ['magic.lantern.crack'], '—'],
   ['queen.sweep', '여왕 · 울음 물결', queenSweep, 'self', ['magic.queen.sweep'], 'trauma 0.14'],
@@ -1065,7 +1065,7 @@ for (const [name, ko, fn, args, sfx, fl] of [
   ['ghost.rise', '유령 · 바닥 원에서 솟는다', ghostRise, 'self', ['magic.ghost.rise'], '—'],
   ['ghost.gather', '유령 · 모여 굳는다', ghostGather, 'self', [], '—'],
   ['ghost.thin', '유령 · 다시 옅어진다', ghostThin, 'self', [], '—'],
-  ['bell.post.beat', '조종 · 종대의 빛줄기와 박자', bellPostBeat, 'self', [], '—']]) {
+  ['bell.post.beat', '조종 · 종 기둥의 빛줄기와 박자', bellPostBeat, 'self', [], '—']]) {
   const p = { id: PRESET_LIST.length, name, group: 'enemy', ko, fn, args, sfx, feel: fl }; PRESET_LIST.push(p); PRESET_IDS[p.name] = p.id; PRESETS[p.name] = p;
 }
 // FX3: the source every preset counts under in fx.measureView (engine.js SRC): hits, moves and deaths 2 · magic 4 (the families, the bell, Sera, the queen, a ghost's coming, a cast) · the rest 0

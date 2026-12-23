@@ -151,7 +151,7 @@ export function ossuary(era = 'now', flags = {}) {
     if (!flags.elise_found) { actors.push({ id: 'elise', model: 'elise', x: 600, z: 3836, face: S, talk: 'elise.asleep', pose: 'sit', label: '살핀다', solid: false }); interact.push({ id: 'oss_elise', kind: 'sign', x: 600, z: 3810, r: 80, label: '엘리제', event: 'oss.elise' }); }   // CHAPTER: she sleeps under the altar of 1697 from the first visit (she was shown only after the queen was sent, while the lines of the chase speak of her)
   }
   const cam = (o = {}) => ({ yaw: 0, pitch: 26 * D, dist: 860, lookY: 34, leadX: 0, leadZ: 70, minX: 420, maxX: 780, zFollow: 1, tallK: 0.12, ...o });
-  const SEC = [['entry', '납골당 어귀', -100, 400], ['coffins', '관의 복도', 400, 1000], ['wedge', '틈의 방', 1000, 1500], ['arena', '곡하는 방', 1500, 2100], ['lamp', '등불대의 방', 2100, 2450], ['riddle', '석관의 방', 2450, 2800], ['rest', '문 앞', 2800, 3000], ['boss', '맨 안', 3000, 3700], ['posts', '종대의 회랑', 3700, 4000]];
+  const SEC = [['entry', '납골당 어귀', -100, 400], ['coffins', '관의 복도', 400, 1000], ['wedge', '틈의 방', 1000, 1500], ['arena', '곡하는 방', 1500, 2100], ['lamp', '등불대의 방', 2100, 2450], ['riddle', '석관의 방', 2450, 2800], ['rest', '문 앞', 2800, 3000], ['boss', '맨 안', 3000, 3700], ['posts', '종 기둥의 회랑', 3700, 4000]];
   return {
     id: 'ossuary_' + era, name: '배웅의 납골당', era, twin: 'ossuary_' + (now ? 'past' : 'now'),
     room: 'crypt', rooms: { boss: 'hall', posts: 'hall', arena: 'hall' }, music: 'ossuary_' + era,

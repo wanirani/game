@@ -228,7 +228,7 @@ export const DIALOGS_NOW = {
     ] },
     { if: ['!bell_hung'], pages: [
       ['narrator', '유령은 비켜선다. 하지만\n문 앞 돌길이 끊겨 있다.'],
-      ['kael', '(건너편 종대가 비어 있다.\n그 밤이라면 걸 수 있겠군.)'],
+      ['kael', '(건너편 종 기둥이 비어 있다.\n그 밤이라면 걸 수 있겠군.)'],
     ], then: [['if', ['has:road_bell'], [['objective', 'hang_bell']], [['objective', 'to_post']]]] },   // (the road bell is named only once Edmund has handed it over)
     { if: ['!ossuary_open'], pages: [
       ['hanna', '안에서 배웅하는 노래가 들려요.\n따라 부르면 안 돼요.'],

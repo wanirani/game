@@ -101,11 +101,11 @@ export const KINDS = {
     hp: 220, grit: 2, gritT: 2, speed: 112, stride: 80, turn: 9, weight: 0.15, stun: 0.24, standoff: 88, ring: 60, step: 0.5, stepT: 0.5, goneT: 1.2, stepSee: 700, refuse: 1.4, attacks: [FAN, LUNGE], glass: GLASS, dieT: 1.3,
     clips: { idle: 'idle_combat', walk: 'walk', hurt: 'hit_light', stagger: 'stagger', death: 'death_back' } }),
   // the count's first bride (bride.js; PLAY_API 17). mirrors = the group of her four glasses · youngAt = under this share nothing brings her while one of them is dark, and where her health runs to (ageT s) when the last is lit ·
-  //   glassNear, glassStun = a glass lit so near her · tieT, tieHold, poiseTie = the two whips · endAt = the last waltz twice as often · bindAt .. freeStun = the bind (only with sim.opts.bind) · model2 = her true age (e.bphase 2)
+  //   keep = after a fall in her true age this share of what he took of her stays taken (keepRed under the red moon; never under keepLow of all her health) · glassNear, glassStun = a glass lit so near her · tieT, tieHold, poiseTie = the two whips · endAt = the last waltz twice as often · bindAt .. freeStun = the bind (only with sim.opts.bind) · model2 = her true age (e.bphase 2)
   elsebeth: K({ name: '엘제베트', model: modelOf('elsebeth'), model2: modelOf('elsebeth_old'), height: 1.75, material: 'cloth', ai: 'elsebeth', boss: true, element: 'blood',
     hp: 4900, slip: 65, cool: 12, slipT: 0.5, slipV: 5, r: 22, speed: 84, turn: 4, floats: true, hover: 12, weight: 1, stun: 0, poise: true, sight: 520, sightArc: 180, dieT: 2.4, attacks: [B_LASH, B_BLOOM, B_WALTZ], glass: BRIDE_STEP, keepNear: 150, keepFar: 230,
     poiseMax: 100, poiseHit: 0.34, poiseParry: 25, poiseCall: 40, poiseBell: 12, staggerT: 2.6, kneelAt: 0.04, kneelWait: 12, kneelHeal: 0.15,
-    mirrors: 'bride', youngAt: 0.5, ageT: 1.2, ageRest: 0.5, glassNear: 300, glassStun: 2.6, stepT: 0.5, goneT: 1.2, refuse: 1.4, tieT: 0.6, tieHold: 0.12, poiseTie: 40, endAt: 0.15, bindAt: 0.15, bindFloor: 0.08, bindLights: 2, bindStun: 1.6, freeStun: 2.5,
+    mirrors: 'bride', youngAt: 0.5, keep: 0.67, keepRed: 0.5, keepLow: 0.08, ageT: 1.2, ageRest: 0.5, glassNear: 300, glassStun: 2.6, stepT: 0.5, goneT: 1.2, refuse: 1.4, tieT: 0.6, tieHold: 0.12, poiseTie: 40, endAt: 0.15, bindAt: 0.15, bindFloor: 0.08, bindLights: 2, bindStun: 1.6, freeStun: 2.5,
     top: brideTop, onLight: brideLight, onCall: brideCall, floor: brideFloor, onBell: (sim, e) => { sim.addPoise(e, e.def.poiseBell); },
     clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', kneel: 'bride_kneel', rise: 'bride_rise', age: 'bride_age', death: 'bride_kneel' } }),
 };

@@ -3,7 +3,7 @@
 //   validateArea(area, twin) -> { errors, warnings, stats }      validateAll() -> { id: result }
 import { ASSET_ROOT } from '../../core/assets.js';
 import { compileEnv, validateEnv } from '../env/build.js';
-import { ensureProps, propPack } from '../env/baked.js';
+import { ensureProps, ensureProps2, propPack, propPack2 } from '../env/baked.js';
 import { sectionAt } from '../b/world.js';
 import SLICE0 from '../env/stage_slice0_env.js';
 import { eshville } from './eshville.js';
@@ -34,8 +34,9 @@ export const PROTO_KIND = { melee: 'melee', ranged: 'ranged', skeleton_soldier: 
 
 /** the baked prop pack must be in memory before compileEnv (statues, gargoyles, trees are baked meshes) */
 export async function ensureWorldAssets() {
-  if (propPack()) return true;
-  try { await ensureProps(`${ASSET_ROOT}v2/props/props.bin`); return true; } catch (e) { console.warn('[world] baked props not loaded, using low-poly stand-ins:', String(e?.message ?? e)); return false; }
+  if (propPack() && propPack2()) return true;
+  const two = ensureProps2(`${ASSET_ROOT}v2/props2/props.bin`).catch((e) => console.warn('[world] second prop pack not loaded, hand-built furniture instead:', String(e?.message ?? e)));   // DRESS: side by side with the first
+  try { await ensureProps(`${ASSET_ROOT}v2/props/props.bin`); await two; return true; } catch (e) { console.warn('[world] baked props not loaded, using low-poly stand-ins:', String(e?.message ?? e)); return false; }
 }
 /** fill the stage fields that come from area fields (docs/v2/AREA_FORMAT.md 2) */
 export function finishArea(a, flags = {}) {
