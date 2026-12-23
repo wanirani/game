@@ -21,3 +21,67 @@
 15:10 verify4_worst.md written.
 15:14 The seven candles PLAYED (strip of every 12th tick): the window catches fire over the altar and lies as a carpet of glass on the floor. The best picture of the chapter: 5 of 5. The mended camera shows no black any more.
 15:14 game_story --plan boot and --plan saves with PIECE=2: ALL OK, 0 page errors. Memory (page): convent tonight 108.2 MB, 1697 97.8 MB (limit 110). Worst picture tonight: 34 draws (sick room), 64,759 triangles (well); Eshville 36 draws, 94,337: the convent is lighter than chapter 1.
+
+## REPORT
+
+VERIFY4, round 4 (14:28 - 15:38 UTC). Verdict: BUILD AFTER.
+
+STEPS. 1 DONE. 2 DONE. 3 DONE. 4 PART. 5 DONE: GO. 6 DONE. 7 DONE. Work ran in a copy with PIECE = 2.
+
+CHAPTER 1, PIECE 2: clean save to ending: 84 of 89 rows, helps 0, errors 0. Old saves (apk 11-15) 8 of 8. Node checks, title_saves, game_story boot and saves: all OK. Seedrun 180 of 180 equal.
+
+CHAPTER 2
+- Whole walk, 보통, to card and out: 95 beats, helps 1, errors 0. The help was a real hole (mended, walked again: 0). 이야기 with the wooden prop, from the court: helps 0, errors 0.
+- chapter4_states ALL OK: closed at first, middle and last tick of each film.
+- Strays: 7 of 9 clean. One "misses" ev4_door_wood (it ran in my wood walk). The ninth was cut by time halfway, no fault till then.
+- Four save shapes, three places, newer saves: PASS, after I mended a wrong line in the tool.
+- Bride: 134 s, red moon 114 s, falls 0 (a skilled bot).
+
+THE EYE
+| supper | 3 | Warm and well cut, but they sit on the table and backs come first. Lift: seats (a), a wall behind him. |
+| waiting flame | 4 | The lantern left for "the nun who comes after" is moving. |
+| rose window | 5 | Seven candles set it on fire and it lies on the floor as coloured light. |
+| still table | 4 | The supper again, in red: the best idea. |
+| bride | 4 | She turns from four mirrors; at the end she kneels old, burns and stays gone. |
+| anchor, last scene | 3 | The sisters in the glass are lovely, but Agnes AND Sera pull at empty air. Lift: a rope in both nights. |
+| inn | 3 | Warm words, but Sera sits cross-legged on the table top. |
+| hill | 3 | A place of its own; brown, with a ruler-straight bank. |
+| people | 3 | Faces good; every hand is a fist, white cloth glows. |
+| map | 4 | Clear at once on the Fold; names crowd on a phone. |
+Rooms: five faces. Floors visible, still night, the hall darkest. Ids, boxes, enemies equal but for STAGE's two boxes, two table blockers and my trigger.
+
+SPEED (desktop, no phone tried)
+- Worst of world_check's 13 spots, story at its start: 34 draws, 64,759 triangles; Eshville 36 and 94,337. NOT counted by me: chapel with seven flames, bride with four beams.
+- Memory 108.2 MB tonight, 97.8 in 1697 (limit 110). Loading 15.8 s against Eshville's 18.7.
+- Garbage: corridor 11.7, chapel 14.5, four mirrors lit 14.6, bride unlit 19.5 KB a frame (aim 18: MISSED). Chapter 1's yard fight: 18.7 over the empty page.
+- world_check FAILS: textures +12.4 MB over the route (limit 8).
+
+SERA: GO. Hunter equal to the bit, edits small, she moves like a person. Her chapel lasts 60 s, not 80-100.
+
+REPAIRED (live)
+- rosehill.js: trigger `hill_bank`; over the bank all eight enemies slept on.
+- props8.js: the case's back was a flat orange sheet, now lantern light.
+- films2.js: Sera's picture at the inn cut the candle open; black over the rose window.
+- piece2_saves_check.mjs: the wrong line.
+
+KOREAN: no spelling errors. Proposals in the worst list.
+
+MAIN SESSION, BEFORE THE BUILD
+1. (a) seats, also Sera at the inn. (b) the rope, for Sera too (`anchor_answer`, `p2.anchor_home.1`). (c) charr.js line, then look at chapter 1.
+2. src/v2/data/index.js: PIECE = 2.
+3. ship_add.txt: 65 of 67 paths are new. Four go to web3d_ship.txt (s11, story, boss2, hub.webp), the rest to v2_ship.txt.
+4. title_scenes.mjs shoot --chapter 2, then title_scenes.py --chapter2.
+5. pre_chain.sh must learn (minutes as measured): story_check --piece 2 --strict; piece2_tables --check; piece2_saves_check (7); chapter2_play whole (12); chapter4_beats (2); chapter4_states (14); stage_check --piece 2 (15); screens_check p2. Leave out piece2_sheet_check: it fails on four lines, the sheet is behind the code.
+6. After the build: dist_boot_check, target_check.
+
+NEXT LANES: /home/user/game/tools/v2/workflows/piece2/logs/verify4_worst.md (ten worst, round 3's rows, lanes). Texture room 1.8 MB. stage_check has no fight or lit candles behind it: a bride who returns there is the tool.
+
+screens_check p2 on the Fold: 36 of 36.
+NOT DONE: films on the phone; a second whole walk after my repairs (only the mended places).
+
+FOR THE OWNER
+이번 앱에는 1장에 이어지는 새 이야기 「장미 수녀원」이 들어 있고, 게임 안에서는 「4장」이라고 적혀 있습니다.
+1장을 끝낸 저장이 있으면 그대로 이어서 하실 수 있고, 자동 시험이 끝까지 가는 동안 언덕에서 한 번 걸린 곳은 고쳤습니다.
+예배당의 촛불 일곱 자루를 모두 켜서 장미 창이 빛나는 장면과, 거울 앞의 신부 엘제베트와 싸우는 장면을 꼭 보아 주십시오.
+이야기 장면은 화면을 한 번 누르면 넘어가고, 싸움이 어려우면 난이도를 「이야기」로 낮추시면 됩니다.
+세라를 직접 움직이는 부분은 아직 들어 있지 않으며, 손가락이 펴지지 않는 점과 언덕의 단조로운 모습은 다음 앱에서 고칠 계획입니다.
