@@ -186,9 +186,9 @@ Object.assign(PROPS, {
       G.box('trimstone', px - 23, y + h, z - 23, px + 23, y + h + 10, z + 23, { faces: 'FLRT', vary: 0.1 });
       G.lathe('trimstone', px, z, [[5.4, 0], [8, 1.4], [8, 3.4], [4.8, 5.6], [7.6, 9], [10.8, 14.5], [12.3, 20], [12, 25], [9.8, 30], [6.6, 33.6], [5.4, 36], [7.8, 37.8], [8.6, 39.6], [7, 41.6], [3.4, 44.4], [0, 47]].map(([r, q]) => [r, y + h + 10 + q]), 16, { vary: 0.03 });   // VERIFY3: a turned urn (it was six rings with a tone of its own on every facet: a crystal, large in the picture when he stands behind the gate)
     }
-    const arc = (i, lift) => { const t = i / 10, u = -1 + 2 * t; return [x + u * gap / 2, y + h - 34 + lift + 44 * (1 - Math.abs(u) ** 1.7), z]; }, I = { tint: IRON, vary: 0, keep: true };
+    const arc = (i, lift) => { const t = i / 10, u = -1 + 2 * t; return [x + u * gap / 2, y + h - 34 + lift + 44 * (1 - Math.abs(u) ** 1.7), z]; }, I = G.round ? { tint: [0.98, 0.86, 0.82], vary: 0.08, keep: true, shade: (px, py, pz, n) => 0.5 + 0.95 * Math.max(0, n[1] * 0.75 - n[0] * 0.45 - n[2] * 0.3) } : { tint: IRON, vary: 0, keep: true };   // MEND2: the arch is of the same old iron as the leaves under it, its back in the light, its belly dark (it was flat navy)
     for (let i = 0; i < 10; i++) { G.tube('metal', arc(i, 0), arc(i + 1, 0), 3, 3, 4, I); G.tube('metal', arc(i, -16), arc(i + 1, -16), 2.4, 2.4, 4, I); if (i % 2 === 1) G.tube('metal', arc(i, -16), arc(i, 0), 2, 2, 4, I); }
-    const top = arc(5, 0); G.lathe('metal', top[0], z, [[2.5, top[1]], [5, top[1] + 8], [0, top[1] + 22]], 4, { tint: IRON, vary: 0, flat: true });
+    const top = arc(5, 0); G.lathe('metal', top[0], z, [[2.5, top[1]], [5, top[1] + 8], [0, top[1] + 22]], 4, { tint: I.tint, vary: 0, flat: true });
     const lh = h * 0.7;
     railing(G, new Frame(x - gap / 2, z, st, -ct), 0, L, y + 4, lh, 0, { step: 16, k: 0.85 });
     railing(G, new Frame(x + gap / 2 - ct * L, z + st * L, -st, -ct), 0, L, y + 4, lh, 0, { step: 16, k: 0.85 });

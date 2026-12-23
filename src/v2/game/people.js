@@ -155,7 +155,7 @@ export class People {
       if (p.lamp && want !== p.clip && p.clip !== 'walk') want = want === 'talk1' || want === 'talk2' ? 'lantern_talk' : p.clip;   // PIECE 2: she speaks and listens with the lantern in her hand
       if (p.nap !== null && p.nap.wake !== null && p.act === null && want === p.nap.clip && dist < 170 && flag(p.nap.flag)) want = p.nap.wake;   // MEND 2: she has been woken: the same seat, the head up
       if (this.hand.id !== null && this.hand.id === p.id) want = this.hand.clip;
-      if (a3.anim.cur?.name !== want) { const cut = p.pose === 'pack' && !packs && !p.vis; a3.anim.play(want, { fade: cut ? 0 : p.act !== null ? 0.4 : 0.25 }); if (cut) a3.anim.update(0.001); }   // (moved while nobody saw her: she is not seen straightening up)
+      if (a3.anim.cur?.name !== want) { const cut = !p.vis && ((p.pose === 'pack' && !packs) || (this.hand.id !== null && this.hand.id === p.id)); a3.anim.play(want, { fade: cut ? 0 : p.act !== null ? 0.4 : 0.25 }); if (cut) a3.anim.update(0.001); }   // (moved while nobody saw her: she is not seen straightening up)
       // pose: visible people every tick when near, every 3rd tick further away, never when off screen
       p.acc += dt;
       if (p.vis && (dist < 700 || (tickN + i) % 3 === 0)) { a3.anim.update(p.acc * p.tempo); p.acc = 0; } else if (!p.vis) p.acc = 0;

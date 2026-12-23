@@ -517,7 +517,7 @@ export class StageCam {
   _sightAt() { const S = this.S ?? this.cast.find((b) => b.k === 'hero') ?? this._body(this.sc.heroId), L = this.L; if (!S) return; this.sight.gather(L ? (S.x + L.x) / 2 : S.x, L ? (S.z + L.z) / 2 : S.z, S.y); }
   /** of the places in CL the cheapest one from which the people are really seen: -> T, this.pen = how much is still in the way. The cheap ones are looked at first; at most LOOKS of them */
   _freest(S, L, over) {
-    const CL = this.CL, T = this.T, n = this.cn, G = this.sight; let best = 1e9, bp = 1e9; this.pen = 1e9;
+    const CL = this.CL, T = this.T, n = this.cn, G = this.sight; let best = 1e9, bp = 1e9; this.pen = 1e9; const far = L !== null ? Math.max(0, Math.hypot(S.x - L.x, S.z - L.z) - 270) * 0.35 : 0;   // (two who stand far apart are small in a picture of both)
     for (let q = 0; q < LOOKS; q++) {
       let c = best, i = -1; for (let j = 0; j < n; j++) { const v = CL[j * 13 + 12]; if (v < c) { c = v; i = j; } } if (i < 0) break;
       const o = i * 13; for (let j = 0; j < 12; j++) T[j] = CL[o + j]; CL[o + 12] = 1e9;
@@ -526,7 +526,7 @@ export class StageCam {
         let lim = G.floor - 14; for (const b of this.cast) { const w = (b.x - T[0]) * T[3] + (b.hy - 30 - T[1]) * T[4] + (b.z - T[2]) * T[5]; if (w > 40) lim = Math.min(lim, w - 48); } const w = (S.x - T[0]) * T[3] + (S.hy - 30 - T[1]) * T[4] + (S.z - T[2]) * T[5]; lim = Math.min(lim, w - 48);
         const want = G.far + 4; if (want > 60 && want <= lim) { const p2 = this._covered(T, S, L, want, over) + 7 + G.cut * 260; if (p2 < p) { p = p2; z = want; } }
       }
-      if (c + p < best) { best = c + p; bp = p; if (this._W === undefined) this._W = new Float64Array(12); for (let j = 0; j < 12; j++) this._W[j] = T[j]; this._W[11] = z; }
+      if (c + p < best) { best = c + p; bp = p + far; if (this._W === undefined) this._W = new Float64Array(12); for (let j = 0; j < 12; j++) this._W[j] = T[j]; this._W[11] = z; }
     }
     if (best > 1800) return false; for (let j = 0; j < 12; j++) T[j] = this._W[j]; this.pen = bp; return true;
   }
@@ -545,7 +545,7 @@ export class StageCam {
     const edge = (x, y, z) => { const w = (x - T[0]) * T[3] + (y - T[1]) * T[4] + (z - T[2]) * T[5]; if (w < 40 || w > 520) return 0; const s = Math.abs((x - T[0]) * T[5] - (z - T[2]) * T[3]) / fl * this.F / w - this.Vw / 2; return clamp(1.2 - Math.abs(s + 4) * w / this.F / 17, 0, 1) * Math.min(1, 170 / w); };
     const eL = over ? this.L : null; let o = 0, g = 0; if (S.k !== 'hero' && !this.seat.on) { o = body(h.x, h.y + 60, h.z); g = edge(h.x, h.y + 60, h.z) * (eL !== null && eL.k === 'hero' ? 0.6 : 1); }
     for (let i = 0; i < P.length; i++) { const q = P[i]; if (q.on && q !== S.p && Math.abs(q.x - S.x) + Math.abs(q.z - S.z) < 700) { o = Math.max(o, body(q.x, (q.y ?? S.y) + 60, q.z)); g += edge(q.x, (q.y ?? S.y) + 60, q.z) * (eL !== null && eL.p === q ? 0.6 : 1); } }
-    p += o * 190 + Math.min(1.5, g) * 26; let ax = S.a3?.dx ?? 0, az = S.a3?.dz ?? 0; if (this.L !== null) { ax = this.L.x - S.x; az = this.L.z - S.z; } const al = Math.sqrt(ax * ax + az * az) || 1, t = -(ax * T[3] + az * T[5]) / al / fl; return p + Math.max(0, -0.12 - t) * 90;
+    p += o * 190 + Math.min(1.5, g) * 26; let ax = S.a3?.dx ?? 0, az = S.a3?.dz ?? 0; if (this.L !== null && (S.k !== 'person' || S.p.turns)) { ax = this.L.x - S.x; az = this.L.z - S.z; } const al = Math.sqrt(ax * ax + az * az) || 1, t = -(ax * T[3] + az * T[5]) / al / fl; return p + Math.max(0, -0.12 - t) * 90;
   }
   /** what stands in the way of this place: 1e4 = it cannot be, else a small cost */
   _blocked(kind, ex, ey, ez, S, L) {

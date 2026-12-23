@@ -12,3 +12,4 @@
 21:33 step 2 again: numbers of two foes in one place no longer lie on each other (hud.js clear()); his own loss stands behind his shoulder; phone2 square and hill looked at
 21:45 step 9: the blow's light lies over the grass (no black blades), the skeleton mage's violet is dull until he casts, the ghost nun's warning is an even red (index.js, fx/index.js); step 3: shot glow fades above the floor; step 2: the newest number stands lowest, none leaves the picture
 21:50 step 5 again: the locked ghost is drawn with 0.58 at least and a cold edge; before/after pairs ba_*.jpg made; whip_check 82 passed, fx_sound_link and fonts pass
+21:55 step 7 again: softer before the bride (0.27); chapel_sera and elite looked at; final checks run

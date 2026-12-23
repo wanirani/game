@@ -17,7 +17,7 @@ const OLD = { pew: PROPS.pew, cot: PROPS.cot };
 Object.assign(PROPS, {
   /**
    * What grows and lies on the upper edge of an `earthbank` (same x, z, w, d, h, gap), so that it is no ruler's line: humps of turf, places where the turf has slid off and the earth
-   * shows, stones, long grass in clumps, a root that loops over the edge. { seed, wild (how long the grass is) }. Nothing of it is a box.
+   * shows, stones, long grass in clumps, a root that loops over the edge. { seed, wild (how long the grass is), left, corner }. Nothing of it is a box.
    */
   bankbrow(G, x, y, z, o = {}) {
     const { w, d, h } = o, sd = o.seed ?? 5, wild = o.wild ?? (WEAR.age === 'now' ? 1 : 0.6), Y = y + h, g = o.gap ?? [w, w];
@@ -34,6 +34,14 @@ Object.assign(PROPS, {
         if (hash(i * 2.3, id) > 0.62) { const s = (hash(i, 1) - 0.5) * 16, A = C(m, -14, Y + 1), B = C(m + s * 0.4, 9, Y + 5), D = C(m + s, 18, Y - 9), E = C(m + s * 1.6, 14, Y - 26 - 16 * hash(i, 9)), t = { tint: [0.56, 0.45, 0.38], vary: 0.2 }; G.tube('timber', A, B, 1.4, 2.6, 5, t); G.tube('timber', B, D, 2.6, 2.1, 5, t); G.tube('timber', D, E, 2.1, 0.6, 4, t); }
         u = e + 4 + 16 * hash(i, id * 2.1); } };
     run((u) => [x + u, z], g[0], 0, -1, 1); if (g[1] < w) run((u) => [x + g[1] + u, z], w - g[1], 0, -1, 40); if (o.right !== false) run((u) => [x + w, z + u], d, 1, 0, 80); if (o.left) run((u) => [x, z + u], d, -1, 0, 120);   // MEND 2: the side that turns away from the camera: only its brow is seen, and without it the edge is a ruler's line
+    if (o.corner !== undefined) {   // MEND 2: the front and the right side of an `earthbank` leave a slit at their corner in which the bare masonry of the floor stood: earth and turf go round it (corner = the length of the front's last run; the outline is the bank's own, props7.js)
+      const O = (u, k) => { const c = Math.round(u), m = 0.5 + 0.5 * Math.sin(c / 47 + 1.3 * Math.sin(c / 81 + k)); return k ? 5 + 9 * hash(c, k + 3) : 10 + 11 * m + 4 * hash(c, 3); }, hang = (u) => 0.5 + 0.34 * hash(Math.round(u / 34), 2) * (0.6 + 0.4 * Math.sin(u / 61)), lip = (u) => 7 + 8 * hash(Math.round(u / 34), 6), n = 6, A = o.corner, mx = (f, i) => lerp(f(A), f(0), i / n) * (1 + 0.1 * (hash(i % n ? i : 0, sd) - 0.3) * (i % n ? 1 : 0));
+      const at = (i, out, yy) => { const a = i / n * 1.5708; return [x + w + Math.sin(a) * out, yy, z - Math.cos(a) * out]; }, N = (i) => { const a = (i + 0.5) / n * 1.5708; return [Math.sin(a), 0.3, -Math.cos(a)]; }, M = (a, b) => [a, a, b, b].map((k) => [k, k, k * 1.01]), T = { vary: 0.24, tint: [1.05, 1.02, 1.0], va: SY, keep: true };
+      for (let i = 0; i < n; i++) { const ua = i < n / 2 ? SX : SZ, j = i + 1, F = (k, a) => mx((u) => O(u, 0) + 6, a), G1 = (a) => mx((u) => O(u, 1) + 2, a), H = (a) => Y - h + h * mx(hang, a), P1 = (a) => mx(lip, a);
+        G.quad4('soil', at(i, F(0, i), y), at(j, F(0, j), y), at(j, G1(j), y + h * 0.5), at(i, G1(i), y + h * 0.5), N(i), { ...T, ua, mul: M(0.6, 0.9) }); G.quad4('soil', at(i, G1(i), y + h * 0.5), at(j, G1(j), y + h * 0.5), at(j, 1, y + h * 0.93), at(i, 1, y + h * 0.93), N(i), { ...T, ua, mul: M(0.92, 0.56) });
+        G.quad4('sod', at(i, P1(i) + 5, H(i)), at(j, P1(j) + 5, H(j)), at(j, P1(j), Y), at(i, P1(i), Y), [N(i)[0] * 0.5, 0.8, N(i)[2] * 0.5], { ua, va: SY, vary: 0.2, k: 0.9, keep: true }); G.tri('sod', at(i, P1(i), Y), at(j, P1(j), Y), [x + w - 8, Y + 0.9, z + 8], UP, { ua: SX, va: SZ, vary: 0.2, k: 1 }); }
+      const c = at(n / 2, 17, y); fieldrock(G, c[0] - 6, y, c[2] - 6, 15, 12, 31, 0.5); fieldrock(G, c[0] + 16, y, c[2] + 6, 8, 6, 37, 0.3); tuft(G, c[0] + 4, y, c[2] - 12, 15 * wild, 6, 71); const e = at(n / 2, 2, Y); tuft(G, e[0], Y, e[2], 24 * wild, 7, 73);
+    }
   },
   /**
    * MEND 2: the open land beside an area, as ONE meadow with its floors: the same material, the same pattern and the same colour at the shared edge (`side` 'L' = the land lies to the left of x, 'R' = to the right),

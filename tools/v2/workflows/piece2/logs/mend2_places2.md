@@ -8,3 +8,4 @@
 - 21:35 walk through the convent, both nights: the second hole's outline inside the great hole of the corridor is gone, no painted stars and no bright blue line over the bare bricks in the chapel, no painted band over a hole in the cloister; the rim of all large holes is dull broken lime of uneven width (props11 barefield, starsky hole; convent worn() off lists).
 - 21:39 court, both nights: ground.js edge 'turf' (convent.js court strips rag: [34, 'turf']): the grass hangs over the trodden path with a thin shadow, tongues and blades instead of one print cut off at another.
 - 21:47 world_check fold_open for hill + convent, all states: ALL OK rc 0; chapter_reach ALL OK; west and boss foot without new materials (draws as before).
+- 21:50 hill: the slit at the corner of the earth bank (bare grey masonry behind the candles) closed with earth, turf and stones: props12 bankbrow option corner.

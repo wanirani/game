@@ -24,7 +24,7 @@ export function rosehill(era = 'now', flags = {}) {
   const low = (x, z, w, d, faces, o = {}) => ({ t: 'wall', x, z, w, d, h: 40, collideH: 900, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces, coping: true }, ...o });
   add('lane', low(164, -300, 36, 910, 'FR'), low(640, -300, 36, 630, 'FL'), { t: 'deco', mesh: 'apron', x: -400, y: -0.15, z: -700, w: 2000, d: 712, mat: 'sod', cell: 160, k: 0.92 }, low(1000, 400, 36, ZN - 440, 'FL'),
     { t: 'deco', mesh: 'hillroad', x: 0, y: 0, z: 0, pts: ROAD_S, w: RW, kerb: !now, ruts: now ? 1 : 0.7, seed: 3 },
-    { t: 'deco', mesh: 'earthbank', x: 200, y: 0, z: 620, w: 360, d: ZN - 620, h: BY, gap: [130, 226] }, { t: 'deco', mesh: 'bankbrow', x: 200, y: 0, z: 620, w: 360, d: ZN - 620, h: BY, gap: [118, 238], left: true },
+    { t: 'deco', mesh: 'earthbank', x: 200, y: 0, z: 620, w: 360, d: ZN - 620, h: BY, gap: [130, 226] }, { t: 'deco', mesh: 'bankbrow', x: 200, y: 0, z: 620, w: 360, d: ZN - 620, h: BY, gap: [118, 238], left: true, corner: 134 },
     { t: 'deco', mesh: 'brokenedge', x: 780, y: 0, z: ZN, w: 440, dir: 1, seed: 2 }, { t: 'deco', mesh: 'brokenedge', x: 380, y: BY, z: ZN, w: 360, dir: 1, seed: 5 }, { t: 'deco', mesh: 'brokenedge', x: 100, y: 0, z: ZN, w: 200, dir: 1, seed: 7 }, { t: 'deco', mesh: 'brokenedge', x: 1100, y: 0, z: ZN, w: 200, dir: 1, seed: 9 }, { t: 'deco', mesh: 'brokenedge', x: -450, y: -0.4, z: ZN, w: 900, dir: 1, seed: 12 }, { t: 'deco', mesh: 'brokenedge', x: 1600, y: -0.4, z: ZN, w: 800, dir: 1, seed: 15 });
   // ── the far bank ──
   add('wall', soil(160, ZF, 920, GZ - ZF, { thick: 560 }), soil(0, ZF, 160, GZ - ZF, { walk: false, thick: 560, kit: { sides: true } }), soil(1080, ZF, 120, GZ - ZF, { walk: false, thick: 560, kit: { sides: true } }),
