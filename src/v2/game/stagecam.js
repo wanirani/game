@@ -32,7 +32,7 @@ const sitUp = (a3, clip, deg) => {
 const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 // how each one speaks (clips of the shared library, the first the model has): the hands of the first page, of the next …
 const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['talk1', 'talk2'], lotte: ['talk1', 'talk2'], sera: ['talk2', 'talk1'], hadwin: ['talk2'], hadwin1: ['talk2', 'talk1'], edmund: ['talk2', 'talk1'], rook: ['talk1', 'talk2'], keeper: ['talk2'], kael: ['talk1'],
-  agnes: ['talk1', 'talk2'], nun: ['talk1', 'talk2'], sister_ward: ['talk2', 'talk1'], nun_young: ['talk2', 'talk1'], camilla: ['idle'] };   // PIECE 2 (CAST): each has her own talk1 / talk2 in char3d/clips2.js: Agnes sets things straight, the youngest holds the knot, Camilla does not move
+  agnes: ['talk1', 'talk2'], nun: ['talk1', 'talk2'], sister_ward: ['talk2', 'talk1'], nun_young: ['talk2', 'talk1'], camilla: ['idle'], sera2: ['talk1', 'talk3'] };   // PIECE 2 (CAST): each has her own talk1 / talk2 in char3d/clips2.js: Agnes sets things straight, the youngest holds the knot, Camilla does not move
 const HERO = 'kael', LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
 
 class Body {   // one who takes part: the hero, a person, the queen
@@ -200,7 +200,7 @@ export class StageCam {
     const sc = this.sc, h = sc.sim.hero; let b = null;
     if (id === HERO) { b = new Body(); b.k = 'hero'; b.a3 = sc.heroA; }
     else if (KINDS[id]?.boss) { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.kid === id && e._a3 && !e.dead && (e.state !== 'dead' || e === this.held.e) && !e.fled) { b = new Body(); b.k = 'boss'; b.e = e; b.a3 = e._a3; b.r = 26; break; } } }
-    else { const p = sc.people.byId(id); if (p && p.on) { b = new Body(); b.k = 'person'; b.p = p; b.a3 = p.a3; b.r = p.r; } }
+    else { let p = sc.people.byId(id); if (!p && id === 'sister') { let d = 900 * 900; for (const q of sc.people.list) { if (!q.on || q.def.name !== undefined || !/^sister_/.test(q.id)) continue; const w = (q.x - h.x) ** 2 + (q.z - h.z) ** 2; if (w < d) { d = w; p = q; } } }   /* a sister without a name of her own: the one nearest to him says it */ if (p && p.on) { b = new Body(); b.k = 'person'; b.p = p; b.a3 = p.a3; b.r = p.r; } }
     if (!b) return null; b.id = id; this._pos(b, h); return b;
   }
   _pos(b, h = this.sc.sim.hero) {
@@ -385,7 +385,7 @@ export class StageCam {
     const say = this.kindOf === 'say' && this.actT < 0.7 + this.len / 24, C = ha.asset.clips;
     for (const b of this.cast) {
       const mv = this.host.moves.length > 0;
-      if (b.k === 'person') { const p = b.p, T = TALK[p.id] ?? TALK[p.def.model] ?? TALK.edmund; let a = null; if (p.turns && !mv) { if (b === S && say) { a = /__joy$/.test(this.d?.portrait ?? '') && p.a3.asset.clips.cheer ? 'cheer' : T[(this.lines >> 1) % T.length]; } else if (b === L && this.nodT < 0 && this.nodT > -2.6) a = 'nod'; else a = 'idle'; } p.act = a && p.a3.asset.clips[a] ? a : null; }
+      if (b.k === 'person') { const p = b.p, T = (p.id === 'sera' && this.host.piece >= 2 && this.host.st.flag('p2_open') ? TALK.sera2 : null) ?? TALK[p.id] ?? TALK[p.def.model] ?? TALK.edmund; let a = null; if (p.turns && !mv) { if (b === S && say) { a = /__joy$/.test(this.d?.portrait ?? '') && p.a3.asset.clips.cheer ? 'cheer' : T[(this.lines >> 1) % T.length]; } else if (b === L && this.nodT < 0 && this.nodT > -2.6) a = 'nod'; else a = 'idle'; } p.act = a && p.a3.asset.clips[a] ? a : null; }
     }
     if (this.nodT > -9) this.nodT -= dt;
     const hs = S && S.k === 'hero' && say && C.talk1 ? 'talk1' : L && L.k === 'hero' && this.nodT < 0 && this.nodT > -2.6 && C.nod ? 'nod' : '';

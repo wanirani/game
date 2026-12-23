@@ -107,7 +107,7 @@ if (PIECE2) {   // chapter 2: every row of its table that shows a picture or say
   const E = (await import('../../src/v2/data/p2_events.js')).P2_EVENTS, says = (L) => (L ?? []).some((s) => s[0] === 'say' || s[0] === 'camera' || (s[0] === 'if' && (says(s[2]) || says(s[3]))));
   const ALT = { ev4_ward_names: 'ev4_maids_clear', ev4_door_wood: 'ev4_stilled_free', ev4_talk_elise: 'ev4_open', ev4_talk_hadwin: 'ev4_temper_home', ev4_talk_alberto: 'ev4_open', ev4_talk_edmund: 'ev4_open', ev4_ring_line: 'ev4_bridge_mid', ev4_court_past: 'ev4_gate_held', ev4_bride_face: 'ev4_bride_intro' }, have = (id) => FILES.some((x) => idOf(x) === id);
   for (const e of E) {
-    if (!says(e.steps) || !e.on) continue; const id = e.id.replace('ev4_', ''), base = ALT[e.id] && have(ALT[e.id]) ? () => after(ALT[e.id]) : have(e.id) ? () => before(e.id) : null; if (!base) { console.log('     no save for ' + e.id); continue; }
+    if (!says(e.steps) || !e.on) continue; const id = e.id.replace('ev4_', ''), base = ALT[e.id] && have(ALT[e.id]) ? () => after(ALT[e.id]) : e.id === 'ev4_open' ? () => { const o = JSON.parse(fs.readFileSync('tools/v2/fixtures/saves_p2/b_dismissed.json', 'utf8')), s = o.save ?? o; return typeof s === 'string' ? s : JSON.stringify(s); } : have(e.id) ? () => before(e.id) : null; if (!base) { console.log('     no save for ' + e.id); continue; }
     const era = [...(e.if ?? [])].find((c) => c.startsWith('era:'))?.slice(4);
     S[id] = [base, async () => { if (e.on === 'area.enter') { await P('travel', e.match.area, null); return ''; } if (era) { const a = await P('area'); if (!a.endsWith('_' + era)) { await P('travel', a.replace(/_(now|past)$/, '_' + era), null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')).endsWith('_' + era)) break; } } if (e.on === 'section.enter' && have(e.id)) { const o = JSON.parse(after(e.id)), to = o.area ?? o.areaId; if (to && to !== (await P('area')) && !e.steps.some((s) => s[0] === 'gotoArea')) { await P('travel', to, null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')) === to) break; } } return P('go2', e.on, e.match ?? null); }];
   }
@@ -124,7 +124,7 @@ for (DEV of DEVS) for (const id of Object.keys(S)) {
     await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=${RES}${PIECE2 ? '&piece=2' : ''}`);
     await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 120000 }); await page.waitForFunction(() => window.__v2?.stats?.hud === 'ui', null, { timeout: 30000 }).catch(() => {});
     await page.evaluate(install, { strip: STRIP, fast: FAST, pace: PACE, skip: SKIP });
-    const auto = ['opening', 'towerin', 'wake', 'keepers'].includes(id);
+    const auto = ['opening', 'towerin', 'wake', 'keepers', PIECE2 ? 'open' : ''].includes(id);
     if (!auto) for (let i = 0; i < 40 && (await run(60)) !== 'idle'; i++); await page.evaluate(() => { window.__st.still = 0; window.__st.key = null; });
     const err = await S[id][1](); if (err && typeof err === 'string') console.log(`     ${id}: ${err}`);
     let taps = 0; const dir = `${OUT}/${DEV}`; fs.mkdirSync(`${dir}/${id}`, { recursive: true }); let n = 0, f = 0, idle = 0;
