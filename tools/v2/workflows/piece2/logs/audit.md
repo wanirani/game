@@ -47,3 +47,6 @@
 16:27 step 6: 「그 밤에 돌로 다시 받친다」 (prop what?) -> 「그 밤의 덧문을 돌로 다시 받친다」
 16:36 STEP 5a: the same 17 saves with SERA PLAYED (tree default): 17 of 17, page errors 0 (a save with 4 candles goes on with the hunter to the seventh).
 16:36 STEP 7 shown FAILING once: a copy of the tree in /dev/shm with the row ev4_bridge_sign taken out of p2_events.js. story_check --strict still says OK (nothing asks for it), the chain says "FAIL rows of the list the data has no more: ev4_bridge_sign" and "ROWS NOT RUN IN THE PAGE: ... ev4_bridge_sign", exit 1. (The copy also lacked sw.js: three 404 lines; the tool's own fault with ev4_bell_waits and the smithy mended.)
+16:47 LONG RUN 2 DONE (이야기, WOOD, SERA PLAYED in the chapel = tree default): letter to card and table, 100 beats: failed 0, helps 0, page errors 0, context lost 0, falls 0; bride 116 s first try, 153 of 167 health left; at the end 2 potions, 14 red dew (the start save had 10; nothing in this chapter gives a potion, dew only out of things he breaks). Hand clock 31.0 min with the wood's way back.
+16:47 found in it and mended (p2_events.js row 55, sheet row 55): from the seventh candle until the four soldiers at the chapel door lie, the goal still said 「세라 — 일곱 촛불을 켠다」 though the hunter was back. Now 「거울 방 문 앞으로 간다」 at once.
+16:47 chain running (SOLO, one browser).
