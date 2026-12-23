@@ -116,6 +116,22 @@ function kerbOf(G, q, R, o) {
   }
 }
 
+/** MEND 2: the turf beside a trodden path (strip edge: 'turf'): it hangs over the path in tongues and blades and throws a thin shadow on it, instead of one printed floor cut off at another. line = the pieces of the outline */
+function turf(G, d, D, o) {
+  const path = d.out ? d.q.mat : d.hard, soft = d.soft, sg = d.out ? 1 : -1;
+  for (const [a, b] of d.line) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if (L < 1 || o.skip(mx, mz) || D.some((e) => e !== d && e.f(mx, mz) > 0)) continue;
+    let nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L; if ((d.f(mx + nx * 3, mz + nz * 3) - d.f(mx - nx * 3, mz - nz * 3)) * sg < 0) { nx = -nx; nz = -nz; }   // n = towards the path
+    const S = { shade: o.shade, vary: 0.12 }, at = (t, e, h) => [a[0] + (b[0] - a[0]) * t + nx * e, o.y + h, a[1] + (b[1] - a[1]) * t + nz * e], v = (k) => [k, k, k];
+    G.quad4(path, at(0, -1, 0.5), at(1, -1, 0.5), at(1, 15, 0.4), at(0, 15, 0.4), UP, { ...S, mul: [v(0.42), v(0.42), v(1), v(1)] });
+    const n = Math.max(1, Math.round(L / 7)); for (let i = 0; i < n; i++) {
+      const t = i / n, u = (i + 1) / n, h = hash(a[0] * 1.3 + i, a[1]), c = (t + u) / 2 + (hash(a[1], a[0] + i) - 0.5) * 0.5 / n, r = 3 + 11 * h * h, k = 0.8 + 0.3 * hash(i, a[0]);
+      G.tri(soft, at(t - 0.3 / n, -3, 0.8), at(u + 0.3 / n, -3, 0.8), at(c, r, 0.9), UP, { ...S, mul: [v(k), v(k), v(k * 0.72)] });
+      if (hash(a[0] + i * 3, a[1] + 5) > 0.45) { const p = at(c, r * 0.2, 0.4), q = 1.3 + 1.2 * h, H = 5 + 8 * hash(a[1] + i, a[0]), l = (hash(i, a[1]) - 0.5) * 8; G.tri(soft, [p[0] - q, p[1], p[2]], [p[0] + q, p[1], p[2]], [p[0] + l, p[1] + H, p[2]], [0, 0.8, -0.6], { ...S, keep: true, mul: [v(0.6), v(0.6), v(1.3)] }); }
+    }
+  }
+}
+
 /**
  * The top of a floor with strips. st = [{ x0, x1, z0, z1 (world), mat, rag, edge }], R = the floor's rectangle, C = light grid, ao = shade function.
  * edge: undefined = by the night ('now' broken, 'past' a kerb round paving) · 'none' = the irregular line only · 'broken' · 'kerb'
@@ -127,7 +143,7 @@ export function groundTop(G, R, y, mat, st, C, ao, W) {
     const hs = HARD[q.mat] ?? 2, hb = HARD[mat] ?? 2, thin = Math.min(q.x1 - q.x0, q.z1 - q.z0) < 40, out = hs >= hb, hard = out ? q.mat : mat, soft = out ? mat : q.mat, big = (HARD[hard] ?? 2) >= 4.4;
     const stones = !thin && Math.max(hs, hb) >= 4 && hs !== hb && !!STONES[KMATS[hard].tex], edge = q.edge ?? (!stones ? 'none' : !now && out && big ? 'kerb' : 'broken');
     const f = fieldOf({ ...q, rag: thin ? 0 : edge === 'kerb' ? 0 : now ? Math.max(q.rag, 14) : Math.min(q.rag, 22) }, R, thin || edge === 'kerb' ? 0 : 46), inset = edge === 'broken' ? (big ? 20 : 5) * (out ? 1 : -1) : 0;
-    return { q, f, fill: (x, z) => f(x, z) - inset, hard, soft, out, big, edge, inset: Math.abs(inset) };
+    return { q, f, fill: (x, z) => f(x, z) - inset, hard, soft, out, big, edge, line: [], inset: Math.abs(inset) };
   });
   const O = { shade: ao, vary: 0.22, memo: new Map() };
   const put = (m, P) => { if (Math.abs(area2(P)) < 0.4) return; const A = P[0], o = { ...O, ua: [1, 0, 0], va: [0, 0, 1] }; if (P.length === 4) G.quad4(m, [A[0], y, A[1]], [P[1][0], y, P[1][1]], [P[2][0], y, P[2][1]], [P[3][0], y, P[3][1]], UP, o); else for (let i = 1; i + 1 < P.length; i++) G.tri(m, [A[0], y, A[1]], [P[i][0], y, P[i][1]], [P[i + 1][0], y, P[i + 1][1]], UP, o); };
@@ -137,8 +153,9 @@ export function groundTop(G, R, y, mat, st, C, ao, W) {
     const f = P.map((p) => D[k].fill(p[0], p[1])); let pos = 0, ch = 0; for (let i = 0; i < f.length; i++) { if (f[i] > 0) pos++; if ((f[i] > 0) !== (f[(i + 1) % f.length] > 0)) ch++; }
     if (pos === f.length) { put(D[k].q.mat, P); return; } if (!pos) { cut(P, k + 1); return; }
     if (ch > 2) { for (let i = 1; i + 1 < P.length; i++) cut([P[0], P[i], P[i + 1]], k); return; }
-    const A = [], B = [];
-    for (let i = 0; i < P.length; i++) { const i1 = (i + 1) % P.length, a = P[i], b = P[i1]; (f[i] > 0 ? A : B).push(a); if ((f[i] > 0) !== (f[i1] > 0)) { const s = a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]), p = s ? a : b, q = s ? b : a, fp = s ? f[i] : f[i1], fq = s ? f[i1] : f[i], t = fp / (fp - fq), m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; A.push(m); B.push(m); } }
+    const A = [], B = [], X = [];
+    for (let i = 0; i < P.length; i++) { const i1 = (i + 1) % P.length, a = P[i], b = P[i1]; (f[i] > 0 ? A : B).push(a); if ((f[i] > 0) !== (f[i1] > 0)) { const s = a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]), p = s ? a : b, q = s ? b : a, fp = s ? f[i] : f[i1], fq = s ? f[i1] : f[i], t = fp / (fp - fq), m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; A.push(m); B.push(m); X.push(m); } }
+    if (D[k].edge === 'turf' && X.length === 2) D[k].line.push(X);
     put(D[k].q.mat, A); cut(B, k + 1);
   };
   const nx = Math.max(1, Math.round((R.x1 - R.x0) / C)), nz = Math.max(1, Math.round((R.z1 - R.z0) / C)), sx = (R.x1 - R.x0) / nx, sz = (R.z1 - R.z0) / nz;
@@ -153,6 +170,7 @@ export function groundTop(G, R, y, mat, st, C, ao, W) {
   put0(R.x0, R.z0, R.x1, R.z1);   // one plain sheet 1.5 below: where fine pieces meet a coarse cell a single pixel of nothing could show (look_edge)
   D.forEach((d, k) => {
     if (d.edge === 'none') return;
+    if (d.edge === 'turf') { turf(G, d, D, { y, shade: ao, skip }); return; }
     const q = d.q, m = 60, box = { x0: Math.max(R.x0, q.x0 - m), x1: Math.min(R.x1, q.x1 + m), z0: Math.max(R.z0, q.z0 - m), z1: Math.min(R.z1, q.z1 + m) };
     // a stone may not lie on a strip that comes before this one or is harder than its own
     const sk = (x, z) => skip(x, z) || D.some((e, i) => i !== k && e.f(x, z) > 4 && (i < k || (HARD[e.q.mat] ?? 2) >= (HARD[d.hard] ?? 2))), o = { y, shade: ao, skip: sk, stray: now ? 0.62 : 0.3, depth: d.inset };

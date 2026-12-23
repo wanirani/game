@@ -1,8 +1,11 @@
 // v2 char3d - CLOTH THAT LIES ON SOMEBODY, AND THE SMALL THINGS THAT GO FROM HAND TO HAND (MEND 2, PEOPLE). docs/v2/ANIM_LIBRARY.md 16
 //   blanket(cr, a3, clip, where)   a wool blanket over the lap and legs of who sits there: a real sheet of cloth is let fall once over the body as this clip holds it (over her own skinned points, the bench, the
 //                                  floor) and what comes to rest is the mesh. Under a load, about 15 ms; one mesh a clip and place, kept. It lies still: the clip under it may only breathe.
-//   thing(cr, name)                'bread' | 'key' | 'cord' | 'spoon' | 'sash': a mesh of a few dozen triangles in the space of a hand (cm, like the weapons) or of the body (m)
+//   thing(cr, name)                'bread' | 'key' | 'slip': a small mesh (m, upright, its middle where the hand holds it) for a page of a talk on which it goes from hand to hand
+//   HANDED                         which page of which talk: { talk: { page: { id, way, L?, R?, both? } } }; ways(a3, way) makes the clip of that gesture (upper body only, the legs stand as they stood)
 // Drawn with the body's own light (people.js). Nothing is allocated per frame.
+import { overIdle } from './clips2.js';
+
 const CACHE = new WeakMap(), of = (cr) => { let m = CACHE.get(cr); if (m === undefined) CACHE.set(cr, m = new Map()); return m; };
 
 /** every point of the body where the pose puts it (model space, m) */
@@ -25,7 +28,7 @@ export function drape(pts, where) {
   const nu = 27, nv = 27, n = nu * nv, W = where.wide, L = where.long, du = W / (nu - 1), dv = L / (nv - 1), P = new Float32Array(n * 3), Q = new Float32Array(n * 3), pin = new Uint8Array(n), id = (u, v) => v * nu + u;
   const front = (x, y) => { const a = Math.floor((x - X0) / C), b = Math.floor(y / C); return D[Math.max(0, Math.min(NX - 1, a)) * NY + b]; }, zc = Math.max(front(0, where.chin), front(0.06, where.chin), front(-0.06, where.chin)) + E;
   for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const i = id(u, v) * 3, x = (u / (nu - 1) - 0.5) * W * 0.76, s = v * dv; P[i] = x * (v === 0 ? 0.86 : 1) + (where.side ?? 0) * (s / L); P[i + 1] = where.chin - 0.05 * s + 0.02 * Math.sin(u * 1.15 + v * 0.12) * Math.min(1, v / 6); P[i + 2] = zc + 0.02 + 0.97 * s - Math.max(0, Math.abs(x) - 0.13) * 0.55; if (v === 0 && Math.abs(x) < 0.15) { pin[id(u, v)] = 1; P[i] = x * 0.9; P[i + 1] = where.chin - 1.2 * x * x; P[i + 2] = Math.max(front(x * 0.9, where.chin), zc - 0.05) + E; } }
-  Q.set(P); const links = [], add = (a, b, k) => { const i = a * 3, j = b * 3; void i; void j; links.push(a, b, k); };
+  Q.set(P); const links = [], add = (a, b, k) => { links.push(a, b, k); };
   for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { if (u + 1 < nu) add(id(u, v), id(u + 1, v), du); if (v + 1 < nv) add(id(u, v), id(u, v + 1), dv); if (u + 1 < nu && v + 1 < nv) { const d = Math.hypot(du, dv); add(id(u, v), id(u + 1, v + 1), d); add(id(u + 1, v), id(u, v + 1), d); } if (u + 2 < nu) add(id(u, v), id(u + 2, v), -2 * du); if (v + 2 < nv) add(id(u, v), id(u, v + 2), -2 * dv); }
   const bench = where.bench + E, zf = where.front + E;
   for (let t = 0; t < 230; t++) {
@@ -69,3 +72,53 @@ export function blanket(cr, a3, clip, where) {
   try { a3.anim.play(clip, { fade: 0, restart: true }); a3.anim.update(0); a3.rig.pose(); g = cr.add(sheetModel(drape(skinned(a3), where), woolPicture())); } catch (e) { console.warn('[v2g] no blanket:', String(e?.message ?? e)); g = null; }
   K.set(key, g); return g;
 }
+
+// ───────────────────────── what goes from hand to hand ─────────────────────────
+/** the pages on which somebody hands something over (story/DIALOGS: name of the talk -> number of the page from 0): both = the thing on both palms, R / L = in that fist */
+export const HANDED = {
+  'bell.first': { 1: { id: 'lotte', way: 'give', both: 'bread' } },
+  'p2.door_rest': { 0: { id: 'sera', way: 'give', both: 'bread' } },
+  'hadwin.smithy.now': { 2: { id: 'hadwin', way: 'show', R: 'key', L: 'slip' } },
+  'tower.crack': { 1: { hero: 'reach' }, 3: { hero: 'reach' } },
+};
+const WAYS = {
+  // the loaf on both palms, held out at the height of the belt; she looks from it up to him
+  give: (k) => { const H = { L: [0.085, 1.1 * k, 0.37 * k], R: [-0.085, 1.09 * k, 0.37 * k], aimL: [[-0.42, 0.1, 0.9], [-0.25, 0.96, 0.05]], aimR: [[0.42, 0.1, 0.9], [0.25, 0.96, 0.05]], poleL: [0.7, -1, -0.5], poleR: [-0.7, -1, -0.5], spine: [5, 0, 0], spine2: [3, 0, 0] }; return { hands: [0.25, 0.25], dur: 5, keys: [{ t: 0, ...H, head: [9, 0, 0] }, { t: 1, ...H, head: [11, 0, 2] }, { t: 2, ...H, L: [0.085, 1.115 * k, 0.39 * k], R: [-0.085, 1.105 * k, 0.39 * k], head: [-3, 0, 3], spine: [7, 0, 0] }, { t: 3.8, ...H, L: [0.085, 1.11 * k, 0.385 * k], R: [-0.085, 1.1 * k, 0.385 * k], head: [-2, 2, 1] }, { t: 5, ...H, head: [9, 0, 0] }] }; },
+  // the key hangs from the right hand, the slip lies in the left
+  show: (k) => { const H = { R: [-0.13, 1.27 * k, 0.4 * k], L: [0.17, 1.1 * k, 0.33 * k], aimR: [[0.25, 0.45, 0.86], [0.8, -0.5, 0.1]], aimL: [[-0.45, 0.15, 0.88], [-0.2, 0.95, -0.1]], poleL: [0.8, -1, -0.4], poleR: [-0.8, -1, -0.3], spine: [4, 0, 0] }; return { hands: [0.35, 0.85], dur: 5.4, keys: [{ t: 0, ...H, head: [10, -8, 0] }, { t: 1.4, ...H, head: [14, 6, 0] }, { t: 2.6, ...H, R: [-0.13, 1.29 * k, 0.42 * k], head: [2, -2, 0] }, { t: 4.2, ...H, head: [4, -3, 1] }, { t: 5.4, ...H, head: [10, -8, 0] }] }; },
+  // his free hand as far out as it goes, the body thrown after it
+  reach: (k) => { const H = { L: [0.14, 1.36 * k, 0.72 * k], aimL: [[-0.1, 0.12, 0.99], [-0.35, 0.93, -0.1]], poleL: [0.8, -0.9, -0.1], R: [-0.36, 1.0 * k, -0.18 * k], poleR: [-0.8, -0.2, -1], spine: [15, -10, 0], spine2: [9, -12, 0], neck: [-6, 8, 0], head: [-9, 10, 0] }; return { hands: [0.05, 0.9], dur: 2.4, keys: [{ t: 0, ...H }, { t: 0.8, ...H, L: [0.13, 1.38 * k, 0.75 * k], spine: [17, -11, 0] }, { t: 1.6, ...H, L: [0.15, 1.35 * k, 0.73 * k], spine: [14, -9, 0] }, { t: 2.4, ...H }] }; },
+};
+/** the gesture `way` of this body -> its name in the body's table, or null */
+export function ways(a3, way) { const n = 'hand_' + way; try { return overIdle(a3, n, WAYS[way](a3.asset.height / 1.7)) ? n : null; } catch (e) { console.warn('[v2g] no gesture ' + way + ':', String(e?.message ?? e)); return null; } }
+
+/** one small picture for all of them: 8 colours, the crust from its dark foot to its floured top */
+const SW = { crust: 0, crumb: 1, silver: 2, paper: 3, ink: 4 };
+let swatch = null; const swatches = () => { if (swatch) return swatch; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const C = [['#6a3a18', '#d09a52'], ['#e6cf9c', '#f0dfb4'], ['#8d949f', '#dfe5ee'], ['#c2a870', '#d8c190'], ['#4a3826', '#4a3826']]; C.forEach(([a, b], i) => { const q = g.createLinearGradient(0, 64, 0, 0); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(i * 8, 0, 8, 64); }); return (swatch = c); };
+function mesh(build) {
+  const V = [], N = [], U = [], I = [], tri = (P, col, vs) => { const [a, b, c] = P, e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n) || 1, o = V.length / 3; P.forEach((p, i) => { V.push(...p); const m = p.n ?? n.map((v) => v / l); N.push(...m); U.push((SW[col] * 8 + 4) / 64, vs ? vs[i] : 0.4); }); I.push(o, o + 1, o + 2); };
+  const quad = (a, b, c, d, col, vs) => { tri([a, b, c], col, vs && [vs[0], vs[1], vs[2]]); tri([a, c, d], col, vs && [vs[0], vs[2], vs[3]]); };
+  /** a box between two corners */
+  const box = (x0, y0, z0, x1, y1, z1, col) => { const p = (i) => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0]; for (const [a, b, c, d] of [[4, 5, 7, 6], [1, 0, 2, 3], [5, 1, 3, 7], [0, 4, 6, 2], [6, 7, 3, 2], [0, 1, 5, 4]]) quad(p(a), p(b), p(c), p(d), col, [0.6, 0.6, 0.2, 0.2]); };
+  build({ tri, quad, box });
+  return { nodes: [], order: [], skin: null, prims: [{ pos: new Float32Array(V), nrm: new Float32Array(N), uv: new Float32Array(U), joints: null, weights: null, idx: new Uint16Array(I), image: 0, color: [1, 1, 1] }], images: [], bitmaps: [swatches()], anims: [], stats: {} };
+}
+const THINGS = {
+  // a country loaf, flat below, three cuts across its back
+  bread: ({ quad }) => {
+    const A = 0.125, B = 0.075, C = 0.09, m = 14, r = 6, at = (i, j, e = 0) => { const a = i / m * 6.2832, b = -0.5 + j / r * 2.07, c = Math.cos(b), s = Math.sin(b), y = Math.max(-0.3, s), p = [Math.cos(a) * c * (A + e), y * (B + e) + 0.022, Math.sin(a) * c * (C + e)], l = Math.hypot(p[0] / A / A, y / B, p[2] / C / C) || 1; p.n = [p[0] / A / A / l, y / B / l, p[2] / C / C / l]; return p; };
+    for (let j = 0; j < r; j++) for (let i = 0; i < m; i++) { const v = (q) => 1 - 0.12 - 0.8 * Math.min(1, q / (r - 1)); quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), 'crust', [v(j), v(j + 1), v(j + 1), v(j)]); }
+    for (const x of [-0.058, 0, 0.058]) for (let k = 0; k < 4; k++) { const z = (q) => -0.052 + q * 0.026, y = (X, Z) => B * Math.sqrt(Math.max(0, 1 - (X / A) ** 2 - (Z / C) ** 2)) + 0.0255, w = (q) => 0.0095 * Math.sin((q + 0.35) / 4.7 * 3.1416), p = (s, q) => { const Z = z(q), X = x + Z * 0.35 + s * w(q), o = [X, y(X, Z), Z]; o.n = [X * 5, 0.8, Z * 5]; const l = Math.hypot(...o.n); o.n = o.n.map((c) => c / l); return o; }; quad(p(-1, k), p(-1, k + 1), p(1, k + 1), p(1, k), 'crumb'); }
+  },
+  // an old silver key hanging by its ring (its ring in the fingers)
+  key: ({ box, quad }) => {
+    const T = 0.006, R = 0.024, r = 0.014, cy = -0.012; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, b = (i + 1) / 12 * 6.2832, p = (q, d, z) => [Math.cos(q) * d, cy + Math.sin(q) * d, z]; quad(p(a, r, T), p(a, R, T), p(b, R, T), p(b, r, T), 'silver', [0.5, 0.1, 0.1, 0.5]); quad(p(b, r, -T), p(b, R, -T), p(a, R, -T), p(a, r, -T), 'silver', [0.5, 0.1, 0.1, 0.5]); quad(p(a, R, T), p(a, R, -T), p(b, R, -T), p(b, R, T), 'silver'); quad(p(b, r, T), p(b, r, -T), p(a, r, -T), p(a, r, T), 'silver', [0.8, 0.8, 0.8, 0.8]); }
+    box(-0.0055, -0.155, -0.0055, 0.0055, -0.034, 0.0055, 'silver'); box(-0.010, -0.048, -0.008, 0.010, -0.040, 0.008, 'silver'); box(0.005, -0.152, -0.004, 0.034, -0.141, 0.004, 'silver'); box(0.005, -0.132, -0.004, 0.028, -0.121, 0.004, 'silver'); box(0.026, -0.152, -0.004, 0.034, -0.134, 0.004, 'silver');
+  },
+  // the order of 1697: a slip of parchment that curls at both ends, five lines of ink
+  slip: ({ quad }) => {
+    const W = 0.055, n = 6, y = (v) => 0.03 + 0.03 * (v * 2 - 1) ** 4, z = (v) => -0.075 + 0.15 * v; for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; quad([-W, y(a), z(a)], [-W, y(b), z(b)], [W, y(b), z(b)], [W, y(a), z(a)], 'paper'); quad([W, y(a) - 0.002, z(a)], [W, y(b) - 0.002, z(b)], [-W, y(b) - 0.002, z(b)], [-W, y(a) - 0.002, z(a)], 'paper', [0.9, 0.9, 0.9, 0.9]); }
+    for (let k = 0; k < 5; k++) { const v = 0.24 + k * 0.12, w = k === 4 ? 0.01 : 0.04; quad([-0.04, y(v) + 0.0015, z(v)], [-0.04, y(v + 0.025) + 0.0015, z(v + 0.025)], [w, y(v + 0.025) + 0.0015, z(v + 0.025)], [w, y(v) + 0.0015, z(v)], 'ink'); }
+  },
+};
+export function thing(cr, name) { const K = of(cr), key = 'thing:' + name; let g = K.get(key); if (g === undefined) { try { g = cr.add(mesh(THINGS[name])); } catch (e) { console.warn('[v2g] no ' + name + ':', String(e?.message ?? e)); g = null; } K.set(key, g); } return g; }

@@ -16,7 +16,7 @@ await page.evaluate(async (set) => {
 await page.waitForFunction(() => window.__game.top.live?.ready || window.__game.top.live?.glError, null, { timeout: 120000 });
 console.log('ready ms', Date.now() - t0, await page.evaluate(() => window.__game.top.live.glError));
 await page.evaluate(() => { window.__game._pageHidden = true; });
-if (A.still) await page.evaluate(() => { window.__game.top.live.still = true; });
+if (A.still) await page.evaluate(() => { window.__game.top.live.held = true; });
 console.log('view', await page.evaluate(() => [window.__game.viewW, window.__game.viewH, window.__game.scale]));
 const step = (n) => page.evaluate((k) => { const g = window.__game; for (let i = 0; i < k; i++) g.tick(1 / 60); g.alpha = 1; g.render(); }, n);
 let t = await page.evaluate(() => window.__game.top.live.clock);

@@ -16,7 +16,7 @@ const NB = new Float32Array(40 * 5);   // MEND2: where this picture's numbers st
 /** a number that would lie on another one goes a line higher, and stays there (n.lift) */
 function clear(i, n, x, y, w, h) {
   if (!(n.lift >= 0)) n.lift = 0; y -= n.lift;
-  for (let j = 0; j < i; j++) { const o = j * 5; if (NB[o + 4] === 0 || Math.abs(NB[o] - x) > NB[o + 2] + w || Math.abs(NB[o + 1] - y) > NB[o + 3] + h) continue; const d = y - (NB[o + 1] - NB[o + 3] - h); n.lift += d; y -= d; j = -1; if (n.lift > 160) break; }
+  for (let pass = 0; pass < 3; pass++) for (let j = 0; j < i; j++) { const o = j * 5; if (NB[o + 4] === 0 || Math.abs(NB[o] - x) >= NB[o + 2] + w || Math.abs(NB[o + 1] - y) >= NB[o + 3] + h || n.lift > 160) continue; const d = y - (NB[o + 1] - NB[o + 3] - h) + 1; n.lift += d; y -= d; }
   const o = i * 5; NB[o] = x; NB[o + 1] = y; NB[o + 2] = w; NB[o + 3] = h; NB[o + 4] = 1; return y;
 }
 const NUM_SLOTS = 40, CALL_SLOTS = 10, TOAST_SLOTS = 3, PROMPT_SLOTS = 4;

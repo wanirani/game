@@ -83,7 +83,7 @@ const LQ = new Float64Array(5), QC = new Float64Array(5), SQ = new Float64Array(
 const skinOf = (e) => (e.kind === 'mirror_maid' ? 'glass' : e.kind === 'elsebeth' ? (e.bphase === 2 ? 'husk' : 'gown') : null);
 // the red of a wind-up begins at the outline and floods the body only in its last third: what the arm and the weapon do stays readable (left_ch1, MAGIC)
 const RIM_W = [1.8, 0.32, 0.18, 0.5];
-function warnRim(e) { const A = e.atk, k = A && A.windup > 0 && e.phase === 'windup' ? clamp(e.tele > 0 ? e.tele : e.stateT / A.windup, 0, 1) : 1; RIM_W[3] = A && e.phase === 'recover' ? 0.3 : k < 1 ? 0.4 + 0.45 * k * k * k : RIM_WARN[3]; return RIM_W; }
+function warnRim(e) { const A = e.atk, k = A && A.windup > 0 && e.phase === 'windup' ? clamp(e.tele > 0 ? e.tele : e.stateT / A.windup, 0, 1) : 1; RIM_W[3] = A && e.phase === 'recover' ? 0.3 : k < 1 ? 0.4 + 0.45 * k * k * k : RIM_WARN[3]; if (e.kind === 'ghost_nun') RIM_W[3] *= 0.32; return RIM_W; }
 export default class V2Game extends Scene {
   constructor(game) {
     super(game);
@@ -1210,6 +1210,8 @@ export default class V2Game extends Scene {
         }
       }
       this._bodyTint(e.x, e.y + 50, e.z, a.opt); if (a.kind === 'plague_corpse') { const T = a.opt.tint; T[0] *= 0.8; T[1] *= 0.84; T[2] *= 0.56; }   // LOOK2: dead flesh, not a plaster statue (the 1697 night's commonest enemy was flat white)
+      if (a.kind === 'skeleton_mage') { const T = a.opt.tint, c = e.state === 'cast' || e.state === 'attack' ? 0.5 : 1; T[0] *= 1 - 0.2 * c; T[1] *= 1 - 0.1 * c; T[2] *= 1 - 0.34 * c; }   // MEND2: his violet is dull while he does nothing; it comes up when he casts
+      if (a.kind === 'ghost_nun' && (e.state === 'attack' || e.tele > 0) && e.phase !== 'recover') { const T = a.opt.tint, c = e.atk && e.atk.windup > 0 && e.phase === 'windup' ? clamp(e.stateT / e.atk.windup, 0, 1) : 1; T[0] *= 1 + 0.75 * c; T[1] *= 1 - 0.38 * c; T[2] *= 1 - 0.42 * c; }   // MEND2: her warning is an even red over the whole figure (warnRim: a weak edge only - on the large flat folds of her robe the edge light stood in hard blotches)
       if (a.kind === 'banshee_queen') { const T = a.opt.tint; T[0] *= 1.16; T[1] *= 1.18; T[2] *= 1.16; }   // LOOK2: her own light: brighter than the floor behind her
       e._gy = e.gy !== undefined ? e.gy : groundAt(W, e.x, e.z, e.y - (e.hover ?? 0) + 20);   // ground under it, once per pose (shadow and warnings read it every drawn frame)
     }

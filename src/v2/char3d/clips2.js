@@ -81,6 +81,10 @@ const BRIDE = {
   bride_age: { hands: [0.3, 0.3], dur: 1.25, keys: [B(0), B(0.28, { L: [0.12, 1.3, 0.42], R: [-0.2, 1.33, 0.3], aimR: [[0.75, 0.6, 0.2], [-0.5, 0.25, 0.85]], aimL: [[-0.85, 0.3, -0.2], [0.05, -0.3, -0.95]], poleL: [1, -0.8, 0.2], poleR: [-1, -0.8, 0.2], spine: [10, 0, 0], spine2: [12, 0, 0], neck: [12, 0, 0], head: [16, 0, 0], root: [0, -0.05, 0] }), B(0.8, { L: [0.12, 1.23, 0.45], R: [-0.2, 1.26, 0.33], aimR: [[0.75, 0.6, 0.2], [-0.5, 0.25, 0.85]], aimL: [[-0.85, 0.3, -0.2], [0.05, -0.3, -0.95]], poleL: [1, -0.8, 0.2], poleR: [-1, -0.8, 0.2], spine: [13, 4, 0], spine2: [14, 0, 0], neck: [12, 0, 0], head: [18, -6, 0], root: [0, -0.07, 0] }, true), B(1.25)] },
   bride_rise: { dur: 1.5, keys: [B(0, LOW, true), B(0.6, { root: [0, -0.24, 0], spine: [12, 0, 0], spine2: [6, 0, 0], neck: [4, 0, 0], head: [2, 0, 0], L: [0.26, 0.92, 0.32], R: [-0.32, 0.86, 0.26] }), B(1.5)] },
 };
+/** a pose of the upper body over this body's own standing legs, made when it is first needed (held.js: what is handed over) -> true when the body has it */
+export function overIdle(a3, name, spec) {
+  const C = a3.asset.clips; if (C[name]) return true; const P = new CPose(), c = under(a3.rig, name, C.idle, spec); P.clear(); applyPose(a3.rig, P); if (!c) return false; C[name] = c; return true;
+}
 // The dead of the convent (1.64 m, shoulders at 1.33): head bowed, hands one in the other. The veil is lifted with both hands, then she reaches.
 const N0 = { spine: [4, 0, 0], spine2: [5, 0, 0], neck: [8, 0, 0], head: [13, 0, 0], L: [0.045, 1.03, 0.25], R: [-0.035, 1.0, 0.27], handL: [0, -30, 0], handR: [0, 30, 0], root: [0, 0, 0] };
 const N = (t, o = {}, stop = false) => ({ ...N0, ...o, t, stop });

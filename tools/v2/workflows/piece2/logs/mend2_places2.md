@@ -5,3 +5,4 @@
 - 21:23 no lawn before the rooms: props12 `cutfoot` (foot of the cut wall + paving going black) along all rooms, both nights; the aprons before them are gone; the wedge at the chapel is closed.
 - 21:29 plaster on bare walls (hall 7716, rest 9268, 9952): props11 `lastplaster` (called by barefield with proud): thin torn skin hanging from the ceiling line, brown first coat at the edge, stains, cracks, crumbs on the floor. The plate is gone.
 - 21:29 ward door frame: props8 doorframe has a mortar core in every jamb, joints closed; option solid: -1 beside the names stone (no two stones in one place).
+- 21:35 walk through the convent, both nights: the second hole's outline inside the great hole of the corridor is gone, no painted stars and no bright blue line over the bare bricks in the chapel, no painted band over a hole in the cloister; the rim of all large holes is dull broken lime of uneven width (props11 barefield, starsky hole; convent worn() off lists).

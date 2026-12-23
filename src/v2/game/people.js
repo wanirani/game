@@ -7,7 +7,8 @@
 // The scene raises the events (talk / interact); until the story lane is plugged in, each person has one neutral line (LINES).
 import { seatOf, floorOf } from '../char3d/seats.js';
 import { sisterTint, personBody } from '../char3d/standins.js';
-import { blanket } from '../char3d/held.js';
+import { blanket, HANDED, ways, thing } from '../char3d/held.js';
+import { fistOf } from '../char3d/hands.js';
 import { dyeOf } from '../char3d/dyes.js';
 const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack', table: 'seat_bowl' };   // table: at a table with a bowl before her (char3d/seats.js, made for this body when she is placed)
 /** PIECE 2: a whip ring is offered only where the whip reaches it and it carries him somewhere else: not to a man who stands on the bank it leads to (one who stands below or above it is let through) */
@@ -31,11 +32,13 @@ const PORTRAITS = { alberto: 1, edmund: 1, elise: 1, hadwin: 1, hadwin1: 1, lott
 const wrapPi = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 
 const SIDE = [48, 0, -48, 0, 0, -48, 48, -40, -48, -40, 96, 0, -96, 0, 0, -96];   // WORLD-LOOK: where a person steps to when the hero stands on her place (x, z offsets, nearest first)
+const HR = new Float64Array(3), HL = new Float64Array(3);
 export class People {
   constructor() {
     this.list = []; this.spots = []; this.target = null; this.talking = null; this.calm = true; this.tickN = 0;
     this.prompt = { action: 'confirm', label: '', x: 0, y: 0, z: 0, icon: 'interact', onTap: null };
     this.shown = [this.prompt]; this.none = [];
+    this.hand = { d: null, id: null, clip: null, hero: null, R: null, L: null, both: null, M: new Float32Array(16) };   // MEND 2: what goes from hand to hand on this page of a talk (held.js HANDED)
   }
   /** model ids the area's people need (for Cast.load) */
   static models(area) { const out = []; for (const a of area.actors) { const m = personBody(a); if (m && !out.includes(m)) out.push(m); } return out; }
@@ -107,7 +110,25 @@ export class People {
     if (clash(p.x, p.z)) for (let i = 0; i < SIDE.length; i += 2) { const x = p.def.x + SIDE[i], z = p.def.z + SIDE[i + 1]; if (free(x, z)) { p.x = x; p.z = z; break; } }
     if (p.box) { p.box.x0 = p.x - p.r; p.box.x1 = p.x + p.r; p.box.z0 = p.z - p.r; p.box.z1 = p.z + p.r; }
   }
+  /** a new page is up: does somebody hand something over on it? */
+  _handed(sc, dir) {
+    const H = this.hand, d = dir.d; H.d = d; H.id = H.clip = H.hero = H.R = H.L = H.both = null; if (d === null || !dir.keyOf) return;
+    const q = dir.keyOf.get(d.who + '|' + d.text), G = q ? HANDED[q.k]?.[q.i] : undefined; if (G === undefined) return;
+    if (G.hero) { H.hero = sc.heroA ? ways(sc.heroA, G.hero) : null; return; }
+    const p = this.byId(G.id); if (!p || !p.on) return; H.clip = ways(p.a3, G.way); if (H.clip === null) return;
+    H.id = G.id; for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]);
+  }
+  /** the middle of a fist in the body's own space (m) */
+  _fist(a3, side, o) { const b = a3.rig.boneWorld('hand' + side), f = fistOf(a3.rig, side); for (let c = 0; c < 3; c++) o[c] = b[12 + c] + b[c] * f[0] + b[4 + c] * f[1] + b[8 + c] * f[2]; }
+  _hold(cr, a3, g, x, y, z, o) { const T = this.hand.M, M = a3.M; for (let c = 0; c < 12; c++) T[c] = M[c]; for (let c = 0; c < 3; c++) T[12 + c] = M[12 + c] + M[c] * x + M[4 + c] * y + M[8 + c] * z; T[15] = 1; cr.draw(g, null, T, o); }
+  _drawHeld(cr, a3, o) {
+    const H = this.hand; this._fist(a3, 'R', HR); this._fist(a3, 'L', HL);
+    if (H.both !== null) this._hold(cr, a3, H.both, (HR[0] + HL[0]) / 2, (HR[1] + HL[1]) / 2 + 0.022, (HR[2] + HL[2]) / 2 + 0.02, o);
+    if (H.R !== null) this._hold(cr, a3, H.R, HR[0], HR[1], HR[2], o);
+    if (H.L !== null) this._hold(cr, a3, H.L, HL[0], HL[1], HL[2], o);
+  }
   tick(sc, dt, hero, enemies, flag, hidden, busy) {
+    const dir = sc.host?.dir; if (dir && dir.d !== this.hand.d) this._handed(sc, dir); if (this.hand.hero !== null && dir._heroClip) dir._heroClip(this.hand.hero);
     const L = this.list, tickN = ++this.tickN;
     // is a fight going on near the hero?
     let calm = true;
@@ -133,6 +154,7 @@ export class People {
       let want = p.act !== null && p.clip !== 'walk' ? p.act : this.talking === p && a3.asset.clips.talk1 && p.turns ? 'talk1' : p.pose === 'pack' && !packs && p.clip === 'pack' ? 'idle' : p.clip;
       if (p.lamp && want !== p.clip && p.clip !== 'walk') want = want === 'talk1' || want === 'talk2' ? 'lantern_talk' : p.clip;   // PIECE 2: she speaks and listens with the lantern in her hand
       if (p.nap !== null && p.nap.wake !== null && p.act === null && want === p.nap.clip && dist < 170 && flag(p.nap.flag)) want = p.nap.wake;   // MEND 2: she has been woken: the same seat, the head up
+      if (this.hand.id !== null && this.hand.id === p.id) want = this.hand.clip;
       if (a3.anim.cur?.name !== want) { const cut = p.pose === 'pack' && !packs && !p.vis; a3.anim.play(want, { fade: cut ? 0 : p.act !== null ? 0.4 : 0.25 }); if (cut) a3.anim.update(0.001); }   // (moved while nobody saw her: she is not seen straightening up)
       // pose: visible people every tick when near, every 3rd tick further away, never when off screen
       p.acc += dt;
@@ -168,6 +190,7 @@ export class People {
       if (sc.host) sc.host.dir.light(p, o);   // STAGE
       o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1; if (p.comes) o.alpha *= sc.host.dir.comp.k;   // STAGE: she who came along for a talk (stagecam.js _bring)
       a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++; if (p.nap !== null && p.nap.cloth !== null) { const c = a3.anim.cur; if (c !== null && (c.name === p.nap.clip || c.name === p.nap.wake)) cr.draw(p.nap.cloth, null, a3.M, o); }
+      if (this.hand.id !== null && this.hand.id === p.id && a3.anim.cur?.name === this.hand.clip) this._drawHeld(cr, a3, o);
     }
     this.drawn = drawn; this.culled = culled;
   }

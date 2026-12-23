@@ -34,7 +34,7 @@ export default class TitleLive extends V2Game {
   /** The shell puts its canvas at an absolute place inside the safe area; the game's own _attach turns that into 'relative', and the cutout's
    *  offset would count twice (measured: 47 -> 94 px, the right edge under the cutout). Here the canvas keeps its place. */
   _attach() { super._attach(); const cv = this.game.canvas; if (this._cvStyle && this._cvStyle[0]) cv.style.position = this._cvStyle[0]; }
-  constructor(game, owner) { super(game); this.owner = owner; this.want = false; this.clock = 0; this.nextBell = FIRST; this.view = 'tall'; this.still = false; this._gl0 = null; }
+  constructor(game, owner) { super(game); this.owner = owner; this.want = false; this.clock = 0; this.nextBell = FIRST; this.view = 'tall'; this.held = false; this._gl0 = null; }
   enter() {
     this._begun = false; this.clock = 0; this.nextBell = FIRST; this._look = { x: 0, z: 0 };
     feel.play = (name, pos, vol, pitch) => (SOUNDS[name] ? Object.getPrototypeOf(feel).play.call(feel, name, null, SOUNDS[name], pitch ?? 1) : undefined);
@@ -68,7 +68,7 @@ export default class TitleLive extends V2Game {
   update(dt) {
     if (this.ready || this._begun) { if (!this._begun) { this._begun = true; this.clock = 0; this.nextBell = FIRST; } this.clock += dt; }   // (the picture starts where the still stands, however long the load took)
     this.locked = true; input.consume?.('menu');
-    if (this.ready && !this.still && !this.cx.on && this.clock >= this.nextBell && this.cx.usable && this.want) { this.nextBell = this.clock + STAY + 4; this.cross(null); }
+    if (this.ready && !this.held && !this.cx.on && this.clock >= this.nextBell && this.cx.usable && this.want) { this.nextBell = this.clock + STAY + 4; this.cross(null); }
     super.update(dt);
   }
   /** now and then he looks aside: at the bell, over the graves (motion.js turns head and shoulders to what the scene names) */
@@ -80,7 +80,7 @@ export default class TitleLive extends V2Game {
   }
   render(ctx) { this._show(true); super.render(ctx); }
   _camera() {
-    const c = this.cam, V = VIEWS[this.view], t = this.clock, d = V.drift, k = this.still ? 0 : 1, h = this.sim.hero;
+    const c = this.cam, V = VIEWS[this.view], t = this.clock, d = V.drift, k = this.held ? 0 : 1, h = this.sim.hero;
     const ax = Math.sin(t * 0.105) * d[0] * k, ay = (1 - Math.cos(t * 0.083)) * 0.5 * d[1] * k, az = (1 - Math.cos(t * 0.061)) * 0.5 * d[2] * k;
     c.px = V.eye[0] + ax; c.py = V.eye[1] + ay; c.pz = V.eye[2] + az;
     const fx = V.at[0] + ax * 0.45 - c.px, fy = V.at[1] - c.py, fz = V.at[2] - c.pz, l = Math.sqrt(fx * fx + fy * fy + fz * fz);

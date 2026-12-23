@@ -45,7 +45,7 @@ Object.assign(PROPS, {
         const s0 = 0.98 - 0.6 * Math.max(0, -a), s1 = 0.98 - 0.6 * Math.max(0, -b), p = P(k, 1, 0.5), r = P(k + 1, 1, 0.5); G.quad4(base, p, r, P(k + 1, 1, 0.5, 9), P(k, 1, 0.5, 9), FWD, { ...q, tint: col(p), mul: [v3(s0), v3(s1), v3(1), v3(1)] });
         const e0 = 1.08 + 0.34 * a, e1 = 1.08 + 0.34 * b; G.quad4(mat, P(k, 1, 1), P(k + 1, 1, 1), P(k + 1, 1, 1.7, -2.4), P(k, 1, 1.7, -2.4), FWD, { ...q, tint: T, mul: [v3(e0 * 0.8), v3(e1 * 0.8), v3(e0), v3(e1)] });
       } else {         // a hole in the plaster: its upper edge throws the shadow into the hole, its lower edge catches the light
-        const p = P(k, 1, 1.5, 2.6), e0 = a > 0 ? 0.72 - 0.3 * a : 0.86 - 0.5 * a, e1 = b > 0 ? 0.72 - 0.3 * b : 0.86 - 0.5 * b; G.quad4(base, p, P(k + 1, 1, 1.5, 2.6), P(k + 1, 1, 0.9), P(k, 1, 0.9), FWD, { ...q, tint: col(p), mul: [v3(e0), v3(e1), v3(e1), v3(e0)] });
+        const wd = (i) => 0.9 + 1.9 * hash(i % n, sd + 6), p = P(k, 1, 1.5, wd(k)), t = col(p), e0 = a > 0 ? 0.66 - 0.3 * a : 0.62 - 0.12 * a, e1 = b > 0 ? 0.66 - 0.3 * b : 0.62 - 0.12 * b; G.quad4(base, p, P(k + 1, 1, 1.5, wd(k + 1)), P(k + 1, 1, 0.9), P(k, 1, 0.9), FWD, { ...q, tint: [t[0] * 0.5 + 0.5, t[1] * 0.5 + 0.46, t[2] * 0.5 + 0.4], mul: [v3(e0), v3(e1), v3(e1), v3(e0)] });
       }
       const s0 = o.proud ? 1 : 0.94 - 0.66 * Math.max(0, a), s1 = o.proud ? 1 : 0.94 - 0.66 * Math.max(0, b), d = o.proud ? 1.7 : 0.7, in0 = o.proud ? -2.4 : 0;
       G.quad4(mat, P(k, 1, d, in0), P(k + 1, 1, d, in0), P(k + 1, 1, d, -10), P(k, 1, d, -10), FWD, { ...q, tint: T, mul: [v3(s0), v3(s1), hue(P(k + 1, 1, 0, -10)), hue(P(k, 1, 0, -10))] });
@@ -88,6 +88,7 @@ Object.assign(PROPS, {
     const w = o.w ?? 600, h = o.h ?? 100, n = o.n ?? 40, sd = o.seed ?? 5, cols = Math.max(1, Math.round(Math.sqrt(n * w / h))), rows = Math.max(1, Math.round(n / cols));
     for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
       const u = w * (i + 0.5 + (r % 2) * 0.5 + 0.34 * (hash(i, r + sd) - 0.5)) / cols, v = h * (r + 0.5 + 0.3 * (hash(r, i + sd) - 0.5)) / rows, lost = vnoise(u / 90 + sd, v / 60); if (u > w - 6 || lost > 0.66 || (o.off ?? []).some(([a, b]) => u > a && u < b)) continue;
+      if ((o.hole ?? []).some(([a, b, p, q]) => ((x + u - a) / p) ** 2 + ((y + v - b) / q) ** 2 < 1)) continue;   // no painted star where the plaster it was painted on is gone
       const s = 3 + 3.4 * Math.pow(hash(i * 3 + r, sd), 2), e = s * 0.24, c = [x + u, y + v], k = 1.25 - 0.9 * lost, t = { tint: [1.0 * k, 0.74 * k, 0.34 * k], vary: 0, keep: true }, p = (a, b) => [c[0] + a, c[1] + b, z - 1];
       G.quad4('white', p(0, -s * 1.3), p(e, 0), p(0, s * 1.3), p(-e, 0), FWD, t); G.quad4('white', p(-s, 0), p(0, -e), p(s, 0), p(0, e), FWD, t);
     }
