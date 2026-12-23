@@ -11,10 +11,10 @@ import { audio } from '../../core/audio.js';
 import { feel } from '../feel/index.js';
 import { groundAt } from '../b/world.js';
 import { createModel } from '../ui/model.js';          // SCREENS: what the chronicle, the bag, the shop, the cards and the HUD's small marks show (pure; UI_API 10)
+import { SAVE_KEYS, SAVE_V, activeSlot, readSlot, writeSlot, clearSlot } from './saveslots.js';   // TITLE: three places, and which one is being played
 import { attachChoiceCards } from '../ui/choice.js';   // SCREENS: the old pad's built-in HUD asks a choice on the same two cards
 
-export const SAVE_KEY = 'bn.v2.save';
-const SAVE_V = 1;
+export const SAVE_KEY = SAVE_KEYS[0];   // place 1
 // story / area music ids -> v1 tracks (assets/audio/music/<id>.m4a)
 const MUSIC = { village_burning: 's01', village_past: 'hub', graveyard_mist: 's02', table_warm: 'inn', ossuary_now: 's03', ossuary_past: 'church', boss_banshee: 'boss', dawn_bell: 'ending' };
 // camera shots of the `camera` step (TEXT.shots): what the section rig is bent to while the shot runs - pitch, distance and height; and, for a cut that is a picture of
@@ -32,15 +32,10 @@ export const SHOTS = {
   inn_window: { pitch: 0.04, dist: 270, lookY: 80, groundY: 0, at: [1706, 300], yaw: 0.13, tallK: 0, cut: true },
 };
 
-/** the saved game, or null (nothing saved, another version, broken data) */
-export function readSave() {
-  let o = null;
-  try { o = JSON.parse(globalThis.localStorage?.getItem(SAVE_KEY) ?? 'null'); } catch { o = null; }
-  if (!o || typeof o !== 'object' || Array.isArray(o) || o.v !== SAVE_V || !o.story || typeof o.story !== 'object' || Array.isArray(o.story)) return null;
-  return o;
-}
-export function writeSave(o) { try { globalThis.localStorage?.setItem(SAVE_KEY, JSON.stringify(o)); return true; } catch { return false; } }
-export function clearSave() { try { globalThis.localStorage?.removeItem(SAVE_KEY); } catch { /* private mode */ } }
+/** the saved game of the place being played (saveslots.js: three places; place 1 is SAVE_KEY as always), or null (nothing saved, another version, broken data) */
+export function readSave() { return readSlot(activeSlot()); }
+export function writeSave(o) { return writeSlot(activeSlot(), o); }
+export function clearSave() { clearSlot(activeSlot()); }
 
 export class StoryHost {
   /** sc = the scene, mod = src/v2/data/index.js, info = { AREA_FLAGS } of the world module (may be null) */
@@ -53,7 +48,8 @@ export class StoryHost {
     this.walk = null;       // STORY2: the hero's walk to a mark (api.moveHero): { x, z, mx, mz, ... } - the scene hands walk.mx / walk.mz to the rules as the stick of this tick
     this.restSpot = null;   // CHAPTER: the rest spot the hero last pressed ({ area, def }) - the `candle` step makes it the place he stands up at (chapter.js)
     this.inputLock = false; this.dirty = false; this.saves = 0; this.lastSave = null; this.ended = null; this.moon = null; this.ringN = 0; this.musicId = null; this.candleBonus = 0;
-    const F = mod.STORY.FLAGS ?? {}; this.world = new Set();
+    const F = mod.STORY.FLAGS ?? {}; this.pt = 0;   // TITLE: seconds played (null = a save of an earlier build that did not count them)
+    this.world = new Set();
     for (const k of Object.keys(F)) if (F[k] && F[k].world) this.world.add(k);
     for (const a of Object.keys(this.areaFlags)) for (const n of this.areaFlags[a]) if (F[n]) this.world.add(n);   // a name the story does not declare (past_street_clear) is not passed: the area then keeps its older condition
     // SCREENS: the screens' model. Silver is the scene's (brk.coins - the rules' hero.coins follows it every tick), the resonance gauge the rules'.
@@ -106,6 +102,7 @@ export class StoryHost {
     // STORY-VERIFY (11-19): a save of an earlier build (APK 11 / 12) in the queen's stretches keeps the objective id that build had set there, and the texts have moved on -
     // it read 「석관 방 종으로 건너 여왕에게」 in the middle of her first act, 「방 안 종에서 쫓아 건넌다」 facing her in 1697, 「무릎 꿇리고…」 in the hall she had left. The stretch decides.
     try { const f = s.flags ?? {}, o = s.objective; if (!f.queen_sent) { if (o === 'face_queen' && this.st.isDone('ev_boss_intro') && !f.queen_fled) s.objective = 'fight_queen'; else if (o === 'chase_queen' && f.queen_fled && !f.queen_driven && s.area === 'ossuary_past' && this.st.isDone('ev_boss_past')) s.objective = 'drive_queen'; else if (o === 'send_queen' && f.queen_driven && s.area === 'ossuary_past' && !this.st.isDone('ev_boss_back')) s.objective = 'back_queen'; } } catch { /* an older runner */ }   // (ev_boss_back not done: the way back sets send_queen again; once it is done the line is this build's own)
+    this.pt = Number.isFinite(o.pt) && o.pt >= 0 ? o.pt : null;
     this.objective = this.st.objectiveText?.() ?? ''; this.moon = s.moon; this.candleBonus = Math.max(0, (s.candles | 0) - 3);
     this.model.load(o.scr ?? null);   // SCREENS: which entries have been on screen, the book chip, the draughts, the guide candle (a save of an earlier build has none)
     const same = o.area === s.area && o.pos && Number.isFinite(o.pos.x) && Number.isFinite(o.pos.z);   // otherwise the save was cut in the middle of an area change: the story's area and spawn decide
@@ -119,12 +116,13 @@ export class StoryHost {
       ch: o.ch && typeof o.ch === 'object' ? (end ? { ...o.ch, end } : o.ch) : end ? { end } : null };   // CHAPTER: the last rest spot, the last bell, the queen's health (chapter.js; an old save has none)   // BREAK: the coin count (an old save without it reads 0) and what was broken in the saved area
   }
   /** new game: forget everything (the scene clears its own memory and the stored save) */
-  reset() { try { this.st.reset(); } catch (e) { console.error('[v2g] story reset failed', e); } this.model.reset(); this.objective = ''; this.pillOn = false; this.waits.length = 0; this.moves.length = 0; this.walk = null; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false; this.inputLock = false; this.restSpot = null; this.dirty = false; this.ended = null; this.moon = null; this.candleBonus = 0; this.lastSave = null; }
+  reset() { this.pt = 0; try { this.st.reset(); } catch (e) { console.error('[v2g] story reset failed', e); } this.model.reset(); this.objective = ''; this.pillOn = false; this.waits.length = 0; this.moves.length = 0; this.walk = null; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false; this.inputLock = false; this.restSpot = null; this.dirty = false; this.ended = null; this.moon = null; this.candleBonus = 0; this.lastSave = null; }
   // ───────── save ─────────
   /** the save object for the state as it is (storyObj = st.save(): the copy from before a running sequence) */
   compose(storyObj) {
     const sc = this.sc, h = sc.sim?.hero, a = sc.area;
     const o = { v: SAVE_V, t: Date.now(), story: storyObj, area: a?.id ?? storyObj.area ?? null, era: a?.era ?? storyObj.era ?? 'now', spawn: storyObj.spawn ?? null, pos: null, hp: null, reso: 0, nights: sc.nightsOut?.() ?? {}, coins: sc.brk?.coins ?? 0, broken: sc.brk && sc.ready && a && !a.test && sc.brk.brokenArea === a.id ? sc.brk.brokenOut() : [], ch: sc.ch ? sc.ch.out() : null, scr: this.model.out() };   // BREAK: coins + the breakables broken in this area (they stand again on a new arrival)
+    if (this.pt !== null) o.pt = Math.round(this.pt);   // TITLE
     if (h && sc.ready && a && !a.test) {
       const ok = h.onGround && !h.dead, p = ok ? h : h.safe ?? h;
       if (Number.isFinite(p.x) && Number.isFinite(p.z)) o.pos = { x: Math.round(p.x), z: Math.round(p.z), y: Math.round(p.y ?? 0), face: [h.dirX ?? 1, h.dirZ ?? 0] };
@@ -143,6 +141,7 @@ export class StoryHost {
   }
   // ───────── per tick ─────────
   tick(dt) {
+    if (this.pt !== null) this.pt += dt;   // TITLE: play time (the scene does not call this while it is paused or loading)
     { const h = this.sc.sim?.hero; if (h) h.draughts = this.model.dr; }   // SCREENS: the draughts the rules may use (a new Sim after every crossing, journey and load starts with none - like the silver)
     const W = this.waits;
     for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; if ((w.t -= dt) > 0) continue; W.splice(i, 1); try { w.fn(); } catch (e) { console.error('[v2g] story wait', e); } }

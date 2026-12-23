@@ -97,9 +97,9 @@ function creep(G, soft, g, R, o, per) {
   const st = 58;
   for (let x = R.x0 + 14; x < R.x1 - 14; x += st) for (let z = R.z0 + 14; z < R.z1 - 14; z += st) {
     if (hash(x * 0.9 + 3, z * 1.1) > per) continue; const px = x + (hash(z + 1, x) - 0.5) * st, pz = z + (hash(x, z + 9) - 0.5) * st, v = g(px, pz);
-    if (v < 2 || v > 34 || (o.skip && o.skip(px, pz))) continue;
+    if (v < -6 || v > 20 || (o.skip && o.skip(px, pz))) continue;
     const n = 9, w = 16 + 20 * hash(px, pz + 3), rim = []; for (let i = 0; i <= n; i++) { const a = (i % n) / n * 6.2832, r = w * (0.55 + 0.6 * hash(px + (i % n) * 3.7, pz)); rim.push([Math.min(R.x1, Math.max(R.x0, px + Math.cos(a) * r)), Math.min(R.z1, Math.max(R.z0, pz + Math.sin(a) * r * 0.72))]); }
-    for (let i = 0; i < n; i++) G.tri(soft, [px, o.y + 1.34, pz], [rim[i][0], o.y + 1.2, rim[i][1]], [rim[i + 1][0], o.y + 1.2, rim[i + 1][1]], UP, { vary: 0.2, shade: o.shade, mul: [[1.06, 1.06, 1.02], [0.72, 0.74, 0.7], [0.72, 0.74, 0.7]] });
+    for (let i = 0; i < n; i++) G.tri(soft, [px, o.y + 1.34, pz], [rim[i][0], o.y + 1.2, rim[i][1]], [rim[i + 1][0], o.y + 1.2, rim[i + 1][1]], UP, { vary: 0.2, shade: o.shade, mul: [[1.08, 1.1, 1.02], [0.86, 0.88, 0.82], [0.86, 0.88, 0.82]] });
   }
 }
 /** the laid kerb of a kept pavement (1697): long dressed stones along every side of the strip that has a border */
@@ -152,7 +152,7 @@ export function groundTop(G, R, y, mat, st, C, ao, W) {
     if (d.edge === 'kerb') { kerbOf(G, q, R, o); return; }
     const g = d.out ? d.f : (x, z) => -d.f(x, z);
     edgeStones(G, d.hard, d.soft, g, box, o);
-    if (now) { grit(G, d.big ? d.hard : 'stone', g, box, o, d.big ? 0.3 : 0.14); if (d.big) creep(G, d.soft, g, box, o, 0.5); }
+    if (now) { grit(G, d.big ? d.hard : 'stone', g, box, o, d.big ? 0.3 : 0.14); if (d.big && (HARD[d.soft] ?? 2) < 2.5) creep(G, d.soft, g, box, o, 0.5); }
   });
 }
 /** stones of a floor lying over the seam to the floor beside it (kit.spill = 'L' | 'R' | 'F' | 'K' sides; soft = the neighbour's floor) */
@@ -173,17 +173,20 @@ export function matAt(S, x, z, y = 0) {
 }
 /** water lying on a floor: d = { x, z, rx, rz, y }, mat = the floor's material there, sky = [far, near] colours of the surface */
 export function puddle(G, d, mat, sky, ao) {
+  // the lamp or fire nearest behind the water stands in it: a warm column at its own x, drawn towards the viewer
+  let lamp = null, lk = 0; for (const L of G.W.lights ?? []) { const dz = L.z - d.z, dx = Math.abs(L.x - d.x); if (dz < -40 || dx > d.rx + 260 || dz > 700) continue; const k = (L.i ?? 1) * Math.exp(-Math.max(0, dx - d.rx * 0.6) / 110) * Math.exp(-dz / 420); if (k > lk) { lk = k; lamp = L; } }
+  const lx = lamp ? Math.max(d.x - d.rx * 0.55, Math.min(d.x + d.rx * 0.55, lamp.x)) : 0, lc = lamp?.c ?? [1, 0.7, 0.4];
   const y = d.y ?? 0, n = 18, sd = d.x * 0.7 + d.z, R = []; for (let i = 0; i < n; i++) { const a = i / n * 6.2832; R.push([Math.cos(a), Math.sin(a), 0.62 + 0.5 * vnoise(Math.cos(a) * 1.5 + sd, Math.sin(a) * 1.5 + 4.2) + 0.12 * (hash(i, sd) - 0.5)]); }
   const at = (i, k) => { const q = R[i % n]; return [d.x + q[0] * q[2] * d.rx * k, d.z + q[1] * q[2] * d.rz * k]; }, o = { vary: 0.22, shade: ao, ua: [1, 0, 0], va: [0, 0, 1] }, W1 = [0.36, 0.37, 0.4];
   for (let i = 0; i < n; i++) {
     const a = at(i, 1.34), b = at(i + 1, 1.34), c = at(i + 1, 0.98), e = at(i, 0.98);
     G.quad4(mat, [a[0], y + 0.3, a[1]], [b[0], y + 0.3, b[1]], [c[0], y + 0.3, c[1]], [e[0], y + 0.3, e[1]], UP, { ...o, mul: [[1, 1, 1], [1, 1, 1], W1, W1] });
-    const col = (p) => { const t = sm(-0.9, 0.9, (p[2] - d.z) / d.rz), r = Math.hypot((p[0] - d.x) / d.rx, (p[2] - d.z) / d.rz), k = r > 0.55 ? 0.8 : 1; return [0, 1, 2].map((q) => (sky[1][q] + (sky[0][q] - sky[1][q]) * t) * k); };
+    const col = (p) => { const t = sm(-0.9, 0.9, (p[2] - d.z) / d.rz), r = Math.hypot((p[0] - d.x) / d.rx, (p[2] - d.z) / d.rz), k = r > 0.55 ? 0.8 : 1; const w = lamp ? Math.min(0.75, lk * 0.55) * Math.exp(-(((p[0] - lx) / (d.rx * 0.32)) ** 2)) * (0.45 + 0.55 * t) : 0; return [0, 1, 2].map((q) => (sky[1][q] + (sky[0][q] - sky[1][q]) * t) * k + lc[q] * w); };
     const m0 = at(i, 0.5), m1 = at(i + 1, 0.5); G.quad4('white', [e[0], y + 0.42, e[1]], [c[0], y + 0.42, c[1]], [m1[0], y + 0.42, m1[1]], [m0[0], y + 0.42, m0[1]], UP, { emis: col, fog: 1 }); G.tri('white', [m0[0], y + 0.42, m0[1]], [m1[0], y + 0.42, m1[1]], [d.x, y + 0.42, d.z], UP, { emis: col, fog: 1 });
   }
 }
 /** the two colours of still water under this sky: far (what lies low over the horizon) and near (what stands overhead, darker) */
 export function waterSky(S) {
   const f = S.fog?.color ?? [0.08, 0.09, 0.12], m = S.light?.moon ?? [0.4, 0.45, 0.6];
-  return [[0, 1, 2].map((i) => f[i] * 1.2 + m[i] * 0.3), [0, 1, 2].map((i) => f[i] * 0.45 + m[i] * 0.06)];
+  return [[0, 1, 2].map((i) => f[i] * 1.5 + m[i] * 0.42), [0, 1, 2].map((i) => f[i] * 0.55 + m[i] * 0.1)];
 }

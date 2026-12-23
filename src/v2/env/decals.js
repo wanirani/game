@@ -2,7 +2,7 @@
 // 되풀이 무늬를 깨는 싼 방법: 텍스처를 키우지 않고, 바닥에 반투명 얼룩을 드문드문 붙인다 (동적 묶음 1회에 같이 그려진다).
 //   drawDecalSprites(ctx, ox, oy) → { 이름: [px, py] }  (칸 128², 4 × 2 줄 = 528 × 264 px)
 //   이름: moss 이끼 · puddle 물웅덩이 · stain 때 · crack 금 · scorch 그을음 · ash 재 · leaves 낙엽 · straw 짚
-export const DECAL_ALPHA = { moss: 0.55, puddle: 0.85, stain: 0.5, crack: 0.8, scorch: 0.8, ash: 0.6, leaves: 0.9, straw: 0.85 };
+export const DECAL_ALPHA = { moss: 0.8, puddle: 0.8, stain: 0.6, crack: 0.8, scorch: 0.8, ash: 0.6, leaves: 0.9, straw: 0.85 };
 export const DECAL_NAMES = ['moss', 'puddle', 'stain', 'crack', 'scorch', 'ash', 'leaves', 'straw'];
 export function drawDecalSprites(x, ox, oy) {
   const R = (seed) => { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
@@ -15,12 +15,18 @@ export function drawDecalSprites(x, ox, oy) {
     }
   };
   const out = {}, cell = (i, name, draw) => { const px = ox + (i % 4) * 132, py = oy + ((i / 4) | 0) * 132; x.save(); x.beginPath(); x.rect(px, py, 128, 128); x.clip(); draw(px + 64, py + 64); x.restore(); out[name] = [px, py]; };
-  cell(0, 'moss', (cx, cy) => { blob(cx, cy, 60, 20, 'rgba(96,128,70,A)', 7, 0.55); blob(cx, cy, 80, 5, 'rgba(150,180,96,A)', 9, 0.6); });
-  cell(1, 'puddle', (cx, cy) => {   // 어두운 몸 + 하늘빛 + 반짝임
-    blob(cx, cy, 26, 30, 'rgba(10,14,26,A)', 11, 0.9); blob(cx - 6, cy - 6, 10, 16, 'rgba(110,130,190,A)', 13, 0.35);
-    x.globalAlpha = 0.5; x.fillStyle = '#dfe6ff'; x.beginPath(); x.ellipse(cx - 16, cy - 12, 14, 2.2, -0.2, 0, 7); x.fill(); x.beginPath(); x.ellipse(cx + 10, cy + 6, 9, 1.6, -0.2, 0, 7); x.fill();
+  // GROUND (ENV_KIT 26): none of these may read as a lost shadow - no soft oval; small dabs with gaps, an irregular outline
+  cell(0, 'moss', (cx, cy) => {   // cushions of moss: many small dabs gathered in clumps, dark under, lit on top
+    const r = R(7); for (let k = 0; k < 26; k++) { const a = r() * 6.283, d = Math.sqrt(r()) * 46, px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d * 0.9, w = 5 + 9 * r(); for (let i = 0; i < 14; i++) { const b = r() * 6.283, e = Math.sqrt(r()) * w, q = 1.6 + 2.2 * r(); x.fillStyle = `rgba(48,66,34,${0.5 + 0.3 * r()})`; x.beginPath(); x.ellipse(px + Math.cos(b) * e, py + Math.sin(b) * e + 1.2, q, q * 0.8, 0, 0, 7); x.fill(); x.fillStyle = `rgba(${96 + 50 * r() | 0},${124 + 46 * r() | 0},${62 + 26 * r() | 0},0.75)`; x.beginPath(); x.ellipse(px + Math.cos(b) * e, py + Math.sin(b) * e, q * 0.8, q * 0.6, 0, 0, 7); x.fill(); } }
   });
-  cell(2, 'stain', (cx, cy) => blob(cx, cy, 40, 26, 'rgba(0,0,0,A)', 17, 0.4));
+  cell(1, 'puddle', (cx, cy) => {   // only what the sky does on the water (the water is geometry: ground.js puddle): thin bright lines lying across, a pale sheen on the far side
+    const g = x.createRadialGradient(cx + 6, cy - 14, 0, cx + 6, cy - 14, 34); g.addColorStop(0, 'rgba(176,190,226,0.3)'); g.addColorStop(1, 'rgba(176,190,226,0)'); x.fillStyle = g; x.fillRect(cx - 40, cy - 48, 92, 68);
+    const r = R(11); for (let i = 0; i < 15; i++) { const px = cx + (r() - 0.5) * 56, py = cy + (r() - 0.5) * 50, w = 4 + 13 * r() * (1 - Math.abs(py - cy) / 40); x.fillStyle = `rgba(226,234,255,${0.25 + 0.5 * r()})`; x.beginPath(); x.ellipse(px, py, w, 0.7 + 0.7 * r(), 0, 0, 7); x.fill(); }
+  });
+  cell(2, 'stain', (cx, cy) => {   // trodden mud and old spills: blotches with gaps, flecks at the rim
+    const r = R(17); for (let i = 0; i < 46; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 50, w = 3 + 8 * r(), px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d * 0.9; x.fillStyle = `rgba(${26 + 14 * r() | 0},${20 + 8 * r() | 0},14,${0.18 + 0.24 * r()})`; x.beginPath(); for (let k = 0; k <= 7; k++) { const b = k / 7 * 6.283, q = w * (0.6 + 0.6 * ((Math.sin(i * 3.1 + k % 7 * 2.3) + 1) / 2)); x[k ? 'lineTo' : 'moveTo'](px + Math.cos(b) * q * 1.3, py + Math.sin(b) * q * 0.8); } x.fill(); }
+    for (let i = 0; i < 70; i++) { const a = r() * 6.283, d = 20 + 40 * r(); x.fillStyle = `rgba(20,15,12,${0.3 + 0.4 * r()})`; x.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.9, 1 + 1.6 * r(), 1 + r()); }
+  });
   cell(3, 'crack', (cx, cy) => {   // 갈라진 금: 가운데에서 뻗는 가지
     const r = R(23); x.lineCap = 'round';
     const walk = (px, py, a, len, w) => { x.strokeStyle = `rgba(6,6,10,${0.5 + 0.4 * r()})`; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); for (let i = 0; i < len; i++) { a += (r() - 0.5) * 0.9; px += Math.cos(a) * 6; py += Math.sin(a) * 5; x.lineTo(px, py); if (w > 1.2 && r() < 0.22) { x.stroke(); walk(px, py, a + (r() < 0.5 ? 0.9 : -0.9), (len - i) >> 1, w * 0.6); x.strokeStyle = 'rgba(6,6,10,0.8)'; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); } } x.stroke(); };
@@ -28,7 +34,10 @@ export function drawDecalSprites(x, ox, oy) {
   });
   cell(4, 'scorch', (cx, cy) => { blob(cx, cy, 46, 26, 'rgba(0,0,0,A)', 31, 0.75, 34); blob(cx, cy, 30, 9, 'rgba(40,20,10,A)', 33, 0.6, 46); });
   cell(5, 'ash', (cx, cy) => { blob(cx, cy, 44, 18, 'rgba(176,172,168,A)', 41, 0.5); blob(cx, cy, 60, 3, 'rgba(30,28,28,A)', 43, 0.9, 46); blob(cx, cy, 30, 3, 'rgba(236,232,224,A)', 45, 0.8, 44); });
-  cell(6, 'leaves', (cx, cy) => { const r = R(51); for (let i = 0; i < 30; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 52; x.fillStyle = ['rgba(150,84,34,0.95)', 'rgba(126,100,40,0.95)', 'rgba(96,56,30,0.95)', 'rgba(170,120,44,0.9)'][i % 4]; x.beginPath(); x.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.9, 5 + 3 * r(), 2.4 + r(), r() * 3.14, 0, 7); x.fill(); } });
+  cell(6, 'leaves', (cx, cy) => {   // fallen leaves: small, pointed, folded along the rib, each over its own dark edge
+    const r = R(51); for (let i = 0; i < 64; i++) { const a = r() * 6.283, d = Math.pow(r(), 0.7) * 56, l = 3.2 + 2.6 * r(), w = l * (0.42 + 0.16 * r()), b = r() * 6.283; x.save(); x.translate(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.9); x.rotate(b);
+      for (const [o, col] of [[0.8, 'rgba(14,9,6,0.55)'], [0, ['rgb(150,84,34)', 'rgb(126,100,40)', 'rgb(96,56,30)', 'rgb(170,120,44)', 'rgb(118,46,28)'][i % 5]]]) { x.fillStyle = col; x.beginPath(); x.moveTo(-l, o); x.quadraticCurveTo(0, o - w * 1.5, l, o); x.quadraticCurveTo(0, o + w * 1.5, -l, o); x.fill(); }
+      x.fillStyle = 'rgba(0,0,0,0.22)'; x.beginPath(); x.moveTo(-l, 0); x.quadraticCurveTo(0, w * 1.5, l, 0); x.fill(); x.restore(); } });
   cell(7, 'straw', (cx, cy) => { const r = R(61); x.lineCap = 'round'; for (let i = 0; i < 90; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 50, px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d * 0.9, b = r() * 3.14, l = 6 + 9 * r(); x.strokeStyle = ['rgba(214,186,110,0.9)', 'rgba(170,140,80,0.9)', 'rgba(232,210,140,0.85)'][i % 3]; x.lineWidth = 1.4; x.beginPath(); x.moveTo(px - Math.cos(b) * l, py - Math.sin(b) * l * 0.8); x.lineTo(px + Math.cos(b) * l, py + Math.sin(b) * l * 0.8); x.stroke(); } });
   return out;
 }
