@@ -19,8 +19,8 @@
  "rig": {
   "job_id": "7c70ab5e-ffb6-4aab-b426-67d90931d9d7",
   "credits": 8,
-  "clipId": null,
-  "clipName": null
+  "clipId": 117,
+  "clipName": "Red_Carpet_Walk"
  },
  "local": {
   "date": "2026-12-23",
@@ -41,7 +41,7 @@
     "budgetKB": 600,
     "tris": 13822,
     "candidate": "tools/pipeline/.work/cleopatra/cleopatra.packed.glb",
-    "result": "new"
+    "result": "same"
    },
    "views4": "tools/pipeline/.work/cleopatra/views4.png"
   },

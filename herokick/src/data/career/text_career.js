@@ -29,7 +29,7 @@ export const TEXT_CAREER = {
   'career.make.name': '이름', 'career.make.back': '유니폼 이름', 'career.make.no': '등 번호', 'career.make.no.tip': '길게 누르면 10씩',
   'career.make.name.note': '한글 1~8자, 영문 2~12자',
   'career.make.random': '다른 이름', 'career.make.random.off': '이 나라의 이름 추천은 아직 없습니다',
-  'career.make.quick': '빠른 시작', 'career.make.quick.note': '여섯 가지 선수 가운데 하나로 바로 시작합니다',
+  'career.make.quick': '빠른 시작', 'career.make.quick.note': '다 만들어진 선수로 바로 시작합니다',
   'career.make.free': '하나하나 직접 만들기',
   'career.make.height': '키', 'career.make.weight': '몸무게', 'career.make.body': '체격',
   'career.make.good': '이 몸의 장점', 'career.make.bad': '이 몸의 약점', 'career.make.even': '치우침 없는 몸입니다',
@@ -68,17 +68,16 @@ export const TEXT_CAREER = {
   // 포지션 · 주발 · 체격
   'career.role.FW': '공격수', 'career.role.MF': '미드필더', 'career.role.DF': '수비수', 'career.role.GK': '골키퍼',
   'career.role.FW.d': '골을 넣어 경기를 끝냅니다', 'career.role.MF.d': '공을 나르고 기회를 만듭니다', 'career.role.DF.d': '상대의 공을 뺏고 길목을 막습니다',
-  'career.role.GK.d': '골문에서는 스스로 막고, 공을 잡은 뒤에 내가 움직입니다. 직접 뛰고 싶다면 다른 포지션이 좋습니다.',
+  'career.role.GK.d': '온몸으로 골문을 지킵니다', 'career.later': '다음 시험판부터',
   'career.foot.R': '오른발잡이', 'career.foot.L': '왼발잡이', 'career.foot.B': '양발잡이',
   'career.foot.R.d': '오른발이 세고 정확합니다. 왼발은 약합니다', 'career.foot.L.d': '왼발이 세고 정확합니다. 오른발은 약합니다', 'career.foot.B.d': '두 발이 고릅니다. 한 발만큼 세지는 않습니다',
   'career.body.thin': '마른 편', 'career.body.slim': '날씬한 편', 'career.body.normal': '보통', 'career.body.solid': '다부진 편', 'career.body.big': '큰 편',
-  'career.foot.note': '발 능력은 다음 업데이트부터 경기에 반영됩니다',
 
   // 능력치
   'career.attr.footR': '오른발', 'career.attr.footL': '왼발', 'career.attr.dribble': '드리블', 'career.attr.shotPower': '슛 강도', 'career.attr.shotAcc': '슛 정확도',
   'career.attr.heading': '헤딩', 'career.attr.pass': '패스', 'career.attr.speed': '속도', 'career.attr.stamina': '지구력', 'career.attr.tackle': '태클', 'career.attr.strength': '힘',
   'career.attr.keeper': '골키퍼', 'career.attr.touch': '볼 터치',
-  'career.attr.soon': '곧 반영', 'career.attr.soon.note': '이 능력치는 다음 업데이트부터 경기에 반영됩니다', 'career.attr.part.note': '지금은 경기에 조금만 반영됩니다',
+  'career.attr.soon': '다음 시험판부터', 'career.attr.soon.note': '이 능력치는 다음 시험판부터 올릴 수 있습니다', 'career.attr.part.note': '지금은 경기에 조금만 반영됩니다',
   'career.attr.cap': '지금은 {n}까지',
   'career.ovr': '종합',
 
@@ -110,7 +109,7 @@ export const TEXT_CAREER = {
   'career.pay.base': '경기 수당', 'career.pay.result': '승리 수당', 'career.pay.draw': '무승부 수당', 'career.pay.contrib': '활약 수당', 'career.pay.mvp': '오늘의 선수', 'career.pay.mission': '미션',
 
   // 알림 띠
-  'career.note.lv': '레벨 {n}! 포인트를 {ap}개 얻었습니다', 'career.note.attr': '훈련으로 {attr} +1', 'career.note.easier': '감독님 말씀: 요즘 힘들지? 난이도를 한 칸 낮춰도 괜찮아',
+  'career.note.lv': '레벨 {n}! 포인트를 {ap}개 얻었습니다', 'career.note.attr': '훈련으로 {attr} +1', 'career.note.easier': '감독님 말씀: 요즘 힘들지? 난이도를 한 칸 낮춰도 괜찮아', 'career.note.harder': '감독님 말씀: 요즘 너무 쉽지? 난이도를 한 칸 올려 보자',
   'career.note.cap': '이 무대에서 오를 수 있는 끝까지 왔습니다', 'career.note.bank': '쌓아 둔 경험치로 레벨이 올랐습니다', 'career.note.news': '새 기사가 나왔습니다', 'career.note.first': '첫 승리입니다!',
   'career.note.free': '첫 경기 전까지는 쓴 포인트를 무료로 되돌려받을 수 있습니다',
 
@@ -127,13 +126,14 @@ export const TEXT_CAREER = {
   'career.league.cols': '경기 승 무 패 득실 승점',
   'career.scout.lead': '한 단계 위 팀들이 보는 것', 'career.scout.rep': '평판', 'career.scout.pop': '인기도', 'career.scout.need': '{n} 필요', 'career.scout.ok': '충분합니다',
   'career.scout.early': '세 경기를 뛰면 평판이 보입니다', 'career.scout.skip': '두 단계를 한 번에 오르려면 평판 {n}과 리그 1위 또는 시즌 최우수 선수가 필요합니다',
-  'career.scout.title': '우리 팀이 우승하면 팀과 함께 올라갑니다', 'career.scout.end': '지금은 권역 리그가 가장 높은 무대입니다. 다음 무대는 준비하고 있습니다',
+  'career.scout.title': '우리 팀이 우승하면 팀과 함께 올라갑니다', 'career.scout.end': '지금은 권역 리그가 가장 높은 무대입니다. 실업 리그부터는 준비하고 있습니다', 'career.scout.goal': '평판 {n}이 되면 위 리그에서 제안이 옵니다',
+  'career.goal.head': '이번 시즌 목표', 'career.goal.next': '다음 시즌 목표', 'career.goal.title': '{league} 우승', 'career.goal.again': '{n}년 연속 우승', 'career.goal.scorer': '득점왕', 'career.goal.mvp': '시즌 최우수 선수',
 
   // 시즌 끝
   'career.end.title': '{n}시즌을 마쳤습니다', 'career.end.rank': '최종 {n}위', 'career.end.champ': '우승!', 'career.end.mvp': '시즌 최우수 선수', 'career.end.stat': '{m}경기 {g}골 도움 {a}개',
   'career.end.rate': '평균 평점', 'career.end.rep': '평판', 'career.end.prize': '상금 {n} 코인', 'career.end.up': '승격', 'career.end.down': '강등', 'career.end.promo': '{club} 승격',
   'career.end.releg': '{club} 강등', 'career.end.offers': '들어온 제안', 'career.end.none': '이번에는 위에서 온 제안이 없습니다',
-  'career.end.need.rep': '평판 {n}부터 위에서 제안이 옵니다. 지금은 {v}입니다', 'career.end.need.pop': '인기도 {n}부터 위에서 제안이 옵니다. 지금은 {v}입니다', 'career.end.top': '지금 열린 무대의 끝까지 왔습니다',
+  'career.end.need.rep': '평판 {n}부터 위에서 제안이 옵니다. 지금은 {v}입니다', 'career.end.need.pop': '인기도 {n}부터 위에서 제안이 옵니다. 지금은 {v}입니다',
   'career.offer.up': '한 단계 위', 'career.offer.skip': '두 단계 위', 'career.offer.same': '같은 리그 다른 팀', 'career.offer.stay': '팀에 남기', 'career.offer.promo': '승격, 재계약', 'career.offer.safe': '같은 리그에서 온 손길',
   'career.offer.wage': '연봉 {n} 코인', 'career.offer.sign': '계약금 {n} 코인', 'career.offer.rank': '지난 시즌 {n}위', 'career.offer.lv': '여기서는 레벨 {n}까지 성장', 'career.offer.pick': '추천', 'career.offer.go': '서명하러 가기',
 
@@ -143,8 +143,8 @@ export const TEXT_CAREER = {
   'career.sign.name': '서명', 'career.sign.hello': '환영합니다, {name} 선수', 'career.sign.again': '올해도 함께합니다, {name} 선수', 'career.sign.back': '아직 생각해 볼게요',
 
   // 선택지 · 저장
-  'career.opt.title': '도전 선택지', 'career.opt.diff': '난이도', 'career.opt.diff.-1': '쉬움', 'career.opt.diff.0': '보통', 'career.opt.diff.1': '어려움',
+  'career.opt.title': '도전 모드 설정', 'career.opt.diff': '난이도', 'career.opt.diff.-1': '쉬움', 'career.opt.diff.0': '보통', 'career.opt.diff.1': '어려움',
   'career.opt.len': '경기 길이', 'career.opt.len.0.75': '짧게', 'career.opt.len.1': '보통', 'career.opt.len.1.5': '길게', 'career.opt.same': '무엇을 골라도 보상은 같습니다',
-  'career.opt.autoAp': '포인트 자동으로 쓰기', 'career.opt.stopNews': '서명과 기사에서 멈추기',
+  'career.opt.autoAp': '포인트 자동으로 쓰기',
   'career.pause.quit': '경기 포기', 'career.pause.quit.body': '0 대 3 패배로 기록됩니다. 그만둘까요?', 'career.pause.quit.yes': '포기하기', 'career.pause.quit.no': '계속 뛰기',
 };

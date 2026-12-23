@@ -71,7 +71,7 @@ export const CB = {
   meScale: { from: 30, full: 60, top: 99, by: { speed: 1.8, power: 1.8, shot: 1.4, pass: 1.4, tech: 1.8, defense: 1.8 } },
   // 에이스 효과 (M3): 내 종합 능력이 그 리그의 가운데보다 높은 만큼(from 에서 0, full 에서 by 의 값) 동료 넷도 잘 뛴다. 다섯이 하는 경기라 내 선수 하나의 능력치만으로는 승률이 움직이지 않았다
   // (보통 사람 대신, 권역 168판씩: 포인트를 쓴 선수 90%, 하나도 안 쓴 선수 89%)
-  ace: { from: 0, full: 16, by: { speed: 1.5, shot: 1, pass: 1, tech: 1, defense: 1, power: 1 } },
+  ace: { from: 0, full: 16, by: { speed: 2.2, shot: 1, pass: 1, tech: 1, defense: 1, power: 1 } },
   soon: ['stamina', 'heading'],                 // CA1 에서 다 들어가지 않는 능력치 (4.2). 화면에서는 맨 뒤에 놓는다
   locked: ['stamina', 'heading'],               // 포인트를 줄 수 없고 추천에서도 빠지는 능력치 ('다음 시험판부터'). S-5 · S-6 이 들어오면(CA2) 비운다. 발은 S-4 가 들어와 풀렸다
 
@@ -95,12 +95,13 @@ export const CB = {
   },
   shop: { boots: 60, resetPerLv: 20 },          // 코인 쓸 곳: 축구화 색 하나, 포인트 초기화 = 레벨 × 20
 
-  // opp = 상대 다섯이 경기에 들고 들어가는 sim 능력치에 더하는 값(골키퍼는 defense 만). 종합 능력 · 순위표 계산은 그대로다. PLAY3 뒤로 능력치 몇 점(OVR ±4)으로는 승부가
-  //   거의 움직이지 않아 넣었다. 달리는 빠르기가 가장 크게 듣는다: −2.5 는 달리기 6%쯤. 우리 팀 이김 50–55% → 65%, 서툰 사람 대신(human_setup.mjs --model weak)의 짐 57% → 30%.
+  // opp = 상대 다섯이 경기에 들고 들어가는 sim 능력치에 더하는 값(골키퍼는 defense 만). 종합 능력 · 순위표 계산은 그대로다. 달리는 빠르기가 가장 크게 듣는다: −2.5 는 달리기 6%쯤.
+  //   동네(T0)는 처음 하는 사람의 무대라 약하게 둔다. 권역(T1)은 '보통' AI 에 이 값이다: '쉬움' AI 일 때는 포인트를 하나도 안 쓴 선수도 89%를 이겨 키우는 보람이 없었다(M3).
+  //   잰 값은 HOOKUP.md 의 '지금의 값' 과 '사람 대신 뛰는 경기' 표.
   // 5.1 + 6.1 + 6.3. n 리그 경기, cup 컵 평균 경기(어림), half 반 길이(초), W 수당, xf 경험치 배수, g · pcap 인기도, pneed 들어가는 인기도
   tiers: [
-    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [24, 32], opp: { speed: -2.5, shot: -1, defense: -1 }, W: 30, crowd: [0, 30], xf: 1.0, g: 0.7, pcap: 12, lvCap: 8, pneed: 0 },
-    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [29, 37], opp: { speed: -1, shot: -0.5, defense: -0.5 }, W: 45, crowd: [80, 300], xf: 1.2, g: 0.9, pcap: 20, lvCap: 14, pneed: 4 },
+    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [24, 32], opp: { speed: -1, shot: -1, defense: -1 }, W: 30, crowd: [0, 30], xf: 1.0, g: 0.7, pcap: 12, lvCap: 8, pneed: 0 },
+    { n: 7, cup: 0, half: 60, ai: 'normal', ovr: [29, 37], opp: { speed: -1.5, shot: -0.75, defense: -0.75 }, W: 45, crowd: [80, 300], xf: 1.2, g: 0.9, pcap: 20, lvCap: 14, pneed: 4 },
     { n: 7, cup: 2, half: 60, ai: 'normal', ovr: [34, 42], W: 70, crowd: [50, 500], xf: 1.45, g: 1.0, pcap: 28, lvCap: 20, pneed: 10 },
     { n: 7, cup: 2, half: 90, ai: 'normal', ovr: [39, 48], W: 100, crowd: [200, 1500], xf: 1.75, g: 1.0, pcap: 36, lvCap: 26, pneed: 18 },
     { n: 11, cup: 2, half: 90, ai: 'normal', ovr: [45, 55], W: 150, crowd: [1000, 8000], xf: 2.1, g: 0.9, pcap: 46, lvCap: 33, pneed: 26 },
@@ -126,8 +127,8 @@ export const CB = {
     // 단계마다의 보정: tune[단계][포지션] = [평점 바탕에 더하기, 기여에 곱하기]. 위의 계수는 영웅 경기의 기록으로 맞춘 것이라 능력치가 낮은 동네 · 권역에서는 포지션 넷이 고르지 않다.
     // 값은 tools/career/real_sim.mjs --merge … --fit 이 알려 준다. sim 이 바뀌면 다시 잰다(HOOKUP.md '다시 재기'). 적지 않은 단계는 [0, 1]
     tune: [
-      { FW: [0.28, 1.28], MF: [0.27, 1.54], DF: [0.13, 1.2], GK: [-0.21, 1.1] },
-      { FW: [0.27, 1.25], MF: [0.36, 1.57], DF: [0.13, 1.1], GK: [-0.11, 1.07] },
+      { FW: [-0.03, 0.94], MF: [0.29, 1.5], DF: [0.09, 1.02], GK: [-0.45, 1.06] },
+      { FW: [0.29, 1.16], MF: [0.29, 1.44], DF: [0.5, 1.5], GK: [-0.21, 1.08] },
     ],
   },
   pop: {                                        // 6.1

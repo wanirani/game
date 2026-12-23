@@ -36,7 +36,7 @@
     "budgetKB": 600,
     "tris": 13956,
     "candidate": "tools/pipeline/.work/hatshepsut/hatshepsut.packed.glb",
-    "result": "new"
+    "result": "same"
    },
    "views4": "tools/pipeline/.work/hatshepsut/views4.png"
   },

@@ -269,6 +269,45 @@ export function button(kit, parent, label, o = {}) {
 }
 
 /**
+ * 꾹 누르는 단추 (서명). 누르고 있는 동안 step(0 … 1) 이 차고, 다 차면 done() 이 한 번 온다. 놓으면 빠르게 비워지고, 살짝 누르기만 했으면 tap().
+ * 손가락 · 마우스, 키보드의 결정 글쇠, 패드의 A 를 모두 받는다. ready() 가 거짓이면 누름을 흘린다. o = { key, ms, ready, start, step, done, tap }
+ */
+export function holdButton(ui, kit, node, o) {
+  let v = 0, on = false, over = false, pad = false, raf = 0, last = 0, t0 = 0, upAt = -1e9;
+  const put = (x) => { v = x; node.style.setProperty('--h', x.toFixed(3)); o.step(x); };
+  const frame = (now) => {
+    raf = 0;
+    if (over || !node.isConnected) return;
+    const dt = Math.min(100, Math.max(0, now - last));
+    last = now;
+    if (on && pad && !padOk()) up();
+    put(Math.max(0, Math.min(1, v + (on ? dt : -4 * dt) / o.ms)));
+    if (v >= 1) { over = true; node.classList.remove('cr-holding'); o.done(); return; }
+    if (on || v > 0) raf = requestAnimationFrame(frame);
+  };
+  const down = (byPad) => {
+    if (on || !o.ready() || over) return;          // ready 를 먼저 묻는다: 다 채운 뒤의 누름은 화면이 받아 다음으로 간다
+    on = true; pad = byPad; t0 = last = performance.now();
+    node.classList.add('cr-holding');
+    o.start();
+    if (!raf) raf = requestAnimationFrame(frame);
+  };
+  const up = () => {
+    if (!on) return;
+    on = false;
+    node.classList.remove('cr-holding');
+    if (performance.now() - t0 < 260 && !over) o.tap();
+  };
+  const keyUp = () => { if (!node.isConnected) window.removeEventListener('keyup', keyUp); else if (!pad) up(); };
+  window.addEventListener('keyup', keyUp);
+  node.addEventListener('pointerdown', (ev) => { if (ev.button > 0) return; try { node.setPointerCapture(ev.pointerId); } catch { /* 합성한 누름 */ } down(false); });
+  for (const k of ['pointerup', 'pointercancel']) node.addEventListener(k, () => { upAt = performance.now(); up(); });
+  node.addEventListener('contextmenu', (ev) => ev.preventDefault());        // 안드로이드의 길게 누르기 메뉴
+  return kit.item(node, { key: o.key, main: true, onActivate: () => { if (performance.now() - upAt > 350) down(!!(ui.ctx.input && ui.ctx.input.lastDevice === 'pad')); return undefined; } });      // 손가락을 뗀 뒤의 click 은 누름이 아니다
+}
+const padOk = () => typeof navigator !== 'undefined' && !!navigator.getGamepads && [...navigator.getGamepads()].some((p) => p && p.buttons[0] && p.buttons[0].pressed);
+
+/**
  * 좌우로 고르는 견본 줄 (색 · 머리 모양). opts = [{ value, paint(칸), label }] → { set(v) }
  * 견본은 바로 눌러도 된다. 줄 끝에서는 처음으로 돈다.
  */
@@ -338,11 +377,11 @@ export function segments(ui, kit, parent, { key, label, options, value, onChange
   paint();
 }
 
-/** 능력치 한 줄: 이름, 막대, 값, (늘리고 줄이는 단추). o = { key, label, value, cap, max, tag, locked(단추를 흐리게), step(dir) → 새 값 | false } → { set(값, 더한 만큼) } */
+/** 능력치 한 줄: 이름, 막대, 값, (늘리고 줄이는 단추). o = { key, label, value, cap, max, tag, locked(포인트를 줄 수 없다: 단추 자리에 tag), step(dir) → 새 값 | false } → { set(값, 더한 만큼) } */
 export function statRow(ui, kit, parent, o) {
   const row = el('div', 'cr-stat' + (o.step ? ' cr-stat-step' : '') + (o.locked ? ' cr-stat-locked' : ''), parent);
   const name = el('span', 'cr-stat-name', row, o.label);
-  if (o.tag) el('span', 'cr-tag', name, o.tag);
+  if (o.tag) el('span', 'cr-tag', o.locked ? row : name, o.tag);
   let me = -1;
   const btn = (dir) => {
     const b = el('button', 'cr-stat-btn cr-stat-' + (dir > 0 ? 'plus' : 'minus'), row);
@@ -352,9 +391,9 @@ export function statRow(ui, kit, parent, o) {
     b.addEventListener('click', (ev) => { ev.stopPropagation(); kit.focus(me); turn(dir); });
   };
   const turn = (dir) => { const ok = o.step(dir); cue(ui, ok ? (dir > 0 ? 'tick' : 'move') : 'bad'); if (!ok) { row.classList.remove('cr-nudge'); void row.offsetWidth; row.classList.add('cr-nudge'); } };
-  if (o.step) btn(-1);
+  if (o.step && !o.locked) btn(-1);
   const bar = meter(row, o.value, o.max || 99, 'cr-meter-stat', o.cap);
-  if (o.step) btn(1);
+  if (o.step && !o.locked) btn(1);
   const val = el('span', 'cr-stat-val', row, String(o.value));
   const add = el('span', 'cr-stat-add', row);
   if (o.step) me = kit.item(row, { key: o.key, change: turn, onFocus: o.onFocus });

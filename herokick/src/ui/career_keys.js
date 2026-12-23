@@ -5,6 +5,7 @@
 import { el } from './hud.js';
 import { t } from './text.js';
 import { cue, navKeys, hints } from './kitx.js';
+import { charOk } from '../career/names.js';
 
 const LEAD = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const VOW = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
@@ -14,15 +15,16 @@ const JOIN = {
   ㄱㅅ: 'ㄳ', ㄴㅈ: 'ㄵ', ㄴㅎ: 'ㄶ', ㄹㄱ: 'ㄺ', ㄹㅁ: 'ㄻ', ㄹㅂ: 'ㄼ', ㄹㅅ: 'ㄽ', ㄹㅌ: 'ㄾ', ㄹㅍ: 'ㄿ', ㄹㅎ: 'ㅀ', ㅂㅅ: 'ㅄ',
 };
 const SPLIT = Object.fromEntries(Object.entries(JOIN).map(([k, v]) => [v, [k[0], k[1]]]));
+const syl = (l, v, tl) => String.fromCharCode(0xac00 + LEAD.indexOf(l) * 588 + VOW.indexOf(v) * 28 + TAIL.indexOf(tl));
 const isV = (c) => VOW.includes(c);
 const isC = (c) => LEAD.includes(c);
 
-/** 낱자 목록 → 글자. 낱자가 아닌 것(빈칸 · 영문)은 그대로 */
-export function compose(list) {
+/** 낱자 목록 → 글자. 낱자가 아닌 것(빈칸 · 영문)은 그대로. fits(글자) = 쓸 수 있는 음절인가: 겹받침이 쓸 수 없는 글자(갌 …)를 만들면 붙이지 않고 다음 글자로 넘긴다 */
+export function compose(list, fits = null) {
   let out = '';
   let l = '', v = '', tl = '';
   const flush = () => {
-    if (l && v) out += String.fromCharCode(0xac00 + LEAD.indexOf(l) * 588 + VOW.indexOf(v) * 28 + TAIL.indexOf(tl));
+    if (l && v) out += syl(l, v, tl);
     else out += l + v;
     l = ''; v = ''; tl = '';
   };
@@ -40,7 +42,7 @@ export function compose(list) {
     } else if (isC(c)) {
       if (!l && !v) l = c;
       else if (l && v && !tl && TAIL.includes(c)) tl = c;
-      else if (tl && JOIN[tl + c]) tl = JOIN[tl + c];
+      else if (tl && JOIN[tl + c] && (!fits || fits(syl(l, v, JOIN[tl + c])))) tl = JOIN[tl + c];
       else { flush(); l = c; }
     } else { flush(); out += c; }
   }
@@ -60,7 +62,7 @@ export function keysScreen(ui, { value = '', title, max = 8, latin = false, only
   let jamo = [];
   let en = latin || only === 'en';
   let shift = false;
-  const text = () => base + compose(jamo);
+  const text = () => base + compose(jamo, charOk);
   return ui.screen({
     name: 'career_keys',
     cls: 'cr-scr cr-keys cr-soft-in',
@@ -77,7 +79,7 @@ export function keysScreen(ui, { value = '', title, max = 8, latin = false, only
       const type = (c) => {
         const was = [...jamo];
         if (en || c === ' ') { base = text() + c; jamo = []; } else jamo.push(c);
-        if ([...text()].length > max) { if (en || c === ' ') base = base.slice(0, -1); jamo = en || c === ' ' ? [] : was; cue(ui, 'bad'); return; }
+        if ([...text().replace(/\s/g, '')].length > (max === 8 && en ? 12 : max)) { if (en || c === ' ') base = base.slice(0, -1); jamo = en || c === ' ' ? [] : was; cue(ui, 'bad'); return; }
         if (shift) shift = false;
         cue(ui, 'move');
         paint();

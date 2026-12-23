@@ -7,10 +7,10 @@ import { el, frame, plate, soft, hints, navKeys, clubName, paintClub, meter, seg
 import { face as faceOf, crest } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
-import { fixtureAt, roundCount, seasonOver, rankOf } from '../../career/season.js';
+import { fixtureAt, roundCount, seasonOver, rankOf, standings } from '../../career/season.js';
 import { CB } from '../../data/career/career_balance.js';
 import { scoutReport } from '../../career/transfer.js';
-import { headOf, cardOf, xpOf, around, signed, rankText } from '../career_view.js';
+import { headOf, cardOf, xpOf, around, signed, rankText, popText, goalText } from '../career_view.js';
 
 /** 순위표 (줄이 적은 것 · 온 것 모두). cols: 보일 칸 */
 export function tableBox(parent, st, rows, full) {
@@ -107,9 +107,12 @@ export default function careerHub(ui, { state: st, memory = false }) {
       const x = xpOf(st);
       const bar = (label, v, max, right, cls) => { const r = el('div', 'cr-bar', bars); el('span', 'cr-bar-l', r, label); meter(r, v, max, cls); el('span', 'cr-bar-r', r, right); };
       bar(t('career.hub.lv', { n: st.me.lv }), x.v, x.max, x.capped ? t('career.hub.full') : `${num(x.v)} / ${num(x.max)}`, 'cr-meter-xp');
-      bar(t('career.hub.pop'), st.me.pop, CB.pop.max, String(Math.floor(st.me.pop)), 'cr-meter-pop');
+      bar(t('career.hub.pop'), st.me.pop, CB.pop.max, popText(st.me.pop), 'cr-meter-pop');
       const sc = scoutReport(st);                              // 위에서 제안이 오려면: 지금 평판 / 필요한 평판
       if (sc.open) bar(t('career.scout.rep'), sc.ready ? sc.rep : 0, sc.repNeed, sc.ready ? `${Math.floor(sc.rep)} / ${sc.repNeed}` : `- / ${sc.repNeed}`, 'cr-meter-rep');
+      const goal = el('div', 'cr-hub-goal', mid);              // 위가 열려 있으면 제안이 오는 길, 맨 위 리그면 이번 시즌의 목표
+      if (sc.open) goal.textContent = t('career.scout.goal', { n: sc.repNeed });
+      else { el('span', null, goal, t('career.goal.head')); el('b', null, goal, goalText(st)[0]); }
       const raw = st.season.my.raw;
       const stat = el('div', 'cr-hub-stat', mid);
       const big = (n, label) => { const b = el('div', 'cr-mini', stat); el('b', null, b, String(n)); el('span', null, b, label); };
@@ -121,7 +124,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
       // 순위
       const right = el('div', 'cr-hub-right', body);
       const tb = plate(right, 'cr-hub-table', t('career.league.table'));
-      tableBox(tb, st, around(st, 5), false);
+      tableBox(tb, st, innerHeight < 500 ? around(st, 5) : standings(st), false);      // 낮은 화면에서는 내 둘레 다섯 줄
 
       const cal = plate(panel, 'cr-hub-cal');
       calendarStrip(cal, st);
@@ -133,7 +136,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
 }
 const myClubOf = (st) => getClub(st.club.id);
 
-/** 도전 선택지: 난이도 · 길이 · 자동 포인트 · 서명에서 멈추기. set(key, value) 은 바로 저장한다 */
+/** 도전 모드 설정: 난이도 · 길이 · 자동 포인트. set(key, value) 은 바로 저장한다 */
 export function careerOptions(ui, { state: st, set }) {
   return ui.screen({
     name: 'career_options', cls: 'cr-scr cr-opts cr-soft-in', back: 'back', focusKey: 'done',
@@ -145,7 +148,6 @@ export function careerOptions(ui, { state: st, set }) {
       row('lengthMul', t('career.opt.len'), CB.opts.lengths.map((v) => ({ value: v, label: t('career.opt.len.' + v) })));
       const onOff = [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }];
       row('autoAp', t('career.opt.autoAp'), onOff);
-      row('stopNews', t('career.opt.stopNews'), onOff);
       const foot = el('div', 'cr-foot', panel);
       el('div', 'cr-foot-note', foot, t('career.opt.note'));
       button(kit, foot, t('common.ok'), { key: 'done', main: true, value: 'back' });

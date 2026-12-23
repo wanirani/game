@@ -7,6 +7,7 @@ import { face, crest, luma } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
 import { SLOT_ROLES } from '../../career/gen.js';
+import { resolveKits } from '../../data/index.js';
 import { rankText } from '../career_view.js';
 
 const BARS = ['attack', 'defense', 'speed', 'tech', 'special'];
@@ -19,6 +20,9 @@ export default function careerPrematch(ui, { state: st }) {
   const me = getClub(st.club.id);
   const opp = getClub(p.opp);
   let pick = p.pick;
+  // 두 팀이 이 경기에서 정말 입는 색: 옷이 겹치면 상대가 둘째 옷을 입는다
+  const worn = resolveKits(...[me, opp].map((c, i) => ({ id: c.id, colors: { primary: c.colors[0], secondary: c.colors[1], accent: c.colors[1] }, slots: p.squads[i].map((def) => ({ def })) })))
+    .map((k) => ({ colors: [k.primary, k.secondary] }));
   return ui.screen({
     name: 'career_prematch', cls: 'cr-scr cr-prem', back: { act: 'back' }, focusKey: 'go',
     build(panel, kit) {
@@ -30,7 +34,7 @@ export default function careerPrematch(ui, { state: st }) {
 
       const vs = el('div', 'cr-vs', panel);
       const side = (c, i, right) => {
-        const b = paintClub(el('div', 'cr-vs-side' + (right ? ' cr-vs-r' : ''), vs), c);
+        const b = paintClub(el('div', 'cr-vs-side' + (right ? ' cr-vs-r' : ''), vs), worn[i]);
         b.appendChild(crest(c, 'cr-vs-crest'));
         const tx = el('div', 'cr-vs-text', b);
         el('div', 'cr-vs-name', tx, clubName(c));
@@ -45,8 +49,9 @@ export default function careerPrematch(ui, { state: st }) {
 
       const body = el('div', 'cr-prem-body', panel);
       const cmp = plate(body, 'cr-cmp');
-      const tone = [barColor(me), barColor(opp)];
+      const tone = worn.map(barColor);
       if (near(tone[0], tone[1])) tone[1] = null;
+      const spare = tone[0] && !tone[1] && parseInt(tone[0].slice(1, 3), 16) > 150 && parseInt(tone[0].slice(3, 5), 16) < 110 ? 'cr-cmp-own' : 'cr-cmp-foe';      // 우리가 붉은 팀이면 상대는 파랑
       BARS.filter((k) => p.bars[0][k] || p.bars[1][k]).forEach((k, i) => {
         const a = p.bars[0][k], b = p.bars[1][k];
         const row = el('div', 'cr-cmp-row', cmp);
@@ -57,13 +62,22 @@ export default function careerPrematch(ui, { state: st }) {
           m.style.setProperty('--v', String((v / 99).toFixed(3)));
           const c = tone[left ? 0 : 1];
           if (c) m.style.setProperty('--c', c);
-          else m.classList.add(left ? 'cr-cmp-own' : 'cr-cmp-foe');
+          else m.classList.add(left ? 'cr-cmp-own' : spare);
+          if (left && p.mine[k] !== undefined) {              // 내 선수의 자리, 그리고 지난 경기보다 오른 만큼
+            el('i', 'cr-cmp-me', m).style.setProperty('--m', String((p.mine[k] / 99).toFixed(3)));
+            const up = p.was ? v - p.was.team[k] : 0;
+            if (up > 0) el('b', 'cr-cmp-up', m, '+' + up);
+          }
           row.append(...(left ? [n, m] : [m, n]));
         };
         bar(a, true, a > b);
         el('span', 'cr-cmp-name', row, t('career.bar.' + k));
         bar(b, false, b > a);
       });
+      const key = el('div', 'cr-cmp-key', cmp);
+      el('i', 'cr-cmp-me', key);
+      const rise = p.was ? Object.keys(p.mine).reduce((n, k) => n + Math.max(0, p.mine[k] - p.was.mine[k]), 0) : 0;
+      el('span', null, key, t(rise ? 'career.pre.key.up' : 'career.pre.key'));
       const five = el('div', 'cr-five', cmp);
       p.squads[0].forEach((d, i) => {
         const c = el('div', 'cr-five-i' + (i === p.mySlot ? ' cr-five-me' : ''), five);
@@ -78,10 +92,10 @@ export default function careerPrematch(ui, { state: st }) {
         const b = el('button', 'cr-ticket', mis);
         b.type = 'button';
         el('span', 'cr-ticket-n', b, String(i + 1));
-        const tx = el('span', 'cr-ticket-text', b, t(m.key, { n: m.n }));
-        if (m.hard) el('span', 'cr-ticket-hard', tx, t('career.pre.hard'));
-        el('span', 'cr-ticket-pay', b, t('career.pre.coin', { n: m.reward.coin }));
-        el('span', 'cr-ticket-on', b, t('career.pre.picked'));
+        el('span', 'cr-ticket-text', b, t(m.key, { n: m.n }));
+        const pay = el('span', 'cr-ticket-side', b);
+        if (m.hard) el('span', 'cr-ticket-hard', pay, t('career.pre.hard'));
+        el('span', 'cr-ticket-pay', pay, t('career.pre.coin', { n: m.reward.coin }));
         kit.item(b, { key: 'm' + i, onActivate: () => { choose(i); kit.focus(go.at); return undefined; }, sfx: null });
         return b;
       });

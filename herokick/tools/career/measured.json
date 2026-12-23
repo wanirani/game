@@ -1,146 +1,146 @@
 {
  "date": "2026-12-23",
  "print": {
-  "sim": "b489d06148",
-  "career": "e184f2100b"
+  "sim": "f61e17ccb2",
+  "career": "4b7cb58413"
  },
  "drive": "normal",
  "tiers": {
   "0": {
    "n": 1344,
    "half": 60,
-   "win": 65.5,
-   "draw": 23.9,
-   "loss": 10.6,
+   "win": 72.8,
+   "draw": 19.1,
+   "loss": 8.1,
    "goals": [
-    1.6,
-    0.63
+    1.88,
+    0.61
    ],
    "shots": [
-    4.01,
-    2.52
+    4.57,
+    2.61
    ],
-   "onTarget": 87.8,
-   "zero": 7.2,
-   "absDiff": 1.23,
+   "onTarget": 89.7,
+   "zero": 6.2,
+   "absDiff": 1.45,
    "roles": {
     "FW": {
      "n": 336,
      "half": 60,
-     "win": 69,
-     "draw": 21.1,
+     "win": 74.4,
+     "draw": 15.8,
      "loss": 9.8,
      "goals": [
-      1.76,
-      0.64
+      1.94,
+      0.65
      ],
      "shots": [
-      4.3,
-      2.65
+      4.86,
+      2.72
      ],
-     "onTarget": 89,
-     "zero": 5.4,
-     "absDiff": 1.35,
+     "onTarget": 90,
+     "zero": 4.5,
+     "absDiff": 1.54,
      "me": {
-      "goals": 0.71,
-      "assists": 0.16,
-      "shots": 1.79,
-      "passes": 5.47,
-      "steals": 0.68,
-      "hits": 0.68,
-      "knockdowns": 0.12,
+      "goals": 0.87,
+      "assists": 0.24,
+      "shots": 1.96,
+      "passes": 6.97,
+      "steals": 0.72,
+      "hits": 0.67,
+      "knockdowns": 0.09,
       "saves": 0,
       "perfectDodges": 0,
       "clashWins": 0,
       "spWins": 0
      },
      "missions": {
-      "M01": 51.5,
-      "M02": 60.1,
-      "M03": 65.5
+      "M01": 58,
+      "M02": 70.8,
+      "M03": 70.8
      },
-     "rate": 6.91,
-     "contrib": 12.22,
-     "xp": 69.63,
-     "pop": 1.39,
-     "rep": 53.1,
+     "rate": 6.84,
+     "contrib": 12.33,
+     "xp": 70.09,
+     "pop": 1.46,
+     "rep": 51.73,
      "up": [
-      46,
+      44,
       48
      ],
-     "rank": 1.25,
+     "rank": 1.29,
      "lv": 7.08
     },
     "MF": {
      "n": 336,
      "half": 60,
-     "win": 63.7,
-     "draw": 24.1,
-     "loss": 12.2,
+     "win": 70.8,
+     "draw": 22.3,
+     "loss": 6.8,
      "goals": [
-      1.6,
-      0.68
+      1.93,
+      0.65
      ],
      "shots": [
-      3.99,
-      2.73
+      4.6,
+      2.61
      ],
-     "onTarget": 86.9,
+     "onTarget": 91,
      "zero": 7.7,
-     "absDiff": 1.23,
+     "absDiff": 1.46,
      "me": {
-      "goals": 0.29,
-      "assists": 0.25,
-      "shots": 0.86,
-      "passes": 10.23,
-      "steals": 0.6,
-      "hits": 1.05,
-      "knockdowns": 0.24,
+      "goals": 0.26,
+      "assists": 0.32,
+      "shots": 0.95,
+      "passes": 10.02,
+      "steals": 0.72,
+      "hits": 1.04,
+      "knockdowns": 0.16,
       "saves": 0,
       "perfectDodges": 0,
       "clashWins": 0,
       "spWins": 0
      },
      "missions": {
-      "M01": 36.6,
-      "M02": 43.2,
-      "M03": 60.7
+      "M01": 30.7,
+      "M02": 45.5,
+      "M03": 67
      },
-     "rate": 6.82,
-     "contrib": 12.37,
-     "xp": 66.79,
-     "pop": 1.22,
-     "rep": 48.7,
+     "rate": 6.91,
+     "contrib": 12.55,
+     "xp": 67.54,
+     "pop": 1.29,
+     "rep": 50.4,
      "up": [
-      43,
+      44,
       48
      ],
-     "rank": 1.6,
-     "lv": 6.92
+     "rank": 1.33,
+     "lv": 6.94
     },
     "DF": {
      "n": 336,
      "half": 60,
-     "win": 66.7,
-     "draw": 23.8,
-     "loss": 9.5,
+     "win": 70.5,
+     "draw": 20.2,
+     "loss": 9.2,
      "goals": [
-      1.57,
-      0.6
+      1.83,
+      0.64
      ],
      "shots": [
-      3.87,
-      2.44
+      4.4,
+      2.7
      ],
-     "onTarget": 87,
-     "zero": 6.8,
-     "absDiff": 1.2,
+     "onTarget": 89.1,
+     "zero": 4.5,
+     "absDiff": 1.39,
      "me": {
       "goals": 0,
-      "assists": 0.35,
+      "assists": 0.43,
       "shots": 0,
-      "passes": 9.35,
-      "steals": 0.36,
+      "passes": 8.15,
+      "steals": 0.42,
       "hits": 0.12,
       "knockdowns": 0.01,
       "saves": 0,
@@ -149,252 +149,44 @@
       "spWins": 0
      },
      "missions": {
-      "M01": 75.9,
-      "M02": 30.4,
-      "M03": 63.4
+      "M01": 68.5,
+      "M02": 35.1,
+      "M03": 67
      },
-     "rate": 6.76,
-     "contrib": 11.65,
-     "xp": 70.46,
-     "pop": 1.35,
-     "rep": 50.76,
+     "rate": 6.78,
+     "contrib": 11.19,
+     "xp": 69.64,
+     "pop": 1.33,
+     "rep": 50.25,
      "up": [
       47,
       48
      ],
-     "rank": 1.33,
-     "lv": 7.08
+     "rank": 1.31,
+     "lv": 7.04
     },
     "GK": {
      "n": 336,
      "half": 60,
-     "win": 62.5,
-     "draw": 26.5,
-     "loss": 11,
+     "win": 75.3,
+     "draw": 18.2,
+     "loss": 6.5,
      "goals": [
-      1.48,
-      0.61
+      1.79,
+      0.52
      ],
      "shots": [
-      3.88,
-      2.24
+      4.41,
+      2.43
      ],
-     "onTarget": 88.3,
-     "zero": 8.9,
-     "absDiff": 1.14,
-     "me": {
-      "goals": 0,
-      "assists": 0,
-      "shots": 0,
-      "passes": 0.36,
-      "steals": 0.01,
-      "hits": 0,
-      "knockdowns": 0,
-      "saves": 0.49,
-      "perfectDodges": 0,
-      "clashWins": 0,
-      "spWins": 0
-     },
-     "missions": {
-      "M01": 37.2,
-      "M02": 27.1,
-      "M03": 61.3
-     },
-     "rate": 6.95,
-     "contrib": 11.51,
-     "xp": 67.63,
-     "pop": 1.34,
-     "rep": 46.84,
-     "up": [
-      38,
-      48
-     ],
-     "rank": 1.63,
-     "lv": 6.92
-    }
-   }
-  },
-  "1": {
-   "n": 1344,
-   "half": 60,
-   "win": 60.9,
-   "draw": 24,
-   "loss": 15.1,
-   "goals": [
-    1.62,
-    0.72
-   ],
-   "shots": [
-    4.01,
-    2.62
-   ],
-   "onTarget": 89.3,
-   "zero": 7.8,
-   "absDiff": 1.24,
-   "roles": {
-    "FW": {
-     "n": 336,
-     "half": 60,
-     "win": 62.8,
-     "draw": 22.3,
-     "loss": 14.9,
-     "goals": [
-      1.71,
-      0.76
-     ],
-     "shots": [
-      4.18,
-      2.72
-     ],
-     "onTarget": 88.8,
-     "zero": 7.4,
-     "absDiff": 1.28,
-     "me": {
-      "goals": 0.79,
-      "assists": 0.12,
-      "shots": 1.82,
-      "passes": 5.34,
-      "steals": 0.64,
-      "hits": 0.57,
-      "knockdowns": 0.13,
-      "saves": 0,
-      "perfectDodges": 0,
-      "clashWins": 0,
-      "spWins": 0
-     },
-     "missions": {
-      "M01": 53.3,
-      "M02": 63.1,
-      "M03": 59.8
-     },
-     "rate": 6.91,
-     "contrib": 12.35,
-     "xp": 83.47,
-     "pop": 1.37,
-     "rep": 51.12,
-     "up": [
-      0,
-      48
-     ],
-     "rank": 1.81,
-     "lv": 12.42
-    },
-    "MF": {
-     "n": 336,
-     "half": 60,
-     "win": 61,
-     "draw": 24.4,
-     "loss": 14.6,
-     "goals": [
-      1.62,
-      0.66
-     ],
-     "shots": [
-      3.95,
-      2.51
-     ],
-     "onTarget": 90.8,
+     "onTarget": 88.5,
      "zero": 8,
-     "absDiff": 1.29,
-     "me": {
-      "goals": 0.23,
-      "assists": 0.23,
-      "shots": 0.84,
-      "passes": 11.14,
-      "steals": 0.65,
-      "hits": 1.06,
-      "knockdowns": 0.2,
-      "saves": 0,
-      "perfectDodges": 0,
-      "clashWins": 0,
-      "spWins": 0
-     },
-     "missions": {
-      "M01": 45.2,
-      "M02": 38.7,
-      "M03": 59.2
-     },
-     "rate": 6.86,
-     "contrib": 12.3,
-     "xp": 81.58,
-     "pop": 1.26,
-     "rep": 49.34,
-     "up": [
-      0,
-      48
-     ],
-     "rank": 1.85,
-     "lv": 12.73
-    },
-    "DF": {
-     "n": 336,
-     "half": 60,
-     "win": 58.9,
-     "draw": 23.5,
-     "loss": 17.6,
-     "goals": [
-      1.58,
-      0.81
-     ],
-     "shots": [
-      4.01,
-      2.81
-     ],
-     "onTarget": 88.6,
-     "zero": 7.4,
-     "absDiff": 1.15,
-     "me": {
-      "goals": 0,
-      "assists": 0.41,
-      "shots": 0,
-      "passes": 9.75,
-      "steals": 0.41,
-      "hits": 0.14,
-      "knockdowns": 0.01,
-      "saves": 0,
-      "perfectDodges": 0,
-      "clashWins": 0,
-      "spWins": 0
-     },
-     "missions": {
-      "M01": 75.3,
-      "M02": 34.2,
-      "M03": 54.2
-     },
-     "rate": 6.74,
-     "contrib": 11.17,
-     "xp": 83.2,
-     "pop": 1.31,
-     "rep": 47.98,
-     "up": [
-      0,
-      48
-     ],
-     "rank": 2.08,
-     "lv": 12.6
-    },
-    "GK": {
-     "n": 336,
-     "half": 60,
-     "win": 60.7,
-     "draw": 25.9,
-     "loss": 13.4,
-     "goals": [
-      1.56,
-      0.65
-     ],
-     "shots": [
-      3.88,
-      2.44
-     ],
-     "onTarget": 88.8,
-     "zero": 8.3,
-     "absDiff": 1.25,
+     "absDiff": 1.42,
      "me": {
       "goals": 0,
       "assists": 0,
       "shots": 0,
-      "passes": 0.32,
+      "passes": 0.34,
       "steals": 0.02,
       "hits": 0,
       "knockdowns": 0,
@@ -404,21 +196,229 @@
       "spWins": 0
      },
      "missions": {
-      "M01": 38.7,
-      "M02": 26.5,
-      "M03": 58.9
+      "M01": 37.2,
+      "M02": 27.7,
+      "M03": 73.8
      },
-     "rate": 7,
-     "contrib": 11.09,
-     "xp": 81.68,
-     "pop": 1.3,
-     "rep": 47.31,
+     "rate": 6.88,
+     "contrib": 11.68,
+     "xp": 67.99,
+     "pop": 1.41,
+     "rep": 47.69,
+     "up": [
+      45,
+      48
+     ],
+     "rank": 1.19,
+     "lv": 6.96
+    }
+   }
+  },
+  "1": {
+   "n": 1344,
+   "half": 60,
+   "win": 59,
+   "draw": 25.8,
+   "loss": 15.2,
+   "goals": [
+    1.71,
+    0.82
+   ],
+   "shots": [
+    4.52,
+    2.67
+   ],
+   "onTarget": 94.3,
+   "zero": 7.1,
+   "absDiff": 1.24,
+   "roles": {
+    "FW": {
+     "n": 336,
+     "half": 60,
+     "win": 62.2,
+     "draw": 22,
+     "loss": 15.8,
+     "goals": [
+      1.82,
+      0.82
+     ],
+     "shots": [
+      4.93,
+      2.54
+     ],
+     "onTarget": 94.8,
+     "zero": 5.4,
+     "absDiff": 1.36,
+     "me": {
+      "goals": 0.73,
+      "assists": 0.23,
+      "shots": 1.9,
+      "passes": 6.8,
+      "steals": 0.65,
+      "hits": 0.71,
+      "knockdowns": 0.11,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     },
+     "missions": {
+      "M01": 56.3,
+      "M02": 63.7,
+      "M03": 59.2
+     },
+     "rate": 6.93,
+     "contrib": 12.39,
+     "xp": 84.22,
+     "pop": 1.38,
+     "rep": 52.01,
      "up": [
       0,
       48
      ],
-     "rank": 1.65,
-     "lv": 12.4
+     "rank": 1.88,
+     "lv": 12.9
+    },
+    "MF": {
+     "n": 336,
+     "half": 60,
+     "win": 53.9,
+     "draw": 30.1,
+     "loss": 16.1,
+     "goals": [
+      1.61,
+      0.87
+     ],
+     "shots": [
+      4.27,
+      2.82
+     ],
+     "onTarget": 94.8,
+     "zero": 7.7,
+     "absDiff": 1.12,
+     "me": {
+      "goals": 0.28,
+      "assists": 0.32,
+      "shots": 0.92,
+      "passes": 9.57,
+      "steals": 0.87,
+      "hits": 0.93,
+      "knockdowns": 0.09,
+      "saves": 0,
+      "perfectDodges": 0.01,
+      "clashWins": 0,
+      "spWins": 0
+     },
+     "missions": {
+      "M01": 27.7,
+      "M02": 44.6,
+      "M03": 49.7
+     },
+     "rate": 6.86,
+     "contrib": 12.32,
+     "xp": 78.76,
+     "pop": 1.19,
+     "rep": 46.25,
+     "up": [
+      0,
+      48
+     ],
+     "rank": 2.38,
+     "lv": 12.79
+    },
+    "DF": {
+     "n": 336,
+     "half": 60,
+     "win": 63.1,
+     "draw": 22.3,
+     "loss": 14.6,
+     "goals": [
+      1.76,
+      0.8
+     ],
+     "shots": [
+      4.41,
+      2.74
+     ],
+     "onTarget": 93.8,
+     "zero": 6.5,
+     "absDiff": 1.32,
+     "me": {
+      "goals": 0,
+      "assists": 0.29,
+      "shots": 0,
+      "passes": 7.68,
+      "steals": 0.3,
+      "hits": 0.12,
+      "knockdowns": 0.01,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     },
+     "missions": {
+      "M01": 58.6,
+      "M02": 27.4,
+      "M03": 58
+     },
+     "rate": 6.91,
+     "contrib": 11.89,
+     "xp": 83.88,
+     "pop": 1.29,
+     "rep": 50.85,
+     "up": [
+      0,
+      48
+     ],
+     "rank": 1.83,
+     "lv": 12.98
+    },
+    "GK": {
+     "n": 336,
+     "half": 60,
+     "win": 56.8,
+     "draw": 28.9,
+     "loss": 14.3,
+     "goals": [
+      1.64,
+      0.8
+     ],
+     "shots": [
+      4.47,
+      2.6
+     ],
+     "onTarget": 93.7,
+     "zero": 8.6,
+     "absDiff": 1.18,
+     "me": {
+      "goals": 0,
+      "assists": 0,
+      "shots": 0,
+      "passes": 0.37,
+      "steals": 0.01,
+      "hits": 0,
+      "knockdowns": 0,
+      "saves": 0.76,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     },
+     "missions": {
+      "M01": 50.6,
+      "M02": 29.2,
+      "M03": 52.1
+     },
+     "rate": 6.82,
+     "contrib": 11.27,
+     "xp": 81.22,
+     "pop": 1.32,
+     "rep": 45.81,
+     "up": [
+      0,
+      48
+     ],
+     "rank": 1.96,
+     "lv": 12.04
     }
    }
   }

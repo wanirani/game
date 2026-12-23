@@ -498,6 +498,8 @@ export class CameraDirector {
     this._blend.t = 1;
     this.shot = this.mode === 'broadcast' ? 'broadcast' : this.mode;
     this._follow.snap(match, this._followOpts());
+    // 도전 모드: 경기는 intro 단계로 태어나 phase 신호가 없다 → 구장을 훑는 입장 샷을 첫 틱에 여기서 튼다 (begin 다음에 늘 resync 가 온다)
+    if (this.mode === 'broadcast' && match.phase === 'intro' && match.tick === 0 && match.cfg && match.cfg.options && match.cfg.options.mySlot !== undefined) this._onPhase({ phase: 'intro' }, match);
   }
 
   sync(match, alpha, frame) {

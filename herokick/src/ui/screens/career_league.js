@@ -8,7 +8,7 @@ import { getClub, leagueOfTier, clubsOf } from '../../data/career/leagues.js';
 import { standings, calendar, leaders } from '../../career/season.js';
 import { scoutReport } from '../../career/transfer.js';
 import { renderArticle } from '../../career/news.js';
-import { headOf } from '../career_view.js';
+import { headOf, popText } from '../career_view.js';
 import { tableBox } from './career_hub.js';
 
 const PAGES = ['table', 'fixtures', 'goals', 'scout', 'news'];
@@ -28,6 +28,22 @@ function fixtures(box, st) {
       el('span', 'cr-oth-b', l, b.nick);
     }
   });
+}
+
+/** 기사 아래: 리그의 지난 라운드 결과 (시즌이 갓 시작했으면 없다) */
+function results(box, st) {
+  const k = st.season.round - 1;
+  if (k < 0) return;
+  const w = el('div', 'cr-last', box);
+  el('div', 'cr-last-h', w, t('career.league.last', { n: k + 1 }));
+  const g = el('div', 'cr-last-g', w);
+  for (const f of calendar(st)[k]) {
+    const a = getClub(f.home), b = getClub(f.away);
+    const l = el('div', 'cr-oth' + (f.mine ? ' cr-oth-me' : ''), g);
+    el('span', 'cr-oth-a', l, a.nick);
+    el('b', null, l, `${f.score[0]} : ${f.score[1]}`);
+    el('span', 'cr-oth-b', l, b.nick);
+  }
 }
 
 function scorers(box, st) {
@@ -56,28 +72,30 @@ function scout(box, st) {
   const s = scoutReport(st);
   const w = el('div', 'cr-scout', box);
   el('div', 'cr-scout-lead', w, t(s.open ? 'career.scout.lead' : 'career.scout.end'));
-  const row = (label, v, need, ready) => {
+  const row = (label, v, need, ready, fmt = (x) => String(Math.floor(x))) => {
     const r = el('div', 'cr-scout-row', w);
     el('span', 'cr-scout-l', r, label);
     meter(r, ready ? v : 0, 100, 'cr-meter-big' + (ready && v >= need ? ' cr-meter-ok' : ''), need);
-    el('b', 'cr-scout-v', r, ready ? String(Math.floor(v)) : '-');
+    el('b', 'cr-scout-v', r, ready ? fmt(v) : '-');
     el('span', 'cr-scout-n' + (ready && v >= need ? ' cr-up' : ''), r, ready && v >= need ? t('career.scout.ok') : t('career.scout.need', { n: need }));
   };
   if (s.open) {
     row(t('career.scout.rep'), s.rep, s.repNeed, s.ready);
-    row(t('career.scout.pop'), s.pop, s.popNeed, true);
+    row(t('career.scout.pop'), s.pop, s.popNeed, true, popText);
     // 지켜보는 팀들
     const up = leagueOfTier(st.club.tier + 1)[0];
     const rowBox = el('div', 'cr-scout-clubs', w);
     for (const id of clubsOf(up.id)) { const c = getClub(id); const x = el('div', 'cr-scout-club', rowBox); x.appendChild(crest(c, 'cr-scout-crest')); el('span', null, x, c.nick); }
     const tips = el('div', 'cr-scout-tips', w);
-    if (!s.ready) el('div', null, tips, t('career.scout.early'));
+    el('div', null, tips, t(s.ready ? 'career.scout.goal' : 'career.scout.early', { n: s.repNeed }));
     el('div', null, tips, t('career.scout.title'));
     if (s.skipOpen) el('div', null, tips, t('career.scout.skip', { n: s.skipRep }));
   } else if (s.ready) row(t('career.scout.rep'), s.rep, Math.min(100, s.repNeed), true);
 }
 
-export default function careerLeague(ui, { state: st, page = 'table' }) {
+export default function careerLeague(ui, { state: st, page: want = 'table' }) {
+  const list = PAGES.filter((p) => p !== 'scout' || scoutReport(st).open);      // 위 무대가 없는 리그에는 지켜보는 팀도 없다
+  const page = list.includes(want) ? want : 'table';
   return ui.screen({
     name: 'career_league', cls: 'cr-scr cr-league', back: 'back', focusKey: 'p.' + page,
     build(panel, kit) {
@@ -87,8 +105,8 @@ export default function careerLeague(ui, { state: st, page = 'table' }) {
       const main = plate(body, 'cr-league-main');
       const boxes = {};
       const btn = {};
-      const show = (id) => { for (const p of PAGES) { boxes[p].classList.toggle('ui-hidden', p !== id); btn[p].classList.toggle('cr-navb-on', p === id); } };
-      for (const p of PAGES) {
+      const show = (id) => { for (const p of list) { boxes[p].classList.toggle('ui-hidden', p !== id); btn[p].classList.toggle('cr-navb-on', p === id); } };
+      for (const p of list) {
         const b = el('button', 'cr-navb', nav, t(p === 'goals' ? 'career.league.lead' : 'career.league.' + p));
         b.type = 'button';
         btn[p] = b;
@@ -98,18 +116,19 @@ export default function careerLeague(ui, { state: st, page = 'table' }) {
       tableBox(boxes.table, st, standings(st), true);
       fixtures(boxes.fixtures, st);
       scorers(boxes.goals, st);
-      scout(boxes.scout, st);
-      const list = el('div', 'cr-clip', boxes.news);
+      if (boxes.scout) scout(boxes.scout, st);
+      const clip = el('div', 'cr-clip', boxes.news);
       const all = st.news.map((a, index) => ({ a, index })).reverse().slice(0, 12);
-      if (!all.length) el('div', 'cr-none', list, t('career.league.none'));
+      if (!all.length) el('div', 'cr-none', clip, t('career.league.none'));
       for (const { a, index } of all) {
         const r = renderArticle(a);
-        const b = el('button', 'cr-clip-i cr-clip-' + r.fmt.toLowerCase(), list);
+        const b = el('button', 'cr-clip-i cr-clip-' + r.fmt.toLowerCase(), clip);
         b.type = 'button';
         el('span', 'cr-clip-p', b, `${r.paper}, ${t('career.hub.season', { n: r.season })}`);
         el('span', 'cr-clip-h', b, clean(r.head));
         kit.item(b, { key: 'n.' + index, value: { act: 'news', index } });
       }
+      results(boxes.news, st);
       show(page);
       hints(ui, kit, [[['prev', 'next'], t('career.hint.tab')]]);
     },

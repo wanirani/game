@@ -2,7 +2,7 @@
 //   runCareer(ui)                     메뉴의 '도전 모드' → 저장 칸 → (만들기 | 허브) → 경기 Intent | null(메뉴로)
 //   afterCareer(ui, summary, intent)  경기 뒤 → 저장 → 경기 기록 → 다음 경기 Intent. summary 가 null 이면 기권
 // 규칙은 src/career/**, 화면은 screens/career_*.js, 저장은 core/store.js. 여기는 무엇 다음에 무엇이 오는지와 언제 저장하는지만 정한다.
-// 결정 횟수(2.6): 경기 뒤 → 다음 킥오프 2번(다음 경기로 · 킥오프), 시즌 끝 → 새 시즌 킥오프 2번(제안 · 킥오프). 서명과 기사는 저절로 흐른다.
+// 결정 횟수(2.6): 경기 뒤 → 다음 킥오프 2번(다음 경기로 · 킥오프), 시즌 끝 → 새 시즌 킥오프 4번(제안 · 서명 · 기사 · 킥오프). 서명은 꾹 눌러서 하고 기사는 누를 때까지 있다.
 // 저장하는 때: 도장이 찍힐 때(사본도), 경기 결과를 계산한 바로 뒤(화면보다 먼저), 킥오프 직전, 포인트 · 훈련 · 외형 · 선택지를 바꿀 때.
 
 import { t, addText } from './text.js';
@@ -15,9 +15,11 @@ import { runFlow, freshSeed, humanDevice, matchPrefs } from './flow.js';
 import { careerSheet, toast, saveSign, clearLayer } from './kitx.js';
 import { createCareer, migrate, setLook, setName, nameOpen } from '../career/state.js';
 import { kickoff, setMission, setOption, applySummary, applyForfeit } from '../career/match.js';
-import { joinClub, acceptOffer, setNumber, takenNumbers } from '../career/transfer.js';
+import { joinClub, acceptOffer, setNumber } from '../career/transfer.js';
 import { spendAp, resetAp, recommendAp, setDrill, buyTraining, buyBoots } from '../career/growth.js';
-import { seasonOver, initLeagues } from '../career/season.js';
+import { seasonOver, initLeagues, myLeague } from '../career/season.js';
+import { playerBars } from '../career/attrs.js';
+import { myDef } from '../career/gen.js';
 import { hash } from '../career/rng.js';
 import { attrName, myClub } from './career_view.js';
 import { clubArt } from './career_art.js';
@@ -151,7 +153,7 @@ async function create(ui, env, slot, fixed) {
     if (!made) return false;
     const x = joinClub(createCareer(made.draft, seed), made.club);
     let wrote = null;
-    const v = await careerSign(ui, { me: x.state.me, sign: x.sign, canBack: true, stop: false, onStamp: () => { wrote = save(ui, env, x.state, 'season'); } });
+    const v = await careerSign(ui, { me: x.state.me, sign: x.sign, canBack: true, onStamp: () => { wrote = save(ui, env, x.state, 'season'); } });
     if (v !== 'ok') { from = made; continue; }
     await wrote;
     env.askAuto = !!made.quick;
@@ -167,6 +169,7 @@ async function play(ui, env, at, then = null) {
   let page = 'table';
   let focus = null;
   let fresh = true;                                    // 시즌 끝 화면을 처음 보는가 (순위가 구르는 연출)
+  let told = null;                                     // 방금 한 일을 선수 탭에 보인다: { was: 쓰기 전의 능력치, bars: [전, 뒤] } | { train }
   const tab = (v) => (typeof v === 'string' && v.startsWith('tab.') ? { home: 'hub', player: 'player', league: 'league' }[v.slice(4)] : null);
   for (;;) {
     const st = env.state;
@@ -193,22 +196,23 @@ async function play(ui, env, at, then = null) {
       leave(ui, env);
       return k.intent;
     } else if (at === 'player') {
-      const v = await careerPlayer(ui, { state: st, focus, onDrill: (id) => saveSoft(ui, env, setDrill(env.state, id)) });
-      focus = null;
+      const v = await careerPlayer(ui, { state: st, focus, told, next: !!then, onDrill: (id) => saveSoft(ui, env, setDrill(env.state, id)) });
+      focus = null; told = null;
       if (tab(v)) { at = tab(v); then = null; continue; }
       if (v === 'back') { at = 'hub'; then = null; continue; }
       if (!v) return null;
+      if (v.act === 'onward') { at = then || (seasonOver(st) ? 'end' : 'pre'); then = null; continue; }
       if (v.act === 'spend') {
         const r = spendAp(st, v.pts);
-        if (r.ok) { saveSoft(ui, env, r.state); toast(ui, t('career.me.spent', { n: v.pts.reduce((a, b) => a + b, 0) }), 'good'); if (then && !r.state.me.ap) { at = then; then = null; } }
+        if (r.ok) { saveSoft(ui, env, r.state); told = { was: st.me.attr, bars: [playerBars(myDef(st)), playerBars(myDef(r.state))] }; focus = r.state.me.ap ? null : 'onward'; }      // 무엇이 얼마나 올랐는지 보고 나서 떠난다
       } else if (v.act === 'reset') { const r = resetAp(st); if (r.ok) { saveSoft(ui, env, r.state); toast(ui, t('career.me.back', { n: r.back })); } else toast(ui, t(r.code === 'poor' ? 'career.me.poor' : 'career.me.empty'), 'bad'); }
       else if (v.act === 'train') {
         const r = buyTraining(st);
         focus = 'train';
-        if (r.ok) { saveSoft(ui, env, r.state); const up = r.train.filter((x) => x.up); toast(ui, up.length ? up.map((x) => t('career.note.attr', { attr: attrName(x.attr) })).join(', ') : t('career.me.trained'), 'good'); }
+        if (r.ok) { saveSoft(ui, env, r.state); told = { train: r.train }; }
       } else if (v.act === 'name') {
         focus = 'name';
-        const x = await careerName(ui, { state: st, club: myClub(st), open: nameOpen(st), taken: takenNumbers(st) });
+        const x = await careerName(ui, { state: st, club: myClub(st), open: nameOpen(st) });
         if (x) {
           const a = setNumber(st, x.no);
           const b = nameOpen(st) ? setName(a.state, x.name, x.nameEn) : a;
@@ -230,18 +234,19 @@ async function play(ui, env, at, then = null) {
       if (!v) return null;
       if (v.act === 'news') { page = 'news'; await careerNews(ui, { article: st.news[v.index], me: st.me, view: true }); }
     } else if (at === 'end') {
+      const title = fresh && st.season.end.champ && myLeague(st).up === null ? st.news.findLast((a) => a.season === st.season.n && a.kind === 'champ') : null;
+      if (title) await careerNews(ui, { article: title, me: st.me, next: 'career.hub.toEnd' });      // 맨 위 리그의 우승: 기사 한 장이 먼저다
       const v = await careerSeasonEnd(ui, { state: st, fresh });
       fresh = false;
       if (!v) return null;
       if (v === 'hub') { at = 'hub'; continue; }
       const x = acceptOffer(st, v.index);
-      const stop = !!st.opts.stopNews;
       let wrote = null;
-      const s = await careerSign(ui, { me: x.state.me, sign: x.sign, canBack: true, stop, onStamp: () => { wrote = save(ui, env, x.state, 'season'); } });
+      const s = await careerSign(ui, { me: x.state.me, sign: x.sign, canBack: true, onStamp: () => { wrote = save(ui, env, x.state, 'season'); } });
       if (s !== 'ok') { if (s === 'back') continue; return null; }
       await wrote;
       if (x.bank && x.bank.levels.length) toast(ui, t('career.note.bank'), 'good');
-      await careerNews(ui, { article: x.article, me: x.state.me, stop });
+      await careerNews(ui, { article: x.article, me: x.state.me });
       if (x.state.me.freeReset && x.state.me.apUsed.some((n) => n > 0)) toast(ui, t('career.note.free'));
       fresh = true;
       at = 'pre';
@@ -261,7 +266,7 @@ export async function runCareer(ui, { seed = null } = {}) {
       if (sum && sum.look) looks[n] = { look: sum.look, h: sum.h, w: sum.w };
       if (!sum && err) bad[n] = err;
     }
-    const first = [1, 2, 3].find((n) => slots[n] || bad[n]) || 1;
+    const first = [1, 2, 3].filter((n) => slots[n]).sort((a, b) => (slots[b].updatedAt || 0) - (slots[a].updatedAt || 0))[0] || [1, 2, 3].find((n) => bad[n]) || 1;      // 마지막에 뛴 선수
     const v = await careerSlots(ui, { slots, looks, bad, backend: env.store.backend, focus: env.slot || first });
     if (!v || v.act === 'back') { leave(ui, env); return null; }
     let at = 'hub';

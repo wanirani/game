@@ -246,7 +246,7 @@ export function shirt(kit, { name = '', no = '', back = true, hands = 0 } = {}) 
     if (kit.pattern) path('M62 48H138V160H62Z', c1, f);
     const ink = inkOn(c1, luma(c2) > 0.5 === luma(c1) > 0.5 ? PAINT.white : c2);
     const size = Math.min(19, 118 / Math.max(4, name.length) * 1.5);
-    const t1 = s('text', { x: 100, y: 62, 'text-anchor': 'middle', 'font-size': size, fill: ink, class: 'cr-art-back' }, svg);
+    const t1 = s('text', { x: 100, y: 62, 'text-anchor': 'middle', 'font-size': size, fill: ink, class: 'cr-art-back', ...(name.length > 7 ? { textLength: 96, lengthAdjust: 'spacingAndGlyphs' } : null) }, svg);      // 긴 이름은 소매 솔기 사이에 맞춘다
     t1.textContent = name;
     const t2 = s('text', { x: 100, y: 142, 'text-anchor': 'middle', 'font-size': 78, fill: ink, class: 'cr-art-no' }, svg);
     t2.textContent = String(no);

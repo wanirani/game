@@ -28,6 +28,7 @@
 .ui-img { display: block; transition: opacity var(--kit-t-slide); }
 .ui-img-wait { opacity: 0; }
 .ui-art { position: absolute; inset: 0 0 0 32%; z-index: 0; pointer-events: none; overflow: hidden; -webkit-mask: var(--kit-art-mask); mask: var(--kit-art-mask); background: repeating-linear-gradient(var(--kit-stripe), transparent 0 calc(64 * var(--u)), var(--kit-glass) 0 calc(128 * var(--u))); }
+@supports (mask-composite: intersect) { .ui-art { mask: var(--kit-art-mask), linear-gradient(90deg, transparent, #000 16%); mask-composite: intersect; } }      /* 왼쪽 아래 모서리의 세로 금을 지운다 */
 .ui-art-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 /* ── 패널: 흰 평행사변형(::before 만 기울인다 — 안의 것은 기울지 않는다) + 파란 제목 띠 + 딱 떨어지는 그림자 ──

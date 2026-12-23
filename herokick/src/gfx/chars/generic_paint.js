@@ -286,7 +286,7 @@ export function paintGeneric(g, uv, o) {
     });
   } else clip('hair', (x, y, w, h) => {
     const crop = look.hair === 2, body = crop ? 0.46 : look.hair === 4 ? 0.7 : look.hair === 0 ? 0.76 : 0.84;                          // 스포츠 머리는 귀 위부터 바싹 깎아 올린다
-    if (look.hair === 5 || look.hair === 8) return;                       // 바가지와 긴 머리는 끝이 도톰하게 잘린다
+    if (look.hair === 5 || look.hair === 8 || look.hair === 9) return;                       // 바가지와 긴 머리, 곱슬 둥근 머리는 끝이 도톰하게 잘린다 (곱슬은 u 가 머리 둘레를 한 바퀴 돌아, 옆을 깎으면 한쪽에만 살빛이 돈다)
     for (let i = 0; i < 22; i++) {                                         // 이마 쪽 넷째 칸까지는 그대로 두고 옆과 뒤만 스민다
       const u = 0.36 + i * 0.03, k = Math.min(1, (u - 0.34) / 0.1), l = g.createLinearGradient(0, y + h * body, 0, y + h * 0.95), c = rgb(mix(skin, hair, crop ? 0.34 : 0.4)).join(',');
       l.addColorStop(0, `rgba(${c},0)`); l.addColorStop(crop ? 0.55 : 0.7, `rgba(${c},${(crop ? 0.72 : 0.5) * k})`); l.addColorStop(1, `rgba(${rgb(mix(skin, hair, 0.22)).join(',')},${0.92 * k})`);

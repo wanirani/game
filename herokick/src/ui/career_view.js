@@ -43,7 +43,17 @@ export function needText(st, rep) {
   const s = scoutReport(st);
   if (!s.open) return null;
   if (rep < s.repNeed) return t('career.end.need.rep', { n: s.repNeed, v: Math.floor(rep) });
-  return st.me.pop < s.popNeed ? t('career.end.need.pop', { n: s.popNeed, v: Math.floor(st.me.pop) }) : null;
+  return st.me.pop < s.popNeed ? t('career.end.need.pop', { n: s.popNeed, v: popText(st.me.pop) }) : null;
+}
+
+/** 인기도의 글: 소수 한 자리까지, 늘 내림 (문턱에 닿기 전에 닿은 것처럼 보이지 않게). 어느 화면에서나 이것으로 적는다 */
+export const popText = (v) => (Math.floor(v * 10 + 1e-6) / 10).toFixed(1);
+
+/** 맨 위 리그에서의 목표 둘: 우승(지난 시즌까지 잇달아 우승했으면 'n년 연속 우승'), 그리고 내 포지션의 상 */
+export function goalText(st) {
+  let n = 0;
+  for (let i = st.history.length - 1; i >= 0 && st.history[i].rank === 1 && st.history[i].tier === st.club.tier; i--) n++;
+  return [n ? t('career.goal.again', { n: n + 1 }) : t('career.goal.title', { league: myLeague(st).short }), t(st.me.role === 'FW' || st.me.role === 'MF' ? 'career.goal.scorer' : 'career.goal.mvp')];
 }
 
 /** 순위표에서 내 둘레 n 줄 (내 줄이 늘 보이게) */

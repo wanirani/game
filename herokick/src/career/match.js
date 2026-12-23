@@ -81,7 +81,7 @@ export function preview(state) {
     season: state.season.n, round: f.round, home: f.home, rival: f.rival, opp: f.opp, half, ai: aiOf(state), pitch: CB.venue.pitch, crowd: crowdAt(state, f.round),
     venue: venueName(state.club.tier, getClub(f.home ? state.club.id : f.opp)),
     ranks: state.season.round ? [rankOf(state, state.club.id), rankOf(state, f.opp)] : [lastRank(state, state.club.id), lastRank(state, f.opp)],
-    squads: [mine, opp], mySlot: MY_SLOT[state.me.role], bars: [teamBars(mine), teamBars(opp)], mine: playerBars(mine[MY_SLOT[state.me.role]]), ovr: [Math.round(teamOvr(mine)), Math.round(teamOvr(opp))],
+    squads: [mine, opp], mySlot: MY_SLOT[state.me.role], bars: [teamBars(mine), teamBars(opp)], mine: playerBars(mine[MY_SLOT[state.me.role]]), was: state.season.bars || null, ovr: [Math.round(teamOvr(mine)), Math.round(teamOvr(opp))],
     missions: offerMissions().map((id) => ({ ...missionInfo(id, state.me.role, half), hard: isHard(id), reward: { xp: Math.round(CB.xp.mission * T.xf), coin: Math.round(missionPay(id) * state.club.wage) } })),
     pick: state.season.missions.pick,
   };
@@ -104,6 +104,7 @@ export function kickoff(state, opts = {}) {
   const s = clone(state);
   s.season.tries += 1;
   const p = preview(s);
+  s.season.bars = { team: p.bars[0], mine: p.mine };       // 다음 경기 전 화면이 '지난 경기 때보다 얼마나 올랐나' 를 보인다
   const options = { hazards: false, golden: false, intro: opts.intro !== false, mySlot: p.mySlot };
   if (opts.cutin) options.cutin = opts.cutin;
   if (opts.autoSwitch) options.autoSwitch = opts.autoSwitch;

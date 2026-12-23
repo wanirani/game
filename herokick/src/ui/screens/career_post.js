@@ -10,10 +10,10 @@ import { CB } from '../../data/career/career_balance.js';
 import { need } from '../../career/growth.js';
 import { missionInfo } from '../../career/missions.js';
 import { roundCount } from '../../career/season.js';
-import { attrName } from '../career_view.js';
+import { attrName, popText } from '../career_view.js';
 
-// 레벨과 능력치는 화면에 크게 보이므로 알림 띠로는 이 셋만 낸다
-const SAY = ['career.note.first', 'career.note.cap', 'career.note.easier'];
+// 레벨과 능력치는 화면에 크게 보이므로 알림 띠로는 이 넷만 낸다
+const SAY = ['career.note.first', 'career.note.cap', 'career.note.easier', 'career.note.harder'];
 /** 쓰지 않은 포인트가 이만큼 쌓였는데 레벨이 또 오르면 '포인트 쓰기' 에 초점을 둔다 */
 const HEAP = CB.xp.ap * 2;
 const WORD = { W: 'career.post.win', D: 'career.post.draw', L: 'career.post.loss' };
@@ -89,8 +89,8 @@ export default function careerPost(ui, { state: st, report: r }) {
       for (const [k, n] of r.coin.parts) el('span', null, parts, `${t('career.pay.' + k)} ${n}`);
       const popRow = el('div', 'cr-line2', money);
       el('span', null, popRow, t('career.hub.pop'));
-      const pop = el('b', null, popRow, r.pop.from.toFixed(1));
-      const popGain = delta(popRow, Math.round(r.pop.gain * 10) / 10);
+      const pop = el('b', null, popRow, popText(r.pop.from));
+      const popGain = delta(popRow, Math.round((popText(r.pop.to) - popText(r.pop.from)) * 10) / 10);
       if (popGain) popGain.classList.add('cr-hold');
       const rk = plate(R, 'cr-post-rank cr-hold');
       const move = r.rank.from ? r.rank.from - r.rank.to : 0;
@@ -123,7 +123,7 @@ export default function careerPost(ui, { state: st, report: r }) {
       const t1 = beats[beats.length - 1][0] + 160;
       beats.push(
         [t1, () => { show(tr); if (r.train.some((x) => x.up)) cue(ui, 'good'); }],
-        [t1 + 160, (fast) => { stops.push(countUp(coin, 0, r.coin.total, fast ? 0 : 480, { fmt: (v) => '+' + num(v), step: tick(ui, 60) })); stops.push(countUp(pop, r.pop.from, r.pop.to, fast ? 0 : 480, { fmt: (v) => v.toFixed(1) })); if (r.coin.total) cue(ui, 'coin'); }],
+        [t1 + 160, (fast) => { stops.push(countUp(coin, 0, r.coin.total, fast ? 0 : 480, { fmt: (v) => '+' + num(v), step: tick(ui, 60) })); stops.push(countUp(pop, r.pop.from, r.pop.to, fast ? 0 : 480, { fmt: popText })); if (r.coin.total) cue(ui, 'coin'); }],
         [t1 + 520, () => { show(popGain); if (!r.forfeit) { show(mis); stamp.classList.add('cr-stamp-hit'); cue(ui, r.mission.done ? 'stamp' : 'move'); } }],
         [t1 + 800, () => { show(rk); cue(ui, move > 0 ? 'good' : 'move'); for (const n of r.notes) if (SAY.includes(n.key)) toast(ui, t(n.key, n.vars), n.key === 'career.note.first' ? 'good' : ''); }],
       );

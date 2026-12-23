@@ -32,18 +32,32 @@
    },
    "heroes/spartacus.glb": {
     "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/spartacus.glb",
-    "bytes": 433108,
+    "bytes": 432956,
     "budgetKB": 600,
     "tris": 13936,
     "candidate": "tools/pipeline/.work/spartacus/spartacus.packed.glb",
-    "result": "new"
+    "result": "replaced"
    },
    "views4": "tools/pipeline/.work/spartacus/views4.png"
   },
   "missing": [],
   "fail": 0,
   "warn": 0,
-  "replaced": [],
+  "replaced": [
+   {
+    "key": "heroes/spartacus.glb",
+    "old": {
+     "sha": "61b6cae62be8",
+     "bytes": 433044,
+     "backup": "tools/pipeline/.work/_replaced/heroes/spartacus.2026-12-23T0756.glb"
+    },
+    "new": {
+     "sha": "141fd8dd25b0",
+     "bytes": 432956
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
   "kept": [],
   "albedo": {
    "before": 0.0239,
@@ -59,6 +73,6 @@
  },
  "files": {
   "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/spartacus.glb",
-  "bytes": 433108
+  "bytes": 432956
  }
 }

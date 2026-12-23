@@ -12,15 +12,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": 13486
+  "job_id": "693ca469-1085-4dff-b3d7-288db7c0fa6e",
+  "credits": 9,
+  "tris": 13486,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "1e67c3ce-220b-49a4-82ba-13a5b86d437c",
+  "credits": 8,
+  "clipId": 295,
+  "clipName": "Wave_for_Help_3"
  },
  "local": {
   "date": "2026-12-23",
@@ -34,15 +35,31 @@
    "upload": {
     "path": "tools/pipeline/.work/zhuge_liang/upload/zhuge_liang_oriented.glb",
     "bytes": 1059916
-   }
+   },
+   "heroes/zhuge_liang.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/zhuge_liang.glb",
+    "bytes": 414548,
+    "budgetKB": 600,
+    "tris": 13486,
+    "candidate": "tools/pipeline/.work/zhuge_liang/zhuge_liang.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/zhuge_liang/views4.png"
   },
-  "missing": [
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
   "replaced": [],
-  "kept": []
+  "kept": [],
+  "albedo": {
+   "before": 0.0026,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 1.5
+ "creditsTotal": 18.5,
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/zhuge_liang.glb",
+  "bytes": 414548
+ }
 }

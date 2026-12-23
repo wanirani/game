@@ -32,21 +32,35 @@
    },
    "heroes/leonardo_da_vinci.glb": {
     "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/leonardo_da_vinci.glb",
-    "bytes": 415800,
+    "bytes": 415832,
     "budgetKB": 600,
     "tris": 13850,
     "candidate": "tools/pipeline/.work/leonardo_da_vinci/leonardo_da_vinci.packed.glb",
-    "result": "new"
+    "result": "replaced"
    },
    "views4": "tools/pipeline/.work/leonardo_da_vinci/views4.png"
   },
   "missing": [],
   "fail": 0,
   "warn": 0,
-  "replaced": [],
+  "replaced": [
+   {
+    "key": "heroes/leonardo_da_vinci.glb",
+    "old": {
+     "sha": "76ed7158089f",
+     "bytes": 416100,
+     "backup": "tools/pipeline/.work/_replaced/heroes/leonardo_da_vinci.2026-12-23T0757.glb"
+    },
+    "new": {
+     "sha": "3792a4a2115a",
+     "bytes": 415832
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
   "kept": [],
   "albedo": {
-   "before": 0.0178,
+   "before": 0.017,
    "after": null
   },
   "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
@@ -59,6 +73,6 @@
  },
  "files": {
   "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/leonardo_da_vinci.glb",
-  "bytes": 415800
+  "bytes": 415832
  }
 }

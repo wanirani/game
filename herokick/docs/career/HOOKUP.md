@@ -4,7 +4,7 @@
 
 토막의 꼴: `### <이름> \`<파일>\` <자리>` 아래에 까닭과 시험, 그리고 `지금` · `바꿈` 코드 한 쌍. `node tools/career/hookup_check.mjs` 가 '지금' 의 글이 그 파일에 꼭 한 번 나오는지 본다.
 
-넣는 차례: S-1 → S-14 → S0-01 → M → I → V → U. 새 파일은 모두 있으므로 아래 '한 번에 넣기' 로 한꺼번에 넣어도 된다.
+넣는 차례: S-1 → S-14 → S0-01 → M → I → V → U → G → F. 새 파일은 모두 있으므로 아래 '한 번에 넣기' 로 한꺼번에 넣어도 된다.
 
 ## 한 번에 넣기 (경기 작업 PLAY3 이 들어온 뒤)
 
@@ -12,7 +12,7 @@
 
 1. **맞는지 본다.** `node tools/career/hookup_check.mjs` → `어긋남 0`. 어긋난 토막이 나오면 PLAY3 이 그 줄을 고친 것이다. 토막의 '왜' 를 읽고, 같은 함수에서 같은 뜻의 줄을 찾아 이 문서의 '지금' 과 '바꿈' 을 함께 고친 다음 다시 본다. 소스를 먼저 손으로 고치지 않는다. 문서를 고쳐야 다음 사람도 같은 명령을 쓸 수 있다.
 2. **넣기 전의 값을 적어 둔다.** `node tools/career/playerdef_proof.mjs hash --n 24`, `node tools/simtest.mjs determinism equiv`, `node tools/simtest/modes_proof.mjs`, `node tools/simtest/specials_proof.mjs`, `node tools/simtest/controls_proof.mjs`, `node tools/check.mjs`(타이틀까지의 바이트).
-3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 231 · 어긋남 0`. 하나라도 어긋나면 아무것도 쓰지 않는다. 절반 넘게 이미 들어간 나무에는 넣지 않는다(종료 코드 2). 넣다 만 나무를 마저 채울 때만 `--rest` 를 붙인다. 넣은 뒤에 `--apply` 없이 다시 돌리면 `이미 들어감 231 · 어긋남 0` 이다.
+3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 276 · 어긋남 0`. 하나라도 어긋나면 아무것도 쓰지 않는다. 절반 넘게 이미 들어간 나무에는 넣지 않는다(종료 코드 2). 넣다 만 나무를 마저 채울 때만 `--rest` 를 붙인다. 넣은 뒤에 `--apply` 없이 다시 돌리면 `이미 들어감 276 · 어긋남 0` 이다.
 4. **영웅 경기가 그대로인지 본다.** 2번의 명령을 다시 돌린다. 세계 해시와 FAIL 수가 같아야 한다. `summaryHash` 만 S-14 때문에 바뀐다.
 5. **이은 것을 본다.** `node tools/career/playerdef_proof.mjs`, `node tools/career/career_sim.mjs --careers 2`, `node tools/career/hooked_proof.mjs`, `node tools/career/kit_check.mjs`, `node tools/career/generic_shots.mjs`, `node tools/career/flow_proof.mjs`(한 묶음씩).
 6. **다시 잰다.** 아래 '다시 재기'. PLAY3 도 이 문서의 토막도 sim 을 바꾸므로 `measured.json` 은 반드시 낡는다(2026-12-23 에 다시 재고 맞췄다). 이 일을 하기 전에는 `econ_sim` 과 `career_bot` 이 "다시 재야 한다" 며 실패한다. 일부러 그렇게 해 두었다.
@@ -28,6 +28,8 @@ PLAY3 뒤의 소스에 토막을 모두 넣었다. 이 나무에서 `hookup_chec
 - G3-63: 마우스로 쓰는 16:10 안팎의 창에서 '선수' 탭의 능력치 이름이 넘쳤다.
 - M-11: `?scene=uilab&screen=career` 가 떨어졌다.
 - M-12: `static_check` 가 도전 모드도 연다.
+
+같은 날 두 시즌을 손가락으로 뛰어 본 검토를 받아 F 절의 45개를 더했다(모두 276개). 아래의 표는 F 절을 넣기 전의 기록이다. 넣은 뒤의 값은 F 절의 끝에 있다.
 
 | 무엇 | 넣기 전 | 넣은 뒤 |
 |---|---|---|
@@ -199,7 +201,7 @@ export default (ui) => runCareer(ui);
 ```
 
 ```js 바꿈
-  'menu.desc.career': '내 선수를 만들어 동네 조기축구부터 한 단계씩 올라갑니다. 선수는 셋까지 저장할 수 있습니다.',
+  'menu.desc.career': '내 선수를 만들어 동네 조기축구에서 권역 리그까지 올라갑니다. 다음 리그는 준비하고 있습니다. 선수는 셋까지 저장할 수 있습니다.',
   'menu.desc.dream': '영웅 40명 가운데 다섯을 골라 나만의 팀을 만듭니다. 세 팀까지 저장하고 그 팀으로 경기합니다.',
 ```
 
@@ -266,13 +268,13 @@ body: t(ctx.match.cfg.mode === 'career' ? 'pause.forfeitBodyCareer' : 'pause.for
 
 `report` 의 칸: `res score rate contrib mvp players[] rec mission xp train coin pop rank others goals notes ended`. `notes` 는 알림 띠의 차례이고 `{ key, vars }` 를 그대로 `t(key, vars)` 에 넣는다(`attr` 는 능력치 id 이니 `career.attr.<id>` 로 먼저 푼다). `goals` 는 S-14 전에는 `null` 이다.
 
-경기의 `config.options.mySlot` 과 `lockSlot`(S-11)은 CA2 의 일이다. 그때까지 `kickoff` 는 넣지 않는다. S-11 이 들어오면 `kickoff(state, { …, withSlot: true })` 로 켠다.
+경기의 `config.options.mySlot`(내 선수의 칸)은 이제 `kickoff` 가 늘 넣는다(F-29 – F-33): 첫 킥오프에 내 선수를 잡고, 내 선수가 공격수면 킥오프를 직접 찬다. 조종을 내 선수에게 고정하는 `lockSlot`(S-11)은 CA2 의 일이다. 그때까지 새 선수는 골키퍼를 고를 수 없고 '다음 시험판부터' 라고 적혀 있다. 전에 만든 골키퍼는 그대로 이어 할 수 있다.
 
 ### 미션과 화면이 읽는 값
 
 `preview(state).missions[i]` 는 `{ id, key, n, hard, reward: { xp, coin } }` 다. 상은 미션마다 다르다('도전' 은 코인이 `CB.pay.hard` 배). 전의 `preview().reward` 는 없앴다.
 
-`CB.soon` 은 경기에 아직 다 들어가지 않는 능력치, `CB.locked` 는 그 가운데 전혀 들어가지 않아 포인트를 못 넣게 막은 것(오른발 · 왼발)이다. **CA2 에서 S-4(두 발)가 들어오면 `CB.locked` 를 비우고**, 헤딩 · 지구력까지 들어오면 `CB.soon` 도 비운다. 화면은 따로 고칠 것이 없다.
+`CB.soon` 은 경기에 아직 다 들어가지 않는 능력치(화면에서 맨 뒤에 놓인다), `CB.locked` 는 포인트를 못 넣고 추천에서도 빠지는 능력치다. 지금은 둘 다 헤딩과 지구력이고 화면에 '다음 시험판부터' 가 붙는다. 전에 넣은 포인트는 저장을 열 때 돌려준다. 오른발과 왼발은 S-4 의 가벼운 판(F-34 – F-43)이 들어와 풀렸다. **S-5 · S-6 이 들어오면(CA2) 두 목록을 비운다.** 화면은 따로 고칠 것이 없다.
 
 ## 다시 재기
 
@@ -293,40 +295,44 @@ nice -n 10 node tools/simtest/humanplay.mjs --only MATCH --setup tools/career/hu
 
 순서가 중요하다. 먼저 골과 승률(G6 · G7)을 맞추고, 그다음에 `--fit` 으로 포지션 사이(G8)와 미션을 맞춘다. 골이 늘면 기록이 모두 달라지기 때문이다. `measured.json` 에는 잰 sim 과 숫자의 지문이 들어 있고, 하나라도 바뀌면 `--gate` 가 실패한다.
 
-**지금의 값** (2026-12-23, PLAY3 뒤의 sim. 새 커리어 500–547 번, 포지션마다 336판, 동네 1,344판 · 권역 1,344판. 맞출 때 쓰지 않은 시드다)
+**지금의 값** (2026-12-23 저녁, F 절까지 넣은 sim. 새 커리어 1000–1047 번, 포지션마다 336판, 동네 1,344판 · 권역 1,344판. 맞출 때 쓰지 않은 시드다. '앞' 은 F 절을 넣기 전, 커리어 500–547 번의 같은 표본이다)
 
-| 문 | 바라는 값 | 동네: 고치기 전 → 뒤 | 권역: 고치기 전 → 뒤 | |
+| 문 | 바라는 값 | 동네: 앞 → 지금 | 권역: 앞 → 지금 | |
 |---|---|---|---|---|
-| G6 한 판 골(두 팀 합, 60초 반) | 2–5 | 1.86 → **2.23** | 2.03 → **2.34** | 통과 |
-| G6 무승부 | 35% 이하 | 28.4% → 23.9% | 30.7% → 24.0% | 통과 |
-| G6 유효 슛(슛 가운데) | 70% 이상 | 85.5% → 87.8% | 87.0% → 89.3% | 통과 |
-| 유효 슛(영웅 경기 8.03 에 견줘) | 70% 이상 | 60% → 73% | | 통과 |
-| G7 승률 | 55–75% | 54.9% → **65.5%** | 51.3% → 60.9% (동네만 본다) | 통과 |
-| G7 평균 골 차 | 2 이하 | 1.03 → 1.23 | 1.00 → 1.24 | 통과 |
-| G8 시즌 평판의 포지션 차 | 15% 이하 | 43% → 13% | 35% → 8% | 통과 |
-| G8 인기도 · 경험치의 포지션 차 | 15% 이하 | 42% · 20% → 13% · 5% | 24% · 14% → 8% · 2% | 통과 |
-| 미션 달성률 | 20–85% | 21.4–79.8% → 27.1–75.9% | 22.6–79.8% → 26.5–75.3% | 통과 |
-| 첫 시즌 뒤 위에서 온 제안(48명 가운데) | | FW 46 · MF 43 · DF 47 · GK 38 | 위 리그가 아직 없어 0 | |
+| G6 한 판 골(두 팀 합, 60초 반) | 2–5 | 2.23 → **2.49** | 2.34 → **2.53** | 통과 |
+| G6 무승부 | 35% 이하 | 23.9% → 19.1% | 24.0% → 25.8% | 통과 |
+| G6 유효 슛(슛 가운데) | 70% 이상 | 87.8% → 89.7% | 89.3% → 94.3% | 통과 |
+| G7 승률 | 55–75% | 65.5% → **72.8%** | 60.9% → 59.0% (동네만 본다) | 통과 |
+| G7 평균 골 차 | 2 이하 | 1.23 → 1.45 | 1.24 → 1.24 | 통과 |
+| G8 시즌 평판의 포지션 차 | 15% 이하 | 13% → 8% | 8% → 13% | 통과 |
+| G8 인기도의 포지션 차 | 15% 이하 | 13% → 12% | 8% → 15% | 통과(한도에 닿아 있다) |
+| G8 경험치의 포지션 차 | 15% 이하 | 5% → 4% | 2% → 7% | 통과 |
+| 미션 달성률 | 20–85% | 27.1–75.9% → 27.7–73.8% | 26.5–75.3% → 27.4–63.7% | 통과 |
+| M3 포인트를 쓴 선수와 안 쓴 선수의 승률 차(사람 대신 '보통', 권역) | 15%p 이상 | | 1.2%p (89.9 와 88.7, 168판씩) → **17.3%p** (78.9 와 61.6, 336판씩) | 통과 |
+| 첫 시즌 뒤 위에서 온 제안(192명 가운데) | | 174 → 180 | 위 리그가 아직 없어 0 | |
 
-'고치기 전' 은 PLAY3 뒤의 sim 에 12월 22일의 숫자를 그대로 쓴 값이다(포지션마다 168판). PLAY3 앞의 sim 에서는 골 0.91, 승률 44.5% 였다.
+PLAY3 앞의 sim 에서는 골 0.91, 승률 44.5% 였고, PLAY3 뒤에 12월 22일의 숫자를 그대로 쓰면 1.86골, 54.9% 였다.
 
-G8 은 표본에 민감하다. 포지션마다 168판이면 같은 숫자로도 권역의 평판 차가 8%와 22%로 갈렸다. 맞출 때는 세 묶음(포지션마다 672판)을 합쳐 5%로 맞췄고, 그 뒤 새 시드로 잰 값이 위의 13% · 8% 다. 48명보다 적게 쓰지 않는다.
+G8 은 표본에 민감하다. 포지션마다 168판이면 같은 숫자로도 권역의 평판 차가 8%와 22%로 갈렸다. 48명보다 적게 쓰지 않는다.
 
-**사람 대신** (진짜 입력 코드. 12–18틱 늦게 보고 8방향으로만 민다. '서툼' 은 20–32틱 늦고 게이지를 크게 틀린다. 둘 다 가정이고 사람을 재지는 않았다. 동네, 포지션 넷, 224판씩)
+**사람 대신** (진짜 입력 코드. 12–18틱 늦게 보고 8방향으로만 민다. '서툼' 은 20–32틱 늦고 게이지를 크게 틀린다. 둘 다 가정이고 사람을 재지는 않았다. FW · MF · DF, 시드 271 과 371, 336판씩. 골키퍼는 잠겨 있어 뺐다)
 
-| | 승 · 무 · 패 | 골 | 슛(유효) | 사람이 직접 찬 슛 · 골 | 0 대 0 |
-|---|---|---|---|---|---|
-| 보통, 고치기 전 | 86 · 12 · 3 | 2.20 대 0.26 | 9.5 (8.0) 대 0.9 (0.6) | 8.6 · 1.95 | 6% |
-| 보통, 지금 | 97 · 3 · 0 | 2.90 대 0.11 | 10.2 (8.9) 대 0.5 (0.3) | 9.1 · 2.57 | 1% |
-| 서툼, 고치기 전 | 19 · 30 · 51 | 0.84 대 1.42 | 5.9 (4.8) 대 3.7 (2.8) | 5.3 · 0.70 | 9% |
-| 서툼, 지금 | 43 · 30 · 27 | 1.29 대 1.10 | 6.8 (5.7) 대 3.0 (2.2) | 6.1 · 1.05 | 9% |
-| 서툼, 난이도 쉬움 | 55 · 32 · 13 | 1.38 대 0.62 | 6.9 (5.7) 대 2.1 (1.5) | 6.0 · 1.12 | 13% |
-| 보통, 난이도 어려움 (112판) | 71 · 21 · 9 | 1.98 대 0.67 | 7.9 (6.9) 대 1.4 (1.3) | 7.1 · 1.75 | 7% |
-| (견줌) 영웅 경기, 상대 쉬움, 보통 · 서툼 (48판씩) | 98 · 2 · 0 / 77 · 19 · 4 | 4.42 대 0.65 / 2.75 대 0.79 | 9.1 대 0.7 / 6.5 대 1.9 | 7.7 · 2.46 / 5.3 · 1.19 | 0 / 6% |
+| | 승 · 무 · 패 | 골 | 0 대 0 | F 절을 넣기 전 |
+|---|---|---|---|---|
+| 동네, 보통 | 96 · 4 · 0 | 3.03 대 0.13 | 2% | 97 · 3 · 0 |
+| 동네, 서툼 | 38 · 29 · 33 | 1.13 대 0.96 | 10% | 43 · 30 · 27 |
+| 동네, 서툼, 난이도 쉬움 | 61 · 25 · 14 | 1.47 대 0.65 | 12% | 55 · 32 · 13 |
+| 동네, 보통, 난이도 어려움 | 72 · 17 · 11 | 2.02 대 0.77 | 5% | 71 · 21 · 9 |
+| 권역, 보통 (포인트를 씀) | 79 · 15 · 6 | 2.14 대 0.62 | | 90% 를 이겼다 |
+| 권역, 보통, 난이도 어려움 | 39 · 27 · 34 | 1.15 대 1.09 | 8% | 재지 않았다 |
+| 권역, 서툼 | 12 · 14 · 74 | 0.99 대 2.54 | 3% | 재지 않았다 |
+| 권역, 서툼, 난이도 쉬움 | 63 · 24 · 13 | 1.72 대 0.66 | 7% | 재지 않았다 |
 
-내 선수 한 명(동네, 보통 / 서툼): FW 는 공을 17.3 / 11.9번 잡고 슛 4.0 / 2.6, 골 1.34 / 0.57. MF 는 18.0 / 11.2번, 골과 도움 1.27 / 0.48. DF 는 9.0 / 6.7번. **GK 는 0.2 / 0.6번이고, 공을 한 번도 못 만지는 판이 82% / 52% 다.** 골키퍼는 AI 가 움직이고 사람은 앞의 넷을 조종하기 때문이다. 골키퍼로 하는 재미는 S-11(내 선수 고정, CA2) 뒤에 다시 본다.
+서툰 사람은 권역에서 거의 진다. 세 판 내리 지면 게임이 '쉬움' 을 권하고, 그때는 63% 를 이긴다. 반대로 두 골 넘는 차로 세 판 내리 이기면 '어려움' 을 권한다.
 
-**무엇을 돌리면 얼마나 움직이는가** (PLAY3 뒤의 sim, 고치기 전의 숫자에서 하나씩. AI 는 168–672판, 사람 대신은 56–112판. 작은 차이는 읽지 않는다)
+**골키퍼로 만든 옛 저장**은 이어 할 수 있지만 재미는 그대로 얇다: 공을 한 번도 못 만지는 판이 보통 82% · 서툼 52% 였다(F 절 앞, 동네 56판씩). 골키퍼는 AI 가 움직이고 사람은 앞의 넷을 조종하기 때문이다. S-11(내 선수 고정, CA2) 뒤에 연다.
+
+**무엇을 돌리면 얼마나 움직이는가** (PLAY3 뒤의 sim, 12월 22일의 숫자에서 하나씩. AI 는 168–672판, 사람 대신은 56–112판. 작은 차이는 읽지 않는다)
 
 | 돌린 것 | AI 가 몰 때 승 · 무 · 패 | 골 | 서툰 사람의 승 · 패 |
 |---|---|---|---|
@@ -342,7 +348,7 @@ G8 은 표본에 민감하다. 포지션마다 168판이면 같은 숫자로도 
 | 상대 AI `normal` | 38 · 31 · 31 | 2.06 | 4 · 88 |
 | 반 길이 90초 | 59 · 25 · 16 | 60초로 고쳐 1.96 | 18 · 66 |
 
-읽는 법: OVR 을 몇 점 옮기는 것은 거의 듣지 않는다(능력치 1점이 sim 의 0.08 이다). 듣는 것은 **상대의 달리는 빠르기**와 **슛 · 패스의 눈금**이다. 그래서 `scale.by`(슛과 패스를 낮은 능력치에서 끌어올린다. 두 팀과 내 선수 모두)로 골을, `tiers[].opp`(상대만 받는 값)로 승률을 맞췄다. 반 길이 90초는 골을 늘리지 못하고 서툰 사람에게는 더 불리해서 쓰지 않았다. 60초 그대로다.
+읽는 법: OVR 을 몇 점 옮기는 것은 거의 듣지 않는다(능력치 1점이 sim 의 0.08 이다). 듣는 것은 **상대의 달리는 빠르기**와 **슛 · 패스의 눈금**이다. 그래서 `scale.by`(슛과 패스를 낮은 능력치에서 끌어올린다. 두 팀과 내 선수 모두)로 골을, `tiers[].opp`(상대만 받는 값)로 승률을 맞췄다. 그다음에 포인트를 쓴 보람(M3)은 `meScale`(내 능력치 한 점의 값)과 `ace`(내 종합 능력이 리그의 가운데보다 높은 만큼 동료도 잘 뛴다), 권역의 상대 AI `normal` 로 맞췄다. 그 전에는 포인트를 모두 쓴 선수와 하나도 안 쓴 선수의 승률이 1.2%p 밖에 다르지 않았다. 반 길이 90초는 골을 늘리지 못하고 서툰 사람에게는 더 불리해서 쓰지 않았다. 60초 그대로다.
 
 ## S-0. 저장소를 게임에 잇기
 
@@ -3329,8 +3335,6 @@ function photo(parent, me, club, cls) {
 ```
 
 ```js 바꿈
-const SHOW_MS = 4000;
-
 function photo(ui, parent, me, club, cls) {
   const p = paintClub(el('div', 'cr-photo ' + cls, parent), club);
   p.appendChild(face(ui, me, club));
@@ -3679,7 +3683,7 @@ import { SKIN_DRAWN as SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } fro
 
 ### G3-63 `css/career.css` `능력치 줄의 표 (좁은 태블릿)`
 
-왜: 위와 같다. 낮은 화면에서 이미 감추는 작은 표를 폭이 좁은 태블릿에서도 감춘다. 마우스와 키보드로 쓰는 16:10 안팎의 창에서도 같은 일이 있어서(1000×609 에서 이름이 7–33 px 넘쳤다) 손가락 화면과 같은 놓임새를 쓴다. 16:9 는 그대로다.
+왜: 위와 같다. (2026-12-23: 꼬리표를 감추던 줄은 뺐다. 올릴 수 없는 까닭이 보여야 한다, M7.) 마우스와 키보드로 쓰는 16:10 안팎의 창에서도 같은 일이 있어서(1000×609 에서 이름이 7–33 px 넘쳤다) 손가락 화면과 같은 놓임새를 쓴다. 16:9 는 그대로다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
 
 ```css 지금
@@ -3688,11 +3692,9 @@ import { SKIN_DRAWN as SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } fro
 ```
 
 ```css 바꿈
-@media (pointer: coarse) and (max-width: 1400px) { .cr-me-stats .cr-tag { display: none; } }
 @media (pointer: fine) and (max-aspect-ratio: 17/10) {
   .cr-me-stats .cr-stat-step { grid-template-columns: minmax(0, 1fr) auto var(--s30) var(--s30); grid-template-areas: "n v m p" "b a m p"; column-gap: var(--s6); padding: 0 var(--s4) 0 var(--s8); }
   .cr-me-stats .cr-stat-step .cr-stat-add { min-width: 0; font-size: var(--s16); line-height: 0; text-align: right; }
-  .cr-me-stats .cr-tag { display: none; }
 }
 @media (pointer: coarse) and (max-height: 500px) {
   .cr-hello
@@ -4184,3 +4186,785 @@ const MARGIN_CODE = 50 * KB;
 알아 둘 것: 영웅은 골 장면에서 지금도 깜박인다(`emote` 가 무적이기 때문이다). 고치려면 G6-02 의 조건에서 `a.generic` 을 빼면 된다. 영웅 경기의 그림이 바뀌므로 여기서는 하지 않았다.
 
 <!-- finish-look 끝 -->
+
+## F. 해 보고 고친 것 (F-01 – F-45)
+
+담당: fix. G6 다음에 넣는다. 1000×609 에서 두 시즌을 뛰어 본 검토(큰 것 13, 작은 것 16)를 받아 고친 것 가운데 **원래 있던 파일**을 바꾸는 토막이다. 도전 모드의 파일(`src/career`, `src/data/career`, `src/ui/screens/career_*.js`, `css/career.css`)은 바로 고쳤다.
+
+| 해 보니 | 고친 것 | 토막 |
+|---|---|---|
+| M1 일반 선수에게 없는 필살기를 화면이 약속했다 | 배운 필살기가 하나도 없는 팀이면 S 단추, 기력 칸과 막대, 필살기 안내, 하프타임의 필살기 줄이 없다 | F-01 – F-17, F-24 |
+| M2 내 선수를 찾기 어려웠다 | 금빛 별과 이름표가 늘 보이고 발밑에 고리가 있다. 작은 지도에도 별이다. 첫 킥오프는 내 선수를 잡고 시작한다 | F-18 – F-33 |
+| M7 주발이 경기에 쓰이지 않았다 | 약한 발로 찬 슛과 패스는 덜 정확하고, 슛은 조금 느리다. 몸 정면의 공은 센 발로 찬다. 영웅은 읽지 않는다 | F-34 – F-43 |
+| N16 메뉴 그림의 왼쪽 아래에 세로 금이 있었다 | 왼쪽 가장자리를 한 번 더 녹인다 | F-44 |
+| N11 경기 시작 4초가 멈춘 그림이었다 | 도전 모드의 시즌 첫 경기는 구장을 훑으며 시작한다. 영웅 경기의 시작은 그대로다 | F-45 |
+
+M6 의 메뉴 설명은 M-07 의 글을 바로 고쳤다. 앞 절의 토막을 다시 쓴 것은 M-07 과 G3-37(기사의 4초 타이머가 없어졌다) 둘이다.
+
+### F-01 `src/ui/cuelook_hud.js` `humanTeam` 뒤
+
+왜: 배운 필살기가 하나도 없는 팀인지 묻는 셈 하나. 경기 화면의 조각들이 함께 쓴다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+/** 사람 팀의 조종 선수 (없으면 null) */
+export function humanPlayer(m) {
+```
+
+```js 바꿈
+const PLAIN = new WeakMap();           // match → 팀마다 [필살기를 배운 선수가 하나도 없는가]
+/** 이 팀의 누구도 필살기를 배우지 않았는가 (도전 모드의 일반 선수들). 그때는 필살기의 단추 · 안내 · 기력을 보이지 않는다 */
+export function plainTeam(m, ti) {
+  let a = PLAIN.get(m);
+  if (!a) { a = [0, 1].map((t) => m.players.every((p) => p.team !== t || !!(p.d && p.d.sp && !Object.values(p.d.sp).some(Boolean)))); PLAIN.set(m, a); }
+  return a[ti] === true;
+}
+
+/** 사람 팀의 조종 선수 (없으면 null) */
+export function humanPlayer(m) {
+```
+
+### F-02 `src/ui/hudhelp.js` 첫 줄의 들여오기
+
+왜: F-01 을 받는다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+import { CUE_HUD, Glide, humanPlayer, notePassAim, noteTouchPass, passCue, pressedPass, tackleCue, humanRec } from './cuelook_hud.js';
+```
+
+```js 바꿈
+import { CUE_HUD, Glide, humanPlayer, notePassAim, noteTouchPass, passCue, plainTeam, pressedPass, tackleCue, humanRec } from './cuelook_hud.js';
+```
+
+### F-03 `src/ui/hudhelp.js` `_hints` 의 필살기 · 궁극기 칸
+
+왜: 일반 선수뿐인 팀에는 쓸 수 없는 단추를 적지 않는다. 상대의 필살 슛을 막는 때(gkSave)는 그대로 보인다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+    this._slot('s', K.s, lab(h.s) || t('hint.special'), pad, h.s === 'none', false, this.sp.ready, h.s === 'mash');
+```
+
+```js 바꿈
+    const plain = plainTeam(m, m.teams.indexOf(team));       // 필살기를 배운 선수가 없으면 두 칸을 비운다
+    this._slot('s', K.s, plain && h.s !== 'gkSave' ? null : lab(h.s) || t('hint.special'), pad, h.s === 'none', false, this.sp.ready, h.s === 'mash');
+```
+
+### F-04 `src/ui/hudhelp.js` `_hints` 의 궁극기 칸
+
+왜: 위와 같다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+    this._slot('ult', K.ult, t('hint.ultReady'), pad, !h.ult, false, !!h.ult, false);
+```
+
+```js 바꿈
+    this._slot('ult', K.ult, plain ? null : t('hint.ultReady'), pad, !h.ult, false, !!h.ult, false);
+```
+
+### F-05 `src/ui/hudhelp.js` `_tipsBegin`
+
+왜: 첫 경기 안내에서 필살기 줄을 뺀다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+    if (!m || !m.cfg || p.tips === false) return;
+    const humans = Array.isArray(m.cfg.humans) ? m.cfg.humans : [];
+```
+
+```js 바꿈
+    if (!m || !m.cfg || p.tips === false) return;
+    const humans = Array.isArray(m.cfg.humans) ? m.cfg.humans : [];
+    T.order = humans.length && plainTeam(m, humans[0].team) ? C.tips.order.filter((id) => id !== 'special') : C.tips.order;
+```
+
+### F-06 `src/ui/hudhelp.js` `_tips` 의 끝 판정
+
+왜: 위와 같다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+    if (idx >= C.tips.order.length) {
+```
+
+```js 바꿈
+    if (idx >= T.order.length) {
+```
+
+### F-07 `src/ui/hudhelp.js` `_tips` 의 글
+
+왜: 위와 같다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+      setText(this.tipText, this._tipText(C.tips.order[idx]));
+      this.tipEl.dataset.tip = C.tips.order[idx];
+```
+
+```js 바꿈
+      setText(this.tipText, this._tipText(T.order[idx]));
+      this.tipEl.dataset.tip = T.order[idx];
+```
+
+### F-08 `src/ui/touch.js` `_frame` 의 단추
+
+왜: 일반 선수뿐인 팀이면 S 단추를 치운다(누를 자리도 함께 사라진다).
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+        gone = !(hint && hint.ult);                     // 주장이 3칸일 때만 나타난다 (GDD 17.2)
+        label = t('hud.ult');
+```
+
+```js 바꿈
+        gone = !(hint && hint.ult);                     // 주장이 3칸일 때만 나타난다 (GDD 17.2)
+        label = t('hud.ult');
+      } else if (B.key === 's' && ti >= 0 && this.ctx.cueHud && this.ctx.cueHud.plainTeam(m, ti) && !(hint && hint.s === 'gkSave')) {
+        gone = true; label = '';                        // 필살기를 배운 선수가 없는 팀 (도전 모드)
+```
+
+### F-09 `src/ui/hud.js` `_fillTeams` 의 팀
+
+왜: 일반 선수뿐인 팀은 초상 밑의 기력 칸을 숨긴다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+      panel.textContent = '';
+      this.minis[ti] = [];
+```
+
+```js 바꿈
+      panel.textContent = '';
+      this.minis[ti] = [];
+      toggle(panel, 'hud-noki', this._plain(match, ti));
+```
+
+### F-10 `src/ui/hud.js` `_card` 의 새 선수
+
+왜: 선수 카드의 기력 막대도 숨긴다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+      setText(this.cardRole, t('role.' + p.role));
+```
+
+```js 바꿈
+      setText(this.cardRole, t('role.' + p.role));
+      toggle(this.cardEl, 'hud-noki', this._plain(m, p.team));
+```
+
+### F-11 `src/ui/hud.js` `_cost` 앞
+
+왜: F-09 · F-10 이 쓴다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+  /** 필살 수비에 드는 기력 (hint.dCost — 규칙이 정한 값. 안내가 없으면 표의 값) */
+```
+
+```js 바꿈
+  /** 필살기를 배운 선수가 없는 팀인가 (도전 모드) */
+  _plain(m, ti) { const F = this.ctx.cueHud; return !!F && F.plainTeam(m, ti); }
+
+  /** 필살 수비에 드는 기력 (hint.dCost — 규칙이 정한 값. 안내가 없으면 표의 값) */
+```
+
+### F-12 `css/hud.css` `.hud-mini-ki` 뒤
+
+왜: F-09 · F-10 의 모양.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```css 지금
+.hud-mini-ki { display: flex; gap: calc(2 * var(--u)); margin-top: calc(3 * var(--u)); }
+```
+
+```css 바꿈
+.hud-mini-ki { display: flex; gap: calc(2 * var(--u)); margin-top: calc(3 * var(--u)); }
+.hud-noki .hud-mini-ki, .hud-noki .hud-card-ki { display: none; }
+```
+
+### F-13 `src/ui/screens/result.js` `statRows`
+
+왜: 두 팀 모두 필살기가 없으면 그 줄을 뺀다(하프타임 판).
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+    ['stat.possession', pct(st(0).possession), pct(st(1).possession)],
+  ].map(
+```
+
+```js 바꿈
+    ['stat.possession', pct(st(0).possession), pct(st(1).possession)],
+  ].filter(([k]) => !(s.plain && k === 'stat.specials')).map(
+```
+
+### F-14 `src/ui/screens/halftime.js` `halfSummary`
+
+왜: F-13 의 표시를 넣는다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+export function halfSummary(match) {
+```
+
+```js 바꿈
+export function halfSummary(match, plain = false) {
+```
+
+### F-15 `src/ui/screens/halftime.js` `halfSummary` 의 끝
+
+왜: 위와 같다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+    score: match.score.slice(), teams: [team(0), team(1)],
+  };
+```
+
+```js 바꿈
+    score: match.score.slice(), teams: [team(0), team(1)], plain,
+  };
+```
+
+### F-16 `src/ui/screens/halftime.js` `mountHalftime`
+
+왜: 위와 같다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+  const v = build(root, halfSummary(match));
+  const skipAfter
+```
+
+```js 바꿈
+  const F = ui.ctx.cueHud, plain = !!F && F.plainTeam(match, 0) && F.plainTeam(match, 1);
+  const v = build(root, halfSummary(match, plain));
+  const skipAfter
+```
+
+### F-17 `src/ui/screens/halftime.js` `update`
+
+왜: 위와 같다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+      const s = halfSummary(m);
+      const humans
+```
+
+```js 바꿈
+      const s = halfSummary(m, plain);
+      const humans
+```
+
+### F-18 `src/gfx/chars/markers.js` `nameTexture` 뒤
+
+왜: 내가 만든 선수의 이름표: 금빛 별과 이름. 화면에서 늘 읽히는 크기로 띄운다.
+시험: `hooked_proof play`, 1000×609 의 경기 그림. 영웅 경기의 그림은 `shot --preset smoke`.
+
+```js 지금
+/** 공용 지오메트리 (모든 선수가 나눠 쓴다) */
+function sharedGeos() {
+```
+
+```js 바꿈
+// 도전 모드의 내 선수: 금빛 별 이름표(늘 보인다 — 높이 px)와 발밑의 금빛 바깥 고리(두께 px)
+const ME = Object.freeze({ tagPx: 30, ringPx: 3, ringOut: 0.2, lift: 0.34, overBall: 0.25 });
+
+function meTexture(text) {
+  const w = 256, h = 64, gold = '#FFD23F';
+  return canvasTexture(w, h, (g) => {
+    g.font = '400 38px "HK UI", "Noto Sans KR", sans-serif';
+    const tw = Math.min(168, g.measureText(text).width), all = 46 + tw + 26, x0 = (w - all) / 2;
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(12,14,22,0.82)';
+    g.fillRect(x0, 6, all, h - 12);
+    g.fillStyle = gold;
+    g.fillRect(x0, h - 13, all, 7);
+    g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 7.5 : 17; g.lineTo(x0 + 26 + Math.cos(a) * r, h / 2 - 3 + Math.sin(a) * r); }
+    g.fill();
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+    g.fillText(text, x0 + 49, h / 2 - 3, 168);
+  }, { flipY: true, mips: false, aniso: 1 });
+}
+
+/** 공용 지오메트리 (모든 선수가 나눠 쓴다) */
+function sharedGeos() {
+```
+
+### F-19 `src/gfx/chars/markers.js` `PlayerMarker` 의 이름표
+
+왜: 내 선수만 새 이름표와 고리를 받는다. 영웅 경기에서는 만들지도 그리지도 않는다.
+시험: `hooked_proof play`, 1000×609 의 경기 그림. 영웅 경기의 그림은 `shot --preset smoke`.
+
+```js 지금
+  constructor(geos, team, name, colorHex) {
+    this.color = new THREE.Color(colorHex);
+```
+
+```js 바꿈
+  constructor(geos, team, name, colorHex, me = false) {
+    this.color = new THREE.Color(colorHex);
+    this.me = me;
+```
+
+### F-20 `src/gfx/chars/markers.js` `PlayerMarker` 의 이름표 그림
+
+왜: 위와 같다.
+시험: `hooked_proof play`, 1000×609 의 경기 그림. 영웅 경기의 그림은 `shot --preset smoke`.
+
+```js 지금
+    this.nameTex = nameTexture(name, '#' + this.color.getHexString());
+```
+
+```js 바꿈
+    this.nameTex = me ? meTexture(name) : nameTexture(name, '#' + this.color.getHexString());
+```
+
+### F-21 `src/gfx/chars/markers.js` `PlayerMarker` 의 별 앞
+
+왜: 위와 같다.
+시험: `hooked_proof play`, 1000×609 의 경기 그림. 영웅 경기의 그림은 `shot --preset smoke`.
+
+```js 지금
+    this.group.add(this.tag);
+    this.stars = [];
+```
+
+```js 바꿈
+    this.group.add(this.tag);
+    if (me) { this.meGeo = arcGeo(FULL, 48); this.meRing = arcMesh(this.meGeo, GOLD, 3, 0.026); this.group.add(this.meRing); }
+    this.stars = [];
+```
+
+### F-22 `src/gfx/chars/markers.js` `PlayerMarker.dispose`
+
+왜: 위와 같다.
+시험: `hooked_proof play`, 1000×609 의 경기 그림. 영웅 경기의 그림은 `shot --preset smoke`.
+
+```js 지금
+    if (this.nameTex) this.nameTex.dispose();
+    if (this.group.parent)
+```
+
+```js 바꿈
+    if (this.nameTex) this.nameTex.dispose();
+    if (this.meGeo) this.meGeo.dispose();
+    if (this.group.parent)
+```
+
+### F-23 `src/gfx/chars/markers.js` `Markers.begin`
+
+왜: 정의의 kind 가 custom 인 선수가 내 선수다.
+시험: `hooked_proof play`, 1000×609 의 경기 그림. 영웅 경기의 그림은 `shot --preset smoke`.
+
+```js 지금
+      const m = new PlayerMarker(this.geos, p.team, names[p.id] || p.heroId, (t.colors && t.colors.primary) || '#ffffff');
+```
+
+```js 바꿈
+      const who = this.ctx.data && this.ctx.data.whoOf ? this.ctx.data.whoOf(match, p) : null;
+      const m = new PlayerMarker(this.geos, p.team, names[p.id] || p.heroId, (t.colors && t.colors.primary) || '#ffffff', !!who && who.kind === 'custom');
+```
+
+### F-24 `src/gfx/chars/markers.js` `sync` 의 기력 칸
+
+왜: 필살기를 배운 선수가 없는 팀은 발밑의 기력 칸도 없다.
+시험: `hooked_proof play`, 1000×609 의 경기 그림. 영웅 경기의 그림은 `shot --preset smoke`.
+
+```js 지금
+      const ki = Math.floor(p.ki + 1e-6);
+      for (let i = 0; i < 3; i++) {
+        m.pips[i].visible = visible && (ctrl || ki > 0);
+```
+
+```js 바꿈
+      const ki = Math.floor(p.ki + 1e-6), noKi = !!this.ctx.cueHud && this.ctx.cueHud.plainTeam(match, p.team);
+      for (let i = 0; i < 3; i++) {
+        m.pips[i].visible = visible && !noKi && (ctrl || ki > 0);
+```
+
+### F-25 `src/gfx/chars/markers.js` `sync` 의 이름표
+
+왜: 내 이름표는 골 장면과 연출만 빼고 늘 보이고, 멀리 있어도 같은 크기로 읽힌다. 공과 겹치면 옅어진다.
+시험: `hooked_proof play`, 1000×609 의 경기 그림. 영웅 경기의 그림은 `shot --preset smoke`.
+
+```js 지금
+      m.tag.position.set(0, top + (m.arrow.visible ? 0.85 : 0.42), 0);
+```
+
+```js 바꿈
+      m.tag.position.set(0, top + (m.arrow.visible ? 0.85 : 0.42), 0);
+      if (m.me) {
+        const px = Math.max(1, S.H / REF_H), s = (ME.tagPx * px) / S.ppm, on = !out && match.phase !== 'goal' && !match.cine;
+        m.tag.visible = on;
+        m.meRing.visible = on && visible;
+        if (on) {
+          m.tag.scale.set(s * 4, s, 1);
+          m.tag.position.y = m.arrow.visible ? m.arrow.position.y + (CTRL.arrowPx[1] * px) / S.ppm + s * 0.6 : top + ME.lift + s * 0.5;
+          m.tag.material.opacity = cam && ball && !ball.hidden && this._overBall(cam, S, at.x, m.tag.position.y - s / 2, at.z, 110 * px, ME.tagPx * px, ball) ? ME.overBall : 1;
+          const r = RING.radius + ME.ringOut;
+          setArcs(m.meGeo, r - this._width(ME.ringPx, S), r);
+        }
+      }
+```
+
+### F-26 `src/ui/hud.js` `_fillTeams` 의 별
+
+왜: 작은 지도에도 내 선수를 별로 그린다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+        if (who.kind === 'custom') el('i', 'hud-mini-me', box, '★');
+```
+
+```js 바꿈
+        if (who.kind === 'custom') { el('i', 'hud-mini-me', box, '★'); this.meId = p.id; }
+```
+
+### F-27 `src/ui/hud.js` `_radar` 의 선수
+
+왜: 위와 같다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+      g.arc(sx(p.x), sz(p.z), p.ctrl >= 0 ? 7 : 5, 0, Math.PI * 2);
+      g.fill();
+```
+
+```js 바꿈
+      if (p.id === this.meId) {
+        g.fillStyle = '#FFD23F';
+        for (let i = 0; i < 10; i++) { const a = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 5 : 11; g.lineTo(sx(p.x) + Math.cos(a) * r, sz(p.z) + Math.sin(a) * r); }
+        g.closePath();
+      } else g.arc(sx(p.x), sz(p.z), p.ctrl >= 0 ? 7 : 5, 0, Math.PI * 2);
+      g.fill();
+```
+
+### F-28 `src/ui/hud.js` `_fillTeams` 의 처음
+
+왜: 앞 경기의 내 선수를 잊는다.
+시험: 1000×609 의 경기 그림, `shot --preset ui`.
+
+```js 지금
+    if (!this.root || !match) return;
+    for (let ti = 0; ti < 2; ti++) {
+      const panel = this.panels[ti];
+```
+
+```js 바꿈
+    if (!this.root || !match) return;
+    this.meId = -1;
+    for (let ti = 0; ti < 2; ti++) {
+      const panel = this.panels[ti];
+```
+
+### F-29 `src/sim/match.js` `normOptions`
+
+왜: `options.mySlot`(S-11 의 앞부분) — 내 선수의 칸. 넣지 않은 경기에는 열쇠도 생기지 않는다.
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+    intro: bool(src.intro, true, 'options.intro'),
+```
+
+```js 바꿈
+    intro: bool(src.intro, true, 'options.intro'),
+    ...(src.mySlot === undefined ? null : { mySlot: Number.isInteger(src.mySlot) && src.mySlot >= 0 && src.mySlot < 5 ? src.mySlot : fail(`bad options.mySlot '${src.mySlot}'`) }),   // 도전 모드: 홈 팀에서 내 선수의 칸
+```
+
+### F-30 `src/sim/match.js` `OPT_KEYS`
+
+왜: 위와 같다.
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+'recvAssist', 'flightSlow', 'saveReplay'];
+```
+
+```js 바꿈
+'recvAssist', 'flightSlow', 'saveReplay', 'mySlot'];
+```
+
+### F-31 `src/sim/match.js` `makeTeam` 의 조종 선수
+
+왜: 도전 모드의 첫 킥오프는 내 선수를 잡고 시작한다(골키퍼는 AI 가 움직이므로 지금처럼 미드필더).
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+    ctrl: humanIdx >= 0 ? t * 5 + 2 : -1,
+```
+
+```js 바꿈
+    ctrl: humanIdx >= 0 ? t * 5 + (t === 0 && cfg.options.mySlot > 0 ? cfg.options.mySlot : 2) : -1,
+```
+
+### F-32 `src/sim/players.js` `kickoffSpot`
+
+왜: 내 선수가 공격수면 킥오프를 내 선수가 찬다. 미드필더와 자리를 맞바꾼다.
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+  if (p.team === match.kickoffTeam) {
+    if (p.slot === 'MF') { x = spawn.kickoffTaker.x; z = spawn.kickoffTaker.z; }
+  } else {
+```
+
+```js 바꿈
+  if (p.team === match.kickoffTeam) {
+    const k = kickoffTaker(match);
+    if (p.id === k) { x = spawn.kickoffTaker.x; z = spawn.kickoffTaker.z; }
+    else if (p.slot === 'MF') { const s = spawn[match.players[k].slot]; x = s.x; z = s.z; }      // 차는 선수가 미드필더가 아니면 자리를 맞바꾼다
+  } else {
+```
+
+### F-33 `src/sim/players.js` `kickoffTaker`
+
+왜: 위와 같다.
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+/** 이 선수의 킥오프 선수 id (킥오프 팀의 MF). */
+export function kickoffTaker(match) {
+  return match.kickoffTeam * 5 + 2;
+}
+```
+
+```js 바꿈
+/** 이 선수의 킥오프 선수 id (킥오프 팀의 MF. 도전 모드에서 내 선수가 공격수면 홈 팀은 내 선수 — options.mySlot). */
+export function kickoffTaker(match) {
+  const my = match.cfg.options.mySlot;
+  return match.kickoffTeam * 5 + (match.kickoffTeam === 0 && my > 2 ? my : 2);
+}
+```
+
+### F-34 `src/data/balance.js` `player.stamina` 앞
+
+왜: 주발(CAREER_SPEC 4.2 S-4 의 가벼운 판). `def.ext` 가 있는 선수, 곧 도전 모드의 일반 선수만 읽는다. 영웅은 읽지 않는다.
+시험: `simtest data`, `playerdef_proof hash --n 24`.
+
+```js 지금
+      cutbackSpeedScale: 0.3,
+    },
+    stamina: {
+```
+
+```js 바꿈
+      cutbackSpeedScale: 0.3,
+    },
+    // 주발 (CAREER_SPEC 4.2 S-4): 발 능력치 a(0–99)가 있는 선수만. 차는 세기 × clamp(min + gain × (a − from) / span, min, max), 오차 × (2 − 그 값).
+    // 공이 몸 정면 ±frontDeg 안이면 센 발로 찬다. 영웅에게는 이 능력치가 없다
+    foot: { min: 0.8, gain: 0.2, from: 20, span: 40, max: 1.05, frontDeg: 10 },
+    stamina: {
+```
+
+### F-35 `src/sim/players.js` `derived` 의 끝
+
+왜: 위와 같다. 영웅의 `p.d` 에는 열쇠도 생기지 않는다.
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+    cleanSteal: statLerp(BALANCE.combat.slide.cleanSteal, s.defense),
+  };
+}
+```
+
+```js 바꿈
+    cleanSteal: statLerp(BALANCE.combat.slide.cleanSteal, s.defense),
+    ...(hero.ext ? { foot: feet(hero.ext) } : null),
+  };
+}
+
+/** 두 발의 세기 배수와 센 발 (도전 모드의 일반 선수. balance.player.foot) */
+function feet(ext) {
+  const F = P.foot;
+  const mul = (a) => clamp(F.min + (F.gain * (a - F.from)) / F.span, F.min, F.max);
+  return { R: mul(ext.footR), L: mul(ext.footL), main: ext.footL > ext.footR ? 'L' : 'R', both: ext.footL === ext.footR };
+}
+```
+
+### F-36 `src/sim/acthelp.js` `footFor`
+
+왜: 차는 발 고르기: 발 능력치가 있는 선수는 몸 정면의 공을 센 발로 찬다. `footScale` 은 그 발의 세기 배수(영웅은 늘 1).
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+export function footFor(p, ux, uz) {
+  return Math.sin(p.yaw) * uz - Math.cos(p.yaw) * ux > 0 ? 'L' : 'R';
+}
+```
+
+```js 바꿈
+export function footFor(p, ux, uz) {
+  const side = Math.sin(p.yaw) * uz - Math.cos(p.yaw) * ux;
+  const F = p.d.foot;
+  if (F && !F.both && Math.abs(side) < FRONT && Math.sin(p.yaw) * ux + Math.cos(p.yaw) * uz > 0) return F.main;
+  return side > 0 ? 'L' : 'R';
+}
+const FRONT = Math.sin((PL.foot.frontDeg * Math.PI) / 180);
+
+/** 그쪽으로 찰 때의 세기 배수 (주발 — 발 능력치가 없는 영웅은 1) */
+export function footScale(p, ux, uz) { return p.d.foot ? p.d.foot[footFor(p, ux, uz)] : 1; }
+```
+
+### F-37 `src/sim/acthelp.js` 머리말
+
+왜: 내보내는 이름과 뒤에 바뀐 것을 적는다.
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+spendStamina · footFor · drive · hold · setVel · toFree · cineFor
+// 함수 몸통은 옮기기 전과 한 글자도 다르지 않다 (결과가 바뀌지 않는 순수 이동).
+```
+
+```js 바꿈
+spendStamina · footFor · footScale · drive · hold · setVel · toFree · cineFor
+// 함수 몸통은 옮기기 전과 한 글자도 다르지 않다 (결과가 바뀌지 않는 순수 이동). 뒤에 더한 것: 주발(footFor 의 센 발 · footScale) — 도전 모드의 일반 선수만 쓰고 영웅은 그대로다.
+```
+
+### F-38 `src/sim/shoot.js` `acthelp.js` 가져오기
+
+왜: 주발: 약한 발로 찬 슛은 느리고 덜 정확하다.
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+aimDir, footFor, drive, setVel, toFree, cineFor, aimLatched }
+```
+
+```js 바꿈
+aimDir, footFor, footScale, drive, setVel, toFree, cineFor, aimLatched }
+```
+
+### F-39 `src/sim/shoot.js` `releaseShot` 의 빠르기와 오차
+
+왜: 위와 같다. 영웅은 배수가 1 이라 값이 그대로다.
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+  let v = g.v; let h = g.h; let errScale = g.err;
+  let top = style
+```
+
+```js 바꿈
+  const fs = footScale(p, ux, uz);
+  let v = g.v * fs; let h = g.h; let errScale = g.err * (2 - fs);
+  let top = style
+```
+
+### F-40 `src/sim/shoot.js` `releaseShot` 의 감아차기
+
+왜: 위와 같다.
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+Math.pow(a.charge, SH.curveExp)) * CU.speedScale;
+    top =
+```
+
+```js 바꿈
+Math.pow(a.charge, SH.curveExp)) * CU.speedScale * fs;
+    top =
+```
+
+### F-41 `src/sim/shoot.js` `releaseChip` 의 오차
+
+왜: 위와 같다.
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+  solveChip(match, b.x, y0, b.z, ux, uz, R, H, vMax);
+  const err = shotError(match, p, ux, uz, a.perfect, a.over, errScale);
+```
+
+```js 바꿈
+  solveChip(match, b.x, y0, b.z, ux, uz, R, H, vMax);
+  const err = shotError(match, p, ux, uz, a.perfect, a.over, errScale * (2 - footScale(p, ux, uz)));
+```
+
+### F-42 `src/sim/actions.js` `acthelp.js` 가져오기
+
+왜: 주발: 약한 발로 준 패스는 덜 정확하다.
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+spendStamina, footFor, drive,
+```
+
+```js 바꿈
+spendStamina, footFor, footScale, drive,
+```
+
+### F-43 `src/sim/actions.js` `passError`
+
+왜: 위와 같다. 난수를 뽑는 차례는 그대로다.
+시험: `simtest determinism equiv`, `playerdef_proof hash --n 24`(영웅 경기의 해시가 그대로).
+
+```js 지금
+  if (isAiControlled(match, p)) sd *= aiDiff(match, p).passError;
+  return gauss(match.rng.sim) * sd;
+```
+
+```js 바꿈
+  if (isAiControlled(match, p)) sd *= aiDiff(match, p).passError;
+  return gauss(match.rng.sim) * sd * (2 - footScale(p, ux, uz));
+```
+
+### F-44 `css/ui.css` .ui-art 다음
+
+왜: 메뉴 그림의 왼쪽 아래에 세로로 잘린 자리가 보였다(N16, 1000x609). 비스듬한 녹임은 그대로 두고 왼쪽 가장자리만 한 번 더 녹인다.
+시험: `shot --preset menus`, 1000×609 의 메뉴 그림.
+
+```css 지금
+.ui-art-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+```
+
+```css 바꿈
+@supports (mask-composite: intersect) { .ui-art { mask: var(--kit-art-mask), linear-gradient(90deg, transparent, #000 16%); mask-composite: intersect; } }      /* 왼쪽 아래 모서리의 세로 금을 지운다 */
+.ui-art-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+```
+
+### F-45 `src/gfx/camera.js` resync
+
+왜: 경기 시작 4초가 멈춘 그림이었다(N11). 구장을 훑는 입장 샷은 있는데, 경기가 intro 단계로 태어나서 phase 신호가 없다. 도전 모드의 경기에서만 튼다(영웅 경기의 시작은 그대로).
+시험: `hooked_proof play`, 1000×609 의 경기 그림. 영웅 경기의 그림은 `shot --preset smoke`.
+
+```js 지금
+  resync(match) {
+    this._match = match;
+    this._cur = null;
+    this._queue.length = 0;
+    this._pulled = null;
+    this._blend.t = 1;
+    this.shot = this.mode === 'broadcast' ? 'broadcast' : this.mode;
+    this._follow.snap(match, this._followOpts());
+  }
+
+```
+
+```js 바꿈
+  resync(match) {
+    this._match = match;
+    this._cur = null;
+    this._queue.length = 0;
+    this._pulled = null;
+    this._blend.t = 1;
+    this.shot = this.mode === 'broadcast' ? 'broadcast' : this.mode;
+    this._follow.snap(match, this._followOpts());
+    // 도전 모드: 경기는 intro 단계로 태어나 phase 신호가 없다 → 구장을 훑는 입장 샷을 첫 틱에 여기서 튼다 (begin 다음에 늘 resync 가 온다)
+    if (this.mode === 'broadcast' && match.phase === 'intro' && match.tick === 0 && match.cfg && match.cfg.options && match.cfg.options.mySlot !== undefined) this._onPhase({ phase: 'intro' }, match);
+  }
+
+```
+
+**넣은 뒤에 본 것 (F)**
+
+- `playerdef_proof hash --n 24` 는 그대로 `7e065bdf` 다. 영웅 경기는 틱 하나도 달라지지 않는다. 발(F-34 – F-43)과 첫 조종(F-29 – F-33)은 도전 모드의 선수와 `options.mySlot` 이 있을 때만 일한다.
+- 다시 재기: 위의 '지금의 값' 이 F 절까지 넣고 잰 값이다. `measured.json` 의 지문도 이때 것이다.
+- 약한 발(동네 40판): 슛의 17.6%, 패스의 43.5%를 약한 발로 찼다. 유효 슛은 약한 발 102/132, 센 발 142/157.
+- 경기 시작의 카메라 비행(F-45)은 `resync()` 에 있다. `begin()` 에 넣으면 바로 뒤의 `resyncAll()` 이 지운다.
+- F-44 의 `mask-composite` 를 모르는 브라우저는 옛 모습(세로 금)이 남는다.
+
+<!-- fix 끝 -->

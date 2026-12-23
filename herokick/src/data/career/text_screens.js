@@ -5,7 +5,7 @@
 export const TEXT_SCREENS = {
   // 저장 칸
   'career.slot.bad': '열리지 않는 저장', 'career.slot.bad.d': '선수의 기록이 남아 있지만 읽을 수 없습니다', 'career.slot.bad.go': '살펴보기', 'career.slot.found': '{n}번 칸에 이미 선수가 있습니다',
-  'career.slot.note': '칸마다 선수를 한 명씩 키웁니다', 'career.slot.more': '저장 관리',
+  'career.slot.note': '지금은 동네 리그와 권역 리그까지 있습니다. 실업 리그부터는 준비하고 있습니다', 'career.slot.more': '저장 관리', 'career.slot.manage': '관리', 'career.slot.load': '가져오기',
 
   // 만들기
   'career.make.how': '어떻게 시작할까요?', 'career.make.free.note': '나라와 이름, 포지션, 몸, 얼굴, 능력치까지 여섯 단계로 직접 정합니다',
@@ -25,29 +25,30 @@ export const TEXT_SCREENS = {
 
   // 경기 전 · 뒤
   'career.pre.picked': '선택', 'career.pre.hard': '도전', 'career.pre.mission.pick': '미션 바꾸기', 'career.pre.coin': '{n} 코인', 'career.pre.rewardHead': '성공하면',
+  'career.pre.key': '내 선수. 잘 자라면 동료들도 힘을 냅니다', 'career.pre.key.up': '내 선수가 더 강해졌습니다. 동료들도 힘을 냅니다',
   'career.post.grow': '성장', 'career.post.train': '훈련', 'career.post.train.bar': '막대가 차면 +1', 'career.post.first': '첫 순위', 'career.post.apLeft': '쓰지 않은 포인트가 {n}개 있습니다',
 
   // 순위표
   'career.table.rank': '순위', 'career.table.club': '팀', 'career.table.p': '경기', 'career.table.w': '승', 'career.table.d': '무', 'career.table.l': '패', 'career.table.gd': '득실', 'career.table.pts': '승점',
-  'career.league.lead': '득점과 도움', 'career.league.none': '아직 기록이 없습니다',
+  'career.league.lead': '득점과 도움', 'career.league.none': '아직 기록이 없습니다', 'career.league.last': '{n}라운드 결과',
 
   // 선수
   'career.me.age': '{n}살', 'career.me.gauge': '훈련 {a} / {b}', 'career.me.drill.fx': '{a} 많이, {b} 조금 오릅니다',
-  'career.me.extra.note': '훈련을 한 번 더 합니다', 'career.me.trained': '훈련을 마쳤습니다',
+  'career.me.extra.note': '고른 훈련을 한 번 더 합니다', 'career.me.told.spend': '경기 능력이 이만큼 올랐습니다', 'career.me.told.train': '훈련 결과, 막대가 차면 +1', 'career.me.shop': '영웅 영입 상점은 준비하고 있습니다',
   'career.me.look': '외형 바꾸기', 'career.me.look.note': '머리와 얼굴은 무료입니다', 'career.me.look.free': '코인이 들지 않습니다', 'career.me.look.ok': '이대로 바꾸기',
   'career.me.spent': '포인트 {n}개를 썼습니다', 'career.me.back': '포인트 {n}개를 돌려받았습니다', 'career.me.empty': '돌려받을 포인트가 없습니다',
   'career.me.name': '이름과 등 번호 바꾸기', 'career.me.name.open': '이름도 바꿀 수 있습니다', 'career.me.name.no': '지금은 등 번호만 됩니다', 'career.me.name.shut': '이름은 시즌이 끝나면 바꿀 수 있습니다', 'career.me.name.done': '이름표를 새로 달았습니다',
-  'career.me.how': '포인트를 어떻게 쓸까요?', 'career.me.how.body': '자동으로 쓰면 레벨이 오를 때마다 포지션에 맞게 나눠 줍니다. 도전 선택지에서 언제든 바꿀 수 있습니다', 'career.me.how.own': '직접 나누기', 'career.me.how.auto': '자동으로 쓰기',
+  'career.me.how': '포인트를 어떻게 쓸까요?', 'career.me.how.body': '자동으로 쓰면 레벨이 오를 때마다 포지션에 맞게 나눠 줍니다. 도전 모드 설정에서 언제든 바꿀 수 있습니다', 'career.me.how.own': '직접 나누기', 'career.me.how.auto': '자동으로 쓰기',
 
   // 시즌 끝
   'career.end.place': '위', 'career.end.note': '한 시즌 계약입니다. 다음 시즌이 끝나면 다시 고를 수 있습니다', 'career.offer.nofee': '계약금 없음',
 
   // 서명 · 기사
-  'career.sign.quick': '바로 서명하기', 'career.sign.toNews': '기사 보기',
+  'career.sign.hold': '꾹 눌러 서명', 'career.sign.hold.tip': '서명이 끝날 때까지 떼지 말고 눌러 주세요', 'career.sign.toNews': '기사 보기',
   'career.news.next': '첫 경기 준비하러 가기', 'career.news.notice': '알림', 'career.news.from': '{club} 총무 드림',
   'career.news.issue': '제{n}호', 'career.news.weekly': '매주 토요일 발행', 'career.news.kicker': '동네 스포츠', 'career.news.town': '동네 소식',
   'career.news.caption': '새 유니폼을 입은 {name} 선수. 등 번호는 {no}번이다.', 'career.news.by': '글과 사진, 동네 기자단',
-  'career.news.facts': '새 선수 한눈에 보기', 'career.news.f.role': '포지션', 'career.news.f.foot': '주발', 'career.news.f.body': '키와 몸무게', 'career.news.f.no': '등 번호',
+  'career.news.facts': '선수 한눈에 보기', 'career.news.f.role': '포지션', 'career.news.f.foot': '주발', 'career.news.f.body': '키와 몸무게', 'career.news.f.no': '등 번호',
   'career.news.ad.0': '자세한 소식은 3면에', 'career.news.ad.1': '이어지는 소식은 4면에', 'career.news.come': '{nick} 홈 경기, 구경은 공짜',
 
   // 저장

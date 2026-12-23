@@ -3,11 +3,11 @@
 // params = { state, fresh(방금 끝났는가) } → { act: 'sign', index } | 'hub'
 
 import { t } from '../text.js';
-import { el, frame, plate, clubName, paintClub, cue, num, countUp, timeline, gate, chip, toast } from '../kitx.js';
+import { el, frame, plate, clubName, paintClub, cue, num, countUp, timeline, gate, chip } from '../kitx.js';
 import { face, crest, PAINT, s } from '../career_art.js';
 import { getClub, LEAGUES } from '../../data/career/leagues.js';
 import { standings, myLeague } from '../../career/season.js';
-import { needText } from '../career_view.js';
+import { needText, goalText } from '../career_view.js';
 
 /** 우승컵 (SVG). 색은 CSS 의 노랑 */
 function cup() {
@@ -63,7 +63,8 @@ export default function careerSeasonEnd(ui, { state: st, fresh = true }) {
         const box = el('div', 'cr-end-none', R);
         if (myLeague(st).up === null) {                        // 이 위의 무대는 아직 없다: 못 간 것이 아니라 끝까지 온 것이다
           box.classList.add('cr-end-top');
-          el('b', null, box, t('career.end.top'));
+          const goals = goalText(st);
+          el('b', null, box, `${t('career.goal.next')}: ${goals.join(', ')}`);
           el('span', null, box, t('career.scout.end'));
         } else {
           const why = needText(st, E.rep);
@@ -95,7 +96,7 @@ export default function careerSeasonEnd(ui, { state: st, fresh = true }) {
       const beats = [
         [120, (fast) => { cue(ui, E.champ ? 'cheer' : 'full'); if (fresh) countUp(rv, size, E.rank, fast ? 0 : 700, { fmt: (v) => String(Math.round(v)), step: () => cue(ui, 'tick'), done: () => { rank.classList.add('cr-hit'); cue(ui, 'stamp'); } }); }],
         [600, (fast) => countUp(rep, 0, Math.floor(E.rep), fast ? 0 : 500)],
-        [1100, () => { if (E.champ || E.mvp) { cue(ui, 'reveal'); toast(ui, t(E.champ ? 'career.end.champ' : 'career.end.mvp'), 'good'); } }],
+        [1100, () => { if (E.champ || E.mvp) { cue(ui, 'reveal'); tags.classList.add('cr-hit'); } }],
       ];
       timeline(kit, beats);
     },

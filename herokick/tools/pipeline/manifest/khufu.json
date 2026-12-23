@@ -19,8 +19,8 @@
  "rig": {
   "job_id": "6391bd5f-8430-4f78-9dad-134c8e9361ed",
   "credits": 8,
-  "clipId": null,
-  "clipName": null
+  "clipId": 262,
+  "clipName": "Crouch_and_Push_Forward"
  },
  "local": {
   "date": "2026-12-23",
@@ -41,28 +41,14 @@
     "budgetKB": 600,
     "tris": 13772,
     "candidate": "tools/pipeline/.work/khufu/khufu.packed.glb",
-    "result": "replaced"
+    "result": "same"
    },
    "views4": "tools/pipeline/.work/khufu/views4.png"
   },
   "missing": [],
   "fail": 0,
   "warn": 0,
-  "replaced": [
-   {
-    "key": "heroes/khufu.glb",
-    "old": {
-     "sha": "17ae07478665",
-     "bytes": 428600,
-     "backup": "tools/pipeline/.work/_replaced/heroes/khufu.2026-12-23T0723.glb"
-    },
-    "new": {
-     "sha": "49239ac05fa9",
-     "bytes": 428600
-    },
-    "why": "이 도구가 지난번에 쓴 것"
-   }
-  ],
+  "replaced": [],
   "kept": [],
   "albedo": {
    "before": 0.0003,

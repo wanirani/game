@@ -6,20 +6,21 @@
   "credits": 1.5
  },
  "sheet": {
-  "job_id": "b934dce4-a2bc-4753-8fe8-e0f15ab29f1b",
-  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. In both profile views the near arm is seen hanging straight down beside the body, not reaching forwards or backwards. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: huge towering Chinese warlord in his late twenties with thick eyebrows, fierce wide eyes and a short rough beard, dark brown-black hair combed back smooth into one small compact topknot held by a small flat steel hairpiece, no hairpin, no loose strands, giant broad build, a high red cloth collar with a cream inner collar, a chest armour of clear mid-tone grey steel, clearly mid-value and not dark, with thin bronze edges and two plain steel straps over the shoulders, two broad layered mid-tone grey steel shoulder guards sitting flat on the shoulders and the outer upper arms, their upper edge clearly below the chin, ending well above the elbows, bright dark-red cloth sleeves fitted to the arm, the sleeves clearly separated from the sides of the body with an open gap under each arm up to the armpit, mid-tone grey steel forearm guards, broad steel waist armour with a bronze lion-face buckle, a flat wrapped imperial yellow sash with tucked ends, short armour skirt panels of mid-tone grey steel scales with bright yellow borders, wide deep red trousers gathered below the knee, mid-tone grey steel shin guards, light chestnut-brown leather boots, big bare hands. The armour skirt ends at mid-thigh, a full hand width above the knees, level all the way round, equally short at the front, the sides and the back, split at the front centre and at the back centre so that both knees and both legs are fully visible and apart in every view, only the plain background is visible between the two legs. On the back the armour is one plain mid-tone grey steel back plate with thin bronze edges, the yellow sash runs round once with no knot and no ends, below it the same short scale panels with yellow borders, exactly as short as at the front, the topknot is one small compact bun, no emblem on the back, no cape, no weapon, no quiver, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
-  "credits": 1.5
+  "job_id": "48822ce1-c763-4143-ae67-0192ca78b6da",
+  "prompt": "Edit of the first reference image, a character turnaround sheet with four full-body views of one armoured warlord standing in one row. The second reference image shows the correct arm pose. Keep the four figures, their order from left to right (front view, left profile, back view, right profile), their size, faces, hair, armour, cloth, colours, painting style and the plain flat light grey background exactly. Change only this: (1) in the FRONT view (first figure) and in the BACK view (third figure) both arms are lifted far out to the sides exactly as in the second reference image: upper arm and forearm in one straight line about 45 degrees below horizontal, the hands far away from the hips at waist height, open and empty with straight spread fingers; a wide open gap of plain background is visible between each arm and the body, reaching all the way up to the armpit; sleeves and forearm guards do not touch the chest armour or the waist armour; the shoulder guards stay flat on the shoulders and follow the arms; (2) the figures are placed with wider spacing so that every hand stays clear of the neighbouring figure, with an empty vertical strip of background between neighbours, head to feet fully inside the frame, all four figures the same height with their feet on one line; (3) no loose hair strands outside the smooth outline of the head. The two profile views keep their arms hanging straight down beside the body. The armour skirt keeps its short hem at mid-thigh. No cape, no weapon, nothing hanging, no ground shadow, no text, no labels, no border, no props.\n",
+  "credits": 3
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": 13948
+  "job_id": "8d80f32a-fad1-450e-9285-7bc8024fa2ab",
+  "credits": 9,
+  "tris": 13948,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "6967901a-94b4-4f5c-b251-fd3b164cef0e",
+  "credits": 8,
+  "clipId": 190,
+  "clipName": "Knock_Down_1"
  },
  "local": {
   "date": "2026-12-23",
@@ -33,15 +34,31 @@
    "upload": {
     "path": "tools/pipeline/.work/xiang_yu/upload/xiang_yu_oriented.glb",
     "bytes": 1150864
-   }
+   },
+   "heroes/xiang_yu.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/xiang_yu.glb",
+    "bytes": 439728,
+    "budgetKB": 600,
+    "tris": 13948,
+    "candidate": "tools/pipeline/.work/xiang_yu/xiang_yu.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/xiang_yu/views4.png"
   },
-  "missing": [
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
   "replaced": [],
-  "kept": []
+  "kept": [],
+  "albedo": {
+   "before": 0.0007,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 3
+ "creditsTotal": 21.5,
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/xiang_yu.glb",
+  "bytes": 439728
+ }
 }

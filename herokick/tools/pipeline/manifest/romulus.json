@@ -36,14 +36,28 @@
     "budgetKB": 600,
     "tris": 13968,
     "candidate": "tools/pipeline/.work/romulus/romulus.packed.glb",
-    "result": "new"
+    "result": "replaced"
    },
    "views4": "tools/pipeline/.work/romulus/views4.png"
   },
   "missing": [],
   "fail": 0,
   "warn": 0,
-  "replaced": [],
+  "replaced": [
+   {
+    "key": "heroes/romulus.glb",
+    "old": {
+     "sha": "5ead23d3102d",
+     "bytes": 428928,
+     "backup": "tools/pipeline/.work/_replaced/heroes/romulus.2026-12-23T0741.glb"
+    },
+    "new": {
+     "sha": "787822ecbf6d",
+     "bytes": 428928
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
   "kept": [],
   "albedo": {
    "before": 0.0003,

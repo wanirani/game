@@ -36,14 +36,28 @@
     "budgetKB": 600,
     "tris": 13892,
     "candidate": "tools/pipeline/.work/julius_caesar/julius_caesar.packed.glb",
-    "result": "new"
+    "result": "replaced"
    },
    "views4": "tools/pipeline/.work/julius_caesar/views4.png"
   },
   "missing": [],
   "fail": 0,
   "warn": 0,
-  "replaced": [],
+  "replaced": [
+   {
+    "key": "heroes/julius_caesar.glb",
+    "old": {
+     "sha": "7852a06d8e5a",
+     "bytes": 497536,
+     "backup": "tools/pipeline/.work/_replaced/heroes/julius_caesar.2026-12-23T0742.glb"
+    },
+    "new": {
+     "sha": "80ee223d6f27",
+     "bytes": 497536
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
   "kept": [],
   "albedo": {
    "before": 0.0045,

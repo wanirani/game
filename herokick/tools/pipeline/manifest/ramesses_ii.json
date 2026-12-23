@@ -19,8 +19,8 @@
  "rig": {
   "job_id": "5579b304-c643-44e2-96dc-060f88f6ad54",
   "credits": 8,
-  "clipId": null,
-  "clipName": null
+  "clipId": 28,
+  "clipName": "Big_Wave_Hello"
  },
  "local": {
   "date": "2026-12-23",
@@ -41,7 +41,7 @@
     "budgetKB": 600,
     "tris": 13952,
     "candidate": "tools/pipeline/.work/ramesses_ii/ramesses_ii.packed.glb",
-    "result": "new"
+    "result": "same"
    },
    "views4": "tools/pipeline/.work/ramesses_ii/views4.png"
   },

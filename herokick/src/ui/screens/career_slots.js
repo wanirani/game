@@ -1,7 +1,7 @@
 // src/ui/screens/career_slots.js — 도전 모드의 문: 저장 칸 셋 (docs/CAREER_SPEC.md 13.5 · 14장). 담당 ui.
 // params = { slots: { 1: 요약 | null, … }, looks: { 1: { look, kitClub, h, w } }, backend, focus, bad: { 1: err } } → { act: 'open' | 'new' | 'more'(그 칸의 저장 관리), slot } | null
 
-import { t } from '../text.js';
+import { t, keyDevice } from '../text.js';
 import { el, frame, hints, navKeys, clubName, paintClub, soft } from '../kitx.js';
 import { face, kitOf, crest, figure } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
@@ -48,11 +48,15 @@ export default function careerSlots(ui, { slots = {}, looks = {}, bad = {}, back
           el('div', 'cr-slot-club', box, t(shut ? 'career.slot.bad.d' : 'career.desc'));
           el('div', 'cr-slot-go', c, t(shut ? 'career.slot.bad.go' : 'career.slot.new'));
         }
+        // 칸마다의 '관리': 손가락은 이것으로 바로 연다 (칸을 누르면 그 선수로 들어가므로)
+        const m = el('span', 'cr-slot-more', c, t(x || shut ? 'career.slot.manage' : 'career.slot.load'));
+        m.setAttribute('role', 'button');
+        m.addEventListener('click', (ev) => { ev.stopPropagation(); kit.close({ act: 'more', slot: n }); });
         kit.item(c, { key: 's' + n, onFocus: () => { at = n; }, value: { act: x || shut ? 'open' : 'new', slot: n }, sfx: x || shut ? 'ui_ok' : 'ui_start' });
       }
       const foot = el('div', 'cr-foot cr-foot-clear', panel);
       el('div', 'cr-foot-note', foot, t('career.slot.note'));
-      soft(ui, foot, 'alt', t('career.slot.more'));
+      if (keyDevice(ui.ctx) !== 'touch') soft(ui, foot, 'alt', t('career.slot.more'));
       navKeys(ui, kit, { alt: () => kit.close({ act: 'more', slot: at }) });
       hints(ui, kit, [['alt', t('career.slot.more')]]);
     },

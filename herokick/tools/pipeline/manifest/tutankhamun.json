@@ -41,7 +41,7 @@
     "budgetKB": 600,
     "tris": 13946,
     "candidate": "tools/pipeline/.work/tutankhamun/tutankhamun.packed.glb",
-    "result": "new"
+    "result": "same"
    },
    "views4": "tools/pipeline/.work/tutankhamun/views4.png"
   },

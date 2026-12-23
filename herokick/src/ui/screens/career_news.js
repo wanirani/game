@@ -1,14 +1,13 @@
 // src/ui/screens/career_news.js — 환영 기사 (docs/CAREER_SPEC.md 6.8). 담당 ui.
 // N0 아파트 게시판 전단: 코르크 판에 압정 넷, 조금씩 기운 줄, 색연필 밑줄, 아래에 떼어 가는 쪽지.  N1 지역 주간지: 흑백 1단, 망점 사진, 동네 광고.
-// 이적 뒤에는 4초 보이고 저절로 넘어간다. 리그 탭에서 다시 볼 때(view)는 뒤로를 기다린다.
-// params = { article, me, view, stop } → 'ok'
+// 누를 때까지 그대로 있다. 처음 0.6초의 누름만 흘린다. 리그 탭에서 다시 볼 때(view)는 단추가 '뒤로' 다.
+// params = { article, me, view, next: 단추 글의 열쇠 } → 'ok'
 
 import { t, clean } from '../text.js';
-import { el, clubName, paintClub, cue, timeline, gate, still, button } from '../kitx.js';
+import { el, clubName, paintClub, cue, timeline, gate, button } from '../kitx.js';
 import { face, crest } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
 import { renderArticle } from '../../career/news.js';
-const SHOW_MS = 4000;
 
 function photo(ui, parent, me, club, cls) {
   const p = paintClub(el('div', 'cr-photo ' + cls, parent), club);
@@ -69,11 +68,10 @@ function weekly(ui, host, a, me, club) {
   el('span', null, box, t('career.news.come', { nick: club.nick }));
 }
 
-export default function careerNews(ui, { article, me, view = false, stop = false }) {
+export default function careerNews(ui, { article, me, view = false, next = 'career.news.next' }) {
   const a = renderArticle(article);
   const club = getClub(a.club);
-  const open = gate(400);
-  const wait = view || stop;
+  const open = gate(600);
   // 기사는 그때의 이름과 번호로 보인다 (선수의 모습은 지금 것)
   const who = { ...me, name: article.slots.name, no: article.slots.no };
   return ui.screen({
@@ -82,11 +80,9 @@ export default function careerNews(ui, { article, me, view = false, stop = false
       const desk = el('div', 'cr-newsdesk', panel);
       (a.fmt === 'N0' ? flyer : weekly)(ui, desk, a, who, club);
       const foot = el('div', 'cr-sign-foot', panel);
-      const b = button(kit, foot, t(view ? 'common.back' : 'career.news.next'), { key: 'ok', main: true, cls: 'cr-sign-ok', onActivate: () => (open() ? 'ok' : undefined), sfx: 'ui_ok' });
-      if (!wait) { const m = el('span', 'cr-auto', b.node); m.style.setProperty('--ms', SHOW_MS + 'ms'); }
+      button(kit, foot, t(view ? 'common.back' : next), { key: 'ok', main: true, cls: 'cr-sign-ok', onActivate: () => (open() ? 'ok' : undefined), sfx: 'ui_ok' });
       kit.root.addEventListener('pointerdown', (ev) => { if (!view && !ev.target.closest('button') && open()) kit.close('ok'); });
       timeline(kit, [[30, () => { desk.classList.add('cr-in'); cue(ui, 'paper'); }]]);
-      if (!wait) setTimeout(() => kit.close('ok'), SHOW_MS + (still() ? 2000 : 0));
     },
   });
 }

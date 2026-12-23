@@ -256,8 +256,11 @@ section('names and numbers after the start: name between seasons, number any tim
   eq([S.setName(s, '뷁', '').code, S.setName(s, '이순신', '').code, S.setName(s, '하람', 'A1').code], ['chars', 'hero', 'back'], 'bad names are refused');
   const k = M.kickoff(s); const one = M.applySummary(k.state, playBot(k.intent, M.preview(s), 'normal', R.hashRng('nm')), k.intent.context.career).state;
   eq([S.nameOpen(one), S.setName(one, '가온', '').code], [false, 'closed'], 'closed after the first match');
-  const free = [...Array(99).keys()].map((i) => i + 1).find((n) => n !== one.me.no && !T.takenNumbers(one).includes(n));
-  ok(T.setNumber(one, free).ok && T.takenNumbers(one).length === 4 && !T.takenNumbers(one).includes(one.me.no), 'a free number can be taken in mid-season');
+  // 어떤 번호든 내가 고른 대로 간다(M11, 앞에는 빈 번호만 받았다). 같은 번호를 달던 동료가 비켜서 다섯의 번호는 늘 서로 다르다
+  const wrong = [];
+  for (let n = 1; n <= 99; n++) { const x = T.setNumber(one, n); const five = G.mySquad(x.state).map((q) => q.no); if (!x.ok || x.state.me.no !== n || new Set(five).size !== 5 || five[G.MY_SLOT[one.me.role]] !== n) wrong.push(`${n}: ${five.join(' ')}`); }
+  eq(wrong, [], 'any number 1..99 can be taken in mid-season and the team-mate gives way');
+  eq([0, 100, 7.5].map((n) => T.setNumber(one, n).ok), [false, false, false], 'odd numbers are refused');
 });
 
 await later('crowd and ground: grows with rank, derby and last round; the ground has a name', async () => {
@@ -301,11 +304,19 @@ section('stats that do not count yet: last in the list, no points go in', () => 
   ok(CB.locked.every((x) => !GR.recommendAp(s)[A.attrIndex(x)]), 'the recommendation skips them');
 });
 
-section('signing: free number, stay, relegation, promotion, bank release', () => {
+section('signing: my number wins, stay, relegation, promotion, bank release', () => {
   const d = S.presetDraft('passer'); d.name = '도담'; d.nameEn = 'DODAM';
   let s = T.joinClub(S.createCareer(d, 77), 'kr6_chipyeong').state;
+  // 여덟 팀 어디에 들어가도 고른 번호 그대로다(M11, 앞에는 팀이 빈 번호를 주었다). 동료가 쓰던 번호도 받을 수 있다
+  let clash = 0;
+  for (const c of L.clubsOf('kr_l6')) for (const no of [1, 7, 9, 10]) {
+    const j = T.joinClub(S.createCareer({ ...d, no }, 77), c), five = G.mySquad(j.state).map((x) => x.no);
+    if (G.squadOf(j.state, c).some((x, i) => i !== 2 && x.no === no)) clash += 1;
+    ok(j.state.me.no === no && j.sign.no === no && five[2] === no && new Set(five).size === 5, `${c}: number ${no} is mine (${five.join(' ')})`);
+  }
+  ok(clash > 0, 'at least one of these numbers was worn by a team-mate');
   const used = G.squadOf(s, s.club.id).filter((_, i) => i !== 2).map((x) => x.no);
-  ok(!used.includes(s.me.no), 'my number is free'); ok(!T.setNumber(s, used[0]).ok && T.setNumber(s, 77).ok, 'setNumber');
+  ok(T.setNumber(s, used[0]).ok && T.setNumber(s, 77).ok, 'setNumber');
   const force = (mine, other) => {                         // 원하는 순위로 시즌을 끝낸다: 내 경기만 정해 준다
     let x = s;
     for (let i = 0; i < 7; i++) {
