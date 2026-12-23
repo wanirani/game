@@ -253,7 +253,7 @@ function dress(q) {
   if (now) {
     room('chapel', [5800, 6550, 7300], 360, 1000, 520, 0.17, MOON); worn('chapel', 5560, 1960, 250, 9, 21, ZF, 30, [[5735, 5785], [5890, 6010], [6125, 6175], [6410, 6690], [6690, 6890], [6890, 7010], [7090, 7490], [5600, 5700]]);
     for (const [x, f] of [[5950, F.shutter_n], [6950, F.shutter_s]]) if (!f) { add('chapel', L(x, 180, ZF - 80, 300, MOON, 0.7)); moonOn('chapel', x, ZF - 40, { mat: 'rosetile', w: 92, d: 260, shape: 'beam', spread: 1.3, skew: -0.2, c: [0.24, 0.33, 0.5], base: 0.12 }); }
-    if (F.prop_stone) add('chapel', deco('floorlight', 6750, 0, ZF - 24, { mat: 'rosetile', shape: 'beam', w: 90, d: 150, c: [0.62, 0.07, 0.05], k: 0.8, base: 0.1 }), L(6750, 110, ZF - 60, 200, [1, 0.16, 0.1], 0.7));
+    if (F.prop_stone) add('chapel', deco('floorlight', 6750, 0, ZF - 24, { mat: 'rosetile', shape: 'beam', w: 90, d: 150, c: [0.5, 0.06, 0.045], k: 0.6, base: 0.1 }), L(6750, 110, ZF - 60, 200, [1, 0.16, 0.1], 0.42));
     add('chapel', deco('roseclimb', 7500, 0, ZF - 2, { w: 110, h: 250, dens: 7, roses: 0.4 }), deco('roseclimb', 7270, 0, ZF - 2, { w: 180, h: 150, dens: 4, roses: 0.36 }), deco('tilebits', 7420, 0, 870, { w: 130, d: 70, n: 10 })); decal('leaves', 5980, 1140, 90, 40); decal('leaves', 7380, 1180, 80, 50);
   } else {
     room('chapel', [5800, 6550, 7300], 340, 980, 640, 0.32, HONEY); for (const [i, x] of CX.entries()) { add('chapel', L(x, 120, ZF - 50, 330, HONEY, 0.34)); add('chapel', deco('litwick', x, 94, 1262)); } candleW('chapel', 7515); candleW('chapel', 5716);

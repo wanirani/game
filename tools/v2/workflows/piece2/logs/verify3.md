@@ -11,3 +11,5 @@
 11:54 wood walk stopped at side_gate: the tool asked the scene for its hero while no scene stood (sim null). Same thing VERIFY2 saw once. Goes on from its last save; cause looked for.
 11:57 cause: he steps through the open hill exit in the fight, no fault of the game; the tool now treats that as "fight left" (chapter2_play.mjs, group()). Wood walk goes on.
 11:57 chapter 1 bot to the end (ev_ending_home): failed 0, helps 0, page errors 0. enemies, body, vnode: OK. chapter4_beats / --stray / states started.
+12:01 wood walk to the end of the inn and out: beats failed 0, helps 0, page errors 0 (without stills). chapter4_beats route A: 0 failed actions, 0 page errors, 1 row missing (ev4_inn_again: the tool presses while the end card stands; the bot reached it by playing), so its exit is 1.
+12:01 REPAIR piece2_tables.mjs: Elsebeth's face beside her words is the old one from the fourth glass on. REPAIR tint on Sera (court, wall, inn) and Elise (inn): they glowed white; picture to follow.
