@@ -23,3 +23,58 @@
 - 19:38 chapter 1: 12 talks, 69 pages in the game, page errors 0; chapter 2 in all 38 scenes
 - 19:49 the 'new tab' stop is the tool's own: the old tree stops there too (after 59 pages, mine after 86). Close look at 8 more chapter 1 hands: good
 - 20:02 game_check --only alloc: 1 FAIL, line cut off by me; repeating on both trees with whole output
+- 20:19 end of the box: baseline tree in /dev/shm deleted; both game_check repeats noted
+
+## REPORT
+
+HANDS: done. 20 people have hands with fingers. The tree can ship apart from one open check (below). Tree: /tmp/claude-0/v3d/hands. Nothing committed.
+
+NEW (tools/v2/workflows/piece2/logs/hands_new): src/v2/char3d/hands.js, tools/v2/hands_bake.py, hands_look.py, hands_pose.mjs
+CHANGED (logs/hands_wip.patch, +87 -58 lines), src/v2: char3d/{skel,hero3d,clips2,seats}.js, game/{anim,cast,index,rope}.js, play/heroes.js, whip/mesh.js. Also docs/v2/ANIM_LIBRARY.md section 15 and 20 GLBs in assets/v2/char3d (binary: copy them from the tree). Nothing for ship_add.txt.
+
+NUMBERS, before > after: triangles | joints | GLB KB
+kael 19578>19722 | 28>34 | 830>840
+sera 19638>20102 | 26>32 | 847>918
+marta 17100>17516 | 24>30 | 547>561
+hadwin 16952>17102 | 24>30 | 531>538
+hadwin1 17048>17194 | 24>30 | 527>535
+agnes 12470>12680 | 28>34 | 454>454
+nun 8008>8404 | 28>34 | 309>314
+nun_old 8008>8404 | 28>34 | 295>299
+nun_young 7826>8240 | 28>34 | 311>318
+alberto 17644>17844 | 24>30 | 506>516
+elise 15714>16022 | 24>30 | 528>539
+edmund 19648>19962 | 24>30 | 865>923
+camilla 13902>14198 | 24>30 | 412>422
+villager_m 11487>11891 | 24>30 | 393>408
+villager_f 11912>12342 | 24>30 | 398>412
+lotte 15300>15586 | 24>30 | 514>524
+rook 17434>17882 | 24>30 | 590>602
+elsebeth 24761>25201 | 24>30 | 801>815
+elsebeth_old 23760>24188 | 24>30 | 767>776
+ghost_nun 9433>9825 | 24>30 | 263>273
+All 20 files: +298 KB. Picture sizes unchanged, so picture memory is unchanged. Joint limit 40. Highest place measured: 232,555 triangles (limit 290,000).
+
+KEPT THE OLD HAND: mirror_maid (iron fist in a wide cuff), skeletons, beasts, the banshee queen.
+
+CHECKS
+- play_motion_check 53/53, play_rules_test 302/302, whip_check 82/82, body3d_check all aims met, castenemy_check all ok, after the last code change. Small differences: joint counts; "turn" 3 > 8 degrees in the talk1 of four sisters.
+- Garbage: hand code none (0.08 bytes a step over 2 million steps). Whole game, bytes a frame over the shell, Fold / phone: standing 472 / 1156 (limit 12288), fight 16887 / 18343 (limit 32768).
+- OPEN: my first game_check --only alloc run (two devices, busy machine) ended "FAIL 1" and I had cut off the line that names it. Repeated: Fold ALL OK; phone: garbage line ok, but I stopped that run at 500 s, so its later lines were not seen. Not run on the old tree. Please run it once on the merged tree.
+- stage_check: chapter 2, 38 scenes, 86 pages, plus the asked talks at full size; chapter 1, 12 talks, 69 pages. No page errors. The long chapter 2 run stops with "Failed to open a new tab"; the old tree stops the same way (59 pages), so it is the tool. Run it in batches.
+
+LOOKED AT: all states and grips from several sides; 20 bodies; Kael in the game (idle, walk, run, three strikes 1/30 s apart, roll, jump); Sera with staff (idle, run, strikes, cast, roll; the roll only before her last grip change); a talk gesture as moving frames 1/30 s apart; about 35 talk hands close up.
+Found and fixed by looking: sisters did not open their hands; Elsebeth's fingers went through her crown; Sera's fingers were inside her thick staff (second grip, `thick: 1`).
+
+NOT GOOD YET
+- The whip handle lies toward the little finger and cannot be turned round without moving the lash.
+- Fingers are one group of four; in some folded hands they spread a little.
+- Agnes's folded hands (case_past) stand slightly apart.
+- Tiny dark specks at the ghost nun's wrist, only at extreme zoom.
+
+DEPARTURES: thumb joint at its middle knuckle; whip handle made slimmer (lash root moved 0.22 cm at most); hands placed anew in Camilla's idle, the ghost nun's float and fold, bride_age. Once the new GLBs are committed, hands_bake.py needs --ref <commit before them>.
+
+OWNER PICTURE: /tmp/claude-0/v3d/hands_out/owner_hands.png (6 cuts, before above, after below).
+
+이제 카엘은 채찍 손잡이를 손가락으로 감아 쥐고, 세라도 등불대를 손에 쥐고 싸웁니다.
+마을 사람과 수녀들도 말할 때 주먹 대신 손가락이 있는 손을 펴 보입니다.
