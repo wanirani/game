@@ -34,9 +34,9 @@ def draw(V, N, U, tri, tex, size, box=None, bg=(74, 78, 92), extra=None):
             else: col = np.ones(n.shape) * src
             zz[m] = z[m]; img[y0:y1 + 1, x0:x1 + 1][m] = np.clip(col * sh[..., None], 0, 255)[m]
     return Image.fromarray(img.astype(np.uint8))
-def rod(h):
+def rod(h, prof=None):
     x, y, z, rx, ry, rz, r = h; a, c, e = np.radians([rx, ry, rz]); Rx = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); Ry = np.array([[np.cos(c), 0, np.sin(c)], [0, 1, 0], [-np.sin(c), 0, np.cos(c)]]); Rz = np.array([[np.cos(e), -np.sin(e), 0], [np.sin(e), np.cos(e), 0], [0, 0, 1]]); R = Ry @ Rx @ Rz; P = []; N = []; T = []
-    prof = [(-17.4, 3.0), (-13.4, 3.6), (-12.2, r * 1.0), (0, r * 1.05), (9.3, r), (9.6, 3.2), (12, 4.6), (13.4, 3.2), (19, 2.4)]
+    prof = prof or [(-17.4, 3.0), (-13.4, 3.6), (-12.2, r * 1.0), (0, r * 1.05), (9.3, r), (9.6, 3.2), (12, 4.6), (13.4, 3.2), (19, 2.4)]
     for s, q in prof:
         for k in range(12): t = k / 12 * 2 * np.pi; n = R @ np.array([np.cos(t), 0, np.sin(t)]); P.append(R @ np.array([np.cos(t) * q, s, np.sin(t) * q]) + [x, y, z]); N.append(n)
     for i in range(len(prof) - 1):
@@ -45,7 +45,39 @@ def rod(h):
 def view(name):
     ax = lambda x, y: np.stack([hb.unit(np.array(x, float)), hb.unit(np.cross(np.cross(x, y), x) if False else np.array(y, float)), hb.unit(np.cross(x, y).astype(float))])   # rows: right, up, to the eye - in the canonical axes
     return dict(back=ax([0, 0, -1], [0, 1, 0]), palm=ax([0, 0, 1], [0, 1, 0]), thumb=ax([1, 0, 0], [0, 1, 0]), little=ax([-1, 0, 0], [0, 1, 0]), fingers=ax([0, 0, 1], [1, 0, 0]), half=ax([0.62, 0, 0.78], [-0.45, 0.82, 0.36]))[name]
+def thing(raw):
+    b = object.__new__(hb.Body); n = hb.struct.unpack('<I', raw[12:16])[0]; b.J = J = json.loads(raw[20:20 + n]); b.B = raw[28 + n:]; b.view = [b.B[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']] for v in J['bufferViews']]; q = J['meshes'][0]['primitives'][0]
+    return b.acc(q['attributes']['POSITION']).astype(float), b.acc(q['attributes']['NORMAL']).astype(float), b.acc(q['indices']).astype(int).reshape(-1, 3)
+def posefile(av):
+    """--pose out.json out.png: whole people as hands_pose.mjs left them"""
+    o = dict(size='420', views='front,side', crop='full', cols='1')
+    for k in list(o):
+        if '--' + k in av: i = av.index('--' + k); o[k] = av[i + 1]; del av[i:i + 2]
+    src, out = av; S = int(o['size']); vs = o['views'].split(','); rows = json.load(open(src)); ang = dict(front=0, side=90, half=40, left=-40, back=180); nc = int(o['cols']); im = Image.new('RGB', (S * len(vs) * nc, S * -(-len(rows) // nc))); B = {}
+    for r, q in enumerate(rows):
+        b = B.get(q['file']) or B.setdefault(q['file'], hb.Body(open(q['file'], 'rb').read())); J = np.array(q['jm'], float).reshape(-1, 3, 4); J = np.concatenate([J, np.tile(np.array([[[0, 0, 0, 1.0]]]), (len(J), 1, 1))], 1)
+        if len(J) < len(b.names): raise SystemExit('joints')
+        M = (J[b.j] * b.w[..., None, None]).sum(1); P = (M[:, :3, :3] @ b.pos[..., None])[..., 0] + M[:, :3, 3]; N = (M[:, :3, :3] @ b.nrm[..., None])[..., 0]; ex = None
+        if 'W' in q:
+            W = np.array(q['W'], float).reshape(4, 4).T
+            if q['wf'] == 'whip':
+                m = open(os.path.join(hb.HERE, 'src/v2/whip/mesh.js')).read(); m = m[m.index('const HANDLE = ['):]; pr = [[float(x) for x in t] for t in re.findall(r'\[(-?[\d.]+), ([\d.]+), \d\]', m[:m.index('];')])]; p, n, t = rod([0, 0, 0, 0, 0, 0, 1], [(a / 0.58, c / 0.58) for a, c in pr])
+            else:
+                p, n, t = thing(open(q['wf'], 'rb').read())
+            ex = (p @ W[:3, :3].T + W[:3, 3], n @ (W[:3, :3] / np.linalg.norm(W[:3, 1])).T, np.array([150., 96, 60]), t)
+        if 'table' in q:
+            y, z = q['table']; p = np.array([[a, c, e] for a in (-0.6, 0.6) for c in (y - 0.04, y) for e in (z, z + 0.6)]); t = np.array([[2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4]]); t = np.concatenate([t, t[:, ::-1]]); ex = (p[t].reshape(-1, 3), np.repeat([[0, 1, 0], [0, 1, 0], [0, 0, -1], [0, 0, -1]] * 2, 3, 0).astype(float), np.array([110., 82, 58]), np.arange(24).reshape(8, 3))
+        hd = [J[b.names.index(s + 'Hand')] @ np.linalg.inv(b.ibm[b.names.index(s + 'Hand')]) for s in ('Right', 'Left')]
+        for k, v in enumerate(vs):
+            a = np.radians(ang[v]); A = np.array([[np.cos(a), 0, -np.sin(a)], [0, 1, 0], [np.sin(a), 0, np.cos(a)]])   # rows: right, up, to the eye
+            if o['crop'] == 'full': c, h = np.array([0, 0.9, 0.1]) @ A.T, 0.95
+            elif o['crop'] == 'up': c, h = np.array([0, 1.12, 0.12]) @ A.T, 0.52
+            else: x = hd[0 if o['crop'] == 'right' else 1]; c, h = (x[:3, 3] + x[:3, 1] / np.linalg.norm(x[:3, 1]) * 0.08) @ A.T, 0.17
+            pic = draw(P @ A.T, N @ A.T, b.uv, b.idx.reshape(-1, 3), b.tex, S, (c - h, c + h), extra=None if ex is None else (ex[0] @ A.T, ex[1] @ A.T, ex[2], ex[3])); x, y = (r % nc) * len(vs) * S + k * S, r // nc * S; im.paste(pic, (x, y))
+            if k == 0: ImageDraw.Draw(im).text((x + 5, y + 4), f"{q['id']} {q['clip']} {q['t']} {q['hold']} {q['hands'] or 'old'}", fill=(255, 255, 0))
+    im.save(out); print(out, im.size)
 if __name__ == '__main__':
+    if '--pose' in sys.argv: posefile([a for a in sys.argv[1:] if a != '--pose']); sys.exit()
     av = sys.argv[1:]; o = dict(side='Right', size='300', states='open,relaxed,loose,fist,grip', handle='', views='back,palm,thumb,little,fingers,half')
     for k in list(o):
         if '--' + k in av: i = av.index('--' + k); o[k] = av[i + 1]; del av[i:i + 2]

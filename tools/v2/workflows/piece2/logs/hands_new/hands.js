@@ -14,13 +14,13 @@ export const HAND = {
 const SAY = -1, GRIP = 2;   // SAY = open while the hand is away from the body, relaxed on the way back · GRIP = round something
 /** what a clip asks of the hands: [right, left] (a clip may carry `hands: [r, l]` itself). A name that is not here: relaxed */
 const CLIP = {
-  talk1: [SAY, SAY], talk2: [SAY, SAY], talk3: [SAY, 0.42], cheer: [0.04, 0.04], wave: [SAY, SAY], point: [SAY, 0.4], bow: [SAY, SAY], lantern_talk: [SAY, SAY], seat_talk: [SAY, 0.2],
+  talk1: [SAY, SAY], talk2: [SAY, SAY], talk3: [SAY, 0.42], cheer: [0.04, 0.04], wave: [SAY, SAY], point: [SAY, 0.4], bow: [SAY, SAY], lantern_talk: [SAY, SAY], seat_talk: [SAY, 0.15],
   run: [0.62, 0.62], sprint: [0.75, 0.75], roll: [0.8, 0.8], backhop: [0.6, 0.6], jump: [0.5, 0.5], air: [0.3, 0.3], land: [0.45, 0.45], guard_walk: [0.9, 0.9], idle_combat: [0.75, 0.75], run_stop: [0.5, 0.5], backstep: [0.6, 0.6],
   atk1: [1, 0.8], atk2: [1, 0.8], atk2_fore: [1, 0.8], atk3: [1, 0.8], combo_a1: [1, 0.8], combo_a2: [1, 0.8], combo_a3: [1, 0.8], heavy: [1, 1], thrust: [1, 0.8], stab: [1, 0.8], launcher: [1, 0.8], charged: [1, 0.8], whip_lash: [1, 0.8], plunge: [1, 1], block: [1, 1], block_hit: [1, 1], parry: [1, 0.8],
   hit_light: [0.55, 0.45], hit_heavy: [0.6, 0.4], stagger: [0.5, 0.4], stagger_r: [0.4, 0.5], stun: [0.2, 0.2], launched: [0.2, 0.2], knockdown: [0.3, 0.3], cast_quick: [0.1, 0.1], cast_channel: [0.05, 0.05], cast_channel_end: [0.25, 0.25], cast_big: [0.1, 0.1], cast_raise: [0.05, 0.4], cast_sweep: [0.1, 0.1],
-  kneel_down: [0.5, 0.5], kneel_up: [0.45, 0.45], pickup: [0.45, 0.45], pull_rope: [GRIP, GRIP], push: [0.04, 0.04], open_door: [0.7, 0.4], carry: [0.3, 0.3], bell_pull: [GRIP, GRIP], sit_idle: [0.3, 0.3],
-  seat_board: [0.22, 0.22], seat_bowl: [0.42, 0.42], seat_eat: [0.72, 0.42], seat_hands: [0.6, 0.6], seat_cup: [0.66, 0.25],
-  stand_b: [0.5, 0.5], stand_c: [0.55, 0.55], fold_hands: [0.15, 0.15], prayer_first: [0.15, 0.15], pack: [0.4, 0.4],
+  kneel_down: [0.5, 0.5], kneel_up: [0.45, 0.45], pickup: [0.45, 0.45], pull_rope: [GRIP, GRIP], push: [0.04, 0.04], open_door: [0.7, 0.4], carry: [0.3, 0.3], bell_pull: [GRIP, GRIP], sit_idle: [0.25, 0.25],
+  seat_board: [0.15, 0.15], seat_bowl: [0.42, 0.42], seat_eat: [0.72, 0.42], seat_hands: [0.25, 0.25], seat_cup: [0.66, 0.25],
+  stand_b: [0.4, 0.22], stand_c: [0.45, 0.45], fold_hands: [0.15, 0.15], prayer_first: [0.15, 0.15], pack: [0.4, 0.4],
 };
 const CLIP0 = [0.35, 0.35], BASE = /^(seat_[a-z]+)_\d/, D2 = 0.0087266;
 /** the clip's own wish, looked up once a clip */
