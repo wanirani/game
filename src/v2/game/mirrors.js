@@ -16,12 +16,12 @@ export class Mirrors {
   release() { this.run++; this.list = []; this.stat.n = this.stat.drawn = 0; }   // (the canvas and its texture stay: the next area with glasses paints over them)
   /** the area stands: paint what its glasses show. Asks for the other night's data (cheap: no meshes) and never holds the load up */
   async build(area) {
-    const W = area.W, L = W.mirrors ?? [], glr = this.sc.glr; this.release(); if (!L.length || !glr) return; const me = this.run, t0 = performance.now();
+    const W = area.W, L = W.mirrors ?? [], glr = this.sc.glr; this.release(); if (!L.length || !glr) return; const me = this.run;
     if (!this.cv) this.cv = mk(TW, TH); const lights = this.sc.sim?.lits ?? [];
     let cell = 0, face = -1; for (const q of L) { let c; if (q.shows === 'face') c = face < 0 ? (face = cell++) : face; else c = cell++; if (c >= PER) break; this.list.push({ id: q.id, x: q.x, y: q.y ?? 16, z: q.z - 1.2, w: q.w ?? 96, h: q.h ?? 168, face: q.shows === 'face', cell: c, i: lights.findIndex((o) => o.id === q.id), uv: { u0: (c * CW + 1) / TW, u1: (c * CW + CW - 1) / TW, v0: 1 / TH, v1: (CH - 1) / TH } }); }
     this.stat.n = this.list.length; let def = null;
     if (area.twin && this.list.some((o) => !o.face)) { try { def = await areaDef(area.twin, this.sc.worldFlags); } catch { /* no twin: the plain dark glass */ } }
-    if (me !== this.run || !this.sc.glr) return; const era = area.era === 'past' ? 'now' : 'past', done = new Set();
+    if (me !== this.run || !this.sc.glr) return; const t0 = performance.now(), era = area.era === 'past' ? 'now' : 'past', done = new Set();
     for (const o of this.list) { if (done.has(o.cell)) continue; done.add(o.cell); const x = this._cell(o.cell); if (o.face) this._pale(x); else this._stretch(x, def, o, era); this._rim(x); x.restore(); }
     this._up(); this.stat.ms = Math.round((performance.now() - t0) * 10) / 10; if (face >= 0) this._bust(face, me);
   }

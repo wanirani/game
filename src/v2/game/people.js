@@ -7,8 +7,8 @@
 // The scene raises the events (talk / interact); until the story lane is plugged in, each person has one neutral line (LINES).
 import { sisterTint } from '../char3d/standins.js';
 const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack' };
-/** PIECE 2: a whip ring is offered only where the whip reaches it and it carries him somewhere else: not to a man who stands on the bank it leads to */
-const ringServes = (d, h) => { if (h.hookId == null) return false; const L = d.landing; if (!L) return true; const x = L.x - h.x, z = L.z - h.z; return x * x + z * z > 25600; };
+/** PIECE 2: a whip ring is offered only where the whip reaches it and it carries him somewhere else: not to a man who stands on the bank it leads to (one who stands below or above it is let through) */
+const ringServes = (d, h) => { if (h.hookId == null) return false; const L = d.landing; if (!L) return true; const x = L.x - h.x, z = L.z - h.z; return x * x + z * z > 25600 || Math.abs((L.y ?? 0) - h.y) > 40; };
 const TURNS = { idle: 1, talk: 1, lantern: 1, work: 1 };   // poses that may turn to look at the hero (kneeling / sitting people only turn the head by staying put)
 const LIT = 0.82, NEAR = 250, REACH = 92, CALM2 = 560 * 560, FADE0 = 1500, NEAR2 = FADE0 * FADE0, FAR2 = 1700 * 1700;
 // STAGE: everyone has a way of standing: the pedlar and the old hunter keep an eye on the street, the innkeeper has a hand on her hip; the old ones move slower than the child
