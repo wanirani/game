@@ -7,6 +7,8 @@ import { hash } from './geo.js';
 import { PROPS } from './props.js';
 import { BAKED_ARGS, BAKED_EXTRA } from './props2.js';
 import { tuft } from './life.js';
+import { WEAR } from './wear.js';
+import { TRIM } from './mats.js';
 
 const fx = (G) => G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] });
 const shadow = (G, x, y, z, rx, rz = rx * 0.62, a = 0.5) => fx(G).shadows.push({ x, y, z, rx, rz, a });
@@ -73,3 +75,35 @@ for (const [name, [tint, tip, tipX, sink, wd]] of Object.entries(OLD)) {
   BAKED_EXTRA[name] = (G, x, y, z, o) => { if (o.old && o.weeds !== false) weeds(G, x, y, z - 4, wd[0], wd[1], Math.round(x * 1.7 + z), 15); };
 }
 
+// IRONFIRE (12-23): the brazier people talk beside. The camera of a talk stands three times nearer than the play camera, and the generated model (240 triangles) was a bowl of a few flat
+// planes on splinters. A stage with wear builds this one instead, inside the same measures (bowl's rim 90 of 112 high, 34 wide; three legs on a 44 circle): a beaten bowl with a rolled
+// rim and rivets, legs that swing out and end in a foot, a ring that ties them. The coals and the living fire above are the same (props2.js coalHeap, the area's fire anchor).
+const MB = { vary: 0.1, keep: true }, FORGED = [1.42, 1.24, 1.16];
+/** a turned iron body: prof = [[radius, height, tone, warmth], ...] from the foot up. The metal's picture runs round it without a seam, the shade from ring to ring (a lathe of a trim material lays the whole picture on every facet) */
+function turned(G, cx, y0, cz, s, prof, n, o = {}) {
+  const R = TRIM.metal, len = [0]; for (let k = 1; k < prof.length; k++) len.push(len[k - 1] + Math.hypot(prof[k][0] - prof[k - 1][0], prof[k][1] - prof[k - 1][1])); const L = len[len.length - 1];
+  const slope = (k) => { const a = prof[Math.max(0, k - 1)], b = prof[Math.min(prof.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; };
+  const U = (i) => { const t = (i / n * 4) % 2, q = t < 1 ? t : 2 - t; return R[0] + (0.03 + 0.94 * q) * (R[2] - R[0]); }, V = (k) => R[3] - (0.03 + 0.94 * len[k] / L) * (R[3] - R[1]);
+  const at = (i, k) => { const a = i / n * 6.2832; return [cx + Math.cos(a) * prof[k][0] * s, y0 + prof[k][1] * s, cz + Math.sin(a) * prof[k][0] * s]; }, nor = (i, k) => { const a = i / n * 6.2832, [c, d] = slope(k); return [Math.cos(a) * c, d, Math.sin(a) * c]; };
+  const tone = (k) => { const t = prof[k][2] ?? 1, w = prof[k][3] ?? 0; return [t * (1 + 0.5 * w), t * (1 - 0.08 * w), t * (1 - 0.4 * w)]; };
+  for (let i = 0; i < n; i++) for (let k = 0; k + 1 < prof.length; k++) { const ns = [nor(i + 1, k), nor(i, k), nor(i, k + 1), nor(i + 1, k + 1)], m = [ns[0][0] + ns[2][0], ns[0][1] + ns[2][1], ns[0][2] + ns[2][2]];
+    G.quad4('metal', at(i + 1, k), at(i, k), at(i, k + 1), at(i + 1, k + 1), m, { ...MB, tint: FORGED, ...o, ns, uv: [[U(i + 1), V(k)], [U(i), V(k)], [U(i), V(k + 1)], [U(i + 1), V(k + 1)]], mul: [tone(k), tone(k), tone(k + 1), tone(k + 1)] }); }
+}
+export function ironfire(G, x, y, z, s, seed = 1) {
+  const q = { ...MB, tint: FORGED, k: 0.8 }, P = (r, a, h) => [x + Math.cos(a) * r * s, y + h * s, z + Math.sin(a) * r * s];
+  // the bowl with its rolled rim, the inside down to the coals (red from them), rivets under the rim
+  turned(G, x, y, z, s, [[3, 63, 0.42], [14, 65.5, 0.5], [24, 72, 0.68], [31, 81.5, 0.9, 0.1], [33.2, 88.8, 0.72, 0.2], [36.2, 90.2, 1.25, 0.3], [36.4, 93, 1.55, 0.5], [32, 93.8, 1.2, 0.9]], 24);
+  const n = 18; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, m = (a + b) / 2; G.quad4('metal', P(32, a, 93.4), P(32, b, 93.4), P(30, b, 88), P(30, a, 88), [-Math.cos(m), 0.3, -Math.sin(m)], { vary: 0.1, keep: true, tint: [1, 0.45, 0.19], emis: 0.5, fog: 0.5 }); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + 0.2, r = 34.6, e = 1.7, d = e / 33, A = P(33.1, a - d, 86.6 - e), B = P(33.1, a + d, 86.6 - e), C = P(33.6, a + d, 86.6 + e), D = P(33.6, a - d, 86.6 + e), T = P(r, a, 86.8), N = [Math.cos(a), 0.2, Math.sin(a)], h = { ...q, k: 1.15 }; G.tri('metal', B, A, T, N, h); G.tri('metal', C, B, T, N, h); G.tri('metal', D, C, T, N, { ...h, k: 1.75 }); G.tri('metal', A, D, T, N, h); }
+  // three legs: out of the bowl, in at the waist, out to the foot; each ends in a flat pad; a ring ties them
+  for (let i = 0; i < 3; i++) {
+    const a = -1.5708 + i * 2.0944 + 0.26, L = [[31, 84, 2.3], [16, 46, 2.6], [16.5, 26, 2.5], [24, 9, 2.3], [28.5, 1.6, 2.5]];
+    for (let j = 0; j + 1 < L.length; j++) G.tube('metal', P(L[j][0], a, L[j][1]), P(L[j + 1][0], a, L[j + 1][1]), L[j][2] * s, L[j + 1][2] * s, 5, { ...q, k: 0.95 - 0.1 * j, uo: 0.3 * j + 0.2 * i, vo: 0.37 * i });
+    const f = P(29.5, a, 0); G.lathe('metal', f[0], f[2], [[4.6 * s, y + 0.3], [4.4 * s, y + 2 * s], [0, y + 2.6 * s]], 8, { ...q, k: 0.75 });
+  }
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832, b = (i + 1) / 9 * 6.2832; G.tube('metal', P(16.4, a, 34), P(16.4, b, 34), 1.7 * s, 1.7 * s, 4, { ...q, k: 0.85 }); }
+  for (let i = 0; i < 8; i++) { const a = i * 2.4 + seed, r = 5 + 17 * hash(i, seed), w = (1.2 + 1.8 * hash(seed, i)) * s, c = P(r, a, 0); G.poly('white', [[c[0] - w, y + 0.5, c[2]], [c[0], y + 0.5, c[2] - w * 0.6], [c[0] + w, y + 0.5, c[2]], [c[0], y + 0.5, c[2] + w * 0.6]], [0, 1, 0], { tint: [0.13, 0.11, 0.11], vary: 0.3, keep: true }); }   // ash that fell through
+}
+const BRZ_ARGS = BAKED_ARGS.brazier, BRZ_EXTRA = BAKED_EXTRA.brazier;
+BAKED_ARGS.brazier = (o, d) => { const a = BRZ_ARGS ? BRZ_ARGS(o, d) : o; return WEAR.age ? { ...a, drop: () => true } : a; };   // (the generated body is left out where the new one stands)
+BAKED_EXTRA.brazier = (G, x, y, z, o, s) => { if (WEAR.age) ironfire(G, x, y, z, s, Math.round(x)); BRZ_EXTRA?.(G, x, y, z, o, s); };

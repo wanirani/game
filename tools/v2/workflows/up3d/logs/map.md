@@ -6,3 +6,4 @@
 02:20 docs: UI_API 10.8/10.11, DATA_FORMAT 14, STORY_SCRIPT regenerated; the pin on the map is now his candle; white drops off the sheet; sluice label kept inside on phone2.
 02:28 banner keeps higher / smaller before it goes under a prompt, clear of the hero; places 16 ok on phone2 + fold_open (smallest 0.64 at the graveyard bell on phone2)
 02:38 owner sheet /tmp/claude-0/v3d/owner_map.png; numbers and called words stay under a standing banner; section name hidden behind panels; full screens_check fold_open running, then the chain (/tmp/claude-0/v3d/map/chain.sh)
+02:44 screens_check fold_open full: 160 ok, 3 failed (two were the check's own old expectations, fixed; the bag's bytes per frame to be measured again). ui_check 3238 ok, 8 failed while hud.js was being edited by another lane ('mid is not defined' in one page load): to be run again. reach, boot, saves ALL OK, bot 052 -> ev_oss_enter 36 rows, 0 helps.

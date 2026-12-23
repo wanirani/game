@@ -5,3 +5,4 @@
 - 02:14 all films looked at on the Fold every 0.5 s (opening 9 s, first bell 4.6, crack 5, fall 3.9, past wakes 5.7, queen 7.7, ring over the town 9.9 …): ending 32 of 32 speakers a third or taller, 0 outside; he kneels to Elise at his word; own way of standing and tempo for each townsperson
 - 02:30 church scene: Kael steps up to the two (up the stairs) under the cut; talks begin in a film's last picture; fences counted. Fold groups so far: 22/22 + 21/21 speakers a third or taller, 0 outside / under box / covered
 - 02:40 Fold: whole chapter played page by page: 118 of 120 speakers in the picture a third or taller; chapter bot started
+- 02:43 lamps' halos shrink around a speaker while a talk's picture is up; owner sheet drafted; two queues of checks running (/tmp/claude-0/v3d/stage/chain1, chain2)

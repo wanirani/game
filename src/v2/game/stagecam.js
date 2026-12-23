@@ -161,7 +161,14 @@ export class StageCam {
     if (hard || !free || !this.N.on) { if (this.N.on) { this.N.on = false; this.sc.cam.snap = true; } this.mode = ''; return; }
     this.mode = 'back'; this.backT = 0;
   }
+  /** the halo of a lamp is drawn over what stands near it (index.js _glows): while a talk's picture is up the lamps around the speaker burn with a smaller one. k = 1: as they were */
+  _halos(S, k) {
+    const GL = this.GL, G = this.glow; if (!GL || (S === null && !this.dimN)) return; let n = 0;
+    for (let i = 0; i < GL.length; i++) { const r = G[i * 4 + 3], dx = S ? G[i * 4] - S.x : 0, dz = S ? G[i * 4 + 2] - S.z : 0, near = S ? dx * dx + dz * dz < 160000 : GL[i].r < r - 0.01; if (near && k < 1) { GL[i].r = r * k; n++; } else if (GL[i].r !== r) GL[i].r = r; }
+    this.dimN = n;
+  }
   _letGo() {
+    if (this.dimN) this._halos(null, 1);
     const L = this.sc.people?.list ?? []; for (let i = 0; i < L.length; i++) { const p = L[i]; p.act = null; p.face = null; p.eye = null; }
     const ha = this.sc.heroA; if (ha && ha.anim.clips !== ha.asset.clips) ha.anim.clips = ha.asset.clips;
     this.S = null; this.L = null; this.cast.length = 0; this.free = false; this.d = null;
@@ -324,7 +331,7 @@ export class StageCam {
     if (!got) { if (!this.free) { this.free = false; } return; }
     const E = this.E, T = this.T; if (this.free && this.mode === 'talk' && this.at === S && Math.abs(T[0] - E[0]) + Math.abs(T[2] - E[2]) < 40 && Math.abs(T[3] - E[3]) + Math.abs(T[5] - E[5]) < 0.12) { this.cutT = Math.max(this.cutT, 1); return; }   // (the same place again: the picture goes on)
     for (let i = 0; i < 11; i++) E[i] = T[i];
-    this.kind = got; this.free = true; this.cut = true; this.cutT = 0; this.shotT = 0; this.nCut++; this.sinceTwo = got === 'two' ? 0 : this.sinceTwo + 1; this.drift[0] = this.drift[1] = 0; this.at = S; this.ax = S ? S.x : 0; this.az = S ? S.z : 0;
+    this.kind = got; this.free = true; this.cut = true; this.cutT = 0; this.shotT = 0; this.nCut++; this.sinceTwo = got === 'two' ? 0 : this.sinceTwo + 1; this.drift[0] = this.drift[1] = 0; this.at = S; this.ax = S ? S.x : 0; this.az = S ? S.z : 0; this._halos(S, 0.42);
   }
   _geom() {
     const g = this.sc.game; this.Vw = g.viewW; this.Vh = g.viewH; this.F = FOCAL * (1 + Math.max(0, g.viewH - 540) / 540 * 0.3);
@@ -415,7 +422,7 @@ export class StageCam {
     for (const p of this.sc.area?.stage?.parts ?? []) if (p.t === 'prop' && !p.solid && (p.h ?? 0) > 70 && Number.isFinite(p.x) && Number.isFinite(p.z)) { const r = Math.min(18, p.h * 0.1), y = p.y ?? 0; V.push(p.x - r, p.x + r, y, y + p.h, p.z - r, p.z + r); }
     for (const p of this.sc.area?.stage?.parts ?? []) if ((p.t === 'prop' || p.t === 'deco') && p.mesh === 'grave' && Number.isFinite(p.x) && Number.isFinite(p.z)) { const r = Math.max(p.solid ?? 0, (p.h ?? 80) * 0.27), q = (p.solidZ ?? 9) + 4, y = p.y ?? 0; V.push(p.x - r, p.x + r, y, y + (p.h ?? 80), p.z - q, p.z + q); }   // (a gravestone is taller and wider than what one bumps into)
     for (const p of this.sc.area?.stage?.parts ?? []) if (p.t === 'fence' && Number.isFinite(p.x0)) { const y = Number.isFinite(p.y) ? p.y : groundAt(W, (p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2 + 12, 1e5), y0 = Number.isFinite(y) ? y : 0; V.push(Math.min(p.x0, p.x1) - 3, Math.max(p.x0, p.x1) + 3, y0, y0 + (p.h ?? 50) + 6, Math.min(p.z0, p.z1) - 3, Math.max(p.z0, p.z1) + 3); }   // (no place is behind the bars of a fence)
-    const GL = W.env?.fx?.glows ?? []; this.glow = new Float32Array(GL.length * 4); GL.forEach((g, i) => { this.glow[i * 4] = g.x; this.glow[i * 4 + 1] = g.y; this.glow[i * 4 + 2] = g.z; this.glow[i * 4 + 3] = g.r ?? 60; });
+    this._halos(null, 1); const GL = W.env?.fx?.glows ?? []; this.GL = GL; this.dimN = 0; this.glow = new Float32Array(GL.length * 4); GL.forEach((g, i) => { this.glow[i * 4] = g.x; this.glow[i * 4 + 1] = g.y; this.glow[i * 4 + 2] = g.z; this.glow[i * 4 + 3] = g.r ?? 60; });
     for (const g of GL) V.push(g.x - 15, g.x + 15, g.y - 24, g.y + 26, g.z - 15, g.z + 15);   // every lit lantern: one that hangs before a face washes it out
     this.box = new Float32Array(V); this.boxN = V.length;
   }

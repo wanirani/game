@@ -100,13 +100,14 @@ Object.assign(WALLPROPS, {
       for (let i = 0; i < seg; i++) { const a = pts[i], b = pts[i + 1], t = 1.9 * (1 - i / (seg + 1)); G.quad4('timber', F.pt(a[0] - t, a[1], 1.3), F.pt(a[0] + t, a[1], 1.3), F.pt(b[0] + t * 0.8, b[1], 1.3), F.pt(b[0] - t * 0.8, b[1], 1.3), F.n, { tint: [0.34, 0.3, 0.24], vary: 0.1, k: 0.75 }); }
       stems.push(pts);
     }
-    const n = s.n ?? Math.max(24, Math.round(w * h / 250));
+    const n = Math.round((s.n ?? Math.max(24, w * h / 250)) * 1.5);
     for (let i = 0; i < n; i++) {
       const st = stems[i % ns], t = Math.pow((i + hash(i, sd)) / n, 1.25), f = t * (st.length - 1), j = Math.min(st.length - 2, Math.floor(f)), g = f - j, cu = st[j][0] + (st[j + 1][0] - st[j][0]) * g, cy = st[j][1] + (st[j + 1][1] - st[j][1]) * g;
-      const uu = cu + (hash(sd * 2.2, i * 1.9) - 0.5) * w * 0.3 * (1 - 0.7 * t), yy = cy + (hash(i, sd * 3.7) - 0.3) * 16 + 4, r = (7.8 + 4.4 * hash(i, sd + 3)) * (1 - 0.35 * t), a = (hash(i + sd, 8.8) - 0.5) * 1.2, out = 2.5 + 4 * hash(i, sd), ca = Math.cos(a), sa = Math.sin(a), P = (x, y, o) => F.pt(uu + (x * ca - y * sa) * r, yy + (x * sa + y * ca) * r, 1.4 + o * out);
+      const uu = cu + (hash(sd * 2.2, i * 1.9) - 0.5) * w * 0.3 * (1 - 0.7 * t), yy = cy + (hash(i, sd * 3.7) - 0.3) * 16 + 4, r = (5.6 + 3.6 * hash(i, sd + 3)) * (1 - 0.3 * t), a = (hash(i + sd, 8.8) - 0.5) * 1.2, out = 2.5 + 4 * hash(i, sd), ca = Math.cos(a), sa = Math.sin(a), P = (x, y, o) => F.pt(uu + (x * ca - y * sa) * r, yy + (x * sa + y * ca) * r, 1.4 + o * out);
       const dry = now && hash(i, sd + 12) > 0.8, gr = 0.17 + 0.17 * hash(sd, i * 2.7), k = 0.75 + 0.5 * hash(i + 4, sd), T = dry ? [gr * 0.72, gr * 0.52, gr * 0.27] : [gr * 0.5, gr, gr * 0.4], q = { tint: T, vary: 0.2, k, keep: true }, N = [F.nx * 0.55, 0.83, F.nz * 0.55], sw = now ? 7 : 5;
-      // the leaf: stalk (0, 0), two side points, the long point down and out; folded along the rib (its halves take the light differently)
-      G.quad4('white', P(0, 0.1, 0.2), P(-0.62, 0.02, 0.5), P(-0.3, -0.42, 0.8), P(0, -1, 1), N, { ...q, sway: [0, sw, sw, sw * 2] }); G.quad4('white', P(0, 0.1, 0.2), P(0, -1, 1), P(0.3, -0.42, 0.8), P(0.62, 0.02, 0.5), N, { ...q, k: k * 0.8, sway: [0, sw * 2, sw, sw] });
+      // the leaf (12-23: the camera of a talk stands close): five lobes in three faces folded along the ribs, dark at the stalk and light at the points, no bigger than a hand
+      const S0 = P(0, 0.06, 0.2), LL = P(-0.68, -0.05, 0.45), LR = P(0.68, -0.05, 0.45), nl = P(-0.27, -0.34, 0.75), nr = P(0.27, -0.34, 0.75), N1 = [N[0] - 0.3 * F.ux, N[1], N[2] - 0.3 * F.uz], N2 = [N[0] + 0.3 * F.ux, N[1], N[2] + 0.3 * F.uz], m0 = [0.5, 0.56, 0.5], m1 = [0.84, 0.88, 0.84], m2 = [1.34, 1.26, 1.1];
+      G.quad4('white', S0, P(-0.35, 0.37, 0.3), LL, nl, N1, { ...q, mul: [m0, m2, m2, m1], sway: [0, sw, sw, sw] }); G.quad4('white', S0, nl, P(0, -1.06, 1), nr, N, { ...q, mul: [m0, m1, m2, m1], sway: [0, sw, sw * 2, sw] }); G.quad4('white', S0, nr, LR, P(0.35, 0.37, 0.3), N2, { ...q, k: k * 0.84, mul: [m0, m1, m2, m2], sway: [0, sw, sw, sw] });
     }
   },
 });
