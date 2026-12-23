@@ -211,7 +211,7 @@ export class Shadows {
       const p = m.prims[i]; if (!p.vbo || !p.sbo) continue;
       gl.bindBuffer(gl.ARRAY_BUFFER, p.vbo); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.sbo);
       gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, false, 40, 32); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 40, 36);
-      gl.drawElements(gl.TRIANGLES, p.scount, gl.UNSIGNED_SHORT, 0); this.draws++; this.tris += p.scount / 3;
+      gl.drawElements(gl.TRIANGLES, p.scount, p.su32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0); this.draws++; this.tris += p.scount / 3;
     }
   }
   // ───────────────────────── laying a cell on the world ─────────────────────────

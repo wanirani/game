@@ -3,7 +3,7 @@
 import { serve, launch, argv } from './cross_lib.mjs';
 import fs from 'node:fs';
 const A = argv(), OUT = String(A.out || '/tmp/claude-0/v3d/title/look'), dev = String(A.device || 'fold_open'); fs.mkdirSync(OUT, { recursive: true });
-const S = await serve(), { browser, page, errs } = await launch(dev);
+const S = await serve(A.root ? String(A.root) : undefined), { browser, page, errs } = await launch(dev);
 await page.goto(`http://localhost:${S.port}/index.html?scene=v2pick&v2auto=0`);
 await page.waitForFunction(() => window.__game?.top, null, { timeout: 60000 });
 const t0 = Date.now();

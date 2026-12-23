@@ -1,0 +1,189 @@
+// GROUND (3D edition, round 2; docs/v2/ENV_KIT.md 26): where two floors meet, water that lies on them, and what grows and lies along their edges.
+// Owner: "everything fit for a 3D game, with detail". A paved strip used to end in a ruler-straight edge and stepped corners, like a carpet. Now:
+//   the contour   between two floor materials is an irregular line (marching squares over a noisy distance field), rounded at the corners
+//   the stones    of the harder floor stand over that line WHOLE, cut along the outlines painted in their own texture (stones.js), a little above the earth, with a
+//                 dark foot; tonight some lie outside, cracked and shifted, with grit; in 1697 a paved strip has a laid kerb instead
+//   the water     a puddle is a dark wet rim in the floor's own material and a surface with the sky's colour (its moving glint is the ground sticker 'puddle')
+// Static geometry with baked light like the rest of the kit. Only with stage.wear ('now' | 'past'): a stage without it builds exactly as before.
+// HEIGHTS: nothing of this is higher than 1.35 over the walking floor. Ground stickers and shadows (0.6 .. 0.9 up, pulled 3 .. 4 towards the camera) stay on top of it.
+import { hash, vnoise, sm } from './geo.js';
+import { KMATS } from './mats.js';
+import { STONES } from './stones.js';
+import { WEAR } from './wear.js';
+
+/** which floor lies over which where they meet: stones end, earth covers */
+export const HARD = { flags: 5, slabs: 4.6, moss: 4.5, trimstone: 5, cobble: 4, cobble2: 4, planks: 3.4, cellar: 3, cobworn: 2, soil: 1, dirt: 1 };
+const UP = [0, 1, 0];
+const area2 = (P) => { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return a; };
+/** keep the part of a polygon [[x, z]] inside a rectangle */
+function clipRect(P, R) {
+  for (const [ax, lim, sg] of [[0, R.x0, 1], [0, R.x1, -1], [1, R.z0, 1], [1, R.z1, -1]]) {
+    const o = []; let any = false; for (const p of P) if ((p[ax] - lim) * sg < 0) { any = true; break; }
+    if (!any) continue;
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], da = (a[ax] - lim) * sg, db = (b[ax] - lim) * sg; if (da >= 0) o.push(a); if ((da < 0) !== (db < 0)) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } }
+    P = o; if (P.length < 3) return null;
+  }
+  return P;
+}
+/**
+ * signed distance inside a strip (positive = in), with a ragged edge. A side that lies on the floor's own edge is open (no border there).
+ * q = { x0, x1, z0, z1, rag }, R = the floor's rectangle
+ */
+function fieldOf(q, R, round) {
+  const L = q.x0 > R.x0 + 1, Ri = q.x1 < R.x1 - 1, F = q.z0 > R.z0 + 1, B = q.z1 < R.z1 - 1, r = round;
+  return (x, z) => {
+    const dx = Math.min(L ? x - q.x0 : 1e4, Ri ? q.x1 - x : 1e4), dz = Math.min(F ? z - q.z0 : 1e4, B ? q.z1 - z : 1e4);
+    let d = Math.min(dx, dz); if (r && dx < r && dz < r) d = Math.min(d, r - Math.hypot(r - dx, r - dz));
+    return q.rag ? d + q.rag * ((vnoise(x / 74 + 3.3, z / 74 + 9.1) - 0.5) * 1.15 + (vnoise(x / 21 + 1.7, z / 21 + 5.9) - 0.5) * 0.5) : d;
+  };
+}
+/** a stone of the texture lies at tile (i, j): its corners in the world. Texture u = x / T, v = -z / T (geo.js: the projection of every floor) */
+const place = (q, i, j, T) => { const o = []; for (let k = 0; k < q.length; k += 2) o.push([(q[k] + i) * T, -(q[k + 1] + j) * T]); return o; };
+
+/** a flat ring of water dark round a polygon / the foot of a stone: from the edge (y1) down and out to the ground */
+function foot(G, mat, P, c, y0, y1, out, o) {
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length]; let nx = b[1] - a[1], nz = a[0] - b[0]; const l = Math.hypot(nx, nz); if (l < 1.5) continue; nx /= l; nz /= l;
+    if (nx * ((a[0] + b[0]) / 2 - c[0]) + nz * ((a[1] + b[1]) / 2 - c[1]) < 0) { nx = -nx; nz = -nz; }
+    if (nz > 0.3) continue;                                                    // the far side: the camera never sees it
+    const A = [a[0], y1, a[1]], B = [b[0], y1, b[1]], C = [b[0] + nx * out, y0, b[1] + nz * out], D = [a[0] + nx * out, y0, a[1] + nz * out];
+    G.quad4(mat, A, B, C, D, [nx * 0.3, 0.9, nz * 0.3], { ...o, keep: true, ua: [1, 0, 0], va: [0, 0, 1], mul: [[0.3, 0.3, 0.32], [0.3, 0.3, 0.32], [0.86, 0.86, 0.86], [0.86, 0.86, 0.86]] });
+  }
+}
+/** the top of a stone: a fan, lighter at its near edge when it stands up */
+function lid(G, mat, P, y, o, from = null) {
+  const M = G._m(mat), T = M.tile, uv = (p) => [p[0] / T, -p[1] / T], S = from ?? P, bu = Math.floor(S[0][0] / T), bv = Math.floor(-S[0][1] / T), U = S.map((p) => { const t = uv(p); return [t[0] - bu, t[1] - bv]; });
+  for (let i = 1; i + 1 < P.length; i++) G.tri(mat, [P[0][0], y, P[0][1]], [P[i][0], y, P[i][1]], [P[i + 1][0], y, P[i + 1][1]], UP, { ...o, uv: [U[0], U[i], U[i + 1]] });
+}
+
+/**
+ * Whole stones of `mat` along the line g(x, z) = 0 (g > 0: the paved side). R = where they may lie, soft = the earth they lie on.
+ * o = { y, shade, seed, stray (0..1: how many lie outside), depth (how far inside the line they start: the painted floor takes over there), skip(x, z) }
+ */
+export function edgeStones(G, mat, soft, g, R, o) {
+  const M = G._m(mat), Q = STONES[M.tex]; if (!Q || M.reg) return 0;
+  const T = M.tile, now = WEAR.age === 'now', i0 = Math.floor(R.x0 / T) - 1, i1 = Math.floor(R.x1 / T) + 1, j0 = Math.floor(-R.z1 / T) - 1, j1 = Math.floor(-R.z0 / T) + 1, big = M.tex === 'k_flag' || M.tex === 'flag', so = { vary: 0.22, shade: o.shade };
+  let n = 0;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let k = 0; k < Q.length; k++) {
+    const W0 = place(Q[k], i, j, T); let cx = 0, cz = 0; for (const p of W0) { cx += p[0]; cz += p[1]; } cx /= W0.length; cz /= W0.length;
+    if (cx < R.x0 || cx > R.x1 || cz < R.z0 || cz > R.z1) continue;
+    const rad = Math.sqrt(Math.abs(area2(W0)) / 2 / 3.1416), v = g(cx, cz), h = hash(cx * 0.31 + k, cz * 0.17);
+    if (v > o.depth + rad || v < -rad * (big ? 1.0 : 2.6)) continue;           // the painted floor has it / too far out
+    if (v < -rad * 0.15 && h > o.stray * (1 + v / (rad * (big ? 1.3 : 2.8)))) continue;
+    if (o.skip && o.skip(cx, cz)) continue;
+    let P = clipRect(W0, R); if (!P) continue;
+    const lift = big ? 0.55 + 0.75 * hash(cz, k + cx) : 0.45 + 0.5 * h, y = o.y + lift, kk = { ...so, k: 0.97 + 0.12 * hash(k + cx, cz) };
+    if (now && big && v < rad * 0.5 && h < 0.42 && P.length > 5) {             // tonight: cracked through, its outer half slipped away
+      const m = 1 + ((h * 97) | 0) % 2, a = P.slice(m, m + (P.length >> 1) + 1), b = [...P.slice(m + (P.length >> 1)), ...P.slice(0, m + 1)];
+      for (const [H, s] of [[a, 1], [b, -1]]) { const c = [0, 0]; for (const p of H) { c[0] += p[0] / H.length; c[1] += p[1] / H.length; } const dx = (c[0] - cx) * 0.07, dz = (c[1] - cz) * 0.07, t = (h - 0.2) * 0.16 * s, D = H.map((p) => [c[0] + (p[0] - c[0]) * 0.97 - (p[1] - c[1]) * t + dx, c[1] + (p[1] - c[1]) * 0.97 + (p[0] - c[0]) * t + dz]); lid(G, mat, D, y - (s < 0 ? 0.3 : 0), kk, H); foot(G, soft, D, [c[0] + dx, c[1] + dz], o.y + 0.1, y - (s < 0 ? 0.3 : 0), 2.6, so); }
+    } else { lid(G, mat, P, y, kk); if (big || h < 0.6) foot(G, soft, P, [cx, cz], o.y + 0.1, y, big ? 2.6 : 1.7, so); }
+    n++;
+  }
+  return n;
+}
+/** grit: broken bits of the paving beside its edge (small low wedges); count per 100 px of line */
+function grit(G, mat, g, R, o, per) {
+  const st = 26; let n = 0;
+  for (let x = R.x0 + 8; x < R.x1 - 8; x += st) for (let z = R.z0 + 8; z < R.z1 - 8; z += st) {
+    const h = hash(x * 1.3, z * 0.7); if (h > per) continue; const px = x + (hash(z, x) - 0.5) * st, pz = z + (hash(x + 5, z) - 0.5) * st, v = g(px, pz);
+    if (v > 6 || v < -52 || (o.skip && o.skip(px, pz))) continue;
+    const r = 2.2 + 4.2 * hash(px, pz) * (1 + v / 70), a = h * 40, P = [0, 1, 2, 3].map((i) => { const b = a + i * 1.5708 + (hash(i, px) - 0.5) * 0.7, q = r * (0.75 + 0.5 * hash(pz, i)); return [px + Math.cos(b) * q, pz + Math.sin(b) * q * 0.85]; });
+    lid(G, mat, P, o.y + 1.1, { vary: 0.2, shade: o.shade, k: 1.02 }); foot(G, mat, P, [px, pz], o.y + 0.05, o.y + 1.1, 1.2, { vary: 0, shade: o.shade, k: 0.8 }); n++;
+  }
+  return n;
+}
+/** earth creeping over the stones: ragged tongues of the soft floor laid over the line, their rim in shadow colour */
+function creep(G, soft, g, R, o, per) {
+  const st = 58;
+  for (let x = R.x0 + 14; x < R.x1 - 14; x += st) for (let z = R.z0 + 14; z < R.z1 - 14; z += st) {
+    if (hash(x * 0.9 + 3, z * 1.1) > per) continue; const px = x + (hash(z + 1, x) - 0.5) * st, pz = z + (hash(x, z + 9) - 0.5) * st, v = g(px, pz);
+    if (v < 2 || v > 34 || (o.skip && o.skip(px, pz))) continue;
+    const n = 9, w = 16 + 20 * hash(px, pz + 3), rim = []; for (let i = 0; i <= n; i++) { const a = (i % n) / n * 6.2832, r = w * (0.55 + 0.6 * hash(px + (i % n) * 3.7, pz)); rim.push([Math.min(R.x1, Math.max(R.x0, px + Math.cos(a) * r)), Math.min(R.z1, Math.max(R.z0, pz + Math.sin(a) * r * 0.72))]); }
+    for (let i = 0; i < n; i++) G.tri(soft, [px, o.y + 1.34, pz], [rim[i][0], o.y + 1.2, rim[i][1]], [rim[i + 1][0], o.y + 1.2, rim[i + 1][1]], UP, { vary: 0.2, shade: o.shade, mul: [[1.06, 1.06, 1.02], [0.72, 0.74, 0.7], [0.72, 0.74, 0.7]] });
+  }
+}
+/** the laid kerb of a kept pavement (1697): long dressed stones along every side of the strip that has a border */
+function kerbOf(G, q, R, o) {
+  const w = 9, S = [];
+  if (q.z0 > R.z0 + 1) S.push([q.x0, q.z0 - w / 2, 1, 0, q.x1 - q.x0]); if (q.z1 < R.z1 - 1) S.push([q.x0, q.z1 + w / 2, 1, 0, q.x1 - q.x0]);
+  if (q.x0 > R.x0 + 1) S.push([q.x0 - w / 2, q.z0, 0, 1, q.z1 - q.z0]); if (q.x1 < R.x1 - 1) S.push([q.x1 + w / 2, q.z0, 0, 1, q.z1 - q.z0]);
+  for (const [sx, sz, ux, uz, len] of S) for (let u = 0, i = 0; u < len - 4; i++) {
+    let L = 40 + 26 * hash(sx + i * 3.1, sz + u); if (len - u - L < 26) L = len - u; const a = u + 0.8, b = u + L - 0.8, j = (hash(i, sx + sz) - 0.5) * 1.6, hw = w / 2 - 0.4; u += L;
+    const P = ux ? [[sx + a, sz - hw + j], [sx + b, sz - hw + j], [sx + b, sz + hw + j], [sx + a, sz + hw + j]] : [[sx - hw + j, sz + a], [sx + hw + j, sz + a], [sx + hw + j, sz + b], [sx - hw + j, sz + b]], c = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2];
+    if (o.skip && o.skip(c[0], c[1])) continue;
+    const y = o.y + 1.1 + 0.2 * hash(c[0], c[1]); lid(G, 'trimstone', P, y, { vary: 0.12, shade: o.shade, k: 0.94 + 0.14 * hash(i, sz) }); foot(G, 'stone', P, c, o.y + 0.1, y, 1.5, { vary: 0.1, shade: o.shade });
+  }
+}
+
+/**
+ * The top of a floor with strips. st = [{ x0, x1, z0, z1 (world), mat, rag, edge }], R = the floor's rectangle, C = light grid, ao = shade function.
+ * edge: undefined = by the night ('now' broken, 'past' a kerb round paving) · 'none' = the irregular line only · 'broken' · 'kerb'
+ */
+export function groundTop(G, R, y, mat, st, C, ao, W) {
+  const now = WEAR.age === 'now', tall = W.boxes.filter((b) => !b.inv && b.y1 > y + 20 && b.y0 < y + 10 && b.x1 > R.x0 && b.x0 < R.x1 && b.z1 > R.z0 && b.z0 < R.z1);
+  const skip = (x, z) => { for (const b of tall) if (x > b.x0 - 2 && x < b.x1 + 2 && z > b.z0 - 2 && z < b.z1 + 2) return true; return false; };
+  const D = st.map((q) => {
+    const hs = HARD[q.mat] ?? 2, hb = HARD[mat] ?? 2, thin = Math.min(q.x1 - q.x0, q.z1 - q.z0) < 40, out = hs >= hb, hard = out ? q.mat : mat, soft = out ? mat : q.mat, big = (HARD[hard] ?? 2) >= 4.4;
+    const stones = !thin && Math.max(hs, hb) >= 4 && hs !== hb && !!STONES[KMATS[hard].tex], edge = q.edge ?? (!stones ? 'none' : !now && out && big ? 'kerb' : 'broken');
+    const f = fieldOf({ ...q, rag: thin ? 0 : edge === 'kerb' ? 0 : now ? Math.max(q.rag, 14) : Math.min(q.rag, 22) }, R, thin || edge === 'kerb' ? 0 : 46), inset = edge === 'broken' ? (big ? 20 : 5) * (out ? 1 : -1) : 0;
+    return { q, f, fill: (x, z) => f(x, z) - inset, hard, soft, out, big, edge, inset: Math.abs(inset) };
+  });
+  const O = { shade: ao, vary: 0.22 };
+  const put = (m, P) => { if (Math.abs(area2(P)) < 0.4) return; const A = P[0], o = { ...O, ua: [1, 0, 0], va: [0, 0, 1] }; if (P.length === 4) G.quad4(m, [A[0], y, A[1]], [P[1][0], y, P[1][1]], [P[2][0], y, P[2][1]], [P[3][0], y, P[3][1]], UP, o); else for (let i = 1; i + 1 < P.length; i++) G.tri(m, [A[0], y, A[1]], [P[i][0], y, P[i][1]], [P[i + 1][0], y, P[i + 1][1]], UP, o); };
+  const cut = (P, k) => {   // P convex; strips from k on
+    if (k === D.length) { put(mat, P); return; }
+    const f = P.map((p) => D[k].fill(p[0], p[1])); let pos = 0, ch = 0; for (let i = 0; i < f.length; i++) { if (f[i] > 0) pos++; if ((f[i] > 0) !== (f[(i + 1) % f.length] > 0)) ch++; }
+    if (pos === f.length) { put(D[k].q.mat, P); return; } if (!pos) { cut(P, k + 1); return; }
+    if (ch > 2) { for (let i = 1; i + 1 < P.length; i++) cut([P[0], P[i], P[i + 1]], k); return; }
+    const A = [], B = [];
+    for (let i = 0; i < P.length; i++) { const i1 = (i + 1) % P.length, a = P[i], b = P[i1]; (f[i] > 0 ? A : B).push(a); if ((f[i] > 0) !== (f[i1] > 0)) { const s = a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]), p = s ? a : b, q = s ? b : a, fp = s ? f[i] : f[i1], fq = s ? f[i1] : f[i], t = fp / (fp - fq), m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; A.push(m); B.push(m); } }
+    put(D[k].q.mat, A); cut(B, k + 1);
+  };
+  const nx = Math.max(1, Math.round((R.x1 - R.x0) / C)), nz = Math.max(1, Math.round((R.z1 - R.z0) / C)), sx = (R.x1 - R.x0) / nx, sz = (R.z1 - R.z0) / nz;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const x = R.x0 + i * sx, z = R.z0 + j * sz, near = D.some((d) => { const v = Math.min(Math.abs(d.fill(x, z)), Math.abs(d.fill(x + sx, z)), Math.abs(d.fill(x, z + sz)), Math.abs(d.fill(x + sx, z + sz))), s = d.fill(x, z) > 0; return v < C * 0.8 || (d.fill(x + sx, z) > 0) !== s || (d.fill(x, z + sz) > 0) !== s || (d.fill(x + sx, z + sz) > 0) !== s; }), m = near && C > 34 ? 2 : 1;
+    for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) { const u = x + sx * a / m, v = z + sz * b / m, u1 = x + sx * (a + 1) / m, v1 = z + sz * (b + 1) / m; cut([[u, v], [u1, v], [u1, v1], [u, v1]], 0); }
+  }
+  D.forEach((d, k) => {
+    if (d.edge === 'none') return;
+    const q = d.q, m = 60, box = { x0: Math.max(R.x0, q.x0 - m), x1: Math.min(R.x1, q.x1 + m), z0: Math.max(R.z0, q.z0 - m), z1: Math.min(R.z1, q.z1 + m) };
+    // a stone may not lie on a strip that comes before this one or is harder than its own
+    const sk = (x, z) => skip(x, z) || D.some((e, i) => i !== k && e.f(x, z) > 4 && (i < k || (HARD[e.q.mat] ?? 2) >= (HARD[d.hard] ?? 2))), o = { y, shade: ao, skip: sk, stray: now ? 0.62 : 0.3, depth: d.inset };
+    if (d.edge === 'kerb') { kerbOf(G, q, R, o); return; }
+    const g = d.out ? d.f : (x, z) => -d.f(x, z);
+    edgeStones(G, d.hard, d.soft, g, box, o);
+    if (now) { grit(G, d.big ? d.hard : 'stone', g, box, o, d.big ? 0.3 : 0.14); if (d.big) creep(G, d.soft, g, box, o, 0.5); }
+  });
+}
+/** stones of a floor lying over the seam to the floor beside it (kit.spill = 'L' | 'R' | 'F' | 'K' sides; soft = the neighbour's floor) */
+export function spill(G, R, y, mat, sides, soft, ao, W) {
+  for (const s of sides) {
+    const m = 58, B = s === 'L' ? { ...R, x0: R.x0 - m, x1: R.x0 + 30 } : s === 'R' ? { ...R, x0: R.x1 - 30, x1: R.x1 + m } : s === 'F' ? { ...R, z0: R.z0 - m, z1: R.z0 + 30 } : { ...R, z0: R.z1 - 30, z1: R.z1 + m };
+    const d = s === 'L' ? (x) => x - R.x0 : s === 'R' ? (x) => R.x1 - x : s === 'F' ? (x, z) => z - R.z0 : (x, z) => R.z1 - z, g = (x, z) => d(x, z) + 30 * (vnoise(x / 60 + 2, z / 60 + 7) - 0.25), tall = W.boxes.filter((b) => !b.inv && b.y1 > y + 20 && b.y0 < y + 10), o = { y, shade: ao, stray: 0.6, depth: 0, skip: (x, z) => tall.some((b) => x > b.x0 - 2 && x < b.x1 + 2 && z > b.z0 - 2 && z < b.z1 + 2) };
+    edgeStones(G, mat, soft, g, B, { ...o, depth: 0 }); if (WEAR.age === 'now') grit(G, 'stone', g, B, o, 0.16);
+  }
+}
+/** the floor material and the floor part at a point (first strip that holds it) of the topmost floor or pavement of a stage */
+export function matAt(S, x, z, y = 0) {
+  let best = null, by = -1e9;
+  for (const P of S.parts) { if (P.t !== 'floor' || x < P.x || x > P.x + P.w || z < P.z || z > P.z + P.d) continue; const fy = P.y ?? 0; if (Math.abs(fy - y) < 3 && fy >= by) { best = P; by = fy; } }
+  if (!best) return null; const K = best.kit ?? {}, base = K.mat ?? { cobble: 'cobble', dirt: 'dirt', stone: 'flags' }[best.mat ?? 'cobble'] ?? 'cobble';
+  for (const s of K.strips ?? []) if (x > best.x + (s.x0 ?? 0) && x < best.x + (s.x1 ?? best.w) && z > best.z + (s.z0 ?? 0) && z < best.z + (s.z1 ?? best.d)) return { mat: s.mat, part: best };
+  return { mat: base, part: best };
+}
+/** water lying on a floor: d = { x, z, rx, rz, y }, mat = the floor's material there, sky = [far, near] colours of the surface */
+export function puddle(G, d, mat, sky, ao) {
+  const y = d.y ?? 0, n = 18, sd = d.x * 0.7 + d.z, R = []; for (let i = 0; i < n; i++) { const a = i / n * 6.2832; R.push([Math.cos(a), Math.sin(a), 0.62 + 0.5 * vnoise(Math.cos(a) * 1.5 + sd, Math.sin(a) * 1.5 + 4.2) + 0.12 * (hash(i, sd) - 0.5)]); }
+  const at = (i, k) => { const q = R[i % n]; return [d.x + q[0] * q[2] * d.rx * k, d.z + q[1] * q[2] * d.rz * k]; }, o = { vary: 0.22, shade: ao, ua: [1, 0, 0], va: [0, 0, 1] }, W1 = [0.36, 0.37, 0.4];
+  for (let i = 0; i < n; i++) {
+    const a = at(i, 1.34), b = at(i + 1, 1.34), c = at(i + 1, 0.98), e = at(i, 0.98);
+    G.quad4(mat, [a[0], y + 0.3, a[1]], [b[0], y + 0.3, b[1]], [c[0], y + 0.3, c[1]], [e[0], y + 0.3, e[1]], UP, { ...o, mul: [[1, 1, 1], [1, 1, 1], W1, W1] });
+    const col = (p) => { const t = sm(-0.9, 0.9, (p[2] - d.z) / d.rz), r = Math.hypot((p[0] - d.x) / d.rx, (p[2] - d.z) / d.rz), k = r > 0.55 ? 0.8 : 1; return [0, 1, 2].map((q) => (sky[1][q] + (sky[0][q] - sky[1][q]) * t) * k); };
+    const m0 = at(i, 0.5), m1 = at(i + 1, 0.5); G.quad4('white', [e[0], y + 0.42, e[1]], [c[0], y + 0.42, c[1]], [m1[0], y + 0.42, m1[1]], [m0[0], y + 0.42, m0[1]], UP, { emis: col, fog: 1 }); G.tri('white', [m0[0], y + 0.42, m0[1]], [m1[0], y + 0.42, m1[1]], [d.x, y + 0.42, d.z], UP, { emis: col, fog: 1 });
+  }
+}
+/** the two colours of still water under this sky: far (what lies low over the horizon) and near (what stands overhead, darker) */
+export function waterSky(S) {
+  const f = S.fog?.color ?? [0.08, 0.09, 0.12], m = S.light?.moon ?? [0.4, 0.45, 0.6];
+  return [[0, 1, 2].map((i) => f[i] * 1.2 + m[i] * 0.3), [0, 1, 2].map((i) => f[i] * 0.45 + m[i] * 0.06)];
+}

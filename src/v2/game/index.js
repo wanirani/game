@@ -24,6 +24,7 @@ import { RB, Q } from '../fx/engine.js';
 import { feel, FLAG } from '../feel/index.js';
 import { bindFxSound } from '../feel/fxbridge.js';
 import { GLR, SpriteBatch } from './glr.js';
+import { Shadows } from './shadows.js';   // LIGHT
 import { CharRenderer } from './charr.js';
 import { Cast } from './cast.js';
 import { loadArea, hasArea, flagsThatOpen, roomOf, kitTexPath, DEFAULT_AREA, TEST_AREA, worldInfo, freeSpot } from './area.js';
@@ -138,6 +139,7 @@ export default class V2Game extends Scene {
     try { const hd = this.hud; if (hd) (hd.release ?? hd.dispose)?.call(hd); } catch { /* ui lane */ }
     if (this.fx) { try { this.fx.dispose(); } catch { /* lost context */ } this.fx = null; }
     if (this.wr) { try { this.wr.destroy(); } catch { /* lost context */ } this.wr = null; } this.whip = null; this.whipLink = null; this.whipPullE = null;
+    if (this.shd) this.shd.destroy(); this.shd = undefined;
     if (this.cr) { this.cr.destroy(); this.cr = null; }
     if (this.glr) { this.glr.destroy(); this.glr = null; }
     for (const c of this._canvases ?? []) { c.width = 1; c.height = 1; }
@@ -476,6 +478,7 @@ export default class V2Game extends Scene {
     const missing = [...new Set(W.spawns.map((s) => s.kind))].filter((k) => !KINDS[k]);
     if (missing.length) console.warn('[v2g] spawn kinds without a KINDS entry are not drawn:', missing.join(', '));
     if (!this.cr) { this.cr = new CharRenderer(glr.gl, { maxJoints: 32 }); this.cast = new Cast(this.cr); this._restored = glr.restored; }
+    if (this.shd === undefined) { try { this.shd = new Shadows(glr, this.cr, this.perf.tier === 'low'); } catch (e) { this.shd = null; console.warn('[v2g] shadows are off:', String(e?.message ?? e)); } }   // LIGHT: the shadows of bodies and tall things
     // models: the hero, the enemy kinds this area spawns, the people who live here. What the new area does not use is freed first
     // (GPU memory stays bounded by one area). People get half-size textures: they stand in the background of a fight.
     const eModels = [...new Set(kinds.map((k) => KINDS[k].model))], sword = !glr.webgl2, weapons = [...(sword ? ['blade'] : []), ...new Set(kinds.map((k) => KINDS[k].weapon).filter(Boolean))];   // WebGL1 has no whip renderer: the box sword stays there
@@ -508,6 +511,7 @@ export default class V2Game extends Scene {
     this.sim = new Sim(W, this.brk.hook(this._hooks()));
     this._enterAt(spawn, keep);
     await this.cx.breath(8); if (!this.glr) return;
+    if (this.shd) { for (const _ of this.shd.build(W, area.stage.parts, area.stage)) { await this.cx.breath(8); if (!this.glr) return; } }   // LIGHT: what takes a shadow here, the lamps, the things' own shadows
     this.brk.enter(area, this._quiet);   // BREAK: what was broken in this visit stays broken; the whole ones are baked into one buffer
     this.people.build(this, area, groundAt); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
     { const B = W.boxes; let n = 0; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.solid && !b.walk && !b.gate && !b.actor && b.brk === undefined) n++; }   // what can hide the hero: walls and props (not floors, not the scene's own gate / person boxes)
@@ -1233,7 +1237,7 @@ export default class V2Game extends Scene {
     }
     if (this.mode === 'layer') this._show(g.top === this);
     const glr = this.glr;
-    if (this._restored !== glr.restored) { this._restored = glr.restored; this.cx.lost(); this.cr.restore(); try { this.fx?.dispose(); } catch { /* dead objects */ } this._makeFx(); try { this.wr?.restore(); } catch { /* still lost */ } this._warm(); }   // context came back
+    if (this._restored !== glr.restored) { this._restored = glr.restored; this.cx.lost(); this.cr.restore(); try { this.shd?.restore(); } catch { /* still lost */ } try { this.fx?.dispose(); } catch { /* dead objects */ } this._makeFx(); try { this.wr?.restore(); } catch { /* still lost */ } this._warm(); }   // context came back
     if (this._lastDraw > 0 && !this.hud.modal && this.res.frame(t0 - this._lastDraw)) L.force = true;   // render size governor (res.js): measured on real frame intervals
     this._lastDraw = t0;
     this._place();
@@ -1257,6 +1261,7 @@ export default class V2Game extends Scene {
     // dynamic quads: sky, ground decals, lamp glows
     b.reset();
     this._sky(b); const nSky = b.n;
+    if (this.shd) { const now = performance.now(); this.shd.frame(this, a, Math.min(0.1, (now - (this._shT ?? now)) / 1000)); this._shT = now; }   // LIGHT: the bodies' shadows are drawn into their atlas before the picture is begun
     this._decals(b, a); const nDecal = b.n - nSky;
     this._glows(b); this.brk.glows(b, a); const nGlow = b.n - nSky - nDecal;
     const cxT = this.cx.on ? this.cx.target(w, hgt) : null;   // CROSSING: while the ring runs over the old night / the new night opens, the frame goes into a copy (colour + depth) first
@@ -1271,6 +1276,7 @@ export default class V2Game extends Scene {
     this.brk.draw(glr, a);   // BREAK: the whole breakables (one draw), their pieces and the pickups (one draw, one more while pieces fade)
     gl.bindBuffer(gl.ARRAY_BUFFER, glr.dyn.buf); glr._attribs();
     glr.drawDyn(this.sprTex, nSky, nDecal, true);
+    if (this.shd) { this.shd.draw(vp, W.fog, this.A); glr.stats.draws += this.shd.draws; glr.stats.tris += this.shd.tris; }   // LIGHT: one draw lays every shadow
     // characters
     cr.begin(this.env, fx ? fx.tex.noise : null, fx ? fx.lights.pos : null, fx ? fx.lights.col : null);
     this._chars(a, vp);
@@ -1349,7 +1355,7 @@ export default class V2Game extends Scene {
         if (thin !== (pass === 1)) continue;
         const k = e._px === undefined || Math.abs(e.x - e._px) > 250 ? 1 : a;
         const x = e._px === undefined ? e.x : e._px + (e.x - e._px) * k, y = e._py === undefined ? e.y : e._py + (e.y - e._py) * k, z = e._pz === undefined ? e.z : e._pz + (e.z - e._pz) * k;
-        ac.vis = this._seen(m, x, y, z, ac.height);
+        ac.vis = this._seen(m, x, y, z, ac.height); ac.floatY = KINDS[ac.kind]?.float ?? 0;
         if (!ac.vis) { culled++; continue; }
         const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * 0.85; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed;
         o.alpha = thin ? clamp(e.alpha, 0.12, 1) : 1;   // ghosts fade in and out by the rules
@@ -1395,12 +1401,12 @@ export default class V2Game extends Scene {
     for (let i = 0; i < SH.length; i++) { const s = SH[i]; if (Math.abs(s.x - tx) > 1500 || s.z - tz < -700 || s.z - tz > 2600) continue; b.quad(this._flat(s.x, s.y + 0.9, s.z, s.rx, s.rz), bl.u0, bl.v0, bl.u1, bl.v1, 0, 0, 0, s.a, 1, 0, 4, 1); }
     const h = sim.hero, hx = h._px + (h.x - h._px) * a, hz = h._pz + (h.z - h._pz) * a;
     { const gy = h._gy ?? groundAt(W, hx, hz, h.y + 20), r = 150; if (Number.isFinite(gy)) b.quad(this._flat(hx, gy + 0.5, hz, r, r * 0.7), g.u0, g.v0, g.u1, g.v1, 0.55, 0.62, 0.9, 0.16, 0, 0, 4, 1); }   // faint light under the hero: reads position and depth on dark ground
-    this._shadow(b, hx, hz, h.y, 30, 0.95, h._gy);
+    { const k = this.heroA.shK ?? 0; this._shadow(b, hx, hz, h.y, 30 - 7 * k, 0.95 - 0.35 * k, h._gy); }   // LIGHT: the contact spot: smaller and lighter where the body has its own shadow
     const L = this.actors;
     for (let i = 0; i < L.length; i++) {
       const ac = L[i], e = ac.e; if (!ac.vis) continue;
       const ex = e._px === undefined ? e.x : e._px + (e.x - e._px) * a, ez = e._pz === undefined ? e.z : e._pz + (e.z - e._pz) * a;
-      this._shadow(b, ex, ez, e.y - (e.hover ?? 0), 26, 0.9 * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1) * (e.alpha ?? 1), e._gy);
+      this._shadow(b, ex, ez, e.y - (e.hover ?? 0), 26 - 6 * (ac.shK ?? 0), (0.9 - 0.35 * (ac.shK ?? 0)) * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1) * (e.alpha ?? 1), e._gy);
       // where the attack will land. Newer rules give e.tele (0..1) and the attack's reach; the prototype rules give a wind-up time
       let k = 0, reach = 46, rad = 0, wide = 30;
       const A = e.atk;
@@ -1413,7 +1419,7 @@ export default class V2Game extends Scene {
       }
     }
     const PP = this.people.list;
-    for (let i = 0; i < PP.length; i++) { const p = PP[i]; if (p.on && p.vis) this._shadow(b, p.x, p.z, p.y, 26, 0.9, p.y); }
+    for (let i = 0; i < PP.length; i++) { const p = PP[i]; if (p.on && p.vis) this._shadow(b, p.x, p.z, p.y, 26 - 6 * (p.a3.shK ?? 0), 0.9 - 0.35 * (p.a3.shK ?? 0), p.y); }
     const SS = sim.shots;
     for (let i = 0; i < SS.length; i++) { const s = SS[i]; if (!s.dead) this._shadow(b, s._px === undefined ? s.x : s._px + (s.x - s._px) * a, s._pz === undefined ? s.z : s._pz + (s.z - s._pz) * a, s.y, 15, 0.7); }
     this.brk.shadows(b, a);   // BREAK: contact shadows of the whole things and of what lies waiting to be picked up

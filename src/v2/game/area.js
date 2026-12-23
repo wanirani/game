@@ -82,7 +82,7 @@ export async function loadArea(id = DEFAULT_AREA, flags = null, breath = null) {
   const flatProps = W.sprites.filter((s) => s.kind === 'prop').map((s) => ({ img: s.img, x: s.x, z: s.z }));
   const arr = (v) => (Array.isArray(v) ? v : []);
   return {
-    id: got, name: def?.name ?? stage.name ?? W.name ?? '', era: def?.era === 'past' ? 'past' : 'now', twin: def?.twin ?? null, W, def, fromWorld: !!def, test: got === TEST_AREA,
+    id: got, name: def?.name ?? stage.name ?? W.name ?? '', era: def?.era === 'past' ? 'past' : 'now', twin: def?.twin ?? null, W, def, stage, fromWorld: !!def, test: got === TEST_AREA,
     rooms: def?.rooms ?? null, room: typeof def?.room === 'string' ? def.room : null, music: def?.music ?? null,
     spawns: def?.spawns ?? {}, exits: arr(def?.exits), triggers: arr(def?.triggers), interact: arr(def?.interact), actors: arr(def?.actors), anchors: arr(def?.anchors), flatProps,
   };

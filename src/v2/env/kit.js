@@ -5,6 +5,7 @@
 // 모든 조각은 "벽면 틀"(Frame: u 오른쪽 · y 위 · w 바깥) 위에서 짓기 때문에 벽이 어느 쪽을 보든 같은 코드다.
 import { Frame, sm, hash, vnoise } from './geo.js';
 import { WEAR, wallRelief, soot, damp, streak, patch, crackUp, skirt } from './wear.js';   // DETAIL: relief and wear (ENV_KIT 24) - only when the stage asks for it (stage.wear)
+import { groundTop, spill } from './ground.js';   // GROUND: where two floors meet (ENV_KIT 26) - only with stage.wear
 
 const CELL = 40;   // 빛을 굽는 격자 (B 는 64)
 
@@ -429,10 +430,12 @@ export function dressFloor(G, P, W) {
   // 벽·단상·기둥 밑동 가까이는 어둡게 (닿는 곳의 그늘)
   const tall = W.boxes.filter((b) => !b.inv && b.y1 > y + 24 && b.y0 < y + 12);
   const ao = (px, py, pz) => { let d = 99; for (const b of tall) { const dx = Math.max(b.x0 - px, px - b.x1, 0), dzz = Math.max(b.z0 - pz, pz - b.z1, 0), q = dx > dzz ? dx + dzz * 0.4 : dzz + dx * 0.4; if (q < d) d = q; } return 0.5 + 0.5 * sm(0, 46, d); };
-  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) {
+  if (WEAR.age && st.length) groundTop(G, { x0, x1, z0, z1 }, y, mat, st, C, ao, W);   // GROUND (ENV_KIT 26): an irregular line and whole stones where two floors meet
+  else for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) {
     const cx = (xs[i] + xs[i + 1]) / 2, cz = (zs[j] + zs[j + 1]) / 2, s = st.find((q) => inStrip(q, cx, cz));
     G.quad(s ? s.mat : mat, [xs[i], y, zs[j]], [xs[i + 1] - xs[i], 0, 0], [0, 0, zs[j + 1] - zs[j]], [0, 1, 0], { shade: ao, vary: 0.22 });
   }
+  if (WEAR.age && K.spill) spill(G, { x0, x1, z0, z1 }, y, mat, K.spill, K.spillOn ?? 'soil', ao, W);
   if (P.walk === false && !K.sides) return;
   const sd = { cell: 64, k: 0.55, vary: 0.1 }, t = P.thick ?? 220;
   const sk = WEAR.age ? K.skirt ?? (Math.abs(z0) < 1 && y === 0 && P.w >= 200) : false;   // DETAIL: the stage's front edge is a retaining wall with a foot (kit.skirt: true | 'plain' | false; by itself for ground floors at z 0)

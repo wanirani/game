@@ -75,6 +75,26 @@ const WHITE3 = [1, 1, 1], RIM0 = [0.55, 0.65, 0.9, 0.35], ZERO16 = new Float32Ar
 /** Reusable draw options (callers keep one and mutate it). */
 export const drawOpts = () => ({ tint: [1, 1, 1], flash: 0, alpha: 1, add: false, solid: 0, rim: [0.55, 0.65, 0.9, 0.35], dis: 0, seed: 0, cull: 1 });
 
+/**
+ * LIGHT: the index list a shadow is drawn with (game/shadows.js): the same vertices, but every vertex stands for all of its little cube (1/34 of the body)
+ * that hang on the same bone - about a sixth of the triangles, and a shadow that small shows no difference.
+ */
+function shadowIndex(prims) {
+  let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (const p of prims) { const f = new Float32Array(p.data); for (let o = 0; o < f.length; o += 10) for (let k = 0; k < 3; k++) { if (f[o + k] < lo[k]) lo[k] = f[o + k]; if (f[o + k] > hi[k]) hi[k] = f[o + k]; } }
+  const s = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 34 || 1;
+  for (const p of prims) {
+    const f = new Float32Array(p.data), u = new Uint8Array(p.data), n = f.length / 10, rep = new Uint32Array(n), M = new Map(), I = p.idx, out = []; if (p.count < 600) { p.sidx = I; p.scount = I.length; p.su32 = p.u32; continue; }
+    for (let i = 0; i < n; i++) {
+      const o = i * 10, b = i * STRIDE + 32; let j = 0; for (let k = 1; k < 4; k++) if (u[b + 4 + k] > u[b + 4 + j]) j = k;
+      const key = ((Math.floor((f[o] - lo[0]) / s) * 64 + Math.floor((f[o + 1] - lo[1]) / s)) * 64 + Math.floor((f[o + 2] - lo[2]) / s)) * 64 + u[b + j]; let r = M.get(key); if (r === undefined) { r = i; M.set(key, i); } rep[i] = r;
+    }
+    const seen = new Set();
+    for (let t = 0; t < I.length; t += 3) { const a = rep[I[t]], b = rep[I[t + 1]], c = rep[I[t + 2]]; if (a === b || b === c || a === c) continue; const x = Math.min(a, b, c), z = Math.max(a, b, c), q = (x * n + (a + b + c - x - z)) * n + z; if (seen.has(q)) continue; seen.add(q); out.push(a, b, c); }
+    p.sidx = n > 65535 ? new Uint32Array(out) : new Uint16Array(out); p.scount = out.length; p.su32 = n > 65535;
+  }
+}
+
 export class CharRenderer {
   constructor(gl, { maxJoints = 24 } = {}) {
     this.gl = gl; this.maxJ = maxJoints; this.models = []; this.stats = { draws: 0, tris: 0, texBytes: 0, bufBytes: 0 };
@@ -121,9 +141,10 @@ export class CharRenderer {
           for (let k = 0; k < 4; k++) { u[b + k] = Math.min(this.maxJ - 1, p.joints[i * 4 + k]); u[b + 4 + k] = Math.round((p.weights[i * 4 + k] / (s || 1)) * 255); }
         } else { u[b + 4] = 255; }
       }
-      m.prims.push({ data: ab, idx: p.idx, count: p.idx.length, image: p.image, color: [p.color[0], p.color[1], p.color[2]], vbo: null, ibo: null, u32: p.idx instanceof Uint32Array });
+      m.prims.push({ data: ab, idx: p.idx, count: p.idx.length, image: p.image, color: [p.color[0], p.color[1], p.color[2]], vbo: null, ibo: null, u32: p.idx instanceof Uint32Array, sidx: null, sbo: null, scount: 0, su32: false });
       m.tris += p.idx.length / 3;
     }
+    shadowIndex(m.prims);
     const cap = Math.min(opts.maxTex ?? 1024, this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE) || 2048);
     for (const bm of model.bitmaps ?? []) {
       if (!bm) { m.srcs.push(null); continue; }
@@ -142,7 +163,7 @@ export class CharRenderer {
   remove(m) {
     const gl = this.gl, i = this.models.indexOf(m); if (i < 0) return;
     this.models.splice(i, 1);
-    try { for (const p of m.prims) { if (p.vbo) gl.deleteBuffer(p.vbo); if (p.ibo) gl.deleteBuffer(p.ibo); p.vbo = p.ibo = null; } for (const t of m.tex) if (t) gl.deleteTexture(t); } catch { /* context already gone */ }
+    try { for (const p of m.prims) { if (p.vbo) gl.deleteBuffer(p.vbo); if (p.ibo) gl.deleteBuffer(p.ibo); if (p.sbo) gl.deleteBuffer(p.sbo); p.vbo = p.ibo = p.sbo = null; } for (const t of m.tex) if (t) gl.deleteTexture(t); } catch { /* context already gone */ }
     this.stats.bufBytes -= m.bufB ?? 0; this.stats.texBytes -= m.texB ?? 0; m.tex = [];
     for (const c of m.srcs) if (c && 'width' in c) { try { c.width = 1; c.height = 1; } catch { /* ImageBitmap */ } }
   }
@@ -151,7 +172,8 @@ export class CharRenderer {
     for (const p of m.prims) {
       p.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.vbo); gl.bufferData(gl.ARRAY_BUFFER, p.data, gl.STATIC_DRAW);
       p.ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.idx, gl.STATIC_DRAW);
-      this.stats.bufBytes += p.data.byteLength + p.idx.byteLength; m.bufB += p.data.byteLength + p.idx.byteLength;
+      p.sbo = p.scount && (!p.su32 || this.u32) ? gl.createBuffer() : null; if (p.sbo) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.sbo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.sidx, gl.STATIC_DRAW); }
+      { const b = p.data.byteLength + p.idx.byteLength + (p.sbo ? p.sidx.byteLength : 0); this.stats.bufBytes += b; m.bufB += b; }
     }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
     const pm = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL), fy = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
@@ -224,7 +246,7 @@ export class CharRenderer {
   destroy() {
     const gl = this.gl;
     try {
-      for (const m of this.models) { for (const p of m.prims) { if (p.vbo) gl.deleteBuffer(p.vbo); if (p.ibo) gl.deleteBuffer(p.ibo); } for (const t of m.tex) if (t) gl.deleteTexture(t); }
+      for (const m of this.models) { for (const p of m.prims) { if (p.vbo) gl.deleteBuffer(p.vbo); if (p.ibo) gl.deleteBuffer(p.ibo); if (p.sbo) gl.deleteBuffer(p.sbo); } for (const t of m.tex) if (t) gl.deleteTexture(t); }
       if (this.white) gl.deleteTexture(this.white);
       if (this.prog) gl.deleteProgram(this.prog);
     } catch { /* context already gone */ }

@@ -26,22 +26,19 @@ export const AREA_FOLDS = {
   "graveyard_now": {
     "field": {
       "wood": "timber",
-      "k_flag": "slabs",
       "k_slate": "stone"
     }
   },
   "graveyard_past": {
     "field": {
       "wood": "timber",
-      "k_flag": "slabs",
       "k_slate": "stone"
     }
   },
   "belltower_now": {
     "low": {
       "wood": "planks",
-      "dirt": "flags",
-      "flag": "flags"
+      "dirt": "slabs"
     },
     "high": {
       "wood": "planks",
@@ -50,9 +47,6 @@ export const AREA_FOLDS = {
     }
   },
   "ossuary_now": {
-    "c1": {
-      "k_flag": "slabs"
-    },
     "c2": {
       "wood": "timber",
       "dirt": "flags",
@@ -60,7 +54,6 @@ export const AREA_FOLDS = {
       "k_ashlar": "stone"
     },
     "c3": {
-      "flag": "flags",
       "k_ashlar": "stone"
     },
     "c4": {
@@ -68,16 +61,12 @@ export const AREA_FOLDS = {
     }
   },
   "ossuary_past": {
-    "c1": {
-      "k_flag": "slabs"
-    },
     "c2": {
       "wood": "timber",
       "flag": "flags",
       "k_ashlar": "stone"
     },
     "c3": {
-      "flag": "flags",
       "k_ashlar": "stone"
     },
     "c4": {

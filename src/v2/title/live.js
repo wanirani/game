@@ -8,15 +8,15 @@ import { loadArea } from '../game/area.js';
 import { feel } from '../feel/index.js';
 import { input } from '../../core/input.js';
 
-const D = Math.PI / 180;
 export const AREA = 'eshville_now';
 /** where he stands, and the two framings (tall = the unfolded screen, wide = a phone): eye, look-at, and how far the camera wanders */
-export const HERO = { x: 3972, z: 1064, face: [-0.1, 1] };
+export const HERO = { x: 3946, z: 1052, face: [0.1, 1] };
 export const VIEWS = {
-  tall: { eye: [4110, 52, 560], at: [4000, 268, 1500], drift: [26, 9, 34] },
-  wide: { eye: [4096, 58, 640], at: [3930, 210, 1500], drift: [30, 8, 34] },
-};
-export const SKY = { lift: 9 * D, turn: -9 * D, scale: 1 };       // the painted sky a little higher and turned: the red moon stands beside the tower, not behind it
+  tall: { eye: [3896, 56, 496], at: [4019, 270, 1496], drift: [16, 8, 22], lift: 0.33, turn: 0.12, scale: 0.86 },
+  wide: { eye: [3896, 56, 496], at: [3990, 222, 1496], drift: [16, 7, 22], lift: 0.292, turn: 0.13, scale: 0.8 },
+};   // lift, turn, scale: the painted sky stands a little higher and turned here - the red moon rises beside the tower, not behind it
+/** slow haze on the ground of the square (anchors.js 'mist'), in both nights */
+const HAZE = [[3780, 0, 1030, 1.1], [4080, 0, 1010, 1.2], [3700, 84, 1330, 1], [4120, 84, 1320, 1.1], [3930, 0, 860, 1]];
 const FIRST = 12, STAY = 22;                                     // seconds of tonight before the first bell, seconds in either night after that
 const BELL = [4200, 84, 1450];
 /** who is in the square that night (tonight he is alone) */
@@ -47,6 +47,7 @@ export default class TitleLive extends V2Game {
   /** nobody to fight, nothing that fires; tonight he is alone, that night there are people */
   _strip(a) {
     a.W.spawns = []; a.exits = []; a.triggers = []; a.interact = a.interact.filter((q) => q.kind === 'bell'); a.actors = a.era === 'past' ? CROWD.map((q) => ({ ...q })) : [];
+    if (Array.isArray(a.anchors)) for (let i = 0; i < HAZE.length; i++) { const h = HAZE[i]; a.anchors.push({ id: 't_mist' + i, kind: 'mist', x: h[0], y: h[1], z: h[2], size: h[3] }); }
     for (let i = a.W.boxes.length - 1; i >= 0; i--) if (a.W.boxes[i].actor) a.W.boxes.splice(i, 1);
     return a;
   }
@@ -83,7 +84,7 @@ export default class TitleLive extends V2Game {
     if (c.snap) { const q = this.camP; q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; c.snap = false; }
   }
   _sky(b) {
-    const S = this.W.sky, e = this.eye, R = 9000, hw = R * Math.tan(S.span / 2) * SKY.scale, yb = e[1] + R * Math.tan(S.bottom + SKY.lift), hh = hw * 2 * (940 * S.crop) / 2520 * (512 / 416), P = this.P12, o = R * Math.tan(SKY.turn), z = e[2] + R;
+    const S = this.W.sky, V = VIEWS[this.view], e = this.eye, R = 9000, hw = R * Math.tan(S.span / 2) * V.scale, yb = e[1] + R * Math.tan(S.bottom + V.lift), hh = hw * 2 * (940 * S.crop) / 2520 * (512 / 416), P = this.P12, o = R * Math.tan(V.turn), z = e[2] + R;
     for (let i = -1; i <= 1; i++) {
       const x0 = e[0] + (i * 2 - 1) * hw + o, x1 = x0 + 2 * hw;
       for (let j = 0; j < 2; j++) {   // the picture, and under its raised foot the last row (the fog) down to the ground

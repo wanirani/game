@@ -13,6 +13,7 @@ import { bakedDef, bakedProp } from './baked.js';
 import { BAKED_EXTRA, BAKED_ARGS, cemgateBoxes } from './props2.js';
 import './props5.js';                                     // DETAIL: wall hangings of the two nights (washing line, garland ...), the carpenter's screen, things of a kept place, better far land pieces (ENV_KIT 24)
 import { WEAR } from './wear.js';
+import { puddle, matAt, waterSky } from './ground.js';     // GROUND: water, floor edges (ENV_KIT 26)
 import './props6.js';                                     // THINGS: the stair stump and things with a footprint that people put down (ENV_KIT 25)
 import './props4.js';                                     // WORLD-LOOK: what lies beyond an area's edge (apron, ridge, treeline, farhouse, farwall, gravefield) + wall dressing (boards, crack, ivy, drape)
 import { GEN_ALIAS } from './props3.js';                  // WORLD-2: whip ring, road bell, bridges, crypt furniture stand-ins + names of generated second tries   // WORLD 구역의 소품을 PROPS 에 더한다 + 구운 소품에 덧붙이는 것
@@ -98,7 +99,10 @@ function compileEnv0(S, { cull = true, fold, flames = false } = {}) {
       case 'blocker': case 'light': case 'window': break;
       default: throw new Error('모르는 part: ' + P.t);
     }
-  } };
+  }
+    // GROUND: every 'puddle' sticker of a stage with wear lies on real water: a wet rim in the floor's own material and a surface with the sky's colour (the sticker itself is only the glint)
+    if (WEAR.age) { const sky = waterSky(S); for (const d of S.decals ?? []) if (d.k === 'puddle') { const m = matAt(S, d.x, d.z, d.y ?? 0); if (m) { G.chunk = chunkOf(S, m.part); puddle(G, d, m.mat, sky, null); } } }
+  };
   let folds = fold === false ? null : fold && typeof fold === 'object' ? fold : S.folds && typeof S.folds === 'object' ? S.folds : null;
   if (fold === 'auto' || (fold !== false && S.folds === 'auto')) { const G0 = new Geo(W, { cull }); G0.cnt = new Map(); G0.fx = { glows: [], pools: [], shadows: [] }; G0.flames = !!flames; emit(G0, [], {}); folds = foldPlan(G0.cnt); }
   G.fold = folds;
