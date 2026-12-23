@@ -47,7 +47,7 @@ export function dressBack({ push, now, past, F, add, deco, L, room, candleW, bea
     room('boss', [10680], 340, 1100, 900, 0.5, MOON); add('boss', L(BX, 250, AP - 60, 420, REDM, 1.1), L(BX, 150, 1240, 460, [1, 0.3, 0.24], 0.28)); red('boss', BX, 1386, { mat: 'chess', w: 150, d: 280, spread: 1.4, skew: -0.1, c: [0.42, 0.07, 0.06] });
     worn('boss', 10190, 980, 170, 4, 41, BZ, 200, [[10270, 10830], [10780, 11090]]); add('boss', deco('roseclimb', 10212, 0, BZ - 2, { w: 56, h: 280, dens: 8, roses: 0.4 }), deco('roseclimb', 11150, 0, BZ - 2, { w: 56, h: 250, dens: 8, roses: 0.4 })); decal('leaves', 11080, 1310, 70, 40); decal('leaves', 10260, 820, 70, 40);
   } else {
-    room('boss', [10680], 320, 1150, 900, 0.38, HONEY); for (const x of [10425, 10935]) candleW('boss', x, { z: BZ - 12, y0: 134 }); add('boss', L(BX, 200, AP - 60, 260, [0.7, 0.8, 1], 0.5), L(11090, 200, 1260, 380, HONEY, 0.7));
+    room('boss', [10680], 320, 1150, 900, 0.38, HONEY); for (const x of [10425, 10935]) candleW('boss', x, { z: BZ - 12, y0: 134 }); add('boss', deco('anchorbell', BX, 0, BZ + 56, { w: 104, h: 172, d: 30, state: 'rope' })   /* the bell Agnes and he ring in 1697 (VERIFY3: the niche stood empty) */, L(BX, 200, AP - 60, 260, [0.7, 0.8, 1], 0.5), L(11090, 200, 1260, 380, HONEY, 0.7));
     add('boss', { t: 'prop', mesh: 'crate', x: 10214, z: 1290, h: 34, w: 44, solid: 22, solidZ: 20, solidH: 34 }, ...[[11112, 1180, [0.5, 0.3, 0.26]], [11112, 1100, [0.34, 0.38, 0.5]], [11112, 1020, [0.5, 0.44, 0.3]]].map(([x, z, tint]) => deco('strawbed', x, 0, z, { tint })), deco('bundle', 11130, 0, 1240, { n: 3 })); decal('straw', 11060, 960, 90, 50);
   }
 }
