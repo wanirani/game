@@ -1,0 +1,131 @@
+diff --git a/src/v2/game/crossing.js b/src/v2/game/crossing.js
+index c38b539..09cfa2d 100644
+--- a/src/v2/game/crossing.js
++++ b/src/v2/game/crossing.js
+@@ -341,7 +341,8 @@ export class Crossing {
+     if (!this.on) return;
+     const sc = this.sc, H = this.hud, T = CROSS_T;
+     this.t += dt; this.tk++;
+-    if (H.k !== this.kTo) H.k = this.kTo > H.k ? Math.min(this.kTo, H.k + dt / 0.3) : Math.max(this.kTo, H.k - dt / T.back);
++    { const D = this.sc.host?.dir, to = this.kTo > 0 && D && D.hudK < 1 ? 0 : this.kTo;   // a talk that begins while time still runs out: the candles stay away, they do not come in over her first line and go again (stagecam.js hudK takes over at the end)
++      if (H.k !== to) H.k = to > H.k ? Math.min(to, H.k + dt / 0.3) : Math.max(to, H.k - dt / T.back); }
+     if (H.beat > 0) H.beat = Math.max(0, H.beat - dt * 3);
+     if (this.turnOn && H.turn < 1) H.turn = Math.min(1, H.turn + dt / T.turn);
+     switch (this.phase) {
+diff --git a/src/v2/game/films2.js b/src/v2/game/films2.js
+index 82fa72c..15582fc 100644
+--- a/src/v2/game/films2.js
++++ b/src/v2/game/films2.js
+@@ -182,8 +182,8 @@ export const PAGES = {
+   'p2.case_now.2': (d) => { atCase(d); return [CASE_HER, CASE_TWO, CASE_HIM, [[6560, 96, 1066], [6552, 95, 1080], [6492, 90, 1178], [6494, 90, 1178]]]; },
+   'p2.anchor_past.1': (d) => { atAnchor(d, 'agnes'); return [[[10706, 118, 984], [10706, 114, 1010], [10706, 92, 1320], [10706, 92, 1320]], [[10738, 98, 1200], [10734, 98, 1206], [10662, 86, 1304], [10660, 86, 1304], { hero: 'talk2' }]]; },
+   'p2.anchor_past.2': (d) => { atAnchor(d, 'agnes'); const her = [[10690, 96, 1190], [10694, 96, 1198], [10760, 84, 1312], [10760, 84, 1312]]; return [her, [[10738, 98, 1200], [10734, 98, 1206], [10662, 86, 1304], [10660, 86, 1304]], her]; },
+-  'p2.anchor_home.1': (d) => { atAnchor(d, 'sera'); return [[[10690, 92, 1180], [10694, 92, 1188], [10758, 88, 1312], [10758, 90, 1312], { act: { sera: 'look_around' } }], [[10706, 118, 1010], [10706, 114, 1030], [10706, 88, 1320], [10706, 88, 1320], { hero: 'carry' }], [[10716, 97, 1216], [10717, 96, 1226], [10721, 79, 1388], [10721, 79, 1388], { on: () => atBell(d, 'sera', 'whip') }]]; },
+-  'p2.anchor_home.2': (d) => { d.getUp(); atAnchor(d, 'sera'); glassBack(d.sc.glass); return [[[10690, 92, 1170], [10696, 92, 1182], [10758, 86, 1312], [10758, 88, 1312], { act: { sera: 'look_around' } }]]; },
++  'p2.anchor_home.1': (d) => { atAnchor(d, 'sera'); return [[[10690, 92, 1180], [10694, 92, 1188], [10769, 88, 1312], [10769, 90, 1312], { act: { sera: 'look_around' } }], [[10706, 118, 1010], [10706, 114, 1030], [10706, 88, 1320], [10706, 88, 1320], { hero: 'carry' }], [[10725, 97, 1216], [10726, 96, 1226], [10730, 79, 1388], [10730, 79, 1388], { on: () => atBell(d, 'sera', 'whip') }] /* (from 10716 his swinging hand came in at the left edge) */]; },
++  'p2.anchor_home.2': (d) => { d.getUp(); atAnchor(d, 'sera'); glassBack(d.sc.glass); return [[[10690, 92, 1170], [10696, 92, 1182], [10766, 86, 1312], [10766, 88, 1312], { act: { sera: 'look_around' } }]]; },
+   'p2.anchor_home.3': (d) => { atAnchor(d, 'sera'); return [[[10706, 114, 1040], [10706, 112, 1060], [10706, 84, 1320], [10706, 84, 1320], { act: { sera: 'talk1' } }]]; },
+   'p2.inn.night1': (d) => { inn(d); const her = [[444, 90, 214], [447, 89, 218], [500, 57, 318], [500, 57, 318]] /* past the candle: from [418, 82, 212] the lens cut it open */, he = [[424, 116, 300], [427, 114, 298], [500, 46, 212], [500, 46, 212]], two = INN_TWO; return [
+     [[566, 96, 156], [570, 95, 164], [604, 68, 330], [604, 68, 330], { act: { marta: 'talk1' } }], her, 'keep', he, two, her, he, her, he, two, he, her, [[424, 96, 262], [426, 92, 280], [432, 46, 426], [432, 46, 426]], [[566, 96, 156], [570, 95, 164], [604, 68, 330], [604, 68, 330], { act: { marta: 'talk1' } }],
+diff --git a/src/v2/game/index.js b/src/v2/game/index.js
+index 20a660d..13cc76f 100644
+--- a/src/v2/game/index.js
++++ b/src/v2/game/index.js
+@@ -1277,7 +1277,9 @@ export default class V2Game extends Scene {
+     if (c.zf == null) c.zf = R.zFollow; c.zf += (R.zFollow - c.zf) * k;
+     let tx = h.x + c.leadX, tz = 130 + (h.z - 130) * c.zf + c.leadZ;
+     { const A = this.sim.duo.away; if (A.on) { tx += (A.x - tx) * 0.4; tz += (A.z - tz) * 0.25; } }   // PIECE 2 (the bind): he whom the thorns hold stays in the picture while she is played
+-    if (R.lookMin !== undefined) tx = clamp(tx, R.lookMin, R.lookMax ?? 1e5);   // a small room: not only the eye stays inside (minX, maxX), what it looks at does too - else it turns after him and shows the black outside the wall
++    if (R.lookZ !== undefined && tz < R.lookZ) tz = R.lookZ;   // a room cut open towards the camera: at its front edge the picture stays on the room (he goes lower in it), it does not follow him out over the dark ground before the house
++    if (R.lookMin !== undefined) { const w = (R.lookWide ?? 0) * (1 - Math.min(1, Math.max(0, this.game.viewH - 540) / 200)); tx = clamp(tx, R.lookMin - w, (R.lookMax ?? 1e5) + w); }   // (lookWide: on a low wide screen the buttons stand higher in the picture, so it turns after him so much further that he does not stand under them)
++    // a small room: not only the eye stays inside (minX, maxX), what it looks at does too - else it turns after him and shows the black outside the wall
+     c.ck += ((R.center?.k ?? 0) - c.ck) * k;
+     if (c.ck > 0.001) { const C = R.center ?? c.lastCenter; if (C) { c.lastCenter = C; tx += (C.x - tx) * c.ck; tz += (C.z - tz) * c.ck; } }
+     const SA = SH ? SH.at ?? null : null; if (SA) { tx = SA[0]; tz = SA[1]; }   // STORY HOOK: a shot that looks at a place (the bell between the two keepers), not at the hero - then without the section's side limits
+diff --git a/src/v2/play/sim.js b/src/v2/play/sim.js
+index ae4e7e3..5d0cd24 100644
+--- a/src/v2/play/sim.js
++++ b/src/v2/play/sim.js
+@@ -460,7 +460,7 @@ export class Sim {
+     // 솜씨: 빛나는 고리가 가까우면 채찍 걸기, 아니면 부름 (울림 한 칸)
+     if (h.bufS > 0) {   // 들고 있는 솜씨 눌림 (바쁜 동안 누른 것은 bufT 안에 풀리는 첫 틱에 나간다 — 예전에는 그 자리에서 'busy' 로 버렸다)
+       if (this._skillGo(h, hk, freeS)) return true;
+-      const why = hk ? 'busy' : h.reso < 1 && this.stand === null ? 'reso' : h.callCd > 0 ? 'cd' : 'busy';
++      const why = hk ? 'busy' : h.reso < 1 && this.stand === null ? 'reso' : h.callCd > (T.keepCall ? h.bufS : 0) ? 'cd' : 'busy';   // keepCall: a rest that ends while the press is still kept in mind is no refusal, the call goes on the first tick it can
+       if (why !== 'busy' || h.bufS <= dt) { h.bufS = 0; this.emit('deny', h, 'skill', why); }   // 울림이 모자라다 · 쉬는 중 = 곧바로 알린다. 바쁘다 = 들고 있다가 끝내 못 쓴 틱에만 알린다
+     }
+     // 공격을 길게: 연타의 판정이 끝난 뒤(또는 서서)부터 모으기 시작
+diff --git a/src/v2/play/tune.js b/src/v2/play/tune.js
+index d376164..da0cb6d 100644
+--- a/src/v2/play/tune.js
++++ b/src/v2/play/tune.js
+@@ -48,6 +48,7 @@ export const TUNE = {
+   pullT: 0.2,                      // 휘감기에 끌려오고 · 끌려가는 시간
+   resoCells: 3, resoParry: 0.5,    // 울림 눈금 칸 수 · 튕겨낼 때 차는 양 (타격: L 0.08 · M 0.1 · H 0.16 · F 0.2 · 휘감기 0.18–0.45)
+   hookRange: 330, hookRise: 280, hookThrow: 0.16, hookSpeed: 760,      // 채찍 걸기: 고리가 이 거리 안 · 이 높이 차 안이면 · 던지는 시간 · 날아가는 빠르기
++  keepCall: true,      // a call (Sera called; her lantern) pressed while the rest has less left than a press is kept in mind (bufT) waits and goes, it is not refused (2026-12-23; play_seedrun.mjs asks with it off)
+   corners: true,   // CORNERS (nav.js): an enemy that something stands between it and him goes the way round, and does not strike through a wall. false = as before 2026-12-23 (only play_seedrun.mjs turns it off: with it off chapter 1 is the old game bit for bit)
+   callCd: 6, callAt: 0.32, callT: 0.7, callR: 190, callDur: 5, callAim: 260, callNear: 110,   // 부름(세라의 등불): 쉼 · 빛이 놓이는 때 · 동작 길이 · 빛의 반지름 · 머무는 시간 · 락온 대상이 이 거리 안이면 그 발밑에
+   // ── the lantern (PIECE 2, PLAY_API 16, lightables.js): [radius, stays, rests] by level (level 1 = callR, callDur, callCd above) · a lantern stand: reach, rest · how far the light looks for a thing = callAim (before him), callNear (all round)
+diff --git a/src/v2/world/convent.js b/src/v2/world/convent.js
+index c8b9d0c..2da5680 100644
+--- a/src/v2/world/convent.js
++++ b/src/v2/world/convent.js
+@@ -147,14 +147,14 @@ export function convent(era = 'now', flags = {}) {
+       fog: { color: now ? [0.055, 0.066, 0.09] : [0.09, 0.075, 0.06], near: 1000, far: 3200, max: 0.9 },
+       light: now ? { ambient: [0.17, 0.195, 0.24], moon: [0.05, 0.065, 0.09], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.4, 0.46, 0.58, 2], rimK: 2.4 } : { ambient: [0.3, 0.255, 0.2], moon: [0.14, 0.115, 0.09], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.5, 0.42, 0.32, 2], rimK: 2.6 },
+       sections: [
+-        { id: 'court', label: '앞뜰', x0: -40, x1: 1220, z0: -60, z1: 920, cam: cam({ ...mm(0, 1200) }) },
+-        { id: 'cloister', label: '회랑', x0: 1220, x1: 2460, z0: 370, z1: 1310, cam: cam({ ...mm(1240, 2440) }) },
+-        { id: 'mirrors', label: '거울 복도', x0: 2460, x1: 5500, z0: 940, z1: 1310, cam: cam({ pitch: 20 * D, dist: 780, leadZ: 60, ...mm(2440, 5520) }) },
++        { id: 'court', label: '앞뜰', x0: -40, x1: 1220, z0: -60, z1: 920, cam: cam({ ...mm(0, 1200), lookZ: 190 }) },
++        { id: 'cloister', label: '회랑', x0: 1220, x1: 2460, z0: 370, z1: 1310, cam: cam({ ...mm(1240, 2440), lookZ: 640 }) },
++        { id: 'mirrors', label: '거울 복도', x0: 2460, x1: 5500, z0: 940, z1: 1310, cam: cam({ pitch: 20 * D, dist: 780, leadZ: 60, ...mm(2440, 5520), lookZ: 1090 }) },
+         { id: 'ward', label: '병자의 방', x0: 3390, x1: 4150, z0: 1310, z1: 1830, cam: cam({ pitch: 38 * D, dist: 800, minX: 3700, maxX: 3840, leadZ: 30 }) },
+-        { id: 'chapel', label: '예배당', x0: 5500, x1: 7580, z0: 730, z1: 1310, cam: cam({ ...mm(5520, 7560) }) },
+-        { id: 'stilled', label: '긴 식탁의 방', x0: 7580, x1: 9120, z0: 730, z1: 1310, cam: cam({ ...mm(7600, 9100) }) },
+-        { id: 'rest', label: '쇠문 앞', x0: 9120, x1: 10160, z0: 630, z1: 1400, cam: cam({ minX: 9560, maxX: 9720 }) },
+-        { id: 'boss', label: '거울 방', x0: 10160, x1: 11240, z0: 630, z1: 1510, cam: cam({ pitch: 24 * D, dist: 920, minX: 10620, maxX: 10740 }) },
++        { id: 'chapel', label: '예배당', x0: 5500, x1: 7580, z0: 730, z1: 1310, cam: cam({ ...mm(5520, 7560), lookZ: 990 }) },
++        { id: 'stilled', label: '긴 식탁의 방', x0: 7580, x1: 9120, z0: 730, z1: 1310, cam: cam({ ...mm(7600, 9100), lookZ: 990 }) },
++        { id: 'rest', label: '쇠문 앞', x0: 9120, x1: 10160, z0: 630, z1: 1400, cam: cam({ minX: 9560, maxX: 9720, lookZ: 890 }) },
++        { id: 'boss', label: '거울 방', x0: 10160, x1: 11240, z0: 630, z1: 1510, cam: cam({ pitch: 24 * D, dist: 920, minX: 10620, maxX: 10740, lookMin: 10490, lookMax: 10920, lookWide: 100, lookZ: 890 }) },
+       ], parts: P, decals,
+     },
+     spawns: {
+diff --git a/tools/v2/play_rules_test.mjs b/tools/v2/play_rules_test.mjs
+index 607fa37..09cc148 100644
+--- a/tools/v2/play_rules_test.mjs
++++ b/tools/v2/play_rules_test.mjs
+@@ -935,6 +935,10 @@ try {
+     { seed = 5; const W = Object.assign(flatArena(500, 350, [{ kind: 'elsebeth', x: 0, z: 120, group: 'bride', active: true }]), { lightables: [can('b1', -340, 330, { kind: 'mirror', group: 'bride', lit: true })] }), log = [], s = new Sim(W, { event: (n, a) => { log.push([n, a]); if (n === 'bossBind') s.swapHero('sera', { x: 0, z: -310 }); } }, { bind: true }), e = s.enemies[0]; s.log = log; s.respawnAt(-300, -200, 0); s.hero.hp = s.hero.hpMax = 100; e.bphase = 2; e.hp = Math.round(e.def.hp * 0.14); let n = 0; while (s.kit.id !== 'sera' && n++ < 3000) s.update(DT, idle); const A = s.duo.away, was = s.hero; s.hero.hp = 1; s.hero.ifr = 0; s.hurtHero(20, 1, 0, {}); n = 0; while (s.hero.dead && n++ < 400) s.update(DT, idle); s.update(DT, idle); const mid = [s.kit.id, s.br.held, s.br.bindOff, Math.round(100 * e.hp / e.def.hp), s.hero !== was, A.on].join(); n = 0; s.wake(e); while (s.kit.id !== 'sera' && n++ < 3000) { s.hero.hp = 100; s.update(DT, idle); }
+       ok('P2 the bind: a fall of hers is his fall - he stands up, the bride at 15 %, and the bind begins again', mid === 'kael,0,0,15,true,false' && s.kit.id === 'sera' && ev(s, 'bossBind').length === 2, mid); }
+     { const s = flat([{ kind: 'elsebeth', x: 0, z: 120, group: 'bride', active: true }]); s.br.held = 1; const x = s.hero.x; run(s, 0.5, { mx: 1, mz: 0 }); const a = s.hero.x - x; s.swapHero('sera'); run(s, 0.5, { mx: 1, mz: 0 }); ok('P2 the bind: the hunter is held, Sera is not', Math.abs(a) < 0.01 && s.hero.x - x > 60, `${a.toFixed(1)} px · ${(s.hero.x - x).toFixed(0)} px`); }
++    // KEEPCALL (round 5): a call pressed while its rest has less left than a press is kept in mind goes when the rest ends; with more left it is refused at once, and told so
++    { const press = (who, left) => { const s = flat([]); if (who === 'sera') s.swapHero('sera'); else s.setCaller('sera'); run(s, 0.2, idle); s.hero.reso = 3; s.hero.callCd = left; s.lights.length = 0; s.log.length = 0; run(s, 0.7, (i) => ({ mx: 0, mz: 0, skill: i === 0 })); return `${s.lights.length}/${s.log.filter((e) => e[0] === 'deny' && e.includes('cd')).length}`; };
++      const got = ['kael', 'sera'].map((w) => [0.05, 0.12, 0.17, 0.3].map((l) => press(w, l)).join(' '));
++      ok('P2 a call pressed in the last 0.17 s of its rest is kept and goes (his call and her lantern); with 0.3 s left it is refused at once and told', got.every((g) => g === '1/0 1/0 1/0 0/1'), got.join(' | ')); }
+     // K1 (round 4): nobody stands on a person's head: a box under a person (game/area.js: 32 px wide, 110 high, no floor on top) is jumped at from every side
+     { let n = 0, on = 0; for (let x = -60; x <= 60; x += 12) for (let z = -60; z <= 60; z += 12) for (const m of [[0, 0], [1, 0], [0, 1], [-0.7, -0.7]]) { const s = flat([]); s.W.boxes.push({ x0: -16, x1: 16, z0: -16, z1: 16, y0: -20, y1: 110, solid: true, walk: false, actor: 'p' }); const h = s.hero; h.x = x; h.z = z; run(s, 1.6, (i) => ({ mx: i < 30 ? m[0] : 0, mz: i < 30 ? m[1] : 0, jump: i === 3, jumpHeld: true })); n++; if (h.y > 5 || (Math.abs(h.x) < 16 && Math.abs(h.z) < 16)) on++; }
+       ok('P2 a person\'s head is no floor: jumped at from every side, he always comes down beside him', on === 0, `${n} jumps, ${on} on or in the person`); }
+diff --git a/tools/v2/play_seedrun.mjs b/tools/v2/play_seedrun.mjs
+index ec6a154..10827a1 100644
+--- a/tools/v2/play_seedrun.mjs
++++ b/tools/v2/play_seedrun.mjs
+@@ -7,6 +7,7 @@
+ // What is hashed, every 30 ticks: every field of the sim, the hero, every enemy, every shot, every light, the breakables and what lies on the floor, how often Math.random was asked, and every event with
+ //   its numbers since the last hash. The LIST of fields is written into the base: a field that chapter 2 adds is not asked about, a field that is gone or holds another number is a difference.
+ // CORNERS (2026-12-23): the way round a wall (TUNE.corners, play/nav.js) is a change of chapter 1 that is meant: it is turned off here, so that everything else is still asked about bit for bit. What it does itself: corner_check.mjs, play_rules_test.mjs.
++// KEEPCALL (2026-12-23): a call pressed in the last 0.19 s of its rest waits instead of being refused: meant too, turned off here for the same reason (with it on one run of 180 differs, from that press on).
+ // The boxes and the enemies of the places are kept IN the base: a change of the world (src/v2/world) does not show here - this file asks about src/v2/play alone.
+ import fs from 'node:fs';
+ import path from 'node:path';
+@@ -15,7 +16,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
+ const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+ const DT = 1 / 60, EVERY = 30, TMAX = 2400, TBOSS = 3600, DIFFS = ['normal', 'story', 'red'];
+-const load = async (p) => { const f = path.resolve(p ?? path.join(root, 'src/v2/play/index.js')), P = await import(pathToFileURL(f).href).then((m) => { if (m.TUNE && m.TUNE.corners) m.TUNE.corners = false; return m; }), D = await import(pathToFileURL(path.join(path.dirname(f), 'difficulty.js')).href); return { Sim: P.Sim, KINDS: P.KINDS, setDifficulty: D.setDifficulty }; };
++const load = async (p) => { const f = path.resolve(p ?? path.join(root, 'src/v2/play/index.js')), P = await import(pathToFileURL(f).href).then((m) => { if (m.TUNE && m.TUNE.corners) m.TUNE.corners = false; if (m.TUNE && m.TUNE.keepCall) m.TUNE.keepCall = false; return m; }), D = await import(pathToFileURL(path.join(path.dirname(f), 'difficulty.js')).href); return { Sim: P.Sim, KINDS: P.KINDS, setDifficulty: D.setDifficulty }; };
+ 
+ // ── the hash: two 32-bit FNV streams over the bits of every number ──
+ const F = new Float64Array(1), U = new Uint32Array(F.buffer); let ha = 0, hb = 0, trace = null;

@@ -225,7 +225,7 @@ index cb5927d..844c593 100644
      sampleClip(this.cur, this.t, this.A);
      if (this.prev || this.snap) {
 diff --git a/src/v2/game/cast.js b/src/v2/game/cast.js
-index e17c8d5..8d98fcf 100644
+index e17c8d5..09b9159 100644
 --- a/src/v2/game/cast.js
 +++ b/src/v2/game/cast.js
 @@ -12,6 +12,7 @@ import { ASSET_ROOT } from '../../core/assets.js';
@@ -236,7 +236,7 @@ index e17c8d5..8d98fcf 100644
  
  export const CHAR_DIR = ASSET_ROOT + 'v2/char3d/';
  export const LIB_GROUPS = ['locomotion', 'combat', 'reactions', 'magic', 'enemy', 'story'];   // story = the townspeople's poses (talk, kneel, sit ...)
-@@ -25,7 +26,7 @@ const BLADE = [
+@@ -25,12 +26,12 @@ const BLADE = [
  ];
  /** weapon id -> grip pose in the hand bone (docs/v2/CAST_R1_ENEMIES.md) + blade span along +Y (cm) for trails */
  export const GRIPS = {
@@ -245,6 +245,12 @@ index e17c8d5..8d98fcf 100644
    w_rusty_sword: { pos: [0, 7, 3], rotX: -80, rotY: 0, rotZ: 0, base: 18, tip: 76 },
    w_crystal_staff: { pos: [0, 7, 3], rotX: 100, rotY: 0, rotZ: 0, base: 60, tip: 100 },
    w_grave_spade: { pos: [0, 9, 4], rotX: -80, rotY: 0, rotZ: 0, base: 90, tip: 142 },
+ };
+-GRIPS.w_thorn_whip = { pos: [0, 7, 3], rotX: -60, rotY: 0, rotZ: 0, base: 0, tip: 21 };   // PIECE 2: the bride's whip handle: +Y = the end the thorns leave from (a lash drawn by the effects begins at weaponPoint(21)), the rose is its butt
++GRIPS.w_thorn_whip = { pos: [-3.3, 13.3, 3], rotX: -76, rotY: -6, rotZ: 0, base: 0, tip: 21 };   // PIECE 2: the bride's whip handle: +Y = the end the thorns leave from (a lash drawn by the effects begins at weaponPoint(21)), the rose is its butt
+ /**
+  * PIECE 2 (CAST-A): what a body always carries, whoever puts it into the scene (a row of KINDS needs no `weapon` for it). R = in the right hand like any weapon · L = in the left hand, kept upright: a cup does not
+  * spill while the arm goes up and down; the clips in TIP turn it over (seconds, degrees) · face = her face lights up at a wind-up: the middle of it and its half size (m)
 @@ -91,6 +92,7 @@ export class Actor3D {
      for (const o of [this.opt, this.wopt]) for (const k in o) if (typeof o[k] === 'number' && k !== 'cull') { const v = o[k]; o[k] = 0.5; o[k] = v; }
      for (const k of ['dx', 'dz', 'kbT', 'kbSp', 'hitAge', 'dieAge', 'dieHold', 'accDt', 'stride']) { const v = this[k]; this[k] = 0.5; this[k] = v; }

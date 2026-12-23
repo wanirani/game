@@ -13,6 +13,7 @@ HERE = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')); DIR = 
 # cut = where the old lump is taken off, metres from the hand joint along the hand [right, left] · kind: skin | glove | half (glove without finger ends) · broad, thick, finger = the hand's breadth, depth and the fingers' width
 # against the plain hand · len = hand length as a share of the body's height · mix = how far the hand follows the old lump's direction (0 = straight on from the forearm)
 D0 = dict(cut=[0.025, 0.025], kind='skin', broad=1.0, thick=1.0, finger=1.0, len=0.107, mix=0.3, nail=1.0, age=0.0, warm=1.0)
+# keep their old hands: mirror_maid (an iron fist inside a wide cuff), ghost_nun (no room in her 512 px picture), the skeletons, the beasts, the queen
 SPEC = {
     'kael': dict(cut=[0.028, 0.03], kind='half', broad=1.08, thick=1.12, finger=1.10, run=0.09),
     'sera': dict(cut=[0.036, 0.04], kind='glove', broad=0.95, thick=0.95, finger=0.94, len=0.105),
@@ -31,6 +32,8 @@ SPEC = {
     'villager_f': dict(cut=[0.02, 0.02], broad=0.98, thick=1.0, finger=0.98),
     'lotte': dict(cut=[0.03, 0.03], kind='half', broad=0.94, thick=0.98, finger=0.96, len=0.105),
     'rook': dict(cut=[0.025, 0.025], kind='glove', broad=1.0, thick=1.0, finger=1.0),
+    'elsebeth': dict(skin=[218, 172, 162], cut=[0.045, 0.047], broad=0.92, thick=0.92, finger=0.9, run=0.08),
+    'elsebeth_old': dict(skin=[126, 108, 110], cut=[0.045, 0.047], broad=0.92, thick=0.88, finger=0.88, run=0.08, age=0.6, warm=0.5),
 }
 NC = {5120: ('i1', 1), 5121: ('u1', 1), 5122: ('i2', 2), 5123: ('u2', 2), 5125: ('u4', 4), 5126: ('f4', 4)}; NT = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 unit = lambda v: v / (np.linalg.norm(v) + 1e-12)
@@ -254,7 +257,7 @@ def bake(cid, raw, out):
     # colours: of the lump that was taken off
     def tone(tr):
         c = np.concatenate([b.colour((b.uv[tr] * q[None, :, None]).sum(1)) for q in (np.array([1, 1, 1]) / 3, np.array([0.6, 0.2, 0.2]), np.array([0.2, 0.6, 0.2]), np.array([0.2, 0.2, 0.6]))]); isk = (c[:, 0] > c[:, 1] * S.get('skin_rg', 1.22)) & (c.sum(1) > S.get('skin_min', 330)); lum = c.sum(1)
-        def pick(m): q = c[m]; l = lum[m]; a, e = np.percentile(l, [45, 85]); return q[(l >= a) & (l <= e)].mean(0)
+        def pick(m): q = c[m]; l = lum[m]; a, e = np.percentile(l, [62, 92] if S['kind'] == 'skin' else [45, 85]); return q[(l >= a) & (l <= e)].mean(0)
         return dict(skin=np.array(S['skin'], float) if 'skin' in S else pick(isk if S['kind'] == 'half' and isk.sum() > 8 else lum > -1), glove=np.array(S['glove'], float) if 'glove' in S else pick(~isk if S['kind'] == 'half' else lum > -1))
     two = 'left' in S; tex = b.tex.copy(); N = tex.shape[0]; k = N // 1024; occ = occupied(b.uv, b.idx); s, pl = places(occ, SIZE, 2 if two else 1); hands = []; rng = np.random.default_rng(7)
     for n, side in enumerate(('Right', 'Left')):

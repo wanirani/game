@@ -5,3 +5,5 @@
 - 18:26 all 17 bodies of the list baked with a line each in SPEC (first look at the relaxed hand: watertight, right winding, wrists meet the cuffs); picture quality 84 = the old size; looks in hands_out/all0..3.png
 - 18:29 wrists: clips2.js tables get aimL/aimR (fingers, palm in the body's space): hands laid one over the other, palm open to the other, flat on the breast, both hands on the knot; new tool tools/v2/hands_pose.mjs + hands_look.py --pose (whole people, no browser)
 - 18:31 seats.js: hands flat on the board, round the bowl, one laid on the other, open when he speaks (12 seated poses looked at with the board drawn)
+- 18:33 elsebeth, elsebeth_old too (thorn whip and cup in the new grip); mirror_maid and ghost_nun keep their fists (iron fist in a wide cuff; no room in a 512 px picture). 19 bodies baked, skin tone a little lighter (nearer the old back of the hand)
+- 18:33 node proofs: hands step 0.08 bytes and 0.35 us a body a tick (2 million steps); largest turn of a finger 18 deg a tick (into a strike), no to-and-fro; whip_check alone 82/82
