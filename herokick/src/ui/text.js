@@ -12,18 +12,13 @@ export const TEXT = Object.freeze({
   'loading.boot': '불러오는 중',
 
   'error.title': '문제가 생겼습니다',
+  'error.body': '다시 불러오면 처음 화면부터 시작합니다.',
   'error.reload': '다시 불러오기',
 
   // ── 첫 화면 ──
   'title.name': '풍운축구',
   'title.sub': '영웅 격투 리그',
-  'title.quick': '빠른 대전',
-  'title.watch': '관전',
-  'title.settings': '설정',
-  'title.help': '조작법',
-  'title.hint': '방향키로 고르고 J나 Enter로 정합니다. 돌아가기는 K나 Esc',
   'title.start': '시작하기',
-  'title.press': 'J나 Enter를 누르거나 화면을 누르세요',
   // 타이틀 등장 연출 (screens/title.js · intro.js): 시작 문 · 깜빡이는 안내 · 네 귀퉁이 · 시연 띠
   'title.gate.kb': '아무 키나 누르면 막이 오릅니다',
   'title.gate.touch': '화면을 누르면 막이 오릅니다',
@@ -38,8 +33,6 @@ export const TEXT = Object.freeze({
   'title.ver': '시험판 2026',
   'title.coin': '무료 출전',
   'title.demo': '시연 중',
-  'soon.title': '준비 중',
-  'soon.body': '이 메뉴는 다음 판에서 열립니다.',
 
   'common.back': '돌아가기',
   'common.start': '경기 시작',
@@ -48,21 +41,12 @@ export const TEXT = Object.freeze({
   'common.off': '끔',
 
   // ── 경기 설정 ──
-  'opt.title': '빠른 대전',
-  'opt.watchTitle': '관전',
-  'opt.home': '내 팀',
-  'opt.homeWatch': '홈 팀',
-  'opt.away': '상대 팀',
-  'opt.pitch': '경기장',
   'opt.half': '경기 시간',
   'opt.diff': '난이도',
-  'opt.random': '무작위',
   'opt.halfValue': '전후반 각 {m}분',
   'opt.halfSec': '전후반 각 {s}초',
   'opt.ball': '경기 공',
   'opt.desc.ball': '시대마다 느낌이 다른 공입니다. 무게와 휘는 정도가 조금씩(12% 안) 다릅니다.',
-  'opt.ball.era': '{era} · {year}',
-  'opt.ball.base': '기본',
 
   // ── 설정 ──
   'set.title': '설정',
@@ -102,14 +86,10 @@ export const TEXT = Object.freeze({
 
   // ── 조작법 ──
   'help.title': '조작법',
-  'help.close': '닫기',
 
   // ── 팀 · 경기장 고르기 ──
   'pick.step': '{n} / {total}',
   'pick.select': '결정',
-  'nav.move': '이동',
-  'nav.change': '바꾸기',
-  'nav.back': '뒤로',
   'team.titleHome': '내 팀 고르기',
   'team.titleAway': '상대 팀 고르기',
   'team.titleWatchHome': '홈 팀 고르기',
@@ -119,15 +99,10 @@ export const TEXT = Object.freeze({
   'team.home': '홈',
   'team.away': '원정',
   'team.captain': '주장',
-  'team.grade.attack': '공격',
-  'team.lineup': '선수 명단',
   'team.taken': '이미 고른 팀입니다. 다른 팀을 고르세요.',
-  'team.motto': '"{motto}"',
   'pitch.title': '경기장 고르기',
   'pitch.random': '무작위',
   'pitch.randomDesc': '여덟 경기장 가운데 하나를 무작위로 고릅니다.',
-  'pitch.options': '경기 설정',
-  'pitch.matchup': '{home}  대  {away}',
 
   // ── 경기 중 (HUD) ──
   'hud.period.1': '전반',
@@ -136,7 +111,6 @@ export const TEXT = Object.freeze({
   'hud.captain': '주장',
   'hud.pause': '일시정지',
   'hud.watch': '관전 중',
-  'hud.ki': '기력',
   'hud.ult': '궁극기',
   'hud.switch': '전환',
   'hud.mash': '연타!',
@@ -295,7 +269,7 @@ export const TEXT = Object.freeze({
   'stat.shots': '슛',
   'stat.onTarget': '유효 슛',
   'stat.passes': '패스 성공',
-  'stat.steals': '탈취',
+  'stat.steals': '공 뺏기',
   'stat.hits': '타격',
   'stat.specials': '필살기',
   'stat.saves': '선방',
@@ -317,10 +291,8 @@ export const TEXT = Object.freeze({
   // 수련 과제의 이름 · 설명 · 목표는 data/text_practice.js (수련 화면이 들여올 때 더한다)
 
   // ── 메인 메뉴 ──
-  'menu.title': '메인 메뉴',
   'menu.quick': '빠른 대전',
   'menu.cup': '컵 대회',
-  'menu.cupResume': '컵 대회 이어 하기',
   'menu.career': '도전 모드',
   'menu.dream': '드림팀',
   'menu.practice': '수련',
@@ -328,28 +300,17 @@ export const TEXT = Object.freeze({
   'menu.settings': '설정',
   'menu.help': '조작법',
   'menu.toTitle': '타이틀로',
-  'menu.desc.quick': '내 팀과 상대 팀, 경기장을 골라 한 판 겨룹니다. 비기면 골든골로 승부를 냅니다.',
   'menu.desc.cup': '여덟 나라가 겨루는 단판 승부. 8강, 4강, 결승을 이겨 컵을 들어 올리세요. 진행은 저장되어 이어 할 수 있습니다.',
-  'menu.desc.career': '내 선수를 만들어 동네 조기축구에서 권역 리그까지 올라갑니다. 다음 리그는 준비하고 있습니다. 선수는 셋까지 저장할 수 있습니다.',
-  'menu.desc.dream': '영웅 40명 가운데 다섯을 골라 나만의 팀을 만듭니다. 세 팀까지 저장하고 그 팀으로 경기합니다.',
-  'menu.desc.practice': '수련 과제 10개로 조작을 익히고, 자유 연습으로 기술을 다듬습니다.',
   'menu.desc.watch': '두 팀을 골라 CPU끼리의 경기를 지켜봅니다.',
-  'menu.desc.settings': '소리, 그래픽, 시점, 컷인, 자동 전환 같은 설정을 바꿉니다.',
-  'menu.desc.help': '키보드, 게임패드, 터치의 버튼 배치를 봅니다.',
-  'menu.desc.toTitle': '첫 화면으로 돌아갑니다.',
   'menu.rec.wl': '전적 {w}승 {l}패',
   'menu.rec.cups': '우승 {n}회',
-  'menu.rec.cupNow': '진행 중인 대회: {team}, {round}',
-  'menu.rec.practice': '수련 과제 {n} / {total} 통과',
-  'menu.rec.dreams': '저장한 드림팀 {n} / 3',
 
   // ── 빠른 대전 ──
   'team.random': '무작위',
-  'team.randomDesc': '여덟 나라 가운데 하나를 무작위로 고릅니다.',
   'team.dreamTag': '드림팀',
   'team.cupTitle': '컵에 나갈 팀 고르기',
   'opt.headline': '경기 설정',
-  'opt.hazards': '해저드',
+  'opt.hazards': '위험 요소',
   'opt.kiSpeed': '기력 속도',
   'opt.kiSpeed.normal': '보통',
   'opt.kiSpeed.fast': '빠름',
@@ -364,18 +325,13 @@ export const TEXT = Object.freeze({
   'common.no': '아니요',
 
   // ── VS ──
-  'vs.pitch': '{name}',
   'vs.sameHero': '양 팀에 같은 영웅이 있습니다. 발밑 고리 색으로 팀을 구분하세요.',
   'vs.diff': '난이도 {name}',
-  'vs.half': '전후반 각 {m}분',
-  'vs.halfSec': '전후반 각 {s}초',
   'vs.you': '나',
   'vs.cpu': 'CPU',
-  'vs.hint': 'J나 Enter로 바로 시작, K로 돌아가기',
   'vs.go': '경기 시작',
 
   // ── 로딩 ──
-  'loading.percent': '{n}%',
   'loading.tip.0': '공을 가진 상대에게 붙어 {HIT}를 누르면 공을 빼앗고, 세 번 이으면 3연타가 됩니다.',
   'loading.tip.1': '맞기 바로 전에 {C}로 피하면 절묘한 회피. 곧바로 {HIT}로 반격할 수 있습니다.',
   'loading.tip.2': '슛을 누르고 있다가 게이지의 금색 칸에서 떼면 강슛이 됩니다.',
@@ -384,7 +340,7 @@ export const TEXT = Object.freeze({
   'loading.tip.5': '경기장마다 공이 구르고 튀는 모습이 다릅니다. 달에서는 공이 높이, 오래 뜹니다.',
 
   // ── 하프타임 ──
-  'half.title': '하프타임',
+  'half.title': '전반 종료',
   'half.hint': '아무 버튼이나 누르면 후반을 시작합니다',
   'half.wait': '잠시 뒤 후반이 시작됩니다',
 
@@ -405,8 +361,6 @@ export const TEXT = Object.freeze({
   'cup.confirmBody': '지금까지의 대진과 결과가 모두 사라집니다.',
   'cup.confirmYes': '그만두기',
   'cup.confirmNo': '계속하기',
-  'cup.next': '다음 경기',
-  'cup.vsLine': '{a}  대  {b}',
   'cup.pitch': '{name}',
   'cup.diff': '난이도 {name}',
   'cup.tbd': '미정',
@@ -417,18 +371,13 @@ export const TEXT = Object.freeze({
   'cup.championTitle': '{team} 우승!',
   'cup.youWin': '축하합니다! 컵을 들어 올렸습니다.',
   'cup.youLose': '이번 대회의 우승 팀입니다. 다음에는 정상에 서 보세요.',
-  'cup.finalMvp': '결승 최우수 선수 {name}',
-  'cup.cups': '{team} 통산 우승 {n}회',
   'cup.golden': '골든골',
   'cup.judged': '판정',
   'cup.forfeit': '기권',
-  'cup.you': '나',
 
   // ── 드림팀 화면 ──
-  'dream.title': '드림팀',
   'dream.slotLabel': '저장 칸',
   'dream.slot': '{n}번',
-  'dream.slotNew': '{n}번 (빈 칸)',
   'dream.name': '팀 이름',
   'dream.nameEdit': '이름 직접 입력',
   'dream.namePreset.0': '청룡',
@@ -449,8 +398,6 @@ export const TEXT = Object.freeze({
   'dream.kit.6': '보라',
   'dream.kit.7': '주황',
   'dream.captain': '주장',
-  'dream.perkUlt': '궁극기 {name}',
-  'dream.perkNone': '궁극기 없음, 시작 기력 보너스',
   'dream.save': '저장',
   'dream.saved': '{n}번 칸에 저장했습니다',
   'dream.savedTemp': '저장소를 쓸 수 없어 이번 실행에만 남습니다',
@@ -461,13 +408,10 @@ export const TEXT = Object.freeze({
   'dream.deleteBody': '지운 편성은 되살릴 수 없습니다.',
   'dream.empty': '비어 있음',
   'dream.ready': '편성 완료',
-  'dream.pickTitle': '{slot} 칸에 설 영웅',
-  'dream.inTeam': '{slot} 칸',
   'dream.leaveAsk': '저장하지 않고 나갈까요?',
   'dream.leaveBody': '바꾼 편성은 저장하지 않으면 사라집니다.',
   'dream.leaveYes': '나가기',
   'dream.leaveNo': '계속 고치기',
-  'dream.noDribble': '필살 돌파 없음',
   'dream.change': '바꾸기',
   'hero.stat.speed': '속도',
   'hero.stat.power': '힘',
@@ -478,7 +422,6 @@ export const TEXT = Object.freeze({
 
   // ── 수련 화면 ──
   'practice.title': '수련',
-  'practice.drillN': '과제 {n}',
   'practice.free': '자유 연습',
   'practice.freeDesc': '시계 없이 마음껏 연습합니다. 허수아비의 움직임을 고르세요. 공을 빼앗기면 곧 되돌려 받습니다.',
   'practice.team': '수련 팀',
@@ -489,27 +432,22 @@ export const TEXT = Object.freeze({
   'practice.infiniteKi': '기력 무한',
   'practice.start': '시작',
   'practice.demo': '시범 보기',
-  'practice.limit': '제한 시간 {s}초',
   'practice.best': '최고 기록 {s}초, 통과 {n}회',
   'practice.bestNoTime': '통과 {n}회',
   'practice.noRecord': '아직 통과하지 못했습니다',
-  'practice.goals': '목표',
   'practice.moves': '{name}의 필살기',
   'practice.doneTag': '통과',
   'practice.passed': '과제 통과!',
   'practice.failed': '시간 초과',
   'practice.demoDone': '시범 끝',
   'practice.newBest': '새 최고 기록!',
-  'practice.time': '걸린 시간 {s}초',
   'practice.retry': '다시 하기',
   'practice.tryIt': '직접 해 보기',
   'practice.demoAgain': '시범 다시 보기',
   'practice.demoNone': '자유 연습에는 시범이 없습니다. 시작을 눌러 바로 연습하세요.',
   'practice.next': '다음 과제',
   'practice.list': '과제 목록',
-  'practice.left': '남은 시간 {s}초',
   'practice.hudDemo': '시범',
-  'practice.hudFree': '자유 연습, 허수아비 {dummy}',
   'practice.count': '{n} / {need}',
   'practice.countM': '{n} / {need} m',
   'practice.skip': '이 팀에는 없는 기술이라 건너뜁니다',
@@ -543,7 +481,6 @@ export const TEXT = Object.freeze({
   // ── 결과 더하기 ──
   'result.toBracket': '대진표로',
   'result.round': '컵 대회 {round}',
-  'result.watch': '관전 끝',
 
   'role.GK': 'GK',
   'role.DF': 'DF',
@@ -570,7 +507,7 @@ let keyScheme = 'classic';     // keyDevice(ctx) 가 ctx.input.scheme 으로 맞
 export const KEY_NAMES = Object.freeze({
   get kb() { return (keyScheme === 'football' ? KEYS_FOOTBALL : KEYS_CLASSIC).kb; },
   get pad() { return (keyScheme === 'football' ? KEYS_FOOTBALL : KEYS_CLASSIC).pad; },
-  touch: Object.freeze({ A: 'A', B: 'B', C: 'C', S: 'S', ULT: 'O', SW: '전환', PAUSE: '오른쪽 위 단추', RUN: '스틱을 끝까지 밀고', LOB: 'A 길게', THR: 'A 위로 밀기', MOVE: '왼쪽 스틱', VIEW: '' }),
+  touch: Object.freeze({ A: '패스 단추', B: '슛 단추', C: '회피 단추', S: '필살기 단추', ULT: '궁극기 단추', HIT: '타격 단추', SLIDE: '슬라이딩 단추', SW: '전환 단추', PAUSE: '오른쪽 위 단추', RUN: '스틱을 끝까지 밀고', LOB: '패스 단추 길게', THR: '패스 단추 위로 밀기', MOVE: '왼쪽 스틱', VIEW: '' }),   // 화면 단추에는 글자(A · B)가 없고 하는 일의 이름만 있다 (ui/touch.js)
 });
 
 /** 그 조작 방식 · 장치의 이름표 */
@@ -591,7 +528,7 @@ export function keyDevice(ctx) {
 /** t 와 같되 {A} {S} … 를 그 장치의 단추 이름으로 채운다. {HIT} = 공 없을 때의 타격 단추 (축구게임식 B 자리 · WASD 이동식 A 자리) */
 export function tk(key, device, vars) {
   const n = KEY_NAMES[device] || KEY_NAMES.kb;
-  return t(key, { ...n, HIT: keyScheme === 'football' ? n.B : n.A, ...vars });
+  return t(key, { HIT: keyScheme === 'football' ? n.B : n.A, ...n, ...vars });
 }
 
 /** 데이터 글자(이름 · 설명)를 화면 글꼴이 가진 글자로: 가운뎃점 · 줄표 · 말줄임 · 낫표를 ASCII 로 바꾼다 */
@@ -602,9 +539,11 @@ export function clean(s) {
     .replace(/[\u2190-\u21FF\u2605\u2606\u203B]/g, '');
 }
 
-/** 타이틀 뒤에 받는 글자 표 (src/data/text_hud.js · text_help.js) */
+/** 타이틀 뒤에 받는 글자 표 (src/data/text_hud.js · text_help.js · src/ui/text_*.js · src/data/career/text_*.js). 이미 있는 열쇠는 그대로 둔다 */
 const EXTRA = Object.create(null);
-export function addText(table) { for (const k of Object.keys(table)) if (!(k in EXTRA)) EXTRA[k] = table[k]; }
+export function addText(table) {
+  for (const k of Object.keys(table)) if (!(k in EXTRA)) EXTRA[k] = table[k];
+}
 
 /** → 글자. vars 의 {이름} 을 채운다. 없는 열쇠는 열쇠 그대로 */
 export function t(key, vars) {

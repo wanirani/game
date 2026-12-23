@@ -1,19 +1,22 @@
 // src/core/sheets.js — 타이틀 뒤에 받는 스타일시트 (ARCHITECTURE 17.4절의 타이틀 예산). 담당 core.
 // index.html 은 타이틀이 쓰는 것(fonts · base · intro)만 건다. 나머지는 쓰는 화면 · 장면이 뜨기 전에 loadSheets(묶음) 을 기다린다:
-//   'menu'   메뉴 화면 · 로딩 · 일시정지 · 오류 (ui.css — 맨 위에서 kit.css 를 받는다): ui/flow.js 의 screenFn
+//   'menu'   메뉴 화면 · 로딩 · 일시정지: ui/flow.js 의 screenFn. k2.css 가 한 벌(docs/UI_KIT.md), menu · match_menus · modes 는 그 위의 화면마다의 자리
+//   'career' 도전 모드의 화면(ui/career.js) — 메뉴 묶음 위에
 //   'match'  경기의 HUD · 터치 패드 · 컷인 · 화면 이펙트 · 알림 · 결과 박자 (메뉴 묶음도 함께): scenes/match.js 와 그것을 쓰는 실험실
 // 받는 때가 달라도 겹침의 차례(cascade)는 늘 ORDER 다: 새 link 는 뒤에 올 것들 앞에 끼운다. 다 받은 뒤에야 약속이 풀리므로 맨 글자가 번쩍이지 않는다.
 
 /** 겹침의 차례. tools/check.mjs 가 이 목록 · index.html · css/** 가 서로 맞는지 본다 */
 export const ORDER = Object.freeze([
-  'css/fonts.css', 'css/base.css', 'css/fx2d.css', 'css/ui.css', 'css/hud.css', 'css/touch.css', 'css/cutin.css', 'css/intro.css',
-  'css/hudhelp.css', 'css/notices.css', 'css/resultfx.css',
+  'css/fonts.css', 'css/base.css', 'css/fx2d.css', 'css/k2.css', 'css/hud.css', 'css/touch.css', 'css/cutin.css', 'css/intro.css',
+  'css/hudhelp.css', 'css/notices.css', 'css/resultfx.css', 'css/menu.css', 'css/match_menus.css', 'css/modes.css', 'css/career.css',
   'css/subtitle.css',
 ]);
 
 export const GROUPS = Object.freeze({
-  menu: Object.freeze(['css/ui.css']),
-  match: Object.freeze(['css/fx2d.css', 'css/ui.css', 'css/hud.css', 'css/touch.css', 'css/cutin.css', 'css/hudhelp.css', 'css/notices.css', 'css/resultfx.css', 'css/subtitle.css']),
+  menu: Object.freeze(['css/k2.css', 'css/menu.css', 'css/match_menus.css', 'css/modes.css']),
+  career: Object.freeze(['css/career.css']),
+  match: Object.freeze(['css/fx2d.css', 'css/k2.css', 'css/hud.css', 'css/touch.css', 'css/cutin.css', 'css/hudhelp.css', 'css/notices.css', 'css/resultfx.css',
+    'css/menu.css', 'css/match_menus.css', 'css/modes.css', 'css/career.css', 'css/subtitle.css']),
 });
 
 /** 스스로 link 를 거는 모듈(ui/hudhelp.js · notices.js · resultfx.js)이 찾는 id — 이미 있으면 그쪽은 다시 걸지 않는다 */

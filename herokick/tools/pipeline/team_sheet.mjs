@@ -147,8 +147,7 @@ const fontsDir = path.join(HK, 'assets/fonts');
 const fontFace = (fam, file) => exists(path.join(fontsDir, file))
   ? `@font-face{font-family:'${fam}';src:url(data:font/woff2;base64,${fs.readFileSync(path.join(fontsDir, file)).toString('base64')}) format('woff2');}` : '';
 const css = [
-  fontFace('T-la', 'black-han-sans-latin-400-normal.woff2'), fontFace('T-ko', 'black-han-sans-korean-400-normal.woff2'),
-  fontFace('B-la', 'gowun-dodum-latin-400-normal.woff2'), fontFace('B-ko', 'gowun-dodum-korean-400-normal.woff2'),
+  fontFace('T-ko', 'cut-black.woff2'), fontFace('B-ko', 'cut-text.woff2'),
 ].join('\n');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const url = (f) => pathToFileURL(f).href;

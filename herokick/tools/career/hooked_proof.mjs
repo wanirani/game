@@ -180,12 +180,12 @@ const RUN = {
     await page.waitForTimeout(300); await shot('menu');
     await key('Enter'); await until('career_slots'); await key('Enter'); await until('career_create'); await key('ArrowRight'); await key('Enter', 500); await key('Enter', 600); await key('Enter', 500);
     await key('Enter'); await sign(); await until('career_prematch', 700);
-    await page.evaluate(() => { window.__sub = [...document.querySelectorAll('.ui-scr-body *, [class^=cr-]')].map((e) => e.childElementCount ? '' : e.textContent).find((t) => t.includes('운동장')) || ''; });
+    await page.evaluate(() => { window.__sub = [...document.querySelectorAll('.k2-bar *, .k2-note, [class^=cr-]')].map((e) => e.childElementCount ? '' : e.textContent).find((t) => t.includes('운동장')) || ''; });
     await key('Enter', 0);
-    const load = await page.waitForFunction(() => { const c = document.querySelectorAll('.ui-load-team .cr-art-crest'); return c.length === 2 ? [...document.querySelectorAll('.ui-load-team')].map((e) => e.textContent) : null; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
+    const load = await page.waitForFunction(() => { const c = document.querySelectorAll('.k2-load-team .k2-mark-club'); return c.length === 2 ? [...document.querySelectorAll('.k2-load-team')].map((e) => e.textContent) : null; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
     if (load) await shot('loading');
     ok('로딩 화면에 두 구단의 문장과 이름', !!load, load ? load.join(' : ') : '');
-    const [pre, now] = await page.evaluate(() => [window.__sub, (document.querySelector('.ui-load-pitch') || {}).textContent]);
+    const [pre, now] = await page.evaluate(() => [window.__sub, (document.querySelector('.k2-load-pitch') || {}).textContent]);
     ok('로딩 화면의 구장 이름이 경기 앞 화면과 같다', !!now && now.includes('학교 운동장') && !!pre && pre.includes(now.replace(/^.*?([가-힣]+동 학교 운동장).*$/, '$1')), `${pre} → ${now}`);
     await matchReady();
     await page.evaluate(() => window.__hk.ffwd(6)); await page.waitForTimeout(700); await shot('hud');
@@ -227,17 +227,17 @@ const RUN = {
   async settings() {
     await boot('screen=settings');
     await until('settings', 900);
-    const tabs = await page.evaluate(() => [...document.querySelectorAll('.ui-tab-label')].map((e) => e.textContent));
+    const tabs = await page.evaluate(() => [...document.querySelectorAll('.k2-tab')].map((e) => e.textContent));
     ok("설정에 '저장' 탭이 있다", tabs.at(-1) === '저장', tabs.join(' '));
     await key('KeyQ', 400); await shot('settings');
-    const on = await page.evaluate(() => { const l = [...document.querySelectorAll('.ui-set-list')].filter((x) => !x.hidden); return l.length === 1 ? l[0].innerText.replace(/\s+/g, ' ') : ''; });
+    const on = await page.evaluate(() => { const l = [...document.querySelectorAll('.k2-set-list')].filter((x) => !x.hidden); return l.length === 1 ? l[0].innerText.replace(/\s+/g, ' ') : ''; });
     ok('저장하는 곳과 칸 셋이 보인다', on.includes('이 기기') && on.includes('3번 칸'), on);
     await focus('save.2'); await key('Enter'); await until('career_ask', 400); await shot('settings_slot');
     await key('Escape'); await until('settings', 700);
     ok('닫으면 같은 줄로 돌아온다', await page.evaluate(() => { const c = window.__hk.ctx.ui.cur; return c.items[c.focus].key === 'save.2'; }));
     await shot('settings_back');
     await key('KeyE', 300); await key('ArrowDown'); await key('ArrowDown');
-    ok('다른 탭도 그대로 넘어간다', await page.evaluate(() => document.querySelector('.ui-tab-on').textContent === '조작'));
+    ok('다른 탭도 그대로 넘어간다', await page.evaluate(() => document.querySelector('.k2-tab.k2-on').textContent === '조작'));
     await key('Escape'); await until('menu', 400);
   },
   async sound() {

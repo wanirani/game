@@ -8,13 +8,13 @@ import { makeRng, randPick } from '../core/rng.js';
 import { cleanSetting } from '../core/save.js';
 import { loadSheets } from '../core/sheets.js';
 import title from './screens/title.js';
-import menu from './screens/menu.js';
-import vs from './screens/vs.js';
-import loading from './screens/loading.js';
-import halftime from './screens/halftime.js';
 
 /** 타이틀 뒤에 받는 화면 (타이틀까지 받는 양을 줄인다 — 17.4절): 모드 화면은 처음 열 때, 나머지는 warmScreens 가 미리 */
-const LAZY = Object.freeze({
+const LAZY = Object.freeze(Object.fromEntries(Object.entries({
+  menu: () => import('./screens/menu.js'),
+  vs: () => import('./screens/vs.js'),
+  loading: () => import('./screens/loading.js'),
+  halftime: () => import('./screens/halftime.js'),
   cup: () => import('./screens/cup.js'),
   dream: () => import('./screens/dream.js'),
   practice: () => import('./screens/practice.js'),
@@ -26,35 +26,45 @@ const LAZY = Object.freeze({
   pause: () => import('./screens/pause.js'),
   help: () => import('./screens/help.js'),
   settings: () => import('./screens/settings.js'),
-});
+}).map(([name, load]) => [name, once(load)])));
 
-/** 타이틀까지의 길에 있는 화면들 (나머지는 screenFn 이 받아 온다) */
-export const SCREENS = Object.freeze({ title, menu, vs, loading, halftime });
+/** 받은 모듈의 약속을 쥐고 있는다. import() 를 다시 부르면 브라우저가 딸린 모듈을 하나씩 다시 짚어, 바쁜 경기 화면에서는 여는 데 몇 프레임이 더 든다. 실패하면 다음에 다시 받는다 */
+function once(load) {
+  let job = null;
+  return () => job || (job = load().catch((e) => { job = null; throw e; }));
+}
 
 /**
- * 화면 이름 → Promise<(ui, params) => Promise>. 모르는 이름은 title.
- * 타이틀 말고는 메뉴의 스타일시트(core/sheets.js)까지 다 받은 뒤에 준다 — 맨 글자가 번쩍이지 않는다.
+ * 화면 이름 → Promise<(ui, params) => Promise>. 모르는 이름은 title (타이틀까지의 길에 있는 화면은 그것 하나다).
+ * 타이틀 말고는 메뉴의 스타일시트(core/sheets.js)와 새 화면의 한 벌(stagekit.js)까지 다 받은 뒤에 준다 — 맨 글자가 번쩍이지 않는다.
  */
-export async function screenFn(name) {
-  if (name !== 'title' && (SCREENS[name] || LAZY[name])) {
-    warmScreens();
-    const [mod] = await Promise.all([SCREENS[name] ? null : LAZY[name](), loadSheets('menu')]);
-    return mod ? mod.default : SCREENS[name];
-  }
-  return SCREENS.title;
+export async function screenFn(name, ui) {
+  if (name === 'title' || !LAZY[name]) return title;
+  warmScreens(ui);
+  const [mod] = await Promise.all([LAZY[name](), loadSheets('menu'), ui ? ui.k2() : null]);
+  return mod.default;
 }
 
 let warmed = null;
-/** 메뉴 · 경기에서 쓸 화면과 스타일시트를 미리 받는다 (한 번). 타이틀이 누름을 받기 시작할 때 부른다 — 못 받은 것은 그 화면을 열 때 다시 받는다 */
-export function warmScreens() {
+/**
+ * 메뉴 · 경기에서 쓸 화면과 스타일시트를 미리 받는다 (한 번). 타이틀이 누름을 받기 시작할 때 부른다 — 못 받은 것은 그 화면을 열 때 다시 받는다.
+ * 차례: 메뉴의 스타일시트 · 한 벌 · 메인 메뉴와 그 그림(menupics.js 의 warmMain) → 나머지 화면 → 경기의 스타일시트 → 모드 화면. 다른 그림은 메인 메뉴가 뜬 뒤에 하나씩
+ */
+export function warmScreens(ui) {
   if (warmed || typeof document === 'undefined') return;
-  warmed = loadSheets('menu')
-    .then(() => Promise.all([import('./screens/bodies.js'), LAZY.teamselect(), LAZY.pitchselect(), LAZY.matchoptions(), LAZY.settings(), LAZY.help(), LAZY.pause(), LAZY.result()]))
-    .then(() => loadSheets('match')).catch(() => { warmed = null; });
+  warmed = Promise.all([loadSheets('menu'), LAZY.menu(), LAZY.loading(), ui ? ui.k2() : null, ui ? import('./menupics.js').then((m) => { m.warmMain(ui.ctx); }) : null])
+    .then(([, , load]) => { if (ui) ui.ld = load; return Promise.all(['teamselect', 'pitchselect', 'matchoptions', 'vs', 'settings', 'help', 'pause', 'result', 'halftime'].map((n) => LAZY[n]())); })
+    .then(() => loadSheets('match'))
+    .then(async () => { for (const n of ['cup', 'dream', 'practice', 'career']) await LAZY[n](); })          // 모드 화면: 처음 들어갈 때 칼날이 기다리지 않게
+    .catch(() => { warmed = null; });
 }
 
-/** 모드 화면 모듈 (runCup · afterCup · runDream · runPractice · afterPractice …) */
-export function modeModule(name) { return LAZY[name](); }
+/** 모드 화면 모듈 (runCup · afterCup · runDream · runPractice · afterPractice …). ui 를 주면 스타일시트와 새 화면의 한 벌까지 받은 뒤에 준다 (주소로 바로 연 화면) */
+export async function modeModule(name, ui = null) {
+  if (!ui) return LAZY[name]();
+  warmScreens(ui);
+  return (await Promise.all([LAZY[name](), loadSheets('menu'), ui.k2()]))[0];
+}
 
 export const HALF_OPTIONS = Object.freeze((BALANCE.match.halfOptions || [60, 120, 180]).slice());
 export const DIFFICULTIES = Object.freeze(Object.keys(BALANCE.ai.difficulty));
@@ -235,7 +245,7 @@ export async function runFlow(ui, start = 'title') {
       if (intent) return intent;
       next = 'menu';
     } else if (next === 'cup' || next === 'dream' || next === 'practice' || next === 'career') {
-      const mod = await modeModule(next);
+      const mod = await modeModule(next, ui);
       const run = next === 'cup' ? mod.runCup : next === 'dream' ? mod.runDream : next === 'career' ? mod.runCareer : mod.runPractice;
       const intent = await run(ui);
       if (intent) return withReplay(ui, intent);
@@ -247,7 +257,7 @@ export async function runFlow(ui, start = 'title') {
       next = (await ui.show('menu', { focus: last })) || 'menu';
     } else {
       // 타이틀을 가만히 두면 'attract': 메뉴 장면이 시연 경기를 틀고, 끝나면 타이틀을 다시 연다 (scenes/menu.js)
-      const picked = await ui.show('title', { onReady: warmScreens });
+      const picked = await ui.show('title', { onReady: () => warmScreens(ui) });
       import('../core/store_wire.js').then((m) => m.gameStore(ui.ctx)).catch(() => {});   // 설정과 기록을 저장소에 잇는다
       if (picked === 'attract') return { type: 'attract' };
       next = 'menu';
@@ -279,9 +289,9 @@ export function recordResult(save, summary, intent) {
 export async function afterMatch(ui, summary, intent) {
   const mode = (intent && intent.context && intent.context.mode) || (intent && intent.config && intent.config.mode) || 'quick';
   if (summary) recordResult(ui.ctx.save, summary, intent);
-  if (mode === 'cup' && intent.context && intent.context.cup) return withReplay(ui, await (await modeModule('cup')).afterCup(ui, summary, intent));
-  if (mode === 'practice') return withReplay(ui, await (await modeModule('practice')).afterPractice(ui, summary, intent));
-  if (mode === 'career') return withReplay(ui, await (await modeModule('career')).afterCareer(ui, summary, intent));
+  if (mode === 'cup' && intent.context && intent.context.cup) return withReplay(ui, await (await modeModule('cup', ui)).afterCup(ui, summary, intent));
+  if (mode === 'practice') return withReplay(ui, await (await modeModule('practice', ui)).afterPractice(ui, summary, intent));
+  if (mode === 'career') return withReplay(ui, await (await modeModule('career', ui)).afterCareer(ui, summary, intent));
   if (!summary) return runFlow(ui, 'menu');
   const choice = await ui.show('result', { summary, intent });
   if (choice === 'again' && intent && intent.config) {

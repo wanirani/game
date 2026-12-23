@@ -866,10 +866,9 @@ export async function title(ui, p, pre, early, S, stale, onReady = () => {}) {
   let off = null;
   let idle = 0;
   return ui.screen({
-    name: 'title', cls: 'ui-title ti-root', back: null,
-    build: (panel, kit) => {
-      panel.remove();                // 글자 틀은 쓰지 않는다 — 화면 전체가 그림이다
-      m = mount(ctx, kit.root, p);
+    name: 'title', cls: 'ti-root', back: null,
+    build: (root, kit) => {
+      m = mount(ctx, root, p);
       let armed = !p.live;
       let gone = false;
       const fire = () => {

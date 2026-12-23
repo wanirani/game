@@ -1,125 +1,149 @@
 // src/ui/screens/career_sign.js — 서명 장면 (docs/CAREER_SPEC.md 6.7). 담당 ui.
-// 벤치에 놓인 회원 장부 · 볼펜: 종이가 떨어지고(0.8초) 조건 세 줄(1.2초), 펜이 이름을 긋고(1초) 도장(0.4초), 새 유니폼을 든 선수(2초).
-// 서명은 내가 한다: [꾹 눌러 서명] 을 0.8초 누르고 있는 동안 펜이 이름을 쓰고, 다 쓰면 도장이 떨어진다. 놓으면 처음으로 돌아간다. 그때까지는 뒤로 갈 수 있다.
-// 도장 뒤에는 새 유니폼을 든 선수가 잠깐 나오고 기사로 간다(결정 = 바로). 저장은 도장이 찍힐 때 한 번: onStamp(). params = { me, sign, canBack, onStamp } → 'ok' | 'back'
+// 책상 위의 계약서: 서명은 내가 한다. [꾹 눌러 서명] 을 0.8초 누르고 있는 동안 종이 위에 이름이 쓰이고, 다 쓰면 도장이 떨어진다. 놓으면 처음으로 돌아간다. 그때까지는 뒤로 갈 수 있다.
+// 도장 뒤에는 새 유니폼이 날아 들어오고 기사로 간다(결정 = 바로). 저장은 도장이 찍힐 때 한 번: onStamp(). params = { me, sign, canBack, onStamp } → 'ok' | 'back'
 
 import { t } from '../text.js';
-import { el, soft, clubName, paintClub, cue, num, timeline, gate, navKeys, holdButton, still } from '../kitx.js';
-import { face, crest, kitOf, shirt, signature, s } from '../career_art.js';
+import { el, num, clubName, crest, tint, pf, shirtOf, reel, gate, holdOn, strike, cue, anim, stillMode, calmMode } from './career_parts.js';
+import { signature, s as svg } from '../career_art.js';
 import { getClub, leagueOfTier } from '../../data/career/leagues.js';
+import { CB } from '../../data/career/career_balance.js';
+
+const HOLD_MS = 800;
+const PAPER = [400, 470];
+/** 책상 그림에서 맨 위 종이의 네 모서리 (그림 너비 · 높이의 몫) */
+const CORNERS = [[0.456, 0.266], [0.670, 0.359], [0.546, 0.704], [0.301, 0.592]];
+
+/** w × h 판을 네 점에 얹는 matrix3d */
+function quad(w, h, [a, b, c, d]) {
+  const x1 = b[0] - c[0], x2 = d[0] - c[0], sx = a[0] - b[0] + c[0] - d[0], y1 = b[1] - c[1], y2 = d[1] - c[1], sy = a[1] - b[1] + c[1] - d[1];
+  const z = x1 * y2 - x2 * y1, g = (sx * y2 - x2 * sy) / z, k = (x1 * sy - sx * y1) / z;
+  return `matrix3d(${[(b[0] - a[0] + g * b[0]) / w, (b[1] - a[1] + g * b[1]) / w, 0, g / w, (d[0] - a[0] + k * d[0]) / h, (d[1] - a[1] + k * d[1]) / h, 0, k / h, 0, 0, 1, 0, a[0], a[1], 0, 1].map((v) => +v.toFixed(7)).join(',')})`;
+}
 
 /** 붉은 도장: 두 겹 테 안에 별명 */
 export function seal(text) {
-  const g = s('svg', { viewBox: '0 0 120 120', class: 'cr-art-seal', 'aria-hidden': 'true' });
-  s('circle', { cx: 60, cy: 60, r: 54, fill: 'none', stroke: 'currentColor', 'stroke-width': 6 }, g);
-  s('circle', { cx: 60, cy: 60, r: 45, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }, g);
+  const g = svg('svg', { viewBox: '0 0 120 120', class: 'cr-art-seal', 'aria-hidden': 'true' });
+  svg('circle', { cx: 60, cy: 60, r: 54, fill: 'none', stroke: 'currentColor', 'stroke-width': 6 }, g);
+  svg('circle', { cx: 60, cy: 60, r: 45, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }, g);
   const w = [...text];
   const lines = w.length > 3 ? [w.slice(0, 2).join(''), w.slice(2).join('')] : [text];
-  lines.forEach((x, i) => { const n = s('text', { x: 60, y: lines.length > 1 ? 55 + i * 30 : 71, 'text-anchor': 'middle', 'font-size': lines.length > 1 ? 27 : 32, fill: 'currentColor', class: 'cr-art-back' }, g); n.textContent = x; });
+  lines.forEach((x, i) => { const n = svg('text', { x: 60, y: lines.length > 1 ? 55 + i * 30 : 71, 'text-anchor': 'middle', 'font-size': lines.length > 1 ? 27 : 32, fill: 'currentColor', class: 'cr-art-back' }, g); n.textContent = x; });
   return g;
 }
-
-const HOLD_MS = 800;
 
 export default function careerSign(ui, { me, sign, canBack = true, onStamp }) {
   const club = getClub(sign.club);
   const league = leagueOfTier(sign.tier)[0];               // 구단 표의 리그는 처음 자리다. 승격한 팀은 계약서의 단계로 본다
   const open = gate(400);
-  let stamped = false;
-  let line = null;
-  let ended = false;
-  let part = 0;                                          // 지금까지 쓴 이름 0 … 1
+  let stamped = false, hello = false, ended = false;
   return ui.screen({
-    name: 'career_sign', cls: 'cr-scr cr-signing cr-sign-t' + Math.min(1, sign.tier), back: null, focusKey: 'ok',
-    build(panel, kit) {
-      const desk = el('div', 'cr-desk', panel);
-      const paper = el('div', 'cr-contract', desk);
-      el('div', 'cr-contract-holes', paper);
-      const head = el('div', 'cr-contract-head', paper);
-      head.appendChild(crest(club, 'cr-contract-crest'));
-      const ht = el('div', 'cr-contract-ht', head);
-      el('div', 'cr-contract-club', ht, clubName(club));
-      el('div', 'cr-contract-title', ht, t('career.sign.' + sign.kind));
-      const pic = paintClub(el('div', 'cr-contract-pic', head), club);
-      pic.appendChild(face(ui, me, null));
-      const terms = el('div', 'cr-terms', paper);
-      const rows = [
-        ['career.sign.wage', t('career.sign.wage.v', { n: num(sign.wage * sign.games), w: num(sign.wage) })],
-        ['career.sign.no', t('career.sign.no.v', { n: sign.no })],
-        ['career.sign.term', t('career.sign.term.v')],
-      ].map(([k, v]) => { const r = el('div', 'cr-term cr-hold', terms); el('span', 'cr-term-l', r, t(k)); el('span', 'cr-term-v', r, v); return r; });
-      const sg = el('div', 'cr-sign-line', paper);
-      el('span', 'cr-term-l', sg, t('career.sign.name'));
-      const ink = el('div', 'cr-ink', sg);
-      const sig = signature(me.name);
+    k2: 'dense', name: 'career_sign', cls: 'cr-sign', back: null, focusKey: 'ok',
+    onBack: canBack ? (kit) => { if (stamped || ended) return undefined; ended = true; cue(kit, 'move'); return 'back'; } : undefined,
+    build(s, kit) {
+      const desk = kit.bg('desk');
+      desk.classList.add('cr-desk');
+      tint(s, club);
+      const bar = kit.bar(t('career.sign.' + sign.kind));
+      const back = bar.querySelector('.k2-back');
+      if (back) back.classList.add('cr-back');
+
+      // 종이
+      const paper = el('div', 'cr-contract', s);
+      paper.appendChild(crest(club, 'cr-contract-crest'));
+      el('b', 'k2-cut', paper, clubName(club));
+      el('span', null, paper, t('career.sign.' + sign.kind));
+      const ink = el('div', 'cr-ink', paper), sig = signature(me.name);
       ink.appendChild(sig.svg);
-      el('div', 'cr-pen', ink);
-      const sealBox = el('div', 'cr-seal cr-hold', paper);
-      sealBox.appendChild(seal(club.nick));
+      const stampBox = el('div', 'cr-seal cr-wait', paper);
+      stampBox.appendChild(seal(club.nick));
+      kit.onLay(() => {
+        const W = s.clientWidth || innerWidth, S = (s.clientHeight || innerHeight) / 609, w = 1500 * S, h = w * 9 / 16, x0 = Math.max(-356 * S, W - w), y0 = -108 * S;
+        desk.style.backgroundSize = `${w.toFixed(1)}px ${h.toFixed(1)}px`;
+        desk.style.backgroundPosition = `${x0.toFixed(1)}px ${y0.toFixed(1)}px`;
+        paper.style.transform = quad(...PAPER, CORNERS.map(([a, b]) => [x0 + a * w, y0 + b * h]));
+      });
 
-      const who = paintClub(el('div', 'cr-hello cr-hold', desk), club);
-      const fig = el('div', 'cr-hello-fig', who);
-      fig.appendChild(face(ui, me, null));
-      const sh = el('div', 'cr-hello-shirt', fig);
-      sh.appendChild(shirt(kitOf(club), { name: me.nameEn, no: sign.no, hands: me.look.skin }));
-      const say = el('div', 'cr-hello-say', who);
-      el('div', 'cr-hello-club', say, `${clubName(club)}, ${league.short}`);
-      el('div', 'cr-hello-text', say, t(sign.kind === 'renew' || sign.kind === 'up' ? 'career.sign.again' : 'career.sign.hello', { name: me.name }));
+      // 조건
+      const T = el('div', 'cr-terms', s);
+      el('b', 'k2-cut cr-terms-club', T, clubName(club));
+      el('p', 'k2-sm', T, league.ko);
+      const box = el('div', 'cr-terms-list', T);
+      const rows = [
+        [t('career.sign.wage'), t('career.hub.coin', { n: num(sign.wage * sign.games) })],
+        [t('career.look.each'), t('career.hub.coin', { n: num(sign.wage) })],
+        [t('career.look.fee'), sign.fee ? t('career.hub.coin', { n: num(sign.fee) }) : t('career.look.nofee')],
+        [t('career.sign.no'), t('career.sign.no.v', { n: sign.no })],
+        [t('career.sign.term'), `${t('career.sign.term.v')}, ${t('career.look.games', { n: sign.games })}`],
+        [t('career.look.cap'), t('career.hub.lv', { n: CB.tiers[sign.tier].lvCap })],
+      ].map(([k, v]) => { const b = pf(box, k, v); b.row.classList.add('cr-wait'); return b.row; });
 
-      const foot = el('div', 'cr-sign-foot', panel);
-      const back = canBack ? soft(ui, foot, 'back', t('career.sign.back'), 'cr-sign-back') : null;
-      const okb = el('button', 'cr-btn cr-btn-main cr-sign-ok cr-btn-hold', foot);
-      okb.type = 'button';
-      el('i', 'cr-hold-fill', okb);
-      const okt = el('span', 'cr-btn-label', okb, t('career.sign.hold'));
-      const tip = el('div', 'cr-sign-tip cr-hold', sg, t('career.sign.hold.tip'));
+      // 새 유니폼: 도장 다음에 나온다
+      const H = el('div', 'cr-hello cr-wait', s);
+      shirtOf(kit, H, { club, name: me.name, no: sign.no, w: kit.phone ? 210 : 300 });
+      const hi = t(sign.kind === 'renew' || sign.kind === 'up' ? 'career.sign.again' : 'career.sign.hello', { name: me.name });
+      el('p', null, H, hi);
+      el('p', 'k2-sm', H, league.ko);
+
+      const tip = el('p', 'cr-sign-tip cr-wait', s, t('career.sign.hold.tip'));
+      const later = canBack ? kit.subs([{ label: t('career.sign.back'), key: 'later', press: () => { kit.goBack(); return undefined; } }]) : null;
+      if (later) later.items[0].el.classList.add('cr-sign-back');
+      const rl = reel(kit);
       const finish = () => { if (ended) return; ended = true; kit.close('ok'); };
 
-      const doStamp = () => {
-        if (stamped) return;
-        stamped = true;
-        if (back) back.classList.add('ui-hidden');
-        ink.classList.add('cr-ink-done');
-        tip.classList.add('cr-hold');
-        sealBox.classList.remove('cr-hold');
-        sealBox.classList.add('cr-stamp-hit');
-        paper.classList.add('cr-shake');
-        okb.classList.add('cr-btn-wait');
-        cue(ui, 'stamp');
-        if (onStamp) onStamp();
-        // 도장 다음: 새 유니폼을 든 선수
-        timeline(kit, [
-          [420, () => { desk.classList.add('cr-desk-hello'); who.classList.remove('cr-hold'); cue(ui, 'cheer'); }],
-          [700, () => { okb.classList.remove('cr-btn-hold', 'cr-btn-wait'); okt.textContent = t('career.sign.toNews'); }],
-          [2900, () => { setTimeout(finish, still() ? 1500 : 0); }],
-        ]);
-      };
-      /** 이름을 p(0 … 1)만큼 쓴다. 획은 차례대로, 펜은 쓰는 자리를 따라간다 */
+      let part = 0;                                          // 지금까지 쓴 이름 0 … 1
+      /** 이름을 p 만큼 쓴다. 획은 차례대로 */
       const write = (p) => {
-        const n = sig.strokes.length;
-        ink.classList.toggle('cr-ink-hand', p > 0);
-        ink.style.setProperty('--p', p.toFixed(3));
-        const k0 = Math.floor(part * n), k1 = Math.floor(p * n);
+        const n = sig.strokes.length, k0 = Math.floor(part * n), k1 = Math.floor(p * n);
         sig.strokes.forEach((x, i) => {
           const k = Math.max(0, Math.min(1, p * n - i));
           if (x.classList.contains('cr-sign-latin')) x.style.clipPath = `inset(-20% ${100 - 100 * k}% -20% 0)`;
           else { x.style.strokeDashoffset = String(1 - k); x.style.opacity = k > 0 ? '1' : '0'; }
         });
-        if (p > part && k1 !== k0 && k1 % 3 === 1) cue(ui, 'pen');
+        if (p > part && k1 !== k0 && k1 % 3 === 1) cue(kit, 'pen');
         part = p;
       };
-      holdButton(ui, kit, okb, {
-        key: 'ok', ms: HOLD_MS, ready: () => { if (stamped) { if (desk.classList.contains('cr-desk-hello')) finish(); return false; } return open(); },
-        start: () => { line.skip(); tip.classList.add('cr-hold'); cue(ui, 'pen'); },
+      write(0);
+      const doStamp = () => {
+        if (stamped) return;
+        stamped = true;
+        rl.skip();
+        if (later) later.el.classList.add('cr-wait');
+        if (back) back.classList.add('cr-wait');
+        ink.classList.add('cr-ink-done');
+        tip.classList.add('cr-wait');
+        stampBox.classList.remove('cr-wait');
+        cue(kit, 'stamp');
+        if (!stillMode() && !calmMode(kit.ctx)) {
+          anim(stampBox, [{ scale: '2.6', opacity: 0 }, { scale: '.94', opacity: 1, offset: 0.6 }, { scale: '1', opacity: 1 }], { duration: 190 });
+          anim(desk, [{ translate: '0 0' }, { translate: '0 7px' }, { translate: '0 -3px' }, { translate: '0 0' }], { duration: 190, delay: 110 });
+          anim(paper, [{ translate: '0 0' }, { translate: '0 7px' }, { translate: '0 -3px' }, { translate: '0 0' }], { duration: 190, delay: 110 });
+        }
+        if (onStamp) onStamp();
+        kit.after(420, () => {
+          hello = true;
+          s.classList.add('cr-signed');
+          H.classList.remove('cr-wait');
+          kit.play(H, 'pic');
+          cue(kit, 'cheer');
+          strike(kit, clubName(club), hi, 820);
+          act.set({ label: t('career.sign.toNews') });
+          act.el.classList.remove('cr-act-wait');
+        });
+        act.el.classList.add('cr-act-wait');
+        kit.after(stillMode() ? 4400 : 3000, finish);
+      };
+      const act = kit.act(t('career.sign.hold'), { key: 'ok', wide: true, press: () => press(), sfx: '' });
+      act.el.classList.add('cr-btn-main', 'cr-sign-ok');
+      const press = holdOn(kit, act.el, {
+        ms: HOLD_MS, ready: () => { if (stamped) { if (hello) finish(); return false; } return open() && !ended; },
+        start: () => { rl.skip(); tip.classList.add('cr-wait'); cue(kit, 'pen'); },
         step: write, done: doStamp,
-        tap: () => { if (!stamped) { tip.classList.remove('cr-hold'); cue(ui, 'move'); } },
+        tap: () => { if (!stamped) { tip.classList.remove('cr-wait'); cue(kit, 'move'); } },
       });
-      kit.root.addEventListener('pointerdown', (ev) => { if (ev.target.closest('button') || !open()) return; if (stamped) finish(); else line.skip(); });
-      line = timeline(kit, [
-        [0, () => { desk.classList.add('cr-desk-on'); cue(ui, 'paper'); }],
-        ...rows.map((r, i) => [800 + i * 380, () => { r.classList.remove('cr-hold'); cue(ui, 'tick'); }]),
-      ]);
-      navKeys(ui, kit, { back: () => { if (canBack && !stamped) { ended = true; line.stop(); cue(ui, 'move'); kit.close('back'); } } });
+      s.addEventListener('pointerdown', (ev) => { if (ev.target.closest('button') || !open()) return; if (hello) finish(); else rl.skip(); });
+      kit.enter(paper, 'fade');
+      rl.at(0, () => cue(kit, 'paper'));
+      rows.forEach((r, i) => rl.at(260 + i * 90, (fast) => { r.classList.remove('cr-wait'); if (!fast) { cue(kit, 'tick'); kit.play(r, 'right'); } }));
     },
   });
 }

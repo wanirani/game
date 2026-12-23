@@ -3,7 +3,7 @@
 //
 // 그림을 찾는 차례 (앞의 것이 있으면 그것):
 //   cutins/<필살기 id>.webp → (궁극기만) cutins/<영웅 id>_ult.webp → cutins/<영웅 id>.webp
-//   → portraits/<영웅 id>_full.webp → portraits/<영웅 id>.webp → 그려 낸 실루엣(팀 색 + 무기 붓 그림 + 낙관)
+//   → portraits/<영웅 id>.webp → 그려 낸 실루엣(팀 색 + 무기 붓 그림 + 낙관)
 // 모든 받기는 ctx.assets 를 거친다: 목록(manifest)에 없는 파일은 네트워크에 가지 않고, urls 로 옮긴 주소를 따른다.
 // 목록을 모르는 실행(manifest 없음)에서는 예전부터 찾던 두 자리(cutins/<영웅> · portraits/<영웅>)만 물어본다 — 404 를 늘리지 않는다.
 // 바탕이 비치는 그림(오려 낸 영웅)은 띠 밖으로 튀어나오게(pop), 바탕이 찬 그림(초상)은 띠 안의 칸에 넣는다(panel).
@@ -47,7 +47,6 @@ export function artCandidates(assets, heroId, specialId, ultimate) {
   if (specialId) add(`cutins/${specialId}.webp`, 'special', false);
   if (ultimate) add(`cutins/${heroId}_ult.webp`, 'ult', false);
   add(`cutins/${heroId}.webp`, 'hero', true);
-  add(`portraits/${heroId}_full.webp`, 'full', false);
   add(`portraits/${heroId}.webp`, 'face', true);
   return out;
 }

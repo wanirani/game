@@ -349,13 +349,13 @@ async function hkSnapshot(page) {
   }).catch(() => null);
 }
 
-/** 탭이 있는 메뉴 화면(ui/screens/tabs.js)의 n 번째 탭으로 간다: 데스크톱은 E 키로 한 칸씩, 폰은 탭을 눌러서 → 실패 까닭 | null */
+/** 탭이 있는 메뉴 화면(설정 · 조작법: stagekit.js 의 kit.tabs)의 n 번째 탭으로 간다: 데스크톱은 E 키로 한 칸씩, 폰은 탭을 눌러서 → 실패 까닭 | null */
 async function openTab(page, n, touch) {
-  if (touch) await page.locator('.ui-tab').nth(n).tap({ timeout: 5000 });
+  if (touch) await page.locator('.k2-tab').nth(n).tap({ timeout: 5000 });
   else for (let i = 0; i < n; i++) await page.keyboard.press('KeyE');
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   return page.evaluate((want) => {
-    const on = [...document.querySelectorAll('.ui-tab')].findIndex((e) => e.classList.contains('ui-tab-on'));
+    const on = [...document.querySelectorAll('.k2-tab')].findIndex((e) => e.classList.contains('k2-on'));
     const scr = document.querySelector('.ui-screen');
     if (on !== want) return `탭 ${want + 1} 로 가지 않음 (지금 ${on + 1})`;
     if (scr.scrollHeight > scr.clientHeight + 1) return `탭 ${want + 1} 이 한 화면에 들지 않음 (${scr.scrollHeight} > ${scr.clientHeight})`;
@@ -367,7 +367,7 @@ async function takeScreenshot(page, file, hideHud) {
   await page.evaluate((h) => window.__hk.shot.prepare({ hideHud: h }), hideHud);
   // 결과 화면의 박자(ui/resultfx.js: 점수 · 최우수 선수 · 기록이 2.5초에 걸쳐 나온다)가 다 나온 뒤에 찍는다
   await page.waitForFunction(() => !document.querySelector('#hk-screens .rf-wait'), null, { timeout: 4000 }).catch(() => {});
-  // 메뉴 화면의 넘김(흰 사선 0.18초 · 미끄러짐 0.15초 — css/kit.css)이 끝난 뒤에 찍는다. 끝이 없는 움직임(돌아가는 표시)은 기다리지 않는다
+  // 메뉴 화면의 넘김(칼날과 미끄러짐 — ui/blades.js · css/k2.css)이 끝난 뒤에 찍는다. 끝이 없는 움직임(돌아가는 표시)은 기다리지 않는다
   await page.evaluate(() => Promise.all(document.getAnimations()
     .filter((a) => a.effect && a.effect.target && a.effect.target.closest('#hk-screens') && a.effect.getComputedTiming().endTime <= 1000)
     .map((a) => a.finished.catch(() => {}))));
@@ -563,13 +563,13 @@ const uiItems = (page) => page.evaluate(() => {
   return cur ? cur.items.filter((it) => !(it.disabled && !it.focusable)).length : 0;
 }).catch(() => 0);
 
-/** 십자(패드)만으로 고르기를 '다음' 단추(.ui-btn-go)까지 옮긴다. 시험이 하는 일은 어느 쪽을 누를지 고르는 것뿐 */
+/** 십자(패드)만으로 고르기를 '다음' 판(.k2-act)까지 옮긴다. 시험이 하는 일은 어느 쪽을 누를지 고르는 것뿐 */
 async function padSeek(page) {
   for (let k = 0; k < 14; k++) {
     const dir = await page.evaluate(() => {
       const cur = window.__hk && window.__hk.ctx.ui && window.__hk.ctx.ui.cur;
       if (!cur) return null;
-      const target = cur.items.findIndex((it) => it.el.classList.contains('ui-btn-go') && !it.disabled);
+      const target = cur.items.findIndex((it) => it.el.classList.contains('k2-act') && !it.disabled);
       if (target < 0 || target === cur.focus) return null;
       const at = cur.items[cur.focus];
       if (!at) return 13;
@@ -611,7 +611,7 @@ async function gamepadTest(browser, base, opts) {
     await page.screenshot({ path: path.join(opts.outDir, 'gamepad_menu.png') });
     out.files.push('gamepad_menu.png');
     // A 로 빠른 대전 → 팀 둘 → 경기장 → 경기 설정 → 경기. A 로 넘어가지 않는 화면(설정 줄에 고르기가 있는 화면)은
-    // 십자로 '다음' 단추(.ui-btn-go)까지 옮겨 가서 A
+    // 십자로 '다음' 판(.k2-act)까지 옮겨 가서 A
     for (let i = 0; i < 24; i++) {
       const st = await uiState(page);
       if (st.scene === 'match' && st.tick !== null) break;

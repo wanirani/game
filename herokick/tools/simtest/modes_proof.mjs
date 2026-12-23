@@ -6,6 +6,7 @@
 //       드림팀으로 화면 없는 경기 한 판.
 //   (3) 수련: 과제 10개마다 장면을 놓고, 시범 입력(createDemo)으로 두 조작 방식 모두 통과 · 아무것도 안 하면 실패. 기록 저장.
 //       글(data/text_practice.js)은 방식 · 장치마다 단추 칩이 비지 않는지. 사람 흉내(반응 0.2~0.3초, 때와 방향의 오차)로 과제를 깰 수 있는지.
+//   해설: 2^31 을 넘는 시드로도 40열쇠의 줄이 모두 나오는지.
 // --quick 은 (1)의 같은 시드 다시 돌리기를 결과 비교 대신 대진 비교만 한다.
 import { loadData, listTeams, getTeam, BALANCE } from '../../src/data/index.js';
 import { checkMatch, checkEvent } from '../schema.mjs';
@@ -157,6 +158,30 @@ check('cup: finish records a title only when the human won, and clears the cup',
 }
 // 보기용 가짜 컵
 check('cup: sampleCup for uilab', (() => { const s = T.sampleCup(7, 5); return s.rounds[0].fixtures.every((f) => f.result) && s.round === 1 && T.bracketView(s)[1].fixtures[0].played; })());
+
+// ── 해설: 큰 시드 ──────────────────────────────────────────────────────────────
+// 시드는 부호 없는 32비트다. 2^31 을 넘는 시드(컵 경기의 절반)에서 해설 줄의 번호가 음수가 되어 오류 창이 뜬 일이 있다 (시험판 5) — 진짜 알림 층을 그 시드로 돌린다.
+{
+  const { Notices } = await import('../../src/ui/notices.js');
+  const { COMMENTARY_KEYS } = await import('../../src/data/commentary.js');
+  const { getHero } = await import('../../src/data/index.js');
+  const heroId = getTeam('kor').lineup[1];
+  for (const seed of [7, 3000000000, 4000000000]) {
+    const bad = [];
+    let said = 0;
+    try {
+      const n = new Notices({ ctx: { data: { getHero } } });
+      n.begin({ cfg: { seed, humans: [{ team: 0 }] }, players: [], tick: 0 });
+      for (const key of COMMENTARY_KEYS) for (let i = 0; i < 12; i++) {
+        n.lastLine = null;
+        n._say({ key, vars: { heroId } }, { tick: i });
+        const l = n.lastLine && n.lastLine.line;
+        if (typeof l === 'string' && l && !l.includes('undefined') && !l.includes('{')) said += 1; else bad.push(`${key}: ${l}`);
+      }
+    } catch (e) { bad.push(String(e && e.message || e)); }
+    check(`commentary: every key speaks with seed ${seed}`, bad.length === 0 && said === COMMENTARY_KEYS.length * 12, bad.length ? bad.slice(0, 3).join(' / ') : `${said} lines`);
+  }
+}
 
 // ── (2) 드림팀 ─────────────────────────────────────────────────────────────────
 

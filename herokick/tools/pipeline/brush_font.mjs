@@ -190,7 +190,7 @@ async function main() {
   const maxKb = +val('--max-kb', 100);
   if (size > maxKb * 1024) { console.log(`FAIL: ${(size / 1024).toFixed(1)} KB > ${maxKb} KB (--no-common 이나 더 가벼운 글꼴)`); fail++; }
 
-  // 라이선스: 이 폴더는 LICENSE-<family>.txt 로 이름 짓는다 (LICENSE-do-hyeon.txt 처럼)
+  // 라이선스: 이 폴더는 LICENSE-<family>.txt 로 이름 짓는다 (LICENSE-wanted-sans.txt 처럼)
   if (license && fs.existsSync(license)) {
     const lic = fs.readFileSync(license, 'utf8');
     if (!/SIL OPEN FONT LICENSE/i.test(lic)) { console.log('FAIL: 라이선스가 SIL OFL 이 아님 — 쓰지 않는다'); fail++; }

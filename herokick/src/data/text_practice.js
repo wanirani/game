@@ -67,11 +67,11 @@ export const PRACTICE_TEXT = Object.freeze({
   'practice.drill.tackle': '태클과 어깨치기',
   'practice.drill.tackle.desc': '공 가진 상대 쪽으로 {SLIDE}를 누르면 슬라이딩 태클입니다. {RUN1}를 누르고 달려가며 {HIT}를 누르면 어깨치기입니다.',
   'practice.drill.tackle.desc.touch': '공 가진 상대 쪽으로 {SLIDE}를 누르면 슬라이딩 태클입니다. 스틱을 끝까지 밀고 달려가며 {HIT}를 누르면 어깨치기입니다.',
-  'practice.drill.tackle.desc.touch.football': '공 가진 상대 쪽으로 {A}를 누르면 슬라이딩 태클입니다. 스틱을 끝까지 밀고 달려가며 {HIT}를 누르면 어깨치기입니다.',
+  'practice.drill.tackle.desc.touch.football': '공 가진 상대 쪽으로 {SLIDE}를 누르면 슬라이딩 태클입니다. 스틱을 끝까지 밀고 달려가며 {HIT}를 누르면 어깨치기입니다.',
   'practice.goal.tackle.tackle': '태클로 빼앗기',
   'practice.goal.tackle.barge': '어깨치기',
   'practice.how.tackle.tackle': '상대 발밑의 붉은 반원이 진해지면 {SLIDE}를 누르세요',
-  'practice.how.tackle.tackle.touch.football': '상대 발밑의 붉은 반원이 진해지면 {A}를 누르세요',
+  'practice.how.tackle.tackle.touch.football': '상대 발밑의 붉은 반원이 진해지면 {SLIDE}를 누르세요',
   'practice.how.tackle.barge': '{RUN1}를 누르고 달려가 부딪치기 직전에 {HIT}를 누르세요',
   'practice.how.tackle.barge.touch': '끝까지 밀고 달려가 부딪치기 직전에 {HIT}를 누르세요',
 

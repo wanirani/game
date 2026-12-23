@@ -32,6 +32,11 @@ const STYLE = { curl: 'banner.curl', knuckle: 'banner.knuckle', chip: 'banner.ch
 const CLASH_SAVE = { catch: 'banner.catch', parry: 'banner.parry', reflect: 'banner.reflect', perfectReflect: 'banner.perfectReflect', deadDrop: 'banner.deadDrop' };
 const DENY = { ki: 1, zone: 1, range: 1 };
 
+/** 골키퍼 타이밍의 낱말인가 ('막아라!' · '완벽!' · '늦었다!' …) */
+export const isGrade = (key) => typeof key === 'string' && (key.startsWith('banner.grade.') || key.startsWith('banner.prompt'));
+/** 이 사건의 컷인이 화면을 덮으므로 골키퍼 타이밍의 낱말을 여기서 끝내야 하는가 (격돌의 시작 · 필살기 컷인) */
+export const endsGrade = (ev) => (ev.type === 'clash' && ev.stage === 'start') || (ev.type === 'special' && ev.phase === 'cutin');
+
 /** 사람 팀 번호 (없으면 −1). 둘 다 사람이면 앞 팀 */
 export function humanTeamOf(match) {
   const T = match && match.teams;

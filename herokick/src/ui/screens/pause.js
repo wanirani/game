@@ -1,9 +1,13 @@
 // src/ui/screens/pause.js — 일시정지 메뉴 (ARCHITECTURE 12.8 · 20.8절). 담당 ui.
-// → 'resume' | 'restart' | 'quit'. 단추 소리를 내지 않는다(20.8절). 시점(대각 · 중계 · 가까이)은 여기서도 바꾼다(곧바로 저장).
+// → 'resume' | 'restart' | 'quit'. 단추 소리를 내지 않는다(20.8절). 시점(대각 · 중계 · 근접)은 여기서도 바꾼다(곧바로 저장).
+// 멈춘 경기와 점수판은 오른쪽에 그대로 보인다.
 // 조작법은 경기 위의 덮개로 보여 주고 다시 이 메뉴로.
 // 컵 대회의 사람 경기: "처음부터" 는 없고(지는 경기를 다시 하지 않게), "메뉴로" 는 기권패라 한 번 묻는다 (tournament.js 의 규칙).
 
 import { t } from '../text.js';
+import { el } from '../stagekit.js';
+import { facesOf } from '../clash.js';
+import '../text_front.js';
 
 export const VIEWS = Object.freeze(['diagonal', 'broadcast', 'close']);
 
@@ -13,32 +17,47 @@ function cupMatch(ctx) {
   return !!cfg && (cfg.mode === 'cup' || cfg.mode === 'career') && Array.isArray(cfg.humans) && cfg.humans.length > 0;
 }
 
+/** 어둠에 점수판 자리만큼 구멍을 낸다: 멈춘 동안에도 점수와 시간은 밝게 읽힌다 */
+function keepScore(shade) {
+  const n = document.querySelector('#hk-hud .hud-score'), b = n && n.getBoundingClientRect(), a = shade.getBoundingClientRect();
+  if (n) n.classList.add('k2-pause-keep');
+  if (!b || !b.width || !a.width) { shade.style.clipPath = ''; return; }
+  const [x, y, r, d] = [b.left - a.left, b.top - a.top, b.right - a.left, b.bottom - a.top].map((v) => `${v.toFixed(1)}px`);
+  shade.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x} ${y}, ${x} ${d}, ${r} ${d}, ${r} ${y}, ${x} ${y})`;
+}
+
 export default async function pause(ui) {
-  const ctx = ui.ctx;
-  const cup = cupMatch(ctx);
+  const ctx = ui.ctx, cfg = (ctx.match && ctx.match.cfg) || null;
+  const cup = cupMatch(ctx), career = cup && cfg.mode === 'career';
+  let at = 'resume';      // 조작법이나 물음에서 돌아오면 그 줄에
   for (;;) {
-    const S = ctx.settings || {};
-    const view = VIEWS.includes(S.cameraView) ? S.cameraView : 'diagonal';
     const v = await ui.screen({
-      name: 'pause',
-      cls: 'ui-pause',
-      title: t('pause.title'),
-      silent: true,
-      overlay: true,
-      back: 'resume',
-      rows: [
-        { kind: 'button', label: t('pause.resume'), value: 'resume', main: true },
-        ...(cup ? [] : [{ kind: 'button', label: t('pause.restart'), value: 'restart' }]),
-        {
-          kind: 'choice', label: t('pause.view'), value: view, options: VIEWS.map((x) => ({ value: x, label: t('set.view.' + x) })),
-          onChange: (x) => { if (ctx.save) ctx.save.setSetting('cameraView', x); },
-        },
-        { kind: 'button', label: t('pause.help'), value: 'help' },
-        { kind: 'button', label: t(cup ? (ctx.match.cfg.mode === 'career' ? 'career.forfeit' : 'pause.forfeit') : 'pause.quit'), value: 'quit' },
-      ],
+      k2: 'dense', name: 'pause', cls: 'k2-pause', silent: true, overlay: true, back: 'resume', focusKey: at,
+      build: (root, kit) => {
+        const shade = kit.bg(null);
+        for (const n of ctx.dom ? [ctx.dom.hud, ctx.dom.touch] : []) if (n) { n.classList.add('k2-pause-on'); kit.onClose(() => n.classList.remove('k2-pause-on')); }      // HUD 는 점수판만 남고 터치 패드는 숨는다
+        kit.onLay(() => keepScore(shade));
+        if (cfg && cfg.home && cfg.away) {
+          const me = cfg.humans && cfg.humans.length ? cfg.humans[0].team : 0;
+          kit.tint(facesOf(ctx.data, [cfg.home, cfg.away])[me].pair[0]);
+        }
+        const S = ctx.settings || {}, view = VIEWS.includes(S.cameraView) ? S.cameraView : 'diagonal';
+        el('h1', 'k2-pause-title', root, t('pause.title'));
+        const list = kit.list('k2-pause-list', { go: true });
+        const go = (label, value) => kit.row(list, { label: t(label), key: value, value });
+        go('pause.resume', 'resume');
+        if (!cup) go('pause.restart', 'restart');
+        kit.row(list, {
+          label: t('pause.view'), key: 'view',
+          choice: { options: VIEWS.map((x) => ({ value: x, label: t('set.view.' + x) })), at: VIEWS.indexOf(view), onChange: (x) => { if (ctx.save) ctx.save.setSetting('cameraView', x); } },
+        });
+        go('pause.help', 'help');
+        go(career ? 'career.forfeit' : cup ? 'pause.forfeit' : 'pause.quit', 'quit');
+      },
     });
+    at = v;
     if (v === 'quit' && cup) {
-      const yes = await ui.confirm({ title: t('pause.forfeitAsk'), body: t(ctx.match.cfg.mode === 'career' ? 'pause.forfeitBodyCareer' : 'pause.forfeitBody'), yes: t('pause.forfeitYes'), no: t('pause.forfeitNo'), overlay: true });
+      const yes = await ui.confirm({ title: t('pause.forfeitAsk'), body: t(career ? 'pause.forfeitBodyCareer' : 'pause.forfeitBody'), yes: t('pause.forfeitYes'), no: t('pause.forfeitNo'), overlay: true });
       if (!yes) continue;
       return 'quit';
     }

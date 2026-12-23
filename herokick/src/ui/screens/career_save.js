@@ -10,41 +10,50 @@ import { TEXT_SCREENS } from '../../data/career/text_screens.js';
 import { TEXT_CAREER } from '../../data/career/text_career.js';
 import { gameStore } from '../../core/store_wire.js';
 import { slotSummary } from '../../core/store_migrate.js';
-import { careerSheet, toast } from '../kitx.js';
+import { loadSheets } from '../../core/sheets.js';
+import { toast } from '../toast.js';
+import { dialog, el } from '../stagekit.js';
 
 const idOf = (n) => 'career.' + n;
+let P = null;                                      // 유니폼과 구단은 칸을 열 때만 받는다: 설정도 이 파일을 연다
+const parts = async () => (P ||= Object.assign({}, ...await Promise.all([import('./career_parts.js'), import('./career_slots.js'), import('../../data/career/leagues.js'), import('../rarefont.js')])));
 const WAIT_MS = 700;                               // 설정은 저장소를 이만큼만 기다린다. 늦으면 탭 없이 뜬다
 
 export const briefLine = (b) => (b ? t('career.save.brief', { name: b.name || '', season: b.season || 1, lv: b.lv || 1 }) : t('career.slot.empty'));
 
-/** 단추 몇 개로 묻는 창 → 고른 값. 뒤로는 back 값(없으면 뒤로가 없다) */
+/** 고를 것 몇 개로 묻는 창 → 고른 값. 방금 닫은 화면이 아직 떠 있으면 그 위에서 묻는다. rows = [[값, 글의 열쇠, 처음 고른 칸]]. 뒤로는 back 값(없으면 뒤로가 없다) */
 export function ask(ui, { title, body, rows, back = null }) {
-  return ui.screen({
-    name: 'career_ask', cls: 'ui-confirm cr-ask', title, sub: body, back,
-    rows: rows.map(([value, key, main, danger], i) => ({ kind: 'button', key: value, label: t(key), value, main: !!main || (i === 0 && !rows.some((r) => r[2])), cls: danger ? 'ui-btn-danger' : '' })),
-  });
+  if (ui.cur) ui._close(null);
+  const held = ui.bl.hold();
+  return dialog(ui, {
+    name: 'career_ask', title, body, held, back, at: Math.max(0, rows.findIndex((r) => r[2])),
+    cells: rows.map(([value, key]) => ({ label: t(key), value, key: value })),
+  }).then((v) => { if (held) ui.bl.release('cut'); return v; });
 }
 
-/** 코드를 글 상자에 보인다: 복사하기 · 닫기 */
-export function codeScreen(ui, text) {
+/** 저장 화면의 틀: 책상 위의 종이처럼 조용한 바탕 */
+const desk = (kit, title, note, slot) => { kit.bg('desk', 'deep'); const b = kit.bar(title, { note }); b.querySelector('.k2-back').classList.add('cr-back'); if (P) P.tint(kit.root, slot && slot.club ? P.getClub(slot.club) : null); return b; };
+
+/** 코드를 글 상자에 보인다: 복사하기 · 뒤로 */
+export function codeScreen(ui, text, sum = null) {
   return ui.screen({
-    name: 'career_code', cls: 'ui-confirm cr-ask', title: t('career.save.code'), sub: t('career.save.code.note'), back: 'close',
-    build(panel, kit) {
-      const box = kit.el('textarea', 'cr-code', panel);
+    k2: 'dense', name: 'career_code', cls: 'cr-codes', back: 'close', focusKey: 'copy',
+    build(s, kit) {
+      desk(kit, t('career.save.code'), '', sum);
+      el('p', 'cr-code-note', s, t('career.save.code.note'));
+      const box = kit.enter(el('textarea', 'cr-code k2-noswipe', s), 'left');
       box.readOnly = true; box.value = text; box.tabIndex = -1;
       box.setAttribute('aria-label', t('career.save.code'));
       box.addEventListener('focus', () => box.select());
-      const row = kit.el('div', 'ui-btnrow ui-btnrow-center', panel);
-      kit.row(row, {
-        kind: 'button', key: 'copy', main: true, label: t('career.save.copy'),
-        onActivate: () => {
-          const ok = () => toast(ui, t('career.save.copied'), 'good');
+      const act = kit.act(t('career.save.copy'), {
+        key: 'copy',
+        press: () => {
+          const ok = () => { act.set({ label: t('career.look.copied') }); toast(ui, t('career.save.copied'), 'good'); };
           box.select();
           try { navigator.clipboard.writeText(text).then(ok, () => box.focus()); } catch { box.focus(); }     // 막힌 곳에서는 고른 채로 둔다
-          return undefined;
         },
       });
-      kit.row(row, { kind: 'button', key: 'close', label: t('common.back'), value: 'close', sfx: 'ui_back' });
+      act.el.classList.add('cr-btn-main');
     },
   });
 }
@@ -54,30 +63,31 @@ const CODE_ERR = { empty: 'format', format: 'format', newer: 'newer', cut: 'cut'
 /** 코드를 붙여 넣는 창 → 도전 모드의 문서 | null */
 function pasteScreen(ui, store) {
   return ui.screen({
-    name: 'career_paste', cls: 'ui-confirm cr-ask', title: t('career.save.in'), sub: t('career.save.in.note'), back: { doc: null }, focusKey: 'code',
-    build(panel, kit) {
-      const wrap = kit.el('div', 'cr-code-wrap', panel);
-      const box = kit.el('textarea', 'cr-code', wrap);
+    k2: 'dense', name: 'career_paste', cls: 'cr-codes', back: { doc: null }, focusKey: 'code',
+    build(s, kit) {
+      desk(kit, t('career.save.in'), '');
+      el('p', 'cr-code-note', s, t('career.save.in.note'));
+      const wrap = kit.enter(el('div', 'cr-code-wrap', s), 'left');
+      const box = el('textarea', 'cr-code k2-noswipe', wrap);
       box.tabIndex = -1; box.spellcheck = false;
       box.setAttribute('aria-label', t('career.save.in'));
-      kit.item(wrap, { key: 'code', onActivate: () => { box.focus(); } });
-      const note = kit.el('div', 'cr-code-err', panel);
-      const row = kit.el('div', 'ui-btnrow ui-btnrow-center', panel);
+      kit.item(wrap, { key: 'code', press: () => { box.focus(); } });
+      const note = el('p', 'cr-code-err', s);
       const take = async () => {
         const { migrate } = await import('../../career/state.js');          // 규칙 묶음은 쓸 때만 받는다: 설정도 이 파일을 연다
         const got = await store.importText(box.value);
         const m = got.ok && got.docId.startsWith('career.') ? migrate(got.doc) : null;
         if (!kit.alive()) return;
         if (m && m.ok) kit.close({ doc: m.doc });
-        else { note.textContent = t('career.save.err.' + (got.ok ? (m ? 'cut' : 'format') : CODE_ERR[got.err] || 'cut')); kit.sfx('ui_error'); }
+        else { note.textContent = t('career.save.err.' + (got.ok ? (m ? 'cut' : 'format') : CODE_ERR[got.err] || 'cut')); kit.sfx('ui_error'); kit.refuse(wrap); }
       };
-      const go = kit.row(row, { kind: 'button', key: 'go', main: true, label: t('career.save.in.go'), onActivate: () => { take(); } });
-      kit.row(row, { kind: 'button', key: 'close', label: t('common.back'), value: { doc: null }, sfx: 'ui_back' });
+      const go = kit.act(t('career.save.in.go'), { key: 'go', press: () => { take(); } });
+      go.el.classList.add('cr-btn-main');
       box.addEventListener('input', () => { note.textContent = ''; });
       box.addEventListener('keydown', (ev) => {                       // 글 상자에서 나오는 길
         if (ev.key !== 'Escape' && ev.key !== 'Tab') return;
         ev.preventDefault(); ev.stopPropagation();
-        box.blur(); kit.focus(go);
+        box.blur(); kit.focusOn(go);
       });
     },
   }).then((v) => (v ? v.doc : null));
@@ -106,18 +116,39 @@ export async function takeIn(ui, store, n) {
   return true;
 }
 
+/** 한 칸의 관리 화면: 왼쪽에 그 선수, 오른쪽에 할 일 → 'out' | 'in' | 'clear' | 'back' */
+function careScreen(ui, n, x, err, no) {
+  return ui.screen({
+    k2: 'dense', name: 'career_ask', cls: 'cr-care', back: 'back', focusKey: x ? 'out' : 'in', onAlt: (kit) => kit.close('back', 'back'),
+    build(s, kit) {
+      desk(kit, t('career.slot.more'), t('career.save.slot', { n }), x);
+      const L = kit.enter(el('div', 'cr-care-me', s), 'left');
+      const club = x && P.getClub(x.club);
+      if (x) P.shirtOf(kit, L, { club, name: x.name, no: no ?? '', w: kit.phone ? 150 : 200 });
+      else el('i', err ? 'cr-slot-shut' : 'cr-plus', L);
+      const tx = el('div', 'cr-care-tx', L);
+      el('b', 'k2-cut', tx, x ? x.name : t(err ? 'career.slot.bad' : 'career.slot.empty'));
+      if (x) { P.rareFont(ui.ctx, x.name); for (const y of [club ? P.clubName(club) : '', P.slotLine(x), P.playTime(x.playMin)]) el('span', null, tx, y); } else if (err) el('span', null, tx, t('career.slot.bad.d'));
+      const list = kit.list('cr-care-list', { go: true });
+      const row = (key, label, note) => { const it = kit.row(list, { key, label: t(label), value: key }); if (note) el('span', 'k2-sm cr-care-note', it.el, t(note)); };
+      if (x) row('out', 'career.save.code', 'career.look.out.d');
+      row('in', 'career.save.in', x ? 'career.look.over.d' : 'career.look.in.d');
+      if (x || err) row('clear', 'career.save.clear', 'career.look.clear.d');
+      list.choose(0, true);
+    },
+  });
+}
+
 export async function slotMenu(ui, store, n) {
   const id = idOf(n);
+  await parts();
   for (;;) {
-    const { sum: x, err } = (await store.survey())[n];
-    const rows = [['in', 'career.save.in']];
-    if (x) { rows.unshift(['out', 'career.save.code', true]); rows.push(['clear', 'career.save.clear', false, true]); } else if (err) rows.push(['clear', 'career.save.clear', false, true]);
-    rows.push(['back', 'common.back']);
-    const v = await ask(ui, { title: t('career.save.slot', { n }), body: x || !err ? briefLine(x) : t('career.slot.bad'), rows, back: 'back' });
+    const { sum: x, err, doc } = (await store.survey())[n];
+    const v = await careScreen(ui, n, x, err, doc && doc.me ? doc.me.no : null);
     if (v === 'out') {
       const r = await store.read(id);
       const code = store.exportText(id);
-      if (code) await codeScreen(ui, code); else fail(ui, r.err);
+      if (code) await codeScreen(ui, code, x); else fail(ui, r.err);
     } else if (v === 'in') {
       if (await takeIn(ui, store, n)) return true;
     } else if (v === 'clear') {
@@ -137,7 +168,7 @@ export async function saveTab(ui) {
   addText(TEXT_SCREENS);
   const box = await Promise.race([gameStore(ui.ctx), new Promise((done) => { setTimeout(done, WAIT_MS, null); })]);
   if (!box) return null;
-  await careerSheet();
+  await loadSheets('career');
   const { store } = box;
   const seen = await Promise.race([store.survey(), new Promise((done) => { setTimeout(done, WAIT_MS, null); })]);
   const slots = seen ? { 1: seen[1].sum, 2: seen[2].sum, 3: seen[3].sum } : store.slots();

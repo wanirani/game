@@ -1,61 +1,57 @@
 // src/ui/screens/matchoptions.js — 경기 설정 (GDD 16.2). 담당 ui.
-// 경기 시간 · 난이도 · 해저드 · 기력 속도 · 기력 가득 시작 · 관전. 고른 줄의 설명을 아래에 보여 준다.
+// 왼쪽에 일곱 줄: 경기 시간 · 난이도 · 경기 공 · 위험 요소 · 기력 속도 · 기력 가득 시작 · 관전. 오른쪽에 두 팀 · 경기장 · 고른 줄의 설명 한 마디.
+// 좌우로 값을 바꾸고, 정하기(Enter · J · A)는 어느 줄에서나 다음으로 간다: 거듭 눌러 넘어가는 사람이 값을 모르고 바꾸지 않는다.
 // params = { pick, dreams, n, total }. pick 을 그 자리에서 고친다. → 'next' | '' (뒤로)
 
-import { t, clean as cleanText } from '../text.js';
+import { t, clean } from '../text.js';
 import { BALANCE } from '../../data/index.js';
-import { halfLabel, matchupEl } from './pitchselect.js';
+import { el } from '../stagekit.js';
+import { groundPath } from '../menupics.js';
+import { fitText } from '../clash.js';
+import { pairEl } from './pitchselect.js';
+import '../text_front.js';
 
 const HALVES = (BALANCE.match.halfOptions || [60, 120, 180]).slice();
 
 export default async function matchoptions(ui, params = {}) {
   const bp = await import('./ballpick.js');
-  const data = ui.ctx.data;
-  const pick = params.pick || {};
+  const { data } = ui.ctx, pick = params.pick || {};
   const diffs = Object.keys(BALANCE.ai.difficulty);
   if (!HALVES.includes(pick.half)) pick.half = BALANCE.modes.quick.defaultHalfSeconds;
   if (!diffs.includes(pick.diff)) pick.diff = BALANCE.modes.quick.defaultDifficulty;
+  let ground = null;
+  try { ground = pick.pitch && pick.pitch !== 'random' ? data.getPitch(pick.pitch) : null; } catch { ground = null; }
   const onOff = [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }];
-  let descEl = null;
-  const desc = (key) => () => { if (descEl) descEl.textContent = t(key); };
-  const spec = {
-    name: 'matchoptions',
-    cls: 'ui-wide ui-options-screen',
-    step: params.n ? t('pick.step', { n: params.n, total: params.total || params.n }) : null,
-    title: t('opt.headline'),
-    back: '',
-  };
-  spec.build = (panel, kit) => {
-    if (pick.home && pick.away) {
-      const line = matchupEl(kit, panel, ui, pick.home, pick.away, params.dreams);
-      if (pick.pitch) {
-        let name = t('pitch.random');
-        if (pick.pitch !== 'random') { try { name = cleanText(data.getPitch(pick.pitch).name); } catch { name = pick.pitch; } }
-        kit.el('span', 'ui-chip ui-chip-pitch', line, name);
+
+  return ui.screen({
+    k2: 'dense', name: 'matchoptions', cls: 'k2-opt', back: '', focusKey: 'diff',
+    build: (s, kit) => {
+      kit.bg(ground ? `ui/pitch_${ground.id}.webp` : 'night', 'deep');
+      kit.bar(t('opt.headline'), { note: params.n ? t('pick.step', { n: params.n, total: params.total || params.n }) : '' });
+
+      const side = el('div', 'k2-opt-side', s);
+      if (pick.home && pick.away) {
+        const pair = pairEl(ui, side, pick.home, pick.away, params.dreams, 'k2-pair k2-opt-pair', true);
+        kit.tint(pair.faces[0].pair[0]);
+        kit.onLay(() => pair.names.forEach((n) => fitText(n, n.parentNode.clientWidth)));
       }
-    }
-    const list = kit.el('div', 'ui-list ui-optlist', panel);
-    kit.row(list, {
-      kind: 'choice', label: t('opt.half'), value: pick.half, options: HALVES.map((s) => ({ value: s, label: halfLabel(s) })),
-      onChange: (v) => { pick.half = v; }, onFocus: desc('opt.desc.half'),
-    });
-    kit.row(list, {
-      kind: 'choice', label: t('opt.diff'), value: pick.diff, options: diffs.map((d) => ({ value: d, label: BALANCE.ai.difficulty[d].name || d })),
-      onChange: (v) => { pick.diff = v; }, onFocus: desc('opt.desc.diff'),
-    });
-    bp.ballRow(kit, list, ui, pick, desc('opt.desc.ball'));
-    kit.row(list, { kind: 'choice', label: t('opt.hazards'), value: pick.hazards !== false, options: onOff, onChange: (v) => { pick.hazards = v; }, onFocus: desc('opt.desc.hazards') });
-    kit.row(list, {
-      kind: 'choice', label: t('opt.kiSpeed'), value: pick.kiSpeed === 'fast' ? 'fast' : 'normal',
-      options: ['normal', 'fast'].map((v) => ({ value: v, label: t('opt.kiSpeed.' + v) })), onChange: (v) => { pick.kiSpeed = v; }, onFocus: desc('opt.desc.kiSpeed'),
-    });
-    kit.row(list, { kind: 'choice', label: t('opt.kiFull'), value: !!pick.kiFull, options: onOff, onChange: (v) => { pick.kiFull = v; }, onFocus: desc('opt.desc.kiFull') });
-    kit.row(list, { kind: 'choice', label: t('menu.watch'), value: !!pick.watch, options: onOff, onChange: (v) => { pick.watch = v; }, onFocus: desc('menu.desc.watch') });
-    descEl = kit.el('div', 'ui-desc', panel, t('opt.desc.half'));
-    const buttons = kit.el('div', 'ui-btnrow', panel);
-    kit.row(buttons, { kind: 'button', label: t('common.back'), value: '', sfx: 'ui_back' });
-    // 처음 고르는 칸은 '다음' — 정하기(J · Enter · A)를 거듭 눌러 넘어가는 사람이 고르기 줄의 값을 모르고 바꾸지 않게 (pitchselect · 컵 설정과 같다)
-    kit.row(buttons, { kind: 'button', label: t('common.next'), value: 'next', main: true, cls: 'ui-btn-go' });
-  };
-  return ui.screen(spec);
+      const card = el('div', 'k2-opt-ground', side);
+      kit.pic(card, ground ? `ui/pitch_${ground.id}.webp` : groundPath('night'));
+      el('b', null, card, ground ? clean(ground.name) : t('pitch.random'));
+      const desc = el('p', null, side), more = el('p', 'k2-opt-more', side);
+      const say = (a, b = '') => { desc.textContent = a; more.textContent = b; };
+
+      const list = kit.list('k2-opt-list');
+      const row = (key, label, value, options, set, help) => kit.row(list, { key, label, onFocus: () => say(t(help)), choice: { options, at: Math.max(0, options.findIndex((o) => o.value === value)), onChange: set, as: 'cells' } });
+      row('half', t('opt.half'), pick.half, HALVES.map((v) => ({ value: v, label: v % 60 ? t('opt.half.s', { s: v }) : t('opt.half.m', { m: v / 60 }) })), (v) => { pick.half = v; }, 'opt.desc.half');
+      row('diff', t('opt.diff'), pick.diff, diffs.map((d) => ({ value: d, label: BALANCE.ai.difficulty[d].name || d })), (v) => { pick.diff = v; }, 'opt.desc.diff');
+      bp.ballRow(kit, list, ui, pick, (ball) => say(clean(ball.desc), t('opt.desc.ball')));
+      row('hazards', t('opt.hazards'), pick.hazards !== false, onOff, (v) => { pick.hazards = v; }, 'opt.desc.hazards');
+      row('kiSpeed', t('opt.kiSpeed'), pick.kiSpeed === 'fast' ? 'fast' : 'normal', ['normal', 'fast'].map((v) => ({ value: v, label: t('opt.kiSpeed.' + v) })), (v) => { pick.kiSpeed = v; }, 'opt.desc.kiSpeed');
+      row('kiFull', t('opt.kiFull'), !!pick.kiFull, onOff, (v) => { pick.kiFull = v; }, 'opt.desc.kiFull');
+      row('watch', t('menu.watch'), !!pick.watch, onOff, (v) => { pick.watch = v; }, 'menu.desc.watch');
+      kit.act(t('common.start'), { value: 'next' });
+      kit.enter(side, 'right');
+    },
+  });
 }

@@ -23,12 +23,12 @@ const Q = Math.PI / 2;
 export const SHOPS = Object.freeze([
   ['새벽 국밥', '#B3322A', '#FFF4DC', '#F0B23C', '아침 여섯 시부터'],
   ['골목 철물점', '#23508C', '#FFFFFF', '#F2C335', '못 하나도 팝니다'],
-  ['은하수 문구', '#F2C335', '#26306E', '#D8433B', '공책 · 축구공'],
+  ['은하수 문구', '#F2C335', '#26306E', '#D8433B', '공책과 축구공'],
   ['달빛 세탁소', '#E9EEF2', '#1F5F8F', '#5FA8C9', '운동복 하루 완성'],
-  ['까치 방앗간', '#3B7A47', '#FFF8E2', '#E9D28A', '떡 · 참기름'],
+  ['까치 방앗간', '#3B7A47', '#FFF8E2', '#E9D28A', '떡과 참기름'],
   ['삼거리 정육점', '#8E2238', '#FFFFFF', '#F3C9BE', '단체 주문 환영'],
   ['보람 태권도장', '#FFFFFF', '#1C2A5E', '#C9372C', '새싹반 모집'],
-  ['두레 분식', '#E8722E', '#FFF7E6', '#7B2A18', '김밥 · 떡볶이'],
+  ['두레 분식', '#E8722E', '#FFF7E6', '#7B2A18', '김밥과 떡볶이'],
   ['느티나무 약국', '#1F8A70', '#FFFFFF', '#CDEBDD', '파스 있습니다'],
   ['햇살 꽃집', '#F7E3E6', '#A8325C', '#6DA35A', '축하 꽃다발'],
 ]);
@@ -43,21 +43,6 @@ export const CROWD_PALETTE = Object.freeze({
   shoes: ['#E7E4DC', '#2A2A2E', '#7A5B43', '#B9463C', '#3D5B86', '#D8D2C4'],
   hat: ['#E8E2D0', '#2F4A6B', '#A9483F', '#3F6152', '#D9C08A', '#2C3038'],
   eyes: '#241E1C',
-});
-
-/** 어떤 사람을 어디에 세우는가 (venue_people.glb 의 이름) */
-export const CAST = Object.freeze({
-  stand: ['man_fold', 'woman_front', 'man_hips', 'girl_pony', 'elder_back', 'woman_skirt', 'man_tee', 'man_fold', 'girl_pony', 'man_tee'],
-  kid: ['kid_stand', 'kid_girl'],
-  bench: ['sit_man', 'sit_granny', 'sit_cap', 'sit_man'],
-  seats: ['sit_man', 'sit_cap', 'sit_granny', 'sit_man', 'sit_man'],
-  floor: ['floor_man', 'floor_kid', 'floor_man'],
-  greyish: ['elder_back', 'sit_granny'],
-});
-/** 가벼운 판이 없는 사람은 비슷한 사람의 가벼운 판으로 */
-export const LIGHT = Object.freeze({
-  lo: { woman_skirt: 'woman_front', kid_girl: 'kid_stand', floor_man: null, floor_kid: null },
-  xs: { man_hips: 'man_fold', girl_pony: 'man_tee', elder_back: 'woman_front', woman_skirt: 'woman_front', kid_stand: null, kid_girl: null, floor_man: null, floor_kid: null },
 });
 
 /** 카메라 쪽 울타리 (z 21.6, 드나드는 자리 하나를 비운다)와 두 끝의 모서리 */

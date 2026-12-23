@@ -263,6 +263,50 @@ export function shirt(kit, { name = '', no = '', back = true, hands = 0 } = {}) 
   return svg;
 }
 
+// ── 유니폼 등판 (그림): 회색 천(assets/ui/menu/shirt.webp)에 구단의 색과 무늬를 입힌다. 화면의 것은 screens/career_parts.js 의 shirtOf ────────
+const BODY = [[0.36, 0.015], [0.27, 0.075], [0.215, 0.2], [0.205, 0.42], [0.235, 0.6], [0.2, 0.8], [0.17, 1], [0.83, 1], [0.8, 0.8], [0.765, 0.6], [0.795, 0.42], [0.785, 0.2], [0.73, 0.075], [0.64, 0.015]];      // 어깨 솔기 안쪽의 몸판 (0 … 1)
+const poly = (g, W, H, list) => { list.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * W, y * H)); g.closePath(); };
+/** 천의 밝기를 살려 색을 입힌다: 어두운 천이라 흰 옷이 잿빛이 되지 않게 색이 밝을수록 천을 먼저 밝힌다 */
+function dye(m, color, W, H) {
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.drawImage(m, 0, 0, W, H);
+  const v = Math.round(24 + 46 * luma(color));
+  g.globalCompositeOperation = 'color-dodge';
+  g.fillStyle = `rgb(${v},${v},${v})`;
+  g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'multiply';
+  g.fillStyle = color;
+  g.fillRect(0, 0, W, H);
+  return c;
+}
+/** 무늬의 길. 1 세로 줄 · 2 가로 줄 · 3 어깨띠. 줄은 몸을 따라 조금 휜다. 이름과 번호가 앉는 가운데는 비워 둔다(진짜 등판처럼 줄이 그 자리를 비켜 간다) */
+function weave(g, pattern, W, H) {
+  if (pattern === 1) for (const x of [0.2, 0.72]) { const w = 0.08, k = (x + w / 2 - 0.5) * 0.1; g.moveTo((x - k) * W, 0); g.lineTo((x + w - k) * W, 0); g.quadraticCurveTo((x + w - k * 0.2) * W, H * 0.55, (x + w + k * 0.6) * W, H); g.lineTo((x + k * 0.6) * W, H); g.quadraticCurveTo((x - k * 0.2) * W, H * 0.55, (x - k) * W, 0); }
+  else if (pattern === 2) for (const i of [0, 3, 4]) { const y = (0.075 + i * 0.193) * H, h = 0.094 * H, d = 0.018 * H; g.moveTo(0.1 * W, y); g.quadraticCurveTo(W / 2, y + d, 0.9 * W, y); g.lineTo(0.9 * W, y + h); g.quadraticCurveTo(W / 2, y + h + d, 0.1 * W, y + h); }
+  else if (pattern === 3) poly(g, W, H, [[0.2, 0.03], [0.385, 0], [0.86, 0.83], [0.86, 1.06]]);
+}
+/** 구단의 등판을 칠한 캔버스 → { canvas, plain: 글자가 앉을 자리가 민무늬인가 }. kit = kitOf(구단), m = 회색 천 그림 */
+export function dressShirt(kit, m) {
+  const W = m.naturalWidth || m.width, H = m.naturalHeight || m.height;
+  const [c1, c2] = kit.colors;
+  const out = dye(m, c1, W, H), g = out.getContext('2d');
+  const two = dye(m, c2, W, H);
+  const lay = (paths) => { g.save(); for (const f of paths) { g.beginPath(); f(g); g.clip(); } g.globalCompositeOperation = 'source-over'; g.drawImage(two, 0, 0); g.restore(); };
+  g.globalCompositeOperation = 'source-over';
+  if (kit.pattern) lay([(p) => poly(p, W, H, BODY), (p) => weave(p, kit.pattern, W, H)]);
+  // 목깃과 소매 끝은 둘째 색
+  lay([(p) => { p.moveTo(W * 0.35, 0); p.quadraticCurveTo(W * 0.36, H * 0.028, W * 0.5, H * 0.034); p.quadraticCurveTo(W * 0.64, H * 0.028, W * 0.65, 0); p.closePath(); }]);
+  for (const f of [(x) => x, (x) => 1 - x]) lay([(p) => poly(p, W, H, [[f(-0.02), 0.372], [f(0.212), 0.42], [f(0.212), 0.46], [f(-0.02), 0.41]])]);
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(m, 0, 0, W, H);
+  return out;
+}
+/** 등판의 글자색과 그 둘레 색 */
+export const shirtInk = (kit) => { const [c1, c2] = kit.colors; const ink = Math.abs(luma(c2) - luma(c1)) > 0.42 && kit.pattern !== 3 ? c2 : luma(c1) > 0.6 ? '#0b0c10' : '#ffffff'; return { ink, edge: c1 }; };
+
+
 // ── 구단 문장 ──────────────────────────────────────────────────────────────────
 function crestInto(g, club, id) {
   const [c1, c2] = club.colors;
@@ -303,9 +347,10 @@ export function figure(look, kit, { h = 178, build = 1, ruler = true, cls = '' }
     for (let cm = 100; cm <= 200; cm += 10) {
       const y = 400 - cm * CM;
       line(`M${cm % 50 ? 226 : 214} ${y}H236`, PAINT.white, cm % 50 ? 1.5 : 2.6, g);
-      if (cm >= 150 && cm % 10 === 0) { const x = s('text', { x: 210, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: PAINT.white, class: 'cr-art-tick' }, g); x.textContent = String(cm); }
+      if (cm >= 160 && cm % 20 === 0) { const x = s('text', { x: 209, y: y + 5, 'text-anchor': 'end', fill: PAINT.white, class: 'cr-art-tick' }, g); x.textContent = String(cm); }
     }
     line('M236 26V400', PAINT.white, 2, g);
+    line(`M52 ${400 - h * CM}H168`, PAINT.white, 1.5, g).setAttribute('class', 'cr-art-mark');       // 지금의 키
   }
   s('ellipse', { cx: 104, cy: 402, rx: 62 * build, ry: 9, fill: PAINT.ink, opacity: 0.3 }, svg);
   const k = (h * CM) / 360;                                        // 몸은 360 단위로 그리고 키만큼 늘인다
@@ -368,7 +413,10 @@ function live(ui, svg, p, club, what, build, prev) {
   if (now) { seat(svg, now, h); return svg; }
   const was = prev && prev.querySelector('.cr-art-shot');                // 고르는 동안에는 앞의 사진을 새 사진이 될 때까지 둔다 (그린 그림과 번갈아 깜박이지 않게)
   if (was) seat(svg, { href: was.getAttribute('href'), box: ['x', 'y', 'width', 'height'].map((k) => was.getAttribute(k)) }, h);
-  P.still(def, what, () => svg.isConnected).then((shot) => { if (shot) seat(svg, shot, h); }, () => {});
+  const wait = () => svg.classList.remove('cr-art-wait');
+  svg.classList.add('cr-art-wait');                                     // 사진이 오기 전에는 비워 둔다: 납작한 그림이 먼저 비쳤다 바뀌지 않게. 사진이 끝내 없으면 그림을 보인다
+  setTimeout(wait, 2500);
+  P.still(def, what, () => svg.isConnected).then((shot) => { if (shot) seat(svg, shot, h); wait(); }, wait);
   return svg;
 }
 const buildFor = (p) => p.build || buildOf(p.h, p.w);

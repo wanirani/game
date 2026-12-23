@@ -172,7 +172,7 @@ async function main() {
   const clickLabel = async (label) => {
     const at = await page.evaluate((txt) => {
       const a = [...document.querySelectorAll('#hk-screens .ui-screen')]; const s = a[a.length - 1];
-      const e = s && [...s.querySelectorAll('button, .ui-btn')].find((b) => b.textContent.trim() === txt && b.getBoundingClientRect().width > 0);
+      const e = s && [...s.querySelectorAll('button')].find((b) => (b.dataset.label || b.textContent.trim()) === txt && b.getBoundingClientRect().width > 0);
       if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     }, label);
     if (!at) throw new Error(`단추 "${label}" 없음 (화면 ${await top()})`);
@@ -217,12 +217,7 @@ async function main() {
       ['practice', 'menu.practice', 'practice'], ['watch', 'menu.watch', 'teamselect'], ['settings', 'menu.settings', 'settings'], ['help', 'menu.help', 'help'],
     ];
     for (const [id, key, screen] of modes) {
-      let text = await label(key);
-      if (id === 'cup') {
-        const labels = await page.evaluate(() => [...document.querySelectorAll('#hk-screens .ui-menu-list .ui-btn')].map((b) => b.textContent.trim()));
-        if (!labels.includes(text)) text = await label('menu.cupResume');
-      }
-      await clickLabel(text);
+      await clickLabel(await label(key));
       await waitTop(screen);
       await snap('10_' + id);
       for (let i = 0; i < 4 && (await top()) !== 'menu'; i++) { await press('Escape'); await page.waitForTimeout(250); }

@@ -4,7 +4,7 @@
 
 export const CUE_HUD = Object.freeze({
   // 색 하나에 뜻 하나: 파랑 = 패스(터치 A 의 색) · 빨강 = 태클 · 금색 = 지금 누르면 가장 좋다 · 흰 점선 = 공을 만날 자리
-  color: Object.freeze({ pass: '#6FD2FF', tackle: '#FF3B2E', gold: '#FFD23C', meet: '#FFFFFF', ink: '#0B0D14' }),
+  color: Object.freeze({ pass: '#6FD2FF', tackle: '#FF3B2E', gold: '#FFC93C', meet: '#FFFFFF', ink: '#0B0D14' }),
   // 받을 동료: 공을 가진 동안 늘 옅게, 누르는 동안과 공이 가는 동안 진하게. 대상이 바뀌면 moveTicks 에 걸쳐 옮겨 간다
   pass: Object.freeze({
     faint: 0.45, moveTicks: 8, radius: 0.82, ringPx: 2.6,
@@ -19,8 +19,8 @@ export const CUE_HUD = Object.freeze({
   tackle: Object.freeze({ radius: 0.86, px: 4, faint: 0.55, fadeTicks: 5, labelY: 2.5 }),
   // 필살기: 켜지는 순간 부푸는 틱 · 거부 까닭을 보이는 틱 · '더 가까이' 를 말해 줄 가장 먼 거리(m) · 깜빡이지 않게 늦추는 틱
   special: Object.freeze({ popTicks: 6, deniedTicks: 90, farMax: 22, farDelay: 20, line: 0.7 }),
-  // 슛 게이지: 뗀 자리를 보이는 틱 · 사라지는 틱 · 뗀 뒤 의성어 위로 비켜서는 높이(px)와 걸리는 틱 · 금색 칸과 막대의 폭(px)
-  gauge: Object.freeze({ releaseHold: 18, releaseFade: 8, releaseLift: 48, releaseMove: 3, zoneMin: 20, widthMax: 216 }),
+  // 슛 게이지: 폭 · 높이 · 발밑에서 떨어지는 거리(u, 새 화면 단위) · 뗀 자리를 보이는 틱 · 사라지는 틱 · 뗀 뒤 의성어 위로 비켜서는 높이(px)와 걸리는 틱 · 금색 칸과 막대의 폭(px)
+  gauge: Object.freeze({ width: 92, widthMin: 84, height: 13, heightMin: 12, under: 7, releaseHold: 18, releaseFade: 8, releaseLift: 48, releaseMove: 3, zoneMin: 17, widthMax: 150 }),
   tips: Object.freeze({ order: Object.freeze(['move', 'pass', 'shoot', 'cross', 'tackle', 'special', 'sprint', 'switch']) }),
   // 한 화면의 글자 수 (점수판 · 카드 · 단추 안내처럼 늘 있는 판은 빼고)
   texts: Object.freeze({ max: 2 }),

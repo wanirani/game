@@ -276,7 +276,7 @@ const XML_NS = ['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xhtml', 'h
 function isSimPure(r) { return r.startsWith('src/sim/') || r === 'src/core/rng.js' || r === 'src/core/math.js'; }
 function isRender(r) { return r.startsWith('src/gfx/') || r.startsWith('src/ui/') || r.startsWith('src/audio/'); }
 function textChecked(r) {
-  return !(r === 'src/ui/text.js' || r.startsWith('src/data/') || r.startsWith('src/dev/') || LAB_SCENES.has(r));
+  return !(/^src\/ui\/text(_\w+)?\.js$/.test(r) || r.startsWith('src/data/') || r.startsWith('src/dev/') || LAB_SCENES.has(r));
 }
 
 // ── 규칙: JS 파일 하나 ─────────────────────────────────────────────────────────
@@ -407,7 +407,11 @@ function checkJsFile(r, text) {
 
 // ── 규칙: CSS 파일 하나 ────────────────────────────────────────────────────────
 
-const CSS_PREFIX = { 'css/base.css': 'hk-', 'css/ui.css': 'ui-', 'css/hud.css': 'hud-', 'css/touch.css': 'tp-', 'css/cutin.css': 'ci-', 'css/fx2d.css': 'fx2d-', 'css/intro.css': 'ti-' };
+const CSS_PREFIX = { 'css/base.css': 'hk-', 'css/hud.css': 'hud-', 'css/touch.css': 'tp-', 'css/cutin.css': 'ci-', 'css/fx2d.css': 'fx2d-', 'css/intro.css': 'ti-', 'css/k2.css': 'k2-', 'css/menu.css': 'k2-', 'css/match_menus.css': 'k2-', 'css/modes.css': 'k2-' };
+// 새 메뉴의 한 벌(docs/UI_KIT.md)로 다시 쓰는 시트: 제 머리말과 함께 k2- 도 쓴다
+const K2_TOO = new Set(['css/career.css', 'css/hud.css', 'css/hudhelp.css', 'css/notices.css', 'css/touch.css', 'css/resultfx.css']);
+// 뿌리 클래스 .k2 는 이 시트들 모두가, 그것과 같은 요소에 붙는 .ui-screen 은 k2.css 만 부른다
+const k2Name = (r, prefix, name) => ((prefix === 'k2-' || K2_TOO.has(r)) && (name === 'k2' || name.startsWith('k2-'))) || (r === 'css/k2.css' && name === 'ui-screen');
 
 function stripCss(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
@@ -434,7 +438,7 @@ function checkCssFile(r, text) {
         const cls = /\.(-?[a-zA-Z_][\w-]*)/g;
         let k;
         while ((k = cls.exec(prelude)) !== null) {
-          if (!k[1].startsWith(prefix)) report('names', 'WARN', r, lineOf(starts, last + k.index), `클래스 .${k[1]} — ${r} 의 클래스 머리말은 '${prefix}' (2.4절)`);
+          if (!k[1].startsWith(prefix) && !k2Name(r, prefix, k[1])) report('names', 'WARN', r, lineOf(starts, last + k.index), `클래스 .${k[1]} — ${r} 의 클래스 머리말은 '${prefix}' (2.4절)`);
         }
       }
       last = i + 1;
@@ -538,7 +542,7 @@ function checkSheets(sheets) {
 const N = (s) => s.trim().split(/\s+/);
 const MILESTONE_FILES = {
   M0: [
-    ['index.html'], ['css/base.css'], ['css/fx2d.css'], ['css/ui.css'], ['css/hud.css'], ['css/touch.css'], ['css/cutin.css'],
+    ['index.html'], ['css/base.css'], ['css/fx2d.css'], ['css/k2.css'], ['css/hud.css'], ['css/touch.css'], ['css/cutin.css'],
     ['src/data/index.js', N('BALANCE PITCHES PITCH_DEFAULT loadData dataReady listTeams getTeam listHeroes getHero getSpecial heroSpecials getSummon listPitches getPitch getDifficulty elementInfo statLerp resolveTeam resolveKits')],   // validateData 는 validate.js 에서 바로 부른다 (타이틀까지의 바이트)
     ['src/data/enums.js', N('SLOTS ROLES PHASES STATES KINDS ARCHETYPES ELEMENTS LAUNCHES GUARDS IMPACTS CAMERAS ATK_STYLES DIFFICULTIES QUALITIES DEVICES EVENTS')],
     ['src/data/validate.js', ['validateData']],
@@ -625,7 +629,7 @@ function ownerOf(r) {
     [/^src\/data\//, 'data'], [/^src\/sim\/ai\//, 'sim-ai'], [/^src\/sim\/specials\//, 'sim-specials'], [/^src\/sim\//, 'sim-core'],
     [/^(src\/gfx\/(three|gltf|quality|stage|post)|src\/gfx\/stage\/|src\/scenes\/stagelab)/, 'gfx-stage'],
     [/^(src\/gfx\/chars|src\/scenes\/viewer)/, 'gfx-chars'], [/^(src\/gfx\/fx\/|css\/fx2d|src\/scenes\/fxlab)/, 'gfx-fx'],
-    [/^(src\/gfx\/camera|src\/scenes\/camlab)/, 'gfx-camera'], [/^(src\/ui\/|css\/(ui|hud|touch|cutin)\.css|src\/scenes\/uilab)/, 'ui'],
+    [/^(src\/gfx\/camera|src\/scenes\/camlab)/, 'gfx-camera'], [/^(src\/ui\/|css\/(k2|menu|match_menus|modes|career|hud|touch|cutin)\.css|src\/scenes\/uilab)/, 'ui'],
     [/^(src\/audio\/|src\/scenes\/audiolab)/, 'audio'], [/^(tools\/|src\/scenes\/simview)/, 'tools'],
   ];
   for (const [re, who] of rules) if (re.test(r)) return who;

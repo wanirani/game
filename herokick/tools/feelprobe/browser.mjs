@@ -568,18 +568,18 @@ async function runResultFlow(browser, base) {
     let shown = false;
     for (let i = 0; i < 80 && !shown; i++) {
       await page.evaluate(() => { try { window.__hk.step(600); } catch { /* 경기가 끝나 장면이 바뀜 */ } });
-      shown = await page.evaluate(() => !!document.querySelector('.ui-result'));
+      shown = await page.evaluate(() => !!document.querySelector('.k2-result'));
       if (!shown) await page.waitForTimeout(100);
     }
     if (!shown) return { err: '결과 화면이 뜨지 않음' };
     // 박자가 끝날 때까지 기다렸다가(최대 5초) 다시 하기
     await page.waitForFunction(() => window.__rf.some((x) => x[1] === 'beat' && x[2] === 'done'), null, { timeout: 5000 }).catch(() => {});
-    const label = await page.evaluate(() => { const b = document.querySelector('.ui-result .ui-btn-main'); return b ? b.textContent : ''; });
+    const label = await page.evaluate(() => { const b = document.querySelector('.k2-result .k2-act'); return b ? b.textContent : ''; });
     let presses = 0;
     const tPress = await page.evaluate(() => performance.now());
     await page.keyboard.press('Enter'); presses++;
     await page.waitForTimeout(150);
-    if (await page.evaluate(() => !!document.querySelector('.ui-result'))) { await page.keyboard.press('Enter'); presses++; }
+    if (await page.evaluate(() => !!document.querySelector('.k2-result'))) { await page.keyboard.press('Enter'); presses++; }
     await page.waitForFunction((tp) => window.__rf.some((x) => x[0] > tp && x[1] === 'play' && x[2] === 'whistle_start'), tPress, { timeout: 8000 }).catch(() => {});
     const log = await page.evaluate(() => window.__rf);
     const w = log.find((x) => x[0] > tPress && x[1] === 'play' && x[2] === 'whistle_start');

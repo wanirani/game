@@ -1,5 +1,6 @@
 // src/ui/touch.js — 터치 패드 (ARCHITECTURE 12.6 · 17.5 · 20.12절, GDD 17.2). 담당 ui.
-// 왼쪽 45% 의 떠 있는 가상 스틱 + 오른쪽 엄지 호의 단추 일곱(A · B · C 회피 / S 필살기 / 궁극기 / 전환 / 달리기).
+// 왼쪽 45% 의 떠 있는 가상 스틱 + 오른쪽 엄지 호의 단추 일곱(A 패스 · B 슛 · C 회피 / S 필살기 / 궁극기 / 전환 / 달리기).
+// 단추에는 지금 하는 일의 이름만 적는다 (A · B 는 이 파일 안의 이름이고 화면에는 나오지 않는다).
 // 입력은 Pointer Events 로만 받고(17.5절), 바뀔 때마다 그리고 렌더 프레임마다 ctx.input.setTouch() 에 넣는다.
 // 스프린트는 스틱을 미는 거리로: setTouch 의 길이가 BALANCE.input.autoSprintThreshold 이상이면 input.sample('touch') 가 sprint 를 켠다.
 // 단추의 글자 · 빛 · 연타 맥박은 team.hint 에서, S 위의 타이밍 고리는 match.prompt 에서 읽는다 (읽기만 — 20.13절).
@@ -19,13 +20,15 @@
 //
 // 계약과 다름: 12.6절은 "ctx.input.lastDevice === 'touch' 일 때만 보인다" 고 하지만, 경기의 사람 장치가 'touch' 가 아니면
 //   패드가 보내는 명령을 아무도 읽지 않고(sample('touch') 를 부르지 않는다), 'touch' 면 첫 손가락이 닿기 전에도 보여야 어디를 누를지 안다.
-//   그래서 "이 경기의 사람 장치가 'touch'" 일 때 보이고, ?touch=1 이면 늘(관전 경기에서도 — 배치 확인용), ?touch=0 이면 늘 숨긴다.
+//   그래서 "이 경기의 사람 장치가 'touch'" 일 때 보이고 — 사람 장치는 마지막에 만진 것을 따라 'kb' ↔ 'touch' 로 바꾼다(_follow): 손가락으로 시작했거나
+//   경기 중에 화면을 만지면 첫 순간부터 단추가 있고, 다시 글자판을 치면 글자판이 듣는다 — ?touch=1 이면 늘(관전 경기에서도 — 배치 확인용), ?touch=0 이면 늘 숨긴다.
 // 계약과 다름: GDD 17장의 크기는 높이 720 기준 비례(--hk-scale)지만, 폰 가로(높이 390 안팎)에서는 A 단추가 45 px 로 엄지보다 작아진다.
 //   그래서 터치 패드만 배율에 바닥 0.72 를 두고, 설정의 크기를 곱한 뒤에도 가장 작은 단추가 MIN_PX 아래로 줄지 않게 한다.
 // 계약과 다름: 단추 자리는 BALANCE 가 아니라 아래 PAD 에 있다 — GDD 의 표로는 1000 x 609 에서 전환 44 · 달리기 52 · 궁극기 54 px 이었다.
 
 import { BALANCE } from '../data/index.js';
 import { t } from './text.js';
+import { plateOf, emOf } from './hud.js';
 
 const TOUCH = BALANCE.touch;
 const GKP = BALANCE.special.gkPrompt;
@@ -39,15 +42,17 @@ const TAP_MS = 260, TAP_PX = 14;               // 골 장면에서 스틱 자리
 // 가로 폰(844 × 390 · 932 × 430)에서 고리 아래쪽이 카드 윗변을 덮었다.
 const STICK_HOME = { left: 150, bottom: 196 };
 
-/** 단추 표: 열쇠(setTouch 의 칸) · hint 의 칸 · 단추 글자 · hint 가 없을 때의 이름 */
+const WORD_W = 0.8;                    // 단추 글꼴(--cut)의 폭 = 어림값(emOf)의 0.8 배
+
+/** 단추 표: 열쇠(setTouch 의 칸) · hint 의 칸 · hint 가 없을 때의 이름 · 글자 크기 (720 기준 px, 긴 이름은 줄인다) */
 export const TOUCH_BUTTONS = Object.freeze([
-  { key: 'a', hint: 'a', letter: 'A', fallback: 'hint.pass' },
-  { key: 'b', hint: 'b', letter: 'B', fallback: 'hint.shoot' },
-  { key: 'c', hint: 'c', letter: 'C', fallback: 'hint.dodge' },
-  { key: 's', hint: 's', letter: 'S', fallback: 'hint.spShot' },
-  { key: 'ult', hint: 'ult', letter: 'O', fallback: 'hud.ult' },
-  { key: 'switch', hint: 'sw', letter: '', fallback: 'hud.switch' },
-  { key: 'sprint', hint: null, letter: '', fallback: 'touch.run' },
+  { key: 'a', hint: 'a', fallback: 'hint.pass', fs: 26 },
+  { key: 'b', hint: 'b', fallback: 'hint.shoot', fs: 27 },
+  { key: 'c', hint: 'c', fallback: 'hint.dodge', fs: 21 },
+  { key: 's', hint: 's', fallback: 'hint.special', fs: 21 },
+  { key: 'ult', hint: 'ult', fallback: 'hud.ult', fs: 20 },
+  { key: 'switch', hint: 'sw', fallback: 'hud.switch', fs: 20 },
+  { key: 'sprint', hint: null, fallback: 'touch.run', fs: 20 },
 ]);
 /** 단추 자리 (720 기준 px: 지름 · 가운데의 오른쪽 · 아래 거리). 엄지가 쉬는 A · B 가 가장 크고, 이웃한 단추는 5 px 넘게 떨어진다 */
 const PAD = Object.freeze({
@@ -244,7 +249,7 @@ export class Touch {
   _build() {
     const host = this.ctx.dom && this.ctx.dom.touch;
     if (!host || typeof document === 'undefined') return;
-    const R = el('div', 'tp-root', host);
+    const R = el('div', 'tp-root k2-vars', host);
     R.hidden = true;
     this.root = R;
     this.zoneStick = el('div', 'tp-zone tp-zone-stick', R);
@@ -257,10 +262,9 @@ export class Touch {
       const b = el('div', 'tp-btn tp-btn-' + B.key, this.zoneBtns);
       b.dataset.key = B.key;
       const face = el('div', 'tp-btn-face', b);
-      const letter = el('span', 'tp-btn-letter', face, B.letter);
-      if (B.key === 'switch') { letter.classList.add('tp-btn-swicon'); el('i', 'tp-sw-a', letter); el('i', 'tp-sw-b', letter); }
-      const label = el('span', 'tp-btn-label', face, t(B.fallback));
-      const entry = { el: b, face, letter, label };
+      const label = el('span', 'tp-btn-label', face);
+      const entry = { el: b, face, label, fs: B.fs, d: PAD[B.key].d };
+      if (B.key !== 's') this._label(entry, t(B.fallback));      // 필살기의 이름은 경기의 글자표에 있다 (src/data/text_hud.js)
       if (B.key === 'a') {
         entry.sub = el('span', 'tp-btn-sub', face);   // 누르고 있으면 되는 것 (길게 로빙 · 길게 크로스)
         entry.up = el('div', 'tp-btn-up', b, t('touch.swipeThrough'));   // 밀면 되는 것: 단추 위의 화살표와 '스루'
@@ -295,7 +299,7 @@ export class Touch {
       this.offs.push(bus.on('resize', (ev) => { this._onResize(ev); }));
       this.offs.push(bus.on('settings', (ev) => { if (!ev || ev.key === undefined || String(ev.key).startsWith('touch')) this.relayout(); }));
       this.offs.push(bus.on('pause', (ev) => { if (ev && ev.paused) this._releaseAll(); }));
-      this.offs.push(bus.on('input:device', () => this._updateVisible()));
+      this.offs.push(bus.on('input:device', (ev) => { this._follow(ev && ev.device); this._updateVisible(); }));
     }
     if (typeof window !== 'undefined') {
       const onBlur = () => this._releaseAll();
@@ -313,7 +317,17 @@ export class Touch {
     else return;
     this._releaseAll();
     this.lastHintTeam = -1;
+    if (phase === 'begin') this._follow(this.ctx.input && this.ctx.input.lastDevice === 'touch' ? 'touch' : '', ev.match);
     this._updateVisible();
+    if (phase === 'begin' && this.visible) this._frame();      // 첫 장면부터 이름과 색이 맞게
+  }
+
+  /** 사람의 장치를 방금 만진 것으로: 손가락이면 'touch', 글자판이면 'kb' (패드는 두 쪽이 다 함께 읽는다). 주소가 장치를 정했거나 둘이 하는 경기는 그대로 둔다 */
+  _follow(to, match) {
+    if (to !== 'touch' && to !== 'kb') return;
+    const m = match || this.ctx.match, P = this.ctx.params || {}, humans = m && m.cfg && Array.isArray(m.cfg.humans) ? m.cfg.humans : [], h = humans[0];
+    if (!this.inMatch || P.device || typeof P.touch === 'boolean' || humans.length !== 1 || (h.device !== 'kb' && h.device !== 'touch')) return;
+    h.device = to;
   }
 
   /** main.js 의 resize 소식 { w, h, dpr, portrait }. 덮개 규칙(터치 기기 + 세로)과 같게 숨긴다 */
@@ -629,6 +643,22 @@ export class Touch {
 
   // ── 프레임마다: 글자 · 빛 · 고리 ──
 
+  /** 단추의 이름. 긴 낱말은 단추 안에 들어올 만큼 줄인다 (띄어쓰기가 있으면 두 줄) */
+  _label(e, text) {
+    if (e.label.__t === text) return;
+    setText(e.label, text);
+    const em = Math.max(...text.split(' ').map(emOf)) * WORD_W, room = e.d * (text.includes(' ') ? 0.74 : 0.84);
+    const fs = Math.min(e.fs, room / Math.max(1, em));
+    setVar(e.el, '--tp-fs', fs.toFixed(1));
+    toggle(e.label, 'tp-two', text.includes(' ') && emOf(text) * WORD_W * fs > e.d * 0.72);
+  }
+
+  /** 주장의 기력 0–1 (궁극기 고리). 주장이 없으면 -1 */
+  _captainKi(m, ti) {
+    const id = ti >= 0 ? m.players.findIndex((p) => p.team === ti && p.isCaptain) : -1;
+    return id < 0 || m.players[id].state === 'out' ? -1 : clamp((m.players[id].ki || 0) / 3, 0, 1);
+  }
+
   _frame() {
     const m = this.ctx.match;
     const ti = this._team(m);
@@ -640,10 +670,14 @@ export class Touch {
     if (!m || !m.teams) return;
     if (ti !== this.lastHintTeam) {
       this.lastHintTeam = ti;
-      setVar(this.root, '--tp-team', team && team.colors ? team.colors.primary : '#E8B84A');
+      const tone = plateOf(team && team.colors ? team.colors.primary : '#262a35');
+      setVar(this.root, '--tp-team', tone.bg); setVar(this.root, '--tp-on', tone.on);
     }
     const mash = !!(hint && (hint.a === 'mash' || hint.s === 'mash'));
-    const play = m.phase === 'play' || m.phase === 'kickoff';
+    const play = m.phase === 'play';
+    const plain = ti >= 0 && !!this.ctx.cueHud && this.ctx.cueHud.plainTeam(m, ti);      // 필살기를 배운 선수가 없는 팀 (도전 모드)
+    toggle(this.root, 'tp-scene', m.phase === 'goal');
+    const wait = m.phase === 'intro' || m.phase === 'kickoff';      // 시작을 기다리는 동안: 아직 듣지 않아도 흐리게 하지 않고 공을 가진 이름을 보인다 (첫 순간부터 또렷하게)
     const at = touchContext(m, ti);
     const act = hint ? this._acts(m, at, hint, ctrl) : null;
     for (const B of TOUCH_BUTTONS) {
@@ -653,23 +687,27 @@ export class Touch {
       if (B.key === 'sprint') {
         label = t('touch.run');
       } else if (B.key === 'ult') {
-        gone = !(hint && hint.ult);                     // 주장이 3칸일 때만 나타난다 (GDD 17.2)
+        const full = !!(hint && hint.ult), ki = plain || !hint ? -1 : this._captainKi(m, ti);
+        gone = !full && ki < 0;                         // 주장의 기력이 고리로 차오르고, 쓸 수 있을 때 금색이 된다
         label = t('hud.ult');
-      } else if (B.key === 's' && ti >= 0 && this.ctx.cueHud && this.ctx.cueHud.plainTeam(m, ti) && !(hint && hint.s === 'gkSave')) {
-        gone = true; label = '';                        // 필살기를 배운 선수가 없는 팀 (도전 모드)
+        if (!gone) setVar(e.el, '--tp-ult', full ? '1' : ki.toFixed(2));
+        toggle(e.el, 'tp-full', full);
+      } else if (B.key === 's' && plain && !(hint && hint.s === 'gkSave')) {
+        gone = true; label = t(B.fallback);
       } else if (B.key === 'switch') {
-        off = !!hint && !hint.sw;
+        off = !!hint && !hint.sw && !wait;
         label = t('hud.switch');
       } else if (act) {
         const name = act[B.key] || 'none';
-        off = name === 'none';
-        label = t(off ? this._offName(B, at, m, ti) : 'hint.' + name);
+        const none = name === 'none';
+        off = none && !wait;
+        label = t(!none ? 'hint.' + name : wait ? B.fallback : this._offName(B, at, m, ti));
         toggle(e.el, 'tp-mash', name === 'mash');
       } else {
         label = t(B.fallback);
       }
-      setText(e.label, label);
-      toggle(e.el, 'tp-off', off || (!play && !mash && !!hint));
+      this._label(e, label);
+      toggle(e.el, 'tp-off', off || (!play && !wait && !mash && !!hint));
       toggle(e.el, 'tp-dim', mash && !e.el.classList.contains('tp-mash'));
       if (e.el.classList.contains('tp-gone') !== gone) { toggle(e.el, 'tp-gone', gone); this.rectsDirty = true; }
     }
@@ -711,7 +749,7 @@ export class Touch {
       if (rec.mode === 'defer') k = clamp((m.tick - rec.k0) / TIN.lobHoldTicks, 0, 1);
       if (rec.lob) sent = rec.lob;
     }
-    if (sent) setText(e.label, t('hint.' + sent));
+    if (sent) this._label(e, t('hint.' + sent));
     setText(e.sub, feet && !sent ? t(this._crossSpot(m, p) ? 'touch.holdCross' : 'touch.holdLob') : '');
     if (e.up.hidden === feet) e.up.hidden = !feet;                       // 위로 밀면 스루
     toggle(e.el, 'tp-two', feet && !sent);
@@ -735,7 +773,7 @@ export class Touch {
     }
   }
 
-  /** S: 쓸 수 있으면(sim 의 안내 hint.s) 원소 색으로 빛난다. 점 셋은 기력 — 소수는 그만큼 차오르고, 필살 수비(hint.dCost)는 첫 칸이 다 차기 전에도 켜진다 */
+  /** S: 쓸 수 있으면(sim 의 안내 hint.s) 금빛 테와 글자. 칸 셋은 기력 — 소수는 그만큼 차오르고, 필살 수비(hint.dCost)는 첫 칸이 다 차기 전에도 켜진다 */
   _special(m, hint, ctrl) {
     const e = this.btn.s;
     if (!e) return;
@@ -744,17 +782,9 @@ export class Touch {
     const cost = hint && ready && hint.dOk ? hint.dCost : 1;
     for (let i = 0; i < 3; i++) {
       const f = clamp(ki - i, 0, 1);
-      setVar(e.dots[i].firstChild, 'transform', `scaleY(${f.toFixed(2)})`);
+      setVar(e.dots[i].firstChild, 'transform', `scaleX(${f.toFixed(2)})`);
       toggle(e.dots[i], 'tp-on', f >= (i ? 1 : cost));
     }
-    let color = null;
-    if (hint && hint.sId) {
-      try {
-        const sp = this.ctx.data.getSpecial(hint.sId);
-        color = sp && sp.element ? this.ctx.data.elementInfo(sp.element).primary : null;
-      } catch { color = null; }
-    }
-    setVar(e.el, '--tp-elem', color || '#FFD23F');
     toggle(e.el, 'tp-ready', ready);
     // 기력은 있는데 상대가 멀어 못 쓰는 필살 수비: 흐리게 하지 않고 빛만 끈다 (이유는 HUD 가 말한다)
     toggle(e.el, 'tp-far', !!hint && hint.s === 'none' && hint.dWhy === 'range');

@@ -11,7 +11,7 @@
 // 저장은 herokick.dream.0 · .1 · .2 (값은 { v: 1, ...Dream }). 시뮬레이션에는 toTeam(dream) 을 createMatch 의 home · away 로 준다.
 // 화면 글자는 text.js 의 'dream.*' 열쇠 — 막는 이유는 dreamErrorKey(err) 로 열쇠를 받는다.
 
-import { getHero, getTeam, listHeroes, listTeams, resolveTeam, resolveKits } from '../data/index.js';
+import { getHero, getTeam, listTeams, resolveTeam, resolveKits } from '../data/index.js';
 import { SLOTS } from '../data/enums.js';
 import { t } from './text.js';
 
@@ -146,16 +146,6 @@ export function canPlace(dream, slotIndex, heroId) {
     if (other && ((at === 0) !== (other.role === 'GK'))) return { ok: false, code: at === 0 ? 'gkSlot' : 'gkField' };
   }
   return { ok: true, code: 'ok' };
-}
-
-/** 그 칸의 후보 영웅 → [{ hero, ok, code, at }] (at = 이미 놓인 칸 번호, 없으면 −1). GK 칸은 골키퍼만, 필드 칸은 필드 영웅만 */
-export function slotCandidates(dream, slotIndex) {
-  const heroes = slotIndex === 0 ? listHeroes({ role: 'GK' }) : listHeroes().filter((h) => h.role !== 'GK');
-  const lineup = dream && Array.isArray(dream.lineup) ? dream.lineup : [];
-  return heroes.map((hero) => {
-    const r = canPlace(dream, slotIndex, hero.id);
-    return { hero, ok: r.ok, code: r.code, at: lineup.indexOf(hero.id) };
-  });
 }
 
 /** 칸에 영웅을 놓은 새 편성. 그 영웅이 다른 칸에 있었으면 두 칸을 맞바꾼다. 놓을 수 없으면 그대로 돌려준다. heroId = null 이면 칸을 비운다 */

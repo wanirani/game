@@ -1,263 +1,161 @@
-/* css/hud.css — 주인: ui (ARCHITECTURE 2.6 · 12.6절, BALANCE.hud). 경기 중 화면 표시와 기본판 컷인 이름 띠.
-   클래스 머리말은 hud-. 크기는 720px 기준값 × var(--hk-scale) — --u 가 1 기준 px 이다. 글꼴은 fonts.css 의 변수만. */
+/* css/hud.css — 주인: ui (ARCHITECTURE 2.6 · 12.6절). 경기 중 화면 표시. 클래스 머리말은 hud-.
+   위 한 줄(얼굴 · 점수판 · 얼굴 · 멈춤), 아래 한 줄(내 선수 · 레이더). 나머지는 경기의 것: 화면 가운데에는 아무것도 두지 않는다.
+   전부 반듯한 판이고 테두리 · 둥근 모서리 · 빛 번짐이 없다. 흰색은 '지금 내 것' 하나. 크기는 새 메뉴의 단위 --u (.hud-root 에 붙는 k2-vars, css/k2.css).
+   바로 아래의 --u 는 #hk-hud 에 바로 붙는 판(하프타임 · 과제)과 컷인이 쓰는 720 기준 단위다. */
 
 #hk-hud, #hk-cutin { --u: calc(1px * var(--hk-scale, 1)); }
 
 .hud-root {
   position: absolute;
   inset: 0;
-  font-family: var(--font-ui);
+  font-family: var(--txt);
+  font-weight: 400;
+  letter-spacing: -.01em;
   color: #fff;
   pointer-events: none;
   line-height: 1.15;
+  -webkit-font-smoothing: antialiased;
 }
 .hud-hidden { display: none !important; }
-/* 관전 중: 점수판 바로 아래의 작은 띠 (타이틀의 '시연 중' 과 같은 노랑). 알림 띠 · 하프타임 · 골 장면에서는 비킨다 */
-.hud-watch { position: absolute; top: calc(70 * var(--u)); left: 50%; transform: translateX(-50%); padding: calc(4 * var(--u)) calc(18 * var(--u)); font: max(12px, calc(17 * var(--u))) / 1.1 var(--font-title); letter-spacing: 0.12em; color: #1a0d05; background: linear-gradient(#ffe9a8, #e8b84a); clip-path: polygon(calc(8 * var(--u)) 0, 100% 0, calc(100% - 8 * var(--u)) 100%, 0 100%); }
-.hud-in-half .hud-watch, .hud-in-goal .hud-watch { display: none; }
 
-/* ── 점수판 (360 × 56, 위 10) ── */
+/* ── 점수판: 구단 색 칸 · 흰 점수 칸 · 먹 시계 칸 (높이 40, 위 10). 두 구단 칸은 너비가 같아 시계가 늘 한가운데에 선다 ── */
 .hud-score {
   position: absolute;
   top: calc(10 * var(--u));
   left: 50%;
   transform: translateX(-50%);
-  width: calc(360 * var(--u));
-  height: calc(56 * var(--u));
-  display: flex;
-  align-items: stretch;
-  background: rgba(10, 12, 18, 0.8);
-  border-radius: calc(8 * var(--u));
-  overflow: hidden;
-  box-shadow: 0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, 0.35);
+  display: grid;
+  grid-template-columns: minmax(calc(116 * var(--u)), 1fr) calc(40 * var(--u)) calc(66 * var(--u)) calc(40 * var(--u)) minmax(calc(116 * var(--u)), 1fr);
+  height: calc(40 * var(--u));
 }
-.hud-side {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(7 * var(--u));
-  font-size: calc(22 * var(--u));
-  letter-spacing: 0.05em;
-  border-bottom: calc(3 * var(--u)) solid transparent;
-}
-.hud-chip { flex: 0 0 auto; width: calc(9 * var(--u)); height: calc(26 * var(--u)); border-radius: calc(3 * var(--u)); box-shadow: 0 0 0 calc(1 * var(--u)) rgba(255, 255, 255, 0.5); }
-.hud-short { white-space: nowrap; overflow: hidden; }
-.hud-goals {
-  width: calc(46 * var(--u));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-title);
-  font-size: calc(34 * var(--u));
-}
-.hud-mid {
-  width: calc(88 * var(--u));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.07);
-}
-.hud-clock { font-size: calc(25 * var(--u)); font-variant-numeric: tabular-nums; line-height: 1; }
-.hud-clock.hud-hot { color: #ff6a4a; animation: hud-pulse 0.5s ease-in-out infinite alternate; }
-.hud-period { font-size: max(11px, calc(13 * var(--u))); opacity: 0.75; margin-top: calc(4 * var(--u)); white-space: nowrap; }
+.hud-side { display: flex; align-items: center; justify-content: center; gap: calc(7 * var(--u)); min-width: 0; padding: 0 calc(10 * var(--u)); overflow: hidden; }
+.hud-side-home { background: var(--c0); color: var(--on0); }
+.hud-side-away { background: var(--c1); color: var(--on1); flex-direction: row-reverse; }
+.hud-crest { display: block; flex: none; height: calc(32 * var(--u)); width: auto; }
+.hud-short { font-family: var(--cut); font-size: calc(19 * var(--u)); letter-spacing: -.025em; white-space: nowrap; }
+.hud-goals { display: flex; align-items: center; justify-content: center; background: #fff; color: var(--ink); font-family: var(--cut); font-feature-settings: "tnum"; font-size: calc(31 * var(--u)); line-height: 1; }
+.hud-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--ink); line-height: 1; }
+.hud-clock { font-family: var(--cut); font-feature-settings: "tnum"; font-size: calc(21 * var(--u)); line-height: 1; }
+.hud-clock.hud-hot { color: var(--bad); animation: hud-beat .5s ease-out infinite; }
+.hud-period { font-size: max(13px, calc(13 * var(--u))); line-height: 1.05; color: var(--soft); white-space: nowrap; }
+@keyframes hud-beat { 0% { transform: scale(1.14); } 60%, 100% { transform: scale(1); } }
 
-/* ── 팀 초상 줄 (40, 사이 6, 위 12, 옆 12) ── */
-.hud-panel { position: absolute; top: calc(12 * var(--u)); display: flex; gap: calc(6 * var(--u)); }
-.hud-panel-l { left: calc(12 * var(--u)); }
-.hud-panel-r { right: calc(12 * var(--u)); flex-direction: row-reverse; }
-.hud-mini { position: relative; width: max(28px, calc(40 * var(--u))); }
-.hud-mini canvas { display: block; width: max(28px, calc(40 * var(--u))); height: max(28px, calc(40 * var(--u))); border-radius: calc(5 * var(--u)); }
-.hud-mini.hud-ctrl canvas { box-shadow: 0 0 0 calc(2 * var(--u)) #fff, 0 0 calc(8 * var(--u)) rgba(255, 255, 255, 0.7); }
-.hud-mini.hud-down canvas { filter: grayscale(1) brightness(0.55); }
+/* 관전 중: 점수판 바로 아래의 작은 꼬리표. 하프타임 · 골 장면에서는 비킨다 */
+.hud-watch { position: absolute; top: calc(50 * var(--u)); left: 50%; transform: translateX(-50%); padding: calc(3 * var(--u)) calc(12 * var(--u)); background: rgba(11, 12, 16, .74); color: #fff; font-size: max(13px, calc(13 * var(--u))); line-height: 1.2; white-space: nowrap; }
+.hud-in-half .hud-watch, .hud-in-goal .hud-watch { display: none; }
+
+/* ── 두 팀의 얼굴과 기력: 그림 37 × 32, 바로 아래 기력 세 칸. 이름 · 테두리 · 비용 눈금은 두지 않는다 (비용은 단추가 보인다) ── */
+.hud-panel { position: absolute; top: calc(6 * var(--u)); display: flex; gap: calc(5 * var(--u)); padding: calc(4 * var(--u)); background: rgba(11, 12, 16, .62); }
+.hud-panel-l { left: calc(12 * var(--u)); --tc: var(--c0); }
+.hud-panel-r { right: calc(18 * var(--u) + max(44px, 48 * var(--u))); flex-direction: row-reverse; --tc: var(--c1); }
+.hud-mini { position: relative; width: calc(37 * var(--u)); }
+.hud-mini canvas { display: block; width: 100%; height: calc(32 * var(--u)); background: var(--tc); }
+.hud-mini.hud-ctrl canvas { outline: calc(2.5 * var(--u)) solid #fff; }
+.hud-mini.hud-down canvas { filter: grayscale(1) brightness(.5); }
 .hud-mini-ki { display: flex; gap: calc(2 * var(--u)); margin-top: calc(3 * var(--u)); }
 .hud-noki .hud-mini-ki, .hud-noki .hud-card-ki { display: none; }
-/* 기력 칸 셋: 차는 만큼 채워지고, 첫 칸의 세로 금은 필살 수비에 드는 기력(0.7) */
-.hud-dot { position: relative; flex: 1 1 0; height: max(5px, calc(6 * var(--u))); border-radius: calc(2 * var(--u)); background: rgba(10, 12, 18, 0.66); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
-.hud-dot b { position: absolute; inset: 1px; border-radius: inherit; background: #ff9d00; transform: scaleX(0); transform-origin: 0 50%; }
-.hud-dot.hud-on { box-shadow: 0 0 calc(4 * var(--u)) #ffb300; }
-.hud-dot.hud-on b { background: #ffe066; }
-.hud-mini-cost { position: absolute; top: -1px; bottom: -1px; width: max(1.5px, calc(2 * var(--u))); margin-left: -1px; background: #fff; box-shadow: 0 0 0 0.5px rgba(10, 12, 18, 0.8); }
-.hud-mini-cap {
-  position: absolute;
-  top: calc(-7 * var(--u));
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: max(11px, calc(10 * var(--u)));
-  line-height: 1.3;
-  background: #e8b84a;
-  color: #1a1206;
-  padding: 0 calc(3 * var(--u));
-  border-radius: calc(3 * var(--u));
-  white-space: nowrap;
-}
+.hud-dot { position: relative; flex: 1 1 0; height: calc(6 * var(--u)); background: rgba(255, 255, 255, .26); overflow: hidden; }
+.hud-dot b { position: absolute; inset: 0; background: var(--gold); transform: scaleX(0); transform-origin: 0 50%; }
+.hud-mini-me { position: absolute; right: calc(-3 * var(--u)); top: calc(-4 * var(--u)); font-size: max(13px, calc(15 * var(--u))); line-height: 1; font-style: normal; color: var(--gold); text-shadow: 0 0 2px #000, 0 1px 2px #000; }
 
-/* ── 일시정지 단추 (HUD 에서 포인터를 받는 유일한 것) ── */
+/* ── 멈춤 단추 (HUD 에서 포인터를 받는 유일한 것) ── */
 .hud-pausebtn {
   position: absolute;
-  right: calc(12 * var(--u));
-  top: calc(76 * var(--u));
-  width: max(44px, calc(36 * var(--u)));    /* 폰에서도 손가락으로 누를 수 있는 크기 (GDD 17장 최소 44) */
-  height: max(44px, calc(36 * var(--u)));
+  right: calc(8 * var(--u));
+  top: calc(6 * var(--u));
+  width: max(44px, calc(48 * var(--u)));    /* 폰에서도 손가락으로 누를 수 있는 크기 (GDD 17장 최소 44) */
+  height: max(44px, calc(48 * var(--u)));
   padding: 0;
   border: 0;
-  border-radius: calc(8 * var(--u));
-  background: rgba(10, 12, 18, 0.6);
+  border-radius: 0;
+  background: rgba(11, 12, 16, .55);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: calc(5 * var(--u));
+  gap: calc(6 * var(--u));
   pointer-events: auto;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.hud-pausebar { width: calc(5 * var(--u)); height: calc(16 * var(--u)); background: #fff; border-radius: calc(1 * var(--u)); }
+.hud-pausebtn:active { background: #fff; }
+.hud-pausebtn:active .hud-pausebar { background: var(--ink); }
+.hud-pausebar { width: calc(6 * var(--u)); height: calc(20 * var(--u)); background: #fff; }
 
-/* ── 조종 선수 카드 (초상 96, 왼쪽 14, 아래 14, 기력 칸 54 × 14, 스태미나 6) ── */
-.hud-card {
-  position: absolute;
-  left: calc(14 * var(--u));
-  bottom: calc(14 * var(--u));
-  display: flex;
-  align-items: flex-end;
-  gap: calc(10 * var(--u));
-  padding: calc(6 * var(--u));
-  background: rgba(10, 12, 18, 0.72);
-  border-radius: calc(10 * var(--u));
-  border-left: calc(4 * var(--u)) solid #fff;
-}
-.hud-card-face canvas { display: block; width: calc(96 * var(--u)); height: calc(96 * var(--u)); border-radius: calc(8 * var(--u)); }
-.hud-card-info { display: flex; flex-direction: column; gap: calc(7 * var(--u)); padding: 0 calc(6 * var(--u)) calc(4 * var(--u)) 0; }
-.hud-card-row { display: flex; align-items: baseline; gap: calc(8 * var(--u)); max-width: calc(200 * var(--u)); }
-.hud-card-name { font-family: var(--font-title); font-size: calc(24 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: clip; }
-.hud-card-name.hud-plain { font-family: var(--font-ui); font-weight: 700; }
-.hud-mini-me { position: absolute; right: calc(-4 * var(--u)); top: calc(-7 * var(--u)); font-size: max(12px, calc(15 * var(--u))); line-height: 1; font-style: normal; color: #ffd23c; text-shadow: 0 0 calc(2 * var(--u)) #000, 0 calc(1 * var(--u)) calc(2 * var(--u)) #000; }
-.hud-card-role { font-size: max(11px, calc(14 * var(--u))); opacity: 0.7; }
-.hud-card-cap { font-size: max(11px, calc(12 * var(--u))); background: #e8b84a; color: #1a1206; padding: 0 calc(4 * var(--u)); border-radius: calc(3 * var(--u)); white-space: nowrap; }
-.hud-card-ki { position: relative; display: flex; gap: calc(4 * var(--u)); }
-.hud-cost { position: absolute; top: calc(-3 * var(--u)); bottom: calc(-3 * var(--u)); width: max(2px, calc(3 * var(--u))); margin-left: max(-1px, calc(-1.5 * var(--u))); background: #fff; box-shadow: 0 0 0 1px rgba(10, 12, 18, 0.85); border-radius: 1px; }
-.hud-seg { width: calc(54 * var(--u)); height: calc(14 * var(--u)); background: rgba(255, 255, 255, 0.14); border-radius: calc(3 * var(--u)); overflow: hidden; }
-.hud-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ff9d00, #ffe27a); transform-origin: 0 50%; transform: scaleX(0); }
-.hud-fill.hud-full { background: linear-gradient(90deg, #ffd23c, #fff4c2); box-shadow: inset 0 0 0 calc(1 * var(--u)) #fff; }
-.hud-card-sta { width: calc(170 * var(--u)); height: calc(6 * var(--u)); background: rgba(255, 255, 255, 0.14); border-radius: calc(3 * var(--u)); overflow: hidden; }
-.hud-card-sta-fill { height: 100%; background: #58c0ff; transform-origin: 0 50%; }
-.hud-card-sta-fill.hud-tired { background: #ff6a4a; }
+/* ── 조종 선수 (206 × 54, 가운데 줄의 왼쪽) · 레이더 (122 × 76, 오른쪽). 공이 가까이 오면 비친다 (hud.js _dock) ── */
+.hud-card { position: absolute; right: calc(50% + 34 * var(--u)); bottom: calc(10 * var(--u)); width: calc(206 * var(--u)); height: calc(54 * var(--u)); display: flex; background: rgba(11, 12, 16, .74); transition: opacity .12s linear; }
+.hud-card-face { flex: none; width: calc(54 * var(--u)); }
+.hud-card-face canvas { display: block; width: 100%; height: 100%; }
+.hud-card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: calc(5 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u)); }
+.hud-card-row { display: flex; align-items: baseline; gap: calc(7 * var(--u)); }
+.hud-card-name { font-family: var(--cut); font-size: max(13px, calc(18 * var(--u))); line-height: 1.12; letter-spacing: -.025em; white-space: nowrap; }
+.hud-card-cap { font-size: max(13px, calc(13 * var(--u))); line-height: 1; color: var(--gold); white-space: nowrap; }
+.hud-card-ki { display: flex; gap: calc(2 * var(--u)); }
+.hud-seg { flex: 1 1 0; height: calc(9 * var(--u)); background: rgba(255, 255, 255, .22); overflow: hidden; }
+.hud-fill { width: 100%; height: 100%; background: var(--gold); transform-origin: 0 50%; transform: scaleX(0); }
+.hud-card-sta { height: calc(4 * var(--u)); background: rgba(255, 255, 255, .22); overflow: hidden; }
+.hud-card-sta-fill { height: 100%; background: var(--good); transform-origin: 0 50%; }
+.hud-card-sta-fill.hud-tired { background: var(--bad); }
+.hud-radar { position: absolute; left: calc(50% + 40 * var(--u)); bottom: calc(10 * var(--u)); width: calc(122 * var(--u)); height: calc(76 * var(--u)); transition: opacity .12s linear; }
+.hud-card.hud-near, .hud-radar.hud-near { opacity: .25; }
 
-/* 단추 안내 · 슛 게이지 · 체력 · 첫 안내: css/hudhelp.css */
+/* ── 가운데 위의 낱말 (점수판 바로 아래). 작은 줄 · 낱말 · 큰 낱말. 하나가 뜨면 앞의 것은 사라진다 ── */
+.hud-banner { position: absolute; left: 0; right: 0; top: calc(56 * var(--u)); text-align: center; opacity: 0; }
+.hud-tagged .hud-banner { top: calc(78 * var(--u)); }
+.hud-banner.hud-on { opacity: 1; animation: hud-banner-in .16s var(--snap) both; }
+.hud-banner-text { display: inline-block; font-family: var(--cut); font-size: calc(36 * var(--u)); letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; padding: calc(4 * var(--u)) calc(22 * var(--u)) calc(5 * var(--u)); background: rgba(11, 12, 16, .8); }
+.hud-banner-big .hud-banner-text { font-size: calc(60 * var(--u)); padding: calc(6 * var(--u)) calc(34 * var(--u)) calc(8 * var(--u)); background: #fff; color: var(--ink); }
+.hud-banner-small .hud-banner-text { font-family: var(--txt); font-size: max(13px, calc(15 * var(--u))); letter-spacing: -.01em; line-height: 1.3; padding: calc(3 * var(--u)) calc(14 * var(--u)); background: rgba(11, 12, 16, .74); }
+.hud-banner-sub { margin-top: calc(5 * var(--u)); font-size: max(13px, calc(18 * var(--u))); color: #fff; white-space: nowrap; text-shadow: 0 1px 3px #0b0c10; }
+@keyframes hud-banner-in { from { transform: scale(1.35); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-/* ── 레이더 (160 × 100, 아래 10) ── */
-.hud-radar {
-  position: absolute;
-  left: 50%;
-  bottom: calc(10 * var(--u));
-  transform: translateX(-50%);
-  width: calc(160 * var(--u));
-  height: calc(100 * var(--u));
-  border-radius: calc(6 * var(--u));
-}
-
-/* ── 알림 띠 · 연타 ── */
-.hud-banner { position: absolute; left: 0; right: 0; top: 23%; text-align: center; opacity: 0; }
-.hud-banner.hud-on { opacity: 1; animation: hud-banner-in 0.28s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-.hud-banner-text {
-  font-family: var(--font-title);
-  font-size: calc(58 * var(--u));
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  white-space: nowrap;
-  -webkit-text-stroke: calc(2 * var(--u)) rgba(10, 10, 20, 0.85);
-  paint-order: stroke fill;
-  text-shadow: 0 calc(4 * var(--u)) 0 rgba(0, 0, 0, 0.4);
-}
-.hud-banner-big .hud-banner-text { font-size: calc(72 * var(--u)); }
-.hud-banner-goal .hud-banner-text { font-size: calc(132 * var(--u)); }
-/* 큰 글자('골!!' · '경기 종료')의 세 겹: 팀 색 → 두꺼운 먹 테두리 → 크림색 바깥 테와 그림자. 모래 · 눈 · 용암 · 잔디 어느 바닥에서도, 노랑 · 흰색 · 남색 어느 구단에서도 떨어져 보인다. 팀 색은 hud.js litColor */
-.hud-banner-big .hud-banner-text, .hud-banner-goal .hud-banner-text { position: relative; isolation: isolate; -webkit-text-stroke: 0.085em #0d0b14; text-shadow: none; }
-.hud-banner-big .hud-banner-text::before, .hud-banner-goal .hud-banner-text::before {
+/* '골!!': 소유자가 고른 차분한 모양 그대로 — 판 없이 큰 글자 하나가 그물 속 공의 반대쪽에 선다 (hud.js _goalSide). 팀 색 → 두꺼운 먹 테두리 → 흰 바깥 테. 모래 · 눈 · 용암 · 잔디 어느 바닥에서도, 노랑 · 흰색 · 남색 어느 구단에서도 떨어져 보인다. 팀 색은 hud.js litColor */
+.hud-banner-goal { top: 21%; transition: opacity .22s; }
+.hud-tagged .hud-banner-goal { top: 21%; }
+.hud-banner-goal .hud-banner-text { font-size: calc(116 * var(--u)); letter-spacing: 0; padding: 0; background: none; position: relative; isolation: isolate; -webkit-text-stroke: 0.085em #0b0c10; paint-order: stroke fill; }
+.hud-banner-goal .hud-banner-text::before {
   content: attr(data-t); position: absolute; left: 0; right: 0; top: 0; z-index: -1;
-  color: #fff4d6; -webkit-text-stroke: 0.175em #fff4d6; text-shadow: 0 0.055em 0 rgba(13, 11, 20, 0.9), 0 0.09em 0.14em rgba(13, 11, 20, 0.55);
+  color: #ffffff; -webkit-text-stroke: 0.175em #ffffff; text-shadow: 0 0.06em 0 rgba(11, 12, 16, 0.85);
 }
-/* '골!!' 은 그물 속 공의 반대쪽에 선다 (hud.js _goalSide). 사라질 때는 부드럽게 */
-.hud-banner-goal { transition: opacity 0.22s; }
 .hud-banner-goal.hud-side-l { left: calc(2% + var(--nx, 0px)); right: calc(54% - var(--nx, 0px)); }
 .hud-banner-goal.hud-side-r { left: calc(54% + var(--nx, 0px)); right: calc(2% - var(--nx, 0px)); }
-.hud-banner-goal.hud-side-up { top: 10%; }
-.hud-banner-small { top: auto; bottom: calc(150 * var(--u)); }
-.hud-banner-small .hud-banner-text { font-size: calc(30 * var(--u)); }
-.hud-banner-sub { margin-top: calc(6 * var(--u)); font-size: max(13px, calc(26 * var(--u))); color: #fff; white-space: nowrap; -webkit-text-stroke: max(2px, calc(3 * var(--u))) rgba(0, 0, 0, 0.85); paint-order: stroke fill; text-shadow: 0 calc(2 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.8); }
-.hud-combo {
-  position: absolute;
-  right: 4%;
-  top: 44%;
-  font-family: var(--font-title);
-  font-size: calc(44 * var(--u));
-  color: #ffd23c;
-  white-space: nowrap;
-  -webkit-text-stroke: calc(1.5 * var(--u)) rgba(10, 10, 20, 0.85);
-  paint-order: stroke fill;
-  opacity: 0;
-}
-.hud-combo.hud-on { opacity: 1; animation: hud-banner-in 0.2s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.hud-banner-goal.hud-side-up { top: 11%; }
+/* 넣은 선수: 흰 판 하나, 끝에 구단 색 막대 */
+.hud-banner-goal .hud-banner-sub { display: table; margin: calc(9 * var(--u)) auto 0; padding: calc(3 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u)) calc(12 * var(--u)); background: #fff; color: var(--ink); border-right: calc(7 * var(--u)) solid var(--gc, #434958); font-family: var(--cut); font-size: max(14px, calc(21 * var(--u))); letter-spacing: -.02em; line-height: 1.15; text-shadow: none; }
 
-/* ── 타이밍 고리 ── */
+/* ── 주먹 · 발 연타 수: 오른쪽, 상대 칭찬 판보다 아래 ── */
+.hud-combo { position: absolute; right: calc(16 * var(--u)); top: calc(134 * var(--u)); padding: calc(3 * var(--u)) calc(16 * var(--u)) calc(4 * var(--u)); background: rgba(11, 12, 16, .8); font-family: var(--cut); font-size: calc(38 * var(--u)); letter-spacing: -.02em; line-height: 1.1; color: var(--gold); white-space: nowrap; opacity: 0; }
+.hud-combo.hud-on { opacity: 1; animation: hud-banner-in .14s var(--snap) both; }
+
+/* ── 타이밍 고리 (컷인이 제 고리를 그릴 때는 쓰지 않는다) ── */
 .hud-prompt { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.hud-prompt-target, .hud-prompt-ring { position: absolute; left: 0; top: 0; width: calc(64 * var(--u)); height: calc(64 * var(--u)); border-radius: 50%; transform: translate(-50%, -50%); }
-.hud-prompt-target { border: calc(4 * var(--u)) solid rgba(255, 226, 122, 0.9); }
+.hud-prompt-target, .hud-prompt-ring { position: absolute; left: 0; top: 0; width: calc(56 * var(--u)); height: calc(56 * var(--u)); border-radius: 50%; transform: translate(-50%, -50%); box-sizing: border-box; }
+.hud-prompt-target { border: calc(4 * var(--u)) solid var(--gold); }
 .hud-prompt-ring { border: calc(3 * var(--u)) solid #fff; }
-.hud-prompt.hud-now .hud-prompt-target { border-color: #7cff7a; box-shadow: 0 0 calc(14 * var(--u)) #7cff7a; }
-.hud-prompt-key { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-family: var(--font-title); font-size: calc(30 * var(--u)); color: #ffe27a; -webkit-text-stroke: calc(1.5 * var(--u)) #000; paint-order: stroke fill; }
+.hud-prompt.hud-now .hud-prompt-target { border-color: var(--good); }
+.hud-prompt-key { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-family: var(--cut); font-size: calc(22 * var(--u)); color: #fff; white-space: nowrap; text-shadow: 0 1px 3px #0b0c10; }
 
 /* ── 격돌 막대 ── */
-.hud-clash {
-  position: absolute;
-  left: 50%;
-  bottom: 24%;
-  width: calc(420 * var(--u));
-  height: calc(18 * var(--u));
-  margin-left: calc(-210 * var(--u));
-  border-radius: calc(9 * var(--u));
-  box-shadow: 0 0 0 calc(3 * var(--u)) rgba(10, 12, 18, 0.85);
-}
-.hud-clash-fill { position: absolute; inset: 0; border-radius: inherit; transform-origin: 0 50%; }
+.hud-clash { position: absolute; left: 50%; bottom: 24%; width: calc(356 * var(--u)); height: calc(16 * var(--u)); margin-left: calc(-178 * var(--u)); box-shadow: 0 0 0 calc(2 * var(--u)) #fff; }
+.hud-clash-fill { position: absolute; inset: 0; transform-origin: 0 50%; }
 .hud-clash-mid { position: absolute; left: 50%; top: calc(-6 * var(--u)); bottom: calc(-6 * var(--u)); width: calc(3 * var(--u)); background: #fff; }
-.hud-clash-label { position: absolute; left: 0; right: 0; bottom: calc(26 * var(--u)); text-align: center; font-family: var(--font-title); font-size: calc(32 * var(--u)); color: #ffe27a; animation: hud-pulse 0.2s infinite alternate; -webkit-text-stroke: calc(1.5 * var(--u)) #000; paint-order: stroke fill; }
+.hud-clash-label { position: absolute; left: 0; right: 0; bottom: calc(24 * var(--u)); text-align: center; font-family: var(--cut); font-size: calc(27 * var(--u)); color: var(--gold); text-shadow: 0 1px 3px #0b0c10; }
 
-/* ── 화면 밖 공 화살표 (28) ── */
-.hud-arrow {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: calc(28 * var(--u));
-  height: calc(28 * var(--u));
-  margin: calc(-14 * var(--u)) 0 0 calc(-14 * var(--u));
-  background: #fff;
-  clip-path: polygon(100% 50%, 0 0, 22% 50%, 0 100%);
-  filter: drop-shadow(0 0 calc(3 * var(--u)) #000);
-}
+/* ── 화면 밖 공 화살표 ── */
+.hud-arrow { position: absolute; left: 0; top: 0; width: calc(26 * var(--u)); height: calc(26 * var(--u)); margin: calc(-13 * var(--u)) 0 0 calc(-13 * var(--u)); filter: drop-shadow(0 0 1.5px #0b0c10) drop-shadow(0 0 1.5px #0b0c10); }
+.hud-arrow::before { content: ""; position: absolute; inset: 0; background: #fff; clip-path: polygon(100% 50%, 12% 0, 12% 100%); }
 
-/* ── 큰 판 (소개 · 하프타임) ── */
-.hud-board {
-  position: absolute;
-  left: 50%;
-  top: 36%;
-  transform: translateX(-50%);
-  padding: calc(14 * var(--u)) calc(34 * var(--u));
-  background: rgba(10, 12, 18, 0.78);
-  border-radius: calc(12 * var(--u));
-  text-align: center;
-  white-space: nowrap;
-}
-.hud-board-title { font-family: var(--font-title); font-size: calc(40 * var(--u)); letter-spacing: 0.04em; }
-.hud-board-line { font-size: calc(26 * var(--u)); margin-top: calc(6 * var(--u)); }
+/* ── 두 팀 소개 (선수들이 들어설 때): 점수판 아래 — 선수와 공을 덮지 않는다 ── */
+.hud-board { position: absolute; left: 50%; top: calc(66 * var(--u)); transform: translateX(-50%); padding: calc(8 * var(--u)) calc(30 * var(--u)) calc(10 * var(--u)); background: rgba(11, 12, 16, .74); text-align: center; white-space: nowrap; }
+.hud-board-title { font-family: var(--cut); font-size: calc(34 * var(--u)); letter-spacing: -.02em; line-height: 1.1; }
+.hud-board-line { font-size: max(13px, calc(18 * var(--u))); margin-top: calc(4 * var(--u)); }
 .hud-board-line:empty { display: none; }
-
-@keyframes hud-pulse { from { opacity: 1; } to { opacity: 0.45; } }
-@keyframes hud-banner-in { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 /* 하프타임: ui 의 하프타임 판이 점수를 보이는 동안 HUD 의 판 · 알림 띠 · 위 점수판은 숨긴다 (점수는 하프타임 판에서만) */
 .hud-in-half .hud-board, .hud-in-half .hud-banner, .hud-in-half .hud-score { display: none; }
 /* 골 세리머니 · 다시보기: 선수 판과 작은 지도를 치운다 */
 .hud-in-goal .hud-card, .hud-in-goal .hud-radar { display: none; }
-/* 수련: 경기 점수판(시간 · 전후반)은 과제와 상관없다 — 과제 판(ui-drill)이 남은 시간을 보인다 */
+/* 수련: 경기 점수판(시간 · 전후반)은 과제와 상관없다 — 과제 판(k2-drill-box)이 남은 시간을 보인다 */
 .hud-practice .hud-score { display: none; }
+
+/* 세로로 긴 화면: 위 줄이 겹치지 않게 전체를 줄인다 */
+@media (max-aspect-ratio: 4/5) { .hud-root { --u: calc(100vw / 620); } .hud-panel { top: calc(56 * var(--u)); } .hud-panel-r { right: calc(12 * var(--u)); } }

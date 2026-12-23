@@ -1,88 +1,17 @@
-/* css/resultfx.css — 결과 화면의 박자 · 아케이드 기록 (FEEL F-38). 담당 ui-hud. ui/resultfx.js 가 결과 화면에서만 건다.
-   스포츠풍 판(css/kit.css 의 색 · 기울기) 위에 붉은 도장 하나만 금박 활극으로 남긴다. */
+/* css/resultfx.css — 결과 화면의 박자와 아케이드 기록 넷 (src/ui/resultfx.js, FEEL F-38). 머리말 rf-. 주인: ui-hud. 결과 화면의 자리는 css/match_menus.css 의 k2-result */
 
-.rf-head { transform-origin: 50% 50%; }
-.rf-head.rf-stamp { animation: rf-stamp 0.34s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
-@keyframes rf-stamp {
-  0% { transform: scale(var(--rf-from, 1.4)) rotate(-3deg); opacity: 0; }
-  55% { transform: scale(0.96) rotate(-1deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0); opacity: 1; }
-}
+/* 박자가 아직 부르지 않은 것. 자리는 차지한다 */
+.k2-result .rf-wait { visibility: hidden; }
 
-.rf-wait { opacity: 0; }
-
-/* 큰 도장: 붉은 인장 · 금 테두리 · 붓 글씨 (화면 높이 10%). 자리는 ui/resultfx.js 의 place() 가 잡는다 —
-   점수판과 기록 칸의 오른쪽 바깥, 판의 기운 가장자리에 걸쳐서. 그 자리에는 숫자가 오지 않는다 */
-.rf-seal {
-  position: absolute;
-  z-index: 3;
-  padding: calc(4 * var(--u)) calc(18 * var(--u));
-  font-family: var(--font-title);
-  font-size: calc(72 * var(--u));
-  line-height: 1.1;
-  color: #fff3d6;
-  background: radial-gradient(circle at 30% 30%, #c23224, #8a1710 70%);
-  border: calc(3 * var(--u)) solid #e2b55a;
-  box-shadow: 0 0 0 calc(2 * var(--u)) #1a0e06, 0 calc(6 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.45);
-  transform: rotate(-8deg);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.rf-seal.rf-lose { background: radial-gradient(circle at 30% 30%, #3a3430, #17120e 70%); color: #d9cbb0; border-color: #8f7a52; }
-.rf-seal.rf-stamp { animation: rf-seal 0.34s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
-@keyframes rf-seal {
-  0% { transform: scale(var(--rf-from, 1.4)) rotate(-14deg); opacity: 0; }
-  55% { transform: scale(0.95) rotate(-7deg); opacity: 1; }
-  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
-}
-.ui-mvp.rf-slide { animation: rf-slide 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
-@keyframes rf-slide { 0% { transform: translateX(-60%); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.rf-in { animation: rf-row 0.18s ease-out both; }
-@keyframes rf-row { 0% { transform: translateY(40%); opacity: 0; } 100% { transform: none; opacity: 1; } }
-
-/* 기록 칸: 흰 판에 남색 글자, 왼쪽 파란 막대. 새 기록만 노랑 */
-.rf-arcade {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: calc(5 * var(--u)) calc(8 * var(--u));
-  margin: calc(4 * var(--u)) 0;
-}
-.rf-cell {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: calc(8 * var(--u));
-  min-height: calc(38 * var(--u));
-  padding: 0 calc(12 * var(--u)) 0 calc(16 * var(--u));
-  background: var(--kit-white);
-  box-shadow: inset calc(6 * var(--u)) 0 0 var(--kit-blue), inset 0 0 0 1px var(--kit-line);
-  color: var(--kit-ink);
-  white-space: nowrap;
-}
-.rf-label { margin-right: auto; font-size: max(12px, calc(16 * var(--u))); color: var(--kit-mute); }
-.rf-value { font-family: var(--font-title); font-size: max(15px, calc(25 * var(--u))); line-height: 1.1; font-variant-numeric: tabular-nums; }
-.rf-cell.rf-best { background: color-mix(in srgb, var(--kit-yellow) 34%, var(--kit-white)); box-shadow: inset calc(6 * var(--u)) 0 0 var(--kit-ink), inset 0 0 0 calc(2 * var(--u)) var(--kit-yellow); }
-.rf-best .rf-label { color: var(--kit-ink); }
-.rf-new {
-  padding: calc(3 * var(--u)) calc(7 * var(--u));
-  font-family: var(--font-title);
-  font-size: max(11px, calc(14 * var(--u)));
-  line-height: 1;
-  color: var(--kit-ink);
-  background: var(--kit-yellow);
-  transform: skewX(var(--kit-skew));
-}
-.rf-in .rf-new { animation: rf-pop 0.26s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
-@keyframes rf-pop { 0% { transform: skewX(var(--kit-skew)) scale(1.9); opacity: 0; } 100% { transform: skewX(var(--kit-skew)); opacity: 1; } }
-
-/* 휴대폰 가로 (높이 ≤ 430): 기록 4칸을 한 줄로, 도장은 조금 작게 */
-@media (max-height: 430px) {
-  .rf-arcade { grid-template-columns: repeat(4, 1fr); gap: calc(5 * var(--u)); }
-  .rf-cell { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: calc(3 * var(--u)) calc(8 * var(--u)) calc(3 * var(--u)) calc(14 * var(--u)); }
-  .rf-new { position: absolute; right: calc(8 * var(--u)); bottom: calc(6 * var(--u)); }
-  .rf-seal { font-size: calc(60 * var(--u)); }
-}
-/* 폭이 모자란 폰(667 x 375 들): 도장이 판 안으로 들어오므로 최우수 선수 줄의 높이에 맞춘다 */
-@media (max-height: 430px) and (max-aspect-ratio: 19/10) {
-  .rf-seal { font-size: calc(40 * var(--u)); }
+.k2-result .rf-arcade { position: absolute; left: var(--edge); bottom: calc(10 * var(--u) + var(--safe-b)); width: calc(452 * var(--u)); display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.25fr; }
+.k2-result .rf-cell b { display: block; font-size: calc(19 * var(--u)); line-height: 1.15; white-space: nowrap; }
+.k2-result .rf-cell span { display: block; font-size: max(13px, calc(13 * var(--u))); line-height: 1.2; color: var(--dim); white-space: nowrap; }
+.k2-result .rf-cell em { display: block; font-style: normal; color: var(--gold); }
+.k2-result .rf-best b { color: var(--gold); }
+@media (max-height: 480px) {
+  .k2-result .rf-arcade { bottom: calc(5 * var(--u)); width: calc(436 * var(--u)); }
+  .k2-result .rf-cell b { font-size: 17px; line-height: 1.05; }
+  .k2-result .rf-best { position: relative; }
+  .k2-result .rf-cell em { position: absolute; left: 0; top: -14px; }
+  .k2-result .rf-best b { margin-top: 0; }
 }

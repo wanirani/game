@@ -1,0 +1,328 @@
+/* css/modes.css — 컵 · 드림팀 · 수련 · 설정 · 조작법의 자리. 주인: ui. 부품의 모양은 css/k2.css 가 가진다 — 여기에는 화면마다의 자리와 크기만. 머리말 k2-<화면>-, 쓰는 쪽은 src/ui/screens/{cup,dream,practice,settings,help}.js (docs/UI_KIT.md) */
+
+/* ── 설정 ── 왼쪽에 줄, 왼쪽 아래에 고른 줄의 설명, 오른쪽에 묶음의 영웅 */
+.k2-settings .k2-set-list { position: absolute; left: var(--edge); top: calc(var(--top) + 14 * var(--u)); bottom: calc(76 * var(--u)); width: calc(632 * var(--u) - var(--edge)); }
+.k2-settings .k2-set-list > .k2-line { height: max(48px, calc(60 * var(--u))); }
+.k2-settings .k2-set-list > .k2-line > .k2-sm { font-size: max(13px, calc(17 * var(--u))); color: var(--soft); }
+.k2-settings .k2-set-go > .k2-chev { position: relative; left: auto; top: auto; flex: none; margin-left: calc(16 * var(--u)); color: var(--dim); transform: rotate(-135deg); }
+.k2-settings .k2-set-go.k2-on, .k2-settings .k2-set-go.k2-on > :is(.k2-lb, .k2-sm, .k2-chev) { background: #fff; color: var(--ink); }
+.k2-settings .k2-set-go > .k2-chev { background: none !important; }
+.k2-settings .k2-set-go:is(:active, .k2-down), .k2-settings .k2-set-go:is(:active, .k2-down) > :is(.k2-lb, .k2-sm, .k2-chev) { background: var(--c); color: var(--on); }
+.k2-settings .k2-set-desc { position: absolute; left: calc(var(--edge) + 14 * var(--u)); bottom: calc(24 * var(--u)); width: calc(560 * var(--u)); min-height: calc(24 * var(--u)); color: var(--soft); z-index: 5; }
+.k2-settings .k2-hero-foot { display: none; }
+
+.k2-settings .k2-st-mid b { min-width: calc(56 * var(--u)); text-align: right; }
+.k2-settings .k2-ticks { width: calc(147 * var(--u)); }
+.k2-settings .k2-ticks i { flex: 1; }
+
+/* ── 조작법 ── 줄 일곱 · 여덟이 굴리지 않고 한 화면에 든다 */
+.k2-help .k2-help-page { position: absolute; left: var(--edge); top: calc(var(--top) + 8 * var(--u)); bottom: calc(66 * var(--u)); width: calc(736 * var(--u) - var(--edge)); display: flex; flex-direction: column; }
+.k2-help .k2-help-row { flex: 1; max-height: calc(62 * var(--u)); display: grid; grid-template-columns: calc(166 * var(--u)) calc(202 * var(--u)) 1fr; align-items: center; column-gap: calc(12 * var(--u)); border-top: 1px solid var(--rule); }
+.k2-help .k2-help-row > b { font-size: max(14px, calc(19 * var(--u))); white-space: nowrap; }
+.k2-help .k2-help-keys { font-size: max(13px, calc(15 * var(--u))); line-height: 1.5; color: var(--soft); white-space: nowrap; }
+.k2-help .k2-help-desc { font-size: max(13px, calc(14.5 * var(--u))); line-height: 1.35; color: var(--dim); }
+.k2-help .k2-key { margin: 0 calc(2 * var(--u)); }
+.k2-help .k2-help-keys > .k2-key:first-child { margin-left: 0; }
+.k2-help .k2-help-desc > .k2-key { min-width: calc(20 * var(--u)); height: max(18px, calc(20 * var(--u))); padding: 0 calc(5 * var(--u)); font-size: max(13px, calc(13 * var(--u))); margin: 0 1px; }
+.k2-help .k2-help-plus { margin: 0 calc(3 * var(--u)); }
+.k2-help .k2-help-sub { margin-left: calc(16 * var(--u)); font-size: var(--t6); color: var(--dim); white-space: nowrap; }
+.k2-help .k2-help-good { color: var(--good); }
+.k2-help .k2-help-foot { position: absolute; left: var(--edge); bottom: calc(10 * var(--u)); display: flex; align-items: center; gap: calc(14 * var(--u)); z-index: 5; }
+.k2-help .k2-help-off { visibility: hidden; }
+.k2-help .k2-help-tips { height: max(44px, calc(44 * var(--u))); padding: 0 calc(12 * var(--u)); font-size: max(13px, calc(16 * var(--u))); }
+.k2-help .k2-hero-foot { display: none; }
+
+/* ── 컵 대회 ── 세 줄기 대진표: 칸은 반듯하고, 잇는 선은 cup.js 가 재서 긋는다. 우승컵은 설정 · 대진표에서 같은 자리에 선다 */
+.k2-cup .k2-cup-brk { position: absolute; left: var(--edge); right: calc(236 * var(--u)); top: calc(var(--top) + 12 * var(--u)); bottom: calc(var(--acth) + 26 * var(--u)); display: flex; gap: calc(30 * var(--u)); }
+.k2-cup .k2-cup-join { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.k2-cup .k2-cup-way { fill: none; stroke: var(--mute); stroke-width: calc(2 * var(--u)); }
+.k2-cup .k2-cup-mine { stroke: var(--c); stroke-width: calc(4 * var(--u)); }
+.k2-cup .k2-cup-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.k2-cup .k2-cup-rh { display: flex; align-items: baseline; gap: calc(10 * var(--u)); height: calc(36 * var(--u)); }
+.k2-cup .k2-cup-rh > b { font-size: var(--t4); }
+.k2-cup .k2-cup-fx { flex: 1; display: flex; flex-direction: column; }
+.k2-cup .k2-cup-tie { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.k2-cup .k2-cup-fix { position: relative; background: rgba(21, 23, 30, .92); }
+.k2-cup .k2-cup-ft { position: relative; display: flex; align-items: center; height: calc(41 * var(--u)); padding: 0 calc(10 * var(--u)); gap: calc(8 * var(--u)); }
+.k2-cup .k2-cup-ft + .k2-cup-ft { box-shadow: inset 0 1px 0 var(--rule); }
+.k2-cup .k2-cup-crest { flex: none; width: calc(34 * var(--u)); display: flex; justify-content: center; }
+.k2-cup .k2-cup-crest > img { height: calc(32 * var(--u)); }
+.k2-cup .k2-cup-name { flex: 1; font-size: max(13px, calc(18 * var(--u))); white-space: nowrap; }
+.k2-cup .k2-cup-ft > b { font-size: calc(24 * var(--u)); }
+.k2-cup .k2-cup-ft > em { font-style: normal; font-size: max(13px, calc(13 * var(--u))); color: var(--dim); }
+.k2-cup .k2-cup-out { color: var(--mute); }
+.k2-cup .k2-cup-out > .k2-cup-crest { opacity: .4; }
+.k2-cup .k2-cup-you { background: var(--c); color: var(--on); }
+.k2-cup .k2-cup-you > em { color: inherit; }
+.k2-cup .k2-cup-you.k2-cup-out { background: none; box-shadow: inset calc(5 * var(--u)) 0 0 var(--c); color: var(--dim); }
+.k2-cup .k2-cup-now { outline: calc(3 * var(--u)) solid #fff; }
+.k2-cup .k2-cup-tbd { background: rgba(21, 23, 30, .6); }
+.k2-cup .k2-cup-ft:not(.k2-cup-you) > .k2-cup-name:only-child, .k2-cup .k2-cup-tbd { color: var(--mute); }
+.k2-cup .k2-cup-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.k2-cup .k2-cup-trophy { position: absolute; right: calc(28 * var(--u) + var(--safe-r)); top: calc(118 * var(--u)); height: calc(270 * var(--u)); filter: drop-shadow(0 0 calc(40 * var(--u)) rgba(255, 190, 60, .25)); }
+.k2-cup .k2-cup-info { position: absolute; left: var(--edge); bottom: 0; height: var(--acth); line-height: var(--acth); font-size: var(--t6); color: var(--dim); white-space: nowrap; }
+.k2-cup .k2-cup-bar { position: absolute; left: var(--edge); right: calc(236 * var(--u)); bottom: calc(28 * var(--u)); height: calc(6 * var(--u)); }
+.k2-cup .k2-cup-bar i { background: var(--c); }
+/* 대회 설정 */
+.k2-cup .k2-cup-head { position: absolute; left: var(--edge); top: calc(var(--top) + 22 * var(--u)); width: calc(660 * var(--u)); display: flex; align-items: center; gap: calc(20 * var(--u)); }
+.k2-cup .k2-cup-head > img { flex: none; height: calc(116 * var(--u)); }
+.k2-cup .k2-cup-head b { display: block; font-size: var(--t2); }
+.k2-cup .k2-cup-head p { margin-top: calc(6 * var(--u)); color: var(--soft); text-wrap: pretty; }
+.k2-cup .k2-cup-opts { position: absolute; left: var(--edge); top: calc(var(--top) + 172 * var(--u)); width: calc(620 * var(--u)); }
+.k2-cup .k2-cup-opts > .k2-line { height: max(50px, calc(66 * var(--u))); }
+.k2-cup .k2-cup-opts .k2-cell { min-width: max(60px, calc(86 * var(--u))); }
+.k2-cup .k2-cup-desc { position: absolute; left: calc(var(--edge) + 14 * var(--u)); top: calc(var(--top) + 388 * var(--u)); width: calc(600 * var(--u)); color: var(--soft); }
+/* 우승 */
+.k2-cup .k2-cup-prize { position: absolute; left: calc(436 * var(--u)); bottom: calc(26 * var(--u)); height: calc(520 * var(--u)); z-index: 4; filter: drop-shadow(0 calc(10 * var(--u)) calc(26 * var(--u)) rgba(11, 12, 16, .8)); }
+.k2-cup .k2-cup-ray { position: absolute; inset: 0; z-index: 3; background: #fff; opacity: 0; pointer-events: none; }
+.k2-cup .k2-cup-text { position: absolute; left: var(--edge); top: calc(76 * var(--u)); width: calc(400 * var(--u)); z-index: 5; }
+.k2-cup .k2-cup-who { display: flex; align-items: center; gap: calc(14 * var(--u)); }
+.k2-cup .k2-cup-who > img { height: calc(66 * var(--u)); }
+.k2-cup .k2-cup-who > b { font-size: calc(40 * var(--u)); white-space: nowrap; }
+.k2-cup .k2-cup-text > strong { display: block; margin-top: calc(10 * var(--u)); font-size: calc(124 * var(--u)); line-height: 1; }
+.k2-cup.k2-cup-won .k2-cup-text > strong { color: var(--gold); }
+.k2-cup .k2-cup-text > p { margin-top: calc(10 * var(--u)); color: var(--soft); text-wrap: balance; }
+.k2-cup .k2-cup-facts { margin-top: calc(22 * var(--u)); }
+.k2-cup .k2-cup-facts > div { display: flex; align-items: center; min-height: calc(46 * var(--u)); gap: calc(8 * var(--u)); border-top: 1px solid var(--rule); white-space: nowrap; }
+.k2-cup .k2-cup-facts > div:last-child { border-bottom: 1px solid var(--rule); }
+.k2-cup .k2-cup-facts span { font-size: var(--t6); color: var(--dim); margin-right: auto; }
+.k2-cup .k2-cup-fact > b { font-size: max(15px, calc(19 * var(--u))); }
+.k2-cup .k2-cup-final > img { height: calc(30 * var(--u)); }
+.k2-cup .k2-cup-final > i { font-style: normal; font-size: max(13px, calc(16 * var(--u))); }
+.k2-cup .k2-cup-final > b { font-size: calc(27 * var(--u)); padding: 0 calc(4 * var(--u)); }
+
+/* ── 수련 ── 왼쪽에 과제 열하나, 오른쪽 위에 팀과 공, 오른쪽 아래에 설명과 목표 */
+.k2-practice .k2-bg::after { background: linear-gradient(90deg, rgba(11, 12, 16, .9) 0%, rgba(11, 12, 16, .8) 50%, rgba(11, 12, 16, .68) 72%, rgba(11, 12, 16, .62) 100%); }
+.k2-practice .k2-prac-list { position: absolute; left: var(--edge); top: calc(var(--top) + 6 * var(--u)); bottom: calc(14 * var(--u)); width: calc(500 * var(--u)); }
+.k2-practice .k2-prac-list > .k2-line { height: calc((100% - 2px) / 11); min-height: 44px; }
+.k2-practice .k2-prac-n { flex: none; width: calc(34 * var(--u)); font-size: max(14px, calc(17 * var(--u))); color: var(--dim); }
+.k2-practice .k2-prac-list > .k2-line.k2-on > .k2-prac-n { color: var(--ink); }
+.k2-practice .k2-prac-box { flex: none; width: calc(14 * var(--u)); height: calc(14 * var(--u)); min-width: 12px; min-height: 12px; margin-left: calc(14 * var(--u)); border: 2px solid var(--mute); }
+.k2-practice .k2-prac-box.k2-prac-done { background: var(--good); border-color: var(--good); }
+.k2-practice .k2-prac-list > .k2-line.k2-on > .k2-prac-box.k2-prac-done { background: #0b8f47; border-color: #0b8f47; }
+.k2-practice .k2-prac-info { position: absolute; right: var(--edger); bottom: calc(var(--acth) + 14 * var(--u)); width: calc(360 * var(--u)); }
+.k2-practice .k2-prac-info > b { display: block; width: max-content; font-size: var(--t2); line-height: 1.05; white-space: nowrap; }
+.k2-practice .k2-prac-info > p { margin: calc(10 * var(--u)) 0 calc(14 * var(--u)); font-size: max(14px, calc(17 * var(--u))); }
+.k2-practice .k2-prac-cap { white-space: nowrap; }
+.k2-practice .k2-prac-cap > .k2-key { margin: 0 calc(3 * var(--u)) 0 0; min-width: calc(26 * var(--u)); height: max(20px, calc(24 * var(--u))); padding: 0 calc(7 * var(--u)); font-size: max(13px, calc(15 * var(--u))); vertical-align: baseline; }
+.k2-practice .k2-prac-goal { display: flex; align-items: center; gap: calc(12 * var(--u)); min-height: calc(34 * var(--u)); border-top: 1px solid var(--rule); }
+.k2-practice .k2-prac-goal > span { flex: 1; font-size: var(--t6); color: var(--dim); white-space: nowrap; }
+.k2-practice .k2-prac-goal > b { font-size: calc(21 * var(--u)); white-space: nowrap; }
+.k2-practice .k2-prac-note { margin-top: calc(8 * var(--u)); min-height: calc(20 * var(--u)); font-size: var(--t6); color: var(--dim); }
+.k2-practice .k2-prac-info > .k2-prac-goals > .k2-hd { padding-top: calc(8 * var(--u)); border-top: 1px solid var(--rule); margin-bottom: calc(2 * var(--u)); }
+.k2-practice .k2-prac-moves > div { display: flex; align-items: baseline; justify-content: space-between; gap: calc(10 * var(--u)); line-height: calc(25 * var(--u)); white-space: nowrap; }
+.k2-practice .k2-prac-moves span { font-size: var(--t6); color: var(--dim); }
+.k2-practice .k2-prac-moves b { font-size: max(13px, calc(16 * var(--u))); }
+.k2-practice.k2-prac-free .k2-prac-note { min-height: 0; margin-top: calc(4 * var(--u)); }
+.k2-practice .k2-prac-opts { position: absolute; right: var(--edger); top: calc(var(--top) + 6 * var(--u)); width: calc(360 * var(--u)); }
+.k2-practice .k2-prac-opts > .k2-line { height: max(46px, calc(47 * var(--u))); padding: 0; }
+.k2-practice .k2-prac-opts > .k2-line[hidden] { display: none; }
+.k2-practice .k2-prac-opts .k2-lb { font-size: max(13px, calc(16 * var(--u))); }
+.k2-practice .k2-prac-opts .k2-st-mid { min-width: 0; width: calc(172 * var(--u)); }
+.k2-practice .k2-prac-opts .k2-st-mid b { font-size: max(13px, calc(16 * var(--u))); }
+.k2-practice .k2-prac-opts .k2-cell { min-width: max(52px, calc(64 * var(--u))); }
+.k2-practice .k2-prac-ball { flex: none; width: calc(26 * var(--u)); height: calc(26 * var(--u)); }
+.k2-practice .k2-prac-ball > img { width: 100%; height: 100%; }
+.k2-practice .k2-prac-ball > .k2-dm { height: 100%; }
+.k2-practice .k2-prac-ball > .k2-dm i { width: calc(6 * var(--u)); }
+.k2-practice[data-dev="kb"] .k2-prac-opts > .k2-line.k2-focus, .k2-practice[data-dev="pad"] .k2-prac-opts > .k2-line.k2-focus { box-shadow: inset 0 calc(-4 * var(--u)) 0 var(--c); }
+.k2-practice[data-dev="kb"] .k2-prac-opts > .k2-line.k2-focus .k2-lb, .k2-practice[data-dev="pad"] .k2-prac-opts > .k2-line.k2-focus .k2-lb { color: #fff; }
+/* 수련 결과 */
+.k2-practice .k2-prac-end { position: absolute; left: var(--edge); top: calc(34 * var(--u)); width: calc(450 * var(--u)); z-index: 5; }
+.k2-practice .k2-prac-which { display: block; font-size: max(14px, calc(18 * var(--u))); color: var(--soft); }
+.k2-practice .k2-prac-word { display: block; margin: calc(6 * var(--u)) 0 calc(26 * var(--u)); font-size: calc(88 * var(--u)); transform-origin: 0 50%; white-space: nowrap; }
+.k2-practice.k2-prac-passed .k2-prac-word { color: var(--gold); }
+.k2-practice .k2-prac-end .k2-prac-goal { min-height: calc(52 * var(--u)); }
+.k2-practice .k2-prac-end .k2-prac-goal > span { flex: none; min-width: calc(158 * var(--u)); font-size: max(14px, calc(18 * var(--u))); color: var(--soft); }
+.k2-practice .k2-prac-end .k2-prac-goal > .k2-meter { flex: 1; }
+.k2-practice .k2-prac-end .k2-prac-goal > b { margin-left: auto; min-width: calc(86 * var(--u)); text-align: right; }
+.k2-practice .k2-prac-end .k2-prac-box { margin-left: 0; }
+.k2-practice .k2-prac-ok .k2-meter i:last-child { background: var(--good); }
+.k2-practice .k2-prac-facts > .k2-prac-goal { min-height: calc(66 * var(--u)); }
+.k2-practice .k2-prac-time > b { font-size: calc(40 * var(--u)) !important; }
+.k2-practice .k2-prac-time > em { margin-left: auto; font-style: normal; font-size: max(14px, calc(17 * var(--u))); color: var(--gold); white-space: nowrap; }
+.k2-practice .k2-prac-time > em + b { margin-left: 0 !important; }
+.k2-practice .k2-prac-facts > .k2-prac-note { border-top: 1px solid var(--rule); margin-top: 0; padding-top: calc(10 * var(--u)); }
+
+/* ── 경기 위의 과제 판 ── 점수판 자리(위 가운데)에만: 이름 | 남은 시간 → 목표 셈 → 할 일 한 줄. 경기장 가운데는 비워 둔다 */
+.k2-drill { position: absolute; inset: 0; pointer-events: none; color: #fff; font: 400 max(13px, calc(15 * var(--u)))/1.3 var(--txt); letter-spacing: -.01em; }
+.k2-drill .k2-drill-box { position: absolute; left: 50%; top: calc(10 * var(--u)); width: auto; max-width: calc(486 * var(--u)); padding: 0; border: 0; background: none; gap: calc(4 * var(--u)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font: inherit; color: inherit; --u: inherit; }
+.k2-drill .k2-drill-head { position: relative; display: flex; height: max(32px, calc(40 * var(--u))); background: rgba(11, 12, 16, .78); }
+.k2-drill .k2-drill-head > b { display: flex; align-items: center; padding: 0 calc(16 * var(--u)); background: var(--c); color: var(--on); font-weight: 400; font-size: max(15px, calc(20 * var(--u))); white-space: nowrap; }
+.k2-drill .k2-drill-time { display: flex; align-items: center; justify-content: center; min-width: calc(62 * var(--u)); background: #fff; color: var(--ink); font-size: calc(27 * var(--u)); }
+.k2-drill.k2-drill-late .k2-drill-time { background: var(--gold); }
+.k2-drill .k2-drill-head > em, .k2-drill .k2-drill-dummy { display: flex; align-items: center; padding: 0 calc(12 * var(--u)); font-style: normal; font-size: max(13px, calc(15 * var(--u))); color: var(--gold); white-space: nowrap; }
+.k2-drill .k2-drill-dummy { color: var(--soft); }
+.k2-drill .k2-drill-bar { position: absolute; left: 0; right: 0; bottom: calc(-4 * var(--u)); height: calc(4 * var(--u)); background: rgba(11, 12, 16, .6); }
+.k2-drill .k2-drill-bar > i { position: absolute; inset: 0; background: #fff; transform-origin: 0 50%; }
+.k2-drill .k2-drill-goals { display: flex; margin-top: calc(4 * var(--u)); background: rgba(11, 12, 16, .6); }
+.k2-drill .k2-drill-goal { display: flex; align-items: center; gap: calc(7 * var(--u)); padding: calc(4 * var(--u)) calc(11 * var(--u)); white-space: nowrap; }
+.k2-drill .k2-drill-goal > i { flex: none; width: calc(11 * var(--u)); height: calc(11 * var(--u)); min-width: 10px; min-height: 10px; border: 2px solid var(--dim); }
+.k2-drill .k2-drill-goal > span { font-size: max(13px, calc(14 * var(--u))); color: var(--soft); }
+.k2-drill .k2-drill-goal > b { font-size: max(14px, calc(17 * var(--u))); font-weight: 400; }
+.k2-drill .k2-drill-done > i { background: var(--good); border-color: var(--good); }
+.k2-drill .k2-drill-done > :is(span, b) { color: var(--good); }
+.k2-drill .k2-drill-how { padding: calc(4 * var(--u)) calc(12 * var(--u)); background: rgba(11, 12, 16, .6); text-align: center; text-wrap: balance; word-break: keep-all; font-size: max(13px, calc(15 * var(--u))); }
+.k2-drill .k2-drill-quit { position: absolute; right: calc(8 * var(--u)); top: calc(10 * var(--u) + max(44px, 48 * var(--u))); padding: calc(3 * var(--u)) calc(10 * var(--u)); font-size: max(13px, calc(13 * var(--u))); color: var(--soft); background: rgba(11, 12, 16, .6); white-space: nowrap; }
+.k2-drill [hidden] { display: none; }
+.k2-drill.k2-drill-quiet :is(.k2-drill-goals, .k2-drill-how) { visibility: hidden; }
+.k2-drill .k2-prac-cap { white-space: nowrap; }
+.k2-drill .k2-key { min-width: calc(22 * var(--u)); height: max(18px, calc(21 * var(--u))); padding: 0 calc(6 * var(--u)); margin: 0 calc(3 * var(--u)) 0 0; font-size: max(13px, calc(14 * var(--u))); vertical-align: baseline; }
+
+/* ── 드림팀 ── 위에 다섯 칸, 아래에 마흔 영웅의 벽. 편성에 든 영웅만 색이 있고 금색 이름표가 선 칸을 말한다 */
+.k2-dream .k2-dream-stage { position: absolute; left: 0; right: 0; top: 0; height: calc(290 * var(--u)); overflow: hidden; background: var(--ink); }
+.k2-dream .k2-dream-cut { padding: 0; }
+.k2-dream .k2-dream-cut > .k2-in { box-shadow: none; }
+.k2-dream .k2-dream-cut img { position: absolute; max-width: none; filter: brightness(.84); }
+.k2-dream .k2-dream-cut.k2-dream-to img { filter: none; }
+.k2-dream .k2-dream-cut::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(11, 12, 16, .88) 0%, rgba(11, 12, 16, .64) 18%, rgba(11, 12, 16, 0) 38%, rgba(11, 12, 16, 0) 48%, rgba(11, 12, 16, .7) 78%, rgba(11, 12, 16, .95) 100%); box-shadow: inset calc(3 * var(--u)) 0 0 var(--ink); }
+.k2-dream .k2-dream-cut::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: calc(8 * var(--u)); background: #fff; transform: scaleX(0); transform-origin: 0 50%; transition: transform .1s ease-out; }
+.k2-dream .k2-dream-cut.k2-dream-to::after { transform: none; }
+.k2-dream[data-dev="kb"] .k2-dream-cut.k2-focus::after, .k2-dream[data-dev="pad"] .k2-dream-cut.k2-focus::after { height: calc(15 * var(--u)); }
+.k2-dream .k2-dream-cut > .k2-flash { z-index: 3; }
+.k2-dream .k2-dream-name { position: absolute; bottom: calc(18 * var(--u)); z-index: 3; pointer-events: none; }
+.k2-dream .k2-dream-name > span { display: block; font-size: max(13px, calc(14 * var(--u))); line-height: 1.2; color: var(--soft); }
+.k2-dream .k2-dream-name > b { display: block; font-size: var(--t4); line-height: 1.12; word-break: keep-all; }
+.k2-dream .k2-bar { text-shadow: 0 1px 8px var(--ink); pointer-events: none; }
+.k2-dream .k2-bar > :is(button, div) { pointer-events: auto; }
+.k2-dream .k2-bar h1 { font-size: calc(32 * var(--u)); transform-origin: 0 50%; }
+.k2-dream .k2-bar-end { gap: 0; padding-right: calc(var(--edger) - 14 * var(--u)); }
+.k2-dream .k2-dream-tool { position: relative; height: 100%; min-width: 48px; padding: 0 calc(14 * var(--u)); text-align: right; white-space: nowrap; text-shadow: inherit; }
+.k2-dream .k2-dream-tool > span { display: block; font-size: max(13px, calc(13 * var(--u))); line-height: 1.25; color: var(--soft); }
+.k2-dream .k2-dream-tool > b { display: flex; align-items: center; justify-content: flex-end; font-weight: 400; font-size: max(14px, calc(17 * var(--u))); line-height: 1.25; }
+.k2-dream .k2-dream-tool > b::after { content: ""; flex: none; width: calc(9 * var(--u)); height: calc(6 * var(--u)); margin-left: calc(6 * var(--u)); background: var(--soft); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.k2-dream .k2-dream-tool:active { background: rgba(255, 255, 255, .16); }
+.k2-dream .k2-dream-dye { display: inline-flex; margin-right: calc(6 * var(--u)); }
+.k2-dream .k2-dream-dye > i { width: calc(9 * var(--u)); height: calc(15 * var(--u)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
+.k2-dream .k2-dream-wall { position: absolute; left: calc(20 * var(--u) + var(--safe-l)); right: calc(20 * var(--u) + var(--safe-r)); top: calc(302 * var(--u)); bottom: calc(var(--acth) + 34 * var(--u)); display: grid; grid-template-columns: repeat(20, 1fr); grid-template-rows: repeat(2, 1fr); gap: 2px; }
+.k2-dream .k2-dream-face { position: relative; min-width: 0; min-height: 44px; padding: 0; overflow: hidden; background: var(--plate); }
+.k2-dream .k2-dream-face > img { position: absolute; left: 50%; top: 0; height: 100%; width: auto; max-width: none; transform: translateX(-50%) scale(1.12); transform-origin: 50% 20%; filter: grayscale(1) brightness(.8); }
+.k2-dream .k2-dream-face.k2-dream-no > img { filter: grayscale(1) brightness(.45); }
+.k2-dream .k2-dream-face > span { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: max(13px, calc(13 * var(--u))); line-height: max(17px, calc(18 * var(--u))); background: rgba(11, 12, 16, .76); color: var(--soft); white-space: nowrap; }
+.k2-dream .k2-dream-face.k2-dream-in > img { filter: none; }
+.k2-dream .k2-dream-face.k2-dream-in > span { background: var(--gold); color: var(--ink); }
+.k2-dream .k2-dream-face.k2-focus { z-index: 2; outline: calc(3 * var(--u)) solid #fff; box-shadow: none; }
+.k2-dream .k2-dream-face.k2-focus > span { background: #fff; color: var(--ink); }
+.k2-dream .k2-dream-moves { position: absolute; left: var(--edge); bottom: calc(var(--acth) + 5 * var(--u)); height: calc(24 * var(--u)); display: flex; align-items: center; gap: calc(16 * var(--u)); white-space: nowrap; font-size: max(13px, calc(14 * var(--u))); }
+.k2-dream .k2-dream-moves > div { display: flex; align-items: center; gap: calc(5 * var(--u)); }
+.k2-dream .k2-dream-moves span { color: var(--dim); }
+.k2-dream .k2-dream-moves b { font-weight: 400; }
+.k2-dream .k2-dream-moves i { position: relative; width: calc(19 * var(--u)); height: calc(19 * var(--u)); overflow: hidden; }
+.k2-dream .k2-dream-moves i > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; transform: scale(1.62); }
+.k2-dream .k2-dream-ult b { color: var(--gold); }
+.k2-dream .k2-dream-state { position: absolute; right: var(--edger); bottom: calc(var(--acth) + 5 * var(--u)); height: calc(24 * var(--u)); display: flex; align-items: center; white-space: nowrap; font-size: max(13px, calc(14 * var(--u))); color: var(--soft); }
+.k2-dream .k2-dream-state.k2-dream-good { color: var(--good); }
+.k2-dream .k2-dream-state.k2-dream-bad { color: var(--bad); }
+.k2-dream .k2-dream-info { position: absolute; left: var(--edge); bottom: 0; height: var(--acth); display: flex; align-items: center; gap: calc(9 * var(--u)); white-space: nowrap; }
+.k2-dream .k2-dream-who { margin-right: calc(8 * var(--u)); }
+.k2-dream .k2-dream-who > b { display: block; font-size: var(--t4); line-height: 1.1; }
+.k2-dream .k2-dream-who > span { display: block; margin-top: calc(3 * var(--u)); font-size: max(13px, calc(13 * var(--u))); line-height: 1.2; color: var(--dim); }
+.k2-dream .k2-dream-stat { min-width: calc(27 * var(--u)); display: flex; flex-direction: column; align-items: center; }
+.k2-dream .k2-dream-stat > span { font-size: max(13px, calc(13 * var(--u))); line-height: 1.2; color: var(--dim); }
+.k2-dream .k2-dream-stat > b { font-size: calc(19 * var(--u)); line-height: 1.1; }
+/* 드림팀의 떠 있는 창 */
+.k2-dream-sheet .k2-dlg { padding: calc(28 * var(--u)) calc(28 * var(--u)) calc(24 * var(--u)); }
+.k2-dream-sheet .k2-dream-x { position: absolute; right: calc(10 * var(--u)); top: calc(14 * var(--u)); width: max(44px, calc(52 * var(--u))); height: max(44px, calc(52 * var(--u))); }
+.k2-dream-sheet .k2-dream-x::before, .k2-dream-sheet .k2-dream-x::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(20 * var(--u)); height: calc(3 * var(--u)); margin: calc(-1.5 * var(--u)) 0 0 calc(-10 * var(--u)); background: var(--soft); transform: rotate(45deg); }
+.k2-dream-sheet .k2-dream-x::after { transform: rotate(-45deg); }
+.k2-dream-sheet .k2-dream-x:active { background: rgba(255, 255, 255, .14); }
+.k2-dream-sheet-slot .k2-dlg, .k2-dream-sheet-captain .k2-dlg { width: calc(620 * var(--u)); }
+.k2-dream-sheet .k2-dream-rows { margin-top: calc(14 * var(--u)); }
+.k2-dream-sheet .k2-dream-rows > .k2-line { height: max(46px, calc(62 * var(--u))); }
+.k2-dream-sheet-slot .k2-dream-rows .k2-lb { flex: none; width: calc(62 * var(--u)); }
+.k2-dream-sheet .k2-dream-rowname { flex: 1; font-size: max(14px, calc(18 * var(--u))); white-space: nowrap; }
+.k2-dream-sheet .k2-dream-five { display: flex; gap: 2px; height: 100%; padding: calc(5 * var(--u)) 0; }
+.k2-dream-sheet .k2-dream-five > i, .k2-dream-sheet .k2-dream-rowface { position: relative; width: calc(44 * var(--u)); height: 100%; overflow: hidden; background: var(--plate2); }
+.k2-dream-sheet :is(.k2-dream-five > i, .k2-dream-rowface) > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+.k2-dream-sheet .k2-dream-rowface { flex: none; height: calc(100% - 8 * var(--u)); margin-right: calc(16 * var(--u)); }
+.k2-dream-sheet .k2-dream-rowult { font-size: max(13px, calc(16 * var(--u))); color: var(--dim); white-space: nowrap; }
+.k2-dream-sheet .k2-dream-rowult.k2-dream-has { color: var(--gold); }
+.k2-dream-sheet .k2-dream-rows > .k2-line.k2-on .k2-dream-rowult { color: var(--ink); }
+.k2-dream-sheet-kit .k2-dlg { width: calc(720 * var(--u)); }
+.k2-dream-sheet .k2-dream-kits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: calc(16 * var(--u)); }
+.k2-dream-sheet .k2-dream-kit { display: flex; flex-direction: column; align-items: center; gap: calc(6 * var(--u)); padding: calc(12 * var(--u)) 0 calc(10 * var(--u)); background: var(--plate2); font-size: max(14px, calc(17 * var(--u))); }
+.k2-dream-sheet .k2-dream-kit.k2-on { background: #fff; color: var(--ink); }
+.k2-dream-sheet .k2-dream-kit:active { background: var(--c); color: var(--on); }
+.k2-dream-sheet-name .k2-dlg { top: calc(18 * var(--u)); transform: translateX(-50%); width: calc(560 * var(--u)); }
+.k2-dream-sheet .k2-dream-type { display: flex; align-items: center; gap: calc(12 * var(--u)); margin-top: calc(14 * var(--u)); height: max(48px, calc(58 * var(--u))); padding-left: calc(14 * var(--u)); background: var(--ink); box-shadow: inset 0 calc(-3 * var(--u)) 0 var(--mute); }
+.k2-dream-sheet .k2-dream-type:is(:focus-within, .k2-focus) { box-shadow: inset 0 calc(-3 * var(--u)) 0 var(--c); }
+.k2-dream-sheet .k2-dream-type > input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; outline: none; background: none; color: #fff; font-size: calc(27 * var(--u)); letter-spacing: -.02em; user-select: text; -webkit-user-select: text; }
+.k2-dream-sheet .k2-dream-type > span { flex: none; font-size: max(13px, calc(15 * var(--u))); color: var(--dim); }
+.k2-dream-sheet .k2-dream-use { flex: none; height: 100%; padding: 0 calc(16 * var(--u)); }
+.k2-dream-sheet .k2-dream-names { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: calc(12 * var(--u)); }
+.k2-dream-sheet .k2-dream-names > .k2-cell { height: max(46px, calc(54 * var(--u))); font-size: max(14px, calc(18 * var(--u))); }
+.k2-dream-sheet :is(.k2-dream-names > .k2-cell, .k2-dream-use).k2-focus { background: #fff; color: var(--ink); }
+
+@media (max-height: 480px) {
+  .k2-settings .k2-set-list { top: 50px; bottom: 4px; }
+  .k2-settings .k2-set-list > .k2-line { height: 47px; }
+  .k2-settings .k2-hero-foot { display: block; height: 56%; }
+  .k2-settings .k2-set-desc { left: auto; right: max(16px, calc(var(--safe-r) + 10px)); bottom: 12px; width: calc(232 * var(--u)); text-align: right; text-wrap: balance; }
+  .k2-help .k2-help-page { top: 48px; bottom: 2px; width: calc(724 * var(--u) - var(--edge)); }
+  .k2-help .k2-help-row { max-height: 48px; }
+  .k2-help .k2-hero-foot { display: block; height: 74%; }
+  .k2-help .k2-help-foot { left: auto; right: max(12px, calc(var(--safe-r) + 6px)); bottom: 8px; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .k2-help .k2-help-foot > .k2-sm { display: none; }
+  .k2-help .k2-help-foot .k2-cell { min-width: 54px; background: rgba(11, 12, 16, .85); }
+  .k2-help .k2-help-foot .k2-cell.k2-on { background: #fff; }
+  .k2-help .k2-help-tips { order: -2; }
+  .k2-help .k2-help-scheme { order: -1; }
+  .k2-help .k2-help-off { display: none; }
+  .k2-cup .k2-cup-brk { top: 50px; bottom: 54px; right: calc(200 * var(--u)); }
+  .k2-cup .k2-cup-rh { height: calc(30 * var(--u)); }
+  .k2-cup .k2-cup-ft { height: calc(31 * var(--u)); }
+  .k2-cup .k2-cup-crest > img { height: calc(25 * var(--u)); }
+  .k2-cup .k2-cup-ft > b { font-size: calc(20 * var(--u)); }
+  .k2-cup .k2-cup-trophy { height: calc(210 * var(--u)); top: calc(90 * var(--u)); }
+  .k2-cup .k2-cup-bar { right: calc(200 * var(--u)); bottom: 22px; }
+  .k2-cup .k2-cup-head { top: 52px; }
+  .k2-cup .k2-cup-head > img { height: calc(84 * var(--u)); }
+  .k2-cup .k2-cup-head b { font-size: calc(34 * var(--u)); }
+  .k2-cup .k2-cup-head p { margin-top: 2px; }
+  .k2-cup .k2-cup-opts { top: calc(50px + 98 * var(--u)); }
+  .k2-cup .k2-cup-desc { top: auto; bottom: 14px; width: calc(560 * var(--u)); }
+  .k2-cup .k2-cup-prize { height: calc(380 * var(--u)); left: calc(400 * var(--u)); bottom: 12px; }
+  .k2-cup .k2-cup-text { top: 50px; width: calc(380 * var(--u)); }
+  .k2-cup .k2-cup-who > img { height: calc(44 * var(--u)); }
+  .k2-cup .k2-cup-who > b { font-size: calc(30 * var(--u)); }
+  .k2-cup .k2-cup-text > strong { font-size: calc(80 * var(--u)); margin-top: 2px; }
+  .k2-cup .k2-cup-text > p { margin-top: 2px; }
+  .k2-cup .k2-cup-facts { margin-top: calc(10 * var(--u)); }
+  .k2-cup .k2-cup-facts > div { min-height: calc(37 * var(--u)); }
+  .k2-practice .k2-prac-list { top: 50px; bottom: 0; }
+  .k2-practice .k2-prac-info { bottom: calc(var(--acth) + 8px); width: calc(372 * var(--u)); }
+  .k2-practice .k2-prac-info > b { font-size: calc(34 * var(--u)); }
+  .k2-practice .k2-prac-info > p { margin: 5px 0 7px; font-size: max(13.5px, calc(16 * var(--u))); line-height: 1.5; }
+  .k2-practice .k2-prac-cap > .k2-key { height: 17px; padding: 0 5px; }
+  .k2-practice .k2-prac-goal { min-height: calc(27 * var(--u)); }
+  .k2-practice .k2-prac-goal > b { font-size: calc(18 * var(--u)); }
+  .k2-practice .k2-prac-note { margin-top: 3px; min-height: 0; }
+  .k2-practice .k2-prac-opts { top: 0; width: calc(372 * var(--u)); height: 148px; z-index: 6; overflow: visible; pointer-events: none; }
+  .k2-practice .k2-prac-opts > .k2-line { position: absolute; left: 0; right: 0; top: 50px; height: 47px; pointer-events: auto; }
+  .k2-practice .k2-prac-opts > .k2-prac-ki { top: 97px; }
+  .k2-practice .k2-prac-opts > :is(.k2-prac-team, .k2-prac-kick) { left: auto; right: 0; top: 0; width: auto; height: 48px; box-shadow: none; }
+  .k2-practice .k2-prac-opts > .k2-prac-team { right: calc(196 * var(--u) + 92px); }
+  .k2-practice .k2-prac-opts > :is(.k2-prac-team, .k2-prac-kick) > .k2-lb { display: none; }
+  .k2-practice .k2-prac-opts .k2-st-mid { width: calc(150 * var(--u)); }
+  .k2-practice .k2-prac-opts .k2-st-mid b { letter-spacing: -.03em; }
+  .k2-practice .k2-prac-moves > div { line-height: 20px; }
+  .k2-practice .k2-prac-many { display: grid; grid-template-columns: auto auto; column-gap: calc(16 * var(--u)); }
+  .k2-practice .k2-prac-end { top: calc(20 * var(--u)); }
+  .k2-practice .k2-prac-word { font-size: calc(60 * var(--u)); margin: 2px 0 calc(12 * var(--u)); }
+  .k2-practice .k2-prac-end .k2-prac-goal { min-height: calc(42 * var(--u)); }
+  .k2-practice .k2-prac-facts > .k2-prac-goal { min-height: calc(50 * var(--u)); }
+  .k2-practice .k2-prac-time > b { font-size: calc(32 * var(--u)) !important; }
+  .k2-dream .k2-dream-stage { height: calc(176 * var(--u)); }
+  .k2-dream .k2-dream-cut::before { background: linear-gradient(180deg, rgba(11, 12, 16, .9), rgba(11, 12, 16, .66) 26%, rgba(11, 12, 16, 0) 42%, rgba(11, 12, 16, .06) 50%, rgba(11, 12, 16, .74) 70%, rgba(11, 12, 16, .95) 92%); }
+  .k2-dream .k2-dream-name { bottom: calc(12 * var(--u)); }
+  .k2-dream .k2-dream-name > b { font-size: calc(20 * var(--u)); }
+  .k2-dream .k2-dream-wall { top: calc(182 * var(--u)); bottom: calc(var(--acth) + 23px); grid-template-columns: repeat(14, 1fr); grid-template-rows: repeat(3, 1fr); }
+  .k2-dream .k2-dream-face > img { height: 150%; top: -22%; }
+  .k2-dream :is(.k2-dream-moves, .k2-dream-state) { bottom: calc(var(--acth) + 1px); height: 20px; gap: 11px; }
+  .k2-dream-sheet .k2-dlg { padding: 18px 20px 14px; }
+  .k2-dream-sheet .k2-dream-x { right: 6px; top: 8px; }
+  .k2-dream-sheet .k2-dream-rows { margin-top: 8px; }
+  .k2-dream-sheet .k2-dream-rows > .k2-line { height: 46px; }
+  .k2-dream-sheet-name .k2-dlg { top: 8px; }
+  .k2-dream-sheet .k2-dream-kit { padding: 6px 0 5px; gap: 2px; }
+}

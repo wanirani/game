@@ -3,10 +3,11 @@
 // 판은 읽기만 한다 — 넘기기는 시뮬레이션이 사람의 버튼(skipAfter 틱 뒤)으로 한다. 누를 수 있는 칸이 없다.
 // mountHalftime 은 ui 의 MatchHud 가, default(ui.show('halftime')) 는 uilab 이 쓴다.
 
-import { t, clean } from '../text.js';
+import { t } from '../text.js';
 import { BALANCE } from '../../data/index.js';
-import { el } from '../hud.js';
-import { statRows } from './result.js';
+import { el, anim } from '../stagekit.js';
+import { statRows, scoreLine, statTable } from './result.js';
+import '../text_front.js';
 
 /** match → 결과 화면과 같은 모양의 요약 조각 { home, away, score, teams[{…stats, possession}] } */
 export function halfSummary(match, plain = false) {
@@ -20,47 +21,54 @@ export function halfSummary(match, plain = false) {
   };
 }
 
-function build(root, s) {
-  const panel = el('div', 'ui-half-panel', root);
-  el('div', 'ui-half-title', panel, t('half.title'));
-  const sc = el('div', 'ui-scoreline', panel);
-  const a = el('span', 'ui-sc-name', sc, clean(s.home.name));
-  const num = el('span', 'ui-sc-num', sc, `${s.score[0]} : ${s.score[1]}`);
-  const b = el('span', 'ui-sc-name', sc, clean(s.away.name));
-  if (s.colors) { a.style.borderBottomColor = s.colors[0] || ''; b.style.borderBottomColor = s.colors[1] || ''; }
-  const tb = el('div', 'ui-table ui-stats', panel);
-  const cells = [];
-  for (const [k, x, y] of statRows(s)) {
-    const r = el('div', 'ui-trow', tb);
-    const cx = el('span', 'ui-tcell ui-num', r, x);
-    el('span', 'ui-tcell ui-tcell-wide ui-center', r, t(k));
-    const cy = el('span', 'ui-tcell ui-num', r, y);
-    cells.push([cx, cy]);
-  }
-  const hint = el('div', 'ui-half-hint', panel, t('half.wait'));
-  return { num, cells, hint };
+/** 판 하나: 낱말 · 점수 · 두 팀의 전반 기록 · 안내 */
+function build(ui, root, s, cfg) {
+  el('div', 'k2-half-shade', root);
+  const word = el('h1', 'k2-cut k2-half-title', root, t('half.title'));
+  const sc = scoreLine(ui, root, s, cfg), tb = statTable(root, statRows(s));
+  root.style.setProperty('--c0', sc.faces[0].pair[0]); root.style.setProperty('--c1', sc.faces[1].pair[0]);
+  const hint = el('p', 'k2-half-hint', root, t('half.wait'));
+  const lay = () => sc.lay();
+  lay();
+  if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (root.isConnected) lay(); });
+  // 휘슬에 맞춰: 낱말이 꽂히고 기록 줄이 14 ms 간격으로 들어온다
+  anim(word, [{ scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 170 });
+  anim(sc.el, [{ translate: '-60px 0', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 170, delay: 60 });
+  tb.rows.forEach((r, i) => {
+    anim(r.el, [{ translate: '-60px 0', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 170, delay: 100 + i * 14 });
+    for (const m of r.meters) anim(m, [{ transform: 'scaleX(0)' }, {}], { duration: 300, delay: 130 + i * 14 });
+  });
+  return { sc, tb, hint, lay };
 }
 
 /** 경기 위에 판을 붙인다 → { update(match), remove() } */
 export function mountHalftime(ui, host, match) {
-  const root = el('div', 'ui-halftime', host);
+  const root = el('div', 'k2-vars k2-half', host);
   root.dataset.screen = 'halftime';
   const F = ui.ctx.cueHud, plain = !!F && F.plainTeam(match, 0) && F.plainTeam(match, 1);
-  const v = build(root, halfSummary(match, plain));
+  const v = build(ui, root, halfSummary(match, plain), match.cfg);
   const skipAfter = BALANCE.match.halftime.skipAfter;
   let last = '';
+  window.addEventListener('resize', v.lay);
+  // 판이 떠 있는 동안 HUD 와 터치 패드는 보이지 않게만 한다: 단추도 빈 자리도 그대로 눌려 후반으로 넘어간다
+  const pad = ui.ctx.dom && ui.ctx.dom.touch, hide = [host, pad].filter(Boolean);
+  hide.forEach((n) => n.classList.add('k2-half-on'));
+  const stop = host.querySelector('.hud-pausebtn');
+  if (stop) stop.classList.add('k2-half-keep');
+  const hint = () => (ui.ctx.input && ui.ctx.input.lastDevice === 'touch' ? 'half.hint.touch' : 'half.hint');
   return {
     update(m) {
-      const s = halfSummary(m, plain);
-      const humans = (m.cfg.humans || []).length > 0;
-      const key = `${s.score[0]}:${s.score[1]}|${humans && m.phaseTick >= skipAfter}`;
+      const humans = (m.cfg.humans || []).length > 0, can = humans && m.phaseTick >= skipAfter;
+      const key = `${m.score[0]}:${m.score[1]}|${can}`;
       if (key === last) return;
       last = key;
-      v.num.textContent = `${s.score[0]} : ${s.score[1]}`;
-      statRows(s).forEach(([, x, y], i) => { v.cells[i][0].textContent = x; v.cells[i][1].textContent = y; });
-      v.hint.textContent = t(humans && m.phaseTick >= skipAfter ? 'half.hint' : 'half.wait');
+      const s = halfSummary(m, plain);
+      s.score.forEach((n, i) => { v.sc.nums[i].textContent = String(n); });
+      v.tb.set(statRows(s));
+      v.hint.textContent = t(can ? hint() : 'half.wait');
+      v.hint.classList.toggle('k2-half-go', can);
     },
-    remove() { root.remove(); },
+    remove() { window.removeEventListener('resize', v.lay); hide.forEach((n) => n.classList.remove('k2-half-on')); root.remove(); },
   };
 }
 
@@ -68,18 +76,15 @@ export function mountHalftime(ui, host, match) {
 export default function halftime(ui, params = {}) {
   let s = params.match ? halfSummary(params.match) : params.summary;
   if (!s) {
-    const teams = ui.ctx.data.listTeams();
-    s = { home: { name: teams[0].name }, away: { name: teams[1].name }, colors: [teams[0].colors.primary, teams[1].colors.primary], score: [0, 0], teams: [{}, {}] };
+    const [a, b] = ui.ctx.data.listTeams();
+    s = { home: { id: a.id, name: a.name }, away: { id: b.id, name: b.name }, colors: [a.colors.primary, b.colors.primary], score: [0, 0], teams: [{}, {}] };
   }
   return ui.screen({
-    name: 'halftime',
-    cls: 'ui-halfscreen',
-    overlay: true,
-    back: null,
-    build: (panel, kit) => {
-      kit.root.removeChild(panel);
-      const v = build(el('div', 'ui-halftime', kit.root), s);
+    k2: 'dense', name: 'halftime', cls: 'k2-half', overlay: true, back: null,
+    build: (root) => {
+      const v = build(ui, root, s, params.match && params.match.cfg);
       v.hint.textContent = t('half.hint');
+      v.hint.classList.add('k2-half-go');
     },
   });
 }

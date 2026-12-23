@@ -1,10 +1,10 @@
 // src/ui/screens/career_post.js — 경기 뒤 (docs/CAREER_SPEC.md 14장). 담당 ui.
-// 결과는 이미 저장돼 있다: 여기는 보여 주기만 한다. 숫자가 다 올라가기를 기다리지 않아도 결정 한 번에 다음 경기 전 화면으로 간다.
+// 결과는 이미 저장돼 있다: 여기는 보여 주기만 한다. 왼쪽에 점수와 내 기록, 오른쪽에 자란 것들이 하나씩 차오른다. 레벨이 오르면 한 방이 지나간다.
+// 숫자가 다 올라가기를 기다리지 않아도 결정 한 번에 다음 경기 전 화면으로 간다. 빈 곳을 누르면 숫자가 바로 끝까지 간다.
 // 처음 0.4초의 누름은 흘린다(경기 끝에 연타하던 손). params = { state(적용 뒤), report } → 'next' | 'hub' | 'end' | 'spend'(포인트 쓰러 가기)
 
 import { t } from '../text.js';
-import { el, frame, plate, button, clubName, paintClub, cue, num, meter, delta, countUp, timeline, gate, chip } from '../kitx.js';
-import { face as faceOf, crest } from '../career_art.js';
+import { el, careerBar, crest, tint, groundOf, fig, pf, game, reel, pop, strike, gate, cue, num } from './career_parts.js';
 import { getClub } from '../../data/career/leagues.js';
 import { CB } from '../../data/career/career_balance.js';
 import { need } from '../../career/growth.js';
@@ -12,155 +12,130 @@ import { missionInfo } from '../../career/missions.js';
 import { roundCount } from '../../career/season.js';
 import { attrName, popText } from '../career_view.js';
 
-// 레벨과 능력치는 화면에 크게 보인다. 그 밖의 쪽지는 이 넷만, 아래 줄의 왼쪽 빈자리에 하나를 처음부터 보인다(알림 띠는 점수를 가렸고, 빨리 넘기면 뜨기도 전이었다)
+// 레벨과 능력치는 화면에 크게 보인다. 그 밖의 쪽지는 이 넷만, 아래 줄의 왼쪽 빈자리에 하나를 처음부터 보인다
 const SAY = ['career.note.easier', 'career.note.harder', 'career.note.first', 'career.note.cap'];
 /** 쓰지 않은 포인트가 이만큼 쌓였는데 레벨이 또 오르면 '포인트 쓰기' 에 초점을 둔다 */
 const HEAP = CB.xp.ap * 2;
 const WORD = { W: 'career.post.win', D: 'career.post.draw', L: 'career.post.loss' };
+const REC = { GK: [['sv', 'sv'], ['p', 'p'], ['a', 'a']], DF: [['g', 'g'], ['a', 'a'], ['st', 'steal'], ['p', 'p']], MF: [['g', 'g'], ['a', 'a'], ['p', 'p'], ['st', 'steal']], FW: [['g', 'g'], ['a', 'a'], ['p', 'p'], ['st', 'steal']] };
+const gaugeMax = (v) => { for (const [lt, n] of CB.train.need) if (v < lt) return n; return CB.train.need[CB.train.need.length - 1][1]; };
+/** 막대 하나가 차는 시간과 다음 막대까지의 틈 (SPEC 5장) */
+const FILL = 300, STEP = 390;
 
 export default function careerPost(ui, { state: st, report: r }) {
-  const me = getClub(st.club.id);
-  const opp = getClub(r.opp);
+  const me = getClub(st.club.id), opp = getClub(r.opp);
   const open = gate(400);
-  const stops = [];
-  const ap = st.me.ap;
-  const grew = r.xp.levels.length > 0;
+  const ap = st.me.ap, X = r.xp;
   // 처음 레벨이 오른 날, 그리고 쌓아 두기만 할 때는 포인트 쓰기가 먼저다. 그 밖에는 결정 한 번에 다음 경기로 (2.6)
-  const nudge = ap > 0 && grew && !r.ended && (r.xp.from.lv === 1 || ap >= HEAP);
+  const nudge = ap > 0 && X.levels.length > 0 && !r.ended && (X.from.lv === 1 || ap >= HEAP);
   return ui.screen({
-    name: 'career_post', cls: `cr-scr cr-post cr-post-${r.res.toLowerCase()}`, back: null, focusKey: nudge ? 'spend' : 'next',
-    build(panel, kit) {
+    k2: 'dense', name: 'career_post', cls: `cr-post cr-res-${r.res.toLowerCase()}`, back: null, focusKey: nudge ? 'spend' : 'next',
+    build(s, kit) {
+      kit.bg(groundOf(st.club.tier), 'deep');
+      tint(s, me);
       const last = r.round + 1 === roundCount(st);
-      frame(ui, kit, { back: false, title: t('career.post.title'), sub: `${t('career.hub.season', { n: r.season })}, ${last ? t('career.hub.last') : t('career.hub.round', { n: r.round + 1 })}` });
+      const top = careerBar(kit, st, { back: false, lv: X.from.lv, coin: Math.max(0, st.wallet.coin - r.coin.total), note: `${last ? t('career.hub.last') : t('career.hub.round', { n: r.round + 1 })} ${t('career.post.title')}` });
+      const rl = reel(kit);
 
-      // 점수 띠
-      const strip = el('div', 'cr-score', panel);
-      el('div', 'cr-score-word', strip, t(r.forfeit ? 'career.post.forfeit' : WORD[r.res]));
-      const mid = el('div', 'cr-score-mid', strip);
-      const team = (c, right) => { const b = paintClub(el('div', 'cr-score-team' + (right ? ' cr-score-r' : ''), mid), c); b.appendChild(crest(c, 'cr-score-crest')); el('span', 'cr-score-name', b, clubName(c)); };
-      team(me, false);
-      const nums = el('div', 'cr-score-num', mid);
-      el('b', null, nums, String(r.score[0])); el('i', null, nums, ':'); el('b', null, nums, String(r.score[1]));
-      team(opp, true);
-
-      const body = el('div', 'cr-post-body', panel);
-
-      // 평점
-      const L = paintClub(plate(body, 'cr-post-me'), me);
-      const face = el('div', 'cr-post-face', L);
-      face.appendChild(faceOf(ui, st.me, me));
-      const rb = el('div', 'cr-rate' + (r.rate >= 7.5 ? ' cr-rate-hi' : r.rate < 5.5 ? ' cr-rate-lo' : ''), L);
-      el('span', 'cr-rate-l', rb, t('career.post.rate'));
-      const rate = el('b', 'cr-rate-v', rb, '0.0');
-      const mvp = r.mvp ? chip(L, 'mvp', t('career.post.mvp')) : null;
-      if (mvp) mvp.classList.add('cr-hold');
-      const rec = el('div', 'cr-post-rec', L);
-      const keys = st.me.role === 'GK' ? [['sv', 'sv'], ['p', 'p'], ['a', 'a']] : st.me.role === 'DF' ? [['g', 'g'], ['a', 'a'], ['st', 'steal'], ['p', 'p']] : [['g', 'g'], ['a', 'a'], ['p', 'p'], ['st', 'steal']];
-      for (const [k, l] of keys) { const m = el('div', 'cr-mini', rec); el('b', null, m, String(k === 'st' ? r.rec.st + r.rec.kd : r.rec[k])); el('span', null, m, t('career.post.' + l)); }
-
-      // 성장
-      const M = plate(body, 'cr-post-grow', t('career.post.grow'));
-      const xpRow = el('div', 'cr-xp', M);
-      const lv = el('span', 'cr-xp-lv', xpRow, t('career.hub.lv', { n: r.xp.from.lv }));
-      const bar = meter(xpRow, r.xp.from.xp / Math.max(1, need(r.xp.from.lv)), 1, 'cr-meter-xp cr-meter-big');
-      const gain = el('span', 'cr-xp-gain', xpRow, t('career.post.xp', { n: 0 }));
-      const lvUp = el('div', 'cr-lvup cr-hold', M);
-      const tr = el('div', 'cr-post-train cr-hold', M);
-      if (r.train.length) { const cap = el('div', 'cr-train-cap', tr); el('b', null, cap, t('career.post.train')); el('span', null, cap, t('career.post.train.bar')); }
-      for (const x of r.train) {
-        const c = el('div', 'cr-gain' + (x.up ? ' cr-gain-up' : ''), tr);
-        el('span', 'cr-gain-n', c, attrName(x.attr));
-        el('b', 'cr-gain-v', c, String(x.now));
-        delta(c, x.up);
-        meter(c, x.gauge, gaugeMax(x.now), 'cr-meter-thin');
-      }
-      const info = missionInfo(r.mission.id, st.me.role, halfNow(st));
-      const mis = el('div', 'cr-post-mis cr-hold', M);
-      el('span', 'cr-post-mis-t', mis, info ? t(info.key, { n: r.mission.need || info.n }) : '');
-      const stamp = el('span', 'cr-stamp ' + (r.mission.done ? 'cr-stamp-ok' : 'cr-stamp-no'), mis, t(r.mission.done ? 'career.mission.done' : 'career.mission.fail'));
-
-      // 수입 · 인기도 · 순위
-      const R = el('div', 'cr-post-side', body);
-      const money = plate(R, 'cr-post-money');
-      const coinRow = el('div', 'cr-line2', money);
-      el('span', null, coinRow, t('career.coin'));
-      const coin = el('b', 'cr-coinv', coinRow, '0');
-      const parts = el('div', 'cr-pay', money);
-      for (const [k, n] of r.coin.parts) el('span', null, parts, `${t('career.pay.' + k)} ${n}`);
-      const popRow = el('div', 'cr-line2', money);
-      el('span', null, popRow, t('career.hub.pop'));
-      const pop = el('b', null, popRow, popText(r.pop.from));
-      const popGain = delta(popRow, Math.round((popText(r.pop.to) - popText(r.pop.from)) * 10) / 10);
-      if (popGain) popGain.classList.add('cr-hold');
-      const rk = plate(R, 'cr-post-rank cr-hold');
+      // 점수와 내 기록
+      const L = el('div', 'cr-post-l', s), sc = el('div', 'cr-score', L);
+      sc.appendChild(crest(me, 'cr-score-crest'));
+      const g0 = el('b', 'k2-num', sc, String(r.score[0]));
+      el('i', null, sc, ':');
+      const g1 = el('b', 'k2-num', sc, String(r.score[1]));
+      sc.appendChild(crest(opp, 'cr-score-crest'));
+      const w = el('div', 'cr-post-word', L);
+      el('b', 'k2-cut', w, t(r.forfeit ? 'career.post.forfeit' : WORD[r.res]));
+      const mvp = r.mvp ? el('span', 'k2-cut cr-mvp cr-wait', w, t('career.post.mvp')) : null;
+      const figs = el('div', 'cr-post-figs', L);
+      const rate = fig(figs, '0.0', t('career.post.rate'), r.rate >= 7.5 ? 'cr-rate-hi' : r.rate < 5.5 ? 'cr-rate-lo' : '');
+      for (const [k, l] of REC[st.me.role]) fig(figs, k === 'st' ? r.rec.st + r.rec.kd : r.rec[k], t('career.post.' + l));
       const move = r.rank.from ? r.rank.from - r.rank.to : 0;
-      el('b', 'cr-post-rankv', rk, t('career.post.rank', { n: r.rank.to }));
-      el('span', 'cr-post-rankm ' + (move > 0 ? 'cr-up' : move < 0 ? 'cr-down' : ''), rk, !r.rank.from ? t('career.post.first') : move > 0 ? t('career.post.up', { n: move }) : move < 0 ? t('career.post.down', { n: -move }) : t('career.post.same'));
-      const oth = plate(R, 'cr-post-oth', t('career.post.others'));
-      for (const g of r.others) {
-        const l = el('div', 'cr-oth', oth);
-        const a = getClub(g.home), b = getClub(g.away);
-        el('span', 'cr-oth-a', l, a.nick); el('b', null, l, `${g.score[0]} : ${g.score[1]}`); el('span', 'cr-oth-b', l, b.nick);
+      const rank = fig(figs, t('career.post.rank', { n: r.rank.from || r.rank.to }), !r.rank.from ? t('career.post.first') : move > 0 ? t('career.post.up', { n: move }) : move < 0 ? t('career.post.down', { n: -move }) : t('career.post.same'), move > 0 ? 'cr-rk-up' : move < 0 ? 'cr-rk-down' : '');
+      const oth = el('div', 'cr-post-oth', s);
+      el('h3', 'cr-lg-h', oth, t('career.post.others'));
+      for (const g of r.others) game(oth, g);
+
+      // 자란 것들: 하나에 한 줄
+      const R = el('div', 'cr-post-r', s);
+      let at = 620;
+      const row = (label, value, { v, add, cls = '' } = {}) => {
+        const e = el('div', 'cr-grow ' + cls, R), b = pf(e, label, value);
+        const m = v === undefined ? null : kit.meter(e, v, 0);
+        if (add !== undefined) { at += STEP; rl.at(at - STEP, () => { e.classList.add('cr-grow-on'); cue(kit, 'bar'); rl.sweep(FILL, (k) => m.set(v, add * k)); }); }
+        return { e, b, m, l: b.row.firstChild };
+      };
+
+      // 경험치: 레벨마다 끝까지 찼다가 한 방, 그리고 다음 레벨로
+      const share = (x) => x.xp / Math.max(1, need(x.lv));
+      const xp = row(t('career.hub.lv', { n: X.from.lv }), t('career.post.xp', { n: 0 }), { v: share(X.from), cls: 'cr-grow-xp' });
+      rl.at(at, () => { xp.e.classList.add('cr-grow-on'); rl.count(xp.b, 0, X.gain, 520, { fmt: (v) => t('career.post.xp', { n: Math.round(v) }) }); });
+      let from = share(X.from);
+      const fill = (a, b, ms) => { rl.at(at, () => { cue(kit, 'bar'); rl.sweep(ms, (k) => xp.m.set(a, (b - a) * k)); }); at += ms; };
+      X.levels.forEach((v) => {
+        fill(from, 1, 280);
+        from = 0;
+        rl.at(at, (fast) => {
+          const name = t('career.hub.lv', { n: v.lv });
+          xp.l.textContent = name; top.lv.set(v.lv);
+          xp.m.set(0, 0);
+          if (fast) return;
+          cue(kit, 'level'); pop(xp.l, 1.6); pop(top.lv.el, 1.4);
+          strike(kit, name, t('career.post.ap', { n: v.ap }));
+        });
+        at += 520;                                            // 한 방이 비켜 주면 이어서 찬다
+      });
+      const end = X.capped ? 1 : share(X.to);
+      if (end > from) fill(from, end, X.levels.length ? 220 : FILL);
+      at += 90;
+
+      for (const x of r.train) {
+        const max = gaugeMax(x.now), was = x.up ? 0 : Math.max(0, x.gauge - x.add) / max;
+        const k = row(`${attrName(x.attr)} ${t('career.post.train')}`, String(x.now), { v: was, add: Math.min(1, x.gauge / max) - was });
+        const up = el('i', 'k2-num', null, x.up ? '+' + x.up : '');
+        k.b.row.insertBefore(up, k.b);
+        if (x.up) { k.b.textContent = String(x.now - x.up); up.className += ' cr-wait'; rl.at(at - 90, (fast) => { k.b.textContent = String(x.now); up.classList.remove('cr-wait'); if (!fast) { cue(kit, 'good'); pop(k.b, 1.6); } }); }
       }
+      const tens = Math.max(10, Math.ceil(r.pop.to / 10) * 10);
+      const pp = row(t('career.hub.pop'), popText(r.pop.from), { v: r.pop.from / tens, add: Math.max(0, r.pop.to - r.pop.from) / tens });
+      rl.at(at - STEP, () => rl.count(pp.b, r.pop.from, r.pop.to, FILL, { fmt: popText, tick: false }));
+      const gained = Math.round((popText(r.pop.to) - popText(r.pop.from)) * 10) / 10;
+      if (gained) pp.b.row.insertBefore(el('i', 'k2-num' + (gained < 0 ? ' cr-down' : ''), null, (gained > 0 ? '+' : '') + gained), pp.b);
 
-      const foot = el('div', 'cr-foot', panel);
+      const coin = row(t('career.coin'), '+0', { cls: 'cr-grow-coin' });
+      el('p', 'cr-pay', coin.e, r.coin.parts.map(([k, n]) => `${t('career.pay.' + k)} ${n}`).join(', '));
+      rl.at(at, (fast) => {
+        coin.e.classList.add('cr-grow-on');
+        rl.count(coin.b, 0, r.coin.total, 420, { fmt: (v) => '+' + num(v) });
+        rl.sweep(420, (k) => top.coin.set(num(st.wallet.coin - r.coin.total * (1 - k))), () => { if (!fast && r.coin.total) { cue(kit, 'total'); pop(top.coin.el, 1.3); } });
+      });
+      at += 480;
+      if (!r.forfeit) {
+        const info = missionInfo(r.mission.id, st.me.role, CB.tiers[st.club.tier].half);
+        const m = row(info ? t(info.key, { n: r.mission.need || info.n }) : '', t(r.mission.done ? 'career.mission.done' : 'career.mission.fail'), { cls: 'cr-grow-mis' + (r.mission.done ? ' cr-mis-done' : '') });
+        m.b.classList.add('cr-wait');
+        rl.at(at, (fast) => { m.e.classList.add('cr-grow-on'); m.b.classList.remove('cr-wait'); if (!fast) { cue(kit, r.mission.done ? 'stamp' : 'move'); pop(m.b, r.mission.done ? 2 : 1.2); } });
+        at += 240;
+      }
+      if (move) rl.at(at, (fast) => { rank.textContent = t('career.post.rank', { n: r.rank.to }); if (!fast) { cue(kit, move > 0 ? 'good' : 'move'); pop(rank, 1.6); } });
+
+      // 처음에: 점수, 평점, 오늘의 선수
+      rl.at(0, (fast) => { cue(kit, r.res === 'W' ? 'cheer' : 'full'); if (!fast) { pop(g0, 1.7, 240); pop(g1, 1.7, 240); } });
+      rl.at(180, () => rl.count(rate, 0, r.rate, 360, { fmt: (v) => v.toFixed(1), done: () => { if (!rl.fast) { pop(rate, 1.4); if (r.rate >= 7.5) cue(kit, 'good'); } } }));
+      if (mvp) rl.at(480, (fast) => { mvp.classList.remove('cr-wait'); if (!fast) { cue(kit, 'reveal'); pop(mvp, 2); } });
+      s.addEventListener('pointerdown', (ev) => { if (!ev.target.closest('button')) rl.skip(); });
+
+      // 아래: 감독님의 말씀이나 남은 포인트, 그리고 갈 곳
       const said = SAY.find((k) => r.notes.some((n) => n.key === k));
-      const note = said ? t(said) : r.xp.capped ? t('career.post.bank') : ap > 0 ? t('career.post.apLeft', { n: ap }) : '';
-      el('div', 'cr-foot-note' + (said ? ' cr-foot-said' : ''), foot, note);
-      const act = (v) => () => (open() ? v : undefined);
-      if (!r.ended) button(kit, foot, t('career.post.hub'), { key: 'hub', onActivate: act('hub') });
-      if (ap > 0) { const b = button(kit, foot, t('career.me.spend'), { key: 'spend', cls: 'cr-btn-spend', onActivate: act('spend') }); el('span', 'cr-btn-count', b.node, String(ap)); }
-      button(kit, foot, r.ended ? t('career.hub.toEnd') : t('career.post.next'), { key: 'next', main: true, onActivate: act(r.ended ? 'end' : 'next') });
-
-      // 흐름
-      const show = (n) => n && n.classList.remove('cr-hold');
-      const beats = [
-        [0, () => { kit.root.classList.add('cr-go'); cue(ui, r.res === 'W' ? 'cheer' : 'full'); }],
-        [260, (fast) => stops.push(countUp(rate, 0, r.rate, fast ? 0 : 520, { fmt: (v) => v.toFixed(1), step: tick(ui, 70), done: () => { rb.classList.add('cr-pop'); cue(ui, r.rate >= 7.5 ? 'good' : 'total'); } }))],
-        [820, () => { if (mvp) { show(mvp); cue(ui, 'reveal'); } }],
-        [900, (fast) => stops.push(countUp(gain, 0, r.xp.gain, fast ? 0 : 700, { fmt: (v) => t('career.post.xp', { n: Math.round(v) }) }))],
-        ...xpBeats(ui, r, { bar, lv, lvUp, show }, 900),
-      ];
-      const t1 = beats[beats.length - 1][0] + 160;
-      beats.push(
-        [t1, () => { show(tr); if (r.train.some((x) => x.up)) cue(ui, 'good'); }],
-        [t1 + 160, (fast) => { stops.push(countUp(coin, 0, r.coin.total, fast ? 0 : 480, { fmt: (v) => '+' + num(v), step: tick(ui, 60) })); stops.push(countUp(pop, r.pop.from, r.pop.to, fast ? 0 : 480, { fmt: popText })); if (r.coin.total) cue(ui, 'coin'); }],
-        [t1 + 520, () => { show(popGain); if (!r.forfeit) { show(mis); stamp.classList.add('cr-stamp-hit'); cue(ui, r.mission.done ? 'stamp' : 'move'); } }],
-        [t1 + 800, () => { show(rk); cue(ui, move > 0 ? 'good' : 'move'); }],
-      );
-      const line = timeline(kit, beats);
-      kit.root.addEventListener('pointerdown', (ev) => { if (!ev.target.closest('button')) { line.skip(); for (const f of stops) f(); } });
+      const note = said ? t(said) : X.capped ? t('career.post.bank') : ap > 0 ? t('career.post.apLeft', { n: ap }) : '';
+      if (note) el('p', 'cr-foot-l' + (said ? ' cr-foot-said' : ''), s, note);
+      const go = (v) => () => (open() ? v : undefined);
+      const list = [];
+      if (!r.ended) list.push({ label: t('career.post.hub'), key: 'hub', press: go('hub') });
+      if (ap > 0) list.push({ label: t('career.me.spend'), key: 'spend', press: go('spend') });
+      const subs = kit.subs(list);
+      list.forEach((o, i) => { subs.items[i].el.classList.add('cr-btn'); if (o.key === 'spend') el('b', 'k2-num cr-n', subs.items[i].el, String(ap)); });
+      kit.act(r.ended ? t('career.hub.toEnd') : t('career.post.next'), { key: 'next', press: go(r.ended ? 'end' : 'next') }).el.classList.add('cr-btn-main');
     },
   });
-}
-
-/** 숫자가 도는 동안의 소리: 너무 잦지 않게 */
-function tick(ui, ms) { let last = 0; return () => { const now = performance.now(); if (now - last >= ms) { last = now; cue(ui, 'tick'); } }; }
-const gaugeMax = (v) => { for (const [lt, n] of CB.train.need) if (v < lt) return n; return CB.train.need[CB.train.need.length - 1][1]; };
-const halfNow = (st) => CB.tiers[st.club.tier].half;
-
-/** 경험치 막대: 레벨마다 끝까지 찼다가 다음 레벨로 */
-function xpBeats(ui, r, { bar, lv, lvUp, show }, t0) {
-  const out = [];
-  let at = t0;
-  const X = r.xp;
-  const each = X.levels.length ? Math.max(240, 700 / (X.levels.length + 1)) : 600;
-  X.levels.forEach((L) => {
-    out.push([at, () => { bar.set(1); cue(ui, 'tick'); }]);
-    at += each;
-    out.push([at, () => {
-      lv.textContent = t('career.hub.lv', { n: L.lv });
-      bar.classList.add('cr-meter-cut'); bar.set(0); void bar.offsetWidth; bar.classList.remove('cr-meter-cut');
-      lvUp.textContent = '';
-      el('b', null, lvUp, t('career.post.lv', { n: L.lv }));
-      el('span', null, lvUp, t('career.post.ap', { n: L.ap }));
-      show(lvUp);
-      lvUp.classList.remove('cr-hit'); void lvUp.offsetWidth; lvUp.classList.add('cr-hit');
-      cue(ui, 'level');
-    }]);
-    at += 60;
-  });
-  out.push([at, () => { bar.set(X.capped ? 1 : X.to.xp / Math.max(1, need(X.to.lv))); }]);
-  out.push([at + (X.levels.length ? 200 : 500), () => {}]);
-  return out;
 }

@@ -363,9 +363,6 @@ function makeShot(ctx, state) {
       const c = canvasEl(ctx);
       if (!c || !hasDom()) return { colors: 0, mean: 0 };
       renderNow(ctx);
-      // 메뉴 화면의 2D 배경 그림(canvas[data-hk-backdrop], ui/backdrop.js)이 보이면 그것이 #hk-canvas 를 덮고 있다
-      const bd = document.querySelector('canvas[data-hk-backdrop]');
-      if (bd && bd.isConnected && bd.offsetWidth > 0 && bd.offsetHeight > 0) return canvasStats(bd);
       return canvasStats(c);
     },
   };

@@ -21,7 +21,7 @@ export const TEXT_CAREER = {
   'career.slot.delete.no': '그대로 두기',
 
   // 선수 만들기
-  'career.make.title': '선수 만들기',
+  'career.make.title': '새 선수',
   'career.make.step': '{n} / {all}',
   'career.make.s1': '나라', 'career.make.s2': '이름과 등 번호', 'career.make.s3': '포지션과 주발',
   'career.make.s4': '키와 몸무게', 'career.make.s5': '외형', 'career.make.s6': '포인트 나누기', 'career.make.s7': '선수 카드',
@@ -35,7 +35,7 @@ export const TEXT_CAREER = {
   'career.make.good': '이 몸의 장점', 'career.make.bad': '이 몸의 약점', 'career.make.even': '치우침 없는 몸입니다',
   'career.make.left': '남은 포인트 {n}', 'career.make.auto': '추천대로 나누기', 'career.make.clear': '처음부터',
   'career.make.left.note': '남긴 포인트는 나중에 쓸 수 있습니다',
-  'career.make.max': '한 능력치에 15점까지 줄 수 있고, 시작할 때는 60이 최고입니다',
+  'career.make.max': '능력치 하나에 15점까지, 처음에는 60이 최고',
   'career.make.src.role': '포지션', 'career.make.src.height': '키', 'career.make.src.weight': '몸무게', 'career.make.src.foot': '주발',
   'career.make.done': '이 선수로 시작', 'career.make.edit': '더 고치기',
   'career.make.club': '첫 팀을 고르세요', 'career.make.club.note': '전국 여덟 동네 팀이 겨루는 조기축구 리그입니다', 'career.make.club.go': '이 팀으로 시작',
@@ -82,15 +82,15 @@ export const TEXT_CAREER = {
   'career.ovr': '종합',
 
   // 허브
-  'career.hub.next': '다음 경기', 'career.hub.round': '{n}라운드', 'career.hub.vs': '상대 {club}', 'career.hub.last': '마지막 경기',
+  'career.hub.round': '{n}라운드', 'career.hub.last': '마지막 경기',
   'career.hub.tab.home': '운동장', 'career.hub.tab.player': '선수', 'career.hub.tab.league': '리그',
   'career.hub.season': '{n}시즌', 'career.hub.lv': '레벨 {n}', 'career.hub.pop': '인기도', 'career.hub.coin': '{n} 코인', 'career.hub.ap': '포인트 {n}',
-  'career.hub.chance': '훈련 기회 {n}', 'career.hub.toEnd': '시즌 마무리',
+  'career.hub.toEnd': '시즌 마무리',
 
   // 경기 전
-  'career.pre.title': '경기 전', 'career.pre.mission': '이번 경기 미션', 'career.pre.reward': '경험치 +{xp}, {coin} 코인, 훈련 기회 1번',
+  'career.pre.mission': '이번 경기 미션', 'career.pre.reward': '경험치 +{xp}, {coin} 코인, 훈련 기회 1번',
   'career.pre.crowd': '예상 구경꾼 {n}명', 'career.pre.crowd0': '구경꾼 없음', 'career.pre.venue': '{city} 운동장',
-  'career.pre.go': '킥오프', 'career.pre.home': '우리 동네 경기', 'career.pre.away': '원정 경기', 'career.pre.rival': '맞수전',
+  'career.pre.go': '킥오프', 'career.pre.rival': '맞수전',
   'career.bar.attack': '공격', 'career.bar.defense': '수비', 'career.bar.speed': '속도', 'career.bar.tech': '기술', 'career.bar.special': '필살',
 
   // 미션
@@ -116,12 +116,12 @@ export const TEXT_CAREER = {
   'career.note.free': '첫 경기 전까지는 쓴 포인트를 무료로 되돌려받을 수 있습니다',
 
   // 선수 탭
-  'career.me.title': '내 선수', 'career.me.spend': '포인트 쓰기', 'career.me.auto': '추천대로 쓰기', 'career.me.ok': '이대로 올리기', 'career.me.undo': '되돌리기',
-  'career.me.drill': '자동 훈련', 'career.me.drill.note': '경기를 하면 기회가 생기고, 고른 종목으로 바로 훈련합니다',
+  'career.me.spend': '포인트 쓰기', 'career.me.ok': '이대로 올리기',
+  'career.me.drill': '자동 훈련',
   'career.drill.tr_run': '달리기', 'career.drill.tr_pass': '패스', 'career.drill.tr_shot': '슛', 'career.drill.tr_tackle': '태클',
-  'career.me.extra': '특별 훈련 한 번 더, {n} 코인', 'career.me.extra.done': '특별 훈련은 경기 사이에 한 번입니다',
-  'career.me.boots': '축구화 색 바꾸기, {n} 코인', 'career.me.reset': '포인트 되돌려받기', 'career.me.reset.cost': '{n} 코인', 'career.me.reset.free': '이번 한 번은 무료',
-  'career.me.poor': '코인이 모자랍니다', 'career.me.total': '통산 기록', 'career.me.total.line': '{m}경기 {g}골 도움 {a}개',
+  'career.me.extra.done': '특별 훈련은 경기 사이에 한 번입니다',
+  'career.me.boots': '축구화 색 바꾸기, {n} 코인',
+  'career.me.poor': '코인이 모자랍니다', 'career.me.total.line': '{m}경기 {g}골 도움 {a}개',
 
   // 리그 탭
   'career.league.table': '순위표', 'career.league.fixtures': '일정과 결과', 'career.league.goals': '득점 순위', 'career.league.assists': '도움 순위', 'career.league.scout': '스카우트 보고서', 'career.league.news': '지난 기사',
@@ -132,9 +132,9 @@ export const TEXT_CAREER = {
   'career.goal.head': '이번 시즌 목표', 'career.goal.next': '다음 시즌 목표', 'career.goal.title': '{league} 우승', 'career.goal.again': '{n}년 연속 우승', 'career.goal.scorer': '득점왕', 'career.goal.mvp': '시즌 최우수 선수',
 
   // 시즌 끝
-  'career.end.title': '{n}시즌을 마쳤습니다', 'career.end.rank': '최종 {n}위', 'career.end.champ': '우승!', 'career.end.mvp': '시즌 최우수 선수', 'career.end.stat': '{m}경기 {g}골 도움 {a}개',
-  'career.end.rate': '평균 평점', 'career.end.rep': '평판', 'career.end.prize': '상금 {n} 코인', 'career.end.up': '승격', 'career.end.down': '강등', 'career.end.promo': '{club} 승격',
-  'career.end.releg': '{club} 강등', 'career.end.offers': '들어온 제안', 'career.end.none': '이번에는 위에서 온 제안이 없습니다',
+  'career.end.title': '{n}시즌을 마쳤습니다', 'career.end.champ': '우승!', 'career.end.mvp': '시즌 최우수 선수',
+  'career.end.rate': '평균 평점', 'career.end.rep': '평판', 'career.end.up': '승격', 'career.end.down': '강등',
+  'career.end.offers': '들어온 제안', 'career.end.none': '이번에는 위에서 온 제안이 없습니다',
   'career.end.need.rep': '평판 {n}부터 위에서 제안이 옵니다. 지금은 {v}입니다', 'career.end.need.pop': '인기도 {n}부터 위에서 제안이 옵니다. 지금은 {v}입니다',
   'career.offer.up': '한 단계 위', 'career.offer.skip': '두 단계 위', 'career.offer.same': '같은 리그 다른 팀', 'career.offer.stay': '팀에 남기', 'career.offer.promo': '승격, 재계약', 'career.offer.safe': '같은 리그에서 온 손길',
   'career.offer.wage': '연봉 {n} 코인', 'career.offer.sign': '계약금 {n} 코인', 'career.offer.rank': '지난 시즌 {n}위', 'career.offer.lv': '여기서는 레벨 {n}까지 성장', 'career.offer.pick': '추천', 'career.offer.go': '서명하러 가기',
@@ -148,5 +148,21 @@ export const TEXT_CAREER = {
   'career.opt.title': '도전 모드 설정', 'career.opt.diff': '난이도', 'career.opt.diff.-1': '쉬움', 'career.opt.diff.0': '보통', 'career.opt.diff.1': '어려움',
   'career.opt.len': '경기 길이', 'career.opt.len.0.75': '짧게', 'career.opt.len.1': '보통', 'career.opt.len.1.5': '길게', 'career.opt.same': '무엇을 골라도 보상은 같습니다',
   'career.opt.autoAp': '포인트 자동으로 쓰기',
-  'career.pause.quit': '경기 포기', 'career.pause.quit.body': '0 대 3 패배로 기록됩니다. 그만둘까요?', 'career.pause.quit.yes': '포기하기', 'career.pause.quit.no': '계속 뛰기',
+};
+
+/** 새 화면(시험판 6)의 글자 */
+export const TEXT_LOOK = {
+  'career.look.lv': '레벨',
+  'career.hub.season.now': '{season}시즌 {round}라운드', 'career.look.homeGame': '홈 경기', 'career.look.awayGame': '원정 경기',
+  'career.look.wdl': '{w}승 {d}무 {l}패', 'career.look.opts': '설정', 'career.look.news': '지난 기사', 'career.look.mine': '내 기록',
+  'career.look.rec.FW': '{m}경기 {g}골 도움 {a}개', 'career.look.rec.MF': '{m}경기 {g}골 도움 {a}개', 'career.look.rec.DF': '{m}경기 공 뺏기 {st}번 도움 {a}개', 'career.look.rec.GK': '{m}경기 선방 {sv}번 패스 {p}번',
+  'career.look.rate': '평점 {n}', 'career.look.rec.none': '아직 뛴 경기가 없습니다', 'career.look.role': '{role}, 종합 {n}', 'career.look.final': '최종',
+  'career.look.out.d': '다른 기기에서 이어 할 때 씁니다', 'career.look.in.d': '다른 기기에서 복사한 코드를 넣습니다', 'career.look.over.d': '지금 선수 위에 덮어씁니다', 'career.look.clear.d': '이 칸의 선수를 지웁니다',
+  'career.look.copied': '복사했습니다',
+  'career.look.later': '다음에', 'career.look.ovr': '종합', 'career.look.rating': '평점', 'career.look.total': '통산', 'career.look.auto': '추천대로', 'career.look.train': '특별 훈련', 'career.look.done': '마쳤습니다',
+  'career.look.coin': '{n} 코인', 'career.look.tag': '이름표', 'career.look.reset': '되돌려받기', 'career.look.free': '무료',
+  'career.look.win': '{n}승', 'career.look.games': '{n}경기', 'career.look.prize': '상금 코인',
+  'career.look.pay': '연봉', 'career.look.fee': '계약금', 'career.look.nofee': '없음', 'career.look.last': '지난 시즌', 'career.look.cap': '성장 한도',
+  'career.look.each': '경기마다',
+  'career.keys.case': '대소문자', 'career.look.mix': '무작위', 'career.look.part': '조금 반영',
 };

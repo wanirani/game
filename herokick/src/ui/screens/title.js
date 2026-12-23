@@ -1,12 +1,11 @@
 // src/ui/screens/title.js — 첫 화면 (ARCHITECTURE 1.10). 담당 ui.
 // 오락실처럼: 시작 문(아무 키 → 소리가 풀린다. 8초 두면 스스로) → 인트로 영상 → 로고 쾅 → 깜빡이는 안내 → 'menu' | 가만히 두면 'attract'.
 // 여기는 무엇을 보여 줄지 정하고 문만 바로 띄운다. 나머지(영상 · 등장 · 누름)는 ../intro.js 의 title() — import() 로 받는다(17.4절).
-// 못 받으면 글자뿐인 옛 타이틀. 주소에 시험 매개변수(auto · scene · demo · screen …)가 있으면 문 · 영상 · 등장 없이
+// 못 받으면 글자뿐인 타이틀(plain). 주소에 시험 매개변수(auto · scene · demo · screen …)가 있으면 문 · 영상 · 등장 없이
 // 다 보인 타이틀만 뜬다. intro=0|1|force 로 고른다.
 
 import { t, keyDevice } from '../text.js';
 import { el } from '../hud.js';
-import { loadSheets } from '../../core/sheets.js';
 
 const S = { seen: false, n: 0, run: 0 };       // 이 세션: 타이틀을 봤는가 · 다음에 틀 영상 번호 · 지금 살아 있는 호출
 const AUTO = ['auto', 'scene', 'demo', 'screen', 'mock', 'dev'];
@@ -32,11 +31,18 @@ export function plan(ctx, cue) {
   };
 }
 
-async function plain(ui) {
-  await loadSheets('menu');                         // 글자뿐인 타이틀은 메뉴의 판을 쓴다
+/** 등장 모듈을 받지 못했을 때의 타이틀: 글자뿐이다. 모양은 css/intro.css 의 ti-plain (타이틀이 이미 받은 것) */
+function plain(ui) {
   return ui.screen({
-    name: 'title', cls: 'ui-title', title: t('title.name'), sub: t('title.sub'), back: null,
-    rows: [{ kind: 'button', label: t('title.start'), value: 'menu', main: true, sfx: 'ui_start' }],
+    name: 'title', cls: 'ti-root ti-plain ti-live', back: null,
+    build(root, kit) {
+      const go = () => { if (!kit.alive()) return; kit.sfx('ui_start'); kit.close('menu'); };
+      el('b', 'ti-name', root, t('title.name'));
+      el('p', null, root, t('title.sub'));
+      el('b', null, el('div', 'ti-go', root), t('title.start'));
+      root.addEventListener('click', go);
+      kit.nav((dir) => { if (dir === 'ok') go(); });
+    },
   });
 }
 

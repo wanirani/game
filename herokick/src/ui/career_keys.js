@@ -2,9 +2,9 @@
 // 패드와 손가락으로 이름을 적는다. 한글 두벌식(낱자를 모아 음절로)과 영문. 키보드가 있으면 쓰지 않는다: 이름 칸에 바로 적는다.
 // compose 는 순수 함수라 노드에서 그대로 시험한다 (tools/career/flow_proof.mjs keys).
 
-import { el } from './hud.js';
 import { t } from './text.js';
-import { cue, navKeys, hints } from './kitx.js';
+import { el, cue, tint, shirtOf } from './screens/career_parts.js';
+import { rareFont } from './rarefont.js';
 import { charOk } from '../career/names.js';
 
 const LEAD = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -55,64 +55,64 @@ const KO2 = { ㅂ: 'ㅃ', ㅈ: 'ㅉ', ㄷ: 'ㄸ', ㄱ: 'ㄲ', ㅅ: 'ㅆ', ㅐ: '
 const EN = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
 /**
- * 글자판 화면 → Promise<적은 글 | null(취소)>. o = { value, title, max, latin(처음부터 영문), only: 'en'(대문자만) }
+ * 글자판 화면 → Promise<적은 글 | null(취소)>. o = { value, title, note, max, latin(처음부터 영문), only: 'en'(대문자만), club(그 팀의 옷에 적힌다), no }
  */
-export function keysScreen(ui, { value = '', title, max = 8, latin = false, only = null }) {
+export function keysScreen(ui, { value = '', title, note = '', max = 8, latin = false, only = null, club = null, no = '' }) {
   let base = value;                                // 이미 있던 글. 지우기는 여기서부터 한 글자씩
-  let jamo = [];
-  let en = latin || only === 'en';
-  let shift = false;
+  let jamo = [], en = latin || only === 'en', shift = false, erase = () => {};
   const text = () => base + compose(jamo, charOk);
   return ui.screen({
-    name: 'career_keys',
-    cls: 'cr-scr cr-keys cr-soft-in',
-    back: false,
-    build(panel, kit) {
-      const box = el('div', 'cr-plate cr-keys-box', panel);
-      const head = el('div', 'cr-keys-head', box);
-      el('span', 'cr-keys-title', head, title);
-      const view = el('span', 'cr-keys-view', head);
-      const pad = el('div', 'cr-keys-pad', box);
-      const cells = [];
+    k2: 'dense', name: 'career_keys', cls: 'cr-keys', back: false, focusKey: 'k1.4',
+    onAlt: () => erase(),
+    build(s, kit) {
+      kit.bg('locker').classList.add('cr-room');
+      tint(s, club);
+      kit.bar(title, { note }).querySelector('.k2-back').classList.add('cr-back');
+      const f = el('div', 'cr-keys-field', s), view = el('b', 'k2-cut cr-keys-view', f);
+      el('i', null, f);
+      const sh = shirtOf(kit, el('div', 'cr-keys-shirt', s), { club, name: value, no, w: kit.phone ? 104 : 178 });
+      const pad = el('div', 'cr-keys-pad', s), g = kit.group(pad, { axis: 'free' }), cells = [];
       const label = (c) => (en ? (only === 'en' || shift ? c : c.toLowerCase()) : shift && KO2[c] ? KO2[c] : c);
-      const paint = () => { view.textContent = text(); for (const c of cells) c.node.textContent = label((en ? EN : KO)[c.r][c.i] || ''); for (const c of cells) c.node.classList.toggle('cr-key-none', !((en ? EN : KO)[c.r][c.i])); };
+      const paint = () => {
+        const v = text();
+        view.textContent = v;
+        sh.set({ name: v });
+        rareFont(ui.ctx, v);
+        for (const c of cells) { const k = (en ? EN : KO)[c.r][c.i]; c.it.el.textContent = k ? label(k) : ''; c.it.el.classList.toggle('cr-key-none', !k); c.it.hidden = !k; }
+        up.el.classList.toggle('cr-key-on', shift);
+        up.el.textContent = t(en ? 'career.keys.case' : 'career.keys.shift');
+        up.hidden = only === 'en';                         // 대문자만 적는 칸에는 바꿀 것이 없다
+        up.el.classList.toggle('cr-key-none', up.hidden);
+      };
+      const full = () => { cue(kit, 'bad'); kit.refuse(f); };
       const type = (c) => {
         const was = [...jamo];
         if (en || c === ' ') { base = text() + c; jamo = []; } else jamo.push(c);
-        if ([...text().replace(/\s/g, '')].length > (max === 8 && en ? 12 : max)) { if (en || c === ' ') base = base.slice(0, -1); jamo = en || c === ' ' ? [] : was; cue(ui, 'bad'); return; }
+        if ([...text().replace(/\s/g, '')].length > (max === 8 && en ? 12 : max)) { if (en || c === ' ') base = base.slice(0, -1); jamo = en || c === ' ' ? [] : was; full(); return; }
         if (shift) shift = false;
-        cue(ui, 'move');
         paint();
       };
-      const erase = () => { if (jamo.length) jamo.pop(); else base = [...base].slice(0, -1).join(''); cue(ui, 'move'); paint(); };
-      KO.forEach((rowKo, r) => {
-        const row = el('div', 'cr-keys-row', pad);
-        const n = Math.max(rowKo.length, EN[r].length);
-        if (r === 2) fn(row, t('career.keys.shift'), 'cr-key-wide', () => { shift = !shift; paint(); }, 'shift');
-        for (let i = 0; i < n; i++) {
-          const b = el('button', 'cr-key', row);
-          b.type = 'button';
-          cells.push({ node: b, r, i });
-          kit.item(b, { key: `k${r}.${i}`, main: r === 1 && i === 4, onActivate: () => { const c = (en ? EN : KO)[r][i]; if (c) type(label(c)); return undefined; } });
-        }
-        if (r === 2) fn(row, t('career.keys.erase'), 'cr-key-wide', erase, 'erase');
-      });
-      const last = el('div', 'cr-keys-row', pad);
-      if (only !== 'en') fn(last, t('career.keys.lang'), 'cr-key-wide', () => { base = text(); jamo = []; en = !en; shift = false; paint(); }, 'lang');
-      fn(last, t('career.keys.space'), 'cr-key-space', () => type(' '), 'space');
-      const cancel = el('button', 'cr-key cr-key-wide', last, t('common.back'));
-      cancel.type = 'button';
-      kit.item(cancel, { key: 'cancel', value: false, sfx: 'ui_back' });
-      const ok = el('button', 'cr-key cr-key-wide cr-key-ok', last, t('common.ok'));
-      ok.type = 'button';
-      kit.item(ok, { key: 'ok', onActivate: () => ({ text: text().trim() }) });
-      function fn(row, lab, cls, act, key) {
+      erase = () => { if (jamo.length) jamo.pop(); else base = [...base].slice(0, -1).join(''); cue(kit, 'move'); paint(); };
+      /** 글쇠 하나. 손가락은 닿는 순간 적힌다(두 엄지로 빠르게 쳐도 빠지지 않게), 패드 · 자판은 결정으로 */
+      const key = (row, lab, cls, act, k) => {
         const b = el('button', 'cr-key ' + cls, row, lab);
-        b.type = 'button';
-        kit.item(b, { key, onActivate: () => { act(); return undefined; } });
-      }
-      navKeys(ui, kit, { alt: erase });
-      hints(ui, kit, [['alt', t('career.keys.erase')]]);
+        const it = kit.item(b, { group: g, key: k, press: () => { act(); }, sfx: '', manual: true });
+        b.tabIndex = -1;
+        b.addEventListener('pointerdown', (ev) => { if (ev.button > 0 || !kit.alive()) return; kit.focusOn(it, true); b.classList.add('cr-key-dn'); act(); });
+        for (const e of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(e, () => b.classList.remove('cr-key-dn'));
+        return it;
+      };
+      let up = null;
+      KO.forEach((ko, r) => {
+        const row = el('div', 'cr-keys-row', pad);
+        if (r === 2) up = key(row, t('career.keys.shift'), 'cr-key-wide', () => { shift = !shift; cue(kit, 'tab'); paint(); }, 'shift');
+        for (let i = 0; i < Math.max(ko.length, EN[r].length); i++) cells.push({ r, i, it: key(row, '', '', () => { const c = (en ? EN : KO)[r][i]; if (c) { cue(kit, 'move'); type(label(c)); } }, `k${r}.${i}`) });
+        if (r === 2) key(row, t('career.keys.erase'), 'cr-key-wide', () => erase(), 'erase');
+      });
+      const last = el('div', 'cr-keys-row cr-keys-last', pad);
+      if (only !== 'en') key(last, t('career.keys.lang'), 'cr-key-lang', () => { base = text(); jamo = []; en = !en; shift = false; cue(kit, 'tab'); paint(); }, 'lang');
+      key(last, t('career.keys.space'), 'cr-key-space', () => { cue(kit, 'move'); type(' '); }, 'space');
+      kit.act(t('common.ok'), { key: 'ok', press: () => ({ text: text().trim() }) }).el.classList.add('cr-btn-main', 'cr-key-ok');
       paint();
     },
   }).then((v) => (v && typeof v === 'object' ? v.text : null));

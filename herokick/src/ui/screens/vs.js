@@ -1,29 +1,101 @@
 // src/ui/screens/vs.js — VS 화면 (GDD 16.1 "옵션 → VS → 경기"). 담당 ui.
-// 팀 색 두 쪽 위에 두 팀의 문장 · 이름 · 주장 흉상 · 다섯 영웅, 아래에 경기장 · 난이도 · 경기 시간. 잠시 뒤 저절로 시작한다.
+// 화면 가득 두 주장이 흰 선을 사이에 두고 마주 보고(../clash.js), 선 위에 VS 가 떨어져 꽂힌다. 아래 띠에 두 팀의 문장 · 이름 · 주장, 가운데에 경기장 · 시간 · 난이도.
+// 띠 위의 두 색 줄이 가운데로 줄어드는 5초 뒤에, 또는 아무 데나 누르면 시작한다.
 // params = { intent, auto = true, n, total } → 'go' | '' (뒤로: 경기 설정으로)
-// 화면의 몸통은 타이틀 뒤에 받는 screens/bodies.js 의 vsScreen 이다 (ui.kx). 이 파일에는 로딩 화면도 쓰는 sideOf 만 남긴다.
 
-import { clean as cleanText } from '../text.js';
+import { BALANCE } from '../../data/balance.js';
+import { t, clean } from '../text.js';
+import { el, px, anim, stillMode, calmMode } from '../stagekit.js';
+import { Clash, facesOf, markOf, fitText } from '../clash.js';
+import { sidesOf } from '../sides.js';
+import { halfLabel } from './pitchselect.js';
+import { nameParts } from './teamselect.js';
+import '../text_front.js';
 
-/** config 의 home · away (나라 id 또는 CustomLineup) → { name, colors, lineup, captain } */
-export function sideOf(data, side) {
-  try {
-    const r = data.resolveTeam(side);
-    const lineup = r.slots.map((s) => s.def || s.heroId);
-    const lead = lineup.find((m) => m.kind === 'custom') || lineup.find((m) => (m.id || m) === r.captain) || (r.slots.some((s) => s.def) ? lineup[3] : null);
-    return { name: cleanText(r.name), colors: r.colors, lineup, captain: lead };
-  } catch {
-    return { name: String(side && side.name ? side.name : side), colors: { primary: '#888', secondary: '#444', accent: '#fff' }, lineup: [], captain: null };
-  }
+export { sideOf, sidesOf } from '../sides.js';
+
+const AUTO_MS = 5000;
+const DEMO = { home: 'kor', away: 'fra', pitch: 'grass', halfSeconds: 120, difficulty: 'normal', humans: [{ team: 0 }] };
+
+export default function vs(ui, params = {}) {
+  const data = ui.ctx.data, intent = params.intent || {}, cfg = intent.config || DEMO;
+  const two = [cfg.home, cfg.away], sides = sidesOf(data, cfg), faces = facesOf(data, two);
+  const human = (cfg.humans || []).map((h) => h.team);
+  const ground = intent.context && intent.context.venue;                    // 도전 모드의 구장 이름
+  let pitch = String(cfg.pitch);
+  try { pitch = (ground && ground.name) || clean(data.getPitch(cfg.pitch).name); } catch { /* 이름 그대로 */ }
+  const diff = Array.isArray(cfg.difficulty) ? cfg.difficulty[human.includes(1) ? 0 : 1] : cfg.difficulty;
+  const diffName = (BALANCE.ai.difficulty[diff] && BALANCE.ai.difficulty[diff].name) || diff;
+  const half = halfLabel(cfg.halfSeconds || 120);
+
+  /** 주장 → [이름, 칭호] */
+  const lead = (c) => {
+    if (!c) return ['', ''];
+    if (typeof c === 'object') return [clean(c.name || ''), ''];
+    try { const h = data.getHero(c); return [clean(h.name), clean(h.title || '')]; } catch { return [String(c), '']; }
+  };
+  const who = (i) => {
+    const c = sides[i].captain;
+    if (c && typeof c === 'object') return { face: faces[i], shirt: { kit: { colors: [sides[i].colors.primary, sides[i].colors.secondary], pattern: 0 }, name: clean(c.name || ''), no: c.no ?? '' } };
+    return { face: faces[i], captain: c || sides[i].lineup[0] };
+  };
+
+  let clash = null, word = null, fuse = null;
+  return ui.screen({
+    k2: 'picture', name: 'vs', cls: 'k2-vs', back: '', focusKey: 'go',
+    // 아무 글쇠로도 넘어가지 않게: 확인과 뒤로만 듣는다. 화살표는 할 일이 없다
+    onNav: (dir) => ['left', 'right', 'up', 'down'].includes(dir),
+    shown: (how, kit) => {
+      if (how !== 'cut') clash.enter(300);
+      const hit = () => {
+        clash.hit();
+        kit.sfx('cutin_clash');
+        kit.sfx('crowd_swell');
+        if (!calmMode(ui.ctx)) { const d = px(6 * kit.U); anim(clash.el, [{ translate: '0 0' }, { translate: `${d} -${d}` }, { translate: `-${d} ${d}` }, { translate: `${d} 0` }, { translate: '0 0' }], { duration: 90, easing: 'linear' }); }
+      };
+      anim(word, [{ scale: 2.6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 170, delay: 120 });
+      kit.after(stillMode() ? 0 : 270, hit);
+      if (params.auto === false) return;
+      for (const f of fuse) anim(f, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: AUTO_MS, easing: 'linear', fill: 'both' });
+      kit.after(AUTO_MS, () => { if (kit.alive()) { kit.sfx('ui_start'); kit.close('go'); } });
+    },
+    build: (s, kit) => {
+      // 화면 전체가 '경기 시작' 단추다. 오른쪽 위의 글자가 그 이름이다
+      const all = el('button', 'k2-vs-all', s);
+      clash = new Clash(kit, s, { size: 1.5, eye: 0.33, off: 10 });
+      kit.bar('', { note: params.n ? t('pick.step', { n: params.n, total: params.total || params.n }) : '' });
+      const go = el('span', 'k2-vs-go k2-cut', all, t('vs.go'));
+      go.setAttribute('aria-hidden', 'true');
+      all.setAttribute('aria-label', t('vs.go'));
+      kit.item(all, { key: 'go', value: 'go', sfx: 'ui_start' });
+      word = el('div', 'k2-vs-word k2-cut', s, 'VS');
+
+      const band = el('div', 'k2-vs-band', s);
+      const team = sides.map((x, i) => {
+        const d = el('div', 'k2-vs-team k2-vs-team' + i, band), mark = el('span', 'k2-vs-mark', d), n = el('div', null, d);
+        markOf(ui, mark, two[i], faces[i]);
+        const top = el('div', 'k2-vs-name', n), name = el('b', 'k2-cut', top, nameParts(x.name)[0]), tag = el('span', null, top, human.includes(i) ? t('vs.you') : t('vs.cpu'));
+        const [c, title] = lead(x.captain);
+        return { box: d, mark, name, tag, sub: el('div', 'k2-vs-sub', n), c, title };
+      });
+      const mid = el('div', 'k2-vs-mid', band);
+      el('b', 'k2-cut', mid, pitch);
+      el('span', null, mid, human.length ? t('vs.info', { half, diff: t('vs.diff', { name: diffName }) }) : half);
+      // 양 팀에 같은 영웅이 있어도 된다 (ARCHITECTURE 4.x 드림팀 규칙): 헷갈리지 않게 알린다
+      if (sides[0].lineup.some((id) => sides[1].lineup.includes(id))) el('p', null, mid, t('vs.sameHero'));
+      fuse = [0, 1].map((i) => el('i', 'k2-vs-fuse k2-vs-fuse' + i, band));
+
+      const lay = () => {
+        for (const i of [0, 1]) clash.side(i, who(i), true);
+        for (const x of team) {
+          const room = (band.offsetWidth - mid.offsetWidth) / 2 - parseFloat(getComputedStyle(band).paddingLeft) - x.mark.offsetWidth - 50 * kit.U;
+          fitText(x.name, room - x.tag.offsetWidth - 8 * kit.U, 18);
+          x.sub.textContent = x.title ? t('vs.captain', { name: x.c, title: x.title }) : x.c;
+          if (x.sub.scrollWidth > room && x.title) { x.sub.textContent = ''; el('span', null, x.sub, x.c); el('span', null, x.sub, x.title); }
+        }
+      };
+      kit.onLay(lay);
+      if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (kit.live) lay(); });
+    },
+  });
 }
-
-/** 경기 설정의 [홈, 원정]. 구단끼리면 경기에서 실제로 입는 옷으로 */
-export function sidesOf(data, cfg) {
-  const two = [cfg.home, cfg.away].map((s) => ({ ...sideOf(data, s), club: s && typeof s === 'object' ? s.id : null }));
-  if (two.every((x) => x.lineup.some((m) => m && m.club))) {
-    try { data.resolveKits(data.resolveTeam(cfg.home), data.resolveTeam(cfg.away)).forEach((c, i) => { two[i].colors = c; }); } catch { /* 첫째 옷 그대로 */ }
-  }
-  return two;
-}
-
-export default function vs(ui, params = {}) { return ui.kx.vsScreen(ui, params); }

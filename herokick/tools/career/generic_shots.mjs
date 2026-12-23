@@ -102,26 +102,15 @@ const board = () => page.evaluate(() => {
 const SETS = {
   async vs() {
     await boot('auto=match&human=none&seed=1&quality=low');
-    await page.evaluate(() => import('/src/ui/career_art.js').then((m) => { window.__hk.ctx.ui.clubArt = window.__hk.ctx.ui.clubArt || m.clubArt; }).then(() => import('/src/ui/kitx.js')).then((m) => m.careerSheet()));   // 커리어의 문이 거는 것
+    await page.evaluate(() => import('/src/ui/career_art.js').then((m) => { window.__hk.ctx.ui.clubArt = window.__hk.ctx.ui.clubArt || m.clubArt; }).then(() => import('/src/core/sheets.js')).then((m) => m.loadSheets('career')));   // 커리어의 문이 거는 것
     await page.evaluate(() => { window.__hk.ctx.ui.show('vs', { intent: window.__it, n: 5, total: 5, auto: false }); });   // auto: false = 5초 뒤에 저절로 닫히지 않는다
-    await page.waitForSelector('.ui-vs-hname', { timeout: 20000 });
+    await page.waitForSelector('.k2-vs-name', { timeout: 20000 });
     await page.waitForTimeout(1200);
-    if (HOOKED) {                                              // 경기 전이라 한 명씩 몸을 만들어 찍는다
-      const made = await page.evaluate(async () => {
-        const P = await window.__hk.ctx.portraits.open(), t0 = performance.now();
-        while (P && (P.info().busts < 10 || P.info().open) && performance.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 100));
-        return P ? P.info() : {};
-      });
-      ok('VS: 3D 초상 열', made.busts === 10, JSON.stringify(made));
-      await page.waitForTimeout(300);
-    }
     await shot('vs');
-    const vs = await page.evaluate(() => ({ names: [...document.querySelectorAll('.ui-vs-hname, .ui-vs-cap')].map((e) => e.textContent.trim()), none: document.querySelectorAll('.ui-bust-none').length }));
-    ok('VS 의 이름 열둘이 모두 있고 물음표 칸이 없다', vs.names.length === 12 && vs.names.every(Boolean) && !vs.none, vs.names.join(' '));
-    const vsFaces = await page.evaluate(() => document.querySelectorAll('.ui-vs canvas').length);
-    const top = await page.evaluate(() => ({ crests: document.querySelectorAll('.ui-vs .cr-vsbig-crest').length, rings: document.querySelectorAll('.ui-vs .ui-crest').length, text: document.querySelector('.ui-vs').textContent, want: (window.__it.context.venue || {}).name }));
-    if (top.crests || HOOKED) ok('VS 의 구단 문장 둘과 구장 이름 (GR-18 · GR-19)', top.crests === 2 && top.rings === 0 && !!top.want && top.text.includes(top.want), `문장 ${top.crests} 둥근 판 ${top.rings} ${top.want}`);
-    ok('VS 의 빈 초상 0', vsFaces >= 10 && await blankCount('.ui-vs canvas') === 0, `초상 ${vsFaces}`);
+    const vs = await page.evaluate(() => ({ names: [...document.querySelectorAll('.k2-vs-name b, .k2-vs-sub')].map((e) => e.textContent.trim()) }));
+    ok('VS 의 두 구단과 두 주장의 이름', vs.names.length === 4 && vs.names.every(Boolean), vs.names.join(' '));
+    const top = await page.evaluate(() => ({ crests: document.querySelectorAll('.k2-vs-mark .k2-mark-club').length, text: document.querySelector('.k2-vs').textContent, want: (window.__it.context.venue || {}).name }));
+    if (top.crests || HOOKED) ok('VS 의 구단 문장 둘과 구장 이름 (GR-18 · GR-19)', top.crests === 2 && !!top.want && top.text.includes(top.want), `문장 ${top.crests} ${top.want}`);
   },
 
   async match() {
@@ -224,11 +213,11 @@ const SETS = {
     await page.evaluate(() => window.__hk.stepUntil((m) => m.phase === 'play', 3000));      // 다시 보기가 화면을 덮고 있으면 결과 화면이 그 밑에 깔린다
     await page.waitForFunction(() => !document.querySelector('.hk-replaying'), null, { timeout: 15000 }).catch(() => {});
     await page.evaluate(() => { const s = window.__hk.summary(); if (s.mvp < 0) s.mvp = 3; window.__done = window.__hk.ctx.ui.show('result', { summary: s, intent: window.__it }); });
-    await page.waitForSelector('.ui-mvp-name', { timeout: 20000 });
+    await page.waitForSelector('.k2-result-mvp > b', { timeout: 20000 });
     await page.waitForTimeout(3500);                              // 등장 움직임이 끝날 때까지
     await shot('result');
-    ok('결과 화면이 맨 위에 보인다', await page.evaluate(() => { const e = document.querySelector('.ui-mvp-name'); if (!e || document.querySelector('.hk-replaying')) return false; const b = e.getBoundingClientRect(), hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return !!hit && !!hit.closest('.ui-result') && o > 0.9; }));
-    const mvp = await page.evaluate(() => { const e = document.querySelector('.ui-mvp-name'); return e ? e.textContent.trim() : ''; });
+    ok('결과 화면이 맨 위에 보인다', await page.evaluate(() => { const e = document.querySelector('.k2-result-mvp > b'); if (!e || document.querySelector('.hk-replaying')) return false; const b = e.getBoundingClientRect(), hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return !!hit && !!hit.closest('.k2-result') && o > 0.9; }));
+    const mvp = await page.evaluate(() => { const e = document.querySelector('.k2-result-mvp > b'); return e ? e.textContent.trim() : ''; });
     ok('결과 화면의 최우수 선수: 이름과 번호', /\S+ \d+$/.test(mvp), mvp);
     await page.evaluate(() => { window.__hk.ctx.ui.hide(); });
     await page.waitForTimeout(400);

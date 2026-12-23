@@ -1,10 +1,14 @@
 // src/ui/screens/result.js — 결과 화면 (ARCHITECTURE 1.10 · 8.7절의 Summary). 담당 ui.
-// 점수 · 골든골 / 판정 · 최우수 선수 · 두 팀의 기록. 아래 단추는 모드마다(params.actions):
+// 왼쪽: 큰 낱말(승리! · 패배 · 무승부 · 이긴 팀) · 점수 · 두 팀의 기록 · 이 경기의 네 기록. 오른쪽: 비스듬한 칸에 선 최우수 선수 (진 경기면 상대 선수). 아래 단추는 모드마다(params.actions):
 // 빠른 대전 · 관전 → 'again' | 'menu', 컵 → 'bracket'. params = { summary, intent, actions, note }
 
 import { t, clean } from '../text.js';
-
-const SLOT_ROLES = ['GK', 'DF', 'MF', 'FW', 'FW'];
+import { el, px, anim, twoLines, nameLines, calmMode, fetchPic } from '../stagekit.js';
+import { src } from '../menupics.js';
+import { facesOf, markOf, plainId, fitText } from '../clash.js';
+import { sidesOf } from '../sides.js';
+import { nameParts } from './teamselect.js';
+import '../text_front.js';
 
 /** 결과 화면의 머리글 열쇠: 사람 팀의 눈으로. 사람이 없으면(관전 · 둘 다 사람) 이긴 팀 이름을 넣는 열쇠 */
 export function resultKey(summary, humanTeam) {
@@ -46,72 +50,143 @@ export function statRows(s) {
   ].filter(([k]) => !(s.plain && k === 'stat.specials')).map(([k, a, b]) => [k, String(a ?? 0), String(b ?? 0)]);
 }
 
-function teamColor(ui, s, intent, i) {
-  const cfg = intent && intent.config;
-  const side = cfg ? (i === 0 ? cfg.home : cfg.away) : (i === 0 ? s.home : s.away).id;
-  try { return ui.ctx.data.resolveTeam(side).colors.primary; } catch { return i === 0 ? '#E5283C' : '#1C3F94'; }
+// ── 점수와 기록의 표 (하프타임도 같은 것을 쓴다) ──
+
+/** 요약의 두 팀 → 경기 설정의 팀 (나라 id | 드림팀 · 구단 객체) */
+function teamsOf(ui, s, cfg) {
+  return [0, 1].map((i) => {
+    const side = (i ? s.away : s.home) || {}, v = plainId(cfg ? (i ? cfg.away : cfg.home) : side.id);
+    if (v && typeof v === 'object' && v.colors) return v;
+    try { ui.ctx.data.resolveTeam(v); return v; } catch { return { id: null, name: side.name || '', colors: (s.colors && s.colors[i] && { primary: s.colors[i] }) || null }; }
+  });
+}
+
+/** 문장 · 점수 · 문장 한 줄 → { el, nums: [홈, 원정], faces, lay() } */
+export function scoreLine(ui, parent, s, cfg) {
+  const two = teamsOf(ui, s, cfg), faces = facesOf(ui.ctx.data, two), box = el('div', 'k2-score', parent), nums = [], names = [];
+  if (Math.max(...s.score) > 9) box.classList.add('k2-score-wide');
+  two.forEach((v, i) => {
+    const d = el('div', 'k2-score-team', box);
+    markOf(ui, el('span', 'k2-score-mark', d), v, faces[i]);
+    names.push(el('b', null, d, nameParts(sideName(s, i))[0]));
+    nums.push(el('b', 'k2-num k2-score-num', null, String(s.score[i])));
+    if (!i) { box.append(nums[0]); el('i', 'k2-num', box, ':'); }
+  });
+  box.insertBefore(nums[1], box.lastChild);
+  return { el: box, nums, faces, lay: () => names.forEach((n) => fitText(n, n.parentNode.clientWidth + 14)) };
+}
+
+const share = (a, b) => { const x = parseFloat(a) || 0, y = parseFloat(b) || 0; return x + y > 0 ? x / (x + y) : 0; };
+
+/** 두 팀의 기록: 가운데 이름, 양쪽으로 자라는 막대, 바깥에 숫자. 뒤진 숫자는 흐리다 → { el, rows: [{ el, meters }], set(rows) } */
+export function statTable(parent, rows) {
+  const box = el('div', 'k2-stats', parent);
+  const out = rows.map(([k]) => {
+    const r = el('div', 'k2-stats-row', box), a = el('b', 'k2-num', r), l = el('div', 'k2-meter k2-meter-r', r), lf = el('i', null, l);
+    el('span', null, r, t(k));
+    const m = el('div', 'k2-meter', r), rf = el('i', null, m), b = el('b', 'k2-num', r);
+    return { el: r, meters: [lf, rf], a, b };
+  });
+  const set = (list) => list.forEach(([, x, y], i) => {
+    const r = out[i], p = share(x, y), q = share(y, x);
+    r.a.textContent = x; r.b.textContent = y;
+    r.a.classList.toggle('k2-stats-long', x.length > 3); r.b.classList.toggle('k2-stats-long', y.length > 3);
+    r.a.classList.toggle('k2-stats-low', p < q); r.b.classList.toggle('k2-stats-low', q < p);
+    r.meters[0].style.transform = `scaleX(${p.toFixed(3)})`; r.meters[1].style.transform = `scaleX(${q.toFixed(3)})`;
+  });
+  set(rows);
+  return { el: box, rows: out, set };
+}
+
+/** 최우수 선수가 한 일. 많아야 둘: 골 · 도움이 먼저 */
+function deeds(p) {
+  const r = p.rec || {}, n = (v) => v | 0;
+  return [['result.goals', n(r.goals)], ['result.assists', n(r.assists)], ['result.saves', n(r.saves)], ['result.steals', n(r.steals)], ['result.hits', n(r.knockdowns)]]
+    .filter(([, v]) => v > 0).slice(0, 2).map(([k, v]) => t(k, { n: v })).join(', ');
 }
 
 export default async function result(ui, params = {}) {
-  const { summary, intent } = params;
-  const humans = intent && intent.config && intent.config.humans;
+  const { summary, intent } = params, { ctx } = ui, cfg = (intent && intent.config) || null;
+  const humans = cfg && cfg.humans;
   const humanTeam = humans && humans.length === 1 ? humans[0].team : null;
-  // 박자 · 아케이드 기록 (FEEL F-38, ui/resultfx.js). 못 받으면 지금처럼 조용히
-  let fxm = null, fx = null;
-  try { fxm = await import('../resultfx.js'); } catch { fxm = null; }
+  const nameOf = (p) => { try { return p.def ? p.def.name + (p.def.no ? ' ' + p.def.no : '') : ctx.data.getHero(p.heroId).name; } catch { return p.heroId; } };
+  // 박자 · 아케이드 기록 (FEEL F-38, ui/resultfx.js). 못 받으면 조용히 다 보인다
+  let fxm = null, fx = null, arcade = [];
+  try { fxm = await import('../resultfx.js'); arcade = summary ? fxm.arcadeRows(ctx) : []; } catch { fxm = null; }
   const lost = !!summary && (humanTeam === 0 || humanTeam === 1) && summary.winner >= 0 && summary.winner !== humanTeam;
   const s = summary || { home: { name: '' }, away: { name: '' }, score: [0, 0], teams: [{}, {}], players: [] };
   const actions = params.actions || [
     { value: 'again', label: t(lost ? 'result.again.lose' : 'result.again'), main: true, sfx: 'ui_start' },
     { value: 'menu', label: t('result.menu'), sfx: 'ui_back' },
   ];
+  const main = actions.find((a) => a.main) || actions[0], rest = actions.filter((a) => a !== main);
+  // 한 판 더 (F-38 5): 박자가 도는 동안의 첫 누름은 끝까지 건너뛰기, 그다음 누름이 고른다(≤ 2번). 다시 하기는 입장 없이 킥오프로 (flow.js 의 afterMatch)
+  const press = (a) => () => { if (fx && fx.running()) { fx.finish(); return undefined; } return a.value; };
+  let start = () => {};
+
   return ui.screen({
-    name: 'result',
-    cls: 'ui-result',
-    step: params.note || null,
-    title: t(resultKey(summary, humanTeam), { team: summary && summary.winner >= 0 ? sideName(s, summary.winner) : '' }),
-    back: params.back !== undefined ? params.back : 'menu',
-    build: (panel, kit) => {
-      const sc = kit.el('div', 'ui-scoreline', panel);
-      let num = null;
-      for (let i = 0; i < 2; i++) {
-        const name = kit.el('span', 'ui-sc-name', null, sideName(s, i));
-        name.style.borderBottomColor = teamColor(ui, s, intent, i);
-        if (i === 0) { sc.appendChild(name); num = kit.el('span', 'ui-sc-num', sc, `${s.score[0]} : ${s.score[1]}`); } else sc.appendChild(name);
-      }
-      const nk = noteKey(summary, humanTeam);
-      if (nk) kit.el('div', 'ui-note', panel, t(nk));
+    k2: 'picture', name: 'result', cls: 'k2-result', back: params.back !== undefined ? params.back : 'menu', focusKey: main.value,
+    shown: () => start(),
+    build: (root, kit) => {
+      kit.bg('night', 'deep');
+      const seat = kit.hero(() => (kit.phone ? 484 : 516), { size: 1.24, eye: 0.3, nudge: 10 });
+      seat.el.classList.add('k2-result-hero');
+
+      const top = el('div', 'k2-result-top', root);
+      const word = el('h1', 'k2-cut', top, t(resultKey(summary, humanTeam), { team: summary && summary.winner >= 0 ? nameParts(sideName(s, summary.winner))[0] : '' }));
+      const nk = noteKey(summary, humanTeam), notes = [params.note, nk && t(nk)].filter(Boolean);
+      const note = el('div', 'k2-result-note', top);
+      for (const x of notes) el('span', null, note, x);
+      const sc = scoreLine(ui, root, s, cfg);
+      root.style.setProperty('--c0', sc.faces[0].pair[0]); root.style.setProperty('--c1', sc.faces[1].pair[0]);
+      const tb = statTable(root, statRows(s));
+
+      // 최우수 선수. 없으면 이긴 팀(비기면 내 팀)의 주장이 이름 없이 선다
       const mvp = (s.players || []).find((p) => p.id === s.mvp);
+      const side = mvp ? mvp.team : s.winner === 0 || s.winner === 1 ? s.winner : humanTeam || 0, face = sc.faces[side];
+      const sides = cfg ? sidesOf(ctx.data, cfg) : null, d = mvp && mvp.def;
+      const lead = mvp ? (d ? null : mvp.heroId) : sides && typeof sides[side].captain === 'string' ? sides[side].captain : null;
+      const night = src(ctx, face.night), paint = seat.slab.querySelector('.k2-paint');
+      seat.set(lead, null, true);
+      kit.waitFor(fetchPic(ctx, face.night));
+      kit.tint(face.pair[0]);
+      paint.style.backgroundImage = (face.wash ? `linear-gradient(${face.wash}, ${face.wash}), ` : '') + (night ? `url("${night}")` : 'none');
+      paint.classList.toggle('k2-clash-washed', !!face.wash);
+      const nodes = [seat.el];
+      if (mvp && !d && twoLines(clean(nameOf(mvp))).length > 1) seat.el.classList.add('k2-result-tall');
+      if (d) {      // 얼굴 그림이 없는 선수(도전 모드): 그 구단의 등판
+        const c = (sides && sides[side].colors) || {};
+        const shirt = kit.shirt(root, { kit: { colors: [c.primary || face.pair[0], c.secondary || '#ffffff'], pattern: 0 }, name: clean(d.name), no: d.no ?? '', w: kit.phone ? 216 : 300 });
+        shirt.el.classList.add('k2-result-shirt');
+        nodes.push(shirt.el);
+      }
       if (mvp) {
-        const row = kit.el('div', 'ui-mvp', panel);
-        // 띠는 칸의 역할 (선수 id = 팀 x 5 + 칸 번호, 칸은 GK DF MF FW FW — 드림팀은 영웅의 본래 역할과 다를 수 있다)
-        const d = mvp.def || null;
-        row.appendChild(ui.portrait(d || mvp.heroId, 64, d ? { colors: { primary: teamColor(ui, s, intent, mvp.team), secondary: '#22252C' } } : undefined, SLOT_ROLES[mvp.id % 5]));
-        let name = mvp.heroId;
-        try { name = d ? d.name + (d.no ? ' ' + d.no : '') : ui.ctx.data.getHero(mvp.heroId).name; } catch { name = mvp.heroId; }
-        const col = kit.el('div', 'ui-mvp-text', row);
-        kit.el('div', 'ui-mvp-label', col, t('result.mvp'));
-        kit.el('div', 'ui-mvp-name', col, clean(name));
+        const name = nameOf(mvp), who = el('div', 'k2-result-mvp', root), b = el('b', 'k2-cut', null);
+        el('span', null, who, t('result.mvp'));
+        who.append(b);
+        if (d) el('i', null, b, clean(name)); else nameLines(b, 'i', null, clean(name));
+        const what = deeds(mvp);
+        if (what) el('p', null, who, what);
+        nodes.push(who);
       }
-      const arc = fxm && summary ? fxm.buildArcade(panel, fxm.arcadeRows(ui.ctx)) : [];
-      const tb = kit.el('div', 'ui-table ui-stats', panel);
-      const trs = [];
-      for (const [k, a, b] of statRows(s)) {
-        const r = kit.el('div', 'ui-trow', tb);
-        kit.el('span', 'ui-tcell ui-num', r, a);
-        kit.el('span', 'ui-tcell ui-tcell-wide ui-center', r, t(k));
-        kit.el('span', 'ui-tcell ui-num', r, b);
-        trs.push(r);
-      }
+      const tail = fxm ? fxm.buildArcade(root, arcade) : [];
+
+      kit.act(main.label, { key: main.value, press: press(main), sfx: main.sfx });
+      if (rest.length) kit.subs(rest.map((a) => ({ label: a.label, key: a.value, press: press(a), sfx: a.sfx, how: 'back' })));
+      const fit = () => { word.style.fontSize = ''; const max = (kit.phone ? 590 : 650) * kit.U - note.offsetWidth - (notes.length ? 18 * kit.U : 0); fitText(word, max, 26); sc.lay(); };
+      kit.onLay(fit);
+      if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (kit.live) fit(); });
+
       if (fxm && summary) {
-        const head = (panel.parentElement && panel.parentElement.querySelector('.ui-head')) || panel.querySelector('.ui-head');
-        fx = fxm.resultBeats(ui.ctx, { head, host: kit.root, plate: sc, sealText: t(resultKey(summary, humanTeam), { team: '' }).trim(), score: num, final: s.score, mvp: panel.querySelector('.ui-mvp'), rows: arc.concat(trs), win: humanTeam === null || summary.winner < 0 ? null : !lost });
+        start = () => {
+          fx = fxm.resultBeats(ctx, {
+            kit, word: top, nums: sc.nums, final: s.score, rows: tb.rows, tail, win: humanTeam === null || summary.winner < 0 ? null : !lost,
+            seat: { nodes, enter: () => { anim(seat.img, [{ translate: px(130 * kit.U), opacity: 0 }, { translate: '0px', opacity: 1 }], { duration: 230 }); for (const n of nodes.slice(1)) anim(n, [{ translate: px(90 * kit.U), opacity: 0 }, { translate: '0px', opacity: 1 }], { duration: 230, delay: 50 }); if (!calmMode(ctx)) anim(seat.slab.querySelector('.k2-flash'), [{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease-out' }); } },
+          });
+        };
+        // 칼날이 열리는 동안 먼저 보이지 않게: 박자가 시작될 때까지 숨겨 둔다
+        for (const n of [top, ...nodes, ...tb.rows.map((r) => r.el), ...tail]) n.classList.add('rf-wait');
       }
     },
-    // 한 판 더 (F-38 5): 박자가 도는 동안의 첫 누름은 끝까지 건너뛰기, 그다음 누름이 고른다(≤ 2번). 다시 하기는 입장 없이 킥오프로 (flow.js 의 afterMatch)
-    rows: actions.map((a) => ({ kind: 'button', label: a.label, value: a.value, main: !!a.main, sfx: a.sfx, onActivate: () => {
-      if (fx && fx.running()) { fx.finish(); return undefined; }
-      return a.value;
-    } })),
   });
 }

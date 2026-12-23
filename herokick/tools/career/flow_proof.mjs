@@ -80,9 +80,9 @@ function cmapOf(file) {
   return out;
 }
 const FONTS = {};
-for (const [name, stem] of [['HK Title', 'black-han-sans'], ['HK UI', 'do-hyeon'], ['HK Body', 'gowun-dodum']]) {
-  const at = (x) => cmapOf(path.join(ROOT, 'assets/fonts', `${stem}-${x}-400-normal.woff2`));
-  FONTS[name] = new Set([...at('latin'), ...at('korean')]);
+for (const [name, stem] of [['HK Title', 'cut-black'], ['HK UI', 'cut-text'], ['HK Body', 'cut-text']]) {
+  const at = (x) => cmapOf(path.join(ROOT, 'assets/fonts', `${stem}${x}.woff2`));
+  FONTS[name] = new Set([...at(''), ...at('-more')]);      // -more = 이름의 드문 음절 (src/ui/rarefont.js)
 }
 const lacks = (font, text) => [...new Set([...text])].filter((c) => !/\s/.test(c) && !FONTS[font].has(c.codePointAt(0)));
 
@@ -144,7 +144,7 @@ function tapPage() {
   for (const b of root.querySelectorAll('button, input')) nodes.add(b);
   const out = [];
   for (const n of nodes) {
-    if (!n || !n.checkVisibility || !n.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || n.classList.contains('ui-disabled')) continue;
+    if (!n || !n.checkVisibility || !n.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || n.classList.contains('k2-off')) continue;
     const q = n.getBoundingClientRect();
     if (!q.width) continue;
     const x = q.left + q.width / 2, y = q.top + q.height / 2;
@@ -379,7 +379,7 @@ const PARTS = {
       await q.focus('spend'); await q.key('Enter'); await q.until('career_ask', 300); await q.focus('auto'); await q.key('Enter'); await q.until('career_prematch', 500);
       const s = await q.state();
       ok(`${q.tag}: 맡기면 나누고 바로 다음 경기 앞이다`, s.opts.autoAp === true && s.me.ap === 0 && s.me.apUsed.some((v) => v > 0), `쓴 포인트 ${s.me.apUsed.reduce((a, b) => a + b, 0)}`);
-      await q.key('Enter'); await q.until('career_post', 900); await q.look('post.auto');
+      await q.key('Enter'); await q.until('career_post', 2600); await q.look('post.auto');      // 레벨이 오르는 한 획이 지나간 뒤에 잰다
       ok(`${q.tag}: 그 뒤로는 저절로 쓰고 단추가 없다`, (await q.state()).me.ap === 0 && !(await q.pg.evaluate(() => window.__cr.ui.cur.items.some((x) => x.key === 'spend'))));
     }
     await q.done();
@@ -390,7 +390,7 @@ const PARTS = {
     const r = await Rig.open('names', { size });
     await r.until('title', 60); await r.key('Enter'); await r.until('menu', 60); await r.key('Enter'); await r.until('career_slots'); await r.key('Enter');
     await r.until('career_create'); await r.focus('own'); await r.key('Enter'); await r.wait(400); await r.key('ArrowDown'); await r.key('Enter'); await r.wait(400);
-    const step = () => r.pg.evaluate(() => { const e = window.__cr.ui.cur.el; return { name: !!e.querySelector('.cr-field-name'), note: (e.querySelector('.cr-field-msg') || {}).textContent, next: [...e.querySelectorAll('.cr-btn-main')].map((x) => x.textContent).join(), fam: !!e.querySelector('.cr-btn-small:not(.ui-hidden)') }; });
+    const step = () => r.pg.evaluate(() => { const e = window.__cr.ui.cur.el; return { name: !!e.querySelector('.cr-field-name'), note: (e.querySelector('.cr-field-msg') || {}).textContent, next: [...e.querySelectorAll('.cr-btn-main')].map((x) => x.textContent).join(), fam: !!e.querySelector('.cr-btn-small:not([hidden])') }; });
     const type = async (sel, text) => { await r.pg.evaluate((q) => { const i = window.__cr.ui.cur.el.querySelector(q); i.focus(); i.select(); }, sel); await r.key('Backspace'); await r.pg.keyboard.type(text); await r.key('Enter'); await r.wait(200); };
     const ask = [];
     for (const n of ['민재', '강인', '이서연', '김하늘별빛']) {                 // 흔한 이름: 묻지 않고 지나간다
@@ -665,7 +665,7 @@ const PARTS = {
     await r.key('KeyE'); await r.until('career_league');
     for (const p of ['table', 'fixtures', 'goals', 'scout', 'news']) { await r.focus('p.' + p); await r.wait(80); await r.look('league.' + p); }
     await r.focus('n.0'); await r.key('Enter'); await r.until('career_news', 600); await r.look('news.view'); await r.key('Escape'); await r.until('career_league');
-    ok(`${r.tag}: 지난 기사에서 돌아오면 같은 쪽이다`, await r.pg.evaluate(() => !window.__cr.ui.cur.el.querySelector('.cr-page-news').classList.contains('ui-hidden')));
+    ok(`${r.tag}: 지난 기사에서 돌아오면 같은 쪽이다`, await r.pg.evaluate(() => !window.__cr.ui.cur.el.querySelector('.cr-page-news').hidden));
     await r.key('Escape'); await r.until('career_hub'); await r.key('Escape'); await r.until('career_slots'); await r.look('slots.mine');
     await r.key('Tab'); await r.until('career_ask', 200); await r.look('slot.menu'); await r.focus('clear'); await r.key('Enter'); await r.until('confirm', 300); await r.look('delete'); await r.key('Enter'); await r.until('career_ask', 200);
     const kept = !!(await r.pg.evaluate(() => window.__cr.slots()))[1];

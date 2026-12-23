@@ -1,152 +1,189 @@
-// src/ui/screens/cup.js — 컵 대회 화면들 (GDD 16.1 토너먼트, ARCHITECTURE 12.6). 담당 ui.
+// src/ui/screens/cup.js — 컵 대회 화면들 (GDD 16.1 토너먼트, ARCHITECTURE 12.6). 담당 ui. 부품은 stagekit.js, 자리는 css/modes.css.
 // 처음 열 때 flow.js 가 import() 로 받는다. 로직은 tournament.js (대진 · 결과 · 저장 herokick.cup), 이 파일은 화면과 흐름:
 //   runCup(ui)            : 이어 할 컵이 있으면 대진표, 없으면 팀 고르기 → 대회 설정 → 새 컵 → 대진표 → Intent | null
-//   afterCup(ui, s, it)   : 사람의 경기 결과를 넣고 → 결과 화면 → 같은 라운드의 다른 경기를 화면 없이 돌림(진행 막대) → 대진표
+//   afterCup(ui, s, it)   : 사람의 경기 결과를 넣고 → 결과 화면 → 같은 라운드의 다른 경기를 화면 없이 돌림 → 대진표
 //   default(ui, params)   : 한 화면. params.mode = 'bracket' | 'setup' | 'sim' | 'champion' (uilab 은 가짜 대진표로 'bracket')
-// 다른 경기는 시뮬레이션의 createRunner 로 프레임마다 조금씩 돌린다(12.6절). 시뮬레이션 모듈은 메뉴 장면이 ctx.loadSim 으로 준다.
+// 다른 경기도 같은 대진표 위에서 돈다: 도는 경기에 하얀 테가 서고 점수가 그 자리에서 오르며, 끝나면 이긴 팀이 다음 칸으로 간다.
+// 시뮬레이션의 createRunner 로 프레임마다 조금씩 돌리고(12.6절), 시뮬레이션 모듈은 메뉴 장면이 ctx.loadSim 으로 준다.
 
 import { t, clean } from '../text.js';
 import { BALANCE } from '../../data/index.js';
 import * as T from '../tournament.js';
-import * as K from '../kitart.js';
 import { runFlow, freshSeed, humanDevice, matchPrefs, recordResult, HALF_OPTIONS, DIFFICULTIES } from '../flow.js';
 import { halfLabel } from './pitchselect.js';
+import { el, anim, crest, dialog, calmMode } from '../stagekit.js';
+import '../text_modes.js';
 
 const FRAME_BUDGET_MS = 12;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 function diffName(id) { return (BALANCE.ai.difficulty[id] && BALANCE.ai.difficulty[id].name) || id; }
 function pitchName(data, id) { try { return clean(data.getPitch(id).name); } catch { return String(id); } }
+/** 칸에 서는 이름: '이탈리아(로마)' → '이탈리아' */
+const short = (name) => clean(name).replace(/\s*\(.+\)$/, '');
 function teamName(data, id) { try { return clean(data.getTeam(id).name); } catch { return String(id); } }
 
 // ── 대진표 ──────────────────────────────────────────────────────────────────
 
-/** 대진 한 칸. ui-tie 가 그 라운드 높이를 고르게 나눠 가져서, 다음 라운드로 가는 선(css)이 칸 가운데에서 만난다 */
-function fixtureBox(kit, parent, f, ctx) {
-  const box = kit.el('div', 'ui-fx' + (f.human ? ' ui-fx-human' : '') + (f.played ? ' ui-fx-played' : ''), kit.el('div', 'ui-tie', parent));
-  for (let k = 0; k < 2; k++) {
-    const side = k === 0 ? f.a : f.b;
-    const row = kit.el('div', 'ui-fx-row', box);
-    if (side) K.crest(ctx, side.id, side.colors, row);
-    else kit.el('span', 'ui-fx-chip', row);
-    const name = kit.el('span', 'ui-fx-name', row, side ? clean(side.name) : t('cup.tbd'));
-    if (side && side.human) name.classList.add('ui-fx-you');
-    if (f.played) {
-      kit.el('span', 'ui-fx-score', row, String(f.score[k]));
-      if (side && f.winner === side.id) row.classList.add('ui-fx-win');
-      else row.classList.add('ui-fx-lose');
-    }
+/**
+ * 세 라운드의 칸과 그것을 잇는 선 → { set(cup, now: [칸 id]) 다시 그린다, live(id, [a, b]) 도는 경기의 점수, won(id) 이긴 줄이 번쩍인다 }.
+ * now = 지금 누르면 치러질 경기(하얀 테). 선의 자리는 재서 긋고, 내 팀이 지나온 길은 팀 색이다.
+ */
+function bracket(ui, kit) {
+  const data = ui.ctx.data;
+  const root = el('div', 'k2-cup-brk', kit.root);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'k2-cup-join');
+  const lines = ['k2-cup-way', 'k2-cup-way k2-cup-mine'].map((c) => { const p = document.createElementNS(svg.namespaceURI, 'path'); p.setAttribute('class', c); svg.appendChild(p); return p; });
+  let boxes = new Map(), view = [];
+
+  function fixture(f, parent, on) {
+    const box = el('div', 'k2-cup-fix' + (on ? ' k2-cup-now' : '') + (f.a || f.b ? '' : ' k2-cup-tbd'), el('div', 'k2-cup-tie', parent));
+    const rows = [f.a, f.b].map((side, k) => {
+      const won = f.played && side && f.winner === side.id;
+      const r = el('div', 'k2-cup-ft' + (side && side.human ? ' k2-cup-you' : '') + (f.played && !won ? ' k2-cup-out' : ''), box);
+      const slot = el('span', 'k2-cup-crest', r);
+      if (side) crest(ui.ctx, slot, side.id);
+      el('span', 'k2-cup-name', r, side ? short(side.name) : t('cup.tbd'));
+      // 연장 골 · 판정은 이긴 줄에, 기권은 물러난 줄에
+      if (f.played && (won ? f.golden || f.judged : f.forfeit)) el('em', null, r, t(f.forfeit ? 'cup.forfeit' : f.judged ? 'cup.judged' : 'cup.golden'));
+      const score = el('b', 'k2-num', r, f.played ? String(f.score[k]) : '');
+      return { r, score };
+    });
+    boxes.set(f.id, { box, rows, f });
+    return box;
   }
-  if (f.played && (f.golden || f.judged || f.forfeit)) kit.el('div', 'ui-fx-note', box, t(f.forfeit ? 'cup.forfeit' : f.judged ? 'cup.judged' : 'cup.golden'));
-  return box;
+
+  function draw() {
+    const d = ['', ''];
+    for (let r = 0; r + 1 < view.length; r++) {
+      view[r].fixtures.forEach((f, k) => {
+        const a = boxes.get(f.id).box, b = boxes.get(view[r + 1].fixtures[k >> 1].id).box;
+        const x0 = a.offsetLeft + a.offsetWidth, x1 = b.offsetLeft, y0 = a.offsetTop + a.offsetHeight / 2, y1 = b.offsetTop + b.offsetHeight / 2;
+        const human = f.played && f.human && (f.winner === (f.a && f.a.human ? f.a.id : f.b && f.b.id));
+        d[human ? 1 : 0] += `M${x0} ${y0}H${((x0 + x1) / 2).toFixed(1)}V${y1}H${x1}`;
+      });
+    }
+    lines.forEach((p, i) => p.setAttribute('d', d[i]));
+  }
+
+  const api = {
+    el: root,
+    set(cup, at = []) {
+      view = T.bracketView(cup);
+      boxes = new Map();
+      root.textContent = '';
+      root.appendChild(svg);
+      for (const r of view) {
+        const col = el('div', 'k2-cup-col', root), head = el('div', 'k2-cup-rh', col);
+        el('b', 'k2-cut', head, r.name);
+        el('span', 'k2-sm', head, pitchName(data, r.pitch));
+        const list = el('div', 'k2-cup-fx', col);
+        for (const f of r.fixtures) fixture(f, list, at.includes(f.id));
+      }
+      draw();
+    },
+    live(id, score) {
+      const b = boxes.get(id);
+      if (b) b.rows.forEach((x, k) => { const s = String(score[k]); if (x.score.textContent !== s) { x.score.textContent = s; anim(x.score, [{ scale: 1.5 }, { scale: 1 }], { duration: 160 }); } });
+    },
+    won(id) {
+      const b = boxes.get(id);
+      if (!b || calmMode(ui.ctx)) return;
+      const r = b.rows[b.f.winner === (b.f.a && b.f.a.id) ? 0 : 1].r;
+      anim(el('i', 'k2-cup-flash', r), [{ opacity: 0.9 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'both' });
+    },
+    enter() { [...boxes.values()].forEach((b) => kit.enter(b.box, 'row')); },
+  };
+  kit.onLay(() => { if (view.length) draw(); });
+  return api;
 }
+
+const trophy = (kit, cls = '') => kit.enter(kit.pic(kit.root, 'ui/trophy.webp', 'k2-cup-trophy' + cls), 'fade');
 
 function bracketScreen(ui, cup, params) {
   const data = ui.ctx.data;
-  const view = T.bracketView(cup);
   const status = T.cupStatus(cup);
   const hf = T.humanFixture(cup);
   const round = T.currentRound(cup);
-  const actions = [];
-  if (status === 'human') actions.push({ value: 'play', label: t('cup.play'), main: true, sfx: 'ui_start' });
-  else if (status === 'sim') actions.push({ value: 'sim', label: t('cup.sim'), main: true });
-  else if (status === 'lost' && !cup.champion) actions.push({ value: 'rest', label: t('cup.rest'), main: true });
   // 저장소에 들어가 있을 때만 "저장됨" (사생활 모드 · 가득 찬 저장소에서는 이번 실행에만 남는다)
   const stored = !ui.ctx.save || typeof ui.ctx.save.stored !== 'function' || ui.ctx.save.stored('cup');
-  actions.push({ value: 'menu', label: t(stored ? 'cup.toMenu' : 'cup.toMenuTemp'), sfx: 'ui_back' });
-  actions.push({ value: 'abandon', label: t('cup.abandon'), cls: 'ui-btn-danger' });
   let line = '';
   if (status === 'human' && hf) {
     const opp = hf.a === cup.human ? hf.b : hf.a;
-    line = t('cup.status.human', { round: round.name, opp: teamName(data, opp) });
-  } else line = t('cup.status.' + (status === 'won' ? 'won' : status));
+    line = t('cup.status.human', { round: round.name, opp: short(teamName(data, opp)) });
+  } else line = cup.champion && status === 'lost' ? t('cup.championTitle', { team: teamName(data, cup.champion) }) : t('cup.status.' + status);
   return ui.screen({
-    name: 'cup',
-    cls: 'ui-cup ui-split',
-    title: t('cup.title'),
+    k2: 'dense', name: 'cup', cls: 'k2-cup', tint: cup.human,
     back: params.back !== undefined ? params.back : 'menu',
-    build: (panel, kit) => {
+    build(s, kit) {
       // 다른 창이 대회를 바꾸면(결과 · 그만두기 · 새 대회) 이 대진표를 닫고 저장된 것으로 다시 그린다
       if (typeof window !== 'undefined' && params.watch) {
-        const onStorage = (ev) => {
-          if (!kit.alive()) { window.removeEventListener('storage', onStorage); return; }
-          if (ev.key === null || ev.key === 'herokick.cup') { window.removeEventListener('storage', onStorage); kit.close('refresh'); }
-        };
+        const onStorage = (ev) => { if (ev.key === null || ev.key === 'herokick.cup') kit.close('refresh', 'cut'); };
         window.addEventListener('storage', onStorage);
+        kit.onClose(() => window.removeEventListener('storage', onStorage));
       }
-      // 오른쪽: 대진표 그림(ui/bg_bracket.webp) 위에 우승컵. 왼쪽 판: 대진표(선으로 이은 세 라운드) → 다음 경기 → 할 일
-      K.art(ui.ctx, kit.root, 'bracket');
-      K.img(ui.ctx, 'ui/trophy.webp', 'ui-cup-trophy', kit.el('div', 'ui-cup-prize', kit.root));
-      kit.el('div', 'ui-cup-status', panel, line);
-      const tree = kit.el('div', 'ui-bracket', panel);
-      for (const r of view) {
-        const col = kit.el('div', 'ui-round' + (r.current ? ' ui-round-now' : ''), tree);
-        const head = kit.el('div', 'ui-round-head', col);
-        kit.el('span', 'ui-round-name', head, r.name);
-        kit.el('span', 'ui-round-pitch', head, pitchName(data, r.pitch));
-        const list = kit.el('div', 'ui-round-list', col);
-        for (const f of r.fixtures) fixtureBox(kit, list, f, ui.ctx);
-      }
-      const side = kit.el('div', 'ui-cup-side', panel);
-      if (status === 'human' && hf && round) {
-        kit.el('div', 'ui-detail-label', side, t('cup.next'));
-        const vs = kit.el('div', 'ui-cup-vs', side);
-        for (const [i, id] of [cup.human, hf.a === cup.human ? hf.b : hf.a].entries()) {
-          const team = data.getTeam(id);
-          const chip = kit.el('span', 'ui-chip', vs, clean(team.name));
-          chip.style.borderColor = team.colors.primary;
-          chip.prepend(K.crest(ui.ctx, id, team.colors, null));
-          if (i === 0) kit.el('span', 'ui-matchup-vs', vs, 'VS');
-        }
-        kit.el('div', 'ui-cup-info', side, t('cup.pitch', { name: pitchName(data, round.pitch) }));
-        kit.el('div', 'ui-cup-info', side, t('cup.diff', { name: diffName(round.difficulty) }));
-        kit.el('div', 'ui-cup-info', side, halfLabel(cup.halfSeconds));
-      } else {
-        kit.el('div', 'ui-detail-label', side, t('cup.title'));
-        kit.el('div', 'ui-cup-info', side, teamName(data, cup.human));
-        kit.el('div', 'ui-cup-info', side, t('cup.diff', { name: diffName(cup.difficulty) }));
-      }
-      const list = kit.el('div', 'ui-btnrow ui-cup-actions', panel);
-      for (const a of actions) kit.row(list, { kind: 'button', label: a.label, value: a.value, main: a.main, sfx: a.sfx, cls: a.cls });
+      kit.bg('night', 'deep');
+      kit.bar(t('cup.title'), { note: line });
+      trophy(kit);
+      const pending = status === 'human' && hf ? [hf.id] : cup.champion ? [] : T.pendingFixtures(cup).filter((f) => f.round === cup.round).map((f) => f.id);
+      const b = bracket(ui, kit);
+      b.set(cup, pending);
+      b.enter();
+      const diff = t('cup.diff', { name: diffName(status === 'human' && round ? round.difficulty : cup.difficulty) });
+      el('p', 'k2-cup-info', s, status === 'human' ? `${diff}, ${halfLabel(cup.halfSeconds)}` : `${short(teamName(data, cup.human))}, ${diff}`);
+      const menu = { label: t(stored ? 'cup.toMenu' : 'cup.toMenuTemp'), key: 'menu', value: 'menu', how: 'back', sfx: 'ui_back' };
+      const quit = {
+        label: t('cup.abandon'), key: 'abandon',
+        press: () => { kit.ask({ title: t('cup.confirmTitle'), body: t('cup.confirmBody'), yes: t('cup.confirmYes'), no: t('cup.confirmNo') }).then((yes) => { if (yes) kit.close('abandon', 'back'); }); },
+      };
+      if (status === 'human') kit.act(t('cup.play'), { value: 'play', sfx: 'ui_start' });
+      else if (status === 'sim') kit.act(t('cup.sim'), { value: 'sim', how: 'cut' });
+      else if (status === 'lost' && !cup.champion) kit.act(t('cup.rest'), { value: 'rest', how: 'cut' });
+      else { kit.act(t('result.menu'), { value: 'menu', how: 'back', sfx: 'ui_back' }); kit.subs([quit]); return; }
+      kit.subs([menu, quit]);
     },
   });
 }
 
 // ── 대회 설정 ────────────────────────────────────────────────────────────────
 
+/** 칸에 들어가는 짧은 시간 */
+const halfCell = (s) => (s % 60 ? t('cup.halfSec', { s }) : t('cup.halfMin', { m: s / 60 }));
+
 function setupScreen(ui, params) {
   const data = ui.ctx.data;
   const pick = params.pick || { human: 'kor', difficulty: 'normal', halfSeconds: 120, hazards: true };
   return ui.screen({
-    name: 'cup',
-    cls: 'ui-cup-setup ui-split',
-    step: t('pick.step', { n: 2, total: 2 }),
-    title: t('cup.setupTitle'),
-    back: '',
-    build: (panel, kit) => {
+    k2: 'dense', name: 'cup', cls: 'k2-cup k2-cup-setup', tint: pick.human, back: '',
+    build(s, kit) {
       const team = data.getTeam(pick.human);
-      const head = kit.el('div', 'ui-matchup', panel);
-      const chip = kit.el('span', 'ui-chip', head, clean(team.name));
-      chip.style.borderColor = team.colors.primary;
-      chip.prepend(K.crest(ui.ctx, team.id, team.colors, null));
-      K.art(ui.ctx, kit.root, 'cup');
-      kit.el('div', 'ui-desc', panel, t('menu.desc.cup'));
-      const list = kit.el('div', 'ui-list ui-optlist', panel);
+      kit.bg('night', 'deep');
+      kit.bar(t('cup.setupTitle'), { note: t('pick.step', { n: 2, total: 2 }) });
+      trophy(kit);
+      const head = kit.enter(el('div', 'k2-cup-head', s), 'left');
+      crest(ui.ctx, head, team.id);
+      const names = el('div', null, head);
+      el('b', 'k2-cut', names, short(team.name));
+      el('p', null, names, t('menu.desc.cup'));
+      const list = kit.list('k2-cup-opts');
+      const say = (key) => () => { desc.textContent = t(key); };
+      const desc = el('p', 'k2-cup-desc', s);
       kit.row(list, {
-        kind: 'choice', label: t('opt.diff'), value: pick.difficulty, options: DIFFICULTIES.map((d) => ({ value: d, label: diffName(d) })),
-        onChange: (v) => { pick.difficulty = v; },
+        key: 'diff', label: t('opt.diff'), onFocus: say('opt.desc.diff'),
+        choice: { options: DIFFICULTIES.map((d) => ({ value: d, label: diffName(d) })), at: DIFFICULTIES.indexOf(pick.difficulty), onChange: (v) => { pick.difficulty = v; } },
       });
       kit.row(list, {
-        kind: 'choice', label: t('opt.half'), value: pick.halfSeconds, options: HALF_OPTIONS.map((s) => ({ value: s, label: halfLabel(s) })),
-        onChange: (v) => { pick.halfSeconds = v; },
+        key: 'half', label: t('opt.half'), onFocus: say('opt.desc.half'),
+        choice: { options: HALF_OPTIONS.map((x) => ({ value: x, label: halfCell(x) })), at: HALF_OPTIONS.indexOf(pick.halfSeconds), onChange: (v) => { pick.halfSeconds = v; } },
       });
       kit.row(list, {
-        kind: 'choice', label: t('opt.hazards'), value: pick.hazards !== false,
-        options: [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }], onChange: (v) => { pick.hazards = v; },
+        key: 'hazards', label: t('cup.hazards'), onFocus: say('opt.desc.hazards'),
+        choice: { options: [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }], at: pick.hazards !== false ? 0 : 1, onChange: (v) => { pick.hazards = v; } },
       });
-      const buttons = kit.el('div', 'ui-btnrow ui-btnrow-center', panel);
-      kit.row(buttons, { kind: 'button', label: t('common.back'), value: '', sfx: 'ui_back' });
-      kit.row(buttons, { kind: 'button', label: t('cup.start'), value: 'start', main: true, cls: 'ui-btn-go', sfx: 'ui_start' });
+      kit.enter(desc, 'fade');
+      kit.act(t('cup.start'), { value: 'start', sfx: 'ui_start' });
+      say('opt.desc.diff')();
     },
   });
 }
@@ -154,8 +191,8 @@ function setupScreen(ui, params) {
 // ── 다른 경기 돌리기 ─────────────────────────────────────────────────────────
 
 /**
- * 이번 라운드의 다른 경기를(all 이면 우승 팀이 날 때까지 모든 라운드를) 화면 없이 돌린다. 경기 하나가 끝날 때마다 저장한다.
- * 진행 화면을 띄우고 끝나면 닫는다 → 새 Cup. 시뮬레이션이 없으면(받지 못하면) 그대로 돌려준다.
+ * 이번 라운드의 다른 경기를(all 이면 우승 팀이 날 때까지 모든 라운드를) 대진표 위에서 돌린다. 경기 하나가 끝날 때마다 저장한다.
+ * 끝나면 스스로 닫힌다 → 새 Cup. 시뮬레이션이 없으면(받지 못하면) 그대로 돌려준다.
  */
 async function simulate(ui, cup, all) {
   const sim = ui.ctx.loadSim ? await ui.ctx.loadSim().catch(() => null) : null;
@@ -169,57 +206,50 @@ async function simulate(ui, cup, all) {
     if (all) return list;
     return T.humanFixture(c) === null ? list.filter((f) => f.round === startRound) : [];
   };
+  let begin = () => {};
   return ui.screen({
-    name: 'cup',
-    cls: 'ui-cup-sim',
-    title: t('cup.simming'),
-    back: null,
-    build: (panel, kit) => {
-      const listEl = kit.el('div', 'ui-sim-list', panel);
-      const fill = kit.el('div', 'ui-bar-fill', kit.el('div', 'ui-bar ui-sim-bar', panel));
-      const rows = new Map();
-      const rowOf = (f) => {
-        if (rows.has(f.id)) return rows.get(f.id);
-        const r = kit.el('div', 'ui-sim-row', listEl);
-        const tag = kit.el('span', 'ui-sim-round', r, T.roundName(f.round));
-        const a = kit.el('span', 'ui-sim-team', r, teamName(ui.ctx.data, f.a));
-        const sc = kit.el('span', 'ui-sim-score', r, '0 : 0');
-        const b = kit.el('span', 'ui-sim-team ui-sim-team-b', r, teamName(ui.ctx.data, f.b));
-        const v = { r, tag, a, sc, b };
-        rows.set(f.id, v);
-        return v;
-      };
+    k2: 'dense', name: 'cup', cls: 'k2-cup k2-cup-sim', tint: cup.human, back: null,
+    shown: () => begin(),
+    build(s, kit) {
+      kit.bg('night', 'deep');
+      kit.bar(t('cup.title'), { note: t('cup.simming'), back: false });
+      trophy(kit);
+      const b = bracket(ui, kit);
+      b.set(c, queue().slice(0, 1).map((f) => f.id));
+      const bar = kit.meter(s, 0, 0, 'k2-cup-bar');
       let runner = null;
       let doneCount = 0;
       const step = () => {
         if (!kit.alive()) return;
         if (!runner) {
           const next = gone ? null : queue()[0];
-          if (!next) { fill.style.transform = 'scaleX(1)'; kit.close(gone ? T.loadCup(ui.ctx.save) : c); return; }
+          if (!next) { bar.set(1); kit.after(all || c.champion ? 420 : 260, () => kit.close(gone ? T.loadCup(ui.ctx.save) : c, c.champion && !gone ? 'go' : 'cut')); return; }
           runner = T.createFixtureRunner(c, next.id, sim);
-          rowOf(next).r.classList.add('ui-sim-now');
+          b.set(c, [next.id]);
+          if (doneCount) b.won(last);
+          b.live(next.id, [0, 0]);
         }
         const finished = runner.run(FRAME_BUDGET_MS, now);
-        const m = runner.match;
-        const v = rows.get(runner.fixtureId);
-        v.sc.textContent = `${m.score[0]} : ${m.score[1]}`;
+        b.live(runner.fixtureId, runner.match.score);
         if (finished) {
-          const s = runner.summary();
+          const sum = runner.summary();
           if (T.isStale(ui.ctx.save, c)) { gone = true; runner = null; requestAnimationFrame(step); return; }
-          c = T.recordResult(c, runner.fixtureId, s);
+          last = runner.fixtureId;
+          c = T.recordResult(c, last, sum);
           T.saveCup(ui.ctx.save, c);
-          v.r.classList.remove('ui-sim-now');
-          v.r.classList.add(s.winner === 0 ? 'ui-sim-wina' : 'ui-sim-winb');
+          kit.sfx('ui_ok');
           runner = null;
           doneCount += 1;
+          b.set(c);
+          b.won(last);
         }
         const total = doneCount + queue().length;     // queue 에는 지금 도는 경기도 들어 있다
         const part = runner ? runner.progress() : 0;
-        fill.style.transform = `scaleX(${total > 0 ? Math.min(1, (doneCount + part) / total).toFixed(3) : 1})`;
+        bar.set(total > 0 ? Math.min(1, (doneCount + part) / total) : 1);
         requestAnimationFrame(step);
       };
-      for (const f of queue()) rowOf(f);
-      requestAnimationFrame(step);
+      let last = null;
+      begin = () => requestAnimationFrame(step);
     },
   });
 }
@@ -234,28 +264,39 @@ function championScreen(ui, cup, params) {
   const mvp = T.mvpName(final);
   const cups = params.cups ?? ((T.loadRecords(ui.ctx.save)[cup.champion] || {}).cups | 0);
   return ui.screen({
-    name: 'cup',
-    cls: 'ui-cup-champ ui-split' + (won ? ' ui-cup-won' : ''),
-    title: t('cup.championTitle', { team: clean(champ.name) }),
-    back: 'menu',
-    build: (panel, kit) => {
-      // 우승은 영웅의 순간: 시상식 그림(ui/bg_hero_ceremony.webp)과 금 우승컵. 그림이 없으면 CSS 로 그린 컵
-      K.art(ui.ctx, kit.root, 'hero_ceremony');
-      const art = kit.el('div', 'ui-trophy', panel);
-      K.img(ui.ctx, 'ui/trophy.webp', 'ui-trophy-img', art);
-      kit.el('div', 'ui-trophy-cup', art);
-      kit.el('div', 'ui-trophy-stem', art);
-      kit.el('div', 'ui-trophy-base', art);
-      art.style.setProperty('--ui-team', champ.colors.primary);
-      kit.el('div', 'ui-sub', panel, t(won ? 'cup.youWin' : 'cup.youLose'));
-      if (final.result) {
-        const a = teamName(data, final.a), b = teamName(data, final.b);
-        kit.el('div', 'ui-note', panel, `${T.roundName(final.round)}  ${a} ${final.result.score[0]} : ${final.result.score[1]} ${b}`);
-      }
-      if (mvp) kit.el('div', 'ui-cup-info ui-center', panel, t('cup.finalMvp', { name: clean(mvp) }));
-      if (won) kit.el('div', 'ui-cup-info ui-center', panel, t('cup.cups', { team: clean(champ.name), n: cups }));
+    k2: 'picture', name: 'cup', cls: 'k2-cup k2-cup-champ' + (won ? ' k2-cup-won' : ''), tint: champ.id, back: 'menu',
+    shown: (how, kit) => {
+      if (won) kit.sfx('ui_start');
+      const cupPic = kit.root.querySelector('.k2-cup-prize');
+      anim(cupPic, [{ transform: 'translateY(-46%) scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: 90 });
+      if (won && !calmMode(ui.ctx)) anim(kit.root.querySelector('.k2-cup-ray'), [{ opacity: 0.85 }, { opacity: 0 }], { duration: 260, delay: 230, fill: 'both', easing: 'ease-out' });
     },
-    rows: [{ kind: 'button', label: t('result.menu'), value: 'menu', main: true }],
+    build(s, kit) {
+      // 우승은 영웅의 순간: 우승 팀의 주장이 제 색으로 서고, 금 우승컵이 그 앞에 내려앉는다
+      kit.bg('night', 'deep');
+      const hero = kit.hero(() => (kit.phone ? 560 : 560), { size: 1.2, eye: 0.3, nudge: 46 });
+      hero.set(champ.captain, champ.id, true);
+      el('i', 'k2-cup-ray', s);
+      kit.pic(s, 'ui/trophy.webp', 'k2-cup-prize');
+      const box = kit.enter(el('div', 'k2-cup-text', s), 'left');
+      const who = el('div', 'k2-cup-who', box);
+      crest(ui.ctx, who, champ.id);
+      el('b', 'k2-cut', who, short(champ.name));
+      el('strong', 'k2-cut', box, t('cup.champ'));
+      el('p', null, box, t(won ? 'cup.youWin' : 'cup.youLose'));
+      const facts = el('div', 'k2-cup-facts', box);
+      if (final.result) {
+        const r = el('div', 'k2-cup-final', facts);
+        el('span', null, r, T.roundName(final.round));
+        crest(ui.ctx, r, final.a); el('i', null, r, short(teamName(data, final.a)));
+        el('b', 'k2-num', r, `${final.result.score[0]} : ${final.result.score[1]}`);
+        el('i', null, r, short(teamName(data, final.b))); crest(ui.ctx, r, final.b);
+      }
+      const fact = (label, value) => { const r = el('div', 'k2-cup-fact', facts); el('span', null, r, label); el('b', null, r, value); };
+      if (mvp) fact(t('cup.mvpLabel'), clean(mvp));
+      if (won) fact(t('cup.cupsLabel', { team: short(champ.name) }), t('cup.cupsN', { n: cups }));
+      kit.act(t('result.menu'), { value: 'menu', how: 'back' });
+    },
   });
 }
 
@@ -273,7 +314,7 @@ export default function cup(ui, params = {}) {
 
 /** 알림 하나 (단추 하나) → Promise */
 function notice(ui, title, body) {
-  return ui.screen({ name: 'cup', cls: 'ui-confirm', title, sub: body, back: 'ok', rows: [{ kind: 'button', label: t('common.ok'), value: 'ok', main: true }] });
+  return dialog(ui, { name: 'cup', title, body, back: 'ok', cells: [{ label: t('common.ok'), value: 'ok', key: 'ok', sfx: 'ui_ok' }] });
 }
 
 /** 대진표에서 다음 일 → Intent | null (메뉴로) */
@@ -303,10 +344,8 @@ async function hub(ui, cup) {
     }
     if (v === 'sim') c = await simulate(ui, c, false);
     else if (v === 'rest') c = await simulate(ui, c, true);
-    else if (v === 'abandon') {
-      const yes = await ui.confirm({ title: t('cup.confirmTitle'), body: t('cup.confirmBody'), yes: t('cup.confirmYes'), no: t('cup.confirmNo') });
-      if (yes) { T.abandonCup(ctx.save); return null; }
-    } else return null;
+    else if (v === 'abandon') { T.abandonCup(ctx.save); return null; }        // 대진표가 떠 있는 채로 이미 물었다
+    else return null;
   }
 }
 

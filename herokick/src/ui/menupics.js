@@ -1,0 +1,99 @@
+// src/ui/menupics.js — 메뉴의 그림: 어느 파일을 쓰는가, 얼굴이 어디 있는가, 언제 미리 받는가 (docs/UI_KIT.md 6장). 담당 ui. 타이틀 뒤에 받는다.
+// 그림은 assets/ui/menu/ 에 있다: key_<곳>(화면 바탕) · night_<팀>(팀 색의 밤 경기장) · duo/<영웅>(팀 두 색의 얼굴) · gray/<영웅>(흑백, 메인의 여섯만) ·
+// big/<영웅>(큰 그림, 아래의 열셋만) · ball · logo · shirt. 큰 그림이 없는 영웅은 같은 구도의 컷인(assets/cutins/<영웅>.webp)을 쓴다.
+
+const M = 'ui/menu/';
+/** 큰 그림을 가진 영웅 (주장 여덟 + 메인 · 설정 · 조작법에 서는 다섯). 나머지는 컷인 */
+export const BIG = Object.freeze(['yi_sunsin', 'miyamoto_musashi', 'guan_yu', 'napoleon', 'king_arthur', 'julius_caesar', 'alexander', 'ramesses_ii', 'hua_mulan', 'elizabeth_i', 'leonardo_da_vinci', 'zhuge_liang', 'jeanne_darc']);
+/** 메인 메뉴의 모드마다 서는 영웅 */
+export const MAIN_HEROES = Object.freeze({ quick: 'yi_sunsin', career: 'hua_mulan', cup: 'julius_caesar', dream: 'alexander', practice: 'miyamoto_musashi', watch: 'elizabeth_i' });
+
+/** 팀 → [판의 색, 그 위의 글자색]. 데이터의 팀 색보다 진하고 서로 덜 닮게 골랐다 (SPEC 2장) */
+export const SLAB = Object.freeze({
+  kor: ['#d6182c', '#fff'], jpn: ['#5a35e0', '#fff'], chn: ['#f2a900', '#0b0c10'], fra: ['#1c5ae6', '#fff'], eng: ['#d6277f', '#fff'],
+  ita: ['#8f2fd0', '#fff'], gre: ['#0db4d0', '#0b0c10'], egy: ['#f2620f', '#0b0c10'], dream: ['#ffffff', '#0b0c10'],
+});
+
+const FOCUS_DEFAULT = [0.64, 0.33];
+const FOCUS_OWN = { julius_caesar: [0.755, 0.3] };   // 메뉴에서만 다른 눈길 자리
+let focus = {};
+
+/** 영웅 그림에서 얼굴이 있는 자리 [가로, 세로] (0 … 1) */
+export const focusOf = (id) => FOCUS_OWN[id] || focus[`cutins/${id}.webp`] || FOCUS_DEFAULT;
+
+/** 얼굴 자리 표를 받는다 (한 번) */
+export async function loadFocus(ctx) {
+  try { if (ctx.assets && ctx.assets.has('cutins/focus.json') !== false) focus = (await ctx.assets.json('cutins/focus.json')) || {}; } catch { focus = {}; }
+}
+
+/** assets/ 아래의 길. 없는 것으로 알려진 그림이면 '' (에셋 없이 돌리는 시험) */
+export const src = (ctx, path) => (ctx.assets && ctx.assets.has(path) !== false ? ctx.assets.url(path) : '');
+/** 화면 바탕: 'night' 같은 이름이면 메뉴의 바탕 그림, '/' 가 든 것은 assets/ 아래의 길 그대로 */
+export const groundPath = (name) => (name.includes('/') ? name : `${M}key_${name}.webp`);
+export const nightPath = (team) => `${M}night_${SLAB[team] ? team : 'dream'}.webp`;
+export const bigPath = (id) => (BIG.includes(id) ? `${M}big/${id}.webp` : `cutins/${id}.webp`);
+export const duoPath = (id) => `${M}duo/${id}.webp`;
+export const grayPath = (id) => `${M}gray/${id}.webp`;
+export const menuPath = (name) => M + name;
+
+// ── 미리 받기 ─────────────────────────────────────────────────────────────────
+
+const got = new Map();                     // 길 → { img, ready: Promise<bool>, ok }
+
+/** 그림 하나를 받아 풀어 둔다 → Promise<bool>. 두 번 불러도 한 번만 받는다. 못 받아도 던지지 않는다 */
+export function fetchPic(ctx, path) {
+  let g = got.get(path);
+  if (g) return g.ready;
+  const url = src(ctx, path);
+  if (!url || typeof Image === 'undefined') return Promise.resolve(false);
+  const img = new Image();
+  img.decoding = 'async';
+  g = { img, ok: false, ready: null };
+  g.ready = new Promise((res) => {
+    img.onload = () => { const end = () => { g.ok = true; res(true); }; if (img.decode) img.decode().then(end, end); else end(); };
+    img.onerror = () => { got.delete(path); res(false); };
+  });
+  img.src = url;
+  got.set(path, g);
+  return g.ready;
+}
+/** 이미 받아 둔 그림인가 */
+export const hasPic = (path) => !!(got.get(path) && got.get(path).ok);
+
+const teamOf = (ctx, hero) => { try { return ctx.data.getHero(hero).team; } catch { return null; } };
+
+/** 메인 메뉴의 첫 그림 묶음: 타이틀이 누름을 받기 시작한 뒤에 */
+export function warmMain(ctx) {
+  const h = Object.values(MAIN_HEROES);
+  return Promise.all([groundPath('night'), nightPath(teamOf(ctx, h[0]) || 'kor'), bigPath(h[0]), menuPath('logo.webp'), menuPath('ball.webp'), ...h.map(grayPath)].map((p) => fetchPic(ctx, p)));
+}
+
+let idle = null;
+/**
+ * 나머지를 하나씩 이어서 받는다: 메인의 다른 영웅과 그 밤 바탕 → 지난번에 고른 두 팀 → 다른 화면의 바탕. alive() 가 거짓인 동안(경기 중)은 쉰다.
+ * 메인 메뉴가 뜬 뒤에 부른다. 두 번 불러도 한 줄로만 받는다
+ */
+export function warmIdle(ctx, alive = () => true) {
+  if (idle) return idle;
+  const list = [];
+  for (const h of Object.values(MAIN_HEROES).slice(1)) list.push(bigPath(h), nightPath(teamOf(ctx, h)));
+  const last = (ctx.save && ctx.save.get('last', null)) || {};
+  for (const id of [last.home || 'kor', last.away || 'fra']) list.push(...teamPics(ctx, id));
+  list.push(...['tunnel', 'desk', 'training', 'locker', 'town', 'dawn'].map(groundPath), menuPath('shirt.webp'));
+  idle = (async () => {
+    for (const p of list) {
+      while (!alive()) await new Promise((r) => setTimeout(r, 1500));
+      await fetchPic(ctx, p);
+    }
+  })();
+  return idle;
+}
+
+/** 팀 하나의 그림 길: 밤 바탕 · 주장의 큰 그림 · 다섯 얼굴 */
+export function teamPics(ctx, id) {
+  let team = null;
+  try { team = ctx.data.getTeam(id); } catch { return []; }
+  return [nightPath(id), bigPath(team.captain), ...team.lineup.filter((h) => h !== team.captain).map(duoPath)];
+}
+/** 팀 고르기: 고른 팀을 먼저, 이웃을 그다음에 받는다 */
+export function warmTeams(ctx, ids) { return ids.reduce((p, id) => p.then(() => Promise.all(teamPics(ctx, id).map((x) => fetchPic(ctx, x)))), Promise.resolve()); }

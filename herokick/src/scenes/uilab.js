@@ -260,7 +260,7 @@ function createSession(ctx) {
     open();
     // 화면이 실제로 붙을 때까지 (모드 화면은 처음에 받아 온다)
     for (let i = 0; i < 120 && seq === s.seq; i++) {
-      if (id === 'loading' ? ctx.dom.screens.querySelector('.ui-loading') : ui.cur) break;
+      if (id === 'loading' ? ctx.dom.screens.querySelector('.k2-load') : ui.cur) break;
       await nextFrame();
     }
   }
@@ -353,7 +353,7 @@ function createSession(ctx) {
         // (overflow: visible). HUD · 컷인 · 터치의 글자 없는 틀은 카드가 미끄러져 들어오는 무대라 밖에 둔 것이 일부러다.
         if (e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && (ownText(e) || (cs.overflowX === 'visible' && UI_CLASS.test(' ' + e.className)))) out.overflow.push(label(e) + ` ${e.scrollWidth}>${e.clientWidth}`);
         // 화면 판: 세로로 넘치면(스크롤해야 보이면) 넘침으로 친다
-        if ((e.classList.contains('ui-screen') || e.classList.contains('ui-panel')) && e.clientHeight > 0 && e.scrollHeight > e.clientHeight + 1) out.overflow.push(label(e) + ` 세로 ${e.scrollHeight}>${e.clientHeight}`);
+        if (e.classList.contains('ui-screen') && e.clientHeight > 0 && e.scrollHeight > e.clientHeight + 1) out.overflow.push(label(e) + ` 세로 ${e.scrollHeight}>${e.clientHeight}`);
       }
       // 글자: 보이는 글자 마디만
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);

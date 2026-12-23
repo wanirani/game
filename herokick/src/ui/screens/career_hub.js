@@ -1,158 +1,134 @@
-// src/ui/screens/career_hub.js — 도전 모드 허브의 '운동장' 탭 (docs/CAREER_SPEC.md 14장). 담당 ui.
-// 다음 경기가 가장 크다: 들어오자마자 결정 한 번이면 경기 전 화면이다. params = { state, end(시즌이 끝났는가) }
-// → 'play' | 'end' | 'tab.player' | 'tab.league' | 'options' | 'back'
+// src/ui/screens/career_hub.js — 도전 모드 허브의 '운동장' 탭과 도전 모드 설정 (docs/CAREER_SPEC.md 14장). 담당 ui.
+// 뒤 그림이 우리 동네 운동장이고 리그가 오르면 자란다. 왼쪽에 다음 상대가 가장 크고, 가운데 내 유니폼, 오른쪽에 순위표. 들어오자마자 결정 한 번이면 경기 전 화면이다.
+// params = { state, memory(저장되지 않는 곳) } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'options' | 'news' | 'back'
 
 import { t } from '../text.js';
-import { el, frame, plate, soft, hints, navKeys, clubName, paintClub, meter, segments, button, num, tipLine } from '../kitx.js';
-import { face as faceOf, crest } from '../career_art.js';
+import { el, careerBar, leagueTable, shirtOf, groundOf, tint, crest, clubName } from './career_parts.js';
 import { getClub } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
 import { fixtureAt, roundCount, seasonOver, rankOf, standings } from '../../career/season.js';
 import { CB } from '../../data/career/career_balance.js';
 import { scoutReport } from '../../career/transfer.js';
-import { headOf, cardOf, xpOf, around, signed, rankText, popText, goalText, scoutLine } from '../career_view.js';
+import { cardOf, rankText, goalText, scoutLine } from '../career_view.js';
 
-/** 순위표 (줄이 적은 것 · 온 것 모두). cols: 보일 칸 */
-export function tableBox(parent, st, rows, full) {
-  const tb = el('div', 'cr-table' + (full ? ' cr-table-full' : ''), parent);
-  const line = (cls) => el('div', 'cr-tr ' + (cls || ''), tb);
-  const H = line('cr-th');
-  el('span', 'cr-td-rank', H, t('career.table.rank'));
-  el('span', 'cr-td-club', H, t('career.table.club'));
-  const cols = full ? [['p', 'career.table.p'], ['w', 'career.table.w'], ['d', 'career.table.d'], ['l', 'career.table.l'], ['gd', 'career.table.gd'], ['pts', 'career.table.pts']] : [['p', 'career.table.p'], ['pts', 'career.table.pts']];
-  for (const [, k] of cols) el('span', 'cr-td', H, t(k));
-  const begun = st.season.round > 0;                         // 아직 한 경기도 없으면 순위가 없다
-  for (const r of rows) {
-    const c = getClub(r.club);
-    const mine = r.club === st.club.id;
-    const L = line(mine ? 'cr-tr-me' : '');
-    el('span', 'cr-td-rank', L, begun ? String(r.rank) : '-');
-    const n = el('span', 'cr-td-club', L);
-    n.appendChild(crest(c, 'cr-td-crest'));
-    el('span', 'cr-td-name', n, full ? clubName(c) : c.nick);
-    for (const [k] of cols) el('span', 'cr-td' + (k === 'pts' ? ' cr-td-pts' : ''), L, k === 'gd' ? signed(r.gd) : String(r[k]));
-  }
-  return tb;
+/** 내 이번 시즌 한 줄: 포지션마다 세는 것이 다르다 */
+export function recordLine(st) {
+  const r = st.season.my.raw;
+  if (!r.m) return t('career.look.rec.none');
+  const s = t('career.look.rec.' + st.me.role, { m: r.m, g: r.g, a: r.a, st: r.st, sv: r.sv, p: r.p });
+  return st.season.my.m ? `${s}, ${t('career.look.rate', { n: (st.season.my.rateSum / st.season.my.m).toFixed(1) })}` : s;
 }
 
-/** 일정 띠: 지난 경기는 결과, 다음 경기는 크게 */
+/** 일정 띠: 지난 경기는 결과(이기면 초록, 지면 빨강), 다음 경기는 하얀 칸 */
 export function calendarStrip(parent, st) {
   const box = el('div', 'cr-cal', parent);
   const n = roundCount(st);
   for (let k = 0; k < n; k++) {
-    const f = fixtureAt(st, k);
-    const r = st.season.results[k];
-    const now = k === st.season.round;
-    const c = getClub(f.opp);
-    const cell = el('div', 'cr-cal-i' + (r ? ' cr-cal-' + r[0].toLowerCase() : now ? ' cr-cal-now' : ''), box);
-    el('span', 'cr-cal-n', cell, String(k + 1));
-    cell.appendChild(crest(c, 'cr-cal-crest'));
-    el('span', 'cr-cal-r', cell, r ? r.slice(1).replace('-', ':') : f.home ? t('career.cal.home') : t('career.cal.away'));
+    const f = fixtureAt(st, k), r = st.season.results[k];
+    const cell = el('div', 'cr-cd' + (r ? ' cr-cd-' + r[0].toLowerCase() : k === st.season.round ? ' cr-cd-now' : ''), box);
+    el('span', null, cell, t(f.home ? 'career.cal.home' : 'career.cal.away'));
+    cell.appendChild(crest(getClub(f.opp), 'cr-cd-crest'));
+    el('b', 'k2-num', cell, r ? r.slice(1).replace('-', ':') : `${k + 1}R`);
   }
   return box;
 }
 
+/** 두 줄로 크게 적는 이름 */
+function twoLines(kit, parent, a, b) {
+  const n = kit.enter(el('b', 'k2-cut cr-big', parent), 'left');
+  n.append(a, document.createElement('br'), b);
+  return n;
+}
+
+/** 상대의 승 무 패 */
+const wdl = (st, id) => { const r = standings(st).find((x) => x.club === id); return r && r.p ? t('career.look.wdl', { w: r.w, d: r.d, l: r.l }) : ''; };
+
 export default function careerHub(ui, { state: st, memory = false }) {
   const over = seasonOver(st);
   const pre = over ? null : preview(st);
-  const me = myClubOf(st);
+  const me = getClub(st.club.id);
   return ui.screen({
-    name: 'career_hub', cls: 'cr-scr cr-hub', back: 'back', focusKey: 'go',
-    build(panel, kit) {
-      if (ui.kx && ui.kx.art) ui.kx.art(ui.ctx, kit.root, 'career');
-      const head = headOf(st, 'home');
-      if (memory) head.chips.unshift(['warn', t('career.save.memory.short')]);
-      frame(ui, kit, head);
-      const body = el('div', 'cr-hub-body', panel);
+    k2: 'dense', name: 'career_hub', cls: 'cr-hub', back: 'back', focusKey: 'go', onAlt: (kit) => kit.close('options'),
+    build(s, kit) {
+      kit.bg(groundOf(st.club.tier)).classList.add('cr-hub-bg');
+      tint(s, me);
+      careerBar(kit, st, { tab: 'home', memory });
 
-      // 다음 경기
-      const go = paintClub(el('button', 'cr-next', body), pre ? getClub(pre.opp) : me);
-      go.type = 'button';
-      el('div', 'cr-next-head', go, over ? t('career.hub.season', { n: st.season.n }) : t('career.hub.next'));
+      // 다음 상대
+      const L = el('div', 'cr-foe', s);
       if (pre) {
         const opp = getClub(pre.opp);
-        const vs = el('div', 'cr-next-vs', go);
-        const side = (c, tag) => { const b = el('div', 'cr-next-side', vs); b.appendChild(crest(c, 'cr-next-crest')); el('div', 'cr-next-name', b, c.nick); el('div', 'cr-next-tag', b, tag); };
-        const rk = (i) => rankText(st, pre.ranks[i]);
-        const home = pre.home ? [me, opp] : [opp, me];
-        side(home[0], rk(pre.home ? 0 : 1));
-        el('div', 'cr-next-x', vs, 'VS');
-        side(home[1], rk(pre.home ? 1 : 0));
-        const line = el('div', 'cr-next-line', go);
-        el('span', null, line, pre.round + 1 === roundCount(st) ? t('career.hub.last') : t('career.hub.round', { n: pre.round + 1 }));
-        el('span', null, line, pre.home ? t('career.pre.home') : t('career.pre.away'));
-        if (pre.rival) el('span', 'cr-hot', line, t('career.pre.rival'));
-        el('div', 'cr-next-go', go, t('career.hub.go'));
+        const last = pre.round + 1 === roundCount(st);
+        const eye = el('div', 'cr-foe-eye', L);
+        el('span', null, eye, `${last ? `${t('career.hub.season', { n: st.season.n })} ${t('career.hub.last')}` : t('career.hub.season.now', { season: st.season.n, round: pre.round + 1 })}, ${t(pre.home ? 'career.look.homeGame' : 'career.look.awayGame')}`);
+        if (pre.rival) el('b', 'cr-hot', eye, t('career.pre.rival'));
+        twoLines(kit, L, opp.city, opp.nick);
+        const r = el('div', 'cr-foe-row', L);
+        r.appendChild(crest(opp, 'cr-foe-crest'));
+        const tx = el('div', null, r);
+        const rec = st.season.round ? wdl(st, pre.opp) : '';
+        el('b', null, tx, rankText(st, pre.ranks[1]) + (rec ? ', ' + rec : ''));
+        el('span', 'k2-sm', tx, pre.crowd ? t('career.pre.crowd', { n: pre.crowd }) : t('career.pre.crowd0'));
       } else {
-        const r = rankOf(st, st.club.id);
-        const vs = el('div', 'cr-next-vs cr-next-over', go);
-        vs.appendChild(crest(me, 'cr-next-crest'));
-        el('div', 'cr-next-rank', vs, t('career.end.rank', { n: r }));
-        el('div', 'cr-next-go', go, t('career.hub.toEnd'));
+        el('div', 'cr-foe-eye', L, t('career.hub.season', { n: st.season.n }));
+        twoLines(kit, L, t('career.look.final'), t('career.post.rank', { n: rankOf(st, st.club.id) }));
+        const r = el('div', 'cr-foe-row', L);
+        r.appendChild(crest(me, 'cr-foe-crest'));
+        el('b', null, el('div', null, r), wdl(st, st.club.id));
       }
-      kit.item(go, { key: 'go', main: true, value: over ? 'end' : 'play', sfx: 'ui_ok' });
+      // 감독님의 말씀이 있으면 그것을, 없으면 이번 시즌에 바라볼 것을
+      const say = el('div', 'cr-aim', L);
+      const tip = st.season.tip;
+      if (tip) {
+        el('p', 'cr-tip-t', say, t('career.note.' + tip));
+        kit.item(el('button', 'k2-item cr-link', say, t('career.tip.go')), { key: 'tip', value: 'options' });
+      } else {
+        const sc = scoutReport(st);
+        el('span', 'k2-sm', say, t('career.goal.head'));
+        el('p', null, say, sc.open ? scoutLine(sc) : goalText(st)[0]);
+      }
+      calendarStrip(L, st);
 
-      // 내 선수
+      // 내 유니폼
       const p = cardOf(st, false);
-      const mid = paintClub(plate(body, 'cr-hub-me'), me);
-      const face = el('div', 'cr-hub-face', mid);
-      face.appendChild(faceOf(ui, p, me));
-      const o = el('div', 'cr-card-ovr', face);
-      el('b', null, o, String(p.ovr));
-      el('span', null, o, p.role);
-      const nm = el('div', 'cr-hub-name', mid);
-      el('b', null, nm, p.name);
-      el('span', 'cr-hub-no', nm, String(p.no));
-      const bars = el('div', 'cr-hub-bars', mid);
-      const x = xpOf(st);
-      const bar = (label, v, max, right, cls) => { const r = el('div', 'cr-bar', bars); el('span', 'cr-bar-l', r, label); meter(r, v, max, cls); el('span', 'cr-bar-r', r, right); };
-      bar(t('career.hub.lv', { n: st.me.lv }), x.v, x.max, x.capped ? t('career.hub.full') : `${num(x.v)} / ${num(x.max)}`, 'cr-meter-xp');
-      bar(t('career.hub.pop'), st.me.pop, CB.pop.max, popText(st.me.pop), 'cr-meter-pop');
-      const sc = scoutReport(st);                              // 위에서 제안이 오려면: 지금 평판 / 필요한 평판
-      if (sc.open) bar(t('career.scout.rep'), sc.ready ? sc.rep : 0, sc.repNeed, sc.ready ? `${Math.floor(sc.rep)} / ${sc.repNeed}` : `- / ${sc.repNeed}`, 'cr-meter-rep');
-      const goal = el('div', 'cr-hub-goal', mid);              // 위가 열려 있으면 제안이 오는 길, 맨 위 리그면 이번 시즌의 목표
-      if (sc.open) goal.textContent = scoutLine(sc);
-      else { el('span', null, goal, t('career.goal.head')); el('b', null, goal, goalText(st)[0]); }
-      const raw = st.season.my.raw;
-      const stat = el('div', 'cr-hub-stat', mid);
-      const big = (n, label) => { const b = el('div', 'cr-mini', stat); el('b', null, b, String(n)); el('span', null, b, label); };
-      big(raw.m, t('career.table.p'));
-      const keys = { FW: [['g', 'g'], ['a', 'a']], MF: [['g', 'g'], ['a', 'a']], DF: [['st', 'steal'], ['a', 'a']], GK: [['sv', 'sv'], ['p', 'p']] }[st.me.role];
-      for (const [k, l] of keys) big(raw[k], t('career.post.' + l));
-      big(raw.m ? (st.season.my.rateSum / st.season.my.m).toFixed(1) : '-', t('career.post.rate'));
+      const M = kit.enter(el('div', 'cr-hub-me', s), 'fade');
+      shirtOf(kit, M, { club: me, name: p.name, no: p.no, w: kit.phone ? 200 : 236 });
+      el('div', 'cr-hub-cap', M, t('career.look.role', { role: t('career.role.' + p.role), n: p.ovr }));
 
       // 순위
-      const right = el('div', 'cr-hub-right', body);
-      const tb = plate(right, 'cr-hub-table', t('career.league.table'));
-      tableBox(tb, st, innerHeight < 500 ? around(st, 5) : standings(st), false);      // 낮은 화면에서는 내 둘레 다섯 줄
+      const R = kit.enter(el('div', 'cr-hub-r k2-plate', s), 'right');
+      leagueTable(kit, R, st, standings(st), false);
+      const ld = el('div', 'cr-hub-rec', R);
+      el('span', 'k2-sm', ld, t('career.look.mine'));
+      el('b', null, ld, recordLine(st));
 
-      tipLine(kit, panel, st, () => 'options');
-      const cal = plate(panel, 'cr-hub-cal');
-      calendarStrip(cal, st);
-      soft(ui, cal, 'alt', t('career.opt.title'), 'cr-hub-opt');
-      navKeys(ui, kit, { alt: () => kit.close('options') });
-      hints(ui, kit, [['alt', t('career.opt.title')], [['prev', 'next'], t('career.hint.tab')]]);
+      kit.act(over ? t('career.hub.toEnd') : t('career.hub.go'), { key: 'go', value: over ? 'end' : 'play' }).el.classList.add('cr-next');
+      const g = kit.subs([...(st.news.length ? [{ label: t('career.look.news'), key: 'news', value: 'news' }] : []), { label: t('career.look.opts'), key: 'opt', value: 'options' }]);
+      g.items[g.items.length - 1].el.classList.add('cr-hub-opt');
     },
   });
 }
-const myClubOf = (st) => getClub(st.club.id);
 
 /** 도전 모드 설정: 난이도 · 길이 · 자동 포인트. set(key, value) 은 바로 저장한다 */
 export function careerOptions(ui, { state: st, set }) {
   return ui.screen({
-    name: 'career_options', cls: 'cr-scr cr-opts cr-soft-in', back: 'back', focusKey: 'done',
-    build(panel, kit) {
-      frame(ui, kit, { title: t('career.opt.title'), sub: t('career.opt.same') });
-      const main = plate(panel, 'cr-opts-main');
-      const row = (key, label, options) => segments(ui, kit, main, { key, label, value: st.opts[key], options, cls: 'cr-seg-row', onChange: (v) => set(key, v) });
+    k2: 'dense', name: 'career_options', cls: 'cr-opts', back: 'back', focusKey: 'difficulty', onAlt: (kit) => kit.close('back', 'back'),
+    build(s, kit) {
+      kit.bg(groundOf(st.club.tier), 'deep');
+      tint(s, getClub(st.club.id));
+      kit.bar(t('career.opt.title'), { note: clubName(getClub(st.club.id)) }).querySelector('.k2-back').classList.add('cr-back');
+      const list = kit.list('cr-opts-list');
+      const row = (key, label, options) => {
+        const it = kit.row(list, { key, label, choice: { options, at: Math.max(0, options.findIndex((o) => o.value === st.opts[key])), as: 'cells', onChange: (v) => set(key, v) } });
+        for (const c of it.el.querySelectorAll('.k2-cell')) c.classList.add('cr-seg-cell');
+      };
       row('difficulty', t('career.opt.diff'), [-1, 0, 1].map((v) => ({ value: v, label: t('career.opt.diff.' + v) })));
       row('lengthMul', t('career.opt.len'), CB.opts.lengths.map((v) => ({ value: v, label: t('career.opt.len.' + v) })));
-      const onOff = [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }];
-      row('autoAp', t('career.opt.autoAp'), onOff);
-      const foot = el('div', 'cr-foot', panel);
-      el('div', 'cr-foot-note', foot, t('career.opt.note'));
-      button(kit, foot, t('common.ok'), { key: 'done', main: true, value: 'back' });
-      navKeys(ui, kit, { alt: () => kit.close('back') });
+      row('autoAp', t('career.opt.autoAp'), [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }]);
+      const n = el('div', 'cr-opts-note', s);
+      el('p', null, n, t('career.opt.same'));
+      el('p', null, n, t('career.opt.note'));
+      kit.act(t('common.ok'), { key: 'done', value: 'back', how: 'back' }).el.classList.add('cr-btn-main');
     },
   });
 }

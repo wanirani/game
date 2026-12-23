@@ -2,19 +2,13 @@
 """props_venue.py - SET "venue": the neighbourhood grounds of the career mode (CAREER_SPEC 11, tiers V0 and V1).
 
     /opt/hk-venv/bin/python herokick/tools/blender/props_venue.py                    # everything
-    /opt/hk-venv/bin/python herokick/tools/blender/props_venue.py venue_bench        # only these ids ('people' = the spectators)
+    /opt/hk-venv/bin/python herokick/tools/blender/props_venue.py venue_bench        # only these ids
     ... --out <dir>                                                                 # somewhere else
 
-Writes herokick/assets/props/venue_*.glb, index.venue.json and venue_people.glb.
+Writes herokick/assets/props/venue_*.glb, index.venue.json. The spectators are pictures now (tools/crowd).
 Read by src/gfx/stage/venue.js (placement: src/data/career/venues.js). Props follow the rules of build_kit.py: game space, +Z front,
 metres, vertex colour 'hk_vc', no textures. Writing (banner, shop boards, score) is drawn by code on planes: 'meta.panel' says where.
 
-venue_people.glb is not a normal prop. One node per figure; vertices carry
-  COLOR_0.rgb  baked grey shade only (folds, under the chin, between the legs)
-  COLOR_0.a    which part it is: (channel + 0.5) / 8, channel = 0 skin 1 hair 2 top 3 bottom 4 shoes 5 hat 6 eyes
-  morph 0      'cheer' both arms up      morph 1 'clap' hands together in front of the chest
-venue.js colours the parts, merges the figures into one mesh per side and moves them in the vertex shader.
-Figures '*_lo' are the light versions, '*_xs' the ones for the back rows of a stand.
 Every file is packed after the export (KHR_mesh_quantization, which the game's loader accepts): 16-bit places, 8-bit normals and colours.
 """
 import json
@@ -44,7 +38,7 @@ RUST = '#9a5a38'
 RUBBER = '#2b2a2c'
 
 
-def pack_glb(path, part_uv=False):
+def pack_glb(path):
     """rewrite a GLB with small numbers: POSITION int16 (node scale), NORMAL int8, COLOR_0 uint8, morphs int16 sparse, indices uint16"""
     js, bin_ = hk.read_glb(path)
     names = {i: n.get('name') for n in js['nodes'] for i in [n.get('mesh')] if i is not None}
@@ -80,11 +74,8 @@ def pack_glb(path, part_uv=False):
             N = hk.read_accessor(js, bin_, p['attributes']['NORMAL'])
             a['NORMAL'] = acc(bufferView=view(b''.join(struct.pack('<bbbb', *[clip(c * 127, 127) for c in v], 0) for v in N), 4, 34962), componentType=5120, normalized=True, count=n, type='VEC3')
             col = hk.read_accessor(js, bin_, p['attributes']['COLOR_0'])
-            if part_uv:
-                col = [list(c[:3]) + [t[0]] for c, t in zip(col, hk.read_accessor(js, bin_, p['attributes']['TEXCOORD_0']))]
-            four = part_uv
-            a['COLOR_0'] = acc(bufferView=view(b''.join(struct.pack('<BBBB', *[clip(max(0, c) * 255, 255) for c in (list(v[:3]) + [v[3] if four else 1.0])]) for v in col), 4, 34962),
-                               componentType=5121, normalized=True, count=n, type='VEC4' if four else 'VEC3')
+            a['COLOR_0'] = acc(bufferView=view(b''.join(struct.pack('<BBBB', *[clip(max(0, c) * 255, 255) for c in (list(v[:3]) + [1.0])]) for v in col), 4, 34962),
+                               componentType=5121, normalized=True, count=n, type='VEC3')
             idx = [v[0] for v in hk.read_accessor(js, bin_, p['indices'])]
             out = {'attributes': a, 'indices': acc(bufferView=view(struct.pack('<%dH' % len(idx), *idx), 0, 34963), componentType=5123, count=len(idx), type='SCALAR'), 'material': p['material']}
             targets = []
@@ -776,380 +767,6 @@ def build_cones():
     return lp, None, {}
 
 
-# ---------------------------------------------------------------------------
-# spectators
-# ---------------------------------------------------------------------------
-SKIN, HAIR, TOP, BOT, SHOE, HAT, EYE = range(7)
-
-
-class Fig:
-    """vertices with a channel and a grey shade; the same calls in every pose give the same topology."""
-
-    def __init__(self):
-        self.v = []; self.ch = []; self.sh = []; self.f = []
-
-    def vert(self, p, ch, sh):
-        self.v.append((p[0], p[1], p[2])); self.ch.append(ch); self.sh.append(sh)
-        return len(self.v) - 1
-
-    def rings(self, rings, ch, sh, cap0=False, cap1=False):
-        """rings: list of point lists; sh: one shade per ring"""
-        n = len(rings[0])
-        idx = [[self.vert(p, ch, sh[k] if isinstance(sh, (list, tuple)) else sh) for p in r] for k, r in enumerate(rings)]
-        for b in range(len(rings) - 1):
-            for i in range(n):
-                j = (i + 1) % n
-                self.f.append((idx[b][i], idx[b][j], idx[b + 1][j], idx[b + 1][i]))
-        if cap0:
-            self.f.append(tuple(reversed(idx[0])))
-        if cap1:
-            self.f.append(tuple(idx[-1]))
-        return idx
-
-
-def oval(c, u, v, ru, rv, n, ph=0.0):
-    c, u, v = Vector(c), Vector(u), Vector(v)
-    return [c + u * (math.cos(ph + 2 * math.pi * i / n) * ru) + v * (math.sin(ph + 2 * math.pi * i / n) * rv) for i in range(n)]
-
-
-def limb(fig, pts, rad, n, ch, sh, ref=(0, 0, 1), cap0=False, cap1=False, flat=1.0):
-    """tube along pts; the frame is carried along so nothing twists between poses"""
-    P = [Vector(p) for p in pts]
-    rings = []
-    ref = Vector(ref)
-    for i, p in enumerate(P):
-        d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)])
-        d = d.normalized() if d.length > 1e-6 else Vector((0, -1, 0))
-        r = ref if abs(d.dot(ref)) < 0.94 else Vector((1, 0, 0))
-        u = (r - d * r.dot(d)).normalized()
-        w = d.cross(u).normalized()
-        ref = u
-        rings.append(oval(p, u, w, rad[i], rad[i] * flat, n, math.pi / n))
-    # rings run down the limb: reverse the ring order so faces look outward
-    fig.rings(list(reversed(rings)), ch, list(reversed(sh)) if isinstance(sh, (list, tuple)) else sh, cap0=cap1, cap1=cap0)
-
-
-ARMS = {
-    # (elbow, wrist) for the +X arm, relative to the shoulder height 1.38
-    'down': ((0.222, 1.11, -0.015), (0.228, 0.885, 0.045)),
-    'fold': ((0.255, 1.12, 0.045), (0.015, 1.165, 0.175)),
-    'hips': ((0.36, 1.135, -0.05), (0.185, 0.985, 0.075)),
-    'front': ((0.235, 1.115, 0.02), (0.045, 0.955, 0.175)),
-    'back': ((0.25, 1.12, -0.09), (0.055, 0.985, -0.165)),
-    'pocket': ((0.255, 1.11, -0.035), (0.200, 0.915, 0.085)),
-    'knees': ((0.245, 1.13, 0.10), (0.125, 0.985, 0.33)),
-    'hug': ((0.24, 1.10, 0.17), (0.05, 1.03, 0.36)),
-    'cheer': ((0.315, 1.55, 0.035), (0.255, 1.80, 0.075)),
-    'clap': ((0.225, 1.13, 0.11), (0.030, 1.235, 0.265)),
-}
-
-
-def person(spec, pose, lo=0):
-    """spec: dict(stance, arms, hair, kid, skirt, coat, hat). Returns a Fig; the feet are at y 0, or the seat for 'chair'. lo: 0 full, 1 light, 2 back rows"""
-    f = Fig()
-    kid = spec.get('kid', False)
-    st = spec['stance']
-    nT, nL, nA, nH = ((10, 7, 6, 10), (6, 5, 4, 6), (5, 3, 3, 5))[lo]
-    xs = lo == 2
-    drop = {'stand': 0.0, 'chair': 0.40, 'floor': 0.76, 'hug': 0.76}[st]        # how far the hips come down
-    lean = {'stand': 0.0, 'chair': 0.05, 'floor': 0.05, 'hug': 0.09}[st]        # shoulders ahead of the hips
-    Y = lambda y: y - drop                                                     # noqa: E731
-    Z = lambda y: lean * max(0.0, (y - 0.90) / 0.5)                            # noqa: E731
-
-    # legs
-    hipx = 0.088
-    for s in (-1, 1):
-        if st == 'stand':
-            a = (s * hipx, 0.90, 0.0); k = (s * (hipx + 0.012), 0.485, 0.015); an = (s * (hipx + 0.018), 0.085, -0.02)
-            if spec.get('step') and s > 0:
-                k = (s * (hipx + 0.03), 0.485, 0.05); an = (s * (hipx + 0.055), 0.085, 0.05)
-        elif st == 'chair':
-            a = (s * hipx, 0.53, -0.02); k = (s * (hipx + 0.03), 0.505, 0.40); an = (s * (hipx + 0.02), 0.085, 0.42)
-        elif st == 'floor':
-            a = (s * hipx, 0.145, 0.0); k = (s * 0.315, 0.155, 0.265); an = (s * -0.02, 0.075, 0.33 + 0.05 * s)
-        else:
-            a = (s * hipx, 0.145, 0.0); k = (s * (hipx + 0.02), 0.455, 0.265); an = (s * (hipx + 0.01), 0.075, 0.385)
-        a, k, an = Vector(a), Vector(k), Vector(an)
-        ch = SKIN if spec.get('shorts') else BOT
-        if not spec.get('skirt'):
-            pts = [a, a.lerp(k, 0.5), k, k.lerp(an, 0.55), an]
-            rad = [0.088, 0.083, 0.066, 0.060, 0.057]
-            sh = [0.72, 0.92, 1.0, 1.0, 0.90]
-            if lo:
-                pts, rad, sh = [a, k, an], [0.090, 0.068, 0.057], [0.75, 1.0, 0.9]
-            if ch == SKIN:
-                limb(f, [a, a.lerp(k, 0.62)], [0.092, 0.090], nL, BOT, [0.75, 0.95], cap1=True)
-                limb(f, [a.lerp(k, 0.55), k, an], [0.055, 0.047, 0.036], nL, SKIN, [0.8, 1.0, 1.0])
-            else:
-                limb(f, pts, rad, nL, ch, sh)
-        else:
-            limb(f, [k.lerp(an, 0.1), an], [0.046, 0.036], nL if not lo else 4, SKIN, [0.7, 0.95])
-        if xs:                                   # back rows: the shoe is a flat wedge
-            c = Vector((an.x, 0.0, an.z))
-            f.rings([[c + Vector((0.05, 0, -0.06)), c + Vector((0, 0.09, -0.05)), c + Vector((-0.05, 0, -0.06))], [c + Vector((0.045, 0, 0.17)), c + Vector((0, 0.06, 0.14)), c + Vector((-0.045, 0, 0.17))]], SHOE, [0.9, 1.0], cap1=True)
-            continue
-        # shoe: heel to toe, three sections
-        yaw = 0.16 * s if st != 'floor' else 0.9 * s
-        fx, fz = math.sin(yaw), math.cos(yaw)
-        side = Vector((fz, 0, -fx)); fwd = Vector((fx, 0, fz))
-        rr = []
-        for (t, hw, hh) in ((-0.075, 0.030, 0.075), (0.02, 0.044, 0.085), (0.125, 0.047, 0.055), (0.185, 0.028, 0.034)):
-            c = Vector((an.x, 0, an.z)) + fwd * t + Vector((0, an.y - 0.085, 0))
-            if lo:
-                rr.append([c + side * hw + Vector((0, 0.004, 0)), c + side * hw * 0.8 + Vector((0, hh, 0)), c - side * hw * 0.8 + Vector((0, hh, 0)), c - side * hw + Vector((0, 0.004, 0))])
-            else:
-                rr.append([c + side * hw + Vector((0, 0.004, 0)), c + side * hw * 1.02 + Vector((0, hh * 0.55, 0)), c + side * hw * 0.55 + Vector((0, hh, 0)),
-                           c - side * hw * 0.55 + Vector((0, hh, 0)), c - side * hw * 1.02 + Vector((0, hh * 0.55, 0)), c - side * hw + Vector((0, 0.004, 0))])
-        if lo:
-            rr = [rr[0], rr[2]]
-        f.rings(rr, SHOE, [0.85, 1.0, 1.0, 0.95][:len(rr)] if not lo else [0.9, 1.0], cap0=True, cap1=True)
-
-    # skirt: long, from the waist to the calf
-    if spec.get('skirt'):
-        if st == 'stand':
-            secs = [(0.93, 0.140, 0.095, 0), (0.80, 0.176, 0.128, 0), (0.58, 0.188, 0.150, 0.01), (0.36, 0.205, 0.165, 0.01)]
-            rr = [oval((0, y, z), (0, 0, 1), (1, 0, 0), rz, rx, nT) for (y, rx, rz, z) in reversed(secs)]
-            f.rings(rr, BOT, [0.95, 1.0, 1.0, 0.86], cap0=True)
-        else:
-            secs = [((0, 0.60, 0.00), 0.15, 0.125), ((0, 0.545, 0.17), 0.185, 0.095), ((0, 0.50, 0.42), 0.19, 0.085), ((0, 0.30, 0.47), 0.185, 0.055)]
-            rr = []
-            for (c, rx, rz), d in zip(secs, ((0, 1, 0.3), (0, 0.25, -1), (0, 0.5, -0.8), (0, 1, 0))):
-                d = Vector(d).normalized(); u = Vector((0, d.z, -d.y)).normalized()
-                rr.append(oval(c, -u, (1, 0, 0), rz, rx, nT))
-            f.rings(list(reversed(rr)), BOT, [0.9, 1.0, 1.0, 0.86], cap0=True)
-
-    # body: hem of the top, waist, chest, shoulders, neck
-    coat = spec.get('coat', 0.0)
-    w = spec.get('width', 1.0)
-    secs = [(0.835 - coat * 0.17, 0.190 + coat * 0.012, 0.132 + coat * 0.022, 0.80), (0.96, 0.170, 0.120, 0.90), (1.10, 0.160, 0.112, 0.97), (1.26, 0.180, 0.122, 1.0), (1.355, 0.190, 0.108, 1.03), (1.418, 0.140, 0.084, 1.05), (1.462, 0.064, 0.060, 0.95)]
-    if st != 'stand' and coat:
-        secs[0] = (0.835, 0.190, 0.140, 0.80)
-    if lo:
-        secs = [secs[0], secs[4], secs[6]] if xs else [secs[0], secs[2], secs[4], secs[6]]
-    rr = [oval((0, Y(y), Z(y)), (0, 0, 1), (1, 0, 0), rz * (max(w, 1.0) if y < 0.9 else w), rx * (max(w, 1.0) + (1 - w if y < 0.75 and w < 1 else 0) if y < 0.98 else w), nT) for (y, rx, rz, _) in secs]
-    f.rings(rr, TOP, [s4[3] for s4 in secs], cap0=True)
-    # neck
-    k = 1.0
-    hy, hz = Y(1.462), Z(1.462)
-    if not xs:
-        f.rings([oval((0, hy - 0.02, hz + 0.004), (0, 0, 1), (1, 0, 0), 0.048, 0.050, 5 if lo else 7), oval((0, hy + 0.075, hz + 0.014), (0, 0, 1), (1, 0, 0), 0.046, 0.046, 5 if lo else 7)], SKIN, [0.80, 0.70])
-
-    # head, chin at 1.485; kids get a bigger head for their size
-    hs = 1.26 if kid else 1.07
-    def H(y, x=0.0, z=0.0):  # noqa: E306
-        return (x * hs, hy + 0.023 + (y - 1.485) * hs, hz + 0.016 + z * hs)
-    face = [(1.487, 0.030, 0.034, 0.030), (1.510, 0.054, 0.058, 0.020), (1.545, 0.069, 0.076, 0.010), (1.590, 0.076, 0.087, 0.004), (1.635, 0.077, 0.090, 0.0), (1.685, 0.066, 0.078, -0.004), (1.722, 0.034, 0.042, -0.006)]
-    if lo:
-        face = [face[0], face[2], face[4]] if xs else [face[0], face[2], face[4], face[6]]
-    rr = [oval(H(y, 0, z), (0, 0, 1), (1, 0, 0), rz * hs, rx * hs, nH) for (y, rx, rz, z) in face]
-    f.rings(rr, SKIN, [0.82, 0.92, 1.0, 1.03, 1.03, 1.0, 1.0][:len(rr)], cap0=not xs, cap1=not xs)
-    if not lo:
-        # nose, ears, eyes with brows: small and the same for everybody
-        nz = H(1.560, 0, 0.085)
-        a = f.vert(H(1.592, 0, 0.0885), SKIN, 1.0); b = f.vert(H(1.553, 0.0125, 0.0865), SKIN, 0.95); c = f.vert(H(1.557, 0, 0.106), SKIN, 1.08); d = f.vert(H(1.553, -0.0125, 0.0865), SKIN, 0.95); e = f.vert(H(1.546, 0, 0.0865), SKIN, 0.78)
-        f.f += [(a, c, b), (a, d, c), (b, c, e), (c, d, e)]
-        for s in (-1, 1):
-            q = [H(1.590, s * 0.0225, 0.0885), H(1.590, s * 0.0415, 0.0795), H(1.6035, s * 0.0400, 0.0805), H(1.6045, s * 0.0240, 0.0890)]
-            idx = [f.vert(p, EYE, 1.0) for p in q]
-            f.f.append(tuple(idx) if s > 0 else tuple(reversed(idx)))
-            q = [H(1.617, s * 0.0185, 0.0905), H(1.616, s * 0.0460, 0.0785), H(1.622, s * 0.0450, 0.0790), H(1.6245, s * 0.0195, 0.0912)]
-            idx = [f.vert(p, HAIR, 0.9) for p in q]
-            f.f.append(tuple(idx) if s > 0 else tuple(reversed(idx)))
-            q = [H(1.600, s * 0.0755, 0.010), H(1.560, s * 0.0740, 0.004), H(1.580, s * 0.0900, -0.012), H(1.605, s * 0.0890, -0.012)]
-            idx = [f.vert(p, SKIN, 0.9) for p in q]
-            f.f.append((idx[0], idx[1], idx[2], idx[3]) if s < 0 else (idx[3], idx[2], idx[1], idx[0]))
-        q = [H(1.5285, -0.020, 0.0800), H(1.5265, 0.0, 0.0845), H(1.5285, 0.020, 0.0800), H(1.5325, 0.0, 0.0852)]
-        f.f.append(tuple(f.vert(p, SKIN, 0.62) for p in q))
-
-    # hair: a shell from the hairline to the crown
-    style = spec['hair']
-    m = nH if lo else 12
-    def line(t):  # noqa: E306  t = angle from the front (0) to the back (pi): where the hair ends
-        b = t / math.pi
-        if style == 'bob':
-            return 1.640 if b < 0.20 else 1.500 if b > 0.34 else 1.640 - 0.140 * (b - 0.20) / 0.14
-        if style in ('long', 'pony', 'bun'):
-            low = 1.42 if style == 'long' else 1.545
-            return 1.648 if b < 0.22 else low if b > 0.42 else 1.648 - (1.648 - low) * (b - 0.22) / 0.20
-        return 1.655 if b < 0.24 else 1.535 if b > 0.60 else 1.615 if b < 0.40 else 1.615 - 0.08 * (b - 0.40) / 0.20
-    puff = {'short': 0.010, 'bob': 0.016, 'long': 0.014, 'pony': 0.008, 'bun': 0.008, 'crop': 0.005, 'curl': 0.024}[style]
-    rows = 3 if lo else 4
-    def head_r(y):  # noqa: E306  half axes of the skull at y (an ellipsoid round 1.622)
-        g = math.sqrt(max(0.0, 1 - (max(0.0, y - 1.622) / 0.112) ** 2))
-        return 0.079 * g, 0.092 * g
-    grid = []
-    for r in range(rows):
-        ring = []
-        for i in range(m):
-            a = 2 * math.pi * i / m
-            t = abs(math.atan2(math.sin(a), math.cos(a)))
-            y0 = line(t)
-            u = r / (rows - 1)
-            top = 1.718
-            y = y0 + (top - y0) * math.sin(u * math.pi / 2) ** (1.0 if y0 > 1.6 else 1.25)
-            rx, rz = head_r(y)
-            pf = puff
-            if y < 1.60 and style in ('bob', 'long'):
-                pf += 0.006
-            cx = (math.sin(a) * (rx + pf), math.cos(a) * (rz + pf) - 0.004)
-            y += puff * 0.55 * u
-            ring.append(H(y, cx[0], cx[1]))
-        grid.append(ring)
-    hat = spec.get('hat')
-    if hat:                                     # only the hair below the hat
-        f.rings(grid[:rows - 1], HAIR, [0.80, 0.92, 1.0][:rows - 1])
-    else:
-        f.rings(grid, HAIR, [0.78, 0.92, 1.05, 1.12][:rows], cap1=True)
-    if style == 'pony' and not lo:
-        limb(f, [H(1.655, 0, -0.095), H(1.640, 0, -0.140), H(1.560, 0, -0.155), H(1.475, 0, -0.140)], [0.022 * hs, 0.030 * hs, 0.026 * hs, 0.008 * hs], 6, HAIR, [0.8, 1.0, 1.0, 0.9], ref=(1, 0, 0), cap1=True)
-    if style == 'bun' and not lo:
-        c = H(1.665, 0, -0.108)
-        f.rings([oval((c[0], c[1] + dy * hs, c[2]), (0, 0, 1), (1, 0, 0), r * hs, r * hs, 6) for dy, r in ((-0.030, 0.012), (-0.012, 0.034), (0.014, 0.034), (0.032, 0.012))], HAIR, [0.8, 0.95, 1.05, 1.1], cap0=True, cap1=True)
-    if hat:
-        rings_h = [(1.640, 0.089, 0.103), (1.690, 0.086, 0.099), (1.732, 0.064, 0.074), (1.750, 0.030, 0.034)] if not lo else [(1.640, 0.090, 0.104), (1.705, 0.080, 0.092), (1.748, 0.036, 0.042)]
-        f.rings([oval(H(y, 0, -0.004), (0, 0, 1), (1, 0, 0), rz * hs, rx * hs, nH) for (y, rx, rz) in rings_h], HAT, [0.86, 1.0, 1.06, 1.1][:len(rings_h)], cap1=True)
-        if hat == 'cap':
-            q0 = [H(1.645, x, z) for (x, z) in ((-0.066, 0.070), (-0.034, 0.096), (0.034, 0.096), (0.066, 0.070))]
-            q1 = [H(1.634, x, z) for (x, z) in ((-0.060, 0.120), (-0.030, 0.160), (0.030, 0.160), (0.060, 0.120))]
-            i0 = [f.vert(p, HAT, 0.92) for p in q0]; i1 = [f.vert(p, HAT, 1.0) for p in q1]
-            j0 = [f.vert((p[0], p[1] - 0.006, p[2]), HAT, 0.5) for p in q0]; j1 = [f.vert((p[0], p[1] - 0.006, p[2]), HAT, 0.5) for p in q1]
-            for i in range(3):
-                f.f.append((i0[i], i1[i], i1[i + 1], i0[i + 1]))
-                f.f.append((j0[i + 1], j1[i + 1], j1[i], j0[i]))
-        else:                                   # sun hat: a brim all round
-            nb = 8 if lo else 12
-            f.rings([oval(H(1.648, 0, -0.004), (0, 0, 1), (1, 0, 0), 0.100 * hs, 0.086 * hs, nb), oval(H(1.628, 0, 0.0), (0, 0, 1), (1, 0, 0), 0.172 * hs, 0.160 * hs, nb)][::-1], HAT, [1.0, 0.86])
-            f.rings([oval(H(1.644, 0, -0.004), (0, 0, 1), (1, 0, 0), 0.098 * hs, 0.084 * hs, nb), oval(H(1.623, 0, 0.0), (0, 0, 1), (1, 0, 0), 0.170 * hs, 0.158 * hs, nb)], HAT, [0.5, 0.55])
-
-    # arms
-    arms = pose if pose in ('cheer', 'clap') else spec['arms']
-    for s in (-1, 1):
-        el, wr = ARMS[arms]
-        el, wr = Vector(el), Vector(wr)
-        if arms == 'fold':
-            wr.y += 0.030 * s; wr.z += 0.022 * s; wr.x -= 0.075
-        if arms in ('front', 'back', 'hug') and s > 0:
-            wr.y += 0.02; wr.x -= 0.012
-        if arms == 'cheer' and spec.get('one') and s < 0:
-            el, wr = Vector((0.27, 1.16, 0.09)), Vector((0.17, 1.33, 0.24))
-        if arms == 'pocket':
-            wr.z -= 0.01
-        J = lambda p: Vector((s * p.x, Y(p.y), p.z + Z(p.y)))  # noqa: E731
-        sh0 = J(Vector((0.140 * w, 1.372, 0.0))); sh1 = J(Vector((0.190 * w, 1.322, 0.0)))
-        E, W = J(el), J(wr)
-        sl = spec.get('sleeve', 1.0)
-        if sl >= 1.0:
-            pts = [sh0, sh1, sh1.lerp(E, 0.55), E, E.lerp(W, 0.5), W]
-            rad = [0.046, 0.058, 0.052, 0.046, 0.042, 0.037]
-            sh = [0.95, 1.02, 0.98, 0.96, 1.0, 0.92]
-            if lo:
-                pts, rad, sh = [sh0, E, W], [0.060, 0.048, 0.038], [1.0, 0.95, 0.95]
-            limb(f, pts, rad, nA, TOP, sh, cap0=True)
-        else:                                    # short sleeve and bare arm
-            M = sh1.lerp(E, 0.68)
-            limb(f, [sh0, sh1, M] if not lo else [sh0, M], [0.047, 0.060, 0.057] if not lo else [0.061, 0.057], nA, TOP, [0.95, 1.02, 0.90] if not lo else [1.0, 0.92], cap0=True, cap1=True)
-            limb(f, [sh1.lerp(E, 0.6), E, W], [0.041, 0.038, 0.027], nA, SKIN, [0.78, 1.0, 1.0])
-        # hand: a mitten with a thumb side, 3 sections
-        d = (W - E).normalized()
-        if arms == 'clap':
-            d = Vector((-s * 0.10, 0.55, 0.75)).normalized()
-        if arms == 'fold':
-            d = Vector((-s * 1.0, 0.05, 0.05)).normalized()
-        tip = W + d * 0.140
-        ref = Vector((s * 1.0, 0, 0)) if abs(d.x) < 0.8 else Vector((0, 0, 1))
-        u = (ref - d * ref.dot(d)).normalized(); v = d.cross(u).normalized()
-        n = 4 if lo else 6
-        rr = [oval(W - d * 0.01, u, v, 0.022, 0.026, n), oval(W.lerp(tip, 0.42), u, v, 0.022, 0.040, n), oval(W.lerp(tip, 0.80), u, v, 0.019, 0.035, n), oval(tip, u, v, 0.010, 0.019, n)]
-        if xs:                                   # a three-sided spike is a hand at 30 m
-            f.rings([oval(W, u, v, 0.030, 0.036, 3), oval(tip, u, v, 0.012, 0.022, 3)], SKIN, [0.95, 1.0], cap1=True)
-            continue
-        if lo:
-            rr = [rr[0], rr[2]]
-        f.rings(rr, SKIN, [0.92, 1.0, 1.02, 1.0][:len(rr)], cap1=True)
-    if kid:
-        g = 0.74
-        f.v = [(x * g * 0.96, y * g, z * g) for (x, y, z) in f.v]
-    return f
-
-
-PEOPLE = [
-    # id, spec
-    ('man_fold', dict(stance='stand', arms='fold', hair='short', step=True)),
-    ('woman_front', dict(stance='stand', arms='front', hair='bob', width=0.92, coat=0.8)),
-    ('man_hips', dict(stance='stand', arms='hips', hair='crop', hat='cap', width=1.08)),
-    ('girl_pony', dict(stance='stand', arms='pocket', hair='pony', width=0.92, step=True, one=True)),
-    ('elder_back', dict(stance='stand', arms='back', hair='short', hat='sun', width=1.03, coat=0.5)),
-    ('woman_skirt', dict(stance='stand', arms='down', hair='long', width=0.92, skirt=True, one=True)),
-    ('man_tee', dict(stance='stand', arms='pocket', hair='curl', sleeve=0.5, step=True)),
-    ('kid_stand', dict(stance='stand', arms='down', hair='short', kid=True, shorts=True, sleeve=0.5)),
-    ('kid_girl', dict(stance='stand', arms='front', hair='bob', kid=True, width=0.95)),
-    ('sit_man', dict(stance='chair', arms='knees', hair='short', width=1.03)),
-    ('sit_granny', dict(stance='chair', arms='front', hair='bun', skirt=True, width=1.0, coat=0.4)),
-    ('sit_cap', dict(stance='chair', arms='fold', hair='crop', hat='cap')),
-    ('floor_man', dict(stance='floor', arms='knees', hair='short', sleeve=0.5)),
-    ('floor_kid', dict(stance='hug', arms='hug', hair='short', kid=True)),
-]
-PEOPLE_XS = ['man_fold', 'woman_front', 'man_tee', 'sit_man', 'sit_granny', 'sit_cap']
-PEOPLE_LO = ['man_fold', 'woman_front', 'man_hips', 'girl_pony', 'elder_back', 'man_tee', 'kid_stand', 'sit_man', 'sit_granny', 'sit_cap']
-
-
-def fig_object(name, spec, lo):
-    base, cheer, clap = person(spec, 'base', lo), person(spec, 'cheer', lo), person(spec, 'clap', lo)
-    assert len(base.v) == len(cheer.v) == len(clap.v), name
-    me = bpy.data.meshes.new(name)
-    B = lambda p: (p[0], -p[2], p[1])  # noqa: E731
-    me.from_pydata([B(p) for p in base.v], [], base.f)
-    me.update()
-    col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
-    for i, s in enumerate(base.sh):
-        g = min(1.0, hk.srgb_to_linear(min(1.0, 0.86 * s)))
-        col.data[i].color = (g, g, g, 1.0)
-    me.color_attributes.active_color = col
-    me.color_attributes.render_color_index = 0
-    uv = me.uv_layers.new(name='part')         # the exporter drops the alpha of a vertex colour: pack_glb moves u into it
-    for lp in me.loops:
-        uv.data[lp.index].uv = ((base.ch[lp.vertex_index] + 0.5) / 8.0, 0.5)
-    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
-    me.materials.append(hk.get_material('hk_vc'))
-    ob = bpy.data.objects.new(name, me)
-    bpy.context.scene.collection.objects.link(ob)
-    ob.shape_key_add(name='Basis')
-    for nm, fig in (('cheer', cheer), ('clap', clap)):
-        key = ob.shape_key_add(name=nm)
-        for i, p in enumerate(fig.v):
-            key.data[i].co = B(p)
-        key.value = 0.0
-    return ob, sum(len(p) - 2 for p in base.f)
-
-
-def build_people(out):
-    hk.reset_scene()
-    obs, info = [], {}
-    for (name, spec) in PEOPLE:
-        ob, n = fig_object(name, spec, 0)
-        obs.append(ob); info[name] = {'tris': n, 'stance': spec['stance'], 'kid': bool(spec.get('kid'))}
-        for k, (tail, names) in enumerate((('_lo', PEOPLE_LO), ('_xs', PEOPLE_XS))):
-            if name in names:
-                ob, n = fig_object(name + tail, spec, k + 1)
-                obs.append(ob); info[name + tail] = {'tris': n, 'stance': spec['stance'], 'kid': bool(spec.get('kid'))}
-    path = os.path.join(out, 'venue_people.glb')
-    for o in bpy.context.scene.objects:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = obs[0]
-    bpy.ops.export_scene.gltf(
-        filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=False,
-        export_vertex_color='MATERIAL', export_normals=True, export_texcoords=True, export_tangents=False, export_materials='EXPORT',
-        export_animations=False, export_skins=False, export_morph=True, export_morph_normal=False, export_morph_tangent=False,
-        export_try_sparse_sk=False, export_cameras=False, export_lights=False, export_extras=False)
-    raw = os.path.getsize(path)
-    pack_glb(path, part_uv=True)
-    print('BUILT venue_people  %d figures  %d bytes (from %d)' % (len(obs), os.path.getsize(path), raw))
-    print('   ', ' '.join('%s:%d' % (k, v['tris']) for k, v in info.items()))
-    return {'id': 'venue_people', 'file': 'assets/props/venue_people.glb', 'tris': sum(v['tris'] for v in info.values()), 'size': [0, 0, 0],
-            'theme': 'venue', 'desc': 'spectators: one node per figure, morphs cheer / clap, COLOR_0.a = part', 'anchor': 'ground-centre',
-            'emissive': False, 'meta': {'figures': info, 'channels': ['skin', 'hair', 'top', 'bottom', 'shoes', 'hat', 'eyes'], 'chairSeatY': 0.45}}
-
-
 PROPS = [
     ('venue_bags', build_bags, 640, 'team heap: two sports bags, school bag, bottles, ball'),
     ('venue_bag', build_bag, 300, 'school bag and a sports bag'),
@@ -1209,10 +826,6 @@ def main(argv):
                 props.append(old[pid])
             continue
         props.append(build_one(pid, fn, budget, desc, out))
-    if not want or 'people' in want:
-        props.append(build_people(out))
-    elif 'venue_people' in old:
-        props.append(old['venue_people'])
     with open(index, 'w') as fh:
         json.dump({'set': 'venue', 'props': props}, fh, indent=1, ensure_ascii=False)
         fh.write('\n')

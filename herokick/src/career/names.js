@@ -130,7 +130,7 @@ export function avoidForms(ko, romans = []) {
 // ── 검사 (3.2) ────────────────────────────────────────────────────────────────
 
 let ksSet = null;
-/** UI 글꼴(Do Hyeon · Black Han Sans)이 모두 가진 한글 2,350자. 해독기가 없으면 null (그때는 모든 한글을 받는다) */
+/** UI 글꼴이 가진 한글 2,350자 (드문 음절은 ui/rarefont.js 가 따로 받는다). 해독기가 없으면 null (그때는 모든 한글을 받는다) */
 function fontHangul() {
   if (ksSet) return ksSet;
   try {

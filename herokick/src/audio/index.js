@@ -95,8 +95,9 @@ export class AudioSys {
     const bus = ctx.bus;
     if (bus) {
       this._offs.push(bus.on('ui:sfx', (ev) => {
-        const go = () => this.play(ev.name, { ui: true });
-        if (ev && ev.name) { if (RECIPES[ev.name]) go(); else import('./sfx_career.js').then(go, () => {}); }
+        const go = () => this.play(ev.name, { ui: true, pitch: ev.pitch, beat: ev.beat });
+        const more = import('./sfx_career.js');                       // 칼날 소리까지: 첫 단추 소리 때 받아 둔다
+        if (ev && ev.name) { if (RECIPES[ev.name]) { go(); more.catch(() => {}); } else more.then(go, () => {}); }
       }));
       this._offs.push(bus.on('settings', (ev) => { if (ev && ev.settings) this.setVolumes(readVolumes(ev.settings)); }));
       this._offs.push(bus.on('audio:unlocked', () => this._applyWants()));

@@ -54,7 +54,7 @@ ctx.input = createInput(ctx);
 if (ctx.input.attach) ctx.input.attach();
 bus.on('menu:nav', (ev) => { if (ev && ev.dir === 'ok') cr.oks += 1; });
 bus.on('ui:sfx', (ev) => { cr.sfx.push(ev.name); if (cr.sfx.length > 400) cr.sfx.shift(); });
-if (document.fonts) document.fonts.load('20px "Do Hyeon"').catch(() => {});
+if (document.fonts) document.fonts.load('20px "HK UI"').catch(() => {});
 
 // prev · next · alt: core/input.js 가 아직 내지 않는다 (HOOKUP.md I절). 들어오면 이 다리는 저절로 빠진다
 if (!inputMod.NAV_DIRS) {
@@ -95,15 +95,15 @@ const { runCareer, afterCareer } = await import('../../src/ui/screens/career.js'
 const { loadSheets } = await import('../../src/core/sheets.js');
 const { preview } = await import('../../src/career/match.js');
 await loadSheets('menu');
-ui.kx = await import('../../src/ui/screens/bodies.js');
 
 // ── 대역: 타이틀 · 메뉴 · 경기 ──
 
-const title = () => ui.screen({ name: 'title', cls: '', title: '시험대', rows: [{ kind: 'button', key: 'go', label: t('common.ok'), value: 'menu', main: true }] });
-const menu = () => ui.screen({
-  name: 'menu', cls: '', title: '시험대 메뉴', back: null,
-  rows: [{ kind: 'button', key: 'career', label: '도전 모드', value: 'career', main: true }],
+const plain = (name, title, back, rows) => ui.screen({
+  k2: 'dense', name, back,
+  build(s, kit) { kit.bg('night', 'flat'); kit.bar(title); const list = kit.list('', { go: true }); list.el.style.cssText = 'position:absolute;left:40px;top:130px;width:360px'; for (const r of rows) kit.row(list, r); },
 });
+const title = () => plain('title', '시험대', undefined, [{ key: 'go', label: t('common.ok'), value: 'menu' }]);
+const menu = () => plain('menu', '시험대 메뉴', undefined, [{ key: 'career', label: '도전 모드', value: 'career' }]);
 
 /** 경기 대역: 점수가 오르는 판 한 장. Esc(뒤로) = 기권 → null */
 function match(intent) {
@@ -117,14 +117,19 @@ function match(intent) {
   cr.matches += 1;
   if (params.get('fast') === '1' && !cr.slow) return Promise.resolve(sum);
   return ui.screen({
-    name: 'match', cls: '', title: `${intent.config.home.short} : ${intent.config.away.short}`, back: false,
-    build(panel, kit) {
-      const n = kit.el('div', 'ui-sub', panel, '0 : 0');
+    k2: 'dense', name: 'match', onBack: () => null,
+    build(s, kit) {
+      kit.bg('night', 'flat');
+      kit.bar(`${intent.config.home.short} : ${intent.config.away.short}`);
+      const n = s.appendChild(document.createElement('div'));
+      n.className = 'k2-cut k2-num';
+      n.style.cssText = 'position:absolute;left:0;right:0;top:44%;text-align:center;font-size:calc(80 * var(--u))';
+      n.textContent = '0 : 0';
       const goals = (sum.goals || []).map((g) => g.team);
       const list = goals.length ? goals : [];
-      const s = [0, 0];
+      const score = [0, 0];
       const step = 1100 / (list.length + 1);
-      list.forEach((side, i) => setTimeout(() => { if (kit.alive()) { s[side] += 1; n.textContent = `${s[0]} : ${s[1]}`; } }, step * (i + 1)));
+      list.forEach((side, i) => setTimeout(() => { if (kit.alive()) { score[side] += 1; n.textContent = `${score[0]} : ${score[1]}`; } }, step * (i + 1)));
       setTimeout(() => kit.close(sum), 1400);
     },
   }).then((v) => v || null);

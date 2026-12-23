@@ -2,7 +2,6 @@
 // 규칙은 src/career/** 에 있다. 여기는 그 값을 화면의 말로 옮길 뿐이고 문서를 바꾸지 않는다.
 
 import { t } from './text.js';
-import { num } from './kitx.js';
 import { getClub } from '../data/career/leagues.js';
 import { CB } from '../data/career/career_balance.js';
 import { ATTRS, ovrOf } from '../career/attrs.js';
@@ -10,18 +9,12 @@ import { need, levelCap } from '../career/growth.js';
 import { myLeague, standings, roundCount } from '../career/season.js';
 import { scoutReport } from '../career/transfer.js';
 
+/** 1234 → '1,234' */
+export const num = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+export const clubName = (c) => (c ? `${c.city} ${c.nick}` : '');
 export const roundCountOf = (tier) => (CB.tiers[tier] || CB.tiers[0]).n;
 export const myClub = (st) => getClub(st.club.id);
 export const attrName = (id) => t('career.attr.' + id);
-
-/** 위 띠에 넣을 것: 구단 · 리그 · 시즌 · 칩 */
-export function headOf(st, tab) {
-  const chips = [['lv', t('career.hub.lv', { n: st.me.lv })]];
-  if (st.me.ap > 0) chips.push(['ap', t('career.hub.ap', { n: st.me.ap })]);
-  chips.push(['coin', num(st.wallet.coin)]);
-  const c = myClub(st);
-  return { title: `${c.city} ${c.nick}`, sub: `${myLeague(st).ko}, ${t('career.hub.season', { n: st.season.n })}`, club: c, tab, chips, badge: { player: st.me.ap } };
-}
 
 /** 내 선수 카드에 넣을 값 */
 export function cardOf(st, full = true) {

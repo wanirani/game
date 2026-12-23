@@ -1,0 +1,279 @@
+/* css/match_menus.css — 팀 고르기 · 경기장 · 경기 설정 · VS · 로딩 · 일시정지 · 하프타임 · 결과의 자리. 주인: ui. 부품의 모양은 css/k2.css 가 가진다 — 여기에는 화면마다의 자리와 크기만. 머리말 k2-<화면>-, 쓰는 쪽은 src/ui/screens/{teamselect,pitchselect,matchoptions,ballpick,vs,loading,pause,halftime,result}.js (docs/UI_KIT.md) */
+
+/* ── 두 팀의 충돌 (src/ui/clash.js): 흰 선 하나가 화면을 가르고, 양쪽에 밤 경기장 · 동료 · 주장 ── */
+.k2-clash { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; }
+.k2-clash-paint { position: absolute; left: 0; bottom: 0; height: 100%; background: 50% 40% / cover no-repeat; }
+.k2-clash-washed { background-blend-mode: color, normal; }
+.k2-clash-wash { position: absolute; inset: 0 -200vw; mix-blend-mode: color; }
+.k2-clash-mate::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 12, 16, .5) 0%, rgba(11, 12, 16, .05) 30%, rgba(11, 12, 16, .2) 58%, rgba(11, 12, 16, .92) 98%); box-shadow: inset calc(2 * var(--u)) 0 0 rgba(11, 12, 16, .7); }
+.k2-clash-capt img { filter: drop-shadow(0 0 calc(22 * var(--u)) rgba(11, 12, 16, .6)); }
+.k2-clash-capt::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 56%; background: linear-gradient(180deg, rgba(11, 12, 16, 0), rgba(11, 12, 16, .62) 56%, rgba(11, 12, 16, .92)); }
+.k2-clash-seam { width: calc(7 * var(--u)); background: #fff; }
+.k2-clash-flash { background: #fff; opacity: 0; }
+
+@media (max-height: 480px) {
+  .k2-clash-mate::after { background: linear-gradient(180deg, rgba(11, 12, 16, .5) 0%, rgba(11, 12, 16, 0) 26%, rgba(11, 12, 16, .3) 46%, rgba(11, 12, 16, .8) 66%, rgba(11, 12, 16, .94) 94%); }
+  .k2-clash-capt::after { height: 72%; background: linear-gradient(180deg, rgba(11, 12, 16, 0), rgba(11, 12, 16, .66) 48%, rgba(11, 12, 16, .92)); }
+}
+
+/* ── 팀 고르기 ── */
+.k2-team { --st: calc(412 * var(--u)); --sc: calc(110 * var(--u)); }
+.k2-team .k2-clash { height: calc(100% - var(--sc) - var(--acth)); }
+.k2-team .k2-bar { background: linear-gradient(180deg, rgba(11, 12, 16, .8), rgba(11, 12, 16, 0)); }
+.k2-team .k2-note { color: var(--paper); }
+.k2-team .k2-bar :is(h1, .k2-note) { text-shadow: 0 1px 8px #0b0c10; }
+.k2-team-say { background: var(--ink); padding: calc(8 * var(--u)) calc(14 * var(--u)); font-size: max(14px, calc(16 * var(--u))); white-space: nowrap; }
+.k2-team-names { position: absolute; left: 0; right: 0; bottom: calc(var(--sc) + var(--acth) + 10 * var(--u)); height: 0; z-index: 4; pointer-events: none; }
+.k2-team-n { position: absolute; bottom: 0; width: max-content; text-align: center; font-size: max(13px, calc(15 * var(--u))); line-height: 1.22; white-space: nowrap; text-shadow: 0 1px 4px #0b0c10, 0 0 calc(10 * var(--u)) #0b0c10, 0 0 calc(4 * var(--u)) #0b0c10; }
+.k2-team-n > :is(b, span) { display: block; }
+.k2-team-n > span { font-size: max(13px, calc(13 * var(--u))); }
+.k2-team-big { font-size: calc(33 * var(--u)); text-align: left; line-height: 1.06; }
+.k2-team-big > span { line-height: 1.4; }
+.k2-team-big.k2-team-n0 { text-align: right; }
+.k2-team-tight { font-size: 13px; letter-spacing: -.045em; }
+.k2-team-tight.k2-team-big { font-size: calc(28 * var(--u)); letter-spacing: -.03em; }
+.k2-team-high { bottom: calc(50 * var(--u)); }
+.k2-team-score { position: absolute; left: 0; right: 0; bottom: var(--acth); height: var(--sc); background: var(--ink); display: flex; align-items: center; justify-content: space-between; }
+.k2-team-id { display: flex; align-items: center; gap: calc(14 * var(--u)); width: calc(290 * var(--u)); padding-left: var(--edge); }
+.k2-team-id1 .k2-team-nm > b { margin-left: auto; }
+.k2-team-id1 { flex-direction: row-reverse; padding: 0 var(--edger) 0 0; text-align: right; }
+.k2-team-mark { flex: none; display: flex; align-items: center; justify-content: center; }
+.k2-team-mark:not(:empty) { min-width: calc(74 * var(--u)); height: calc(74 * var(--u)); }
+.k2-team-mark > img { height: calc(74 * var(--u)); }
+.k2-team-mark > .k2-dm { height: calc(54 * var(--u)); gap: calc(5 * var(--u)); }
+.k2-team-mark > .k2-dm > i { width: calc(13 * var(--u)); height: 80%; }
+.k2-team-mark > b { font-size: calc(70 * var(--u)); color: var(--soft); }
+.k2-team-nm > b { display: block; width: max-content; font-size: var(--t3); white-space: nowrap; line-height: 1.1; }
+.k2-team-nm > small { display: block; font-size: max(13px, calc(16 * var(--u))); line-height: 1.2; color: var(--soft); }
+.k2-team-nm > small:empty { display: none; }
+.k2-team-nm > span { display: block; font-size: var(--t6); color: var(--dim); white-space: nowrap; }
+.k2-team-stats { display: grid; grid-template-columns: calc(14 * var(--u)) repeat(6, calc(58 * var(--u))); text-align: center; align-items: center; row-gap: calc(5 * var(--u)); }
+.k2-team-stats > span { font-size: var(--t6); color: var(--dim); white-space: nowrap; }
+.k2-team-stats > b { font-size: calc(23 * var(--u)); }
+.k2-team-stats > .k2-team-low { color: var(--mute); }
+.k2-team-chip { width: calc(7 * var(--u)); height: calc(24 * var(--u)); background: var(--c0); }
+.k2-team-chip1 { background: var(--c1); }
+.k2-team-q { font-size: calc(38 * var(--u)); line-height: 1; }
+/* 내 팀을 고르는 동안 오른쪽은 아직 정해지지 않았다 */
+.k2-team-own .k2-clash-1 { filter: grayscale(1) brightness(.3); }
+.k2-team-own .k2-clash-flash { display: none; }
+.k2-team-own :is(.k2-team-chip1, .k2-team-chip1 ~ b) { visibility: hidden; }
+.k2-team-own .k2-team-id1 b { color: var(--dim); }
+
+/* ── VS ── */
+.k2-vs { --band: calc(118 * var(--u)); }
+.k2-vs .k2-clash { bottom: var(--band); }
+.k2-vs .k2-clash-capt::after { height: 26%; background: linear-gradient(180deg, rgba(11, 12, 16, 0), rgba(11, 12, 16, .6)); }
+.k2-vs-all { position: absolute; inset: 0; z-index: 4; }
+.k2-vs-go { position: absolute; right: calc(16 * var(--u) + var(--safe-r)); top: calc(8 * var(--u) + var(--safe-t)); height: max(44px, calc(46 * var(--u))); padding: 0 calc(20 * var(--u)); display: flex; align-items: center; background: #fff; color: var(--ink); font-size: max(16px, calc(21 * var(--u))); }
+.k2-vs .k2-clash::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(76 * var(--u)); background: linear-gradient(180deg, rgba(11, 12, 16, .78), rgba(11, 12, 16, 0)); }
+.k2-vs .k2-bar { pointer-events: none; }
+.k2-vs .k2-back { pointer-events: auto; }
+.k2-vs .k2-note { color: var(--paper); text-shadow: 0 1px 8px #0b0c10, 0 0 4px #0b0c10; }
+.k2-vs-word { position: absolute; left: 50%; top: calc((100% - var(--band)) * .5 - 60 * var(--u)); width: calc(200 * var(--u)); margin-left: calc(-94 * var(--u)); text-align: center; font-size: calc(104 * var(--u)); line-height: 1.1; z-index: 3; color: #fff; pointer-events: none; --o: calc(4 * var(--u)); text-shadow: var(--o) 0 0 #0b0c10, calc(-1 * var(--o)) 0 0 #0b0c10, 0 var(--o) 0 #0b0c10, 0 calc(-1 * var(--o)) 0 #0b0c10, calc(.7 * var(--o)) calc(.7 * var(--o)) 0 #0b0c10, calc(-.7 * var(--o)) calc(.7 * var(--o)) 0 #0b0c10, calc(.7 * var(--o)) calc(-.7 * var(--o)) 0 #0b0c10, calc(-.7 * var(--o)) calc(-.7 * var(--o)) 0 #0b0c10, 0 calc(9 * var(--u)) 0 #0b0c10; }
+.k2-vs-band { position: absolute; left: 0; right: 0; bottom: 0; height: var(--band); padding: 0 var(--edger) 0 var(--edge); background: var(--ink); display: flex; align-items: center; justify-content: space-between; }
+.k2-vs-team { display: flex; align-items: center; gap: calc(14 * var(--u)); }
+.k2-vs-team1 { flex-direction: row-reverse; text-align: right; }
+.k2-vs-mark { flex: none; display: flex; align-items: center; justify-content: center; width: calc(78 * var(--u)); height: calc(78 * var(--u)); }
+.k2-vs-mark > :is(img, .k2-mark-club) { width: 100%; height: 100%; object-fit: contain; }
+.k2-vs-mark > .k2-dm { height: calc(58 * var(--u)); gap: calc(5 * var(--u)); }
+.k2-vs-mark > .k2-dm > i { width: calc(14 * var(--u)); height: 84%; }
+.k2-vs-name { display: flex; align-items: baseline; gap: calc(8 * var(--u)); white-space: nowrap; }
+.k2-vs-team1 .k2-vs-name { flex-direction: row-reverse; }
+.k2-vs-name > b { font-size: calc(40 * var(--u)); line-height: 1.12; }
+.k2-vs-name > span { font-size: var(--t6); color: var(--dim); }
+.k2-vs-sub { font-size: var(--t5); color: var(--soft); white-space: nowrap; line-height: 1.25; }
+.k2-vs-sub > span { display: block; font-size: max(13px, calc(16 * var(--u))); }
+.k2-vs-mid { position: absolute; left: 50%; translate: -50% 0; text-align: center; white-space: nowrap; }
+.k2-vs-mid > b { display: block; font-size: var(--t4); line-height: 1.2; }
+.k2-vs-mid > span { display: block; font-size: var(--t6); line-height: 1.25; color: var(--dim); }
+.k2-vs-mid > p { font-size: max(13px, calc(14 * var(--u))); color: var(--soft); white-space: normal; width: calc(262 * var(--u)); min-width: 236px; line-height: 1.2; margin-top: calc(3 * var(--u)); word-break: keep-all; text-wrap: balance; }
+.k2-vs-fuse { position: absolute; top: 0; height: calc(5 * var(--u)); width: 50%; background: var(--c0); }
+.k2-vs-fuse0 { left: 0; transform-origin: 100% 50%; }
+.k2-vs-fuse1 { right: 0; transform-origin: 0 50%; background: var(--c1); }
+@media (max-height: 480px) {
+  .k2-vs { --band: calc(92 * var(--u)); }
+  .k2-vs-mark { width: calc(64 * var(--u)); height: calc(64 * var(--u)); }
+  .k2-vs-name > b { font-size: calc(32 * var(--u)); }
+  .k2-vs-mid { margin-top: calc(5 * var(--u)); }
+  .k2-vs-mid > p { margin-top: 0; }
+  .k2-vs-word { font-size: calc(84 * var(--u)); top: calc((100% - var(--band)) * .5 - 48 * var(--u)); }
+}
+
+/* ── 두 팀 짝 (경기장 고르기 · 경기 설정) ── */
+.k2-pair { display: flex; align-items: center; justify-content: center; }
+.k2-pair-mark { display: flex; align-items: center; justify-content: center; }
+.k2-pair-mark > :is(img, .k2-mark-club) { width: 100%; height: 100%; object-fit: contain; }
+.k2-mark-q { color: var(--soft); line-height: 1; }
+
+/* ── 경기장 고르기 ── */
+.k2-pitch .k2-bg > i { position: absolute; inset: 0; background: 50% 50% / cover no-repeat; }
+.k2-pitch .k2-bg::after { z-index: 1; background: linear-gradient(180deg, rgba(11, 12, 16, .9) 0%, rgba(11, 12, 16, .55) 9%, rgba(11, 12, 16, .05) 22%, rgba(11, 12, 16, 0) 36%, rgba(11, 12, 16, .84) 66%, rgba(11, 12, 16, .97) 100%); }
+.k2-pitch .k2-note { color: var(--paper); }
+.k2-pitch-pair { gap: calc(8 * var(--u)); }
+.k2-pitch-pair .k2-pair-mark { width: calc(40 * var(--u)); height: calc(40 * var(--u)); font-size: calc(34 * var(--u)); }
+.k2-pitch-pair .k2-dm { height: calc(28 * var(--u)); }
+.k2-pitch-pair .k2-pair-vs { font-size: max(14px, calc(17 * var(--u))); text-shadow: 0 1px 6px #0b0c10; }
+.k2-pitch-info { position: absolute; left: var(--edge); bottom: calc(var(--acth) + 18 * var(--u)); width: calc(500 * var(--u)); z-index: 4; }
+.k2-pitch-info > b { display: block; font-size: calc(58 * var(--u)); line-height: 1.12; white-space: nowrap; text-shadow: 0 0 calc(24 * var(--u)) rgba(11, 12, 16, .8); }
+.k2-pitch-info > p { margin-top: calc(8 * var(--u)); font-size: max(14px, calc(18 * var(--u))); line-height: 1.38; color: #fff; word-break: keep-all; text-wrap: pretty; text-shadow: 0 0 6px #0b0c10; }
+.k2-pitch-info > .k2-pitch-tip { margin-top: calc(6 * var(--u)); font-size: max(13px, calc(15 * var(--u))); color: var(--soft); }
+.k2-pitch-info > .k2-pitch-tip:empty { display: none; }
+.k2-pitch-facts { position: absolute; right: var(--edger); bottom: calc(var(--acth) + 14 * var(--u)); width: calc(390 * var(--u)); z-index: 4; display: grid; grid-template-columns: calc(146 * var(--u)) 1fr; column-gap: calc(24 * var(--u)); }
+.k2-pitch-facts > div { display: flex; justify-content: space-between; align-items: center; gap: calc(10 * var(--u)); min-height: calc(40 * var(--u)); border-top: 1px solid rgba(255, 255, 255, .3); white-space: nowrap; }
+.k2-pitch-facts span { color: var(--soft); font-size: max(13px, calc(15 * var(--u))); }
+.k2-pitch-facts b { font-weight: 400; font-size: max(13px, calc(17 * var(--u))); }
+.k2-pitch .k2-tile-pic > .k2-pitch-thumb { width: calc(74 * var(--u)); height: calc(46 * var(--u)); object-fit: cover; }
+.k2-pitch .k2-tile:not(.k2-on) .k2-pitch-thumb { filter: brightness(.7); }
+
+/* ── 경기 설정 ── */
+.k2-opt-list { position: absolute; left: var(--edge); top: calc(68 * var(--u)); width: calc(580 * var(--u)); z-index: 2; }
+.k2-opt-list > .k2-line { height: max(46px, calc(64 * var(--u))); }
+.k2-opt-list > .k2-line > .k2-lb { font-size: max(15px, calc(18 * var(--u))); }
+.k2-opt-list .k2-cell { min-width: max(60px, calc(84 * var(--u))); }
+.k2-opt-list .k2-st-mid { min-width: calc(232 * var(--u)); }
+.k2-ball-icon { flex: none; width: calc(38 * var(--u)); height: calc(38 * var(--u)); margin-right: calc(10 * var(--u)); }
+.k2-opt-side { position: absolute; right: var(--edger); top: calc(70 * var(--u)); width: calc(312 * var(--u)); z-index: 2; }
+.k2-opt-pair { justify-content: space-between; align-items: flex-start; }
+.k2-opt-pair .k2-pair-team { width: calc(136 * var(--u)); text-align: center; }
+.k2-opt-pair .k2-pair-mark { width: calc(96 * var(--u)); height: calc(96 * var(--u)); margin: 0 auto calc(6 * var(--u)); font-size: calc(88 * var(--u)); }
+.k2-opt-pair .k2-dm { height: calc(64 * var(--u)); gap: calc(6 * var(--u)); }
+.k2-opt-pair .k2-dm > i { width: calc(16 * var(--u)); height: 84%; }
+.k2-opt-pair .k2-pair-team > b { display: inline-block; font-size: var(--t4); white-space: nowrap; }
+.k2-opt-pair .k2-pair-vs { font-size: calc(40 * var(--u)); line-height: calc(100 * var(--u)); }
+.k2-opt-ground { position: relative; height: calc(136 * var(--u)); margin-top: calc(18 * var(--u)); overflow: hidden; }
+.k2-opt-ground > img { width: 100%; height: 100%; object-fit: cover; }
+.k2-opt-ground > b { position: absolute; left: 0; bottom: 0; padding: calc(5 * var(--u)) calc(12 * var(--u)); background: var(--ink); font-weight: 400; font-size: max(13px, calc(16 * var(--u))); }
+.k2-opt-side > p { margin-top: calc(16 * var(--u)); font-size: max(13px, calc(16 * var(--u))); line-height: 1.45; color: var(--soft); word-break: keep-all; text-wrap: pretty; }
+.k2-opt-side > .k2-opt-more { margin-top: calc(6 * var(--u)); font-size: max(13px, calc(14 * var(--u))); color: var(--dim); }
+.k2-opt-side > p:empty { display: none; }
+@media (max-height: 480px) {
+  .k2-pitch .k2-bg::after { background: linear-gradient(180deg, rgba(11, 12, 16, .9) 0%, rgba(11, 12, 16, .4) 14%, rgba(11, 12, 16, 0) 26%, rgba(11, 12, 16, .84) 54%, rgba(11, 12, 16, .97) 100%); }
+  .k2-pitch-info { bottom: calc(var(--acth) + 10 * var(--u)); width: calc(470 * var(--u)); }
+  .k2-pitch-info > b { font-size: calc(44 * var(--u)); }
+  .k2-pitch-info > p { margin-top: calc(3 * var(--u)); line-height: 1.3; }
+  .k2-pitch .k2-tile-pic > .k2-pitch-thumb { width: 50px; height: 31px; }
+  .k2-opt-list { top: 50px; width: calc(566 * var(--u)); }
+  .k2-opt-list > .k2-line { height: 47px; }
+  .k2-opt-side { top: calc(54 * var(--u)); width: calc(300 * var(--u)); }
+  .k2-opt-pair .k2-pair-mark { width: calc(70 * var(--u)); height: calc(70 * var(--u)); font-size: calc(64 * var(--u)); }
+  .k2-opt-pair .k2-pair-vs { line-height: calc(72 * var(--u)); }
+  .k2-opt-ground { height: calc(92 * var(--u)); margin-top: calc(10 * var(--u)); }
+  .k2-opt-side > p { margin-top: calc(10 * var(--u)); line-height: 1.35; }
+}
+
+/* ── 로딩 ── */
+.k2-load-bg::after { background: linear-gradient(180deg, rgba(11, 12, 16, .5) 0%, rgba(11, 12, 16, 0) 40%, rgba(11, 12, 16, .85) 90%); }
+.k2-load-pair { position: absolute; left: var(--edge); top: calc(28 * var(--u) + var(--safe-t)); gap: calc(26 * var(--u)); align-items: flex-start; }
+.k2-load-team { min-width: calc(120 * var(--u)); text-align: center; }
+.k2-load-pair .k2-pair-mark { width: calc(74 * var(--u)); height: calc(74 * var(--u)); margin: 0 auto calc(6 * var(--u)); }
+.k2-load-pair .k2-dm { height: calc(52 * var(--u)); gap: calc(5 * var(--u)); }
+.k2-load-pair .k2-dm > i { width: calc(13 * var(--u)); height: 84%; }
+.k2-load-pair .k2-pair-team > b { display: block; font-size: max(15px, calc(21 * var(--u))); white-space: nowrap; }
+.k2-load-pair .k2-pair-vs { font-size: calc(38 * var(--u)); line-height: calc(80 * var(--u)); }
+.k2-load-low { position: absolute; left: var(--edge); bottom: calc(44 * var(--u) + var(--safe-b)); width: calc(610 * var(--u)); }
+.k2-load-pitch { display: block; font-size: calc(52 * var(--u)); line-height: 1.15; white-space: nowrap; }
+.k2-load-tip { margin-top: calc(8 * var(--u)); font-size: max(14px, calc(18 * var(--u))); line-height: 1.4; text-wrap: pretty; }
+.k2-load-pct { position: absolute; right: var(--edger); bottom: calc(40 * var(--u) + var(--safe-b)); text-align: right; }
+.k2-load-pct > span { display: block; font-size: var(--t6); color: var(--dim); margin-bottom: calc(4 * var(--u)); }
+.k2-load-pct > b { display: block; font-size: calc(86 * var(--u)); line-height: .92; }
+.k2-load-pct small { font-size: calc(34 * var(--u)); margin-left: calc(6 * var(--u)); }
+.k2-load-bar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(12 * var(--u)); background: rgba(255, 255, 255, .16); overflow: hidden; }
+.k2-load-bar > i { position: absolute; inset: 0; background: #fff; }
+.k2-load-bar > i > i { position: absolute; right: 0; top: 0; bottom: 0; width: calc(14 * var(--u)); background: var(--c); }
+@media (max-height: 480px) {
+  .k2-load-pair .k2-pair-mark { width: calc(60 * var(--u)); height: calc(60 * var(--u)); }
+  .k2-load-pair .k2-pair-vs { line-height: calc(64 * var(--u)); }
+  .k2-load-pair .k2-dm { height: calc(44 * var(--u)); }
+  .k2-load-low { bottom: calc(30 * var(--u)); }
+  .k2-load-pct { bottom: calc(28 * var(--u)); }
+}
+
+/* ── 점수와 두 팀의 기록 (결과 · 하프타임) ── */
+.k2-score { display: flex; align-items: flex-start; justify-content: space-between; width: calc(420 * var(--u)); }
+.k2-score-team { width: calc(110 * var(--u)); text-align: center; }
+.k2-score-mark { display: flex; align-items: center; justify-content: center; height: calc(70 * var(--u)); }
+.k2-score-mark > :is(img, .k2-mark-club) { height: 100%; width: calc(70 * var(--u)); object-fit: contain; }
+.k2-score-mark > .k2-dm { height: calc(52 * var(--u)); gap: calc(5 * var(--u)); }
+.k2-score-mark > .k2-dm > i { width: calc(13 * var(--u)); height: 84%; }
+.k2-score-team > b { display: block; width: max-content; margin: 0 auto; font-size: max(13px, calc(16 * var(--u))); line-height: 1.35; white-space: nowrap; translate: 0 0; }
+.k2-score-num { font-size: calc(86 * var(--u)); line-height: calc(80 * var(--u)); min-width: calc(66 * var(--u)); text-align: center; }
+.k2-score > i { font-style: normal; font-size: calc(44 * var(--u)); line-height: calc(74 * var(--u)); color: var(--dim); }
+.k2-score-wide > .k2-score-num { font-size: calc(70 * var(--u)); }
+.k2-stats { width: calc(430 * var(--u)); }
+.k2-stats-row:last-child { border-bottom: 1px solid var(--rule); }
+.k2-stats-row { height: calc(34 * var(--u)); display: grid; grid-template-columns: calc(52 * var(--u)) 1fr calc(92 * var(--u)) 1fr calc(52 * var(--u)); gap: calc(6 * var(--u)); align-items: center; text-align: center; border-top: 1px solid var(--rule); white-space: nowrap; }
+.k2-stats-row > b { font-size: max(16px, calc(20 * var(--u))); }
+.k2-stats-row > .k2-stats-long { font-size: max(13px, calc(16.5 * var(--u))); }
+.k2-stats-row > span { font-size: max(13px, calc(15 * var(--u))); color: var(--dim); }
+.k2-stats-row > .k2-stats-low { color: var(--mute); }
+.k2-stats-row > .k2-meter > i { background: var(--c1); }
+.k2-stats-row > .k2-meter-r > i { background: var(--c0); }
+
+/* ── 결과 ── */
+.k2-result-top { position: absolute; left: var(--edge); top: calc(20 * var(--u)); height: calc(100 * var(--u)); display: flex; align-items: center; gap: calc(18 * var(--u)); transform-origin: 0 60%; z-index: 3; }
+.k2-result-top > h1 { font-size: calc(88 * var(--u)); line-height: 1.1; white-space: nowrap; }
+.k2-result-note > span { display: block; font-size: max(13px, calc(17 * var(--u))); line-height: 1.35; color: var(--soft); white-space: nowrap; }
+.k2-result .k2-score { position: absolute; left: var(--edge); top: calc(130 * var(--u)); }
+.k2-result .k2-stats { position: absolute; left: var(--edge); top: calc(256 * var(--u)); }
+.k2-result .k2-hero-foot { height: 54%; background: linear-gradient(180deg, rgba(11, 12, 16, 0), rgba(11, 12, 16, .62) 34%, rgba(11, 12, 16, .9) 62%, rgba(11, 12, 16, .96)); }
+.k2-result-tall .k2-hero-foot { height: 62%; }
+.k2-result-mvp { position: absolute; right: var(--edger); bottom: calc(var(--acth) + 18 * var(--u)); z-index: 4; text-align: right; text-shadow: 0 0 calc(10 * var(--u)) rgba(11, 12, 16, .9), 0 1px 4px rgba(11, 12, 16, .8); }
+.k2-result-mvp > span { display: block; font-size: max(13px, calc(15 * var(--u))); color: var(--soft); }
+.k2-result-mvp > b { display: block; font-size: calc(46 * var(--u)); line-height: 1.08; white-space: nowrap; }
+.k2-result-mvp > b > i { display: block; font-style: normal; }
+.k2-result-mvp > p { font-size: max(14px, calc(17 * var(--u))); }
+.k2-result-shirt { position: absolute; right: calc(60 * var(--u)); top: calc(70 * var(--u)); z-index: 3; }
+@media (max-height: 480px) {
+  .k2-score { width: calc(410 * var(--u)); }
+  .k2-score-mark { height: calc(48 * var(--u)); }
+  .k2-score-mark > :is(img, .k2-mark-club) { width: calc(48 * var(--u)); }
+  .k2-score-mark > .k2-dm { height: calc(40 * var(--u)); }
+  .k2-score-num { font-size: calc(64 * var(--u)); line-height: calc(60 * var(--u)); min-width: calc(50 * var(--u)); }
+  .k2-score-wide > .k2-score-num { font-size: calc(54 * var(--u)); }
+  .k2-score > i { font-size: calc(34 * var(--u)); line-height: calc(54 * var(--u)); }
+  .k2-stats { width: calc(420 * var(--u)); }
+  .k2-stats-row { height: calc(27 * var(--u)); }
+  .k2-result-top { top: calc(6 * var(--u)); height: calc(62 * var(--u)); }
+  .k2-result-top > h1 { font-size: calc(54 * var(--u)); }
+  .k2-result .k2-score { top: calc(70 * var(--u)); }
+  .k2-result .k2-stats { top: calc(150 * var(--u)); }
+  .k2-result .k2-hero-foot { height: 66%; }
+  .k2-result .k2-result-tall .k2-hero-foot { height: 78%; }
+  .k2-result-mvp > b { font-size: calc(38 * var(--u)); }
+  .k2-result-shirt { right: calc(84 * var(--u)); top: calc(26 * var(--u)); }
+}
+
+/* ── 일시정지: 왼쪽만 어둡고 오른쪽에 멈춘 경기가 보인다 ── */
+.k2-pause .k2-bg::after, .k2-half-shade { background: linear-gradient(90deg, rgba(11, 12, 16, .95) 0%, rgba(11, 12, 16, .9) 40%, rgba(11, 12, 16, .35) 62%, rgba(11, 12, 16, .3) 100%); }
+.k2-pause-on > * { opacity: 1 !important; }
+.k2-pause-on > * > :not(.k2-pause-keep) { opacity: 0 !important; }
+.k2-pause-title { position: absolute; left: var(--edge); bottom: calc(100% - 136 * var(--u)); font-size: max(13px, calc(16 * var(--u))); font-weight: inherit; color: var(--soft); }
+.k2-pause-list { position: absolute; left: 0; top: calc(148 * var(--u)); bottom: calc(10 * var(--u) + var(--safe-b)); width: calc(440 * var(--u) + var(--safe-l)); }
+.k2-pause-list > .k2-line { height: max(48px, calc(68 * var(--u))); padding-left: var(--edge); }
+.k2-pause-list .k2-lb { font-family: var(--cut); font-size: calc(30 * var(--u)); letter-spacing: -.02em; }
+.k2-pause-list .k2-cell { min-width: max(50px, calc(66 * var(--u))); }
+.k2-pause-list > .k2-line.k2-on .k2-cell { background: #dfe2ea; color: var(--ink); }
+.k2-pause-list > .k2-line.k2-on .k2-cell.k2-on { background: var(--ink); color: #fff; }
+.k2-pause-list > .k2-line.k2-on .k2-cell:active { background: var(--c); color: var(--on); }
+
+/* ── 하프타임: 일시정지의 틀에 결과의 기록 ── */
+.k2-half { position: absolute; inset: 0; color: var(--paper); font: 400 var(--t5)/1.42 var(--txt); letter-spacing: -.01em; word-break: keep-all; pointer-events: none; overflow: hidden; }
+:where(.k2-half) :is(h1, p, b) { margin: 0; font-weight: 400; }
+.k2-half-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 12, 16, .95) 0%, rgba(11, 12, 16, .92) 47%, rgba(11, 12, 16, .4) 68%, rgba(11, 12, 16, .3) 100%); }
+.k2-half-title { position: absolute; left: var(--edge); top: calc(34 * var(--u)); font-size: calc(68 * var(--u)); line-height: 1.1; white-space: nowrap; transform-origin: 0 60%; }
+.k2-half .k2-score { position: absolute; left: var(--edge); top: calc(130 * var(--u)); }
+.k2-half .k2-stats { position: absolute; left: var(--edge); top: calc(256 * var(--u)); }
+.k2-half-hint { position: absolute; left: var(--edge); bottom: calc(26 * var(--u) + var(--safe-b)); font-size: max(14px, calc(18 * var(--u))); color: var(--dim); white-space: nowrap; }
+.k2-half-go { color: #fff; }
+.k2-half-on > :not(.k2-half) > :not(.k2-half-keep) { opacity: 0; }
+@media (max-height: 480px) {
+  .k2-pause-title { bottom: calc(100% - 66 * var(--u)); }
+  .k2-pause-list { top: calc(74 * var(--u)); }
+  .k2-pause-list > .k2-line { height: max(48px, calc(50 * var(--u))); }
+  .k2-pause-list .k2-lb { font-size: calc(26 * var(--u)); }
+  .k2-half-title { top: calc(10 * var(--u)); font-size: calc(48 * var(--u)); }
+  .k2-half .k2-score { top: calc(70 * var(--u)); }
+  .k2-half .k2-stats { top: calc(150 * var(--u)); }
+  .k2-half-hint { bottom: calc(18 * var(--u)); }
+}

@@ -1,18 +1,22 @@
 // src/ui/hud.js — 경기 중 화면 글자와 표시 (ARCHITECTURE 12.6 · 20.8절, GDD 17장). 담당 ui.
 // 선수 조각과 카드의 얼굴은 assets/portraits/<id>.webp (경기에 들어갈 때만 받는다). 그림이 없는 영웅은 이름 첫 글자를 그린다.
-// 상태를 읽어 그린다(점수판 · 시계 · 팀 초상 줄 · 조종 선수 카드 · 버튼 안내 · 레이더 · 타이밍 고리 · 격돌 막대 · 화면 밖 공 화살표 · 충전 막대).
+// 상태를 읽어 그린다(점수판 · 시계 · 두 팀의 얼굴과 기력 · 조종 선수 판 · 레이더 · 타이밍 고리 · 격돌 막대 · 화면 밖 공 화살표).
 // 알림 띠 · 연타 수 · 컷인 이름 띠는 사건에서 낸다. DOM 은 값이 바뀔 때만 고친다.
-// 크기는 모두 css/hud.css 에서 var(--hk-scale) 를 곱한다 (BALANCE.hud 의 720px 기준값).
+// 모양: 전부 반듯한 판, 흰색은 '지금 내 것' 하나, 나머지는 두 구단의 색. 화면 가운데에는 아무것도 두지 않는다. 크기는 새 메뉴의 단위 --u (css/k2.css 의 k2-vars: 1000 × 609 에서 1px).
 
 import { BALANCE } from '../data/index.js';
 import { t, keyDevice, KEY_NAMES } from './text.js';
+import { heroLook, drawPortrait } from './portrait.js';
 
 const HUD = BALANCE.hud;
 const TICK = 1 / BALANCE.tickRate;
 const HL = BALANCE.field.halfLength;
 const HW = BALANCE.field.halfWidth;
+/** 아래 두 판의 자리 (u): 가운데 줄에서의 거리 · 높이. css/hud.css 의 .hud-card · .hud-radar 와 같은 값 */
+const DOCK = { card: { right: 34, h: 54 }, radar: { left: 40, w: 122, h: 76 }, bottom: 10, near: 90 };
 const BANNER_RANK = { small: 0, normal: 1, big: 2, goal: 3 };
 /** 초상 그림(512 정사각)에서 얼굴이 크게 보이게 잘라 쓸 몫: 작은 조각일수록 바짝. x 는 가운데, y 는 위에서부터 */
+const FACE_CUT = { mini: { size: 0.667, y: 0.093 }, card: { size: 0.74, y: 0.04 } };      // 얼굴 줄 · 조종 선수 판: 얼굴이 칸을 채우게
 const FACE_CROP = { small: { size: 0.72, y: 0.04 }, big: { size: 0.86, y: 0 } };
 
 // ── 작은 도우미 ──────────────────────────────────────────────────────────────
@@ -53,11 +57,24 @@ export function litColor(hex) {
   return '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 
-/** 조종 선수 카드의 이름 글자 크기 (1280 × 720 기준 px). 주장 꼬리표까지 한 줄 200 안에 들게 */
-export function nameFontU(name) {
-  const n = String(name || '').length;
-  return n <= 5 ? 24 : n <= 7 ? 21 : n <= 9 ? 17 : 14;
+/** 새 단위 1u 의 화소 수 (css/k2.css 의 k2-vars 와 같은 셈) */
+export function unit(W, H) { return H <= 480 ? Math.min(H / 440, W / 880) : Math.min(W / 1000, H / 609); }
+
+const lum = (c) => { const f = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+
+/** 구단 색 판 { bg, on }: 흰 글자가 어울리는 색은 흰 글자가 읽힐 때까지(밝기 비 4.6) 조금 눌러 쓰고, 밝은 색은 먹 글자를 얹는다 */
+export function plateOf(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+  if (!m) return { bg: '#434958', on: '#fff' };
+  const n = parseInt(m[1], 16);
+  let c = [n >> 16, (n >> 8) & 255, n & 255];
+  if (1.05 / (lum(c) + 0.05) < 3) return { bg: '#' + m[1], on: '#0b0c10' };
+  while (1.05 / (lum(c) + 0.05) < 4.6) c = c.map((v) => v * 0.97);
+  return { bg: '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join(''), on: '#fff' };
 }
+
+/** 한 줄 글의 너비 (글자 크기 1 기준 어림) */
+export const emOf = (text) => [...String(text || '')].reduce((w, c) => w + (c === ' ' ? 0.28 : c > '\u2E7F' ? 0.93 : 0.6), 0);
 
 /** 데이터 글자를 화면 글꼴이 가진 글자로 (가운뎃점 · 말줄임 · 긴 줄표) */
 export function cleanText(s) {
@@ -74,75 +91,6 @@ export function clockText(clock) {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
-function hashStr(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
-
-// ── 그려 낸 초상 (13.4절의 drawPortrait — 그림 파일이 없을 때) ──────────────
-
-/** canvas 에 영웅의 초상을 그린다. 같은 영웅은 언제나 같은 그림 */
-export function drawPortrait(canvas, hero, team, elementColor) {
-  const g = canvas.getContext('2d');
-  if (!g) return;
-  const W = canvas.width, H = canvas.height;
-  const c1 = (team && team.colors && team.colors.primary) || '#555A66';
-  const c2 = (team && team.colors && team.colors.secondary) || '#22252C';
-  const grad = g.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, c1);
-  grad.addColorStop(1, c2);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, W, H);
-  // 체형별 어깨 실루엣 (둥근 사다리꼴 + 머리 원)
-  const build = (hero && hero.build) || 'normal';
-  const sw = build === 'big' ? 0.86 : build === 'slim' ? 0.62 : 0.74;
-  g.fillStyle = 'rgba(0,0,0,0.28)';
-  g.beginPath();
-  const top = H * 0.7, bot = H * 1.02;
-  g.moveTo(W * (0.5 - sw * 0.32), top);
-  g.lineTo(W * (0.5 + sw * 0.32), top);
-  g.quadraticCurveTo(W * (0.5 + sw * 0.5), top + H * 0.04, W * (0.5 + sw * 0.55), bot);
-  g.lineTo(W * (0.5 - sw * 0.55), bot);
-  g.quadraticCurveTo(W * (0.5 - sw * 0.5), top + H * 0.04, W * (0.5 - sw * 0.32), top);
-  g.fill();
-  g.beginPath();
-  g.arc(W * 0.5, H * 0.56, W * (build === 'big' ? 0.17 : 0.15), 0, Math.PI * 2);
-  g.fill();
-  // 가운데 이름 첫 글자
-  const name = (hero && hero.name) || '?';
-  g.fillStyle = '#FFFFFF';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = `${Math.round(H * 0.55)}px 'HK Title', sans-serif`;
-  g.shadowColor = 'rgba(0,0,0,0.45)';
-  g.shadowBlur = H * 0.04;
-  g.shadowOffsetY = H * 0.02;
-  g.fillText(name.charAt(0), W * 0.5, H * 0.44);
-  g.shadowColor = 'transparent';
-  // 아래 띠: 역할 약자 (role 이 빈 글자면 띠를 그리지 않는다 — HUD 의 작은 초상은 글자가 읽히지 않을 만큼 작다)
-  if (hero && hero.role) {
-    g.fillStyle = 'rgba(0,0,0,0.55)';
-    g.fillRect(0, H * 0.8, W, H * 0.2);
-    g.fillStyle = '#FFFFFF';
-    g.font = `${Math.round(H * 0.15)}px 'HK UI', sans-serif`;
-    g.fillText(hero.role, W * 0.5, H * 0.905);
-  }
-  // 원소 색 테두리 (그 영웅의 첫 필살기 원소)
-  g.strokeStyle = elementColor || '#FFFFFF';
-  g.lineWidth = Math.max(2, W * 0.06);
-  g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, W - g.lineWidth, H - g.lineWidth);
-  // 같은 영웅이면 같은 결: 이름에서 얻은 사선 무늬 하나
-  const h = hashStr((hero && hero.id) || name);
-  g.strokeStyle = 'rgba(255,255,255,0.12)';
-  g.lineWidth = W * 0.03;
-  g.beginPath();
-  const off = (h % 100) / 100;
-  g.moveTo(W * off, 0);
-  g.lineTo(W * (off - 0.6), H);
-  g.stroke();
-}
-
 /**
  * 경기에서 팀 ti 가 입은 색 { primary, secondary, accent }. match.teams[ti].colors 는 sim 의 resolveKits 결과(원정이 겹치면
  * 윗옷 · 바지를 맞바꾼 색)이고, 그림은 거기에 바지 색을 한 번 더 가린다(gfx 의 clarifyKits). 초상 · 칩이 경기장의 선수와 같은
@@ -157,31 +105,6 @@ export function drawnKit(ctx, match, ti) {
   return base;
 }
 
-/** 영웅 정보 묶음 { hero, team(colors), elementColor } — 데이터가 없으면 빈 값 */
-export function heroLook(data, heroId, teamOverride) {
-  let hero = null, team = teamOverride || null, elementColor = null;
-  try { hero = data.getHero(heroId); } catch { hero = null; }
-  if (!team && hero) { try { team = data.resolveTeam(hero.team); } catch { team = null; } }
-  try {
-    const sps = data.heroSpecials(heroId) || {};
-    const sp = ['shot', 'dribble', 'defense', 'save', 'ultimate'].map((k) => sps[k]).find(Boolean) || null;
-    if (sp && sp.element) elementColor = data.elementInfo(sp.element).primary;
-  } catch { elementColor = null; }
-  return { hero, team, elementColor };
-}
-
-/** → div.ui-portrait (정사각). size 는 기준 px (HUD 는 CSS 가 크기를 정한다) */
-export function portraitEl(data, heroId, size, team) {
-  const box = el('div', 'ui-portrait');
-  box.style.setProperty('--ui-size', String(size || 64));
-  const c = el('canvas', 'ui-portrait-canvas', box);
-  const px = Math.max(16, Math.round((size || 96) * Math.min(2, (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1))));
-  c.width = px; c.height = px;
-  const look = heroLook(data, heroId, team);
-  drawPortrait(c, look.hero ? { ...look.hero, id: heroId } : { id: heroId, name: '?' }, look.team, look.elementColor);
-  return box;
-}
-
 // ── HUD ──────────────────────────────────────────────────────────────────────
 
 export class Hud {
@@ -192,8 +115,11 @@ export class Hud {
     this.match = null;
     this.teamsLook = [null, null];
     this.portraitCache = new Map();
+    this.faceCache = new Map();
+    this.u = 1;                          // 1u 의 화소 수 (_measure)
+    this.cardW = 206;                    // 조종 선수 판의 너비 (u). 긴 이름이면 왼쪽으로 늘어난다
     this.faces = new Map();              // 영웅 id → 받아 둔 초상 그림
-    this.banners = { rank: -1, t: 0, life: 0 };
+    this.banners = { rank: -1, t: 0, life: 0, seq: 0 };
     this.combo = { t: 0, life: 0 };
     this.cutinState = { on: false, ev: null };
     this.radarAcc = 0;
@@ -234,7 +160,7 @@ export class Hud {
 
   begin(match) {
     this.match = match;
-    if (this.ui && this.ui.clubArt) this.portraitCache.clear();
+    if (this.ui && this.ui.clubArt) { this.portraitCache.clear(); this.faceCache.clear(); }
     this._build(match);
     this.resync(match);
   }
@@ -313,12 +239,15 @@ export class Hud {
   sync(match, alpha, frame) {
     this.match = match;
     if (!this.root) return;
+    const cam = this.ctx.stage && this.ctx.stage.camera;
+    if (cam && cam.updateMatrixWorld) cam.updateMatrixWorld();      // _toScreen 이 이번 프레임의 카메라를 쓴다
     // 하프타임 판(ui 의 덮개)이 떠 있는 동안 HUD 의 알림 띠 · 판은 숨긴다 (두 판이 겹쳐 비치지 않게)
     toggle(this.root, 'hud-in-half', match.phase === 'halftime' && !!this.ui);
     toggle(this.root, 'hud-in-goal', match.phase === 'goal');      // 세리머니 · 다시보기: 왼쪽 아래 판과 작은 지도가 득점자를 가리지 않게
     this._score(match);
     this._teams(match);
     this._card(match);
+    this._dock(match);
     this._prompt(match);
     this._clash(match);
     this._arrow(match);
@@ -337,7 +266,7 @@ export class Hud {
     if (b.life > 0) {
       if (b.at >= 0 && this.match && this.match.phase === 'goal') b.t = (this.match.tick - b.at) * TICK;      // '골!!' 은 골 장면의 틱에 맞춘다
       else b.t += rdt;
-      if (b.t >= b.life) { b.life = 0; b.rank = -1; toggle(this.bannerEl, 'hud-on', false); }
+      if (b.t >= b.life) this.endBanner();
     }
     const c = this.combo;
     if (c.life > 0) { c.t += rdt; if (c.t >= c.life) { c.life = 0; toggle(this.comboEl, 'hud-on', false); } }
@@ -363,6 +292,7 @@ export class Hud {
     const rank = BANNER_RANK[opts.rank || 'normal'] ?? 1;
     const b = this.banners;
     if (b.life > 0 && rank < b.rank) return;
+    b.seq++;
     b.rank = rank; b.t = 0; b.at = rank === BANNER_RANK.goal && this.match ? this.match.tick : -1;
     b.life = (opts.ticks || HUD.banner.ticks) * TICK;
     setText(this.bannerText, text);
@@ -370,11 +300,20 @@ export class Hud {
     toggle(this.bannerSub, 'hud-hidden', !opts.sub);
     if (rank >= BANNER_RANK.big) this.bannerText.dataset.t = text;      // 큰 글자의 바깥 테 (css/hud.css ::before)
     setStyle(this.bannerEl, 'color', rank === BANNER_RANK.goal ? litColor(opts.color) : opts.color || '#FFFFFF');
+    toggle(this.root, 'hud-worded', rank >= BANNER_RANK.normal && rank < BANNER_RANK.goal);      // 가운데 위의 낱말이 서 있는 동안 작은 줄은 비킨다 (css)
     this.bannerEl.className = 'hud-banner hud-banner-' + (opts.rank || 'normal') + (opts.rank === 'goal' ? this._goalSide() : '');
-    if (rank === BANNER_RANK.goal) this._goalNudge();
+    if (rank === BANNER_RANK.goal) { this.bannerEl.style.setProperty('--gc', plateOf(opts.color).bg); this._goalNudge(); }
     void this.bannerEl.offsetWidth;            // 애니메이션을 처음부터
     this.bannerEl.classList.add('hud-on');
     this.bannerEl['__c_hud-on'] = true;
+  }
+
+  /** 떠 있는 띠를 지금 끝낸다 (컷인이 덮을 때 — ui/notices.js) */
+  endBanner() {
+    const b = this.banners;
+    b.life = 0; b.rank = -1;
+    if (this.bannerEl) toggle(this.bannerEl, 'hud-on', false);
+    if (this.root) toggle(this.root, 'hud-worded', false);
   }
 
   /** '골!!' 은 그물 속 공을 덮지 않게 화면에서 공의 반대쪽에 선다 */
@@ -419,13 +358,12 @@ export class Hud {
     const host = this.ctx.dom && this.ctx.dom.hud;
     if (!host || typeof document === 'undefined') return;
     if (this.root) this.root.remove();
-    const R = el('div', 'hud-root' + (this._practice(match) ? ' hud-practice' : ''), host);
+    const R = el('div', 'hud-root k2-vars' + (this._practice(match) ? ' hud-practice' : ''), host);
     this.root = R;
 
-    // 점수판
+    // 점수판: [문장 이름] 1 [시계] 2 [이름 문장] — 두 구단의 색 칸, 점수는 흰 칸, 시계는 먹 칸
     const sb = el('div', 'hud-score', R);
     this.sbHome = el('div', 'hud-side hud-side-home', sb);
-    this.chipHome = el('span', 'hud-chip', this.sbHome);
     this.nameHome = el('span', 'hud-short', this.sbHome);
     this.goalsHome = el('div', 'hud-goals', sb);
     const mid = el('div', 'hud-mid', sb);
@@ -434,12 +372,13 @@ export class Hud {
     this.goalsAway = el('div', 'hud-goals', sb);
     this.sbAway = el('div', 'hud-side hud-side-away', sb);
     this.nameAway = el('span', 'hud-short', this.sbAway);
-    this.chipAway = el('span', 'hud-chip', this.sbAway);
 
     // 관전: 단추도 조종 표시도 없으니 '보는 경기' 라고 적어 둔다 (시연은 제 띠 '시연 중' 이 있다)
-    if (!((match.cfg && match.cfg.humans) || []).length && !(match.cfg && match.cfg.mode === 'demo')) el('div', 'hud-watch', R, t('hud.watch'));
+    const watching = !((match.cfg && match.cfg.humans) || []).length && !(match.cfg && match.cfg.mode === 'demo');
+    this.watchEl = watching ? el('div', 'hud-watch', R, t('hud.watch')) : null;
+    toggle(R, 'hud-tagged', watching);
 
-    // 팀 초상 줄
+    // 두 팀의 얼굴과 기력
     this.panels = [el('div', 'hud-panel hud-panel-l', R), el('div', 'hud-panel hud-panel-r', R)];
     this.minis = [[], []];
 
@@ -451,25 +390,24 @@ export class Hud {
     el('span', 'hud-pausebar', pb);
     pb.addEventListener('click', (ev) => { ev.preventDefault(); this.ctx.bus.emit('menu:nav', { dir: 'pause', source: 'hud' }); });
 
-    // 조종 선수 카드
+    // 조종 선수 판: 얼굴 · 이름 · 기력 세 칸 · 체력
     const card = el('div', 'hud-card', R);
     this.cardEl = card;
     this.cardFace = el('div', 'hud-card-face', card);
     const info = el('div', 'hud-card-info', card);
     const nameRow = el('div', 'hud-card-row', info);
     this.cardName = el('span', 'hud-card-name', nameRow);
-    this.cardRole = el('span', 'hud-card-role', nameRow);
     this.cardCap = el('span', 'hud-card-cap', nameRow, t('hud.captain'));
     const ki = el('div', 'hud-card-ki', info);
     this.cardSegs = [0, 1, 2].map(() => el('div', 'hud-fill', el('div', 'hud-seg', ki)));
-    this.cardCost = el('i', 'hud-cost', ki);
     const sta = el('div', 'hud-card-sta', info);
     this.cardSta = el('div', 'hud-card-sta-fill', sta);
 
-    // 레이더
+    // 레이더: 줄은 한 번만 그려 두고 점만 다시 찍는다
     this.radar = el('canvas', 'hud-radar', R);
-    this.radar.width = HUD.radar.width * 2;
-    this.radar.height = HUD.radar.height * 2;
+    this.radar.width = DOCK.radar.w * 2;
+    this.radar.height = DOCK.radar.h * 2;
+    this.radarBase = null;
 
     // 알림 띠 · 연타
     this.bannerEl = el('div', 'hud-banner', R);
@@ -502,10 +440,15 @@ export class Hud {
 
   _measure() {
     if (!this.root || !this.ctx.dom || !this.ctx.dom.hud) return;
+    this.W = this.ctx.dom.hud.clientWidth || 1280; this.H = this.ctx.dom.hud.clientHeight || 720;
+    this.u = unit(innerWidth, innerHeight);
+    this._fitNames();
+    this._cardWidth();
     const hr = this.ctx.dom.hud.getBoundingClientRect();
     const cv = this.ctx.dom.canvas ? this.ctx.dom.canvas.getBoundingClientRect() : hr;
     this.off.x = hr.left - cv.left;
     this.off.y = hr.top - cv.top;
+    this.cvW = this.ctx.dom.canvas ? this.ctx.dom.canvas.clientWidth : 0; this.cvH = this.ctx.dom.canvas ? this.ctx.dom.canvas.clientHeight : 0;
   }
 
   /** role: 띠에 쓸 역할 — 경기의 칸 역할(드림팀은 영웅의 본래 역할과 다를 수 있다). '' 이면 띠 없이 */
@@ -545,6 +488,25 @@ export class Hud {
     g.strokeRect(line / 2, line / 2, S - line, S - line);
   }
 
+  /** HUD 의 얼굴 (w × h u): 초상에서 얼굴만 크게, 테두리 없이. 그림이 없거나 구워 쓰는 얼굴이면 정사각 초상에서 잘라 온다 → 새 canvas */
+  _face(who, look, w, h, crop) {
+    const id = who.id || who, k = 2.4, key = [id, w, h, look && look.colors ? look.colors.primary : '', this.faces.has(who) ? 'img' : ''].join('|');
+    let c = this.faceCache.get(key);
+    if (!c) {
+      c = el('canvas', 'hud-face');
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      const g = c.getContext('2d'), img = this.faces.get(who), own = who.ext || (who.kind === 'custom');
+      const src = img && !own ? img : this._portrait(who, look, 192, '');
+      const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, cut = img && !own ? crop : { size: 0.86, y: 0.07 };
+      const pw = Math.min(sw, sh * (w / h)) * cut.size, ph = pw * (h / w);
+      if (g) { g.imageSmoothingQuality = 'high'; g.drawImage(src, (sw - pw) / 2, Math.min(sh - ph, sh * cut.y), pw, ph, 0, 0, c.width, c.height); }
+      this.faceCache.set(key, c);
+    }
+    const out = c.cloneNode(false);
+    out.getContext('2d').drawImage(c, 0, 0);
+    return out;
+  }
+
   _teamLook(match, ti) {
     const m = match && match.teams && match.teams[ti];
     return m ? { colors: drawnKit(this.ctx, match, ti) } : this.teamsLook[ti];
@@ -568,26 +530,45 @@ export class Hud {
         if (p.team !== ti) continue;
         const box = el('div', 'hud-mini', panel);
         const who = this.ctx.data.whoOf(match, p);
+        box.appendChild(this._face(who, look, 37, 32, FACE_CUT.mini));
         if (who.kind === 'custom') { el('i', 'hud-mini-me', box, '★'); this.meId = p.id; }
-        const src = this._portrait(who, look, 80, '');
-        const face = src.cloneNode(false);
-        face.getContext('2d').drawImage(src, 0, 0);
-        box.appendChild(face);
         const kis = el('div', 'hud-mini-ki', box);
         const dots = [0, 1, 2].map(() => { const d = el('i', 'hud-dot', kis); d.fill = el('b', '', d); return d; });
-        // 필살 수비에 드는 기력의 눈금 (사람 팀만 — 컴퓨터가 쓰는 비용은 다르다)
-        if (match.teams[ti].human >= 0) { const cost = this._cost(match, ti); setStyle(el('i', 'hud-mini-cost', dots[Math.floor(cost)] || dots[0]), 'left', Math.round((cost % 1) * 100) + '%'); }
-        if (p.isCaptain) el('span', 'hud-mini-cap', box, t('hud.captain'));
         this.minis[ti].push({ id: p.id, box, dots });
       }
+      // 구단 색은 뿌리의 변수로: 점수판 · 얼굴 줄 · 칭찬 판의 세로 줄이 같이 쓴다
+      const tone = plateOf(match.teams[ti].colors.primary);
+      this.root.style.setProperty('--c' + ti, tone.bg);
+      this.root.style.setProperty('--on' + ti, tone.on);
     }
     const h = match.teams[0], a = match.teams[1];
-    setStyle(this.chipHome, 'background', h.colors.primary);
-    setStyle(this.chipAway, 'background', a.colors.primary);
-    setStyle(this.sbHome, 'borderColor', h.colors.primary);
-    setStyle(this.sbAway, 'borderColor', a.colors.primary);
-    setText(this.nameHome, h.short || h.name);
-    setText(this.nameAway, a.short || a.name);
+    this._side(this.sbHome, this.nameHome, h);
+    this._side(this.sbAway, this.nameAway, a);
+    this._fitNames();
+  }
+
+  /** 점수판의 한쪽: 문장과 이름. 나라는 문장 그림, 구단은 구단 문장, 문장이 없는 팀(드림팀)은 이름만 */
+  _side(box, name, team) {
+    setText(name, cleanText(team.name || team.short));
+    if (box.__id === team.id) return;
+    box.__id = team.id;
+    const old = box.querySelector('.hud-crest');
+    if (old) old.remove();
+    const A = this.ctx.assets, id = String(team.id || ''), path = `ui/emblem_${id}_s.webp`;
+    if (/^[a-z]{3}$/.test(id) && A && A.has(path) !== false) { const im = el('img', 'hud-crest'); im.alt = ''; im.src = A.url(path); box.prepend(im); return; }
+    const art = this.ui && this.ui.clubArt;
+    if (art) { try { art.crest(id, box, 'hud-crest'); } catch { /* 문장 없이 */ } }
+    if (team.name) import('./rarefont.js').then((m) => m.rareFont(this.ctx, team.name)).catch(() => {});      // 손으로 지은 이름의 드문 글자
+  }
+
+  /** 긴 구단 이름은 얼굴 줄에 닿지 않을 만큼만 글자를 줄인다 (13px 아래로는 줄이지 않는다) */
+  _fitNames() {
+    if (!this.nameHome || !this.W) return;
+    const u = this.u, half = (this.W / u) / 2 - 73 - 236;
+    for (const e of [this.nameHome, this.nameAway]) {
+      const room = Math.min(half, 210) - 20 - (e.parentNode.querySelector('.hud-crest') ? 39 : 0);
+      setStyle(e, 'fontSize', Math.max(13, Math.min(19, room / Math.max(1, emOf(e.textContent))) * u).toFixed(2) + 'px');
+    }
   }
 
   // ── 안쪽: 상태 읽기 ──
@@ -621,13 +602,6 @@ export class Hud {
   /** 필살기를 배운 선수가 없는 팀인가 (도전 모드) */
   _plain(m, ti) { const F = this.ctx.cueHud; return !!F && F.plainTeam(m, ti); }
 
-  /** 필살 수비에 드는 기력 (hint.dCost — 규칙이 정한 값. 안내가 없으면 표의 값) */
-  _cost(m, ti) {
-    const h = m.teams[ti] && m.teams[ti].hint;
-    const c = h && h.dCost > 0 ? h.dCost : BALANCE.ki.cost.defenseSpecial;
-    return c > 0 && c < 3 ? c : 1;
-  }
-
   /** 카드에 보일 선수: 사람 팀의 조종 선수, 사람이 없으면 공을 가진 선수 */
   _cardPlayer(m) {
     for (const tm of m.teams) if (tm.human >= 0 && tm.ctrl >= 0) return tm.ctrl;
@@ -644,40 +618,65 @@ export class Hud {
       this.lastCard = id;
       this.cardFace.textContent = '';
       const who = this.ctx.data.whoOf(m, p);
-      const src = this._portrait(who, this._teamLook(m, p.team), 192, p.role || '');
-      const c = src.cloneNode(false);
-      c.getContext('2d').drawImage(src, 0, 0);
-      this.cardFace.appendChild(c);
+      this.cardFace.appendChild(this._face(who, this._teamLook(m, p.team), 54, 54, FACE_CUT.card));
       let name = p.heroId;
       try { const h = this.ctx.data.getHero(who); name = p.heroId || !h.no ? h.name : h.no + ' ' + h.name; } catch { name = p.heroId || ''; }
-      setText(this.cardName, name);
-      toggle(this.cardName, 'hud-plain', !p.heroId);
-      // 긴 이름(마르쿠스 아우렐리우스 · 알렉산드로스 대왕)은 칸(200)을 넘어 잘리므로 글자 크기를 한 단계씩 줄인다
-      setStyle(this.cardName, 'fontSize', `calc(${nameFontU(name)} * var(--u))`);
-      setText(this.cardRole, t('role.' + p.role));
+      setText(this.cardName, cleanText(name));
+      this.nameNow = cleanText(name);                      // 머리 위 이름표도 이 이름을 쓴다 (ui/hudhelp.js)
       toggle(this.cardEl, 'hud-noki', this._plain(m, p.team));
       toggle(this.cardCap, 'hud-hidden', !p.isCaptain);
-      setStyle(this.cardEl, 'borderColor', this._teamColor(m, p.team));
+      setStyle(this.cardFace, 'background', `var(--c${p.team})`);
+      this._cardWidth();
     }
     for (let k = 0; k < 3; k++) {
       const f = clamp(p.ki - k, 0, 1);
       setStyle(this.cardSegs[k], 'transform', `scaleX(${f.toFixed(3)})`);
       toggle(this.cardSegs[k], 'hud-full', f >= 1);
     }
-    const cost = this._cost(m, p.team);
-    toggle(this.cardCost, 'hud-hidden', !(m.teams[p.team].human >= 0) || cost % 1 < 0.01);
-    if (this.cardCost.__cost !== cost) { this.cardCost.__cost = cost; this.cardCost.style.left = `calc(${(Math.floor(cost) * 58 + (cost % 1) * 54).toFixed(1)} * var(--u))`; }
     setStyle(this.cardSta, 'transform', `scaleX(${clamp((p.stamina ?? 100) / 100, 0, 1).toFixed(3)})`);
     toggle(this.cardSta, 'hud-tired', !!p.exhausted);
+  }
+
+  /** 판의 너비는 이름을 따라 왼쪽으로 늘어난다 (글을 재지 않고 어림해서 정한다 — 틱마다 배치를 묻지 않게) */
+  _cardWidth() {
+    if (!this.cardEl) return;
+    const px = Math.max(13, 18 * this.u) / this.u, cap = this.cardCap && !this.cardCap['__c_hud-hidden'] ? Math.max(13, 13 * this.u) / this.u * 1.9 + 7 : 0;
+    this.cardW = Math.round(clamp(54 + 22 + emOf(this.nameNow || '') * px + cap, 206, 290));
+    setStyle(this.cardEl, 'width', `calc(${this.cardW} * var(--u))`);
+  }
+
+  /** 공이 아래 두 판 가까이(90u)에 오면 판이 비친다: 아래 줄에서 벌어지는 일을 가리지 않게 */
+  _dock(m) {
+    const b = m.ball, s = b && !b.hidden && m.phase === 'play' ? this._toScreen(b.x, b.y, b.z) : null, u = this.u;
+    let card = false, radar = false;
+    if (s && s.on) {
+      const x = (s.x - this.W / 2) / u, y = (this.H - s.y) / u - DOCK.bottom;
+      const far = (l, r, h) => Math.hypot(Math.max(l - x, 0, x - r), Math.max(-y, 0, y - h));
+      card = far(-DOCK.card.right - this.cardW, -DOCK.card.right, DOCK.card.h) < DOCK.near;
+      radar = far(DOCK.radar.left, DOCK.radar.left + DOCK.radar.w, DOCK.radar.h) < DOCK.near;
+    }
+    if (m.clash) card = radar = true;                         // 격돌의 두 사람과 막대 앞에서는 물러난다
+    toggle(this.cardEl, 'hud-near', card);
+    toggle(this.radar, 'hud-near', radar);
   }
 
   _toScreen(x, y, z) {
     const st = this.ctx.stage;
     if (!st || typeof st.worldToScreen !== 'function') return null;
-    const on = st.worldToScreen({ x, y, z }, this.scr);
-    this.scr.x -= this.off.x; this.scr.y -= this.off.y;
-    this.scr.on = on;
-    return this.scr;
+    // stage.worldToScreen 과 같은 셈. 그쪽은 부를 때마다 화면 크기를 읽어(배치를 다시 셈한다) 한 프레임에 스무 번씩 묻는 여기서는 잰 값을 쓴다
+    const cam = st.camera, o = this.scr;
+    if (cam && cam.matrixWorldInverse && this.cvW > 0 && this.cvH > 0) {
+      const v = cam.matrixWorldInverse.elements, p = cam.projectionMatrix.elements;
+      const a = v[0] * x + v[4] * y + v[8] * z + v[12], b = v[1] * x + v[5] * y + v[9] * z + v[13], c = v[2] * x + v[6] * y + v[10] * z + v[14];
+      const w = p[3] * a + p[7] * b + p[11] * c + p[15] || 1e-6;
+      const nx = (p[0] * a + p[4] * b + p[8] * c + p[12]) / w, ny = (p[1] * a + p[5] * b + p[9] * c + p[13]) / w;
+      o.x = (nx * 0.5 + 0.5) * this.cvW - this.off.x; o.y = (-ny * 0.5 + 0.5) * this.cvH - this.off.y;
+      o.on = c < 0 && nx >= -1 && nx <= 1 && ny >= -1 && ny <= 1;
+      return o;
+    }
+    o.on = st.worldToScreen({ x, y, z }, o);
+    o.x -= this.off.x; o.y -= this.off.y;
+    return o;
   }
 
   _prompt(m) {
@@ -719,9 +718,7 @@ export class Hud {
     const off = !!(s && !s.on);
     toggle(this.arrowEl, 'hud-hidden', !off);
     if (!off) return;
-    const host = this.ctx.dom.hud;
-    const W = host.clientWidth || 1280, H = host.clientHeight || 720;
-    const cx = W / 2, cy = H / 2;
+    const W = this.W, H = this.H, cx = W / 2, cy = H / 2;
     const dx = s.x - cx, dy = s.y - cy;
     const a = Math.atan2(dy, dx);
     const pad = 36 * (H / HUD.refHeight);
@@ -769,28 +766,54 @@ export class Hud {
     if (!g) return;
     const W = this.radar.width, H = this.radar.height;
     g.clearRect(0, 0, W, H);
-    g.fillStyle = 'rgba(10,16,12,0.55)';
-    g.fillRect(0, 0, W, H);
-    g.strokeStyle = 'rgba(255,255,255,0.35)';
-    g.lineWidth = 2;
-    g.strokeRect(3, 3, W - 6, H - 6);
-    g.beginPath(); g.moveTo(W / 2, 3); g.lineTo(W / 2, H - 3); g.stroke();
-    const sx = (x) => 6 + ((x + HL) / (2 * HL)) * (W - 12);
-    const sz = (z) => 6 + ((z + HW) / (2 * HW)) * (H - 12);
+    g.drawImage(this.radarBase || (this.radarBase = radarLines(W, H)), 0, 0);
+    const sx = (x) => 8 + ((x + HL) / (2 * HL)) * (W - 16);
+    const sz = (z) => 8 + ((z + HW) / (2 * HW)) * (H - 16);
+    const tone = this._radarTone(m);
+    let own = null;
     for (const p of m.players) {
-      g.fillStyle = this._teamColor(m, p.team);
-      g.beginPath();
-      if (p.id === this.meId) {
-        g.fillStyle = '#FFD23F';
-        for (let i = 0; i < 10; i++) { const a = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 5 : 11; g.lineTo(sx(p.x) + Math.cos(a) * r, sz(p.z) + Math.sin(a) * r); }
-        g.closePath();
-      } else g.arc(sx(p.x), sz(p.z), p.ctrl >= 0 ? 7 : 5, 0, Math.PI * 2);
-      g.fill();
-      if (p.ctrl >= 0) { g.strokeStyle = '#FFFFFF'; g.lineWidth = 2; g.stroke(); }
+      if (p.state === 'out') continue;
+      if (p.ctrl >= 0) { own = p; continue; }
+      this._dot(g, sx(p.x), sz(p.z), p, tone[p.team]);
     }
+    if (own) this._dot(g, sx(own.x), sz(own.z), own, tone[own.team]);
     if (m.ball && !m.ball.hidden) {
-      g.fillStyle = '#FFFFFF';
-      g.beginPath(); g.arc(sx(m.ball.x), sz(m.ball.z), 4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffc93c'; g.strokeStyle = '#0b0c10'; g.lineWidth = 2;
+      g.beginPath(); g.arc(sx(m.ball.x), sz(m.ball.z), 6, 0, Math.PI * 2); g.stroke(); g.fill();
     }
   }
+
+  _radarTone(m) {
+    if (this.toneOf !== m.teams[0].colors) { this.toneOf = m.teams[0].colors; this.tones = m.teams.map((T) => plateOf(T.colors.primary).bg); }
+    return this.tones;
+  }
+
+  /** 점 하나: 구단 색에 흰 테, 내가 움직이는 선수는 두꺼운 흰 테, 내가 만든 선수는 금색 별 */
+  _dot(g, x, y, p, color) {
+    const mine = p.ctrl >= 0;
+    g.beginPath();
+    if (p.id === this.meId) for (let i = 0; i < 10; i++) { const a = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 5 : 11; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+    else g.arc(x, y, mine ? 8 : 7, 0, Math.PI * 2);
+    g.closePath();
+    g.strokeStyle = mine ? '#fff' : 'rgba(255,255,255,.75)'; g.lineWidth = mine ? 9 : 3; g.lineJoin = 'round';
+    g.stroke();
+    g.fillStyle = p.id === this.meId ? '#ffc93c' : color;
+    g.fill();
+  }
+}
+
+/** 레이더의 바탕: 반듯한 칸 · 가운데 줄 · 가운데 원 · 두 벌칙 구역 */
+function radarLines(W, H) {
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.fillStyle = 'rgba(11,12,16,.5)'; g.fillRect(0, 0, W, H);
+  g.lineWidth = 2;
+  g.strokeStyle = 'rgba(255,255,255,.4)';
+  g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.stroke();
+  g.beginPath(); g.arc(W / 2, H / 2, 22, 0, Math.PI * 2); g.stroke();
+  g.strokeRect(-2, H * 0.28, W * 0.12, H * 0.44); g.strokeRect(W * 0.88 + 2, H * 0.28, W * 0.12, H * 0.44);
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.strokeRect(1, 1, W - 2, H - 2);
+  return c;
 }

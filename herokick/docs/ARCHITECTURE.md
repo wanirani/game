@@ -153,6 +153,7 @@
 | `src/ui/index.js` | `UI` — 화면 관리 + `hud` `cutin` `touch` (12.6절) |
 | `src/ui/flow.js` | 메뉴 흐름: 타이틀 → 모드 → 팀 → 경기장 → 옵션 → VS → (경기) → 결과 |
 | `src/ui/screens/*.js` | `title` `menu` `teamselect` `pitchselect` `matchoptions` `vs` `loading` `pause` `halftime` `result` `cup` `dream` `practice` `settings` `help` |
+| `src/ui/stagekit.js` · `blades.js` · `menupics.js` · `css/k2.css` | 새 메뉴의 한 벌: 틀 · 부품 · 화면 바꾸기 · 그림 (docs/UI_KIT.md). 타이틀 뒤에 받는다 |
 | `src/ui/hud.js` + `src/ui/hud/*.js` | 점수판, 팀 초상 줄, 조종 선수 카드, 레이더, 알림 띠, 연타 수, 버튼 안내, 골키퍼 타이밍 고리, 격돌 막대, 화면 밖 공 화살표 |
 | `src/ui/cutin.js` | 컷인 덮개 |
 | `src/ui/touch.js` | 터치 패드 |
@@ -1903,7 +1904,7 @@ export default {
 | 음성 | `audio/voice/<heroId>_<shout\|goal\|hit>.mp3` | 모노, 1.5초 이하 | `hero.voice` 로 정한 합성 기합 | audio |
 | 필살기 이름 외침 | `audio/voice/sp_<specialId>.mp3` (그 경기 영웅들의 필살기만 받는다) | 모노, 2초 이하 (이미 읽음: `src/audio/index.js` 받기 · `voice.js`) | `<heroId>_shout` → 필살기 이름의 합성 기합 | audio |
 | 해설 | `audio/voice/ann_<key>.mp3` — `voice.js` 의 `ANNOUNCER_KEYS` 16개 | 모노 (이미 읽음: `src/audio/index.js` 받기 · `voice.js`) | 말소리 합성 (`babble`) | audio |
-| 글꼴 | `fonts/*` (`css/fonts.css` 가 부른다) | 이미 있음 | CSS 변수 `--font-title` `--font-ui` `--font-body` 의 뒤쪽 시스템 글꼴 | ui |
+| 글꼴 | `fonts/cut-black.woff2`(제목 · 숫자) · `fonts/cut-text.woff2`(나머지) — `css/fonts.css` 가 부른다. `fonts/cut-*-more.woff2` 는 사람이 지은 이름의 드문 음절(`src/ui/rarefont.js` 가 필요할 때만) | Wanted Sans(SIL OFL 1.1) 부분 집합. 글이 늘어 음절이 모자라면 `tools/pipeline/menu_fonts.py` 로 다시 굽는다 | CSS 변수 `--font-title` `--font-ui` `--font-body` 의 뒤쪽 시스템 글꼴 | ui |
 | 붓글씨 글꼴 | `fonts/brush.woff2`, 라이선스 `fonts/LICENSE-east-sea-dokdo.txt` | East Sea Dokdo(SIL OFL 1.1) 부분 집합, 100 KB 이하: 데이터 · `text.js` 의 이름 · 외침 · 의성어 · 대사에 쓰는 글자 + 자주 쓰는 한글 200자. 이름이 바뀌면 `tools/pipeline/brush_font.mjs` 로 다시 만든다 | `--font-title` (CSS 글꼴 목록의 뒤쪽 — 부르는 코드 아직 없음: 5.1-10 의 `css/fonts.css` `@font-face` + 경기 받기, ui css · HUD 쪽) | ui · gfx-fx (컷인 · 콤보 · 의성어) |
 
 - 이름은 **데이터의 id 그대로**다(`roster.json` 의 `heroes[].id` · `teams[].id` · `summons[].id`, `pitches.js` 의 `id`). 소문자 · 숫자 · 밑줄만 쓴다. 그림은 WebP, 소리는 MP3 만 받는다(iOS Safari 까지 한 가지로 된다).

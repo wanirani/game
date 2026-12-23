@@ -2340,8 +2340,8 @@ for (const p of m.players) portrait(p.heroId || whoOf(m, p));
 |---|---|
 | `src/data/career/venues.js` | 구장 표. 줄 하나가 단계 하나다. `venueRow` · `crowdLoudness` · `soundOf` |
 | `src/gfx/stage/venue.js` | `resolveVenue(context)` 는 맥락을 구장으로, `applyVenue(…)` 는 구장을 배치 · 바닥 · 사람 · 글씨로 바꾼다 |
-| `assets/props/venue_*.glb` 21개 · `venue_people.glb` · `index.venue.json` | 소품과 사람 30벌(서기 · 앉기 · 바닥, 가까운 판과 먼 판). 합쳐서 약 0.65 MB |
-| `tools/blender/props_venue.py` | 위의 것을 다시 만든다. `--out <폴더>`, 소품 이름을 주면 그것만, `people` 은 사람만 |
+| `assets/props/venue_*.glb` 21개 · `index.venue.json` | 소품. 구경꾼은 시험판 6 부터 경기장 관중과 같은 그림 사람이다(`src/gfx/stage/crowdpeople.js`, 그림은 `tools/crowd`) |
+| `tools/blender/props_venue.py` | 위의 것을 다시 만든다. `--out <폴더>`, 소품 이름을 주면 그것만 |
 | `tools/career/venue_check.mjs` | 시험. `--pure` `--sound` `--hero` `--shots` |
 
 `context.venue` 가 없는 경기(대전 · 드림팀 · 대회 · 연습)는 `venue.js` 도 소품도 받지 않고, 바뀐 줄은 모두 지금 길로 간다.

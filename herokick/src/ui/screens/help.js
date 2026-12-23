@@ -1,93 +1,89 @@
-// src/ui/screens/help.js — 조작법 (ARCHITECTURE 1.10 · BRIEF 4장, FOOTBALL2 8.2 · 부록 B.5). 담당 ui (S5).
-// 메뉴 · 설정에서는 화면 하나, 일시정지에서는 경기 위에 덮개로 뜬다(params.overlay). → 'back'
-// 쪽 다섯(공격 · 수비 · 슛 종류 · 필살기 · 전환, 화면)을 탭으로 넘긴다(tabs.js). 처음 고른 칸이 탭 줄이라 좌우가 곧바로 쪽을 넘긴다.
-// 처음에는 지금 쓰는 장치와 방식의 단추를 보이고, '보기' 줄로 다른 장치 · 방식도 본다(설정은 바꾸지 않는다). 장치를 바꿔 쥐면 따라 바뀐다.
+// src/ui/screens/help.js — 조작법 (ARCHITECTURE 1.10 · BRIEF 4장, FOOTBALL2 8.2 · 부록 B.5). 담당 ui. 부품은 stagekit.js, 자리는 css/modes.css.
+// 메뉴 · 설정에서는 화면 하나, 일시정지에서는 경기 위에 덮개로 뜬다(params.overlay · silent). params.page = 처음 펼 쪽. → 'back'
+// 쪽 다섯(공격 · 수비 · 슛 종류 · 필살기 · 전환, 화면)을 이름표로 넘긴다: Q · E, LB · RB, 누르기, 옆으로 밀기. 처음 선 칸이 이름표라 좌우도 곧바로 쪽을 넘긴다.
+// 처음에는 지금 손에 쥔 것의 단추를 보이고, 아래의 '보기' 로 다른 장치와 다른 조작 방식도 본다(설정은 바꾸지 않는다). 장치를 바꿔 쥐면 따라 바뀐다.
 // '처음 안내 다시 보기': 설정 tips 를 비워 다음 경기에 첫 경기 안내를 다시 띄운다 (ui/hudhelp.js).
 
-import { t, keyDevice } from '../text.js';
+import { t } from '../text.js';
 import { SCHEMES } from '../../core/input.js';
 import { PAGES, paintPage } from './help_body.js';
-import { tabBar, tabScreen, pageDots, slide } from './tabs.js';
+import { el, anim } from '../stagekit.js';
+import '../text_modes.js';
+
+const DEVICES = ['touch', 'kb', 'pad'];
+/** 쪽마다 오른쪽에 서는 영웅 */
+const HEROES = { attack: 'alexander', defense: 'yi_sunsin', shots: 'jeanne_darc', special: 'guan_yu', switch: 'zhuge_liang' };
 
 export default function help(ui, params = {}) {
   const ctx = ui.ctx;
   const own = ctx.input && SCHEMES.includes(ctx.input.scheme) ? ctx.input.scheme : 'football';
-  const other = SCHEMES.find((s) => s !== own);
-  const VIEWS = [];
-  for (const device of ['kb', 'pad']) for (const scheme of [own, other]) VIEWS.push({ device, scheme });
-  VIEWS.push({ device: 'touch', scheme: own });
-  const find = (device) => Math.max(0, VIEWS.findIndex((v) => v.device === device));
-  let view = find(keyDevice(ctx));
-  let bar = null;
-  let paint = () => {};
-  let show = () => {};
+  const page = Math.max(0, Math.min(PAGES.length - 1, params.page | 0));
+  return ui.screen({
+    k2: 'dense', name: 'help', cls: 'k2-help', back: 'back', overlay: !!params.overlay, silent: !!params.silent, focusKey: 'tab' + page,
+    build(s, kit) {
+      kit.bg(params.overlay ? null : 'training', 'deep');
+      if (params.overlay && ctx.dom) for (const n of [ctx.dom.hud, ctx.dom.touch]) if (n) { n.style.visibility = 'hidden'; kit.onClose(() => { n.style.visibility = ''; }); }      // 경기의 HUD 와 단추가 글 뒤로 비치지 않게
+      const hero = kit.hero(() => (kit.phone ? 700 : 742), { size: 1.12, eye: 0.3, nudge: 20 });
+      const bar = kit.bar(t('help.title'));
+      let device = DEVICES.includes(s.dataset.dev) ? s.dataset.dev : 'kb', scheme = own, shown = -1;
 
-  return tabScreen(ui, {
-    name: 'help',
-    cls: 'ui-help' + (params.overlay ? ' ui-pause' : ''),
-    title: t('help.title'),
-    silent: !!params.silent,
-    overlay: !!params.overlay,
-    back: 'back',
-    focusKey: 'tabs',
-    build: (panel, kit) => {
-      bar = tabBar(ui, kit, {
-        tabs: PAGES.map(([id]) => ({ id, label: t('help.tab.' + id) })),
-        index: params.page | 0,
-        hint: t('help.turnPage'),
-        onTab: (i, dir) => paint(dir),
-        onDevice: (d) => { view = find(d); show(); },
-      });
-      const top = kit.el('div', 'ui-pagetop', panel);
-      const sub = kit.el('span', 'ui-pagesub', top);
-      const dots = pageDots(kit, top, PAGES.length);
-      const page = kit.el('div', 'ui-hpage', panel);
-      const row = kit.el('div', 'ui-btnrow ui-help-foot', panel);
-      const leave = () => bar.leave();
-      const pick = viewRow(kit, row, () => VIEWS[view], (dir) => { view = (view + dir + VIEWS.length) % VIEWS.length; show(); }, leave);
-      kit.row(row, {
-        kind: 'button', key: 'tips', label: t('help.tips'), value: 'tips', onFocus: leave,
-        onActivate: () => {
+      const sub = el('span', 'k2-help-sub', null);
+      const body = el('div', 'k2-help-page', s);
+      const tell = (key, good) => { sub.textContent = t(key); sub.classList.toggle('k2-help-good', !!good); };
+      const paint = (i, quiet) => {
+        const rows = paintPage(body, i, { device, scheme, bindings: scheme === own && ctx.input ? ctx.input.bindings : null });
+        if (!quiet) rows.forEach((r, k) => kit.play(r, 'row', k));
+        if (!sub.classList.contains('k2-help-good') || i !== shown) tell('help.sub.' + PAGES[i][0]);
+        shown = i;
+      };
+      const tabs = kit.tabs(bar, PAGES.map(([id]) => t('help.tab.' + id)), page, (i, quiet) => { hero.set(HEROES[PAGES[i][0]], null, quiet); paint(i, quiet); });
+      bar.appendChild(sub);
+
+      // 보기: 장치 셋 · 조작 방식 둘(손가락에는 방식의 이름이 없다) · 처음 안내 다시 보기
+      const foot = el('div', 'k2-help-foot', s);
+      el('span', 'k2-sm', foot, t('help.viewScheme'));
+      const cells = (cls, key, options, at, onChange) => {
+        const n = el('div', 'k2-item k2-cells-solo ' + cls, foot);
+        const it = kit.item(n, { key });
+        kit.choice(it, { options, at, as: 'cells', onChange });
+        return it;
+      };
+      const dev = cells('k2-help-dev', 'view', DEVICES.map((v) => ({ value: v, label: t('help.dev.' + v) })), DEVICES.indexOf(device), (v) => { device = v; schemes(); paint(tabs.at, false); });
+      const sch = cells('k2-help-scheme', 'scheme', SCHEMES.map((v) => ({ value: v, label: t('set.scheme.' + v) })), SCHEMES.indexOf(scheme), (v) => { scheme = v; paint(tabs.at, false); });
+      const schemes = () => {
+        if (device === 'touch' && scheme !== own) { scheme = own; sch.choice.set(SCHEMES.indexOf(own), true); }
+        sch.hidden = device === 'touch';
+        sch.el.classList.toggle('k2-help-off', device === 'touch');
+        SCHEMES.forEach((v, i) => { sch.choice.el.children[i].textContent = t('set.scheme.' + v + (v === 'classic' && device === 'pad' ? '.hand' : '')); });
+      };
+      kit.item(el('button', 'k2-sub k2-help-tips', foot, t('help.tips')), {
+        key: 'tips', sfx: 'ui_ok',
+        press: () => {
           if (ctx.save) { ctx.save.setSetting('tips.intro', false); ctx.save.setSetting('tips.gauge', false); }
-          sub.textContent = t('help.tips.done');
-          sub.classList.add('ui-ok');
+          tell('help.tips.done', true);
+          anim(sub, [{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'linear' });
           return undefined;
         },
       });
-      kit.row(row, { kind: 'button', key: 'back', label: t(params.overlay ? 'help.close' : 'common.back'), value: 'back', sfx: 'ui_back', onFocus: leave });
-      paint = (dir) => {
-        const i = bar.index;
-        sub.textContent = t('help.sub.' + PAGES[i][0]);
-        sub.classList.remove('ui-ok');
-        dots.set(i);
-        const v = VIEWS[view];
-        paintPage(kit, page, i, { ...v, bindings: v.scheme === own && ctx.input ? ctx.input.bindings : null });
-        slide(page, dir);
-      };
-      show = () => { pick(); paint(0); };
-      paint(0);
-    },
-  }, () => bar);
-}
+      schemes();
+      hero.set(HEROES[PAGES[page][0]], null, true);
+      paint(page, true);
+      [...body.children].forEach((r) => kit.enter(r, 'row'));
+      kit.enter(foot, 'fade');
 
-/** '보기' 줄: 좌우로 장치 · 방식을 고른다 (줄의 모양은 index.js 의 choice 와 같다. 장치가 바뀌면 밖에서 값을 바꿔야 해서 따로 만든다) → 다시 쓰기 */
-function viewRow(kit, parent, get, change, onFocus) {
-  const box = kit.el('div', 'ui-row ui-choice ui-help-view', parent);
-  kit.el('span', 'ui-row-label', box, t('help.viewScheme'));
-  const ctl = kit.el('span', 'ui-row-ctl', box);
-  const left = kit.el('button', 'ui-arrow', ctl, '<');
-  const val = kit.el('span', 'ui-row-value', ctl);
-  const right = kit.el('button', 'ui-arrow', ctl, '>');
-  const show = () => {
-    const v = get();
-    val.textContent = t('help.device.' + v.device) + (v.device === 'touch' ? '' : ', ' + t('set.scheme.' + v.scheme + (v.device === 'pad' && v.scheme === 'classic' ? '.hand' : '')));
-  };
-  const step = (dir) => { change(dir); kit.sfx('ui_move'); };
-  const i = kit.item(box, { key: 'view', change: step, onFocus });
-  for (const [b, dir] of [[left, -1], [right, 1]]) {
-    b.type = 'button';
-    b.addEventListener('click', (ev) => { ev.stopPropagation(); kit.focus(i); step(dir); });
-  }
-  show();
-  return show;
+      let held = s.dataset.dev;                                    // 손에 쥔 것. 누를 때마다 같은 값이 다시 적히므로, 정말 바뀌었을 때만 따라간다
+      const mo = new MutationObserver(() => {
+        const d = s.dataset.dev;
+        if (d === held || !DEVICES.includes(d)) return;
+        held = d;
+        if (d === device) return;
+        device = d;
+        dev.choice.set(DEVICES.indexOf(d), true);
+        schemes();
+        paint(tabs.at, true);
+      });
+      mo.observe(s, { attributes: true, attributeFilter: ['data-dev'] });
+      kit.onClose(() => mo.disconnect());
+    },
+  });
 }

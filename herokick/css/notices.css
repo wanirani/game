@@ -1,236 +1,156 @@
-/* css/notices.css — 경기 중 알림 (FEEL F-16 · F-17 · F-18 · F-19 · F-37). 담당 ui-hud. ui/notices.js 가 경기 때만 건다.
-   '금박 붓 활극': 검은 옻칠 띠 · 가는 금선 · 붓으로 그은 끝. 크기는 --u (css/hud.css 의 #hk-hud) 와 JS 가 정한 --nt-fs. */
+/* css/notices.css — 경기 중 알림 (FEEL F-16 · F-17 · F-18 · F-19 · F-37). 담당 ui. ui/notices.js 가 경기 때만 건다.
+   자리는 넷뿐이다: 얼굴 줄 아래 양 끝(칭찬), 점수판 아래(필살기 결과 · 작은 줄), 지도 위(연속 패스), 맨 아래 가운데(해설). 화면 가운데와 공은 비운다.
+   모두 먹색 판에 반듯한 글자 하나. 크기는 --u (css/k2.css), 칭찬 글자의 크기만 JS 가 --nt-fs 로 준다. */
 
-/* ── 칭찬 팝업 (T3): 사람 팀 왼쪽 6–30% · 상대 오른쪽, 세로 55–65% ── */
+/* ── 칭찬 (T3): 내 편은 왼쪽 끝, 상대는 오른쪽 끝에서 밀려 들어와 찍힌다. 세로 줄은 그 구단의 색 ── */
 .nt-pop {
   position: absolute;
-  top: 57%;
-  left: var(--nt-x, 14%);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  text-align: center;
+  top: var(--nt-y, 72px);
+  padding: calc(5 * var(--u)) calc(56 * var(--u)) calc(6 * var(--u)) calc(13 * var(--u));
+  background: linear-gradient(90deg, rgba(11, 12, 16, .84) 72%, rgba(11, 12, 16, 0));
+  text-align: left;
   white-space: nowrap;
-  --nt-c: #f6dc8a;
+  pointer-events: none;
+  transform-origin: 0 50%;
 }
-.nt-pop::before {           /* 옻칠 붓띠: 양 끝이 붓처럼 비스듬히 끊긴다 */
-  content: '';
-  position: absolute;
-  left: -0.6em; right: -0.6em; top: 16%; bottom: 1%;
-  background: linear-gradient(180deg, rgba(8, 6, 4, 0.86), rgba(20, 12, 6, 0.78));
-  clip-path: polygon(4% 8%, 100% 0, 96% 92%, 0 100%);
-  border-top: 2px solid rgba(214, 170, 84, 0.85);
-  border-bottom: 1px solid rgba(214, 170, 84, 0.55);
-  z-index: -1;
-}
-.nt-pop-t {
-  font-family: var(--font-title);
-  font-size: var(--nt-fs, 46px);
-  line-height: 1.12;
-  letter-spacing: 0.02em;
-  color: var(--nt-c);
-  -webkit-text-stroke: max(1.5px, calc(var(--nt-fs, 46px) * 0.045)) rgba(10, 6, 2, 0.95);
-  paint-order: stroke fill;
-  text-shadow: 0 calc(var(--nt-fs, 46px) * 0.06) 0 rgba(0, 0, 0, 0.55);
-}
-.nt-pop.nt-a .nt-pop-t {
-  background: linear-gradient(180deg, #fffbe6 0%, #ffdf80 48%, #e6a83a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: none;        /* 글자색이 투명하면 그림자가 금박 위에 그려져 흙빛이 된다 */
-}
-.nt-pop[style*='--nt-c'] .nt-pop-t { background: none; color: var(--nt-c); }
-.nt-pop-s {
-  font-family: var(--font-ui);
-  font-size: calc(var(--nt-fs, 46px) * 0.55);
-  line-height: 1.1;
-  color: #f2ead6;
-  -webkit-text-stroke: max(1px, calc(var(--nt-fs, 46px) * 0.03)) rgba(0, 0, 0, 0.9);
-  paint-order: stroke fill;
-  font-variant-numeric: tabular-nums;
-}
-.nt-pop.nt-best .nt-pop-s { color: #ffd45a; }
-/* ── 수비 필살기 · 특수 세이브의 결과: 점수판 바로 아래 가운데 (PLAY3 2.8). 성공은 영웅의 색을 두른 밝은 글자, 실패는 잿빛 ── */
+.nt-pop::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(6 * var(--u)); background: var(--nt-bar, #fff); }
+.nt-left { left: calc(12 * var(--u)); }
+.nt-right { right: calc(12 * var(--u)); padding: calc(5 * var(--u)) calc(13 * var(--u)) calc(6 * var(--u)) calc(56 * var(--u)); background: linear-gradient(270deg, rgba(11, 12, 16, .84) 72%, rgba(11, 12, 16, 0)); text-align: right; transform-origin: 100% 50%; }
+.nt-right::before { left: auto; right: 0; }
+.nt-pop-t { font-family: var(--cut); font-size: var(--nt-fs, 34px); line-height: 1.1; letter-spacing: -.02em; color: var(--nt-c, #fff); }
+.nt-pop.nt-a .nt-pop-t { color: var(--nt-c, var(--gold)); }
+.nt-pop-s { margin-top: calc(1 * var(--u)); font-size: max(13px, calc(17 * var(--u))); line-height: 1.2; color: #fff; font-feature-settings: "tnum"; }
+.nt-pop.nt-best .nt-pop-s { color: var(--gold); }
+
+/* ── 수비 필살기 · 특수 세이브의 결과: 점수판 바로 아래 (PLAY3 2.8). 위의 굵은 줄은 영웅의 색, 실패는 잿빛, 내가 당한 것은 붉은 글자 ── */
 .nt-sp {
   position: absolute;
   left: 50%;
-  top: calc(66 * var(--u));
+  top: calc(56 * var(--u));
   transform: translateX(-50%);
+  padding: calc(5 * var(--u)) calc(26 * var(--u)) calc(6 * var(--u));
+  background: rgba(11, 12, 16, .84);
+  border-top: calc(5 * var(--u)) solid var(--nt-c, #fff);
   text-align: center;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  --nt-c: #f6dc8a;
   --nt-k: 1;
 }
-.nt-sp::before {
-  content: '';
-  position: absolute;
-  left: -14%; right: -14%; top: -4%; bottom: 2%;
-  background: linear-gradient(90deg, rgba(8, 6, 4, 0), rgba(8, 6, 4, 0.86) 16%, rgba(8, 6, 4, 0.86) 84%, rgba(8, 6, 4, 0));
-  border-top: calc(3 * var(--u)) solid var(--nt-c);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
-  z-index: -1;
-}
-.nt-sp-n {
-  font-family: var(--font-ui);
-  font-size: max(13px, calc(21 * var(--u) * var(--nt-k)));
-  line-height: 1.25;
-  padding-top: calc(3 * var(--u));
-  color: var(--nt-c);
-  -webkit-text-stroke: max(2px, calc(3 * var(--u))) rgba(6, 4, 2, 0.95);
-  paint-order: stroke fill;
-}
-.nt-sp-t {
-  font-family: var(--font-title);
-  font-size: max(24px, calc(60 * var(--u) * var(--nt-k)));
-  line-height: 1.12;
-  letter-spacing: 0.02em;
-  color: #fff3b8;
-  -webkit-text-stroke: max(2px, calc(4 * var(--u) * var(--nt-k))) rgba(10, 6, 2, 0.95);
-  paint-order: stroke fill;
-  text-shadow: 0 calc(4 * var(--u) * var(--nt-k)) 0 rgba(0, 0, 0, 0.6);
-}
-.nt-sp.nt-big { --nt-k: 1.4; }
-.nt-sp.nt-small { --nt-k: 0.62; }
+.hud-tagged .nt-sp { top: calc(78 * var(--u)); }
+.nt-sp-n { font-size: max(13px, calc(16 * var(--u))); line-height: 1.25; color: var(--soft); }
+.nt-sp-t { font-family: var(--cut); font-size: max(24px, calc(50 * var(--u) * var(--nt-k))); line-height: 1.08; letter-spacing: -.02em; color: #fff; }
+.nt-sp.nt-big { --nt-k: 1.36; }
+.nt-sp.nt-small { --nt-k: .64; }
 .nt-sp.nt-big.nt-small { --nt-k: 1; }
 /* 골이 난 뒤: '골!!' 과 넣은 선수 이름 밑에서 작게 */
-.nt-sp.nt-under { --nt-k: 0.72 !important; top: 48%; }
-.nt-sp.nt-foe .nt-sp-t { color: #ff9a78; }
-.nt-sp.nt-fail { --nt-c: #a7abb2 !important; filter: grayscale(1); }
-.nt-sp.nt-fail .nt-sp-t { color: #b9bdc4; }
-.nt-sp.nt-on { opacity: 1; animation: nt-sp-in 0.2s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
-.nt-sp.nt-fail.nt-on { animation: nt-sp-fail 0.35s ease-out both; }
-@keyframes nt-sp-in { from { transform: translateX(-50%) scale(1.7); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+.nt-sp.nt-under { --nt-k: .7 !important; top: 48%; }
+.nt-sp.nt-foe .nt-sp-t { color: #ff8b7a; }
+.nt-sp.nt-fail { border-top-color: var(--mute); }
+.nt-sp.nt-fail .nt-sp-t { color: var(--dim); }
+.nt-sp.nt-on { opacity: 1; animation: nt-sp-in .18s var(--snap) both; }
+.nt-sp.nt-fail.nt-on { animation: nt-sp-fail .3s ease-out both; }
+@keyframes nt-sp-in { from { transform: translateX(-50%) scale(1.7); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
 @keyframes nt-sp-fail { from { transform: translateX(-50%) translateY(-22%); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
-.nt-has-sp .nt-alert { visibility: hidden; }
+/* 결과가 서 있는 동안 같은 자리의 낱말은 그 아래로, 작은 줄은 물러난다. 낱말이 서 있을 때의 작은 줄도 같다 */
+.nt-has-sp .nt-alert, .hud-worded .nt-alert { visibility: hidden; }
+.nt-has-sp .hud-banner-normal, .nt-has-sp .hud-banner-small { top: calc(146 * var(--u)); }
 
-/* ── 상황 알림 (T4): 점수판 아래 작은 줄 ── */
+/* ── 한 줄 알림 (T4): 점수판 아래. 왼쪽 세로 줄의 색이 뜻이다 (금 = 내가 따냄, 붉음 = 빼앗김, 주황 = 조심) ── */
 .nt-alert {
   position: absolute;
   left: 50%;
-  top: calc(78 * var(--u));
+  top: calc(56 * var(--u));
   transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: calc(8 * var(--u));
-  padding: calc(3 * var(--u)) calc(16 * var(--u)) calc(3 * var(--u)) calc(4 * var(--u));
-  background: linear-gradient(90deg, rgba(8, 6, 4, 0.9), rgba(8, 6, 4, 0.72) 80%, rgba(8, 6, 4, 0));
-  border-top: 1px solid rgba(214, 170, 84, 0.7);
-  border-bottom: 1px solid rgba(214, 170, 84, 0.4);
-  font-family: var(--font-ui);
-  font-size: max(12px, calc(19 * var(--u)));
-  color: #f2ead6;
+  padding: calc(3 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u)) calc(13 * var(--u));
+  background: rgba(11, 12, 16, .76);
+  border-left: calc(5 * var(--u)) solid var(--nt-c, #fff);
+  font-size: max(13px, calc(17 * var(--u)));
+  line-height: 1.3;
+  color: #fff;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  --nt-c: #d6aa54;
 }
-.nt-alert-i {
-  font-style: normal;
-  font-family: var(--font-brush);
-  width: max(18px, calc(26 * var(--u)));
-  height: max(18px, calc(26 * var(--u)));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #8e1c14;
-  color: #f6e4b0;
-  border: 1px solid var(--nt-c);
-  font-size: max(11px, calc(16 * var(--u)));
-}
-.nt-alert.nt-on { animation: nt-alert 0.8s linear both; }
+.hud-tagged .nt-alert { top: calc(78 * var(--u)); }
+/* 수련: 위 가운데에 과제 판이 있다 (이름 · 목표 · 할 일 세 줄) → 그 아래에 */
+.hud-practice .nt-alert, .hud-practice .nt-sp:not(.nt-under) { top: calc(126 * var(--u)); }
+.hud-practice .nt-pop { top: calc(90 * var(--u)); }      /* 오른쪽 위에 그만두는 길 한 줄이 있다 */
+.nt-alert.nt-on { animation: nt-alert .8s linear both; }
 @keyframes nt-alert {
-  0% { opacity: 0; transform: translateX(-50%) translateY(-30%); }
-  12% { opacity: 1; transform: translateX(-50%); }
-  80% { opacity: 1; }
-  100% { opacity: 0; }
+  0% { opacity: 0; transform: translateX(-50%) scale(1.25); }
+  14% { opacity: 1; transform: translateX(-50%); }
+  82% { opacity: 1; transform: translateX(-50%); }
+  100% { opacity: 0; transform: translateX(-50%); }
 }
 
-/* ── 연계 칩 '패스 ×n': 레이더 위 ── */
+/* ── 연속 패스: 지도 바로 위, 큰 숫자와 두 낱말 ── */
 .nt-chain {
   position: absolute;
-  left: 50%;
-  bottom: calc(116 * var(--u));
-  transform: translateX(-50%);
-  padding: calc(1 * var(--u)) calc(12 * var(--u));
-  font-family: var(--font-title);
-  font-size: max(12px, calc(20 * var(--u)));
-  color: #f4d27a;
-  background: rgba(8, 6, 4, 0.78);
-  border-left: 2px solid #c8973c;
-  border-right: 2px solid #c8973c;
+  left: calc(50% + 40 * var(--u));
+  bottom: calc(94 * var(--u));
+  display: flex;
+  align-items: baseline;
+  gap: calc(6 * var(--u));
+  padding: calc(2 * var(--u)) calc(11 * var(--u)) calc(3 * var(--u));
+  background: rgba(11, 12, 16, .76);
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s;
+  transform-origin: 0 100%;
+  transition: opacity .25s;
 }
-.nt-chain.nt-on { opacity: 1; animation: nt-bump 0.22s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
-.nt-chain.nt-hot { color: #fff1c2; border-color: #ffd45a; box-shadow: 0 0 calc(10 * var(--u)) rgba(255, 196, 80, 0.45); }
-@keyframes nt-bump { 0% { transform: translateX(-50%) translateY(30%) scale(1.35); } 100% { transform: translateX(-50%) scale(1); } }
+.nt-chain b { font-family: var(--cut); font-weight: 400; font-size: calc(30 * var(--u)); line-height: 1.05; color: #fff; }
+.nt-chain span { font-size: max(13px, calc(14 * var(--u))); color: var(--soft); }
+.nt-chain.nt-on { opacity: 1; animation: nt-bump .2s var(--snap) both; }
+.nt-chain.nt-hot b { color: var(--gold); }
+@keyframes nt-bump { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
 
-/* ── 해설 자막 띠 (설정 '해설 자막') ── */
+/* ── 해설 자막 (설정 '해설 자막'): 아래 두 판 위 ── */
 .nt-comm {
   position: absolute;
   left: 50%;
-  bottom: calc(150 * var(--u));
+  bottom: calc(136 * var(--u));
   transform: translateX(-50%);
-  max-width: 56%;
-  padding: calc(4 * var(--u)) calc(22 * var(--u));
-  background: linear-gradient(90deg, rgba(8, 6, 4, 0), rgba(8, 6, 4, 0.82) 12%, rgba(8, 6, 4, 0.82) 88%, rgba(8, 6, 4, 0));
-  border-top: 1px solid rgba(214, 170, 84, 0.6);
-  font-family: var(--font-ui);
-  font-size: max(13px, calc(22 * var(--u)));
-  color: #f6eedb;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 50%;
+  padding: calc(5 * var(--u)) calc(18 * var(--u)) calc(6 * var(--u));
+  background: rgba(11, 12, 16, .76);
+  font-size: max(13px, calc(17 * var(--u)));
+  line-height: 1.32;
+  color: #fff;
+  text-align: center;
+  text-wrap: balance;
+  word-break: keep-all;
   opacity: 0;
   pointer-events: none;
 }
-.nt-comm::before { content: ''; display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.5em; background: #b8261a; transform: rotate(45deg) translateY(-0.1em); }
 .nt-comm.nt-on { animation: nt-comm 2.5s linear both; }
 @keyframes nt-comm { 0% { opacity: 0; } 6% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
 
-/* ── 골든골 배지 · 가장자리 어둡게 ── */
-.nt-golden {
-  position: absolute;
-  left: 50%;
-  top: calc(70 * var(--u));
-  transform: translateX(-50%);
-  padding: 0 calc(14 * var(--u));
-  font-family: var(--font-brush);
-  font-size: max(13px, calc(22 * var(--u)));
-  color: #1a1206;
-  background: linear-gradient(180deg, #f8e3a0, #d0a046);
-  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
-  display: none;
-}
+/* ── 골든골 꼬리표 (점수판 바로 아래) · 가장자리 어둡게 ── */
+.nt-golden { position: absolute; left: 50%; top: calc(50 * var(--u)); transform: translateX(-50%); padding: calc(3 * var(--u)) calc(12 * var(--u)); background: var(--gold); color: var(--ink); font-size: max(13px, calc(13 * var(--u))); line-height: 1.2; white-space: nowrap; display: none; }
 .nt-golden.nt-on { display: block; }
-.nt-vig {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 1) 100%);
-  opacity: 0;
-  transition: opacity 0.6s;
-}
+.hud-in-half .nt-golden, .hud-in-goal .nt-golden { display: none; }
+.nt-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 1) 100%); opacity: 0; transition: opacity .6s; }
 .nt-vig.nt-on { opacity: calc(var(--nt-vig, 0) * 6); }
 
-/* ── 막판 시계 (F-19): 60초 주황 · 30초 1 Hz 맥박 (10초 빨강은 hud.css 의 hud-hot) ── */
-.hud-clock.nt-late:not(.hud-hot) { color: #ff9c3a; }
+/* ── 막판 시계 (F-19): 60초 금색 · 30초 1 Hz 맥박 (10초의 붉은 시계는 hud.css 의 hud-hot) ── */
+.hud-clock.nt-late:not(.hud-hot) { color: var(--gold); }
 .hud-clock.nt-pulse:not(.hud-hot) { animation: nt-clock 1s ease-in-out infinite; }
-@keyframes nt-clock { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 40% { transform: scale(1); } }
+@keyframes nt-clock { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.16); } 40% { transform: scale(1); } }
 
-/* ── 정지 중 누름 (F-37): 버튼 안내 단추 4프레임 반짝 ── */
-.hud-key.nt-press { background: #fff6cf !important; color: #14100a; box-shadow: 0 0 0 2px #ffd45a, 0 0 calc(10 * var(--u)) #ffd45a; }
+/* ── 정지 중 누름 (F-37): 그 단추의 모자가 4프레임 금색으로 ── */
+.hud-key.nt-press { background: var(--gold) !important; color: var(--ink) !important; }
 
-/* 휴대폰 가로 (높이 ≤ 430): 아래 띠들이 터치 단추 사이에 들어가게 */
-@media (max-height: 430px) {
-  .nt-comm { bottom: calc(118 * var(--u)); max-width: 46%; }
-  .nt-chain { bottom: calc(96 * var(--u)); }
-  .nt-pop { top: 50%; }
-}
+/* 공이 글자 자리를 지나는 동안 판이 비친다 (notices.js _clearBall). 움직임의 불투명도보다 앞서야 해서 !important */
+.nt-ball { opacity: .1 !important; }
+
+/* 휴대폰 가로: 해설은 터치 단추 사이에 들어가게 */
+@media (max-height: 480px) { .nt-comm { max-width: 42%; } }
 
 .hud-in-half .nt-pop, .hud-in-half .nt-sp, .hud-in-half .nt-alert, .hud-in-half .nt-comm, .hud-in-half .nt-chain { display: none !important; }
+
+/* 세로로 긴 화면: 위 줄이 두 층이라 그만큼 내려온다 */
+@media (max-aspect-ratio: 4/5) { .nt-sp, .nt-alert, .hud-tagged .nt-sp, .hud-tagged .nt-alert { top: calc(118 * var(--u)); } .nt-comm { max-width: 84%; } }

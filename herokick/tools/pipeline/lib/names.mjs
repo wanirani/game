@@ -24,10 +24,10 @@ function heroElement(h, specialById) {
 
 const srcText = (rel) => { try { return fs.readFileSync(path.join(HK, rel), 'utf8'); } catch { return ''; } };
 
-/** 메뉴의 모드 id (src/ui/screens/bodies.js 의 menuScreen 의 items: ['quick', 'menu.quick'] …) — ui/bg_<mode>.webp 의 이름. title 은 ui/bg_title 줄이 따로 있다.
+/** 메뉴의 모드 id (src/ui/screens/menu.js 의 MODES · TOOLS: ['quick', 'menu.quick', …] …) — ui/bg_<mode>.webp 의 이름. title 은 ui/bg_title 줄이 따로 있다.
  *  화면 코드는 DOM 을 쓰므로 들여오지 않고 글을 읽는다. 못 읽으면 FABLE 3.1 의 다섯 + watch · help */
 export function menuModes() {
-  const t = srcText('src/ui/screens/menu.js') + srcText('src/ui/screens/bodies.js');   // 메뉴의 몸통은 bodies.js 의 menuScreen 에 있다
+  const t = srcText('src/ui/screens/menu.js');
   const ids = [...t.matchAll(/\[\s*'([a-z0-9_]+)'\s*,\s*(?:r\.\w+\s*\?\s*)?'menu\./g)].map((m) => m[1]).filter((id) => id !== 'title');
   return ids.length ? [...new Set(ids)] : ['quick', 'cup', 'dream', 'practice', 'watch', 'settings', 'help'];
 }

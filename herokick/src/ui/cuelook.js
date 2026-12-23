@@ -3,11 +3,7 @@
 //   STEAL_TEXT       따낸 방법 → 글자 열쇠. 없으면 banner.steal
 //   SPECIAL_RESULT   수비 필살기 · 특수 세이브의 결과 → 글자 열쇠
 //   resultLook(ev)   specialResult 사건 → 글자 · 좋은 일인가 | null (공격 필살기는 골 · 선방 알림이 맡는다). 소리는 같은 갈래로 audio/matchfx.js 가 낸다
-//   첫 경기 안내의 차례는 cuelook_hud.js 의 tips.order 다 (여기서 다시 내보낸다)
-
-import { CUE_HUD } from './cuelook_hud.js';
-
-export const HINT_ORDER = CUE_HUD.tips && CUE_HUD.tips.order;
+//   첫 경기 안내의 차례는 cuelook_hud.js 의 tips.order 다
 
 export const STEAL_NOTICE = Object.freeze(['slide', 'strike', 'barge', 'contest', 'counter', 'special']);
 export const STEAL_TEXT = Object.freeze({ slide: 'banner.niceTackle', strike: 'banner.steal.strike', barge: 'banner.steal.barge', contest: 'banner.steal', counter: 'banner.steal' });
