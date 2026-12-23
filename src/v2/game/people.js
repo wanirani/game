@@ -51,7 +51,7 @@ export class People {
       const w = d.withActor ? area.actors.find((o) => o.id === d.withActor)?.when : d.when;   // PIECE 2 (CAST): `withActor: id` = here exactly when that person is (Agnes at Edmund's table: chapter 1's flag lists stay letter for letter)
       this.list.push({
         lamp: pose === 'lantern' && !!a3.asset.clips.lantern_talk,
-        def: d, id: d.id, a3, x: d.x, y: (Number.isFinite(gy) ? gy : d.y ?? 0) + (d.seat ?? 0), z: d.z, hx: a3.dx, hz: a3.dz, pose, clip, r: d.r ?? 16, solid: d.solid !== false, box,
+        def: d, id: d.id, a3, x: d.x, y: (d.apart && d.y != null ? d.y : Number.isFinite(gy) ? gy : d.y ?? 0) + (d.seat ?? 0), z: d.z, hx: a3.dx, hz: a3.dz, pose, clip, r: d.r ?? 16, solid: d.solid !== false, box,
         when: w ? String(w).replace(/^!/, '') : null, not: String(w ?? '')[0] === '!',   // PIECE 2: `when: '!flag'` = here until the flag is set (read once: no string is cut in the tick)
         on: true, fresh: true, vis: false, turns: !!TURNS[pose] && d.model !== 'camilla', name: d.name ?? NAMES[d.id] ?? NAMES[d.model] ?? '', label: d.label ?? '말을 건다', talkT: 0, acc: 0,
         portrait: PORTRAITS[d.model] ? d.model : null, act: null, face: null, eye: null, tempo: TEMPO[d.model] ?? 1,   // STAGE (stagecam.js): while a dialogue runs - the clip of the moment, where she turns to, whom she looks at

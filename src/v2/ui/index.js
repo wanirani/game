@@ -58,6 +58,7 @@ export function createHud(game, opts = {}) {
       const cross = s.cross ?? null;   // CROSSING: while the bell crossing runs the pad stays in place, faded out and deaf (it does not pop off for the load)
       pad?.setBack(!!(cross && cross.back));
       pad?.setCut(!!s.cut);   // STORY2 (11-19): state.cut = a camera cut or a lockInput step of the story holds the hero - the stick and the action buttons step aside, the pause button stays and works (pad.js setCut); everything is back the tick the story lets go
+      pad?.caller(opts.model ? opts.model()?.called() ?? null : null, env.portraitBase);   // PIECE 2: the caller's bust on the skill button
       pad?.tick(pause.open || !!screens.open || dialog.open || end.open || !!s.message || (!!s.loading && !cross), s.pad);   // a dialogue, the pause panel, the ending card, a message: the whole pad is off
       perf.upd += performance.now() - t0; perf.updN++;
     },

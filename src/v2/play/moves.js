@@ -31,3 +31,21 @@ export const COMBO = Object.freeze([MOVES.c1, MOVES.c2, MOVES.c3]);
 
 /** 영웅 상태 이름 (hero.anim) */
 export const HERO_ANIMS = Object.freeze(['idle', 'walk', 'run', 'turn', 'jump', 'fall', 'land', 'roll', 'attack', 'guard', 'parry', 'block', 'hurt', 'death', 'charge', 'echo', 'ring', 'call', 'hook']);
+
+/**
+ * PIECE 2 (sheet 7.3): SERA'S STAFF - the same places in the chain as his (kind, n), so every rule of the buttons is his too. Damage 0.85 of his blow of the same number, reach 0.7 of it, never the
+ * whip (so the temper never counts); the third is a wide arc of light, 150 degrees, r 120, that holds the dead of the convent for `glow` seconds (heroes.js). Times are his: she answers as fast as he does
+ */
+const S = (o) => M({ weapon: 'blunt', kbv: 90, glow: 0, ...o });
+export const SERA_MOVES = Object.freeze({
+  c1: S({ id: 'c1', kind: 'combo', n: 0, clip: 'atk1', dur: 0.344, hit: [0.102, 0.195], cancel: 0.203, free: 0.281, lead: 0.18, tail: 0.4,
+    box: { f0: -10, f1: 74, side: 42, y0: 0, y1: 122 }, step: [0.016, 0.133, 20], str: 'M', feel: 'L', mv: 0.85, stop: 0.045 }),
+  c2: S({ id: 'c2', kind: 'combo', n: 1, clip: 'atk2', strike: [0.18, 0.37], dur: 0.359, hit: [0.086, 0.211], cancel: 0.219, free: 0.297, lead: 0.14, tail: 0.4,
+    box: { f0: -10, f1: 78, side: 48, y0: 0, y1: 122 }, step: [0.016, 0.125, 22], str: 'M', mv: 0.935, stop: 0.05 }),
+  c3: S({ id: 'c3', kind: 'combo', n: 2, clip: 'atk2_fore', dur: 0.578, hit: [0.156, 0.297], cancel: 9, free: 0.453, lead: 0.26, tail: 0.4,
+    arc: { r: 120, deg: 150, y0: 0, y1: 130 }, step: [0.031, 0.188, 24], str: 'F', mv: 1.4025, kbv: 180, stop: 0.08, glow: 0.6 }),
+  sweep: S({ id: 'sweep', kind: 'sweep', clip: 'atk2_fore', dur: 0.438, hit: [0.094, 0.211], cancel: 9, free: 0.328, lead: 0.2, tail: 0.4,
+    arc: { r: 87, deg: 180, y0: 0, y1: 140 }, step: [0.0, 0.109, 36], str: 'H', mv: 1.1475, kbv: 150, stop: 0.07 }),
+  plunge: S({ id: 'plunge', kind: 'plunge', clip: 'plunge', dur: 9, hit: [0.06, 9], cancel: 9, free: 9, recover: 0.234, fallV: -600, fallG: 2.1,
+    box: { f0: -24, f1: 59, side: 42, y0: -50, y1: 110 }, land: { r: 64, fwd: 18, y0: -10, y1: 90 }, str: 'H', mv: 1.275, kbv: 150, stop: 0.08 }),
+});

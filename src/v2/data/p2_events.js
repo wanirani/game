@@ -462,8 +462,10 @@ export const P2_EVENTS = [
   /* 74 */ { id: 'ev4_bride_sent', minute: '193-205', on: 'boss.phase', match: { boss: 'elsebeth', phase: 'sent' }, steps: [
     ['setFlag', 'elsebeth_sent'],
     ['music', 'quiet'],
-    ['camera', 'camilla_window', 8],
-    ['say', 'p2.bride_sent.1'],
+    ['camera', 'camilla_window', 8],              // the bell of light over her, the high window: her sister stands there
+    ['say', 'p2.bride_sent.1'],                   // (she stays until her last word is said: stagecam.js hold)
+    ['camera', 'bride_goes', 4],                  // and she goes; the window is empty
+    ['hideActor', 'camilla', 'convent_now'],
     ['say', 'p2.bride_sent.2'],
     ['camera', null],
     ['chronicle', 'unfading_rose'],

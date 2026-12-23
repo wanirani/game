@@ -13,6 +13,7 @@ import { initLights, tickLights, tickStand, aimLight, castLight, ringStill, pass
 import { initMarks, clearMarks, tickMarks } from './bosskit.js';   // PIECE 2: circles on the floor away from the one who laid them (docs/v2/PLAY_API.md 17)
 import { wayRound } from './nav.js';   // CORNERS: the way round a wall for one who has no free line to him
 import { initBride, glasses } from './bride.js';   // PIECE 2: Elsebeth's record (sim.br)
+import { initHero, hands } from './heroes.js';   // PIECE 2: who is played - the hunter, or Sera for her stretch (docs/v2/PLAY_API.md 18)
 const NO_OPTS = Object.freeze({});
 
 export { TUNE };
@@ -54,7 +55,7 @@ export class Sim {
     this.caps = { charge: true, skill: true, bell: true, boss: true, heal: true, rest: true };   // 장면이 무엇을 쓸 수 있는지 묻는 자리
     // PIECE 2 (PLAY_API 16): the whip's hundred-year temper and the cells of resonance (setGrowth) · Sera's level (setCaller) · what the running call was aimed at · waves that wait
     this.temper = 1; this.resoTop = TUNE.resoCells; this.callLv = 1; this.waveN = 0; this.wv = { group: null, t: 0.5, secs: 0.5 }; this.wv.t = 0; this.wv.secs = 0;
-    initLights(this); initMarks(this); initBride(this);
+    initLights(this); initMarks(this); initBride(this); initHero(this);
     this.reset();
   }
   /** 땅 높이: this.qx, this.qz 아래 · this.qy 이하에서 가장 높은 걷는 면 → this.g */
@@ -234,7 +235,8 @@ export class Sim {
       return;
     }
     this.time += dt; this._tick = (this._tick + 1) | 0; this.ldt = dt;
-    if (this.br.held === 1) { this.hero.ifr = Math.max(this.hero.ifr, 0.2); this._hero(dt, NOINP); } else   // PIECE 2: bound by her thorns - held, not hurt
+    if (this.kit.moves !== null) inp = hands(this, dt, inp);   // PIECE 2: Sera's hands (heroes.js): what her buttons do, before the rules of the body read them
+    if (this.br.held === 1 && this.kit.moves === null) { this.hero.ifr = Math.max(this.hero.ifr, 0.2); this._hero(dt, NOINP); } else   // PIECE 2: bound by her thorns - held, not hurt
     this._hero(dt, inp);
     if (this.lights.length) this._lights(dt);
     if (this.lightN > 0) tickLights(this, dt);   // PIECE 2: candles, wind, the stopped
@@ -746,6 +748,7 @@ export class Sim {
   }
   _startMove(h, mv, ux, uz, stick) {
     if (!mv) return;
+    if (this.kit.moves !== null) mv = this.kit.moves[mv.id] ?? mv;   // PIECE 2: the same blow of the chain with her staff
     let fx = h.dirX, fz = h.dirZ;
     if (stick) { fx = ux; fz = uz; }   // 스틱을 민 쪽으로 벤다 (위 · 아래 = 화면 안쪽 · 바깥쪽도)
     const tgt = this._aimTarget(h, fx, fz, stick);

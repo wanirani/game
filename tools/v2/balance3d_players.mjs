@@ -108,6 +108,18 @@ export function makePlayer(name, R, can = {}) {
       else if (h.reso >= 1 && h.callCd <= 0.6 && shy <= 0 && !hold) { goal -= dt; if (goal <= 0) { goal = u(0.8, 1.6); me.seek = R() < 0.35 + C.call * 0.6; }
         if (me.seek) { let c = null, cd = 1e9; for (const q of sim.lits) if (!q.lit) { const d = Math.hypot(q.x - h.x, q.z - h.z); if (d < cd) { cd = d; c = q; } } const x = (c.x - h.x) / cd, z = (c.z - h.z) / cd; if (!(me.wet && me.wet(h.x + x * 50, h.z + z * 50))) { inp.mx = cd > 90 ? x : x * 0.3; inp.mz = cd > 90 ? z : z * 0.3; } me.walk++; me.intent = 'glass'; return; } }
     }
+    if (can.sera) {   // PIECE 2 (SERA-KIT): the dome falls at her own feet: she stands where the most dark candles are near enough (a beginner: beside the next one) and lights them; while it rests she fights whoever is close
+      const r = can.sera - 6, inR = (x, z) => { let n = 0; for (const q of sim.lits) if (!q.lit && Math.hypot(q.x - x, q.z - z) <= r) n++; return n; };
+      let c = null, cd = 1e9; for (const q of sim.lits) if (!q.lit) { const d = Math.hypot(q.x - h.x, q.z - h.z); if (d < cd) { cd = d; c = q; } }
+      if (c) {
+        let sx = c.x, sz = c.z - 60, best = inR(sx, sz); if (!C.mash) for (const k of [-200, -100, 100, 200]) { const n = inR(c.x + k, c.z - 60); if (n > best) { best = n; sx = c.x + k; } }
+        const d = Math.hypot(sx - h.x, sz - h.z), busy = tg && bd < 130 && !(C.back > 0.5 && h.callCd <= 0.3);
+        if (h.callCd <= 0 && (inR(h.x, h.z) >= best || (d < 40)) && R() < (1.2 + C.call * 5) * dt) { inp.skill = true; me.intent = 'light'; return; }
+        if (h.callCd <= 0 && faint && fd < 150 && inR(h.x, h.z) > 0 && R() < C.call * dt * 3) { inp.skill = true; me.intent = 'light'; return; }
+        if (!busy && d > 24 && (h.callCd <= 2 || !tg)) { inp.mx = (sx - h.x) / d; inp.mz = (sz - h.z) / d; me.walk++; me.intent = 'walk'; return; }
+        if (!tg && !faint) return;
+      }
+    }
     if (can.light && h.skillMode === 'call' && h.callCd <= 0) {   // PIECE 2, the chapel: a dark candle before him wears its rim - how soon he answers it = `call`
       if (sim.callTarget() !== null && R() < (0.4 + C.call * 2.6) * dt) { inp.skill = true; me.intent = 'light'; return; }
     }

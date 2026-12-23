@@ -17,6 +17,7 @@ export const BUTTONS = [
   { id: 'pause', act: '', d: 46, icon: 'pause', label: '멈춤', corner: true, iconK: 0.62 },
 ];
 const MIN_D = 44, MARGIN = 20, HIT_PAD = 8, DEAD = 10, CD_STEPS = 40;
+const FACE = { x: 0.6, y: 0.255, w: 0.44 };   // where a bust's face lies in its picture (shares of the picture)
 const LABEL_PX = { normal: 10.5, large: 12, xlarge: 13.5 };
 
 /**
@@ -63,7 +64,7 @@ export function createPad(game, opts = {}) {
     cv.className = 'v2b'; cv.dataset.id = def.id;
     cv.style.cssText = 'position:absolute;left:0;top:0;will-change:transform;transform-origin:50% 42%;transition:transform 70ms ease-out;';
     root.appendChild(cv);
-    return { id: def.id, def, sent: '', cv, ctx: cv.getContext('2d'), cx: 0, cy: 0, d: 0, pad: 0, cw: 0, ch: 0, lw: 0, down: false, ptr: -1, t0: 0, n0: 0, cd: 0, charge: 0, disabled: false, icon: def.icon, label: def.label, dirty: true };
+    return { id: def.id, def, sent: '', cv, ctx: cv.getContext('2d'), cx: 0, cy: 0, d: 0, pad: 0, cw: 0, ch: 0, lw: 0, down: false, ptr: -1, t0: 0, n0: 0, cd: 0, charge: 0, disabled: false, icon: def.icon, label: def.label, who: null, level: 1, im: null, dirty: true };
   });
   const byId = Object.fromEntries(B.map((b) => [b.id, b]));
   const mk = (cls) => { const c = document.createElement('canvas'); c.className = cls; c.style.cssText = 'position:absolute;left:0;top:0;will-change:transform,opacity;'; root.appendChild(c); return c; };
@@ -175,8 +176,22 @@ export function createPad(game, opts = {}) {
       ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2.4, r * 0.1); ctx.strokeStyle = COL.gold;
       ctx.beginPath(); ctx.arc(cx, cy, r - ctx.lineWidth * 0.5, -TAU / 4, -TAU / 4 + TAU * clamp(b.charge, 0, 1)); ctx.stroke(); ctx.lineCap = 'butt';
     }
+    if (b.id === 'skill' && b.icon === 'call' && b.who !== null) bust(ctx, b, cx, cy, r);
     plate(ctx, b.label, cx, b.pad + b.d + L.labelPx * 0.12, L.labelPx, { alpha: b.disabled ? 0.5 : 1 });
     b.dirty = false; S.repaints++;
+  }
+  /** PIECE 2: who answers - her round bust at the button's upper right with one pip for each step of her light, all of it inside the button's own circle of touch */
+  function bust(ctx, b, cx, cy, r) {
+    const q = r * 0.37, x = cx + r * 0.62, y = cy - r * 0.62, im = b.im, dim = b.disabled ? 0.45 : 1;
+    ctx.globalAlpha = dim; ctx.beginPath(); ctx.arc(x, y, q + 1.6, 0, TAU); ctx.fillStyle = 'rgba(4,5,16,0.86)'; ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, q, 0, TAU); ctx.clip(); ctx.fillStyle = '#1b2142'; ctx.fillRect(x - q, y - q, q * 2, q * 2);
+    if (im && im.complete && im.naturalWidth) { const s = im.naturalWidth * FACE.w, k = q * 2 / s; ctx.drawImage(im, im.naturalWidth * FACE.x - s / 2, im.naturalHeight * FACE.y - s / 2, s, s, x - q, y - q, s * k, s * k); }
+    ctx.restore(); ctx.beginPath(); ctx.arc(x, y, q, 0, TAU); ctx.lineWidth = 1.5; ctx.strokeStyle = COL.gold; ctx.stroke();
+    for (let i = 0; i < 3; i++) {   // the pips lie on the rim's lower side: gold = she has it
+      const a = Math.PI * 0.5 + (1 - i) * 0.62, px = x + Math.cos(a) * (q + 1), py = y + Math.sin(a) * (q + 1), e = q * 0.23; ctx.beginPath(); ctx.moveTo(px, py - e * 1.3); ctx.lineTo(px + e, py); ctx.lineTo(px, py + e * 1.3); ctx.lineTo(px - e, py); ctx.closePath();
+      ctx.fillStyle = i < b.level ? '#ffe08a' : 'rgba(20,24,48,0.95)'; ctx.fill(); ctx.lineWidth = 0.9; ctx.strokeStyle = i < b.level ? 'rgba(50,26,4,0.95)' : 'rgba(214,224,250,0.6)'; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
   function paint() { for (let i = 0; i < B.length; i++) if (B[i].dirty) drawButton(B[i]); }
 
@@ -303,6 +318,12 @@ export function createPad(game, opts = {}) {
           b.cd = cd; b.charge = ch; b.disabled = dis; b.icon = icon; b.dirty = true;
         }
       }
+    },
+    /** PIECE 2: who answers the call (model.called(): { id, level, portrait } or null) - looked at every tick, painted when it changes */
+    caller(c, base) {
+      const b = byId.skill, id = c ? c.id : null, lv = c ? c.level : 1; if (b.who === id && b.level === lv) return;
+      if (b.who !== id) { b.im = null; if (c && c.portrait) { const im = (b.im = new Image()); im.decoding = 'async'; im.addEventListener('load', () => { if (b.im === im) { b.dirty = true; if (S.shown && S.L) paint(); } }, { once: true }); im.src = base + c.portrait + '.webp'; } }
+      b.who = id; b.level = lv; b.dirty = true;
     },
     setWanted(v) { S.want = !!v; },
     /** STORY (state.cut, UI_API 2): a camera cut or a lockInput step of the story holds the hero - the stick and every button but 「멈춤」 leave the screen and take no

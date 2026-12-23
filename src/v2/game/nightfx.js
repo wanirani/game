@@ -37,7 +37,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => 1 - (1 - t
 
 export class NightFx {
   constructor(sc) {
-    this.sc = sc; const n = NIGHT.n; this.p = new Float32Array((n + 1) * 3); this.fresh = false; this.on = false; this.b = null; this.atk = null; this.ph = null; this.T = new Float64Array(12); this.beams = []; this.stands = []; this.row = null; this.k4 = new Float32Array(8); this.acc = new Float32Array(6); this.seen = new Map(); this.who = []; this.meets = []; this.mv = null; this.mute = 0; this.tem = null; this.Y = { x: 0, y: 0, z: 0, T: 3, t: 0, a: 0, w: -1, u: 0, k: 0, sun: true, row: null }; this.lx = 0; this.lz = 0;
+    this.sc = sc; this.hush = 1.001; const n = NIGHT.n; this.p = new Float32Array((n + 1) * 3); this.fresh = false; this.on = false; this.b = null; this.atk = null; this.ph = null; this.T = new Float64Array(12); this.beams = []; this.stands = []; this.row = null; this.k4 = new Float32Array(8); this.acc = new Float32Array(6); this.seen = new Map(); this.who = []; this.meets = []; this.mv = null; this.mute = 0; this.tem = null; this.Y = { x: 0, y: 0, z: 0, T: 3, t: 0, a: 0, w: -1, u: 0, k: 0, sun: true, row: null }; this.lx = 0; this.lz = 0;
     // T: [0] whip shown 0..1  [1] crack streak  [2] time of the phase  [3] thorns round him  [4] tie  [5] old shadow 0..1  [6..8] where the beams end x y z  [9] beams' flare  [10] stand clock  [11] knock clock
   }
   _s(n, p, v = 1, k = 1) { try { if (feel.has(n)) feel.play(n, p, v, k); } catch { /* no audio */ } }
@@ -90,6 +90,7 @@ export class NightFx {
   }
   // ───────── tick ─────────
   tick(dt) {
+    this.hush = this.sc.host?.dir.hush ?? 1;   // STAGE: while anybody speaks the light of the four glasses is held back (stagecam.js)
     if (!this.on || dt <= 0) return; this._met(dt); if (this.Y.t > 0) this._years(dt); const sc = this.sc, S = sc.sim, fx = sc.fx, F = fx ? fx.particles : null, h = S.hero, T = this.T, A = this.acc;
     for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j], dx = h.x - o.x, dz = h.z - o.z, d = Math.sqrt(dx * dx + dz * dz), to = clamp(1 - (d - o.r) / 220, 0.16, 1); o.k += (to - o.k) * Math.min(1, dt * 3); o.row.i = 0.9 * o.k; }
     { const L = S.enemies; for (let i = 0; i < L.length; i++) { const e = L[i]; if ((e.kind === 'mirror_maid' || e.kind === 'ghost_nun') && !this.seen.has(e)) this._see(e); } }   // (one that came later: made once)
@@ -98,7 +99,7 @@ export class NightFx {
       const L = S.lits, e = this.b, there = e !== null && !e.dead && e.active && !e.hid; let lit = 0; for (let j = 0; j < this.beams.length; j++) { const on = L[this.beams[j]].lit; if (on) lit++; this.k4[j] += ((on ? 1 : 0) - this.k4[j]) * Math.min(1, dt * (on ? 4 : 6)); }
       if (there) { const k = Math.min(1, dt * 6); T[6] += (e.x - T[6]) * k; T[7] = e._gy ?? e.y; T[8] += (e.z - T[8]) * k; }
       const old = lit / this.beams.length; T[5] += ((there ? old : 0) - T[5]) * Math.min(1, dt * 2.2); if (T[9] > 0) T[9] = Math.max(0, T[9] - dt / 1.4);
-      const w = this.row; w.x = T[6]; w.y = T[7] + 90; w.z = T[8] + 40; w.i = 0.75 * old + 0.9 * T[9];
+      const w = this.row; w.x = T[6]; w.y = T[7] + 90; w.z = T[8] + 40; w.i = (0.75 * old + 0.9 * T[9]) * this.hush;
     }
     const e = this.b; if (e === null) return; const br = S.br, y = e._gy ?? e.y;
     // her blows: what begins, what is on its way
@@ -193,8 +194,8 @@ export class NightFx {
     for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const tm = this.sc.sim.time, r = 110 + 50 * o.k + 4 * Math.sin(tm * 6.1 + j), x = o.x + 16 + 9 * o.k * Math.sin(tm * 2.7 + j), z = o.z - 10 + 5 * o.k * Math.sin(tm * 3.6 + j), y = o.y + 0.9; P[0] = x - r; P[1] = y; P[2] = z - r * 0.8; P[3] = x + r; P[4] = y; P[5] = z - r * 0.8; P[6] = x + r; P[7] = y; P[8] = z + r * 0.8; P[9] = x - r; P[10] = y; P[11] = z + r * 0.8; C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = 0.42 * o.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 4); }
     if (this.Y.t > 0) { const Y = this.Y, c = Y.sun ? SUN : MOON, x = Y.x - 330 + 660 * Y.u, r = 170; P[0] = x - r; P[1] = Y.y + 1; P[2] = Y.z - 150; P[3] = x + r; P[4] = Y.y + 1; P[5] = Y.z - 150; P[6] = x + r; P[7] = Y.y + 1; P[8] = Y.z + 130; P[9] = x - r; P[10] = Y.y + 1; P[11] = Y.z + 130; C[0] = c[0]; C[1] = c[1]; C[2] = c[2]; C[3] = 0.55 * Y.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 5); }
     if (this.beams.length === 0 || this._far(T[6], T[8], tx, tz)) return;
-    const ex = T[6], ey = T[7] + 1, ez = T[8]; let mx = 0, mz = 0, m = 0; for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]], f = k * (1 + 1.3 * T[9]); mx += q.x * k; mz += q.z * k; m += k; const x = q.x + (ex - q.x) * 0.5, z = q.z + (ez - q.z) * 0.5, y = (q._gy ?? 0) + 1; this._floor(b, g, q.x, y, q.z - 10, 30, x, ey, z, 46, N.beam, f, 0, 5); this._floor(b, g, x, ey, z, 46, ex, ey, ez, 20, N.beam, f, 0, 5); }
-    if (m > 0.01) { const r = 96, k = Math.min(1.4, 0.35 * m) * (1 + T[9]); P[0] = ex - r; P[1] = ey; P[2] = ez - r * 0.85; P[3] = ex + r; P[4] = ey; P[5] = ez - r * 0.85; P[6] = ex + r; P[7] = ey; P[8] = ez + r * 0.85; P[9] = ex - r; P[10] = ey; P[11] = ez + r * 0.85; C[0] = N.beam[0]; C[1] = N.beam[1]; C[2] = N.beam[2]; C[3] = 0.5 * k; C[4] = 1; b.quadC(P, g, C, 0, 0, 5); }   // where they meet
+    const ex = T[6], ey = T[7] + 1, ez = T[8]; let mx = 0, mz = 0, m = 0; for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]], f = k * (1 + 1.3 * T[9]) * this.hush; mx += q.x * k; mz += q.z * k; m += k; const x = q.x + (ex - q.x) * 0.5, z = q.z + (ez - q.z) * 0.5, y = (q._gy ?? 0) + 1; this._floor(b, g, q.x, y, q.z - 10, 30, x, ey, z, 46, N.beam, f, 0, 5); this._floor(b, g, x, ey, z, 46, ex, ey, ez, 20, N.beam, f, 0, 5); }
+    if (m > 0.01) { const r = 96, k = Math.min(1.4, 0.35 * m) * (1 + T[9]) * this.hush; P[0] = ex - r; P[1] = ey; P[2] = ez - r * 0.85; P[3] = ex + r; P[4] = ey; P[5] = ez - r * 0.85; P[6] = ex + r; P[7] = ey; P[8] = ez + r * 0.85; P[9] = ex - r; P[10] = ey; P[11] = ez + r * 0.85; C[0] = N.beam[0]; C[1] = N.beam[1]; C[2] = N.beam[2]; C[3] = 0.5 * k; C[4] = 1; b.quadC(P, g, C, 0, 0, 5); }   // where they meet
     const e = this.b, s = T[5]; if (m < 0.01 || s < 0.02 || e === null || e.hid) return;
     // the shadow she throws in that light: with every mirror more it stoops a little more
     let dx = ex - mx / m, dz = ez - mz / m; const l = Math.sqrt(dx * dx + dz * dz) || 1; dx /= l; dz /= l; const len = 230 - 50 * s, bend = 96 * s * s, al = Math.min(1, s * 2); let px = e.x, pz = e.z, pw = SHAPE[0][1];
@@ -209,7 +210,7 @@ export class NightFx {
         for (let i = 0; i < 4; i++) { const u = i === 0 || i === 3 ? -w : w, v = i < 2 ? -2.6 : 2.6; P[i * 3] = x + R[0] * u + U[0] * v; P[i * 3 + 1] = y + R[1] * u + U[1] * v; P[i * 3 + 2] = z + R[2] * u + U[2] * v; } C[0] = MOTH[0]; C[1] = MOTH[1]; C[2] = MOTH[2]; C[3] = MOTH[3] * o.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 13);
       }
     }
-    if (this.beams.length > 0 && !this._far(T[6], T[8], tx, tz)) for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]]; this._strip(b, g, q.x, (q._gy ?? 0) + 98, q.z - 14, 40, T[6], T[7] + 4, T[8], 17, N.beamAir, k * (0.9 + 0.1 * Math.sin(t * 2.3 + j) + 1.6 * T[9]), 0, 6); }
+    if (this.beams.length > 0 && !this._far(T[6], T[8], tx, tz)) for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]]; this._strip(b, g, q.x, (q._gy ?? 0) + 98, q.z - 14, 40, T[6], T[7] + 4, T[8], 17, N.beamAir, this.hush * k * (0.9 + 0.1 * Math.sin(t * 2.3 + j) + 1.6 * T[9]), 0, 6); }
     const h = sc.sim.hero; if (T[3] > 0.02) for (let c = 0; c < 3; c++) {   // three hoops of thorn, drawn tight; they open as they burn
       const n = 12, k = T[3], y = h.y + 26 + c * 24, r = (26 - c * 3) * (1 + 0.5 * (1 - k)); let px = 0, py = 0, pz = 0; for (let i = 0; i <= n; i++) { const an = i / n * 6.2832 + c * 1.1, x = h.x + Math.cos(an) * r, z = h.z + Math.sin(an) * r * 0.8 - 2, yy = y + 6 * Math.sin(an * 2 + c); if (i > 0) { this._strip(b, g, px, py, pz, 5, x, yy, z, 5, N.whip, k, 1, 9); this._strip(b, g, px, py, pz, 2, x, yy, z, 2, N.whipEdge, k * 0.45, 0, 10); this._strip(b, g, x, yy, z, 2.2, x + Math.cos(an + 0.5) * 9, yy + 5, z + Math.sin(an + 0.5) * 9, 0.3, N.thorn, k, 1, 10); } px = x; py = yy; pz = z; }
     }

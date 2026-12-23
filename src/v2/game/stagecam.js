@@ -12,8 +12,10 @@ import { groundAt, sectionAt } from '../b/world.js';
 import { shake as shakeSetting } from '../title/settings.js';
 import { input } from '../../core/input.js';
 import { FILMS } from './films.js';
+import { PAGES } from './films2.js';   // PIECE 2: talks whose pictures are set by hand, page by page
 import { FONTS } from '../ui/draw.js';
 import { activeSlot } from './saveslots.js';
+import { sampleClip } from './anim.js';
 import { KINDS } from '../play/enemies.js';   // PIECE 2: which names are bosses
 
 const FOCAL = 880, MIN_CUT = 2.5, RELEASE = 0.5, D2R = Math.PI / 180;
@@ -47,11 +49,16 @@ export class StageCam {
     this.X = { on: false, k: 1, back: false, turn: 0, year: 0, from: 'now', to: 'now', beat: 0, no: 0 };
     this.N1 = { t: '', s: '', k: 9.5, len: 0.5 };
     this.LN = { e: null, t: 0.5, hp: 0.5, h: 0.5, on: false }; this.met = null; this.metOf = -1; this.lookT = 1.5; this.tore = null;
+    this.set = null; this.setKey = ''; this.sh = null;      // PIECE 2: the talk whose pictures are set (films2.js PAGES) and the one that is up
+    this.seat = { on: false, k: 0.001, x: 0.5, y: 0.5, z: 0.5, dx: 0.001, dz: 0.001 };      // he sits: where his body is drawn, k = 1 .. 0 while he gets up (his place in the rules stays where he stood)
+    this.held = { e: null, a3: null, x: 0.5, z: 0.5, dx: 0.001, dz: 0.001, up: 0.001, t: 0.5 };      // a boss that has been sent stays until her last word is said
+    this.hush = 1.001;      // the beams of her mirrors and what they lay on the floor: turned down while anybody speaks (nightfx.js)
     this.actT = 0.5; this.nodT = 0.5; this.lines = 0; this.heroClips = null; this.look = 0.5;
   }
   get on() { return this.mode !== ''; }
   /** the area changed, a new game, a fall: the play camera has the picture at once */
   drop() {
+    this.seat.on = false; this.seat.k = 0; this.free3();
     if (this.N.on) { this.N.on = false; this.sc.cam.snap = true; }
     this.LN.on = false; this.LN.e = null; this._filmEnd(); this._letGo(); this.mode = ''; this.next = null; this.d = null; this.pend = false;
   }
@@ -63,7 +70,7 @@ export class StageCam {
   // ───────── per tick (before the camera of this tick) ─────────
   tick(dt) {
     const sc = this.sc, H = this.host;
-    if (this.cardT > 0) this.cardT -= dt;
+    if (this.cardT > 0) this.cardT -= dt; if (this.held.e !== null) this._hold(dt); this._seatTick(dt);
     if (!sc.ready || !sc.sim || !sc.W) return;
     if (this.W !== sc.W) { this.drop2(); this._world(sc.W); }
     const talk = sc.hud?.modal === 'dialog' || (sc.ui && !!sc.ui.dialog);
@@ -80,6 +87,7 @@ export class StageCam {
         this._bodies(dt);
       } else { this.gone += dt; if (this.gone > 0.05 && (H.shot !== null || !H.st.busy || this.gone > 0.4)) this._release(H.shot !== null && H.shotLock); }
     }
+    this.hush += ((this.mode === 'talk' ? 0.36 : this.mode === 'film' ? this.film?.G[this.seg][5]?.hush ?? 0.6 : 1) - this.hush) * (1 - Math.exp(-dt * 5)); if (this.hush > 0.995) this.hush = 1;
     const t = this.mode === 'talk' || this.mode === 'film' ? 1 : this.LN.on && this.LN.t < LEAN - 0.35 ? 0.55 : 0, k = 1 - Math.exp(-dt * (t ? 9 : 7));
     this.bar += (t - this.bar) * k; if (this.bar < 0.004) this.bar = 0; this.hudK += ((t === 1 ? 0 : 1) - this.hudK) * (1 - Math.exp(-dt * 12)); if (this.hudK < 0.01) this.hudK = 0; else if (this.hudK > 0.99) this.hudK = 1;
   }
@@ -173,25 +181,57 @@ export class StageCam {
     if (this.dimN) this._halos(null, 1);
     const L = this.sc.people?.list ?? []; for (let i = 0; i < L.length; i++) { const p = L[i]; p.act = null; p.face = null; p.eye = null; }
     const ha = this.sc.heroA; if (ha && ha.anim.clips !== ha.asset.clips) ha.anim.clips = ha.asset.clips;
-    this.S = null; this.L = null; this.cast.length = 0; this.free = false; this.d = null;
+    this.S = null; this.L = null; this.cast.length = 0; this.free = false; this.d = null; this.sh = null; this.set = null; this.setKey = '';
   }
   // ───────── who speaks to whom ─────────
   _body(id) {
     const sc = this.sc, h = sc.sim.hero; let b = null;
     if (id === HERO) { b = new Body(); b.k = 'hero'; b.a3 = sc.heroA; }
-    else if (KINDS[id]?.boss) { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.kid === id && e._a3 && !e.dead && e.state !== 'dead' && !e.fled) { b = new Body(); b.k = 'boss'; b.e = e; b.a3 = e._a3; b.r = 26; break; } } }
+    else if (KINDS[id]?.boss) { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.kid === id && e._a3 && !e.dead && (e.state !== 'dead' || e === this.held.e) && !e.fled) { b = new Body(); b.k = 'boss'; b.e = e; b.a3 = e._a3; b.r = 26; break; } } }
     else { const p = sc.people.byId(id); if (p && p.on) { b = new Body(); b.k = 'person'; b.p = p; b.a3 = p.a3; b.r = p.r; } }
     if (!b) return null; b.id = id; this._pos(b, h); return b;
   }
   _pos(b, h = this.sc.sim.hero) {
-    if (b.k === 'hero') { b.x = h.x; b.y = h.y; b.z = h.z; } else if (b.k === 'person') { b.x = b.p.x; b.y = b.p.y; b.z = b.p.z; } else { b.x = b.e.x; b.y = b.e.y; b.z = b.e.z; }
+    if (b.k === 'hero') { const s = this.seat; if (s.on) { b.x = s.x; b.y = s.y; b.z = s.z; } else { b.x = h.x; b.y = h.y; b.z = h.z; } } else if (b.k === 'person') { b.x = b.p.x; b.y = b.p.y; b.z = b.p.z; } else { b.x = b.e.x; b.y = b.e.y; b.z = b.e.z; }
     const w = b.a3.rig.boneWorld('head'), s = b.a3.scale, y = w ? w[13] * s : b.a3.height * 0.87; b.hy = b.y + (y > 20 ? y + 7.5 : b.a3.height * 0.9);
     return b;
   }
+  /** 'who|text' of every page of the story -> the variant it belongs to, the name of its set, its number */
+  _keys() {
+    if (this.keyOf) return; this.keyOf = new Map(); const D = this.host.STORY.DIALOGS ?? {};
+    for (const k in D) { const V = Array.isArray(D[k]) ? D[k] : [D[k]]; for (const v of V) (v.pages ?? []).forEach((p, i) => { if (Array.isArray(p) && typeof p[1] === 'string' && !this.keyOf.has(p[0] + '|' + p[1])) this.keyOf.set(p[0] + '|' + p[1], { v, k, i }); }); }
+  }
+  // ───────── PIECE 2: pictures set by hand, a seat, a boss who is not gone yet ─────────
+  /** this page's own picture (films2.js PAGES[set](dir, hero) -> [picture of page 1, …]; a picture = [eye from, eye to, look from, look to, { hero, act, secs }] · 'keep' = the one before stays · null = the director looks for one) */
+  _setOf(d) {
+    this._keys(); const q = this.keyOf.get(d.who + '|' + d.text), M = q ? PAGES[q.k] : undefined; if (!M || this.off) { this.set = null; this.setKey = ''; return undefined; }
+    if (this.setKey !== q.k || this.set === null) { this.setKey = q.k; try { this.set = M(this, this.sc.sim.hero); } catch (e) { this.set = null; console.warn('[v2g] pictures of ' + q.k + ':', String(e?.message ?? e)); } }
+    return this.set?.[q.i] ?? undefined;
+  }
+  /** he stands there now, looking at (fx, fz): under a cut only */
+  mark(x, z, fx, fz) {
+    const sc = this.sc, h = sc.sim.hero; h.x = x; h.z = z; h.vx = 0; h.vz = 0; const gy = groundAt(sc.W, x, z, h.y + 30); if (Number.isFinite(gy)) h.y = gy; h._px = x; h._py = h.y; h._pz = z; sc.visY = sc.visYP = h.y; sc._whipReset = true;
+    if (h.safe) { h.safe.x = h.x; h.safe.y = h.y; h.safe.z = h.z; } this.turnHero(fx - x, fz - z);
+  }
+  turnHero(dx, dz) { const h = this.sc.sim.hero, l = Math.sqrt(dx * dx + dz * dz) || 1, ha = this.sc.heroA; h.dirX = dx / l; h.dirZ = dz / l; if (h.facing !== undefined && Math.abs(h.dirX) > 0.25) h.facing = h.dirX < 0 ? -1 : 1; ha.dx = h.dirX; ha.dz = h.dirZ; }
+  /** a person stands there now, looking at (fx, fz) (id of somebody who is not here: nothing) */
+  put(id, x, z, fx, fz) { const p = this.sc.people.byId(id); if (!p) return; this.host.api.putActor(id, [x, z], { face: [fx, fz] }); }
+  /** he sits down (under a cut) at x, z looking along dx, dz; y = the bench under him. He gets up when the story lets him go */
+  sit(x, z, dx, dz, y = 7) { const s = this.seat, h = this.sc.sim?.hero; if (!h) return; s.on = true; s.k = 1; s.x = x; s.z = z; s.y = h.y + y; s.dx = dx; s.dz = dz; this.turnHero(dx, dz); this._heroClip('sit_idle'); this.sc.heroA.anim.play('idle', { fade: 0, restart: true }); }
+  _seatTick(dt) { const s = this.seat; if (s.on) { if (this.host.st.busy || this.mode === 'talk') { const h = this.sc.sim?.hero; if (h) { h.dirX = s.dx; h.dirZ = s.dz; } return; } s.on = false; } if (s.k > 0) s.k = Math.max(0, s.k - dt / 0.5); }
+  /** a boss that has just been sent: she stays as she kneels until free3() or the end of the sequence. up = how far she has lifted her head and body (0 kneels low .. 1) */
+  hold(e, up = 0.4) {
+    const q = this.held, a3 = e?._a3; if (!a3) return false; q.e = e; q.a3 = a3; q.x = e.x; q.z = e.z; q.up = up; q.t = 0; q.dx = a3.dx; q.dz = a3.dz;
+    const C = a3.asset.clips, R = C.bride_rise ?? C.bride_kneel; if (R) { const o = { ...C }, c = { name: 'held', duration: 1, loop: true, tracks: [], events: [], own: true, fn: (t, P) => { sampleClip(R, Math.max(0, q.up * R.duration + 0.012 * Math.sin(q.t * 1.7)), P); } }; o.bride_kneel = c; a3.anim.clips = o; }
+    this._hold(0); return true;
+  }
+  _hold(dt) { const q = this.held, e = q.e; if (e.dead || e._a3 !== q.a3 || (!this.host.st.busy && q.t > 0.5)) { this.free3(); return; } q.t += dt; e.dying = Math.max(1.2, e.dying); q.a3.dieAge = 0; q.a3.dieHold = 1; e.x = q.x; e.z = q.z; e.dirX = q.dx; e.dirZ = q.dz; q.a3.dx = q.dx; q.a3.dz = q.dz; }
+  /** she kneels there now, looking at (fx, fz): under a cut only */
+  holdAt(x, z, fx, fz, up) { const q = this.held, e = q.e; if (e === null) return; q.x = x; q.z = z; const l = Math.hypot(fx - x, fz - z) || 1; q.dx = (fx - x) / l; q.dz = (fz - z) / l; if (up !== undefined) q.up = up; e.x = e._px = x; e.z = e._pz = z; this._hold(0); }
+  /** and now she goes, in her own time */
+  free3() { const q = this.held, e = q.e; if (e === null) return; q.e = null; e.dying = 1.15; if (q.a3) { q.a3.dieAge = 0; q.a3.dieHold = 0.25; } q.a3 = null; }
   /** the people of the dialogue this page belongs to (its set in the story's data: everyone who says something in it) */
-  _castOf(d) {
-    if (!this.keyOf) { this.keyOf = new Map(); const D = this.host.STORY.DIALOGS ?? {}; for (const k in D) { const V = Array.isArray(D[k]) ? D[k] : [D[k]]; for (const v of V) for (const p of v.pages ?? []) if (Array.isArray(p) && typeof p[1] === 'string' && !this.keyOf.has(p[0] + '|' + p[1])) this.keyOf.set(p[0] + '|' + p[1], v); } }
-    const v = this.keyOf.get(d.who + '|' + d.text), ids = [];
+  _castOf(d) { this._keys(); const v = this.keyOf.get(d.who + '|' + d.text)?.v, ids = [];
     if (v) for (const p of v.pages) if (Array.isArray(p) && !ids.includes(p[0])) ids.push(p[0]);
     if (!ids.includes(d.who)) ids.push(d.who);
     return ids;
@@ -200,10 +240,10 @@ export class StageCam {
   _line(d) {
     const sc = this.sc; let open = this.mode !== 'talk', hold = false;
     if (this.mode === 'film') {   // the narrator speaks over the last picture of a film: it stays; as soon as somebody speaks it is his
-      if (d.who === 'narrator' || (!this._body(d.who) && d.who !== 'sign')) { this.kindOf = 'narrator'; this.d = d; this.lineT = 0; this.len = String(d.text ?? '').length; if (this.log.length < 3000) this.log.push([sc.area?.id ?? '', d.who ?? '', this.len, 'place', 'film', String(d.text ?? '').slice(0, 18)]); return; }
+      if (this._setOf(d) === undefined && (d.who === 'narrator' || (!this._body(d.who) && d.who !== 'sign'))) { this.kindOf = 'narrator'; this.d = d; this.lineT = 0; this.len = String(d.text ?? '').length; if (this.log.length < 3000) this.log.push([sc.area?.id ?? '', d.who ?? '', this.len, 'place', 'film', String(d.text ?? '').slice(0, 18)]); return; }
       hold = true; this._filmEnd(); open = true;
     }
-    if (open) { this._open(d); }
+    const st = this._setOf(d); if (open) { this._open(d, st !== undefined); }
     if ((!d.who || d.who === 'sister') && sc.people.talking) d.who = sc.people.talking.id;   // (a townsman's everyday line carries his name only)
     this.d = d; this.lineT = 0; this.len = String(d.text ?? '').length; this.lines++;
     const th = /^\s*\(/.test(d.text ?? ''); this.kindOf = d.who === 'narrator' ? 'narrator' : d.who === 'sign' ? 'sign' : th ? 'thought' : 'say';
@@ -217,12 +257,20 @@ export class StageCam {
     if (!S && this.kindOf === 'say') this.kindOf = 'voice';   // (a voice without a body: both who hear it)
     const newOne = S !== was; if (S) { this.S = S; this.L = L; }
     this.actT = 0; this.nodT = 0.9 + (this.lines % 3) * 0.7;
+    if (st !== undefined && st !== null) {   // PIECE 2: the picture of this page is set
+      this.pend = false; this.kindOf = this.kindOf === 'voice' && d.who !== 'narrator' ? 'say' : this.kindOf; if (open) this._faces(true);
+      if (st === 'keep' && this.sh !== null) { this._did(d, 'keep'); return; }
+      if (st !== 'keep' && st !== this.sh) { this._geom(); const E = this.E, a = st[0], l = st[2]; this.sh = st; E[7] = l[0]; E[8] = l[1]; E[9] = l[2]; E[10] = Math.hypot(l[0] - a[0], l[1] - a[1], l[2] - a[2]); if (st[4]?.on) st[4].on(this); this.kind = 'set'; this.free = true; this.cut = true; this.cutT = 0; this.shotT = 0; this.nCut++; this.drift[0] = this.drift[1] = 0; this.at = null; this._halos(this.S ?? { x: l[0], z: l[2] }, 0.42); }
+      this._did(d, 'set'); return;
+    }
+    this.sh = null;
     if (open) { this._faces(true); if (!(hold && this._holds())) this._cut(this._first()); }
     else if (this.kindOf === 'narrator' && (!newOne || this.kind === 'two')) { /* the picture stays */ }
     else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 || !this._sees(S) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
     else this.pend = newOne ? this.len > 6 || !this._sees(S) : false;
     if (open && this.S && this.L && this.len > 22) this.pend = true;
   }
+  _did(d, how) { if (this.log.length < 3000) this.log.push([this.sc.area?.id ?? '', d.who ?? '', this.len, 'set', how, String(d.text ?? '').slice(0, 18)]); }
   /** a film ended on a picture of just these two: the talk begins in it, without a cut */
   _holds() {
     const S = this.S, L = this.L, c = this.sc.cam, E = this.E; if (!S || !L) return false; this._geom(); this.free = true;
@@ -237,7 +285,7 @@ export class StageCam {
     const c = this.sc.cam, dx = b.x - c.px, dy = b.hy - c.py, dz = b.z - c.pz, w = dx * c.fx + dy * c.fy + dz * c.fz; if (!this.free || !this.F || w < 60) return !this.free;
     const l = Math.sqrt(c.fx * c.fx + c.fz * c.fz) || 1, x = (dx * c.fz - dz * c.fx) / l, s = Math.abs(x) * this.F / w; return s < this.Vw * 0.46;
   }
-  _open(d) {
+  _open(d, set = false) {
     const sc = this.sc, h = sc.sim.hero; this.mode === 'back' && (this.N.on = this.N.on);
     this.mode = 'talk'; this.cast.length = 0; this.S = null; this.L = null; this.nCut = 0; this.sinceTwo = 0; this.gone = 0; this.free = false; this.lines = 0;
     for (const id of this._castOf(d)) { const b = this._body(id); if (b) this.cast.push(b); }
@@ -246,7 +294,7 @@ export class StageCam {
     if (!this.cast.some((b) => b.k === 'hero') && this.cast.some((b) => b.k !== 'hero')) { const b = this._body(HERO); if (b && this.cast.some((q) => q !== b && this._dist(q, b) < 340)) this.cast.push(b); }
     const t = sc.people.talking; if (t && !this.cast.some((b) => b.p === t)) { const b = this._body(t.id); if (b) this.cast.push(b); }
     // he has a thought: no one else stands in it
-    this._marks(h);
+    if (!set) this._marks(h);
     // the side the pictures are taken from: the play camera's side of the line between the two
     let A = null, B = null; for (const b of this.cast) { if (!A) A = b; else if (!B && this._dist(A, b) < 420) B = b; }
     this.nx = 0; this.nz = -1; if (A && B) { const dx = B.x - A.x, dz = B.z - A.z, l = Math.sqrt(dx * dx + dz * dz) || 1; this.nx = -dz / l; this.nz = dx / l; const c = sc.cam, m = (c.px - (A.x + B.x) / 2) * this.nx + (c.pz - (A.z + B.z) / 2) * this.nz; if (Math.abs(this.nz) > 0.25 ? this.nz > 0 : m < 0) { this.nx = -this.nx; this.nz = -this.nz; } }
@@ -308,10 +356,12 @@ export class StageCam {
     }
     if (this.nodT > -9) this.nodT -= dt;
     const hs = S && S.k === 'hero' && say && C.talk1 ? 'talk1' : L && L.k === 'hero' && this.nodT < 0 && this.nodT > -2.6 && C.nod ? 'nod' : '';
-    this._heroClip(hs);
+    this._heroClip(hs); const o = this.sh !== null ? this.sh[4] : undefined; if (o !== undefined) this._acts(o);
   }
+  /** what a picture asks of the bodies in it: { hero: clip, act: { id: clip } } */
+  _acts(o) { if (o.hero !== undefined) this._heroClip(o.hero); if (o.act) for (const id in o.act) { const p = this.sc.people.byId(id); if (p && p.on && p.a3.asset.clips[o.act[id]]) p.act = o.act[id]; } }
   /** what he does while he stands (his own table of clips with one put in the place of standing; the guard he stands in before an enemy rests as well: it hides his face) */
-  _heroClip(n) {
+  _heroClip(n) { if (this.seat.on) n = 'sit_idle';
     const ha = this.sc.heroA, C = ha.asset.clips, c = C[n] ?? C.idle; if (!this.heroClips || this.heroClips.of !== C) this.heroClips = { ...C, of: C };
     this.heroClips.idle = c; if (C.idle_combat) this.heroClips.idle_combat = c; ha.anim.clips = this.heroClips;
   }
@@ -449,8 +499,14 @@ export class StageCam {
       if (this.cut) { this.cut = false; q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; }
       return;
     }
-    const E = this.E, D = this.drift, b = this.at; this._mist(this.mode === 'talk' && this.kind !== 'two' && this.kind !== 'wide');
+    const E = this.E, D = this.drift, b = this.at; this._mist(this.mode === 'talk' && this.sh === null && this.kind !== 'two' && this.kind !== 'wide');
     if (b) { const kx = b.x - this.ax, kz = b.z - this.az, k = 1 - Math.exp(-dt * 5); D[0] += (kx - D[0]) * k; D[1] += (kz - D[1]) * k; }   // (someone who walks takes the picture along)
+    if (this.sh !== null) {   // PIECE 2: a picture that is set: it goes from the first place to the second, slower and slower
+      const s = this.sh, a = s[0], b2 = s[1], l = s[2], m = s[3], p = 1 - Math.exp(-this.shotT / (s[4]?.secs ?? Math.max(3.5, this.len / 14)) * 1.8);
+      c.px = a[0] + (b2[0] - a[0]) * p; c.py = a[1] + (b2[1] - a[1]) * p; c.pz = a[2] + (b2[2] - a[2]) * p; c.tx = l[0] + (m[0] - l[0]) * p; c.tz = l[2] + (m[2] - l[2]) * p; this._dir(c, c.tx - c.px, l[1] + (m[1] - l[1]) * p - c.py, c.tz - c.pz);
+      O[0] = c.px; O[1] = c.py; O[2] = c.pz; O[3] = c.fx; O[4] = c.fy; O[5] = c.fz; if (this.cut) { this.cut = false; q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; }
+      return;
+    }
     const dur = Math.max(4, this.len / 14), u = 1 - Math.exp(-this.shotT / dur * 1.6), p = E[6] * u;
     c.px = E[0] + (E[7] - E[0]) * p + D[0]; c.py = E[1] + (E[8] - E[1]) * p; c.pz = E[2] + (E[9] - E[2]) * p + D[1]; c.fx = E[3]; c.fy = E[4]; c.fz = E[5]; c.tx = E[7]; c.tz = E[9];
     O[0] = c.px; O[1] = c.py; O[2] = c.pz; O[3] = c.fx; O[4] = c.fy; O[5] = c.fz;

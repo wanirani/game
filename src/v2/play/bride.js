@@ -167,7 +167,7 @@ export function brideMind(S, e, dt, D) {
   else if (dist < D.keepNear - 40) { S.steerHero(e, -1, 0, 0.7, dt, true); S.setAnim(e, 'walk', dt); }
   else { S.steerHero(e, 0, e.side, 0.45, dt, true); S.setAnim(e, 'idle', dt); }
   if (e.cd > 0) return;
-  if (b.held === 1) { begin(S, e, e.lastAtk === 'lash' || dist > LASH.range ? BLOOM : LASH); return; }
+  if (b.held === 1) { begin(S, e, e.lastAtk === 'lash' || dist > LASH.range ? BLOOM : LASH); e.cd += 0.4; return; }   // (the bind: only these two, and a slower pace - 0.85 of hers)
   if (e.bphase === 1) {
     if (b.step <= 0) { const k = dark(S, D, e.x, e.z, -1); b.step = 14; if (k >= 0) { const L = S.lits[k]; e.gl = k; e.gx = L.x; e.gz = L.z - 40; e.state = 'sink'; e.stateT = 0; e.hid = true; e.solid = false; e.kx = e.kz = 0; e.lastAtk = 'step'; S.emit('glassIn', e, e.gx, e.gz); return; } }
     const r = Math.random(), l = e.lastAtk; begin(S, e, dist < LASH.range && l !== 'lash' && r < 0.55 ? LASH : l !== 'waltz' && dist < WALTZ.range && (l === 'bloom' || r < 0.78) ? WALTZ : l !== 'bloom' ? BLOOM : LASH); return;

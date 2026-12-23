@@ -3,6 +3,7 @@
 //   on = when the picture begins, per(dir, 0..1, dt) = every tick, end = when it is over; the list's own `fin` = when the film is over or was ended by a touch. Nothing the
 //   story needs may live in here: a film that cannot be made, or is ended by a touch, changes nothing but the picture.
 // Everything looks north: the world and the sky are built to be seen from the south. The last picture stays, slower and slower, under the narrator's lines.
+import { FILMS2 } from './films2.js';   // PIECE 2
 const near = (h, x, z, r) => !!h && Math.abs(h.x - x) < r && Math.abs(h.z - z) < r;
 const TOP = 680;   // the floor of the bell chamber (world/belltower.js)
 const shake = (d, k) => d.sc.fx?.feel.addTrauma(k), snd = (d, n, v) => { try { d.host.api.sound(n, v); } catch { /* no audio */ } };
@@ -107,4 +108,5 @@ export const FILMS = {
   'two_keepers:2.6': () => [
     [2.6, [4204, 226, 1150], [4186, 258, 1074], [4200, 172, 1440], [4190, 178, 1440]],
   ],
+  ...FILMS2,
 };

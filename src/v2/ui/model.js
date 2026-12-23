@@ -24,6 +24,13 @@ export function createModel(env) {
     chip: false,       // something was written and the book has not been opened since
     T,
   };
+  // PIECE 2: who answers the call and how far her light reaches (pad.js draws the bust and the pips), the names of the boss's faces (hud.js); null in a game of chapter 1
+  const two = !!S.GROWTH, CALLER = { id: null, level: 1, portrait: null };
+  function called() {
+    const s = st.state; if (!two || !s.caller) return null;
+    if (CALLER.id !== s.caller) { CALLER.id = s.caller; CALLER.portrait = (S.PEOPLE ?? {})[s.caller]?.portrait ?? null; }
+    CALLER.level = s.callLv | 0; return CALLER;
+  }
   let bookC = null, bookRev = 0, bagC = null, bagRev = 0, guideC = '', guideRev = -1, guideArea = null;
   const test = (conds) => { try { return !conds || !conds.length ? true : !!st.test(conds); } catch { return false; } };
   const written = (id) => st.state.chronicle.indexOf(id) >= 0;
@@ -155,7 +162,7 @@ export function createModel(env) {
   function letters() { const out = [], seen = st.state.seen ?? {}; for (const l of LT) if (seen['letter:' + l.id]) out.push({ id: l.id, title: l.title, text: l.text, isNew: !read.has('letter:' + l.id) }); return out; }
 
   return Object.assign(M, {
-    book, bag, shop, buy, touch, map, travel, letters,
+    book, bag, shop, buy, touch, map, travel, letters, called, bossText: two ? S.TEXT?.boss ?? null : null,
     /** the letters have been on the map's page */
     lettersSeen() { for (const l of LT) if ((st.state.seen ?? {})['letter:' + l.id]) read.add('letter:' + l.id); },
     coins: () => (env.coins ? env.coins() | 0 : 0),

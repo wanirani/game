@@ -9,6 +9,8 @@ import { bakeIcon } from './icons.js';   // SCREENS: the draught beside the cand
 const mid = (p, c, a) => p === undefined || p !== p || Math.abs(c - p) > 250 ? c : p + (c - p) * a;
 
 const P = { x: 0, y: 0, w: 0 };
+/** PIECE 2: rooms with a bright picture behind the words (area -> sections) */
+const BRIGHT = { convent_now: ['chapel', 'boss'], convent_past: ['chapel', 'boss'] };
 const TEXT_K = { normal: 1, large: 1.15, xlarge: 1.3 }, TEXT_MIN = { normal: 9.5, large: 12, xlarge: 13.5 };
 const NUM_SLOTS = 40, CALL_SLOTS = 10, TOAST_SLOTS = 3, PROMPT_SLOTS = 4;
 const KEY_NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', Enter: 'Enter', Escape: 'Esc', Tab: 'Tab' };
@@ -18,7 +20,7 @@ const PROMPT_ICON = { attack: 'attack', jump: 'jump', dash: 'roll', guard: 'guar
 export function createCanvasHud(game, opts = {}) {
   const input = opts.input ?? game.input;
   const L = { s: 0, hs: 1, css: 1, tk: 1, tmin: 9.5, textSize: 'normal', epoch: 1, vw: 0, vh: 0 };   // layout numbers shared by every piece
-  const T = { t: 0, hurt: 0, lit: -1, litShown: 0, max: 5, res: 0, bossShown: 1, bossId: '', lockId: null, lockPulse: 0, secId: null, areaId: null, areaName: null, areaWait: 0, flashLow: 0, veil: false, bv: 1 };
+  const T = { t: 0, hurt: 0, lit: -1, litShown: 0, max: 5, res: 0, bossShown: 1, bossId: '', lockId: null, lockPulse: 0, secId: null, areaId: null, areaName: null, areaWait: 0, flashLow: 0, veil: false, bv: 1, bright: 0, brWant: 0, brA: null, brS: null, dimB: 0 };
   const phase = new Float32Array(16), smoke = new Float32Array(16);
   for (let i = 0; i < 16; i++) phase[i] = (i * 2.399) % TAU;
 
@@ -137,10 +139,13 @@ export function createCanvasHud(game, opts = {}) {
   }
   function bossW() { return Math.max(px(150), Math.min(px(400), L.vw * 0.44, 2 * (L.vw / 2 - (T.statusR || 0) - px(14)))); }
   function bakeBoss(b) {
-    if (!stale(bossP, b.name, b.sub, Math.round(bossW()))) return bossP;
-    const name = String(b.name ?? ''), sub = String(b.sub ?? '');
+    const BT = b.look && opts.model ? opts.model()?.bossText ?? null : null, face = BT ? (b.look === 2 ? BT.elsebeth_old : BT.elsebeth) : null;   // PIECE 2: the bride has two faces, each with its name and its line; while she strikes the line is the stroke's name
+    const name0 = face ? face.name : b.name, sub0 = b.sub || (face ? face.sub : b.sub);
+    if (!stale(bossP, name0, sub0, Math.round(bossW()) + (T.bright > 0.5 ? 0.5 : 0))) return bossP;
+    const name = String(name0 ?? ''), sub = String(sub0 ?? '');
     const bw = bossW(), ts = tsz(17, L.tmin + 2), crestH = px(34), barH = px(13), w = bw + 24, h = crestH + ts * 1.5 + barH + px(14);
     const c = ctxOf(bossP, w, h);
+    if (T.bright > 0.5) { const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(5,6,16,0)'); g.addColorStop(0.2, 'rgba(5,6,16,0.6)'); g.addColorStop(0.8, 'rgba(5,6,16,0.6)'); g.addColorStop(1, 'rgba(5,6,16,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); feather(c, w, h); }   // PIECE 2: before the red moon and the lit windows
     sprite(c, 'orn_boss', w / 2, crestH / 2 + 1, px(150), crestH);
     // a long name is shrunk, then cut, to the bar width; the sub line sits right of the name only where it fits
     const fn = fitText(name, ts, bw - ts * 0.9, 800, FONTS.title), nameStr = fn.str, nameTs = fn.size;
@@ -150,7 +155,7 @@ export function createCanvasHud(game, opts = {}) {
     if (sub && subRoom >= px(44)) { const fs = fitText(sub, tsz(11), subRoom, 600), sb = bakeText(fs.str, L.s, { size: fs.size, weight: 600, fill: COL.silverDim, lw: 2.4 }); c.drawImage(sb.c, w / 2 + nm.w / 2 - 4, crestH - px(4) + (ts - nameTs) * 0.75 + (nm.h - sb.h) / 2 + 2, sb.w, sb.h); }
     const by = crestH + ts * 1.5 - px(2);
     glassPanel(c, 12, by, bw, barH, { cut: px(4), top: 'rgba(30,10,20,0.62)', bot: 'rgba(8,4,12,0.74)' });
-    bossP.barX = 12; bossP.barY = by; bossP.barW = bw; bossP.barH = barH;
+    bossP.barX = 12; bossP.barY = by; bossP.barW = bw; bossP.barH = barH; bossP.nameL = w / 2 - nm.w / 2 + 4; bossP.nameY = crestH - px(4) + nm.h / 2 + (ts - nameTs) * 0.75;
     // the fill strip (ruby with a bright upper edge) and the pale chip strip, drawn once
     const f = ctxOf(bossFill, bw, barH * 2);
     let g = f.createLinearGradient(0, 0, 0, barH);
@@ -160,6 +165,33 @@ export function createCanvasHud(game, opts = {}) {
     g = f.createLinearGradient(0, barH, 0, barH * 2); g.addColorStop(0, '#fff3d6'); g.addColorStop(1, '#c9b48a');
     f.fillStyle = g; f.fillRect(0, barH, bw, barH);
     return bossP;
+  }
+  /** PIECE 2: the four mirrors of the bride, left of her name: one pane dark, one with the lantern in it (state.boss.mirrors = [lit, all]). Two pieces, baked once */
+  const glassP = [mkPiece(), mkPiece()];
+  function bakeGlass(lit) {
+    const p = glassP[lit]; if (!stale(p, lit)) return p;
+    const w = px(12), h = px(20), c = ctxOf(p, w + 6, h + 6), arch = (q) => { const r = w / 2 - q; c.beginPath(); c.moveTo(3 + q, 3 + h - q); c.lineTo(3 + q, 3 + q + r); c.arc(3 + w / 2, 3 + q + r, r, Math.PI, 0); c.lineTo(3 + w - q, 3 + h - q); c.closePath(); };
+    if (lit) { c.shadowColor = 'rgba(255,196,96,0.95)'; c.shadowBlur = 4 * L.s; }
+    arch(0); const g = c.createLinearGradient(0, 3, 0, 3 + h); g.addColorStop(0, lit ? '#fffbe6' : 'rgba(40,46,78,0.92)'); g.addColorStop(1, lit ? '#f0a23c' : 'rgba(8,9,22,0.94)'); c.fillStyle = g; c.fill(); c.shadowBlur = 0;
+    c.lineWidth = 3; c.strokeStyle = 'rgba(4,5,14,0.9)'; c.stroke(); arch(0.4); c.lineWidth = 1.4; c.strokeStyle = lit ? '#fff3d0' : 'rgba(206,216,246,0.78)'; c.stroke();
+    if (!lit) { c.beginPath(); c.moveTo(3 + w * 0.3, 3 + h * 0.62); c.lineTo(3 + w * 0.66, 3 + h * 0.3); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,0.3)'; c.stroke(); }
+    return p;
+  }
+  /** PIECE 2: the cell that is still growing: its rim, filled with gold to the part he has of it (hero.resoMax 3.4 -> 0.4) */
+  const growP = mkPiece();
+  function bakeGrow(part, h) {
+    const q = Math.round(part * 20); if (!stale(growP, q, Math.round(h * 4))) return growP;
+    const w = Math.ceil(h * spriteAspect('cell_empty')) + 4, c = ctxOf(growP, w, h + 4), y = 2 + h * (1 - 0.08 - 0.84 * q / 20);
+    spriteUp(c, 'cell_empty', w / 2, h + 2, h); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(6,8,22,0.42)'; c.fillRect(0, 0, w, h + 4);
+    const g = c.createLinearGradient(0, y, 0, h + 2); g.addColorStop(0, 'rgba(255,226,150,0.92)'); g.addColorStop(1, 'rgba(206,140,52,0.8)'); c.fillStyle = g; c.fillRect(0, y, w, h + 4 - y); c.fillStyle = '#fff8e0'; c.fillRect(0, y - 0.7, w, 1.4);
+    c.globalCompositeOperation = 'source-over'; return growP;
+  }
+  /** PIECE 2 (VERIFY3: 069, 070): one soft dark ground under the whole status block where the picture behind it is bright - the lit rose window, the red moon. Which rooms those are is a table (BRIGHT), not a look at the pixels: reading them back would stall the picture */
+  const dimP = mkPiece();
+  function feather(c, w, h) { c.globalCompositeOperation = 'destination-in'; const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0.35)'); g.addColorStop(0.2, 'rgba(0,0,0,1)'); g.addColorStop(0.72, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; }
+  function bakeDim() {
+    if (!stale(dimP, 1)) return dimP;
+    const c = ctxOf(dimP, 96, 48), g = c.createLinearGradient(0, 0, 96, 0); g.addColorStop(0, 'rgba(5,6,16,0.74)'); g.addColorStop(0.66, 'rgba(5,6,16,0.7)'); g.addColorStop(1, 'rgba(5,6,16,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 48); feather(c, 96, 48); return dimP;
   }
   /** MAP (verify1, 9): a baked line on its own soft dark ground - it reads over fire, lit windows and pale walls. The ground is feathered away to the right and above and below; text t is blitted at (padX, 0) */
   const GRD = { x: 10 };
@@ -407,6 +439,8 @@ export function createCanvasHud(game, opts = {}) {
     const lk = hero.lock ?? null; if (lk !== T.lockId) { T.lockId = lk; T.lockPulse = 0.28; } T.lockPulse = Math.max(0, T.lockPulse - dt);
     // names appear by themselves when the place changes
     const aid = s.area?.id ?? null, sid = s.section?.id ?? null;
+    if (aid !== T.brA || sid !== T.brS) { T.brA = aid; T.brS = sid; T.brWant = BRIGHT[aid] !== undefined && BRIGHT[aid].indexOf(sid) >= 0 ? 1 : 0; }
+    if (T.bright !== T.brWant) { T.bright += (T.brWant - T.bright) * Math.min(1, dt * 4); if (Math.abs(T.brWant - T.bright) < 0.01) T.bright = T.brWant; }
     if (!s.loading && !s.message) {
       const keep = banner.on && banner.kind === 'night';   // the night banner is never replaced by a place name
       // STORY2 (11-19): the place name never sits over a scene. It is not shown at all on arriving in the other night of the same place (same name: the night badge, the
@@ -530,6 +564,7 @@ export function createCanvasHud(game, opts = {}) {
     // 2) top left: night badge, candles on their ledge, resonance cells, moon cell, place name
     const x0 = sf.l + px(10), y0 = sf.t + px(8);
     const which = (s.night ?? s.area?.era) === 'past' ? 'past' : 'now';
+    if (T.bright > 0 && !T.veil && T.dimB > 0) { const dp = bakeDim(); ctx.globalAlpha = T.bright; ctx.drawImage(dp.c, 0, 0, dp.w * L.s, dp.h * L.s, 0, 0, Math.min(vw * 0.5, sf.l + T.dimW), T.dimB); ctx.globalAlpha = 1; }
     const bd = bakeBadge(which); if (!s.cross) blit(ctx, bd, x0, y0);   // (CROSSING: drawCross draws the badge while a crossing runs)
     // candles: one row up to eight; more stand on two altar tiers (the back tier is drawn first, half a step aside)
     const max = T.max, per = max > 8 ? Math.ceil(max / 2) : max, two = max > per, step = px(25), ch = px(43);
@@ -544,18 +579,19 @@ export function createCanvasHud(game, opts = {}) {
       if (dr > 0) { const dp = bakeDraught(dr); blit(ctx, dp, T.statusR - px(8), baseY - dp.h + px(3)); T.drR = T.drR ?? { x: 0, y: 0, w: 0, h: 0, n: 0 }; T.drR.x = T.statusR - px(8); T.drR.y = baseY - dp.h + px(3); T.drR.w = dp.w; T.drR.h = dp.h; T.drR.n = dr; T.statusR += dp.w - px(6); }
       else if (T.drR) T.drR.n = 0; }
     // resonance cells
-    const cells = clamp(Math.round(s.resonance?.cells ?? 3), 3, 5), gy = baseY + px(41), cellH = px(32), cstep = px(18), full = T.res >= cells - 0.02;
+    const grown = s.resonance?.max ?? hero.resoMax ?? s.resonance?.cells ?? 3, cells = clamp(Math.floor(grown + 1e-6), 3, 5), part = cells < 5 ? grown - cells : 0, gy = baseY + px(41), cellH = px(32), cstep = px(18), full = T.res >= cells - 0.02;
     for (let i = 0; i < cells; i++) {
       const cx = cx0 + px(2) + i * cstep, f = clamp(T.res - i, 0, 1);
       spriteUp(ctx, 'cell_empty', cx, gy, cellH);
       if (f > 0.02) spriteUp(ctx, 'cell', cx, gy, cellH, f);
       if (f >= 0.98 && full) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 + 0.25 * Math.sin(T.t * 6 + i); spriteUp(ctx, 'cell', cx, gy, cellH); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     }
-    let rx = cx0 + cells * cstep + px(4);
+    if (part > 0.02) { const gp = bakeGrow(part, cellH); blit(ctx, gp, cx0 + px(2) + cells * cstep - gp.w / 2, gy - cellH - 2); }   // PIECE 2: the rim of one more
+    let rx = cx0 + (part > 0.02 ? cells + 1 : cells) * cstep + px(4);
     if (s.moon) { const mp = bakeMoon(s.moon.phase ?? 0); blit(ctx, mp, rx, gy - cellH / 2 - mp.h / 2); rx += mp.w + px(4); }
     if (s.section?.label && !T.veil) {   // the place name stays left of the boss bar (or of the screen centre) however long it is
       const secMax = (s.boss ? vw / 2 - bossW() / 2 - px(6) : vw * 0.5) - rx;
-      const sp = bakeSection(s.section.label, s.left ?? (s.section.id === 'yard' && !s.done ? (s.yardLeft | 0) : 0), secMax); blit(ctx, sp, rx - Math.round(px(9)), gy - cellH / 2 - sp.h / 2); keepOff(rx, gy - cellH / 2 - sp.h / 2, sp.t.w, sp.h);
+      const sp = bakeSection(s.section.label, s.boss ? 0 : s.left ?? (s.section.id === 'yard' && !s.done ? (s.yardLeft | 0) : 0), secMax); blit(ctx, sp, rx - Math.round(px(9)), gy - cellH / 2 - sp.h / 2); keepOff(rx, gy - cellH / 2 - sp.h / 2, sp.t.w, sp.h);
     }
 
     // 2b) the objective of the story (state.objective): one gold line under the cells, a small mark in front of it
@@ -569,6 +605,7 @@ export function createCanvasHud(game, opts = {}) {
     { const gl = MD && !T.veil ? MD.guideLine() : '';   // SCREENS: the guide candle - where the nearest blank can be filled, one small line under the objective
       if (gl) { const gp = bakeGuide(gl, vw * 0.46 - cx0), gy2 = gy + cellH / 2 + px(3) + objH; blit(ctx, gp, cx0, gy2); objH += gp.h + px(2); if (!T.guideR) T.guideR = { x: 0, y: 0, w: 0, h: 0 }; T.guideR.x = cx0; T.guideR.y = gy2; T.guideR.w = gp.w; T.guideR.h = gp.h; T.guideOn = true; } else T.guideOn = false; }
 
+    T.dimB = gy + cellH / 2 + px(14) + objH; T.dimW = Math.max(T.statusR, T.objOn ? T.objR.x + T.objR.w : 0, secP.t ? rx + secP.t.w : 0) - sf.l + px(90);
     // 3) toasts under the status block
     let ty = Math.max(y0 + bd.h + px(52), gy + cellH / 2 + px(3) + objH);
     if (CN.a > 0) {   // the coin chip takes the first place of the toast column (toasts move down under it: nothing is ever covered)
@@ -593,7 +630,10 @@ export function createCanvasHud(game, opts = {}) {
       if (T.bossShown > k) ctx.drawImage(bossFill.c, 0, bp.barH * S, fw * T.bossShown * S, fh * S, fx, fy, fw * T.bossShown, fh);
       if (k > 0) ctx.drawImage(bossFill.c, 0, 0, fw * k * S, fh * S, fx, fy, fw * k, fh);
       if (b.stagger > 0) { ctx.fillStyle = COL.gold; ctx.fillRect(fx, fy + fh + 2.5, fw * clamp(b.stagger, 0, 1), px(2.2)); }
-      if (b.phase) {   // acts of the fight: two small diamonds right of the bar, lit up to the act the boss is in (state.boss.phase 1｜2)
+      if (b.mirrors) {   // PIECE 2: her four mirrors, the lit ones first
+        const n = b.mirrors[1], lit = b.mirrors[0], q0 = bakeGlass(0), q1 = bakeGlass(1), st = px(15), k = Math.min(1, (bp.nameL - 14) / (n * st)), gx = bx + bp.nameL - n * st * k - px(2), gy3 = by + bp.nameY;
+        for (let i = 0; i < n; i++) { const q = i < lit ? q1 : q0; ctx.drawImage(q.c, gx + i * st * k, gy3 - q.h * k / 2, q.w * k, q.h * k); }
+      } else if (b.phase) {   // acts of the fight: two small diamonds right of the bar, lit up to the act the boss is in (state.boss.phase 1｜2)
         const ps = px(4.2), py = fy + fh * 0.5;
         for (let i = 0; i < 2; i++) { const cx = fx + fw + px(10) + i * px(11); ctx.beginPath(); ctx.moveTo(cx, py - ps); ctx.lineTo(cx + ps, py); ctx.lineTo(cx, py + ps); ctx.lineTo(cx - ps, py); ctx.closePath(); ctx.fillStyle = i < b.phase ? COL.gold : 'rgba(10,8,20,0.7)'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.stroke(); }
       }
@@ -665,7 +705,7 @@ export function createCanvasHud(game, opts = {}) {
     promptRects() { const o = []; for (let k = 0; k < taps.n; k++) o.push({ action: taps.ref[k]?.action, x: taps.rect[k * 4], y: taps.rect[k * 4 + 1], w: taps.rect[k * 4 + 2], h: taps.rect[k * 4 + 3] }); return o; },
     layout: L, px, tsz,
     info() { return { lesson: LS.on ? { id: LS.id, text: LS.text, label: LS.label, t: LS.t, min: LS.min, done: LS.done, shown: !LS.hold && !T.veil, box: { x: LS.x, y: LS.y, w: LS.w, h: LS.h } } : null, scale: L.s, hs: L.hs, textSize: L.textSize, epoch: L.epoch, banner: banner.on ? banner.kind : null, bannerTitle: banner.on ? banner.title : '', bannerShown: banner.on && !T.veil, bannerT: banner.on ? banner.t : 0, bannerBox: banner.on && !T.veil ? { x: BR.x, y: BR.y, w: BR.w, h: BR.h, a: BP[3], k: BP[2], to: BP[4] } : null, boxes: Array.from({ length: OBN }, (_, i) => ({ x: OB[i * 4], y: OB[i * 4 + 1], w: OB[i * 4 + 2] - OB[i * 4], h: OB[i * 4 + 3] - OB[i * 4 + 1] })), toasts: toasts.filter((q) => q.on).length, lit: T.lit, max: T.max, coins: T.coinR && T.coinR.a > 0 ? { ...T.coinR } : null, bannerRect: banner.on ? { ...BR } : null, toastRects: toasts.filter((q) => q.on).map((q) => ({ x: q.rx, y: q.ry, w: q.w, h: q.h })), objective: T.objOn && T.objR ? { ...T.objR } : null, guide: T.guideOn && T.guideR ? { ...T.guideR } : null, draughts: T.drR && T.drR.n > 0 ? { ...T.drR } : null, statusR: T.statusR }; },
-    release() { for (const p of [badge.now, badge.past, yearP, ...Object.values(shelves), moonP, bossP, bossFill, bannerP, bandP, promptRow, msgP, msg2P, dbgP, drP, guideP, lessonP, ...nums, ...calls, ...toasts, ...wprompts]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } icons.clear(); },
+    release() { for (const p of [badge.now, badge.past, yearP, ...Object.values(shelves), moonP, bossP, bossFill, bannerP, bandP, promptRow, msgP, msg2P, dbgP, drP, guideP, lessonP, ...glassP, growP, dimP, ...nums, ...calls, ...toasts, ...wprompts]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } icons.clear(); },
   };
 }
 const ZERO = { l: 0, t: 0, r: 0, b: 0 };
