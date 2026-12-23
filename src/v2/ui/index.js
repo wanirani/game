@@ -73,7 +73,7 @@ export function createHud(game, opts = {}) {
     },
     draw(ctx, s) {
       const t0 = performance.now();
-      last = s; pad?.alive();
+      last = s; pad?.alive(); pad?.veil?.(s.cross ? 0 : s.message ? 1 : s.veilA ?? 0);   // (a crossing has its own way: setBack)
       canvas.veil(resting || pause.open || !!screens.open);   // (a panel opened by a touch since the last tick: the frame drawn before the next tick has no banner either)
       canvas.draw(ctx, s); cards.draw(ctx, s, hud.modal);
       if (!s.message) { end.draw(ctx, s); dialog.draw(ctx, s); pause.draw(ctx, s); screens.draw(ctx, s); }

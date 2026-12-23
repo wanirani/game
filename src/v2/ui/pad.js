@@ -106,7 +106,7 @@ export function createPad(game, opts = {}) {
     S.stick.ox = L.stick.cx; S.stick.oy = L.stick.cy; S.stick.x = 0; S.stick.y = 0;
     // opacity goes on each small canvas, not on the full-screen root (a group opacity would cost a screen-sized surface)
     S.op = clamp(Number(st.touchOpacity ?? 0.95) + 0.05, 0.4, 1);
-    for (const b of B) b.cv.style.opacity = S.back ? '0' : String(S.op);
+    for (const b of B) b.cv.style.opacity = S.back ? '0' : String(S.op * (1 - (S.veil ?? 0)));
     baseCv.style.opacity = ''; moveStick();
     S.layoutN++;
     paint();
@@ -114,11 +114,11 @@ export function createPad(game, opts = {}) {
   function place(b) { b.cv.style.transform = `translate3d(${(b.cx - b.cw / 2).toFixed(1)}px,${(b.cy - b.d / 2 - b.pad).toFixed(1)}px,0) scale(${b.down ? 0.94 : 1})`; }
   function moveStick() {
     const st = S.stick, L = S.L, bw = L.stick.r * 2 + 16, kw = L.stick.r * 0.92 + 12;
-    const tr = st.live ? 'opacity 240ms ease-out' : 'transform 120ms ease-out, opacity 240ms ease-out';   // the knob eases home, but follows the finger without lag (opacity: the controls stepping back for a bell crossing)
+    const tr = S.veil > 0 ? 'none' : st.live ? 'opacity 240ms ease-out' : 'transform 120ms ease-out, opacity 240ms ease-out';   // the knob eases home, but follows the finger without lag (opacity: the controls stepping back for a bell crossing)
     if (knobCv.style.transition !== tr) { knobCv.style.transition = tr; baseCv.style.transition = tr; }
     baseCv.style.transform = `translate3d(${(st.ox - bw / 2).toFixed(1)}px,${(st.oy - bw / 2).toFixed(1)}px,0)`;
     knobCv.style.transform = `translate3d(${(st.ox + st.x - kw / 2).toFixed(1)}px,${(st.oy + st.y - kw / 2).toFixed(1)}px,0)`;
-    const bk = S.back ? 0 : 1, o = String((st.live ? 1 : 0.66) * (S.op ?? 1) * bk);
+    const bk = S.back ? 0 : 1 - (S.veil ?? 0), o = String((st.live ? 1 : 0.66) * (S.op ?? 1) * bk);
     if (baseCv.style.opacity !== o) { baseCv.style.opacity = o; knobCv.style.opacity = String((st.live ? 1 : 0.8) * (S.op ?? 1) * bk); }
   }
 
@@ -349,6 +349,14 @@ export function createPad(game, opts = {}) {
       // SCREENS (11-19): the pause button is gone at once, not faded - the scene takes no pause while a crossing runs, and a button that cannot answer is not drawn
       // (a crossing inside a story cut used to leave it on screen, alone and deaf, while it faded). It comes back with the others, fading in, when it works again.
       if (v) { const pb = byId.pause; pb.cv.style.transition = 'none'; pb.cv.style.opacity = '0'; }
+      moveStick();
+    },
+    /** the scene's own veil (a door to another place, a load): the controls go dark and come back with the picture. 0 = all there .. 1 = not drawn. Called every frame, works only when it changes
+     *  (they stood bright over the black 「불러오는 중…」: the tick that hides them does not run while a place is built) */
+    veil(k) {
+      k = !(k > 0.01) ? 0 : k > 0.99 ? 1 : Math.round(k * 50) / 50; if ((S.veil ?? 0) === k) return; S.veil = k; if (!S.L) return;
+      root.style.visibility = k === 1 ? 'hidden' : ''; if (S.back) return;
+      const o = String(S.op * (1 - k)); for (const b of B) { b.cv.style.transition = 'none'; b.cv.style.opacity = o; }
       moveStick();
     },
     /** SCREENS: where button i stands (CSS px), written into `out` - nothing is made (the cards and the book chip place themselves by it every tick) */

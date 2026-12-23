@@ -28,7 +28,7 @@ export function createCanvasHud(game, opts = {}) {
   // ───── baked pieces (each: { c, w, h, key }) ─────
   const mkPiece = () => ({ c: null, w: 0, h: 0, key: '' });
   const badge = { now: mkPiece(), past: mkPiece() }, shelves = {}, moonP = mkPiece(), bossP = mkPiece(), bossFill = mkPiece(), secP = mkPiece(), objP = mkPiece();
-  const bannerP = mkPiece(), bandP = mkPiece(), promptRow = mkPiece(), msgP = mkPiece(), msg2P = mkPiece(), dbgP = mkPiece(), resLabel = mkPiece();
+  const bannerP = mkPiece(), bandP = mkPiece(), promptRow = mkPiece(), msgP = mkPiece(), msg2P = mkPiece(), loadP = mkPiece(), dbgP = mkPiece(), resLabel = mkPiece();
   const nums = []; for (let i = 0; i < NUM_SLOTS; i++) nums.push({ c: null, w: 0, h: 0, str: null, color: null, big: false, ep: 0 });
   const calls = []; for (let i = 0; i < CALL_SLOTS; i++) calls.push({ c: null, w: 0, h: 0, on: false, t: 0, x: 0, y: 0, z: 0, kind: '', dur: 1 });
   const toasts = []; for (let i = 0; i < TOAST_SLOTS; i++) toasts.push({ c: null, w: 0, h: 0, on: false, t: 0, dur: 2.6, y: 0, text: '', icon: null, kind: '', img: null, rx: 0, ry: 0 });
@@ -217,6 +217,18 @@ export function createCanvasHud(game, opts = {}) {
     const t = bakeText(ft.str, L.s, { size: ft.size, weight: 700, fill: ['#fff2c8', COL.gold], lw: 2.8, stroke: 'rgba(8,6,16,0.86)' }, objP.t);
     objP.t = t; onGround(objP, t);
     return objP;
+  }
+  /** the screen while a place is built (state.loadTo { name, era }): the emblem of the night he goes to, the name of the place over an ornament, and the word that it is being loaded */
+  function bakeLoad(name, era, word) {
+    const past = era === 'past', r = px(40), room = (T.availW || L.vw) - px(36), ft = fitText(name, tsz(30, L.tmin + 6), room, 800, FONTS.title, 0.6), divW = px(280), divH = divW * (64 / 480), ts = tsz(13);
+    const title = bakeText(ft.str, L.s, { size: ft.size, family: FONTS.title, weight: 800, fill: past ? ['#fff4ea', '#f0c9b4'] : ['#ffffff', '#cdd5f3'], lw: 4, stroke: 'rgba(4,4,12,0.9)' }), sub = bakeText(word, L.s, { size: ts, weight: 500, fill: '#a9a3bf' });
+    const w = Math.max(title.w, divW, px(420)), cy = px(150), top = cy + r + px(16), h = Math.max(cy * 2, top + title.h + divH + sub.h * 1.6 + 8), c = ctxOf(loadP, w, h);
+    const g = c.createRadialGradient(w / 2, cy, 2, w / 2, cy, px(149)); g.addColorStop(0, past ? 'rgba(150,44,52,0.42)' : 'rgba(66,92,176,0.42)'); g.addColorStop(0.5, past ? 'rgba(110,30,40,0.13)' : 'rgba(44,62,130,0.13)'); g.addColorStop(1, 'rgba(8,6,17,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    gem(c, w / 2, cy, r, { tint: past ? 'ruby' : null, facets: 12 }); sprite(c, past ? 'night_past' : 'night_now', w / 2, cy, r * 1.8, r * 1.8);
+    let y = top; c.drawImage(title.c, w / 2 - title.w / 2, y, title.w, title.h); y += title.h * 0.84;
+    c.save(); c.translate(w / 2, y + divH / 2); c.scale(1, -1); sprite(c, 'orn_div', 0, 0, divW, divH); c.restore(); y += divH * 0.96;
+    c.drawImage(sub.c, w / 2 - sub.w / 2, y, sub.w, sub.h);
+    return loadP;
   }
   function bakeBanner() {
     const b = banner, big = b.kind === 'area' || b.kind === 'clear', night = b.kind === 'night', dead = b.kind === 'dead';
@@ -500,9 +512,13 @@ export function createCanvasHud(game, opts = {}) {
     const vw = s.viewW, vh = s.viewH, sf = s.safe ?? ZERO, hero = s.hero ?? ZERO;
     if (s.message) {   // loading / error: the only opaque screen
       ctx.fillStyle = '#080611'; ctx.fillRect(0, 0, vw, vh);
+      const to = s.loading && !s.message2 && atlas.ready ? s.loadTo ?? null : null;
+      if (to !== null && to.name) { if (stale(loadP, to.name, to.era, s.message)) bakeLoad(to.name, to.era, String(s.message)); blit(ctx, loadP, vw / 2 - loadP.w / 2, vh * 0.42 - px(150)); }
+      else {
       if (stale(msgP, s.message)) { const t = bakeText(String(s.message), L.s, { size: tsz(21), family: FONTS.title, weight: 700, fill: '#e8e2f4' }, msgP.t); msgP.t = t; msgP.c = t.c; msgP.w = t.w; msgP.h = t.h; }
       blit(ctx, msgP, vw / 2 - msgP.w / 2, vh / 2 - msgP.h / 2 - 10);
       if (s.message2) { if (stale(msg2P, s.message2)) { const t = bakeText(String(s.message2), L.s, { size: tsz(13.5), weight: 500, fill: '#b3adc6' }, msg2P.t); msg2P.t = t; msg2P.c = t.c; msg2P.w = t.w; msg2P.h = t.h; } blit(ctx, msg2P, vw / 2 - msg2P.w / 2, vh / 2 + 12); }
+      }
       // behind the loading screen: bake the static pieces now, so the first frame of play does not pay for them
       if (atlas.ready && T.warm !== L.epoch) { T.warm = L.epoch; bakeBadge('now'); bakeBadge('past'); bakeShelf(T.max > 8 ? Math.ceil(T.max / 2) : T.max, px(25)); bakeMoon(s.moon?.phase ?? 0); }
       return;
@@ -711,7 +727,7 @@ export function createCanvasHud(game, opts = {}) {
     promptRects() { const o = []; for (let k = 0; k < taps.n; k++) o.push({ action: taps.ref[k]?.action, x: taps.rect[k * 4], y: taps.rect[k * 4 + 1], w: taps.rect[k * 4 + 2], h: taps.rect[k * 4 + 3] }); return o; },
     layout: L, px, tsz,
     info() { return { lesson: LS.on ? { id: LS.id, text: LS.text, label: LS.label, t: LS.t, min: LS.min, done: LS.done, shown: !LS.hold && !T.veil, box: { x: LS.x, y: LS.y, w: LS.w, h: LS.h } } : null, scale: L.s, hs: L.hs, textSize: L.textSize, epoch: L.epoch, banner: banner.on ? banner.kind : null, bannerTitle: banner.on ? banner.title : '', bannerShown: banner.on && !T.veil, bannerT: banner.on ? banner.t : 0, bannerBox: banner.on && !T.veil ? { x: BR.x, y: BR.y, w: BR.w, h: BR.h, a: BP[3], k: BP[2], to: BP[4] } : null, boxes: Array.from({ length: OBN }, (_, i) => ({ x: OB[i * 4], y: OB[i * 4 + 1], w: OB[i * 4 + 2] - OB[i * 4], h: OB[i * 4 + 3] - OB[i * 4 + 1] })), toasts: toasts.filter((q) => q.on).length, lit: T.lit, max: T.max, coins: T.coinR && T.coinR.a > 0 ? { ...T.coinR } : null, bannerRect: banner.on ? { ...BR } : null, toastRects: toasts.filter((q) => q.on).map((q) => ({ x: q.rx, y: q.ry, w: q.w, h: q.h })), objective: T.objOn && T.objR ? { ...T.objR } : null, guide: T.guideOn && T.guideR ? { ...T.guideR } : null, draughts: T.drR && T.drR.n > 0 ? { ...T.drR } : null, statusR: T.statusR }; },
-    release() { for (const p of [badge.now, badge.past, yearP, ...Object.values(shelves), moonP, bossP, bossFill, bannerP, bandP, promptRow, msgP, msg2P, dbgP, drP, guideP, lessonP, ...glassP, growP, dimP, ...nums, ...calls, ...toasts, ...wprompts]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } icons.clear(); },
+    release() { for (const p of [badge.now, badge.past, yearP, ...Object.values(shelves), moonP, bossP, bossFill, bannerP, bandP, promptRow, msgP, msg2P, loadP, dbgP, drP, guideP, lessonP, ...glassP, growP, dimP, ...nums, ...calls, ...toasts, ...wprompts]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } icons.clear(); },
   };
 }
 const ZERO = { l: 0, t: 0, r: 0, b: 0 };

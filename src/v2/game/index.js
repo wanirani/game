@@ -440,7 +440,7 @@ export default class V2Game extends Scene {
   async _load(areaId, spawn, keep, pre) {
     const t0 = performance.now(), glr = this.glr, first = !this.tex;
     const area = pre ?? await loadArea(areaId, this.worldFlags), W = area.W, E = W.env;
-    if (!this.glr) return;
+    if (!this.glr) return; this.state.loadTo = area.test ? null : { name: area.name ?? '', era: area.era };   // the loading screen says where he goes (ui/hud.js bakeLoad)
     if (area.id !== this._lastArea) { this.hidden.clear(); this._lastArea = area.id; }   // hide / show overrides belong to one area (the story sets them again on area.enter)
     for (const x of area.exits) {   // exits: saved lock overrides, and the wall that stands in the box while it is locked
       const k = area.id + '/' + x.id; if (this.lockOv.has(k)) x.locked = this.lockOv.get(k);
@@ -1357,6 +1357,7 @@ export default class V2Game extends Scene {
     if (hctx !== ctx) { hctx.setTransform(1, 0, 0, 1, 0, 0); hctx.clearRect(0, 0, L.hud.width, L.hud.height); hctx.setTransform(g.scale, 0, 0, g.scale, 0, 0); }
     const under = this._veilUnder && this.fadeA > 0.004;
     if (under) { hctx.globalAlpha = this.fadeA; hctx.fillStyle = this.veil; hctx.fillRect(0, 0, Wv, Hv); hctx.globalAlpha = 1; }
+    s.veilA = under ? 0 : this.fadeA;   // the pad (its own layer over the canvas) goes dark with the picture
     try { const D = this.host !== null ? this.host.dir : null; if (D !== null && (D.bar > 0 || D.hudK < 1 || D.N1.k < D.N1.len)) D.hud(hctx, s, hctx !== ctx); else this.hud.draw(hctx, s); } catch (e) { this._hudFail(e); }   // STAGE: bars, and the HUD steps back, while the director has the picture
     if (!under && this.fadeA > 0.004) { hctx.globalAlpha = this.fadeA; hctx.fillStyle = this.veil; hctx.fillRect(0, 0, Wv, Hv); hctx.globalAlpha = 1; }
     const ms = performance.now() - t0 + this.updMs; this.updMs = 0;
