@@ -75,31 +75,32 @@ Rules the table must pass (GDD line 343; the check enforces them on **both** clo
 - *Each ground fight of 1697 is its own problem* though the enemy is the same slow corpse: the street = two behind him (roll); the bridge = a line (the long lash); the gate = the hand bell's daze (strike the front row while it stands); the sick room = a doorway he holds. If work is short the street falls first.
 - *Nine new things, each taught where it is first needed and in peace, never two in one fight:* N1 the tempering · N2 thorns at a stand · N3 reading a mirror · N4 lighting a mirror (a maid behind the glass, nobody attacks) · N5 candle and wind · N6 playing Sera (first candle without an enemy) · N7 the stopped place · N8 the anchor bell · N9 the inn night. **Not counted, and why:** the ghost nun and the maid at the well are met with the 1.2 s first look and known answers; hanging, closing, setting in and propping are chapter 1's verbs.
 
+
 ### 2.2 The hand clock, measured (AUDIT, round 5, 2026-12-23)
 
-By `chapter2_play.mjs` and `chapter2_clock.mjs`: an honest bot that knows the way and turns every page; talk is counted at the sheet's four seconds a page. x. A person who looks about, reads slowly or falls takes longer. w walking, F an enemy awake near him, t talk, x crossings and loads.
+By `chapter2_play.mjs` and `chapter2_clock.mjs`: an honest bot that knows the way and turns every page; talk is counted at the sheet's four seconds a page. Normal difficulty, stone first, Sera played in the chapel and in the bind, 17:16 to 17:32 UTC on the quiet tree. A person who looks about, reads slowly or falls takes longer. w walking, F an enemy awake near him, t talk, x crossings and loads.
 
 | min | reckoned w / F / t | measured w / F / t / x |
 |---|---|---|
 | 120–122 | 8 / 0 / 24 = 32 | 4 / 0 / 24 / 31 = 59 |
-| 122–127 | 18 / 14 / 48 = 80 | 31 / 24 / 40 / 25 = 120 |
-| 127–135 | 85 / 37 / 10 = 132 | 52 / 47 / 12 / 7 = 117 |
-| 135–140 | 20 / 15 / 26 = 61 | 24 / 47 / 16 / 24 = 111 |
-| 140–146 | 53 / 28 / 36 = 117 | 22 / 47 / 24 / 17 = 110 |
-| 146–153 | 37 / 30 / 28 = 95 | 24 / 31 / 12 / 5 = 73 |
-| 153–160 | 35 / 28 / 20 = 83 | 13 / 49 / 16 / 0 = 79 |
-| 160–165 | 40 / 16 / 32 = 88 | 23 / 29 / 32 / 19 = 103 |
-| 165–172 | 45 / 22 / 36 = 103 | 34 / 25 / 36 / 27 = 123 |
-| 172–179 | 56 / 24 / 116 = 196 | 42 / 20 / 88 / 29 = 180 |
-| 179–188 | 23 / 99 / 54 = 176 | 82 / 40 / 40 / 20 = 183 |
-| 188–194.5 | 44 / 29 / 34 = 107 | 41 / 41 / 24 / 0 = 106 |
-| 194.5–205 | 0 / 115 / 40 = 155 | 1 / 127 / 40 / 0 = 169 |
-| 205–208 | 9 / 0 / 74 = 83 | 8 / 0 / 48 / 46 = 102 |
-| 208–210 | 14 / 0 / 61 = 75 | 10 / 0 / 56 / 1 = 67 |
-| all | 487 / 457 / 639 = 1583 (26.4 min) | 410 / 528 / 508 / 253 = 1700 (28.3 min) |
+| 122–127 | 18 / 14 / 48 = 80 | 40 / 34 / 40 / 23 = 136 |
+| 127–135 | 85 / 37 / 10 = 132 | 74 / 39 / 12 / 6 = 131 |
+| 135–140 | 20 / 15 / 26 = 61 | 32 / 31 / 16 / 18 = 97 |
+| 140–146 | 53 / 28 / 36 = 117 | 34 / 57 / 24 / 14 = 129 |
+| 146–153 | 37 / 30 / 28 = 95 | 36 / 32 / 12 / 3 = 82 |
+| 153–160 | 35 / 28 / 20 = 83 | 23 / 44 / 16 / 0 = 83 |
+| 160–165 | 40 / 16 / 32 = 88 | 38 / 41 / 32 / 17 = 128 |
+| 165–172 | 45 / 22 / 36 = 103 | 59 / 24 / 36 / 19 = 139 |
+| 172–179 | 56 / 24 / 116 = 196 | 62 / 14 / 88 / 27 = 191 |
+| 179–188 | 23 / 99 / 54 = 176 | 108 / 108 / 40 / 16 = 273 |
+| 188–194.5 | 44 / 29 / 34 = 107 | 65 / 46 / 24 / 0 = 134 |
+| 194.5–205 | 0 / 115 / 40 = 155 | 5 / 120 / 48 / 0 = 173 |
+| 205–208 | 9 / 0 / 74 = 83 | 16 / 0 / 48 / 38 = 102 |
+| 208–210 | 14 / 0 / 61 = 75 | 20 / 0 / 56 / 3 = 78 |
+| all | 487 / 457 / 639 = 1583 (26.4 min) | 614 / 588 / 516 / 217 = 1935 (32.3 min) |
 
-**Both totals: reckoned 26.4 minutes, measured 28.3**; the same road with Sera only called 28.3, with the wooden block first 31.0.
-**The longest stretch with nothing new** (from one of the nine new things to the next): 385 s, from N1 tempering to N2 thorns; then 301 s, from N7 stopped place to N8 anchor. Both are under the ten minutes the table allows and both are full of fights, crossings or the bride, so nothing was cut. The longest walks with nothing on the way: 33.9 s, 2219 px convent_now 6585,1195 -> 6216,1200 (beat candle_round, then a talk) · 23.8 s, 4400 px convent_past 10264,1341 -> 6383,1211 (beat bell_back, then a talk) · 19.4 s, 1667 px convent_now 7655,1169 -> 8978,1160 (beat free_s6, then a talk).
+**Both totals: reckoned 26.4 minutes, measured 32.3**; the same road with Sera only called 28.3, with the wooden block first (story difficulty, Sera in the chapel) 31.0.
+**The longest stretch with nothing new** (from one of the nine new things to the next): 414 s, from N1 tempering to N2 thorns; then 327 s, from N7 stopped place to N8 anchor. Both are under the ten minutes the table allows and both are full of fights, crossings or the bride, so nothing was cut. The longest walks with nothing on the way: 51 s, 2517 px convent_now 7105,1215 -> 7053,1172 (beat candle_round, then a talk) · 26.9 s, 1703 px convent_now 7656,1169 -> 8978,1163 (beat free_s6, then a talk) · 26.3 s, 4432 px convent_past 10264,1341 -> 6383,1211 (beat bell_back, then a talk).
 
 ---
 
