@@ -329,7 +329,7 @@ export function createMapView(env) {
     { const c = cv(glowP, 64, 64, 1), g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,196,96,0.9)'); g.addColorStop(0.4, 'rgba(255,150,50,0.4)'); g.addColorStop(1, 'rgba(255,120,30,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
     // where the live marks stand on the sheet: the bell over its place, the pin at its left, the gold mark at its right
     const P = {}; for (const p of S.m.places) P[p.id] = at(p.x, p.y);
-    G.marks = S.m.bells.map((b) => { const p = P[b.place], road = b.id !== 'big_bell'; if (b.id === 'hill_bell') return { b, x: rd(p[0] - G.q * 0.72), y: rd(p[1] - G.q * 0.62 - r * 0.5) }; if (b.id === 'bridge_bell') return { b, x: rd(p[0] + G.q * 0.62), y: rd(p[1] - G.q * 0.9 - r * 0.5) }; return { b, x: rd(p[0] + (road ? G.q * 0.5 : G.q * 0.08)), y: rd(p[1] - G.q * (road ? 0.62 : 1.45) - r * (road ? 0.5 : 0.35)) }; });
+    G.marks = S.m.bells.map((b) => { const p = P[b.place], road = b.id !== 'big_bell'; if (b.id === 'hill_bell') return { b, x: rd(p[0] - G.q * 0.72), y: rd(p[1] - G.q * 0.62 - r * 0.5) }; if (b.id === 'bridge_bell') return { b, x: rd(p[0] + G.q * 0.62), y: rd(p[1] - G.q * 0.9 - r * 0.5) }; return { b, x: rd(p[0] + (road ? G.q * (G.wide && G.sh < G.sw * 0.7 ? 1.05 : 0.5) : G.q * 0.08)), y: rd(p[1] - G.q * (road ? 0.62 : 1.45) - r * (road ? 0.5 : 0.35)) }; });
     G.pin = S.m.here && P[S.m.here] ? { x: rd(P[S.m.here][0] - G.q * 0.98), y: rd(P[S.m.here][1] - G.q * 0.18) } : null; G.star = S.m.goal && P[S.m.goal.place] ? { x: rd(P[S.m.goal.place][0] + G.q * 1.12), y: rd(P[S.m.goal.place][1] - G.q * 0.5) } : null;
   }
   const hintNow = () => {

@@ -38,7 +38,7 @@ const glassBack = (g) => { if (g && g.held === true) { g.held = false; g.clear()
 
 // ───────── the inn: the two across the table ─────────
 const INN_TWO = [[316, 94, 262], [322, 92, 262], [502, 46, 262], [502, 46, 262]];
-const inn = (d) => { if (d.sc.area?.id !== 'inn_now') return; d.mark(502, 160, 502, 262); d.sit(502, 203, 0, 1); d.seatFor('sera', 500, 320, 0, -1, 7); };
+const inn = (d) => { if (d.sc.area?.id !== 'inn_now') return; d.mark(502, 160, 502, 262); d.sit(502, 203, 0, 1); d.seatFor('sera', 500, 334, 0, -1, 2); d.put('marta', 604, 330, 566, 150); const m = d.sc.people.byId('marta'); if (m) m.turns = false; };   // (she stays with her face to the table; she used to turn her back on her last line)
 
 export const FILMS2 = {
   // the broken bridge: fog and wind, low behind him, and up to the post that waits without a bell
@@ -140,7 +140,13 @@ export const FILMS2 = {
   ],
 };
 
+// before the open case: she left, he right, the flame between them
+const atCase = (d) => { d.mark(6618, 1172, 6484, 1178); d.put('sera', 6484, 1178, 6618, 1172); };
+const CASE_TWO = [[6551, 112, 900], [6551, 106, 930], [6551, 86, 1200], [6551, 86, 1200]], CASE_HER = [[6572, 98, 1050], [6566, 98, 1058], [6492, 88, 1178], [6492, 88, 1178]], CASE_HIM = [[6530, 100, 1046], [6536, 100, 1054], [6608, 88, 1172], [6608, 88, 1172]];
+
 export const PAGES = {
+  'p2.case_now.1': (d) => { atCase(d); return [CASE_TWO, CASE_HIM, CASE_HER]; },
+  'p2.case_now.2': (d) => { atCase(d); return [CASE_HER, CASE_TWO, CASE_HIM, [[6560, 96, 1066], [6552, 95, 1080], [6492, 90, 1178], [6494, 90, 1178]]]; },
   'p2.anchor_past.1': (d) => { atAnchor(d, 'agnes'); return [[[10706, 118, 984], [10706, 114, 1010], [10706, 92, 1320], [10706, 92, 1320]], [[10738, 98, 1200], [10734, 98, 1206], [10662, 86, 1304], [10660, 86, 1304], { hero: 'talk2' }]]; },
   'p2.anchor_past.2': (d) => { atAnchor(d, 'agnes'); const her = [[10690, 96, 1190], [10694, 96, 1198], [10760, 84, 1312], [10760, 84, 1312]]; return [her, [[10738, 98, 1200], [10734, 98, 1206], [10662, 86, 1304], [10660, 86, 1304]], her]; },
   'p2.anchor_home.1': (d) => { atAnchor(d, 'sera'); return [[[10690, 92, 1180], [10694, 92, 1188], [10758, 88, 1312], [10758, 90, 1312], { act: { sera: 'look_around' } }], [[10706, 118, 1010], [10706, 114, 1030], [10706, 88, 1320], [10706, 88, 1320], { hero: 'carry' }], [[10690, 92, 1180], [10694, 92, 1188], [10758, 84, 1312], [10758, 84, 1312], { act: { sera: 'pull_rope' } }]]; },
