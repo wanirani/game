@@ -23,8 +23,8 @@ const CLIP = {
   stand_b: [0.4, 0.22], stand_c: [0.45, 0.45], fold_hands: [0.15, 0.15], prayer_first: [0.15, 0.15], pack: [0.4, 0.4],
 };
 const CLIP0 = [0.35, 0.35], BASE = /^(seat_[a-z]+)_\d/, D2 = 0.0087266;
-/** the clip's own wish, looked up once a clip */
-function wishOf(c) { return c._hands ?? (c._hands = c.hands ?? CLIP[c.name] ?? CLIP[BASE.exec(c.name ?? '')?.[1]] ?? CLIP0); }
+/** the clip's own wish, looked up once a clip (_hc = whose answer it is: a clip made from another by copying its fields must ask again) */
+function wishOf(c) { if (c._hc !== c) { c._hands = c.hands ?? CLIP[c.name] ?? CLIP[BASE.exec(c.name ?? '')?.[1]] ?? CLIP0; c._hc = c; } return c._hands; }
 class Hand {
   constructor(rig, s, f1, f2, th) {
     this.h = rig.key.get('hand' + s); this.f1 = f1; this.f2 = f2; this.th = th; this.m = s === 'R' ? 1 : -1; this.side = s === 'R' ? 0 : 1; this.s = 0.35; this.g = 0.5; this.g = 0; this.a = 0.5; this.b = 0.5; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.q = new Float32Array(12);
@@ -50,7 +50,7 @@ export function handsOf(rig) {
 /** how far this hand is held out from the body, 0 .. 1: forward of the hips and not hanging, or raised over the shoulder (the pose of the tick before) */
 function away(rig, H, h) {
   if (H.hips < 0 || H.chest < 0) return 1; const W = rig.world, a = h.h * 16, p = H.hips * 16, c = H.chest * 16, k = H.k, y = (W[a + 13] - W[p + 13]) / k, x = Math.abs(W[a + 12] - W[p + 12]) / k; let z = (W[a + 14] - (W[p + 14] + W[c + 14]) * 0.5) / k; if (x > 0.3) z += (x - 0.3) * 0.8;
-  let u = (z - 0.17) / 0.13, v = (y + 0.06) / 0.12; u = u < 0 ? 0 : u > 1 ? 1 : u; v = v < 0 ? 0 : v > 1 ? 1 : v; u *= v; const o = (y - 0.42) / 0.12; return o > u ? (o > 1 ? 1 : o) : u;
+  let u = (z - 0.22) / 0.09, v = (y + 0.06) / 0.12; u = u < 0 ? 0 : u > 1 ? 1 : u; v = v < 0 ? 0 : v > 1 ? 1 : v; u *= v; const o = (y - 0.42) / 0.12; return o > u ? (o > 1 ? 1 : o) : u;
 }
 export function handsStep(H, anim, dt) {
   const c = anim.cur; if (c === null) return; const rig = anim.rig, w = wishOf(c), a = H.a3, k = H.fresh ? 1 : dt > 0.2 ? 1 : 1 - Math.exp(-dt * 19);

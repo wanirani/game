@@ -48,6 +48,7 @@ export const TUNE = {
   pullT: 0.2,                      // 휘감기에 끌려오고 · 끌려가는 시간
   resoCells: 3, resoParry: 0.5,    // 울림 눈금 칸 수 · 튕겨낼 때 차는 양 (타격: L 0.08 · M 0.1 · H 0.16 · F 0.2 · 휘감기 0.18–0.45)
   hookRange: 330, hookRise: 280, hookThrow: 0.16, hookSpeed: 760,      // 채찍 걸기: 고리가 이 거리 안 · 이 높이 차 안이면 · 던지는 시간 · 날아가는 빠르기
+  keepCall: true,      // a call (Sera called; her lantern) pressed while the rest has less left than a press is kept in mind (bufT) waits and goes, it is not refused (2026-12-23; play_seedrun.mjs asks with it off)
   corners: true,   // CORNERS (nav.js): an enemy that something stands between it and him goes the way round, and does not strike through a wall. false = as before 2026-12-23 (only play_seedrun.mjs turns it off: with it off chapter 1 is the old game bit for bit)
   callCd: 6, callAt: 0.32, callT: 0.7, callR: 190, callDur: 5, callAim: 260, callNear: 110,   // 부름(세라의 등불): 쉼 · 빛이 놓이는 때 · 동작 길이 · 빛의 반지름 · 머무는 시간 · 락온 대상이 이 거리 안이면 그 발밑에
   // ── the lantern (PIECE 2, PLAY_API 16, lightables.js): [radius, stays, rests] by level (level 1 = callR, callDur, callCd above) · a lantern stand: reach, rest · how far the light looks for a thing = callAim (before him), callNear (all round)

@@ -1277,7 +1277,9 @@ export default class V2Game extends Scene {
     if (c.zf == null) c.zf = R.zFollow; c.zf += (R.zFollow - c.zf) * k;
     let tx = h.x + c.leadX, tz = 130 + (h.z - 130) * c.zf + c.leadZ;
     { const A = this.sim.duo.away; if (A.on) { tx += (A.x - tx) * 0.4; tz += (A.z - tz) * 0.25; } }   // PIECE 2 (the bind): he whom the thorns hold stays in the picture while she is played
-    if (R.lookMin !== undefined) tx = clamp(tx, R.lookMin, R.lookMax ?? 1e5);   // a small room: not only the eye stays inside (minX, maxX), what it looks at does too - else it turns after him and shows the black outside the wall
+    if (R.lookZ !== undefined && tz < R.lookZ) tz = R.lookZ;   // a room cut open towards the camera: at its front edge the picture stays on the room (he goes lower in it), it does not follow him out over the dark ground before the house
+    if (R.lookMin !== undefined) { const w = (R.lookWide ?? 0) * (1 - Math.min(1, Math.max(0, this.game.viewH - 540) / 200)); tx = clamp(tx, R.lookMin - w, (R.lookMax ?? 1e5) + w); }   // (lookWide: on a low wide screen the buttons stand higher in the picture, so it turns after him so much further that he does not stand under them)
+    // a small room: not only the eye stays inside (minX, maxX), what it looks at does too - else it turns after him and shows the black outside the wall
     c.ck += ((R.center?.k ?? 0) - c.ck) * k;
     if (c.ck > 0.001) { const C = R.center ?? c.lastCenter; if (C) { c.lastCenter = C; tx += (C.x - tx) * c.ck; tz += (C.z - tz) * c.ck; } }
     const SA = SH ? SH.at ?? null : null; if (SA) { tx = SA[0]; tz = SA[1]; }   // STORY HOOK: a shot that looks at a place (the bell between the two keepers), not at the hero - then without the section's side limits

@@ -460,7 +460,7 @@ export class Sim {
     // 솜씨: 빛나는 고리가 가까우면 채찍 걸기, 아니면 부름 (울림 한 칸)
     if (h.bufS > 0) {   // 들고 있는 솜씨 눌림 (바쁜 동안 누른 것은 bufT 안에 풀리는 첫 틱에 나간다 — 예전에는 그 자리에서 'busy' 로 버렸다)
       if (this._skillGo(h, hk, freeS)) return true;
-      const why = hk ? 'busy' : h.reso < 1 && this.stand === null ? 'reso' : h.callCd > 0 ? 'cd' : 'busy';
+      const why = hk ? 'busy' : h.reso < 1 && this.stand === null ? 'reso' : h.callCd > (T.keepCall ? h.bufS : 0) ? 'cd' : 'busy';   // keepCall: a rest that ends while the press is still kept in mind is no refusal, the call goes on the first tick it can
       if (why !== 'busy' || h.bufS <= dt) { h.bufS = 0; this.emit('deny', h, 'skill', why); }   // 울림이 모자라다 · 쉬는 중 = 곧바로 알린다. 바쁘다 = 들고 있다가 끝내 못 쓴 틱에만 알린다
     }
     // 공격을 길게: 연타의 판정이 끝난 뒤(또는 서서)부터 모으기 시작

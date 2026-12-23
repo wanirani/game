@@ -341,7 +341,8 @@ export class Crossing {
     if (!this.on) return;
     const sc = this.sc, H = this.hud, T = CROSS_T;
     this.t += dt; this.tk++;
-    if (H.k !== this.kTo) H.k = this.kTo > H.k ? Math.min(this.kTo, H.k + dt / 0.3) : Math.max(this.kTo, H.k - dt / T.back);
+    { const D = this.sc.host?.dir, to = this.kTo > 0 && D && D.hudK < 1 ? 0 : this.kTo;   // a talk that begins while time still runs out: the candles stay away, they do not come in over her first line and go again (stagecam.js hudK takes over at the end)
+      if (H.k !== to) H.k = to > H.k ? Math.min(to, H.k + dt / 0.3) : Math.max(to, H.k - dt / T.back); }
     if (H.beat > 0) H.beat = Math.max(0, H.beat - dt * 3);
     if (this.turnOn && H.turn < 1) H.turn = Math.min(1, H.turn + dt / T.turn);
     switch (this.phase) {

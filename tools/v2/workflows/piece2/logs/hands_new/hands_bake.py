@@ -13,7 +13,7 @@ HERE = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')); DIR = 
 # cut = where the old lump is taken off, metres from the hand joint along the hand [right, left] · kind: skin | glove | half (glove without finger ends) · broad, thick, finger = the hand's breadth, depth and the fingers' width
 # against the plain hand · len = hand length as a share of the body's height · mix = how far the hand follows the old lump's direction (0 = straight on from the forearm)
 D0 = dict(cut=[0.025, 0.025], kind='skin', broad=1.0, thick=1.0, finger=1.0, len=0.107, mix=0.3, nail=1.0, age=0.0, warm=1.0)
-# keep their old hands: mirror_maid (an iron fist inside a wide cuff), ghost_nun (no room in her 512 px picture), the skeletons, the beasts, the queen
+# keep their old hands: mirror_maid (an iron fist inside a wide cuff), the skeletons, the beasts, the queen
 SPEC = {
     'kael': dict(cut=[0.028, 0.03], kind='half', broad=1.08, thick=1.12, finger=1.10, run=0.09),
     'sera': dict(cut=[0.036, 0.04], kind='glove', broad=0.95, thick=0.95, finger=0.94, len=0.105),
@@ -34,6 +34,7 @@ SPEC = {
     'rook': dict(cut=[0.025, 0.025], kind='glove', broad=1.0, thick=1.0, finger=1.0),
     'elsebeth': dict(skin=[218, 172, 162], cut=[0.045, 0.047], broad=0.92, thick=0.92, finger=0.9, run=0.08),
     'elsebeth_old': dict(skin=[126, 108, 110], cut=[0.045, 0.047], broad=0.92, thick=0.88, finger=0.88, run=0.08, age=0.6, warm=0.5),
+    'ghost_nun': dict(cut=[0.036, 0.036], broad=0.95, thick=0.92, finger=0.92, warm=0.2),
 }
 NC = {5120: ('i1', 1), 5121: ('u1', 1), 5122: ('i2', 2), 5123: ('u2', 2), 5125: ('u4', 4), 5126: ('f4', 4)}; NT = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 unit = lambda v: v / (np.linalg.norm(v) + 1e-12)
@@ -259,7 +260,7 @@ def bake(cid, raw, out):
         c = np.concatenate([b.colour((b.uv[tr] * q[None, :, None]).sum(1)) for q in (np.array([1, 1, 1]) / 3, np.array([0.6, 0.2, 0.2]), np.array([0.2, 0.6, 0.2]), np.array([0.2, 0.2, 0.6]))]); isk = (c[:, 0] > c[:, 1] * S.get('skin_rg', 1.22)) & (c.sum(1) > S.get('skin_min', 330)); lum = c.sum(1)
         def pick(m): q = c[m]; l = lum[m]; a, e = np.percentile(l, [62, 92] if S['kind'] == 'skin' else [45, 85]); return q[(l >= a) & (l <= e)].mean(0)
         return dict(skin=np.array(S['skin'], float) if 'skin' in S else pick(isk if S['kind'] == 'half' and isk.sum() > 8 else lum > -1), glove=np.array(S['glove'], float) if 'glove' in S else pick(~isk if S['kind'] == 'half' else lum > -1))
-    two = 'left' in S; tex = b.tex.copy(); N = tex.shape[0]; k = N // 1024; occ = occupied(b.uv, b.idx); s, pl = places(occ, SIZE, 2 if two else 1); hands = []; rng = np.random.default_rng(7)
+    two = 'left' in S; tex = b.tex.copy(); N = tex.shape[0]; big = max(1, 1024 // N); tex = tex.repeat(big, 0).repeat(big, 1); k = N * big // 1024; occ = occupied(b.uv, b.idx); s, pl = places(occ, SIZE, 2 if two else 1); hands = []; rng = np.random.default_rng(7)
     for n, side in enumerate(('Right', 'Left')):
         c = sides[side]; m = 1 if side == 'Right' else -1; Q = (b.pos[c['ids']] - c['o']) @ c['R']; ctr = np.array([(Q[:, 0].min() + Q[:, 0].max()) / 2, c['y0'], (Q[:, 2].min() + Q[:, 2].max()) / 2]); fl = np.array([m, 1, 1]); c['org'] = c['o'] + c['R'] @ ctr; c['m'] = m
         c['mesh'] = build(S, ((Q - ctr) * fl / L, (b.nrm[c['ids']] @ c['R']) * fl), L); p, _, _, part, uv, w, _ = c['mesh']; c['edge'] = [(uv[i, 0] % 1, b.colour(b.uv[[c['ids'][w[i][1]]]])[0]) for i in range(len(p)) if isinstance(w[i], tuple)]; hands.append(c)
@@ -293,6 +294,7 @@ def bake(cid, raw, out):
         print('  ', side, 'cut at %.1f cm, ring %d%s' % (c['y0'] * 100, len(c['ids']), ' + %d left alone' % c['extra'] if c['extra'] else ''), 'new', len(tri), 'tris', len(p), 'verts, hand', round(L * 100, 1), 'cm; canonical -> hand bone (cm): origin', (Mh @ np.append(c['org'], 1))[:3].round(2).tolist(), 'axes', (Mh[:3, :3] @ R * 0.01 * 100 / 100).round(3).tolist())
     used = np.unique(b.idx); at = np.zeros(len(b.pos), int); at[used] = np.arange(len(used)); b.idx = at[b.idx]; pos, nrm, uv, j, w = b.pos[used], b.nrm[used], b.uv[used], b.j[used], b.w[used]
     wi = np.round(w * 255).astype(int); wi[np.arange(len(wi)), wi.argmax(1)] += 255 - wi.sum(1); j = np.where(wi > 0, j, 0)
+    tex = tex.reshape(N, big, N, big, -1).mean((1, 3))   # (a small picture is painted at 1024 and made small again)
     buf = io.BytesIO(); Image.fromarray(np.round(tex).astype(np.uint8)).save(buf, 'WEBP', quality=S.get('q', 84), method=6); img = buf.getvalue()
     # write: the views that stay keep their bytes, the mesh and the picture get new ones
     J = b.J; A = b.P['attributes']; view = list(b.view); opt = lambda i: J['accessors'][i]['bufferView']

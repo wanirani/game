@@ -1,5 +1,25 @@
+diff --git a/docs/v2/ANIM_LIBRARY.md b/docs/v2/ANIM_LIBRARY.md
+index b403ce1..eddda4c 100644
+--- a/docs/v2/ANIM_LIBRARY.md
++++ b/docs/v2/ANIM_LIBRARY.md
+@@ -506,3 +506,15 @@ node tools/v2/animlib_extract.mjs assets/v2/char3d/<캐릭터>.glb <애니메이
+ - **앉은 자세**: `seatOf(a3, kind)` 이 그 몸의 뼈 길이를 재어 클립을 만든다. 엉덩이는 의자 높이(29)에, 발바닥은 바닥에, 손은 그릇 옆이나 무릎 위에 놓인다. 종류는 `board`(두 팔을 식탁에 올리고 들음) · `bowl`(두 손을 그릇에 댐) · `eat`(오른손이 가끔 입으로 감) · `hands`(손을 모음) · `talk`(한 손을 펴며 말함) · `cup`(잔을 든 채 멈춤)이다. 이렇게 만든 클립은 `sit: true` 를 달고 있어서 `motion.js` 의 서 있는 몸 바로잡기와 발 붙이기를 받지 않는다.
+ - **다리 풀기**: `clips2.js` 의 자세 줄에 `FL` · `FR`(발목 자리), `kneeL` · `kneeR`(무릎이 향할 쪽), `toeL` · `toeR`(발끝 각도)을 적으면 허벅지와 정강이를 그 자리에 맞춰 푼다. 서 있지 않은 몸에만 쓴다.
+ - **줄 당기기**: `pullOf(a3)` 가 3초(`BEAT` 1.5초씩 두 번) 되풀이하는 클립 `bell_pull` 을 만든다. 두 발은 땅에 붙어 있고, 몸무게로 내려 당긴 뒤 줄을 따라 올라간다. 종은 당기는 때에 맞춰 흔들린다.
++
++## 15. 손 (HANDS, 2026-12-23) — `tools/v2/hands_bake.py`, `src/v2/char3d/hands.js`
++
++- **무엇**: 몸을 만든 도구는 손을 덩어리 하나로 만든다. `hands_bake.py` 가 그 덩어리를 손목에서 잘라 내고, 손가락 다섯이 따로 있는 손(한 손에 삼각형 389–408개)을 같은 자리에 꿰맨다. 그림은 그 몸의 그림책에서 빈 자리에 그 몸의 살빛이나 장갑 빛으로 그린다. 그림책의 크기는 그대로다.
++- **굽는 법**: `python3 tools/v2/hands_bake.py [이름…]`. 언제나 git 에 있는 옛 몸(`--ref HEAD`)을 읽으므로, **새 손이 든 GLB 를 커밋한 뒤에는 `--ref <그 앞 커밋>` 을 준다**. 몸마다 `SPEC` 한 줄이다: `cut`(손목에서 자를 자리, m, 오른손 · 왼손), `kind`(`skin` · `glove` · `half` = 손끝이 나온 장갑), `broad` · `thick` · `finger`, `len`(키에 대한 손 길이), `age`, `run`(소매 빛이 번지는 길이), `left`(왼손만 다를 때). `cloth_bake.py` 를 다시 돌린 몸은 손도 다시 굽는다.
++- **보는 법(브라우저 없이)**: `hands_look.py out.png 몸.glb --side both` 는 손을 여섯 쪽에서, `hands_pose.mjs out.json 몸:클립:초[:whip|무기|lamp=것]` 다음 `hands_look.py --pose out.json out.png --views half,side --crop up` 은 클립 속의 온몸을 그린다.
++- **관절**: `<Right|Left>HandFingers1`(손등과 손가락 사이) → `HandFingers2`(가운데 마디), `HandThumb`(엄지 가운데 마디). 클립에는 이 관절의 길이 없다. 규칙이 정한 값을 `Rig.poseJ` 의 끝에서 쓴다. 렌더러의 관절 수는 40이다(`maxJoints`).
++- **상태**: 0 폄 · 0.35 힘 뺌(구운 모양) · 0.6 살짝 쥠 · 1 주먹, 그리고 `GRIP`(자루를 감고 엄지가 덮음). 0.15초쯤에 걸쳐 넘어간다. 차례는 ① 손에 든 것이 있으면 `GRIP`(오른손 = 무기나 채찍 `grasp`, 왼손 = `off`) ② 클립이 바라는 것 ③ 힘 뺌이다.
++- **클립이 상태를 바라는 법**: `hands.js` 의 `CLIP` 표에 `이름: [오른손, 왼손]` 을 적거나, 자세 줄(`clips2.js`)에 `hands: [r, l]` 을 둔다. `SAY` 는 손이 몸에서 떨어져 있을 때만 펴고 돌아올 때 힘을 뺀다.
++- **손목**: 자세 줄에 `aimR: [손가락이 향할 쪽, 손바닥이 볼 쪽]`(`aimL` 도 같음, 몸의 자리: x 왼쪽 · y 위 · z 앞)을 적으면 손목을 그쪽으로 맞춘다. 내미는 손은 손바닥이 위를 보고, 가슴에 댄 손은 가슴을 보고, 모은 손은 한 손이 다른 손을 덮는다.
++- **쥐는 자리**: 구운 손은 자루가 지나갈 점을 GLB 에 적어 둔다(`extras.grip`, cm). 등불 · 잔 · 종 줄은 `fistOf(rig, 'L' | 'R')` 로 읽는다. 채찍과 등불대의 자리는 `GRIPS.blade` 와 `KITS.sera.grip` 이다.
++- **옛 손 그대로인 몸**: `mirror_maid`(넓은 소매 속의 쇠주먹), 해골 · 짐승 · 여왕.
 diff --git a/src/v2/char3d/clips2.js b/src/v2/char3d/clips2.js
-index edb5ada..991b166 100644
+index edb5ada..2a7742d 100644
 --- a/src/v2/char3d/clips2.js
 +++ b/src/v2/char3d/clips2.js
 @@ -14,6 +14,8 @@ const between = (a, b) => { const u = unit(a), v = unit(b), d = dot(u, v); if (d
@@ -56,10 +76,10 @@ index edb5ada..991b166 100644
 -  stand_b: { base: 'idle', dur: 6, keys: [V(0, { L: [0.072, 1.225, 0.182], handL: [-30, -20, 0], R: [-0.07, 1.045, 0.205], head: [5, 0, 2] }), V(2, { L: [0.072, 1.232, 0.182], handL: [-30, -20, 0], R: [-0.07, 1.05, 0.204], head: [6, -7, 3] }), V(4, { L: [0.07, 1.228, 0.182], handL: [-30, -20, 0], R: [-0.07, 1.046, 0.205], head: [3, 6, 0] }), V(6, { L: [0.072, 1.225, 0.182], handL: [-30, -20, 0], R: [-0.07, 1.045, 0.205], head: [5, 0, 2] })] },
 -  stand_c: { base: 'idle', dur: 5.6, keys: [V(0, { L: [0.092, 0.955, 0.222], R: [-0.085, 0.975, 0.23], head: [8, 4, 5], neck: [4, 0, 2] }), V(1.9, { L: [0.092, 0.96, 0.221], R: [-0.085, 0.98, 0.229], head: [9, -4, 6], neck: [4, 0, 2] }), V(3.7, { L: [0.092, 0.958, 0.221], R: [-0.085, 0.978, 0.229], head: [5, -12, 4], neck: [3, 0, 2] }), V(5.6, { L: [0.092, 0.955, 0.222], R: [-0.085, 0.975, 0.23], head: [8, 4, 5], neck: [4, 0, 2] })] },
 -  walk: { base: 'walk', dur: 1, keys: [V(0, { spine2: [2, -3, 0] }), V(0.25, { L: [0.088, 1.05, 0.2], R: [-0.08, 1.02, 0.214] }), V(0.5, { spine2: [2, 3, 0] }), V(0.75, { L: [0.088, 1.05, 0.2], R: [-0.08, 1.02, 0.214] }), V(1, { spine2: [2, -3, 0] })] },
-+  idle: { base: 'idle', dur: 5, keys: [V(0), V(1.4, { head: [3, 9, 1], L: [0.088, 1.057, 0.179], R: [-0.085, 1.047, 0.211] }), V(2.9, { head: [1, 7, 0], spine2: [2, 2, 0] }), V(4.1, { head: [4, -5, -1] }), V(5)] },
++  idle: { hands: [0.58, 0.5], base: 'idle', dur: 5, keys: [V(0), V(1.4, { head: [3, 9, 1], L: [0.088, 1.057, 0.179], R: [-0.085, 1.047, 0.211] }), V(2.9, { head: [1, 7, 0], spine2: [2, 2, 0] }), V(4.1, { head: [4, -5, -1] }), V(5)] },
 +  stand_b: { base: 'idle', dur: 6, keys: [V(0, { L: [0.095, 1.195, 0.158], aimL: BREAST, R: [-0.07, 1.045, 0.205], head: [5, 0, 2] }), V(2, { L: [0.095, 1.202, 0.158], aimL: BREAST, R: [-0.07, 1.05, 0.204], head: [6, -7, 3] }), V(4, { L: [0.095, 1.198, 0.158], aimL: BREAST, R: [-0.07, 1.046, 0.205], head: [3, 6, 0] }), V(6, { L: [0.095, 1.195, 0.158], aimL: BREAST, R: [-0.07, 1.045, 0.205], head: [5, 0, 2] })] },
 +  stand_c: { base: 'idle', dur: 5.6, keys: [V(0, { L: [0.098, 0.955, 0.2], R: [-0.095, 0.951, 0.232], aimL: m1(LOWER), aimR: LOWER, head: [8, 4, 5], neck: [4, 0, 2] }), V(1.9, { L: [0.098, 0.96, 0.2], R: [-0.095, 0.956, 0.232], aimL: m1(LOWER), aimR: LOWER, head: [9, -4, 6], neck: [4, 0, 2] }), V(3.7, { L: [0.098, 0.958, 0.2], R: [-0.095, 0.954, 0.232], aimL: m1(LOWER), aimR: LOWER, head: [5, -12, 4], neck: [3, 0, 2] }), V(5.6, { L: [0.098, 0.955, 0.2], R: [-0.095, 0.951, 0.232], aimL: m1(LOWER), aimR: LOWER, head: [8, 4, 5], neck: [4, 0, 2] })] },
-+  walk: { base: 'walk', dur: 1, keys: [V(0, { spine2: [2, -3, 0] }), V(0.25, { L: [0.088, 1.04, 0.184], R: [-0.085, 1.03, 0.216] }), V(0.5, { spine2: [2, 3, 0] }), V(0.75, { L: [0.088, 1.04, 0.184], R: [-0.085, 1.03, 0.216] }), V(1, { spine2: [2, -3, 0] })] },
++  walk: { hands: [0.58, 0.5], base: 'walk', dur: 1, keys: [V(0, { spine2: [2, -3, 0] }), V(0.25, { L: [0.088, 1.04, 0.184], R: [-0.085, 1.03, 0.216] }), V(0.5, { spine2: [2, 3, 0] }), V(0.75, { L: [0.088, 1.04, 0.184], R: [-0.085, 1.03, 0.216] }), V(1, { spine2: [2, -3, 0] })] },
    // the watch at the wall: the lantern held up and out over the dark, the other hand at the rope; she looks along the road one way, then the other
    lantern_look: { base: 'idle', dur: 7, keys: [V(0, { ...LAMP_L, R: [-0.075, 1.04, 0.205], head: [0, 14, 0], spine2: [-1, 6, 0] }), V(2, { ...LAMP_L, L: [0.33, 1.415, 0.3], R: [-0.075, 1.044, 0.205], head: [-1, 24, 2], spine2: [-1, 8, 0] }), V(3.4, { ...LAMP_L, R: [-0.075, 1.04, 0.205], head: [1, 4, 0], spine2: [-1, 2, 0] }), V(5, { ...LAMP_L, L: [0.32, 1.41, 0.31], R: [-0.075, 1.042, 0.205], head: [0, -22, -2], spine2: [-1, -4, 0] }), V(7, { ...LAMP_L, R: [-0.075, 1.04, 0.205], head: [0, 14, 0], spine2: [-1, 6, 0] })] },
    // the same while she speaks: the lantern stays up, the free hand says it
@@ -78,7 +98,8 @@ index edb5ada..991b166 100644
 -const SIT = { spine: [15, 0, 0], spine2: [5, -6, 0], neck: [0, -8, 0], head: [0, -22, 0], L: [0.13, 0.83, 0.33], R: [-0.1, 0.83, 0.36], handL: [0, -30, 0], handR: [0, 30, 0] };
 +const SIT = { spine: [15, 0, 0], spine2: [5, -6, 0], neck: [0, -8, 0], head: [0, -22, 0], L: [0.13, 0.805, 0.33], R: [-0.1, 0.805, 0.36], aimL: [[-0.42, -0.1, 0.9], [-0.1, -1, 0]], aimR: [[0.42, -0.1, 0.9], [0.1, -1, 0]] };
  const LEADER = {
-   idle: { base: 'idle', dur: 5, keys: [G(0), G(1.2, { head: [0, 12, 0] }), G(2.6, { head: [2, 10, 0], spine2: [0, 2, 0] }), G(3.6, { head: [0, -9, 0] }), G(5)] },
+-  idle: { base: 'idle', dur: 5, keys: [G(0), G(1.2, { head: [0, 12, 0] }), G(2.6, { head: [2, 10, 0], spine2: [0, 2, 0] }), G(3.6, { head: [0, -9, 0] }), G(5)] },
++  idle: { hands: [0.58, 0.5], base: 'idle', dur: 5, keys: [G(0), G(1.2, { head: [0, 12, 0] }), G(2.6, { head: [2, 10, 0], spine2: [0, 2, 0] }), G(3.6, { head: [0, -9, 0] }), G(5)] },
    lantern_look: { base: 'idle', dur: 6, keys: [G(0, HOLD), G(1.5, { ...HOLD, L: [0.3, 1.14, 0.27], head: [1, 10, 0] }), G(3.4, { ...HOLD, L: [0.3, 1.125, 0.275], head: [3, -8, 0], spine2: [0, -2, 0] }), G(6, HOLD)] },
    // speaking with it: she turns the ring in her hand straight, with two short touches, then opens the free hand
 -  lantern_talk: { base: 'idle', dur: 4.6, keys: [G(0, HOLD), G(0.6, { ...HOLD, R: [0.17, 1.17, 0.31], handR: [0, 40, 0], head: [13, 20, 0], spine2: [2, 8, 0] }), G(0.85, { ...HOLD, R: [0.14, 1.15, 0.31], handR: [0, 40, 0], head: [13, 20, 0], spine2: [2, 8, 0] }), G(1.1, { ...HOLD, R: [0.17, 1.17, 0.31], handR: [0, 40, 0], head: [12, 18, 0], spine2: [2, 7, 0] }), G(1.8, { ...HOLD, R: [-0.2, 1.13, 0.36], handR: [-10, 0, -35], head: [1, -3, 0] }), G(2.7, { ...HOLD, R: [-0.21, 1.11, 0.36], handR: [-10, 0, -40], head: [4, -3, 0] }), G(3.6, HOLD), G(4.6, HOLD)] },

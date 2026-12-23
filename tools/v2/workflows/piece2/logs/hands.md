@@ -7,3 +7,6 @@
 - 18:31 seats.js: hands flat on the board, round the bowl, one laid on the other, open when he speaks (12 seated poses looked at with the board drawn)
 - 18:33 elsebeth, elsebeth_old too (thorn whip and cup in the new grip); mirror_maid and ghost_nun keep their fists (iron fist in a wide cuff; no room in a 512 px picture). 19 bodies baked, skin tone a little lighter (nearer the old back of the hand)
 - 18:33 node proofs: hands step 0.08 bytes and 0.35 us a body a tick (2 million steps); largest turn of a finger 18 deg a tick (into a strike), no to-and-fro; whip_check alone 82/82
+- 18:38 found by moving frames: a clip copied from another kept the other's hand wish (sisters did not open) - fixed; standing sisters lay one hand over the other (states .58/.5); 24 strike frames, 8 roll frames, 24 talk frames looked at: the fingers stay round the handle, no pops
+- 18:39 all 5 node checks green again after the last clip edits (53, 302, 82, 118 rows, castenemy OK); 18 whole people from three sides, 8 faces before/after (same), fists and loose hands of 8 bodies looked at
+- 18:40 ghost_nun too (her 512 px picture is painted at 1024 and made small again, 22006 -> 18464 bytes): claws and praying hands, much better than fists. 20 bodies; only mirror_maid keeps hers
