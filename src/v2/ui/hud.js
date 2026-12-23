@@ -182,8 +182,8 @@ export function createCanvasHud(game, opts = {}) {
   function bakeGrow(part, h) {
     const q = Math.round(part * 20); if (!stale(growP, q, Math.round(h * 4))) return growP;
     const w = Math.ceil(h * spriteAspect('cell_empty')) + 4, c = ctxOf(growP, w, h + 4), y = 2 + h * (1 - 0.08 - 0.84 * q / 20);
-    spriteUp(c, 'cell_empty', w / 2, h + 2, h); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(6,8,22,0.42)'; c.fillRect(0, 0, w, h + 4);
-    const g = c.createLinearGradient(0, y, 0, h + 2); g.addColorStop(0, 'rgba(255,226,150,0.92)'); g.addColorStop(1, 'rgba(206,140,52,0.8)'); c.fillStyle = g; c.fillRect(0, y, w, h + 4 - y); c.fillStyle = '#fff8e0'; c.fillRect(0, y - 0.7, w, 1.4);
+    spriteUp(c, 'cell_empty', w / 2, h + 2, h); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(150,168,214,0.8)'; c.fillRect(0, 0, w, h + 4);
+    const g = c.createLinearGradient(0, y, 0, h + 2); g.addColorStop(0, 'rgba(255,226,150,0.92)'); g.addColorStop(1, 'rgba(206,140,52,0.8)'); c.fillStyle = g; c.fillRect(0, y, w, h + 4 - y); c.globalCompositeOperation = 'destination-out'; spriteUp(c, 'cell_empty', w / 2, h * 0.86 + 2, h * 0.68); spriteUp(c, 'cell_empty', w / 2, h * 0.84 + 2, h * 0.64);   // only the rim stays: a cell to come is never read as a full one
     c.globalCompositeOperation = 'source-over'; return growP;
   }
   /** PIECE 2 (VERIFY3: 069, 070): one soft dark ground under the whole status block where the picture behind it is bright - the lit rose window, the red moon. Which rooms those are is a table (BRIGHT), not a look at the pixels: reading them back would stall the picture */

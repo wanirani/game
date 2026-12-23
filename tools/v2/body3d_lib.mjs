@@ -12,6 +12,7 @@ export const HERO = {
   bell: { seq: [S(0.5), S(0.1, { bellHeld: true }, 'bell'), S(1)], from: 28, show: true },
   plunge: { seq: [S(0.5), S(0.25, { jumpHeld: true }, 'jump'), S(1, {}, 'attack')], from: 28, show: true },
   sweep: { seq: [S(0.3), S(0.5, st(1, 0)), S(0.36, st(1, 0), 'dash'), S(0.9, {}, 'attack')], from: 44, show: true },
+  call: { seq: [S(0.5), S(0.1, {}, 'skill'), S(1)], from: 28, show: true },
   idle: { seq: [S(3)], from: 20 },
   ready: { seq: [S(2.4)], spawns: [DUMMY(150)], hold: true, from: 50 },
   walk: { seq: [S(0.4), S(3, st(0.36, 0))], from: 60 },
@@ -47,7 +48,7 @@ export function sceneTurn(o, ha, h, a0, dt) {
 }
 /** a runner: { sim, ch, step() -> false at the end, tick } */
 export function heroRun(X, asset, id, o = {}) {
-  const def = HERO[id], sim = new X.Sim(o.arena ?? X.flatArena(6000, 6000, def.spawns ?? []), {}), ch = new X.Actor3D(asset, null, {}), tn = { dir: 0, hold: 0 };
+  const def = HERO[id], sera = asset.id === 'sera' && X.KITS, sim = new X.Sim(o.arena ?? X.flatArena(6000, 6000, def.spawns ?? []), {}, sera ? { hero: 'sera' } : undefined), callr = sera && sim.setCaller('sera', 1), ch = new X.Actor3D(asset, o.weapon ?? null, sera ? { grip: X.KITS.sera.grip } : {}), tn = { dir: 0, hold: 0 };
   let total = 0; for (const s of def.seq) total += s.n;
   const R = { def, sim, ch, tick: 0, total, press: -1, end: false,
     inputAt(i) { let k = 0; for (const s of def.seq) { if (i < k + s.n) { const inp = { mx: 0, mz: 0, ...s.inp }; if (i === k && s.press) inp[s.press] = true; return inp; } k += s.n; } return { mx: 0, mz: 0 }; },

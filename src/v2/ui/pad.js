@@ -5,6 +5,7 @@
 // Cost: each button is one small canvas that is redrawn only when its state changes (press, cooldown step, icon).
 // Presses and the stick move with CSS transforms only. No backdrop-filter, no CSS filters, no per-frame work.
 import { gem, plate, plateWidth, sprite, makeCanvas, onAtlas, clamp, TAU, COL, FONTS } from './draw.js';
+import { icon } from './icons.js';   // PIECE 2: the lantern on the skill button
 
 /** id, input action(s), base diameter (CSS px at k = 1), default icon, default label, offset from the attack centre (x to the left, y up) */
 export const BUTTONS = [
@@ -162,7 +163,8 @@ export function createPad(game, opts = {}) {
     const cx = b.cw / 2, cy = b.pad + b.d / 2, r = b.d / 2;
     gem(ctx, cx, cy, r, { pressed: b.down && !b.disabled, disabled: b.disabled, tint: b.def.tint, held: b.charge > 0 });
     ctx.globalAlpha = b.disabled ? 0.34 : 1;
-    sprite(ctx, b.icon, cx, cy - r * 0.02, b.d * b.def.iconK, b.d * b.def.iconK);
+    if (b.id === 'skill' && b.icon === 'call' && b.who === 'sera') { const g = b.d * 0.62; icon(ctx, 'lantern', cx - r * 0.1, cy + r * 0.06, g); }   // PIECE 2: what he calls is her lantern
+    else sprite(ctx, b.icon, cx, cy - r * 0.02, b.d * b.def.iconK, b.d * b.def.iconK);
     ctx.globalAlpha = 1;
     if (b.cd > 0) {   // cooldown: a dark fan that sweeps away clockwise, with a bright leading edge
       const a0 = -TAU / 4, a1 = a0 + TAU * (1 - b.cd);
@@ -182,13 +184,13 @@ export function createPad(game, opts = {}) {
   }
   /** PIECE 2: who answers - her round bust at the button's upper right with one pip for each step of her light, all of it inside the button's own circle of touch */
   function bust(ctx, b, cx, cy, r) {
-    const q = r * 0.37, x = cx + r * 0.62, y = cy - r * 0.62, im = b.im, dim = b.disabled ? 0.45 : 1;
+    const q = r * 0.41, x = cx + r * 0.6, y = cy - r * 0.6, im = b.im, dim = b.disabled ? 0.45 : 1;
     ctx.globalAlpha = dim; ctx.beginPath(); ctx.arc(x, y, q + 1.6, 0, TAU); ctx.fillStyle = 'rgba(4,5,16,0.86)'; ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, q, 0, TAU); ctx.clip(); ctx.fillStyle = '#1b2142'; ctx.fillRect(x - q, y - q, q * 2, q * 2);
     if (im && im.complete && im.naturalWidth) { const s = im.naturalWidth * FACE.w, k = q * 2 / s; ctx.drawImage(im, im.naturalWidth * FACE.x - s / 2, im.naturalHeight * FACE.y - s / 2, s, s, x - q, y - q, s * k, s * k); }
     ctx.restore(); ctx.beginPath(); ctx.arc(x, y, q, 0, TAU); ctx.lineWidth = 1.5; ctx.strokeStyle = COL.gold; ctx.stroke();
     for (let i = 0; i < 3; i++) {   // the pips lie on the rim's lower side: gold = she has it
-      const a = Math.PI * 0.5 + (1 - i) * 0.62, px = x + Math.cos(a) * (q + 1), py = y + Math.sin(a) * (q + 1), e = q * 0.23; ctx.beginPath(); ctx.moveTo(px, py - e * 1.3); ctx.lineTo(px + e, py); ctx.lineTo(px, py + e * 1.3); ctx.lineTo(px - e, py); ctx.closePath();
+      const a = Math.PI * 0.5 + (1 - i) * 0.62, px = x + Math.cos(a) * (q + 1), py = y + Math.sin(a) * (q + 1), e = q * 0.27; ctx.beginPath(); ctx.moveTo(px, py - e * 1.3); ctx.lineTo(px + e, py); ctx.lineTo(px, py + e * 1.3); ctx.lineTo(px - e, py); ctx.closePath();
       ctx.fillStyle = i < b.level ? '#ffe08a' : 'rgba(20,24,48,0.95)'; ctx.fill(); ctx.lineWidth = 0.9; ctx.strokeStyle = i < b.level ? 'rgba(50,26,4,0.95)' : 'rgba(214,224,250,0.6)'; ctx.stroke();
     }
     ctx.globalAlpha = 1;

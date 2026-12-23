@@ -292,6 +292,7 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   else if (st === 'charge') A.play(C.charged ? 'charged' : 'atk1', PO(0.1, 0.5 + Math.min(1, h.charge ?? 0) * 0.34 + (h.charge >= 1 ? 0.012 * Math.sin((h.t ?? 0) * 34) : 0)));   // 모으기: 칼을 뒤로 감아 올린 채 버틴다 (다 모이면 가늘게 떤다)
   else if (st === 'echo') A.play('cast_raise', PO(0.06, 0.3 + (h.actT ?? 0) * 1.5));                                   // 메아리: 종 조각을 치켜든다 (울리는 때 = 클립의 0.6초)
   else if (st === 'ring') A.play(C.cast_big ? 'cast_big' : 'cast_raise', PO(0.1, h.actDone ? Math.min(2.3, 1.7 + (h.actT ?? 0) * 1.1) : 0.4 + (h.bellCharge ?? 0) * 1.25));   // 길게: 웅크려 모았다가 다 차면 두 손을 하늘로
+  else if (st === 'call' && ch.asset.id === 'sera') A.play('cast_raise', PO(0.07, 0.28 + (h.actT ?? 0)));                // Sera (SERA-KIT): the staff goes up over her; the light falls as it is highest (the clip's 0.6 s, TUNE.callAt)
   else if (st === 'call') A.play(C.point ? 'point' : 'cast_raise', PO(0.07, 0.2 + (h.actT ?? 0) * 1.5));               // 부름: 팔을 뻗어 자리를 가리킨다
   else if (st === 'hook') { if ((h.actT ?? 0) < (T.hookThrow ?? 0.16)) A.play('thrust', PO(0.04, 0.3 + (h.actT ?? 0) * 2.2)); else A.play('air', PO(0.1)); }   // 채찍 걸기: 내지르고 → 날아간다
   else if (st === 'roll') { const u = h.roll ? clamp(h.roll.t / h.roll.dur, 0, 1) : 0; _oT.time = 0.13 + u * 0.89; A.play('roll', POT(0.05)); }
@@ -353,13 +354,31 @@ const FT = {
   attack: FEET({ max: 48.5 }), guard: FEET({ settle: 1, max: 40.5, reach: 0.6, straight: 0.98 }), land: FEET({ max: 40.5 }), hurt: FEET({ max: 34.5 }), act: FEET({ settle: 1, max: 40.5 }),
   roll: FEET({ lock: 0 }), dead: FEET({ lock: 0 }), air: FEET({ lock: -1 }),
 };
+/**
+ * PIECE 2 (SERA-KIT): Sera as the hero: the same questions, her own answers (a leg of 0.98 m under him who has 1.05; she stands taller and lighter). carry = where the lantern's end of her staff points while she stands
+ * or goes (model space, +Z ahead), arm = degrees of the arm and the forearm that hold it; low = how much the hips sink under the clip (m: her stride is his, her leg is not); in a blow the clip leads it. The hunter never reads this table
+ */
+FT.sera = {
+  idle: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.9992, narrow: 0.95, back: 3.5 }), ready: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.98, narrow: 0.7, back: -9.5, head: -12.5, armL: 20.5 }),
+  run: FEET({ max: 28.5, lift: 0.068, low: 0.02 }), walk: FEET({ max: 24.5, reach: 0.6, straight: 0.992, low: 0.012 }), turn: FEET({ max: 26.5, low: 0.02 }), attack: FT.attack, guard: FT.guard, land: FT.land, hurt: FT.hurt, act: FT.act, roll: FT.roll, dead: FT.dead, air: FT.air,
+};
+const STAFF = { idle: { d: [-0.1, 0.99, 0.1], arm: [-8, -40] }, ready: { d: [0.12, 0.72, 0.68], arm: [0, 0] }, run: { d: [-0.12, 0.8, 0.58], arm: [-6, -20] }, walk: { d: [-0.08, 0.96, 0.26], arm: [-10, -44] }, air: { d: [-0.2, 0.86, 0.46], arm: [0, 0] } };
+STAFF.roll = { d: [-0.98, 0.16, 0.1], arm: [0, 0] }; STAFF.call = { d: [-0.04, 0.99, 0.1], arm: [0, 0] }; STAFF.turn = STAFF.run; STAFF.land = STAFF.walk;
+/** her staff: called with the pose laid and the bends flushed, before the feet (body.js carryWeapon turns the forearm and the wrist) */
+function staffHold(ch, st, b, air, dt) {
+  const V = air ? STAFF.air : st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? STAFF.ready : STAFF[st], on = V !== undefined ? 1 : 0, k = Math.min(1, dt * (on ? 9 : 20)); b.car += (on - b.car) * k;
+  if (on) { b.cx += (V.d[0] - b.cx) * k; b.cy += (V.d[1] - b.cy) * k; b.cz += (V.d[2] - b.cz) * k; b.a1 += (V.arm[0] - b.a1) * k; b.a2 += (V.arm[1] - b.a2) * k; }
+  if (b.car < 0.02) { if (ch._cr) ch._cr = ch._cx = ch._cy = ch._cz = 0; return; }
+  PB.deg = b.a1 * b.car; pitchBoneS(ch.rig, 'armR', 0); PB.deg = b.a2 * b.car; pitchBoneS(ch.rig, 'forearmR', 0);
+  const l = 1 / hyp3(b.cx, b.cy, b.cz); CARRY.x = b.cx * l; CARRY.y = b.cy * l; CARRY.z = b.cz * l; CARRY.w = b.car; CARRY.wrist = 1.25; CARRY.rate = dt * 14; carryWeapon(ch);
+}
 const FT_OF = { idle: 'idle', run: 'run', walk: 'walk', turn: 'turn', attack: 'attack', guard: 'guard', block: 'guard', parry: 'guard', land: 'land', hurt: 'hurt', roll: 'roll', jump: 'air', fall: 'air', hook: 'air' };
 const FL = { x: 0.5, z: 0.5, y: 0.5 };
 /** 발밑의 바닥 (FL.x, FL.z → FL.y): 몸이 선 높이에서 한 턱(18–20px) 안쪽만, 아니면 몸의 높이. w = 규칙(Sim — 상자를 만들지 않는 물음) 또는 { ground(x, z, y) } */
 function floorAt(w, h) { let g; if (w._gq) { w.qx = FL.x; w.qz = FL.z; w.qy = h.y + 18; w._gq(); g = w.g; } else g = w.ground(FL.x, FL.z, h.y + 18); FL.y = g > h.y - 20 && g < h.y + 19 ? g : h.y; }
 function heroBody(ch, h, S, st, dt, T, w) {
-  const air = !h.onGround && st !== 'roll' && !h.dead, F = h.dead ? FT.dead : air ? FT.air : FT[st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? 'ready' : FT_OF[st] ?? 'act'], B = bodyOf(ch), A = ASK;
-  if (S.b === null) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, head: F.head, armL: F.armL, lean: 0.001, leanV: 0.001, pv: 0.001, gl: 0.001, gr: 0.001, br: 0.001, v: 0.01, mt: 0.01, move: null };
+  const she = ch.asset.id === 'sera', FT_ = she ? FT.sera : FT, air = !h.onGround && st !== 'roll' && !h.dead, F = h.dead ? FT_.dead : air ? FT_.air : FT_[st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? 'ready' : FT_OF[st] ?? 'act'], B = bodyOf(ch), A = ASK;
+  if (S.b === null) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, head: F.head, armL: F.armL, lean: 0.001, leanV: 0.001, pv: 0.001, gl: 0.001, gr: 0.001, br: 0.001, v: 0.01, mt: 0.01, move: null, car: 0.001, cx: 0.001, cy: 0.99, cz: 0.1, a1: 0.001, a2: 0.001, low: 0.001 };
   const b = S.b, k = Math.min(1, dt * 13);
   b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k; b.head += (F.head - b.head) * k; b.armL += (F.armL - b.armL) * k;
   // 무게: 빨라지면 앞으로, 멈추면 뒤로 기울었다가 돌아온다 (발은 그 자리) — 속도가 바뀐 만큼 밀리는 용수철
@@ -371,7 +390,7 @@ function heroBody(ch, h, S, st, dt, T, w) {
   if (Math.abs(b.armL) > 0.1) { PB.deg = b.armL; pitchBoneS(ch.rig, 'armL', 0); }
   // 내딛기: 공격이 몸을 앞으로 옮기는 동안 앞발은 들어 옮기고 뒷발은 디딘 자리에 남아 민다
   if (st === 'attack' && h.move && h.move.step && h.move.kind !== 'plunge' && (h.stepDist ?? 0) > 6) { if (b.move !== h.move || h.moveT < b.mt) { b.move = h.move; stepFoot(ch, 0, h.move.step[1] - h.move.step[0] + 0.03); } b.mt = h.moveT; } else b.move = null;
-  A.stretch = 1; A.drag = 0; A.lock = F.lock; A.max = (st === 'attack' && h.move && h.move.clip === 'atk3' ? 24.5 : F.max) * ch.scale / 58; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; { const tu = st === 'turn' && (h.pivotV ?? 275) > 150 ? 1 : 0; b.pv += (tu - b.pv) * Math.min(1, dt * 26); if (b.pv < 1e-4) b.pv = 0; } A.pitch = b.lean; A.yaw = 0; A.shiftZ = 0; A.shiftY = -0.055 * b.pv; A.swing = st === 'run' || st === 'walk' ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0; A.even = st === 'run' || st === 'walk' || st === 'turn' || st === 'idle' ? 11.5 : 0;
+  A.stretch = 1; A.drag = 0; A.lock = F.lock; A.max = (st === 'attack' && h.move && h.move.clip === 'atk3' ? 24.5 : F.max) * ch.scale / 58; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; { const tu = st === 'turn' && (h.pivotV ?? 275) > 150 ? 1 : 0; b.pv += (tu - b.pv) * Math.min(1, dt * 26); if (b.pv < 1e-4) b.pv = 0; } A.pitch = b.lean; A.yaw = 0; A.shiftZ = 0; A.shiftY = -0.055 * b.pv; if (she) { b.low += ((F.low ?? 0) - b.low) * k; A.shiftY -= b.low; } A.swing = st === 'run' || st === 'walk' ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0; A.even = st === 'run' || st === 'walk' || st === 'turn' || st === 'idle' ? 11.5 : 0;
   // 층계 · 턱: 발마다 그 발밑의 바닥에 놓는다 (장면은 몸을 부드럽게 올려 그린다: ch.footY = 그림의 발바닥 높이)
   const y0 = ch.footY !== undefined && Math.abs(ch.footY - h.y) < 40 ? ch.footY : h.y;
   if (w && h.onGround && F.lock > 0) {
@@ -380,7 +399,7 @@ function heroBody(ch, h, S, st, dt, T, w) {
     b.gl += ((gl - y0) / s - b.gl) * q; b.gr += ((gr - y0) / s - b.gr) * q; } else { b.gl *= 0.7; b.gr *= 0.7; }
   if (b.gl * b.gl < 1e-10) b.gl = 0; if (b.gr * b.gr < 1e-10) b.gr = 0;
   A.gL = Math.abs(b.gl) > 0.003 ? b.gl : 0; A.gR = Math.abs(b.gr) > 0.003 ? b.gr : 0;
-  bendFlush(ch.rig); B.soft = 26.5; BP.x = h.x; BP.y = h.y; BP.z = h.z; BP.dt = dt; bodyStep(ch);
+  bendFlush(ch.rig); if (she) staffHold(ch, h.dead ? 'dead' : st, b, air, dt); B.soft = 26.5; BP.x = h.x; BP.y = h.y; BP.z = h.z; BP.dt = dt; bodyStep(ch);
 }
 
 /** 적의 걸음 시각: 규칙의 걸음 주기를 따르되, 뒤로 물러나는 동안은 걸음도 거꾸로 간다 (예전에는 앞으로 걷는 다리로 뒤로 밀려났다). → _oT.time */

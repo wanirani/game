@@ -26,8 +26,8 @@ const sheet = document.createElement('canvas'), g = sheet.getContext('2d');
 /** rows: [{ root, who: 'hero'|enemy kind|person id, scene, ticks:[...], cam, label, fix }]; o: { cw, ch, ppu, cols } → jpeg/png data URL */
 api.sheet = async (rows, o) => {
   const { cw, ch } = o, cols = Math.max(...rows.map((r) => r.ticks.length)); cv.width = cw; cv.height = ch; sheet.width = cols * cw; sheet.height = rows.length * ch; g.fillStyle = '#0c0e14'; g.fillRect(0, 0, sheet.width, sheet.height);
-  for (let ri = 0; ri < rows.length; ri++) { const r = rows[ri], X = await tree(r.root), C = CAMS[r.cam ?? 'game'], ppu = r.ppu ?? o.ppu ?? (ch * 0.74) / 104; let run, isHero = r.who === 'hero', pos, extra = null;
-    if (isHero) { run = B.heroRun(X, await X.asset('kael', true), r.scene); pos = () => run.sim.hero; }
+  for (let ri = 0; ri < rows.length; ri++) { const r = rows[ri], X = await tree(r.root), C = CAMS[r.cam ?? 'game'], ppu = r.ppu ?? o.ppu ?? (ch * 0.74) / 104; let run, isHero = r.who === 'hero' || r.who === 'serahero', pos, extra = null;
+    if (isHero) { const she = r.who === 'serahero'; run = B.heroRun(X, await X.asset(she ? 'sera' : 'kael', !she), r.scene, { weapon: she && r.root === '' ? await X.weapon('w_lantern_staff') : null }); pos = () => run.sim.hero; }
     else if (X.KINDS[r.who]) { const K = X.KINDS[r.who]; run = B.enemyRun(X, await X.asset(K.model), await X.weapon(K.weapon), r.who, { x: r.x }); pos = () => run.e; }
     else { const as = await X.asset(r.who), c = new X.Actor3D(as, null, {}), p = { x: 0, y: 0, z: 0, t: 0 }, sc = r.scene ?? 'idle', v = sc === 'walk' ? 130 : 0; c.dx = r.dx ?? 0.35; c.dz = r.dz ?? -0.94; if (v) { c.dx = 1; c.dz = 0; } c.anim.play(sc, { fade: 0, restart: true });
       run = { ch: c, tick: 0, step() { p.x += v * B.DT; c.anim.update(B.DT); X.drivePerson?.(c, p, B.DT, r.near ?? null); run.tick++; } }; pos = () => p; }

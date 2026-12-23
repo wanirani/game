@@ -6,3 +6,5 @@
 - 12:46 chapel as Sera measured in the real place (balance3d --piece 2 --fights chapel_sera, new row; model players get a hand for the dome)
 - 12:46 steps 3 and 4 by numbers: chapel as Sera 60 s (usual) 93 s (beginner), 0 falls in 300 tries, three difficulties; bind by the bot 60 of 60, 11.3 to 13.9 s, 0 falls, the hunter's ground kept 60 of 60 (seraBot in play_bot.mjs)
 - 12:50 rules test 300 lines, 18 new for Sera; whip_check 82/82, play_motion_check 53/53; bride on red with redK 0.9 (240 seeds): beginner 12.5 falls (15.6), 70 % send her (52 %)
+- 12:52 play_alloc: level with the tree before (fight 1262-1279 against 1359-1383 bytes a tick)
+- 12:52 staff installed (w_lantern_staff.glb 130 KB, 3776 triangles, ship_add), body3d_check --only sera (17 rows) and view rows 'serahero:'; first numbers: 5 aims missed by little

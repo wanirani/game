@@ -26,7 +26,7 @@ const lift = (q, deg) => { const a = deg * D2R / 2, s = Math.sin(a), c = Math.co
 const SITS = new WeakMap();
 const sitUp = (a3, clip, deg) => {
   if (!deg) return clip; let o = SITS.get(a3); const S = a3.anim.clips[clip]; if (!S) return clip;
-  if (o === undefined || o.S !== S || o.deg !== deg) { const c = { name: 'sit_table', duration: S.duration, loop: true, tracks: [], events: [], own: true, fn: (t, P) => { sampleClip(S, t, P); lift(P.q('spine'), -deg * 0.5); lift(P.q('spine2'), -deg * 0.5); lift(P.q('armL'), deg * 0.8); lift(P.q('armR'), deg * 0.8); } }; SITS.set(a3, o = { S, deg, c }); } if (a3.anim.clips.sit_table !== o.c) a3.anim.clips = { ...a3.anim.clips, sit_table: o.c };
+  if (o === undefined || o.S !== S || o.deg !== deg) { const c = { name: 'sit_table', duration: S.duration, loop: true, tracks: [], events: [], own: true, fn: (t, P) => { sampleClip(S, t, P); lift(P.q('spine'), -deg * 0.5); lift(P.q('spine2'), -deg * 0.5); lift(P.q('armL'), deg * 0.8); lift(P.q('armR'), deg * 1.25); lift(P.q('forearmR'), deg * 0.35); } }; SITS.set(a3, o = { S, deg, c }); } if (a3.anim.clips.sit_table !== o.c) a3.anim.clips = { ...a3.anim.clips, sit_table: o.c };
   return 'sit_table';
 };
 const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
