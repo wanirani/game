@@ -17,9 +17,9 @@ try {
     const [area, fl] = key.split('|'), ctx = await browser.newContext(contextOptions(DEV)), page = await ctx.newPage(), errs = [];
     page.on('pageerror', (e) => errs.push('[pageerror] ' + String(e.stack ?? e.message).slice(0, 400))); page.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && /v2g|world/.test(m.text()))) errs.push(m.text().slice(0, 200)); });
     await page.goto(`http://localhost:${port}/index.html?scene=v2g&area=${area}&v2auto=0&v2story=0&piece=2`);
-    await page.waitForFunction(() => window.__v2 && (window.__v2.ready || window.__v2.error), null, { timeout: 120000 });
+    await page.waitForFunction(() => window.__v2 && ((window.__v2.ready && window.__v2.scene?.sim) || window.__v2.error), null, { timeout: 120000 });
     if (fl) await page.evaluate((flags) => { const sc = window.__v2.scene, o = { ...(sc.worldFlags || {}) }; for (const f of flags) o[f] = true; sc.setWorldFlags(o); }, fl.split(','));
-    if (fl) await page.waitForTimeout(1500); await page.waitForFunction(() => window.__v2.ready, null, { timeout: 120000 });
+    if (fl) await page.waitForTimeout(1500); await page.waitForFunction(() => window.__v2.ready && window.__v2.scene?.sim, null, { timeout: 120000 });   // (DRESS: on a busy machine `ready` came a moment before the rules stood)
     if (!args.hud) await page.addStyleTag({ content: 'body * { visibility: hidden !important; } #v2g-gl { visibility: visible !important; } body { background: #000; }' });
     await page.evaluate(() => { const g = window.__game, sc = window.__v2.scene; g._pageHidden = true; sc.sim.update = function () {}; });
     for (const [name, , x, z, , o = {}] of list) {

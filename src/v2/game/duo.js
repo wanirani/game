@@ -12,6 +12,7 @@ const HE = 'kael', SHE = 'sera', AREA = 'convent_now', VEIL = 0.4, DARK = 0.16, 
 const DOOR = { x: 5752, z: 1150 }, WALL = 5800, RISE = { x: 6420, z: 1130 }, BACK = { x: 5890, z: 1140, face: [-1, 0] };
 /** where she comes in when he is bound: the door of the mirror room, the wall across from it */
 const GATES = [{ x: 10275, z: 1080 }, { x: 11050, z: 1080 }];
+const HIS = { sera_candles: 'kael_candles', sera_last: 'face_bride' };
 const ROW = { id: HE, model: HE, x: DOOR.x, z: DOOR.z, face: [-1, 0], talk: null, solid: false };
 
 export class Duo {
@@ -28,9 +29,11 @@ export class Duo {
     const sc = this.sc, H = sc.host, g = this.go; this.go = null; this.near = false; let w = HE;
     if (H !== null && H.piece >= 2) { const s = H.st.state; if (s.hero === SHE && this.can(area) && !H.flag('candles_lit')) w = SHE; if (s.hero !== w) s.hero = w; }
     if (!this._wear(w) && w !== HE) { this._wear(HE); w = HE; H.st.state.hero = HE; }
-    if (w !== HE) sc.sim.setHero(w);
+    if (w !== HE) sc.sim.setHero(w); else this._goal();
     if (g !== null) { sc.fadeA = sc.fadeTo = 0; g.done?.(); }   // (an area change in the middle of the veil: the story must not wait for ever)
   }
+  /** he is the one who stands here: a line of hers over his picture becomes his */
+  _goal() { const H = this.sc.host; if (H === null) return; const s = H.st.state, o = HIS[s.objective]; if (o === undefined) return; s.objective = o; H.objective = H.st.objectiveText?.() ?? H.objective; }
   /** after chapter.js has said where one stands up after a fall */
   rest() { if (this.id === SHE) this.sc.sim.respawnAt(RISE.x, RISE.z, 20); }
   /** he waits at the door (people.js build is over) */
@@ -47,6 +50,7 @@ export class Duo {
   play(id, done) {
     if (this._held(id) && this.go === null) { this.go = { id, done, t: 0, did: false, bind: true }; return true; }
     const sc = this.sc, h = sc.sim?.hero, no = () => { if (sc.host) sc.host.st.state.hero = this.id; return false; };
+    if (id === HE && sc.sim?.duo.away.on) return false;   // (the bind is over: the rules give him his place back on the next tick)
     if (KITS[id] === undefined || id === this.id || this.go !== null || !sc.ready || !h || h.dead || sc._go || sc.xing || (id === SHE && !this.can(sc.area))) return no();
     this.go = { id, done, t: 0, did: false }; sc.locked = true; return true;
   }
@@ -75,8 +79,8 @@ export class Duo {
   }
   /** the rules changed the hero by themselves (sim.swapHero: into the bind; the second light and a fall of hers: out of it) */
   swapped(to) {
-    if (to === this.id || !this._wear(to)) return; const sc = this.sc, S = sc.sim, h = S.hero, A = S.duo.away, p = sc.people.byId(HE); sc.host.st.state.hero = to; h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc.heroA.dx = h.dirX; sc.heroA.dz = h.dirZ; this.calm = GRACE; sc._makeFxHandles();
-    if (p && p.duo) { const on = to === SHE && A.on, q = on ? A : DOOR; p.x = q.x; p.z = q.z; p.y = on ? A.y : 0; p.turns = !on; const c = p.a3.asset.clips; p.clip = on ? (c.stun ? 'stun' : c.idle_combat ? 'idle_combat' : 'idle') : c.look_around ? 'look_around' : 'idle'; if (on) { p.a3.dx = p.hx = A.dirX; p.a3.dz = p.hz = A.dirZ; } p.a3.anim.play(p.clip, { fade: 0, restart: true }); }
+    if (to === this.id || !this._wear(to)) return; const sc = this.sc, S = sc.sim, h = S.hero, A = S.duo.away, p = sc.people.byId(HE); sc.host.st.state.hero = to; if (to === HE && S.br.held === 0 && S.br.bindN < 2) this._goal(); h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc.heroA.dx = h.dirX; sc.heroA.dz = h.dirZ; this.calm = GRACE; sc._makeFxHandles();
+    if (p && p.duo) { const on = to === SHE && A.on, q = on ? A : DOOR; p.x = q.x; p.z = q.z; p.y = on ? A.y : 0; p.put = on; p.turns = !on; const c = p.a3.asset.clips; p.clip = on ? (c.stun ? 'stun' : c.idle_combat ? 'idle_combat' : 'idle') : c.look_around ? 'look_around' : 'idle'; if (on) { p.a3.dx = p.hx = A.dirX; p.a3.dz = p.hz = A.dirZ; } p.a3.anim.play(p.clip, { fade: 0, restart: true }); }
   }
   /** after the rules' tick: he holds the door */
   hold() {

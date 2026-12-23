@@ -213,6 +213,7 @@ function dress(q) {
     // D4: the feast. A garland with paper lanterns along the house, the door stands open and lights the path, lanterns on the low wall
     add('court', deco('garland', 0, 170, 858, { at: [40, 170, 330, 505, 694, 850, 1010, 1160], seed: 4 }), deco('opendoor', 600, 0, 860, {}), deco('r_arbour', 600, 0, 838, { h: 178, sz: 0.46, k: 1.1, tint: [1.02, 0.96, 0.8], shadow: false }), deco('lightfall', 0, 0, 0, { at: [[562, 856], [638, 856], [720, 560], [520, 560]], mat: 'cobworn', c: [0.95, 0.55, 0.2], k: 0.85 }), L(600, 70, 800, 330, [1, 0.72, 0.36], 1.5),
       ...[60, 250, 392, 848, 1010, 1140].flatMap((x, i) => [deco('paperlamp', x, 46, 447, { seed: i, r: 8, h: 19, glow: 46 }), L(x, 74, 420, 230, [1, 0.72, 0.36], 0.8)]), L(620, 170, 120, 520, [1, 0.8, 0.52], 0.5));
+    for (const x of [1540, 1740, 1940, 2140]) add('cloister', deco('lightfall', 0, 0, 0, { at: [[x - 56, 984], [x + 56, 984], [x + 84, 770], [x - 84, 770]], mat: 'sod', c: [0.9, 0.56, 0.24], k: 0.62 }));   // the lamps of the walk fall through its arches on the garth
     decal('straw', 900, 640, 80, 40); decal('straw', 640, 470, 60, 34); decal('straw', 180, 620, 90, 50); anchors.push({ id: 'chimney', kind: 'smoke', x: 860, y: 330, z: 900, size: 0.4 });
   }
   add('court', deco('sundial', 355, 207, 860));

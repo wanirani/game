@@ -218,6 +218,35 @@ Measured today in chapter 1 (`balance3d.mjs`, 보통, whip untempered): soldier 
 | `door_guard` | 1 gravekeeper armour | alone | 29 |
 | `bride` | Elsebeth | §6 | 115 |
 
+**Measured (AUDIT, round 5, 2026-12-23; `balance3d --piece 2 --mode both --revive`, every group in its real room).** Seconds beginner / usual / good; falls in brackets where they are 0.05 or more. Everybody wins everything (one beginner in thirty at 이야기 could not finish the candles inside the meter's clock).
+
+| group | 이야기 | 보통 | 붉은 달 |
+|---|---|---|---|
+| `st_deep` | 14 / 13 / 13 | 13 / 13 / 13 | 13 / 13 / 13 |
+| `side_gate` | 5 / 5 / 5 | 5 / 5 / 5 | 5 / 5 / 5 |
+| `hill_ghosts` | 12 / 13 / 12 | 10 / 12 / 12 | 10 / 11 / 12 |
+| `hill_bend` | 14 / 16 / 17 | 16 / 16 / 17 | 16 / 15 / 17 |
+| `hill_corpses` | 12 / 12 / 11 | 11 / 11 / 11 | 10 / 11 / 11 |
+| `gate_corpses` | 25 / 25 / 25 | 24 / 25 / 26 | 24 / 25 / 25 |
+| `wall_bones` | 13 / 13 / 13 | 13 / 14 / 14 | 13 / 13 / 14 |
+| `court_well` | 11 / 12 / 13 | 11 / 12 / 13 | 11 / 12 / 13 |
+| `cloister` | 27 / 28 / 28 | 26 / 28 / 28 | 26 / 28 / 29 |
+| `ward_dead` | 17 / 16 / 15 | 16 / 16 / 15 | 16 / 16 / 16 |
+| `corridor_maids` | 24 / 24 / 24 | 24 / 24 / 24 | 25 / 23 / 23 |
+| `ward_ghost` | 4 / 4 / 4 | 4 / 4 / 4 | 4 / 4 / 4 |
+| `chapel_bats_n` | 3 / 3 / 4 | 2 / 3 / 4 | 2 / 3 / 3 |
+| `chapel_bats_s` | 3 / 3 / 4 | 3 / 4 / 4 | 3 / 4 / 4 |
+| `mirror_maid_past` | 6 / 7 / 7 | 7 / 7 / 7 | 7 / 7 / 7 |
+| the same, her light called (cut version) | 45 / 34 / 32 | 42 / 34 / 35 | 36 / 33 / 33 |
+| `chapel_weep_1` + `_2`, Sera played | 115 !97% / 84 / 76 | 115 / 87 / 83 | 117 / 87 / 86 |
+| `chapel_door` | 6 / 7 / 8 | 7 / 7 / 8 | 7 / 8 / 9 |
+| `door_guard` | 32 / 32 / 28 | 31 / 32 (0.1) / 27 | 31 (0.1) / 31 (0.2) / 25 |
+| `bride`, her light called | 125 / 110 / 108 | 138 (1.0) / 124 (0.4) / 111 | 162 (1.7) / 132 (0.7) / 112 |
+| `bride` with the bind | 131 / 121 / 119 | 143 (0.9) / 130 (0.3) / 119 | 160 (1.5) / 141 (0.8) / 122 |
+| falls over the chapter | 0 / 0 / 0 | 1.1 / 0.6 / 0 | 2.6 / 1.1 / 0 |
+
+Six small groups are over sooner than their aim (`side_gate`, `hill_corpses`, `court_well`, the bats, `mirror_maid_past`, `chapel_door`): left so, because the meter's players stand at the enemy from the first tick; in the page, with walking and turning, all fights together take 528 s against the 457 reckoned. A beginner falls less than the 3 to 8 of the aim below since the bride keeps two thirds of what he took: left so, because row A1 of round 5 asked for one fall at her at most.
+
 **Aims at 보통 over the chapter:** a beginner falls 3–8 times, a usual player 0–3, a good one 0–1. `balance3d.mjs` gains a row for each group on all three difficulties; that is the proof of the lanes that own the numbers.
 
 ### 5.6 The stopped figures — the first 「멈춘 자리」
