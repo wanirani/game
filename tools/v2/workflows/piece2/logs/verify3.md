@@ -6,3 +6,6 @@
 11:48 The side-gate edit needed two more lines nobody had named: story_walk2.mjs (trigger side_gate in the walker's world and its route) and areaFlags of rosehill_past / convent_past in the sheet (anchor_rung). story_check --piece 2 --strict: 3 owed icons only; sheet check OK.
 11:50 people looked at front, side, walking (p/front, side, walk.jpg): good; hem opens to a stiff bell at full stride. Beams: start on the floor below the glass, faint until the fourth.
 11:50 WHOLE WALK (b_dismissed, normal, stills): letter to the ending card in 95 beats, beats failed 0, helps 0, page errors 0, context lost 0, falls 1. Wood walk (whole, from the letter) started. Maid and ghost nun in blows looked at: readable.
+11:52 REPAIR convent_back.js: the anchor bell of 1697 was missing: its niche stood empty while the prompt 「닻종」 hung there (prop state 'rope' existed, nobody had placed it). Placed, folds up to date, validate OK, looked at (bell.jpg).
+11:52 three old saves OK 3 of 3; chapter 1 bot tower bell -> ossuary: reached, helps 0, failed 0.
+11:54 wood walk stopped at side_gate: the tool asked the scene for its hero while no scene stood (sim null). Same thing VERIFY2 saw once. Goes on from its last save; cause looked for.
