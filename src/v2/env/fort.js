@@ -232,7 +232,7 @@ define({
   },
   /** WORDS SCRATCHED INTO A WALL with a nail: { w 92, h 58, rows 5 } x, y = the middle of its foot, z = the wall's face. Pale strokes in rows, the last row short [~120 triangles] */
   wallwords(G, x, y, z, o = {}) {
-    const w = o.w ?? 92, h = o.h ?? 58, n = o.rows ?? 5, q = { tint: [1.5, 1.42, 1.36], keep: true, vary: 0.3 }, L = (a, b, c, d, t) => { const l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l * t, v = (c - a) / l * t; G.quad4('white', [a - u, b - v, z - 0.9], [c - u, d - v, z - 0.9], [c + u, d + v, z - 0.9], [a + u, b + v, z - 0.9], FWD, q); };
+    const w = o.w ?? 92, h = o.h ?? 58, n = o.rows ?? 5, q = { tint: [0.46, 0.42, 0.39], keep: true, vary: 0.45 }, L = (a, b, c, d, t) => { const l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l * t, v = (c - a) / l * t; G.quad4('white', [a - u, b - v, z - 0.9], [c - u, d - v, z - 0.9], [c + u, d + v, z - 0.9], [a + u, b + v, z - 0.9], FWD, q); };
     for (let r = 0; r < n; r++) { const cy = y + h - h * (r + 0.5) / n, end = r === n - 1 ? 0.45 : 0.86 + 0.14 * hash(r, 5); let u = -w / 2 + 3 * hash(r, 7), i = 0; while (u < -w / 2 + w * end) { i++; const s = h / n * 0.31, g = 5.4 + 2 * hash(i, r); if (hash(i * 3, r) > 0.2) { const k = Math.floor(hash(i, r + 9) * 3); L(x + u, cy + s, x + u + (k ? 0.4 : 3.4), cy - s, 0.55); if (k) L(x + u - 0.4, cy + (k > 1 ? s : 0), x + u + 3.6, cy + (k > 1 ? s : 0) + 0.8, 0.5); } u += g; } }
   },
   /** THE MOON of this night, a disc that lights itself, before the painted sky: { r 210, red } x, y, z = its middle (far: 4,000 and more), it looks to -z. Tonight dull red with a burnt rim, that night white [168 triangles] */

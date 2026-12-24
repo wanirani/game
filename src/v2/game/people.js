@@ -149,7 +149,7 @@ export class People {
     return true;
   }
   /** a relief told again after a load: he stands beside that brother for the talk */
-  standBy(e) { const at = this.stood; at.x = e.x + 78; at.y = e.y; at.z = e.z + 26; at.face[0] = -0.95; at.face[1] = -0.31; at.n = 1; }
+  standBy(e) { const at = this.stood, p = this.byId('bran'); if (p === null || p.waits !== true) return; at.x = e.x + 78; at.y = e.y; at.z = e.z + 26; at.face[0] = -0.95; at.face[1] = -0.31; at.n = 0; this._waitAt(p, at, at.y); }
   _waitAt(p, b, y) { p.wait = b; p.x = b.x; p.z = b.z; p.y = y; const f = b.face ?? HOME; p.hx = f[0]; p.hz = f[1]; p.a3.dx = f[0]; p.a3.dz = f[1]; p.pose = 'idle'; p.clip = 'idle'; p.turns = true; p.solid = false; p.fresh = false; }
   tick(sc, dt, hero, enemies, flag, hidden, busy) {
     const dir = sc.host?.dir; if (dir && dir.d !== this.hand.d) { this.hand.belt = false; this._handed(sc, dir); } this._belt(sc, dir, hero, dt);   // (hand.hero = the hunter's own gesture on this page: stagecam.js _bodies asks for it)
