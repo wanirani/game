@@ -244,6 +244,8 @@ Existing (ENGINE_API §6): `area.enter {area}` · `section.enter {id, from}` · 
 
 A line with a blank says which particle follows it: `{name}{을}`, `{title}{이}`, `{x}{은}`, `{x}{과}`; `fill()` writes the one that the word asks for (을/를, 이/가, 은/는, 과/와; a digit at the end counts as it is read). `story_check.mjs` refuses a `toast`, a `tip` or a `gone` that is not a whole polite sentence.
 
+**`TEXT.first`** (12-24): `{ echo, call: { action, label, tip } }` — what the short bell and the light do, told once each, the first time he uses them before the story has taught them (`storyhost.js firstUse`; kept in `save.scr.first`). One or two whole sentences in 합니다체, two lines of the lesson panel at most.
+
 ## 7. Items · objectives
 
 ```js

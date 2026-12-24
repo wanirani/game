@@ -87,7 +87,7 @@ ENGINE_API §4 의 `state` 를 그대로 받는다. 아래에서 **굵은 칸은
 | 공격 `공격` | 92 / 74 | `attack` | 누른 동안 눌림(길게 = 휘감기는 PLAY 가 `attackHeld` 로) |
 | 점프 `점프` | 66 / 54 | `jump` | |
 | 구르기/막기 `구르기` | 66 / 54 | `dash` **와** `guard` 를 함께 | PLAY 의 `Sim` 이 가른다(움직이며 누름 = 구르기, 제자리에서 누르고 있음 = 막기). `opts.rollGuard: 'split'` 이면 패드가 가른다(스틱이 기울었으면 `dash`, 아니면 `guard`) |
-| 솜씨 `솜씨` | 62 / 50 | `skill1` | v1 에 있는 이름. 길게 누르기(사냥꾼 고르기)는 장면이 `input.down('skill1')` 시간으로 |
+| 솜씨 `등불` · `걸기` | 62 / 50 | `skill1` | 이름과 그림이 지금 누르면 일어날 일을 따른다(12-24, `pad.js SKILL_NAME`): 고리가 닿지 않으면 세라의 등불, 닿으면 채찍 걸기. v1 에 있는 이름. 길게 누르기(사냥꾼 고르기)는 장면이 `input.down('skill1')` 시간으로 |
 | 종 `종` | 62 / 50 | `ult` | v1 에 있는 이름을 빌려 쓴다. 짧게 = 메아리, 길게 = 건넘/조종 — 장면이 누른 시간을 잰다. `state.pad.bell.charge` 를 주면 테가 차오른다 |
 | 필살기 `필살기` | 64 / 51 | `skill2` | 종 위, 솜씨 왼쪽. 달이 찬 만큼 은빛 호, 가득 차면 금빛 (§11.4). 키 D, 게임패드 5번 |
 | 다음 적 `다음 적` | 46 / 44 | `lock` | 공격 위 |
@@ -328,5 +328,5 @@ Everything here appears only in a game of piece 2 (`pieceOf() >= 2`; the model k
 - **The moon of the status block** breathes with it (one baked glow behind it, `hud.js` `drawGlow`); and while he has the great blow it shows the gauge: its phase = `burst.k` (`moonPhase`). The lesson says 「달이 가득 찼습니다」, and a moon left dark beside those words was a contradiction. Without the button (`gone`) it is the story's `state.moon.phase`, as before.
 - **The name:** `hud.blow(text)` → 1.1 s, the lettering of the names of places, low in the left third (over the stick, not on it). Where it stands is said once, at its start: a hero who stands there himself gets it on his other side. Baked before the first use, then one `drawImage` a frame. `hud.stats().blow = { str, t, x, y, w, h, hero } | null`.
 - **The lesson** (`storyhost.js` `_burstTick`, words `TEXT.prompts.burst`): once in a game, the first time the moon is full while an enemy is awake, in a quiet moment. It goes when he has used it (`hud.lessonDone('burst', true)` = at once) or after 18 s. Kept as `burst: true` in `save.scr`, written only once it has been shown; an older app does not look at it.
-- **Old pad:** the scene names the buttons itself: `scene.padFaces = { skill1, skill2, ult: { label, k?, full? } }` (`core/touchpad.js` `faceOf`): 「솜씨」 「필살」 「종」, `k` = the arc round the rim. A scene without `padFaces` (the 2D game) is painted as before.
+- **Old pad:** the scene names the buttons itself: `scene.padFaces = { skill1, skill2, ult: { label, k?, full? } }` (`core/touchpad.js` `faceOf`): 「등불」 「필살」 「종」, `k` = the arc round the rim. A scene without `padFaces` (the 2D game) is painted as before.
 - **Test page:** `ui_view.html?burst=0..1|gone`.

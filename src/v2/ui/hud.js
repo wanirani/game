@@ -762,7 +762,7 @@ export function createCanvasHud(game, opts = {}) {
   }
 
   return {
-    update, banner: setBanner, toast: addToast, callout: addCallout, lesson, lessonDone, blow, wait(on) { LS.hold = on; },
+    update, banner: setBanner, toast: addToast, callout: addCallout, lesson, lessonDone, lessonOn: () => LS.on, blow, wait(on) { LS.hold = on; },
     draw,
     /** POLISH: the pause panel or one of its screens is up (index.js says so before every update and draw) - the banner is not drawn and its clock stands */
     veil(on) { T.veil = !!on; },

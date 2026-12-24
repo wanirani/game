@@ -46,6 +46,24 @@ for (const dev of DEVS) {
     ok(`${dev}: a camera cut: he stands while it runs and walks on after it`, r.cut === true && r.cutStill < 4 && r.cutOn > 40, `${r.cutStill} / ${r.cutOn} px`);
     ok(`${dev}: a new finger takes the stick from one that only got it back`, r.newer < 6 && r.newerWalk > 40 && r.stop3 < 4, `${r.newer} / ${r.newerWalk} / ${r.stop3} px`);
     ok(`${dev}: after a blur nothing is remembered`, r.blur < 4, r.blur + ' px');
+    // FIRST USE (12-24, the owner: 「저 종 기술은 뭐야?」): the first short bell and the first call of the light are told in a line, once each; the skill button is named for what it does right now
+    const u = await G.ev(() => {
+      const v = __v2, g = __game, sc = v.scene, h = sc.sim.hero, out = {}, pad = () => sc.hud.metrics().pad, les = () => sc.hud.metrics().hud.lesson, M = sc.host.model;
+      const tick = (n) => { for (let i = 0; i < n; i++) g.tick(1 / 60); };
+      const tap = (id) => { const b = pad().buttons.find((q) => q.id === id), o = (t) => window.dispatchEvent(new PointerEvent(t, { pointerId: 61, pointerType: 'touch', isPrimary: true, clientX: b.cx, clientY: b.cy, bubbles: true, cancelable: true, button: 0, buttons: t === 'pointerup' ? 0 : 1, width: 12, height: 12 })); o('pointerdown'); tick(4); o('pointerup'); tick(24); };
+      const name = () => pad().buttons.find((q) => q.id === 'skill').label, quiet = () => { sc.host.les.on = false; for (let i = 0; i < 1300 && les(); i++) tick(1); };
+      M.first = {}; quiet(); tick(150); out.name = name();
+      h.reso = h.resoMax; tap('bell'); out.bell = les()?.id ?? null; out.text = les()?.text ?? ''; quiet(); tick(150); tap('bell'); out.again = les()?.id ?? null; quiet();
+      out.kept = JSON.stringify(sc.host.compose(sc.host.st.save()).scr.first ?? null);
+      tick(200); h.reso = h.resoMax; h.callCd = 0; tap('skill'); out.call = les()?.id ?? null; out.act = h.act; out.text2 = les()?.text ?? ''; quiet(); tick(200);
+      const P = { id: 'check', x: h.x + 60, y: h.y, z: h.z, h: 150, to: [h.x + 140, h.z] }; sc.sim.hookPoints.push(P); tick(3); out.ring = name(); sc.sim.hookPoints.pop(); tick(3); out.after = name();
+      M.first = {}; const S = JSON.parse(JSON.stringify(sc.host.compose(sc.host.st.save()).scr)); out.none = 'first' in S;
+      return out;
+    });
+    const U = JSON.stringify(u);
+    ok(`${dev}: the first short bell of a game says what it did, once`, u.bell === 'first.echo' && u.text.includes('적을') && u.again === null && u.kept === '["echo"]', U);
+    ok(`${dev}: the first call of the light says what it did`, u.call === 'first.call' && u.text2.includes('등불'), u.text2);
+    ok(`${dev}: the skill button is named for what it does: the light, the whip at a ring, the light again`, u.name === '등불' && u.ring === '걸기' && u.after === '등불' && u.none === false, `${u.name} / ${u.ring} / ${u.after}`);
     ok(`${dev}: page errors`, G.errors.length === 0, G.errors.slice(0, 2).join(' | '));
     if (bad) console.log('     ' + T);
   } finally { await G.close?.(); }

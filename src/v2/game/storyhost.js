@@ -263,7 +263,7 @@ export class StoryHost {
   /** 12-24: he rings the short bell or calls her light for the first time in a game, long before the story comes to teach it (the bell 36 minutes in): one or two short sentences say what that just did.
    *  Once each (model.first, kept in save.scr; an old save is told once as well). Not over another lesson: then at the next use */
   firstUse(id) {
-    const M = this.model, hud = this.sc.hud, p = this.STORY.TEXT?.first?.[id]; if (!p || M.first[id] || this.sc.heroId !== 'kael' || !hud.lesson || this.les.on || this.st.busy || this.locks() || hud.modal || hud.info?.().lesson) return;
+    const M = this.model, hud = this.sc.hud, p = this.STORY.TEXT?.first?.[id]; if (!p || M.first[id] || this.sc.heroId !== 'kael' || !hud.lesson || this.les.on || this.st.busy || this.locks() || hud.modal || hud.lessonOn?.()) return;
     M.first[id] = true; this.note('notice', p.tip); hud.lesson(p.tip, { id: 'first.' + id, label: p.label, action: p.action }); hud.lessonDone('first.' + id);
   }
   /** ULT: he has used it: the lesson goes at once, it does not lie over the blow; a player who found it by himself needs none */

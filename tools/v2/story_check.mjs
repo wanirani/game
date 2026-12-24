@@ -365,6 +365,7 @@ for (const [id, p] of Object.entries(TEXT.prompts || {})) {
   for (const ev of EVENTS) for (const st of ev.steps || []) if (st[0] === 'banner' && st[1] === 'dead' && (st[2] !== TEXT.death.title || st[3] !== TEXT.death.sub)) err(`${ev.id}: dead banner differs from TEXT.death`);
 }
 const BUTTONS = ['공격', '점프', '구르기', '등불', '걸기', '종', '필살기', '다음 적'];
+for (const [id, p] of Object.entries(TEXT.first || {})) if (!ACTIONS.has(p.action) || !BUTTONS.includes(p.label) || width(p.tip || '') > 48 || !polite(p.tip || '')) err(`TEXT.first.${id}: an action and a button of the pad, one or two whole sentences of at most 48 are wanted`);   // (told once, at the first use: storyhost.js firstUse)
 for (const [id, p] of Object.entries(TEXT.prompts || {})) for (const m of (p.tip || '').matchAll(/「([^」]+)」/g)) if (!BUTTONS.includes(m[1])) err(`TEXT.prompts.${id}: 「${m[1]}」 is not a button name (${BUTTONS.join(' ')})`);
 
 // years and names written one way
