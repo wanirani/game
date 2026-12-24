@@ -83,6 +83,7 @@ export class StoryHost {
     this.st = mod.createStory(mod.STORY, { can: (w) => this.cans[w] === true, warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
     this.objective = ''; this.pill = { action: 'confirm', label: '', icon: undefined }; this.pillOn = false; this.pillT = 0; this.pills = [this.pill]; this.les = { on: false, id: '', a: null, until: null, x: 0, z: 0 };
     this.was = null; this.waits = []; this.moves = []; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false;
+    this.feetX = this.feetZ = 0;   // where he stood in the last tick (_feet)
     this.walk = null;       // STORY2: the hero's walk to a mark (api.moveHero): { x, z, mx, mz, ... } - the scene hands walk.mx / walk.mz to the rules as the stick of this tick
     this.restSpot = null;   // CHAPTER: the rest spot the hero last pressed ({ area, def }) - the `candle` step makes it the place he stands up at (chapter.js)
     this.inputLock = false; this.dirty = false; this.saves = 0; this.lastSave = null; this.ended = null; this.moon = null; this.ringN = 0; this.musicId = null; this.candleBonus = 0;
@@ -316,6 +317,13 @@ export class StoryHost {
   remind(id) { const p = this.STORY.TEXT?.prompts?.[id]; if (p) this.teach(p.tip, { id, action: p.action ?? null, label: p.label ?? '', until: p.until ?? null }); }
   /** ULT: he has used it: the lesson goes at once, it does not lie over the blow; a player who found it by himself needs none */
   ultUsed() { this.model.burst = true; if (this.les.on && this.les.id === 'burst') this.les.on = false; this.sc.hud.lessonDone?.('burst', true); }
+  /** PIECE 4: a picture has set the hunter somewhere else in one step (stagecam.js mark): if a stair higher than 30 px over his old feet is there he stood inside it and fell for ever (Markus's relief, in the corridor) */
+  _feet() {
+    const h = this.sc.sim?.hero, W = this.sc.W; if (!h || !W) return; const dx = h.x - this.feetX, dz = h.z - this.feetZ; this.feetX = h.x; this.feetZ = h.z;
+    if (dx * dx + dz * dz < 1600 || Number.isFinite(groundAt(W, h.x, h.z, h.y + 30))) return;
+    const g = groundAt(W, h.x, h.z, h.y + 90); if (!Number.isFinite(g)) return;
+    h.y = h._py = g; h.vy = 0; h.onGround = true; if (h.safe) { h.safe.x = h.x; h.safe.y = g; h.safe.z = h.z; } this.sc.visY = this.sc.visYP = g;
+  }
   tick(dt) {
     if (this.piece >= 2 && this.st.busy) this._where();
     if (this.pt !== null) this.pt += dt;   // TITLE: play time (the scene does not call this while it is paused or loading)
@@ -329,7 +337,7 @@ export class StoryHost {
     if (this.les.on) this._lessonTick(); if (!this.model.burst) this._burstTick();
     if (this.dirty && !this.ended && !this.st.busy && !this.sc._go && !this.sc.xing && !this.sc.hud.modal && this.sc.ready) { this.dirty = false; this.sc.rebuildArea(); }   // a flag this area is built from changed: show it once the scene is over (STORY2: never between the story's end step and its card - the next load shows it)
     const M = this.moves, sc = this.sc;
-    this.dir.tick(dt);   // STAGE
+    this.dir.tick(dt); if (this.piece >= 4) this._feet();   // STAGE
     if (this.walk !== null) this._walkTick(this.walk, dt);   // STORY2: the hero's walk to a mark
     for (let i = M.length - 1; i >= 0; i--) {
       const m = M[i], p = m.p, dx = m.x - p.x, dz = m.z - p.z, d = Math.sqrt(dx * dx + dz * dz), st = (m.v ?? 130) * dt;

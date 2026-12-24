@@ -89,6 +89,7 @@ export function dressForge(k) {
     add('furnace', ...[960, 2040].flatMap((x) => [1700, 1960, 2220, 2480].map((z) => deco('cagelamp', x, DN, z, { h: 176, l: 420 }))), deco('wallpipes', 901, DN, 2050, { rot: W, w: 290, y0: 150 }), deco('wallpipes', 2099, DN, 2330, { rot: E, w: 420, y0: 150 }), deco('coatpegs', 901, DN, 1900, { rot: W, w: 130, n: 4 }), deco('smithtools', 1200, DN, 2699, { w: 170 }),
       deco('copperband', 901, DN, 1855, { rot: W, w: 700, h: 64 }), deco('copperband', 901, DN, 2546, { rot: W, w: 290, h: 64 }), deco('copperband', 2099, DN, 2380, { rot: E, w: 600, h: 64 }), deco('copperband', 1090, DN, 2699, { w: 380, h: 64 }), deco('copperband', 1910, DN, 2699, { w: 380, h: 64 }), deco('irontruss', AX, DN + 440, 2400, { w: 1180 }));
     anchors.push({ id: 'boil_w', kind: 'steam', x: 958, y: DN + 308, z: 2600, size: 1.2 }, { id: 'quench_steam', kind: 'steam', x: 1370, y: DN + 44, z: 2386, size: 0.8, until: 'p4_chain_cut' }, { id: 'channel_sparks', kind: 'embers', x: 1215, y: DN + 10, z: 2510, size: 1.2, until: 'p4_chain_cut' });
-    mark('scorch', 1500, 2480, 220, 80, DN); mark('stain', 1370, 2350, 80, 40, DN); mark('ash', 1800, 2540, 130, 50, DN);
+    if (now) mark('scorch', 1500, 2480, 220, 80, DN); else { mark('ash', 1450, 2650, 90, 34, DN); mark('ash', 1570, 2640, 70, 28, DN); }   // (on the swept bricks of 1697 the big soft ellipse read as the shadow of nothing)
+    mark('stain', 1370, 2350, 80, 40, DN); mark('ash', 1800, 2540, 130, 50, DN);
   }
 }
