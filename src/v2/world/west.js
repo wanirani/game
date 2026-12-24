@@ -65,7 +65,7 @@ export function west(era = 'now', flags = {}) {
 
   const E = (kind, x, z, group, o = {}) => ({ kind, x, z, group, wake: 'trigger', ...o }), W_ = [-1, 0], EA = [1, 0];
   const enemies = now ? (home ? [
-    ...[[560, 250], [700, 210], [860, 260]].map(([x, z]) => E('skeleton_soldier', x, z, 'road_dead', { yard: true, rise: true, face: N, when: 'p4_bran_joined' })), ...[[600, 540], [740, 560], [880, 540]].map(([x, z]) => E('skeleton_soldier', x, z, 'road_dead', { yard: true, rise: true, wave: 1, left: 2, face: N, when: 'p4_bran_joined' })),
+    ...[[560, 250], [700, 210], [860, 260]].map(([x, z]) => E('skeleton_soldier', x, z, 'road_dead', { yard: true, rise: true, face: N, when: 'p4_bran_joined' })), ...[[640, 540], [750, 560], [880, 540]].map(([x, z]) => E('skeleton_soldier', x, z, 'road_dead', { yard: true, rise: true, wave: 1, left: 2, face: N, when: 'p4_bran_joined' })),
     ...[[1104, 250], [1104, 300], [1104, 360], [1104, 410]].map(([x, z]) => E('plague_corpse', x, z, 'road_dead', { yard: true, wave: 2, left: 2, face: W_, when: 'p4_bran_joined' })), E('gravekeeper_armor', 740, 330, 'road_dead', { yard: true, wave: 3, face: N, when: 'p4_bran_joined' }),
   ] : [
     ...[[600, 300], [880, 300]].map(([x, z]) => E('skeleton_soldier', x, z, 'road_bones', { rise: true, face: S })), ...[[660, 370], [820, 370]].map(([x, z]) => E('skeleton_soldier', x, z, 'road_bones', { rise: true, wave: 1, left: 1, face: S })),
