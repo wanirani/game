@@ -156,7 +156,7 @@ export function forge(era = 'now', flags = {}) {
     sec('sidegate', '샛문', 860, 1560, 40, 500, { pitch: 21 * D, dist: 800, minX: 1140, maxX: 1310 }),
     ...(now ? [sec('scale', '저울방', 1640, 2400, 40, 900, { pitch: 23 * D, dist: 860, minX: 1960, maxX: 2040 })] : []),
     sec('hub', '위층 서쪽', 860, 1900, 500, 1460, { pitch: 31 * D, dist: 860, lookY: 20, leadZ: 170, minX: 1020, maxX: 1500 }),
-    sec('furnace', '용광로의 닻', 860, 2150, 1460, 2780, { pitch: 25 * D, dist: 1000, lookY: 80, minX: 1200, maxX: 1860, tallK: 0.2 }),
+    sec('furnace', '용광로의 닻', 860, 2150, 1460, 2780, { pitch: 25 * D, dist: 1000, lookY: 80, minX: 1300, maxX: 1700, tallK: 0.2 }),
     ...(now ? [sec('rail', '위층 동쪽', 1900, 2664, 680, 1552, { pitch: 28 * D, dist: 860, leadZ: 140, minX: 2100, maxX: 2420 }), sec('corridor', '불길 회랑', 2664, 3140, 660, 2440, { dist: 820, minX: 2880, maxX: 2920 }), sec('cooling', '식힘방', 2150, 2664, 1552, 2440, { pitch: 25 * D, dist: 800, minX: 2400, maxX: 2450 })] : []),
   ];
   const H = (x0, x1, z0, z1, ...chunks) => ({ x0, x1, z0, z1, chunks });

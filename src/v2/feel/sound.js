@@ -265,10 +265,11 @@ export class FeelSound {
     } catch { /* made when it is first heard, as before */ }
     return false;
   }
-  /** PIECE 4: the samples of chapter 5, asked for when its places are loaded (game/ambience.js) -> true once all of them are there. One name a call, so no frame carries twenty decodes */
+  /** PIECE 4: the samples of chapter 5, asked for when its places are loaded (game/ambience.js) -> true once all of them are there. Three names a call, so no frame carries twenty decodes */
   warm4() {
     const e = this.eng; if (!e) return false; if (!this.bankP) this.attach(e.ctx); const b = this.bank; if (!b || !b.ix) return false;
-    for (let i = this._w4 | 0; i < P4_SAMPLES.length; i++) { this._w4 = i + 1; if (!b.smp.has(P4_SAMPLES[i])) { b.load([P4_SAMPLES[i]]).catch(() => {}); return false; } }
+    let n = 0; while (this._w4 < P4_SAMPLES.length && n < 3) { const k = P4_SAMPLES[this._w4++]; if (!b.smp.has(k)) { n++; b.load([k]).catch(() => {}); } }
+    if (this._w4 < P4_SAMPLES.length) return false;
     return true;
   }
   /** PIECE 4: everything that sounds holds its breath for `sec` seconds (the clasp of the captain: one note stands alone). What starts after this call is not touched */

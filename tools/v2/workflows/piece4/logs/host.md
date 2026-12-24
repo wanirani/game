@@ -8,3 +8,4 @@
 - 14:04 PASS chapter5_play again from ev6_fog to ev6_slab: 0 helps (order fog_2 before the ghosts; the slab's trigger centre lies in the stone, the bot aims wider)
 - 14:08 PASS piece_open 1,2,4 (0 console errors) · story_check piece 2 and 4 (0 errors, 0 warnings) · 14:14 piece2_saves_check b_dismissed PASS, page errors 0 · call_look check all ok. game_check alloc was cut off by my own 280 s limit (load 12), runs again
 - 14:06 fog: once he is through, the bank between him and the camera goes thin (it hid him); brief read again at 14:04
+- 14:19 step 8 DONE: ENGINE_API.md section 16 and its line. Step 6 DONE: hot spots by condition (done: too), Bran waits at area.waits (seen in forge_now at the gate). VERIFY0's E5 in (index.js hook `spark`: the played Bran's shield has its spark and word). WEST's two requests in (stage.hide; a part longer than 300 is asked for at both ends). host.strokes() for SOUND.

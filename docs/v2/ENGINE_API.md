@@ -5,6 +5,7 @@
 
 ## 바뀐 것
 
+- 12-24 **PIECE 4, HOST** (§16, 영어): 조건을 읽는 하나의 함수 `scene.conds` · `shutIf` / `says` · 움직이는 돌과 발판 · 안개와 멈춘 불(`src/v2/game/movers.js`) · `play.ally` 의 새 모양 · 기다리는 브란(`area.waits`) · 5장의 터치 봇(`tools/v2/chapter5_play.mjs`).
 - 12-23 **STAGE, 4차** — 2장의 영화와 앉는 자리(§14.9): `src/v2/game/films2.js`(`FILMS2` · `PAGES`), `stagecam.js` 의 `sit · seatFor · getUp · hold · beside · _bring`, `storyhost.js` 의 `_turn`(알림이 하나씩 차례로 나온다, 2장만) · `SHOTS[…].built`(한 일을 먼저 지어 놓고 찍는다), 사람 줄의 `until: 깃발`, `tools/v2/stage_check.mjs --piece 2`.- 12-23 **ENGINE, piece 2 round 2 — the changing world** (section 15, English; find the places in `index.js` by `PIECE 2`). New: `parts.js`, `lights.js`, `stilled.js`, `mirrors.js`, tools `chapter4_beats.mjs`, `chapter4_states.mjs` (both on `chapter4_page.mjs`). Chapter 1 is drawn as before, with one line changed: a dark sky keeps its own colour (no difference seen in the ossuary).
 - 12-23 **STAGE — 이야기 장면의 카메라** (section 14; find the places in `index.js`, `people.js`, `storyhost.js` by `STAGE`). ① **`src/v2/game/stagecam.js`** `StageCam(host)` = `host.dir`: directs every dialogue by itself, plays the films, leans to the first of each kind of enemy. ② **`src/v2/game/films.js`** `FILMS`: the great moments. ③ `tools/v2/stage_check.mjs` measures every page. The save is untouched (its own key `bn.v2.met` for the kinds he has met).
 - 12-23 **LOOK2 — second look** (find the places by `LOOK2`): ① `charr.js`: a soft shoulder over `cr.knee` (0.6; the hero 0.92; hue kept) before flash / fog, so white cloth keeps its folds; `people.js` `LIT` 0.82 = the townspeople's share of the light where they stand. ② `index.js` `_occ` (who hides the hero): only what is DRAWN counts - not blockers, railings, candles, the cemetery gate; walls, stairs and tall-collision props up to their drawn height. ③ the queen has `RIM_QUEEN`, a brighter tint and a cold light on the floor; the plague corpse a dead-flesh tint. ④ `glr.wind(t)` before the area's static meshes, `glr.wind(0)` after. ⑤ `worldrings.js`: on a wall the ring is a wide faint wash, the thin line stays on floors. ⑥ the sky's haze reaches as high as the far bank of land. ⑦ `_attach`: the shell's canvas keeps its own `position` (`relative` on a placed canvas counted the notch twice).
@@ -475,3 +476,36 @@ The rules' half is `src/v2/play/heroes.js` (PLAY_API 19); this is the scene's. N
 - **Talks** (`stagecam.js`): `dir.aside(p)` hides people, and enemies that still sleep, far behind somebody's close picture; Sera, standing left of whom she speaks to, turns a quarter to the picture. `_late()`: a speaker whom a flag of the same row has just put there gets his picture as soon as he stands. Kind `far` (FAR_A, FAR_K, FAR_UP): the last resort when no near place is free, and the picture of one who kneels beside one who stands.
 - **Fires after a cut** (`anchors.js`): a fire that a film or a talk cuts to burns at once.
 - **The pad** says `state.pad.attack.mode = 'whip' | 'staff'`.
+
+## 16. PIECE 4 (2026-12-24, HOST): conditions, things that move, fog and still fire, Bran in the world — `src/v2/game/movers.js`, `index.js`, `parts.js`, `people.js`, `storyhost.js`
+
+Everything here asks for `?piece=4` or for a row that only the areas of chapter 5 have. An area without such rows makes nothing and draws nothing. The rows themselves: AREA_FORMAT 18; the rules: PLAY_API (PIECE 4); test hall: `index.html?scene=v2g&piece=4&area=lab2` (`&callers=sera,bran`, `&v2story=1`).
+
+**16.1 One reader of conditions.** `scene.conds(list)` → true when every word holds: `flag`, `!flag`, `done:<event>`, `!done:…`, `era:`, `area:`, `has:`, `seen:`, `can:`. It is the story runner's own (`host.st.test`), there is no second one.
+- `scene.shut(row)`: `row.shutIf = [[cond, …], …]`, shut while all of one list hold. Read at the touch at exits (the wall of the exit's box stands), at hot spots, at bells (press and long ring) and at the map's travel. What it says: `row.says` = a word of `TEXT.toasts`; event `way.shut { id, says }`.
+- `scene._whens()` runs after the build of the rules, after every flag, after every finished sequence: each row of `leans plates grates flames stillFires` with `when` gets `sim.setWhen(id, on)`; `W.sunMarks[i].off` is true or false from the sun's `off` / `when`. `scene._condN` counts these runs: whoever keeps an answer asks again when the number has changed.
+- Hot spots: `when`, `until` (any condition) and the story's `hideActor` / `showActor` (these go first). Persons: `when`, `until` take one flag.
+
+**16.2 What `movers.js` draws, and from what.** It reads `sim.mv` and `sim.lits`, writes nothing into the rules, makes no object in a frame.
+
+| row | read | picture |
+|---|---|---|
+| lean | `sim.mv.leans[] .state .k .p`, the changing part `row.part ?? row.id` | the part itself moves (`parts.js` takes `k` from the row, so nothing changes at the flag); light on the side to push when he is near; dust, `lean.grind` rising with the push, `lean.home` and a small shake at home; the hunter's clip `push` with both hands on it while he leans and walks after it |
+| plates | `sim.mv.plates[] .lit .state` | the disc or sun: dark, half lit, lit; one alone 3 s → toast `plate_shut` |
+| still fire | every changing part with `mesh: 'stillfire'`, `k` of `sim.mv.still[]` | painted flame with its clock stopped and a red tone; at `thaw` red to gold, it burns down in 1.4 s, soot stays |
+| fog | `sim.lits[]` of kind `fog` | a bank of ash violet; her light opens a round room (the light's own `r`) in 0.4 s, a thin rest at the knee; amber rim where a call would reach it now; thin once the hunter is through, so it never hides him |
+| grate, flame | — | not drawn yet (rounds 2 and 3) |
+
+- Every number of the picture stands in `LOOK` at the head of the file. Sounds by name (`lean.grind lean.home fire.thaw plate.on plate.half`), each with a sound of today as its stand-in.
+- `stage.hide` (AREA_FORMAT 18.1) is obeyed by the static meshes, the changing parts, the still fire and the list of what may hide the hunter.
+- `parts.js`: `p.mv` = a row of the rules that carries the part (instead of its own clock), `p.paint` = the mesh is not drawn, somebody else paints it. A part longer than 300 is asked for at its two ends as well.
+
+**16.3 The story hears the rules.** `play.ally { who, how, id }` (`how`: `sign land relief go …`; `id` = the mark he stands on, at `relief` the brother). The other events of chapter 5 carry one plain object (`P4_PLAY_EVENTS`). `play.relief { id, n, again: true }` comes once more after a load that finds a brother relieved but `p4_<id>_sent` not set (a save in the middle of his sequence).
+- `host.strokes()`: 7 less one for each of the six `p4_<brother>_sent`, 0 after `done:ev6_captain`.
+- `can:playAs.bran` is false until SWITCH-2. `scene.grown()` hands on `state.callLvs` (`sim.setCallLevel`) and `p4_bran_free` (`sim.setReliefs`).
+- A relieved brother (`e.empty`) stays standing as armour until his part `empty_<id>` is there; no ash, no reward. A brother who went back to his post (`backToPost`) is not woken by the story's stir. `a3.opt.heat = e.glow`.
+- Steps `hold`, `heldBy`, `reliefTell` are known and end at once (HOLD builds them in round 3).
+
+**16.4 Bran in the world.** His body is loaded with every place as soon as he can be called. The story's Bran is hidden while the called one is on or he is played. `area.waits` (`people.js _wait`): free, not called, not played, he stands at the nearest row whose flag stands and changes it when the hunter is 500 away; no prompt there.
+
+**16.5 The touch bot.** `node tools/v2/chapter5_play.mjs --out <dir> --from tools/v2/fixtures/saves_p2/e_card_r2_open.json [--to <event>] [--max-seconds 500]`, then `--from last`. Real pointer events only; every help is written down with its reason. The beats stand in one table between the two lines `BEATS`; hands: `walk useSpot ring light lean bran plate groupBeat go`. `--lab 1` tries the hands in lab2. It knows rows 1 to 25 of the sheet's 8.1.
