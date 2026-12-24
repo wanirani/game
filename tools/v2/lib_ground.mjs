@@ -1,10 +1,12 @@
 // Does anybody sit on nothing? (the owner, 12-24: "why does he float there without a chair?")   docs/v2/ENGINE_API.md 8
 // ground(page) puts window.__ground() into the page: for every body that is drawn (people, both hunters, the figures of a film) it is worked out from its own bones, its own skin and the
 // world's own triangles what carries it:   seat = its behind lies on something · knees = it kneels · feet = it stands or squats over its own feet · none = it hangs in the air.
+//          line = he leans back against a line he holds, his feet on the ground
 //   low  = px between the lowest point of the body and what is under it (over 5: it floats, under -7: it stands in the ground)
 export async function ground(page) {
   await page.evaluate(async () => {
     const { skinned } = await import('/src/v2/char3d/held.js');
+    const HAULS = ['hauled_line'];   // who leans back against a taut line is carried by the line and by his feet (the smith's chain: Kael holds three men's pull; 2026-12-24)
     window.__ground = () => {
       const sc = window.__v2.scene, out = [], L = sc.glr?.meshList ?? [], TR = [];
       const near = (x, z, r) => { const T = []; for (const m of L) { if (!m.data || !m.count) continue; const d = m.data, f = new Float32Array(d.buffer ?? d, d.byteOffset ?? 0, m.count * 7), u = new Uint8Array(f.buffer, f.byteOffset, m.count * 28); for (let v = 0; v < m.count; v += 3) { const a = v * 7, b = a + 7, c = b + 7; if (Math.min(f[a], f[b], f[c]) > x + r || Math.max(f[a], f[b], f[c]) < x - r || Math.min(f[a + 2], f[b + 2], f[c + 2]) > z + r || Math.max(f[a + 2], f[b + 2], f[c + 2]) < z - r || u[a * 4 + 24] < 100) continue; T.push(f[a], f[a + 1], f[a + 2], f[b], f[b + 1], f[b + 2], f[c], f[c + 1], f[c + 2]); } } return T; };
@@ -22,7 +24,7 @@ export async function ground(page) {
         const kneeLow = Math.min(kL[1] - g, kR[1] - g) / s, stand = (hy - g) / s / (a3.rig.restHipY || 0.9);
         // over its own feet? the middle of the hips and the breast against the stretch between the two feet
         const ch = J('spine2') ?? J('spine') ?? [hx, hy, hz], cx = hx * 0.55 + ch[0] * 0.45, cz = hz * 0.55 + ch[2] * 0.45, ex = fR[0] - fL[0], ez = fR[2] - fL[2], e2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((cx - fL[0]) * ex + (cz - fL[2]) * ez) / e2)), off = Math.hypot(cx - fL[0] - ex * t, cz - fL[2] - ez * t) / s;
-        const how = seat < 7 ? 'seat' : kneeLow < 0.2 ? 'knees' : off < 0.26 ? 'feet' : 'NONE';
+        const how = seat < 7 ? 'seat' : kneeLow < 0.2 ? 'knees' : off < 0.26 ? 'feet' : HAULS.includes(a3.anim?.cur?.name) && low < 5 ? 'line' : 'NONE';
         out.push({ id, clip: a3.anim?.cur?.name ?? '', how, low: +low.toFixed(1), seat: +seat.toFixed(1), knee: +kneeLow.toFixed(2), off: +off.toFixed(2), stand: +stand.toFixed(2), x: Math.round(hx), z: Math.round(hz), ...extra });
       };
       return { sc, one, out };

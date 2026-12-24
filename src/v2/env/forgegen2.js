@@ -211,11 +211,12 @@ export function cutbell(G, mat, P, cu, ch, v, w, h, T, moss = 0, uv = null) {
   knob(top - h - 4.6, top - h - 0.2, w * 0.1, 2.4); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, b = (i + 1) / 10 * 6.2832, q = (t, r, z) => P(cu + Math.cos(t) * r, top + 2.5 + Math.sin(t) * r, v + z), k = (t) => { const f = 0.66 + 0.5 * Math.max(0, Math.sin(t + 0.6)); return [f, f, f]; }; G.quad4(mat, q(a, 1.7, 0.4), q(b, 1.7, 0.4), q(b, 3.9, 1.5), q(a, 3.9, 1.5), N, { ...S, va: UP3, mul: [[0.36, 0.36, 0.36], [0.36, 0.36, 0.36], k(b), k(a)], ...tex([[cu, top], [cu + 1, top], [cu + 1, top + 1], [cu, top + 1]]) }); }
 }
 define({
-  /** THE SQUARED STONE UNDER THE FALLING GATE: as high as the gate must hang for a man (h 110), with a step in front that a tired man sits on (44). { w 74, h 110, d 40 } z = the middle of the high part. Tonight a hundred years have worn it [about 1,000 triangles] */
+  /** THE SQUARED STONE UNDER THE FALLING GATE: as high as the gate must hang for a man (h 110), with a step in front that a tired man sits on. { w 74, h 110, d 40, step 24 } z = the middle of the high part. Tonight a hundred years have worn it [about 1,000 triangles]
+   *  step = as high as Bran's own seat (sit_idle: his behind is 22.6 over the ground): at 44 his lap was inside the stone (stage_check, 2026-12-24) */
   gatestone(G, x, y, z, o = {}) {
-    const old = night(o), w = (o.w ?? 74) / 2, h = o.h ?? 110, d = (o.d ?? 40) / 2, P = at(x, y, z, o.a ?? 0), mat = 'trimstone', T = old ? [0.78, 0.76, 0.84] : [1.42, 1.36, 1.26], K = old ? { r: 6.5, chip: 0.9, moss: 0.8 } : { r: 2.6, chip: 0.1, moss: 0 }, px = [150, 247, 1.62], ps = [268, 247, 1.62];
-    hewn(G, mat, P, -w, w, 40, h, -d, d, { ...K, tint: T, foot: 38, seed: 3, pic: px }); hewn(G, mat, P, -w - 5, w + 5, 0, 44, d - 8, d + 30, { ...K, tint: T, foot: 0, seed: 7, cell: 14, pic: ps }); for (const s of [-1, 1]) box8(G, mat, P, s < 0 ? -w + 1 : w - 3, s < 0 ? -w + 3 : w - 1, 0, 42, -d + 2, d, { tint: T, vary: 0, keep: true, faces: s < 0 ? 'L' : 'R', k: 0.6 });
-    cutbell(G, mat, P, 0, h * 0.77, d - 0.2, 32, 34, T, old ? 0.7 : 0, (u, hh) => [(px[0] + (u + w) * px[2]) / 512, (px[1] - (hh - 40) * px[2]) / 512]); shadow(G, x, y, z - 14, w * 1.5, d * 3, 0.55);
+    const old = night(o), w = (o.w ?? 74) / 2, h = o.h ?? 110, d = (o.d ?? 40) / 2, st = o.step ?? 24, y0 = st - 4, P = at(x, y, z, o.a ?? 0), mat = 'trimstone', T = old ? [0.78, 0.76, 0.84] : [1.42, 1.36, 1.26], K = old ? { r: 6.5, chip: 0.9, moss: 0.8 } : { r: 2.6, chip: 0.1, moss: 0 }, px = [150, 247, 113 / (h - y0)], ps = [268, 247, 1.62];
+    hewn(G, mat, P, -w, w, y0, h, -d, d, { ...K, tint: T, foot: y0 - 2, seed: 3, pic: px }); hewn(G, mat, P, -w - 5, w + 5, 0, st, d - 8, d + 30, { ...K, tint: T, foot: 0, seed: 7, cell: 14, pic: ps }); for (const s of [-1, 1]) box8(G, mat, P, s < 0 ? -w + 1 : w - 3, s < 0 ? -w + 3 : w - 1, 0, st - 2, -d + 2, d, { tint: T, vary: 0, keep: true, faces: s < 0 ? 'L' : 'R', k: 0.6 });
+    cutbell(G, mat, P, 0, h * 0.77, d - 0.2, 32, 34, T, old ? 0.7 : 0, (u, hh) => [(px[0] + (u + w) * px[2]) / 512, (px[1] - (hh - y0) * px[2]) / 512]); shadow(G, x, y, z - 14, w * 1.5, d * 3, 0.55);
   },
 });
 define({
