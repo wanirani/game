@@ -11,7 +11,7 @@ export const FILMS4 = {
   // over the edge and down: red dark, one giant at an anvil
   captain_anvil: () => [
     [3.2, [1470, 640, 1180], [1476, 600, 1290], [1500, 60, 2060], [1500, 60, 2100]],
-    [3.8, [1410, 250, 1640], [1420, 226, 1720], [1500, 96, 2150], [1500, 104, 2150]],
+    [3.8, [1276, 214, 1812], [1296, 196, 1858], [1476, 84, 2130], [1482, 92, 2140]],
   ],
   // a man under a falling iron gate; back until he is small
   gate_held_up: (d) => { d.mark(1262, 330, 1375, 480); return [

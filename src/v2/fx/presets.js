@@ -39,6 +39,9 @@ const S = {
   speedLine: E({ sprite: SPR.STREAK, stretch: 5, n: 6, spread: 0.1, speed: [520, 860], drag: 5, life: [0.14, 0.24], size: [8, 12], c0: [1.4, 1.9, 2.6, 0.75], c1: [0.5, 0.9, 1.8, 0], jit: 30 }),
   landDust: E({ sprite: SPR.DUST, add: 0, n: 10, shape: 2, rad: 14, speed: [90, 210], vy: [15, 60], drag: 4, life: [0.35, 0.62], size: [32, 52], grow: 2.1, c0: [0.66, 0.64, 0.71, 0.42], c1: [0.5, 0.5, 0.57, 0], fadeIn: 0.08 }),
   pebble: E({ sprite: SPR.SHARD, add: 0, n: 4, shape: 2, rad: 10, speed: [60, 170], vy: [150, 280], grav: 1400, life: [0.4, 0.62], size: [4, 7], spin: [-12, 12], c0: [0.52, 0.52, 0.58, 1], c1: [0.4, 0.4, 0.45, 1], floor: 2 }),
+  ironGrey: E({ sprite: SPR.STREAK, add: 0.3, stretch: 2, n: 6, spread: 0.7, speed: [160, 420], vy: [40, 170], grav: 1100, drag: 1.2, life: [0.2, 0.38], size: [7, 11], grow: 0.6, c0: [1.0, 1.02, 1.1, 1], c1: [0.36, 0.37, 0.42, 0], floor: 2, pri: 1, min: 6 }),   // PIECE 4
+  ironSoot: E({ sprite: SPR.DUST, add: 0, n: 4, spread: 0.9, speed: [24, 80], drag: 3, life: [0.34, 0.55], size: [16, 28], grow: 1.8, c0: [0.24, 0.23, 0.24, 0.6], c1: [0.13, 0.12, 0.13, 0], fadeIn: 0.05, min: 2 }),
+  ironKnock: E({ sprite: SPR.RING, n: 1, shape: 1, speed: 0, life: 0.14, size: 30, grow: 1.7, c0: [0.5, 0.52, 0.6, 0.55], c1: [0.3, 0.3, 0.36, 0], min: 1 }),
   stepDust: E({ sprite: SPR.DUST, add: 0, n: 3, shape: 2, rad: 4, speed: [20, 55], vy: [10, 34], drag: 3, life: [0.28, 0.45], size: [18, 28], grow: 1.9, c0: [0.7, 0.68, 0.75, 0.5], c1: [0.5, 0.5, 0.57, 0], fadeIn: 0.15, min: 1 }),
   jumpPuff: E({ sprite: SPR.DUST, add: 0, n: 6, shape: 2, rad: 8, speed: [50, 130], vy: [5, 30], drag: 4, life: [0.3, 0.48], size: [24, 36], grow: 1.9, c0: [0.7, 0.68, 0.75, 0.5], c1: [0.5, 0.5, 0.57, 0], fadeIn: 0.1 }),
   // 적
@@ -197,12 +200,14 @@ function lead(fx, rank) { const t = fx.fr[0], d = t - LD[0]; if (d >= 0 && d < 0
 export function shotRing(fx, x, y, z, r, life, col, gy) { if (!lead(fx, 0.5)) return false; LH[0] = fx.quads.soft(bRing(fx, x, y, z, r, life, col), gy); return true; }
 function hitRing(fx, r, life, col) { LH[0] = fx.quads.soft(bRing(fx, BH[0], BH[1], BH[2], r, life, col), fx.groundY); }
 function hitSlashLight(fx, x, y, z, dx, dz, pow) {
+  if (dull(fx, 'hit.slash.light', x, y, z, dx, dz)) return;
   const P = fx.particles, gy = fx.groundY, ang = (dx >= 0 ? 0.55 : PI - 0.55) + (rnd() - 0.5) * 0.7;
   back(fx, x, y, z); cut(fx, S.cutLf, x, y, z, ang); cut(fx, S.cutL, BH[0], BH[1], BH[2], ang); P.emit(S.flashL, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); sparkDir(fx, S.spark, x, y, z, dx, dz, 0.3, pow);
   if (lead(fx, 1)) LH[1] = fx.light(x, y, z, 160, C.warm, 0.7, 0.12, 0, 0);
   feel(fx, 0.05, 3, 0.10, dx, dz); fx.sfx('hit.slash.light', x, y, z, 1);
 }
 function hitSlashHeavy(fx, x, y, z, dx, dz, pow) {
+  if (dull(fx, 'hit.slash.heavy', x, y, z, dx, dz)) return;
   const P = fx.particles, gy = fx.groundY, ang = (dx >= 0 ? 0.6 : PI - 0.6) + (rnd() - 0.5) * 0.4, first = lead(fx, 2);
   back(fx, x, y, z); cut(fx, S.cutHf, x, y, z, ang); cut(fx, S.cutH, BH[0], BH[1], BH[2], ang); if (first) cut(fx, S.cutL, BH[0], BH[1], BH[2], ang + 1.25); P.emit(first ? S.flashH : S.flashL, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy);
   sparkDir(fx, S.spark, x, y, z, dx, dz, 0.35, 0.6 * pow); sparkDir(fx, S.spark, BH[0], BH[1], BH[2], dx, dz, 0.35, first ? pow : 0.5 * pow); sparkDir(fx, S.chip, BH[0], BH[1], BH[2], dx, dz, 0.2, 0.5 * pow);   // (most of the sparks fly behind the body, a few in front of it at the contact point)
@@ -210,6 +215,7 @@ function hitSlashHeavy(fx, x, y, z, dx, dz, pow) {
   feel(fx, 0.10, 8, 0.24, dx, dz); fx.sfx('hit.slash.heavy', x, y, z, 1);
 }
 function hitBlunt(fx, x, y, z, dx, dz, pow) {
+  if (dull(fx, 'hit.blunt', x, y, z, dx, dz)) return;
   const P = fx.particles, gy = fx.groundY, first = lead(fx, 3);
   back(fx, x, y, z); if (first) P.emit(S.star, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); P.emit(first ? S.flashH : S.flashL, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy);
   sparkDir(fx, S.chip, x, y, z, dx, dz, 0.5, 1.2 * pow); P.emit(S.puff, x, gy + 6, z, 0, 1, 0, pow, gy);
@@ -217,6 +223,7 @@ function hitBlunt(fx, x, y, z, dx, dz, pow) {
   feel(fx, 0.10, 8, 0.28, dx, dz); fx.sfx('hit.blunt', x, y, z, 1);
 }
 function hitPierce(fx, x, y, z, dx, dz, pow) {
+  if (dull(fx, 'hit.pierce', x, y, z, dx, dz)) return;
   const P = fx.particles;
   P.emit(S.pierce, x - dx * 40, y, z - dz * 40, dx, 0, dz, 1, 0); P.emit(S.flashL, x, y, z, 0, 1, 0, 1, fx.groundY);
   sparkDir(fx, S.pierceSpark, x, y, z, dx, dz, 0.05, pow); sparkDir(fx, S.spark, x, y, z, -dx, -dz, 0.4, 0.35 * pow);
@@ -224,6 +231,7 @@ function hitPierce(fx, x, y, z, dx, dz, pow) {
   feel(fx, 0.06, 5, 0.12, dx, dz); fx.sfx('hit.pierce', x, y, z, 1);
 }
 function hitCrit(fx, x, y, z, dx, dz, pow) {
+  if (dull(fx, 'hit.crit', x, y, z, dx, dz)) return;
   const P = fx.particles, gy = fx.groundY, a = dx >= 0 ? 0.6 : PI - 0.6, first = lead(fx, 4);
   back(fx, x, y, z); cut(fx, S.cutHf, x, y, z, a); cut(fx, S.cutH, BH[0], BH[1], BH[2], a); if (first) P.emit(S.starBig, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); P.emit(first ? S.flashH : S.flashL, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy);
   P.emit(S.gold, x, y, z, 0, 1, 0, first ? pow : 0.5 * pow, gy);
@@ -240,6 +248,7 @@ function hitGuard(fx, x, y, z, dx, dz, pow) {
   if (parry) { if (fx.feelOn) { fx.feel.slowMo(0.4, 0.14); fx.feel.zoomPunch(0.03); } fx.sfx('hit.parry', x, y, z, 1); } else fx.sfx('hit.guard', x, y, z, 1);
 }
 function hitFinisher(fx, x, y, z, dx, dz, pow) {
+  if (dull(fx, 'hit.finisher', x, y, z, dx, dz)) return;
   const P = fx.particles, gy = fx.groundY, ang = dx >= 0 ? 0.5 : PI - 0.5; lead(fx, 6);
   back(fx, x, y, z); cut(fx, S.cutFf, x, y, z, ang); cut(fx, S.cutF, BH[0], BH[1], BH[2], ang); cut(fx, S.cutH, BH[0], BH[1], BH[2], ang + 1.3);
   P.emit(S.starBig, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); P.emit(S.flashF, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy);
@@ -253,6 +262,15 @@ function hitFinisher(fx, x, y, z, dx, dz, pow) {
 // 무기 휘두르기 (초승달 메시). pow 의 부호 = 베는 쪽, 크기 = 배율
 function swingLight(fx, x, y, z, dx, dz, pow) { slash(fx, x + dx * 18, y + 58, z + dz * 18, dx, dz, (pow < 0 ? -0.5 : 0.5), 92 * Math.abs(pow), 0.17, C.steel, C.steelDk, 0.82); fx.sfx('swing.light', x, y, z, 1); }
 function swingHeavy(fx, x, y, z, dx, dz, pow) { slash(fx, x + dx * 22, y + 62, z + dz * 22, dx, dz, (pow < 0 ? -1.2 : 1.2), 128 * Math.abs(pow), 0.24, C.heavy, C.heavyDk, 0.78); fx.sfx('swing.heavy', x, y, z, 1); }
+
+// PIECE 4: BLACK IRON answers a blow without giving anything: grey sparks thrown back at the striker, a puff of soot, no star, no light. fx.iron = 1 (game/forgefx.js, set by the rules' ironHit right before the common picture of the
+// blow is asked for): that one picture is this. The sound is still asked for under the blow's own name (feel/fxbridge.js gives it the voice of iron)
+function dull(fx, sound, x, y, z, dx, dz) {
+  if (fx.iron !== 1) return false; fx.iron = 0; const P = fx.particles, gy = fx.groundY; back(fx, x, y, z);
+  P.emit(S.ironGrey, x, y, z, -dx, 0.5, -dz, 1, gy); P.emit(S.ironSoot, x, y, z, -dx, 0.4, -dz, 1, gy); P.emit(S.ironKnock, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy);
+  feel(fx, 0.05, 3, 0.1, dx, dz); if (sound !== null) fx.sfx(sound, x, y, z, 1); return true;
+}
+function ironDullP(fx, x, y, z, dx, dz) { fx.iron = 1; dull(fx, null, x, y, z, dx, dz); }
 
 // ═════════════ 이동 ═════════════
 function moveDash(fx, x, y, z, dx, dz) { sparkDir(fx, S.dashDust, x, y + 8, z, -dx, -dz, 0.25, 1); fx.particles.emit(S.speedLine, x, y + 52, z, -dx, 0, -dz, 1, y); gRing(fx, x, y, z, 54, 0.22, C.ringDust); fx.sfx('move.dash', x, y, z, 1); }
@@ -920,6 +938,7 @@ function bellWiden(fx, x, y, z, dx, dz, pow) { fx.rings.play(MG.widen, x, y, z, 
 for (const [name, ko, fn, args, sfx, fl] of [
   ['bell.echo', '메아리 · 은빛 고리', bellEcho, 'self', ['magic.echo'], '— (the rules add a 3 px shake)'],
   ['bell.echo.none', '메아리 · 아무것도 없다', (fx, x, y, z, dx, dz, pow) => bellEcho(fx, x, y, z, dx, dz, -Math.abs(pow)), 'self', ['magic.echo.none'], '—'],
+  ['iron.dull', '검은 쇠 · 먹히지 않은 타격', ironDullP, 'aim', [], 'trauma 0.10'],
   ['bran.bell', '브란 · 방패를 치는 망치', branBell, 'self', [], '— (the rules shake and sound)'],
   ['bell.found', '메아리 · 드러난 유령', bellFound, 'self', ['magic.echo.ping1'], '—'],
   ['bell.found.2', '메아리 · 드러난 둘째', (fx, x, y, z, dx, dz) => bellFound(fx, x, y, z, dx, dz, 2), 'self', ['magic.echo.ping2'], '—'],

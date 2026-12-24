@@ -9,11 +9,11 @@
 import { E, Q as K } from '../fx/engine.js';
 import { SPR } from '../fx/sprites.js';
 import { feel } from '../feel/index.js';
+import { HURT_RIM_T } from '../fx/feel.js';
+import { PRESET_IDS } from '../fx/presets.js';
 
 const rnd = Math.random, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 // ───────── particles ─────────
-const GREY = E({ sprite: SPR.STREAK, add: 0.25, stretch: 2, n: 6, spread: 0.75, speed: [150, 360], vy: [40, 150], grav: 1100, drag: 1.2, life: [0.16, 0.32], size: [6, 9], grow: 0.6, c0: [0.86, 0.88, 0.95, 1], c1: [0.36, 0.37, 0.42, 0], floor: 2, pri: 1, min: 6 });
-const SOOT = E({ sprite: SPR.DUST, add: 0, n: 3, spread: 0.9, speed: [24, 70], drag: 3, life: [0.3, 0.5], size: [14, 24], grow: 1.8, c0: [0.2, 0.19, 0.2, 0.55], c1: [0.13, 0.12, 0.13, 0], fadeIn: 0.05, min: 2 });
 const DROPS = E({ sprite: SPR.EMBER, n: 12, spread: 0.95, speed: [110, 330], vy: [120, 300], grav: 980, drag: 0.5, life: [3.4, 4.2], size: [5, 9], c0: [3.6, 1.9, 0.5, 1], c1: [0.7, 0.06, 0.01, 0.15], floor: 2, pri: 1, min: 8 });   // molten iron: it flies, falls, lies and cools
 const SPLASH = E({ sprite: SPR.STREAK, stretch: 2.6, n: 9, spread: 0.7, speed: [260, 620], grav: 900, drag: 1.8, life: [0.14, 0.34], size: [9, 15], grow: 0.5, c0: [3.8, 2.6, 1.0, 1], c1: [2.4, 0.5, 0.06, 0], floor: 2, pri: 1, min: 5 });
 const RISE = E({ sprite: SPR.EMBER, n: 1, shape: 3, rad: 16, h: [6, 96], speed: [24, 70], drag: 0.8, grav: -40, life: [0.5, 1.0], size: [2.6, 4.6], c0: [3, 1.3, 0.3, 1], c1: [1.6, 0.25, 0.04, 0], min: 1 });
@@ -30,7 +30,7 @@ const DUSTFALL = E({ sprite: SPR.DUST, add: 0, n: 5, shape: 3, rad: 120, h: [0, 
 // ───────── colours ─────────
 const LANE = [2.0, 0.42, 0.2, 1], LANE_V = [1.15, 0.5, 2.3, 1], LANE_IN = [1.5, 0.2, 0.08, 1], DARK = [0.012, 0.004, 0.006, 1], IRON = [0.07, 0.062, 0.07, 1], IRON_EDGE = [0.95, 0.72, 0.52, 1], HOT = [2.0, 0.75, 0.2, 1], STREAK = [2.0, 0.6, 0.22, 1];
 const POOL = [1.1, 0.3, 0.06, 1], EMBER = [1.5, 0.36, 0.05, 1], EMBER_D = [0.9, 0.16, 0.03, 1], FLARE = [2.0, 1.45, 0.75, 1], WALLC = [1.9, 1.35, 0.55, 1], WALL_IN = [1.1, 0.72, 0.26, 1], DAWN = [1.6, 1.0, 0.4, 1];
-const L_FIRE = [1, 0.46, 0.14], L_FLARE = [1, 0.74, 0.4], L_GOLD = [1, 0.8, 0.45], STAR_G = [2.2, 1.7, 0.9, 0.9], DULL_RING = [0.42, 0.44, 0.52, 0.5];
+const L_FIRE = [1, 0.46, 0.14], L_FLARE = [1, 0.74, 0.4], L_GOLD = [1, 0.8, 0.45], STAR_G = [2.2, 1.7, 0.9, 0.9];
 const P = new Float64Array(12), C = new Float64Array(5), UV = { u0: 0, v0: 0, u1: 1, v1: 1 }, V3 = new Float64Array(3), NO = Object.freeze([]);
 const LINKS = 20, RINGSEG = 44;
 /** the wall of shields as numbers: s = seconds from the first shield to the last, w = px between two shields, h = height, up = s one shield needs to stand */
@@ -43,7 +43,7 @@ export class ForgeFx {
   constructor(sc) {
     this.sc = sc; this.on = false; this.foes = []; this.fires = []; this.S = null; this.smith = null;
     this.chain = { on: 0.5, x: 0.5, y: 0.5, z: 0.5, px: 0.5, py: 0.5, pz: 0.5, st: '', fade: 0.5, lane: 0.5, lx: 0.5, lz: 0.5, ldx: 0.5, ldz: 0.5, len: 0.5, gy: 0.5, k: 0.5 }; this.chain.on = this.chain.fade = this.chain.lane = 0;
-    this.wall = { t: -1.5, x: 0.5, y: 0.5, z: 0.5, dx: 0.5, dz: 0.5, life: 0.5, run: 0.5, n: 0, k: 0.5 }; this.wall.t = -1; this.flare = 0.5; this.flare = 0; this.cap = null; this.rimK = 0.5; this.rimK = 0; this.ringR = new Float64Array(2); this.scr = 0.5; this.scr = 0; this.gi = null; this.lim = 0; this.ax = new Float64Array(3);
+    this.wall = { t: -1.5, x: 0.5, y: 0.5, z: 0.5, dx: 0.5, dz: 0.5, life: 0.5, run: 0.5, n: 0, k: 0.5 }; this.wall.t = -1; this.flare = 0.5; this.flare = 0; this.cap = null; this.rimK = 0.5; this.rimK = 0; this.ringR = new Float64Array(2); this.scr = 0.5; this.scr = 0; this.gi = null; this.lim = 0; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.dx = 0.5; this.dz = 0.5; this.ax = new Float64Array(3);
   }
   _s(n, at, v = 1, p = 1) { try { if (feel.has(n)) feel.play(n, at, v, p); } catch { /* no audio */ } }
   _foe(id) { const L = this.foes; for (let i = 0; i < L.length; i++) if (L[i].e.id === id || L[i].e.brother === id || L[i].e.kid === id) return L[i]; const E = this.sc.sim?.enemies ?? NO; for (let i = 0; i < E.length; i++) if (E[i].id === id) { const f = new Foe(E[i]); L.push(f); return f; } return null; }
@@ -66,7 +66,7 @@ export class ForgeFx {
       case 'kneels': { const f = this._foe(a.by ?? a.id); if (f !== null) { f.kn = 1; f.rel = -1; fx.particles.emit(SETTLE, f.e.x, f.e._gy ?? f.e.y, f.e.z, 0, 1, 0, 1, f.e._gy ?? f.e.y); } return; }
       case 'risesAgain': { const f = this._foe(a.by ?? a.id); if (f !== null) { f.kn = 0; f.rel = -1; const q = f.e, g = q._gy ?? q.y; fx.particles.emit(RISE, q.x, g, q.z, 0, 1, 0, 16, g); fx.light(q.x, g + 50, q.z - 30, 260, L_FIRE, 1.1, 0.5, 0, 0); } return; }
       case 'clasp': if (a.shut !== true) this._clasp(a, fx); return;
-      case 'claspShut': { const f = this._foe(a.id); if (f !== null) { this._collar(f.e, V3); fx.particles.emit(GREY, V3[0], V3[1], V3[2] - 8, 0, 0.4, -1, 1, f.e._gy ?? f.e.y); } return; }
+      case 'claspShut': { const f = this._foe(a.id); if (f !== null) { this._collar(f.e, V3); fx.playAt(PRESET_IDS['iron.dull'], V3[0], V3[1], V3[2] - 8, 0, -1, 1, V3[0], V3[1], V3[2]); } return; }
       case 'lock': { const f = this._foe(a.id); if (f !== null) { this._collar(f.e, V3); fx.particles.emit(CHIPS, V3[0], V3[1], V3[2] - 8, 0, 1, 0, 0.7, f.e._gy ?? f.e.y); fx.quads.billboard(K.RING, V3[0], V3[1], V3[2] + 60, 34, 0.24, EMBER, 0.3, 1.1, 0.01); } return; }
       case 'ring': { const c = this.cap ?? sc.sim.cap; if (c) { fx.particles.emit(CHIPS, c.ax, c.rings[0].y, c.az, 0, 1, 0, 1.6, c.rings[0].y); fx.light(c.ax, c.rings[0].y + 90, c.az - 30, 420, L_FIRE, 1.4, 0.4, 0, 0); this._stroke(1); } return; }
       case 'shieldWall': { const f = this._foe(a.id), h = sc.sim.hero; if (f !== null) { this._wall(h.x, h.y, h.z, h.dirX, h.dirZ, sc.sim.cap?.wall ?? 2.4, 0); this.wall.k = 1; } return; }
@@ -79,7 +79,7 @@ export class ForgeFx {
   _struck(bright, a, fx) {
     const f = this._foe(a.id); if (f === null) return; const e = f.e, h = this.sc.sim.hero, F = fx.cam.fwd, g = e._gy ?? e.gy ?? e.y; let dx = h.x - e.x, dz = h.z - e.z; const d = Math.sqrt(dx * dx + dz * dz) || 1; dx /= d; dz /= d;
     const r = (e.r ?? 18) + 6, y = g + Math.min(82, (e.h ?? 108) * (a.low === true ? 0.42 : 0.6)), px = e.x + dx * r - F[0] * 16, py = y - F[1] * 16, pz = e.z + dz * r - F[2] * 16; fx.source(2);
-    if (!bright) { f.dull = 0.3; fx.particles.emit(GREY, px, py, pz, dx, 0.5, dz, 1, g); fx.particles.emit(SOOT, px, py, pz, dx, 0.3, dz, 1, g); fx.quads.billboard(K.RING, px, py, pz, 21, 0.13, DULL_RING, 0.4, 1, 0); fx.trauma(0.035, dx, 0, dz); }
+    if (!bright) { f.dull = 0.3; fx.iron = 1; this.dx = dx; this.dz = dz; this.bx = px; this.by = py; this.bz = pz; }   // the picture of the common blow asks fx.iron and draws grey sparks where the weapon met the plate (fx/presets.js ironDull); no such picture in this tick (an ally's shot): tick() draws it here
     else { f.dull = 0; const k = 0.55 + 0.5 * (a.glow ?? 1); fx.particles.emit(SPLASH, px, py, pz, dx, 0.7, dz, k, g); fx.particles.emit(DROPS, px, py, pz, dx * 0.6, 1, dz * 0.6, k, g); fx.quads.ground(K.GLOW, e.x + dx * 26, g + 1, e.z + dz * 26 - 6, 62, 46, 0, 0.5, EMBER_D, 0.8, 1.1, 0, 0, 1, 0, 0, 0.02); if (e.kind === 'gareth' && e.glowT > 0.4) this.flare = 1; }
     fx.source(0);
   }
@@ -118,16 +118,18 @@ export class ForgeFx {
   // ───────── tick ─────────
   tick(dt) {
     const S = this.sc.sim, fx = this.sc.fx; if (this.S !== S || dt <= 0 || !fx || !S) return; if (this.wall.t >= 0) this._wallTick(dt, S); if (!this.on) { if (S.enemies.length > this.lim) { for (let i = this.lim; i < S.enemies.length; i++) this._see(S.enemies[i]); this.lim = S.enemies.length; if (this.foes.length > 0) this.on = true; } return; }
+    if (fx.iron === 1) { fx.iron = 0; fx.playAt(PRESET_IDS['iron.dull'], this.bx, this.by, this.bz, -this.dx, -this.dz, 1, this.bx, this.by, this.bz); }
     const F = fx.particles, L = this.foes; for (let i = 0; i < L.length; i++) this._foeTick(L[i], dt, S, F, fx);
     this._chainTick(dt, S); if (this.fires.length > 0) for (let i = 0; i < this.fires.length; i++) this._fireTick(this.fires[i], dt, S, F, fx);
     if (this.cap !== null) this._capTick(dt, S, F, fx); if (this.flare > 0) this.flare = Math.max(0, this.flare - dt * 2.2);
   }
   _foeTick(f, dt, S, F, fx) {
     const e = f.e, a = e._a3; if (!a || e.hid) return; const g = e._gy ?? e.y;
-    if (f.dull > 0) { f.dull -= dt; e._blk = true; }   // (black iron does not go white under a blow)
-    if (e.kind === 'chain_smith') { const T = a.opt.tint; if (T[0] !== f.t) { T[0] *= 0.62; T[1] *= 0.6; T[2] *= 0.62; f.t = T[0]; } const l = a.opt.lamp; if (l !== undefined && l[4] !== f.put) { l[4] *= 0.6; l[5] *= 0.6; l[6] *= 0.62; f.put = l[4]; } return; }   // VERIFY1 L7: soot-dark, a bright slit
+    if (f.dull > 0) { f.dull -= dt; e._blk = true; if (a.hitAge < HURT_RIM_T) a.hitAge = HURT_RIM_T; }   // black iron neither goes white under a blow nor wears the golden edge of a good one
+    if (e.kind === 'chain_smith') return;
     if (f.rel >= 0 && f.rel < 1.4) { const t = f.rel; f.rel += dt; const u = clamp(t / 0.9, 0, 1); a.opt.heat = a.opt.heat >= 0 ? 0.55 * (1 - u) : a.opt.heat; f.a += dt; if (u < 1 && f.a > 0.03) { f.a = 0; F.emit(RISE, e.x, g - 40 + 92 * u, e.z - 6, 0, 1, 0, 1, g); } if (t < 0.62 && f.rel >= 0.62) F.emit(SETTLE, e.x, g, e.z, 0, 1, 0, 1, g); if (t < 0.8 && f.rel >= 0.8) F.emit(BREATH, e.x + e.dirX * 12, g + 92, e.z + e.dirZ * 12 - 6, e.dirX, 0.35, e.dirZ, 1, g); return; }
-    const hot = e.glow > 0 ? e.glow : 0; if (hot > 0.35 && !e.dead) { f.a += dt * hot; if (f.a > 0.07) { f.a = 0; F.emit(RISE, e.x, g, e.z, 0, 1, 0, 1, g); } } else if (f.kn > 0) { f.a += dt; if (f.a > 0.3) { f.a = 0; F.emit(RISE, e.x, g, e.z, 0, 1, 0, 1, g); } }
+    const hot = e.glow > 0 ? e.glow : 0; if (hot > 0.05) { const T = a.opt.tint; if (T[0] !== f.t) { T[0] *= 1 - 0.04 * hot; T[1] *= 1 - 0.52 * hot; T[2] *= 1 - 0.76 * hot; f.t = T[0]; } }   // hot iron is orange, not pale bronze: _bodyTint writes the tint anew each posed tick
+    if (hot > 0.35 && !e.dead) { f.a += dt * hot; if (f.a > 0.07) { f.a = 0; F.emit(RISE, e.x, g, e.z, 0, 1, 0, 1, g); } } else if (f.kn > 0) { f.a += dt; if (f.a > 0.3) { f.a = 0; F.emit(RISE, e.x, g, e.z, 0, 1, 0, 1, g); } }
   }
   _chainTick(dt, S) {
     const c = this.chain, q = S.chain; if (q === undefined || (c.on === 0 && c.lane === 0 && q.id < 0)) return; const tell = q.id >= 0 && q.state === 'tell';

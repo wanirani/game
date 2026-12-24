@@ -951,7 +951,16 @@
    "ref": "f1350f24",
    "job_id": "3b47e175-fd8c-45bf-8e30-af40353cb9b5",
    "credits": 0.5
+  },
+  {
+   "char": "f_armour",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "face 10000, standard",
+   "ref": "3b47e175",
+   "job_id": "71913ff5-d029-40c5-9f6c-413bc2dfcf9b",
+   "credits": 9
   }
  ],
- "credits": 284.75
+ "credits": 293.75
 }

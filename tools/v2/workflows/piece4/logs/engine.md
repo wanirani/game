@@ -6,3 +6,6 @@
 - 15:12 written: chapter5_play.mjs beats for rows 26 to 51 (not run)
 - 15:12 chapter5_beats run 1 (load 8-10): 98 acts, rows run 78 of 95, asked for 78, missing 1 (ev6_road_dead: gotoArea west_now refused at the end of ev6_anchor_home), failed 0, by hand 10 (5 x the captain, 4 after the refused journey, do:smithy = the tool's name, mended), page errors 1 (stagecam _sees at do:oath_answer). Rows 1-62 all real but smithy. Table: /tmp/claude-0/v4/engine/beats/beats.md
 - 15:15 looked at films captain_anvil + gate_held_up (st/hub.jpg, st/gate.jpg): Bran stands idle under the gate (hold_gate not worn), captain half hidden by the anvil, talk after ev6_hub shows Kael's back. Mending.
+- 15:18 written: tools/v2/chapter5_states.mjs (not run); people.js wears hold_gate
+- 15:20 hold_gate is worn now and looks right (st/gp.jpg): bent under it, both fists up, shield leaning. **REQUEST to FORGE-A (forge.js):** his fists end 10 px under the crossbeam and 17 px before it: `gate: { ... held: 71` -> `held: 61`, and the row of bran `x: 1375, z: 480` -> `x: 1375, z: 522` (then the fists lie in the plane of the gate at its beam).
+- 15:20 in: seam for HOLD in storyhost.js (this.grip; api.hold / api.heldBy; tick, release, reset) and s.hold in index.js _state; thaw picture p4('thaw') from movers.js.

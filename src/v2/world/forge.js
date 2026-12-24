@@ -192,7 +192,7 @@ export function forge(era = 'now', flags = {}) {
     stage: {
       id: 'forge_' + era, name: '지하 대장간', wear: era, sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -7 * D, top: [0.02, 0.018, 0.024] },
       fog: now ? { color: [0.075, 0.045, 0.042], near: 1000, far: 3200, max: 0.9 } : { color: [0.12, 0.085, 0.055], near: 1000, far: 3200, max: 0.9 },
-      light: now ? { ambient: [0.34, 0.29, 0.3], moon: [0.06, 0.06, 0.08], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.5, 0.34, 0.28, 2], rimK: 2.6 } : { ambient: [0.42, 0.355, 0.285], moon: [0.14, 0.12, 0.1], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.56, 0.44, 0.32, 2], rimK: 2.4 },
+      light: now ? { calm: 0.44, ambient: [0.34, 0.29, 0.3], moon: [0.06, 0.06, 0.08], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.5, 0.34, 0.28, 2], rimK: 2.6 } : { ambient: [0.42, 0.355, 0.285], moon: [0.14, 0.12, 0.1], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.56, 0.44, 0.32, 2], rimK: 2.4 },
       ground: 'forge_' + era, trod: TROD(now, UP, DN).map((t) => ({ ...t, y: t.y + LIFT })), sections, hide, parts: P, decals: decals.map((d) => ({ ...d, y: d.y + LIFT })),
       leans: now ? [] : [{ id: 'seat', x: ST.x, z: ST.z, w: ST.w, d: ST.d, y: 0, h: ST.h, axis: 'x+', run: ST.run, secs: 0.6, when: 'done:ev6_side_clear', flag: 'p4_seat_stone', part: 'seat', top: ST.h }],
       suns: now ? [{ id: 'scale_w', x: 1780, z: 330, r: 70, does: 'plate' }, { id: 'cool_door', x: 2540, z: 1770, r: 70, does: 'door' }, { id: 'arena_n', x: 1500, z: 2380, r: 70, does: 'charge' }, { id: 'arena_s', x: 1500, z: 1760, r: 70, does: 'charge' }, ...[1000, 1330, 1720, 2150].map((z, i) => ({ id: 'cut_' + (i + 1), x: 2900, z, r: 70, does: 'flame', flame: 'f' + (i + 1), off: 'can:playAs.bran' }))] : [],
@@ -210,7 +210,7 @@ export function forge(era = 'now', flags = {}) {
       { id: 'rook', model: 'rook', x: 2330, y: DN, z: 2000, face: S, talk: 'rook.forge', pose: 'idle', when: 'p4_corridor_out' },
     ] : [
       { id: 'osvin', model: modelOf('osvin'), x: 1450, z: 300, face: W_, talk: 'osvin.gate', pose: 'idle', when: '!p4_seat_stone' }, { id: 'osvin_forge', model: modelOf('osvin'), x: 1660, z: 2010, face: W_, talk: 'osvin.forge', pose: 'idle', when: 'p4_seat_stone' },
-      { id: 'hadwin1', model: modelOf('hadwin1'), x: 1500, z: 2160, face: S, talk: 'hadwin1.forge', pose: 'idle', when: '!p4_chain_cut' },
+      { id: 'hadwin1', model: modelOf('hadwin1'), x: 1388, z: 2092, face: S, talk: 'hadwin1.forge', pose: 'idle', when: '!p4_chain_cut' },
     ],
     enemies,
     triggers: now ? [

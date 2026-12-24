@@ -69,6 +69,7 @@ export class StoryHost {
     this.warnings = []; this.seen = [];   // seen: what the player was shown, in order (tools read it: banners, lines, notices, objectives, prompts)
     this.cans = { playAs: playSera('chapel', PLAY_SERA), 'playAs.bride': playSera('bride', PLAY_BRIDE), armour: false, 'playAs.bran': false };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
     this.nightB = null; this.nightT = 0;         // PIECE 4: the story's own banner of a changed night (chapter 5): the landing of the crossing shows it again instead of its plain one
+    this.grip = null;                            // PIECE 4, round 3 (HOLD): the scene in which the button is a hold: { hold(o, done), heldBy(o), tick(dt), release(), st: null | { k, word } } - ENGINE_API 16. null = both steps go on at once
     this.tellT = 0; this.placeT = 0;             // STAGE: seconds until the next notice may come (_turn) · seconds the name of a place keeps the prompt away
     this._early = false; this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
     this.st = mod.createStory(mod.STORY, { can: (w) => this.cans[w] === true, warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
@@ -112,7 +113,7 @@ export class StoryHost {
     this._onHide = () => { if (globalThis.document?.visibilityState === 'hidden') this.saveNow('hidden'); };
     try { globalThis.document?.addEventListener('visibilitychange', this._onHide); } catch { /* no DOM */ }
   }
-  release() { try { globalThis.document?.removeEventListener('visibilitychange', this._onHide); } catch { /* no DOM */ } this.waits.length = 0; this.moves.length = 0; this.walk = null; if (this.musicId) { try { audio.stopMusic?.(0.6); } catch { /* no audio */ } this.musicId = null; } }
+  release() { try { globalThis.document?.removeEventListener('visibilitychange', this._onHide); } catch { /* no DOM */ } this.grip?.release(); this.waits.length = 0; this.moves.length = 0; this.walk = null; if (this.musicId) { try { audio.stopMusic?.(0.6); } catch { /* no audio */ } this.musicId = null; } }
   /** SCREENS: a card through the cut-glass HUD (hud.card); with the old pad's HUD the same words as a notice. Either way `seen` gets the line (tools read it). */
   _card(kind, o) { this._turn(() => this._card1(kind, o), 1.5); }
   _card1(kind, o) {
@@ -223,7 +224,7 @@ export class StoryHost {
     return { end: null, r1: false };
   }
   /** new game: forget everything (the scene clears its own memory and the stored save) */
-  reset() { this.pt = 0; this.sc.duo.go = null; this.dir.drop(); this.dir.forget(); try { this.st.reset(); } catch (e) { console.error('[v2g] story reset failed', e); } this.model.reset(); this.objective = ''; this.pillOn = false; this.les.on = false; this.waits.length = 0; this.moves.length = 0; this.walk = null; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false; this.inputLock = false; this.restSpot = null; this.dirty = false; this.ended = null; this.held = null; this.moon = null; this.candleBonus = 0; this.lastSave = null; }
+  reset() { this.pt = 0; this.grip?.release(); this.sc.duo.go = null; this.dir.drop(); this.dir.forget(); try { this.st.reset(); } catch (e) { console.error('[v2g] story reset failed', e); } this.model.reset(); this.objective = ''; this.pillOn = false; this.les.on = false; this.waits.length = 0; this.moves.length = 0; this.walk = null; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false; this.inputLock = false; this.restSpot = null; this.dirty = false; this.ended = null; this.held = null; this.moon = null; this.candleBonus = 0; this.lastSave = null; }
   // ───────── save ─────────
   /** the save object for the state as it is (storyObj = st.save(): the copy from before a running sequence) */
   compose(storyObj) {
@@ -301,7 +302,7 @@ export class StoryHost {
     if (this.nightT > 0) this.nightT -= dt; if (this.tellT > 0) this.tellT -= dt; if (this.placeT > 0) this.placeT -= dt;
     const W = this.waits;
     for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; if (w.tap !== undefined && (w.tap += dt) > 0.8 && (input.pointer.tapped || input.pressed('attack') || input.pressed('confirm'))) w.t = 0; if ((w.t -= dt) > 0) continue; W.splice(i, 1); try { w.fn(); } catch (e) { console.error('[v2g] story wait', e); } }
-    if (this.shot && this.shotT > 0 && (this.shotT -= dt) <= 0) this._shotEnd();
+    this.grip?.tick(dt); if (this.shot && this.shotT > 0 && (this.shotT -= dt) <= 0) this._shotEnd();
     if (this.pillOn && (this.pillT -= dt) <= 0) this.pillOn = false;
     if (this.les.on) this._lessonTick(); if (!this.model.burst) this._burstTick();
     if (this.dirty && !this.ended && !this.st.busy && !this.sc._go && !this.sc.xing && !this.sc.hud.modal && this.sc.ready) { this.dirty = false; this.sc.rebuildArea(); }   // a flag this area is built from changed: show it once the scene is over (STORY2: never between the story's end step and its card - the next load shows it)
@@ -522,6 +523,8 @@ export class StoryHost {
         H.note('tell', String(o?.id ?? ''), String(H.strokes()));
         if (more || !(s > 0)) { done?.(); return; } H.waits.push({ t: first ? s : Math.min(s, TELL), fn: done, tap: 0 });
       },
+      hold(o, done) { return H.grip !== null ? H.grip.hold(o, done) : false; },   // (false = the step goes on at once, run.js waitOpt)
+      heldBy(o) { return H.grip?.heldBy(o); },
       wait(seconds, done) { if (!(seconds > 0)) { done?.(); return; } H.waits.push({ t: seconds, fn: done }); },
       candle(n) {
         const sim = sc.sim; if (!sim) return; if (n > 0) H.candleBonus += n; sc.applyCandles(); if (sim.heal) sim.heal('full');

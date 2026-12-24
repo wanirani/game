@@ -86,7 +86,7 @@ export class Movers {
     if (!this.on || !a) return; const sc = this.sc, fx = sc.fx;
     if (name === 'lean') { for (const l of this.leans) if (l.q.id === a.id) this._home(l); }
     else if (name === 'heat' || name === 'heatDull') { for (const h of this.heats) if (h.q.id === a.id && fx) { const w = name === 'heat'; fx.particles.emit(w ? SPARK : GRIT, h.x, h.top + 4, h.z, 0, 1, 0.3, w ? 26 : 5, h.y); if (w) { h.k = 1.3; fx.feel.addTrauma(0.2); } } }
-    else if (name === 'thaw') { for (const f of this.fires) if (f.p.mv !== undefined && f.p.mv !== null && f.p.mv.id === a.id) snd('fire.thaw', 'world.torch.light', f, 1, 0.8); }
+    else if (name === 'thaw') { for (const f of this.fires) if (f.p.mv !== undefined && f.p.mv !== null && f.p.mv.id === a.id) { snd('fire.thaw', 'world.torch.light', f, 1, 0.8); sc.mg?.p4?.('thaw', f); } }
     else if (name === 'plates') { for (const p of this.pads) if (p.q.id === a.id) snd('plate.on', 'part.shutter.end', p, 0.8, 0.8); if (fx) fx.feel.addTrauma(0.12); }
   }
   /** his body while he leans: both hands on the stone, the weight in the legs (the library's clip); -> false when he has no such clip */

@@ -1,7 +1,7 @@
 # TITLE lane: the nine small pictures of 「장면 고르기」 in one 3 x 3 webp.   python3 tools/v2/title_scenes.py <dir of title_scenes.mjs shoot> [--chapter2]
 import json, os, sys
 from PIL import Image, ImageEnhance
-N = '2' if '--chapter2' in sys.argv else ''   # PIECE 2: the eight cards of the second page, their own atlas
+N = '4' if '--chapter5' in sys.argv else '2' if '--chapter2' in sys.argv else ''   # PIECE 4: --chapter5, nine cards, scenes4; PIECE 2: the eight cards of the second page, their own atlas
 D, W, H, F = sys.argv[1], 344, 196, f'assets/v2/portraits/title/scenes{N}.webp'
 CROP = {'opening': (0.18, 0.2, 0.8), 'tower': (0.2, 0.12, 0.6), 'past': (0.24, 0.1, 0.62), 'home': (0.2, 0.2, 0.62), 'grave': (0.22, 0.12, 0.6), 'keeper': (0.24, 0.05, 0.62), 'ossuary': (0.2, 0.12, 0.62), 'queen': (0.36, 0.02, 0.56), 'after': (0.36, 0.18, 0.5),
         'p2_forge': (0.32, 0.12, 0.44), 'p2_bridge': (0.3, 0.02, 0.6), 'p2_gate': (0.24, 0.0, 0.6), 'p2_corridor': (0.26, 0.08, 0.58), 'p2_candles': (0.38, 0.1, 0.58), 'p2_supper': (0.12, 0.0, 0.6), 'p2_bride': (0.2, 0.04, 0.58), 'p2_inn': (0.36, 0.06, 0.56)}  # left, top, width (parts of the picture)

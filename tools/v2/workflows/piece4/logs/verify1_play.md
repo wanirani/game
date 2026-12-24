@@ -40,3 +40,5 @@
 - PASS the old chapters against the published app 4 (tree e9d0a00, 09:35): 12 places in 24 states (new game, and the flags of e_card_r2_open) and the story data of ?piece=1 and ?piece=2 are EQUAL number for number. So with ?piece=2 the west gate is as before (locked: not_built), no anvil, no new word. (Data; the page itself not looked at for this save.)
 - PASS piece_open --pieces 1,2,4 (0 console errors), 15:04, load up to 13.
 - in, 15:14, forge_a: P2 parts 1, 2 (air: LIFT in the row of gap_bats, handed on in world/index.js) · P5 (rolf_near now reaches x 790).
+- PASS the app closed between two waves (vp_waves.mjs: the first bodies dead in the save, the next not yet there): all 10 groups with waves in the west and the forge still come when he goes there; no fight without an end.
+- 15:19 the load has been 9-14 since 15:11; my page runs (cart from the south, 1697 first, stair of 1697, b_dismissed, s8_bride_sent, saves_check, alloc) wait behind the gate.

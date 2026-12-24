@@ -105,7 +105,7 @@ export function west(era = 'now', flags = {}) {
       hide: [{ x0: -400, x1: 1900, z0: -400, z1: RING, chunks: ['ring'] }],
       sky: { file: 'sky_west_' + era, img: 'bg/s02_graveyard', crop: 1, span: 70 * D, bottom: -13 * D, top: now ? [0.04, 0.012, 0.018] : [0.008, 0.02, 0.07] },
       fog: now ? { color: [0.15, 0.135, 0.14], near: 1000, far: 3400, max: 0.9 } : { color: [0.13, 0.14, 0.18], near: 1000, far: 3400, max: 0.9 },
-      light: now ? { ambient: [0.34, 0.33, 0.36], moon: [0.5, 0.46, 0.5], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.5, 0.4, 0.4, 1.8], rimK: 2.4 } : { ambient: [0.37, 0.335, 0.31], moon: [0.61, 0.575, 0.54], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.42, 0.42, 0.5, 1.8], rimK: 2.0 },
+      light: now ? { calm: 0.44, ambient: [0.34, 0.33, 0.36], moon: [0.5, 0.46, 0.5], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.5, 0.4, 0.4, 1.8], rimK: 2.4 } : { ambient: [0.37, 0.335, 0.31], moon: [0.61, 0.575, 0.54], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.42, 0.42, 0.5, 1.8], rimK: 2.0 },
       sections: [
         { id: 'road', label: '서쪽 들길', x0: 350, x1: 1150, z0: -100, z1: 700, cam: cam({ pitch: 10.5 * D, dist: 760, lookY: 84, leadZ: 140, minX: 620, maxX: 880 }) },
         { id: 'ranch', label: '목장', x0: 0, x1: 1500, z0: 700, z1: 1500, cam: cam({ pitch: 13 * D, dist: 840, lookY: 78, minX: 440, maxX: 1060 }) },

@@ -98,3 +98,14 @@ Before: /tmp/claude-0/v4/verify1/look/s*.jpg. After: look/b1.jpg, look/c/y4.jpg,
 - **L11 (watch, FORGE-A) the side gate:** of tonight's two way signs the open gateway in R3 shows a black hole left of the gate (g/h3, g/f3: x 860-1200, z 500-560). FORGE-A says that he has put rock there since; not looked at again.
 - L5b seen (g/h3): the stone beside the gate with a bell on it: one sees from the door of the room what is to be pushed.
 - PHONE2, 6 pictures (look/f.jpg, f/f1, f/f2): nothing of the place is lost. Greta (980,1180) lies under the round 「필살기」/「등불」 buttons when he stands at (560,960); from the south of her she is free. The fog of L4 looked like purple paint on the small screen, therefore its colour is greyer now in the edit: fog [0.31,0.27,0.37], dark [0.11,0.095,0.15] ("ash violet", sheet 4.1).
+
+## THE SECTIONS IN THREE WORDS (22 pictures of the frozen copy, 1697 | tonight)
+| section | tonight: colour, light, great thing | that night: colour, light, great thing |
+|---|---|---|
+| road | violet, her lantern, the fog | wheat gold, post lamps, the milestone |
+| ranch | ash brown, embers in beams, burnt stable | honey, stable lamps, the long roof |
+| slope | soot, red moon, burnt palisade | pale dust, rope lamps, the tower coming up |
+| yard | black, a red doorway, NONE (before L1); after L1 the torn fort | pale stone, one man's lamp, the slab |
+No two sections have the same three words. The only one without a great thing was the yard of tonight.
+- Seen in PLAY's own pictures of the walk (walk/shots 006, 007): the old fog also ENDS in a straight upright cut at the left; in the edit L4 the uneven heights and strengths take it away (look/fog.jpg).
+- READABLE for one who knows nothing (PLAY's 32 pictures and mine): the aim stands always at the upper left and is a whole sentence; the fog says 「등불」; the ditch is black and wide and the thought names it (L8); the bell glows teal tonight. ONE place to be lost: after the cart fight he stands at the west wall of the ranch and nothing in the picture says "north": the aim says 「마당의 오스빈에게 간다」, but the slab he has to push is only seen from the slope on. No edit: 3 s of walking, and the map is one touch away.

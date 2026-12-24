@@ -940,6 +940,10 @@ export default class V2Game extends Scene {
       const d = Math.sqrt(d2) + 1, q = 1 - d / p.r; if (q <= 0) continue; const k = q * q * 0.7 * p.i, w = k * (p.c[0] * 0.35 + p.c[1] * 0.5 + p.c[2] * 0.15) / d;
       lr += p.c[0] * k; lg += p.c[1] * k; lb += p.c[2] * k; dx0 += dx * w; dy0 += dy * w * 0.6; dz0 += dz * w; sum += w * d;
     }
+    if (L.calm > 0) {   // PIECE 4: `calm` of the stage's light: in a room of red fire a body keeps a part of its own colours (black iron stood there in red lacquer, a pale man was one salmon-pink shape). The walls stay red
+      const m = lr > lg ? (lr > lb ? lr : lb) : lg > lb ? lg : lb, lo = m * L.calm, lb0 = lo * 0.88, up = (lg < lo ? lo - lg : 0) + (lb < lb0 ? lb0 - lb : 0);
+      if (up > 0) { if (lr === m) lr -= up * 0.42; if (lg < lo) lg = lo; if (lb < lb0) lb = lb0; }
+    }
     const len = Math.sqrt(dx0 * dx0 + dy0 * dy0 + dz0 * dz0), dir = sum > 1e-5 ? Math.min(1, len / sum) : 0, away = 0.72 * dir, bk = len > 1e-6 && dz0 > 0 ? dz0 / len : 0, f = 0.7 * (1 - away * (1 - 0.85 * bk)) + 0.16 * bk * dir, g = 2.2 * 0.7 * away, r = 0.55;   // bk: a fire BEHIND him (deeper in the picture) must not leave the side we see in the dark: there he keeps the light from all around
     out[0] = clamp(0.5 + 0.7 * (L.ambient[0] + L.moon[0] * r) + f * lr, 0, 1.6); out[1] = clamp(0.5 + 0.7 * (L.ambient[1] + L.moon[1] * r) + f * lg, 0, 1.6); out[2] = clamp(0.5 + 0.7 * (L.ambient[2] + L.moon[2] * r) + f * lb, 0, 1.6);
     if (len > 1e-6) { lp[0] = dx0 / len; lp[1] = dy0 / len; lp[2] = dz0 / len; } lp[4] = Math.min(1.5, g * lr); lp[5] = Math.min(1.5, g * lg); lp[6] = Math.min(1.5, g * lb);
@@ -1361,7 +1365,7 @@ export default class V2Game extends Scene {
     // what the cut-glass HUD shows (docs/v2/UI_API.md 1): candles from health, enemies of the fight at hand, which pad buttons work
     { const hp = sim.hero.hp > 0 ? sim.hero.hp : 0, c = s.candles; c.lit = hp / (s.heroHpMax || 1) * c.max; }
     s.left = this.area.test ? 0 : awake;
-    { const H = this.host; if (H !== null) { if (H.piece >= 4) { s.strokes = this.area.id === 'forge_now' ? H.strokes() : -1; s.reliefNear = near; }   // PIECE 4 (UI_API 12): seven small shields while he is in the forge · a brother kneels beside him
+    { const H = this.host; if (H !== null) { if (H.piece >= 4) { s.strokes = this.area.id === 'forge_now' ? H.strokes() : -1; s.reliefNear = near; s.hold = H.grip?.st ?? null; }   // PIECE 4 (UI_API 12): seven small shields while he is in the forge · a brother kneels beside him
       s.objective = H.objective; s.cut = H.locks() || !!this.ch?.tear; s.story = H.st.busy; if (H.placeT > 0) s.prompts = this.people.none; else if (H.pillOn && !s.cut && !this.hud.modal && s.prompts === this.people.none) s.prompts = H.pills; } }   // STORY HOOK: the objective under the section name, the tutorial pill; state.cut = a camera cut or a lockInput step holds the hero (no pill here, no pad in the HUD)
     { const bs = sim.bossState ? sim.bossState() : null, B = this._bossS;   // the boss bar: name, health, stagger and act straight from the rules (PLAY_API 7)
       if (bs) { B.id = bs.id; B.name = bs.name; B.hp = bs.hp; B.hpMax = bs.hpMax; B.stagger = bs.stagger; B.phase = bs.phase; B.kneel = bs.kneel; B.fled = bs.fled; B.staggered = bs.staggered; B.mirrors = bs.mirrors ?? null; B.look = bs.mirrors ? bs.look : 0; B.bound = !!bs.bound; B.part = bs.part ?? 0; B.clasp = bs.clasp ?? 0; B.lock = bs.lock ?? null;
