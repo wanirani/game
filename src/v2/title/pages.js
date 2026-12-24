@@ -33,7 +33,7 @@ export class Pages {
   /** host: { title: bool, onPlay(slot, fresh), onBench(), onClose(), scenes() -> list | null, more: the later pages of 「장면 고르기」 [{ label, list() -> cards | null }] (left out in a game of chapter 1), thumbs(page) -> image | null } */
   constructor(game, host) {
     this.game = game; this.host = host; this.page = ''; this.stack = []; this.items = []; this.menu = new TapMenu(0); this.t = 0; this.key = ''; this.c = null; this.R = { x: 0, y: 0, w: 1, h: 1 }; this.ask = null; this.box = null; this.busy = false; this.rev = 0; this.say = ''; this.sayT = 0; this.sayBad = false; this.big = pieceOf() >= 2;
-    loadAtlas('assets/v2/ui/gem/'); onAtlas(() => { this.rev++; });
+    loadAtlas('assets/v2/ui/gem/', pieceOf() >= 4); onAtlas(() => { this.rev++; });
   }
   release() { this.box?.close(); this.box = null; if (this.c) { this.c.width = this.c.height = 1; this.c = null; } }
   resize() { this.rev++; this.box?.place(); }

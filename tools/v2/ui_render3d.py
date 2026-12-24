@@ -34,9 +34,8 @@ def nrm(v): return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-
 def draw(parts, R, S=1280, steel=0.6, tint=(0.86, 0.93, 1.08), gain=1.0):
     """parts: [(glb name, y shift)] seen along -z after the turn R. steel: how much of the colour gives way to cold metal light"""
     ps = [(glb(n), dy) for n, dy in parts]
-    if parts[0][0] == 'w_forge_hammer': q = ps[0][0][0]; low = q[:, 1] < 26; q[low, 1] = 26 - (26 - q[low, 1]) * 0.52
+    if parts[0][0] == 'w_forge_hammer': q = ps[0][0][0]; low = q[:, 1] < 26; q[low, 1] = 26 - (26 - q[low, 1]) * 0.52   # (a shorter handle: at the size of a button the head is what must be seen)
     if parts[0][0] == 'w_dawn_shield': ps[0][0][0][:, 1] *= 0.78   # (stouter, so that the sun on it is large enough)
-    # at the size of a button the head is what must be seen)
     P = [(g[0] + [0, dy, 0]) @ R.T for g, dy in ps]; al = np.concatenate(P); lo, hi = al.min(0), al.max(0); k = S * 0.9 / max(hi[0] - lo[0], hi[1] - lo[1]); mid = (lo + hi) / 2
     Z = np.full((S, S), -1e9); C = np.zeros((S, S, 3)); N = np.zeros((S, S, 3))
     for (g, dy), V in zip(ps, P):

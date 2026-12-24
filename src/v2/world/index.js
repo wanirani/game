@@ -92,7 +92,7 @@ export const AREAS = {
 };
 /** story flags that change what an area is built from (AREA_FORMAT 13). validateAll() checks the base state and every one of these states. */
 export const AREA_FLAGS = {
-  eshville_now: ['door_pulled', 'gate_open', 'promise', 'elise_home', 'bells_answered', 'whip_left', 'whip_tempered', 'sera_joined', 'p4_open'],
+  eshville_now: ['door_pulled', 'gate_open', 'promise', 'elise_home', 'bells_answered', 'whip_left', 'whip_tempered', 'sera_joined', 'p4_open', 'p4_bran_joined', 'p4_inn_night_2'],
   eshville_past: ['past_gate_open', 'past_street_clear', 'p2_open', 'p4_open'],
   graveyard_now: ['bell_hung', 'ossuary_open', 'carved_a', 'carved_b', 'p2_open'],
   graveyard_past: ['bell_hung', 'carved_a', 'carved_b', 'p2_open'],
@@ -103,7 +103,7 @@ export const AREA_FLAGS = {
   rosehill_past: ['bridge_bell', 'gate_held', 'anchor_rung'],
   convent_now: ['thorn_court', 'shutter_n', 'shutter_s', 'lantern_left', 'lantern_found', 'candles_lit', 'stilled_freed', 'prop_stone', 'prop_wood', 'elsebeth_sent', 'anchor_now', 'sera_convent'],
   convent_past: ['shutter_n', 'shutter_s', 'lantern_left', 'prop_stone', 'prop_wood', 'anchor_past', 'anchor_rung'],
-  inn_now: [],
+  inn_now: ['p4_bran_joined', 'p4_hammer_home', 'p4_inn_night_2'],
   west_now: ['p4_slab_over', 'p4_bran_joined'],
   west_past: ['p4_slab_over'],
   forge_now: ['p4_hall_thaw', 'p4_seat_stone', 'p4_bran_free', 'p4_rolf_sent', 'p4_ian_sent', 'p4_dit_sent', 'p4_bern_sent', 'p4_loren_sent', 'p4_markus_sent', 'p4_scale_open', 'p4_chain_cut', 'p4_corridor_out', 'p4_cool_open', 'p4_gareth_sent', 'p4_osvin_rung', 'p4_forge_rung', 'p4_bran_joined'],

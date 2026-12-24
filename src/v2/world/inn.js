@@ -1,12 +1,13 @@
 // WORLD: inside the Black Cat inn, tonight, after the convent (PIECE 2 sheet 4.3; CONVENT-B). One small warm room, cut open at the front; the door is in the cut front wall at the left (he comes in from the lane, as in Eshville), so its posts are only stumps.
 // The frame of the talk: his free seat (370, 178) on the near side, Sera across the table at the other bowl (500, 328), between them the window with the leaning moon and Elise asleep on the settle under it. Pieces: src/v2/env/props10.js.
 import { D, inChunk, rect } from './gen.js';
+import { modelOf } from '../char3d/standins.js';
 
 const W = 780, Z = 460, TX = 430, TZ = 262;   // the room, the table's middle
 /** eye points for films and stage (AREA_FORMAT 17.3) */
 export const INN = { seat: [370, 178], table: [TX, TZ], sera: [500, 312], elise: [432, 428], marta: [604, 330], window: [452, 180, Z], hearth: [196, 40, Z - 30], door: [120, 70] };
 
-export function inn() {
+export function inn(flags = {}) {
   const P = [], add = (...p) => P.push(...inChunk('main', p.flat())), wall = { style: 'rubble', lower: 'plaster', plinth: 16, plain: true }, deco = (mesh, x, y, z, o = {}) => ({ t: 'deco', mesh, x, y, z, old: false, ...o }), block = (x, z, w, d, h = 60) => ({ t: 'blocker', x, z, w, d, y: 0, h }), L = (x, y, z, r, c, i) => ({ t: 'light', x, y, z, r, c, i });
   const HONEY = [1, 0.74, 0.42], N = [0, 1], S = [0, -1], WEST = [-1, 0];
   add({ t: 'floor', x: 0, z: 0, w: W, d: Z, mat: 'wood', kit: { mat: 'planks', cell: 50 } }, { t: 'blocker', x: 0, z: -60, w: W, d: 60, y: -100, h: 1200 },
@@ -21,6 +22,7 @@ export function inn() {
   add({ t: 'prop', mesh: 'suppertable', x: TX, z: TZ, w: 300, h: 43, d: 64, old: false, places: [[-60, -1], [-60, 1], [70, 1], [72, -1]], loaves: [0.46], pads: [[-60, -1], [-60, 1], [70, 1], [72, -1]], cloth: true }, block(TX - 150, TZ - 60, 300, 112, 47), deco('ragrug', TX - 40, 0, TZ - 40, { rx: 262, rz: 120 }));
   add(deco('bundle', 742, 0, 414, { n: 3 }), deco('wallcandle', 326, 0, Z, { y0: 176, lit: true }), deco('wallcandle', 550, 0, Z, { y0: 176, lit: true }), { t: 'deco', mesh: 'cat', x: 262, y: 0, z: 382, old: false });
   add(L(196, 60, 370, 430, [1, 0.56, 0.24], 1.25), L(TX, 120, TZ - 20, 360, HONEY, 0.75), L(326, 190, Z - 40, 220, HONEY, 0.5), L(550, 190, Z - 40, 240, HONEY, 0.55), L(452, 210, Z - 60, 170, [1, 0.26, 0.2], 0.4), L(120, 80, 30, 180, [0.5, 0.64, 1], 0.4), L(680, 160, 150, 420, HONEY, 0.3));
+  const post = !!flags.p4_hammer_home && !flags.p4_inn_night_2;   // PIECE 4 (sheet 6: ev6_inn_door .. ev6_post): Bran stands at the door and has not sat down; beside him is the post the hunter takes over
   return {
     id: 'inn_now', name: '흑묘 여관', era: 'now', twin: null, room: 'hall', rooms: { table: 'hall' }, music: 'table_warm',
     stage: {
@@ -30,8 +32,8 @@ export function inn() {
     },
     spawns: { default: { x: 120, z: 110, face: N, section: 'table' }, door: { x: 120, z: 110, face: N, section: 'table' }, table: { x: 370, z: 178, face: N, section: 'table' } },
     exits: [{ id: 'to_eshville', ...rect(70, 0, 100, 40), to: 'eshville_now', spawn: 'inn', label: '에슈빌', locked: null }],
-    actors: [{ id: 'sera', model: 'sera', x: 500, z: 312, face: S, tint: [0.66, 0.66, 0.7], talk: null, pose: 'table', apart: true }, { id: 'marta', model: 'marta', x: 604, z: 330, face: WEST, talk: 'p2.inn.again', pose: 'idle' }, { id: 'elise', model: 'elise', x: 432, z: 428, face: S, tint: [0.66, 0.66, 0.7], talk: null, pose: 'sit', nap: { bench: 29, front: 5, back: 11 }, apart: true }],
-    enemies: [], triggers: [], interact: [{ id: 'inn_table', kind: 'sign', x: 370, z: 170, r: 150, label: '앉기', event: 'inn.table' }],
+    actors: [{ id: 'sera', model: 'sera', x: 500, z: 312, face: S, tint: [0.66, 0.66, 0.7], talk: null, pose: 'table', apart: true }, { id: 'marta', model: 'marta', x: 604, z: 330, face: WEST, talk: 'p2.inn.again', pose: 'idle' }, { id: 'elise', model: 'elise', x: 432, z: 428, face: S, tint: [0.66, 0.66, 0.7], talk: null, pose: 'sit', nap: { bench: 29, front: 5, back: 11 }, apart: true }, ...(post ? [{ id: 'bran', model: modelOf('bran'), x: 206, z: 62, face: N, talk: 'bran.inn', pose: 'idle', until: 'p4_inn_night_2' }] : [])],
+    enemies: [], triggers: post ? [{ id: 'inn_post', ...rect(234, 34, 90, 60), event: 'inn.post', once: false }] : [], interact: [{ id: 'inn_table', kind: 'sign', x: 370, z: 170, r: 150, label: '앉기', event: 'inn.table' }],
     anchors: [{ id: 'hearth_inn', kind: 'fire', x: 196, y: 10, z: Z - 14, size: 0.62, w: 66, light: true }, ...[326, 550].map((x) => ({ id: 'wall_' + x, kind: 'candle', x, y: 190, z: Z - 15, size: 1 })), ...[[-60, -1], [-60, 1], [70, 1], [72, -1]].map(([u, s], i) => ({ id: 'steam_' + i, kind: 'steam', x: TX + u, y: 53, z: TZ + s * 17, size: 1 }))], breakables: [],
   };
 }

@@ -1,7 +1,8 @@
 // v2 interface "cut glass" - shared canvas pieces (docs/v2/UI_API.md).
 // Everything here is used at bake time (offscreen canvases) or by the touch pad when a button changes state.
 // Nothing in this file runs per frame except sprite(), which is one drawImage.
-import { SPRITES } from './atlas_map.js';
+import { SPRITES as FIRST } from './atlas_map.js';
+import { SPRITES4 } from './atlas_map4.js';
 
 export const TAU = Math.PI * 2;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -24,13 +25,16 @@ export function makeCanvas(w, h) {
 
 // ───────────── atlas ─────────────
 /** One image for every icon. `img` stays null until it has decoded; draw calls before that do nothing. */
-export const atlas = { img: null, ready: false, failed: false, url: '', waiters: [] };
-export function loadAtlas(base) {
+const SPRITES = { ...FIRST };   // (PIECE 4: the rows of the second sheet come in when that sheet has arrived; a fifth number says so)
+export const atlas = { img: null, img4: null, ready: false, failed: false, url: '', waiters: [] };
+export function loadAtlas(base, four = false) {   // four: a game of piece 4 has a second, small sheet; everything waits for both (without the second the drawings of icons.js stand in)
   if (atlas.url && !atlas.failed) return;   // one load for the whole session; a failed load is tried again by the next createHud
   atlas.failed = false; atlas.url = base + 'atlas.webp';
   const im = new Image();
   im.decoding = 'async';
-  im.onload = () => { atlas.img = im; atlas.ready = true; for (const f of atlas.waiters.splice(0)) { try { f(); } catch (e) { console.error(e); } } };
+  let left = four ? 2 : 1; const there = () => { if (--left > 0) return; atlas.ready = true; for (const f of atlas.waiters.splice(0)) { try { f(); } catch (e) { console.error(e); } } };
+  im.onload = () => { atlas.img = im; there(); };
+  if (four) { const q = new Image(); q.decoding = 'async'; q.onload = () => { atlas.img4 = q; Object.assign(SPRITES, SPRITES4); there(); }; q.onerror = () => { console.warn('[v2ui] the second sheet failed to load'); there(); }; q.src = base + 'atlas4.webp'; }
   im.onerror = () => { atlas.failed = true; console.warn('[v2ui] icon atlas failed to load: ' + atlas.url); };
   im.src = atlas.url;
 }
@@ -40,7 +44,7 @@ export const hasSprite = (name) => !!SPRITES[name];
 export function sprite(ctx, name, cx, cy, w, h) {
   const r = SPRITES[name]; if (!r || !atlas.img) return;
   const k = Math.min(w / r[2], h / r[3]), dw = r[2] * k, dh = r[3] * k;
-  ctx.drawImage(atlas.img, r[0], r[1], r[2], r[3], cx - dw / 2, cy - dh / 2, dw, dh);
+  ctx.drawImage(r.length > 4 ? atlas.img4 : atlas.img, r[0], r[1], r[2], r[3], cx - dw / 2, cy - dh / 2, dw, dh);
 }
 /** Same, anchored at the bottom centre (candles, cells), with a source crop from the bottom (frac 0..1). */
 export function spriteUp(ctx, name, cx, by, h, frac = 1) {

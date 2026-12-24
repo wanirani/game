@@ -720,7 +720,8 @@ export function createCanvasHud(game, opts = {}) {
       if (dr > 0) { const dp = bakeDraught(dr); blit(ctx, dp, T.statusR - px(8), baseY - dp.h + px(3)); T.drR = T.drR ?? { x: 0, y: 0, w: 0, h: 0, n: 0 }; T.drR.x = T.statusR - px(8); T.drR.y = baseY - dp.h + px(3); T.drR.w = dp.w; T.drR.h = dp.h; T.drR.n = dr; T.statusR += dp.w - px(6); }
       else if (T.drR) T.drR.n = 0; }
     // resonance cells
-    const grown = s.resonance?.max ?? hero.resoMax ?? s.resonance?.cells ?? 3, cells = clamp(Math.floor(grown + 1e-6), 3, 5), part = cells < 5 ? grown - cells : 0, gy = baseY + px(39), cellH = px(32), cstep = px(18), full = T.res >= cells - 0.02;
+    const bran = s.pad?.attack?.mode === 'hammer';   // PIECE 4: Bran has no cells and no moon: his gauge is the sun on the button of the great blow
+    const grown = s.resonance?.max ?? hero.resoMax ?? s.resonance?.cells ?? 3, cells = bran ? 0 : clamp(Math.floor(grown + 1e-6), 3, 5), part = !bran && cells < 5 ? grown - cells : 0, gy = baseY + px(39), cellH = px(32), cstep = px(18), full = T.res >= cells - 0.02;
     for (let i = 0; i < cells; i++) {
       const cx = cx0 + px(2) + i * cstep, f = clamp(T.res - i, 0, 1);
       spriteUp(ctx, 'cell_empty', cx, gy, cellH);
@@ -729,7 +730,7 @@ export function createCanvasHud(game, opts = {}) {
     }
     if (part > 0.02) { const gp = bakeGrow(part, cellH); blit(ctx, gp, cx0 + px(2) + cells * cstep - gp.w / 2, gy - cellH - 2); }   // PIECE 2: the rim of one more
     let rx = cx0 + (part > 0.02 ? cells + 1 : cells) * cstep + px(4);
-    if (s.moon) { const mp = bakeMoon(moonPhase(s)); if (T.moonK > 0) drawGlow(ctx, rx + mp.w / 2, gy - cellH / 2); blit(ctx, mp, rx, gy - cellH / 2 - mp.h / 2); rx += mp.w + px(4); }
+    if (s.moon && !bran) { const mp = bakeMoon(moonPhase(s)); if (T.moonK > 0) drawGlow(ctx, rx + mp.w / 2, gy - cellH / 2); blit(ctx, mp, rx, gy - cellH / 2 - mp.h / 2); rx += mp.w + px(4); }
     if (s.section?.label && !T.veil) {   // the place name stays left of the boss bar (or of the screen centre) however long it is
       const secMax = (s.boss ? vw / 2 - bossW() / 2 + px(60) : vw * 0.5) - rx;   // (MEND2: it stands under the boss's bar, so its end may go a little way below it: no cut words)
       const sp = bakeSection(s.section.label, s.boss ? 0 : s.left ?? (s.section.id === 'yard' && !s.done ? (s.yardLeft | 0) : 0), secMax); blit(ctx, sp, rx - Math.round(px(9)), gy - cellH / 2 - sp.h / 2); keepOff(rx, gy - cellH / 2 - sp.h / 2, sp.t.w, sp.h);

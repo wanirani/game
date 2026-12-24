@@ -495,3 +495,9 @@ No new area field. `convent_now` only: walls carry `kit.skin` (ENV_KIT 27.12), t
 - `tools/v2/world_gorge_test.mjs`: the ditch (303 of 360 at the height of the lip, both nights, slab and none), hub to rail (none of 11,520 runs), the ring, the doors flag by flag, nine ways on foot.
 - Sky by file: `sky { file: 'sky_west_now', img (falls back to it), crop: 1, span: 70 deg, bottom: -13 deg }`: a whole picture stands about 6 deg lower than the older cropped ones, else the haze of the horizon (up to a third of its height) covers its mountains. The moon is a thing of the area: deco `fortmoon` in chunk `far`, at z 7,600.
 - New pieces: `env/fort.js` `earthramp` (trodden slope over a flight of low steps: the steps only carry the feet), `fortmoon`; `ditch` deeper than 200 goes black at 0.44 of its depth; `env/iron.js` `watchplate`, `emptyarmour`, `ironcollar`, `gatestone`, `scaleleaves`. Tonight's `hayrick` needs `code: true` (the pack has a yellow one of that name).
+
+**Rows of round 2 (FORGE-A).**
+- `waits` rows may carry `talk` (the forge's cooling room: `bran.cooling`). The host does not read it yet (the edit is in the REPORT of tools/v2/workflows/piece4/logs/forge_a.md).
+- `inn_now` is built with flags now: while `p4_hammer_home` stands and `p4_inn_night_2` does not, Bran stands inside the door (206, 62) and the trigger `inn_post` (event `inn.post`) lies beside him, x 234..324, z 34..94.
+- `eshville_now`: Bran beside the smith (2726, 250) from `p4_bran_joined` until `p4_hammer_home`, beside the inn's door (1744, 246) from `p4_inn_night_2` on (talk `bran.village`).
+- Chunk `grounds` of `forge_now / _past` = the floors of R3 and R4 alone. They stay where `hide` takes the walls of those rooms away: a man sits on the edge of one.

@@ -98,3 +98,4 @@ assets/v2/audio/bed/bellows.m4a   # SOUND
 assets/v2/audio/bed/links.m4a   # SOUND
 assets/v2/portraits/title/still5_tall.webp   # ui
 assets/v2/portraits/title/still5_wide.webp   # ui
+assets/v2/ui/gem/atlas4.webp   # ui

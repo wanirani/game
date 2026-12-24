@@ -228,7 +228,7 @@ export function forge(era = 'now', flags = {}) {
     anchors: [...anchors, ...(now ? [{ id: 'hub_embers', kind: 'embers', x: 1400, y: -60, z: 1600, size: 2 }] : [{ id: 'furnace_fire', kind: 'fire', x: AX, y: DN + 34, z: 2640, size: 2.4, w: 150 }, { id: 'hall_embers', kind: 'embers', x: AX, y: DN + 60, z: 2450, size: 2 }])],
     breakables: [], lightables: [], stands: [], changing,
     // where Bran waits when his time is over and the hunter is near (tonight, from p4_bran_free on): the nearest row whose flag stands
-    waits: now ? [{ x: 1460, z: 420, face: S, when: 'p4_bran_free' }, { x: 2150, z: 590, face: S, when: 'p4_rolf_sent' }, { x: 2580, z: 960, face: S, when: 'p4_bern_sent' }, { x: 2250, z: 1900, face: S, when: 'p4_corridor_out' }] : [],
+    waits: now ? [{ x: 1460, z: 420, face: S, when: 'p4_bran_free' }, { x: 2150, z: 590, face: S, when: 'p4_rolf_sent' }, { x: 2580, z: 960, face: S, when: 'p4_bern_sent' }, { x: 2250, z: 1900, face: S, when: 'p4_corridor_out', talk: 'bran.cooling' }] : [],
   });
 }
 

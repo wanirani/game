@@ -11,6 +11,7 @@ import { createMapView } from './mapview.js';   // MAP: the valley's sheet, the 
 import { createCards } from './cards.js';       // SCREENS: the rising cards and the book chip
 import { loadAtlas, atlas } from './draw.js';
 import { difficulty } from '../play/difficulty.js';
+import { pieceOf } from '../game/piece.js';   // PIECE 4: the second sheet of icons
 
 export { padLayout, BUTTONS } from './pad.js';
 export const UI_ASSETS = ['assets/v2/ui/gem/atlas.webp'];
@@ -29,7 +30,7 @@ function joinScreens(book, map) {
 
 export function createHud(game, opts = {}) {
   const input = opts.input ?? game.input;
-  loadAtlas(opts.assetBase ?? 'assets/v2/ui/gem/');
+  loadAtlas(opts.assetBase ?? 'assets/v2/ui/gem/', pieceOf() >= 4);
   // brush font for numbers and callouts: the game registers it lazily (core/ui.js FontFace "BN Brush"); ask for it once
   // and bake the brush pieces again when it arrives. Until then the title font stands in.
   try { (opts.loadBrush ? opts.loadBrush() : document.fonts?.load?.('700 32px "BN Brush"', '0가'))?.then?.(() => canvas.resize(), () => {}); } catch { /* no font API */ }

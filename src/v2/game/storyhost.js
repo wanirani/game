@@ -8,6 +8,7 @@
 //     story's save steps and on leaving; a broken or foreign value is ignored (new game)
 // Nothing here may stop the game: every call into the story and every api function is guarded.
 import { audio } from '../../core/audio.js';
+import { input } from '../../core/input.js';
 import { feel } from '../feel/index.js';
 import { groundAt } from '../b/world.js';
 import { createModel } from '../ui/model.js';          // SCREENS: what the chronicle, the bag, the shop, the cards and the HUD's small marks show (pure; UI_API 10)
@@ -45,6 +46,9 @@ export const SHOTS = {
   supper: { pitch: 0.24, dist: 620, lookY: 60, at: [8350, 1110], yaw: 0, tallK: 0 }, stilled_table: { pitch: 0.24, dist: 620, lookY: 60, at: [8350, 1110], yaw: 0, tallK: 0 },
   camilla_window: { pitch: 0.12, dist: 620, lookY: 120, at: [10680, 1200], yaw: 0, tallK: 0 }, bride_goes: { pitch: 0.1, dist: 560, lookY: 130, at: [10680, 1240], yaw: 0, tallK: 0 },
   inn_window: { pitch: 0.04, dist: 270, lookY: 80, groundY: 0, at: [1706, 300], yaw: 0.13, tallK: 0, cut: true },
+  // PIECE 4: the films of films4.js; when a film cannot be made these are its picture
+  ditch_gap: { pitch: 0.2, dist: 700, lookY: 60 }, captain_anvil: { pitch: 0.5, dist: 900, lookY: 80, groundY: 0, at: [1500, 2100], yaw: 0, tallK: 0 }, gate_held_up: { pitch: 0.12, dist: 420, lookY: 90, at: [1375, 480], yaw: 0, tallK: 0 }, bran_sits: { pitch: 0.12, dist: 400, lookY: 80, at: [1366, 452], yaw: 0, tallK: 0 },
+  collar_told: { pitch: 0.26, dist: 420, lookY: 70, at: [1500, 2070], yaw: 0, tallK: 0 }, plate_turns: { pitch: 0.1, dist: 300, lookY: 160, at: [450, 1361], yaw: 0, tallK: 0 }, bell_below: { pitch: 0.4, dist: 700, lookY: 40, groundY: 300, at: [1236, 1318], yaw: 0, tallK: 0 },
 };
 
 /** the saved game of the place being played (saveslots.js: three places; place 1 is SAVE_KEY as always), or null (nothing saved, another version, broken data) */
@@ -55,6 +59,7 @@ export function clearSave() { clearSlot(activeSlot()); }
 /** PIECE 2 (SERA-SWAP): the two switches of the played Sera: the chapel · the bind of the bride's fight. In the address v2play=1 turns both on, v2play=0 both off (the cut version), v2play=chapel the first alone */
 export const PLAY_SERA = true, PLAY_BRIDE = true;
 const playSera = (what, own) => { const m = /[?&]v2play=(\w+)/.exec(globalThis.location?.search ?? ''); return m ? m[1] === '1' || m[1] === what : own; };
+const TELL = 1.6;   // PIECE 4: s a later relief holds the scene after its words
 const LONG = { guard: 1, coil: 1, cross: 1, chase: 1, knell: 1, bride_tie: 1, bride_knell: 1 };   // VERIFY3: these are taught as 'keep it pressed': a short press (a roll, a blow, the echo) is not yet the thing the lesson speaks of
 export class StoryHost {
   /** sc = the scene, mod = src/v2/data/index.js, info = { AREA_FLAGS } of the world module (may be null) */
@@ -295,7 +300,7 @@ export class StoryHost {
     { const h = this.sc.sim?.hero; if (h) h.draughts = this.model.dr; }   // SCREENS: the draughts the rules may use (a new Sim after every crossing, journey and load starts with none - like the silver)
     if (this.nightT > 0) this.nightT -= dt; if (this.tellT > 0) this.tellT -= dt; if (this.placeT > 0) this.placeT -= dt;
     const W = this.waits;
-    for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; if ((w.t -= dt) > 0) continue; W.splice(i, 1); try { w.fn(); } catch (e) { console.error('[v2g] story wait', e); } }
+    for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; if (w.tap !== undefined && (w.tap += dt) > 0.8 && (input.pointer.tapped || input.pressed('attack') || input.pressed('confirm'))) w.t = 0; if ((w.t -= dt) > 0) continue; W.splice(i, 1); try { w.fn(); } catch (e) { console.error('[v2g] story wait', e); } }
     if (this.shot && this.shotT > 0 && (this.shotT -= dt) <= 0) this._shotEnd();
     if (this.pillOn && (this.pillT -= dt) <= 0) this.pillOn = false;
     if (this.les.on) this._lessonTick(); if (!this.model.burst) this._burstTick();
@@ -508,6 +513,14 @@ export class StoryHost {
         sc.night?.left(shot, seconds);   // MAGIC: the hundred years over one left thing (chapter 2 only) - after his mark, so it is the thing he stands at
         H.shotT = seconds; H.shotDone = done ?? null; H.shotLock = true;
         if (H.shot.shake) sc.fx?.feel.addTrauma(H.shot.shake); if (H.shot.flash) sc.fx?.feel.flash(1, 1, 1, 0.5);
+      },
+      // PIECE 4 (sheet 4.3): a plate has turned: the anvil begins a new round, one stroke fewer. The first time nobody speaks until the last stroke has rung (one touch goes on); later at most TELL s, and not at all
+      // while somebody of that fight still stands: the strokes ring on by themselves
+      reliefTell(o, done) {
+        const s = sc.amb.tell(), first = o?.id === 'rolf', E = sc.sim?.enemies ?? []; let more = false;
+        if (!first) for (const e of E) if (e.active && !e.dead && e.state !== 'dead' && e.state !== 'given') { more = true; break; }
+        H.note('tell', String(o?.id ?? ''), String(H.strokes()));
+        if (more || !(s > 0)) { done?.(); return; } H.waits.push({ t: first ? s : Math.min(s, TELL), fn: done, tap: 0 });
       },
       wait(seconds, done) { if (!(seconds > 0)) { done?.(); return; } H.waits.push({ t: seconds, fn: done }); },
       candle(n) {
