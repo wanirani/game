@@ -24,7 +24,7 @@ export const FOOT = Object.freeze({
   /** 어깨 몸싸움: 두 상대가 r m 안에서 나란히 v m/s 보다 빨리 가면 서로 어깨를 민다 (공에서 ball m 안) */
   jostle: Object.freeze({ r: Object.freeze([1.25, 0.85]), v: 1.4, ball: 3.0, tau: 0.09 }),
   /** 몸 속임: 공을 몰고 가는데 상대가 앞(거리 near m, 각 arc)을 막으면 어깨를 한쪽으로 떨궜다가 반대로 — len 틱, 다음은 gap 틱 뒤 */
-  feint: Object.freeze({ near: Object.freeze([1.5, 3.4]), arc: 0.75, v: Object.freeze([2.4, 7.5]), len: 30, gap: 110 }),
+  feint: Object.freeze({ near: Object.freeze([1.5, 3.4]), arc: 0.75, v: Object.freeze([2.4, 7.5]), len: 30, gap: 110, cut: 18 }),
   /** 넘기: 앞에 미끄러지거나 누운 몸이 t 초 안에 · 옆으로 side m 안이면 뛰어넘는다 (len 틱에 클립 [0, end]) */
   hop: Object.freeze({ v: 3.4, t: Object.freeze([0.08, 0.3]), side: 0.6, len: 34, end: 0.62 }),
   /**
@@ -128,7 +128,7 @@ export function throwMate(match, gk) {
 export class Football {
   constructor() { this.reset(); }
 
-  reset() { this.jw = 0; this.js = 1; this.ft = -1e9; this.fs = 1; this.fw = 0; this.fu = 0; }
+  reset() { this.near = 1; this.ct = -1e9; this.cu = 1; this.cw = 0; this.cs = 1; this.cb = false; this.jw = 0; this.js = 1; this.ft = -1e9; this.fs = 1; this.fw = 0; this.fu = 0; }
 
   /** sim 자리로 세기를 고친다. yaw = 보이는 몸 방향, dt = sim 시간(초) */
   update(p, match, yaw, dt) {
@@ -148,9 +148,22 @@ export class Football {
       }
     }
     this.jw += (want - this.jw) * (dt > 0 ? 1 - Math.exp(-dt / J.tau) : 0);
+    if (p.hasBall) {                                                              // 가장 가까운 상대가 선 쪽 (+1 왼쪽). 막아서는 드리블이 그쪽 팔을 뻗는다
+      let nd = 5;
+      for (const q of match.players) {
+        const dx = q.x - p.x, dz = q.z - p.z, d = hyp2(dx, dz);
+        if (q.team !== p.team && d < nd) { const lx = dx * c - dz * s; nd = d; if (Math.abs(lx) > 0.25) this.near = lx > 0 ? 1 : -1; }
+      }
+    }
     // 몸 속임
     const F = FOOT.feint, tick = match.tick;
     if (tick < this.ft) this.ft = -1e9;                                           // 새 경기 · 되감기
+    if (tick < this.ct) this.ct = -1e9;
+    // 공을 몰다 급정지 턴: 발바닥으로 끌며 도는 드리블(dr_drag)이 이 시계를 본다 (motion.js 의 _ballFoot)
+    const cb = p.cutback > 0 && !!p.hasBall;
+    if (cb && !this.cb) { this.ct = tick; this.cs = wrap(Math.atan2(p.moveX || 0, p.moveZ || 0) - yaw) >= 0 ? -1 : 1; }      // 도는 쪽의 바깥 발로 끈다
+    this.cb = cb; this.cu = Math.min(1, (tick - this.ct) / F.cut);
+    this.cw += ((can && p.hasBall && this.cu < 1 ? 1 : 0) - this.cw) * (dt > 0 ? 1 - Math.exp(-dt / 0.035) : 0);
     let u = (tick - this.ft) / F.len;
     if (can && p.hasBall && p.state !== 'charge' && u > F.gap / F.len && v > F.v[0] && v < F.v[1] && !(p.cutback > 0) && this.jw < 0.2) {
       for (const q of match.players) {

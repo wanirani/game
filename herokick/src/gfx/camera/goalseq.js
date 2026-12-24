@@ -57,7 +57,7 @@ export const GOAL_FNS = Object.freeze({
   goalCeleb(k, s, pos, look) {
     const g = GSEQ;
     onScorer(s);
-    const a = (g.celebArcDeg ?? 10) * DEG * (k - 0.35);
+    const a = (g.celebArcDeg ?? 10) * DEG * (k - 0.35) * (s.arc || 1);      // arc −1: 동료들이 화면 오른쪽에 모인 골은 반대로 돈다 (stage/venuecam.js)
     rotY(s.f, a, _a);
     pos.copy(s.C).addScaledVector(_a, (g.celebDist ?? 4.6) * (1.05 - 0.08 * k));
     pos.y = g.celebHeight ?? 1.4;

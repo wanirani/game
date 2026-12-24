@@ -9,6 +9,7 @@ import { buildPlaceholder, loadLooks } from './placeholder.js';
 import { readRig, canonKeyMap, findSkinned } from './procanim.js';
 import { Animator } from './animator.js';
 import { createCharUniforms, makeCharMaterial, addOutline, applyGhost, makeBlobShadow, albedoLiftGain, ALBEDO_LIFT } from './outline.js';
+const _v = new THREE.Vector3();
 
 /** 13.3절의 필수 뼈 (spine2 나 spine1 중 하나는 따로 본다) */
 export const REQUIRED_BONES = Object.freeze(['hips', 'spine', 'head', 'armL', 'forearmL', 'armR', 'forearmR', 'uplegL', 'legL', 'footL', 'uplegR', 'legR', 'footR']);
@@ -207,6 +208,10 @@ export class Actor {
   /** 렌더 프레임마다 (번쩍임이 줄어든다) */
   stepFlash() {
     if (this.weapon) this.weapon.tick(this);
+    if (this.blob.visible && this.rig && this.rig.bones.hips) {                            // 그림자는 몸(골반) 밑에: 미끄러지거나 구르는 동작은 자리에서 멀어진다
+      const o = this.rig.bones.hips.bone; _v.copy(o.position); for (let q = o.parent; q && q !== this.root; q = q.parent) _v.applyMatrix4(q.matrix);
+      this.blob.position.x = _v.x; this.blob.position.z = _v.z;
+    }
     if (this.flashLeft <= 0) { this.uniforms.uFlash.value = 0; return; }
     this.flashLeft -= 1;
     this.uniforms.uFlash.value = this.flashAlpha * (this.flashLeft / this.flashFrames);

@@ -36,8 +36,8 @@ function printOf() {
   const out = {};
   const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith('.js') ? [`${dir}/${e.name}`] : []));
   const sum = (files) => { const x = crypto.createHash('sha1'); for (const f of files) x.update(f).update(fs.readFileSync(path.join(ROOT, f))); return x.digest('hex').slice(0, 10); };
-  // balance.js 는 파일이 아니라 값으로 잰다: 화면에만 쓰이는 값(카메라의 시점과 필살기 구도, 골 장면의 순서)이 바뀌었다고 다시 잴 까닭은 없다. src/sim 과 src/career 는 이 셋을 읽지 않는다
-  const { views, special, ...camera } = BALANCE.camera, { goalSeq, ...feel } = BALANCE.feel || {};
+  // balance.js 는 파일이 아니라 값으로 잰다: 화면에만 쓰이는 값(카메라의 시점과 필살기 구도, 골 장면의 순서, 골 다시 보기)이 바뀌었다고 다시 잴 까닭은 없다. src/sim 과 src/career 는 이 넷을 읽지 않는다
+  const { views, special, ...camera } = BALANCE.camera, { goalSeq, replay, ...feel } = BALANCE.feel || {};
   out.sim = crypto.createHash('sha1').update(sum([...walk('src/sim'), 'src/data/pitches.js'])).update(JSON.stringify({ ...BALANCE, camera, feel })).digest('hex').slice(0, 10);
   out.career = sum(['src/data/career/career_balance.js', 'src/data/career/missions.js', 'src/career/attrs.js', 'src/career/gen.js', 'src/career/match.js', 'src/career/rating.js', 'src/career/missions.js', 'src/career/counter.js', 'src/career/quest.js', 'src/data/career/specials.js']);
   h.update(out.sim).update(out.career);

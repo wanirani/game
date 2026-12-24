@@ -202,6 +202,7 @@ export class Chars {
       const h = habitOf(this.match, a.id);
       for (const n of [...partyClips(a.heroId, h), ...(STYLE ? STYLE.styleClips(wearOf(this.match, a.id)) : [])]) a.animator._action(this.src.pick(n), 0);
       a.animator._upperAction(h.run);
+      for (const k of ['cup', 'cam']) if (a.rig && a.rig[k] && this.ctx.stage && this.ctx.stage.precompile) this.ctx.stage.precompile(a.rig[k]);      // 손에 드는 것(찻잔 · 사진기)의 재질도 미리
       this._partyT = setTimeout(bake, PARTY_LATE.gap);
     };
     this._partyT = setTimeout(() => { this.loadParty().then((ok) => { if (ok) bake(); }); }, PARTY_LATE.ms);

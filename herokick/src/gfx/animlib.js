@@ -309,11 +309,11 @@ export function createAnimLib(THREE, opt = {}) {
   }
   lib.scaleOf = (hero) => { need(); return rigOf(hero).rig.hipY / (lib.index.hip || 1.05); };
 
-  // 손목이 사람이 꺾을 수 없는 만큼(최대 111°) 꺾이는 두 클립: 45° 부터 부드럽게 눌러 60° 를 넘지 않게 한다 (손의 회전은 아래팔에 대한 것이다)
-  const WRIST = { party_wave: 1, party_applaud: 1 }, W0 = Math.PI / 4, W1 = Math.PI / 3, tamed = new Map();
+  // 받은 클립의 손목은 사람이 꺾을 수 없는 만큼(최대 111°) 꺾인다: 축하 · 아쉬움 · 이야기 동작은 모두 28° 부터 부드럽게 눌러 45° 를 넘지 않게 한다 (손의 회전은 아래팔에 대한 것이다)
+  const WRIST = { party: 1, emote: 1, story: 1 }, W0 = (28 * Math.PI) / 180, W1 = Math.PI / 4, tamed = new Map();
   function wristOf(name, k, tr) {
-    const e = entries.get(name), n = (e && (e.alias ?? e.mirror)) || name;
-    if (!tr || !/^hand[LR]$/.test(k) || !WRIST[n]) return tr;
+    const e = entries.get(name);
+    if (!tr || !/^hand[LR]$/.test(k) || !e || !WRIST[e.g]) return tr;
     const key = name + k; if (tamed.has(key)) return tamed.get(key);
     const q = new Float32Array(tr.q);
     for (let i = 0; i < q.length; i += 4) {

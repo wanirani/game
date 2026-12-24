@@ -11,6 +11,7 @@ import { BALANCE } from '../data/index.js';
 import { getClub } from '../data/career/leagues.js';
 import { genericModel, genericKey, loadGeneric } from './chars/generic.js';
 import { styleMove, styleClips } from './chars/stylemove.js';
+import { celeWay } from './chars/party.js';
 import { BallView } from './chars/ball.js';
 
 const DEG = Math.PI / 180, FOV = 22, KEEP_MS = 2500;
@@ -52,7 +53,7 @@ function createShow(C) {
   const toy = { players: [p, foe], ball: b, phase: 'play', tick: 0, phaseTick: 0, teams: [{ dir: 1 }, { dir: -1 }], goal: { team: 0, scorer: 0 }, clash: null, core: null };
   const lead = { lead: true }, charge = { max: 54 }, kick = { foot: 'R', contact: 5, done: false, tx: 0, tz: 0, goal: true, oneTouch: false, curl: 0, knuckle: false };
   const frame = { dt: 0, rawDt: 0, worldDt: 0 }, B = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
-  const S = { p, b, shelf: '', id: '', row: null, beats: null, i: 0, n: 0, turn: 0, hold: 0, roll: 0, ball: false, style: null, onKick: null, fixed: null };
+  const S = { p, b, shelf: '', id: '', row: null, beats: null, i: 0, n: 0, turn: 0, hold: 0, roll: 0, ball: false, style: null, onKick: null, fixed: null, ex: 0, ez: 0 };
 
   const enter = (state, sub = null, act = null, at = 0) => { p.state = state; p.sub = sub; p.act = act; p.stateTick = at - 1; };
   const go = (want, k) => { p.speed += (want - p.speed) * k; if (p.speed < 0.02) p.speed = 0; };
@@ -99,6 +100,7 @@ function createShow(C) {
       else { go(0, 0.2); roam(); }
       if (name === 'kick' && p.stateTick > p.stateLen) roam();
       p.vx = p.speed * Math.sin(p.yaw); p.vz = p.speed * Math.cos(p.yaw); p.moveX = p.speed > 0.3 ? Math.sin(p.yaw) : 0; p.moveZ = p.speed > 0.3 ? Math.cos(p.yaw) : 0;
+      if (name === 'cele' && S.row && S.row.slide) { const d = celeWay(S.row, u + 1) - celeWay(S.row, u); p.x += Math.sin(p.yaw) * d; p.z += Math.cos(p.yaw) * d; }     // 달려와 미끄러진다 (경기와 같은 길)
       p.x += p.vx * T; p.z += p.vz * T; p.stride = (p.stride + (p.speed * T) / 2.4) % 1;
       if (S.shelf === 'cele') { b.x = p.x + 6; b.z = p.z; }        // 공은 없다 (고개는 앞을 본다)
       else if (p.hasBall) dribble();
@@ -112,6 +114,9 @@ function createShow(C) {
         b.x = p.x + 0.5 + Math.max(0, left) * 0.055; b.y = R; b.z = 0;
       }
     }
+    // 보는 자리는 그를 조금 늦게 따라간다 (미끄러지는 것이 보이게). 공이 있는 선반에서는 꼭 붙어 간다
+    const lag = S.shelf === 'cele' ? 0.05 : 1, m = 0.5;
+    S.ex += (p.x - S.ex) * lag; S.ez += (p.z - S.ez) * lag; S.ex = Math.max(p.x - m, Math.min(p.x + m, S.ex)); S.ez = Math.max(p.z - m, Math.min(p.z + m, S.ez));
     toy.teams[0].dir = (p.x + HALF) / HALF;                      // 골대는 늘 그만큼 앞에 있다 (제자리에서 뛰는 것으로 보이므로)
     if (++S.n >= B0[1]) { S.n = 0; S.i = (S.i + 1) % S.beats.length; }
   }
@@ -124,7 +129,7 @@ function createShow(C) {
       actor.st = { cele: [id, id, id], shot: shelf === 'shot' ? id : 'sh_basic', drib: shelf === 'drib' ? id : 'dr_basic' };
       actor.animator.view.cele = null;
       toy.phase = shelf === 'cele' ? 'goal' : 'play';
-      p.yaw = Math.PI / 2; p.act = null; own(false); b.vx = b.vz = 0; foe.x = p.x + 60;
+      S.ex = p.x; S.ez = p.z; p.yaw = Math.PI / 2; p.act = null; own(false); b.vx = b.vz = 0; foe.x = p.x + 60;
       if (p.state !== 'idle' && p.state !== 'move') enter('idle');
       if (fresh) { actor.animator.reset(); if (actor.animator.mo) actor.animator.mo.reset(); }
       S.fresh = fresh;
@@ -189,7 +194,7 @@ function createRoom(ctx) {
     cam.updateMatrixWorld(true);
     actor.root.scale.setScalar(cur.tall);
     if (live) {                                                      // 선수는 +x 를 보고 달려간다: 그만큼 되돌리고 보는 각으로 돌린다
-      const a = cur.yaw * DEG - Math.PI / 2, x = show.p.x, z = show.p.z, c = Math.cos(a), s = Math.sin(a);
+      const a = cur.yaw * DEG - Math.PI / 2, x = show.ex, z = show.ez, c = Math.cos(a), s = Math.sin(a);
       spin.position.set(-(x * c + z * s), 0, x * s - z * c); spin.rotation.set(0, a, 0);
     } else { spin.position.set(0, 0, 0); spin.rotation.set(0, 0, 0); actor.root.position.set(0, 0, 0); actor.root.rotation.set(0, cur.yaw * DEG, 0); }
     spin.updateMatrixWorld(true);

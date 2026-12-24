@@ -555,7 +555,7 @@ export class Replay {
     const inside = s.sz >= 0 ? -1 : 1;
     if (Math.sign(lz || inside) !== inside) { lx = -lx; lz = -lz; }
     s.lx = lx; s.lz = lz;
-    s.wKick = fk.wt;
+    s.wKick = fk.wt; s.keep = O.keep || 0; s.fly = this._frame(P.netAbs).wt - fk.wt;
     // 공을 키우는 필살 슛(거인 슛, 지름 2.2 m): 더 뒤에서, 더 높이 본다. 그대로면 공이 화면의 셋째를 덮어 골문도 골키퍼도 보이지 않는다
     let size = 1;
     for (let i = P.kick; i <= P.hit; i += 2) size = Math.max(size, this._frame(i).ball.scale || 1);
@@ -625,7 +625,8 @@ export class Replay {
     const c = this.cam, s = this.so, F = BALANCE.field;
     // 공이 슈터에게서 골문까지 간 몫. 부드럽게 떠나 부드럽게 선다
     const along = ((bx - s.sx) * s.fx + (bz - s.sz) * s.fz);
-    const k = w < s.wKick ? 0 : smooth(clamp(along / Math.max(2, s.D), 0, 1));
+    // 찬 뒤 keep 틱까지는 슈터의 뒤에 남는다: 다리가 어떻게 빠지는지(슛 폼)가 보인 다음에 공을 따라간다
+    const k = w < s.wKick ? 0 : smooth(clamp(along / Math.max(2, s.D), 0, 1)) * smooth((w - s.wKick - s.keep + 6) / Math.max(18, s.fly - s.keep + 14));
     const lead = clamp((w - s.wKick) / 24, -1, 0);                       // 킥 앞: 조금 더 뒤에서 다가온다
     const back = lerp(s.back - lead * 1.2, s.endBack, k);
     const ox = lerp(s.sx, s.ex, k), oz = lerp(s.sz, s.ez, k);

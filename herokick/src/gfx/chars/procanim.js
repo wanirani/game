@@ -47,7 +47,7 @@ const rigCache = new WeakMap();   // Skeleton → Rig
 
 /**
  * 모델(믹서의 뿌리) → Rig. 쉬는 자세는 스킨의 역바인드 행렬에서 얻는다 (지금 자세와 무관).
- * Rig { sig, hipY, bones: { [정규 이름]: { bone, W, P, Pinv, Lrest, pos } }, hips: { bone, M, Minv, up } }
+ * Rig { sig, hipY, bones: { [정규 이름]: { bone, W, P, Pinv, Lrest, pos } }, hips: { bone, M, Minv, up, side } }
  */
 export function readRig(model) {
   const mesh = findSkinned(model);
@@ -86,8 +86,8 @@ export function readRig(model) {
     rig.bones[k] = o;
     if (k === 'hips') {
       const Minv = PW.clone().invert();
-      const up = new THREE.Vector3(0, 1, 0).applyMatrix3(new THREE.Matrix3().setFromMatrix4(Minv));
-      rig.hips = { bone: b, M: PW, Minv, up };
+      const N = new THREE.Matrix3().setFromMatrix4(Minv), up = new THREE.Vector3(0, 1, 0).applyMatrix3(N), side = new THREE.Vector3(1, 0, 0).applyMatrix3(N);      // 몸의 위 · 왼쪽
+      rig.hips = { bone: b, M: PW, Minv, up, side };
     }
   }
   if (!rig.bones.hips) return null;
@@ -109,7 +109,7 @@ function P(spec = {}) {
   set('hips', spec.hips); set('head', spec.head);
   for (const k of ['armL', 'forearmL', 'armR', 'forearmR', 'uplegL', 'legL', 'uplegR', 'legR']) set(k, spec[k]);
   if (spec.chest) for (const k of ['spine', 'spine1', 'spine2']) rot[k] = spec.chest.map((v) => v / 3);
-  return { rot, dy: spec.dy || 0, dz: spec.dz || 0 };
+  return { rot, dy: spec.dy || 0, dz: spec.dz || 0, dx: spec.dx || 0 };
 }
 function mix(a, b, w) {
   const rot = {};
@@ -119,7 +119,7 @@ function mix(a, b, w) {
 function patch(a, over = {}) {
   const rot = {};
   for (const k of POSE_KEYS) rot[k] = (over[k] != null ? (typeof over[k] === 'number' ? [over[k], 0, 0] : over[k]) : a.rot[k]).slice();
-  return { rot, dy: over.dy != null ? over.dy : a.dy, dz: over.dz != null ? over.dz : a.dz || 0 };
+  return { rot, dy: over.dy != null ? over.dy : a.dy, dz: over.dz != null ? over.dz : a.dz || 0, dx: over.dx != null ? over.dx : a.dx || 0 };
 }
 function addRot(a, k, d, dy = 0) {
   const out = patch(a);
@@ -328,7 +328,7 @@ function qDeg(r, out = new THREE.Quaternion()) { _e.set(r[0] * D2R, r[1] * D2R, 
 function poseQuats(pose) {
   const q = {};
   for (const k of POSE_KEYS) q[k] = qDeg(pose.rot[k]);
-  return { q, dy: pose.dy, dz: pose.dz || 0 };
+  return { q, dy: pose.dy, dz: pose.dz || 0, dx: pose.dx || 0 };
 }
 
 /** 정의 → 정규 클립 { dur, rot: Map, root } (1/30 초 간격으로 미리 샘플링) */
@@ -342,7 +342,7 @@ function bakeCanon(def) {
   for (let i = 0; i < n; i++) {
     const t = (def.dur * i) / (n - 1);
     times[i] = t;
-    let dy, dz = 0;
+    let dy, dz = 0, dx = 0;
     const qs = {};
     if (def.loco) {
       const pq = poseQuats(locoPose(def.loco, t / def.dur));
@@ -355,11 +355,11 @@ function bakeCanon(def) {
       const u = b === a || b[0] <= a[0] ? 0 : smooth((t - a[0]) / (b[0] - a[0]));
       for (const k of POSE_KEYS) qs[k] = def.lag && def.lag[k] ? late.keyed(keys, k, def, t - def.lag[k]) : tmp.copy(a[1].q[k]).slerp(b[1].q[k], u).clone();
       dy = a[1].dy + (b[1].dy - a[1].dy) * u;
-      dz = a[1].dz + (b[1].dz - a[1].dz) * u;
+      dz = a[1].dz + (b[1].dz - a[1].dz) * u; dx = a[1].dx + (b[1].dx - a[1].dx) * u;
       if (def.extra) {
         const x = def.extra(t);
         for (const k of Object.keys(x.rot)) qs[k].multiply(qDeg(x.rot[k], ex));
-        dy += x.dy || 0;
+        dy += x.dy || 0; dx += x.dx || 0; dz += x.dz || 0;
       }
     }
     for (const k of POSE_KEYS) {
@@ -368,7 +368,7 @@ function bakeCanon(def) {
       if (i > 0 && arr[o - 4] * q.x + arr[o - 3] * q.y + arr[o - 2] * q.z + arr[o - 1] * q.w < 0) s = -1;
       arr[o] = q.x * s; arr[o + 1] = q.y * s; arr[o + 2] = q.z * s; arr[o + 3] = q.w * s;
     }
-    rootP[i * 3 + 1] = dy;
+    rootP[i * 3] = dx; rootP[i * 3 + 1] = dy;
     rootP[i * 3 + 2] = dz;
   }
   if (def.drag) late.dragHands(def, n, rot);
@@ -393,7 +393,7 @@ const ABS_UP = { forearmL: 'armL', forearmR: 'armR', legL: 'uplegL', legR: 'uple
 const HAND_UP = { handL: 'forearmL', handR: 'forearmR' };
 
 /** 정규 클립 → 이 뼈대의 THREE.AnimationClip (15.3 · 15.4절의 되돌리기) */
-function buildClip(name, canon, rig, meta, def = {}) {
+function buildClip(name, canon, rig, meta, { def = {}, mirrored = false } = {}) {
   const AB = /^(st_|mt_)/.test(name) && late ? late.absOf(rig) : null, inv = new THREE.Quaternion();
   const tracks = [], D = new THREE.Quaternion(), L = new THREE.Quaternion();
   const turnAt = (k, i, out) => {                          // 바로잡은 회전 (뼈 k, i 째 칸)
@@ -404,7 +404,7 @@ function buildClip(name, canon, rig, meta, def = {}) {
     if (AB[ABS_UP[k]]) out.premultiply(inv.copy(AB[ABS_UP[k]]).invert());
     return AB[k] ? out.multiply(AB[k]) : out;
   };
-  const G = AB && canon.root && !def.upper ? late.plant(rig, canon.root.times, turnAt, (i) => canon.root.p[i * 3 + 1], def) : null;
+  const G = AB && canon.root && !def.upper ? late.plant(rig, canon.root.times, turnAt, canon.root.p, def, mirrored) : null;
   for (const k of CANON_KEYS) {
     const B = rig.bones[k];
     if (!B) continue;
@@ -437,6 +437,7 @@ function buildClip(name, canon, rig, meta, def = {}) {
     pv[i * 3] = v.x; pv[i * 3 + 1] = v.y; pv[i * 3 + 2] = v.z;
   }
   tracks.push(new THREE.VectorKeyframeTrack(H.bone.name + '.position', rt ? rt.times : [0], pv));
+  if (AB) late.dress(rig, def, tracks);
   const clip = new THREE.AnimationClip('proc:' + name, meta.dur, tracks);
   clip.userData = { meta };
   return clip;
@@ -506,7 +507,9 @@ export function createProcAnim(_three) {
       if (!rig || !resolveDef(n)) return null;
       let cache = clipCache.get(rig.sig);
       if (!cache) { cache = new Map(); clipCache.set(rig.sig, cache); }
-      if (!cache.has(n)) cache.set(n, buildClip(n, canonOf(n), rig, meta(n), resolveDef(n).def));
+      const r = resolveDef(n);
+      if (r.def.cup || r.def.cam) late.hold(rig, r.def);   // 손에 드는 것은 몸마다 하나씩
+      if (!cache.has(n)) cache.set(n, buildClip(n, canonOf(n), rig, meta(n), r));
       return cache.get(n);
     },
     /** 이 뼈대의 클립을 버린다 (배우를 치울 때) */

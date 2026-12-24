@@ -9,8 +9,8 @@
 // 위치는 phaseTick 의 순수 함수다 — 건너뛰기 · 일시정지 · 결정성은 sim 이 정한 그대로 따라온다. sim 의 값은 고치지 않는다.
 
 import { BALANCE } from '../data/index.js';
-import { goalPlan, NET } from './goalplan.js';
-import { HUG, parting, hugTurn, fistStar } from './chars/party.js';
+import { goalPlan, NET, CELEB } from './goalplan.js';
+import { HUG, hugTurn, starKind, sceneOf, setRun, hugOf, hugWear, apart, joinAt } from './chars/party.js';
 
 const TICK = 1 / (BALANCE.tickRate || 60);
 const MG = (BALANCE.match && BALANCE.match.goal) || {};
@@ -19,7 +19,9 @@ const STOP = MG.netHitStop ?? 10, SLOW = MG.slowmoScale ?? 0.25, SLOW_END = STOP
 const TURN = GS.turn || { from: -14, ticks: 28 };       // 넣은 선수가 카메라를 보며 돌아서는 때 (NET 기준 틱)
 const RUN_IN_M = 2.4;                                   // 겹쳐 넘긴 화면에서 동료가 달려 들어오는 마지막 거리
 const STRIDE_M = 2.3;                                   // 달리는 한 걸음 주기의 거리
-const HUG_NEAR = 1.6, HUG_BY = 192, STEP_IN = 16;       // 동료 둘이 안는 골: 자리의 사이 m 이하 · 둘 다 이 틱 전에 도착 · 다가가는 틱
+const HUG_NEAR = 1.6, HUG_BY = 196;                      // 동료 둘이 안는 골: 자리의 사이 m 이하 · 둘 다 이 틱 전에 도착
+const SKEW = 0.4;
+const APART = 0.6, LATER = 12;                          // 달려오는 두 사람의 몸 사이 m 의 최소 · 그래도 겹치면 둘째가 늦게 떠나는 틱
 const DEFAULT_VIEW = Object.freeze({ x: 0.44, z: -0.9 });
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -41,7 +43,7 @@ export class GoalView {
     this.view = null;
     this.proxies = [];
     this.moves = [];
-    this.hug = null;          // 안는 두 사람 { at 만난 틱, gap 자리의 사이, ux, uz 첫째 → 둘째 } | null
+    this.hug = null;          // 안는 두 사람 { at 안기 시작하는 틱, ticks 안고 있는 틱 } | null (party.js 의 hugOf)
     this.out = { match: null, alpha: 1 };
   }
 
@@ -59,9 +61,10 @@ export class GoalView {
       if (p.state === 'out') continue;
       q.inv = false; q.ts = pt <= STOP ? 0.1 : 1;
       const m = this.moves[i];
+      if (m && m.run) { this._join(q, p, m, pt, clock); continue; }
       if (m) { this._walk(q, p, m, pt, clock); continue; }
       q.stateTick = clock;
-      if (p.id === P.star) q.yaw = this._starYaw(p, pt), q.pyaw = this._starYaw(p, pt - 1);
+      if (p.id === P.star) { q.yaw = this._starYaw(p, pt); q.pyaw = this._starYaw(p, pt - 1); q.cheer = P.own && pt >= NET ? 'star' : null; }
     }
     this.out.match = this.view;
     this.out.alpha = alpha;
@@ -74,98 +77,102 @@ export class GoalView {
     return p.yaw + wrap(this.plan.yaw - p.yaw) * k;
   }
 
-  /**
-   * 걷거나 달리는 사람. 옮겨 가는 골: from 틱부터 세계 시간으로 d 만큼 간 뒤 선다.
-   * 겹쳐 넘기는 골: 1부에서는 공을 가린 사람만 비키고(cd), 그림이 넘어가는 순간 자리를 옮긴다 — 상대는 이미 비켰고, 동료는 몇 걸음 앞에서 달려온다
-   */
+  /** 비키는 사람(상대 · 공을 가린 동료): from 틱부터 세계 시간으로 d 만큼 간 뒤 선다. 겹쳐 넘기는 골은 1부에서 공을 가린 사람만 비키고(cd), 그림이 넘어가는 순간 자리를 옮긴다 */
   _walk(q, p, m, pt, clock) {
     const far = this.plan.far, late = far && pt >= NET;
-    if (late && !m.late) { m.late = true; m.at = m.end = -1; m.yaw = m.join ? NaN : Math.atan2(m.dx, m.dz); }
+    if (late && !m.late) { m.late = true; m.end = -1; m.yaw = Math.atan2(m.dx, m.dz); }
     const D = far && !late ? m.cd : m.d;
-    let a, b, ux = 0, uz = 0;
+    let a = D, b = D, ux = 0, uz = 0;
     if (D > 0) { ux = (far && !late ? m.cx : m.dx) / D; uz = (far && !late ? m.cz : m.dz) / D; }
-    if (late) {
-      const run = m.join ? RUN_IN_M : 0, left = (t) => run - clamp((t - NET) * TICK * m.speed, 0, run), b1 = left(pt), a1 = left(Math.max(NET, pt - 1));
-      b = D - b1; a = D - a1;
-      q.x = p.x + m.dx - (m.join ? m.rx * b1 : 0); q.z = p.z + m.dz - (m.join ? m.rz * b1 : 0);
-      q.px = p.px + m.dx - (m.join ? m.rx * a1 : 0); q.pz = p.pz + m.dz - (m.join ? m.rz * a1 : 0);
-      if (m.join) { ux = m.rx; uz = m.rz; }
-    } else {
-      const w0 = worldOf(m.from);
-      b = clamp((worldOf(pt) - w0) * TICK * m.speed, 0, D); a = clamp((worldOf(pt - 1) - w0) * TICK * m.speed, 0, D);
-      q.px = p.px + ux * a; q.pz = p.pz + uz * a;
-      q.x = p.x + ux * b; q.z = p.z + uz * b;
-    }
-    if (late || (!far && b > 0)) {                        // 넣은 선수도 이 사람도 골 뒤에 조금 더 미끄러진다: 카메라가 찍는 지금의 그를 기준으로 선다
-      const s = this.view.players[this.plan.star], k = late ? 1 : b / D;
-      const ex = (s.x - this.plan.x - (p.x - m.x0)) * k, ez = (s.z - this.plan.z - (p.z - m.z0)) * k;
-      q.x += ex; q.z += ez; q.px += ex; q.pz += ez;
-    }
-    const run = (late || b > 0) && b < D - 1e-3;
-    if (run) {
+    if (!late) { const w0 = worldOf(m.from); b = clamp((worldOf(pt) - w0) * TICK * m.speed, 0, D); a = clamp((worldOf(pt - 1) - w0) * TICK * m.speed, 0, D); }
+    q.px = p.px + ux * a; q.pz = p.pz + uz * a; q.x = p.x + ux * b; q.z = p.z + uz * b;
+    if (late || (!far && b > 0)) this._drift(q, p, m, late ? 1 : b / D);
+    if (!late && b > 0 && b < D - 1e-3) {
       if (m.at < 0) m.at = clock;
-      q.state = 'move'; q.sub = null; q.act = null; q.cheer = m.join ? 'run' : null;
+      q.state = 'move'; q.sub = null; q.act = null; q.cheer = null;
       q.vx = ux * m.speed; q.vz = uz * m.speed; q.speed = m.speed; q.moveX = ux; q.moveZ = uz;
       q.sprinting = false; q.hasBall = false;
       q.stride = ((b + 10) / STRIDE_M) % 1;
       q.stateTick = Math.max(0.1, clock - m.at);
-      const yaw = Math.atan2(ux, uz), k = late ? 1 : smooth((b * 1.6) / Math.max(1, m.speed * 0.5));
-      q.yaw = p.yaw + wrap(yaw - p.yaw) * k; q.pyaw = q.yaw;
+      q.yaw = p.yaw + wrap(Math.atan2(ux, uz) - p.yaw) * smooth((b * 1.6) / Math.max(1, m.speed * 0.5)); q.pyaw = q.yaw;
       m.end = clock; m.yaw = q.yaw;
       return;
     }
+    this._stand(q, p);
+    if (b <= 0 && !late) { q.stateTick = clock; q.yaw = p.yaw; q.pyaw = p.pyaw; return; }
+    if (m.end < 0) m.end = clock;                          // 닿았다: 등을 돌린 채 고개를 떨군다
+    q.stateTick = Math.max(0.1, clock - m.end);
+    q.yaw = q.pyaw = Number.isFinite(m.yaw) ? m.yaw : p.yaw;
+  }
+
+  /** 넣은 선수도 이 사람도 골 뒤에 조금 더 미끄러진다: 카메라가 찍는 지금의 넣은 선수를 기준으로 선다 (k 는 그 몫) */
+  _drift(q, p, m, k) {
+    const s = this.view.players[this.plan.star], ex = (s.x - this.plan.x - (p.x - m.x0)) * k, ez = (s.z - this.plan.z - (p.z - m.z0)) * k;
+    q.x += ex; q.z += ez; q.px += ex; q.pz += ez;
+  }
+
+  _stand(q, p) {
     q.state = p.state; q.sub = p.sub; q.act = p.act;
     q.vx = 0; q.vz = 0; q.speed = 0; q.moveX = 0; q.moveZ = 0; q.stride = p.stride;
     q.cheer = null; q.cheerK = undefined;
-    if (b <= 0 && !late) { q.stateTick = clock; q.yaw = p.yaw; q.pyaw = p.pyaw; return; }
-    // 닿았다: 동료는 넣은 선수를 보며 환호하고, 상대는 등을 돌린 채 고개를 떨군다
-    if (m.end < 0) m.end = clock;
-    q.stateTick = Math.max(0.1, clock - m.end);
-    if (m.join) {
-      q.cheer = ''; q.cheerK = m.k; q.cheerNo = this.noFist; q.cheerT = clock - m.end;
-      const s = this.view.players[this.plan.star], to = Math.atan2(s.x - q.x, s.z - q.z);
-      const toCam = this.plan.yaw, y = to + wrap(toCam - to) * 0.35;                 // 등을 보이지 않게 카메라 쪽으로 조금 연다
-      const k0 = smooth((clock - 1 - m.end) / 14), k1 = smooth((clock - m.end) / 14), from = Number.isFinite(m.yaw) ? m.yaw : p.yaw;
-      q.pyaw = from + wrap(y - from) * k0; q.yaw = from + wrap(y - from) * k1;
-      if (this.hug) this._embrace(q, m, pt, y);
-    } else { q.yaw = q.pyaw = Number.isFinite(m.yaw) ? m.yaw : p.yaw; }
+  }
+
+  /** 달려와 서는 동료. 옮겨 가는 골은 제자리에서 세계 시간으로, 겹쳐 넘기는 골은 넘어간 뒤 몇 걸음 앞에서 달려온다 (길과 멈춤 · 포옹은 party.js) */
+  _join(q, p, m, pt, clock) {
+    const far = this.plan.far, t = far ? pt : worldOf(pt), dt = far ? 1 : t - worldOf(pt - 1), R = m.run;
+    if (far ? pt < NET : t <= R.t0) {
+      if (far && m.cd > 0) { this._walk(q, p, m, pt, clock); return; }
+      this._stand(q, p); q.stateTick = clock; q.x = p.x; q.z = p.z; q.px = p.px; q.pz = p.pz; q.yaw = p.yaw; q.pyaw = p.pyaw;
+      return;
+    }
+    joinAt(q, p, R, t, this.hug, dt);
+    q.cheerNo = this.star;
+    const s = this.view.players[this.plan.star], k = far ? 1 : clamp(1 - Math.hypot(q.x - R.x, q.z - R.z) / R.D, 0, 1);
+    const ex = (s.x - this.plan.x) * k + (far ? 0 : (p.x - m.x0) * (1 - k)), ez = (s.z - this.plan.z) * k + (far ? 0 : (p.z - m.z0) * (1 - k));
+    q.x += ex; q.z += ez; q.px += ex; q.pz += ez;
   }
 
   /**
-   * 안는 두 사람: 둘 다 도착한 틱(at)부터 몇 걸음 다가가(팔은 달려올 때 그대로) HUG.gap 에서 안고, HUG.ticks 뒤에 폴짝 뛰어 떨어져 저마다 환호한다.
-   * y 는 안지 않을 때 보는 쪽
+   * 달려오는 둘의 자리와 길. 안는 차례이고 자리가 가까우면 두 자리 사이에서 만나 안는다.
+   * 두 길이 엇갈려 몸이 겹치면 자리를 바꾸고, 그래도 겹치면 둘째가 조금 늦게 떠난다
    */
-  _embrace(q, m, pt, y) {
-    const H = this.hug, t = pt - H.at, sg = m.k ? -1 : 1, face = Math.atan2(H.ux * sg, H.uz * sg);
-    if (t < 0) { q.cheer = 'wait'; q.cheerT = pt - m.come; return; }
-    const gapAt = (u) => (u < STEP_IN + HUG.ticks ? H.gap + (HUG.gap - H.gap) * smooth(u / STEP_IN) : HUG.gap + (Math.max(HUG.after, Math.min(H.gap, 1.2)) - HUG.gap) * smooth(parting(u - STEP_IN + 3)));
-    const in1 = ((H.gap - gapAt(t)) / 2) * sg, in0 = ((H.gap - gapAt(Math.max(0, t - 1))) / 2) * sg;
-    q.x += H.ux * in1; q.z += H.uz * in1; q.px += H.ux * in0; q.pz += H.uz * in0;
-    const yawAt = (u) => y + wrap(face - y) * (u < STEP_IN + HUG.ticks ? smooth(u / 10) : 1 - smooth(parting(u - STEP_IN + 3)));
-    q.yaw = yawAt(t); q.pyaw = yawAt(Math.max(0, t - 1));
-    const s = t - STEP_IN + 3;                             // 다 다가가기 조금 전에 팔을 벌리기 시작한다
-    if (s < 0) {
-      const v = (Math.abs(in1 - in0)) * 60;
-      q.state = 'move'; q.sub = null; q.act = null; q.cheer = 'run'; q.speed = v; q.vx = H.ux * sg * v; q.vz = H.uz * sg * v; q.moveX = H.ux * sg; q.moveZ = H.uz * sg; q.sprinting = false; q.hasBall = false;
-      return;
-    }
-    q.cheer = s < HUG.ticks ? 'hug' : 'part'; q.cheerT = s;
-  }
-
-  /** 두 동료가 안는 골인가: 안는 차례이고, 자리가 가깝고, 둘 다 일찍 도착할 때 */
   _pair(match) {
-    const J = this.plan.join.map((w) => this.moves[w.id]).filter(Boolean);
-    this.noFist = !!match.cfg && fistStar(match, this.plan.star, this.plan.move);
-    J.forEach((m, k) => {
-      m.k = k;
-      m.come = Infinity;
-      if (this.plan.far) m.come = NET + Math.ceil(RUN_IN_M / (TICK * m.speed));
-      else for (let t = m.from; t < NET + 160; t++) if ((worldOf(t) - worldOf(m.from)) * TICK * m.speed >= m.d) { m.come = t; break; }
-    });
-    if (J.length < 2 || !hugTurn(match, this.plan.move)) return;
-    const [A, B] = J, dx = B.x0 + B.dx - A.x0 - A.dx, dz = B.z0 + B.dz - A.z0 - A.dz, gap = Math.hypot(dx, dz);
-    if (gap > HUG_NEAR || gap < HUG.gap || Math.max(A.come, B.come) >= HUG_BY) return;
-    this.hug = { at: Math.max(A.come, B.come) + 1, gap, ux: dx / gap, uz: dz / gap };
+    const far = this.plan.far, C = this.plan.yaw, J = this.plan.join.map((w) => this.moves[w.id]).filter(Boolean), px = this.plan.x, pz = this.plan.z;
+    this.star = match.cfg ? starKind(match, this.plan.star, this.plan.move) : -1;
+    if (!J.length) return;
+    const X = J.map((m) => [m.x0 + m.dx, m.z0 + m.dz]), gap = J.length > 1 ? Math.hypot(X[1][0] - X[0][0], X[1][1] - X[0][1]) : 9;
+    const near = J.length > 1 && hugTurn(match, this.plan.move) && gap <= HUG_NEAR && gap >= HUG.gap, scene = sceneOf(match, this.plan.star);
+    // 안는 두 사람이 마주 보는 축: 둘째가 달려온 쪽 그대로 품에 든다. 다만 화면에서 겹쳐 보이지 않게 옆에서 SKEW 까지만
+    const axis = (from) => {
+      const mx = (X[0][0] + X[1][0]) / 2, mz = (X[0][1] + X[1][1]) / 2, to = Math.atan2(mx - from[0], mz - from[1]), side = C + (wrap(to - C) > 0 ? Math.PI / 2 : -Math.PI / 2);
+      return { mx, mz, a: side + clamp(wrap(to - side), -SKEW, SKEW) };
+    };
+    const plan = (swap, later, hug) => {
+      const ax = hug ? axis(far ? [X[swap ? 0 : 1][0] - J[1].rx * RUN_IN_M, X[swap ? 0 : 1][1] - J[1].rz * RUN_IN_M] : [J[1].x0, J[1].z0]) : null;
+      const S = J.map((m, k) => {
+        const i = swap ? 1 - k : k;
+        let [x, z] = X[i], to = Math.atan2(px - x, pz - z), open = to + wrap(C - to) * 0.35;              // 등을 보이지 않게 카메라 쪽으로 조금 연다
+        let yaw = open;
+        if (hug) { const g = (k ? -0.5 : 0.5) * HUG.gap; x = ax.mx + Math.sin(ax.a) * g; z = ax.mz + Math.cos(ax.a) * g; yaw = k ? ax.a : ax.a + Math.PI; }
+        const s = { x, z, yaw, open, k };
+        return setRun(s, far ? [x - m.rx * RUN_IN_M, z - m.rz * RUN_IN_M] : [m.x0, m.z0], (far ? NET : worldOf(m.from)) + (k ? later : 0), m.speed, !far);
+      });
+      const H = hug ? hugOf(S[0], S[1], scene.ticks, far ? NET + CELEB : worldOf(NET + CELEB)) : null;
+      return { S, H, d: S.length > 1 ? apart(S[0], S[1], H) : 9 };
+    };
+    let best = null;
+    for (const hug of near ? [true, false] : [false]) {
+      for (const [swap, later] of J.length > 1 ? [[0, 0], [1, 0], [0, LATER], [1, LATER]] : [[0, 0]]) {
+        const c = plan(swap, later, hug);
+        if (c.H && c.H.at > (far ? HUG_BY : worldOf(HUG_BY))) continue;
+        if (!best || c.d > best.d + 0.05) best = c;
+        if (best.d >= APART) break;
+      }
+      if (best && best.d >= APART) break;
+    }
+    J.forEach((m, k) => { m.run = best.S[k]; });
+    this.hug = best.H;
+    if (best.H) hugWear(match, best.S[0], this.plan.join[0].id, best.S[1], this.plan.join[1].id, C);
   }
 
   _cast(match) {
@@ -178,7 +185,7 @@ export class GoalView {
     if (!plan) return;
     this.plan = plan;
     this.moves = match.players.map(() => null);
-    for (const w of plan.walk.concat(plan.join)) if (w.d > 0.05) this.moves[w.id] = { ...w, at: -1, end: -1, yaw: NaN, late: false };
+    for (const w of plan.walk.concat(plan.join)) if (w.d > 0.05 || w.join) this.moves[w.id] = { ...w, at: -1, end: -1, yaw: NaN, late: false };
     this._pair(match);
     this.view = Object.create(match);
     this.view.goalScene = true;

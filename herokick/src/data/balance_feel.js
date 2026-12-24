@@ -86,7 +86,7 @@ export const BALANCE_FEEL = {
     barsFrac: 0.08, barsInSec: 0.3, // 위아래 띠의 높이(화면 높이 비율) · 들어오는 시간
     // 골: 각도 하나로 킥부터 그물까지. lead 킥 앞(세계 틱) · flightTicks 공이 나는 동안을 화면의 몇 틱에 맞출까 (빠르기는 speedMin … speedMax) · 그물에서 freeze 틱 멈춤 · 그 뒤 afterSpeed
     // back 슈터 뒤 카메라 거리(m) → endBack 골문 앞에 설 때 · sides 옆으로 비켜 서는 거리(+ 경기장 안쪽) · heights 높이
-    one: { lead: 24, leadSpeed: 0.85, flightTicks: 84, speedMin: 0.3, speedMax: 1.2, freeze: 8, afterSpeed: 0.35, afterTicks: 36, back: 5.6, sides: [2.4, -2.4, 4.2, -4.2], heights: [2.7, 3.8], ends: [1.7, -1.7, 0.2, 3.4, -3.4, 4.8, -4.8], restWeight: 4, endBack: 7.4, fov: 42, maxGap: 150 }, // sides · heights · ends 는 후보: 공이 사람에 가장 덜 가리는 자리를 고른다. restWeight 그물에 닿는 때와 멎은 공이 가리지 않는 것을 이만큼 더 친다
+    one: { lead: 24, leadSpeed: 0.85, flightTicks: 84, speedMin: 0.3, speedMax: 1.2, freeze: 8, afterSpeed: 0.35, afterTicks: 36, back: 5.6, sides: [2.4, -2.4, 4.2, -4.2], heights: [2.7, 3.8], ends: [1.7, -1.7, 0.2, 3.4, -3.4, 4.8, -4.8], restWeight: 4, endBack: 7.4, fov: 42, maxGap: 150, keep: 20 }, // keep 찬 뒤 이만큼(경기 틱)은 카메라가 슈터 뒤에 남는다. // sides · heights · ends 는 후보: 공이 사람에 가장 덜 가리는 자리를 고른다. restWeight 그물에 닿는 때와 멎은 공이 가리지 않는 것을 이만큼 더 친다
     // 슈퍼세이브의 다시 보기 (설정 '골과 선방'): 각도 A 슈터 뒤 → 각도 B 골키퍼 앞
     a: { before: 30, after: 10, speed: 0.6, back: 4.8, side: 1.4, height: 1.0, fov: 44, specialLead: 10, maxGap: 200 },
     b: { before: 12, speed: 0.35, freeze: 12, behind: 3.4, side: 1.2, height: 2.9, fov: 38, track: 0.6 },

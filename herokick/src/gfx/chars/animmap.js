@@ -590,10 +590,13 @@ const skipAt = (t) => (t > 0 && t < 14 ? 0.05 * Math.sin((Math.PI * t) / 14) : 0
 /** 일반 선수의 축하 묶음을 아직 못 받았을 때: 언제나 있는 절차 자세 넷 (CELEBRATE 처럼 골마다 바뀐다) */
 const PLAIN = [{ clip: 'proc:st_fist', then: 'proc:mt_arms', n: 1 }, { clip: 'proc:st_punch', then: 'proc:mt_arms', n: 2 }, { clip: 'proc:st_wide', then: 'hold', n: 1 }, { clip: 'proc:st_point', then: 'hold', n: 1 }];
 
+/** 끝에서 맨몸으로 돌아와 서 있는 클립은 그 앞에서 다음 환호로 넘어간다 (쓰는 몫) */
+const CUT = { flex: 0.77, celebrate_backflip: 0.78 };
+
 function partyRow(o, view, i, s0, match) {
   const memo = view.memo;
   if (!memo.party) { const P = partyOf(view.who); memo.party = P.clip.startsWith('proc:') || view.has(P.clip) ? P : PARTY[view.who] ? { clip: CELEBRATE[partyAt(match, i)], then: 'cheer', n: 1 } : PLAIN[partyAt(match, i)]; }
-  const P = memo.party, D = view.dur(P.clip), len = Math.max(1, (D / view.speed(P.clip)) * 60), s = Math.max(0, view.s - s0);
+  const P = memo.party, D = view.dur(P.clip) * (CUT[P.clip] || 1), len = Math.max(1, (D / view.speed(P.clip)) * 60), s = Math.max(0, view.s - s0);
   if (P.clip === 'cheer' || P.clip === 'party_applaud' || P.clip === 'party_wave') return set(o, P.clip, 'loop');
   if (s >= len * P.n) {
     if (P.then === 'hold') { o.at = -1; return set(o, P.clip, 'hold'); }
@@ -615,7 +618,7 @@ function celeRow(o, view, C, s0) {
   o.fade = C.fade;
   if (C.travel) { o.loco = 1; o.idleClip = 'idle'; o.upper = 'proc:st_stroll'; o.upperMode = 'loop'; o.upperW = 0.8; return set(o, C.clip, 'stride'); }
   if (C.then === 'loop') return set(o, C.clip, 'loop');
-  const D = view.dur(C.clip), len = Math.max(1, (D / view.speed(C.clip)) * 60);
+  const D = view.dur(C.clip) * (CUT[C.clip] || 1), len = Math.max(1, (D / view.speed(C.clip)) * 60);
   if (C.then !== 'hold' && s >= len * C.n) { o.fade = 0.2; o.lift = skipAt(s - len * C.n); return set(o, C.then, 'loop'); }
   if (C.n > 1) { const k = Math.min(C.n - 1, Math.floor(s / len)); set(o, C.clip, 'seg'); return segOf(o, [s0 + k * len, s0 + (k + 1) * len], [0, D]); }
   o.s = s;
@@ -623,27 +626,32 @@ function celeRow(o, view, C, s0) {
 }
 
 /** 환호의 섞기 시간(초): 환호끼리 · 달리기에서 안기로 · 안기에서 나올 때 */
-const CHEER_FADE = 0.18, HUG_IN = 0.12, HUG_OUT = 0.22;
+const CHEER_FADE = 0.18, HUG_IN = 0.18, HUG_OUT = 0.22;
 const ARMS = 0, CLAP = 1, FIST = 2;        // party.js 의 CHEERS 차례
+/** 곁의 동료 둘의 환호 [처음: 첫째, 둘째, 그다음: 첫째, 둘째]. 줄은 넣은 선수의 갈래 (없음 · 두 팔 · 손뼉 · 주먹 — party.js 의 starKind): 셋이 늘 서로 다르다 */
+const MATE = [[FIST, CLAP, CLAP, ARMS], [FIST, CLAP, CLAP, FIST], [FIST, ARMS, ARMS, FIST], [ARMS, CLAP, CLAP, ARMS]];
 
 /** 그 선수의 버릇으로 환호 하나를 돌린다 */
 function cheerLoop(o, h, kind, fade = CHEER_FADE) { o.rate = h.rate; o.fade = fade; return set(o, h.clips[kind], 'loop'); }
 
 /**
- * 골을 함께 기뻐하는 동료 (STYLE_SPEC 7.3). 곁으로 달려오는 둘에게는 골 장면이 껍데기에 cheer · cheerT(그 값이 된 뒤의 틱) · cheerK(첫째 0 · 둘째 1) · cheerNo(넣은 선수가 주먹을 쓴다)를 적는다.
+ * 골을 함께 기뻐하는 동료 (STYLE_SPEC 7.3). 곁으로 달려오는 둘에게는 골 장면이 껍데기에 cheer · cheerT(그 값이 된 뒤의 틱) · cheerK(첫째 0 · 둘째 1) · cheerNo(넣은 선수의 환호의 갈래 — 둘은 이것을 피한다)를 적는다.
  * 나머지는 제자리에서: 저마다 늦게 시작하고, 104틱에 화면이 넘어가면 환호를 바꾼다
  */
 function mateRow(o, p, view, match) {
   const h = habitOf(match, p.id), s = match.goalTick >= 0 ? match.tick - match.goalTick : view.s, t = p.cheerT || 0;      // goalTick 은 다시 보기에만 있다 (replay.js)
-  if (p.cheer === 'hug') { o.fade = HUG_IN; o.s = t; return set(o, 'proc:mt_hug', 'state'); }
-  if (p.cheerK !== undefined && t > 0 && t < 16 && (!p.cheer || p.cheer === 'baby' || p.cheer === 'hug')) o.lift = 0.022 * Math.sin((Math.PI * t) / 16);   // 달리던 발이 선 자세로 풀리는 동안 살짝 띄운다 (발이 땅을 파고들지 않게)
-  if (p.cheer === 'part') { const u = parting(t); o.lift = HUG.hop * 4 * u * (1 - u); }                       // 안았다가 폴짝 뛰어 떨어진다
-  if (p.cheer === 'baby') { o.fade = 0.25; if (!p.cheerK) o.phase0 = 0.125; return set(o, 'proc:st_baby', 'loop'); }         // 셋이 함께 어르되 박자는 조금씩 어긋난다
-  if (p.cheer === 'wait') return cheerLoop(o, h, FIST, HUG_IN);
-  if (p.cheerK !== undefined) {                                             // 도착했다
-    if (t < HUG.ticks) return cheerLoop(o, h, p.cheerK ? CLAP : p.cheerNo ? ARMS : FIST);
-    return cheerLoop(o, h, p.cheerK ? ARMS : CLAP, t < HUG.ticks + 4 ? HUG_OUT : CHEER_FADE);      // 안고 있었으면 안기에서 나온다
+  if (p.cheer === 'stop') { o.fade = 0.22; o.s = t; return set(o, /_l$/.test(p.cheerV) ? 'proc:mt_stop_l' : 'proc:mt_stop', 'state'); }                              // 달려와 한 발을 앞에 디디며 멈춘다
+  if (p.cheer === 'wait') { o.fade = 0.14; o.s = t; return set(o, 'proc:mt_open', 'state'); }                              // 먼저 와서 팔을 벌리고 기다린다
+  if (p.cheer === 'hug') { o.fade = HUG_IN; o.s = t; return set(o, (p.cheerK ? 'proc:mt_hugb' : 'proc:mt_hug') + (p.cheerV || ''), 'state'); }
+  if (p.cheer === 'part') {                                                   // 팔부터 풀고 물러난 뒤에야 다음 환호로 팔을 든다
+    const u = parting(t);
+    o.lift = HUG.hop * 4 * u * (1 - u);
+    if (t < HUG.cheer) { o.fade = 0.12; o.s = t; return set(o, /_l$/.test(p.cheerV) ? 'proc:mt_part_l' : 'proc:mt_part', 'state'); }
+    return cheerLoop(o, h, MATE[p.cheerNo + 1 || 0][2 + (p.cheerK ? 1 : 0)], HUG_OUT);
   }
+  if (p.cheer === 'star') return cheerLoop(o, h, FIST);                        // 자책골의 가운데 사람
+  if (p.cheer === 'baby') { o.fade = 0.25; if (!p.cheerK) o.phase0 = 0.125; return set(o, 'proc:st_baby', 'loop'); }         // 셋이 함께 어르되 박자는 조금씩 어긋난다
+  if (p.cheerK !== undefined) return cheerLoop(o, h, MATE[p.cheerNo + 1 || 0][(p.cheerK ? 1 : 0) + (t < HUG.swap ? 0 : 2)]);   // 안지 않는 골: 도착하자마자 저마다
   if (s < h.late) return set(o, 'ready', 'loop');
   const cut = s >= CELEBRATE_WAIT - 24;                                        // 화면이 넣은 선수에게로 넘어갔다
   if (p.isGK) return cheerLoop(o, h, cut ? ARMS : FIST);

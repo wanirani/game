@@ -24,7 +24,7 @@ export const STYLES = Object.freeze([
   ce('ce_clap', '박수 인사', '관중에게 머리 위로 박수를 보냅니다.', null, 0),
   ce('ce_punch', '하늘 주먹', '뛰어올라 하늘로 주먹을 휘두릅니다.', 'airpunch', 120),
   ce('ce_tea', '차 한 모금', '찻잔을 들어 여유 있게 한 모금 마십니다.', 'teacup', 240),
-  ce('ce_photo', '사진 한 장', '두 손으로 사진기를 만들어 한 장 찍습니다.', 'snapshot', 360),
+  ce('ce_photo', '사진 한 장', '사진기를 들고 양쪽 관중석을 찍습니다.', 'snapshot', 360),
   ce('ce_baby', '아기 어르기', '두 팔을 요람처럼 흔들고 동료도 함께합니다.', 'cradle', 420),
   ce('ce_point', '하늘 두 손가락', '고개를 들고 두 손으로 하늘을 가리킵니다.', 'skypoint', 480, ['lv', 4]),
   ce('ce_stroll', '산책', '고개를 들고 관중 앞을 천천히 걸어갑니다.', 'stroll', 540, ['lv', 5]),
