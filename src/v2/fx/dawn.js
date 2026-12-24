@@ -21,7 +21,7 @@ void main(){ vec2 sd=vec2(-uD.y,uD.x); float s=dot(v,sd), f=dot(v,uD), px=max(fw
  // the first warm light of the chapter, low over the stones, and the shadows of the seven in it
  if(uA.x>.003){ vec2 t=v-uO; float ds=length(t); vec2 a=t/max(ds,1.); float sh=0.;
   for(int i=0;i<7;i++){ vec4 m=uM[i]; if(m.z<.01) continue; vec2 w=m.xy-uO; float dw=length(w); vec2 b=w/max(dw,1.); vec2 q=v-m.xy; float u=dot(q,b)/uA.y, x=abs(dot(q,vec2(-b.y,b.x))); if(u<-.02||u>1.02) continue; float g=1.+u*.9;
-   float hw=mix(19.,16.,smoothstep(0.,.45,u)); hw=mix(hw,20.,smoothstep(.55,.72,u)); hw=mix(hw,7.5,smoothstep(.76,.82,u)); hw*=1.-smoothstep(.94,1.,u); hw=max(hw,29.*step(u,.62)*(1.-smoothstep(.5,.62,u))); hw*=g; float so=1.5+u*9.; sh=max(sh,(1.-smoothstep(hw-so,hw+so,x))*smoothstep(-.02,.0,u)*m.z*(1.-.45*u)); }
+   float hw=mix(19.,16.,smoothstep(0.,.45,u)); hw=mix(hw,20.,smoothstep(.55,.72,u)); hw=mix(hw,7.5,smoothstep(.76,.82,u)); hw*=1.-smoothstep(.94,1.,u); hw=max(hw,29.*step(u,.62)*(1.-smoothstep(.5,.62,u))); hw*=g*(i<6?uA.w:1.); float so=1.5+u*9.; sh=max(sh,(1.-smoothstep(hw-so,hw+so,x))*smoothstep(-.02,.0,u)*m.z*(1.-.45*u)); }
   float gl=uA.x*(exp(-ds/520.)*.9+.18)*(.72+.5*nz); vec3 sun=vec3(1.,.50,.16)*gl*.40; c=c*(1.-.35*sh)+sun*(1.-sh); al=max(al,sh*uA.z); }
  // the hammer: a half sun of light opens in the stones before him, a front of gold runs over the floor
  if(uB.w>.003){ float an=atan(s,f), k=r/max(uB.x,1.); float up=smoothstep(-.10,.12,cos(an)); float fr=ln(r-uB.x,5.+px)*1.25+.30*exp(-max(0.,uB.x-r)/40.)*step(r,uB.x)+.4*ln(r-uB.x*.82,2.5+px); c+=vec3(1.,.66,.26)*fr*uB.y;
@@ -33,24 +33,25 @@ const SUN_FS = H + `in vec2 v; out vec4 o; uniform vec4 uK; uniform sampler2D uN
 void main(){ vec2 p=v-vec2(0.,uK.x); float d=length(p), a=atan(p.x,p.y), aa=fwidth(d)*1.5; float hz=smoothstep(0.,.03,v.y);
  float disc=1.-smoothstep(1.-aa,1.,d); vec3 c=mix(vec3(1.,.80,.42),vec3(.98,.40,.09),smoothstep(.15,1.,d)); c*=.93+.14*texture(uN,p*vec2(.11,.42)+vec2(uK.w*.02,0.)).r; c+=vec3(.12,.09,.05)*exp(-sq((1.-d)/.05)); float band=.90+.10*smoothstep(.3,.7,sin(v.y*46.+texture(uN,vec2(v.x*.2,v.y)).r*3.)); c*=mix(band,1.,smoothstep(.0,.5,v.y));
  // the rays of the order's sign: seven, broad at the root; between them the thin ones that only air makes
- float ra=0.; for(int i=0;i<7;i++){ float q=(float(i)-3.)*.449; float x=abs(a-q)*d, w=.115*(1.-smoothstep(1.12,(i==3?2.05:1.62+.22*mod(float(i),2.)),d)); ra=max(ra,(1.-smoothstep(w*.55,w+.012,x))*smoothstep(1.09,1.13,d)); }
+ float ra=0.; for(int i=0;i<7;i++){ float q=(float(i)-3.)*.449; float x=abs(a-q)*d, w=.125*(1.-clamp((d-1.10)/(i==3?.86:.52+.18*mod(float(i),2.)),0.,1.)); ra=max(ra,(1.-smoothstep(w*.55,w+.012,x))*smoothstep(1.09,1.13,d)); }
  float thin=texture(uN,vec2(a*.85+uK.w*.012,.31)).r*texture(uN,vec2(a*2.3-uK.w*.02,.77)).g; float halo=.46*exp(-max(0.,d-1.)*2.6)+.16*exp(-max(0.,d-1.)*.95); halo*=(.62+1.5*thin); float fo=1.-smoothstep(1.7,2.55,length(v*vec2(.9,1.)));
  vec3 g=(vec3(1.,.44,.12)*halo+vec3(1.,.60,.22)*ra*.62*uK.z)*fo*(1.-disc); float A=disc*.96; o=vec4((c*A+g)*uK.y*hz,A*uK.y*hz); }`;
-const MEN_VS = H + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aQ; uniform mat4 uVP; uniform vec4 uP[6],uQ[6]; uniform vec2 uD; uniform vec3 uE; uniform float uT;
+const MEN_VS = H + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aQ; uniform mat4 uVP; uniform vec4 uP[6],uQ[6]; uniform vec2 uD; uniform vec3 uE; uniform float uT,uG;
 // aP = x to his right, y up, z ahead (px) · aN = normal, which of the six · aQ = part (0 cloth, 1 iron, 2 shield, 3 what he carries), edge distance or height, u, v · uP = his place, alpha · uQ = how far his shield still has to fall, how much of him is there (0..1), lean, how much has gone again
 out vec3 n,e; out vec4 q; out vec3 w; flat out float al; flat out vec2 g;
 void main(){ int i=int(aN.w+.5); vec4 P=uP[i], Q=uQ[i]; vec3 p=aP, m=aN.xyz; if(aQ.x<.5){ float h=1.-clamp(p.y/88.,0.,1.); p.z-=h*h*(5.+13.*Q.z)+h*2.2*sin(uT*5.+p.x*.13+aN.w*1.7); p.x+=h*1.6*sin(uT*3.7+aN.w*2.1); }
- float cl=cos(Q.z*.42), sl=sin(Q.z*.42); p.yz=vec2(p.y*cl-p.z*sl,p.z*cl+p.y*sl); m.yz=vec2(m.y*cl-m.z*sl,m.z*cl+m.y*sl); if(aQ.x>1.5&&aQ.x<2.5) p.y+=Q.x; vec3 R=vec3(uD.y,0.,-uD.x), F=vec3(uD.x,0.,uD.y); vec3 W=P.xyz+R*p.x+vec3(0.,p.y,0.)+F*p.z; n=R*m.x+vec3(0.,m.y,0.)+F*m.z; e=uE-W; q=aQ; w=vec3(aP.xy,W.y-P.y); al=P.w; g=vec2(aQ.x>1.5&&aQ.x<2.5?999.:Q.y*210.,Q.w*210.-1.); gl_Position=uVP*vec4(W,1.); if(P.w<.004) gl_Position=vec4(2.,2.,2.,1.); }`;
+ float cl=cos(Q.z*.42), sl=sin(Q.z*.42); p.yz=vec2(p.y*cl-p.z*sl,p.z*cl+p.y*sl); m.yz=vec2(m.y*cl-m.z*sl,m.z*cl+m.y*sl); if(aQ.x>1.5&&aQ.x<2.5) p.y+=Q.x; p*=uG; vec3 R=vec3(uD.y,0.,-uD.x), F=vec3(uD.x,0.,uD.y); vec3 W=P.xyz+R*p.x+vec3(0.,p.y,0.)+F*p.z; n=R*m.x+vec3(0.,m.y,0.)+F*m.z; e=uE-W; q=aQ; w=vec3(aP.xy,(W.y-P.y)/uG); if(aQ.x>1.5&&aQ.x<2.5) W+=normalize(e)*52.;   // (his shield is of light: it is seen before him from every side, though he holds it on the far side)
+  al=P.w; g=vec2(aQ.x>1.5&&aQ.x<2.5?999.:Q.y*210.,Q.w*210.-1.); gl_Position=uVP*vec4(W,1.); if(P.w<.004) gl_Position=vec4(2.,2.,2.,1.); }`;
 const MEN_FS = H + `in vec3 n,e; in vec4 q; in vec3 w; flat in float al; flat in vec2 g; out vec4 o; uniform vec4 uK; uniform sampler2D uN;   // uK = the sun behind them (0..1), warmth, time, - · g = he is there up to this height, gone up to this one
 float ln(float d,float w){ return exp(-sq(d/w)); }
-void main(){ vec3 N=normalize(n), V=normalize(e); if(dot(N,V)<0.) N=-N; float f=1.-abs(dot(N,V)), rim=pow(max(0.,f),2.1), a; vec3 c; float nz=texture(uN,vec2(w.x*.011,w.y*.013)+uK.z*.03).r;
+void main(){ vec3 N=normalize(n), V=normalize(e); if(dot(N,V)<0.) N=-N; float f=1.-abs(dot(N,V)), rim=pow(max(0.,f),2.1), a; vec3 c; float nz=texture(uN,vec2(w.x*.004+w.y*.0011,w.y*.0035)+uK.z*.02).r;
  vec3 gold=vec3(1.,.70,.30), deep=vec3(.36,.17,.05);
  if(q.x>1.5&&q.x<2.5){   // the shield: a clear rim, a clear sign, its face like horn with a lamp behind it
-  float ed=q.y, aa=max(fwidth(ed),.4), rm=1.-smoothstep(3.2,3.2+aa,ed), in2=ln(ed-6.4,.9+aa*.5)*.55; vec2 u=q.zw; float d=length(u), an=atan(u.x,u.y); float a2=max(fwidth(d),.3);
-  float sun=ln(d-8.,1.+a2*.6)*smoothstep(-1.,.6,u.y)+ln(u.y+.2,.9+a2*.6)*step(abs(u.x),14.); for(int i=0;i<5;i++){ float t=(float(i)-2.)*.62; sun+=(1.-smoothstep(1.,1.+a2,abs(an-t)*d))*smoothstep(10.5,11.5,d)*(1.-smoothstep(17.,18.5,d)); }
-  float body=.20+.16*nz+.24*rim; c=mix(deep*1.1,gold*.62,body*1.3)*(1.-.55*uK.x); c=mix(c,gold*vec3(1.,1.06,1.25),rm*(.94-.12*uK.x)); c+=gold*in2*.6+vec3(1.,.80,.46)*min(1.,sun)*(.95-.35*uK.x); a=mix(.60+.25*uK.x,.98,max(rm,min(1.,sun)*.8)); }
+  float ed=q.y, aa=max(fwidth(ed),.4), rm=1.-smoothstep(4.,4.+aa,ed), in2=ln(ed-7.6,.8+aa*.5)*.7; vec2 u=q.zw; float d=length(u), an=atan(u.x,u.y); float a2=max(fwidth(d),.3);
+  float sun=ln(d-9.,1.5+a2*.6)*smoothstep(-1.5,.4,u.y)+ln(u.y+.6,1.3+a2*.6)*step(abs(u.x),17.); for(int i=0;i<5;i++){ float t=(float(i)-2.)*.62; sun+=(1.-smoothstep(1.4,1.4+a2,abs(an-t)*d))*smoothstep(12.5,13.5,d)*(1.-smoothstep(21.,22.5,d)); } sun=min(1.,sun);
+  float body=.13+.14*nz+.20*exp(-ed*.16); c=gold*vec3(.86,.72,.6)*body*(1.-.6*uK.x); c=mix(c,gold*vec3(1.04,1.12,1.35),rm)+gold*in2*.7*(1.-rm); c+=vec3(1.,.82,.5)*sun*.95; a=max(.24+.30*uK.x,max(rm,sun*.9)); o=vec4(min(c,vec3(1.)),a)*al; return; }
  else {   // the man: dark inside, his edge is light; what he carries is all light
-  float th=.55+.6*nz; vec3 body=mix(deep*.55,deep*1.35,clamp(w.z/110.,0.,1.))*th; if(q.x>2.5) body=gold*.42; else if(q.x>.5) body*=1.35; c=body*(1.-.72*uK.x)+gold*rim*(q.x>.5?1.15:.95)*(1.+.25*uK.x); if(q.x<.5) c+=gold*.20*pow(abs(sin(q.z*9.+q.w)),6.)*(1.-.5*uK.x); a=(q.x>2.5?.92:.62+.35*rim)+.30*uK.x; }
+  float th=.55+.6*nz; vec3 body=mix(deep*.30,deep*1.05,clamp(w.z/110.,0.,1.))*th; if(q.x>2.5) body=gold*.42; else if(q.x>.5) body*=1.35; c=body*(1.-.80*uK.x)+gold*rim*(q.x>.5?1.1:.85)*(1.+.25*uK.x); if(q.x<.5) c+=gold*.10*pow(abs(sin(q.z*7.+q.w)),5.)*(1.-.5*uK.x); a=(q.x>2.5?.92:.74+.25*rim)+.26*uK.x; }
  // he is there from the feet up, a bright seam runs up him; he goes from the feet up
  float y=w.y+7.*(nz-.5)*2., hi=g.x-y, lo=y-g.y; if(hi<0.||lo<0.) discard; c+=gold*(exp(-hi/3.5)*step(g.x,205.)+exp(-lo/4.)*step(1.,g.y))*1.1;
  o=vec4(c,1.)*min(1.,a)*al; }`;
@@ -69,8 +70,8 @@ const SHAPE = {
 };
 function poly(P, c, s) { let best = 1e9; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], ex = b[0] - a[0], ey = b[1] - a[1], det = ex * s - ey * c; if (Math.abs(det) < 1e-9) continue; const u = (a[1] * c - a[0] * s) / det, r = (ex * a[1] - ey * a[0]) / det; if (u >= -1e-6 && u <= 1 + 1e-6 && r > 0 && r < best) best = r; } return best; }
 export const MEN = [
-  { shield: 'heater', y: 54, x: -8, helm: 'great', gear: 'halberd', h: 1.0 }, { shield: 'flat', y: 55, x: -8, helm: 'kettle', gear: 'blade', h: 0.97 }, { shield: 'tower', y: 55, x: -7, helm: 'visor', gear: 'none', h: 1.03 },
-  { shield: 'kite', y: 62, x: -8, helm: 'nasal', gear: 'shovel', h: 0.98 }, { shield: 'oval', y: 54, x: -8, helm: 'cone', gear: 'spear', h: 1.0 }, { shield: 'round', y: 60, x: -9, helm: 'hood', gear: 'mace', h: 1.04 },
+  { shield: 'heater', y: 54, x: -2, helm: 'great', gear: 'halberd', h: 1.0 }, { shield: 'flat', y: 55, x: -2, helm: 'kettle', gear: 'blade', h: 0.97 }, { shield: 'tower', y: 55, x: -2, helm: 'visor', gear: 'none', h: 1.03 },
+  { shield: 'kite', y: 62, x: -2, helm: 'nasal', gear: 'shovel', h: 0.98 }, { shield: 'oval', y: 54, x: -2, helm: 'cone', gear: 'spear', h: 1.0 }, { shield: 'round', y: 60, x: -2, helm: 'hood', gear: 'mace', h: 1.04 },
 ];
 /** one mesh of all six: x y z · nx ny nz i · part a b c */
 function build() {
@@ -81,24 +82,26 @@ function build() {
   /** a flat piece in the plane x-y, a little thick: its outline is a fan round its first point */
   const plate = (i, O, z, t) => { for (const s of [1, -1]) { const b = nv(); for (const p of O) v(p[0], p[1], z + s * t, 0, 0, s, i, 3, 0, 0, 0); for (let k = 1; k < O.length - 1; k++) I.push(b, b + k, b + k + 1); } };
   const pole = (i, x, z, y0, y1, r) => lathe(i, 3, [[r, y0, z], [r, y1, z]], 6, 1, null, x);
+  /** a tube from a to b, ra to rb thick */
+  const tube = (i, part, a, b, ra, rb) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, u = d.map((x) => x / l), s = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], p = [u[1] * s[2] - u[2] * s[1], u[2] * s[0] - u[0] * s[2], u[0] * s[1] - u[1] * s[0]], pl = Math.hypot(...p), P = p.map((x) => x / pl), Q = [u[1] * P[2] - u[2] * P[1], u[2] * P[0] - u[0] * P[2], u[0] * P[1] - u[1] * P[0]], o = nv(); for (const [c, r] of [[a, ra], [b, rb]]) for (let k = 0; k <= 8; k++) { const t = k / 8 * Math.PI * 2, n = [0, 1, 2].map((j) => P[j] * Math.cos(t) + Q[j] * Math.sin(t)); v(c[0] + n[0] * r, c[1] + n[1] * r, c[2] + n[2] * r, n[0], n[1], n[2], i, part, c[1], 0.3, 0); } for (let k = 0; k < 8; k++) I.push(o + k, o + k + 9, o + k + 1, o + k + 1, o + k + 9, o + k + 10); };
   MEN.forEach((M, i) => {
     const h = M.h, B = i * 1.7;
-    lathe(i, 0, [[27, 3, -5], [25, 18, -4], [22.5, 38, -2.5], [20.5, 58, -1], [21.5, 74, 0], [22.5, 84, 0], [18, 91, 0], [9, 95, 0]].map((p) => [p[0], p[1] * h, p[2]]), 30, 0.62, (a, y) => 1 + (0.09 * Math.sin(a * 7 + B) + 0.05 * Math.sin(a * 13 + B * 2)) * Math.max(0, 1 - y / 80));   // the long cloak
-    ball(i, 1, 20.5, 85 * h, 0, 8.6, 0.85); ball(i, 1, -20.5, 85 * h, 0, 8.6, 0.85); const Y = 92 * h;
+    lathe(i, 0, [[29, 2, -8], [25.5, 18, -5.5], [21.5, 38, -3], [18.5, 56, -1], [19, 72, 0], [20.5, 83, 0], [16, 91, 0], [8, 95, 0]].map((p) => [p[0], p[1] * h, p[2]]), 30, 0.62, (a, y) => 1 + (0.09 * Math.sin(a * 7 + B) + 0.05 * Math.sin(a * 13 + B * 2)) * Math.max(0, 1 - y / 80));   // the long cloak
+    ball(i, 1, 18.5, 86 * h, 0, 9.6, 0.74); ball(i, 1, -18.5, 86 * h, 0, 9.6, 0.74); const Y = 92 * h;
     if (M.helm === 'great') lathe(i, 1, [[8.6, Y, 1], [9.8, Y + 8, 1], [9.9, Y + 20, 1], [8.6, Y + 23.5, 1], [0.1, Y + 24, 1]], 14, 1.05);
     else if (M.helm === 'kettle') lathe(i, 1, [[7.6, Y, 1], [8.4, Y + 11, 1], [15.5, Y + 12.5, 1], [15.5, Y + 13.6, 1], [8.8, Y + 16, 1], [7.4, Y + 22, 1], [0.1, Y + 25, 1]], 14, 1.05);
     else if (M.helm === 'visor') { lathe(i, 1, [[8.6, Y, 1], [9.7, Y + 8, 1.5], [9.6, Y + 15, 1], [7, Y + 22, 0], [0.1, Y + 25, -1]], 14, 1.12); lathe(i, 1, [[1.4, Y + 21, -3], [2.4, Y + 30, -5], [3.2, Y + 34, -11], [0.1, Y + 30, -17]], 7, 1.6); }
     else if (M.helm === 'nasal') lathe(i, 1, [[7.4, Y, 1], [8.8, Y + 8, 1], [9.2, Y + 13, 1], [6.4, Y + 21, 0.5], [0.1, Y + 28, 0]], 14, 1.05);
     else if (M.helm === 'cone') lathe(i, 1, [[8, Y, 1], [9.3, Y + 12, 1], [7.4, Y + 19, 1], [3, Y + 27, 0.5], [1, Y + 34, 0], [0.1, Y + 38, 0]], 14, 1.05);
     else lathe(i, 0, [[13, Y - 3, 0], [11.5, Y + 6, 0], [11, Y + 14, 0], [8, Y + 22, -2], [0.1, Y + 26, -5]], 14, 1.1);
-    const X = 25, Z = 10;
+    const X = 33, Z = 10; { const hy = M.gear === 'mace' || M.gear === 'blade' ? 68 : 74, z = M.gear === 'blade' ? Z + 4 : M.gear === 'mace' ? Z + 3 : Z; if (M.gear !== 'none') { tube(i, 1, [20, 84 * h, 0], [29, 64, -3], 5.6, 4.6); tube(i, 1, [29, 64, -3], [X, hy, z], 4.8, 3.6); ball(i, 1, X, hy, z, 4.4); } }
     if (M.gear === 'halberd') { pole(i, X, Z, 4, 156, 1.5); plate(i, [[X, 156], [X + 1.6, 158], [X, 180], [X - 1.6, 158]], Z, 0.9); plate(i, [[X, 142], [X + 15, 137], [X + 18, 147], [X + 15, 157], [X, 152]], Z, 0.8); plate(i, [[X, 145], [X - 11, 147], [X, 150]], Z, 0.8); }
     else if (M.gear === 'blade') { plate(i, [[X - 2.2, 72], [X + 2.2, 72], [X + 2, 132], [X, 142], [X - 2, 132]], Z + 4, 0.8); plate(i, [[X - 9, 70], [X + 9, 70], [X + 9, 73], [X - 9, 73]], Z + 4, 1.4); pole(i, X, Z + 4, 58, 71, 1.4); }
     else if (M.gear === 'shovel') { pole(i, X, Z, 4, 128, 1.6); plate(i, [[X - 9, 128], [X + 9, 128], [X + 10, 146], [X + 5, 155], [X - 5, 155], [X - 10, 146]], Z, 1); }
     else if (M.gear === 'spear') { pole(i, X, Z, 2, 170, 1.4); plate(i, [[X, 168], [X + 4, 176], [X, 194], [X - 4, 176]], Z, 0.9); }
     else if (M.gear === 'mace') { pole(i, X, Z + 3, 62, 118, 1.7); ball(i, 3, X, 124, Z + 3, 4.6); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; plate(i, [[X - 8 * Math.cos(a), 124], [X, 133], [X + 8 * Math.cos(a), 124], [X, 115]], Z + 3 + 5 * Math.sin(a), 0.7); } }
     {   // the shield, bowed over his arm: rings from the middle to the rim, so the distance to the rim is known everywhere
-      const S = SHAPE[M.shield], K = [0, 0.45, 0.8, 1], b = nv(), zs = 21, bow = M.shield === 'tower' ? 9 : M.shield === 'round' ? 6 : 8, zo = (x, y) => zs + (M.shield === 'round' ? bow * (1 - (x * x + y * y) / 1296) : bow * (1 - x * x / 900));
+      const S0 = SHAPE[M.shield], S = (t) => S0(t) * 1.06, K = [0, 0.45, 0.8, 1], b = nv(), zs = 21, bow = M.shield === 'tower' ? 9 : M.shield === 'round' ? 6 : 8, zo = (x, y) => zs + (M.shield === 'round' ? bow * (1 - (x * x + y * y) / 1296) : bow * (1 - x * x / 900));
       for (let k = 0; k < K.length; k++) for (let s = 0; s <= SEG * 2; s++) { const t = s / (SEG * 2) * Math.PI * 2, R = S(t), c = Math.cos(t), y = Math.sin(t), r = R * K[k], x0 = c * r, y0 = y * r, sl = 2 * bow / 900 * x0; let ed = R * (1 - K[k]); { const dt = 0.06, r1 = S(t - dt), r2 = S(t + dt), sk = (r2 - r1) / (2 * dt) / R; ed /= Math.sqrt(1 + sk * sk); } v(M.x + x0, M.y + y0, zo(x0, y0), sl, M.shield === 'round' ? 2 * bow / 1296 * y0 : 0, 1, i, 2, ed, x0, y0 - (M.shield === 'round' ? -4 : 4)); }
       const w = SEG * 2 + 1; for (let k = 0; k < K.length - 1; k++) for (let s = 0; s < SEG * 2; s++) { const p = b + k * w + s, n = p + w; I.push(p, n, p + 1, p + 1, n, n + 1); }
     }
@@ -113,7 +116,7 @@ export class DawnLook {
     this.S = {   // plain numbers, written once a picture by game/dawnshow.js
       dark: new Float32Array(4), pool: new Float32Array(4), sunP: new Float32Array(4), warm: new Float32Array(3),
       grid: new Float32Array(4), line: new Float32Array(4), light: new Float32Array(4), blow: new Float32Array(4), seven: new Float32Array(28), dir: new Float32Array(2), sunO: new Float32Array(2),
-      sun: new Float32Array(4), sunK: new Float32Array(4), men: new Float32Array(24), menQ: new Float32Array(24), menK: new Float32Array(4), beam: new Float32Array(24), t: new Float32Array(1), menOn: false, beamOn: false,
+      sun: new Float32Array(4), sunK: new Float32Array(4), men: new Float32Array(24), menQ: new Float32Array(24), menK: new Float32Array(4), beam: new Float32Array(24), t: new Float32Array(1), grow: new Float32Array([1]), menOn: false, beamOn: false,
     };
     this._build();
   }
@@ -145,7 +148,7 @@ export class DawnLook {
   }
   over(vp, eye, R) {
     const gl = this.gl, S = this.S; this._begin();
-    if (S.menOn) { const p = this.pMen; gl.useProgram(p.p); gl.bindVertexArray(this.men.vao); gl.depthMask(true); gl.uniformMatrix4fv(p.u.uVP, false, vp); gl.uniform4fv(p.u.uP, S.men); gl.uniform4fv(p.u.uQ, S.menQ); gl.uniform4fv(p.u.uK, S.menK); gl.uniform2fv(p.u.uD, S.dir); gl.uniform3fv(p.u.uE, eye); gl.uniform1fv(p.u.uT, S.t); gl.uniform1i(p.u.uN, 0); gl.drawElements(gl.TRIANGLES, this.menN, gl.UNSIGNED_SHORT, 0); gl.depthMask(false); this.draws++; }
+    if (S.menOn) { const p = this.pMen; gl.useProgram(p.p); gl.bindVertexArray(this.men.vao); gl.depthMask(true); gl.uniformMatrix4fv(p.u.uVP, false, vp); gl.uniform4fv(p.u.uP, S.men); gl.uniform4fv(p.u.uQ, S.menQ); gl.uniform4fv(p.u.uK, S.menK); gl.uniform2fv(p.u.uD, S.dir); gl.uniform3fv(p.u.uE, eye); gl.uniform1fv(p.u.uT, S.t); gl.uniform1fv(p.u.uG, S.grow); gl.uniform1i(p.u.uN, 0); gl.drawElements(gl.TRIANGLES, this.menN, gl.UNSIGNED_SHORT, 0); gl.depthMask(false); this.draws++; }
     if (S.beamOn) { const p = this.pBeam; gl.useProgram(p.p); gl.bindVertexArray(this.beam.vao); gl.uniformMatrix4fv(p.u.uVP, false, vp); gl.uniform4fv(p.u.uP, S.men); gl.uniform4fv(p.u.uB, S.beam); gl.uniform3fv(p.u.uRt, R); gl.drawArrays(gl.TRIANGLES, 0, 36); this.draws++; }
     return this._end();
   }

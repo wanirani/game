@@ -33,14 +33,14 @@ export class DawnShow {
   constructor(ult) {
     this.u = ult; this.sc = ult.sc; this.look = null; this.on = false; this.off = false; try { this.off = new URLSearchParams(globalThis.location?.search ?? '').get('dawn') === '0'; } catch { /* no page */ }
     this.t = 0.001; this.tp = 0.001; this.cut = 0.001; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.dx = 0.5; this.dz = 0.5; this.vx = 0.5; this.vz = 0.5; this.far = 0.5; this.sd = 0.5; this.sr = 0.5; this.cd = 0.5; this.dk = 0.001; this.sun = 0.001; this.mo = 0.5; this.wk = 0.5; this.step = 0; this.gone = 0; this.hx = 0.5; this.hz = 0.5; this.n = 0;
-    this.gy = new Float32Array(7); this.pos = { x: 0.5, y: 0.5, z: 0.5 };
+    this.gy = new Float32Array(7); this.rm = [1, 1, 1, 0]; this.rh = [1, 1, 1, 0]; this.r0 = ult.rim; this.r1 = ult.rimH; this.pos = { x: 0.5, y: 0.5, z: 0.5 };
   }
   get ok() { return this.look !== null; }
-  make() { const fx = this.sc.fx; if (this.look) { try { if (fx && fx.gl === this.look.gl && !fx.gl.isContextLost()) this.look.dispose(); } catch { /* the old context is gone */ } } this.look = null; this.on = false; if (!fx || !fx.gl || !this._his()) return; try { this.look = new DawnLook(fx.gl, fx.tex); } catch (e) { console.warn('[v2g] the oath is drawn plainly:', String(e?.message ?? e)); } }
+  make() { const fx = this.sc.fx; if (this.look) { try { if (fx && fx.gl === this.look.gl && !fx.gl.isContextLost()) this.look.dispose(); } catch { /* the old context is gone */ } } this.look = null; this.on = false; if (!fx || !fx.gl || !this._his()) return; try { this.look = new DawnLook(fx.gl, fx.tex); } catch (e) { this.off = true; console.warn('[v2g] the oath is drawn plainly:', String(e?.message ?? e)); } }
   /** its looks are made only where he is played, or can be (the forge of tonight): nobody else carries its five programs */
   _his() { return !this.off && (this.sc.sim?.kit?.id === 'bran' || this.sc.area?.id === 'forge_now'); }
   need() { if (this.look === null && this.sc.fx?.gl && this._his()) this.make(); }
-  stop() { if (this.on) { this.on = false; this.u.on = false; this.u.camOn = false; } this.dk = 0; if (this.look) this.look.clear(); }
+  stop() { if (this.on) { this.on = false; this.u.on = false; this.u.camOn = false; this.u.rim = this.r0; this.u.rimH = this.r1; } this.dk = 0; if (this.look) this.look.clear(); }
   _s(n, v = 1, p = 1) { try { if (feel.has(n)) feel.play(n, null, v, p); } catch { /* no audio */ } }
   // ───────── the rules' events (forgefx.js _oath) ─────────
   event(what, n, h) {
@@ -54,8 +54,8 @@ export class DawnShow {
     else if (what === 'end') { if (n === 1) this.cut = 1; }
   }
   _start(h) {
-    const u = this.u, sc = this.sc, fx = sc.fx, c = sc.cam, L = this.look; u.stop(); this.on = true; u.on = true; this.n++; this.cut = 0; this.t = this.tp = h.actT ?? 0; this.x = h.x; this.y = h.y; this.z = h.z; const dl = Math.hypot(h.dirX, h.dirZ) || 1; this.dx = h.dirX / dl; this.dz = h.dirZ / dl; this.mo = 0; this.wk = 0; this.step = 0; this.gone = 0; u.idN = 0;
-    this._view(c); this.far = Math.min(TUNE.bran.oath.far, this._free(this.dx, this.dz, 700) - 34); this.sd = clamp(this._free(this.vx, this.vz, 1200) - 26, 240, 1000); this.sr = 0.29 * (500 + this.sd); u.vx = this.vx; u.vz = this.vz; u.x = this.x; u.y = this.y; u.z = this.z; u.mD = 1e5;
+    const u = this.u, sc = this.sc, fx = sc.fx, c = sc.cam, L = this.look; u.stop(); this.on = true; u.on = true; u.rim = this.rm; u.rimH = this.rh; this.n++; this.cut = 0; this.t = this.tp = h.actT ?? 0; this.x = h.x; this.y = h.y; this.z = h.z; const dl = Math.hypot(h.dirX, h.dirZ) || 1; this.dx = h.dirX / dl; this.dz = h.dirZ / dl; this.mo = 0; this.wk = 0; this.step = 0; this.gone = 0; u.idN = 0;
+    this._view(c); this.far = Math.min(TUNE.bran.oath.far, this._free(this.dx, this.dz, 700) - 34); this.sd = clamp(this._free(this.vx, this.vz, 1200) - 80, 240, 1000); this.sr = 0.245 * (500 + this.sd); u.vx = this.vx; u.vz = this.vz; u.x = this.x; u.y = this.y; u.z = this.z; u.mD = 1e5;
     for (let i = 0; i < 6; i++) this.gy[i] = this._g(this.x + this.dz * SLOT[i], this.z - this.dx * SLOT[i]); this.gy[6] = this.y; const W = sc.W;
     L.clear(); L.low = fx.tier === 'low'; L.S.dir[0] = this.dx; L.S.dir[1] = this.dz; L.ground(this.x, this.z, this.y, 760, (x, z) => groundAt(W, x, z, this.y + 60)); fx.rings.ready();
     fx.particles.emit(LK.set, this.x + this.dx * 26, this.y, this.z + this.dz * 26, 0, 1, 0, 1, this.y); this._s('shield_set');
@@ -99,8 +99,9 @@ export class DawnShow {
   }
   _at(i) { const O = TUNE.bran.oath; return O.shields[0] + (O.shields[1] - O.shields[0]) * i / (O.n - 1); }
   _front(t) { const O = TUNE.bran.oath; return 6 + Math.max(0, this.far - 6) * clamp((t - O.run[0]) / (O.run[1] - O.run[0]), 0, 1); }
-  _px(i, t = this.t) { return this.x + this.dz * SLOT[i] + this.dx * this._front(t); }
-  _pz(i, t = this.t) { return this.z - this.dx * SLOT[i] + this.dz * this._front(t); }
+  _sp(t) { const O = TUNE.bran.oath; return 1 + 0.26 * ss(O.run[0], O.run[1] + 0.2, t); }
+  _px(i, t = this.t) { return this.x + this.dz * SLOT[i] * this._sp(t) + this.dx * this._front(t); }
+  _pz(i, t = this.t) { return this.z - this.dx * SLOT[i] * this._sp(t) + this.dz * this._front(t); }
   lift(t = this.t) { if (!this.on || this.cut > 0) return 0; const S = TUNE.bran.oath.hammer, u = (t - S + UP) / UP; if (u <= 0 || u >= 1) return 0; return 78 * (u < 0.6 ? 1 - Math.pow(1 - u / 0.6, 2.2) : 1 - Math.pow((u - 0.6) / 0.4, 2.6)); }
   liftAt(a) { return this.lift(this.tp + (this.t - this.tp) * a); }
   // ───────── the eye ─────────
@@ -122,17 +123,17 @@ export class DawnShow {
     { const y = this.y + 60, w = m[3] * sx + m[7] * y + m[11] * sz + m[15], P = S.sunP; P[0] = w > 1 ? (m[0] * sx + m[4] * y + m[8] * sz + m[12]) / w : 0; P[1] = w > 1 ? (m[1] * sx + m[5] * y + m[9] * sz + m[13]) / w : 0; P[2] = sun; P[3] = 0.55; const W = S.warm; W[0] = 0.95; W[1] = 0.46; W[2] = 0.17; } S.sunO[0] = sx - this.x; S.sunO[1] = sz - this.z;
     // the floor
     const L = S.line, run = ss(O.line - 0.04, O.line + 0.26, t); L[0] = 246 * run; L[1] = (t > O.line - 0.04 ? 1 : 0) * (0.86 + 0.14 * Math.sin(t * 21)) * c * (1 - ss(0.7, END, aft)); L[2] = 0; L[3] = t > O.line - 0.04 ? (1 - ss(O.line + 0.22, O.line + 0.5, t)) * 1.2 : 0;
-    const A = S.light; A[0] = sun; A[1] = 330 + 330 * ss(1.4, 1.95, t); A[2] = 0.8 * sun; const Q = S.blow; if (aft > 0) { Q[0] = 128 + 184 * out3(aft / 0.32); Q[1] = 1 - ss(0.2, 0.62, aft); Q[2] = Math.exp(-aft * 3); Q[3] = (1 - ss(0.45, 1.25, aft)) * c; } else Q[1] = Q[3] = 0;
+    const A = S.light; A[0] = sun; A[1] = 330 + 330 * ss(1.4, 1.95, t); A[2] = 0.8 * sun; const gr = 1 + 0.42 * ss(O.run[0], O.run[1] + 0.2, t); A[3] = gr; S.grow[0] = gr; const sp = 1 + (gr - 1) * 0.62; const Q = S.blow; if (aft > 0) { Q[0] = 128 + 184 * out3(aft / 0.32); Q[1] = 1 - ss(0.2, 0.62, aft); Q[2] = Math.exp(-aft * 3); Q[3] = (1 - ss(0.45, 1.25, aft)) * c; } else Q[1] = Q[3] = 0;
     // the six
-    let any = false, bm = false; const M = S.men, G = S.menQ, V = S.seven, BM = S.beam, fr = this._front(t), lean = ss(1.12, 1.27, t) * (1 - 0.55 * ss(O.run[1], O.run[1] + 0.2, t)), stp = t > O.run[0] && t < O.run[1] ? Math.abs(Math.sin((t - O.run[0]) / 0.125 * Math.PI)) * 5 : 0;
+    let any = false, bm = false; const M = S.men, G = S.menQ, V = S.seven, BM = S.beam, fr = this._front(t), lean = ss(1.12, 1.27, t) * (1 - 0.55 * ss(O.run[1], O.run[1] + 0.2, t)), stp = gr * 0.9 * (t > O.run[0] && t < O.run[1] ? Math.abs(Math.sin((t - O.run[0]) / 0.125 * Math.PI)) * 6 : 0);
     for (let i = 0; i < 6; i++) {
-      const o = i * 4, at = this._at(i), x = this.x + this.dz * SLOT[i] + this.dx * fr, z = this.z - this.dx * SLOT[i] + this.dz * fr, dt = t - at, gn = ss(0.1 + 0.06 * i, 0.72 + 0.06 * i, aft), nx = x - E0[0], nz = z - E0[2], near = ss(120, 230, Math.sqrt(nx * nx + nz * nz)), on = dt > -0.11 && gn < 1 ? c * near : 0;
+      const o = i * 4, at = this._at(i), x = this.x + this.dz * SLOT[i] * sp + this.dx * fr, z = this.z - this.dx * SLOT[i] * sp + this.dz * fr, dt = t - at, gn = ss(0.1 + 0.06 * i, 0.72 + 0.06 * i, aft), nx = x - E0[0], nz = z - E0[2], near = ss(120, 230, Math.sqrt(nx * nx + nz * nz)), on = dt > -0.11 && gn < 1 ? c * near : 0;
       M[o] = x; M[o + 1] = this.gy[i] + stp; M[o + 2] = z; M[o + 3] = on; if (on > 0) any = true; { const f = clamp((dt + 0.11) / 0.11, 0, 1); G[o] = 300 * (1 - f * f); } G[o + 1] = clamp((dt - 0.02) / 0.3, 0, 1); if (G[o + 1] < 0.01) G[o + 1] = -0.2; G[o + 2] = lean; G[o + 3] = gn;
       V[o] = x - this.x; V[o + 1] = z - this.z; V[o + 2] = on * clamp(dt * 8, 0, 1) * (1 - gn); V[o + 3] = dt > 0 ? Math.max(0, 1 - dt / 0.36) : 0; BM[o] = dt > -0.11 && dt < 0.4 ? c * near * (dt < 0 ? 0.8 : Math.exp(-dt * 8)) : 0; BM[o + 1] = 30 - 12 * clamp(dt * 3, 0, 1); BM[o + 2] = 420; if (BM[o] > 0.004) bm = true;
     }
     V[24] = this.dx * 6; V[25] = this.dz * 6; V[26] = ss(0.1, 0.3, t) * (1 - ss(0.6, 1.1, aft)) * c * (1 - 0.6 * clamp(this.lift(t) / 78, 0, 1)); V[27] = 0; S.menOn = any; S.beamOn = bm; S.menK[0] = sun; S.menK[2] = t; S.t[0] = t;
     // the edge of light on the bodies: his from the line and the shields, then everybody's from the sun
-    const q = u.rim, lit = clamp((t - O.line) * 2, 0, 1); q[0] = 1.25; q[1] = 0.80 + 0.06 * (1 - sun); q[2] = 0.36; q[3] = this.dk * (0.35 + 0.35 * lit + 0.75 * sun); u.dk = this.dk;
+    const q = this.rm, g = this.rh, lit = clamp((t - O.line) * 2, 0, 1); q[0] = 1.25; q[1] = 0.80 + 0.06 * (1 - sun); q[2] = 0.36; q[3] = this.dk * (0.35 + 0.35 * lit + 0.75 * sun); g[0] = 1.45; g[1] = 0.94 - 0.06 * sun; g[2] = 0.46 - 0.12 * sun; g[3] = 0.6 + 0.9 * this.dk * (0.5 + 0.5 * lit); u.dk = this.dk;
   }
   /** the colour of the dark, then of the first light, on a body */
   tint(o) { const t = o.tint, k = this.dk * 0.8, s = this.sun; t[0] *= 1 - 0.55 * k + 0.35 * s * k; t[1] *= 1 - 0.62 * k + 0.16 * s * k; t[2] *= 1 - 0.58 * k - 0.05 * s * k; }

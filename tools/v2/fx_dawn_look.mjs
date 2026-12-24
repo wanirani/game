@@ -14,7 +14,7 @@ const SCENES = [
   ['corridor', 'forge_now', FORGE, [2900, 1500], N],
 ].filter((s) => !only || only.includes(s[0]));
 if (A.list) { console.log(SCENES.map((s) => s[0]).join(' ')); process.exit(0); }
-const FOES = [['skeleton_soldier', 170, -60], ['skeleton_soldier', 230, 50], ['skeleton_soldier', 330, -20], ['gravekeeper_armor', 420, 90], ['skeleton_soldier', 120, 130], ['skeleton_soldier', -90, 60]];
+const FOES = [['skeleton_soldier', 170, -60], ['skeleton_soldier', 230, 50], ['skeleton_soldier', 330, -20], ['gravekeeper_armor', 420, 90], ['skeleton_soldier', 260, 150], ['skeleton_soldier', 200, -170]];
 const srv = await start(9700 + Math.floor(Math.random() * 250)), port = srv.address().port, br = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const AT = A.film ? Array.from({ length: Math.round(+(A.len ?? 3.6) * 30) }, (_, i) => i / 30) : String(A.at ?? '0.1,0.25,0.4,0.55,0.75,0.95,1.18,1.35,1.5,1.7,1.85,1.97,2.05,2.2,2.5,3.0').split(',').map(Number);
 try {
@@ -22,7 +22,7 @@ try {
     const page = await (await br.newContext({ ...contextOptions(String(A.device ?? 'fold_open')), deviceScaleFactor: +(A.dpr ?? 1) })).newPage(), errs = []; page.setDefaultTimeout(180000);
     page.on('pageerror', (e) => errs.push(e.message + ' ' + (e.stack ?? '').split('\n')[1])); page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning' && /v2g|shader|GL/.test(m.text()) && !/ReadPixels/.test(m.text())) errs.push('[c] ' + m.text().slice(0, 400)); });
     await page.goto(`http://localhost:${port}/index.html?scene=v2g&area=${area}&v2auto=0&v2story=0&piece=4&nosw&hero=bran&foes=0${A.tier ? '&v2tier=' + A.tier : ''}${A.extra ?? ''}`); await page.waitForFunction(() => window.__v2 && (window.__v2.ready || window.__v2.error)); await page.evaluate((fl) => { window.__game._pageHidden = true; const o = {}; for (const f of fl.split(',').filter(Boolean)) o[f] = true; if (fl) __v2.scene.setWorldFlags(o); }, flags);
-    for (let i = 0; i < 200; i++) { const ok = await page.evaluate(() => { __game.tick(1 / 60); const s = __v2.scene; return __v2.ready && !!s.sim && !s.loading && !s._loading && s.sim.kit.id === 'bran'; }); if (ok && i > 25) break; await page.waitForTimeout(100); }
+    for (let i = 0; i < 200; i++) { const ok = await page.evaluate(() => { __game.tick(1 / 60); const s = __v2.scene; return __v2.ready && !!s.sim && !s.loading && !s._loading && s.sim.kit.id === 'bran'; }); if (ok && i > 25) { await page.evaluate(() => { for (let k = 0; k < 260; k++) { const q = __v2.scene.sim.hero; q.hp = q.hpMax; __game.tick(1 / 60); } }); break; } await page.waitForTimeout(100); }
     const info = await page.evaluate(async ([at, dir, FOES, bare, act, A2]) => {
       const sc = __v2.scene, g = __game, S = () => sc.sim, h = () => sc.sim.hero; if (bare) sc.hud.draw = () => {};
       const D = (window.D = { t: 0, tick(k) { for (let i = 0; i < k; i++) { const q = h(); q.hp = q.hpMax; g.tick(1 / 60); } } });
