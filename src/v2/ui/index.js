@@ -52,7 +52,7 @@ export function createHud(game, opts = {}) {
     hidePad: opts.pad !== false,
     get ready() { return atlas.ready; },
     get modal() { return pause.open || screens.open ? 'pause' : dialog.open ? 'dialog' : end.open ? 'end' : null; },   // 'end' = the ending card is up (CHAPTER). SCREENS: a screen rides on 'pause' - the scene stops the rules exactly as for the panel
-    get screen() { return screens.open; },   // 'chronicle' | 'bag' | 'shop' | 'map' | null
+    get screen() { return screens.open; },   // 'chronicle' | 'bag' | 'moves' | 'shop' | 'map' | null
     get dialogOpen() { return dialog.open; },
     get pauseOpen() { return pause.open; },
 

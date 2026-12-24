@@ -1,7 +1,7 @@
-// v2 interface - the three full screens: the chronicle (an open book of two pages), the bag and a keeper's shop (docs/v2/UI_API.md 10).
+// v2 interface - the full screens: the chronicle (an open book of two pages), the bag, the page of the buttons ('moves') and a keeper's shop (docs/v2/UI_API.md 10).
 // Drawn with the kit on the game canvas, like the ending card: a dark veil over the picture, the frame, a header, and a list that scrolls by drag
 // with momentum. While one is open hud.modal is 'pause' - the scene stops the rules exactly as for the pause panel (nothing else is needed).
-//   hud.openScreen('chronicle' | 'bag' | 'shop', { at, shop, onClose })   hud.closeScreen()   hud.screen   hud.metrics().screen
+//   hud.openScreen('chronicle' | 'bag' | 'moves' | 'shop', { at, shop, onClose })   hud.closeScreen()   hud.screen   hud.metrics().screen
 // Cost: the header and every row are baked (rows into a small pool of canvases, only those near the window); a still frame is a veil, a few
 // fills, one drawImage per visible row and the marks of new rows. Nothing is allocated per frame (UI_API 7). Everything shown comes from the
 // model (model.js), which reads the story runner's state - a save and load, a crossing and a fall leave a screen exactly as it was.
@@ -20,7 +20,7 @@ export function createScreens(env) {
   const G = { x0: 0, y0: 0, x1: 0, y1: 0, B: 56, hh: 0, lx: 0, ly: 0, lw: 0, lh: 0, colW: 0, sp: 0, cx: 0, cy: 0, cw: 0, sideW: 0, rs: 2, maxH: 0, fh: 0, aq: 0, ry: 0, cut: 16, in4: 4, in6: 6, in10: 10, cm: 6, cellW: 0 };
   const D = { on: false, id: -1, y0: 0, s0: 0, ly: 0, acc: 0, moved: false, x: 0, y: 0 };
   const head = { c: null, w: 0, h: 0 }, closeP = { c: null, w: 0, h: 0 }, coinP = { c: null, w: 0, h: 0 }, sideP = { c: null, w: 0, h: 0 }, fadeP = { c: null, w: 0, h: 0 }, restP = { c: null, w: 0, h: 0, on: false };   // MEND2: fadeP = the dark that lies over the edge where the list goes on; restP = the bag's second page when nothing is on it
-  let rows = [], N = 0, total = 0, shopD = null, portrait = null;
+  let rows = [], N = 0, total = 0, shopD = null, movD = null, portrait = null;
   let rowY = new Float32Array(48), rowH = new Float32Array(48), seenT = new Float32Array(48), glow = new Float32Array(48), slotOf = new Int16Array(48).fill(-1);
   const LAY = [];   // per row: what the bake needs (wrapped lines), made at layout time
   const slots = []; for (let i = 0; i < POOL_MAX; i++) slots.push({ c: null, i: -1 });
@@ -62,12 +62,13 @@ export function createScreens(env) {
     G.colW = two ? (G.lw - G.sp) / 2 : G.lw; G.cellW = G.colW - G.cm * 2;
     // the rows of this kind
     if (S.kind === 'chronicle') { rows = M ? M.book() : []; if (!rows.length) rows = EMPTY; }   // (nothing written yet: one line says so)
+    else if (S.kind === 'moves') { movD = M && M.moves ? M.moves() : null; rows = movD ? movD.rows : []; }   // (what each button does)
     else if (S.kind === 'bag') { const b = M ? M.bag() : { story: [], use: [] }; rows = []; const n = Math.max(b.story.length, b.use.length, 1); for (let i = 0; i < n; i++) rows.push({ L: b.story[i] ?? null, R: b.use[i] ?? null, empty: !b.story.length && !b.use.length }); restP.on = !b.use.length && b.story.length > 0; }
     else { shopD = M ? M.shop(S.o?.shop ?? 'rook') : null; rows = shopD ? shopD.goods : []; }
     N = rows.length; grow(N); LAY.length = 0;
     let y = G.in4, maxH = 0;
     for (let i = 0; i < N; i++) {
-      const lay = S.kind === 'chronicle' ? layBook(rows[i], Z) : S.kind === 'bag' ? layBag(rows[i], Z) : layShop(rows[i], Z);
+      const lay = S.kind === 'chronicle' ? layBook(rows[i], Z) : S.kind === 'bag' || S.kind === 'moves' ? layBag(rows[i], Z) : layShop(rows[i], Z);
       lay.h = Math.ceil(lay.h); LAY.push(lay); rowY[i] = y; rowH[i] = lay.h; y += lay.h; if (lay.h > maxH) maxH = lay.h;   // (whole px: see G)
     }
     total = y + G.in6; G.maxH = maxH; S.max = Math.max(0, total - G.lh); S.scroll = clamp(S.scroll, 0, S.max);
@@ -104,9 +105,9 @@ export function createScreens(env) {
   // ───────────────────────── baked pieces ─────────────────────────
   function bakeHead(s, Z, ph) {
     const w = G.x1 - G.x0, h = G.hh + ph + G.in6, c = canvasFor(head, w, h, L.s), T = TX(), K = S.kind;
-    const title = K === 'chronicle' ? T.chronicle?.title ?? '연대기' : K === 'bag' ? T.bag?.title ?? '가방' : shopD?.title ?? '';
+    const title = K === 'chronicle' ? T.chronicle?.title ?? '연대기' : K === 'bag' ? T.bag?.title ?? '가방' : K === 'moves' ? T.moves?.title ?? '' : shopD?.title ?? '';
     const ts = tsz(23, L.tmin + 7), ic = G.hh * 0.72, tx = px(16) + ic + px(8);
-    const ib = bakeIcon(K === 'chronicle' ? 'book' : K === 'bag' ? 'bag' : 'pack', ic, L.s); c.drawImage(ib.c, px(14) + ic / 2 - ib.w / 2, G.hh / 2 - ib.w / 2 + px(2), ib.w, ib.w);
+    if (K === 'moves') sprite(c, 'attack', px(14) + ic / 2, G.hh / 2 + px(2), ic * 0.92, ic * 0.92); else { const ib = bakeIcon(K === 'chronicle' ? 'book' : K === 'bag' ? 'bag' : 'pack', ic, L.s); c.drawImage(ib.c, px(14) + ic / 2 - ib.w / 2, G.hh / 2 - ib.w / 2 + px(2), ib.w, ib.w); }
     const f = fitText(title, ts, w * 0.4, 800, FONTS.title, 0.7), tb = bakeText(f.str, L.s, { size: f.size, family: FONTS.title, weight: 800, fill: ['#ffffff', '#cdd5f3'], lw: 3.5, stroke: 'rgba(6,6,18,0.86)' });
     c.drawImage(tb.c, tx - tb.w * 0.06, G.hh / 2 - tb.h / 2 + px(2), tb.w, tb.h);
     const subX = tx + tb.w * 0.92, room = w - subX - G.B - px(150);
@@ -115,7 +116,7 @@ export function createScreens(env) {
     if (ph > 0) sprite(c, 'orn_div', G.lx - G.x0 + G.colW + G.sp / 2, G.hh + ph / 2 + px(3), px(132), px(132) * 64 / 480);   // a small ornament where the fold begins
     if (ph > 0) {   // the two page heads: that night on the left, tonight on the right (the bag: story things · things that are used up)
       const lx = G.lx - G.x0, hy = G.hh + ph / 2 + px(3), hs = Z.tT, book = K === 'chronicle';
-      const a = book ? T.chronicle?.past ?? '그 밤 · 1697' : T.bag?.story ?? '', b = book ? T.chronicle?.now ?? '오늘 밤 · 1797' : T.bag?.use ?? '';
+      const a = book ? T.chronicle?.past ?? '그 밤 · 1697' : K === 'moves' ? movD?.left ?? '' : T.bag?.story ?? '', b = book ? T.chronicle?.now ?? '오늘 밤 · 1797' : K === 'moves' ? movD?.right ?? '' : T.bag?.use ?? '';
       for (let k = 0; k < 2; k++) {
         const col = book ? (k ? NOW : PAST) : NOW, cx = lx + (k ? G.colW + G.sp : 0) + G.colW / 2, str = k ? b : a, tw = measure(str, hs, 800, FONTS.title);
         if (book) sprite(c, k ? 'night_now' : 'night_past', cx - tw / 2 - hs * 1.05, hy, hs * 1.7, hs * 1.7);
@@ -204,16 +205,16 @@ export function createScreens(env) {
         if (r.kind === 'pair') { c.beginPath(); c.moveTo(x1 - px(1), my); c.lineTo(x1 - px(7), my - px(3.4)); c.lineTo(x1 - px(7), my + px(3.4)); c.closePath(); c.fillStyle = COL.gold; c.fill(); }
         dot(c, x0, my, px(2.2));
       }
-    } else if (S.kind === 'bag') {
+    } else if (S.kind === 'bag' || S.kind === 'moves') {
       if (r.empty) { text(c, T.bag?.empty ?? '', w / 2, y + ch / 2, Z.tB, DIM, 600, FONTS.body, 'center'); return; }
       for (let k = 0; k < 2; k++) {
         const it = k ? r.R : r.L; if (!it) continue;
         const x = k ? xR : xL, ib = lay.ib;
-        plateCell(c, x, y, cw, ch, NOW, true); thing(c, it.icon, x + Z.cp + ib / 2, y + ch / 2, ib, k ? 'gold' : null);
+        plateCell(c, x, y, cw, ch, NOW, true); thing(c, it.icon, x + Z.cp + ib / 2, y + ch / 2, ib, k && S.kind === 'bag' ? 'gold' : null);
         const tx = x + Z.cp + ib + px(10), f = fitText(it.name, Z.tT, cw - Z.cp * 2 - ib - px(10) - (it.n > 1 ? Z.tT * 2.6 : 0), 800, FONTS.title, 0.8);
         text(c, f.str, tx, y + Z.cp + Z.tT * 0.6, f.size, '#fff3d4', 800, FONTS.title);
         if (it.n > 1) text(c, '×' + it.n, x + cw - Z.cp, y + Z.cp + Z.tT * 0.6, Z.tT, COL.gold, 800, FONTS.body, 'right');
-        linesAt(c, k ? lay.Rl : lay.Ll, tx, y + Z.cp + Z.tT * 1.4, Z, DIM);
+        linesAt(c, k ? lay.Rl : lay.Ll, tx, y + Z.cp + Z.tT * 1.4, Z, S.kind === 'moves' ? TXT : DIM);
       }
     } else {   // a good of the shop
       const sel = i === S.sel, st = r.state, ok = st === 'ok', ib = lay.ib, x = G.cm, cwS = G.colW - G.cm * 2;
@@ -233,7 +234,7 @@ export function createScreens(env) {
   /** a thing's picture on its small dark plate */
   function thing(c, name, cx, cy, size, tint) {
     chamfer(c, cx - size / 2, cy - size / 2, size, size, px(7)); c.fillStyle = tint === 'gold' ? 'rgba(60,44,14,0.5)' : 'rgba(16,20,46,0.6)'; c.fill(); c.lineWidth = 1; c.strokeStyle = tint === 'gold' ? 'rgba(241,212,138,0.5)' : 'rgba(214,224,250,0.42)'; c.stroke();
-    if (hasIcon(name)) { const b = bakeIcon(name, size * 0.8, L.s); c.drawImage(b.c, cx - b.w / 2, cy - b.w / 2, b.w, b.w); } else sprite(c, 'pouch', cx, cy, size * 0.7, size * 0.7);
+    if (hasIcon(name)) { const b = bakeIcon(name, size * 0.8, L.s); c.drawImage(b.c, cx - b.w / 2, cy - b.w / 2, b.w, b.w); } else if (S.kind === 'moves') sprite(c, name, cx, cy, size * 0.84, size * 0.84); else sprite(c, 'pouch', cx, cy, size * 0.7, size * 0.7);
   }
   function slotFor(i, top, bot) {
     let best = null, far = -1;
@@ -246,7 +247,7 @@ export function createScreens(env) {
   // ───────────────────────── open / close ─────────────────────────
   function show(kind, o, s) {
     const M = model(); if (!M || !s || s.cross || s.loading || s.message) return false;
-    if (kind !== 'chronicle' && kind !== 'bag' && kind !== 'shop') return false;
+    if (kind !== 'chronicle' && kind !== 'bag' && kind !== 'shop' && !(kind === 'moves' && M.moves && M.moves())) return false;
     if (kind === 'shop' && !M.shop(o?.shop ?? 'rook')) return false;
     S.kind = kind; S.o = o ?? null; S.t = 0; S.outT = 0; S.scroll = 0; S.v = 0; S.sel = -1; S.armT = 0; S.say = ''; S.sayT = 0; S.shakeI = -1; S.epoch = -1; S.keyT = 0; S.still = 0; D.on = false;
     if (kind === 'shop') { const d = M.shop(o?.shop ?? 'rook'); portrait = null; if (d.portrait) { portrait = new Image(); portrait.decoding = 'async'; portrait.src = (env.portraitBase ?? '') + d.portrait + '.webp'; portrait.addEventListener('load', () => { if (S.kind === 'shop') S.epoch = -1; }, { once: true }); } }
@@ -390,7 +391,7 @@ export function createScreens(env) {
         ctx.fillStyle = COL.gold; if (a >= 1) ctx.globalAlpha = 0.85; else ctx.globalAlpha = a * 0.85; ctx.fillRect(mx - 1, my, 3, th); ctx.globalAlpha = a;
       }
       // the silver: it stands on the bag and in the shop
-      if (K !== 'chronicle') {
+      if (K !== 'chronicle' && K !== 'moves') {
         const n = model() ? model().coins() : 0; if (S.kind && n !== S.coinN) bakeCoin(n);
         if (coinP.c) ctx.drawImage(coinP.c, G.cx - G.in10 - coinP.w, y0 + ((G.hh - coinP.h) >> 1) + 2, coinP.w, coinP.h);
       }
@@ -408,7 +409,7 @@ export function createScreens(env) {
       if (!S.kind) return null;
       const vis = []; for (let i = 0; i < N; i++) { const y = G.ly + rowY[i] - S.scroll; vis.push({ i, id: rows[i].id ?? null, kind: rows[i].kind ?? null, state: rows[i].state ?? null, isNew: !!rows[i].isNew, x: G.lx, y, w: G.lw, h: rowH[i], on: y + rowH[i] > G.ly && y < G.ly + G.lh, baked: slotOf[i] >= 0 }); }
       return { kind: S.kind, t: S.t, frame: { x: G.x0, y: G.y0, w: G.x1 - G.x0, h: G.y1 - G.y0 }, close: { x: G.cx, y: G.cy, w: G.cw, h: G.cw }, list: { x: G.lx, y: G.ly, w: G.lw, h: G.lh }, colW: G.colW, fold: G.sp, scroll: S.scroll, max: S.max, v: S.v, sel: S.sel, say: S.say, keeper: S.kind === 'shop' && shopD ? shopD.keeper : null, line: S.kind === 'shop' && shopD ? shopD.line : null, side: S.kind === 'shop' && sideP.c ? { x: G.x0 + G.in10, y: G.y0 + G.hh + G.in6, w: sideP.w, h: sideP.h, bust: !!sideP.im } : null, rows: vis, n: N, last: S.last ?? null,
-        coins: coinP.c && S.kind !== 'chronicle' ? { x: G.cx - G.in10 - coinP.w, y: G.y0 + ((G.hh - coinP.h) >> 1) + 2, w: coinP.w, h: coinP.h, n: S.coinN } : null, baked: slots.filter((q) => q.i >= 0).length, B: G.B };
+        coins: coinP.c && S.kind !== 'chronicle' && S.kind !== 'moves' ? { x: G.cx - G.in10 - coinP.w, y: G.y0 + ((G.hh - coinP.h) >> 1) + 2, w: coinP.w, h: coinP.h, n: S.coinN } : null, baked: slots.filter((q) => q.i >= 0).length, B: G.B };
     },
     release() { for (const p of [head, closeP, coinP, sideP, fadeP, restP, ...slots]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } rows = []; N = 0; S.kind = null; },
   };

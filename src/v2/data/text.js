@@ -57,7 +57,42 @@ export const TEXT = {
   // SCREENS (11-19): the chronicle book, the bag, the item and chronicle cards, the choice cards and the shop (src/v2/ui/screens.js, cards.js, choice.js)
   screens: {
     close: '닫기',
-    pause: { chronicle: '연대기', map: '지도', bag: '가방' },
+    pause: { chronicle: '연대기', map: '지도', bag: '가방', moves: '기술' },
+    // the page of the buttons (pause panel, 「기술」): what each button does, for the one who is played now. icon = a picture of the pad (atlas); name = the button; say = one or two whole sentences
+    moves: {
+      title: '조작과 기술',
+      kael: {
+        left: '채찍과 몸', right: '종과 솜씨',
+        L: [
+          { icon: 'attack', name: '공격', say: '채찍으로 칩니다. 세 번 이어 누르면 마지막에 넓게 휩쓸고, 공중에서 누르면 아래로 내리칩니다.' },
+          { icon: 'attack', name: '공격을 길게', say: '힘을 모았다가 놓으면 멀리 있는 적을 휘감아 끌어옵니다. 큰 적에게는 카엘이 끌려갑니다.' },
+          { icon: 'roll', name: '구르기', say: '스틱을 밀면서 누르면 구릅니다. 구르는 동안에는 맞지 않습니다.' },
+          { icon: 'guard', name: '구르기를 길게', say: '스틱을 놓고 누르고 있으면 공격을 막습니다. 맞는 순간에 맞추어 누르면 튕겨냅니다.' },
+          { icon: 'jump', name: '점프', say: '오래 누를수록 높이 뛰어오릅니다. 높은 턱은 저절로 잡고 오릅니다.' },
+          { icon: 'next', name: '다음 적', say: '가까운 적을 저절로 겨눕니다. 누르면 다른 적을 겨눕니다.' },
+        ],
+        R: [
+          { icon: 'bell', name: '종을 짧게', say: '종소리가 둘레의 적을 때리고 밀어냅니다. 숨은 유령이 드러나고 마법사의 주문이 끊깁니다.' },
+          { icon: 'bell_long', name: '종을 길게', say: '종 앞에서 누르고 있으면 그 밤과 오늘 밤을 오갑니다. 무릎 꿇은 보스 앞에서는 조종을 울립니다.' },
+          { icon: 'burst', name: '필살기 「만월의 종」', say: '적을 때리면 달이 차오릅니다. 달이 가득 찼을 때 누르면 종을 세 번 울려 둘레의 적을 모두 칩니다.' },
+          { icon: 'call', name: '솜씨: 세라의 등불', say: '세라를 불러 앞을 비춥니다. 빛 속의 유령은 굳고 다른 적은 비틀거립니다. 대신 차오른 달이 줄어듭니다.' },
+          { icon: 'hook', name: '솜씨: 채찍 걸기', say: '빛나는 고리 가까이에서 누르면 채찍을 걸고 날아갑니다.' },
+        ],
+      },
+      sera: {
+        left: '지팡이와 몸', right: '등불',
+        L: [
+          { icon: 'i_staff', name: '공격', say: '지팡이로 칩니다. 세 번 이어 누르면 넓게 휘두르고, 맞은 유령이 잠시 굳습니다.' },
+          { icon: 'roll', name: '구르기', say: '누르면 구릅니다. 구르는 동안에는 맞지 않습니다. 세라는 공격을 막을 수 없습니다.' },
+          { icon: 'jump', name: '점프', say: '오래 누를수록 높이 뛰어오릅니다. 높은 턱은 저절로 잡고 오릅니다.' },
+          { icon: 'next', name: '다음 적', say: '가까운 적을 저절로 겨눕니다. 누르면 다른 적을 겨눕니다.' },
+        ],
+        R: [
+          { icon: 'i_lantern', name: '솜씨: 등불', say: '발밑에 등불이 켜집니다. 빛 속의 초에 불이 붙고 유령이 굳습니다.' },
+          { icon: 'bell', name: '종', say: '종과 필살기는 카엘만 쓸 수 있습니다.' },
+        ],
+      },
+    },
     chronicle: {
       title: '연대기', sub: '알베르토 신부의 연대기', past: '그 밤 · 1697', now: '오늘 밤 · 1797',
       blank: '빈칸', unseen: '오늘 밤에 가 보면 안다', empty: '아직 적힌 것이 없다',

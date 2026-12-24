@@ -75,7 +75,7 @@ export class StoryHost {
     // SCREENS: the screens' model. Silver is the scene's (brk.coins - the rules' hero.coins follows it every tick), the resonance gauge the rules'.
     this.model = createModel({ STORY: mod.STORY, st: this.st,
       coins: () => sc.brk?.coins ?? 0, setCoins: (n) => { n = Math.max(0, n | 0); if (sc.brk) sc.brk.coins = n; if (sc.state) sc.state.coins = n; const h = sc.sim?.hero; if (h) h.coins = n; },
-      area: () => sc.area ?? null, reso: () => { const h = sc.sim?.hero; return h ? { v: h.reso ?? 0, max: h.resoMax ?? 0 } : null; }, fillReso: () => { try { sc.sim?.addReso?.(99); } catch { /* rules */ } },
+      who: () => sc.duo?.kit?.id ?? null, area: () => sc.area ?? null, reso: () => { const h = sc.sim?.hero; return h ? { v: h.reso ?? 0, max: h.resoMax ?? 0 } : null; }, fillReso: () => { try { sc.sim?.addReso?.(99); } catch { /* rules */ } },
       bellAt: () => this._bellAt(), travelBlock: () => this._travelBlock(), travel: (b) => this._travel(b) });   // MAP: the journey between awake bells (UI_API 10.6)
     this.pendTravel = null;
     this.model.sound = (name) => { try { if (feel.has(name)) feel.play(name, null); } catch { /* no audio */ } };

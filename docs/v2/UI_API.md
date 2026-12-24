@@ -225,6 +225,9 @@ Opened by: the pause row 「연대기」 (closing it returns to the panel with t
 
 Two columns: **「이야기의 물건」** (keys, tools, keepsakes) and **「쓰는 것」** (food, the draughts). A thing is its picture (`ITEMS[id].icon`, drawn in code - the silver key `key_silver` is pale with glints, the iron key `key_iron` of the choice dark, the rusted lump `key_rust` a picture of its own), its name, `×n` where it has a count, and one line (`desc`). The silver stands in the header (「은화 N」). Opened by the pause row 「가방」.
 
+### 10.2.1 기술 — `hud.openScreen('moves', { onClose? })` (2026-12-24)
+The page of the buttons, a row 「기술」 of the pause panel under 「가방」: what each button does, in whole sentences, for the one who is played now. Words and pictures: `TEXT.screens.moves[kit] = { left, right, L: [{ icon, name, say }], R: [...] }` (`kael` · `sera`; `icon` = a piece of the pad's atlas), rows from `model.moves()`, who from `env.who()` (= `scene.duo.kit.id`, null → `kael`). Laid out and drawn like the bag; no silver stands on it. A new kit or a new button needs its line here: the owner asked 「저 종 기술은 뭐야?」 because nothing in the game said it once the lesson was over. Check: `screens_check.mjs --only moves`.
+
 ### 10.3 카드 — `hud.card(kind, o)`
 
 | call | shows |

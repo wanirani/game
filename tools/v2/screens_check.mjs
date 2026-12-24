@@ -1,5 +1,5 @@
 // SCREENS lane check (docs/v2/UI_API.md 10): the chronicle book, the bag, the item and chronicle cards, the choice cards, Rook's shop.
-//   node tools/v2/screens_check.mjs [--out /tmp/claude-0/v2/screens] [--devices fold_open,phone2] [--only node,pause,book,cards,bag,choice,shop,persist,cut,ending,alloc] [--saves <bot saves>] [--shots 1]
+//   node tools/v2/screens_check.mjs [--out /tmp/claude-0/v2/screens] [--devices fold_open,phone2] [--only node,pause,book,cards,bag,moves,choice,shop,persist,cut,ending,alloc] [--saves <bot saves>] [--shots 1]
 // NODE (no browser): the model on the story's own saves (rows of the book: blank -> half -> pair, the marks of new rows, the bag, the shop's states
 //   and purchases, the guide candle), the draught in the rules (sim.js _die), the silver of the village's jars against the prices.
 // PAGE (scene v2g with the story, one browser, each device in turn): every screen and card is opened BY TOUCH through the pointer handlers in game
@@ -141,7 +141,7 @@ if (want('node2')) {
 }
 
 // ════════════════════════════ PAGE ════════════════════════════
-const PAGE_PARTS = ['p2', 'pause', 'book', 'cards', 'bag', 'choice', 'shop', 'map', 'travel', 'letters', 'places', 'persist', 'cut', 'ending', 'alloc'];
+const PAGE_PARTS = ['p2', 'pause', 'book', 'cards', 'bag', 'moves', 'choice', 'shop', 'map', 'travel', 'letters', 'places', 'persist', 'cut', 'ending', 'alloc'];
 if (PAGE_PARTS.some(want)) {
   const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
   const port = 8200 + Math.floor(Math.random() * 700), srv = await start(port);
@@ -221,12 +221,12 @@ if (PAGE_PARTS.some(want)) {
       const touchMode = () => ev(() => { const F = window.__F, c = window.__game.canvasRect; F.tapCss(c.x + c.w * 0.62, c.y + c.h * 0.36, 1, 60); F.tick(6); return window.__game.input.mode; });
 
       // ───────────── the pause panel: 「연대기」 「가방」 ─────────────
-      if (want('pause') || want('book') || want('bag')) {
+      if (want('pause') || want('book') || want('bag') || want('moves')) {
         await open(33);
         const p = await ev(() => { const F = window.__F; const okP = F.openPause(); const m = F.M(); return { okP, pause: m.pause, safe: F.safe(), modal: m.modal, pad: m.pad?.shown }; });
         if (want('pause')) {
           const P = p.pause, S = p.safe;
-          ok(`${DEV}: the pause button (touch) opens the panel with 「연대기」, 「지도」 and 「가방」 under 「이어하기」, 「나가기」 last`, p.okP && P.ids.join(' ') === 'resume chronicle map bag settings extra leave', P ? P.ids.join(' ') + ` · ${P.cols} column(s)` : 'no panel');
+          ok(`${DEV}: the pause button (touch) opens the panel with 「연대기」, 「지도」, 「가방」 and 「기술」 under 「이어하기」, 「나가기」 last`, p.okP && P.ids.join(' ') === 'resume chronicle map bag moves settings extra leave', P ? P.ids.join(' ') + ` · ${P.cols} column(s)` : 'no panel');
           ok(`${DEV}: every row is a target of 56 px or more, inside the safe area, none on another`, P.rows.every((r) => r.h * S.css >= 55.5 && r.w * S.css >= 56 && inside(r, S)) && P.rows.every((a, i) => P.rows.every((b, j) => i === j || !hits(a, b))), P.rows.map((r) => Math.round(r.w * S.css) + 'x' + Math.round(r.h * S.css)).join(' ') + ' CSS px');
           ok(`${DEV}: the pad is gone while the panel is open`, p.pad === false && p.modal === 'pause');
           await shot('pause');
@@ -280,6 +280,18 @@ if (PAGE_PARTS.some(want)) {
           await shot('bag');
           const cl = await ev(() => { const F = window.__F, sc = window.__v2.scene; F.closeBtn(); F.tick(10); const p = F.M().pause, a = { screen: sc.hud.screen, modal: sc.hud.modal, sel: p ? p.ids[p.sel] : null }; F.pauseRow('resume'); F.tick(6); const h0 = F.hero(); F.tick(30); return { a, modal: sc.hud.modal, h0, h1: F.hero() }; });
           ok(`${DEV}: closed by its button the panel is back on 「가방」; 「이어하기」 (touch) and the game goes on with nothing carried over`, cl.a.screen === null && cl.a.modal === 'pause' && cl.a.sel === 'bag' && cl.modal === null && cl.h1.t > cl.h0.t && cl.h1.move === null && cl.h1.buf === '', JSON.stringify(cl.a));
+        }
+              // ───────────── the page of the buttons ─────────────
+        if (want('moves')) {
+          const g = await ev(() => { const F = window.__F, sc = window.__v2.scene; const okP = F.openPause(); F.tick(8); F.pauseRow('moves'); F.tick(12); const m = F.M(), mv = sc.host.model.moves(); return { okP, screen: sc.hud.screen, modal: sc.hud.modal, m: m.screen, safe: F.safe(), pad: m.pad?.shown, n: mv.rows.length, all: mv.rows.every((r) => [r.L, r.R].every((q) => !q || (q.name && q.icon && /[.]$/.test(q.desc)))) }; });
+          const S = g.safe, m = g.m;
+          ok(`${DEV}: the row 「기술」 (touch) opens the page of the buttons; the game is stopped the same way, the pad is gone`, g.okP && g.screen === 'moves' && g.modal === 'pause' && g.pad === false, `screen ${g.screen} modal ${g.modal}`);
+          ok(`${DEV}: it lies inside the safe area, its close button is a 56 px target, no silver stands on it`, !!m && inside(m.frame, S) && inside(m.close, S) && inside(m.list, m.frame) && m.close.w * S.css >= 55.5 && !m.coins, m ? `frame ${R(m.frame)}` : '');
+          ok(`${DEV}: every button has a name, a picture and whole sentences, and the list can be read to its end`, g.all && !!m && m.n === g.n && m.max >= 0, `${m?.n} rows, scroll to ${Math.round(m?.max ?? -1)} px`);
+          await shot('moves');
+          if (m && m.max > 4) { await ev(() => { const F = window.__F, L = F.M().screen.list, x = L.x + L.w * 0.25; F.drag ? F.drag(x, L.y + L.h * 0.8, x, L.y + 10) : null; F.tick(40); }); await shot('moves_end'); }
+          const cl = await ev(() => { const F = window.__F, sc = window.__v2.scene; F.closeBtn(); F.tick(10); const p = F.M().pause, a = { screen: sc.hud.screen, modal: sc.hud.modal, sel: p ? p.ids[p.sel] : null }; F.pauseRow('resume'); F.tick(6); return { a, modal: sc.hud.modal }; });
+          ok(`${DEV}: closed by its button the panel is back on 「기술」; 「이어하기」 (touch) and the game goes on`, cl.a.screen === null && cl.a.modal === 'pause' && cl.a.sel === 'moves' && cl.modal === null, JSON.stringify(cl.a));
         }
       }
 

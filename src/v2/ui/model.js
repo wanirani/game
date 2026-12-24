@@ -96,6 +96,13 @@ export function createModel(env) {
     bagC = { story, use }; bagRev = M.rev;
     return bagC;
   }
+  /** the page of the buttons: { left, right, rows: [{ L, R }] } for the one who is played now (TEXT.screens.moves) - a cell = { id, name, desc, icon } */
+  function moves() {
+    const K = T.moves ?? {}, who = (env.who ? env.who() : null) ?? 'kael', k = K[who] ?? K.kael; if (!k) return null;
+    const cell = (m, i, s) => (m ? { id: s + i, name: m.name, desc: m.say, icon: m.icon } : null), rows = [];
+    for (let i = 0; i < Math.max(k.L.length, k.R.length); i++) rows.push({ L: cell(k.L[i], i, 'L'), R: cell(k.R[i], i, 'R') });
+    return { left: k.left, right: k.right, rows };
+  }
   function good(use) { for (const k in SH) for (const g of SH[k].goods ?? []) if (g.use === use) return g; return null; }
   /** the blank the guide candle names: shown, its deed not done, and it can be done now - in this area first, then in its twin, then the first in order */
   function nearestBlank() {
@@ -183,7 +190,7 @@ export function createModel(env) {
   function letters() { const out = [], seen = st.state.seen ?? {}; for (const l of LT) if (seen['letter:' + l.id]) out.push({ id: l.id, title: l.title, text: l.text, isNew: !read.has('letter:' + l.id) }); return out; }
 
   return Object.assign(M, {
-    book, newest, bag, shop, buy, touch, map, travel, letters, called, ringsHeard, bossText: two ? S.TEXT?.boss ?? null : null,
+    book, newest, bag, moves, shop, buy, touch, map, travel, letters, called, ringsHeard, bossText: two ? S.TEXT?.boss ?? null : null,
     /** the letters have been on the map's page */
     lettersSeen() { for (const l of LT) if ((st.state.seen ?? {})['letter:' + l.id]) read.add('letter:' + l.id); },
     coins: () => (env.coins ? env.coins() | 0 : 0),

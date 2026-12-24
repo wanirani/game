@@ -223,7 +223,7 @@ export function createPause(env) {
       const top = [], md = env.model?.(), scr = env.screens;
       if (md && scr && o?.screens !== false) {
         const T = md.T?.pause ?? {}, self = this;
-        for (const k of ['chronicle', 'map', 'bag']) top.push([k, T[k] ?? k, { id: k, draw: k === 'chronicle' ? 'book' : k, onPick: () => { const i = M.rows.findIndex((r) => r[2] && r[2].id === k); if (!scr.show(k, { onClose: () => { self.show(M.o); M.sel = Math.max(0, i); } }, env.last?.())) { self.show(M.o); M.sel = Math.max(0, i); } } }]);
+        for (const k of ['chronicle', 'map', 'bag', 'moves']) if (k !== 'moves' || T.moves) top.push([k === 'moves' ? 'attack' : k, T[k] ?? k, { id: k, draw: k === 'chronicle' ? 'book' : k === 'moves' ? null : k, onPick: () => { const i = M.rows.findIndex((r) => r[2] && r[2].id === k); if (!scr.show(k, { onClose: () => { self.show(M.o); M.sel = Math.max(0, i); } }, env.last?.())) { self.show(M.o); M.sel = Math.max(0, i); } } }]);
       }
       M.rows = ex.length || top.length ? [ROWS[0], ...top, ROWS[1], ...ex.map((x) => [x.icon ?? 'next', String(x.label), x]), ROWS[2]] : ROWS;
     },
