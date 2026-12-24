@@ -1,6 +1,7 @@
 // v2g films of chapter 5 (PIECE 4; docs/v2/PIECE4.md 8.4, 9 `shots`). Same form as films2.js; films.js takes this list in. Plain moving pictures: a place, who stands where, seconds.
 // The heights of the fort: the road and the yard 120, the hall of the anvil 0, the rooms above it 300, the rail 450 (world/west.js, world/forge.js). Everything looks north. Nothing the story needs may live in here.
 import { groundAt } from '../b/world.js';
+import { lay } from './helm4.js';
 
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -20,11 +21,17 @@ export const FILMS4 = {
     [3, [1346, 388, 316], [1340, 390, 296], [1375, 392, 480], [1375, 390, 480]],
     [3, [1300, 420, 168], [1286, 440, 84], [1370, 380, 480], [1370, 384, 480]],
   ]; },
-  // the iron collar on the anvil between three pairs of hands
-  collar_told: (d) => { d.mark(1336, 2010, 1500, 2100); return [
-    [2, [1590, 156, 1812], [1580, 150, 1830], [1444, 78, 2080], [1444, 78, 2080]],
-    [2, [1476, 222, 1660], [1478, 214, 1684], [1484, 86, 2080], [1484, 88, 2080]],
-  ]; },
+  // the iron collar on the anvil, the smith and the old man bent over it; then all three round it (STAGE; assets p_gareth_clasp.glb: modelled as it sits on him, so 2.04 m over its own floor)
+  collar_told: (d) => {
+    const by = d.sc.people, S = by.byId('hadwin1'), O = by.byId('osvin_forge'), C = d.sc.cast, put = (p, x, z) => { if (p && p.on) { d.host._place(p, x, z); p.put = true; const l = Math.hypot(1500 - x, 2070 - z) || 1; p.a3.dx = p.hx = (1500 - x) / l; p.a3.dz = p.hz = (2070 - z) / l; } };
+    const was = [S, O].map((p) => (p ? [p.x, p.z] : null)), K = { on: false }, iron = 'p_gareth_clasp'; if (S) { try { C._prop(iron, 512, S.a3.asset.id).catch(() => {}); } catch { /* the anvil stays bare */ } }
+    const per = () => { if (K.on || !S) return; const g = C.props.get(iron)?.gpu; if (g) { K.on = true; lay(S.a3, g, 1500, 91 - 1.99 * 124, 2064 + 0.12 * 124, { s: 124 }); } };
+    d.mark(1306, 1990, 1500, 2070);
+    return [
+      [2.4, [1486, 142, 1924], [1492, 136, 1938], [1500, 92, 2084], [1500, 93, 2084], { on: () => { put(S, 1444, 2166); put(O, 1558, 2166); d.undo = () => { if (S) { lay(S.a3, null); if (was[0]) d.host._place(S, was[0][0], was[0][1]); } if (O && was[1]) d.host._place(O, was[1][0], was[1][1]); }; }, per }],
+      [2.2, [1474, 196, 1772], [1478, 190, 1790], [1462, 78, 2070], [1464, 80, 2070], { on: () => { put(S, 1388, 2092); put(O, 1606, 2050); }, per }],
+    ];
+  },
   // the gate rests on a stone, and a man sits on it as on a bench
   bran_sits: (d) => { d.mark(1296, 372, 1375, 452); return [
     [2.4, [1250, 438, 120], [1258, 430, 150], [1366, 370, 470], [1366, 372, 470]],

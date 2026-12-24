@@ -1079,7 +1079,7 @@ export default class V2Game extends Scene {
         if (name === 'stilled') { sc.still.free(a.id); sc.amb.meal(); } if (sc.lights.n > 0) sc.lights.on(name, a, b); sc.night.event(name, a, b); if (sc.host?.piece >= 4) sc.amb.event(name, a, b); if (sc.mov.on) sc.mov.event(name, a);   // PIECE 2: a flame catches, a flame dies, the wind
         if (sc.story && name === 'ally') { if (typeof b === 'string') sc.emit('play.ally', { who: a?.who ?? 'bran', how: b, id: b === 'relief' ? c?.brother ?? null : a?.mark ?? null }); }   // PIECE 4: the rules' loose words as one plain object (the sheet's play.ally)
         else if (sc.story) { sc.emit('play.' + name, playData(name, a, b, c, d));   // (PIECE 2: the events of PLAY_API 16 carry one plain object)
-         
+          if (name === 'shove' && b === 'thrown') sc.emit('play.throwBack', { id: c?.brother ?? c?.kind ?? null });   // PIECE 4: Bran's shield has thrown him back (the lesson bran_push ends by it)
           const ph = name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown' ? sc.ch.phase(name, a, b) : null;   // STORY HOOK (DATA_FORMAT 6). CHAPTER: the flight and the return are staged in chapter.js, which raises flee / driven itself when the tear is over
           if (sc.host !== null) { if (ph === 'sent') sc.host.unteach(); else if (name === 'kneel' && b === 'rise') sc.host.stood(); }   // MEND 3
           if (ph) sc.emit('boss.phase', { boss: a?.kind ?? null, phase: ph }); if (name === 'bossDown') sc.emit('boss.down', { boss: a, knelled: !!b }); }

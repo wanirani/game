@@ -2,11 +2,11 @@
 // Each bone is a stick whose end is a point with a speed of its own in the world: it hangs, the air holds it back (so it streams behind a runner), it keeps some of the shape it was modelled in,
 // and it does not go through the back or the thighs. One pass a tick over two to four sticks; nothing allocated after the first call.
 import { qmul, qconj } from './skel.js';
-const KIND = {   // stiff = share of the way back to the modelled shape in a tick · air = share of the speed lost to the air in a tick · g = px/s² · side: which way the body is (-1 = it hangs behind it, +1 = in front)
-  tail: { stiff: 0.085, air: 0.075, g: 2000, side: -1, gap: 0.125 }, veil: { stiff: 0.12, air: 0.085, g: 1900, side: -1, gap: 0.13 }, sashR: { stiff: 0.09, air: 0.085, g: 2000, side: 1, gap: 0.1 }, sashL: { stiff: 0.09, air: 0.085, g: 2000, side: 1, gap: 0.1 },
-  backR: { stiff: 0.09, air: 0.085, g: 2000, side: -1, gap: 0.115 }, backL: { stiff: 0.09, air: 0.085, g: 2000, side: -1, gap: 0.115 },   // PIECE 4: a tabard's back halves: the thigh behind them pushes them, not the chest
-  apronR: { stiff: 0.1, air: 0.1, g: 2200, side: 1, gap: 0.165 }, apronL: { stiff: 0.1, air: 0.1, g: 2200, side: 1, gap: 0.165 },   // BODIES2: the smith's leather (heavy, thick thighs) · Greta's split skirt before and behind the thigh · her braid lies on the breast
-  skirtR: { stiff: 0.11, air: 0.1, g: 1900, side: 1, gap: 0.1 }, skirtL: { stiff: 0.11, air: 0.1, g: 1900, side: 1, gap: 0.1 }, trainR: { stiff: 0.11, air: 0.1, g: 1900, side: -1, gap: 0.1 }, trainL: { stiff: 0.11, air: 0.1, g: 1900, side: -1, gap: 0.1 },
+const KIND = {   // stiff = share of the way back to the modelled shape in a tick · air = share of the speed lost to the air in a tick · g = px/s² · turn: share of the body's own turning that the cloth simply takes part in (a skirt; without it a woman who turns round to answer opens like an umbrella) · side: which way the body is (-1 = it hangs behind it, +1 = in front)
+  tail: { stiff: 0.085, air: 0.075, g: 2000, side: -1, gap: 0.125, turn: 0 }, veil: { stiff: 0.12, air: 0.085, g: 1900, side: -1, gap: 0.13 }, sashR: { stiff: 0.09, air: 0.085, g: 2000, side: 1, gap: 0.1 }, sashL: { stiff: 0.09, air: 0.085, g: 2000, side: 1, gap: 0.1 },
+  backR: { stiff: 0.09, air: 0.085, g: 2000, side: -1, gap: 0.115, turn: 0.88 }, backL: { stiff: 0.09, air: 0.085, g: 2000, side: -1, gap: 0.115, turn: 0.88 },   // PIECE 4: a tabard's back halves: the thigh behind them pushes them, not the chest
+  apronR: { stiff: 0.1, air: 0.1, g: 2200, side: 1, gap: 0.165, turn: 0.88 }, apronL: { stiff: 0.1, air: 0.1, g: 2200, side: 1, gap: 0.165, turn: 0.88 },   // BODIES2: the smith's leather (heavy, thick thighs) · Greta's split skirt before and behind the thigh · her braid lies on the breast
+  skirtR: { stiff: 0.11, air: 0.1, g: 1900, side: 1, gap: 0.1, turn: 0.88 }, skirtL: { stiff: 0.11, air: 0.1, g: 1900, side: 1, gap: 0.1, turn: 0.88 }, trainR: { stiff: 0.11, air: 0.1, g: 1900, side: -1, gap: 0.1, turn: 0.88 }, trainL: { stiff: 0.11, air: 0.1, g: 1900, side: -1, gap: 0.1, turn: 0.88 },
   braid: { stiff: 0.12, air: 0.08, g: 2000, side: 1, gap: 0.135, breast: true },
 };
 const LEFT = /^(sash|back|apron|skirt|train)L$/, RIGHT = /^(sash|back|apron|skirt|train)R$/;
@@ -26,6 +26,7 @@ export function clothOf(rig) {
 export function clothStep(rig, cl, C) {
   const W = rig.world, s = C.s, dt = C.dt, n = dt * 60, jx = C.x - cl.px, jy = C.y - cl.py, jz = C.z - cl.pz, far = 60 + 2400 * dt;
   if (jx * jx + jy * jy + jz * jz > far * far || C.dx * cl.pdx + C.dz * cl.pdz < 0.3) cl.fresh = true;   // set down somewhere else, or turned round at once (a talk begins): the cloth hangs, it does not fly like an umbrella
+  const ox = cl.px, oz = cl.pz, odx = cl.pdx, odz = cl.pdz, turned = !cl.fresh && C.dx * odx + C.dz * odz < 0.99998;
   cl.px = C.x; cl.py = C.y; cl.pz = C.z; cl.pdx = C.dx; cl.pdz = C.dz;
   for (let i = 0; i < cl.L.length; i++) {
     const b = cl.L[i], K = b.K, o = b.j * 16; if (i && b.chain) rig.poseNode(b.j);
@@ -33,6 +34,7 @@ export function clothStep(rig, cl, C) {
     const ax = W[o + 12], ay = W[o + 13], az = W[o + 14], gx = W[o] * b.tx + W[o + 4] * b.ty + W[o + 8] * b.tz + ax, gy = W[o + 1] * b.tx + W[o + 5] * b.ty + W[o + 9] * b.tz + ay, gz = W[o + 2] * b.tx + W[o + 6] * b.ty + W[o + 10] * b.tz + az, len = Math.sqrt((gx - ax) * (gx - ax) + (gy - ay) * (gy - ay) + (gz - az) * (gz - az));
     const wx = C.x + (C.dx * gz - C.dz * gx) * s, wy = C.y + gy * s, wz = C.z + (C.dz * gz + C.dx * gx) * s;
     if (cl.fresh) { b.x = wx; b.y = wy; b.z = wz; b.vx = b.vy = b.vz = 0; }
+    else if (turned && K.turn > 0) { let hx = odx + (C.dx - odx) * K.turn, hz = odz + (C.dz - odz) * K.turn; const h = Math.sqrt(hx * hx + hz * hz) || 1; hx /= h; hz /= h; const c = odx * hx + odz * hz, q = odx * hz - odz * hx, ex = b.x - ox, ez = b.z - oz, vx = b.vx; b.x = ox + ex * c - ez * q; b.z = oz + ex * q + ez * c; b.vx = vx * c - b.vz * q; b.vz = vx * q + b.vz * c; }
     const x0 = b.x, y0 = b.y, z0 = b.z;
     if (dt > 0) {
       const k = n > 1.5 ? 1 - Math.pow(1 - K.stiff, n) : K.stiff * n, a = n > 1.5 ? Math.pow(1 - K.air, n) : 1 - K.air * n; b.vx *= a; b.vy = b.vy * a - K.g * dt; b.vz *= a;

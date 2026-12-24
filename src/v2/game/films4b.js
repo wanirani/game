@@ -81,7 +81,7 @@ Object.assign(FILMS4B, {
     return [
       [2.6, [1478, 148, 1962], [1482, 146, 1972], [1500, 114, 2169], [1500, 118, 2169], { ...hang, on: () => { away(d, 'rook'); d.shows('gareth', 'cap_anvil'); setBran(d, door[0], door[1], 1500, 2060); } }],
       [2.2, [1330, 150, 2230], [1342, 146, 2226], [1700, 92, 2070], [1720, 90, 2070], hang],
-      [2.6, [1916, 104, 1996], [1926, 102, 1998], [2060, 64, 1990], [2060, 66, 1990], { ...hang, ...branDo(d, 'shield_plant') }],
+      [2.6, [1892, 106, 1996], [1902, 104, 1998], [2060, 70, 1990], [2060, 72, 1990], { ...hang, ...branDo(d, 'shield_plant') }],
     ];
   },
   // the glow goes out of him from the feet up to the open clasp; ash falls; the helm rocks and is still
