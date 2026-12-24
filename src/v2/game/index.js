@@ -1203,7 +1203,7 @@ export default class V2Game extends Scene {
     // three corpses of the 1697 square stood like statues beside a hero who came down from the church (the owner, 2026-11-18). Tested every sixth tick;
     // groups that sleep on purpose (spawns[].wake = 'trigger') and have no trigger left stay asleep.
     if ((this._wakeN = ((this._wakeN | 0) + 1) % 6) === 0 && !h.dead) {
-      const E = sim.enemies; if (this.host !== null && this.host.earlyN > 0 && (this._earlyT = ((this._earlyT | 0) + 1) % 10) === 0) this.host._early(E);
+      const E = sim.enemies; if (this.host !== null && this.host.earlyN > 0 && (this._earlyT = ((this._earlyT | 0) + 1) % 10) === 0) this.host._notYet(E);
       for (let j = 0; j < E.length; j++) {
         const e = E[j]; if (e.active || e.dead || e.state === 'dead') continue;
         const dx = e.x - h.x, dz = e.z - h.z;

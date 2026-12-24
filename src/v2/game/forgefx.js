@@ -37,7 +37,7 @@ const LINKS = 20, RINGSEG = 44;
 /** the wall of shields as numbers: s = seconds from the first shield to the last, w = px between two shields, h = height, up = s one shield needs to stand */
 export const WALL = { n: 6, w: 74, h: 112, half: 31, up: 0.16, line: 460, out: 0.5 };
 
-const CRACKS = [0.2, 0.3, 0.4];   // GARETH's plates shut, by the part of his fight
+const CRACKS = [0.28, 0.37, 0.46];   // GARETH's plates shut, by the part of his fight
 class Foe { constructor(e) { this.e = e; this.dull = 0.5; this.dull = 0; this.rel = -1.5; this.rel = -1; this.kn = 0.5; this.kn = 0; this.a = 0.5; this.a = 0; this.t = -1.5; this.put = 0; this.n = 0; } }
 class Fire { constructor(q, W) { this.q = q; this.a = 0.5; this.a = 0; this.hot = 0.5; this.hot = 0; this.dim = 1.5; this.dim = 1; this.row = { x: (q.x0 + q.x1) / 2, y: (q.gy ?? q.y ?? 0) + 60, z: q.z, r: 420, c: L_FIRE, i: 0 }; this.lamps = []; this.r0 = []; for (const s of W.env?.fx?.glows ?? []) if (s.x > q.x0 - 60 && s.x < q.x1 + 60 && Math.abs(s.z - q.z) < 300) { this.lamps.push(s); this.r0.push(s.r); } } }
 
@@ -248,13 +248,13 @@ export class ForgeFx {
     if (c.st === 'out' || c.st === 'haul') this._bill(b, g, x, y, z, 34, STREAK, 0.5, 8);
   }
   // six shields of light, side by side before him; a gold line on the floor under them. They go forward together (run 0..1), then thin out
-  _at(i, w) { const s = WALL.w * (i - 2.5), f = 66 - 8 * (i - 2.5) * (i - 2.5) + 540 * (w.run > 0 ? 1 - (1 - w.run) * (1 - w.run) : 0); V3[0] = w.x + w.dx * f - w.dz * s; V3[1] = w.y; V3[2] = w.z + w.dz * f + w.dx * s; }
+  _at(i, w) { const s = WALL.w * (i - 2.5), f = 44 + 560 * (w.run > 0 ? 1 - (1 - w.run) * (1 - w.run) : 0); V3[0] = w.x + w.dx * f - w.dz * s; V3[1] = w.y; V3[2] = w.z + w.dz * f + w.dx * s; }
   _fade(w) { return clamp((w.life - w.t) / WALL.out, 0, 1) * (w.run > 0 ? 1 - 0.45 * w.run : 1); }
   _wallFloor(b, g, gi) {
     const w = this.wall, al = this._fade(w), l = WALL.line / 2 * ease(w.k > 0 || w.n > 0 ? Math.min(1, w.t / 0.5) : 0); if (l > 4) { this._at(2.5, w); const x = V3[0], y = w.y + 1.4, z = V3[2], sx = -w.dz * l, sz = w.dx * l; this._band(b, g, x - sx, z - sz, 34, x + sx, z + sz, 34, y, WALL_IN, 0.42 * al, 0, 5); this._band(b, g, x - sx, z - sz, 5, x + sx, z + sz, 5, y, FLARE, al, 0, 7); }
   }
   _wallAir(b, g, gi) {
-    const w = this.wall; let al = this._fade(w) * (0.92 + 0.08 * Math.sin(w.t * 17)); const R = this.sc.camR, face = Math.abs(w.dx * R[2] - w.dz * R[0]), t = 1 - face, ks = -w.dz * R[0] + w.dx * R[2] < 0 ? -1 : 1; let sx = -w.dz + R[0] * ks * t * 1.6, sz = w.dx + R[2] * ks * t * 1.6; { const l = Math.sqrt(sx * sx + sz * sz) || 1; sx /= l; sz /= l; } al *= 1 - 0.45 * t;   // (he looks along the picture: the wall would be seen from its edge, one white spear: each shield turns towards the eye, like a row of pikemen)
+    const w = this.wall; let al = this._fade(w) * (0.92 + 0.08 * Math.sin(w.t * 17)); const R = this.sc.camR, face = Math.abs(w.dx * R[2] - w.dz * R[0]), t = 1 - face, ks = -w.dz * R[0] + w.dx * R[2] < 0 ? -1 : 1; let sx = -w.dz + R[0] * ks * t * 1.6, sz = w.dx + R[2] * ks * t * 1.6; { const l = Math.sqrt(sx * sx + sz * sz) || 1; sx /= l; sz /= l; } al *= 1 - 0.62 * t;   // (he looks along the picture: the wall would be seen from its edge, one white spear: each shield turns towards the eye, like a row of pikemen)
     for (let i = 0; i < w.n; i++) {
       this._at(i, w); const k = ease(Math.min(1, !w.auto ? (w.t - 0.5 - 0.13 * i) / WALL.up + 0.2 : (w.t - 0.05 - 0.07 * i) / WALL.up)), x = V3[0], y = V3[1] + 3, z = V3[2], h = WALL.h * k, q = WALL.half; if (k <= 0) continue;
       // a kite shield: flat top, straight sides, a point on the floor; its light lies on the rim, the middle stays clear

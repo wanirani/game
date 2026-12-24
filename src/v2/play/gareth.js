@@ -124,7 +124,7 @@ function tick(S, e, dt) {
   e.glowT += (w - e.glowT) * Math.min(1, (op ? 16 : 9) * dt); return false;
 }
 function clocks(S, e, dt, c, D, h) {
-  if (S.meet === e) c.shoved = true; else if (c.shoved) { c.shoved = false; if (e.state === 'stagger') openClasp(S, e, TUNE.bran.meet.open, 'bran'); }
+  if (S.meet === e) c.shoved = true; else if (c.shoved) { c.shoved = false; if (e.state === 'stagger') { const x = e.kx, z = e.kz; openClasp(S, e, TUNE.bran.meet.open, 'bran'); e.kx = x; e.kz = z; } }   // (he reels as far as the shield threw him: staggerEnemy would stop him)
   if (c.open > 0) { c.open -= dt; if (e.stagger < c.open) { e.stagger = c.open; e.state = 'stagger'; } if (c.open <= 0) shut(S, e, c); }
   if (c.knee > 0) { c.knee -= dt; e.hauled = Math.max(0, c.knee); }
   const A = S.ally; if (A !== undefined && A.on && A.mark !== null && A.state === 'stand') {   // on his sun he turns the shield to the captain, whoever called him from where

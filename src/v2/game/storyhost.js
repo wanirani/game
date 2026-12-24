@@ -72,7 +72,7 @@ export class StoryHost {
     this.nightB = null; this.nightT = 0;         // PIECE 4: the story's own banner of a changed night (chapter 5): the landing of the crossing shows it again instead of its plain one
     this.grip = null;                            // PIECE 4, round 3 (HOLD): the scene in which the button is a hold: { hold(o, done), heldBy(o), tick(dt), release(), st: null | { k, word } } - ENGINE_API 16. null = both steps go on at once
     this.tellT = 0; this.placeT = 0;             // STAGE: seconds until the next notice may come (_turn) · seconds the name of a place keeps the prompt away
-    this._early = false; this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
+    this._early = false; this.earlyN = 0; this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
     this.st = mod.createStory(mod.STORY, { can: (w) => this.cans[w] === true, warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
     this.objective = ''; this.pill = { action: 'confirm', label: '', icon: undefined }; this.pillOn = false; this.pillT = 0; this.pills = [this.pill]; this.les = { on: false, id: '', a: null, until: null, x: 0, z: 0 };
     this.was = null; this.waits = []; this.moves = []; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false;
@@ -164,7 +164,7 @@ export class StoryHost {
   /** a group of chapter 2 that a finished sequence has already woken once does not sleep "until the story wakes it" any more: after a fall, a journey or a load in the middle of its
    *  fight it wakes by sight like everybody else (its sequence plays once - the gate of 1697 would have stayed shut for good) */
   _stirred() {
-    const E = this.sc.sim?.enemies; if (!E) return; if (this.piece >= 4) this._early(E);
+    const E = this.sc.sim?.enemies; if (!E) return; if (this.piece >= 4) this._notYet(E);
     const G = new Set(), scan = (L) => { for (const q of L ?? []) if (q[0] === 'wakeGroup') G.add(q[1]); else if (q[0] === 'if') { scan(q[2]); scan(q[3]); } };
     for (const e of this.STORY.EVENTS) if ((e.id.startsWith('ev4_') || e.id.startsWith('ev6_')) && this.st.isDone(e.id)) scan(e.steps);
     const free = this.piece < 4 || this.st.flag('p4_bran_free'), gone = (b) => this.sc.homes.has(b) || this.STORY.EVENTS.some((e) => e.on === 'play.backToPost' && e.match?.id === b && this.st.isDone(e.id));   // PIECE 4: a brother who went back to his post sleeps standing until somebody can relieve him
@@ -172,7 +172,7 @@ export class StoryHost {
   }
   /** PIECE 4: a group in the yard manner (spawns[].yard) which only a sequence of chapter 5 wakes, and that sequence may not come yet (its `if` does not hold, and it never ran): it is not there - not drawn, no wall, struck by nothing,
    *  and nobody wakes it by coming near. (the smith's three waves of 1697 woke in the room of the clasp and played the end of the chain an hour too soon.) They are there as soon as the conditions hold (index.js asks once a second while one is away), or the story wakes them */
-  _early(E) {
+  _notYet(E) {
     const rows = (g, L) => L.some((q) => (q[0] === 'wakeGroup' && q[1] === g) || (q[0] === 'if' && (rows(g, q[2] ?? []) || rows(g, q[3] ?? [])))), seen = new Map(); this.earlyN = 0;
     for (const e of E) {
       if (!e.yard || e.group == null || e.active || e.dead) continue;
