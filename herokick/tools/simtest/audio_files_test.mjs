@@ -72,7 +72,8 @@ for (const [n, beat, want] of [['cutin_in', 6.5 / 60, .183], ['cutin_in', 11 / 6
     const synth = S.crowd._clap; let claps = 0; if (synth) S.crowd._clap = (...a) => { claps++; return synth.apply(S.crowd, a); };
     let k = 0, frozen = 0, near = null; const t0 = T, goals = [];
     while (m.phase !== 'ended' && k < 14000) { sim.step(m, []); k++; T += 1 / 60; try { for (const e of m.events) { if (e.type === 'goal') goals.push({ at: T, ours: e.team === 0 }); S.onEvent(e, m); } S.sync(m); S.update(); if (k % 2 === 0) S._pump(); } catch (e) { if (errs.length < 3) errs.push(e.stack.split('\n').slice(0, 2).join(' ')); }
-      if (k === 2400 && o.near) { const t1 = T; S.crowd.react('nearMiss', 1, 0); for (let i = 0; i < 60; i++) { T += 1 / 60; S.sync(m); if (i % 2) S._pump(); } near = said.filter((s) => s.at >= t1 && /^(town_aww|groan)/.test(s.n)).map((s) => s.at - t1); }
+      if (k >= 2400 && o.near && !near && !(S.stands && ['!groan', '!aww'].some((c) => (S.stands.cd[c] || 0) > T))) {      // 탄식은 몇 초에 한 번이다(stands.js once): 바로 앞에 진짜 탄식이 있었으면 그 쉼이 끝난 다음에 잰다
+        const t1 = T; S.crowd.react('nearMiss', 1, 0); for (let i = 0; i < 60; i++) { T += 1 / 60; S.sync(m); if (i % 2) S._pump(); } near = said.filter((s) => s.at >= t1 && /^(town_aww|groan)/.test(s.n)).map((s) => s.at - t1); }
       if (k === 1500) { const n = said.length + calls.length; for (let i = 0; i < 300; i++) { S.sync(m); S._pump(); } frozen = said.length + calls.length - n; } }      // 멈춤: 소리 시계가 서면 아무도 말하지 않는다
     for (let i = 0; i < 100; i++) { T += 0.04; S._pump(); }
     let under = []; if (S.stands) { const D = S.stands, k0 = [D.lineAt, D.lineEnd]; D.lineAt = T; D.lineEnd = T + 1; under = ['step_dirt', 'touch', 'hit_heavy', 'pass_ground', 'shot_full'].map((n) => D.under(n, T + 0.5)); D.lineEnd = T - 1; under.push(D.under('step_dirt', T + 0.5)); [D.lineAt, D.lineEnd] = k0; }

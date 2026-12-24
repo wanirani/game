@@ -791,4 +791,5 @@ G-M6 · G-M7 · F12 와 `possession` 은 씨앗 하나만 보면 값이 크게 �
 - 그때의 사본은 scratchpad `p9/snap/{p3,mis,snd}/herokick` 에 얼려 두었다. **고친 것을 다시 합칠 때의 기준은 이 셋**이다: `merge3.py OUT LIVE p9/snap/p3/herokick:p3/tree/herokick p9/snap/mis/herokick:p8/mis/herokick p9/snap/snd/herokick:p8/snd/herokick`.
 - 통과: 옛 저장 210, 도전 모드 8727, 상점 1705, 저장 157, 결정성 그대로, 소리 검사 둘, 첫 손가락 14. 남은 FAIL 1: 타이틀 묶음이 예산을 4.6 KB 넘음(마무리 묶음의 합치기 단계가 고친다).
 - 04:25: 미션 묶음의 고침까지 모두 합쳤다(이제 미션은 끝). 남은 합치기는 p3 와 snd 의 고침 둘. `real_sim.mjs` 의 지문은 카메라 시점 · 골 장면 값을 빼고 잰다(경기 규칙이 읽지 않는 값).
+- 05:50: 소리 묶음의 고침까지 모두 합쳤다(이제 소리도 끝). 남은 합치기는 p3(환호 · 동작)의 고침 하나. 미리 듣기 여섯 파일은 scratchpad `p8/sound_show/`, 들어 봐야 할 줄은 `p8/snd/HANDOVER.md`.
 - 글꼴은 소리 묶음의 새 글까지 넣어 다시 굽지 않았다(`menu_fonts.py`, 원본은 scratchpad `look/A/fonts_src`).

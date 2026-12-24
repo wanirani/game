@@ -165,7 +165,7 @@ export default function careerPost(ui, { state: st, report: r }) {
       if (move) rl.at(at, (fast) => { rank.textContent = t('career.post.rank', { n: r.rank.to }); if (!fast) { cue(kit, move > 0 ? 'good' : 'move'); pop(rank, 1.6); } });
 
       // 처음에: 점수, 평점, 오늘의 선수
-      rl.at(0, (fast) => { cue(kit, r.res === 'W' ? 'cheer' : 'full'); if (!fast) { pop(g0, 1.7, 240); pop(g1, 1.7, 240); } });
+      rl.at(0, (fast) => { if (r.res === 'W') cue(kit, 'cheer'); if (!fast) { pop(g0, 1.7, 240); pop(g1, 1.7, 240); } });
       rl.at(180, () => rl.count(rate, 0, r.rate, 360, { fmt: (v) => v.toFixed(1), done: () => { if (!rl.fast) { pop(rate, 1.4); if (r.rate >= 7.5) cue(kit, 'good'); } } }));
       if (mvp) rl.at(480, (fast) => { mvp.classList.remove('cr-wait'); if (!fast) { cue(kit, 'reveal'); pop(mvp, 2); } });
       s.addEventListener('pointerdown', (ev) => { if (!ev.target.closest('button')) rl.skip(); });

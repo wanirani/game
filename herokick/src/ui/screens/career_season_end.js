@@ -90,7 +90,7 @@ export default function careerSeasonEnd(ui, { state: st, fresh = true }) {
       }
       const show = (x, how) => { x.classList.remove('cr-wait'); if (!rl.fast) kit.enter(x, how); };
       rl.at(120, () => {
-        cue(kit, E.champ ? 'cheer' : 'full');
+        cue(kit, E.champ ? 'cheer' : 'paper');
         if (!fresh) return;
         rl.count(rv, table.length, E.rank, table.length === E.rank ? 0 : 620, { fmt: (v) => String(Math.round(v)), done: () => { if (rl.fast) return; cue(kit, 'stamp'); pop(rv, 1.5, 240); if (E.champ) strike(kit, t('career.end.champ'), clubName(me), 760); } });
       });

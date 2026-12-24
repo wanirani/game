@@ -5,16 +5,16 @@
 
 /**
  * 단계표. 줄의 번호 = 리그 단계 (0 동네 · 1 지역 · 2 직장 · 3~5 프로 3 · 2 · 1부 · 6 해외). 7 이상은 6 을 쓴다. hero = 영웅 경기.
- *   people  이웃의 말 LUFS (null 이면 이웃이 말하지 않는다)   gap 말과 말의 시작 사이 (초)
+ *   people  이웃의 말 LUFS (null 이면 이웃이 말하지 않는다)   say 장내 방송 LUFS (없으면 call + 2)   gap 말과 말의 시작 사이 (초)
  *   bed     [차분할 때, 가장 달아올랐을 때 더하는 dB]          roar [골 함성 3초, 길이(초)]
  *   call    구호 · 응원가 LUFS   drum 북 LUFS (차분할 때)   gapCall 구호 사이 [초, 초]
  *   songs   응원가 { goal 골 뒤, rise 공격 · 막판, scarf 경기 전 }   pa 장내 방송의 스피커   rev 울림(초)   last 막판(초)
  */
 export const TIERS = Object.freeze({
-  0: { people: -27, gap: 1.6, roar: [-23, 1.8], trot: -32, pa: 'mega', last: 15 },
-  1: { people: -27.5, gap: 1.6, roar: [-22.5, 2.2], trot: -32, pa: 'bad', last: 15, bed: [-39, 4], drum: -35 },
-  2: { people: -30, gap: 3.0, roar: [-22, 2.8], bed: [-37, 5], call: -30, drum: -41, gapCall: [16, 24], songs: { goal: 'song_more' }, pa: 'mid', rev: 0.4, last: 15 },
-  3: { people: -32, gap: 4.0, roar: [-21, 3.5], bed: [-36, 6], call: -29, drum: -40, gapCall: [14, 22], songs: { goal: 'song_more', rise: 'song_rise' }, pa: 'clear', rev: 0.6, last: 20 },
+  0: { people: -24.5, gap: 2.2, roar: [-23.6, 1.8], trot: -32, pa: 'mega', last: 15 },
+  1: { people: -24, say: -26, gap: 2.2, roar: [-24.2, 2.2], trot: -32, pa: 'bad', last: 15, bed: [-39, 4], drum: -35 },
+  2: { people: -28.5, say: -28, gap: 3.0, roar: [-22, 2.8], bed: [-37, 5], call: -30, drum: -41, gapCall: [16, 24], songs: { goal: 'song_more' }, pa: 'mid', rev: 0.4, last: 15 },
+  3: { people: -30, say: -30, gap: 4.0, roar: [-21, 3.5], bed: [-36, 6], call: -29, drum: -40, gapCall: [14, 22], songs: { goal: 'song_more', rise: 'song_rise' }, pa: 'clear', rev: 0.6, last: 20 },
   4: { people: null, gap: 2, roar: [-20.5, 4.5], bed: [-35, 7], call: -28.5, drum: -39.5, gapCall: [14, 22], songs: { goal: 'song_more', rise: 'song_rise', scarf: 'song_scarf' }, pa: 'big', rev: 1.0, last: 20 },
   5: { people: null, gap: 2, roar: [-20, 5.5], bed: [-34.5, 8], call: -28, drum: -39, gapCall: [12, 19], songs: { goal: 'song_more', rise: 'song_rise', scarf: 'song_scarf' }, pa: 'big', rev: 1.5, last: 20 },
   6: { people: -32, gap: 4.0, roar: [-20, 6], bed: [-34, 8], call: -28, drum: -39, gapCall: [12, 19], songs: { goal: 'chant_la', rise: 'chant_oh' }, pa: 'big', rev: 2.0, last: 30, wordless: true },
@@ -48,13 +48,13 @@ export const SAY = Object.freeze({
   away: { KO: [1], OATT: [2], OGOAL: [3], ONEAR: [4], SAVED: [5], END: [6] },
 });
 /** 목소리의 결 때문에 작게 들리는 이웃을 조금 크게 (dB): 노래와 겹치는 300~3,000 Hz 에서 잰 값으로 맞췄다 */
-export const WHO_DB = Object.freeze({ gp: 4, kidb: 2, away: 1.5, coach: 0.5, mega: 1 });
+export const WHO_DB = Object.freeze({ gp: 4, lead: 2, kidb: 2, away: 2, coach: 1.5, knee: 1, mega: -1.5 });
 /** 주고받기: 앞의 말 → 답하는 말 (한 경기에 한 번) */
 export const PAIRS = Object.freeze({
   coach_7: 'meal_6', knee_2: 'kidg_3', lead_11: 'kidb_5', mega_3: 'gran_2', away_3: 'knee_7', meal_3: 'lead_4', mega_9: 'meal_8',
 });
-/** 확성기 총무 대신 장내 방송이 말하는 상황 → pa 의 번호 */
-export const PA_OF = Object.freeze({ PRE: 1, KO: 3, GOAL: 4, CONC: 5, HALF: 6, KO2: 7, LAST: 8, WIN: 9, END: 10 });
+/** 확성기 총무 대신 장내 방송이 말하는 상황 → pa 의 번호. 원정 경기의 골: VISIT 원정 팀(우리)의 골은 담담하게 · HOSTS 홈 팀의 골은 기쁘게 */
+export const PA_OF = Object.freeze({ PRE: 1, KO: 3, GOAL: 4, CONC: 5, HALF: 6, KO2: 7, LAST: 8, WIN: 9, END: 10, VISIT: 11, HOSTS: 12 });
 /** 그 상황의 말이 다 막혔을 때 아무 말(IDLE)로 가도 되는 상황. 골 · 실점 · 넘어짐 · 선방에서는 떼 소리만 난다 */
 export const LOOSE = new Set(['BUILD', 'ATT', 'DEF', 'LAST']);
 

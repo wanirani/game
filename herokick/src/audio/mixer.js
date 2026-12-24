@@ -118,14 +118,18 @@ export class Mixer {
     hit.release.value = 0.12;
     hit.connect(bus.sfx);
     const worldLow = this._lowpass(hit);
+    // 자잘한 경기 소리(발소리 · 패스 · 볼 터치)의 길: 이웃이 말하는 동안 1~4 kHz 를 비켜 준다 (room). 강한 타격은 이 길로 오지 않는다
+    const soft = ac.createBiquadFilter();
+    soft.type = 'peaking'; soft.frequency.value = 2000; soft.Q.value = 0.6; soft.gain.value = 0;
+    soft.connect(worldLow);
     // 스팅어 (F-32): 음악 버스로 가되 덕킹 · 슬로 거름을 타지 않는다
     const sting = ac.createGain();
     sting.gain.value = 1;
     sting.connect(bus.music);
 
-    this.nodes = { clip, limiter, master, duck, musicLow, worldLow, hit, sting, hushM, hushC, ...bus };
+    this.nodes = { clip, limiter, master, duck, musicLow, worldLow, soft, hit, sting, hushM, hushC, ...bus };
     /** 소리를 잇는 곳 */
-    this.input = { music: musicLow, world: worldLow, ui: bus.sfx, sfx: bus.sfx, crowd: hushC, voice: bus.voice, sting };
+    this.input = { music: musicLow, world: worldLow, soft, ui: bus.sfx, sfx: bus.sfx, crowd: hushC, voice: bus.voice, sting };
   }
 
   _lowpass(to) {
@@ -181,6 +185,14 @@ export class Mixer {
 
   /** 강한 타격이 닿는 순간: 음악과 관중이 0.16초 비켜선다 (5 ms 에 내려가 0.22초에 돌아온다) — 타격이 늘 앞에 선다 */
   give(db = -8, sec = 0.16) { this.hush(db, sec, 0.002, 0.075); }
+
+  /** 말이 from 부터 to 까지 난다: 그동안 자잘한 경기 소리에서 말의 자리(1~4 kHz)를 비운다 */
+  room(from, to, db = -6) {
+    const p = this.nodes.soft.gain, now = this.now;
+    holdParam(p, now);
+    p.setTargetAtTime(db, Math.max(now, from - 0.04), 0.03);
+    p.setTargetAtTime(0, Math.max(now, to), 0.12);
+  }
 
   /** 이유(key)가 풀릴 때까지 음악을 db 로 붙잡는다 (컷인 · 골 연출) */
   hold(key, db) {

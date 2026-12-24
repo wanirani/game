@@ -59,6 +59,9 @@ function specialElement(ev) {
 
 const specialOf = (id) => { try { return id ? getSpecial(id) : null; } catch { return null; } };
 
+const TAIL = 6;             // 초 — 경기 장면이 닫힌 뒤 응원석이 더 나는 시간
+const TAIL_MUSIC = -8;      // dB — 그동안 화면의 트로트
+const STACK = /^tackle_/;   // 센 타격과 같은 틱에 겹치면 물러서는 소리
 const CROSS_LEAD = 26;      // 크로스가 닿기 이만큼(틱) 앞에서 바람 소리를 시작한다
 const SAVE_BEAT = 11;       // 세이브 박자의 간격(틱)
 
@@ -80,6 +83,7 @@ class MatchFx {
 
   /** 소리가 풀린 채로 경기가 시작됐다 (또는 경기 중에 풀렸다): 응원석을 세운다 */
   _standUp(match) {
+    this._tailDown();
     if (this.stands) this._standDown();
     if (!this._ready || !this._stand) return;
     const seed = (match && match.cfg && match.cfg.seed) | 0;
@@ -89,15 +93,39 @@ class MatchFx {
     if (this._yard) { this._yard = 'yard'; const S = [30.47619, 0, 15.238095]; this._trotFrom = S[(this._yardN = ((this._yardN ?? -1) + 1) % 3)]; }   // 지난 경기와 다른 자리에서: 후렴 · 1절 · 2절
   }
 
-  _standDown() {
-    if (this.stands) this.stands.end();
+  /** 응원석이 물러난다. soft = 경기가 끝까지 갔다: 이긴 환호와 끝인사는 경기 장면이 닫히고도 TAIL 초 더 난다 (장면은 종료 휘슬 2초 뒤에 닫힌다) */
+  _standDown(soft) {
+    const S = this.stands;
     this.stands = this.calls = null;
     if (this.crowd) this.crowd.stands = null;
+    if (S && soft && S.live && S.over && this._ready) {
+      this._tail = S;
+      this._tailUi = null;
+      S.linger(TAIL);
+      if (S.town) this.mix.hold('stands', TAIL_MUSIC);
+    } else { if (S) S.end(); this._dropLate(); }
+  }
+
+  /** 기록 화면 아래에서 마저 나는 응원석 (타이머마다). 그 화면이 바뀌면 — 다음으로 넘어가면 — 곧 잦아든다 */
+  _tailPump() {
+    const T = this._tail, ui = this.ctx.ui, on = ui && ui.cur ? ui.cur.name : null;
+    if (this._tailUi && on !== this._tailUi) { this._tailDown(0.35); return; }
+    if (on && /result|career_post/.test(on)) this._tailUi = on;
+    if (this.ac.currentTime > T.tail) this._tailDown(); else T.pump();
+  }
+
+  _tailDown(tc) {
+    const T = this._tail;
+    if (!T) return;
+    this._tail = null;
+    T.end(tc);
+    if (this.mix) this.mix.release('stands');
+    this._dropLate();
   }
 
   /** 경기가 끝나면 맨 뒤에 받던 말(stands_table.js 의 late)을 놓는다: 이어질 화면의 노래가 25 MB 다. 바이트는 갖고 있어 다음 경기에 다시 풀기만 한다 */
   _dropLate() {
-    if (!this._stand || !this._stand.career || !this._packs) return;
+    if (!this._stand || !this._stand.career || !this._packs || this._soon) return;
     for (const n of this._stand.late) for (const key of Object.keys((this._packs.packs['audio/pack/' + n + '.mp3'] || { items: {} }).items)) this._files.delete(key);
   }
 
@@ -399,11 +427,15 @@ class MatchFx {
     // 키보드에는 진동이 없다 — 사람이 낀 B 등급 이상의 타격에 50 Hz 낮은 층 (F-28)
     const rank = TIER_RANK[tier] || 0;
     const low = rank >= TIER_RANK[A.kbSub.from] && this._kb() && (c.scope === 'global' || this._humanIn(ev)) ? 0.35 * dB(A.kbSub.db) : 0;
-    this.play(name, { ...at, gain, pitch, tier, power, body, low });
+    const over = this._stack(name);
+    if (over) gain *= dB(!STACK.test(name) ? (name === 'hit_mid' && over === 1 ? -1.5 : 0) : over > 1 ? -6 : -4);
+    if (name === 'hit_light') gain *= dB(-1.2);
+    this.play(name, { ...at, gain, pitch, tier, power, body, low, delay: STACK.test(name) && over > 1 ? 0.04 : 0 });
     // 강한 타격이 닿는 순간 음악과 관중과 울리던 대사가 비켜서고, 0.3초는 아무도 새 말을 꺼내지 않는다
     const front = (rank >= TIER_RANK.B || name === 'hit_mid') && !SOFT.has(ev.cls) && !/^shot_(tap|half)$/.test(name);
     if ((front || rank >= TIER_RANK.A) && this.voice.dip) this.voice.dip();
-    if (front) { if (this.mix.give) this.mix.give(); if (this.stands) this.stands.hold(0.32, true); }
+    if (front) { if (this.mix.give) this.mix.give(); if (this.stands) this.stands.hold(0.32, true); if (this.calls) this.calls.hit(0.32); }
+    if (this.stands && ev.cls !== 'trap' && ev.cls !== 'bounce') this.stands.contactAt = this.ac.currentTime;
 
     if (ev.cls === 'special_release' && ev.impact && ev.kind !== 'save') {
       this.play('sp_imp_' + ev.impact, { ...at, gain: MINUS_3DB });
@@ -425,6 +457,19 @@ class MatchFx {
     if (ev.cls === 'kick_perfect') this.stinger('perfect');
     // 서서 뺏기도 슬라이딩 · 어깨치기처럼 묵직하게: 뺏는 소리 밑에 큰 타격을 깐다
     if (ev.type === 'steal' && A.stealUnder[ev.how]) this.play(A.stealUnder[ev.how], { ...at, tier: 'B', power: 0.55, gain: dB(A.stealUnderDb[ev.how] || 0) });
+  }
+
+  /**
+   * 이 틱에 겹치는 것: 2 = 강한 타격 · 되치기가 함께 떨어진다, 1 = 뺏는 소리와 중간 타격이 함께 난다, 0 = 혼자다.
+   * 한 번의 부딪침에 사건이 둘 셋 나온다(hit · tackle · knockdown): 다 같은 크기로 겹치면 약한 것과 센 것이 같은 크기가 된다
+   */
+  _stack(name) {
+    let r = 0;
+    for (const e of (this.match && this.match.events) || []) {
+      if (e.type === 'hit' && (e.cls === 'heavy' || e.cls === 'counter')) r = 2;
+      else if (r < 1 && (STACK.test(name) ? e.type === 'hit' && e.cls === 'medium' : e.type === 'tackle' && (e.result === 'clean' || e.result === 'ball'))) r = 1;
+    }
+    return r;
   }
 
   /** 패스의 종류: 크로스는 사건의 kind 가 'lob' 이고 공의 pass.kind 가 'cross' 다 */
@@ -513,7 +558,7 @@ class MatchFx {
       case 'specialDenied': if (this._humanTeam(this._teamOf(ev.by))) this.play('denied'); break;
       case 'special': this._special(ev, this.match); break;
       case 'specialResult': this._result(ev); break;
-      case 'tackle': if ((ev.result === 'clean' || ev.result === 'ball') && this._humanTeam(this._teamOf(ev.by))) this.play('tackle_win', { ...at(), delay: 0.02 }); break;
+      case 'tackle': if ((ev.result === 'clean' || ev.result === 'ball') && this._humanTeam(this._teamOf(ev.by))) { const over = this._stack('tackle_win'); this.play('tackle_win', { ...at(), delay: over > 1 ? 0.06 : 0.02, gain: [1, 0.6, 0.5][over] }); } break;
       case 'summon': if (ev.stage) this.play('summon_' + ev.stage, at()); break;
       case 'clash': this._clash(ev); break;
       case 'clashMash': this.play('clash_mash', { gain: 0.7, pitch: 1 + clamp(ev.count || 0, 0, 30) * 0.01 }); break;

@@ -44,6 +44,7 @@ const DIP = 0.4;                 // 강한 타격이 터지는 순간 울리던 
 const DIP_SEC = 0.26;
 const LANES = 4;                 // 한꺼번에 받는 수
 const FIRST = /^(hit|shot|kick|pass|swing|tackle|steal|body|block|post|net|gk|cutin|sp|goal|clash|head|trap|catch|parry|smother|cross|whiff)/;   // 먼저 받는 소리
+const ONLY_SPECIAL = /^(sp_|cutin_|ent_|stun_|summon_|clash)/;      // 필살기에서만 나는 소리 (tools/audio/pack.mjs SPECIAL 과 같다)
 const END_TRACKS = ['golden', 'victory', 'defeat'];
 const ANN = ['goal', 'ownGoal', 'kickoff', 'golden', 'judge', 'clash', 'catch', 'parry', 'reflect', 'perfectReflect', 'buzzer', 'duel', 'half', 'full', 'win', 'lose'];
 const MISSION = ['mission.done', 'mission.special'];      // 알림이 부르는 이름 (조리법은 sfx_career.js)
@@ -51,6 +52,8 @@ const LO = '#lo';                    // 같은 파일을 낮은 표본율로 푼
 const SPEECH_RATE = 32000;           // 이웃의 말 · 부름 · 방송: 파일(40 kbps)에 12 kHz 위의 소리가 없다. 메모리가 덜 든다
 const STAND_RATE = 24000;            // 함성 · 북 · 구호 · 응원가 · 장내 해설
 const TROT_RATE = 22050;             // 스피커의 트로트: 어차피 4.2 kHz 위를 거른다
+const SONG_RATE = 24000;             // 화면의 트로트 (두 갈래 그대로): 파일(64 kbps)에 12 kHz 위의 소리가 없다. 한 곡이 26 MB 에서 14 MB 로 준다
+const SONG = /\/town(_b)?\.mp3$/;
 const STANDS = /pack\/(town|town_more|region|pa|crowd_.|support|calls|voice_ann)\.mp3$/;
 const PACK = (n) => 'audio/pack/' + n + '.mp3';
 const PACKS = 'audio/packs.json';   // 짧은 소리의 묶음과 자르는 표 (tools/audio/pack.mjs)
@@ -74,7 +77,8 @@ class FileSys {
     for (const [p, k] of Object.entries(packs.packs)) if (assets.has(p) === true) for (const key of Object.keys(k.items)) inPack.set(key, p);
     this._packs = packs;
     this._findVariants(inPack.keys());
-    const sounds = (first) => SFX_NAMES.concat(MISSION).filter((n) => FIRST.test(n) === first && !(town && n.startsWith('whistle_'))).flatMap((n) => { const v = this._vars.get('sfx/' + n); return v ? v.keys : [sfx(n)]; });
+    const plain = !!st.career && !(info.specials && info.specials.length);      // 필살기가 없는 사람들의 경기: 그 묶음을 받지 않는다
+    const sounds = (first) => SFX_NAMES.concat(MISSION).filter((n) => FIRST.test(n) === first && !(town && n.startsWith('whistle_')) && !(plain && ONLY_SPECIAL.test(n))).flatMap((n) => { const v = this._vars.get('sfx/' + n); return v ? v.keys : [sfx(n)]; });
     const mute = !!(this.ctx.settings && this.ctx.settings.crowdVoice === false);
     const whole = (names) => names.flatMap((n) => Object.keys((packs.packs[PACK(n)] || { items: {} }).items)).filter((k) => st.key === 6 || mute || !k.includes('/chant_'));      // 응원석의 묶음은 통째로 쓴다. 낱말 없는 응원가는 부를 때만
     const list = sounds(true);
@@ -240,8 +244,9 @@ class FileSys {
   }
 
   _decode(path, raw) {
-    const by = path.endsWith(LO) ? this._decoder(path.includes('/song_') ? STAND_RATE : TROT_RATE) : null;
+    const by = path.endsWith(LO) ? this._decoder(path.includes('/song_') ? STAND_RATE : TROT_RATE) : SONG.test(path) ? this._decoder(SONG_RATE) : null;
     return (by || this.ac).decodeAudioData(raw.slice(0)).then((buf) => {
+      if (by && path.endsWith(LO) && this.ac) buf = this._mono(buf);
       this._files.set(path, buf);
       if (path.startsWith('audio/music/')) this._sweepMusic();      // 푸는 동안 다른 곡으로 바뀌었으면 도로 놓는다
       return buf;
@@ -250,6 +255,14 @@ class FileSys {
       this._files.set(path, null);
       return null;
     });
+  }
+
+  /** 두 갈래를 하나로: 스피커의 노래와 관중석의 응원가는 어차피 한 자리에서 난다 (메모리가 반이다) */
+  _mono(buf) {
+    if (buf.numberOfChannels < 2) return buf;
+    const one = this.ac.createBuffer(1, buf.length, buf.sampleRate), o = one.getChannelData(0), L = buf.getChannelData(0), R = buf.getChannelData(1);
+    for (let i = 0; i < o.length; i++) o[i] = (L[i] + R[i]) * 0.5;
+    return one;
   }
 
   /** 지금 곡과 이어질 곡(메뉴에서는 받아 둔 다음 경기의 곡) 말고는 푼 것을 놓는다: 메뉴 곡 하나가 35 MB 다 (바이트는 assets 가 갖고 있어 다시 풀기만 하면 된다) */

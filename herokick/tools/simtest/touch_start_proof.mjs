@@ -48,6 +48,12 @@ async function sound(touch) {
   if (touch) await p.touchscreen.tap(500, 330); else await p.mouse.click(500, 330);
   for (let i = 0; i < 20 && !log.includes('@ac running'); i++) await wait(150);
   ok(log.includes('@ac running'), `${name}: 소리가 잠들어도 다음 누름에 깨어난다`);
+  // 브라우저가 소리를 아예 닫아 버리면 새로 연다 (새것도 떼는 순간부터 깨어난다)
+  await p.evaluate(() => { window.__ac0 = window.__ac; return window.__ac.close(); }); await wait(400); log.length = 0;
+  if (touch) await p.touchscreen.tap(500, 330); else await p.mouse.click(500, 330);
+  for (let i = 0; i < 20 && !log.includes('@ac running'); i++) await wait(150);
+  const re = await p.evaluate(() => ({ fresh: window.__ac !== window.__ac0, ac: window.__ac.state, un: !!window.__hk.audio.unlocked }));
+  ok(re.fresh && re.ac === 'running' && re.un, `${name}: 닫힌 소리도 다음 누름에 새로 열린다`, JSON.stringify(re));
   ok(!log.some((s) => s[0] === '!'), `${name}: 예외 0`, log.filter((s) => s[0] === '!').join(' '));
   await c.close();
 }
