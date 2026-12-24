@@ -88,8 +88,8 @@ Object.assign(FILMS4B, {
   // the great bell of light takes shape over him and tolls three times before anybody says a word (3.4 s of the effect clock: fx/presets.js KNELL_LEN). Seen from afar: from a talk's
   // picture, two steps before him, its light was a white wall over his last words
   captain_bell: (d) => {
-    const e = captain(d), P = [[1236, 58, 1892], [1262, 62, 1934], [1500, 142, 2330], [1500, 150, 2330]]; if (!e) return [[3.9, ...P]];
-    return [[3.9, ...P, { on: () => setBran(d, CB[0] - 14, CB[1] - 10, CG[0], CG[1]) }]];
+    const e = captain(d), P = [[1180, 50, 1800], [1206, 54, 1843], [1500, 166, 2330], [1500, 170, 2330]]; if (!e) return [[3.9, ...P]];
+    if (d.sc.heroId !== 'bran') d.mark(1592, 2372, CG[0], CG[1]); return [[3.9, ...P, { on: () => setBran(d, CB[0] - 14, CB[1] - 10, CG[0], CG[1]) }]];
   },
   // the glow goes out of him from the feet up to the open clasp; ash falls; the helm rocks and is still
   captain_rests: (d) => {
@@ -205,7 +205,17 @@ PAGES4B['p4.hammer.1'] = (d, h) => { const G = atSmith('p4.hammer.1')(d, h), g =
 for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
 PAGES4B['p4.relief_markus'] = relief('markus');
 /** a call in the middle of the fight: the captain with what is meant (the open collar, his next charge) and Bran in one picture */
-PAGES4B['p4.clasp_open'] = PAGES4B['p4.handover_cut'] = (d) => [() => { const b = at(d, 'bran'), c = captain(d) && d._body('gareth'); return b && c ? both(d, c, b, { dist: 280, up: 6, at: 26 }) ?? undefined : undefined; }];
+PAGES4B['p4.clasp_open'] = PAGES4B['p4.handover_cut'] = (d) => [() => { const b = at(d, 'bran'), c = captain(d) && d._body('gareth'); if (!b || !c) return undefined; return (Math.hypot(b.x - c.x, b.z - c.z) < 330 ? both(d, c, b, { dist: 280, up: 6, at: 26 }) : null) ?? past(d, b, c) ?? undefined; }];
+/** too far apart for one picture from the side: past the shoulder of him who calls at the one he means. Nothing between the eye and either of them */
+function past(d, b, c) {
+  const l = Math.hypot(c.x - b.x, c.z - b.z) || 1, ux = (c.x - b.x) / l, uz = (c.z - b.z) / l, h = d.sc.sim.hero; let best = 260, P = null;
+  for (const D of [128, 104, 156]) for (const s of [54, -54, 40, -40, 70, -70]) for (const v of [16, 34]) {
+    const ex = b.x - ux * D - uz * s, ez = b.z - uz * D + ux * s, ey = b.hy + v; let q = Math.abs(D - 128) * 0.6 + Math.abs(Math.abs(s) - 54) * 0.8 + (v - 16) * 0.6; if (q >= best) continue;
+    const gy = groundAt(d.sc.W, ex, ez, ey + 40); if (!Number.isFinite(gy) || ey < gy + 40 || d._ray(ex, ey, ez, ex + 1, ey - 1, ez) || d._ray(ex, ey, ez, b.x, b.hy, b.z) || d._ray(ex, ey, ez, c.x, c.hy - 10, c.z)) continue;
+    if (Math.hypot(h.x - ex, h.z - ez) < 70 || d._near2(ex, ez, c.x, c.z, h.x, h.z) < 30) q += 160; if (q < best) { best = q; const n = Math.min(l, 420), lx = b.x + ux * n, lz = b.z + uz * n; P = [[ex, ey, ez], [ex + ux * 10, ey, ez + uz * 10], [lx, c.hy - 26, lz], [lx, c.hy - 24, lz]]; }
+  }
+  return P;
+}
 /** 'I have come to relieve you, captain': Bran says it to him, not to the hunter at his side */
 PAGES4B['p4.captain'] = (d, h) => { const G = PAGES4['p4.captain'](d, h); if (d.sc.heroId === 'bran') return G; const b = at(d, 'bran'), e = captain(d); if (!b || !e) return G; G[2] = () => { setBran(d, b.x, b.z, e.x, e.z); const o = { see: [e.x, e.z], act: { bran: 'idle' } }, E = [b.x - 162, b.y + 120, b.z - 50]; return d._ray(E[0], E[1], E[2], b.x, b.hy, b.z) ? [[b.x - 150, b.y + 108, b.z + 96], [b.x - 146, b.y + 107, b.z + 94], [b.x, b.y + 86, b.z], [b.x, b.y + 87, b.z], o] : [E, [b.x - 156, b.y + 118, b.z - 48], [b.x - 6, b.y + 84, b.z + 4], [b.x - 6, b.y + 85, b.z + 4], o]; }; return G; };   // hammer and shield before him, the hunter in the door behind his shoulder
 /** the supper of five: he who does not sit is seen from where he looks (from the south he was a back plate); then the two of them, side by side before the fire, and each his own words */
