@@ -789,7 +789,7 @@ A row with `when` is off until `sim.setWhen(id, true)`. A row whose `flag` stand
 - `armor(sim, e, mv, factor)` -> the share of the blow he takes. factor = what the common rules would say (1; 1.3 from behind or reeling; `armorFront.k` on a shield). The common factor is then not laid on. Called for each blow, the great blow's too: emit the answer here.
 - `floor(sim, e, dmg)` -> what may be taken (a bar that stops) · `onGuard(sim, e, atk, who, r)` who `'hero' | 'ally'`, r `'guard' | 'parry'` for the hero; true = answered · `onHurt(sim, e, atk)` his blow has struck the hero
 - `onHaul(sim, e, atk, who)` an attack with `chain: true` met Bran (called: who = the ally; played, on his raised shield: who = the hero) · `onWall(sim, e, what)` an attack with `charge: true` ran into something: `what` = part or name of the box, `'wall'` without one · `onFall(sim, e)` the hero falls
-- In an attack row: `snap` (s) = the picture's stroke begins so much before the blow counts, so the iron is at him at the tick of the hit (brothers and hammer 0.08, stamp 0.06; without it the clip's `strike[0]` is the tick of the hit). A row with `snap` (0 too) is never shortened under 0.45 s by a red night (or stays as it is when it is shorter).
+- In an attack row (all of it in 21.9): `snap` (s) = the picture's stroke begins so much before the blow counts, so the iron is at him at the tick of the hit (brothers and hammer 0.08, stamp 0.06; without it the clip's `strike[0]` is the tick of the hit). A row with `snap` (0 too) is never shortened under 0.45 s by a red night (or stays as it is when it is shorter).
 - `tick(sim, e, dt)` before everything else of his turn, true = the turn is over (call `tickIron` here if he is of iron) · `again(sim, e)` after a fall · `give` = how far a blow moves him (0..1), when that is not `1 - weight`.
 
 ### 21.7 Three small things of round 3 (HOLD)
@@ -810,5 +810,19 @@ A row with `when` is off until `sim.setWhen(id, true)`. A row whose `flag` stand
 - The captain's part III with Bran played: three charges (held and thrown back, parried, the great blow); a miss costs health and the charge comes again; `cut` and `shoulder` at 0.85 of their pace; the bar stops at 4 % until the third is met; a fall begins the part again.
 - The great blow carries small foes (weight under 0.5, no boss, no elite) 30 px ahead of the wall until the hammer.
 - The last fire of the corridor (`flames` row `last: true`) goes out by his great blow only after his shield has held it for one ray (`q.n` > 0).
+- The shield standing in the floor (act `plant`) holds a charge by itself: `R.set`; the finger need not stay down as it must for the held shield (`R.held`).
+- The great blow turns to the foe he has in mind (`h.lock`), else to the nearest, as far as the seven run (`TUNE.bran.oath.far`). If it reaches nobody and puts out no fire (`R.won` false) the rays come back.
+- The captain's hot rim does not burn while the two stand shield against axe (`S.meet`) or while he is thrown.
+
+### 21.9 A blow counts when the iron is there (CONTACT, 24 December)
+
+Before: the box of a blow was open from the first tick of `strike`, so a thrust from far off hurt while the weapon was still a step away. Now three things belong together, and `tools/v2/blow_check.mjs` (3 s, no browser, in the release chain) measures them for every row of every kind from every distance at which that kind begins the blow: the weapon may be at most 38 px from his middle on the tick that counts.
+
+- **The stroke of the picture** begins `snap` (rows of the brothers, the smith, the captain) or `arrive` (older rows) seconds before the count.
+- **The step**: `stepLead(a)` (tune.js) seconds before the count the body begins to move: `a.stepT`, or else `snap`/`arrive`; 0 without a `lunge` and for a charge. `lunge` px are covered in `stepLead + strike` seconds; he stops 12 px before the body he strikes, ghosts go through. motion.js: the front foot lands before the step ends, the hind foot is drawn after it.
+- **`iron`** (px) = how far before his middle the end of the weapon is during the stroke. The blow counts from the first tick on which the hunter's near side is within it (straight on, or all round for an arc). Rule of thumb: `iron + lunge + 18` is not less than the upper end of `range`, or a blow from its far end never lands (play_rules_test, "CONTACT").
+- A blow that has landed ends the step. `TUNE.stepIn = false` puts the old way back (play_seedrun compares with the old runs so).
+- A new row: write `range`, `lunge`, `clip`, `snap`; run `node tools/v2/blow_check.mjs --only <kind> -v`; put `iron` where the weapon ends at the count; look at it with `blow_look.mjs`.
+- The heroes' own blows: `hit[0]` (rules) is the tick that counts, `strike[0]` (picture, clip seconds) is what the clip shows then. Sera's third blow came three ticks late and has a `strike` of its own now.
 - `BRAN_MOVES.c2`: reach 92, half width 74.
 - Tests: `tools/v2/bran_rules_test.mjs` (section 11), `tools/v2/bran_walk.mjs` (both stretches in Node), `tools/v2/bran_swap_states.mjs` and `tools/v2/bran_look.mjs` (the page).

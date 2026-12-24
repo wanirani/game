@@ -21,9 +21,11 @@ if (PIECE === 4 && !args.talks && !(await import('../../src/v2/data/p4_events.js
 const DIR = String(args.saves ?? '/tmp/claude-0/v3d/verify1/chapter/saves').split(',')[0], OUT = String(args.out), DEVS = String(args.devices || 'fold_open').split(','), ONLY = args.only ? String(args.only).split(',') : null, RES = Number(args.res ?? 0.5), STRIP = Number(args.strip ?? 0), FAST = Number(args.fast ?? 0), SKIP = Number(args.skip ?? 0), PACE = Number(args.pace ?? 1);
 fs.mkdirSync(OUT, { recursive: true });
 const CAMS = args.cams ? JSON.parse(fs.readFileSync(String(args.cams), 'utf8')) : {};
-const FILES = fs.readdirSync(DIR).filter((f) => /^\d+_.*\.json$/.test(f)).sort(), idOf = (f) => f.replace(/^\d+_/, '').replace(/\.json$/, '');
-const read = (f) => { const o = JSON.parse(fs.readFileSync(`${DIR}/${f}`, 'utf8')); const q = o.save ?? o; return typeof q === 'string' ? q : JSON.stringify(q); };
-const after = (id) => read(FILES.filter((x) => idOf(x) === id).pop()), before = (id) => read(FILES[FILES.findIndex((x) => idOf(x) === id) - 1]);
+// two makers of saves: the chapter bot counts them in the name (087_ev_opening.json); the row runner of chapter 5 (chapter5_beats.mjs) names them by the row and keeps the count inside
+const LIST = fs.readdirSync(DIR), NUM = /^\d+_.*\.json$/, ROWS = LIST.some((f) => NUM.test(f)) ? null : new Map(LIST.filter((f) => /^ev\d*_.*\.json$/.test(f)).map((f) => [f, JSON.parse(fs.readFileSync(`${DIR}/${f}`, 'utf8')).n ?? 0]));
+const FILES = ROWS ? [...ROWS.keys()].sort((p, q) => ROWS.get(p) - ROWS.get(q)) : LIST.filter((f) => NUM.test(f)).sort(), idOf = (f) => f.replace(/^\d+_/, '').replace(/\.json$/, '');
+const saveIn = (p) => { const o = JSON.parse(fs.readFileSync(p, 'utf8')); const q = o.save ?? o; return typeof q === 'string' ? q : JSON.stringify(q); }, read = (f) => saveIn(`${DIR}/${f}`);
+const after = (id) => read(FILES.filter((x) => idOf(x) === id).pop()), before = (id) => { const i = FILES.findIndex((x) => idOf(x) === id); return i < 1 && ROWS ? saveIn('tools/v2/fixtures/saves_p2/e_card_r2_open.json') : read(FILES[i - 1]); };   // (before the first row of chapter 5: the end of chapter 2)
 const port = 9100 + Math.floor(Math.random() * 600), srv = await start(port);
 const HANG = []; let WEIGHED = 0;
 async function weigh(page, id, n) {
@@ -218,4 +220,5 @@ fs.writeFileSync(file, JSON.stringify({ rows: [...old, ...rows], cuts: [...oc, .
 const sp = rows.filter((r) => r.tall !== undefined), cl = sp.filter((r) => ['over', 'close', 'near', 'side'].includes(r.kind));
 console.log(`${rows.length} pages, ${sp.length} with a body: ${sp.filter((r) => r.pct >= 0.333).length} a third of the picture or taller, ${sp.filter((r) => !r.inside).length} heads outside, ${sp.filter((r) => r.under).length} under the box, ${sp.filter((r) => (r.seen ?? 1) < 0.75).length} covered, ${cl.length} near pictures, ${rows.filter((r) => r.kind === 'play').length} the play picture; page errors ${errors.length}`);
 if (args.ground) console.log(`${WEIGHED} bodies weighed on ${rows.length} pages, ${HANG.length} hang in the air or stand in the ground: ${HANG.length ? 'FAIL' : 'ALL OK'}`);
-await browser.close(); srv.close?.(); process.exit(errors.length || HANG.length ? 1 : 0);
+await browser.close(); srv.close?.(); if (!rows.length && !args.talks) console.log('NOTHING WAS SHOWN: no save fits, or no scene: FAIL');   // (a check that looked at nothing has not passed: chapter 5, 2026-12-24)
+process.exit(errors.length || HANG.length || (!rows.length && !args.talks) ? 1 : 0);
