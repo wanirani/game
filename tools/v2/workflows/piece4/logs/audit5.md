@@ -8,3 +8,4 @@
 - 23:34 --only scene complete: 12 checks, 2 FAIL were the tool's (ev6_anchor_back is once:false and never stands in the done list): mended in the tool. All rows with a film, a swap or the hold from the lent hammer to the inn go on after a closed app.
 - 23:36 chapter5_beats --bran 1 --odd pause: the pause opened and closed 103 times inside scenes, veils and journeys: rows missing 0, failed 0, page errors 0, ALL OK.
 - 23:39 chapter5_beats of the cut version (Bran called only): 79 rows, missing 0, failed 0, page errors 0, ALL OK. Running: its saves opened in the full version (states --only app1).
+- 23:46 app1 saves opened in the full version: 14 so far, all ok: from the lent hammer to the captain; two of them walked to the card. In the corridor he goes on as Bran, before and after it as the hunter.
