@@ -55,6 +55,26 @@ Object.assign(PROPS, {
     G.lift = l0; G.shade = s0;
   },
   /**
+   * MEND 3: what stands on the horizon, along x at z, in two layers with haze between them: a mountain whose faces catch the moon on their right, and before it wooded hills with fir tops against the sky.
+   * peaks = [[x, height], ...] of the mountain; zw = the woods' z; colours (as they shall appear): rock, lit, wood, haze (= the fog at the foot). Drawn in the backdrop's one texture (`soil`).
+   */
+  skyline(G, x, y, z, o = {}) {
+    const l0 = G.lift, S = (c) => [c[0] / 0.274, c[1] / 0.24, c[2] / 0.198], q = { vary: 0, keep: true, emis: 1, tile: 9, tint: [1, 1, 1], fog: 0.1 }, K = o.peaks, sd = o.seed ?? 3, mixc = (a, b, t) => a.map((v, i) => lerp(v, b[i], t)), W = o.x1 - x; G.lift = false;
+    const base = (u) => { let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; return lerp(K[i][1], K[i + 1][1], sm(K[i][0], K[i + 1][0], u)); }, n = Math.round(W / (o.seg ?? 170)), X = (i) => x + W * i / n + (i % n ? (hash(i, sd) - 0.5) * 80 : 0), H = (i) => base(X(i)) * (0.86 + 0.2 * vnoise(i * 0.31, sd) + 0.17 * hash(i, sd + 4));
+    // its body: five courses of broken faces; each corner is lit by how the rock turns there (a noise and the same noise a little to the right and below: ribs and gullies that run down slantwise)
+    const F = [0, 0.3, 0.52, 0.72, 0.88, 1], N = (u, f) => vnoise(u / 330 + f * 1.7 + sd, f * 2.3 + u / 2600) * 0.65 + vnoise(u / 128 - f * 2.4, f * 5.1 + sd) * 0.35, P = (i, j) => [X(i) + (j && j < 5 ? (hash(i, j + 7) - 0.5) * 110 : 0), y + H(i) * (F[j] + (j && j < 5 ? (hash(i * 3, j) - 0.5) * 0.08 : 0)), z];
+    const C = (i, j) => { const u = X(i), f = F[j], e = N(u, f) - N(u + 95, f - 0.05), sl = (H(Math.max(0, i - 1)) - H(Math.min(n, i + 1))) / 340, li = Math.max(0, Math.min(1, 0.3 + sl * 0.45 + e * 2.1)); return S(mixc(o.haze, mixc(o.rock, o.lit, li * (0.4 + 0.6 * f)), Math.min(1, f * 1.35))); };
+    for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) G.quad4('soil', P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), FWD, { ...q, mul: [C(i, j), C(i + 1, j), C(i + 1, j + 1), C(i, j + 1)] });
+    const m = Math.round(W / 210), z1 = o.zw ?? z - 1700, Y = (u) => y + (o.wh ?? 300) * (0.5 + 0.75 * vnoise(u / 1350 + sd, 4.4) + 0.12 * vnoise(u / 300, sd)), w0 = S(o.haze), w1 = S(mixc(o.haze, o.wood, 0.55)), w2 = S(o.wood);
+    for (let i = 0; i < m; i++) { const a = x + W * i / m, b = x + W * (i + 1) / m, p = Y(a), r = Y(b), c = y + (p - y) * 0.5, d = y + (r - y) * 0.5; G.quad4('soil', [a, y, z1], [b, y, z1], [b, d, z1], [a, c, z1], FWD, { ...q, mul: [w0, w0, w1, w1] }); G.quad4('soil', [a, c, z1], [b, d, z1], [b, r + 14, z1], [a, p + 14, z1], FWD, { ...q, mul: [w1, w1, w2, w2] }); }
+    for (let i = 0, u = x + 100; u < o.x1 - 100; i++) {   // the firs along its crest: a dark side and one the moon touches; in groups, with gaps
+      const g = vnoise(u / 420 + 7, sd), h = (120 + 150 * hash(i, sd + 1)) * (0.6 + 0.7 * g), r = h * 0.2, v = Y(u) - 6, e = 0.8 + 0.4 * hash(sd, i), d = S(o.wood.map((c) => c * e)), l = S(mixc(o.wood, o.lit, 0.3 * e)), zz = z1 - 4, x0 = u + (hash(i, 3) - 0.5) * 12, near = u > -3600 && u < 4800, T = near ? [[r, 0, 0.5], [r * 0.78, 0.26, 0.74], [r * 0.5, 0.54, 1]] : [[r, 0, 1]];
+      for (const [w, a, b] of T) { G.tri('soil', [x0 - w, v + h * a, zz], [x0 + w * 0.12, v + h * (a + 0.03), zz], [x0, v + h * b, zz], FWD, { ...q, mul: [d, d, d] }); G.tri('soil', [x0 + w * 0.12, v + h * (a + 0.03), zz], [x0 + w, v + h * a, zz], [x0, v + h * b, zz], FWD, { ...q, mul: [d, l, l] }); }
+      u += (34 + 60 * hash(i, sd + 9)) * (g < 0.34 ? 3.4 : 1);
+    }
+    G.lift = l0;
+  },
+  /**
    * MEND 2: the far wall of a gorge and the lip of turf over it, along x from x to x1 (both ends far outside the picture), in one piece: buttresses, clefts and ledges of bare rock, lit under the edge, cooler and darker
    * with every step down, black below -200. x..x1, y = the level of the land, z = its edge; core [a, b] = where it is cut finely; h = how deep. The rock is the plain face of ONE dressed block of the kit's stone.
    */

@@ -64,7 +64,7 @@ const TEX_SRC = {
   wood: { src: 'tex/tex_wood' }, dirt: { src: 'tex/tex_dirt' },
 };
 const RIM_SAFE = new Float32Array(5), SAFE_COL = [0.62, 0.98, 1.6, 1.2];   // MEND2: the edge of a hero who cannot be hurt just now ([4] = how strong it is in this tick)
-const RIM_SIL = [0.55, 0.85, 1.35, 0.85], RIM_SILF = [1.25, 0.5, 0.42, 0.8];   // MEND3: the thin edge of a hidden hero, of a hidden foe
+const RIM_SIL = [0.5, 0.75, 1.15, 0.62], RIM_SILF = [1.25, 0.5, 0.42, 0.8];   // MEND3: the thin edge of a hidden hero, of a hidden foe
 const RIM_LOCKED = [0.85, 1.2, 1.8, 1.5];   // MEND2: ... and with a clear cold edge
 const SEEN = 0.86;   // MEND2: the least a locked-on ghost is drawn with (TUNE.lockSeen in the rules asks the same of a new target)
 const WORD = 'word';   // MEND2: a number that is a word (「거울이 지킨다」): ui/hud.js bakeNumber
@@ -1486,7 +1486,7 @@ export default class V2Game extends Scene {
   /** is most of the hero (two of feet, chest, head) hidden from the camera by a wall or prop box of the world? Once per tick.
    *  The boxes are a flat number array made at load (this._occ: x0 x1 y0 y1 z0 z1 per box) — plain arithmetic, nothing allocated. */
   _hidden(h, was, grow = 0) {   // MEND3: six points, both sides of his body at three heights: a thin post covers his middle and leaves his sides, it hides nobody. grow = a foe is asked: wide boxes, two points are enough (only what is truly behind something is drawn)
-    const O = this._occ, n = this._occN, c = this.cam, ex = c.px, ey = c.py, ez = c.pz, top = h.y + 30, need = grow > 0 ? 2 : was ? 4 : 5, wx = h.x - ex, wz = h.z - ez, wl = Math.sqrt(wx * wx + wz * wz) || 1, sx = wz / wl * 13, sz = -wx / wl * 13; let hid = 0;
+    const O = this._occ, n = this._occN, c = this.cam, ex = c.px, ey = c.py, ez = c.pz, top = h.y + 30, need = grow > 0 ? 2 : was ? 4 : 5, wx = h.x - ex, wz = h.z - ez, wl = Math.sqrt(wx * wx + wz * wz) || 1, sx = wz / wl * 9, sz = -wx / wl * 9; let hid = 0;
     for (let k = 0; k < 6; k++) {
       if (hid + 6 - k < need) return false;
       const q0 = k & 1 ? 1 : -1, dx = wx + sx * q0, dy = h.y + (k < 2 ? 14 : k < 4 ? 56 : 98) - ey, dz = wz + sz * q0;

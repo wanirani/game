@@ -365,7 +365,7 @@ for (const [id, p] of Object.entries(TEXT.prompts || {})) {
   for (const ev of EVENTS) for (const st of ev.steps || []) if (st[0] === 'banner' && st[1] === 'dead' && (st[2] !== TEXT.death.title || st[3] !== TEXT.death.sub)) err(`${ev.id}: dead banner differs from TEXT.death`);
 }
 const BUTTONS = ['공격', '점프', '구르기', '등불', '걸기', '종', '필살기', '다음 적'];
-for (const [id, p] of Object.entries(TEXT.first || {})) if (!ACTIONS.has(p.action) || !BUTTONS.includes(p.label) || width(p.tip || '') > 48 || !polite(p.tip || '')) err(`TEXT.first.${id}: an action and a button of the pad, one or two whole sentences of at most 48 are wanted`);   // (told once, at the first use: storyhost.js firstUse)
+for (const [id, p] of Object.entries(TEXT.first || {})) if ((p.action !== null && (!ACTIONS.has(p.action) || !BUTTONS.includes(p.label))) || !p.label || width(p.label) > 6 || width(p.tip || '') > 48 || !polite(p.tip || '') || id.length > 11) err(`TEXT.first.${id}: an action and a button of the pad (or nothing to press and the name of the thing), one or two whole sentences of at most 48 are wanted`);   // (told once, at the first use: storyhost.js firstUse)
 for (const [id, p] of Object.entries(TEXT.prompts || {})) for (const m of (p.tip || '').matchAll(/「([^」]+)」/g)) if (!BUTTONS.includes(m[1])) err(`TEXT.prompts.${id}: 「${m[1]}」 is not a button name (${BUTTONS.join(' ')})`);
 
 // years and names written one way
@@ -616,7 +616,7 @@ if (P2) {
     if (s.flags.pending_change) err(`${label}: pending_change is still set at the end`); if (s.flags.prop_wood) err(`${label}: prop_wood is still set`);
     for (const it of ['agnes_lantern', 'prayer_first']) if (!(s.items[it] > 0)) err(`${label}: ${it} is not in the bag`); if (s.items.road_bell) err(`${label}: the road bell is still in the bag`);
     if (s.caller !== 'sera' || s.callLv !== 3 || s.hero !== 'kael') err(`${label}: caller ${s.caller}, level ${s.callLv}, hero ${s.hero} at the end (sera, 3, kael)`);
-    const g = w.st.growth(); if (Math.abs(g.resoMax - 3.8) > 1e-9 || g.temper !== (s.flags.whip_tempered ? 1.15 : 1)) err(`${label}: growth ${JSON.stringify(g)} (resonance 3.8, temper 1.15)`);
+    const g = w.st.growth(); if (Math.abs(g.resoMax - 4) > 1e-9 || g.temper !== (s.flags.whip_tempered ? 1.15 : 1)) err(`${label}: growth ${JSON.stringify(g)} (resonance 4, temper 1.15)`);
   };
   { // shape (a) without the section: the closed card alone opens chapter 4
     const said = [], st = createStory(S, { warn: (m) => err('card.closed: ' + m) }), api = { showDialog: (d) => { said.push(d.text); d.onDone(); }, moveHero: (a, b, d) => d(), moveActor: (a, b, c, d) => d(), putActor() {}, hideActor() {}, wait: (a, d) => d(), camera: (a, b, d) => d(), banner() {}, toast() {}, letter() {}, objective() {}, onFlag() {}, onItem() {}, save() {}, gotoArea() {}, bellCross() {}, prompt() {}, setDialog() {} };

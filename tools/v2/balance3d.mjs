@@ -35,7 +35,7 @@ export const STEPS = [
 ];
 // PIECE 2 (--piece 2): the groups of sheet 5.5 but the bride, in the order he meets them (docs/v2/PLAY_API.md 16.7). area + flags = the real place; room [width, depth] = a plain floor of the room's size
 // (the convent is not built yet): sp = [kind, x, z, wave]. grow = his growth by then · aim = seconds asked for · now = the group wakes at once · well = the maid's water · chapel = Sera's stretch
-const P2 = { p2_open: true, whip_left: true, whip_tempered: true }, HILL1 = { ...P2, gate_held: true, bridge_bell: true }, G1 = { temper: 1.15, resoMax: 3.4 }, G2 = { temper: 1.15, resoMax: 3.8 };
+const P2 = { p2_open: true, whip_left: true, whip_tempered: true }, HILL1 = { ...P2, gate_held: true, bridge_bell: true }, G1 = { temper: 1.15, resoMax: 3.5 }, G2 = { temper: 1.15, resoMax: 4 };
 const HOUSE = { ...HILL1, thorn_court: true, met_agnes: true, sera_convent: true }, LIT = { ...HOUSE, shutter_n: true, shutter_s: true, lantern_left: true, prop_stone: true, lantern_found: true }, OPEN = { ...LIT, candles_lit: true, stilled_freed: true };   // (AUDIT, round 5: every group stands in its real room now)
 const row = (kind, wave, ...L) => L.map(([x, z]) => [kind, x, z, wave]);
 export const STEPS2 = [

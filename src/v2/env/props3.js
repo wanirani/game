@@ -77,8 +77,9 @@ function longbone(G, a, b, r, tint) {
   for (const [t, m] of [[0, 1], [l, -1]]) for (const k of [-1, 1]) { const p = at(t + m * r), f = at(t - m * r * 1.1), g = at(t + m * r * 2.8); G.tube('white', [g[0], g[1], g[2]], [p[0] + sx * k, p[1], p[2] + sz * k], r * 0.8, r * 1.3, 3, q); G.tube('white', [p[0] + sx * k, p[1], p[2] + sz * k], [f[0] + sx * k * 1.2, f[1], f[2] + sz * k * 1.2], r * 1.3, 0, 3, q); }
 }
 /** MEND3: a dressed stone in a wall's frame: front, sides and top, each face cut out of one painted block (no joint runs across it) */
+const CSTONE = [0.92, 0.88, 0.88];   // the ossuary's own stone: a little warmer than the town's
 function stone(G, F, u0, u1, y0, y1, w0, w1, seed, o = {}) {
-  const q = { vary: 0.16, ...o }, W = u1 - u0, H = y1 - y0, D = w1 - w0;
+  const q = { vary: 0.16, tint: CSTONE, ...o }, W = u1 - u0, H = y1 - y0, D = w1 - w0;
   G.quad('stone', F.pt(u0, y0, w1), F.vec(W, 0, 0), [0, H, 0], F.n, { ...q, uv: cut(W, H, seed) });
   G.quad('stone', F.pt(u0, y1, w1), F.vec(W, 0, 0), F.vec(0, 0, -D), [0, 1, 0], { ...q, k: (o.k ?? 1) * 1.08, uv: cut(W, D, seed + 1) });
   G.quad('stone', F.pt(u0, y0, w0), F.vec(0, 0, D), [0, H, 0], F.vec(-1, 0, 0), { ...q, uv: cut(D, H, seed + 2) }); G.quad('stone', F.pt(u1, y0, w1), F.vec(0, 0, -D), [0, H, 0], F.vec(1, 0, 0), { ...q, uv: cut(D, H, seed + 3) });
@@ -278,26 +279,26 @@ Object.assign(PROPS, {
   },
   /**
    * MEND3: the charnel shelf, built (the parts say code: true; the generated one is a decimated mesh whose arches end in thin torn shards - it stands in the background of the queen's and
-   * Elise's talks). A plinth, a body of dressed stone with three pointed niches in raised frames, the painted wall of skulls behind them with real skulls lying in front of it, a heavy slab on top
-   * (flat, at y + h: candles stand on it). Same box as before: 1.4 h wide, 0.4 h deep, x z = its middle. ~620 triangles. { h = 170, rot, flip }
+   * Elise's talks). A plinth, a body of dressed stone with three pointed niches in raised frames, the painted wall of skulls behind them, a heavy slab on top
+   * (flat, at y + h: candles stand on it). Same box as before: 1.4 h wide, 0.4 h deep, x z = its middle. ~400 triangles. { h = 170, rot, flip }
    */
   skullwall(G, x, y, z, o = {}) {
     const h = o.h ?? 170, s = h / 170, rot = o.rot ?? 0, F = new Frame(x, z, -Math.sin(rot), -Math.cos(rot)), sd = Math.round(x * 0.7 + z), hw = 112 * s, W0 = -34 * s, W1 = 25 * s, D = 13 * s, ua = F.vec(1, 0, 0), va = [0, 1, 0], N = F.n, bay = hw * 2 / 3, a = 25.5 * s, sill = y + 34 * s, spr = y + 98 * s, rise = 31 * s, top = y + 150 * s, m3 = (k) => [k, k, k];
     const R = (a * a + rise * rise) / (2 * a), arch = (e) => { const L = [[-a - e, sill], [-a - e, spr]], n = 5, am = Math.asin(rise / R); for (let i = 1; i <= n; i++) { const t = am * i / n; L.push([R - a - Math.cos(t) * (R + e), spr + Math.sin(t) * (R + e)]); } L[L.length - 1][0] = 0; return L; };   // the left half of a pointed arch from the sill to the point, e = grown outwards
     const old = G.shade; G.shade = (px, py) => 0.7 + 0.34 * Math.min(1, (py - y) / (70 * s));
     stone(G, F, -118 * s, 118 * s, y, y + 14 * s, W0, 34 * s, sd); stone(G, F, -115 * s, 115 * s, y + 14 * s, y + 27 * s, W0, 30.5 * s, sd + 9);
-    for (const sg of [-1, 1]) G.quad('stone', F.pt(sg * hw, y + 27 * s, sg < 0 ? W0 : W1), F.vec(0, 0, sg < 0 ? W1 - W0 : W0 - W1), [0, top - y - 27 * s, 0], F.vec(sg, 0, 0), { vary: 0.25 });
-    F.face(G, 'stone', -hw, hw, y + 27 * s, sill, W1, { vary: 0.2 });
-    const I = arch(0), O = arch(5 * s), q = (u, yy, w) => F.pt(u, yy, w), OF = { keep: true, vary: 0.22, ua, va }, WF = W1 + 3.6 * s;
+    for (const sg of [-1, 1]) G.quad('stone', F.pt(sg * hw, y + 27 * s, sg < 0 ? W0 : W1), F.vec(0, 0, sg < 0 ? W1 - W0 : W0 - W1), [0, top - y - 27 * s, 0], F.vec(sg, 0, 0), { vary: 0.25, tint: CSTONE });
+    F.face(G, 'stone', -hw, hw, y + 27 * s, sill, W1, { vary: 0.2, tint: CSTONE });
+    const I = arch(0), O = arch(5 * s), q = (u, yy, w) => F.pt(u, yy, w), OF = { keep: true, vary: 0.22, ua, va, tint: CSTONE }, WF = W1 + 3.6 * s;
     for (let b = 0; b < 3; b++) {
       const c = -hw + bay * (b + 0.5);
       for (const e of [-1, 1]) {
         const P = (p, w) => q(c + e * -p[0], p[1], w), edge = (yy, w) => q(c + e * bay / 2, yy, w), four = (A, B, C, D1, n, o1) => (e > 0 ? G.quad4('stone', A, B, C, D1, n, o1) : G.quad4('stone', B, A, D1, C, n, o1));
         for (let i = 0; i + 1 < I.length; i++) {
-          const i0 = I[i], i1 = I[i + 1], o0 = O[i], o1 = O[i + 1], ny = [i1[0] - i0[0], i1[1] - i0[1]], l = Math.hypot(ny[0], ny[1]), nu = -e * -ny[1] / l, nv = -ny[0] / l;
+          const i0 = I[i], i1 = I[i + 1], o0 = O[i], o1 = O[i + 1], ny = [i1[0] - i0[0], i1[1] - i0[1]], l = Math.hypot(ny[0], ny[1]), nu = -e * ny[1] / l, nv = -ny[0] / l;
           four(P(o0, W1), edge(o0[1], W1), edge(o1[1], W1), P(o1, W1), N, OF);                                                                             // the wall beside the frame
           four(P(i0, WF), P(o0, WF), P(o1, WF), P(i1, WF), N, { ...OF, k: 1.2, vary: 0.1 });                                                             // the frame's face
-          { const n = F.vec(-nu, 0, 0); n[1] = -nv; if (i) four(P(o0, W1), P(o0, WF), P(o1, WF), P(o1, W1), n, { ...OF, k: 0.95 }); }                      // its outer edge
+          { const n = F.vec(-nu, 0, 0); n[1] = -nv;  four(P(o0, W1), P(o0, WF), P(o1, WF), P(o1, W1), n, { ...OF, k: 0.95 }); }                      // its outer edge
           { const n = F.vec(nu, 0, 0); n[1] = nv; four(P(i0, WF), P(i0, D - 6 * s), P(i1, D - 6 * s), P(i1, WF), n, { ...OF, ua: F.vec(0, 0, 1), k: i > 3 ? 0.42 : 0.62 }); }   // the reveal
         }
         const oT = O[O.length - 1]; four(P(oT, W1), edge(oT[1], W1), edge(top, W1), q(c, top, W1), N, OF);
@@ -306,7 +307,6 @@ Object.assign(PROPS, {
         for (let i = 0; i + 1 < I.length; i++) { const i0 = I[i], i1 = I[i + 1], A = P(i0, wb), B = q(c, i0[1], wb), C = q(c, i1[1], wb), E = P(i1, wb), k0 = K(i0[1]), k1 = K(i1[1]), ob = { keep: true, vary: 0.12, tile: 88 * s, ua, va, tint: [0.94, 0.88, 0.78], mul: [k0, k0, k1, k1] }; if (e > 0) G.quad4('bone', B, A, E, C, N, ob); else G.quad4('bone', A, B, C, E, N, ob); }
       }
       stone(G, F, c - a - 7 * s, c + a + 7 * s, sill - 6 * s, sill, D - 6 * s, W1 + 7 * s, sd + 20 + b);
-      const S = [[-15, 0.96], [2, 1.08], [17, 0.9]]; S.forEach(([u, k], i) => { const r = 8.8 * k * s, p = q(c + (u + 3 * (hash(b, i + sd) - 0.5)) * s, sill + r * 0.8, W1 - 7 * s - 3 * s * hash(i, b)); skull(G, p, r, rot * -1 + (hash(sd + i, b) - 0.5) * 1.1, (hash(b + 3, i + sd) - 0.55) * 0.35, (hash(i + 5, b + sd) - 0.5) * 0.6, BONES[(i + b) % 3].map((v) => v * 1.04)); });
     }
     G.shade = old;
     stone(G, F, -114.5 * s, 114.5 * s, top - 0.5 * s, y + 157 * s, W0, W1 + 4.5 * s, sd + 31, { k: 0.8 }); stone(G, F, -119 * s, 119 * s, y + 157 * s, y + h, W0, 34 * s, sd + 40, { k: 1.14 });
@@ -360,7 +360,7 @@ Object.assign(PROPS, {
     const E = (r, a) => [Math.cos(a) * (r ? 86 : 56.5) * s, C + Math.sin(a) * (r ? 80 : 47) * s], nst = 9, wf = 25 * s, P = (p, w) => F.pt(p[0], p[1], w);
     for (let i = 0; i < nst; i++) {
       const key = i === 4, g = 0.011, a0 = Math.PI * i / nst + (key ? -0.02 : g), a1 = Math.PI * (i + 1) / nst - (key ? -0.02 : g), am = (a0 + a1) / 2, w = key ? 32 * s : wf + jit(i + 20, 3), kk = 0.96 + 0.2 * hash(i, sd), uv = cut(46 * s, 34 * s, sd + i * 3);
-      const i0 = E(0, a0), im = E(0, am), i1 = E(0, a1), o0 = E(1, a0), om = E(1, am), o1 = E(1, a1), OQ = { vary: 0.16, keep: true, k: kk }, mid = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], ub = mid(uv[0], uv[1]), ut = mid(uv[3], uv[2]);
+      const i0 = E(0, a0), im = E(0, am), i1 = E(0, a1), o0 = E(1, a0), om = E(1, am), o1 = E(1, a1), OQ = { vary: 0.16, keep: true, k: kk, tint: CSTONE }, mid = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], ub = mid(uv[0], uv[1]), ut = mid(uv[3], uv[2]);
       if (key) { i0[1] -= 5 * s; im[1] -= 5 * s; i1[1] -= 5 * s; for (const q of [o0, om, o1]) q[1] = y + h; o0[0] *= 1.12; o1[0] *= 1.12; }
       G.quad4('stone', P(im, w), P(i0, w), P(o0, w), P(om, w), N, { ...OQ, uv: [ub, uv[1], uv[2], ut] }); G.quad4('stone', P(i1, w), P(im, w), P(om, w), P(o1, w), N, { ...OQ, uv: [uv[0], ub, ut, uv[3]] });
       for (const [A, B] of [[i0, im], [im, i1]]) { const n = F.vec(-Math.cos(am), 0, 0); n[1] = -Math.sin(am); G.quad4('stone', P(B, 2 * s), P(A, 2 * s), P(A, w), P(B, w), n, { ...OQ, k: 0.55, uv }); }
@@ -368,21 +368,21 @@ Object.assign(PROPS, {
       for (const [A, B, t, d] of [[i0, o0, a0, 1], [i1, o1, a1, -1]]) { const n = F.vec(Math.sin(t) * d, 0, 0); n[1] = -Math.cos(t) * d; G.quad4('stone', P(A, w), P(B, w), P(B, w - 7 * s), P(A, w - 7 * s), n, { ...OQ, k: 0.7, uv }); }   // its flanks: the joints have a depth
       if (!key) G.quad4('stone', P(E(0, a1 + g), 19 * s), P(E(0, a0 - g), 19 * s), P(E(1, a0 - g), 19 * s), P(E(1, a1 + g), 19 * s), N, { vary: 0, keep: true, k: 0.3, uv });
     }
-    { const q = F.pt(0, 0, 31.6 * s), b = y + 178 * s, T = { tint: [0.62, 0.62, 0.64], vary: 0.06, keep: true }; G.lathe('white', q[0], q[2], [[9 * s, b], [8 * s, b + 2 * s], [5.6 * s, b + 8 * s], [4.6 * s, b + 14 * s], [2 * s, b + 18 * s], [0, b + 19 * s]], 10, { ...T, sq: Math.abs(N[2]) > 0.5 ? 0.42 : 1 }); const c = F.pt(0, 0, 33 * s); G.lathe('white', c[0], c[2], [[0, b - 4.6 * s], [2.2 * s, b - 2.4 * s], [0, b]], 6, T); }   // the bell on the key stone
+    { const q = F.pt(0, 0, 31.6 * s), b = y + 178 * s, T = { tint: [0.3, 0.29, 0.29], vary: 0.06, keep: true }; G.lathe('white', q[0], q[2], [[9 * s, b], [8 * s, b + 2 * s], [5.6 * s, b + 8 * s], [4.6 * s, b + 14 * s], [2 * s, b + 18 * s], [0, b + 19 * s]], 10, { ...T, sq: Math.abs(N[2]) > 0.5 ? 0.42 : 1 }); const c = F.pt(0, 0, 33 * s); G.lathe('white', c[0], c[2], [[0, b - 4.6 * s], [2.2 * s, b - 2.4 * s], [0, b]], 6, T); }   // the bell on the key stone
     // the two leaves: eight boards, their heads under the arch
     const bw = 57 / 4 * s, yb = y + 8 * s, topAt = (u) => C + Math.sqrt(Math.max(0, 1 - (u / (62 * s)) ** 2)) * 53 * s, B4 = TRIM.timber;
     for (let i = 0; i < 8; i++) {
       const u0 = (i - 4) * bw + 0.5 * s, u1 = (i - 3) * bw - 0.5 * s, w = (2.4 + 1.2 * hash(i, sd)) * s, c = (i * 3) % 4, U = (f) => B4[0] + (c + 0.06 + 0.88 * f) / 4 * (B4[2] - B4[0]), V = (f) => B4[3] - f * (B4[3] - B4[1]), t0 = topAt(u0), t1 = topAt(u1), L = 160 * s;
-      G.quad4('timber', F.pt(u0, yb, w), F.pt(u1, yb, w), F.pt(u1, t1, w), F.pt(u0, t0, w), N, { keep: true, vary: 0.2, k: 0.86 + 0.26 * hash(sd, i), tint: [1.02, 0.98, 0.98], uv: [[U(0), V(0)], [U(1), V(0)], [U(1), V((t1 - yb) / L)], [U(0), V((t0 - yb) / L)]] });
-      F.box(G, 'white', u1, u1 + 1 * s, yb, Math.min(t0, t1), 0, 1.2 * s, { faces: 'F', tint: [0.05, 0.04, 0.04], vary: 0, keep: true });
+      G.quad4('timber', F.pt(u0, yb, w), F.pt(u1, yb, w), F.pt(u1, t1, w), F.pt(u0, t0, w), N, { keep: true, vary: 0.2, k: 0.86 + 0.26 * hash(sd, i), tint: [0.6, 0.55, 0.56], uv: [[U(0), V(0)], [U(1), V(0)], [U(1), V((t1 - yb) / L)], [U(0), V((t0 - yb) / L)]] });
+      G.quad4('white', F.pt(u0 - 0.5 * s, y, 0), F.pt(u1 + 0.5 * s, y, 0), F.pt(u1 + 0.5 * s, t1, 0), F.pt(u0 - 0.5 * s, t0, 0), N, { tint: [0.045, 0.036, 0.035], vary: 0, keep: true });   // the dark between the boards
     }
     for (const e of [-1, 1]) {
       const X = (u) => e * u * s, L0 = (u0, u1) => (e < 0 ? [X(u1), X(u0)] : [X(u0), X(u1)]);
       for (const [yy, u] of [[34, 56], [94, 56], [138, 52]]) {   // bands and their nails
         const [a, b] = L0(1.4, u); F.box(G, 'white', a, b, y + yy * s, y + (yy + 9.5) * s, 2 * s, 6 * s, { ...OI, faces: 'FTB' });
-        for (const nu of [9, 29, 49]) { if (nu > u - 2) continue; const c = [X(nu), y + (yy + 4.75) * s], r = 2.7 * s, K = [[-r, 0], [0, -r], [r, 0], [0, r]].map(([p, q]) => F.pt(c[0] + p, c[1] + q, 6 * s)), t = F.pt(c[0], c[1], 8.6 * s); for (let k = 0; k < 4; k++) { const n = F.vec([-0.6, 0.6, 0.6, -0.6][k], 0, 0.6); n[1] = [-0.5, -0.5, 0.5, 0.5][k]; G.tri('white', K[k], K[(k + 1) % 4], t, n, { ...OI, tint: [0.42, 0.42, 0.46] }); } }
+        for (const nu of [9, 29, 49]) { if (nu > u - 2) continue; const c = [X(nu), y + (yy + 4.75) * s], r = 2.7 * s, K = [[-r, 0], [0, -r], [r, 0], [0, r]].map(([p, q]) => F.pt(c[0] + p, c[1] + q, 6 * s)), t = F.pt(c[0], c[1], 8.6 * s); for (let k = 0; k < 4; k++) { const n = F.vec([-0.6, 0.6, 0.6, -0.6][k], 0, 0.6); n[1] = [-0.5, -0.5, 0.5, 0.5][k]; G.tri('white', K[k], K[(k + 1) % 4], t, n, { ...OI, tint: [0.31, 0.31, 0.35] }); } }
       }
-      const rc = [X(17), y + 70 * s], rr = 9.4 * s, pr = (t) => F.pt(rc[0] + Math.cos(t) * rr, rc[1] + Math.sin(t) * rr, (6.4 - 1.6 * Math.sin(t)) * s); for (let k = 0; k < 12; k++) G.tube('white', pr(k * Math.PI / 6), pr((k + 1) * Math.PI / 6), 1.7 * s, 1.7 * s, 5, { ...OI, tint: [0.34, 0.33, 0.36] });   // the ring and the plate it hangs from
+      const rc = [X(17), y + 70 * s], rr = 9.4 * s, pr = (t) => F.pt(rc[0] + Math.cos(t) * rr, rc[1] + Math.sin(t) * rr, (6.4 - 1.6 * Math.sin(t)) * s); for (let k = 0; k < 14; k++) G.tube('white', pr((k - 0.09) * Math.PI / 7), pr((k + 1.09) * Math.PI / 7), 1.6 * s, 1.6 * s, 5, { ...OI, tint: [0.25, 0.24, 0.27] });   // the ring and the plate it hangs from
       F.box(G, 'white', rc[0] - 4 * s, rc[0] + 4 * s, rc[1] + 6.5 * s, rc[1] + 16 * s, 2 * s, 5.4 * s, { ...OI, faces: 'FLRT' });
     }
     stone(G, F, -56 * s, 56 * s, y, y + 9 * s, W0, 27 * s, sd + 77, { k: 1.06 });
@@ -395,13 +395,13 @@ Object.assign(PROPS, {
   beamstack(G, x, y, z, o = {}) {
     const w = o.w ?? 88, d = o.d ?? 76, h = o.h ?? 70, n = 6, lh = h / n, rot = o.rot ?? 0, sd = Math.round(x + z), F = new Frame(x, z, -Math.sin(rot), -Math.cos(rot)), T = TRIM.timber, U = (f) => T[0] + f * (T[2] - T[0]), V = (f) => T[3] - f * (T[3] - T[1]);
     for (let l = 0; l < n; l++) for (let i = 0; i < 3; i++) {
-      const al = l % 2 === 0, L = (al ? w : d) * (0.94 + 0.12 * hash(l * 3 + i, sd)), half = 6.4 + 1.2 * hash(i, l + sd), off = (i - 1) * ((al ? d : w) / 2 - 10) + (hash(sd + l, i) - 0.5) * 5, sh = (hash(i + 7, l + sd) - 0.5) * 7, c = (l + i * 3 + sd) % 4, k = 0.86 + 0.3 * hash(sd, l * 5 + i), tint = [[1.02, 0.96, 0.9], [0.84, 0.82, 0.84], [1.1, 0.98, 0.86]][(l + i) % 3], y0 = y + l * lh, y1 = y0 + lh - 0.5, top = l === n - 1;
+      const al = l % 2 === 0, L = (al ? w : d) * (0.94 + 0.12 * hash(l * 3 + i, sd)), half = 6.4 + 1.2 * hash(i, l + sd), off = (i - 1) * ((al ? d : w) / 2 - 10) + (hash(sd + l, i) - 0.5) * 5, sh = (hash(i + 7, l + sd) - 0.5) * 7, c = (l + i * 3 + sd) % 4, k = 0.86 + 0.3 * hash(sd, l * 5 + i), tint = [[0.62, 0.6, 0.6], [0.5, 0.52, 0.56], [0.7, 0.64, 0.6]][(l + i) % 3], y0 = y + l * lh, y1 = y0 + lh - 0.5, top = l === n - 1;
       const [u0, u1, w0, w1] = al ? [sh - L / 2, sh + L / 2, off - half, off + half] : [off - half, off + half, sh - L / 2, sh + L / 2], side = (e0, e1, f0, f1) => [[U(e0), V(f0)], [U(e0), V(f1)], [U(e1), V(f1)], [U(e1), V(f0)]], long = side((c + 0.08) / 4, (c + 0.92) / 4, 0.02, Math.min(0.98, L / 120)), Q = { tint, k, vary: 0.16, keep: true };
       const E = { tint: [0.94, 0.76, 0.54], k: k * 1.02, vary: 0.05, keep: true }, P = (u, yy, ww) => F.pt(u, yy, ww);   // the sawn ends are pale
-      G.quad4(al ? 'timber' : 'white', P(u0, y0, w1), P(u1, y0, w1), P(u1, y1, w1), P(u0, y1, w1), F.n, al ? { ...Q, uv: long } : { ...E, tint: [0.42, 0.31, 0.2] });
-      for (const [u, sg] of [[u0, -1], [u1, 1]]) G.quad4(al ? 'white' : 'timber', P(u, y0, sg < 0 ? w0 : w1), P(u, y0, sg < 0 ? w1 : w0), P(u, y1, sg < 0 ? w1 : w0), P(u, y1, sg < 0 ? w0 : w1), F.vec(sg, 0, 0), al ? { ...E, tint: [0.42, 0.31, 0.2] } : { ...Q, k: k * 0.85, uv: long });
+      G.quad4(al ? 'timber' : 'white', P(u0, y0, w1), P(u1, y0, w1), P(u1, y1, w1), P(u0, y1, w1), F.n, al ? { ...Q, uv: long } : { ...E, tint: [0.3, 0.235, 0.165] });
+      for (const [u, sg] of [[u0, -1], [u1, 1]]) G.quad4(al ? 'white' : 'timber', P(u, y0, sg < 0 ? w0 : w1), P(u, y0, sg < 0 ? w1 : w0), P(u, y1, sg < 0 ? w1 : w0), P(u, y1, sg < 0 ? w0 : w1), F.vec(sg, 0, 0), al ? { ...E, tint: [0.3, 0.235, 0.165] } : { ...Q, k: k * 0.85, uv: long });
       G.quad4('timber', ...(al ? [P(u0, y1, w1), P(u1, y1, w1), P(u1, y1, w0), P(u0, y1, w0)] : [P(u0, y1, w0), P(u0, y1, w1), P(u1, y1, w1), P(u1, y1, w0)]), [0, 1, 0], { ...Q, k: k * (top ? 1.12 : 0.8), uv: long });
-      if (!al) for (const ww of [w1 + 0.15]) { const cx = (u0 + u1) / 2, m = (y0 + y1) / 2; for (const r of [4.4, 2.2]) G.poly('white', [0, 1, 2, 3, 4, 5].map((q) => { const a = q * Math.PI / 3 + l; return F.pt(cx + Math.cos(a) * r, m + Math.sin(a) * r * 0.9, ww + (4.4 - r) * 0.05); }), F.n, { ...E, tint: r > 3 ? [0.34, 0.24, 0.15] : [0.46, 0.34, 0.22] }); }   // rings of the wood
+      if (!al) for (const ww of [w1 + 0.15]) { const cx = (u0 + u1) / 2, m = (y0 + y1) / 2; for (const r of [4.4, 2.2]) G.poly('white', [0, 1, 2, 3, 4, 5].map((q) => { const a = q * Math.PI / 3 + l; return F.pt(cx + Math.cos(a) * r, m + Math.sin(a) * r * 0.9, ww + (4.4 - r) * 0.05); }), F.n, { ...E, tint: r > 3 ? [0.24, 0.18, 0.12] : [0.34, 0.265, 0.185] }); }   // rings of the wood
     }
     const c = F.pt(-14, 0, 6); for (const [r, yy, a0] of [[14, 1.9, 0], [12.6, 4.8, 0.3], [13.4, 7.6, 0.7]]) for (let i = 0; i < 11; i++) { const p = (j) => { const a = a0 + j * 2 * Math.PI / 11; return [c[0] + Math.cos(a) * r, y + h + yy, c[2] + Math.sin(a) * r * 0.86]; }; G.tube('white', p(i), p(i + 1), 1.9, 1.9, 5, { keep: true, vary: 0.2, tint: [0.42, 0.34, 0.23] }); }
     shadow(G, x, y, z, w * 0.62, d * 0.62, 0.6);

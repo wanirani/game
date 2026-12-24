@@ -149,7 +149,7 @@ export const TEXT = {
     hook: { action: 'skill1', label: '채찍 걸기', tip: '빛나는 고리 가까이에서 「걸기」를 누르면 채찍을 걸고 날아갑니다.' },
     roomcross: { action: 'ult', label: '건넘', tip: '방 안의 종 앞에서도 다른 밤으로 건너갈 수 있습니다.' },
     aging: { action: null, label: '묵는 표', tip: '돌과 은은 백 년이 지나도 남습니다. 쇠는 녹슬고 나무는 삭습니다.' },
-    call: { action: 'skill1', label: '세라', tip: '등불대 곁에서는 울림을 쓰지 않고 「등불」을 켤 수 있습니다.' },
+    call: { action: 'skill1', label: '세라', tip: '「등불」로 세라를 부릅니다. 등불대 곁에서는 울림이 줄지 않습니다.' },
     knellpost: { action: 'attack', label: '공격', tip: '조종을 채찍으로 치면 여왕의 노래가 깨집니다.' },
     chase: { action: 'ult', label: '건넘', tip: '여왕이 사라진 종 앞에서 「종」을 길게 누르면 쫓아 건너갑니다.' },
     chaseback: { action: 'ult', label: '건넘', tip: '여왕이 사라진 그 종에서 「종」을 길게 누르면 오늘 밤으로 돌아갑니다.' },

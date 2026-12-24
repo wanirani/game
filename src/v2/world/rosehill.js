@@ -89,7 +89,8 @@ export function rosehill(era = 'now', flags = {}) {
     room: 'field', rooms: { lane: 'field', gorge: 'field', wall: 'field' }, music: now ? 'hill_now' : 'hill_past',
     stage: {
       id: 'rosehill_' + era, name: '수녀원 언덕', wear: era, ground: 'hill_' + era, grow: { seed: 11, field: 2600, k: 1.3, roads: [{ pts: ROAD_S, w: RW }, { pts: ROAD_N, w: RW }] },
-      sky: { img: now ? 'bg/hub' : 'bg/hub', crop: 0.42, span: 84 * D, bottom: -7 * D, top: now ? [0.05, 0.03, 0.045] : [0.03, 0.045, 0.08], tint: now ? [150, 40, 46, 0.12] : [112, 126, 158, 0.86] },
+      // MEND 3: one whole round moon in each night, its edge free of clouds and walls (the hub's painting had a moon that a cloud and the castle cut off). Tonight the red moon of Eshville, low behind the castle; that night a white one among lit clouds: the graveyard's painting, whose ruin stands hidden behind the mountain (`skyline` below)
+      sky: now ? { img: 'bg/s01_village', crop: 0.66, span: 70 * D, bottom: -6.8 * D, top: [0.05, 0.03, 0.045], tint: [150, 62, 66, 0.55] } : { img: 'bg/s02_graveyard', crop: 0.66, span: 92 * D, bottom: -12.6 * D, top: [0.03, 0.045, 0.08], tint: [120, 140, 190, 0.8] },
       fog: now ? { color: [0.13, 0.125, 0.16], near: 1000, far: 3300, max: 0.94 } : { color: [0.135, 0.125, 0.14], near: 1000, far: 3800, max: 0.9 },
       light: now ? { ambient: [0.36, 0.41, 0.52], moon: [0.84, 0.62, 0.62], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.5, 0.36, 0.42, 1.8], rimK: 2.3 } : { ambient: [0.4, 0.4, 0.47], moon: [0.66, 0.66, 0.78], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.36, 0.4, 0.54, 1.8], rimK: 2.0 },
       sections: [
@@ -133,7 +134,9 @@ function beyond(now) {
   return [
     ...[[0, 'L', 0, 1060], [1200, 'R', 0, 1060], [0, 'L', 1330, 1500], [1200, 'R', 1330, 1500]].map(([x, side, z, d]) => ({ mesh: 'meadow', x, y: Y, z, side, w: 4000, d, chunk: z ? 'wall' : 'lane' })),   // MEND 2: one meadow with the floors beside it, no line between them
     { mesh: 'apron', x: -1700, y: Y - 0.6, z: 2300, w: 4600, d: 2000, cell: 230, mat: 'sod', k: 0.84, vary: 0.22 }, { mesh: 'apron', x: -4000, y: Y - 2, z: 2296, w: 9200, d: 5000, cell: 900, mat: 'sod', tile: 420, k: now ? 0.95 : 0.8 },
-    now ? { mesh: 'moonridge', x: -7000, y: Y, z: 7300, x1: 8200, h: 420, mx: 2700, seed: 3 } : { mesh: 'ridge', x: -7000, y: Y, z: 7300, x1: 8200, z1: 7300, h: 400, amp: 0.42, seg: 560, depth: 500, tint: rgb(0.17, 0.17, 0.2), seed: 3 },
+    // MEND 3: the horizon: a mountain behind the convent that falls away towards the moon, wooded hills before it (it was one flat brown bank)
+    { mesh: 'skyline', x: -7000, y: Y, z: 7300, x1: 8200, zw: 5700, seed: 3, peaks: [[-7000, 900], [-4400, 1500], [-2700, 1800], [-1500, 1620], [-500, 1560], [150, 1300], [900, 760], [1900, 420], [3600, 330], [5200, 520], [6600, 900], [8200, 1000]],
+      ...(now ? { rock: [0.075, 0.05, 0.072], lit: [0.27, 0.085, 0.09], wood: [0.04, 0.03, 0.042], haze: [0.13, 0.115, 0.15] } : { rock: [0.062, 0.076, 0.125], lit: [0.17, 0.2, 0.29], wood: [0.034, 0.05, 0.066], haze: [0.115, 0.12, 0.155] }) },
     { mesh: 'firs', x: -900, y: Y, z: 2300, x1: 130, z1: 2640, n: 9, h: 400, tint: fir, seed: 12 }, { mesh: 'firs', x: 1420, y: Y, z: 2560, x1: 2500, z1: 2240, n: 9, h: 400, tint: fir, seed: 17 },
     ...(now ? [{ mesh: 'treeline', x: -220, y: Y, z: 100, x1: -260, z1: 1000, n: 5, h: 330, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 4, detail: true }, { mesh: 'treeline', x: 1320, y: Y, z: 300, x1: 1380, z1: 1020, n: 4, h: 340, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 9, detail: true }]
       : [[-170, 250, 250], [-190, 900, 240], [1330, 640, 260], [1420, 950, 250]].map(([x, z, h]) => ({ mesh: 'appletree', x, y: Y, z, h, k: 0.8, apples: false }))),   // that night an orchard stands on both sides of the lane
