@@ -41,7 +41,7 @@ void main() {
 
 export class GLR {
   /** 실패하면 예외 (WebGL 없음). forceGL1: WebGL1 경로 시험용 (?v2gl=1) */
-  constructor({ forceGL1 = false, antialias = false } = {}) {
+  constructor({ forceGL1 = false, antialias = false, aniso = 1 } = {}) {   // aniso: how many looks along a slanted face (the floor before a low camera was one smear: the coarse picture was taken for both ways)
     const cv = document.createElement('canvas');
     cv.width = 16; cv.height = 16;
     const opts = { alpha: false, antialias: !!antialias, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', desynchronized: false };
@@ -49,6 +49,7 @@ export class GLR {
     if (!forceGL1) { try { gl = cv.getContext('webgl2', opts); v2 = !!gl; } catch { gl = null; } }
     if (!gl) { try { gl = cv.getContext('webgl', opts) || cv.getContext('experimental-webgl', opts); } catch { gl = null; } }
     if (!gl) throw new Error('WebGL 을 쓸 수 없습니다');
+    this.aniso = aniso; this._an = null; this._anK = 1;
     this.canvas = cv; this.gl = gl; this.webgl2 = v2; this.lost = false; this.restored = 0;
     this.texList = [];        // {tex, src(), w, h, opts, bytes} — 컨텍스트 복구 때 src() 로 다시 올린다
     this.meshList = [];       // {buf, data, count}
@@ -67,6 +68,7 @@ export class GLR {
   }
   _initGL() {
     const gl = this.gl;
+    this._an = this.aniso > 1 ? gl.getExtension('EXT_texture_filter_anisotropic') ?? gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic') : null; this._anK = this._an ? Math.min(this.aniso, gl.getParameter(this._an.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1) : 1;   // (asked again after a lost context)
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error('GLSL: ' + gl.getShaderInfoLog(s)); return s; };
     const pr = gl.createProgram();
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
@@ -107,7 +109,7 @@ export class GLR {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, o.mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-    if (o.mip) gl.generateMipmap(gl.TEXTURE_2D);
+    if (o.mip) { gl.generateMipmap(gl.TEXTURE_2D); if (this._an) gl.texParameterf(gl.TEXTURE_2D, this._an.TEXTURE_MAX_ANISOTROPY_EXT, this._anK); }
     t.bytes = Math.round(t.w * t.h * 4 * (o.mip ? 1.34 : 1)); this.stats.texBytes += t.bytes;
   }
   /** 동적 텍스처 갱신: 캔버스의 위쪽 usedH 줄만 올린다 (WebGL1 은 통째로) */
