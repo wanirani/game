@@ -136,7 +136,76 @@
    "ref": "f3402659",
    "job_id": "cd8dddf7-6e09-40eb-a4f0-990a77add768",
    "credits": 0.5
+  },
+  {
+   "char": "bran",
+   "step": "shape_test (세 방향 시험, 버림)",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "params": {
+    "face_limit": 16000,
+    "texture": false,
+    "geometry_quality": "standard"
+   },
+   "ref": "a920028d, 053a0563, 697fd5f3",
+   "job_id": "e87b0ebb-baa5-4fdc-afb4-65ab3ad7b4be",
+   "credits": 6
+  },
+  {
+   "char": "bran_shield",
+   "step": "design_a",
+   "model": "gpt_image_2_5",
+   "ref": "a920028d",
+   "job_id": "e3b94eb3-102c-47c8-90f1-fb003bc89b2c",
+   "credits": 0.5
+  },
+  {
+   "char": "bran_shield",
+   "step": "design_b",
+   "model": "gpt_image_2_5",
+   "ref": "a920028d",
+   "job_id": "0fb8694b-0310-4308-95e0-40002866f1ef",
+   "credits": 0.5
+  },
+  {
+   "char": "bran",
+   "step": "model_hd",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "params": {
+    "face_limit": 24000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "texture_alignment": "original_image"
+   },
+   "ref": "a920028d, 053a0563, 697fd5f3",
+   "job_id": "a5ab01fe-5064-4183-a9fa-ecb14758e493",
+   "credits": 18
+  },
+  {
+   "char": "gareth",
+   "step": "model_hd",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "params": {
+    "face_limit": 26000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "texture_alignment": "original_image"
+   },
+   "ref": "f3402659, fb533ba0, 087be293",
+   "job_id": "2710883e-5196-44a0-96c3-9cff045e8649",
+   "credits": 18
+  },
+  {
+   "char": "bran_shield",
+   "step": "design_b_back",
+   "model": "gpt_image_2_5",
+   "ref": "0fb8694b",
+   "job_id": "7f001896-3130-49da-9131-a4291469fbc8",
+   "credits": 0.5
   }
  ],
- "credits": 8.75
+ "credits": 52.25
 }
