@@ -78,3 +78,4 @@ new: if (dx * dx + dz * dz >= WAKE_NEAR * WAKE_NEAR * (e.wave > 0 && e.yard && e
 - forge_dead: old `2 after the first blow,` new `2 after the first blow, one from each door,`
 - gap_bats: old `out of the hole under the hanging chain` new `4, then 3 out of the hole under the hanging chain`
 - door_dead: old `while Osvin frees the rope` new `one of each three goes for Osvin (`goes`), while he frees the rope`
+- 20:39 MAIN DID p4_events.js 490: ev6_anchor_dull is `safety: true` (story_check --strict, which the release asks, found no walk that reaches it: he has the captain awake there).

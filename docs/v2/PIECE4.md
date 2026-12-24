@@ -251,24 +251,24 @@ The brothers have no face, only embers behind the nasal. When relieved the light
 | `road_ghosts` | `west_now` · 216 | 3 grave ghost | from outside the light, one by one | 11 | — |
 | `ranch_chain` | `west_now` · 219.5 | 1 사슬 대장장이 | whistle, red line, then he walks out of the smoke | 16 | — |
 | `cart_corpses` | `west_past` · 223.2 | 7 plague dead | 4 round the cart; 3 over the fence when two are left | 26 | — |
-| `yard_smiths` | `west_now` · 228.5 | 2 사슬 대장장이 | one before him, one from the wall 4 s later; never two hooks in the air | 26 | — |
+| `yard_smiths` | `west_now` · 228.5 | 2 사슬 대장장이 | one before him, one from the wall when the first has fallen; never two hooks in the air | 26 | — |
 | `post_rolf` | `forge_now` · 232 | 1 불씨 기사 | turns his head from the wall; kneels at 0 and goes back to his post | 14 | `!p4_seat_stone` |
-| `gate_rush` | `forge_now` · 236.5 | 7 skeleton + 1 mage + 4 bat | 3; then 2 and 4 bats; then 2 and the mage; one of the first and one of the last wave go for Bran (`goes`) | 45 | — |
-| `side_dead` | `forge_past` · 240 | 3 skeleton + 2 bat | 3 bones over the half-built wall, the bats out of the gate shaft | 14 | — |
+| `gate_rush` | `forge_now` · 236.5 | 7 skeleton + 1 mage + 4 bat | 4; then 4; then the 4 bats; then 3 and the mage; one of the first and one of the last wave go for Bran (`goes`) | 45 | — |
+| `side_dead` | `forge_past` · 240 | 3 skeleton + 2 bat | 3 bones over the half-built wall; then the fourth and the bats out of the gate shaft | 14 | — |
 | `stair_armor` | `forge_past` · 242 | 1 grave armour | stands on the landing | 28 | — |
-| `forge_dead` | `forge_past` · 244 | 2 plague dead + 1 mage | 2 after the first blow, the mage behind the fire after the second; the fire waits while he fights | 16 | — |
+| `forge_dead` | `forge_past` · 244 | 2 plague dead + 1 mage | 2 after the first blow, one from each door, the mage behind the fire after the second; the fire waits while he fights | 16 | — |
 | `coal_bones` | `forge_now` · 247.4 | 4 skeleton | out of the coal passage, close together: he lands and all four fall | 8 | — |
 | `rolf_again` | `forge_now` · 249 | 1 불씨 기사 | at his post, awake at once | 9 | `p4_seat_stone & !p4_rolf_sent` |
 | `post_twins` | `forge_now` · 252 | 2 불씨 기사 | back to back; one strikes, the other covers | 28 | `each by his own: !p4_ian_sent, !p4_dit_sent` |
 | `post_bern` | `forge_now` · 257.5 | 1 불씨 기사 + 1 사슬 대장장이 | he throws coals from the rail; the smith comes when he is hit first | 26 | `!p4_bern_sent` |
 | `chain_waves` | `forge_past` · 260.8 | 6 plague dead + 2 사슬 대장장이 | 4 corpses; 2 and a smith; the second smith; each wave ends with a stroke | 55 | `!p4_chain_cut` |
-| `gap_bats` | `forge_now` · 268.3 | 5 bat | out of the hole under the hanging chain | 8 | — |
+| `gap_bats` | `forge_now` · 268.3 | 5 bat | 4, then 3 out of the hole under the hanging chain | 8 | — |
 | `corridor_bones` | `forge_now` · 271 | 5 skeleton | in a row before the shield: they ride it to the wall | 10 | — |
 | `post_loren` | `forge_now` · 272 | 1 불씨 기사 | charges at first sight (`charge: true`): held and thrown back | 14 | `!p4_loren_sent` |
 | `post_markus` | `forge_now` · 274 | 1 불씨 기사 | stands still in the deepest niche until Bran is 260 px away | 14 | `!p4_markus_sent` |
 | `fire_bones` | `forge_now` · 275.3 | 6 skeleton | burnt black, they stand in the last fire and strike out of it; the wall of shields takes them all | 12 | `can:playAs.bran & !p4_corridor_out` |
 | `captain` | `forge_now` · 278.5 | 1 가레스 | the boss (section 6) | 190 | — |
-| `door_dead` | `forge_past` · 288.8 | 6 plague dead + 1 grave armour | 3, 3, then a grave armour fills the one door, while Osvin frees the rope | 46 | — |
+| `door_dead` | `forge_past` · 288.8 | 6 plague dead + 1 grave armour | 3, 3, then a grave armour fills the one door, one of each three goes for Osvin (`goes`), while he frees the rope | 46 | — |
 | `road_dead` | `west_now` · 293.5 | 6 skeleton + 4 plague dead + 1 grave armour | 6 on the road; 4 through the fence; the armour last | 34 | `p4_bran_joined` |
 
 Aims over the chapter at 보통: beginner falls 3–8 times, usual 0–3, good 0–1. The aims of the groups with 26 s and more are holds or waves (`balance.hold`).
@@ -1031,24 +1031,24 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     {"area": "west_now", "id": "road_ghosts", "kinds": {"grave_ghost": 5}, "arrive": "from outside the light, one by one", "aim": 11},
     {"area": "west_now", "id": "ranch_chain", "kinds": {"chain_smith": 1}, "arrive": "whistle, red line, then he walks out of the smoke", "aim": 16},
     {"area": "west_past", "id": "cart_corpses", "kinds": {"plague_corpse": 10}, "arrive": "4 round the cart; 3 over the fence when two are left", "aim": 26, "yard": true},
-    {"area": "west_now", "id": "yard_smiths", "kinds": {"chain_smith": 2}, "arrive": "one before him, one from the wall 4 s later; never two hooks in the air", "aim": 26, "yard": true},
+    {"area": "west_now", "id": "yard_smiths", "kinds": {"chain_smith": 2}, "arrive": "one before him, one from the wall when the first has fallen; never two hooks in the air", "aim": 26, "yard": true},
     {"area": "forge_now", "id": "post_rolf", "kinds": {"ember_knight": 1}, "arrive": "turns his head from the wall; kneels at 0 and goes back to his post", "aim": 14, "stands": "!p4_seat_stone"},
-    {"area": "forge_now", "id": "gate_rush", "kinds": {"skeleton_soldier": 11, "skeleton_mage": 1, "bat": 4}, "arrive": "3; then 2 and 4 bats; then 2 and the mage; one of the first and one of the last wave go for Bran (`goes`)", "aim": 45, "yard": true},
-    {"area": "forge_past", "id": "side_dead", "kinds": {"skeleton_soldier": 4, "bat": 3}, "arrive": "3 bones over the half-built wall, the bats out of the gate shaft", "aim": 14},
+    {"area": "forge_now", "id": "gate_rush", "kinds": {"skeleton_soldier": 11, "skeleton_mage": 1, "bat": 4}, "arrive": "4; then 4; then the 4 bats; then 3 and the mage; one of the first and one of the last wave go for Bran (`goes`)", "aim": 45, "yard": true},
+    {"area": "forge_past", "id": "side_dead", "kinds": {"skeleton_soldier": 4, "bat": 3}, "arrive": "3 bones over the half-built wall; then the fourth and the bats out of the gate shaft", "aim": 14},
     {"area": "forge_past", "id": "stair_armor", "kinds": {"gravekeeper_armor": 1}, "arrive": "stands on the landing", "aim": 28, "yard": true},
-    {"area": "forge_past", "id": "forge_dead", "kinds": {"plague_corpse": 2, "skeleton_mage": 1}, "arrive": "2 after the first blow, the mage behind the fire after the second; the fire waits while he fights", "aim": 16},
+    {"area": "forge_past", "id": "forge_dead", "kinds": {"plague_corpse": 2, "skeleton_mage": 1}, "arrive": "2 after the first blow, one from each door, the mage behind the fire after the second; the fire waits while he fights", "aim": 16},
     {"area": "forge_now", "id": "coal_bones", "kinds": {"skeleton_soldier": 4}, "arrive": "out of the coal passage, close together: he lands and all four fall", "aim": 8},
     {"area": "forge_now", "id": "rolf_again", "kinds": {"ember_knight": 1}, "arrive": "at his post, awake at once", "aim": 9, "stands": "p4_seat_stone & !p4_rolf_sent"},
     {"area": "forge_now", "id": "post_twins", "kinds": {"ember_knight": 2}, "arrive": "back to back; one strikes, the other covers", "aim": 28, "yard": true, "stands": "each by his own: !p4_ian_sent, !p4_dit_sent"},
     {"area": "forge_now", "id": "post_bern", "kinds": {"ember_knight": 1, "chain_smith": 1}, "arrive": "he throws coals from the rail; the smith comes when he is hit first", "aim": 26, "yard": true, "stands": "!p4_bern_sent"},
     {"area": "forge_past", "id": "chain_waves", "kinds": {"plague_corpse": 10, "chain_smith": 2}, "arrive": "4 corpses; 2 and a smith; the second smith; each wave ends with a stroke", "aim": 55, "yard": true, "stands": "!p4_chain_cut"},
-    {"area": "forge_now", "id": "gap_bats", "kinds": {"bat": 7}, "arrive": "out of the hole under the hanging chain", "aim": 8},
+    {"area": "forge_now", "id": "gap_bats", "kinds": {"bat": 7}, "arrive": "4, then 3 out of the hole under the hanging chain", "aim": 8},
     {"area": "forge_now", "id": "corridor_bones", "kinds": {"skeleton_soldier": 5}, "arrive": "in a row before the shield: they ride it to the wall", "aim": 10},
     {"area": "forge_now", "id": "post_loren", "kinds": {"ember_knight": 1}, "arrive": "charges at first sight (`charge: true`): held and thrown back", "aim": 14, "stands": "!p4_loren_sent"},
     {"area": "forge_now", "id": "post_markus", "kinds": {"ember_knight": 1}, "arrive": "stands still in the deepest niche until Bran is 260 px away", "aim": 14, "stands": "!p4_markus_sent"},
     {"area": "forge_now", "id": "fire_bones", "kinds": {"skeleton_soldier": 6}, "arrive": "burnt black, they stand in the last fire and strike out of it; the wall of shields takes them all", "aim": 12, "stands": "can:playAs.bran & !p4_corridor_out"},
     {"area": "forge_now", "id": "captain", "kinds": {"gareth": 1}, "arrive": "the boss (section 6)", "aim": 190},
-    {"area": "forge_past", "id": "door_dead", "kinds": {"plague_corpse": 6, "gravekeeper_armor": 1}, "arrive": "3, 3, then a grave armour fills the one door, while Osvin frees the rope", "aim": 46, "yard": true},
+    {"area": "forge_past", "id": "door_dead", "kinds": {"plague_corpse": 6, "gravekeeper_armor": 1}, "arrive": "3, 3, then a grave armour fills the one door, one of each three goes for Osvin (`goes`), while he frees the rope", "aim": 46, "yard": true},
     {"area": "west_now", "id": "road_dead", "kinds": {"skeleton_soldier": 6, "plague_corpse": 4, "gravekeeper_armor": 1}, "arrive": "6 on the road; 4 through the fence; the armour last", "aim": 34, "yard": true, "stands": "p4_bran_joined"}
   ],
   "kinds": {

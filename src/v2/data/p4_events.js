@@ -487,7 +487,7 @@ export const P4_EVENTS = [
   ] },
 
   // ═════════ 288–293 용광로의 닻 ═════════
-  /* 77 */ { id: 'ev6_anchor_dull', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:now', '!p4_gareth_sent'], once: false, steps: [
+  /* 77 */ { id: 'ev6_anchor_dull', minute: 'any', safety: true, on: 'interact', match: { event: 'anchor.forge' }, if: ['era:now', '!p4_gareth_sent'], once: false, steps: [   // a net: whoever stands in that hall tonight before the captain is sent has him awake, and no bell answers in a fight
     ['toast', O.anchor_mute, 'warn'],
   ] },
   /* 78 */ { id: 'ev6_anchor_wait', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:past', '!p4_osvin_rung', '!done:ev6_answer'], once: false, steps: [

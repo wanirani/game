@@ -14,3 +14,6 @@
 - 20:36 S3 asleep: both pictures looked at (Bran asleep on the bed's edge by the candle; the hunter large, face to the night, fire and table behind): good as they stand now, nothing changed.
 - 20:36 S5: from the second half, real pointer input, through shield_under and p4.handover_cut to ev6_gareth_kneel: the captain attacks again 0.4 s after the talk (charge, shoulder, cut, charge...), film distances: hunter 170, Bran 103 from him, 67 between the two; at the knee 101 / 74 / 175. Bran there all through.
 - 20:36 from the code readers: [S-a] ev6_road_clear keeps the goal of one who has the hammer home already; [S-b] ev6_waits asks for !p4_open again when it runs. Sheet rows 3 and 87 and the flag table written, tables generated anew, --check ok.
+- 20:38 S3 ev6_open: the landlady stands with her hands at rest through all six pages (w3 looked at). First picture of ev6_captain taken from the door side, past the end of the anvil (films4.js): his front, his axe, the fire. story_check --piece 4 OK.
+- 20:38 seen in w3: the hunter still held the fire-pot at p4.captain and p4.post: that is the fault MAIN mended at 20:29 (undo pair); the last whole run must show empty hands.
+- 20:40 from RULES: the words `arrive` of six enemy groups in the sheet (table and ids block); --check ok, sheet check OK.
