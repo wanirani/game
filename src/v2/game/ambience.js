@@ -257,6 +257,7 @@ export class Ambience {
     for (let i = 0; i < E.length; i++) {
       const e = E[i]; if (e.dead || e.state === 'dead' || e.active || this.told.has(e) || e.def.boss) continue; const dx = e.x - h.x, dz = e.z - h.z, q = dx * dx + dz * dz; if (q > 820 * 820 || q < 240 * 240 || Math.abs(e.y - h.y) > 220) continue;
       this.told.add(e); if (this.once.length >= MAX_ONCE || this.old.length) return; const m = e.def.material, k = e.kind; this.annT = 3 + R() * 2; const at = [e.x, e.y + 60, e.z], t = this.eng.ctx.currentTime;
+      if (e.empty === true) return; if (e.def.iron === true || k === 'chain_smith') { this._fire('plates_rattle', 'n', 0.24, 0, 1100, { pitch: k === 'chain_smith' ? [0.6, 0.7] : [0.78, 0.96] }, h, t, at); return; }   // PIECE 4: plates that shift, before one sees them
       if (m === 'bone') this._fire('bone_rattle', 'o', 0.26, 0, 1100, { pitch: [0.82, 1] }, h, t, at); else if (k === 'bat') this._fire('wing_flap', 'o', 0.3, 0, 1100, { pitch: [1.2, 1.5] }, h, t, at);
       else if (m === 'ghost') this._fire('sob', 'b', 0.22, 0, 1100, { pitch: [0.96, 1.06] }, h, t, at); else if (m === 'armor') this._fire('chain', 'b', 0.24, 0, 1100, { pitch: [0.6, 0.7] }, h, t, at);
       return;
@@ -269,6 +270,7 @@ export class Ambience {
       const e = E[i], g = e.gait; if (W[i] !== e) { W[i] = e; G[i] = g; continue; } const o = G[i]; if (g === o) continue; G[i] = g;
       if (!((o < 0.5 && g >= 0.5) || g < o - 0.3) || e.dead || e.def.fly || e.def.floats || !e.active) continue;
       const dx = e.x - h.x, dz = e.z - h.z, q = dx * dx + dz * dz; if (q > 640000) continue;
+      if (e.kind === 'gareth') { feel.play('gareth.step', e, q > 160000 ? 0.8 : 1); continue; } if (e.kind === 'chain_smith') { feel.play('step.iron', e, q > 160000 ? 0.7 : 1, 0.82); continue; }   // PIECE 4
       const m = e.def.material; feel.play(m === 'armor' ? 'step.iron' : m === 'bone' ? 'step.bones' : 'step.drag', e, q > 160000 ? 0.7 : 1);
     }
     const M = this.sc.host?.moves; if (M && M.length) for (let i = 0; i < M.length; i++) {

@@ -37,6 +37,7 @@ function strokes(r, name) {
   // the anvil's own D (1174.7 Hz) alone, brought down to 0 Hz and smoothed at 25 Hz: wind and wood do not reach in there
   let a1 = 0, b1 = 0, a2 = 0, b2 = 0; const q = 1 - Math.exp(-2 * Math.PI * 25 / R), w = 2 * Math.PI * 1174.66 / R; for (let i = 0; i < x.length; i++) { a1 += q * (x[i] * Math.cos(w * i) - a1); b1 += q * (x[i] * Math.sin(w * i) - b1); a2 += q * (a1 - a2); b2 += q * (b1 - b2); if (i % H === H - 1) lv.push(20 * Math.log10(Math.hypot(a2, b2) + 1e-6)); }
   const top = lv.slice().sort((a, b) => a - b)[Math.floor(lv.length * 0.995)], T = []; for (let i = 6; i < lv.length; i++) if (top > -90 && lv[i] > top - 12 && lv[i] - Math.min(lv[i - 6], lv[i - 5], lv[i - 4], lv[i - 3]) > 4 && (!T.length || i / 100 - T[T.length - 1] > 0.5)) T.push(i / 100);
+  while (T.length && T[0] < (r.marks[0] ?? 0) - 0.3) T.shift();   // (the ring of an older stroke when the recorder opens is no stroke)
   const G = [[]]; for (let i = 0; i < T.length; i++) { if (i && T[i] - T[i - 1] > 2) G.push([]); G[G.length - 1].push(T[i]); }
   return { T, top, rounds: G, sec: x.length / R };
 }
@@ -50,7 +51,7 @@ for (const id of opt('areas', 'west_now,forge_now').split(',')) {
   }
 }
 { // a relief in the middle of a round takes one stroke away in that very round
-  await ev(() => { const T = window.__an; T.flags(['rolf', 'ian'], false); }); const r = await ev(([s]) => window.__an.rec(s, 2.4, [['rolf', 'ian', 'dit'], false]), [14]), q = strokes(r, 'relief_in_round'); ok(q.rounds[0].length === 4, `a relief 2.4 s into a round of five: that round has ${q.rounds[0].length} strokes (want 4), the next ${q.rounds[1]?.length} | heard at ${q.T.join(' ')} | laid at ${r.marks.join(' ')}`);
+  await ev(() => { const T = window.__an; T.flags(['rolf', 'ian'], false); }); const r = await ev(([s]) => window.__an.rec(s, 2.4, [['rolf', 'ian', 'dit'], false]), [14]), q = strokes(r, 'relief_in_round'); ok(q.rounds[0].length === 4, `a relief 2.4 s into a round of five: that round has ${q.rounds[0].length} strokes (want 4), the next ${q.rounds[1]?.length} | heard at ${q.T.join(' ')} | laid at ${r.marks.map((v) => v.toFixed(2)).join(' ')}`);
   const t = await ev(async () => { const T = window.__an, A = T.sc.amb; T.flags(['rolf', 'ian', 'dit', 'bern', 'loren', 'markus'], false); await new Promise((r) => setTimeout(r, 1500)); T.flags(['rolf', 'ian', 'dit', 'bern', 'loren', 'markus'], true); await new Promise((r) => setTimeout(r, 700)); const a = A.anvil.info(), b = A.info().bed; await new Promise((r) => setTimeout(r, 2600)); return [a, b, A.anvil.info(), A.info().bed]; }); ok(t[0].n === 0 && t[0].still > 0 && t[2].still === 0, `the hammer is laid down: two seconds only the deep: ${JSON.stringify(t[1])}, then ${JSON.stringify(t[3])}`);
 }
 if (argv.includes('--rest')) {   // what stands beside the hammer: the silence of the clasp, the forge of 1697 after the chain is cut, the samples that wait before their first use, the events of the rules
