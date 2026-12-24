@@ -561,14 +561,14 @@ export class StageCam {
     const Y = this.sc.sim.enemies ?? []; for (let i = 0; i < Y.length; i++) { const q = Y[i]; if (q.dead || q.def?.boss || q === S.e || Math.abs(q.x - S.x) + Math.abs(q.z - S.z) > 600 || Math.abs(q.y - S.y) > 60) continue; o = Math.max(o, body(q.x, q.y + 60, q.z)); g += edge(q.x, q.y + 60, q.z) * 0.7; big = Math.max(big, front(q.x, q.y + 60, q.z)); }
     // (nobody stands under the upper edge without a head: knot, Agnes at the table under two bodies · and no third person stands where the one who is spoken to is looked for: church, 'you hold the rope' to the priest)
     const M = this.L, lat = (x, z) => ((x - T[0]) * T[5] - (z - T[2]) * T[3]) / fl, dep = (x, y, z) => (x - T[0]) * T[3] + (y - T[1]) * T[4] + (z - T[2]) * T[5], half = this.Vw / 2 / this.F, top = this.Vh * 0.43 / this.F, up = (x, y, z) => (y - T[1]) * fl - ((x - T[0]) * T[3] + (z - T[2]) * T[5]) * T[4] / fl;
-    const seenL = M === null || (() => { const w = dep(M.x, M.hy, M.z); return w > 60 && Math.abs(lat(M.x, M.z)) / w < half; })(), toL = M === null ? 0 : lat(M.x, M.z) - lat(S.x, S.z); let cutH = 0, wrong = 0;
+    const seenL = M === null || (() => { const w = dep(M.x, M.hy, M.z); return w > 60 && Math.abs(lat(M.x, M.z)) / w < half - 19 / w; })(), toL = M === null ? 0 : lat(M.x, M.z) - lat(S.x, S.z); let cutH = 0, wrong = 0;
     for (let i = -1; i < P.length; i++) {
       const q = i < 0 ? h : P[i]; if (i < 0 ? S.k === 'hero' || this.seat.on : !q.on || q === S.p) continue; if (over && M !== null && (i < 0 ? M.k === 'hero' : M.p === q)) continue; const y0 = q.y ?? S.y; if (Math.abs(q.x - S.x) + Math.abs(q.z - S.z) > 700 || Math.abs(y0 - S.y) > 110) continue;
       const w = dep(q.x, y0 + 84, q.z); if (w < 70 || w > 900) continue; const s = lat(q.x, q.z) / w; if (Math.abs(s) > half + 6 / w) continue;
       if (up(q.x, y0 + (q.pose === 'kneel' || q.pose === 'cower' ? 66 : 98), q.z) / w > top && up(q.x, y0 + 46, q.z) / w < top) cutH = Math.max(cutH, clamp(1.35 - w / 900, 0.3, 1));
       if (!seenL && !(i < 0 ? M.k === 'hero' : M.p === q) && w > wS * 0.55 && w < wS * 1.8 && Math.abs(toL) > 8 && (s - sS * Math.max(30, wS) / wS) * toL > 0) wrong = 1;
     }
-    p += cutH * 60 + wrong * 48;
+    p += cutH * 110 + wrong * 48;
     p += o * 190 + Math.min(1.5, g) * 26 + big * 240; let ax = S.a3?.dx ?? 0, az = S.a3?.dz ?? 0; if (this.L !== null && (S.k !== 'person' || S.p.turns)) { ax = this.L.x - S.x; az = this.L.z - S.z; } const al = Math.sqrt(ax * ax + az * az) || 1, t = -(ax * T[3] + az * T[5]) / al / fl; return p + Math.max(0, -0.12 - t) * 90;
   }
   /** what stands in the way of this place: 1e4 = it cannot be, else a small cost */
