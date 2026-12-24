@@ -42,7 +42,7 @@ export const SERA_MOVES = Object.freeze({
     box: { f0: -10, f1: 74, side: 42, y0: 0, y1: 122 }, step: [0.016, 0.133, 20], str: 'M', feel: 'L', mv: 0.85, stop: 0.045 }),
   c2: S({ id: 'c2', kind: 'combo', n: 1, clip: 'atk2', strike: [0.18, 0.37], dur: 0.359, hit: [0.086, 0.211], cancel: 0.219, free: 0.297, lead: 0.14, tail: 0.4,
     box: { f0: -10, f1: 78, side: 48, y0: 0, y1: 122 }, step: [0.016, 0.125, 22], str: 'M', mv: 0.935, stop: 0.05 }),
-  c3: S({ id: 'c3', kind: 'combo', n: 2, clip: 'atk2_fore', dur: 0.578, hit: [0.156, 0.297], cancel: 9, free: 0.453, lead: 0.26, tail: 0.4,
+  c3: S({ id: 'c3', kind: 'combo', n: 2, clip: 'atk2_fore', strike: [0.4, 0.57], dur: 0.578, hit: [0.156, 0.297], cancel: 9, free: 0.453, lead: 0.26, tail: 0.4,
     arc: { r: 120, deg: 150, y0: 0, y1: 130 }, step: [0.031, 0.188, 24], str: 'F', mv: 1.4025, kbv: 180, stop: 0.08, glow: 0.6 }),
   sweep: S({ id: 'sweep', kind: 'sweep', clip: 'atk2_fore', dur: 0.438, hit: [0.094, 0.211], cancel: 9, free: 0.328, lead: 0.2, tail: 0.4,
     arc: { r: 87, deg: 180, y0: 0, y1: 140 }, step: [0.0, 0.109, 36], str: 'H', mv: 1.1475, kbv: 150, stop: 0.07 }),

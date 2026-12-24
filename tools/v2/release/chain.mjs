@@ -54,6 +54,7 @@ if (PIECE > 3) {
   add('sheet4', 'node', 1, 120, ['node', T + 'piece2_sheet_check.mjs', '--piece', '4']);
   add('tables4', 'node', 1, 120, ['node', T + 'piece2_tables.mjs', '--piece', '4', '--sheet', 'docs/v2/PIECE4.md', '--check']);
   add('fights4', 'node', 1, 900, ['node', T + 'balance3d.mjs', '--piece', '4', '--mode', 'fights'], real5);
+  add('blow_check', 'node', 1, 120, ['node', T + 'blow_check.mjs']);   // CONTACT: every foe's weapon is at him on the tick on which the blow counts
   add('bran_rules', 'node', 1, 300, ['node', T + 'bran_rules_test.mjs']);
   add('call_rules', 'node', 1, 300, ['node', T + 'call_rules_test.mjs']);
   add('holds', 'node', 1, 300, ['node', T + 'oath_check.mjs']);
