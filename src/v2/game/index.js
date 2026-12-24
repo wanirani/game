@@ -941,11 +941,12 @@ export default class V2Game extends Scene {
       lr += p.c[0] * k; lg += p.c[1] * k; lb += p.c[2] * k; dx0 += dx * w; dy0 += dy * w * 0.6; dz0 += dz * w; sum += w * d;
     }
     if (L.calm > 0) {   // PIECE 4: `calm` of the stage's light: in a room of red fire a body keeps a part of its own colours (black iron stood there in red lacquer, a pale man was one salmon-pink shape). The walls stay red
-      const m = lr > lg ? (lr > lb ? lr : lb) : lg > lb ? lg : lb, lo = m * L.calm, lb0 = lo * 0.88, up = (lg < lo ? lo - lg : 0) + (lb < lb0 ? lb0 - lb : 0);
+      const m = lr > lg ? (lr > lb ? lr : lb) : lg > lb ? lg : lb, lo = m * L.calm, lb0 = lo * 0.8, up = (lg < lo ? lo - lg : 0) + (lb < lb0 ? lb0 - lb : 0);
       if (up > 0) { if (lr === m) lr -= up * 0.42; if (lg < lo) lg = lo; if (lb < lb0) lb = lb0; }
     }
     const len = Math.sqrt(dx0 * dx0 + dy0 * dy0 + dz0 * dz0), dir = sum > 1e-5 ? Math.min(1, len / sum) : 0, away = 0.72 * dir, bk = len > 1e-6 && dz0 > 0 ? dz0 / len : 0, f = 0.7 * (1 - away * (1 - 0.85 * bk)) + 0.16 * bk * dir, g = 2.2 * 0.7 * away, r = 0.55;   // bk: a fire BEHIND him (deeper in the picture) must not leave the side we see in the dark: there he keeps the light from all around
     out[0] = clamp(0.5 + 0.7 * (L.ambient[0] + L.moon[0] * r) + f * lr, 0, 1.6); out[1] = clamp(0.5 + 0.7 * (L.ambient[1] + L.moon[1] * r) + f * lg, 0, 1.6); out[2] = clamp(0.5 + 0.7 * (L.ambient[2] + L.moon[2] * r) + f * lb, 0, 1.6);
+    if (L.calm > 0) { const m = out[0] > out[1] ? (out[0] > out[2] ? out[0] : out[2]) : out[1] > out[2] ? out[1] : out[2]; if (m > 1) { const q = (1 + (m - 1) * 0.4) / m; out[0] *= q; out[1] *= q; out[2] *= q; } }   // (between six fires a dark red breastplate became a strawberry: over 1 only two fifths of it count)
     if (len > 1e-6) { lp[0] = dx0 / len; lp[1] = dy0 / len; lp[2] = dz0 / len; } lp[4] = Math.min(1.5, g * lr); lp[5] = Math.min(1.5, g * lg); lp[6] = Math.min(1.5, g * lb);
   }
   // ───────────────────────── rule hooks -> feel + effects ─────────────────────────

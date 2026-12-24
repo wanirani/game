@@ -2,6 +2,7 @@
 // The heights of the forge: the hall of the anvil 0, the rail 450. Everything looks north. Nothing the story needs may live in here: a film whose people are missing falls back to its places and never throws.
 import { ThreeLine, MOUTH, emptyHand } from './threeline.js';
 import { helmOf, turned, lay } from './helm4.js';
+import { relief, shieldRight } from './films4.js';
 import { E } from '../fx/engine.js';
 import { groundAt } from '../b/world.js';
 import { SPR } from '../fx/sprites.js';
@@ -168,7 +169,7 @@ const turns = (key, o = {}) => (d) => {
   o.on?.(d);
   for (let i = 0; i < p.length; i++) {
     const who = p[i][0], dist = Array.isArray(o.dist) ? o.dist[i] : o.dist; if (i > 0 && p[i - 1][0] === who && !Array.isArray(o.dist)) { G.push('keep'); continue; }
-    G.push(() => { const S = at(d, who) ?? at(d, LEAD(d)); if (!S) return undefined; const to = TO4B[key]?.[i]; let L = to !== undefined ? at(d, to) : null, m = L ? -1 : 1e9; for (const q of [...p.map((r) => r[0]), LEAD(d)]) { if (q === who) continue; const b = at(d, q); if (!b || (b.x === S.x && b.z === S.z)) continue; const l = Math.hypot(b.x - S.x, b.z - S.z); if (l < m) { m = l; L = b; } } const P = close(d, S, L, { dist }); if (P && o.pic) P.push(o.pic(d, who, i)); return P; });
+    G.push(() => { const S = at(d, who) ?? (/voice|_young/.test(who) ? at(d, 'bran') : null) ?? at(d, LEAD(d)); if (!S) return undefined; const to = TO4B[key]?.[i]; let L = to !== undefined ? at(d, to) : null, m = L ? -1 : 1e9; for (const q of [...p.map((r) => r[0]), LEAD(d)]) { if (q === who) continue; const b = at(d, q); if (!b || (b.x === S.x && b.z === S.z)) continue; const l = Math.hypot(b.x - S.x, b.z - S.z); if (l < m) { m = l; L = b; } } const P = close(d, S, L, { dist }); if (P && o.pic) P.push(o.pic(d, who, i)); return P; });
   }
   return G;
 };
@@ -195,7 +196,12 @@ const atSmith = (key, dist) => {   // the hunter's pages have a place of their o
     for (let i = 0; i < G.length; i++) if (p[i]?.[0] === 'kael') G[i] = [[2790, h.y + 106, 142], [2784, h.y + 104, 148], [2694, h.y + 86, 224], [2694, h.y + 87, 224], { act: { bran: 'idle', hadwin: 'idle' }, on: () => street(d) }]; return G; };
 };
 PAGES4B['p4.hammer.1'] = atSmith('p4.hammer.1'); PAGES4B['p4.hammer.2'] = atSmith('p4.hammer.2', 146);
-for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'relief_markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
+for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
+PAGES4B['p4.relief_markus'] = relief('markus');
+/** the supper of five: he who does not sit is seen from where he looks (from the south he was a back plate); then the two of them, side by side before the fire, and each his own words */
+TO4B['p4.inn_night.1'] = { 1: 'sera', 3: 'sera', 5: 'sera', 7: 'sera' };
+PAGES4B['p4.inn_night.1'] = (d) => turns('p4.inn_night.1', { dist: 160 })(d).map((g, i) => (i % 2 === 1 ? g : undefined));
+PAGES4B['p4.inn_night.2'] = (d, h) => { const A = shieldRight(d, 206, 326, 62, h.y), T = turns('p4.inn_night.2', { dist: [160, 158, 146, 140] })(d); return [A[0], T[1], T[2], T[3]]; };
 /** on the road in the mist: Bran a step beside the hunter and turned to Sera, all of it near, or a bank of mist drifts before a face */
 const road = (d) => {
   const h = d.sc.sim.hero, s = at(d, 'sera'), p = d.sc.people.byId('bran'); if (!s || !p || d.sc.heroId === 'bran') return; const l = Math.hypot(s.x - h.x, s.z - h.z) || 1, ux = (s.x - h.x) / l, uz = (s.z - h.z) / l;

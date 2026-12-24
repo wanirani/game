@@ -79,7 +79,7 @@ export const both = (d, a, b, o = {}) => {
 /** all pages of a talk between these two, one quiet picture; found when its first page comes */
 const hold = (n, find) => Array.from({ length: n }, (_, i) => (i === 0 ? find : 'keep'));
 /** Bran lays his fist on the breast of a brother: both from the side, the kneeling man never behind the hunter (the hunter steps back beside Bran when he stands between) */
-const relief = (id) => (d, h) => {
+export const relief = (id) => (d, h) => {
   const k = brother(d, id), b = body(d, 'bran'); if (k === null || b === null) return [];
   let up = false; const find = () => { if (up) return 'keep'; const w = d.sc.people.byId('bran'), q = body(d, 'bran') ?? b, l = Math.hypot(q.x - k.x, q.z - k.z) || 1, fx = (k.x - q.x) / l, fz = (k.z - q.z) / l; if (w && w.on && l > 54) { d.host._place(w, k.x - fx * 52, k.z - fz * 52); w.put = true; }
     const P = both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26, not: [-fz, fx] }); up = P !== null; if (w) { w.face = { x: k.x, z: k.z }; w.a3.dx = w.hx = fx; w.a3.dz = w.hz = fz; } if (P) P[4] = { see: [k.x, k.z], act: { bran: 'give_rest' } }; return P; };
@@ -98,7 +98,7 @@ const LEAD = (d) => (d.sc.heroId ?? 'kael');
 const alone = (d, id) => { const b = body(d, id); return both(d, b, b, { dist: 250, up: 6 }); };
 
 /** four pages of the two: Bran at the left of the picture looking right (his shield is on the far arm then: at the right it hid him whole), the hunter before him, the eye south of them (STAGE) */
-const shieldRight = (d, x0, x1, z, y, back = 222) => {
+export const shieldRight = (d, x0, x1, z, y, back = 222) => {
   const place = () => { const lead = d.sc.heroId === 'bran', q = body(d, lead ? 'kael' : 'bran'); if (!q?.p || !d.sc.people.standAt) return false; d.mark(lead ? x0 : x1, z, lead ? x1 : x0, z); d.sc.people.standAt(q.p, lead ? x1 : x0, y, z, lead ? -1 : 1, 0); return true; }, m = (x0 + x1) / 2;
   return [() => (place() ? [[m - 14, y + 108, z - back], [m - 8, y + 107, z - back + 6], [m, y + 82, z], [m, y + 83, z]] : undefined), 'keep', 'keep', 'keep'];
 };

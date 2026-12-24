@@ -699,7 +699,7 @@ export class StageCam {
    *  to the side the camera sees, never less than a soft key; his shadow side is lifted a little; a face is never burnt out. The scene's own values are the base. */
   light(b, o) {
     const k = this.k; if (k <= 0 || !o) return; const t = o.tint, lp = o.lamp, c = this.sc.cam, l = t[0] * 0.3 + t[1] * 0.59 + t[2] * 0.11;
-    const f = 1 + ((l < 0.78 ? Math.min(1.45, 0.78 / Math.max(0.2, l)) : l > 1.12 ? 1.12 / l : 1) - 1) * k; t[0] *= f; t[1] *= f; t[2] *= f;
+    const f = 1 + ((l < 0.78 ? Math.min(1.45, 0.78 / Math.max(0.2, l)) : l > 1 ? 1 / l : 1) - 1) * k; t[0] *= f; t[1] *= f; t[2] *= f;
     const ll = lp[4] * 0.3 + lp[5] * 0.59 + lp[6] * 0.11, night = this.sc.area?.era === 'now', want = 0.42, add = Math.max(0, want - ll) * k;
     const w = ll / (ll + 0.35), sx = c.fz, sz = -c.fx, sg = lp[0] * sx + lp[2] * sz >= 0 ? 1 : -1;   // the camera's right hand; the key stays on the side the lamp is on
     let kx = -c.fx * 0.62 + sx * sg * 0.7, ky = 0.5, kz = -c.fz * 0.62 + sz * sg * 0.7;
@@ -707,7 +707,7 @@ export class StageCam {
     kx = kx * (1 - q) + lp[0] * q; ky = ky * (1 - q) + lp[1] * q; kz = kz * (1 - q) + lp[2] * q; const n = Math.sqrt(kx * kx + ky * ky + kz * kz) || 1;
     lp[0] += (kx / n - lp[0]) * m; lp[1] += (ky / n - lp[1]) * m; lp[2] += (kz / n - lp[2]) * m;
     if (ll > 0.06) { const r = add / ll; lp[4] += lp[4] * r; lp[5] += lp[5] * r; lp[6] += lp[6] * r; } else { lp[4] += add * (night ? 1.02 : 1.1); lp[5] += add * (night ? 0.98 : 0.98); lp[6] += add * (night ? 1.02 : 0.8); }
-    const l2 = lp[4] * 0.3 + lp[5] * 0.59 + lp[6] * 0.11; if (l2 > 0.8) { const r = 1 + (0.8 / l2 - 1) * k; lp[4] *= r; lp[5] *= r; lp[6] *= r; }
+    const l2 = lp[4] * 0.3 + lp[5] * 0.59 + lp[6] * 0.11; if (l2 > 0.6) { const r = 1 + (0.6 / l2 - 1) * k; lp[4] *= r; lp[5] *= r; lp[6] *= r; }
   }
   /** the HUD of this frame (index.js render): bars above and below, the HUD's own pieces step back, the dialogue box, the cards and the banners stay. own = the HUD has a canvas of its own over the picture */
   hud(c, s, own) {

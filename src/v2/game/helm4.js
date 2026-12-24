@@ -35,7 +35,7 @@ export function helmOf(sc, e) {
 const Q0 = [0, 0, 0, 1], Q1 = [0, 0, 0, 1], lift = (P, b, deg) => { const q = P.q(b), h = deg * 0.00873; Q0[0] = q[0]; Q0[1] = q[1]; Q0[2] = q[2]; Q0[3] = q[3]; Q1[0] = Math.sin(h); Q1[3] = Math.cos(h); qmul(Q0, Q1, q); };
 export function turned(a3, clip, at, up = null) {
   if (!a3) return; const C0 = a3.asset.clips; if (clip === null) { a3.anim.clips = C0; return; } const q = C0[clip]; if (!q || !C0.relieved) return;
-  const c = { name: 'relieved', duration: 4, loop: true, tracks: [], events: [], own: true, sit: true, hands: q.hands, fn: (t, P) => { sampleClip(q, at(t), P); const k = up === null ? 0 : up(); if (k > 0) { lift(P, 'spine1', -9 * k); lift(P, 'spine2', -9 * k); lift(P, 'neck', -17 * k); lift(P, 'head', -17 * k); } } }; a3.anim.clips = { ...C0, relieved: c, relieve: c }; a3.anim.play('relieved', { fade: 0, restart: true });
+  const c = { name: 'relieved', duration: 4, loop: true, tracks: [], events: [], own: true, sit: true, hands: q.hands, fn: (t, P) => { sampleClip(q, at(t), P); const k = up === null ? 0 : up() * (a3._pm?.bow ?? 0); if (k > 0) { lift(P, 'spine1', -9 * k); lift(P, 'spine2', -9 * k); lift(P, 'neck', -17 * k); lift(P, 'head', -17 * k); } } }; a3.anim.clips = { ...C0, relieved: c, relieve: c }; a3.anim.play('relieved', { fade: 0, restart: true });
 }
 
 /** things that lie or stand there as long as this body is drawn (the hammer and the open pot on the anvil): lay(a3, gpu, x, y, z, { s: px per unit, turn: about the upright axis, roll: 90 = it lies on its side }) · lay(a3, null) = all of them away */

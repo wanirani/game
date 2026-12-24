@@ -16,3 +16,9 @@
 - Fog road 12 (12) · ghosts 9 (11) · ranch 13 (16) · cart of 1697 19 (26) · yard 14 (26) · Rolf 8 (14), again 11 (9) · gate 26 (45, was 19) · the dead at the side 8 (14) · grave armour 21 (28) · dead at the anvil 7 (16) · he falls among them 7 (8) · twins 21 (28) · Bern 16 (26) · chain of 1697 37 (55, was 30) · bats of the gap 4 (8) · Bran: 5 in a row 13 (10), Loren 10 (14), Markus 11 (14), last fire 14 (12) · doors of 1697 36 (46) · road with the armour 38 (34, won 95 %).
 - UNDER THE LIMIT: the captain, cut version: 152 s (170-210), won 80 % (limit 95), takes 131 % of his health. His numbers are gareth.js / difficulty.js, not the world's.
 - Still short by a third or more: yard, gate, dead at the side, dead at the anvil, Rolf, Bern, bats. The measure walks nowhere and knows no story. No number was changed.
+## 18:12 UTC, HOLD (round 3): `balance3d.mjs --piece 4 --mode fights --fights captain --hp 200` (200 = what he really has at that door; the tool's own 167 is chapter 4's)
+- TURNED (asked by MAIN): cut 16 -> 14, shoulder 12 -> 10, charge 23 -> 20 (gareth.js). Wind-ups, health and order untouched. V7 is in as well (Bran's landing reaches the two nearest).
+- 보통, 40 seeds: usual 95 % won, 157 s, loses 103 % · good 93 %, 164 s · beginner 20 % a try, 1.25 falls until he wins (`--revive`, 20 seeds). 이야기: beginner 88 %, usual 100 %. 붉은 달: usual 73 %, good 93 %.
+- By touch in the running page (captainBot on the pad): 185 s, no fall, 12 calls, three charges met.
+- Still 10 to 15 s short in Node. Tried and taken back: 0.2 s longer rests between his blows, and a breath of 2 s when the iron closes: both change nothing but the noise. Most of his health goes by the great blow (about 9 a fight): if he shall stand longer, that is the place.
+- NOT turned: the first wave of road_dead stands behind the fog, wave 2 rises on this side of it (z 540): he has to pass the bank twice. By touch 49 s of the machine's time, no fall.

@@ -140,9 +140,9 @@ define({
   /** A HEAP OF THE FALLEN FORT: squared stones, two charred beams, a dented half-sun shield, a helmet in it. { h 84 (219 wide, 126 deep), flip, a, ember: true } x, z = its middle; solid about w * 0.8 x d * 0.6 [2,000 triangles] */
   fortrubble(G, x, y, z, o = {}) {
     const old = night(o), h = o.h ?? 84, s = h / 84; if (!has('f_rubble', o)) return PROPS.blockstack(G, x, y, z, o);
-    bakedProp(G, 'f_rubble', x, y, z, { h, flip: o.flip, rot: o.a ?? 0, sink: 3 * s, tint: o.tint ?? (old ? [0.6, 0.55, 0.55] : [1, 0.97, 0.92]), shadow: false });
+    bakedProp(G, 'f_rubble', x, y, z, { h, flip: o.flip, rot: o.a ?? 0, sink: 15 * s, tint: o.tint ?? (old ? [0.6, 0.55, 0.55] : [1, 0.97, 0.92]), shadow: false });
     if (old && o.ember !== false) { const f = o.flip ? -1 : 1; glow(G, x - 72 * s * f, y + 70 * s, z - 22 * s, 13 * s, [0.6, 0.1, 0.04], EMBER); glow(G, x + 66 * s * f, y + 26 * s, z - 48 * s, 12 * s, [0.5, 0.08, 0.03], EMBER); }
-    shadow(G, x, y, z - 4 * s, 116 * s, 70 * s, 0.55);
+    shadow(G, x, y, z + 4 * s, 104 * s, 46 * s, 0.5);
   },
   /** THE SMITH'S BENCH: oak, a leg vise, a wall of tongs, files and hammers behind it, a helmet half done, a box of scrap under it, his apron at its side. { h 132 (205 wide, 130 deep), flip, a } x, z = its middle; solid 190 x 96 [2,800 triangles] */
   smithbench(G, x, y, z, o = {}) {
