@@ -14,7 +14,7 @@ export function eshville(era, flags = {}) {
   const now = era === 'now', past = !now, out = now && !!flags.bells_answered, gateOpen = !!(now ? flags.gate_open : flags.past_gate_open), P = [], anchors = [], enemies = [], actors = [], interact = [], triggers = [];
   const add = (chunk, ...parts) => P.push(...inChunk(chunk, parts.flat()));
   // the generated lantern post has its origin under the post and its arm toward +x; x - 20 keeps the post where the first pack (origin under the middle of the model) showed it
-  const LAMP = (x, z, o = {}) => (now ? { t: 'prop', mesh: 'lamp', h: 196, solid: 9, solidZ: 9, light: { r: 330, i: 1.6, y: 170 }, x, z, ...o } : { t: 'prop', mesh: 'lanternpost', h: 190, solid: 9, solidZ: 9, light: { r: 300, i: 1.5, y: 130, c: [1, 0.7, 0.36] }, flicker: true, code: !(z >= 264 && z <= 280), x: z >= 264 && z <= 280 ? x - 20 : x, z, ...o });   // generated lantern post against the house fronts; the thin code-built one where the hero can walk behind it (the thick post hid him: world_verify_node)
+  const LAMP = (x, z, o = {}) => (now ? { t: 'prop', mesh: 'lamp', h: 196, solid: 9, solidZ: 9, light: { r: 330, i: 1.6, y: 170 }, x, z, ...o } : { t: 'prop', mesh: 'lanternpost', h: 190, solid: 9, solidZ: 9, light: { r: 300, i: 1.5, y: 130, c: [1, 0.7, 0.36] }, flicker: true, code: !(z >= 264 && z <= 280), x: z >= 264 && z <= 280 ? x - 20 : x, z, ...(z >= 264 && z <= 280 ? { sink: 9 } : {}), ...o });   // generated lantern post against the house fronts; the thin code-built one where the hero can walk behind it (the thick post hid him: world_verify_node)
   const fire = (chunk, id, x, y, z, w, h, lr = 420) => { if (out) { if (w > 100) anchors.push({ id: id + '_smoke', kind: 'smoke', x, y, z, size: 1 }); return; } add(chunk, { t: 'deco', mesh: 'fire', x, y, z, w, h, n: Math.max(4, Math.round(w / 18)), light: FIRE(lr, 1.9) }); anchors.push({ id, kind: 'fire', x, y, z, size: +(h / 70).toFixed(2), light: true }); };
 
   // ───────────── ground ─────────────
@@ -93,7 +93,8 @@ export function eshville(era, flags = {}) {
     { t: 'roof', x: 3760, z: 1622, w: 280, d: 148, y: 784, h: 170, kit: { gable: 'ashlar' } });
 
   // ───────────── props that stand in both eras (same spots) ─────────────
-  add('street', LAMP(1760, 266, now ? {} : { code: true, flip: true, x: 1744 }), LAMP(2500, 266), LAMP(3130, 266), LAMP(2300, 8, { solid: 0 }),
+  add('street', LAMP(1760, 266, now ? {} : { code: true, flip: true, x: 1744 }), LAMP(2500, 266), LAMP(3130, 266), LAMP(2300, 8, { solid: 0 }), ...(now ? [] : [2471, 3101].map((x) => ({ t: 'deco', mesh: 'postfoot', x, z: 266, bare: true }))),   // MEND3: the two heavy posts of that night stand in a stone foot, as in the graveyard (their iron shoe hung as a slanted spike over the paving)
+   
     { t: 'fence', kind: 'iron', x0: 1860, z0: 5, x1: 2180, z1: 5, h: 44 }, { t: 'fence', kind: 'iron', x0: 2700, z0: 5, x1: 3020, z1: 5, h: 44 },
     { t: 'prop', mesh: 'brazier', h: 112, solid: 42, solidZ: 24, solidH: 300, x: 2700, z: 262, light: { r: 380, i: 1.8, y: 90, c: [1, 0.55, 0.22] } });   // WORLD-LOOK: the collision is as wide as the bowl (88) and taller than a jump - the hero stood inside the bowl beside a 30-wide box, or on it   // (BREAK: the barrel that stood at 2420, 264 is a breakable now - see breakables below)
   add('out', LAMP(now ? 620 : 640, 262, now ? { mesh: 'lanternpost', lit: false, light: null, h: 190 } : {}), LAMP(1380, 8, { solid: 0 }),
