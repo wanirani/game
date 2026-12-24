@@ -108,7 +108,7 @@ export function forge(era = 'now', flags = {}) {
       add('corridor', n0 === n1 ? floor(2700, z0, 400, d, y0, 'ironfloor', { thick: 60 }) : stairs(2700, z0, 400, d, 'z-', y1, y0 - y1, n1 - n0));
       if (n0 === n1) { const a = i === 1 ? z0 : (DESCENT[i - 2][0] + z0) / 2, b = i === DESCENT.length - 1 ? z1 : (z1 + DESCENT[i + 1][0]) / 2; add('corridor', dark(wall(3100, a, 40, b - a, 'L', { y: y0 - 40, h: 300 }))); const a2 = Math.max(a, 900), b2 = Math.min(b, 2295); if (b2 > a2) add('corridor', dark(wall(2664, a2, 36, b2 - a2, 'R', { y: y0 - 40, h: 300 }))); }
     }
-    if (!flags.p4_chain_cut) add('corridor', solid(2700, 975, 400, 50, UP, 420));   // the first fire stands without a pause: whoever rolls into it is stopped in it and thrown back (nobody is in the corridor before the chain is cut)
+    if (!flags.p4_chain_cut) add('corridor', { ...solid(2700, 975, 400, 50, UP, 420), part: 'whole_fire' });   // the first fire stands without a pause: whoever rolls into it is stopped in it and thrown back (nobody is in the corridor before the chain is cut)
     add('corridor', low(2700, 664, 440, 36, UP), dark(wall(2700, 2400, 440, 40, 'F', { y: DN })), ...[1000, 1330, 1720, 2150].flatMap((z) => [deco('firevent', 2800, corridorY(z), z, { hot: ch }), deco('firevent', 3000, corridorY(z), z, { hot: ch })]), L(2900, DN + 200, 2360, 420, [0.6, 0.5, 0.5], 0.6));
   }
 
@@ -214,7 +214,7 @@ export function forge(era = 'now', flags = {}) {
       stillFires: now ? [{ id: 'r1', x: 826, z: 1080, w: 48, d: 150, y: 0, h: 150, flag: 'p4_hall_thaw', part: 'still_fire' }] : [],
       heats: now ? [] : [{ id: 'clasp', x: AX - 75, z: AZ - 45, w: 150, d: 90, y: DN, when: 'done:ev6_smith', flag: 'p4_clasp_set' }],   // the white heat on the great anvil (PLAY_API 21); y = the floor of the hall
     },
-    spawns: spawnAll, ways: now ? ['still_fire', 'scale_in', 'scale_door', 'cool_door'] : [],   // the parts that open in the course of the story: the validator's flood walks through them
+    spawns: spawnAll, ways: now ? ['still_fire', 'scale_in', 'scale_door', 'cool_door', 'whole_fire'] : [],   // the parts that open in the course of the story: the validator's flood walks through them
     exits: [{ id: 'to_yard', ...rect(380, 675, 160, 34), to: 'west_' + era, spawn: 'from_forge', label: '요새 마당', locked: null, ...(now ? {} : { shutIf: wait, says: 'bell_unfinished' }) }],
     actors: now ? [
       // he holds the gate on his back; once the stone lies under it he sits on its step (44 high) until he is free. From then on he is no person of the area: `waits` says where he stands by himself
