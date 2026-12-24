@@ -154,6 +154,9 @@ export const AREA_FOLDS = {
     },
     "sidegate": {
       "flag": "stone"
+    },
+    "deep": {
+      "flag": "stone"
     }
   },
   "lab2": {},
