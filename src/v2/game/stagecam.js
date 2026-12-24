@@ -94,7 +94,7 @@ export class StageCam {
     if (this.film !== null) this._filmTick(dt, talk);
     if (this.LN.on) this._leanTick(dt, talk); else if (this.mode === '' && !talk && !this.off && (this.lookT -= dt) <= 0) { this.lookT = 0.2; this._firstSight(); }
     if (sc.ch?.tear && this.tore !== sc.ch.tear.e) this._tear(sc.ch.tear); else if (this.tore && !sc.ch?.tear) this.tore = null;
-    this.N1.k += dt; this.cutT += dt; this.shotT += dt; this.lineT += dt;
+    this.N1.k += dt; this.cutT += dt; this.shotT += dt; this.lineT += dt; if (this.mode === 'talk' && this.N1.mid === true && this.N1.k < this.N1.len - 0.25) this.N1.k = this.N1.len - 0.25;   // (the name of a foe seen for the first time goes when somebody begins to speak: it hung in the talk's picture over nobody)
     if (this.next && talk && !this.off) { const d = this.next; this.next = null; try { this._line(d); } catch (e) { this._fail(e); } }
     else if (!talk) this.next = null;
     if (this.mode === 'talk') {

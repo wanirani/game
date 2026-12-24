@@ -16,3 +16,11 @@
 - valve's mouth and the corridor's lamps (iron.js valvewheel, forge_lower.js 39-40).
 - 「쇠는 달았을 때 치는 거요.」 (V13).
 - tools: chapter5_beats.mjs --page-ticks N (a page stands as long as a reader needs), --where 1, --probe file; what_is_there.mjs takes a camera of its own as sixth argument.
+
+## 18:45 to 19:00
+- ev6_fog: the hunter was burnt to flat yellow. Cause: the halo of the lantern stand (nightfx.js) lay over his head, he stood behind it. Now `ov`: a halo spares who stands close behind it. While somebody speaks the effects' lights fall weaker on bodies (index.js env.fxK, charr.js begin) and tint + lamp together are capped (stagecam.js light()).
+- The three lamps of the west road hung in the air without a post: `lanternstand` beside the road (west.js LAMPS, `at` in the stands list = where the post stands; the ring of the rule stays in the middle of the road).
+- The bank of fog wiped out the light of lamps that stand before it: drawn under the lamps' light now (index.js `bank`).
+- stagecam.js mark(): a stair up to 90 px over his old feet is found (Markus's relief: he stood inside the stair and fell).
+- sim.js: a short tap on the bell in a roll or a jump is kept and rings when he is on his feet (test added; seedrun 180 equal).
+- Looked at: captain page 3 good, west yard good (V10, V11), all rows ev6_answer to ev6_road_clear, ev6_loren to ev6_captain.
