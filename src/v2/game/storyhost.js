@@ -220,7 +220,7 @@ export class StoryHost {
       const ok = h.onGround && !h.dead, p = ok ? h : h.safe ?? h;
       if (Number.isFinite(p.x) && Number.isFinite(p.z)) o.pos = { x: Math.round(p.x), z: Math.round(p.z), y: Math.round(p.y ?? 0), face: [h.dirX ?? 1, h.dirZ ?? 0] };
       o.hp = h.dead || !(h.hp > 0) ? null : Math.round(h.hp); o.reso = (sc.heroId !== 'kael' ? sc.sim.duo.reso : h.reso) ?? 0;
-      const U = sc.sim.U; if (U && U.on && !U.slam && sc.heroId === 'kael') o.reso = Math.min(h.resoMax ?? 3, o.reso + U.paid);   // ULT: written in the middle of a great blow that has not fallen yet: the enemies of this save stand, so the moon is in it too
+      const U = sc.sim.U; if (U && U.on && (!U.slam || U.n === 0) && sc.heroId === 'kael') o.reso = Math.min(h.resoMax ?? 3, o.reso + U.paid);   // ULT: written in the middle of a great blow that has not fallen yet (the enemies of this save stand), or that fell on nobody (the moon comes back at its end): the moon is in it too
     }
     return o;
   }

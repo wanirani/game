@@ -41,6 +41,7 @@ class Body {   // one who takes part: the hero, a person, the queen
 export class StageCam {
   constructor(host) {
     this.host = host; this.sc = host.sc;
+    this.backs = [];           // every way back to the play camera so far: [place, what stood on it]
     this.mode = '';            // '' play camera · 'talk' a dialogue · 'film' a great moment · 'back' on the way back
     this.next = null; this.d = null;
     this.S = null; this.L = null; this.cast = [];
@@ -190,7 +191,15 @@ export class StageCam {
   _release(hard) {
     this._filmEnd(); const free = this.free; this._letGo();
     if (hard || !free || !this.N.on) { if (this.N.on) { this.N.on = false; this.sc.cam.snap = true; } this.mode = ''; return; }
+    const why = this._through(); if (this.backs.length < 400) this.backs.push([this.sc.area?.id ?? '', why]); if (why !== '') { this.N.on = false; this.sc.cam.snap = true; this.mode = ''; return; }
     this.mode = 'back'; this.backT = 0;
+  }
+  /** what stands on the straight way from the picture that is up to the play camera ('' = nothing): then it is a cut, not a flight (12-24: the forge's fire filled the picture on the way back) */
+  _through() {
+    const O = this.O, N = this.N, sc = this.sc, dx = N.px - O[0], dy = N.py - O[1], dz = N.pz - O[2], l2 = dx * dx + dy * dy + dz * dz || 1; if (this._ray(O[0], O[1], O[2], N.px, N.py, N.pz)) return 'wall';
+    const near = (x, y, z, r) => { const t = clamp(((x - O[0]) * dx + (y - O[1]) * dy + (z - O[2]) * dz) / l2, 0, 1), a = O[0] + dx * t - x, b = O[1] + dy * t - y, c = O[2] + dz * t - z; return a * a + b * b + c * c < r * r; };
+    for (const q of sc.area?.anchors ?? []) if (q.kind === 'fire' && near(q.x, (q.y ?? 0) + 46 * (q.size ?? 1), q.z, 40 + 52 * (q.size ?? 1))) return 'fire';
+    for (const p of sc.people.list) if (p.on && near(p.x, (p.y ?? 0) + 92, p.z, 34)) return 'person'; const h = sc.sim.hero; return near(h.x, h.y + 92, h.z, 34) ? 'hero' : '';
   }
   /** the halo of a lamp is drawn over what stands near it (index.js _glows): while a talk's picture is up the lamps around the speaker burn with a smaller one. k = 1: as they were */
   _halos(S, k) {
