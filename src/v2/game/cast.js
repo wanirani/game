@@ -17,6 +17,7 @@ import { Hold } from '../char3d/oath.js';
 import { HookHold, PoleHold, OneHold, StaffHold, PotHold } from '../char3d/holds.js';
 import { BROTHERS } from '../char3d/brothers.js';
 import { oathClips } from '../char3d/oathclips.js';
+import { MORE } from '../char3d/oathclips2.js';
 import { pieceOf } from './piece.js';
 
 export const CHAR_DIR = ASSET_ROOT + 'v2/char3d/';
@@ -132,14 +133,23 @@ export class Actor3D {
     if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
     if (CY?.heat !== undefined) { for (const p of [this.opt, this.wopt]) { p.heat = 0.5; p.heat = CY.heat; } this.opt.face = CY.face ?? null; }   // PIECE 4
     if (CY?.hold) { const H = this.rig.hold = holdOf(this.rig, CY.hold); if (H.kind !== 'shield') H.g = this._g; }
-    this.who = ''; this._holds = null; this.hook = true; this.slit = CY?.slit !== undefined;   // BODIES2
+    this.who = ''; this.palm = 0; this.lidG = null; this.lidM = null; this.potG = null; this.potL = null; this._pot = null; this._hold0 = null; this._off0 = null; this._holds = null; this.hook = true; this.slit = CY?.slit !== undefined;   // BODIES2
     this.anim.play(asset.clips.idle ? 'idle' : Object.keys(asset.clips)[0], { fade: 0 }); this.anim.update(0);
   }
   /** BODIES2: other things in his hands (props of Cast: { id, gpu, grip } or null): the hold goes by the thing. Not in a frame: it may make a layer (each kind once a body) */
   wield(right, left) {
-    const CY = CARRIES[this.asset.id], T = this._holds ?? (this._holds = new Map()), h = HOLDS[left?.id] ?? HOLDS[right?.id]; this.weapon = right?.gpu ?? null; this.off = left?.gpu ?? null; if (right) { this.grip = CY?.grip?.[right.id] ?? right.grip; trs(this.grip, this._g); }
+    const CY = CARRIES[this.asset.id], T = this._holds ?? (this._holds = new Map()), h = HOLDS[left?.id] ?? HOLDS[right?.id] ?? (right && CY?.hold !== undefined && CY.R === right.id ? CY.hold : undefined); this.weapon = right?.gpu ?? null; this.off = left?.gpu ?? null; if (right) { this.grip = CY?.grip?.[right.id] ?? right.grip; trs(this.grip, this._g); }
     let H = null; if (h !== undefined) { const k = left && HOLDS[left.id] ? left.id : right.id; H = T.get(k); if (!H) { H = holdOf(this.rig, h); T.set(k, H); } H.want = ''; if (H.kind !== 'shield') H.g = this._g; } this.rig.hold = H; return this;
   }
+  /**
+   * BODIES2: the fire-pot (Cast.pot() has loaded it). how = 'side' it hangs from the left fist by its grip, upright, with the swing of his step · 'breast' before the breast in both hands · 'stamp' the same with the right thumb on its front · '' it is put away (the hands are as before).
+   * lid (0 shut .. 1 open) is a number to be written every frame: actor.lid = 0.7. The world matrix of the pot after draw(): actor.offM (cm; +Y up, +Z its front, the coals about 13 cm under the origin)
+   */
+  pot(how) {
+    if (!this.potG) return this; const H = this._pot ?? (this._pot = holdOf(this.rig, { kind: 'pot' })); if (how === '') { if (this.rig.hold === H) { this.rig.hold = this._hold0; this.off = this._off0; this.lidG = null; this.palm = 0; } return this; }
+    if (this.rig.hold !== H) { this._hold0 = this.rig.hold; this._off0 = this.off; this.rig.hold = H; H.fresh = true; H.live = 0; if (this.lidM === null) this.lidM = new Float32Array(16); } this.off = this.potG; this.lidG = this.potL; H.want = how; return this;
+  }
+  get lid() { return this._pot ? this._pot.lid : 0; } set lid(v) { if (this._pot) this._pot.lid = v < 0 ? 0 : v > 1 ? 1 : v; }
   /** world matrix for the play world (x right, y up, z into the screen); the model's +Z looks along (dx,dz) */
   place(x, y, z, dx = this.dx, dz = this.dz, s = this.scale) {
     const M = this.M;
@@ -191,7 +201,7 @@ export class Actor3D {
     }
     if (hat) { for (let i = 0; i < 12; i++) J[a + i] = this._hj[i]; cr.draw(this.head, null, this._worn(M, this._jh), this.opt); }
     if (this.claspG !== null && this._jn >= 0) { const a = this.opt, b = this.copt, h = this.clasp > 1 ? 1 : this.clasp, q = h * h; b.tint[0] = a.tint[0] * (1 - q) + 1.25 * q; b.tint[1] = a.tint[1] * (1 - q) + 0.86 * q; b.tint[2] = a.tint[2] * (1 - q) + 0.46 * q; b.solid = q * 0.74; b.rim = a.rim; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.claspG, null, this._worn(M, this._jn, h), b); }
-    if (this.off && this.hook) { const W = this.offMatrix(M); if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.off, null, W, b); } }
+    if (this.off && this.hook) { const W = this.offMatrix(M); if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.off, null, W, b); if (this.lidG !== null) cr.draw(this.lidG, null, mul4(M, this._pot.Y, this.lidM), b); } }
     if (this.slit) this.opt.heat = was;
     if (this.glow && lit > 0.02 && this.opt.dis === 0) { const g = this.gopt, k = lit * this.opt.alpha, C = this.slit ? SLIT_TINT : FACE_TINT; g.tint[0] = C[0]; g.tint[1] = C[1]; g.tint[2] = C[2]; g.alpha = k > 1 ? 1 : k; cr.draw(this.glow, this.rig.jm, M, g); }
   }
@@ -203,11 +213,11 @@ export class Cast {
   /** PIECE 2: what the bodies of CARRIES hold and their lit faces belong to the bodies, not to the area's list of weapons: they come with a body and go when the scene has dropped it (looked after at every load) */
   _sweep() {
     for (const [id, g] of [...this.glows]) if (!this.assets.has(id)) { this.cr.remove(g); this.glows.delete(id); }
-    for (const [w, p] of [...this.props]) { let used = p.wait > 0; for (const id of this.assets.keys()) if (CARRIES[id]?.R === w || CARRIES[id]?.L === w || CARRIES[id]?.lamp === w || CARRIES[id]?.head === w || CARRIES[id]?.clasp === w || p.body === id) used = true; if (!used) { if (p.gpu) this.cr.remove(p.gpu); this.props.delete(w); } }
+    for (const [w, p] of [...this.props]) { let used = p.wait > 0; for (const id of this.assets.keys()) if (CARRIES[id]?.R === w || CARRIES[id]?.L === w || CARRIES[id]?.lamp === w || CARRIES[id]?.head === w || CARRIES[id]?.clasp === w || p.body.has(id)) used = true; if (!used) { if (p.gpu) this.cr.remove(p.gpu); this.props.delete(w); } }
   }
   async _prop(w, texCap, body = null) {
-    let p = this.props.get(w); if (!p) { this.props.set(w, p = { id: w, body: null, gpu: null, grip: GRIPS[w] ?? GRIPS.blade, wait: 0, job: null }); p.job = loadGLB(CHAR_DIR + w + '.glb').then((m) => { this.urls.push(CHAR_DIR + w + '.glb'); p.gpu = this.cr.add(m, { maxTex: Math.min(512, texCap) }); }, (e) => console.warn('[v2g] a thing in the hand failed to load:', w, String(e?.message ?? e))); }
-    if (body !== null) p.body = body; p.wait++; await p.job; p.wait--;
+    let p = this.props.get(w); if (!p) { this.props.set(w, p = { id: w, body: new Set(), gpu: null, grip: GRIPS[w] ?? GRIPS.blade, wait: 0, job: null }); p.job = loadGLB(CHAR_DIR + w + '.glb').then((m) => { this.urls.push(CHAR_DIR + w + '.glb'); p.gpu = this.cr.add(m, { maxTex: Math.min(512, texCap) }); }, (e) => console.warn('[v2g] a thing in the hand failed to load:', w, String(e?.message ?? e))); }
+    if (body !== null) p.body.add(body); p.wait++; await p.job; p.wait--;
   }
   /**
    * models: [{ model, hero?, tex? }] (tex = this body's own cap on its picture: a crowded area takes its old enemies at 512), weapons: [id] ('blade' = built-in box sword). opts: { texCap, libWins(hero) }
@@ -226,7 +236,7 @@ export class Cast {
       if (m.hero) { for (const k of Object.keys(hand)) clips['hand_' + k] = hand[k]; if (opts.libWins) Object.assign(clips, hand, lib?.clips); else Object.assign(clips, lib?.clips, hand); }
       else if (lib) Object.assign(clips, lib.clips); else Object.assign(clips, hand);
       if (!m.hero) Object.assign(clips, bodyClips(m.model, rig, model, clips));   // PIECE 2: the motions that belong to this body alone
-      if (CARRIES[m.model]?.hold || CARRIES[m.model]?.heat !== undefined) Object.assign(clips, oathClips(m.model, rig, clips));   // PIECE 4: Bran is played: his are laid on for a hero too
+      if (CARRIES[m.model]?.hold || CARRIES[m.model]?.heat !== undefined || (MORE[m.model] === 1 && pieceOf() >= 4)) Object.assign(clips, oathClips(m.model, rig, clips));   // PIECE 4: Bran is played: his are laid on for a hero too
       for (const a of Object.keys(ALIAS)) if (!clips[a] && clips[ALIAS[a]]) clips[a] = clips[ALIAS[a]];
       const CY = CARRIES[m.model], fm = CY?.slit ? slitModel(model, CY.slit) : CY?.face?.length === 5 ? faceModel(model, CY.face) : null;
       const gpu = this.cr.add(model, { maxTex: m.tex ? Math.min(m.tex, texCap) : texCap }), glow = fm ? this.cr.add(fm, { mip: false }) : null; if (glow) this.glows.set(m.model, glow);
@@ -241,6 +251,8 @@ export class Cast {
       this.weapons.set(w, { id: w, gpu, grip: GRIPS[w] ?? GRIPS.blade, tris: gpu.tris });
     });
   }
+  /** BODIES2: the pot and its lid loaded for this body (they go when the body goes) and at hand: await cast.pot(actor); then actor.pot('side' | 'breast' | '') */
+  async pot(a3, texCap = 512) { await Promise.all(['p_ember_pot', 'p_ember_lid'].map((w) => this._prop(w, texCap, a3.asset.id))); a3.potG = this.props.get('p_ember_pot')?.gpu ?? null; a3.potL = this.props.get('p_ember_lid')?.gpu ?? null; return a3; }
   /** what a person of this body has in the left hand in this pose: the lantern's model or null */
   held(modelId, pose) { const C = CARRIES[modelId]; return C === undefined ? null : C.L ? this.props.get(C.L)?.gpu ?? null : C.lamp && pose === 'lantern' ? this.props.get(C.lamp)?.gpu ?? null : null; }
   actor(modelId, weaponId, o) {

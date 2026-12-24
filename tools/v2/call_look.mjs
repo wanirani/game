@@ -48,11 +48,11 @@ try {
     for (const n of frames) { if (args.blow && i === 10) await page.evaluate(() => { const { sc, foe } = window.__F, S = sc.sim, A = S.ally; if (foe) { foe.x = A.x + 46; foe.z = A.z; const E = foe.def.attacks?.[0] ?? {}; window.__F.calm = false; } S.ally.jolt = 1; S.emit('ally', A, window.__blow, foe); }); await T(n); t += n; await draw(); const p = await page.evaluate(() => { const { sc } = window.__F, A = sc.ally, h = sc.sim.hero, m = sc._vp ?? sc.vp; return { i: A.info(), hx: h.x, hz: h.z }; }); await shot(`strip_${DEV}_${String(i).padStart(2, '0')}`); console.log(i, (t / 60 + 4 / 60).toFixed(3), JSON.stringify(p)); i++; }
   } else if (PLAN === 'alloc') {
     const m = (n) => page.evaluate((n) => { const F = window.__F, S = F.sc.sim; F.calm = false; const go = (k) => { for (let i = 0; i < k; i++) { S.hero.hp = S.hero.hpMax; if (S.ally && S.ally.on) { S.ally.t = 1; } if (S.wheel && S.wheel.on) S.wheel.t = 0.2; window.__game.tick(1 / 60); window.__game.render(); } }; go(40); const L = []; for (let r = 0; r < 5; r++) { window.gc(); const a = performance.memory.usedJSHeapSize; go(n); L.push((performance.memory.usedJSHeapSize - a) / n / 1024); } L.sort((a, b) => a - b); return +L[2].toFixed(1); }, n), b = await button();
-    await m(150); const two = String(args.callers || 'bran').includes('bran'); if (two) await page.evaluate(() => { const C = window.__F.sc.sim.chooser; C.pick = C.who = 1; });   // (warm first: the page's first seconds cost far more than a frame does later)
+    await m(110); const two = String(args.callers || 'bran').includes('bran'); if (two) await page.evaluate(() => { const C = window.__F.sc.sim.chooser; C.pick = C.who = 1; });   // (warm first: the page's first seconds cost far more than a frame does later)
     for (let r = 0; r < 3; r++) {
-      await reset(); await T(30); const a = await m(60); if (!two) { console.log(`KB a frame: nothing called ${a}`); continue; }
-      await reset(); await touch('touchStart', b.x, b.y); await T(3); await touch('touchEnd'); await T(40); const c = await m(60), on = (await st()).ally.on;
-      await reset(); await T(3); await touch('touchStart', b.x, b.y); await T(24); const d = await m(60), wo = (await st()).wheel.on; await touch('touchEnd'); await T(20);
+      await reset(); await T(30); const a = await m(30); if (!two) { console.log(`KB a frame: nothing called ${a}`); continue; }
+      await reset(); await touch('touchStart', b.x, b.y); await T(3); await touch('touchEnd'); await T(40); const c = await m(30), on = (await st()).ally.on;
+      await reset(); await T(3); await touch('touchStart', b.x, b.y); await T(24); const d = await m(30), wo = (await st()).wheel.on; await touch('touchEnd'); await T(20);
       console.log(`KB a frame: nothing called ${a}, he stands ${c} (${on}), the wheel open ${d} (${wo})`);
     }
   } else {

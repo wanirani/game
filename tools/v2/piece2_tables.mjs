@@ -6,7 +6,8 @@
 //   node tools/v2/piece2_tables.mjs --piece 4 [--sheet docs/v2/PIECE4.md] [--check] [--out /tmp/dir]    the same for another piece (rows: sheet_pieces.mjs): p4_tables.js and p4_dialogs.js
 //     (--out writes them into that folder instead of src/v2/data). For piece 4 this file decides NOTHING: what it decided for piece 2 stands in the ids block under "tables", every key may be left out:
 //     "tables": { "names": { "말하는 이름": "id" }, "who": { "id": { title, eras, model, voice, portrait, moods } }, "split": { "ev6_x": [3, 2] }, "saidOnce": { "talk.id": "condition" },
-//       "named": { "ev6_x": "p4.other.key" }, "moods": { "ev6_x": { "0": ["who", "mood"] } }, "unlock": { "row": ["condition"] }, "show": { "row": ["condition"] } }
+//       "named": { "ev6_x": "p4.other.key" }, "moods": { "ev6_x": { "0": ["who", "mood"] } }, "unlock": { "row": ["condition"] }, "show": { "row": ["condition"] },
+//       "variants": { "talk.id.x": { "of": "talk.id", "when": ["condition"] } } }   (the words of [talk:talk.id.x] stand IN FRONT OF the list of talk.id with that condition; when talk.id is not in this sheet they go into Pn_FRONT and data/index.js puts them there)
 //     Also by the ids block for piece 4: "choiceIn": { "ev6_x": { "flag_a": "toast_a", "flag_b": "toast_b" } } puts the choices into a talk; a map place carries its own open / seen, a travelling bell its own awake (post, mine, spawn, spot).
 // What the sheet does not say and this file decides: the split of a talk round a step (SPLIT), the voice and nights of new people (WHO), when a chronicle row shows (SHOW),
 // when a map row or a bell is known (MAP rows below).
@@ -60,6 +61,11 @@ for (const [k, pages] of Object.entries(talks)) {
 }
 if (TWO) { const c = ids.choices, o = (id) => ({ label: c[id].name, icon: c[id].icon, line: c[id].line, then: [['setFlag', id], ['toast', ids.toasts[id === 'prop_stone' ? 'propped_stone' : 'propped_wood'], 'info']] }); D['p2.prop.1'][0].choice = { options: [o('prop_stone'), o('prop_wood')] }; }
 if (TWO) { const m = /\(`ev4_maids_clear`\): 카엘: 「(\([^」]*\))」/.exec(sheet); if (!m) throw new Error('the line of the silver armour is gone from 8.2'); D['p2.maids_clear'] = [{ pages: [['kael', m[1].replace(/\. /, '.\n')]] }]; }   // said only while the picture is not built (can:armour)
+const FRONT = {};   // the variants of talks that older pieces have
+for (const [k, v] of Object.entries(TWO ? {} : BY.variants ?? {}).reverse()) {   // (reversed: the first of the sheet stands first in the list)
+  if (!D[k] || !v.of || !v.when?.length) throw new Error('variants: no talk, "of" or "when" for ' + k); if (BY.variants[v.of]) throw new Error('variants: a variant of a variant ' + k);
+  const row = { if: v.when, pages: D[k][0].pages }; if (D[k].length !== 1) throw new Error('variants: ' + k + ' has more than one list'); delete D[k]; (D[v.of] ?? (FRONT[v.of] ??= [])).unshift(row);
+}
 for (const [k, m] of Object.entries(TWO ? {} : ids.choiceIn ?? {})) {   // a choice at the end of a talk (of its first part, when it is split)
   const key = NAMED[k] ?? ROW.dialog + k.slice(EV.length), d = D[key] ?? D[key + '.1']; if (!d) throw new Error('choiceIn: no talk ' + k);
   d[0].choice = { options: Object.entries(m).map(([f, toast]) => { const c = ids.choices[f]; if (!c) throw new Error('choiceIn: no choice ' + f); if (toast && !ids.toasts[toast]) throw new Error('choiceIn: no toast ' + toast); return { label: c.name, icon: c.icon, line: c.line, then: [['setFlag', f], ...(toast ? [['toast', ids.toasts[toast], 'info']] : [])] }; }) };
@@ -109,7 +115,7 @@ const T = {
     // been there: `seen` by night; the hill is on the sheet from Elise's letter on, the convent always was (named, far) and can be entered now
     places: ids.screens.map.places.map(({ replaces, ...p }) => p.id === 'rosehill' ? { ...p, open: ['p2_open'], seen: { now: ['done:ev4_hill_enter'], past: ['done:ev4_hill_past'] } } : p.id === 'convent' ? { ...p, seen: { now: ['done:ev4_court_now'], past: ['done:ev4_court_past'] } } : p),
     roads: ids.screens.map.roads,
-    bells: !TWO ? ids.bells.filter((b) => b.travel).map((b) => ({ id: b.id, name: b.name, place: ids.screens.map.areas[b.area] ?? b.area, spot: b.spot ?? b.id, spawn: b.spawn ?? 'bell', awake: b.awake ?? [b.id], ...(b.post ? { post: b.post } : {}), ...(b.mine ? { mine: true } : {}), ...(b.reach ? { reach: b.reach } : {}) })) : [
+    bells: !TWO ? ids.bells.filter((b) => b.travel).map((b) => ({ id: b.id, name: b.name, area: b.area, place: b.place ?? ids.screens.map.areas[b.area] ?? b.area, spot: b.spot ?? b.id, spawn: b.spawn ?? 'bell', awake: b.awake ?? [b.id], ...(b.post ? { post: b.post } : {}), ...(b.mine ? { mine: true } : {}), ...(b.reach ? { reach: b.reach } : {}) })) : [
       { id: 'hill_bell', name: ids.bells.find((b) => b.id === 'hill_bell').name, place: 'rosehill', spot: 'hill_bell', spawn: 'bell', awake: ['done:ev4_hill_past'] },
       { id: 'bridge_bell', name: ids.bells.find((b) => b.id === 'bridge_bell').name, place: 'rosehill', spot: 'bridge_bell', spawn: 'far', awake: ['bridge_bell'], post: ['done:ev4_gorge'], mine: true },
     ],
@@ -126,7 +132,7 @@ function put(v, ind) { const s = flat(v); if (s.length + ind.length < 150 || v =
 const HEAD = (what) => `// Chapter ${ROW.chapter} of the 3D edition (piece ${ROW.n}, 「${ROW.title}」): ${what}. Shape: docs/v2/DATA_FORMAT.md 15.\n// WRITTEN BY tools/v2/piece2_tables.mjs${TWO ? '' : ' --piece ' + ROW.n} FROM ${TWO ? 'docs/v2/PIECE2.md' : ROW.sheet} - never edit this file: change the sheet and run the tool again.\n\n`;
 const OUT = {
   [ROW.out + '_tables.js']: HEAD('items, objectives, chronicle, flags, people, texts, the map, letters, growth') + Object.entries(T).map(([k, v]) => `export const ${ROW.T}_${k} = ${put(v, '')};\n`).join('\n'),
-  [ROW.out + '_dialogs.js']: HEAD('every spoken line') + `export const ${ROW.T}_DIALOGS = ` + put(D, '') + ';\n',
+  [ROW.out + '_dialogs.js']: HEAD('every spoken line') + `export const ${ROW.T}_DIALOGS = ` + put(D, '') + ';\n' + (TWO ? '' : `\n// put in front of the lists that older pieces have (data/index.js)\nexport const ${ROW.T}_FRONT = ` + put(FRONT, '') + ';\n'),
 };
 let bad = 0; const oi = process.argv.indexOf('--out'), DIR = oi > 0 ? path.resolve(process.argv[oi + 1]) : null; if (DIR) fs.mkdirSync(DIR, { recursive: true });
 for (const [f, text] of Object.entries(OUT)) {

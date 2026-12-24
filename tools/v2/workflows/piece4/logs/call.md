@@ -6,3 +6,4 @@
 - 12:59 the call and the wheel run in the real page by a real thumb (tools/v2/call_look.mjs --plan check: 12 of 12 on fold_open); looked at: strip of the call, a great blow, his going; the open wheel on fold_open and phone2 with a thumb drawn in. Rule changed: the thumb down/away or back = nobody, also before a first choice (call_rules_test 52/52)
 - 12:58 ui_check 2732/0, thumb_check 24/0 (both presets), seedrun 180/180
 - 13:06 e.fell (small foes on their back 1.3 s): my half in ally.js; the two edits outside my files as call_requests.patch (applies; looked at in a copy of the tree). call_rules 52/0, seedrun 180/180, play_rules 350/0. Lessons, keyboard (S held + arrow) and a sun mark (7 s and more, free) seen in the page with the story on
+- 13:20 looked: left-handed wheel, phone2 strip, great blow (light slimmer, foe readable); fonts --check passes; garbage of the settled page: one caller 8.4 KB a frame, two callers running

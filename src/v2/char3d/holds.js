@@ -7,7 +7,7 @@
 //   PotHold    the fire-pot: from the left fist by its grip, always upright, or before the breast in both hands
 // Fields every layer has: kind, on, want, put (1 = the right hand's thing is drawn at P, not at the hand), P, X (the left hand's thing), step(anim, dt), pose(), keep(), blend(). Nothing is allocated after the constructor.
 import { V, reach, clasp, unit3, Hold } from './oath.js';
-import { fistOf } from './hands.js';
+import { fistOf, handsPose } from './hands.js';
 const sqrt = Math.sqrt;
 
 /** two matrices that are drawn between two ticks */
@@ -21,6 +21,8 @@ class Layer {
   blend(k) { const u = 1 - k, X = this.X, A = this.X0, B = this.X1, P = this.P, C = this.P0, D = this.P1; for (let i = 0; i < 15; i++) { X[i] = A[i] * u + B[i] * k; P[i] = C[i] * u + D[i] * k; } }
   /** V[i..i+2] = the middle of the fist (m, model space) */
   fist(side, i) { const W = this.rig.world, h = side === 'L' ? this.hL : this.hR, f = fistOf(this.rig, side); for (let r = 0; r < 3; r++) V[i + r] = W[h + 12 + r] + W[h + r] * f[0] + W[h + 4 + r] * f[1] + W[h + 8 + r] * f[2]; }
+  /** the arms have moved after the fingers were laid (skel.js poseJ): the fingers follow */
+  fingers() { const H = this.rig.hands; if (H !== null) handsPose(this.rig, H); }
   /** T = the thing as the right hand has it (this.g) */
   handP() { const W = this.rig.world, g = this.g, T = this.T, h = this.hR; for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) T[c * 4 + r] = W[h + r] * g[c * 4] + W[h + 4 + r] * g[c * 4 + 1] + W[h + 8 + r] * g[c * 4 + 2] + (c === 3 ? W[h + 12 + r] : 0); }
   /** T on its way to L: u = 0 .. 1 */
@@ -70,7 +72,7 @@ export class OneHold extends Layer {
     const W = this.rig.world, k = this.size, hp = this.hp, L = this.L, u = w * w * (3 - 2 * w), x = W[hp + 12], z = W[hp + 14] + 0.43 * k, y = this.o.tip * 0.01 + 0.004; V[40] = 0; V[41] = -1; V[42] = 0.06; V[43] = 1; V[44] = 0; V[45] = 0; V[46] = x; V[47] = y; V[48] = z; this.frame(L, 0.01);
     for (let s = 0; s < 2; s++) { const a = s ? this.aL : this.aR, f = s ? this.fL : this.fR, h = s ? this.hL : this.hR, m = s ? 1 : -1, up = s ? 0.085 : 0.01; V[0] = W[h + 12] + (x + m * 0.055 * k - W[h + 12]) * u; V[1] = W[h + 13] + (y + up * k - W[h + 13]) * u; V[2] = W[h + 14] + (z - 0.05 * k - W[h + 14]) * u; V[3] = m; V[4] = -0.2; V[5] = -0.2; reach(W, a, f, h);
       const l = 1 / sqrt(W[h + 8] ** 2 + W[h + 9] ** 2 + W[h + 10] ** 2); V[20] = W[h + 8] * l * (1 - u); V[21] = W[h + 9] * l * (1 - u) - u; V[22] = W[h + 10] * l * (1 - u) + 0.06 * u; unit3(20); V[23] = -0.8 * m; V[24] = -0.05; V[25] = 0.6; clasp(W, f, h); }
-    this.toward(L, u); this.P.set(this.T);
+    this.toward(L, u); this.P.set(this.T); this.fingers();
   }
 }
 
@@ -105,7 +107,7 @@ export class HookHold extends Layer {
       const x0 = b[0], y0 = b[1], z0 = b[2], a = 1 - 2.6 * dt; b[3] *= a; b[4] = b[4] * a - 14 * dt; b[5] *= a; b[0] += b[3] * dt; b[1] += b[4] * dt; b[2] += b[5] * dt;
       let px = b[0] - fx, py = b[1] - fy, pz = b[2] - fz; const l = len / (sqrt(px * px + py * py + pz * pz) || 1); b[0] = fx + px * l; b[1] = fy + py * l; b[2] = fz + pz * l; if (b[1] < 0.06) b[1] = 0.06; b[3] = (b[0] - x0) / dt; b[4] = (b[1] - y0) / dt; b[5] = (b[2] - z0) / dt; const v = sqrt(b[3] ** 2 + b[4] ** 2 + b[5] ** 2); if (v > 9) { b[3] *= 9 / v; b[4] *= 9 / v; b[5] *= 9 / v; }
     }
-    V[40] = fx - b[0]; V[41] = fy - b[1]; V[42] = fz - b[2]; unit3(40); const s = 0.01 * (this.o.scale ?? 1); V[43] = 1; V[44] = 0; V[45] = 0.25; V[46] = fx - V[40] * 15 * s; V[47] = fy - V[41] * 15 * s; V[48] = fz - V[42] * 15 * s; this.frame(this.S, s); this.X.set(this.S);
+    V[40] = fx - b[0]; V[41] = fy - b[1]; V[42] = fz - b[2]; unit3(40); const s = 0.01 * (this.o.scale ?? 1); V[43] = 1; V[44] = 0; V[45] = 0.25; V[46] = fx - V[40] * 15 * s; V[47] = fy - V[41] * 15 * s; V[48] = fz - V[42] * 15 * s; this.frame(this.S, s); this.X.set(this.S); this.fingers();
   }
 }
 
@@ -124,18 +126,18 @@ export class StaffHold extends Layer {
     const x = W[this.hp + 12] - 0.33 * k, z = W[this.hp + 14] + 0.17 * k + sw * 0.35, y = low + (this.o.hand ?? 0.16) * k; V[46] = x; V[47] = y; V[48] = z; V[43] = -0.25; V[44] = 0; V[45] = 1; const a0 = V[40], a1 = V[41], a2 = V[42]; this.frame(this.L, 0.01);
     // the fist on the shaft: anywhere along it, where the arm is easy (o.hand above the thing's own middle)
     const t = 0; V[0] = x + a0 * t + 0.012; V[1] = y + a1 * t - 0.01; V[2] = z + a2 * t - 0.078 * k; V[3] = -0.7; V[4] = -0.8; V[5] = -0.5; reach(W, this.aR, this.fR, hR); V[20] = a0; V[21] = a1; V[22] = a2; V[23] = 0.05; V[24] = -0.12; V[25] = 1; clasp(W, this.fR, hR);
-    this.fist('R', 46); const L = this.L; L[12] = V[46] + a0 * (low - V[47]) / a1; L[14] = V[48] + a2 * (low - V[47]) / a1; L[13] = low; this.T.set(L); this.P.set(L);
+    this.fist('R', 46); const L = this.L; L[12] = V[46] + a0 * (low - V[47]) / a1; L[14] = V[48] + a2 * (low - V[47]) / a1; L[13] = low; this.T.set(L); this.P.set(L); this.fingers();
   }
 }
 
 // ───────────────────────── the fire-pot
 /**
- * At his side: it hangs by its grip from the left fist, upright, swinging with his step. want = 'breast': before the breast, the left hand under it and the right hand at the lid (or his thumb on the stamp).
+ * At his side: it hangs by its grip from the left fist, upright, swinging with his step. want = 'breast': before the breast, the left hand under it and the right hand at the lid ; 'stamp': the same, but his right thumb lies across its front.
  * lid 0..1 = how far it is open (LidGap degrees): L = the lid's matrix (model space, cm -> m). share = how much of the arms the layer takes (0..1)
  */
 export class PotHold extends Layer {
-  constructor(rig, o) { super(rig, 'pot', o); this.w = 0.5; this.w = 0; this.lid = 0.5; this.lid = 0; this.Y = new Float32Array(16); this.Y[15] = 1; this.Y0 = new Float32Array(16); this.Y1 = new Float32Array(16); this.YS = new Float32Array(16); this.YS[15] = 1; this.gR = 0; }
-  step(anim, dt) { this.dt = dt; this.w += ((this.want === 'breast' ? 1 : 0) - this.w) * (this.first === false ? 1 - Math.exp(-dt * 7) : 1); this.first = false; if (this.w < 0.003) this.w = 0; }
+  constructor(rig, o) { super(rig, 'pot', o); this.w = 0.5; this.w = 0; this.lid = 0.5; this.lid = 0; this.Y = new Float32Array(16); this.Y[15] = 1; this.Y0 = new Float32Array(16); this.Y1 = new Float32Array(16); this.YS = new Float32Array(16); this.YS[15] = 1; this.live = 0; this.st = 0.5; this.st = 0; }
+  step(anim, dt) { this.dt = dt; const k = this.live === 1 ? 1 - Math.exp(-dt * 7) : 1; this.w += ((this.want === 'breast' || this.want === 'stamp' ? 1 : 0) - this.w) * k; this.st += ((this.want === 'stamp' ? 1 : 0) - this.st) * k; this.live = 1; if (this.w < 0.003) this.w = 0; const H = this.rig.hands; if (H !== null && H.a3 !== null) H.a3.palm = this.w > 0.4 ? 1 : 0; }
   pose() {
     if (!this.on) return; const W = this.rig.world, k = this.size, hL = this.hL, hR = this.hR, ch = this.ch, b = this.b, w = this.w * this.w * (3 - 2 * this.w);
     // the left fist hangs a hand's breadth out from the thigh, so that the pot is clear of the coat
@@ -145,14 +147,18 @@ export class PotHold extends Layer {
     const l = 1 / (sqrt(W[ch + 8] ** 2 + W[ch + 10] ** 2) || 1), dx = W[ch + 8] * l, dz = W[ch + 10] * l, cx = W[ch + 12] + dx * (this.o.out ?? 0.33) * k, cy = W[ch + 13] + (this.o.up ?? 0.02) * k, cz = W[ch + 14] + dz * (this.o.out ?? 0.33) * k;
     if (this.fresh) { b[0] = fx; b[1] = fz; b[2] = b[3] = 0; this.fresh = false; }
     { let dt = this.dt; this.dt = 0; if (dt > 0.034) dt = 0.034; if (dt > 0) { b[2] += ((fx - b[0]) * 70 - b[2] * 5) * dt; b[3] += ((fz - b[1]) * 70 - b[3] * 5) * dt; b[0] += b[2] * dt; b[1] += b[3] * dt; const ex = b[0] - fx, ez = b[1] - fz, m = sqrt(ex * ex + ez * ez); if (m > 0.05) { b[0] = fx + ex * 0.05 / m; b[1] = fz + ez * 0.05 / m; } } }
-    V[40] = (fx - b[0]) * 2.4 * (1 - w); V[41] = 1; V[42] = (fz - b[1]) * 2.4 * (1 - w); V[43] = dx * w + W[this.hp + 8] * (1 - w) * 100 * 0 + 0.0001; V[44] = 0; V[45] = dz * w + (1 - w); const px = fx + (cx - fx) * w, py = fy + (cy - fy) * w, pz = fz + (cz - fz) * w; V[46] = px; V[47] = py; V[48] = pz; const s = 0.01 * (this.o.scale ?? 1); this.frame(this.S, s);
+    V[40] = (fx - b[0]) * 2.4 * (1 - w); V[41] = 1; V[42] = (fz - b[1]) * 2.4 * (1 - w); V[43] = dx * w; V[44] = 0; V[45] = dz * w + (1 - w); const px = fx + (cx - fx) * w, py = fy + (cy - fy) * w, pz = fz + (cz - fz) * w; V[46] = px; V[47] = py; V[48] = pz; const s = 0.01 * (this.o.scale ?? 1); this.frame(this.S, s);
     if (w > 0) {   // left hand under its belly, right hand at its side; the thumb side up
-      const S = this.S, q = s, sx = S[0] / q, sz = S[2] / q; for (let i = 0; i < 2; i++) { const m = i ? -1 : 1, h = i ? hR : hL, a = i ? this.aR : this.aL, f = i ? this.fR : this.fL, r = (i ? 11.5 : 9.5) * q, d = (i ? -9.5 : -18.5) * q;
-        const tx = px + sx * m * r - dx * 0.03 * k, ty = py + d, tz = pz + sz * m * r - dz * 0.03 * k; V[0] = W[h + 12] + (tx - W[h + 12]) * w; V[1] = W[h + 13] + (ty - W[h + 13]) * w; V[2] = W[h + 14] + (tz - W[h + 14]) * w; V[3] = m * 0.9; V[4] = -0.8; V[5] = -0.3; reach(W, a, f, h);
-        const zl = 1 / sqrt(W[h + 8] ** 2 + W[h + 9] ** 2 + W[h + 10] ** 2), ux = sx * m * (i ? 0.25 : 0.75), uy = i ? 0.95 : 0.55, uz = sz * m * (i ? 0.25 : 0.75); V[20] = W[h + 8] * zl * (1 - w) + ux * w; V[21] = W[h + 9] * zl * (1 - w) + uy * w; V[22] = W[h + 10] * zl * (1 - w) + uz * w; unit3(20); V[23] = dx - sx * m * 0.55; V[24] = i ? 0 : -0.1; V[25] = dz - sz * m * 0.55; clasp(W, f, h); }
+      const S = this.S, q = s, sx = S[0] / q, sz = S[2] / q, st = this.st; for (let i = 0; i < 2; i++) { const m = i ? -1 : 1, h = i ? hR : hL, a = i ? this.aR : this.aL, f = i ? this.fR : this.fL;
+        // o = out to the side, d = down, e = ahead, from the grip (cm); then where the thumb and the fingers point: out, up, ahead
+        const o = i ? 11.8 - 1.5 * st : 6.5, d = i ? -12 + 1.5 * st : -24.5, e = i ? -9 + 13 * st : -10, tx = px + (sx * m * o + dx * e) * q, ty = py + d * q, tz = pz + (sz * m * o + dz * e) * q;
+        V[0] = W[h + 12] + (tx - W[h + 12]) * w; V[1] = W[h + 13] + (ty - W[h + 13]) * w; V[2] = W[h + 14] + (tz - W[h + 14]) * w; V[3] = m * 0.9; V[4] = -0.8; V[5] = -0.3; reach(W, a, f, h);
+        const zl = 1 / sqrt(W[h + 8] ** 2 + W[h + 9] ** 2 + W[h + 10] ** 2), ho = i ? 0.1 - 0.9 * st : 0.9, hu = i ? 1 - 0.35 * st : 0.4, he = i ? 0.12 - 0.1 * st : 0, fo = i ? -0.22 - 0.35 * st : -0.35, fu = i ? 0.02 - 0.75 * st : 0.12, fe = i ? 1 - 0.55 * st : 1;
+        V[20] = W[h + 8] * zl * (1 - w) + (sx * m * ho + dx * he) * w; V[21] = W[h + 9] * zl * (1 - w) + hu * w; V[22] = W[h + 10] * zl * (1 - w) + (sz * m * ho + dz * he) * w; unit3(20); V[23] = dx * fe + sx * m * fo; V[24] = fu; V[25] = dz * fe + sz * m * fo; clasp(W, f, h); }
     }
     this.X.set(this.S);
     { const S = this.S, Y = this.YS, a = this.lid * 1.35, c = Math.cos(a), n = Math.sin(a), oy = -8.7, oz = -6.9; for (let r = 0; r < 3; r++) { Y[r] = S[r]; Y[4 + r] = S[4 + r] * c - S[8 + r] * n; Y[8 + r] = S[4 + r] * n + S[8 + r] * c; Y[12 + r] = S[12 + r] + S[4 + r] * oy + S[8 + r] * oz - (Y[4 + r] * oy + Y[8 + r] * oz); } this.Y.set(Y); }
+    this.fingers();
   }
   keep(posed, first) { super.keep(posed, first); this.Y0.set(this.Y1); if (posed || first) this.Y1.set(this.YS); if (first) this.Y0.set(this.Y1); }
   blend(k) { super.blend(k); const u = 1 - k; for (let i = 0; i < 15; i++) this.Y[i] = this.Y0[i] * u + this.Y1[i] * k; }

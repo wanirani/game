@@ -150,6 +150,13 @@ export function createStory(data, opts) {
     return true;
   }
 
+  /** a step the game may know: name(arg, done). It waits for done; `false` = not done, or no such call: on at once */
+  function waitOpt(api, name, arg) {
+    const t = hold('cb'); let r = false;
+    if (api && typeof api[name] === 'function') { try { r = api[name](arg || {}, waiter(t)); } catch (e) { r = false; warn('api.' + name + ' threw: ' + (e && e.message)); } }
+    if (r === false) resume(t);
+  }
+
   // ---------- state changes ----------
   function setFlag(name, value, api) {
     if (D.FLAGS && !D.FLAGS[name]) warn('flag "' + name + '" is not declared in FLAGS');
@@ -362,8 +369,15 @@ export function createStory(data, opts) {
       }
       // PIECE 2: who is called and how strong her light is; who is played. All three are remembered; a game without the api call goes on.
       case 'caller': state.caller = s[1] || null; callOpt(api, 'caller', state.caller); break;
-      case 'callLevel': state.callLv = s[1] | 0; callOpt(api, 'callLevel', state.callLv); break;
+      case 'callLevel':   // PIECE 4: a third word names the other caller (['callLevel', 2, 'bran'] -> state.callLvs.bran); without it, it is Sera's number as before
+        if (s[2] && s[2] !== 'sera') { const n = s[1] | 0; state.callLvs = Object.assign({}, state.callLvs, { [s[2]]: n }); callOpt(api, 'callLevel', n, s[2]); }
+        else { state.callLv = s[1] | 0; callOpt(api, 'callLevel', state.callLv); }
+        break;
       case 'playAs': { state.hero = s[1] || 'kael'; const t = hold('cb'), o = find(api, 'playAs'); let r = false; if (o) { try { r = o.playAs(state.hero, waiter(t)); } catch (e) { r = false; warn('api.playAs threw: ' + (e && e.message)); } } if (r === false) resume(t); break; }   // waits for the swap's veil (false = not done: the story goes on)
+      // PIECE 4 (DATA_FORMAT 16): a held button · somebody holds the hunter by the belt (null = lets go) · a plate turns and the strokes that are left are heard. A game that does not know them goes on at once.
+      case 'hold': waitOpt(api, 'hold', s[1]); break;
+      case 'heldBy': callOpt(api, 'heldBy', s[1] || null); break;
+      case 'reliefTell': waitOpt(api, 'reliefTell', s[1]); break;
       case 'end': callOpt(api, 'end', s[1]); break;
       default: warn('unknown step "' + op + '" in ' + (cur ? cur.rec.id : '?'));
     }
@@ -450,7 +464,7 @@ export function createStory(data, opts) {
       v: SAVE_VERSION, flags: Object.assign({}, s.flags), items: Object.assign({}, s.items), done: s.done.slice(), seen: Object.assign({}, s.seen),
       chronicle: s.chronicle.slice(), objective: s.objective, exits: Object.assign({}, s.exits), actors: Object.assign({}, s.actors),
       area: s.area, era: s.era, spawn: s.spawn, moon: s.moon, ring: s.ring, candles: s.candles,
-      ...(s.caller !== 'sera' ? { caller: s.caller } : null), ...(s.callLv !== 1 ? { callLv: s.callLv } : null), ...(s.hero !== 'kael' ? { hero: s.hero } : null),   // (written only once the story has touched them: a save of chapter 1 keeps its shape)
+      ...(s.caller !== 'sera' ? { caller: s.caller } : null), ...(s.callLv !== 1 ? { callLv: s.callLv } : null), ...(s.hero !== 'kael' ? { hero: s.hero } : null), ...(s.callLvs ? { callLvs: Object.assign({}, s.callLvs) } : null),   // (written only once the story has touched them: a save of chapter 1 keeps its shape)
     };
   }
   function assign(src) {
@@ -469,6 +483,7 @@ export function createStory(data, opts) {
     state.ring = Number.isFinite(o.ring) ? o.ring : f.ring;
     state.candles = Number.isFinite(o.candles) ? o.candles : f.candles;
     state.caller = typeof o.caller === 'string' || o.caller === null ? o.caller : f.caller; state.callLv = Number.isFinite(o.callLv) ? o.callLv : f.callLv; state.hero = typeof o.hero === 'string' ? o.hero : f.hero;
+    if (o.callLvs && typeof o.callLvs === 'object' && !Array.isArray(o.callLvs)) state.callLvs = Object.assign({}, o.callLvs); else delete state.callLvs;   // PIECE 4: { bran: 1 to 3 }, only there once the story has touched it
     doneSet.clear();
     for (let i = 0; i < state.done.length; i++) doneSet.add(state.done[i]);
     cur = null; queue.length = 0; snap = null;

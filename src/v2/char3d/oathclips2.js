@@ -119,10 +119,49 @@ function captain(rig, lib, out) {
   if (lib.relieved) { const A = new CPose(), lift = (P, a) => { for (const [b, x] of [['neck', -22], ['head', -34], ['spine2', -8], ['spine1', -4]]) { const q = P.q(b), o = [...q], h = x * a * 0.00873; qmul(o, [Math.sin(h), 0, 0, Math.cos(h)], q); } }; out.bare_face = bake('bare_face', 6, false, (t, P) => { sampleClip(lib.relieved, t % lib.relieved.duration, A); mixPose(A, A, 0, P); lift(P, 0.35 * ease(1.5, 2.2, t) + 0.65 * ease(2.9, 4.4, t)); }, {}, { sit: true }); }
 }
 
+// ───────────────────────── Bran under the gate; the captain's helm in his hands (1.88 m; ankle 0.157, shoulder 1.51)
+/** a small turn (degrees) of a bone of a pose, about its own axes */
+const tilt = (P, k, x, y = 0, z = 0) => { const q = P.q(k), o = [...q], e = [x * 0.00873, y * 0.00873, z * 0.00873, 1], l = Math.hypot(...e); qmul(o, e.map((v) => v / l), q); };
+const GT0 = { root: [0, -0.17, -0.04], hips: [16, 0, 0], spine: [12, 0, 0], spine1: [4, 0, 0], spine2: [4, 0, 0], neck: [10, 0, 0], head: [16, 0, 0], FL: [0.27, 0.157, 0.2], FR: [-0.28, 0.157, -0.24], toeL: 14, toeR: 34, L: [0.33, 1.83, 0.3], R: [-0.33, 1.83, 0.28], poleL: [1, -0.35, 0.1], poleR: [-1, -0.35, 0.1], aimL: [[0.35, 0.25, 0.9], [-0.1, 1, -0.2]], aimR: [[-0.35, 0.25, 0.9], [0.1, 1, -0.2]] }, GT = key(GT0);
+const BR0 = { root: [0, -0.03, 0], FL: [0.13, 0.157, 0.06], FR: [-0.14, 0.157, -0.05], toeL: 10, toeR: 14, L: [0.33, 0.96, 0.08], R: [-0.34, 0.96, 0.1] }, BR = key(BR0);
+const palms = (y, z, x = 0.17) => ({ L: [x, y, z], R: [-x, y, z], aimL: [[-0.15, 0.35, 0.95], [-1, 0, -0.1]], aimR: [[0.15, 0.35, 0.95], [1, 0, -0.1]], poleL: [0.7, -0.8, -0.3], poleR: [-0.7, -0.8, -0.3] });
+const BRAN2 = {
+  hold_gate: { dur: 2, loop: true, hands: [0.5, 0.5], keys: [GT(0), GT(0.7, { root: [0.012, -0.19, -0.03], hips: [18, 0, 1], head: [20, 3, 0] }), GT(1.4, { root: [-0.01, -0.178, -0.045], hips: [15, 0, -1], neck: [6, 0, 0], head: [12, -4, 0] }), GT(2)] },
+  // one last push, he goes back from under the edge as it comes down on the stone, stands up, lets the arms fall
+  gate_out: { dur: 2.4, hands: [0.45, 0.45], keys: [GT(0), GT(0.3, { root: [0, -0.23, -0.02], hips: [20, 0, 0] }), GT(0.6, { root: [0, -0.1, -0.08], hips: [8, 0, 0], neck: [-6, 0, 0], head: [-10, 0, 0], L: [0.33, 1.9, 0.32], R: [-0.33, 1.9, 0.3] }), GT(0.85, { root: [0, -0.16, -0.24], hips: [18, 0, 0], neck: [0, 0, 0], head: [2, 0, 0], FL: [0.26, 0.22, 0.02], FR: [-0.28, 0.157, -0.34], L: [0.33, 1.56, 0.3], R: [-0.33, 1.56, 0.28] }), GT(1.15, { root: [0, -0.2, -0.34], hips: [26, 0, 0], neck: [4, 0, 0], head: [8, 0, 0], FL: [0.24, 0.157, -0.14], FR: [-0.27, 0.157, -0.4], L: [0.32, 1.06, 0.24], R: [-0.32, 1.06, 0.22], aimL: [[0.1, -0.2, 1], [0, -1, 0]], aimR: [[-0.1, -0.2, 1], [0, -1, 0]] }), ...[[1.6, -12, 0.94], [2.4, 0, 0.96]].map(([t, h, y]) => BR(t, { root: [0, -0.03, -0.24], hips: [t < 2 ? 4 : 0, 0, 0], neck: [h * 0.5, 0, 0], head: [h, 0, 0], FL: [0.15, 0.157, -0.16], FR: [-0.17, 0.157, -0.32], L: [0.33, y, -0.14], R: [-0.34, y, -0.12] }))] },
+  // the captain kneels before him (0.75 m from hip to hip): both hands at the helm at 1.2, off at 2.1, before his breast from 3.0 on
+  lift_helm: { dur: 3.4, hands: [0.45, 0.45], keys: [BR(0), BR(0.8, { root: [0, -0.05, 0.03], hips: [6, 0, 0], neck: [6, 0, 0], head: [8, 0, 0], ...palms(1.5, 0.38, 0.25) }), BR(1.2, { root: [0, -0.06, 0.04], hips: [8, 0, 0], neck: [8, 0, 0], head: [10, 0, 0], ...palms(1.5, 0.42) }, true), BR(1.5, { root: [0, -0.065, 0.04], hips: [8, 0, 0], neck: [8, 0, 0], head: [10, 0, 0], ...palms(1.52, 0.42) }), BR(2.1, { root: [0, -0.03, 0.02], hips: [2, 0, 0], neck: [6, 0, 0], head: [6, 0, 0], ...palms(1.8, 0.4) }), BR(3.0, { hips: [2, 0, 0], neck: [12, 0, 0], head: [16, 0, 0], ...palms(1.2, 0.3) }), BR(3.4, { hips: [2, 0, 0], neck: [12, 0, 0], head: [17, 0, 0], ...palms(1.19, 0.3) }, true)] },
+  helm_held: { dur: 4, loop: true, hands: [0.45, 0.45], keys: [0, 1.9, 4].map((t, i) => BR(t, { hips: [2, 0, 0], spine2: [i === 1 ? -2 : 0, 0, 0], neck: [12, 0, 0], head: [i === 1 ? 15 : 17, 0, 0], ...palms(i === 1 ? 1.2 : 1.19, 0.3) })) },
+};
+function bran(rig, lib, out) {
+  for (const k in BRAN2) { const c = pose2clip(rig, k, BRAN2[k]); c.own = false; c.sit = true; out[k] = c; }
+  const A = new CPose(), g = out.hold_gate, TAU = Math.PI * 2; out.hold_gate = bake('hold_gate', 2, true, (t, P) => { sampleClip(g, t, A); mixPose(A, A, 0, P); const s = (n, p) => Math.sin(TAU * n * t / 2 + p), b = 0.6 + 0.4 * s(1, 0.4); P.root[1] += 0.0035 * b * s(17, 0) + 0.002 * s(23, 1); P.root[0] += 0.002 * b * s(19, 2); tilt(P, 'spine', 0.35 * b * s(18, 0.5), 0, 0.3 * b * s(21, 1)); tilt(P, 'head', 0.7 * b * s(20, 1.7), 0.5 * b * s(16, 0.2), 0); tilt(P, 'forearmL', 0.8 * b * s(19, 0.8), 0, 0.6 * b * s(22, 2)); tilt(P, 'forearmR', 0.8 * b * s(17, 2.1), 0, 0.6 * b * s(21, 0.3)); }, {}, { hands: g.hands, sit: true });
+}
+// ───────────────────────── the first Hadwin laughs (laid over his way of standing: whatever his arms hold stays there)
+const chuckle = (P, a, s) => { tilt(P, 'spine1', -1.2 * a + 1.6 * a * s); tilt(P, 'spine2', -1 * a + 2 * a * s); tilt(P, 'shoulderL', 0, 0, 3.4 * a * s); tilt(P, 'shoulderR', 0, 0, -3.4 * a * s); tilt(P, 'neck', 1.4 * a * s); tilt(P, 'head', 1.6 * a * s, 0, 1.2 * a * s); P.root[1] -= 0.006 * a * (s * 0.5 + 0.5); };
+function hadwin(rig, lib, out) {
+  const id = lib.idle, A = new CPose(); if (!id) return; const hands = id.hands;
+  // 0-0.5 he looks down, 0.5-1.5 not a breath, 1.5-1.8 a first jerk, then the head goes back: until 3.5 he laughs aloud, 4.2 he wipes nothing away: he shakes his head and looks up
+  out.laugh = bake('laugh', 4.4, false, (t, P) => {
+    sampleClip(id, t < 0.5 ? t : t < 1.5 ? 0.5 + (t - 0.5) * 0.12 : t - 0.88, A); mixPose(A, A, 0, P); const down = ease(0, 0.5, t) * (1 - ease(1.72, 2.12, t)) + 0.35 * ease(3.7, 4.2, t), back = ease(1.75, 2.2, t) * (1 - ease(3.2, 3.9, t)), a = 0.45 * ease(1.5, 1.6, t) * (1 - ease(1.72, 1.9, t)) + (0.7 + 0.5 * Math.sin((t - 1.9) * 1.6)) * ease(1.9, 2.15, t) * (1 - 0.6 * ease(3.3, 4.4, t));
+    tilt(P, 'neck', 13 * down - 15 * back); tilt(P, 'head', 20 * down - 24 * back, 0, 3 * back); tilt(P, 'spine2', 4 * down - 8 * back); tilt(P, 'spine1', 2 * down - 5 * back); tilt(P, 'hips', -3 * back); P.root[1] -= 0.012 * back; chuckle(P, a, Math.sin(Math.PI * 2 * 4.6 * (t - 1.5) + 0.5 * Math.sin(t * 5)));
+  }, {}, { hands });
+  // and it ebbs: play it with `speed` 1 and let go; two bursts of three, the second smaller
+  out.laugh_on = bake('laugh_on', 3.6, true, (t, P) => { sampleClip(id, (t / 3.6) * id.duration, A); mixPose(A, A, 0, P); const e = (a, b, k) => k * Math.sin(Math.PI * Math.max(0, Math.min(1, (t - a) / (b - a)))), a = e(0.2, 1.2, 0.62) + e(1.9, 2.7, 0.34); tilt(P, 'neck', 4 + 3 * a); tilt(P, 'head', 6 + 3 * Math.sin(Math.PI * 2 * t / 3.6), 4 * Math.sin(Math.PI * 2 * t / 3.6 + 1), 0); chuckle(P, a, Math.sin(Math.PI * 2 * 4.4444 * t)); }, {}, { hands });
+}
+// ───────────────────────── the hunter at the taut line (1.88 m or what he is: fitted): the heels before him, all his weight behind them; two small steps a round, 0.62 m
+function hunter(rig, lib, out) {
+  const k = (rig.maxY - rig.minY) / 1.8, ank = 0.152, fist = (dz, dy) => pole([-0.02, 1.13 + dy, 0.12 + dz], [0.02, 0.1, 1], -0.12, [0, -0.85, 0.1]);
+  // where a heel is: it goes back under him with the floor, then he sets it before him again
+  const heel = (u, z0) => { u -= Math.floor(u); return u < 0.72 ? { z: z0 + 0.22 - 0.4464 * (u / 0.72), y: ank } : { z: z0 - 0.2264 + 0.4464 * ease(0.72, 1, u), y: ank + 0.06 * Math.sin(Math.PI * (u - 0.72) / 0.28) }; };
+  const keys = []; for (let i = 0; i <= 12; i++) { const u = i / 12, a = heel(u, 0.42), b = heel(u + 0.5, 0.3), jerk = Math.max(0, Math.sin(Math.PI * 4 * u)), y = Math.sin(Math.PI * 2 * u); keys.push({ t: u * 1.2, root: [0.015 * y, -0.27 - 0.018 * jerk, -0.2 + 0.035 * jerk], hips: [-24 + 4 * jerk, 5 * y, 2 * y], spine: [-3 + 2 * jerk, 2 * y, 0], spine2: [2 + 3 * jerk, 2 * y, 0], neck: [10, -4 * y, 0], head: [13 - 3 * jerk, -5 * y, 0], FL: [0.15, a.y, a.z], FR: [-0.16, b.y, b.z], toeL: 10, toeR: 14, kneeL: [0.15, 1, 0.7], kneeR: [-0.15, 1, 0.7], ...fist(0.03 * jerk, 0.02 * jerk), poleL: [1, -0.8, 0], poleR: [-1, -0.8, 0] }); }
+  const c = pose2clip(rig, 'hauled_line', { dur: 1.2, loop: true, hands: [1, 1], keys: keys.map((q) => fitK(q, k)) }); c.own = false; c.sit = true; out.hauled_line = c;
+}
+
 /** laid over what oathClips() has made (oathclips.js): { name: clip } */
 export function moreClips(id, rig, lib, out) {
-  if (id === 'chain_smith') smith(rig, lib, out); else if (id === 'ember_knight') knight(rig, lib, out); else if (id === 'gareth') captain(rig, lib, out); else return out;
+  if (id === 'chain_smith') smith(rig, lib, out); else if (id === 'ember_knight') knight(rig, lib, out); else if (id === 'gareth') captain(rig, lib, out); else if (id === 'bran') bran(rig, lib, out); else if (id === 'hadwin1') hadwin(rig, lib, out); else if (id === 'kael') hunter(rig, lib, out); else return out;
   const P = new CPose(); P.clear(); applyPose(rig, P); return out;
 }
 /** the bodies that have some here */
-export const MORE = { chain_smith: 1, ember_knight: 1, gareth: 1 };
+export const MORE = { chain_smith: 1, ember_knight: 1, gareth: 1, bran: 1, hadwin1: 1, kael: 1 };
