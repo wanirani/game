@@ -277,10 +277,10 @@ PAGES4B['p4.roster'] = (d, h) => [() => names(d, h), 'keep', () => [[520, h.y + 
 PAGES4B['p4.roster_again'] = (d, h) => [() => names(d, h), 'keep', 'keep', 'keep'];
 /** on the road in the mist: Bran a step beside the hunter and turned to Sera, all of it near, or a bank of mist drifts before a face */
 const road = (d) => {
-  const h = d.sc.sim.hero, s = at(d, 'sera'), p = d.sc.people.byId('bran'); if (!s || !p || d.sc.heroId === 'bran') return; const l = Math.hypot(s.x - h.x, s.z - h.z) || 1, ux = (s.x - h.x) / l, uz = (s.z - h.z) / l;
+  d.sc.people.back(); const h = d.sc.sim.hero, s = at(d, 'sera'), p = d.sc.people.byId('bran'); if (!s || !p || d.sc.heroId === 'bran') return; const l = Math.hypot(s.x - h.x, s.z - h.z) || 1, ux = (s.x - h.x) / l, uz = (s.z - h.z) / l;
   for (const g of [76, -76, 104, -104, 130, -130]) { const c = Math.cos(g * DEG), n = Math.sin(g * DEG), x = h.x + (ux * c - uz * n) * 72, z = h.z + (ux * n + uz * c) * 72; if (Math.hypot(x - s.x, z - s.z) > 60 && d._stand(h, x, z, { y: h.y, p })) { setBran(d, x, z, s.x, s.z); return; } }
 };
-for (const k of ['road_dead', 'road_clear']) PAGES4B['p4.' + k] = turns('p4.' + k, { dist: 134, on: road, pic: calm });
+for (const k of ['road_dead', 'road_clear']) { const T = turns('p4.' + k, { dist: 134, on: road, pic: calm }); PAGES4B['p4.' + k] = (d) => { d.sc.people.back(); return T(d); }; }   // (after the fight both are there again before the first picture is sought)
 /** she calls from her lamp, far down the road: her face from the south, near, the ruins and the moon behind her (found by itself the picture stood half round her, in the mist); he answers with his face to us, the shield at his side */
 { const T = PAGES4B['p4.road_dead']; PAGES4B['p4.road_dead'] = (d) => { const G = T(d), n = G[1]; if (d.sc.heroId === 'bran') return G;
   G[0] = () => { const s = at(d, 'sera'); if (!s) return undefined; const E = [s.x - 34, s.hy + 2, s.z - 124]; return d._ray(E[0], E[1], E[2], s.x, s.hy, s.z) ? undefined : [E, [s.x - 30, s.hy + 1, s.z - 116], [s.x, s.hy - 13, s.z], [s.x, s.hy - 12, s.z], { see: [s.x - 60, s.z - 130] }]; };

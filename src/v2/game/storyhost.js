@@ -470,7 +470,7 @@ export class StoryHost {
         // SCREENS (11-19): the built-in box of the old pad asks on the same two cards (src/v2/ui/choice.js extends that HUD once). It used to take the first choice unasked.
         if (d.choices && sc.hudKind !== 'ui') { try { attachChoiceCards(sc.hud, sc.game, () => H.model.T, H.model.sound); } catch (e) { console.warn('[v2g] choice cards:', String(e?.message ?? e)); const pick = d.onChoice; d = { ...d, choices: undefined, onDone: () => pick?.(0) }; } }
         // PIECE 4: one of two brothers is relieved and the other still fights: the game does not stop for his words, they pass at the edge of the picture
-        if (d.onDone && !d.choices && H.piece >= 4 && LATER.test(H.st.running ?? '') && H.others() && sc.hud.toast) { sc.hud.toast(d.text, { icon: 'shield_sun', time: 3.4 }); H.waits.push({ t: 0.05, fn: d.onDone }); return; }
+        if (d.onDone && !d.choices && H.piece >= 4 && LATER.test(H.st.running ?? '') && H.others() && sc.hud.toast) { sc.hud.toast(d.text, { icon: 'i_shield_sun', time: 3.4 }); H.waits.push({ t: 0.05, fn: d.onDone }); return; }
         sc._say(d);
       },
       setDialog(d) { sc.ui.dialog = d ?? null; },

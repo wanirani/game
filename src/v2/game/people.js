@@ -160,6 +160,16 @@ export class People {
   }
   /** a relief told again after a load: he stands beside that brother for the talk */
   standBy(e) { const at = this.stood, p = this.byId('bran'); if (p === null || p.waits !== true) return; at.x = e.x + 78; at.y = e.y; at.z = e.z + 26; at.face[0] = -0.95; at.face[1] = -0.31; at.n = 0; this._waitAt(p, at, at.y); }
+  /**
+   * PIECE 4: who can be CALLED to a fight does not stand in the middle of it (`away` = the group's name; before the village Bran and Sera stood calmly among eleven dead, who walked through them). He thins out within half a second of the first who wakes, as a called one does when he goes;
+   * he is there again with the next talk (back()) or when the hunter has gone far from the place. -> 0 there .. 1 gone
+   */
+  _away(p, enemies, hero, dt) {
+    let on = false; for (let i = 0; i < enemies.length; i++) { const e = enemies[i]; if (e.group === p.def.away && e.active && !e.dead && e.state !== 'dead') { on = true; break; } }
+    if (on) p.gone = Math.min(1, (p.gone ?? 0) + dt * 2); else if (p.gone > 0 && (hero.x - p.x) ** 2 + (hero.z - p.z) ** 2 > 810000) p.gone = 0; return p.gone ?? 0;
+  }
+  /** they stand there again: their talk begins (films4b.js road) */
+  back() { for (let i = 0; i < this.list.length; i++) { const p = this.list[i]; if (p.gone > 0) { p.gone = 0; p.on = true; p.fresh = false; } } }
   /** set down there for a talk (stagecam.js _bringBran); he goes back to his waiting place once the hunter is far from him */
   standAt(p, x, y, z, dx, dz) { const at = this.stood, l = Math.hypot(dx, dz) || 1; at.x = x; at.y = y; at.z = z; at.face[0] = dx / l; at.face[1] = dz / l; at.n = 0; this._waitAt(p, at, y); p.on = true; }
   _waitAt(p, b, y) { p.wait = b; p.x = b.x; p.z = b.z; p.y = y; const f = b.face ?? HOME; p.hx = f[0]; p.hz = f[1]; p.a3.dx = f[0]; p.a3.dz = f[1]; p.pose = 'idle'; p.clip = 'idle'; p.turns = true; p.solid = false; p.fresh = false; }
@@ -174,6 +184,7 @@ export class People {
     let best = null, bd = 1e9, bestSpot = null;
     for (let i = 0; i < L.length; i++) {
       const p = L[i], ov = hidden ? hidden.get(p.id) : undefined; let on = p.visit === true ? !!dir && (dir.mode === 'talk' || (busy && dir.mode === '')) : p.scene !== null ? !!dir && dir.mode === 'talk' && p.scene.includes(dir.setKey) : p.duo ? sc.heroId !== p.id : p.id === sc.heroId || (p.id === 'bran' && sc.ally.st !== '') ? false : ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not) && (p.until === null || !flag(p.until));   // a story override (hide / show) wins over `when`
+      if (on && p.def.away && this._away(p, enemies, hero, dt) >= 1) on = false;
       if (p.waits === true && !on && ov !== 'hide') { if (this._wait(sc, p, hero, flag, busy)) { on = true; p.on = true; } } else if (p.waits === true && on) p.wait = null;
       if (on !== p.on || p.fresh) { const came = on && (!p.on || p.fresh); p.on = on; p.fresh = false; if (came && !p.put) this._stand(sc, p, hero); }   // WORLD-LOOK: where a person stands when shown (STORY2: not one the story has just set down somewhere - storyhost.js putActor)
       if (p.box) p.box.solid = on && p.solid;
@@ -230,7 +241,7 @@ export class People {
         const h = sc.sim.hero, ex = h.x - p.x, ez = h.z - p.z, e2 = ex * ex + ez * ez; if (e2 < 90000) { const k = 1 - e2 / 90000, q = 0.55 * k, l = Math.sqrt(e2) + 1, L2 = o.lamp; L2[0] += (ex / l * 0.86 - L2[0]) * q; L2[1] += (0.2 - L2[1]) * q; L2[2] += (ez / l * 0.86 + 0.3 - L2[2]) * q; L2[4] += 0.46 * k; L2[5] += 0.24 * k; L2[6] += 0.08 * k; }
       }
       if (sc.host) sc.host.dir.light(p, o);   // STAGE
-      o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1; if (p.comes) o.alpha *= sc.host.dir.comp.k; if (sc.ult.on) { o.alpha *= sc.ult.behind(p.x, p.z); if (o.alpha < 0.02) continue; }   // STAGE: she who came along for a talk (stagecam.js _bring)
+      o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1; if (p.comes) o.alpha *= sc.host.dir.comp.k; if (p.gone > 0) o.alpha *= 1 - p.gone; if (sc.ult.on) { o.alpha *= sc.ult.behind(p.x, p.z); if (o.alpha < 0.02) continue; }   // STAGE: she who came along for a talk (stagecam.js _bring)
       a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++; if (p.sash !== null) { const dy = o.dye, r = o.rim[3]; o.dye = null; if (p.scene !== null) o.rim[3] = r * 0.2; cr.draw(p.sash, a3.rig.jm, a3.M, o); o.dye = dy; o.rim[3] = r; } if (p.train !== null && a3.anim.cur === p.sitC) cr.draw(p.train, null, a3.M, o); if (p.nap !== null && p.nap.cloth !== null) { const c = a3.anim.cur; if (c !== null && (c.name === p.nap.clip || c.name === p.nap.wake)) cr.draw(p.nap.cloth, null, a3.M, o); }
       if (this.hand.id !== null && this.hand.id === p.id && a3.anim.cur?.name === this.hand.clip) this._drawHeld(cr, a3, o);
     }

@@ -9,3 +9,9 @@
 - 21:27 fires f2 and f3 WITHOUT Bran (corridor, foes put aside): who waits for the pause is through in 3.8 s unhurt, both; who runs straight into it is burnt and thrown back, but gets through in 1 to 2 s.
 - 21:28 P1: from ev6_cool on foot straight into the hall: one body of Bran only, no second, his line runs, he stands at his place through the fight. Seen in the same run: the captain's charge carries him through the east door into the cooling room (2415,1832) beside the peddler; he fights on there. Being tried: his knee and his relief there.
 - 21:30 P2: Ian relieved while Dit fights: Bran comes, 「이안. 저울은 내가 보겠소. 교대요.」 runs, plate and flag set, Dit fights on. The reverse cannot happen by the rule (Dit does not kneel while Ian stands: forge_rules_test).
+
+## F1 - UGLY (every player, scale room): Bran's words over Ian stand on the glass as a notice with an empty hole where his shield should be
+forge_now, ev6_relief_ian (one of the twins relieved while the other fights). Picture /tmp/claude-0/v4/v3b_play_b/twins_ian_2.png (crop1.png): 「이안. 저울은 내가 보겠소. 교대요.」 with a blank square at its left, so nobody sees who says it; the notice above has its bell.
+Cause: storyhost.js 473 asks for icon 'shield_sun'; hud.js bakeToast draws with sprite(), whose atlas knows the name only as 'i_shield_sun' (atlas_map4.js 2; draw.js sprite() returns silently for an unknown name).
+Edit src/v2/game/storyhost.js 473: `{ icon: 'shield_sun', time: 3.4 }` -> `{ icon: 'i_shield_sun', time: 3.4 }`.
+- 21:31 P2 also with Dit at 1 health first (forced): relief, flag, Ian fights on, then Ian: group clear, goal hold_plates. Good.
