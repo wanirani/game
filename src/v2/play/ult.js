@@ -105,10 +105,10 @@ export function stateUlt(S) {
   const h = S.hero, m = whole(h), k = m > 0 ? (h.reso + 1e-6) / m : 0; h.ultK = k > 1 ? 1 : k < 0.001 ? 0 : k;
   h.ultOk = TUNE.ult.on && k >= 1 && S.kit.moves === null && !h.dead && !S.hold && !S.U.on && S.br.held === 0;
 }
-/** can it begin on this tick? From standing, running, guard, what is left of a blow or of a roll, a held charge - and out of being hurt */
+/** can it begin on this tick? From standing, running, guard, what is left of a blow or of a roll, a held charge, a bell held for the long ring (12-24: the press said nothing there; not while a kneeling boss waits for that ring) - and out of being hurt */
 function free(S, h) {
   if (!h.onGround || h.dead || S.hold || S.br.held === 1) return false; if (h.hurtT > 0) return true;
-  return h.dashT <= 0 && h.act === null && (h.move === null || (h.move.kind === 'plunge' ? h.plungeLand !== null : h.moveT >= h.move.hit[1]));
+  return h.dashT <= 0 && (h.act === null || (h.act === 'ring' && !h.actDone && h.knellId === null)) && (h.move === null || (h.move.kind === 'plunge' ? h.plungeLand !== null : h.moveT >= h.move.hit[1]));
 }
 /** the press of this tick (or one that is kept). -> true = the great blow holds him from this tick on */
 export function pressUlt(S, h, dt, press) {
