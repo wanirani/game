@@ -18,6 +18,6 @@ Not a picture but on the list: the memory made in each picture of a fight has gr
 ## The four best pairs for the owner
 
 1. The queen is thrown back by the blow: /tmp/claude-0/v3d/mend3/BODIES/ba_queen.jpg
-2. The grave-keeper: sparks at the plate, and he pulls the spade out and stands up: /tmp/claude-0/v3d/mend3/BODIES/ba_keeper_slam.jpg
+2. The grave-keeper: bright sparks at the armour and the word that tells where he is hard: /tmp/claude-0/v3d/mend3/PICTURE/ba_plate.jpg
 3. The chapel: Kael guards the door, Sera strikes upright: /tmp/claude-0/v3d/mend3/BODIES/ba_chapel.jpg
 4. The bride before her dim portraits: /tmp/claude-0/v3d/mend3/PICTURE/ba_bride_portraits.jpg
