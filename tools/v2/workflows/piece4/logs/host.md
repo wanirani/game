@@ -14,3 +14,4 @@
 - 14:37 E5 looked at (block: spark, ring, 「막음」) PASS. Requests in: 'heats' in both lists (IRON-RULES), rows boss_captain and dawn_road for the music, the great blow full when road_dead wakes (STORY). chain_waves after a load: _stirred wakes it by sight already.
 - 14:43 PASS after the last edits: piece_open 1,2,4 (0 console errors) · bot --lab 1 (0 failed, 0 helps) · chapter5_play e_card_r2_open -> ev6_forge_enter: 32 beats, 0 failed, 0 helps, 0 page errors, 194 s
 - 14:58 In, not yet seen in the page (load 19-21, two runs cut): white heat on the anvil (movers.js), story banner at the landing (storyhost/crossing/index). SOUND's four edits left to ENGINE (engine.txt names them as its first step). Waiting for load < 8.
+- 15:12 ENGINE works in src/v2/game since 15:03: no more edits of mine there. Brief read once more. Only the look at white heat and banner is left.

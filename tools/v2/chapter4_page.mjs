@@ -50,7 +50,7 @@ function install(pick) {
     try { g.alpha = 1; g.render(); } catch { /* between areas */ } return C.state();
   };
   C.evs = () => C.ev.splice(0).map((e) => e.n + ':' + e.k);
-  C.free = (x, z, r0 = 0, r1 = 260, exits = false) => { for (let r = r0; r <= r1; r += 20) for (let a = 0; a < 12; a++) { const q = { x: x + Math.cos(a * 0.5236 - 1.5708) * r, z: z + Math.sin(a * 0.5236 - 1.5708) * r, y: undefined }; const W = sc.W; let gy = -1e9; for (const b of W.boxes) if (b.walk && q.x >= b.x0 && q.x <= b.x1 && q.z >= b.z0 && q.z <= b.z1 && b.y1 > gy && b.y1 < 400) gy = b.y1; if (gy < -900) continue; q.y = gy; if ((exits || !sc.area.exits.some((e) => !e.locked && q.x > e.x0 - 50 && q.x < e.x1 + 50 && q.z > e.z0 - 50 && q.z < e.z1 + 50)) && sc._spotOk(q)) return q; if (r === 0) break; } return null; };
+  C.free = (x, z, r0 = 0, r1 = 260, exits = false) => { for (let r = r0; r <= r1; r += 20) for (let a = 0; a < 12; a++) { const q = { x: x + Math.cos(a * 0.5236 - 1.5708) * r, z: z + Math.sin(a * 0.5236 - 1.5708) * r, y: undefined }; const W = sc.W; let gy = -1e9; for (const b of W.boxes) if (b.walk && q.x >= b.x0 && q.x <= b.x1 && q.z >= b.z0 && q.z <= b.z1 && b.y1 > gy && b.y1 < (C.top ?? 400)) gy = b.y1; if (gy < -900) continue; q.y = gy; if ((exits || !sc.area.exits.some((e) => !e.locked && q.x > e.x0 - 50 && q.x < e.x1 + 50 && q.z > e.z0 - 50 && q.z < e.z1 + 50)) && sc._spotOk(q)) return q; if (r === 0) break; } return null; };
   C.put = (x, z, r0, r1, exits) => { const q = C.free(x, z, r0, r1, exits); if (!q) return null; sc._enterAt(null, q); const h = sc.sim.hero; h.vx = h.vz = 0; return [Math.round(h.x), Math.round(h.z)]; };
   const trig = (id) => sc.area.triggers.find((q) => q.id === id || q.event === id), spot = (id) => sc.area.interact.find((q) => q.id === id || q.event === id), mid = (q) => (q ? [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2] : null), at = (q) => (q ? [q.x, q.z] : null), exit = (id) => sc.area.exits.find((q) => q.id === id), sec = (id) => sc.area.stage.sections.find((q) => q.id === id), sp = (n) => at(sc.area.spawns?.[n]);
   const NODE = { street: () => at(sc.area.actors.find((q) => q.id === 'hadwin1')) ?? mid(exit('to_graveyard')), church: () => at(spot('big_bell')), field: () => at(spot('grave_bell') ?? spot('road_bell')) ?? sp('gate'), gate: () => mid(exit('to_rosehill')), lane: () => sp('from_graveyard'), gorge: () => at(spot('hill_bell')), far: () => at(spot('bridge_bell')) ?? sp('far'),
@@ -85,7 +85,7 @@ function install(pick) {
   C.info = () => ({ lit: C.lit(), freed: (sc.sim?.still ?? []).filter((q) => q.freed).map((q) => q.id), parts: sc.parts?.stat ?? null, still: sc.still?.stat ?? null, flags: Object.keys(H.st.state.flags).filter((k) => H.st.state.flags[k]), draws: sc.glr?.stats?.draws ?? 0, tris: Math.round(sc.glr?.stats?.tris ?? 0), warn: H.warnings.slice() });
 }
 
-/** a page with the game open on `save` (a string, null = new). o: { root, res, device, pick, extra } */
+/** a page with the game open on `save` (a string, null = new). o: { root, res, device, pick, extra, piece (2), install (a function for the page, after the common one), act (async (tools) => result | null, asked before the acts here) } */
 export async function openGame(o = {}) {
   const port = 9100 + Math.floor(Math.random() * 700), srv = o.root ? await serveRoot(path.resolve(String(o.root)), port) : await start(port), browser = await chromium.launch({ executablePath: EXE, args: GL });
   const G = { errors: [], act: 'open', page: null, ctx: null, hands: [] };
@@ -96,9 +96,9 @@ export async function openGame(o = {}) {
     G.page.on('pageerror', (e) => G.errors.push({ act: G.act, text: String(e?.message ?? e).slice(0, 260) + ' ' + String(e?.stack ?? '').split('\n')[1]?.trim().slice(0, 140) }));
     G.page.on('console', (m) => { if (m.type() === 'error') G.errors.push({ act: G.act, text: '[console] ' + m.text().slice(0, 260) }); });
     await G.page.addInitScript(([s, key, slot]) => { try { if (window.top !== window || sessionStorage.getItem('__c4')) return; sessionStorage.setItem('__c4', '1'); if (s == null) localStorage.removeItem(key); else localStorage.setItem(key, s); if (slot != null) localStorage.setItem('bn.v2.slot', String(slot)); } catch { /* storage */ } }, [save, at.key ?? 'bn.v2.save', at.slot ?? null]);
-    await G.page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&piece=2&v2res=${o.res ?? 0.4}${o.extra ?? ''}`);
+    await G.page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&piece=${o.piece ?? 2}&v2res=${o.res ?? 0.4}${o.extra ?? ''}`);
     await G.page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 180000 });
-    await ev(install, pick); return G.settle();
+    await ev(install, pick); if (o.install) await ev(o.install); return G.settle();
   };
   G.run = (n, u) => ev(([a, b]) => window.__c4.run(a, b), [n, u ?? null]);
   /** until the hero is free (pages turned, films run out, areas loaded) */
@@ -121,6 +121,7 @@ export async function openGame(o = {}) {
     for (let n = 0; s.ended && s.modal !== 'end' && n < 6; n++) { await G.run(60); s = await ev(() => window.__c4.state()); }   // (the ending card opens 1.6 s after the closing banner)
     if (s.modal === 'end') { await ev(() => { window.__c4.tapCard = true; }); await G.settle(); }
     if (k === 'reload') { const sv = await ev(() => window.__c4.save()); await G.boot(sv); return r; }
+    if (o.act) { const q = await o.act({ G, ev, name, k, id, s, until, hand, use }); if (q) { q.s = await G.settle(); return q; } }   // (chapter5_page.mjs: the acts of another chapter)
     if (k === 'go') {
       const n = await ev((q) => window.__c4.node(q), id), want = SECT[id];
       if (n && (!want || n.sec === want)) { let p = await ev(([x, z]) => window.__c4.put(x, z, 40, 260), [n.x, n.z]); if (!p) p = await ev(([x, z]) => window.__c4.put(x, z, 60, 420), [n.x, n.z]); if (!p) r = { how: 'real', fail: 'no free floor at ' + id }; await G.run(12); }

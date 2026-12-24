@@ -28,6 +28,20 @@ What exists, where it lies, how to use it. Money: 227.25 of 360 credits spent (`
 - IRON's textures: `k_iron k_ironfloor k_soot k_fort k_forgeart`.
 - **Flames** are never polygons: the red paper-like tongues in IRON's first pictures are place holders. The game has a painted flame sheet with living motion (`src/v2/fx/flamebook.js`, fires of an area in `src/v2/game/anchors.js`); standing red fire („still like glass") is the same sheet with its clock stopped and a red tone.
 
+## Scenery 2 (24 Dec, 14:47 to 15:00 UTC): six more things in the same third pack
+The pack `assets/v2/props4/` now holds eleven things (props.bin 956 KB, props_atlas.webp 401 KB, 2048 x 2048; about 11 MB more on the graphics card in every area of the chapter). Sources and rows: `tools/v2/world_src/props4/` + `meta.json`; baked with `node tools/v2/world_props_bake.mjs --glb tools/v2/world_src/props4 --out <trial folder> --atlas 2048 --maxh 2048 --nosculpt 1 --tmp <scratch>`. The kit names stand in `src/v2/env/forgegen2.js`; `code: true` = the hand-built one.
+  | kit name (mesh) | size at the usual height | solid | triangles | what it is |
+  |---|---|---|---|---|
+  | `fortwall`, tonight (`f_wall`) | best at w : h = 1.5; z = its face, flat to 2 units; rubble at its foot reaches 44 before the face, 26 high; a charred beam sticks out about 100 at height 130 | w x 38 before the face, 24 high | 2,190 | a torn curtain wall with an arrow slit, moss, a glowing beam. `ember: false` = no glow. That night and with `mode: 'building'` the hand-built wall of new stone stays |
+  | `fortrubble` (`f_rubble`) | h 84 = 219 wide, 126 deep | about two thirds of that | 1,710 | fallen squared stones, charred beams, a dented half-sun shield, a helmet |
+  | `smithbench` (`f_bench`) | h 132 = 205 wide, 130 deep | 190 x 96 | 2,360 | the smith's bench: vise, tongs, helmet, apron |
+  | `armsrack` (`f_arms`) | h 150 = 126 wide, 53 deep | 126 x 44 | 2,060 | halberds, great swords, war hammer, two shields |
+  | `copperboiler` (`f_boiler`) | r 46 = 270 high | r 46 | 1,750 | the copper boiler with its pipe; bright that night, dull tonight |
+  | `coalcart`, standing (`f_tub`) | l 84 | 84 x 48 | 1,830 | the coal tub on its four wheels; tipped or empty = FORGE-A's hand-built one |
+- **Copper and brass** (`metal: 1` in a row of meta.json, `tools/v2/world_glb_prep.py`): a bright band, a second reflection, dark flanks and hammered dents are painted into the copper texels only; without it a round copper thing looks like orange plastic.
+- **In the game**: the fort's yard tonight (`src/v2/world/west.js`: three walls that touch the keep, a second ring behind the haze in a chunk `ring` that road and ranch do not draw). Pictures of the bay: `node tools/v2/forge_yard.mjs --out <dir> --yard yard_forge_now,yard_forge_past --only gen4b`.
+- **Price of the models**: all seven first tries failed at the service (the refunds of six were seen); it works WITHOUT `texture_alignment` and with `face_limit` 10000.
+
 ## Pictures
 - Busts in `assets/v2/portraits/`: `bran` `bran__grim` `bran__moved` `gareth` (helm) `gareth__bare` `osvin` `osvin__moved` `greta` `hadwin1__laugh`. Moods to enter: `hadwin1.moods.laugh`, `osvin.moods.moved`.
 - Chapter painting (title, 장면 고르기) and the still of `ember_shown`: made, in `tools/v2/gen4/paint/title_ch5.webp` and `still_pot.webp` (2048 wide, sources); the lane that needs them cuts them to size.

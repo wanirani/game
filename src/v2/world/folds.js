@@ -132,12 +132,6 @@ export const AREA_FOLDS = {
   "west_now": {},
   "west_past": {},
   "forge_now": {
-    "gateway": {
-      "flag": "stone"
-    },
-    "sidegate": {
-      "flag": "stone"
-    },
     "deep": {
       "flag": "stone"
     }

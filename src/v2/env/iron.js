@@ -630,7 +630,7 @@ define({
   },
   /** THE GREAT CHAIN between two points (the red chain on the bellows, the count's chain in 1697): { to: [dx, dy, dz], r 5.4, C 27 long links, hot 0..1, sag 0 } 48 a link; it starts at (x, y, z) [1192 triangles] */
   chainline(G, x, y, z, o = {}) {
-    y += o.up ?? 0; const C = pal(night(o)), T = o.to ?? [320, 0, 0], l = Math.hypot(...T), sag = o.sag ?? 0; chainAlong(G, (t) => [x + T[0] * t, y + T[1] * t - sag * 4 * t * (1 - t), z + T[2] * t], l, { C, r: o.r ?? 5.4, hot: o.hot ?? 0, live: false }); if (o.eyes !== false) for (const e of [[x, y, z], [x + T[0], y + T[1], z + T[2]]]) ring3(G, e, SX, SY, 13, 4.4, 8, { tint: C.iron });
+    y += o.up ?? 0; const C = pal(night(o)), T = o.to ?? [320, 0, 0], l = Math.hypot(...T), sag = o.sag ?? 0; chainAlong(G, (t) => [x + T[0] * t, y + T[1] * t - sag * 4 * t * (1 - t), z + T[2] * t], l, { C, r: o.r ?? 5.4, hot: o.beat ? (t) => o.hot * (0.5 + o.beat * hash(Math.round(t * 97), 3)) : o.hot ?? 0, live: false }); if (o.eyes !== false) for (const e of [[x, y, z], [x + T[0], y + T[1], z + T[2]]]) ring3(G, e, SX, SY, 13, 4.4, 8, { tint: C.iron });
   },
   /**
    * A COPPER BOILER: { r 46, h 150, gauge true, side 1 | -1 (where its pipe goes up) } a riveted vessel with a dome on an iron fire box of its own, a gauge, a steam cock. 1697: bright copper, its box glowing (an anchor of kind 'steam' fits at (x + side * r * 0.5, y + h + 96, z)). Tonight black and green, burst open at one seam [922 triangles tonight, 914 in 1697]

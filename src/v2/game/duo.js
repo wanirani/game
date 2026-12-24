@@ -20,6 +20,8 @@ const HE = 'kael', SHE = 'sera', VEIL = 0.4, DARK = 0.16, GRACE = 1.2;   // GRAC
  *   rise    where the one who is played stands up after a fall · back = where the hunter takes over again
  *   his     the lines of the goal that are the other one's -> the hunter's own
  *   gates   only the convent: the two doors of the bind (cans['playAs.bride'])
+ *   from    the flag from which on (none = always) · can = the word of storyhost.js cans that allows it (none = 'playAs')
+ * AN AREA MAY HAVE A LIST OF ROWS: the first whose `from` stands and whose `until` does not is the one; when none is, nobody else is played there. One row alone is taken as it stands.
  */
 export const LANDS = {
   convent_now: {
@@ -28,7 +30,9 @@ export const LANDS = {
     gates: [{ x: 10330, z: 1080 }, { x: 11030, z: 1080 }],   // where she comes in when he is bound: the door of the mirror room, the wall across from it
   },
 };
-const landOf = (area) => (area ? LANDS[area.id] : undefined);
+const landOf = (area, H) => { const L = area ? LANDS[area.id] : undefined; if (!Array.isArray(L)) return L; if (H !== null && H !== undefined) for (let i = 0; i < L.length; i++) if ((L[i].from === undefined || H.flag(L[i].from)) && !H.flag(L[i].until)) return L[i]; return undefined; };
+/** every row of an area (its bodies are loaded with the area, before their time has come) · may the row's own switch be on? (cans.playAs, or the word in `can`) */
+const landsOf = (area) => { const L = area ? LANDS[area.id] : undefined; return L === undefined ? [] : Array.isArray(L) ? L : [L]; }, may = (H, L) => H.cans[L.can ?? 'playAs'] === true;
 /** the test yard of the shield (play/bran_yard.js): ?piece=4&hero=bran in any area (the few to fight only in a test hall: lab2; foes=1 puts them anywhere, foes=0 nowhere). Nothing of it runs without that address */
 const YARD_HERO = (() => { try { const q = new URLSearchParams(globalThis.location?.search ?? '').get('hero'); return q === 'bran' && pieceOf() >= 4 ? q : null; } catch { return null; } })();
 
@@ -77,14 +81,14 @@ export class Duo {
   constructor(sc) { this.sc = sc; this.id = HE; this.kit = KITS.kael; this.kael = null; this.sera = null; this.bran = null; this.L = null; this.go = null; this.near = false; this.wait = 0.001; this.calm = 0.5; this.calm = 0; this.P = [0.5, 0.5, 0.5]; this.watch = new Watch(); }
   // ───────── what has to be loaded ─────────
   /** the weapon of the one who is played there: in the convent her staff (her body is there already: the Sera of the court) */
-  weapons(area) { const H = this.sc.host, L = landOf(area); return H !== null && L !== undefined && H.piece >= L.piece && (H.cans.playAs || H.cans['playAs.bride']) ? [KITS[L.who].weapon] : []; }
+  weapons(area) { const H = this.sc.host, R = []; if (H !== null) for (const L of landsOf(area)) if (H.piece >= L.piece && (may(H, L) || (L.gates !== undefined && H.cans['playAs.bride'])) && !R.includes(KITS[L.who].weapon)) R.push(KITS[L.who].weapon); return R; }
   /** models have been freed: a body whose model is gone goes too */
   swept() { const C = this.sc.cast; for (const id in KITS) { const b = this[id], K = KITS[id]; if (id !== HE && b !== null && (!C.assets.has(K.model) || b.asset !== C.assets.get(K.model) || b.weapon !== C.weapons.get(K.weapon)?.gpu)) this[id] = null; } if (this.id !== HE && this[this.id] === null) this._wear(HE); }
-  can(area, who = null) { const H = this.sc.host, C = this.sc.cast, L = landOf(area); return H !== null && L !== undefined && H.piece >= L.piece && H.cans.playAs === true && (who === null || who === L.who) && C !== null && C.assets.has(KITS[L.who].model) && C.weapons.has(KITS[L.who].weapon); }
+  can(area, who = null) { const H = this.sc.host, C = this.sc.cast, L = landOf(area, H); return H !== null && L !== undefined && H.piece >= L.piece && may(H, L) && (who === null || who === L.who) && C !== null && C.assets.has(KITS[L.who].model) && C.weapons.has(KITS[L.who].weapon); }
   // ───────── a new Sim ─────────
   /** right after `new Sim`: the one the story says, if she may be played here */
   enter(area) {
-    const sc = this.sc, H = sc.host, g = this.go; this.go = null; this.near = false; const L = this.L = landOf(area) ?? null; let w = HE;
+    const sc = this.sc, H = sc.host, g = this.go; this.go = null; this.near = false; const L = this.L = landOf(area, H) ?? null; let w = HE;
     if (H !== null && H.piece >= 2) { const s = H.st.state; if (L !== null && s.hero === L.who && this.can(area) && !H.flag(L.until)) w = L.who; if (s.hero !== w) s.hero = w; }
     if (!this._wear(w) && w !== HE) { this._wear(HE); w = HE; H.st.state.hero = HE; }
     if (w !== HE) sc.sim.setHero(w); else this._goal();
@@ -93,11 +97,11 @@ export class Duo {
   }
   /** he is the one who stands here: a line of hers over his picture becomes his */
   _goal() { const H = this.sc.host; if (H === null) return; const s = H.st.state, o = this._his(s.objective); if (o === undefined) return; s.objective = o; H.objective = H.st.objectiveText?.() ?? H.objective; }
-  _his(line) { for (const k in LANDS) { const o = LANDS[k].his?.[line]; if (o !== undefined) return o; } return undefined; }
+  _his(line) { for (const k in LANDS) for (const L of landsOf({ id: k })) { const o = L.his?.[line]; if (o !== undefined) return o; } return undefined; }
   /** after chapter.js has said where one stands up after a fall */
   rest() { const L = this.L; if (this.id !== HE && L !== null && L.rise) this.sc.sim.respawnAt(L.rise.x, L.rise.z, 20); }
   /** he waits at the door (people.js build is over) */
-  people(area) { const D = landOf(area)?.door; if (D !== undefined && this.can(area)) { const p = this.sc.people.join(this.sc, area, { id: HE, model: HE, x: D.x, z: D.z, face: D.face, talk: null, solid: false }, groundAt); if (p) p.duo = true; } }
+  people(area) { const D = landOf(area, this.sc.host)?.door; if (D !== undefined && this.can(area)) { const p = this.sc.people.join(this.sc, area, { id: HE, model: HE, x: D.x, z: D.z, face: D.face, talk: null, solid: false }, groundAt); if (p) p.duo = true; } }
   _wear(id) {
     const sc = this.sc, K = KITS[id]; let b = this[id];
     if (b === null) { if (id === HE) { this[id] = b = sc.heroA; } else { b = sc.cast?.actor(K.model, K.weapon, { grip: K.grip }) ?? null; this[id] = b; } }
@@ -127,11 +131,12 @@ export class Duo {
     // she takes over where her person stands beside him; he beside the door
     const p = sc.people.byId(id), at = id === HE && this.L !== null && this.L.back ? { ...this.L.back, y: h.y } : p && p.on && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 320 * 320 ? { x: p.x, z: p.z, y: p.y, face: [p.a3.dx, p.a3.dz] } : { x: h.x, z: h.z, y: h.y, face: [h.dirX, h.dirZ] };
     if (!this._wear(id)) { sc.host.st.state.hero = was; return; }
+    if (id !== HE) this.L = landOf(sc.area, sc.host) ?? this.L;   // (a row whose `from` was set since he came in)
     sim.setHero(id); sc._enterAt(null, at); h._px = h.x; h._py = h.y; h._pz = h.z; h.ifr = Math.max(h.ifr, GRACE); this.calm = GRACE; sc.visY = sc.visYP = h.y; sc.cam.snap = true;
     sc._makeFxHandles(); sc.grown(); if (id !== HE) this.rest(); else { sim.rest = null; sc.ch._rest(); }
   }
   // ───────── the bind (the bride's fight; its own switch: cans['playAs.bride']) ─────────
-  binds(area) { const H = this.sc.host; return H !== null && H.cans['playAs.bride'] === true && landOf(area)?.gates !== undefined && this.can(area); }
+  binds(area) { const H = this.sc.host; return H !== null && H.cans['playAs.bride'] === true && landOf(area, this.sc.host)?.gates !== undefined && this.can(area); }
   _held(id) { const S = this.sc.sim; return id === SHE && this.id === HE && !!S && S.opts.bind === true && S.br.held === 1 && !S.hero.dead && this.can(this.sc.area); }
   /** no veil, no cut: she stands at the door they came by (at the far wall if the bride is in the way), he stays where the thorns hold him, the picture glides to her */
   _bind() {

@@ -1,0 +1,91 @@
+// ENGINE lane (piece 4): what chapter 5 adds to the page of chapter4_page.mjs: the acts of tools/v2/story_walk4.mjs ("lean:seat", "relief:rolf", "heat:clasp", "plates:scale" ..) done in the REAL page.
+// Not honest play: the hunter is set down where each thing begins and foes are felled by the rules' own _kill. But a stone is leaned on with the stick, a brother is brought to his knee and Bran is called beside him, the white heat is struck in
+// its moment, both plates are stood on. Where the world owes something the event is raised by hand and the act says "hand".
+import { openGame, argsOf } from './chapter4_page.mjs';
+export { argsOf };
+
+export const AT = {   // where a node of story_walk4 lies: area without its night -> node -> [x, z]
+  west: { road: [740, 160], ranch: [620, 900], yard: [420, 2140], far: [900, 2860] },
+  forge: { guard: [460, 860], hub: [1200, 1220], sidegate: [1262, 330], scale: [1900, 380], rail: [2060, 1010], furnace: [1400, 1840], corridor: [2900, 930], cooling: [2330, 1890] },
+};
+const SEC = { road: 'road', ranch: 'ranch', yard: 'yard', far: 'yard', guard: 'guard', hub: 'hub', sidegate: 'sidegate', scale: 'scale', rail: 'rail', corridor: 'corridor', cooling: 'cooling', furnace: 'furnace' };
+export const EVT = { ghosts_near: 'road.ghosts', chain_near: 'ranch.chain', ditch_near: 'yard.ditch', cart_near: 'cart.near', slab_near: 'slab.near', rolf_near: 'post.rolf', fire_near: 'fire.still', stair_top: 'stair.down', voice_1: 'fire.voice1', loren_near: 'post.loren', markus_near: 'post.markus', fire_last: 'fire.last', fire_end: 'fire.end', bran_post: 'inn.post' };
+const HOTS = { fort_wall: 'sign.wall', roster: 'sign.roster', anchor_forge: 'anchor.forge', oath_answer: 'oath.answer', osvin_stone: 'sign.osvin', smithy: 'shop.smithy', inn_table: 'inn.table' };
+const BOSS = { clasp: ['play.clasp', { id: 'gareth', n: 1 }], two: ['boss.phase', { boss: 'gareth', phase: 2 }], three: ['boss.phase', { boss: 'gareth', phase: 3 }], kneel: ['boss.phase', { boss: 'gareth', phase: 'kneel' }], knell: ['boss.phase', { boss: 'gareth', phase: 'sent' }] };
+
+/** in the page, after chapter4_page's own */
+export function install5() {
+  const C = window.__c4, sc = window.__v2.scene, H = sc.host; C.top = 1000; C.stick = null;
+  // the stick of a tick comes from here while C.stick is set (the same door the story's own walk uses)
+  const wt = H._walkTick; H._walkTick = function (w, dt) { if (w.stick === true) return; return wt.call(this, w, dt); };
+  C.push = (mx, mz) => { H.walk = mx || mz ? { stick: true, mx, mz, x: 0, z: 0, done: null } : null; };
+  C.mv = (l, id) => { const M = sc.sim.mv, q = M?.[l]?.find((v) => v.id === id); return q ? { on: q.on !== false, done: !!q.done, state: q.state, k: q.k, p: q.p ?? 0, n: q.n ?? 0, x: q.x, z: q.z, w: q.w, d: q.d, y: q.y ?? 0, axis: q.axis ?? null, lit: q.lit ?? null } : null; };
+  C.bro = (id) => { const e = sc.sim.enemies.find((q) => q.brother === id); return e ? { state: e.state, dead: !!e.dead, active: !!e.active, x: e.x, z: e.z, low: !!e.low, kneels: e.kneelRelief ?? 0, hp: e.hp } : null; };
+  C.low = (id) => { const e = sc.sim.enemies.find((q) => q.brother === id); if (!e) return false; e.active = true; e.hid = false; e.hp = 1; return true; };
+  /** a tap of the skill button with Bran on it (a cell is given) */
+  C.bran = () => { const S = sc.sim, h = S.hero; h.reso = Math.max(h.reso, 4); h.callCd = 0; const q = S.chooser; if (q) { for (let i = 0; i < q.n; i++) { q.rest[i] = 0; if (q.list[i] === 'bran') { q.who = i; q.pick = i; q.wish = i; } } } sc.inp.skill = true; return S.caller ?? null; };
+  C.face = (x, z) => { const h = sc.sim.hero, d = Math.hypot(x - h.x, z - h.z) || 1; h.dirX = (x - h.x) / d; h.dirZ = (z - h.z) / d; };
+  C.hit = (x, z) => { C.face(x, z); sc.inp.attack = true; };
+  C.set = (x, z, y) => { const h = sc.sim.hero, q = C.free(x, z, 0, 0); if (q) { sc._enterAt(null, y === undefined ? q : { ...q, y }); return true; } return false; };
+  C.putAway = () => { for (const e of sc.sim.enemies) if (e.kind === 'gareth' && !e.dead) { e.dead = true; e.state = 'dead'; e.active = false; } };
+  C.twins = () => { const L = [], P = sc.people.list.filter((p) => p.on).map((p) => p.def.model ?? p.id); for (const m of new Set(P)) if (P.filter((q) => q === m).length > 1 && !/villager|smith|carter/.test(m)) L.push(m); if (sc.ally?.st && P.includes('bran')) L.push('bran (the called one as well)'); return L; };
+}
+
+const act = async ({ G, ev, name, k, id, s, until, hand }) => {
+  const base = s.area.replace(/_(now|past)$/, ''), here = AT[base], wait = async (n, u) => G.run(n, u), heard = async (e) => (await ev(() => window.__c4.evs())).some((q) => q.startsWith(e));
+  if (k === 'go' && here?.[id]) {
+    const [x, z] = here[id]; let p = await ev(([a, b]) => window.__c4.put(a, b, 0, 240), [x, z]); await wait(12); const t = await ev(() => window.__c4.state());
+    return p && (t.sec === SEC[id] || t.run || !t.idle) ? { how: 'real' } : { how: 'real', fail: p ? `he stands in ${t.sec}, not in ${id}` : 'no free floor at ' + id };
+  }
+  if (k === 'trigger' && EVT[id]) {
+    const t = await ev((q) => window.__c4.trig(q), id); if (!t) return hand('trigger', { id, event: EVT[id] }, `no trigger "${id}"`);
+    await ev(([x, z]) => window.__c4.put(x, z, 0, 90), t); await wait(10); if (await heard('trigger:' + EVT[id])) return { how: 'real' };
+    await ev(() => window.__c4.look()); return { how: 'real', soft: 'its box did not fire (he stood in it already, or was set down elsewhere)' };
+  }
+  if (k === 'do' && HOTS[id]) {
+    const t = (await ev((q) => window.__c4.target(q), id)) ?? (await ev((q) => window.__c4.target(q), HOTS[id])); if (!t || !t.on) return hand('interact', { id, kind: 'x', event: HOTS[id], data: null }, `${t ? 'not shown now' : 'no'} "${id}"`);
+    for (const [r0, r1] of [[20, 50], [44, 60], [0, 60], [60, 69]]) { const p = await ev(([x, z, a, b]) => window.__c4.put(x, z, a, b), [t.x, t.z, r0, r1]); if (!p) continue; await wait(16); if ((await ev((q) => window.__c4.use(q), t.id)) === true) return { how: 'real' }; }
+    return hand('interact', { id, kind: 'x', event: HOTS[id], data: null }, `the prompt of "${id}" was never offered (a fight near, or no floor within its circle)`);
+  }
+  if (k === 'lean') {
+    const q = await ev((i) => window.__c4.mv('leans', i), id); if (!q) return hand('play.lean', { id }, `no stone "${id}"`); if (!q.on) return hand('play.lean', { id }, `the stone "${id}" does not listen yet`);
+    const ax = q.axis[0] === 'x', sg = q.axis[1] === '-' ? -1 : 1, x = ax ? (sg > 0 ? q.x - 26 : q.x + q.w + 26) : q.x + q.w / 2, z = ax ? q.z + q.d / 2 : sg > 0 ? q.z - 26 : q.z + q.d + 26, ok = await ev(([a, b]) => window.__c4.set(a, b), [x, z]);
+    if (!ok) return hand('play.lean', { id }, `nobody can stand on the marked side of "${id}"`);
+    await ev(([a, b]) => window.__c4.push(a, b), ax ? [sg, 0] : [0, sg]); for (let n = 0; n < 12; n++) { await wait(15); if (/slide|home/.test((await ev((i) => window.__c4.mv('leans', i), id))?.state)) break; } await ev(() => window.__c4.push(0, 0)); await wait(150, 'play.lean:' + id);
+    return (await ev((i) => window.__c4.mv('leans', i), id))?.done ? { how: 'real' } : { how: 'real', fail: 'the stone did not move: ' + JSON.stringify(await ev((i) => window.__c4.mv('leans', i), id)) };
+  }
+  if (k === 'thaw') { const q = await ev((i) => window.__c4.mv('still', i), id); if (!q) return hand('play.thaw', { id }, `no still fire "${id}"`); await ev(([x, z]) => window.__c4.put(x, z, 40, 160), [q.x - 90, q.z + 75]); await wait(8); await ev(() => window.__c4.echo()); await wait(200, 'play.thaw'); return (await heard('play.thaw')) ? { how: 'real' } : { how: 'real', fail: 'the ring did not reach the fire ' + JSON.stringify(await ev((i) => window.__c4.mv('still', i), id)) }; }
+  if (k === 'heat') {
+    const q0 = await ev((i) => window.__c4.mv('heat', i), id); if (!q0) return hand('play.heat', { id, n: 1 }, `no white heat "${id}"`);
+    for (let n = 0; n < 60; n++) {
+      await ev(() => { for (const e of window.__v2.scene.sim.enemies) if (e.active && !e.dead && e.group !== 'forge_dead') window.__c4.fell(e.group, true); }); const q = await ev((i) => window.__c4.mv('heat', i), id); if (n % 12 === 0) { await ev(([x, z]) => window.__c4.set(x, z), [q.x + q.w / 2, q.z - 34]); }
+      if (q.state === 'white') { await ev(([x, z]) => window.__c4.hit(x, z), [q.x + q.w / 2, q.z + q.d / 2]); await wait(40, 'play.heat'); if (await heard('play.heat')) return { how: 'real', why: 'stroke ' + ((await ev((i) => window.__c4.mv('heat', i), id))?.n) }; }
+      else await wait(12);
+    }
+    return { how: 'real', fail: 'no stroke counted: ' + JSON.stringify(await ev((i) => window.__c4.mv('heat', i), id)) };
+  }
+  if (k === 'fight' && id === 'post_rolf') { if (!(await ev(() => window.__c4.low('rolf')))) return hand('play.backToPost', { id: 'rolf' }, 'no Rolf'); for (let n = 0; n < 40; n++) { await wait(60, 'play.backToPost'); if (await heard('play.backToPost')) return { how: 'real' }; } return { how: 'real', fail: 'he did not go back to his post: ' + JSON.stringify(await ev(() => window.__c4.bro('rolf'))) }; }
+  if (k === 'relief') {
+    const b0 = await ev((i) => window.__c4.bro(i), id); if (!b0) return hand('play.relief', { id }, `no "${id}"`); if (!b0.active && !b0.dead) await wait(60);
+    for (let n = 0; n < 5; n++) {
+      await ev((i) => window.__c4.low(i), id); await wait(10); const b = await ev((i) => window.__c4.bro(i), id); await ev(([x, z]) => window.__c4.put(x, z, 90, 170), [b.x, b.z]); await wait(12); const who = await ev(() => window.__c4.bran()); await wait(260, 'play.relief');
+      if (await heard('play.relief')) return { how: 'real', why: n ? `called ${n + 1} times` : undefined }; if (n === 4) return { how: 'real', fail: `Bran did not relieve him (called ${who}): ` + JSON.stringify(await ev((i) => window.__c4.bro(i), id)) };
+    }
+  }
+  if (k === 'plates') {
+    const q = await ev((i) => window.__c4.mv('plates', i), id), M = await ev(() => (window.__v2.scene.sim.sunMarks ?? []).map((m) => [m.id, m.x, m.z])); if (!q) return hand('play.plates', { id }, `no plates "${id}"`); const P = await ev((i) => { const r = window.__v2.scene.sim.mv.plates.find((v) => v.id === i); return r.pads[0]; }, id), m = M.find((v) => v[0] === 'scale_w');
+    if (!m) return hand('play.plates', { id }, 'no sun mark scale_w');
+    for (let n = 0; n < 4; n++) { await ev(([x, z]) => window.__c4.put(x, z, 90, 150), [m[1] + 60, m[2]]); await wait(20); await ev(() => window.__c4.bran()); await wait(90); await ev(([x, z]) => window.__c4.set(x, z), [P.x, P.z]); await wait(150, 'play.plates'); if (await heard('play.plates')) return { how: 'real' }; }
+    return { how: 'real', fail: 'the plates did not hold: ' + JSON.stringify(await ev((i) => window.__c4.mv('plates', i), id)) };
+  }
+  if (k === 'ally') { const t = await ev((i) => (window.__v2.scene.sim.sunMarks ?? []).filter((m) => m.id === i).map((m) => [m.x, m.z])[0], id); if (!t) return hand('play.ally', { who: 'bran', how: 'sun', id }, `no mark "${id}"`); for (let n = 0; n < 4; n++) { await ev(([x, z]) => window.__c4.put(x, z, 80, 150), t); await wait(20); await ev(() => window.__c4.bran()); await wait(200, 'play.ally:' + id); if (await heard('play.ally:' + id)) return { how: 'real' }; } return hand('play.ally', { who: 'bran', how: 'sun', id }, `Bran on the mark "${id}" told nobody`); }
+  if (k === 'stroke') {
+    const n0 = await ev(() => window.__v2.scene.sim.mv?.smith?.n ?? -1); if (n0 < 0) { G.strokes = (G.strokes ?? 0) + 1; return hand('play.stroke', { id, n: G.strokes }, 'no smith at the chain'); }
+    for (let n = 0; n < 60; n++) { await ev((g) => window.__c4.fell(g, false), 'chain_waves'); if (n === 0) await ev(() => window.__c4.put(1500, 1900, 0, 120)); await wait(60, 'play.stroke'); if (await heard('play.stroke')) return { how: 'real' }; }
+    return { how: 'real', fail: 'he did not strike: ' + JSON.stringify(await ev(() => { const q = window.__v2.scene.sim.mv.smith; return { n: q.n, state: q.state, wait: q.wait, left: window.__c4.group('chain_waves') }; })) };
+  }
+  if (k === 'boss' && BOSS[id]) { if (id === 'kneel') await ev(() => window.__c4.putAway()); return hand(BOSS[id][0], BOSS[id][1], 'the fight with the captain is not played by this tool'); }
+  return null;
+};
+/** a page with the game of piece 4 open. o as openGame */
+export const open5 = (o = {}) => openGame({ piece: 4, install: install5, act, ...o });

@@ -136,13 +136,14 @@ export class Sim {
       if (e.def.step) { e.solid = true; e.alpha = 1; e.stepN = 0; } e.hid = false; e.flash = 0; e.waveGo = false; e.comeT = 0; if (e.sp.wave > 0) { if (e.wave > 0) this.waveN--; this._park(e); }   // PIECE 2: the waves come in their order again
       if (e.def.again !== undefined) e.def.again(this, e);   // PIECE 4
       if (e.goes !== undefined) goesHome(e);
+      if (e.sp.air !== undefined) e.gy = e.sp.air;
       if (!e.def.fly && !e.def.floats) { this.qx = e.x; this.qz = e.z; this.qy = e.y + 400; this._gq(); if (this.g > -1e9) e.y = e.gy = this.g; }
     }
     this.emit('respawn', h, R);
   }
   /** 적 하나를 더한다 (스테이지 spawns 한 줄과 같은 모양: {kind, x, z, y?, yard?, active?}). 돌려주는 값 = 적 */
   addEnemy(s) {
-    let D = kindOf(s.kind); if (D.forms !== undefined && D.forms[s.brother] !== undefined) D = D.forms[s.brother]; const g = this.w.ground(s.x, s.z, (s.y ?? 1e9) + STEP_UP), gy = Number.isFinite(s.y) ? s.y : Number.isFinite(g) ? g : 0, id = this._nid++;
+    let D = kindOf(s.kind); if (D.forms !== undefined && D.forms[s.brother] !== undefined) D = D.forms[s.brother]; const g = this.w.ground(s.x, s.z, (s.y ?? 1e9) + STEP_UP), gy = s.air !== undefined ? s.air : Number.isFinite(s.y) ? s.y : Number.isFinite(g) ? g : 0, id = this._nid++;
     const e = {
       id, kind: s.kind, kid: kindId(s.kind), def: D, yard: !!s.yard, group: s.group, x: s.x, z: s.z, y: gy, gy, vx: 0, vz: 0, r: D.r, h: D.hpx,
       hp: D.hp, hpMax: D.hp, facing: -1, dirX: -1, dirZ: 0, state: 'idle', stateT: 0, phase: null, tele: 0, atk: null, cd: rnd(0.3, 1.2),
@@ -1153,7 +1154,8 @@ export class Sim {
   }
   _place(e) {
     const D = e.def;
-    if (D.fly || D.floats) { this.qx = e.x; this.qz = e.z; this.qy = e.gy + 200; this._gq(); const g = this.g; if (g > -1e9) e.gy += (g - e.gy) * 0.2; e.y = e.gy + e.hover; }
+    if (D.fly || D.floats) { this.qx = e.x; this.qz = e.z; this.qy = e.gy + 200; this._gq(); const g = this.g; if (g > -1e9 && !(D.fly && e.sp !== null && e.sp.air !== undefined && g < e.gy - 120 && this.hero.y > e.gy - 120)) e.gy += (g - e.gy) * 0.2;   // (air: he hangs over a hole at that height, he does not sink to its floor)
+      e.y = e.gy + e.hover; }
     else e.gy = e.y;
     if (Math.abs(e.dirX) > 0.25) e.facing = sgn(e.dirX);
   }
