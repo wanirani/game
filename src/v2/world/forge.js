@@ -48,7 +48,7 @@ export function forge(era = 'now', flags = {}) {
 
   // ── R2 west: the passage with the three grates, the hall over the anvil ──
   const G2 = now ? 'ironwall' : 'oldbrick', G2F = now ? 'ironfloor' : 'oldbrick', walk = now ? {} : { strips: [{ z0: 180, z1: 330, mat: 'ironfloor' }] };
-  add('hub', floor(800, 1080, 100, 150, 0, 'ironfloor', iron()), floor(870, 500, 300, 400, 0, now ? 'slabs' : 'oldbrick', iron({ strips: now ? [90, 210, 330].map((z) => ({ z0: z - 26, z1: z + 26, mat: 'ironfloor' })) : [{ x0: 90, x1: 210, mat: 'ironfloor' }] })), floor(900, 900, 700, 500, 0, G2F, iron(walk)), wall(834, 500, 66, 250, 'R', { mat: G2 }), wall(834, 750, 36, 150, 'R', { mat: G2 }), low(1206, 864, 694, 36), wall(860, 900, 40, 180, 'R', { cell: 200, mat: G2 }),
+  add('hub', floor(800, 1080, 100, 150, 0, 'ironfloor', iron()), floor(870, 500, 300, 400, 0, now ? 'slabs' : 'oldbrick', iron({ strips: now ? [90, 210, 330].map((z) => ({ z0: z - 26, z1: z + 26, mat: 'ironfloor' })) : [{ x0: 90, x1: 210, mat: 'ironfloor' }] })), floor(900, 900, 700, 500, 0, G2F, iron(walk)), wall(834, 500, 66, 250, 'RF', { mat: G2 }), wall(834, 750, 36, 150, 'R', { mat: G2 }), low(1206, 864, 694, 36), wall(860, 900, 40, 180, 'R', { cell: 200, mat: G2 }),
     deco('fallgrate', 960, 0, 590, { w: 170, only: 'frame' }),
     L(1080, 240, 1080, 560, now ? [0.75, 0.5, 0.46] : HONEY, 0.8), deco('candles', 1290, 0, 960, { light: { r: 190, i: 1.15, y: 24 } }));
   // its north edge looks down into the hall of the anchor: a rail, and nobody over it. Tonight it runs on over the hole; that night the great stair goes down at its west end
@@ -59,7 +59,7 @@ export function forge(era = 'now', flags = {}) {
   const G3 = now ? 'sootstone' : 'fortstone', white = now ? {} : { tint: [0.88, 0.89, 0.95] };   // that night: new pale ashlar, finished a week ago
   const w3 = (x, z, w, d, f) => { const q = wall(x, z, w, d, f, { mat: G3 }); return { ...q, kit: { ...q.kit, ...white } }; };
   add('gateway', deco('fallgrate', 1095, 0, 710, { w: 140, only: 'frame' }), deco('fallgrate', 960, 0, 830, { w: 170, only: 'frame' }));   // the two north frames go with the gateway: in the hub they would stand before the eye
-  add('gateway', w3(1170, 540, 36, 360, 'LR'), w3(1206, 700, 444, 40, 'F'), L(1420, 130, 610, 380, now ? COLD : HONEY, 0.8)); if (!now) add('gateway', w3(1610, 500, 40, 200, 'L'));
+  add('gateway', w3(1170, 540, 36, 360, 'LRF'), w3(1206, 700, 444, 40, 'F'), L(1420, 130, 610, 380, now ? COLD : HONEY, 0.8)); if (!now) add('gateway', w3(1610, 500, 40, 200, 'L'));
 
   // ── R3 the side gate ──
   add('grounds', floor(900, 100, now ? 750 : 710, 400, 0, now ? 'slabs' : 'fortstone', iron()), floor(1206, 500, now ? 444 : 404, 200, 0, now ? 'slabs' : 'fortstone', iron()));   // (the floors of R3 and R4 stay where the rooms' walls are taken away: a man sits on the edge of one)
