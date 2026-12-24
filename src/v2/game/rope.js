@@ -52,14 +52,14 @@ class Belt {
     if (k < 1) wh.drawn(1, P);   // (where the lash in his hand is)
     const X = BX, Y0 = BY, Z = BZ, set = (i, x, y, z) => { const c = i * 3, X1 = M[0] * x + M[4] * y + M[8] * z + M[12], Y1 = M[1] * x + M[5] * y + M[9] * z + M[13], Z1 = M[2] * x + M[6] * y + M[10] * z + M[14]; if (k >= 1) { P[c] = X1; P[c + 1] = Y1; P[c + 2] = Z1; } else { P[c] += (X1 - P[c]) * k; P[c + 1] += (Y1 - P[c + 1]) * k; P[c + 2] += (Z1 - P[c + 2]) * k; } };
     const x0 = b[12] + X, y0 = b[13] + Y0, z0 = b[14] + Z;
-    for (let i = 0; i < n; i++) { const u = i / (n - 1), a = u * 14.6 + 0.35, rz = 0.088 - 0.012 * u, ry = 0.15 - 0.02 * u, dy = -ry * (1 - Math.cos(a)); set(i, x0 + 0.012 + 0.034 * Math.sin(u * 9 + 0.6) * u + (dy < -0.15 ? (-0.15 - dy) * 0.12 : 0), y0 + dy, z0 + Math.sin(a) * rz - dy * sw); }
+    for (let i = 0; i < n; i++) { const u = i / (n - 1), a = u * 11.75 + 0.35, rz = 0.088 - 0.012 * u, ry = 0.15 - 0.02 * u, dy = -ry * (1 - Math.cos(a)); set(i, x0 + 0.012 + 0.034 * Math.sin(u * 9 + 0.6) * u + (dy < -0.15 ? (-0.15 - dy) * 0.12 : 0), y0 + dy, z0 + Math.sin(a) * rz - dy * sw); }
     // the handle: slanted through the belt, the pommel up and forward
     const hx = -0.1, hy = -0.93, hz = -0.36, gx = x0 - hx * 0.19, gy = y0 - hy * 0.19, gz = z0 - hz * 0.19, W1 = M[0] * gx + M[4] * gy + M[8] * gz + M[12], W2 = M[1] * gx + M[5] * gy + M[9] * gz + M[13], W3 = M[2] * gx + M[6] * gy + M[10] * gz + M[14], s = 1 / ha.scale, d1 = (M[0] * hx + M[4] * hy + M[8] * hz) * s, d2 = (M[1] * hx + M[5] * hy + M[9] * hz) * s, d3 = (M[2] * hx + M[6] * hy + M[10] * hz) * s, g = wh.grip, e = wh.root;
     G.x = g.x + (W1 - g.x) * k; G.y = g.y + (W2 - g.y) * k; G.z = g.z + (W3 - g.z) * k; let rx = e.dx + (d1 - e.dx) * k, ry = e.dy + (d2 - e.dy) * k, rz = e.dz + (d3 - e.dz) * k; const l = Math.sqrt(rx * rx + ry * ry + rz * rz) || 1; rx /= l; ry /= l; rz /= l; D.dx = rx; D.dy = ry; D.dz = rz; q[0] = G.x; q[1] = G.y; q[2] = G.z; q[3] = rx; q[4] = ry; q[5] = rz;
     this.glow = wh.glow; this.spin = wh.spin; wr.tint[0] = o.tint[0]; wr.tint[1] = o.tint[1]; wr.tint[2] = o.tint[2]; wr.flash = o.flash; wr.alpha = o.alpha ?? 1; VP[0] = w; VP[1] = h; sc.env.viewport = VP; wr.draw(this, sc.env, 1);
   }
 }
-const BX = 0.175, BY = -0.02, BZ = 0.05;   // from the hips (m): to his left, up, forward
+const BX = 0.188, BY = -0.02, BZ = 0.05;   // from the hips (m): to his left, up, forward
 
 const N = 16, L = new Float32Array(3), R = new Float32Array(3), Y = new Float32Array(3), VP = [0, 0];
 const FACE = { rope: { tone: [0.7, 0.6, 0.43], rim: 0.1, sides: 0 }, whip: { tone: [0.5, 0.3, 0.17], rim: 0.5, sides: 8 } };

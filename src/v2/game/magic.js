@@ -105,7 +105,7 @@ export class Magic {
     this.driftT = 0.5; this.driftT = 0; this.auraT = 0.5;
     this.lant = { on: false, L: null, loop: 0, ended: false };
     this.kn = { on: false, t: 0.5, x: 0.5, z: 0.5 }; this.lampSeen = new Uint8Array(0);
-    this.posts = new Int32Array([-1, -1, -1, -1]); this.postArea = ''; this.postBits = 0; this.postSeen = false;
+    this.posts = new Int32Array([-1, -1, -1, -1]); this.postR = new Int32Array([-1, -1, -1, -1]); this.postLv = -1; this.postArea = ''; this.postBits = 0; this.postSeen = false;
     this.stats = { echoes: 0, found: 0, flares: 0, casts: 0, deaths: 0, arrivals: 0 };
     // FX3: the staff point of a casting mage · the clock of its motes · where the lights of the hung bell posts stand (x, y, z each) · the clocks of their beam and of the beat along them
     this.hh = new Float64Array([0, 9]);   // the hero's white of a blow: h.flash a tick ago, how long ago he was struck (_heroHit)
@@ -293,18 +293,20 @@ export class Magic {
         const fresh = same && this.postSeen && !(this.postBits & (1 << i));
         if (fresh && sc.fadeA > 0.25) { bits &= ~(1 << i); continue; }   // (the area was built again with the knell on its post: the toll waits until the picture is back)
         const fy = this._floor(q.x, q.z - 70), by = fy + (q.h ?? 120) + 8, PA = this.postAt;   // FX3: the bell's own light - silver, a ring on the floor in front of the post (presets.js bellPost)
-        this.play('bell.post', q.x, by, q.z - 10, 1, 0, fresh ? 1 : 0.5, q.x, fy, q.z - 40); this.posts[i] = fx.last; PA[i * 3] = q.x; PA[i * 3 + 1] = by; PA[i * 3 + 2] = q.z - 10;
+        this.play('bell.post', q.x, by, q.z - 10, 1, 0, fresh ? 1 : 0.5, q.x, fy, q.z - 40); this.posts[i] = fx.last; this.postR[i] = fx.ring; this.postLv = -1; PA[i * 3] = q.x; PA[i * 3 + 1] = by; PA[i * 3 + 2] = q.z - 10;
       }
       this.postArea = sc.area.id; this.postBits = bits; this.postSeen = true;
       // FX3 - THE BELL POSTS READ: over every hung knell a thin beam of the echo's silver stands (a streak every quarter second; not at the low tier), and a beat runs along the four
       // posts one after the other, then rests (a round of 2.9 s): four lights that are counted, not four more lamps. Pictures only - the rules count the knells as before.
       if (bits) {
-        const PA = this.postAt, cam = sc.cam, beam = fx.tier !== 'low' && (this.beamT -= fdt) <= 0; if (beam) this.beamT = 0.24;
+        // (12-24: not while a talk or a film holds the picture: the beam behind the queen ran into her crown like a wire from the ceiling, the ring lay under the feet of whoever stood by a post)
+        const lv = sc.host !== null && sc.host !== undefined && sc.host.dir.mode !== '' ? 0 : 1; if (lv !== this.postLv) { this.postLv = lv; for (let i = 0; i < 4; i++) if (this.postR[i] >= 0) fx.quads.level(this.postR[i], 0.75 * lv); }
+        const PA = this.postAt, cam = sc.cam, beam = lv === 1 && fx.tier !== 'low' && (this.beamT -= fdt) <= 0; if (beam) this.beamT = 0.24;
         const n = Math.floor((this.beatT += fdt) / 0.32) % 9, beat = n !== this.beatN; this.beatN = n;
         for (let i = 0; i < 4; i++) {
           if (!(bits & (1 << i)) || this.posts[i] < 0 || Math.abs(PA[i * 3] - cam.tx) > 1500 || Math.abs(PA[i * 3 + 2] - cam.tz) > 1900) continue;
           if (beam) this.play('bell.post.beat', PA[i * 3], PA[i * 3 + 1], PA[i * 3 + 2], 1, 0, 0.5);
-          if (beat && n === i) this.play('bell.post.beat', PA[i * 3], PA[i * 3 + 1], PA[i * 3 + 2], 1, 0, 1);
+          if (beat && lv === 1 && n === i) this.play('bell.post.beat', PA[i * 3], PA[i * 3 + 1], PA[i * 3 + 2], 1, 0, 1);
         }
       }
     } else if (this.postArea) { this.postArea = ''; this.postBits = 0; this.postSeen = false; }

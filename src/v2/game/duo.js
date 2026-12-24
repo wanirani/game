@@ -32,6 +32,7 @@ class Watch {
     this.hand = { x: 0.5, y: 0.5, z: 0.5, bx: 0.5, by: 0.5, bz: 0.5, br: 12, bh: 104, dx: 0.5, dy: 0.5, dz: 0.5, fx: 0.5, fz: 0.5, ground: 0.5 };
   }
   on() { this.off(); }   // (stagecam.js ring() asks for a real rope: none is pulled while he stands guard)
+  hang() {}   // (people.js _belt asks the thing in this place whether his whip hangs at his belt: not while he stands guard with it)
   take(sc, p) { if (sc.rope !== this) { this.was = sc.rope; sc.rope = this; } if (this.who !== p) { this.who = p; this.cut = true; this.cd = 1.1; } this.sc = sc; }
   off() { const sc = this.sc, p = this.who; this.who = null; this.foe = null; if (sc !== null && sc.rope === this) { sc.rope = this.was; this.was = null; } if (p !== null && p.clip !== 'stun') p.clip = 'idle'; if (sc !== null) sc._whipReset = true; this.h.move = null; }
   release() { const w = this.was; this.off(); w?.release(); }

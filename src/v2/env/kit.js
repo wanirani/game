@@ -54,7 +54,7 @@ export function windowAt(G, F, s, w0, wallMat) {
   G.quad(wallMat, F.pt(u0, y0, w0), F.vec(0, 0, -d), [0, y1 - y0, 0], F.vec(1, 0, 0), dk);          // 문설주 안쪽 (왼). MEND2: up to the top of the hole (it ended at the spring of an arch: the sky showed through at the arch's shoulder)
   G.quad(wallMat, F.pt(u1, y0, w0), F.vec(0, 0, -d), [0, y1 - y0, 0], F.vec(-1, 0, 0), dk);         // (오른)
   G.quad(fm, F.pt(u0, y0, w0), F.vec(u1 - u0, 0, 0), F.vec(0, 0, -d), [0, 1, 0], { k: 0.9, vary: 0 }); // 안쪽 창턱
-  if (y1 > 250) G.quad(wallMat, F.pt(u0, y1, w0), F.vec(u1 - u0, 0, 0), F.vec(0, 0, -d), [0, -1, 0], { k: 0.45, vary: 0, keep: true });
+  if (y1 > 250 || (rise && F.nz < 0.62)) G.quad(wallMat, F.pt(u0, y1, w0), F.vec(u1 - u0, 0, 0), F.vec(0, 0, -d), [0, -1, 0], { k: 0.45, vary: 0, keep: true });
   // 유리
   const lit = s.lit ?? 0, pm = lit ? 'glass' : 'glassDark', po = lit ? { emis: 0.72 + 0.4 * lit, fog: 0.72 } : { k: 1.15, vary: 0 };
   const cols = s.cols ?? (s.w > 30 ? 2 : 1), rows = s.rows ?? (s.h > 58 ? 2 : 1), wp = w0 - d;
@@ -110,6 +110,7 @@ export function doorAt(G, F, s, w0, yb, wallMat, boxes) {
   G.quad(wallMat, F.pt(u0, y0, w0), F.vec(0, 0, -d), [0, yT - y0, 0], F.vec(1, 0, 0), dk);
   G.quad(wallMat, F.pt(u1, y0, w0), F.vec(0, 0, -d), [0, yT - y0, 0], F.vec(-1, 0, 0), dk);
   G.quad('stone', F.pt(u0, y0, w0), F.vec(u1 - u0, 0, 0), F.vec(0, 0, -d), [0, 1, 0], { k: 0.75, vary: 0 });
+  if (rise && F.nz < 0.62) G.quad(wallMat, F.pt(u0, yT, w0), F.vec(u1 - u0, 0, 0), F.vec(0, 0, -d), [0, -1, 0], { k: 0.3, vary: 0, keep: true });   // MEND3: the ceiling of the hole (from close by one looked up through the arch, behind the wall, into the sky)
   const wp = w0 - d;
   if (s.open) {   // pulled open (story state): a dark doorway and the leaf swung out on its left hinge
     F.face(G, 'stone', u0, u1, y0, yT, wp, { k: 0.2, vary: 0, tint: s.glow ?? [0.5, 0.45, 0.5] });

@@ -52,7 +52,7 @@ class Fx {
     this.protect = new Float32Array(16);                           // 가리면 안 되는 자리 4곳 (x,y,z,반지름); 옅어지는 한계는 fx.protMin (기본 0.4)
     this.chain = new Float32Array(12); this.chainN = 0;            // 연쇄 번개 표적 (최대 4)
     this.dtIn = 0.5; this.dt = 0.5; this.profile = !!opts.profile;   // profile: fx.stats 를 채우고 update/draw 의 JS 시간을 잰다 (숫자 상자가 생긴다 → 평소엔 끔)
-    this._pool = -1; this.last = -1;                                                // 마지막 프리셋이 만든 '따라다닐 것'의 손잡이 (보호막)
+    this._pool = -1; this.last = -1; this.ring = -1;                                                // 마지막 프리셋이 만든 '따라다닐 것'의 손잡이 (보호막)
     this.cam = { vp: new Float32Array(16), eye: new Float32Array(3), right: new Float32Array([1, 0, 0]), up: new Float32Array([0, 1, 0]), fwd: new Float32Array([0, 0, 1]) };
     this.stats = { draws: 0, particles: 0, quads: 0, ribbons: 0, ribbonVerts: 0, meshes: 0, meshTris: 0, lights: 0, seqs: 0, coverage: 0, gain: 1, cpuUpdate: 0, cpuDraw: 0, spawned: 0, dropped: 0, sfx: 0, postPasses: 0 };
     this.sfxLog = new Array(8).fill(''); this.sfxN = 0;

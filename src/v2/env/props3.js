@@ -454,7 +454,9 @@ const FIGURE = (name, keep, relax = [0.4, -0.3, 0.36, -0.3], shade = null) => (G
     G.mesh(mat, A, Uint16Array.from(J[0]), q); G.mesh(mat, A, Uint16Array.from(J[1]), { ...q, k: (q.k ?? 1) * 0.2 }); };
   bakedProp(g, name, x, y, z, o);
 };
-Object.assign(PROPS, { gargoyle: FIGURE('gargoyle', 0.4), angel: FIGURE('angel', 0.22, []), mourner: FIGURE('mourner', 0.2, undefined, (a, b, e) => Math.abs(a - 1) < 11.5 - Math.max(0, b - 179) * 0.7 && b > 172.5 && b < 191 && e > -21 && e < 4), altar: cleanAltar });
+/** the hay bales drawn `ox` beside their solid (the solid's place is frozen, and in the street of Eshville they lay round the foot of a lamp post) */
+const bales = (G, x, y, z, o = {}) => PROPS.hay(G, x + (o.ox ?? 0), y, z, o);
+Object.assign(PROPS, { bales, gargoyle: FIGURE('gargoyle', 0.4), angel: FIGURE('angel', 0.22, []), mourner: FIGURE('mourner', 0.2, undefined, (a, b, e) => Math.abs(a - 1) < 11.5 - Math.max(0, b - 179) * 0.7 && b > 172.5 && b < 191 && e > -21 && e < 4), altar: cleanAltar });
 
 // The generated cart: the decimated model joins its two thin shafts into one flat wedge (ENV_KIT 17 "still weak"). The wedge's 13 triangles are left out
 // (model units: beyond x 27, under y 56) and two tapered shafts are built in their place.

@@ -829,7 +829,7 @@ STEP[KM.KNELL] = (fx, s) => {
  *  FX3: the standing light is the bell's own - silver-blue (the echo's colour, not the lamps' gold), with a thin ring on the floor in front of the post when the scene names that
  *  spot ((tx, ty, tz), ty below the bell); the thin beam over it and the beat along the four are 'bell.post.beat' (the scene's clock). The toll of a knell hung now stays gold. */
 function bellPost(fx, x, y, z, dx, dz, pow, tx, ty, tz) {
-  if (ty < y - 1) fx.quads.ground(Q.RING, tx, ty, tz, 30, 30, 0, 3600, F3.postRing, 1, 1, 0, 0, 1, 0, 0, 0.5);
+  fx.ring = ty < y - 1 ? fx.quads.ground(Q.RING, tx, ty, tz, 30, 30, 0, 3600, F3.postRing, 1, 1, 0, 0, 1, 0, 0, 0.5) : -1;   // (its handle: magic.js puts it out while a talk's picture is up)
   fx.quads.billboard(Q.GLOW, x, y, z, 17, 3600, MG.postCore, 1, 1, 0.5); fx.last = fx.quads.billboard(Q.GLOW, x, y, z, 62, 3600, MG.postGlow, 1, 1, 0.5);
   if (pow < 1) return;
   fx.rings.play(MG.tollSmall, x, y, z, 1, 1); fx.light(x, y, z, 520, MG.goldL, 1.3, 0.8, 0, 0); fx.particles.emit(MG.postSpark, x, y, z, 0, 1, 0, 1, y - 120);
