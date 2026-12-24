@@ -9,7 +9,7 @@ forge_past, sequence ev6_anchor_past to ev6_answer (group door_dead, sheet 5.5: 
 Seen: node tools/v2/vp3_door2.mjs from ev6_anchor_past (19:59:53) and my own walk (saves/192, 195): standing in the group are one plague_corpse (950, 2240) and the armour; vp3_end --part door the same. The walk's last fight was over in a few blows. balance3d measures the full group, so its 34 s are not what is played.
 Cause: the night keeps its dead by kind and home place alone (src/v2/game/index.js 701 `_nightKey`: `plague_corpse@950,2300`). In src/v2/world/forge.js chain_waves (line 136) and door_dead (line 139) stand on the same five spots: 950,2300 · 950,2360 · 2040,1950 · 2040,2000 · 2040,2050. The dead of the chain, felled half an hour before, are the dead of the door. The same once in forge_now: 950,330 = gate_rush and coal_bones (line 125): one of the four in the coal passage is missing.
 Edit (data only, no save changes, old saves stay good): forge.js 139, the six of door_dead: `[950, 2240], [950, 2300], [950, 2360], [2040, 1950], [2040, 2000], [2040, 2050]` -> `[956, 2240], [956, 2300], [956, 2360], [2034, 1950], [2034, 2000], [2034, 2050]`; forge.js 125: `[950, 330]` -> `[956, 330]`.
-TRIED in the scratch copy: node tools/v2/fx_keys.mjs lists keys that stand in two groups of an area over four states of the flags: before 5 (forge_past) + 1 (forge_now), after the first edit 0 in forge_past; west_now, west_past 0. That check belongs into world_validate: no key in two groups of one area.
+TRIED in the scratch copy: node tools/v2/fx_keys.mjs lists keys that stand in two groups of an area over four states of the flags: before 5 (forge_past) + 1 (forge_now), after both edits 0 in all four areas. That check belongs into world_validate: no key in two groups of one area.
 Number: after ev6_anchor_past 7 of door_dead stand; the door fight then needs its look again (usual 34 s, 보통 80/90 % on 붉은 달).
 Smaller, same fight: opened again after the app was closed in it, the dead stand idle in the arch until he comes near (15 s nothing, then awake when he walks up): the goal 「종을 칠 때까지 문을 지킨다」 with nobody coming. Edit if wanted: let _chainAnew's line wake them as it wakes the chain (storyhost.js 360).
 
@@ -54,4 +54,13 @@ hub bell in 1697 before the smith and back home without him: works, he can go ag
 ### The hold (point 3): all right
 chapter5_hold from ev6_stroke_2, seven thumbs (down, up, slip, hammer 60 slips, never, late, pause = the app away in it): every one ends with chain cut, pot shown and hammer 1, he lets go 0.4 to 6.4 s after the pot, errors 0. Never the cut without the pot.
 
-### Old saves (point 1): 9 of 15 opened with ?piece=4 (apk11, 12, 13, three each): ok, he moves, goal and dead as saved, no row of chapter 5 begins, page errors 0. The six of apk14 and apk15 not opened in this run (time).
+### Old saves (point 1): 11 of 15 opened with ?piece=4 (apk11, 12, 13 three each, apk14 two): ok, he moves, goal and dead as saved, no row of chapter 5 begins, page errors 0. One of apk14 and three of apk15 not opened (time).
+
+### States (point 4)
+chapter5_states --only chain,end from the saves of hold/a2: 6 checks, ALL OK (fall and load after stroke 1 and 2: 12 of 12 stand again; the card open and closed, app closed, opened: he stands in the inn, nothing told twice). By hand: door fight closed, left by the hub bell, lost, won; captain on his knee closed and opened; loaded into the fights of side_dead, cart_corpses, gate_rush: the foes are awake at once; road_dead and door_dead: they sleep until he comes near.
+piece_open --pieces 1,2,4: ALL OK, console errors 0.
+
+## REPORT (PLAY, 20:10 UTC)
+VERDICT: YES WITH THE LIST. No crash, no dead end, page errors 0; the chapter goes from card to card on foot. Before the owner sees it: P0, P2, P1, P3 (all four are small edits, tried in a scratch copy except P3), then the look list.
+NOT TESTED: the captain's fight loaded and lost in its first three parts (only his knee); the starts from b_dismissed, d_eshville_past, s8_bride_sent; the four fires without the trick (my run was held by the talks; the walk went through all four by the trick, one fall there) and Bran on the wrong sun; the rest of the anchor bell's wrong times (2 of 16 done); F1, F2, F3 of verify2 apart from the walk; ?piece=2 at the west gate; piece2_saves_check; four old saves; point 8 (triangles, garbage, memory, first hitches): the load stood between 7 and 17 all the time and game_check alloc ran out of its time once.
+Scratch kept for the menders: /tmp/claude-0/v4/verify3a/guests_new.js, lightables_new.js, copy/tools/v2/fx_guest.mjs, fx_b.mjs, fx_fog.mjs, fx_keys.mjs.

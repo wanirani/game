@@ -93,7 +93,7 @@ Object.assign(FILMS4B, {
       if (!K.hit && K.t > 1.44) { K.hit = true; shake(d, 1); for (let i = 0; i < 8; i++) d.sc.fx?.particles.emit(FLY, B[0] - 27, 70 + i * 2, B[1] - 6, i & 1 ? -0.5 : -0.9, 0.12, -0.6, 1.5, 0); } };
     setCap(e, C[0], C[1], H[0], H[1]); d.mark(H[0], H[1], C[0], C[1]);
     return [
-      [1.3, [1652, 58, 2268], [1650, 58, 2268], [1430, 118, 2322], [1430, 120, 2322], { near: 20, act: { bran: 'shield_plant' }, on: () => { d.shows('gareth', 'cap_chop'); setBran(d, B[0] + 3000, B[1], C[0] + 3000, C[1]); }, per: chop }],   // (Bran is behind his planted shield before the picture finds him)
+      [1.3, [1652, 58, 2268], [1650, 58, 2268], [1430, 118, 2322], [1430, 120, 2322], { near: 20, act: { bran: 'shield_plant' }, on: () => { d.shows('gareth', 'cap_chop'); setBran(d, B[0] + 270, B[1] - 130, C[0] + 270, C[1] - 130); }, per: chop }],   // (behind the camera, Bran is down behind his planted shield before the next picture finds him)
       [2.6, [1540, 44, 2110], [1540, 46, 2116], [1518, 92, 2330], [1518, 92, 2330], { act: { bran: 'shield_plant' }, hero: 'idle_combat', near: 20, on: () => setBran(d, B[0], B[1], C[0], C[1]), per: chop }],
     ];
   },
