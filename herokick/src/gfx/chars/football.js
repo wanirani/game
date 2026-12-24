@@ -27,8 +27,12 @@ export const FOOT = Object.freeze({
   feint: Object.freeze({ near: Object.freeze([1.5, 3.4]), arc: 0.75, v: Object.freeze([2.4, 7.5]), len: 30, gap: 110 }),
   /** 넘기: 앞에 미끄러지거나 누운 몸이 t 초 안에 · 옆으로 side m 안이면 뛰어넘는다 (len 틱에 클립 [0, end]) */
   hop: Object.freeze({ v: 3.4, t: Object.freeze([0.08, 0.3]), side: 0.6, len: 34, end: 0.62 }),
-  /** 급하게 꺾기: 속도 v 이상에서 가려는 쪽이 지금 가는 쪽과 angle 보다 벌어지면 — on 아래로 느려진 틱부터 바깥발로 버티고, 새 쪽으로 off 를 넘으면 끝 (len 틱까지, 클립의 clip 초를 play 틱에) */
-  cut: Object.freeze({ v: 4.8, angle: 1.85, len: 24, on: 4.3, off: 2.6, play: 13, clip: Object.freeze([0.16, 0.44]) }),
+  /**
+   * 급하게 꺾기: 속도 v 이상에서 가려는 쪽이 지금 가는 쪽과 angle 보다 벌어진 채 sure 틱을 가면 진짜로 꺾는 것이다 (스틱이 한 틱 튄 것 · AI 의 망설임은 아니다).
+   * 걸음 섞임 **위에 얹는 층**이다 (motion.js 의 _cut): 클립의 clip 초를 play 틱에 — 버티는 순간이 몸이 멎는 틱에 온다.
+   * 적어도 min 틱은 하고, 새 쪽으로 off 를 넘으면 달리기로 녹아 나온다. rest = 다시 꺾기까지. into · out = 층이 들고 나는 초 (급정지 턴은 몸이 이미 한 틱에 19° 를 도니 turn 초에 걸쳐), phase = 밀어낸 바깥발에서 이어지는 걸음 위상
+   */
+  cut: Object.freeze({ v: 4.8, angle: 1.95, sure: 1, min: 8, play: 14, off: 1.4, rest: 12, into: 0.14, turn: 0.24, out: 0.17, phase: 0.62, clip: Object.freeze([0.12, 0.46]) }),
   /** 공 달라고 손들기: 팀마다 gap 틱에 한 명, 공 가진 동료에게서 dist m 사이 · 둘레 open m 안에 상대가 없을 때 */
   call: Object.freeze({ gap: 210, len: 72, dist: Object.freeze([5, 22]), open: 2.6 }),
   /** 지친 몸: 서 있은 지 이만큼(틱) 지나면 무릎에 손을 짚는다 */
@@ -81,10 +85,10 @@ export function hopNow(p, match) {
   return false;
 }
 
-/** 달리다 급히 꺾는가 → +1 왼쪽 · −1 오른쪽 · 0 아님 (가려는 쪽 = 스틱) */
-export function cutSide(p) {
+/** 달리다 급히 꺾는가 → +1 왼쪽 · −1 오른쪽 · 0 아님 (가려는 쪽 = 스틱). slow = 이미 꺾으려던 참: 버티느라 느려졌어도 가려는 쪽이 그대로인지만 본다 */
+export function cutSide(p, slow = false) {
   const C = FOOT.cut, vx = p.vx || 0, vz = p.vz || 0, mx = p.moveX || 0, mz = p.moveZ || 0;
-  if (hyp2(vx, vz) < C.v || mx * mx + mz * mz < 0.25 || (p.hasBall && !(p.cutback > 0))) return 0;   // 공을 몰 때는 둥글게 돈다 (급정지 턴만)
+  if (hyp2(vx, vz) < (slow ? 1 : C.v) || mx * mx + mz * mz < 0.25 || (p.hasBall && !(p.cutback > 0))) return 0;   // 공을 몰 때는 둥글게 돈다 (급정지 턴만)
   const d = wrap(Math.atan2(mx, mz) - Math.atan2(vx, vz));
   return Math.abs(d) < C.angle ? 0 : d > 0 ? 1 : -1;
 }

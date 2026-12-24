@@ -27,6 +27,25 @@ function keepScore(shade) {
   shade.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x} ${y}, ${x} ${d}, ${r} ${d}, ${r} ${y}, ${x} ${y})`;
 }
 
+/** 도전 모드의 경기: 고른 미션과 스페셜 미션이 지금 어디까지 왔나 (misline.js 가 센 것) */
+async function missionBox(ui, root) {
+  const S = ui.mission;
+  if (!S) return;
+  const { nowText, bestText, howText, aceText } = await import('../missionkit.js');
+  if (!root.isConnected) return;
+  const box = el('div', 'k2-pause-mis', root);
+  for (const r of S.rows) {
+    const b = el('div', r.special ? 'k2-pause-sp' : null, box);
+    el('span', null, b, t(r.special ? 'career.special.tag' : 'career.pre.mission'));
+    el('b', null, b, r.text);
+    const n = el('i', null, b, nowText(r.now, r.info.show, r.run)), best = bestText(r.now, r.run);
+    if (best) el('small', null, n, best);
+    n.dataset.s = r.now ? r.now.state : '';
+    const how = r.info.star ? aceText(S.ace) : howText(ui.ctx, r.info);
+    if (how) el('em', r.info.star ? 'k2-ace' : null, b, how);
+  }
+}
+
 export default async function pause(ui) {
   const ctx = ui.ctx, cfg = (ctx.match && ctx.match.cfg) || null;
   const cup = cupMatch(ctx), career = cup && cfg.mode === 'career';
@@ -55,11 +74,12 @@ export default async function pause(ui) {
         go('pause.help', 'help');
         go('set.title', 'settings');
         go(career ? 'career.forfeit' : cup ? 'pause.forfeit' : 'pause.quit', 'quit');
+        if (career) missionBox(ui, root);
       },
     });
     at = v;
     if (v === 'quit' && cup) {
-      const yes = await ui.confirm({ title: t('pause.forfeitAsk'), body: t(career ? 'pause.forfeitBodyCareer' : 'pause.forfeitBody'), yes: t('pause.forfeitYes'), no: t('pause.forfeitNo'), overlay: true });
+      const yes = await ui.confirm({ title: t('pause.forfeitAsk'), body: career ? t('pause.forfeitBodyCareer') + (ui.mission && ui.mission.rows.some((r) => r.special) ? ' ' + t('career.special.forfeit') : '') : t('pause.forfeitBody'), yes: t('pause.forfeitYes'), no: t('pause.forfeitNo'), overlay: true });
       if (!yes) continue;
       return 'quit';
     }

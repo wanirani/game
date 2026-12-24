@@ -9,8 +9,8 @@ export const SKIN_DRAWN = Object.freeze([null, '#E0B89F', '#D49F7A', '#BD815A', 
 /** 머리 색 0 … 7 */
 export const HAIR = Object.freeze(['#1A1A1A', '#3B2A1E', '#6B4A2B', '#A0703C', '#D9B45A', '#A8482A', '#9A9A9A', '#E8E8E8']);
 
-/** 축구화 0 … 5: 검정 · 하양 · 빨강 · 파랑 · 노랑 · 초록 */
-export const BOOTS = Object.freeze(['#20242C', '#F3F5F8', '#E2353B', '#2464E8', '#FFD21E', '#17A95A']);
+/** 축구화 0 … 5: 검정 · 하양 · 빨강 · 파랑 · 노랑 · 초록 (상점). 6 금빛 · 7 민트 · 8 보라는 스페셜 미션으로만 받는다 (specials.js 의 prize.boots) */
+export const BOOTS = Object.freeze(['#20242C', '#F3F5F8', '#E2353B', '#2464E8', '#FFD21E', '#17A95A', '#D79A1B', '#4FE3C1', '#8B45E6']);
 
 /** 그림에 쓰는 바탕색 */
 export const PAINT = Object.freeze({

@@ -415,6 +415,8 @@ export class Replay {
     const was = this.part;
     this.part = inReplay ? 'replay' : pt < NET ? 'net' : 'celeb';
     const arena = this.ctx.stage && this.ctx.stage.active, gc = pt >= NET && arena ? arena.goalCam : null;   // 도전 모드 구장의 골 장면 (stage/venuecam.js)
+    const chars = this.ctx.chars;
+    if (plan) plan.move = chars && chars.celeMove ? chars.celeMove(match, plan.star) : null;      // 넣은 선수의 산 세리머니: 자리 · 방향 · 동료가 이것을 본다 (stage/venuecam.js · goalview.js)
     const out = (gc && gc.view(match, frame, pt, plan)) || this.goalView.frame(match, frame);
     if (was === 'net' && this.part === 'celeb' && out && plan && this.fx.goalPaper) {
       const s = out.match.players[plan.star], team = match.teams && match.teams[g.team];
@@ -679,6 +681,7 @@ export class Replay {
     g.teams = this.ghostTeams;
     g.time = this.ghostTime;
     g.cine = null; g.clash = null; g.prompt = null; g.events = EMPTY; g.phase = 'play';
+    g.goalTick = this.mark.goalTick;                                      // sim 은 골 뒤에 stateTick 을 멈춰 둔다: 동료의 환호는 이 시계로 돈다 (chars/animmap.js mateRow)
     g.goalScene = !!this.plan.one;                                        // 발밑의 고리 · 이름표를 걷는다 (chars/markers.js)
     if (fx.feel && fx.feel.setQuiet) fx.feel.setQuiet(true);
     if (ctx.camera && ctx.camera.drive) ctx.camera.drive(this.cam, 'replay');

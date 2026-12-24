@@ -100,7 +100,7 @@ export const CB = {
   //   잰 값은 HOOKUP.md 의 '지금의 값' 과 '사람 대신 뛰는 경기' 표.
   // 5.1 + 6.1 + 6.3. n 리그 경기, cup 컵 평균 경기(어림), half 반 길이(초), W 수당, xf 경험치 배수, g · pcap 인기도, pneed 들어가는 인기도
   tiers: [
-    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [24, 32], opp: { speed: -1, shot: -1, defense: -1 }, W: 30, crowd: [0, 30], xf: 1.0, g: 0.7, pcap: 12, lvCap: 8, pneed: 0 },
+    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [24, 32], opp: { speed: -0.7, shot: -1, defense: -1 }, W: 30, crowd: [0, 30], xf: 1.0, g: 0.7, pcap: 12, lvCap: 8, pneed: 0 },
     { n: 7, cup: 0, half: 60, ai: 'normal', ovr: [29, 37], opp: { speed: -1.5, shot: -0.75, defense: -0.75 }, W: 45, crowd: [80, 300], xf: 1.2, g: 0.9, pcap: 20, lvCap: 14, pneed: 4 },
     { n: 7, cup: 2, half: 60, ai: 'normal', ovr: [34, 42], W: 70, crowd: [50, 500], xf: 1.45, g: 1.0, pcap: 28, lvCap: 20, pneed: 10 },
     { n: 7, cup: 2, half: 90, ai: 'normal', ovr: [39, 48], W: 100, crowd: [200, 1500], xf: 1.75, g: 1.0, pcap: 36, lvCap: 26, pneed: 18 },
@@ -127,8 +127,8 @@ export const CB = {
     // 단계마다의 보정: tune[단계][포지션] = [평점 바탕에 더하기, 기여에 곱하기]. 위의 계수는 영웅 경기의 기록으로 맞춘 것이라 능력치가 낮은 동네 · 권역에서는 포지션 넷이 고르지 않다.
     // 값은 tools/career/real_sim.mjs --merge … --fit 이 알려 준다. sim 이 바뀌면 다시 잰다(HOOKUP.md '다시 재기'). 적지 않은 단계는 [0, 1]
     tune: [
-      { FW: [-0.03, 0.94], MF: [0.29, 1.5], DF: [0.09, 1.02], GK: [-0.45, 1.06] },
-      { FW: [0.29, 1.16], MF: [0.29, 1.44], DF: [0.5, 1.5], GK: [-0.21, 1.08] },
+      { FW: [0.02, 0.9], MF: [0.18, 1.3], DF: [0.22, 1.04], GK: [-0.5, 1.02] },
+      { FW: [0.27, 1.11], MF: [0.3, 1.3], DF: [0.6, 1.6], GK: [-0.36, 1.02] },
     ],
   },
   pop: {                                        // 6.1
@@ -140,9 +140,12 @@ export const CB = {
     up: 38, skip: 66, same: 30, relief: 5, floor: 23, showFrom: 3, noSkipAbroad: [4, 5],
   },
   pay: {                                        // 6.4
-    win: 0.5, draw: 0.2, contrib: 0.005, contribMax: 0.10, mvp: 0.25, mission: 0.5, hard: 2,       // hard = '도전' 미션의 코인 배수
+    win: 0.5, draw: 0.2, contrib: 0.005, contribMax: 0.10, mvp: 0.25, mission: [0.25, 0.4, 0.7],       // 미션의 코인: 쉬움 · 보통 · 도전 (수당의 배수)
     sign: 4, rank: [8, 4, 2], loyal: 0.10, loyalMax: 2, topHalf: 0.10, feeMul: 40,
   },
+  // 6.5 스페셜 미션 (career/quest.js). first 새 커리어에서 처음 나오는 라운드(0부터) · gap 끝난 뒤 쉬는 라운드 수 · day 맞수전이나 마지막 라운드가 닿을 때 그날을 고르는 무게 ·
+  // fresh 이만큼은 같은 것이 돌아오지 않는다 · keep 적어 두는 수 · again 이미 가진 축구화 대신 주는 코인(수당의 배수) · step 이어지는 스페셜을 한 경기 해낼 때의 코인(수당의 배수) · coupons 갖고 있을 수 있는 이용권
+  quest: { first: [1, 2, 3], gap: [2, 3, 4], day: 2, fresh: 8, keep: 12, again: 3, step: 0.4, coupons: 3 },
   quick: {                                      // 5.3
     g: 1.5, halfRef: 60, k: 0.30, ovrDiv: 10, home: 1.5, tieK: 0.6, aiMul: { easy: 0.8, normal: 1.0, hard: 0.65, legend: 0.6 },
     drift: 2, maxGoals: 15,
@@ -172,8 +175,8 @@ export const CB = {
   crowd: { pull: 0.6, wobble: 0.15, rival: 0.15, last: 0.15 },
   venue: { pitch: 'dirt' },                     // CA1 은 늘 지금의 흙 구장 (경기장 등급은 CA4)
 
-  // 15.4 의 문(G6 · G7 · G8)과 미션 달성률의 범위. tools/career/real_sim.mjs --gate 가 진짜 시뮬레이션에서 잰 값(measured.json)을 여기에 댄다. 골은 60초 반 한 판에 두 팀을 더한 값, 나머지는 %
-  gates: { min: 112, goals: [2, 5], draw: 35, onTarget: 70, win: [55, 75], diff: 2, spread: 0.15, mission: [20, 85] },
+  // 15.4 의 문(G6 · G7 · G8)과 미션 달성률의 범위(쉬움 · 보통 · 도전, 스페셜 special. slack = 700판쯤 잴 때의 흔들림. 어느 것도 20% 아래로는 안 된다. human = AI 로 잰 줄이 사람 대신과 두 단계 평균으로 벌어져도 되는 %p. longEasy = 1.5배로 긴 경기에서 범위보다 쉬워도 되는 %p: 한 번짜리 일은 반으로 쪼갤 수 없고, 오래 뛴 사람이 더 해내는 것은 괜찮다. 더 어려워지는 것은 안 된다). tools/career/real_sim.mjs --gate 가 진짜 시뮬레이션에서 잰 값(measured.json)을 여기에 댄다. 골은 60초 반 한 판에 두 팀을 더한 값, 나머지는 %
+  gates: { min: 112, goals: [2, 5], draw: 35, onTarget: 70, win: [55, 75], diff: 2, spread: 0.15, mission: [[55, 85], [35, 60], [20, 40]], special: [25, 50], slack: 3, human: 25, longEasy: 20 },
 };
 
 export default CB;

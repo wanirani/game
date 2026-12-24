@@ -186,7 +186,7 @@ export function careerLook(ui, { state: st }) {
       const act = kit.act(t('career.me.look.ok'), { key: 'done', press: done, sfx: 'ui_start' });
       act.el.classList.add('cr-btn-main');
       kit.subs([{ label: t('common.back'), key: 'cancel', value: false, sfx: 'ui_back', how: 'back' }]).items[0].el.classList.add('cr-keys-only');
-      lookRows(kit, list, look, paint, (key) => draw(lookView(key)));
+      lookRows(kit, list, look, paint, (key) => draw(lookView(key)), m.ownBoots);
       paint();
     },
   }).then((v) => v || null);

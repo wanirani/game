@@ -8,6 +8,7 @@
 import { t, addText } from './text.js';
 import { TEXT_CAREER, TEXT_LOOK } from '../data/career/text_career.js';
 import { TEXT_SCREENS } from '../data/career/text_screens.js';
+import { TEXT_MISSIONS } from '../data/career/text_missions.js';
 import { loadSheets } from '../core/sheets.js';
 import { gameStore } from '../core/store_wire.js';
 import { slotSummary } from '../core/store_migrate.js';
@@ -15,6 +16,7 @@ import { runFlow, freshSeed, humanDevice, matchPrefs } from './flow.js';
 import { toast, saveSign, clearLayer } from './toast.js';      // 저장 표시와 알림 띠
 import { createCareer, migrate, setLook, setName, nameOpen } from '../career/state.js';
 import { kickoff, setMission, setOption, applySummary, applyForfeit } from '../career/match.js';
+import { swapMission } from '../career/quest.js';
 import { joinClub, acceptOffer, setNumber } from '../career/transfer.js';
 import { spendAp, resetAp, recommendAp, setDrill, buyTraining, buyBoots } from '../career/growth.js';
 import { seasonOver, initLeagues, myLeague } from '../career/season.js';
@@ -45,6 +47,7 @@ async function open(ui) {
   addText(TEXT_CAREER);
   addText(TEXT_SCREENS);
   addText(TEXT_LOOK);
+  addText(TEXT_MISSIONS);
   await Promise.all([loadSheets('menu'), loadSheets('career')]);
   let env = envs.get(ui.ctx);
   if (!env) {
@@ -59,6 +62,9 @@ async function open(ui) {
 }
 
 function leave(ui, env) { env.live = false; clearLayer(ui); }
+
+/** 소리에게 지금 자리를 알린다 (audio/index.js _homeTrack): 동네와 지역의 화면에는 트로트가 흐른다. place 가 없으면 메뉴 곡으로 */
+const placeAt = (ui, env, place, result) => { const S = env.state; if (ui.ctx.bus) ui.ctx.bus.emit('audio:place', { place: S ? place : null, tier: S ? S.club.tier : 0, result }); };
 
 // ── 저장 ─────────────────────────────────────────────────────────────────────
 
@@ -165,7 +171,7 @@ async function create(ui, env, slot, fixed) {
 
 // ── 한 바퀴 ───────────────────────────────────────────────────────────────────
 
-const style = (ui, env) => careerStyle(ui, { state: env.state, save: (x) => saveSoft(ui, env, x) });
+const style = (ui, env) => (placeAt(ui, env, 'shop'), careerStyle)(ui, { state: env.state, save: (x) => saveSoft(ui, env, x) });
 const options = (ui, env) => careerOptions(ui, { state: env.state, set: (k, x) => saveSoft(ui, env, setOption(env.state, k, x)) });
 
 /** 허브에서 경기까지. at = 'hub' | 'pre' | 'end' | 'player' | 'league', then = 포인트를 쓰고 나서 갈 곳(경기 기록에서 왔을 때) → Intent | null(칸 고르기로) */
@@ -177,6 +183,7 @@ async function play(ui, env, at, then = null) {
   const tab = (v) => (typeof v === 'string' && v.startsWith('tab.') ? { home: 'hub', player: 'player', league: 'league' }[v.slice(4)] : null);
   for (;;) {
     const st = env.state;
+    placeAt(ui, env, 'hub');
     if (at === 'pre' && seasonOver(st)) at = 'end';
     if (at === 'hub') {
       const v = await careerHub(ui, { state: st, memory: env.store.backend === 'memory' });
@@ -188,13 +195,13 @@ async function play(ui, env, at, then = null) {
       else if (tab(v)) at = tab(v);
       else return null;
     } else if (at === 'pre') {
-      const v = await careerPrematch(ui, { state: st });
+      const v = await careerPrematch(ui, { state: st, swap: (i) => { const r = swapMission(env.state, i); if (r.ok) saveSoft(ui, env, r.state); return r.ok ? r.state : null; } });      // 바꾼 것은 보이기 전에 저장한다: 껐다 켜도 그대로다
       if (v && v.act === 'options') { await options(ui, env); continue; }
       if (!v || v.act !== 'go') { if (v && v.act === 'back') { at = 'hub'; continue; } return null; }
       const ctx = ui.ctx;
       const S = ctx.settings || {};
       const prefs = matchPrefs(S);
-      const k = kickoff(setMission(st, v.mission), { device: humanDevice(ctx), cutin: prefs.cutin, autoSwitch: prefs.autoSwitch, ball: S.ball, controlScheme: S.controlScheme, intro: st.season.round === 0 });
+      const k = kickoff(setMission(env.state, v.mission), { device: humanDevice(ctx), cutin: prefs.cutin, autoSwitch: prefs.autoSwitch, ball: S.ball, controlScheme: S.controlScheme, intro: st.season.round === 0 });
       const w = await save(ui, env, k.state, 'kickoff');
       if (w === 'moved') { at = 'hub'; continue; }
       k.intent.context.career.slot = env.slot;
@@ -266,6 +273,7 @@ async function play(ui, env, at, then = null) {
 export async function runCareer(ui, { seed = null } = {}) {
   const env = await open(ui);
   for (;;) {
+    placeAt(ui, env, null);
     const seen = await env.store.survey({ quick: true });     // 온전한 요약이 있으면 그것으로, 없거나 이상하면 문서를 직접 보고 그린다: 요약이 사라졌어도 선수는 그대로 있다
     const slots = {}, bad = {};
     for (const n of [1, 2, 3]) {
@@ -318,9 +326,11 @@ export async function afterCareer(ui, summary, intent, toMenu = () => runFlow(ui
       const w = await save(ui, env, r.state, r.state.season.round % BAK_EVERY === 0 ? 'season' : '');   // 화면보다 먼저. 여기서 창을 닫아도 결과가 남는다
       if (w !== 'moved') {
         for (const n of r.report.notes) if (n.vars && n.vars.attr) n.vars.attr = attrName(n.vars.attr);
+        placeAt(ui, env, 'result', { W: 'win', D: 'draw' }[r.report.res] || 'loss');
         const v = await careerPost(ui, { state: env.state, report: r.report });
         const on = r.report.ended ? 'end' : 'pre';
-        at = v === 'next' ? 'pre' : v === 'end' ? 'end' : v === 'spend' ? 'player' : 'hub';
+        if (v === 'news') await careerNews(ui, { article: env.state.news.findLast((a) => a.kind === 'special') || env.state.news[env.state.news.length - 1], me: env.state.me, next: r.report.ended ? 'career.hub.toEnd' : 'career.post.next' });      // 스페셜 미션의 기사
+        at = v === 'news' ? on : v === 'next' ? 'pre' : v === 'end' ? 'end' : v === 'spend' ? 'player' : 'hub';
         if (v === 'spend') { then = on; if (await autoAsk(ui, env)) { at = on; then = null; } }
       }
     }

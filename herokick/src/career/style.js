@@ -6,7 +6,7 @@
 //     open   열렸다고 이미 알린 것      want  목표 하나 ('' 이면 없음)      n  닫힌 시즌까지의 공 뺏기 · 선방, 나머지는 통산
 //
 //   freshStyle() · repairStyle(doc) → 고쳤는가          새 저장 · 읽은 저장 (제자리에서)
-//   ownsStyle · deedOf · playedOf · needOf · isOpen · canBuy → { ok, code, miss }      code 'unknown' | 'have' | 'need' | 'coin'
+//   ownsStyle · deedOf · playedOf · needOf · isOpen · priceOf · canBuy → { ok, code, miss }      code 'unknown' | 'have' | 'need' | 'coin'
 //   buyStyle(st, id, slot) · wearStyle(st, id, slot) · wantStyle(st, id) · sawStyle(st, id) → { ok, code, state }      st 는 바꾸지 않는다
 //   noteSeason(st, champ, raw) · noteMatch(st, report, summary) · giveGifts(st) → 받은 id 들      match.js · transfer.js 가 부른다 (제자리에서)
 //   styleDefOf(st) · starsOf(st) · dressSquads(st, mine, opp, oppId)      경기에 넣는 선수 정의의 style 칸
@@ -72,12 +72,27 @@ export function isOpen(st, id) {
   return ownsStyle(st, id) || !need || need.ok;
 }
 
+/** 이용권 한 장이 깎아 주는 코인: 값이 max 를 넘는 물건은 max 만큼만 깎는다 */
+const cutOf = (c, price) => Math.round((Math.min(c.max, price) * c.off) / 100);
+/**
+ * 스페셜 미션에서 받은 이용권(state.quest.coupons)까지 넣은 값 → { full 원래 값, cut 깎인 코인, price 낼 코인, at 쓸 이용권의 자리 | -1 }
+ * 가장 많이 깎이는 것을 쓰고, 같으면 작은 것부터 쓴다. 이미 가진 물건과 값이 없는 물건에는 쓰지 않는다
+ */
+export function priceOf(st, id) {
+  const x = styleOf(id), full = x ? x.price : 0;
+  const list = full && !ownsStyle(st, id) && st.quest ? st.quest.coupons : [];
+  let at = -1;
+  list.forEach((c, i) => { const d = at < 0 ? 1 : cutOf(c, full) - cutOf(list[at], full); if (d > 0 || (d === 0 && c.max < list[at].max)) at = i; });
+  const cut = at < 0 ? 0 : cutOf(list[at], full);
+  return { full, cut, price: full - cut, at };
+}
+
 /** 지금 살 수 있는가 → { ok, code, miss 모자란 코인 } */
 export function canBuy(st, id) {
   const x = styleOf(id);
   if (!x) return { ok: false, code: 'unknown', miss: 0 };
   if (ownsStyle(st, id)) return { ok: false, code: 'have', miss: 0 };
-  const miss = Math.max(0, x.price - st.wallet.coin);
+  const miss = Math.max(0, priceOf(st, id).price - st.wallet.coin);
   if (!isOpen(st, id)) return { ok: false, code: 'need', miss };
   return miss ? { ok: false, code: 'coin', miss } : { ok: true, code: null, miss: 0 };
 }
@@ -127,16 +142,18 @@ function put(s, x, slot, at) {
   w.cele[slot] = x.id;
 }
 
-/** 산다: 코인을 빼는 일과 넣는 일이 한 번에 되고, 산 것은 바로 쓴다. 안 되면 state 를 그대로 돌려준다 */
+/** 산다: 코인을 빼는 일과 넣는 일이 한 번에 되고, 산 것은 바로 쓴다. 이용권이 있으면 한 장을 쓴다. 안 되면 state 를 그대로 돌려준다 */
 export function buyStyle(state, id, slot = 0) {
   const can = canBuy(state, id);
   if (!can.ok) return no(state, can.code);
   const x = styleOf(id);
   const s = clone(state);
-  s.wallet.coin -= x.price;
+  const pay = priceOf(state, id);
+  s.wallet.coin -= pay.price;
+  if (pay.at >= 0) s.quest.coupons.splice(pay.at, 1);
   gain(s, id);
   put(s, x, Number.isInteger(slot) && slot >= 0 && slot < 3 ? slot : 0, -1);
-  return { ok: true, code: null, state: s, cost: x.price };
+  return { ok: true, code: null, state: s, cost: pay.price };
 }
 
 function gain(s, id) {

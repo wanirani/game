@@ -298,7 +298,7 @@ export const MATCH_SFX = Object.freeze([
   'crowd_wow', 'cross_drop', 'curve_whistle', 'duel', 'edge_riser', 'getup', 'gk_block', 'gk_dive', 'goal_net', 'head', 'head_now', 'head_shot', 'hit_counter', 'hit_heavy',
   'hit_light', 'hit_mid', 'kick_clear', 'kick_hard', 'kick_overhead', 'kick_perfect', 'kick_soft', 'kick_volley', 'knuckle_flutter', 'loose_pop',
   'near_whoosh', 'net_swish', 'one_two', 'parry_slap', 'pass_aim', 'pass_cross', 'pass_firm', 'pass_ground', 'pass_lob', 'pass_through',
-  'post_clang', 'save_beat', 'save_now', 'shot_full', 'shot_half', 'shot_over', 'shot_tap', 'shot_through', 'smother', 'sp_lose', 'sp_save', 'sp_tell', 'sp_win',
+  'post_clang', 'save_beat', 'save_now', 'shot_full', 'shot_half', 'shot_over', 'shot_tap', 'shot_through', 'shoulder', 'shirt', 'smother', 'sp_lose', 'sp_save', 'sp_tell', 'sp_win',
   'steal', 'steal_light', 'sub_thump', 'tackle_clean', 'tackle_win', 'touch', 'trap',
   'ui_freeze_tick',
 ]);

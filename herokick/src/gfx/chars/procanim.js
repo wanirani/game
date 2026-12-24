@@ -101,7 +101,7 @@ export function readRig(model) {
 
 const POSE_KEYS = ['hips', 'spine', 'spine1', 'spine2', 'head', 'armL', 'forearmL', 'armR', 'forearmR', 'uplegL', 'legL', 'uplegR', 'legR'];
 
-/** 적는 법 → { rot: {정규 이름: [rx, ry, rz]} (도), dy }. chest 는 척추 셋에 3분의 1씩, forearm · leg 는 rx 한 값 */
+/** 적는 법 → { rot: {정규 이름: [rx, ry, rz]} (도), dy, dz } (dy 위 · dz 앞, 엉덩이 높이에 대한 비). chest 는 척추 셋에 3분의 1씩, forearm · leg 는 rx 한 값 */
 function P(spec = {}) {
   const rot = {};
   for (const k of POSE_KEYS) rot[k] = [0, 0, 0];
@@ -109,17 +109,17 @@ function P(spec = {}) {
   set('hips', spec.hips); set('head', spec.head);
   for (const k of ['armL', 'forearmL', 'armR', 'forearmR', 'uplegL', 'legL', 'uplegR', 'legR']) set(k, spec[k]);
   if (spec.chest) for (const k of ['spine', 'spine1', 'spine2']) rot[k] = spec.chest.map((v) => v / 3);
-  return { rot, dy: spec.dy || 0 };
+  return { rot, dy: spec.dy || 0, dz: spec.dz || 0 };
 }
 function mix(a, b, w) {
   const rot = {};
   for (const k of POSE_KEYS) rot[k] = a.rot[k].map((v, i) => v + (b.rot[k][i] - v) * w);
-  return { rot, dy: a.dy + (b.dy - a.dy) * w };
+  return { rot, dy: a.dy + (b.dy - a.dy) * w, dz: (a.dz || 0) + ((b.dz || 0) - (a.dz || 0)) * w };
 }
 function patch(a, over = {}) {
   const rot = {};
   for (const k of POSE_KEYS) rot[k] = (over[k] != null ? (typeof over[k] === 'number' ? [over[k], 0, 0] : over[k]) : a.rot[k]).slice();
-  return { rot, dy: over.dy != null ? over.dy : a.dy };
+  return { rot, dy: over.dy != null ? over.dy : a.dy, dz: over.dz != null ? over.dz : a.dz || 0 };
 }
 function addRot(a, k, d, dy = 0) {
   const out = patch(a);
@@ -219,6 +219,11 @@ const DEFS = {
   },
 };
 
+// 골 세리머니와 환호(st_ · mt_)는 경기 그림에서만 쓰므로 procparty.js 가 늦게 넣는다 (chars.js 의 _loadMotion). 타이틀까지 받는 양을 아낀다
+let late = null;                           // { keyed, dragHands, absOf, plant }
+export function addClips(defs, tools) { Object.assign(DEFS, defs); late = tools; }
+export const bench = { P, addRot, breathe, smooth };
+
 // 순환 이동 (14.7절의 식). 한 바퀴를 1초 클립으로도 굽는다: 클립 시각 = 걸음 위상 (0 왼발 디딤, 0.5 오른발)
 const GAITS = Object.freeze({
   walk: { A: 22, B: -4, K: 30, S: 18, E: 20, lean: 3, bob: 0.010, sink: 0 },
@@ -311,6 +316,7 @@ function resolveDef(name) {
   if (DEFS[n]) return { def: DEFS[n], base: n, mirrored: false };
   const m = /^(.*)_(l|r)$/.exec(n);
   if (m && DEFS[m[1]] && DEFS[m[1]].mirror) return { def: DEFS[m[1]], base: m[1], mirrored: true };
+  if (!late && /^(st_|mt_)/.test(n)) return { def: DEFS.cheer, base: 'cheer', mirrored: false };     // procparty.js 를 못 받았다
   return null;
 }
 
@@ -322,7 +328,7 @@ function qDeg(r, out = new THREE.Quaternion()) { _e.set(r[0] * D2R, r[1] * D2R, 
 function poseQuats(pose) {
   const q = {};
   for (const k of POSE_KEYS) q[k] = qDeg(pose.rot[k]);
-  return { q, dy: pose.dy };
+  return { q, dy: pose.dy, dz: pose.dz || 0 };
 }
 
 /** 정의 → 정규 클립 { dur, rot: Map, root } (1/30 초 간격으로 미리 샘플링) */
@@ -336,7 +342,7 @@ function bakeCanon(def) {
   for (let i = 0; i < n; i++) {
     const t = (def.dur * i) / (n - 1);
     times[i] = t;
-    let dy;
+    let dy, dz = 0;
     const qs = {};
     if (def.loco) {
       const pq = poseQuats(locoPose(def.loco, t / def.dur));
@@ -347,8 +353,9 @@ function bakeCanon(def) {
       while (j < keys.length - 1 && keys[j + 1][0] <= t) j++;
       const a = keys[j], b = keys[Math.min(keys.length - 1, j + 1)];
       const u = b === a || b[0] <= a[0] ? 0 : smooth((t - a[0]) / (b[0] - a[0]));
-      for (const k of POSE_KEYS) qs[k] = tmp.copy(a[1].q[k]).slerp(b[1].q[k], u).clone();
+      for (const k of POSE_KEYS) qs[k] = def.lag && def.lag[k] ? late.keyed(keys, k, def, t - def.lag[k]) : tmp.copy(a[1].q[k]).slerp(b[1].q[k], u).clone();
       dy = a[1].dy + (b[1].dy - a[1].dy) * u;
+      dz = a[1].dz + (b[1].dz - a[1].dz) * u;
       if (def.extra) {
         const x = def.extra(t);
         for (const k of Object.keys(x.rot)) qs[k].multiply(qDeg(x.rot[k], ex));
@@ -362,7 +369,9 @@ function bakeCanon(def) {
       arr[o] = q.x * s; arr[o + 1] = q.y * s; arr[o + 2] = q.z * s; arr[o + 3] = q.w * s;
     }
     rootP[i * 3 + 1] = dy;
+    rootP[i * 3 + 2] = dz;
   }
+  if (def.drag) late.dragHands(def, n, rot);
   const out = { dur: def.dur, rot: new Map(), root: { times, p: rootP } };
   for (const [k, q] of rot) out.rot.set(k, { times, q });
   return out;
@@ -379,17 +388,38 @@ function mirrorCanon(src) {
   return out;
 }
 
+// 세리머니(st_) · 환호(mt_)의 뼈에서 바로잡을 때의 위 뼈 (자세와 식은 procparty.js)
+const ABS_UP = { forearmL: 'armL', forearmR: 'armR', legL: 'uplegL', legR: 'uplegR', footL: 'legL', footR: 'legR' };
+const HAND_UP = { handL: 'forearmL', handR: 'forearmR' };
+
 /** 정규 클립 → 이 뼈대의 THREE.AnimationClip (15.3 · 15.4절의 되돌리기) */
-function buildClip(name, canon, rig, meta) {
+function buildClip(name, canon, rig, meta, def = {}) {
+  const AB = /^(st_|mt_)/.test(name) && late ? late.absOf(rig) : null, inv = new THREE.Quaternion();
   const tracks = [], D = new THREE.Quaternion(), L = new THREE.Quaternion();
+  const turnAt = (k, i, out) => {                          // 바로잡은 회전 (뼈 k, i 째 칸)
+    const t = canon.rot.get(k), o = t ? Math.min(i, t.times.length - 1) * 4 : 0;
+    if (t) out.set(t.q[o], t.q[o + 1], t.q[o + 2], t.q[o + 3]); else out.identity();
+    const C = AB[HAND_UP[k]];
+    if (C) return out.premultiply(inv.copy(C).invert()).multiply(C);      // 손: 아래팔의 축에서 적은 것을 이 몸의 축으로
+    if (AB[ABS_UP[k]]) out.premultiply(inv.copy(AB[ABS_UP[k]]).invert());
+    return AB[k] ? out.multiply(AB[k]) : out;
+  };
+  const G = AB && canon.root && !def.upper ? late.plant(rig, canon.root.times, turnAt, (i) => canon.root.p[i * 3 + 1], def) : null;
   for (const k of CANON_KEYS) {
     const B = rig.bones[k];
     if (!B) continue;
-    const tr = canon.rot.get(k);
+    let tr = canon.rot.get(k);
+    if (G && G[k]) {
+      const vals = new Float32Array(G[k].length);
+      for (let i = 0; i < vals.length; i += 4) { L.copy(B.Pinv).multiply(D.set(G[k][i], G[k][i + 1], G[k][i + 2], G[k][i + 3])).multiply(B.W).normalize(); L.toArray(vals, i); }
+      tracks.push(new THREE.QuaternionKeyframeTrack(B.bone.name + '.quaternion', canon.root.times, vals));
+      continue;
+    }
+    if (!tr && AB && AB[ABS_UP[k]]) tr = { times: [0], q: [0, 0, 0, 1] };
     if (tr) {
       const vals = new Float32Array(tr.q.length);
       for (let i = 0; i < tr.q.length; i += 4) {
-        D.set(tr.q[i], tr.q[i + 1], tr.q[i + 2], tr.q[i + 3]);
+        if (AB) turnAt(k, i >> 2, D); else D.set(tr.q[i], tr.q[i + 1], tr.q[i + 2], tr.q[i + 3]);
         L.copy(B.Pinv).multiply(D).multiply(B.W).normalize();
         vals[i] = L.x; vals[i + 1] = L.y; vals[i + 2] = L.z; vals[i + 3] = L.w;
       }
@@ -401,7 +431,9 @@ function buildClip(name, canon, rig, meta) {
   }
   const H = rig.bones.hips, rt = canon.root, n = rt ? rt.times.length : 1, pv = new Float32Array(n * 3), v = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
-    v.set(H.pos.x + (rt ? rt.p[i * 3] : 0) * rig.hipY, H.pos.y + (rt ? rt.p[i * 3 + 1] : 0) * rig.hipY, H.pos.z + (rt ? rt.p[i * 3 + 2] : 0) * rig.hipY).applyMatrix4(rig.hips.Minv);
+    v.set(H.pos.x + (rt ? rt.p[i * 3] : 0) * rig.hipY, H.pos.y + (rt ? rt.p[i * 3 + 1] : 0) * rig.hipY, H.pos.z + (rt ? rt.p[i * 3 + 2] : 0) * rig.hipY);
+    if (G) { v.x += G.off[i * 3]; v.y += G.off[i * 3 + 1]; v.z += G.off[i * 3 + 2]; }
+    v.applyMatrix4(rig.hips.Minv);
     pv[i * 3] = v.x; pv[i * 3 + 1] = v.y; pv[i * 3 + 2] = v.z;
   }
   tracks.push(new THREE.VectorKeyframeTrack(H.bone.name + '.position', rt ? rt.times : [0], pv));
@@ -474,7 +506,7 @@ export function createProcAnim(_three) {
       if (!rig || !resolveDef(n)) return null;
       let cache = clipCache.get(rig.sig);
       if (!cache) { cache = new Map(); clipCache.set(rig.sig, cache); }
-      if (!cache.has(n)) cache.set(n, buildClip(n, canonOf(n), rig, meta(n)));
+      if (!cache.has(n)) cache.set(n, buildClip(n, canonOf(n), rig, meta(n), resolveDef(n).def));
       return cache.get(n);
     },
     /** 이 뼈대의 클립을 버린다 (배우를 치울 때) */

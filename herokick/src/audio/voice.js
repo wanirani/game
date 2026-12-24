@@ -193,6 +193,7 @@ export class Voice {
     this.getHero = opts.hero || (() => null);
     this.getSpecial = opts.special || (() => null);
     this.speech = false;
+    this.off = false;             // 아나운서가 쉰다: 동네 · 지역 구장에서는 총무와 장내 방송이 말한다 (stands.js)
     this.volume = 1;
     this._last = new Map();
     this._busyUntil = 0;
@@ -253,13 +254,13 @@ export class Voice {
   /** 해설 한 마디 → 끝 시각 | null. opts = { delay } */
   announce(key, opts = {}) {
     const a = ANNOUNCER[key];
-    if (!a || !this.ac) return null;
+    if (!a || !this.ac || this.off) return null;
     if (!this._gap('ann', ANNOUNCE_GAP) && !opts.force) return null;
     const now = this.ac.currentTime;
     const at = Math.max(now + (opts.delay || 0), Math.min(this._busyUntil, now + 0.6));
     const buf = this.file('voice/ann_' + key);
     let end;
-    if (buf) end = this._playFile(buf, at);
+    if (buf) end = this._playFile(buf, at, 0.74);          // 녹음은 합성 목소리보다 꽉 차서 조금 낮춰야 영웅의 목소리와 같은 크기다
     else {
       const line = this.text(a.text);
       if (this.speech && line && this._speak(line, a.pitch)) end = at + 1;

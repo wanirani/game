@@ -44,6 +44,8 @@
 .k2-cut { font-family: var(--cut); letter-spacing: -.025em; line-height: 1.04; font-weight: 400; }
 .k2-nth { font-size: max(.56em, min(1em, 13px)); line-height: 0; font-weight: inherit; letter-spacing: 0; }
 .k2-num { font-family: var(--cut); font-feature-settings: "tnum"; letter-spacing: -.01em; line-height: 1; font-weight: 400; }
+/* 상대 에이스의 번호와 이름 (도전 모드의 미션): 앞의 빨간 마름모는 경기 화면의 표시와 같다 */
+.k2-ace { white-space: nowrap; } .k2-ace::before { content: ""; display: inline-block; width: .55em; height: .55em; margin: 0 .42em .06em .18em; background: #e5202b; outline: 1.5px solid #fff; rotate: 45deg; }
 .k2-sm { font-size: var(--t6); color: var(--dim); white-space: nowrap; }
 .k2-hd { display: block; font-size: var(--t6); color: var(--dim); margin-bottom: calc(6 * var(--u)); }
 

@@ -1904,11 +1904,12 @@ export default {
 | 메뉴 그림 | `ui/menu/` — `key_<바탕>` 여덟 · `night_<teamId>` 아홉 · `big/<heroId>` 열셋 · `duo/<heroId>` 마흔 · `gray/<heroId>` 여섯 · `logo` `ball` | 굽는 도구와 크기는 `tools/pipeline/ui/README.md` | 어두운 바탕, `cutins/` 의 그림 (`docs/UI_KIT.md` 6장) | ui |
 | 경기장 그림 | `ui/pitch_<pitchId>.webp` · `pitch_<pitchId>_s.webp` | 큰 것은 1280×720, 작은 것은 고르는 띠와 레이더 옆에 쓴다 | 어두운 바탕 | ui |
 | 효과음 | `audio/sfx/<name>.mp3` | 44.1 kHz 모노, 2초 이하 | 합성음 (13.6절) | audio |
-| 음악 | `audio/music/<id>.mp3` — `menu` `match_a` `match_b` `match_c` `match_d` `golden` `victory` `defeat` | 스테레오, 순환점 = 파일 끝 (`victory` `defeat` 는 한 번). 경기 받기에서 그 경기장의 음악 + `golden` `victory` `defeat` 를 받는다 (`src/audio/index.js` — 이미 읽음) | 합성 순서기 (13.6절) | audio |
+| 음악 | `audio/music/<id>.mp3` — `menu` `match_a` `match_b` `match_c` `match_d` `golden` `victory` `defeat`, 동네의 트로트 `town` `town_b`, 응원가 `song_rise` `song_scarf` `song_more` (13.7절) | 스테레오, 순환점 = 파일 끝 (`victory` `defeat` 는 한 번). 경기 받기에서 그 경기장의 음악 + `golden` `victory` `defeat` 를 받는다 (`src/audio/index.js` — 이미 읽음) | 합성 순서기 (13.6절) | audio |
 | 배경음 | `audio/amb/<id>.mp3` — `pitch.ambience` 의 값 (`stadium` `village` `waves` `space` `wind_cold` `lava` `court` `desert_wind`) | 스테레오, 순환 | 걸러 낸 잡음 합성 | audio |
 | 음성 | `audio/voice/<heroId>_<shout\|goal\|hit>.mp3` | 모노, 1.5초 이하 | `hero.voice` 로 정한 합성 기합 | audio |
 | 필살기 이름 외침 | `audio/voice/sp_<specialId>.mp3` (그 경기 영웅들의 필살기만 받는다) | 모노, 2초 이하 (이미 읽음: `src/audio/index.js` 받기 · `voice.js`) | `<heroId>_shout` → 필살기 이름의 합성 기합 | audio |
-| 해설 | `audio/voice/ann_<key>.mp3` — `voice.js` 의 `ANNOUNCER_KEYS` 16개 | 모노 (이미 읽음: `src/audio/index.js` 받기 · `voice.js`) | 말소리 합성 (`babble`) | audio |
+| 해설 | `audio/voice/ann_<key>.mp3` — `voice.js` 의 `ANNOUNCER_KEYS` 16개, 묶음 `pack/voice_ann.mp3` | 모노 (`files.js` 받기 · `voice.js`) | 말소리 합성 (`babble`) | audio |
+| 응원석 · 이웃 · 선수의 부름 | `audio/stands/<name>.mp3` 의 이름으로 부르고 파일은 묶음뿐이다: `pack/town` `town_more` `calls` `region` `pa` `crowd_s` `crowd_m` `crowd_l` `support` | 모노 40·48 kbps, 첫 박은 0.1초 자리 (13.7절). 원본은 `tools/audio/src/stands/<묶음>/`, 글은 `tools/audio/src/lines.json` | 합성 관중 (`crowd.js` · `crowd_few.js`) | audio |
 | 글꼴 | `fonts/cut-black.woff2`(제목 · 숫자) · `fonts/cut-text.woff2`(나머지) — `css/fonts.css` 가 부른다. `fonts/cut-*-more.woff2` 는 사람이 지은 이름의 드문 음절(`src/ui/rarefont.js` 가 필요할 때만) | Wanted Sans(SIL OFL 1.1) 부분 집합. 글이 늘어 음절이 모자라면 `tools/pipeline/menu_fonts.py` 로 다시 굽는다 | CSS 변수 `--font-title` `--font-ui` `--font-body` 의 뒤쪽 시스템 글꼴 | ui |
 | 붓글씨 글꼴 | `fonts/brush.woff2`, 라이선스 `fonts/LICENSE-east-sea-dokdo.txt` | East Sea Dokdo(SIL OFL 1.1) 부분 집합, 100 KB 이하: 데이터 · `text.js` 의 이름 · 외침 · 의성어 · 대사에 쓰는 글자 + 자주 쓰는 한글 200자. 이름이 바뀌면 `tools/pipeline/brush_font.mjs` 로 다시 만든다 | `--font-title` (CSS 글꼴 목록의 뒤쪽 — 부르는 코드 아직 없음: 5.1-10 의 `css/fonts.css` `@font-face` + 경기 받기, ui css · HUD 쪽) | ui · gfx-fx (컷인 · 콤보 · 의성어) |
 
@@ -2076,7 +2077,8 @@ export function heroLook(data, heroId, team)                     // → { hero, 
 **소리 파일 (2026-12-23)** — 파일의 코드는 `src/audio/files.js` 한 곳에 있고 타이틀이 뜬 뒤(`data-hk` 가 `loading` 을 벗어난 뒤)에만 받는다. 타이틀 예산에는 들어가지 않는다.
 
 - 받는 때: 소리의 잠금이 풀린 뒤. 메뉴는 `music/menu` 하나, 경기는 `load(info)` 가 세운 목록을 네 줄로 받는다. 차례는 자주 나는 타격 · 킥 → 음악 → 그 경기 영웅의 대사 → 나머지. `load` 는 파일을 기다리지 않는다. 받지 못한 파일은 한 번만 적고 합성음으로 계속한다.
-- 없거나 아직 안 온 소리는 합성음이다. 파일이 있는 것은 효과음 89개, 음악 `menu` `match_a` `golden` `victory` `defeat`, 대한민국과 프랑스 영웅의 대사 40줄. 발소리 · 휘슬 · 관중 · 해설 · 다른 나라와 도전 모드 선수의 목소리는 합성음 그대로다.
+- 없거나 아직 안 온 소리는 합성음이다. 파일이 있는 것: 효과음 150개(같은 소리의 여러 녹음 포함), 음악 열, 대한민국과 프랑스 영웅의 대사 40줄, 아나운서 16줄, 응원석과 이웃과 선수의 부름 218개(13.7절). 다른 나라 영웅의 목소리와 경기 곡 B · C · D 는 합성음 그대로다.
+- **여러 녹음 (2026-12-25)**: `<이름>.mp3` 옆에 `<이름>_2.mp3` … `_4.mp3` 가 있으면 섞은 주머니에서 하나씩 꺼낸다. 주머니를 새로 채울 때 방금 낸 것은 맨 앞에 오지 않으므로 같은 녹음이 잇달아 나지 않는다(`files.js` `_findVariants` · `_file`). 묶음의 원본 폴더에 파일을 더 넣고 다시 묶으면 코드는 고칠 것이 없다.
 - 음악 넘기기: 합성 곡이 도는 동안 파일이 오면 다음 반 마디에서 엇갈려 넘긴다. 골든골 · 승리 · 패배 곡은 받아만 두고 경기 막판에 푼다(메모리).
 - 파일의 세기: 맞는 소리 · 차는 소리 · 필살기의 터짐은 `FRONT_GAIN` 1.2배. 큰 타격(A · S)이 터지면 울리던 대사가 0.26초 동안 6 dB 물러난다(`Voice.dip`). 필살기 대사는 컷인의 첫 '쿵' 바로 뒤에 시작한다. 휘슬은 0.6배.
 - 대사가 나면 bus `'voice:line'` `{ player, heroId, kind, specialId, text, at, end }` 가 나간다. **자막** `src/ui/subtitle.js` + `css/subtitle.css`(`.hk-sub`, 경기 묶음과 함께 받음)가 그동안 이름과 대사를 보인다. 글은 명단의 것(필살기 `quote`, 나머지 `hero.voice`) 그대로다. 설정 `voiceSubtitle` (기본 `true`)로 끈다.
@@ -2102,6 +2104,8 @@ export function heroLook(data, heroId, team)                     // → { hero, 
 | `goal_net` | 골 | 그물 스침 + 낮은 붐 |
 | `hazard` | 해저드에 맞음 | 폭발 퍽 |
 
+화면이 이름으로 부르는 소리: `mission.done`(미션을 이룸) · `mission.special`(스페셜 미션이 나왔거나 이룸). `ctx.audio.play('mission.done', { ui: true })` 또는 bus `'ui:sfx'`. 녹음이 있고 합성 조리법도 있다(`sfx_career.js`).
+
 그 밖의 사건의 소리(audio 가 `onEvent` 에서 낸다):
 
 | 이름 | 언제 (사건) |
@@ -2125,9 +2129,44 @@ export function heroLook(data, heroId, team)                     // → { hero, 
 | `crowd_cheer` `crowd_ooh` `crowd_gasp` `crowd_boo` | `goal`(홈팀이 넣으면 cheer, 아니면 gasp) · `heavy` 이상의 타격감(`feel.sound.crowdReactFrom`) · 골대 맞음 · — (`look.crowd` 가 거짓이면 내지 않는다) |
 | `ui_move` `ui_ok` `ui_back` `ui_start` `ui_error` `ui_switch` | 메뉴(bus `'ui:sfx'`), `switchPlayer` (사람의 전환만) |
 
+- `crowd_*` 는 합성 관중이 설 때만 난다. 녹음된 응원석이 서면(13.7절) `crowd.js` 가 그쪽에 넘기고 스스로는 쉰다.
 - 원소 · 표면이 붙는 이름은 `names()` 에 풀어서 넣는다(`sp_launch_fire` … `step_stone`).
 - 음성: `special{cutin}` 에 `voice/<heroId>_shout`, `goal` 의 `scorer` 에 `_goal`, `knockdown` 의 `victim` 에 `_hit`. 파일이 없으면 `hero.voice`(roster 의 값)로 높낮이와 길이를 정한 짧은 합성 기합 — 낱말은 말하지 않는다.
 - 음악: 파일이 없으면 `music.js` 의 순서기가 낸다. 다섯 음 음계의 16마디 순환, `menu` 느리게 · `match_a…d` 는 빠르기와 음색만 다르게 · `victory` · `defeat` 는 4마디 한 번. `golden` 에는 빠르기를 올리고, `match.time.vis < 1` 인 동안은 낮은 통과 필터를 건다.
+
+### 13.7 응원석: 리그마다의 소리 세계 (`src/audio/stands.js` · `stands_table.js` · `calls.js`)
+
+동네 공터에서는 이웃이 말하고 스피커에서 트로트가 흐르며, 리그가 올라가면 서포터스가 북과 구호와 응원가로 채운다. 지휘는 `stands.js` 한 곳, 표는 `stands_table.js` 의 `TIERS` 한 곳이다. 소리를 고칠 때는 표의 숫자부터 본다.
+
+| 열쇠 | 누가 | 음악 | 방송 | 관중의 바탕 |
+|---|---|---|---|---|
+| 0 동네 | 이웃 열 명(관중 수만큼만), 떼 소리, 징 · 장구 · 물병 | 스피커의 트로트 `town` · `town_b` | 확성기를 든 총무 | 아침 새소리와 바람 |
+| 1 지역 | 이웃 아홉 명, 작은 북, 짧은 떼 함성 | 트로트 | 낡은 장내 스피커 | 웅성거림 |
+| 2 직장 | 서포터스의 북 · 구호, 이웃 몇 마디 | 경기 곡 (6 dB 뒤로) | 장내 방송 | `crowd_s` |
+| 3 · 4 · 5 프로 | 구호 여섯 · 응원가 셋 · 원정석의 답 | 경기 곡 (6 dB 뒤로) | 장내 방송, 큰 울림 | `crowd_s` → `m` → `l` (관중 수로, `bedSize`) |
+| 6 해외 | 낱말 없는 응원가, 따라온 이웃 셋 | 경기 곡 (6 dB 뒤로) | 큰 울림 | `crowd_l` |
+| hero | 서포터스 (울림 1.8초) | 경기 곡 그대로 | 없음 (아나운서가 말한다) | `crowd_l` |
+
+**규칙**
+
+- 읽기만 한다. sim 의 사건(`onEvent`)과 상태(`sync`)를 보고, 난수는 제 것이다. 같은 씨앗의 경기라도 이웃의 말은 다를 수 있다.
+- 시계는 소리 시계(`ac.currentTime`) 하나다. 일시정지로 소리가 자면 지휘도 자고, 깨면 이어진다. 골 장면의 다시보기는 화면만 되감으므로 새 말을 만들지 않는다.
+- **둘이 함께 나지 않는다**: 녹음의 뼈대(`town_go_1` 또는 그 크기의 깔개)가 풀려 있을 때만 `live` 이고, 그동안 합성 관중(`crowd.js` · `crowd_few.js`)은 쉰다. 녹음이 늦으면 합성이 먼저 내고 넘겨준다. 묶음 하나가 없으면 그 소리만 빠진다.
+- 말의 규칙: 같은 말은 60초와 열네 마디 뒤에, 한 사람은 7초 뒤에, 말의 시작 사이는 1.6초(단계마다), 겹치는 말은 둘까지, 응원석의 소리는 한꺼번에 여덟까지(깔개 · 북 · 노래 빼고).
+- **강한 타격이 이긴다**: 세기 B 이상이거나 `hit_mid` 인 접촉이 터지면 0.32초 동안 새 말이 없고(`Stands.hold`) 응원석 · 음악이 물러나며(`mix.give`), 영웅의 외침도 8 dB 물러난다(`voice.dip`). 그 위에서 시작하려던 구호는 다음 마디로 미룬다.
+- **말이 들리게**: 동네와 지역에서 이웃이 말하는 동안 시작하는 발소리 · 볼 터치 · 트래핑 · 바운드(`HUSH`)는 6 dB 작다(`Stands.under`, `AudioSys.play` 가 묻는다). 끊임없이 나는 이 소리들이 말을 덮기 때문이다. 타격 · 킥 · 패스는 그대로다.
+- 큰 순간의 차례: 우리 골 → 0.12초에 떼 소리, 징, 확성기의 "골!", 이웃의 답. 실점은 탄식이고 징이 없다. 슛이 아깝게 빗나가면 0.5초 안에 탄식, 우리 선수가 넘어지면 0.3 ~ 0.9초에 걱정하는 말.
+- 자리: 이웃마다 관중석의 왼쪽과 오른쪽에 자리가 있고(`venues.js` 의 `sound.who`, 없으면 기본 자리) 카메라가 보는 곳에 따라 좌우가 움직인다. 스피커의 자리는 `sound.speaker`.
+- 박자: 북 · 구호 · 120 bpm 응원가는 `g0`(첫 마디의 시각)에서 두 초마다 마디가 온다. 파일의 첫 박은 모두 0.1초 자리에 있으므로 마디보다 0.1초 앞에 건다.
+- 버스: 응원석 · 방송 · 이웃은 `crowd`, 선수의 부름은 `voice`, 트로트는 `music`, 호루라기는 `sfx`. 네 음량 막대의 뜻이 그대로다. 설정 `crowdVoice`('응원 목소리', 기본 켬)를 끄면 낱말이 든 소리(이웃 · 방송 · 구호 · 응원가)가 나지 않고 떼 함성 · 북 · 낱말 없는 노래는 남는다.
+
+**트로트** — 운동장에서는 `yard` · `yard_b` 라는 이름으로 튼다(`music.js` `SUNG`): 같은 파일을 22,050 Hz 로 풀어 작은 스피커(380 Hz ~ 4.2 kHz, 찌그러짐, 되울림 둘)를 지나게 한다. 경기마다 후렴 · 1절 · 2절 가운데 다른 자리에서 시작하고, 둘째 트로트를 이미 받아 두었으면 후반에 바꾼다. 이웃이 말하면 8 dB, 골 뒤에는 10 dB 넘게 물러났다가 4.5초 안에 돌아온다. 도전 모드의 화면(`src/ui/career.js` 가 bus `'audio:place'` `{ place, tier, result }` 를 낸다)은 동네와 지역에서 곡 전체를 스테레오로 튼다: 허브 `town`, 상점과 이긴 날 `town_b`. 둘째 곡은 거기서 처음 받는다.
+
+**받기** — 동네의 첫 경기는 `sfx_play` `sfx_special` `town` `calls` 묶음과 `music/town` 을 받고, `town_more` 는 맨 뒤다. 쓰지 않는 `golden` `match_*` `victory` `defeat` 와 위 리그의 묶음은 받지 않는다. `crowd_*` `support` `voice_ann` `song_*` 는 그 단계나 영웅 경기를 처음 할 때만 온다. 응원석의 묶음은 낮은 표본율로 푼다(말 32,000, 관중과 응원가 24,000, 운동장의 트로트 22,050 Hz): 파일에 그 위의 소리가 거의 없고 메모리는 절반이다. 타격음은 제 표본율 그대로다. 자르기는 열두 개마다 쉬어 화면이 끊기지 않는다. 도전 모드의 경기가 끝나면 `town_more` 의 푼 소리는 놓는다(`_dropLate`): 구단 화면의 스테레오 트로트와 함께 두면 메모리가 넘친다.
+
+**선수의 부름** (`calls.js`, 도전 모드만) — 우리 팀의 "여기!" · "패스!" · "뒤에!" 와 골키퍼의 "내 공!", 두 팀의 신음. 등번호로 목소리가 정해져 한 선수는 늘 같은 목소리다.
+
+**새 단계나 새 말을 넣을 때**: 원본을 `tools/audio/src/stands/<묶음>/` 에, 글을 `lines.json` 에 넣고 `node tools/audio/pack.mjs` → `node tools/manifest.mjs`, 그리고 `stands_table.js` 의 `SAY` 나 `TIERS`. 시험 `tools/simtest/audio_files_test.mjs` 가 열 가지 경우를 한 판씩 돌며 위 규칙을 모두 센다.
 
 ---
 

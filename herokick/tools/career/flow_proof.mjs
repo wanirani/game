@@ -286,7 +286,7 @@ const PARTS = {
     // 화면 문장과 자료의 글자가 모두 글꼴에 있는가. 제목 글꼴과 본문 글꼴 어디에 놓일지 모르니 세 글꼴 모두에서 본다
     const texts = [];
     const grab = (x, at) => { if (typeof x === 'string') { if (/[가-힣]/.test(x)) texts.push([at, x]); } else if (x instanceof Map) for (const [k, v] of x) grab(v, `${at}.${k}`); else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) grab(v, `${at}.${k}`); };
-    for (const f of ['text_career', 'text_screens', 'news_text', 'missions', 'leagues', 'nations', 'names']) { const m = await load(`src/data/career/${f}.js`); for (const [k, v] of Object.entries(m)) if (typeof v !== 'function') grab(v, `${f}.${k}`); }
+    for (const f of ['text_career', 'text_missions', 'text_screens', 'news_text', 'missions', 'leagues', 'nations', 'names']) { const m = await load(`src/data/career/${f}.js`); for (const [k, v] of Object.entries(m)) if (typeof v !== 'function') grab(v, `${f}.${k}`); }
     const miss = [];
     for (const [at, x] of texts) for (const f of Object.keys(FONTS)) { const m = lacks(f, clean(x)); if (m.length) miss.push(`${at}: ${f} ${m.join('')}`); }
     ok('문장의 글자', !miss.length, `${texts.length}줄${miss.length ? '\n      ' + miss.slice(0, 20).join('\n      ') : ''}`);
@@ -341,7 +341,8 @@ const PARTS = {
     ok(`${r.tag}: 시즌 끝에서 새 시즌 킥오프까지 결정 4번`, (await r.oks()) - b === 4, `${(await r.oks()) - b}번`);
     const s = await r.state();
     ok(`${r.tag}: 이적했다`, s.club.id !== first.club.id && s.club.tier === first.club.tier + 1, `${first.club.id}(${first.club.tier}) → ${s.club.id}(${s.club.tier})`);
-    ok(`${r.tag}: 환영 기사`, s.news.length === 2 && s.news[1].fmt !== s.news[0].fmt, s.news.map((x) => x.fmt).join(' → '));
+    const hello = s.news.filter((x) => x.kind !== 'special');          // 스페셜 미션을 해낸 날의 기사는 빼고 센다 (6.5)
+    ok(`${r.tag}: 환영 기사`, hello.length === 2 && hello[1].fmt !== hello[0].fmt, s.news.map((x) => `${x.fmt} ${x.kind}`).join(' → '));
     ok(`${r.tag}: 다음 리그의 첫 경기`, (await r.matches()) === m0 + 1 && s.season.n === 2 && s.season.round === 1, `${s.season.n}시즌 ${s.season.round}라운드를 마침, 레벨 ${s.me.lv}`);
     await r.wait(2200); await r.look('post.n');
     await r.done();
@@ -490,7 +491,7 @@ const PARTS = {
     await r.page(); await enter(); await r.key('Enter'); await r.until('career_hub');
     const d = await r.state();
     ok(`${r.tag}: 도장 뒤에 닫아도 새 팀에 있다`, d.season.n === 2 && d.club.id === c.club.id, d.club.id);
-    ok(`${r.tag}: 못 본 기사는 지난 기사에 있다`, d.news.length === 2);
+    ok(`${r.tag}: 못 본 기사는 지난 기사에 있다`, d.news.filter((x) => x.kind !== 'special').length === 2 && d.news[d.news.length - 1].kind !== 'special', d.news.map((x) => x.kind).join(' · '));          // 스페셜을 해낸 날의 기사가 사이에 끼기도 한다 (6.5)
     await r.done();
   },
 
@@ -590,7 +591,7 @@ const PARTS = {
   async touch(size) {
     const r = await Rig.open('touch', { size, touch: true });
     await quick(r, (l) => r.look(l));
-    await r.tap('.cr-ticket', '2'); await r.tap('.cr-kick');
+    await r.tap('.cr-ticket:nth-child(2)'); await r.tap('.cr-kick');      // 미션은 라운드마다 다르다: 글자가 아니라 자리로 고른다
     await r.until('career_post', 2600); await r.look('post');
     const n = r.taps - 1;                               // 미션을 고른 한 번은 뺀다
     ok(`${r.tag}: 타이틀에서 첫 킥오프까지 10번 이하로 누른다`, n <= 10, `${n}번`);

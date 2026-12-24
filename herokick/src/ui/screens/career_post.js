@@ -1,7 +1,7 @@
 // src/ui/screens/career_post.js — 경기 뒤 (docs/CAREER_SPEC.md 14장). 담당 ui.
 // 결과는 이미 저장돼 있다: 여기는 보여 주기만 한다. 왼쪽에 점수와 내 기록, 오른쪽에 자란 것들이 하나씩 차오른다. 레벨이 오르면 한 방이 지나간다.
 // 숫자가 다 올라가기를 기다리지 않아도 결정 한 번에 다음 경기 전 화면으로 간다. 빈 곳을 누르면 숫자가 바로 끝까지 간다.
-// 처음 0.4초의 누름은 흘린다(경기 끝에 연타하던 손). params = { state(적용 뒤), report } → 'next' | 'hub' | 'end' | 'spend'(포인트 쓰러 가기)
+// 처음 0.4초의 누름은 흘린다(경기 끝에 연타하던 손). params = { state(적용 뒤), report } → 'next' | 'hub' | 'end' | 'spend'(포인트 쓰러 가기) | 'news'(스페셜 미션의 기사)
 
 import { t } from '../text.js';
 import { el, careerBar, crest, tint, groundOf, fig, pf, game, reel, pop, strike, gate, cue, num } from './career_parts.js';
@@ -9,11 +9,13 @@ import { getClub } from '../../data/career/leagues.js';
 import { CB } from '../../data/career/career_balance.js';
 import { need } from '../../career/growth.js';
 import { missionInfo } from '../../career/missions.js';
+import { specialLine } from '../../career/quest.js';
 import { roundCount } from '../../career/season.js';
 import { wantOf } from '../../career/style.js';
 import { styleOf } from '../../data/career/styles.js';
 import { rareFont } from '../rarefont.js';
 import { attrName, popText } from '../career_view.js';
+import { prizeTexts, missionCue } from '../missionkit.js';
 
 // 레벨과 능력치는 화면에 크게 보인다. 그 밖의 쪽지는 이 넷만, 아래 줄의 왼쪽 빈자리에 하나를 처음부터 보인다 (footLine)
 const SAY = ['career.note.easier', 'career.note.harder', 'career.note.first', 'career.note.cap'];
@@ -35,6 +37,17 @@ function footLine(st, r, said) {
   if (S.open.length) return [t('career.style.post.open', { name: name(S.open[0]) }), false];
   if (S.seen.length) return [S.seen.length > 1 ? t('career.style.post.seen2', { a: name(S.seen[0]), b: name(S.seen[1]) }) : t('career.style.post.seen', { name: name(S.seen[0]) }), false];
   return [want && want.left ? t('career.style.post.toGo', { name: name(want.id), n: num(want.left) }) : '', false];
+}
+
+/** 못 해낸 스페셜의 한 줄: 어디까지 갔는지를 먼저 말한다 */
+function missText(sp, line, forfeit) {
+  if (forfeit) return t('career.special.fail');
+  const what = t(line.short, { n: line.n });
+  if (line.show === 'most') return t('career.special.over', { what, have: sp.have });
+  if (sp.step > 0 && !sp.want) return t('career.special.chainEnd', { n: sp.step });
+  if (line.show === 'count' && sp.have >= sp.need) return t('career.special.notWon');
+  if (line.show === 'count' && sp.have > 0) return t('career.special.near', { what, have: sp.have, need: sp.need });
+  return t('career.special.fail');
 }
 
 export default function careerPost(ui, { state: st, report: r }) {
@@ -72,7 +85,7 @@ export default function careerPost(ui, { state: st, report: r }) {
       for (const g of r.others) game(oth, g);
 
       // 자란 것들: 하나에 한 줄
-      const R = el('div', 'cr-post-r', s);
+      const R = el('div', 'cr-post-r' + (r.special ? ' cr-post-snug' : ''), s);      // 스페셜 미션이 있는 날은 한 줄이 더 들어간다
       let at = 620;
       const row = (label, value, { v, add, cls = '' } = {}) => {
         const e = el('div', 'cr-grow ' + cls, R), b = pf(e, label, value);
@@ -125,12 +138,29 @@ export default function careerPost(ui, { state: st, report: r }) {
         rl.sweep(420, (k) => top.coin.set(num(st.wallet.coin - r.coin.total * (1 - k))), () => { if (!fast && r.coin.total) { cue(kit, 'total'); pop(top.coin.el, 1.3); } });
       });
       at += 480;
-      if (!r.forfeit) {
-        const info = missionInfo(r.mission.id, st.me.role, CB.tiers[st.club.tier].half);
-        const m = row(info ? t(info.key, { n: r.mission.need || info.n }) : '', t(r.mission.done ? 'career.mission.done' : 'career.mission.fail'), { cls: 'cr-grow-mis' + (r.mission.done ? ' cr-mis-done' : '') });
+      // 고른 미션과 스페셜 미션: 해냈는가, 무엇을 받았는가
+      const verdict = (label, state, small, { cls = '', then } = {}) => {
+        const good = state !== 'fail';
+        const m = row(label, t(state === 'step' ? 'career.special.stepHit' : cls ? (good ? 'career.special.ok' : 'career.special.no') : good ? 'career.mission.done' : 'career.mission.fail'), { cls: `cr-grow-mis ${cls}${good ? ' cr-mis-done' : ''}` });
+        if (small) el('p', 'cr-pay', m.e, small);
         m.b.classList.add('cr-wait');
-        rl.at(at, (fast) => { m.e.classList.add('cr-grow-on'); m.b.classList.remove('cr-wait'); if (!fast) { cue(kit, r.mission.done ? 'stamp' : 'move'); pop(m.b, r.mission.done ? 2 : 1.2); } });
+        rl.at(at, (fast) => { m.e.classList.add('cr-grow-on'); m.b.classList.remove('cr-wait'); if (!fast) { cue(kit, good ? 'stamp' : 'move'); pop(m.b, good ? 2 : 1.2); } if (then) then(fast); });
         at += 240;
+      };
+      const half = CB.tiers[st.club.tier].half;
+      const info = r.forfeit ? null : missionInfo(r.mission.id, st.me.role, half);
+      if (info) {
+        const n = r.mission.need || info.n, coin = (r.coin.parts.find((x) => x[0] === 'mission') || [0, 0])[1];
+        verdict(t(info.key, { n }), r.mission.done ? 'done' : 'fail', r.mission.done ? t('career.mis.got', { coin, xp: Math.round(CB.xp.mission * CB.tiers[st.club.tier].xf) })
+          : n > 1 && info.show === 'count' ? `${t(info.short, { n })} ${t('career.mis.count', { have: Math.max(0, r.mission.have), need: n })}` : '');
+      }
+      const sp = r.special, line = sp && specialLine({ id: sp.id, sum: 0, step: sp.step }, st.me.role, half);
+      if (line) {
+        const got = sp.prize ? prizeTexts(sp.prize).join(', ') : '';
+        const small = sp.state === 'done' ? t('career.special.gotLine', { list: got }) : sp.state === 'step' ? (sp.want ? t('career.special.goingSum', { have: sp.have, need: sp.want }) : `${t('career.special.nextGame')}${sp.coin ? ` ${t('career.mis.pay', { n: sp.coin })}` : ''}`) : missText(sp, line, r.forfeit);
+        verdict(t(line.goal, { n: sp.need || line.n }), sp.state === 'step' && sp.want ? 'step' : sp.state, small, {
+          cls: 'cr-grow-sp', then: sp.state === 'done' ? (fast) => { if (!fast) { missionCue(ui.ctx, 'mission.special'); strike(kit, t('career.special.done'), t(line.key + '.win'), 1500); } } : null,
+        });
       }
       if (move) rl.at(at, (fast) => { rank.textContent = t('career.post.rank', { n: r.rank.to }); if (!fast) { cue(kit, move > 0 ? 'good' : 'move'); pop(rank, 1.6); } });
 
@@ -148,6 +178,7 @@ export default function careerPost(ui, { state: st, report: r }) {
       const go = (v) => () => (open() ? v : undefined);
       const list = [];
       if (!r.ended) list.push({ label: t('career.post.hub'), key: 'hub', press: go('hub') });
+      if (r.special && r.special.state === 'done') list.push({ label: t('career.special.news'), key: 'news', press: go('news') });
       if (ap > 0) list.push({ label: t('career.me.spend'), key: 'spend', press: go('spend') });
       const subs = kit.subs(list);
       list.forEach((o, i) => { subs.items[i].el.classList.add('cr-btn'); if (o.key === 'spend') el('b', 'k2-num cr-n', subs.items[i].el, String(ap)); });

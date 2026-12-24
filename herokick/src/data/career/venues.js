@@ -6,7 +6,8 @@
 //   name             화면에 적는 이름. {dong} · {city} 는 구장 주인의 동네와 도시 (venueName)
 //   crowd            max 그릴 수 있는 가장 많은 사람 · exact 품질과 상관없이 말한 수만큼 그린다 · home/away 응원하는 쪽의 비율 · wear 구단 색 윗옷을 입은 비율
 //   show             지금 경기장의 연출 가운데 남길 것 { director 불꽃 · LED 띠 · 큰 화면, crowdfx 꽃가루 · 섬광, goal 골 폭죽 · 번쩍임, sweep 킥오프 빛줄기 }
-//   sound            { bed 웅성거림을 까는 가장 적은 사람 수(그보다 적으면 몇 사람의 박수만), beat 장터의 북과 골 징 }
+//   sound            { bed 웅성거림을 까는 가장 적은 사람 수(그보다 적으면 몇 사람의 박수만), beat 장터의 북과 골 징,
+//                      horn 트로트가 나오는 스피커의 [x, z], who 이웃(audio/stands_table.js PEOPLE)이 서 있는 사람 자리의 id 또는 [x, z] }
 //   ground.yard      { mottle 얼룩, wear 닳은 자리, rake 비질 자국 수, stones 잔돌 수, edge 줄 밖 'sand' | 'grass' }. 없으면 pitch.js 가 그린 바닥
 //   ground.lines     { wobble 휘는 크기 m, gap 끊긴 비율, width m }   손으로 그은 석회 줄. 없으면 지금의 곧은 줄
 //   look             pitch.look 위에 덮는 값 (객체는 안쪽까지 섞고 배열은 통째로 바꾼다. 곱하지 않으므로 두 번 덮어도 같다)
@@ -52,7 +53,7 @@ const V0 = {
   tier: 0, id: 'school', name: '{dong} 학교 운동장',
   crowd: { max: 30, exact: true, home: 0.55, away: 0.2, wear: 0.2, kids: 0.24 },
   show: { director: false, crowdfx: false, goal: false, sweep: false },
-  sound: { bed: 40, beat: false },
+  sound: { bed: 40, beat: false, horn: [-14.2, -17], who: { mega: [-14.2, -17], coach: 'bench2', lead: 'chat1', knee: 'bench1', kidb: 'endR', gran: 'floor1', meal: 'chat2', kidg: 'near', gp: 'chat3', away: 'chat4' } },
   look: {
     sky: { top: '#4F9BE0', horizon: '#CFE4F0', bottom: '#D9D2BC', sun: { dir: [0.62, 0.46, -0.42], color: '#FFF1CF', intensity: 2.6 }, clouds: 0.45 },
     key: { dir: [0.66, 0.6, 0.34] },
@@ -130,7 +131,7 @@ const V1 = {
   tier: 1, id: 'park', name: '{city} 지역 구장',
   crowd: { max: 300, exact: false, home: 0.5, away: 0.22, wear: 0.4, kids: 0.16 },
   show: { director: false, crowdfx: false, goal: false, sweep: false },
-  sound: { bed: 40, beat: false },
+  sound: { bed: 40, beat: false, horn: [-30.2, -9.5], who: { mega: 'tent', coach: 'bench2', lead: 'bench1', knee: 'railL', kidb: 'R1', gran: 'railR', meal: 'L1', kidg: 'near1', gp: 'near2', away: 'R2' } },
   look: {
     sky: { top: '#3F8FDD', horizon: '#D8EAF0', bottom: '#C9D6B8', sun: { dir: [0.35, 0.72, -0.5], color: '#FFF6E0', intensity: 2.6 }, clouds: 0.35 },
     key: { dir: [0.45, 0.78, 0.44] },
@@ -229,10 +230,11 @@ export function crowdLoudness(n) {
   return Math.min(1, Math.pow(Math.log10(1 + n) / 3.5, 1.6) * 1.04);
 }
 
-/** 경기의 맥락 → 관중 소리 { n, loud, bed, beat } | null. audio/index.js 가 load 에서 읽는다. 구장의 줄이 없으면 null (지금 소리 그대로) */
+/** 경기의 맥락 → 관중 소리 { n, loud, bed, beat, who { 이웃: [x, z] }, speaker [x, z] } | null. audio/index.js 가 load 에서 읽는다. 구장의 줄이 없으면 null (지금 소리 그대로) */
 export function soundOf(context) {
   const v = context && context.venue, row = v ? venueRow(v.tier) : null;
   if (!row) return null;
-  const n = Number.isFinite(v.crowd) ? Math.max(0, Math.round(v.crowd)) : 0;
-  return { n, loud: crowdLoudness(n), ...row.sound };
+  const n = Number.isFinite(v.crowd) ? Math.max(0, Math.round(v.crowd)) : 0, { bed, beat, horn, who } = row.sound, at = {};
+  for (const [k, w] of Object.entries(who)) { const p = Array.isArray(w) ? w : row.people.find((x) => x.id === w); at[k] = Array.isArray(p) ? p : [p.x, p.z]; }
+  return { n, loud: crowdLoudness(n), bed, beat, who: at, speaker: horn };
 }

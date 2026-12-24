@@ -1,9 +1,10 @@
 // src/data/career/news_text.js — 기사 틀 (CAREER_SPEC 6.8). 담당 career. 첫 조각(CA1)은 N0 아파트 게시판 전단과 N1 지역 주간지다.
 // 자리: {name} {club} {city} {nick} {dong} {pos} {age} {nation} {league} {from} {stat} {no} {wage} {rank} {m}
+//   스페셜 미션(kind special)에만: {who} 부탁한 사람 {title} 그 미션의 제목 {win} 그 사람의 한마디
 // 조사는 {name|을} 처럼 적는다. news.js 가 받침을 보고 을/를 · 이/가 · 은/는 · 과/와 · 으로/로 를 고른다.
 // 칸: t 글 · roles 이 포지션만 · kin 'home'(한국 선수만) 'abroad'(다른 나라 선수만) · kind 쓰는 때(없으면 join: 새 구단에 들어감)
 //   climb: 아랫단계에서 올라온 이적에만
-//   kind: join 가입 · 이적 / up 승격 · 재계약 / stay 잔류 / champ 더 오를 곳이 없는 리그의 우승
+//   kind: join 가입 · 이적 / up 승격 · 재계약 / stay 잔류 / champ 더 오를 곳이 없는 리그의 우승 / special 스페셜 미션을 해냈다
 
 export const PAPERS = {
   N0: ['{dong} 주민 게시판', '{dong} 알림판'],
@@ -27,6 +28,10 @@ export const HEADLINES = {
     { t: '{nick} 수문장은 이제 {name}입니다', roles: ['GK'] },
     { t: '{name} 님, 올해도 우리와 함께 뜁니다', kind: 'stay' },
     { t: '{nick|은} 그대로! {name} 재등록 완료', kind: 'stay' },
+    { t: '{name} 님이 해냈습니다! {who} 싱글벙글', kind: 'special' },
+    { t: '{title}, {name} 님이 해냈습니다!', kind: 'special' },
+    { t: '오늘의 화제 "{title}", 주인공은 {name} 님', kind: 'special' },
+    { t: '{who|과} 한 약속, {name} 님이 지켰습니다', kind: 'special' },
   ],
   N1: [
     { t: '{from}의 골잡이 {name}, {club} 유니폼 입는다', roles: ['FW'] },
@@ -49,6 +54,10 @@ export const HEADLINES = {
     { t: '{club} 우승! {league} 정상에 서다', kind: 'champ' },
     { t: '우승컵은 {city|으로}… {nick|이} 해냈다', kind: 'champ' },
     { t: '{pos} {name}, {stat|으로} 우승을 이끌다', kind: 'champ' },
+    { t: '{name}, {who} 부탁 들어줬다… {city|이} 들썩', kind: 'special' },
+    { t: '[이 주의 사람] {who|과} 한 약속 지킨 {name}', kind: 'special' },
+    { t: '"{title}" 주인공은 {nick} {name}', kind: 'special' },
+    { t: '{city} 화제의 선수 {name} "약속은 지켜야죠"', kind: 'special' },
   ],
 };
 // 큰 글씨의 제목은 두세 줄로 꺾인다. 뒷말을 꾸미는 한 글자 낱말(골 · 새 · 첫 · 한 …)이 줄 끝에, 한 글자 끝말(더)이 끝줄에 홀로 남지 않게 떨어지지 않는 빈칸으로 잇는다
@@ -64,6 +73,8 @@ export const BODIES = {
     { t: '{dong}에서 공 좀 찬다는 {name} 님, 소문 듣고 모셔 왔습니다. 이번 주부터 바로 뜁니다.', kin: 'home' },
     { t: '{name} 님이 한 시즌 더 함께합니다. 지난 시즌 기록은 {stat}. 올해도 잘 부탁드립니다.', kind: 'stay' },
     { t: '정든 얼굴 그대로 새 시즌을 시작합니다. 첫 경기는 이번 일요일 아침입니다.', kind: 'stay' },
+    { t: '{who}의 부탁을 {name} 님이 경기에서 멋지게 들어줬습니다. {who}의 한마디, "{win}" 구경 오신 분들도 고맙습니다.', kind: 'special' },
+    { t: '"{win}" {who}의 말입니다. 등 번호 {no}번 {name} 님을 만나면 칭찬 한마디 부탁드립니다.', kind: 'special' },
   ],
   N1: [
     { t: '{club|이} {from}에서 뛰던 {age}세 {pos} {name|을} 데려왔다. 지난 시즌 기록은 {stat}. 구단은 다음 경기부터 바로 내보낼 계획이다.' },
@@ -77,6 +88,8 @@ export const BODIES = {
     { t: '{club|이} {league} 우승을 차지했다. {name|은} {stat|으로} 힘을 보탰다. 구단은 다음 시즌에도 우승컵을 지키겠다고 밝혔다.', kind: 'champ' },
     { t: '우승이 정해지자 {dong} 운동장에 꽃가루가 날렸다. {name|은} "응원해 준 이웃들 덕분"이라며 고개를 숙였다.', kind: 'champ' },
     { t: '{nick} 선수들은 운동장을 한 바퀴 돌며 인사했다. {age}세 {pos} {name|은} "내년에도 이 자리에 서겠다"고 말했다.', kind: 'champ' },
+    { t: '{who}의 부탁에 {age}세 {pos} {name|이} 경기로 답했다. {who|은} "{win}"라고 말했다. {nick} 팬들은 다음 이야기를 기다린다.', kind: 'special' },
+    { t: '이번 주 {city} 운동장의 주인공은 {name}, 바로 그 선수였다. {who}의 부탁을 그대로 해냈기 때문이다. "{win}" 관중석에서는 박수가 이어졌다.', kind: 'special' },
   ],
 };
 

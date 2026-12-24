@@ -60,6 +60,7 @@ if (process.argv.includes('--make')) {
 
 const G = await from(ROOT);
 const { slotSummary, goodSummary } = await import(pathToFileURL(path.join(ROOT, 'src/core/store_migrate.js')).href);
+const MI = await import(pathToFileURL(path.join(ROOT, 'src/career/missions.js')).href);
 let pass = 0; let fail = 0;
 const check = (name, ok, more = '') => { if (ok) pass += 1; else { fail += 1; console.log('FAIL', name, more); } };
 for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.json')).sort()) {
@@ -81,6 +82,21 @@ for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.json')).sort()) {
       if (!G.seasonOver(s)) { G.preview(s); s = season(G, s); }
       check(tag + ': 이어서 시즌 끝까지 한다', G.seasonOver(s) && G.validateCareer(s).ok, JSON.stringify(G.validateCareer(s).errors));
       check(tag + ': 다시 저장하고 열어도 같다', G.migrate(JSON.parse(JSON.stringify(s))).ok);
+      // 미션 (CAREER_SPEC 6.5): 하던 라운드는 저장에 적힌 셋 그대로, 한 경기 뒤부터 새 셋, 스페셜은 두 라운드 안에
+      const old = (st) => st.season.missions.match.every((id) => /^M/.test(id)), fresh = (st) => st.season.missions.match.every((id) => /^N/.test(id));
+      let q = JSON.parse(JSON.stringify(b)), first = 2;
+      if (!q.club) { q = G.joinClub(q, clubOf(G, q, 0)).state; first = 4; } else if (G.seasonOver(q)) q = G.acceptOffer(q, q.season.end.pick).state;
+      else if (a.season.missions.match.every((id) => /^M/.test(id))) {
+        check(tag + ': 하던 라운드의 미션 셋이 그대로', JSON.stringify([a.season.missions.match, a.season.missions.pick]) === JSON.stringify([q.season.missions.match, q.season.missions.pick]) && old(q));
+        check(tag + ': 옛 미션도 화면에 뜬다', G.preview(q).missions.every((v) => v.n > 0 && v.reward.coin > 0) && !G.preview(q).swap && !G.preview(q).special);
+        const k = G.kickoff(q), was = k.intent.context.career.mission; check(tag + ': 옛 미션을 끝까지 센다', MI.knownMission(was) && G.applySummary(k.state, { score: [9, 0], players: Array.from({ length: 10 }, (_, id) => ({ id, team: id < 5 ? 0 : 1, rec: { goals: id < 5 ? 2 : 0, assists: 2, shots: 9, passes: 30, steals: 5, knockdowns: 5, saves: 3 } })) }, k.intent.context.career).report.mission.done, was);
+        q = playOne(G, q, 0);
+        if (G.seasonOver(q)) q = G.acceptOffer(q, q.season.end.pick).state;
+      }
+      check(tag + ': 다음 라운드부터 새 미션 셋', fresh(q) && MI.okMissions(q.season.missions.match, q.me.role) && G.preview(q).swap, q.season.missions.match.join());
+      let met = null; const seen = [q.season.missions.match.join()];
+      for (let i = 0; i < first && !met; i++) { met = G.preview(q).special; if (!met) { q = playOne(G, q, 0); if (G.seasonOver(q)) q = G.acceptOffer(q, q.season.end.pick).state; seen.push(q.season.missions.match.join()); } }
+      check(tag + ': 스페셜 미션이 곧 나온다', met && met.prize && met.len >= 1 && new Set(seen).size === seen.length, JSON.stringify(q.quest));
     } catch (e) { check(tag + ': 이어서 시즌 끝까지 한다', false, e.stack.split('\n').slice(0, 3).join(' | ')); }
   }
 }

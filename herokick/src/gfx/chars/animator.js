@@ -126,7 +126,7 @@ export class Animator {
     this.lastSpec = createSpec();
     this.view = {
       hero: actor.model, who: actor.heroId, lib: src.lib, ball: new THREE.Vector3(), prev: null, out: createSpec(), s: 0, memo: {}, landTicks: -1,
-      has: src.has, dur: src.dur, speed: src.speed, tOf: src.tOf, picked: src.pick, special: opts.special || (() => null),
+      has: src.has, dur: src.dur, speed: src.speed, tOf: src.tOf, picked: src.pick, special: opts.special || (() => null), st: null,
     };
     this.stride = { a: 0, b: 0, tick: -1 };
     this.entry = { state: null, sub: null, tick: -1, lastStateTick: 0, stage: null };
@@ -337,6 +337,7 @@ export class Animator {
    * resync = 섞지 않고 바로. → 이번 프레임의 spec (lift · yawOffset · hidden 을 읽는다)
    */
   sync(p, match, frame, alpha, ballLocal, ballWorld, resync = false) {
+    this.view.st = this.actor.st || null;      // 입은 스타일 (chars.begin 이 경기마다 적는다). resolveAnim 은 배우를 모른다
     if (this.mo) return this.mo.sync(p, match, frame, alpha, ballLocal, ballWorld, resync);
     this.clock += frame.dt;
     this._trackStride(p, match);

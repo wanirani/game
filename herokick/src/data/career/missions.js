@@ -1,26 +1,120 @@
-// src/data/career/missions.js — 경기 미션 (CAREER_SPEC 6.5). 담당 career. 한 판에 셋이 나온다: 포지션 기본 하나(늘 M01), 도전 하나(hard), 쉬운 것 하나. 뒤의 둘은 라운드마다 돌아간다(career/missions.js offerMissions).
-// by[포지션] = { stat, n, scale } : 내 선수의 stat 이 n 번 이상이면 달성. scale = true 면 반 길이에 맞춰 늘린다(90초 ×1.5, 120초 ×2, 올림).
-//   stat: g 골 · a 도움 · ga 골+도움 · sh 슛 · steal 공 뺏기(가로채기 + 넘어뜨리기) · sv 선방 · p 패스
-// team = { win, maxConc | by | goals } : 팀 결과로 본다. win 이면 이겨야 하고, maxConc 실점 이하 · by 골 차 이상 · goals 골 이상. hard = true 면 '도전' 이다: 코인이 CB.pay.hard 배.
-// by 에 없는 포지션에는 나오지 않는다(골키퍼는 공을 뺏을 일이 거의 없다: 1.8%).
-// 횟수는 진짜 시뮬레이션에서 잰 달성률로 골랐다(real_sim.mjs --fit 의 표): 첫째 줄은 절반쯤, 도전은 셋에 하나쯤. 20% 아래로 떨어지면 real_sim.mjs --gate 가 실패한다.
-// 사람 대신(human_setup.mjs)으로도 견줬다: 수비수의 패스 10번은 서툰 사람의 2%만 해내서 7번으로, 미드필더의 공 뺏기 2번은 AI 14% · 사람 95% 로 갈려서 골이나 도움으로 바꿨다.
-// 화면 글자는 text_career.js 의 mission.<id>.<포지션 또는 team>
-export const MATCH_MISSIONS = [
-  { id: 'M01', by: {
-    FW: { stat: 'sh', n: 2, scale: true }, MF: { stat: 'p', n: 12, scale: true },
-    DF: { stat: 'p', n: 7, scale: true }, GK: { stat: 'sv', n: 1, scale: true },
-  } },
-  { id: 'M02', hard: true, by: {
-    FW: { stat: 'ga', n: 1, scale: false }, MF: { stat: 'ga', n: 1, scale: false },
-    DF: { stat: 'steal', n: 1, scale: true }, GK: { stat: 'p', n: 1, scale: true },
-  } },
-  { id: 'M03', team: { win: true, maxConc: 1 } },
-  // 여기부터 2026-12-23 에 더했다. 달성률은 같은 기록(5,376판)을 다시 센 값이다: 동네 / 권역
-  { id: 'M10', hard: true, team: { win: true, by: 2 } },                                            // 38–43% / 26–34%
-  { id: 'M19', team: { goals: 2 } },                                                                // 57–62% / 50–55%
-  { id: 'M20', by: { FW: { stat: 'steal', n: 1, scale: true }, MF: { stat: 'steal', n: 1, scale: true } } },      // 60–61% / 55–63%
-  { id: 'M21', hard: true, by: { FW: { stat: 'sh', n: 3, scale: true }, MF: { stat: 'sh', n: 2, scale: true }, DF: { stat: 'ga', n: 1, scale: false } } },      // 30 · 22 · 38% / 29 · 27 · 24%
-];
+// src/data/career/missions.js — 경기 미션의 표 (CAREER_SPEC 6.5). 담당 career.
+// 한 라운드에 셋이 나온다: 쉬움 · 보통 · 도전에서 하나씩 (고르는 법은 career/missions.js 의 offerMissions).
+//
+// 한 줄: { id, kind, need, at, … }
+//   kind  어떤 놀이인가. 한 라운드의 셋은 kind 가 서로 다르고, 앞 라운드와도 되도록 겹치지 않는다
+//   need  셀 것 [[칸, 횟수], …] 모두 채워야 한다. 칸은 career/counter.js 의 KEYS, 'g+a' 처럼 더할 수 있다
+//         횟수 자리에 '=' 를 쓰면 at 의 횟수가 들어간다
+//   at    포지션 → [수준 1 쉬움 | 2 보통 | 3 도전, 횟수, 1.5배 길이의 횟수]. 없는 포지션에는 나오지 않는다. 횟수는 적지 않으면 1, 셋째 칸은 scale 의 셈(올림)이 맞지 않을 때만
+//   most  [칸, 많아야 몇 번]: 경기가 끝나야 정해진다          win  true = 이겨야 한다
+//   scale true = 반 길이가 길면 횟수를 늘린다 (MISSION_SCALE)
+//   long  [1.5배 길이의 횟수, 2배 길이의 횟수]: scale 의 셈이 맞지 않는 줄에 적는다. need 가 없는 줄이면 most 의 한도다
+//   wide  긴 경기(1.5배부터)에서 덮어쓸 칸 { most, win … }: '한 골도 안 먹기' 는 오래 뛰면 어려워지기만 해서 '한 골까지만' 으로 바꾼다. 글자 열쇠는 .l · .l.s
+//   how   true = 하는 법 한 줄이 있다 (글자 열쇠 .h): 단추를 알아야 하는 것
+//   hand  true = AI 와 사람이 크게 다르게 하는 동작: 달성률을 '사람 대신' 이 뛴 판에서 잰다 (tools/career/mission_sim.mjs. 골키퍼는 사람 대신이 없어 늘 AI 로)
+//   old   true = 새로 나오지 않는다. 시험판 6 까지의 저장에 남아 있는 미션이라 id 는 영원히 안다
+// 화면 글자는 text_missions.js 의 mission.<id> (긴 말) · .s (경기 중의 짧은 말) · .h (하는 법). 옛 미션은 text_career.js 의 mission.<id>.<포지션 또는 team>
+//
+// 횟수와 수준은 진짜 시뮬레이션에서 잰 달성률로 골랐다: tools/career/mission_rates.json, 만드는 법은 docs/career/HOOKUP.md.
+
+/** 세는 곳(career/counter.js)이 쓰는 잣대: 중거리 슛(m) · 되갚는 골(초) · 막판(초) · 뺏고 바로(초) · 이어진 패스(번) */
+export const MISSION_RULE = Object.freeze({ far: 16, answer: 30, late: 20, quick: 10, chain: 2 });
 /** 반 길이(초) → 횟수 배수 */
 export const MISSION_SCALE = [[75, 1], [105, 1.5], [9999, 2]];
+
+const FLD = (v) => ({ FW: v, MF: v, DF: v });
+const ALL = (v) => ({ ...FLD(v), GK: v });
+
+export const MATCH_MISSIONS = [
+  // ── 공중볼 ──
+  { id: 'N01', kind: 'air', need: [['sh.air', '=']], at: { FW: [1], MF: [2] } },
+  { id: 'N02', kind: 'air', need: [['sh.head', '=']], at: { FW: [2], MF: [3] } },
+  { id: 'N03', kind: 'air', need: [['g.air', '=']], at: { FW: [3] } },
+  { id: 'N04', kind: 'air', need: [['t.g.air', '=']], at: { MF: [1], DF: [1], GK: [1] } },
+  { id: 'N05', kind: 'air', need: [['t.g.air', '=']], at: { MF: [3, 2], DF: [3, 2], GK: [3, 2] } },
+  // ── 슛 ──
+  { id: 'N06', kind: 'shot', need: [['sh.perf', '=']], at: { FW: [1], MF: [2] }, hand: true, how: true },
+  { id: 'N09b', kind: 'shot', need: [['g.perf', '=']], at: { FW: [2] }, hand: true, how: true },
+  { id: 'N07', kind: 'shot', need: [['sh.on', '=']], at: { FW: [2, 2], MF: [1, 1, 1] }, scale: true },
+  { id: 'N08', kind: 'shot', need: [['sh.curl', '=']], at: { FW: [1, 2], MF: [3, 2] }, hand: true, how: true },
+  { id: 'N09', kind: 'shot', need: [['sh.far', '=']], at: { FW: [2] }, hand: true, how: true },
+  { id: 'N25', kind: 'shot', need: [['sh.one', '=']], at: { FW: [2, 2] }, hand: true },          // 미드필더는 노려도 권역에서 20% 아래
+  // ── 골 ──
+  { id: 'N10', kind: 'goal', need: [['g+a', '=']], at: { FW: [1], MF: [2] } },          // 수비수는 사람 대신이 열 판에 한 번 남짓이라 뺐다
+  { id: 'N11', kind: 'goal', need: [['g.h1', '=']], at: { FW: [3] } },
+  { id: 'N12', kind: 'goal', need: [['g.first', '=']], at: { FW: [3] } },
+  { id: 'N13', kind: 'goal', need: [['g', '=']], at: { MF: [3] } },
+  { id: 'N14', kind: 'goal', need: [['a', '=']], at: { MF: [3] } },
+  // ── 패스 ──
+  { id: 'N15', kind: 'pass', need: [['p.run', '=']], at: { FW: [2, 3], MF: [1, 3], DF: [1, 2] } },
+  { id: 'N62', kind: 'pass', need: [['p', '=']], at: { DF: [2, 6] }, scale: true },
+  { id: 'N62b', kind: 'pass', need: [['p', '=']], at: { DF: [3, 8, 10] }, scale: true },
+  { id: 'N16', kind: 'feed', need: [['p.key', '=']], at: { FW: [1], DF: [2] } },
+  { id: 'N16b', kind: 'feed', need: [['p.key', '=']], at: { MF: [2, 2] }, hand: true, scale: true },
+  { id: 'N17', kind: 'pass', need: [['p.h1', '=']], at: { MF: [2, 5], DF: [2, 4, 5] }, scale: true },
+  { id: 'N17b', kind: 'pass', need: [['p.h1', '=']], at: { MF: [3, 7, 10] }, hand: true, scale: true },
+  { id: 'N18', kind: 'pass', need: [['p.one', '=']], at: { MF: [1, 2] }, hand: true },
+  { id: 'N19', kind: 'feed', need: [['p.cross', '=']], at: { FW: [3] } },
+  { id: 'N20', kind: 'feed', need: [['p.thr', '=']], at: { FW: [2, 2, 4], MF: [1, 3], DF: [1, 2, 3] }, hand: true, how: true },
+  { id: 'N20b', kind: 'feed', need: [['p.thr', '=']], at: { DF: [3, 5, 7] }, hand: true, how: true },
+  { id: 'N21', kind: 'feed', need: [['p.long', '=']], at: { FW: [3] } },
+  { id: 'N21b', kind: 'feed', need: [['p.long', '=']], at: { MF: [3], DF: [3] }, hand: true },
+  { id: 'N22', kind: 'pass', need: [['p.onetwo', '=']], at: { FW: [1, 3], MF: [2, 4], DF: [1] }, hand: true, scale: true },
+  { id: 'N22b', kind: 'pass', need: [['p.onetwo', '=']], at: { MF: [3, 5], DF: [2, 2] }, hand: true, scale: true },
+  // ── 뺏기 ──
+  { id: 'N23', kind: 'steal', need: [['st', '=']], at: { FW: [2, 2], MF: [1, 3, 4], DF: [1] }, hand: true, scale: true },
+  { id: 'N23b', kind: 'steal', need: [['st', '=']], at: { DF: [2, 2] }, hand: true, scale: true },
+  { id: 'N24', kind: 'steal', need: [['st.h1', '=']], at: { FW: [2, 1, 2], MF: [2, 2, 3], DF: [2] }, hand: true },
+  { id: 'N57', kind: 'steal', need: [['st.h2', '=']], at: { DF: [2] }, hand: true },
+  { id: 'N57b', kind: 'steal', need: [['st.h2', '=']], at: { MF: [3, 3, 4] }, hand: true, scale: true },
+  { id: 'N58', kind: 'steal', need: [['st.out', '=']], at: { DF: [1] }, hand: true },
+  { id: 'N58b', kind: 'steal', need: [['st.out', '=']], at: { DF: [3, 2] }, hand: true, scale: true },
+  { id: 'N59', kind: 'steal', need: [['st', 1], ['p.key', 1]], at: { DF: [3] }, hand: true },
+  { id: 'N60', kind: 'steal', need: [['st.h1', 1], ['st.h2', 1]], at: { DF: [3] }, hand: true },
+  { id: 'N61', kind: 'beat', need: [['st', 1], ['beat', 1]], at: { DF: [3] }, hand: true },
+  { id: 'N26', kind: 'steal', need: [['st.slide', '=']], at: { FW: [2, 2], MF: [1, 2], DF: [1] }, hand: true, how: true },
+  { id: 'N27', kind: 'body', need: [['st.barge', '=']], at: { FW: [3, 2], MF: [2, 3], DF: [1] }, hand: true, how: true },
+  { id: 'N28', kind: 'body', need: [['kd', '=']], at: { FW: [2, 2, 2], MF: [2, 2], DF: [3, 1, 1] }, hand: true, scale: true },
+  { id: 'N29', kind: 'steal', need: [['st.high', '=']], at: { DF: [3] }, hand: true },          // AI 수비수는 올라가지 않는다
+  { id: 'N46', kind: 'steal', need: [['t.st.star', '=']], at: { ...FLD([2, 2, 3]), GK: [2] }, hand: true },          // 사람은 AI 보다 자주 뺏는다
+  // ── 제치기 ──
+  { id: 'N47', kind: 'beat', need: [['beat', '=']], at: { FW: [1, 3], MF: [1, 3, 4], DF: [2, 1, 1] }, hand: true, scale: true },
+  // ── 팀 ──
+  { id: 'N30', kind: 'team', need: [['t.g.first', '=']], at: ALL([1]) },
+  { id: 'N31', kind: 'team', need: [['t.men', '=']], at: ALL([2, 2]) },
+  { id: 'N32', kind: 'team', need: [['t.run', '=']], at: { ...ALL([2, 9, 11]), FW: [2, 10, 11] } },
+  { id: 'N33', kind: 'team', need: [['t.g.pass', '=']], at: ALL([1]) },
+  { id: 'N33b', kind: 'team', need: [['t.g.pass', '=']], at: { ...ALL([3, 2]), FW: [3, 2, 3] } },
+  { id: 'N34', kind: 'team', need: [['t.g', '=']], at: ALL([3, 3]), long: [4, 5] },
+  { id: 'N35', kind: 'team', need: [['t.best', '=']], at: ALL([2, 2]) },
+  // ── 때 ──
+  { id: 'N36', kind: 'time', need: [['t.g.h1', '=']], at: ALL([1]) },
+  { id: 'N37', kind: 'time', need: [['t.g.h1', 1], ['t.g.h2', 1]], at: ALL([2]) },
+  { id: 'N38', kind: 'time', need: [['t.g.late', '=']], at: ALL([3]) },
+  { id: 'N40', kind: 'time', need: [['t.lead1', '=']], win: true, at: ALL([2]) },
+  { id: 'N49', kind: 'time', need: [['t.g.h2', '=']], at: ALL([1]) },
+  // ── 지키기 ──
+  { id: 'N41', kind: 'guard', most: ['o.g.h1', 0], at: ALL([1]) },
+  { id: 'N51', kind: 'guard', most: ['o.g.h2', 0], at: { GK: [1] }, wide: { most: ['o.g.h2', 1], win: true } },
+  { id: 'N42', kind: 'guard', most: ['o.g', 0], at: ALL([2]), wide: { most: ['o.g', 1] } },
+  { id: 'N44', kind: 'guard', need: [['t.g', '=']], most: ['o.g', 1], at: ALL([2, 2]) },
+  { id: 'N45', kind: 'guard', most: ['o.sh', 2], at: ALL([2]), long: [3, 4] },
+  { id: 'N48', kind: 'guard', most: ['o.star.sh', 0], at: ALL([1]) },
+  { id: 'N43', kind: 'guard', need: [['t.lead1', '=']], most: ['o.g', 0], at: { DF: [3], GK: [3] }, wide: { most: ['o.g', 1] } },
+  // ── 골키퍼 ──
+  { id: 'N50', kind: 'save', need: [['sv', '=']], at: { GK: [2, 1, 1] }, scale: true },
+  { id: 'N52', kind: 'save', need: [['sv.catch', '=']], at: { GK: [2] } },
+  { id: 'N53', kind: 'save', need: [['sv.h2', '=']], at: { GK: [3] } },
+  { id: 'N55', kind: 'save', need: [['sv', '=']], win: true, at: { GK: [3, 1, 1] }, scale: true },
+  { id: 'N56', kind: 'guard', most: ['o.sh', 1], at: { GK: [3] }, scale: true },
+  { id: 'N54', kind: 'pass', need: [['p', '=']], at: { GK: [3] } },
+  // ── 시험판 6 까지의 미션: 새로 나오지 않지만 저장에 남은 것은 그때와 같게 끝까지 센다 ──
+  // 수준은 그때의 '도전'(M02 · M10 · M21)만 3 이다. 그때는 이어지지 않은 패스도 셌다 (p.try)
+  { id: 'M01', old: true, by: { FW: ['sh', 2], MF: ['p.try', 12], DF: ['p.try', 7], GK: ['sv', 1] }, scale: true },
+  { id: 'M02', old: true, hard: true, by: { FW: ['g+a', 1], MF: ['g+a', 1], DF: ['st+kd', 1], GK: ['p.try', 1] }, scale: ['DF', 'GK'] },
+  { id: 'M03', old: true, win: true, most: ['o.g', 1] },
+  { id: 'M10', old: true, hard: true, win: true, gap: 2 },
+  { id: 'M19', old: true, team: ['t.g', 2] },
+  { id: 'M20', old: true, by: { FW: ['st+kd', 1], MF: ['st+kd', 1] }, scale: true },
+  { id: 'M21', old: true, hard: true, by: { FW: ['sh', 3], MF: ['sh', 2], DF: ['g+a', 1] }, scale: ['FW', 'MF'] },
+];

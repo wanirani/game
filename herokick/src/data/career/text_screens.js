@@ -75,6 +75,9 @@ export const TEXT_SCREENS = {
   'career.style.buy': '사기 {n} 코인', 'career.style.use': '쓰기', 'career.style.using': '쓰는 중', 'career.style.own': '가지고 있음', 'career.style.want': '목표로 삼기', 'career.style.wanted': '목표',
   'career.style.price': '{n} 코인', 'career.style.free': '기본', 'career.style.new': '새로 열림', 'career.style.newN': '새로 열림 {n}', 'career.style.seen': '경기에서 봤습니다', 'career.style.slot': '{n}번',
   'career.style.ask': '이 스타일을 {n} 코인에 살까요?', 'career.style.ask.body': '사고 나면 {m} 코인이 남습니다. 한번 산 스타일은 계속 쓸 수 있습니다.', 'career.style.ask.yes': '사기', 'career.style.ask.no': '그만두기',
+  // 스페셜 미션으로 받은 이용권 (CAREER_SPEC 6.5)
+  'career.style.zero': '무료', 'career.style.take': '이용권으로 받기', 'career.style.ask.take': '이용권으로 이 스타일을 받을까요?', 'career.style.ask.take.body': '코인은 들지 않습니다. 한번 받은 스타일은 계속 쓸 수 있습니다.', 'career.style.ask.take.yes': '받기',
+  'career.style.ask.coupon': '이용권으로 {n} 코인을 아낍니다. 사고 나면 {m} 코인이 남습니다.', 'career.style.coupon50': '반값 이용권 {n}장', 'career.style.coupon100': '무료 이용권 {n}장',
   'career.style.short': '{n} 코인이 모자랍니다. 앞으로 {m}경기쯤이면 모입니다.', 'career.style.short.far': '{n} 코인이 모자랍니다.', 'career.style.toGo': '목표까지 {n} 코인', 'career.style.ready': '목표를 살 수 있습니다',
   'career.style.set': '목표로 삼았습니다. 얼마나 남았는지 운동장에서 볼 수 있습니다.', 'career.style.honest': '스타일은 보이는 동작만 바꿉니다. 능력치와 골이 들어갈 확률은 그대로입니다.',
   'career.style.gk': '이긴 경기의 끝에 1번 세리머니를 합니다.', 'career.style.gkPlain': '골키퍼의 세리머니는 골을 넣었을 때만 나옵니다.', 'career.style.still': '움직임은 경기에서 볼 수 있습니다.',

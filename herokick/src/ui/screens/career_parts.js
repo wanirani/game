@@ -272,8 +272,9 @@ export { crest, kitOf, onColor, anim, stillMode, calmMode };
 
 // ── 외형을 고르는 다섯 줄 (만들기 · 외형 바꾸기) ─────────────────────────────────────────
 
+/** own = 가진 축구화 색: 스페셜 미션으로만 받는 색은 받은 것만 보인다 */
 /** look 을 그 자리에서 바꾸고 onChange(열쇠) 를, 줄을 고르면 onView(열쇠) 를 부른다. 색은 칸에서, 얼굴과 머리 모양은 화살표로 → 다시 그리는 함수(무작위로 바꾼 뒤) */
-export function lookRows(kit, list, look, onChange, onView) {
+export function lookRows(kit, list, look, onChange, onView, own = []) {
   const n = (k, from = 0) => Array.from({ length: k }, (_, i) => i + from);
   const all = {};
   const row = (key, vals, label, color) => {
@@ -288,7 +289,7 @@ export function lookRows(kit, list, look, onChange, onView) {
   row('face', n(6), (i) => t('career.look.face.n', { n: i + 1 }));
   row('hair', n(CB.create.look.hair), (i) => t('career.look.hair.' + i));
   row('hairCol', n(8), (i) => t('career.look.col.' + i), swatch.hairCol);
-  row('boots', n(6), (i) => t('career.look.boots.' + i), swatch.boots);
+  row('boots', [...n(CB.create.look.boots), ...own.filter((i) => i >= CB.create.look.boots).sort((a, b) => a - b)], (i) => t('career.look.boots.' + i), swatch.boots);
   return () => { for (const [key, [it, vals]] of Object.entries(all)) it.choice.set(vals.indexOf(look[key])); };
 }
 

@@ -14,7 +14,7 @@
 import { BALANCE, getHero, getPitch, getSpecial } from '../data/index.js';
 import { RECIPES, SFX_NAMES, renderSfx, loadMatchSfx } from './sfx.js';
 import { Mixer, readVolumes, clamp } from './mixer.js';
-import { MusicPlayer, MUSIC_IDS } from './music.js';
+import { MusicPlayer, isMusic } from './music.js';
 import { Crowd, tensionOf } from './crowd.js';
 import { Voice } from './voice.js';
 
@@ -46,7 +46,7 @@ let matchAudio = null;
  */
 export function loadMatchAudio() {
   if (!matchAudio) {
-    matchAudio = Promise.all([import('./matchfx.js'), loadMatchSfx(), filesIn()]).then(([fx]) => { fx.installMatchFx(AudioSys); return fx; }, (err) => {
+    matchAudio = Promise.all([import('./matchfx.js'), loadMatchSfx(), filesIn(), import('./stands.js'), import('./calls.js'), import('./sfx_career.js')]).then(([fx, , , st, ca]) => { fx.installMatchFx(AudioSys, st.Stands, ca.Calls); return fx; }, (err) => {
       console.warn('[hk:audio] 경기의 소리를 받지 못함', err);
       matchAudio = null;
       return null;
@@ -73,8 +73,11 @@ export class AudioSys {
     this._files = new Map();     // 경로 → AudioBuffer | null(풀지 못함)
     this._pending = new Map();   // 경로 → 받는 중인 Promise
     this._here = new Set();      // 바이트가 와 있는 경로
+    this._soon = false;          // 경기의 소리를 받기 시작했고 그 경기가 아직 끝나지 않았다
     this._todo = [];             // 뒤에서 받을 차례
     this._lineUntil = 0;         // 녹음 대사가 끝나는 때
+    this.stands = null;          // 응원석의 지휘 (stands.js — 경기의 반쪽이 세운다)
+    this._place = null;          // 도전 모드의 자리 (bus 'audio:place')
     this._want = { music: 'menu', ambience: null, pitch: null };
     this._dir = { urgency: 0, golden: -1, period: 0, ended: false };
     this._vis = 1;
@@ -105,9 +108,11 @@ export class AudioSys {
       this._offs.push(bus.on('scene', (ev) => {
         if (!ev || ev.id !== 'menu' || ev.phase !== 'enter') return;
         if (this._want.music === 'victory' || this._want.music === 'defeat') return;
-        this.music('menu');
+        this.music(this._homeTrack());
       }));
-      this._offs.push(bus.on('match', (ev) => { if (ev && ev.phase === 'end' && !ev.summary) this.music('menu'); }));
+      this._offs.push(bus.on('match', (ev) => { if (ev && ev.phase === 'end' && !ev.summary) this.music(this._homeTrack()); }));
+      // 도전 모드의 자리 { place: 'hub' | 'shop' | 'result' | null, tier, result } (ui/career.js): 동네와 지역에서는 메뉴에도 트로트가 흐른다
+      this._offs.push(bus.on('audio:place', (ev) => { this._place = ev && ev.place ? ev : null; if (!this.match && this._want.music) this.music(this._homeTrack()); }));
     }
   }
 
@@ -148,8 +153,8 @@ export class AudioSys {
   _build(ac) {
     this.ac = ac;
     this.mix = new Mixer(ac, { volumes: this._vol, muted: this.muted });
-    this.tracks = new MusicPlayer({ ac, out: this.mix.input.music, file: (id) => this._listedFile('audio/music/' + id + '.mp3'), timer: false });
-    this.tracks.onEnd((id, next) => { if (next && this._want.music === id) this.music(next, { fade: 2 }); });
+    this.tracks = new MusicPlayer({ ac, out: this.mix.input.music, file: (id) => (this._songOf && this._songOf(id)) || this._listedFile('audio/music/' + id + '.mp3'), timer: false });
+    this.tracks.onEnd((id, next) => { if (next && this._want.music === id) this.music(next === 'menu' ? this._homeTrack() : next, { fade: 2 }); });
     this.crowd = new Crowd({
       ac, out: this.mix.input.crowd, file: (path) => this._listedFile(path),
       play: (name, o) => this.play(name, { ...o, bus: 'crowd' }),
@@ -172,6 +177,7 @@ export class AudioSys {
     if (this._lineUntil && this.ac.currentTime > this._lineUntil) { this._lineUntil = 0; this.mix.release('voice'); }
     this.tracks.pump();
     this.crowd.pump();
+    if (this.stands) this.stands.pump();
     this._reap(false);
     if (this._heart) this._heart();
   }
@@ -213,7 +219,7 @@ export class AudioSys {
     this._lastPlay.set(name, now);
 
     const A = BALANCE.feel.audio;
-    const jitter = BALANCE.feel.sound.pitchJitter;
+    const jitter = BALANCE.feel.sound.pitchJitter * (this._many && this._many(name) ? 0.5 : 1);      // 녹음이 여럿이면 덜 흔든다
     let pitch = (opts.pitch ?? 1) * (1 + (Math.random() * 2 - 1) * jitter);
     if (world && this._vis > 0 && this._vis < 1) pitch *= 0.8 + 0.2 * this._vis;    // 슬로모션의 세계 소리는 낮게
     const t = now + Math.max(0, opts.delay || 0);
@@ -221,6 +227,7 @@ export class AudioSys {
     let trim = 1;
     if (world && rank >= 2) this._bigUntil = now + A.smallAfterBig.sec;
     else if (world && rank === 0 && now < this._bigUntil) trim = dB(A.smallAfterBig.db);
+    if (world && rank === 0 && this.stands) trim *= this.stands.under(name, t);     // 이웃이 말하는 동안 발소리들은 한 걸음 물러선다
     const out = this._voiceOut(opts, world, crowd ? this.mix.input.crowd : world ? this.mix.input.world : this.mix.input.ui, trim);
     const file = this._file('sfx/' + name);
     const end = file ? this._fileSfx(file, name, t, pitch, out, opts)
@@ -232,13 +239,13 @@ export class AudioSys {
 
   /** 음악. id: 'menu' | 'match_a'…'match_d' | 'golden' | 'victory' | 'defeat' | null. opts = { fade: 1 } */
   music(id, opts = {}) {
-    const want = id && MUSIC_IDS.includes(id) ? id : null;
+    const want = isMusic(id) ? id : null;
     this._want.music = want;
     if (!this._ready) return;
     this.tracks.setIntensity(null);
     this.tracks.setUrgency(0);
     this.tracks.setTempo(1);
-    this.tracks.play(want, { fade: opts.fade ?? 1 });
+    this.tracks.play(want, { fade: opts.fade ?? 1, from: opts.from });
     if (this._sweepMusic) this._sweepMusic();
   }
 
@@ -278,7 +285,7 @@ export class AudioSys {
   names() { return SFX_NAMES.slice(); }
 
   /** 음악 id 들 (audiolab) */
-  musicIds() { return MUSIC_IDS.slice(); }
+  musicIds() { return isMusic.ids.slice(); }
 
   /** 해설 한 마디 (audiolab · 시험). key 는 voice.js 의 ANNOUNCER 열쇠 */
   announce(key, opts) { return this._ready && !this.muted ? this.voice.announce(key, opts) : null; }
@@ -305,6 +312,7 @@ export class AudioSys {
   async load(info) {
     await loadMatchAudio();
     this._want.sound = info && info.context && info.context.venue ? (await import('./crowd_few.js')).soundFor(info.context) : null;
+    if (this._planStands) this._planStands(info);          // 이 경기의 응원석 (stands.js)
     if (this._planFiles) await this._planFiles(info);      // 목록만 세운다: 받기는 뒤에서, 오기 전까지는 합성음 (files.js)
   }
 
@@ -316,7 +324,8 @@ export class AudioSys {
     this._want.pitch = pitch;
     this._want.ambience = pitch ? pitch.ambience : null;
     if (this._ready) this.crowd.setPitch(pitch, this._want.sound);
-    this.music(match && match.period === 3 ? 'golden' : this._matchTrack());
+    if (this._standUp) this._standUp(match);
+    this.music(match && match.period === 3 ? 'golden' : this._matchTrack(), { from: this._trotFrom });
     if (this.react) this.react.reset();
     loadMatchAudio();            // 보통은 load 가 이미 걸었다 (load 를 거치지 않는 길의 안전망)
     this._charge.by = -1; this._charge.done = true; this._charge.voice = null;
@@ -350,6 +359,7 @@ export class AudioSys {
     const vis = match && match.time ? match.time.vis : 1;
     this._vis = Number.isFinite(vis) ? vis : 1;
     if (this.crowd) this.crowd.setTension(tensionOf(match));
+    if (this.stands) this.stands.sync(match);
     if (match && this._watch) this._watch(match);
   }
 
@@ -362,12 +372,14 @@ export class AudioSys {
   end() {
     this._want.pitch = null;
     this._want.ambience = null;
+    if (this._standDown) { this._standDown(); this._dropLate(); }
     if (this._ready) this.crowd.stop();
     this._vis = 1;
     if (this.mix) { this.mix.setSlow(1); this.mix.releaseAll(); }
     if (this.crowd) this.crowd.setLate(false);
     this._late = 0;
     this._dir.golden = -1;
+    this._soon = false;
     this.match = null;
   }
 
@@ -376,6 +388,7 @@ export class AudioSys {
     this._offs = [];
     if (this._timer) clearInterval(this._timer);
     this._timer = 0;
+    if (this.stands) this._standDown();
     if (this.tracks) this.tracks.dispose();
     if (this.crowd) this.crowd.dispose();
     if (this.voice) this.voice.dispose();
@@ -392,8 +405,14 @@ export class AudioSys {
   // ── 경기의 흐름 → 음악 · 관중 · 해설 ─────────────────────────────────────────
 
   _matchTrack() {
-    const id = this.pitch && this.pitch.music;
-    return MUSIC_IDS.includes(id) ? id : 'match_a';
+    const id = (this._stand && this._stand.trot && this._yard) || (this.pitch && this.pitch.music);     // 동네 구장: 스피커의 트로트 (stands.js)
+    return isMusic(id) ? id : 'match_a';
+  }
+
+  /** 경기 밖의 곡: 동네 · 지역의 도전 모드면 트로트(상점과 이긴 날은 둘째 노래), 아니면 메뉴 곡 */
+  _homeTrack() {
+    const p = this._place;
+    return !p || p.tier > 1 ? 'menu' : p.place === 'shop' || (p.place === 'result' && p.result === 'win') ? 'town_b' : 'town';
   }
 
   /** 동시 소리 상한 (화질 등급별) */
@@ -467,9 +486,10 @@ export class AudioSys {
     if (!this._ready) return;
     const w = this._want;
     if (w.pitch) this.crowd.setPitch(w.pitch, w.sound);
+    if (w.pitch && this._standUp) this._standUp(this.match);
     else if (w.ambience) this.crowd.ambience(w.ambience);
     const st = this.tracks.state();
-    if (w.music !== st.id) this.music(w.music, { fade: 0.8 });
+    if (w.music !== st.id) this.music(w.music, { fade: 0.8, from: this._trotFrom });
     const d = this._dir;
     if (w.music === 'golden' && d.golden > 0) { this.tracks.setIntensity(Math.min(1, 0.85 + 0.05 * d.golden)); this.tracks.setTempo(1 + 0.03 * d.golden); }
   }

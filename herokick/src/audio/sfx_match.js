@@ -55,6 +55,9 @@ export const LAYERS = {
   hit_heavy: { click: ck(2600, 10, 0.75, 0.6), body: bd(62, 150, 0.6, { drop: 0.92 }), sub: bd(124, 70, 0.3), air: tl(3000, 2400, 0.03, 0.3, { rise: 0.004, at: 0.012 }), tail: tl(500, 900, 0.4, 0.3) },
   hit_counter: { click: ck(2800, 10, 0.8, 0.6), body: bd(60, 180, 0.6, { drop: 0.93 }), sub: bd(120, 80, 0.3), ring: { freqs: [1200, 2520], sec: 0.5, gain: 0.13 }, tail: tl(500, 1000, 0.6, 0.22) },
   body_fall: { click: ck(1800, 10, 0.3, 0.6), body: bd(70, 160, 0.5, { drop: 0.9 }), tail: tl(700, 400, 0.25, 0.22, { type: 'lowpass' }) },
+  // 몸싸움: 어깨가 부딪고 옷이 당겨진다 (calls.js)
+  shoulder: { click: ck(1700, 9, 0.4, 0.6), body: bd(140, 80, 0.44), tail: tl(700, 500, 0.12, 0.12, { type: 'lowpass' }) },
+  shirt: { tail: tl(2600, 1500, 0.12, 0.12, { rise: 0.03, q: 0.8 }) },
   getup: { tail: tl(600, 1800, 0.14, 0.24, { rise: 0.05, q: 1.3 }), click: { ...ck(2200, 6, 0.3), at: 0.13 }, body: { ...bd(110, 50, 0.36), at: 0.13 } },
   // 키보드 진동 대신 (F-28): 50 Hz 낮은 층
   sub_thump: { body: bd(54, 120, 0.5, { drop: 0.93, from: 1.2 }) },

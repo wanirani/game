@@ -1,0 +1,705 @@
+{
+"town_away_1": {
+"who": "away",
+"sit": "KO",
+"ko": "저희도 왔습니다!"
+},
+"town_away_2": {
+"who": "away",
+"sit": "OATT",
+"ko": "우리 편, 가자!"
+},
+"town_away_3": {
+"who": "away",
+"sit": "OGOAL",
+"ko": "좋다! 우리도 넣었다!"
+},
+"town_away_4": {
+"who": "away",
+"sit": "ONEAR",
+"ko": "아이고, 우리도 아깝네!"
+},
+"town_away_5": {
+"who": "away",
+"sit": "SAVED",
+"ko": "우리 골키퍼 잘한다!"
+},
+"town_away_6": {
+"who": "away",
+"sit": "END",
+"ko": "좋은 경기였어요, 또 봐요!"
+},
+"town_aww_1": {
+"ko": "아아"
+},
+"town_aww_2": {
+"ko": "아아"
+},
+"town_cheer": {
+"ko": "힘내라, 힘내라"
+},
+"town_coach_1": {
+"who": "coach",
+"sit": "KO",
+"ko": "자, 천천히 하자, 천천히!"
+},
+"town_coach_10": {
+"who": "coach",
+"sit": "IDLE",
+"ko": "공 말고 사람을 봐라!"
+},
+"town_coach_2": {
+"who": "coach",
+"sit": "ATT",
+"ko": "올라가라, 올라가라!"
+},
+"town_coach_3": {
+"who": "coach",
+"sit": "BUILD",
+"ko": "옆에 비었다, 옆에!"
+},
+"town_coach_4": {
+"who": "coach",
+"sit": "SHOOT",
+"ko": "지금이다! 차라!"
+},
+"town_coach_5": {
+"who": "coach",
+"sit": "DEF",
+"ko": "붙어라, 붙어!"
+},
+"town_coach_6": {
+"who": "coach",
+"sit": "DEF",
+"ko": "뒤에 사람 있다, 뒤에!"
+},
+"town_coach_7": {
+"who": "coach",
+"sit": "NEAR",
+"ko": "아깝다! 잘 찼다!"
+},
+"town_coach_8": {
+"who": "coach",
+"sit": "TACK",
+"ko": "그렇지! 그거다!"
+},
+"town_coach_9": {
+"who": "coach",
+"sit": "LAST",
+"ko": "끝까지 뛰라, 끝까지!"
+},
+"town_count": {
+"ko": "셋, 둘, 하나"
+},
+"town_go_1": {
+"ko": "와아"
+},
+"town_go_2": {
+"ko": "와아"
+},
+"town_go_3": {
+"ko": "와아"
+},
+"town_gp_1": {
+"who": "gp",
+"sit": "BUILD",
+"ko": "그렇지, 그렇게."
+},
+"town_gp_2": {
+"who": "gp",
+"sit": "IDLE",
+"ko": "허허, 좋다."
+},
+"town_gp_3": {
+"who": "gp",
+"sit": "NEAR",
+"ko": "아이고야."
+},
+"town_gp_4": {
+"who": "gp",
+"sit": "TACK",
+"ko": "어허, 깔끔하다."
+},
+"town_gp_5": {
+"who": "gp",
+"sit": "SAVE",
+"ko": "거참, 잘 잡네."
+},
+"town_gp_6": {
+"who": "gp",
+"sit": "LOSS",
+"ko": "또 하면 되지."
+},
+"town_gran_1": {
+"who": "gran",
+"sit": "KO",
+"ko": "우리 강아지들, 잘한다!"
+},
+"town_gran_2": {
+"who": "gran",
+"sit": "GOAL",
+"ko": "얼씨구! 들어갔네!"
+},
+"town_gran_3": {
+"who": "gran",
+"sit": "DEF",
+"ko": "저거 저거, 공 온다!"
+},
+"town_gran_4": {
+"who": "gran",
+"sit": "SAVE",
+"ko": "잘 막았다, 우리 강아지!"
+},
+"town_gran_5": {
+"who": "gran",
+"sit": "IDLE",
+"ko": "아이고, 볕이 참 좋다!"
+},
+"town_gran_6": {
+"who": "gran",
+"sit": "WIN",
+"ko": "얼씨구 좋다, 좋아!"
+},
+"town_gran_7": {
+"who": "gran",
+"sit": "LOSS",
+"ko": "괜찮다, 다음에 또 하자!"
+},
+"town_kidb_1": {
+"who": "kidb",
+"sit": "KO",
+"ko": "삼촌, 힘내세요!"
+},
+"town_kidb_2": {
+"who": "kidb",
+"sit": "SHOOT",
+"ko": "슛! 슛! 슛!"
+},
+"town_kidb_3": {
+"who": "kidb",
+"sit": "GOAL",
+"ko": "우와, 들어갔다!"
+},
+"town_kidb_4": {
+"who": "kidb",
+"sit": "SAVE",
+"ko": "골키퍼 최고다!"
+},
+"town_kidb_5": {
+"who": "kidb",
+"sit": "IDLE",
+"ko": "나도 뛰고 싶다!"
+},
+"town_kidb_6": {
+"who": "kidb",
+"sit": "LAST",
+"ko": "빨리요, 빨리!"
+},
+"town_kidg_1": {
+"who": "kidg",
+"sit": "ATT",
+"ko": "달려요! 달려!"
+},
+"town_kidg_2": {
+"who": "kidg",
+"sit": "NEAR",
+"ko": "아, 들어갈 뻔했는데!"
+},
+"town_kidg_3": {
+"who": "kidg",
+"sit": "HIT",
+"ko": "아저씨, 괜찮아요?"
+},
+"town_kidg_4": {
+"who": "kidg",
+"sit": "GOAL",
+"ko": "한 골 더! 한 골 더!"
+},
+"town_kidg_5": {
+"who": "kidg",
+"sit": "IDLE",
+"ko": "강아지 저기 간다!"
+},
+"town_kidg_6": {
+"who": "kidg",
+"sit": "WIN",
+"ko": "우리가 이겼다!"
+},
+"town_knee_1": {
+"who": "knee",
+"sit": "HIT",
+"ko": "오메, 무릎! 무릎 조심혀요!"
+},
+"town_knee_2": {
+"who": "knee",
+"sit": "HIT",
+"ko": "아이고, 안 다쳤소?"
+},
+"town_knee_3": {
+"who": "knee",
+"sit": "HIT",
+"ko": "천천히 일어나요, 천천히!"
+},
+"town_knee_4": {
+"who": "knee",
+"sit": "IDLE",
+"ko": "물 좀 마시고 뛰어요!"
+},
+"town_knee_5": {
+"who": "knee",
+"sit": "IDLE",
+"ko": "몸은 풀고 뛰는 거지라?"
+},
+"town_knee_6": {
+"who": "knee",
+"sit": "ATT",
+"ko": "오메, 간다, 간다!"
+},
+"town_knee_7": {
+"who": "knee",
+"sit": "CONC",
+"ko": "괜찮혀, 아직 많이 남았소!"
+},
+"town_knee_8": {
+"who": "knee",
+"sit": "WIN",
+"ko": "다친 사람 없지라? 잘했소!"
+},
+"town_lead_1": {
+"who": "lead",
+"sit": "KO",
+"ko": "자, 다 같이 박수!"
+},
+"town_lead_10": {
+"who": "lead",
+"sit": "WIN",
+"ko": "이겼다! 이겼어!"
+},
+"town_lead_11": {
+"who": "lead",
+"sit": "IDLE",
+"ko": "목소리 더 크게!"
+},
+"town_lead_2": {
+"who": "lead",
+"sit": "ATT",
+"ko": "간다, 간다, 간다!"
+},
+"town_lead_3": {
+"who": "lead",
+"sit": "BUILD",
+"ko": "우리 동네 힘내라!"
+},
+"town_lead_4": {
+"who": "lead",
+"sit": "BUILD",
+"ko": "좋다, 좋아! 계속 가!"
+},
+"town_lead_5": {
+"who": "lead",
+"sit": "NEAR",
+"ko": "아이고, 아까워라!"
+},
+"town_lead_6": {
+"who": "lead",
+"sit": "GOAL",
+"ko": "골이다! 골이야!"
+},
+"town_lead_7": {
+"who": "lead",
+"sit": "SAVED",
+"ko": "괜찮아, 다시 가자!"
+},
+"town_lead_8": {
+"who": "lead",
+"sit": "DEF",
+"ko": "막아, 막아!"
+},
+"town_lead_9": {
+"who": "lead",
+"sit": "LAST",
+"ko": "조금만 더, 조금만!"
+},
+"town_meal_1": {
+"who": "meal",
+"sit": "KO",
+"ko": "이기고 국밥 먹으러 가유!"
+},
+"town_meal_10": {
+"who": "meal",
+"sit": "DRAW",
+"ko": "비겼으니 같이 먹어유!"
+},
+"town_meal_2": {
+"who": "meal",
+"sit": "IDLE",
+"ko": "밥은 먹고 뛰는 겨?"
+},
+"town_meal_3": {
+"who": "meal",
+"sit": "IDLE",
+"ko": "국 식겄어유, 얼른 넣어유!"
+},
+"town_meal_4": {
+"who": "meal",
+"sit": "BUILD",
+"ko": "서두르지 말어유!"
+},
+"town_meal_5": {
+"who": "meal",
+"sit": "GOAL",
+"ko": "옳지! 한 그릇 추가유!"
+},
+"town_meal_6": {
+"who": "meal",
+"sit": "NEAR",
+"ko": "괜찮어유, 국은 안 식었슈!"
+},
+"town_meal_7": {
+"who": "meal",
+"sit": "LAST",
+"ko": "밥때 다 됐어유!"
+},
+"town_meal_8": {
+"who": "meal",
+"sit": "WIN",
+"ko": "다 같이 밥 먹으러 가유!"
+},
+"town_meal_9": {
+"who": "meal",
+"sit": "LOSS",
+"ko": "져도 밥은 먹어야쥬!"
+},
+"town_mega_1": {
+"who": "mega",
+"sit": "PRE",
+"ko": "아, 아, 마이크 시험. 들리십니까?"
+},
+"town_mega_10": {
+"who": "mega",
+"sit": "END",
+"ko": "모두 수고하셨습니다! 박수!"
+},
+"town_mega_2": {
+"who": "mega",
+"sit": "KO",
+"ko": "경기 시작합니다! 박수!"
+},
+"town_mega_3": {
+"who": "mega",
+"sit": "GOAL",
+"ko": "골입니다! 우리 동네 골!"
+},
+"town_mega_4": {
+"who": "mega",
+"sit": "CONC",
+"ko": "괜찮습니다! 아직 시간 있습니다!"
+},
+"town_mega_5": {
+"who": "mega",
+"sit": "HALF",
+"ko": "전반전 끝났습니다! 물 드세요!"
+},
+"town_mega_6": {
+"who": "mega",
+"sit": "LAST",
+"ko": "얼마 안 남았습니다! 힘내세요!"
+},
+"town_mega_7": {
+"who": "mega",
+"sit": "IDLE",
+"ko": "운동장에 흰 차 빼 주세요!"
+},
+"town_mega_8": {
+"who": "mega",
+"sit": "IDLE",
+"ko": "주인 없는 물통 찾아가세요!"
+},
+"town_mega_9": {
+"who": "mega",
+"sit": "WIN",
+"ko": "우리 동네가 이겼습니다!"
+},
+"town_ooh_1": {
+"ko": "오오"
+},
+"town_ooh_2": {
+"ko": "오오"
+},
+"town": {
+"ko": "공이 간다"
+},
+"town_b": {
+"ko": "한 판 하고 밥 먹자"
+},
+"song_more": {
+"ko": "한 골 더 한 골 더 목청껏 불러라 / 한 골 더 한 골 더 하늘까지 닿아라 / 라라라라 라라라라 우리 팀이 웃는다 / 라라라라 라라라라 오늘 밤은 길구나 / 한 골 더! (네 번)"
+},
+"song_rise": {
+"ko": "파도처럼 밀려간다 / 우리들의 발걸음 / 북을 치고 손을 들어 / 크게 크게 불러라 / 워어어 워어어 우리 함께 뛴다 / 워어어 워어어 골문까지 간다 (두 번)"
+},
+"song_scarf": {
+"ko": "목도리를 높이 들어 하늘 가득 물들이자 / 처음 공을 차던 그날 두근대던 마음으로 / 한 사람의 작은 노래 모두 모여 강이 되고 / 오늘도 우리 목소리 너의 등을 밀어 주리 / 달려라 나의 친구야 우리가 여기 있다 (두 번)"
+},
+"pa_1": {
+"ko": "안녕하세요, 찾아 주셔서 고맙습니다!"
+},
+"pa_10": {
+"ko": "모두 수고하셨습니다. 조심히 가세요!"
+},
+"pa_2": {
+"ko": "선수들이 들어옵니다. 큰 박수 부탁드립니다!"
+},
+"pa_3": {
+"ko": "곧 경기를 시작합니다!"
+},
+"pa_4": {
+"ko": "골입니다! 우리 팀의 골!"
+},
+"pa_5": {
+"ko": "상대 팀이 한 골을 넣었습니다."
+},
+"pa_6": {
+"ko": "전반전이 끝났습니다."
+},
+"pa_7": {
+"ko": "후반전을 시작합니다."
+},
+"pa_8": {
+"ko": "남은 시간, 끝까지 응원해 주세요!"
+},
+"pa_9": {
+"ko": "우리 팀이 이겼습니다!"
+},
+"away_call_1": {
+"ko": "우리도 있다!"
+},
+"away_call_2": {
+"ko": "좋다, 좋아!"
+},
+"call_1": {
+"ko": "힘내라, 힘내라!"
+},
+"call_2": {
+"ko": "가자 가자, 우리 팀!"
+},
+"call_3": {
+"ko": "막아라, 막아라!"
+},
+"call_4": {
+"ko": "한 골 넣자, 한 골 넣자!"
+},
+"call_5": {
+"ko": "한 번 더, 한 번 더!"
+},
+"call_6": {
+"ko": "끝까지, 끝까지!"
+},
+"chant_la": {
+"ko": "라라라라"
+},
+"chant_oh": {
+"ko": "워어어"
+},
+"ann_buzzer": {
+"ko": "마지막 슛!"
+},
+"ann_catch": {
+"ko": "잡았습니다!"
+},
+"ann_clash": {
+"ko": "정면 승부!"
+},
+"ann_duel": {
+"ko": "일대일 승부!"
+},
+"ann_full": {
+"ko": "경기 종료!"
+},
+"ann_goal": {
+"ko": "골! 골입니다!"
+},
+"ann_golden": {
+"ko": "골든 골! 먼저 넣으면 이깁니다!"
+},
+"ann_half": {
+"ko": "전반전 종료!"
+},
+"ann_judge": {
+"ko": "판정으로 갑니다!"
+},
+"ann_kickoff": {
+"ko": "킥오프!"
+},
+"ann_lose": {
+"ko": "아쉽습니다!"
+},
+"ann_ownGoal": {
+"ko": "아, 자책골입니다!"
+},
+"ann_parry": {
+"ko": "쳐냈습니다!"
+},
+"ann_perfectReflect": {
+"ko": "완벽하게 되받아쳤습니다!"
+},
+"ann_reflect": {
+"ko": "되받아칩니다!"
+},
+"ann_win": {
+"ko": "승리!"
+},
+"call_gk_close": {
+"ko": "붙어!"
+},
+"call_gk_got": {
+"ko": "잡았다!"
+},
+"call_gk_heave": {
+"ko": "하압!"
+},
+"call_gk_mine": {
+"ko": "내 공!"
+},
+"call_gk_out": {
+"ko": "나와!"
+},
+"call_gk_stop": {
+"ko": "막아!"
+},
+"call_gk_up": {
+"ko": "올라가!"
+},
+"call_p1_back": {
+"ko": "뒤에!"
+},
+"call_p1_breath": {
+"ko": "하아, 하아"
+},
+"call_p1_done": {
+"ko": "됐다!"
+},
+"call_p1_fwd": {
+"ko": "앞으로!"
+},
+"call_p1_heave": {
+"ko": "흡!"
+},
+"call_p1_here": {
+"ko": "여기!"
+},
+"call_p1_me": {
+"ko": "나한테!"
+},
+"call_p1_nice": {
+"ko": "좋았어!"
+},
+"call_p1_oof": {
+"ko": "으윽!"
+},
+"call_p1_pass": {
+"ko": "패스!"
+},
+"call_p1_stop": {
+"ko": "막아!"
+},
+"call_p2_back": {
+"ko": "뒤에!"
+},
+"call_p2_breath": {
+"ko": "하아, 하아"
+},
+"call_p2_done": {
+"ko": "됐다!"
+},
+"call_p2_fwd": {
+"ko": "앞으로!"
+},
+"call_p2_heave": {
+"ko": "흡!"
+},
+"call_p2_here": {
+"ko": "여기!"
+},
+"call_p2_me": {
+"ko": "나한테!"
+},
+"call_p2_nice": {
+"ko": "좋았어!"
+},
+"call_p2_oof": {
+"ko": "으윽!"
+},
+"call_p2_pass": {
+"ko": "패스!"
+},
+"call_p2_stop": {
+"ko": "막아!"
+},
+"call_p3_back": {
+"ko": "뒤에!"
+},
+"call_p3_breath": {
+"ko": "하아, 하아"
+},
+"call_p3_done": {
+"ko": "됐다!"
+},
+"call_p3_fwd": {
+"ko": "앞으로!"
+},
+"call_p3_heave": {
+"ko": "흡!"
+},
+"call_p3_here": {
+"ko": "여기!"
+},
+"call_p3_me": {
+"ko": "나한테!"
+},
+"call_p3_nice": {
+"ko": "좋았어!"
+},
+"call_p3_oof": {
+"ko": "으윽!"
+},
+"call_p3_pass": {
+"ko": "패스!"
+},
+"call_p3_stop": {
+"ko": "막아!"
+},
+"call_p4_back": {
+"ko": "뒤에!"
+},
+"call_p4_breath": {
+"ko": "하아, 하아"
+},
+"call_p4_done": {
+"ko": "됐다!"
+},
+"call_p4_fwd": {
+"ko": "앞으로!"
+},
+"call_p4_heave": {
+"ko": "흡!"
+},
+"call_p4_here": {
+"ko": "여기!"
+},
+"call_p4_me": {
+"ko": "나한테!"
+},
+"call_p4_nice": {
+"ko": "좋았어!"
+},
+"call_p4_oof": {
+"ko": "으윽!"
+},
+"call_p4_pass": {
+"ko": "패스!"
+},
+"call_p4_stop": {
+"ko": "막아!"
+}
+}

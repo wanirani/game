@@ -790,17 +790,25 @@ export class Hud {
     const sx = (x) => 8 + ((x + HL) / (2 * HL)) * (W - 16);
     const sz = (z) => 8 + ((z + HW) / (2 * HW)) * (H - 16);
     const tone = this._radarTone(m);
+    const mis = this.ui && this.ui.mission, star = mis ? mis.starNow() : -1;      // 도전 모드의 미션이 말하는 상대 에이스 (misline.js)
     let own = null;
     for (const p of m.players) {
       if (p.state === 'out') continue;
       if (p.ctrl >= 0) { own = p; continue; }
-      this._dot(g, sx(p.x), sz(p.z), p, tone[p.team]);
+      if (p.id === star) this._ace(g, sx(p.x), sz(p.z)); else this._dot(g, sx(p.x), sz(p.z), p, tone[p.team]);
     }
     if (own) this._dot(g, sx(own.x), sz(own.z), own, tone[own.team]);
     if (m.ball && !m.ball.hidden) {
       g.fillStyle = '#ffc93c'; g.strokeStyle = '#0b0c10'; g.lineWidth = 2;
       g.beginPath(); g.arc(sx(m.ball.x), sz(m.ball.z), 6, 0, Math.PI * 2); g.stroke(); g.fill();
     }
+  }
+
+  /** 상대 에이스: 흰 테의 빨간 마름모 (얼굴 줄 · 머리 위의 표시와 같은 모양) */
+  _ace(g, x, y) {
+    g.beginPath(); g.moveTo(x, y - 13); g.lineTo(x + 13, y); g.lineTo(x, y + 13); g.lineTo(x - 13, y); g.closePath();
+    g.strokeStyle = '#fff'; g.lineWidth = 5; g.lineJoin = 'round'; g.stroke();
+    g.fillStyle = '#e5202b'; g.fill();
   }
 
   _radarTone(m) {

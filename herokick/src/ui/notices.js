@@ -32,6 +32,7 @@ const SIZE = PR.size || { small: 0.85, normal: 1, big: 1.2 };
 /** 칭찬 글자의 크기 (u) · 판이 설 수 있는 높이 (u, 위에서부터 — 공이나 과제 판이 있으면 다음 자리) */
 const POP_U = { B: 26, A: 36, S: 44, P: 56 };       // P = 퍼펙트 슛: 찬 선수 곁에 크게 찍힌다 (_popNear)
 const POP_AT = [72, 146, 220, 294];
+const UNDER = 18;                                        // 도전 모드의 미션 줄(misline.js)이 서 있으면 칭찬은 그만큼 아래에서
 const CHAIN_NOTES = PR.chainNotes || [1, 1.26, 1.5, 2];
 const RANK = { 1: 'big', 2: 'normal' };
 /** '골!!' 의 아래 줄로 옮겨 적는 칭찬: 그 슛을 말하는 것만 ('골대!' · '공을 뺏었다!' 를 붙이면 '이다한 득점 골대!' 처럼 읽힌다) */
@@ -371,7 +372,8 @@ export class Notices {
   /** 판의 높이: 얼굴 줄 바로 아래. 공이 거기 있거나 곧(40틱) 지나가면, 또는 과제 판이 서 있으면 한 칸씩 아래로 */
   _popAt(box, B, u) {
     const m = this.hud.match, help = this.hud.help, H = this.hud.H || 720;
-    setVar(box, '--nt-y', POP_AT[0] * u + 'px');
+    const down = this.hud.root && this.hud.root.classList.contains('hud-has-mis') ? UNDER : 0;
+    setVar(box, '--nt-y', (POP_AT[0] + down) * u + 'px');
     this._rect(B);
     const h = B.y1 - B.y0, pad = 12 * u;
     const clear = (y) => {
@@ -383,8 +385,8 @@ export class Notices {
       for (const z of (help && help.zones) || []) if (z.x0 < R.x1 && z.x1 > R.x0 && z.y0 < R.y1 - pad && z.y1 > R.y0 + pad) return false;
       return true;
     };
-    let y = POP_AT[0] * u;
-    for (const at of POP_AT) if (at * u + h < H * 0.7 && clear(at * u)) { y = at * u; break; }
+    let y = (POP_AT[0] + down) * u;
+    for (const k of POP_AT) { const at = k + down; if (at * u + h < H * 0.7 && clear(at * u)) { y = at * u; break; } }
     setVar(box, '--nt-y', y.toFixed(1) + 'px');
     B.y0 = y; B.y1 = y + h;
   }

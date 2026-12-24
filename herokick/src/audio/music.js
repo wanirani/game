@@ -122,6 +122,14 @@ export const TRACKS = Object.freeze({
 /** 13.1 · 12.7절의 음악 id (+ 덧붙인 golden) */
 export const MUSIC_IDS = Object.freeze(Object.keys(TRACKS));
 
+/**
+ * 부르는 노래: 합성 곡이 없고 녹음만 있다. as = 녹음이 없거나 늦을 때 대신할 합성 곡, yard… = 같은 노래를 운동장의 스피커로 (stands.js 가 자리를 준다).
+ * 빠르기와 세기를 바꾸지 않는다 — 노래의 박에 물병과 장구가 맞춰 친다
+ */
+export const SUNG = Object.freeze({ town: { as: 'match_c' }, town_b: { as: 'match_c' }, yard: { as: 'match_c', song: 'town' }, yard_b: { as: 'match_c', song: 'town_b' } });
+export const isMusic = (id) => !!id && (!!TRACKS[id] || !!SUNG[id]);
+isMusic.ids = MUSIC_IDS;
+
 // ── 악기 ──────────────────────────────────────────────────────────────────────
 // (ac, out, t, freq, dur, vel) → 끝 시각. freq 는 북에서는 쓰지 않는다.
 
@@ -418,7 +426,7 @@ export class MusicPlayer {
   /** 한 번 도는 곡이 끝나면 부른다: fn(id, next) */
   onEnd(fn) { this._onEnd = fn; }
 
-  play(id, { fade = 1 } = {}) {
+  play(id, { fade = 1, from = 0 } = {}) {
     this.want = id || null;
     if (this.cur && this.cur.id === id && !this.cur.stopping) return;
     if (id === 'golden' && this.cur && this.cur.src && !this.file('golden')) {
@@ -428,20 +436,21 @@ export class MusicPlayer {
       return;
     }
     this._fadeOut(fade);
-    if (!id || !TRACKS[id]) { this.cur = null; return; }
+    const sung = SUNG[id];
+    if (!isMusic(id)) { this.cur = null; return; }
     const ac = this.ac;
     const g = ac.createGain();
     g.gain.value = 0.0001;
     g.gain.setTargetAtTime(TRACK_LEVEL, ac.currentTime, Math.max(0.01, fade / 3));
-    g.connect(this.out);
-    const run = { id, spec: TRACKS[id], gain: g, n: 0, time: ac.currentTime + 0.06, cut: Infinity, stopping: false, stopAt: Infinity, src: null, endAt: Infinity };
+    g.connect((this.side && this.side[id]) || this.out);          // side = 곡마다 다른 자리 (운동장의 스피커)
+    const run = { id, sung: !!sung, from: sung ? from : 0, spec: TRACKS[sung ? sung.as : id], gain: g, n: 0, time: ac.currentTime + 0.06, cut: Infinity, stopping: false, stopAt: Infinity, src: null, endAt: Infinity };
     this.runs.push(run);
     this.cur = run;
     this.tempo = this.tempoTarget;
     const pending = this.file(id);
     if (pending) {
       run.loading = true;
-      run.synthAt = ac.currentTime + (pending.near ? 0.9 : 0.05);      // 이때까지 파일이 없으면 합성으로 시작하고, 오면 넘겨준다 (files.js _take)
+      run.synthAt = ac.currentTime + (sung ? 6 : pending.near ? 0.9 : 0.05);      // 이때까지 파일이 없으면 합성으로 시작하고, 오면 넘겨준다 (files.js _take)
       const none = () => { run.synthAt = 0; };
       pending.then((buf) => { if (buf) this._take(run, buf); else none(); }, none);
     }

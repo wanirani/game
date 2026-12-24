@@ -1,4 +1,5 @@
 // src/ui/screens/career_hub.js — 도전 모드 허브의 '운동장' 탭과 도전 모드 설정 (docs/CAREER_SPEC.md 14장). 담당 ui.
+// 스페셜 미션이 걸린 경기면 금색 띠와 일정의 금색 칸이 먼저 알린다.
 // 뒤 그림이 우리 동네 운동장이고 리그가 오르면 자란다. 왼쪽에 다음 상대가 가장 크고, 가운데 내 유니폼, 오른쪽에 순위표. 들어오자마자 결정 한 번이면 경기 전 화면이다.
 // params = { state, memory(저장되지 않는 곳) } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'style' | 'options' | 'news' | 'back'
 
@@ -30,6 +31,7 @@ export function calendarStrip(parent, st) {
     el('span', null, cell, t(f.home ? 'career.cal.home' : 'career.cal.away'));
     cell.appendChild(crest(getClub(f.opp), 'cr-cd-crest'));
     el('b', 'k2-num', cell, r ? r.slice(1).replace('-', ':') : `${k + 1}R`);
+    if (!r && k === st.season.round && st.quest && st.quest.on) cell.classList.add('cr-cd-sp');      // 스페셜 경기의 날
   }
   return box;
 }
@@ -79,12 +81,17 @@ export default function careerHub(ui, { state: st, memory = false }) {
         el('b', null, el('div', null, r), wdl(st, st.club.id));
       }
       // 감독님의 말씀이 있으면 그것을, 없으면 이번 시즌에 바라볼 것을
-      const say = el('div', 'cr-aim', L);
-      const tip = st.season.tip;
+      const sp = pre && pre.special, tip = st.season.tip;
+      const say = el('div', 'cr-aim' + (sp ? ' cr-aim-sp' : ''), L);
+      if (sp) {
+        const r = kit.enter(el('div', 'cr-spday', say), 'left');
+        el('b', 'k2-cut', r, t('career.special.hub'));
+        el('span', null, r, `${t(sp.key + '.who')}: ${t(sp.key + '.t')}`);
+      }
       if (tip) {
         el('p', 'cr-tip-t', say, t('career.note.' + tip));
         kit.item(el('button', 'k2-item cr-link', say, t('career.tip.go')), { key: 'tip', value: 'options' });
-      } else {
+      } else if (!sp) {
         const sc = scoutReport(st);
         el('span', 'k2-sm', say, t('career.goal.head'));
         el('p', null, say, sc.open ? scoutLine(sc) : goalText(st)[0]);

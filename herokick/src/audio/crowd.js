@@ -95,6 +95,7 @@ export class Crowd {
     this._lastReact = -10;
     this._lastSet = 0;
     this.late = false;       // 막판 (F-19): 2 Hz 박수
+    this.stands = null;      // 녹음된 응원석 (AudioSys 가 건다)
     this._lateAt = 0;
   }
 
@@ -102,6 +103,9 @@ export class Crowd {
   setLate(on) { this.late = !!on; }
 
   get crowdOn() { return this.flavor.crowd > 0; }
+
+  /** 녹음된 응원석(stands.js)이 관중을 맡았다: 여기의 합성 관중은 쉰다 — 둘이 함께 나는 일은 없다 */
+  get hushed() { return !!(this.stands && this.stands.live); }
 
   /** 경기장을 정한다 (begin). null 이면 모두 끈다 */
   setPitch(pitch, sound = null) {
@@ -114,7 +118,7 @@ export class Crowd {
     if (at) { this.flavor.crowd *= at.loud; if (!at.beat) this.flavor.beat = null; }
     this.ambience(pitch ? pitch.ambience : null);
     if (at && this._bed) this._setBed(false);     // 바닥의 처음 크기는 지을 때 정해진다
-    this._setBed(this.crowdOn && !this.few);
+    this._setBed(this.crowdOn && !this.few && !this.hushed);
     const now = this.ac.currentTime;
     this._beatAt = now + 0.5;
     this._beatN = 0;
@@ -248,6 +252,7 @@ export class Crowd {
 
   /** 함성: amount 0…1 를 seconds 동안 (겹치면 큰 쪽 · 긴 쪽) */
   swell(amount, seconds) {
+    if (this.hushed) { this.stands.swell(amount, seconds); return; }
     const now = this.ac.currentTime;
     const s = this._swell;
     if (s.until > now) { s.amount = Math.max(s.amount, amount); s.until = Math.max(s.until, now + seconds); }
@@ -262,7 +267,8 @@ export class Crowd {
    * → 낸 반응 소리 이름 | null. 관중 없는 경기장에서는 그 경기장의 대신 소리(alt)를 낸다.
    * 같은 종류끼리의 간격은 reactions.js 가 지킨다 — 여기서는 'heavy'(타격의 "우")만 스스로 거른다.
    */
-  react(kind, level = 1) {
+  react(kind, level = 1, side = -1) {
+    if (this.hushed) { this.stands.react(kind, level, side); return 'stands'; }
     if (!this.crowdOn) return this._alt(kind, level);
     const now = this.ac.currentTime;
     if (this.few && this.hands) this.hands(this.ac, this.out, now, kind, this.few);
@@ -398,11 +404,12 @@ export class Crowd {
   pump(lookahead = 0.3) {
     if (!this.pitchId) return;
     const now = this.ac.currentTime;
+    if (this.hushed && this._bed) this._setBed(false);
     this.update(false);
     const f = this.flavor;
     // 장단 (궁궐 · 흙마당): 긴장이 오르면 커진다
     const beat = f.beat && BEATS[f.beat];
-    if (beat && this.crowdOn) {
+    if (beat && this.crowdOn && !this.hushed) {
       if (this._beatAt < now - 0.2) this._beatAt = now + 0.05;
       const step = 60 / beat.bpm / 2;
       while (this._beatAt < now + lookahead) {
@@ -415,11 +422,11 @@ export class Crowd {
         this._beatN++;
       }
     }
-    // 박수 응원 (잔디 · 모래사장 · 빙판): 긴장이 높을 때 "짝짝 짝짝짝"
-    if (f.chant && this.crowdOn && this.tension > 0.55) {
+    // 박수 응원 (잔디 · 모래사장 · 빙판): 긴장이 높을 때 3 · 3 · 2 의 박수
+    if (f.chant && this.crowdOn && !this.hushed && this.tension > 0.55) {
       if (this._beatAt < now - 0.2) this._beatAt = now + 0.05;
       const step = 60 / 118 / 2;
-      const pat = 'x.x.xxx.';
+      const pat = 'x..x..x.';
       while (this._beatAt < now + lookahead) {
         if (pat[this._beatN % pat.length] === 'x') this._clap(this._beatAt, 0.5 + 0.5 * this.tension);
         this._beatAt += step;
@@ -427,7 +434,7 @@ export class Crowd {
       }
     }
     // 막판 (F-19): 2 Hz 박자 박수
-    if (this.late && this.crowdOn) {
+    if (this.late && this.crowdOn && !this.hushed) {
       if (this._lateAt < now - 0.2) this._lateAt = now + 0.05;
       const gap = 1 / Math.max(0.5, BALANCE.feel.musicFx.late.clapHz);
       while (this._lateAt < now + lookahead) { this._clap(this._lateAt, 0.9); this._lateAt += gap; }

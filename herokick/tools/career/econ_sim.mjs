@@ -6,7 +6,7 @@
 // 재어 둔 단계(T0 · T1)의 기록은 measured.json 에서 온다(bot.mjs 의 baseAt). m 부분은 G8 과 미션 달성률을 진짜 시뮬레이션에서 잰 값에 댄다: 범위 밖이면 실패한다. --model 은 이 부분을 뺀다.
 // 파견 · 합성(16.2)은 CA5 에서 숫자가 들어온 뒤에 더한다.
 import fs from 'node:fs';
-import { load, BASE as BASE0, baseAt } from './bot.mjs';
+import { load, BASE as BASE0, baseAt, MISSION_MUL, MISSION_MID } from './bot.mjs';
 import { gates, printGates } from './real_sim.mjs';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : process.argv[i + 1]; };
@@ -39,11 +39,15 @@ if (measured) {
   }
   concK = mean(seen) / 1.49;
 }
-// 사람 실력의 가정 (16.6): 기록 배수 · 승 · 무 · 실점 · 미션 · 최우수 선수 · 필살기 · 순위 확률
+// 사람 실력의 가정 (16.6): 기록 배수 · 승 · 무 · 실점 · 최우수 선수 · 필살기 · 순위 확률.
+// 미션(6.5)은 쉬움 · 보통 · 도전 가운데 하나를 고르게 고른 사람이다: 그 범위의 가운데 × 실력의 배수(bot.mjs). 평균은 전의 .25 · .40 · .70 과 같다.
+// quest = 스페셜 미션을 한 경기에 해낼 확률(걸리는 라운드 × 달성률). 해내면 평균 QUEST.coin 배의 수당 · QUEST.pop, 이용권은 QUEST.cut 배의 물건값(상점 표에서만 돈으로 친다).
+// bot.mjs 의 커리어를 세 시즌씩 돌려 얻은 값이다: 보통 0.06 · 잘하는 사람 0.115, 코인 1.3배, 이용권 1.3배
+const QUEST = { coin: 1.3, pop: 0.7, cut: 1.3 };
 const SK = {
-  weak: { mul: 0.85, w: 0.30, d: 0.20, conc: 1.8, mis: 0.25, mvp: 0.06, sp: 0.15, rank: [0.05, 0.10, 0.15, 0.20], season: 0.8 },
-  normal: { mul: 1.15, w: 0.45, d: 0.20, conc: 1.5, mis: 0.40, mvp: 0.12, sp: 0.30, rank: [0.15, 0.15, 0.20, 0.15], season: 1.5 },
-  good: { mul: 1.8, w: 0.65, d: 0.15, conc: 1.0, mis: 0.70, mvp: 0.35, sp: 0.50, rank: [0.40, 0.25, 0.15, 0.10], season: 2.4 },
+  weak: { mul: 0.85, w: 0.30, d: 0.20, conc: 1.8, quest: 0.03, mvp: 0.06, sp: 0.15, rank: [0.05, 0.10, 0.15, 0.20], season: 0.8 },
+  normal: { mul: 1.15, w: 0.45, d: 0.20, conc: 1.5, quest: 0.06, mvp: 0.12, sp: 0.30, rank: [0.15, 0.15, 0.20, 0.15], season: 1.5 },
+  good: { mul: 1.8, w: 0.65, d: 0.15, conc: 1.0, quest: 0.115, mvp: 0.35, sp: 0.50, rank: [0.40, 0.25, 0.15, 0.10], season: 2.4 },
 };
 const POS = ['FW', 'MF', 'DF', 'GK'];
 const T = CB.tiers;
@@ -62,15 +66,18 @@ function match(pos, sk, t) {
   const res = u < S.w ? 'W' : u < S.w + S.d ? 'D' : 'L';
   const rt = ratingOf(pos, c, res, t);
   const co = contribOf(pos, c, t);
-  const mis = R() < S.mis ? 1 : 0;
+  const lv = Math.floor(R() * 3);
+  const mis = R() < MISSION_MID[lv] * MISSION_MUL[sk] ? 1 : 0;
+  const got = R() < S.quest ? 1 : 0;
   const mvp = R() < S.mvp ? 1 : 0;
   const sp = R() < S.sp ? 1 : 0;
   const X = CB.xp; const P = CB.pay; const O = CB.pop;
   return {
     c, rt, co, mis,
     xp: T[t].xf * (X.base + X.rate * clamp(rt - X.rateFrom, 0, X.rateMax) + X.contrib * co + (res === 'W' ? X.win : res === 'D' ? X.draw : 0) + X.mission * mis),
-    coin: T[t].W * (1 + (res === 'W' ? P.win : res === 'D' ? P.draw : 0) + Math.min(P.contribMax, P.contrib * co) + P.mvp * mvp + P.mission * mis),
-    pop: O.contrib * co + O.mvp * mvp + (res === 'W' ? O.win : 0) + O.special * sp + O.mission * mis,
+    coin: T[t].W * (1 + (res === 'W' ? P.win : res === 'D' ? P.draw : 0) + Math.min(P.contribMax, P.contrib * co) + P.mvp * mvp + P.mission[lv] * mis + QUEST.coin * got),
+    cut: T[t].W * QUEST.cut * got,
+    pop: O.contrib * co + O.mvp * mvp + (res === 'W' ? O.win : 0) + O.special * sp + O.mission * mis + QUEST.pop * got,
   };
 }
 
@@ -184,7 +191,7 @@ if (!part || part === 's') {
       const shop = () => { for (;;) { const i = left.findIndex((x) => x.price <= coin && open(x)); if (i < 0) return; coin -= left.splice(i, 1)[0].price; got += 1; if (!first) first = played; } };
       for (let k = 1; k <= n; k++) {
         const m = match('FW', sk, t);
-        played += 1; coin += Math.round(m.coin); xp += m.xp; P += m.pop * T[t].g * (P >= T[t].pcap ? CB.pop.over : 1); deed += Math.round((m.c.g + m.c.a) * (T[t].half / 60));
+        played += 1; coin += Math.round(m.coin + m.cut); xp += m.xp; P += m.pop * T[t].g * (P >= T[t].pcap ? CB.pop.over : 1); deed += Math.round((m.c.g + m.c.a) * (T[t].half / 60));
         while (xp >= need(L)) { if (L >= T[t].lvCap) { xp = Math.min(xp, need(L)); break; } xp -= need(L); L += 1; }
         shop();
         const drill = Math.round(CB.train.paid * T[t].W);

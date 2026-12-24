@@ -4,7 +4,7 @@
 
 import { t } from '../text.js';
 import { el, num, tint, shirtOf, reel, pop, calmMode } from './career_parts.js';
-import { SHELVES, shelfList, ownsStyle, needOf, canBuy, gamesFor, wantOf, wornAt, buyStyle, wearStyle, wantStyle, sawStyle } from '../../career/style.js';
+import { SHELVES, shelfList, ownsStyle, needOf, canBuy, priceOf, gamesFor, wantOf, wornAt, buyStyle, wearStyle, wantStyle, sawStyle } from '../../career/style.js';
 import { styleOf, STYLES } from '../../data/career/styles.js';
 import { wpStar } from '../../data/career/wordplay.js';
 import { buildOf } from '../../career/attrs.js';
@@ -97,6 +97,7 @@ export default function careerStyle(ui, { state, save }) {
       const dots = tabs.items.map((it) => el('i', 'cr-st-dot', it.el));
       const coin = kit.coin(bar, num(st.wallet.coin), t('career.coin'));
       coin.el.classList.add('cr-coin');
+      const cards = el('span', 'cr-st-cards', bar);              // 스페셜 미션에서 받은 이용권
       const rl = reel(kit);
 
       // 왼쪽: 물건들, 세리머니를 넣을 자리 셋, 이 상점이 무엇을 바꾸는가
@@ -130,9 +131,9 @@ export default function careerStyle(ui, { state, save }) {
       function dress(x) {
         const { state: a, sub: b, line, row } = rows[x.id];
         const own = ownsStyle(st, x.id), at = wornAt(st, x.id), c = canBuy(st, x.id), n = needOf(st, x.id), locked = c.code === 'need';
-        const price = x.price ? t('career.style.price', { n: num(x.price) }) : t('career.style.free');
+        const pr = priceOf(st, x.id), price = !x.price ? t('career.style.free') : pr.price ? t('career.style.price', { n: num(pr.price) }) : t('career.style.zero');      // 이용권이 있으면 깎인 값
         a.textContent = at >= 0 ? t('career.style.using') : own ? t('career.style.own') : locked ? t('career.style.short.' + n.kind, { n: n.n }) : price;
-        b.textContent = at >= 0 ? (x.shelf === 'cele' ? t('career.style.slot', { n: at + 1 }) : '') : own ? '' : st.style.want === x.id ? t('career.style.wanted') : locked ? price : '';
+        b.textContent = at >= 0 ? (x.shelf === 'cele' ? t('career.style.slot', { n: at + 1 }) : '') : own ? '' : locked ? price : pr.cut ? t('career.special.was', { n: num(pr.full) }) : st.style.want === x.id ? t('career.style.wanted') : '';
         const fresh = st.style.fresh.includes(x.id), seen = !own && st.style.seen.includes(x.id);
         line.textContent = fresh ? t('career.style.new') : seen ? t('career.style.seen') : starLine(x);
         line.classList.toggle('cr-hot', fresh);
@@ -152,7 +153,9 @@ export default function careerStyle(ui, { state, save }) {
         need.classList.toggle('cr-hot', !!told);
         const [label, off] = own ? (at === (cele ? slot : 0) ? ['career.style.using', true] : ['career.style.use', false])
           : c.ok ? ['career.style.buy', false] : st.style.want === id ? ['career.style.wanted', true] : ['career.style.want', false];
-        act.set({ label: t(label, { n: num(x.price) }), disabled: off });
+        const cost = priceOf(st, id);
+        act.set({ label: c.ok && cost.cut && !cost.price ? t('career.style.take') : t(label, { n: num(cost.price) }), disabled: off });
+        cards.textContent = [[100, 'career.style.coupon100'], [50, 'career.style.coupon50']].map(([o, k]) => [k, st.quest ? st.quest.coupons.filter((c) => c.off === o).length : 0]).filter((c) => c[1]).map(([k, n]) => t(k, { n })).join(', ');
       }
       function choose(k) {
         id = k;
@@ -203,7 +206,8 @@ export default function careerStyle(ui, { state, save }) {
         return undefined;
       }
       async function buy(x) {
-        const yes = await kit.ask({ title: t('career.style.ask', { n: num(x.price) }), body: t('career.style.ask.body', { m: num(st.wallet.coin - x.price) }), yes: t('career.style.ask.yes'), no: t('career.style.ask.no') });
+        const pr = priceOf(st, x.id), left = num(st.wallet.coin - pr.price);
+        const yes = await kit.ask(pr.cut && !pr.price ? { title: t('career.style.ask.take'), body: t('career.style.ask.take.body'), yes: t('career.style.ask.take.yes'), no: t('career.style.ask.no') } : { title: t('career.style.ask', { n: num(pr.price) }), body: pr.cut ? t('career.style.ask.coupon', { n: num(pr.cut), m: left }) : t('career.style.ask.body', { m: left }), yes: t('career.style.ask.yes'), no: t('career.style.ask.no') });
         if (yes !== true || !kit.alive()) return;
         const from = st.wallet.coin, r = buyStyle(st, x.id, slot);              // 규칙이 다시 본다: 두 번 눌러도 한 번만 산다
         if (!r.ok) { kit.refuse(act.el); return; }

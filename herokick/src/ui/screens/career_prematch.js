@@ -1,23 +1,42 @@
 // src/ui/screens/career_prematch.js — 경기 전 (docs/CAREER_SPEC.md 14장). 담당 ui.
 // 왼쪽에 상대와 두 팀의 힘, 가운데 미션 셋, 오른쪽에 내 유니폼과 오늘의 다섯. 미션은 미리 골라져 있고 초점은 킥오프에 있다: 결정 한 번에 시작.
-// 미션 줄은 머물면 골라지고, 누르면 초점을 킥오프로 돌려준다. params = { state } → { act: 'go' | 'back' | 'options', mission }
+// 미션 줄은 머물면 골라지고, 누르면 초점을 킥오프로 돌려준다. '다른 미션으로' 는 고른 줄을 그 자리에서 바꾼다 (한 경기에 한 번).
+// 스페셜 미션이 걸린 날은 미션 셋 위에 금색 띠를 두른 카드가 선다: 누가, 왜, 무엇을, 무엇을 주는가. params = { state, swap(칸) → 새 state | null } → { act: 'go' | 'back' | 'options', mission }
 
 import { t } from '../text.js';
-import { el, careerBar, shirtOf, tint, crest, num, reel, groundOf } from './career_parts.js';
+import { el, careerBar, shirtOf, tint, crest, num, reel, groundOf, cue, pop } from './career_parts.js';
 import { getClub, clubLines } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
 import { SLOT_ROLES } from '../../career/gen.js';
 import { cardOf, rankText } from '../career_view.js';
 import { rareFont } from '../rarefont.js';
+import { howText, prizeTexts, aceText } from '../missionkit.js';
+
+/** 스페셜 미션의 카드 */
+function specialCard(ui, kit, parent, x) {
+  const c = kit.enter(el('section', 'cr-sp', parent), 'up');
+  const h = el('div', 'cr-sp-h', c);
+  el('b', 'cr-sp-tag', h, t('career.special.tag'));
+  if (x.len > 1) el('span', null, h, `${t('career.special.chain', { len: x.len })}, ${t('career.special.step', { step: x.turn })}`);
+  else el('span', null, h, t('career.special.free'));
+  el('b', 'k2-cut cr-sp-t', c, t(x.key + '.t'));
+  el('p', 'cr-sp-story', c, t(x.key + '.story'));
+  el('p', 'cr-sp-goal', c, t(x.goal, { n: x.n }) + (x.want && x.turn > 1 ? ` (${t('career.mis.count', { have: x.sum, need: x.want })})` : ''));
+  const g = el('p', 'cr-sp-prize', c);
+  el('span', null, g, t('career.special.prize'));
+  el('b', null, g, prizeTexts(x.prize).join(', '));
+  for (const k of ['.t', '.story']) rareFont(ui.ctx, t(x.key + k));
+  return c;
+}
 
 const BARS = ['attack', 'defense', 'speed', 'tech', 'special'];
 
-export default function careerPrematch(ui, { state: st }) {
-  const p = preview(st);
+export default function careerPrematch(ui, { state: st, swap = null }) {
+  let p = preview(st);
   const me = getClub(st.club.id), opp = getClub(p.opp);
   let list = null;
   return ui.screen({
-    k2: 'dense', name: 'career_prematch', cls: 'cr-prem', back: { act: 'back' }, focusKey: 'go',
+    k2: 'dense', name: 'career_prematch', cls: 'cr-prem' + (p.special ? ' cr-has-sp' : ''), back: { act: 'back' }, focusKey: 'go',
     onNav: (dir) => { if (dir !== 'prev' && dir !== 'next') return false; const n = list.items.length; list.choose((list.at + (dir === 'next' ? 1 : n - 1)) % n); return true; },
     build(s, kit) {
       kit.bg(groundOf(st.club.tier)).classList.add('cr-prem-bg');
@@ -48,21 +67,34 @@ export default function careerPrematch(ui, { state: st }) {
       row(t('career.look.ovr'), p.ovr[0], p.ovr[1]);
       for (const k of BARS) if (p.bars[0][k] || p.bars[1][k]) row(t('career.bar.' + k), p.bars[0][k], p.bars[1][k], p.mine[k], p.was ? p.bars[0][k] - p.was.team[k] : 0);
 
-      // 미션 셋
+      // 스페셜 미션, 그리고 미션 셋
+      if (p.special) specialCard(ui, kit, s, p.special);
       const M = el('div', 'cr-mis', s);
       el('h3', 'cr-lg-h', M, t('career.pre.mission'));
-      const gain = el('p', 'cr-mis-gain', s);
-      list = kit.list('cr-mis-list', { parent: M, pick: true, onPick: (i) => { gain.textContent = `${t('career.pre.rewardHead')} ${t('career.pre.reward', p.missions[i].reward)}`; } });
-      p.missions.forEach((m, i) => {
+      const gain = el('div', 'cr-mis-gain', s), how = el('p', 'k2-sm', gain), pay = el('p', null, gain);
+      const tell = (i) => {
+        const m = p.missions[i], h = m.star ? t('career.mis.aceMark') : howText(ui.ctx, m);
+        how.textContent = h; how.hidden = !h;
+        pay.textContent = t('career.mis.gain', { coin: m.reward.coin, xp: m.reward.xp });
+      };
+      list = kit.list('cr-mis-list', { parent: M, pick: true, onPick: tell });
+      const rows = p.missions.map((m, i) => {
         const it = kit.row(list, { key: 'm' + i, press: () => { kit.focusOn(go, true); }, sfx: '' });
         it.el.classList.add('cr-ticket');
-        el('span', 'k2-num cr-ticket-n', it.el, String(i + 1));
-        const tx = el('span', 'cr-ticket-t', it.el);
-        el('b', null, tx, t(m.key, { n: m.n }));
-        el('span', 'k2-sm', tx, `${m.hard ? t('career.pre.hard') + ', ' : ''}${t('career.pre.coin', { n: m.reward.coin })}`);
-        it.el.dataset.label = t(m.key, { n: m.n });
+        const lv = el('span', 'cr-ticket-n', it.el), tx = el('b', 'cr-ticket-t', it.el), co = el('span', 'cr-ticket-c', it.el), n = el('b', 'k2-num', co);
+        el('i', null, co, t('career.coin'));
+        const put = () => {
+          const x = p.missions[i];
+          lv.textContent = t('career.mis.lv' + x.level); lv.dataset.lv = x.level;
+          tx.textContent = it.el.dataset.label = t(x.key, { n: x.n });
+          if (x.star) { const who = aceText(p.squads[1][p.ace]); tx.append(' '); el('span', 'k2-ace', tx, who); it.el.dataset.label += ` ${who}`; rareFont(ui.ctx, who); }
+          n.textContent = String(x.reward.coin);
+        };
+        put();
+        return { it, tx, put };
       });
       list.mark(p.pick, true);
+      tell(p.pick);
 
       // 내 유니폼과 오늘의 다섯
       const c = cardOf(st, false);
@@ -83,6 +115,21 @@ export default function careerPrematch(ui, { state: st }) {
       else { el('u', null, say); el('p', null, say, t(rise ? 'career.pre.key.up' : 'career.pre.key')); }
       const go = kit.act(t('career.pre.go'), { key: 'go', press: () => ({ act: 'go', mission: list.at }), sfx: 'ui_start' });
       go.el.classList.add('cr-kick');
+      if (swap && (p.swap || p.swapped !== null)) {
+        const sub = kit.subs([{ label: t('career.mis.swap'), key: 'swap', sfx: '', press: () => {
+          const i = list.at, got = p.swap ? swap(i) : null;
+          if (!got) { cue(kit, 'bad'); return; }
+          st = got; p = preview(st);
+          rows[i].put(); tell(i);
+          cue(kit, 'paper'); pop(rows[i].tx, 1.25, 220);
+          shut();
+          kit.focusOn(go, true);
+        } }]).items[0];
+        sub.el.classList.add('cr-sub');
+        const small = el('i', null, sub.el);
+        const shut = () => { small.textContent = t(p.swap ? 'career.mis.swapSub' : 'career.mis.swap.none'); sub.el.classList.toggle('k2-off', !p.swap); sub.disabled = !p.swap; };
+        shut();
+      }
     },
   });
 }

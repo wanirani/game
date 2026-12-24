@@ -11,11 +11,10 @@ import { createClipSource } from './chars/animator.js';
 import { Actor, buildModel, triangleCount } from './chars/actor.js';
 import { buildPlaceholder, plateLetter, preloadPlateFont, clarifyKits } from './chars/placeholder.js';
 import { liftOf, GUARD_ANIM } from './chars/animmap.js';
-import { partyClips } from './chars/party.js';
+import { partyClips, habitOf } from './chars/party.js';
 import { Markers } from './chars/markers.js';
 import { BallView } from './chars/ball.js';
 import { BALL_LOOK } from './flightlook.js';
-import { endScene } from './chars/stylemove.js';
 import { forgetGLB } from './gltf.js';
 
 const HERO_H = 1.8;
@@ -50,6 +49,12 @@ const PREBAKE = ['idle', 'ready', 'gk_ready', 'run', 'sprint', 'walk', 'dribble'
 
 /** 축하 묶음('party')을 받기 시작하는 때(경기 시작 뒤 ms)와 한 사람씩 굽는 틈(ms) */
 const PARTY_LATE = Object.freeze({ ms: 1500, gap: 120 });
+/** 스타일 상점의 동작 표 (chars/stylemove.js). 경기와 상점에서만 쓰므로 늦게 읽는다 (_loadMotion) */
+let STYLE = null;
+/** 산 세리머니가 시작하는 골 장면의 틱. 이 뒤에 고른 것은 받지 않는다 */
+const CELE_AT = (BALANCE.match.goal.netCamTicks ?? 104) + 24;
+/** 이 경기에서 그 선수가 쓰는 스타일 (상점의 { cele, shot, drib, turn }) | null */
+function wearOf(match, id) { const c = match.cfg && match.cfg[id < 5 ? 'home' : 'away'], s = c && c.slots && c.slots[id % 5]; return (s && s.def && s.def.style) || null; }
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /** 공에 발 맞추기를 비운다 (평행 이동 · 뿌리 돌림 · 기울임 · release 때의 값) */
@@ -98,7 +103,7 @@ function portraitDoor(ctx) {
     stillNow: (def, what) => (P ? P.stillNow(def, what) : null),
     lookRoom: () => import('./lookroom.js').then((m) => m.openLookRoom(ctx)),     // 외형을 고르는 화면과 스타일 상점의 선수 → { el, show, turn, fling, close } (lookroom.js)
     warmLookRoom: () => import('./lookroom.js').then((m) => m.warmLookRoom(ctx)),
-    endScene,                                                     // 이긴 경기의 끝에 산 세리머니를 하는가 (chars/stylemove.js). 상점의 골키퍼 안내가 읽는다
+    get endScene() { return !!STYLE && STYLE.endScene; },                                    // 이긴 경기의 끝에 산 세리머니를 하는가 (chars/stylemove.js). 상점의 골키퍼 안내가 읽는다
   };
 }
 
@@ -117,6 +122,9 @@ export class Chars {
     this.pool = [];                    // { key, actor, used: load 번호, busy }
     this.prepared = [];                // load 가 이 경기에 마련한 배우 (선수 번호 순)
     this.loads = 0;
+    this.celeSel = null;               // 골 장면에서 고른 세리머니 { goal, pid, id }
+    this.celeNow = { goal: null, row: null };
+    this.celeOn = null;
     this.free = new Set();             // createActor 로 만든 경기 밖 배우
     this.match = null;
     this.kits = null;                  // 이 경기에서 실제로 입힌 두 팀 색 [홈, 원정] (resolveKits → clarifyKits). HUD · 컷인이 같은 색을 쓴다
@@ -191,7 +199,9 @@ export class Chars {
     const bake = () => {
       const a = this.match && this.actors[i++];
       if (!a) return;
-      for (const n of partyClips(a.heroId)) a.animator._action(this.src.pick(n), 0);
+      const h = habitOf(this.match, a.id);
+      for (const n of [...partyClips(a.heroId, h), ...(STYLE ? STYLE.styleClips(wearOf(this.match, a.id)) : [])]) a.animator._action(this.src.pick(n), 0);
+      a.animator._upperAction(h.run);
       this._partyT = setTimeout(bake, PARTY_LATE.gap);
     };
     this._partyT = setTimeout(() => { this.loadParty().then((ok) => { if (ok) bake(); }); }, PARTY_LATE.ms);
@@ -204,6 +214,11 @@ export class Chars {
         (m) => { this.Motion = m.Motion; },
         (e) => { this.warn('motion layer unavailable - old 2-layer blend (' + (e && e.message ? e.message : e) + ')'); },
       );
+      const cheers = Promise.all([import('./chars/stylemove.js'), import('./chars/procparty.js')]).then(          // 세리머니의 표와 자세
+        ([m]) => { STYLE = m; },
+        (e) => { this.warn('cheers unavailable - old cheer pose (' + (e && e.message ? e.message : e) + ')'); },
+      );
+      this.moPromise = Promise.all([this.moPromise, cheers]);
     }
     return this.moPromise;
   }
@@ -353,6 +368,7 @@ export class Chars {
       a.height = (p.d && p.d.height) || (hero && hero.height) || a.height;
       a.root.scale.setScalar(a.height / HERO_H);
       a.animator.reset();
+      a.st = (hero && hero.style) || null; a.ballView = this.ballView;       // 스타일 상점 (도전 모드의 선수 정의 def.style). 배우는 경기마다 다시 쓰므로 없으면 꼭 비운다 · 그려진 공의 크기 (공 밟기)
       clearAlign(a.animator.align);
       a.setTint(null);
       if (a.ghost !== 1) a.setGhost(1);
@@ -379,6 +395,31 @@ export class Chars {
     this._loadPath();
     this._pathOn();
     this._partySoon();
+  }
+
+  // ── 골 세리머니 (STYLE_SPEC 6.4). 그림에만 쓴다: 시뮬레이션은 모른다 ──
+
+  /** 골 장면의 단추(ui/celepick.js)로 고른 것. 이미 시작했으면(CELE_AT) 넘긴다. 다음 골에는 남지 않는다 */
+  pickCele(pid, id) {
+    const m = this.match;
+    if (m && m.phase === 'goal' && m.goal && m.phaseTick < CELE_AT) this.celeSel = { goal: m.goal, pid, id };
+  }
+
+  /** 그 선수가 지금 골에서 할 세리머니의 id: 고른 것, 없으면 쓰고 있는 셋을 골마다 차례로. 스타일이 없으면 null */
+  celeOf(pid) {
+    const m = this.match, p = m && m.players[pid], sel = this.celeSel;
+    if (!p) return null;
+    if (sel && sel.goal === m.goal && sel.pid === pid) return sel.id;
+    const st = wearOf(m, pid), c = st && st.cele, n = Array.isArray(c) ? c.length : 0;
+    return n ? c[((((st.turn | 0) + p.rec.goals - 1) % n) + n) % n] : null;
+  }
+
+  /** 넣은 선수 id 의 세리머니 줄(stylecele.js) | null. 시작한 뒤에는 그 골이 끝날 때까지 같은 줄이다 (늦게 온 클립이 하던 동작을 바꾸지 않게) */
+  celeMove(match, id) {
+    const g = match.phase === 'goal' ? match.goal : null, c = this.celeNow;
+    if (!g || g.own || g.scorer !== id) return null;
+    if (c.goal !== g || match.phaseTick < CELE_AT) { this.match = match; c.goal = g; c.row = STYLE && STYLE.styleMove(this.celeOf(id), 'cele', this.src.has); }
+    return c.row;
   }
 
   resync(match) {
@@ -499,6 +540,9 @@ export class Chars {
     const b = match.ball;
     const B = this.ballPos.set(lerp(b.px ?? b.x, b.x, alpha), lerp(b.py ?? b.y, b.y, alpha), lerp(b.pz ?? b.z, b.z, alpha));
     this._cineFrame(match);
+    const lead = match.phase === 'goal' && match.goal ? this.actors[match.goal.scorer] : null;       // 산 세리머니는 넣은 선수의 view 에 적는다 (animmap 의 emoteRow)
+    if (this.celeOn && this.celeOn !== lead) this.celeOn.animator.view.cele = null;
+    if ((this.celeOn = lead)) lead.animator.view.cele = this.celeMove(match, match.goal.scorer);
     const cam = this.ctx.stage && this.ctx.stage.camera;
     this._camOk = !!cam;
     if (cam) cam.getWorldPosition(this._camPos);
@@ -724,6 +768,8 @@ export class Chars {
 
   end() {
     clearTimeout(this._partyT);
+    if (this.celeOn) this.celeOn.animator.view.cele = null;
+    this.celeOn = this.celeSel = this.celeNow.goal = this.celeNow.row = null;
     this.markers.end();
     if (this.path) this.path.reset();
     for (const a of this.actors) {

@@ -309,12 +309,27 @@ export function createAnimLib(THREE, opt = {}) {
   }
   lib.scaleOf = (hero) => { need(); return rigOf(hero).rig.hipY / (lib.index.hip || 1.05); };
 
+  // 손목이 사람이 꺾을 수 없는 만큼(최대 111°) 꺾이는 두 클립: 45° 부터 부드럽게 눌러 60° 를 넘지 않게 한다 (손의 회전은 아래팔에 대한 것이다)
+  const WRIST = { party_wave: 1, party_applaud: 1 }, W0 = Math.PI / 4, W1 = Math.PI / 3, tamed = new Map();
+  function wristOf(name, k, tr) {
+    const e = entries.get(name), n = (e && (e.alias ?? e.mirror)) || name;
+    if (!tr || !/^hand[LR]$/.test(k) || !WRIST[n]) return tr;
+    const key = name + k; if (tamed.has(key)) return tamed.get(key);
+    const q = new Float32Array(tr.q);
+    for (let i = 0; i < q.length; i += 4) {
+      const s = q[i + 3] < 0 ? -1 : 1, a = 2 * Math.acos(Math.min(1, q[i + 3] * s)); if (a <= W0) continue;
+      const b = W0 + (W1 - W0) * (1 - Math.exp(-(a - W0) / (W1 - W0))), m = (Math.sin(b / 2) / Math.sin(a / 2)) * s;
+      q[i] *= m; q[i + 1] *= m; q[i + 2] *= m; q[i + 3] = Math.cos(b / 2);
+    }
+    const out = { times: tr.times, q }; tamed.set(key, out); return out;
+  }
+
   /** 정규 클립 → 이 뼈대의 THREE.AnimationClip.  L_b = P_b⁻¹ · D_b · W_b(rest),  골반 위치 = 부모⁻¹ · (쉬는 자리 + 이동 × 골반 높이) */
   function build(name, rig) {
     const c = canonOf(name), tracks = [], a = [0, 0, 0, 1], b = [0, 0, 0, 1];
     for (const k of KEYS) {
       const B = rig.bones[k]; if (!B) continue;
-      const tr = c.rot.get(k), n = tr ? tr.times.length : 1, vals = new Float32Array(n * 4);
+      const tr = wristOf(name, k, c.rot.get(k)), n = tr ? tr.times.length : 1, vals = new Float32Array(n * 4);
       qconj(B.P, 0, a);
       if (tr) for (let i = 0; i < n; i++) { qmul(a, 0, tr.q, i * 4, b, 0); qmul(b, 0, B.W, 0, vals, i * 4); qnorm(vals, i * 4); }
       else { qmul(a, 0, B.W, 0, vals, 0); qnorm(vals, 0); }   // 이 클립이 안 움직이는 뼈 → 쉬는 자세로 못 박는다 (앞 클립의 자세가 남지 않게)

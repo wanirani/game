@@ -30,7 +30,7 @@ function driftOf(seed, clubs, season) {
   return clubs.map((c) => Math.round((rand(hashRng('drift', seed, c, season)) * 2 - 1) * d * 10) / 10);
 }
 
-/** 시즌을 새로 연다 (n 번째) */
+/** 시즌을 새로 연다 (n 번째). 첫 라운드의 미션은 구단이 정해진 뒤 quest.js 의 _openRound 가 넣는다 */
 export function _startSeason(state, n) {
   const tables = {};
   const scores = {};
@@ -42,7 +42,7 @@ export function _startSeason(state, n) {
   }
   state.season = {
     n, round: 0, tries: 0, cupRound: 0, my: emptyMy(), results: [], tables, scores, mates: [0, 1, 2, 3, 4].map(() => [0, 0]), log: [],
-    missions: { match: ['M01', 'M02', 'M03'], pick: 0, season: [] }, advised: false, end: null,
+    missions: { match: [], pick: 0, swap: null, season: [] }, advised: false, end: null,
   };
 }
 

@@ -24,6 +24,8 @@ class MatchHud extends Hud {
     if (!ui.ht) ui.ht = await import('./screens/halftime.js').catch(() => null);
     if (ui.cp) ui.cp.end();
     ui.cp = info && info.context && info.context.mode === 'career' ? await import('./celepick.js').then((m) => m.createPick(ui), () => null) : null;      // 골 장면에서 고르는 세리머니: 도전 모드의 경기에서만
+    if (ui.ml) ui.ml.end();
+    ui.ml = info && info.context && info.context.mode === 'career' && ui.mission ? await import('./misline.js').then((m) => m.createLine(ui), () => null) : null;      // 고른 미션과 스페셜 미션의 작은 칸
     return super.load(info);
   }
   begin(match) { super.begin(match); this.ui._overlaySync(match); }
@@ -47,6 +49,8 @@ export class UI {
     this._late = null;               // 한 벌이 오기 전에 눌린 타이틀: 메뉴가 뜰 때까지 남는다
     this._half = null;
     this.cp = null;                  // 골 장면에서 세리머니를 고르는 단추 (celepick.js) — 도전 모드의 경기에서만 MatchHud.load 가 받는다
+    this.mission = null;             // 도전 모드 경기의 미션 세기 (misline.js missionSession) · 화면의 작은 칸 (createLine)
+    this.ml = null;
     this.sk = null;                  // 새 화면의 한 벌 (stagekit.js) · 화면 바꾸기 (blades.js) — k2() 가 받는다
     this.bl = null;
     this._sk = null;
@@ -159,10 +163,13 @@ export class UI {
 
   /**
    * 경기 장면의 고리 (src/scenes/match.js 가 경기를 만들 때 부른다) → { begin(match), step(match), ended(match), dispose() } | null.
-   * 수련(context.mode 'practice')만 고리를 가진다: 과제 진행(practice.js 의 drillTick · freeTick)을 매 sim.step 뒤에 돌린다.
+   * 수련(context.mode 'practice')은 과제 진행(practice.js 의 drillTick · freeTick)을, 도전 모드('career')는 미션 세기(misline.js)를 매 sim.step 뒤에 돌린다.
+   * 고리에 summary(요약) 가 있으면 경기의 요약이 그것을 거쳐 나온다.
    */
   async matchHook(intent, sim) {
     const mode = intent && intent.context && intent.context.mode;
+    this.mission = null;
+    if (mode === 'career') return import('./misline.js').then((m) => m.missionSession(this, intent), (err) => { console.warn('[hk:ui] missions:', err); return null; });
     if (mode !== 'practice') return null;
     const mod = await modeModule('practice');
     return mod.drillSession(this, intent, sim);
@@ -181,12 +188,14 @@ export class UI {
       if (this._half) this._half.update(match);
     } else if (this._half) { this._half.remove(); this._half = null; }
     if (this.cp) this.cp.sync(match);
+    if (this.ml) this.ml.sync(match, this.hud);
     if (this.drill && this.drill.paint) this.drill.paint(match, host);
   }
 
   _overlayEnd() {
     if (this._half) { this._half.remove(); this._half = null; }
     if (this.cp) this.cp.end();
+    if (this.ml) this.ml.end();
     if (this.drill && this.drill.unpaint) this.drill.unpaint();
   }
 

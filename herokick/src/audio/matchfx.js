@@ -11,10 +11,12 @@ import { ELEMENTS, SURFACES } from './sfx.js';
 import { clamp } from './mixer.js';
 import { Reactions } from './reactions.js';
 import { tone } from './synth.js';
+import { standsFor } from './stands_table.js';
 
 const TIER_RANK = { C: 0, B: 1, A: 2, S: 3 };
 const BUF_KEYS = ['a', 'b', 'c', 's', 'ult'];
 const dB = (db) => Math.pow(10, db / 20);
+const SOFT = new Set(['goal', 'near_miss', 'perfect_dodge', 'hazard', 'special_release']);      // 등급은 높아도 몸과 공이 부딪는 소리가 아니다 (필살기는 앞의 숨이 따로 있다)
 const TONE_DOWN = Math.pow(2, -2 / 12);   // 3타째는 한 음 낮게
 const MINUS_3DB = Math.pow(10, -3 / 20);
 
@@ -67,8 +69,41 @@ class MatchFx {
     return this.react;
   }
 
+  // ── 응원석 (stands.js) 과 선수들의 부름 (calls.js) ─────────────────────────────
+
+  /** load: 이 경기의 응원석과 스피커의 노래를 정한다 */
+  _planStands(info) {
+    this._stand = standsFor(info, this._want.sound);
+    const A = this.ctx.assets;
+    this._yard = this._stand.trot && A && A.has('audio/music/town.mp3') === true ? 'yard' : null;
+  }
+
+  /** 소리가 풀린 채로 경기가 시작됐다 (또는 경기 중에 풀렸다): 응원석을 세운다 */
+  _standUp(match) {
+    if (this.stands) this._standDown();
+    if (!this._ready || !this._stand) return;
+    const seed = (match && match.cfg && match.cfg.seed) | 0;
+    this.stands = this.crowd.stands = new this._Stands(this, this._stand, match);
+    this.calls = this._stand.career ? new this._Calls(this, seed) : null;
+    if (this._stand.career && !this._yard) this.mix.hold('tier', -6);        // 상위 리그: 응원이 앞, 음악은 뒤
+    if (this._yard) { this._yard = 'yard'; const S = [30.47619, 0, 15.238095]; this._trotFrom = S[(this._yardN = ((this._yardN ?? -1) + 1) % 3)]; }   // 지난 경기와 다른 자리에서: 후렴 · 1절 · 2절
+  }
+
+  _standDown() {
+    if (this.stands) this.stands.end();
+    this.stands = this.calls = null;
+    if (this.crowd) this.crowd.stands = null;
+  }
+
+  /** 경기가 끝나면 맨 뒤에 받던 말(stands_table.js 의 late)을 놓는다: 이어질 화면의 노래가 25 MB 다. 바이트는 갖고 있어 다음 경기에 다시 풀기만 한다 */
+  _dropLate() {
+    if (!this._stand || !this._stand.career || !this._packs) return;
+    for (const n of this._stand.late) for (const key of Object.keys((this._packs.packs['audio/pack/' + n + '.mp3'] || { items: {} }).items)) this._files.delete(key);
+  }
+
   _onEvent(ev) {
     this._direct(ev);
+    if (this._ready && !this.muted) { if (this.stands) this.stands.onEvent(ev, this.match); if (this.calls) this.calls.onEvent(ev, this.match); }
     (this.react || this._arm()).onEvent(ev, this.match);
     if (!this._ready || this.muted) return;
     if (ev.type === 'shotThrough') this._through(ev);
@@ -84,6 +119,7 @@ class MatchFx {
   }
 
   _watch(match) {
+    if (this.calls && this._ready && !this.muted) this.calls.sync(match);
     (this.react || this._arm()).sync(match);
     this._watchCharge(match);
     this._watchPresses(match);
@@ -292,6 +328,7 @@ class MatchFx {
         break;
       case 'matchEnd': {
         d.ended = true;
+        if (this._stand && this._stand.trot && this._yard) break;        // 동네: 스피커의 노래가 그대로 흐른다. 징과 말이 승부를 알린다 (stands.js)
         const side = this._humanSide();
         // 사람의 팀이 이기면 승리, 지면 패배. 관전(사람 없음)과 무승부는 승리 곡으로 마무리한다
         const lose = side >= 0 && ev.winner !== side && ev.winner !== -1;
@@ -363,7 +400,10 @@ class MatchFx {
     const rank = TIER_RANK[tier] || 0;
     const low = rank >= TIER_RANK[A.kbSub.from] && this._kb() && (c.scope === 'global' || this._humanIn(ev)) ? 0.35 * dB(A.kbSub.db) : 0;
     this.play(name, { ...at, gain, pitch, tier, power, body, low });
-    if (rank >= TIER_RANK.A && this.voice.dip) this.voice.dip();
+    // 강한 타격이 닿는 순간 음악과 관중과 울리던 대사가 비켜서고, 0.3초는 아무도 새 말을 꺼내지 않는다
+    const front = (rank >= TIER_RANK.B || name === 'hit_mid') && !SOFT.has(ev.cls) && !/^shot_(tap|half)$/.test(name);
+    if ((front || rank >= TIER_RANK.A) && this.voice.dip) this.voice.dip();
+    if (front) { if (this.mix.give) this.mix.give(); if (this.stands) this.stands.hold(0.32, true); }
 
     if (ev.cls === 'special_release' && ev.impact && ev.kind !== 'save') {
       this.play('sp_imp_' + ev.impact, { ...at, gain: MINUS_3DB });
@@ -417,7 +457,7 @@ class MatchFx {
     p.tick = this.match ? this.match.tick : 0;
     if (this.ctx.bus) this.ctx.bus.emit('crowd:react', p);
     if (!this._ready || this.muted) return;
-    this.crowd.react(kind, level);
+    this.crowd.react(kind, level, side);
     if (kind === 'superSave') this.stinger('save');
     else if (kind === 'post') this.stinger('post');
   }
@@ -451,7 +491,7 @@ class MatchFx {
   _event(ev) {
     const at = () => this._pos(ev);
     switch (ev.type) {
-      case 'whistle': if (WHISTLE[ev.kind] && !(ev.kind === 'kickoff' && this._passingKickoff())) this.play(WHISTLE[ev.kind], { gain: WHISTLE_GAIN }); if (ev.kind === 'half') this.voice.announce('half', { delay: 0.6 }); break;
+      case 'whistle': if (WHISTLE[ev.kind] && !(ev.kind === 'kickoff' && this._passingKickoff()) && !(this.stands && this.stands.whistle(ev.kind))) this.play(WHISTLE[ev.kind], { gain: WHISTLE_GAIN }); if (ev.kind === 'half') this.voice.announce('half', { delay: 0.6 }); break;
       case 'phase': if (ev.phase === 'fulltime' && this.match && this.match.period === 3 && !(this.match.golden && this.match.golden.judged)) this.play(WHISTLE.full, { gain: WHISTLE_GAIN }); break;      // 골든골로 끝난 경기: 종료 휘슬 사건이 따로 없다
       case 'clock':
         if (CLOCK[ev.kind]) this.play(CLOCK[ev.kind]);
@@ -526,9 +566,24 @@ class MatchFx {
     if (!m || !m.teams) return;
     const ctrl = m.teams.some((t) => t.ctrl === ev.by && t.human >= 0);
     const owner = m.ball && m.ball.owner === ev.by;
-    if (!ctrl && !owner) return;
+    if (!ctrl && !owner && !this._chaser(m, ev.by)) return;
+    // 한 초에 아홉 걸음까지, 먼저 버리는 것은 쫓는 상대의 걸음이다
+    const now = this.ac.currentTime, S = this._steps || (this._steps = []);
+    while (S.length && S[0] < now - 1) S.shift();
+    if (S.length >= (ctrl || owner ? 9 : 6)) return;
+    S.push(now);
     const name = surfaceName('step', ev.surface || (this.pitch && this.pitch.look && this.pitch.look.surfaceSound));
     this.play(name, { x: ev.x, z: ev.z, gain: ev.sprint ? 0.55 : 0.35 });
+  }
+
+  /** 공 4 m 안에서 공을 쫓는 가장 가까운 상대인가: 따라붙는 발소리가 들려야 급하다 */
+  _chaser(m, by) {
+    const b = m.ball, p = m.players[by];
+    if (!b || !p || b.owner < 0 || m.players[b.owner].team === p.team) return false;
+    const d = Math.hypot(p.x - b.x, p.z - b.z);
+    if (d > 4) return false;
+    for (const q of m.players) if (q.team === p.team && q.id !== p.id && Math.hypot(q.x - b.x, q.z - b.z) < d) return false;
+    return true;
   }
 
   _gauge(ev) {
@@ -655,6 +710,7 @@ class MatchFx {
     const m = this.match;
     const p = m && m.players && Number.isInteger(playerId) && playerId >= 0 ? m.players[playerId] : null;
     if (!p) return null;
+    if (this.calls && kind !== 'shout' && this._file('stands/call_p1_oof')) { if (kind === 'hit') this.calls.oof(p); return null; }      // 도전 모드의 선수: 신음과 '됐다!' 는 calls.js
     const end = this.voice.hero(whoOf(m, p), kind, { key: playerId, delay, specialId });
     if (end && this.voice.line) this._spoken(this.voice.line, playerId);      // 녹음이 나왔다: 음악을 낮추고 자막에 알린다 (files.js)
     this.voice.line = null;
@@ -663,7 +719,9 @@ class MatchFx {
 }
 
 /** AudioSys 에 경기의 반쪽을 건다 (한 번) */
-export function installMatchFx(AudioSys) {
+export function installMatchFx(AudioSys, Stands, Calls) {
+  AudioSys.prototype._Stands = Stands;
+  AudioSys.prototype._Calls = Calls;
   for (const k of Object.getOwnPropertyNames(MatchFx.prototype)) {
     if (k !== 'constructor') Object.defineProperty(AudioSys.prototype, k, { value: MatchFx.prototype[k], writable: true, configurable: true });
   }

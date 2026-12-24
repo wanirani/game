@@ -37,6 +37,8 @@ const NEW = {
   'dream.nameUse': '이 이름으로',
   'dream.unsaved': '아직 저장하지 않았습니다',
   // ── 설정 ──
+  'set.crowdVoice': '응원 목소리',
+  'set.desc.crowdVoice': '관중석에서 외치는 말과 응원가를 들려줍니다. 끄면 함성과 박수, 북소리만 남습니다',
   'set.voiceSubtitle': '영웅 대사 자막',
   'set.desc.voiceSubtitle': '영웅이 외치는 말을 화면 아래에 글로 보여 줍니다',
   'help.r.spin.touch': '{SPIN}',

@@ -15,7 +15,7 @@ import { zeros, clamp, draftAttrs, startAttrs, isLocked, checkPoints, recommendP
 import { checkName, checkBackName, backName, genName, hasPool } from './names.js';
 import { genLook } from './gen.js';
 import { initLeagues, roundCount, seasonOver } from './season.js';
-import { offerMissions, okMissions } from './missions.js';
+import { freshQuest, repairQuest, repairOffer } from './quest.js';
 import { okArticle } from './news.js';
 import { freshStyle, repairStyle } from './style.js';
 
@@ -105,7 +105,7 @@ export function createCareer(draft, seed) {
     },
     club: null, season: null, leagues: initLeagues(sd), train: { chances: 0, last: CB.train.first[draft.role], paid: false },
     wallet: { coin: 0, ticket: 0, stamp: 0, token: 0, scroll: 0 }, scout: { count: 0, sinceHero: 0 }, heroes: [], mats: 0, masters: [], story: [],
-    nt: { qual: [], called: false }, news: [], history: [], playMin: 0, style: freshStyle(),
+    nt: { qual: [], called: false }, news: [], history: [], playMin: 0, style: freshStyle(), quest: freshQuest(),
   };
 }
 
@@ -125,7 +125,7 @@ export function migrate(doc) {
   return { ok: chk.ok, doc: d, from: doc.v, code: chk.ok ? null : 'broken', errors: chk.errors, fixed };
 }
 
-/** 곁가지 칸이 이상하면 저장을 물리치지 않고 처음 값으로 되돌린다: 훈련 종목 · 이번 라운드의 미션 · 기사 · 스타일. 닫힌 능력치에 쓴 포인트는 돌려준다. → 고친 칸의 이름들 (제자리에서 고친다) */
+/** 곁가지 칸이 이상하면 저장을 물리치지 않고 처음 값으로 되돌린다: 훈련 종목 · 이번 라운드의 미션 · 스페셜 · 기사 · 스타일. 닫힌 능력치에 쓴 포인트는 돌려준다. → 고친 칸의 이름들 (제자리에서 고친다) */
 function repair(d) {
   const fixed = [];
   if (isObj(d.me) && ROLES.includes(d.me.role)) {
@@ -144,14 +144,8 @@ function repair(d) {
       if (back) { d.me.ap += back; fixed.push('me.attr'); }
     }
   }
-  if (isObj(d.season)) {
-    const role = isObj(d.me) ? d.me.role : 'FW';
-    const m = d.season.missions;
-    if (!isObj(m) || !okMissions(m.match, role) || !Number.isInteger(m.pick) || m.pick < 0 || m.pick >= m.match.length) {
-      d.season.missions = { ...(isObj(m) ? m : {}), match: offerMissions(Number.isInteger(d.season.round) && d.season.round > 0 ? d.season.round : 0, role), pick: 0 };
-      fixed.push('season.missions');
-    }
-  }
+  if (repairQuest(d)) fixed.push('quest');                       // 시험판 6 까지의 저장에는 이 칸이 없다: 조용히 채운다
+  if (isObj(d.season) && isObj(d.me) && ROLES.includes(d.me.role) && isObj(d.quest) && repairOffer(d)) fixed.push('season.missions');
   if (Array.isArray(d.news) && !d.news.every(okArticle)) { d.news = d.news.filter(okArticle); fixed.push('news'); }
   if (repairStyle(d)) fixed.push('style');
   return fixed;

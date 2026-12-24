@@ -10,7 +10,7 @@
 import { BALANCE, getHero, getSpecial } from '../data/index.js';
 import { SFX_NAMES, renderSfx } from './sfx.js';
 import { clamp, dbToGain } from './mixer.js';
-import { DRUM, TRACK_LEVEL, stepSeconds } from './music.js';
+import { DRUM, TRACK_LEVEL, SUNG, stepSeconds } from './music.js';
 
 // ── 표: 파일에서 잰 값 (tools/pipeline/ready/stage2b 의 sounds.json · music.json). 파일을 바꾸면 다시 잰다 ──
 
@@ -30,18 +30,29 @@ export const FILE_TRACKS = Object.freeze({
   golden: { bpm: 156, lead: 0.014, root: 41, scale: 'gyemyeon' },    // 바단조
   victory: { bpm: 0, lead: 0, root: 50, scale: 'gung' },
   defeat: { bpm: 0, lead: 0, root: 40, scale: 'gyemyeon' },
+  town: { bpm: 126, lead: 0.742, root: 50, scale: 'gung' },          // 라장조 (부르는 노래의 박자: stands_table.js TROT 와 같은 값)
+  town_b: { bpm: 128, lead: 0.032, root: 43, scale: 'gung' },        // 사장조
+  yard: { bpm: 126, lead: 0.742, root: 50, scale: 'gung', song: 'town' },
+  yard_b: { bpm: 128, lead: 0.032, root: 43, scale: 'gung', song: 'town_b' },
 });
 const HARD_START = new Set(['match_a', 'match_b', 'match_c', 'match_d', 'golden', 'victory']);   // 첫 박이 센 곡: 서서히 키우지 않는다
 
 const HALF_BAR = 8;              // 넘겨주는 줄: 합성 곡의 반 마디 (16분 여덟 칸)
 const HAND_IN = 0.7;             // 초 — 파일이 다 커질 때까지
 const VOICE_DUCK = -4;           // dB — 대사가 울리는 동안의 음악
-const DIP = 0.5;                 // 큰 타격(A · S)이 터지는 순간 대사를 이만큼으로 (−6 dB)
+const DIP = 0.4;                 // 강한 타격이 터지는 순간 울리던 대사를 이만큼으로 (−8 dB: mixer.js give 와 같다)
 const DIP_SEC = 0.26;
 const LANES = 4;                 // 한꺼번에 받는 수
 const FIRST = /^(hit|shot|kick|pass|swing|tackle|steal|body|block|post|net|gk|cutin|sp|goal|clash|head|trap|catch|parry|smother|cross|whiff)/;   // 먼저 받는 소리
 const END_TRACKS = ['golden', 'victory', 'defeat'];
 const ANN = ['goal', 'ownGoal', 'kickoff', 'golden', 'judge', 'clash', 'catch', 'parry', 'reflect', 'perfectReflect', 'buzzer', 'duel', 'half', 'full', 'win', 'lose'];
+const MISSION = ['mission.done', 'mission.special'];      // 알림이 부르는 이름 (조리법은 sfx_career.js)
+const LO = '#lo';                    // 같은 파일을 낮은 표본율로 푼 것의 열쇠
+const SPEECH_RATE = 32000;           // 이웃의 말 · 부름 · 방송: 파일(40 kbps)에 12 kHz 위의 소리가 없다. 메모리가 덜 든다
+const STAND_RATE = 24000;            // 함성 · 북 · 구호 · 응원가 · 장내 해설
+const TROT_RATE = 22050;             // 스피커의 트로트: 어차피 4.2 kHz 위를 거른다
+const STANDS = /pack\/(town|town_more|region|pa|crowd_.|support|calls|voice_ann)\.mp3$/;
+const PACK = (n) => 'audio/pack/' + n + '.mp3';
 const PACKS = 'audio/packs.json';   // 짧은 소리의 묶음과 자르는 표 (tools/audio/pack.mjs)
 const sfx = (n) => 'audio/sfx/' + n + '.mp3';
 const voice = (n) => 'audio/voice/' + n + '.mp3';
@@ -57,48 +68,116 @@ class FileSys {
   async _planFiles(info) {
     const assets = this.ctx.assets;
     if (!assets || !info) return;
-    const pitch = info.pitch;
-    const list = SFX_NAMES.filter((n) => FIRST.test(n)).map(sfx);
-    this._nextTrack = pitch ? pitch.music : null;
-    if (pitch && pitch.music) list.push(track(pitch.music));
-    for (const sp of info.specials || []) if (sp && sp.id) list.push(voice('sp_' + sp.id));
-    for (const id of info.heroIds || []) for (const k of ['shout', 'goal', 'hit']) list.push(voice(id + '_' + k));
-    list.push(...SFX_NAMES.filter((n) => !FIRST.test(n)).map(sfx), ...ANN.map((k) => voice('ann_' + k)));
-    const com = await import('../data/commentary.js').catch(() => null);
-    if (com) for (const k of com.COMMENTARY_KEYS) list.push(voice('com_' + k));
-    if (pitch) list.push(...END_TRACKS.map(track));
-    if (pitch && pitch.ambience) list.push('audio/amb/' + pitch.ambience + '.mp3');
+    const pitch = info.pitch, st = this._stand, town = !!st.career && st.key <= 1, trot = this._yard && SUNG[this._yard].song;
     const packs = (assets.has(PACKS) === true && await assets.json(PACKS)) || { packs: {} };
     const inPack = new Map();
     for (const [p, k] of Object.entries(packs.packs)) if (assets.has(p) === true) for (const key of Object.keys(k.items)) inPack.set(key, p);
     this._packs = packs;
+    this._findVariants(inPack.keys());
+    const sounds = (first) => SFX_NAMES.concat(MISSION).filter((n) => FIRST.test(n) === first && !(town && n.startsWith('whistle_'))).flatMap((n) => { const v = this._vars.get('sfx/' + n); return v ? v.keys : [sfx(n)]; });
+    const mute = !!(this.ctx.settings && this.ctx.settings.crowdVoice === false);
+    const whole = (names) => names.flatMap((n) => Object.keys((packs.packs[PACK(n)] || { items: {} }).items)).filter((k) => st.key === 6 || mute || !k.includes('/chant_'));      // 응원석의 묶음은 통째로 쓴다. 낱말 없는 응원가는 부를 때만
+    const list = sounds(true);
+    this._lo = new Set();                       // 낮은 표본율로 푸는 곡: 운동장 스피커의 트로트 · 서포터스의 응원가
+    this._soon = true;
+    this._nextTrack = trot ? this._yard : pitch ? pitch.music : null;
+    if (town) list.push(...whole(st.packs));
+    if (trot) { this._lo.add(track(trot)); list.push(track(trot)); } else if (pitch && pitch.music) list.push(track(pitch.music));
+    for (const sp of info.specials || []) if (sp && sp.id) list.push(voice('sp_' + sp.id));
+    for (const id of info.heroIds || []) for (const k of ['shout', 'goal', 'hit']) list.push(voice(id + '_' + k));
+    if (!town) list.push(...whole(st.packs));
+    list.push(...sounds(false));
+    if (!town) list.push(...ANN.map((k) => voice('ann_' + k)));
+    const com = await import('../data/commentary.js').catch(() => null);
+    if (com) for (const k of com.COMMENTARY_KEYS) list.push(voice('com_' + k));
+    // 끝 곡: 도전 모드에는 골든골이 없고, 동네는 스피커의 노래가 끝까지 흐른다
+    if (pitch && !trot) list.push(...END_TRACKS.filter((id) => id !== 'golden' || !st.career).map(track));
+    if (pitch && pitch.ambience) list.push('audio/amb/' + pitch.ambience + '.mp3');
+    for (const id of st.songs) { this._lo.add(track(id)); list.push(track(id)); }
+    list.push(...whole(st.late));
     this._cuts = new Map();                     // 묶음 → 이 경기에서 쓸 소리들
     const keep = new Set();
     this._plan = [];
     for (const p of list) {
       const from = assets.has(p) === true ? p : inPack.get(p);
-      if (!from) continue;
+      if (!from || keep.has(p)) continue;
       keep.add(p);
       if (from === p) this._plan.push(p);
       else if (this._cuts.has(from)) this._cuts.get(from).push(p);
       else { this._cuts.set(from, [p]); this._plan.push(from); }
     }
-    for (const p of this._files.keys()) if (p.startsWith('audio/voice/') && !keep.has(p)) this._files.delete(p);   // 지난 경기 영웅의 녹음을 놓는다
+    for (const p of this._files.keys()) if (/^audio\/(voice|stands)\//.test(p) && !keep.has(p)) this._files.delete(p);   // 지난 경기 영웅의 녹음 · 다른 구장의 응원석을 놓는다
     this._fetchPlan();
   }
 
   /** 세워 둔 목록을 받기 시작한다 (소리가 풀린 뒤) */
   _fetchPlan() {
     if (!this.ac || !this._plan) return;
-    this._todo = this._plan.filter((p) => (this._cuts.get(p) || [p]).some((k) => !this._files.has(k)));
+    this._todo = this._plan.filter((p) => (this._cuts.get(p) || [this._lo.has(p) ? p + LO : p]).some((k) => !this._files.has(k)));
     this._plan = null;
     while ((this._lanes | 0) < LANES && this._todo.length > (this._lanes | 0)) { this._lanes = (this._lanes | 0) + 1; this._lane(); }
+  }
+
+  /** 같은 소리의 여러 녹음: <이름>.mp3 · <이름>_2.mp3 … → 이름마다 섞은 주머니 */
+  _findVariants(keys) {
+    const all = new Set(keys);
+    this._vars = new Map();
+    for (const key of all) {
+      const m = /^audio\/(sfx\/.+)_([2-4])\.mp3$/.exec(key), base = m && 'audio/' + m[1] + '.mp3';
+      if (!m || !all.has(base)) continue;
+      const v = this._vars.get(m[1]) || { keys: [base], bag: [], last: null };
+      v.keys.push(key);
+      this._vars.set(m[1], v);
+    }
+  }
+
+  /** 녹음이 셋 넘게 있는 소리인가: 높낮이를 덜 흔들어도 되풀이로 들리지 않는다 */
+  _many(name) { const v = this._vars && this._vars.get('sfx/' + name); return !!v && v.keys.length > 2; }
+
+  /** 받아 푼 파일 → AudioBuffer | null. 녹음이 여럿이면 섞은 주머니에서 하나씩 꺼낸다: 다 나오기 전에는 되풀이되지 않고, 다시 섞은 첫 장은 방금 낸 것이 아니다 */
+  _file(rel) {
+    const v = this._vars && this._vars.get(rel);
+    let key = 'audio/' + rel + '.mp3';
+    if (v && rel === 'sfx/swing_slide') key = v.keys[/dirt|sand|dust/.test((this.pitch && this.pitch.look && this.pitch.look.surfaceSound) || '') ? 0 : 1];      // 이것은 땅으로 고른다: 흙 · 잔디
+    else if (v) {
+      if (!v.bag.length) {
+        v.bag = v.keys.slice();
+        for (let i = v.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [v.bag[i], v.bag[j]] = [v.bag[j], v.bag[i]]; }
+        if (v.bag[v.bag.length - 1] === v.last) v.bag.unshift(v.bag.pop());
+      }
+      key = v.last = v.bag.pop();
+    }
+    return this._files.get(key) || (v ? this._files.get(v.keys[0]) : null) || null;
+  }
+
+  /** 운동장 스피커의 노래(yard · yard_b)면 낮은 표본율로 푼 것 → Promise | null */
+  _songOf(id) {
+    const s = SUNG[id], p = s && s.song && track(s.song);
+    if (!p || this.ctx.assets.has(p) !== true) return null;
+    return this._loadFile(p, true);
+  }
+
+  /** 서포터스의 응원가: 풀려 있으면 그 버퍼 (아직이면 null — 부르지 않는다) */
+  _songFile(id) { return this._files.get(track(id) + LO) || null; }
+
+  /** 후반의 노래: 둘째 트로트를 이미 받아 두었으면(상점 · 이긴 날에 흐른다) 그것으로 바꾼다 */
+  _trotSwap() {
+    if (this._want.music !== 'yard' || !this._here.has(track('town_b'))) return;
+    this._yard = 'yard_b';
+    this.music('yard_b', { fade: 1.2, from: 45 });
+  }
+
+  /** 소리를 rate 로 푸는 곳. 없는 브라우저면 null (제 표본율로) */
+  _decoder(rate) {
+    const A = globalThis.OfflineAudioContext, all = this._decs || (this._decs = {});
+    if (all[rate] === undefined) { try { all[rate] = A ? new A(1, 1, rate) : null; } catch { all[rate] = null; } }
+    return all[rate];
   }
 
   async _lane() {
     while (this.ac && this._todo.length) {
       const p = this._todo.shift();
-      if (this._cuts.has(p)) await this._loadPack(p); else if (END_TRACKS.some((id) => p === track(id))) { if (await this.ctx.assets.buffer(p)) this._here.add(p); } else await this._loadFile(p);
+      if (this._cuts.has(p)) await this._loadPack(p); else if (END_TRACKS.some((id) => p === track(id))) { if (await this.ctx.assets.buffer(p)) this._here.add(p); } else await this._loadFile(p, this._lo.has(p));
     }
     this._lanes--;
   }
@@ -114,15 +193,17 @@ class FileSys {
     const raw = await this.ctx.assets.buffer(path);
     if (!raw || !this.ac) return;
     try {
-      const big = await this.ac.decodeAudioData(raw.slice(0));
+      const big = await ((STANDS.test(path) && this._decoder(/crowd_|support|voice_ann/.test(path) ? STAND_RATE : SPEECH_RATE)) || this.ac).decodeAudioData(raw.slice(0));
       const x = big.getChannelData(0);
       const r = big.sampleRate / rate;
       let k = 1;
       for (let i = 2; i < mark * r; i++) if (Math.abs(x[i]) > Math.abs(x[k])) k = i;
       const shift = k - at * r;
       if (!(Math.abs(x[k]) > 0.2) || Math.abs(shift) > 2600 * r) throw new Error('pack mark not found');
+      let n = 0;
       for (const key of want) {
         if (this._files.has(key)) continue;
+        if (++n % 12 === 0) { await new Promise((ok) => setTimeout(ok, 0)); if (!this.ac) return; }      // 자르기를 나누어 한다: 킥오프 무렵의 화면이 끊기지 않게
         const from = Math.max(0, Math.round(items[key][0] * r + shift));
         const cut = x.subarray(from, from + Math.round(items[key][1] * r));
         const buf = this.ac.createBuffer(1, Math.max(1, cut.length), big.sampleRate);
@@ -141,24 +222,26 @@ class FileSys {
   }
 
   /** → Promise<AudioBuffer|null>. near = 바이트는 와 있고 풀기만 남았다 (곡이 합성으로 먼저 시작하지 않고 조금 더 기다린다) */
-  _loadFile(path) {
+  _loadFile(file, lo = false) {
+    const path = lo ? file + LO : file;
     const cur = this._files.get(path);
     if (cur) return Promise.resolve(cur);
     if (cur === null || !this.ac || !this.ctx.assets) return Promise.resolve(null);
     const going = this._pending.get(path);
     if (going) return going;
-    const p = this.ctx.assets.buffer(path).then((raw) => {
+    const p = this.ctx.assets.buffer(file).then((raw) => {
       if (!raw) { this._files.set(path, null); return null; }
-      this._here.add(path);
+      this._here.add(file);
       return this.ac ? this._decode(path, raw) : null;
     }).finally(() => { this._pending.delete(path); });
-    p.near = this._here.has(path);
+    p.near = this._here.has(file);
     this._pending.set(path, p);
     return p;
   }
 
   _decode(path, raw) {
-    return this.ac.decodeAudioData(raw.slice(0)).then((buf) => {
+    const by = path.endsWith(LO) ? this._decoder(path.includes('/song_') ? STAND_RATE : TROT_RATE) : null;
+    return (by || this.ac).decodeAudioData(raw.slice(0)).then((buf) => {
       this._files.set(path, buf);
       if (path.startsWith('audio/music/')) this._sweepMusic();      // 푸는 동안 다른 곡으로 바뀌었으면 도로 놓는다
       return buf;
@@ -171,16 +254,17 @@ class FileSys {
 
   /** 지금 곡과 이어질 곡(메뉴에서는 받아 둔 다음 경기의 곡) 말고는 푼 것을 놓는다: 메뉴 곡 하나가 35 MB 다 (바이트는 assets 가 갖고 있어 다시 풀기만 하면 된다) */
   _sweepMusic() {
-    const id = this._want.music;
-    if (id !== 'menu') this._nextTrack = null;
-    const keep = id === 'menu' || !id ? [id, this._nextTrack] : id === 'victory' || id === 'defeat' ? [id, 'menu'] : [id, ...END_TRACKS];
-    const paths = keep.map(track);
+    const id = this._want.music, home = !id || id === 'menu' || id === 'town' || id === 'town_b';
+    if (!home) this._nextTrack = null;
+    const keep = home ? [id, this._nextTrack] : id === 'victory' || id === 'defeat' ? [id, 'menu'] : [id, ...END_TRACKS];
+    const paths = keep.map((x) => (SUNG[x] && SUNG[x].song ? track(SUNG[x].song) + LO : track(x)));
+    if (this._soon) paths.push(...this._stand.songs.map((x) => track(x) + LO));      // 응원가는 받기 시작한 때부터 경기가 끝날 때까지 (곧바로 한 판 더 할 때도)
     for (const p of this._files.keys()) if (p.startsWith('audio/music/') && !paths.includes(p)) this._files.delete(p);
   }
 
   /** 푼 파일의 크기 (32비트 실수) → { files, mb, music, sfx, voice } — 시험 · audiolab */
   fileMemory() {
-    const m = { files: 0, mb: 0, music: 0, sfx: 0, voice: 0, amb: 0 };
+    const m = { files: 0, mb: 0, music: 0, sfx: 0, voice: 0, amb: 0, stands: 0 };
     for (const [p, b] of this._files) {
       if (!b) continue;
       const mb = b.length * b.numberOfChannels * 4 / 1048576;
@@ -210,7 +294,7 @@ class FileSys {
     src.connect(g).connect(out);
     if (FRONT.test(name)) out.gain.value *= FRONT_GAIN;
     src.start(at, skip);
-    if (opts.low > 0 || (power !== null && power >= 0.7 && HEAVY.test(name))) renderSfx(ac, out, 'sub_thump', at, { pitch: 1, power: opts.power });   // 파일에도 낮은 층 (F-28)
+    if (opts.low > 0 || (power !== null && power >= 0.7 && HEAVY.test(name))) { const half = ac.createGain(); half.gain.value = 0.5; half.connect(out); renderSfx(ac, half, 'sub_thump', at, { pitch: 1, power: opts.power }); }   // 파일에도 낮은 층 (F-28). 새 녹음은 제 몸통이 있어 반만
     return at + (file.duration - skip) / rate;
   }
 
@@ -247,8 +331,8 @@ class FileTracks {
     g.gain.setValueAtTime(TRACK_LEVEL * (HARD_START.has(run.id) ? 1 : 0.25), now);
     g.gain.setValueAtTime(TRACK_LEVEL * (HARD_START.has(run.id) ? 1 : 0.25), line);
     g.gain.linearRampToValueAtTime(TRACK_LEVEL, line + HAND_IN);
-    g.connect(this.out);
-    const next = { id: run.id, spec: run.spec, gain: g, n: run.n, time: run.time, cut: Infinity, stopping: false, stopAt: Infinity, src: null, endAt: Infinity };
+    g.connect((this.side && this.side[run.id]) || this.out);
+    const next = { id: run.id, sung: run.sung, from: 0, spec: run.spec, gain: g, n: run.n, time: run.time, cut: Infinity, stopping: false, stopAt: Infinity, src: null, endAt: Infinity };
     this._roll(next, buf, g, Math.max(now, line - (FILE_TRACKS[run.id] ? FILE_TRACKS[run.id].lead : 0)));
     run.cut = line;                      // 여기부터 새 음 없음. 멈춘 것은 아니다: 줄에 닿기 전에 곡이 바뀌면 _fadeOut 이 함께 끈다
     run.stopAt = line + 1.5;
@@ -263,15 +347,16 @@ class FileTracks {
     src.buffer = buf;
     src.loop = run.spec.loop;
     src.connect(out);
-    src.start(at);
-    Object.assign(run, { src, fileId: run.id, key: FILE_TRACKS[run.id] || null, base: 1, rate: 1, pos: 0, posAt: at, beat: 0 });
+    const from = run.from && run.from < buf.duration ? run.from : 0;
+    src.start(at, from);
+    Object.assign(run, { src, fileId: run.id, key: FILE_TRACKS[run.id] || null, base: 1, rate: 1, pos: from, posAt: at, beat: 0 });
     if (!run.spec.loop) run.endAt = at + buf.duration + 0.2;
   }
 
   /** 파일로 도는 곡: 빠르기(재생 속도)와 마지막 10초의 똑딱. 세기(intensity) 층은 파일에 없다 */
   _follow(r, now) {
-    r.pos += (now - r.posAt) * r.rate;
-    r.posAt = now;
+    if (now > r.posAt) { r.pos += (now - r.posAt) * r.rate; r.posAt = now; }
+    if (r.sung) return;                  // 부르는 노래는 빠르기를 바꾸지 않고 똑딱도 얹지 않는다
     const rate = r === this.cur ? r.base * this.tempo : r.rate;
     if (Math.abs(rate - r.rate) > 0.0005) { r.rate = rate; r.src.playbackRate.setValueAtTime(rate, now); }
     const f = r.key;

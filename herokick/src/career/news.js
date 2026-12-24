@@ -7,6 +7,7 @@ import { HEADLINES, BODIES, JOSA, PAPERS, SIDES, STATS, POS, CALL } from '../dat
 import { getClub, getLeague, clubName } from '../data/career/leagues.js';
 import { WP_LEAGUES, WP_CLUBS, WP_STARS } from '../data/career/wordplay.js';
 import { getNation } from '../data/career/nations.js';
+import { TEXT_MISSIONS } from '../data/career/text_missions.js';
 import { draw, rand } from './rng.js';
 import { lastRank, myLeague } from './season.js';
 
@@ -51,9 +52,9 @@ const usable = (list, { role, home, kind, from, stat, climb }) => list.map((x, i
 
 /**
  * 기사 하나를 뽑는다 (news 흐름). state.club 은 이미 새 구단이어야 한다.
- * @param {'join'|'up'|'stay'} kind @param {{ from: string|null, stat: [string, number, number] | null }} info stat = [통계 열쇠, 경기 수, 횟수], climb = 윗단계로 옮겼다
+ * @param {'join'|'up'|'stay'|'champ'|'special'} kind @param {{ from: string|null, stat: [string, number, number] | null }} info stat = [통계 열쇠, 경기 수, 횟수], climb = 윗단계로 옮겼다, sp = 해낸 스페셜 미션의 id
  */
-export function _makeArticle(state, kind, { from = null, stat = null, climb = false } = {}) {
+export function _makeArticle(state, kind, { from = null, stat = null, climb = false, sp = null } = {}) {
   const fmt = formatOf(state.club.tier);
   const home = state.me.nation === 'kor';
   const sel = { role: state.me.role, home, kind, from, stat, climb };
@@ -69,7 +70,7 @@ export function _makeArticle(state, kind, { from = null, stat = null, climb = fa
     const side = Math.floor(rand(r) * SIDES[fmt].length);
     const article = {
       fmt, kind, tpl, body, paper, side, s: state.season.n,
-      slots: { club: state.club.id, league: myLeague(state).id, from, name: state.me.name, pos: state.me.role, age: state.me.age, nation: state.me.nation, no: state.me.no, stat, rank: lastRank(state, state.club.id), wage: state.club.wage },
+      slots: { club: state.club.id, league: myLeague(state).id, from, name: state.me.name, pos: state.me.role, age: state.me.age, nation: state.me.nation, no: state.me.no, stat, rank: lastRank(state, state.club.id), wage: state.club.wage, ...(sp ? { sp } : {}) },
     };
     state.news.push(article);
     while (state.news.length > CB.news.keep) state.news.splice(0, 1);
@@ -83,11 +84,15 @@ export function statOf(role, raw) {
   return [n > 0 ? role : 'none', raw.m, n];
 }
 
+/** 스페셜 미션의 글자 { who, title, win } | null (모르는 id) */
+const tellOf = (id) => { const T = (k) => TEXT_MISSIONS[`career.special.${id}.${k}`]; return typeof id === 'string' && T('t') ? { who: T('who'), title: T('t'), win: T('win') } : null; };
+
 /** 저장된 기사를 지금의 틀로 그릴 수 있는가 (state.js 의 고치기가 쓴다) */
 export function okArticle(a) {
   const at = (list, i) => Array.isArray(list) && Number.isInteger(i) && i >= 0 && i < list.length;
   if (!a || typeof a !== 'object' || !a.slots || typeof a.slots !== 'object') return false;
-  const { club, league, from, pos, stat, name } = a.slots;
+  const { club, league, from, pos, stat, name, sp } = a.slots;
+  if ((a.kind === 'special' || sp !== undefined) && !tellOf(sp)) return false;
   return at(HEADLINES[a.fmt], a.tpl) && at(BODIES[a.fmt], a.body) && at(PAPERS[a.fmt], a.paper) && at(SIDES[a.fmt], a.side)
     && !!getClub(club) && !!getLeague(league) && (from == null || !!getClub(from)) && typeof name === 'string' && !!POS[pos] && (stat == null || (Array.isArray(stat) && !!STATS[stat[0]]));
 }
@@ -104,7 +109,7 @@ export function renderArticle(a) {
   const vars = {
     name: a.slots.name, club: clubName(c), city: c.city, nick: c.nick, dong: c.dong, pos: POS[a.slots.pos], age: a.slots.age,
     nation: (getNation(a.slots.nation) || { ko: '' }).ko, league: getLeague(a.slots.league).ko, from: clubName(f), stat: statText(a.slots.stat),
-    no: a.slots.no, wage: a.slots.wage, rank: a.slots.rank,
+    no: a.slots.no, wage: a.slots.wage, rank: a.slots.rank, ...(a.slots.sp ? tellOf(a.slots.sp) : {}),
   };
   const S = SIDES[a.fmt];
   return {

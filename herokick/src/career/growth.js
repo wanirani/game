@@ -174,10 +174,10 @@ export function buyTraining(state) {
   return { ok: true, state: s, cost, train: _autoTrain(s, 1) };
 }
 
-/** 축구화 색: 처음 사는 색은 코인, 가진 색은 그냥 갈아 신는다 → { ok, code: 'poor'|'bad', state, cost } */
+/** 축구화 색: 처음 사는 색은 코인, 가진 색은 그냥 갈아 신는다. 스페셜 미션으로만 받는 색(CB.create.look.boots 부터)은 살 수 없다 → { ok, code: 'poor'|'bad', state, cost } */
 export function buyBoots(state, color) {
-  if (!Number.isInteger(color) || color < 0 || color >= CB.create.look.boots) return { ok: false, code: 'bad', state };
   const has = state.me.ownBoots.includes(color);
+  if (!Number.isInteger(color) || color < 0 || (color >= CB.create.look.boots && !has)) return { ok: false, code: 'bad', state };
   const cost = has ? 0 : CB.shop.boots;
   if (state.wallet.coin < cost) return { ok: false, code: 'poor', state };
   const s = clone(state);

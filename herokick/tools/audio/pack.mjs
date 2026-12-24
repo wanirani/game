@@ -1,12 +1,18 @@
 #!/usr/bin/env node
 // tools/audio/pack.mjs — 짧은 소리를 몇 개의 묶음 mp3 로 (ARCHITECTURE 13.6). 담당 audio.
-//   node tools/audio/pack.mjs            tools/audio/src/{sfx,voice}/*.mp3 → assets/audio/pack/*.mp3 + assets/audio/packs.json
+//   node tools/audio/pack.mjs            tools/audio/src/** → assets/audio/pack/*.mp3 + assets/audio/packs.json
+//       src/sfx · src/voice     효과음과 영웅의 녹음 (묶음은 받는 때 · 나라로 — packOf)
+//       src/ann                 아나운서 열여섯 마디 → voice_ann (열쇠는 audio/voice/ann_*)
+//       src/stands/<묶음>/      관중석 · 구호 · 장내 방송 · 선수의 부름 → 폴더 이름의 묶음 (열쇠는 audio/stands/*, 심판 휘슬만 audio/sfx/whistle_*)
+//   tools/audio/old/sfx 는 새 판으로 바뀌기 전의 효과음이다: 묶지 않고 견줄 때만 쓴다
 //   node tools/audio/pack.mjs --check    만들지 않고, 지금 묶음을 풀어 낱개와 표본 하나하나를 견준다 (만든 뒤에도 늘 한다). ffmpeg 가 있어야 한다
 //
 // 다시 줄이지 않는다: mp3 의 조각(frame)을 그대로 이어 붙이므로 소리는 낱개와 한 표본도 다르지 않다. 낱개마다 첫 조각의 앞 1105 표본(부호기와 풀이의 지연)은
 // 앞 소리의 꼬리가 섞이는 자리이고, 그 뒤부터가 소리다. 그래서 자르는 자리에서 딸깍거리지 않는다.
 // 풀이마다 앞을 잘라 내는 길이가 다르다 (크롬 · 사파리 · 파이어폭스). 그래서 묶음은 맨 앞에 짧은 표시음 하나를 갖고, 푼 뒤에 그 자리를 재서 표 전체를 옮긴다 (src/audio/files.js).
 // packs.json: { v, rate, mark: 표시음을 찾는 범위(표본), packs: { 'audio/pack/<이름>.mp3': { at: 표시음의 자리, items: { 'audio/sfx/<이름>.mp3': [처음, 길이] } } } } — 모두 44,100 Hz 의 표본 수
+// 고리(loop)도 그대로 들어간다: 자른 길이가 표본 하나까지 원본의 길이라 이어 돌려도 박이 밀리지 않는다.
+// 변형: <이름>_2.mp3 · _3 · _4 를 <이름>.mp3 옆에 두면 게임이 섞은 주머니에서 골라 낸다 (src/audio/files.js _file).
 // 새 소리: src 에 넣고 다시 돌린다. 급하면 assets/audio/sfx/<이름>.mp3 로 바로 두어도 된다: 낱개가 목록에 있으면 그것이 이긴다.
 
 import fs from 'node:fs';
@@ -78,24 +84,36 @@ function mark(kbps) {
 
 const loudest = (x, n) => { let k = 0; for (let i = 1; i < n; i++) if (Math.abs(x[i]) > Math.abs(x[k])) k = i; return k; };
 
+/** 원본의 자리들 → [{ file, key, pack }]: 한 폴더 안은 이름 차례 */
+function sources() {
+  const out = [];
+  const add = (dir, keyOf, pack) => {
+    const d = path.join(SRC, dir);
+    for (const f of fs.existsSync(d) ? fs.readdirSync(d).filter((x) => x.endsWith('.mp3')).sort() : []) { const name = f.slice(0, -4); out.push({ file: path.join(d, f), key: `audio/${keyOf(name)}/${f}`, pack: pack(name) }); }
+  };
+  add('sfx', () => 'sfx', (n) => packOf('sfx', n));
+  add('voice', () => 'voice', (n) => packOf('voice', n));
+  add('ann', () => 'voice', () => 'voice_ann');
+  const st = path.join(SRC, 'stands');
+  for (const p of fs.existsSync(st) ? fs.readdirSync(st).sort() : []) add('stands/' + p, (n) => (/^whistle_(?!vol_)/.test(n) ? 'sfx' : 'stands'), () => p);
+  const seen = new Set();
+  for (const x of out) { if (seen.has(x.key)) throw new Error('같은 이름의 소리가 둘: ' + x.key); seen.add(x.key); }
+  return out;
+}
+
 /** 묶음의 이름: 소리는 받는 때로, 목소리는 나라로 */
 function packOf(dir, name) {
   if (dir === 'sfx') return SPECIAL.test(name) ? 'sfx_special' : 'sfx_play';
-  if (/^(ann|com)_/.test(name)) return 'voice_ann';
+  if (/^com_/.test(name)) return 'voice_com';
   const h = getHero(name.startsWith('sp_') ? getSpecial(name.slice(3)).hero : name.replace(/_(shout|goal|hit)$/, ''));
   return 'voice_' + h.team;
 }
 
 function build() {
   const groups = new Map();
-  for (const dir of ['sfx', 'voice']) {
-    const d = path.join(SRC, dir);
-    for (const f of fs.existsSync(d) ? fs.readdirSync(d).filter((x) => x.endsWith('.mp3')).sort() : []) {
-      const name = f.slice(0, -4);
-      const g = packOf(dir, name);
-      if (!groups.has(g)) groups.set(g, []);
-      groups.get(g).push({ key: `audio/${dir}/${f}`, ...split(fs.readFileSync(path.join(d, f)), f) });
-    }
+  for (const x of sources()) {
+    if (!groups.has(x.pack)) groups.set(x.pack, []);
+    groups.get(x.pack).push({ key: x.key, ...split(fs.readFileSync(x.file), path.basename(x.file)) });
   }
   const table = { v: 1, rate: RATE, mark: MARK_SPAN, packs: {} };
   fs.mkdirSync(path.join(ASSETS, OUT), { recursive: true });
@@ -113,7 +131,7 @@ function build() {
     table.packs[OUT + g + '.mp3'] = { at: loudest(pcm(buf), MARK_SPAN), items };
   }
   const t = path.join(ASSETS, 'audio/packs.json');
-  fs.writeFileSync(t + '.new', JSON.stringify(table).replace(/"audio\/pack\//g, '\n"audio/pack/').replace(/"audio\/(sfx|voice)\//g, '\n "audio/$1/') + '\n');
+  fs.writeFileSync(t + '.new', JSON.stringify(table).replace(/"audio\/pack\//g, '\n"audio/pack/').replace(/"audio\/(sfx|voice|stands)\//g, '\n "audio/$1/') + '\n');
   fs.renameSync(t + '.new', t);
 }
 
@@ -123,6 +141,7 @@ function check() {
   let bad = 0;
   let n = 0;
   const has = new Set();
+  const src = new Map(sources().map((x) => [x.key, x.file]));
   for (const [p, pack] of Object.entries(table.packs)) {
     const buf = fs.readFileSync(path.join(ASSETS, p));
     const x = pcm(buf);
@@ -131,7 +150,8 @@ function check() {
     if (loudest(x, table.mark) !== pack.at) { bad++; console.log('FAIL 표시음의 자리', p); }
     for (const [key, [from, len]] of Object.entries(pack.items)) {
       has.add(key);
-      const single = split(fs.readFileSync(path.join(SRC, key.slice(6))), key);
+      if (!src.has(key)) { bad++; console.log('FAIL 원본이 없는 소리', key); continue; }
+      const single = split(fs.readFileSync(src.get(key)), key);
       const y = pcm(Buffer.concat(single.frames)).subarray(single.delay + 529);
       let d = from + len > x.length || single.total !== len ? 1 : 0;
       for (let i = 0; i < Math.min(len, y.length); i++) d = Math.max(d, Math.abs(y[i] - x[from + i]));
@@ -142,7 +162,7 @@ function check() {
     }
     console.log(`${p}: 소리 ${Object.keys(pack.items).length}개, ${sec.toFixed(1)}초, ${(buf.length / 1024).toFixed(0)} KB, 가장 큰 차이 ${worst}`);
   }
-  for (const dir of ['sfx', 'voice']) for (const f of fs.readdirSync(path.join(SRC, dir))) if (f.endsWith('.mp3') && !has.has(`audio/${dir}/${f}`)) { bad++; console.log('FAIL 묶음에 없는 소리', f); }
+  for (const key of src.keys()) if (!has.has(key)) { bad++; console.log('FAIL 묶음에 없는 소리', key); }
   console.log(bad ? `실패 ${bad}` : `PASS 소리 ${n}개가 낱개와 같다`);
   process.exit(bad ? 1 : 0);
 }

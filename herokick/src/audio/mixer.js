@@ -15,7 +15,7 @@ import { BALANCE } from '../data/index.js';
 export const BUSES = Object.freeze(['music', 'sfx', 'crowd', 'voice']);
 
 /** 버스마다 합성음의 균형 (음악은 효과음 밑에 깔리게) */
-export const TRIM = Object.freeze({ music: 0.62, sfx: 1.0, crowd: 0.85, voice: 1.0 });
+export const TRIM = Object.freeze({ music: 0.62, sfx: 1.08, crowd: 0.85, voice: 1.0 });
 
 const VOLUME_CURVE = 1.6;
 const CLIP_KNEE = 0.8;          // 이 크기까지는 그대로, 그 위는 부드럽게 눌러 0.96 아래로
@@ -47,7 +47,7 @@ export function softClipCurve(n = 2049) {
   for (let i = 0; i < n; i++) {
     const x = (i / (n - 1)) * 2 - 1;
     const a = Math.abs(x);
-    const y = a <= CLIP_KNEE ? a : CLIP_KNEE + (1 - CLIP_KNEE) * Math.tanh((a - CLIP_KNEE) / (1 - CLIP_KNEE)) * 0.8;
+    const y = a <= CLIP_KNEE ? a : CLIP_KNEE + (1 - CLIP_KNEE) * Math.tanh((a - CLIP_KNEE) / (1 - CLIP_KNEE)) * 0.74;
     c[i] = x < 0 ? -y : y;
   }
   return c;
@@ -74,6 +74,7 @@ export class Mixer {
     this.muted = !!opts.muted;
     this._holds = new Map();          // 이유 → dB (컷인 동안처럼 붙잡는 덕킹)
     this._duck = { db: 0, until: 0 }; // 잠깐의 덕킹
+    this._hush = { db: 0, until: 0 }; // 음악 · 관중의 숨
     this._vis = 1;
     // 열린 저역 통과: 20 kHz, 표본율이 낮으면(오프라인 검사) 나이퀴스트 아래로
     this._open = Math.min(OPEN_HZ, (ac.sampleRate || 44100) * 0.45);
@@ -166,15 +167,20 @@ export class Mixer {
   }
 
   /** 큰 타격 바로 앞의 숨: 음악과 관중을 sec 동안 db 로 꺼 두었다가 되돌린다 (스팅어 · 목소리 · 타격은 그대로) */
-  hush(db, sec) {
+  hush(db, sec, down = 0.012, back = 0.09) {
     if (!Number.isFinite(db) || !(sec > 0)) return;
-    const now = this.now;
+    const now = this.now, h = this._hush;
+    if (h.until > now && h.db <= db) { if (h.until >= now + sec) return; db = h.db; }      // 더 깊은 숨이 걸려 있으면 그대로 둔다
+    h.db = db; h.until = now + sec;
     for (const p of [this.nodes.hushM.gain, this.nodes.hushC.gain]) {
       holdParam(p, now);
-      p.setTargetAtTime(dbToGain(db), now, 0.012);
-      p.setTargetAtTime(1, now + sec, 0.09);
+      p.setTargetAtTime(dbToGain(db), now, down);
+      p.setTargetAtTime(1, now + sec, back);
     }
   }
+
+  /** 강한 타격이 닿는 순간: 음악과 관중이 0.16초 비켜선다 (5 ms 에 내려가 0.22초에 돌아온다) — 타격이 늘 앞에 선다 */
+  give(db = -8, sec = 0.16) { this.hush(db, sec, 0.002, 0.075); }
 
   /** 이유(key)가 풀릴 때까지 음악을 db 로 붙잡는다 (컷인 · 골 연출) */
   hold(key, db) {

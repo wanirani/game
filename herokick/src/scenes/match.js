@@ -65,7 +65,7 @@ function withScheme(config, ctx) {
 /**
  * 진짜 시뮬레이션을 감싼 몰이꾼: 회전목마와 같은 모양으로 장면이 다룬다.
  * hook (ui.matchHook 이 준 것, 수련 과제 · 자유 연습): 경기를 만들 때 begin(match), 매 sim.step 바로 뒤 step(match),
- * ended(match) 가 참이면 경기를 닫는다. hook 은 match 를 sim.debugScenario(8.7절)로만 고친다.
+ * ended(match) 가 참이면 경기를 닫고, summary(요약) 가 있으면 요약이 그것을 거쳐 나온다(도전 모드의 미션 세기). hook 은 match 를 sim.debugScenario(8.7절)로만 고친다.
  */
 function simDriver(ctx, sim, intent, hook = null) {
   let config = intent.config;
@@ -81,7 +81,7 @@ function simDriver(ctx, sim, intent, hook = null) {
     skip(n) { for (let i = 0; i < n; i++) { sim.step(match, [], { skipCine: true }); if (hook) hook.step(match); } return false; },
     scenario(sc) { return !!sim.debugScenario(match, sc); },
     hash() { return sim.hashMatch(match); },
-    summary() { return sim.summarize(match); },
+    summary() { const s = sim.summarize(match); return hook && hook.summary ? hook.summary(s) : s; },
     ended() { return match.phase === 'ended' || !!(hook && hook.ended(match)); },
     reset(seed) {
       if (seed !== undefined) config = { ...config, seed };

@@ -15,4 +15,10 @@ Object.assign(RECIPES, {
   ui_paper: (ac, out, t, k) => noise(ac, out, t, { filter: 'highpass', f0: 2200, f1: 4200, attack: 0.05, hold: 0.04, decay: 0.16, gain: 0.16, pitch: P(k) }),
   ui_levelup: (ac, out, t, k) => arp(ac, out, t, { notes: [784, 988, 1175, 1568], gap: 0.06, decay: 0.3, gain: 0.2, pitch: P(k) }),
   ui_reveal: (ac, out, t, k) => arp(ac, out, t, { notes: [587, 880], gap: 0.05, decay: 0.16, gain: 0.18, pitch: P(k) }),
+  // 미션 (bus 'ui:sfx' 의 이름). 경기를 한 번 읽은 뒤에는 녹음(audio/sfx/mission.*.mp3)이 이긴다
+  'mission.done': (ac, out, t, k) => Math.max(arp(ac, out, t, { notes: [784, 988, 1319], gap: 0.09, decay: 0.26, gain: 0.2, pitch: P(k) }), noise(ac, out, t + 0.18, { filter: 'bandpass', f0: 1500, q: 1, attack: 0.001, decay: 0.07, gain: 0.12, pitch: P(k) })),
+  'mission.special': (ac, out, t, k) => Math.max(
+    tone(ac, out, t, { f0: 150, f1: 90, decay: 0.2, gain: 0.35, pitch: P(k) }),
+    arp(ac, out, t + 0.1, { notes: [523, 659, 784, 1047], gap: 0.08, decay: 0.3, gain: 0.18, pitch: P(k) }),
+    arp(ac, out, t + 0.5, { notes: [1047, 1319, 1568], gap: 0.02, decay: 0.9, gain: 0.14, pitch: P(k) })),
 });

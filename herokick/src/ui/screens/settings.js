@@ -34,7 +34,7 @@ const oneOf = (list, v, def) => (list.includes(v) ? v : def);
 export const GROUPS = Object.freeze([
   ['control', ['scheme', 'autoSwitch', 'stickFrame', 'haptics', 'touchSize', 'touchOpacity', 'help']],
   ['screen', ['quality', 'view', 'camera', 'shake', 'reduceFlash', 'introVideo']],
-  ['sound', ['vol.music', 'vol.sfx', 'vol.crowd', 'vol.voice', 'voiceSubtitle']],
+  ['sound', ['vol.music', 'vol.sfx', 'vol.crowd', 'vol.voice', 'crowdVoice', 'voiceSubtitle']],
   ['match', ['recvAssist', 'flightSlow', 'cutin', 'replay', 'radar', 'popupSize', 'commentary']],
 ]);
 /** 묶음마다 오른쪽에 서는 영웅 */
@@ -71,6 +71,7 @@ function specsOf(ctx) {
     reduceFlash: onOff('reduceFlash'),
     introVideo: onOff('introVideo'),
     'vol.music': vol('music'), 'vol.sfx': vol('sfx'), 'vol.crowd': vol('crowd'), 'vol.voice': vol('voice'),
+    crowdVoice: onOff('crowdVoice'),                       // 관중석의 말 · 구호 · 응원가 (audio/stands.js)
     voiceSubtitle: onOff('voiceSubtitle'),                 // 영웅의 녹음 대사 밑에 뜨는 글 (ui/subtitle.js)
     // 받기 도움 (PLAY3 2.1) · 필살 슛 보여 주기 (PLAY3 2.7): 다음 경기부터 (경기 설정 options 로 간다)
     recvAssist: pick('recvAssist', RECV_ASSISTS, oneOf(RECV_ASSISTS, S.recvAssist, 'full')),

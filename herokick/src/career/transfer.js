@@ -11,6 +11,7 @@ import {
 import { contribOf } from './rating.js';
 import { _makeArticle, statOf } from './news.js';
 import { noteSeason } from './style.js';
+import { _openRound } from './quest.js';
 
 const R = CB.rep;
 
@@ -163,6 +164,7 @@ export function joinClub(state, clubId) {
   const s = clone(state);
   s.club = { id: clubId, tier: 0, since: 1, years: 1, card: null, wage: wageOf(0), loyal: 0 };
   _startSeason(s, 1);
+  _openRound(s);
   const article = _makeArticle(s, 'join', {});
   return { state: s, sign: signInfo('book', s, 0), article };
 }
@@ -182,6 +184,7 @@ export function acceptOffer(state, index) {
     id: o.club, tier: o.tier, since: same ? s.club.since : s.season.n, years: o.tier === s.club.tier ? s.club.years + 1 : 1, card: s.club.card,
     wage: o.wage, loyal: same ? Math.min(CB.pay.loyalMax, s.club.loyal + 1) : 0,
   };
+  _openRound(s);
   s.wallet.coin += o.fee;
   const bank = climb ? _releaseBank(s) : null;
   const kind = o.kind === 'promo' ? 'up' : same ? 'stay' : 'join';

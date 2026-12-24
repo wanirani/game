@@ -36,7 +36,7 @@ function printOf() {
   const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith('.js') ? [`${dir}/${e.name}`] : []));
   const sum = (files) => { const x = crypto.createHash('sha1'); for (const f of files) x.update(f).update(fs.readFileSync(path.join(ROOT, f))); return x.digest('hex').slice(0, 10); };
   out.sim = sum([...walk('src/sim'), 'src/data/balance.js', 'src/data/pitches.js']);
-  out.career = sum(['src/data/career/career_balance.js', 'src/data/career/missions.js', 'src/career/attrs.js', 'src/career/gen.js', 'src/career/match.js', 'src/career/rating.js', 'src/career/missions.js']);
+  out.career = sum(['src/data/career/career_balance.js', 'src/data/career/missions.js', 'src/career/attrs.js', 'src/career/gen.js', 'src/career/match.js', 'src/career/rating.js', 'src/career/missions.js', 'src/career/counter.js', 'src/career/quest.js', 'src/data/career/specials.js']);
   h.update(out.sim).update(out.career);
   return { ...out, all: h.digest('hex').slice(0, 10) };
 }
@@ -76,10 +76,11 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null, spen
   const { playSeason } = await import('./bot.mjs');
   const [S, T, M, GR, SE, G, R] = await Promise.all(['state', 'transfer', 'match', 'growth', 'season', 'gen', 'rng'].map((x) => load(`src/career/${x}.js`)));
   const L = await load('src/data/career/leagues.js');
+  const { newCounter, feed, countsAt } = await load('src/career/counter.js');
   const clubs = L.clubsOf('kr_l6');
   const out = [];
 
-  function run(cfg) {
+  function run(cfg, ctx) {
     let c = { ...cfg, humans: [], headless: true, difficulty: [drive, cfg.difficulty[1]] };
     if (!hooked) {
       const seat = (d, i) => {
@@ -91,9 +92,10 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null, spen
       c = { ...c, mode: 'quick', home: { ...c.home, lineup: c.home.lineup.map(seat) }, away: { ...c.away, lineup: c.away.lineup.map((d, i) => seat(d, 5 + i)) } };
     }
     const m = sim.createMatch(c);
+    const n = newCounter({ slot: ctx.mySlot, half: ctx.half, star: ctx.ace });      // 게임이 미션을 세는 것과 같은 코드
     let guard = 0;
-    while (m.phase !== 'ended' && guard++ < 400000) sim.step(m, []);
-    return sim.summarize(m);
+    while (m.phase !== 'ended' && guard++ < 400000) { sim.step(m, []); feed(n, m); }
+    return { ...sim.summarize(m), mis: countsAt(n) };
   }
 
   for (const k of careers) {
@@ -109,17 +111,18 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null, spen
       while (!SE.seasonOver(s)) {
         const pre = M.preview(s);
         const ko = M.kickoff(s);
-        const sum = tape ? tape.get(`${role}.${k}.${n}.${pre.round}`) : run(ko.intent.config);
+        const sum = tape ? tape.get(`${role}.${k}.${n}.${pre.round}`) : run(ko.intent.config, ko.intent.context.career);
         if (!sum) throw new Error(`tape has no match ${role}.${k}.${n}.${pre.round}`);
         const r = M.applySummary(ko.state, sum, ko.intent.context.career);
         if (!r.ok) throw new Error('summary refused');
-        const P = r.report.pop;                                                  // 인기도는 단계의 배수와 상한 뒤의 깎기를 뺀 값으로 견준다
+        const gift = (r.report.special && r.report.special.prize && r.report.special.prize.pop) || 0;      // 스페셜의 상은 포지션을 견주는 값에 넣지 않는다 (기록의 한 줄에는 함께 보인다)
+        const P = { from: r.report.pop.from + gift, gain: r.report.pop.gain - gift };        // 인기도는 단계의 배수와 상한 뒤의 깎기를 뺀 값으로 견준다
         const TT = CB.tiers[s.club.tier];
         const rec = sum.players[ko.intent.context.career.mySlot].rec;
         out.push({
           t: 'm', role, k, n, start: tier, r: pre.round, tier: s.club.tier, half: pre.half, ovr: pre.ovr, s: sum.score, sh: [sum.teams[0].shots, sum.teams[1].shots], on: sum.teams[0].onTarget + sum.teams[1].onTarget,
-          rec, sum: { score: sum.score, teams: sum.teams.map((t) => ({ shots: t.shots, onTarget: t.onTarget })), players: sum.players.map((p) => ({ id: p.id, team: p.team, rec: p.rec })) },
-          mis: r.report.mission.done, rate: r.report.rate, contrib: r.report.contrib, xp: r.report.xp.gain, pop: P.gain / (TT.g * (P.from >= TT.pcap ? CB.pop.over : 1)), coin: r.report.coin.total, lv: r.state.me.lv, myovr: Math.round(G.myDef(r.state).ovr),
+          rec, sum: { score: sum.score, teams: sum.teams.map((t) => ({ shots: t.shots, onTarget: t.onTarget })), players: sum.players.map((p) => ({ id: p.id, team: p.team, rec: p.rec })), goals: sum.goals, mis: sum.mis },
+          mis: r.report.mission.done, rate: r.report.rate, contrib: r.report.contrib, xp: r.report.xp.gain, pop: P.gain / (TT.g * (P.from >= TT.pcap ? CB.pop.over : 1)), coin: r.report.coin.total, sp: r.report.special ? [r.report.special.id, r.report.special.state, r.report.special.coin] : null, lv: r.state.me.lv, myovr: Math.round(G.myDef(r.state).ovr),
         });
         s = r.state;
         if (spend && s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
@@ -135,7 +138,7 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null, spen
 // ── 셈 ────────────────────────────────────────────────────────────────────────
 
 const { MATCH_MISSIONS } = await load('src/data/career/missions.js');
-const { judgeMission } = await load('src/career/missions.js');
+const { judgeMission, levelOf } = await load('src/career/missions.js');
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 const f2 = (x) => Math.round(x * 100) / 100;
 const pct = (n, d) => (d ? Math.round((1000 * n) / d) / 10 : 0);
@@ -167,11 +170,8 @@ function tally(rows) {
       for (const key of Object.keys(mine[0].rec)) me[key] = f2(mean(mine.map((m) => m.rec[key])) * k);
       const missions = {};
       for (const mi of MATCH_MISSIONS) {
-        if (mi.by && !mi.by[role]) continue;                        // 이 포지션에는 나오지 않는 미션
-        const ok = mine.filter((m) => judgeMission(mi.id, {
-          role, half: m.half, res: m.s[0] > m.s[1] ? 'W' : m.s[0] < m.s[1] ? 'L' : 'D', goals: m.s[0], conc: m.s[1],
-          rec: { g: m.rec.goals, a: m.rec.assists, sh: m.rec.shots, p: m.rec.passes, st: m.rec.steals, kd: m.rec.knockdowns, sv: m.rec.saves },
-        }).done).length;
+        if (mi.old || (mi.hand && role !== 'GK') || !mi.at[role]) continue;            // 이제 나오지 않는 것 · AI 가 누르지 않는 단추의 것(mission_sim.mjs 가 사람 대신으로 잰다) · 이 포지션에는 나오지 않는 것
+        const ok = mine.filter((m) => judgeMission(mi.id, { role, half: m.half, mis: m.sum.mis }).done).length;
         missions[mi.id] = pct(ok, mine.length);
       }
       T.roles[role] = {
@@ -241,7 +241,10 @@ export function judge(x) {
       const v = spread(R.map((r) => box.roles[r][k]));
       add('G8', v <= LIMITS.spread, `T${t} 포지션 사이의 ${name} 차 ${Math.round(100 * v)}% (${100 * LIMITS.spread}% 이하): ${R.map((r) => `${r} ${box.roles[r][k]}`).join(', ')}`);
     }
-    for (const r of R) for (const [id, v] of Object.entries(box.roles[r].missions)) add('미션', within(v, LIMITS.mission), `T${t} ${id} ${r} 달성률 ${v}% (${LIMITS.mission.join('–')}%)`);
+    for (const r of R) for (const [id, v] of Object.entries(box.roles[r].missions)) {
+      const [lo, hi] = LIMITS.mission[levelOf(id, r) - 1];
+      add('미션', v >= Math.max(20, lo - LIMITS.slack) && v <= hi + LIMITS.slack, `T${t} ${id} ${r} 달성률 ${v}% (${['쉬움', '보통', '도전'][levelOf(id, r) - 1]} ${lo}–${hi}, 재는 흔들림 ${LIMITS.slack})`);
+    }
   }
   return out;
 }

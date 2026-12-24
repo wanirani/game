@@ -44,4 +44,60 @@ for (const [n, beat, want] of [['cutin_in', 6.5 / 60, .183], ['cutin_in', 11 / 6
 // 목소리
 { put('voice/yi_sunsin_goal', 2.2); put('voice/yi_sunsin_hit', 1.1); put('voice/sp_uldolmok_whirlpool', 2); A.match = { players: [{ heroId: 'yi_sunsin' }] }; T += 5; A.mix.releaseAll(); log.length = 0;
   const e1 = A._voice(0, 'shout', .12, 'uldolmok_whirlpool'); ok('필살기 대사', near(e1, T + 2.12), log.map((x) => x.name).join()); ok('대사 동안 음악 −4 dB', A.mix.duckDb() === -4, A.mix.duckDb() + ' dB'); T += .6; ok('대사 중 맞는 소리는 끼어들지 않음', A._voice(0, 'hit') === null); const g = A.voice._lines.get(0).gain; const e2 = A._voice(0, 'goal', 0); ok('골 대사는 앞 대사를 지우고 나옴', e2 > 0 && g.gain.ev.some((x) => x[0] === 'setTargetAtTime' && x[1] === 0)); T = e2 - .1; A._pump(); const mid = A.mix.duckDb(); T = e2 + .1; A._pump(); ok('대사가 끝나면 음악이 돌아옴', mid === -4 && A.mix.duckDb() === 0, `${mid} → ${A.mix.duckDb()}`); }
+// 응원석 (stands.js · calls.js · stands_table.js, ARCHITECTURE 13.7절): 단계마다 한 판을 통째로 — 누가 언제 말하는가의 규칙
+{ const { readFileSync } = await import('node:fs'); const json = (p) => JSON.parse(readFileSync(path.join(root, p), 'utf8'));
+  const table = json('assets/audio/packs.json'), man = json('assets/manifest.json').files, lines = json('tools/audio/src/lines.json');
+  const D = await imp('data/index.js'), sim = await imp('sim/index.js'), { standsFor, peopleOf, loudOf, SAY, PAIRS, TIERS, SONGS } = await imp('audio/stands_table.js');
+  const [CS, CT, CM] = [await imp('career/state.js'), await imp('career/transfer.js'), await imp('career/match.js')];
+  const items = new Map(); for (const [p, k] of Object.entries(table.packs)) for (const [key, [, len]] of Object.entries(k.items)) items.set(key, { pack: p, sec: len / table.rate });
+  const has = (p) => man[p] !== undefined;
+  // 표가 가리키는 말이 모두 있고, 글도 있다
+  { const miss = []; for (const [w, sits] of Object.entries(SAY)) for (const [, list] of Object.entries(sits)) for (const i of list) { const n = `town_${w}_${i}`; if (!items.has(`audio/stands/${n}.mp3`) || !lines[n] || !lines[n].ko) miss.push(n); } for (const [a, b] of Object.entries(PAIRS)) if (!items.has(`audio/stands/town_${a}.mp3`) || !items.has(`audio/stands/town_${b}.mp3`)) miss.push(a);
+    ok('표의 말이 모두 파일과 글로 있다', !miss.length, miss.join() || Object.keys(lines).length + '줄'); ok('크기 표에 없는 소리가 없다', [...items.keys()].filter((k) => k.startsWith('audio/stands/') && !k.includes('/call_') && loudOf(k.slice(13, -4)) === -18 && !/groan|away_/.test(k)).length === 0); }
+  // 단계마다 받는 것: 위의 리그 것은 그 리그에서만, 도전 모드는 골든골 곡을 받지 않는다
+  const matchOf = (tier, crowd, home, seed) => { const d = CS.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON'; const it = JSON.parse(JSON.stringify(CM.kickoff(CT.joinClub(CS.createCareer(d, 'test' + seed), 'kr6_mangwon').state).intent)); it.context.venue.tier = tier; it.context.venue.crowd = crowd; it.context.career.home = home; return { config: { ...it.config, humans: [] }, context: it.context }; };
+  const infoOf = (m, context) => ({ home: m.cfg.home, away: m.cfg.away, pitch: D.getPitch(m.cfg.pitch), who: m.players.map((p) => D.whoOf(m, p)), heroIds: m.players.map((p) => p.heroId).filter(Boolean), specials: [], summons: [], context });
+  const assets = { has, json: async (p) => (p === 'audio/packs.json' ? table : null), url: (p) => p, buffer: () => new Promise(() => {}) };
+  const CASES = [['0단계 18명', 0, 18, true, 3], ['0단계 3명', 0, 3, true, 9], ['0단계 원정', 0, 18, false, 11], ['1단계 45명', 1, 45, true, 5], ['2단계', 2, 150, true, 7], ['3단계', 3, 1200, true, 7], ['4단계', 4, 6000, true, 7], ['5단계', 5, 15000, true, 3], ['6단계', 6, 30000, true, 7], ['영웅 경기', 'hero', 0, true, 5]];
+  const kindOf = (n) => (/^town_(?!go|ooh|aww|cheer|count)|^pa_/.test(n) ? 'line' : /^town_/.test(n) ? 'group' : 'other');
+  const play = async (tier, crowd, home, seed, o = {}) => {
+    const mk1 = tier === 'hero' ? { config: { home: 'kor', away: 'fra', pitch: 'grass', halfSeconds: 60, seed, humans: [], mode: 'quick', difficulty: ['normal', 'normal'], options: { golden: false } }, context: null } : matchOf(tier, crowd, home, seed);
+    const m = sim.createMatch(mk1.config), S = new AudioSys({ ...ctx, assets, settings: { crowdVoice: o.words !== false } }); await S.unlock(); clearInterval(S._timer);
+    await S.load(infoOf(m, mk1.context)); const plan = [...S._plan || [], ...(S._todo || []), ...[...S._cuts.keys()]];
+    for (const [k, v] of items) if (!(o.without || []).some((p) => v.pack === `audio/pack/${p}.mp3`)) S._files.set(k, F(k.slice(6, -4), v.sec));
+    for (const id of Object.keys(SONGS)) if (id.startsWith('song_')) S._files.set(`audio/music/${id}.mp3#lo`, F('music/' + id, 40));
+    const said = [], calls = [], contacts = [], errs = []; log.length = 0;
+    S.begin(m); if (S.stands) S.stands.onSound = (n, at, end, q) => said.push({ n, at, end, word: !!(q && q.word), song: !!(q && q.song) }), S.stands.onDrop = (n, at) => { const i = said.findIndex((s) => s.n === n && s.at === at); if (i >= 0) said.splice(i, 1); }; if (S.calls) S.calls.onCall = (n, at) => calls.push({ n, at });
+    const give = S.mix.give.bind(S.mix); S.mix.give = (...a) => { contacts.push(T); return give(...a); };
+    const synth = S.crowd._clap; let claps = 0; if (synth) S.crowd._clap = (...a) => { claps++; return synth.apply(S.crowd, a); };
+    let k = 0, frozen = 0, near = null; const t0 = T, goals = [];
+    while (m.phase !== 'ended' && k < 14000) { sim.step(m, []); k++; T += 1 / 60; try { for (const e of m.events) { if (e.type === 'goal') goals.push({ at: T, ours: e.team === 0 }); S.onEvent(e, m); } S.sync(m); S.update(); if (k % 2 === 0) S._pump(); } catch (e) { if (errs.length < 3) errs.push(e.stack.split('\n').slice(0, 2).join(' ')); }
+      if (k === 2400 && o.near) { const t1 = T; S.crowd.react('nearMiss', 1, 0); for (let i = 0; i < 60; i++) { T += 1 / 60; S.sync(m); if (i % 2) S._pump(); } near = said.filter((s) => s.at >= t1 && /^(town_aww|groan)/.test(s.n)).map((s) => s.at - t1); }
+      if (k === 1500) { const n = said.length + calls.length; for (let i = 0; i < 300; i++) { S.sync(m); S._pump(); } frozen = said.length + calls.length - n; } }      // 멈춤: 소리 시계가 서면 아무도 말하지 않는다
+    for (let i = 0; i < 100; i++) { T += 0.04; S._pump(); }
+    let under = []; if (S.stands) { const D = S.stands, k0 = [D.lineAt, D.lineEnd]; D.lineAt = T; D.lineEnd = T + 1; under = ['step_dirt', 'touch', 'hit_heavy', 'pass_ground', 'shot_full'].map((n) => D.under(n, T + 0.5)); D.lineEnd = T - 1; under.push(D.under('step_dirt', T + 0.5)); [D.lineAt, D.lineEnd] = k0; }
+    const st = S.stands ? S.stands.state() : null, off = S.voice.off, hush = S.crowd.hushed, g0 = S.stands && S.stands.g0, len = T - t0 - 4; S.end(); const back = S.voice.off || S.stands || S.crowd.stands; S.dispose && S.dispose(); T += 5;
+    return { under, near, said, calls, contacts, errs, frozen, plan, st, off, hush, g0, claps, len, goals, t0, back }; };
+  for (const [name, tier, crowd, home, seed] of CASES) {
+    const r = await play(tier, crowd, home, seed), W = r.said.filter((s) => s.word && kindOf(s.n) === 'line').sort((a, b) => a.at - b.at), town = tier === 0 || tier === 1;
+    const again = W.filter((w, i) => { for (let j = i - 1; j >= 0; j--) if (W[j].n === w.n) return w.at - W[j].at < 60 || i - j < 15; return false; }), who = W.filter((w, i) => w.n.startsWith('town_') && W.slice(0, i).some((v) => v.n.split('_')[1] === w.n.split('_')[1] && w.at - v.at < 7 && !v.n.startsWith('pa_')));
+    const onHit = r.said.filter((s) => s.word && s.at > 0 && r.contacts.some((c) => s.at - c > 0.001 && s.at - c < 0.3)), most = Math.max(0, ...r.said.map((s) => r.said.filter((q) => !q.song && !q.n.startsWith('whistle') && q.at <= s.at && q.end > s.at).length));
+    ok(`${name}: 끝까지 오류 없이`, !r.errs.length && r.st && r.st.live, r.errs.join(' | ') || `말 ${W.length} · 소리 ${r.said.length} · 부름 ${r.calls.length} · 골 ${r.goals.length}`);
+    ok(`${name}: 합성 관중은 쉰다 · 끝나면 아나운서가 돌아온다`, r.hush === true && !r.claps && r.off === town && !r.back);
+    ok(`${name}: 같은 말은 1분 · 열네 마디 뒤에 · 한 사람은 7초 뒤에`, !again.length && !who.length, [...again, ...who].map((x) => x.n).join());
+    ok(`${name}: 강한 타격 0.3초 안에 말을 꺼내지 않는다 · 한꺼번에 여덟까지`, !onHit.length && most <= 8, onHit.map((x) => x.n).join() + ' 최대 ' + most);
+    ok(`${name}: 멈춤 동안 조용하다`, r.frozen === 0, String(r.frozen));
+    if (town) { const need = crowd >= 12 ? 18 : 8; ok(`${name}: 이웃이 말한다`, W.length >= need, `${W.length}줄, 사람 ${new Set(W.map((w) => w.n.split('_')[1])).size}`); ok(`${name}: 골마다 0.3초 안에 떼 소리, 징은 우리 골에만`, r.goals.every((g) => r.said.some((s) => /^town_(go|aww)/.test(s.n) && s.at - g.at < 0.3 && s.at >= g.at - 0.02)) && r.goals.every((g) => r.said.some((s) => s.n === 'jing_1' && s.at - g.at < 1 && s.at >= g.at) === g.ours)); }
+    else { const C = r.said.filter((s) => /^call_[1-6]$/.test(s.n)), late = C.map((c) => { const x = (c.at + 0.1 - r.g0) / 2; return Math.abs(x - Math.round(x)) * 2000; }); ok(`${name}: 구호는 북의 마디에 (15 ms 안)`, tier === 6 ? C.length === 0 : C.length >= 3 && Math.max(...late) < 15, `${C.length}번, 어긋남 ${late.length ? Math.max(...late).toFixed(2) : '-'} ms`); ok(`${name}: 골마다 함성이나 탄식`, r.goals.every((g) => r.said.some((s) => /^(roar|groan)/.test(s.n) && s.at - g.at < 0.3 && s.at >= g.at - 0.02))); if (tier === 6) ok('해외: 우리말 구호와 노래가 없다', !r.said.some((s) => /^(call_[1-6]|song_)/.test(s.n))); }
+    const P = r.plan.filter((p) => typeof p === 'string'), any = (re) => P.some((p) => re.test(p));
+    ok(`${name}: 말하는 동안 발소리만 물러서고 타격과 킥은 그대로`, r.under.join() === (town ? '0.5,0.5,1,1,1,1' : '1,1,1,1,1,1'), r.under.join());
+    if (town) ok(`${name}: 위 리그의 소리와 골든골 곡을 받지 않는다`, !any(/crowd_[sml]|support|song_|voice_ann|golden|match_a/) && any(/pack\/town\.mp3/) && any(/music\/town\.mp3/)); else ok(`${name}: 제 크기의 관중과 응원을 받는다`, any(/crowd_[sml]/) && any(/support/) && P.filter((p) => /crowd_[sml]\.mp3/.test(p)).every((p, _, a) => p === a[0]) && (tier === 'hero' ? !any(/pack\/town/) : !any(/golden/)));
+  }
+  for (const [name, tier, crowd] of [['0단계', 0, 18], ['5단계', 5, 15000]]) { const r = await play(tier, crowd, true, 3, { near: true }); ok(`${name}: 아깝게 빗나가면 0.5초 안에 탄식`, r.near && r.near.length > 0 && r.near[0] <= 0.5, JSON.stringify(r.near)); }
+  // '응원 목소리' 를 끄면 낱말이 든 소리가 0번, 떼 함성과 박수는 남는다
+  for (const [name, tier, crowd, seed] of [['0단계', 0, 18, 3], ['5단계', 5, 15000, 3]]) { const r = await play(tier, crowd, true, seed, { words: false }); ok(`응원 목소리 끔 (${name})`, !r.errs.length && !r.said.some((s) => s.word || /^song_/.test(s.n) || kindOf(s.n) === 'line') && r.said.length > 10, `${r.said.length}번: ${[...new Set(r.said.map((s) => s.n.replace(/_\d$/, '')))].slice(0, 8).join()}`); }
+  // 묶음이 하나씩 없어도 경기가 끝나고, 관중의 뼈대가 없으면 옛 합성 관중이 맡는다
+  for (const [tier, crowd, packs] of [[0, 18, ['town', 'town_more', 'calls', 'sfx_play']], [1, 45, ['region', 'pa']], [5, 15000, ['crowd_l', 'support', 'voice_ann', 'pa']]]) for (const p of packs) { const r = await play(tier, crowd, true, 3, { without: [p] }), core = p === 'town' || p === 'crowd_l'; ok(`${tier}단계에서 ${p} 묶음 없이`, !r.errs.length && r.hush !== core && (core ? !r.said.length && r.off !== true : r.said.length > 5), r.errs.join() || `소리 ${r.said.length}번`); }
+  // 모르는 이름의 알림 소리는 조용히 지나가고, 미션의 두 소리는 난다
+  { const S = new AudioSys({ ...ctx }); await S.unlock(); clearInterval(S._timer); await S.load({}).catch(() => {}); log.length = 0; ok('모르는 이름', !S.play('no.such.sound', { ui: true }) && !log.length); ok('미션의 소리', !!S.play('mission.done', { ui: true }) && !!S.play('mission.special', { ui: true })); } }
 console.log(bad ? `실패 ${bad}` : '모두 통과'); process.exit(bad ? 1 : 0);

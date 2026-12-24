@@ -11,6 +11,8 @@ const [A, G, GR, M, MI, N, NM, R, RT, S, SE, T, TB, L, NA, D, TXT, NT, CBM, PD, 
   'src/career/missions.js', 'src/career/news.js', 'src/career/names.js', 'src/career/rng.js', 'src/career/rating.js', 'src/career/state.js', 'src/career/season.js', 'src/career/transfer.js', 'src/career/table.js',
   'src/data/career/leagues.js', 'src/data/career/nations.js', 'src/data/index.js', 'src/data/career/text_career.js', 'src/data/career/news_text.js', 'src/data/career/career_balance.js', 'src/data/playerdef.js', 'src/data/career/missions.js'].map(load));
 const { CB, ATTRS } = CBM;
+const [QU, CN, SP, TXM] = await Promise.all(['src/career/quest.js', 'src/career/counter.js', 'src/data/career/specials.js', 'src/data/career/text_missions.js'].map(load));
+const TEXTS = { ...TXT.TEXT_CAREER, ...TXM.TEXT_MISSIONS };                         // 게임도 둘을 합쳐 쓴다 (ui/career.js)
 await D.loadData();
 
 let pass = 0;
@@ -212,16 +214,51 @@ await later('match intent: shape, JSON round trip, seeds change with each kickof
   const h = M.kickoff(s).intent.config;
   eq([h.difficulty[0], h.halfSeconds], ['normal', 50], 'options'); eq(h.away.lineup.map((p) => p.name), c.away.lineup.map((p) => p.name), 'difficulty keeps the same people');
   eq(M.setOption(s, 'difficulty', 9), s, 'unknown option values are ignored');
-  // 미션 값: '도전' 은 코인이 갑절이고, 고른 미션의 값이 그대로 들어온다
+  // 미션 값: 쉬움 · 보통 · 도전이 저마다 다른 코인이고, 고른 미션의 값이 그대로 들어온다
   const pv = M.preview(k.state).missions;
-  eq(pv.map((m) => m.hard), [false, true, false], 'the second mission is the hard one'); eq(pv[1].reward.coin, pv[0].reward.coin * CB.pay.hard, 'a hard mission pays double'); ok(pv.every((m) => m.reward.xp > 0), 'every mission has a reward');
+  eq(pv.map((m) => m.level), [1, 2, 3], 'easy, middle, challenge'); eq(pv.map((m) => m.hard), [false, false, true], 'the last one is the challenge');
+  eq(pv.map((m) => m.reward.coin), CB.pay.mission.map((v) => Math.round(v * CB.tiers[0].W)), 'the harder the better paid'); ok(pv.every((m) => m.reward.xp > 0), 'every mission has a reward');
+  const line = (id) => DM.MATCH_MISSIONS.find((m) => m.id === id);
   const paid = (pick) => {
     const z = M.kickoff(M.setMission(T.joinClub(S.createCareer({ ...d, pts: [...d.pts] }, 5), 'kr6_yeonsan').state, pick));
-    const g = cp(playBot(z.intent, pv, 'normal', R.hashRng('pay'))); g.score = [3, 0]; Object.assign(g.players[3].rec, { goals: 3, assists: 1, shots: 9, passes: 40, steals: 9 });
+    const g = cp(playBot(z.intent, M.preview(z.state), 'normal', R.hashRng('pay'))); g.score = [3, 0];
+    const G0 = MI.goalOf(line(z.intent.context.career.mission), 'FW', 60); g.mis = Object.fromEntries(CN.KEYS.map((key) => [key, 0])); g.mis['t.g'] = 3; for (const [key, v] of G0.need) g.mis[key.split('+')[0]] = v;
     const y = M.applySummary(z.state, g, z.intent.context.career).report;
     return [y.mission.done, (y.coin.parts.find((x) => x[0] === 'mission') || [])[1]];
   };
   eq([0, 1, 2].map(paid), pv.map((m) => [true, m.reward.coin]), 'the coins on the card are the coins that come in');
+});
+
+section('missions: the match shows the coins of the card, also at a club that pays more than its league; it knows who the ace is', () => {
+  const d = S.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON';
+  for (const wage of [CB.tiers[0].W, CB.tiers[0].W + 5, 50]) for (const pick of [0, 1, 2]) {
+    const s = M.setMission(T.joinClub(S.createCareer(d, `pay.${wage}`), 'kr6_yeonsan').state, pick);
+    s.club.wage = wage;
+    const p = M.preview(s), k = M.kickoff(s), C = k.intent.context.career, g = cp(playBot(k.intent, p, 'normal', R.hashRng('pay2'))), role = s.me.role;
+    const goal = MI.goalOf(DM.MATCH_MISSIONS.find((m) => m.id === C.mission), role, 60); g.score = [3, 0]; g.mis = Object.fromEntries(CN.KEYS.map((key) => [key, 0])); g.mis['t.g'] = 3; for (const [key, v] of goal.need) g.mis[key.split('+')[0]] = v;
+    const got = (M.applySummary(k.state, g, C).report.coin.parts.find((x) => x[0] === 'mission') || [])[1];
+    eq([C.pay, got], [p.missions[pick].reward.coin, p.missions[pick].reward.coin], `wage ${wage}, mission ${pick + 1}: match notice, payment and card`);
+    eq([C.aceWho, C.ace], [{ no: p.squads[1][p.ace].no, name: p.squads[1][p.ace].name }, 5 + p.ace], 'the ace: his number and name on the card and in the match');
+    ok(k.intent.config.away.lineup[p.ace].name === C.aceWho.name && C.aceWho.name.length > 1, 'the man on the pitch is the man on the card');
+  }
+  const star = DM.MATCH_MISSIONS.filter((m) => !m.old && CBM.ROLES.some((r) => m.at[r] && MI.missionInfo(m.id, r, 60).star)).map((m) => m.id);
+  eq(star, DM.MATCH_MISSIONS.filter((m) => !m.old && TEXTS[`career.mission.${m.id}`].includes('에이스')).map((m) => m.id), 'every mission that says ace is marked, no other');
+});
+
+section('missions: a chain of passes. the running number falls to nothing when the ball is lost, the best one stays for the verdict', () => {
+  const c = CN.newCounter({ slot: 3, half: 60, star: 8 }), me = { hasBall: false, rec: { shots: 0, passes: 0 } }; let tick = 0;
+  const feed = (...events) => CN.feed(c, { tick: ++tick, period: 1, phase: 'play', clock: { ticks: tick, limit: 3600 }, score: [0, 0], events, ball: { shot: null }, players: Array.from({ length: 10 }, () => me), teams: [0, 1].map(() => ({ stats: { shots: 0, onTarget: 0, possessionTicks: 0 } })) });
+  const pass = (by, to) => feed({ type: 'passDone', by, to, kind: 'ground' }, { type: 'possession', team: 0, player: to, how: 'trap' });
+  const see = () => [CN.liveOf(c, 't.run'), CN.countsAt(c)['t.run'], CN.liveOf(c, 'p.run'), CN.countsAt(c)['p.run']];
+  pass(3, 2); pass(2, 3); pass(3, 4); eq(see(), [3, 3, 2, 2], 'three passes, two of them mine');
+  feed({ type: 'possession', team: 1, player: 7, how: 'intercept' }); eq(see(), [0, 3, 0, 2], 'the ball is lost: from nothing again, the best stays');
+  pass(1, 2); eq(see(), [1, 3, 0, 2], 'a new chain'); eq(CN.liveOf(c, 'st'), null, 'other counts have no running number');
+  // 뺏은 공을 동료에게: 뺏은 뒤 공을 잃지 않고 내 패스가 이어져야 한다
+  const out = () => CN.countsAt(c)['st.out'];
+  feed({ type: 'steal', by: 3, from: 8, how: 'poke', x: 0 }, { type: 'possession', team: 0, player: 3, how: 'steal' }); eq(out(), 0, 'a ball won is not yet a pass'); pass(3, 2); pass(2, 3); pass(3, 2); eq(out(), 1, 'won and passed on: once per ball won');
+  feed({ type: 'steal', by: 3, from: 8, how: 'poke', x: 0 }, { type: 'possession', team: 0, player: 3, how: 'steal' }); feed({ type: 'possession', team: 1, player: 8, how: 'steal' }); feed({ type: 'possession', team: 0, player: 3, how: 'loose' }); pass(3, 2); eq(out(), 1, 'lost in between: it does not count');
+  for (const role of CBM.ROLES) for (const m of DM.MATCH_MISSIONS.filter((x) => !x.old && x.at[role])) eq(MI.missionInfo(m.id, role, 60).run, m.need && m.need.length === 1 && /\.run$/.test(m.need[0][0]) ? m.need[0][0] : null, `${m.id} ${role}: the running number is shown for chains only`);
+  eq(QU.specialLine({ id: 'S08', sum: 0, step: 0 }, 'FW', 60).run, 't.run', 'and for the special of the grandmothers');
 });
 
 await later('scout line: what is still missing for an offer (reputation, then popularity, then only the end of the season)', async () => {
@@ -230,20 +267,218 @@ await later('scout line: what is still missing for an offer (reputation, then po
   for (const [got, key] of [[line(false, 59, 9), 'goal'], [line(true, 37.9, 9), 'goal'], [line(true, 59, 3.7), 'fans'], [line(true, 38, 4), 'soon']]) eq(got, 'career.scout.' + key, 'scout line');
 });
 
-section('missions: two of the three change from round to round, by the round alone', () => {
+section('missions: the pool. enough different play for every position, every line has its words', () => {
+  const live = DM.MATCH_MISSIONS.filter((m) => !m.old);
+  eq(new Set(DM.MATCH_MISSIONS.map((m) => m.id)).size, DM.MATCH_MISSIONS.length, 'ids are unique');
   for (const role of CBM.ROLES) {
-    const seen = new Set();
-    for (let r = 0; r < 14; r++) {
-      const ids = MI.offerMissions(r, role);
-      eq([ids.length, new Set(ids).size, ids[0], ids.map((id) => MI.isHard(id)), MI.okMissions(ids, role)], [3, 3, 'M01', [false, true, false], true], `${role} round ${r}: ${ids}`);
-      ok(r === 0 || ids[1] !== MI.offerMissions(r - 1, role)[1], `${role} round ${r}: a new hard mission`);
-      ok(r === 0 || ids.join() !== MI.offerMissions(r - 1, role).join(), `${role} round ${r}: not the three of the last match`);
-      for (const id of ids) { seen.add(id); const m = MI.missionInfo(id, role, 90); ok(Number.isInteger(m.n) && m.n > 0 && typeof TXT.TEXT_CAREER[m.key] === 'string', `${role} ${id}: ${m.key} ${m.n}`); }
-    }
-    ok(seen.size >= 5, `${role}: ${seen.size} different missions in a season`);
-    eq(MI.offerMissions(0, role), ['M01', 'M02', 'M03'], `${role}: the first match keeps the three of the start`);
+    const list = live.filter((m) => m.at[role]);
+    ok(list.length >= (role === 'GK' ? 14 : 24), `${role}: ${list.length} missions`); if (role !== 'GK') for (const lv of [1, 2, 3]) ok(list.filter((m) => m.at[role][0] === lv && MI.isMine(m)).length >= 5, `${role} level ${lv}: things to do with my own player`); ok(new Set(list.map((m) => m.kind)).size >= 7, `${role}: kinds of play`);
+    for (const lv of [1, 2, 3]) ok(list.filter((m) => m.at[role][0] === lv).length >= 5, `${role} level ${lv}: enough for a window of four rounds`);
+    // 서로 다른 놀이인가: 묻는 칸이 다르다. 같은 칸을 묻는 두 줄은 수준이 다른 것 하나까지만
+    const asks = {}; for (const m of list) { const g = MI.goalOf(m, role, 60); const key = JSON.stringify([g.need.map((x) => x[0]), g.most && g.most[0], g.win, g.gap > 0]); (asks[key] = asks[key] || []).push(m.id); }
+    ok(Object.keys(asks).length >= (role === 'GK' ? 14 : 20) && Object.values(asks).every((v) => v.length <= 2), `${role}: ${Object.keys(asks).length} different asks, ${JSON.stringify(Object.values(asks).filter((v) => v.length > 1))}`);
   }
-  const J = (id, x) => MI.judgeMission(id, { role: 'FW', half: 60, rec: { g: 0, a: 0, sh: 0, p: 0, st: 0, kd: 0, sv: 0, ...x.rec }, res: x.goals > x.conc ? 'W' : x.goals < x.conc ? 'L' : 'D', goals: x.goals, conc: x.conc }).done;
+  for (const m of DM.MATCH_MISSIONS) for (const role of CBM.ROLES) for (const half of [60, 90, 120]) {
+    const x = MI.missionInfo(m.id, role, half); if (!x) continue;
+    const g = MI.goalOf(m, role, half);
+    ok(Number.isInteger(x.n) && x.n > 0 && [x.key, x.short, x.how].every((k) => k === null || typeof TEXTS[k] === 'string'), `${role} ${m.id}: ${x.key} ${x.n}`);
+    ok([...g.need.map((v) => v[0]), ...(g.most ? [g.most[0]] : [])].every((k) => k.split('+').every((v) => CN.KEYS.includes(v))), `${role} ${m.id}: everything it asks for is counted`);
+    if (!m.old) { ok(!TEXTS[x.key].includes('{n}') || x.n >= 1, `${m.id} text`); ok(TEXTS[x.key].length <= 34 && TEXTS[x.short].length <= 12, `${m.id}: short words "${TEXTS[x.key]}" / "${TEXTS[x.short]}"`); }
+  }
+});
+
+section('missions: longer matches. never fewer than in a normal match, a clean sheet becomes "one goal at most", every line has its words', () => {
+  const at = (id, role, half) => MI.goalOf(DM.MATCH_MISSIONS.find((m) => m.id === id), role, half), rows = (id, role) => [60, 90, 120].map((h) => at(id, role, h));
+  eq(rows('N34', 'FW').map((g) => g.n), [3, 4, 5], 'team goals'); eq(rows('N45', 'FW').map((g) => g.most[1]), [2, 3, 4], 'shots of the other team');
+  eq(rows('N42', 'FW').map((g) => g.most[1]), [0, 1, 1], 'goals against'); eq(rows('N44', 'FW').map((g) => [g.need[0][1], g.most[1]]), [[2, 1], [2, 1], [2, 1]], 'two goals and one against at most');
+  for (const m of DM.MATCH_MISSIONS.filter((x) => !x.old)) for (const role of CBM.ROLES) {
+    if (!m.at[role]) continue;
+    const g = [45, 60, 90, 120].map((h) => MI.goalOf(m, role, h)), size = (x) => x.need.reduce((a, v) => a + v[1], 0) + (x.most ? x.most[1] : 0);
+    eq(g[0], g[1], `${m.id} ${role}: a short match asks for the same as a normal one`); ok(size(g[2]) >= size(g[1]) && size(g[3]) >= size(g[2]), `${m.id} ${role}: ${g.map(size)}`);
+    ok((MI.missionInfo(m.id, role, 90).key !== MI.missionInfo(m.id, role, 60).key) === Boolean(m.wide), `${m.id} ${role}: other words only when it is another task`);
+  }
+  for (const m of SP.SPECIALS) for (const role of CBM.ROLES) for (const half of [45, 60, 90, 120]) {
+    const x = QU.specialLine({ id: m.id, sum: 0, step: 0 }, role, half); if (!x) continue;
+    ok(typeof TEXTS[x.goal] === 'string' && typeof TEXTS[x.short] === 'string' && x.n >= 1 && (!TEXTS[x.goal].includes('{n}') || x.n > 0), `${m.id} ${role} ${half}: ${x.goal}`);
+  }
+  const home = SP.SPECIALS.find((x) => x.id === 'S07'); eq(home.when, 'last', 'the last whistle: the last round');
+  ok(!/정든|이 운동장|여기서/.test(['t', 'story', 'win'].map((k) => TEXTS[`career.special.S07.${k}`]).join(' ')), 'its story also fits a match away from home');
+  ok(!DM.MATCH_MISSIONS.some((m) => m.id === 'N39'), 'no mission that fulfils itself when nothing happens (answer a goal in 30 seconds)');
+});
+
+/** 봇의 커리어를 라운드마다 들여다본다: [{ clock, round, season, match, on, role, tier, res }] */
+async function follow(role, seed, seasons, { swap = false, from = null } = {}) {
+  const PRE = { FW: 'striker', MF: 'passer', DF: 'stopper', GK: 'keeper' }, out = [];
+  const d = S.presetDraft(PRE[role]); d.name = '가온'; d.nameEn = 'GAON';
+  let s = from || T.joinClub(S.createCareer(d, seed), L.clubsOf('kr_l6')[R.hash(seed) % 8]).state;
+  const r = R.hashRng('follow', seed, role);
+  for (let y = 0; y < seasons; y++) {
+    while (!SE.seasonOver(s)) {
+      if (swap && R.rand(r) < 0.5) { const w = QU.swapMission(s, Math.floor(R.rand(r) * 3)); if (w.ok) s = w.state; }
+      const k = M.kickoff(s);
+      out.push({ clock: QU.clockOf(s), round: s.season.round, season: s.season.n, match: s.season.missions.match.slice(), off: cp(s.quest.off), swap: s.season.missions.swap, on: cp(s.quest.on), tier: s.club.tier });
+      const x = M.applySummary(k.state, playBot(k.intent, M.preview(s), 'normal', r), k.intent.context.career);
+      s = x.state; out[out.length - 1].special = x.report.special;
+    }
+    s = T.acceptOffer(s, s.season.end.pick).state;
+  }
+  return { rows: out, state: s };
+}
+
+await later('missions: 200 careers over four seasons. nothing comes back too soon, neighbours differ in kind, specials now and then', async () => {
+  const D0 = { same: 0, rounds: 0, four: 0, starts: 0, busy: 0, kinds: 0, slots: 0, early: 0, gaps: {}, firsts: {}, seen: {} };
+  const all = { rep: 0, level: 0, three: 0, kind: 0, team: 0, swapBack: 0, row: 0, late: 0, dup: 0 };
+  for (let c = 0; c < 200; c++) {
+    const role = CBM.ROLES[c % 4], { rows } = await follow(role, `m200.${c}`, 4, { swap: c % 2 === 1 });
+    let end = -9, start = null;
+    rows.forEach((x, i) => {
+      D0.rounds += 1;
+      const back = (w) => x.match.some((id) => rows.slice(Math.max(0, i - w), i).some((y) => y.match.includes(id)));
+      if (back(3)) all.rep += 1; if (!back(4)) D0.four += 1;
+      if (new Set(x.match).size !== 3 || !MI.okMissions(x.match, role)) all.dup += 1;
+      if (process.env.HK_MIS && ((x.swap === null && new Set(x.match.map(MI.kindOf)).size !== 3) || x.off.some(([id, k]) => k < x.clock && x.clock - k <= 3 && x.match.includes(id)))) console.log(role, c, x.clock, x.match.join(), x.swap, JSON.stringify(x.off), JSON.stringify(rows.slice(Math.max(0, i - 4), i).map((y) => y.match)));
+      if (x.match.map((id) => MI.levelOf(id, role)).join() !== '1,2,3') all.level += 1;
+      const kinds = x.match.map(MI.kindOf); if (x.swap === null && new Set(kinds).size !== 3) all.three += 1;
+      if (role !== 'GK' && x.match.filter((id) => !MI.isMine(DM.MATCH_MISSIONS.find((m) => m.id === id))).length > 1) all.team += 1;
+      if (i) { const was = rows[i - 1].match.map(MI.kindOf); kinds.forEach((k, j) => { D0.slots += 1; if (k === was[j]) D0.kinds += 1; }); }
+      // 바꿔서 버린 것은 세 라운드 안에 돌아오지 않는다
+      if (x.off.some(([id, k]) => k < x.clock && x.clock - k <= 3 && x.match.includes(id))) all.swapBack += 1;
+      if (x.on) {
+        D0.busy += 1;
+        const sp = SP.SPECIALS.find((m) => m.id === x.on.id), asks = MI.asksOf(sp.by ? { ...sp, ...sp.by[role] } : sp); if (x.match.some((id) => MI.missionAsks(id).some((k) => asks.includes(k)))) D0.same += 1;
+        if (x.on.from === x.clock) { D0.starts += 1; D0.seen[x.on.id] = (D0.seen[x.on.id] || 0) + 1; const g = x.clock - end - 1; if (start !== null) D0.gaps[g] = (D0.gaps[g] || 0) + 1; else D0.firsts[x.clock] = (D0.firsts[x.clock] || 0) + 1; if (g < 2 && start !== null) all.row += 1; start = x.clock; }
+        end = x.clock;
+      }
+    });
+    if (!rows.slice(0, 4).some((x) => x.on)) all.late += 1;
+  }
+  // 한 자리를 라운드마다 바꾸는 사람에게도 창 안의 것과 버린 것이 돌아오지 않는다 (한 수준에 여덟: 지난 셋 + 버린 셋 + 지금 하나 다음에도 하나가 남는다)
+  let stale = 0;
+  for (const role of CBM.ROLES) for (const slot of [0, 1, 2]) for (let seed = 0; seed < 20; seed++) {
+    const past = [], off = [];
+    for (let round = 0; round < 40; round++) {
+      const q = { seed, season: 1, round, role, past: past.slice(-4), off: off.map(([id, k]) => [id, round - k]) };
+      const three = MI.offerMissions(q), next = MI.swapFor(three, slot, q), recent = [...past.slice(-3).flat(), ...off.filter(([, k]) => round - k <= 3).map((x) => x[0])];
+      if (three.some((id) => recent.includes(id)) || !next || recent.includes(next) || three.includes(next)) stale += 1;
+      off.push([three[slot], round]); past.push(three.map((id, i) => (i === slot ? next : id)));
+    }
+  }
+  eq(stale, 0, 'swapping the same place every round never brings back a recent or a rejected mission (9600 rounds)');
+  eq(all, { rep: 0, level: 0, three: 0, kind: 0, team: 0, swapBack: 0, row: 0, late: 0, dup: 0 }, 'repeats inside three rounds, wrong levels, two of a kind, two missions that only the team can fulfil, swapped ones back, specials without a rest, no special in the first four rounds, bad threes');
+  ok(D0.four / D0.rounds > 0.97, `four rounds without a repeat in ${(100 * D0.four / D0.rounds).toFixed(1)}% of the rounds`);
+  ok(D0.kinds / D0.slots < 0.02, `the same place keeps its kind of play in ${(100 * D0.kinds / D0.slots).toFixed(1)}%`);
+  const share = D0.starts / D0.rounds, busy = D0.busy / D0.rounds;
+  ok(busy >= 0.2 && busy <= 0.33, `a special in ${(100 * busy).toFixed(1)}% of the rounds, ${(100 * share).toFixed(1)}% start one`);
+  ok(D0.same / D0.busy < 0.03, `an ordinary mission asks for the same as the special in ${(100 * D0.same / D0.busy).toFixed(1)}% of the special rounds`);
+  const low = SP.SPECIALS.filter((m) => m.tier[0] === 0).map((m) => m.id); ok(low.length >= 16 && SP.SPECIALS.length - low.length >= 8, `${low.length} specials below the professional leagues`);
+  ok(low.every((id) => D0.seen[id]), `every special comes up: ${low.filter((id) => !D0.seen[id])}`);
+  console.log(`     ${D0.rounds} rounds: special in ${(100 * busy).toFixed(1)}%, a new one every ${(1 / share).toFixed(1)} rounds, first in round ${JSON.stringify(D0.firsts)}, rest between ${JSON.stringify(D0.gaps)}, no repeat for four rounds ${(100 * D0.four / D0.rounds).toFixed(1)}%, the same ask beside a special ${(100 * D0.same / D0.busy).toFixed(1)}%, the same kind in the same place ${(100 * D0.kinds / D0.slots).toFixed(1)}%`);
+});
+
+await later('missions: the same seed gives the same offer, closing the game changes nothing, one swap per round', async () => {
+  for (const role of CBM.ROLES) {
+    const a = await follow(role, 'same', 2), b = await follow(role, 'same', 2), c = await follow(role, 'other', 2);
+    eq(a.rows, b.rows, `${role}: twice the same`); ok(JSON.stringify(a.rows.map((x) => x.match)) !== JSON.stringify(c.rows.map((x) => x.match)), `${role}: another career, other missions`);
+  }
+  const d = S.presetDraft('winger'); d.name = '하람'; d.nameEn = 'HARAM';
+  let s = T.joinClub(S.createCareer(d, 'swap'), 'kr6_guwol').state;
+  const reopen = (x) => S.migrate(cp(x)).doc;
+  for (let i = 0; i < 3; i++) {
+    const three = s.season.missions.match.slice();
+    ok(M.preview(s).swap && M.preview(s).swapped === null && M.preview(s).pick === 0, 'the easy one is chosen, a swap is open');
+    const x = QU.swapMission(s, i), y = QU.swapMission(reopen(s), i);
+    ok(x.ok && x.state.season.missions.match[i] !== three[i] && MI.levelOf(x.state.season.missions.match[i], 'FW') === i + 1, `place ${i}: another one of the same level`);
+    eq(x.state.season.missions, y.state.season.missions, 'the same after opening the game again'); eq(s.season.missions.match, three, 'the input stays');
+    eq([QU.swapMission(x.state, (i + 1) % 3).code, QU.swapMission(reopen(x.state), i).code, M.preview(x.state).swap, x.state.season.missions.pick], ['done', 'done', false, i], 'only once per round, also after opening again; the new one is chosen');
+    // 킥오프만 하고 끈 경기: 미션도 스페셜도 그대로다
+    const k = M.kickoff(x.state); eq([k.state.season.missions, k.state.quest], [x.state.season.missions, x.state.quest], 'a kick-off without an end changes neither the missions nor the special');
+    s = M.applyForfeit(k.state, k.intent.context.career).state;
+    ok(s.season.missions.swap === null && !s.season.missions.match.includes(three[i]), 'a new round, a new swap');
+  }
+  eq([QU.swapMission(s, 3).code, QU.swapMission(s, -1).code, QU.swapMission(s, 1.5).code], ['none', 'none', 'none'], 'odd places are refused');
+});
+
+await later('special missions: prizes come in once, chains go on across a season and a transfer, a forfeit ends them', async () => {
+  const start = (id, preset = 'striker', seed = 'sp') => { const d = S.presetDraft(preset); d.name = '가온'; d.nameEn = 'GAON'; const s = T.joinClub(S.createCareer(d, seed), 'kr6_guwol').state; s.quest.on = { id, from: QU.clockOf(s), step: 0, sum: 0 }; return s; };
+  /** 한 경기: win 이 참이면 스페셜이 시킨 일을 하고, 아니면 아무것도 안 한다 */
+  const play = (s, doIt, score = [2, 0], over = {}) => {
+    const k = M.kickoff(s), on = k.intent.context.career.special, sm = playBot(k.intent, M.preview(s), 'normal', R.hashRng('sp', s.season.round));
+    sm.score = score; sm.mis = Object.fromEntries(CN.KEYS.map((x) => [x, 0])); sm.mis['t.g'] = score[0]; sm.mis['o.g'] = score[1];
+    const row = on && SP.SPECIALS.find((x) => x.id === on.id), m = row && { ...row, ...(row.by ? row.by[s.me.role] : {}), by: null };
+    if (m && doIt && !m.sum) for (const [key, v] of MI.goalOf(m, s.me.role, 60).need) sm.mis[key.split('+')[0]] = v;
+    Object.assign(sm.mis, over);
+    return M.applySummary(k.state, sm, k.intent.context.career);
+  };
+  const W = CB.tiers[0].W;
+  for (const m of SP.SPECIALS.filter((x) => x.tier[0] === 0)) for (const [role, preset] of [['FW', 'striker'], ['MF', 'passer'], ['DF', 'stopper'], ['GK', 'keeper']]) {
+    if (m.by && !m.by[role]) continue;
+    let s = start(m.id, preset); const was = cp(s), info = QU.specialInfo(s, 60), len = m.len || 1; let x, coin = 0;
+    ok([...['who', 't', 'story', 'win'].map((k) => `${info.key}.${k}`), info.goal, info.short].every((k) => typeof TEXTS[k] === 'string'), `${m.id} ${role}: all its words ${info.goal}`);
+    const sum = m.by && m.by[role] && m.by[role].sum;
+    for (let i = 0; i < len; i++) { x = play(s, true, [3, 0], sum ? { [sum[0]]: Math.ceil(sum[1] / len) } : {}); s = x.state; coin += (x.report.coin.parts.find((p) => p[0] === 'special') || [0, 0])[1]; if (x.report.special.state === 'done') break; ok(x.report.special.state === 'step' && s.quest.on, `${m.id} ${role}: goes on`); }
+    eq([x.report.special.state, s.quest.on === null || s.quest.on.id !== m.id, s.quest.tally[1]], ['done', true, 1], `${m.id} ${role}: done`);
+    eq(coin, Math.round((m.prize.coin || 0) * W) + (sum ? 0 : (len - 1) * Math.round(CB.quest.step * W)), `${m.id} ${role}: coins`);
+    ok(m.prize.pop === undefined || x.report.special.prize.pop === m.prize.pop && s.me.pop >= was.me.pop + m.prize.pop, `${m.id} ${role}: popularity`);
+    if (len === 1) eq([x.report.pop.from, x.report.pop.to, x.report.pop.gain], [was.me.pop, s.me.pop, Math.round((s.me.pop - was.me.pop) * 100) / 100], `${m.id} ${role}: the popularity row holds the prize of the special too`);
+    ok(m.prize.boots === undefined || (s.me.ownBoots.includes(m.prize.boots) && s.me.look.boots === m.prize.boots), `${m.id} ${role}: boots on`);
+    eq(s.quest.coupons.length, m.prize.coupon ? 1 : 0, `${m.id} ${role}: coupon`);
+    const art = s.news.map((a) => ({ a, r: N.renderArticle(a) })).filter((v) => v.a.kind === 'special'); ok(art.length === 1 && !/[{}|]|undefined|NaN/.test(art[0].r.head + art[0].r.body), `${m.id} ${role}: one article ${art[0] && art[0].r.head}`);
+    ok(S.validateCareer(s).ok, `${m.id} ${role}: a good save after it`);
+    if (len === 1) { const y = play(start(m.id, preset), false, [0, 3], { 'o.sh': 9, 'o.g.h1': 2 }); eq([y.report.special.state, y.report.special.coin, y.report.special.prize, y.state.quest.on === null, y.report.coin.parts.some((p) => p[0] === 'special')], ['fail', 0, null, true, false], `${m.id} ${role}: failing costs nothing`); }
+  }
+  // 이어지는 스페셜이 시즌 끝과 이적을 넘는다
+  for (const [id, sumKey] of [['S17', null], ['S18', 'g']]) {
+    let s = start(id, 'striker', 'chain'); s.quest.on = null; s.quest.next = 99;
+    while (s.season.round < SE.roundCount(s) - 1) s = play(s, false, [3, 0]).state;
+    s.quest.next = QU.clockOf(s);
+    s.quest.on = { id, from: QU.clockOf(s), step: 0, sum: 0 };
+    let x = play(s, true, [0, 1], sumKey ? { g: 1 } : {});                                 // 진 경기도 할 일을 했으면 센다
+    ok(x.report.ended && x.report.special.state === 'step' && x.state.quest.on.id === id, `${id}: goes on over the end of the season, after a defeat`);
+    s = S.migrate(cp(x.state)).doc; eq(s.quest, x.state.quest, `${id}: the save keeps it`);
+    const away = s.season.end.offers.findIndex((o) => o.club !== s.club.id); ok(away >= 0, `${id}: there is an offer from another club`);
+    const was = s.club.id; s = T.acceptOffer(s, away).state;
+    ok(s.club.id !== was && s.quest.on && s.quest.on.id === id && s.season.round === 0, `${id}: still there at the new club`); eq(QU.specialInfo(s, 60).turn, 2, `${id}: the second match of the chain`);
+    ok(M.preview(s).special.id === id && M.kickoff(s).intent.context.career.special.sum === (sumKey ? 1 : 0), `${id}: on the card before the match`);
+    x = play(s, true, [1, 1], sumKey ? { g: 0 } : {}); ok(x.report.special.state === 'step', `${id}: second match`);
+    x = play(x.state, true, [1, 0], sumKey ? { g: 2 } : {}); eq(x.report.special.state, 'done', `${id}: done in the third match, at the new club`);
+  }
+  { let x = play(start('S17'), true); x = play(x.state, false); eq([x.report.special.state, x.state.quest.on === null || x.state.quest.on.id !== 'S17'], ['fail', true], 'a chain breaks when one match fails'); }
+  { const s = play(start('S17'), true).state, k = M.kickoff(s), f = M.applyForfeit(k.state, k.intent.context.career); eq([f.report.special.state, f.report.special.coin, f.state.quest.on === null || f.state.quest.on.id !== 'S17', f.report.coin.total], ['fail', 0, true, 0], 'giving up a match ends it without a prize'); }
+  { const s = start('S07'); s.me.ownBoots.push(6); const x = play(s, true); eq([x.report.special.prize.boots, x.report.special.coin], [null, CB.quest.again * W], 'boots that are already mine become coins'); }
+});
+
+await later('the counter: real matches. it agrees with the summary, own goals are nobody\'s, a restart begins at zero, feeding twice changes nothing', async () => {
+  const sim = await load('src/sim/index.js'), UT = await load('src/ui/tiers.js');
+  let live = 0, apart = 0;                                  // 미션 줄의 '지금 이어진 수' 와 경기의 '연속 패스' 알림이 같은 수인가
+  const run = (config, slot, opt = {}) => {
+    const m = sim.createMatch(config), c = CN.newCounter({ slot, half: config.halfSeconds, star: 8 }), st = UT.newNoticeState(0); let guard = 0;
+    while (m.phase !== 'ended' && guard++ < 60000) {
+      sim.step(m, []); CN.feed(c, m); if (opt.twice) CN.feed(c, m);
+      for (const e of m.events) UT.noticeTier(e, m, st);
+      if (m.phase === 'play') { live += 1; if (CN.liveOf(c, 't.run') !== (st.chain.team === 0 ? st.chain.n : 0)) apart += 1; }
+    }
+    return { m, n: CN.countsAt(c), sum: sim.summarize(m) };
+  };
+  const HERO = D.listHeroes().map((h) => h.id), pick = (k) => HERO.slice(k * 5 % (HERO.length - 5)).slice(0, 5);
+  let own = 0, goals = 0;
+  for (let i = 0; i < 6; i++) {
+    const side = (k) => ({ id: `t${k}`, name: `t${k}`, short: `t${k}`, colors: { primary: '#ff0000', secondary: '#ffffff', accent: '#ffffff' }, lineup: pick(k), captain: null });
+    const config = { home: side(i), away: side(i + 3), pitch: 'dirt', halfSeconds: 60, difficulty: ['normal', 'normal'], seed: 900 + i, humans: [], mode: 'quick', options: { golden: i % 2 === 1 } };
+    const slot = 1 + (i % 4), a = run(config, slot), b = run(config, slot, { twice: true });
+    eq(a.n, b.n, `match ${i}: the same match, the same counts, and a tick counts once`);
+    const rec = a.sum.players[slot].rec, mine = a.sum.goals ? a.sum.goals.filter((g) => g.by === slot && g.team === 0 && !g.own) : null;
+    eq([a.n['t.g'], a.n['o.g'], a.n.st, a.n.kd, a.n['p.try'], a.n.a, a.n['t.sh'], a.n['o.sh']], [a.sum.score[0], a.sum.score[1], rec.steals, rec.knockdowns, rec.passes, rec.assists, a.sum.teams[0].shots, a.sum.teams[1].shots], `match ${i}: goals, balls won, knock-downs, passes, assists, shots of both teams`);
+    eq([a.n.g, a.n.sh], [rec.goals, rec.shots], `match ${i}: my goals and shots`); ok(a.n['sh.on'] >= a.n.g && a.n['sh.on'] <= a.n.sh, `match ${i}: goals <= on target <= shots`); if (mine) eq(a.n.g, mine.length, `match ${i}: my goals in the list`);
+    eq(a.n['t.g.h1'] + a.n['t.g.h2'], a.n['t.g'], `match ${i}: halves add up`); goals += a.sum.score[0] + a.sum.score[1];
+    for (const g of a.m.core.goals) if (g.own) own += 1;
+  }
+  ok(live > 40000 && apart === 0, `the running chain is the number of the game's own notice: ${apart} of ${live} ticks apart`);
+  console.log(`     six matches, ${goals} goals, ${own} own goals`);
+});
+
+section('missions of the older versions: known for ever, judged as they were', () => {
+  for (const role of CBM.ROLES) for (const id of ['M01', 'M02', 'M03', 'M10', 'M19']) ok(MI.knownMission(id) && MI.missionInfo(id, role, 60) && MI.isHard(id, role) === ['M02', 'M10'].includes(id), `${role} ${id}`);
+  const J = (id, x) => MI.judgeMission(id, { role: 'FW', half: 60, mis: { ...x.rec, 't.g': x.goals, 'o.g': x.conc } }).done;
   eq([J('M10', { goals: 3, conc: 1 }), J('M10', { goals: 2, conc: 1 }), J('M10', { goals: 1, conc: 3 })], [true, false, false], 'win by two');
   eq([J('M19', { goals: 2, conc: 5 }), J('M19', { goals: 1, conc: 0 })], [true, false], 'two goals of the team, even in a defeat');
   eq([J('M20', { goals: 0, conc: 0, rec: { kd: 1 } }), J('M20', { goals: 0, conc: 0 })], [true, false], 'one ball won'); eq([J('M21', { goals: 0, conc: 0, rec: { sh: 3 } }), J('M21', { goals: 0, conc: 0, rec: { sh: 2 } })], [true, false], 'three shots');
@@ -259,16 +494,19 @@ section('repair: an odd side field is put right instead of losing the career', (
     ok(m.ok && m.fixed.includes(fixed), `${what}: ${m.code} ${m.errors} fixed ${m.fixed}`);
     if (!m.ok) return;
     ok(CB.train.drills.some((v) => v.id === m.doc.train.last), `${what}: a known drill`);
-    ok(M.preview(m.doc).missions.length === 3 && M.preview(m.doc).missions.every((v) => TXT.TEXT_CAREER[v.key]), `${what}: three missions`);
+    ok(M.preview(m.doc).missions.length === 3 && M.preview(m.doc).missions.every((v) => TEXTS[v.key]), `${what}: three missions`);
     for (const a of m.doc.news) ok(!!N.renderArticle(a).head, `${what}: articles render`);
     const k = M.kickoff(m.doc); ok(M.applySummary(k.state, playBot(k.intent, M.preview(m.doc), 'normal', R.hashRng('fix')), k.intent.context.career).ok, `${what}: a match can be played`);
   };
   eq(S.migrate(s).fixed, [], 'a sound save is left alone');
+  { const x = cp(s); delete x.quest; x.season.missions = { match: ['M01', 'M02', 'M03'], pick: 1, season: [] }; const m = S.migrate(x); ok(S.validateCareer(x).ok && m.ok && m.doc.quest.next === QU.clockOf(m.doc) + 1, 'a save of the older version: accepted, a special in the next round'); eq([m.fixed, m.doc.season.missions.match, m.doc.season.missions.pick], [[], ['M01', 'M02', 'M03'], 1], 'its three missions stay for the round that is open'); }
   bend('unknown drill', (x) => { x.train.last = 'nothing'; }, 'train');
   bend('no train block', (x) => { x.train = { last: null }; }, 'train');
   bend('missions gone', (x) => { x.season.missions = null; }, 'season.missions');
   bend('unknown mission', (x) => { x.season.missions.match = ['M01', 'M99', 'M03']; }, 'season.missions');
   bend('a mission this role cannot do', (x) => { x.season.missions.match = ['M01', 'M02', 'M20']; }, 'season.missions');
+  bend('quest block bent', (x) => { x.quest = { past: [['M01']], off: 3, next: 1e9, on: { id: 'S99' }, seen: null, coupons: [{ off: 30, max: 5 }], tally: 'x' }; }, 'quest');
+  bend('a special this role cannot do', (x) => { x.quest.on = { id: 'S10', from: 0, step: 0, sum: 0 }; x.me.role === 'DF' ? (x.quest.on.step = 7) : 0; }, 'quest');
   bend('pick outside', (x) => { x.season.missions.pick = 7; }, 'season.missions');
   bend('null article', (x) => { x.news.push(null); }, 'news');
   bend('article of an unknown club', (x) => { x.news[0].club = 'nowhere'; x.news[0].slots = null; }, 'news');
@@ -391,11 +629,12 @@ section('spending: points, reset, training, boots', () => {
 });
 
 section('texts: every key the rules hand out exists; no stray marks', () => {
-  const X = TXT.TEXT_CAREER;
+  const X = TEXTS;
+  ok(Object.keys(TXM.TEXT_MISSIONS).every((k) => !(k in TXT.TEXT_CAREER)), 'the two tables of texts do not overlap');
   const need = [...ATTRS.map((k) => `career.attr.${k}`), ...CB.train.drills.map((x) => `career.drill.${x.id}`), ...CBM.ROLES.map((k) => `career.role.${k}`), ...CB.create.weight.map((x) => `career.body.${x.id}`),
-    ...['first', 'lv', 'attr', 'cap', 'easier', 'bank', 'news'].map((k) => `career.note.${k}`), ...['up', 'skip', 'same', 'stay', 'promo', 'safe'].map((k) => `career.offer.${k}`), ...['base', 'result', 'draw', 'contrib', 'mvp', 'mission'].map((k) => `career.pay.${k}`),
+    ...['first', 'lv', 'attr', 'cap', 'easier', 'bank', 'news'].map((k) => `career.note.${k}`), ...['up', 'skip', 'same', 'stay', 'promo', 'safe'].map((k) => `career.offer.${k}`), ...['base', 'result', 'draw', 'contrib', 'mvp', 'mission', 'special'].map((k) => `career.pay.${k}`),
     ...['empty', 'chars', 'mixed', 'short', 'long', 'word', 'hero', 'real', 'back', 'backLong'].map((k) => `career.name.err.${k}`), ...['book', 'join', 'renew', 'up'].map((k) => `career.sign.${k}`),
-    ...DM.MATCH_MISSIONS.flatMap((m) => CBM.ROLES.filter((role) => m.team || m.by[role]).map((role) => MI.missionInfo(m.id, role, 60).key))];
+    ...DM.MATCH_MISSIONS.flatMap((m) => CBM.ROLES.filter((role) => MI.missionInfo(m.id, role, 60)).flatMap((role) => { const x = MI.missionInfo(m.id, role, 60); return [x.key, x.short, ...(x.how ? [x.how] : [])]; }))];
   for (const k of need) ok(typeof X[k] === 'string' && X[k].length > 0, `text ${k}`);
   for (const [k, v] of Object.entries(X)) ok(!/[·—→★]|월드컵/.test(v) && v === v.trim(), `text ${k}: ${v}`);
   for (const f of ['N0', 'N1']) for (const kind of ['join', 'stay', ...(f === 'N1' ? ['up'] : [])]) for (const role of CBM.ROLES) for (const nation of ['kor', 'bra']) {

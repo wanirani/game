@@ -24,6 +24,7 @@ for (const kv of String(arg('set', '')).split(',').filter(Boolean)) {           
 const [S, T, M, GR, SE, R] = await Promise.all(['state', 'transfer', 'match', 'growth', 'season', 'rng'].map((x) => load(`src/career/${x}.js`)));
 const L = await load('src/data/career/leagues.js');
 const sim = await load('src/sim/index.js');
+const { newCounter, feed, countsAt } = await load('src/career/counter.js');
 const { playSeason } = await import('./bot.mjs');
 
 const PRESETS = { FW: ['striker', 'winger'], MF: ['passer', 'allround'], DF: ['stopper'], GK: ['keeper'] };
@@ -32,11 +33,14 @@ const tier = Number(arg('tier', 0));
 const model = arg('model', 'plain');
 const level = Number(arg('level', 0));
 const spend = arg('spend', 'yes') !== 'no';
-export const HUMAN = model === 'weak' ? { reaction: [20, 32], gaugeSd: 8, steerEvery: [12, 20], headerSd: 14, promptSd: 11, through: [15, 55] } : {};
+// --try thr|slide|barge|curl|far|one|block : 그 미션을 고른 사람처럼 그 동작을 일부러 자주 한다 (humanplay.mjs 의 HUMAN.try). AI 가 누르지 않는 단추의 미션은 이것으로 잰다
+const TRY = arg('try', '');
+export const HUMAN = { ...(model === 'weak' ? { reaction: [20, 32], gaugeSd: 8, steerEvery: [12, 20], headerSd: 14, promptSd: 11, through: [15, 55] } : {}), ...(TRY ? { try: TRY } : {}) };
 
 let k = Number(arg('seed', 0)) * 100 - 1;
 let s = null;
 let ctx = null;
+let cnt = null;                                   // 게임이 미션을 세는 것과 같은 코드
 let c = null;
 
 async function fresh() {
@@ -56,12 +60,14 @@ export function config(half, autoSwitch) {
   if (!s || SE.seasonOver(s)) s = stock.shift();
   const ko = M.kickoff(s, { device: 'kb', autoSwitch, intro: false });
   s = ko.state; ctx = ko.intent.context.career;
+  cnt = newCounter({ slot: ctx.mySlot, half: ctx.half, star: ctx.ace });
   const g = () => ({ shots: 0, on: 0, goals: 0 });
-  c = { me: { ctrl: 0, ball: 0, got: 0, kicks: 0, ...g() }, hand: g(), team: g(), opp: g(), ticks: 0, hold: 0, last: -1 };
+  c = { me: { ctrl: 0, ball: 0, got: 0, kicks: 0, ...g() }, hand: g(), team: g(), opp: g(), ticks: 0, hold: 0, last: -1, dist: [] };
   return ko.intent.config;
 }
 
 export function watch(m, evs) {
+  feed(cnt, m);
   const my = ctx.mySlot;
   const T0 = m.teams[0];
   for (const e of evs) {
@@ -69,6 +75,7 @@ export function watch(m, evs) {
       const boxes = e.team === 1 ? [c.opp] : [c.team, ...(e.by === my ? [c.me] : []), ...(e.by === T0.ctrl ? [c.hand] : [])];
       for (const b of boxes) { b.shots += 1; b.on += e.onTarget ? 1 : 0; }
       c.last = e.by === T0.ctrl ? e.by : -1;
+      if (e.by === my) c.dist.push(Math.round(e.dist * 10) / 10);
     } else if (e.type === 'goal') {
       const boxes = e.team === 1 ? [c.opp] : [c.team, ...(!e.own && e.scorer === my ? [c.me] : []), ...(!e.own && e.scorer === c.last ? [c.hand] : [])];
       for (const b of boxes) b.goals += 1;
@@ -83,7 +90,7 @@ export function watch(m, evs) {
 }
 
 export function done(m) {
-  const sum = sim.summarize(m);
+  const sum = { ...sim.summarize(m), mis: countsAt(cnt) };
   const lv = s.me.lv;
   const r = M.applySummary(s, sum, ctx);
   if (!r.ok) throw new Error('summary refused');
@@ -91,7 +98,7 @@ export function done(m) {
   if (spend && s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
   const e = SE.seasonOver(s) ? s.season.end : null;
   for (const n of r.report.notes) { const w = /career\.note\.(easier|harder)/.exec(n.key); if (w) c.adv = w[1]; }        // 난이도 조언 (시즌에 한 번씩)
-  return { ...c, score: sum.score, rec: sum.players[ctx.mySlot].rec, rate: r.report.rate, xp: r.report.xp.gain, mis: r.report.mission.done, lv, end: e ? { rank: e.rank, rep: e.rep, up: e.offers.some((o) => o.tier > s.club.tier) } : null };
+  return { ...c, half: ctx.half, counts: sum.mis, score: sum.score, rec: sum.players[ctx.mySlot].rec, rate: r.report.rate, xp: r.report.xp.gain, coin: r.report.coin.total, sp: r.report.special ? [r.report.special.id, r.report.special.state, r.report.special.coin] : null, mis: r.report.mission.done, lv, end: e ? { rank: e.rank, rep: e.rep, up: e.offers.some((o) => o.tier > s.club.tier) } : null };
 }
 
 /** 판들의 셈 → 줄 넷. 비율의 뒤 숫자는 95% 폭 */
@@ -105,5 +112,5 @@ export function report(list) {
   console.log(`  슛 ${f2(mean((x) => x.team.shots))} (유효 ${f2(mean((x) => x.team.on))}) 대 ${f2(mean((x) => x.opp.shots))} (유효 ${f2(mean((x) => x.opp.on))}) · 사람이 직접 찬 슛 ${f2(mean((x) => x.hand.shots))}, 골 ${f2(mean((x) => x.hand.goals))}`);
   console.log(`  내 선수: 공을 잡음 ${f2(mean((x) => x.me.got))}번, 참 ${f2(mean((x) => x.me.kicks))}번, 공을 가진 시간 ${f2(mean((x) => x.me.ball / 60))}초, 내가 조종한 시간 ${f2(mean((x) => (100 * x.me.ctrl) / x.ticks))}% · 슛 ${f2(mean((x) => x.me.shots))} 골 ${f2(mean((x) => x.me.goals))} 도움 ${f2(mean((x) => x.rec.assists))} · 한 번도 못 만진 판 ${pct((x) => !x.me.got)}`);
   const ends = list.filter((x) => x.end).map((x) => x.end);
-  console.log(`  평점 ${f2(mean((x) => x.rate))} 경험치 ${f2(mean((x) => x.xp))} 미션 ${pct((x) => x.mis)}${ends.length ? ` · 시즌 ${ends.length}번: 순위 ${f2(ends.reduce((a, e) => a + e.rank, 0) / ends.length)}, 평판 ${f2(ends.reduce((a, e) => a + e.rep, 0) / ends.length)}, 윗단계 제안 ${ends.filter((e) => e.up).length}/${ends.length}` : ''} · 난이도 조언: 낮추기 ${list.filter((x) => x.adv === 'easier').length}번, 올리기 ${list.filter((x) => x.adv === 'harder').length}번`);
+  console.log(`  평점 ${f2(mean((x) => x.rate))} 경험치 ${f2(mean((x) => x.xp))} 미션 ${pct((x) => x.mis)} 코인 ${f2(mean((x) => x.coin))}${ends.length ? ` · 시즌 ${ends.length}번: 순위 ${f2(ends.reduce((a, e) => a + e.rank, 0) / ends.length)}, 평판 ${f2(ends.reduce((a, e) => a + e.rep, 0) / ends.length)}, 윗단계 제안 ${ends.filter((e) => e.up).length}/${ends.length}` : ''} · 난이도 조언: 낮추기 ${list.filter((x) => x.adv === 'easier').length}번, 올리기 ${list.filter((x) => x.adv === 'harder').length}번`);
 }
