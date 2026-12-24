@@ -30,7 +30,9 @@ function install(pick) {
     if (!run && C.cur) { if (C.cur.t1 === null) close(C.cur); C.cur = null; }
   };
   C.look = look;
-  const wrap = H.st.story; H.st.story = function () { const r = wrap.apply(this, arguments); look(); return r; };   // (a sequence that begins and ends inside one tick)
+  // (a sequence that begins and ends inside one tick; one that may come again leaves no mark in state.done: the prompt it gives while it runs tells of it - ev4_bride_kneel, 2026-12-24)
+  const note = H.note; let flash = null; H.note = function () { if (H.st.running) flash = H.st.running; return note.apply(this, arguments); };
+  const wrap = H.st.story; H.st.story = function () { const n0 = C.rows.length; flash = null; const r = wrap.apply(this, arguments); look(); if (flash !== null && !(C.cur && C.cur.id === flash) && !C.rows.slice(n0).some((q) => q.id === flash)) close(row(flash)); return r; };
   C.idle = () => !!v.ready && !!sc.sim && !sc.hud.modal && !H.st.busy && !sc._go && !sc.xing && sc.fadeA <= 0.01 && !sc.sim.hero.dead;
   C.state = () => { const s = sc.sim, h = s?.hero; return { ready: !!v.ready && !!s, idle: C.idle(), area: v.area, x: h ? Math.round(h.x) : 0, z: h ? Math.round(h.z) : 0, y: h ? Math.round(h.y) : 0, t: C.t, sec: sc._secId ?? null, obj: H.st.state.objective ?? null, modal: sc.hud.modal ?? null, run: H.st.running ?? null, dead: !!h?.dead, deaths: s?.deaths ?? 0, go: !!sc._go || !!sc.xing, ended: H.ended ?? null, left: !!g.top && g.top !== sc }; };
   C.run = (n, until) => {
