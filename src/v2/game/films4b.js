@@ -2,7 +2,7 @@
 // The heights of the forge: the hall of the anvil 0, the rail 450. Everything looks north. Nothing the story needs may live in here: a film whose people are missing falls back to its places and never throws.
 import { ThreeLine, MOUTH, emptyHand } from './threeline.js';
 import { helmOf, turned, lay } from './helm4.js';
-import { relief, shieldRight } from './films4.js';
+import { relief, shieldRight, PAGES4 } from './films4.js';
 import { E } from '../fx/engine.js';
 import { groundAt } from '../b/world.js';
 import { SPR } from '../fx/sprites.js';
@@ -128,7 +128,7 @@ Object.assign(FILMS4B, {
   hammer_rings: (d) => {
     const p = man(d, 'hadwin'), AN = [2823, 279, 67]; if (!p) return [[3, [2760, 110, 90], [2766, 108, 100], [2823, 60, 279], [2823, 60, 279]]];
     const a = p.a3, C = d.sc.cast, gpu = (n) => C.props.get(n)?.gpu, K = { t: 0, hit: false }, W = [2790, 246]; try { C._prop('w_forge_hammer', 512, a.asset.id).catch(() => {}); C.pot(a).catch(() => {}); } catch { /* the hammer stays unseen */ }
-    d.mark(2692, 222, AN[0], AN[1]);
+    d.mark(2656, 168, AN[0], AN[1]);
     const per = (q, u, dt) => { K.t += dt; if (!K.hit && K.t > 1.15) { K.hit = true; snd(d, 'bell.toll', 0.5); shake(d, 0.25); try { d.sc.mg?.p4?.('blow', { x: AN[0], y: AN[2], z: AN[1] }); } catch { /* no sparks */ } } };
     return [
       [2.8, [2716, 104, 118], [2722, 102, 126], [2806, 74, 262], [2806, 74, 262], { act: { hadwin: 'axe_chop' }, on: () => { stand(d, p, W[0], W[1], AN[0], AN[1]); const g = gpu('w_forge_hammer'), old = a.weapon; if (g) a.weapon = g; d.undo = () => { a.weapon = old; lay(a, null); }; }, per }],
@@ -190,14 +190,16 @@ export const PAGES4B = {
   'p4.osvin_stone': () => [[[1786, 84, 2196], [1792, 80, 2206], [1840, 42, 2320], [1840, 42, 2320]]],
 };
 /** in the smith's street: he before his anvil, the hunter before him, Bran a step behind; the fire basket stays behind them */
-const street = (d) => { const p = man(d, 'hadwin'); stand(d, p, 2776, 236, 2692, 222); d.mark(2692, 222, 2776, 236); setBran(d, 2640, 180, 2776, 236); };
+const street = (d) => { const p = man(d, 'hadwin'); stand(d, p, 2776, 236, 2656, 168); d.mark(2656, 168, 2776, 236); setBran(d, 2586, 146, 2776, 236); };   // (he stood in the glow of the basket: his face was a white spot)
 const atSmith = (key, dist) => {   // the hunter's pages have a place of their own: his face large, the fire basket behind him; the film before the second talk puts everybody back when it lets go, so they are set before every page of his
   const T = turns(key, { dist, on: street, pic: calm }); return (d) => { const G = T(d), h = d.sc.sim.hero; if (d.sc.heroId === 'bran') return G; const V = d.host.STORY?.DIALOGS?.[key], p = (Array.isArray(V) ? V : [V]).flatMap((v) => v?.pages ?? []);
-    for (let i = 0; i < G.length; i++) if (p[i]?.[0] === 'kael') G[i] = [[2790, h.y + 106, 142], [2784, h.y + 104, 148], [2694, h.y + 86, 224], [2694, h.y + 87, 224], { act: { bran: 'idle', hadwin: 'idle' }, on: () => street(d) }]; return G; };
+    for (let i = 0; i < G.length; i++) if (p[i]?.[0] === 'kael') G[i] = [[2776, h.y + 106, 96], [2770, h.y + 104, 100], [2660, h.y + 86, 172], [2660, h.y + 87, 172], { act: { bran: 'idle', hadwin: 'idle' }, on: () => street(d) }]; return G; };
 };
 PAGES4B['p4.hammer.1'] = atSmith('p4.hammer.1'); PAGES4B['p4.hammer.2'] = atSmith('p4.hammer.2', 146);
 for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
 PAGES4B['p4.relief_markus'] = relief('markus');
+/** 'I have come to relieve you, captain': Bran says it to him, not to the hunter at his side */
+PAGES4B['p4.captain'] = (d, h) => { const G = PAGES4['p4.captain'](d, h); if (d.sc.heroId === 'bran') return G; const b = at(d, 'bran'), e = captain(d); if (!b || !e) return G; G[2] = () => { setBran(d, b.x, b.z, e.x, e.z); const l = Math.hypot(e.x - b.x, e.z - b.z) || 1, fx = (e.x - b.x) / l, fz = (e.z - b.z) / l; return close(d, { ...b, k: '', id: 'bran' }, { x: b.x + fx * 200, z: b.z + fz * 200 }, { dist: 176 }) ?? [[b.x - 158, b.y + 110, b.z + 78], [b.x - 154, b.y + 109, b.z + 76], [b.x, b.y + 86, b.z], [b.x, b.y + 87, b.z]]; }; return G; };
 /** the supper of five: he who does not sit is seen from where he looks (from the south he was a back plate); then the two of them, side by side before the fire, and each his own words */
 TO4B['p4.inn_night.1'] = { 1: 'sera', 3: 'sera', 5: 'sera', 7: 'sera' };
 PAGES4B['p4.inn_night.1'] = (d) => turns('p4.inn_night.1', { dist: 160 })(d).map((g, i) => (i % 2 === 1 ? g : undefined));

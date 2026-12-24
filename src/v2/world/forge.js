@@ -162,7 +162,7 @@ export function forge(era = 'now', flags = {}) {
     ...BROTHERS.map((id) => { const [x, z, y] = POSTS[id]; return row('empty_' + id, 'emptyarmour', x, y, z, `p4_${id}_sent`, 'nothing', 'his armour stands empty at his post', 'none', 0, null, [false, true], { w: 34, h: 104, d: 30, collideH: 110, chunk: { rolf: 'guard', ian: 'scale', dit: 'scale', bern: 'rail', loren: 'corridor', markus: 'corridor' }[id] }); }),
   ] : [...both,
     row('count_chain', 'chainline', BX, DN + 330, BZ, 'p4_chain_cut', 'taut from bell to furnace', 'cut', 'slide', 0.8, 'big_chain', NO, { w: 260, h: 60, slide: [60, -300, 0], look: { to: [-150, 150, 300], hot: 0.1, C: 30 }, chunk: 'deep' }),
-    row('collar', 'ironcollar', AX, DN + 58, AZ, 'p4_clasp_set', 'no seam', 'the square clasp', 'none', 0, null, NO, { w: 50, h: 16, chunk: 'deep' }),
+    row('collar', 'ironcollar', AX, DN + 103.5, AZ, 'p4_clasp_set', 'no seam', 'the square clasp', 'none', 0, null, NO, { w: 50, h: 16, r: 19, chunk: 'deep' }),
   ];
 
   const cam = (o) => ({ yaw: 0, pitch: 24 * D, dist: 820, lookY: 54, leadX: 0, leadZ: 100, zFollow: 1, tallK: 0.14, ...o });

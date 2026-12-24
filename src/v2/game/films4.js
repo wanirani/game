@@ -70,7 +70,7 @@ export const both = (d, a, b, o = {}) => {
     if (d._ray(ex, ey, ez, a.x, a.hy, a.z) || d._ray(ex, ey, ez, b.x, b.hy, b.z)) continue; if (d._ray(ex, ey, ez, a.x, a.hy - 44, a.z)) c += 70; if (d._ray(ex, ey, ez, b.x, b.hy - 44, b.z)) c += 70;
     // what lies near before the glass: eight looks through the picture, each as far as half the way
     for (const u of [-0.36, -0.12, 0.12, 0.36]) for (const v of [-0.3, -0.12]) if (d._ray(ex, ey, ez, ex + (-sx - sz * u) * D * 0.55, ey + (v - (ey - my) / D) * D * 0.55, ez + (-sz + sx * u) * D * 0.55)) c += 55;
-    const who = (q) => { if (mine(q) || Math.abs(q.y - a.y) > 110) return; const n = Math.min(d._near2(ex, ez, a.x, a.z, q.x, q.z), d._near2(ex, ez, b.x, b.z, q.x, q.z)), l = Math.hypot(q.x - ex, q.z - ez); if (n < 34) c += 260; else if (n < 60) c += 40; if (l < 110) c += 300; };
+    const who = (q) => { if (mine(q) || Math.abs(q.y - a.y) > 110) return; const n = Math.min(d._near2(ex, ez, a.x, a.z, q.x, q.z), d._near2(ex, ez, b.x, b.z, q.x, q.z)), l = Math.hypot(q.x - ex, q.z - ez); if (n < 34) c += 260; else if (n < 60) c += 40; if (l < 142) c += 300; };
     who(h); for (const q of sc.people.list) if (q.on) who(q); for (const q of sc.sim.enemies) if (!q.dead && q.state !== 'dead') who(q);
     if (c < best) { best = c; P = [[ex, ey, ez], [ex - sx * 12, ey - 1, ez - sz * 12], [mx, my, mz], [mx, my, mz]]; }
   }
@@ -109,13 +109,14 @@ export const PAGES4 = {
   'p4.rolf': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'))); }, 'p4.rolf_up': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'), { dist: 270 })); },
   'p4.relief_rolf.1': relief('rolf'), 'p4.relief_ian': relief('ian'), 'p4.relief_dit': relief('dit'), 'p4.relief_bern.1': relief('bern'), 'p4.relief_loren': relief('loren'), 
   // at the anvil that night: the smith at its west end, the hunter before him, Osvin behind the hunter's shoulder
-  'p4.smith': (d) => { d.mark(1306, 1990, 1388, 2092); const S = d.sc.people.byId('hadwin1'), iron = (f) => () => { if (collar(d, S)) d.undo = () => lay(S.a3, null); return f(); };   // (the collar of the film before it stays on the anvil; the old man near: he was a small man at the edge)
-    return [iron(() => smith(d)), iron(() => (d.sc.people.byId('osvin_forge')?.on ? [[1546, 112, 1868], [1550, 111, 1874], [1640, 82, 2010], [1640, 83, 2010]] : osvin(d))), 'keep', () => smith(d), 'keep']; },
+  'p4.smith': (d) => { d.mark(1306, 1990, 1388, 2092); const S = d.sc.people.byId('hadwin1'), iron = (f) => () => { if (collar(d, S)) d.undo = () => lay(S.a3, null); return f(); };   // (the collar of the film before it stays on the anvil; the old man's pages: he at the right, before him the anvil's face with the collar on it)
+    return [iron(() => smith(d)), iron(() => (d.sc.people.byId('osvin_forge')?.on ? [[1556, 170, 1822], [1560, 168, 1830], [1570, 92, 2036], [1571, 93, 2036]] : osvin(d))), 'keep', () => smith(d), 'keep']; },
   'p4.osvin': (d) => [undefined, undefined, () => alone(d, 'osvin'), 'keep', undefined],   // (the picture stayed on the hunter while the old man told his name)
   'p4.clasp': (d) => [() => smith(d), () => osvin(d), () => smith(d)],
   'p4.bran_seat': with2(7, 'bran', 'kael', { dist: 250, up: 4 }),
   'p4.scale_door': with2(1, 'bran', 'kael'),
-  'p4.rail': (d, h) => { const b = body(d, LEAD(d)); return hold(1, () => both(d, b, b, { dist: 250, up: 8 })); },
+  'p4.rail': () => [[[2620, 640, 742], [2700, 596, 772], [2900, 470, 1010], [2900, 476, 1010], { secs: 5 }]],   // what he sees: the still rows of fire across the corridor (over his back nobody knew which fire)
+  'p4.still_near': (d, h) => [[[h.x - 150, h.y + 150, h.z - 150], [h.x - 138, h.y + 144, h.z - 142], [h.x + 200, h.y + 78, h.z + 26], [h.x + 200, h.y + 80, h.z + 26]]],
   // the great wheel stands at z 2398: both step back from it, or its spokes stand before their faces
   'p4.corridor_end': (d, h) => shieldRight(d, 2870, 2982, 2318, h.y, 184),
   'p4.loren': (d) => [() => alone(d, 'bran')],
