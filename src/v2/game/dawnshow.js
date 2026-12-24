@@ -47,7 +47,7 @@ export class DawnShow {
     const fx = this.sc.fx; if (what === 'start') { this._start(h); return; } if (!this.on || !fx) return; const O = TUNE.bran.oath, P = fx.particles;
     if (what === 'line') this._s('dawn_line');
     else if (what === 'shield') {
-      const i = n - 1, x = this.x + this.dz * SLOT[i], z = this.z - this.dx * SLOT[i], y = this.gy[i]; P.emit(LK.land, x, y + 4, z, 0, 1, 0, 1, y); P.emit(LK.set, x, y, z, 0, 1, 0, 0.5, y); fx.light(x, y + 50, z, 210, GOLD, 1.0, 0.4, 0, 0); fx.trauma(0.07, 0, -1, 0);
+      const i = n - 1, x = this._px(i, 0), z = this._pz(i, 0), y = this.gy[i]; P.emit(LK.land, x, y + 4, z, 0, 1, 0, 1, y); P.emit(LK.set, x, y, z, 0, 1, 0, 0.5, y); fx.light(x, y + 50, z, 210, GOLD, 1.0, 0.4, 0, 0); fx.trauma(0.07, 0, -1, 0);
       this.pos.x = x; this.pos.y = y; this.pos.z = z; try { feel.note('dawn_note', i, this.pos); } catch { /* no audio */ }
     } else if (what === 'run') { this._s('dawn_wall'); fx.trauma(0.24, this.dx, 0, this.dz); }
     else if (what === 'hammer') this._hammer(h, fx, P);
@@ -56,7 +56,7 @@ export class DawnShow {
   _start(h) {
     const u = this.u, sc = this.sc, fx = sc.fx, c = sc.cam, L = this.look; u.stop(); this.on = true; u.on = true; u.rim = this.rm; u.rimH = this.rh; this.n++; this.cut = 0; this.t = this.tp = h.actT ?? 0; this.x = h.x; this.y = h.y; this.z = h.z; const dl = Math.hypot(h.dirX, h.dirZ) || 1; this.dx = h.dirX / dl; this.dz = h.dirZ / dl; this.mo = 0; this.wk = 0; this.step = 0; this.gone = 0; u.idN = 0;
     this.far = Math.min(TUNE.bran.oath.far, this._free(this.dx, this.dz, 700) - 34); this._view(c); this.sd = clamp(this._free(this.vx, this.vz, 1200) - 80, 240, 1000); this.sr = 0.245 * (500 + this.sd); this.by = Math.min(this.y, this._g(this.x + this.dx * this.side + this.vx * this.sd, this.z + this.dz * this.side + this.vz * this.sd)); u.vx = this.vx; u.vz = this.vz; u.x = this.x; u.y = this.y; u.z = this.z; u.mD = 1e5;
-    for (let i = 0; i < 6; i++) this.gy[i] = this._g(this.x + this.dz * SLOT[i], this.z - this.dx * SLOT[i]); this.gy[6] = this.y; { const f = this.far * 0.6, a = this.x + this.dx * f, b = this.z + this.dz * f, g = this._g(a, b), p = this._g(a + this.dz * 262, b - this.dx * 262), q = this._g(a - this.dz * 262, b + this.dx * 262); this.wide = Math.abs(p - g) > 40 || Math.abs(q - g) > 40 ? -0.06 : 0.26; }   // (between two walls the row stays as narrow as it came)
+    this.wide = this._row(); for (let i = 0; i < 6; i++) this.gy[i] = this._g(this._px(i, 0), this._pz(i, 0)); this.gy[6] = this.y;   // (between two walls the row stays as narrow as it came)
     const W = sc.W;
     L.clear(); L.low = fx.tier === 'low'; L.S.dir[0] = this.dx; L.S.dir[1] = this.dz; L.ground(this.x, this.z, this.y, 680, (x, z) => groundAt(W, x, z, this.y + 60)); fx.rings.ready();
     fx.particles.emit(LK.set, this.x + this.dx * 26, this.y, this.z + this.dz * 26, 0, 1, 0, 1, this.y); this._s('shield_set');
@@ -76,7 +76,7 @@ export class DawnShow {
     const l = Math.hypot(c.fx, c.fz) || 1, fx = c.fx / l, fz = c.fz / l, cr = this.dx * fz - this.dz * fx, dot = this.dx * fx + this.dz * fz, th = Math.atan2(cr, dot), a = Math.abs(th), sg = th < 0 ? -1 : 1; this.jump = false;   // (always behind him; when that is another side of the room than the player's own, the eye does not fly round: it is there when the lamps have died)
     let bx = fx, bz = fz, bd = 0.62, bu = 0; for (let i = 0; i < CAND.length / 3; i++) {
       const p = sg * a * CAND[i * 3], d = CAND[i * 3 + 1], up = CAND[i * 3 + 2], cs = Math.cos(p), sn = Math.sin(p), vx = fx * cs + fz * sn, vz = fz * cs - fx * sn; if (this._sight(vx, vz, 540 * d, 122 + up)) { bx = vx; bz = vz; bd = d; bu = up; break; }
-    } this.vx = bx; this.vz = bz; this.cd = bd; this.up = bu; this.jump = bx * fx + bz * fz < 0.5; { const c2 = bx * this.dx + bz * this.dz; this.side = clamp((0.86 - c2) / 0.6, 0, 1) * Math.min(150, this.far * 0.3); }
+    } this.vx = bx; this.vz = bz; this.cd = bd; this.up = bu; this.jump = bx * fx + bz * fz < 0.5; { const c2 = bx * this.dx + bz * this.dz; this.side = clamp((0.86 - c2) / 0.6, 0, 1) * Math.min(215, this.far * 0.38); }
     // stairs and ledges behind him: how high the eye must be to see his knees over them
     let e = 0; const B = this.sc.W.boxes; for (let s = 60; s <= 510 * bd; s += 30) { const x = this.x - bx * s, z = this.z - bz * s; for (let i = 0; i < B.length; i++) { const b = B[i], g = b.y1 - this.y; if (!b.walk || g < 6 || g > 330 || b.y0 > this.y + 50 || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; const q = (g - 14) / s; if (q > e) e = q; } } this.rise = e;   // (a wall that begins over the floor is one the room is cut open at: it is not drawn)
   }
@@ -102,7 +102,9 @@ export class DawnShow {
   }
   _at(i) { const O = TUNE.bran.oath; return O.shields[0] + (O.shields[1] - O.shields[0]) * i / (O.n - 1); }
   _front(t) { const O = TUNE.bran.oath; return 6 + Math.max(0, this.far - 6) * clamp((t - O.run[0]) / (O.run[1] - O.run[0]), 0, 1); }
-  _sp(t) { const O = TUNE.bran.oath; return 1 + this.wide * ss(O.run[0], O.run[1] + 0.2, t); }
+  /** how far apart the row may go: 1.26 on free ground; between two walls or on a way with raised sides the outer men keep to his floor */
+  _row() { for (let w = 0.26; w > -0.3; w -= 0.13) { let ok = true; for (let n = 1; n <= 3 && ok; n++) { const f = this.far * n / 3, a = this.x + this.dx * f, b = this.z + this.dz * f, g = this._g(a, b), o = (SLOT[5] + 6) * (1 + w); if (this._g(a + this.dz * o, b - this.dx * o) - g > 26 || this._g(a - this.dz * o, b + this.dx * o) - g > 26) ok = false; } if (ok) return w; } return -0.3; }
+  _sp(t) { const O = TUNE.bran.oath; if (this.wide < 0) return 1 + this.wide; return 1 + this.wide * ss(O.run[0], O.run[1] + 0.2, t); }
   _px(i, t = this.t) { return this.x + this.dz * SLOT[i] * this._sp(t) + this.dx * this._front(t); }
   _pz(i, t = this.t) { return this.z - this.dx * SLOT[i] * this._sp(t) + this.dz * this._front(t); }
   lift(t = this.t) { if (!this.on || this.cut > 0) return 0; const S = TUNE.bran.oath.hammer, u = (t - S + UP) / UP; if (u <= 0 || u >= 1) return 0; return 78 * (u < 0.6 ? 1 - Math.pow(1 - u / 0.6, 2.2) : 1 - Math.pow((u - 0.6) / 0.4, 2.6)); }
@@ -112,7 +114,7 @@ export class DawnShow {
     const t = this.t, O = TUNE.bran.oath, S = O.hammer, aft = t - S; let k = this.jump ? (t >= 0.12 && aft < 0.6 ? 1 : 0) : ss(0.02, 0.3, t) * (1 - ss(0.1, 0.62, aft)); if (this.cut > 0) k *= this.cut; if (k <= 0.0005) return;
     const u = this.u, N = u.N; N.px = c.px; N.py = c.py; N.pz = c.pz; N.fx = c.fx; N.fy = c.fy; N.fz = c.fz; u.camOn = true;
     const wide = ss(0.42, 1.12, t), go = ss(1.2, 1.85, t), d = (300 + 218 * wide - 26 * go + 14 * ss(S, S + 0.06, t)) * this.cd, hy = 70 + 40 * wide + 34 * go, ty = 62 + 34 * wide - 6 * go, ah = 40 + 90 * go, sf = this.side * go, sx = this.dx * sf, sz = this.dz * sf;
-    const ex = this.x + sx * 0.8 - this.vx * (d + sf * 0.5), ez = this.z + sz * 0.8 - this.vz * (d + sf * 0.5), ey = Math.max(this.y + hy + this.up, this.y + 30 + this.rise * (d + 40), this._g(ex, ez) + 44), gx = this.x + sx + this.vx * ah - ex, gy = this.y + ty - ey, gz = this.z + sz + this.vz * ah - ez, gl = Math.hypot(gx, gy, gz) || 1;
+    const ex = this.x + sx * 0.8 - this.vx * (d + sf * 0.95), ez = this.z + sz * 0.8 - this.vz * (d + sf * 0.95), ey = Math.max(this.y + hy + this.up, this.y + 30 + this.rise * (d + 40), this._g(ex, ez) + 44), gx = this.x + sx + this.vx * ah - ex, gy = this.y + ty - ey, gz = this.z + sz + this.vz * ah - ez, gl = Math.hypot(gx, gy, gz) || 1;
     // on an arc round him, not through him: the way and the distance are mixed, not the two places
     const ax = c.px - this.x, ay = c.py - this.y, az = c.pz - this.z, bx = ex - this.x, by = ey - this.y, bz = ez - this.z, la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz), mx = ax / la + (bx / lb - ax / la) * k, my = ay / la + (by / lb - ay / la) * k, mz = az / la + (bz / lb - az / la) * k, ml = Math.hypot(mx, my, mz) || 1, D = (la + (lb - la) * k) / ml;
     c.px = this.x + mx * D; c.py = this.y + my * D; c.pz = this.z + mz * D; const qx = N.fx + (gx / gl - N.fx) * k, qy = N.fy + (gy / gl - N.fy) * k, qz = N.fz + (gz / gl - N.fz) * k, ql = Math.hypot(qx, qy, qz) || 1; c.fx = qx / ql; c.fy = qy / ql; c.fz = qz / ql;
