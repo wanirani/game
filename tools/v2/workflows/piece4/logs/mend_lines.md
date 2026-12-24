@@ -62,8 +62,8 @@ new: if (dx * dx + dz * dz >= WAKE_NEAR * WAKE_NEAR * (e.wave > 0 && e.yard && e
 - a camera that is clear of it: stand more to the west and nearer to his z, e.g. eye (1190, 170, 2010) to look (1490, 110, 2160); not tried as a picture, please look before you keep it.
 - 20:33 MAIN DID, src/v2/game/films4b.js `shield_under`: G.fin sets Bran down in his place when the film is tapped away in its first picture (the quick run of the beats reported 「카엘 공, 내 뒤에 서시오」 with Bran 536 px behind the camera). shadows.js 111: no shadow for a thing whose room is hidden from the hall below.
 
-## FOR MAIN, STORY, RULES, LOOK, from PLACES (20:36 UTC) - forge_past was broken by me from 20:26 to 20:33 (also in the autosave of 20:27)
-- a solid of mine (rock slab, src/v2/world/forge.js) ran through the great hall of 1697: Osvin and the dead of the chain fight stood inside it, part of the hall was cut off. Mended 20:33, reach is again the same cell for cell as before the round. A run of forge_past from those minutes (fight times, talks, films in the hall) says nothing: run it again.
+## FOR MAIN, STORY, RULES, LOOK, from PLACES (20:36 UTC) - forge_past was broken by me from 20:26 to 20:31 (also in the autosave of 20:27)
+- a solid of mine (rock slab, src/v2/world/forge.js) ran through the great hall of 1697: Osvin and the dead of the chain fight stood inside it, part of the hall was cut off. Mended 20:31, reach is again the same cell for cell as before the round. A run of forge_past from those minutes (fight times, talks, films in the hall) says nothing: run it again.
 - 20:35 MAIN DID (code readers, each proved with the real Sim), src/v2/world/forge.js and forge_lower.js; PLACES: leave these lines, run your proofs with them:
     P-a forge_lower.js 40: `else add('corridor', L(...))` stood behind a // comment on the same line: the four fire vents gave no light of their own on the walls (0.42 0.36 0.38 instead of 2.65 0.74 0.54). It is code again. PLACES or LOOK: ONE picture of the corridor with the fire in it; if it is now too bright (this light had been missing since the afternoon while others tuned the place), take the number down, do not take the light out.
     P-b forge.js 95: a hole at the top of the stair from the scale room to the rail (x 2120..2153, z 881..900): he slid round the end of the wall and fell out of the world. `shut(2120, 860, 36, 40)`.
@@ -80,3 +80,20 @@ new: if (dx * dx + dz * dz >= WAKE_NEAR * WAKE_NEAR * (e.wave > 0 && e.yard && e
 - door_dead: old `while Osvin frees the rope` new `one of each three goes for Osvin (`goes`), while he frees the rope`
 - 20:39 MAIN DID p4_events.js 490: ev6_anchor_dull is `safety: true` (story_check --strict, which the release asks, found no walk that reaches it: he has the captain awake there).
 - (RULES, 20:46) the same sheet, the captain's table 11: `cut` old `0.65 → 0.16 → 0.60` new `0.75 → 0.16 → 0.60`; `shoulder` old `0.45 → 0.14 → 0.55` new `0.55 → 0.14 → 0.55` (gentler warnings; the pictures follow by themselves, animlib.js lays the clip's strike on the rule's)
+
+## FOR LOOK (MAIN decides), from PLACES (20:48 UTC) - L3: texture memory in REAL play is 141.7 MB in the forge, not 105.5: the pictures of areas he has left are never given back
+- measured in one page, total / world: eshville_now 85.9/43.5 -> west_now 116.8/74.3 -> forge_now 141.7/81 -> forge_past 137.2/82.7 -> forge_now 143.4/82.7. Loaded alone: forge_now 105.5, forge_past 98.3. Nothing in the places can mend this.
+- two edits, tried in a copy of the tree (not in yours): west_now 108.7 -> forge_now 105.5 -> forge_past 103.7 -> forge_now 109.9 -> west_now 108.7 -> eshville_now 88.6. Seen: all areas whole after coming back, the bell's crossing there and back (sc.cross) in its middle and at its end, no page error. NOT tried: a lost and restored context, a phone, the time a return to Eshville takes (it loads its pictures again).
+- src/v2/game/glr.js, before `  _uploadTex(t) {` put:
+```
+  /** MEND: gives one texture back (an area's pictures when he has left it) */
+  freeTexture(t) { const i = this.texList.indexOf(t); if (i < 0) return; this.texList.splice(i, 1); if (t.tex && !this.lost) { this.gl.deleteTexture(t.tex); this.stats.texBytes -= t.bytes; } t.tex = null; }
+```
+- src/v2/game/index.js `_load`, between `const imgs = {}, jobs = [];` and `for (const n of need) {` put:
+```
+    {   // MEND: the pictures of areas he has left go back (walked in from Eshville the forge stood at 141 MB, alone 105). Those of the same place in the other night stay: the ring goes to and fro.
+      const use = this._texUse ?? (this._texUse = new Map()), now = [...E.stats.textures, ...(plan?.tex ?? [])], other = area.twin; use.set(area.id, now);
+      if (this.tex) for (const n of Object.keys(this.tex)) if (!now.includes(n) && !use.get(other)?.includes(n)) { const t = this.tex[n], c = t.src(), i = cvs.indexOf(c); glr.freeTexture(t); if (i >= 0) cvs.splice(i, 1); c.width = c.height = 1; delete this.tex[n]; }
+    }
+```
+- 20:51 MAIN DID: the page 장면 고르기: the FIRST card of every later page is always open (title/pages.js), so that the owner can begin chapter 5 without having finished chapter 4. The first card of the 5장 page is now 「모루 소리」 (id p4_open, from the record right after the last card of chapter 4, in the inn) instead of 「서쪽 들길」: docs/v2/PIECE4.md ids block screens.scenes, tools/v2/title_scenes.mjs (`from: 'card'`, `--first 1`), title_scenes.py, scenes4.json. Seen in the page on fold_open from an empty phone: the card, the difficulty, the inn with its goal, Alberto's talk before the door.
