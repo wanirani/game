@@ -52,7 +52,7 @@ export function convent(era = 'now', flags = {}) {
   add('cloister', floor(1240, 430, 1200, ZF - 430, 'quarry', { kit: { rag: 22, strips: [{ x0: 210, x1: 960, z0: 150, z1: 560, mat: 'sod', rag: [26, 'turf'] }] } }), front('cloister', 1240, 430, 1200),
     far(1240, 1200, 300), ...bays.filter((i) => !open.includes(i)).map((i) => shut(1240 + 200 * i - 12, AZ - 9, 224, 18, { low: true })), deco('arcade', 1840, 0, AZ, { w: 1200, n: 6, h: 212, d: 180, open, broken: 2, holes: 0.2, ...(now ? { lime: [0.6, 0.64, 0.54] } : {}) }),
     { t: 'prop', mesh: 'lanternstand', x: 1900, z: 1010, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 });
-  add('cloister', { t: 'wall', x: 1200, z: 920, w: 40, d: ZF - 880, h: 300, collideH: 1000, mat: 'plaster', kit: lime('FR', skins(1200, 920, 40, ZF - 880)) });   // 12-23: the walk's west end (it stood open to the dark field)
+  add('cloister', { t: 'wall', x: 1200, z: 860, w: 40, d: ZF - 820, h: 300, collideH: 1000, mat: 'plaster', kit: lime('R', skins(1200, 860, 40, ZF - 820)) });   // 12-23: the walk's west end (it stood open to the dark field); 12-24: from the court wall on (between z 860 and 920 a niche without a floor was left: a black hole at its foot)
   doorWall('cloister', 2440, 430, ZF);
 
   // ═════════ 3 · mirrors 거울 복도 ═════════  x 2480..5480, z 1000..1290. West ledge, the pit (tonight), the landing with the ward's door, the oak door (1697), the east half
