@@ -79,7 +79,12 @@ def lines(a, b, stops):
     return np.array(out)
 
 
-def glb(path, P, N, U, I, img, name):
+LOOK = None                                                                     # --look <folder>: a second copy of every thing for tools/v2/cast_shot.mjs: metres, 1.7 m tall, standing on the ground
+
+
+def glb(path, P, N, U, I, img, name, look=False):
+    if LOOK and not look:
+        k = 1.7 / float(np.ptp(P[:, 1])); Q = P * k; Q[:, 1] -= Q[:, 1].min(); os.makedirs(LOOK, exist_ok=True); glb(os.path.join(LOOK, os.path.basename(path)), Q, N, U, I, img, name, True)
     N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); n8 = np.zeros((len(P), 4), np.int8); n8[:, :3] = np.round(np.clip(N, -1, 1) * 127); u16 = np.round(np.clip(U, 0, 1) * 65535).astype('<u2'); P = P.astype('<f4'); I = I.astype('<u2')
     chunks, views, off = [], [], 0
     for a, t, st in ((P.tobytes(), 34962, None), (n8.tobytes(), 34962, 4), (u16.tobytes(), 34962, None), (I.tobytes(), 34963, None), (img, None, None)):
@@ -91,6 +96,7 @@ def glb(path, P, N, U, I, img, name):
                        {'bufferView': 2, 'componentType': 5123, 'normalized': True, 'count': len(P), 'type': 'VEC2'}, {'bufferView': 3, 'componentType': 5123, 'count': len(I), 'type': 'SCALAR'}]}
     j = json.dumps(J).encode(); j += b' ' * (-len(j) % 4); b = b''.join(chunks)
     open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(b)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(b), 0x004E4942) + b)
+    if look: return
     print(f'{os.path.relpath(path, HERE)}: {len(I) // 3} triangles, {len(P)} points, {os.path.getsize(path) // 1024} KB, y {P[:, 1].min():.1f}..{P[:, 1].max():.1f}, x {P[:, 0].min():.1f}..{P[:, 0].max():.1f}, z {P[:, 2].min():.1f}..{P[:, 2].max():.1f}')
 
 
@@ -199,4 +205,5 @@ if __name__ == '__main__':
     av = sys.argv[1:]; opt = {}
     while av and av[0].startswith('--'): opt[av[0][2:]] = av[1]; av = av[2:]
     src, out = opt.get('from', '.'), opt.get('out', os.path.join(HERE, 'assets/v2/char3d')); os.makedirs(out, exist_ok=True)
+    LOOK = opt.get('look')
     for k in av or SPEC: SPEC[k]['kind'](src, k, SPEC[k], out)
