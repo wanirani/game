@@ -1,0 +1,4 @@
+# THE INN ON THE LAST NIGHT (main session, 24 December, 16:12 UTC) - item 5 of FORGE-B, done
+- src/v2/world/inn.js: from `p4_hammer_home` on (and for ever after) a fifth place at the end of the table by the door: the big bowl (props10.js suppertable: places row `[u, 0, null, 1.4]`, the fourth number = how big), its steam (anchor steam_4), an oak chair with a red cushion (`oakchair`, env/forgegen2.js) at (252, 262), looking at the table, solid 40 x 44. Nobody sits in it.
+- His sign in chalk on the boards (`chalksun`, r 34) at (279, 66): the middle of the trigger `inn_post` (234, 34, 90 x 60). Bran stands at (206, 62) until `p4_inn_night_2`. The hunter who takes the post stands ON the sign: the film `asleep` can end on it.
+- Seen: /tmp/claude-0/v4/yard/n1.jpg. Not done: the bed upstairs for `asleep` (HOLD's film or a still picture).

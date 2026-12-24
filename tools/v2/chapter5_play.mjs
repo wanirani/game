@@ -579,7 +579,7 @@ async function brother(id, group, { until = 'kneels', budget = 10800 } = {}) {
 const reliefBeat = (id, group, row, o = {}) => add('relief_' + id, id + ' 의 교대', async () => {
   let why = ''; for (let n = 0; n < 6 && !(await has(row)); n++) {
     const r = await brother(id, group, o); if (!r.ok) { why = r.why; if (r.q?.dead) { await settle(6000); break; } continue; }
-    for (let k = 0; k < 3; k++) { const q = await ev((i) => window.__ca.bro(i), id); if (!q || q.dead || !(q.kneels > 0)) break; await walk(q.x, q.z - 92, { r: 34, budget: 500, planR: 60 }); const c = await ev(() => window.__ca.call()); why = JSON.stringify([q, c]); if (c.reso < 1 && !c.free) await play(60, { bot: true }); await ev(() => window.__ca.skill()); await play(170, { bot: false, pred: (t) => t.dlg || t.modal }); if ((await ev((i) => window.__ca.bro(i), id))?.dead) break; }
+    for (let k = 0; k < 3; k++) { const q = await ev((i) => window.__ca.bro(i), id); if (!q || q.dead || !(q.kneels > 0)) break; { const s0 = await st(), d = Math.hypot(q.x - s0.x, q.z - s0.z) || 1; if (d > 150) await walk(q.x + (s0.x - q.x) / d * 96, q.z + (s0.z - q.z) / d * 96, { r: 34, budget: 400, planR: 60 }); else await play(24, { bot: false }); } /* (Bran comes within 230 px: no way round the kneeling man) */ const c = await ev(() => window.__ca.call()); why = JSON.stringify([q, c]); if (c.reso < 1 && !c.free) await play(60, { bot: true }); await ev(() => window.__ca.skill()); await play(170, { bot: false, pred: (t) => t.dlg || t.modal }); if ((await ev((i) => window.__ca.bro(i), id))?.dead) break; }
     await settle(9000);
   }
   note(`relief ${id}: ${await has(row)}`); return { ok: await has(row), why: row + ' did not run; ' + why };

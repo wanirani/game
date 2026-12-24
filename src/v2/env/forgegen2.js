@@ -17,6 +17,25 @@ function cloth(G, P, nu, nv, f, tint, shade = () => 1, o = {}) {
 }
 
 define({
+  /** A HALF SUN IN CHALK on the boards: his sign, where 브란 has stood his watch at the inn's door and where the hunter takes it over. { r 34 } strokes of chalk, broken and uneven [about 60 triangles] */
+  chalksun(G, x, y, z, o = {}) {
+    const r = o.r ?? 34, yy = y + 0.7, T = { tint: o.tint ?? [0.92, 0.9, 0.84], vary: 0.3, keep: true, k: o.k ?? 0.9 }, line = (x0, z0, x1, z1, w, m, sd) => { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2; for (let i = 0; i < m; i++) { if (hash(i * 3 + sd, m) > 0.84) continue; const a = i / m, b = (i + 0.94) / m, g = 0.7 + 0.6 * hash(sd, i), h = 0.7 + 0.6 * hash(sd, i + 1); G.quad4('white', [x0 + dx * a - nx * g, yy, z0 + dz * a - nz * g], [x0 + dx * b - nx * h, yy, z0 + dz * b - nz * h], [x0 + dx * b + nx * h, yy, z0 + dz * b + nz * h], [x0 + dx * a + nx * g, yy, z0 + dz * a + nz * g], [0, 1, 0], T); } }, z0 = z - r * 0.3, p = (a, q) => [x - Math.cos(a) * q, z0 + Math.sin(a) * q * 0.94];
+    line(x - r * 0.98, z0, x + r * 0.98, z0 + 0.8, 2.6, 7, 1); for (let i = 0; i < 10; i++) line(...p(i / 10 * Math.PI, r * 0.42), ...p((i + 1) / 10 * Math.PI, r * 0.42), 2.4, 1, i + 5); for (let i = 0; i < 7; i++) { const a = 0.22 + i / 6 * 2.7; line(...p(a, r * 0.56), ...p(a + 0.03 * (hash(i, 2) - 0.5), r * (i % 2 ? 0.8 : 0.98)), 2.6, 2, i + 21); }
+  },
+  /** AN OAK CHAIR with a bent back of staves and a wool cushion (the inn: the fifth place at the table, empty while its man stands at the door). rot 0 = it looks at the viewer. { w 36, d 31, h 64, pad: [r, g, b] | null } [about 520 triangles] */
+  oakchair(G, x, y, z, o = {}) {
+    const P = at(x, y, z, o.rot ?? 0), a = (o.w ?? 36) / 2, b = (o.d ?? 31) / 2, H = o.h ?? 64, S = 26, W = { tint: o.tint ?? [0.86, 0.58, 0.34], vary: 0.1, keep: true }, bow = (u) => -b - 2.4 - 3.4 * (1 - (u / a) ** 2);
+    box8(G, 'timber', P, -a, a, S - 1, S + 2.8, -b, b, { ...W, k: 1.12, tk: 1.35 });
+    for (const s of [-1, 1]) { G.tube('timber', P(s * (a - 1), 0, b - 1), P(s * (a - 3.4), S, b - 3.6), 1.7, 2.3, 8, W); G.tube('timber', P(s * (a - 1), 0, -b), P(s * (a - 3), S, -b + 3), 1.7, 2.2, 8, W); G.tube('timber', P(s * (a - 3), S, -b + 3), P(s * (a - 1.6), H, bow(a - 1.6) - 1), 2.2, 1.7, 8, W); G.tube('timber', P(s * (a - 1.9), 9, b - 1.9), P(s * (a - 1.9), 9, -b + 1), 1.2, 1.2, 6, W); G.lathe('timber', ...((q) => [q[0], q[2]])(P(s * (a - 1.6), 0, bow(a - 1.6) - 1)), [[1.8, y + H - 1], [2.6, y + H + 1.2], [1.9, y + H + 3], [0, y + H + 3.6]], 8, W); }
+    G.tube('timber', P(-a + 2, 9, 0), P(a - 2, 9, 0), 1.1, 1.1, 6, W); const n = 6, U = (i) => lerp(-a + 1.6, a - 1.6, i / n);
+    for (const [h0, h1] of [[H - 11, H - 2.5], [H - 25, H - 21]]) for (let i = 0; i < n; i++) { const u0 = U(i), u1 = U(i + 1), f = (h0 - S) / (H - S), w = (u) => lerp(-b + 3, bow(u), f), c = i === 2 || i === 3 ? (h0 > H - 15 ? 2.2 : 0) : i === 1 || i === 4 ? (h0 > H - 15 ? 1.1 : 0) : 0, d = c; G.quad4('timber', P(u0, h0, w(u0) + 1.1), P(u1, h0, w(u1) + 1.1), P(u1, h1 + d, w(u1) + 1.1), P(u0, h1 + d, w(u0) + 1.1), FWD, W); G.quad4('timber', P(u1, h0, w(u1) - 1.1), P(u0, h0, w(u0) - 1.1), P(u0, h1 + d, w(u0) - 1.1), P(u1, h1 + d, w(u1) - 1.1), [0, 0, 1], { ...W, k: 0.8 }); G.quad4('timber', P(u0, h1 + d, w(u0) + 1.1), P(u1, h1 + d, w(u1) + 1.1), P(u1, h1 + d, w(u1) - 1.1), P(u0, h1 + d, w(u0) - 1.1), [0, 1, 0], { ...W, k: 1.3 }); }
+    for (let i = 0; i < 4; i++) { const u = lerp(-a + 6.5, a - 6.5, i / 3); G.tube('timber', P(u, S + 2, -b + 2.4), P(u * 1.05, H - 10, lerp(-b + 3, bow(u), 0.74)), 0.95, 0.85, 6, W); }
+    if (o.pad !== null) cloth(G, P, 6, 5, (s, t) => { const e = (v) => 1 - Math.abs(v * 2 - 1) ** 4; return [lerp(-a + 2.5, a - 2.5, s), S + 2.9 + 4.2 * Math.sqrt(Math.max(0, e(s) * e(t))), lerp(-b + 3.5, b - 1.5, t)]; }, o.pad ?? [0.72, 0.24, 0.2], (s, t) => 0.7 + 0.42 * Math.min(1, 3 * Math.min(s, 1 - s, t, 1 - t)));
+    shadow(G, x, y, z, a + 9, b + 8, 0.55);
+  },
+});
+
+define({
   /** COATS of the watch on their pegs: a collar, falling shoulders, sleeves, folds down to the hem, brass buttons; now and then a cap (1697; tonight the hand-built board with one burnt rag). { w 150, h 128, n 4, seed } z = the wall [about 120 triangles a coat] */
   coatpegs(G, x, y, z, o = {}) {
     if (night(o)) return OLD.coatpegs(G, x, y, z, o);
