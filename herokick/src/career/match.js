@@ -238,7 +238,7 @@ export function applySummary(state, summary, ctx) {
 
   const others = _playRound(s, [gf, ga]);
   const report = {
-    season: ctx.season, round: f.round, res, score: [gf, ga], home: f.home, opp: f.opp, forfeit: false, rate, contrib, mvp, mvpId: rated.mvp,
+    season: ctx.season, round: f.round, res, score: [gf, ga], home: f.home, opp: f.opp, half, forfeit: false, rate, contrib, mvp, mvpId: rated.mvp,
     players: rated.list.map(({ id, rate: v }) => ({ id, rate: v })), rec: raw, mission, special, xp, train, coin, pop, rank: { from: rankFrom, to: rankOf(s, s.club.id) }, others,
     goals: myGoals(summary, myId), notes: [], ended: false,
   };
@@ -264,7 +264,7 @@ export function applyForfeit(state, ctx) {
   const others = _playRound(s, [0, F.goals]);
   const same = { lv: s.me.lv, xp: s.me.xp };
   const report = {
-    season: ctx.season, round: f.round, res: 'L', score: [0, F.goals], home: f.home, opp: f.opp, forfeit: true, rate: F.rate, contrib: 0, mvp: false, mvpId: -1, players: [],
+    season: ctx.season, round: f.round, res: 'L', score: [0, F.goals], home: f.home, opp: f.opp, half: ctx.half, forfeit: true, rate: F.rate, contrib: 0, mvp: false, mvpId: -1, players: [],
     rec: { g: 0, a: 0, p: 0, st: 0, kd: 0, sv: 0 }, mission: { id: ctx.mission, done: false, have: 0, need: 0 }, special,
     xp: { gain: 0, from: same, to: same, levels: [], banked: 0, capped: false }, train: [], coin: { total: 0, parts: [] }, pop: { from: s.me.pop, to: s.me.pop, gain: 0 },
     rank: { from: rankFrom, to: rankOf(s, s.club.id) }, others, goals: null, notes: [], ended: false,

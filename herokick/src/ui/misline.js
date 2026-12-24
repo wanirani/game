@@ -63,7 +63,7 @@ export function missionSession(ui, intent) {
 }
 
 export function createLine(ui) {
-  let box = null, cells = [], of = null, tag = null, face = null, low = false;
+  let box = null, cells = [], of = null, tag = null, face = null, spot = 0, size = null;
 
   function mount(host, S) {
     of = S;
@@ -78,6 +78,7 @@ export function createLine(ui) {
       rareFont(ui.ctx, r.short);
       return { r, b, n, best, flag, state: '', txt: '', top: '', run: 0, at: -1, box: null };
     });
+    size = null;
     if (S.rows.some((r) => r.info.star)) tag = el('div', 'hud-ace k2-ace hud-hidden', host, t('career.mis.ace'));
   }
   /** 상대 에이스의 표시: 얼굴 줄의 작은 마름모, 머리 위의 이름표. 공을 가리면 비친다 */
@@ -87,18 +88,22 @@ export function createLine(ui) {
     if (!tag) return;
     const p = id >= 0 ? match.players[id] : null, M = ui.ctx.chars && ui.ctx.chars.markers, k = M && M.list && M.list[id], g = k && k.group ? k.group.position : p;
     const on = !!p && (match.phase === 'play' || match.phase === 'kickoff') && !match.cine && !match.clash && p.state !== 'out' && !(M && M.root && !M.root.visible);
-    const q = on && hud && hud._toScreen ? hud._toScreen(g.x, (p.y || 0) + 1.95, g.z) : null, show = !!q && q.on, at = q ? { x: q.x, y: q.y } : null;          // _toScreen 은 늘 같은 물건을 고쳐 쓴다
+    const see = (x, y, z) => { const o = hud._toScreen(x, y, z); return o ? { x: o.x, y: o.y, on: o.on } : null; };                      // _toScreen 은 늘 같은 물건을 고쳐 쓴다
+    const q = on && hud && hud._toScreen ? see(g.x, (p.y || 0) + 1.95, g.z) : null, show = !!q && q.on;
     if (show) {
-      // 우리 선수의 이름표(잡은 선수 · 내 선수)와 겹치면 발 아래로 비켜선다. 한 번 비켜서면 조금 더 떨어져야 돌아온다(깜박이지 않게)
-      const s = hud.u || 1, far = low ? 1.25 : 1, near = [match.teams[0].ctrl, of.slot].some((i) => {
-        const w = i >= 0 && i < 5 ? match.players[i] : null, o = w && hud._toScreen(w.x, (w.y || 0) + 1.95, w.z), x = o ? o.x : 0, y = o ? o.y : 0;
-        return !!o && Math.abs(x - at.x) < 82 * s * far && Math.abs(y - at.y) < 40 * s * far;
-      });
-      low = near;
-      if (low) { const f = hud._toScreen(g.x, 0, g.z); at.x = f.x; at.y = f.y + 14 * s; }
-      tag.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, ${low ? '0' : '-100%'})`;
+      // 우리 선수의 이름표(markers.js 가 머리 위나 발밑에 세운 그 자리)와 겹치면 비켜선다: 머리 위 → 발 아래 → 머리 위로 한 칸 더. 돌아올 때는 조금 더 떨어져야 한다(깜박이지 않게)
+      const s = hud.u || 1, f = see(g.x, 0, g.z), names = [];
+      if (!size || size[2] !== s) size = [(tag.offsetWidth || 64) / 2, tag.offsetHeight || 22, s];            // 크기는 화면의 크기가 바뀔 때만 잰다
+      const [hw, h] = size;
+      for (const n of (M && M.list) || []) if (n && n.group && n.group.visible && n.tag && n.tag.visible) { const v = n.group.position, o = see(v.x, v.y + n.tag.position.y, v.z); if (o) names.push(o); }
+      const at = [q.y - h, f.y + 14 * s, q.y - h - 34 * s];
+      const free = (i, m) => names.every((o) => Math.abs(o.x - q.x) > hw + 54 * s + m || Math.abs(o.y - at[i] - h / 2) > h / 2 + 15 * s + m);
+      if (!free(spot, 0)) spot = Math.max(0, [0, 1, 2].findIndex((i) => free(i, 4)));
+      else if (spot && free(0, 12)) spot = 0;
+      const y = at[spot];
+      tag.style.transform = `translate(${Math.round(q.x)}px, ${Math.round(y)}px) translate(-50%, 0)`;
       const b = hud.help && hud.help.ballBox;
-      tag.classList.toggle('hud-ace-dim', !!b && b.on && Math.abs((b.x0 + b.x1) / 2 - at.x) < 36 && b.y1 > at.y - (low ? 4 : 26) && b.y0 < at.y + (low ? 26 : 4));
+      tag.classList.toggle('hud-ace-dim', !!b && b.on && Math.abs((b.x0 + b.x1) / 2 - q.x) < 36 && b.y1 > y - 4 && b.y0 < y + h + 4);
     }
     tag.classList.toggle('hud-hidden', !show);
   }

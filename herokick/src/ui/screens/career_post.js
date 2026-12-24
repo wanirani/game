@@ -147,7 +147,7 @@ export default function careerPost(ui, { state: st, report: r }) {
         rl.at(at, (fast) => { m.e.classList.add('cr-grow-on'); m.b.classList.remove('cr-wait'); if (!fast) { cue(kit, good ? 'stamp' : 'move'); pop(m.b, good ? 2 : 1.2); } if (then) then(fast); });
         at += 240;
       };
-      const half = CB.tiers[st.club.tier].half;
+      const half = r.half || CB.tiers[st.club.tier].half;                 // 뛴 길이의 말로: 긴 경기의 미션은 횟수와 글이 다르다
       const info = r.forfeit ? null : missionInfo(r.mission.id, st.me.role, half);
       if (info) {
         const n = r.mission.need || info.n, coin = (r.coin.parts.find((x) => x[0] === 'mission') || [0, 0])[1];

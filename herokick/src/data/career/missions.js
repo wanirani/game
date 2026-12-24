@@ -48,7 +48,7 @@ export const MATCH_MISSIONS = [
   // ── 패스 ──
   { id: 'N15', kind: 'pass', need: [['p.run', '=']], at: { FW: [2, 3], MF: [1, 3], DF: [1, 2] } },
   { id: 'N62', kind: 'pass', need: [['p', '=']], at: { DF: [2, 6] }, scale: true },
-  { id: 'N62b', kind: 'pass', need: [['p', '=']], at: { DF: [3, 8, 10] }, scale: true },
+  { id: 'N62b', kind: 'pass', need: [['p', '=']], at: { DF: [3, 7, 10] }, scale: true },
   { id: 'N16', kind: 'feed', need: [['p.key', '=']], at: { FW: [1], DF: [2] } },
   { id: 'N16b', kind: 'feed', need: [['p.key', '=']], at: { MF: [2, 2] }, hand: true, scale: true },
   { id: 'N17', kind: 'pass', need: [['p.h1', '=']], at: { MF: [2, 5], DF: [2, 4, 5] }, scale: true },
@@ -73,7 +73,7 @@ export const MATCH_MISSIONS = [
   { id: 'N60', kind: 'steal', need: [['st.h1', 1], ['st.h2', 1]], at: { DF: [3] }, hand: true },
   { id: 'N61', kind: 'beat', need: [['st', 1], ['beat', 1]], at: { DF: [3] }, hand: true },
   { id: 'N26', kind: 'steal', need: [['st.slide', '=']], at: { FW: [2, 2], MF: [1, 2], DF: [1] }, hand: true, how: true },
-  { id: 'N27', kind: 'body', need: [['st.barge', '=']], at: { FW: [3, 2], MF: [2, 3], DF: [1] }, hand: true, how: true },
+  { id: 'N27', kind: 'body', need: [['st.barge', '=']], at: { FW: [3, 2, 3], MF: [2, 3], DF: [1] }, hand: true, how: true },
   { id: 'N28', kind: 'body', need: [['kd', '=']], at: { FW: [2, 2, 2], MF: [2, 2], DF: [3, 1, 1] }, hand: true, scale: true },
   { id: 'N29', kind: 'steal', need: [['st.high', '=']], at: { DF: [3] }, hand: true },          // AI 수비수는 올라가지 않는다
   { id: 'N46', kind: 'steal', need: [['t.st.star', '=']], at: { ...FLD([2, 2, 3]), GK: [2] }, hand: true },          // 사람은 AI 보다 자주 뺏는다

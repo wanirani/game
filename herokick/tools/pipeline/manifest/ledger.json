@@ -9887,6 +9887,34 @@
    "keys": [],
    "hero": null,
    "job_id": "351cdb9c,60ffafb2"
+  },
+  {
+   "id": "L0675",
+   "date": "2026-12-24",
+   "phase": "4",
+   "tool": null,
+   "model": "seed_audio_1_5",
+   "args": "p8 sound FIX: retakes: warning calls x4 voices, keeper call, cheer line, announcer 4 lines, stadium 2 new lines (8 prompts x2 takes)",
+   "quoted": 2.72,
+   "charged": 2.72,
+   "keys": [],
+   "hero": null,
+   "job_id": "53f30106,5a540c64,2a3117e8,9bf9051f,e117fbfd,58e64b2e,9a63bdab,eac39da0,eafd7cff,4dd7efe3,512ba9cb,b426f35f,d53109f2,720d7c0e,2d6efae9,b0a83ecb",
+   "note": "p8 sound FIX"
+  },
+  {
+   "id": "L0676",
+   "date": "2026-12-24",
+   "phase": "4",
+   "tool": null,
+   "model": "seed_audio_1_5",
+   "args": "p8 sound FIX: announcer 4 lines, other wording x2",
+   "quoted": 0.48,
+   "charged": 0.48,
+   "keys": [],
+   "hero": null,
+   "job_id": "0e599cf0,3249dfe8",
+   "note": "p8 sound FIX"
   }
  ]
 }

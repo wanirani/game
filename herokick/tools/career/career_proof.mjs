@@ -204,6 +204,8 @@ await later('match intent: shape, JSON round trip, seeds change with each kickof
   const with14 = cp(sm); with14.goals = [{ tick: 900, half: 1, team: 0, by: 3, assist: 2, kind: 'normal', foot: 'R' }]; with14.players[3].rec.spWins = 1;
   const w = M.applySummary(k.state, with14, k.intent.context.career);
   eq([one.report.goals, w.report.goals.length], [null, 1], 'goals[] is optional'); ok(w.state.me.pop > one.state.me.pop, 'spWins adds popularity');
+  // 경기 뒤의 글은 뛴 길이로 고른다: 긴 경기에서는 미션의 횟수와 말이 다르다
+  for (const [mul, half] of [[1, 60], [1.5, 90]]) { const z = M.kickoff(M.setOption(s, 'lengthMul', mul)), C = z.intent.context.career; eq([M.applySummary(z.state, sm, C).report.half, M.applyForfeit(z.state, C).report.half, C.half], [half, half, half], `length ${mul}: the report knows how long the match was`); }
   const holes = cp(sm); for (const p of holes.players) p.rec = {};
   ok(M.applySummary(k.state, holes, k.intent.context.career).ok, 'empty records do not break anything');
   const f = M.applyForfeit(k.state, k.intent.context.career);
