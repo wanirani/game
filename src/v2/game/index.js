@@ -1025,7 +1025,7 @@ export default class V2Game extends Scene {
         const bone = (K?.death ?? (K?.material === 'bone' ? 'bone' : 'ash')) === 'bone';
         if (bone) sc._fxp('enemy.death.bone', e.x, e.y, e.z, dx, dz, 1, true);   // the kill layer of the hit sound already carries the collapse
         sc.mg.death(e, 0, dx, dz);   // FX3: each kind dies its own death - the beat of the killing blow (magic.js death: the mage's crystal bursts, a blue flame leaves the keeper's helmet)
-        if (sc.ult.on && sc.sim.hero.act === 'ult' && e.group && sc.groupLeft(e.group) === 0) sc.ult.won.push(e.group);   // ULT: a fight won by the great blow - the story speaks when the moon has fallen (update below)
+        if (sc.ult.on && (sc.sim.hero.act === 'ult' || sc.sim.hero.act === 'oath') && e.group && sc.groupLeft(e.group) === 0) sc.ult.won.push(e.group);   // ULT: a fight won by the great blow - the story speaks when the moon has fallen (update below)
         sc.emit('enemy.kill', { enemy: e });
         if (e.group && sc.groupLeft(e.group) === 0) sc.emit('group.clear', { group: e.group });
       },
@@ -1073,6 +1073,7 @@ export default class V2Game extends Scene {
         else if (name === 'ringLong') sc._ringLong(b ?? null);                     // long ring: b = the kneeling boss to be sent off, or null = the scene decides (crossing)
         else if (name === 'deny') sc._deny(b, c);                                  // a tool could not be used: say why
         else if (name === 'ult') { if (b === 'start') { sc.hud.blow?.(sc.host?.STORY.TEXT?.ult?.name ?? '만월의 종'); sc.host?.ultUsed(); } }   // ULT: its name in the picture for 1.1 s; the lesson is over
+        else if (name === 'oath') { if (b === 'start') sc.hud.blow?.(sc.host?.STORY.TEXT?.prompts?.dawn_wall?.label ?? '새벽 서약'); }   // BRAN-SWAP: the played Bran's great blow says its name too (his lesson ends by play.oath)
         else if (name === 'act') { if (a === sc.sim?.hero) { if (b === 'ring') sc.cx.prebuild(); else if (b === 'echo' || b === 'call') sc.host?.firstUse(b); } }   // CROSSING: the long ring is being wound up in front of a bell - the other night is built now, so its answer is there when the bell sounds
         else if (!sc.story && (name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown')) sc._bossNote(name, a, b);
         if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter

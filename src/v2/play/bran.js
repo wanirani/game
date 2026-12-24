@@ -344,6 +344,7 @@ function oathTick(S, h, dt, t0, t, moving) {
   if (R.run && !R.hammer) {
     R.front = O.far * Math.min(1, (t - O.run[0]) / (O.run[1] - O.run[0]));
     for (let i = 0; i < E.length; i++) { const e = E[i]; if (h.hitIds.has(e.id) || !there(S, e) || !ahead(S, e, h, R.front)) continue; h.hitIds.add(e.id); if (e.def.fade != null) { e.revealT = Math.max(e.revealT, 2); e.solid = true; } if (e.def.onOath !== undefined) e.def.onOath(S, e); farHit(S, e, WALL, O.wallMv, h.dirX, h.dirZ); }
+    for (let i = 0; i < E.length; i++) { const e = E[i]; if (!h.hitIds.has(e.id) || e.dead || e.state === 'dead' || !small(e.def)) continue; const f = R.front + 30 - ((e.x - h.x) * h.dirX + (e.z - h.z) * h.dirZ); if (f > 0) { S.ex = h.dirX * f; S.ez = h.dirZ * f; S._emq(e); } }   // the seven carry everything small along (a wall stops it)
   }
   if (!R.hammer && t >= O.hammer) {
     R.hammer = true; S.U.freeze = false; S.emit('oath', h, 'hammer', 0, h.x, h.y, h.z); R.stop = Math.max(R.stop, O.still); S.stop = Math.max(S.stop, O.still); R.down = Math.max(R.down, 14);

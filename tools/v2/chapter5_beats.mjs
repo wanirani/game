@@ -19,7 +19,7 @@ const STORY = makeStory(4), ROWS = STORY.EVENTS.filter((e) => e.id.startsWith('e
 function expected(steps, save) { const w = new Walk4(STORY, createStory, save.story ?? save, 'inn_now', 'room', { can }); w.tell('card.closed', { id: 'r2' }); const at = [['(open)', [...w.finished]]]; for (const x of steps) { const n = w.finished.size; try { w.run([x]); } catch (e) { at.push([x, 'node: ' + e.message.slice(0, 160)]); break; } at.push([x, [...w.finished].slice(n)]); } return at; }
 
 async function walk(title, R, tag) {
-  const base = saveOf(START), steps = R.steps, X = expected(steps, base), G = await open5({ root: A.root && A.root !== true ? A.root : null, res: A.res, device: A.device, extra: '&v2play=1' }), log = [], got = new Map(), fails = [], acts = [], odd = [];
+  const base = saveOf(START), steps = R.steps, X = expected(steps, base), G = await open5({ root: A.root && A.root !== true ? A.root : null, res: A.res, device: A.device, extra: '&v2play=1&branplay=' + (A.bran ? 1 : 0) }), log = [], got = new Map(), fails = [], acts = [], odd = [];
   const say = (m) => { log.push(m); console.log(m); }; let i0 = 0, save = JSON.stringify(base);
   if (A.from && !tag) { const L = fs.readdirSync(`${OUT}/saves`).filter((f) => /^ev6_/.test(f)).map((f) => JSON.parse(fs.readFileSync(`${OUT}/saves/${f}`, 'utf8'))), o = A.from === 'last' ? L.sort((a, b) => b.step - a.step || b.n - a.n)[0] : L.find((q) => q.id === A.from); if (!o) { console.error('no save ' + A.from); process.exit(2); } save = o.save; i0 = o.step; for (const r of o.rows ?? []) got.set(r.id, r); say('from ' + o.id); }
   say(`== ${title}: ${steps.length} actions${i0 ? ', from ' + i0 : ''}`); let nSave = got.size;
