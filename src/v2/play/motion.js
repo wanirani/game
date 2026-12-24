@@ -402,7 +402,7 @@ function branFeet(h, st, w) {
 /** the shield's stance over whatever clip runs ('' = the clip decides) */
 function branWant(ch, h, st) {
   const H = ch.rig.hold; if (H === null || H === undefined) return;
-  H.want = h.dead || st === 'hurt' ? '' : st === 'shield' || st === 'surge' || st === 'ram' || st === 'shove' ? 'guard' : st === 'bronze' ? 'thrust' : st === 'plant' ? (h.actT > 0.12 ? 'plant' : 'guard') : st === 'attack' && h.move !== null && h.move.kind === 'plunge' ? (h.plungeLand === null ? 'guard' : 'plant') : '';
+  H.want = h.dead || st === 'hurt' ? '' : st === 'shield' || st === 'surge' || st === 'ram' || st === 'shove' || st === 'heave' ? 'guard' : st === 'bronze' ? 'thrust' : st === 'plant' ? (h.actT > 0.12 ? 'plant' : 'guard') : st === 'attack' && h.move !== null && h.move.kind === 'plunge' ? (h.plungeLand === null ? 'guard' : 'plant') : '';
 }
 /** line of points: at a .. b -> c .. d */
 const span = (t, a, b, c, d) => c + (d - c) * clamp((t - a) / (b - a), 0, 1);
@@ -415,7 +415,7 @@ function branPose(ch, C, A, h, S, st, dt, T) {
   if (st === 'plant' && C.shield_plant) { A.play('shield_plant', PO(0.05, Math.min(C.shield_plant.duration - 0.02, t))); return; }
   if (st === 'bronze') { A.play('knell', PO(0.04, t + 0.01)); return; }
   if (st === 'shove') { A.play('brace', PO(0.04, Math.min(1.68, t) + (t > 0.5 && t < 1.6 ? 0.012 * Math.sin(t * 41) : 0))); return; }
-  if (st === 'heave' && C.shield_push) { const M = Q.meet; A.play('shield_push', PO(0.05, t < M.at ? span(t, 0, M.at, 0.7, 0.92) : span(t, M.at, M.heave, 0.92, 1.0))); return; }
+  if (st === 'heave') { A.play('heave', PO(0.03, t + 0.005)); return; }
   if (st === 'oath' && C.axe_chop) { const O = Q.oath; A.play('axe_chop', PO(0.1, t < 0.5 ? span(t, 0, 0.5, 0.05, 0.6) : t < O.hammer - 0.16 ? span(t, 0.5, O.hammer - 0.16, 0.6, 0.86) : t < O.hammer ? span(t, O.hammer - 0.16, O.hammer, 0.86, 1.07) : span(t, O.hammer, O.T, 1.07, 1.62))); return; }
   A.play('block', PO(0.08));
 }

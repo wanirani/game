@@ -2,6 +2,7 @@
 //   TMPDIR=/dev/shm node tools/v2/call_look.mjs [--plan strip|wheel|check] [--device fold_open|phone2] [--area eshville_now] [--callers sera,bran] [--out /tmp/claude-0/v4/call] [--at x,z] [--left] [--q extra]
 //     strip   Bran is called before a foe: one picture every 0.04 s round the landing, then slower: the stand, a blow, his going (cut out round him)
 //     wheel   held: the open wheel, the thumb (drawn in) in the middle, up, to the side, back in the middle; and the button before and after
+//     alloc   bytes of garbage a frame (tick + draw) while nothing is called, while he stands, while the wheel is open; with --callers sera the old game to compare with
 //     check   press lengths and slides by the thumb: who came, what the cell did. Exit 1 when one is wrong
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import { contextOptions } from '../qa/lib/viewports.mjs';
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
 const DEV = String(args.device || 'fold_open'), OUT = String(args.out || '/tmp/claude-0/v4/call'), PLAN = String(args.plan || 'wheel'); fs.mkdirSync(OUT, { recursive: true });
 const port = 8200 + Math.floor(Math.random() * 700), srv = await start(port);
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
 let bad = 0; const errs = [];
 try {
   const o = contextOptions(DEV), ctx = await browser.newContext({ ...o, deviceScaleFactor: Number(args.dpr || 1.5) }), page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
@@ -45,6 +46,9 @@ try {
     await page.evaluate((k) => { window.__blow = k === true ? 'jolt' : k; }, args.blow ?? 'jolt'); const b = await button(); if (args.pick !== 'none') await page.evaluate(() => { const C = window.__F.sc.sim.chooser; C.pick = C.who = C.list.indexOf('bran'); }); await T(20); console.log(JSON.stringify(await st()));
     const frames = String(args.frames || '9,2,2,2,2,2,3,5,8,14,30,6,8,20,60,72,4,5,6,6,7').split(',').map(Number); let i = 0, t = 0; await touch('touchStart', b.x, b.y); await T(4); await touch('touchEnd');
     for (const n of frames) { if (args.blow && i === 10) await page.evaluate(() => { const { sc, foe } = window.__F, S = sc.sim, A = S.ally; if (foe) { foe.x = A.x + 46; foe.z = A.z; const E = foe.def.attacks?.[0] ?? {}; window.__F.calm = false; } S.ally.jolt = 1; S.emit('ally', A, window.__blow, foe); }); await T(n); t += n; await draw(); const p = await page.evaluate(() => { const { sc } = window.__F, A = sc.ally, h = sc.sim.hero, m = sc._vp ?? sc.vp; return { i: A.info(), hx: h.x, hz: h.z }; }); await shot(`strip_${DEV}_${String(i).padStart(2, '0')}`); console.log(i, (t / 60 + 4 / 60).toFixed(3), JSON.stringify(p)); i++; }
+  } else if (PLAN === 'alloc') {
+    if (args.left) await page.evaluate(() => {}); const m = (n) => page.evaluate((n) => { const F = window.__F, S = F.sc.sim; F.calm = false; const go = (k) => { for (let i = 0; i < k; i++) { S.hero.hp = S.hero.hpMax; if (S.ally && S.ally.on) { S.ally.t = 1; } if (S.wheel && S.wheel.on) S.wheel.t = 0.2; window.__game.tick(1 / 60); window.__game.render(); } }; go(40); const L = []; for (let r = 0; r < 5; r++) { window.gc(); const a = performance.memory.usedJSHeapSize; go(n); L.push((performance.memory.usedJSHeapSize - a) / n / 1024); } L.sort((a, b) => a - b); return +L[2].toFixed(1); }, n), b = await button();
+    console.log('KB a frame, nothing called:', await m(30)); if (String(args.callers || 'bran').includes('bran')) { await page.evaluate(() => { const C = window.__F.sc.sim.chooser; C.pick = C.who = 1; }); await reset(); await touch('touchStart', b.x, b.y); await T(3); await touch('touchEnd'); await T(40); console.log('KB a frame, he stands:', await m(30), JSON.stringify((await st()).ally)); await reset(); await T(3); await touch('touchStart', b.x, b.y); await T(24); console.log('KB a frame, the wheel open:', await m(30), JSON.stringify((await st()).wheel)); await touch('touchEnd'); }
   } else {
     const say = (n, ok, x) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'BAD  ') + n, ok ? '' : JSON.stringify(x)); };
     const b = await button(), run = async (hold, path, after = 26) => { await reset(); await T(2); const r0 = (await st()).reso; await touch('touchStart', b.x, b.y); await T(hold); let s = null; for (const [dx, dy, n] of path) { await touch('touchMove', b.x + dx, b.y + dy); await T(n); } s = await st(); await touch('touchEnd'); await T(after); const e = await st(); return { r0, mid: s, end: e, cost: +(r0 - e.reso).toFixed(2) }; };

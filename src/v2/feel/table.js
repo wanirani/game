@@ -394,7 +394,27 @@ const P2X = {
   'anchor.warm': ev('f3_bell', [n('bell_toll', 0, 0.62, 0.84, 0, { pv: 0 }), n('bell_mid', 0, 0.3, 0.42, 0, { pv: 0 }), n('cross_tail_past', 0.06, 0.3, 0.84, 1, { pv: 0 })], { gain: 1, duck: [0.5, 2.6], haptic: 'toll' }),
   'anchor.answer': ev('f3_bell', [n('bell_toll', 0, 0.6, 1, 0, { pv: 0 }), n('candle_note', 0.35, 0.34, 0.5, 0, { pv: 0 }), n('cross_tail_now', 0.06, 0.3, 1, 1, { pv: 0 })], { gain: 1, duck: [0.5, 2.8], haptic: 'toll' }),
 };
-export const EVENTS = Object.freeze({ ...EVENT, ...X, ...MGX, ...FX3X, ...GRX, ...FOE, ...P2X });
+/** PIECE 4: Bran's iron, laid under the blow the table of weapons gives (blunt): a low clang, the ground under it, a dull knock. Asked for by name from play/bran.js; no new files */
+const BRN = {
+  'bran.hit': ev('f3_foley', [o('clang', 0, 0.5, 0.74), s('sub', 0, 0.42, 0.95), s('thud', 0, 0.5, 0.8)], { gain: 0.9 }),
+  'bran.rim': ev('f3_foley', [o('knight_guard', 0, 0.55, 0.8), o('clang', 0.004, 0.42, 0.88), s('sub', 0, 0.36, 1.05), s('thud', 0, 0.4, 0.9, 1)], { gain: 0.9 }),
+  'bran.anvil': ev('f3_big', [o('clang', 0, 0.7, 0.62), n('ring', 0.012, 0.6, 0.72, 0, { pv: 0 }), s('sub', 0, 0.85, 0.72), s('thud', 0, 0.7, 0.66), n('debris', 0.03, 0.34, 0.8, 1)], { gain: 0.95, haptic: 'hitH' }),
+  'bran.note': ev('f3_big', [n('ring', 0, 0.8, 1.34, 0, { pv: 0 }), n('bell_high', 0, 0.16, 0.9, 1, { pv: 0 }), o('clang', 0, 0.3, 1.5, 1, { pv: 0 })], { gain: 0.8 }),   // the anvil answers: every third blow, always the same note
+  'bran.floor': ev('f3_big', [o('hit_stone', 0, 0.6, 0.72), s('sub', 0, 0.7, 0.7), s('thud', 0, 0.6, 0.62), n('debris', 0.02, 0.4, 0.85, 1)], { gain: 0.9, haptic: 'landHeavy' }),
+  'bran.land': ev('f3_big', [o('ground_bounce', 0, 0.7, 0.8), o('clang', 0, 0.5, 0.66), s('sub', 0, 0.8, 0.7), n('debris', 0.03, 0.4, 0.8, 1)], { gain: 0.95, haptic: 'landHeavy' }),
+  'bran.surge': ev('f3_foley', [n('plates', 0, 0.55, 0.82), n('cloth', 0, 0.4, 0.7), s('air', 0, 0.3, 0.7, 1)], { gain: 0.9 }),
+  'bran.raise': ev('f3_foley', [o('knight_guard', 0, 0.5, 0.76), n('gear', 0.01, 0.34, 0.8, 1)], { gain: 0.85, haptic: 'guard' }),
+  'bran.block': ev('f3_foley', [o('clang', 0, 0.6, 0.7), s('sub', 0, 0.45, 0.9), s('knock', 0, 0.4, 0.62)], { gain: 0.95, haptic: 'guard' }),
+  'bran.parry': ev('f3_big', [o('clang', 0, 0.75, 0.86), n('ring', 0, 0.75, 1.0, 0, { pv: 0 }), s('sub', 0, 0.5, 0.95), s('snap', 0, 0.3, 0.8, 1)], { gain: 1, haptic: 'hitH' }),
+  'bran.break': ev('f3_big', [o('clang', 0, 0.8, 0.56), n('plates', 0.03, 0.7, 0.7), s('sub', 0, 0.6, 0.8), n('wood_crack', 0.01, 0.5, 0.7, 1)], { gain: 1, haptic: 'hitF' }),
+  'bran.plant': ev('f3_big', [o('hit_stone', 0, 0.75, 0.66), o('clang', 0.004, 0.5, 0.6), s('sub', 0, 0.8, 0.66), n('debris', 0.03, 0.4, 0.9, 1)], { gain: 0.95, haptic: 'landHeavy' }),
+  'bran.charge': ev('f3_foley', [n('plates', 0, 0.75, 0.72), n('cloth', 0, 0.5, 0.62), s('air', 0, 0.55, 0.58)], { gain: 0.95 }),
+  'bran.ram': ev('f3_foley', [o('knight_guard', 0, 0.7, 0.66), o('clang', 0, 0.45, 0.7), s('sub', 0, 0.6, 0.85), s('thud', 0, 0.55, 0.7)], { gain: 0.95, haptic: 'hitM' }),
+  'bran.crush': ev('f3_big', [o('clang', 0, 0.75, 0.58), o('hit_heavy', 0, 0.5, 0.7), s('sub', 0, 0.9, 0.7), n('plates', 0.03, 0.5, 0.8), n('debris', 0.04, 0.34, 0.8, 1)], { gain: 1, haptic: 'hitF' }),
+  'bran.meet': ev('f3_big', [o('clang', 0, 0.9, 0.5), n('ring', 0.02, 0.6, 0.56, 0, { pv: 0 }), s('sub', 0, 1, 0.58), s('thud', 0, 0.8, 0.55), n('plates', 0.05, 0.6, 0.62), n('debris', 0.08, 0.4, 0.75, 1)], { gain: 1, haptic: 'hitF', duck: [0.5, 0.8] }),
+  'bran.bell': ev('f3_bell', [n('bell_mid', 0, 0.55, 0.62, 0, { pv: 0 }), o('clang', 0, 0.5, 0.66), n('ring', 0.01, 0.5, 0.66, 0, { pv: 0 }), s('sub', 0, 0.5, 0.75)], { gain: 0.95, haptic: 'chime' }),
+};
+export const EVENTS = Object.freeze({ ...EVENT, ...X, ...MGX, ...FX3X, ...GRX, ...FOE, ...P2X, ...BRN });
 /** 사건 이름 찾기 표 (문자열을 잇지 않게): MAGIC_EVENT[원소][단계] · BELL_EVENT[가락|'toll'] · MAGIC_LOOP[원소] */
 export const MAGIC_EVENT = Object.freeze(Object.fromEntries(ELEMENTS.map((el) => [el, Object.freeze({ charge: `magic.${el}.charge`, release: `magic.${el}.release`, impact: `magic.${el}.impact` })])));
 export const MAGIC_LOOP = Object.freeze(Object.fromEntries(ELEMENTS.map((el) => [el, `loop.magic.${el}`])));

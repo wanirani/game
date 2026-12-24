@@ -48,7 +48,6 @@ export function createWheel({ mount, dpr }) {
     if (sel) { ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,246,214,0.5)'; ctx.beginPath(); ctx.arc(c, c, R - 5, f + (cw ? 0.05 : -0.05), t - (cw ? 0.05 : -0.05), !cw); ctx.stroke(); }
     const mid = (f + t) / 2, x = c + Math.cos(mid) * 76, y = c + Math.sin(mid) * 76 - (up ? 5 : 9), q = sel ? 25 : 23; faceOf(ctx, id, S.im?.[id] ?? null, x, y, q, sel ? '#ffe6a4' : can ? COL.gold : 'rgba(170,180,210,0.6)', !can); restFan(ctx, x, y, q, face.rest[i]);
     plate(ctx, NAME[id] ?? id, x, y + q + S.labelPx * 0.72, Math.max(12, S.labelPx * 1.15), sel ? { rim: '#ffe6a4', color: '#fff3cf' } : { alpha: can ? 1 : 0.55 });
-    if (S.keys) { ctx.font = `700 13px ${FONTS.body}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(235,240,255,0.9)'; ctx.fillText(up ? '↑' : S.left ? '→' : '←', c + Math.cos(mid) * (H + 9), c + Math.sin(mid) * (H + 9)); }
   }
   function paint(face) {
     const s = dpr(); if (S.s !== s) { S.s = s; cv.width = cv.height = Math.ceil(size * s); cv.style.width = cv.style.height = size + 'px'; }
@@ -56,7 +55,7 @@ export function createWheel({ mount, dpr }) {
     const g = ctx.createRadialGradient(c, c, DISC.hole, c, c, c); g.addColorStop(0, 'rgba(3,4,12,0.34)'); g.addColorStop(0.8, 'rgba(3,4,12,0.26)'); g.addColorStop(1, 'rgba(3,4,12,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, c, 0, TAU); ctx.fill();
     const up = face.up, lf = face.left; if (face.choice === up) { disc(lf, false, face); disc(up, true, face); } else { disc(up, true, face); disc(lf, false, face); }
     const off = face.choice < 0; ctx.beginPath(); ctx.arc(c, c, DISC.hole - 5, 0, TAU); ctx.fillStyle = off ? 'rgba(96,18,34,0.92)' : 'rgba(8,10,24,0.66)'; ctx.fill(); ctx.lineWidth = off ? 2 : 1; ctx.strokeStyle = off ? '#ffb3bf' : 'rgba(224,232,255,0.45)'; ctx.stroke();
-    ctx.font = `700 ${Math.max(12, S.labelPx * 1.1)}px ${FONTS.body}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = off ? '#ffe3e8' : 'rgba(226,232,252,0.82)'; ctx.fillText('취소', c, c + 0.5); ctx.textBaseline = 'alphabetic'; S.paints++;
+    ctx.font = `700 ${Math.max(12, S.labelPx * 1.1)}px ${FONTS.body}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = off ? '#ffe3e8' : 'rgba(226,232,252,0.82)'; ctx.fillText('취소', c, c + 0.5); if (S.keys) { ctx.font = `700 12px ${FONTS.body}`; ctx.fillStyle = 'rgba(235,240,255,0.85)'; ctx.fillText('↑', c, c - 19); ctx.fillText(S.left ? '→' : '←', c + sign() * 22, c); }   // the arrows of a keyboard ctx.textBaseline = 'alphabetic'; S.paints++;
   }
   const put = (k) => { cv.style.transform = `translate3d(${(S.cx - size / 2).toFixed(1)}px,${(S.cy - size / 2).toFixed(1)}px,0) scale(${k})`; };
   function show(v) {

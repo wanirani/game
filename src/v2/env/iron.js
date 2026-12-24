@@ -495,7 +495,7 @@ Object.assign(PROPS, {
    * THE ROUND IRON FLOOR of the great hall (it lies flat, walk over it): plates in three rings, seams, rivets, the half sun inlaid in its middle; tonight a dull ember light stands in the seams (never bright: red on the ground is the language of blows). { r 330, sun: true, seams 0..1 (default 1 tonight, 0.25 in 1697) }. x, z = its middle
    */
   ironround(G, x, y, z, o = {}) {
-    const old = night(o), C = pal(old), r = o.r ?? 330, k = o.seams ?? (old ? 1 : 0.25), yy = y + 0.7, base = old ? [1.0, 0.94, 0.95] : [1.16, 1.12, 1.08], rings = [[0.185, 0.425, 8, 4], [0.435, 0.685, 16, 2], [0.695, 0.94, 24, 2]], hot = old ? [0.5, 0.075, 0.03] : [0.8, 0.32, 0.09];
+    const old = night(o), C = pal(old), r = o.r ?? 330, k = o.seams ?? (old ? 1 : 0.25), yy = y + 0.7, base = old ? [0.84, 0.79, 0.8] : [0.74, 0.71, 0.68], rings = [[0.185, 0.425, 8, 4], [0.435, 0.685, 16, 2], [0.695, 0.94, 24, 2]], hot = old ? [0.5, 0.075, 0.03] : [0.8, 0.32, 0.09];
     floorRing(G, 'white', x, z, yy, 0, r * 0.97, 48, { emis: (p) => { const e = k * (0.25 + 0.75 * vnoise(p[0] / 46, p[2] / 46)); return hot.map((h) => h * e + 0.02); }, fog: 0.8 });   // the light under the plates: seen only in the seams
     for (const [ri, [a, b, n, m]] of rings.entries()) for (let i = 0; i < n; i++) {   // every segment is one plate of the picture, bent round: its worn rim and its four rivets go with it
       const g = 1.5 / (r * b), g0 = 1.5 / (r * a), t0 = i / n * 6.2832, t1 = (i + 1) / n * 6.2832, c = Math.floor(hash(i, ri + 3) * 9), cu = (c % 3) / 3, cv = Math.floor(c / 3) / 3, q = { tint: base.map((e) => e * (0.84 + 0.34 * hash(i, ri * 7 + 2))), vary: 0.1, keep: true }, p = (t, rr) => [x + Math.cos(t) * rr, yy + 0.6, z + Math.sin(t) * rr];

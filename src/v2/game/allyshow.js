@@ -80,12 +80,12 @@ export class AllyShow {
   _light(x, y, z, life, k) { const l = this.L[this.nL = 1 - this.nL]; l.x = x; l.y = y; l.z = z; l.t = 0; l.life = life; l.k = k; }
   // ───────── what the rules say ─────────
   event(name, A, w) {
-    const sc = this.sc; if (name === 'wheel') { if (A === 'open') { snd('ui.open', null, 0.5); this.opened = true; } else if (A === 'pick') snd('ui.move', null, 0.6); else if (A === 'cancel' || A === 'cut') snd('ui.close', null, 0.5); return; }
+    const sc = this.sc; if (name === 'wheel') { if (A === 'open') { snd('ui.open', null, 0.5); this.opened = true; sc.hud.lessonDone?.('first.wheel'); } else if (A === 'pick') snd('ui.move', null, 0.6); else if (A === 'cancel' || A === 'cut') snd('ui.close', null, 0.5); return; }
     if (typeof w !== 'string') return; const fx = sc.fx;
     if (w === 'sign') { this.st = 'fall'; this.t = 0; this.cut = true; this.x = this.px = A.nx; this.z = this.pz = A.nz; this.y = this.py = A.ny + DROP; this.al = 0.1; this._light(A.nx, A.ny, A.nz, BRAN.sign + AFTER, 1); const a = this.body.a3; if (a !== null) { a.dx = A.ndX; a.dz = A.ndZ; this._pose('fall', 0); } }
     else if (w === 'land') { this.st = 'stand'; this.t = 0; this.x = this.px = A.x; this.z = this.pz = A.z; this.y = A.y; this.act = 0.55; this._pose('land', 0.03); sc._fxp('move.land', A.x + A.dirX * 16, A.y, A.z + A.dirZ * 16, A.dirX, A.dirZ, 1.5, true); snd('move.land_heavy', A, 0.9, 0.95); snd('bell.strike', A, 0.75, 0.62); snd('knell.small', A, 0.4, 0.5); this.landed = true; }
     else if (w === 'jolt' || w === 'shot' || w === 'haul') { this.act = 0.42; this._pose('jolt', 0.04); snd('hit.guard', A, 0.8, 0.82); }
-    else if (w === 'great') { this.act = 0.75; this._pose('great', 0.05); snd('hit.guard', A, 1, 0.7); snd('bell.blow', A, 0.7, 0.72); if (fx) fx.feel.addTrauma(0.16); this._light(A.x + A.dirX * 20, A.y, A.z + A.dirZ * 20, 0.46, 2.1); sc._fxp('move.land', A.x + A.dirX * 22, A.y, A.z + A.dirZ * 22, A.dirX, A.dirZ, 1.6, true); }
+    else if (w === 'great') { this.act = 0.75; this._pose('great', 0.05); snd('hit.guard', A, 1, 0.7); snd('bell.blow', A, 0.7, 0.72); if (fx) fx.feel.addTrauma(0.16); this._light(A.x + A.dirX * 20, A.y, A.z + A.dirZ * 20, 0.46, 1.8); sc._fxp('move.land', A.x + A.dirX * 22, A.y, A.z + A.dirZ * 22, A.dirX, A.dirZ, 1.6, true); }
     else if (w === 'relief') this.act = 0.8;
     else if (w === 'go') { if (this.st !== 'stand') return; this.st = 'go'; this.t = 0; this.act = 0; const h = sc.sim.hero, dx = A.x - h.x, dz = A.z - h.z; let s = -A.dirZ * dx + A.dirX * dz >= 0 ? 1 : -1, gx = -A.dirZ * s, gz = A.dirX * s; if (!this._free(A.x + gx * 52, A.y, A.z + gz * 52)) { gx = -gx; gz = -gz; if (!this._free(A.x + gx * 52, A.y, A.z + gz * 52)) { gx *= 0.2; gz *= 0.2; } } this.gx = gx; this.gz = gz; this._light(A.x + gx * 40, A.y, A.z + gz * 40, 0.62, 0.72); this._pose('go', 0.1); snd('foley.gear', A, 0.9, 0.9); }
     else if (w === 'gone' && this.st === 'go') this._end();
@@ -110,7 +110,7 @@ export class AllyShow {
       UP.u0 = g.u0; UP.u1 = g.u1; UP.v0 = g.v0; UP.v1 = mv; QC[3] = 0.85 * k; this._quad(b, l.x - r, y, l.z - 6, l.x + r, l.z - 6 + r * 1.05, UP);   // the disc, cut off by its horizon
       UP.v0 = mv - 0.004; UP.v1 = mv + 0.004; QC[3] = 0.9 * k; this._quad(b, l.x - r * 1.15, y, l.z - 9, l.x + r * 1.15, l.z - 5, UP);   // the line it stands on
       RAY.u0 = mu; RAY.u1 = g.u1; RAY.v0 = mv - 0.012; RAY.v1 = mv + 0.012; QC[3] = 0.8 * k;
-      for (let j = 0; j < RAYS; j++) { const an = (j + 0.5) * Math.PI / RAYS, c = Math.cos(an), s = Math.sin(an), r0 = r * 0.5, r1 = r * (j % 2 ? 1.75 : 1.4), w = 3.2 * l.k + 1; P[0] = l.x + c * r0 + s * w; P[1] = y; P[2] = l.z - 6 + s * r0 - c * w; P[3] = l.x + c * r1 + s * w * 0.3; P[4] = y; P[5] = l.z - 6 + s * r1 - c * w * 0.3; P[6] = l.x + c * r1 - s * w * 0.3; P[7] = y; P[8] = l.z - 6 + s * r1 + c * w * 0.3; P[9] = l.x + c * r0 - s * w; P[10] = y; P[11] = l.z - 6 + s * r0 + c * w; b.quadC(P, RAY, QC, 0, 0, 4); }
+      for (let j = 0; j < RAYS; j++) { const an = (j + 0.5) * Math.PI / RAYS, c = Math.cos(an), s = Math.sin(an), r0 = r * 0.5, r1 = r * (j % 2 ? 1.75 : 1.4), w = 1.9 * l.k + 2.2; P[0] = l.x + c * r0 + s * w; P[1] = y; P[2] = l.z - 6 + s * r0 - c * w; P[3] = l.x + c * r1 + s * w * 0.3; P[4] = y; P[5] = l.z - 6 + s * r1 - c * w * 0.3; P[6] = l.x + c * r1 - s * w * 0.3; P[7] = y; P[8] = l.z - 6 + s * r1 + c * w * 0.3; P[9] = l.x + c * r0 - s * w; P[10] = y; P[11] = l.z - 6 + s * r0 + c * w; b.quadC(P, RAY, QC, 0, 0, 4); }
     }
   }
   _quad(b, x0, y, z0, x1, z1, uv, mode = 0) { P[0] = x0; P[1] = y; P[2] = z0; P[3] = x1; P[4] = y; P[5] = z0; P[6] = x1; P[7] = y; P[8] = z1; P[9] = x0; P[10] = y; P[11] = z1; b.quadC(P, uv, QC, mode, 0, 4); }

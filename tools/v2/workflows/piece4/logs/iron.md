@@ -8,3 +8,7 @@
 12:52 src/v2/env/fort.js: sunbanner, scaffold, fortwall, watchwall, charposts, ditch, rollslab, stonehoist, blockstack, burntbarn, fortgate, fortleaves, fortlamp, sunmark, farfort (72 to 1,000 tris each)
 12:53 WEST bays (gate, building, ditch, ranch) in the yard, both nights seen; GROUNDS west_now / west_past in skins.js; ditch has end walls
 12:56 look fixes: round floor of bent plates (413), sun plates, anvil in the deep, veins; pictures with the test flags
+12:57 CHECK: 85 area states of pieces 1 and 2 compile bit for bit as before my work (md5 of the whole world object against 12:30)
+12:57 CHECK: envkit_check: no page error, bot walks through; its one failure is the old k_art.webp (167 KB > 150, of 12-23), none of my files
+12:58 look_read in the yards (26 spots): tonight 13 of 13 pass (hero 1.64..7.4), 1697 9 of 13; round floor and yard lights of 1697 to come down
+12:59 read docs/v2/PIECE4.md 4.1/4.2 (new): adding what its lists name and my kit lacks (rot for side walls, grate, scale door, valve, vents, basins, swords, niche, bunk, table, plate, tunnel rib, palisade, cart, stable, tower, milestone ...)

@@ -10,16 +10,16 @@ rows=[
 (228,231,'요새 마당 · tonight','over the mossy slab; two smiths, one hook in the air at a time; the letter on the wall','—',[('yard_smiths',228.5,230.5)],34),
 (231,235,'당번방 · tonight','the first burnt brother: black iron, glowing iron; he rises and walks back to his post; the roster stone; the still fire in the door','N4: 검은 쇠, 달아오른 쇠 (@232)',[('post_rolf',232,233.5)],40),
 (235,239,'위층 · 샛문 · tonight','the look down on the captain; falling grates; Bran under the gate; a minute with his back to ours','—',[('gate_rush',236.5,238.5)],46),
-(239,247,'샛문 · 큰 대장간 · 1697','**X2**: the stone under the gate; down the great stair; three blows at white heat: the clasp','—',[('side_corpses',240,241),('stair_armor',242,243.3),('forge_corpses',244,245.5)],84),
-(247,251,'샛문 · 당번방 · tonight','Bran sits on the stone. He comes when called. Back to 롤프: the first relief, six strokes','N5: 브란을 부른다, 교대 (@247)',[('rolf_again',249,250)],52),
+(239,247,'샛문 · 큰 대장간 · 1697','**X2**: the stone under the gate; down the great stair; three blows at white heat: the clasp','—',[('side_dead',240,241),('stair_armor',242,243.3),('forge_dead',244,245.5)],84),
+(247,251,'샛문 · 당번방 · tonight','Bran sits on the stone. Four bones come out of the coal passage: called for the first time, he lands and all four fall. Back to 롤프: the first relief, six strokes','N5: 브란을 부른다, 교대 (@247)',[('coal_bones',247.4,247.9),('rolf_again',249,250)],52),
 (251,257,'저울방 · tonight','the twins cover one another; two plates: Bran on one, the hunter on the other','N6: 해 무늬 (Bran stands where he is put) (@254.5)',[('post_twins',252,254.5)],44),
-(257,260,'위층 동쪽 · tonight','fire without a pause; the red still chain; 베른 throws coals; the choice whom to call; the drop to the bell','—',[('post_bern',257.5,259)],38),
+(257,260,'위층 동쪽 · tonight','fire without a pause; the red still chain; 베른 throws coals; the look down the plate and the drop to the bell','—',[('post_bern',257.5,259)],38),
 (260,268,'큰 대장간 · 1697','**X3**: three strokes to guard; the chain; the whip holds him; the open pot','—',[('chain_waves',260.8,264.8)],56),
-(268,276,'위층 · 불길 회랑 · tonight — **Bran**','the whip on the cut chain, over the hole; the hammer is lent; **the player is Bran**: through the fire, 로렌, 마커스','N7: 브란으로 걷는다 (@270)',[('gap_bats',268.3,269),('corridor_bones',271,271.7),('post_loren',272,273),('post_markus',274,275)],76),
+(268,276,'위층 · 불길 회랑 · tonight — **Bran**','the whip on the cut chain, over the hole; the hammer is lent; **the player is Bran**: the ram, 로렌 thrown back, 마커스, and the last fire driven home by six shields','N7: 브란으로 걷는다 (@270) · N8: 새벽 서약 (@275.3)',[('gap_bats',268.3,269),('corridor_bones',271,271.7),('post_loren',272,273),('post_markus',274,275),('fire_bones',275.3,275.8)],76),
 (276,278,'식힘방 · tonight','candle, Rook, the fallen door: the way back up stays open','—',[],30),
-(278,288,'용광로의 닻 · tonight — **Bran** at the end','the seventh stroke does not fall; the clasp opens when a shield takes the charge; the handover; three charges; the bare face','N8: 돌진과 목가리개 (@278.5) · N9: 새벽 서약 (@286)',[('captain',278.5,287)],20),
+(278,288,'용광로의 닻 · tonight — **Bran** at the end','the seventh stroke does not fall; the clasp opens when a shield takes the charge; the handover; three charges; the bare face','N9: 돌진과 목가리개 (@278.5)',[('captain',278.5,287)],20),
 (288,293,'용광로의 닻 · 1697 → tonight','**X4**: Osvin alone at the rope; the door; the player answers the oath; tonight Bran answers with the hammer','—',[('door_dead',288.8,290.5)],24),
-(293,296,'서쪽 들길 · tonight','both callers, the great blow full, the dead on their way to the village','—',[('road_dead',293.5,295.5)],22),
+(293,296,'서쪽 들길 · tonight','both callers in one fight: her light for the fog, his shield for the gap; the choice whom to call; the great blow full','—',[('road_dead',293.5,295.5)],22),
 (296,300,'대장간 · 흑묘 여관 · tonight','the hammer comes home and rings once; five bowls; the player stands on Bran\'s post; the card','—',[],40)]
 G={g['id']:g for g in ids['enemyGroups']}
 KN={k:v['name'] for k,v in ids['kinds'].items()}; KN.update(skeleton_soldier='skeleton',plague_corpse='plague dead',skeleton_mage='mage',grave_ghost='grave ghost',bat='bat',gravekeeper_armor='grave armour')
@@ -44,10 +44,10 @@ MIN='\n'.join(out)
 new=[]
 for r in rows:
     for m in re.findall(r'N(\d): ([^(@]+)',r[4]): new.append(m[1].strip())
-grp=['| group | where · when | who | how they come | aim (s) |','|---|---|---|---|---|']
+grp=['| group | where · when | who | how they come | aim (s) | stands while |','|---|---|---|---|---|---|']
 for r in rows:
     for g,x,y in r[5]:
-        q=G[g]; grp.append(f"| `{g}` | `{q['area']}` · {x} | {kinds(q)} | {q['arrive']} | {q['aim']} |")
+        q=G[g]; grp.append(f"| `{g}` | `{q['area']}` · {x} | {kinds(q)} | {q['arrive']} | {q['aim']} | {'`'+pre(q['stands'])+'`' if 'stands' in q else '—'} |")
 films_t='\n'.join(f"| `{f['id'].split('@')[0]}` | {f['secs']} | `shots.{f['id']}` in §9 | {f['falls']} |" if '@' not in f['id'] else f"| years over `{f['id'].split('@')[1]}` | {f['secs']} | the built film: leaves, snow, moss, the bell stays | {f['falls']} |" for f in ids['films'])
 less='\n'.join(f"| `{k}` | {p['label']} | {p['tip']} | `{p['until']}` |" for k,p in ids['prompts'].items())
 S={'wood_crack_far':'dry crack, low pass 1.8 kHz, long room','iron_groan':'two detuned low saws bending down 6 %, 1.4 s','horse_breath':'noise through 300–900 Hz, two puffs','furnace':'brown noise loop, slow swell 0.3 Hz','bellows':'noise swell in 0.9, out 1.3, leather creak','quench':'white hiss 1.2 s falling from 6 to 1.5 kHz','plates_rattle':'five short tin clicks, random','slab_slide':'grain noise 120–700 Hz rising, end thud 60 Hz','thaw_fire':'reversed flame, then a soft burst','portcullis':'chain clicks at 14 a second, end clang','grate_fall':'chain run 0.3 s, iron clang 220 Hz','big_chain':'link row at 9 a second, pitch 0.6','valve':'long squeal, then the fire falls in pitch','plate_turn':'one small silver ring 1.9 kHz, 0.5 s','hook_throw':'whistle rising 0.7 s, chain run','hook_shield':'clang and slack chain','iron_dull':'clang low passed at 700 Hz, 0.12 s','iron_glow':'bright clang 2.4 kHz with sizzle','molten_drop':'three tiny hisses','heat_rise':'thin rising tone 0.6 s','shield_set':'thud 55 Hz, iron ring 180 Hz','shield_bash':'clang 0.7, sub, thud','shield_ram':'steps, then the bash row with rubble','ray_light':'five notes of one scale, by count','gust_warn':'breath in, 0.5 s','gust':'flame roar 1.6 s, splits left and right on the shield','clasp_open':'one clear high bell note over a spring','clasp_shut':'dry click','axe_stick':'deep chop into stone, shaking iron','charge_scrape':'iron on stone, twice','dawn_line':'drawn low string','dawn_note':'six bell notes','dawn_wall':'many feet, one step','dawn_fall':'anvil stroke with the seventh note, long room','relief_note':'low bronze note and a breath out'}

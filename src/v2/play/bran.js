@@ -282,7 +282,7 @@ function bronzeGo(S, h) {
   const R = S.bran, Q = TUNE.bran.bronze, E = S.enemies; h.bellCd = h.bellCdMax = TUNE.bellCd; R.ringOn = true; R.ringT = 0; R.ringR = 0; R.idN = 0; R.ringX = h.x; R.ringY = h.y; R.ringZ = h.z; R.down = Math.max(R.down, 3);
   for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead' || !e.active) continue; const dx = e.x - h.x, dz = e.z - h.z; if (dx * dx + dz * dz > Q[2] * Q[2]) continue; if (e.def.onBell) e.def.onBell(S, e, 'echo'); else if (e.state === 'attack' && e.atk && e.atk.kind === 'cast' && e.phase === 'windup') { S._cancelAttack(e, 1.2); S.emit('silence', e); } }
   if (S.still.length > 0) ringStill(S);
-  S.emit('bell', h, 'echo', Q[2]); S.emit('bronze', h, 'go'); sound(S, 'bran.bell', h); S.hooks.fx?.('bell.echo', h.x, h.y, h.z, h.dirX, h.dirZ, Q[2] / TUNE.echoR);
+  S.emit('bell', h, 'echo', Q[2]); S.emit('bronze', h, 'go'); sound(S, 'bran.bell', h); S.hooks.fx?.('bell.echo.none', h.x, h.y, h.z, h.dirX, h.dirZ, Q[2] / TUNE.echoR);
 }
 function bronzeRing(S, dt) {
   const R = S.bran, Q = TUNE.bran.bronze, E = S.enemies, h = S.hero; R.ringT += dt; R.ringR = R.ringT * Q[3]; if (R.ringR >= Q[2]) { R.ringR = Q[2]; R.ringOn = false; }

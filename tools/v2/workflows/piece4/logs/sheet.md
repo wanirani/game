@@ -8,3 +8,5 @@
 12:46 pass 2: holes in the flow closed (bells and doors that would let him skip a deed: shutIf), who stands where, chronicle unlocks, faces; bought bodies taken off the request list
 12:47 DONE: check OK on every line; the sources of the sheet (beats.py ids.py build.py gen.py a/c/d.md) lie in sheet_src/ as a help for the reviser, PIECE4.md itself is the law
 12:53 revision starts; read the three notes; sources in sheet_src/ (edit there, rebuild)
+13:1x beats edited (sheet_src/beats.py); next ids, d.md, owner page
+beats, ids, prose and section 14 revised; first build; next the check
