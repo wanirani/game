@@ -23,7 +23,7 @@ import { P4_DIALOGS, P4_FRONT } from './p4_dialogs.js';
 import { P4_EVENTS } from './p4_events.js';
 
 /** which chapters the game has: 1 = chapter 1 alone · 2 = with 「장미 수녀원」 · 4 = with 「새벽의 서약」 too. The page asks src/v2/game/piece.js (address, then storage, then this) */
-export const PIECE = 2;
+export const PIECE = 4;
 
 const ONE = {
   version: 1,

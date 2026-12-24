@@ -61,4 +61,10 @@ assets/audio/music/ending.m4a    #   dawn_bell
 assets/audio/music/s11.m4a         #   convent_now
 assets/audio/music/story.m4a       #   convent_past
 assets/audio/music/boss2.m4a       #   boss_bride
+assets/audio/music/sad.m4a          #   west_now
+assets/audio/music/s05.m4a          #   fort_now, dawn_road
+assets/audio/music/prologue.m4a     #   west_past
+assets/audio/music/s15.m4a          #   forge_now
+assets/audio/music/smith.m4a        #   forge_past
+assets/audio/music/boss4.m4a        #   boss_gareth
 assets/bg/hub.webp                 #   언덕의 하늘 (두 밤)
