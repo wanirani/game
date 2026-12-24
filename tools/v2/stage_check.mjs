@@ -4,6 +4,7 @@
 //   --strip n: also a picture every n ticks (12 = 0.2 s) -> <out>/<device>/<scene>/f####.jpg   ·   --fast n: a press every n ticks instead of reading   ·   --skip n: each film is skipped n ticks after it began
 //   --cams <file.json>: { "hang_01": [[eye x, y, z, look x, y, z, near], …] }: the same page drawn from other places as well -> <scene>_<nn>_c<k>.jpg, and where everybody stands
 //   --ground 1: on every page also: what carries each body that is seen (lib_ground.mjs); somebody who hangs in the air or stands in the ground is named, and the run fails
+//   --talks 1: every variant of every line of the story (signs, doors, villagers, thoughts, the words after a fall), see further down
 //   --piece 2: every talk and film of chapter 2, one scene a row of p2_events.js (named without ev4_), from the saves of chapter4_beats / of VERIFY3's walk
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -14,7 +15,7 @@ import { ground, hangs } from './lib_ground.mjs';
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
 if (args.help || typeof args.out !== 'string') { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l, i, L) => l.startsWith('//') && i < L.findIndex((q) => q.startsWith('import'))).map((l) => l.slice(3)).join('\n')); process.exit(args.help ? 0 : 2); }
 const PIECE2 = String(args.piece ?? '1') === '2';
-const DIR = String(args.saves ?? '/tmp/claude-0/v3d/verify1/chapter/saves'), OUT = String(args.out), DEVS = String(args.devices || 'fold_open').split(','), ONLY = args.only ? String(args.only).split(',') : null, RES = Number(args.res ?? 0.5), STRIP = Number(args.strip ?? 0), FAST = Number(args.fast ?? 0), SKIP = Number(args.skip ?? 0), PACE = Number(args.pace ?? 1);
+const DIR = String(args.saves ?? '/tmp/claude-0/v3d/verify1/chapter/saves').split(',')[0], OUT = String(args.out), DEVS = String(args.devices || 'fold_open').split(','), ONLY = args.only ? String(args.only).split(',') : null, RES = Number(args.res ?? 0.5), STRIP = Number(args.strip ?? 0), FAST = Number(args.fast ?? 0), SKIP = Number(args.skip ?? 0), PACE = Number(args.pace ?? 1);
 fs.mkdirSync(OUT, { recursive: true });
 const CAMS = args.cams ? JSON.parse(fs.readFileSync(String(args.cams), 'utf8')) : {};
 const FILES = fs.readdirSync(DIR).filter((f) => /^\d+_.*\.json$/.test(f)).sort(), idOf = (f) => f.replace(/^\d+_/, '').replace(/\.json$/, '');
@@ -54,6 +55,18 @@ function install(cfg) {
     if (on === 'section.enter') { const s = sc.area.stage.sections.find((q) => q.id === m.id); if (s && sc._secId !== m.id) { for (let x = s.x0 + 110; x < s.x1; x += 60) for (const f of [0.5, 0.35, 0.65]) { const z = s.z0 + (s.z1 - s.z0) * f; if (sc._spotOk({ x, z, y: 0 })) { P.putY(x, z, 0); P.tick(4); if (!sc.host.st.busy) P.emit(on, m); return ''; } } } P.emit(on, m); return ''; }
     P.emit(on, m ?? {}); return '';
   };
+  /** --talks: he stands where this line is said */
+  P.stand = (id, W) => { let r = ''; for (const [on, m] of W) { r = P.stand1(id, on, m); if (r === '') return ''; } return r; };
+  P.stand1 = (id, on, m) => {
+    const sc = S0(), A = sc.area; let p = sc.people.list.find((q) => q.def?.talk === id && q.on !== false); if (p) { const r = P.beside(p.id); P.who1 = p.id; return r; }
+    if (on === 'talk') { p = sc.people.list.find((q) => q.def?.talk === m.talk); if (p) { P.who1 = p.id; return P.beside(p.id); } }
+    const d = A.interact.find((q) => q.event === m?.event && (!m.id || q.id === m.id) && (m['data.grave'] === undefined || q.data?.grave === m['data.grave'])); if (d) return P.beside(d.id, -44);
+    if ((A.triggers ?? []).some((q) => q.event === m?.event)) return P.trig(m.event);
+    const x = (A.exits ?? []).find((q) => q.id === m?.id); if (x) { const X = x.x ?? (x.x0 + x.x1) / 2, Z = x.z ?? (x.z0 + x.z1) / 2; for (let R = 60; R < 260; R += 25) for (let k = 0; k < 16; k++) { const px = X + Math.cos(k * 0.3927) * R, pz = Z + Math.sin(k * 0.3927) * R; if (sc._spotOk({ x: px, z: pz })) { P.putY(px, pz, x.y ?? 0); return ''; } } return 'no place at the exit'; }
+    if (on === 'section.enter' || on === 'group.clear' || on === 'bell.echo') return P.go2(on, m ?? {});
+    return ['area.enter', 'hero.respawn', 'boss.phase', 'bell.held', 'play.bossBind'].includes(on) || on === null ? '' : 'no place for ' + on;
+  };
+  P.speak = (id) => { const sc = S0(); if (sc.hud.modal === 'dialog' || sc.host.st.busy) return ''; if (P.who1) { const w = P.who1; P.who1 = null; if (P.use() === '' && (sc.hud.modal === 'dialog' || sc.host.st.busy)) return ''; } sc.host.st.talk(id); P.tick(1); return ''; };
   P.area = () => v.area; P.travel = (id, sp) => { S0().travelTo(id, sp); return ''; };
   P.emit = (n, d) => { S0().host.story(n, d); return ''; };
   /** run until: a page has been read ('page'), a frame of the strip is due ('strip'), the scene is over ('idle'), or the time is up */
@@ -127,6 +140,36 @@ if (PIECE2) {   // chapter 2: every row of its table that shows a picture or say
     S[id] = [base, async () => { if (e.on === 'area.enter') { await P('travel', e.match.area, null); return ''; } if (era) { const a = await P('area'); if (!a.endsWith('_' + era)) { await P('travel', a.replace(/_(now|past)$/, '_' + era), null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')).endsWith('_' + era)) break; } } if (e.on === 'section.enter' && have(e.id)) { const o = JSON.parse(after(e.id)), to = o.area ?? o.areaId; if (to && to !== (await P('area')) && !e.steps.some((s) => s[0] === 'gotoArea')) { await P('travel', to, null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')) === to) break; } } return P('go2', e.on, e.match ?? null); }];
   }
 }
+// ───────── --talks: every variant of every line of the story, said at its place (signs, doors, villagers, thoughts at a gate, the words after a fall): the scenes above show the great scenes only ─────────
+//   node tools/v2/stage_check.mjs --talks 1 --saves <ch1>/saves,<ch2>/saves --out <dir> [--seen a.log,b.log = lines already printed there are left out] [--part 1/3] [--only id,id] --ground 1
+const WANT = {};   // scene -> the texts it must show
+if (args.talks) {
+  for (const k of Object.keys(S)) delete S[k];
+  const { STORY } = await import('../../src/v2/data/index.js'), WS = ['eshville', 'graveyard', 'belltower', 'ossuary', 'rosehill', 'convent', 'convent_back', 'inn'].map((n) => [n, fs.readFileSync(new URL(`../../src/v2/world/${n}.js`, import.meta.url), 'utf8')]);
+  const norm = (t) => String(t).replace(/[\s·…]/g, '').replace(/\{[^}]*\}/g, ''), SEEN = args.seen ? norm(String(args.seen).split(',').map((f) => fs.readFileSync(f, 'utf8')).join('\n')) : '';
+  const says = {}, walk = (e, L) => { for (const q of L ?? []) { if (q[0] === 'say' && typeof q[1] === 'string') (says[q[1]] ??= []).push(e); if (q[0] === 'if') { walk(e, q[2]); walk(e, q[3]); } } }; for (const e of STORY.EVENTS) walk(e, e.steps);
+  const base = (w) => { for (const [n, t] of WS) if (t.includes(`'${w}'`)) return n.replace('_back', ''); return null; }, eraOf = (L) => { for (const c of L) { if (c === 'era:past' || c === '!era:now') return 'past'; if (c === 'era:now' || c === '!era:past') return 'now'; const m = /^area:(.*)_(now|past)$/.exec(c); if (m) return m[2]; } return null; }, areaOf = (L) => { for (const c of L) { const m = /^area:(.*)_(now|past)$/.exec(c); if (m) return m[1]; } return null; };
+  const SV = String(args.saves).split(',').flatMap((d) => fs.readdirSync(d).filter((f) => /^\d+_.*\.json$/.test(f)).sort().map((f) => { const o = JSON.parse(fs.readFileSync(`${d}/${f}`, 'utf8')), q = o.save ?? o; return { f, id: f.replace(/^\d+_/, '').replace(/\.json$/, ''), s: typeof q === 'string' ? JSON.parse(q) : q }; }));
+  const T = (c) => { const n = c[0] === '!', q = n ? c.slice(1) : c, i = q.indexOf(':'); return { n, t: i < 0 ? 'flag' : q.slice(0, i), k: i < 0 ? q : q.slice(i + 1) }; };
+  const on = (s, c) => { const q = T(c), st = s.story; let v = true; if (q.t === 'flag') v = !!st.flags[q.k]; else if (q.t === 'has') v = (st.items[q.k] | 0) > 0; else if (q.t === 'done') v = st.done.includes(q.k); else if (q.t === 'seen') v = !!st.seen[q.k]; else return true; return q.n ? !v : v; };
+  const set = (s, c, want = true) => { const q = T(c), st = s.story, v = q.n ? !want : want; if (q.t === 'flag') { if (v) st.flags[q.k] = true; else delete st.flags[q.k]; } else if (q.t === 'has') { if (v) st.items[q.k] = 1; else delete st.items[q.k]; } else if (q.t === 'done') { st.done = st.done.filter((x) => x !== q.k); if (v) st.done.push(q.k); } else if (q.t === 'seen') { if (v) st.seen[q.k] = 1; else delete st.seen[q.k]; } };
+  for (const id of Object.keys(STORY.DIALOGS)) STORY.DIALOGS[id].forEach((V, i) => {
+    const pages = (V.pages ?? []).map((q) => String(Array.isArray(q) ? q[1] : q.text ?? '')).filter(Boolean); if (!pages.length || (SEEN && pages.every((t) => SEEN.includes(norm(t).slice(0, 14))))) return;
+    const E = (says[id] ?? []).find((e) => !e.if || !V.if || eraOf(e.if) === null || eraOf(V.if) === null || eraOf(e.if) === eraOf(V.if)) ?? null, C = [...(V.if ?? []), ...(E?.if ?? [])], w = E?.match?.event ?? E?.match?.id ?? E?.match?.group ?? null, ar = E?.match?.area ? /^(.*)_(now|past)$/.exec(E.match.area) : null;
+    let era = eraOf(C) ?? ar?.[2] ?? (/\.past|1\.|_past/.test(id) ? 'past' : /\.now/.test(id) ? 'now' : null), b = areaOf(C) ?? ar?.[1] ?? (w ? base(w) : null) ?? base(id) ?? (/^oss|^boss|^bell\.(held|sealed)/.test(id) ? 'ossuary' : null);
+    const cand = SV.map((v, n) => { let q = 0; for (const c of C) if (!on(v.s, c)) q += 10; for (let j = 0; j < i; j++) { const O = STORY.DIALOGS[id][j]; if (!O.once && (O.if ?? []).every((c) => on(v.s, c)) && eraOf(O.if ?? []) !== (era === 'past' ? 'now' : 'past')) q += 10; } const m = /^(.*)_(now|past)$/.exec(v.s.area); if (b && m?.[1] !== b) q += 4; if (era && m?.[2] !== era) q += 2; if (E && SV[n + 1]?.id === E.id) q -= 3; return { q, n }; }).sort((x, y) => x.q - y.q || y.n - x.n);
+    const pick = () => { const s = JSON.parse(JSON.stringify(SV[cand[0].n].s)); for (const c of C) if (!on(s, c)) set(s, c); STORY.DIALOGS[id].forEach((O, j) => { const tag = `${id}#${j}`; if (j < i) { if (O.once) s.story.seen[tag] = 1; else if ((O.if ?? []).every((c) => on(s, c))) { const c = (O.if ?? []).find((q) => !C.includes(q) && !/^!?(era|area):/.test(q)); if (c) set(s, c, false); } } else if (j === i) delete s.story.seen[tag]; }); const neg = C.filter((c) => c.startsWith('!done:')).map((c) => c.slice(6)); s.story.done = [...new Set([...s.story.done, ...STORY.EVENTS.filter((e) => e.once !== false).map((e) => e.id)])].filter((x) => !neg.includes(x)); return JSON.stringify(s); };
+    const name = `${id}~${i}`; WANT[name] = pages; S[name] = [pick, async () => {
+      const inA = async (a) => { if ((await P('area')) === a) return true; await P('travel', a, null); for (let k = 0; k < 80; k++) if ((await run(60)) === 'idle' && (await P('area')) === a) return true; return (await P('area')) === a; };
+      let a0 = await P('area'); const m0 = /^(.*)_(now|past)$/.exec(a0); if (b && (m0?.[1] !== b || (era && m0?.[2] !== era))) { const to = `${b}_${era ?? m0?.[2] ?? 'now'}`; if (!(await inA(to))) await inA(`${b}_now`); }
+      const W = [E, ...(says[id] ?? []).filter((e) => e !== E)].map((e) => [e?.on ?? null, e?.match ?? null]); let r = await P('stand', id, W); if (r && b && !era) { const c = await P('area'), o = c.endsWith('_now') ? c.replace(/_now$/, '_past') : c.replace(/_past$/, '_now'); if (await inA(o).catch(() => false)) r = await P('stand', id, W); }
+      await P('speak', id); return r ? `${r} (${SV[cand[0].n].f}, ${await P('area')})` : '';
+    }];
+  });
+  if (args.part) { const [k, n] = String(args.part).split('/').map(Number); Object.keys(S).forEach((q, i) => { if (i % n !== k - 1) delete S[q]; }); }
+  console.log(`--talks: ${Object.keys(S).length} variants`);
+  if (args.dry) { console.log(Object.keys(S).join(' ')); process.exit(0); }
+}
 let page = null, errors = [], DEV = '';
 const P = (n, ...a) => page.evaluate(([n, a]) => window.__st[n](...a), [n, a]);
 const run = async (n) => { const r = await P('run', n); if (r.s === 'load') await page.waitForTimeout(200); return r.s; };
@@ -153,6 +196,7 @@ for (DEV of DEVS) for (const id of Object.keys(S)) {
     }
     console.log(`     ${id}: sight ${await page.evaluate(() => { const g = window.__v2.scene.host.dir.sight; return g ? `${g.looks} looks, ${(g.ms / Math.max(1, g.looks)).toFixed(2)} ms each, ${g.n} triangles gathered in ${g.gms.toFixed(1)} ms, dearest cut ${(window.__v2.scene.host.dir.cutMs ?? 0).toFixed(1)} ms · back to the play camera ${(window.__v2.scene.host.dir.backs ?? []).map((q) => q[1] || 'a flight').join(', ') || '-'}` : '-'; }).catch(() => '-')}`);
     for (const l of await page.evaluate(() => window.__v2.scene.host.dir.log).catch(() => [])) cuts.push([DEV, id, ...l]);
+    if (WANT[id]) { const q = (t) => String(t).replace(/[\s·…]/g, '').replace(/\{[^}]*\}/g, '').slice(0, 14), got = rows.filter((r) => r.scene === id && r.dev === DEV).map((r) => q(r.text)), miss = WANT[id].filter((t) => !got.includes(q(t))); if (miss.length) console.log(`     ${id}: NOT SHOWN ${miss.length} of ${WANT[id].length}: ${String(miss[0]).replace(/\n/g, ' ').slice(0, 40)} | shown ${got.length}`); }
     if (FAST || SKIP) { for (let i = 0; i < 8; i++) await run(60); const e = await page.evaluate(() => { const sc = window.__v2.scene, H = sc.host; return { mode: H.dir.mode, busy: !!H.st.busy, locks: !!H.locks(), shot: H.shot, modal: sc.hud.modal ?? null }; }).catch((x) => ({ err: String(x).slice(0, 160) })); console.log(`end ${id}: taps ${taps} ${JSON.stringify(e)}`); if (e.err || ((e.locks || e.busy) && e.modal !== 'end') || e.mode === 'talk' || e.mode === 'film') errors.push(`${DEV}/${id}: left in ${JSON.stringify(e)}`); }
   } catch (e) { errors.push(`${DEV}/${id}: ${String(e.message ?? e).slice(0, 200)}`); console.log('STOP', id, String(e.message ?? e).slice(0, 300)); }
   await ctx.close();
