@@ -44,7 +44,7 @@ for (const kind of want) {
   const pad = await G.ev(hands, kind); await G.ev(() => { const T = window.__th, p = T.pad, b = (p?.buttons ?? []).find((q) => q.id === 'attack'); T.at = b ? [b.cx, b.cy] : [window.innerWidth - 110, window.innerHeight - 110]; });
   if (kind === want[0]) console.log('pad: ' + JSON.stringify(pad).slice(0, 700));
   const L = []; let shot = 0, paused = false, last = ''; for (let i = 0; i < 400; i++) {
-    s = await G.ev(() => window.__th.step(6)); const tag = `${s.ph}|${s.text.slice(0, 8)}|${s.out > 0 ? 1 : 0}`; if (i % 5 === 0) L.push([s.t, s.ph, s.st ? +s.st.k.toFixed(2) : '-', s.st?.word ?? '', +(s.slack ?? 0).toFixed(2), s.live ? 'line' : 'no line', s.mode, s.modal ?? '', +(s.way ?? 0).toFixed(1)].join(' '));
+    s = await G.ev((n) => window.__th.step(n), A.shots ? 6 : 30); const tag = `${s.ph}|${s.text.slice(0, 8)}|${s.out > 0 ? 1 : 0}`; if (!A.shots || i % 5 === 0) L.push([s.t, s.ph, s.st ? +s.st.k.toFixed(2) : '-', s.st?.word ?? '', +(s.slack ?? 0).toFixed(2), s.live ? 'line' : 'no line', s.mode, s.modal ?? '', +(s.way ?? 0).toFixed(1)].join(' '));
     if (A.shots && (tag !== last || i % 10 === 0) && shot < 40) { await G.page.screenshot({ path: `${OUT}/${kind}_${String(shot++).padStart(2, '0')}_t${s.t}.png` }).catch(() => {}); last = tag; }
     if (kind === 'pause' && s.ph === 'lines' && s.t > 0 && !paused && s.st?.k > 0.8) { paused = true; await G.ev(() => { const sc = window.__v2.scene; sc.hud.openPause({}); for (let k = 0; k < 40; k++) window.__game.tick(1 / 60); window.__th.press(false); for (let k = 0; k < 20; k++) window.__game.tick(1 / 60); sc.hud.closePause(); }); }
     if (s.done) break;

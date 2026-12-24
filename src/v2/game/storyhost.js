@@ -324,7 +324,7 @@ export class StoryHost {
     const W = this.waits;
     for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; if (w.tap !== undefined && (w.tap += dt) > 0.8 && (input.pointer.tapped || input.pressed('attack') || input.pressed('confirm'))) w.t = 0; if ((w.t -= dt) > 0) continue; W.splice(i, 1); try { w.fn(); } catch (e) { console.error('[v2g] story wait', e); } }
     this.grip?.tick(dt); if (this.shot && this.shotT > 0 && (this.shotT -= dt) <= 0) this._shotEnd();
-    if (this.piece >= 4 && (this.anewT -= dt) <= 0) { this.anewT = 0.5; this._chainAnew(); }
+    if (this.piece >= 4 && (this.anewT -= dt) <= 0) { this.anewT = 0.5; this._chainAnew(); const S = this.sc.sim; if (S) S.restK = this.sc.area?.id === 'west_now' && this.st.isDone('ev6_road_dead') && !this.st.isDone('ev6_road_clear') ? 0.5 : 1; }   // (row 86: both callers rest half as long in the fight before the village)
     if (this.pillOn && (this.pillT -= dt) <= 0) this.pillOn = false;
     if (this.les.on) this._lessonTick(); if (!this.model.burst) this._burstTick();
     if (this.dirty && !this.ended && !this.st.busy && !this.sc._go && !this.sc.xing && !this.sc.hud.modal && this.sc.ready) { this.dirty = false; this.sc.rebuildArea(); }   // a flag this area is built from changed: show it once the scene is over (STORY2: never between the story's end step and its card - the next load shows it)

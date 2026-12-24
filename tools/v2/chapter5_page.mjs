@@ -36,6 +36,11 @@ export function install5() {
   };
   /** the captain at the end of his third part, by his own rules: he kneels before the hunter; then the long ring */
   C.captain = (what) => { const S = sc.sim, e = S.enemies.find((q) => q.kind === 'gareth' && !q.dead && q.state !== 'dead'), c = S.cap; if (!e || !c || c.e !== e) return false; if (what === 'knell') return S.knell(e); e.active = true; e.hid = false; e.hp = Math.round(e.def.kneelAt * e.def.hp); c.part = 3; c.met = 3; C.put(e.x, e.z, 110, 190); return true; };
+  /** the three parts of him by his own rules (HOLD): a charge that Bran's shield meets, the first lock, the second lock. His health is set by hand, the words come from the rules' own events */
+  C.part = (what) => {
+    const S = sc.sim, e = S.enemies.find((q) => q.kind === 'gareth' && !q.dead && q.state !== 'dead'), c = S.cap; if (!e || !c) return 'gone'; if (!e.active) { C.put(e.x, e.z, 150, 240); return 'asleep'; }
+    if (what === 'clasp') { if (e.state === 'attack') S._cancelAttack(e, 0.1); e.def.onGuard(S, e, { charge: true }, 'ally', 'block'); } else { c.opened = true; e.hp = Math.round(e.def.hp * (what === 'two' ? 0.6 : 0.25)); } return 'set';
+  };
   C.putAway = () => { for (const e of sc.sim.enemies) if (e.kind === 'gareth' && !e.dead) { e.dead = true; e.state = 'dead'; e.active = false; } };
   C.twins = () => { const L = [], P = sc.people.list.filter((p) => p.on).map((p) => p.def.model ?? p.id); for (const m of new Set(P)) { const Q = sc.people.list.filter((p) => p.on && (p.def.model ?? p.id) === m); if (Q.length > 1 && !/villager|smith|carter/.test(m) && Q.some((a, i) => Q.some((b, j) => j > i && Math.hypot(a.x - b.x, a.z - b.z) < 900))) L.push(m); }   // (twice within one picture: Osvin at the gate and Osvin at the anvil are never seen together)
     if (sc.ally?.st && P.includes('bran')) L.push('bran (the called one as well)'); return L; };
@@ -95,6 +100,8 @@ const act = async ({ G, ev, name, k, id, s, until, hand }) => {
     return { how: 'real', fail: 'he did not strike: ' + JSON.stringify(await ev(() => { const q = window.__v2.scene.sim.mv.smith; return { n: q.n, state: q.state, wait: q.wait, left: window.__c4.group('chain_waves') }; })) };
   }
   if (k === 'boss' && BOSS[id]) { if (id === 'kneel' || id === 'knell') { const row = id === 'kneel' ? 'ev6_gareth_kneel' : 'ev6_gareth_sent'; if (await ev((w) => window.__c4.captain(w), id)) for (let n = 0; n < 40; n++) { await wait(30); if (await ev((q) => window.__v2.scene.host.st.isDone(q), row)) return { how: 'real', why: 'his health was set, he kneels by his own rules' }; } await ev(() => window.__c4.putAway()); }
+    const ROW = { clasp: ['ev6_clasp_open'], two: ['ev6_captain_2'], three: ['ev6_handover_cut', 'ev6_handover'] }[id];
+    if (ROW) { let set = false; for (let n = 0; n < 60; n++) { if (!set) { const r = await ev((q) => window.__c4.part(q), id); if (r === 'gone') break; set = r === 'set'; } await wait(30); if (await ev((L) => L.some((q) => window.__v2.scene.host.st.isDone(q)), ROW)) return { how: 'real', why: 'by his own rules: his health was set, the shield met his charge' }; } }
     return hand(BOSS[id][0], BOSS[id][1], 'the fight with the captain is not played by this tool'); }
   return null;
 };

@@ -82,7 +82,7 @@ const rested = (S, C, i) => (i === C.who && !C.free ? S.hero.callCd : C.rest[i])
 function pay(S, C, i) {
   const h = S.hero, f = freeFor(S, C, i), bran = C.list[i] === 'bran'; C.restWas = i === C.who && !C.free ? h.callCd : C.rest[i];
   C.paidFor = i; C.cell = f ? 0 : 1; if (!f) h.reso -= 1;
-  const r = bran ? (f ? BRAN.restFree : lv(S)[1]) : S.callLv > 1 ? TUNE.callLevels[S.callLv - 1][2] : TUNE.callCd;
+  const r = bran && f ? BRAN.restFree : (bran ? lv(S)[1] : S.callLv > 1 ? TUNE.callLevels[S.callLv - 1][2] : TUNE.callCd) * (S.restK > 0 ? S.restK : 1);   // (sim.restK: the story lets both rest shorter for one fight - the road before the village, sheet row 86)
   C.rest[i] = Math.max(r, C.restWas); C.max[i] = Math.max(r, C.rest[i]); if (i === C.who) { h.callCd = C.rest[i]; h.callCdMax = C.max[i]; }
 }
 function refund(S, C) {

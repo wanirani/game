@@ -296,6 +296,13 @@ function installCa() {
   A.hit = (dx, dz) => { const b = btn('attack'); if (!b) return { err: 'no attack button' }; if (B.ts) B.touchEnd(); A.relJump(); const S = B.ts; if (S) { fire('pointerdown', 22, S.x0, S.y0); for (let i = 0; i < 3; i++) { fire('pointermove', 22, S.x0 + dx * 58, S.y0 - dz * 58); A.step(false); } fire('pointerup', 22, S.x0, S.y0); } fire('pointerdown', 16, b.cx, b.cy); A.step(false); A.step(false); fire('pointerup', 16, b.cx, b.cy); for (let i = 0; i < 24; i++) A.step(false); A.draw(); return true; };
   A.waitWhite = (id, n) => { if (B.ts) B.touchEnd(); for (let i = 0; i < n; i++) { const q = v.scene.sim.mv?.heat.find((h) => h.id === id); if (q && q.state === 'white') return i; A.step(false); if (v.scene.hud.modal) return -2; } return -1; };
   A.call = () => { const s = v.scene, f = s.ally?.face; return { ids: f?.ids ? [...f.ids] : [], who: f?.ids?.[f.who] ?? null, free: !!f?.free, near: s.sim.chooser?.near?.id ?? null, cd: +(s.sim.hero.callCd ?? 0).toFixed(1), reso: +(s.sim.hero.reso ?? 0).toFixed(1), ally: s.sim.ally ? [!!s.sim.ally.on, s.sim.ally.state, s.sim.ally.mark] : null }; };
+  /** rows 52 to 92 (HOLD): a quick touch of the call, nothing waited for · the hold: one thumb on the button as soon as the scene hands it over, lifted 0.8 s after the fire-pot is there */
+  A.tapSkill = () => { const b = btn('skill'); if (!b) return false; if (B.ts) B.touchEnd(); A.relJump(); fire('pointerdown', 16, b.cx, b.cy); for (let i = 0; i < 4; i++) A.step(false); fire('pointerup', 16, b.cx, b.cy); A.step(false); return true; };
+  A.holdOn = (n) => {
+    if (B.ts) B.touchEnd(); A.relJump(); let i = 0, down = -1, pot = -1, up = -1; const G = () => H.grip;
+    for (; i < n; i++) { const q = G(); if (q?.st && down < 0 && i > 0) { const b = btn('attack'); if (b) { fire('pointerdown', 18, b.cx, b.cy); down = i; } } if (q?.ph === 'pot' && pot < 0) pot = i; if (pot >= 0 && up < 0 && i > pot + 48) { const b = btn('attack') ?? { cx: 0, cy: 0 }; fire('pointerup', 18, b.cx, b.cy); up = i; } A.step(false); if (up >= 0 && !q?.st) break; if (down >= 0 && !q?.st) break; }
+    if (down >= 0 && up < 0) fire('pointerup', 18, 0, 0); return { down, pot, up, end: i, slips: G()?.slips, log: G()?.log };
+  };
   A.seen = (from) => H.seen.slice(from);
   A.save = () => { try { const o = H.compose(H.st.save()); o.why = 'audit'; return o; } catch (e) { return { err: String(e) }; } };
   // ── help (never used by honest play; every call is logged by the tool) ──
@@ -633,6 +640,69 @@ branBeat('scale_bran', '브란을 문양에 세운다', 'scale_w');
 add('scale_plate', '카엘이 다른 발판에 선다', async () => plate('scale', 2240, 330));
 done('scale_door', '저울방의 문 (ev6_scale_door)', 'ev6_scale_door');
 roomBeat('rail', '무너진 난간 (ev6_rail)', 2060, 1010, 'ev6_rail');
+// ── round 3 (HOLD): rows 52 to 92 ──
+reliefBeat('bern', 'post_bern', 'ev6_relief_bern');
+crossBeat('bell_hub_3', '위층의 종 → 1697', 'hub_bell', 'forge_past', { budget: 14400 });
+roomBeat('chain_room', '사슬에 묶인 대장장이 (ev6_chain_talk)', 1400, 1880, 'ev6_chain_talk', { budget: 10800 });
+/** the three waves, the three strokes, and the hold: the thumb goes on the button when it is handed over, and is lifted 0.8 s after the fire-pot has come */
+add('chain', '세 번 내리치고, 붙잡고, 놓는다 (ev6_chain, ev6_let_go)', async () => {
+  let used = 0; await ev(() => { const B = window.__bot; B.opt.giveUp = 1e9; B.skipMap = {}; });
+  while (used < 21600 * KB && !(await ev(() => window.__v2.scene.host.st.running === 'ev6_chain'))) { const q = await ev(() => window.__ca.group('chain_waves')); await ev((p) => window.__ca.route([p]), q.best ? [q.best[0], q.best[1]] : [1500, 1930]); const s = await run(60, true); used += Math.max(1, s.i); }
+  await ev(() => { window.__bot.opt.giveUp = 1500; }); const r = await ev(() => window.__ca.holdOn(3600)); note('the hold: ' + JSON.stringify(r)); await settle(9000);
+  return { ok: await has('ev6_let_go'), why: 'ev6_let_go did not run after ' + used + ' ticks: ' + JSON.stringify(r) };
+});
+crossBeat('bell_hub_4', '위층의 종 → 오늘 밤', 'hub_bell', 'forge_now', { budget: 14400 });
+done('breathes', '대장간이 숨을 쉰다 (ev6_breathes)', 'ev6_breathes');
+groupBeat('gap_bats', '난간 너머의 박쥐', 'gap_bats', { budget: 7200 });
+roomBeat('loan', '망치를 빌린다 (ev6_loan)', 2060, 1010, 'ev6_loan', { budget: 10800 });
+branBeat('cut_1', '첫째 불길 앞에 브란을 세운다', 'cut_1');
+trigBeat('voice_1', '방패 뒤로 지난다 (ev6_voice_1)', 'fire.voice1', { budget: 5400 });
+groupBeat('corridor_bones', '회랑의 해골', 'corridor_bones', { budget: 9000 });
+trigBeat('loren_near', '로렌 (ev6_loren)', 'post.loren', { budget: 5400 });
+branBeat('cut_2', '둘째 불길', 'cut_2');
+reliefBeat('loren', 'post_loren', 'ev6_relief_loren');
+branBeat('cut_3', '셋째 불길', 'cut_3');
+trigBeat('markus_near', '마르쿠스 (ev6_markus)', 'post.markus', { budget: 5400 });
+reliefBeat('markus', 'post_markus', 'ev6_relief_markus');
+trigBeat('fire_last', '마지막 불길 앞', 'fire.last', { budget: 5400 });
+branBeat('cut_4', '넷째 불길', 'cut_4');
+trigBeat('fire_end', '회랑의 끝 (ev6_corridor_end)', 'fire.end', { budget: 9000 });
+roomBeat('cool', '식힘방 (ev6_cool)', 2330, 1890, 'ev6_cool', { budget: 7200 });
+branBeat('cool_door', '쓰러진 문을 든다 (ev6_cool_door)', 'cool_door');
+roomBeat('captain', '진홍의 갑주군주 (ev6_captain)', 1700, 1900, 'ev6_captain', { budget: 14400 });
+/** the captain: he is fought with the stick and the buttons, and Bran is called into every charge */
+add('captain_fight', '세 번의 돌진을 받는다 (ev6_clasp_open … ev6_gareth_kneel)', async () => {
+  let used = 0, calls = 0, falls = (await st()).deaths; const L = []; await ev(() => { const B = window.__bot; B.opt.giveUp = 1e9; B.skipMap = {}; });
+  while (used < 64800 * KB && !(await has('ev6_gareth_kneel'))) {
+    const q = await ev(() => { const S = window.__v2.scene.sim, e = S.enemies.find((o) => o.kind === 'gareth'), c = S.cap, h = S.hero; if (!e) return null; window.__ca.route([[e.x, e.z]]); return { hp: +(e.hp / e.hpMax).toFixed(2), on: !!e.active, part: c?.part, met: c?.met, open: +(c?.open ?? 0).toFixed(1), charge: e.state === 'attack' && !!e.atk?.charge && e.phase === 'windup', cd: +(h.callCd ?? 0).toFixed(1), free: !!S.callFree, reso: +h.reso.toFixed(1), hero: Math.round(h.hp) }; });
+    if (!q) { await play(30); used += 30; continue; } const key = q.part + '/' + q.met + (q.open > 0 ? ' open' : ''); if (L.at(-1)?.[1] !== key) L.push([used, key, q.hp, q.hero]);
+    if (q.charge && q.cd <= 0 && (q.free || q.reso >= 1)) { await ev(() => window.__ca.tapSkill()); calls++; used += 6; continue; }
+    if (!q.on) { const s = await st(); if (Math.hypot(s.x - 1500, s.z - 2180) > 420) { const w = await walk(1640, 1900, { r: 80, budget: 3600 }); used += w.used; } }
+    const s = await run(12, true); used += Math.max(1, s.i); if (!s.ready) await page.waitForTimeout(200); if (s.busy || s.modal) await settle(9000);
+  }
+  await ev(() => { window.__bot.opt.giveUp = 1500; }); await settle(9000); const s = await st(); note(`the captain: ${used} ticks, Bran called ${calls} times, falls ${s.deaths - falls} · ${JSON.stringify(L)}`); ST.num.fights.push({ beat: BEAT, group: 'captain', ticks: used, hp: [0, s.hp], deaths: s.deaths - falls, left: (await has('ev6_gareth_kneel')) ? 0 : 1, presses: null });
+  return { ok: await has('ev6_gareth_kneel'), why: 'he does not kneel: ' + JSON.stringify(L.slice(-4)) };
+});
+add('captain_sent', '긴 종 (ev6_gareth_sent)', async () => {
+  let r = null; for (let n = 0; n < 4 && !(await has('ev6_gareth_sent')); n++) { const e = await ev(() => { const q = window.__v2.scene.sim.enemies.find((o) => o.kind === 'gareth'); return q ? [q.x, q.z] : null; }); if (e) await walk(e[0] + 90, e[1], { r: 60, budget: 1800, planR: 90 }); r = await ev(() => window.__ca.bell(260)); await settle(9000); }
+  return { ok: await has('ev6_gareth_sent'), why: JSON.stringify(r) };
+});
+crossBeat('anchor_1', '닻종 → 1697', 'anchor_forge', 'forge_past', { budget: 7200 });
+done('anchor_past', '오스빈의 자리 (ev6_anchor_past)', 'ev6_anchor_past', 9000);
+groupBeat('door_dead', '문을 지킨다', 'door_dead', { budget: 14400 });
+done('answer', '오스빈의 앞 절반 (ev6_answer)', 'ev6_answer', 9000);
+add('oath', '「답한다」 (ev6_oath)', async () => { const r = await spotOrHelp('oath', 'oath.answer'); await settle(9000); return { ok: await has('ev6_oath'), why: r.why }; });
+crossBeat('anchor_2', '닻종 → 오늘 밤, 들길로', 'anchor_forge', 'west_now', { budget: 7200 });
+done('road_dead', '마을 앞의 길 (ev6_road_dead)', 'ev6_road_dead', 9000);
+add('road_fight', '세라와 브란, 한 싸움', async () => { for (let n = 0; n < 5 && (await ev(() => window.__ca.group('road_dead').n)) > 0; n++) { await clear('road_dead', { budget: 3600 }); if ((await ev(() => window.__ca.group('road_dead').n)) > 0 && (await ev(() => (window.__v2.scene.sim.lits ?? []).some((l) => l.id === 'fog_3' && !l.lit)))) await light('fog_3', { d: 80 }); } return clearOrHelp('road_dead', { budget: 7200 }); });
+done('road_clear', '길이 비었다 (ev6_road_clear)', 'ev6_road_clear');
+go('to_eshville', 'eshville_now');
+add('hammer', '옛 모루 위의 망치 (ev6_hammer)', async () => { const r = await spotOrHelp('hammer', 'shop.smithy', { budget: 14000 }); await settle(9000); return { ok: await has('ev6_hammer') || await has('ev6_hammer_talk'), why: r.why }; });
+go('to_inn', 'inn_now');
+done('inn_door', '여관 (ev6_inn_door)', 'ev6_inn_door');
+add('inn_night', '다섯이 앉은 식탁 (ev6_inn_night)', async () => { const r = await spotOrHelp('inn_night', 'inn.table'); await settle(9000); return { ok: await has('ev6_inn_night'), why: r.why }; });
+trigBeat('post', '브란의 자리에 선다 (ev6_post)', 'inn.post', { budget: 5400 });
+add('end_card', '5장의 맺음 카드', async () => { const s = await play(2400, { pred: (q) => q.modal === 'end' }); await shot('end_card'); note(`the card: modal ${s.modal}, ended ${s.ended}`); return { ok: await has('ev6_post') && s.modal === 'end', why: 'no card: modal ' + s.modal }; });
 }
 // ───────── BEATS end ─────────
 

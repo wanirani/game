@@ -30,16 +30,16 @@ const ROWS = Object.freeze([null, P1, P2, P3]);
 export const GARETH_ATTACKS = Object.freeze({ G_CUT: CUT, G_CHOP: CHOP, G_SHOULDER: SHOULDER, G_CHARGE: CHARGE, G_CHAIN: CHAIN, G_ANVIL: ANVIL, G_CUT3: P3.cut, G_SHOULDER3: P3.shoulder });
 
 export const RING = Object.freeze({ r0: 130, r1: 420, v: 480, half: 30, up: 26 }), RIM_W = 90;
-const RIM_WARN = 1, ROW_T = 1.6, SHOVE_T = 0.13;
+const ASIDE = 135, RIM_WARN = 1, ROW_T = 1.6, SHOVE_T = 0.13;
 
 // ───────── his record ─────────
 function made(S) {
-  const c = S.cap = { e: null, part: 1, fresh: true, open: 0.5, openMax: 0.5, n: 0, opened: false, broken: false, cracks: 0, must: false, knee: 0.5, met: 0, missed: 0, hint: false, dull: false, last: 0.5, stood: 0.5, count: 0, since: 0, cur: '', was: '', first: '', follow: '', laid: 0, answered: false, walkT: 0.5, backT: 0.5, goT: 0.5, homeT: 0.5, homeX: false,
+  const c = S.cap = { e: null, part: 1, fresh: true, open: 0.5, openMax: 0.5, n: 0, opened: false, broken: false, cracks: 0, must: false, knee: 0.5, met: 0, missed: 0, hint: false, dull: false, last: 0.5, stood: 0.5, count: 0, since: 0, cur: '', was: '', first: '', follow: '', laid: 0, answered: false, walkT: 0.5, backT: 0.5, goT: 0.5, homeT: 0.5, homeX: false, aside: 0.5,
     row: 0, rowT: 0.5, px: 0.5, pz: 0.5, pt: 0.5, wall: 0.5, rimT: 0.5, shoved: false, ax: 0.5, az: 0.5, x0: 0.5, x1: 0.5, z0: 0.5, z1: 0.5,
     rings: [{ on: false, r: 0.5, y: 0.5, hit: false }, { on: false, r: 0.5, y: 0.5, hit: false }], fires: [], rim: { state: 0, t: 0.5, w: RIM_W } };
   for (let i = 0; i < 4; i++) c.fires.push({ on: false, x: 0.5, z: 0.5, dx: 0.5, dz: 0.5, len: 0.5, half: 35, y: 0.5, t: 0.5, life: 0.5, hit: false }); c.last = 0; c.stood = 0; return c;
 }
-function clean(S, c) { c.open = 0; c.openMax = 1; c.opened = c.broken = false; c.cracks = 0; c.must = false; c.knee = 0; c.met = 0; c.missed = 0; c.hint = false; c.count = 0; c.since = 0; c.cur = c.was = c.first = c.follow = ''; c.laid = 0; c.walkT = c.backT = c.goT = c.homeT = 0; c.row = 0; c.rowT = 0; c.pt = 0; c.wall = 0; c.shoved = false; c.rings[0].on = c.rings[1].on = false; for (let i = 0; i < 4; i++) c.fires[i].on = false; c.rim.state = 0; c.rim.t = 0; S.callFree = false; }
+function clean(S, c) { c.aside = 0; c.open = 0; c.openMax = 1; c.opened = c.broken = false; c.cracks = 0; c.must = false; c.knee = 0; c.met = 0; c.missed = 0; c.hint = false; c.count = 0; c.since = 0; c.cur = c.was = c.first = c.follow = ''; c.laid = 0; c.walkT = c.backT = c.goT = c.homeT = 0; c.row = 0; c.rowT = 0; c.pt = 0; c.wall = 0; c.shoved = false; c.rings[0].on = c.rings[1].on = false; for (let i = 0; i < 4; i++) c.fires[i].on = false; c.rim.state = 0; c.rim.t = 0; S.callFree = false; }
 /** when he is made, and when the hunter stands up after a fall: in I and II he keeps D.keep (red moon D.keepRed) of what was taken since the hunter last stood up, and the part they had come to; III begins again at its top (25 %), but a charge that was met stays met: nothing is lost; and a man who knelt kneels */
 function top(S, e) {
   const D = e.def, c = S.cap ?? made(S), again = c.e === e && c.last > 0, met = again && c.part === 3 ? Math.min(2, c.met) : 0; let hp = D.hp;
@@ -116,7 +116,10 @@ function tick(S, e, dt) {
   if (!e.active || e.state === 'dead' || e.dead) { if (e.state === 'dead' && (c.rim.state !== 0 || S.callFree === true)) onFall(S); e.glow = Math.max(0, e.glow - dt); e.glowT = Math.max(0, e.glowT - dt); return false; }
   if (c.fresh) adopt(S, e, c); if (h.dead) return false; c.last = e.hp;
   if (e.kneel > 0 || (c.part === 3 && c.met >= 3 && e.hp <= D.kneelAt * D.hp + 0.5)) {   // THE KNEEL: he does not rise again; only the long ring sends him
-    if (!(e.kneel > 0)) { e.stagger = 0; e.stun = 0; c.open = 0; onFall(S); } e.glow += ((c.broken ? 0.35 : 0.1) - e.glow) * Math.min(1, 2 * dt); e.glowT += ((c.broken ? 0.4 : 0) - e.glowT) * Math.min(1, 4 * dt); return kneels(S, e, dt, D);
+    if (!(e.kneel > 0)) {
+      e.stagger = 0; e.stun = 0; c.open = 0; onFall(S); const dx = e.x - c.ax, dz = e.z - c.az;   // behind his anvil nobody would see his face: he reels out from behind it first (0.9 s at the most), then his knee goes down
+      if (c.aside < 0.9 && Math.abs(dx) < ASIDE && dz > -30 && dz < 250) { if (e.state === 'attack') S._cancelAttack(e, 1); c.aside += dt; e.state = 'stagger'; S.ex = (dx < 0 ? -1 : 1) * 230 * dt; S.ez = 0; S._emq(e); S.setAnim(e, 'stagger', dt); return true; }
+    } e.glow += ((c.broken ? 0.35 : 0.1) - e.glow) * Math.min(1, 2 * dt); e.glowT += ((c.broken ? 0.4 : 0) - e.glowT) * Math.min(1, 4 * dt); return kneels(S, e, dt, D);
   }
   if (S.hold !== true) clocks(S, e, dt, c, D, h); else if (c.open > 0) e.stagger = Math.max(e.stagger, c.open);
   const a = e.atk, op = c.open > 0 || c.broken, g = op ? 1 : c.knee > 0 || (a !== null && a.id === 'chop' && e.phase === 'recover') ? 0.8 : a !== null && e.phase === 'windup' ? 0.35 + 0.4 * e.tele : 0.18;

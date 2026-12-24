@@ -1391,16 +1391,19 @@ export default class V2Game extends Scene {
     this._moon = full ? 1 : 0;
   }
   // ───────────────────────── camera (section rigs, as in prototype B) ─────────────────────────
-  /** PIECE 4: a boss who stands nearer to the eye than the lower edge of the picture shows, or further aside than its sides, is brought into it: the picture goes towards him as far as he is out of it (never so far that the
-   *  hero comes near an edge) and comes back more slowly. A blow that begins outside the picture is a blow without a warning. Measured in the captain's hall: a man 300 units before the hero is cut off, one at 400 is not seen */
+  /** PIECE 4: a boss who stands where the picture does not show him (before the hero, nearer to the eye than its lower edge; or beyond its sides) is brought into it: the point the picture looks at goes towards him by as much as
+   *  he is outside, never so far that the hero comes near an edge or under the buttons, and comes back when he has gone in again. A blow that begins outside the picture is a blow without a warning. Measured in the captain's hall
+   *  before this: a man 300 units before the hero was cut off, one at 400 was not seen. (bx, bz: how far the look point stands beside its usual place; read by _camera; px on the logical screen -> units with the depth) */
   _seeBoss(h, dt, snap) {
-    const E = this.sim.enemies, c = this.cam; let bz = 0, bx = 0;
-    if (!h.dead) for (let i = 0; i < E.length; i++) {
-      const e = E[i]; if (!e.def?.boss || e.dead || !e.active || e.fled || e.state === 'dead' || e.state === 'gone' || e.alpha <= 0) continue;
-      const wide = this.game.viewH >= 640, s = h.z - e.z, near = wide ? 240 : 190, d = e.x - h.x, a = Math.abs(d), side = wide ? 380 : 470;
-      if (s > near) bz = Math.min(s - near, wide ? 340 : 300); if (a > side) bx = Math.sign(d) * Math.min(a - side, 170); break;
-    }
-    c.bz += (bz - c.bz) * (snap ? 1 : 1 - Math.exp(-dt * (bz > c.bz ? 3.4 : 1.5))); c.bx += (bx - c.bx) * (snap ? 1 : 1 - Math.exp(-dt * (Math.abs(bx) > Math.abs(c.bx) ? 2.6 : 1.5)));
+    const E = this.sim.enemies, c = this.cam; if (snap) { c.bx = c.bz = 0; return; }
+    let b = null; if (!h.dead) for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.def?.boss && !e.dead && e.active && !e.fled && e.state !== 'dead' && e.state !== 'gone' && !(e.alpha <= 0)) { b = e; break; } }
+    if (b === null) { const k = 1 - Math.exp(-dt * 1.5); c.bx -= c.bx * k; c.bz -= c.bz * k; return; }
+    const Wh = this.game.viewW / 2, Hh = this.game.viewH / 2, F = FOCAL * (1 + Math.max(0, Hh * 2 - 540) / 540 * 0.3), rl = Math.sqrt(c.fx * c.fx + c.fz * c.fz) || 1, rx = c.fz / rl, rz = -c.fx / rl;
+    const dx = b.x - c.px, dy = b.y - c.py, dz = b.z - c.pz, w = Math.max(260, dx * c.fx + dy * c.fy + dz * c.fz), u = F / w, X = (dx * rx + dz * rz) * u, Y = -(dx * c.fy * rz + dy * rl - dz * c.fy * rx) * u;   // his feet on the screen, from its middle: X to the right, Y down
+    const low = clamp((Y - Hh * 0.3) / (Hh * 0.35), 0, 1), right = Wh - 80 - 170 * low, left = Wh - 80 - 60 * low;   // (low in the picture stand the buttons at the right and the stick at the left)
+    const nz = (Y - (Hh - 84)) / u / Math.max(0.3, -c.fy) * 0.45, nx = X > right ? (X - right) / u : X < -left ? (X + left) / u : c.bx > 0 ? Math.max(-c.bx, (X - right) / u) : Math.min(-c.bx, (X + left) / u);
+    c.bz += (clamp(c.bz + nz, 0, 340) - c.bz) * (1 - Math.exp(-dt * (nz > 0 ? 4 : 1.6)));
+    c.bx += (clamp(c.bx + nx, -210, 300) - c.bx) * (1 - Math.exp(-dt * (nx * c.bx >= 0 ? 3 : 1.6)));
   }
   _camera(dt) {
     const c = this.cam, h = this.sim.hero, W = this.W; this.ult.give(c); if (this.host !== null) this.host.dir.give(c);   // STAGE: the play camera goes on where it was; the director's picture is laid over it below

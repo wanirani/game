@@ -44,7 +44,7 @@ export class ThreeLine {
   get who() { return this.live ? this.p : null; }
   get lent() { return this.live; }
   on(p) {
-    const sc = this.sc; if (sc.rope !== this) { this.was = sc.rope; sc.rope = this; } this.p = p; this.slack = 0; this.heat = 1; if (p.a3.line3 === undefined) { const a = p.a3, was = a.draw; a.line3 = null; a.draw = (cr, M) => { if (M === undefined) was.call(a, cr); else was.call(a, cr, M); const T = a.line3; if (T !== null && T.live && T.p !== null && T.p.a3 === a) { try { T._chain(cr); } catch (e) { a.line3 = null; console.warn('[v2g] the chain is not drawn:', String(e?.message ?? e)); } } }; } p.a3.line3 = this; const gl = sc.glr?.webgl2 ? sc.glr.gl : null;
+    const sc = this.sc; if (sc.rope !== this) { this.was = sc.rope; sc.rope = this; } this.p = p; this.slack = 0; this.heat = 1; if (p.a3.line3 === undefined) { const a = p.a3, was = a.draw; a.line3 = null; a.draw = (cr, M) => { if (M === undefined) was.call(a, cr); else was.call(a, cr, M); const T = a.line3; if (T !== null && T.live && T.p !== null && T.p.a3 === a) { try { T._chain(cr); } catch (e) { a.line3 = null; console.error('[v2g] the chain is not drawn:', String(e?.message ?? e)); } } }; } p.a3.line3 = this; const gl = sc.glr?.webgl2 ? sc.glr.gl : null;
     if (this.wr === null && gl) { try { this.wr = new WhipRenderer(gl, { glow: false, trail: false, minPx: 2 }); } catch (e) { console.warn('[v2g] the line of three is not drawn:', String(e?.message ?? e)); } }
   }
   hang() {}
@@ -78,7 +78,7 @@ export class ThreeLine {
     for (let i = 0; i < WAIST; i++) { const t = i / WAIST, an = -t * 12.566, c = Math.cos(an), s = Math.sin(an); set(J[0], i, M[12] + (ux * c - uz * s) * r, y0 + 5 - t * 9, M[14] + (uz * c + ux * s) * r, ux * s + uz * c, 0, uz * s - ux * c, (i & 1) === 1); }
     const from = r + 2, N = Math.min(FULL, Math.max(1, Math.floor((l - from) / LINK))), st = (l - from) / N;
     for (let i = 0; i < FULL; i++) { const q = i < N ? i : N - 1, w = from + (q + 0.5) * st, u = q / N, sag = 7 * 4 * u * (1 - u), sl = -(28 - 56 * u) / l, y = dy + sl, n = Math.sqrt(dx * dx + y * y + dz * dz); set(J[1 + (i / SET | 0)], i % SET, M[12] + dx * w, y0 + dy * w - sag, M[14] + dz * w, dx / n, y / n, dz / n, (q & 1) === 1); }
-    const o = this.hot, b = this.heat * (1 + 0.08 * Math.sin(this.t * 23)); o.solid = 0.16; o.alpha = 1; o.flash = 0; o.dis = 0; o.heat = -1; o.tint[0] = 1.5 * b; o.tint[1] = 0.34 * b; o.tint[2] = 0.06 * b; o.lamp = 0; for (let i = 0; i < 3; i++) cr.draw(this.mesh, J[i], ONE, o);
+    const o = this.hot, b = this.heat * (1 + 0.08 * Math.sin(this.t * 23)); o.solid = 0.16; o.alpha = 1; o.flash = 0; o.dis = 0; o.heat = -1; o.tint[0] = 1.5 * b; o.tint[1] = 0.34 * b; o.tint[2] = 0.06 * b; o.lamp = 0; for (let i = 0; i < 3; i++) cr.draw(this.mesh, J[i], ONE, o); if ((this._n = (this._n ?? 0) + 1) % 40 === 0) console.error('[v2g] DBG ' + JSON.stringify([this.heat, this.slack, this.t, o.tint, o.alpha, o.rim, o.dye, o.fold, o.cull, J[1][3], J[1][7], J[1][11], J[0][0], cr.models?.includes?.(this.mesh), this.mesh.prims?.[0]?.vbo ? 1 : 0, this.mesh.tris, Object.keys(o).length]));
   }
 }
 
