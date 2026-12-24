@@ -2,7 +2,7 @@
 //   node tools/v2/film_look.mjs --area inn_now --film asleep --flags p4_open,p4_hammer_home --at 279,66 [--face 0,1] [--callers bran,sera] [--device fold_open|phone2] [--every 0.5] [--out <dir>] [--piece 4]
 //   --shots "<array>"   tries numbers that stand nowhere yet, in the form of films4.js: "[[3,[eye],[eye],[look],[look]],…]" or a function "(d, h) => [ … ]"
 //   --js "<code>"       is run in the page before the film, with sc (the scene) and h (the hunter): wake a group, move a man, set a pose
-//   --talk key.page     shows a page of a talk as its camera set has it (PAGES): --talk p4.captain.2
+//   --dpr 2             pictures for a person to look at (twice as large)
 // Prints page errors and where everybody stands; writes <out>/f_00.jpg … and <out>/sheet.jpg. A film touches no save.
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), A = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) { const v = process.argv[i + 1]; A[process.argv[i].slice(2)] = v === undefined || (v.startsWith('--') && v.length > 2) ? '1' : (i++, v); }
@@ -14,7 +14,7 @@ let srv = null, port = 0; for (let i = 0; i < 10 && !srv; i++) { port = 9800 + M
 const exe = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium'].find((f) => fs.existsSync(f)), br = await chromium.launch({ executablePath: exe, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 let bad = 0;
 try {
-  const ctx = await br.newContext({ ...contextOptions(DEV), deviceScaleFactor: 1 }), page = await ctx.newPage(); page.on('pageerror', (e) => { bad++; console.log('[pageerror]', e.message); }); page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GL Driver|favicon|404/.test(m.text())) console.log('[' + m.type() + ']', m.text().slice(0, +(A.log ?? 240))); });
+  const ctx = await br.newContext({ ...contextOptions(DEV), deviceScaleFactor: +(A.dpr ?? 1) }), page = await ctx.newPage(); page.on('pageerror', (e) => { bad++; console.log('[pageerror]', e.message); }); page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GL Driver|favicon|404/.test(m.text())) console.log('[' + m.type() + ']', m.text().slice(0, +(A.log ?? 240))); });
   await page.goto(`http://localhost:${port}/index.html?scene=v2g&area=${A.area}&v2auto=0&v2story=1&piece=${A.piece ?? 4}&nosw${A.callers ? '&callers=' + A.callers : ''}`); await page.waitForFunction(() => window.__v2 && (window.__v2.ready || window.__v2.error), null, { timeout: 150000 });
   await page.evaluate((f) => { window.__game._pageHidden = true; const o = {}; for (const k of f) o[k] = true; window.__v2.scene.setWorldFlags(o); }, (A.flags ?? '').split(',').filter(Boolean));
   for (let i = 0; i < 160; i++) { const ok = await page.evaluate(() => { window.__game.tick(1 / 60); const v = window.__v2, s = v.scene; return v.ready && !!s.sim && !s.loading && !s._loading; }); if (ok && i > 25) break; await page.waitForTimeout(120); }
