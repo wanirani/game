@@ -1,0 +1,94 @@
+{
+ "batch": "piece4 (3D 브란 편 「새벽의 서약」) 2026-12-24",
+ "server": "059c3459-8a16-4f9a-84d0-008cf204d39d (Higgsfield MCP)",
+ "cap_credits": 360,
+ "approved": "2026-12-24 소유자: 「브란 편 시작하고 크레딧 360까지 써도 돼」",
+ "balance_before": 3706.58,
+ "note_balance": "같은 계정에서 이 작업이 아닌 지출이 섞여 있다(2026-12-24 09:19~09:58 UTC, Tripo · Seedream). 이 작업의 몫은 jobs 의 credits 를 더한 값이다.",
+ "uploads": {
+  "KAEL_APOSE": "4d830e27-c0e1-45ca-8d48-02a32f411e30",
+  "KAEL_BUST": "c4db5e8f-79fb-4c7b-8319-5b2c4e960523"
+ },
+ "prompts": "tools/v2/workflows/piece4/prompts.py",
+ "jobs": [
+  {
+   "char": "bran",
+   "step": "design_a",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "KAEL_APOSE",
+   "job_id": "8dcb7950-3468-4506-8fa6-25d718bd77ed",
+   "credits": 0.75
+  },
+  {
+   "char": "bran",
+   "step": "design_b",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "KAEL_APOSE",
+   "job_id": "12c25e69-e1a6-48f5-bb3d-3fa0236ad7e3",
+   "credits": 0.75
+  },
+  {
+   "char": "gareth",
+   "step": "design_bare",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "KAEL_APOSE",
+   "job_id": "87e1782f-d129-4281-a9d3-b10d37282658",
+   "credits": 0.75
+  },
+  {
+   "char": "gareth",
+   "step": "design_helm",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "KAEL_APOSE",
+   "job_id": "c52cef73-8a6d-4dec-ab8d-69f419928bc6",
+   "credits": 0.75
+  },
+  {
+   "char": "bran",
+   "step": "design_a2",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "edit of 8dcb7950",
+   "job_id": "115274c5-e6c5-4fb4-8424-9e2a3ba1e84f",
+   "credits": 0.75
+  },
+  {
+   "char": "gareth",
+   "step": "design_bare2",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "edit of 87e1782f",
+   "job_id": "f3402659-5773-4fc9-bdcc-3c06a6741f9d",
+   "credits": 0.75
+  }
+ ],
+ "credits": 4.5
+}
