@@ -88,7 +88,55 @@
    "ref": "edit of 87e1782f",
    "job_id": "f3402659-5773-4fc9-bdcc-3c06a6741f9d",
    "credits": 0.75
+  },
+  {
+   "char": "bran",
+   "step": "design_a3 (웃지 않는 얼굴)",
+   "model": "gpt_image_2_5",
+   "ref": "edit of 115274c5",
+   "job_id": "a920028d-77dc-4ee5-9fb8-5fc58e52e529",
+   "credits": 0.75
+  },
+  {
+   "char": "gareth",
+   "step": "design_back",
+   "model": "gpt_image_2_5",
+   "ref": "f3402659",
+   "job_id": "087be293-1f0b-4053-8102-b6a7cfebeafd",
+   "credits": 0.75
+  },
+  {
+   "char": "gareth",
+   "step": "design_left",
+   "model": "gpt_image_2_5",
+   "ref": "f3402659",
+   "job_id": "fb533ba0-10b5-4f1e-a160-e7a7837f1f0d",
+   "credits": 0.75
+  },
+  {
+   "char": "bran",
+   "step": "design_back",
+   "model": "gpt_image_2_5",
+   "ref": "a920028d",
+   "job_id": "697fd5f3-9caa-482b-99d8-acc9fd5e5a02",
+   "credits": 0.75
+  },
+  {
+   "char": "bran",
+   "step": "design_left",
+   "model": "gpt_image_2_5",
+   "ref": "a920028d",
+   "job_id": "053a0563-6c18-4662-bcb6-6fb9a8b2562f",
+   "credits": 0.75
+  },
+  {
+   "char": "gareth_helm",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "ref": "f3402659",
+   "job_id": "cd8dddf7-6e09-40eb-a4f0-990a77add768",
+   "credits": 0.5
   }
  ],
- "credits": 4.5
+ "credits": 8.75
 }
