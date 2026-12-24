@@ -56,14 +56,20 @@ function install(cfg) {
     P.emit(on, m ?? {}); return '';
   };
   /** --talks: he stands where this line is said */
-  P.stand = (id, W) => { let r = ''; for (const [on, m] of W) { r = P.stand1(id, on, m); if (r === '') return ''; } return r; };
+  let W0 = false;   // a step of the story says it (not only a person)
+  P.stand = (id, W) => { let r = ''; W0 = W.length > 1 || W[0][2] === 1; for (const [on, m] of W) { r = P.stand1(id, on, m); if (r === '') return ''; } return r; };
   P.stand1 = (id, on, m) => {
     const sc = S0(), A = sc.area; let p = sc.people.list.find((q) => q.def?.talk === id && q.on !== false); if (p) { const r = P.beside(p.id); P.who1 = p.id; return r; }
     if (on === 'talk') { p = sc.people.list.find((q) => q.def?.talk === m.talk); if (p) { P.who1 = p.id; return P.beside(p.id); } }
     const d = A.interact.find((q) => q.event === m?.event && (!m.id || q.id === m.id) && (m['data.grave'] === undefined || q.data?.grave === m['data.grave'])); if (d) return P.beside(d.id, -44);
     if ((A.triggers ?? []).some((q) => q.event === m?.event)) return P.trig(m.event);
-    const x = (A.exits ?? []).find((q) => q.id === m?.id); if (x) { const X = x.x ?? (x.x0 + x.x1) / 2, Z = x.z ?? (x.z0 + x.z1) / 2; for (let R = 60; R < 260; R += 25) for (let k = 0; k < 16; k++) { const px = X + Math.cos(k * 0.3927) * R, pz = Z + Math.sin(k * 0.3927) * R; if (sc._spotOk({ x: px, z: pz })) { P.putY(px, pz, x.y ?? 0); return ''; } } return 'no place at the exit'; }
+    const x = (A.exits ?? []).find((q) => q.id === m?.id);
+    if (x) {   // before the shut gate (lockAt) or the way out, on the side he comes from: the nearest of its four sides to where one enters this area
+      const q = x.lockAt ?? x, w = A.spawns?.default ?? { x: 0, z: 0 }, L = []; for (const d of [40, 56, 80, 110]) L.push([(q.x0 + q.x1) / 2, q.z0 - d], [(q.x0 + q.x1) / 2, q.z1 + d], [q.x0 - d, (q.z0 + q.z1) / 2], [q.x1 + d, (q.z0 + q.z1) / 2]);
+      const ok = L.filter(([a, b]) => sc._spotOk({ x: a, z: b, y: x.y ?? 0 })).sort((a, b) => Math.hypot(a[0] - w.x, a[1] - w.z) - Math.hypot(b[0] - w.x, b[1] - w.z)); if (!ok.length) return 'no place at the exit'; P.putY(ok[0][0], ok[0][1], x.y ?? 0); return '';
+    }
     if (on === 'section.enter' || on === 'group.clear' || on === 'bell.echo') return P.go2(on, m ?? {});
+    if (on === null && !W0) return 'nobody says it here';
     return ['area.enter', 'hero.respawn', 'boss.phase', 'bell.held', 'play.bossBind'].includes(on) || on === null ? '' : 'no place for ' + on;
   };
   P.speak = (id) => { const sc = S0(); if (sc.hud.modal === 'dialog' || sc.host.st.busy) return ''; if (P.who1) { const w = P.who1; P.who1 = null; if (P.use() === '' && (sc.hud.modal === 'dialog' || sc.host.st.busy)) return ''; } sc.host.st.talk(id); P.tick(1); return ''; };
@@ -162,7 +168,7 @@ if (args.talks) {
     const name = `${id}~${i}`; WANT[name] = pages; S[name] = [pick, async () => {
       const inA = async (a) => { if ((await P('area')) === a) return true; await P('travel', a, null); for (let k = 0; k < 80; k++) if ((await run(60)) === 'idle' && (await P('area')) === a) return true; return (await P('area')) === a; };
       let a0 = await P('area'); const m0 = /^(.*)_(now|past)$/.exec(a0); if (b && (m0?.[1] !== b || (era && m0?.[2] !== era))) { const to = `${b}_${era ?? m0?.[2] ?? 'now'}`; if (!(await inA(to))) await inA(`${b}_now`); }
-      const W = [E, ...(says[id] ?? []).filter((e) => e !== E)].map((e) => [e?.on ?? null, e?.match ?? null]); let r = await P('stand', id, W); if (r && b && !era) { const c = await P('area'), o = c.endsWith('_now') ? c.replace(/_now$/, '_past') : c.replace(/_past$/, '_now'); if (await inA(o).catch(() => false)) r = await P('stand', id, W); }
+      const W = [E, ...(says[id] ?? []).filter((e) => e !== E)].map((e) => [e?.on ?? null, e?.match ?? null, e ? 1 : 0]); let r = await P('stand', id, W); if (r && b && !era) { const c = await P('area'), o = c.endsWith('_now') ? c.replace(/_now$/, '_past') : c.replace(/_past$/, '_now'); if (await inA(o).catch(() => false)) r = await P('stand', id, W); }
       await P('speak', id); return r ? `${r} (${SV[cand[0].n].f}, ${await P('area')})` : '';
     }];
   });
