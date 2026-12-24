@@ -680,7 +680,9 @@ export class HudHelp {
     this.passEl.dataset.kind = kind;
     const f = this._at(q, 0, alpha, this._pf || (this._pf = {})), dx = 46 * this.scale;
     const y = (s.y + f.y) / 2;
-    this._place(this.passEl, [f.x + dx, s.y, f.x - dx, s.y, f.x + dx, y, f.x - dx, y]);
+    const k = this.ctx.chars && this.ctx.chars.markers && this.ctx.chars.markers.list, low = !!(k && k[by] && k[by].me);      // 도전 모드의 내 선수는 머리 위에 늘 이름표가 있다: 몸 옆이 먼저
+    const a = low ? y : s.y, b = low ? s.y : y;
+    this._place(this.passEl, [f.x + dx, a, f.x - dx, a, f.x + dx, b, f.x - dx, b]);
   }
 
   // ── 받을 동료 (PLAY3 2.9): 머리 위 표시 · 화면 밖 화살표 ──

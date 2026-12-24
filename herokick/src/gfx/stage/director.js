@@ -257,7 +257,7 @@ export function buildDirector({ pitch, quality, night = false, show = null, prop
           S.finale = false;
           led('chase', 2, -1, 0);
           if (p === 1 || p === 3) {
-            ticker(2.4, T('banner.kickoff'), 3, 0.2);      // V7: at the whistle, gone before the first attack
+            ticker(2.4, T('banner.kickoff'), -1, 0.2);      // V7: at the whistle, gone before the first attack
             const n = N.kickShells[tier], seed = ((ev.tick ?? 0) | 0) * 3 + 1;
             for (let i = 0; i < n; i++) later(0.2 + i * 0.25, true, C_SHELL, 0, endOf(i % 2), i % 2, seed + i);   // each end in its own team's colours
             if (jumbo) { pendingJumbo(6, { team: -1, key: 'banner.kickoff' }); later(0, false, C_JUMBO, 6, 2, 0, 0); }

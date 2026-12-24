@@ -34,7 +34,7 @@ export default function careerPost(ui, { state: st, report: r }) {
       kit.bg(groundOf(st.club.tier), 'deep');
       tint(s, me);
       const last = r.round + 1 === roundCount(st);
-      const top = careerBar(kit, st, { back: false, lv: X.from.lv, coin: Math.max(0, st.wallet.coin - r.coin.total), note: `${last ? t('career.hub.last') : t('career.hub.round', { n: r.round + 1 })} ${t('career.post.title')}` });
+      const top = careerBar(kit, st, { back: false, lv: X.from.lv, coin: Math.max(0, st.wallet.coin - r.coin.total), note: last ? t('career.post.titleLast') : `${t('career.hub.round', { n: r.round + 1 })} ${t('career.post.title')}` });
       const rl = reel(kit);
 
       // 점수와 내 기록

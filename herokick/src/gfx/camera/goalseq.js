@@ -20,7 +20,10 @@ const _b = new THREE.Vector3();
 const _v = { yaw: 0, pitch: 0 };
 const TURNS = [0, 0.35, -0.3, 0.7, 1];             // clearView 가 견주는 각 (turnMaxDeg 의 몇 배, + 가 골문 앞쪽)
 const SPOTS = [[0.4, 1, 0.5], [1.5, 0.9, 1.8], [1.7, 0, 3], [0.9, 0, 0.8]];     // 공이 갈 자리: 줄에서 m · 높이의 몫 · 무게
+const EYE_OUT = 5;                                 // 골라인 뒤로 눈이 설 수 있는 거리 (m). 끝 관중석은 7 m 남짓에서 시작한다
+const EDGE = 0.66, FOOT = -0.92, LEAN = 0.22;      // lean: 넣은 선수가 설 화면 자리(가운데에서 −1…1) · 발이 내려갈 수 있는 곳 · 돌리는 최대 (화면 반폭의 몫)
 const _a = new THREE.Vector3();
+const _c = new THREE.Vector3();
 function lerpN(a, b, t) { return a + (b - a) * t; }
 const clampN = (v, a, b) => (v < a ? a : v > b ? b : v);
 function rotY(v, a, out) {
@@ -44,7 +47,8 @@ export const GOAL_FNS = Object.freeze({
     const d = s.dist * (1 - (WATCH.creep ?? 0.05) * k);
     const up = s.up * d;
     _a.set(s.focus.x + s.ux * up, s.focus.y + s.uy * up, s.focus.z + s.uz * up);
-    look.copy(s.l0).lerp(_a, e);
+    _c.set(_a.x + s.lx * d, _a.y + s.ly * d, _a.z + s.lz * d);          // 가장자리의 넣은 선수 쪽으로 고개만 조금 (lean)
+    look.copy(s.l0).lerp(_c, e);
     _a.addScaledVector(s.dir, -d);
     pos.copy(s.p0).lerp(_a, e);
     return s.fov;
@@ -96,7 +100,7 @@ export function onGoal(cam, ev, match) {
   veil(cam, w, end, aspect, plan, match);
   if (!plan) return;
   plan.tick = match.goal ? match.goal.tick : -1;
-  plan.seen = seenAt(w, ball, plan, aspect);      // '골!!' 이 그를 비켜서게 (ui/hud.js _goalNudge)
+  plan.seen = lean(w, seenAt(w, ball, plan, aspect), aspect);      // '골!!' 이 그를 비켜서게 (ui/hud.js _goalNudge)
   // 도전 모드의 구장: 사람과 관중석이 뒤에 오는 쪽에서 잡는다 (stage/venuecam.js). 영웅 경기의 경기장에는 goalCam 이 없다
   const arena = cam.ctx.stage && cam.ctx.stage.active;
   if (arena && arena.goalCam && arena.goalCam.shoot(cam, match, GOAL_FNS, plan)) return;
@@ -134,6 +138,16 @@ function seenAt(w, ball, plan, aspect) {
   return { x: side / (t * aspect), y: up / t, m: 1 / (2 * t) };
 }
 
+/** 넣은 선수가 화면 가장자리에 잘려 서면 그쪽으로 고개를 조금 돌린다. 눈의 자리는 그대로라 공을 가리는 것이 바뀌지 않는다 */
+function lean(w, s, aspect) {
+  if (!s || Math.abs(s.x) > 1.25 || s.y < -1.25) return s;            // 어차피 화면 밖이면 공을 가운데에 둔다
+  const dx = Math.sign(s.x) * clampN(Math.abs(s.x) - EDGE, 0, LEAN), dy = -clampN(FOOT - (s.y - 2.2 * s.m), 0, LEAN);
+  if (!dx && !dy) return s;
+  const t = Math.tan(((w.fov + ZOOM) * DEG) / 2), h = Math.hypot(w.dir.x, w.dir.z) || 1, r = dx * t * aspect, u = dy * t;
+  w.lx = (-w.dir.z / h) * r + w.ux * u; w.ly = w.uy * u; w.lz = (w.dir.x / h) * r + w.uz * u;
+  return { x: s.x - dx, y: s.y - dy, m: s.m };
+}
+
 /** 그 자세에서 넣은 선수가 화면 안에 있는가 (가장자리 12% 는 뺀다) */
 function inShot(w, ball, plan, aspect) {
   const s = seenAt(w, ball, plan, aspect);
@@ -160,12 +174,13 @@ function watchScene(cam, p, side, ball, match) {
   const up = (WATCH.drop ?? 0.06) * 2 * Math.tan((fov * DEG) / 2);
   return {
     p0: p.pos.clone(), l0: p.look.clone(), dir, dist, fov, side, focus, ball, t: 0,
-    up, ux: (-dir.x * dir.y) / flat, uy: flat, uz: (-dir.z * dir.y) / flat,
+    up, ux: (-dir.x * dir.y) / flat, uy: flat, uz: (-dir.z * dir.y) / flat, lx: 0, ly: 0, lz: 0,
   };
 }
 
 /**
  * 그물 속 공이 기둥 · 가로대 · 광고판 · 골키퍼에 가리지 않는 수평각과 내려다보는 각 → out.yaw · out.pitch. 보던 각에서 골문 앞쪽으로 turnMax 까지(반대쪽은 그 절반)만 견준다
+ * 눈이 끝 관중석 안에 드는 각은 피한다.
  * — 다가서는 한 번의 움직임 안에서 살짝 도는 것이지 다른 쪽으로 넘어가지 않는다. 공이 갈 자리는 어림이다: 줄 바로 뒤 → 그물 → 떨어져 멎는 자리(대개 그물 밑, 센 공은 튀어나와 줄 가까이)
  */
 function clearView(match, ball, side, dist, yaw, pitch, out) {
@@ -180,6 +195,8 @@ function clearView(match, ball, side, dist, yaw, pitch, out) {
   for (let n = 0; n < TURNS.length * 2; n++) {
     const u = TURNS[n >> 1], ph = n & 1 ? low : pitch, y = yaw + to * u * max, c = Math.cos(ph);
     let cost = Math.abs(u) * 0.8 + (n & 1 ? 0.5 : 0);
+    const ex = -side * Math.sin(y) * c * dist - EYE_OUT;          // 골라인에서 눈까지. 끝 관중석 안에 서면 stands.js 가 그 관중석을 통째로 감춘다
+    if (ex > 0) cost += 3 + ex * 4;
     for (let j = 0; j < SPOTS.length; j++) {
       const S = SPOTS[j], bx = side * (L + S[0]), by = Math.max(0.12, ball.y * S[1]), bz = clampN(z0 + slope * S[0], -w, w);
       watchFocus(_b.set(bx, by, bz), side, _a);

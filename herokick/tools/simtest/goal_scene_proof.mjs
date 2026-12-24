@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tools/simtest/goal_scene_proof.mjs — 골 장면이 차분한가 (골이 먼저, 화면은 한 번만 바뀐다). 진짜 경기 화면을 틱마다 밟아 잰다. 1분쯤.
-//   node tools/simtest/goal_scene_proof.mjs [--cases word,rest,hold,near,grip,press,mash,pad,golden,whistle,late,off,own,concede,beside,palace,sights,party,special] [--grounds grass,ice,…] [--root <다른 트리>] [--size 1000x609] [--rows <파일>]
+//   node tools/simtest/goal_scene_proof.mjs [--cases word,rest,hold,near,grip,press,mash,pad,golden,whistle,late,off,own,concede,beside,palace,sights,stand,party,special] [--grounds grass,ice,…] [--root <다른 트리>] [--size 1000x609] [--rows <파일>]
 // 그림은 그리지 않는다(소프트웨어 렌더러가 느리다) — 카메라 자세 · 글자 칸 · 보기 전용 선수의 자리를 숫자로 읽는다. 눈으로 볼 그림은 tools/shot.mjs 로 찍는다.
 //
 // 재는 법 (0 = 공이 줄을 넘은 틱, 60틱 = 1초)
@@ -14,6 +14,7 @@
 //   가까운 것       (sights) 같은 칸 가운데 소품 · 관중석 · 관중 어느 것에든 닿는 몫. 골문 뒤의 관중이 화면의 가에 서는 것은 좋지만 화면을 차지하면 안 된다
 //   가린 골문       (sights) 골문과 그물 뒤쪽 42점으로 그은 선이 소품 · 관중석 · 관중에 닿는 수. 화면 안의 점만 센다. 경기장의 광고판(높이 1 m)은 따로 적는다
 //   골 여덟 가지    (sights) 여덟 구장마다 넣은 골과 먹힌 골 × 골문 앞에서 찬 골과 멀리서 찬 골 × 카메라 쪽과 먼 쪽. 골 0.5 · 1 · 1.4초 뒤에 잰다
+//   사라진 관중석   (stand) CPU 끼리의 진짜 경기 둘에서 골마다 처음 1.7초: 카메라가 골문 뒤 관중석에 들어가면 stands.js 가 그 단을 통째로 감춘다. 시험판 6 검토에서 54골 가운데 8골이 그랬다
 //   건너뛰기       진짜 입력(터치 · 키보드 · 패드 대역)으로 누른다. 'skip' 사건과 골 단계의 틱을 본다
 // 끝 코드: FAIL 이 있으면 1, 준비 실패는 2.
 import path from 'node:path';
@@ -25,7 +26,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const ROOT = path.resolve(arg('root', path.join(HERE, '../..')));
 const [W, H] = arg('size', '1000x609').split('x').map(Number);
-const ALL = ['word', 'rest', 'hold', 'near', 'grip', 'press', 'mash', 'pad', 'golden', 'whistle', 'late', 'off', 'own', 'concede', 'beside', 'palace', 'sights', 'party', 'special'];
+const ALL = ['word', 'rest', 'hold', 'near', 'grip', 'press', 'mash', 'pad', 'golden', 'whistle', 'late', 'off', 'own', 'concede', 'beside', 'palace', 'sights', 'stand', 'party', 'special'];
 const want = arg('cases', ALL.join(',')).split(',');
 const require = createRequire(import.meta.url);
 let pw = null;
@@ -514,6 +515,40 @@ if (want.includes('sights')) {
     await context.close();
     check(goals === all && worst.cover <= 0.05 && worst.shut === 0 && worst.near <= 0.25, `${pitch}: 가린 골문 0, 앞을 막는 소품 ≤ 5%, 가까운 것 모두 ≤ 25%`, `${worst.shut} · ${(worst.cover * 100).toFixed(1)}% · ${(worst.near * 100).toFixed(1)}% · 광고판이 가린 점 ${worst.board} · 골 ${goals}/${all}${gone ? ` · 감춘 소품 ${gone}` : ''}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
     check(goals === all && least >= 72 && back === 0, `${pitch}: 처음 1.4초 가운데 1.2초 넘게 공이 화면 안에 있고 골대 말고는 아무것도 가리지 않는다. 감춘 소품은 돌아온다`, `${sec(least)}초 (${leastBy}) · 골대 기둥에 걸린 가장 긴 시간 ${sec(frame)}초 · 남은 것 ${back}`);
+  }
+}
+// 골을 보는 동안 골문 뒤의 관중석이 사라지지 않는다: 사라지던 씨앗 그대로 (grass 2 와 dirt 2 는 왼쪽 골)
+if (want.includes('stand')) {
+  console.log('\n[stand] 골을 보는 동안 골문 뒤의 관중석이 그대로 서 있다');
+  for (const [pitch, seed] of [['grass', 2], ['dirt', 2]]) {
+    const context = await browser.newContext({ viewport: { width: W, height: H }, locale: 'ko-KR', bypassCSP: true }), page = await context.newPage();
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(String(e.message)));
+    await page.goto(`${srv.url.replace(/\/$/, '')}/index.html?scene=match&human=none&home=kor&away=fra&pitch=${pitch}&seed=${seed}&hazards=0&cutin=off&quality=low&replay=off&tips=0&intro=0&mute=1`, { waitUntil: 'load' });
+    await page.waitForFunction(() => document.documentElement.dataset.hk === 'ready' && window.__hk && window.__hk.match, null, { timeout: 90000 });
+    await page.evaluate(() => { window.__hk.loop.setPaused(true); window.__hk.ctx.stage.render = () => {}; });
+    let goals = 0, left = 0, gone = 0;
+    const bad = [];
+    for (let g = 0; g < 4; g++) {
+      const r = await page.evaluate(async () => {
+        const hk = window.__hk;
+        await hk.stepUntil((m) => m.phase === 'goal', 6000);
+        const m = hk.match;
+        if (m.phase !== 'goal') return null;
+        const side = m.ball.x > 0 ? 'endR' : 'endL', st = hk.ctx.stage.active.stands;
+        let off = 0;
+        for (let i = 0; i < 20; i++) { await hk.step(5); if (st.info().hidden.includes(side)) off += 1; }
+        const o = { side, off };
+        await hk.stepUntil((x) => x.phase === 'play' || x.phase === 'fulltime', 900);
+        return o;
+      });
+      if (!r) break;
+      goals += 1;
+      if (r.side === 'endL') left += 1;
+      if (r.off) { gone += 1; bad.push(`${g + 1}번째 골 ${r.side} ${r.off}/20`); }
+    }
+    await context.close();
+    check(goals >= 3 && left >= 1 && gone === 0, `${pitch} ${seed}: 골마다 처음 1.7초 내내 보인다`, `골 ${goals} (왼쪽 ${left}) · 사라진 골 ${gone}${bad.length ? ' · ' + bad.join(' / ') : ''}`);
   }
 }
 // 넣은 선수의 축하: 한 경기에서 바로 앞 골과 같은 것이 나오지 않는다. 다를 때는 sim 이 고른 것 그대로다 (브라우저 없이)

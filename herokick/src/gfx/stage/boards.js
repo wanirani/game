@@ -89,7 +89,7 @@ void main() {
   float soft = st > 2.5 && st < 4.5 ? 0.75 : 1.0;
   float band = fract((uDir == 0.0 ? -abs(xw) : uDir * xw) / 5.0 - uT * 2.4);
   vec3 cc = mix(uChaseC, xw * uSide < 0.0 ? uC0 : uC1, uBoth);
-  vec3 chase = cc * (0.25 + 1.6 * smoothstep(0.0, 0.12, band) * smoothstep(0.6, 0.3, band));
+  vec3 chase = cc * (0.18 + 0.66 * smoothstep(0.0, 0.12, band) * smoothstep(0.6, 0.3, band));
   col = mix(col, chase * soft, uKa.x);
   float sp = step(0.5, fract(uT * uHz + step(0.0, xw * uSide) * 0.5));
   col = mix(col, mix(uC0, uC1, sp) * 1.2 * soft, uKa.y);
@@ -106,11 +106,11 @@ void main() {
   if (uKb.y > 0.001) {
     float ta = texture2D(uTick, vec2((s - uT * 3.5) / ${TICK_LEN.toFixed(1)}, v)).a;
     vec3 bgT = mix(vec3(0.03, 0.04, 0.07), uChaseC * 0.35, uKb.w);
-    vec3 tc = mix(bgT, vec3(1.25, 1.18, 0.95), ta);
+    vec3 tc = mix(bgT, vec3(0.92, 0.88, 0.74), ta);              // below the bloom threshold
     if (st < 0.5) tc *= lm;
     col = mix(col, tc * soft, uKb.y);
   }
-  col = mix(col, vec3(1.3), uKb.z * step(0.5, fract(uT * 6.0)));
+  col = mix(col, vec3(0.9), uKb.z * step(0.5, fract(uT * 6.0)));
   col = mix(col, fogColor, smoothstep(fogNear, fogFar, vFog));
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>

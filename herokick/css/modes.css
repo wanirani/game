@@ -124,7 +124,6 @@
 .k2-practice .k2-prac-ball { flex: none; width: calc(26 * var(--u)); height: calc(26 * var(--u)); }
 .k2-practice .k2-prac-ball > img { width: 100%; height: 100%; }
 .k2-practice .k2-prac-ball > .k2-dm { height: 100%; }
-.k2-practice .k2-prac-ball > .k2-dm i { width: calc(6 * var(--u)); }
 .k2-practice[data-dev="kb"] .k2-prac-opts > .k2-line.k2-focus, .k2-practice[data-dev="pad"] .k2-prac-opts > .k2-line.k2-focus { box-shadow: inset 0 calc(-4 * var(--u)) 0 var(--c); }
 .k2-practice[data-dev="kb"] .k2-prac-opts > .k2-line.k2-focus .k2-lb, .k2-practice[data-dev="pad"] .k2-prac-opts > .k2-line.k2-focus .k2-lb { color: #fff; }
 /* 수련 결과 */
@@ -187,10 +186,11 @@
 .k2-dream .k2-bar > :is(button, div) { pointer-events: auto; }
 .k2-dream .k2-bar h1 { font-size: calc(32 * var(--u)); transform-origin: 0 50%; }
 .k2-dream .k2-bar-end { gap: 0; padding-right: calc(var(--edger) - 14 * var(--u)); }
-.k2-dream .k2-dream-tool { position: relative; height: 100%; min-width: 48px; padding: 0 calc(14 * var(--u)); text-align: right; white-space: nowrap; text-shadow: inherit; }
+/* 눌러서 여는 것: 이름과 값, 끝에 설정의 줄과 같은 화살표 */
+.k2-dream .k2-dream-tool { position: relative; height: 100%; min-width: 48px; padding: 0 calc(26 * var(--u)) 0 calc(12 * var(--u)); text-align: left; white-space: nowrap; text-shadow: inherit; }
 .k2-dream .k2-dream-tool > span { display: block; font-size: max(13px, calc(13 * var(--u))); line-height: 1.25; color: var(--soft); }
-.k2-dream .k2-dream-tool > b { display: flex; align-items: center; justify-content: flex-end; font-weight: 400; font-size: max(14px, calc(17 * var(--u))); line-height: 1.25; }
-.k2-dream .k2-dream-tool > b::after { content: ""; flex: none; width: calc(9 * var(--u)); height: calc(6 * var(--u)); margin-left: calc(6 * var(--u)); background: var(--soft); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.k2-dream .k2-dream-tool > b { display: flex; align-items: center; font-weight: 400; font-size: max(14px, calc(18 * var(--u))); line-height: 1.25; }
+.k2-dream .k2-dream-tool > .k2-chev { left: auto; right: calc(9 * var(--u)); width: calc(9 * var(--u)); height: calc(9 * var(--u)); min-width: 8px; min-height: 8px; border-width: 0 0 calc(3 * var(--u)) calc(3 * var(--u)); transform: translateY(-50%) rotate(-135deg); color: var(--soft); }
 .k2-dream .k2-dream-tool:active { background: rgba(255, 255, 255, .16); }
 .k2-dream .k2-dream-dye { display: inline-flex; margin-right: calc(6 * var(--u)); }
 .k2-dream .k2-dream-dye > i { width: calc(9 * var(--u)); height: calc(15 * var(--u)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
@@ -203,11 +203,11 @@
 .k2-dream .k2-dream-face.k2-dream-in > span { background: var(--gold); color: var(--ink); }
 .k2-dream .k2-dream-face.k2-focus { z-index: 2; outline: calc(3 * var(--u)) solid #fff; box-shadow: none; }
 .k2-dream .k2-dream-face.k2-focus > span { background: #fff; color: var(--ink); }
-.k2-dream .k2-dream-moves { position: absolute; left: var(--edge); bottom: calc(var(--acth) + 5 * var(--u)); height: calc(24 * var(--u)); display: flex; align-items: center; gap: calc(16 * var(--u)); white-space: nowrap; font-size: max(13px, calc(14 * var(--u))); }
-.k2-dream .k2-dream-moves > div { display: flex; align-items: center; gap: calc(5 * var(--u)); }
+.k2-dream .k2-dream-moves { position: absolute; left: var(--edge); bottom: calc(var(--acth) + 5 * var(--u)); height: calc(24 * var(--u)); display: flex; align-items: center; gap: calc(24 * var(--u)); white-space: nowrap; font-size: max(13px, calc(16 * var(--u))); }
+.k2-dream .k2-dream-moves > div { display: flex; align-items: center; gap: calc(7 * var(--u)); }
 .k2-dream .k2-dream-moves span { color: var(--dim); }
 .k2-dream .k2-dream-moves b { font-weight: 400; }
-.k2-dream .k2-dream-moves i { position: relative; width: calc(19 * var(--u)); height: calc(19 * var(--u)); overflow: hidden; }
+.k2-dream .k2-dream-moves i { position: relative; width: calc(25 * var(--u)); height: calc(25 * var(--u)); overflow: hidden; }
 .k2-dream .k2-dream-moves i > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; transform: scale(1.62); }
 .k2-dream .k2-dream-ult b { color: var(--gold); }
 .k2-dream .k2-dream-state { position: absolute; right: var(--edger); bottom: calc(var(--acth) + 5 * var(--u)); height: calc(24 * var(--u)); display: flex; align-items: center; white-space: nowrap; font-size: max(13px, calc(14 * var(--u))); color: var(--soft); }

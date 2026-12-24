@@ -54,6 +54,8 @@ const CAP_V = 9000, CAP_I = 26000;     // 띠의 점 · 삼각형 칸 (필살 �
 const NEAR_FADE = [1.2, 3.2];          // 카메라 코앞의 띠는 옅게 (화면을 덮지 않게)
 /** 띠의 가장 굵은 폭 (화면 높이의 비율) — 골 카메라처럼 길 바로 옆에 선 시점에서 화면을 덮지 않게 */
 const MAX_WIDTH = 0.045;
+/** 공이 골키퍼에게 걸려 화면이 다가간 동안: ticks 에 걸쳐 띠를 a 배로 옅게, 폭의 끝은 width, 카메라 앞은 near m 부터 흐리게. 옆을 지나는 띠가 흰 판자로 보이지 않고 공 둘레의 불꽃과 고리가 산다 */
+const HELD = Object.freeze({ ticks: 8, a: 0.3, strand: 0.55, width: 0.018, near: 8 });
 /** 필살의 결과가 난 뒤 굵은 꼬리가 사라지는 틱. 가는 길(PATH_LINE)은 KICK_LOOK.keep 까지 남는다 */
 const TRAIL_OUT = 30;
 /** 필살 비행 중 화면 번짐의 배율 · 낮추기 시작하는 틱(발사 뒤) · 되돌리는 초 */
@@ -228,11 +230,13 @@ class Ribbons {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 9;                    // 먼지 · 빛 입자(10–13)와 공(30)의 아래
     this.v = 0; this.i = 0;
-    this.cx = 0; this.cy = 0; this.cz = 0; this.k = 1; this.maxHw = 20; this.cap = false;
+    this.cx = 0; this.cy = 0; this.cz = 0; this.k = 1; this.H = 720; this.maxHw = 20; this.near = NEAR_FADE[1]; this.cap = false;
   }
 
   /** 프레임 시작. px1 = 거리 1 m 에서 1 m 가 몇 px 인가. H 화면 높이 — 띠는 그 MAX_WIDTH 배보다 굵어지지 않는다 */
-  begin(cx, cy, cz, px1, H = 720) { this.v = 0; this.i = 0; this.cx = cx; this.cy = cy; this.cz = cz; this.k = px1; this.maxHw = 0.5 * MAX_WIDTH * H; }
+  begin(cx, cy, cz, px1, H = 720) { this.v = 0; this.i = 0; this.cx = cx; this.cy = cy; this.cz = cz; this.k = px1; this.H = H; this.held(0); }
+  /** h 0…1: 걸린 공의 띠 (HELD) */
+  held(h) { this.maxHw = 0.5 * (MAX_WIDTH + (HELD.width - MAX_WIDTH) * h) * this.H; this.near = NEAR_FADE[1] + (HELD.near - NEAR_FADE[1]) * h; }
 
   /**
    * P 의 점 n 개를 띠로. o = { w 폭(m), px 가장 가는 폭(px), c1, c2(P.m 으로 섞음), a 진하기, solid, edge, pull 카메라 쪽으로 당기는 깊이(m), flat 땅에 눕힘 }
@@ -261,7 +265,7 @@ class Ribbons {
       if (l > 1e-6) { ax /= l; ay /= l; az /= l; if (ax * sx + ay * sy + az * sz < 0 && prev >= 0) { ax = -ax; ay = -ay; az = -az; } sx = ax; sy = ay; sz = az; }
       const pm = this.k / d;                                             // 이 점에서 1 m 의 px
       const hw = Math.min(this.maxHw / pm, 0.5 * Math.max(o.w * P.w[i], (o.px || 0) * Math.min(1, P.w[i]) / pm));
-      const near = clamp((d - NEAR_FADE[0]) / (NEAR_FADE[1] - NEAR_FADE[0]), 0, 1);
+      const near = clamp((d - NEAR_FADE[0]) / (this.near - NEAR_FADE[0]), 0, 1);
       const q = 1 - Math.min(0.5, pull / d);                             // 화면 자리는 그대로, 깊이만 카메라 쪽으로
       const bx = this.cx - vx * d * q, by = this.cy - vy * d * q, bz = this.cz - vz * d * q;
       const mix = P.m[i];
@@ -845,13 +849,16 @@ export class FlightPath {
       } else body(L.w, L.px, p.c1, p.c2, L.a, L.px ? 0.82 : 0.4, L.px ? 0.4 : 0, 0.55);
       return;
     }
+    const h = p.clash >= 0 ? clamp((now - p.clash) / HELD.ticks, 0, 1) : 0, hb = 1 - (1 - HELD.a) * h;
+    R.held(h);
     const E = flightElement(p.element);
-    const o = { c1: p.c1, c2: p.c2, sc: p.sc * wk, now, k: fade, few: this.q === 'low', len: L.len, head: head && p.clash < 0 && !Q.h[0] };
+    const o = { c1: p.c1, c2: p.c2, sc: p.sc * wk, now, k: fade * (1 - (1 - HELD.strand) * h), few: this.q === 'low', len: L.len, head: head && p.clash < 0 && !Q.h[0] };
     if (E.strand === 'smoke') STRANDS.smoke(R, o);
     // 흰 심은 바닥을 다 덮는다(solid 1): 빛을 더하면 번짐 문턱(1.0)을 넘어 띠도 공도 흰 덩어리가 된다
-    body(L.w * p.sc, L.px, p.c1, p.c1, 0.95, Math.max(0.7, E.solid), -0.35, 0.5);
-    body(L.core * p.sc, 3, CORE, p.c2, 0.95, 1, 0, 0.8);
+    body(L.w * p.sc, L.px, p.c1, p.c1, 0.95 * hb, Math.max(0.7, E.solid), -0.35, 0.5);
+    body(L.core * p.sc, 3, CORE, p.c2, 0.95 * hb, 1, 0, 0.8);
     if (E.strand !== 'smoke') STRANDS[E.strand](R, o);
+    R.held(0);
     this._shed(p, n);
   }
 

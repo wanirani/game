@@ -73,32 +73,28 @@ function mirror(dst, src, depth, top) {
 }
 
 // 큰 순간의 겉모양 (클래스 머리말 rp- 다시 보기 · mm- 박자). 이 모듈과 함께 경기 장면에서 처음 받는다 — 타이틀의 받기에 들지 않게.
-//  ① 다시 보기의 위아래 띠(옻칠 검정 + 금박 가는 줄), '다시 보기' 딱지, 아래 한 줄(넣은 선수 | 슛 종류 | 빠르기)
+//  ① 다시 보기의 위아래 먹색 띠, '다시 보기', 아래 한 줄(넣은 선수의 흰 판 · 슛 종류 · 빠르기). HUD 의 '득점' 판과 한 벌이다 (크기와 색의 변수는 css/k2.css 의 k2-vars)
 //  ② 점수 꼬리표와 점수판 숫자의 뜀 (F-12 ⑤, F-38 ②). 결과 화면의 박자(F-38 ③)는 ui/resultfx.js 의 몫이다 — 여기서 걸지 않는다
 // 띠의 높이(--rp-h) · 열림(--rp-k 0…1) · 꼬리표의 크기(--rp-s)는 아래 코드가 준다.
 // 페이지의 CSP(style-src 'self')는 <style> 을 막는다 → 만들어 붙이는 시트(adoptedStyleSheets)로 넣는다. 못 쓰는 브라우저는 띠 없이 다시 보기만 돈다.
 const CSS = `
-.rp-root{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:var(--font-title, serif);--rp-k:0}
-.rp-bar{position:absolute;left:0;width:100%;height:calc(var(--rp-h, 8%) * var(--rp-k));background:linear-gradient(180deg,#0b0806,#15100b);display:flex;align-items:center;overflow:hidden}
-.rp-top{top:0;border-bottom:calc(1px * var(--hk-scale,1)) solid #c9a24a;box-shadow:0 calc(3px * var(--hk-scale,1)) 0 rgba(201,162,74,.22)}
-.rp-bot{bottom:0;border-top:calc(1px * var(--hk-scale,1)) solid #c9a24a;box-shadow:0 calc(-3px * var(--hk-scale,1)) 0 rgba(201,162,74,.22);justify-content:center}
-.rp-label{margin-left:2.2%;display:flex;align-items:center;gap:.5em;color:#f1d78a;font-weight:900;font-size:clamp(13px, 3.4vh, 30px);letter-spacing:.14em;white-space:nowrap;text-shadow:0 2px 0 #000}
-.rp-seal{width:.72em;height:.72em;background:#b3261e;transform:rotate(45deg);box-shadow:0 0 0 1px #f1d78a inset}
-.rp-angle{margin-left:1.1em;color:#8f7a45;font-size:.62em;letter-spacing:.2em}
-.rp-info{display:flex;align-items:center;color:#f4ecd8;font-weight:800;font-size:clamp(12px, 3.1vh, 27px);letter-spacing:.06em;white-space:nowrap;text-shadow:0 2px 0 #000}
-.rp-info span{padding:0 1.05em;border-left:1px solid rgba(201,162,74,.75)}
-.rp-info span:first-child{border-left:0;color:#f1d78a}
-.rp-info .rp-kmh{color:#fff;font-variant-numeric:tabular-nums}
-.rp-skip{position:absolute;right:2.2%;color:#a8976a;font-family:var(--font-body, sans-serif);font-size:clamp(10px, 2vh, 16px);letter-spacing:.04em;opacity:0;transition:opacity .2s}
+.rp-root{position:absolute;inset:0;pointer-events:none;overflow:hidden;color:#fff;font-family:var(--cut);letter-spacing:-.02em;white-space:nowrap;--rp-k:0}
+.rp-bar{position:absolute;left:0;width:100%;height:calc(var(--rp-h, 8%) * var(--rp-k));background:#0b0c10;display:flex;align-items:center;overflow:hidden}
+.rp-top{top:0}
+.rp-bot{bottom:0;justify-content:center}
+.rp-label{margin-left:var(--edge);display:flex;align-items:baseline;gap:.7em;font-size:max(15px, calc(24 * var(--u)))}
+.rp-label-t{font-weight:400}
+.rp-angle{color:#c9ced8;font-style:normal;font-size:max(13px, .68em)}
+.rp-info{display:flex;align-items:center;gap:calc(18 * var(--u));font-size:max(14px, calc(21 * var(--u)))}
+.rp-who{padding:calc(3 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u)) calc(12 * var(--u));background:#fff;color:#0b0c10;border-right:calc(7 * var(--u)) solid var(--rp-c, #434958);line-height:1.15}
+.rp-kmh{font-feature-settings:"tnum"}
+.rp-skip{position:absolute;right:var(--edger);color:#c9ced8;font-family:var(--txt);font-size:max(13px, calc(14 * var(--u)));letter-spacing:-.01em;opacity:0;transition:opacity .2s}
 .rp-skip.rp-on{opacity:1}
-.rp-stroke{position:absolute;left:-4%;top:calc(var(--rp-h, 8%) * var(--rp-k) - 1px);width:34%;height:calc(5px * var(--hk-scale,1));background:linear-gradient(90deg,#f1d78a 0%,#c9a24a 55%,rgba(201,162,74,0) 100%);clip-path:polygon(0 50%,6% 0,70% 12%,100% 46%,72% 70%,10% 100%);opacity:calc(var(--rp-k))}
-.rp-tag{position:absolute;left:21%;top:17%;transform:translate(-50%,-50%) rotate(-4deg) scale(var(--rp-s,1));padding:.12em .7em .16em;color:#f7e3a1;font-weight:900;font-size:clamp(26px, 9.4vh, 84px);letter-spacing:.06em;white-space:nowrap;display:none;
- background:linear-gradient(90deg,rgba(10,7,5,0) 0%,rgba(10,7,5,.86) 14%,rgba(10,7,5,.86) 86%,rgba(10,7,5,0) 100%);border-top:1px solid rgba(201,162,74,.8);border-bottom:1px solid rgba(201,162,74,.8);-webkit-text-stroke:calc(1.5px * var(--hk-scale,1)) #1a0f06;text-shadow:0 .06em 0 #000}
-.rp-tag.rp-lead{color:#ffd23c}
+.rp-tag{position:absolute;left:21%;top:17%;transform:translate(-50%,-50%) scale(var(--rp-s,1));padding:calc(3 * var(--u)) calc(18 * var(--u)) calc(6 * var(--u)) calc(16 * var(--u));background:#fff;color:#0b0c10;border-right:calc(9 * var(--u)) solid var(--rp-c, #434958);font-size:max(26px, calc(50 * var(--u)));line-height:1.1;display:none}
 #hk-hud,#hk-touch{transition:opacity .25s}
 .hk-goal #hk-touch{opacity:0 !important}
 .hk-replaying #hk-hud,.hk-replaying #hk-touch{opacity:0 !important}
-@keyframes mm-pulse { 0% { transform: scale(1); } 16% { transform: scale(1.5); color: #ffd23c; text-shadow: 0 0 .35em rgba(255,210,60,.95); } 100% { transform: scale(1); } }
+@keyframes mm-pulse { 0% { transform: scale(1); } 16% { transform: scale(1.5); } 100% { transform: scale(1); } }
 .hk-pulse-0 .hud-side-home + .hud-goals,
 .hk-pulse-1 .hud-mid + .hud-goals { animation: mm-pulse .5s cubic-bezier(.2,.9,.3,1) 2; }
 `;
@@ -169,11 +165,10 @@ export class Replay {
     if (!root || typeof document === 'undefined') return;
     if (!adoptSheet()) return;                                           // 모양 없이 글자만 흩어지느니 띠를 내지 않는다
     const d = {};
-    d.root = el(root, 'rp-root');
+    d.root = el(root, 'rp-root k2-vars');
     d.root.style.setProperty('--rp-h', `${((RP.barsFrac ?? 0.08) * 100).toFixed(1)}%`);
     d.top = el(d.root, 'rp-bar rp-top');
     d.label = el(d.top, 'rp-label');
-    el(d.label, 'rp-seal', 'i');
     d.labelText = el(d.label, 'rp-label-t', 'b');
     d.angle = el(d.label, 'rp-angle', 'em');
     d.bot = el(d.root, 'rp-bar rp-bot');
@@ -182,7 +177,6 @@ export class Replay {
     d.type = el(d.info, 'rp-type', 'span');
     d.kmh = el(d.info, 'rp-kmh', 'span');
     d.skip = el(d.bot, 'rp-skip');
-    d.stroke = el(d.root, 'rp-stroke');
     d.tag = el(d.root, 'rp-tag');
     this.dom = d;
     this._bars(0);
@@ -202,7 +196,7 @@ export class Replay {
     this._k = v;
     d.root.style.setProperty('--rp-k', String(v));
     const on = v > 0;
-    if (d.top.__on !== on) { d.top.__on = on; d.top.style.display = on ? 'flex' : 'none'; d.bot.style.display = on ? 'flex' : 'none'; d.stroke.style.display = on ? 'block' : 'none'; }
+    if (d.top.__on !== on) { d.top.__on = on; d.top.style.display = on ? 'flex' : 'none'; d.bot.style.display = on ? 'flex' : 'none'; }
   }
 
   /** 골 장면과 경기 끝에는 터치 단추를 걷는다 (넘기기는 화면 아무 데나 — 보이지 않아도 손가락은 받는다) */
@@ -338,7 +332,7 @@ export class Replay {
     const text = this._t(key);
     if (!text) return;
     d.tag.textContent = text;
-    d.tag.className = key === 'notice.lead' ? 'rp-tag rp-lead' : 'rp-tag';
+    this._side(match, t);
     this.tag.at = ((GS.scoreTag && GS.scoreTag.from) ?? 48);              // 넣은 선수에게 넘어가 '골!!' 이 물러난 뒤 (NET 기준 틱 — 건너뛰어도 토막을 따라간다)
     this.tag.from = match.tick;
     this.tag.until = match.tick + NET + CELEB + 4;
@@ -722,7 +716,15 @@ export class Replay {
     d.type.style.display = type ? '' : 'none';
     d.kmh.textContent = kmh > 0 ? this._t('replay.kmh', { v: kmh }) : '';
     d.kmh.style.display = kmh > 0 ? '' : 'none';
-    d.skip.textContent = this._t('replay.skip');
+    if (sc) this._side(match, sc.team);
+    const by = this.ctx.input && this.ctx.input.lastDevice;
+    d.skip.textContent = this._t(by === 'touch' ? 'replay.skipTouch' : 'replay.skip');
+  }
+
+  /** 이름 판과 꼬리표 끝의 구단 색 */
+  _side(match, t) {
+    const T = match.teams && match.teams[t], c = T && T.colors && T.colors.primary;
+    this.dom.root.style.setProperty('--rp-c', c || '#434958');
   }
 
   /** 골에 적힌 필살기가 넣은 선수의 것이면 그 id */

@@ -4508,25 +4508,26 @@ function sharedGeos() {
 ```
 
 ```js 바꿈
-// 도전 모드의 내 선수: 금빛 별 이름표(늘 보인다 — 높이 px)와 발밑의 금빛 바깥 고리(두께 px).
+// 도전 모드의 내 선수: 하얀 판에 별을 단 이름표(늘 보인다 — 높이 px)와 발밑의 금빛 바깥 고리(두께 px).
 // 화면 위 topPx(720 기준: 점수판 자리) 안으로 들어가면 발밑으로 옮기고, 거기서 backPx 만큼 더 내려와야 머리 위로 되돌린다 (깜박이지 않게)
 const ME = Object.freeze({ tagPx: 30, ringPx: 3, ringOut: 0.2, lift: 0.34, overBall: 0.25, topPx: 78, backPx: 26 });
 
 function meTexture(text) {
-  const w = 256, h = 64, gold = '#FFD23F';
+  const w = 256, h = 64, gold = '#FFC21A', ink = '#0b0c10';
   return canvasTexture(w, h, (g) => {
     g.font = '400 38px "HK UI", "Noto Sans KR", sans-serif';
-    const tw = Math.min(168, g.measureText(text).width), all = 46 + tw + 26, x0 = (w - all) / 2;
+    const tw = Math.min(168, g.measureText(text).width), top = 6, box = h - 12, all = box + tw + 24, x0 = (w - all) / 2;
     g.clearRect(0, 0, w, h);
-    g.fillStyle = 'rgba(12,14,22,0.82)';
-    g.fillRect(x0, 6, all, h - 12);
+    g.fillStyle = '#ffffff';
+    g.fillRect(x0, top, all, box);
+    g.fillStyle = ink;
+    g.fillRect(x0, top, box, box);
     g.fillStyle = gold;
-    g.fillRect(x0, h - 13, all, 7);
     g.beginPath();
-    for (let i = 0; i < 10; i++) { const a = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 7.5 : 17; g.lineTo(x0 + 26 + Math.cos(a) * r, h / 2 - 3 + Math.sin(a) * r); }
+    for (let i = 0; i < 10; i++) { const a = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 7.5 : 17; g.lineTo(x0 + box / 2 + Math.cos(a) * r, h / 2 + 1 + Math.sin(a) * r); }
     g.fill();
-    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
-    g.fillText(text, x0 + 49, h / 2 - 3, 168);
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = ink;
+    g.fillText(text, x0 + box + 12, h / 2 + 2, 168);
   }, { flipY: true, mips: false, aniso: 1 });
 }
 
@@ -4638,7 +4639,7 @@ function sharedGeos() {
 ```js 바꿈
       m.tag.position.set(0, top + (m.arrow.visible ? 0.85 : 0.42), 0);
       if (m.me) {
-        const px = Math.max(1, S.H / REF_H), s = (ME.tagPx * px) / S.ppm, on = !out && match.phase !== 'goal' && !match.goalScene && !match.cine;
+        const px = Math.max(1, S.H / REF_H), s = (ME.tagPx * px) / S.ppm, on = !out && match.phase !== 'goal' && match.phase !== 'halftime' && !match.goalScene && !match.cine;
         m.tag.visible = on;
         m.meRing.visible = on && visible;
         if (on) {

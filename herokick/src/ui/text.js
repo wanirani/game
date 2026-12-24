@@ -46,7 +46,7 @@ export const TEXT = Object.freeze({
   'opt.halfValue': '전후반 각 {m}분',
   'opt.halfSec': '전후반 각 {s}초',
   'opt.ball': '경기 공',
-  'opt.desc.ball': '시대마다 느낌이 다른 공입니다. 무게와 휘는 정도가 조금씩(12% 안) 다릅니다.',
+  'opt.desc.ball': '시대마다 느낌이 다른 공입니다. 무게와 휘는 정도가 조금씩 다릅니다.',
 
   // ── 설정 ──
   'set.title': '설정',
@@ -208,6 +208,7 @@ export const TEXT = Object.freeze({
   // 다시 보기 · 점수 꼬리표 (FEEL F-12 — gfx/replay.js)
   'replay.label': '다시 보기',
   'replay.skip': '아무 버튼이나 눌러 넘기기',
+  'replay.skipTouch': '화면을 눌러 넘기기',
   'replay.kmh': '{v} km/h',
   'replay.type.normal': '슛',
   'replay.type.perfect': '강슛',
@@ -301,7 +302,7 @@ export const TEXT = Object.freeze({
   'menu.help': '조작법',
   'menu.toTitle': '타이틀로',
   'menu.desc.cup': '여덟 나라가 겨루는 단판 승부. 8강, 4강, 결승을 이겨 컵을 들어 올리세요. 진행은 저장되어 이어 할 수 있습니다.',
-  'menu.desc.watch': '두 팀을 골라 CPU끼리의 경기를 지켜봅니다.',
+  'menu.desc.watch': '두 팀을 골라 경기를 구경합니다.',
   'menu.rec.wl': '전적 {w}승 {l}패',
   'menu.rec.cups': '우승 {n}회',
 
@@ -333,7 +334,7 @@ export const TEXT = Object.freeze({
 
   // ── 로딩 ──
   'loading.tip.0': '공을 가진 상대에게 붙어 {HIT}를 누르면 공을 빼앗고, 세 번 이으면 3연타가 됩니다.',
-  'loading.tip.1': '맞기 바로 전에 {C}로 피하면 절묘한 회피. 곧바로 {HIT}로 반격할 수 있습니다.',
+  'loading.tip.1': '맞기 바로 전에 {C}로 피하면 절묘한 회피가 됩니다. 곧바로 {HIT}로 반격할 수 있습니다.',
   'loading.tip.2': '슛을 누르고 있다가 게이지의 금색 칸에서 떼면 강슛이 됩니다.',
   'loading.tip.3': '상대 필살 슛에는 고리가 맞을 때 {S}를 눌러 골키퍼 필살 세이브로 맞섭니다.',
   'loading.tip.4': '주장의 기력이 3칸이면 {ULT}로 궁극기를 씁니다.',
@@ -353,7 +354,7 @@ export const TEXT = Object.freeze({
   'cup.simming': '다른 경기를 진행하는 중',
   'cup.rest': '남은 경기 진행',
   'cup.abandon': '대회 그만두기',
-  'cup.toMenu': '메뉴로 (저장됨)',
+  'cup.toMenu': '저장하고 메뉴로',
   'cup.toMenuTemp': '메뉴로 (이번 실행에만 남음)',
   'cup.goneTitle': '대회가 바뀌었습니다',
   'cup.goneBody': '다른 창에서 이 대회를 그만두었거나 새 대회를 시작했습니다. 메뉴로 돌아갑니다.',
@@ -473,8 +474,6 @@ export const TEXT = Object.freeze({
   'set.shake.1.5': '강하게',
   'set.touchSize': '터치 버튼 크기',
   'set.touchOpacity': '터치 버튼 불투명도',
-  'set.lang': '언어',
-  'set.lang.ko': '한국어',
   'set.controls': '조작법 보기',
   'pause.view': '시점',
 

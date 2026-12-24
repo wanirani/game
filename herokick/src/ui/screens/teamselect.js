@@ -7,7 +7,7 @@
 
 import { t, clean as cleanText } from '../text.js';
 import { el, px, anim, TAN, crest, nameLines, fetchPic, nightPath, bigPath, duoPath } from '../stagekit.js';
-import { Clash, faceOf, dreamMark, fitText } from '../clash.js';
+import { Clash, faceOf, facesOf, dreamMark, fitText } from '../clash.js';
 import '../text_front.js';
 
 const ROLE_ORDER = ['GK', 'DF', 'MF', 'FW', 'FW'];
@@ -76,6 +76,8 @@ export default function teamselect(ui, params = {}) {
     return { face, captain: info.captain, mates: info.lineup.filter((id) => id !== info.captain) };
   };
   const idOf = (info) => (info.kind === 'nation' ? info.value : null);
+  /** 경기 설정에 들어갈 값: 나라 id 또는 드림팀. 두 팀의 색이 겹치면 상대가 갈아입을 옷까지 여기서 본다 (VS · 경기와 같은 색) */
+  const sideOf = (info) => (info.kind === 'nation' ? info.value : info.kind === 'dream' ? dreams[Number(String(info.value).slice(5))] || info : null);
   const mine = side === 1 ? teamInfo(data, params.taken || 'kor', dreams) : null;
   const mineFace = mine && faceOf({ id: idOf(mine), colors: mine.colors });
   /** 내 팀을 고르는 동안 오른쪽에 어둡게 서 있는 팀: 지난번 상대 (같으면 다른 팀) */
@@ -90,11 +92,13 @@ export default function teamselect(ui, params = {}) {
       : [x.kind === 'nation' ? nightPath(x.value) : nightPath('dream'), bigPath(x.captain), ...x.lineup.filter((id) => id !== x.captain).map(duoPath)];
     return Promise.all(paths.map((p) => fetchPic(ui.ctx, p)));
   };
+  /** 이 화면에 있는 동안 나머지 팀도 하나씩: 멀리 있는 팀을 바로 눌러도 얼굴이 곧 나온다 */
+  const warmRest = async (alive) => { for (let k = 0; k < list.length && alive(); k++) await warm(k); };
 
   let draw = null;
   return ui.screen({
     k2: 'picture', name: 'teamselect', cls: 'k2-team' + (side ? '' : ' k2-team-own'), back: '',
-    shown: (how, kit) => { if (how !== 'cut') draw.clash.enter(); kit.after(260, () => warm(at + 1).then(() => warm(at - 1)).then(() => warm(at + 2))); },
+    shown: (how, kit) => { if (how !== 'cut') draw.clash.enter(); kit.after(260, () => warm(at + 1).then(() => warm(at - 1)).then(() => warm(at + 2)).then(() => warmRest(() => kit.alive()))); },
     // 좌우: 이미 고른 팀은 건너뛴다
     onNav: (dir, kit) => {
       if ((dir !== 'left' && dir !== 'right') || taken < 0 || kit.at?.g !== draw.strip) return false;
@@ -202,13 +206,13 @@ export default function teamselect(ui, params = {}) {
           numbers(0, averages(data, info), null);
           kit.tint(idOf(info) || face.pair[0]);
         } else {
-          const face = faceOf({ id: idOf(info), colors: info.colors }, { foe: mineFace }), a = averages(data, mine), b = averages(data, info);
+          const face = info.kind === 'random' ? faceOf({}, { foe: mineFace }) : facesOf(data, [sideOf(mine), sideOf(info)])[1], a = averages(data, mine), b = averages(data, info);
           clash.side(1, whoOf(info, face, mine.value), quiet);
           fillId(1, info, face, info.kind === 'random' ? t('team.random.sub') : t(params.watch ? 'team.away' : 'team.cpu'));
           fillNames(1, info);
           numbers(0, a, b);
           numbers(1, b, a);
-          kit.tint(idOf(info) || face.pair[0]);
+          kit.tint((!face.wash && idOf(info)) || face.pair[0]);
         }
         if (!quiet) { clash.hit(); warm(k + 1); warm(k - 1); }
       };

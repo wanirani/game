@@ -47,7 +47,7 @@ export function facesOf(data, pair) {
   return [a, faceOf({ id: id[1], colors: worn || (T[1] && T[1].colors) }, { foe: a })];
 }
 
-/** 팀의 문장을 부모에 그린다: 나라 문장 · 구단 문장 · 드림팀의 세 줄 · 무작위의 물음표. v = 나라 id | 팀 객체 | null */
+/** 팀의 문장을 부모에 그린다: 나라 문장 · 구단 문장 · 드림팀의 방패 · 무작위의 물음표. v = 나라 id | 팀 객체 | null */
 export function markOf(ui, parent, team, face) {
   const v = plainId(team);
   if (typeof v === 'string') return crest(ui.ctx, parent, v);
@@ -57,8 +57,8 @@ export function markOf(ui, parent, team, face) {
   return dreamMark(m, face);
 }
 
-/** 문장이 없는 팀의 표시(비스듬한 세 줄)를 그 팀의 색으로 */
-export function dreamMark(node, face) { for (const i of node.children) i.style.background = face.pair[0]; return node; }
+/** 드림팀의 방패를 그 팀의 색으로 (별은 그 위에서 읽히는 색) */
+export function dreamMark(node, face) { node.style.setProperty('--dm', face.pair[0]); node.style.setProperty('--dm-on', face.pair[1]); return node; }
 
 /** 한 줄 글자가 max(px)보다 길면 들어갈 만큼만 줄인다 (min px 까지) */
 export function fitText(node, max, min = 13) {
@@ -96,14 +96,14 @@ export class Clash {
     return m;
   }
 
-  /** 얼굴 한 장. 아직 받지 못했으면 비워 두었다가 오면 들어온다 */
+  /** 얼굴 한 장. 아직 받지 못했으면 앞의 얼굴이 어둡게 남아 있다가 오면 바뀐다 (앞이 없으면 빈 칸) */
   _face(m, path) {
     if (m.path === path) return;
     m.path = path;
-    const put = () => { m.img.src = src(this.kit.ctx, path); m.img.style.opacity = ''; };
+    const put = () => { m.img.src = src(this.kit.ctx, path); m.img.style.opacity = m.img.style.filter = ''; };
     if (!this.kit.alive()) { this.kit.waitFor(fetchPic(this.kit.ctx, path)); put(); return; }
     if (hasPic(path)) { put(); return; }
-    m.img.style.opacity = '0';
+    if (m.img.getAttribute('src') && m.img.style.opacity !== '0') m.img.style.filter = 'brightness(.35)'; else m.img.style.opacity = '0';
     fetchPic(this.kit.ctx, path).then(() => { if (m.path === path) { put(); anim(m.img, [{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'linear' }); } });
   }
 

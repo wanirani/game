@@ -21,6 +21,9 @@
 .nt-pop.nt-a .nt-pop-t { color: var(--nt-c, var(--gold)); }
 .nt-pop-s { margin-top: calc(1 * var(--u)); font-size: max(13px, calc(17 * var(--u))); line-height: 1.2; color: #fff; font-feature-settings: "tnum"; }
 .nt-pop.nt-best .nt-pop-s { color: var(--gold); }
+/* 퍼펙트: 찬 선수 곁에 도장처럼 크게 (자리는 notices.js _popNear). 비킬 곳이 없으면 늘 서던 구석에 같은 크기로 */
+.nt-pop.nt-stamp .nt-pop-s { font-size: max(14px, calc(19 * var(--u))); }
+.nt-pop.nt-near { left: var(--nt-x, 12px); right: auto; padding: calc(4 * var(--u)) calc(20 * var(--u)) calc(7 * var(--u)) calc(22 * var(--u)); background: rgba(11, 12, 16, .84); transform-origin: 50% 60%; }
 
 /* ── 수비 필살기 · 특수 세이브의 결과: 점수판 바로 아래 (PLAY3 2.8). 위의 굵은 줄은 영웅의 색, 실패는 잿빛, 내가 당한 것은 붉은 글자 ── */
 .nt-sp {

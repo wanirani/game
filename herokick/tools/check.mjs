@@ -903,7 +903,7 @@ function checkChoreo(BALANCE, ENUMS) {
   const rows206 = t206.rows.map((r) => ({ text: r[0], toks: new Set(ticks(r[0])) }));
 
   const sp = BALANCE.special || {};
-  const lineOfId = (id) => { const k = rosterText.indexOf(`"id": "${id}"`); return k < 0 ? 0 : rosterText.slice(0, k).split('\n').length; };
+  const lineOfId = (id) => { const k = rosterText.search(new RegExp(`"id": ?"${id}"`)); return k < 0 ? 0 : rosterText.slice(0, k).split('\n').length; };
   const bad = (s, msg) => report('choreo', 'FAIL', 'src/data/roster.json', lineOfId(s.id), `${s.id}: ${msg}`);
   for (const s of roster.specials || []) {
     const c = s.choreo || {};

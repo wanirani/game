@@ -71,7 +71,8 @@
 .k2-bar { position: absolute; left: 0; right: 0; top: 0; height: var(--top); display: flex; align-items: center; z-index: 5; padding-left: max(0px, calc(var(--safe-l) - 8px)); }
 .k2-bar-bare { padding-left: var(--edge); }
 .k2-back { flex: none; width: calc(60 * var(--u)); min-width: 48px; height: 100%; min-height: 44px; position: relative; }
-.k2-back:active { background: rgba(255, 255, 255, .14); }
+.k2-back { --bk: transparent; background: linear-gradient(var(--bk), var(--bk)) 0 0 / calc(100% - 8 * var(--u)) 100% no-repeat; }       /* 제목과 8u 떨어진 판 */
+.k2-back:active { --bk: rgba(255, 255, 255, .14); }
 .k2-chev { position: absolute; left: 50%; top: 50%; width: calc(12 * var(--u)); height: calc(12 * var(--u)); min-width: 10px; min-height: 10px; border: solid currentColor; border-width: 0 0 calc(4 * var(--u)) calc(4 * var(--u)); transform: translate(-30%, -50%) rotate(45deg); }
 .k2-chev-r { transform: translate(-70%, -50%) rotate(-135deg); }
 .k2-bar h1 { font-size: calc(27 * var(--u)); white-space: nowrap; }
@@ -102,7 +103,7 @@
 .k2-act:not(.k2-off):active > i, .k2-act.k2-down > i { background: var(--c); }
 .k2-act:not(.k2-off):active, .k2-act.k2-down { color: var(--on); }
 .k2-act-wide { width: calc(var(--actw) * 1.42 + var(--safe-r)); }
-.k2-act.k2-off { opacity: .35; }
+.k2-act.k2-off { color: var(--mute); } .k2-act.k2-off > i { background: var(--plate2); } .k2-act.k2-off > i::after { background: var(--plate3); }
 .k2-subs { position: absolute; right: calc(var(--actw) + var(--safe-r)); bottom: 0; height: var(--acth); z-index: 6; display: flex; }
 .k2-haswide .k2-subs { right: calc(var(--actw) * 1.42 + var(--safe-r)); }
 .k2-sub { position: relative; height: 100%; min-width: 48px; padding: 0 calc(18 * var(--u)); font-size: max(14px, calc(18 * var(--u))); color: var(--soft); white-space: nowrap; }
@@ -111,7 +112,7 @@
 
 /* 글쇠 · 패드가 서 있는 자리: 흰 판이 아닌 단추에는 --c 의 밑줄. 손가락으로 쓸 때는 보이지 않는다 */
 .k2[data-dev="kb"] :is(.k2-sub, .k2-item).k2-focus, .k2[data-dev="pad"] :is(.k2-sub, .k2-item).k2-focus { color: #fff; box-shadow: inset 0 calc(-4 * var(--u)) 0 var(--c); }
-@media (hover: hover) { .k2-sub:hover, .k2-tab:hover { color: #fff; } .k2-back:hover { background: rgba(255, 255, 255, .08); } }
+@media (hover: hover) { .k2-sub:hover, .k2-tab:hover { color: #fff; } .k2-back:hover:not(:active) { --bk: rgba(255, 255, 255, .08); } }
 
 /* ── 자리: 왼쪽 목록 · 오른쪽 자세히. 오른쪽 아래의 결정 판 자리는 비워 둔다 ── */
 .k2-left { position: absolute; left: var(--edge); top: calc(var(--top) + 6 * var(--u)); bottom: calc(14 * var(--u)); width: calc(560 * var(--u)); }
@@ -162,7 +163,7 @@
 
 /* ── 한 줄로 선 고르기 (팀 · 경기장): 고른 칸만 하얗고 비스듬하다 ── */
 .k2-hasstrip { --acth: max(54px, calc(84 * var(--u))); }
-.k2-strip { position: absolute; left: 0; right: calc(var(--actw) - 16 * var(--u) + var(--safe-r)); bottom: 0; height: var(--acth); display: flex; background: var(--plate); z-index: 5; padding-left: var(--safe-l); }
+.k2-strip { position: absolute; left: 0; right: calc(var(--actw) - 16 * var(--u) + var(--safe-r)); bottom: 0; height: var(--acth); display: flex; background: var(--plate); z-index: 5; padding: 0 calc(20 * var(--u)) 0 var(--safe-l); }      /* 끝 칸이 결정 판의 색 줄에 닿지 않게 */
 .k2-tile { position: relative; flex: 1; min-width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--u)); color: var(--dim); }
 .k2-tile > i { position: absolute; inset: 0; background: #fff; opacity: 0; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); }
 .k2-tile:active > i { opacity: .5; }
@@ -171,13 +172,15 @@
 .k2-tile.k2-on::after { content: ""; position: absolute; left: 0; right: 14%; bottom: 0; height: calc(6 * var(--u)); background: var(--c); }
 .k2-tile-pic { position: relative; height: calc(50 * var(--u)); display: flex; align-items: center; }
 .k2-tile-pic > img { height: calc(48 * var(--u)); }
-.k2-tile-pic > .k2-dm { height: calc(34 * var(--u)); }
+.k2-tile-pic > .k2-dm { height: calc(45 * var(--u)); }
 .k2-tile-name { position: relative; font-size: max(13px, calc(13.5 * var(--u))); line-height: 1.1; white-space: nowrap; letter-spacing: -.04em; }
-.k2-tile.k2-mine { color: #fff; }
+.k2-tile.k2-mine { color: var(--mute); }
 .k2-tile.k2-mine .k2-tile-pic { opacity: .4; }
 .k2-tile.k2-off { opacity: .35; }
-.k2-dm { display: inline-flex; gap: calc(3 * var(--u)); align-items: center; height: 100%; }
-.k2-dm i { width: calc(8 * var(--u)); height: 70%; background: currentColor; transform: skewX(calc(-1 * var(--a))); }
+/* 드림팀의 방패: 흰 테 · 먹 테 · 팀 색 두 톤 · 다섯 모 별 (stagekit.js crest) */
+.k2-dm { display: inline-flex; height: 100%; }
+.k2-dm > svg { display: block; height: 100%; aspect-ratio: 60 / 68; }
+.k2-dm-r { fill: #f2f4f8; } .k2-dm-k { fill: #0b0c10; } .k2-dm-f { fill: var(--dm, #8e94a3); } .k2-dm-h { fill: #0b0c10; opacity: .24; } .k2-dm-s { fill: var(--dm-on, #fff); }
 
 /* ── 표 · 막대 · 글쇠 ── */
 .k2-tb { width: 100%; }
@@ -229,5 +232,5 @@
 .k2-strike > b { position: absolute; left: var(--edge); top: 50%; transform: translateY(-50%); font: 400 calc(96 * var(--u))/1.04 var(--cut); letter-spacing: -.025em; color: var(--ink); white-space: nowrap; }
 
 @media (max-height: 480px) {
-  .k2-tile-pic { height: 32px; } .k2-tile-pic > img { height: 31px; } .k2-tile-pic > .k2-dm { height: 22px; }
+  .k2-tile-pic { height: 32px; } .k2-tile-pic > img { height: 31px; } .k2-tile-pic > .k2-dm { height: 29px; }
 }

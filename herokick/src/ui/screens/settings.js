@@ -33,7 +33,7 @@ const oneOf = (list, v, def) => (list.includes(v) ? v : def);
 /** 묶음 → 줄 이름 (차례대로). 여기 없는 줄은 화면에 나오지 않으므로 줄을 더하면 반드시 한 묶음에 넣는다. 'help' 는 조작법으로 가는 줄 */
 export const GROUPS = Object.freeze([
   ['control', ['scheme', 'autoSwitch', 'stickFrame', 'haptics', 'touchSize', 'touchOpacity', 'help']],
-  ['screen', ['quality', 'view', 'camera', 'shake', 'reduceFlash', 'introVideo', 'lang']],
+  ['screen', ['quality', 'view', 'camera', 'shake', 'reduceFlash', 'introVideo']],
   ['sound', ['vol.music', 'vol.sfx', 'vol.crowd', 'vol.voice', 'voiceSubtitle']],
   ['match', ['recvAssist', 'flightSlow', 'cutin', 'replay', 'radar', 'popupSize', 'commentary']],
 ]);
@@ -70,7 +70,6 @@ function specsOf(ctx) {
     shake: pick('shake', SHAKES, nearest(SHAKES, S.shakeScale ?? 1), 'shakeScale'),
     reduceFlash: onOff('reduceFlash'),
     introVideo: onOff('introVideo'),
-    lang: { label: t('set.lang'), value: 'ko', options: [{ value: 'ko', label: t('set.lang.ko') }] },
     'vol.music': vol('music'), 'vol.sfx': vol('sfx'), 'vol.crowd': vol('crowd'), 'vol.voice': vol('voice'),
     voiceSubtitle: onOff('voiceSubtitle'),                 // 영웅의 녹음 대사 밑에 뜨는 글 (ui/subtitle.js)
     // 받기 도움 (PLAY3 2.1) · 필살 슛 보여 주기 (PLAY3 2.7): 다음 경기부터 (경기 설정 options 로 간다)
@@ -140,7 +139,7 @@ function screen(ui, params, st) {
         if (key === 'help') { goRow('help', t('set.controls'), ''); return; }
         const sp = specs[key];
         const at = Math.max(0, sp.options.findIndex((o) => o.value === sp.value));
-        const many = sp.options.length > 1;                        // 고를 것이 하나뿐인 줄(언어)은 글로만 보인다
+        const many = sp.options.length > 1;                        // 고를 것이 하나뿐인 줄은 글로만 보인다
         const it = kit.row(list, {
           key, label: sp.label, end: many ? '' : sp.options[at].label,
           choice: many ? { options: sp.options, at, as: sp.as, onChange: (v) => { sp.value = v; sp.save(v); describe(it); } } : null,

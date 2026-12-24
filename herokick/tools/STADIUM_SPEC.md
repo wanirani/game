@@ -522,7 +522,7 @@ All in the existing sky sphere shader (0 dc). Uniforms are added once, so progra
   - `pulse`: element colour decay.
   - `wave`: follows `mood.wavePos`.
   - `ticker`: a 1024×64 canvas texture with `ctx.ui.t('banner.goal') + ' ' + ctx.ui.t('banner.scorer', {name})`, scrolling 6 m/s, redrawn once per goal. This gives **all 8 pitches** a scorer message (D11).
-- Brightness: ≤ 1.0 in play (no bloom), up to 2.5 on events.
+- Brightness: ≤ 1.0 in play (no bloom). `chase`, `ticker` and the save flash also stay below the bloom threshold (trial 6: they burned out to blank white slabs over the pitch and the scorer). The kick-off ticker keeps the dark ground.
 - Theme styles:
 
 | Pitch | Style |

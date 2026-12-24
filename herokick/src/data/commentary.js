@@ -26,7 +26,7 @@ export const COMMENTARY = Object.freeze({
   perfectShot: { style: 'scream', lines: ['딱 맞췄어요! 퍼펙트 슛!', '게이지 정확히! 대포알!'] },
   powerShot: { style: 'shout', lines: ['힘이 실린 강슛!', '발등에 제대로 걸렸어요!'] },
   volley: { style: 'shout', lines: ['떨어지기 전에 발리!', '공중에서 그대로 때립니다!'] },
-  overhead: { style: 'scream', lines: ['몸을 뒤집어 오버헤드!', '거꾸로 매달려 찼어요!'] },
+  overhead: { style: 'scream', lines: ['몸을 뒤집어 오버헤드!', '몸을 날려 거꾸로 찼어요!'] },
   header: { style: 'shout', lines: ['머리로 꽂습니다!', '이마에 정확히 맞혔어요!'] },
   superSave: { style: 'scream', lines: ['막았어요! 슈퍼 세이브!', '저걸 막다니, 벽입니다!'] },
   post: { style: 'shout', lines: ['깡! 골대를 때립니다!', '골대가 살렸어요!'] },

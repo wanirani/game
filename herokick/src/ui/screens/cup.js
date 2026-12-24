@@ -140,7 +140,7 @@ function bracketScreen(ui, cup, params) {
       if (status === 'human') kit.act(t('cup.play'), { value: 'play', sfx: 'ui_start' });
       else if (status === 'sim') kit.act(t('cup.sim'), { value: 'sim', how: 'cut' });
       else if (status === 'lost' && !cup.champion) kit.act(t('cup.rest'), { value: 'rest', how: 'cut' });
-      else { kit.act(t('result.menu'), { value: 'menu', how: 'back', sfx: 'ui_back' }); kit.subs([quit]); return; }
+      else { kit.act(t('result.menu'), { value: 'menu', how: 'back', sfx: 'ui_back' }); return; }      // 우승 팀이 가려졌다: 그만둘 대회가 없다
       kit.subs([menu, quit]);
     },
   });

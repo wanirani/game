@@ -1,7 +1,7 @@
 // src/ui/screens/pause.js — 일시정지 메뉴 (ARCHITECTURE 12.8 · 20.8절). 담당 ui.
 // → 'resume' | 'restart' | 'quit'. 단추 소리를 내지 않는다(20.8절). 시점(대각 · 중계 · 근접)은 여기서도 바꾼다(곧바로 저장).
 // 멈춘 경기와 점수판은 오른쪽에 그대로 보인다.
-// 조작법은 경기 위의 덮개로 보여 주고 다시 이 메뉴로.
+// 조작법과 설정(소리 묶음부터)은 경기 위의 덮개로 보여 주고 다시 이 메뉴로.
 // 컵 대회의 사람 경기: "처음부터" 는 없고(지는 경기를 다시 하지 않게), "메뉴로" 는 기권패라 한 번 묻는다 (tournament.js 의 규칙).
 
 import { t } from '../text.js';
@@ -9,6 +9,7 @@ import { el } from '../stagekit.js';
 import { facesOf } from '../clash.js';
 import '../text_front.js';
 
+const SOUND = 2;             // 설정의 '소리' 묶음 (settings.js GROUPS 의 차례)
 export const VIEWS = Object.freeze(['diagonal', 'broadcast', 'close']);
 
 /** 지금 경기가 사람이 하는 컵 경기인가 */
@@ -52,6 +53,7 @@ export default async function pause(ui) {
           choice: { options: VIEWS.map((x) => ({ value: x, label: t('set.view.' + x) })), at: VIEWS.indexOf(view), onChange: (x) => { if (ctx.save) ctx.save.setSetting('cameraView', x); } },
         });
         go('pause.help', 'help');
+        go('set.title', 'settings');
         go(career ? 'career.forfeit' : cup ? 'pause.forfeit' : 'pause.quit', 'quit');
       },
     });
@@ -61,7 +63,7 @@ export default async function pause(ui) {
       if (!yes) continue;
       return 'quit';
     }
-    if (v !== 'help') return v || 'resume';
-    await ui.show('help', { overlay: true, silent: true });
+    if (v !== 'help' && v !== 'settings') return v || 'resume';
+    await ui.show(v, { overlay: true, silent: true, tab: v === 'settings' ? SOUND : 0 });      // 경기 중에 찾는 설정은 거의 소리 크기다
   }
 }

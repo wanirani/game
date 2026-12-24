@@ -78,12 +78,20 @@ export function nameLines(parent, tag, cls, name) {
   return lines.length;
 }
 
+const DREAM_SHIELD = [
+  ['k2-dm-r', 'M30 0 58 7V36C58 52 46 62 30 68 14 62 2 52 2 36V7Z'], ['k2-dm-k', 'M30 4.4 54 10.4V36C54 49.4 44 58 30 63.6 16 58 6 49.4 6 36V10.4Z'],
+  ['k2-dm-f', 'M30 7.6 51 12.8V36C51 47.6 42.4 55.2 30 60.4 17.6 55.2 9 47.6 9 36V12.8Z'], ['k2-dm-h', 'M30 7.6 51 12.8V36C51 47.6 42.4 55.2 30 60.4Z'],
+  ['k2-dm-s', 'M30 16.5 34.3 27.1 45.7 27.9 37 35.3 39.7 46.4 30 40.4 20.3 46.4 23 35.3 14.3 27.9 25.7 27.1Z'],
+];
 /** 나라 팀 · 드림팀의 문장을 넣는다 → 요소. 구단의 문장은 career_art.js 의 crest() */
 export function crest(ctx, parent, team, cls = '') {
   const url = P.SLAB[team] && team !== 'dream' ? P.src(ctx, `ui/emblem_${team}.webp`) : '';
   if (url) { const m = el('img', cls, parent); m.alt = ''; m.draggable = false; m.src = url; return m; }
-  const m = el('span', 'k2-dm ' + cls, parent);      // 문장이 없는 팀(드림팀): 비스듬한 세 줄
-  for (let i = 0; i < 3; i++) el('i', null, m);
+  // 드림팀의 문장: 팀 색의 방패에 다섯 모 별 (다섯 영웅). 색은 clash.js 의 dreamMark 가 준다
+  const m = el('span', 'k2-dm ' + cls, parent), NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 60 68');
+  for (const [c, d] of DREAM_SHIELD) { const x = document.createElementNS(NS, 'path'); x.setAttribute('class', c); x.setAttribute('d', d); svg.appendChild(x); }
+  m.appendChild(svg);
   return m;
 }
 
@@ -230,8 +238,15 @@ export class Kit {
     const onSize = () => { if (!this.live) return; this.measure(); for (const f of this._lays) f(); };
     window.addEventListener('resize', onSize);
     this._offs.push(() => window.removeEventListener('resize', onSize));
-    root.addEventListener('pointerdown', (ev) => { root.dataset.dev = ev.pointerType === 'mouse' ? 'kb' : 'touch'; }, true);
+    let pressed = false;                              // 이 화면에서 시작한 누름인가
+    root.addEventListener('pointerdown', (ev) => { pressed = true; root.dataset.dev = ev.pointerType === 'mouse' ? 'kb' : 'touch'; }, true);
     root.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    // 앞 화면에서 누른 채 넘어와 여기서 뗀 것, 두 번 두드린 것의 뒤엣것은 이 화면의 누름이 아니다. detail 0 = 글쇠나 코드가 만든 누름
+    root.addEventListener('click', (ev) => {
+      const own = pressed;
+      pressed = false;
+      if (ev.detail && (!own || (ui.bl && ui.bl.echo(ev)))) { ev.stopPropagation(); ev.preventDefault(); }
+    }, true);
     if (spec.tint) this.tint(spec.tint);
     if (!spec.under) ui.cur = null;
     spec.build(root, this);
@@ -477,19 +492,31 @@ export class Kit {
     if (url && wait) this._waits.push(P.fetchPic(this.ctx, path));
   }
 
-  /** 영웅의 큰 그림을 앉힌다: 얼굴이 (cx, cy) px 에 오게. hh = 그림의 높이 px, flip = 좌우로 뒤집는다 */
+  /** 영웅의 큰 그림을 앉힌다: 얼굴이 (cx, cy) px 에 오게. hh = 그림의 높이 px, flip = 좌우로 뒤집는다. 아직 받지 못한 그림이면 올 때까지 앞의 그림이 어둡게 남는다(앞이 없으면 빈 칸) */
   seat(m, hero, hh, cx, cy, flip = false) {
     const f = P.focusOf(hero), w = hh * 16 / 9, path = P.bigPath(hero);
     if (m._path !== path) {
       m._path = path;
-      const late = this.alive() && !P.hasPic(path);      // 아직 받지 못한 영웅: 빈 칸을 두었다가 오면 들어온다
-      this.setPic(m, path, !this.alive());
-      m.style.opacity = late ? '0' : '';
-      if (late) P.fetchPic(this.ctx, path).then(() => { if (m._path !== path) return; m.style.opacity = ''; anim(m, [{ translate: px(90 * this.U), opacity: 0 }, { translate: '0px', opacity: 1 }], { duration: 200 }); });
+      m._late = this.alive() && !P.hasPic(path);
+      if (!m._late) { this.setPic(m, path, !this.alive()); m.style.opacity = m.style.filter = ''; }
+      else {
+        if (m._put && !m.hidden && m.style.opacity !== '0') m.style.filter = 'brightness(.35)'; else m.style.opacity = '0';
+        P.fetchPic(this.ctx, path).then(() => {
+          if (m._path !== path) return;
+          m._late = false;
+          this.setPic(m, path);
+          m.style.opacity = m.style.filter = '';
+          m._put();
+          anim(m, [{ translate: px(90 * this.U), opacity: 0 }, { translate: '0px', opacity: 1 }], { duration: 200 });
+        });
+      }
     }
-    m.style.width = px(w); m.style.height = px(hh);
-    m.style.top = px(cy - f[1] * hh); m.style.left = px(cx - (flip ? 1 - f[0] : f[0]) * w);
-    m.style.transform = flip ? 'scaleX(-1)' : '';
+    m._put = () => {
+      m.style.width = px(w); m.style.height = px(hh);
+      m.style.top = px(cy - f[1] * hh); m.style.left = px(cx - (flip ? 1 - f[0] : f[0]) * w);
+      m.style.transform = flip ? 'scaleX(-1)' : '';
+    };
+    if (!m._late) m._put();
   }
 
   /** 들머리: 이 요소가 어떻게 들어오는가. 'row' 왼쪽에서 차례로 · 'pic' 오른쪽에서 크게 · 'left' · 'right' · 'up' 아래에서 · 'down' 위에서 · 'fade' */

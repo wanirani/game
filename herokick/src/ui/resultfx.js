@@ -33,14 +33,17 @@ function linkCss() {
   document.head.appendChild(l);
 }
 
+/** '신기록!' 은 이만큼은 해야 붙는다: 첫 경기의 패스 한 번까지 치켜세우면 말이 값을 잃는다. 그 밑의 값도 조용히 적어 둔다 */
+const BEST_FROM = { speed: 90, perfect: 2, superSaves: 2, chain: 5 };
+
 /** 이 경기의 기록과 개인 최고 → [{ key, value, best }] (best = 새 기록). 사람 경기면 개인 최고를 고쳐 저장 */
 export function arcadeRows(ctx) {
   const a = ctx && ctx.arcade;
   if (!a) return [];
   const save = ctx.save;
   const old = (save && typeof save.get === 'function' && save.get('arcade', null)) || {};
-  const rows = KEYS.map((k) => ({ key: k, value: a[k] | 0, best: !!a.human && (a[k] | 0) > 0 && (a[k] | 0) > (old[k] | 0) }));
-  if (a.human && save && typeof save.update === 'function' && rows.some((r) => r.best)) {
+  const rows = KEYS.map((k) => ({ key: k, value: a[k] | 0, best: !!a.human && (a[k] | 0) >= BEST_FROM[k] && (a[k] | 0) > (old[k] | 0) }));
+  if (a.human && save && typeof save.update === 'function' && KEYS.some((k) => (a[k] | 0) > (old[k] | 0))) {
     save.update('arcade', (o) => {
       const n = { v: 1 };
       for (const k of KEYS) n[k] = Math.max((o && o[k]) | 0, a[k] | 0);
@@ -124,7 +127,7 @@ export function buildArcade(parent, rows) {
   const box = el('div', 'rf-arcade', parent);
   return rows.map((r) => {
     const c = el('div', 'rf-cell' + (r.best ? ' rf-best' : ''), box);
-    el('b', 'k2-num', c, r.key === 'speed' ? t('result.arcade.kmh', { v: r.value }) : String(r.value));
+    el('b', 'k2-num', c, r.key === 'speed' ? (r.value > 0 ? t('result.arcade.kmh', { v: r.value }) : '-') : String(r.value));      // 슛이 없었다
     const n = el('span', null, c, t(LABEL[r.key]));
     if (r.best) el('em', null, n, t('result.best'));
     return c;

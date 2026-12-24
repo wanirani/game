@@ -8,7 +8,7 @@ import { el, cue, num, tint, shirtOf, crest, fig, pf, attrRow, lookRows, bodyOf,
 import { figure, s as svg, kitOf } from '../career_art.js';
 import { keysScreen } from '../career_keys.js';
 import { CB } from '../../data/career/career_balance.js';
-import { CONTINENTS, NATIONS, getNation, stripesOf } from '../../data/career/nations.js';
+import { CONTINENTS, NATIONS, getNation } from '../../data/career/nations.js';
 import { clubsOf, getClub, LEAGUES } from '../../data/career/leagues.js';
 import { defaultDraft, presetIds, presetDraft, suggestName, randomDraft, checkDraft } from '../../career/state.js';
 import { ATTRS, ROLES, weightRange, weightBase, bodyId, buildOf, attrSources, startAttrs, roomFor, attrOrder, isLocked, checkPoints, draftAttrs, recommendPoints, ovrOf, zeros } from '../../career/attrs.js';
@@ -100,12 +100,6 @@ function startScreen(ui, clubs) {
 
 // ── 1. 나라 ──────────────────────────────────────────────────────────────────────
 
-/** 나라의 색 줄무늬 (국기 그림이 아니라 색만) → CSS 바탕 */
-function stripes(id) {
-  const [way, ...c] = stripesOf(id);
-  return `linear-gradient(${way === 'v' ? 90 : 180}deg, ${c.map((x, i) => `${x} ${Math.round(i * 100 / c.length)}% ${Math.round((i + 1) * 100 / c.length)}%`).join(', ')})`;
-}
-
 function nationStep(ui, d, env) {
   const now = getNation(d.nation);
   let conf = now ? now.conf : CONTINENTS[0].id, turn = () => {};
@@ -122,9 +116,8 @@ function nationStep(ui, d, env) {
     for (const [dev, cap] of [['kb', 'Tab'], ['pad', 'Y']]) el('span', `k2-key cr-key-alt cr-key-${dev}`, tabs, cap).setAttribute('aria-hidden', 'true');      // 대륙을 넘기는 글쇠
     const cells = NATIONS.map((n) => {
       const b = el('button', 'cr-nation', grid);
-      el('i', null, b).style.setProperty('background', stripes(n.id));
+      el('span', 'k2-cut cr-nation-code', b, n.code);        // 국기 그림이 들어올 때(CA6)까지는 색도 무늬도 쓰지 않는다: 비슷하게 그린 깃발은 틀린 깃발로 보인다
       el('b', null, b, n.ko);
-      el('span', 'k2-sm', b, n.code);
       b.dataset.label = n.ko;
       return { n, it: kit.item(b, { group: g, key: 'n.' + n.id, value: { go: 'next' } }) };
     });

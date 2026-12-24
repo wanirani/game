@@ -264,7 +264,7 @@ class Rig {
 async function quick(r, each = async () => {}) {
   const go = r.touch ? (sel, tx) => r.tap(sel, tx) : () => r.key('Enter');
   await r.until('title', 100); await go('button');
-  await r.until('menu', 100); await go('button');
+  await r.until('menu', r.touch ? 450 : 100); await go('button');       // 손가락: 두 화면의 단추가 같은 자리다. 0.42초 안에 다시 누른 것은 두 번 두드린 것으로 보고 버린다 (blades.js echo)
   await r.until('career_slots'); await each('slots'); await go('.cr-slot');
   await r.until('career_create'); await each('create.start');
   if (!r.touch) await r.key('ArrowRight');

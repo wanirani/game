@@ -60,20 +60,6 @@ const ROWS = [
 /** { id, ko, code, conf, pool, tier } */
 export const NATIONS = ROWS.map(([id, ko, conf, pool, tier]) => ({ id, ko, code: id.toUpperCase(), conf, pool, tier }));
 
-// 나라 칸의 색 줄무늬: 나라를 떠올리게 하는 색 둘셋만 늘어놓는다. 국기 그림이 아니다(문장 · 별 · 달은 없다. 국기는 CA6). h = 가로 줄, v = 세로 줄
-const [W, R, B, G, Y, K, S, O] = ['#F7F7F2', '#D3202E', '#1B4FA8', '#138A4B', '#F9CF1D', '#1D1D20', '#6CB7EA', '#F08A24'];
-const NAVY = '#17305F', WINE = '#8A1D3C';
-const STRIPES = {
-  kor: ['h', W, R, B], ksa: ['h', G, W], jor: ['h', K, W, G], uzb: ['h', S, W, G], irq: ['h', R, W, K], irn: ['h', G, W, R], jpn: ['v', W, R, W], chn: ['h', R, Y], qat: ['v', W, WINE], aus: ['h', G, Y],
-  gre: ['h', B, W, B, W], ned: ['h', R, W, B], nor: ['v', R, W, NAVY], ger: ['h', K, R, Y], bel: ['v', K, Y, R], bih: ['v', B, Y, B], swe: ['v', B, Y, B], sui: ['v', R, W, R], sco: ['v', B, W, B], esp: ['h', R, Y, R],
-  aut: ['h', R, W, R], ita: ['v', G, W, R], eng: ['v', W, R, W], cze: ['h', W, R, B], cro: ['h', R, W, B], tur: ['v', R, W], por: ['v', G, R], fra: ['v', B, W, R],
-  gha: ['h', R, Y, G], rsa: ['h', R, G, Y], mar: ['h', R, G], sen: ['v', G, Y, R], alg: ['v', G, W], egy: ['h', R, W, K], cpv: ['h', B, W, R], civ: ['v', O, W, G], cod: ['h', S, Y, R], tun: ['h', R, W],
-  mex: ['v', G, W, R], usa: ['h', NAVY, W, R], hai: ['h', B, R], can: ['v', R, W, R], cuw: ['h', B, Y, B], pan: ['v', W, B, R],
-  bra: ['h', G, Y, B], arg: ['h', S, W, S], ecu: ['h', Y, B, R], uru: ['h', W, S, W, S], col: ['h', Y, B, R], par: ['h', R, W, B], nzl: ['v', NAVY, W, R],
-};
-/** → [방향 'h' | 'v', 색 …] */
-export const stripesOf = (id) => STRIPES[id] || ['h', W, S];
-
 /** 나라 고르기의 대륙 탭 여섯 */
 export const CONTINENTS = [
   { id: 'AFC', ko: '아시아' }, { id: 'UEFA', ko: '유럽' }, { id: 'CAF', ko: '아프리카' },

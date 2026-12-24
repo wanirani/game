@@ -658,6 +658,15 @@ export class Hud {
     if (m.clash) card = radar = true;                         // 격돌의 두 사람과 막대 앞에서는 물러난다
     toggle(this.cardEl, 'hud-near', card);
     toggle(this.radar, 'hud-near', radar);
+    let under = false;                                        // 레이더 뒤에 선 사람은 비쳐 보인다 (작은 화면에서 아래 줄의 동료가 덮인다)
+    if (!radar && m.phase === 'play') for (const p of m.players) {
+      if (p.state === 'out') continue;
+      const q = this._toScreen(p.x, 0.9, p.z);
+      if (!q || !q.on) continue;
+      const x = (q.x - this.W / 2) / u, y = (this.H - q.y) / u - DOCK.bottom;
+      if (x > DOCK.radar.left - 8 && x < DOCK.radar.left + DOCK.radar.w + 8 && y < DOCK.radar.h + 14) { under = true; break; }
+    }
+    toggle(this.radar, 'hud-under', under);
   }
 
   _toScreen(x, y, z) {

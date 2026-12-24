@@ -30,7 +30,7 @@ const CSS_HREF = 'css/notices.css';
 const BUF_KEYS = ['a', 'b', 'c', 's', 'ult'];
 const SIZE = PR.size || { small: 0.85, normal: 1, big: 1.2 };
 /** 칭찬 글자의 크기 (u) · 판이 설 수 있는 높이 (u, 위에서부터 — 공이나 과제 판이 있으면 다음 자리) */
-const POP_U = { B: 26, A: 36, S: 44 };
+const POP_U = { B: 26, A: 36, S: 44, P: 56 };       // P = 퍼펙트 슛: 찬 선수 곁에 크게 찍힌다 (_popNear)
 const POP_AT = [72, 146, 220, 294];
 const CHAIN_NOTES = PR.chainNotes || [1, 1.26, 1.5, 2];
 const RANK = { 1: 'big', 2: 'normal' };
@@ -47,6 +47,9 @@ function popFrame(k, sign) {
   return [`translateX(${(sign * dx).toFixed(1)}%) scale(${sc.toFixed(3)})`, op.toFixed(2)];
 }
 const POP_TABLE = [1, -1].map((sign) => Array.from({ length: POP_STEPS + 1 }, (_, i) => popFrame(i / POP_STEPS, sign)));
+/** 퍼펙트의 도장: 7틱에 1.6배 → 1배로 내리찍고, 끝 12틱에 흐려진다 (틱마다 한 칸) */
+const STAMP_IN = 7, STAMP_OUT = 12;
+const STAMP_TABLE = Array.from({ length: STAMP_IN + 1 }, (_, i) => { const u = i / STAMP_IN; return [`scale(${(1.6 - 0.6 * u * u).toFixed(3)})`, (0.4 + 0.6 * u).toFixed(2)]; });
 
 function el(tag, cls, parent, text) {
   const e = document.createElement(tag);
@@ -297,7 +300,7 @@ export class Notices {
     const best = slot === 1 && !!n.best && n.kmh > 0 && this.st.bestKmh >= (PR.bestFrom ?? 60);
     const sub = n.kmh > 0 ? t('banner.speed', { v: n.kmh }) + (best ? '  ' + t('banner.best') : '') : '';
     // hud.popup 을 거친다 (feelprobe 가 그 함수를 감싸 기록한다)
-    this.hud.popup(t(n.key, n.vars), { side: slot === 2 ? 'theirs' : 'mine', cls: n.cls, sub, best, color: n.color, ticks: n.ticks });
+    this.hud.popup(t(n.key, n.vars), { side: slot === 2 ? 'theirs' : 'mine', cls: n.cls, sub, best, color: n.color, ticks: n.ticks, stampAt: n.pk === 'perfect' && slot === 1 ? n.at : -1 });
     // 짧은 스팅어 (F-17 · F-32): 내 편의 A 칭찬에만
     const au = this.ctx.audio;
     if (au && slot === 1 && n.cls !== 'B' && typeof au.stinger === 'function') {
@@ -306,12 +309,12 @@ export class Notices {
     }
   }
 
-  /** 칭찬 판 한 개 (hud.popup 이 부른다). opts = { side 'mine'|'theirs', cls, sub, best, color, ticks } */
+  /** 칭찬 판 한 개 (hud.popup 이 부른다). opts = { side 'mine'|'theirs', cls, sub, best, color, ticks, stampAt = 이 선수 곁에 크게 찍는다 } */
   popup(text, opts = {}) {
     if (!this.root || !text) return;
     const slot = opts.side === 'theirs' ? 2 : 1, P = this.pops[slot], u = this.hud.u || 1;
     const mul = SIZE[(this.ctx.settings || {}).popupSize] ?? 1, mine = this.st ? this.st.mine : 0;
-    setVar(P.box, '--nt-fs', Math.max(18, (POP_U[opts.cls || 'A'] ?? POP_U.A) * mul * u).toFixed(1) + 'px');
+    setVar(P.box, '--nt-fs', Math.max(18, (POP_U[opts.stampAt >= 0 ? 'P' : opts.cls || 'A'] ?? POP_U.A) * mul * u).toFixed(1) + 'px');
     setVar(P.box, '--nt-bar', `var(--c${slot === 1 ? mine : 1 - mine})`);
     setText(P.text, text);
     setText(P.sub, opts.sub || '');
@@ -321,10 +324,45 @@ export class Notices {
     if (opts.color) P.box.style.setProperty('--nt-c', opts.color); else P.box.style.removeProperty('--nt-c');
     P.box.style.display = '';
     const B = this.boxes[slot - 1];
-    if (B) this._popAt(P.box, B, u);
+    P.stamp = opts.stampAt >= 0;
+    toggle(P.box, 'nt-stamp', P.stamp);
+    if (B && !(P.stamp && this._popNear(P.box, B, u, opts.stampAt))) { toggle(P.box, 'nt-near', false); this._popAt(P.box, B, u); }
     P.t0 = this._now(); P.len = opts.ticks || 48; P.step = -1;
     this._animPop(P, slot, P.t0);
     this.life[slot] = P.t0 + P.len;
+  }
+
+  /** 퍼펙트의 자리: 찬 선수의 머리 위나 등 뒤. 공이 갈 길 · 그 선수와 이름표 · 골문 · 다른 판을 하나도 덮지 않는 곳만 쓴다. → 섰는가 (못 서면 늘 서던 구석에) */
+  _popNear(box, B, u, id) {
+    const m = this.hud.match, help = this.hud.help, W = this.hud.W || 1280, H = this.hud.H || 720;
+    const p = m && m.players && m.players[id], b = m && m.ball, H2 = this.hud;
+    if (!p || !b) return false;
+    const f = H2._toScreen(p.x, 0, p.z);
+    if (!f || !f.on) return false;
+    const fx = f.x, fy = f.y, hy = H2._toScreen(p.x, 2.2, p.z).y - 40 * u;      // 40u = 이름표의 몫
+    const path = [];
+    for (let i = 0; i <= 12; i++) { const dt = i / 15, s = H2._toScreen(b.x + (b.vx || 0) * dt, Math.max(0.2, b.y + (b.vy || 0) * dt - 5 * dt * dt), b.z + (b.vz || 0) * dt); if (s) path.push(s.x, s.y); }
+    toggle(box, 'nt-near', true);
+    this._rect(B);
+    const w = B.x1 - B.x0, h = B.y1 - B.y0, away = path.length > 2 && path[path.length - 2] < path[0] ? 1 : -1, pad = 16 * u;
+    const zones = (help && help.zones) || [];
+    const free = (x, y) => {
+      const R = { x0: x - pad, y0: y - pad, x1: x + w + pad, y1: y + h + pad };
+      if (x < 12 * u || x + w > W - 12 * u || y < 62 * u || y + h > H - 110 * u) return false;
+      if (R.x0 < fx + 14 * u && R.x1 > fx - 14 * u && R.y0 < fy + pad && R.y1 - pad > hy) return false;
+      for (let i = 0; i < path.length; i += 2) if (path[i] > R.x0 && path[i] < R.x1 && path[i + 1] > R.y0 && path[i + 1] < R.y1) return false;
+      for (const z of zones) if (z.x0 < R.x1 && z.x1 > R.x0 && z.y0 < R.y1 && z.y1 > R.y0) return false;
+      return !(help && help._goalCover && help._goalCover({ x0: x, y0: y, x1: x + w, y1: y + h }) > 0);
+    };
+    const up = hy - h - 4 * u, side = away * (w / 2 + 30 * u);
+    for (const [cx, y] of [[fx, up], [fx + away * w * 0.3, up], [fx + away * w * 0.55, up], [fx, up - 50 * u], [fx + away * w * 0.5, up - 50 * u], [fx + side, (hy + fy - h) / 2], [fx + side, fy - h * 0.3], [fx, fy + 26 * u], [fx + away * w * 0.5, fy + 26 * u]]) {
+      const x = Math.min(W - 12 * u - w, Math.max(12 * u, cx - w / 2));
+      if (!free(x, y)) continue;
+      setVar(box, '--nt-x', x.toFixed(1) + 'px'); setVar(box, '--nt-y', y.toFixed(1) + 'px');
+      B.x0 = x; B.x1 = x + w; B.y0 = y; B.y1 = y + h;
+      return true;
+    }
+    return false;
   }
 
   /** 판의 높이: 얼굴 줄 바로 아래. 공이 거기 있거나 곧(40틱) 지나가면, 또는 과제 판이 서 있으면 한 칸씩 아래로 */
@@ -470,6 +508,14 @@ export class Notices {
 
   /** 팝업 한 장의 지금 모습 (경기 틱 → 표의 한 칸) */
   _animPop(P, slot, tick) {
+    if (P.stamp) {
+      const age = Math.max(0, tick - P.t0) | 0, left = P.len - age, st = age <= STAMP_IN ? age : left < STAMP_OUT ? 100 + left : STAMP_IN;
+      if (st === P.step) return;
+      P.step = st;
+      P.box.style.transform = st > 99 ? 'none' : STAMP_TABLE[st][0];
+      P.box.style.opacity = st > 99 ? (Math.max(0, left) / STAMP_OUT).toFixed(2) : STAMP_TABLE[st][1];
+      return;
+    }
     const k = Math.min(1, Math.max(0, (tick - P.t0) / Math.max(1, P.len)));
     const step = Math.round(k * POP_STEPS);
     if (step === P.step) return;

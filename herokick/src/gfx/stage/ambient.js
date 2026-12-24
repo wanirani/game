@@ -324,7 +324,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
           } else if (ev.phase === 'impact') {
             if (r) r.cue('flash', ult ? 0.8 : 0.6, col);
             S.imp = realT; S.impX = ev.x || 0; S.impZ = ev.z || 0; impC.copy(col);
-            if (id === 'moon' && (ev.powerLeft ?? 1) >= 0.5) { bursts.emit('debris', S.impX, 0.2, S.impZ, n3([8, 16, 24])); bursts.emit('smoke', S.impX, 0.3, S.impZ, 3); }
+            if (id === 'moon' && (ev.powerLeft ?? 1) >= 0.5) { bursts.emit('debris', S.impX, 0.2, S.impZ, n3([8, 16, 24])); bursts.emit('moondust', S.impX, 0.3, S.impZ, 4); }
           } else if (ev.phase === 'end') { if (r) r.cue('undim'); S.darkT = 0; S.spotBy = -1; S.spotOn = false; }
           break;
         }

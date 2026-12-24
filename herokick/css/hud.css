@@ -96,6 +96,7 @@
 .hud-card-sta-fill { height: 100%; background: var(--good); transform-origin: 0 50%; }
 .hud-card-sta-fill.hud-tired { background: var(--bad); }
 .hud-radar { position: absolute; left: calc(50% + 40 * var(--u)); bottom: calc(10 * var(--u)); width: calc(122 * var(--u)); height: calc(76 * var(--u)); transition: opacity .12s linear; }
+.hud-radar.hud-under { opacity: .4; }
 .hud-card.hud-near, .hud-radar.hud-near { opacity: .25; }
 
 /* ── 가운데 위의 낱말 (점수판 바로 아래). 작은 줄 · 낱말 · 큰 낱말. 하나가 뜨면 앞의 것은 사라진다 ── */

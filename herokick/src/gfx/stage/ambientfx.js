@@ -52,6 +52,7 @@ void main() {
     o = mat2(cos(a), sin(a), -sin(a), cos(a)) * (position.xy * vec2(sz, sz * 0.6 * f));
     al *= (0.5 + 0.6 * f) * smoothstep(1.5, 4.5, -mv.z);    // glint on the flip; no sheets blown up across the lens
   } else if (kind > 5.5 && kind < 6.5) o.x *= 2.5;
+  else if (kind > 2.5 && kind < 3.5) al *= smoothstep(1.1, 3.6, -mv.z / max(sz, 0.5));    // a puff blown up across the lens hides the players: it thins out as it nears
   mv.xy += o;
   vC = aC;
   vA = al;
@@ -103,6 +104,7 @@ const R = {
   debris: [2, 1, 2, 1, 2, 6, 1.62, 0.05, 3.5, 4.5, 0.3, 0.24, 1, 3, 0x8A8C94, 0x5E6068, 0.6],
   dune: [3, 1, 3, 0.25, 3, 7, -0.15, 0.4, 2, 3.5, 0.8, 2.6, 1, 0, 0xE8CC8A, 0xF0D9A6, 3],
   smoke: [3, 1, 2, 1, 0.5, 1.5, -0.4, 0.5, 3, 5, 1.2, 3.5, 1, 0, 0xCCCCCC, 0x8A8A8A, 0.6],
+  moondust: [3, 1, 2, 1, 0.6, 1.8, 0.5, 0.9, 1.1, 1.9, 0.7, 1.9, 1, 0, 0xB9BCC6, 0x7C7F8A, 0.6],      // gone before the celebration camera comes near
   confetti: [2, 1, 1, 0.5, 8, 16, 3, 2.2, 3, 5, 0.085, 0.085, 1, 14, 0xFFFFFF, 0xFFD040, 0.8],
   shell: [1, 0, 0, 1, 7, 11, 9.8, 1.4, 1.4, 2.0, 0.28, 0.1, 3, 0, 0xFFD27A, 0xFFFFFF, 0],
   ring: [1, 0, 5, 1, 10, 11, 9.8, 1.5, 1.3, 1.8, 0.62, 0.22, 1.9, 0, 0xFFFFFF, 0xFFD27A, 0],         // shells (director, STADIUM_SPEC 6.2)

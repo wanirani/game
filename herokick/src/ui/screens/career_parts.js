@@ -94,7 +94,7 @@ export function careerBar(kit, st, o = {}) {
     const at = TABS.indexOf(o.tab);
     const g = kit.tabs(bar, TABS.map((x) => t('career.hub.tab.' + x)), at, (i) => { if (i !== at && kit.alive()) kit.close('tab.' + TABS[i], i < at ? 'back' : 'go'); });
     g.items.forEach((it) => it.el.classList.add('cr-tab'));
-    if (st.me.ap > 0) { const n = el('i', 'cr-ap', g.items[1].el, String(st.me.ap)); n.setAttribute('aria-label', t('career.hub.ap', { n: st.me.ap })); }
+    if (st.me.ap > 0) { g.items[1].el.classList.add('cr-tab-ap'); const n = el('i', 'cr-ap', g.items[1].el, String(st.me.ap)); n.setAttribute('aria-label', t('career.hub.ap', { n: st.me.ap })); }
   }
   if (o.memory) el('span', 'cr-warn', bar.end(), t('career.save.memory.short'));
   const lv = kit.coin(bar, o.lv ?? st.me.lv, t('career.look.lv'));

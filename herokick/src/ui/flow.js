@@ -254,7 +254,8 @@ export async function runFlow(ui, start = 'title') {
       await ui.show(next);
       next = 'menu';
     } else if (next === 'menu') {
-      next = (await ui.show('menu', { focus: last })) || 'menu';
+      next = await ui.show('menu', { focus: last });
+      if (!next) { next = 'menu'; await new Promise((r) => setTimeout(r, 60)); }      // 고르지 않고 닫혔다(다른 장면이 화면을 걷어 갔다): 쉬지 않고 되묻으면 쪽이 멎는다
     } else {
       // 타이틀을 가만히 두면 'attract': 메뉴 장면이 시연 경기를 틀고, 끝나면 타이틀을 다시 연다 (scenes/menu.js)
       const picked = await ui.show('title', { onReady: () => warmScreens(ui) });

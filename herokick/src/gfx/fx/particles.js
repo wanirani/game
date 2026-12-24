@@ -447,6 +447,8 @@ const _n = new THREE.Vector3();
 const _pos = new THREE.Vector3();
 const _scl = new THREE.Vector3();
 
+const RING_BAND = [0.8, 0.88, 0.94, 0.975, 1], RING_TONE = [0, 0.22, 0.6, 1, 0];      // 테의 안쪽 → 바깥쪽: 반지름 · 밝기
+
 export class RingPool {
   constructor(capacity) {
     this.cap = capacity;
@@ -461,9 +463,16 @@ export class RingPool {
     this.life = new Float32Array(n);
     this.rgb = new Float32Array(n * 3);
     this.world = new Uint8Array(n);
-    const g = new THREE.RingGeometry(0.8, 1, 48, 1);
+    // 충격파: 바깥에 밝은 앞섶, 안쪽으로 길게 사라지는 꼬리 (평평한 한 색의 테는 종이 고리로 보인다). 밝기는 점의 색에 실어 띠와 같은 셰이더 프로그램을 쓴다
+    const g = new THREE.RingGeometry(RING_BAND[0], 1, 64, RING_BAND.length - 1);
+    const at = g.attributes.position, tone = new Float32Array(at.count * 3);
+    for (let i = 0; i < at.count; i++) {
+      const j = Math.floor(i / 65), k = RING_BAND[j] / Math.hypot(at.getX(i), at.getY(i));
+      at.setXY(i, at.getX(i) * k, at.getY(i) * k);
+      tone.fill(RING_TONE[j], i * 3, i * 3 + 3);
+    }
     g.rotateX(-Math.PI / 2);              // 땅에 눕힌다: 법선 = +Y
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));     // 흰색: 띠와 같은 셰이더 프로그램을 쓴다
+    g.setAttribute('color', new THREE.BufferAttribute(tone, 3));
     this.mesh = new THREE.InstancedMesh(g, additiveBasic(), n);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -497,7 +506,7 @@ export class RingPool {
       const u = t / this.life[i];
       const e = 1 - (1 - u) * (1 - u) * (1 - u);
       const i3 = i * 3;
-      const fade = Math.pow(1 - u, 1.3);
+      const fade = 1.25 * Math.pow(1 - u, 1.7);       // 커질수록 옅게
       this.ring(this.p[i3], this.p[i3 + 1], this.p[i3 + 2], this.r0[i] + (this.r1[i] - this.r0[i]) * e,
         this.rgb[i3] * fade, this.rgb[i3 + 1] * fade, this.rgb[i3 + 2] * fade, this.nrm[i3], this.nrm[i3 + 1], this.nrm[i3 + 2]);
     }

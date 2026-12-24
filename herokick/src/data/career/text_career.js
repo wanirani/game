@@ -102,7 +102,7 @@ export const TEXT_CAREER = {
   'career.mission.done': '미션 달성', 'career.mission.fail': '미션 실패',
 
   // 경기 뒤
-  'career.post.title': '경기 기록', 'career.post.win': '승리', 'career.post.draw': '무승부', 'career.post.loss': '패배', 'career.post.forfeit': '경기 포기',
+  'career.post.title': '경기 기록', 'career.post.titleLast': '마지막 경기 기록', 'career.post.win': '승리', 'career.post.draw': '무승부', 'career.post.loss': '패배', 'career.post.forfeit': '경기 포기',
   'career.post.rate': '평점', 'career.post.mvp': '오늘의 선수', 'career.post.xp': '경험치 +{n}', 'career.post.bank': '더 큰 무대가 필요합니다. 남는 경험치는 쌓아 둡니다',
   'career.post.lv': '레벨 {n}!', 'career.post.ap': '포인트 {n}개를 얻었습니다', 'career.post.coin': '+{n} 코인', 'career.post.pop': '인기도 +{n}',
   'career.post.rank': '{n}위', 'career.post.up': '{n}계단 상승', 'career.post.down': '{n}계단 하락', 'career.post.same': '순위 그대로',
@@ -113,7 +113,7 @@ export const TEXT_CAREER = {
   // 알림 띠
   'career.note.lv': '레벨 {n}! 포인트를 {ap}개 얻었습니다', 'career.note.attr': '훈련으로 {attr} +1', 'career.note.easier': '감독님 말씀: 요즘 힘들지? 난이도를 한 칸 낮춰도 괜찮아', 'career.note.harder': '감독님 말씀: 요즘 너무 쉽지? 난이도를 한 칸 올려 보자', 'career.tip.go': '난이도 바꾸기',
   'career.note.cap': '이 무대에서 오를 수 있는 끝까지 왔습니다', 'career.note.bank': '쌓아 둔 경험치로 레벨이 올랐습니다', 'career.note.news': '새 기사가 나왔습니다', 'career.note.first': '첫 승리입니다!',
-  'career.note.free': '첫 경기 전까지는 쓴 포인트를 무료로 되돌려받을 수 있습니다',
+  'career.note.free': '첫 경기 전에는 포인트를 무료로 되돌립니다',
 
   // 선수 탭
   'career.me.spend': '포인트 쓰기', 'career.me.ok': '이대로 올리기',
@@ -136,7 +136,7 @@ export const TEXT_CAREER = {
   'career.end.rate': '평균 평점', 'career.end.rep': '평판', 'career.end.up': '승격', 'career.end.down': '강등',
   'career.end.offers': '들어온 제안', 'career.end.none': '이번에는 위에서 온 제안이 없습니다',
   'career.end.need.rep': '평판 {n}부터 위에서 제안이 옵니다. 지금은 {v}입니다', 'career.end.need.pop': '인기도 {n}부터 위에서 제안이 옵니다. 지금은 {v}입니다',
-  'career.offer.up': '한 단계 위', 'career.offer.skip': '두 단계 위', 'career.offer.same': '같은 리그 다른 팀', 'career.offer.stay': '팀에 남기', 'career.offer.promo': '승격, 재계약', 'career.offer.safe': '같은 리그에서 온 손길',
+  'career.offer.up': '한 단계 위', 'career.offer.skip': '두 단계 위', 'career.offer.same': '같은 리그 팀', 'career.offer.stay': '팀에 남기', 'career.offer.promo': '승격, 재계약', 'career.offer.safe': '같은 리그에서 온 손길',
   'career.offer.wage': '연봉 {n} 코인', 'career.offer.sign': '계약금 {n} 코인', 'career.offer.rank': '지난 시즌 {n}위', 'career.offer.lv': '여기서는 레벨 {n}까지 성장', 'career.offer.pick': '추천', 'career.offer.go': '서명하러 가기',
 
   // 서명
@@ -159,7 +159,7 @@ export const TEXT_LOOK = {
   'career.look.rate': '평점 {n}', 'career.look.rec.none': '아직 뛴 경기가 없습니다', 'career.look.role': '{role}, 종합 {n}', 'career.look.final': '최종',
   'career.look.out.d': '다른 기기에서 이어 할 때 씁니다', 'career.look.in.d': '다른 기기에서 복사한 코드를 넣습니다', 'career.look.over.d': '지금 선수 위에 덮어씁니다', 'career.look.clear.d': '이 칸의 선수를 지웁니다',
   'career.look.copied': '복사했습니다',
-  'career.look.later': '다음에', 'career.look.ovr': '종합', 'career.look.rating': '평점', 'career.look.total': '통산', 'career.look.auto': '추천대로', 'career.look.train': '특별 훈련', 'career.look.done': '마쳤습니다',
+  'career.look.later': '준비 중', 'career.look.ovr': '종합', 'career.look.rating': '평점', 'career.look.total': '통산', 'career.look.auto': '추천대로', 'career.look.train': '특별 훈련', 'career.look.done': '마쳤습니다',
   'career.look.coin': '{n} 코인', 'career.look.tag': '이름표', 'career.look.reset': '되돌려받기', 'career.look.free': '무료',
   'career.look.win': '{n}승', 'career.look.games': '{n}경기', 'career.look.prize': '상금 코인',
   'career.look.pay': '연봉', 'career.look.fee': '계약금', 'career.look.nofee': '없음', 'career.look.last': '지난 시즌', 'career.look.cap': '성장 한도',

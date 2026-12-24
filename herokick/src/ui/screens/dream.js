@@ -14,7 +14,7 @@ import { rareFont } from '../rarefont.js';
 import { pickMatch } from '../flow.js';
 
 const STATS = ['speed', 'power', 'shot', 'pass', 'defense', 'tech'];
-const KINDS = ['shot', 'dribble', 'defense', 'save', 'ultimate'];
+const KINDS = ['ultimate', 'shot', 'save', 'dribble', 'defense'];      // 앞의 둘만 보인다: 궁극기, 그다음은 슛(골키퍼는 세이브)
 const SLOT_LABEL = ['GK', 'DF', 'MF', 'FW', 'FW'];
 const NAME_PRESETS = 8;
 const GOLD = '#ffc93c';
@@ -217,7 +217,7 @@ function editScreen(ui, st) {
       x.tag.textContent = on ? (in_ === s ? SLOT_LABEL[in_] : t(in_ >= 0 ? 'dream.swap' : 'dream.put')) : in_ >= 0 ? SLOT_LABEL[in_] : h.role;
     }
   };
-  /** 왼쪽 아래: 보고 있는 영웅의 이름 · 나라와 역할 · 능력치 여섯, 그 위 한 줄에 필살기 */
+  /** 왼쪽 아래: 보고 있는 영웅의 이름 · 나라와 역할 · 능력치 여섯, 그 위 한 줄에 으뜸 필살기 둘 */
   const look = (h) => {
     if (!h) return;
     const box = refs.info, sp = refs.moves;
@@ -230,9 +230,8 @@ function editScreen(ui, st) {
     for (const s of STATS) { const d = el('div', 'k2-dream-stat', box); el('span', null, d, t('hero.stat.' + s)); el('b', 'k2-num', d, String(Math.max(0, Math.min(10, Number(h.stats && h.stats[s]) || 0)))); }
     let specials = {};
     try { specials = data.heroSpecials(h.id) || {}; } catch { specials = {}; }
-    for (const kind of KINDS) {
+    for (const kind of KINDS.filter((v) => specials[v]).slice(0, 2)) {
       const x = specials[kind];
-      if (!x) continue;
       const d = el('div', kind === 'ultimate' ? 'k2-dream-ult' : null, sp);
       el('span', null, d, t('practice.kind.' + kind));
       if (x.element) { const i = el('i', null, d); try { i.title = clean(data.elementInfo(x.element).name); } catch { /* 그림만 */ } k.pic(i, `ui/icon_${x.element}.webp`, '', false); }
@@ -316,7 +315,7 @@ function editScreen(ui, st) {
       const bar = kit.bar(st.dream.name);
       refs.title = bar.title2;
       const end = bar.end(), tg = kit.group(end, { axis: 'x' });
-      const tool = (key, label) => { const b = el('button', 'k2-dream-tool k2-item', end); el('span', null, b, label); const v = el('b', null, b); kit.item(b, { group: tg, key, sfx: 'ui_ok', press: () => { tools[key](); return undefined; } }); return v; };
+      const tool = (key, label) => { const b = el('button', 'k2-dream-tool k2-item', end); el('span', null, b, label); const v = el('b', null, b); el('i', 'k2-chev k2-chev-r', b); kit.item(b, { group: tg, key, sfx: 'ui_ok', press: () => { tools[key](); return undefined; } }); return v; };
       refs.slot = tool('slot', t('dream.slotLabel'));
       tool('name', t('dream.name')).textContent = t('dream.change');
       const dye = tool('kit', t('dream.kit'));

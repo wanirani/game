@@ -17,6 +17,8 @@ const PRE = 120;              // 일격의 앞부분
 const CALM = 60;              // 번쩍임 줄이기: 어두워지고 밝아지는 시간
 const LOST_MS = 2500;         // 새 화면이 이만큼 오지 않으면 그냥 연다
 const KEEP_MS = 900;          // 남겨 둔 누름이 살아 있는 시간
+const TWICE_MS = 320;         // 누른 뒤 이 안에 다시 누른 것은 두 번 두드린 것이다: 새 화면의 누름으로 세지 않는다
+const ECHO_MS = 420, ECHO_PX = 48;                   // 새 화면이 빨리 떴어도 같은 자리를 이 안에 다시 누른 것은 마찬가지다
 const TAN = 0.3;              // 기울기 16.699도
 
 /** 움직임 줄이기 (운영 체제의 설정) */
@@ -29,6 +31,9 @@ export class Blades {
     this.ui = ui;
     this.st = 'idle';        // idle · armed(이번 프레임에 시작) · held(묻는 창이 그 위에 떠 있다) · in(덮는 중) · shut(다 덮었다) · out(여는 중)
     this.job = null;
+    this.from = null;        // 이 화면을 연 손가락의 자리와 때 (echo)
+    this.down = null;
+    if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('pointerdown', (ev) => { this.down = { x: ev.clientX, y: ev.clientY, at: performance.now() }; }, true);
     this.last = null;        // 마지막 바꿈을 잰 것 { how, shut, ready, open, end } (누른 때부터의 밀리초) — 시험이 읽는다
     this.box = null;
   }
@@ -45,10 +50,16 @@ export class Blades {
     this.box.hidden = true;
     // 덮는 동안의 손가락: 결정 판이나 돌아가기 위였으면 새 화면에서 같은 일을 한다. 다른 곳을 누른 것은 새 화면에서 뜻이 달라지므로 버린다
     this.box.addEventListener('pointerdown', (ev) => {
-      if (!this.busy) return;
+      if (!this.busy || performance.now() - this.job.t0 < TWICE_MS || this.echo(ev)) return;
       const hit = document.elementsFromPoint(ev.clientX, ev.clientY).map((n) => n.closest && n.closest('.k2-act, .k2-back')).find(Boolean);
       if (hit) this.job.keep = { dir: hit.classList.contains('k2-back') ? 'back' : 'ok', at: performance.now(), tap: true };
     });
+  }
+
+  /** 방금 화면을 바꾼 그 자리를 곧바로 다시 누른 것인가 (손가락 · 마우스. 글쇠와 패드는 아니다): 두 번 두드려도 한 화면만 간다 */
+  echo(ev) {
+    const f = this.from;
+    return !!f && performance.now() - f.at < ECHO_MS && Math.hypot(ev.clientX - f.x, ev.clientY - f.y) < ECHO_PX;
   }
 
   /** 화면 하나가 닫혔다. root 는 아직 붙어 있다. o = { how, hero, name, team, soft(번쩍임 없이: 타이틀은 스스로 번쩍였다) } */
@@ -56,6 +67,9 @@ export class Blades {
     const j = this.job;
     if (j && j.next && j.next.root === root) { root.remove(); j.next = null; return; }     // 아직 보이지도 않은 화면이 닫혔다: 칼날은 덮은 채 다음을 기다린다
     if (j) this._end(j, true);
+    const p = this.down, now = performance.now();
+    this.from = p && now - p.at < 700 ? { x: p.x, y: p.y, at: now } : null;
+    this.down = null;
     this._nodes();
     const cs = getComputedStyle(root);
     const g = this.job = { root, how: o.how, o, c: cs.getPropertyValue('--c').trim() || '#d6182c', team: o.team || root.dataset.team || null, next: null, keep: null, t0: performance.now(), go: null, started: null, extra: [] };
@@ -82,7 +96,7 @@ export class Blades {
 
   _flash(g) {
     const f = this._under('k2-hit', g);
-    f.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 100, easing: 'ease-out', fill: 'both' });
+    f.animate([{ opacity: 0.45 }, { opacity: 0 }], { duration: 100, easing: 'ease-out', fill: 'both' });
   }
 
   /** 하얀 판이 띠로 열리고, 영웅은 오른쪽에서, 이름은 왼쪽에서 꽂힌다 */

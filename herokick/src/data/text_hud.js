@@ -27,8 +27,8 @@ export const HUD_TEXT = Object.freeze({
   'cue.deny.none': '쓸 필살기가 없어요',
 
   'tip.move': '움직이기: {MOVE}',
-  'tip.pass': '패스 {A}, 로빙 {LOB}, 스루 {THR}. 파란 표시가 받을 동료',
-  'tip.pass.classic': '패스 {A} (길게 누르면 로빙이나 스루). 파란 표시가 받을 동료',
+  'tip.pass': '패스 {A}, 로빙 {LOB}, 스루 {THR}. 파란 표시가 공을 받을 동료예요',
+  'tip.pass.classic': '패스 {A} (길게 누르면 로빙이나 스루). 파란 표시가 공을 받을 동료예요',
   'tip.shoot': '슛 {B}: 누르고 있다가 금색 칸에서 떼면 강슛',
   'tip.cross': '골문 옆에서 {LOB}를 누르면 크로스, 고리가 금색일 때 {B}로 헤딩',
   'tip.cross.classic': '골문 옆에서 {A}를 길게 누르면 크로스, 고리가 금색일 때 {B}로 헤딩',

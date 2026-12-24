@@ -29,7 +29,7 @@
 }
 .ti-ring { left: calc(-560 * var(--t)); top: calc(-200 * var(--t)); width: calc(1120 * var(--t)); height: calc(400 * var(--t)); border: calc(9 * var(--t)) solid #ffe9a8; border-radius: 50%; box-shadow: 0 0 calc(34 * var(--t)) #ffb040, inset 0 0 calc(34 * var(--t)) #ffb040; opacity: 0; }
 .ti-seal { top: calc(112 * var(--t)); transform: rotate(-3deg); }
-.ti-tag { left: calc(-320 * var(--t)); top: calc(200 * var(--t)); width: calc(640 * var(--t)); text-align: center; white-space: nowrap; font: max(9px, calc(17 * var(--t))) / 1 var(--font-title); letter-spacing: 0.5em; text-indent: 0.5em; color: #fff3cf; text-shadow: 0 0 calc(8 * var(--t)) #000, 0 calc(2 * var(--t)) 0 #000; }
+.ti-tag { left: calc(-320 * var(--t)); top: calc(200 * var(--t)); width: calc(640 * var(--t)); text-align: center; white-space: nowrap; font: max(9px, calc(17 * var(--t))) / 1 var(--font-title); letter-spacing: 0.5em; text-indent: 0.5em; color: #fff3cf; padding: calc(7 * var(--t)) 0; margin-top: calc(-5 * var(--t)); background: linear-gradient(90deg, rgba(10, 7, 9, 0) 19%, rgba(10, 7, 9, .78) 31%, rgba(10, 7, 9, .78) 69%, rgba(10, 7, 9, 0) 81%); text-shadow: 0 calc(2 * var(--t)) 0 #000; }
 
 /* 붓 베기 · 번쩍 */
 .ti-slash { left: -10%; top: 56%; width: 120%; height: calc(150 * var(--t)); opacity: 0; transform-origin: 0 50%; pointer-events: none; background: linear-gradient(#0a0608 30%, #e8b84a 43%, #fff6cf 50%, #e8b84a 57%, #0a0608 70%); clip-path: polygon(0 52%, 5% 36%, 23% 24%, 21% 31%, 49% 12%, 47% 20%, 75% 3%, 100% 34%, 97% 50%, 100% 68%, 71% 97%, 73% 87%, 45% 85%, 47% 78%, 21% 73%, 5% 62%); }

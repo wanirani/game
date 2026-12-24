@@ -24,6 +24,7 @@ uniform vec3 uTop, uHorizon, uBottom, uSunDir, uSunColor, uCloudColor, uAurora0,
 uniform float uTime, uStars, uClouds, uAurora, uAsh, uNight;
 uniform vec4 uFx, uBolt[2], uStar[2], uAurT, uBandP;
 uniform vec2 uStarT, uErupt;
+uniform vec4 uFog;                    // the live fog colour and how much of it lies on the horizon
 uniform sampler2D uBand;
 varying vec3 vDir;
 
@@ -79,6 +80,7 @@ void main() {
     c += vec3(1.0, 0.33, 0.08) * uFx.w * 2.5 * exp(-da * da * 40.0) * exp(-abs(el - uErupt.y) * 5.0) * smoothstep(-0.02, 0.06, el);
   }
   c *= 1.0 - 0.75 * uFx.x;
+  c = mix(c, uFog.rgb, uFog.w * mix(1.0, 0.85, uFx.x) * (1.0 - smoothstep(0.0, 0.1, el)));   // the open ground ends in the fog colour: without this the horizon was a hard cream band
   for (int i = 0; i < 2; i++) {
     vec4 B = uBolt[i];
     if (B.z >= 0.0 && B.z < 0.45) {
@@ -128,6 +130,7 @@ function skyUniforms(sky, night, band) {
     uAsh: { value: sky.ashClouds ? 1 : 0 },
     uNight: { value: night ? 1 : 0 },
     uFx: v(0, 0, 1, 0),
+    uFog: v(0, 0, 0, 0),
     uBolt: { value: [new THREE.Vector4(0, 0, -1, 0), new THREE.Vector4(0, 0, -1, 0)] },
     uStar: { value: [new THREE.Vector4(), new THREE.Vector4()] },
     uStarT: { value: new THREE.Vector2(-1, -1) },
@@ -152,6 +155,7 @@ export function nightSky(sky) {
   };
 }
 
+const OPEN = ['grass', 'dirt'];      // grounds that run out into a bare plain where no stand closes the view
 /** buildSky(look, night) → { mesh, uniforms, update(camera, t), loadBand(pitchId) → Promise<bool> } */
 export function buildSky(look, night = false) {
   const sky = night && !look.sky.stars ? nightSky(look.sky) : look.sky;
@@ -162,6 +166,7 @@ export function buildSky(look, night = false) {
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(SKY_RADIUS, 40, 20), mat);
   mesh.name = 'sky';
+  uniforms.uFog.value.w = look.ground && OPEN.includes(look.ground.type) ? 0.92 : 0;
   mesh.frustumCulled = false;
   mesh.renderOrder = 0.6;   // after everything solid (0) and the stands (0.5): the sky shader is the dearest full-screen one and only the pixels left over pay for it
   return {
@@ -169,6 +174,10 @@ export function buildSky(look, night = false) {
     update(camera, t) {
       mesh.position.copy(camera.position);
       uniforms.uTime.value = t;
+      const fog = uniforms.uFog.value, on = fog.w > 0;
+      let scene = mesh.parent;
+      while (on && scene && !scene.fog) scene = scene.parent;
+      if (on && scene) { const c = scene.fog.color; fog.x = c.r; fog.y = c.g; fog.z = c.b; }
     },
     /** Fable band reader: loadTexture skips the request when the manifest lists the file as absent */
     async loadBand(id) {

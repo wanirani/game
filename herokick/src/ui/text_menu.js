@@ -11,7 +11,7 @@ const NEW = {
   'menu.short.cupDone': '끝난 대회의 대진표를 봅니다.',
   'menu.short.dream': '영웅 다섯을 골라 내 팀을 만듭니다.',
   'menu.short.practice': '과제 열 개로 조작을 배웁니다.',
-  'menu.short.watch': '두 팀을 골라 CPU끼리 붙입니다.',
+  'menu.short.watch': '두 팀을 골라 경기를 구경합니다.',
   'menu.short.settings': '소리와 화면, 조작을 바꿉니다.',
   'menu.short.help': '단추마다 하는 일을 봅니다.',
   'menu.short.title': '첫 화면으로 돌아갑니다.',
