@@ -14,7 +14,7 @@ import { installTextZoom } from './core/textzoom.js';
 
 const RESIZE_DEBOUNCE_MS = 100;
 const CONTEXT_TIMEOUT_MS = 5000;
-const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchend'];
+const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'keydown', 'touchend'];      // 손가락의 pointerdown 은 브라우저가 사용자 동작으로 치지 않는다: 떼는 순간이 진짜다
 
 const hk = earlyDebug();
 const now = () => performance.now();
@@ -156,6 +156,8 @@ function wireVisibility(ctx, sys, rearmUnlock) {
     if (humanMatch(ctx) && ctx.match.phase === 'play') sys.add('blur', 'hidden');
   });
   window.addEventListener('focus', () => sys.remove('blur', 'hidden'));
+  // 틀(iframe) 안에서는 바깥을 만진 뒤 게임을 만져도 focus 가 돌아오지 않는다 (touch.js 가 기본 동작을 막는다): 만지면 깨어난다
+  window.addEventListener('pointerdown', () => { if (sys.has('blur')) { window.focus(); sys.remove('blur', 'hidden'); } }, true);
 }
 
 function wireResize(ctx, sys) {
@@ -187,11 +189,10 @@ function wireResize(ctx, sys) {
 /** 첫 사용자 동작에서 audio.unlock() (17.5절). → 다시 거는 함수 */
 function wireAudioUnlock(ctx) {
   let armed = false;
-  const onFirst = () => {
-    disarm();
+  const onFirst = () => {                              // 정말 풀릴 때까지 걸어 둔다 (거절되거나 답이 없는 동작이 먼저 올 수 있다)
     let ok = false;
     try { ok = ctx.audio ? ctx.audio.unlock() : false; } catch (err) { console.warn('[hk:core] audio.unlock 실패', err); }
-    Promise.resolve(ok).then((v) => { if (v) ctx.bus.emit('audio:unlocked', {}); else arm(); });
+    Promise.resolve(ok).then((v) => { if (v && armed) { disarm(); ctx.bus.emit('audio:unlocked', {}); } });
   };
   function arm() {
     if (armed) return;

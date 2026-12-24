@@ -24,7 +24,7 @@ const dB = (db) => Math.pow(10, db / 20);
 const SAME_NAME_GAP = 0.03;          // 초 — 같은 이름이 이보다 가깝게 겹치면 버린다
 const PAN_SPAN = 16;                 // m — 카메라 목표점에서 이만큼 옆이면 끝까지 기운다
 const PUMP_MS = 40;
-const GESTURES = ['pointerdown', 'keydown', 'touchend'];
+const GESTURES = ['pointerdown', 'pointerup', 'keydown', 'touchend'];
 
 const safe = (fn) => (id) => { try { return id ? fn(id) : null; } catch { return null; } };
 const heroOf = safe(getHero);
@@ -180,11 +180,11 @@ export class AudioSys {
   _armGesture() {
     if (this._gestureArmed || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
     this._gestureArmed = true;
-    const wake = () => {
+    const wake = () => {                               // 정말 깰 때까지 걸어 둔다: 손가락의 첫 pointerdown 은 거절된다
+      const ac = this.ac;
+      if (ac && ac.state !== 'running' && ac.state !== 'closed') { if (!this._held) ac.resume().catch(() => {}); return; }
       for (const t of GESTURES) window.removeEventListener(t, wake, true);
       this._gestureArmed = false;
-      const ac = this.ac;
-      if (ac && !this._held && ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {});
     };
     for (const t of GESTURES) window.addEventListener(t, wake, true);
   }
