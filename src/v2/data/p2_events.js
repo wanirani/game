@@ -59,6 +59,7 @@ export const P2_EVENTS = [
     ['setFlag', 'whip_left'],
     ['setFlag', 'pending_change'],
     ['toast', T.order_left, 'info'],
+    ['prompt', 'temper'],                        // (what he has just done will do: it used to be told when it was over)
     ['if', ['!done:ev4_hill_enter'], [['objective', 'ring_big_bell']]],
   ] },
   /* 9 */ { id: 'ev4_temper_home', minute: '122-127', on: 'section.enter', match: { id: 'church' }, if: ['era:now', 'whip_left', '!whip_tempered'], steps: [
@@ -71,7 +72,6 @@ export const P2_EVENTS = [
     ['setFlag', 'whip_tempered'],
     ['toast', T.tempered, 'info'],
     ['chronicle', 'smith_chest'],
-    ['prompt', 'temper'],
     ['if', ['!done:ev4_hill_enter'], [['objective', 'to_side_gate']]],   // (VERIFY3: nothing in the village named the way: the graveyard's side gate)
     ['save'],
   ] },
@@ -434,10 +434,10 @@ export const P2_EVENTS = [
     ['objective', 'light_mirrors'],
   ] },
   /* 65 */ { id: 'ev4_bride_refusal', minute: '193-205', on: 'play.bossClamp', match: { id: 'elsebeth' }, steps: [
-    ['toast', T.bride_young, 'info'],
+    ['prompt', 'bride_glass'],                   // (a lesson in the middle until a mirror is lit: as a riddle at the edge of the screen nobody read it)
   ] },
   /* 66 */ { id: 'ev4_bride_tie', minute: '193-205', on: 'play.tie', match: { id: 'elsebeth' }, steps: [
-    ['toast', T.tie, 'info'],
+    ['prompt', 'bride_tie'],                     // (the scene writes over the two whips at every tie: index.js)
   ] },
   /* 67 */ { id: 'ev4_bride_count_1', minute: '193-205', on: 'play.lightCount', match: { group: 'bride', n: 1 }, steps: [
     ['toast', T.count_1, 'info'],
@@ -464,17 +464,20 @@ export const P2_EVENTS = [
       ['playAs', 'sera'],
       ['banner', 'section', B.play_sera_boss.title, B.play_sera_boss.sub],
       ['objective', 'sera_last'],
+      ['prompt', 'bride_bind'],
     ]],
   ] },
   /* 72 */ { id: 'ev4_bride_unbind', minute: '193-205', on: 'play.bossUnbind', match: { id: 'elsebeth' }, steps: [
     ['if', ['can:playAs'], [['playAs', 'kael']]],
     ['objective', 'face_bride'],
   ] },
-  /* 73 */ { id: 'ev4_bride_kneel', minute: '193-205', on: 'boss.phase', match: { boss: 'elsebeth', phase: 'kneel' }, steps: [
+  /* 73 */ { id: 'ev4_bride_kneel', minute: '193-205', on: 'boss.phase', match: { boss: 'elsebeth', phase: 'kneel' }, once: false, steps: [
     ['setFlag', 'elsebeth_knelt'],
     ['objective', 'send_bride'],
+    ['prompt', 'bride_knell'],                   // (every time: left alone she rises after twelve seconds)
   ] },
   /* 74 */ { id: 'ev4_bride_sent', minute: '193-205', on: 'boss.phase', match: { boss: 'elsebeth', phase: 'sent' }, steps: [
+    ['prompt', null],
     ['setFlag', 'elsebeth_sent'],
     ['music', 'quiet'],
     ['showActor', 'camilla', 'convent_now'],

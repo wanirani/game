@@ -105,7 +105,7 @@ export const KINDS = {
   elsebeth: K({ name: '엘제베트', model: modelOf('elsebeth'), model2: modelOf('elsebeth_old'), height: 1.75, material: 'cloth', ai: 'elsebeth', boss: true, element: 'blood',
     hp: 4900, slip: 65, cool: 12, slipT: 0.5, slipV: 5, r: 22, speed: 84, turn: 4, floats: true, hover: 12, weight: 1, stun: 0, poise: true, sight: 520, sightArc: 180, dieT: 2.4, attacks: [B_LASH, B_BLOOM, B_WALTZ], glass: BRIDE_STEP, keepNear: 150, keepFar: 230,
     poiseMax: 100, poiseHit: 0.34, poiseParry: 25, poiseCall: 40, poiseBell: 12, staggerT: 2.6, kneelAt: 0.04, kneelWait: 12, kneelHeal: 0.15,
-    mirrors: 'bride', youngAt: 0.5, keep: 0.67, keepRed: 0.5, keepLow: 0.08, ageT: 1.2, ageRest: 0.5, glassNear: 300, glassStun: 2.6, stepT: 0.5, goneT: 1.2, refuse: 1.4, tieT: 0.6, tieHold: 0.12, poiseTie: 40, endAt: 0.15, bindAt: 0.15, bindFloor: 0.08, bindLights: 2, bindStun: 1.6, freeStun: 2.5,
+    mirrors: 'bride', youngAt: 0.5, keep: 0.67, keepRed: 0.5, keepLow: 0.08, ageT: 1.2, ageRest: 0.5, glassNear: 300, glassStun: 2.6, stepT: 0.5, goneT: 1.2, refuse: 1.4, tieT: 1.2, tieHold: 0.12, poiseTie: 40, endAt: 0.15, bindAt: 0.15, bindFloor: 0.08, bindLights: 2, bindStun: 1.6, freeStun: 2.5,
     top: brideTop, onLight: brideLight, onCall: brideCall, floor: brideFloor, onBell: (sim, e) => { sim.addPoise(e, e.def.poiseBell); },
     clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', kneel: 'bride_kneel', rise: 'bride_rise', age: 'bride_age', death: 'bride_kneel' } }),
 };

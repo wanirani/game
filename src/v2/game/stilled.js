@@ -11,6 +11,7 @@ import { CPose } from '../char3d/skel.js';
 import { seatOf } from '../char3d/seats.js';
 import { sampleClip } from './anim.js';
 import { groundAt } from '../b/world.js';
+import { train } from '../char3d/held.js';
 
 /** pose of a row -> which clip at which second (held there); seat: the seat of char3d/seats.js, fwd = px from the row's place towards the table to where the hips are; arm: the right arm out of another clip */
 export const STILL_POSE = {
@@ -34,9 +35,9 @@ export class Stilled {
       const q = S[i], r = (W.stilled ?? []).find((o) => o.id === q.id) ?? {}; if (q.freed) continue;
       const m = modelFor(r), a3 = sc.cast.actor(m, null, {}); if (!a3) { console.warn('[v2g] stopped figure: no model', m); continue; }
       const f = Array.isArray(q.face) ? q.face : [0, -1], l = Math.sqrt(f[0] * f[0] + f[1] * f[1]) || 1; a3.dx = f[0] / l; a3.dz = f[1] / l;
-      const P = STILL_POSE[q.pose] ?? STILL_POSE.stand; this._hold(a3, P);
+      const P = STILL_POSE[q.pose] ?? STILL_POSE.stand; this._hold(a3, P); const near = P.seat && a3.dz > 0.5;   // (on the bench towards the camera: her skirt falls over its hind edge, held.js train)
       a3.opt.lamp.fill(0); a3.opt.rim = [...STILL_LOOK.rimRed]; a3.opt.seed = i;
-      const o = { id: q.id, q, a3, x: 0.5, y: 0.5, z: 0.5, tx: 0.5, tz: 0.5, t: 0.5, k: 0.5, al: 0.5, on: true, far: Array.isArray(r.to) ? r.to : null, walks: false, up: q.pose === 'sit' || q.pose === 'cup' };
+      const o = { id: q.id, q, a3, x: 0.5, y: 0.5, z: 0.5, tx: 0.5, tz: 0.5, t: 0.5, k: 0.5, al: 0.5, on: true, far: Array.isArray(r.to) ? r.to : null, walks: false, up: q.pose === 'sit' || q.pose === 'cup', train: near && sc.cr ? train(sc.cr, a3, seatOf(a3, P.seat), -9 / a3.scale, 29 / a3.scale) : null }; if (near) this._hold(a3, P);
       o.x = q.x + a3.dx * (P.fwd ?? 0); o.y = q.y; o.z = q.z + a3.dz * (P.fwd ?? 0); o.tx = 0; o.tz = 0; o.t = -1; o.k = 0; o.al = 1; this.list.push(o);
     }
     this.stat.n = this.list.length;
@@ -83,7 +84,7 @@ export class Stilled {
       if (k > 0) for (let c = 0; c < 3; c++) { T[c] = K.red[c] + (T[c] * K.warm[c] - K.red[c]) * k; p.lamp[4 + c] *= k; }
       for (let c = 0; c < 4; c++) R[c] = K.rimRed[c] + (K.rimWarm[c] - K.rimRed[c]) * k;
       if (k < 1) R[3] += (1 - k) * K.breath * Math.sin(sc.sim.time * K.beat + i * 1.3); p.solid = K.dust * (1 - k);
-      p.flash = 0; p.dis = 0; p.alpha = o.al; a3.draw(cr, a3.place(o.x, o.y, o.z)); n++;
+      p.flash = 0; p.dis = 0; p.alpha = o.al; a3.draw(cr, a3.place(o.x, o.y, o.z)); if (o.train !== null && o.t < K.rise * 0.6) { if (o.t > 0) p.alpha = o.al * (1 - o.t / (K.rise * 0.6)); cr.draw(o.train, null, a3.M, p); } n++;
     }
     this.stat.drawn = n;
   }

@@ -21,7 +21,7 @@ function clear(i, n, x, y, w, h) {
   const o = i * 5; NB[o] = x; NB[o + 1] = y; NB[o + 2] = w; NB[o + 3] = h; NB[o + 4] = 1; return y;
 }
 /** MEND3: what the HUD keeps of a foe (e._hd, made once a foe): 0-2 the top of his drawn head seen from his feet (x, y, z of the world) · 3 the clock of the last picture · 4 the life the small bar still shows pale, 5 how long it waits · 6-9 his body in the picture (x0, y0, x1, y1) */
-const HD = 10;
+const HD = 12;   // (10 how far a hidden one shows through, 11 is he hidden: game/index.js _foeHid)
 /** the top of his head as he is drawn in this picture (he bends, he floats): e.h is a box of the rules and stood a third of a body over him. bx, by, bz = his place in this picture */
 function headOf(e, bx, by, bz, t) {
   let H = e._hd; if (H === undefined) { H = e._hd = new Float32Array(HD); H[4] = 1; H[3] = -9; }
@@ -34,7 +34,8 @@ const over = (H, x, y, w, h) => { const a = Math.min(x + w, H[8]) - Math.max(x -
 const NUM_SLOTS = 40, CALL_SLOTS = 10, TOAST_SLOTS = 3, PROMPT_SLOTS = 4;
 const KEY_NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', Enter: 'Enter', Escape: 'Esc', Tab: 'Tab' };
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start'];
-const LESSON_ICON = { sera_staff: 'staff', sera_light: 'lantern', call: 'lantern', thorn: 'lantern', mirror_light: 'lantern', candle_light: 'lantern', 'first.call': 'lantern' };   // (12-24: the lessons of the light showed the whip's hook)
+const LESSON_SPRITE = { 'first.hurt': 'candle', 'first.heal': 'candle', 'first.mote': 'cell' };   // what he is told about when there is nothing to press
+const LESSON_ICON = { sera_staff: 'staff', sera_light: 'lantern', call: 'lantern', thorn: 'lantern', mirror_light: 'lantern', candle_light: 'lantern', 'first.call': 'lantern', bride_glass: 'lantern', bride_bind: 'lantern' };   // (12-24: the lessons of the light showed the whip's hook)
 const PROMPT_ICON = { attack: 'attack', jump: 'jump', dash: 'roll', guard: 'guard', skill1: 'hook', ult: 'bell', lock: 'next', interact: 'interact', confirm: 'interact', menu: 'pause', skill2: 'burst' };
 
 export function createCanvasHud(game, opts = {}) {
@@ -421,7 +422,7 @@ export function createCanvasHud(game, opts = {}) {
       for (let i = 0; i < 4; i++) { const u = Math.cos(i * TAU / 4), v = Math.sin(i * TAU / 4), q = r + px(5.4), e = px(3); c.beginPath(); c.moveTo(ix + u * q, iy + v * q); c.lineTo(ix + u * (q - e) - v * e, iy + v * (q - e) + u * e); c.lineTo(ix + u * (q - e) + v * e, iy + v * (q - e) - u * e); c.closePath(); c.fill(); }
       const g = c.createRadialGradient(ix + r * 0.3, iy - r * 0.2, 0, ix + r * 0.42, iy, r * 0.62); g.addColorStop(0, '#ff9aa8'); g.addColorStop(1, '#a01c34'); c.fillStyle = g; c.beginPath(); c.arc(ix + r * 0.42, iy, r * 0.56, 0, TAU); c.fill(); c.lineWidth = px(1); c.strokeStyle = 'rgba(255,228,232,0.8)'; c.stroke();
     } else if (mode === 'touch' && LESSON_ICON[LS.id] !== undefined) { const b = bakeIcon(LESSON_ICON[LS.id], ih * 0.94, L.s); c.drawImage(b.c, ix - b.w / 2, iy - b.w / 2, b.w, b.w); }   // PIECE 2: her buttons show her things
-    else if (mode === 'touch' || !LS.action) sprite(c, LS.action ? PROMPT_ICON[LS.action] ?? 'interact' : 'bell', ix, iy, ih, ih);
+    else if (mode === 'touch' || !LS.action) sprite(c, LS.action ? PROMPT_ICON[LS.action] ?? 'interact' : LESSON_SPRITE[LS.id] ?? 'bell', ix, iy, ih, ih);
     else {
       const name = keyName(LS.action, mode), ks = Math.max(10, ts), kw = Math.max(px(26), measure(name, ks, 800) + 10);
       chamfer(c, ix - kw / 2, iy - px(13), kw, px(26), px(5)); c.fillStyle = 'rgba(236,241,255,0.92)'; c.fill(); c.font = `800 ${ks}px ${FONTS.body}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#0b0d1c'; c.fillText(name, ix, iy + 0.5);
@@ -627,7 +628,7 @@ export function createCanvasHud(game, opts = {}) {
       if (e !== null) {   // MEND3: at the struck body: beside his head on the side away from the hero, rising a little; where another foe, the hero or a word is in the way, over the head, on the other side, at last on his own breast. The place is chosen once and kept
         const word = n.color === 'word', up = P.y - (e.def?.boss ? 22 : 30) * nk, bh = H !== undefined ? clamp(H[9] - H[7], 40, 260) : 90 * nk, bw = H !== undefined ? clamp((H[8] - H[6]) / 2, 9, 60) : 18 * nk, q = 1 - (1 - n.t / dur) * (1 - n.t / dur), hw = w2 + 4;
         if (word) { const ny = clear(i, n, clamp(P.x, hw, vw - hw), up - h2, w2, h2); drawPop(ctx, slot, clamp(P.x, hw, vw - hw), offBanner(P.x, ny, slot.w * nk, slot.h * nk), nk, n.t, dur, 3); continue; }
-        if (n.at < 0) { let best = 1e9; for (let c = 0; c < 4; c++) { const x = c === 1 ? P.x : c === 3 ? P.x + n.side * bw * 0.4 : P.x + (c === 2 ? -n.side : n.side) * (bw + w2 + 2), y = c === 1 ? up - h2 : c === 3 ? P.y + bh * 0.42 : P.y + bh * 0.1; let v = c * 30; for (let g = 0; g < N.length; g++) if (N[g].on !== false && N[g].e === e && N[g].color === 'word' && c === 1) v += 1e4; for (let g = 0; g < E.length; g++) { const o = E[g]; if (o !== e && !o.dead && o.state !== 'dead' && o._hd !== undefined && o._hd[3] === T.t) v += over(o._hd, x, y - 8 * nk, w2, h2 + 8 * nk) * (o.def?.boss ? 3 : 1); } if (HB[2] > HB[0]) { const a = Math.min(x + w2, HB[2]) - Math.max(x - w2, HB[0]), b = Math.min(y + h2, HB[3]) - Math.max(y - h2, HB[1]); if (a > 0 && b > 0) v += a * b; } if (x < hw || x > vw - hw) v += 1e4; if (v < best) { best = v; n.at = c; } } }
+        if (n.at < 0) { let best = 1e9; for (let c = 0; c < 4; c++) { const x = c === 1 ? P.x : c === 3 ? P.x + n.side * bw * 0.4 : P.x + (c === 2 ? -n.side : n.side) * (bw + w2 + 2), y = c === 1 ? up - h2 : c === 3 ? P.y + bh * 0.42 : P.y + bh * 0.1; let v = c * 30; for (let g = 0; g < N.length; g++) if (N[g].on !== false && N[g].e === e && N[g].color === 'word' && c === 1) v += 1e4; for (let g = 0; g < E.length; g++) { const o = E[g]; if (o !== e && !o.dead && o.state !== 'dead' && o._hd !== undefined && o._hd[3] === T.t) v += over(o._hd, x + (x - P.x) * 0.15, y - 8 * nk, w2 + 9 * nk, h2 + 8 * nk) * (o.def?.boss ? 3 : 1); } if (HB[2] > HB[0]) { const a = Math.min(x + w2, HB[2]) - Math.max(x - w2, HB[0]), b = Math.min(y + h2, HB[3]) - Math.max(y - h2, HB[1]); if (a > 0 && b > 0) v += a * b; } if (x < hw || x > vw - hw) v += 1e4; if (v < best) { best = v; n.at = c; } } }
         const c = n.at, nx = clamp(c === 1 ? P.x : c === 3 ? P.x + n.side * bw * 0.4 : P.x + (c === 2 ? -n.side : n.side) * (bw + w2 + 2 + 6 * nk * q), hw, vw - hw), ny = clear(i, n, nx, (c === 1 ? up - h2 : c === 3 ? P.y + bh * 0.42 : P.y + bh * 0.1) - 15 * nk * q, w2, h2); if (n.lift > h2 * 3.2 && n.t < dur - 0.16) n.t = dur - 0.16;   // (pushed up by two later ones it goes: they climbed the wall in a column)
         drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), n.up ? nk * 0.86 : nk, n.t, dur, i);
         continue;

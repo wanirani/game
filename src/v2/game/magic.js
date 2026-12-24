@@ -39,6 +39,15 @@ const EL = {
   },
 };
 EL.holy = EL.fire; EL.lightning = EL.ice;
+/** MEND3: a shot he has turned: no longer the mage's red. A broad streak of white, gold and blue from him to the one who shot it, and it bursts there; also what is left of a shot he cut or stopped (no drop of blood after a success) */
+const TURNED = {
+  trail: RB({ mode: 1, life: 0.42, width: 46, col: [1.5, 2.1, 3.0, 1] }), glow: [0.55, 0.85, 1.25, 0.6], core: [3.4, 3.0, 2.0, 1], light: [0.9, 1.1, 1.5], sound: 'ice',
+  drip: E({ sprite: SPR.STREAK, stretch: 2, shape: 1, speed: [40, 170], grav: 420, drag: 1.4, life: [0.2, 0.42], size: [6, 11], c0: [3.2, 2.5, 1.0, 1], c1: [0.8, 1.2, 2.4, 0] }),
+  burst: E({ sprite: SPR.STREAK, stretch: 2.6, n: 18, shape: 1, speed: [240, 640], vy: [30, 260], grav: 700, drag: 1.7, life: [0.22, 0.48], size: [9, 15], grow: 0.5, c0: [3.2, 2.7, 1.5, 1], c1: [0.5, 1.2, 2.6, 0], floor: 2 }),
+  mist: E({ sprite: SPR.SMOKE, add: 0, n: 3, shape: 1, speed: [30, 100], vy: [10, 60], drag: 2.4, life: [0.35, 0.6], size: [36, 58], grow: 1.7, c0: [0.42, 0.52, 0.7, 0.3], c1: [0.5, 0.6, 0.8, 0], fadeIn: 0.1 }),
+  ring: [1.1, 1.3, 1.6, 0.7],
+};
+const HP = new Float64Array(3);   // where the hero stands (Magic.tick)
 export const elementOf = (s, kindEl) => EL[s.element ?? kindEl ?? 'shadow'] ?? EL.shadow;
 
 /** start following a new shot */
@@ -52,8 +61,10 @@ export function shotAttach(fx, s, el) {
 }
 /** every tick while the shot lives (x, y, z = its position this tick; gy = ground height below it; dt = effect dt) */
 export function shotMove(fx, s, el, gy, dt) {
+  if (s.friendly === true) { if (s._trn !== 1) { s._trn = 1; shotDetach(fx, s); shotAttach(fx, s, TURNED); fx.quads.kill(s._bb); fx.quads.kill(s._bc); fx.source(5); s._bb = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 58, 30, TURNED.glow, 1, 1, 0); s._bc = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 26, 30, TURNED.core, 1, 1, 0); fx.source(0); } el = TURNED; }
   if (s._rb >= 0) fx.ribbons.push(s._rb, s.x, s.y, s.z, 0, 0, 0);
   if (s._bb >= 0 && fx.quads._ok(s._bb) >= 0) fx.quads.soft(s._bb, gy); fx.quads.move(s._bb, s.x, s.y, s.z); fx.quads.move(s._bc, s.x, s.y, s.z); fx.lights.move(s._lt, s.x, s.y, s.z);
+  { const ax = s.x - HP[0], az = s.z - HP[2]; if (s.friendly !== true && ax * ax + az * az < 24000) return; }   // MEND3: a bolt lets nothing fall in the last step before him: red drops at his feet read as a wound, struck or not
   fx.particles.tag = 5; fx.particles.emit(el.drip, s.x, s.y, s.z, 0, 1, 0, 40 * dt, gy); fx.particles.tag = 0;
 }
 /** stop following (the shot is gone) */
@@ -64,15 +75,15 @@ export function shotDetach(fx, s) {
 }
 /** FX (2026-12-22): the element of the shot that has just ended at (x, y, z) - the rules' spark hook says where, not which. (Before, every bolt burst in the violet of 'shadow': the mage's red bolt too.) */
 export function shotElement(sim, x, y, z) {
-  const S = sim.shots; for (let i = 0; i < S.length; i++) { const s = S[i]; if (s.dead && Math.abs(s.x - x) < 1 && Math.abs(s.y - y) < 1 && Math.abs(s.z - z) < 1) return elementOf(s, null); }
+  const S = sim.shots; for (let i = 0; i < S.length; i++) { const s = S[i]; if (s.dead && Math.abs(s.x - x) < 1 && Math.abs(s.y - y) < 1 && Math.abs(s.z - z) < 1) { const h = sim.hero, ax = x - h.x, az = z - h.z; return s.friendly === true || (ax * ax + az * az < 19000 && !(h.hurtT > 0) && !h.dead) ? TURNED : elementOf(s, null); } }
   return EL.shadow;
 }
 /** burst where a shot hit something (or was cut). Its glow and ring stand BEHIND who was struck (FX.md 17.8), the pieces fly at the contact point */
 export function shotImpact(fx, el, x, y, z, gy) {
   const P = fx.particles, F = fx.cam.fwd, B = y + F[1] * 46 < gy + 12 ? Math.max(0, (y - gy - 12) / Math.max(0.01, -F[1])) : 46, bx = x + F[0] * B, by = y + F[1] * B, bz = z + F[2] * B; fx.source(5);   // MEND2: behind him along the line of sight, as the light of a blow (fx/presets.js back())
-    const own = shotRing(fx, bx, by, bz, 50, 0.2, el.ring, gy); P.emit(el.burst, x, y, z, 0, 1, 0, own ? 1 : 0.5, gy); if (own) P.emit(el.mist, x, y, z, 0, 1, 0, 1, gy);   // (a deflected bolt: only the deflect's own cold ring)
-  fx.quads.soft(fx.quads.billboard(Q.GLOW, bx, by, bz, own ? 48 : 32, 0.14, el.glow, 1, 1.35, 0), gy);
-  fx.light(x, y, z, own ? 180 : 120, el.light, own ? 0.8 : 0.4, 0.2, 0, 0); fx.source(0);   // MEND2: the red of a bolt covered the floor two bodies round him (a ring on the floor and a light of 330): a warning on the ground could not be seen in it
+    const own = shotRing(fx, bx, by, bz, el === TURNED ? 60 : 50, 0.2, el.ring, gy); P.emit(el.burst, x, y, z, 0, 1, 0, own ? 1 : 0.5, gy); if (own && el !== TURNED) P.emit(el.mist, x, y, z, 0, 1, 0, 1, gy);   // (a deflected bolt: only the deflect's own cold ring)
+  fx.quads.soft(fx.quads.billboard(Q.GLOW, bx, by, bz, el === TURNED ? 52 : own ? 48 : 32, el === TURNED ? 0.16 : 0.14, el.glow, 1, 1.35, 0), gy);
+  fx.light(x, y, z, own && el !== TURNED ? 180 : 120, el.light, own ? 0.8 : 0.4, 0.2, 0, 0); fx.source(0);   // MEND2: the red of a bolt covered the floor two bodies round him (a ring on the floor and a light of 330): a warning on the ground could not be seen in it
 }
 
 // ───────────────────────── MAGIC (2026-11-29): the scene's side of the chapter's magic — docs/v2/FX.md 16 ─────────────────────────
@@ -82,6 +93,7 @@ export function shotImpact(fx, el, x, y, z, gy) {
 const RIM_SILVER = [0.85, 1.0, 1.4], RIM_AMBER = [1.5, 0.85, 0.3], MARK_S = [1.3, 1.6, 2.2, 0.85], MARK_A = [2.3, 1.35, 0.4, 0.9], FLARE = [1.6, 1.15, 0.45, 0.7], hyp2 = (a, b) => Math.sqrt(a * a + b * b);
 // FX3 (2026-11-29, docs/v2/FX.md 17): the cast seen at the mage's staff - the crystal is this far along the staff (cast.js GRIPS.w_crystal_staff: its tip is at 100), the motes that are
 // drawn into the ring; each kind's own death; a ghost seen arriving; the bell posts' beam and beat. Handles and states live on the enemy as small numbers (_cs, _c0, _c1, _c2, _cl, _g3).
+const PLATE_SPARK = E({ sprite: SPR.STREAK, stretch: 2.8, n: 16, spread: 0.85, speed: [260, 720], grav: 900, drag: 1.7, life: [0.2, 0.5], size: [8, 14], grow: 0.5, c0: [3.6, 2.9, 1.7, 1], c1: [2.2, 0.8, 0.15, 0], floor: 2 }), PLATE_GLOW = [2.4, 2.1, 1.6, 0.9], PLATE_RING = [2.2, 2.0, 1.7, 0.95], PLATE_L = [1.5, 1.2, 0.8];
 const STAFF_CM = 93, POOL = [1, 1, 1, 0.34], CAST_MOTE = E({ sprite: SPR.CORE, n: 2, shape: 4, rad: 44, life: [0.22, 0.36], size: [3, 5.5], c0: [2.8, 0.5, 0.45, 0.95], c1: [1.6, 0.1, 0.15, 0.2], fadeIn: 0.1, min: 1 });
 /** what a ghost that was ever marked carries (enemy._mk): rim = [r, g, b, strength] the scene draws its outline with, then [4] how marked it is (0 = not) and [5] the flash of being found
  *  (every number that changes per tick lives in the typed array: a number stored in a plain field can be a new boxed number each time) · q = the ring at its feet */
@@ -146,6 +158,11 @@ export class Magic {
     if (T.loop) { try { feel.loopStop(T.loop, 0.1); } catch { /* no audio */ } T.loop = 0; }
     T.on = !!L; T.L = L; T.ended = false;
     if (L) { try { T.loop = feel.has('loop.lantern') ? feel.loopStart('loop.lantern', L, 1) : 0; } catch { T.loop = 0; } }
+  }
+  /** MEND3: a blow on the grave keeper's front plate stops there: white-hot sparks spring back at the striker, a short ring and a gleam stand ON the plate, before his body */
+  plate(e, x, y, z, dx, dz) {
+    const fx = this.sc.fx; if (!fx) return; const gy = e.gy ?? e.y, F = fx.cam.fwd, r = (e.r ?? 20) + 8, px = x - dx * r - F[0] * 22, py = y - F[1] * 22, pz = z - dz * r - F[2] * 22;
+    fx.source(1); fx.particles.emit(PLATE_SPARK, px, py, pz, -dx, 0.45, -dz, 1, gy); fx.quads.billboard(Q.GLOW, px, py, pz, 34, 0.12, PLATE_GLOW, 0.7, 1.3, 0); fx.quads.billboard(Q.RING, px, py, pz, 40, 0.2, PLATE_RING, 0.25, 1, 0.01); fx.light(px, py, pz, 170, PLATE_L, 0.9, 0.12, 0, 0); fx.source(0);
   }
   /** events of the rules the pictures answer */
   event(name, a, b) {
@@ -215,6 +232,7 @@ export class Magic {
   /** every tick of the scene, after the rules and the scene's own sync. fdt = the effect clock's step */
   tick(fdt) {
     const sc = this.sc, sim = sc.sim, fx = sc.fx; if (!fx || !sim || !sc.area) return;
+    { const h = sim.hero; HP[0] = h.x; HP[1] = h.y; HP[2] = h.z; }
     this._casts(fdt);
     this._heroHit(fdt);
     if (sc.area.era !== this.era) { this.era = sc.area.era; sc.bridge.bellPitch = this.era === 'past' ? 0.84 : 1; }

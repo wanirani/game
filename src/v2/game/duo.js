@@ -75,7 +75,7 @@ export class Duo {
   _held(id) { const S = this.sc.sim; return id === SHE && this.id === HE && !!S && S.opts.bind === true && S.br.held === 1 && !S.hero.dead && this.can(this.sc.area); }
   /** no veil, no cut: she stands at the door they came by (at the far wall if the bride is in the way), he stays where the thorns hold him, the picture glides to her */
   _bind() {
-    const S = this.sc.sim, b = S.enemies.find((e) => e.def.boss && !e.dead); if (!this._held(SHE)) return; let at = GATES[0]; if (b && (b.x - at.x) ** 2 + (b.z - at.z) ** 2 < 330 * 330) at = GATES[1]; S.swapHero(SHE, at);
+    const S = this.sc.sim, b = S.enemies.find((e) => e.def.boss && !e.dead); if (!this._held(SHE)) return; let at = GATES[0]; if (b && (b.x - at.x) ** 2 + (b.z - at.z) ** 2 < 330 * 330) at = GATES[1]; S.swapHero(SHE, at); if (!this.sc.host.st.busy) this.sc.host.remind('bride_bind');   // (after a fall the story does not tell it again)
   }
   /** the rules changed the hero by themselves (sim.swapHero: into the bind; the second light and a fall of hers: out of it) */
   swapped(to) {

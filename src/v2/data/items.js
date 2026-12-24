@@ -17,7 +17,7 @@ export const ITEMS = {
   order_slip: { id: 'order_slip', name: '빈칸 주문서', kind: 'keepsake', icon: 'slip',
     desc: '받을 이 「채찍 든 길손」. 백 년 비어 있던 이름 칸에 「카엘」이라고 적혀 있다.' },
   lotte_bread: { id: 'lotte_bread', name: '로테의 빵', kind: 'food', icon: 'bread', gone: '로테의 빵을 먹었습니다.',
-    desc: '딱딱한 호밀빵. 로테가 손에 쥐여 주었다.' },
+    desc: '로테가 쥐여 준 호밀빵. 여왕의 방 앞 촛불에서 쉴 때 먹는다.' },
   chisel: { id: 'chisel', name: '묘지기의 끌', kind: 'tool', icon: 'chisel',
     desc: '비석에 이름을 새기는 끌. 묘지기가 빌려주었다.' },
   road_bell: { id: 'road_bell', name: '길종', kind: 'key', icon: 'handbell',

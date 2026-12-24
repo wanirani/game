@@ -388,6 +388,24 @@ Object.assign(PROPS, {
     stone(G, F, -56 * s, 56 * s, y, y + 9 * s, W0, 27 * s, sd + 77, { k: 1.06 });
     shadow(G, x, y, z, Math.abs(N[2]) > 0.5 ? 104 * s : 40 * s, Math.abs(N[2]) > 0.5 ? 36 * s : 100 * s, 0.45);
   },
+  /**
+   * MEND3: spare timbers for the bell frame, stacked crosswise with air between them: six layers of squared oak, sawn ends, a coil of rope on top. It stands where a wooden flight stood that
+   * looked like a way up. { w = 88, d = 76: the lengths, h = 70, rot, seed }. ~330 triangles
+   */
+  beamstack(G, x, y, z, o = {}) {
+    const w = o.w ?? 88, d = o.d ?? 76, h = o.h ?? 70, n = 6, lh = h / n, rot = o.rot ?? 0, sd = Math.round(x + z), F = new Frame(x, z, -Math.sin(rot), -Math.cos(rot)), T = TRIM.timber, U = (f) => T[0] + f * (T[2] - T[0]), V = (f) => T[3] - f * (T[3] - T[1]);
+    for (let l = 0; l < n; l++) for (let i = 0; i < 3; i++) {
+      const al = l % 2 === 0, L = (al ? w : d) * (0.94 + 0.12 * hash(l * 3 + i, sd)), half = 6.4 + 1.2 * hash(i, l + sd), off = (i - 1) * ((al ? d : w) / 2 - 10) + (hash(sd + l, i) - 0.5) * 5, sh = (hash(i + 7, l + sd) - 0.5) * 7, c = (l + i * 3 + sd) % 4, k = 0.86 + 0.3 * hash(sd, l * 5 + i), tint = [[1.02, 0.96, 0.9], [0.84, 0.82, 0.84], [1.1, 0.98, 0.86]][(l + i) % 3], y0 = y + l * lh, y1 = y0 + lh - 0.5, top = l === n - 1;
+      const [u0, u1, w0, w1] = al ? [sh - L / 2, sh + L / 2, off - half, off + half] : [off - half, off + half, sh - L / 2, sh + L / 2], side = (e0, e1, f0, f1) => [[U(e0), V(f0)], [U(e0), V(f1)], [U(e1), V(f1)], [U(e1), V(f0)]], long = side((c + 0.08) / 4, (c + 0.92) / 4, 0.02, Math.min(0.98, L / 120)), Q = { tint, k, vary: 0.16, keep: true };
+      const E = { tint: [0.94, 0.76, 0.54], k: k * 1.02, vary: 0.05, keep: true }, P = (u, yy, ww) => F.pt(u, yy, ww);   // the sawn ends are pale
+      G.quad4(al ? 'timber' : 'white', P(u0, y0, w1), P(u1, y0, w1), P(u1, y1, w1), P(u0, y1, w1), F.n, al ? { ...Q, uv: long } : { ...E, tint: [0.42, 0.31, 0.2] });
+      for (const [u, sg] of [[u0, -1], [u1, 1]]) G.quad4(al ? 'white' : 'timber', P(u, y0, sg < 0 ? w0 : w1), P(u, y0, sg < 0 ? w1 : w0), P(u, y1, sg < 0 ? w1 : w0), P(u, y1, sg < 0 ? w0 : w1), F.vec(sg, 0, 0), al ? { ...E, tint: [0.42, 0.31, 0.2] } : { ...Q, k: k * 0.85, uv: long });
+      G.quad4('timber', ...(al ? [P(u0, y1, w1), P(u1, y1, w1), P(u1, y1, w0), P(u0, y1, w0)] : [P(u0, y1, w0), P(u0, y1, w1), P(u1, y1, w1), P(u1, y1, w0)]), [0, 1, 0], { ...Q, k: k * (top ? 1.12 : 0.8), uv: long });
+      if (!al) for (const ww of [w1 + 0.15]) { const cx = (u0 + u1) / 2, m = (y0 + y1) / 2; for (const r of [4.4, 2.2]) G.poly('white', [0, 1, 2, 3, 4, 5].map((q) => { const a = q * Math.PI / 3 + l; return F.pt(cx + Math.cos(a) * r, m + Math.sin(a) * r * 0.9, ww + (4.4 - r) * 0.05); }), F.n, { ...E, tint: r > 3 ? [0.34, 0.24, 0.15] : [0.46, 0.34, 0.22] }); }   // rings of the wood
+    }
+    const c = F.pt(-14, 0, 6); for (const [r, yy, a0] of [[14, 1.9, 0], [12.6, 4.8, 0.3], [13.4, 7.6, 0.7]]) for (let i = 0; i < 11; i++) { const p = (j) => { const a = a0 + j * 2 * Math.PI / 11; return [c[0] + Math.cos(a) * r, y + h + yy, c[2] + Math.sin(a) * r * 0.86]; }; G.tube('white', p(i), p(i + 1), 1.9, 1.9, 5, { keep: true, vary: 0.2, tint: [0.42, 0.34, 0.23] }); }
+    shadow(G, x, y, z, w * 0.62, d * 0.62, 0.6);
+  },
   stairs(G, x, y, z, o = {}) {
     const h = o.h ?? 110, s = h / 110, w = 60 * s, L = 110 * s, n = 8;
     for (let i = 0; i < n; i++) G.box('wood', x - w, y, z - L / 2 + L * i / n, x + w, y + h * (i + 1) / n, z - L / 2 + L * (i + 1) / n, { faces: 'FLRT', vary: 0.3, tint: [0.8, 0.68, 0.6] });

@@ -249,7 +249,7 @@ const pick = (C, a, b, c, d) => (a && C[a] ? a : b && C[b] ? b : c && C[c] ? c :
 // layout for good. Fields that came into being one by one as the fight needed them gave four layouts at once; the engine then threw the fast code away and boxed every number it read.
 const settle = (o) => { for (const k in o) if (typeof o[k] === 'number') { const v = o[k]; o[k] = 0.5; o[k] = v; } return o; };
 const heroPm = (ch) => settle({ turnDir: 0, landC: -1, wasDead: false, prev: '', prev0: '', ang: Math.atan2(ch.dz, ch.dx), angV: 0, ready: 0, lean: 0, coil: 0, look: 0, b: null });
-const actorPm = (e) => settle({ jf: 0, jfv: 0, jl: 0, jlv: 0, jy: 0, jyv: 0, hf: 0, hfv: 0, hl: 0, hlv: 0, js: 1, fl: 0, sk: 0, skv: 0, kn: 0.001, up: 0.001, face: 0.001, gw: null, turnDir: 0, init: false, pitch: NaN, bow: 0, gx: NaN, gz: 0, gp: 0, g0: 0, rev: 0, b: null });
+const actorPm = (e) => settle({ jf: 0, jfv: 0, jl: 0, jlv: 0, jy: 0, jyv: 0, hf: 0, hfv: 0, hl: 0, hlv: 0, hurtT: 0, hurtN: 0, js: 1, fl: 0, sk: 0, skv: 0, kn: 0.001, up: 0.001, face: 0.001, gw: null, turnDir: 0, init: false, pitch: NaN, bow: 0, gx: NaN, gz: 0, gp: 0, g0: 0, rev: 0, b: null });
 /** PERF: the tables of the walk and the run (measured on the skeleton, 5 to 14 ms each the first time) are made while the area loads, not with the first step. ch = the hero, foes = the area's enemies, bodies = model name -> loaded body */
 export function warmMotion(ch, foes, bodies) {
   if (ch && attach(ch.asset, true)) for (const k of ['run', 'walk']) { const c = ch.asset.clips[k]; if (c) gaitWarp(ch, c); }
@@ -449,7 +449,7 @@ function joltTake(ch, e, S, atk, dt) {
   else if (k > 0) { J.f = e.jx * ch.dx + e.jz * ch.dz; J.l = e.jz * ch.dx - e.jx * ch.dz; }
   else if (far) { k = 3; const n = Math.sqrt(e.kx * e.kx + e.kz * e.kz); if (n > 1) { J.f = (e.kx * ch.dx + e.kz * ch.dz) / n; J.l = (e.kz * ch.dx - e.kx * ch.dz) / n; } else { J.f = -1; J.l = 0.2; } }
   if (k > 0) {
-    const a = (9 + 12.5 * k) * (e.anim === 'hurt' || e.state === 'stagger' ? 0.55 : atk && e.phase === 'windup' ? 0.75 : 1); S.js = -S.js;
+    const a = (9 + 12.5 * k) * (e.anim === 'hurt' || e.state === 'stagger' ? 0.35 : atk && e.phase === 'windup' ? 0.75 : 1); S.js = -S.js;
     S.jf = S.jf * 0.3 + a * J.f * 0.5; S.jfv = a * J.f * 15; S.jl = S.jl * 0.3 + a * J.l * 0.5; S.jlv = a * J.l * 15; S.jy = S.jy * 0.3 + a * S.js * 0.25; S.jyv = a * S.js * 8; S.skv += a * J.f * 9;
     if (S.gw !== null) { S.gw.pv += a * J.f * 9; S.gw.sv += a * J.l * 6; }
   }
@@ -505,7 +505,7 @@ export function driveActor(ch, e, dt) {
   else if (e.kneel > 0) { name = pick(C, K.kneel, K.stagger, K.hurt); if (name && !C[name].loop) o = PO(0.3, Math.min(C[name].duration - 0.05, 1.15 + 0.18 * Math.sin((e.t ?? 0) * 1.4))); }   // 무릎 꿇음: 머리를 감싼 자세로 숨만 쉰다
   else if (e.anim === 'buried' || e.state === 'rise') { name = pick(C, K.rise, 'rise'); if (name) o = PO(e.anim === 'buried' ? 0 : 0.1, e.anim === 'buried' ? 0.02 : Math.min(0.02 + e.stateT * (C[name].duration / (D.riseT ?? 1.25)), C[name].duration - 0.02)); }
   else if (e.state === 'stagger') { name = pick(C, e.staggerSide < 0 ? (K._staggerR ??= K.stagger + '_r') : null, K.stagger, K.hurt); if (name && !C[name].loop) o = PO(0.06, Math.min(0.02 + e.animT * 1.15, C[name].duration - 0.02)); }
-  else if (e.anim === 'hurt') { name = pick(C, e.side < 0 ? (S.hurtR ??= K.hurt + '_r') : null, K.hurt); if (name && !C[name].loop) o = PO(0.04, 0.02 + e.animT * 1.3); }
+  else if (e.anim === 'hurt') { if (e.animT < S.hurtT) S.hurtN ^= 1; S.hurtT = e.animT; name = pick(C, (S.hurtN === 1) !== (e.side < 0) ? (S.hurtR ??= K.hurt + '_r') : null, K.hurt); if (name && !C[name].loop) o = PO(0.04, 0.02 + e.animT * 1.3); }   // (MEND 3: a blow in a row begins again, and the other way)
   else if (atk) { name = pick(C, atk.clip); if (name) { if (C[name].loop) o = PO(0.08, null, e.phase === 'strike' ? 1.7 : 1.2); else { WM.t = e.stateT; warpAttackPO(C[name], atk); o = POT(0.07); } } }
   else if (e.anim === 'walk') { name = pick(C, K.walk); if (name && D.stride && !D.floats && !D.fly) { const c = C[name]; if (c._offR == null) footOff(c); walkPhase(ch, e, S, c, dt); o = POT(0.16); } }   // (적의 걸음은 stride 를 뼈대에서 재서 맞춰 두었다 — 표를 쓰지 않는다)
   if (S.up > 0.01 && !(e.kneel > 0)) { S.up -= dt; if (name === null || name === K.walk) { if (K.rise && C[K.rise] && C[K.rise].own && e.state !== 'dead') { name = K.rise; o = PO(0.12, Math.max(0, C[name].duration - 0.02 - Math.max(0, S.up) * (C[name].duration / 1.15))); } } else S.up = 0.001; }

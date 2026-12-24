@@ -80,6 +80,33 @@ export function blanket(cr, a3, clip, where) {
   K.set(key, g); return g;
 }
 
+/**
+ * MEND 3: the back of a long dress on a bench. A robe is skinned to the legs: seen from behind it ended flat at the board and went on under it (two halves of a sister). This is the piece between: from her waist over the
+ * seat, round its hind edge and down to the floor in folds, beside her it lies on the board. In the colour of her own cloth, drawn with her own light. rear (m) = the hind edge of the seat behind the place she stands at, bench = its top
+ */
+export const CLOTH = { nun: [62, 48, 39], nun_old: [62, 48, 39], nun_young: [66, 46, 37], agnes: [32, 39, 51] };   // (the middle of the skirt in each one's own picture)
+export function train(cr, a3, clip, rear, bench) {
+  const K = of(cr), key = 'train:' + a3.asset.id + ':' + clip; let g = K.get(key); if (g !== undefined) return g; g = null;
+  try {
+    const A = a3.anim, was = A.cur?.name, t0 = A.t; A.play(clip, { fade: 0, restart: true }); A.update(0); a3.rig.pose(); const S = skinned(a3), W = a3.rig.world, at = a3.rig.key.get('uplegL') * 16, hy = W[at + 13], hz = W[at + 14], away = a3.asset.model.skin.names.map((n) => /arm|hand|finger|thumb|shoulder|head|neck/i.test(n)), y0 = hy + 0.2, M = 24, rb = new Float32Array(M), rw = new Float32Array(M);
+    a3.asset.model.prims.forEach((p, k) => { const Q = S[k]; for (let i = 0; i < Q.length / 3; i++) { let h = 0; for (let c = 0; c < 4; c++) if (away[p.joints[i * 4 + c]]) h += p.weights[i * 4 + c]; const y = Q[i * 3 + 1]; if (h > 0.05 || y < bench - 0.03 || y > y0 + 0.04) continue; const x = Q[i * 3], z = hz - Q[i * 3 + 2], a = Math.atan2(x, z), r = Math.hypot(x, z); if (Math.abs(a) > 2.2) continue; const b = Math.round((a / 2.2 + 1) / 2 * (M - 1)), q = y > y0 - 0.05 ? rw : rb; for (let d = -1; d < 2; d++) if (b + d >= 0 && b + d < M && r > q[b + d]) q[b + d] = r; } });
+    if (was) { A.play(was, { fade: 0, restart: true }); A.update(t0 || 0); }
+    const R = (q, a) => { const f = Math.max(0, Math.min(M - 1.001, (a / 2.2 + 1) / 2 * (M - 1))), i = Math.floor(f), u = f - i; return q[i] * (1 - u) + q[i + 1] * u; }, back = hz - rear + 0.014, wide = Math.max(R(rb, 1.2), R(rb, -1.2)) + 0.05;
+    // the way round the seat: beside her, the corner, along the hind edge, the other side
+    const E = [], ro = 0.05; for (let i = 0; i <= 6; i++) E.push([-wide - 0.012 * i / 6, (back - ro) * i / 6 - 0.02]); for (let i = 1; i < 6; i++) { const a = i / 6 * 1.5708; E.push([-wide - 0.012 + ro * (1 - Math.cos(a)), back - ro + ro * Math.sin(a)]); } for (let i = 0; i <= 8; i++) E.push([(-1 + i / 4) * (wide - ro), back]); for (let i = E.length - 10; i >= 0; i--) E.push([-E[i][0], E[i][1]]);
+    const nu = 57, TOP = 8, DROP = 9, nv = TOP + DROP, P = new Float32Array(nu * nv * 3), UV = new Float32Array(nu * nv * 2), L = [0]; for (let i = 1; i < E.length; i++) L.push(L[i - 1] + Math.hypot(E[i][0] - E[i - 1][0], E[i][1] - E[i - 1][1])); const len = L[L.length - 1], sit = bench + 0.013;
+    for (let u = 0, i = 0; u < nu; u++) {
+      const f = u / (nu - 1), l = f * len; while (i < E.length - 2 && L[i + 1] < l) i++; const k = (l - L[i]) / (L[i + 1] - L[i] || 1), ex = E[i][0] + (E[i + 1][0] - E[i][0]) * k, ez = E[i][1] + (E[i + 1][1] - E[i][1]) * k, a = (f - 0.5) * 3.9, s = Math.sin(a), c = Math.cos(a), w = R(rw, a) + 0.004, b = Math.max(w, R(rb, a) + 0.012), over = Math.max(0, Math.min(1, (ez - back + 0.02) / 0.018)), ph = l * 52 + 1.2 * Math.sin(l * 15), put = (v, x, y, z, q) => { const o = (v * nu + u) * 3; P[o] = -x; P[o + 1] = y; P[o + 2] = hz - z; UV[(v * nu + u) * 2] = 0.5; UV[(v * nu + u) * 2 + 1] = q; };
+      const B = [[s * w, y0, c * w], [s * (w * 0.4 + b * 0.6), y0 - 0.07, c * (w * 0.4 + b * 0.6)], [s * b, sit + 0.1, c * b], [s * b * 0.6 + ex * 0.4, sit + 0.035, c * b * 0.6 + ez * 0.4], [ex, sit + 0.004, ez]];
+      for (let v = 0; v < TOP; v++) { const t = v / (TOP - 1) * 4, j = Math.min(3, Math.floor(t)), h = t - j, q = B[Math.max(0, j - 1)], m = B[j], n = B[j + 1], o = B[Math.min(4, j + 2)], cr3 = (d) => 0.5 * (2 * m[d] + (n[d] - q[d]) * h + (2 * q[d] - 5 * m[d] + 4 * n[d] - o[d]) * h * h + (3 * m[d] - q[d] - 3 * n[d] + o[d]) * h * h * h), wv = 0.006 * Math.sin(ph) * Math.min(1, v / 3); put(v, cr3(0) + s * wv, cr3(1), cr3(2) + c * wv, 0.1 + 0.3 * v / TOP); }
+      const fall = sit - 0.02; for (let v = 1; v <= DROP; v++) { const d = v / DROP, g = Math.min(1, d * 1.6), fo = (0.006 + 0.024 * g) * (0.5 + Math.sin(ph + d * 0.8)); put(TOP - 1 + v, ex * (1 + 0.1 * d * over), over > 0.5 ? sit - 0.012 * Math.min(1, v) - fall * d * over : sit + 0.003, ez + (0.012 + fo) * over, 0.4 + 0.55 * d); }
+    }
+    const N = document.createElement('canvas'); N.width = N.height = 64; const G = N.getContext('2d'), C = CLOTH[a3.asset.id] ?? CLOTH.nun, H = G.createLinearGradient(0, 0, 0, 64), mul = (k) => `rgb(${C.map((v) => Math.round(v * k)).join(',')})`; H.addColorStop(0, mul(1)); H.addColorStop(0.5, mul(1.05)); H.addColorStop(1, mul(0.75)); G.fillStyle = H; G.fillRect(0, 0, 64, 64);
+    g = cr.add(sheetModel({ pos: P, uv: UV, nu, nv }, N, 0.006));
+  } catch (e) { console.warn('[v2g] no skirt over the bench:', String(e?.message ?? e)); g = null; }
+  K.set(key, g); return g;
+}
+
 // ───────────────────────── what goes from hand to hand ─────────────────────────
 /** the pages on which somebody hands something over (story/DIALOGS: name of the talk -> number of the page from 0): both = the thing on both palms, R / L = in that fist */
 export const HANDED = {

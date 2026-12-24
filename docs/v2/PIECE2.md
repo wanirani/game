@@ -359,7 +359,7 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 | what | number | where it lives |
 |---|---|---|
 | the anchor bell rung in both nights | +1 candle (4 → 5), moon cell 2, bell rim 3 | the story steps `candle`, `moon`, `ring` (exist) |
-| a road bell hung by the player | **+0.4 resonance cell** (3 → 5 with five bells). After this piece 3.8 | derived: `GROWTH.roadBells = ['bell_hung', 'bridge_bell']` |
+| a road bell hung by the player | **+0.5 resonance cell** (3 → 5 with four bells). After this piece a real fourth cell (2026-12-24: with 0.4 the second bell gave 3.8, and nothing changed for the player). The great blow still needs and takes three (`TUNE.ult.cells`): the fourth is one light of Sera's that does not put the moon out | derived: `GROWTH.roadBells = ['bell_hung', 'bridge_bell']` |
 | the first tempering | whip damage **× 1.15** (every whip blow and the coil; not the call, not Sera's staff). **It must be felt:** the third blow leaves a short ember line, the crack has a lower iron ring, the grip shows new metal in close pictures | derived: `GROWTH.temper = ['whip_tempered']`, multipliers `[1, 1.15]` |
 | Sera's lantern | level 2 at the anchor, 3 at the inn night | story state `callLv` |
 
@@ -380,8 +380,8 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 | 5 | `ev4_talk_hadwin` | any | `interact` `{ event: 'shop.smithy' }` · `era:now`, `p2_open`, `!whip_left` · not once | the forge tonight | Hadwin | good iron must rest, and he has no years to give it | — |
 | 6 | `ev4_talk_alberto` | any | `talk` `{ talk: 'alberto.church' }` · `p2_open`, `!sera_joined` · once | the church | Alberto | the hill nobody has climbed for a hundred years | — |
 | 7 | `ev4_deep_street` | 122–127 | `section.enter` `{ id: 'church' }` · `era:past`, `p2_open`, `!whip_left` · once | the big bell, 1697 | Lotte | the dead are on the main street again; wakes `st_deep` | — |
-| 8 | `ev4_order` | 122–127 | `talk` `{ talk: 'hadwin1.smithy' }` · `p2_open`, `!whip_left` | the forge, 1697 | Hadwin I, the hunter | the order; close picture of the slip as 「카엘」 is written; toast `order_left`; objective `ring_big_bell` (exists; only if `!done:ev4_hill_enter`) | `whip_left`, `pending_change` |
-| 9 | `ev4_temper_home` | 122–127 | `section.enter` `{ id: 'church' }` · `era:now`, `whip_left`, `!whip_tempered` | the big bell, tonight | Hadwin | *film* `forge_chest`; the chest itself stands open on the bell terrace from the crossing until the whip is tempered (`smithchest`, world/eshville.js: a hundred strokes in its lid, the slip with 카엘 on it, the oiled iron); the grip is fitted; toast `tempered`; chronicle `smith_chest`; lesson `temper`; objective `to_side_gate` (only if `!done:ev4_hill_enter`: later the goal he had stays); save | `whip_tempered` |
+| 8 | `ev4_order` | 122–127 | `talk` `{ talk: 'hadwin1.smithy' }` · `p2_open`, `!whip_left` | the forge, 1697 | Hadwin I, the hunter | the order; close picture of the slip as 「카엘」 is written; toast `order_left`; lesson `temper` (before he has done it, not after); objective `ring_big_bell` (exists; only if `!done:ev4_hill_enter`) | `whip_left`, `pending_change` |
+| 9 | `ev4_temper_home` | 122–127 | `section.enter` `{ id: 'church' }` · `era:now`, `whip_left`, `!whip_tempered` | the big bell, tonight | Hadwin | *film* `forge_chest`; the chest itself stands open on the bell terrace from the crossing until the whip is tempered (`smithchest`, world/eshville.js: a hundred strokes in its lid, the slip with 카엘 on it, the oiled iron); the grip is fitted; toast `tempered`; chronicle `smith_chest`; objective `to_side_gate` (only if `!done:ev4_hill_enter`: later the goal he had stays); save | `whip_tempered` |
 | 10 | `ev4_side_gate` | 127 | `trigger` `{ event: 'side.gate' }` · `p2_open`, `!done:ev4_hill_enter`, `!done:ev4_side_clear` | the grave field | — | one look at the open side gate; wakes `side_gate`; the way to the hill is shut until the three are down | — |
 | 87 | `ev4_side_clear` | 127 | `group.clear` `{ group: 'side_gate' }` | the grave field | — | the way to the hill is open again | — |
 | 11 | `ev4_hill_enter` | 127–135 | `area.enter` `{ area: 'rosehill_now' }` · once | the back road | — | area banner; objective `to_convent` if the errand was skipped | — |
@@ -438,15 +438,15 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 | 62 | `ev4_door_wood` | — | `interact` `{ event: 'door.mirror' }` · `!prop_stone` · not once | the last door | the hunter (inner) | toast `door_shut`; after 받침목: wood does not last, objective `prop_again`; with nothing set yet: objective `prop_shutters` | — |
 | 63 | `ev4_prop_again` | — | `interact` `{ event: 'mirror.prop' }` · `era:past`, `prop_wood`, `!prop_stone` | the mirror room, 1697 | Agnes | the stone this time; **clears `prop_wood`**; toast `propped_stone` | `prop_stone`, `pending_change` |
 | 64 | `ev4_bride_intro` | 194.5 | `trigger` `{ event: 'bride.enter' }` · `prop_stone`, `!elsebeth_sent` · once | the mirror room, tonight | Elsebeth, Sera | *film* `bride_mirror`; the boss plate; music `boss_bride`; objective `light_mirrors`. (After a fall the fight begins at once.) | — |
-| 65 | `ev4_bride_refusal` | — | `play.bossClamp` `{ id: 'elsebeth' }` · once | the mirror room | — | toast `bride_young` | — |
-| 66 | `ev4_bride_tie` | — | `play.tie` `{ id: 'elsebeth' }` · once | the mirror room | — | toast `tie` | — |
+| 65 | `ev4_bride_refusal` | — | `play.bossClamp` `{ id: 'elsebeth' }` · once | the mirror room | — | lesson `bride_glass` | — |
+| 66 | `ev4_bride_tie` | — | `play.tie` `{ id: 'elsebeth' }` · once | the mirror room | — | lesson `bride_tie` (and at every tie the scene writes over the two whips what to do) | — |
 | 67 | `ev4_bride_count_1` | — | `play.lightCount` `{ group: 'bride', n: 1 }` · once | the mirror room | Sera (called over the fight) | toast `count_1` | — |
 | 68 | `ev4_bride_count_2` | — | `play.lightCount` `{ group: 'bride', n: 2 }` · once | the mirror room | Sera | toast `count_2` | — |
 | 69 | `ev4_bride_count_3` | — | `play.lightCount` `{ group: 'bride', n: 3 }` · once | the mirror room | Sera | toast `count_3` | — |
 | 70 | `ev4_bride_face` | 199 | `play.lightClear` `{ group: 'bride' }` | the mirror room | Elsebeth | *film* `bride_ages`; toast `bride_aged`; the second plate; chronicle `mirror_shutters`; objective `face_bride` | `mirrors_lit` |
-| 71 | `ev4_bride_bind` | 202 | `play.bossBind` `{ id: 'elsebeth' }` | the mirror room | Elsebeth, Sera | the thorn ring; **`playAs sera`** in place (banner `play_sera_boss`); objective `sera_last` | — |
+| 71 | `ev4_bride_bind` | 202 | `play.bossBind` `{ id: 'elsebeth' }` | the mirror room | Elsebeth, Sera | the thorn ring; **`playAs sera`** in place (banner `play_sera_boss`); lesson `bride_bind`; objective `sera_last` | — |
 | 72 | `ev4_bride_unbind` | 203.5 | `play.bossUnbind` `{ id: 'elsebeth' }` | the mirror room | — | **`playAs kael`**; she stands staggered before him; objective `face_bride` | — |
-| 73 | `ev4_bride_kneel` | 204.5 | `boss.phase` `{ boss: 'elsebeth', phase: 'kneel' }` | the mirror room | — | objective `send_bride` (the knell is known from chapter 1: no lesson) | `elsebeth_knelt` |
+| 73 | `ev4_bride_kneel` | 204.5 | `boss.phase` `{ boss: 'elsebeth', phase: 'kneel' }` · not once | the mirror room | — | lesson `bride_knell` (as at the queen: he has twelve seconds, and chapter 1 may be days ago); objective `send_bride` | `elsebeth_knelt` |
 | 74 | `ev4_bride_sent` | 205 | `boss.phase` `{ boss: 'elsebeth', phase: 'sent' }` | the mirror room | Camilla, Elsebeth, the hunter, narrator | *film* `camilla_window` begins with the knell; chronicle `unfading_rose`; thorns wither; *film* `bride_goes`: she goes, the window is empty; music `quiet`; objective `to_anchor_past`; save | `elsebeth_sent` |
 | 75 | `ev4_retry_bride` | any | `hero.respawn` · `done:ev4_bride_intro`, `!elsebeth_sent` · not once | the rest candle | Sera | one short line, by `mirrors_lit` | — |
 | 76 | `ev4_anchor_cross` | 205.5 | `interact` `{ event: 'anchor.ring' }` · `era:now`, `elsebeth_sent`, `!anchor_past` | the anchor bell, tonight | Sera | toast `anchor_mute`; twice: once that night, once tonight; `bellCross` | — |
@@ -1129,7 +1129,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "prop_again": "그 밤의 덧문을 돌로 다시 받친다",
     "face_bride": "엘제베트와 맞선다",
     "light_mirrors": "등불로 거울 넷을 비춘다",
-    "sera_last": "세라 — 등불을 두 번 비춘다",
+    "sera_last": "세라 — 신부를 두 번 비춘다",
     "send_bride": "조종으로 보낸다",
     "to_anchor_past": "그 밤의 닻종으로 간다",
     "ring_anchor_now": "오늘 밤의 닻종을 울린다",
@@ -1139,7 +1139,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
   },
   "reusedObjectives": ["ring_big_bell"],
   "prompts": {
-    "temper": {"action": null, "until": null, "label": "벼림", "tip": "그 밤 대장간에 맡기면 백 년 묵힌 쇠가 됩니다."},
+    "temper": {"action": null, "until": null, "label": "벼림", "tip": "그 밤에 맡긴 쇠는 백 년을 묵어 오늘 밤 단단해집니다."},
     "thorn": {"action": "skill1", "until": "play.light:thorn", "label": "가시", "tip": "등불대에서 「등불」을 누르면 빛이 가시를 걷어 냅니다."},
     "mirror_read": {"action": null, "until": null, "label": "거울", "tip": "거울에는 다른 밤의 같은 자리가 비칩니다."},
     "mirror_light": {"action": "skill1", "until": "play.light:mirror", "label": "거울 비추기", "tip": "거울 가까이에서 「등불」을 누르면 거울을 비춥니다."},
@@ -1147,12 +1147,16 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "sera_light": {"action": "skill1", "until": "play.light:candle", "label": "세라의 등불", "tip": "「등불」을 누르면 세라의 발밑에 불이 켜집니다."},
     "sera_staff": {"action": "attack", "until": null, "label": "세라의 지팡이", "tip": "「공격」을 누르면 촛불을 끄러 오는 유령을 칩니다."},
     "stilled": {"action": "ult", "until": "play.stilled", "label": "멈춘 자리", "tip": "멈춘 자리에서 「종」을 짧게 누르면 그 밤이 다시 흐릅니다."},
+    "bride_glass": {"action": "skill1", "until": "play.light:mirror", "label": "거울", "tip": "거울 넷을 모두 비추어야 신부가 다칩니다."},
+    "bride_tie": {"action": "attack", "until": null, "label": "엉킨 채찍", "tip": "채찍이 엉키면 「공격」을 길게 눌러 신부를 끌어당기세요."},
+    "bride_bind": {"action": "skill1", "until": "play.bossUnbind", "label": "세라의 등불", "tip": "신부 곁에 서서 「등불」을 두 번 누르세요."},
+    "bride_knell": {"action": "ult", "until": null, "label": "조종", "tip": "무릎 꿇은 신부 앞에서 「종」을 길게 누르세요."},
     "inn_night": {"action": null, "until": null, "label": "여관의 밤", "tip": "여관의 밤에 이야기를 들으면 등불이 자랍니다."}
   },
   "toasts": {
     "order_left": "채찍 손잡이에 감을 쇠를 맡겼습니다.",
-    "tempered": "채찍 비질리아를 벼렸습니다.",
-    "reso_grown": "울림 눈금이 조금 자랐습니다.",
+    "tempered": "채찍 비질리아가 단단해져 적을 더 세게 칩니다.",
+    "reso_grown": "울림이 한 칸 늘어 모두 네 칸이 되었습니다.",
     "thorn_open": "핏빛 가시가 걷혔습니다.",
     "mirror_lit": "거울에 등불을 비췄습니다.",
     "wind": "바람이 세서 초가 버티지 못합니다.",
@@ -1164,7 +1168,6 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "stilled_free": "멈춰 있던 그 밤이 다시 흐릅니다.",
     "stilled_hit": "멈춘 그 밤에는 공격이 닿지 않습니다.",
     "door_shut": "덧문이 닫혀 있어 빛이 거울에 닿지 않습니다.",
-    "bride_young": "거울이 어두우면 신부는 시들지 않습니다.",
     "no_bell": "세라에게는 종 조각이 없습니다.",
     "anchor_mute": "닻종이 울리지 않습니다. 그 밤이 먼저입니다.",
     "joined": "세라가 함께합니다. 등불의 소리가 종 조각에 배었습니다.",
@@ -1174,10 +1177,9 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "count_1": "세라: 하나!",
     "count_2": "세라: 둘!",
     "count_3": "세라: 셋!",
-    "tie": "채찍이 엉켰습니다. 「공격」을 길게 누르세요.",
     "room_bell": "집 안의 종으로는 두 밤만 오갈 수 있습니다.",
     "bell_waits": "큰 종 앞에서 엘리제가 기다립니다.",
-    "lantern_grown": "세라의 등불이 한 단계 자랐습니다."
+    "lantern_grown": "세라의 등불이 더 넓게, 더 오래 비춥니다."
   },
   "banners": {
     "ch4": {"title": "4장 — 장미 수녀원", "sub": "뒤에 올 수녀에게"},
@@ -1264,7 +1266,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "tie": ["id"]
   },
   "hostEvents": ["card.closed"],
-  "growth": {"roadBells": ["bell_hung", "bridge_bell"], "resoPerBell": 0.4, "resoBase": 3, "resoCap": 5, "temper": ["whip_tempered"], "temperMul": [1, 1.15]},
+  "growth": {"roadBells": ["bell_hung", "bridge_bell"], "resoPerBell": 0.5, "resoBase": 3, "resoCap": 5, "temper": ["whip_tempered"], "temperMul": [1, 1.15]},
   "callLevels": [
     {"level": 1, "radius": 190, "stay": 5, "rest": 6},
     {"level": 2, "radius": 220, "stay": 6, "rest": 5.5, "flag": "sera_joined"},
@@ -1416,7 +1418,7 @@ mirrors:    [{ id: 'm1', x, z, y, w, h, shows: 'twin' | 'face' }],              
 - **The condition `can:<word>`** asks the runner's option `can(word)`, which the host gives; without it it is false (C6).
 - **`match`** names only the fields of `ids.playEvents`, of DATA_FORMAT §6, and `card.closed { id }`.
 - **Tables read by live screens:** chronicle rows carry `pastTitle`, `nowTitle`, `did` (the half row: the deed is done, tonight not seen yet), `place { area, at, if }` (the guide candle) or `era`; items carry `icon` (and `gone` only if the story takes the thing away); choices carry `icon`; every objective has a row in `MAP.goals` (`ids.goals`). **`MAP`:** `rings: [250, 370, 500]` (500 is a first guess, tried in `mapview`), the place `convent` (`far: true` today) is **replaced**, `rosehill`, `ranch`, `fort` added; a bell's `place` equals its area's base name because `_travel` builds the area as `place + '_' + era`. `LETTERS` gains `ids.screens.letters`.
-- **Growth is derived, never stored:** `STORY.GROWTH = { roadBells: ['bell_hung', 'bridge_bell'], resoBase: 3, resoPerBell: 0.4, resoCap: 5, temper: ['whip_tempered'], temperMul: [1, 1.15] }`.
+- **Growth is derived, never stored:** `STORY.GROWTH = { roadBells: ['bell_hung', 'bridge_bell'], resoBase: 3, resoPerBell: 0.5, resoCap: 5, temper: ['whip_tempered'], temperMul: [1, 1.15] }`.
 - **Endings by id:** `TEXT.endings = { r1: <today's TEXT.ending>, r2: … }`; `TEXT.ending` stays as an alias of `r1`. `TEXT.system.newer_save` (two lines).
 - **Lessons** gain `until: '<event>[:kind]'` (§8.5). `quiet: true` on the flags the sheet marks so.
 
@@ -1500,7 +1502,7 @@ New textures 512² painted by `tools/v2/world_tex.py`: whitewash over brick, fal
 | (c) APK 12 | `why: 'end'`, no `card` key | a finished game of APK 12 | as (b): a missing `card` key on a save whose `end r1` has run reads as dismissed |
 | (d) stayed and walked on | `ch.card: true`, objective `r1_end`, **any area, either night**, any of the three save places or a save code | the row 「이 밤에 남아 계속한다」 | the notice `bell_waits` once, the map's goal at the big bell; chapter 4 opens when he stands there |
 
-In all four nothing is lost; the resonance gauge shows 3.4 at once. **Fixtures owed** (`tools/v2/fixtures/saves_p2/`): (b), (c), (d) in the graveyard tonight, in the ossuary and in 1697, one from save place 2, one through a save code; each reaches `ev4_open` without help.
+In all four nothing is lost; the resonance gauge shows 3.5 at once. **Fixtures owed** (`tools/v2/fixtures/saves_p2/`): (b), (c), (d) in the graveyard tonight, in the ossuary and in 1697, one from save place 2, one through a save code; each reaches `ev4_open` without help.
 
 ### 11.2 Frozen from owner app 1 on
 

@@ -2,7 +2,7 @@
 //   1. motions inside a model's own file that carry `extras` { loop, strike } (tools/v2/cast2_build.mjs)
 //   2. motions written by hand below: a few key poses, the hands given as PLACES (metres, model space, x + = her left, z + = forward) and solved to the arms here, once, when the model is loaded
 // bodyClips() lays them over the shared library for that body alone: a name of the library (cast_channel, walk, idle_combat ...) may be taken by a body of its own.
-// Chapter 1's bodies have neither: they get nothing and stay as they are.
+//   3. MEND 3 (FIGHTS): the blow taken by the dead of chapter 1 (HURT below) and the grave keeper's way up after his slam (`tail`: a library clip to a moment, own keys from there)
 import { clipFromAnim, qmul, qconj, qnorm, CPose, applyPose } from './skel.js';
 import { worldQuat } from './body.js';
 
@@ -60,6 +60,16 @@ function under(rig, name, base, spec) {
   if (!base || !base.tracks) return null; const k = base.duration / spec.dur, c = pose2clip(rig, name, { ...spec, dur: base.duration, keys: spec.keys.map((q) => ({ ...q, t: q.t * k })) });
   const tracks = [...base.tracks.filter((t) => !UP.includes(t.key)), ...c.tracks.filter((t) => UP.includes(t.key))];
   return { ...base, name, tracks, own: false, source: 'hand', hands: spec.hands };
+}
+
+/** MEND 3: a library clip up to `from`, then own key poses (their times are the clip's; the first is the pose at `from` itself and may be left empty), laid over within `blend` seconds */
+function tail(rig, name, base, spec) {
+  if (!base || !base.tracks) return null; const D = base.duration, c = pose2clip(rig, name, { dur: D, keys: spec.keys }), n = Math.round(D * 30) + 1, times = new Float32Array(n), own = {}; for (const t of c.tracks) own[t.key] = t; for (let f = 0; f < n; f++) times[f] = f * D / (n - 1);
+  const mix = (T, V, w, t, o, off) => { let i = 0; while (i < T.length - 2 && T[i + 1] <= t) i++; const u = T.length < 2 ? 0 : Math.max(0, Math.min(1, (t - T[i]) / (T[i + 1] - T[i] || 1))), j = Math.min(T.length - 1, i + 1); let s = 1; if (w === 4) { let d = 0; for (let k = 0; k < 4; k++) d += V[i * 4 + k] * V[j * 4 + k]; if (d < 0) s = -1; } for (let k = 0; k < w; k++) o[off + k] = V[i * w + k] * (1 - u) + s * V[j * w + k] * u; };
+  const K = (t) => { const u = Math.max(0, Math.min(1, (t - spec.from) / spec.blend)); return u * u * (3 - 2 * u); }, b = [0, 0, 0, 0];
+  const lay = (w, A, B) => { const o = new Float32Array(n * w); for (let f = 0; f < n; f++) { const t = times[f], k = K(t), j = f * w; mix(A.t, A.v, w, t, o, j); if (k > 0) { if (B) mix(B.t, B.v, w, t, b, 0); else { b[0] = b[1] = b[2] = 0; b[3] = 1; } let s = 1; if (w === 4 && o[j] * b[0] + o[j + 1] * b[1] + o[j + 2] * b[2] + o[j + 3] * b[3] < 0) s = -1; for (let c = 0; c < w; c++) o[j + c] = o[j + c] * (1 - k) + s * b[c] * k; } if (w === 4) { const l = Math.hypot(o[j], o[j + 1], o[j + 2], o[j + 3]) || 1; for (let c = 0; c < 4; c++) o[j + c] /= l; } } return o; };
+  const tracks = base.tracks.map((t) => (t.rot ? { ...t, times, rot: lay(4, { t: t.times, v: t.rot }, own[t.key] ? { t: own[t.key].times, v: own[t.key].rot } : null), step: false } : t));
+  return { ...base, name, tracks, root: { ...base.root, times, pos: lay(3, { t: base.root.times, v: base.root.pos }, { t: c.root.times, v: c.root.pos }) }, source: 'hand', own: true };
 }
 
 // ───────────────────────── the poses ─────────────────────────
@@ -163,16 +173,43 @@ const YOUNG = {
 const SE = { spine: [16, 0, 0], spine2: [4, 0, 0], neck: [2, 0, 0], head: [8, 0, 0], L: [0.115, 0.775, 0.44], R: [-0.115, 0.775, 0.44], aimL: [[-0.3, -0.12, 0.95], [-0.9, 0.12, -0.35]], aimR: [[0.3, -0.12, 0.95], [0.9, 0.12, -0.35]], poleL: [0.9, -0.7, -0.4], poleR: [-0.9, -0.7, -0.4] };
 const W = (t, o = {}, stop = false) => V(t, { ...SE, ...o }, stop);
 const GUEST = { sit_idle: { hands: [0.42, 0.42], base: 'sit_idle', dur: 6.4, keys: [W(0), W(1.5, { head: [10, 3, 0], spine2: [5, 0, 0] }), W(2.6, { head: [-4, 8, 2], neck: [-2, 0, 0] }), W(4.4, { head: [-3, 11, 1], neck: [-2, 0, 0], spine2: [3, 2, 0] }), W(5.4, { head: [6, 2, 0] }), W(6.4)] } };
+// MEND 3: A BLOW TAKEN. The library's hit clips turned the trunk away and hid the face behind a fist (a skeleton stood on one leg with the sword at its chin, a corpse showed its back). Here the breast goes away from the blow
+// and opens, the arms fly out, the sword points outward and down, both feet stay on the ground; two ways (_r = thrown the other way; play/motion.js takes them in turn). Peak at 0.07 s, back in the guard at 0.45 (a clip second = 0.77 s of the fight).
+const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** the right hand so that a blade (grip rotX -80) points along b, the fingers as near f as that allows; a staff (rotX 100): the same with -b */
+const EDGE = (b, f) => { const u = unit(b), d = dot(f, u), g = unit([f[0] - u[0] * d, f[1] - u[1] * d, f[2] - u[2] * d]); return [g, cr(g, u)]; };
+const H0 = { hips: [0, -24, 0], root: [0, -0.11, 0], spine: [6, 6, 0], spine2: [6, 4, 0], neck: [2, 6, 0], head: [-2, 10, 0], L: [0.1, 1.03, 0.36], R: [-0.42, 0.98, 0.1], aimR: EDGE([-0.1, 0.35, 0.9], [0.3, 0.9, -0.3]), poleL: [0.8, -0.9, -0.3], poleR: [-0.8, -0.9, -0.5], FL: [0.17, 0.13, 0.3], FR: [-0.22, 0.14, -0.32], toeR: 35, toeL: 5 };
+const H = (t, o = {}) => ({ ...H0, ...o, t });
+const DOWN = EDGE([-0.55, -0.72, 0.42], [0.2, -0.3, 0.9]);
+const HB = { hips: [-6, -8, 0], root: [0, -0.14, -0.1], spine: [-9, 8, -4], spine2: [-9, 12, -5], neck: [-5, 0, 0], head: [-12, -8, -9], L: [0.56, 1.24, 0.1], R: [-0.6, 0.98, 0.02], aimR: DOWN, poleL: [0.5, -1, -0.5], poleR: [-0.4, -0.6, -0.9] };
+const HS = { hips: [-3, -34, 0], root: [-0.05, -0.16, -0.1], spine: [-6, -10, 9], spine2: [-6, -12, 9], neck: [-2, 4, 6], head: [-6, 14, 12], L: [0.36, 1.34, 0.34], R: [-0.64, 0.92, -0.06], aimR: EDGE([-0.7, -0.68, 0.1], [0.1, -0.2, 0.95]), poleL: [0.9, -0.7, -0.2], poleR: [-0.4, -0.6, -0.9] };
+const back = (A, k) => { const o = {}; for (const n in A) o[n] = n[0] === 'a' && n[1] === 'i' ? A[n] : A[n].map((v, i) => H0[n][i] + (v - H0[n][i]) * k); return o; };
+const HURT = {
+  hit_light: { dur: 0.75, keys: [H(0, back(HB, 0.35)), H(0.07, HB), H(0.17, back(HB, 0.85)), H(0.32, { ...back(HB, 0.2), aimR: EDGE([-0.35, -0.2, 0.9], [0.3, 0.6, 0.6]) }), H(0.5), H(0.75)] },
+  hit_light_r: { dur: 0.75, keys: [H(0, back(HS, 0.35)), H(0.07, HS), H(0.17, back(HS, 0.85)), H(0.32, { ...back(HS, 0.2), aimR: EDGE([-0.35, -0.2, 0.9], [0.3, 0.6, 0.6]) }), H(0.5), H(0.75)] },
+};
+// The grave keeper's way up after his slam (it held him bent over with one arm in the air for most of a second): the blade stands in the ground, the left hand takes the shaft too, he leans back and tears it out, and straightens into his guard. 2.35 m, shoulders at 1.94.
+const KG = { FL: [0.15, 0.22, 0.42], FR: [-0.3, 0.25, -0.42], toeR: 40, toeL: 5, poleL: [0.9, -0.5, -0.3], poleR: [-0.9, -0.5, -0.3] }, m0 = (v) => [-v[0], -v[1], -v[2]], SHAFT = (b, L, R) => ({ L, R, aimR: EDGE(b, [0.35, -0.75, 0.5]), aimL: [EDGE(b, [-0.35, -0.75, 0.5])[0], m0(EDGE(b, [-0.35, -0.75, 0.5])[1])] });
+const KEEPER = { ground_slam: { base: 'ground_slam', tail: true, from: 1.63, blend: 0.2, keys: [
+  { t: 0, ...KG }, { t: 1.63, ...KG, hips: [14, -10, 0], root: [-0.03, -0.42, 0], spine: [20, -6, 0], spine2: [16, -4, 0], neck: [-4, 0, 0], head: [-14, 6, 0], ...SHAFT([-0.05, -0.8, 0.6], [0.1, 1.02, 0.6], [-0.18, 0.78, 0.72]) },
+  { t: 1.94, ...KG, hips: [14, -10, 0], root: [-0.03, -0.43, 0], spine: [20, -6, 0], spine2: [16, -4, 0], neck: [-6, 0, 0], head: [-16, 6, 0], ...SHAFT([-0.05, -0.8, 0.6], [0.06, 1.0, 0.6], [-0.16, 0.76, 0.74]) },
+  { t: 2.18, ...KG, hips: [2, -14, 0], root: [-0.03, -0.22, -0.1], spine: [2, -6, 0], spine2: [-2, -4, 0], neck: [2, 0, 0], head: [-2, 8, 0], ...SHAFT([-0.05, -0.62, 0.78], [0.1, 1.36, 0.42], [-0.22, 1.14, 0.52]) },
+  { t: 2.38, ...KG, hips: [0, -20, 0], root: [-0.01, -0.13, -0.04], spine: [0, -4, 0], spine2: [0, 0, 0], neck: [2, 4, 0], head: [2, 12, 0], ...SHAFT([-0.35, -0.3, 0.88], [0.02, 1.4, 0.56], [-0.42, 1.24, 0.3]) },
+  { t: 2.6, ...KG, hips: [0, -30, 0], root: [0, -0.13, 0], spine: [6, 0, 0], spine2: [6, 0, 0], neck: [4, 6, 0], head: [4, 16, 0], ...SHAFT([-0.5, -0.5, 0.7], [-0.05, 1.32, 0.62], [-0.55, 1.2, 0.0]) }] } };
 /** the same motion for a smaller or larger body: only the places of the hands change */
 const sized = (T, k) => { const o = {}; for (const n in T) o[n] = { ...T[n], keys: T[n].keys.map((q) => ({ ...q, L: q.L.map((v) => v * k), R: q.R.map((v) => v * k) })) }; return o; };
-const TABLE = { sera: GUEST, nun: SISTER, nun_old: SISTER, agnes: sized(LEADER, 1.66 / 1.64), nun_young: sized(YOUNG, 1.52 / 1.64), camilla: STILL, elsebeth: BRIDE, elsebeth_old: BRIDE, ghost_nun: DEAD, mirror_maid: MAID };
+/** hands and feet for a body of another size, with other things in the hand (o: poses laid over every key) */
+const fitted = (T, k, o) => { const r = {}, m = (v) => v.map((x) => x * k); for (const n in T) r[n] = { ...T[n], keys: T[n].keys.map((q) => { const w = { ...q, ...o }; for (const s of ['L', 'R', 'FL', 'FR']) if (w[s]) w[s] = m(w[s]); return w; }) }; return r; };
+const NARROW = { FL: [0.15, 0.14, 0.05], FR: [-0.17, 0.14, -0.16], toeR: 25, toeL: 10 };
+const LIMP = { ...NARROW, aimR: null }, dead = fitted(HURT, 1, LIMP); dead.hit_heavy = dead.hit_light; dead.hit_heavy_r = dead.hit_light_r; delete dead.hit_light; delete dead.hit_light_r;
+const TABLE = { skeleton_soldier: HURT, skeleton_mage: fitted(HURT, 1.04, { ...NARROW, aimR: EDGE([0.35, -0.9, -0.25], [0.2, 0.1, 0.95]) }), plague_corpse: dead, gravekeeper_armor: KEEPER, sera: GUEST, nun: SISTER, nun_old: SISTER, agnes: sized(LEADER, 1.66 / 1.64), nun_young: sized(YOUNG, 1.52 / 1.64), camilla: STILL, elsebeth: BRIDE, elsebeth_old: BRIDE, ghost_nun: DEAD, mirror_maid: MAID };
 
 /** the motions of this one body: { name: clip } (empty for a body that has none). lib = the clips it already has (the doll's legs come from there) */
 export function bodyClips(id, rig, model, lib = null) {
   const out = {}, T = TABLE[id];
   for (const a of model.anims ?? []) if (a.extras) { const c = clipFromAnim(rig, a, { name: a.name, loop: !!a.extras.loop, rootRel: !a.extras.loop }); c.meta = { ...a.extras }; c.events = []; c.own = true; out[a.name] = c; }
   if (out.sit_drink && !out.sit_idle) out.sit_idle = out.sit_drink;   // (the youngest sits with her bowl: a row's pose 'sit')
-  if (T) for (const k in T) { const c = T[k].base ? (lib ? under(rig, k, T[k].base === k && out[k] ? out[k] : lib[T[k].base], T[k]) : null) : pose2clip(rig, k, T[k]); if (c) out[k] = c; }
+  if (T) for (const k in T) { const c = T[k].tail ? tail(rig, k, lib && lib[T[k].base], T[k]) : T[k].base ? (lib ? under(rig, k, T[k].base === k && out[k] ? out[k] : lib[T[k].base], T[k]) : null) : pose2clip(rig, k, T[k]); if (c) out[k] = c; }
   if (T) { const P = new CPose(); P.clear(); applyPose(rig, P); }
   return out;
 }

@@ -99,7 +99,8 @@ export function tickRing(S, dt) {
 }
 
 // ───────── B. the great blow ─────────
-const whole = (h) => Math.floor(h.resoMax + 1e-6);
+/** the cells the moon needs and the blow takes: three, however many he has grown to (a fourth is one light of Sera's more, and the moon stays full) */
+const whole = (h) => Math.min(TUNE.ult.cells, Math.floor(h.resoMax + 1e-6));
 /** what the button reads, once a tick */
 export function stateUlt(S) {
   const h = S.hero, m = whole(h), k = m > 0 ? (h.reso + 1e-6) / m : 0; h.ultK = k > 1 ? 1 : k < 0.001 ? 0 : k;
@@ -123,7 +124,7 @@ export function pressUlt(S, h, dt, press) {
 function start(S, h) {
   const U = S.U, T = TUNE.ult, E = S.enemies; clean2(U);
   h.vx *= 0.3; h.vz *= 0.3;   // (a blow that was throwing him lets go of him)
-  U.paid = h.reso; h.reso = 0; S.emit('reso', h, 0);
+  U.paid = Math.floor(h.resoMax + 1e-6) > T.cells ? T.cells : h.reso; h.reso = Math.max(0, h.reso - U.paid); S.emit('reso', h, Math.floor(h.reso + 1e-6));
   if (h.charging) { h.charging = false; h.charge = 0; S.emit('charge', h, 'cancel', 0); }
   h.bufD = 0; h.bufDX = 0; h.bufDZ = 0; h.bufJ = 0; h.bufS = 0; h.bufSH = 0; h.sweepQ = false; h.sweepWin = 0; h.hurtT = 0; h.pullT = 0; h.parryOk = 0; h.blockT = 0; h.plungeLand = null; h.bellDown = false; h.bellWait = false; h.bellOk = false; S.rb.keep = 0; h.atkHold = 0; h.landT = 0; h.hitIds.clear();
   // whom it reaches: the nearest first

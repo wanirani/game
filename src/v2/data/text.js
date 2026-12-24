@@ -41,7 +41,7 @@ export const TEXT = {
   },
 
   // ULT: the great blow - its name in the picture as it begins, the notice when the moon is not full yet
-  ult: { name: '만월의 종', need: '달이 가득 차야 쓸 수 있습니다.' },
+  ult: { name: '만월의 종', need: '적을 때리면 달이 차고, 가득 차면 쓸 수 있습니다.' },
 
   // death and retry (banner kind 'dead'); the spoken retry lines are DIALOGS['retry.*']
   death: { title: '촛불이 꺼졌다', sub: '종이 울린다. 다시 일어선다', retry: '화면을 누르면 촛불 앞에서 다시 일어섭니다.' },
@@ -70,7 +70,7 @@ export const TEXT = {
           { icon: 'attack', name: '공격', say: '채찍으로 칩니다. 세 번 이어 누르면 마지막에 넓게 휩쓸고, 공중에서 누르면 아래로 내리칩니다.' },
           { icon: 'attack', name: '공격을 길게', say: '힘을 모았다가 놓으면 멀리 있는 적을 휘감아 끌어옵니다. 큰 적에게는 카엘이 끌려갑니다.' },
           { icon: 'roll', name: '구르기', say: '스틱을 밀면서 누르면 구릅니다. 구르는 동안에는 맞지 않습니다.' },
-          { icon: 'guard', name: '구르기를 길게', say: '스틱을 놓고 누르고 있으면 공격을 막습니다. 맞는 순간에 맞추어 누르면 튕겨냅니다.' },
+          { icon: 'guard', name: '구르기를 길게', say: '스틱을 놓고 누르고 있으면 공격을 막습니다. 맞는 순간에 맞추어 누르면 튕겨냅니다. 보랏빛 공격은 막을 수 없습니다.' },
           { icon: 'jump', name: '점프', say: '오래 누를수록 높이 뛰어오릅니다. 높은 턱은 저절로 잡고 오릅니다.' },
           { icon: 'next', name: '다음 적', say: '가까운 적을 저절로 겨눕니다. 누르면 다른 적을 겨눕니다.' },
         ],
@@ -78,8 +78,9 @@ export const TEXT = {
           { icon: 'bell', name: '종을 짧게', say: '종소리가 둘레의 적을 때리고 밀어냅니다. 숨은 유령이 드러나고 마법사의 주문이 끊깁니다.' },
           { icon: 'bell_long', name: '종을 길게', say: '종 앞에서 누르고 있으면 그 밤과 오늘 밤을 오갑니다. 무릎 꿇은 보스 앞에서는 조종을 울립니다.' },
           { icon: 'burst', name: '필살기 「만월의 종」', say: '적을 때리면 울림이 쌓여 달이 차오릅니다. 가득 찼을 때 누르면 종을 세 번 울려 둘레의 적을 모두 칩니다.' },
-          { icon: 'call', name: '등불', say: '세라를 불러 앞을 비춥니다. 빛 속의 유령은 굳고 다른 적은 비틀거립니다. 쓸 때마다 울림이 한 칸 줄어듭니다.' },
+          { icon: 'call', name: '등불', say: '세라를 불러 앞을 비춥니다. 빛 속의 유령은 굳고 다른 적은 비틀거립니다. 쓸 때마다 울림이 한 칸 줄지만, 등불대 곁에서는 줄지 않습니다.' },
           { icon: 'hook', name: '걸기', say: '빛나는 고리 가까이에서는 「등불」이 「걸기」로 바뀝니다. 누르면 채찍을 걸고 날아갑니다.' },
+          { icon: 'candle', name: '촛불과 울림', say: '맞으면 촛불이 꺼지고, 모두 꺼지면 쓰러집니다. 항아리를 깨면 이따금 나오는 붉은 조각은 촛불을, 푸른 방울은 울림을 채웁니다.' },
         ],
       },
       sera: {
@@ -93,6 +94,7 @@ export const TEXT = {
         R: [
           { icon: 'i_lantern', name: '등불', say: '발밑에 등불이 켜집니다. 빛 속의 초에 불이 붙고 유령이 굳습니다.' },
           { icon: 'bell', name: '종', say: '종과 필살기는 카엘만 쓸 수 있습니다.' },
+          { icon: 'candle', name: '촛불', say: '맞으면 촛불이 꺼지고, 모두 꺼지면 쓰러집니다. 촛불은 카엘과 함께 씁니다.' },
         ],
       },
     },
@@ -102,7 +104,7 @@ export const TEXT = {
       card: '연대기에 「{title}」{이} 적혔습니다.', head: '연대기에 적혔습니다.',   // (card = in one line, for the old pad and the log; head = the small line over the title on the card)
     },
     bag: {
-      title: '가방', story: '이야기의 물건', use: '쓸 수 있는 물건', empty: '가방이 비어 있습니다.', noUse: '지금은 쓸 물건이 없습니다.', silver: '은화',
+      title: '가방', story: '이야기의 물건', use: '저절로 쓰는 물건', empty: '가방이 비어 있습니다.', noUse: '지금은 지닌 것이 없습니다.', silver: '은화',
       got: '{name}{을} 얻었습니다.', draught: '성수를 써서 촛불 한 자루로 다시 일어섭니다.',
     },
     shop: {
@@ -147,7 +149,7 @@ export const TEXT = {
     hook: { action: 'skill1', label: '채찍 걸기', tip: '빛나는 고리 가까이에서 「걸기」를 누르면 채찍을 걸고 날아갑니다.' },
     roomcross: { action: 'ult', label: '건넘', tip: '방 안의 종 앞에서도 다른 밤으로 건너갈 수 있습니다.' },
     aging: { action: null, label: '묵는 표', tip: '돌과 은은 백 년이 지나도 남습니다. 쇠는 녹슬고 나무는 삭습니다.' },
-    call: { action: 'skill1', label: '세라', tip: '등불대 가까이에서 「등불」을 누르면 세라를 부릅니다.' },
+    call: { action: 'skill1', label: '세라', tip: '등불대 곁에서는 울림을 쓰지 않고 「등불」을 켤 수 있습니다.' },
     knellpost: { action: 'attack', label: '공격', tip: '조종을 채찍으로 치면 여왕의 노래가 깨집니다.' },
     chase: { action: 'ult', label: '건넘', tip: '여왕이 사라진 종 앞에서 「종」을 길게 누르면 쫓아 건너갑니다.' },
     chaseback: { action: 'ult', label: '건넘', tip: '여왕이 사라진 그 종에서 「종」을 길게 누르면 오늘 밤으로 돌아갑니다.' },
@@ -155,10 +157,16 @@ export const TEXT = {
     letter: { action: 'confirm', label: '종 편지', tip: '큰 종 앞에서 엘리제에게 종 편지를 청할 수 있습니다.' },
   },
 
-  // the first time in a game that he rings the short bell or calls her light before the story has taught it: what that just did (storyhost.js firstUse, one or two whole sentences, two lines of the lesson panel at most)
+  // told once in a game, at the moment it happens and before the story has taught it: what that just did (storyhost.js firstUse, one or two whole sentences, two lines of the lesson panel at most). echo, call = he uses the tool;
+  // violet = a foe near him winds up a blow that no guard stops; hurt = he loses his first health; jars = he is low, whole jars stand near and he has never taken a red piece; heal, mote = he takes his first red piece, his first blue drop
   first: {
     echo: { action: 'ult', label: '종', tip: '종소리가 둘레의 적을 때리고 밀어냅니다. 숨은 유령도 드러납니다.' },
-    call: { action: 'skill1', label: '등불', tip: '세라의 등불입니다. 빛 속의 유령은 굳고 다른 적은 비틀거립니다.' },
+    call: { action: 'skill1', label: '등불', tip: '세라의 등불에 유령은 굳고 다른 적은 비틀거립니다. 쓸 때마다 울림이 한 칸 줄고 달도 기웁니다.' },
+    violet: { action: 'dash', label: '구르기', tip: '보랏빛 공격은 막을 수 없으니 굴러서 피하세요.' },
+    hurt: { action: null, label: '촛불', tip: '맞으면 촛불이 꺼지고, 모두 꺼지면 쓰러집니다.' },
+    jars: { action: 'attack', label: '공격', tip: '항아리나 통을 깨면 촛불을 살리는 붉은 조각이 이따금 나옵니다.' },
+    heal: { action: null, label: '붉은 조각', tip: '붉은 조각이 촛불을 살립니다. 항아리나 통을 깨면 이따금 나옵니다.' },
+    mote: { action: null, label: '푸른 방울', tip: '푸른 방울이 울림을 채웁니다. 울림이 차면 달도 차오릅니다.' },
   },
 
   // the ending card of the first release (hud.showEnd): the title, the bell-sound circle growing by one ring (GDD 9.2 cut 8), "to be continued"

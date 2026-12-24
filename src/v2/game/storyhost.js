@@ -53,7 +53,7 @@ export function clearSave() { clearSlot(activeSlot()); }
 /** PIECE 2 (SERA-SWAP): the two switches of the played Sera: the chapel · the bind of the bride's fight. In the address v2play=1 turns both on, v2play=0 both off (the cut version), v2play=chapel the first alone */
 export const PLAY_SERA = true, PLAY_BRIDE = true;
 const playSera = (what, own) => { const m = /[?&]v2play=(\w+)/.exec(globalThis.location?.search ?? ''); return m ? m[1] === '1' || m[1] === what : own; };
-const LONG = { guard: 1, coil: 1, cross: 1, chase: 1, knell: 1 };   // VERIFY3: these are taught as 'keep it pressed': a short press (a roll, a blow, the echo) is not yet the thing the lesson speaks of
+const LONG = { guard: 1, coil: 1, cross: 1, chase: 1, knell: 1, bride_tie: 1, bride_knell: 1 };   // VERIFY3: these are taught as 'keep it pressed': a short press (a roll, a blow, the echo) is not yet the thing the lesson speaks of
 export class StoryHost {
   /** sc = the scene, mod = src/v2/data/index.js, info = { AREA_FLAGS } of the world module (may be null) */
   constructor(sc, mod, info) {
@@ -260,12 +260,20 @@ export class StoryHost {
     const sc = this.sc, s = sc.state, M = this.model, h = sc.sim?.hero; if (M.burst || !s.pad.burst.full || !(s.left > 0 || s.boss !== null) || !h || h.dead || h.act === 'ult' || this.les.on || this.st.busy || this.locks() || sc.hud.modal || s.cross || !sc.ready) return;
     const p = this.STORY.TEXT?.prompts?.burst; M.burst = true; if (p) this.teach(p.tip, { id: 'burst', label: p.label, action: p.action, until: 'ult' });
   }
-  /** 12-24: he rings the short bell or calls her light for the first time in a game, long before the story comes to teach it (the bell 36 minutes in): one or two short sentences say what that just did.
+  /** 12-24: what a player has to know the moment it happens, one or two short sentences: he rings the short bell or calls her light for the first time in a game, long before the story comes to teach it (the bell 36 minutes in); a blow that no guard
+   *  stops is wound up beside him; he loses his first health; he is low, whole jars stand near and he has never taken a red piece (jars); he takes his first red piece, his first blue drop.
    *  Once each (model.first, kept in save.scr; an old save is told once as well). Not over another lesson: then at the next use */
   firstUse(id) {
     const M = this.model, hud = this.sc.hud, p = this.STORY.TEXT?.first?.[id]; if (!p || M.first[id] || this.sc.heroId !== 'kael' || !hud.lesson || this.les.on || this.st.busy || this.locks() || hud.modal || hud.lessonOn?.()) return;
-    M.first[id] = true; this.note('notice', p.tip); hud.lesson(p.tip, { id: 'first.' + id, label: p.label, action: p.action }); hud.lessonDone('first.' + id);
+    M.first[id] = true; if (id === 'heal') M.first.jars = true; this.note('notice', p.tip); hud.lesson(p.tip, { id: 'first.' + id, label: p.label, action: p.action }); hud.lessonDone('first.' + id);
   }
+  /** he has been struck: the first wound of a game says what the candles are; later, when he is low and has never taken a red piece, the whole jars near him are named */
+  wounded() {
+    const F = this.model.first, S = this.sc.sim, h = S?.hero; if (!h || h.dead) return; if (!F.hurt) { this.firstUse('hurt'); return; }
+    if (F.jars || F.heal || h.hp > h.hpMax * 0.45) return; const L = S.breakables ?? []; for (let i = 0; i < L.length; i++) { const b = L[i], dx = b.x - h.x, dz = b.z - h.z; if (!b.broken && dx * dx + dz * dz < 270400) { this.firstUse('jars'); return; } }
+  }
+  /** a lesson of the story once more (the second bind of the bride's fight, after a fall: the sequence plays once) */
+  remind(id) { const p = this.STORY.TEXT?.prompts?.[id]; if (p) this.teach(p.tip, { id, action: p.action ?? null, label: p.label ?? '', until: p.until ?? null }); }
   /** ULT: he has used it: the lesson goes at once, it does not lie over the blow; a player who found it by himself needs none */
   ultUsed() { this.model.burst = true; if (this.les.on && this.les.id === 'burst') this.les.on = false; this.sc.hud.lessonDone?.('burst', true); }
   tick(dt) {

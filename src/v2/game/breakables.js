@@ -150,7 +150,7 @@ export class Breakables {
   _clayName() { const R = this.rnd; let i = (R() * CLAY_EV.length) | 0; if (i === this.lastClay) i = (i + 1 + ((R() * (CLAY_EV.length - 1)) | 0)) % CLAY_EV.length; this.lastClay = i; return feel.has(CLAY_EV[i]) ? CLAY_EV[i] : CLAY_EV[0]; }
   _onPickup(what, n, p) {
     const sc = this.sc, h = sc.sim.hero, pow = what === 'heal' ? 2 : what === 'reso' ? 3 : 1;
-    if (what === 'coin') { this.coins += n; h.coins = this.coins; sc.state.coins = this.coins; }
+    if (what === 'coin') { this.coins += n; h.coins = this.coins; sc.state.coins = this.coins; } else sc.host?.firstUse(what === 'heal' ? 'heal' : 'mote');
     if (this.time - this.fxT > 0.09 || pow > 1) { this.fxT = this.time; sc._fxp('pickup', h.x, h.y, h.z, 1, 0, pow, false); }
     else { try { sc.bridge.onEvent('pickup.coin', h.x, h.y, h.z, 0.8); } catch { /* no audio */ } }   // coins in a row: one ring of light, every coin heard
   }

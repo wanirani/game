@@ -107,7 +107,7 @@ export const TRAIL = {
 // ───────────── 색 ─────────────
 const C = {
   white: [1, 1, 1, 1], warm: [1, 0.72, 0.4], steel: [1.1, 1.5, 2.2, 1], steelDk: [0.3, 0.55, 1.2, 1], heavy: [2.4, 1.5, 0.7, 1], heavyDk: [1.4, 0.4, 0.1, 1],
-  ringW: [1.6, 1.5, 1.4, 0.9], ringHit: [1.5, 1.25, 0.95, 0.6], ringGold: [2.2, 1.6, 0.5, 0.9], ringCyan: [0.6, 1.6, 2.2, 0.9], ringRed: [2.2, 0.25, 0.2, 0.9], ringViolet: [1.2, 0.9, 2.6, 0.9], ringDust: [0.7, 0.7, 0.78, 0.45],
+  ringW: [1.6, 1.5, 1.4, 0.9], ringHit: [1.5, 1.25, 0.95, 0.6], ringGold: [2.2, 1.6, 0.5, 0.9], ringCyan: [0.6, 1.6, 2.2, 0.9], ringTurn: [0.42, 1.0, 1.4, 0.55], ringRed: [2.2, 0.25, 0.2, 0.9], ringViolet: [1.2, 0.9, 2.6, 0.9], ringDust: [0.7, 0.7, 0.78, 0.45],
   scorch: [0.02, 0.015, 0.015, 0.75], bloodSplat: [0.22, 0.0, 0.02, 0.8], crackDk: [0.01, 0.01, 0.012, 0.85], dustDecal: [0.5, 0.48, 0.52, 0.22], shadow: [0, 0, 0, 0.5],
   fire: [1.6, 0.6, 0.12, 1], fireA: [3.2, 1.7, 0.45, 1], fireB: [1.7, 0.28, 0.03, 1], fireL: [1, 0.5, 0.18],
   ice: [0.5, 1.3, 1.9, 1], iceA: [1.8, 2.6, 3.2, 0.92], iceB: [0.25, 0.6, 0.95, 1], iceL: [0.4, 0.75, 1],
@@ -233,8 +233,9 @@ function hitCrit(fx, x, y, z, dx, dz, pow) {
 }
 function hitGuard(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles, gy = fx.groundY, parry = pow > 1.2, first = lead(fx, parry ? 5 : 2);
-  back(fx, x, y, z); if (first) P.emit(parry ? S.starGuard : S.star, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); sparkDir(fx, S.guard, x, y, z, -dx, -dz, 0.3, first ? pow : 0.5 * pow);
-  if (first) { hitRing(fx, parry ? 104 : 58, parry ? 0.26 : 0.18, C.ringCyan); LH[1] = fx.light(x, y, z, 210, C.iceL, 0.9, 0.14, 0, 0); }   // (a deflect was a star, two rings and a pool of light on top of everything else that burst in the same tick: one ring, the sparks, the stop and the sound carry it)
+  back(fx, x, y, z); if (first) P.emit(parry ? S.starGuard : S.star, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); sparkDir(fx, S.guard, x, y, z, -dx, -dz, 0.3, first ? pow : 0.5 * pow); if (parry && first) P.emit(S.gold, x, y, z, 0, 1, 0, 0.6, gy);   // MEND3: blue and gold splinters
+  if (parry) { const F = fx.cam.fwd; BH[0] = x - F[0] * 95; BH[1] = y - F[1] * 95; BH[2] = z - F[2] * 95; }   // MEND3: the ring of a deflect stands before the things beside him (the frame of the well cut it off in a straight line)
+  if (first) { hitRing(fx, parry ? 84 : 58, parry ? 0.24 : 0.18, parry ? C.ringTurn : C.ringCyan); LH[1] = fx.light(x, y, z, 210, C.iceL, 0.9, 0.14, 0, 0); }   // (a deflect was a star, two rings and a pool of light on top of everything else that burst in the same tick: one ring, the sparks, the stop and the sound carry it)
   feel(fx, 0.07, 4, 0.14, -dx, -dz);
   if (parry) { if (fx.feelOn) { fx.feel.slowMo(0.4, 0.14); fx.feel.zoomPunch(0.03); } fx.sfx('hit.parry', x, y, z, 1); } else fx.sfx('hit.guard', x, y, z, 1);
 }

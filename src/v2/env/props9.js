@@ -2,6 +2,7 @@
 // The pictures come from ONE sheet, assets/v2/env/k_art.webp (tools/v2/convent_art.py): a room that uses three of them costs one draw call. Walls and floors that repeat have their own files (k_wall97, k_rosetile, k_oldbrick).
 import { hash, vnoise } from './geo.js';
 import { PROPS } from './props.js';
+import { TRIM } from './mats.js';
 import { WEAR } from './wear.js';
 import { KMATS } from './mats.js';
 import { SKINS, skinTint } from './skins.js';
@@ -189,7 +190,19 @@ Object.assign(PROPS, {
       for (let i = 0; i < 2 * m; i++) for (let j = 0; j < 4; j++) { const a = (i + 0.5) / (2 * m) * 6.2832 + c, up = [-0.5, 0, 0.4, 0.9][j], n = [Math.cos(a) * (1 - Math.abs(up) * 0.5), up, Math.sin(a) * (1 - Math.abs(up) * 0.5)]; if (n[2] > 0.5 && up < 0.8) continue; const e = [0.6, 0.6, 0.6], f = [1.04, 1.04, 1.04], A = i % 2 ? e : f, B = i % 2 ? f : e; G.quad4('white', P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), n, { tint: C, vary: 0.05, keep: true, mul: [A, B, B, A] }); }
       const t = y + r * 1.2; G.tube('timber', [cx, t, cz], [cx + 1.4 * s, t + r * 0.3, cz - s], 2 * s, 1.4 * s, 5, { keep: true, tint: [0.42, 0.4, 0.26], vary: 0.1 }); G.tube('timber', [cx + 1.4 * s, t + r * 0.3, cz - s], [cx + 5 * s, t + r * 0.42, cz - 2 * s], 1.4 * s, 1.1 * s, 4, { keep: true, tint: [0.42, 0.4, 0.26], vary: 0.1 });
     }
-    for (const [dx, dz] of [[22, 2], [34, -6]]) { G.lathe('straw', x + dx * s, z + dz * s, [[8 * s, y], [5 * s, y + 22 * s], [5.5 * s, y + 26 * s], [10 * s, y + 42 * s], [12 * s, y + 46 * s]], 7, { vary: 0.25, cap: true, tint: [0.86, 0.76, 0.58] }); G.lathe('timber', x + dx * s, z + dz * s, [[5.8 * s, y + 21 * s], [5.8 * s, y + 25 * s]], 7, { vary: 0.1, tint: [0.6, 0.5, 0.36] }); }
+    // MEND3: three sheaves leaning together: the stalks run up and down (the straw piece of the sheet lies on its side), splay at the foot, are tied at the waist and end in a ragged crown of ears (two smooth tubes stood here and read as a pair of boots)
+    const TS = TRIM.straw, K = 8, SR = [[8.6, 0], [4.7, 19], [7.6, 31], [10.6, 41]], sm = (k) => [k, k * 0.98, k * 0.94];
+    [[18, -5, 0.96, 4, 1.5], [36, -7, 1.02, -5, 1.5], [28, 5, 1.1, 0, -4]].forEach(([dx, dz, k, lx, lz], q) => {
+      const cx = x + dx * s, cz = z + dz * s, kk = s * k, T = [[0.8, 0.7, 0.5], [0.72, 0.62, 0.44], [0.86, 0.75, 0.52]][q], P = (i, j) => { const a = (i % K) / K * 6.2832 + q, r = SR[j][0] * kk * (1 + 0.22 * (hash(i % K + q * 9, j) - 0.5)), h = SR[j][1] * kk + (j === 3 ? (hash(q + 3, i % K) - 0.35) * 8 * kk : 0), t = h / (40 * kk); return [cx + Math.cos(a) * r + lx * s * t, y + h, cz + Math.sin(a) * r + lz * s * t]; };
+      for (let i = 0; i < K; i++) { const a = (i + 0.5) / K * 6.2832 + q; if (Math.sin(a) > 0.6) continue; const u0 = (i % 3) / 3.2, f = (c, d) => [TS[0] + c * (TS[2] - TS[0]), TS[1] + d * (TS[3] - TS[1])];
+        for (let j = 0; j < 3; j++) { const c0 = [0.05, 0.4, 0.66][j], c1 = [0.4, 0.66, 0.95][j], m = [[0.62, 0.86], [0.7, 1], [1, 1.2]][j]; G.quad4('straw', P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), [Math.cos(a), [0.1, -0.15, -0.2][j], Math.sin(a)], { tint: T, vary: 0.2, keep: true, uv: [f(c0, u0), f(c0, u0 + 0.3), f(c1, u0 + 0.3), f(c1, u0)], mul: [sm(m[0]), sm(m[0]), sm(m[1]), sm(m[1])] }); }
+        const A = P(i, 1), B = P(i + 1, 1), o = (p, d) => [cx + (p[0] - cx) * 1.12, p[1] + d * kk, cz + (p[2] - cz) * 1.12]; G.quad4('white', o(A, -1.4), o(B, -1.4), o(B, 1.8), o(A, 1.8), [Math.cos(a), 0, Math.sin(a)], { tint: [0.3, 0.22, 0.13], vary: 0.2, keep: true }); }
+      { const c = []; for (let i = 0; i < K; i++) { const p = P(i, 3); c.push([p[0], y + 37 * kk, p[2]]); } G.poly('white', c, [0, 1, 0], { tint: [0.34, 0.26, 0.14], vary: 0.2 }); }
+      for (let i = 0; i < 13; i++) {   // the ears: each a slim kite that nods outwards
+        const a = i * 2.4 + q, rr = (3 + 7.4 * ((i * 0.618) % 1)) * kk, bx = cx + lx * s + Math.cos(a) * rr, bz = cz + lz * s + Math.sin(a) * rr, by = y + (36 + 4 * hash(i, q)) * kk, out = 0.35 + rr / (13 * kk), ex = bx + Math.cos(a) * 5.5 * kk * out, ez = bz + Math.sin(a) * 5.5 * kk * out, ey = by + (12.5 - 4 * out + 3 * hash(q, i)) * kk, mx = (bx + ex) / 2, my = (by + ey) / 2 + 1.6 * kk, mz = (bz + ez) / 2, w = 1.7 * kk, c = 0.86 + 0.34 * hash(i, 5 + q);
+        G.quad4('white', [bx, by, bz], [mx + w, my, mz], [ex, ey, ez], [mx - w, my, mz], [0, 0.35, -0.94], { tint: [0.78 * c, 0.6 * c, 0.33 * c], vary: 0.1, keep: true });
+      }
+    });
     if (G.fx) G.fx.shadows.push({ x, y, z, rx: 40 * s, rz: 16 * s, a: 0.4 });
   },
   /**

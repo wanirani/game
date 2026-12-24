@@ -64,12 +64,14 @@ const TEX_SRC = {
   wood: { src: 'tex/tex_wood' }, dirt: { src: 'tex/tex_dirt' },
 };
 const RIM_SAFE = new Float32Array(5), SAFE_COL = [0.62, 0.98, 1.6, 1.2];   // MEND2: the edge of a hero who cannot be hurt just now ([4] = how strong it is in this tick)
-const RIM_LOCKED = [0.75, 1.05, 1.6, 1.15];   // MEND2: ... and with a clear cold edge
-const SEEN = 0.58;   // MEND2: the least a locked-on ghost is drawn with (TUNE.lockSeen in the rules asks the same of a new target)
+const RIM_SIL = [0.55, 0.85, 1.35, 0.85], RIM_SILF = [1.25, 0.5, 0.42, 0.8];   // MEND3: the thin edge of a hidden hero, of a hidden foe
+const RIM_LOCKED = [0.85, 1.2, 1.8, 1.5];   // MEND2: ... and with a clear cold edge
+const SEEN = 0.86;   // MEND2: the least a locked-on ghost is drawn with (TUNE.lockSeen in the rules asks the same of a new target)
 const WORD = 'word';   // MEND2: a number that is a word (「거울이 지킨다」): ui/hud.js bakeNumber
 const HIDE_BTNS = ['sub', 'skill2', 'swap', 'mount', 'guard', 'lock', 'auto', 'maptog', 'bag'];   // v1 pad buttons with no meaning here (pause = leave, fullscreen stay). skill1 = the whip skill and ult = the bell stay: without them the old pad cannot ring the bell or use a whip ring (INTEGRATE-VERIFY)
 const HIDE_ULT = HIDE_BTNS.filter((q) => q !== 'skill2');   // ULT: the old pad shows the great blow in the place of the second skill (named by padFaces)
 const DASH_TRAIL = RB({ mode: 1, life: 0.24, width: 58, col: [0.45, 0.8, 2.2, 0.5] });
+const FIGHT_SHUT = new Set(['story:sidegate']);   // ways that a fight has shut (p2_events.js lockExit): pushing against one says what opens it
 const WARN_COL = [1.5, 0.3, 0.14, 0.5], WARN_BREAK = [1.2, 0.24, 1.4, 0.5], WARN_AIR = [1.5, 0.6, 1.7, 0.7];   // attack warnings on the ground: red = can be guarded, violet = cannot; the ring in the air of a scream
 const CRACK_K = { L: 0.7, M: 1, H: 1.3, F: 1.6 };   // strength of the lash's crack by the move's strength (docs/v2/WHIP.md 7-3)
 const SUN = [0.56, 0.56, 0.62], AMB = [0.76, 0.77, 0.84], RIM_HERO = [0.6, 0.7, 1, 0.5], RIM_NEAR = [0.6, 0.7, 1, 0.5], RIM_SERA = [0.95, 0.74, 0.5, 0.34], RIM_WARN = [1.7, 0.35, 0.2, 0.85], RIM_ENEMY = [0.55, 0.65, 0.9, 0.35], RIM_HIT = [1.6, 1.3, 0.9, 0.42], RIM_PEOPLE = [0.6, 0.66, 0.85, 0.3], RIM_NONE = [0, 0, 0, 0], RIM_QUEEN = [0.6, 1.15, 1.5, 1.1];   // LOOK2: the queen's pale dress had exactly the brightness of her blue floor: she wears a cold bright edge of her own
@@ -348,7 +350,7 @@ export default class V2Game extends Scene {
     const nb = x.locked === 'not_built', lab = x.label ? x.label + ': ' : '';
     if (nb) this.emit('exit.missing', { id: x.id, to: x.to, exit: x }); else this.emit('exit.locked', { id: x.id, locked: x.locked, exit: x });
     if (nb) this._toast(lab + '아직 갈 수 없는 곳입니다.', 'warn');
-    else if (!this.story || (this.host && !this.host.hears('exit.locked', x))) this._toast(lab + (this._autoKey(x) ? '이곳의 적을 모두 쓰러뜨리면 열립니다.' : '지금은 열리지 않습니다.'), 'warn');
+    else if (!this.story || (this.host && !this.host.hears('exit.locked', x))) this._toast(lab + (this._autoKey(x) || (FIGHT_SHUT.has(x.locked) && this.sim?.enemies.some((e) => !e.dead && e.state !== 'dead' && e.active)) ? '이곳의 적을 모두 쓰러뜨리면 길이 열립니다.' : '지금은 열리지 않습니다.'), 'warn');
   }
   /** without a story: an exit locked by a key opens when the area's arena is cleared (the story lane replaces this rule) */
   _autoKey(x) { return !this.story && typeof x.locked === 'string' && x.locked !== 'not_built' && x.locked.indexOf('story:') !== 0; }
@@ -861,9 +863,10 @@ export default class V2Game extends Scene {
       if (M.ring) { const k = A.summon ? A.summon.n : 2, t1 = (e.t ?? 0) + T; for (let i = 0; i < k && n < 7; i++) { const an = t1 * 1.7 + i * 6.2832 / k; H[n++] = Qd.ground(Q.CIRCLE, e.x + Math.cos(an) * M.ring, gy, e.z + Math.sin(an) * M.ring * 0.8, M.radius.r, M.radius.r, 0, life, col, 1, 1, T, 0, 1, 0, 0, 0.08); } }
       else H[n++] = Qd.ground(Q.CIRCLE, e.x + dx * (M.radius.fwd ?? 0), gy, e.z + dz * (M.radius.fwd ?? 0), M.radius.r, M.radius.r, 0, life, col, 1, 1, T, 0, 1, 0, 0, 0.08);
     }
-    if (A.radius && !(M && M.radius) && n < 7) H[n++] = Qd.ground(Q.CIRCLE, e.x + dx * (A.radius.fwd ?? 0), gy, e.z + dz * (A.radius.fwd ?? 0), A.radius.r, A.radius.r, 0, life, WARN_COL, 1, 1, T, 0, 1, 0, 0, 0.08);   // MAGIC: an attack that strikes in a circle and had no mark of its own (the queen's scream) shows its reach on the floor in the danger colour (FX.md 7 rule 4); the violet ring in the air still says: cannot be guarded
+    if (A.radius && !(M && M.radius) && n < 7) H[n++] = Qd.ground(Q.CIRCLE, e.x + dx * (A.radius.fwd ?? 0), gy, e.z + dz * (A.radius.fwd ?? 0), A.radius.r, A.radius.r, 0, life, col, 1, 1, T, 0, 1, 0, 0, 0.08);   // MAGIC: an attack that strikes in a circle and had no mark of its own (the queen's scream) shows its reach on the floor (FX.md 7 rule 4), in the colour that says whether it can be guarded: it lay there red under a violet ring
     if (A.air && n < 8) { const r = A.radius?.r ?? M?.radius?.r ?? 200; H[n++] = Qd.ground(Q.RING, e.x, gy + 78, e.z, r, r, 0, life, WARN_AIR, 0.12, 1, 0, 0, 1, 0, 0, 0.06); }
     a.warnN = n;
+    if (col === WARN_BREAK && !A.pulse && !A.bind && this.host && !this.host.model.first.violet) { const h = this.sim.hero, ex = e.x - h.x, ez = e.z - h.z; if (ex * ex + ez * ez < 160000) this.host.firstUse('violet'); }   // (the first violet mark near him: what the colour means)
   }
   /** baked light of the stage at a point -> out[0..2] (same formula as world.js lightAt without a normal; allocation-free) */
   _tintAt(W, x, y, z, k0, max, out) {
@@ -949,9 +952,10 @@ export default class V2Game extends Scene {
         if (light) sc._hitSnap = false;
         const r = light ? (sc.ult.hit(e, mv, x, y, z, dx, dz, kill), null) : sc._strike(wpn, ward ? 'armor' : skinOf(e) ?? info?.material ?? K?.material ?? 'bone', st, flags, x, y, z, dx, dz);
         if (sc.sim.temper > 1 && wpn === 'whip' && !blocked) snd('whip.temper', e); if (e.kind === 'mirror_maid' && !blocked && (e._blows = (e._blows | 0) + 1) % 3 === 0) snd('maid.ring', e);   // PIECE 2: the iron that lay a hundred years rings lower under the crack
+        if (blocked && e.kind === 'gravekeeper_armor') { sc.mg.plate(e, x, y, z, dx, dz); if (e._backHit !== true && !(sc.sim.time - (e._plateT ?? -9) < 2.5 && sc.sim.time >= e._plateT)) { e._plateT = sc.sim.time; number(e.x, e.y + (e.h ?? 80), e.z, '앞은 단단합니다', WORD, false, e); } } else if (info?.back === true) e._backHit = true;   // MEND3: a blow on the plate is seen to stop, and a word says why until his back has been struck once
         if (ward) { number(e.x, e.y + (e.h ?? 80) + 26, e.z, e.bphase === 1 ? '거울이 지킨다' : '가시가 지킨다', WORD, false, e); if (e.bphase === 1) { try { sc.night.warded(x, y, z); } catch { /* effect */ } } }
         if (!blocked && !ward && !light) sc._fxp('enemy.hurt', x, y, z, dx, dz, 1, true);
-        if (e._a3 && !ward) e._a3.hitAge = 0;
+        e._blk = blocked; if (e._a3 && !ward) e._a3.hitAge = 0;
         if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 26, e.z, String(dmg), blocked ? '#9fb4d8' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit), e);
         try { input.rumble?.(0.3, 0.5, 40); } catch { /* no pad */ }
         return r;   // the rules may read r.stop (same table); the scene still owns the freeze
@@ -970,7 +974,7 @@ export default class V2Game extends Scene {
         const h = sc.sim.hero, r = snd('hero.hurt', h), F = sc.fx?.feel;
         if (F) { F.hitStop(r?.stop ?? 0.07); F.addTrauma(r?.shake ?? 0.4); F.hurt(0.62); } else sc.game.vignette?.('#ff0020', 0.26, 6);   // LIGHT: a thin rim for a third of a second, not a red picture
         if (!pit) sc._fxp('enemy.hurt', h.x, h.y + 55, h.z, -(h.dirX ?? 1), -(h.dirZ ?? 0), 1.4, true);
-        sc.feelN++;
+        sc.host?.wounded(); sc.feelN++;
       },
       sfx(name) {
         const h = sc.sim.hero, dx = h.dirX ?? h.facing ?? 1, dz = h.dirZ ?? 0;
@@ -1009,6 +1013,7 @@ export default class V2Game extends Scene {
         else if (name === 'act') { if (a === sc.sim?.hero) { if (b === 'ring') sc.cx.prebuild(); else if (b === 'echo' || b === 'call') sc.host?.firstUse(b); } }   // CROSSING: the long ring is being wound up in front of a bell - the other night is built now, so its answer is there when the bell sounds
         else if (!sc.story && (name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown')) sc._bossNote(name, a, b);
         if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter
+        if (name === 'tie') { const h = sc.sim.hero; sc.hud.callout?.(h.x + (h.dirX ?? 1) * 60, h.y + 172, h.z + (h.dirZ ?? 0) * 60, '「공격」을 길게 누르세요!', 'parry'); }   // at every tie, over the two whips (the lesson at the bottom comes once)
         if (name === 'summon') sc.mg.summon(a, b);   // FX3: a ghost the queen calls is seen rising out of its circle on the floor (magic.js summon)
         if (name === 'heroSwap') sc.duo.swapped(a.to);
         if (name === 'stilled') { sc.still.free(a.id); sc.amb.meal(); } if (sc.lights.n > 0) sc.lights.on(name, a, b); sc.night.event(name, a, b);   // PIECE 2: a flame catches, a flame dies, the wind
@@ -1190,7 +1195,7 @@ export default class V2Game extends Scene {
       if (sp > 60 && !this._simSteps) { this.stride += sp * pdt; if (this.stride > 96) { this.stride = 0; this.bridge.speed = sp; this._fxp('move.step', h.x, h.y, h.z, ha.dx, ha.dz, 1, false); } } else this.stride = 60;
     }
     h._gy = groundAt(W, h.x, h.z, h.y + 20);
-    if (pdt > 0) { const S = this._sil, off = this.perf.tier === 'low' || (this.host !== null && (this.host.dir.k > 0 || this.host.st.busy)), was = S[0] > 0.5; this._heroHid = !off && (this._behind(h, was) || this._hidden(h)); S[0] = this._heroHid ? 1 : 0; S[1] = off ? 0 : Math.max(0, Math.min(1, S[1] + (this._heroHid ? pdt : -pdt) / 0.15)); }   // (never while a talk or a film holds the camera: a flat blue cut-out of him hung over the furniture beside the one who spoke)
+    if (pdt > 0) { const S = this._sil, off = this.perf.tier === 'low' || (this.host !== null && (this.host.dir.k > 0 || this.host.st.busy)), was = S[0] > 0.5; this._heroHid = !off && (this._behind(h, was) || this._hidden(h, was)); S[0] = this._heroHid ? 1 : 0; S[1] = off ? 0 : Math.max(0, Math.min(1, S[1] + (this._heroHid ? pdt : -pdt) / 0.15)); }   // (never while a talk or a film holds the camera: a flat blue cut-out of him hung over the furniture beside the one who spoke)
     // enemies
     const E = sim.enemies, L = this.actors;
     if (E !== this._ERef) {
@@ -1199,7 +1204,7 @@ export default class V2Game extends Scene {
       for (let i = 0; i < E.length; i++) { const e = E[i], sp = E.length === SP.length ? SP[i] : null, sec = sectionAt(W, sp ? sp.x : e.x, sp ? sp.z : e.z); e._sec = sec ? sec.id : ''; if (e.group === undefined && sp) e.group = sp.group ?? null; }
     }
     for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e._a3 && !e.dead && e.state !== 'dead' && !(e.fleeHold && e.alpha <= 0)) this._take(e); if (e.def?.model2 && !e.dead) this._swapAge(e); }   // (CHAPTER: a boss that is away in the other night has no body here. PIECE 2: the bride's years)
-    const fdt = fx ? dt * fx.feel.fxScale : dt, cam = this.cam, tickN = pdt > 0 ? ++this.tickN : this.tickN;
+    const fdt = fx ? dt * fx.feel.fxScale : dt, cam = this.cam, tickN = pdt > 0 ? ++this.tickN : this.tickN; if (pdt > 0) this._foeHid(pdt);
     for (let i = L.length - 1; i >= 0; i--) {
       const a = L[i], e = a.e;
       a.hitAge += fdt; if (e.def.fade != null && pdt > 0) { const want = h.lock === e.id && !(e.fleeT > 0) ? SEEN : 0; a.seen = a.seen < want ? Math.min(want, a.seen + pdt * 1.6) : Math.max(want, a.seen - pdt * 1.6); }   // MEND2: the one he has locked on never fades below what can be seen
@@ -1302,9 +1307,9 @@ export default class V2Game extends Scene {
   }
   /** ULT: how full the moon is, for the button and the status block; the moment it fills has one short bell and one light tap. Whole cells only: that is what he can fill (sim.addReso) */
   _moonTick(hh, B) {
-    const gone = !this._caps.ult || !this.duo.kit.bell; B.gone = gone; { const F = this.padFaces.skill2; F.k = gone ? 0 : Math.floor(clamp(hh.reso / Math.floor((hh.resoMax ?? 3) + 1e-6), 0, 1) * 30 + 1e-6) / 30; F.full = !gone && F.k >= 1; } if (this.hudKind === 'builtin' && this.padHideButtons !== true) this.padHideButtons = gone ? HIDE_BTNS : HIDE_ULT;
+    const gone = !this._caps.ult || !this.duo.kit.bell; B.gone = gone; { const F = this.padFaces.skill2; F.k = gone ? 0 : Math.floor(clamp(hh.reso / Math.min(TUNE.ult.cells, Math.floor((hh.resoMax ?? 3) + 1e-6)), 0, 1) * 30 + 1e-6) / 30; F.full = !gone && F.k >= 1; } if (this.hudKind === 'builtin' && this.padHideButtons !== true) this.padHideButtons = gone ? HIDE_BTNS : HIDE_ULT;
     if (gone) { B.k = 0; B.full = false; return; }
-    const top = Math.floor((hh.resoMax ?? 3) + 1e-6), k = hh.ultK ?? clamp((hh.reso ?? 0) / top, 0, 1), full = k >= 1 - 1e-6; B.k = k; B.full = full;
+    const top = Math.min(TUNE.ult.cells, Math.floor((hh.resoMax ?? 3) + 1e-6)), k = hh.ultK ?? clamp((hh.reso ?? 0) / top, 0, 1), full = k >= 1 - 1e-6; B.k = k; B.full = full;
     if (full && this._moon === 0) { try { feel.play('moon.full'); } catch { /* no audio */ } }
     this._moon = full ? 1 : 0;
   }
@@ -1480,21 +1485,29 @@ export default class V2Game extends Scene {
   }
   /** is most of the hero (two of feet, chest, head) hidden from the camera by a wall or prop box of the world? Once per tick.
    *  The boxes are a flat number array made at load (this._occ: x0 x1 y0 y1 z0 z1 per box) — plain arithmetic, nothing allocated. */
-  _hidden(h) {
-    const O = this._occ, n = this._occN, c = this.cam, ex = c.px, ey = c.py, ez = c.pz, top = h.y + 30; let hid = 0;
-    for (let k = 0; k < 3; k++) {
-      const dx = h.x - ex, dy = h.y + (k === 0 ? 14 : k === 1 ? 56 : 98) - ey, dz = h.z - ez;
+  _hidden(h, was, grow = 0) {   // MEND3: six points, both sides of his body at three heights: a thin post covers his middle and leaves his sides, it hides nobody. grow = a foe is asked: wide boxes, two points are enough (only what is truly behind something is drawn)
+    const O = this._occ, n = this._occN, c = this.cam, ex = c.px, ey = c.py, ez = c.pz, top = h.y + 30, need = grow > 0 ? 2 : was ? 4 : 5, wx = h.x - ex, wz = h.z - ez, wl = Math.sqrt(wx * wx + wz * wz) || 1, sx = wz / wl * 13, sz = -wx / wl * 13; let hid = 0;
+    for (let k = 0; k < 6; k++) {
+      if (hid + 6 - k < need) return false;
+      const q0 = k & 1 ? 1 : -1, dx = wx + sx * q0, dy = h.y + (k < 2 ? 14 : k < 4 ? 56 : 98) - ey, dz = wz + sz * q0;
       const ix = dx > 1e-6 || dx < -1e-6 ? 1 / dx : 0, iy = dy > 1e-6 || dy < -1e-6 ? 1 / dy : 0, iz = dz > 1e-6 || dz < -1e-6 ? 1 / dz : 0;
       for (let i = 0; i < n; i += 6) {
         if (O[i + 3] < top) continue;   // lower than the hero's knees: hides nothing
+        const g = grow > 0 ? grow : O[i + 1] - O[i] >= 40 && O[i + 1] - O[i] < 130 ? 14 : 0;   // (the eaves of the well)
         let t0 = 0.02, t1 = 0.985, a = 0, q = 0;   // the segment camera -> point, a little short of both ends
-        if (ix !== 0) { a = (O[i] - ex) * ix; q = (O[i + 1] - ex) * ix; if (a > q) { const w = a; a = q; q = w; } if (a > t0) t0 = a; if (q < t1) t1 = q; if (t0 > t1) continue; } else if (ex < O[i] || ex > O[i + 1]) continue;
+        if (ix !== 0) { a = (O[i] - g - ex) * ix; q = (O[i + 1] + g - ex) * ix; if (a > q) { const w = a; a = q; q = w; } if (a > t0) t0 = a; if (q < t1) t1 = q; if (t0 > t1) continue; } else if (ex < O[i] || ex > O[i + 1]) continue;
         if (iy !== 0) { a = (O[i + 2] - ey) * iy; q = (O[i + 3] - ey) * iy; if (a > q) { const w = a; a = q; q = w; } if (a > t0) t0 = a; if (q < t1) t1 = q; if (t0 > t1) continue; } else if (ey < O[i + 2] || ey > O[i + 3]) continue;
-        if (iz !== 0) { a = (O[i + 4] - ez) * iz; q = (O[i + 5] - ez) * iz; if (a > q) { const w = a; a = q; q = w; } if (a > t0) t0 = a; if (q < t1) t1 = q; if (t0 > t1) continue; } else if (ez < O[i + 4] || ez > O[i + 5]) continue;
+        if (iz !== 0) { a = (O[i + 4] - g - ez) * iz; q = (O[i + 5] + g - ez) * iz; if (a > q) { const w = a; a = q; q = w; } if (a > t0) t0 = a; if (q < t1) t1 = q; if (t0 > t1) continue; } else if (ez < O[i + 4] || ez > O[i + 5]) continue;
         hid++; break;
       }
     }
-    if (hid >= 2) { this._silPale = false; this._silA = 0.34; } return hid >= 2;
+    if (hid >= need) { if (grow === 0) { this._silPale = false; this._silA = 0.34; } return true; } return false;
+  }
+  /** MEND3: a foe who is awake and stands behind a well, a wall or a tall grave shows through it as a faint outline (one foe is asked in a tick, what was found stays until his next turn) */
+  _foeHid(pdt) {
+    const L = this.actors, n = L.length; if (n === 0) return; const off = this.perf.tier === 'low' || (this.host !== null && (this.host.dir.k > 0 || this.host.st.busy)), h = this.sim.hero;
+    { const a = L[this.tickN % n], e = a.e, H = e._hd; if (H !== undefined) H[11] = !off && a.vis && a.dieAge < 0 && e.active && !e.hid && !(e.alpha < 0.5) && Math.abs(e.x - h.x) < 620 && Math.abs(e.z - h.z) < 520 && Math.abs(e.y - h.y) < 160 && this._hidden(e, H[11] > 0.5, 34) ? 1 : 0; }
+    for (let i = 0; i < n; i++) { const H = L[i].e._hd; if (H !== undefined) H[10] = off ? 0 : Math.max(0, Math.min(1, H[10] + (H[11] > 0.5 ? pdt : -pdt) / 0.2)); }
   }
   /** MEND2: does a foe taller than he (the bride 102, the queen 157) stand between the camera and him? two of three points of his body, each foe as an upright post; was = it was so a moment ago (then a little more has to clear: no flicker at the edge) */
   _behind(h, was) {
@@ -1522,8 +1535,8 @@ export default class V2Game extends Scene {
     const ha = this.heroA, cr = this.cr;
     if (sil > 0) {   // the hero behind a wall, a gate post or a tall grave: the hidden part shows through as a faint cool silhouette (only on such frames: _hidden())
       const gl = this.glr.gl, o = ha.opt, t0 = o.tint[0], t1 = o.tint[1], t2 = o.tint[2], fl = o.flash;   // (reversed depth test against the world only: drawn before the hero's own body)
-      gl.depthFunc(gl.GREATER); const see = !this._silPale; o.solid = see ? 0.4 : 1; o.alpha = (see ? this._silA * 1.6 : this._silA) * sil; o.flash = 0; o.tint[0] = see ? 0.62 : 0.36; o.tint[1] = see ? 0.76 : 0.56; o.tint[2] = 1; if (this._silPale) { o.tint[0] = 0.1; o.tint[1] = 0.17; o.tint[2] = 0.4; }   // (before the pale queen he is dark: pale blue on pale blue was not to be seen)
-      o.rim = RIM_NONE;
+      gl.depthFunc(gl.GREATER); const see = !this._silPale; o.solid = see ? 0 : 1; o.alpha = (see ? this._silA * 2.3 : this._silA) * sil; o.flash = 0; o.tint[0] = t0 * 0.4; o.tint[1] = t1 * 0.47; o.tint[2] = t2 * 0.62; /* MEND3: his own body, darkened, with a thin cold edge - not a flat blue ghost */ if (this._silPale) { o.tint[0] = 0.1; o.tint[1] = 0.17; o.tint[2] = 0.4; }   // (before the pale queen he is dark: pale blue on pale blue was not to be seen)
+      o.rim = see ? RIM_SIL : RIM_NONE;
       cr.draw(ha.gpu, ha.rig.jm, HM, o);
       gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;
     }
@@ -1547,11 +1560,12 @@ export default class V2Game extends Scene {
         const x = e._px === undefined ? e.x : e._px + (e.x - e._px) * k, y = e._py === undefined ? e.y : e._py + (e.y - e._py) * k, z = e._pz === undefined ? e.z : e._pz + (e.z - e._pz) * k;
         ac.vis = !e.hid && this._seen(m, x, y, z, ac.height) && !(!e.active && this.host !== null && this.host.dir.aside(e)); ac.floatY = KINDS[ac.kind]?.float ?? 0;
         if (!ac.vis) { culled++; continue; }
-        const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * 0.85; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed; o.pale = e._ulk === true ? 1 : 0;
+        const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * (e._blk === true ? 0.12 : 0.85) /* MEND3: a blow the plate has stopped does not make him white */; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed; o.pale = e._ulk === true ? 1 : 0;
         o.alpha = thin ? Math.max(clamp(e.alpha ?? 1, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1), ac.seen) : 1;   // ghosts fade in and out by the rules (PIECE 2: e.hid, one line above = he is not there yet, nor his shadow)
         o.rim = e.state === 'attack' || e.state === 'cast' || e.tele > 0 ? warnRim(e) : ac.hitAge < HURT_RIM_T ? RIM_HIT /* FX: a struck body wears a warm bright edge through the hit-stop, its surface stays readable (fx/feel.js) */ : e._mk !== undefined && e._mk.rim[4] > 0 ? e._mk.rim : ac.seen > 0.1 ? RIM_LOCKED : ac.kind === 'banshee_queen' ? RIM_QUEEN : RIM_ENEMY;   // MAGIC: a ghost the echo has revealed (silver) or the lantern holds (amber) wears its mark; a wind-up always wins
         const U = this.ult.on; if (U) { if (fr < 1) o.alpha *= fr; this.ult.fore(cr, e); o.rim = this.ult.rimOf(e, o.rim, o.rim === RIM_HIT); this.ult.tint(o); if (!e.active) o.alpha *= this.ult.behind(x, z); }   // ULT
         const bl = ac.rig.blend(k), K = ac.rig._k;
+        const hk = e._hd !== undefined && !U ? e._hd[10] : 0; if (hk > 0.01) { const gl = this.glr.gl, a0 = o.alpha, r0 = o.rim, f0 = o.flash, s0 = o.tint[0], s1 = o.tint[1], s2 = o.tint[2]; gl.depthFunc(gl.GREATER); o.alpha = 0.5 * hk; o.flash = 0; o.rim = RIM_SILF; o.tint[0] = s0 * 0.45; o.tint[1] = s1 * 0.42; o.tint[2] = s2 * 0.45; cr.draw(ac.gpu, ac.rig.jm, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz), o); gl.depthFunc(gl.LEQUAL); o.alpha = a0; o.rim = r0; o.flash = f0; o.tint[0] = s0; o.tint[1] = s1; o.tint[2] = s2; }   // MEND3: _foeHid
         const qn = ac.kind === 'banshee_queen'; if (qn) cr.knee = 0.9; ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz)); if (qn) cr.knee = 0.6; drawn++; if (U) { this.ult.untint(o); this.ult.back(cr); }
       }
       if (pass === 0) { if (this._sil[1] > 0.004 && this.perf.tier !== 'low') this._heroDraw(this._silM, this._sil[1]); if (this.still.list.length > 0) this.still.draw(cr, m); this.people.draw(this, cr, m, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }

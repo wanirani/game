@@ -66,7 +66,7 @@ export const TUNE = {
   bellHit: true, bellV: 1180, bellMv: 0.8, bellPush: 590, bellStun: 0.35, bellFall: 0.7,
   // ── the great blow 「만월의 종」 (ult.js, PLAY_API 20) ── times in seconds from the press; it spends the whole moon. r on the floor plan, up / down = how much higher / lower they may stand · tolls, lances [first, last], slam: when · push = the speed they are
   //   thrown back with · stun s · free = so long after the slam the stick moves him · after = untouchable so long after the end · brk = what breaks. on: false = the game of before
-  ult: { on: true, T: 2.5, r: 460, up: 200, down: 120, tolls: [0.56, 0.92, 1.28], tollMv: 1.6, lances: [1.5, 1.98], lanceMv: 1.0, slam: 2.14, slamMv: 13, push: 620, stun: 1.3, free: 0.3, after: 0.6, last: 0.6, brk: 260 },
+  ult: { on: true, cells: 3, T: 2.5, r: 460, up: 200, down: 120, tolls: [0.56, 0.92, 1.28], tollMv: 1.6, lances: [1.5, 1.98], lanceMv: 1.0, slam: 2.14, slamMv: 13, push: 620, stun: 1.3, free: 0.3, after: 0.6, last: 0.6, brk: 260 },
   ringT: 0.8, knellRange: 200,     // 길게: bellTap 뒤 이만큼 더 누르면 다 찬다(= hooks.ringLong) · 무릎 꿇은 보스가 이 거리 안이면 조종
   // ── 적 ──
   enemyPace: 1.2,                  // 적의 걷기 · 다가오기 빠르기 배수 (enemies.js 의 speed 에 곱한다). 예고(windup) 길이는 그대로 — 읽을 수 있어야 공정하다

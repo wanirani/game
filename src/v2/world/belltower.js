@@ -59,7 +59,7 @@ export function belltower(era = 'now', flags = {}) {
   // HOPFIX (11-29): the three low props below the floor edges have their REAL heights again (66, 70 and 60). THINGS had made them columns (solidH 2 LV + 28 = 300 under
   // floors 1 and 2, LV + 28 under the bell chamber) so that no body came down inside one; the rules cure that themselves now (src/v2/play/collide.js carryS, PLAY_API 14)
   add('low', { t: 'prop', mesh: 'goods', x: 150, z: 196, h: 88, solid: 60, solidZ: 36, solidH: 66 },   // (BREAK: the loose barrels and crates of the tower are breakables now - see breakables below)
-    { t: 'prop', mesh: 'stairs', x: 250, z: 176, h: 90, rot: 0.5, solid: 40, solidZ: 36, solidH: 70 },                                                                                      // a spare wooden flight leaning by the wall
+    { t: 'prop', mesh: 'beamstack', x: 250, z: 176, h: 70, w: 86, d: 72, rot: 0.1, solid: 40, solidZ: 36, solidH: 70 },   // MEND3: timbers for the bell frame, stacked (a spare wooden flight stood here and asked to be climbed); the same box
     { t: 'deco', mesh: 'candles', x: 330, z: 214, n: 4, light: { r: 200, i: 1.0, y: 20 } },
     { t: 'deco', mesh: 'candles', x: 120, y: LV, z: zOf(1) + 30, n: 3, light: { r: 180, i: 0.9, y: 20 } },
     { t: 'deco', mesh: 'candles', x: 476, z: 216, n: 5, light: { r: 280, i: 1.2, y: 24 } }, { t: 'deco', mesh: 'candles', x: 436, y: LV, z: zOf(1) + 30, n: 4, light: { r: 260, i: 1.1, y: 24 } }, { t: 'deco', mesh: 'candles', x: 60, y: 2 * LV, z: zOf(2) + 36, n: 4, light: { r: 260, i: 1.1, y: 24 } },   // LIGHT: the lower floors have their candles too

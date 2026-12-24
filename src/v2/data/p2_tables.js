@@ -100,7 +100,7 @@ export const P2_OBJECTIVES = {
   prop_again: { id: 'prop_again', text: '그 밤의 덧문을 돌로 다시 받친다' },
   face_bride: { id: 'face_bride', text: '엘제베트와 맞선다' },
   light_mirrors: { id: 'light_mirrors', text: '등불로 거울 넷을 비춘다' },
-  sera_last: { id: 'sera_last', text: '세라 — 등불을 두 번 비춘다' },
+  sera_last: { id: 'sera_last', text: '세라 — 신부를 두 번 비춘다' },
   send_bride: { id: 'send_bride', text: '조종으로 보낸다' },
   to_anchor_past: { id: 'to_anchor_past', text: '그 밤의 닻종으로 간다' },
   ring_anchor_now: { id: 'ring_anchor_now', text: '오늘 밤의 닻종을 울린다' },
@@ -417,7 +417,7 @@ export const P2_LETTERS = [
   { id: 'shutters', title: '예배당의 덧문', text: '그 밤엔 예배당 덧문이 열려 있었다.' },
 ];
 
-export const P2_GROWTH = { roadBells: ['bell_hung', 'bridge_bell'], resoPerBell: 0.4, resoBase: 3, resoCap: 5, temper: ['whip_tempered'], temperMul: [1, 1.15] };
+export const P2_GROWTH = { roadBells: ['bell_hung', 'bridge_bell'], resoPerBell: 0.5, resoBase: 3, resoCap: 5, temper: ['whip_tempered'], temperMul: [1, 1.15] };
 
 export const P2_TEXT = {
   chapters: { ch4: { title: '4장 — 장미 수녀원', sub: '뒤에 올 수녀에게' }, end2: { title: '달이 두 칸 기울었다', sub: '종소리가 한 겹 더 멀리 닿는다' } },
@@ -447,8 +447,8 @@ export const P2_TEXT = {
   kinds: { ghost_nun: '유령 수녀', mirror_maid: '거울 시녀', elsebeth: '엘제베트' },
   toasts: {
     order_left: '채찍 손잡이에 감을 쇠를 맡겼습니다.',
-    tempered: '채찍 비질리아를 벼렸습니다.',
-    reso_grown: '울림 눈금이 조금 자랐습니다.',
+    tempered: '채찍 비질리아가 단단해져 적을 더 세게 칩니다.',
+    reso_grown: '울림이 한 칸 늘어 모두 네 칸이 되었습니다.',
     thorn_open: '핏빛 가시가 걷혔습니다.',
     mirror_lit: '거울에 등불을 비췄습니다.',
     wind: '바람이 세서 초가 버티지 못합니다.',
@@ -460,7 +460,6 @@ export const P2_TEXT = {
     stilled_free: '멈춰 있던 그 밤이 다시 흐릅니다.',
     stilled_hit: '멈춘 그 밤에는 공격이 닿지 않습니다.',
     door_shut: '덧문이 닫혀 있어 빛이 거울에 닿지 않습니다.',
-    bride_young: '거울이 어두우면 신부는 시들지 않습니다.',
     no_bell: '세라에게는 종 조각이 없습니다.',
     anchor_mute: '닻종이 울리지 않습니다. 그 밤이 먼저입니다.',
     joined: '세라가 함께합니다. 등불의 소리가 종 조각에 배었습니다.',
@@ -470,15 +469,14 @@ export const P2_TEXT = {
     count_1: '세라: 하나!',
     count_2: '세라: 둘!',
     count_3: '세라: 셋!',
-    tie: '채찍이 엉켰습니다. 「공격」을 길게 누르세요.',
     room_bell: '집 안의 종으로는 두 밤만 오갈 수 있습니다.',
     bell_waits: '큰 종 앞에서 엘리제가 기다립니다.',
-    lantern_grown: '세라의 등불이 한 단계 자랐습니다.',
+    lantern_grown: '세라의 등불이 더 넓게, 더 오래 비춥니다.',
   },
   system: { newer_save: ['이 기록은 더 새로운 판에서 만든 것입니다.', '앱을 새 판으로 올려 주세요.'] },
   screens: { caller: '세라', inn: { page: '여관의 밤', empty: '아직 들은 이야기가 없습니다.', night1: '남긴 등불' } },
   prompts: {
-    temper: { action: null, until: null, label: '벼림', tip: '그 밤 대장간에 맡기면 백 년 묵힌 쇠가 됩니다.' },
+    temper: { action: null, until: null, label: '벼림', tip: '그 밤에 맡긴 쇠는 백 년을 묵어 오늘 밤 단단해집니다.' },
     thorn: { action: 'skill1', until: 'play.light:thorn', label: '가시', tip: '등불대에서 「등불」을 누르면 빛이 가시를 걷어 냅니다.' },
     mirror_read: { action: null, until: null, label: '거울', tip: '거울에는 다른 밤의 같은 자리가 비칩니다.' },
     mirror_light: { action: 'skill1', until: 'play.light:mirror', label: '거울 비추기', tip: '거울 가까이에서 「등불」을 누르면 거울을 비춥니다.' },
@@ -486,6 +484,10 @@ export const P2_TEXT = {
     sera_light: { action: 'skill1', until: 'play.light:candle', label: '세라의 등불', tip: '「등불」을 누르면 세라의 발밑에 불이 켜집니다.' },
     sera_staff: { action: 'attack', until: null, label: '세라의 지팡이', tip: '「공격」을 누르면 촛불을 끄러 오는 유령을 칩니다.' },
     stilled: { action: 'ult', until: 'play.stilled', label: '멈춘 자리', tip: '멈춘 자리에서 「종」을 짧게 누르면 그 밤이 다시 흐릅니다.' },
+    bride_glass: { action: 'skill1', until: 'play.light:mirror', label: '거울', tip: '거울 넷을 모두 비추어야 신부가 다칩니다.' },
+    bride_tie: { action: 'attack', until: null, label: '엉킨 채찍', tip: '채찍이 엉키면 「공격」을 길게 눌러 신부를 끌어당기세요.' },
+    bride_bind: { action: 'skill1', until: 'play.bossUnbind', label: '세라의 등불', tip: '신부 곁에 서서 「등불」을 두 번 누르세요.' },
+    bride_knell: { action: 'ult', until: null, label: '조종', tip: '무릎 꿇은 신부 앞에서 「종」을 길게 누르세요.' },
     inn_night: { action: null, until: null, label: '여관의 밤', tip: '여관의 밤에 이야기를 들으면 등불이 자랍니다.' },
   },
   endings: {
