@@ -362,9 +362,7 @@ export const P4_EVENTS = [
     ['save'],
   ] },
   /* 59 */ { id: 'ev6_loan', minute: '268-276', on: 'section.enter', match: { id: 'rail' }, if: ['era:now', 'p4_chain_cut', 'p4_bran_free', 'p4_bern_sent', '!p4_hammer_lent'], steps: [
-    ['camera', 'hammer_passed', 5],
     ['say', 'p4.loan'],
-    ['camera', null],
     ['setFlag', 'p4_hammer_lent'],
     ['if', ['can:playAs.bran'], [
       ['playAs', 'bran'],

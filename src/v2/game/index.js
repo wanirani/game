@@ -477,6 +477,10 @@ export default class V2Game extends Scene {
     const plan = PARTS_LIVE ? planParts(area, this.worldFlags) : null;   // PIECE 2: the changing parts' meshes (and the textures they want)
     const need = [...new Set([...E.stats.textures, ...(plan?.tex ?? [])])].filter((n) => !(this.tex && this.tex[n]));
     const imgs = {}, jobs = [];
+    {   // the pictures of areas he has left go back (walked in from Eshville the forge stood at 141 MB, alone at 105). Those of the same place in the other night stay: the ring goes to and fro.
+      const use = this._texUse ?? (this._texUse = new Map()), now = [...E.stats.textures, ...(plan?.tex ?? [])], other = area.twin; use.set(area.id, now);
+      if (this.tex) for (const n of Object.keys(this.tex)) if (!now.includes(n) && !use.get(other)?.includes(n)) { const t = this.tex[n], c = t.src(), i = cvs.indexOf(c); glr.freeTexture(t); if (i >= 0) cvs.splice(i, 1); c.width = c.height = 1; delete this.tex[n]; }
+    }
     for (const n of need) {
       if (TEX_SRC[n]) jobs.push(assets.load(TEX_SRC[n].src).then((im) => { imgs[n] = im && im.width > 1 ? im : null; }, () => { imgs[n] = null; }));
       else jobs.push(new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { imgs[n] = null; console.warn('[v2g] texture failed to load:', n); res(); }; im.src = ASSET_ROOT + kitTexPath(n); this.urls.add('assets/' + kitTexPath(n)); }));

@@ -76,8 +76,6 @@ Object.assign(FILMS4B, {
       [4.2, [1494, 74, 2212], [1495, 74, 2220], [1488, 72, 2324], [1488, 74, 2324], { ...branDo(d, 'idle'), near: 30, on: () => setBran(d, 1436, 2292, CG[0], CG[1]), per: run }],
     ]; G.fin = down; return G;
   },
-  // before the loan: what he must walk through, breathing since the chain is cut; the hammer itself goes from hand to hand on the pages of the talk (films4.js p4.loan)
-  hammer_passed: () => [[2.6, [2900, 606, 690], [2900, 584, 730], [2900, 474, 1030], [2900, 482, 1060]]],
   // the hammer hangs in the air and does not fall: in the door stands the half sun of the Order
   last_stroke: (d) => {
     const e = captain(d), door = [2052, 2000]; if (!e) return [[3, [1700, 120, 1900], [1740, 116, 1920], [2090, 80, 2000], [2090, 80, 2000]]];
@@ -278,4 +276,6 @@ for (const k of ['road_dead', 'road_clear']) PAGES4B['p4.' + k] = turns('p4.' + 
   G[1] = () => { const b = at(d, 'bran'); if (!b) return typeof n === 'function' ? n() : n; const E = [b.x - 24, b.hy + 2, b.z - 146]; return d._ray(E[0], E[1], E[2], b.x, b.hy, b.z) ? (typeof n === 'function' ? n() : n) : [E, [b.x - 22, b.hy + 1, b.z - 138], [b.x + 8, b.hy - 18, b.z], [b.x + 8, b.hy - 17, b.z], { see: [b.x - 30, b.z - 150], act: { bran: 'idle' } }]; }; return G; }; }
 /** the oath in 1697: the last dead lies at the east door behind the hunter, so Osvin is seen from there and not towards it */
 PAGES4B['p4.answer'] = (d) => { d.mark(1772, 1922, 1660, 2010); return [() => { const o = at(d, 'osvin_forge') ?? at(d, 'osvin'); if (!o || Math.hypot(o.x - 1660, o.z - 2010) > 40) return undefined; const E = [o.x + 70, o.hy + 3, o.z - 124]; return d._ray(E[0], E[1], E[2], o.x, o.hy, o.z) ? undefined : [E, [o.x + 66, o.hy + 2, o.z - 117], [o.x - 6, o.hy - 14, o.z], [o.x - 6, o.hy - 13, o.z]]; }]; };
+/** (his only line there is word for word the second line of p4.slab, and a line is looked up by its words: in the hall of 1697 it gets the picture above) */
+{ const T = PAGES4B['p4.slab'] ?? PAGES4['p4.slab']; PAGES4B['p4.slab'] = (d, h) => { if (d.sc.area?.id === 'forge_past') return [undefined, PAGES4B['p4.answer'](d, h)[0]]; return typeof T === 'function' ? T(d, h) : []; }; }
 TO4B['p4.road_clear'] = { 0: 'bran', 1: 'sera' }; TO4B['p4.road_dead'] = { 1: 'sera' };
