@@ -49,7 +49,7 @@ export class People {
     this.release(sc);
     for (const d of area.actors) this.join(sc, area, d, groundAt);
     this._spots(area, groundAt); this.waits = area.def?.waits ?? null;
-    if (this.waits !== null && this.waits.length > 0) { this.ground = groundAt; let p = this.byId('bran'); if (p === null && sc.cast.assets?.has('bran')) p = this.join(sc, area, { id: 'bran', model: 'bran', x: this.waits[0].x, z: this.waits[0].z, face: this.waits[0].face, pose: 'idle', solid: false, talk: null, when: 'p4_bran_free' }, groundAt); if (p !== null) p.when = '-'; /* (no flag has this name: only the row of `waits` that is nearest says where he stands; with the flag itself he stood at the first of them for ever after a load) */ if (p === null) this.waits = null; else { p.wait = null; p.waits = true; } } else this.waits = null;   // PIECE 4: where Bran waits by himself
+    if (this.waits !== null && this.waits.length > 0) { this.ground = groundAt; let p = this.byId('bran'); if (p === null && sc.cast.assets?.has('bran')) p = this.join(sc, area, { id: 'bran', model: 'bran', x: this.waits[0].x, z: this.waits[0].z, face: this.waits[0].face, pose: 'idle', solid: false, talk: null, when: '-' }, groundAt); if (p === null) this.waits = null; else { p.wait = null; p.waits = true; } } else this.waits = null;   // PIECE 4: where Bran waits by himself (no flag is named '-': the one joined here stands where the nearest row of `waits` says; with p4_bran_free he stood at the first of them for ever after a load. The one who sits at the gate before he is free keeps his own `when`)
   }
   /** one person more: a row like those of area.actors (build's own; PIECE 2: the hunter at the chapel's door, duo.js) -> her entry | null */
   join(sc, area, d, groundAt) {

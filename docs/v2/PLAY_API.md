@@ -802,3 +802,12 @@ A row with `when` is off until `sim.setWhen(id, true)`. A row whose `flag` stand
 - Whom the button calls (`ally.js look`): the captain awake -> Bran, always; else a brother on his knee before any half sun, however near; else the nearest half sun / Sera's flame; else the last one called (`chooser.pick`, now set by a short press too, not only by the wheel).
 - `ally.js round()`: Bran's own box is laid aside while the ground round him is looked at, so his landing blow reaches the foes beside him.
 
+### 21.8 Bran as the one who is played, against the captain and the brothers (ROUND 4, BRAN-SWAP)
+
+- `sim.setHero('bran')`; his rays are `sim.bran.rays` (0..5), `sim.bran.up` = with how many he stands up (3 in the captain's third part). A press of `inp.dash` raises the shield, `inp.guard` keeps it up.
+- `TUNE.bran.meet`: a run (`atk.charge`) that ends on the held shield -> the hero's act `shove`; a press of the attack after 0.3 s -> `heave` -> event `shove` `'thrown'`. `light` 1.8: whoever is no boss flies that much further (150 px, the captain 84).
+- A kind's row may answer `onOath(sim, e)` (the great blow has reached him). The captain: the light opens the collar when his charge runs at Bran or when two charges are met.
+- The captain's part III with Bran played: three charges (held and thrown back, parried, the great blow); a miss costs health and the charge comes again; `cut` and `shoulder` at 0.85 of their pace; the bar stops at 4 % until the third is met; a fall begins the part again.
+- The great blow carries small foes (weight under 0.5, no boss, no elite) 30 px ahead of the wall until the hammer.
+- `BRAN_MOVES.c2`: reach 92, half width 74.
+- Tests: `tools/v2/bran_rules_test.mjs` (section 11), `tools/v2/bran_walk.mjs` (both stretches in Node), `tools/v2/bran_swap_states.mjs` and `tools/v2/bran_look.mjs` (the page).
