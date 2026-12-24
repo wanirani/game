@@ -656,7 +656,8 @@ export class StageCam {
     const H = this.sc.hud, Vw = s.viewW, Vh = s.viewH, bh = Math.round(Vh * 0.068 * this.bar), X = this.X;
     const bars = () => { if (bh > 0) { c.fillStyle = '#000'; c.fillRect(0, 0, Vw, bh); c.fillRect(0, Vh - bh, Vw, bh); } };
     if (!own) bars();
-    if (s.cross || s.message || this.sc.hudKind !== 'ui' || this.hudK >= 1 || (!own && this.hudK > 0.5)) H.draw(c, s);
+    const was = s.cross, past = was !== null && was !== undefined && was.turn >= 1 && this.hudK <= 0;   // a crossing whose badge has turned waits for the controls to come back: a talk that begins there keeps them away, and the badge stood on the black bar until its last page
+    if ((was && !past) || s.message || this.sc.hudKind !== 'ui' || this.hudK >= 1 || (!own && this.hudK > 0.5)) H.draw(c, s);
     else {
       const era = this.sc.area?.era ?? 'now', q = H.modal === 'pause' ? -1e4 : 118;   // (the book opened during a cut is drawn whole: its icon stands in that corner)
       X.k = own ? this.hudK : 0; X.from = X.to = era; s.cross = X;
@@ -665,6 +666,7 @@ export class StageCam {
       if (this.cardT > 0 && this.hudK <= 0) {   // what has just been given, or a title: drawn alone, over the picture
         const D = H.metrics().dialog; if (!D || !D.choices) { const y1 = D ? D.box.top : Vh, x1 = Math.max(Vw * 0.3, (s.safe?.l ?? 0) + 372), ym = Math.min(y1, 172); c.save(); c.beginPath(); c.rect(x1, bh, Vw - x1, ym - bh); c.rect(Vw * 0.3, ym, Vw * 0.7, y1 - ym); c.clip(); const p = s.prompts, b = s.boss, z = s.section; s.boss = null; s.section = null; try { H.draw(c, s); } finally { s.prompts = p; s.boss = b; s.section = z; c.restore(); } }   // (the place's own line reaches past the edge of this window: its tail "적 4" stood in the picture)
       }
+      if (past) s.cross = was;
     }
     const n = this.N1; if (n.k < n.len) this._name(c, s, n);
     if (own && bh > 0) { c.globalCompositeOperation = 'destination-over'; bars(); c.globalCompositeOperation = 'source-over'; }
