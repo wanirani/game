@@ -17,6 +17,14 @@ function cloth(G, P, nu, nv, f, tint, shade = () => 1, o = {}) {
 }
 
 define({
+  /** A BED OF FIRE on the floor: what a row of flames burns on. A low heap of live coals, bright in its middle, soot at its uneven rim, dead coals and slag round it. { w 440, d 90, h 14, hot 1 } no collision [132 triangles and the stones] */
+  firebed(G, x, y, z, o = {}) {
+    const w = (o.w ?? 440) / 2, d = (o.d ?? 90) / 2, H = o.h ?? 14, hot = o.hot ?? 1, m = 22, R = [0.02, 0.42, 0.76, 1], sd = o.seed ?? 3, U = [0, 1, 0];
+    const p = (i, r) => { const q = i % m, a = q / m * 6.2832, e = r * (1 + 0.32 * r * (hash(q, sd) - 0.45) * Math.abs(Math.sin(a)) - 0.08 * r * Math.abs(Math.cos(a)) ** 6); return [x + Math.cos(a) * w * e, y + 0.7 + H * Math.max(0, 1 - r * r) * (0.75 + 0.5 * hash(q, r * 9 + sd)), z + Math.sin(a) * d * e]; };
+    const k = (i, r) => { const q = hot * (r > 0.9 ? 0.015 : r > 0.7 ? 0.3 : 0.95) * (0.55 + 0.9 * hash((i % m) * 3, r * 5 + sd)); return [q, q, q]; };
+    for (let i = 0; i < m; i++) for (let j = 0; j < 3; j++) G.quad4('livecoals', p(i, R[j]), p(i + 1, R[j]), p(i + 1, R[j + 1]), p(i, R[j + 1]), U, { emis: 1, tint: [2.1, 0.62, 0.42], mul: [k(i, R[j]), k(i + 1, R[j]), k(i + 1, R[j + 1]), k(i, R[j + 1])], ua: [1, 0, 0], va: [0, 0, 1], fog: 0.4, keep: true });
+    for (let i = 0; i < 3; i++) PROPS.coalspill(G, x + (i - 1) * w * 0.72, y, z - d * (0.75 + 0.3 * hash(i, sd)), { w: w * 0.8, d: d * 0.9, n: 14, hot: 0.22, s: 1.05, seed: i * 3 + sd });
+  },
   /** A BED of the inn, its head to the far wall: oak posts and boards, linen, a pillow, a brown wool blanket thrown back from where somebody sat down. x = its middle, z = the wall. { w 74, l 168, top 29, tint } [about 420 triangles] */
   innbed(G, x, y, z, o = {}) {
     const C = pal(false), w = (o.w ?? 74) / 2, l = o.l ?? 168, H = o.top ?? 29, P = at(x, y, z), q = { tint: o.wood ?? [0.8, 0.54, 0.32], vary: 0.16, keep: true }, linen = [0.86, 0.79, 0.66], wool = o.tint ?? [0.46, 0.27, 0.2];
