@@ -65,7 +65,7 @@ export function forge(era = 'now', flags = {}) {
 
   // ── R7 the hall of the anchor: `deep` is what the hub and the rail see of it from above, `furnace` the rest ──
   const [AX, AZ] = F.anvil, G7 = 'sootstone';
-  add('deep', floor(900, 1500, 1200, 1200, DN, 'ironfloor', { kit: { cell: 150 } }), wall(860, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1290, 2860, 420, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), floor(1290, 2700, 420, 160, DN),
+  add('deep', floor(900, 1500, 1200, 1200, DN, 'ironfloor', { kit: { cell: 150 } }), wall(860, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1290, 2860, 420, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1250, 2700, 40, 200, 'R', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 40, 200, 'L', { y: DN, h: 700, mat: G7, cell: 200 }), floor(1290, 2700, 420, 160, DN),
     deco('greatanvil', AX, DN, AZ), solid(AX - 75, AZ - 45, 150, 90, DN, 60), solid(1290, 2560, 420, 300, DN, 700), L(AX, DN + 120, 2480, 760, now ? RED : EM, 1.5), L(AX, DN + 260, 2000, 760, now ? [0.8, 0.5, 0.45] : HONEY, 0.8));
   add('furnace', wall(860, 1500, 40, 1200, 'R', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 1500, 40, 430, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 2070, 40, 630, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), low(now ? 860 : 1030, 1464, now ? 1280 : 1110, 36, DN),
     ...F.pillars.flatMap(([x, z]) => now || x !== 1080 || z !== 1680 ? [deco('forgepillar', x, DN, z, { r: 40 }), solid(x - 37, z - 37, 74, 74, DN, 400)] : []),

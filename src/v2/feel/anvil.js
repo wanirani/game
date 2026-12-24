@@ -24,8 +24,9 @@ export function anvilPlace(area, h, O) {
   else if (id === 'inn_now') { O.db = -25; O.lp = 620; O.x = h.x - 300; O.y = h.y; O.z = h.z; }
   else if (id === 'west_now') { const u = clamp(h.z / 3000, 0, 1); O.db = -16 + 7 * u; O.lp = 1000 + 1200 * u * u; O.x = 1040; O.y = 0; O.z = 3100; }
   else if (id === 'forge_now') {
-    const dx = 1500 - h.x, dy = -300 - h.y, dz = 2200 - h.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), open = h.x > 860 && h.x < 2150 && h.z > 1100;   // (the rail and the hall itself look into the furnace; every other room has a wall between)
-    O.db = -3 - 2.6 * d / 1000 - (open ? 0 : 1.2); O.lp = (1900 + 10000 * Math.exp(-d / 600)) * (open ? 1 : 0.85); O.x = 1500; O.y = -220; O.z = 2200;
+    const dx = 1500 - h.x, dy = -h.y, dz = 2070 - h.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), open = h.x > 860 && h.x < 2150 && h.z > 1100;   // (the rail and the hall itself look into the furnace; every other room has a wall between)
+    O.db = -3 - 2.6 * d / 1000 - (open ? 0 : 1.2); O.lp = (1900 + 10000 * Math.exp(-d / 600)) * (open ? 1 : 0.85); O.x = 1500; O.y = 80; O.z = 2070;   // (the forge stands 300 higher than its sheet: the furnace hall is y 0)
+ 
   } else O.on = false;
   return O;
 }

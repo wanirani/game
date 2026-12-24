@@ -129,6 +129,10 @@ export const AREA_FOLDS = {
       "flag": "stone"
     }
   },
+  "west_now": {},
+  "west_past": {},
+  "forge_now": {},
+  "forge_past": {},
   "lab2": {},
   "slice0": {}
 };

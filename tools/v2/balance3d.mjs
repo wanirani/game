@@ -63,8 +63,34 @@ export const STEPS2 = [
   { id: 'bride_bind', label: 'BRIDE with the bind (Sera played)', area: 'convent_now', flags: OPEN, g: ['bride'], glass: 1, bind: 1, start: [10340, 1080], now: 1, bell: 1, call: 1, rest: 1, boss: 'bride', grow: G2, aim: 115 },
 ];
 const MORE = args.more ? JSON.parse(args.more) : null;   // --more '{"side_gate":[["skeleton_soldier",1010,1500,0]]}': try a group with more bodies than its area has
-/** chapter 5 (--piece 4), the fights of docs/v2/PIECE4.md in the order he meets them, rows as in STEPS2 */
-const STEPS4 = [];
+/** chapter 5 (--piece 4), the fights of docs/v2/PIECE4.md 5.5 in the order he meets them, rows as in STEPS2, on plain floors of the room's size (room, sp: [kind, x, z, wave, group, more of the spawn row]).
+ *  bran 1 = Bran can be called (and a kneeling brother relieved) · hero 'bran' = he is the one played · goal 'home' = won when the brother has knelt and goes back to his post */
+const G4 = { temper: 1.15, resoMax: 4 }, BK = 'ember_knight', SM = 'chain_smith', SK = 'skeleton_soldier', PC = 'plague_corpse', AR = 'gravekeeper_armor', by = (kind, wave, more, ...L) => L.map(([x, z]) => [kind, x, z, wave, undefined, more]), bro = (brother, x, z, more = {}) => [BK, x, z, 0, undefined, { brother, face: [-1, 0], ...more }];
+const R4 = (id, label, room, start, sp, aim, o = {}) => ({ id, label: label.padEnd(33) + "aim " + String(aim).padEnd(4), room, start, sp, aim, now: 1, bell: 1, grow: G4, ...o }), CALL = { call: 1, bran: 1 };
+export const STEPS4 = [
+  R4('road_bones', 'fog road: 2 + 2 soldiers', [1200, 420], [260, 210], [...by(SK, 0, 0, [560, 150], [600, 280]), ...by(SK, 1, 0, [720, 150], [740, 290])], 12),
+  R4('road_ghosts', 'fog road: 3 ghosts', [1200, 420], [260, 210], [...by('grave_ghost', 0, 0, [560, 210]), ...by('grave_ghost', 1, { left: 1 }, [640, 100]), ...by('grave_ghost', 2, { left: 1 }, [640, 330])], 11, { call: 1, rest: 1 }),
+  R4('ranch_chain', 'ranch: the first chain smith', [900, 520], [240, 260], [[SM, 560, 260, 0, undefined, { face: [-1, 0] }]], 16, { call: 1 }),
+  R4('cart_corpses', 'HOLD cart 1697: 4 + 3 corpses', [1000, 560], [300, 280], [...by(PC, 0, 0, [560, 160], [600, 260], [600, 360], [560, 440]), ...by(PC, 1, { left: 2 }, [820, 200], [840, 300], [820, 400])], 26, { rest: 1 }),
+  R4('yard_smiths', 'HOLD yard: 2 chain smiths', [1100, 620], [280, 310], [[SM, 600, 260, 0, undefined, { face: [-1, 0] }], [SM, 860, 400, 1, undefined, { left: 1, face: [-1, 0] }]], 26, { call: 1, rest: 1 }),
+  R4('post_rolf', 'ROLF kneels and goes home', [900, 460], [260, 230], [bro('rolf', 540, 230)], 14, { call: 1, goal: 'home', rest: 1 }),
+  R4('gate_rush', 'HOLD gate: 3 + 2 + 4 bats + 3', [1100, 520], [300, 260], [...by(SK, 0, 0, [580, 180], [600, 340], [660, 260]), ...by(SK, 1, 0, [720, 180], [720, 340]), ...by('bat', 1, 0, [640, 120], [700, 220], [760, 300], [820, 400]), ...by(SK, 2, { left: 1 }, [740, 200], [740, 320]), ...by('skeleton_mage', 2, { left: 1 }, [820, 260])], 45, { call: 1, rest: 1 }),
+  R4('side_dead', '1697: 3 soldiers 2 bats', [900, 460], [260, 230], [...by(SK, 0, 0, [520, 130], [540, 330], [600, 230]), ...by('bat', 0, 0, [700, 200], [720, 280])], 14),
+  R4('stair_armor', 'ELITE landing: grave armour', [800, 420], [240, 210], by(AR, 0, 0, [520, 210]), 28, { rest: 1 }),
+  R4('forge_dead', '1697 anvil: 2 corpses 1 mage', [900, 520], [280, 260], [...by(PC, 0, 0, [540, 200], [560, 330]), ...by('skeleton_mage', 1, { left: 1 }, [700, 260])], 16, { rest: 1 }),
+  R4('coal_bones', 'he falls among them: 4 soldiers', [900, 460], [260, 230], by(SK, 0, 0, [430, 200], [430, 270], [490, 210], [490, 280]), 8, { ...CALL, full: 1 }),
+  R4('rolf_again', 'ROLF is relieved', [900, 460], [260, 230], [bro('rolf', 540, 230)], 9, { ...CALL, rest: 1 }),
+  R4('post_twins', 'HOLD the twins', [1000, 560], [280, 280], [bro('ian', 640, 320), bro('dit', 570, 260)], 28, { ...CALL, rest: 1 }),
+  R4('post_bern', 'HOLD Bern and a smith', [1000, 560], [280, 280], [bro('bern', 600, 260), [SM, 820, 380, 1, undefined, { after: BK, face: [-1, 0] }]], 26, { ...CALL, rest: 1 }),
+  R4('chain_waves', 'HOLD chain 1697: 6 c. 2 smiths', [1100, 600], [500, 300], [...by(PC, 0, 0, [240, 240], [240, 360], [800, 300]), ...by(PC, 1, { left: 1 }, [820, 240], [820, 360], [220, 300]), [SM, 260, 300, 1, undefined, { left: 1 }], [SM, 860, 300, 2, undefined, { left: 1 }]], 55, { call: 1, rest: 1 }),
+  R4('gap_bats', 'the gap: 5 bats', [800, 460], [260, 230], by('bat', 0, 0, [500, 120], [520, 340], [560, 220], [620, 140], [620, 330]), 8, CALL),
+  R4('corridor_bones', 'BRAN: 5 soldiers in a row', [1100, 400], [240, 200], by(SK, 0, 0, [560, 80], [560, 140], [560, 200], [560, 260], [560, 320]), 10, { hero: 'bran' }),
+  R4('post_loren', 'BRAN: Loren runs', [1000, 400], [260, 200], [bro('loren', 620, 200)], 14, { hero: 'bran' }),
+  R4('post_markus', 'BRAN: Markus', [1000, 400], [260, 200], [bro('markus', 480, 200)], 14, { hero: 'bran' }),
+  R4('fire_bones', 'BRAN: 6 in the last fire', [1000, 400], [260, 200], by(SK, 0, 0, [560, 90], [560, 200], [560, 310], [620, 90], [620, 200], [620, 310]), 12, { hero: 'bran', rest: 1 }),
+  R4('door_dead', 'HOLD door 1697: 3 + 3 + armour', [1000, 560], [300, 280], [...by(PC, 0, 0, [560, 180], [580, 280], [560, 380]), ...by(PC, 1, { left: 1 }, [760, 180], [780, 280], [760, 380]), ...by(AR, 2, { left: 2 }, [820, 280])], 46, { rest: 1 }),
+  R4('road_dead', 'HOLD road: 6 + 4 + armour', [1300, 480], [300, 240], [...by(SK, 0, 0, [560, 120], [580, 240], [560, 360]), ...by(SK, 1, { left: 1 }, [720, 120], [740, 240], [720, 360]), ...by(PC, 2, { left: 2 }, [800, 80], [820, 200], [820, 300], [800, 400]), ...by(AR, 3, { left: 2 }, [900, 240])], 34, { ...CALL, rest: 1 }),
+];
 const PIECE = askPiece(args.piece), HP = +(args.hp ?? (PIECE >= 2 ? 167 : 100)), LIST = PIECE === 4 ? STEPS4 : PIECE === 2 ? STEPS2 : STEPS;   // (piece 4: put his health there when the sheet says it)
 if (isMainThread && PIECE === 4 && !STEPS4.length && process.argv[1]?.endsWith('balance3d.mjs')) { nothingYet('balance3d', 'no fight in the table', 'STEPS4 in tools/v2/balance3d.mjs'); process.exit(0); }
 const SOUTH = [10680, 800];   // the south door of the mirror room: where Sera stands when the thorns hold him
@@ -86,7 +112,7 @@ async function lab() {
       const [w, d] = S.room, box = (x0, x1, z0, z1, y0, y1, solid) => ({ x0, x1, z0, z1, y0, y1, solid, walk: !solid });
       const W = { boxes: [box(0, w, 0, d, -40, 0, false), box(-60, 0, -60, d + 60, -40, 900, true), box(w, w + 60, -60, d + 60, -40, 900, true), box(0, w, -60, 0, -40, 900, true), box(0, w, d, d + 60, -40, 900, true)], sprites: [], hookPoints: [], breakables: [], start: { x: S.start[0], z: S.start[1], y: 0 },
         sections: [{ id: 'room', x0: -60, x1: w + 60, z0: -60, z1: d + 60, cam: { yaw: 0, pitch: 22 * D, dist: 880, lookY: 40, leadX: 0, leadZ: 60, minX: Math.min(w / 2, 420), maxX: Math.max(w / 2, w - 420), zFollow: 1, tallK: 0.12 } }],
-        spawns: [...S.sp, ...(MORE?.[S.id] ?? [])].map(([kind, x, z, wave, group]) => ({ kind, x, y: 0, z, group: group ?? S.id, wake: 'trigger', ...(wave ? { wave } : {}), ...(S.well && kind === 'mirror_maid' ? { well: S.well } : {}) })) };
+        spawns: [...S.sp, ...(MORE?.[S.id] ?? [])].map(([kind, x, z, wave, group, more]) => ({ kind, x, y: 0, z, group: group ?? S.id, wake: 'trigger', ...(wave ? { wave } : {}), ...(more || {}), ...(S.well && kind === 'mirror_maid' ? { well: S.well } : {}) })) };
       if (S.mirrors) W.lightables = S.mirrors.map(([x, z, lit], i) => ({ id: 'm' + i, kind: 'mirror', group: 'glass', x, z, r: 60, lit }));
       if (S.glass) W.lightables = S.glass.map(([x, z], i) => ({ id: 'b' + (i + 1), kind: 'mirror', group: 'bride', x, z, r: 60, lit: false }));
       if (S.chapel) { const gap = +(args.gap ?? 170), x0 = w / 2 - 3 * gap; W.lightables = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: 'c' + n, kind: 'candle', group: 'chapel', x: x0 + (n - 1) * gap, z: d - 70, r: 16, lit: false })); W.wind = [{ id: 'draught_rose', x0: x0 + 3.5 * gap, x1: x0 + 7 * gap, z0: d - 200, z1: d, period: 6, gust: 1.2, hard: false, from: 4 }]; }
@@ -122,7 +148,7 @@ async function lab() {
   async function fight(S, who, seed, st, revive) {
     const { W } = await world(S), R = mulb(seed * 7919 + S.id.length * 131 + S.start[0]), R2 = mulb(seed * 104729 + 17), keep = Math.random; Math.random = R;
     const M = { t: 0, lost: 0, blow: 0, deaths: 0, dr: 0, off: 0, off1: 0, noctl: 0, walk: 0, wait: 0, quiet: 0, hits: 0, coins: 0, win: false, by: {} };
-    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell && args.bell !== '0', call: !!S.call, ult: S.sera ? 0 : ULTK, ring: ULTK > 0 || args.ring !== undefined, light: !!S.chapel && !S.sera, sera: S.sera ? TUNE.callLevels[SLV - 1][0] : 0, glass: !!S.glass, path: PIECE >= 2 && S.area ? (S.way ??= path(W)) : null });
+    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell && args.bell !== '0', call: !!S.call, ult: S.sera ? 0 : ULTK, ring: ULTK > 0 || args.ring !== undefined, light: !!S.chapel && !S.sera, sera: S.sera ? TUNE.callLevels[SLV - 1][0] : 0, glass: !!S.glass, bran: !!S.bran, path: PIECE >= 2 && S.area ? (S.way ??= path(W)) : null });
     const boss = () => sim.enemies.find((e) => e.def.boss);
     const place = () => { if (S.boss > 1) { const e = boss(), K = e.def; e.hp = Math.round(K.hp * (S.boss === 2 ? K.phaseAt : 0.25)); e.bphase = 2; e.fled = false; e.solid = true; e.alpha = 1; e.kneel = 0; e.sumCd = 0.5; e.songCd = 5; e.cd = 1.2; } };
     const wakeAll = (g) => { for (const e of sim.enemies) if (e.group === g) { sim.wake(e); } }; let gust = -1;
@@ -132,12 +158,12 @@ async function lab() {
       else if (n === 'guard' && d2(arguments[4])) { M.lost += arguments[4] / sim.hero.hpMax; M.by.chip = (M.by.chip ?? 0) + 1; }
       else if (n === 'hit') { quiet = 0; if (fell > 0) { M.back = Math.max(M.back ?? 0, M.t - fell); fell = 0; } const inf = arguments[7]; if (inf && inf.blocked) pl.blockedHit(); }
       else if (n === 'draught') M.dr++;
-      else if (n === 'bossAge') M.age = M.t; else if (n === 'bossBind') M.bindAt = -1; else if (n === 'bossUnbind') M.bindT = M.t - M.bindAt; else if (n === 'tell' && a.def.boss) (M.uses ??= {})[b.id] = (M.uses[b.id] ?? 0) + 1; else if (n === 'tie') M.tie = (M.tie ?? 0) + 1; else if (n === 'bossStagger') M.stag = (M.stag ?? 0) + 1;
+      else if (n === 'bossAge') M.age = M.t; else if (n === 'bossBind') M.bindAt = -1; else if (n === 'bossUnbind') M.bindT = M.t - M.bindAt; else if (n === 'kneels') M.kneel = (M.kneel ?? 0) + 1; else if (n === 'risesAgain' && !a.home) M.up2 = (M.up2 ?? 0) + 1; else if (n === 'ally' && b === 'land') M.calls = (M.calls ?? 0) + 1; else if (n === 'ironHit' && !a.low) M.black = (M.black ?? 0) + 1; else if (n === 'glowHit') M.hot = (M.hot ?? 0) + 1; else if (n === 'tell' && a.def.boss) (M.uses ??= {})[b.id] = (M.uses[b.id] ?? 0) + 1; else if (n === 'tie') M.tie = (M.tie ?? 0) + 1; else if (n === 'bossStagger') M.stag = (M.stag ?? 0) + 1;
       else if (n === 'heroDie') { M.deaths++; dead = true; }
       else if (n === 'respawn') { place(); pl.reset(); fell = M.t; }
     } };
     const d2 = (v) => typeof v === 'number' && v > 0;
-    sim = new Sim(W, hooks, S.sera ? { hero: 'sera' } : S.bind ? { bind: true } : undefined); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(args.temper === undefined ? S.grow : { ...S.grow, temper: +args.temper }); if (PIECE >= 2) sim.setCaller('sera', SLV); sim.respawnAt(S.start[0], S.start[1], W.start.y);
+    sim = new Sim(W, hooks, S.sera ? { hero: 'sera' } : S.hero ? { hero: S.hero } : S.bind ? { bind: true } : undefined); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(args.temper === undefined ? S.grow : { ...S.grow, temper: +args.temper }); if (PIECE >= 2) sim.setCaller('sera', SLV); if (S.bran || S.hero === 'bran') sim.setReliefs(true); if (S.bran) { sim.setCallers(['sera', 'bran']); sim.chooser.who = sim.chooser.pick = 1; } sim.respawnAt(S.start[0], S.start[1], W.start.y);
     const h0 = sim.hero; h0.hpMax = st.hpMax; h0.hp = Math.min(st.hpMax, st.hp); h0.draughts = st.dr; h0.reso = st.reso ?? 0; { const f = W.spawns[0], dx = f.x - h0.x, dz = f.z - h0.z, l = Math.hypot(dx, dz) || 1; h0.dirX = dx / l; h0.dirZ = dz / l; } place();
     const inp = PIECE >= 2 ? { jumpHeld: true } : {}, T = S.trig, tgG = S.tg ?? (S.g ? S.g[0] : S.id), first = [...W.spawns].sort((a, b) => Math.hypot(a.x - h0.x, a.z - h0.z) - Math.hypot(b.x - h0.x, b.z - h0.z));
     const lim = S.boss ? (args.revive ? 1200 : 420) : 200; let n = 0;
@@ -147,7 +173,7 @@ async function lab() {
       pl.think(sim, inp, seen);
       if (S.now && n === 20) wakeAll(S.g ? S.g[0] : S.id);
       if (S.sera && M.t > (M.c4 ?? 1e9) + 3 && !M.w2) { M.w2 = true; wakeAll('chapel_weep_2'); } if (S.chapel && !S.sera) { h.reso = 3; if (h.callCd > 4 && h.act !== 'call') h.callCd = 4; if (gust >= 0 && !M.w2 && M.t > gust + 3) { M.w2 = true; wakeAll('chapel_weep_2'); } }   // (Sera: no gauge, 4 s between two domes; the second three come 3 s after the first soft gust)
-      let act = 0; for (const e of sim.enemies) if (e.active && !e.dead && e.state !== 'dead') act++;
+      let act = 0; for (const e of sim.enemies) if (e.active && !e.dead && e.state !== 'dead') act++; if (S.goal === 'home' && sim.enemies[0].low) { M.win = true; break; }
       if (PIECE >= 2) { M.up = Math.max(M.up ?? 0, act); let bk = 0, st = 0; for (const e of sim.enemies) if (e.active && !e.dead && e.state !== 'dead' && !e.hid) { if (Math.hypot(e.x - h.x, e.z - h.z) < 220 && (e.x - h.x) * h.dirX + (e.z - h.z) * h.dirZ < 0) bk = 1; if (e.stagger > 0) st = 1; } M.behind = (M.behind ?? 0) + bk; M.open = (M.open ?? 0) + st; }
       if (!act && !h.dead && !S.chapel) {   // nobody awake: he walks on to the next of them (and the scene's wake rules)
         const nx = first.map((q) => sim.enemies.find((e) => e.homeX === q.x && e.homeZ === q.z)).find((e) => e && !e.dead && e.state !== 'dead'); if (nx) { const w = S.way ? S.way(h, nx) : null, dx = (w ? w[0] : nx.x) - h.x, dz = (w ? w[1] : nx.z) - h.z, l = Math.hypot(dx, dz) || 1, j = n % 90 > 70 && Math.hypot(h.vx, h.vz) < 40; inp.mx = dx / l + (j ? 0.9 * ((n / 90) % 2 < 1 ? 1 : -1) : 0); inp.mz = dz / l; inp.jump = (j && n % 90 === 75) || !!(w && w[2] && h.onGround); inp.attack = false; }

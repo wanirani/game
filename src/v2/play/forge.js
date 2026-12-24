@@ -104,10 +104,12 @@ function lowTick(S, e, dt, D) {
   } else { if (e.active) { e.active = false; } S.setAnim(e, 'post', dt); }
   S._place(e);
 }
+/** 베른 is struck for the first time: whoever waits for his turn in his group comes now (the smith; PIECE4.md 5.5) */
+function helpers(S, e) { const E = S.enemies; for (let i = 0; i < E.length; i++) { const o = E[i]; if (o.wave > 0 && o.waveGo && o.group === e.group && !o.dead) { S._come(e.group, o.wave); return; } } }
 /** a kind row's `tick`: before everything else of his turn -> true = there is nothing else to do */
 function brotherTick(S, e, dt) {
   if (e.state === 'dead') { if (!e.empty) return false; e.dying -= dt; if (e.dying <= 0 && !e.dead) { e.dead = true; S.kills++; } S._place(e); return true; }
-  tickIron(S, e, dt); if (!e.low && e.hp <= 1.5) kneelDown(S, e);
+  tickIron(S, e, dt); if (S.waveN > 0 && e.brother === 'bern' && e.hp < e.hpMax) helpers(S, e); if (!e.low && e.hp <= 1.5) kneelDown(S, e);
   if (e.low) { lowTick(S, e, dt, e.def); return true; }
   if (e.brother === 'dit') { const D = stands(kin(S, e, 'ian')) ? e.def.forms.dit : e.def.forms.mad; if (D !== e.def && e.state !== 'attack') { e.def = D; e.chainN = 0; } }
   return false;

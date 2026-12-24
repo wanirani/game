@@ -65,6 +65,6 @@ function add4(A, flags) {
     row('lab_e', 'sunplate', 790, 520, 'lab_pair', 'none', 0.1, null, [false, false], { w: 150, h: 10, look: { r: 62 } }),
     row('lab_fire', 'stillfire', 585, 110, 'lab_thaw', 'shrink', 1.4, 'thaw_fire', [true, false], { w: 130, h: 110, look: { n: 8 }, keys: [0, 1], collideH: 900, box: { x0: 520, x1: 650, z0: 90, z1: 130 } })];
   A.interact = [...A.interact, { id: 'lab_bell4', kind: 'bell', x: 700, z: 120, r: 60, label: '종 치기', event: 'bell.ring', shutIf: [['!lab_way']], says: 'hub_bell_wait' }];
-  A.exits = [...A.exits, { id: 'lab_out', x: 0, z: 560, w: 40, d: 120, to: 'eshville_now', spawn: 'default', label: '에슈빌', locked: null, shutIf: [['!lab_way']], says: 'pot_first' }];
+  A.exits = [...A.exits, { id: 'lab_out', x0: 0, x1: 40, z0: 560, z1: 680, to: 'eshville_now', spawn: 'default', label: '에슈빌', locked: null, shutIf: [['!lab_way']], says: 'pot_first' }];
   return A;
 }

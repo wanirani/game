@@ -66,7 +66,7 @@ export const MATERIAL = Object.freeze({
   // PIECE 4 (SOUND, docs/v2/SOUND_FEEL.md 22): the iron of the brothers. One hears whether the blow was worth it: black iron takes it and gives nothing back (dull, short, 0.03 s), glowing iron rings and spits (0.06 s).
   // stopTo = the stillness itself, whatever strikes (x STOP_BY for the great blows) · mute = how much of the weapon's own crack is left
   iron: { label: '검은 쇠', stopK: 0.45, stopTo: 0.03, mute: 0.5, spark: 'dust', body: [n('iron_dull', 0, 1.35, 1), s('thud', 0, 0.45, 0.85, 1)], tail: [], cutx: [], die: [n('iron_dull', 0.02, 0.8, 0.8), n('plates_rattle', 0.08, 0.5, 0.8)] },
-  ember: { label: '달아오른 쇠', stopK: 0.9, stopTo: 0.06, mute: 0.85, spark: 'spark', body: [n('iron_glow', 0, 1.15, 1), o('clang', 0, 0.35, 1.12, 1)], tail: [n('molten_drop', 0.03, 0.3, 1.15, 1)], cutx: [], die: [n('iron_glow', 0.02, 0.7, 0.8), n('plates_rattle', 0.08, 0.5, 0.8)] },
+  ember: { label: '달아오른 쇠', stopK: 0.9, stopTo: 0.06, mute: 0.75, spark: 'spark', body: [n('iron_glow', 0, 0.98, 1), o('clang', 0, 0.28, 1.12, 1)], tail: [n('molten_drop', 0.03, 0.26, 1.15, 1)], cutx: [], die: [n('iron_glow', 0.02, 0.7, 0.8), n('plates_rattle', 0.08, 0.5, 0.8)] },
 });
 export const MATERIALS = Object.freeze(Object.keys(MATERIAL));
 /** PIECE 4: the stillness of iron by strength (L M H F): only the great blows hold a little longer */

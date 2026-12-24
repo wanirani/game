@@ -3,6 +3,7 @@
 //
 //   node tools/v2/sound_check.mjs [--out /tmp/claude-0/v2/soundfeel] [--phone] [--quick] [--no-demos] [--shot]
 //     --phone   휴대폰처럼 샘플을 32 kHz(드문 소리 24 kHz)로 풀어서 렌더 (Android WebView 경로)
+//     --rows R  only the renders whose id fits the pattern R (a list of rows: 'iron|ember|gust'); every one is printed with its loudness
 //     --quick   타격 조합을 한손검만 (기본: 무기 6 × 재질 7 × 세기 4 전부)
 //     --shot    시험 페이지(tools/v2/sound_view.html)를 열어 3연타 시연을 누르고 화면을 찍는다
 //   산출: <out>/sound_check.json (전체 표) · <out>/demo_<이름>.m4a + .png(스펙트로그램) · 콘솔 요약
@@ -51,7 +52,7 @@ const countRec = (r) => { for (const [k, q] of Object.entries(T.QUALITY)) { cons
 const { DEMOS, LISTENER } = await import(path.join(root, 'tools/v2/sound_demos.js'));
 const NEAR = { x: 110, y: 50, z: 30 }, FARP = { x: 500, y: 50, z: 1900 };
 const jobs = [];
-const weapons = has('quick') ? ['sword'] : T.WEAPONS;
+const weapons = has('quick') ? ['sword', 'iron'] : T.WEAPONS, P4 = new Set(T.P4_SAMPLES), isP4 = (id) => /\.(iron|ember)\./.test(id) || (T.EVENTS[id]?.layers ?? []).some((l) => P4.has(l.n));
 for (const w of weapons) for (const m of T.MATERIALS) for (const s of T.STRENGTHS) { jobs.push({ id: `hit.${w}.${m}.${s}`, grp: 'hit', lines: [{ t: 0, c: 'hit', a: [w, m, s, 0], pos: NEAR }], dur: 1.6 }); countRec(T.hitFeel(w, m, s, 0)); }
 for (const m of T.MATERIALS) {
   jobs.push({ id: `hit.sword.${m}.H+crit`, grp: 'mod', lines: [{ t: 0, c: 'hit', a: ['sword', m, 'H', T.FLAG.crit], pos: NEAR }], dur: 1.8 });
@@ -67,7 +68,7 @@ for (const w of weapons) {
 for (const name of T.EVENT_NAMES) {
   const r = T.EVENTS[name];
   if (r.loop) jobs.push({ id: name, grp: 'loop', lines: [{ t: 0, c: 'loop+', a: [name], pos: r.flat ? null : NEAR }, { t: 2.0, c: 'loop-', a: [name] }], dur: 2.6 });
-  else { const long = name.startsWith('bell.') ? (name === 'bell.toll' ? 8 : 5.5) : name.includes('.charge') ? 1.6 : name.includes('impact') ? 2.6 : 1.8; jobs.push({ id: name, grp: name.split('.')[0], lines: [{ t: 0, c: 'play', a: [name], pos: r.flat ? null : NEAR }], dur: long }); countRec(r); }
+  else { const long = name.startsWith('bell.') ? (name === 'bell.toll' ? 8 : 5.5) : name.includes('.charge') ? 1.6 : name.includes('impact') ? 2.6 : /^(relief|dawn|clasp_open|valve|portcullis|big_chain|iron_groan)/.test(name) ? 3.4 : 1.8; jobs.push({ id: name, grp: name.split('.')[0], lines: [{ t: 0, c: 'play', a: [name], pos: r.flat ? null : NEAR }], dur: long }); countRec(r); }
 }
 // 공간·느린 화면·품질 비교 (같은 타격)
 const REF = [{ t: 0, c: 'hit', a: ['sword', 'bone', 'H', 0], pos: NEAR }];
@@ -82,6 +83,8 @@ for (const [id, line] of [['hit', { t: 0, c: 'hit', a: ['sword', 'bone', 'H', 0]
 // 같은 순간 3명 타격 (겹치기) · 덕킹 깊이
 jobs.push({ id: 'multi.3targets', grp: 'space', lines: [0, 1, 2].map((i) => ({ t: 0, c: 'hit', a: ['sword', ['bone', 'flesh', 'armor'][i], 'H', 0], pos: { x: -100 + i * 120, y: 50, z: 30 } })), dur: 1.8 });
 if (!has('no-demos')) for (const [k, d] of Object.entries(DEMOS)) jobs.push({ id: `demo.${k}`, grp: 'demo', room: d.room, lines: d.ev, dur: d.dur + 1.2, wav: true });
+
+if (opt('rows', '')) { const re = new RegExp(opt('rows', '')), keep = jobs.filter((j) => re.test(j.id) || /^hit\.sword\.(bone|armor)\.M$/.test(j.id)); jobs.length = 0; jobs.push(...keep); }
 
 // ── 3) 브라우저 ──
 const srv = await start(0), port = srv.address().port;
@@ -106,7 +109,7 @@ const setup = await page.evaluate(async ({ SR, phone, oldNames }) => {
   const v2 = new A.V2Bank(); v2.ctx = dc; v2.rate = phone ? 32000 : 0; v2.lazyRate = phone ? 24000 : 0;
   await v2.index(); await v2.load(oldNames);
   const bank = new A.V2Bank(F.NEW_DIR); bank.ctx = dc; bank.rate = phone ? 32000 : 0; bank.lazyRate = phone ? 24000 : 0;
-  const ix = await bank.index(); if (ix) await bank.load(ix.names);
+  const ix = await bank.index(); if (ix) await bank.load(Object.keys(ix.sfx));   // (chapter 5's stand in sfx, not in names)
   // K-가중 (BS.1770, 48 kHz) → 400 ms 창 최대 (LUFS-M)
   const kw = (x) => { const y = new Float32Array(x.length); let a1 = 0, a2 = 0, b1 = 0, b2 = 0, c1 = 0, c2 = 0, d1 = 0, d2 = 0; for (let i = 0; i < x.length; i++) { const v = x[i], s = 1.53512485958697 * v - 2.69169618940638 * a1 + 1.19839281085285 * a2 + 1.69065929318241 * b1 - 0.73248077421585 * b2; a2 = a1; a1 = v; b2 = b1; b1 = s; const o = s - 2 * c1 + c2 + 1.99004745483398 * d1 - 0.99007225036621 * d2; c2 = c1; c1 = s; d2 = d1; d1 = o; y[i] = o; } return y; };
   const db = (v) => (v > 1e-9 ? 20 * Math.log10(v) : -180);
@@ -238,6 +241,10 @@ console.log(`렌더 ${rows.length}개 (${((Date.now() - t0) / 1000).toFixed(1)}�
 console.log('묶음           n   피크max  앞단max  LUFS-M(최소~최대)  길이max');
 for (const g of groups) { const a = summary[g]; console.log(`${g.padEnd(10)} ${String(a.n).padStart(4)}  ${a.peakMax.toFixed(1).padStart(7)}  ${a.preMax.toFixed(1).padStart(7)}  ${a.lufsMin.toFixed(1).padStart(7)} ~ ${a.lufsMax.toFixed(1).padStart(6)}  ${a.lenMax.toFixed(2).padStart(6)}s`); }
 console.log('세기별 타격 평균 LUFS-M', JSON.stringify(strength));
+{ // PIECE 4: a blow on iron stands within 6 dB of the usual blow of strength M (sheet 10.7), and every row of chapter 5 is printed
+  const M = rows.filter((r) => r.grp === 'hit' && r.id.endsWith('.M') && !/\.(iron|ember)\./.test(r.id) && !r.id.startsWith('hit.iron')), ref = M.reduce((a, r) => a + r.lufsM, 0) / Math.max(1, M.length);
+  for (const r of rows.filter((q) => isP4(q.id) || opt('rows', ''))) { const d = r.lufsM - ref, hit = r.grp === 'hit' && /\.(M|H)$/.test(r.id); console.log(`  ${r.id.padEnd(24)} LUFS-M ${r.lufsM.toFixed(1).padStart(6)} (M ${d >= 0 ? '+' : ''}${d.toFixed(1)})  peak ${r.peak.toFixed(1).padStart(6)}  hf ${r.hf}  ${r.len.toFixed(2)}s`); if (hit && Math.abs(d) > 6) fails.push(`${r.id}: ${d.toFixed(1)} dB from strength M (${ref.toFixed(1)})`); }
+}
 console.log('층 수 (품질별 최대/평균)', JSON.stringify(Object.fromEntries(Object.entries(layerStats).map(([k, v]) => [k, `${v.max}/${v.avg}`]))));
 for (const r of rows.filter((r) => ['space', 'demo'].includes(r.grp))) console.log(`  ${r.id.padEnd(22)} 피크 ${r.peak.toFixed(1).padStart(6)}  LUFS-M ${r.lufsM.toFixed(1).padStart(6)}  길이 ${r.len.toFixed(2)}s  고역 ${r.hf} dB  좌우 ${r.bal}  덕킹 ${r.duck} dB  층 ${r.layers}`);
 if (warns.length) console.log(`경고 ${warns.length}건:\n  ` + warns.slice(0, 12).join('\n  ') + (warns.length > 12 ? `\n  … 외 ${warns.length - 12}건` : ''));

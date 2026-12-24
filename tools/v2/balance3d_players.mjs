@@ -97,11 +97,16 @@ export function makePlayer(name, R, can = {}) {
       if (can.ult && h.ultOk !== undefined) { if (me.save === undefined || (h.reso < 0.5 && me.last >= 1)) me.save = R() < can.ult; me.last = h.reso; keep = me.save && !(can.glass && sim.lits.some((q) => !q.lit));   // (the dark mirrors of the bride come first)
         if (h.ultOk && (big || n >= 2) && R() < (1 + C.call * 5) * dt) { inp.ult = true; me.ults = (me.ults ?? 0) + 1; me.intent = 'ult'; return; } }
       if (can.ring && can.bell && h.bellOk && n3 >= 3 && R() < (0.5 + C.bellGhost * 2.5) * dt) { inp.bell = true; me.rings = (me.rings ?? 0) + 1; me.intent = 'bell'; return; } }
+    // ── PIECE 4: a brother kneels: he goes to him and calls Bran (the button shows him, free); played, Bran does it himself. And Bran called into a great blow, a run or a thrown hook ──
+    { let kn = null, kd = 1e9; for (const e of E) if (e.kneelRelief > 0 && e.state === 'down') { const d = Math.hypot(e.x - h.x, e.z - h.z); if (d < kd) { kd = d; kn = e; } }
+      if (kn !== null) { me.knee ??= t + u(C.kneel[0], C.kneel[1]) * 0.7; const own = h.kit === 'bran' || sim.kit?.id === 'bran'; if (t > me.knee && (can.bran || own) && h.hurtT <= 0) { if (kd > (own ? 95 : 150)) { if (kd < 420 && R() < 0.9) { inp.mx = (kn.x - h.x) / kd; inp.mz = (kn.z - h.z) / kd; me.walk++; me.intent = 'knee'; return; } } else if (own) { inp.bell = true; return; } else if (sim.chooser.free && !sim.ally.sign && R() < 0.12) { inp.skill = true; return; } } } else me.knee = undefined;
+      if (can.bran && kn === null && h.reso >= 1 && h.callCd <= 0 && !keep) for (const e of E) { const a = e.atk; if (e.state === 'attack' && a && e.phase === 'windup' && (a.str === 'H' || a.charge || a.chain) && Math.hypot(e.x - h.x, e.z - h.z) < 330 && R() < C.call * dt * 3) { inp.skill = true; me.intent = 'call'; return; } }
+    }
     // ── the fight: the nearest enemy that can be struck, else the nearest at all ──
     let hold = false; for (const [, q] of P) if (!q.done && q.calm && q.what !== 'none' && q.e.stateT > q.from - 0.32) hold = true;   // he does not begin a blow he could not get out of in time
     let tg = null, bd = 1e9, faint = null, fd = 1e9;
     for (const e of E) {
-      if (e.dead || e.state === 'dead' || !e.active || e.buried || e.hid || (e.fled && !e.solid)) continue;   // (e.hid: a maid inside the glass, or one whose wave has not come)
+      if (e.dead || e.state === 'dead' || !e.active || e.buried || e.hid || e.low || (e.fled && !e.solid)) continue;   // (e.hid: a maid inside the glass, or one whose wave has not come)
       const d = Math.hypot(e.x - h.x, e.z - h.z) * (e.def.ai === 'ranged' && !C.mash ? 0.8 : 1) * (e.id === h.lock ? 0.85 : 1) + (e.def.fly ? 60 : 0);
       if (e.solid === false) { if (d < fd) { fd = d; faint = e; } } else if (d < bd) { bd = d; tg = e; }
     }

@@ -79,7 +79,7 @@ export function createWheel({ mount, dpr }) {
       if (d < DISC.dead) { if (f.pick !== undefined || f.moved) f.pick = -1; return; }
       f.pick = dy >= dx ? (dy > -d * 0.12 && (dx > -d * 0.8) ? f.up : -1) : dx > -d * 0.12 && dy > -d * 0.8 ? f.left : -1;
     },
-    up() { S.held = false; },
+    up(cancel) { if (cancel && S.held && S.face && S.face.on) S.face.pick = -1; S.held = false; },   // (the glass took the thumb away - a notification, the window left, the pause: nobody is called and the cell comes back)
     /** once a tick */
     tick(shown, keys) {
       const f = S.face, v = !!f && f.on && shown; if (v) { const sig = (f.choice + 2) + f.up * 8 + f.left * 32 + (keys ? 128 : 0) + (f.able[0] + f.able[1] * 2) * 256 + Math.ceil(f.rest[0] * 20) * 1024 + Math.ceil(f.rest[1] * 20) * 32768; if (sig !== S.sig) { S.sig = sig; S.keys = !!keys; paint(f); } } show(v);

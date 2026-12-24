@@ -53,14 +53,14 @@ export const BEDS = Object.freeze({
   forge_now: { p4: true, loops: [['deep', 0.44, 0], ['links', 0.2, 0.2]], gap: [5, 12], once: [
     ['settle', 'b', 0.24, 300, 900, 2.4, { pitch: [0.8, 0.95] }], ['iron_groan', 'n', 0.26, 300, 1100, 2.4, { pitch: [0.8, 1] }], ['plates_rattle', 'n', 0.16, 300, 900, 3, { pitch: [0.72, 0.95] }], ['chain', 'b', 0.18, 260, 800, 2, { pitch: [0.7, 0.9] }]] },
   forge_past: { p4: true, loops: [['furnace', 0.52, 0.05, { from: [1500, 2700, 2400] }], ['bellows', 0.36, 0.1, { from: [1500, 2500, 1900] }]], gap: [2.6, 6.5], once: [
-    ['hammer', 'b', 0.42, 0, 2000, 6, { at: [[1500, -240, 2070]], pitch: [0.94, 1.02], until: 'p4_chain_cut' }], ['quench', 'n', 0.2, 0, 1700, 2, { at: [[1640, -260, 2180]], pitch: [0.94, 1.08] }], ['chain', 'b', 0.2, 0, 1700, 2, { at: [[1500, -100, 2400]], pitch: [0.62, 0.78] }], ['settle', 'b', 0.16, 300, 900, 1.2, { pitch: [1, 1.2] }]] },
+    ['hammer', 'b', 0.42, 0, 2000, 6, { at: [[1500, 60, 2070]], pitch: [0.94, 1.02], until: 'p4_chain_cut' }], ['quench', 'n', 0.2, 0, 1700, 2, { at: [[1640, 40, 2180]], pitch: [0.94, 1.08] }], ['chain', 'b', 0.2, 0, 1700, 2, { at: [[1500, 200, 2400]], pitch: [0.62, 0.78] }], ['settle', 'b', 0.16, 300, 900, 1.2, { pitch: [1, 1.2] }]] },
   ossuary_past: { hall: 3000, loops: [['monks', 0.3, 0.12, { z: [0, 0.55, 2600, 1] }], ['candles', 0.2, -0.1]], gap: [6, 15], once: [
     ['door', 'b', 0.2, 900, 1700, 2], ['drip', 'b', 0.12, 500, 1100, 2, { pitch: [0.9, 1.05] }], ['settle', 'b', 0.12, 400, 900, 1]] },
 });
 const MUSIC_OF = { eshville_now: 'village_burning', eshville_past: 'village_past', graveyard_now: 'graveyard_mist', graveyard_past: 'graveyard_mist', ossuary_now: 'ossuary_now', ossuary_past: 'ossuary_past', rosehill_now: 'hill_now', rosehill_past: 'hill_past', convent_now: 'convent_now', convent_past: 'convent_past', inn_now: 'table_warm', west_now: 'west_now', west_past: 'west_past', forge_now: 'forge_now', forge_past: 'forge_past' };
 /** the room where time stands: no bed, no foot, one held note (until its people have gone) */
 const STILL_HALL = [7600, 9100];
-const BOSS_TUNE = { banshee_queen: ['boss_banshee', 'queen_sent'], elsebeth: ['boss_bride', 'elsebeth_sent'], gareth: ['boss_gareth', 'p4_gareth_sent'] };
+const BOSS_TUNE = { banshee_queen: ['boss_banshee', 'queen_sent'], elsebeth: ['boss_bride', 'elsebeth_sent'], gareth: ['boss_gareth', 'p4_gareth_sent', 'boss_captain'] };   // (the third word: the story's own name for the same tune, left as it is)
 /** how loud the bed (b) and the music (m) stand by what goes on. dialog: -5 dB. The music waits a little back while he walks (-1.5 dB) and comes to its full level in a big fight */
 export const LEVELS = Object.freeze({ walk: { b: 1, m: 0.84 }, fight: { b: 0.8, m: 1 }, dialog: { b: 0.56, m: 0.47 }, pause: { b: 0.4, m: 0.6 }, kneel: { b: 0.06, m: 0 }, bell: { b: 0.2, m: 0.3 }, away: { b: 0, m: 0.84 }, passage: { b: 0.14, m: 0.84 } });
 
@@ -144,7 +144,7 @@ export class Ambience {
     for (const p of this.near) if (p.v) { this._end(p.v, 0.12); p.v = null; } this.near.length = 0;
     this.area = area; this.def = D; this.ready = false; this.next = 2.5 + R() * 3; this.hall = 1; this.placeT = cross ? 1.4 : 0.4; this.from = B ? sideOf(this._side(B[0], B[1] ?? 0, B[2])) : null;
     this.places = placesOf(area); this._keep(area); this.walkers.clear(); this.gaitE.fill(null); this.gorge = 0; this.stir = 1; this.hush = false;
-    this.p4 = !!D?.p4 || (sc.host?.piece >= 4 && (area.id === 'eshville_now' || area.id === 'inn_now') && this.anvil.begun(sc)) || (area.test === true && sc.host?.piece >= 4); this.w4 = !this.p4; if (!this.p4) this.anvil.reset();
+    this.p4 = sc.host?.piece >= 4 && (!!D?.p4 || area.test === true || area.id === 'eshville_now' || area.id === 'inn_now'); this.w4 = false; this.anvil.reset();   // (its samples are fetched as soon as chapter 5 has begun: behind the loading screen and in the first second after it)
   }
   /** start the bed's loops once their files are here */
   _beds() {
@@ -187,7 +187,7 @@ export class Ambience {
       this.out.gain.cancelScheduledValues(t); this.out.gain.setTargetAtTime(L.b, t, up);
       for (const g of [this.eng.musicIn, this.eng.musicRev]) if (g) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(L.m * this.mK, t, up); }
     }
-    if (this.area && h) this._night2(sc, h, d, t); if (this.p4 && h && sc.ready) { if (!this.w4) this.w4 = feel.warm4(); this.anvil.tick(this, sc, h, t, d); }
+    if (this.area && h) this._night2(sc, h, d, t); if (this.p4 && h && sc.ready) { if (!this.w4 && (this.def?.p4 || this.area?.test || this.anvil.begun(sc))) this.w4 = feel.warm4(); this.anvil.tick(this, sc, h, t, d); }
     this.sung = !!sc._flagFn?.('queen_sent'); this.awake = !!queen && queen.active && !queen.fleeHold;
     this._music(sc, d, mode, queen, ph);
     if (!this.area || !this.def || !h || !sc.ready) { this._sweep(t); return; }
@@ -280,11 +280,12 @@ export class Ambience {
   /** the tune of the place he goes to starts while the way there is still covered (a phone cannot hold two songs: the old one leaves, the new one is decoded under the fade) */
   _music(sc, d, mode, queen, ph) {
     const api = sc.host?.api; if (!api || !sc.host.STORY) return; const go = sc._go, to = go ? (go.same ? null : go.to) : ph === 'passage' ? sc.cx.to : null, id = typeof to === 'string' ? MUSIC_OF[to] : null;
-    if (id && this.lastTo !== to) { this.lastTo = to; if (id !== sc.host.musicId) api.music(id); } else if (!to) this.lastTo = null;
+    const mute = this.p4 && (to ?? sc.area?.id) === 'forge_past' && !!sc._flagFn?.('p4_chain_cut');   // PIECE 4: the forge of 1697 stays without a tune once the chain is cut
+    if (id && this.lastTo !== to && !mute) { this.lastTo = to; if (id !== sc.host.musicId) api.music(id); } else if (!to) this.lastTo = null;
     if (!sc.ready || sc.hud?.modal) { this.bossT = 0; return; }
     const BT = queen ? BOSS_TUNE[queen.kid] : null;
-    if (BT && queen.active && !queen.fleeHold && !(queen.kneel > 0) && !queen.knelled && queen.alpha > 0.5 && !sc._flagFn?.(BT[1])) { if ((this.bossT += d) > 1.5 && sc.host.musicId !== BT[0]) api.music(BT[0]); } else this.bossT = 0;   // she is awake again tonight: her tune comes back (it was left on the area's)
-    if (sc.host.musicId == null) { if ((this.idleT += d) > 3) { this.idleT = 0; api.music(MUSIC_OF[sc.area.id] ?? 'village_burning'); } } else this.idleT = 0;   // a save in the bell tower (it has no tune of its own) woke in silence
+    if (BT && queen.active && !queen.fleeHold && !(queen.kneel > 0) && !queen.knelled && queen.alpha > 0.5 && !sc._flagFn?.(BT[1])) { if ((this.bossT += d) > 1.5 && sc.host.musicId !== BT[0] && sc.host.musicId !== BT[2]) api.music(BT[0]); } else this.bossT = 0;   // she is awake again tonight: her tune comes back (it was left on the area's)
+    if (sc.host.musicId == null) { if ((this.idleT += d) > 3 && !mute) { this.idleT = 0; api.music(MUSIC_OF[sc.area.id] ?? 'village_burning'); } } else this.idleT = 0;   // a save in the bell tower (it has no tune of its own) woke in silence
   }
   info() { const S = this.stat; return { area: this.area?.id ?? null, mode: this.mode, bed: this.bed.map((v) => [v.name, +v.lvl.toFixed(3)]), old: this.old.length, anvil: this.p4 ? this.anvil.info() : null, placed: this.near.map((p) => [p.id, p.v.name, +p.v.lvl.toFixed(3), +(p.v.s ?? 0).toFixed(2)]), once: this.once.map((v) => v.name), last: this.lastOnce ?? null, voices: S.voices, peak: S.peak, singles: S.once, bytes: this.bytes(), ms: S.n ? +(S.ms / S.n).toFixed(3) : 0, max: +S.max.toFixed(2), maxAt: S.at ?? '', bad: this.bad }; }
 }

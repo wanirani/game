@@ -660,7 +660,8 @@ for (const [id] of refs.run) { const done = A.st.isDone(id) || B.st.isDone(id) |
 for (const name of Object.keys(FLAGS)) if (!FLAGS[name].reserved && !A.flagsSeen.has(name) && !B.flagsSeen.has(name) && !X2.flags.has(name)) missed('FLAGS', name, `FLAGS.${name}: never set in play A or B`);
 for (const id of Object.keys(ITEMS)) if (!A.itemsSeen.has(id) && !B.itemsSeen.has(id) && !X2.items.has(id)) missed('ITEMS', id, `ITEMS.${id}: never given in play A or B`);
 const dlgSeen = new Set([...A.dialogsSeen, ...B.dialogsSeen, ...X2.dialogs]);
-for (const key of Object.keys(DIALOGS)) if (!dlgSeen.has(key)) missed('DIALOGS', key, `DIALOGS['${key}']: never played in play A or B`);
+const BUBBLES = new Set(['bran.sun']);   // piece 4: said by the scene over a head in the fight, by no sequence (sheet 5.6)
+for (const key of Object.keys(DIALOGS)) if (!dlgSeen.has(key) && !BUBBLES.has(key)) missed('DIALOGS', key, `DIALOGS['${key}']: never played in play A or B`);
 // chronicle list of the UI
 const chron = A.st.chronicleList();
 if (chron.filter((c) => c.kind === 'blank' && !c.filled).length !== 5) err(`chronicle: ${chron.filter((c) => c.kind === 'blank' && !c.filled).length} blanks stay open at the end (GDD 9.1 says five)`);
