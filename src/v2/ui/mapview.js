@@ -217,7 +217,7 @@ function paintSheet(c, w, h, era, m, o) {
     const str = T.reach, r = m.rings[0], off = o.tS * (h < w ? -0.95 : 0.95), X = r * sx + off, Y = r * sy + off; let a = Math.max(h < w ? -1.35 : -1.12, -Math.asin(Math.min(1, (E[1] - o.m * 0.9 - o.tS * 0.75) / Y))); if (m.wide) a = h < w * 0.7 ? -1.62 : -1.76; c.font = `700 ${o.tS}px ${FONTS.title}`;
     if (m.west) {   // PIECE 4: the first stretch of the ring where the words lie on no name, no bell and no drawing
       const cost = (a0) => { let n = 0, t = a0; for (const ch of str) { const ds = Math.hypot(X * Math.sin(t), Y * Math.cos(t)), cw = c.measureText(ch).width * 1.12; t += cw * 0.5 / ds; const u = P((r + off / sx) * Math.cos(t), (r + off / sy) * Math.sin(t)), z = o.tS * 0.7; for (const b of NM) if (u[0] + z > b[0] && u[0] - z < b[2] && u[1] + z > b[1] && u[1] - z < b[3]) n += 3; for (const p of m.places) { const e = P(p.x, p.y); if (Math.abs(u[0] - e[0]) < q * 1.1 && Math.abs(u[1] - e[1]) < q * 0.9) n += 1; } if (u[0] < o.m * 1.6 || u[0] > w - o.m * 1.6 || u[1] < o.m * 1.6 || u[1] > h - o.m * 1.6) n += 9; t += cw * 0.5 / ds; } return n; };
-      let bc = 1e9, ba = a; for (const d of [0, -0.12, 0.12, -0.24, 0.24, 0.36, 0.48, 0.6, 0.72, -0.36, -0.48, 0.84, 0.96, 1.08]) { const n = cost(a + d) + Math.abs(d) * 0.4; if (n < bc) { bc = n; ba = a + d; } } a = ba;
+      let bc = 1e9, ba = a; for (let d = -0.48; d < 1.12; d += 0.04) { const n = cost(a + d) + Math.abs(d) * 0.4; if (n < bc) { bc = n; ba = a + d; } } a = ba;
     } c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     for (const ch of str) { const cw = c.measureText(ch).width * 1.12, ds = Math.hypot(X * Math.sin(a), Y * Math.cos(a)); a += cw * 0.5 / ds; c.save(); if (m.wide) { const u = P((r + off / sx) * Math.cos(a), (r + off / sy) * Math.sin(a)), v = P((r + off / sx) * Math.cos(a + 0.02), (r + off / sy) * Math.sin(a + 0.02)); c.translate(u[0], u[1]); c.rotate(Math.atan2(v[1] - u[1], v[0] - u[0])); } else { c.translate(E[0] + X * Math.cos(a), E[1] + Y * Math.sin(a)); c.rotate(Math.atan2(Y * Math.cos(a), -X * Math.sin(a))); } c.lineWidth = o.tS * 0.34; c.strokeStyle = K.halo; c.strokeText(ch, 0, 0); c.fillStyle = K.goal; c.fillText(ch, 0, 0); c.restore(); a += cw * 0.5 / ds; }
   }
@@ -256,7 +256,7 @@ function house2(c, w, h, era, m, o, K, line, label, mark) {
   if (convent) for (const x of [2900, 3250, 4480, 4860]) line([[X(x), Y(1860)], [X(x + 170), Y(1860)]], 1.8, K.goal); if (convent) for (const x of [10290, 10540, 10790, 11040]) line([[X(x - 50), Y(2960)], [X(x + 90), Y(2960)]], 1.8, K.goal);
   for (const [, x, y] of HOUSE.bells) { const r = tz * 0.36; bellMark(c, X(x), Y(y), r, K.goal); } bellMark(c, X(HOUSE.anchor[0]), Y(HOUSE.anchor[1]), tz * 0.5, K.here);
   for (const [id, x, y, rw, rh] of HOUSE.rooms) {
-    const str = m.house[id] ?? '', box = rw * kx - 4, two = str.indexOf(' ') > 0 && measure(str, tz * 0.94, 800, FONTS.title) > box, ls = two ? [str.slice(0, str.lastIndexOf(' ')), str.slice(str.lastIndexOf(' ') + 1)] : [str], cx = X(x + rw * (id === 'mirrors' ? 0.58 : 0.5)), cy = Y(y + rh * (id === 'boss' || id === 'cloister' ? 0.4 : id === 'mirrors' || id === 'chapel' ? 0.42 : 0.5)), z = Math.min(tz * 0.94, tz * 0.94 * box / Math.max(...ls.map((q) => measure(q, tz * 0.94, 800, FONTS.title))));
+    const str = m.house[id] ?? '', box = rw * kx - 4, two = str.indexOf(' ') > 0 && measure(str, tz * 0.94, 800, FONTS.title) > box, ls = two ? [str.slice(0, str.lastIndexOf(' ')), str.slice(str.lastIndexOf(' ') + 1)] : [str], cx = X(x + rw * (id === 'mirrors' ? 0.58 : 0.5)), cy = Y(y + rh * (id === 'furnace' ? 0.36 : id === 'boss' || id === 'cloister' ? 0.4 : id === 'mirrors' || id === 'chapel' ? 0.42 : 0.5)), z = Math.min(tz * 0.94, tz * 0.94 * box / Math.max(...ls.map((q) => measure(q, tz * 0.94, 800, FONTS.title))));
     for (let i = 0; i < ls.length; i++) label(ls[i], cx, cy + (i - (ls.length - 1) / 2) * z * 1.12, z, id === room ? K.here : K.ink);
     if (id === goal) mark(c, cx, Y(y) - tz * 0.1, tz * 0.46);
   }
@@ -308,7 +308,7 @@ export function createMapView(env) {
   const at = (x, y) => (G.wide ? [G.ox + bendX(x) * G.kx, G.oy + bendY(y) * G.ky] : [G.ox + x * G.kx, G.oy + y * G.ky]);
   function bakeSide(i) {
     const t0 = performance.now(), c = cv(side[i], G.sw, G.sh, G.rs), T = TX().map ?? {};
-    paintSheet(c, G.sw, G.sh, i ? 'past' : 'now', S.m, { q: G.q, at, s: Math.max(0.8, px(1)), m: px(16), tN: tsz(15.5, L.tmin + 2.6), tS: tsz(12.5, L.tmin + 1.2), tT: tsz(17, L.tmin + 4), T, keep: (G.marks ?? []).map((b) => [b.x - G.mr, b.y - G.mr, b.x + G.mr, b.y + G.mr]) });
+    paintSheet(c, G.sw, G.sh, i ? 'past' : 'now', S.m, { q: G.q, at, s: Math.max(0.8, px(1)), m: px(16), tN: tsz(15.5, L.tmin + 2.6), tS: tsz(12.5, L.tmin + 1.2), tT: tsz(17, L.tmin + 4), T, keep: (G.marks ?? []).map((b) => [b.x - G.mr, b.y - G.mr, b.x + G.mr, b.y + G.mr]).concat(S.m.west && G.pin ? [[G.pin.x - G.mr, G.pin.y - G.mr * 2.6, G.pin.x + G.mr, G.pin.y]] : []) });
     bakeMs = performance.now() - t0;
   }
   /** the table the sheet lies on: dark boards under a candle, the frame of every screen round it */
@@ -356,6 +356,7 @@ export function createMapView(env) {
     const P = {}; for (const p of S.m.places) P[p.id] = at(p.x, p.y);
     G.marks = S.m.bells.map((b) => { const p = P[b.place], road = b.id !== 'big_bell'; if (b.id === 'hill_bell') return { b, x: rd(p[0] - G.q * 0.72), y: rd(p[1] - G.q * 0.62 - r * 0.5) }; if (b.id === 'bridge_bell') return { b, x: rd(p[0] + G.q * 0.62), y: rd(p[1] - G.q * 0.9 - r * 0.5) }; if (road && (S.m.bells.length > 3 || P.rosehill) && G.sh < G.sw * 0.7) return { b, x: rd(p[0] + G.q * (G.wide ? -1.35 : 1.3)), y: rd(p[1] + G.q * (G.wide ? 0.14 : -0.02)) }; return { b, x: rd(p[0] + (road ? G.q * 0.5 : G.q * 0.08)), y: rd(p[1] - G.q * (road ? 0.62 : 1.45) - r * (road ? 0.5 : 0.35)) }; });
     G.pin = S.m.here && P[S.m.here] ? { x: rd(P[S.m.here][0] - G.q * (G.marks.some((k) => k.b.id === 'hill_bell' && k.b.place === S.m.here) ? 1.72 : 0.98)), y: rd(P[S.m.here][1] - G.q * 0.18) } : null; G.star = S.m.goal && P[S.m.goal.place] ? { x: rd(P[S.m.goal.place][0] + G.q * 1.12), y: rd(P[S.m.goal.place][1] - G.q * 0.5) } : null;
+    if (S.m.west && G.pin && S.m.here === 'fort') { const f = P.fort; G.pin.x = rd(f[0] + G.q * 1.5); if (G.star && S.m.goal.place === 'fort') G.star.x = rd(f[0] + G.q * 2.35); }   // PIECE 4: left of the fort stands the name of the pass
     if (S.m.west && S.m.house) { const top = slipAt(G.sw, G.sh, slipO())[1] - G.mr * 0.8; for (const k of G.marks) if (k.y > top) k.y = rd(top); }   // PIECE 4: a bell whose place lies under the slip hangs on its rim, off the plan
   }
   const slipO = () => ({ s: Math.max(0.8, px(1)), m: px(16), tS: tsz(12.5, L.tmin + 1.2) });

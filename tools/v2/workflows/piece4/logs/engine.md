@@ -5,3 +5,4 @@
 - 15:11 in: duo.js takes a list of LANDS rows (from, until, can); checked in Node with a made-up list, one row as before. chapter5_beats runs (round 1 of 3).
 - 15:12 written: chapter5_play.mjs beats for rows 26 to 51 (not run)
 - 15:12 chapter5_beats run 1 (load 8-10): 98 acts, rows run 78 of 95, asked for 78, missing 1 (ev6_road_dead: gotoArea west_now refused at the end of ev6_anchor_home), failed 0, by hand 10 (5 x the captain, 4 after the refused journey, do:smithy = the tool's name, mended), page errors 1 (stagecam _sees at do:oath_answer). Rows 1-62 all real but smithy. Table: /tmp/claude-0/v4/engine/beats/beats.md
+- 15:15 looked at films captain_anvil + gate_held_up (st/hub.jpg, st/gate.jpg): Bran stands idle under the gate (hold_gate not worn), captain half hidden by the anvil, talk after ev6_hub shows Kael's back. Mending.

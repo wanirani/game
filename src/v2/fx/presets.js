@@ -717,6 +717,7 @@ const MG = {
   // world rings
   echo: RG({ r1: 260, dur: 0.35, hold: 0.2, col: [0.78, 0.9, 1.15], str: 0.95, width: 2.2, ky: 0.35, gap: 30, gapStr: 0.3 }),
   echoNone: RG({ r1: 260, dur: 0.35, hold: 0.3, col: [0.6, 0.7, 0.92], str: 0.8, width: 2.2, ky: 0.35, gap: 30, gapStr: 0.22, soft: 1 }),
+  bronze: RG({ r0: 10, r1: 300, dur: 0.254, hold: 0.26, col: [1.5, 0.82, 0.3], str: 1.0, width: 3.6, ky: 0.35, gap: 34, gapStr: 0.45, ease: 0, spare: 1, base: 60 }),   // PIECE 4: Bran's hammer on the shield (play/bran.js bronzeRing: 1180 px/s to r 300)
   ping: RG({ r0: 8, r1: 52, dur: 0.24, hold: 0.1, col: [0.9, 1.0, 1.25], str: 0.9, width: 2, ky: 0.6 }),
   long: RG({ r1: 420, dur: 0.6, hold: 0.25, col: [1.5, 1.08, 0.36], str: 0.9, width: 2.6, ky: 0.45, gap: 46, gapStr: 0.3, dim: 0.35 }),
   toll: RG({ r0: 30, r1: 1500, dur: 1.5, hold: 0.1, col: [1.55, 1.1, 0.36], str: 1.15, width: 3.4, ky: 0.8, gap: 90, gapStr: 0.4, ease: 0, dim: 0.55 }),
@@ -771,6 +772,11 @@ function bellEcho(fx, x, y, z, dx, dz, pow) {
   fx.particles.emit(MG.glint, x + dx * 16, y + 66, z + dz * 16, 0, 1, 0, 1, y);
   fx.light(x, y + 70, z, 320, MG.silverL, none ? 0.45 : 0.8, 0.3, 0, 0);
   fx.sfx(none ? 'magic.echo.none' : 'magic.echo', x, y + 60, z, 1);
+}
+/** PIECE 4: the hammer falls on the back of the shield: a bronze ring, sparks off the boss, dust round his feet. The rules play the sound */
+function branBell(fx, x, y, z, dx, dz, pow) {
+  fx.rings.play(MG.bronze, x, y + 60, z, Math.max(0.2, pow), 1); fx.particles.emit(S.gold, x + dx * 24, y + 62, z + dz * 24, dx, 0.5, dz, 0.8, y); fx.particles.emit(S.stepDust, x, y, z, 0, 1, 0, 2.4, y);
+  fx.light(x + dx * 20, y + 66, z + dz * 20, 360, MG.goldL, 1.1, 0.34, 0, 0);
 }
 /** a hidden thing the echo has found: struck visible. (x, y, z) = its feet · pow = 1, 2, 3: the first, second, third found (the ping climbs) */
 function bellFound(fx, x, y, z, dx, dz, pow) {
@@ -914,6 +920,7 @@ function bellWiden(fx, x, y, z, dx, dz, pow) { fx.rings.play(MG.widen, x, y, z, 
 for (const [name, ko, fn, args, sfx, fl] of [
   ['bell.echo', '메아리 · 은빛 고리', bellEcho, 'self', ['magic.echo'], '— (the rules add a 3 px shake)'],
   ['bell.echo.none', '메아리 · 아무것도 없다', (fx, x, y, z, dx, dz, pow) => bellEcho(fx, x, y, z, dx, dz, -Math.abs(pow)), 'self', ['magic.echo.none'], '—'],
+  ['bran.bell', '브란 · 방패를 치는 망치', branBell, 'self', [], '— (the rules shake and sound)'],
   ['bell.found', '메아리 · 드러난 유령', bellFound, 'self', ['magic.echo.ping1'], '—'],
   ['bell.found.2', '메아리 · 드러난 둘째', (fx, x, y, z, dx, dz) => bellFound(fx, x, y, z, dx, dz, 2), 'self', ['magic.echo.ping2'], '—'],
   ['bell.found.3', '메아리 · 드러난 셋째', (fx, x, y, z, dx, dz) => bellFound(fx, x, y, z, dx, dz, 3), 'self', ['magic.echo.ping3'], '—'],

@@ -90,7 +90,7 @@ export function shotImpact(fx, el, x, y, z, gy) {
 // The rules ask for an effect by name (hooks.fx); the pictures are presets of the effect engine (src/v2/fx/presets.js 'bell.*', 'sera.*', 'queen.*').
 // This class is what only the scene knows: which ghosts an echo has found and when its ring reaches each of them, the mark a revealed or held ghost wears
 // for as long as the rules keep it so, where Sera's lantern is, which lamps a toll flares, the standing lights of hung knells. Nothing is allocated per tick.
-const RIM_SILVER = [0.85, 1.0, 1.4], RIM_AMBER = [1.5, 0.85, 0.3], MARK_S = [1.3, 1.6, 2.2, 0.85], MARK_A = [2.3, 1.35, 0.4, 0.9], FLARE = [1.6, 1.15, 0.45, 0.7], hyp2 = (a, b) => Math.sqrt(a * a + b * b);
+const NOTHING = Object.freeze({}), RIM_SILVER = [0.85, 1.0, 1.4], RIM_AMBER = [1.5, 0.85, 0.3], MARK_S = [1.3, 1.6, 2.2, 0.85], MARK_A = [2.3, 1.35, 0.4, 0.9], FLARE = [1.6, 1.15, 0.45, 0.7], hyp2 = (a, b) => Math.sqrt(a * a + b * b);
 // FX3 (2026-11-29, docs/v2/FX.md 17): the cast seen at the mage's staff - the crystal is this far along the staff (cast.js GRIPS.w_crystal_staff: its tip is at 100), the motes that are
 // drawn into the ring; each kind's own death; a ghost seen arriving; the bell posts' beam and beat. Handles and states live on the enemy as small numbers (_cs, _c0, _c1, _c2, _cl, _g3).
 const PLATE_SPARK = E({ sprite: SPR.STREAK, stretch: 2.8, n: 16, spread: 0.85, speed: [260, 720], grav: 900, drag: 1.7, life: [0.2, 0.5], size: [8, 14], grow: 0.5, c0: [3.6, 2.9, 1.7, 1], c1: [2.2, 0.8, 0.15, 0], floor: 2 }), PLATE_GLOW = [2.4, 2.1, 1.6, 0.9], PLATE_RING = [2.2, 2.0, 1.7, 0.95], PLATE_L = [1.5, 1.2, 0.8];
@@ -118,6 +118,7 @@ export class Magic {
   fx(name, x, y, z, dx, dz, pow, tx, ty, tz) {
     const sc = this.sc, sim = sc.sim;
     if (name === 'bell.echo') { this.echo(x, y, z, dx, dz); return true; }
+    if (name === 'bell.echo.none' && sim.kit.id === 'bran') { this.play('bran.bell', x, y, z, dx, dz, pow * TUNE.echoR / 300); return true; }   // PIECE 4: his ring is bronze and strikes
     if (name === 'bell.long') { if (!sc.cx.on && !sc.cx.shutNow() && sim.hero.knellId == null) this.play(name, x, y, z, dx, dz, 1); return true; }   // (a crossing draws its own ring, a refusal has none, a knell is the answer itself)
     if (name === 'bell.knell') {
       let boss = false; const E = sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.knelled && Math.abs(e.x - tx) < 2 && Math.abs(e.z - tz) < 2) { boss = !!e.def.boss; if (e.kind === 'elsebeth' && sc.host) { const h = sim.hero; sc.host.dir.lastPlace(e); tx = e.x; tz = e.z; x = h.x; y = h.y; z = h.z; break; } } }
@@ -164,6 +165,11 @@ export class Magic {
     const fx = this.sc.fx; if (!fx) return; const gy = e.gy ?? e.y, F = fx.cam.fwd, r = (e.r ?? 20) + 8, px = x - dx * r - F[0] * 22, py = y - F[1] * 22, pz = z - dz * r - F[2] * 22;
     fx.source(1); fx.particles.emit(PLATE_SPARK, px, py, pz, -dx, 0.45, -dz, 1, gy); fx.quads.billboard(Q.GLOW, px, py, pz, 34, 0.12, PLATE_GLOW, 0.7, 1.3, 0); fx.quads.billboard(Q.RING, px, py, pz, 40, 0.2, PLATE_RING, 0.25, 1, 0.01); fx.light(px, py, pz, 170, PLATE_L, 0.9, 0.12, 0, 0); fx.source(0);
   }
+  /**
+   * PIECE 4 - pictures asked for by name (docs/v2/FX.md 20): name = 'fog' | 'thaw' | 'gust' | 'relief' | 'clasp' | 'handover' | 'wall' | 'hold' | 'letGo' | 'forge_out', o = one plain object { x, y, z, id, n, k } that the caller keeps and
+   * fills again. Everything the rules announce by an event (relief, clasp, the captain's wall, the gust) is drawn already: call only what the rules do not say. A name nobody draws does nothing. -> true when it was drawn
+   */
+  p4(name, o = NOTHING) { try { return this.sc.night.forge.p4(name, o) !== false; } catch { return false; } }
   /** events of the rules the pictures answer */
   event(name, a, b) {
     if ((name === 'kneel' && b === 'down') || name === 'silence') { if (a && a.def && a.def.boss) this.play('queen.shatter', a.x, a.gy ?? a.y, a.z, a.dirX ?? 1, a.dirZ ?? 0, 1); }   // her song is broken: the rings she has in the air shatter
@@ -314,7 +320,7 @@ export class Magic {
   /** the floor in front of a thing at (x, z): the top of the walkable boxes there (asked when a standing light is placed, not per tick) */
   _floor(x, z) { const B = this.sc.W.boxes; let gy = -1e9; for (let i = 0; i < B.length; i++) { const b = B[i]; if (!b.walk || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; if (b.y1 > gy && b.y1 < 2000) gy = b.y1; } return gy > -1e8 ? gy : 0; }
   /** the effects were cleared (a fall, a new area): nothing of the old pictures is left to follow */
-  cleared() { for (const p of this.pend) { if (p.e && p.e._mk) p.e._mk.wait = false; p.on = false; p.e = null; } this.kn.on = false; this.posts.fill(-1);
+  cleared() { this.sc.night?.forge.cleared(); for (const p of this.pend) { if (p.e && p.e._mk) p.e._mk.wait = false; p.on = false; p.e = null; } this.kn.on = false; this.posts.fill(-1);
     { const E = this.sc.sim ? this.sc.sim.enemies : null; if (E) for (let i = 0; i < E.length; i++) if (E[i]._cs === 1) { E[i]._cs = 0; E[i]._c0 = -1; E[i]._c1 = -1; E[i]._c2 = -1; E[i]._cl = -1; } }   // FX3: a cast's ring went with the pools - it is laid again on the next tick if he still winds up
     const T = this.lant; if (T.loop) { try { feel.loopStop(T.loop, 0.1); } catch { /* no audio */ } T.loop = 0; } T.on = false; T.L = null; }
 }

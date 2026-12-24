@@ -942,7 +942,16 @@
    "ref": "9ffecb69",
    "job_id": "8d48eead-4ca7-4672-ab30-526194dca767",
    "credits": 9
+  },
+  {
+   "char": "f_armour",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "f1350f24",
+   "job_id": "3b47e175-fd8c-45bf-8e30-af40353cb9b5",
+   "credits": 0.5
   }
  ],
- "credits": 284.25
+ "credits": 284.75
 }

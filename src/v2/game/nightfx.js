@@ -8,6 +8,7 @@
 import { E, Q as K } from '../fx/engine.js';
 import { SPR } from '../fx/sprites.js';
 import { feel } from '../feel/index.js';
+import { ForgeFx } from './forgefx.js';
 
 export const NIGHT = {
   whip: [0.12, 0.022, 0.032, 1], whipEdge: [0.8, 0.06, 0.09, 0.9], whipGlow: [0.5, 0.02, 0.045, 0.55], thorn: [0.2, 0.05, 0.05, 1], whipW: 7.5, reach: 320, n: 30,
@@ -40,14 +41,14 @@ const PLACES = /^(rosehill|convent|inn|west|forge)/;
 
 export class NightFx {
   constructor(sc) {
-    this.sc = sc; this.wardT = new Float64Array([-9]); this.hush = 1.001; const n = NIGHT.n; this.p = new Float32Array((n + 1) * 3); this.fresh = false; this.on = false; this.b = null; this.atk = null; this.ph = null; this.T = new Float64Array(12); this.beams = []; this.stands = []; this.row = null; this.k4 = new Float32Array(8); this.acc = new Float32Array(6); this.seen = new Map(); this.who = []; this.meets = []; this.mv = null; this.mute = 0; this.tem = null; this.Y = { x: 0, y: 0, z: 0, T: 3, t: 0, a: 0, w: -1, u: 0, k: 0, sun: true, row: null }; this.lx = 0; this.lz = 0;
+    this.sc = sc; this.forge = new ForgeFx(sc); /* PIECE 4: iron, fire, the hook, the dawn wall */ this.wardT = new Float64Array([-9]); this.hush = 1.001; const n = NIGHT.n; this.p = new Float32Array((n + 1) * 3); this.fresh = false; this.on = false; this.b = null; this.atk = null; this.ph = null; this.T = new Float64Array(12); this.beams = []; this.stands = []; this.row = null; this.k4 = new Float32Array(8); this.acc = new Float32Array(6); this.seen = new Map(); this.who = []; this.meets = []; this.mv = null; this.mute = 0; this.tem = null; this.Y = { x: 0, y: 0, z: 0, T: 3, t: 0, a: 0, w: -1, u: 0, k: 0, sun: true, row: null }; this.lx = 0; this.lz = 0;
     // T: [0] whip shown 0..1  [1] crack streak  [2] time of the phase  [3] thorns round him  [4] tie  [5] old shadow 0..1  [6..8] where the beams end x y z  [9] beams' flare  [10] stand clock  [11] knock clock
   }
   _s(n, p, v = 1, k = 1) { try { if (feel.has(n)) feel.play(n, p, v, k); } catch { /* no audio */ } }
   _see(e) { const o = { e, a: null, p: null, t: 0, dead: false }; this.seen.set(e, o); this.who.push(o); }
   /** the Sim of an area is made */
   enter() {
-    const sc = this.sc, S = sc.sim, W = sc.W; this.release(); if (!S) return; const E0 = S.enemies ?? []; this.seen.clear(); this.who.length = 0;
+    this.forge.enter(); const sc = this.sc, S = sc.sim, W = sc.W; this.release(); if (!S) return; const E0 = S.enemies ?? []; this.seen.clear(); this.who.length = 0;
     for (const e of E0) if (e.kind === 'elsebeth') this.b = e; else if (e.kind === 'mirror_maid' || e.kind === 'ghost_nun') this._see(e);
     for (const q of S.stands ?? []) { const row = { x: q.x + 20, y: 100, z: q.z - 30, r: 300, c: NIGHT.body, i: 0 }, y = S.w?.ground?.(q.x, q.z); W.lights?.push(row); this.stands.push({ x: q.x, y: Number.isFinite(y) ? y : 0, z: q.z, r: q.r ?? 120, row, k: 0 }); }
     if (this.b || (S.lits ?? []).some((q) => q.group === 'bride')) {
@@ -68,7 +69,7 @@ export class NightFx {
     fx.particles.emit(SILVER, x, y - 30, z, 0, 1, 0, 0.5, y - 80);
   }
   event(name, a, b) {
-    if (name === 'stilled') { const L = this.sc.sim.still ?? []; for (let i = 0; i < L.length; i++) if (L[i].id === a.id) this._s('still.free', L[i]); return; }
+    this.forge.event(name, a, b); if (name === 'stilled') { const L = this.sc.sim.still ?? []; for (let i = 0; i < L.length; i++) if (L[i].id === a.id) this._s('still.free', L[i]); return; }
     if (name === 'stilledHit') { const w = this.sc.whip, L = this.sc.sim.still ?? []; if (w) { w.sw.hitCrack = true; w.trailLive = 0; } this.mute = 0.25; if (this.sc.fx) for (let i = 0; i < L.length; i++) if (L[i].id === a.id) this.sc.fx.particles.emit(DUSTFALL, L[i].x, L[i].y + 64, L[i].z - 14, 0, -1, 0, 0.7, L[i].y); return; }   // no sound at all, the streak ends inside him, a little of the hundred years falls off
     if (name === 'thornHit') { if (a.kind === 'candle' || a.kind === 'mirror') return; this._s('thorn.hit', a); const P = this.sc.sim._pt ?? a, y = a._gy ?? 0, X = this.sc.fx; if (X) { X.particles.emit(THORNS, P.x, y + 50, P.z - 8, 0, 1, 0, 1.2, y); X.particles.emit(PETALS, P.x, y + 56, P.z - 8, 0, 1, 0, 0.5, y); X.particles.emit(RUSTY, P.x, y + 54, P.z - 12, 0, 1, 0, 1, y); } return; }
     if (!this.on) return;
@@ -98,7 +99,7 @@ export class NightFx {
   }
   // ───────── tick ─────────
   tick(dt) {
-    this.hush = this.sc.host?.dir.hush ?? 1;   // STAGE: while anybody speaks the light of the four glasses is held back (stagecam.js)
+    this.forge.tick(dt); this.hush = this.sc.host?.dir.hush ?? 1;   // STAGE: while anybody speaks the light of the four glasses is held back (stagecam.js)
     if (!this.on || dt <= 0) return; this._met(dt); if (this.Y.t > 0) this._years(dt); const sc = this.sc, S = sc.sim, fx = sc.fx, F = fx ? fx.particles : null, h = S.hero, T = this.T, A = this.acc;
     for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j], dx = h.x - o.x, dz = h.z - o.z, d = Math.sqrt(dx * dx + dz * dz), to = clamp(1 - (d - o.r) / 220, 0.16, 1); o.k += (to - o.k) * Math.min(1, dt * 3); o.row.i = 0.9 * o.k; }
     { const L = S.enemies; for (let i = 0; i < L.length; i++) { const e = L[i]; if ((e.kind === 'mirror_maid' || e.kind === 'ghost_nun') && !this.seen.has(e)) this._see(e); } }   // (one that came later: made once)
@@ -198,7 +199,7 @@ export class NightFx {
   }
   /** on the floor: the beams of her mirrors and her shadow, the warm patch of a stand */
   decals(b, tx, tz) {
-    if (!this.on) return; const g = this.sc.spr.glow, T = this.T, N = NIGHT, L = this.sc.sim.lits;
+    this.forge.decals(b, tx, tz); if (!this.on) return; const g = this.sc.spr.glow, T = this.T, N = NIGHT, L = this.sc.sim.lits;
     for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const tm = this.sc.sim.time, r = 110 + 50 * o.k + 4 * Math.sin(tm * 6.1 + j), x = o.x + 16 + 9 * o.k * Math.sin(tm * 2.7 + j), z = o.z - 10 + 5 * o.k * Math.sin(tm * 3.6 + j), y = o.y + 0.9; P[0] = x - r; P[1] = y; P[2] = z - r * 0.8; P[3] = x + r; P[4] = y; P[5] = z - r * 0.8; P[6] = x + r; P[7] = y; P[8] = z + r * 0.8; P[9] = x - r; P[10] = y; P[11] = z + r * 0.8; C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = 0.42 * o.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 4); }
     if (this.Y.t > 0) { const Y = this.Y, c = Y.sun ? SUN : MOON, x = Y.x - 330 + 660 * Y.u, r = 170; P[0] = x - r; P[1] = Y.y + 1; P[2] = Y.z - 150; P[3] = x + r; P[4] = Y.y + 1; P[5] = Y.z - 150; P[6] = x + r; P[7] = Y.y + 1; P[8] = Y.z + 130; P[9] = x - r; P[10] = Y.y + 1; P[11] = Y.z + 130; C[0] = c[0]; C[1] = c[1]; C[2] = c[2]; C[3] = 0.55 * Y.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 5); }
     if (this.beams.length === 0 || this._far(T[6], T[8], tx, tz)) return;
@@ -213,7 +214,7 @@ export class NightFx {
   /** whom her thorns hold: the hunter, also while Sera is the one who is played (PIECE 2, the bind) */
   _held() { const S = this.sc.sim, A = S.duo.away; return A.on ? A : S.hero; }
   glows(b, tx, tz) {
-    if (!this.on) return; const sc = this.sc, g = sc.spr.glow, T = this.T, N = NIGHT, L = sc.sim.lits, R = sc.camR, U = sc.camU, t = sc.sim.time;
+    this.forge.glows(b, tx, tz); if (!this.on) return; const sc = this.sc, g = sc.spr.glow, T = this.T, N = NIGHT, L = sc.sim.lits, R = sc.camR, U = sc.camU, t = sc.sim.time;
     for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const f = 0.94 + 0.06 * Math.sin(t * 9 + j); for (let n = 0; n < 2; n++) { const r = (n ? 74 : 20) * (0.7 + 0.3 * o.k) * f, x = o.x + 22, y = o.y + 106, z = o.z - 8; for (let i = 0; i < 4; i++) { const u = i === 0 || i === 3 ? -r : r, v = i < 2 ? -r : r; P[i * 3] = x + R[0] * u + U[0] * v; P[i * 3 + 1] = y + R[1] * u + U[1] * v; P[i * 3 + 2] = z + R[2] * u + U[2] * v; } C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = (n ? 0.3 : 0.9) * o.k; C[4] = 0.7; b.quadC(P, g, C, 0, 0, 12); }
       if (o.k > 0.3) for (let n = 0; n < 2; n++) {   // two moths round the glass: the light on the floor stirs with them (the second moving light of the convent)
         const q = t * (2.7 + n * 0.9) + n * 2.4 + j, d = 17 + 9 * Math.sin(t * 1.9 + n * 3 + j), w = 1.5 + 2.6 * Math.abs(Math.sin(t * 24 + n * 2)), x = o.x + 22 + Math.cos(q) * d, y = o.y + 106 + 10 * Math.sin(q * 1.7 + n) + 5 * Math.sin(t * 5.3 + n), z = o.z - 12 + Math.sin(q) * d * 0.5;
