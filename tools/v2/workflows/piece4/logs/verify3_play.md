@@ -4,6 +4,15 @@
 
 ## FINDINGS (worst first; joined list may take them from here)
 
+### P0 — WRONG, THE WORST (PLACES). The last stand of the chapter is played with 2 foes instead of 7: five of the six plague dead at the door are already "dead"
+forge_past, sequence ev6_anchor_past to ev6_answer (group door_dead, sheet 5.5: 6 plague dead + 1 grave armour, "3, 3, then a grave armour"). Every honest player gets this: it needs nothing but having fought at the chain.
+Seen: node tools/v2/vp3_door2.mjs from ev6_anchor_past (19:59:53) and my own walk (saves/192, 195): standing in the group are one plague_corpse (950, 2240) and the armour; vp3_end --part door the same. The walk's last fight was over in a few blows. balance3d measures the full group, so its 34 s are not what is played.
+Cause: the night keeps its dead by kind and home place alone (src/v2/game/index.js 701 `_nightKey`: `plague_corpse@950,2300`). In src/v2/world/forge.js chain_waves (line 136) and door_dead (line 139) stand on the same five spots: 950,2300 · 950,2360 · 2040,1950 · 2040,2000 · 2040,2050. The dead of the chain, felled half an hour before, are the dead of the door. The same once in forge_now: 950,330 = gate_rush and coal_bones (line 125): one of the four in the coal passage is missing.
+Edit (data only, no save changes, old saves stay good): forge.js 139, the six of door_dead: `[950, 2240], [950, 2300], [950, 2360], [2040, 1950], [2040, 2000], [2040, 2050]` -> `[956, 2240], [956, 2300], [956, 2360], [2034, 1950], [2034, 2000], [2034, 2050]`; forge.js 125: `[950, 330]` -> `[956, 330]`.
+TRIED in the scratch copy: node tools/v2/fx_keys.mjs lists keys that stand in two groups of an area over four states of the flags: before 5 (forge_past) + 1 (forge_now), after the first edit 0 in forge_past; west_now, west_past 0. That check belongs into world_validate: no key in two groups of one area.
+Number: after ev6_anchor_past 7 of door_dead stand; the door fight then needs its look again (usual 34 s, 보통 80/90 % on 붉은 달).
+Smaller, same fight: opened again after the app was closed in it, the dead stand idle in the arch until he comes near (15 s nothing, then awake when he walks up): the goal 「종을 칠 때까지 문을 지킨다」 with nobody coming. Edit if wanted: let _chainAnew's line wake them as it wakes the chain (storyhost.js 360).
+
 ### P1 — WRONG (RULES). The last foe of the chain stands INSIDE the smith and nobody sees him; the smith waits for ever
 Seen three times of five (walk 19:07 to 19:13: six minutes of standing still, beat 73 failed; vp3_chain3 --tag 1; vp3_chain4 by itself). forge_past, furnace, x 1387 z 2092 to 2097 = the smith's own place (1388, 2092), sequence between ev6_stroke_2 and ev6_chain.
 Pictures: /tmp/claude-0/v4/verify3a/chain4_at.png and stuck_1.png: the lock ring and the red mark sit on the SMITH, the corpse is hidden in his body, the line above says 「남은 적 1」, goal 「대장장이를 지킨다」. A player reads: "the game wants me to hit the smith". The last stroke never falls by itself (`late` spares the last one), so the room stands still until somebody strikes the smith. Blows do reach him (from five sides, 2 to 4 s of the attack button): no dead end, but the bot gave up twice.
@@ -41,3 +50,8 @@ card of chapter 4 to the door of the forge 11.5 min (4 of them trying the shut w
 
 ### Wrong ways tried by hand (point 6), all right
 hub bell in 1697 before the smith and back home without him: works, he can go again · out of the forge by the yard door with the smith at the chain: he fell on the way and stands up at the hub, the room begins anew · hub bell while the chain is fought: refused, he keeps his ground · the map with the captain awake, before him and in the fight for the village: opens, no bell answers, no way out of a fight · captain on his knee, 20 s away in the cooling room, app closed, opened: he kneels, bar and hint 「종을 길게 울리세요」 stand · to the inn without the hammer: Marta offers soup, goal still says the hammer, no scene lost · the post before the table: nothing begins, the goal says 「식탁에 앉는다」 · death in the corridor: he stands up at the hub's candle, the goal stands.
+
+### The hold (point 3): all right
+chapter5_hold from ev6_stroke_2, seven thumbs (down, up, slip, hammer 60 slips, never, late, pause = the app away in it): every one ends with chain cut, pot shown and hammer 1, he lets go 0.4 to 6.4 s after the pot, errors 0. Never the cut without the pot.
+
+### Old saves (point 1): 9 of 15 opened with ?piece=4 (apk11, 12, 13, three each): ok, he moves, goal and dead as saved, no row of chapter 5 begins, page errors 0. The six of apk14 and apk15 not opened in this run (time).

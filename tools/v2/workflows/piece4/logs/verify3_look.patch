@@ -98,7 +98,7 @@ diff -ru verify3_tree/src/v2/game/films4.js verify3a/tree/src/v2/game/films4.js
      () => { const b = d.sc.heroId === 'bran' ? null : body(d, 'bran'); return b ? [[b.x - 158, b.y + 110, b.z + 78], [b.x - 154, b.y + 109, b.z + 76], [b.x, b.y + 86, b.z], [b.x, b.y + 87, b.z]] : undefined; }],
 diff -ru verify3_tree/src/v2/game/films4b.js verify3a/tree/src/v2/game/films4b.js
 --- verify3_tree/src/v2/game/films4b.js	2026-12-24 19:00:09.291475800 +0000
-+++ verify3a/tree/src/v2/game/films4b.js	2026-12-24 19:55:56.221056780 +0000
++++ verify3a/tree/src/v2/game/films4b.js	2026-12-24 20:01:19.392210802 +0000
 @@ -2,7 +2,7 @@
  // The heights of the forge: the hall of the anvil 0, the rail 450. Everything looks north. Nothing the story needs may live in here: a film whose people are missing falls back to its places and never throws.
  import { ThreeLine, MOUTH, emptyHand } from './threeline.js';
@@ -130,7 +130,25 @@ diff -ru verify3_tree/src/v2/game/films4b.js verify3a/tree/src/v2/game/films4b.j
      ];
    },
  };
-@@ -81,7 +82,7 @@
+@@ -74,6 +75,17 @@
+       [4.2, [1494, 74, 2212], [1495, 74, 2220], [1488, 72, 2324], [1488, 74, 2324], { ...branDo(d, 'idle'), near: 30, on: () => setBran(d, 1436, 2292, CG[0], CG[1]), per: run }],
+     ]; G.fin = down; return G;
+   },
++  // the axe comes down on the hunter; a shield is there
++  shield_under: (d) => {
++    const e = captain(d); if (!e || d.sc.heroId === 'bran') return []; const A = e._a3.anim, C = [1440, 2323], B = [1540, 2330], H = [1606, 2344], K = { t: 0, hit: false };
++    const chop = (q, u, dt) => { K.t += dt; if (A.cur?.name === 'cap_chop') A.t = K.t < 1.3 ? Math.min(0.88, 0.45 + K.t * 0.5) : Math.min(1.064, 0.88 + (K.t - 1.3) * 1.3) + (K.t > 1.5 ? 0.0012 * Math.sin(K.t * 40) : 0);
++      if (!K.hit && K.t > 1.44) { K.hit = true; shake(d, 1); for (let i = 0; i < 6; i++) d.sc.fx?.particles.emit(FLY, B[0] - 30, 96 + i * 3, B[1], -1, 0.6, 0, 1.6, 0); } };
++    setCap(e, C[0], C[1], H[0], H[1]); d.mark(H[0], H[1], C[0], C[1]);
++    return [
++      [1.3, [1652, 58, 2268], [1650, 58, 2268], [1430, 118, 2322], [1430, 120, 2322], { near: 20, on: () => { d.shows('gareth', 'cap_chop'); setBran(d, B[0] + 3000, B[1], C[0], C[1]); }, per: chop }],
++      [2.6, [1540, 44, 2110], [1540, 46, 2116], [1518, 92, 2330], [1518, 92, 2330], { act: { bran: 'shield_plant' }, near: 20, on: () => setBran(d, B[0], B[1], C[0], C[1]), per: chop }],
++    ];
++  },
+   // the hammer hangs in the air and does not fall: in the door stands the half sun of the Order
+   last_stroke: (d) => {
+     const e = captain(d), door = [2052, 2000]; if (!e) return [[3, [1700, 120, 1900], [1740, 116, 1920], [2090, 80, 2000], [2090, 80, 2000]]];
+@@ -81,7 +93,7 @@
      const hang = { on: () => d.shows('gareth', 'cap_anvil'), per: () => { const A = a.anim; if (A.cur?.name === 'cap_anvil' && A.t > 0.8) A.t = 0.8 + 0.012 * Math.sin(d.filmA * 9); } };
      return [
        [2.6, [1478, 148, 1962], [1482, 146, 1972], [1500, 114, 2169], [1500, 118, 2169], { ...hang, on: () => { away(d, 'rook'); d.shows('gareth', 'cap_anvil'); setBran(d, door[0], door[1], 1500, 2060); } }],
@@ -139,7 +157,7 @@ diff -ru verify3_tree/src/v2/game/films4b.js verify3a/tree/src/v2/game/films4b.j
        [2.6, [1892, 106, 1996], [1902, 104, 1998], [2060, 70, 1990], [2060, 72, 1990], { ...hang, ...branDo(d, 'shield_plant') }],
      ];
    },
-@@ -181,7 +182,10 @@
+@@ -181,7 +193,10 @@
    // while he holds: the last picture of chain_takes, for all three words
    'p4.chain': (d) => { if (d.line3 === undefined || d.line3 === null || !d.stays) { const p = man(d, 'hadwin1'); if (!p) return []; const T = d.line3 ??= new ThreeLine(d.sc); d.mark(LH[0], LH[1], LS[0], LS[1]); stand(d, p, LS[0], LS[1], LH[0], LH[1]); d.stays = true; T.on(p); T.slide(30); d.undo = unline; } return [[...HOLD, { hero: 'hauled_line', act: { hadwin1: 'push' }, near: 24 }], 'keep', 'keep']; },
    // he laughs once more (the last picture of ember_shown), then the old man, then the promise
@@ -151,7 +169,7 @@ diff -ru verify3_tree/src/v2/game/films4b.js verify3a/tree/src/v2/game/films4b.j
    // the captain and the boy he sent away
    'p4.gareth_kneel': turns('p4.gareth_kneel', { dist: [150, 150, 132, 126, 140, 126], on: rests, pic: calm }),
    'p4.gareth_sent.1': turns('p4.gareth_sent.1', { dist: [150, 126], on: rests, pic: calm }), 'p4.gareth_sent.2': turns('p4.gareth_sent.2', { dist: [150, 128], on: rests, pic: calm }),
-@@ -198,6 +202,9 @@
+@@ -198,6 +213,9 @@
  PAGES4B['p4.hammer.1'] = atSmith('p4.hammer.1'); PAGES4B['p4.hammer.2'] = atSmith('p4.hammer.2', 146);
  for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
  PAGES4B['p4.relief_markus'] = relief('markus');
