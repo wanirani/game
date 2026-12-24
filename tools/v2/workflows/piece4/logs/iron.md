@@ -7,3 +7,4 @@
 12:48 R7 greatfurnace 1,803, greatbellows 461, bellframe 1,446, ironround 517, forgepillar 714; seen in the game (hall view 34.9 k with the hero, 15 draws)
 12:52 src/v2/env/fort.js: sunbanner, scaffold, fortwall, watchwall, charposts, ditch, rollslab, stonehoist, blockstack, burntbarn, fortgate, fortleaves, fortlamp, sunmark, farfort (72 to 1,000 tris each)
 12:53 WEST bays (gate, building, ditch, ranch) in the yard, both nights seen; GROUNDS west_now / west_past in skins.js; ditch has end walls
+12:56 look fixes: round floor of bent plates (413), sun plates, anvil in the deep, veins; pictures with the test flags

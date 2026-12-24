@@ -41,7 +41,7 @@ export class AllyShow {
       const k = Math.min(1, this.t / BRAN.sign); this.x = this.px = A.nx; this.z = this.pz = A.nz; this.y = A.ny + DROP * (1 - k * k); this.al = Math.min(1, 0.15 + k * 1.4); this.wx = A.ndX; this.wz = A.ndZ; if (!A.sign && !A.on) { this._end(); return; }
       if (this.t > BRAN.sign + 0.3) { this._end(); return; }
     } else if (this.st === 'stand') {
-      if (!A.on) { this._end(); return; } this.x = A.x; this.y = A.y; this.z = A.z; this.al = 1; this.wx = A.dirX; this.wz = A.dirZ; if (this.act > 0 && (this.act -= pdt) <= 0) this._pose('stand', 0.22);
+      if (!A.on) { this._end(); return; } this.x = A.x; this.y = A.y; this.z = A.z; this.al = 1; this.wx = A.dirX; this.wz = A.dirZ; if (this.act > 0) { this.act -= pdt; if (this.act < 0.45 && a !== null && a.rig.hold && a.rig.hold.want === 'guard') a.rig.hold.want = 'plant'; if (this.act <= 0) this._pose('stand', 0.22); }
     } else {   // go: he turns to the side that is nearer to the picture's edge of light, walks, and thins out over the last two tenths
       const k = this.t / BRAN.out; if (k >= 1 || !A.on) { this._end(); return; }
       const v = WALK * ease((this.t - 0.08) / 0.12); this.x += this.gx * v * pdt; this.z += this.gz * v * pdt; this.wx = this.gx; this.wz = this.gz; this.al = 1 - ease((k - 0.5) / 0.5);
@@ -72,7 +72,7 @@ export class AllyShow {
     else if (what === 'land') { k = n('shield_plant', 'block'); t = 0.15; o = 1.1; want = 'plant'; }
     else if (what === 'stand') { k = n('shield_plant', 'block'); t = 0.6; o = 0.25; want = 'plant'; }
     else if (what === 'jolt') { k = n('block_hit', 'block'); want = 'guard'; o = 1.1; }
-    else if (what === 'great') { k = n('shield_push', 'block_hit'); t = c.shield_push ? 0.78 : 0; o = 1.25; }
+    else if (what === 'great') { k = n('shield_plant', 'block_hit'); t = 0.02; o = 0.7; want = 'guard'; }   // (up behind the raised shield, and down on its spikes again)
     else if (what === 'go') { k = n('walk', 'idle'); o = 1.25; t = 0.2; want = 'carry'; }
     if (H) H.want = want; if (a.anim.play(k, { fade, restart: true, speed: o })) { a.anim.t = t; if (fade === 0) { a.anim.update(0.001); a.rig.cut?.(); } }
   }

@@ -107,7 +107,7 @@ export function actCall(S, h, dt, inp, t0) {
   const C = S.chooser, W = S.wheel, T = TUNE; if (inp.skillHeld !== true) C.held = false;
   if (W.on) {
     h.actT = WHEEL.at; W.t += dt / W.slow;
-    const p = inp.callPick; if (typeof p === 'number') { if (p >= 0 && p < C.n) { if (!W.moved || p !== W.pick) { W.pick = p | 0; W.moved = true; S.emit('wheel', 'pick', W.pick); } } else if (p < 0 && W.moved && W.pick >= 0) { W.pick = -1; S.emit('wheel', 'pick', -1); } }
+    const p = inp.callPick; if (typeof p === 'number') { if (p >= 0 && p < C.n) { if (!W.moved || p !== W.pick) { W.pick = p | 0; W.moved = true; S.emit('wheel', 'pick', W.pick); } } else if (p < 0 && W.pick >= 0) { W.pick = -1; W.moved = true; S.emit('wheel', 'pick', -1); } }
     if (!C.held || W.t >= W.max) choose(S, C, h, W.pick); return;
   }
   if (C.open && !C.held) { C.open = false; h.act = null; S.emit('deny', h, 'skill', why(S, C, C.who)); return; }

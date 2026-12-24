@@ -72,7 +72,7 @@ export const TUNE = {
   //   plant [to set it down, stands, rest, how far they hear it] · bronze [s, the hammer meets the rim, r, px a s, push, stagger s] · chip = his share of what a guarded blow still takes · oath = the great blow 「새벽 서약」: times from the press
   bran: { run: 390 / 410, surge: [150, 0.26, 0.44], walk: 300, turn: 15, tap: 0.3, ram: [720, 330 / 720, 2.4, 0.95, 0.14], carry: 5, bumpT: 0.7, riposte: 0.4, riposteT: 1.2, plant: [0.25, 1.5, 6, 340], bronze: [0.35, 0.13, 300, 1180, 560, 0.7], chip: 0.5,
     rays: 5, rayBlock: 1, rayParry: 2, rayGust: 1, gust: 170,
-    meet: { gap: 58, v: 440, slow: 6, hold: 1.2, least: 0.3, heave: 0.42, at: 0.14, back: 760, open: 4, parry: 1.5 },
+    meet: { gap: 62, v: 440, slow: 6, hold: 1.2, least: 0.3, heave: 0.42, at: 0.14, back: 760, open: 4, parry: 1.5 },
     oath: { T: 2.4, line: 0.3, shields: [0.5, 1.15], n: 6, run: [1.25, 1.75], far: 600, side: 230, wallMv: 8.8, hammer: 2.0, r: 260, hammerMv: 13, still: 0.12, free: 0.24, push: 620, stun: 1.3, after: 0.6, up: 200, down: 120, brk: 260 } },
   // ── 적 ──
   enemyPace: 1.2,                  // 적의 걷기 · 다가오기 빠르기 배수 (enemies.js 의 speed 에 곱한다). 예고(windup) 길이는 그대로 — 읽을 수 있어야 공정하다

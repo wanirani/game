@@ -42,11 +42,11 @@ def block(c, s, r=0.0, bev=0.25):   # a plate that looks along (sin r, 0, cos r)
     X, Y, Z = np.array([np.cos(r), 0, -np.sin(r)]), np.array([0, 1.0, 0]), np.array([np.sin(r), 0, np.cos(r)]); g = min(s[0], s[1]) * bev; P = lambda x, y, z: np.array(c) + X * x + Y * y + Z * z; (a, b, d) = s
     k = [P(-a, -b, 0), P(a, -b, 0), P(a, b, 0), P(-a, b, 0)]; f = [P(-a + g, -b + g, d), P(a - g, -b + g, d), P(a - g, b - g, d), P(-a + g, b - g, d)]; quad(*f)
     for i in range(4): quad(k[i], k[(i + 1) % 4], f[(i + 1) % 4], f[i])
-rx, rz, cy, cz, h, t = 0.157, 0.157, 2.042, -0.02, 0.019, 0.014; S = np.radians(np.linspace(-56, 56, 11)); at = lambda a, y, o: np.array([(rx + o) * np.sin(a), cy + y + 0.03 * (1 - np.cos(a)), cz + (rz + o) * np.cos(a)])
+rx, rz, cy, cz, h, t = 0.157, 0.157, 2.042, -0.02, 0.016, 0.012; S = np.radians(np.linspace(-56, 56, 11)); at = lambda a, y, o: np.array([(rx + o) * np.sin(a), cy + y + 0.03 * (1 - np.cos(a)), cz + (rz + o) * np.cos(a)])
 for a, b in zip(S[:-1], S[1:]):
     quad(at(a, -h, t), at(b, -h, t), at(b, h, t), at(a, h, t)); quad(at(a, h, t), at(b, h, t), at(b, h, 0), at(a, h, 0)); quad(at(b, -h, t), at(a, -h, t), at(a, -h, 0), at(b, -h, 0))
-z0 = cz + rz + 0.004; block((0, cy - 0.004, z0), (0.05, 0.058, 0.026), 0, 0.3); block((0, cy + 0.012, z0 + 0.024), (0.02, 0.02, 0.016), 0, 0.4); block((0, cy - 0.03, z0 + 0.024), (0.007, 0.02, 0.008))
+z0 = cz + rz + 0.004; block((0, cy - 0.004, z0), (0.042, 0.05, 0.022), 0, 0.3); block((0, cy + 0.012, z0 + 0.024), (0.02, 0.02, 0.016), 0, 0.4); block((0, cy - 0.03, z0 + 0.024), (0.007, 0.02, 0.008))
 for s in (-1, 1): a = s * 0.62; c = at(a, 0, t * 0.7); block(tuple(c), (0.014, 0.027, 0.014), a, 0.35)
 rg = np.random.default_rng(4); lay = sum(np.asarray(Image.fromarray((rg.random((k, k)) * 255).astype(np.uint8)).resize((128, 128), Image.BICUBIC)).astype(float) * w for k, w in ((6, 0.45), (18, 0.3), (60, 0.25))) / 255   # old iron: dark, blotched, a little rust in its hollows
-iron = np.stack([52 + 74 * lay + 26 * (lay < 0.42), 46 + 66 * lay + 4 * (lay < 0.42), 44 + 62 * lay], -1); f = io.BytesIO(); Image.fromarray(np.clip(iron, 0, 255).astype(np.uint8)).save(f, 'WEBP', quality=85)
+iron = np.stack([30 + 52 * lay + 20 * (lay < 0.42), 25 + 44 * lay + 3 * (lay < 0.42), 23 + 41 * lay], -1); f = io.BytesIO(); Image.fromarray(np.clip(iron, 0, 255).astype(np.uint8)).save(f, 'WEBP', quality=85)
 write(os.path.join(OUT, 'p_gareth_clasp.glb'), np.array(V), np.array(N), np.array(UV), np.array(T).ravel(), f.getvalue())

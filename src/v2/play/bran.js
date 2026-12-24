@@ -305,10 +305,11 @@ export function meetCharge(S, e, atk, who, answer) {
   if (who === 'ally') { S.staggerEnemy(e, Q.open, true); return; }
   if (S.kit.guard !== 'shield' || h.dead) return;
   const R = S.bran, dx = h.x - e.x, dz = h.z - e.z, d = Math.sqrt(dx * dx + dz * dz) || 1; R.ux = dx / d; R.uz = dz / d; R.d0 = d; R.gap = Math.max(e.def.meetGap ?? Q.gap, e.r + h.r + 10); R.clock = 0; R.thrown = false; R.rest = false; R.heaveAt = -1; R.v = Q.v; h.queued = 0; begin(S, h, 'shove'); S.meet = e;
-  e.state = 'meet'; e.stateT = 0; e.atk = null; e.phase = null; e.tele = 0; e.kx = e.kz = 0; e.stun = 0; h.dirX = -R.ux; h.dirZ = -R.uz; e.dirX = R.ux; e.dirZ = R.uz; R.stop = Math.max(R.stop, 0.12); S.stop = Math.max(S.stop, 0.12); R.down = Math.max(R.down, 10); S.emit('shove', h, 'meet', e); sound(S, 'bran.meet', h);
+  e.state = 'meet'; e.stateT = 0; e.atk = null; e.phase = null; e.tele = 0; e.kx = e.kz = 0; e.stun = 0; h.dirX = -R.ux; h.dirZ = -R.uz; e.dirX = R.ux; e.dirZ = R.uz; S.emit('shove', h, 'meet', e); sound(S, 'bran.meet', h);
 }
 function shove(S, h, dt, t) {
   const R = S.bran, Q = TUNE.bran.meet, e = S.meet; if (e === null && !R.thrown) return out(S, h); R.clock += dt;
+  if (R.clock >= 0.05 && R.clock - dt < 0.05) { R.stop = Math.max(R.stop, 0.12); S.stop = Math.max(S.stop, 0.12); R.down = Math.max(R.down, 10); }   // the stillness of the meeting: three ticks in, when iron lies on iron (at once, the picture that stood still was his last step)
   if (h.act === 'shove') {
     if (e.dead || e.state !== 'meet') { part(S); return out(S, h); }
     R.v *= 1 - Math.min(1, Q.slow * dt); if (R.v < 16) { R.v = 0; if (!R.rest) { R.rest = true; S.emit('shove', h, 'rest', e); } } h.vx = R.ux * R.v; h.vz = R.uz * R.v; h.dirX = -R.ux; h.dirZ = -R.uz;

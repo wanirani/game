@@ -70,7 +70,7 @@ export function createWheel({ mount, dpr }) {
     portraits(map) { S.im = map; S.sig = -1; },
     /** the middle of the discs: the button's, moved in as far as the screen's edge asks for */
     at(cx, cy, b, labelPx, left) {
-      const e = DISC.r + 9, side = DISC.r * Math.sin((DISC.open - 45) * RAD) + 9;   // (how far a disc reaches past the middle toward the near edge and down)
+      const e = DISC.r + 9, side = DISC.r * Math.sin((DISC.open - 45) * RAD) + 14;   // (how far a disc reaches past the middle toward the near edge and down)
       const x = left ? clamp(cx, b.l + side, b.r - e) : clamp(cx, b.l + e, b.r - side), y = clamp(cy, b.t + e, b.b - side); if (x === S.cx && y === S.cy && S.labelPx === labelPx && S.left === !!left) return; S.cx = x; S.cy = y; S.labelPx = labelPx; S.left = !!left; S.sig = -1; if (S.on) put(1);
     },
     down(x, y) { S.px = x; S.py = y; S.x = x; S.y = y; S.held = true; if (S.face) S.face.pick = undefined; },

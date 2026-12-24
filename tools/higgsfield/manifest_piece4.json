@@ -708,7 +708,25 @@
    "ref": "477abaf5 + cd97655d",
    "job_id": "0173475f-d60c-48ad-b126-d506279ed1fa",
    "credits": 0.75
+  },
+  {
+   "char": "sky_west_now",
+   "step": "picture",
+   "model": "gpt_image_2_5",
+   "params": "16:9 2k medium",
+   "ref": "",
+   "job_id": "acd46fb8-1008-42c4-8902-006f23e800da",
+   "credits": 0.75
+  },
+  {
+   "char": "sky_west_past",
+   "step": "picture",
+   "model": "gpt_image_2_5",
+   "params": "16:9 2k medium",
+   "ref": "",
+   "job_id": "beda2482-46c2-4177-b4eb-fe303fd1437f",
+   "credits": 0.75
   }
  ],
- "credits": 186.5
+ "credits": 188.0
 }

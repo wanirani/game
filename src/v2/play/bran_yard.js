@@ -8,7 +8,7 @@ export const CHARGE = attackRow({ id: 'charge', label: '돌진', charge: true, c
   box: { f0: -6, f1: 46, side: 40, y0: 0, y1: 130 } });
 export function yardKinds() {
   if (KINDS.yard_captain === undefined) registerKind('yard_captain', { name: '훈련 단장', model: 'gareth', weapon: 'w_great_axe', height: 2.4, material: 'armor', ai: 'melee', boss: true, hp: 2600, r: 26, speed: 62, stride: 88, turn: 2.6, weight: 0.9, stun: 0, poise: true, standoff: 120,
-    poiseMax: 100, poiseHit: 0.3, poiseParry: 40, poiseBell: 12, staggerT: 2, attacks: [CHARGE], onGuard: meetCharge, meetGap: 58, steps: true, dieT: 2, clips: { idle: 'idle_combat', walk: 'brute_walk', hurt: 'block_hit', stagger: 'stagger', death: 'knockdown', meet: 'push' } });
+    poiseMax: 100, poiseHit: 0.3, poiseParry: 40, poiseBell: 12, staggerT: 2, attacks: [CHARGE], onGuard: meetCharge, meetGap: 62, steps: true, dieT: 2, clips: { idle: 'idle_combat', walk: 'brute_walk', hurt: 'block_hit', stagger: 'stagger', death: 'knockdown', meet: 'push' } });
 }
 /** where they stand, from where he stands */
 export const YARD = Object.freeze([Object.freeze({ kind: 'skeleton_soldier', dx: 260, dz: 40 }), Object.freeze({ kind: 'skeleton_soldier', dx: 320, dz: -50 }), Object.freeze({ kind: 'gravekeeper_armor', dx: 620, dz: 60 }), Object.freeze({ kind: 'yard_captain', dx: 900, dz: 0 })]);

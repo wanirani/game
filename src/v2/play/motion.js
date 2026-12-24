@@ -598,12 +598,13 @@ const WT = {
   gravekeeper_armor: { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.972, narrow: 0.85, back: -6.5, lift: 0.06 }), walk: FEET({ max: 36.5, reach: 0.55, straight: 0.985, back: -4.5, lift: 0.06 }), rattle: 0, drop: 0.045 },
   mirror_maid: { stand: FEET({ settle: 1, max: 30.5, reach: 0.999, straight: 0.9985, narrow: 0.7, back: 0.001, lift: 0.03 }), walk: FEET({ max: 30.5 }), rattle: 0, drop: 0.01 },   // PIECE 2: a doll: legs like sticks, the trunk never sinks
 };
-const WT0 = { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.99 }), walk: FEET({ max: 30.5 }), rattle: 0, drop: 0.01 }, W_ATK = FEET({ max: 44.5 }), W_HIT = FEET({ max: 30.5 }), W_DOWN = FEET({ lock: 0 });
+const WT0 = { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.99 }), walk: FEET({ max: 30.5 }), rattle: 0, drop: 0.01 }, W_ATK = FEET({ max: 44.5 }), W_HIT = FEET({ max: 30.5 }), W_DOWN = FEET({ lock: 0 }), W_MEET = FEET({ max: 60.5, reach: 0.001, straight: 0.985 });   // W_MEET: against the shield his hips stay as low as the pose has them (branposes.js)
 function actorBody(ch, e, S, D, atk, dt) {
-  const V = WT[D.model] ?? WT0, dead = e.state === 'dead' || e.dead, down = dead || e.anim === 'buried' || e.state === 'rise', walk = e.anim === 'walk' && !atk && !down, F = down ? W_DOWN : atk ? W_ATK : e.state === 'stagger' || e.anim === 'hurt' ? W_HIT : walk ? V.walk : V.stand, A = ASK, B = bodyOf(ch), rig = ch.rig;
+  const V = WT[D.model] ?? WT0, dead = e.state === 'dead' || e.dead, down = dead || e.anim === 'buried' || e.state === 'rise', walk = e.anim === 'walk' && !atk && !down, F = down ? W_DOWN : e.anim === 'meet' ? W_MEET : atk ? W_ATK : e.state === 'stagger' || e.anim === 'hurt' ? W_HIT : walk ? V.walk : V.stand, A = ASK, B = bodyOf(ch), rig = ch.rig;
   if (S.b === null) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, yaw: 0.001, rev: 0, drop: 0.001, dropV: 0.001, rat: 0.001, ratV: 0.001, x: e.x, z: e.z, onL: 0, onR: 0, atk: null, car: V.carry ? 1.001 : 0, aim: 0.001, vf: 0.001 };
   const b = S.b, k = Math.min(1, dt * 11);
   b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k;
+  if (F === W_MEET) { b.reach = F.reach; b.straight = F.straight; b.narrow = F.narrow; b.back = 0.001; }
   // 옆으로 · 비스듬히 갈 때: 골반과 다리를 가는 쪽으로 튼다 (가슴은 영웅을 본다)
   const skid = e.anim === 'meet' && (e.x - b.x) * (e.x - b.x) + (e.z - b.z) * (e.z - b.z) > 0.04;   // (against the shield: he slides on both feet, then they hold)
   let yw = 0; if (walk && dt > 0) { const vx = (e.x - b.x) / dt, vz = (e.z - b.z) / dt, f = vx * ch.dx + vz * ch.dz, l = vz * ch.dx - vx * ch.dz; if (vx * vx + vz * vz > 60) { yw = Math.atan2(b.rev ? -l : l, b.rev ? -f : f) * 57.3; yw = yw > 90 ? 90 : yw < -90 ? -90 : yw; yw *= 0.72; } }
@@ -622,7 +623,7 @@ function actorBody(ch, e, S, D, atk, dt) {
   { const on = atk && (atk.clip === 'stab' || atk.clip === 'thrust') && (e.phase === 'strike' || (e.phase === 'windup' && e.stateT > atk.windup - 0.1) || e.phase === 'recover') ? 1 : 0; b.aim += (on - b.aim) * Math.min(1, dt * (on ? 20 : 9));
     const cw = b.car > b.aim ? b.car : b.aim;
     if (cw > 0.02) { const q = V.carry && b.car > 0.02 ? b.aim / (b.aim + b.car) : 1, r = 1 - q; CARRY.x = 0.02 * q + (r > 0 ? V.carry[0] * r : 0); CARRY.y = -0.06 * q + (r > 0 ? V.carry[1] * r : 0); CARRY.z = 0.99 * q + (r > 0 ? V.carry[2] * r : 0); CARRY.w = cw; CARRY.wrist = 0.9 + 0.55 * q; CARRY.rate = dt * (on ? 30 : 11); carryWeapon(ch); } else if (ch._cr) ch._cr = ch._cx = ch._cy = ch._cz = 0; }
-  const s = ch.scale / 58; A.stretch = 1; A.drag = V.drag ? 1 : 0; A.lock = skid || S.py > 0 ? 0 : F.lock; A.max = F.max * s; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; A.pitch = 0; A.yaw = b.yaw; A.shiftZ = down ? 0 : S.hf * 0.006; A.shiftY = b.drop; A.swing = walk ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0; A.even = atk || down || F === W_HIT ? 0 : 11;
+  const s = ch.scale / 58; A.stretch = 1; A.drag = V.drag ? 1 : 0; A.lock = skid || S.py > 0 ? 0 : F.lock; A.max = F.max * s; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; A.pitch = 0; A.yaw = b.yaw; A.shiftZ = down ? 0 : S.hf * 0.006; A.shiftY = b.drop; A.swing = walk ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0; A.even = atk || down || F === W_HIT || F === W_MEET ? 0 : 11;
   if (atk && atk.lunge > 6 && e.phase === 'strike' && b.atk !== e.atk) { b.atk = e.atk; stepFoot(ch, 0, atk.strike + 0.06); } else if (!atk || e.phase === 'windup') b.atk = null;
   B.soft = 18.5; BP.x = e.x; BP.y = e.y; BP.z = e.z; BP.dt = dt; bodyStep(ch);
 }

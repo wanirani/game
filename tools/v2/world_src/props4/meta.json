@@ -1,0 +1,7 @@
+{
+ "about": "PIECE 4 (the forge under the fort): the THIRD prop pack. Same fields as ../props/meta.json. The sources are turned by tools/v2/gen_thing.py (front = +z, so rotY 0). Bake: node tools/v2/world_props_bake.mjs --glb tools/v2/world_src/props4 --out assets/v2/props4 --atlas 1024 --maxh 1024 --nosculpt 1 --tmp <scratch>. Only the areas of the chapter load it (src/v2/env/baked.js).",
+ "pitch": 20, "yaw": 62, "sideScale": 0.42, "topScale": 0.3, "texels": 760000,
+ "props": {
+  "f_furnace": { "h": 460, "rotY": 0, "foot": [142, 140], "px": 2.0, "lum": 62, "tris": 7600, "sat": 1.0 }
+ }
+}

@@ -43,7 +43,7 @@ const AX = {
   one: { R: [0, 0, 0], a: [0, 0, 1], w: 0, rate: 9, single: true },
   laid: { R: [0, 0, 0], a: [0, 0, 1], w: 0, rate: 30, single: true, put: true },
 };
-const AX_BY = { relieve: ['one', 0.95, 'laid'], relieved: 'laid', rise_again: ['laid', 0.35, 'one'], idle: 'stand', idle_combat: 'stand', walk: 'walk', brute_walk: 'walk', run: 'walk', guard_walk: 'walk', talk1: 'stand', talk2: 'stand', talk3: 'stand', death_front: 'one', death_back: 'one', knockdown: 'one', kneel_down: 'one', kneel_idle: 'one', kneel_up: 'one', salute: 'one', sit_idle: 'one', sit_down: 'one', shield_push: 'one', push: 'one', throw: 'one', cast: 'one', death_kneel: 'one' };
+const AX_BY = { stagger: 'one', relieve: ['one', 0.95, 'laid'], relieved: 'laid', rise_again: ['laid', 0.35, 'one'], idle: 'stand', idle_combat: 'stand', walk: 'walk', brute_walk: 'walk', run: 'walk', guard_walk: 'walk', talk1: 'stand', talk2: 'stand', talk3: 'stand', death_front: 'one', death_back: 'one', knockdown: 'one', kneel_down: 'one', kneel_idle: 'one', kneel_up: 'one', salute: 'one', sit_idle: 'one', sit_down: 'one', shield_push: 'one', push: 'one', throw: 'one', cast: 'one', death_kneel: 'one' };
 
 const V = new Float64Array(64), Q = new Float64Array(4);   // scratch (numbers in fields, not in arguments' boxes)
 /** the bone at o (and with it nothing else) turned by Q about its own joint */
