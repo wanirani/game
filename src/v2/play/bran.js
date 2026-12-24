@@ -31,7 +31,7 @@ export function initBran(S) {
     hero: null, was: null, rays: 0.5, up: 0.5 /* what he has when he stands up after a fall (gareth.js) */, held: false, bufG: 0.5, bufS: 0.5, bufB: 0.5, bufU: 0.5, tap: 0.5, cd: 0.5, ramCd: 0.5, dx: 0.5, dz: 0.5, px: 0.5, pz: 0.5, left: 0.5, wind: 0.5, blow: false,
     ride: [null, null, null, null, null], rideN: 0, floor: false, touched: null, jolt: 0.5, joltX: 0.5, joltZ: 0.5, stop: 0.5, down: 0.5, anvil: 0, snd: -1,
     ringT: 0.5, ringR: 0.5, ringX: 0.5, ringY: 0.5, ringZ: 0.5, ringOn: false, ids: new Int32Array(SEEN), idN: 0,
-    ux: 0.5, uz: 0.5, d0: 0.5, gap: 0.5, clock: 0.5, thrown: false, rest: false, heaveAt: 0.5, v: 0.5,
+    ux: 0.5, uz: 0.5, d0: 0.5, gap: 0.5, clock: 0.5, thrown: false, rest: false, set: false, won: false, heaveAt: 0.5, v: 0.5,
     shields: 0, line: false, run: false, hammer: false, front: 0.5, paid: 0.5,
   };
   const R = S.bran; for (const k in R) if (typeof R[k] === 'number' && k !== 'rideN' && k !== 'idN' && k !== 'anvil' && k !== 'snd' && k !== 'shields') R[k] = 0;
@@ -81,6 +81,7 @@ export function branTools(S, h, dt, moving) {
   if (R.was !== h.act) { leave(S, h, R.was); R.was = h.act; }
   // the kept presses grow old here; one that cannot be kept says why
   if (R.bufU > 0) { if (R.rays < Q.rays - 1e-6) { R.bufU = 0; S.emit('deny', h, 'ult', 'reso'); } else { R.bufU -= dt; if (R.bufU <= 0) S.emit('deny', h, 'ult', 'busy'); } }
+  if ((R.bufB > 0 || R.bufS > 0) && h.onGround && (h.act === null || h.act === 'shield') && (h.move === null || (h.move.kind !== 'plunge' && h.moveT >= h.move.hit[1])) && S.relief(S, h) === true) { R.bufB = R.bufS = 0; return h.act !== null && act(S, h, dt, moving); }   // the relief is asked first: it costs no rest and waits for none (the gold button beside a kneeling man always answers)
   if (R.bufB > 0) { if (h.bellCd > R.bufB) { R.bufB = 0; S.emit('deny', h, 'bell', 'cd'); } else R.bufB -= dt; }
   if (R.bufS > 0) { if (h.callCd > R.bufS) { R.bufS = 0; S.emit('deny', h, 'skill', 'cd'); } else R.bufS -= dt; }
   if (R.bufG > 0) R.bufG -= dt;
@@ -105,11 +106,13 @@ function begin(S, h, kind) {
 function leave(S, h, kind) {
   if (kind === null) return; const R = S.bran;
   if (kind === 'ram') { drop(S, h); S.emit('ram', h, 'end', null); }
-  else if (kind === 'oath') { S.U.freeze = false; if (!R.hammer) { R.rays = Math.max(R.rays, R.paid); S.emit('oath', h, 'end', 1, h.x, h.y, h.z); } else S.emit('oath', h, 'end', 0, h.x, h.y, h.z); }
+  else if (kind === 'oath') { S.U.freeze = false; if (!R.hammer) { R.rays = Math.max(R.rays, R.paid); S.emit('oath', h, 'end', 1, h.x, h.y, h.z); } else { if (!R.won) R.rays = Math.max(R.rays, R.paid); S.emit('oath', h, 'end', 0, h.x, h.y, h.z); } }   // (it reached nobody and put out nothing: the rays come back, as the hunter's moon does)
   else if (kind === 'plant') S.emit('plant', h, 'end');
   else if ((kind === 'shove' || kind === 'heave') && h.act !== 'shove' && h.act !== 'heave' && S.meet !== null) part(S);
   if (h.act === null) h.guard = false;
 }
+/** the great blow turns to the one he has in mind, else to the nearest, as far as the seven run (near() looks 260 px: a captain who had stepped back was missed and five rays were gone) */
+function aim(S, h) { const E = S.enemies, F = TUNE.bran.oath.far; let b = null, bd = F * F; for (let i = 0; i < E.length; i++) { const e = E[i]; if (!there(S, e)) continue; const dx = e.x - h.x, dz = e.z - h.z, d = dx * dx + dz * dz; if (d >= F * F || (d >= bd && e.id !== h.lock)) continue; b = e; if (e.id === h.lock) break; bd = d; } if (b !== null) S._face(h, b.x - h.x, b.z - h.z); }
 /** he looks at the one he has in mind */
 function near(S, h) { const e = h.lock !== null ? S.byId(h.lock) : null; if (e !== null && (e.x - h.x) * (e.x - h.x) + (e.z - h.z) * (e.z - h.z) < 260 * 260) S._face(h, e.x - h.x, e.z - h.z); }
 
@@ -305,7 +308,7 @@ export function meetCharge(S, e, atk, who, answer) {
   if (answer === 'parry') { S.staggerEnemy(e, Q.parry, true); return; }
   if (who === 'ally') { S.staggerEnemy(e, Q.open, true); return; }
   if (S.kit.guard !== 'shield' || h.dead) return;
-  const R = S.bran, dx = h.x - e.x, dz = h.z - e.z, d = Math.sqrt(dx * dx + dz * dz) || 1; R.ux = dx / d; R.uz = dz / d; R.d0 = d; R.gap = Math.max(e.def.meetGap ?? Q.gap, e.r + h.r + 10); R.clock = 0; R.thrown = false; R.rest = false; R.heaveAt = -1; R.v = Q.v; h.queued = 0; begin(S, h, 'shove'); S.meet = e;
+  const R = S.bran, dx = h.x - e.x, dz = h.z - e.z, d = Math.sqrt(dx * dx + dz * dz) || 1; R.ux = dx / d; R.uz = dz / d; R.d0 = d; R.gap = Math.max(e.def.meetGap ?? Q.gap, e.r + h.r + 10); R.clock = 0; R.thrown = false; R.rest = false; R.heaveAt = -1; R.v = Q.v; h.queued = 0; R.set = h.act === 'plant'; begin(S, h, 'shove'); S.meet = e;
   e.state = 'meet'; e.stateT = 0; e.atk = null; e.phase = null; e.tele = 0; e.kx = e.kz = 0; e.stun = 0; h.dirX = -R.ux; h.dirZ = -R.uz; e.dirX = R.ux; e.dirZ = R.uz; S.emit('shove', h, 'meet', e); sound(S, 'bran.meet', h);
 }
 function shove(S, h, dt, t) {
@@ -314,13 +317,13 @@ function shove(S, h, dt, t) {
   if (h.act === 'shove') {
     if (e.dead || e.state !== 'meet') { part(S); return out(S, h); }
     R.v *= 1 - Math.min(1, Q.slow * dt); if (R.v < 16) { R.v = 0; if (!R.rest) { R.rest = true; S.emit('shove', h, 'rest', e); } } h.vx = R.ux * R.v; h.vz = R.uz * R.v; h.dirX = -R.ux; h.dirZ = -R.uz;
-    if (t >= Q.least + 0.15 && !R.held) { part(S); h.act = null; h.guard = false; R.was = null; h.vx = R.ux * 380; h.vz = R.uz * 300; h.hurtT = 0.26; h.ifr = Math.max(h.ifr, 0.8); S._cancelAttack(e, 0.8); S.emit('shove', h, 'lost', e); sound(S, 'bran.break', h); return true; }
+    if (t >= Q.least + 0.15 && !R.held && !R.set) { part(S); h.act = null; h.guard = false; R.was = null; h.vx = R.ux * 380; h.vz = R.uz * 300; h.hurtT = 0.26; h.ifr = Math.max(h.ifr, 0.8); S._cancelAttack(e, 0.8); S.emit('shove', h, 'lost', e); sound(S, 'bran.break', h); return true; }
     if ((h.queued > 0 && t >= Q.least) || t >= Q.hold) { h.queued = 0; h.act = 'heave'; R.was = 'heave'; h.actT = 0; R.heaveAt = R.clock; h.guard = true; h.vx = h.vz = 0; S.emit('shove', h, 'heave', e); sound(S, 'bran.charge', h); }
     return true;
   }
   h.vx = h.vz = 0; h.dirX = -R.ux; h.dirZ = -R.uz;
   if (!R.thrown && t >= Q.at) {
-    R.thrown = true; h.guard = false; S.meet = null; e.state = 'chase'; S.staggerEnemy(e, e.def.openT ?? Q.open, true); S._hitEnemy(e, BM.heave, h); if (!e.dead && e.state !== 'dead') { const v = Q.back * (e.def.boss ? 1 : Q.light); e.kx = -R.ux * v; e.kz = -R.uz * v; if (!e.def.boss) e.jk += 50; }   // (a brother flies further than a captain, and leaves the ground)
+    R.thrown = true; h.guard = R.held; S.meet = null; e.state = 'chase'; S.staggerEnemy(e, e.def.openT ?? Q.open, true); S._hitEnemy(e, BM.heave, h); if (!e.dead && e.state !== 'dead') { const v = Q.back * (e.def.boss ? 1 : Q.light); e.kx = -R.ux * v; e.kz = -R.uz * v; if (!e.def.boss) e.jk += 50; }   // (a brother flies further than a captain, and leaves the ground)
     S.emit('shove', h, 'thrown', e);
   }
   if (t >= Q.heave || (R.thrown && t >= Q.at + 0.14 && (h.queued > 0 || R.bufG > 0 || h.bufJ > 0 || h.m > 0.15))) return out(S, h); return true;
@@ -334,7 +337,7 @@ export function lockPair(S) { const R = S.bran, h = S.hero, e = S.meet; const k 
 
 // ───────── 「새벽 서약」 ─────────
 function oath(S, h) {
-  const R = S.bran, O = TUNE.bran.oath; near(S, h); begin(S, h, 'oath'); R.paid = R.rays; R.rays = 0; R.shields = 0; R.line = R.run = R.hammer = false; R.front = 0; S.U.freeze = true; h.ifr = Math.max(h.ifr, O.T + O.after); h.hitIds.clear(); h.vx *= 0.3; h.vz *= 0.3; S.emit('oath', h, 'start', 0, h.x, h.y, h.z); S.emit('rays', h, 0, 'oath');
+  const R = S.bran, O = TUNE.bran.oath; aim(S, h); begin(S, h, 'oath'); R.won = false; R.paid = R.rays; R.rays = 0; R.shields = 0; R.line = R.run = R.hammer = false; R.front = 0; S.U.freeze = true; h.ifr = Math.max(h.ifr, O.T + O.after); h.hitIds.clear(); h.vx *= 0.3; h.vz *= 0.3; S.emit('oath', h, 'start', 0, h.x, h.y, h.z); S.emit('rays', h, 0, 'oath');
 }
 function ahead(S, e, h, far) { const O = TUNE.bran.oath, dx = e.x - h.x, dz = e.z - h.z, f = dx * h.dirX + dz * h.dirZ; return f > -20 && f < far + e.r && Math.abs(dz * h.dirX - dx * h.dirZ) < O.side + e.r && e.gy - h.y < O.up && h.y - e.gy < O.down; }
 function oathTick(S, h, dt, t0, t, moving) {
@@ -344,17 +347,17 @@ function oathTick(S, h, dt, t0, t, moving) {
   if (!R.run && t >= O.run[0]) { R.run = true; S.emit('oath', h, 'run', 0, h.x, h.y, h.z); }
   if (R.run && !R.hammer) {
     R.front = O.far * Math.min(1, (t - O.run[0]) / (O.run[1] - O.run[0]));
-    for (let i = 0; i < E.length; i++) { const e = E[i]; if (h.hitIds.has(e.id) || !there(S, e) || !ahead(S, e, h, R.front)) continue; h.hitIds.add(e.id); if (e.def.fade != null) { e.revealT = Math.max(e.revealT, 2); e.solid = true; } if (e.def.onOath !== undefined) e.def.onOath(S, e); farHit(S, e, WALL, O.wallMv, h.dirX, h.dirZ); }
+    for (let i = 0; i < E.length; i++) { const e = E[i]; if (h.hitIds.has(e.id) || !there(S, e) || !ahead(S, e, h, R.front)) continue; h.hitIds.add(e.id); R.won = true; if (e.def.fade != null) { e.revealT = Math.max(e.revealT, 2); e.solid = true; } if (e.def.onOath !== undefined) e.def.onOath(S, e); farHit(S, e, WALL, O.wallMv, h.dirX, h.dirZ); }
     for (let i = 0; i < E.length; i++) { const e = E[i]; if (!h.hitIds.has(e.id) || e.dead || e.state === 'dead' || !small(e.def)) continue; const f = R.front + 30 - ((e.x - h.x) * h.dirX + (e.z - h.z) * h.dirZ); if (f > 0) { S.ex = h.dirX * f; S.ez = h.dirZ * f; S._emq(e); } }   // the seven carry everything small along (a wall stops it)
   }
   if (!R.hammer && t >= O.hammer) {
     R.hammer = true; S.U.freeze = false; S.emit('oath', h, 'hammer', 0, h.x, h.y, h.z); R.stop = Math.max(R.stop, O.still); S.stop = Math.max(S.stop, O.still); R.down = Math.max(R.down, 14);
     for (let i = 0; i < E.length; i++) {
-      const e = E[i], D = e.def; if (!there(S, e)) continue; const dx = e.x - h.x, dz = e.z - h.z, d = Math.sqrt(dx * dx + dz * dz); if (!h.hitIds.has(e.id) && !(d < O.r + e.r && e.gy - h.y < O.up && h.y - e.gy < O.down)) continue; if (D.fade != null) { e.revealT = Math.max(e.revealT, 2); e.solid = true; }
+      const e = E[i], D = e.def; if (!there(S, e)) continue; const dx = e.x - h.x, dz = e.z - h.z, d = Math.sqrt(dx * dx + dz * dz); if (!h.hitIds.has(e.id) && !(d < O.r + e.r && e.gy - h.y < O.up && h.y - e.gy < O.down)) continue; R.won = true; if (D.fade != null) { e.revealT = Math.max(e.revealT, 2); e.solid = true; }
       const ax = d > 1 ? dx / d : h.dirX, az = d > 1 ? dz / d : h.dirZ, hp = e.hp; if (h.hitIds.has(e.id) === false) farHit(S, e, WALL, O.wallMv, ax, az); farHit(S, e, HAMMER, O.hammerMv, ax, az);
       if (e.hp <= 0) { throwBack(e, O.push, ax, az); S._kill(e); continue; } if (D.boss) { S.addPoise(e, (hp - e.hp) * (D.poiseHit ?? 0.4)); continue; } if (e.stagger < O.stun) S.staggerEnemy(e, O.stun, true); if (!e.dead && e.state !== 'dead') throwBack(e, O.push, ax, az);
     }
-    for (let i = 0; i < S.shots.length; i++) { const q = S.shots[i]; if (!q.dead && !q.friendly && (q.x - h.x) * (q.x - h.x) + (q.z - h.z) * (q.z - h.z) < O.far * O.far) { q.dead = true; S.emit('shot', q, 'cut'); } } S.breakAt(h.x, h.z, O.brk, 'ult'); if (S.mv !== null) oathMovers(S);   // (the last fire of the corridor is out)
+    for (let i = 0; i < S.shots.length; i++) { const q = S.shots[i]; if (!q.dead && !q.friendly && (q.x - h.x) * (q.x - h.x) + (q.z - h.z) * (q.z - h.z) < O.far * O.far) { q.dead = true; S.emit('shot', q, 'cut'); } } S.breakAt(h.x, h.z, O.brk, 'ult'); if (S.mv !== null && oathMovers(S)) R.won = true;   // (the last fire of the corridor is out)
   }
   if (t >= O.T || (R.hammer && t >= O.hammer + O.free && (moving || h.queued > 0 || h.bufJ > 0 || R.bufG > 0))) { h.ifr = O.after; return out(S, h); }
   return true;

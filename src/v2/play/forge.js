@@ -25,12 +25,12 @@ const row = (who, k, o = {}) => {   // a blow of the table BROTHERS (clip, secon
 const POLE = { f0: 0, f1: 150, side: 24, y0: 8, y1: 108 };
 const ROLF = [row('rolf', 'blow', { range: [92, 176], box: POLE }), row('rolf', 'chop', { range: 128, box: { f0: -6, f1: 130, side: 30, y0: 0, y1: 124 } })];
 const LATER = { range: 0 };   // (a blow that only follows another: no mind begins with it)
-const IAN = [row('ian', 'blow'), row('ian', 'blow2', LATER)], PUSH = row('dit', 'push', { dmg: 6, parry: true, range: 84, knock: 620, str: 'H', box: { f0: -6, f1: 70, side: 38, y0: 0, y1: 112 }, cd: [1.3, 2] }), MAD = [row('dit', 'blow'), row('dit', 'blow2', LATER), row('dit', 'blow', LATER)];
+const IAN = [row('ian', 'blow', { snap: 0.04 }), row('ian', 'blow2', LATER)], PUSH = row('dit', 'push', { dmg: 6, parry: true, range: 84, knock: 620, str: 'H', box: { f0: -6, f1: 70, side: 38, y0: 0, y1: 112 }, cd: [1.3, 2] }), MAD = [row('dit', 'blow'), row('dit', 'blow2', LATER), row('dit', 'blow', LATER)];
 const COALS = row('bern', 'coals', { dmg: 8, guard: 'break', parry: false, track: 6, cd: [1.3, 2.1], weapon: 'magic', coals: true, box: null, radius: { r: 1, fwd: 0, y0: -999, y1: -998 } }), SHOVEL = row('bern', 'blow');
 const RUN = row('loren', 'run', { label: '창 돌진', dmg: 14, range: [128, 372], charge: true, spear: true, lunge: 260, track: 4, str: 'H', knock: 380, staggerT: 1.6, cd: [1, 1.7], box: { f0: -6, f1: 92, side: 26, y0: 0, y1: 112 } }), SPEAR = row('loren', 'blow', { range: 166, box: POLE });
 const MACE = [row('markus', 'blow'), row('markus', 'blow2', LATER), row('markus', 'blow3', { str: 'H', dmg: 14, range: 0 })];
 export const HOOK = A({ id: 'smith_hook', label: '사슬 갈고리', clip: 'chain_throw', range: [120, 296], windup: 0.8, strike: 0.18, recover: 1.4, dmg: 10, chain: true, track: 5, knock: 0, staggerT: 1.5, cd: [0.7, 1.2], weapon: 'dagger', str: 'M', box: { f0: 0, f1: 300, side: 18, y0: 0, y1: 116 } });
-const HAMMER = A({ id: 'smith_hammer', clip: 'smith_blow', range: 96, windup: 0.7, snap: 0.08, strike: 0.14, recover: 0.7, dmg: 15, lunge: 10, track: 5, staggerT: 1.4, cd: [0.7, 1.2], weapon: 'blunt', str: 'H', box: { f0: -6, f1: 90, side: 34, y0: 0, y1: 124 } });
+const HAMMER = A({ id: 'smith_hammer', clip: 'smith_blow', range: 96, windup: 0.7, snap: 0.067, strike: 0.14, recover: 0.7, dmg: 15, lunge: 10, track: 5, staggerT: 1.4, cd: [0.7, 1.2], weapon: 'blunt', str: 'H', box: { f0: -6, f1: 90, side: 34, y0: 0, y1: 124 } });
 const STAMP = A({ id: 'smith_stamp', clip: 'smith_stamp', range: 84, windup: 0.55, snap: 0.06, strike: 0.1, recover: 0.6, dmg: 8, guard: 'break', parry: false, track: 3, cd: [0.6, 1], weapon: 'blunt', str: 'H', shake: 4, radius: { r: 80, fwd: 0, y0: -10, y1: 22 } });
 
 // ───────── the rows ─────────

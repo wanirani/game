@@ -12,7 +12,7 @@ import { attackRow as A, kneels, slips, layMark, MARK_FLOOR } from './bosskit.js
 
 const GLASS_SEE = 1400;
 /** the thorned whip: a long lane along her facing. Parried, the two whips tie (tieT) */
-const LASH = A({ id: 'lash', label: '가시 채찍', clip: 'bride_lash', range: 318, windup: 0.7, strike: 0.2, recover: 0.6, dmg: 14, redK: 0.9, track: 0, cd: [0.9, 1.5], weapon: 'dagger', knock: 220,
+const LASH = A({ id: 'lash', label: '가시 채찍', clip: 'bride_lash', range: 318, windup: 0.7, arrive: 0.09, strike: 0.2, recover: 0.6, dmg: 14, redK: 0.9, track: 0, cd: [0.9, 1.5], weapon: 'dagger', knock: 220,
   box: { f0: 0, f1: 320, side: 35, y0: 0, y1: 120 }, mark: { box: { f0: 0, f1: 320, side: 35 } } });
 /** marks { n, gap, r }: circles laid one after another where he stands and where he is heading; each fills for the length of the wind-up */
 const BLOOM = A({ id: 'bloom', label: '핏빛 장미', kind: 'cast', clip: 'bride_cup', range: 640, windup: 0.8, strike: 0.58, recover: 0.5, dmg: 8, track: 4, guard: 'break', parry: false, cd: [1.0, 1.6], weapon: 'blunt', knock: 180, bloom: { n: 3, gap: 0.25, r: 60 } });

@@ -46,9 +46,10 @@ try {
       go(id) { const S = G.S(), e = G.e, c = S.cap; if (e.state === 'attack') S._cancelAttack(e, 0.1); c.first = ''; c.laid = 0; c.was = c.cur; c.cur = id; c.answered = false; S.startAttack(e, all.find((q) => q.id === id)); } });
     const inp = g.input, p0 = inp.pressed; inp.pressed = function (n) { return n === G.press || p0.call(this, n); }; sc.hud.draw = () => {};
   });
-  for (const [name, n, dt, before] of ACTS) {
-    if (only && !only.includes(name)) continue; const ev = +(A.every ?? dt), files = [], L = [];
+  for (const [name, n0, dt, before] of ACTS) {
+    if (only && !only.includes(name)) continue; const ev = +(A.every ?? dt), n = +(A.n ?? n0), files = [], L = [];
     const r = await page.evaluate((src) => { try { (0, eval)('(' + src + ')')(window.G); return ''; } catch (e) { return 'FAILED ' + e.message + String(e.stack).split('\n')[1]; } }, before.toString()); if (r) { bad++; console.log(name, r); continue; }
+    if (A.skip) await page.evaluate((k) => window.G.tick(k), +A.skip);   // (--skip 30 --every 2 --n 15: the ticks round the count of a blow, seen closely)
     for (let i = 0; i < n; i++) {
       const s = await page.evaluate(([k, first]) => { const sc = __v2.scene, G = window.G, e = G.e, a = e._a3, p = {}, q = {}; if (!first) G.tick(k); __game.alpha = 1; __game.render(); sc.project(e.x, e.y + 70, e.z, p); sc.project(e.x, e.y + 160, e.z, q); const o = {}; sc.project(e.x, e.y, e.z, o); const c = sc.sim.cap; return { x: p.x, y: p.y, tall: Math.round((o.y - q.y) / 160 * 139), st: e.state, a: e.atk?.id ?? '', ph: e.atk ? e.phase : '', t: +(e.stateT ?? 0).toFixed(2), clip: a?.anim.cur?.name, ct: +(a?.anim.t ?? 0).toFixed(2), hold: a?.rig.hold ? a.rig.hold.want : '', open: +c.open.toFixed(1), hp: Math.round(100 * e.hp / e.def.hp), w: innerWidth, h: innerHeight }; }, [ev, i === 0]);
       const f = path.join(OUT, `_${name}_${String(i).padStart(2, '0')}.jpg`); let clip; if (!A.full && Number.isFinite(s.x)) clip = { x: Math.max(0, Math.min(s.w - W, s.x - W / 2)), y: Math.max(0, Math.min(s.h - H, s.y - H * 0.55)), width: W, height: H }; await page.screenshot({ path: f, type: 'jpeg', quality: 86, ...(clip ? { clip } : {}) }); files.push(f); L.push(`${s.st}${s.a ? ' ' + s.a + ' ' + s.ph : ''} ${s.t} | ${s.clip} ${s.ct} ${s.hold}${s.open > 0 ? ' OPEN ' + s.open : ''} ${s.hp}% ${s.tall}px`);

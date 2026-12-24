@@ -306,7 +306,7 @@ export class StoryHost {
   }
   /** ULT: the first time in a game that the moon is full while an enemy is awake: the lesson of the great blow, once (model.burst, kept in save.scr). It waits for a quiet moment: no talk, no cut, no other lesson. An old save has never seen it */
   _burstTick() {
-    const sc = this.sc, s = sc.state, M = this.model, h = sc.sim?.hero; if (M.burst || !s.pad.burst.full || !(s.left > 0 || s.boss !== null) || !h || h.dead || h.act === 'ult' || sc.hud.lessonOn?.() || this.st.busy || this.locks() || sc.hud.modal || s.cross || !sc.ready) return;
+    const sc = this.sc, s = sc.state, M = this.model, h = sc.sim?.hero; if (M.burst || sc.heroId !== 'kael' || !s.pad.burst.full || !(s.left > 0 || s.boss !== null) || !h || h.dead || h.act === 'ult' || sc.hud.lessonOn?.() || this.st.busy || this.locks() || sc.hud.modal || s.cross || !sc.ready) return;
     const p = this.STORY.TEXT?.prompts?.burst; M.burst = true; if (p) this.teach(p.tip, { id: 'burst', label: p.label, action: p.action, until: 'ult' });
   }
   /** 12-24: what a player has to know the moment it happens, one or two short sentences: he rings the short bell or calls her light for the first time in a game, long before the story comes to teach it (the bell 36 minutes in); a blow that no guard

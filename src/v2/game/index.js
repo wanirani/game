@@ -1372,7 +1372,7 @@ export default class V2Game extends Scene {
     const cur = this.area.test ? sim.section : this._secId, id = cur === 'done' ? s.section.id || 'yard' : cur;
     if (id !== s.section.id) { s.section.id = id; let lab = ''; for (let i = 0; i < W.sections.length; i++) if (W.sections[i].id === id) lab = W.sections[i].label ?? ''; s.section.label = lab; }
     let left = 0, yard = 0, awake = 0, near = false; const E = sim.enemies;
-    for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead') continue; if (e.kneelRelief > 0) { const dx = e.x - sim.hero.x, dz = e.z - sim.hero.z; if (dx * dx + dz * dz < 52900 && Math.abs(e.y - sim.hero.y) < 90) near = true; } left++; if (e.yard) yard++; if ((e.active && !e.buried) || (e.wave > 0 && e.waveGo)) awake++; }   // PIECE 2: those of the group who are still to come count too ("남은 적" used to fall to three and jump up again)
+    for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead') continue; if (e.kneelRelief > 0) { const dx = e.x - sim.hero.x, dz = e.z - sim.hero.z; if (dx * dx + dz * dz < (this.heroId === 'bran' ? (110 + e.r) ** 2 : 52900) && Math.abs(e.y - sim.hero.y) < 90) near = true; } left++; if (e.yard) yard++; if ((e.active && !e.buried) || (e.wave > 0 && e.waveGo)) awake++; }   // PIECE 2: those of the group who are still to come count too ("남은 적" used to fall to three and jump up again)
     s.enemiesLeft = left; s.yardLeft = yard;
     // what the cut-glass HUD shows (docs/v2/UI_API.md 1): candles from health, enemies of the fight at hand, which pad buttons work
     { const hp = sim.hero.hp > 0 ? sim.hero.hp : 0, c = s.candles; c.lit = hp / (s.heroHpMax || 1) * c.max; }

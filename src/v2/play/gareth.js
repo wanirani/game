@@ -14,9 +14,9 @@ import { attackRow as A, kneels } from './bosskit.js';
 import { meetCharge } from './bran.js';
 
 // ───────── his blows ─────────  (seconds and floor marks: sheet 6; the clips strike at their own second, so the picture's stroke is the rule's. track 0: a line on the floor lies where it was laid, so he turns to the hunter BEFORE he winds up)
-const CUT = A({ id: 'cut', label: '큰 베기', clip: 'cap_cut', range: 170, windup: 0.75, strike: 0.16, recover: 0.6, dmg: 14, track: 5, staggerT: 0.8, cd: [0.9, 0.9], weapon: 'blade', knock: 300, snap: 0.03, arc: { r: 170, deg: 200, y0: 0, y1: 120 } });
-const CHOP = A({ id: 'chop', label: '내려찍기', clip: 'cap_chop', range: 420, windup: 0.95, strike: 0.16, recover: 1.0, dmg: 22, track: 0, guard: 'break', parry: false, cd: [0.9, 0.9], weapon: 'blade', str: 'H', knock: 260, snap: 0.03, shake: 8, box: { f0: 0, f1: 420, side: 35, y0: 0, y1: 60 }, mark: { box: { f0: 10, f1: 420, side: 35 } }, burn: { len: 420, life: 1.2 } });
-const SHOULDER = A({ id: 'shoulder', label: '어깨치기', clip: 'cap_shoulder', range: 104, windup: 0.55, strike: 0.14, recover: 0.55, dmg: 10, track: 0, cd: [0.9, 0.9], weapon: 'blunt', knock: 620, snap: 0.02, box: { f0: 0, f1: 100, side: 45, y0: 0, y1: 120 }, mark: { box: { f0: 0, f1: 100, side: 45 } } });
+const CUT = A({ id: 'cut', label: '큰 베기', clip: 'cap_cut', range: 170, windup: 0.75, strike: 0.16, recover: 0.6, dmg: 14, track: 5, staggerT: 0.8, cd: [0.9, 0.9], weapon: 'blade', knock: 300, snap: 0.1, arc: { r: 170, deg: 200, y0: 0, y1: 120 } });
+const CHOP = A({ id: 'chop', label: '내려찍기', clip: 'cap_chop', range: 420, windup: 0.95, strike: 0.16, recover: 1.0, dmg: 22, track: 0, guard: 'break', parry: false, cd: [0.9, 0.9], weapon: 'blade', str: 'H', knock: 260, snap: 0.16, shake: 8, box: { f0: 0, f1: 420, side: 35, y0: 0, y1: 60 }, mark: { box: { f0: 10, f1: 420, side: 35 } }, burn: { len: 420, life: 1.2 } });
+const SHOULDER = A({ id: 'shoulder', label: '어깨치기', clip: 'cap_shoulder', range: 104, windup: 0.55, strike: 0.14, recover: 0.55, dmg: 10, track: 0, cd: [0.9, 0.9], weapon: 'blunt', knock: 620, snap: 0.067, box: { f0: 0, f1: 100, side: 45, y0: 0, y1: 120 }, mark: { box: { f0: 0, f1: 100, side: 45 } } });
 const CHARGE = A({ id: 'charge', label: '돌진', charge: true, clip: 'charge_scrape', range: 900, windup: 1.1, strike: 900 / 760, recover: 0.9, dmg: 20, lunge: 900, track: 0, guard: 'break', staggerT: 0.4, cd: [0.9, 0.9], weapon: 'blunt', str: 'F', knock: 520, snap: 0, box: { f0: -6, f1: 46, side: 52, y0: 0, y1: 130 }, mark: { box: { f0: 0, f1: 900, side: 60 } } });
 const CHAIN = A({ id: 'chain', label: '닻사슬', chain: true, clip: 'cap_chain', range: 460, windup: 0.8, strike: 0.25, recover: 0.9, dmg: 14, track: 0, cd: [0.7, 0.7], weapon: 'blunt', knock: 40, snap: 0, box: { f0: 0, f1: 460, side: 20, y0: 0, y1: 90 }, mark: { box: { f0: 20, f1: 460, side: 20 } } });
 /** cut = seconds of the clip that go with the strike: the two blows on the anvil. rings: a ring goes out at each of them */
@@ -55,6 +55,7 @@ function adopt(S, e, c) {
   const D = e.def, k = e.hp / D.hp; c.fresh = false; c.part = k > D.locks[0] + 1e-6 ? 1 : k > D.locks[1] + 1e-6 ? 2 : 3;
   if (c.part !== 3) c.met = 0; if (c.part === 3) { if (e.hp <= D.kneelAt * D.hp + 1.5) { c.met = 3; e.hp = Math.ceil(D.kneelAt * D.hp); } else { e.hp = Math.round(D.locks[1] * D.hp); S.callFree = true; c.first = 'charge'; } } else if (c.part === 2) { c.first = 'anvil'; c.rimT = 2; }
   e.bphase = c.part; c.stood = e.hp; c.last = e.hp;
+  if (c.part === 2 || (c.part === 3 && c.met < 3)) S.emit('boss.phase', { boss: e.kid, phase: c.part });   // (a fight that is taken up again in a later part tells the story so: what was cut off there - the handing over of the shield - runs now; a row that has run is not run twice)
 }
 /** down into the next part */
 function on(S, e, c, p) {
@@ -162,7 +163,7 @@ function rim(S, e, dt, c, h) {
   const R = c.rim; if (c.part < 2) return;
   if (R.state === 0) { c.rimT -= dt; if (c.rimT <= RIM_WARN) { R.state = 1; R.t = 0; S.emit('rim', { id: e.kid, state: 1 }); } return; }
   R.t += dt; if (R.state === 1) { if (R.t >= RIM_WARN) { R.state = 2; R.t = 0; c.rimT = 0; S.emit('rim', { id: e.kid, state: 2 }); } return; }
-  if (c.rimT > 0) { c.rimT -= dt; return; } if (h.y > e.gy + 40 || h.act === 'hook') return;
+  if (c.rimT > 0) { c.rimT -= dt; return; } if (S.meet === e || h.act === 'heave') return; if (h.y > e.gy + 40 || h.act === 'hook') return;
   const l = h.x - c.x0, r = c.x1 - h.x, n = h.z - c.z0, s = c.z1 - h.z, m = Math.min(l, r, n, s); if (m >= RIM_W || m < -30) return;
   S._hx = m === l ? 1 : m === r ? -1 : 0; S._hz = m === l || m === r ? 0 : m === n ? 1 : -1; if (hurt(S, e, RIM)) c.rimT = 1;
 }
@@ -189,7 +190,7 @@ function comes(S) { const C = S.chooser, A = S.ally; if (C === undefined || C.n 
 function strike(S, e, dt, c) {
   const a = e.atk, t0 = e.stateT;
   if (a.rings === true) { e.hitDone = true; while (c.laid < 2 && t0 >= a.windup + c.laid * a.strike) { const q = c.rings[c.laid]; q.on = true; q.r = RING.r0; q.y = e.gy; q.hit = false; c.laid++; S.emit('ring', { id: e.kid, n: c.laid }); S.emit('shake', 9); S.hooks.spark?.(c.ax, e.gy + 60, c.az, 'slam'); } }
-  else if (a.burn !== undefined && c.laid === 0 && t0 >= a.windup + a.strike * 0.5) {
+  else if (a.burn !== undefined && c.laid === 0 && t0 >= a.windup + a.strike * 0.12) {
     c.laid = 1; let q = c.fires[0]; for (let i = 0; i < 4; i++) if (!c.fires[i].on) { q = c.fires[i]; break; } q.on = true; q.x = e.x + e.dirX * 40; q.z = e.z + e.dirZ * 40; q.dx = e.dirX; q.dz = e.dirZ; q.len = a.burn.len - 40; q.y = e.gy; q.t = 0; q.life = a.burn.life; q.hit = e.hitDone; S.emit('burn', { id: e.kid, x: q.x, z: q.z, dx: q.dx, dz: q.dz, len: q.len, life: q.life });
   }
   if (a.charge === true && c.missed >= D3.help[c.part] && t0 < D3.helpAt && t0 + dt >= D3.helpAt) comes(S);

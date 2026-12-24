@@ -13652,6 +13652,18 @@
      {
       "id": "markus"
      }
+    ],
+    [
+     "if",
+     [
+      "can:playAs.bran"
+     ],
+     [
+      [
+       "run",
+       "ev6_dawn"
+      ]
+     ]
     ]
    ]
   },
@@ -14038,7 +14050,8 @@
    "on": "hero.respawn",
    "if": [
     "done:ev6_captain",
-    "!p4_gareth_knelt"
+    "!p4_gareth_knelt",
+    "!done:ev6_handover"
    ],
    "once": false,
    "steps": [

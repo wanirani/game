@@ -171,11 +171,11 @@ function flame(S, q, dt) {
     else if (!q.told && q.held >= FIRE.count) { q.told = true; held(S, q); }
     return;
   }
-  S._sv = Math.max(q.push ?? 60, m + 4 - Math.abs(dz)); setBack(S, q.atk, s);
+  S._sv = Math.max(q.push ?? 60, m + 4 - Math.abs(dz)); if (setBack(S, q.atk, s) === false && last) { const lim = q.z + s * (q.d / 2 - 12); if ((h.z - lim) * s < 0) { S.qx = 0; S.qz = lim - h.z; S._mq(h); } }   // (the last fire holds him at its rim even while nothing can hurt him: after a blow, after he has stood up again)
 }
 function held(S, q) { q.n++; gustPassed(S); S.emit('gustHeld', { id: q.id, n: q.n }); }
 /** the six shields have gone forward (bran.js, his great blow): the last fire within their reach is out for good, once his shield has held it (q.n: one ray at least; the blow that sends Markus or Loren, 220 and 670 px away, does not take the corridor's last lesson with it) */
-export function oathMovers(S) { const L = S.mv.flames, h = S.hero; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.last !== true || !q.on || q.state === 'out' || q.n === 0 || h.x < q.x0 || h.x > q.x1 || Math.abs(h.z - q.z) > 700) continue; q.state = 'out'; q.done = true; q.wk = 0; S.emit('flameOut', { id: q.id }); } }
+export function oathMovers(S) { const L = S.mv.flames, h = S.hero; let any = false; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.last !== true || !q.on || q.state === 'out' || q.n === 0 || h.x < q.x0 || h.x > q.x1 || Math.abs(h.z - q.z) > 700) continue; q.state = 'out'; q.done = true; q.wk = 0; any = true; S.emit('flameOut', { id: q.id }); } return any; }
 
 // ───────── the smith at the count's chain ─────────
 function smithOf(W) {

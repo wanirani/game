@@ -400,6 +400,7 @@ export const P4_EVENTS = [
     ['say', 'p4.relief_markus'],
     ['setFlag', 'p4_markus_sent'],
     ['reliefTell', { id: 'markus' }],
+    ['if', ['can:playAs.bran'], [['run', 'ev6_dawn']]],   // (he may stand north or south of the band of the last fire when the second man goes: the lesson of the six shields comes either way, once)
   ] },
   /* 65 */ { id: 'ev6_dawn', minute: '268-276', on: 'trigger', match: { event: 'fire.last' }, if: ['can:playAs.bran', 'p4_markus_sent'], steps: [
     ['prompt', 'dawn_wall'],

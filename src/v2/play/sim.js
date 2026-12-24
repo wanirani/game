@@ -1232,7 +1232,9 @@ export class Sim {
         e.pulseT = 0;
         if (a.radius && a.radius.fwd) this.hooks.spark?.(e.x + e.dirX * a.radius.fwd, e.gy + 4, e.z + e.dirZ * a.radius.fwd, 'slam');
       }
-      if (a.lunge) { this._sx = e.dirX; this._sz = e.dirZ; this._sv = a.lunge / a.strike; if (a.charge === true && e.def.onWall !== undefined) { const x = e.x, z = e.z; this._steer(e, dt, true); const mx = e.x - x, mz = (e.z - z) / 0.8; if (mx * e.dirX + mz * e.dirZ < a.lunge / a.strike * dt * 0.4) { this._hitWall(e); if (e.state !== 'attack') return; } } else this._steer(e, dt, true); }
+      if (a.lunge) { this._sx = e.dirX; this._sz = e.dirZ; this._sv = a.lunge / a.strike;
+        if (e.hitDone === true && a.charge !== true && e.def.material !== 'ghost') { const dx = h.x - e.x, dz = h.z - e.z, f = dx * e.dirX + dz * e.dirZ, q = e.r + h.r; if (f > 0 && f < q + 12 && Math.abs(dx * e.dirZ - dz * e.dirX) < q) this._sv = 0; }   // CONTACT: a blow that has landed does not carry him through the body it struck (a ghost goes through; who was missed is passed as before)
+        if (a.charge === true && e.def.onWall !== undefined) { const x = e.x, z = e.z; this._steer(e, dt, true); const mx = e.x - x, mz = (e.z - z) / 0.8; if (mx * e.dirX + mz * e.dirZ < a.lunge / a.strike * dt * 0.4) { this._hitWall(e); if (e.state !== 'attack') return; } } else this._steer(e, dt, true); }
       if (a.pulse) {   // 이어지는 노래: every 초마다 반지름 안의 영웅을 깎고 울림을 빼앗는다
         e.pulseT -= dt;
         if (e.pulseT <= 0) { e.pulseT += a.pulse.every; this.emit('pulse', e, a); const px = h.x - e.x, pz = h.z - e.z; if (!h.dead && px * px + pz * pz < a.pulse.r * a.pulse.r) { const SR = this._src; SR.e = e; SR.atk = a; SR.shot = null; this._hx = e.dirX; this._hz = e.dirZ; const r = this._hurt(a.dmg, SR); if (r === 'hurt' && a.pulse.reso) this.addReso(-a.pulse.reso); } }

@@ -50,14 +50,14 @@ export class UltShow {
     this.mR = 130.5; this.mD = 150.5; this.top = 900.5;                          // the moon: how large it may be here, how far behind him; how high the place is
     this.won = []; this.bt = -1; this.btp = -1; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.camOn = false; this.N = { px: 0.5, py: 0.5, pz: 0.5, fx: 0.5, fy: 0.5, fz: 0.5 }; this.T = new Float64Array(6); this.cd = 0.6; this.cp = 0.15;
     this.dk = 0.001; this.tn = new Float32Array(3); this.wk = new Float32Array(10); this.wOn = false; this.rim = new Float32Array(4); this.rimH = new Float32Array(4); this.sx = 0.5; this.sz = 0.5; this.sy = 0.5; this.pet = 0.5; this.gat = 0.5; this.sent = 0; this.lastL = -1.5; this.bellAt = -9.5; this.bellN = 0; this.tone0 = null;
-    this.pos = { x: 0.5, y: 0.5, z: 0.5 }; this.vp = new Float32Array(16); this.ids = new Int32Array(64); this.idN = 0; this._sh = false; this.dawn = new DawnShow(this);
+    this.pos = { x: 0.5, y: 0.5, z: 0.5 }; this.vp = new Float32Array(16); this.ids = new Int32Array(64); this.idN = 0; this._sh = false; this.pr = false; this.dawn = new DawnShow(this);
   }
   /** with a new effect engine (an area, a tier, a context that came back) */
   make() { this.dawn.make(); const fx = this.sc.fx; if (this.look) { try { if (fx && fx.gl === this.look.gl && !fx.gl.isContextLost()) this.look.dispose(); } catch { /* the old context is gone */ } } this.look = null; this.stop(); if (!fx || !fx.gl) return; try { this.look = new UltLook(fx.gl, fx.tex); } catch (e) { console.warn('[v2g] the great blow is not drawn:', String(e?.message ?? e)); } }
   /** MEND 3: the drawing context was taken in the middle of the blow (he left the app for a moment): where the show stood, and back to it when everything has been made again */
-  keep() { return this.on && this.sc.sim?.U?.on === true ? { on: true, camOn: this.camOn, t: this.t, tp: this.tp, x: this.x, y: this.y, z: this.z, vx: this.vx, vz: this.vz, sx: this.sx, sy: this.sy, sz: this.sz, dk: this.dk, pet: this.pet, gat: this.gat, lastL: this.lastL, sent: this.sent } : null; }
-  resume(k) { if (k === null || this.look === null) return; Object.assign(this, k); this.look.S.fwd[0] = this.vx; this.look.S.fwd[1] = this.vz; this.look.low = this.sc.fx?.tier === 'low'; this.look.ground(this.x, this.z, this.y, TUNE.ult.r, (x, z) => groundAt(this.sc.W, x, z, this.y + 90)); }
-  stop() { this.dawn.stop(); this.on = false; this.bt = -1; this.camOn = false; this.cut = 0; if (this.look) this.look.clear(); this._veiled(); }
+  keep() { if (this.dawn.on) { this.give(this.sc.cam); return { dawn: this.dawn.keep() }; } return this.on && this.sc.sim?.U?.on === true ? { on: true, camOn: this.camOn, t: this.t, tp: this.tp, x: this.x, y: this.y, z: this.z, vx: this.vx, vz: this.vz, sx: this.sx, sy: this.sy, sz: this.sz, dk: this.dk, pet: this.pet, gat: this.gat, lastL: this.lastL, sent: this.sent } : null; }
+  resume(k) { if (k === null) return; if (k.dawn) { this.dawn.resume(k.dawn); return; } if (this.look === null) return; Object.assign(this, k); this.look.S.fwd[0] = this.vx; this.look.S.fwd[1] = this.vz; this.look.low = this.sc.fx?.tier === 'low'; this.look.ground(this.x, this.z, this.y, TUNE.ult.r, (x, z) => groundAt(this.sc.W, x, z, this.y + 90)); }
+  stop() { this.dawn.stop(); this.on = false; this.pr = false; this.bt = -1; this.camOn = false; this.cut = 0; if (this.look) this.look.clear(); this._veiled(); }
   /** the flames are told where the moon stands (fx/engine.js uMoon): those behind it are not painted over it */
   _veiled() { const P = this.sc.fx?.particles; if (!P) return; if (!this.on || this.look === null) { P.moonK[0] = 0; return; } const S = this.look.S; P.moon.set(S.moon); P.moonK[0] = S.moonK[1] * (1 - ss(0.05, 0.45, S.brk)); P.moonK[1] = S.depth; }
   /** the same for a lamp's halo at (x, y, z), which is laid down by the CPU -> how much of it is seen (1 = all) */
@@ -237,11 +237,11 @@ export class UltShow {
   /** the edge of light of one body (index.js _chars): R = what it would have worn */
   rimOf(e, R, warn) { if (!this.on || !(this.dk > 0.02) || warn) return R; return this.rim; }
   under(a, vp, eye) { if (!this.on) return 0; if (this.dawn.on) return this.dawn.under(a, vp, eye); if (!this.look) { this.dk = 0; this._step(vp); return 0; } const sc = this.sc; this._state(a, vp); this._step(vp); this._veiled(); return this.look.under(vp, eye, sc.camR, sc.camU, sc.camF); }
-  over(a, vp, eye) { if (this.dawn.on) return this.dawn.over(a, vp, eye); if (!this.look) return 0; if (!this.on) { if (this.bt < 0) return 0; this._small(a); } return this.look.over(this.on ? this.vp : vp, eye, this.sc.camR); }
+  over(a, vp, eye) { if (this.dawn.on) return this.dawn.over(a, vp, eye); if (!this.look) return 0; if (!this.on) { if (this.bt < 0) return 0; this._small(a); } const n = this.look.over(this.on ? this.vp : vp, eye, this.sc.camR); if (this.pr) { this.pr = false; this.dawn.prime(a, vp, eye); } return n; }
   /** every program, buffer and texture of it is drawn once while the area loads: the first press costs nothing */
   warm(end) {
     this.dawn.need(); if (this.sc.sim.kit.id === 'bran') { this.dawn.warm(end); return; }
-    const L = this.look, sc = this.sc, fx = sc.fx; if (!L || !fx) return; if (end) { this.stop(); return; }
+    const L = this.look, sc = this.sc, fx = sc.fx; if (!L || !fx) return; if (end) { this.stop(); return; } this.pr = this.dawn.ok;
     const h = sc.sim.hero, c = sc.cam, l = Math.hypot(c.fx, c.fz) || 1; this.on = true; this.x = h.x; this.y = h.y; this.z = h.z; this.vx = c.fx / l; this.vz = c.fz / l; this.sx = h.x + 40; this.sz = h.z; this.sy = h.y; L.ground(h.x, h.z, h.y, TUNE.ult.r, (x, z) => groundAt(sc.W, x, z, h.y + 90)); L.lance(h.x, h.y, h.z, 2.1, 0.5, 300); this.t = this.tp = 2.16;
     for (const k in LK) if (LK[k].sprite !== undefined) fx.particles.emit(LK[k], h.x + 50, h.y + 40, h.z, 0, 1, 0, 0.4, h.y);
   }

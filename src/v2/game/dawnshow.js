@@ -32,7 +32,7 @@ const LK = {
 export class DawnShow {
   constructor(ult) {
     this.u = ult; this.sc = ult.sc; this.look = null; this.on = false; this.off = false; try { this.off = new URLSearchParams(globalThis.location?.search ?? '').get('dawn') === '0'; } catch { /* no page */ }
-    this.t = 0.001; this.tp = 0.001; this.cut = 0.001; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.dx = 0.5; this.dz = 0.5; this.vx = 0.5; this.vz = 0.5; this.far = 0.5; this.sd = 0.5; this.sr = 0.5; this.cd = 0.5; this.dk = 0.001; this.sun = 0.001; this.mo = 0.5; this.wk = 0.5; this.step = 0; this.gone = 0; this.hx = 0.5; this.hz = 0.5; this.n = 0;
+    this.t = 0.001; this.tp = 0.001; this.cut = 0.001; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.dx = 0.5; this.dz = 0.5; this.vx = 0.5; this.vz = 0.5; this.far = 0.5; this.sd = 0.5; this.sr = 0.5; this.cd = 0.5; this.dk = 0.001; this.sun = 0.001; this.mo = 0.5; this.wk = 0.5; this.step = 0; this.gone = 0; this.hx = 0.5; this.hz = 0.5; this.n = 0; this.warming = false;
     this.gy = new Float32Array(7); this.jump = false; this.side = 0.5; this.wide = 0.5; this.rise = 0.5; this.up = 0.5; this.by = 0.5; this.rm = [1, 1, 1, 0]; this.rh = [1, 1, 1, 0]; this.r0 = ult.rim; this.r1 = ult.rimH; this.pos = { x: 0.5, y: 0.5, z: 0.5 };
   }
   get ok() { return this.look !== null; }
@@ -41,6 +41,9 @@ export class DawnShow {
   _his() { return !this.off && (this.sc.sim?.kit?.id === 'bran' || this.sc.area?.id === 'forge_now'); }
   need() { if (this.look === null && this.sc.fx?.gl && this._his()) this.make(); }
   stop() { if (this.on) { this.on = false; this.u.on = false; this.u.camOn = false; this.u.rim = this.r0; this.u.rimH = this.r1; } this.dk = 0; if (this.look) this.look.clear(); }
+  /** the drawing context was taken in the middle of it (he left the app for a moment): where the show stood, and back to it when everything has been made again (UltShow.keep / resume) */
+  keep() { return { t: this.t, tp: this.tp, x: this.x, y: this.y, z: this.z, dx: this.dx, dz: this.dz, vx: this.vx, vz: this.vz, hx: this.hx, hz: this.hz, far: this.far, sd: this.sd, sr: this.sr, cd: this.cd, by: this.by, rise: this.rise, up: this.up, side: this.side, wide: this.wide, jump: this.jump, step: this.step, gone: this.gone, cut: this.cut, gy: this.gy.slice() }; }
+  resume(k) { if (this.look === null) return; const u = this.u, L = this.look, W = this.sc.W; Object.assign(this, k); this.on = u.on = true; u.rim = this.rm; u.rimH = this.rh; L.low = this.sc.fx?.tier === 'low'; L.S.dir[0] = this.dx; L.S.dir[1] = this.dz; L.ground(this.x, this.z, this.y, 680, (x, z) => groundAt(W, x, z, this.y + 60)); }
   _s(n, v = 1, p = 1) { try { if (feel.has(n)) feel.play(n, null, v, p); } catch { /* no audio */ } }
   // ───────── the rules' events (forgefx.js _oath) ─────────
   event(what, n, h) {
@@ -111,7 +114,8 @@ export class DawnShow {
   liftAt(a) { return this.lift(this.tp + (this.t - this.tp) * a); }
   // ───────── the eye ─────────
   take(c) {
-    const t = this.t, O = TUNE.bran.oath, S = O.hammer, aft = t - S; let k = this.jump ? (t >= 0.12 && aft < 0.6 ? 1 : 0) : ss(0.02, 0.3, t) * (1 - ss(0.1, 0.62, aft)); if (this.cut > 0) k *= this.cut; if (k <= 0.0005) return;
+    const dir = this.sc.host?.dir; if (dir && (dir.mode === 'film' || (dir.mode === 'talk' && dir.free))) { if (this.cut <= 0) this.cut = 1; return; }   // (a film of the story has the eye: the captain has gone down on his knee under this very hammer)
+    const t = this.t, O = TUNE.bran.oath, S = O.hammer, aft = t - S; let k = this.jump ? (t >= 0.12 && aft < 0.24 ? 1 : 0) : ss(0.02, 0.3, t) * (1 - ss(0.1, 0.62, aft)); if (this.cut > 0) k *= this.cut; if (k <= 0.0005) return;
     const u = this.u, N = u.N; N.px = c.px; N.py = c.py; N.pz = c.pz; N.fx = c.fx; N.fy = c.fy; N.fz = c.fz; u.camOn = true;
     const wide = ss(0.42, 1.12, t), go = ss(1.2, 1.85, t), d = (300 + 218 * wide - 26 * go + 14 * ss(S, S + 0.06, t)) * this.cd, hy = 70 + 40 * wide + 34 * go, ty = 62 + 34 * wide - 6 * go, ah = 40 + 90 * go, sf = this.side * go, sx = this.dx * sf, sz = this.dz * sf;
     const ex = this.x + sx * 0.8 - this.vx * (d + sf * 0.95), ez = this.z + sz * 0.8 - this.vz * (d + sf * 0.95), ey = Math.max(this.y + hy + this.up, this.y + 30 + this.rise * (d + 40), this._g(ex, ez) + 44), gx = this.x + sx + this.vx * ah - ex, gy = this.y + ty - ey, gz = this.z + sz + this.vz * ah - ez, gl = Math.hypot(gx, gy, gz) || 1;
@@ -121,10 +125,10 @@ export class DawnShow {
   }
   // ───────── inside the picture ─────────
   _state(a, vp) {
-    const S = this.look.S, O = TUNE.bran.oath, t = this.tp + (this.t - this.tp) * a, H = O.hammer, aft = t - H, c = this.cut > 0 ? this.cut : 1, u = this.u, E0 = this.sc.eye, m = vp, done = ss(0.14, 1.05, aft), sun = ss(1.38, 1.8, t) * (1 - ss(0.35, 1.0, aft)) * c; this.sun = sun; const dip = this.jump ? ss(0.5, 0.57, aft) * (1 - ss(0.63, 0.8, aft)) : 0; this.dk = Math.max(0.95 * ss(0, 0.13, t) * (1 - done) * c, 0.985 * dip, this.jump && t < 0.22 ? 0.99 * ss(0, 0.11, t) * (1 - ss(0.13, 0.22, t)) : 0);
+    const S = this.look.S, O = TUNE.bran.oath, t = this.tp + (this.t - this.tp) * a, H = O.hammer, aft = t - H, c = this.cut > 0 ? this.cut : 1, u = this.u, E0 = this.sc.eye, m = vp, done = ss(0.14, 1.05, aft), sun = ss(1.38, 1.8, t) * (1 - ss(0.35, 1.0, aft)) * c; this.sun = sun; const dip = this.jump ? ss(0.14, 0.21, aft) * (1 - ss(0.27, 0.44, aft)) : 0; this.dk = Math.max(0.95 * ss(0, 0.13, t) * (1 - done) * c, 0.985 * dip, this.jump && t < 0.22 ? 0.99 * ss(0, 0.11, t) * (1 - ss(0.13, 0.22, t)) : 0);
     const D = S.dark; D[0] = 0.115; D[1] = 0.095; D[2] = 0.12; D[3] = this.dk; { const x = this.x, y = this.y + 60, z = this.z, w = Math.max(1, m[3] * x + m[7] * y + m[11] * z + m[15]), P = S.pool, R = this.sc.camR; P[0] = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w; P[1] = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w; P[2] = w / Math.max(1e-3, Math.abs(m[0] * R[0] + m[8] * R[2])) / 260; P[3] = w / Math.abs(m[5] || 1) / 190; }
     // the sun: straight behind them as the eye sees it
-    const B = S.sun, sx = this.x + this.dx * this.side + this.vx * this.sd, sz = this.z + this.dz * this.side + this.vz * this.sd, K = S.sunK, up = out3((t - 1.36) / 0.62); B[0] = sx; B[1] = this.by; B[2] = sz; B[3] = this.sr * (1 + 0.05 * ss(H, H + 0.25, t)); K[0] = -1.16 + 1.22 * up; K[1] = ss(1.36, 1.5, t) * (1 - ss(0.4, this.jump ? 0.58 : 1.05, aft)) * c; K[2] = ss(1.62, 1.95, t) * (1 + 0.35 * Math.exp(-Math.max(0, aft) * 5) * (aft > 0 ? 1 : 0)); K[3] = t;
+    const B = S.sun, sx = this.x + this.dx * this.side + this.vx * this.sd, sz = this.z + this.dz * this.side + this.vz * this.sd, K = S.sunK, up = out3((t - 1.36) / 0.62); B[0] = sx; B[1] = this.by; B[2] = sz; B[3] = this.sr * (1 + 0.05 * ss(H, H + 0.25, t)); K[0] = -1.16 + 1.22 * up; K[1] = ss(1.36, 1.5, t) * (1 - ss(this.jump ? 0.06 : 0.4, this.jump ? 0.23 : 1.05, aft)) * c; K[2] = ss(1.62, 1.95, t) * (1 + 0.35 * Math.exp(-Math.max(0, aft) * 5) * (aft > 0 ? 1 : 0)); K[3] = t;
     { const y = this.y + 60, w = m[3] * sx + m[7] * y + m[11] * sz + m[15], P = S.sunP; P[0] = w > 1 ? (m[0] * sx + m[4] * y + m[8] * sz + m[12]) / w : 0; P[1] = w > 1 ? (m[1] * sx + m[5] * y + m[9] * sz + m[13]) / w : 0; P[2] = sun; P[3] = 0.55; const W = S.warm; W[0] = 0.95; W[1] = 0.46; W[2] = 0.17; } S.sunO[0] = sx - this.x; S.sunO[1] = sz - this.z;
     // the floor
     const L = S.line, run = ss(O.line - 0.04, O.line + 0.26, t); L[0] = 246 * run; L[1] = (t > O.line - 0.04 ? 1 : 0) * (0.86 + 0.14 * Math.sin(t * 21)) * c * (1 - ss(0.7, END, aft)); L[2] = 0; L[3] = t > O.line - 0.04 ? (1 - ss(O.line + 0.22, O.line + 0.5, t)) * 1.2 : 0;
@@ -144,12 +148,17 @@ export class DawnShow {
   tint(o) { const t = o.tint, k = this.dk * 0.8, s = this.sun; t[0] *= 1 - 0.55 * k + 0.35 * s * k; t[1] *= 1 - 0.62 * k + 0.16 * s * k; t[2] *= 1 - 0.58 * k - 0.05 * s * k; }
   /** the lamps come back one by one, from the wall outward */
   hid(x, y, z) { const aft = this.t - TUNE.bran.oath.hammer; if (aft <= 0) return 1 - 0.9 * Math.min(1, this.dk * 1.05); const ax = x - this.x - this.dx * this.far * 0.5, az = z - this.z - this.dz * this.far * 0.5, w = 0.16 + Math.sqrt(ax * ax + az * az) / 1500; return 0.1 + 0.9 * ss(w, w + 0.12, aft); }
-  under(a, vp, eye) { const M = this.u.vp; for (let i = 0; i < 16; i++) M[i] = vp[i]; this._state(a, vp); return this.look.under(vp, eye, this.sc.camR); }
+  under(a, vp, eye) { const M = this.u.vp; for (let i = 0; i < 16; i++) M[i] = vp[i]; this._state(a, vp); if (this.warming) this.look.S.beamOn = true; return this.look.under(vp, eye, this.sc.camR); }
   over(a, vp, eye) { return this.look.over(vp, eye, this.sc.camR); }
   /** every program and buffer of it is drawn once while the area loads */
   warm(end) {
-    this.need(); if (this.look === null) return; if (end) { this.stop(); return; } const sc = this.sc, h = sc.sim.hero, c = sc.cam, fx = sc.fx, L = this.look; if (sc.sim.kit.id !== 'bran') return; this.on = true; this.u.on = true; this.x = h.x; this.y = h.y; this.z = h.z; this.dx = 0; this.dz = 1; this.far = 200; this._view(c); this.sd = 500; this.sr = 260; this.cut = 0; this.gy.fill(h.y); L.S.dir[0] = 0; L.S.dir[1] = 1; L.ground(h.x, h.z, h.y, 680, () => h.y); this.t = this.tp = TUNE.bran.oath.hammer + 0.02;
+    this.need(); if (this.look === null) return; this.warming = false; if (end) { this.stop(); return; } const sc = this.sc, h = sc.sim.hero, c = sc.cam, fx = sc.fx, L = this.look; if (sc.sim.kit.id !== 'bran') return; this.on = true; this.u.on = true; this.x = h.x; this.y = h.y; this.z = h.z; this.dx = 0; this.dz = 1; this.far = 200; this._view(c); this.sd = 500; this.sr = 260; this.cut = 0; this.gy.fill(h.y); L.S.dir[0] = 0; L.S.dir[1] = 1; L.ground(h.x, h.z, h.y, 680, () => h.y); this.t = this.tp = TUNE.bran.oath.hammer + 0.02; this.warming = true;
     for (const k in LK) if (LK[k].sprite !== undefined) fx.particles.emit(LK[k], h.x + 50, h.y + 40, h.z, 0, 1, 0, 0.4, h.y);
+  }
+  /** the hunter comes into the forge and hands over there: his moon is what warm() draws, so this is drawn once behind it, in the same hidden picture */
+  prime(a, vp, eye) {
+    const h = this.sc.sim.hero, L = this.look, u = this.u, k = u.dk; if (L === null) return; this.x = h.x; this.y = h.y; this.z = h.z; this.dx = 0; this.dz = 1; this.far = 200; this._view(this.sc.cam); this.sd = 500; this.sr = 260; this.by = h.y; this.cut = 0; this.gy.fill(h.y); L.S.dir[0] = 0; L.S.dir[1] = 1; L.ground(h.x, h.z, h.y, 680, () => h.y);
+    this.t = this.tp = TUNE.bran.oath.hammer + 0.02; this._state(a, vp); L.S.beamOn = L.S.menOn = true; L.under(vp, eye, this.sc.camR); L.over(vp, eye, this.sc.camR); L.clear(); this.dk = 0; u.dk = k;
   }
 }
 const CAND = new Float64Array([1, 1, 0, 0.85, 1, 0, 1, 1, 130, 1, 0.8, 60, 0.7, 1, 0, 0.8, 1, 130, 1, 0.7, 170, 1, 1, 260, 0.6, 0.84, 60, 0.45, 1, 0, 0.5, 1, 130, 0.3, 1, 0, 0.3, 0.84, 130, 0, 1, 0, 0, 0.84, 130, 0, 0.7, 170]);   // how far round toward his back · how far away · how much higher
