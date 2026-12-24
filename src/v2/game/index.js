@@ -402,7 +402,7 @@ export default class V2Game extends Scene {
     if (opts?.same && this.sim && id === this.area?.id) { was = { dead: new Set(), hp: h.hp, reso: this._gauge(h), done: !!this.sim.done }; for (const e of this.sim.enemies) if (e.dead || e.state === 'dead') was.dead.add(e.kind + '@' + Math.round(e.homeX ?? e.x) + ',' + Math.round(e.homeZ ?? e.z)); }
     // STORY HOOK — each night keeps its own state; with a story plugged in the hero's health travels with him
     if (opts?.fresh) { this.nights.clear(); this._carry = null; }
-    else if (this.sim && this.area && !this.area.test && this.ready) { this._keepNight(); if (this.host && !was && h) this._carry = { hp: h.dead ? null : h.hp, reso: this._gauge(h) }; }
+    else if (this.sim && this.area && !this.area.test && this.ready) { this._keepNight(); if (this.host && !was && h) this._carry = { hp: h.dead ? null : h.hp, reso: this._gauge(h), moon: this.duo.moon() }; }
     this._quiet = !!was;
     this.ready = false; this.state.loading = true;
     this._releaseArea();
@@ -608,8 +608,8 @@ export default class V2Game extends Scene {
     this._caps.ult = !!TUNE.ult?.on; this._moon = -1;   // ULT: the great blow (action skill2 -> inp.ult); _moon -1 = this place has just begun: a moon that is full already says nothing
     this._deaths = this.sim.deaths ?? 0; this._secId = ''; this.cam.snap = true; this.doneT = 0; this.fired.clear();
     this._applyNight();   // STORY HOOK: what this night remembers (the fallen stay fallen, fired triggers stay fired), candles and carried health
-    this.ch.enter(); this.duo.rest();      // CHAPTER: the last rest spot and the queen's stretch are put back into the new rules object
-    if (this.host) { this.applyCandles(); const c = this._carry, hh = this.sim.hero; this._carry = null; if (c) { if (c.hp > 0) hh.hp = Math.min(hh.hpMax, c.hp); if (c.reso !== undefined && hh.reso !== undefined) this._gaugeIn(hh, c.reso); } }
+    this.ch.enter(); this.duo.placed();      // CHAPTER: the last rest spot and the queen's stretch are put back into the new rules object
+    if (this.host) { this.applyCandles(); const c = this._carry, hh = this.sim.hero; this._carry = null; if (c) { if (c.hp > 0) hh.hp = Math.min(hh.hpMax, c.hp); this.duo.carried(hh, c); } }
     this.state.area.id = area.id; this.state.area.name = area.name; this.state.area.era = area.era; this.state.night = area.era;
     // 6) warm everything behind the loading screen, then wait for the GPU
     for (const k of kinds) for (let i = this._poolOf(KINDS[k].model).length; i < Math.min(4, W.spawns.length); i++) { const a = this._newActor(k); if (a) this._free(a); }
@@ -649,7 +649,7 @@ export default class V2Game extends Scene {
         at = sv ? host.restore(sv) : null;
         if (at && !named && (at.area === TEST_AREA || !(await hasArea(at.area)))) at = null;   // the test route is never a saved place (it does not save: the player would be shut in it)
         if (sv && !at) host.reset();   // a save that cannot be used: new game
-        if (at && !named) { area = at.area; spawn = at.spawn; keep = at.pos; this.nightsIn(at.nights); this._carry = { hp: at.hp, reso: at.reso }; this._reraise = true;
+        if (at && !named) { area = at.area; spawn = at.spawn; keep = at.pos; this.nightsIn(at.nights); this._carry = { hp: at.hp, reso: at.reso, moon: at.moon }; this._reraise = true;
           this.brk.restore(at.area, at.broken, at.coins); this.ch.load(at.ch); this._graceT = 2; }   // BREAK: coins and what was broken where the save was made; two untouchable seconds for the hero (an enemy beside the saved spot used to hit at once)
         this.setWorldFlags(host.worldFlags(), { reload: false });
       } catch (e) { console.warn('[v2g] the story did not load - playing without it:', String(e?.stack ?? e?.message ?? e)); this.host = null; this.story = null; this.storyFlag = null; }
@@ -688,7 +688,7 @@ export default class V2Game extends Scene {
   _says(row) { const t = this.host?.STORY.TEXT?.toasts?.[row.says]; this._toast(t ?? '지금은 열리지 않습니다.', 'warn'); this.emit('way.shut', { id: row.id ?? null, says: row.says ?? null }); }
   /** after a new Sim, a flag, a finished sequence: the rows with `when` are told to the rules (sim.setWhen), the sun marks know whether they are off. Nothing of it runs in an area without such rows */
   _whens() {
-    const S = this.sim, W = this.W, H = this.host; this._doneN = H !== null ? H.st.state.done.length : 0; if (!S || !W || S.W !== W) return; this._condN = (this._condN ?? 0) + 1;
+    const S = this.sim, W = this.W, H = this.host; this._doneN = H !== null ? H.st.state.done.length : 0; if (H !== null && this.duo.id === 'bran') this.duo.rest(); if (!S || !W || S.W !== W) return; this._condN = (this._condN ?? 0) + 1;
     const M = W.sunMarks; if (M) for (let i = 0; i < M.length; i++) { const q = M[i].row; if (q) M[i].off = (q.off ? this.conds(q.off) : false) || (q.when ? !this.conds(q.when) : false); }
     if (!W.leans || !S.setWhen) return;
     for (let k = 0; k < WHENS.length; k++) { const L = W[WHENS[k]]; for (let i = 0; i < L.length; i++) if (L[i].when) S.setWhen(L[i].id, this.conds(L[i].when)); }
@@ -1029,7 +1029,7 @@ export default class V2Game extends Scene {
         const bone = (K?.death ?? (K?.material === 'bone' ? 'bone' : 'ash')) === 'bone';
         if (bone) sc._fxp('enemy.death.bone', e.x, e.y, e.z, dx, dz, 1, true);   // the kill layer of the hit sound already carries the collapse
         sc.mg.death(e, 0, dx, dz);   // FX3: each kind dies its own death - the beat of the killing blow (magic.js death: the mage's crystal bursts, a blue flame leaves the keeper's helmet)
-        if (sc.ult.on && sc.sim.hero.act === 'ult' && e.group && sc.groupLeft(e.group) === 0) sc.ult.won.push(e.group);   // ULT: a fight won by the great blow - the story speaks when the moon has fallen (update below)
+        if (sc.ult.on && (sc.sim.hero.act === 'ult' || sc.sim.hero.act === 'oath') && e.group && sc.groupLeft(e.group) === 0) sc.ult.won.push(e.group);   // ULT: a fight won by the great blow - the story speaks when the moon has fallen (update below)
         sc.emit('enemy.kill', { enemy: e });
         if (e.group && sc.groupLeft(e.group) === 0) sc.emit('group.clear', { group: e.group });
       },
@@ -1078,12 +1078,13 @@ export default class V2Game extends Scene {
         else if (name === 'ringLong') sc._ringLong(b ?? null);                     // long ring: b = the kneeling boss to be sent off, or null = the scene decides (crossing)
         else if (name === 'deny') sc._deny(b, c);                                  // a tool could not be used: say why
         else if (name === 'ult') { if (b === 'start') { sc.hud.blow?.(sc.host?.STORY.TEXT?.ult?.name ?? '만월의 종'); sc.host?.ultUsed(); } }   // ULT: its name in the picture for 1.1 s; the lesson is over
+        else if (name === 'oath') { if (b === 'start') sc.hud.blow?.(sc.host?.STORY.TEXT?.prompts?.dawn_wall?.label ?? '새벽 서약'); }   // BRAN-SWAP: the played Bran's great blow says its name too (his lesson ends by play.oath)
         else if (name === 'act') { if (a === sc.sim?.hero) { if (b === 'ring') sc.cx.prebuild(); else if (b === 'echo' || b === 'call') sc.host?.firstUse(b); } }   // CROSSING: the long ring is being wound up in front of a bell - the other night is built now, so its answer is there when the bell sounds
         else if (!sc.story && (name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown')) sc._bossNote(name, a, b);
         if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter
         if (name === 'tie') { const h = sc.sim.hero; sc.hud.callout?.(h.x + (h.dirX ?? 1) * 60, h.y + 172, h.z + (h.dirZ ?? 0) * 60, '「공격」을 길게 누르세요!', 'parry'); }   // at every tie, over the two whips (the lesson at the bottom comes once)
         if (name === 'summon') sc.mg.summon(a, b);   // FX3: a ghost the queen calls is seen rising out of its circle on the floor (magic.js summon)
-        if (name === 'heroSwap') sc.duo.swapped(a.to); if (name === 'ally' || name === 'wheel') sc.ally.event(name, a, b); if (name === 'plateShut') { const t = sc.host?.STORY.TEXT?.toasts?.plate_shut; if (t) sc._toast(t, 'warn'); } else if (name === 'backToPost' && a) sc.homes.add(a.id);
+        if (name === 'heroSwap') sc.duo.swapped(a.to); else if (name === 'braced') sc.duo.braced(); if (name === 'ally' || name === 'wheel') sc.ally.event(name, a, b); if (name === 'plateShut') { const t = sc.host?.STORY.TEXT?.toasts?.plate_shut; if (t) sc._toast(t, 'warn'); } else if (name === 'backToPost' && a) sc.homes.add(a.id);
         if (name === 'stilled') { sc.still.free(a.id); sc.amb.meal(); } if (sc.lights.n > 0) sc.lights.on(name, a, b); sc.night.event(name, a, b); if (sc.host?.piece >= 4) sc.amb.event(name, a, b); if (sc.mov.on) sc.mov.event(name, a);   // PIECE 2: a flame catches, a flame dies, the wind
         if (sc.story && name === 'ally') { if (typeof b === 'string') sc.emit('play.ally', { who: a?.who ?? 'bran', how: b, id: b === 'relief' ? c?.brother ?? null : a?.mark ?? null }); }   // PIECE 4: the rules' loose words as one plain object (the sheet's play.ally)
         else if (sc.story) { if (name === 'light' && a.kind === 'fog' && sc.host?.piece >= 4) sc.host.seraComes(); sc.emit('play.' + name, playData(name, a, b, c, d));   // (PIECE 2: the events of PLAY_API 16 carry one plain object)
@@ -1191,7 +1192,7 @@ export default class V2Game extends Scene {
   _sync(pdt, dt) {
     const sim = this.sim, h = sim.hero, fx = this.fx, W = this.W, ha = this.heroA, P = PRESET_IDS;
     // respawn / reset
-    if ((sim.deaths ?? 0) !== this._deaths) { this._deaths = sim.deaths ?? 0; this.cam.snap = true; this.game.flash?.('#000', 0.7, 2.5); ha.dx = 1; ha.dz = 0; fx?.clear(); this._makeFxHandles(); this.ch.revived(); this.emit('hero.respawn', {}); }   // (_makeFxHandles also asks the whip to start over; CHAPTER: the queen's stretch starts again)
+    if ((sim.deaths ?? 0) !== this._deaths) { this._deaths = sim.deaths ?? 0; this.cam.snap = true; this.game.flash?.('#000', 0.7, 2.5); ha.dx = 1; ha.dz = 0; fx?.clear(); this._makeFxHandles(); this.ch.revived(); this.duo.fell(); this.emit('hero.respawn', {}); }   // (_makeFxHandles also asks the whip to start over; CHAPTER: the queen's stretch starts again)
     if (h._px !== h._px || h._px === undefined) { h._px = h.x; h._py = h.y; h._pz = h.z; this.visY = this.visYP = h.y; }
     // section -> room reverb + story
     // real areas: the rules freeze their section at 'done' once the arena is cleared — the scene keeps reading the section under the hero's feet
@@ -1371,7 +1372,7 @@ export default class V2Game extends Scene {
     const cur = this.area.test ? sim.section : this._secId, id = cur === 'done' ? s.section.id || 'yard' : cur;
     if (id !== s.section.id) { s.section.id = id; let lab = ''; for (let i = 0; i < W.sections.length; i++) if (W.sections[i].id === id) lab = W.sections[i].label ?? ''; s.section.label = lab; }
     let left = 0, yard = 0, awake = 0, near = false; const E = sim.enemies;
-    for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead') continue; if (e.kneelRelief > 0) { const dx = e.x - sim.hero.x, dz = e.z - sim.hero.z; if (dx * dx + dz * dz < 52900 && Math.abs(e.y - sim.hero.y) < 90) near = true; } left++; if (e.yard) yard++; if ((e.active && !e.buried) || (e.wave > 0 && e.waveGo)) awake++; }   // PIECE 2: those of the group who are still to come count too ("남은 적" used to fall to three and jump up again)
+    for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead') continue; if (e.kneelRelief > 0) { const dx = e.x - sim.hero.x, dz = e.z - sim.hero.z; if (dx * dx + dz * dz < (this.heroId === 'bran' ? (110 + e.r) ** 2 : 52900) && Math.abs(e.y - sim.hero.y) < 90) near = true; } left++; if (e.yard) yard++; if ((e.active && !e.buried) || (e.wave > 0 && e.waveGo)) awake++; }   // PIECE 2: those of the group who are still to come count too ("남은 적" used to fall to three and jump up again)
     s.enemiesLeft = left; s.yardLeft = yard;
     // what the cut-glass HUD shows (docs/v2/UI_API.md 1): candles from health, enemies of the fight at hand, which pad buttons work
     { const hp = sim.hero.hp > 0 ? sim.hero.hp : 0, c = s.candles; c.lit = hp / (s.heroHpMax || 1) * c.max; }

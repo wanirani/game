@@ -10,6 +10,7 @@ import { driveHero, TUNE, MOVES, KINDS } from '../play/index.js';
 import { driveWhip } from '../whip/drive.js';
 import { feel } from '../feel/index.js';
 import { pieceOf } from './piece.js';
+import { floorOf } from '../char3d/seats.js';
 
 const HE = 'kael', SHE = 'sera', VEIL = 0.4, DARK = 0.16, GRACE = 1.2;   // GRACE: s in which nothing can hurt the one who has just taken over
 /**
@@ -20,7 +21,9 @@ const HE = 'kael', SHE = 'sera', VEIL = 0.4, DARK = 0.16, GRACE = 1.2;   // GRAC
  *   rise    where the one who is played stands up after a fall · back = where the hunter takes over again
  *   his     the lines of the goal that are the other one's -> the hunter's own
  *   gates   only the convent: the two doors of the bind (cans['playAs.bride'])
- *   from    the flag from which on (none = always) · can = the word of storyhost.js cans that allows it (none = 'playAs')
+ *   from    the flag from which on (none = always), or a condition word (`done:x`: also while that sequence is still running, the swap is one of its own steps) · can = the word of storyhost.js cans that allows it (none = 'playAs')
+ *   always  the ROW says who stands here, not the save (a save of the version without him, in the middle of the corridor, goes on as Bran: his sun marks are off) · keep = [x0, x1, z0, z1] he does not leave it; a load that sets him down
+ *           outside puts him at `rise` · rise may be a list: the last whose `from` stands (the stretches that are done are not walked again) · free = [x0, x1, z0, z1]: he takes over inside of it (not in the burning hem of the hall, not behind a pillar) · sit: the other one sits on the ground at `door`
  * AN AREA MAY HAVE A LIST OF ROWS: the first whose `from` stands and whose `until` does not is the one; when none is, nobody else is played there. One row alone is taken as it stands.
  */
 export const LANDS = {
@@ -29,8 +32,16 @@ export const LANDS = {
     rise: { x: 6420, z: 1130 }, back: { x: 5890, z: 1140, face: [-1, 0] }, his: { sera_candles: 'kael_candles', sera_last: 'face_bride' },
     gates: [{ x: 10330, z: 1080 }, { x: 11030, z: 1080 }],   // where she comes in when he is bound: the door of the mirror room, the wall across from it
   },
+  // PIECE 4 (ROUND 4, BRAN-SWAP): the corridor of the furnace, from the lent hammer until the fire is out · the captain's third part, from the shield that passes to him until the captain kneels
+  forge_now: [
+    { who: 'bran', piece: 4, can: 'playAs.bran', always: true, from: 'p4_hammer_lent', until: 'p4_corridor_out', keep: [2500, 3140, 660, 2440], door: { x: 2415, z: 985, face: [0.95, -0.3] }, free: [2510, 2570, 780, 960], mine: { walk_fire_cut: 'walk_fire' }, tell: 'bran_guard',
+      rise: [{ x: 2740, z: 830, face: [1, 0.2] }, { x: 2900, z: 1230, face: [0, 1], from: 'done:ev6_voice_1' }, { x: 2900, z: 1590, face: [0, 1], from: 'p4_loren_sent' }, { x: 2900, z: 2010, face: [0, 1], from: 'p4_markus_sent' }] },
+    { who: 'bran', piece: 4, can: 'playAs.bran', always: true, from: 'done:ev6_handover', until: 'p4_gareth_knelt', keep: [860, 2160, 1470, 2790], door: { x: 1146, z: 1696, face: [0.97, 0.25] }, sit: true, free: [1160, 1840, 1750, 2390],
+      rise: { x: 1500, z: 1660, face: [0, 1] }, back: { x: 1592, z: 2372, face: [-0.8, -0.6] } },
+  ],
 };
-const landOf = (area, H) => { const L = area ? LANDS[area.id] : undefined; if (!Array.isArray(L)) return L; if (H !== null && H !== undefined) for (let i = 0; i < L.length; i++) if ((L[i].from === undefined || H.flag(L[i].from)) && !H.flag(L[i].until)) return L[i]; return undefined; };
+const stands = (H, w) => w === undefined || (w.includes(':') ? H.st.isDone(w.slice(5)) || H.st.running === w.slice(5) : !!H.flag(w)), outside = (K, h) => h.x < K[0] || h.x > K[1] || h.z < K[2] || h.z > K[3];
+const landOf = (area, H) => { const L = area ? LANDS[area.id] : undefined; if (!Array.isArray(L)) return L; if (H !== null && H !== undefined) for (let i = 0; i < L.length; i++) if (stands(H, L[i].from) && !H.flag(L[i].until)) return L[i]; return undefined; };
 /** every row of an area (its bodies are loaded with the area, before their time has come) · may the row's own switch be on? (cans.playAs, or the word in `can`) */
 const landsOf = (area) => { const L = area ? LANDS[area.id] : undefined; return L === undefined ? [] : Array.isArray(L) ? L : [L]; }, may = (H, L) => H.cans[L.can ?? 'playAs'] === true;
 /** the test yard of the shield (play/bran_yard.js): ?piece=4&hero=bran in any area (the few to fight only in a test hall: lab2; foes=1 puts them anywhere, foes=0 nowhere). Nothing of it runs without that address */
@@ -78,7 +89,7 @@ class Watch {
 }
 
 export class Duo {
-  constructor(sc) { this.sc = sc; this.id = HE; this.kit = KITS.kael; this.kael = null; this.sera = null; this.bran = null; this.L = null; this.go = null; this.near = false; this.wait = 0.001; this.calm = 0.5; this.calm = 0; this.P = [0.5, 0.5, 0.5]; this.watch = new Watch(); }
+  constructor(sc) { this.sc = sc; this.id = HE; this.kit = KITS.kael; this.kael = null; this.sera = null; this.bran = null; this.L = null; this.go = null; this.near = false; this.wait = 0.001; this.calm = 0.5; this.calm = 0; this.tell = null; this.fellAt = null; this.falls = 0; this.P = [0.5, 0.5, 0.5]; this.watch = new Watch(); }
   // ───────── what has to be loaded ─────────
   /** the weapon of the one who is played there: in the convent her staff (her body is there already: the Sera of the court) */
   weapons(area) { const H = this.sc.host, R = []; if (H !== null) for (const L of landsOf(area)) if (H.piece >= L.piece && (may(H, L) || (L.gates !== undefined && H.cans['playAs.bride'])) && !R.includes(KITS[L.who].weapon)) R.push(KITS[L.who].weapon); return R; }
@@ -89,9 +100,10 @@ export class Duo {
   /** right after `new Sim`: the one the story says, if she may be played here */
   enter(area) {
     const sc = this.sc, H = sc.host, g = this.go; this.go = null; this.near = false; const L = this.L = landOf(area, H) ?? null; let w = HE;
-    if (H !== null && H.piece >= 2) { const s = H.st.state; if (L !== null && s.hero === L.who && this.can(area) && !H.flag(L.until)) w = L.who; if (s.hero !== w) s.hero = w; }
+    if (H !== null && H.piece >= 2) { const s = H.st.state; if (L !== null && (L.always === true || s.hero === L.who) && this.can(area) && !H.flag(L.until)) w = L.who; if (s.hero !== w) s.hero = w; }
     if (!this._wear(w) && w !== HE) { this._wear(HE); w = HE; H.st.state.hero = HE; }
     if (w !== HE) sc.sim.setHero(w); else this._goal();
+    if (w !== HE && L.mine !== undefined) { const s = H.st.state, o = L.mine[s.objective]; if (o !== undefined) { s.objective = o; H.objective = H.st.objectiveText?.() ?? H.objective; this.tell = L.tell; } }
     if (g !== null) { sc.fadeA = sc.fadeTo = 0; g.done?.(); }   // (an area change in the middle of the veil: the story must not wait for ever)
     if (YARD_HERO !== null) this._yard(YARD_HERO, sc.sim, area);
   }
@@ -99,9 +111,22 @@ export class Duo {
   _goal() { const H = this.sc.host; if (H === null) return; const s = H.st.state, o = this._his(s.objective); if (o === undefined) return; s.objective = o; H.objective = H.st.objectiveText?.() ?? H.objective; }
   _his(line) { for (const k in LANDS) for (const L of landsOf({ id: k })) { const o = L.his?.[line]; if (o !== undefined) return o; } return undefined; }
   /** after chapter.js has said where one stands up after a fall */
-  rest() { const L = this.L; if (this.id !== HE && L !== null && L.rise) this.sc.sim.respawnAt(L.rise.x, L.rise.z, 20); }
+  rest() { const L = this.L; if (this.id === HE || L === null || !L.rise) return; const r = this._up(L); if (L.always === true) this.sc.sim.respawnAt(r.x, r.z); else this.sc.sim.respawnAt(r.x, r.z, 20); }
+  /** where he stands up: of a list the last whose time has come */
+  _up(L) { let r = L.rise; if (Array.isArray(r)) { const A = r, H = this.sc.host; r = A[0]; for (let i = 1; i < A.length; i++) if (stands(H, A[i].from)) r = A[i]; } return r; }
+  /** the area stands, he has been set down: one who may not be there (a save of the version without him, a journey) stands at the beginning of his way */
+  placed() { const L = this.L, h = this.sc.sim.hero; this.rest(); if (this.id === HE || L === null || L.keep === undefined || !outside(L.keep, h)) return; this.sc._enterAt(null, this._up(L)); h._px = h.x; h._py = h.y; h._pz = h.z; }
+  /** what goes over a load with the one who is played: a save of Bran's says his rays and, beside them, the hunter's moon (`moon`); everybody else's is one number as ever */
+  moon() { return this.id === 'bran' ? this.sc.sim.duo.reso : undefined; }
+  carried(h, c) { const S = this.sc.sim; if (this.id === 'bran') { S.duo.reso = Math.min(h.resoMax ?? 3, c.moon ?? c.reso ?? 0); if (c.moon !== undefined && S.bran) S.bran.rays = Math.min(5, c.reso); } else if (c.moon !== undefined) h.reso = Math.min(h.resoMax ?? 3, c.moon); else if (c.reso !== undefined && h.reso !== undefined) this.sc._gaugeIn(h, c.reso); }
   /** he waits at the door (people.js build is over) */
-  people(area) { const D = landOf(area, this.sc.host)?.door; if (D !== undefined && this.can(area)) { const p = this.sc.people.join(this.sc, area, { id: HE, model: HE, x: D.x, z: D.z, face: D.face, talk: null, solid: false }, groundAt); if (p) p.duo = true; } }
+  people(area) { const D = landOf(area, this.sc.host)?.door; if (D !== undefined && this.can(area)) { const p = this.sc.people.join(this.sc, area, { id: HE, model: HE, x: D.x, z: D.z, face: D.face, talk: null, solid: false }, groundAt); if (p) p.duo = true; if (this.L !== null && this.L.always === true) this._post(area); } }
+  /** he stands (or sits) where this row wants him: his person is made when the row's time comes in the middle of a visit */
+  _post(area) {
+    const P = this.sc.people, L = this.L, D = L.door; let p = P.byId(HE); if (p === null) { p = P.join(this.sc, area, { id: HE, model: HE, x: D.x, z: D.z, face: D.face, talk: null, solid: false }, groundAt); if (p === null) return; p.duo = true; }
+    const f = D.face, l = Math.hypot(f[0], f[1]) || 1, g = groundAt(this.sc.W, D.x, D.z, Infinity); p.x = D.x; p.z = D.z; if (Number.isFinite(g)) p.y = g; p.hx = p.a3.dx = f[0] / l; p.hz = p.a3.dz = f[1] / l; p.put = true; p.fresh = false; p.wait = null; p.turns = L.sit !== true; p.act = null; p.face = null;
+    p.clip = L.sit === true ? floorOf(p.a3, 'hurt') : 'idle'; p.a3.anim.play(p.clip, { fade: 0, restart: true }); p.a3.anim.update(0.4);
+  }
   _wear(id) {
     const sc = this.sc, K = KITS[id]; let b = this[id];
     if (b === null) { if (id === HE) { this[id] = b = sc.heroA; } else { b = sc.cast?.actor(K.model, K.weapon, { grip: K.grip }) ?? null; this[id] = b; } }
@@ -127,14 +152,18 @@ export class Duo {
     if (g.did && k <= 0) this.go = null;
   }
   _change(id) {
-    const sc = this.sc, sim = sc.sim, h = sim.hero, was = this.id; sc.host.dir.part();
+    const sc = this.sc, sim = sc.sim, h = sim.hero, was = this.id, ox = h.x, oy = h.y, oz = h.z; sc.host.dir.part();
     // she takes over where her person stands beside him; he beside the door
     const p = sc.people.byId(id), at = id === HE && this.L !== null && this.L.back ? { ...this.L.back, y: h.y } : p && p.on && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 320 * 320 ? { x: p.x, z: p.z, y: p.y, face: [p.a3.dx, p.a3.dz] } : { x: h.x, z: h.z, y: h.y, face: [h.dirX, h.dirZ] };
     if (!this._wear(id)) { sc.host.st.state.hero = was; return; }
-    if (id !== HE) this.L = landOf(sc.area, sc.host) ?? this.L;   // (a row whose `from` was set since he came in)
+    if (id !== HE) { this.L = landOf(sc.area, sc.host) ?? this.L; if (this.L !== null && this.L.always === true) { sc.ally._end(); this._post(sc.area); if (sc.host.les.on) sc.host.unteach(sc.host.les.id); /* (the lesson of the shield that is called says the wrong button now) */ const F = this.L.free; if (F !== undefined) { at.x = Math.min(F[1], Math.max(F[0], at.x)); at.z = Math.min(F[3], Math.max(F[2], at.z)); } } }   // (a row whose `from` was set since he came in)
+    else if (was === 'bran') this._parts(at, ox, oy, oz);
+    if (id === 'bran') for (const e of sim.enemies) if (e.active && !e.dead && e.def.boss) { const dx = e.x - at.x, dz = e.z - at.z, d = Math.hypot(dx, dz) || 1; at.face = [dx / d, dz / d]; }   // (the captain charges a second later: the shield is on his side)
     sim.setHero(id); sc._enterAt(null, at); h._px = h.x; h._py = h.y; h._pz = h.z; h.ifr = Math.max(h.ifr, GRACE); this.calm = GRACE; sc.visY = sc.visYP = h.y; sc.cam.snap = true;
     sc._makeFxHandles(); sc.grown(); if (id !== HE) this.rest(); else { sim.rest = null; sc.ch._rest(); }
   }
+  /** the hunter has the pad again and Bran stays where he stood, as himself: a step beside the hunter if that is the same place */
+  _parts(at, x, y, z) { const P = this.sc.people, p = P.byId('bran'); if (p === null || p.waits !== true) return; const dx = at.x - x, dz = at.z - z, d = Math.hypot(dx, dz); if (d < 56) { at.x = x + 74; if (!this.sc._spotOk(at)) at.x = x - 74; if (!this.sc._spotOk(at)) at.x = x; } P.standAt(p, x, y, z, at.x - x || 1, at.z - z); }
   // ───────── the bind (the bride's fight; its own switch: cans['playAs.bride']) ─────────
   binds(area) { const H = this.sc.host; return H !== null && H.cans['playAs.bride'] === true && landOf(area, this.sc.host)?.gates !== undefined && this.can(area); }
   _held(id) { const S = this.sc.sim; return id === SHE && this.id === HE && !!S && S.opts.bind === true && S.br.held === 1 && !S.hero.dead && this.can(this.sc.area); }
@@ -147,6 +176,11 @@ export class Duo {
     if (to === this.id || !this._wear(to)) return; const sc = this.sc, S = sc.sim, h = S.hero, A = S.duo.away, p = sc.people.byId(HE); sc.host.st.state.hero = to; if (to === HE && sc.host.les.on && sc.host.les.id === 'bride_bind') sc.host.unteach('bride_bind');   /* MEND 3: (she fell; after the second light it is marked as done) */ if (to === HE) this._goal(); else if (A.on && sc.host.st.state.objective === 'face_bride') { sc.host.st.state.objective = 'sera_last'; sc.host.objective = sc.host.st.objectiveText?.() ?? sc.host.objective; } h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc.heroA.dx = h.dirX; sc.heroA.dz = h.dirZ; this.calm = GRACE; sc._makeFxHandles();
     if (p && p.duo) { const on = to === SHE && A.on, q = on ? A : this.L.door; p.x = q.x; p.z = q.z; p.y = on ? A.y : 0; p.put = on; p.turns = !on; const c = p.a3.asset.clips; p.clip = on ? (c.stun ? 'stun' : c.idle_combat ? 'idle_combat' : 'idle') : c.look_around ? 'look_around' : 'idle'; if (on) { p.a3.dx = p.hx = A.dirX; p.a3.dz = p.hz = A.dirZ; } p.a3.anim.play(p.clip, { fade: 0, restart: true }); }
   }
+  /** PIECE 4: he has fallen as Bran: from the second time on in the same stretch the line that belongs to it is said again (nothing new is written: the story's own lessons) */
+  fell() { if (this.id !== 'bran' || this.L === null) return; const r = this._up(this.L); if (r !== this.fellAt) { this.fellAt = r; this.falls = 0; } if (++this.falls >= 2) this.tell = this._lesson(); }
+  _lesson() { const H = this.sc.host; if (this.L.back !== undefined) return 'bran_push'; return H.flag('p4_markus_sent') ? 'dawn_wall' : H.st.isDone('ev6_loren') ? 'bran_push' : 'bran_guard'; }
+  /** two of the captain's charges have struck him: how the shield answers them */
+  braced() { if (this.id === 'bran') this.tell = 'bran_push'; }
   /** he at the door: posed here while she is played and the scene belongs to nobody else */
   _guard() {
     const sc = this.sc, W = this.watch, S = sc.sim, H = sc.host, L = this.L; let p = null;
@@ -155,10 +189,11 @@ export class Duo {
   }
   /** after the rules' tick: he holds the door */
   hold() {
-    if (this.id === 'bran') this._weight();
+    if (this.id === 'bran') this._weight(); if (this.tell !== null && !this.sc.host.st.busy && !this.sc.hud.modal && !this.sc.locked && !this.sc.sim.hero.dead) { const t = this.tell; this.tell = null; this.sc.host.remind(t); }   // (a save of the version without him: the lesson the lent hammer would have given)
     if (this.calm > 0) this.calm -= 1 / 60;
     this._guard();
     if (this._held(SHE)) { if (this.go === null && !this.sc.host.st.busy && (this.wait += 1 / 60) > 0.4) this._bind(); } else this.wait = 0.001;   // (a second bind after a fall: the story has told it already, the swap comes by itself)
+    { const L = this.L; if (L !== null && L.keep !== undefined && this.id === L.who) { const h = this.sc.sim.hero, K = L.keep; if (outside(K, h)) { if (h.x < K[0]) { h.x = K[0]; if (h.vx < 0) h.vx = 0; } else if (h.x > K[1]) h.x = K[1]; if (h.z < K[2]) h.z = K[2]; else if (h.z > K[3]) h.z = K[3]; } } }   // PIECE 4: he does not walk away from the fire
     const L = this.L; if (L === null || L.wall === undefined || this.id !== L.who || this.sc.sim.duo.away.on || this.sc._secId !== L.room) return; const h = this.sc.sim.hero, W = L.wall[0], s = -L.wall[1]; if ((h.x - W) * s >= 0) { if ((h.x - W) * s > 160) this.near = false; return; }
     h.x = W; if (h.vx * s < 0) h.vx = 0; if (!this.near && !this.sc.locked) { this.near = true; this.sc._toast(L.line, 'info'); }
   }

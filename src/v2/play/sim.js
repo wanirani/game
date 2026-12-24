@@ -4,7 +4,7 @@
 //   적   = 종류표(enemies.js)의 자료와 행동. 공격은 예고(windup) → 판정(strike) → 틈(recover), 판정은 보는 방향 기준 상자
 //   사건 = hooks 로 내보낸다 (발소리 · 휘두름 · 닿음 · 튕겨냄 · 착지 · 구르기 …). 모든 사건은 hooks.event(name, …) 로도 한 번씩 간다
 import { bindWorld, groundAtS, moveXZs, sectionOf, carryS, insideS, fitsS, freeSpotS, wayOutS, CARRY, STEP_UP, STEP_DOWN } from './collide.js';
-import { TUNE } from './tune.js';
+import { TUNE, stepLead } from './tune.js';
 import { MOVES, COMBO } from './moves.js';
 import { AI, kindOf, kindId, rnd } from './enemies.js';
 import { atkOf, difficulty } from './difficulty.js';   // BALANCE: the choice of difficulty - a blow is taken from its table when it begins (startAttack), the number that may strike at once in mayAttack
@@ -1216,10 +1216,11 @@ export class Sim {
   }
   /** 공격 진행: 예고(따라 돌기) → 판정(내딛기 · 맞히기 · 쏘기) → 틈 */
   runAttack(e, dt) {
-    const a = e.atk, t = e.stateT, h = this.hero, w0 = a.windup, s0 = w0 + a.strike, end = s0 + a.recover;
+    const a = e.atk, t = e.stateT, h = this.hero, w0 = a.windup, s0 = w0 + a.strike, end = s0 + a.recover, lead = TUNE.stepIn ? stepLead(a) : 0;   // CONTACT: the step into the blow begins with the stroke of the picture, not at the count
     if (t < w0) {
       e.phase = 'windup'; e.tele = t / w0;
       if (a.track && t < w0 * 0.8) { this._tx = h.x - e.x; this._tz = h.z - e.z; this._tr = a.track; this._turnS(e, dt); }
+      if (lead > 0 && t >= w0 - lead) this._stepInto(e, a, lead, dt);
       if (!e.swung && t >= w0 - 0.12) { e.swung = true; this.emit('enemySwing', e, a); this.hooks.sfx?.(a.kind === 'cast' ? 'cast' : 'swing'); }
     } else if (t < s0) {
       if (e.phase !== 'strike') {
@@ -1232,7 +1233,9 @@ export class Sim {
         e.pulseT = 0;
         if (a.radius && a.radius.fwd) this.hooks.spark?.(e.x + e.dirX * a.radius.fwd, e.gy + 4, e.z + e.dirZ * a.radius.fwd, 'slam');
       }
-      if (a.lunge) { this._sx = e.dirX; this._sz = e.dirZ; this._sv = a.lunge / a.strike; if (a.charge === true && e.def.onWall !== undefined) { const x = e.x, z = e.z; this._steer(e, dt, true); const mx = e.x - x, mz = (e.z - z) / 0.8; if (mx * e.dirX + mz * e.dirZ < a.lunge / a.strike * dt * 0.4) { this._hitWall(e); if (e.state !== 'attack') return; } } else this._steer(e, dt, true); }
+      if (a.lunge) { this._sx = e.dirX; this._sz = e.dirZ; this._sv = a.lunge / (a.strike + lead);
+        if (TUNE.stepIn && e.hitDone === true && a.charge !== true && e.def.material !== 'ghost') { const dx = h.x - e.x, dz = h.z - e.z, f = dx * e.dirX + dz * e.dirZ, q = e.r + h.r; if (f > 0 && f < q + 12 && Math.abs(dx * e.dirZ - dz * e.dirX) < q) this._sv = 0; }   // CONTACT: a blow that has landed does not carry him through the body it struck (a ghost goes through; who was missed is passed as before)
+        if (a.charge === true && e.def.onWall !== undefined) { const x = e.x, z = e.z; this._steer(e, dt, true); const mx = e.x - x, mz = (e.z - z) / 0.8; if (mx * e.dirX + mz * e.dirZ < a.lunge / a.strike * dt * 0.4) { this._hitWall(e); if (e.state !== 'attack') return; } } else this._steer(e, dt, true); }
       if (a.pulse) {   // 이어지는 노래: every 초마다 반지름 안의 영웅을 깎고 울림을 빼앗는다
         e.pulseT -= dt;
         if (e.pulseT <= 0) { e.pulseT += a.pulse.every; this.emit('pulse', e, a); const px = h.x - e.x, pz = h.z - e.z; if (!h.dead && px * px + pz * pz < a.pulse.r * a.pulse.r) { const SR = this._src; SR.e = e; SR.atk = a; SR.shot = null; this._hx = e.dirX; this._hz = e.dirZ; const r = this._hurt(a.dmg, SR); if (r === 'hurt' && a.pulse.reso) this.addReso(-a.pulse.reso); } }
@@ -1256,6 +1259,7 @@ export class Sim {
   }
   _atkHits(e, a, h) {
     if (h.dead) return false;
+    if (a.iron !== undefined && TUNE.stepIn && (a.box ? (h.x - e.x) * e.dirX + (h.z - e.z) * e.dirZ : hyp(h.x - e.x, h.z - e.z)) - h.r > a.iron) return false;   // CONTACT: the iron is not there yet, he is still coming on
     if (a.radius) {
       const R = a.radius, cx = e.x + e.dirX * R.fwd, cz = e.z + e.dirZ * R.fwd;
       return hyp(h.x - cx, h.z - cz) <= R.r + h.r && h.y <= e.y + R.y1 && h.y + h.h >= e.y + R.y0;
@@ -1280,6 +1284,10 @@ export class Sim {
    * 벽 모서리와 소품 사이에 끼어 영원히 서 있던 문제(requests.md envkit 3)의 답. straight = 돌아가기 없이(물러서기 · 내딛기)
    */
   steer(e, wx, wz, speed, dt, straight = false) { this._sx = wx; this._sz = wz; this._sv = speed; return this._steer(e, dt, straight); }
+  _stepInto(e, a, lead, dt) {   // CONTACT: `lead` seconds before the count (a body that stood still until then struck him with the iron still an arm's length off). He stops before the one he strikes; a ghost goes through
+    const h = this.hero, dx = h.x - e.x, dz = h.z - e.z, f = dx * e.dirX + dz * e.dirZ, q = e.r + h.r; if (e.def.material !== 'ghost' && f > 0 && f < q + 12 && Math.abs(dx * e.dirZ - dz * e.dirX) < q) return;
+    this._sx = e.dirX; this._sz = e.dirZ; this._sv = a.lunge / (a.strike + lead); this._steer(e, dt, true);
+  }
   _steer(e, dt, straight) {
     const wx = this._sx, wz = this._sz, speed = this._sv; let ux = wx, uz = wz;
     if (e.detourT > 0 && !straight) {

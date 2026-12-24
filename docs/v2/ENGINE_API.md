@@ -477,6 +477,11 @@ The rules' half is `src/v2/play/heroes.js` (PLAY_API 19); this is the scene's. N
 - **Talks** (`stagecam.js`): `dir.aside(p)` hides people, and enemies that still sleep, far behind somebody's close picture; Sera, standing left of whom she speaks to, turns a quarter to the picture. `_late()`: a speaker whom a flag of the same row has just put there gets his picture as soon as he stands. Kind `far` (FAR_A, FAR_K, FAR_UP): the last resort when no near place is free, and the picture of one who kneels beside one who stands.
 - **Fires after a cut** (`anchors.js`): a fire that a film or a talk cuts to burns at once.
 - **The pad** says `state.pad.attack.mode = 'whip' | 'staff'`.
+- **Bran played** (PIECE 4, ROUND 4; `cans['playAs.bran']`, in the address `branplay=1 | 0`). `LANDS[area]` may be a LIST of rows: the first whose `from` stands and whose `until` does not is the one. New words of a row, all optional:
+  `piece` · `can` (the switch) · `always` (the row says who is played, not the save: a save of the version without him goes on as Bran) · `keep` [x0, x1, z0, z1] he does not leave it · `free` [..] where he may take over · `rise` one place or a list, the last whose `from` stands · `sit` the other one sits at `door` · `mine` goal lines of the hunter's -> his · `tell` the line of help after the second fall · `back` where the hunter takes over again.
+  `forge_now` has two: the corridor (`p4_hammer_lent` .. `p4_corridor_out`) and the captain's third part (`done:ev6_handover` .. `p4_gareth_knelt`).
+- **The save** of Bran: `hero 'bran'`, `reso` = his rays, and beside it `moon` = the hunter's cells (absent for everybody else; `v` stays 1). `duo.moon()` writes it, `duo.carried()` reads it.
+- **Nobody twice**: while he is played his person and the called ally Bran are away; the hunter is the person at `door`.
 
 ## 16. PIECE 4 (2026-12-24, HOST): conditions, things that move, fog and still fire, Bran in the world — `src/v2/game/movers.js`, `index.js`, `parts.js`, `people.js`, `storyhost.js`
 

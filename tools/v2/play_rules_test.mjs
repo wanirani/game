@@ -1024,6 +1024,17 @@ if (TUNE.ult) {
   seed = keep; TUNE.ownHitstop = own;
 }
 
+// CONTACT (2026-12-24): a foe steps into his blow before it counts, and it counts when the iron is there
+{ const go = (kind, id, d, on = true) => { TUNE.stepIn = on; const s = new Sim(flatArena(900, 700, [{ kind, x: d, z: 0, active: true }]), {}), e = s.enemies[0], h = s.hero, a = e.def.attacks.find((q) => q.id === id), R = { a, at0: 0, gap: -1, late: -1 }; run(s, 0.05); e.cd = 9; e.x = d; e.z = 0; e.dirX = -1; e.dirZ = 0;
+    const hurt = s._hurt; s._hurt = function (dmg, src) { if (R.gap < 0) { R.gap = e.x - h.x; R.late = e.stateT - a.windup; } return hurt.call(this, dmg, src); }; s.startAttack(e, a);
+    run(s, a.windup + a.strike + 0.1, () => ({ mx: 0, mz: 0 }), () => { h.hp = h.hpMax; if (R.gap < 0) { h.x = 0; h.z = 0; } if (e.phase === 'windup') R.at0 = d - e.x; }); TUNE.stepIn = true; return R; };
+  const FAR = [['skeleton_soldier', 'stab', 158], ['skeleton_soldier', 'slash', 94], ['gravekeeper_armor', 'thrust', 216], ['mirror_maid', 'lunge', 206], ['mirror_maid', 'fan', 100], ['plague_corpse', 'grab', 146]].map(([k, i, d]) => [k + ' ' + i, go(k, i, d)]);
+  ok('CONTACT: begun from the far end of its reach every blow still reaches one who stands', FAR.every((q) => q[1].gap > 0), FAR.map((q) => `${q[0]} ${q[1].gap.toFixed(0)}`).join(' · '));
+  ok('CONTACT: and it counts only when the iron is there (his distance then is no more than the iron and his own body)', FAR.every((q) => q[1].gap <= q[1].a.iron + 18.5), FAR.map((q) => `${q[1].gap.toFixed(0)} of ${q[1].a.iron + 18}`).join(' · '));
+  ok('CONTACT: he has begun to step before the count', FAR.every((q) => q[1].at0 > 4), FAR.map((q) => q[1].at0.toFixed(0)).join(' '));
+  const N = [['skeleton_soldier', 'slash', 44], ['gravekeeper_armor', 'thrust', 56], ['mirror_maid', 'lunge', 44]].map(([k, i, d]) => go(k, i, d)); ok('CONTACT: close by it counts at once, and he does not step into the body he strikes', N.every((q) => q.late < 0.03 && q.at0 < 12), N.map((q) => `${q.late.toFixed(3)} ${q.at0.toFixed(0)}`).join(' · '));
+  const o = go('gravekeeper_armor', 'thrust', 216, false); ok('CONTACT: with TUNE.stepIn off he stands until the count, as before', o.at0 === 0, `${o.at0}`); }
+
 Math.random = realRandom;
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) { console.log('FAILED:\n  ' + fails.join('\n  ')); process.exit(1); }

@@ -149,3 +149,32 @@ export function captainBot(sim, inp, st, opts = {}) {
   if (c.rim.state > 0) { const m = 120; if (h.x < c.x0 + m) { to(1, uz * 0.5); return; } if (h.x > c.x1 - m) { to(-1, uz * 0.5); return; } if (h.z < c.z0 + m) { to(ux * 0.5, 1); return; } if (h.z > c.z1 - m) { to(ux * 0.5, -1); return; } }
   if (d > e.r + 78) to(dx, dz); else if (st.cd <= 0) { inp.attack = true; st.cd = 0.28; }
 }
+/**
+ * PIECE 4, ROUND 4: BRAN PLAYED (play/bran.js), in the corridor of the furnace and in the captain's third part. Shield up before every fire and through it; the ram into a row of three; behind the shield when a blow comes, then the
+ * hammer; a charge is held and thrown back; the bell beside a man who kneels; the great blow into the last fire and into the third charge. opts.goal [x, z] = where he walks when nobody is awake · opts.k 'usual' | 'beginner'
+ * (sees a blow later, forgets the shield at two fires of five, never rams, holds a charge until the shield throws by itself) | 'lost' (a beginner who never raises the shield at all until opts.told: the line of help after the second fall) · opts.rng · st is kept between the ticks
+ */
+export function branBot(sim, inp, st, opts = {}) {
+  const h = sim.hero, dt = 1 / 60, B = sim.bran, R = opts.rng ?? Math.random, poor = opts.k !== undefined && opts.k !== 'usual', bare = opts.k === 'lost' && !opts.told; st.cd = (st.cd ?? 0) - dt; st.g = (st.g ?? 0) - dt; st.t = (st.t ?? 0) + dt; st.ramT = (st.ramT ?? 0) - dt;
+  inp.mx = 0; inp.mz = 0; inp.attack = false; inp.dash = false; inp.guard = false; inp.skill = false; inp.skillHeld = false; inp.bell = false; inp.bellHeld = false; inp.jump = false; inp.jumpHeld = true; inp.attackHeld = false; inp.ult = false;
+  if (h.dead) { st.g = 0; return; } const to = (x, z, k = 1) => { const q = Math.hypot(x, z) || 1; inp.mx = (x / q) * k; inp.mz = (z / q) * k; }, up = (s = 0.2) => { if (bare) return; inp.guard = true; if (!h.guard && !st.pr) { inp.dash = true; st.pr = 6; } st.g = Math.max(st.g, s); }; if (st.pr > 0) st.pr--;   // (a press of the shield's button is inp.dash, the thumb that stays is inp.guard)
+  if (h.act === 'shove') { inp.guard = true; st.meet = (st.meet ?? 0) + dt; if (!poor && st.meet > 0.55 && st.cd <= 0) { inp.attack = true; st.cd = 0.3; } return; } st.meet = 0;
+  if (h.act === 'heave' || h.act === 'oath' || h.act === 'plant' || h.act === 'bronze' || h.act === 'relief') return;
+  let e = null, bd = 1e9, near = 0, kneel = null; for (const q of sim.enemies) { if (q.dead || q.state === 'dead' || !q.active || q.hid || q.buried) continue; if (Math.abs((q.gy ?? q.y) - h.y) > 130) continue; const d = Math.hypot(q.x - h.x, q.z - h.z); if (q.kneelRelief > 0) { if (d < 900) kneel = q; continue; } if (q.kneel > 0) continue; if (d < 170) near++; if (d < bd) { bd = d; e = q; } }
+  // the fire before him or over him
+  const F = sim.mv?.flames ?? []; let f = null; for (const q of F) { if (q.state === 'out' || !q.on || h.x < q.x0 || h.x > q.x1) continue; const m = q.d / 2 + h.r + 8; if (Math.abs(h.z - q.z) < m + 34) f = q; }
+  if (f !== null) { if (st.fire !== f.id) { st.fire = f.id; st.dare = poor && f.last !== true && R() < 0.4; } } else st.fire = null;
+  const five = !bare && B.rays >= 5 - 1e-6;
+  if (five && h.ultOk && ((f !== null && f.last === true) || (e !== null && e.def.boss && ((e.atk !== null && e.atk.charge === true) || (sim.cap?.met === 2)) && bd < 420) || (near >= 3))) { inp.ult = true; return; }
+  if (kneel !== null && !(e !== null && bd < 220)) { const d = Math.hypot(kneel.x - h.x, kneel.z - h.z); if (d > 92) to(kneel.x - h.x, kneel.z - h.z); else if (h.bellCd <= 0) inp.bell = true; if (f !== null && !(f.last === true)) up(); return; }
+  if (e !== null && bd < 760) {
+    const dx = e.x - h.x, dz = e.z - h.z, a = e.state === 'attack' ? e.atk : null; let hit = false; for (const q of sim.enemies) { const w = q.state === 'attack' && !q.dead && q.phase !== 'recover' ? q.atk : null; if (w === null) continue; const d = Math.hypot(q.x - h.x, q.z - h.z), left = w.windup - q.stateT; if (d < (w.charge ? 900 : 230) && left < (poor ? 0.16 : 0.3) && !(poor && ((q.id + Math.floor(sim.time ?? st.t)) % 3 === 0))) hit = true; }
+    if (hit) { to(dx, dz, 0.05); up(a !== null && a.charge ? 0.5 : 0.25); return; }
+    if (st.g > 0) { up(0); if (f !== null) to(dx, dz, 0.4); return; }
+    if (f !== null && !st.dare) { up(); const s = h.z < f.z ? 1 : -1; to(dx * 0.3, f.last === true ? s : Math.abs(dz) > 40 ? dz : s); return; }
+    if (!poor && st.ramT <= 0 && bd > 90 && bd < 330 && !e.def.boss && !(e.def.poise) && near < 2) { let row = 0; for (const q of sim.enemies) if (!q.dead && q.active && Math.abs((q.x - h.x) * dz - (q.z - h.z) * dx) / bd < 60 && (q.x - h.x) * dx + (q.z - h.z) * dz > 0) row++; if (row >= 2 || sim.enemies.filter((q) => !q.dead && q.active && q.state !== 'dead').length >= 3) { to(dx, dz); up(0.1); if (h.guard) { inp.attack = true; st.ramT = 2.6; } return; } }
+    const reach = e.r + 62; if (bd > reach) to(dx, dz); else if (st.cd <= 0) { to(dx, dz, 0.3); inp.attack = true; st.cd = poor ? 0.42 : 0.27; }
+    return;
+  }
+  st.g = 0; const G = opts.goal; if (G === undefined || G === null) return; const gx = G[0] - h.x, gz = G[1] - h.z; if (Math.hypot(gx, gz) < 16) return; to(gx, gz); if (f !== null && !st.dare) { up(); to(gx * 0.2, gz); }
+}

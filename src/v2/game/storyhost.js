@@ -65,6 +65,8 @@ export function clearSave() { clearSlot(activeSlot()); }
 
 /** PIECE 2 (SERA-SWAP): the two switches of the played Sera: the chapel · the bind of the bride's fight. In the address v2play=1 turns both on, v2play=0 both off (the cut version), v2play=chapel the first alone */
 export const PLAY_SERA = true, PLAY_BRIDE = true;
+/** PIECE 4: is Bran played in the corridor and in the captain's third part? ?branplay=1 | 0 in the address; without it PLAY_BRAN: true = the later version. The version in which he is only called stays as it is (`!can:playAs.bran`) */
+const PLAY_BRAN = false, playBran = () => { const m = /[?&]branplay=(\w+)/.exec(globalThis.location?.search ?? ''); return m ? m[1] === '1' : PLAY_BRAN; };
 const playSera = (what, own) => { const m = /[?&]v2play=(\w+)/.exec(globalThis.location?.search ?? ''); return m ? m[1] === '1' || m[1] === what : own; };
 const LATER = /^ev6_relief_(ian|dit|bern|loren)$/;   // PIECE 4: the reliefs that may come in the middle of a fight
 const TELL = 1.6;   // PIECE 4: s a later relief holds the scene after its words
@@ -75,7 +77,7 @@ export class StoryHost {
     mod = { ...mod, STORY: storyOf() }; this.piece = pieceOf();   // PIECE 2: the tables of this page's piece (1 = mod.STORY as it always was)
     this.sc = sc; this.STORY = mod.STORY; this.areaFlags = info?.AREA_FLAGS ?? {};
     this.warnings = []; this.seen = [];   // seen: what the player was shown, in order (tools read it: banners, lines, notices, objectives, prompts)
-    this.cans = { playAs: playSera('chapel', PLAY_SERA), 'playAs.bride': playSera('bride', PLAY_BRIDE), armour: false, 'playAs.bran': false };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
+    this.cans = { playAs: playSera('chapel', PLAY_SERA), 'playAs.bride': playSera('bride', PLAY_BRIDE), armour: false, 'playAs.bran': playBran() };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
     this.nightB = null; this.nightT = 0;         // PIECE 4: the story's own banner of a changed night (chapter 5): the landing of the crossing shows it again instead of its plain one
     this.grip = this.piece >= 4 ? new Grip(this) : null; this.anewT = 0.5;   // PIECE 4 (HOLD, grip.js): the scene in which the button is a hold: { hold(o, done), heldBy(o), tick(dt), release(), st: null | { k, word } } - ENGINE_API 16.3. null = both steps go on at once
     this.tellT = 0; this.placeT = 0;             // STAGE: seconds until the next notice may come (_turn) · seconds the name of a place keeps the prompt away
@@ -233,7 +235,7 @@ export class StoryHost {
     if (this.piece >= 2) { const r = this._endOf(o); end = r.end; if (r.r1 && !(ch && ch.card)) ch = { ...ch, card: true }; }   // PIECE 2: endings by their id, the last one decides (sheet 11.1)
     else if (o.why !== 'end' && !(o.ch && o.ch.card)) { const has = (L) => { for (const q of L ?? []) { if (!Array.isArray(q)) continue; if (q[0] === 'end') return String(q[1] ?? 'end'); if (q[0] === 'if') { const r = has(q[2]) ?? has(q[3]); if (r) return r; } } return null; }; for (const e of this.STORY.EVENTS ?? []) { if (!this.st.isDone(e.id)) continue; const r = has(e.steps); if (r) { end = r; break; } } }
     return { area: s.area, spawn: s.spawn ?? null, pos: same ? { x: o.pos.x, z: o.pos.z, y: Number.isFinite(o.pos.y) ? o.pos.y : undefined, face: Array.isArray(o.pos.face) ? o.pos.face : undefined } : null,
-      hp: Number.isFinite(o.hp) && o.hp > 0 ? o.hp : null, reso: Number.isFinite(o.reso) ? o.reso : 0, nights: o.nights && typeof o.nights === 'object' ? o.nights : null,
+      hp: Number.isFinite(o.hp) && o.hp > 0 ? o.hp : null, reso: Number.isFinite(o.reso) ? o.reso : 0, ...(Number.isFinite(o.moon) ? { moon: o.moon } : null), nights: o.nights && typeof o.nights === 'object' ? o.nights : null,
       coins: Number.isFinite(o.coins) && o.coins > 0 ? Math.floor(o.coins) : 0, broken: same && Array.isArray(o.broken) ? o.broken : null,
       ch: ch ? (end ? { ...ch, end } : ch) : end ? { end } : null };   // CHAPTER: the last rest spot, the last bell, the queen's health (chapter.js; an old save has none)   // BREAK: the coin count (an old save without it reads 0) and what was broken in the saved area
   }
@@ -256,7 +258,7 @@ export class StoryHost {
     if (h && sc.ready && a && !a.test) {
       const ok = h.onGround && !h.dead, p = ok ? h : h.safe ?? h;
       if (Number.isFinite(p.x) && Number.isFinite(p.z)) o.pos = { x: Math.round(p.x), z: Math.round(p.z), y: Math.round(p.y ?? 0), face: [h.dirX ?? 1, h.dirZ ?? 0] };
-      o.hp = h.dead || !(h.hp > 0) ? null : Math.round(h.hp); o.reso = (sc.heroId !== 'kael' ? sc.sim.duo.reso : h.reso) ?? 0;
+      o.hp = h.dead || !(h.hp > 0) ? null : Math.round(h.hp); o.reso = (sc.heroId === 'bran' ? sc._gauge(h) : sc.heroId !== 'kael' ? sc.sim.duo.reso : h.reso) ?? 0; { const m = sc.duo.moon(); if (m !== undefined) o.moon = m; }   // PIECE 4: (his rays; the hunter's moon beside them)
       const U = sc.sim.U; if (U && U.on && (!U.slam || U.n === 0) && sc.heroId === 'kael') o.reso = Math.min(h.resoMax ?? 3, o.reso + U.paid);   // ULT: written in the middle of a great blow that has not fallen yet (the enemies of this save stand), or that fell on nobody (the moon comes back at its end): the moon is in it too
     }
     return o;
@@ -304,7 +306,7 @@ export class StoryHost {
   }
   /** ULT: the first time in a game that the moon is full while an enemy is awake: the lesson of the great blow, once (model.burst, kept in save.scr). It waits for a quiet moment: no talk, no cut, no other lesson. An old save has never seen it */
   _burstTick() {
-    const sc = this.sc, s = sc.state, M = this.model, h = sc.sim?.hero; if (M.burst || !s.pad.burst.full || !(s.left > 0 || s.boss !== null) || !h || h.dead || h.act === 'ult' || sc.hud.lessonOn?.() || this.st.busy || this.locks() || sc.hud.modal || s.cross || !sc.ready) return;
+    const sc = this.sc, s = sc.state, M = this.model, h = sc.sim?.hero; if (M.burst || sc.heroId !== 'kael' || !s.pad.burst.full || !(s.left > 0 || s.boss !== null) || !h || h.dead || h.act === 'ult' || sc.hud.lessonOn?.() || this.st.busy || this.locks() || sc.hud.modal || s.cross || !sc.ready) return;
     const p = this.STORY.TEXT?.prompts?.burst; M.burst = true; if (p) this.teach(p.tip, { id: 'burst', label: p.label, action: p.action, until: 'ult' });
   }
   /** 12-24: what a player has to know the moment it happens, one or two short sentences: he rings the short bell or calls her light for the first time in a game, long before the story comes to teach it (the bell 36 minutes in); a blow that no guard

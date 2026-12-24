@@ -16,7 +16,7 @@ const P = (at, i) => [at, at + 1, i], ACTS = {
   guard: { n: 12, every: 5, s: [[2, 3, { dash: true, guard: true }], [3, 60, { guard: true }]], foes: [], blows: [22, 40] },
   walk: { n: 14, every: 5, s: [[2, 3, { mx: 1, dash: true, guard: true }], [3, 45, { mx: 1, guard: true }], [45, 99, { mx: 0, mz: 1, guard: true }]], foes: [], blows: [30, 42] },
   back: { n: 10, every: 5, s: [[0, 1, { mx: -1, dash: true, guard: true }], [1, 60, { mx: -1, guard: true }]], foes: [] },
-  parry: { n: 8, every: 4, s: [[2, 3, { dash: true, guard: true }], [3, 12, { guard: true }]], foes: [['skeleton_soldier', 62, 0]], parry: 6 },
+  parry: { n: 12, every: 5, s: [[2, 3, { dash: true, guard: true }], [3, 12, { guard: true }]], foes: [['skeleton_soldier', 62, 0]], parry: 6 },
   ram: { n: 14, every: 4, s: [[2, 3, { mx: 1, dash: true, guard: true, attack: true }], [3, 40, { mx: 1, guard: true }]], foes: [['skeleton_soldier', 130, 0], ['skeleton_soldier', 170, 20]] },
   bump: { n: 12, every: 4, s: [[2, 3, { mx: 1, dash: true, guard: true, attack: true }], [3, 40, { guard: true }]], foes: [['gravekeeper_armor', 220, 0]] },
   jump: { n: 12, every: 5, s: [P(2, { jump: true, jumpHeld: true }), [3, 14, { jumpHeld: true }], P(16, { attack: true })], foes: [['skeleton_soldier', 100, 0]] },

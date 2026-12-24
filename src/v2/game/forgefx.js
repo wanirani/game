@@ -7,6 +7,7 @@
 //   the wall    six shields of light and a gold line on the floor (Bran's great blow, and the captain's third charge)
 // NightFx owns the one ForgeFx and hands on its calls. With none of these things in an area it does nothing (chapters 1 and 4 stay as they are). Nothing is made per tick or frame.
 import { E, Q as K } from '../fx/engine.js';
+import { BranFx } from './branfx.js';   // DAWN: the ram's wake, the throw, the parry
 import { SPR } from '../fx/sprites.js';
 import { feel } from '../feel/index.js';
 import { pieceOf } from './piece.js';
@@ -47,7 +48,7 @@ export class ForgeFx {
     this.sc = sc; this.p4on = false; this.pot = { x: 0, y: 0, z: 0, r: 120, c: L_FIRE, i: 0 }; this.pot.i = 0.5; this.pot.i = 0;
     this.kneeOn = false; this.scrOn = false; this.on = false; this.foes = []; this.fires = []; this.S = null; this.smith = null;
     this.chain = { on: 0.5, x: 0.5, y: 0.5, z: 0.5, px: 0.5, py: 0.5, pz: 0.5, st: '', fade: 0.5, lane: 0.5, lx: 0.5, lz: 0.5, ldx: 0.5, ldz: 0.5, len: 0.5, gy: 0.5, k: 0.5 }; this.chain.on = this.chain.fade = this.chain.lane = 0;
-    this.wall = { t: -1.5, x: 0.5, y: 0.5, z: 0.5, dx: 0.5, dz: 0.5, life: 0.5, run: 0.5, n: 0, k: 0.5, auto: true }; this.wall.t = -1; this.flare = 0.5; this.flare = 0; this.cap = null; this.rimK = 0.5; this.rimK = 0; this.ringR = new Float64Array(2); this.scr = 0.5; this.scr = 0; this.gi = null; this.lim = 0; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.dx = 0.5; this.dz = 0.5; this.ax = new Float64Array(3);
+    this.wall = { t: -1.5, x: 0.5, y: 0.5, z: 0.5, dx: 0.5, dz: 0.5, life: 0.5, run: 0.5, n: 0, k: 0.5, auto: true }; this.wall.t = -1; this.line = new Float64Array(6); this.hand = new BranFx(this.sc); this.line[0] = -1; this.flare = 0.5; this.flare = 0; this.cap = null; this.rimK = 0.5; this.rimK = 0; this.ringR = new Float64Array(2); this.scr = 0.5; this.scr = 0; this.gi = null; this.lim = 0; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.dx = 0.5; this.dz = 0.5; this.ax = new Float64Array(3);
   }
   _s(n, at, v = 1, p = 1) { try { if (feel.has(n)) feel.play(n, at, v, p); } catch { /* no audio */ } }
   _foe(id) { const L = this.foes; for (let i = 0; i < L.length; i++) if (L[i].e.id === id || L[i].e.brother === id || L[i].e.kid === id) return L[i]; const E = this.sc.sim?.enemies ?? NO; for (let i = 0; i < E.length; i++) if (E[i].id === id) { const f = new Foe(E[i]); L.push(f); return f; } return null; }
@@ -60,11 +61,12 @@ export class ForgeFx {
     if (sc.amb?.anvil) sc.amb.anvil.onStroke = this.stroke ??= (who, n, level) => this._stroke(level);
   }
   _see(e) { if (e.kind === 'ember_knight' || e.kind === 'chain_smith' || e.kind === 'gareth') this.foes.push(new Foe(e)); }
-  release() { this.pot.i = 0; for (const f of this.fires) for (let i = 0; i < f.lamps.length; i++) f.lamps[i].r = f.r0[i]; this.foes.length = 0; this.fires.length = 0; this.on = false; this.S = null; this.cap = null; this.kneeOn = this.scrOn = false; const c = this.chain; c.on = c.fade = c.lane = 0; c.st = ''; this.wall.t = -1; this.flare = 0; this.rimK = 0; }
+  release() { this.pot.i = 0; for (const f of this.fires) for (let i = 0; i < f.lamps.length; i++) f.lamps[i].r = f.r0[i]; this.foes.length = 0; this.fires.length = 0; this.on = false; this.S = null; this.cap = null; this.kneeOn = this.scrOn = false; const c = this.chain; c.on = c.fade = c.lane = 0; c.st = ''; this.wall.t = -1; this.line[0] = -1; this.flare = 0; this.rimK = 0; }
   // ───────── the rules' events ─────────
   event(name, a, b) {
     const sc = this.sc, fx = sc.fx; if (!fx || a === null || a === undefined) return;
     switch (name) {
+      case 'ram': case 'shove': case 'parry': this.hand.event(name, a, b); return;
       case 'ironHit': case 'glowHit': this._struck(name === 'glowHit', a, fx); return;
       case 'hook': if (typeof b === 'string' && a === sc.sim.chain) this._hook(a, b, fx); return;
       case 'relief': { const f = this._foe(a.id); if (f !== null) { f.rel = 0; f.kn = 0; } return; }
@@ -116,6 +118,7 @@ export class ForgeFx {
   // ───────── the wall of shields ─────────
   _wall(x, y, z, dx, dz, life, run) { const w = this.wall; w.t = 0; w.x = x; w.y = y; w.z = z; w.dx = dx; w.dz = dz; w.life = life; w.run = run; w.n = 0; w.k = 0; w.auto = true; }
   _oath(what, n, h, x, y, z, fx) {
+    const D = this.sc.ult?.dawn; if (D !== undefined && D.ok) { if (what === 'hammer') { const l = this.line; l[0] = 0; l[1] = D.x; l[2] = y; l[3] = D.z; l[4] = D.dx; l[5] = D.dz; } D.event(what, n, h); return; }   // DAWN: the great picture (dawnshow.js); what follows is the plain one, for a card that cannot draw it
     const w = this.wall; if (what === 'start') { this._wall(x, y, z, h.dirX, h.dirZ, 9, 0); w.auto = false; fx.light(x, y + 90, z - 30, 420, L_GOLD, 1.2, 2.0, 0, 0); fx.particles.emit(GOLD, x, y, z, 0, 1, 0, 1, y); this._s('shield_set', h); }
     else if (what === 'line') { w.k = 1; this._s('dawn_line', h); }
     else if (what === 'shield') { w.n = n; const s = WALL.w * (n - 3.5), sx = x, sz = z; fx.particles.emit(GOLD, w.x + w.dx * 44 - w.dz * s, y, w.z + w.dz * 44 + w.dx * s, 0, 1, 0, 0.6, y); fx.light(sx, y + 60, sz, 240, L_GOLD, 0.9, 0.4, 0, 0); try { feel.note('dawn_note', n - 1, h); } catch { /* no audio */ } }
@@ -125,7 +128,7 @@ export class ForgeFx {
   }
   // ───────── tick ─────────
   tick(dt) {
-    const S = this.sc.sim, fx = this.sc.fx; if (this.S !== S || dt <= 0 || !fx || !S) return; if (this.wall.t >= 0) this._wallTick(dt, S); if (this.p4on) this._potTick(S); if (!this.on) { if (S.enemies.length > this.lim) { for (let i = this.lim; i < S.enemies.length; i++) this._see(S.enemies[i]); this.lim = S.enemies.length; if (this.foes.length > 0) this.on = true; } return; }
+    const S = this.sc.sim, fx = this.sc.fx; if (this.S !== S || dt <= 0 || !fx || !S) return; if (this.line[0] >= 0 && (this.line[0] += dt) > 8) this.line[0] = -1; if (this.wall.t >= 0) this._wallTick(dt, S); if (this.p4on) { this._potTick(S); this.hand.tick(dt, S, fx); } if (!this.on) { if (S.enemies.length > this.lim) { for (let i = this.lim; i < S.enemies.length; i++) this._see(S.enemies[i]); this.lim = S.enemies.length; if (this.foes.length > 0) this.on = true; } return; }
     if (fx.iron === 1) { fx.iron = 0; fx.playAt(PRESET_IDS['iron.dull'], this.bx, this.by, this.bz, -this.dx, -this.dz, 1, this.bx, this.by, this.bz); } else if (fx.iron === 2) fx.iron = 0;
     const F = fx.particles, L = this.foes; for (let i = 0; i < L.length; i++) this._foeTick(L[i], dt, S, F, fx);
     this._chainTick(dt, S); if (this.fires.length > 0) for (let i = 0; i < this.fires.length; i++) this._fireTick(this.fires[i], dt, S, F, fx);
@@ -178,7 +181,7 @@ export class ForgeFx {
   }
   _wallTick(dt, S) { const w = this.wall; w.t += dt; if (w.auto && w.n < WALL.n && w.t > 0.05 + 0.07 * w.n) { w.n++; try { feel.note('dawn_note', w.n - 1, S.hero, 0.7); } catch { /* no audio */ } } if (w.run > 0) { const O = 0.5; w.run = Math.min(1, w.run + dt / O); } if (S.cap && S.cap.wall > 0 && w.auto) { const h = S.hero; w.x = h.x; w.y = h.y; w.z = h.z; w.dx = h.dirX; w.dz = h.dirZ; } if (w.t >= w.life) w.t = -1; }
   /** a new life, a new area: nothing of before stands in the air */
-  cleared() { this.wall.t = -1; this.flare = 0; const c = this.chain; c.on = c.lane = 0; if (this.smith !== null) this._bare(this.smith.e, true); this.smith = null; }
+  cleared() { this.wall.t = -1; this.line[0] = -1; this.flare = 0; const c = this.chain; c.on = c.lane = 0; if (this.smith !== null) this._bare(this.smith.e, true); this.smith = null; }
   /** by name from the scene (Magic.p4) */
   p4(name, o) {
     const fx = this.sc.fx; if (!fx) return false; const x = o.x, y = o.y ?? 0, z = o.z;
@@ -210,7 +213,7 @@ export class ForgeFx {
   }
   decals(b, tx, tz) {
     const sc = this.sc, S = sc.sim; if (!S || this.S !== S) return; const g = sc.spr.glow, gi = this.gi ??= { u0: g.u0 + (g.u1 - g.u0) * 0.38, u1: g.u0 + (g.u1 - g.u0) * 0.62, v0: g.v0, v1: g.v1 }, t = S.time;
-    if (this.wall.t >= 0) this._wallFloor(b, g, gi); if (!this.on) return;
+    if (this.line[0] >= 0) this._lineFloor(b, g); if (this.wall.t >= 0) this._wallFloor(b, g, gi); if (!this.on) return;
     for (let i = 0; i < this.foes.length; i++) {   // the light of hot iron on the floor round his feet
       const f = this.foes[i], e = f.e; if (e.dead || e.hid || e.kind === 'chain_smith' || !this._seen(e.x, e.z, tx, tz)) continue; let k = e.glow > 0 ? e.glow : 0; if (f.rel >= 0) k = f.rel < 0.9 ? 0.5 * (1 - f.rel / 0.9) : 0; else if (f.kn > 0) k = Math.max(k, 0.3 + 0.08 * Math.sin(t * 2.4)); if (k < 0.03) continue; const r = (e.kind === 'gareth' ? 96 : 66) * (0.8 + 0.3 * k); this._pool(b, g, e.x, (e._gy ?? e.y) + 1, e.z, r, r * 0.8, POOL, 0.62 * k, 0, 5);
     }
@@ -248,6 +251,8 @@ export class ForgeFx {
   // six shields of light, side by side before him; a gold line on the floor under them. They go forward together (run 0..1), then thin out
   _at(i, w) { const s = WALL.w * (i - 2.5), f = 44 + 560 * (w.run > 0 ? 1 - (1 - w.run) * (1 - w.run) : 0); V3[0] = w.x + w.dx * f - w.dz * s; V3[1] = w.y; V3[2] = w.z + w.dz * f + w.dx * s; }
   _fade(w) { return clamp((w.life - w.t) / WALL.out, 0, 1) * (w.run > 0 ? 1 - 0.45 * w.run : 1); }
+  /** the line he drew stays 8 s after the hammer, and thins out from its two ends */
+  _lineFloor(b, g) { const L = this.line, t = L[0], al = Math.min(1, t * 1.2) * clamp((8 - t) / 2.5, 0, 1) * (0.8 + 0.2 * Math.sin(t * 5)), l = 246 * clamp((8.4 - t) / 3, 0.15, 1), x = L[1] + L[4] * 8, z = L[3] + L[5] * 8, sx = -L[5] * l, sz = L[4] * l, y = L[2] + 1.4; this._band(b, g, x - sx, z - sz, 20, x + sx, z + sz, 20, y, WALL_IN, 0.3 * al, 0, 5); this._band(b, g, x - sx, z - sz, 3.4, x + sx, z + sz, 3.4, y, WALLC, 0.85 * al, 0, 7); }
   _wallFloor(b, g, gi) {
     const w = this.wall, al = this._fade(w), l = WALL.line / 2 * ease(w.k > 0 || w.n > 0 ? Math.min(1, w.t / 0.5) : 0); if (l > 4) { this._at(2.5, w); const x = V3[0], y = w.y + 1.4, z = V3[2], sx = -w.dz * l, sz = w.dx * l; this._band(b, g, x - sx, z - sz, 34, x + sx, z + sz, 34, y, WALL_IN, 0.42 * al, 0, 5); this._band(b, g, x - sx, z - sz, 5, x + sx, z + sz, 5, y, FLARE, al, 0, 7); }
   }

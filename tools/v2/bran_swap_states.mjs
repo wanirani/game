@@ -1,0 +1,65 @@
+// BRAN PLAYED (PIECE 4, ROUND 4): who stands there across the swap, a save, a load, a fall, a closed app - in the corridor and in the captain's third part. The game with ?branplay=1, its story on.
+//   node tools/v2/bran_swap_states.mjs [--out dir] [--only corridor|captain|cut]      Not honest play: the tool sets him down, sends the two brothers by their flags and lets him fall by the rules' own _die.
+import { chromium } from 'playwright-core';
+import fs from 'node:fs';
+import { start } from '../serve.mjs';
+import { contextOptions } from '../qa/lib/viewports.mjs';
+const argv = process.argv.slice(2), arg = (k, d) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : d), OUT = arg('--out', '/tmp/claude-0/v4/bran_swap/states'), ONLY = arg('--only', ''); fs.mkdirSync(OUT, { recursive: true });
+const fix = (f) => fs.readFileSync(new URL('./fixtures/' + f, import.meta.url), 'utf8'), errs = []; let bad = 0, n = 0;
+const srv = await start(9400 + Math.floor(Math.random() * 90)), port = srv.address().port, ok = (c, t, x = '') => { n++; if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${t}${x ? '  (' + x + ')' : ''}`); };
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let ctx = null, page = null;
+const open = async (save) => { if (ctx) await ctx.close(); ctx = await browser.newContext({ ...contextOptions('fold_open'), deviceScaleFactor: 1, serviceWorkers: 'block' }); page = await ctx.newPage(); page.setDefaultTimeout(180000); page.on('pageerror', (e) => errs.push(e.message + ' ' + String(e.stack).split('\n')[1])); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text().slice(0, 300)); }); await page.addInitScript((s) => { if (!localStorage.getItem('bn.v2.save')) localStorage.setItem('bn.v2.save', s); }, save); };
+const boot = async (play = 1) => {
+  await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=0.5&piece=4&branplay=${play}`); await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 170000 }); await page.waitForFunction(() => window.__v2?.stats?.hud === 'ui', null, { timeout: 40000 });
+  await page.evaluate(() => {
+    const g = window.__game, sc = () => window.__v2.scene, S = (window.__b = { evs: [], twice: 0, veil: 0, veils: [] }), W = sc(), em = W.emit; g._pageHidden = true;
+    W.emit = function (k, d) { if (/^(boss|play|hero|trigger)/.test(k)) S.evs.push(k + ':' + (d?.phase ?? d?.id ?? d?.event ?? '')); return em.apply(this, arguments); };
+    S.idle = () => window.__v2.ready && !sc().hud.modal && !sc().host.st.busy && !sc()._go && !sc().xing && sc().fadeA <= 0.01 && sc().duo.go === null;
+    // one tick: the pages of a talk are turned, nobody may be seen twice
+    S.tick = (i) => { if (window.__v2.ready && sc().hud.modal === 'dialog' && i % 6 === 0) sc().hud.advanceDialog(); const s = sc(), h = s.sim?.hero; if (h && S.keep !== false && !h.dead) h.hp = h.hpMax; g.tick(1 / 60); if (!s.ready || !s.people) return;
+      const n = (s.heroId === 'bran' ? 1 : 0) + (s.people.byId('bran')?.on ? 1 : 0) + (s.ally.st !== '' ? 1 : 0), k = (s.heroId === 'kael' ? 1 : 0) + (s.people.byId('kael')?.on ? 1 : 0); if ((n > 1 || k > 1) && s.fadeA < 0.98) { S.twice++; S.how = `bran ${n} kael ${k} hero ${s.heroId} ally "${s.ally.st}" fade ${s.fadeA.toFixed(2)}`; }
+      if (s.duo.go !== null) S.veil++; else if (S.veil) { S.veils.push(+(S.veil / 60).toFixed(2)); S.veil = 0; } };
+    S.run = (t, what) => { const f = what ? new Function('sc', 'S', 'return ' + what) : null; let i = 0; for (; i < t * 60; i++) { S.tick(i); if (f && window.__v2.ready && f(sc(), S)) return i / 60; } return f ? -1 : i / 60; };
+    S.st = () => { const s = sc(), h = s.sim?.hero, p = (id) => { const q = s.people?.byId(id); return q ? (q.on ? [Math.round(q.x), Math.round(q.z), q.clip] : 'away') : null; }; return { area: s.area?.id, sec: window.__v2.section, who: s.heroId, saved: s.host.st.state.hero, kit: s.sim?.kit.id, x: Math.round(h.x), z: Math.round(h.z), rays: +(s.sim.bran?.rays ?? 0).toFixed(1), moon: +(s.heroId === 'kael' ? h.reso : s.sim.duo.reso).toFixed(1), goal: s.host.st.state.objective, bran: p('bran'), kael: p('kael'), ally: s.ally.st, twice: S.twice, how: S.how, part: s.sim.cap?.part, met: s.sim.cap?.met, boss: s.sim.enemies.filter((e) => e.def.boss).map((e) => [e.active, +(e.hp / e.def.hp).toFixed(2), e.bphase]).join() }; };
+    S.put = (x, z) => { const h = sc().sim.hero; h.x = x; h.z = z; h.vx = h.vz = 0; h.y += 0; const s = sc(); s._enterAt(null, { x, z }); s.cam.snap = true; };
+    S.fall = () => { const s = sc().sim, h = s.hero; S.keep = false; h.draughts = 0; h.ifr = 0; h.hp = 0; s._die(h); }; S.save = () => { sc().host.saveNow('leave'); const o = JSON.parse(localStorage.getItem('bn.v2.save')); return { hero: o.story.hero, reso: o.reso, moon: o.moon, pos: o.pos }; }; S.flag = (f) => { sc().host.st.state.flags[f] = true; sc()._whens(); };
+  });
+};
+const run = (t, w) => page.evaluate(([a, b]) => window.__b.run(a, b), [t, w ?? null]), st = () => page.evaluate(() => window.__b.st()), J = JSON.stringify, do_ = (f, a) => page.evaluate(([k, x]) => window.__b[k](...x), [f, a ?? []]);
+const pic = async (name) => { await page.evaluate(() => { window.__game.alpha = 1; window.__game.render(); }); await page.screenshot({ path: `${OUT}/${name}.jpg`, type: 'jpeg', quality: 70 }); };
+const long = async (t, w) => { for (let i = 0; i < t; i += 3) { const q = await run(3, w); if (q >= 0) return i + q; } return -1; };
+const load = async (play = 1) => { const o = await do_('save'); await boot(play); await run(0.5); return { o, s: await st() }; };
+const fall = async () => { await do_('fall'); const t = await long(20, "!sc.sim.hero.dead && S.evs.includes('hero.respawn:')"); await run(0.5); await page.evaluate(() => { window.__b.keep = true; }); return { t, s: await st() }; };
+const veils = () => page.evaluate(() => window.__b.veils), once = async (t) => { const s = await st(); ok(s.twice === 0, `nobody is seen twice: ${t}`, s.how ?? ''); };
+
+if (!ONLY || ONLY === 'corridor') {
+  console.log('── the corridor'); await open(fix('bran_loan_save.json')); await boot(); await long(20, 'S.idle()'); let s = await st(); ok(s.who === 'kael', 'before the loan it is the hunter', J(s));
+  await page.evaluate(() => { window.__v2.scene.sim.hero.reso = 2; }); await do_('put', [2300, 1000]); let t = await long(60, "sc.duo.go !== null"); ok(t >= 0, 'the hammer is lent: the veil', `after ${t.toFixed(1)} s`);
+  for (let i = 0; i < 6; i++) { await run(0.1); await pic('swap1_' + i); } await run(0.8); await pic('swap1_end'); s = await st(); ok(s.who === 'bran' && s.saved === 'bran' && s.kit === 'bran' && Array.isArray(s.kael), 'he is Bran, the hunter stands at the rail', J(s)); ok((await veils()).every((v) => v <= 0.6), 'the swap lasts at most 0.6 s', J(await veils())); await once('the first swap');
+  await long(20, 'S.idle()'); await do_('put', [2900, 860]); await run(1); await page.evaluate(() => { window.__v2.scene.sim.bran.rays = 4; }); let q = await load(); s = q.s; ok(s.who === 'bran' && s.rays === 4 && s.moon === 2 && Math.hypot(s.x - 2900, s.z - 860) < 30 && Array.isArray(s.kael), 'a save and a load at the first vent: Bran, his four rays, the hunter\'s two cells kept, the same spot', `${J(q.o)} ${J(s)}`); await pic('loaded1');
+  await do_('put', [2900, 960]); q = await fall(); s = q.s; ok(s.who === 'bran' && s.z < 960 && s.x > 2480, 'a fall before the first gust: he stands up as Bran at the corridor\'s mouth', J(s));
+  q = await load(); ok(q.s.who === 'bran', 'the app closed right after the fall', J(q.s)); await long(9, 'S.idle()');
+  await page.evaluate(() => { for (const e of window.__v2.scene.sim.enemies) if (e.group === 'corridor_bones') { e.dead = true; e.active = false; e.hp = 0; } }); await do_('put', [2900, 1090]); await long(30, "S.idle() && sc.host.st.isDone('ev6_voice_1')"); await do_('put', [2900, 1235]); await run(0.3); q = await fall(); ok(q.s.who === 'bran' && q.s.z > 1200 && q.s.z < 1300, 'after the first stretch a fall does not send him back to the mouth', J(q.s));
+  for (const [f, z] of [['p4_loren_sent', 1590], ['p4_markus_sent', 2010]]) { await do_('flag', [f]); await do_('put', [2900, z]); await run(0.3); q = await fall(); ok(q.s.who === 'bran' && Math.abs(q.s.z - z) < 60, `after ${f}: he stands up in the stretch he had reached`, J(q.s)); }
+  q = await load(); ok(q.s.who === 'bran' && q.s.z > 1900, 'and a load there', J(q.s)); await page.evaluate(() => { window.__v2.scene.sim.bran.rays = 2; });
+  await do_('put', [2470, 1000]); await page.evaluate(() => { const h = window.__v2.scene.sim.hero; h.x = 2300; }); await run(0.1); s = await st(); ok(s.x >= 2465, 'he does not walk away from the fire', J([s.x, s.z]));
+  await do_('put', [2900, 2330]); t = await long(60, "sc.duo.go !== null"); ok(t >= 0, 'the fire is out: the veil', `after ${t.toFixed(1)} s`); for (let i = 0; i < 6; i++) { await run(0.1); await pic('swap2_' + i); } await run(0.8); await pic('swap2_end'); s = await st(); ok(s.who === 'kael' && s.saved === 'kael' && Array.isArray(s.bran) && !Array.isArray(s.kael) && s.moon === 2, 'he is the hunter again, Bran beside him, his own moon', J(s)); await once('the way back');
+  q = await load(); ok(q.s.who === 'kael' && q.s.moon === 2, 'a load after it: the hunter', J(q.s));
+}
+if (!ONLY || ONLY === 'captain') {
+  console.log('── the captain'); await open(fix('gareth_save.json')); await boot(); await long(20, 'S.idle()'); let s = await st(); ok(s.who === 'kael', 'the hunter goes in', J(s));
+  await do_('put', [1500, 2300]); await long(40, "sc.sim.enemies.some((e) => e.def.boss && e.active) && S.idle()"); await page.evaluate(() => { const S = window.__v2.scene.sim, e = S.enemies.find((q) => q.def.boss); S.cap.fresh = false; S.cap.part = 2; S.cap.opened = true; e.bphase = 2; e.hp = Math.round(0.25 * e.def.hp); });
+  let t = await long(60, 'sc.duo.go !== null'); ok(t >= 0, 'part III: the shield passes, the veil', `after ${t.toFixed(1)} s`); for (let i = 0; i < 6; i++) { await run(0.1); await pic('swap3_' + i); } await run(0.8); await pic('swap3_end'); s = await st(); ok(s.who === 'bran' && Array.isArray(s.kael) && s.rays >= 3 && s.part === 3, 'he is Bran with three rays, the hunter sits against the pillar', J(s)); await once('the second swap');
+  await long(20, 'S.idle()'); await page.evaluate(() => { window.__v2.scene.sim.bran.rays = 4; }); let q = await load(); s = q.s; ok(s.who === 'bran' && s.rays === 4 && Array.isArray(s.kael), 'a save and a load in part III: Bran, his rays', `${J(q.o)} ${J(s)}`); await pic('loaded3'); await long(30, "sc.sim.enemies.some((e) => e.def.boss && e.active) && S.idle()"); s = await st(); ok(s.part === 3 && s.who === 'bran', 'the captain wakes in part III', J(s));
+  q = await fall(); s = q.s; ok(s.who === 'bran' && s.rays >= 3 && s.sec === 'furnace', 'a fall: Bran again, three rays, in the hall', J(s)); await long(30, "sc.sim.enemies.some((e) => e.def.boss && e.active) && S.idle()"); s = await st(); ok(s.part === 3 && /0\.2[0-9]/.test(s.boss), 'part III begins again at its top', J(s));
+  q = await load(); ok(q.s.who === 'bran', 'the app closed after the fall', J(q.s)); await long(30, "sc.sim.enemies.some((e) => e.def.boss && e.active) && S.idle()");
+  await page.evaluate(() => { const S = window.__v2.scene.sim, e = S.enemies.find((q) => q.def.boss); S.cap.met = 3; S.cap.broken = true; e.hp = Math.round(0.04 * e.def.hp); }); t = await long(80, "sc.duo.go !== null"); ok(t >= 0, 'he kneels: the veil', `after ${t.toFixed(1)} s`); for (let i = 0; i < 6; i++) { await run(0.1); await pic('swap4_' + i); } await run(0.8); await pic('swap4_end'); s = await st(); ok(s.who === 'kael' && Array.isArray(s.bran) && !Array.isArray(s.kael), 'he is the hunter again', J(s)); await once('the kneel');
+  q = await load(); ok(q.s.who === 'kael', 'a load at the kneel: the hunter', J(q.s));
+}
+if (!ONLY || ONLY === 'cut') {
+  console.log('── the version without him'); await open(fix('bran_loan_save.json')); await boot(0); await long(20, 'S.idle()'); await do_('put', [2300, 1000]); await long(60, "sc.host.st.isDone('ev6_loan') && S.idle()"); let s = await st(); ok(s.who === 'kael' && s.goal === 'walk_fire_cut', 'without the switch the hunter goes on', J(s)); await do_('put', [2900, 1235]); await run(0.5);
+  let q = await load(1); ok(q.s.who === 'bran' && q.s.goal === 'walk_fire' && Math.hypot(q.s.x - 2900, q.s.z - 1235) < 40, 'a save from the middle of the corridor of that version: with the switch he goes on as Bran where he stood', J(q.s)); q = await load(0); ok(q.s.who === 'kael', 'and back again without it', J(q.s));
+}
+for (const e of [...new Set(errs)].slice(0, 6)) { bad++; console.log('FAIL page error: ' + e); }
+console.log(bad ? `FAIL ${bad} of ${n}` : `ALL OK (${n})`); await browser.close(); srv.close(); process.exit(bad ? 1 : 0);

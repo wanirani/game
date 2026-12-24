@@ -1,6 +1,8 @@
 // v2 play — 조율값 한 곳. 단위: 거리 = 논리 px (1 m = UNIT 58), 시간 = 초, 속도 = px/초. docs/v2/PLAY_API.md §4
 export const UNIT = 58;
 
+/** CONTACT: how many seconds before the count a foe's step into this blow begins (stepT of the row, else the lead of the picture's stroke) */
+export const stepLead = (a) => (a.lunge > 0 && a.charge !== true ? a.stepT ?? a.snap ?? a.arrive ?? 0 : 0);
 export const TUNE = {
   // ── 영웅: 이동 ──
   runX: 410, runZ: 310,            // 가장 빠른 속도 (좌우 · 앞뒤 — 비스듬한 카메라에서는 깊이가 줄어 보여 앞뒤를 덜 준다). 빠르기 조율: 275 · 208 → 1.5배 (주인: "느린 느낌")
@@ -51,6 +53,7 @@ export const TUNE = {
   keepCall: true,      // a call (Sera called; her lantern) pressed while the rest has less left than a press is kept in mind (bufT) waits and goes, it is not refused (2026-12-23; play_seedrun.mjs asks with it off)
   lockSeen: 0.4,       // MEND2 (2026-12-23): the lock never jumps by itself, nor by the button, onto a ghost thinner than this (0 = as before: play_seedrun.mjs asks with it off)
   apart: 12,   // MEND 2 (2026-12-24): two foes keep this much more ground between them (px on top of both bodies + 18), and are parted faster. Measured with balance3d: the share of a fight in which two stand closer than 46 px fell from 15-44 % to 0-4 % (bats 21 %), the fights last 0-1 s longer and cost him the same. 0 = as before (play_seedrun.mjs)
+  stepIn: true,   // CONTACT (2026-12-24): a foe's step into a blow begins with the stroke of the picture (`arrive` / `snap` of the row, s before the count), stops at the body it has struck, and counts when the iron is there (`iron` of the row: how far before his middle the end of the weapon is, px). false = as before (play_seedrun.mjs)
   corners: true,   // CORNERS (nav.js): an enemy that something stands between it and him goes the way round, and does not strike through a wall. false = as before 2026-12-23 (only play_seedrun.mjs turns it off: with it off chapter 1 is the old game bit for bit)
   callCd: 6, callAt: 0.32, callT: 0.7, callR: 190, callDur: 5, callAim: 260, callNear: 110,   // 부름(세라의 등불): 쉼 · 빛이 놓이는 때 · 동작 길이 · 빛의 반지름 · 머무는 시간 · 락온 대상이 이 거리 안이면 그 발밑에
   // ── the lantern (PIECE 2, PLAY_API 16, lightables.js): [radius, stays, rests] by level (level 1 = callR, callDur, callCd above) · a lantern stand: reach, rest · how far the light looks for a thing = callAim (before him), callNear (all round)
@@ -72,7 +75,7 @@ export const TUNE = {
   //   plant [to set it down, stands, rest, how far they hear it] · bronze [s, the hammer meets the rim, r, px a s, push, stagger s] · chip = his share of what a guarded blow still takes · oath = the great blow 「새벽 서약」: times from the press
   bran: { run: 390 / 410, surge: [150, 0.26, 0.44], walk: 300, turn: 15, tap: 0.3, ram: [720, 330 / 720, 2.4, 0.95, 0.14], carry: 5, bumpT: 0.7, riposte: 0.4, riposteT: 1.2, plant: [0.25, 1.5, 6, 340], bronze: [0.35, 0.13, 300, 1180, 560, 0.7], chip: 0.5,
     rays: 5, rayBlock: 1, rayParry: 2, rayGust: 1, gust: 170,
-    meet: { gap: 62, v: 440, slow: 6, hold: 1.2, least: 0.3, heave: 0.42, at: 0.14, back: 760, open: 4, parry: 1.5 },
+    meet: { gap: 62, v: 440, slow: 6, hold: 1.2, least: 0.3, heave: 0.42, at: 0.14, back: 760, light: 1.8, open: 4, parry: 1.5 },
     oath: { T: 2.4, line: 0.3, shields: [0.5, 1.15], n: 6, run: [1.25, 1.75], far: 600, side: 230, wallMv: 8.8, hammer: 2.0, r: 260, hammerMv: 13, still: 0.12, free: 0.24, push: 620, stun: 1.3, after: 0.6, up: 200, down: 120, brk: 260 } },
   // ── 적 ──
   enemyPace: 1.2,                  // 적의 걷기 · 다가오기 빠르기 배수 (enemies.js 의 speed 에 곱한다). 예고(windup) 길이는 그대로 — 읽을 수 있어야 공정하다

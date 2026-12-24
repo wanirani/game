@@ -9,7 +9,7 @@ import { Rig, clipFromAnim, qmul, qconj, sampleClip, applyPose, CPose } from '..
 import { ASK, BP, CARRY, bodyOf, bodyStep, carryWeapon, stepFoot, worldQuat } from '../char3d/body.js';
 import { driveHero as driveHeroProto } from '../char3d/hero3d.js';
 import { loadAnimLib } from './animlib.js';
-import { TUNE } from './tune.js';
+import { TUNE, stepLead } from './tune.js';
 import { KINDS } from './enemies.js';
 
 const GROUPS = ['locomotion', 'combat', 'reactions', 'magic', 'enemy'];
@@ -186,7 +186,7 @@ function warpAttackPO(clip, a) {   // WM.t → _oT.time
   const SK = a.cut ?? clip.meta?.strike;   // (a.strike 는 판정 길이(초)다 — 클립 구간은 a.cut)
   if (SK) { s0 = SK[0]; s1 = SK[1]; }
   else { const r = clip.events?.find((e) => e[1] === 'release'); if (r) { s0 = r[0]; s1 = Math.min(dur, r[0] + 0.16); } else { s0 = dur * 0.4; s1 = dur * 0.62; } }
-  const w = a.windup - (a.snap ?? 0), st = a.strike;   // snap: the picture's stroke begins so many seconds before the rule's, so the iron is AT him when the blow counts (PIECE 4)
+  const w = a.windup - (a.snap ?? a.arrive ?? 0), st = a.strike;   // snap: the picture's stroke begins so many seconds before the rule's, so the iron is AT him when the blow counts (PIECE 4)
   if (t < w) { const u = 1 - t / w, lead = Math.min(s0, w * 1.5); _oT.time = s0 - lead * u * u; }
   else if (t < w + st) _oT.time = s0 + (s1 - s0) * ((t - w) / st);
   else _oT.time = Math.min(dur - 0.01, s1 + (t - w - st) * 1.1);
@@ -403,7 +403,7 @@ function branFeet(h, st, w) {
 /** the shield's stance over whatever clip runs ('' = the clip decides) */
 function branWant(ch, h, st) {
   const H = ch.rig.hold; if (H === null || H === undefined) return;
-  H.want = h.dead || st === 'hurt' ? '' : st === 'shield' || st === 'surge' || st === 'ram' || st === 'shove' || st === 'heave' ? 'guard' : st === 'bronze' ? 'thrust' : st === 'plant' ? (h.actT > 0.12 ? 'plant' : 'guard') : st === 'attack' && h.move !== null && h.move.kind === 'plunge' ? (h.plungeLand === null ? 'guard' : 'plant') : '';
+  H.want = h.dead || st === 'hurt' ? '' : st === 'shield' || st === 'surge' || st === 'ram' || st === 'shove' || st === 'heave' ? 'guard' : st === 'bronze' ? (h.actT < 0.3 ? 'ring' : '') : st === 'oath' && h.actT < TUNE.bran.oath.hammer - 0.36 ? (h.actT > 0.14 ? 'plant' : 'guard') : st === 'plant' ? (h.actT > 0.12 ? 'plant' : 'guard') : st === 'attack' && h.move !== null && h.move.kind === 'plunge' ? (h.plungeLand === null ? 'guard' : 'plant') : '';
 }
 /** line of points: at a .. b -> c .. d */
 const span = (t, a, b, c, d) => c + (d - c) * clamp((t - a) / (b - a), 0, 1);
@@ -417,7 +417,7 @@ function branPose(ch, C, A, h, S, st, dt, T) {
   if (st === 'bronze') { A.play('knell', PO(0.04, t + 0.01)); return; }
   if (st === 'shove') { A.play('brace', PO(0.04, Math.min(1.68, t) + (t > 0.5 && t < 1.6 ? 0.012 * Math.sin(t * 41) : 0))); return; }
   if (st === 'heave') { A.play('heave', PO(0.03, t + 0.005)); return; }
-  if (st === 'oath' && C.axe_chop) { const O = Q.oath; A.play('axe_chop', PO(0.1, t < 0.5 ? span(t, 0, 0.5, 0.05, 0.6) : t < O.hammer - 0.16 ? span(t, 0.5, O.hammer - 0.16, 0.6, 0.86) : t < O.hammer ? span(t, O.hammer - 0.16, O.hammer, 0.86, 1.07) : span(t, O.hammer, O.T, 1.07, 1.62))); return; }
+  if (st === 'oath') { A.play('vow', PO(0.06, Math.min(2.38, t))); return; }   // (its keys are the rules' own seconds: branposes.js)
   A.play('block', PO(0.08));
 }
 /** how far he bends behind the shield, and what a blow on it does to him: the trunk gives, the feet do not hear of it */
@@ -612,7 +612,7 @@ const WT = {
 const WT0 = { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.99 }), walk: FEET({ max: 30.5 }), rattle: 0, drop: 0.01 }, W_ATK = FEET({ max: 44.5 }), W_CAP = FEET({ max: 15.5, lift: 0.07 }), W_HIT = FEET({ max: 30.5 }), W_DOWN = FEET({ lock: 0 }), W_MEET = FEET({ max: 60.5, reach: 0.001, straight: 0.985 });   // W_MEET: against the shield his hips stay as low as the pose has them (branposes.js)
 function actorBody(ch, e, S, D, atk, dt) {
   const V = WT[D.model] ?? WT0, dead = e.state === 'dead' || e.dead, down = dead || e.anim === 'buried' || e.state === 'rise' || e.low === true || (D.rises === false && (e.kneel > 0 || e.hauled > 0)) || (e.fell > 0 && e.state === 'stagger'), walk = e.anim === 'walk' && !atk && !down, F = down ? W_DOWN : e.anim === 'meet' ? W_MEET : atk ? (D.trails === true && atk.charge !== true ? W_CAP : W_ATK) : e.state === 'stagger' || e.anim === 'hurt' ? W_HIT : walk ? V.walk : V.stand, A = ASK, B = bodyOf(ch), rig = ch.rig;
-  if (S.b === null) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, yaw: 0.001, rev: 0, drop: 0.001, dropV: 0.001, rat: 0.001, ratV: 0.001, x: e.x, z: e.z, onL: 0, onR: 0, atk: null, car: V.carry ? 1.001 : 0, aim: 0.001, vf: 0.001 };
+  if (S.b === null) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, yaw: 0.001, rev: 0, drop: 0.001, dropV: 0.001, rat: 0.001, ratV: 0.001, x: e.x, z: e.z, onL: 0, onR: 0, atk: null, hind: 0, car: V.carry ? 1.001 : 0, aim: 0.001, vf: 0.001 };
   const b = S.b, k = Math.min(1, dt * 11);
   b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k;
   if (F === W_MEET) { b.reach = F.reach; b.straight = F.straight; b.narrow = F.narrow; b.back = 0.001; }
@@ -635,7 +635,10 @@ function actorBody(ch, e, S, D, atk, dt) {
     const cw = b.car > b.aim ? b.car : b.aim;
     if (cw > 0.02) { const q = V.carry && b.car > 0.02 ? b.aim / (b.aim + b.car) : 1, r = 1 - q; CARRY.x = 0.02 * q + (r > 0 ? V.carry[0] * r : 0); CARRY.y = -0.06 * q + (r > 0 ? V.carry[1] * r : 0); CARRY.z = 0.99 * q + (r > 0 ? V.carry[2] * r : 0); CARRY.w = cw; CARRY.wrist = 0.9 + 0.55 * q; CARRY.rate = dt * (on ? 30 : 11); carryWeapon(ch); } else if (ch._cr) ch._cr = ch._cx = ch._cy = ch._cz = 0; }
   const s = ch.scale / 58; A.stretch = 1; A.drag = V.drag ? 1 : 0; A.lock = skid || S.py > 0 ? 0 : F.lock; A.max = F.max * s; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; A.pitch = 0; A.yaw = b.yaw; A.shiftZ = down ? 0 : S.hf * 0.006; A.shiftY = b.drop; A.swing = walk ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0; A.even = atk || down || F === W_HIT || F === W_MEET ? 0 : 11;
-  if (atk && atk.lunge > 6 && e.phase === 'strike' && b.atk !== e.atk) { b.atk = e.atk; stepFoot(ch, 0, atk.strike + 0.06); } else if (!atk || e.phase === 'windup') b.atk = null;
+  // the feet go with the body (CONTACT): the front foot first; when the body has gone over it the hind foot is drawn after it - left where it was it hung in the air through the whole recovery, its leg too short
+  if (atk && atk.lunge > 6) { const ld = stepLead(atk), T = atk.strike + ld, t = e.stateT - atk.windup + ld, far = atk.lunge > 24 && atk.charge !== true;   // t = seconds since he began to step
+    if (t < 0) b.atk = null; else if (b.atk !== e.atk) { if (e.phase !== 'recover') { b.atk = e.atk; b.hind = far ? 1 : 0; stepFoot(ch, 0, far ? Math.max(0.1, T * (1 - 16 / atk.lunge)) : atk.strike + 0.06 + (e.phase === 'windup' ? atk.windup - e.stateT : 0)); } }
+    else if (b.hind > 0 && (t >= T * Math.min(0.55, 40 / atk.lunge) || e.phase === 'recover')) { b.hind = 0; stepFoot(ch, 1, Math.max(0.16, T - t + 0.12)); } } else b.atk = null;
   B.soft = 18.5; BP.x = e.x; BP.y = e.y; BP.z = e.z; BP.dt = dt; bodyStep(ch);
 }
 /** CAST-A: the people of the convent, each with a carriage of her own. back = degrees the chest comes up over the clip · up = how high the first step out of standing lifts the foot (model units; 0.045 = everybody's) · max = how far a planted foot may trail before it is lifted and set again (px; 26.5 = everybody's: on a right-angle turn that foot was drawn over the floor) */

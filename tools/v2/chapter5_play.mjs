@@ -23,7 +23,8 @@ const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const GL_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 const DIFF = args['red-moon'] ? 'red' : args.story ? 'story' : args.normal ? 'normal' : null; if (args.wood && String(args.wood) !== '0') process.env.WOOD = '1';   // ROAD: --red-moon | --story | --normal = the difficulty the save is given (without one: what the save says) · --wood 1 = the wooden block first, the shut door, the way back for the stone
 const LAB = !!args.lab && String(args.lab) !== '0';
-const PLAY = args.cut ? '&v2play=0' : args.sera ? '&v2play=1' : '';   // AUDIT: --cut 1 = Sera is only called, --sera 1 = she is played in the chapel and in the bind (without either: as the tree is set)
+const BRANP = !!args.bran && String(args.bran) !== '0', PLAY = (args.cut ? '&v2play=0' : args.sera ? '&v2play=1' : '') + (args.bran ? '&branplay=' + (BRANP ? 1 : 0) : '');   // ROUND 4: --bran 1 = Bran is played in the corridor and in part III, --bran 0 = he is only called (without it: as the tree is set)
+//   // AUDIT: --cut 1 = Sera is only called, --sera 1 = she is played in the chapel and in the bind (without either: as the tree is set)
 const SAVES = `${OUT}/saves`, SHOTD = `${OUT}/shots`, SF = `${OUT}/state.json`;
 fs.mkdirSync(SAVES, { recursive: true }); fs.mkdirSync(SHOTD, { recursive: true });
 if (!args.from) for (const d of [SAVES, SHOTD]) for (const f of fs.readdirSync(d)) if (/^\d{3}_.*\.(json|png)$/.test(f)) fs.rmSync(`${d}/${f}`);   // a clean run starts with empty save and still folders (only this tool's own files)
@@ -132,16 +133,17 @@ function installCa() {
   A.why = () => { try { const sc = v.scene, sim = sc.sim, h = sim.hero, P = A.path, tg = sim.enemies.find((e) => e.id === B.tgId && !e.dead && e.state !== 'dead'); let nb = null, nd = 1e9; for (const e of sim.enemies) { if (e.dead || e.state === 'dead') continue; const d = Math.hypot(e.x - h.x, e.z - h.z); if (d < nd) { nd = d; nb = e; } }
     return 'bot: ' + (P ? 'way point ' + A.wi + '/' + P.length + ' (' + Math.round(P[A.wi][0]) + ',' + Math.round(P[A.wi][1]) + ')' : 'flat route') + '; last decision ' + (A.lastO ?? '-') + '; target ' + (tg ? tg.kind + '@' + Math.round(tg.x) + ',' + Math.round(tg.z) + ',y' + Math.round(tg.y) + ' ' + tg.state + (tg.active ? ' awake' : ' asleep') : 'none') + '; nearest enemy ' + (nb ? nb.kind + ' ' + Math.round(nd) + ' px y' + Math.round(nb.y) + ' ' + nb.state + (nb.active ? ' awake' : ' asleep') : 'none') + '; hero ' + (h.onGround ? 'on the ground' : 'in the air') + (h.move ? ' in ' + h.move.id : '') + (h.act ? ' act ' + h.act : '') + (h.guard ? ' guarding' : '') + '; off-wall starts ' + (A.offWall ?? 0) + ', door turns ' + (A.doorTurns ?? 0); } catch (e) { return 'bot: (state not readable: ' + (e?.message ?? e) + ')'; } };
   // ── THE BRIDE (ROAD, round 3): brideBot of play_bot.mjs thinks, five fingers on the pad do it (the same way as bride_page.mjs). It is on only while A.bride is set and he stands in her room; talks and cuts are tapped as everywhere
-  const BF = (A.bf = { down: {}, tm: {}, inp: {}, st: {}, stick: false, press: {}, falls: 0, uses: {}, wins: {} }), BID = { attack: 41, roll: 42, jump: 43, skill: 44, bell: 45 };
+  const BF = (A.bf = { down: {}, tm: {}, inp: {}, st: {}, stick: false, press: {}, falls: 0, uses: {}, wins: {} }), BID = { attack: 41, roll: 42, jump: 43, skill: 44, bell: 45, burst: 46 };
   const bset = (k, on) => { const b = btn(k); if (!b || !!BF.down[k] === on) return; BF.down[k] = on; if (on) BF.press[k] = (BF.press[k] ?? 0) + 1; fire(on ? 'pointerdown' : 'pointerup', BID[k], b.cx, b.cy); };
   A.bup = () => { for (const k in BID) bset(k, false); if (BF.stick) { fire('pointerup', 21, B.ts.x0, B.ts.y0); BF.stick = false; } BF.tm = {}; };
   A.brideIn = () => { const h = v.scene.sim?.hero; if (h) BF.in = h.x > 10190 || (BF.in && h.x > 9700); return !!A.bride && !!h && v.area === 'convent_now' && BF.in && v.scene.sim.enemies.some((e) => e.def?.boss && !e.dead && e.state !== 'dead'); };
   A.capIn = () => A.captain && v.area === 'forge_now' && !!v.scene.sim?.cap && v.scene.sim.enemies.some((e) => e.kind === 'gareth' && e.active && !e.dead && e.state !== 'dead');   // (HOLD: the captain is fought by captainBot with the same five fingers; the rings of the anvil are jumped)
+  A.branIn = () => v.scene.sim?.kit?.id === 'bran';   // ROUND 4: he is Bran: branBot of play_bot.mjs with the same fingers, along the way the beat has planned
   A.brideStep = () => {
-    const s = v.scene.sim, I = BF.inp, S = B.ts; if (S.stick) B.touchEnd(); A.relJump(); if (s.kit?.id === 'sera') { if (!BF.sera) { BF.sera = s.time || 1; A.bup(); BF.stick = false; } window.__sb(s, I, BF.st2 ??= {}); } else if (A.capIn()) window.__cb(s, I, BF.st3 ??= {}); else { if (BF.sera) { (BF.binds ??= []).push(+(s.time - BF.sera).toFixed(1)); BF.sera = 0; } window.__bb(s, I, BF.st); }   /* (AUDIT: bound by the thorns, the player is Sera) */
+    const s = v.scene.sim, I = BF.inp, S = B.ts; if (S.stick) B.touchEnd(); A.relJump(); if (s.kit?.id === 'sera') { if (!BF.sera) { BF.sera = s.time || 1; A.bup(); BF.stick = false; } window.__sb(s, I, BF.st2 ??= {}); } else if (A.branIn()) { if (A.path) A.follow(); const G = A.path ? A.path[A.wi] : A.flat?.[0] ?? null; window.__brb(s, I, BF.st4 ??= {}, { goal: G, k: A.branK }); if (I.ult) BF.oath = (BF.oath ?? 0) + 1; } else if (A.capIn()) window.__cb(s, I, BF.st3 ??= {}); else { if (BF.sera) { (BF.binds ??= []).push(+(s.time - BF.sera).toFixed(1)); BF.sera = 0; } window.__bb(s, I, BF.st); }   /* (AUDIT: bound by the thorns, the player is Sera) */
     if (!BF.stick) { fire('pointerdown', 21, S.x0, S.y0); BF.stick = true; } fire('pointermove', 21, S.x0 + I.mx * 60, S.y0 - I.mz * 60);
     const tap = (k, want, hold, rest) => { let q = BF.tm[k] ?? 0; if (hold) { bset(k, true); q = -1; } else if (q === -1) { bset(k, false); q = -rest - 1; } else if (q > 0) { if (--q === 0) { bset(k, false); q = -rest - 1; } } else if (q < -1) { if (++q === -1) q = 0; } else if (want) { bset(k, true); q = k === 'jump' ? 14 : 3; } BF.tm[k] = q; };
-    tap('roll', I.dash, I.guard, 6); tap('attack', I.attack, I.attackHeld, 4); tap('skill', I.skill, false, 8); tap('bell', I.bell, I.bellHeld, 8); if (A.capIn()) tap('jump', I.jump, false, 6); if (s.kit?.id !== 'sera') A.ultStep();
+    tap('roll', I.dash, I.guard, 6); tap('attack', I.attack, I.attackHeld, 4); tap('skill', I.skill, false, 8); tap('bell', I.bell, I.bellHeld, 8); if (A.branIn()) { tap('burst', I.ult, false, 12); return; } if (A.capIn()) tap('jump', I.jump, false, 6); if (s.kit?.id !== 'sera') A.ultStep();
   };
   A.brideInfo = () => { const s = v.scene.sim, b = s?.enemies.find((e) => e.def?.boss && !e.dead); return { she: b ? [Math.round(b.hp), b.hpMax, b.state, b.bphase, +(b.kneel ?? 0).toFixed(1), !!b.active] : null, lit: (s?.lits ?? []).filter((l) => l.group === 'bride' && l.lit).map((l) => l.id), he: s ? [Math.round(s.hero.x), Math.round(s.hero.z), Math.round(s.hero.hp), +(s.hero.reso ?? 0).toFixed(2)] : null, press: BF.press, sera: s?.kit?.id === 'sera', binds: BF.binds ?? [], draughts: s?.hero?.draughts ?? null }; };
   // 2026-12-24: THE GREAT BLOW: the moon is full and two enemies or a boss are near: he presses it. Counted: how often, whom it reached, how many fell, how often it was cut (A.ultLog)
@@ -172,7 +174,7 @@ function installCa() {
   };
   A.step = (bot) => {
     const sc = v.scene, m = sc.hud?.modal ?? null;
-    if ((A.bride || A.captain) && (m || !v.ready || sc._go || sc.xing || !(A.brideIn() || A.capIn()))) A.bup();
+    if ((A.bride || A.captain || A.wasBran) && (m || !v.ready || sc._go || sc.xing || !(A.brideIn() || A.capIn() || A.branIn()))) { A.bup(); A.wasBran = false; }
     if (m === 'dialog') {
       if (B.ts) B.touchEnd(); A.relJump();
       if (++A.dlgT >= 9) {
@@ -186,7 +188,7 @@ function installCa() {
       if (B.ts) B.touchEnd(); A.relJump();
       if (++A.dlgT >= 12) { A.dlgT = 0; const q = sc.hud.metrics?.().screen?.close; if (q) { const c = toClient(q.x + q.w / 2, q.y + q.h / 2); fire('pointerdown', 34, c[0], c[1]); fire('pointerup', 34, c[0], c[1]); A.taps++; A.screens = (A.screens ?? 0) + 1; } }
     }
-    else if (bot && v.ready && !sc._go && !sc.xing && B.ts) { if ((A.bride && A.brideIn()) || A.capIn()) A.brideStep(); else { B.touchStep(); A.assist(); } }
+    else if (bot && v.ready && !sc._go && !sc.xing && B.ts) { if (A.branIn()) { A.wasBran = true; A.brideStep(); } else if ((A.bride && A.brideIn()) || A.capIn()) A.brideStep(); else { B.touchStep(); A.assist(); } }
     // THE HAND CLOCK (ROAD, round 3): what this tick was - t a talk or a cut, x a crossing or a load, f a fight (an enemy awake within 700 px), w walking and looking
     { const C = (A.clk ??= { t: 0, x: 0, f: 0, w: 0, px: 0, lx: null, lz: 0 }), h = sc.sim?.hero; let k = 'w'; if (!v.ready || sc._go || sc.xing) k = 'x'; else if (m || H.st.busy) k = 't'; else { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.active && !e.dead && e.state !== 'dead' && Math.abs(e.x - h.x) < 700 && Math.abs(e.z - h.z) < 700) { k = 'f'; break; } } } C[k]++; if (k === 'w' && h) { if (C.lx !== null) { const d = Math.hypot(h.x - C.lx, h.z - C.lz); if (d < 60) C.px += d; } C.lx = h.x; C.lz = h.z; }
       // the stretches in which he only walks (no talk, no fight, no crossing), over the ends of beats
@@ -205,7 +207,7 @@ function installCa() {
   // the pad lays its buttons out when it is first shown. A run resumed into an open dialogue found them all at (0,0), every press of the bot hit nothing
   // and it lost every fight (2026-11-19): the buttons are measured again whenever a stretch of play begins.
   A.padNow = () => { const m = v.scene.hud?.metrics?.(); if (!B.ts || !m?.pad?.buttons) return; if (!B.ts.btn) B.ts.btn = {}; for (const b of m.pad.buttons) if (b.cx > 0 && b.cy > 0) B.ts.btn[b.id === 'roll' ? 'dash' : b.id] = { cx: b.cx, cy: b.cy, d: b.d, disabled: b.disabled }; };
-  A.run = (n, bot, until) => { g._pageHidden = true; A.padNow(); let i = 0; for (; i < n; i++) { A.step(bot); if (i % 60 === 0) A.draw(); if (until && A.u[until]()) { i++; break; } } if (B.ts) B.touchEnd(); A.relJump(); if (A.bride || A.captain) A.bup(); A.draw(); return A.status(i); };
+  A.run = (n, bot, until) => { g._pageHidden = true; A.padNow(); let i = 0; for (; i < n; i++) { A.step(bot); if (i % 60 === 0) A.draw(); if (until && A.u[until]()) { i++; break; } } if (B.ts) B.touchEnd(); A.relJump(); if (A.bride || A.captain || A.wasBran) A.bup(); A.draw(); return A.status(i); };
   A.status = (i) => {
     const sc = v.scene, sim = sc.sim, h = sim?.hero, bs = sim?.bossState?.() ?? null; let awake = 0; if (sim) for (const e of sim.enemies) if (!e.dead && e.state !== 'dead' && e.active) awake++;
     return { i, ticks: A.ticks, ready: !!v.ready, area: v.area, sec: v.section, x: h ? Math.round(h.x) : 0, y: h ? Math.round(h.y) : 0, z: h ? Math.round(h.z) : 0, hp: h ? Math.round(h.hp) : 0, hpMax: h?.hpMax ?? 0, dead: !!h?.dead, onGround: !!h?.onGround, act: h?.act ?? null, hook: h?.hookId ?? null,
@@ -249,12 +251,12 @@ function installCa() {
       if (p) { const path = G.path(p[0], p[1], true); if (path && path.length) {
         if (direct) path.push([tx, tz]);
         let lo = 1e9, hi = -1e9; for (const q of path) { const y = gnd(sc.W, q[0], q[1]); if (Number.isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); } }
-        if (hi - lo > 30) { A.path = path; A.wi = 0; B.setRoute([path[0]]); } else { A.path = null; B.setRoute(path); }   // a route that climbs is followed way point by way point (the bot's own follower takes the nearest in 2D: wrong where floors lie behind each other)
+        if (hi - lo > 30 || A.branIn()) { A.path = path; A.wi = 0; B.setRoute([path[0]]); } else { A.path = null; B.setRoute(path); }   // a route that climbs is followed way point by way point (the bot's own follower takes the nearest in 2D: wrong where floors lie behind each other)
         return path.length; } }
     }
     return 0;
   };
-  A.route = (pts) => { A.path = null; B.setRoute(pts); return pts.length; };
+  A.route = (pts) => { A.path = null; A.flat = pts; B.setRoute(pts); return pts.length; };
   A.follow = () => {
     const P = A.path; if (!P) return; const sc = v.scene, h = sc.sim?.hero; if (!h) return; const gnd = A.mods.world.groundAt; let moved = false;
     while (A.wi < P.length - 1) { const q = P[A.wi], gy = gnd(sc.W, q[0], q[1], h.y + 40); if (Math.hypot(q[0] - h.x, q[1] - h.z) < 24 && h.onGround && Number.isFinite(gy) && Math.abs(gy - h.y) < 30) { A.wi++; moved = true; } else break; }
@@ -338,7 +340,7 @@ async function open() {
   await page.waitForFunction(() => window.__v2?.stats?.hud === 'ui', null, { timeout: 30000 }).catch(() => {});
   const cdp = await page.context().newCDPSession(page), T = new Touch(cdp, page);
   await ensureTouchMode(T, page); await page.waitForTimeout(300);
-  await ev(installBot, [[0, 0]]); await ev(installCa); await ev((src) => { window.__bb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return brideBot;')(); window.__sb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return seraBot;')(); window.__cb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return captainBot;')(); }, fs.readFileSync(new URL('./play_bot.mjs', import.meta.url), 'utf8'));
+  await ev(installBot, [[0, 0]]); await ev(installCa); await ev((src) => { window.__bb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return brideBot;')(); window.__sb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return seraBot;')(); window.__cb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return captainBot;')(); window.__brb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return branBot;')(); }, fs.readFileSync(new URL('./play_bot.mjs', import.meta.url), 'utf8'));
   // (the pad lays its buttons out when it is first shown: a run resumed into a dialogue measures them all at (0,0) here - A.run measures again, see padNow)
   const pad = await ev(() => { const m = window.__v2.scene.hud.metrics?.(); if (!m?.pad) return null; const Bt = {}; for (const b of m.pad.buttons) Bt[b.id === 'roll' ? 'dash' : b.id] = { cx: b.cx, cy: b.cy, d: b.d, disabled: b.disabled }; return Bt; });
   const vp = await ev(() => [innerWidth, innerHeight]);
@@ -656,7 +658,24 @@ add('chain', '세 번 내리치고, 붙잡고, 놓는다 (ev6_chain, ev6_let_go)
 crossBeat('bell_hub_4', '위층의 종 → 오늘 밤', 'hub_bell', 'forge_now', { budget: 14400 });
 done('breathes', '대장간이 숨을 쉰다 (ev6_breathes)', 'ev6_breathes');
 groupBeat('gap_bats', '난간 너머의 박쥐', 'gap_bats', { budget: 7200 });
-roomBeat('loan', '망치를 빌린다 (ev6_loan)', 2060, 1010, 'ev6_loan', { budget: 10800 });
+roomBeat('loan', '망치를 빌린다 (ev6_loan)', 2060, 1010, 'ev6_loan', { budget: 10800, ...(BRANP ? { pred: (s) => s.x > 2440 } : {}) });   // (--bran 1: he is set down in the corridor as Bran)
+if (BRANP) {   // ROUND 4: he IS Bran: nobody is called; the shield, the ram, the bell beside a kneeling brother, the great blow into the last fire
+  done('bran_swap', '브란이 된다', 'ev6_loan');
+  /** he goes on until the row has run: to the nearest one of the group, else to the point; what stands in his way he fights */
+  const ownBeat = (id, label, row, group, x, z) => add(id, label, async () => {
+    let used = 0; const f0 = (await st()).deaths, t0 = await ev(() => window.__v2.scene.sim.time); await ev(() => { window.__ca.bf.press = {}; });
+    const over = async () => (row ? await has(row) : false) || (!row && !(await ev((g) => window.__ca.group(g), group)).n);
+    while (used < (row === 'ev6_voice_1' ? 2400 : 9000) * KB && !(await over())) { const q = group ? await ev((g) => window.__ca.group(g), group) : null; if (q?.best) await ev((p) => window.__ca.route([p]), [q.best[0], q.best[1]]); else if (!(await ev(([a, b]) => window.__ca.plan(a, b, 40), [x, z]))) await ev((p) => window.__ca.route([p]), [x, z]); const s = await run(90, true); used += Math.max(1, s.i); if (s.busy || s.modal) await settle(9000); }
+    const ok = await over(); await settle(9000); const s = await st(), n = await ev(() => ({ press: window.__ca.bf.press, t: window.__v2.scene.sim.time })); note(`${id}: ${(n.t - t0).toFixed(1)} s of the game's clock, health ${s.hp}, falls ${s.deaths - f0}, presses ${JSON.stringify(n.press)}`); return { ok, why: `${row ?? group} after ${used} ticks at ${s.x},${s.z} ${await ev(() => { const A = window.__ca, S = window.__v2.scene.sim, h = S.hero, I = A.bf.inp; return JSON.stringify({ kit: S.kit?.id, path: A.path?.slice(0, 5), wi: A.wi, flat: A.flat, in: [I.mx, I.mz, I.guard, I.attack], act: h.act, hurt: h.hurtT, v: [h.vx, h.vz], hold: S.hold, goal: window.__v2.scene.hud.modal }); })}` };
+  });
+  ownBeat('voice_1', '첫 불길을 방패로 지난다 (ev6_voice_1)', 'ev6_voice_1', null, 2900, 1110);
+  ownBeat('corridor_bones', '회랑의 해골 다섯', null, 'corridor_bones', 2900, 1172);
+  ownBeat('loren_near', '둘째 불길을 지난다: 로렌 (ev6_loren)', 'ev6_loren', null, 2900, 1420);
+  ownBeat('relief_loren', '로렌의 달리기를 받아 던진다, 교대', 'ev6_relief_loren', 'post_loren', 2900, 1500);
+  ownBeat('markus_near', '셋째 불길을 지난다: 마르쿠스 (ev6_markus)', 'ev6_markus', null, 2900, 1830);
+  ownBeat('relief_markus', '마르쿠스, 교대', 'ev6_relief_markus', 'post_markus', 2900, 1900);
+  ownBeat('fire_end', '마지막 불길 앞에 서서 새벽 서약으로 끈다 (ev6_corridor_end)', 'ev6_corridor_end', null, 2900, 2360);
+} else {
 branBeat('cut_1', '첫째 불길 앞에 브란을 세운다', 'cut_1');
 trigBeat('voice_1', '방패 뒤로 지난다 (ev6_voice_1)', 'fire.voice1', { budget: 5400 });
 groupBeat('corridor_bones', '회랑의 해골', 'corridor_bones', { budget: 9000 });
@@ -669,6 +688,7 @@ reliefBeat('markus', 'post_markus', 'ev6_relief_markus');
 trigBeat('fire_last', '마지막 불길 앞', 'fire.last', { budget: 5400 });
 branBeat('cut_4', '넷째 불길', 'cut_4');
 trigBeat('fire_end', '회랑의 끝 (ev6_corridor_end)', 'fire.end', { budget: 9000 });
+}
 roomBeat('cool', '식힘방 (ev6_cool)', 2330, 1890, 'ev6_cool', { budget: 7200 });
 branBeat('cool_door', '쓰러진 문을 든다 (ev6_cool_door)', 'cool_door');
 roomBeat('captain', '진홍의 갑주군주 (ev6_captain)', 1700, 1900, 'ev6_captain', { budget: 14400 });

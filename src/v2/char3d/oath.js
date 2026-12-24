@@ -22,6 +22,7 @@ const ST = {
   ready: { p: [0.0, -0.4, 0.31], n: [0.34, 0.02, 0.94], u: [0, 1, 0], turn: 0.3, w: 1, f: 1, sway: 0.1, rate: 16, H: [-0.16, -0.33, 0.12], a: [-0.12, 0.72, 0.68], hw: 0.8 },
   guard: { p: [-0.07, 0, 0.31], eye: true, n: [0.06, 0.05, 1], u: [0, 1, -0.05], w: 1, f: 1, sway: 0, rate: 44, H: [-0.2, -0.3, -0.02], a: [-0.2, 0.86, 0.46], hw: 0.95 },
   swing: { p: [0.14, -0.32, 0.27], n: [0.72, 0.05, 0.7], u: [0, 1, 0], turn: 0.85, w: 1, f: 1, sway: 0.15, rate: 18, hw: 0 },
+  ring: { p: [0.0, -0.24, 0.46], n: [-0.55, 0.05, 0.83], u: [0, 1, 0], w: 1, f: 1, sway: 0, rate: 38, hw: 0 },   // ROUND 4: held out before him, its face half toward his right hand: the hammer strikes it (play/branposes.js knell)
   thrust: { p: [-0.02, 0, 0.3], eye: true, n: [0, 0.02, 1], u: [0, 1, 0], w: 1, f: 1, sway: 1, rate: 26, hw: 0 },
   plant: { p: [-0.05, 0, 0.32], floor: true, n: [0.04, 0.12, 1], u: [0, 1, -0.12], w: 1, f: 1, sway: 0, rate: 30, H: [-0.2, -0.3, 0.04], a: [-0.2, 0.8, 0.56], hw: 0.9 },
   kneel: { p: [0.14, 0, 0.3], floor: true, n: [0.5, 0.1, 0.86], u: [0, 1, -0.1], w: 1, f: 1, sway: 0, rate: 9, a: [-0.1, -0.3, 0.95], hw: 0.6 },
