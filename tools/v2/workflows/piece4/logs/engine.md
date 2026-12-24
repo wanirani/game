@@ -30,3 +30,45 @@
 - alloc: the browser closed itself after the first figures (load 14): again at the end of queue 2.
 - 16:55 beats run 4 (rows 41-98): missing 0, failed 0, page errors 0; inn_night, post, loan, captain, chain good now. Mended: p4.corridor_end (both step back from the wheel), p4.loren, p4.cool page 3, ditch_gap shot 2. STAGE's: Gareth not in kneel/sent (tool jumps the fight), ev6_anchor_home page 1 black. post_twins saved/lost ok.
 - 17:02 FOUND: the set picture of a talk was worked out before Bran was brought to the hunter (black picture at ev6_loren). In: stagecam.js _line calls _bringBran first; _body knows the called Bran. Corridor's end: both stand at z 2322-2326 before the wheel. Tool: boss:kneel and boss:knell are the captain's own rules now (health set, he kneels, long ring); seen large: good. alloc passed (22540 over the shell in a fight, limit 32768). Running: beats 90-91 (first page after the anchor), sound_anvil_check forge_now 7 and 4.
+- 17:17 last edits checked (beats 1-98, chapter4_beats, story_check, sheet). Lane closed.
+
+REPORT (ENGINE, round 2, 15:03-17:17 UTC, 14 minutes over the box)
+The story plays from the fort yard to the rail, on foot, in the running game.
+DONE
+1 Beats, chapter5_beats.mjs, rows 1-98 at 17:12: 79 of 95 rows run, missing 0, failed 0, page errors 0. By hand 3: boss:clasp, two, three (the captain's fight is not played there). Kneel and knell now run by his own rules. The tool still ends with FAIL for 2 pages: ev6_fog (Sera is meant to be a voice with a light) and ev6_still_near (the hunter thinks while the name plates are still in the picture).
+2-4, 9 Rows 1-51, chapter5_play.mjs, chapter 4 card -> ev6_rail (16:11): 70 beats, helps 0, page errors 0, 170 saves, about 6.5 min. Reliefs: the first is a scene; later ones in a running fight are a toast and stop nothing.
+5 Saves, chapter5_states.mjs: 13 rows cut at up to 3 ticks, 13 fights saved and lost in the middle, 4 shapes of a finished chapter 4: all go on.
+6 duo.js: chapter4_beats --sera 1 from the chapel ALL OK (17:16).
+7 Films ditch_gap, captain_anvil, gate_held_up, collar_told.
+Others: story_check 1/2/4: 0 errors. piece2_sheet_check --piece 4: every line holds (17:16). piece_open 1,2,4 ALL OK. alloc fold_open: 22,540 bytes a frame over the shell in a fight (limit 32,768).
+PART: 8, the seam for the hold is host.grip (ENGINE_API 16.3). sound_anvil_check: forge_now with 7 and 4 strokes ok; --rest: west_now 7 and 6 ok, then my time limit cut it, the other areas are NOT run.
+FOUND AND MENDED
+- The three waves of the chain woke in 1697 an hour too soon (yard groups wake by nearness): groups the story does not want yet are not there.
+- Talk pictures were worked out before Bran stood beside the hunter (black picture at Loren and at the anchor).
+- The same words in two talks took the wrong talk's picture.
+- P9, P8 part 1, P-G1.
+SEEN LARGE: Bran on the stone, first relief, all reliefs, smith, blows, ditch, landing, captain kneeling and sent (very good), inn, corridor's end.
+DEPARTURES
+- My queued browser runs from 16:39 on did not wait for load below 8 (it was 8-16), and at 16:55 two of mine ran together for about a minute. No finding rests on a time.
+- For FORGE-B: flag p4_furnace_awake, set by ev6_captain_2, with sheet rows. Its look in the page I have not seen.
+- The sheet's foe counts follow FORGE-A's higher numbers; button names 교대 and 불씨통 added to its check list.
+NOT DONE / NOT GOOD
+- The touch bot was not run again after the last camera edits (16:50-17:12); the beats were. Run it first in the next round.
+- The states run was not repeated after those edits either.
+- Corridor's end: Bran's back fills much of the picture.
+- dawn_road never run. Nothing tried on a real phone.
+REQUESTS
+- FORGE-A/B (nicer, not needed): chain_waves only with p4_bern_sent, door_dead only with p4_gareth_sent.
+- STORY: Osvin's order speaks of the dead although they already lie if the ranch bell was taken first.
+- STAGE: ev6_relief_markus: the first page changed under my runs, look at it once more.
+FOR HOLD
+- A scene inside a fight: host.others() says whether another foe stands; then toast, no stop.
+- chain_takes keeps its last picture until the camera is called away (stage.md, 2).
+- play.letGo and play.throwBack are sent by nobody yet: the lessons let_go and bran_push cannot end.
+- A row that wakes a yard group must carry the conditions that belong to it (ENGINE_API 16, "Who waits for the story").
+- Not tried: a load with p4_gareth_knelt but without p4_gareth_sent. "Both callers rest half as long" is not built.
+- Beat saves: /tmp/claude-0/v4/engine/b11/saves (gone after a restart).
+
+요새 마당에서 대장간 난간까지 게임 안에서 처음부터 끝까지 걸어서 이야기가 이어집니다.
+이야기 도중이나 싸움 도중에 저장하고 껐다 켜는 경우를 여러 곳에서 시험했고 모두 그 자리에서 이어졌습니다.
+단장과의 싸움은 이 시험에서 직접 치르지 않았고, 마지막 화면 손질 뒤에는 처음부터 다시 걸어 보는 시험이 아직 남아 있습니다.

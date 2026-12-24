@@ -52,3 +52,15 @@ What is still open (each: put it right, look at the new picture, strike it out):
 11. Row 93 page 1: a grey pole in the upper left corner beside Sera.
 Rule for every talk picture: the one who speaks shows his face (three quarters at least), nobody stands behind a shield, a pole or a wall edge, behind the people there is a room and not a black field.
 STAGE has this list and works it off; HOLD looks at 6 after a real fight, and at whatever STAGE could not finish (its report says which).
+
+==== FROM ENGINE, 17:18 UTC (its report stands at the end of tools/v2/workflows/piece4/logs/engine.md: read it first) ====
+The story plays from the fort yard to the rail on foot in the running game (tools/v2/chapter5_play.mjs), every save and every lost fight goes on (chapter5_states.mjs), beats 1-98 run without a page error (chapter5_beats.mjs; saves before every row: /tmp/claude-0/v4/engine/b11/saves). Yours are the open points:
+ 1. Your seam for the hold is host.grip (docs/v2/ENGINE_API.md 16.3). A scene inside a fight: ask host.others() whether another foe stands; then a toast and no stop.
+ 2. play.letGo and play.throwBack are sent by nobody yet: the lessons let_go and bran_push cannot end before you send them.
+ 3. chain_takes keeps its last picture until the camera is called away (logs/stage.md, 2).
+ 4. A row that wakes a yard group must carry the conditions that belong to it (ENGINE_API 16, "Who waits for the story").
+ 5. Not tried by anybody: a load with p4_gareth_knelt but without p4_gareth_sent. Try it.
+ 6. "Both callers rest half as long" is not built: build it if the sheet asks for it in your stretch, else say so.
+ 7. dawn_road never ran: run it.
+ 8. Run the touch bot chapter5_play.mjs once from the chapter 4 card FIRST, before you change anything (ENGINE's last camera edits of 16:50-17:12 were checked with the beats only), and once more as your last act.
+Mended by MAIN after 17:00 (do not undo): the seat stone and coal (env/forgegen2.js, forgeroom.js), nearwall and stairback in R7 (world/forge.js), grey numbers on black iron and _seen (game/index.js), the tip `relief` is one word shorter (PIECE4.md, p4_tables.js).
