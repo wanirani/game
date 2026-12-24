@@ -301,7 +301,63 @@
    "ref": "f1350f24, 26dd6d5e, 83d5152e",
    "job_id": "ec299af5-8f30-4bd9-bb90-27492f21f52d",
    "credits": 9
+  },
+  {
+   "char": "bran",
+   "step": "rig+clip",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 1.88,
+    "enable_animation": true,
+    "animation_action_id": 92,
+    "animation": "Double_Combo_Attack"
+   },
+   "ref": "bran_or.glb",
+   "job_id": "eba1f808-b9f1-4793-9ec6-2ff181dcf41c",
+   "credits": 8
+  },
+  {
+   "char": "gareth",
+   "step": "rig+clip",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 2.4,
+    "enable_animation": true,
+    "animation_action_id": 4,
+    "animation": "Attack"
+   },
+   "ref": "gareth_or.glb",
+   "job_id": "0704cba0-e1c3-45c1-be92-1c19f62d2a71",
+   "credits": 8
+  },
+  {
+   "char": "osvin",
+   "step": "rig+clip",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 1.76,
+    "enable_animation": true,
+    "animation_action_id": 220,
+    "animation": "Shield_Push_Left"
+   },
+   "ref": "osvin_or.glb",
+   "job_id": "bf55c29b-8a0c-4766-9918-058061b6012c",
+   "credits": 8
+  },
+  {
+   "char": "ember_knight",
+   "step": "rig+clip",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 1.8,
+    "enable_animation": true,
+    "animation_action_id": 88,
+    "animation": "Chest_Pound_Taunt"
+   },
+   "ref": "ember_or.glb",
+   "job_id": "6cfc5253-e2d3-48ea-9fb0-703c9afea5f9",
+   "credits": 8
   }
  ],
- "credits": 83.5
+ "credits": 115.5
 }
