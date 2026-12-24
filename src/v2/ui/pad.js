@@ -28,6 +28,7 @@ const BRAN_NAME = { roll: '막기', skill: '버팀', bell: '교대' };
 /** PIECE 4: beside a kneeling brother the button of the shield is the relief, whoever holds it (state.reliefNear) */
 const RELIEF = '교대';
 const MIN_D = 44, MARGIN = 20, HIT_PAD = 8, DEAD = 10, CD_STEPS = 40, MOON_STEPS = 30, HALO = 1.52;   // MOON_STEPS: the moon's arc (about one step a blow); HALO: the halo's reach in radii of the button
+const THIN = 0.88;   // so much of the controls is gone while a great blow plays
 const HOLD_PAD = 44;   // PIECE 4 (state.hold): so far round the held button a thumb still takes it
 const FACE = { x: 0.6, y: 0.255, w: 0.44 };   // where a bust's face lies in its picture (shares of the picture)
 const GOLD_PLATE = { rim: '#f6d88c', color: '#ffe9ae' };   // ULT: the name plate of a full moon
@@ -131,7 +132,7 @@ export function createPad(game, opts = {}) {
     S.stick.ox = L.stick.cx; S.stick.oy = L.stick.cy; S.stick.x = 0; S.stick.y = 0; AW.held = false;
     // opacity goes on each small canvas, not on the full-screen root (a group opacity would cost a screen-sized surface)
     S.op = clamp(Number(st.touchOpacity ?? 0.95) + 0.05, 0.4, 1);
-    for (const b of B) b.cv.style.opacity = S.back ? '0' : String(S.op * (1 - (S.veil ?? 0)));
+    for (const b of B) b.cv.style.opacity = S.back ? '0' : String(S.op * seenK());
     baseCv.style.opacity = ''; moveStick();
     halo(true);
     S.layoutN++;
@@ -160,11 +161,11 @@ export function createPad(game, opts = {}) {
   }
   function moveStick() {
     const st = S.stick, L = S.L, bw = L.stick.r * 2 + 16, kw = L.stick.r * 0.92 + 12;
-    const tr = S.veil > 0 ? 'none' : st.live ? 'opacity 240ms ease-out' : 'transform 120ms ease-out, opacity 240ms ease-out';   // the knob eases home, but follows the finger without lag (opacity: the controls stepping back for a bell crossing)
+    const tr = S.veil > 0 || S.thin > 0 ? 'none' : st.live ? 'opacity 240ms ease-out' : 'transform 120ms ease-out, opacity 240ms ease-out';   // the knob eases home, but follows the finger without lag (opacity: the controls stepping back for a bell crossing)
     if (knobCv.style.transition !== tr) { knobCv.style.transition = tr; baseCv.style.transition = tr; }
     baseCv.style.transform = `translate3d(${(st.ox - bw / 2).toFixed(1)}px,${(st.oy - bw / 2).toFixed(1)}px,0)`;
     knobCv.style.transform = `translate3d(${(st.ox + st.x - kw / 2).toFixed(1)}px,${(st.oy + st.y - kw / 2).toFixed(1)}px,0)`;
-    const bk = S.back ? 0 : 1 - (S.veil ?? 0), o = String((st.live ? 1 : 0.66) * (S.op ?? 1) * bk);
+    const bk = S.back ? 0 : seenK(), o = String((st.live ? 1 : 0.66) * (S.op ?? 1) * bk);
     if (baseCv.style.opacity !== o) { baseCv.style.opacity = o; knobCv.style.opacity = String((st.live ? 1 : 0.8) * (S.op ?? 1) * bk); }
   }
 
@@ -405,6 +406,12 @@ export function createPad(game, opts = {}) {
   // slow stretch of frames must not hide the pad and drop a held stick or button.
   const watchdog = setInterval(() => { if (S.shown && ++S.idle >= 4) show(false); }, 250);
 
+  /** how much of the controls is drawn: the veil of the scene, and a great blow */
+  function seenK() { return (1 - (S.veil ?? 0)) * (1 - (S.thin ?? 0)); }
+  function shade() {
+    const o = String(S.op * seenK()); for (const b of B) { b.cv.style.transition = 'none'; b.cv.style.opacity = o; }
+    haloBox.style.transition = 'none'; haloBox.style.opacity = o; moveStick();
+  }
   function show(v) {
     if (S.shown === v) return;
     S.shown = v; root.style.display = v ? 'block' : 'none';
@@ -508,8 +515,8 @@ export function createPad(game, opts = {}) {
       v = !!v; if (!!S.back === v) return; S.back = v;
       if (!S.L) return;
       if (v) { for (const b of B) press(b, false, -1, true); paint(); }
-      for (const b of B) { b.cv.style.transition = 'opacity 240ms ease-out'; b.cv.style.opacity = v ? '0' : String(S.op); }
-      haloBox.style.transition = 'opacity 240ms ease-out'; haloBox.style.opacity = v ? '0' : String(S.op);
+      for (const b of B) { b.cv.style.transition = 'opacity 240ms ease-out'; b.cv.style.opacity = v ? '0' : String(S.op * seenK()); }
+      haloBox.style.transition = 'opacity 240ms ease-out'; haloBox.style.opacity = v ? '0' : String(S.op * seenK());
       // SCREENS (11-19): the pause button is gone at once, not faded - the scene takes no pause while a crossing runs, and a button that cannot answer is not drawn
       // (a crossing inside a story cut used to leave it on screen, alone and deaf, while it faded). It comes back with the others, fading in, when it works again.
       if (v) { const pb = byId.pause; pb.cv.style.transition = 'none'; pb.cv.style.opacity = '0'; }
@@ -520,10 +527,11 @@ export function createPad(game, opts = {}) {
     veil(k) {
       k = !(k > 0.01) ? 0 : k > 0.99 ? 1 : Math.round(k * 50) / 50; if ((S.veil ?? 0) === k) return; S.veil = k; if (!S.L) return;
       root.style.visibility = k === 1 ? 'hidden' : ''; if (S.back) return;
-      const o = String(S.op * (1 - k)); for (const b of B) { b.cv.style.transition = 'none'; b.cv.style.opacity = o; }
-      haloBox.style.transition = 'none'; haloBox.style.opacity = o;
-      moveStick();
+      shade();
     },
+    /** HAND (24 December): while a great blow plays (state.thin 0..1, game/ultshow.js) the controls are only a breath over the picture - the seven men of light stood under the five buttons - and are back before the hands are free.
+     *  Nothing else changes: a held button stays held, every press is taken and kept by the rules as ever. */
+    thin(k) { k = !(k > 0.01) ? 0 : (Math.round(Math.min(1, k) * 25) / 25) * THIN; if (S.thin === k) return; S.thin = k; if (S.L && !S.back) shade(); },
     /** SCREENS: where button i stands (CSS px), written into `out` - nothing is made (the cards and the book chip place themselves by it every tick) */
     at(i, out) { const b = B[i]; if (!S.L || !b || b.gone) return false; out[0] = b.cx; out[1] = b.cy; out[2] = b.d; return true; },   // out = a Float64Array(3): cx, cy, d
     idAt(i) { return B[i] ? B[i].id : ''; },
@@ -531,7 +539,7 @@ export function createPad(game, opts = {}) {
     /** QA: geometry in CSS px. */
     metrics() {
       return {
-        k: S.L?.k, labelPx: S.L?.labelPx, bounds: { ...S.bounds }, shown: S.shown, back: !!S.back, cut: !!S.cut, repaints: S.repaints,
+        k: S.L?.k, labelPx: S.L?.labelPx, bounds: { ...S.bounds }, shown: S.shown, back: !!S.back, cut: !!S.cut, seen: +seenK().toFixed(3), repaints: S.repaints,
         buttons: B.filter((b) => !b.gone).map((b) => ({ id: b.id, ...(b.id === 'burst' ? { k: b.k, full: b.full, halo: HL.on, haloR: HL.R } : null), cx: b.cx, cy: b.cy, d: b.d, label: b.label, labelW: b.lw, labelRect: { x: b.cx - b.lw / 2, y: b.cy + b.d / 2 + (S.L?.labelPx ?? 0) * 0.12 - (S.L?.labelPx ?? 0) * 0.75, w: b.lw, h: (S.L?.labelPx ?? 0) * 1.5 }, down: b.down, cd: b.cd, disabled: b.disabled, none: b.none, icon: b.icon })),
         stick: S.L ? { ...S.L.stick, live: S.stick.live } : null, wheel: wheel.metrics(), call: F !== null ? { who: C2.who, other: C2.other, free: C2.free } : null, relief: REL, hold: HO !== null ? { k: H.k, word: H.word, slip: H.slip, down: byId.attack.down, ring: H.ring } : null,
       };

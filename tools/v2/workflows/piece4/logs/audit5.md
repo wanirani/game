@@ -1,2 +1,4 @@
 # AUDIT (round 5)
 - 23:16 UTC start (box ends 00:45). Read common, round5, brief, engine, hold, bran_swap, verify3b, sheet 11, ENGINE_API 16.
+- 23:20 chapter5_beats --bran 1 (load 6-19): 100 actions, 80 rows, missing 0, failed 0, by hand 0, page errors 0, every speaker seen: ALL OK. Saves /tmp/claude-0/v4/audit5/beats_bran/saves.
+- 23:20 in: storyhost.js compose: a save in the middle of Bran's great blow (nothing struck yet) keeps his rays, as the hunter's moon has always been kept (FOUND by reading: the closed app cost him the whole blow while the foes stood again). Tools: chapter5_states.mjs --bran 0|1 and --only app1 (a save of app 1 opened in app 2, walked on), chapter5_beats.mjs --odd pause|off (the pause / the dark screen in every scene), new chapter5_hands.mjs (two thumbs, held buttons across scenes, the great blows broken off, left hand and large letters).

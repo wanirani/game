@@ -84,7 +84,7 @@ export function branTools(S, h, dt, moving) {
   if ((R.bufB > 0 || R.bufS > 0) && h.onGround && (h.act === null || h.act === 'shield') && (h.move === null || (h.move.kind !== 'plunge' && h.moveT >= h.move.hit[1])) && S.relief(S, h) === true) { R.bufB = R.bufS = 0; return h.act !== null && act(S, h, dt, moving); }   // the relief is asked first: it costs no rest and waits for none (the gold button beside a kneeling man always answers)
   if (R.bufB > 0) { if (h.bellCd > R.bufB) { R.bufB = 0; S.emit('deny', h, 'bell', 'cd'); } else R.bufB -= dt; }
   if (R.bufS > 0) { if (h.callCd > R.bufS) { R.bufS = 0; S.emit('deny', h, 'skill', 'cd'); } else R.bufS -= dt; }
-  if (R.bufG > 0) R.bufG -= dt;
+  if (R.bufG > 0) R.bufG -= h.onGround ? dt : dt * 0.5;   // (a tap of the shield in a jump is answered when he lands)
   if (h.act !== null && act(S, h, dt, moving)) { R.was = h.act; return true; }
   if (R.was !== h.act) { leave(S, h, R.was); R.was = h.act; }
   if (h.move === BM.c3 && h.act === null) { if (h.moveT < BM.c3.hit[0]) R.floor = false; else if (!R.floor) { R.floor = true; S.hooks.spark?.(h.x + h.dirX * 62, h.y, h.z + h.dirZ * 50, 'slam'); sound(S, 'bran.floor', h); R.down = Math.max(R.down, 6); S.emit('floor', h); } }   // his third blow goes into the stones whether it finds anybody or not
@@ -133,6 +133,8 @@ function turnStick(S, h) { const ux = h.ux, uz = h.uz, cr = h.dirX * uz - h.dirZ
 function out(S, h) { leaveTo(S, h, null); return false; }
 function leaveTo(S, h, to) { const was = S.bran.was; h.act = to; if (to === null) h.guard = false; leave(S, h, was); S.bran.was = to; }
 
+/** a press made while his hands are full does not grow old: it is answered the tick they are free (the shield set down, the hammer on its way to the bell) */
+function keep(S, h) { const R = S.bran, T = TUNE.bufT; if (h.queued > 0) h.queued = T; if (h.bufJ > 0) h.bufJ = T; if (R.bufG > 0) R.bufG = T; }
 /** a tick of what he does. -> false = it is over, the common rules have him from this tick on */
 function act(S, h, dt, moving) {
   const R = S.bran, T = TUNE, Q = T.bran, a = h.act, t0 = h.actT, t = (h.actT += dt);
@@ -166,7 +168,7 @@ function act(S, h, dt, moving) {
   if (a === 'ram') return ramTick(S, h, dt, t, moving);
   if (a === 'plant') {
     brake(h, dt, 14); const P = Q.plant; if (t0 < P[0] && t >= P[0]) { S.emit('plant', h, 'stand'); sound(S, 'bran.plant', h); R.down = Math.max(R.down, 4); }
-    if (t >= P[0]) turnThem(S, h, dt);
+    if (t >= P[0]) turnThem(S, h, dt); else keep(S, h);
     if (h.bufJ > 0 && t > P[0]) return out(S, h);
     if (h.queued > 0 && t > P[0] && R.ramCd <= 0) { ram(S, h, moving); return true; }
     if (t >= P[0] + P[1] || (R.bufG > 0 && t > P[0]) || (R.bufU > 0 && t > P[0])) return out(S, h);
@@ -174,7 +176,7 @@ function act(S, h, dt, moving) {
   }
   if (a === 'bronze') {
     brake(h, dt, 14); if (t0 < Q.bronze[1] && t >= Q.bronze[1]) bronzeGo(S, h);
-    if (t >= Q.bronze[0] || (t > Q.bronze[1] + 0.06 && (R.bufG > 0 || h.queued > 0 || h.bufJ > 0))) return out(S, h);
+    if (t < Q.bronze[1]) keep(S, h); if (t >= Q.bronze[0] || (t > Q.bronze[1] + 0.06 && (R.bufG > 0 || h.queued > 0 || h.bufJ > 0))) return out(S, h);
     return true;
   }
   if (a === 'shove' || a === 'heave') return shove(S, h, dt, t);

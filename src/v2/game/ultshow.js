@@ -153,7 +153,13 @@ export class UltShow {
     this.play('bell.blow', null);
   }
   // ───────── a tick ─────────
+  /** how far the buttons step out of the picture (state.thin 0..1, ui/pad.js thin): down in 0.14 s, back 0.25 s before the stick has him again; a blow that was cut short gives them back at once */
+  _thin(h) {
+    const o = h.act === 'oath', G = o ? TUNE.bran.oath : TUNE.ult, w = this.sc.state; if (!o && h.act !== 'ult') { if (w.thin > 0) w.thin = Math.max(0, w.thin - 0.12); return; }
+    const t = h.actT, free = (o ? G.hammer : G.slam) + G.free; w.thin = clamp(Math.min(t / 0.14, (free - t) / 0.25), 0, 1);
+  }
   tick(h, pdt) {
+    this._thin(h);
     if (this.bellAt > 0 && this.sc.sim.time < this.bellAt) this.bellAt = -9; if (this.bt >= 0) { this.btp = this.bt; this.bt += pdt; if (this.bt > 0.62) { this.bt = -1; if (this.look && !this.on) this.look.clear(); } } if (this.dawn.look === null && this.sc.sim.kit?.id === 'bran') this.dawn.need(); if (this.dawn.on) { this.dawn.tick(h, pdt); return; } if (!this.on) return; const fx = this.sc.fx; this.tp = this.t;
     if (h.act === 'ult' && h.actT >= this.t - 0.05) this.t = h.actT; else { this.t += pdt; if (h.act !== 'ult' && this.t < TUNE.ult.slam && this.cut <= 0) this.cut = 1; }
     if (this.cut > 0) { this.cut -= pdt / 0.25; if (this.cut <= 0) { this.stop(); return; } }

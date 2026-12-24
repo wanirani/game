@@ -4,6 +4,7 @@
 //   --probe <file.mjs>: on every page its default export ({ G, o, f, out, say }) is called (try a turn, a light, another place, and photograph it)
 //   --where 1: prints for every page where the camera and everybody stands and looks
 //   --page-ticks 60: a page of a talk stays so many ticks (6) and is photographed at the last one: the gesture, the light and the camera have come to rest
+//   --odd pause | off: (AUDIT 5) in every scene, at its ticks 2, 20, 60, 150 and 300 and in every veil and crossing, the pause is opened and closed (where the game lets it), or the screen is turned off and on again; the same rows must run
 //   --from: goes on from <out>/saves/<row>.json, which an earlier run wrote. --bran 1: the walk of the full version (can:playAs.bran; the page itself decides what it does)
 // Exit 1: a row the walk in Node reaches did not run here, an action failed, or the page threw. "hand" = the event was raised by hand: the list of what the world or a rule still owes.
 import fs from 'node:fs';
@@ -33,9 +34,19 @@ async function walk(title, R, tag) {
   // every page of every talk: a picture of it (--shots) and whether the one who speaks stands in it
   const unseen = []; let nPic = 0; G.onPage = async () => { const o = await G.ev(() => window.__c4.pages.pop()); if (!o) return; const f = `${String(i0 + acts.length).padStart(3, '0')}_${o.row || 'free'}_${String(nPic++).padStart(3, '0')}.png`; if (A.shots) await G.page.screenshot({ path: `${OUT}/${f}` }).catch(() => {}); if (A.probe) await (await import((await import('node:path')).resolve(String(A.probe)))).default({ G, o, f, out: OUT, say }); if (A.where) say(`   page ${f} ${o.who} 「${o.text}」 ${o.pos}`);
     const why = !o.who || (o.text.startsWith('(') && !o.in) || /* a thought may show what he looks at, not him */ o.who === 'narrator' || o.who === 'sign' || /voice|young/.test(o.who) ? '' : !o.body ? 'is not there' : !o.in ? `stands outside the picture (${o.at})` : o.head > 60 ? `his head is behind something (${o.head} %)` : o.clut > 30 ? `something lies over ${o.clut} % of the picture` : ''; if (why) { unseen.push(`${o.row}: ${o.who} 「${o.text}」 ${why} · ${f}`); say('  NOT SEEN ' + unseen[unseen.length - 1]); } };
-  let err = null;
+  let err = null, oddN = 0;
+  const odd5 = (how) => {   // in the page: the hand that opens the pause (or the thumb on the power button) in the middle of everything
+    const g = window.__game, sc = window.__v2.scene, H = sc.host, tk = g.tick; let cur = null, n = 0, busy = false; const O = (window.__odd = { n: 0, no: 0 });
+    g.tick = function () {
+      const r = tk.apply(g, arguments); if (busy || g.top !== sc) return r; const id = H.st.running ?? (sc.duo.go !== null ? 'veil' : sc.xing ? 'crossing' : sc._go ? 'journey' : null); if (id !== cur) { cur = id; n = 0; } if (id === null) return r; n++; if (n !== 2 && n !== 20 && n !== 60 && n !== 150 && n !== 300) return r;
+      busy = true; try {
+        if (how === 'off') { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('blur')); delete document.visibilityState; delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); O.n++; for (let i = 0; i < 6; i++) tk.call(g, 1 / 60); if (sc.hud.modal === 'pause') sc.hud.closePause(); }
+        else if (!sc.hud.modal && window.__v2.ready && !sc.xing) { sc._pause(); for (let i = 0; i < 12; i++) tk.call(g, 1 / 60); if (sc.hud.modal === 'pause') O.n++; else O.no++; sc.hud.closePause(); } else O.no++;
+      } finally { busy = false; } return r;
+    };
+  };
   try {
-    let s = await G.boot(save); if (A['page-ticks']) await G.ev((n) => { window.__c4.pageT = n; }, +A['page-ticks']); if (s.modal === 'end') { await G.ev(() => { window.__c4.tapCard = true; }); s = await G.settle(); }
+    let s = await G.boot(save); if (A.odd) await G.ev(odd5, String(A.odd)); if (A['page-ticks']) await G.ev((n) => { window.__c4.pageT = n; }, +A['page-ticks']); if (s.modal === 'end') { await G.ev(() => { window.__c4.tapCard = true; }); s = await G.settle(); }
     let k = await take('(open)', null, i0); s = k.s; say(`   open       ${s.area} ${s.x},${s.z} · ${k.fresh.join(' ') || '-'} · ${s.obj}`);
     for (let i = i0; i < steps.length; i++) {
       if (steps[i] === 'exit:to_eshville' && i === 0 && s.area === 'eshville_now') continue;
@@ -49,6 +60,7 @@ async function walk(title, R, tag) {
     }
     k = await take('(end)', null, i0 + acts.length); if (k.info.warn.length) say('story warnings: ' + [...new Set(k.info.warn)].slice(0, 6).join(' | '));
   } catch (e) { err = String(e?.stack ?? e).slice(0, 500); say('STOPPED ' + err); }
+  if (A.odd) { oddN = await G.ev(() => window.__odd ?? null).catch(() => null); say(`odd hands (${A.odd}): ${JSON.stringify(oddN)}`); }
   await G.close();
   const upto = new Set(); X.slice(0, i0 + acts.length + 1).forEach(([, L]) => { if (Array.isArray(L)) for (const q of L) upto.add(q); }); for (const [x, L] of X) if (!Array.isArray(L)) say(`the walk in Node stops at ${x}: ${L}`);
   const miss = [...upto].filter((q) => NAME.has(q) && !got.has(q)), hands = [...new Set(G.hands.map((h) => `${h.act}: ${h.why}`))];

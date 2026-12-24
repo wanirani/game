@@ -8,6 +8,9 @@
 // chain  (HOLD) a fall and a load after the first and the second stroke and in the middle of the hold: the room and its three waves again, never 'chain cut' without 'pot shown'
 // captain (HOLD) a fall and a load in each of his three parts; the save in which he kneels and is not relieved yet, opened again: the long ring sends him and the story goes on
 // end    (HOLD) the card of chapter 5 stands: closed, the app closed, opened again: he stands in the inn, nothing is told twice
+// app1    (AUDIT 5) the saves of the version in which Bran was only called (--saves <chapter5_beats.mjs without --bran>/saves --only app1): each one from the lent hammer on, and one in each part of the captain, opened in the version in which he is played:
+//        he stands somewhere sensible, nothing is told twice, and the next acts of the road (--ahead 4) go on; the last of them to the card
+// --bran 0 = the version in which Bran is only called (the saves must come from chapter5_beats.mjs without --bran); without it he is played (the saves of chapter5_beats.mjs --bran 1)
 // Exit 1 on any fault.
 import fs from 'node:fs';
 import { open5, argsOf } from './chapter5_page.mjs';
@@ -16,12 +19,12 @@ import { makeStory } from '../../src/v2/data/index.js';
 
 const A = argsOf(process.argv.slice(2)); if (!A.saves || A.saves === true) { console.error('usage: node tools/v2/chapter5_states.mjs --saves <out of chapter5_beats.mjs>/saves [--only <text>] [--to ev6_rail]'); process.exit(2); }
 const J = JSON.stringify, T0 = Date.now(), MAX = Number(A['max-seconds'] ?? 0), only = A.only && A.only !== true ? String(A.only).split(',') : null;
-const STEPS = routes4({ playAs: true, armour: true })['main road'].steps, ROWS = makeStory(4).EVENTS.filter((e) => e.id.startsWith('ev6_')), ROW = new Map(ROWS.map((e) => [e.id, e]));
+const BRAN = String(A.bran ?? '1') !== '0', STEPS = routes4({ playAs: true, armour: true, ...(BRAN ? { 'playAs.bran': true } : {}) })['main road'].steps, ROWS = makeStory(4).EVENTS.filter((e) => e.id.startsWith('ev6_')), ROW = new Map(ROWS.map((e) => [e.id, e]));
 const SV = fs.readdirSync(A.saves).filter((f) => /^ev6_.*\.json$/.test(f)).map((f) => JSON.parse(fs.readFileSync(`${A.saves}/${f}`, 'utf8'))).sort((a, b) => a.step - b.step || a.n - b.n), SVof = (id) => SV.find((q) => q.id === id);
 const last = SVof(String(A.to ?? 'ev6_rail'))?.step ?? 60, first = A.from && A.from !== true ? SVof(String(A.from))?.step ?? 0 : 0;
 const lines = []; let bad = 0, n0 = 0; const ok = (c, m) => { if (!c) bad++; n0++; const t = `${c ? 'ok  ' : 'FAIL'} ${m}`; lines.push(t); console.log(t); if (A.out && A.out !== true) { fs.mkdirSync(String(A.out), { recursive: true }); fs.writeFileSync(`${A.out}/states5.txt`, lines.join('\n') + '\n'); } return c; };
-const want = (kind, n) => !only || only.some((x) => x === kind || (!['beat', 'fight', 'lost', 'shape', 'chain', 'captain', 'end'].includes(x) && n.includes(x))), late = () => MAX > 0 && (Date.now() - T0) / 1000 > MAX;
-const G = await open5({ res: A.res ?? 0.3, extra: '&v2play=1' });
+const want = (kind, n) => !only || only.some((x) => x === kind || (!['beat', 'fight', 'lost', 'shape', 'chain', 'captain', 'end', 'app1'].includes(x) && n.includes(x))), late = () => MAX > 0 && (Date.now() - T0) / 1000 > MAX;
+const G = await open5({ res: A.res ?? 0.3, extra: '&v2play=1&branplay=' + (BRAN ? 1 : 0) });
 /** the page of the moment: who he is, where, what stands, who is there twice */
 const look = () => G.ev(() => { const C = window.__c4, sc = window.__v2.scene, h = sc.sim?.hero, F = C.info(), W = sc.W; let gy = -1e9; if (h) for (const b of W.boxes) if (b.walk && h.x >= b.x0 && h.x <= b.x1 && h.z >= b.z0 && h.z <= b.z1 && b.y1 <= h.y + 8 && b.y1 > gy) gy = b.y1; return { ...C.state(), flags: F.flags, warn: F.warn, rows: C.rows.map((r) => r.id), twins: C.twins(), done: sc.host.st.state.done.slice(), floor: h ? Math.round(h.y - gy) : -1, hp: h?.hp ?? 0 }; });
 /** he stands somewhere sensible, once, and may act */
@@ -101,6 +104,17 @@ try {
   if (want('end', 'card')) for (const closed of [false, true]) { const e0 = G.errors.length, i = past('trigger:bran_post'); await before(i); await G.ev(() => { window.__c4.tapCard = false; }); await G.doAct(STEPS[i]); let a = await look(); for (let n = 0; n < 10 && a.modal !== 'end'; n++) { await G.run(60, 'never'); a = await look(); }
     if (closed) { await G.ev(() => { window.__c4.tapCard = true; }); await G.settle(); await G.run(120); await G.settle(); } const save = await HIDE(); await G.boot(save); await G.run(120); await G.ev(() => { window.__c4.tapCard = true; }); await G.settle(); const s = await look(), was = told(save), twice = s.rows.filter((r) => was.has(r) && ROW.get(r)?.once !== false);
     const F = [a.modal === 'end' ? '' : 'the card did not come: ' + a.modal, was.has('ev6_post') && was.has('ev6_open') ? '' : 'the save does not know the chapter', s.area.startsWith('inn') || /inn/.test(s.area) ? '' : 'he stands in ' + s.area, fault(s), twice.length ? 'told twice: ' + twice.join(' ') : ''].filter(Boolean).join(' · '); ok(!F, `card of chapter 5 ${closed ? 'closed' : 'still open'}, the app closed and opened: ${s.area} ${s.x},${s.z} · ${s.obj} · modal ${s.modal}${F ? ' · ' + F : ''}`); errOf('card', e0); }
+  // ── a save of the first owner app (Bran called) goes on in the second (Bran played) ──
+  if (only?.includes('app1')) {
+    const CUT = routes4({ playAs: true, armour: true })['main road'].steps, i0 = CUT.indexOf('go:corridor') - 1, ahead = Number(A.ahead ?? 4); /** the place in the full road behind the n-th act of the cut one */ const at = (k) => { const act = CUT[k - 1], nth = CUT.slice(0, k).filter((q) => q === act).length; let c = 0; for (let j = 0; j < STEPS.length; j++) if (STEPS[j] === act && ++c === nth) return j + 1; return -1; };
+    const L = SV.filter((q) => q.step >= i0).map((q) => ({ name: q.id, save: q.save, i: at(q.step) })), cutG = await open5({ res: A.res ?? 0.3, extra: '&v2play=1&branplay=0' }); const b0 = SV.filter((q) => q.step <= CUT.indexOf('boss:clasp')).pop();
+    for (const part of ['clasp', 'two', 'three']) { await cutG.boot(b0.save); for (let k = b0.step; k <= CUT.indexOf('boss:' + part); k++) await cutG.doAct(CUT[k]); L.push({ name: 'the captain, after ' + part, save: await cutG.ev(() => window.__c4.save()), i: STEPS.indexOf('boss:' + part) + 1 }); } await cutG.close();
+    for (const o of L) {
+      if (late()) { ok(false, `app1 ${o.name}: not reached in time`); break; } if (o.i < 0) { ok(false, `app1 ${o.name}: its place in the road is not found`); continue; } const e0 = G.errors.length, was = told(o.save); await G.boot(o.save); await G.run(60); await G.settle(); const s = await look(), who = await G.ev(() => window.__v2.scene.heroId), twice = s.rows.filter((r) => was.has(r) && ROW.get(r)?.once !== false), F0 = fault(s); const acts = [];
+      const end = /three|ev6_loan$|ev6_loren$/.test(o.name) ? STEPS.length : Math.min(STEPS.length, o.i + ahead); for (let k = o.i; k < end; k++) { const r = await G.doAct(STEPS[k]); if (r.fail || r.how === 'hand') acts.push(`${STEPS[k]}: ${r.fail ?? 'by hand: ' + r.why}`); } const z = await look(), F = [F0, twice.length ? 'told twice: ' + twice.join(' ') : '', ...acts, end === STEPS.length && !z.done.includes('ev6_post') ? 'the last row did not run' : '', fault(z)].filter(Boolean).join(' · ');
+      ok(!F, `app1 ${o.name}: opened as ${who} in ${s.area} ${s.x},${s.z},${s.y} · ${s.obj} · ran ${s.rows.join(' ') || '-'} · ${end - o.i} acts on: ${z.obj}${F ? ' · ' + F : ''}`); errOf('app1 ' + o.name, e0);
+    }
+  }
   // ── the shapes of a finished chapter 4 (11.1) ──
   const FX = 'tools/v2/fixtures/saves_p2/', card = JSON.parse(fs.readFileSync(FX + 'e_card_r2_open.json', 'utf8')), base = card.save ?? card;
   const shapes = { a_card: async () => { let s = await G.boot(J(base)); for (let n = 0; n < 12 && s.modal !== 'end' && !s.done?.includes?.('ev6_open_card'); n++) { await G.run(60); s = await G.ev(() => window.__c4.state()); } await G.ev(() => { window.__c4.tapCard = true; }); await G.settle(); await G.run(120); await G.settle(); return 'leave_inn'; },
