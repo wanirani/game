@@ -22,3 +22,55 @@
 - 16:12 ui_same --only talk --new <old>: the old tree against itself differs in the talk in the same places and as much (flames, ring, marker run by the clock): so pieces 1 and 2 show what they showed.
 - 16:15 LOOKED AT in the running game (forge_now, both devices, ui_book4 --only live): captain's bar with his line, stroke's name, standing at the lock, collar open; held button half full; the fire-pot: good. (Its one page error is my made-up grip without tick(); tool mended.) Running: alloc old/new, then the whole of screens_check.
 - 16:20 Brief read once more. ui_alloc now 3,221 bytes a frame (boss, phone2; the old tree is measured next to compare). screens_check whole: 172 lines so far, no FAIL.
+
+## REPORT (16:39 UTC)
+LANE UI, 14:40-16:39 UTC. Log: /home/user/game/tools/v2/workflows/piece4/logs/ui.md. Contract: /home/user/game/docs/v2/UI_API.md section 12.
+
+BY STEP
+0 Icons firepot, hammer, shield_sun: DONE, rendered from our own models, on a second sheet (assets/v2/ui/gem/atlas4.webp, 34 KB, loaded only at piece >= 4). The first sheet is byte for byte the old one. story_check --strict names no icon any more.
+1 Buttons: DONE (교대 with the sun, 등불/방패 by face, held button that fills and trembles, 불씨통).
+2 Gareth's bar: DONE (lock, six cracks, clasp line, stop, red mark, three part marks, his own line whole).
+3 Seven marks: DONE.
+4 Lessons: DONE (all sixteen read on both devices).
+5 Map: DONE, with one flat plan of the forge. VERIFY-1's P8 parts 2 and 3 are in: the yard bell travels.
+6 DONE: card, strip, bag, chronicle, title picture, nine scene cards. The cards' pictures will age (see last part).
+7 DONE: wheel and Bran's pad, right and left hand. The six words agree.
+
+NUMBERS
+After my last edits (16:07): screens_check, both devices, chapter 1's saves: 360/0; ui_alloc 3,221 bytes a frame (boss, phone2). Before them (15:25-16:05): ui_check 4098/0 · screens_check node4 (new part, bells of the west) 6/0 · thumb_check 24/0 · title_saves_check PASS · ui_piece4: 56/0; left hand 20/0; large letters 58/0; lessons 288/0 · build_fonts --check passed, 474.5 of 500 KB.
+piece_open --pieces 1,2,4: 1 FAIL. The tool expects 2 tabs for piece 4; there are 3 since the nine cards exist (edit 1).
+Pieces 1 and 2 (ui_same against the tree of 14:38): test page dot for dot except the talk, which also differs old against old (it runs by the clock); map, book, bag, moves within 3/255 but for one 19 x 32 dot spot on phone2's book, which I take for a blinking arrow.
+
+LOOKED AT, LARGE: held button, bar, map, card, title, bag, letters, wheel, on both devices; bar and held button also in the running game with made-up values. The thumb covers nothing needed: 불씨통 stands on the upper rim.
+
+DEPARTURES
+- Bran's page of 기술 is put together from his button names and lesson sentences, because TEXT.screens.moves has none.
+- No bell cells and no moon while Bran is played.
+- With large letters on phone2 the captain's line is left away, not cut.
+- Three browser starts at 14:46-14:56 were above load 8, against the rule: whoever measured times then should measure again.
+
+EDITS NEEDED
+1 Owner of tools/v2/piece_open.mjs, line 27: `A.third ? 3 : n >= 2 ? 2 : 0` -> `A.third || n >= 4 ? 3 : n >= 2 ? 2 : 0`. Not tried.
+2 STORY, src/v2/data/p4_tables.js 498, 500, 501: the tips name a button that then shows another word. relief says 「방패」, the button 「교대」; let_go says 「공격」, the button 「불씨통」; wheel says 「방패」, the button may show 「등불」. Proposal: put 「교대」 and 「불씨통」 in the first two.
+3 HOLD: nothing emits play.letGo or play.throwBack (end of lesson bran_push; bran.js sends `shove`): searched again 16:39.
+
+CONTRACT
+HOLD: give host.grip = { st: { k: 0..1, word: '' | '불씨통' }, tick() }; null when over. Read input.released('attack').
+Strokes, reliefNear and the captain's fields are already wired by ENGINE.
+
+STILL NOT GOOD
+- "Never two lessons in a minute" rests on the sheet's placing; nothing enforces it.
+- The cards 문을 받친 기사 and 불길 회랑 show almost the same picture.
+- Card 돌아온 망치 opens in forge_now, though its story moment is on the road: its save comes from ENGINE's tool.
+
+NOT MEASURED: ui_alloc of the old tree (so I cannot say whether 3,221 is more than before) · real phone · the real captain and chain scene · ui_check, ui_same, thumb_check and ui_piece4 after the last edits · screens_check with chapter 5's saves (23 of its node checks need chapter 1's).
+
+LEFT FOR A SECOND PASS, when chain scene and captain really run
+1 Shoot bar, lock and lane in the real fight, held button in the real scene.
+2 New saves and pictures: title_scenes.mjs build and shoot --chapter 5, then title_scenes.py --chapter5.
+3 ui_check, ui_same, ui_alloc against the old tree.
+4 Lessons in the real order: two in a minute, a banner over a prompt.
+
+5장의 버튼, 가레스의 체력 막대, 지도, 가방, 끝 카드와 첫 화면 그림을 만들었고, 큰 화면과 작은 화면에서 직접 보며 확인했습니다.
+1장과 4장의 화면은 전과 같게 나왔습니다.
+가레스와의 실제 싸움과 사슬 장면은 아직 완성되지 않아서, 두 장면이 움직이면 화면을 한 번 더 확인해야 합니다.

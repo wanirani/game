@@ -1,7 +1,7 @@
 // v2g - THE CAPTAIN'S HELM OFF HIS HEAD (PIECE 4, STAGE; docs/v2/PIECE4.md 8.4 `bare_face`, `captain_rests`): in the hands of whoever lifts it off, then on the floor for as long as his body is there.
 //   helmOf(e)            the one helm of this captain (made when first asked; null while its model is not loaded)
 //   h.off(b3)            it leaves his head into the two fists of the actor b3
-//   h.lay(x, y, z, rock) it lies on the floor there; rock = it rocks once more and comes to rest
+//   h.lay(x, y, z, rock) it lies on the floor there; rock = it rocks once more and comes to rest (h.tick(dt) from the film)
 //   turned(a3, clip, at, up) his kneeling pose for this scene: `clip` (bare_face) at the second at() in place of `relieved`, his face up() (0..1) higher than the clip has it; null = his own again
 // It is drawn with his body (inside the renderer's batch, the same light): nothing is allocated per frame.
 import { sampleClip } from './anim.js';
@@ -12,15 +12,16 @@ const ALL = new WeakMap();
 
 class Helm {
   constructor(a3, gpu) {
-    this.a3 = a3; this.gpu = gpu; this.b3 = null; this.on = false; this.x = this.y = this.z = 0.5; this.t = 9.5; this.M = new Float32Array(16); this.last = 0;
+    this.a3 = a3; this.gpu = gpu; this.b3 = null; this.on = false; this.x = this.y = this.z = 0.5; this.t = 9.5; this.M = new Float32Array(16);
     const own = Object.getPrototypeOf(a3).draw; a3.draw = (cr, M) => { if (M === undefined) own.call(a3, cr); else own.call(a3, cr, M); if (this.on) this._draw(cr); };
   }
   off(b3) { this.a3.helm = false; this.b3 = b3; this.on = b3 !== null; }
-  lay(x, y, z, rock = true) { this.a3.helm = false; this.b3 = null; this.on = true; this.x = x; this.y = y; this.z = z; this.t = rock ? 0 : 9; this.last = performance.now(); }
+  lay(x, y, z, rock = true) { this.a3.helm = false; this.b3 = null; this.on = true; this.x = x; this.y = y; this.z = z; this.t = rock ? 0 : 9; }
+  tick(dt) { this.t += dt; }
   _draw(cr) {
     const G = this.a3.M, M = this.M; let r = 0, px = this.x, py = this.y, pz = this.z, c = C;
     if (this.b3 !== null) { this.b3.fistPoint('L', A); this.b3.fistPoint('R', B); px = (A[0] + B[0]) / 2; py = (A[1] + B[1]) / 2; pz = (A[2] + B[2]) / 2; c = MID; }
-    else { const n = performance.now(); if (this.t < 9) this.t += Math.min(0.05, (n - this.last) / 1000); this.last = n; r = 0.1 + 0.34 * Math.exp(-1.5 * this.t) * Math.cos(5.2 * this.t); }
+    else { r = 0.1 + 0.4 * Math.exp(-1.3 * this.t) * Math.cos(5.2 * this.t); }
     const cs = Math.cos(r), sn = Math.sin(r); for (let i = 0; i < 3; i++) { M[i] = G[i] * cs + G[4 + i] * sn; M[4 + i] = G[4 + i] * cs - G[i] * sn; M[8 + i] = G[8 + i]; }
     M[3] = M[7] = M[11] = 0; M[15] = 1; M[12] = px - (M[0] * c[0] + M[4] * c[1] + M[8] * c[2]); M[13] = py - (M[1] * c[0] + M[5] * c[1] + M[9] * c[2]); M[14] = pz - (M[2] * c[0] + M[6] * c[1] + M[10] * c[2]);
     const o = this.a3.wopt; o.heat = -1; cr.draw(this.gpu, null, M, o);

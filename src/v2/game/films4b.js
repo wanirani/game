@@ -22,7 +22,7 @@ const potFor = (d, a3, then) => { if (!a3) return; if (a3.potG) { then?.(a3); re
 
 // ───────── the captain (tonight) ─────────
 const CG = [1500, 2330], CB = [1463, 2307], FL = [1534, 2306];   // his place before the furnace, whoever stands before him, the helm on the floor
-const ASH = E({ sprite: SPR.FLAKE, add: 0, n: 2, shape: 3, rad: 90, h: [90, 170], speed: [4, 16], drag: 0.6, grav: 34, life: [1.8, 2.8], size: [2.6, 5], spin: [-3, 3], c0: [0.5, 0.46, 0.44, 0.9], c1: [0.24, 0.22, 0.22, 0], min: 1 });
+const ASH = E({ sprite: SPR.FLAKE, add: 0, n: 3, shape: 3, rad: 80, h: [90, 170], speed: [4, 16], drag: 0.6, grav: 34, life: [1.8, 2.8], size: [3, 6], spin: [-3, 3], c0: [0.8, 0.74, 0.7, 0.95], c1: [0.24, 0.22, 0.22, 0], min: 1 });
 /** Gareth, whatever state he is in, or null */
 const captain = (d) => { const e = d.boss(); return e && e.kid === 'gareth' && e._a3 ? e : null; };
 /** he is there now, looking at (fx, fz) */
@@ -30,11 +30,11 @@ const setCap = (e, x, z, fx, fz) => { const l = Math.hypot(fx - x, fz - z) || 1;
 /** Bran stands there now: he who is played, the one who was called or the one who waits. -> his actor or null */
 const setBran = (d, x, z, fx, fz) => {
   const sc = d.sc; if (sc.heroId === 'bran') { d.mark(x, z, fx, fz); return sc.heroA; } const p = sc.people.byId('bran'); if (!p) return null;
-  const h = sc.sim.hero; if (sc.ally && sc.ally.st !== '') sc.ally._end(); sc.people.standAt(p, x, h.y, z, fx - x, fz - z); return p.a3;
+  const h = sc.sim.hero; if (sc.ally && sc.ally.st !== '') sc.ally._end(); sc.people.standAt(p, x, h.y, z, fx - x, fz - z); p.face = { x: fx, z: fz }; return p.a3;
 };
 const branDo = (d, clip) => (d.sc.heroId === 'bran' ? { hero: clip } : { act: { bran: clip } });
 const sm = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
-const still = (t) => 5 + 0.12 * Math.sin(t * Math.PI / 2);   // his bare face, lifted, breathing
+const still = (t) => 4.55 + 0.08 * Math.sin(t * Math.PI / 2);   // his bare face, lifted, breathing
 
 export const FILMS4B = {
   // the furnace opens white; a burning chain has the smith's waist; three in one line, sliding. The last picture stays through the hold (dir.stays)
@@ -60,25 +60,25 @@ export const FILMS4B = {
 };
 
 Object.assign(FILMS4B, {
-  // two hands lift the horned helm; a tired old man looks up at the boy he sent away. The helm leaves his head at 2.1 s and lies on the floor from then on
+  // two hands lift the horned helm; a tired old man looks up at the boy he sent away. The helm leaves his head at 1.35 s and lies on the floor from then on
   bare_face: (d) => {
     const e = captain(d); if (!e) return [[3, [1580, 120, 2150], [1570, 116, 2170], [1500, 70, 2330], [1500, 72, 2330]]];
     setCap(e, CG[0], CG[1], CB[0], CB[1]); const b = setBran(d, CB[0], CB[1], CG[0], CG[1]), hm = helmOf(d.sc, e), K = { t: 0 }; if (d.sc.heroId !== 'bran') d.mark(1592, 2372, CG[0], CG[1]);
-    const run = (q, u, dt) => { K.t += dt; if (hm && b && K.t > 2.1 && K.t < 3.2 && hm.a3.helm) hm.off(b); }, down = () => { K.t = Math.max(K.t, 3.2); hm?.lay(FL[0], e.y, FL[1]); };
+    const run = (q, u, dt) => { K.t += dt; if (hm && b && K.t > 1.35 && K.t < 3.2 && hm.a3.helm) hm.off(b); if (e.kneelT > 3) e.kneelT = 3; }, down = () => { K.t = Math.max(K.t, 3.2); hm?.lay(FL[0], e.y, FL[1]); e.kneelT = -90; };   // (left alone for 12 s he bows deeper, motion.js: not while they talk)
     const G = [
-      [3.2, [1560, 98, 2208], [1553, 97, 2214], [1484, 68, 2320], [1484, 68, 2320], { ...branDo(d, 'lift_helm'), on: () => turned(e._a3, 'bare_face', (t) => (K.t < 5 ? K.t : still(t)), () => sm((K.t - 3.3) / 1.5)), per: run }],
-      [4.2, [1486, 74, 2222], [1487, 74, 2230], [1484, 70, 2324], [1484, 72, 2324], { ...branDo(d, 'idle'), per: run }],
+      [3.2, [1560, 98, 2208], [1553, 97, 2214], [1484, 68, 2320], [1484, 68, 2320], { ...branDo(d, 'lift_helm'), on: () => { setBran(d, CB[0], CB[1], CG[0], CG[1]); turned(e._a3, 'bare_face', (t) => (K.t < 4.5 ? K.t : still(t)), () => 1.15 * sm((K.t - 0.3) / 1) - 0.5 * sm((K.t - 1.9) / 1) + 0.6 * sm((K.t - 3.3) / 1.3)); }, per: run }],
+      [4.2, [1494, 74, 2212], [1495, 74, 2220], [1488, 72, 2324], [1488, 74, 2324], { ...branDo(d, 'idle'), near: 30, on: () => setBran(d, 1436, 2292, CG[0], CG[1]), per: run }],
     ]; G.fin = down; return G;
   },
   // the hammer hangs in the air and does not fall: in the door stands the half sun of the Order
   last_stroke: (d) => {
     const e = captain(d), door = [2052, 2000]; if (!e) return [[3, [1700, 120, 1900], [1740, 116, 1920], [2090, 80, 2000], [2090, 80, 2000]]];
-    const a = e._a3; setCap(e, 1500, 2169, 1500, 2060); setBran(d, door[0], door[1], 1500, 2060); if (d.sc.heroId !== 'bran') d.mark(2086, 1956, 1500, 2060);
+    const a = e._a3; setCap(e, 1500, 2169, 1500, 2060); setBran(d, door[0], door[1], 1500, 2060); if (d.sc.heroId !== 'bran') d.mark(2110, 1950, 1500, 2060);
     const hang = { on: () => d.shows('gareth', 'cap_anvil'), per: () => { const A = a.anim; if (A.cur?.name === 'cap_anvil' && A.t > 0.8) A.t = 0.8 + 0.012 * Math.sin(d.filmA * 9); } };
     return [
-      [2.6, [1332, 96, 1990], [1340, 100, 2000], [1500, 116, 2160], [1500, 122, 2160], hang],
-      [2.4, [1330, 150, 2230], [1342, 146, 2226], [1700, 92, 2070], [1720, 90, 2070], hang],
-      [2.4, [1918, 96, 1946], [1928, 94, 1950], [2052, 72, 2000], [2052, 74, 2000], hang],
+      [2.6, [1478, 148, 1962], [1482, 146, 1972], [1500, 114, 2169], [1500, 118, 2169], { ...hang, on: () => { d.shows('gareth', 'cap_anvil'); setBran(d, door[0], door[1], 1500, 2060); } }],
+      [2.2, [1330, 150, 2230], [1342, 146, 2226], [1700, 92, 2070], [1720, 90, 2070], hang],
+      [2.6, [1916, 104, 1996], [1926, 102, 1998], [2060, 64, 1990], [2060, 66, 1990], { ...hang, ...branDo(d, 'shield_plant') }],
     ];
   },
   // the glow goes out of him from the feet up to the open clasp; ash falls; the helm rocks and is still
@@ -87,8 +87,8 @@ Object.assign(FILMS4B, {
     const a = e._a3, hm = helmOf(d.sc, e), F = d.sc.fx?.particles; let w = 0; if (d.held.e === null) d.hold(e); setCap(e, CG[0], CG[1], CB[0], CB[1]); d.held.x = CG[0]; d.held.z = CG[1]; d.held.dx = a.dx; d.held.dz = a.dz; setBran(d, CB[0] - 14, CB[1] - 10, CG[0], CG[1]); if (d.sc.heroId !== 'bran') d.mark(1592, 2372, CG[0], CG[1]);
     const heat = (k) => { e.glow = 0.55 * k; a.clasp = 0.25 + 0.75 * k; }, ash = (dt) => { if ((w -= dt) < 0) { w = 0.16; F?.emit(ASH, CG[0], e.y, CG[1], 0, 1, 0, 1, e.y); } }, K = { t: 0 };
     const G = [
-      [2.6, [1572, 40, 2214], [1566, 84, 2210], [1500, 22, 2328], [1500, 92, 2328], { on: () => { turned(a, 'bare_face', () => Math.max(1.6, 5 - K.t * 0.9), () => 1 - sm((K.t - 0.8) / 2.4)); try { d.sc.mg?.p4?.('relief', { id: e.id, x: e.x, y: e.y, z: e.z }); } catch { /* no embers */ } }, per: (q, u, dt) => { K.t += dt * 0.4; heat(1 - u * 0.75); ash(dt); } }],
-      [2.2, [1560, 30, 2238], [1557, 31, 2242], [1532, 17, 2306], [1532, 17, 2306], { on: () => hm?.lay(FL[0], e.y, FL[1], true), per: (q, u, dt) => { K.t += dt; heat(0.25 - u * 0.2); ash(dt); } }],
+      [2.6, [1572, 40, 2214], [1566, 84, 2210], [1500, 22, 2328], [1500, 92, 2328], { on: () => { setBran(d, CB[0] - 14, CB[1] - 10, CG[0], CG[1]); turned(a, 'bare_face', () => Math.max(1.6, 4.55 - K.t * 0.9), () => 1 - sm((K.t - 0.8) / 2.4)); try { d.sc.mg?.p4?.('relief', { id: e.id, x: e.x, y: e.y, z: e.z }); } catch { /* no embers */ } }, per: (q, u, dt) => { K.t += dt * 0.4; heat(1 - u * 0.75); ash(dt); } }],
+      [2.2, [1560, 30, 2238], [1557, 31, 2242], [1532, 17, 2306], [1532, 17, 2306], { on: () => hm?.lay(FL[0], e.y, FL[1], true), per: (q, u, dt) => { K.t += dt; hm?.tick(dt); heat(0.25 - u * 0.2); ash(dt); } }],
       [2.2, [1590, 104, 2176], [1584, 102, 2186], [1484, 70, 2320], [1484, 70, 2320], { per: (q, u, dt) => { K.t += dt; heat(0); ash(dt); } }],
     ]; G.fin = () => { K.t = 4; if (hm && a.helm) hm.lay(FL[0], e.y, FL[1], false); }; return G;
   },

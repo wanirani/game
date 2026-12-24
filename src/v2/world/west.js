@@ -85,13 +85,13 @@ export function west(era = 'now', flags = {}) {
     ...[[1104, 250], [1104, 300], [1104, 360], [1104, 410]].map(([x, z]) => E('plague_corpse', x, z, 'road_dead', { yard: true, wave: 2, left: 2, face: W_, when: 'p4_bran_joined' })), E('gravekeeper_armor', 740, 330, 'road_dead', { yard: true, wave: 3, face: N, when: 'p4_bran_joined' }),
   ] : [
     ...[[600, 300], [880, 300]].map(([x, z]) => E('skeleton_soldier', x, z, 'road_bones', { rise: true, face: S })), ...[[660, 370], [820, 370]].map(([x, z]) => E('skeleton_soldier', x, z, 'road_bones', { rise: true, wave: 1, left: 1, face: S })),
-    ...[[520, 560], [760, 620], [960, 540]].map(([x, z], i) => E('grave_ghost', x, z, 'road_ghosts', { face: S, ...(i ? { wave: i, left: 1 } : {}) })),
+    ...[[520, 560], [760, 620], [960, 540], [620, 640], [840, 640]].map(([x, z], i) => E('grave_ghost', x, z, 'road_ghosts', { face: S, ...(i ? { wave: i > 2 ? i - 2 : i, left: 1 } : {}) })),
   ]).concat([
     E('chain_smith', 420, 1290, 'ranch_chain', { face: S }),
     E('chain_smith', 420, 2880, 'yard_smiths', { yard: true, face: EA }), E('chain_smith', 1050, 2920, 'yard_smiths', { yard: true, wave: 1, left: 1, face: W_ }),
   ]) : [
-    ...[[600, 1040], [720, 1010], [840, 1060], [560, 1230]].map(([x, z]) => E('plague_corpse', x, z, 'cart_corpses', { yard: true, face: N })),
-    ...[[930, 1390], [860, 1240], [1000, 1390]].map(([x, z]) => E('plague_corpse', x, z, 'cart_corpses', { yard: true, wave: 1, left: 2, face: W_, from: 'fence' })),
+    ...[[600, 1040], [720, 1010], [840, 1060], [560, 1230], [500, 1120]].map(([x, z]) => E('plague_corpse', x, z, 'cart_corpses', { yard: true, face: N })),
+    ...[[930, 1390], [860, 1240], [1000, 1390], [1000, 1180], [1070, 1300]].map(([x, z]) => E('plague_corpse', x, z, 'cart_corpses', { yard: true, wave: 1, left: 2, face: W_, from: 'fence' })),
   ];
   const fog = (id, z, group, o = {}) => ({ id, kind: 'fog', x: 750, z, y: 0, r: 60, group, lit: false, box: { x0: 350, x1: 1150, z0: z - 24, z1: z + 24 }, ...o });
   const cam = (o) => ({ yaw: 0, pitch: 18 * D, dist: 800, lookY: 54, leadX: 0, leadZ: 120, minX: 560, maxX: 940, zFollow: 1, tallK: 0.14, ...o });
