@@ -10,3 +10,4 @@
 - 23:39 chapter5_beats of the cut version (Bran called only): 79 rows, missing 0, failed 0, page errors 0, ALL OK. Running: its saves opened in the full version (states --only app1).
 - 23:46 app1 saves opened in the full version: 14 so far, all ok: from the lent hammer to the captain; two of them walked to the card. In the corridor he goes on as Bran, before and after it as the hunter.
 - 23:48 app1: 18 saves of the cut version from the lent hammer to the sent captain, all ok; opened in the captain's third part the handover runs and he is Bran. The rest (rows after the captain, the same in both versions) cut off by me.
+- 23:53 fights saved / lost in their middle: gap_bats, corridor_bones, post_loren, post_markus: 8 of 8 ok (as many stand after the load as before, the fight is won, the goal goes on).
