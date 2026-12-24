@@ -205,7 +205,23 @@
    "ref": "0fb8694b",
    "job_id": "7f001896-3130-49da-9131-a4291469fbc8",
    "credits": 0.5
+  },
+  {
+   "char": "gareth_helm",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 5000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "texture_alignment": "original_image"
+   },
+   "ref": "cd8dddf7",
+   "job_id": "44b5a059-9341-4208-bde7-97462c3d8802",
+   "credits": 9
   }
  ],
- "credits": 52.25
+ "credits": 61.25
 }
