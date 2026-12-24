@@ -225,7 +225,7 @@ export function forge(era = 'now', flags = {}) {
         { id: 'cool_rest', kind: 'rest', x: 2260, z: 1810, y: DN, r: 60, label: '촛불', event: 'rest' }, { id: 'rook_forge', kind: 'shop', x: 2330, z: 1960, y: DN, r: 70, label: '로크의 보따리', event: 'shop.rook' }, { id: 'osvin_stone', kind: 'sign', x: 1840, z: 2320, y: DN, r: 70, label: '종 곁의 돌', event: 'sign.osvin', when: 'p4_osvin_rung' },
       ].filter((it) => it.id !== 'gap_ring' || flags.p4_chain_cut) : [{ id: 'oath_answer', kind: 'sign', x: BX, z: BZ - 45, y: DN, r: 90, label: '답한다', event: 'oath.answer', when: 'done:ev6_answer', until: 'p4_osvin_rung' }]),
     ],
-    anchors: [...anchors, ...(now ? [{ id: 'hub_embers', kind: 'embers', x: 1400, y: -60, z: 1600, size: 2 }] : [{ id: 'furnace_fire', kind: 'fire', x: AX, y: DN + 34, z: 2640, size: 2.4, w: 150 }, { id: 'hall_embers', kind: 'embers', x: AX, y: DN + 60, z: 2450, size: 2 }])],
+    anchors: [...anchors, ...(now ? [{ id: 'hub_embers', kind: 'embers', x: 1400, y: -60, z: 1600, size: 2 }] : [{ id: 'cup_w', kind: 'fire', x: 283, y: 88, z: 1366, size: 0.42 }, { id: 'cup_e', kind: 'fire', x: 617, y: 88, z: 1366, size: 0.42 }, { id: 'furnace_fire', kind: 'fire', x: AX, y: DN + 34, z: 2640, size: 2.4, w: 150 }, { id: 'hall_embers', kind: 'embers', x: AX, y: DN + 60, z: 2450, size: 2 }])],
     breakables: [], lightables: [], stands: [], changing,
     // where Bran waits when his time is over and the hunter is near (tonight, from p4_bran_free on): the nearest row whose flag stands
     waits: now ? [{ x: 1460, z: 420, face: S, when: 'p4_bran_free' }, { x: 2150, z: 590, face: S, when: 'p4_rolf_sent' }, { x: 2580, z: 960, face: S, when: 'p4_bern_sent' }, { x: 2250, z: 1900, face: S, when: 'p4_corridor_out', talk: 'bran.cooling' }] : [],

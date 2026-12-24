@@ -134,6 +134,7 @@ function grate(S, q, dt) {
   q.t += dt; const a = q.up, c = a + q.warn;
   if (q.t >= c + q.down) { q.t -= c + q.down; q.hit = false; }
   q.state = q.t < a ? 'up' : q.t < c ? 'warn' : 'down'; q.wk = q.state === 'warn' ? (q.t - a) / q.warn : 0;
+  if (q.state === 'warn') { q.k = Math.min(q.wk * 0.6, 0.085 + 0.03 * Math.sin(q.t * 52)); b.solid = false; return; }   // (it slips by a hand and shakes in its rails: 0.8 s to be gone)
   if (q.state !== 'down') { q.k = Math.max(0, q.k - dt / GRATE.rise); if (q.k < GRATE.wall) b.solid = false; return; }
   let k = Math.min(1, q.k + dt / GRATE.fall);
   if (!b.solid && k > GRATE.hit) {   // it is at his head: who stands there holds it up until he is out of it. It strikes the hunter once; bodies of others only stop it

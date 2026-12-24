@@ -5,7 +5,8 @@
 //   still fire  the painted flame sheet with its clock stopped and a red tone; when it thaws the colour runs to gold, the flames move and it burns down (every part whose mesh is `stillfire`, in the lists or not)
 //   fog         a wall of ash violet; her light opens a round room in it in 0.4 s, at the height of a knee a thin rest stays; the rim is amber where the lantern would reach it now
 //   white heat  the iron on the anvil: it breathes dull red while its turn runs, goes white for the moment a blow counts, sparks when one lands; after the last it cools
-//   grates, flames of the corridor   not yet: they lie in the lists until the rules move them
+//   grates      the part `grate_<id>` (area.js makes it) hangs where the rules have it; before it falls it shakes in its rails and grit runs down; a small thud when it is down
+//   the flames of the corridor, the smith at his chain   game/forgefx.js
 // One texture (painted when the first place needs it, behind the loading screen), one draw after the bodies. Nothing is allocated in a frame.
 import { E } from '../fx/engine.js';
 import { SPR } from '../fx/sprites.js';
@@ -49,8 +50,8 @@ function sheet() {
 }
 
 export class Movers {
-  constructor(sc) { this.sc = sc; this.tex = null; this.of = null; this.cv = null; this.fogs = NONE; this.fires = NONE; this.leans = NONE; this.pads = NONE; this.heats = NONE; this.on = false; this.shove = null; this.beat = 0; this.stat = { fogs: 0, fires: 0, leans: 0, pads: 0, quads: 0 }; }
-  release() { this.fogs = this.fires = this.leans = this.pads = this.heats = NONE; this.on = false; this.shove = null; }
+  constructor(sc) { this.sc = sc; this.tex = null; this.of = null; this.cv = null; this.fogs = NONE; this.fires = NONE; this.leans = NONE; this.pads = NONE; this.heats = NONE; this.grs = NONE; this.on = false; this.shove = null; this.beat = 0; this.stat = { fogs: 0, fires: 0, leans: 0, pads: 0, quads: 0 }; }
+  release() { this.fogs = this.fires = this.leans = this.pads = this.heats = this.grs = NONE; this.on = false; this.shove = null; }
   /** the Sim and the changing parts are there */
   enter() {
     this.release(); const sc = this.sc, S = sc.sim, W = sc.W, mv = S.mv ?? null, F = [], B = [], L = [], A = [];
@@ -77,7 +78,8 @@ export class Movers {
     const H = []; for (const q of mv?.heat ?? NONE) {   // the iron lies on the face of the great anvil, 90 over the floor (env/iron.js greatanvil; its box is only 60 high: the first picture lay on its waist)
       const x = q.x + q.w / 2, z = q.z + q.d / 2, y = q.y ?? 0; let top = y + 62; if (sc.area.id !== 'lab2') top = y + 90; else for (const b of W.boxes) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 > y + 20 && b.y1 < y + 130) top = b.y1; H.push({ q, x, y, z, top, k: 0, was: 'cold' });
     }
-    this.heats = H; this.fires = F; this.leans = L; this.pads = A; this.fogs = B; this.on = F.length + L.length + A.length + B.length + H.length > 0;
+    const Gr = []; for (const q of mv?.grates ?? NONE) { const p = sc.parts.get('grate_' + q.id); if (p === null) continue; const o = { q, x: q.x, y: q.gy ?? q.y ?? 0, z: q.z, w: (q.w ?? 180) / 2, was: 'up', t: 0, mv: { k: 0 } }; o.mv.k = q.k; p.mv = o.mv; p.mine = false; Gr.push(o); }
+    this.grs = Gr; this.heats = H; this.fires = F; this.leans = L; this.pads = A; this.fogs = B; this.on = F.length + L.length + A.length + B.length + H.length + Gr.length > 0;
     const s = this.stat; s.fogs = B.length; s.fires = F.length; s.leans = L.length; s.pads = A.length;
     if (F.length + B.length > 0 && this.of !== sc.glr) { this.cv ??= sheet(); this.tex = sc.glr.texture(() => this.cv, { mip: true }); this.of = sc.glr; }
   }
@@ -116,6 +118,11 @@ export class Movers {
       const f = this.fires[i], t = f.p.t; f.a += dt; if (t <= 0) { f.t = 0; f.was = t; continue; } if (t >= 1) { f.was = t; continue; }
       const t0 = f.t; f.t += dt; if (F === null || dt <= 0 || t > 0.72 || (f.t / 0.05 | 0) === (t0 / 0.05 | 0)) continue;   // it moves again
       const j = (f.t * 20 | 0) * 0.618 % 1, o = ((j * f.n) | 0) * 5; F.emit(TONGUE, f.R[o], f.y + f.h * 0.3 * (1 - t) - 12, f.R[o + 1], 0, 1, 0, 1, f.y); F.emit(SPARK, f.R[o], f.y + f.h * 0.3, f.R[o + 1], 0.2, 1, 0, 2, f.y);
+    }
+    for (let i = 0; i < this.grs.length; i++) {
+      const g = this.grs[i], q = g.q; g.mv.k = q.state === 'warn' ? Math.max(0, 0.012 + 0.012 * Math.sin(this.beat * 71 + i) * (0.4 + 0.6 * q.wk)) : q.k;
+      if (F !== null && q.state === 'warn' && (g.t += dt) > 0.09) { g.t = 0; const u = (this.beat * 7.3 + i * 0.4) % 1 - 0.5; F.emit(GRIT, g.x + u * 2 * g.w, g.y + 200, g.z + 4, 0, -0.2, 0, 1, g.y); }
+      if (q.state === 'down' && q.k > 0.97 && g.was !== 'down') { g.was = 'down'; if (F !== null) { for (let j = 0; j < 4; j++) F.emit(DUST, g.x + (j / 3 - 0.5) * 1.6 * g.w, g.y + 2, g.z, 0, 0.3, 1, 1, g.y); const h = S.hero, dx = h.x - g.x, dz = h.z - g.z; if (dx * dx + dz * dz < 90000 && Math.abs(h.y - g.y) < 120) fx.feel.addTrauma(0.1); } } else if (q.state !== 'down') g.was = q.state;
     }
     for (let i = 0; i < this.heats.length; i++) { const h = this.heats[i], q = h.q; let w = 0; if (q.on && !q.done) w = q.state === 'wait' ? 0.12 : 0.24 + 0.05 * Math.sin(this.beat * 3) + 0.76 * q.k; h.k += (w - h.k) * Math.min(1, dt * (q.done ? 1.2 : 9)); if (h.k < 0.004) h.k = 0; }
     const Ls = S.lights, tg = sc.lights.target, tk = sc.lights.tk[0];

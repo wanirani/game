@@ -12,3 +12,5 @@
 - 15:21 in: L4 fog (movers.js, five lines of verify1_look), captain at the anvil in his film (stagecam.shows, index a.show, cap_anvil). Next: P3 of verify1_play into story_check.
 - 15:23 in: P3 (chapter5_refs.mjs in story_check). story_check 1, 2, 4 run.
 - 15:23 HOST's REPORT read. In: white heat on the face of the anvil (90, movers.js). Left of his list: his 2 (blow counted: beats run did 3 real ones), 3 (banner order: look at in the strip of a crossing), 4 (gareth_knelt: round 3), 7 (slab from the far side).
+- 15:24 in: the three grates of the passage are drawn (area.js makes a part grate_<id> per row, movers.js carries it, shakes it in the warning): until now they struck him unseen. Not seen yet.
+- 15:25 LOOKED AT (st/hub.jpg, st/sit.jpg, st/rel.jpg): the captain strikes the anvil in his film (good). **REQUEST to FORGE-A (forge.js, second row of bran, pose 'sit'): `y: 44` -> `y: 0`**: the pose brings the seat height itself (hips 46 over the soles); now his soles stand on the step and he sits in the air. First relief: plate turn and empty armour good; but the kneeling man is hidden behind Kael in all three pages: mending (set picture).

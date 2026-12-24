@@ -2,13 +2,54 @@
 // piece stands already (`fortwall` tonight, `copperboiler`, `coalcart` that stands and is laden), and three new names: `smithbench`, `armsrack`, `fortrubble`. `code: true` = the hand-built piece.
 import { PROPS } from './props.js';
 import { bakedDef, bakedProp } from './baked.js';
-import { define, shadow, glow, pool, night, EMBER } from './iron.js';
+import { hash, vnoise } from './geo.js';
+import { define, shadow, glow, pool, night, EMBER, at, box8, pal, lerp, unit, rivet, FWD, SX } from './iron.js';
 import './fort.js';
 import './forgeroom.js';
 
-const OLD = Object.fromEntries(['fortwall', 'copperboiler', 'coalcart', 'armourstand'].map((k) => [k, PROPS[k]])), has = (n, o) => !o.code && !!bakedDef(n);
+const OLD = Object.fromEntries(['fortwall', 'copperboiler', 'coalcart', 'armourstand', 'coatpegs', 'forgebunk'].map((k) => [k, PROPS[k]])), has = (n, o) => !o.code && !!bakedDef(n);
+
+/** CLOTH that lies or hangs: a patch of nu x nv smooth quads. f(s, t) -> [u, h, w] of the thing's own frame P (s across from left to right 0..1, t from the wall or the top to the viewer 0..1); shade(s, t) = how light the wool is there. Round normals from the patch itself, so a fold is a fold and not a cut paper. */
+function cloth(G, P, nu, nv, f, tint, shade = () => 1, o = {}) {
+  const A = [], e = 0.02, F = (s, t) => P(...f(s, t)), out = o.up === false ? FWD : [0, 1, -0.6];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const s = i / nu, t = j / nv, p = F(s, t), a = F(Math.min(1, s + e), t), b = F(Math.max(0, s - e), t), c = F(s, Math.min(1, t + e)), d = F(s, Math.max(0, t - e)), U = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], V = [c[0] - d[0], c[1] - d[1], c[2] - d[2]]; let n = unit([U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]]); if (o.flipN ? n[0] * out[0] + n[1] * out[1] + n[2] * out[2] > 0 : n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = [-n[0], -n[1], -n[2]]; const k = shade(s, t); A.push([p, n, [k, k, k]]); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = A[(j + 1) * (nu + 1) + i], b = A[(j + 1) * (nu + 1) + i + 1], c = A[j * (nu + 1) + i + 1], d = A[j * (nu + 1) + i], n = unit([a[1][0] + b[1][0] + c[1][0] + d[1][0], a[1][1] + b[1][1] + c[1][1] + d[1][1], a[1][2] + b[1][2] + c[1][2] + d[1][2]]); G.quad4('cloth', a[0], b[0], c[0], d[0], n, { tint, keep: true, vary: 0.05, ns: [a[1], b[1], c[1], d[1]], mul: [a[2], b[2], c[2], d[2]], ...o.q }); }
+}
 
 define({
+  /** COATS of the watch on their pegs: a collar, falling shoulders, sleeves, folds down to the hem, brass buttons; now and then a cap (1697; tonight the hand-built board with one burnt rag). { w 150, h 128, n 4, seed } z = the wall [about 120 triangles a coat] */
+  coatpegs(G, x, y, z, o = {}) {
+    if (night(o)) return OLD.coatpegs(G, x, y, z, o);
+    const C = pal(false), w = (o.w ?? 150) / 2, h = o.h ?? 128, n = o.n ?? 4, P = at(x, y, z), K = [[0.2, 0.3, 0.5], [0.4, 0.29, 0.2], [0.48, 0.45, 0.38], [0.17, 0.26, 0.42], [0.36, 0.19, 0.15]]; box8(G, 'timber', P, -w, w, h, h + 11, 0, 4, { tint: C.wood, vary: 0.2, tk: 1.4 });
+    for (let i = 0; i < n; i++) {
+      const u = lerp(-w, w, (i + 0.5) / n), m = (o.seed ?? 0) + i, c = K[m % 5]; G.tube('metal', P(u, h + 5, 4), P(u, h + 9, 12), 1.4, 1.4, 5, { tint: C.edge });
+      if (m % 4 === 3) { const q = P(u, 0, 10); G.lathe('cloth', q[0], q[2], [[10.5, y + h - 6], [11, y + h - 3], [9, y + h - 1], [9.4, y + h + 5], [6, y + h + 10], [0, y + h + 11]], 12, { tint: c, keep: true }); continue; }
+      const l = 60 + 10 * hash(m, 2), j0 = (hash(m, 1) - 0.5) * 4, ph = hash(m, 6) * 6, hw = (t) => t < 0.1 ? lerp(4, 12, t / 0.1) : lerp(12, 16.5 + 3 * hash(m, 3), (t - 0.1) / 0.9), fold = (a, t) => Math.cos(a * 8.6 + ph) * (0.3 + 1.7 * t);
+      cloth(G, P, 10, 5, (s, t) => { const a = s * 2 - 1; return [u + a * hw(t) + j0 * t, h + 3 - l * t - 6 * Math.abs(a) * Math.min(1, t * 8) * (1 - 0.6 * t) - (t > 0.99 ? 2.4 * hash(Math.round(s * 10), m) : 0), 3 + 7.5 * (1 - a * a) * (0.75 + 0.25 * t) + fold(a, t)]; }, c, (s, t) => { const a = s * 2 - 1; return (0.86 + 0.24 * Math.cos(a * 8.6 + ph) * (0.35 + 0.65 * t)) * (1 - 0.24 * a * a) * (t < 0.12 ? 0.8 : 1) * lerp(1.1, 0.86, t); }, { up: false });
+      for (const e of [-1, 1]) { const a0 = P(u + e * 11.5, h - 7, 5), a1 = P(u + e * (16.5 + 1.5 * hash(m, e + 2)) + j0 * 0.3, h - l * 0.36, 8), a2 = P(u + e * (17.5 + 2 * hash(e + 3, m)) + j0 * 0.6, h - l * 0.68, 7); G.tube('cloth', a0, a1, 4.9, 4.4, 8, { tint: c.map((v) => v * (e < 0 ? 1.08 : 0.72)), keep: true }); G.tube('cloth', a1, a2, 4.4, 4.7, 8, { tint: c.map((v) => v * (e < 0 ? 1 : 0.66)), keep: true }); const b = [0, 1, 2].map((q) => lerp(a2[q], a1[q], 0.2)); G.tube('cloth', a2, b, 5.1, 5.1, 8, { tint: C.leather.map((v) => v * 1.4), keep: true }); }
+      cloth(G, P, 4, 1, (s, t) => { const a = s * 2 - 1; return [u + a * (4.4 + 1.6 * t), h + 6 - 5.4 * t - 1.6 * Math.abs(a) * t, 6.4 + 4.2 * (1 - a * a) + 0.8 * t]; }, c.map((v) => v * 0.62), (s) => 0.8 + 0.4 * (1 - Math.abs(s * 2 - 1)), { up: false });
+      if (m % 5 !== 1) for (let b = 0; b < 4; b++) { const t = 0.17 + b * 0.15; rivet(G, P(u + j0 * t + 1.6, h + 3 - l * t, 11 + fold(0.12, t) * 0.8), SX, [0, 1, 0], [0, 0.1, -0.6], 1.15, C.brass); }
+      else { cloth(G, P, 6, 1, (s, t) => { const a = s * 2 - 1; return [u + a * hw(0.5) * 1.03 + j0 * 0.5, h + 3 - l * (0.5 + 0.06 * t) - 1.5 * Math.abs(a), 4 + 7.5 * (1 - a * a) + fold(a, 0.5) * 0.6]; }, C.leather, () => 1, { up: false }); }
+    }
+  },
+  /** A BUNK of the brothers, two berths over one another, head to the wall. { w 88, l 176, seed } 1697: a wool blanket with two stripes, rumpled, turned down over linen, a pillow somebody slept on; tonight the hand-built charred one. z = the wall [about 470 triangles] */
+  forgebunk(G, x, y, z, o = {}) {
+    if (night(o)) return OLD.forgebunk(G, x, y, z, o);
+    const C = pal(false), w = (o.w ?? 88) / 2, l = o.l ?? 176, P = at(x, y, z), q = { tint: C.wood, vary: 0.2 }, sd = o.seed ?? Math.round(Math.abs(x)) % 50, blue = [0.24, 0.35, 0.52], linen = [0.78, 0.72, 0.6];
+    for (const s of [-1, 1]) for (const v of [6, l]) { box8(G, 'timber', P, s * w - 4, s * w + 4, 0, 126, v - 4, v + 4, { ...q, tk: 1.4 }); const k = P(s * w, 0, v); G.lathe('timber', k[0], k[2], [[3, y + 126], [4.4, y + 129], [3.6, y + 133], [0, y + 135]], 8, { tint: C.wood }); }
+    for (const hh of [26, 86]) {
+      const b = hh + sd, H = hh + 17, ix = w - 4, dent = (s, t) => 3.6 * vnoise(s * 3.1 + b, t * 4.3 + b * 0.7) + 1.8 * vnoise(s * 7 + b, t * 9 + 3), made = hash(b, 4) > 0.45, turn = made ? 50 : 62, skew = made ? 0 : 12 * (hash(b, 8) - 0.5);
+      for (const s of [-1, 1]) box8(G, 'timber', P, s * w - 3, s * w + 3, hh, hh + 12, 8, l, { ...q, faces: 'LRT', tk: 1.3 }); box8(G, 'timber', P, -w, w, hh, hh + 7, l - 3, l + 2, { ...q, tk: 1.4 }); box8(G, 'timber', P, -w, w, hh, hh + 26, 3, 9, { ...q, tk: 1.4 });
+      cloth(G, P, 4, 2, (s, t) => { const a = s * 2 - 1; return [a * ix, H - 4 - 5 * a ** 6, lerp(11, turn + 12, t)]; }, linen, (s, t) => 0.92 - 0.2 * t, {});   // the linen under the pillow
+      cloth(G, P, 6, 4, (s, t) => { const a = s * 2 - 1, e = t * 2 - 1, r = (1 - a ** 6) * (1 - e ** 4); return [a * (ix - 7), H - 4 + 9.5 * r - 3.4 * Math.exp(-(a * a * 5 + e * e * 3)) + 1.2 * r * vnoise(a * 4 + b, e * 3), lerp(14, 41, t)]; }, [1.1, 1.05, 0.93], (s, t) => { const a = s * 2 - 1, e = t * 2 - 1; return (0.72 + 0.34 * (1 - a ** 4) * (1 - e ** 4)) * (1 - 0.18 * Math.exp(-(a * a * 5 + e * e * 3))); }, {});
+      const top = (s, v) => { const a = s * 2 - 1; return H - 1 + 3 * (1 - a * a) - 8 * a ** 8 + dent(s, v / 60) * (1 - a ** 4); }, sh = (s, v) => 0.8 + 0.3 * (vnoise(s * 3.1 + b + 0.2, v / 14 + b * 0.7) - vnoise(s * 3.1 + b - 0.1, v / 14 + b * 0.7 + 0.12)) * 2.4 + 0.1 * (1 - (s * 2 - 1) ** 2), edge = (s) => turn + skew * (s - 0.5) + (made ? 0 : 5 * vnoise(s * 4 + b, 2));
+      const band = (v0, v1, m, tint) => cloth(G, P, 7, m, (s, t) => { const v = lerp(v0(s), v1(s), t); return [(s * 2 - 1) * ix, top(s, v), v]; }, tint, (s, t) => sh(s, lerp(v0(s), v1(s), t)), {});
+      const S1 = () => l - 38, S2 = () => l - 31, S3 = () => l - 25, S4 = () => l - 18, E = () => l + 1; band(edge, S1, 5, blue); band(S1, S2, 1, [0.62, 0.56, 0.44]); band(S2, S3, 1, blue); band(S3, S4, 1, [0.62, 0.56, 0.44]); band(S4, E, 2, blue);
+      cloth(G, P, 7, 2, (s, t) => { const v = edge(s) + lerp(-5, 11, t); return [(s * 2 - 1) * (ix - 0.5), top(s, v) + 1.5 + 1.6 * Math.sin(t * 3.1416), v]; }, linen, (s, t) => 0.86 + 0.24 * Math.sin(t * 3.1416) - 0.14 * hash(Math.round(s * 7), b), {});   // turned down
+      const hem = (s) => 15 + 7 * vnoise(s * 3 + b, 5) + 3 * Math.cos(s * 19 + b); cloth(G, P, 12, 3, (s, t) => [(s * 2 - 1) * (ix - 1), top(s, l + 1) - t * (hem(s) + 6), l + 3.4 + 2.2 * Math.sin(Math.min(1, t * 3) * 1.57) + Math.cos(s * 19 + b) * 1.8 * t], blue, (s, t) => (0.82 + 0.26 * Math.cos(s * 19 + b) * (0.3 + 0.7 * t)) * lerp(1.06, 0.74, t), { up: false });
+    }
+    shadow(G, x, y, z - l / 2, w + 10, l * 0.52, 0.5);
+  },
   /** THE FORT'S WALL tonight: torn open, an arrow slit, a charred beam with the last ember in it, fallen stones along its foot (they lie up to 44 before its face: keep the hunter off with a low solid).
    * z = its face, flat to 2 units (words and signs may be put on it). { w 520, h 230, steps: 1 its right end is the lower one | -1 the left one, ember: false } Best near w : h = 1.5. In 1697, or with mode 'building', the hand-built one [2,800 triangles] */
   fortwall(G, x, y, z, o = {}) {

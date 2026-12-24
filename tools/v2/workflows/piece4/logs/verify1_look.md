@@ -115,3 +115,12 @@ in, 15:21, engine: L4 (movers.js as written; strip in the game to follow)
 ## BATCH 5 (15:25 UTC): the talks (stage_check --piece 4 --saves <PLAY's walk>, fold_open, frozen copy)
 - PASS open (6 pages), pot (5), road (1), greta (5), cart (1): speaker 0.43 to 0.93 of the picture's height (asked: a third), his face free on every page, nobody and nothing before him, no text cut off, Greta and Hadwin look at the hunter. Pictures: look/talks/fold_open, sheet look/t.jpg. Greta's face and hands: good; the pitchfork stands on the floor.
 - **L12 (UGLY, STAGE in round 4 or ENGINE)** ev6_pot page 3: 「이걸 가져가시오. 불씨통이오.」 and Hadwin holds out an EMPTY hand. It is the thing the chapter ends with; the model is there (`p_ember_pot`, cast.js:255 `pot()` hangs it on an actor). Nobody sees what he got but by the small notice. Proposal: from page 3 on the pot in Hadwin's hand, after the talk gone. No edit tried.
+
+## BATCH 6 (15:27 UTC): THE WORST ONE
+- **L13 (WRONG, first of all my findings: every player) STORY, src/v2/data/p4_events.js: OSVIN IS GONE WHEN HE SPEAKS HIS SENTENCE.** The slab lies, and 「됐네. 이건 백 년도 가겠어.」 「새벽이 오지 않는 밤은 없다.」 「…됐네. 답하는 사람 없은 지 십 년일세.」 are spoken by an empty yard: the camera looks at a lamp post. This is the sentence the whole chapter answers at its end. Seen twice: stage_check `slab` (three pages with "tall -": look/talks/fold_open/slab_01.jpg, 02, 04) and PLAY's walk (walk/shots/024_slab_done.png: no Osvin in the yard). Cause: west.js:128 `osvin ... when: '!p4_slab_over'`, and ev6_slab sets this flag BEFORE it speaks. THE SAME at the side gate: forge.js:212 `osvin ... when: '!p4_seat_stone'`, ev6_seat sets the flag, then 「이만하면 앉아도 되겠네.」 (not seen: no save so far yet).
+  The flags stay first (a player who closes the app must not lose the stone). Edits, four lines, story_check --piece 4: 0 errors, 0 warnings:
+  1. ev6_slab, OLD `    ['prompt', null],\n    ['setFlag', 'p4_slab_over'],` NEW `    ['prompt', null],\n    ['showActor', 'osvin', 'west_past'],\n    ['setFlag', 'p4_slab_over'],`
+  2. ev6_yard_now, new first step: `    ['hideActor', 'osvin', 'west_past'],`
+  3. ev6_seat, new first step: `    ['showActor', 'osvin', 'forge_past'],`
+  4. ev6_smith, new first step: `    ['hideActor', 'osvin', 'forge_past'],`
+  The picture of the mended page follows below (it waits for load < 8).

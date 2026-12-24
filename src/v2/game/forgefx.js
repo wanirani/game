@@ -17,6 +17,7 @@ const rnd = Math.random, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease 
 const DROPS = E({ sprite: SPR.EMBER, n: 12, spread: 0.95, speed: [110, 330], vy: [120, 300], grav: 980, drag: 0.5, life: [3.4, 4.2], size: [5, 9], c0: [3.6, 1.9, 0.5, 1], c1: [0.7, 0.06, 0.01, 0.15], floor: 2, pri: 1, min: 8 });   // molten iron: it flies, falls, lies and cools
 const SPLASH = E({ sprite: SPR.STREAK, stretch: 2.6, n: 9, spread: 0.7, speed: [260, 620], grav: 900, drag: 1.8, life: [0.14, 0.34], size: [9, 15], grow: 0.5, c0: [3.8, 2.6, 1.0, 1], c1: [2.4, 0.5, 0.06, 0], floor: 2, pri: 1, min: 5 });
 const RISE = E({ sprite: SPR.EMBER, n: 1, shape: 3, rad: 16, h: [6, 96], speed: [24, 70], drag: 0.8, grav: -40, life: [0.5, 1.0], size: [2.6, 4.6], c0: [3, 1.3, 0.3, 1], c1: [1.6, 0.25, 0.04, 0], min: 1 });
+const LAST = E({ sprite: SPR.EMBER, n: 2, shape: 3, rad: 17, h: [0, 16], speed: [8, 40], drag: 0.8, grav: -30, life: [0.5, 0.9], size: [4.5, 7.5], c0: [3.4, 1.7, 0.45, 1], c1: [1.2, 0.18, 0.03, 0], pri: 1, min: 2 });   // the fire leaves him, from the feet up
 const SCRAPE = E({ sprite: SPR.STREAK, stretch: 2.6, n: 5, spread: 0.6, speed: [200, 520], vy: [30, 160], grav: 1000, drag: 1.6, life: [0.18, 0.42], size: [7, 12], grow: 0.5, c0: [3.6, 2.4, 1.0, 1], c1: [2.2, 0.5, 0.08, 0], floor: 2, pri: 1, min: 3 });
 const TONGUE = E({ sprite: SPR.FIRE, aspect: 1.7, fps: [12, 17], n: 1, shape: 3, rad: 7, h: [0, 8], speed: [70, 150], drag: 1.2, grav: -90, life: [0.3, 0.46], size: [54, 82], grow: 1.15, c0: [1.55, 0.95, 0.42, 0.72], c1: [1.2, 0.26, 0.04, 0], add: 0.8, fadeIn: 0.16, min: 1 });
 const TONGUE_S = E({ sprite: SPR.FIRE, aspect: 1.5, fps: [12, 17], n: 1, shape: 3, rad: 6, h: [0, 5], speed: [30, 70], drag: 1.4, grav: -60, life: [0.26, 0.4], size: [24, 38], grow: 1.1, c0: [1.55, 0.95, 0.42, 0.75], c1: [1.2, 0.26, 0.04, 0], add: 0.8, fadeIn: 0.14, min: 1 });
@@ -101,7 +102,7 @@ export class ForgeFx {
   _collar(e, out) { const a = e._a3, H = a ? a.headM : null; if (H === null || H[15] !== 1 || a.claspG === null) { out[0] = e.x + e.dirX * 8; out[1] = (e._gy ?? e.y) + (e.h ?? 120) * 0.86; out[2] = e.z + e.dirZ * 8; return out; } out[0] = H[4] * 2.04 + H[8] * 0.13 + H[12]; out[1] = H[5] * 2.04 + H[9] * 0.13 + H[13]; out[2] = H[6] * 2.04 + H[10] * 0.13 + H[14]; return out; }
   _clasp(a, fx) {
     const f = this._foe(a.id); if (f === null) return; this.flare = 1.6; this._collar(f.e, V3); const x = V3[0], y = V3[1], z = V3[2], F = fx.cam.fwd, g = f.e._gy ?? f.e.y;
-    fx.source(2); fx.quads.billboard(K.GLOW, x + F[0] * 60, y + F[1] * 60, z + F[2] * 60, 92, 0.42, STAR_G, 0.5, 1.25, 0.02); fx.quads.billboard(K.RING, x + F[0] * 60, y + F[1] * 60, z + F[2] * 60, 120, 0.45, FLARE, 0.2, 1.1, 0.01); fx.particles.emit(SPLASH, x, y, z - 8, 0, 1, -0.3, 2, g); fx.particles.emit(DROPS, x, y, z - 6, 0, 1, -0.4, 1, g); fx.light(x, y, z - 40, 520, L_FLARE, 1.9, 0.7, 0, 0); fx.source(0);
+    fx.source(2); fx.quads.billboard(K.GLOW, x + F[0] * 60, y + F[1] * 60, z + F[2] * 60, 72, 0.34, EMBER, 0.6, 1.3, 0.02); fx.quads.billboard(K.RING, x + F[0] * 60, y + F[1] * 60, z + F[2] * 60, 120, 0.45, FLARE, 0.2, 1.1, 0.01); fx.particles.emit(SPLASH, x, y, z - 8, 0, 1, -0.3, 2, g); fx.particles.emit(DROPS, x, y, z - 6, 0, 1, -0.4, 1, g); fx.light(x, y, z - 40, 520, L_FLARE, 1.9, 0.7, 0, 0); fx.source(0);
   }
   /** the anvil below: dust from the ceiling */
   _stroke(level) { const fx = this.sc.fx, h = this.sc.sim?.hero; if (!fx || !h || !(level > 0.05)) return; for (let i = 0; i < 2; i++) fx.particles.emit(DUSTFALL, h.x - 240 + 480 * rnd(), h.y + 230, h.z + 40 + 200 * rnd(), 0, -1, 0, 0.5 + 0.5 * Math.min(1, level), h.y); }
@@ -127,7 +128,7 @@ export class ForgeFx {
     const e = f.e, a = e._a3; if (!a || e.hid) return; const g = e._gy ?? e.y;
     if (f.dull > 0) { f.dull -= dt; e._blk = true; if (a.hitAge < HURT_RIM_T) a.hitAge = HURT_RIM_T; }   // black iron neither goes white under a blow nor wears the golden edge of a good one
     if (e.kind === 'chain_smith') return;
-    if (f.rel >= 0 && f.rel < 1.4) { const t = f.rel; f.rel += dt; const u = clamp(t / 0.9, 0, 1); a.opt.heat = a.opt.heat >= 0 ? 0.55 * (1 - u) : a.opt.heat; f.a += dt; if (u < 1 && f.a > 0.03) { f.a = 0; F.emit(RISE, e.x, g - 40 + 92 * u, e.z - 6, 0, 1, 0, 1, g); } if (t < 0.62 && f.rel >= 0.62) F.emit(SETTLE, e.x, g, e.z, 0, 1, 0, 1, g); if (t < 0.8 && f.rel >= 0.8) F.emit(BREATH, e.x + e.dirX * 12, g + 92, e.z + e.dirZ * 12 - 6, e.dirX, 0.35, e.dirZ, 1, g); return; }
+    if (f.rel >= 0 && f.rel < 1.4) { const t = f.rel; f.rel += dt; const u = clamp(t / 0.9, 0, 1); a.opt.heat = a.opt.heat >= 0 ? 0.55 * (1 - u) : a.opt.heat; f.a += dt; if (u < 1 && f.a > 0.03) { f.a = 0; F.emit(LAST, e.x, g + 78 * u, e.z - 10, 0, 1, 0, 1, g); } if (t < 0.62 && f.rel >= 0.62) F.emit(SETTLE, e.x, g, e.z, 0, 1, 0, 1, g); if (t < 0.8 && f.rel >= 0.8) F.emit(BREATH, e.x + e.dirX * 14, g + (e.empty ? 92 : 62), e.z + e.dirZ * 12 - 6, e.dirX, 0.35, e.dirZ, 1, g); return; }
     const hot = e.glow > 0 ? e.glow : 0; if (hot > 0.05) { const T = a.opt.tint; if (T[0] !== f.t) { T[0] *= 1 - 0.04 * hot; T[1] *= 1 - 0.44 * hot; T[2] *= 1 - 0.66 * hot; f.t = T[0]; } }   // hot iron is orange, not pale bronze: _bodyTint writes the tint anew each posed tick
     if (hot > 0.35 && !e.dead) { f.a += dt * hot; if (f.a > 0.07) { f.a = 0; F.emit(RISE, e.x, g, e.z, 0, 1, 0, 1, g); } } else if (f.kn > 0) { f.a += dt; if (f.a > 0.3) { f.a = 0; F.emit(RISE, e.x, g, e.z, 0, 1, 0, 1, g); } }
   }
@@ -139,13 +140,14 @@ export class ForgeFx {
   // the breathing fire: four sheets across the way. Bodies in it are left free: before them only low flames stand; before a shield the fire goes to both sides
   _fireTick(f, dt, S, F, fx) {
     const q = f.q, h = S.hero, dz = q.z - h.z; const on = q.k > 0.05, warn = q.state === 'warn', to = warn ? 0.4 : on ? 0.62 : 1; f.dim += (to - f.dim) * Math.min(1, dt * 9); for (let i = 0; i < f.lamps.length; i++) f.lamps[i].r = f.r0[i] * f.dim;
-    f.hot = on ? Math.min(1, f.hot + dt * 3) : Math.max(0, f.hot - dt / 2.6); f.row.i = (q.k * 1.7 + 0.35 * f.hot) * (0.92 + 0.08 * Math.sin(S.time * 23)); if (dz > 1500 || dz < -900) return;
+    f.hot = on ? Math.min(1, f.hot + dt * 3) : Math.max(0, f.hot - dt / 2.6); f.row.i = (q.k * 1.7 + 0.35 * f.hot) * (0.92 + 0.08 * Math.sin(S.time * 23)); if (dz > 1100 || dz < -420 || h.x < q.x0 - 700 || h.x > q.x1 + 700) return;
     const w = q.x1 - q.x0, g = q.gy ?? 0, p = q.split; if (warn && rnd() < dt * 26) F.emit(ASHES, q.x0 + w * rnd(), g, q.z, 0, 1, 0, 1, g); if (!on) return;
-    f.a += dt * 185 * q.k; let n = f.a | 0; if (n > 6) n = 6; f.a -= n; if (f.a > 2) f.a = 2; fx.source(4);
+    f.a += dt * q.k * (dz > 420 ? 70 : dz < -60 ? 90 : 190); let n = f.a | 0; if (n > 6) n = 6; f.a -= n; if (f.a > 2) f.a = 2; fx.source(4);
     for (let i = 0; i < n; i++) {
-      const s = i + (rnd() * 4 | 0) & 3; let x = q.x0 + 14 + (w - 28) * rnd(), z = q.z + (s - 1.5) * q.d * 0.27, small = false;
+      const s = i + (rnd() * 4 | 0) & 3; let x = q.x0 + 14 + (w - 28) * rnd(), z = q.z + (s - 1.5) * q.d * 0.27, small = z < h.z - 70;   // (a sheet between him and the eye stays low: it burns, it hides nobody)
+     
       if (p !== null) { const ox = x - p.x; if (Math.abs(ox) < p.w / 2 && Math.abs(z - p.z) < p.l / 2) { const sd = ox < 0 ? -1 : 1, far = z > p.z ? 1 : -1; if (far > 0 || rnd() < 0.4) F.emit(JET, p.x + sd * (26 + rnd() * 18), g + 16 + 44 * rnd(), p.z + 22 * far, sd * 0.95, 0.18, -0.28 * far, 1, g); continue; } }
-      small = this._near(h, x, z); if (!small) { const A = S.ally; if (A !== undefined && A.on) small = this._near(A, x, z); } if (!small) { const E = S.enemies; for (let j = 0; j < E.length && !small; j++) if (!E[j].dead && E[j].active) small = this._near(E[j], x, z); }
+      if (!small) small = this._near(h, x, z); if (!small) { const A = S.ally; if (A !== undefined && A.on) small = this._near(A, x, z); } if (!small) { const E = S.enemies; for (let j = 0; j < E.length && !small; j++) if (!E[j].dead && E[j].active) small = this._near(E[j], x, z); }
       F.emit(small ? TONGUE_S : TONGUE, x, g, z, 0, 1, 0, 1, g);
     }
     fx.source(0);
@@ -196,7 +198,7 @@ export class ForgeFx {
     }
     const c = this.chain; if (c.lane > 0.02 && this._seen(c.lx, c.lz, tx, tz)) this._lane(b, g, gi, c.lx, c.gy + 1.3, c.lz, c.ldx, c.ldz, c.len, 18, c.k, c.lane, LANE);
     for (let i = 0; i < this.fires.length; i++) {   // the floor glows where the fire was; before it comes a red breath runs in the grating
-      const f = this.fires[i], q = f.q; if (!this._seen((q.x0 + q.x1) / 2, q.z, tx, tz)) continue; const y = (q.gy ?? 0) + 1.2, wk = q.state === 'warn' ? q.wk : 0, al = Math.max(f.hot * 0.5, wk * (0.5 + 0.2 * Math.sin(t * 22))); if (al < 0.02) continue; const h = q.d / 2;
+      const f = this.fires[i], q = f.q; if (!this._seen((q.x0 + q.x1) / 2, q.z, tx, tz)) continue; const y = (q.gy ?? 0) + 1.2, wk = q.state === 'warn' ? q.wk : 0, al = Math.max(f.hot * 0.34, wk * (0.5 + 0.2 * Math.sin(t * 22))); if (al < 0.02) continue; const h = q.d / 2;
       this._band(b, g, q.x0, q.z, h * 1.5, q.x1, q.z, h * 1.5, y, EMBER_D, al * 0.8, 0, 5); for (let j = 0; j < 4; j++) { const z = q.z + (j - 1.5) * q.d * 0.27; this._band(b, g, q.x0 + 6, z, 7, q.x1 - 6, z, 7, y, EMBER, al, 0, 6); } if (wk > 0) for (let s = -1; s < 2; s += 2) this._band(b, g, q.x0, q.z + s * h, 5, q.x1, q.z + s * h, 5, y, LANE, wk, 0, 7);
     }
     const p = this.cap; if (p !== null && p.e) {
