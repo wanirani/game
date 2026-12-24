@@ -1234,7 +1234,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "still_fire": {"action": "ult", "until": "play.thaw", "label": "멈춘 불", "tip": "멈춘 불 앞에서 「종」을 짧게 누르면 불이 풀립니다."},
     "white_heat": {"action": "attack", "until": "play.heat", "label": "벼리기", "tip": "쇠가 하얗게 빛날 때 「공격」을 누르세요."},
     "bran_call": {"action": "skill1", "until": "play.ally", "label": "브란의 방패", "tip": "「방패」를 누르면 브란이 앞으로 뛰어들어 막아 줍니다."},
-    "relief": {"action": "skill1", "until": "play.relief", "label": "교대", "tip": "무릎 꿇은 기사 곁에서 「교대」를 누르면 브란이 와서 교대합니다."},
+    "relief": {"action": "skill1", "until": "play.relief", "label": "교대", "tip": "무릎 꿇은 기사 곁에서 「교대」를 누르면 브란이 교대합니다."},
     "sun_mark": {"action": "skill1", "until": "play.ally", "label": "해 무늬", "tip": "해 무늬 곁에서 「방패」를 누르면 브란이 버텨 섭니다."},
     "wheel": {"action": "skill1", "until": "play.wheel", "label": "누구를 부를까", "tip": "부르는 단추를 길게 누르면 부를 사람을 고를 수 있습니다."},
     "let_go": {"action": "attack", "until": "play.letGo", "label": "불씨통", "tip": "「불씨통」에서 손을 떼면 채찍을 놓고 불씨통을 엽니다."},
