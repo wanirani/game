@@ -10,3 +10,4 @@
 - 20:29 S2 proof (whole beats w3, reading pace): Bran drawn in Rolf ×4, Dit, Loren, Markus ×3, Gareth's end ×4, loan ×4, corridor end, cool, captain: yes everywhere (looked at every relief picture). 79 rows, missing 0, failed 0, by hand 0; one speaker outside the picture: ev6_pot page 5 (Hadwin) -> own two-shot in films4.js.
 - 20:29 S3: road_dead both pages looked at: Sera's face lit, near, the moon behind. answer: the id was wrong (osvin_forge), set right, to be looked at.
 - 20:29 S4 started (scratch s4.mjs: play into the middle, close the app, open, lose, fight on); S5 started (scratch s5.mjs).
+- 20:33 S4: gate (goal guard_bran, foes there, second wave comes after the fall, ev6_gate_clear true), door 1697 (hold_door, the dead stand awake after opening and after the fall, ev6_answer true): both good. story_check --piece 1, 2 OK.

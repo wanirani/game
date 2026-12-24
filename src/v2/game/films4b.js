@@ -95,10 +95,10 @@ Object.assign(FILMS4B, {
     const chop = (q, u, dt) => { K.t += dt; if (A.cur?.name === 'cap_chop') A.t = K.t < 1.3 ? Math.min(0.88, 0.45 + K.t * 0.5) : Math.min(1.064, 0.88 + (K.t - 1.3) * 1.3) + (K.t > 1.5 ? 0.0012 * Math.sin(K.t * 40) : 0);
       if (!K.hit && K.t > 1.44) { K.hit = true; shake(d, 1); for (let i = 0; i < 8; i++) d.sc.fx?.particles.emit(FLY, B[0] - 27, 70 + i * 2, B[1] - 6, i & 1 ? -0.5 : -0.9, 0.12, -0.6, 1.5, 0); } };
     setCap(e, C[0], C[1], H[0], H[1]); d.mark(H[0], H[1], C[0], C[1]);
-    return [
+    const G = [
       [1.3, [1652, 58, 2268], [1650, 58, 2268], [1430, 118, 2322], [1430, 120, 2322], { near: 20, act: { bran: 'shield_plant' }, on: () => { d.shows('gareth', 'cap_chop'); setBran(d, B[0] + 270, B[1] - 130, C[0] + 270, C[1] - 130); }, per: chop }],   // (behind the camera, Bran is down behind his planted shield before the next picture finds him)
       [2.6, [1540, 44, 2110], [1540, 46, 2116], [1518, 92, 2330], [1518, 92, 2330], { act: { bran: 'shield_plant' }, hero: 'idle_combat', near: 20, on: () => setBran(d, B[0], B[1], C[0], C[1]), per: chop }],
-    ];
+    ]; G.fin = () => { const b = at(d, 'bran'); if (!b || Math.hypot(b.x - B[0], b.z - B[1]) > 20) setBran(d, B[0], B[1], C[0], C[1]); }; return G;   // (tapped away in its first picture: he speaks his word from where he belongs, not from behind the camera)
   },
   // the great bell of light takes shape over him and tolls three times before anybody says a word (3.4 s of the effect clock: fx/presets.js KNELL_LEN). Seen from afar: from a talk's
   // picture, two steps before him, its light was a white wall over his last words

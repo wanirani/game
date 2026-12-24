@@ -92,7 +92,7 @@ export function forge(era = 'now', flags = {}) {
     add('scale', low(1614, 64, 772, 36), wall(2350, 100, 36, 540, 'L'), wall(1610, 500, 40, 5, 'L'), wall(1610, 635, 40, 65, 'LRF'), deco('sunplate', 1780, 0, 330, { plate: false }), deco('sunplate', 2240, 0, 330, { plate: false }),
       L(2000, 260, 360, 620, [0.6, 0.72, 0.6], 0.6));
     add('scalewall', wall(1650, 640, PX - 110 - 1650, 40, 'F'), wall(PX + 110, 640, 2386 - PX - 110, 40, 'F'), deco('scaledoor', PX, 0, 676, { through: true }), L(PX, 170, 800, 300, RED, 1.2));
-    add('rail', stairs(1900, 680, 220, 220, 'z+', 0, UP, 14), floor(1900, 640, 220, 40), low(1864, 680, 36, 220, 0, 'FR'), low(2120, 680, 36, 184, 0, 'FL'));
+    add('rail', stairs(1900, 680, 220, 220, 'z+', 0, UP, 14), floor(1900, 640, 220, 40), low(1864, 680, 36, 220, 0, 'FR'), low(2120, 680, 36, 184, 0, 'FL'), shut(2120, 860, 36, 40));
     // ── R2 east: the rail over the hole, the foot of the corridor, the fallen plate ──
     add('rail', deco('rockface', 3250, DN, 2700, { w: 2200, h: 960, red: 0.7 }));   // behind the rail and the corridor: rock, not a black field
     add('rail', floor(1900, 900, 700, 500, UP, 'ironfloor', { thick: 190, ...iron() }), floor(2480, 720, 220, 180, UP, 'ironfloor', { thick: 190, ...iron() }), floor(2600, 900, 64, 0.5, UP), low(2156, 864, 324, 36, UP), low(2444, 720, 36, 144, UP, 'FR'), low(2444, 684, 256, 36, UP), wall(2600, 900, 40, 500, 'L', { y: UP }), wall(2600, 896, 100, 6, 'F', { y: UP }), { t: 'floor', x: 2140, z: 2476, w: 1000, d: 600, y: 40, walk: false, mat: 'stone', kit: { mat: 'sootstone', cell: 210, ends: false, tint: [0.6, 0.56, 0.56] } }, wall(2140, 2476, 1000, 16, 'F', { y: DN, h: 338, mat: 'sootstone', cell: 210 }),
@@ -101,7 +101,7 @@ export function forge(era = 'now', flags = {}) {
       L(2200, UP + 220, 1100, 620, [0.85, 0.5, 0.4], 0.7));
     // ── the stair rail -> R6: down to the west, a landing, back to the east ──
     add('stairhi', floor(2480, 1400, 120, 145, UP, 'ironfloor', { thick: 460 }), stairs(2240, 1425, 240, 120, 'x+', -75, 225, 15), shut(2600, 1400, 20, 160, { y: -100 }), low(2240, 1400, 240, 25, -75), low(2480, 1545, 120, 12, UP, 'F'), shut(2240, 1545, 240, 25, { y: DN, h: 1200 }));
-    add('cooling', floor(2150, 1400, 90, 290, -75, 'ironfloor', { thick: 240 }), stairs(2240, 1570, 240, 120, 'x-', DN, 225, 15), floor(2480, 1570, 120, 130, DN), wall(2110, 1400, 40, 290, 'R', { y: DN, h: 460, mat: G7 }), shut(2150, 1380, 90, 20), wall(2240, 1690, 240, 10, '', { y: DN, h: 40, mat: G7 }), shut(2600, 1557, 20, 143),
+    add('cooling', floor(2150, 1400, 90, 290, -75, 'ironfloor', { thick: 240 }), stairs(2240, 1570, 240, 120, 'x-', DN, 225, 15), floor(2480, 1570, 120, 130, DN), shut(2480, 1557, 120, 13), wall(2110, 1400, 40, 290, 'R', { y: DN, h: 460, mat: G7 }), shut(2150, 1380, 90, 20), wall(2240, 1690, 240, 10, '', { y: DN, h: 40, mat: G7 }), shut(2600, 1557, 20, 143),
       // ── R6 the cooling room ──
       floor(2200, 1700, 450, 700, DN), floor(2100, 1930, 100, 140, DN), low(2160, 1664, 80, 36, DN), low(2240, 1690, 240, 10, DN), low(2600, 1664, 100, 36, DN), wall(2160, 1700, 40, 230, 'R', { y: DN, mat: G7 }), wall(2160, 2070, 40, 330, 'R', { y: DN, mat: G7 }), wall(2160, 1930, 40, 140, 'R', { y: DN + 232, h: 68, mat: G7 }), wall(2160, 2400, 540, 40, 'F', { y: DN, mat: G7 }), wall(2650, 1700, 14, 590, 'L', { y: DN, mat: G7 }),
       floor(2650, 2295, 50, 105, DN), deco('candles', 2260, DN, 1770, { light: { r: 190, i: 1.15, y: 24 } }), L(2430, DN + 90, 2200, 460, [0.45, 0.75, 1], 1.1), L(2400, DN + 220, 1850, 520, [0.5, 0.74, 1.1], 1), L(2540, DN + 120, 1620, 300, [0.5, 0.74, 1.1], 0.8));
@@ -226,7 +226,7 @@ export function forge(era = 'now', flags = {}) {
       ...(flags.p4_bran_free ? [] : [up ? { id: 'bran', model: modelOf('bran'), x: 1375, y: 0, z: 452, face: S, talk: 'bran.gate', pose: 'sit', apart: true, when: 'p4_seat_stone', until: 'p4_bran_free' } : { id: 'bran', model: modelOf('bran'), x: 1375, z: 522, face: S, talk: 'bran.gate', pose: 'hold_gate', when: '!p4_seat_stone' }]),
       { id: 'rook', model: 'rook', x: 2330, y: DN, z: 2000, face: S, talk: 'rook.forge', pose: 'idle', when: 'p4_corridor_out' },
     ] : [
-      { id: 'osvin', model: modelOf('osvin'), x: 1450, z: 300, face: W_, talk: 'osvin.gate', pose: 'idle', when: '!p4_seat_stone' }, { id: 'osvin_forge', model: modelOf('osvin'), x: 1660, z: 2010, face: W_, talk: 'osvin.forge', pose: 'idle', when: 'p4_seat_stone' },
+      { id: 'osvin', model: modelOf('osvin'), x: 1450, z: 300, face: W_, talk: 'osvin.gate', pose: 'idle', when: '!p4_seat_stone' }, { id: 'osvin_forge', model: modelOf('osvin'), x: 1660, y: DN, z: 2010, face: W_, talk: 'osvin.forge', pose: 'idle', when: 'p4_seat_stone' },
       { id: 'hadwin1', model: modelOf('hadwin1'), x: 1388, z: 2092, face: S, talk: 'hadwin1.forge', pose: 'idle', when: '!p4_chain_cut' },
     ],
     enemies,
