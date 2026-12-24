@@ -171,7 +171,8 @@ export function createCanvasHud(game, opts = {}) {
   function bossW() { return Math.max(px(150), Math.min(px(400), L.vw * 0.44, 2 * (L.vw / 2 - (T.statusR || 0) - px(14)) - (T.lk ? px(48) : 0))); }   // (T.lk: the captain's lock stands before the bar's left end)
   function bakeBoss(b) {
     const BT = b.look && opts.model ? opts.model()?.bossText ?? null : null, face = BT ? (b.look === 2 ? BT.elsebeth_old : BT.elsebeth) : null;   // PIECE 2: the bride has two faces, each with its name and its line; while she strikes the line is the stroke's name
-    const name0 = face ? face.name : b.name, sub0 = b.sub || (face ? face.sub : b.sub);
+    const CT = b.lock && opts.model ? opts.model()?.bossText?.gareth ?? null : null, own = CT ? CT.sub ?? '' : '';   // PIECE 4: the captain: his own line stands beside his name, while he strikes the stroke's name (the act is told by the three marks, not by words)
+    const name0 = face ? face.name : b.name, sub0 = CT ? (b.sub && b.sub !== '둘째 막' ? b.sub : own) : b.sub || (face ? face.sub : b.sub);
     if (!stale(bossP, name0, sub0, Math.round(bossW()) + (T.bright > 0.5 ? 0.5 : 0))) return bossP;
     const name = String(name0 ?? ''), sub = String(sub0 ?? '');
     const bw = bossW(), ts = tsz(17, L.tmin + 2), crestH = px(34), barH = px(13), w = bw + 24, h = crestH + ts * 1.5 + barH + px(14);
@@ -181,7 +182,7 @@ export function createCanvasHud(game, opts = {}) {
     // a long name is shrunk, then cut, to the bar width; the sub line sits right of the name only where it fits
     const fn = fitText(name, ts, bw - ts * 0.9, 800, FONTS.title), nameStr = fn.str, nameTs = fn.size;
     const nm = bakeText(nameStr, L.s, { size: nameTs, family: FONTS.title, weight: 800, fill: ['#ffffff', '#cfd6f2'], lw: 3, stroke: 'rgba(8,6,18,0.86)' });
-    const need = b.lock && sub ? measure(sub, tsz(11), 600) + 10 : 0, off = need > w / 2 - nm.w / 2 - 12 ? Math.min(need / 2, w / 2 - nm.w / 2 - 12) : 0;   // PIECE 4: the captain's line is long: name and line stand in the middle together, no word is cut
+    const need = b.lock && (own || sub) ? measure(own || sub, tsz(11), 600) + 10 : 0, off = need > w / 2 - nm.w / 2 - 12 ? Math.min(need / 2, w / 2 - nm.w / 2 - 12) : 0;   // PIECE 4: the captain's line is long: name and line stand in the middle together, no word is cut, and the name stays where it is while the line changes
     c.drawImage(nm.c, w / 2 - nm.w / 2 - off, crestH - px(4) + (ts - nameTs) * 0.75, nm.w, nm.h);
     const subRoom = w / 2 - nm.w / 2 + 4 - 16 + off;
     if (sub && subRoom >= px(44)) { const fs = fitText(sub, tsz(11), subRoom, 600), sb = bakeText(fs.str, L.s, { size: fs.size, weight: 600, fill: COL.silverDim, lw: 2.4 }); c.drawImage(sb.c, w / 2 + nm.w / 2 - 4 - off, crestH - px(4) + (ts - nameTs) * 0.75 + (nm.h - sb.h) / 2 + 2, sb.w, sb.h); }

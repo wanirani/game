@@ -744,6 +744,10 @@ Rules: `src/v2/play/ult.js`, PLAY_API 18. The picture decides nothing: it listen
 | dawn wall | `_wall`, `_wallFloor`, `_wallAir`, numbers in `WALL` | Bran's `oath` events; the captain's `shieldWall`; `p4('wall' or 'hold')` |
 | the little light | `_potTick` | whoever holds the fire-pot (`Actor3D.pot`) carries one warm light r 120 |
 
+**Sounds played here, on the frame of the picture** (nobody asked for them before; feel/table.js has the rows): `gareth.swing` (event `enemySwing`) · `charge_scrape` (0.18 s into his wind-up; the row holds both strokes) · `axe_stick` (event `burn`) · `gareth.kneel` · `clasp_shut` (event `claspShut`; feel/iron.js listens for `clasp` with `shut`, which no rule sends) · `shield_set`, `dawn_line`, `dawn_note` 0..5, `dawn_wall`, `dawn_fall`, `shield_bash`. NOT here: `shield_ram` (the rules sound the whole ram with `bran.*`), hook, gust, grate (feel/iron.js).
+
+**The captain's fire.** `CRACKS` = the least heat of his shut plates in part 1, 2, 3. It stays under 0.5: from there on the glow says "this blow counts" (`skinOf`, game/index.js). A captain that glows brighter while he is shut lies to the player. His kneel is dust and embers; the queen's ice (`queen.shatter`) is for bosses with a song (`Magic.event`).
+
 **`sc.mg.p4(name, o)`** (o = one plain object the caller keeps: `{ x, y, z, id, n, k }`) -> true when something was drawn:
 `relief` {id} · `clasp` {id} · `thaw` {x,y,z} gold from the ring's side · `handover` {x,y,z} two irons meet · `wall` {x,y,z, k seconds} six shields rise and stand k s · `hold` {x,y,z, dx,dz} the same, it stands until `letGo` {} · `forge_out` {x,z} every flame's light within 900 px sinks in 2.4 s and stays down until the area is made again. `fog` and `gust` draw nothing here (game/movers.js draws the fog, the rules' `sim.mv` drives the fire). Everything the rules already announce is drawn already: never call it a second time.
 
