@@ -35,3 +35,12 @@ export function turned(a3, clip, at, up = null) {
   if (!a3) return; const C0 = a3.asset.clips; if (clip === null) { a3.anim.clips = C0; return; } const q = C0[clip]; if (!q || !C0.relieved) return;
   const c = { name: 'relieved', duration: 4, loop: true, tracks: [], events: [], own: true, sit: true, hands: q.hands, fn: (t, P) => { sampleClip(q, at(t), P); const k = up === null ? 0 : up(); if (k > 0) { lift(P, 'spine1', -9 * k); lift(P, 'spine2', -9 * k); lift(P, 'neck', -17 * k); lift(P, 'head', -17 * k); } } }; a3.anim.clips = { ...C0, relieved: c, relieve: c }; a3.anim.play('relieved', { fade: 0, restart: true });
 }
+
+/** things that lie or stand there as long as this body is drawn (the hammer and the open pot on the anvil): lay(a3, gpu, x, y, z, { s: px per unit, turn: about the upright axis, roll: 90 = it lies on its side }) · lay(a3, null) = all of them away */
+const LAID = new WeakMap(), D2R = Math.PI / 180;
+export function lay(a3, gpu, x = 0, y = 0, z = 0, o = {}) {
+  if (!a3) return; let L = LAID.get(a3); if (gpu === null) { if (L) L.length = 0; return; } if (!gpu) return;
+  if (!L) { LAID.set(a3, L = []); const was = a3.draw; a3.draw = (cr, M) => { if (M === undefined) was.call(a3, cr); else was.call(a3, cr, M); if (L.length === 0) return; const w = a3.wopt, h = w.heat; w.heat = -1; for (let i = 0; i < L.length; i++) cr.draw(L[i].gpu, null, L[i].M, w); w.heat = h; }; }
+  const s = o.s ?? 0.58, t = (o.turn ?? 0) * D2R, r = (o.roll ?? 0) * D2R, ct = Math.cos(t), st = Math.sin(t), cr = Math.cos(r), sr = Math.sin(r);
+  L.push({ gpu, M: new Float32Array([ct * cr * s, sr * s, -st * cr * s, 0, -ct * sr * s, cr * s, st * sr * s, 0, st * s, 0, ct * s, 0, x, y, z, 1]) });
+}

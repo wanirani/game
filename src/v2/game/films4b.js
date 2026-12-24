@@ -1,7 +1,7 @@
 // v2g films of chapter 5, second half (PIECE 4, STAGE; docs/v2/PIECE4.md 8.4, 9 `shots`, rows 51 to 93). Same form as films4.js; films.js takes FILMS4B in, films2.js PAGES4B.
 // The heights of the forge: the hall of the anvil 0, the rail 450. Everything looks north. Nothing the story needs may live in here: a film whose people are missing falls back to its places and never throws.
 import { ThreeLine, MOUTH, emptyHand } from './threeline.js';
-import { helmOf, turned } from './helm4.js';
+import { helmOf, turned, lay } from './helm4.js';
 import { E } from '../fx/engine.js';
 import { SPR } from '../fx/sprites.js';
 
@@ -32,6 +32,8 @@ const setBran = (d, x, z, fx, fz) => {
   const sc = d.sc; if (sc.heroId === 'bran') { d.mark(x, z, fx, fz); return sc.heroA; } const p = sc.people.byId('bran'); if (!p) return null;
   const h = sc.sim.hero; if (sc.ally && sc.ally.st !== '') sc.ally._end(); sc.people.standAt(p, x, h.y, z, fx - x, fz - z); p.face = { x: fx, z: fz }; return p.a3;
 };
+/** somebody who would stand behind the picture is not there until the talk lets go */
+const away = (d, id) => { const p = d.sc.people.byId(id); if (!p) return; const x = p.x; p.x += 3000; d.undo = () => { p.x = x; }; };
 const branDo = (d, clip) => (d.sc.heroId === 'bran' ? { hero: clip } : { act: { bran: clip } });
 const sm = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const still = (t) => 4.55 + 0.08 * Math.sin(t * Math.PI / 2);   // his bare face, lifted, breathing
@@ -76,7 +78,7 @@ Object.assign(FILMS4B, {
     const a = e._a3; setCap(e, 1500, 2169, 1500, 2060); setBran(d, door[0], door[1], 1500, 2060); if (d.sc.heroId !== 'bran') d.mark(2110, 1950, 1500, 2060);
     const hang = { on: () => d.shows('gareth', 'cap_anvil'), per: () => { const A = a.anim; if (A.cur?.name === 'cap_anvil' && A.t > 0.8) A.t = 0.8 + 0.012 * Math.sin(d.filmA * 9); } };
     return [
-      [2.6, [1478, 148, 1962], [1482, 146, 1972], [1500, 114, 2169], [1500, 118, 2169], { ...hang, on: () => { d.shows('gareth', 'cap_anvil'); setBran(d, door[0], door[1], 1500, 2060); } }],
+      [2.6, [1478, 148, 1962], [1482, 146, 1972], [1500, 114, 2169], [1500, 118, 2169], { ...hang, on: () => { away(d, 'rook'); d.shows('gareth', 'cap_anvil'); setBran(d, door[0], door[1], 1500, 2060); } }],
       [2.2, [1330, 150, 2230], [1342, 146, 2226], [1700, 92, 2070], [1720, 90, 2070], hang],
       [2.6, [1916, 104, 1996], [1926, 102, 1998], [2060, 64, 1990], [2060, 66, 1990], { ...hang, ...branDo(d, 'shield_plant') }],
     ];
@@ -92,6 +94,50 @@ Object.assign(FILMS4B, {
       [2.2, [1590, 104, 2176], [1584, 102, 2186], [1484, 70, 2320], [1484, 70, 2320], { per: (q, u, dt) => { K.t += dt; heat(0); ash(dt); } }],
     ]; G.fin = () => { K.t = 4; if (hm && a.helm) hm.lay(FL[0], e.y, FL[1], false); }; return G;
   },
+});
+
+// ───────── the two halves of the oath, and the village again ─────────
+const BELL = [1700, 2345], RIM = 200;   // the anchor bell of the forge: its place, the height of its lip
+const ringAt = (d, r) => { try { d.sc.cx?.ringAt?.(BELL[0], RIM + 40, BELL[1], r); } catch { /* no effects */ } };
+const OE = [1700, 2318], OH = [1820, 2196];   // Osvin at the rope, the hunter a step behind him
+const pulls = (d) => { d.mark(OH[0], OH[1], OE[0], OE[1]); d.ring('osvin_forge', OE[0], OE[1], 0, 1, 'rope'); };
+Object.assign(FILMS4B, {
+  // the old man's hands on the rope, his face turned from us; the bell swings
+  osvin_rings: (d) => {
+    if (!man(d, 'osvin_forge')) return [[3, [1560, 120, 2060], [1566, 118, 2080], [1700, 190, 2345], [1700, 190, 2345]]];
+    const G = [
+      [2.6, [1622, 128, 2236], [1628, 126, 2242], [1698, 100, 2322], [1698, 104, 2322], { on: () => { pulls(d); snd(d, 'bell.toll', 0.8); } }],
+      [2.6, [1560, 66, 2110], [1566, 64, 2122], [1704, 168, 2345], [1704, 172, 2345], { on: () => { shake(d, 0.15); ringAt(d, 700); } }],
+      [2, [1766, 122, 2206], [1762, 121, 2214], [1702, 96, 2320], [1702, 96, 2320], { on: () => snd(d, 'bell.toll', 0.5) }],
+    ]; G.fin = null; return G;
+  },
+  // Bran's hammer strikes the anchor bell three times; the red still fire wakes, turns gold and goes out in rings
+  anchor_hammer: (d) => {
+    const fire = d.sc.parts.get('still_red'), bell = d.sc.parts.get('anchor_rope'), K = { t: 0, n: 0 }, LIFT = 118, who = () => (d.sc.heroId === 'bran' ? null : man(d, 'bran')); let k = 0;
+    const strike = () => { K.n++; snd(d, 'bell.toll', 0.75 + 0.1 * K.n); shake(d, 0.3); if (bell) d.sc.parts.strike('anchor_rope'); ringAt(d, 300 + 260 * K.n); };
+    const per = (q, u, dt) => { K.t += dt; const p = who(), A = p?.a3.anim, T = 1.05, m = K.t % T; if (p && K.t < 3.2) { p.y = LIFT; if (A.cur?.name === 'atk1') { const D = A.cur.duration; A.t = Math.min(D - 0.02, (A.cur.strike?.[0] ?? D * 0.45) * (m < 0.55 ? m / 0.55 : 1) + (m > 0.55 ? (m - 0.55) * 0.3 : 0)); } } if (K.n < 3 && K.t > K.n * T + 0.55) strike(); if (fire) { k = K.t < 3.1 ? 0 : Math.min(1, (K.t - 3.1) / 2.4); if (fire.t < 1 || k < 1) fire.t = k; } };
+    const G = [
+      [3.1, [1624, 236, 2196], [1630, 234, 2204], [1690, 214, 2340], [1690, 214, 2340], { ...branDo(d, 'atk1'), on: () => { d.mark(1560, 2210, 1700, 2345); setBran(d, 1646, 2330, 1700, 2342); const p = who(); if (p) p.y = LIFT; }, per }],
+      [2.3, [1560, 110, 2240], [1556, 108, 2262], [1500, 104, 2620], [1500, 110, 2620], { on: () => setBran(d, 1628, 2296, 1500, 2600), per }],
+      [2.6, [1580, 150, 1960], [1580, 330, 1800], [1580, 120, 2420], [1580, 170, 2460], { on: () => { ringAt(d, 1600); shake(d, 0.25); }, per }],
+    ]; G.fin = () => { const p = who(); if (p) { setBran(d, 1628, 2296, 1560, 2210); } K.n = 3; K.t = 9; if (fire && fire.t < 1) fire.t = 0.98; }; return G;
+  },
+  // the old hammer falls once on the old anvil; the grandson keeps his back to us; at the end the open fire-pot beside the hammer
+  hammer_rings: (d) => {
+    const p = man(d, 'hadwin'), AN = [2823, 279, 67]; if (!p) return [[3, [2760, 110, 90], [2766, 108, 100], [2823, 60, 279], [2823, 60, 279]]];
+    const a = p.a3, C = d.sc.cast, gpu = (n) => C.props.get(n)?.gpu, K = { t: 0, hit: false }, W = [2790, 246]; try { C._prop('w_forge_hammer', 512, a.asset.id).catch(() => {}); C.pot(a).catch(() => {}); } catch { /* the hammer stays unseen */ }
+    d.mark(2700, 206, AN[0], AN[1]);
+    const per = (q, u, dt) => { K.t += dt; if (!K.hit && K.t > 1.15) { K.hit = true; snd(d, 'bell.toll', 0.5); shake(d, 0.25); try { d.sc.mg?.p4?.('blow', { x: AN[0], y: AN[2], z: AN[1] }); } catch { /* no sparks */ } } };
+    return [
+      [2.8, [2716, 104, 118], [2722, 102, 126], [2806, 74, 262], [2806, 74, 262], { act: { hadwin: 'axe_chop' }, on: () => { stand(d, p, W[0], W[1], AN[0], AN[1]); const g = gpu('w_forge_hammer'), old = a.weapon; if (g) a.weapon = g; d.undo = () => { a.weapon = old; lay(a, null); }; }, per }],
+      [3.2, [2790, 108, 196], [2793, 105, 202], [2824, 72, 280], [2824, 72, 280], { on: () => { stand(d, p, 2760, 262, 2700, 290); const g = gpu('w_forge_hammer'); a.weapon = null; if (g) lay(a, g, AN[0] - 20, AN[2] + 3, AN[1] - 4, { turn: 20, roll: 90 }); const P = gpu('p_ember_pot'); if (P) lay(a, P, AN[0] + 12, AN[2] + 13, AN[1] - 2); } }],
+    ];
+  },
+  // the oldest door-keeper of the Order sleeps; the hunter on his mark looks out (tried in logs/main_inn.md, taken as it stands)
+  asleep: () => [
+    [4.4, [150, 92, 268], [70, 78, 282], [-224, 62, 306], [-222, 56, 311], { on: (d) => { const p = d.sc.people.byId('bran'); if (!p) return; d.host._place(p, -216, 318); p.y = 0; p.a3.dx = 0.96; p.a3.dz = -0.28; p.hx = 0.96; p.hz = -0.28; p.act = 'sit_asleep'; } }],
+    [3.6, [60, 128, 330], [96, 118, 300], [262, 66, 74], [268, 70, 72]],
+  ],
 });
 
 export const PAGES4B = {};

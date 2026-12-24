@@ -377,7 +377,7 @@ for (const [id, p] of Object.entries(TEXT.prompts || {})) {
   for (const t of chapterTitles.keys()) if (!seenCh.has(t)) err(`TEXT.chapters "${t}" is shown by no sequence`);
   for (const ev of EVENTS) for (const st of ev.steps || []) if (st[0] === 'banner' && st[1] === 'dead' && (st[2] !== TEXT.death.title || st[3] !== TEXT.death.sub)) err(`${ev.id}: dead banner differs from TEXT.death`);
 }
-const BUTTONS = ['공격', '점프', '구르기', '등불', '걸기', '종', '필살기', '다음 적', ...(P4 ? ['방패', '막기'] : [])];
+const BUTTONS = ['공격', '점프', '구르기', '등불', '걸기', '종', '필살기', '다음 적', ...(P4 ? ['방패', '막기', '교대', '불씨통'] : [])];   // (교대 = the call beside a kneeling knight, 불씨통 = the held 공격 in the chain: ui/pad.js)
 for (const [id, p] of Object.entries(TEXT.first || {})) if ((p.action !== null && (!ACTIONS.has(p.action) || !BUTTONS.includes(p.label))) || !p.label || width(p.label) > 6 || width(p.tip || '') > 48 || !polite(p.tip || '') || id.length > 11) err(`TEXT.first.${id}: an action and a button of the pad (or nothing to press and the name of the thing), one or two whole sentences of at most 48 are wanted`);   // (told once, at the first use: storyhost.js firstUse)
 for (const [id, p] of Object.entries(TEXT.prompts || {})) for (const m of (p.tip || '').matchAll(/「([^」]+)」/g)) if (!BUTTONS.includes(m[1])) err(`TEXT.prompts.${id}: 「${m[1]}」 is not a button name (${BUTTONS.join(' ')})`);
 

@@ -8,7 +8,7 @@ export const FILMS4 = {
   // the black ditch: over it to the broken gate, then his boots at the edge between two burnt beam ends
   ditch_gap: (d, h) => { const x = cl(h.x, 640, 1000); d.mark(x, 2372, x, 2760); return [
     [2.6, [x - 190, 330, 1900], [x - 170, 300, 1960], [x + 20, 150, 2640], [x + 20, 160, 2640]],
-    [2.4, [x + 96, 176, 2226], [x + 88, 172, 2240], [x + 4, 170, 2420], [x + 4, 176, 2420]],
+    [2.4, [x + 200, 224, 2286], [x + 184, 214, 2296], [x - 10, 132, 2440], [x - 10, 130, 2440]],
   ]; },
   // over the edge and down: red dark, one giant at an anvil
   captain_anvil: () => [
@@ -21,9 +21,9 @@ export const FILMS4 = {
     [3, [1300, 420, 168], [1286, 440, 84], [1370, 380, 480], [1370, 384, 480]],
   ]; },
   // the iron collar on the anvil between three pairs of hands
-  collar_told: (d) => { d.mark(1392, 2010, 1500, 2100); return [
-    [2, [1540, 126, 1886], [1534, 122, 1902], [1500, 66, 2070], [1500, 66, 2070]],
-    [2, [1420, 214, 1700], [1428, 206, 1724], [1510, 88, 2090], [1510, 90, 2090]],
+  collar_told: (d) => { d.mark(1336, 2010, 1500, 2100); return [
+    [2, [1590, 156, 1812], [1580, 150, 1830], [1444, 78, 2080], [1444, 78, 2080]],
+    [2, [1476, 222, 1660], [1478, 214, 1684], [1484, 86, 2080], [1484, 88, 2080]],
   ]; },
   // the gate rests on a stone, and a man sits on it as on a bench
   bran_sits: (d) => { d.mark(1296, 372, 1375, 452); return [
