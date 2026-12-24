@@ -42,9 +42,10 @@ class Fire { constructor(q, W) { this.q = q; this.a = 0.5; this.a = 0; this.hot 
 
 export class ForgeFx {
   constructor(sc) {
-    this.sc = sc; this.on = false; this.foes = []; this.fires = []; this.S = null; this.smith = null;
+    this.sc = sc; this.pot = { x: 0, y: 0, z: 0, r: 120, c: L_FIRE, i: 0 }; this.pot.i = 0.5; this.pot.i = 0; this.dark = 0.5; this.dark = 0; this.dk = { on: false, x: 0.5, z: 0.5, k: 0.5 }; this.glow = []; this.glow0 = [];
+    this.on = false; this.foes = []; this.fires = []; this.S = null; this.smith = null;
     this.chain = { on: 0.5, x: 0.5, y: 0.5, z: 0.5, px: 0.5, py: 0.5, pz: 0.5, st: '', fade: 0.5, lane: 0.5, lx: 0.5, lz: 0.5, ldx: 0.5, ldz: 0.5, len: 0.5, gy: 0.5, k: 0.5 }; this.chain.on = this.chain.fade = this.chain.lane = 0;
-    this.wall = { t: -1.5, x: 0.5, y: 0.5, z: 0.5, dx: 0.5, dz: 0.5, life: 0.5, run: 0.5, n: 0, k: 0.5 }; this.wall.t = -1; this.flare = 0.5; this.flare = 0; this.cap = null; this.rimK = 0.5; this.rimK = 0; this.ringR = new Float64Array(2); this.scr = 0.5; this.scr = 0; this.gi = null; this.lim = 0; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.dx = 0.5; this.dz = 0.5; this.ax = new Float64Array(3);
+    this.wall = { t: -1.5, x: 0.5, y: 0.5, z: 0.5, dx: 0.5, dz: 0.5, life: 0.5, run: 0.5, n: 0, k: 0.5, auto: true }; this.wall.t = -1; this.flare = 0.5; this.flare = 0; this.cap = null; this.rimK = 0.5; this.rimK = 0; this.ringR = new Float64Array(2); this.scr = 0.5; this.scr = 0; this.gi = null; this.lim = 0; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.dx = 0.5; this.dz = 0.5; this.ax = new Float64Array(3);
   }
   _s(n, at, v = 1, p = 1) { try { if (feel.has(n)) feel.play(n, at, v, p); } catch { /* no audio */ } }
   _foe(id) { const L = this.foes; for (let i = 0; i < L.length; i++) if (L[i].e.id === id || L[i].e.brother === id || L[i].e.kid === id) return L[i]; const E = this.sc.sim?.enemies ?? NO; for (let i = 0; i < E.length; i++) if (E[i].id === id) { const f = new Foe(E[i]); L.push(f); return f; } return null; }
@@ -53,10 +54,11 @@ export class ForgeFx {
     const sc = this.sc, S = sc.sim; this.release(); if (!S) return; this.S = S; for (const e of S.enemies ?? NO) this._see(e);
     for (const q of S.mv?.flames ?? NO) { const f = new Fire(q, sc.W); this.fires.push(f); sc.W.lights?.push(f.row); }
     this.cap = S.cap ?? null; this.on = this.foes.length > 0 || this.fires.length > 0 || this.cap !== null || S.bran !== undefined && S.kit?.id === 'bran';
+    if (sc.host?.piece >= 4 && sc.W.lights) { sc.W.lights.push(this.pot); this.dark = 0; for (const s of sc.W.env?.fx?.glows ?? []) { this.glow.push(s); this.glow0.push(s.r); } }
     if (sc.amb?.anvil) sc.amb.anvil.onStroke = this.stroke ??= (who, n, level) => this._stroke(level);
   }
   _see(e) { if (e.kind === 'ember_knight' || e.kind === 'chain_smith' || e.kind === 'gareth') this.foes.push(new Foe(e)); }
-  release() { for (const f of this.fires) for (let i = 0; i < f.lamps.length; i++) f.lamps[i].r = f.r0[i]; this.foes.length = 0; this.fires.length = 0; this.on = false; this.S = null; this.cap = null; const c = this.chain; c.on = c.fade = c.lane = 0; c.st = ''; this.wall.t = -1; this.flare = 0; this.rimK = 0; }
+  release() { for (let i = 0; i < this.glow.length; i++) this.glow[i].r = this.glow0[i]; this.glow.length = this.glow0.length = 0; this.dk.on = false; this.pot.i = 0; for (const f of this.fires) for (let i = 0; i < f.lamps.length; i++) f.lamps[i].r = f.r0[i]; this.foes.length = 0; this.fires.length = 0; this.on = false; this.S = null; this.cap = null; const c = this.chain; c.on = c.fade = c.lane = 0; c.st = ''; this.wall.t = -1; this.flare = 0; this.rimK = 0; }
   // ───────── the rules' events ─────────
   event(name, a, b) {
     const sc = this.sc, fx = sc.fx; if (!fx || a === null || a === undefined) return;
@@ -107,9 +109,9 @@ export class ForgeFx {
   /** the anvil below: dust from the ceiling */
   _stroke(level) { const fx = this.sc.fx, h = this.sc.sim?.hero; if (!fx || !h || !(level > 0.05)) return; for (let i = 0; i < 2; i++) fx.particles.emit(DUSTFALL, h.x - 240 + 480 * rnd(), h.y + 230, h.z + 40 + 200 * rnd(), 0, -1, 0, 0.5 + 0.5 * Math.min(1, level), h.y); }
   // ───────── the wall of shields ─────────
-  _wall(x, y, z, dx, dz, life, run) { const w = this.wall; w.t = 0; w.x = x; w.y = y; w.z = z; w.dx = dx; w.dz = dz; w.life = life; w.run = run; w.n = 0; w.k = 0; }
+  _wall(x, y, z, dx, dz, life, run) { const w = this.wall; w.t = 0; w.x = x; w.y = y; w.z = z; w.dx = dx; w.dz = dz; w.life = life; w.run = run; w.n = 0; w.k = 0; w.auto = true; }
   _oath(what, n, h, x, y, z, fx) {
-    const w = this.wall; if (what === 'start') { this._wall(x, y, z, h.dirX, h.dirZ, 9, 0); fx.light(x, y + 90, z - 30, 420, L_GOLD, 1.2, 2.0, 0, 0); fx.particles.emit(GOLD, x, y, z, 0, 1, 0, 1, y); this._s('shield_set', h); }
+    const w = this.wall; if (what === 'start') { this._wall(x, y, z, h.dirX, h.dirZ, 9, 0); w.auto = false; fx.light(x, y + 90, z - 30, 420, L_GOLD, 1.2, 2.0, 0, 0); fx.particles.emit(GOLD, x, y, z, 0, 1, 0, 1, y); this._s('shield_set', h); }
     else if (what === 'line') { w.k = 1; this._s('dawn_line', h); }
     else if (what === 'shield') { w.n = n; const s = WALL.w * (n - 3.5), sx = x, sz = z; fx.particles.emit(GOLD, w.x + w.dx * 44 - w.dz * s, y, w.z + w.dz * 44 + w.dx * s, 0, 1, 0, 0.6, y); fx.light(sx, y + 60, sz, 240, L_GOLD, 0.9, 0.4, 0, 0); try { feel.note('dawn_note', n - 1, h); } catch { /* no audio */ } }
     else if (what === 'run') { w.run = 0.0001; this._s('dawn_wall', h); fx.trauma(0.12, w.dx, 0, w.dz); }
@@ -118,7 +120,7 @@ export class ForgeFx {
   }
   // ───────── tick ─────────
   tick(dt) {
-    const S = this.sc.sim, fx = this.sc.fx; if (this.S !== S || dt <= 0 || !fx || !S) return; if (this.wall.t >= 0) this._wallTick(dt, S); if (!this.on) { if (S.enemies.length > this.lim) { for (let i = this.lim; i < S.enemies.length; i++) this._see(S.enemies[i]); this.lim = S.enemies.length; if (this.foes.length > 0) this.on = true; } return; }
+    const S = this.sc.sim, fx = this.sc.fx; if (this.S !== S || dt <= 0 || !fx || !S) return; if (this.wall.t >= 0) this._wallTick(dt, S); if (this.glow.length > 0 || this.pot.i > 0 || this.sc.host?.piece >= 4) this._potTick(S); if (this.dk.on) this._darkTick(dt); if (!this.on) { if (S.enemies.length > this.lim) { for (let i = this.lim; i < S.enemies.length; i++) this._see(S.enemies[i]); this.lim = S.enemies.length; if (this.foes.length > 0) this.on = true; } return; }
     if (fx.iron === 1) { fx.iron = 0; fx.playAt(PRESET_IDS['iron.dull'], this.bx, this.by, this.bz, -this.dx, -this.dz, 1, this.bx, this.by, this.bz); } else if (fx.iron === 2) fx.iron = 0;
     const F = fx.particles, L = this.foes; for (let i = 0; i < L.length; i++) this._foeTick(L[i], dt, S, F, fx);
     this._chainTick(dt, S); if (this.fires.length > 0) for (let i = 0; i < this.fires.length; i++) this._fireTick(this.fires[i], dt, S, F, fx);
@@ -161,15 +163,26 @@ export class ForgeFx {
     const R = c.rim, to = R.state === 2 ? 1 : R.state === 1 ? 0.35 : 0; this.rimK += (to - this.rimK) * Math.min(1, dt * 6); if (R.state === 2) for (let i = 0; i < 2; i++) { if (rnd() > dt * 34) continue; const s = rnd() * 4 | 0, u = rnd(), w = 45 * rnd(); F.emit(s === 2 ? TONGUE_S : TONGUE, s < 2 ? (s === 0 ? c.x0 + w : c.x1 - w) : c.x0 + (c.x1 - c.x0) * u, g, s < 2 ? c.z0 + (c.z1 - c.z0) * u : s === 2 ? c.z0 + w : c.z1 - w, 0, 1, 0, 1, g); }
     if (a !== null && a !== undefined && a.id === 'charge' && e.phase === 'windup' && A3 && A3.weapon) { const t = e.stateT; if ((t > 0.18 && t < 0.42) || (t > 0.62 && t < 0.86)) { this.scr += dt; if (this.scr > 0.03) { this.scr = 0; A3.place(e.x, e.y, e.z); if (A3.weaponMatrix()) { A3.weaponPoint(108, this.ax); F.emit(SCRAPE, this.ax[0], g + 4, this.ax[2] - 6, -e.dirX, 0.4, -e.dirZ, 1, g); } } } }
   }
-  _wallTick(dt, S) { const w = this.wall; w.t += dt; if (w.life < 5 && w.n < WALL.n && w.t > 0.05 + 0.07 * w.n) { w.n++; try { feel.note('dawn_note', w.n - 1, S.hero, 0.7); } catch { /* no audio */ } } if (w.run > 0) { const O = 0.5; w.run = Math.min(1, w.run + dt / O); } if (S.cap && S.cap.wall > 0 && w.life < 5) { const h = S.hero; w.x = h.x; w.y = h.y; w.z = h.z; w.dx = h.dirX; w.dz = h.dirZ; } if (w.t >= w.life) w.t = -1; }
+  /** THE LITTLE LIGHT: whoever carries the fire-pot (Actor3D.pot) carries the one warm light; it breathes with its coals and brightens with the lid */
+  _potTick(S) {
+    const L = this.sc.people?.list; let a = null; if (L) for (let i = 0; i < L.length; i++) { const q = L[i].a3; if (q && q._pot !== null && q._pot !== undefined && q.rig.hold === q._pot) { a = q; break; } }
+    const p = this.pot; if (a === null || a.offM === undefined || a.offM === null) { p.i = 0; return; } p.x = a.offM[12]; p.y = a.offM[13]; p.z = a.offM[14] - 14; p.i = (0.9 + 0.7 * a.lid) * (0.94 + 0.06 * Math.sin(S.time * 5.3) * Math.sin(S.time * 2.1));
+  }
+  /** the great forge goes out: every flame's light within 900 px of it sinks in 2.4 s and stays down */
+  _darkTick(dt) { const d = this.dk; d.k = Math.min(1, d.k + dt / 2.4); for (let i = 0; i < this.glow.length; i++) { const s = this.glow[i], dx = s.x - d.x, dz = s.z - d.z; if (dx * dx + dz * dz < 810000) s.r = this.glow0[i] * (1 - 0.9 * ease(d.k)); } if (d.k >= 1) d.on = false; }
+  _wallTick(dt, S) { const w = this.wall; w.t += dt; if (w.auto && w.n < WALL.n && w.t > 0.05 + 0.07 * w.n) { w.n++; try { feel.note('dawn_note', w.n - 1, S.hero, 0.7); } catch { /* no audio */ } } if (w.run > 0) { const O = 0.5; w.run = Math.min(1, w.run + dt / O); } if (S.cap && S.cap.wall > 0 && w.auto) { const h = S.hero; w.x = h.x; w.y = h.y; w.z = h.z; w.dx = h.dirX; w.dz = h.dirZ; } if (w.t >= w.life) w.t = -1; }
   /** a new life, a new area: nothing of before stands in the air */
   cleared() { this.wall.t = -1; this.flare = 0; const c = this.chain; c.on = c.lane = 0; if (this.smith !== null) this._bare(this.smith.e, true); this.smith = null; }
   /** by name from the scene (Magic.p4) */
   p4(name, o) {
-    const fx = this.sc.fx; if (!fx) return; const x = o.x, y = o.y ?? 0, z = o.z;
+    const fx = this.sc.fx; if (!fx) return false; const x = o.x, y = o.y ?? 0, z = o.z;
     if (name === 'relief') this.event('relief', o); else if (name === 'clasp') this._clasp(o, fx); else if (name === 'wall') { const h = this.sc.sim.hero; this._wall(x ?? h.x, o.y ?? h.y, z ?? h.z, h.dirX, h.dirZ, o.k || 2.4, 0); this.wall.k = 1; }
+    else if (name === 'forge_out') { const d = this.dk; d.on = true; d.x = x; d.z = z; d.k = 0; fx.particles.emit(ASHES, x, y + 60, z - 40, 0, 1, 0, 12, y); fx.particles.emit(SETTLE, x, y + 30, z - 60, 0, 1, 0, 3, y); }
+    else if (name === 'hold') { this._wall(x, y, z, o.dx ?? this.sc.sim.hero.dirX, o.dz ?? this.sc.sim.hero.dirZ, 1e6, 0); this.wall.k = 1; }
+    else if (name === 'letGo') { const w = this.wall; if (w.t >= 0) w.life = w.t + WALL.out; }
     else if (name === 'thaw') { fx.particles.emit(GOLD, x, y, z, 0, 1, 0, 1.4, y); fx.light(x, y + 60, z - 30, 340, L_GOLD, 1.2, 1.2, 0, 0); }
     else if (name === 'handover') { fx.quads.billboard(K.GLOW, x, y + 70, z + 60, 96, 0.4, STAR_G, 0.5, 1.3, 0.01); fx.particles.emit(SPLASH, x, y + 74, z - 8, 0, 1, -0.4, 2, y); fx.light(x, y + 80, z - 30, 460, L_FLARE, 1.6, 0.5, 0, 0); fx.trauma(0.3, 0, 1, 0); this._s('shield_bash', o); }
+    else return false; return true;
   }
   // ───────── the picture ─────────
   _seen(x, z, tx, tz) { const dx = x - tx, dz = z - tz; return dx < 1500 && dx > -1500 && dz > -700 && dz < 2600; }
@@ -228,14 +241,15 @@ export class ForgeFx {
     if (c.st === 'out' || c.st === 'haul') this._bill(b, g, x, y, z, 34, STREAK, 0.5, 8);
   }
   // six shields of light, side by side before him; a gold line on the floor under them. They go forward together (run 0..1), then thin out
-  _at(i, w) { const s = WALL.w * (i - 2.5), f = 44 + 560 * (w.run > 0 ? 1 - (1 - w.run) * (1 - w.run) : 0); V3[0] = w.x + w.dx * f - w.dz * s; V3[1] = w.y; V3[2] = w.z + w.dz * f + w.dx * s; }
+  _at(i, w) { const s = WALL.w * (i - 2.5), f = 66 - 8 * (i - 2.5) * (i - 2.5) + 540 * (w.run > 0 ? 1 - (1 - w.run) * (1 - w.run) : 0); V3[0] = w.x + w.dx * f - w.dz * s; V3[1] = w.y; V3[2] = w.z + w.dz * f + w.dx * s; }
   _fade(w) { return clamp((w.life - w.t) / WALL.out, 0, 1) * (w.run > 0 ? 1 - 0.45 * w.run : 1); }
   _wallFloor(b, g, gi) {
     const w = this.wall, al = this._fade(w), l = WALL.line / 2 * ease(w.k > 0 || w.n > 0 ? Math.min(1, w.t / 0.5) : 0); if (l > 4) { this._at(2.5, w); const x = V3[0], y = w.y + 1.4, z = V3[2], sx = -w.dz * l, sz = w.dx * l; this._band(b, g, x - sx, z - sz, 34, x + sx, z + sz, 34, y, WALL_IN, 0.42 * al, 0, 5); this._band(b, g, x - sx, z - sz, 5, x + sx, z + sz, 5, y, FLARE, al, 0, 7); }
   }
   _wallAir(b, g, gi) {
-    const w = this.wall, al = this._fade(w) * (0.92 + 0.08 * Math.sin(w.t * 17)), sx = -w.dz, sz = w.dx; for (let i = 0; i < w.n; i++) {
-      this._at(i, w); const k = ease(Math.min(1, w.life > 5 ? (w.t - 0.5 - 0.13 * i) / WALL.up + 0.2 : (w.t - 0.05 - 0.07 * i) / WALL.up)), x = V3[0], y = V3[1] + 3, z = V3[2], h = WALL.h * k, q = WALL.half; if (k <= 0) continue;
+    const w = this.wall; let al = this._fade(w) * (0.92 + 0.08 * Math.sin(w.t * 17)); const R = this.sc.camR, face = Math.abs(w.dx * R[2] - w.dz * R[0]), t = 1 - face, ks = -w.dz * R[0] + w.dx * R[2] < 0 ? -1 : 1; let sx = -w.dz + R[0] * ks * t * 1.6, sz = w.dx + R[2] * ks * t * 1.6; { const l = Math.sqrt(sx * sx + sz * sz) || 1; sx /= l; sz /= l; } al *= 1 - 0.45 * t;   // (he looks along the picture: the wall would be seen from its edge, one white spear: each shield turns towards the eye, like a row of pikemen)
+    for (let i = 0; i < w.n; i++) {
+      this._at(i, w); const k = ease(Math.min(1, !w.auto ? (w.t - 0.5 - 0.13 * i) / WALL.up + 0.2 : (w.t - 0.05 - 0.07 * i) / WALL.up)), x = V3[0], y = V3[1] + 3, z = V3[2], h = WALL.h * k, q = WALL.half; if (k <= 0) continue;
       // a kite shield: flat top, straight sides, a point on the floor; its light lies on the rim, the middle stays clear
       const yT = y + h, yM = y + h * 0.42, ax = x - sx * q, az = z - sz * q, bx = x + sx * q, bz = z + sz * q; this._strip(b, g, x, y, z, q * 0.3, x, yM, z, q * 1.25, WALL_IN, 0.3 * al, 0, 10); this._strip(b, g, x, yM, z, q * 1.25, x, yT, z, q * 1.2, WALL_IN, 0.3 * al, 0, 10);
       this._strip(b, g, ax, yT, az, 4, bx, yT, bz, 4, WALLC, al, 0, 12); this._strip(b, g, ax, yT, az, 4, ax, yM, az, 4, WALLC, al, 0, 12); this._strip(b, g, bx, yT, bz, 4, bx, yM, bz, 4, WALLC, al, 0, 12); this._strip(b, g, ax, yM, az, 4, x, y, z, 3, WALLC, al, 0, 12); this._strip(b, g, bx, yM, bz, 4, x, y, z, 3, WALLC, al, 0, 12);

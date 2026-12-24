@@ -501,3 +501,6 @@ No new area field. `convent_now` only: walls carry `kit.skin` (ENV_KIT 27.12), t
 - `inn_now` is built with flags now: while `p4_hammer_home` stands and `p4_inn_night_2` does not, Bran stands inside the door (206, 62) and the trigger `inn_post` (event `inn.post`) lies beside him, x 234..324, z 34..94.
 - `eshville_now`: Bran beside the smith (2726, 250) from `p4_bran_joined` until `p4_hammer_home`, beside the inn's door (1744, 246) from `p4_inn_night_2` on (talk `bran.village`).
 - Chunk `grounds` of `forge_now / _past` = the floors of R3 and R4 alone. They stay where `hide` takes the walls of those rooms away: a man sits on the edge of one.
+
+## `light.calm` (piece 4, 2026-12-24)
+`light: { ..., calm: 0.44 }`: a body under a lamp of one strong colour (the red fire of the forge tonight) keeps a part of its own colours: no channel of its lamp light falls under `calm` of the brightest one, and the brightest gives way a little (`_bodyTint` in src/v2/game/index.js). Without the field nothing changes. In use: forge_now, west_now.

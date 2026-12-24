@@ -59,6 +59,7 @@ export function clearSave() { clearSlot(activeSlot()); }
 /** PIECE 2 (SERA-SWAP): the two switches of the played Sera: the chapel · the bind of the bride's fight. In the address v2play=1 turns both on, v2play=0 both off (the cut version), v2play=chapel the first alone */
 export const PLAY_SERA = true, PLAY_BRIDE = true;
 const playSera = (what, own) => { const m = /[?&]v2play=(\w+)/.exec(globalThis.location?.search ?? ''); return m ? m[1] === '1' || m[1] === what : own; };
+const LATER = /^ev6_relief_(ian|dit|bern|loren)$/;   // PIECE 4: the reliefs that may come in the middle of a fight
 const TELL = 1.6;   // PIECE 4: s a later relief holds the scene after its words
 const LONG = { guard: 1, coil: 1, cross: 1, chase: 1, knell: 1, bride_tie: 1, bride_knell: 1 };   // VERIFY3: these are taught as 'keep it pressed': a short press (a roll, a blow, the echo) is not yet the thing the lesson speaks of
 export class StoryHost {
@@ -127,6 +128,8 @@ export class StoryHost {
     if (this.piece < 2 || !this.st.flag('p2_open')) { go(); return; }
     if (this.tellT > 0) this.waits.push({ t: this.tellT, fn: go }); else { this.tellT = 0; go(); } this.tellT += secs;
   }
+  /** PIECE 4: does another foe still fight (who kneels, sleeps or is relieved does not count) */
+  others() { const E = this.sc.sim?.enemies; if (E) for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.active && !e.dead && !e.low && e.state !== 'dead' && e.state !== 'given') return true; } return false; }
   /** is the hero's input held by the story (a camera shot, a lockInput step)? */
   // ───── MAP: from one awake bell to another, in the same night (model.js map / travel; docs/v2/UI_API.md 10.6) ─────
   /** the crossing bell of this area the hero stands at (its interact id), or null */
@@ -418,6 +421,8 @@ export class StoryHost {
         if (d.choices) H.note('choice', d.choices.join(' / '));
         // SCREENS (11-19): the built-in box of the old pad asks on the same two cards (src/v2/ui/choice.js extends that HUD once). It used to take the first choice unasked.
         if (d.choices && sc.hudKind !== 'ui') { try { attachChoiceCards(sc.hud, sc.game, () => H.model.T, H.model.sound); } catch (e) { console.warn('[v2g] choice cards:', String(e?.message ?? e)); const pick = d.onChoice; d = { ...d, choices: undefined, onDone: () => pick?.(0) }; } }
+        // PIECE 4: one of two brothers is relieved and the other still fights: the game does not stop for his words, they pass at the edge of the picture
+        if (d.onDone && !d.choices && H.piece >= 4 && LATER.test(H.st.running ?? '') && H.others() && sc.hud.toast) { sc.hud.toast(d.text, { icon: 'shield_sun', time: 3.4 }); H.waits.push({ t: 0.05, fn: d.onDone }); return; }
         sc._say(d);
       },
       setDialog(d) { sc.ui.dialog = d ?? null; },
@@ -519,8 +524,7 @@ export class StoryHost {
       // PIECE 4 (sheet 4.3): a plate has turned: the anvil begins a new round, one stroke fewer. The first time nobody speaks until the last stroke has rung (one touch goes on); later at most TELL s, and not at all
       // while somebody of that fight still stands: the strokes ring on by themselves
       reliefTell(o, done) {
-        const s = sc.amb.tell(), first = o?.id === 'rolf', E = sc.sim?.enemies ?? []; let more = false;
-        if (!first) for (const e of E) if (e.active && !e.dead && e.state !== 'dead' && e.state !== 'given') { more = true; break; }
+        const s = sc.amb.tell(), first = o?.id === 'rolf', more = !first && H.others();
         H.note('tell', String(o?.id ?? ''), String(H.strokes()));
         if (more || !(s > 0)) { done?.(); return; } H.waits.push({ t: first ? s : Math.min(s, TELL), fn: done, tap: 0 });
       },

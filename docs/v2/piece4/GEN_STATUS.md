@@ -51,3 +51,4 @@ The motion service has a library of 678 named motions and none on order. There i
 
 ## Still open, only if the sheet or a verdict asks for it
 `p_balance` (9.5; the kit's own balance stands already), a horse (about 10), `ranch_far` (0.75), second tries. Every new wish goes to the main session through a report.
+- `f_armour` (15:25 UTC): the empty armour of a relieved brother on its oak post, 186 cm, 2,600 triangles, cell 353 x 398 of `assets/v2/props4`; behind the names `armourstand` (all kinds but 'bare') and `emptyarmour` (env/forgegen2.js). Picture 0.5, model 9.

@@ -78,7 +78,7 @@ export class Movers {
     const H = []; for (const q of mv?.heat ?? NONE) {   // the iron lies on the face of the great anvil, 90 over the floor (env/iron.js greatanvil; its box is only 60 high: the first picture lay on its waist)
       const x = q.x + q.w / 2, z = q.z + q.d / 2, y = q.y ?? 0; let top = y + 62; if (sc.area.id !== 'lab2') top = y + 90; else for (const b of W.boxes) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 > y + 20 && b.y1 < y + 130) top = b.y1; H.push({ q, x, y, z, top, k: 0, was: 'cold' });
     }
-    const Gr = []; for (const q of mv?.grates ?? NONE) { const p = sc.parts.get('grate_' + q.id); if (p === null) continue; const o = { q, x: q.x, y: q.gy ?? q.y ?? 0, z: q.z, w: (q.w ?? 180) / 2, was: 'up', t: 0, mv: { k: 0 } }; o.mv.k = q.k; p.mv = o.mv; p.mine = false; Gr.push(o); }
+    const Gr = []; for (const q of mv?.grates ?? NONE) { const p = sc.parts.get('grate_' + q.id) ?? sc.parts.get(q.id); if (p === null) continue; const o = { q, x: q.x, y: q.gy ?? q.y ?? 0, z: q.z, w: (q.w ?? 180) / 2, was: 'up', t: 0, mv: { k: 0 } }; o.mv.k = q.k; p.mv = o.mv; p.mine = false; Gr.push(o); }
     this.grs = Gr; this.heats = H; this.fires = F; this.leans = L; this.pads = A; this.fogs = B; this.on = F.length + L.length + A.length + B.length + H.length + Gr.length > 0;
     const s = this.stat; s.fogs = B.length; s.fires = F.length; s.leans = L.length; s.pads = A.length;
     if (F.length + B.length > 0 && this.of !== sc.glr) { this.cv ??= sheet(); this.tex = sc.glr.texture(() => this.cv, { mip: true }); this.of = sc.glr; }

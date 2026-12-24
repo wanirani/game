@@ -120,6 +120,7 @@ export const P4_EVENTS = [
   ] },
   /* 21 */ { id: 'ev6_slab', minute: '222-228', on: 'play.lean', match: { id: 'slab' }, steps: [
     ['prompt', null],
+    ['showActor', 'osvin', 'west_past'],          // (the flag of the next line sends him away: he stays until the scene is over)
     ['setFlag', 'p4_slab_over'],
     ['setFlag', 'pending_change'],
     ['toast', T.slab_home, 'info'],
@@ -129,6 +130,7 @@ export const P4_EVENTS = [
     ['save'],
   ] },
   /* 22 */ { id: 'ev6_yard_now', minute: '228-231', on: 'section.enter', match: { id: 'yard' }, if: ['era:now', 'p4_slab_over'], steps: [
+    ['hideActor', 'osvin', 'west_past'],
     ['banner', 'night', B.slab_changed.title, B.slab_changed.sub],
     ['sound', 'hook_throw'],
     ['objective', 'to_forge'],
@@ -202,6 +204,7 @@ export const P4_EVENTS = [
     ['objective', 'lean_seat'],
   ] },
   /* 37 */ { id: 'ev6_seat', minute: '239-247', on: 'play.lean', match: { id: 'seat' }, steps: [
+    ['showActor', 'osvin', 'forge_past'],         // (as at the slab)
     ['setFlag', 'p4_seat_stone'],
     ['setFlag', 'pending_change'],
     ['toast', T.seat_home, 'info'],
@@ -214,6 +217,7 @@ export const P4_EVENTS = [
     ['wakeGroup', 'stair_armor'],
   ] },
   /* 39 */ { id: 'ev6_smith', minute: '239-247', on: 'section.enter', match: { id: 'furnace' }, if: ['era:past', 'p4_seat_stone', '!p4_clasp_set'], steps: [
+    ['hideActor', 'osvin', 'forge_past'],
     ['camera', 'collar_told', 4],
     ['say', 'p4.smith'],
     ['camera', null],

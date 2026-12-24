@@ -200,7 +200,7 @@ export function forge(era = 'now', flags = {}) {
       leans: now ? [] : [{ id: 'seat', x: ST.x, z: ST.z, w: ST.w, d: ST.d, y: 0, h: ST.h, axis: 'x+', run: ST.run, secs: 0.6, when: 'done:ev6_side_clear', flag: 'p4_seat_stone', part: 'seat', top: ST.h }],
       suns: now ? [{ id: 'scale_w', x: 1780, z: 330, r: 70, does: 'plate' }, { id: 'cool_door', x: 2540, z: 1770, r: 70, does: 'door' }, { id: 'arena_n', x: 1500, z: 2380, r: 70, does: 'charge' }, { id: 'arena_s', x: 1500, z: 1760, r: 70, does: 'charge' }, ...[1000, 1330, 1720, 2150].map((z, i) => ({ id: 'cut_' + (i + 1), x: 2900, z, r: 70, does: 'flame', flame: 'f' + (i + 1), off: 'can:playAs.bran' }))] : [],
       plates: now ? [{ id: 'scale', ids: ['scale_w', 'scale_e'], pads: [{ id: 'scale_e', x: 2240, z: 330, r: 70, by: 'hero' }], hold: 1, when: 'done:ev6_scale_clear', flag: 'p4_scale_open' }] : [],
-      grates: now ? [[960, 590], [1080, 710], [960, 830]].map(([x, z], i) => ({ id: 'g' + (i + 1), x, z, w: 180, d: 24, up: 1.6, down: 1.2, warn: 0.8, dmg: 12, when: '!p4_seat_stone' })) : [],
+      grates: now ? [[960, 590], [1080, 710], [960, 830]].map(([x, z], i) => ({ id: 'g' + (i + 1), x, z, w: 180, d: 24, up: 1.6, down: 1.2, warn: 0.8, dmg: 12, when: '!p4_seat_stone', ...(i === 2 ? { chunk: 'gateway' } : {}) })) : [],
       flames: now ? [1000, 1330, 1720, 2150].map((z, i) => ({ id: 'f' + (i + 1), x0: 2700, x1: 3100, z, d: 120, y: corridorY(z), on: 1.6, off: 1.4, warn: 0.5, dmg: 14, push: 60, when: '!p4_corridor_out', ...(i === 3 ? { last: true } : {}) })) : [],
       stillFires: now ? [{ id: 'r1', x: 826, z: 1080, w: 48, d: 150, y: 0, h: 150, flag: 'p4_hall_thaw', part: 'still_fire' }] : [],
       heats: now ? [] : [{ id: 'clasp', x: AX - 75, z: AZ - 45, w: 150, d: 90, y: DN, when: 'done:ev6_smith', flag: 'p4_clasp_set' }],   // the white heat on the great anvil (PLAY_API 21); y = the floor of the hall
@@ -209,7 +209,7 @@ export function forge(era = 'now', flags = {}) {
     exits: [{ id: 'to_yard', ...rect(380, 675, 160, 34), to: 'west_' + era, spawn: 'from_forge', label: '요새 마당', locked: null, ...(now ? {} : { shutIf: wait, says: 'bell_unfinished' }) }],
     actors: now ? [
       // he holds the gate on his back; once the stone lies under it he sits on its step (44 high) until he is free. From then on he is no person of the area: `waits` says where he stands by himself
-      ...(flags.p4_bran_free ? [] : [up ? { id: 'bran', model: modelOf('bran'), x: 1375, y: 44, z: 452, face: S, talk: 'bran.gate', pose: 'sit', apart: true, when: 'p4_seat_stone', until: 'p4_bran_free' } : { id: 'bran', model: modelOf('bran'), x: 1375, z: 480, face: S, talk: 'bran.gate', pose: 'hold_gate', when: '!p4_seat_stone' }]),
+      ...(flags.p4_bran_free ? [] : [up ? { id: 'bran', model: modelOf('bran'), x: 1375, y: 0, z: 452, face: S, talk: 'bran.gate', pose: 'sit', apart: true, when: 'p4_seat_stone', until: 'p4_bran_free' } : { id: 'bran', model: modelOf('bran'), x: 1375, z: 480, face: S, talk: 'bran.gate', pose: 'hold_gate', when: '!p4_seat_stone' }]),
       { id: 'rook', model: 'rook', x: 2330, y: DN, z: 2000, face: S, talk: 'rook.forge', pose: 'idle', when: 'p4_corridor_out' },
     ] : [
       { id: 'osvin', model: modelOf('osvin'), x: 1450, z: 300, face: W_, talk: 'osvin.gate', pose: 'idle', when: '!p4_seat_stone' }, { id: 'osvin_forge', model: modelOf('osvin'), x: 1660, z: 2010, face: W_, talk: 'osvin.forge', pose: 'idle', when: 'p4_seat_stone' },
