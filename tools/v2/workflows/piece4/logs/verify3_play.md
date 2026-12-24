@@ -21,3 +21,8 @@ TRIED (scratch copy, node tools/v2/fx_fog.mjs, 13 places on both sides): before:
 
 ### Walk on foot (point 2): the chapter goes through from e_card_r2_open to the card (ev6_post, end r4)
 Beats 0 to 110 in three pieces, page errors 0 (the 37 in walk/table.md are my own stop of the first piece), falls 6, helps 1 (P2). Rail after 8.5 minutes, card after about 23 minutes of machine time. Two beats failed at first: 73 chain (P1) and 102 road_fight (P2); both are faults of the game, not of the bot. From the far bank after the fight the bot of the tool cannot go on to the village (it does not call at a bank), a person can: her lamp is free there.
+
+### P3 — WRONG HINT (STORY). The goal tells him to do what he has just done, twice
+a) forge_past after Bern's relief: he rings the bell below the rail, stands in 1697, and the goal still says 「난간 아래 종에서 그 밤으로 간다」 (run home, 19:47:21: era 1697, goal unchanged) until he walks into the furnace room. Who follows it rings himself home again (it works: era now, same goal) and may go round and round. Every other crossing of the chapter changes its goal on arrival (save_cart, lean_seat, hold_door).
+Edit (src/v2/data/p4_events.js, after ev6_relief_bern; no new word, the goal exists): `{ id: 'ev6_chain_there', minute: '260-268', on: 'area.enter', match: { area: 'forge_past' }, if: ['p4_bern_sent', '!done:ev6_chain_talk'], once: false, steps: [['objective', 'to_smith_past']] },` and the same row with area forge_now, id ev6_chain_away -> `['objective', 'chain_to_past']`. 「아래층 대장장이에게 간다」.
+b) forge_now, ev6_forge_enter to ev6_thaw: 「지하 대장간으로 내려간다」 stands while the banner 「지하 대장간」 is up. Edit: ev6_forge_enter steps, after the banner: `['objective', 'find_groan'],` (「쇠가 우는 곳을 찾는다」).
