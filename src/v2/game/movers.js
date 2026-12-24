@@ -57,7 +57,11 @@ export class Movers {
     this.release(); const sc = this.sc, S = sc.sim, W = sc.W, mv = S.mv ?? null, F = [], B = [], L = [], A = [];
     for (const p of sc.parts.list) if (p.c.mesh === 'stillfire') {
       p.paint = true; const c = p.c, a = c.rot ?? 0, w = c.w ?? 60, h = c.h ?? 64, n = Math.max(3, Math.min(16, Math.round(w / (h * 0.3)))), R = new Float32Array(n * 5), ca = Math.cos(a), sa = Math.sin(a);
-      for (let i = 0; i < n; i++) { const u = (i + 0.5) / n - 0.5, k = 0.78 + 0.34 * ((i * 0.618) % 1), o = i * 5; R[o] = c.x + ca * u * w * 0.92; R[o + 1] = c.z + sa * u * w * 0.92 + ((i & 1) ? 5 : -5); R[o + 2] = h * k; R[o + 3] = i % NF; R[o + 4] = i * 0.37; }
+      const wide = n >= 8;   // a long fire is no gas burner: its flames stand at uneven distances, high ones beside low ones, lower towards the ends
+      for (let i = 0; i < n; i++) {
+        const a1 = (i * 0.618 + 0.21) % 1, a2 = (i * 0.755 + 0.4) % 1, u = (i + 0.5 + (wide ? (a1 - 0.5) * 0.95 : 0)) / n - 0.5, k = wide ? (0.5 + 0.86 * a2) * (1 - 1.5 * u * u) : 0.78 + 0.34 * ((i * 0.618) % 1), o = i * 5;
+        R[o] = c.x + ca * u * w * 0.92; R[o + 1] = c.z + sa * u * w * 0.92 + ((i & 1) ? 5 : -5) + (wide ? (a1 - 0.5) * 22 : 0); R[o + 2] = h * k; R[o + 3] = i % NF; R[o + 4] = i * 0.37;
+      }
       const q = mv?.still?.find((r) => r.part === p.id) ?? null; if (q !== null) { p.mv = q; p.mine = false; }
       F.push({ p, x: c.x, y: c.y ?? 0, z: c.z, w, h, n, R, sa, t: 0, was: p.t, a: 0 });
     }
