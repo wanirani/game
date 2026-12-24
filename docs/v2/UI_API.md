@@ -320,6 +320,7 @@ Everything here appears only in a game of piece 2 (`pieceOf() >= 2`; the model k
 
 - `state.pad.bell.none` is true: the bell's place is grey and still answers a press (`play.noBell` → the story says why). `skill` is her lantern (`mode: 'call'`, rest 9 s, no price); the moon of the gauge stays full.
 - **Phone lying down** (`title/pages.js`): with a game to go on with the first page is the card and two by two rows (54–56 css px, before 41); 「설정」 stands in two columns (56 css px, before 33–36). The unfolded Fold is unchanged.
+- **「화면 밝기」** (`title/settings.js bright()`, key `bn.v2.bright`, 2026-12-24): 보통 / 밝게 / 더 밝게 in 「설정」 and in the settings of the pause panel. It takes hold at once: `game/index.js` hands `brightK()` (0 / 0.32 / 0.7) to `fx.post.lift` in every picture, and `post.js _lift()` adds that share of itself to every colour of the finished picture in one pass (no pass at all at 보통). The HUD is a canvas of its own over the picture and keeps its colours. For a phone in daylight; the pictures of the tools are taken at 보통.
 - **Map** (`mapview.js`): a place's name never lies on another: under its place, else to the side, else over it.
 
 ### 11.4 The great blow (ULT, 2026-12-24)

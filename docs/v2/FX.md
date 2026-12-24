@@ -6,6 +6,8 @@
 
 > **2026-12-23 MAGIC — §18**: chapter 2's effects (`src/v2/game/nightfx.js`): the seven candles and the rose window, the bride, moving parts, the hundred years over one thing, the outline-first red of a wind-up.
 >
+> **2026-12-24 — four drifting pictures** (`sprites.js`, `engine.js`): cells 6, 10 and 12 of the particle atlas, which nothing used any more, hold now `SPR.LEAF` (a dead leaf), `SPR.PETAL` (a rose petal) and `SPR.PLUME` (a small down feather); `SPR.FLAKE` (15) is a ragged flake of ash (it was a hexagon with a round hole and read as a nut). The vertex shader treats these four alike (`bool leafy`): they roll about their long side while they fall, are darker when seen edge-on, and lie flat and still on the floor (`aF.y`). Petals: `lights.js`, `anchors.js P2PETAL`, `nightfx.js`, `rosewindow.js`; leaves: `anchors.js LEAF`; feathers: `presets.js feather, auraFeather`; ash and rags keep FLAKE. **A shader that does not build switches all effects off with one warning (`[v2g] effects are off:`) and no page error: if no flame is seen anywhere, look there first.**
+
 > **2026-11-19 DETAIL — §15**: the flame sheet has a pale tone (`flamebook.js TONE_PALE`, sprites `SPR.FIRE_PALE` 18 / `SPR.WISP_PALE` 19: the same frames, recoloured in the particle fragment shader) - the blue-white fire of `ossuary_now`; living flames on candle stands; the low tier lights every second wick.
 >
 > **2026-11-18 FIRE-2 — §13**: the particle atlas is 1024 x 1024 (the old 16 cells + a flame flipbook painted in code), `SPR.FIRE` / `SPR.WISP` flipbook quads, `amb` specs (not counted by the fill governor), the layered anchor fire and living candles of the game. §0 "입자 16칸" and §2 "512²" are the old sheet, still there as the atlas's top-left quarter.
