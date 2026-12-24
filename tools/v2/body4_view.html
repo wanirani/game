@@ -8,6 +8,7 @@ import { bodyClips } from '../../src/v2/char3d/clips2.js';
 import { oathClips } from '../../src/v2/char3d/oathclips.js';
 import { boxModel } from '../../src/v2/char3d/render.js';
 import { CharRenderer } from '../../src/v2/game/charr.js';
+import { seatOf } from '../../src/v2/char3d/seats.js';
 import { BROTHERS } from '../../src/v2/char3d/brothers.js';
 import * as K from '../../src/v2/game/cast.js';
 import { loadAnimLib } from '../../src/v2/game/animlib.js';
@@ -49,7 +50,7 @@ api.sheet = async (tiles, o) => {
       if (as.slit === undefined) as.slit = W4.slit ? cr.add(K.slitModel(as.model, W4.slit), { mip: false }) : null; if (as.slit && !a.glow) { a.glow = as.slit; a.gopt = { ...a.opt, tint: [1, 1, 1], rim: [0, 0, 0, 0], add: true, solid: 1, heat: -1 }; a.keep = W4.keep; }
       if (m.hook === 0) a.hook = false; if (m.faceK != null) a.faceK = m.faceK;
       if (m.held && 'offPose' in a) a.offPose = m.held; if (m.heat != null) a.opt.heat = m.heat; if (m.clasp != null && 'clasp' in a) a.clasp = m.clasp;
-      a.dx = 1; a.dz = 0; const clip = as.clips[m.clip ?? 'idle']; if (!clip) throw new Error('no clip ' + m.clip); const p = { x: m.x ?? 0, y: 0, z: m.z ?? 0 }, t1 = m.t ?? 0, pre = Math.min(clip.loop ? 1.2 : t1, m.pre ?? 0.6), n = Math.round(pre / DT), v = m.v ?? 0;
+      a.dx = 1; a.dz = 0; if (m.seat) m.clip = seatOf(a, m.seat); const clip = as.clips[m.clip ?? "idle"]; if (!clip) throw new Error('no clip ' + m.clip); const p = { x: m.x ?? 0, y: 0, z: m.z ?? 0 }, t1 = m.t ?? 0, pre = Math.min(clip.loop ? 1.2 : t1, m.pre ?? 0.6), n = Math.round(pre / DT), v = m.v ?? 0;
       if (m.from) { a.anim.play(m.from[0], { fade: 0, time: m.from[1] }); a.anim.update(0); }
       for (let k = 0; k <= n; k++) { p.x = (m.x ?? 0) - v * (n - k) * DT; let t = t1 - (n - k) * DT; a.anim.play(m.clip ?? 'idle', { fade: 0, time: clip.loop ? ((t % clip.duration) + clip.duration) % clip.duration : t }); a.anim.update(k ? DT : 0); drivePerson(a, p, DT); a.pose4?.(); }
       acts.push([a, p, m]);

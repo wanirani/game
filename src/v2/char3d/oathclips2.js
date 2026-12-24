@@ -140,7 +140,7 @@ function bran(rig, lib, out) {
   const A = new CPose(), g = out.hold_gate, TAU = Math.PI * 2; out.hold_gate = bake('hold_gate', 2, true, (t, P) => { sampleClip(g, t, A); mixPose(A, A, 0, P); const s = (n, p) => Math.sin(TAU * n * t / 2 + p), b = 0.6 + 0.4 * s(1, 0.4); P.root[1] += 0.0035 * b * s(17, 0) + 0.002 * s(23, 1); P.root[0] += 0.002 * b * s(19, 2); tilt(P, 'spine', 0.35 * b * s(18, 0.5), 0, 0.3 * b * s(21, 1)); tilt(P, 'head', 0.7 * b * s(20, 1.7), 0.5 * b * s(16, 0.2), 0); tilt(P, 'forearmL', 0.8 * b * s(19, 0.8), 0, 0.6 * b * s(22, 2)); tilt(P, 'forearmR', 0.8 * b * s(17, 2.1), 0, 0.6 * b * s(21, 0.3)); }, {}, { hands: g.hands, sit: true });
 }
 // ───────────────────────── the first Hadwin laughs (laid over his way of standing: whatever his arms hold stays there)
-const chuckle = (P, a, s) => { tilt(P, 'spine1', -1.2 * a + 1.6 * a * s); tilt(P, 'spine2', -1 * a + 2 * a * s); tilt(P, 'shoulderL', 0, 0, 3.4 * a * s); tilt(P, 'shoulderR', 0, 0, -3.4 * a * s); tilt(P, 'neck', 1.4 * a * s); tilt(P, 'head', 1.6 * a * s, 0, 1.2 * a * s); P.root[1] -= 0.006 * a * (s * 0.5 + 0.5); };
+const chuckle = (P, a, s) => { tilt(P, 'spine1', -2 * a + 2.8 * a * s); tilt(P, 'spine2', -2 * a + 3.6 * a * s); tilt(P, 'shoulderL', 0, 0, 7 * a * (0.4 + s)); tilt(P, 'shoulderR', 0, 0, -7 * a * (0.4 + s)); tilt(P, 'neck', 2.2 * a * s); tilt(P, 'head', 2.6 * a * s, 0, 1.6 * a * s); P.root[1] -= 0.011 * a * (s * 0.5 + 0.5); };
 function hadwin(rig, lib, out) {
   const id = lib.idle, A = new CPose(); if (!id) return; const hands = id.hands;
   // 0-0.5 he looks down, 0.5-1.5 not a breath, 1.5-1.8 a first jerk, then the head goes back: until 3.5 he laughs aloud, 4.2 he wipes nothing away: he shakes his head and looks up
@@ -149,7 +149,7 @@ function hadwin(rig, lib, out) {
     tilt(P, 'neck', 13 * down - 15 * back); tilt(P, 'head', 20 * down - 24 * back, 0, 3 * back); tilt(P, 'spine2', 4 * down - 8 * back); tilt(P, 'spine1', 2 * down - 5 * back); tilt(P, 'hips', -3 * back); P.root[1] -= 0.012 * back; chuckle(P, a, Math.sin(Math.PI * 2 * 4.6 * (t - 1.5) + 0.5 * Math.sin(t * 5)));
   }, {}, { hands });
   // and it ebbs: play it with `speed` 1 and let go; two bursts of three, the second smaller
-  out.laugh_on = bake('laugh_on', 3.6, true, (t, P) => { sampleClip(id, (t / 3.6) * id.duration, A); mixPose(A, A, 0, P); const e = (a, b, k) => k * Math.sin(Math.PI * Math.max(0, Math.min(1, (t - a) / (b - a)))), a = e(0.2, 1.2, 0.62) + e(1.9, 2.7, 0.34); tilt(P, 'neck', 4 + 3 * a); tilt(P, 'head', 6 + 3 * Math.sin(Math.PI * 2 * t / 3.6), 4 * Math.sin(Math.PI * 2 * t / 3.6 + 1), 0); chuckle(P, a, Math.sin(Math.PI * 2 * 4.4444 * t)); }, {}, { hands });
+  out.laugh_on = bake('laugh_on', 3.6, true, (t, P) => { sampleClip(id, (t / 3.6) * id.duration, A); mixPose(A, A, 0, P); const e = (a, b, k) => k * Math.sin(Math.PI * Math.max(0, Math.min(1, (t - a) / (b - a)))), a = e(0.1, 1.5, 1.1) + e(1.9, 2.9, 0.7); tilt(P, 'hips', 5 * a); tilt(P, 'spine1', 5 * a); tilt(P, 'neck', 6 + 7 * a); tilt(P, 'head', 7 + 9 * a + 3 * Math.sin(Math.PI * 2 * t / 3.6), 4 * Math.sin(Math.PI * 2 * t / 3.6 + 1), 0); chuckle(P, a, Math.sin(Math.PI * 2 * 4.4444 * t)); }, {}, { hands });
 }
 // ───────────────────────── the hunter at the taut line (1.88 m or what he is: fitted): the heels before him, all his weight behind them; two small steps a round, 0.62 m
 function hunter(rig, lib, out) {

@@ -40,14 +40,15 @@ const KINDS = {
 };
 
 /** the motion `kind` of the body a3 (a rig with its table of clips) */
+// BODIES2: a thing that takes an arm (a shield, a fork, a pot: rig.hold) must not bend the pose while it is worked out: Bran's left wrist lay under the board
 export function seatOf(a3, kind, where = null) {
   const C = a3.asset.clips, bench = where?.bench ?? 29, board = where?.board ?? 43, edge = where?.edge ?? 18, name = 'seat_' + kind + (where?.back ? '_b' + where.back : '') + (bench === 29 && board === 43 && edge === 18 ? '' : '_' + bench + '_' + board + '_' + edge);
   if (C[name] === undefined) {
-    const rig = a3.rig, was = rig.put(), P = new CPose(); P.clear(); applyPose(rig, P); const s = U * 58 / (a3.scale ?? 58), R = (k) => at(rig, k), hip = R('uplegL'), knee = R('legL'), foot = R('footL'), hh = (bench + FLESH) * s, dy = hh - hip[1], l1 = Math.hypot(knee[0] - hip[0], knee[1] - hip[1], knee[2] - hip[2]), l2 = Math.hypot(foot[0] - knee[0], foot[1] - knee[1], foot[2] - knee[2]);
+    const rig = a3.rig, held = rig.hold ?? null, was = (rig.hold = null, rig.put()), P = new CPose(); P.clear(); applyPose(rig, P); const s = U * 58 / (a3.scale ?? 58), R = (k) => at(rig, k), hip = R('uplegL'), knee = R('legL'), foot = R('footL'), hh = (bench + FLESH) * s, dy = hh - hip[1], l1 = Math.hypot(knee[0] - hip[0], knee[1] - hip[1], knee[2] - hip[2]), l2 = Math.hypot(foot[0] - knee[0], foot[1] - knee[1], foot[2] - knee[2]);
     const b = board * s, e = edge * s, top = Math.min(hh - 0.05, b - 0.16), ky = Math.min(foot[1] + l2 - 0.004, Math.max(top, hh - 0.12)), kz = Math.sqrt(Math.max(0.01, l1 * l1 - (ky - hh) ** 2)), fz = kz + Math.sqrt(Math.max(0, l2 * l2 - (ky - foot[1]) ** 2));   // the knee under the board: a leg too long to stand upright there goes forward
     const head = R('head'), lean = 0.24, m = [0, head[1] + dy + 0.02, (head[1] - hip[1]) * lean + 0.12 + NEAR];
     const x = Math.abs(hip[0]) + 0.012, K = KINDS[kind](b, e, m, { lap: hh + 0.075, kz, fz, fy: foot[1], root: dy / rig.restHipY, bk: (where?.back ?? 0) * s, back: -(where?.back ?? 0) * s / rig.restHipY }), near = kind === 'nap' || kind === 'wake' ? 0 : NEAR, base = { root: [0, dy / rig.restHipY, near / rig.restHipY], spine: [BENT, 0, 0], spine2: [3, 0, 0], neck: [-2, 0, 0], head: [6, 0, 0], FL: [x, foot[1], fz + 0.01 + near], FR: [-x - 0.006, foot[1], fz - 0.045 + near], toeL: 8, toeR: 10, poleL: [0.9, -0.55, -0.5], poleR: [-0.9, -0.55, -0.5], handL: [0, -18, 0], handR: [0, 18, 0] };
-    const c = pose2clip(rig, name, { dur: K.dur, loop: true, hands: K.hands, keys: K.keys.map((q) => ({ ...base, ...q })) }); c.sit = true; C[name] = c; rig.back(was);
+    const c = pose2clip(rig, name, { dur: K.dur, loop: true, hands: K.hands, keys: K.keys.map((q) => ({ ...base, ...q })) }); c.sit = true; C[name] = c; rig.hold = held; rig.back(was);
   }
   if (a3.anim.clips !== C && a3.anim.clips[name] === undefined) a3.anim.clips[name] = C[name];
   return name;
@@ -69,9 +70,9 @@ const FLOOR = {
 /** the motion `way` of the body a3 on the ground -> its name in that body's table */
 export function floorOf(a3, way) {
   const C = a3.asset.clips, name = 'floor_' + way; if (C[name] === undefined) {
-    const rig = a3.rig, was = rig.put(), P = new CPose(); P.clear(); applyPose(rig, P); const hip = at(rig, 'uplegL'), knee = at(rig, 'legL'), foot = at(rig, 'footL'), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const rig = a3.rig, held = rig.hold ?? null, was = (rig.hold = null, rig.put()), P = new CPose(); P.clear(); applyPose(rig, P); const hip = at(rig, 'uplegL'), knee = at(rig, 'legL'), foot = at(rig, 'footL'), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     const F = FLOOR[way]({ y0: hip[1], up: d(hip, knee), sh: d(knee, foot), fy: foot[1], k: (rig.maxY - rig.minY) / 1.8 });
-    const c = pose2clip(rig, name, { dur: F.dur, loop: true, keys: F.keys.map((q) => ({ ...q, root: [0, (q.root - hip[1]) / rig.restHipY, 0] })) }); c.sit = true; C[name] = c; rig.back(was);
+    const c = pose2clip(rig, name, { dur: F.dur, loop: true, keys: F.keys.map((q) => ({ ...q, root: [0, (q.root - hip[1]) / rig.restHipY, 0] })) }); c.sit = true; C[name] = c; rig.hold = held; rig.back(was);
   }
   if (a3.anim.clips !== C && a3.anim.clips[name] === undefined) a3.anim.clips[name] = C[name];
   return name;
