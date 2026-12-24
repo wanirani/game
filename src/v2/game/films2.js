@@ -7,6 +7,7 @@
 
 import { TAVERN_PAGES } from './tavern.js';
 import { PAGES4 } from './films4.js';   // PIECE 4
+import { PAGES4B } from './films4b.js';   // PIECE 4, second half
 import { drop } from './feather.js';   // MEND 3 (PEOPLE): Edmund's table
 /** v held between a and b */
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -264,7 +265,7 @@ export const PAGES = {
     [[10556, 112, 800], [10560, 111, 814], [10674, 125, 1200], [10674, 125, 1200]] /* her sister whole in the window over her */,
     [[10646, 130, 796], [10648, 126, 812], [10656, 80, 1050], [10656, 79, 1050]],
   ]; },
-  ...TAVERN_PAGES, ...PAGES4,
+  ...TAVERN_PAGES, ...PAGES4, ...PAGES4B,
   // MEND 3 (VERIFY-LOOK): he tells her to hold the rope: the picture of the two stays (the bats left the director no other place, and he stood alone in it)
   'tower.top': (d) => [undefined, () => (d.kind === 'two' ? 'keep' : undefined)],
   // (and before the church door the picture over his shoulder stays for his promise: from the side the priest stood between the two and the fire washed her out)

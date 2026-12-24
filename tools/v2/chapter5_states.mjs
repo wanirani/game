@@ -32,6 +32,8 @@ const arm = (at) => G.ev((at) => {
 /** the save nearest before step i of the road, walked up to it */
 async function before(i) { const o = SV.filter((q) => q.step <= i).pop() ?? (() => { const c = JSON.parse(fs.readFileSync('tools/v2/fixtures/saves_p2/e_card_r2_open.json', 'utf8')); const v = c.save ?? c; return { step: 0, save: typeof v === 'string' ? v : JSON.stringify(v) }; })();   // (before the first row of the chapter: the card of chapter 4)
   await G.boot(o.save); for (let k = o.step; k < i; k++) { const r = await G.doAct(STEPS[k]); if (r.fail) console.log(`     (on the way ${STEPS[k]}: ${r.fail})`); } return o; }
+/** the act of step i; the blows of the white iron are counted anew after a load, so he strikes until the row has run (three times at most) */
+async function actOf(i, ids) { let r = await G.doAct(STEPS[i]); for (let k = 0; k < 2 && /^(heat|stroke):/.test(STEPS[i]) && !(await G.ev((q) => q.every((id) => window.__v2.scene.host.st.isDone(id)), ids)); k++) r = await G.doAct(STEPS[i]); return r; }
 const told = (save) => new Set((typeof save === 'string' ? JSON.parse(save) : save).story.done ?? []);
 
 try {
@@ -40,13 +42,13 @@ try {
   for (const [i, ids] of acts) {
     if (late()) { ok(false, `${ids.join(' ')}: not reached in time (go on with --from)`); break; } if (i < 0) { ids.length = 0; continue; }
     const e0 = G.errors.length; if (!(await before(i))) { ok(false, `${ids.join(' ')}: no save before step ${i}`); continue; }
-    const f0 = await look(); await arm([1, 45]); await G.doAct(STEPS[i]); const end = await look(), cut = await G.ev(() => window.__c4.cuts), rows = await G.ev(() => window.__c4.rows.map((r) => ({ id: r.id, set: r.set, obj: r.obj, t: (r.t1 ?? 0) - r.t0 })));
+    const f0 = await look(); await arm([1, 45]); await actOf(i, ids); const end = await look(), cut = await G.ev(() => window.__c4.cuts), rows = await G.ev(() => window.__c4.rows.map((r) => ({ id: r.id, set: r.set, obj: r.obj, t: (r.t1 ?? 0) - r.t0 })));
     for (const id of ids) {
       const c = cut[id], w = rows.filter((r) => r.id === id).pop(); if (!w) { ok(false, `${id}: did not run after ${STEPS[i]}`); continue; } if (!c) { ok(true, `${id}: over within one tick, it cannot be cut`); continue; }
       const L = [...c.at, ...(c.late ? [c.late] : [])];
       for (const q of L) {
         const was = told(q.save); let s = (await G.boot(q.save), await look()), again = ''; const twice = s.rows.filter((r) => was.has(r) && ROW.get(r)?.once !== false);
-        if (!s.done.includes(id)) { const r = await G.doAct(STEPS[i]); again = ` · by his act again (${STEPS[i]}${r.fail ? ': ' + r.fail : ''})`; s = await look(); }
+        if (!s.done.includes(id)) { const r = await actOf(i, [id]); again = ` · by his act again (${STEPS[i]}${r.fail ? ': ' + r.fail : ''})`; s = await look(); }
         const miss = end.flags.filter((x) => !f0.flags.includes(x) && !s.flags.includes(x)), F = [fault(s), s.done.includes(id) ? '' : 'the row was never told', miss.length ? 'flags missing ' + miss.join(' ') : '', s.obj === end.obj || s.obj === w.obj ? '' : `goal ${s.obj}, not ${end.obj}`, twice.length ? 'told twice: ' + twice.join(' ') : ''].filter(Boolean).join(' · ');
         ok(!F, `${id} hidden at tick ${q.n} of ${w.t}: ${s.area} ${s.x},${s.z},${s.y} · ${s.obj}${again}${F ? ' · ' + F : ''}`);
       }
