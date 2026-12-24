@@ -221,7 +221,7 @@ Rules all of them keep: laid out inside the safe area for fold_open first and ph
 
 An open book of two pages: left **「그 밤 · 1697」**, right **「오늘 밤 · 1797」**, in the night badge's own colours (`night_past` red, `night_now` blue-silver; the two badge sprites stand beside the page heads). One row per `CHRONICLE` entry; an entry is a title and one or two lines. A consequence sits on the same row as its cause and a thin gold line joins the two cells across the fold - a small diamond on the fold, an arrow head at tonight's cell (`pair`; for a `half` the line is dashed and the diamond hollow); a deed done whose consequence has not been seen tonight shows the left cell and an empty frame with 「오늘 밤에 가 보면 안다」 on the right (`half`); a blank is an empty frame and the entry's one hinting line (`blank`). A new row glows (a pulsing gold rim) until it has stood wholly inside the window for 0.8 s. The list is dragged with the finger and keeps moving when let go (momentum on the game's clock, a soft stop at both ends); `up` / `down` scroll by key. Rows are baked into a pool of 14 canvases, only those near the window, one a frame ahead of a fling.
 
-Opened by: the pause row 「연대기」 (closing it returns to the panel with that row chosen); the **book chip**; a tap on the card 「연대기에 적혔다 — …」 (`at` = that entry: it is centred and glows); and once by itself after the ending card (`src/v2/game/chapter.js` `_book()`: the card's `onDone` opens the book at the chapter's last entry, closing it is `ch.leave()` - ENGINE_API §12.4).
+Opened by: the pause row 「연대기」 (closing it returns to the panel with that row chosen); the **book chip**; a tap on the card 「연대기에 적혔습니다.」 (`at` = that entry: it is centred and glows); and once by itself after the ending card (`src/v2/game/chapter.js` `_book()`: the card's `onDone` opens the book at the chapter's last entry, closing it is `ch.leave()` - ENGINE_API §12.4).
 
 ### 10.2 가방 — `hud.openScreen('bag', { onClose? })`
 
@@ -234,8 +234,8 @@ The page of the buttons, a row 「기술」 of the pause panel under 「가방�
 
 | call | shows |
 |---|---|
-| `hud.card('chronicle', { id, title })` | 「연대기에 적혔다 — <title>」 for 2.5 s, with a small arrow: **a tap opens the book at that entry** (a card that can be pressed waits for a dialogue box to close before it fades) |
-| `hud.card('item', { name, icon, n })` | 「얻었다 — <name>」 (`×n` above one) with the thing's picture, 2 s |
+| `hud.card('chronicle', { id, title })` | two lines, 「연대기에 적혔습니다.」 small over the title, for 2.5 s, with a small arrow: **a tap opens the book at that entry** (a card that can be pressed waits for a dialogue box to close before it fades) |
+| `hud.card('item', { name, icon, n })` | 「<name>을/를 얻었습니다.」 (`<name> n개` above one) with the thing's picture, 2 s |
 | `hud.card('note', { text, icon, kind })` | one line with a picture: a thing the story took away (`ITEMS[id].gone`: 「먹었다 — 로테의 빵」), a draught used. `kind`: `'plain'` (no gold rim) · `'warn'` (red) |
 
 The cards stand at the right edge under the pause button (the place §6 keeps for item notices) - never on the banner's, the toasts' or the dialogue's box. As many as fit above the pad's buttons are up at once (three on the Fold, one on a phone); up to eight wait their turn. They rise in 0.18 s, are baked once and cost one `drawImage` a frame. They never stop the game and hold nothing. With the old pad's HUD the same words are a notice.

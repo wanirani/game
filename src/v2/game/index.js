@@ -250,10 +250,10 @@ export default class V2Game extends Scene {
   /** the boss fight without a story plugged in: say what happened in one line (the story lane replaces these with its own events) */
   _bossNote(name, e, b) {
     if (e?.kid !== undefined && e.kid !== 'banshee_queen') { if (name === 'bossDown') this.emit('boss.down', { boss: e, knelled: !!b }); return; }   // (these lines are the queen's own)
-    if (name === 'kneel') { if (b === 'down') this._toast('여왕이 무릎을 꿇었다 — 곁에서 종을 길게 울려라', 'info'); }
-    else if (name === 'bossFlee') this._toast('여왕이 그 밤으로 달아났다', 'warn');
-    else if (name === 'bossReturn') this._toast('여왕이 돌아왔다', 'warn');
-    else if (name === 'bossDown') { if (b) this._toast('조종이 울렸다 — 여왕이 잠들었다', 'info'); this.emit('boss.down', { boss: e, knelled: !!b }); }
+    if (name === 'kneel') { if (b === 'down') this._toast('여왕이 무릎을 꿇었습니다. 곁에서 종을 길게 울리세요.', 'info'); }
+    else if (name === 'bossFlee') this._toast('여왕이 그 밤으로 달아났습니다.', 'warn');
+    else if (name === 'bossReturn') this._toast('여왕이 돌아왔습니다.', 'warn');
+    else if (name === 'bossDown') { if (b) this._toast('조종이 울려 여왕이 잠들었습니다.', 'info'); this.emit('boss.down', { boss: e, knelled: !!b }); }
   }
   /** story flag: the story's own answer when plugged in, otherwise the built-in ones ("<section or group>_clear", set by events) */
   flag(name) {
@@ -312,14 +312,14 @@ export default class V2Game extends Scene {
       if (!real) this._say({ speaker: t.name, portrait: t.portrait, side: 'left', text: LINES[t.id] ?? LINES[d.model] ?? '……' });
     } else {
       this.emit('interact', { id: d.id, kind: d.kind, event: d.event ?? null, data: d.data ?? null, locked: d.locked ?? null, spot: d });
-      if (d.kind === 'ring') { if (this._caps.skill && this.sim?.hero?.hookId != null) this._ringTap = true; else this._toast('채찍이 닿지 않는다', 'warn'); return; }   // a whip ring: the pill does what the skill button does here
+      if (d.kind === 'ring') { if (this._caps.skill && this.sim?.hero?.hookId != null) this._ringTap = true; else this._toast('채찍이 닿지 않습니다.', 'warn'); return; }   // a whip ring: the pill does what the skill button does here
       if (!this.story || (this.host && !this.host.hears('interact', d))) {   // no story, or no sequence listens to this spot: name the spot, and remember what it would change
         if (d.event === 'door.pull' && !this.story) this.flags.add('door_pulled');
         if (d.kind === 'rest' && !d.locked && this.sim?.heal) {   // a rest spot: full health, and the hero stands up here after a fall (PLAY-2: sim.heal / sim.respawnAt)
           const got = this.sim.heal('full'); this.sim.respawnAt?.(d.x, d.z, d.y);
-          this._toast(got > 0 ? '촛불 곁에서 쉬었다 — 기운이 돌아왔다' : '촛불 곁에서 쉬었다', 'info');
+          this._toast(got > 0 ? '촛불 곁에서 쉬었습니다. 기운이 돌아왔습니다.' : '촛불 곁에서 쉬었습니다.', 'info');
         } else
-        this._toast(d.locked ? d.label + ' — 지금은 열리지 않는다' : d.label, d.locked ? 'warn' : 'info');
+        this._toast(d.locked ? d.label + ': 지금은 열리지 않습니다.' : d.label, d.locked ? 'warn' : 'info');
       }
     }
   }
@@ -337,17 +337,17 @@ export default class V2Game extends Scene {
     this._exitBusy = true;
     hasArea(x.to).then((ok) => {
       if (!this.glr) return;
-      if (!ok) { this._exitBusy = false; this._toast((x.label ? x.label + ' — ' : '') + '아직 갈 수 없는 곳이다', 'warn'); this.emit('exit.missing', { id: x.id, to: x.to }); return; }
+      if (!ok) { this._exitBusy = false; this._toast((x.label ? x.label + ': ' : '') + '아직 갈 수 없는 곳입니다.', 'warn'); this.emit('exit.missing', { id: x.id, to: x.to }); return; }
       this.emit('exit', { id: x.id, to: x.to, spawn: x.spawn ?? null });
       this._go = { to: x.to, spawn: x.spawn ?? null }; this.fadeTo = 1; this.locked = true;   // update() starts the load when the picture is black
     }).catch((e) => { this._exitBusy = false; console.error('[v2g] travel failed', e); });
   }
   /** a locked exit is a wall; the hero pushing against it is told why (once per approach). 'not_built' = the target does not exist yet */
   _lockedMsg(x) {
-    const nb = x.locked === 'not_built', lab = x.label ? x.label + ' — ' : '';
+    const nb = x.locked === 'not_built', lab = x.label ? x.label + ': ' : '';
     if (nb) this.emit('exit.missing', { id: x.id, to: x.to, exit: x }); else this.emit('exit.locked', { id: x.id, locked: x.locked, exit: x });
-    if (nb) this._toast(lab + '아직 갈 수 없는 곳이다', 'warn');
-    else if (!this.story || (this.host && !this.host.hears('exit.locked', x))) this._toast(lab + (this._autoKey(x) ? '잠겨 있다. 이곳의 적을 모두 쓰러뜨리면 열린다' : '지금은 열리지 않는다'), 'warn');
+    if (nb) this._toast(lab + '아직 갈 수 없는 곳입니다.', 'warn');
+    else if (!this.story || (this.host && !this.host.hears('exit.locked', x))) this._toast(lab + (this._autoKey(x) ? '이곳의 적을 모두 쓰러뜨리면 열립니다.' : '지금은 열리지 않습니다.'), 'warn');
   }
   /** without a story: an exit locked by a key opens when the area's arena is cleared (the story lane replaces this rule) */
   _autoKey(x) { return !this.story && typeof x.locked === 'string' && x.locked !== 'not_built' && x.locked.indexOf('story:') !== 0; }
@@ -711,7 +711,7 @@ export default class V2Game extends Scene {
     const x = this.xing; this.xing = null; if (!staged) this._veilUnder = true;
     if (!ok) {
       if (this.cx.on) this.cx.arrived(false);   // (the twin failed after the passage had begun: the staged moment ends here)
-      const t = this.host?.STORY.TEXT?.system?.dull ?? '종이 둔하게 울린다';
+      const t = this.host?.STORY.TEXT?.system?.dull ?? '종이 둔하게 울립니다.';
       if (this._refused) { this._refused = false; this._toast(t, 'warn'); if (this.ready && this.area) this.emit('area.enter', { area: this.area.id, era: this.area.era, refused: true }); }   // a sequence waiting for the other side goes on here
       return;
     }
@@ -724,7 +724,7 @@ export default class V2Game extends Scene {
   /** pause menu row 「처음부터 다시」: asked once more before anything is erased */
   _askRestart() {
     if (this.hudKind === 'ui' && this.hud.showDialog && !this.hud.modal) { this.hud.showDialog({ speaker: '', text: '지금까지의 기록을 지우고\n처음부터 다시 시작할까요?', choices: ['그만둔다', '처음부터'], onChoice: (i) => { if (i === 1) this.restart(); } }); return; }
-    if (this._armT > 0) { this._armT = 0; this.restart(); } else { this._armT = 6; this._toast('한 번 더 고르면 기록을 지우고 처음부터 시작한다', 'warn'); }
+    if (this._armT > 0) { this._armT = 0; this.restart(); } else { this._armT = 6; this._toast('한 번 더 고르면 기록을 지우고 처음부터 시작합니다.', 'warn'); }
   }
   /** new game: the save and every memory of the scene are erased, the first area loads */
   restart() {
@@ -805,7 +805,7 @@ export default class V2Game extends Scene {
       const areaId = this.area.id;
       hasArea(x.to).then((ok) => (ok ? flagsThatOpen(areaId, this.worldFlags, x.id) : undefined)).then((fl) => {
         if (fl === undefined || !this.glr || this.area?.id !== areaId) return;
-        this._toast((x.label ? x.label + ' — ' : '') + '길이 열렸다', 'info');
+        this._toast((x.label ? x.label + ': ' : '') + '길이 열렸습니다.', 'info');
         if (fl) this.setWorldFlags(fl);          // the world has a state for it (the gate leaves swing open, the blocker goes): rebuild the area in that state
         else this._setLock(x.id, areaId, null);  // no such state: only the wall in the exit box goes
       });
@@ -1287,7 +1287,7 @@ export default class V2Game extends Scene {
     { const H = this.host; if (H !== null) { s.objective = H.objective; s.cut = H.locks() || !!this.ch?.tear; s.story = H.st.busy; if (H.placeT > 0) s.prompts = this.people.none; else if (H.pillOn && !s.cut && !this.hud.modal && s.prompts === this.people.none) s.prompts = H.pills; } }   // STORY HOOK: the objective under the section name, the tutorial pill; state.cut = a camera cut or a lockInput step holds the hero (no pill here, no pad in the HUD)
     { const bs = sim.bossState ? sim.bossState() : null, B = this._bossS;   // the boss bar: name, health, stagger and act straight from the rules (PLAY_API 7)
       if (bs) { B.id = bs.id; B.name = bs.name; B.hp = bs.hp; B.hpMax = bs.hpMax; B.stagger = bs.stagger; B.phase = bs.phase; B.kneel = bs.kneel; B.fled = bs.fled; B.staggered = bs.staggered; B.mirrors = bs.mirrors ?? null; B.look = bs.mirrors ? bs.look : 0; B.bound = !!bs.bound;
-        B.sub = bs.kneel ? '종을 길게 울려라' : bs.fled ? (this.area.era === 'past' ? '오늘 밤으로 쫓겨났다' : '그 밤으로 달아났다') : bs.staggered ? '비틀거린다' : bs.sub || (bs.phase === 2 ? '둘째 막' : ''); s.boss = B; }
+        B.sub = bs.kneel ? '종을 길게 울리세요' : bs.fled ? (this.area.era === 'past' ? '오늘 밤으로 쫓겨났습니다' : '그 밤으로 달아났습니다') : bs.staggered ? '비틀거립니다' : bs.sub || (bs.phase === 2 ? '둘째 막' : ''); s.boss = B; }
       else s.boss = null; }
     { const hh = sim.hero, pd = s.pad, sk = pd.skill, bl = pd.bell;
       sk.disabled = !this._caps.skill; bl.disabled = !this._caps.bell; bl.none = !this.duo.kit.bell; pd.attack.mode = this.duo.kit.whip ? 'whip' : 'staff';

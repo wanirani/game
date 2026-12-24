@@ -27,9 +27,9 @@ export const SHOP = {
       none: '지금은 쓸 데가 없는 물건입죠.',
     },
     goods: [
-      { id: 'draught', name: '성수 한 병', line: '쓰러질 때 저절로 쓰인다. 촛불 한 자루로 다시 선다', price: 20, limit: 2, icon: 'draught', use: 'draught' },
-      { id: 'bell_oil', name: '종 기름', line: '울림 눈금이 그 자리에서 가득 찬다', price: 12, limit: 0, icon: 'oil', use: 'reso' },
-      { id: 'guide_candle', name: '길잡이 초', line: '이 고장에 머무는 동안 가까운 빈칸의 자리를 일러 준다', price: 8, limit: 1, icon: 'guide', use: 'guide' },
+      { id: 'draught', name: '성수 한 병', line: '쓰러질 때 저절로 쓰여 촛불 한 자루로 다시 일어섭니다.', price: 20, limit: 2, icon: 'draught', use: 'draught' },
+      { id: 'bell_oil', name: '종 기름', line: '울림 눈금을 그 자리에서 가득 채웁니다.', price: 12, limit: 0, icon: 'oil', use: 'reso' },
+      { id: 'guide_candle', name: '길잡이 초', line: '이 고장에 머무는 동안 가까운 빈칸의 자리를 알려 줍니다.', price: 8, limit: 1, icon: 'guide', use: 'guide' },
     ],
   },
 };

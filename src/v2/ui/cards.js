@@ -1,19 +1,21 @@
 // v2 interface - the rising cards and the book chip (docs/v2/UI_API.md 10.3, 10.4). They never stop the game and hold nothing.
-//   hud.card('chronicle', { id, title })      「연대기에 적혔다 — <title>」, about 2.5 s; a tap on it opens the book at that entry
-//   hud.card('item', { name, icon, n })       「얻었다 — <name>」 with the thing's picture, about 2 s
-//   hud.card('note', { text, icon, kind })    one line with a picture (a thing the story took away, a draught used, a purchase)
+//   hud.card('chronicle', { id, title })      two lines, 「연대기에 적혔습니다.」 over the title, about 2.5 s; a tap on it opens the book at that entry
+//   hud.card('item', { name, icon, n })       「<name>을 얻었습니다.」 with the thing's picture, about 2 s
+//   hud.card('note', { text, icon, kind })    one line with a picture (a thing the story took away, a draught used, a purchase); with { head, name } two lines as well (a bell letter)
+// (12-24: one whole sentence with a long title reached under the banner in the middle; two short lines are narrower and quicker to read)
 // The cards stand at the right edge under the pause button (the place UI_API 6 keeps for item notices): never on the banner, the toasts or the
 // dialogue box. As many as fit above the pad's buttons are up at once (three on the Fold, one on a phone); the rest wait their turn.
 // The chip: a small book left of the pause button while model.chip is set (something was written and the book has not been opened since).
 // Cost: a card is baked once when it comes up; a frame is one drawImage per card and one for the chip. Nothing is allocated per frame.
 import { glassPanel, chamfer, plate, sprite, fitText, measure, makeCanvas, clamp, COL, FONTS, gem, hasSprite } from './draw.js';
 import { bakeIcon, hasIcon } from './icons.js';
+import { fill, many } from '../data/say.js';
 
 const SLOTS = 3, QUEUE = 8, RISE = 0.18, FADE = 0.3;
 
 export function createCards(env) {
   const L = env.hud.layout, px = env.hud.px, tsz = env.hud.tsz;
-  const cards = []; for (let i = 0; i < SLOTS; i++) cards.push({ c: null, w: 0, h: 0, on: false, t: 0, dur: 2, kind: '', text: '', icon: '', id: null, tap: false, x: 0, y: 0, ep: -1, order: 0, tint: 'gold' });
+  const cards = []; for (let i = 0; i < SLOTS; i++) cards.push({ c: null, w: 0, h: 0, on: false, t: 0, dur: 2, kind: '', text: '', head: '', icon: '', id: null, tap: false, x: 0, y: 0, ep: -1, order: 0, tint: 'gold' });
   const queue = [];
   const mapB = { c: null, w: 0, h: 0, ep: -1, r: 0, my: 0, dx: 0, dy: 0 };   // MAP: the map is one touch away in play
   const chip = { c: null, w: 0, h: 0, ep: -1, r: 0, my: 0, dx: 0, dy: 0 }, CH = new Float64Array(2), CA = 0, CT = 1;   // CH: the chip's alpha and age
@@ -31,14 +33,15 @@ export function createCards(env) {
   }
   function bakeCard(o) {
     const ts = tsz(14, L.tmin + 2.4), h = Math.round(px(46)), ih = px(34), maxT = Math.min(L.vw * 0.4, px(340));   // (whole px: a whole number handed to drawImage is not boxed)
-    const ft = fitText(o.text, ts, maxT, 700, FONTS.body, 0.82), tw = measure(ft.str, ft.size, 700), w = Math.ceil(px(10) + ih + px(10) + tw + px(o.tap ? 30 : 16));
+    const ft = fitText(o.text, ts, maxT, 700, FONTS.body, 0.82), hs = o.head ? tsz(11, L.tmin + 0.4) : 0, tw = Math.max(measure(ft.str, ft.size, 700), o.head ? measure(o.head, hs, 600) : 0), w = Math.ceil(px(10) + ih + px(10) + tw + px(o.tap ? 30 : 16));
     const c = canvasFor(o, w + 8, h + 10);
     glassPanel(c, 4, 4, w, h, { cut: px(9), dense: 0.84, accent: o.tint === 'ruby' ? 'ruby' : o.tint === 'none' ? null : 'gold' });
     const ix = 4 + px(10) + ih / 2, iy = 4 + h / 2;
     chamfer(c, ix - ih / 2, iy - ih / 2, ih, ih, px(6)); c.fillStyle = 'rgba(10,12,30,0.6)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(241,212,138,0.5)'; c.stroke();
     if (hasIcon(o.icon)) { const b = bakeIcon(o.icon, ih * 0.84, L.s || 2); c.drawImage(b.c, ix - b.w / 2, iy - b.w / 2, b.w, b.w); } else sprite(c, hasSprite(o.icon) ? o.icon : 'pouch', ix, iy, ih * 0.8, ih * 0.8);
     c.font = `700 ${ft.size}px ${FONTS.body}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(4,4,12,0.85)';
-    const tx = ix + ih / 2 + px(10); c.strokeText(ft.str, tx, iy + 1); c.fillStyle = '#fff2d2'; c.fillText(ft.str, tx, iy + 1);
+    const tx = ix + ih / 2 + px(10), ty = o.head ? 4 + h - px(5) - ft.size * 0.56 : iy + 1; c.strokeText(ft.str, tx, ty); c.fillStyle = '#fff2d2'; c.fillText(ft.str, tx, ty);
+    if (o.head) { const hy = 4 + px(5) + hs * 0.54; c.font = `600 ${hs}px ${FONTS.body}`; c.strokeText(o.head, tx, hy); c.fillStyle = COL.gold; c.fillText(o.head, tx, hy); }
     if (o.tap) { const q = px(4.4), ax = 4 + w - px(13); c.beginPath(); c.moveTo(ax - q, iy - q * 1.5); c.lineTo(ax + q, iy); c.lineTo(ax - q, iy + q * 1.5); c.lineWidth = 2; c.strokeStyle = COL.gold; c.stroke(); }   // it can be pressed: the book opens there
     c.textBaseline = 'alphabetic'; o.ep = L.epoch;
   }
@@ -82,13 +85,13 @@ export function createCards(env) {
     /** a card joins the line */
     push(kind, o = {}) {
       const T = model()?.T ?? {};
-      let text = '', icon = o.icon ?? 'pouch', dur = 2.0, tap = false, tint = 'gold';
-      if (kind === 'chronicle') { text = String(T.chronicle?.card ?? '{title}').replace('{title}', o.title ?? ''); icon = 'book'; dur = 2.5; tap = true; }
-      else if (kind === 'item') text = String(T.bag?.got ?? '{name}').replace('{name}', o.name ?? '') + (o.n > 1 ? ' ×' + o.n : '');
-      else { text = String(o.text ?? ''); tint = o.kind === 'warn' ? 'ruby' : o.kind === 'plain' ? 'none' : 'gold'; }
+      let text = '', head = '', icon = o.icon ?? 'pouch', dur = 2.0, tap = false, tint = 'gold';
+      if (kind === 'chronicle') { head = T.chronicle?.head ?? ''; text = String(o.title ?? ''); icon = 'book'; dur = 2.5; tap = true; }
+      else if (kind === 'item') text = fill(T.bag?.got ?? '{name}', { name: many(o) });
+      else { head = o.name ? String(o.head ?? '') : ''; text = String((head && o.name) || o.text || ''); tint = o.kind === 'warn' ? 'ruby' : o.kind === 'plain' ? 'none' : 'gold'; }
       if (!text) return;
       if (queue.length >= QUEUE) queue.shift();
-      queue.push({ kind, text, icon, id: o.id ?? null, dur: o.time ?? dur, tap, tint });
+      queue.push({ kind, text, head, icon, id: o.id ?? null, dur: o.time ?? dur, tap, tint });
     },
     update(dt, s, modal, pad) {
       place(s, pad); if (modal === 'pause') { const q = env.screens ? env.screens.open : null; if (q === 'map') learn('map'); else if (q === 'chronicle') learn('book'); }
@@ -97,7 +100,7 @@ export function createCards(env) {
       if (!frozen) {
         while (queue.length && n < R[MAX]) {   // the next one comes up (a card is baked here, once)
           let o = null; for (let i = 0; i < SLOTS; i++) if (!cards[i].on) { o = cards[i]; break; } if (!o) break;
-          const q = queue.shift(); o.on = true; o.t = 0; o.dur = q.dur; o.kind = q.kind; o.text = q.text; o.icon = q.icon; o.id = q.id; o.tap = q.tap; o.tint = q.tint; o.order = ++seq; bakeCard(o); n++;
+          const q = queue.shift(); o.on = true; o.t = 0; o.dur = q.dur; o.kind = q.kind; o.text = q.text; o.head = q.head; o.icon = q.icon; o.id = q.id; o.tap = q.tap; o.tint = q.tint; o.order = ++seq; bakeCard(o); n++;
           if (q.kind !== 'chronicle') sound('card.rise');
         }
         for (let i = 0; i < SLOTS; i++) {
@@ -148,7 +151,7 @@ export function createCards(env) {
     take(o) { if (o && o !== 'chip') { o.on = false; } },
     clear() { queue.length = 0; for (let i = 0; i < SLOTS; i++) cards[i].on = false; },
     info() {
-      const up = []; for (let i = 0; i < SLOTS; i++) { const o = cards[i]; if (o.on) up.push({ kind: o.kind, text: o.text, icon: o.icon, id: o.id, tap: o.tap, t: o.t, dur: o.dur, x: o.x + 4, y: o.y + 4, w: o.w - 8, h: o.h - 10, hitH: Math.max(o.h, R[CB]) }); }
+      const up = []; for (let i = 0; i < SLOTS; i++) { const o = cards[i]; if (o.on) up.push({ kind: o.kind, text: o.text, head: o.head, icon: o.icon, id: o.id, tap: o.tap, t: o.t, dur: o.dur, x: o.x + 4, y: o.y + 4, w: o.w - 8, h: o.h - 10, hitH: Math.max(o.h, R[CB]) }); }
       up.sort((a, b) => a.y - b.y);
       return { up, waiting: queue.length, map: R[MA] > 0.5 ? { x: R[MX] - R[CB] / 2, y: R[PY] - R[CB] / 2, w: R[CB], h: R[CB], r: mapB.r } : null, max: R[MAX], top: R[TOP], bot: R[BOT], chip: CH[CA] > 0.5 ? { x: R[PX] - R[CB] / 2, y: R[PY] - R[CB] / 2, w: R[CB], h: R[CB], a: CH[CA], r: chip.r } : null };
     },

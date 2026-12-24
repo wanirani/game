@@ -77,7 +77,7 @@ export class Parts {
       const ab = new ArrayBuffer(v * VB); B.f = new Float32Array(ab); B.u = new Uint8Array(ab); B.data = ab; B.count = v; this.bufs.push(B);
     }
     for (const p of this.list) this._pose(p, false);
-    for (const B of this.bufs) B.mesh = glr.mesh(B.data, B.count);
+    for (const B of this.bufs) { B.mesh = glr.mesh(B.data, B.count); B.mesh.moves = true; }
     this._boxes(true);
   }
   release() {

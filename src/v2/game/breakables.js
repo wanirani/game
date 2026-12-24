@@ -82,7 +82,7 @@ export class Breakables {
       this.ranges.push(v, m.n); v += m.n;
       if (b.broken) this._fold(f, i); else { this.live++; this.wholeTris += m.n / 3; }
     }
-    this.wf = f; this.wu = u; this.whole = glr.mesh(ab, nv);
+    this.wf = f; this.wu = u; this.whole = glr.mesh(ab, nv); this.whole.moves = true;
   }
   /** how dark this one is drawn: the kind's tone and a little of its own (no two jars of a group quite alike) */
   _tone(b) { return (KIND_TONE[b.kind] ?? 0.8) * (0.93 + 0.14 * (((Math.imul(b.id + 1, 2654435761)) >>> 0) / 4294967296)); }

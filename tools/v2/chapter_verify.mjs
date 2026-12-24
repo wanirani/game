@@ -242,7 +242,7 @@ section('S6', 'the road bell a second time (save after ev_hung_now)', async () =
   let s = await boot(saveOf('ev_hung_now')); obs('load', { ...pick(s), post: await ev(() => window.__cs.spot('road_bell')), bag: await ev(() => window.__cs.test(['has:road_bell'])) });
   const n0 = s.seen, a = await ringAt('road_bell', 'graveyard_past'); obs('a long ring at the hung road bell tonight', { ...pick(a), post: await ev(() => window.__cs.spot('road_bell')) });
   const b = await ringAt('road_bell', 'graveyard_now'); const shown = await ev((i) => window.__cs.seenFrom(i), n0); obs('and at the same post in 1697', { area: b.area, shown });
-  ok(a.area === 'graveyard_past' && b.area === 'graveyard_now' && !shown.some((l) => l.includes('걸었다')), 'the hung bell is a crossing bell in both nights: nothing is hung twice');
+  ok(a.area === 'graveyard_past' && b.area === 'graveyard_now' && !shown.some((l) => l.includes('길종을 걸었습니다')), 'the hung bell is a crossing bell in both nights: nothing is hung twice');
 });
 
 section('S7', 'the road bell without Edmund (save after ev_carve_b, the hero set on the terrace)', async () => {

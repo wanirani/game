@@ -2,7 +2,7 @@
 //   - the api object of DATA_FORMAT 5 (dialogue through the HUD, banners, notices, objective line, prompts, exits, actors, camera shots,
 //     waits, sound, music, candles, moon, chronicle, save, area changes, the bell crossing, the end)
 //   - story flags that areas are built from (FLAGS world: true, and every name in the world module's AREA_FLAGS) go on as area flags
-//   - SCREENS (11-19): host.model (src/v2/ui/model.js) - the chronicle book, the bag, Rook's shop, the cards 「얻었다」 / 「연대기에 적혔다」, the book chip, the draughts
+//   - SCREENS (11-19): host.model (src/v2/ui/model.js) - the chronicle book, the bag, Rook's shop, the cards 「… 얻었습니다.」 / 「연대기에 … 적혔습니다.」, the book chip, the draughts
 //     and the guide candle. The HUD reads it (createHud opts.model); what it remembers itself is saved as `scr` (ENGINE_API 12.2)
 //   - the save: localStorage 'bn.v2.save' { v: 1, story: storyObj.save(), area, era, spawn, pos, hp, reso, nights, coins, broken, ch, scr, t } — written at the
 //     story's save steps and on leaving; a broken or foreign value is ignored (new game)
@@ -15,6 +15,7 @@ import { storyOf, pieceOf } from './piece.js';   // PIECE 2: which chapters this
 import { SAVE_KEYS, SAVE_V, activeSlot, readSlot, writeSlot, clearSlot } from './saveslots.js';   // TITLE: three places, and which one is being played
 import { PARTS_LIVE } from '../world/live.js';   // PIECE 2: do the changing parts move in the page yet
 import { StageCam } from './stagecam.js';   // STAGE: the director of every dialogue and of the great moments
+import { fill, many } from '../data/say.js';
 import { attachChoiceCards } from '../ui/choice.js';   // SCREENS: the old pad's built-in HUD asks a choice on the same two cards
 
 export const SAVE_KEY = SAVE_KEYS[0];   // place 1
@@ -106,7 +107,7 @@ export class StoryHost {
   /** SCREENS: a card through the cut-glass HUD (hud.card); with the old pad's HUD the same words as a notice. Either way `seen` gets the line (tools read it). */
   _card(kind, o) { this._turn(() => this._card1(kind, o), 1.5); }
   _card1(kind, o) {
-    const sc = this.sc, T = this.model.T, text = kind === 'chronicle' ? String(T.chronicle?.card ?? '{title}').replace('{title}', o.title ?? '') : kind === 'item' ? String(T.bag?.got ?? this.STORY.TEXT?.system?.got ?? '{name}').replace('{name}', o.name ?? '') + (o.n > 1 ? ' ×' + o.n : '') : String(o.text ?? '');
+    const sc = this.sc, T = this.model.T, text = kind === 'chronicle' ? fill(T.chronicle?.card ?? '{title}', { title: o.title }) : kind === 'item' ? fill(T.bag?.got ?? this.STORY.TEXT?.system?.got ?? '{name}', { name: many(o) }) : String(o.text ?? '');
     if (!text) return; this.dir.card(3);   // (STAGE: the HUD's cards stay on a picture of the story)
     if (sc.hudKind === 'ui' && typeof sc.hud.card === 'function') { this.note('notice', text); try { sc.hud.card(kind, o); } catch (e) { console.warn('[v2g] card:', String(e?.message ?? e)); } }
     else sc._toast(text, kind === 'item' ? 'item' : 'info');
@@ -410,12 +411,12 @@ export class StoryHost {
       prompt(p) { if (!p) { H.les.on = false; sc.hud.lessonDone?.(H.les.id); } if (!p || !p.action) { H.pillOn = false; return; } H.pill.action = p.action; H.pill.label = p.label ?? ''; H.pillOn = true; H.pillT = 20; H.note('prompt', p.label, p.action); },
       objective(text, id) { H.objective = text || ''; if (text) H.note('objective', text); },
       onFlag(name) { H.model.touch(); if (H.world.has(name)) H._worldChanged(name); sc.grown(); },   // (SCREENS: a flag may list a blank or write the half of one)
-      // SCREENS: the bag. A thing given -> the card 「얻었다 — <name>」 with its picture (true = shown here: the runner adds no notice of its own); a thing taken ->
+      // SCREENS: the bag. A thing given -> the card 「<name>을 얻었습니다.」 with its picture (true = shown here: the runner adds no notice of its own); a thing taken ->
       // 「<gone> — <name>」 where ITEMS[id].gone says the player should notice (the bread eaten, the shard tied into the knot)
       onItem(id, count, change) {
         H.model.touch(); const it = H.STORY.ITEMS?.[id]; if (!it || !change) return false;
         if (change > 0) { H._card('item', { id, name: it.name, icon: it.icon ?? 'pouch', n: change }); return true; }
-        if (it.gone) H._card('note', { text: it.gone + ' — ' + it.name, icon: it.icon ?? 'pouch', kind: 'plain' });
+        if (it.gone) H._card('note', { text: it.gone, icon: it.icon ?? 'pouch', kind: 'plain' });
         return false;
       },
       // SCREENS: a keeper's goods (the step ['shop', id]). The screen stops the game like the pause panel; the step goes on when it is closed. The old pad's HUD has no screens: one notice.
@@ -490,8 +491,8 @@ export class StoryHost {
       },
       moon(step) { H.moon = step; sc.state.moon = { phase: Math.max(0, Math.min(1, (step | 0) / 7)) }; },
       ring(n) { H.ringN = n; H.model.touch(); },
-      letter(id) { const l = (H.STORY.LETTERS ?? []).find((q) => q.id === id); H.model.touch(); if (l) { H._card('note', { text: String(H.model.T.letters?.card ?? '{title}').replace('{title}', l.title), icon: 'letter' }); H.model.sound('book.chime'); } },   // MAP: a bell letter came (step letter)
-      // SCREENS: an entry was written - the card 「연대기에 적혔다 — <title>」 (a tap opens the book there), the book chip and its chime
+      letter(id) { const l = (H.STORY.LETTERS ?? []).find((q) => q.id === id); H.model.touch(); if (l) { H._card('note', { text: fill(H.model.T.letters?.card ?? '{title}', { title: l.title }), head: H.model.T.letters?.head, name: l.title, icon: 'letter' }); H.model.sound('book.chime'); } },   // MAP: a bell letter came (step letter)
+      // SCREENS: an entry was written - the card 「연대기에 「<title>」이 적혔습니다.」 (a tap opens the book there), the book chip and its chime
       chronicle(e) { H.model.wrote(); H._card('chronicle', { id: e?.id ?? null, title: e?.title ?? '' }); H.model.sound('book.chime'); },
       save(obj) { const o = H.compose(obj); o.why = 'story'; H.lastSave = o; H.saves++; writeSave(o); },
       // CHAPTER: the closing banner, then the 3D edition's ending card and the 3D chooser (chapter.js end / leave) - it used to drop to the old 2D title after six seconds

@@ -78,7 +78,7 @@ if (want('node')) {
   // the shop
   { const { M, E } = mk(33, { coins: 0, reso: 0 }); let s = M.shop('rook');
     ok('Rook\'s goods: three rows with a price in silver, his line of tonight', s.goods.length === 3 && s.goods.every((g) => g.price > 0 && g.name && g.line && g.icon) && s.line === STORY.SHOP.rook.line.now && s.keeper === '로크', s.goods.map((g) => g.id + ' ' + g.price + ' ' + g.state).join(' · '));
-    ok('no silver: the draught and the oil say 「은화가 모자라다」', s.goods[0].state === 'poor' && s.goods[1].state === 'poor');
+    ok('no silver: the draught and the oil say 「은화가 모자랍니다.」', s.goods[0].state === 'poor' && s.goods[1].state === 'poor');
     let r = M.buy('rook', 'draught'); ok('…and nothing is sold', !r.ok && r.why === 'poor' && E.coins === 0 && M.dr === 0);
     E.coins = 50; r = M.buy('rook', 'draught'); const r2 = M.buy('rook', 'draught'), r3 = M.buy('rook', 'draught');
     ok('50 silver: two draughts are bought (20 each), the third is refused - two at most', r.ok && r2.ok && !r3.ok && r3.why === 'full' && M.dr === 2 && E.coins === 10, `dr ${M.dr} coins ${E.coins} third ${r3.why}`);
@@ -333,7 +333,7 @@ if (PAGE_PARTS.some(want)) {
               if (c.x < S.vw * 0.5) out.left++;
               if (m.dialog && (hitsR(c, m.dialog.box) || (m.dialog.cards && m.dialog.cards.rects.some((q) => hitsR(c, q))))) out.onDialog++;
               for (const t of m.hud.toastRects ?? []) if (hitsR(c, t)) out.onToast++;
-              if (m.hud.bannerRect && hitsR(c, m.hud.bannerRect)) out.onBanner++;
+              if (m.hud.bannerRect && hitsR(c, m.hud.bannerRect)) { out.onBanner++; out.where ??= `「${c.text}」 ${[c.x, c.y, c.w, c.h].map(Math.round)} on the banner 「${m.hud.banner ?? sc.hud.model?.banner?.text ?? ''}」 ${[m.hud.bannerRect.x, m.hud.bannerRect.y, m.hud.bannerRect.w, m.hud.bannerRect.h].map(Math.round)}`; }
               if (m.pad && m.pad.shown) for (const b of m.pad.buttons) { if (m.pad.cut && b.id !== 'pause') continue; const bx = (b.cx - rc.x) / S.css, by = (b.cy - rc.y) / S.css, br = b.d / 2 / S.css; if (hitsR(c, { x: bx - br, y: by - br, w: br * 2, h: br * 2 })) out.onPad++; }
               if (!modal) { out.cardWhilePlay++; if (!out.tPlay0) out.tPlay0 = sc.sim.time; out.tPlay1 = sc.sim.time; if (out.shotAt < 0 && c.kind === 'item') out.shotAt = i; }
             }
@@ -342,17 +342,17 @@ if (PAGE_PARTS.some(want)) {
           return { ...out, kinds: [...out.kinds], seen: H.seen.slice(seen0).filter((e) => e[0] === 'notice').map((e) => e[1]), sounds: F.sounds.slice(), tapT, modal: sc.hud.modal, busy: H.st.busy, chip: F.model().chip, t0, t1: sc.sim.time };
         });
         if (run.shotAt >= 0) await shot('card_item');
-        // go on until the card 「연대기에 적혔다」 can be pressed
+        // go on until the card 「연대기에 … 적혔습니다.」 can be pressed
         const run2 = await ev(() => { const F = window.__F, sc = window.__v2.scene, H = sc.host; let tapT = null, maxUp = 0, play = 0, tA = 0, tB = 0; for (let i = 0; i < 1500; i++) { if (sc.hud.modal === 'dialog') { if (i % 9 === 0) F.tap(F.safe().vw / 2, F.safe().vh * 0.3, 1); else F.tick(1, false); continue; } F.tick(1, i % 6 === 0); const up = F.M().cards.up; maxUp = Math.max(maxUp, up.length); if (!sc.hud.modal && up.length) { play++; if (!tA) tA = sc.sim.time; tB = sc.sim.time; } if (play >= 20 && !sc.hud.modal && !H.st.busy && up.some((c) => c.tap && c.t > 0.2)) { tapT = up.find((c) => c.tap); break; } } return { tapT, maxUp, play, tA, tB, chip: F.model().chip, seen: H.seen.filter((e) => e[0] === 'notice').map((e) => e[1]).slice(-8), sounds: F.sounds.slice() }; });
         const seen = [...new Set([...(run.seen ?? []), ...(run2.seen ?? [])])], sounds = run2.sounds ?? run.sounds;
-        ok(`${DEV}: the story's give steps raise the cards 「얻었다 — …」 with the thing's own picture, its chronicle step the card 「연대기에 적혔다 — 묘지 문 열쇠」`, seen.includes('얻었다 — 낡은 은 열쇠') && seen.includes('얻었다 — 빈칸 주문서') && seen.includes('연대기에 적혔다 — 묘지 문 열쇠') && run.kinds.includes('item:key_silver'), seen.join(' · ') + ' · kinds ' + run.kinds.join(' '));
-        ok(`${DEV}: the runner adds no second notice for a thing the card has shown (one line each)`, seen.filter((x) => x === '얻었다 — 낡은 은 열쇠').length === 1);
+        ok(`${DEV}: the story's give steps raise the cards 「… 얻었습니다.」 with the thing's own picture, its chronicle step the card 「연대기에 「묘지 문 열쇠」가 적혔습니다.」`, seen.includes('낡은 은 열쇠를 얻었습니다.') && seen.includes('빈칸 주문서를 얻었습니다.') && seen.includes('연대기에 「묘지 문 열쇠」가 적혔습니다.') && run.kinds.includes('item:key_silver'), seen.join(' · ') + ' · kinds ' + run.kinds.join(' '));
+        ok(`${DEV}: the runner adds no second notice for a thing the card has shown (one line each)`, seen.filter((x) => x === '낡은 은 열쇠를 얻었습니다.').length === 1);
         ok(`${DEV}: the book's chime and the cards' rise go through the feel table`, sounds.includes('book.chime') && sounds.includes('card.rise'), sounds.join(' '));
-        ok(`${DEV}: the cards stand at the right under the pause button, inside the safe area: never on the dialogue box, the choice cards, a toast, the banner or a pad button`, run.outside === 0 && run.left === 0 && run.onDialog === 0 && run.onToast === 0 && run.onBanner === 0 && run.onPad === 0 && run.rects.length > 0, `${run.rects.map((r) => R(r)).join(' | ')} · up at once ${Math.max(run.maxUp, run2.maxUp ?? 0)} · waiting at most ${run.maxWait}`);
+        ok(`${DEV}: the cards stand at the right under the pause button, inside the safe area: never on the dialogue box, the choice cards, a toast, the banner or a pad button`, run.outside === 0 && run.left === 0 && run.onDialog === 0 && run.onToast === 0 && run.onBanner === 0 && run.onPad === 0 && run.rects.length > 0, `${run.rects.map((r) => R(r)).join(' | ')} · up at once ${Math.max(run.maxUp, run2.maxUp ?? 0)} · waiting at most ${run.maxWait} · ticks outside ${run.outside}, left ${run.left}, on the box ${run.onDialog}, a toast ${run.onToast}, the banner ${run.onBanner}, a button ${run.onPad}${run.where ? ' · ' + run.where : ''}`);
         ok(`${DEV}: a card does not stop the game (cards were up in play while the rules' clock ran on, hud.modal null)`, run2.play >= 20 && run2.tB - run2.tA > 0.25, `${run2.play} ticks with a card up in play, the rules' clock ${run2.tA.toFixed(2)} -> ${run2.tB.toFixed(2)}`);
         ok(`${DEV}: the chip is up again`, run2.chip === true);
         const T = run2.tapT;
-        ok(`${DEV}: the card 「연대기에 적혔다」 is up in play and its touch area is 56 px high`, !!T && T.hitH * S.css >= 55.5, T ? `${T.text} · ${R(T)} · touch ${Math.round(T.hitH * S.css)} CSS px` : 'never up');
+        ok(`${DEV}: the card 「연대기에 … 적혔습니다.」 is up in play and its touch area is 56 px high`, !!T && T.hitH * S.css >= 55.5, T ? `${T.text} · ${R(T)} · touch ${Math.round(T.hitH * S.css)} CSS px` : 'never up');
         if (T) {
           await shot('card_chronicle');
           const o = await ev((T) => { const F = window.__F, sc = window.__v2.scene, h0 = F.hero(); F.tap(T.x + T.w / 2, T.y + T.h / 2, 2); F.tick(12); const m = F.M().screen, row = m ? m.rows.find((r) => r.id === 'graveyard_key') : null; const a = { screen: sc.hud.screen, modal: sc.hud.modal, row, list: m ? m.list : null, chip: F.model().chip, cards: F.M().cards.up.filter((c) => c.tap).length }; return { a, h0, h1: F.hero() }; }, T);
@@ -449,7 +449,7 @@ if (PAGE_PARTS.some(want)) {
           F.tapRect(row(0)); F.tick(3); const one = { sel: F.M().screen.sel, dr: M.dr, coins: M.coins() }; F.draw();
           return { one, n0 };
         });
-        ok(`${DEV}: with 45 silver the first touch on 성수 한 병 only chooses it (「한 번 더 누르면 산다」)`, s3.one.sel === 0 && s3.one.dr === 0 && s3.one.coins === 45, JSON.stringify(s3.one));
+        ok(`${DEV}: with 45 silver the first touch on 성수 한 병 only chooses it (「한 번 더 누르면 삽니다.」)`, s3.one.sel === 0 && s3.one.dr === 0 && s3.one.coins === 45, JSON.stringify(s3.one));
         await shot('shop_chosen');
         const s4 = await ev((n0) => {
           const F = window.__F, sc = window.__v2.scene, M = sc.host.model, row = (i) => F.M().screen.rows[i], coins = (n) => { sc.brk.coins = n; sc.state.coins = n; M.touch(); F.tick(2); };
@@ -486,7 +486,7 @@ if (PAGE_PARTS.some(want)) {
             h.ifr = 0; sc._graceT = 0; h.hp = 3; const r = sim.hurtHero(50, -1, 0, {}); const a = { r, dead: h.dead, hp: h.hp, ifr: h.ifr, draughts: h.draughts, deaths: sim.deaths - deaths0, moved: Math.round(Math.hypot(h.x - x0, h.z - z0)) };
             F.tick(30); const m = F.M(); return { a, modelDr: sc.host.model.dr, hud: m.hud.draughts, sounds: F.sounds.slice(n0), notices: sc.host.seen.slice(seen0).filter((e) => e[0] === 'notice').map((e) => e[1]), scDeaths: sc._deaths === scD, cards: m.cards.up.map((c) => c.text), candle: Math.round(sim.hero.hpMax / (sc.state.candles?.max ?? 3)), modal: sc.hud.modal }; });
           ok(`${DEV}: the draught saves the hero once: he stands with one candle of health, untouchable for 1.2 s, where he was struck`, d1.a.r === 'hurt' && d1.a.dead === false && Math.abs(d1.a.hp - d1.candle) <= 1 && d1.a.ifr >= 1.19 && d1.a.moved < 300, JSON.stringify(d1.a) + ` · a candle = ${d1.candle}`);
-          ok(`${DEV}: …it is no fall (sim.deaths unchanged, scene.ch not told), one draught is gone from the HUD, the bag and the rules, and a card says what happened`, d1.a.deaths === 0 && d1.scDeaths && d1.modelDr === 1 && d1.a.draughts === 1 && !!d1.hud && d1.hud.n === 1 && d1.sounds.includes('draught.use') && d1.notices.some((t) => t.startsWith('성수가 쓰였다')) && d1.modal === null, `notices ${d1.notices.join(' · ')} · sounds ${d1.sounds.join(' ')}`);
+          ok(`${DEV}: …it is no fall (sim.deaths unchanged, scene.ch not told), one draught is gone from the HUD, the bag and the rules, and a card says what happened`, d1.a.deaths === 0 && d1.scDeaths && d1.modelDr === 1 && d1.a.draughts === 1 && !!d1.hud && d1.hud.n === 1 && d1.sounds.includes('draught.use') && d1.notices.some((t) => t.startsWith('성수를 써서')) && d1.modal === null, `notices ${d1.notices.join(' · ')} · sounds ${d1.sounds.join(' ')}`);
           await shot('draught_used');
           const d2 = await ev(() => { const F = window.__F, sc = window.__v2.scene, sim = sc.sim, h = sim.hero; F.tick(80); h.ifr = 0; h.hp = 3; sim.hurtHero(50, -1, 0, {}); F.tick(80); const one = { dead: h.dead, dr: sc.host.model.dr }; sim.hero.ifr = 0; sim.hero.hp = 3; const d0 = sim.deaths; sim.hurtHero(50, -1, 0, {}); const fell = sim.hero.dead; let n = 0; while (n++ < 600 && sim.deaths === d0) F.tick(1, false); F.tick(60); return { one, fell, deaths: sc.sim.deaths - d0, model: F.model(), hero: F.hero(), hud: F.M().hud.draughts }; });
           ok(`${DEV}: the second draught saves him again and is gone; the next blow fells him as before (the fall is counted)`, d2.one.dead === false && d2.one.dr === 0 && d2.fell === true && d2.deaths === 1 && d2.hud === null && d2.hero.draughts === 0, JSON.stringify(d2.one) + ` fell ${d2.fell} deaths +${d2.deaths}`);
@@ -638,7 +638,7 @@ if (PAGE_PARTS.some(want)) {
         const r = await ev(async () => {
           const F = window.__F, sc = window.__v2.scene; F.tick(30); const from = { area: sc.area.id, moonlit: sc.host.st.state.moon }; F.tapRect(F.M().cards.map); F.tick(16); const s0 = F.sounds.length; F.tapRect(F.M().screen.rows[0]); F.tick(12); const c = F.M().screen; F.draw(); return { from, sel: c.sel, hint: c.hint, screen: sc.hud.screen };
         });
-        ok(`${DEV}: the first touch on the great bell chooses it and says what the second does`, r.sel === 0 && r.hint === '한 번 더 누르면 종소리를 타고 간다' && r.screen === 'map', r.hint); await shot('map_chosen');
+        ok(`${DEV}: the first touch on the great bell chooses it and says what the second does`, r.sel === 0 && r.hint === '한 번 더 누르면 종소리를 타고 갑니다.' && r.screen === 'map', r.hint); await shot('map_chosen');
         const g = await ev(async () => {
           const F = window.__F, sc = window.__v2.scene, t0 = F.n; localStorage.setItem('bn.v2.save.mark', '1'); F.tapRect(F.M().screen.rows[0]); const at = { screen: sc.hud.screen, go: !!sc._go, pend: sc.host.pendTravel };
           let n = 0; while ((sc.area?.id !== 'eshville_now' || !sc.ready || sc.host.pendTravel) && n < 3000) { F.tick(1, n % 10 === 0); n++; await new Promise((q) => setTimeout(q, n % 4 ? 0 : 12)); } F.tick(40);

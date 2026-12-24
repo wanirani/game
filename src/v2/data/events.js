@@ -86,7 +86,7 @@ export const EVENTS = [
   { id: 'ev_rest', minute: '12-15', on: 'interact', match: { event: 'rest' }, once: false, steps: [
     ['prompt', null],
     ['candle', 0],
-    ['toast', '촛불을 다시 밝혔다', 'info'],
+    ['toast', '촛불을 다시 밝혔습니다.', 'info'],
     ['save'],
   ] },
   { id: 'ev_bell_now_before', minute: '12-15', on: 'interact', match: BELL, if: ['era:now', '!fell'], once: false, steps: [
@@ -171,7 +171,7 @@ export const EVENTS = [
     ['setFlag', 'key_entrusted'],
     ['setFlag', 'pending_change'],
     ['prompt', 'entrust'],
-    ['toast', '맡겼다 — 묘지 문 열쇠', 'info'],
+    ['toast', '묘지 문 열쇠를 맡겼습니다.', 'info'],
     // what is still missing decides the next line under the section name
     ['if', ['has:valkrein_knot'], [['objective', 'ring_big_bell']], [['if', ['met_edmund'], [['objective', 'show_shard']], [['objective', 'meet_edmund']]]]],
     ['save'],
@@ -184,7 +184,7 @@ export const EVENTS = [
   // ═════════ 33–36 성당 앞 큰 종 → 오늘 밤 ═════════
   { id: 'ev_bell_past_no', minute: '33-36', on: 'interact', match: BELL, if: ['era:past', '!crossed'], ifAny: ['!has:valkrein_knot', '!key_entrusted'], once: false, steps: [
     ['say', 'bell.past.no'],
-    ['toast', '종이 둔하게 울린다', 'warn'],
+    ['toast', '종이 둔하게 울립니다.', 'warn'],
   ] },
   { id: 'ev_bell_first', minute: '33-36', on: 'interact', match: BELL, if: ['era:past', 'has:valkrein_knot', 'key_entrusted', '!crossed'], steps: [
     ['say', 'bell.first'],
@@ -252,7 +252,7 @@ export const EVENTS = [
   ] },
   { id: 'ev_echo_first', minute: '36-45', on: 'bell.echo', if: ['area:graveyard_now', 'done:ev_echo_hint'], steps: [
     ['prompt', null],
-    ['toast', '숨은 유령이 드러났다', 'info'],
+    ['toast', '숨은 유령이 드러났습니다.', 'info'],
   ] },
 
   // ═════════ 45–58 안개의 묘지 ═════════
@@ -312,7 +312,7 @@ export const EVENTS = [
     ['prompt', null],
     ['take', 'road_bell'],
     ['setFlag', 'bell_hung'],
-    ['toast', '걸었다 — 길종', 'info'],
+    ['toast', '길종을 걸었습니다.', 'info'],
     ['say', 'grave.hang'],
     ['clearFlag', 'pending_change'],
     ['camera', 'years', 3],
@@ -395,22 +395,22 @@ export const EVENTS = [
     ['save'],
   ] },
   { id: 'ev_knell_1', minute: '82-100', on: 'interact', match: { event: 'oss.knell', 'data.post': 1 }, if: ['has:knell_bell', '!knell_1'], steps: [
-    ['take', 'knell_bell'], ['setFlag', 'knell_1'], ['toast', '걸었다 — 조종', 'info'],
+    ['take', 'knell_bell'], ['setFlag', 'knell_1'], ['toast', '조종을 걸었습니다.', 'info'],
     ['if', ['knell_1', 'knell_2', 'knell_3', 'knell_4'], [['run', 'ev_knells_done']]],
     ['save'],
   ] },
   { id: 'ev_knell_2', minute: '82-100', on: 'interact', match: { event: 'oss.knell', 'data.post': 2 }, if: ['has:knell_bell', '!knell_2'], steps: [
-    ['take', 'knell_bell'], ['setFlag', 'knell_2'], ['toast', '걸었다 — 조종', 'info'],
+    ['take', 'knell_bell'], ['setFlag', 'knell_2'], ['toast', '조종을 걸었습니다.', 'info'],
     ['if', ['knell_1', 'knell_2', 'knell_3', 'knell_4'], [['run', 'ev_knells_done']]],
     ['save'],
   ] },
   { id: 'ev_knell_3', minute: '82-100', on: 'interact', match: { event: 'oss.knell', 'data.post': 3 }, if: ['has:knell_bell', '!knell_3'], steps: [
-    ['take', 'knell_bell'], ['setFlag', 'knell_3'], ['toast', '걸었다 — 조종', 'info'],
+    ['take', 'knell_bell'], ['setFlag', 'knell_3'], ['toast', '조종을 걸었습니다.', 'info'],
     ['if', ['knell_1', 'knell_2', 'knell_3', 'knell_4'], [['run', 'ev_knells_done']]],
     ['save'],
   ] },
   { id: 'ev_knell_4', minute: '82-100', on: 'interact', match: { event: 'oss.knell', 'data.post': 4 }, if: ['has:knell_bell', '!knell_4'], steps: [
-    ['take', 'knell_bell'], ['setFlag', 'knell_4'], ['toast', '걸었다 — 조종', 'info'],
+    ['take', 'knell_bell'], ['setFlag', 'knell_4'], ['toast', '조종을 걸었습니다.', 'info'],
     ['if', ['knell_1', 'knell_2', 'knell_3', 'knell_4'], [['run', 'ev_knells_done']]],
     ['save'],
   ] },
@@ -468,14 +468,14 @@ export const EVENTS = [
   ] },
   // tonight, while the queen is in her first act, the hall's bell does not carry the hero away: the scene refuses the crossing (chapter.js bellHeld) and raises bell.held.
   // (It used to set him down in an empty 1697 hall whose own bell is sealed; he came back by the riddle-room bell and she started again from full health - untold.)
-  // STORY2 (11-19): the scene gives the dull answer at every such ring (the dull toll, the notice 「종이 둔하게 울린다」); this line says why - once.
+  // STORY2 (11-19): the scene gives the dull answer at every such ring (the dull toll, the notice 「종이 둔하게 울립니다.」); this line says why - once.
   { id: 'ev_bell_held', minute: '104-114', on: 'bell.held', steps: [
     ['say', 'bell.held'],
   ] },
   // in 1697 the bell of the last hall answers dull until the queen has fled through it (the world gives it the event bell.sealed until then)
   { id: 'ev_bell_sealed', minute: '100-104', on: 'interact', match: { event: 'bell.sealed' }, once: false, steps: [
     ['say', 'bell.sealed'],
-    ['toast', '종이 둔하게 울린다', 'warn'],
+    ['toast', '종이 둔하게 울립니다.', 'warn'],
   ] },
   { id: 'ev_boss_sent', minute: '104-114', on: 'boss.phase', match: { phase: 'sent' }, if: ['area:ossuary_now', '!queen_sent'], steps: [
     ['prompt', null],
@@ -572,7 +572,7 @@ export const EVENTS = [
     ['fx', 'bell.widen', { x: 4200, y: 84, z: 1450 }],                            // ... and ONE thin gold ring that leaves the bell and runs out over floor, walls and roofs (1,600 px in 3 s; it was holy.bell twice)
     ['camera', 'ring_widen', 9],
     ['ring', 1],
-    ['toast', '종소리가 장미 수녀원과 잠긴 수문까지 닿는다', 'info'],
+    ['toast', '종소리가 장미 수녀원과 잠긴 수문까지 닿습니다.', 'info'],
     ['camera', 'two_keepers', 0.9],
     ['moveActor', 'alberto', [4104, 1436], { face: [4296, 1436] }],   // (both are there by now, or the lines wait for them: he before her name is said, she before she speaks)
     ['moveActor', 'marta', [4046, 1396], { face: [4296, 1436] }],     // she walks into the bell's picture from its left edge

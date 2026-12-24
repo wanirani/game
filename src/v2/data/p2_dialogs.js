@@ -111,8 +111,8 @@ export const P2_DIALOGS = {
       pages: [['agnes', '무거워서 저절로 닫히고 맙니다.\n받칠 것이 있으면 좋겠습니다.']],
       choice: {
         options: [
-          { label: '받침돌', icon: 'stone_block', line: '무겁고 차갑다', then: [['setFlag', 'prop_stone'], ['toast', '받쳤다 — 받침돌', 'info']] },
-          { label: '받침목', icon: 'wood_block', line: '가볍고 단단하다', then: [['setFlag', 'prop_wood'], ['toast', '받쳤다 — 받침목', 'info']] },
+          { label: '받침돌', icon: 'stone_block', line: '무겁고 차갑다', then: [['setFlag', 'prop_stone'], ['toast', '받침돌로 덧문을 받쳤습니다.', 'info']] },
+          { label: '받침목', icon: 'wood_block', line: '가볍고 단단하다', then: [['setFlag', 'prop_wood'], ['toast', '받침목으로 덧문을 받쳤습니다.', 'info']] },
         ],
       },
     },

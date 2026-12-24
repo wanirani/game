@@ -246,7 +246,7 @@ export const EVENT = Object.freeze({
   // 화면들 (SCREENS — docs/v2/UI_API.md 10): small, flat, never over a fight's sounds. book.chime = an entry was written (the book chip comes up)
   'book.chime': ev('f3_ui', [n('bell_high', 0, 0.34, 1, 0, { pv: 0, gv: 0.03 }), n('bell_high', 0.16, 0.2, 1.498, 1, { pv: 0, gv: 0.03 })], { flat: true, gain: 0.5 }),
   'moon.full': ev('f3_bell', [n('bell_high', 0, 0.42, 0.75, 0, { pv: 0, gv: 0.03 }), n('bell_high', 0.09, 0.26, 1.123, 1, { pv: 0, gv: 0.03 }), s('shimmer', 0.03, 0.2, 1.5, 1)], { flat: true, gain: 0.62, haptic: 'chime' }),   // ULT: the moon of the gauge is full - one short bell and one light tap (game/index.js _moonTick)
-  'card.rise': ev('f3_ui', [n('ui_open', 0, 0.42, 1.18), n('cloth', 0.01, 0.2, 1.3, 1)], { flat: true, gain: 0.5 }),   // a card 「얻었다 — …」 rises
+  'card.rise': ev('f3_ui', [n('ui_open', 0, 0.42, 1.18), n('cloth', 0.01, 0.2, 1.3, 1)], { flat: true, gain: 0.5 }),   // a card 「… 얻었습니다.」 rises
   'shop.buy': ev('f3_ui', [n('coin_clink', 0, 0.6, 1, 0, { pv: 0.06 }), n('coin_clink', 0.08, 0.42, 1.18, 0, { pv: 0.06 }), n('ui_ok', 0.03, 0.34)], { flat: true, gain: 0.65 }),   // a purchase: silver changes hands
   'shop.deny': ev('f3_ui', [n('ui_deny', 0, 0.55), n('coin_clink', 0.02, 0.18, 0.7, 1)], { flat: true, gain: 0.6 }),   // a refusal: not enough silver, no room, no use for it now
   'draught.use': ev('f3_bell', [n('bell_mid', 0, 0.5, 1.26, 0, { pv: 0, gv: 0.03 }), s('shimmer', 0.02, 0.4, 1.3), n('ring', 0.05, 0.25, 1.2, 1)], { gain: 0.8, haptic: 'chime' }),   // a draught of holy water keeps the hero on his feet

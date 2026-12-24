@@ -1,4 +1,6 @@
-// Story runner. Pure: no imports, no browser or Node API, no timers. The game scene owns time, the screen and storage;
+import { fill } from './say.js';
+
+// Story runner. Pure: no browser or Node API, no timers, no imports but the particles of say.js. The game scene owns time, the screen and storage;
 // this file only walks the tables of index.js. Contract: docs/v2/DATA_FORMAT.md (sections 1, 3, 4, 5, 6, 10).
 //
 //   const st = createStory(STORY, { warn });
@@ -165,7 +167,7 @@ export function createStory(data, opts) {
     { const o = find(api, 'onItem'); if (o) { try { shown = o.onItem(id, c, n) === true; } catch (e) { warn('api.onItem threw: ' + (e && e.message)); } } }
     if (n > 0 && !quiet && !shown) {
       const fmt = (TEXT.system && TEXT.system.got) || '{name}';
-      call(api, 'toast', fmt.replace('{name}', it ? it.name : id), TOAST_ITEM);
+      call(api, 'toast', fill(fmt, { name: it ? it.name : id }), TOAST_ITEM);
     }
   }
   const TOAST_ITEM = { kind: 'item' }, TOAST_INFO = { kind: 'info' }, TOAST_WARN = { kind: 'warn' };
@@ -316,7 +318,7 @@ export function createStory(data, opts) {
         if (!e) { warn('chronicle "' + s[1] + '" is not in CHRONICLE'); break; }
         if (state.chronicle.indexOf(s[1]) < 0) {
           state.chronicle.push(s[1]);
-          if (!callOpt(api, 'chronicle', e)) call(api, 'toast', ((TEXT.system && TEXT.system.chronicle) || '{title}').replace('{title}', e.title), TOAST_INFO);
+          if (!callOpt(api, 'chronicle', e)) call(api, 'toast', fill((TEXT.system && TEXT.system.chronicle) || '{title}', { title: e.title }), TOAST_INFO);
         }
         break;
       }

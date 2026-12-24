@@ -179,7 +179,7 @@ The path: court → cloister → corridor → chapel → long-table hall → bef
 **The barred window.** `window_bars` is a painted depth behind real bars, no second room: iron leaves rusted shut and black; with `prop_stone` red moonlight lies on a black and white floor.
 **The chapel's light.** Each candle = one small flame and halo (the `candles` path of `anchors.js`). The room's light = **one warm light per third of the chapel (three at most)**, each rising with the candles lit in its third; with `candles_lit` the next build bakes all seven into the vertices. Low tier: flames only, and the room's ambient rises one step per candle. The room begins nearly black; each candle lifts it by a seventh.
 **Bell marks** (deeds of 1697 with a consequence tonight; at most 8 a dungeon): in the convent **5** — `shutter_n`, `shutter_s`, `reliquary`, `mirror_prop`, `anchor_bell`; in the chapter **7** with the hill's post and the forge's order.
-**The three room bells** do not travel (`room: true` on the map: 「집 안의 종은 두 밤만 잇는다」). The anchor bell's event is `anchor.ring`; only the sequences of §8 cross there.
+**The three room bells** do not travel (`room: true` on the map: 「집 안의 종으로는 두 밤만 오갈 수 있습니다.」). The anchor bell's event is `anchor.ring`; only the sequences of §8 cross there.
 **Mirror pictures:** at most four a section, still, §10.4. **The corridor's puzzle must be readable from the plain fallback alone** (floor or pit, door or none). The boss's `b1`–`b4` show a face (`shows: 'face'`).
 **Breakables:** jars, pews, hand mirrors, bed curtains and the court's sheets (cloth tears and swings).
 
@@ -280,7 +280,7 @@ Six small groups are over sooner than their aim (`side_gate`, `hill_corpses`, `c
 
 **What they are.** Not the sisters, not ghosts, not the dead, not souls. Agnes and her six went to the castle that night; they are alive in the ice far north and open their eyes in chapter 14 (GDD lines 98, 227, 250). What stands in the hall is **that night's hour itself** (GDD line 200). The player sat at this supper an hour ago.
 **What the player sees.** The last picture of the film `supper`, the same frame, red and still, no sound at all — also his own steps. Seven figures without shadows, each held in the middle of the gesture he saw; faces dark in the light. The youngest looks down at the knot he tied. **His own bowl stands at his place and steams.** They are solid and fill the way to the far door.
-**What the player does.** A blow passes through and makes no sound, the whip loses its trail inside them; the first one raises 「멈춘 그 밤은 베이지 않는다」 once. A short ring of the bell within its reach lets the held hour move on: the nearest first, then the next 0.25 s later. Two or three rings free all seven; with the ring the sounds of the meal come back for two seconds.
+**What the player does.** A blow passes through and makes no sound, the whip loses its trail inside them; the first one raises 「멈춘 그 밤에는 공격이 닿지 않습니다.」 once. A short ring of the bell within its reach lets the held hour move on: the nearest first, then the next 0.25 s later. Two or three rings free all seven; with the ring the sounds of the meal come back for two seconds.
 **How a figure leaves — this must not read as a soul sent off.** The red drains to the warm candle colour of 1697; the figure finishes its gesture, walks two or three steps **toward the far door, on the floor**, and thins out to the empty room. The youngest lifts her bundle by the knot, looks once at his place and goes. No rising, no light upward, no knell, no gold or silver ring. Words: 「다시 흐른다 — 멈춘 그 밤」. Never 「보냈다」. Then seven silver cups in a row on the bare floor; no line.
 **Bodies.** `nun` × 6 and `nun_young` × 1, at most 7 × 8,000 triangles, no shadows. Poses come from the shared story clips held at one time: `sit` = `sit_idle` · `cup` = `sit_idle` with the cup at the raised hand · `bundle` = `pickup` at 1.2 s · `turn` = `look_around` · `stand` = `idle`. One frame of skinning, no update while held (`PEOPLE` owns them).
 
@@ -304,7 +304,7 @@ GDD §4 ②, line 164: that night the mirror room's shutters are propped with a 
 | `bind` 가시 굴레 (once, at 15 %; only with direct play) | the cup turned over | 1.0 → the hunter is held | a ring of thorns round him: held, not hurt | — | **the player is Sera** (below) |
 
 - **The entrance** (film `bride_mirror`, once per save): her back to us before four mirrors; the four reflections turn their heads to him one after another; push in on the last; her name.
-- **Her two looks.** *Young* while any of the four mirrors is dark: her health cannot be brought under **50 %** — a pale flash, once the notice 「거울이 어두우면 시들지 않는다」. *Her true age* from the moment all four are lit.
+- **Her two looks.** *Young* while any of the four mirrors is dark: her health cannot be brought under **50 %** — a pale flash, once the notice 「거울이 어두우면 신부는 시들지 않습니다.」. *Her true age* from the moment all four are lit.
 - **Act 1** (young): `lash`, `bloom`, `waltz`, `step`. Fill the gauge with the whip → 「솜씨」 near a mirror puts Sera's light on that glass. **The aim is §7.1's: an unlit mirror within 260 in front of him comes before the locked boss, and wears a thin amber rim before the press** (without this the light falls on her feet and nobody knows why nothing happens). Sera calls once a mirror: 「하나!」 「둘!」 「셋!」. A mirror lit while Elsebeth is within 300 of it or inside it: 2.6 s stagger. Earliest end of the act about 20 s (three 6 s rests).
 - **The fourth mirror pays at once** (`bride_ages`): each lit glass has thrown one amber beam across the dark floor; now four meet on her; her shadow grows old before she does; **her bar runs down to 50 % in 1.2 s**, she screams, the old face stands there. Notice 「거울이 비었다 — 세월이 돌아온다」.
 - **Act 2**: `drain` first, then `lash`, `bloom` × 5 circles, `drain`, `lastwaltz`; no `step`. Pauses 0.25 s shorter.
@@ -349,7 +349,7 @@ Joining also puts her bust with one to three pips on the skill button, moves her
 | 「공격」 | three blows of her staff; the third is a wide arc of light (150°, r 120) that holds ghosts for 0.6 s. Reach 70 % of the whip's; damage 0.85 of the hunter's blow of the same number, untempered |
 | 「점프」 · 「구르기」 | as his. She does not guard or parry |
 | 「솜씨」 | her lantern at her own feet: a dome of the call's radius at her level for 5 s, then 4 s rest; **no gauge**. Ghosts inside are held, candles inside catch, the bride inside staggers |
-| 「종」 | **the place stays, greyed.** A press shows once 「세라에게는 종 조각이 없다」 |
+| 「종」 | **the place stays, greyed.** A press shows once 「세라에게는 종 조각이 없습니다.」 |
 
 Her stretch should last **80–100 s, never minutes**: between two domes she is not helpless, because each candle's circle shows and opens the ghosts. Her candles are his (one row of health). A fall puts her back at the chapel's west door with the candles already lit still lit. She cannot leave: the hunter holds the west door. No whip is drawn for her.
 **She is measured as a hero, not as a townsperson:** `body3d_check` rows for stand, walk, run, start, stop, turn 180, roll, jump and three blows at the hunter's aims; veil and skirt not through the legs in six frames of a run. In the chapel she is the only white body. If she fails, the cut version ships.
@@ -1139,45 +1139,45 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
   },
   "reusedObjectives": ["ring_big_bell"],
   "prompts": {
-    "temper": {"action": null, "until": null, "label": "벼림", "tip": "그 밤 대장간에 맡기면 백 년 묵힌 쇠가 된다"},
-    "thorn": {"action": "skill1", "until": "play.light:thorn", "label": "가시", "tip": "등불대에서 「솜씨」 — 등불이 가시를 걷는다"},
-    "mirror_read": {"action": null, "until": null, "label": "거울", "tip": "거울에는 다른 밤의 같은 자리가 비친다"},
-    "mirror_light": {"action": "skill1", "until": "play.light:mirror", "label": "거울 비추기", "tip": "거울 가까이에서 「솜씨」 — 등불을 비춘다"},
-    "candle_light": {"action": "skill1", "until": "play.light:candle", "label": "초 켜기", "tip": "초 가까이에서 「솜씨」 — 초를 켠다"},
-    "sera_light": {"action": "skill1", "until": "play.light:candle", "label": "세라의 등불", "tip": "「솜씨」 — 세라가 발밑에 등불을 켠다"},
-    "sera_staff": {"action": "attack", "until": null, "label": "세라의 지팡이", "tip": "「공격」 — 촛불을 끄러 오는 유령을 친다"},
-    "stilled": {"action": "ult", "until": "play.stilled", "label": "멈춘 자리", "tip": "멈춘 자리에서 「종」을 짧게 — 다시 흐른다"},
-    "inn_night": {"action": null, "until": null, "label": "여관의 밤", "tip": "여관의 밤 — 이야기를 들으면 등불이 자란다"}
+    "temper": {"action": null, "until": null, "label": "벼림", "tip": "그 밤 대장간에 맡기면 백 년 묵힌 쇠가 됩니다."},
+    "thorn": {"action": "skill1", "until": "play.light:thorn", "label": "가시", "tip": "등불대에서 「솜씨」를 누르면 등불이 가시를 걷어 냅니다."},
+    "mirror_read": {"action": null, "until": null, "label": "거울", "tip": "거울에는 다른 밤의 같은 자리가 비칩니다."},
+    "mirror_light": {"action": "skill1", "until": "play.light:mirror", "label": "거울 비추기", "tip": "거울 가까이에서 「솜씨」를 누르면 등불을 비춥니다."},
+    "candle_light": {"action": "skill1", "until": "play.light:candle", "label": "초 켜기", "tip": "초 가까이에서 「솜씨」를 누르면 초에 불이 붙습니다."},
+    "sera_light": {"action": "skill1", "until": "play.light:candle", "label": "세라의 등불", "tip": "「솜씨」를 누르면 세라의 발밑에 등불이 켜집니다."},
+    "sera_staff": {"action": "attack", "until": null, "label": "세라의 지팡이", "tip": "「공격」을 누르면 촛불을 끄러 오는 유령을 칩니다."},
+    "stilled": {"action": "ult", "until": "play.stilled", "label": "멈춘 자리", "tip": "멈춘 자리에서 「종」을 짧게 누르면 그 밤이 다시 흐릅니다."},
+    "inn_night": {"action": null, "until": null, "label": "여관의 밤", "tip": "여관의 밤에 이야기를 들으면 등불이 자랍니다."}
   },
   "toasts": {
-    "order_left": "맡겼다 — 채찍 손잡이의 쇠",
-    "tempered": "벼렸다 — 채찍 비질리아",
-    "reso_grown": "울림 눈금이 조금 자랐다",
-    "thorn_open": "걷혔다 — 핏빛 가시",
-    "mirror_lit": "비췄다 — 거울",
-    "wind": "바람이 세다 — 초가 버티지 못한다",
-    "shutter_closed": "닫았다 — 예배당 덧문",
-    "lantern_in": "넣었다 — 아그네스의 등불",
-    "propped_stone": "받쳤다 — 받침돌",
-    "propped_wood": "받쳤다 — 받침목",
-    "candles": "켰다 — 기도초 일곱 자루",
-    "stilled_free": "다시 흐른다 — 멈춘 그 밤",
-    "stilled_hit": "멈춘 그 밤은 베이지 않는다",
-    "door_shut": "덧문이 닫혀 있다 — 빛이 거울에 닿지 않는다",
-    "bride_young": "거울이 어두우면 시들지 않는다",
-    "no_bell": "세라에게는 종 조각이 없다",
-    "anchor_mute": "닻종이 울리지 않는다 — 그 밤이 먼저다",
-    "joined": "세라가 함께한다 — 등불의 소리가 종 조각에 배었다",
-    "ring3": "종소리가 불탄 목장과 요새 터까지 닿는다",
-    "gate_shut": "수녀원 언덕 — 지금은 열리지 않는다",
-    "bride_aged": "거울이 비었다 — 세월이 돌아온다",
-    "count_1": "세라 — 하나!",
-    "count_2": "세라 — 둘!",
-    "count_3": "세라 — 셋!",
-    "tie": "채찍이 엉켰다 — 「공격」을 길게",
-    "room_bell": "집 안의 종은 두 밤만 잇는다",
-    "bell_waits": "큰 종 앞에서 엘리제가 기다린다",
-    "lantern_grown": "세라의 등불이 한 단계 자랐다"
+    "order_left": "채찍 손잡이에 감을 쇠를 맡겼습니다.",
+    "tempered": "채찍 비질리아를 벼렸습니다.",
+    "reso_grown": "울림 눈금이 조금 자랐습니다.",
+    "thorn_open": "핏빛 가시가 걷혔습니다.",
+    "mirror_lit": "거울에 등불을 비췄습니다.",
+    "wind": "바람이 세서 초가 버티지 못합니다.",
+    "shutter_closed": "예배당 덧문을 닫았습니다.",
+    "lantern_in": "아그네스의 등불을 넣었습니다.",
+    "propped_stone": "받침돌로 덧문을 받쳤습니다.",
+    "propped_wood": "받침목으로 덧문을 받쳤습니다.",
+    "candles": "기도초 일곱 자루에 불이 붙었습니다.",
+    "stilled_free": "멈춰 있던 그 밤이 다시 흐릅니다.",
+    "stilled_hit": "멈춘 그 밤에는 공격이 닿지 않습니다.",
+    "door_shut": "덧문이 닫혀 있어 빛이 거울에 닿지 않습니다.",
+    "bride_young": "거울이 어두우면 신부는 시들지 않습니다.",
+    "no_bell": "세라에게는 종 조각이 없습니다.",
+    "anchor_mute": "닻종이 울리지 않습니다. 그 밤이 먼저입니다.",
+    "joined": "세라가 함께합니다. 등불의 소리가 종 조각에 배었습니다.",
+    "ring3": "종소리가 불탄 목장과 요새 터까지 닿습니다.",
+    "gate_shut": "수녀원 언덕으로 가는 문은 아직 열리지 않습니다.",
+    "bride_aged": "거울이 비어 세월이 돌아옵니다.",
+    "count_1": "세라: 하나!",
+    "count_2": "세라: 둘!",
+    "count_3": "세라: 셋!",
+    "tie": "채찍이 엉켰습니다. 「공격」을 길게 누르세요.",
+    "room_bell": "집 안의 종으로는 두 밤만 오갈 수 있습니다.",
+    "bell_waits": "큰 종 앞에서 엘리제가 기다립니다.",
+    "lantern_grown": "세라의 등불이 한 단계 자랐습니다."
   },
   "banners": {
     "ch4": {"title": "4장 — 장미 수녀원", "sub": "뒤에 올 수녀에게"},
@@ -1207,7 +1207,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
       "mine": "내가 건 종"
     },
     "caller": "세라",
-    "inn": {"page": "여관의 밤", "empty": "아직 들은 이야기가 없다", "night1": "남긴 등불"},
+    "inn": {"page": "여관의 밤", "empty": "아직 들은 이야기가 없습니다.", "night1": "남긴 등불"},
     "letters": [
       {"id": "bridge", "title": "다리 앞 길종", "text": "다리 앞 길종은 두 밤에 다 걸려 있다."},
       {"id": "forge", "title": "백 년 묵힌 쇠", "text": "그 밤의 대장간은 쇠를 백 년도 묵힌다."},
@@ -1455,7 +1455,7 @@ mirrors:    [{ id: 'm1', x, z, y, w, h, shows: 'twin' | 'face' }],              
 - The skill button, whenever a press would call, shows the lantern and a round bust of the caller at its upper right with `callLv` pips; no new touch target; the bust lies inside the button's 56 px target.
 - **Five places always.** While the played hunter is Sera the bell button is drawn greyed and its press raises `noBell`.
 - Ending cards by id with the two rows of `ids.endings`; no hint line.
-- The map: three rims, the rows of `ids.screens.map`, a goal for each objective; a room bell says 「집 안의 종은 두 밤만 잇는다」 instead of "no bell".
+- The map: three rims, the rows of `ids.screens.map`, a goal for each objective; a room bell says 「집 안의 종으로는 두 밤만 오갈 수 있습니다.」 instead of "no bell".
 - 「장면 고르기」: pages by chapter (§8.7). Icons `lantern`, `stone_block`, `wood_block` in `icons.js`.
 - Text inside the picture during a fight stays short: the lines of the bride's fight are toasts, never a dialogue box.
 

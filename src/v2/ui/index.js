@@ -129,7 +129,7 @@ export function createHud(game, opts = {}) {
     const m = hud.modal;
     if (!m) {
       const c = cardHit(e);
-      if (c) {   // the chip, or the card 「연대기에 적혔다」: the book opens (at that entry). The touch goes nowhere else - no roll, no swing.
+      if (c) {   // the chip, or the card 「연대기에 … 적혔습니다.」: the book opens (at that entry). The touch goes nowhere else - no roll, no swing.
         e.stopPropagation(); if (e.cancelable) e.preventDefault();
         if (c === 'map') { screens.show('map', null, last); return; }   // MAP: the map button beside the pause button
         const at = c === 'chip' ? null : c.id; cards.take(c); screens.show('chronicle', { at }, last);

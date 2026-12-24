@@ -62,7 +62,7 @@ for (const f of files) {
     const re = new RegExp('(^|[^.\\w$])' + bad.replace('.', '\\.') + '\\b');
     if (re.test(bare)) err(`${f}: uses ${bad} (the staged folder is data plus one pure runner)`);
   }
-  if (f !== 'run.js' && f !== 'index.js' && /\bfunction\b|=>/.test(bare)) err(`${f}: data files contain literals only (found a function)`);
+  if (f !== 'run.js' && f !== 'say.js' && f !== 'index.js' && /\bfunction\b|=>/.test(bare)) err(`${f}: data files contain literals only (found a function)`);
 }
 
 const mod = await import(pathToFileURL(path.join(DIR, 'index.js')).href);
@@ -103,6 +103,8 @@ const BANNERS = new Set(['area', 'section', 'night', 'clear', 'dead']);
 const ACTIONS = new Set(['attack', 'jump', 'dash', 'guard', 'skill1', 'skill2', 'ult', 'lock', 'confirm']);
 const ENGINE_EVENTS = new Set(['area.enter', 'section.enter', 'enemy.kill', 'area.clear', 'hero.dead', 'hero.respawn', 'trigger', 'exit', 'exit.locked', 'exit.missing',
   'interact', 'talk', 'group.clear', 'bell.echo', 'boss.phase', 'bell.held', 'card.closed']);
+// THE VOICE (12-24, src/v2/data/say.js): what the game says to the player is whole sentences in 합니다체 (「…니다.」, 「…세요.」, 「…까요?」, a cry 「…!」) and no dash stands for a verb
+const polite = (t) => /(니다|세요|까요|시오)[.?!]?$|!$/.test(String(t).trim()) && !/ — /.test(t);
 const STEP_ARITY = { say: [1, 1], banner: [2, 3], toast: [1, 2], prompt: [1, 1], give: [1, 2], take: [1, 2], setFlag: [1, 2], clearFlag: [1, 1], unlockExit: [1, 2], lockExit: [1, 3],
   wakeGroup: [1, 1], spawn: [2, 3], moveActor: [2, 3], moveHero: [1, 2], putActor: [2, 3], hideActor: [1, 2], showActor: [1, 2], camera: [1, 2], wait: [1, 1], sound: [1, 2], music: [1, 1], fx: [1, 2], objective: [1, 1],
   chronicle: [1, 1], candle: [1, 1], moon: [1, 1], ring: [1, 1], save: [0, 0], gotoArea: [1, 2], bellCross: [0, 1], lockInput: [1, 1], if: [2, 3], run: [1, 1], end: [1, 1], shop: [1, 1], letter: [1, 1], caller: [1, 1], callLevel: [1, 1], playAs: [1, 1] };
@@ -170,7 +172,7 @@ function checkSteps(steps, who, ctx) {
     switch (op) {
       case 'say': if (typeof a === 'string') { if (!DIALOGS[a]) err(`${w}: dialogue "${a}" does not exist`); add(refs.say, a, who); } else if (Array.isArray(a)) a.forEach((p, j) => checkPage(p, `${w} page ${j + 1}`)); else err(`${w}: say needs a key or pages`); break;
       case 'banner': if (!BANNERS.has(a)) err(`${w}: banner kind "${a}"`); if (typeof b !== 'string' || width(b) > 20) err(`${w}: banner title missing or too long`); if (c != null && width(c) > 26) err(`${w}: banner sub too long`); break;
-      case 'toast': if (typeof a !== 'string' || width(a) > 30) err(`${w}: toast text missing or wider than 30`); if (b && !['item', 'info', 'warn'].includes(b)) err(`${w}: toast kind "${b}"`); break;
+      case 'toast': if (typeof a !== 'string' || width(a) > 30) err(`${w}: toast text missing or wider than 30`); else if (!polite(a)) err(`${w}: the notice 「${a}」 is not a whole polite sentence`); if (b && !['item', 'info', 'warn'].includes(b)) err(`${w}: toast kind "${b}"`); break;
       case 'prompt': if (a != null && !(TEXT.prompts && TEXT.prompts[a])) err(`${w}: prompt "${a}" is not in TEXT.prompts`); if (a != null) ctx.prompts.add(a); break;
       case 'give': if (!ITEMS[a]) err(`${w}: item "${a}" unknown`); add(itemGive, a, who); break;
       case 'take': if (!ITEMS[a]) err(`${w}: item "${a}" unknown`); add(itemTake, a, who); break;
@@ -284,7 +286,7 @@ for (const [id, it] of Object.entries(ITEMS)) {
   if (!it.desc || it.desc.includes('\n') || width(it.desc) > 40) err(`ITEMS.${id}: desc must be one line, at most 40 wide`);
   if (!itemGive.has(id)) err(`ITEMS.${id}: nothing gives it`);
   if (!ICONS.has(it.icon) && P2 && !mod.makeStory(1).ITEMS[id]) owe('src/v2/ui/icons.js', it.icon); else if (!ICONS.has(it.icon)) err(`ITEMS.${id}: icon "${it.icon}" is not drawn in src/v2/ui/icons.js`);   // SCREENS: the bag and the item card
-  if (it.gone != null && (typeof it.gone !== 'string' || width(it.gone) > 10)) err(`ITEMS.${id}: gone must be a short phrase (at most 10 wide)`);
+  if (it.gone != null && (typeof it.gone !== 'string' || width(it.gone) > 24 || !polite(it.gone))) err(`ITEMS.${id}: gone must be one whole polite sentence (at most 24 wide)`);
   if (it.gone != null && !itemTake.has(id)) err(`ITEMS.${id}: gone is set but nothing takes the item`);
 }
 for (const [id, list] of itemTake) if (!itemGive.has(id)) err(`item ${id} is taken by ${list[0]} but never given`);
@@ -349,7 +351,7 @@ for (const k of ['close', 'pause', 'chronicle', 'bag', 'shop', 'choice', 'guide'
 }
 for (const [id, p] of Object.entries(TEXT.prompts || {})) {
   if (p.action != null && !ACTIONS.has(p.action)) err(`TEXT.prompts.${id}: action "${p.action}" is not a pad action`);
-  if (!p.tip || width(p.tip) > 34) err(`TEXT.prompts.${id}: tip missing or wider than 34 (${width(p.tip || '')})`);
+  if (!p.tip || width(p.tip) > 34) err(`TEXT.prompts.${id}: tip missing or wider than 34 (${width(p.tip || '')})`); else if (!polite(p.tip)) err(`TEXT.prompts.${id}: the lesson 「${p.tip}」 is not a whole polite sentence`);
   if (P2 && p.action && width(p.label) === 6.5) note(`TEXT.prompts.${id}: the label 「${p.label}」 is 6.5 wide (the button panel was made for 6): look at it on the narrow screen`);
   else if (p.action && (!p.label || width(p.label) > 6)) err(`TEXT.prompts.${id}: label missing or wider than 6`);
   if (!used.prompts.has(id) && id !== 'burst') err(`TEXT.prompts.${id}: no sequence shows it`);

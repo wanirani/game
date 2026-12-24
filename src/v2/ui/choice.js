@@ -53,7 +53,7 @@ export function createChoiceCards(M) {
     } else if (!C.big) y = 8 + h / 2 - ts * 0.75 - (sel ? ls * 0.5 : 0);
     const f = fitText(C.labels[i], ts, w - px(20), 800, FONTS.title, 0.7); say(c, f.str, cx, y + ts * 0.7, f.size, sel ? '#fff3d4' : COL.silver, 800, FONTS.title); y += ts * 1.5;
     if (C.big && m && m.line) { const ln = wrapLines(m.line, w - px(22), ls, 500); for (let k = 0; k < ln.length && k < 2; k++) say(c, ln[k], cx, y + ls * (0.75 + k * 1.45), ls, 'rgba(214,222,246,0.9)', 500, FONTS.body); }
-    if (sel) { const again = M.text()?.choice?.again ?? '한 번 더 누르면 정한다', fa = fitText(again, ls, w - px(16), 700, FONTS.body, 0.75); say(c, fa.str, cx, 8 + h - ls * 0.95, fa.size, COL.gold, 700, FONTS.body); }
+    if (sel) { const again = M.text()?.choice?.again ?? '한 번 더 누르면 정해집니다.', fa = fitText(again, ls, w - px(16), 700, FONTS.body, 0.75); say(c, fa.str, cx, 8 + h - ls * 0.95, fa.size, COL.gold, 700, FONTS.body); }
   }
   function choose(i) { if (i === C.sel) return; C.sel = i; C.selT = 0; C.key = ''; if (i >= 0) M.sound('ui.move'); }
   function decide(i) { const f = C.onPick; C.open = false; C.onPick = null; M.sound('ui.ok'); try { f?.(i); } catch (e) { console.error('[v2ui] choice callback', e); } }

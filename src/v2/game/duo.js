@@ -87,7 +87,7 @@ export class Duo {
     if (this.calm > 0) this.calm -= 1 / 60;
     if (this._held(SHE)) { if (this.go === null && !this.sc.host.st.busy && (this.wait += 1 / 60) > 0.4) this._bind(); } else this.wait = 0.001;   // (a second bind after a fall: the story has told it already, the swap comes by itself)
     if (this.id !== SHE || this.sc.sim.duo.away.on || this.sc._secId !== 'chapel') return; const h = this.sc.sim.hero; if (h.x >= WALL) { if (h.x > WALL + 160) this.near = false; return; }
-    h.x = WALL; if (h.vx < 0) h.vx = 0; if (!this.near && !this.sc.locked) { this.near = true; this.sc._toast('이 문은 카엘이 지킨다', 'info'); }
+    h.x = WALL; if (h.vx < 0) h.vx = 0; if (!this.near && !this.sc.locked) { this.near = true; this.sc._toast('이 문은 카엘이 지키고 있습니다.', 'info'); }
   }
   /** her staff burns: the side she carries it on is warm, whatever the room is (the scene's own tick, after the light of the room) */
   light(a) { if (this.id !== SHE) return; const lp = a.opt.lamp, w = 0.5, n = Math.sqrt((lp[0] * (1 - w) + (a.dx * 0.8 - a.dz * 0.5) * w) ** 2 + 0.2 + (lp[2] * (1 - w) + (a.dz * 0.8 + a.dx * 0.5) * w) ** 2) || 1; lp[0] = (lp[0] * (1 - w) + (a.dx * 0.8 - a.dz * 0.5) * w) / n; lp[1] = 0.45 / n; lp[2] = (lp[2] * (1 - w) + (a.dz * 0.8 + a.dx * 0.5) * w) / n; lp[4] = Math.min(0.9, lp[4] + 0.42); lp[5] = Math.min(0.62, lp[5] + 0.25); lp[6] = Math.min(0.4, lp[6] + 0.1); }

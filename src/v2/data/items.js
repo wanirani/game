@@ -1,10 +1,10 @@
 // Items, key things and objectives. Shape: docs/v2/DATA_FORMAT.md section 7.
 // kind: key (opens something) · tool (stays with the hero) · keepsake (story thing) · food · letter
 // SCREENS (11-19): `icon` = the picture of the thing (a name of src/v2/ui/icons.js, drawn in code) for the bag and the item card; `gone` = what the card says
-// when the story takes the thing away and means the player to notice (「<gone> — <name>」; without it a take is silent, as before).
+// when the story takes the thing away and means the player to notice (one whole sentence, say.js; without it a take is silent, as before).
 
 export const ITEMS = {
-  bell_shard: { id: 'bell_shard', name: '종 조각', kind: 'tool', icon: 'shard', gone: '매듭에 묶였다',
+  bell_shard: { id: 'bell_shard', name: '종 조각', kind: 'tool', icon: 'shard', gone: '종 조각이 매듭에 묶였습니다.',
     desc: '금 간 종에서 떨어진 조각. 큰 종과 같은 소리가 난다.' },
   valkrein_knot: { id: 'valkrein_knot', name: '발크레인 매듭', kind: 'tool', icon: 'knot',
     desc: '에드문트가 채찍 끝에 종 조각을 묶어 준 매듭. 풀리지 않는다.' },
@@ -16,7 +16,7 @@ export const ITEMS = {
     desc: '열쇠였던 것. 쇠는 백 년을 버티지 못한다.' },
   order_slip: { id: 'order_slip', name: '빈칸 주문서', kind: 'keepsake', icon: 'slip',
     desc: '받을 이 「채찍 든 길손」. 백 년 비어 있던 이름 칸에 「카엘」이라고 적혀 있다.' },
-  lotte_bread: { id: 'lotte_bread', name: '로테의 빵', kind: 'food', icon: 'bread', gone: '먹었다',
+  lotte_bread: { id: 'lotte_bread', name: '로테의 빵', kind: 'food', icon: 'bread', gone: '로테의 빵을 먹었습니다.',
     desc: '딱딱한 호밀빵. 로테가 손에 쥐여 주었다.' },
   chisel: { id: 'chisel', name: '묘지기의 끌', kind: 'tool', icon: 'chisel',
     desc: '비석에 이름을 새기는 끌. 묘지기가 빌려주었다.' },
