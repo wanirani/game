@@ -6,6 +6,9 @@
 - 16:42 bare_face (3 trials), last_stroke (3), captain_rests (1): good. They stand on own marks before the furnace (Gareth 1500,2330), so no anvil can come before the glass.
 - 16:50 film_look.mjs --talk <keys>: the pages of a talk, one picture each. All nine films stand. PAGES4B: 32 talks; `turns` seeks for every page head and shoulders of the speaker from three quarters (rays, people, ground), great pages by dist. Looked at 9 talks (40 pages).
 - 16:55 hammer_rings (3 trials) good: the grandson's back, one blow, hammer and open pot on the anvil. First the things were white: a matrix without the mirror of this world shows the inside. asleep: as MAIN tried it, good (the buttons in its pictures come from the test without --busy). Osvin was not drawn on one page: _seen, FOR HOLD 3.
+- 17:04 read again: brief (notes 16:24, 16:48 of the main session), engine.md, forge_b.md. hold.md does not exist yet.
+- 17:04 skip at 0.6 s: all nine, no error, mode goes on. People missing (byId null, foes dead): all nine play their fallback, no error.
+- 17:04 the chain is now real links (threeline.js: a mesh of 13 links with a bone each, 3 draws, every second one on its edge); looked at: reads as a chain. bare_face, both devices: Bran's hammer hangs on all six pages, the captain's face is free. p4.anchor_home.1 page 1 was black: the picture was sought at Bran's waiting place a floor higher; `turns` fetches him first.
 
 ## FOR HOLD (written 16:32; new lines are added below, never changed silently)
 1. **storyhost.js `SHOTS`: a film plays only if its name has a row there** (api.camera: `H.shot = SHOTS[shot] ?? null`, no row = `dir.shot(null)`). None of the 13 names of rows 51 to 93 has one. Please add behind `gate_held_up` (the rig is only the fallback when a film cannot be made):

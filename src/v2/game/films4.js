@@ -99,8 +99,8 @@ export const PAGES4 = {
   'p4.rail': (d, h) => { const b = body(d, LEAD(d)); return hold(1, () => both(d, b, b, { dist: 250, up: 8 })); },
   // the great wheel stands at z 2398: both step back from it, or its spokes stand before their faces
   'p4.corridor_end': (d, h) => {
-    const id = d.sc.heroId === 'bran' ? 'kael' : 'bran', q = body(d, id); d.mark(2830, 2255, 2940, 2262);
-    if (q?.p && d.sc.people.standAt) d.sc.people.standAt(q.p, 2944, h.y, 2262, -1, 0); return hold(4, () => both(d, body(d, 'kael'), body(d, 'bran'), { dist: 230, up: 4 }));
+    const id = d.sc.heroId === 'bran' ? 'kael' : 'bran', q = body(d, id); d.mark(2850, 2322, 2962, 2326);
+    if (q?.p && d.sc.people.standAt) d.sc.people.standAt(q.p, 2962, h.y, 2326, -1, 0); return hold(4, () => both(d, body(d, 'kael'), body(d, 'bran'), { dist: 230, up: 4 }));
   },
   'p4.loren': (d) => [() => alone(d, 'bran')],
   'p4.cool': (d) => [() => both(d, body(d, 'rook'), body(d, LEAD(d))), () => both(d, body(d, LEAD(d)), body(d, 'bran')), () => both(d, body(d, LEAD(d)), body(d, 'bran')) ?? alone(d, 'bran')],

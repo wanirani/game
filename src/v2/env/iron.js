@@ -682,7 +682,7 @@ define({
   },
   /** THE SQUARED STONE UNDER THE FALLING GATE: as high as the gate must hang for a man (h 110), with a step in front that a tired man sits on (44). { w 74, h 110, d 40 } z = the middle of the high part [about 40 triangles] */
   gatestone(G, x, y, z, o = {}) {
-    const old = night(o), w = (o.w ?? 74) / 2, h = o.h ?? 110, d = (o.d ?? 40) / 2, P = at(x, y, z, o.a ?? 0), mat = old ? 'fortburnt' : 'fortstone', T = { tint: old ? [0.56, 0.54, 0.58] : [1.04, 1.02, 1], vary: 0.14, tk: 1.45, keep: true };
+    const old = night(o), w = (o.w ?? 74) / 2, h = o.h ?? 110, d = (o.d ?? 40) / 2, P = at(x, y, z, o.a ?? 0), mat = old ? 'fortburnt' : 'fortstone', T = { tint: old ? [0.42, 0.4, 0.44] : [1.04, 1.02, 1], vary: 0.14, tk: old ? 1.2 : 1.45, keep: true };
     for (let j = 0; j < 2; j++) box8(G, mat, P, -w, w, h * j / 2, h * (j + 1) / 2, -d, d, { ...T, faces: j ? 'FLRT' : 'FLR', k: j ? 1 : 0.9 }); box8(G, mat, P, -w - 5, w + 5, 0, 44, d, d + 30, T);
     const K = { tint: old ? [0.15, 0.13, 0.14] : [0.32, 0.26, 0.2], vary: 0, keep: true }, B = [[0, 1], [0.12, 0.92], [0.3, 0.66], [0.62, 0.55], [0.86, 0.42], [1, 0]], b = (u, v) => P(u * 15, h * 0.55 + v * 30, d + 0.7); for (let i = 0; i < 5; i++) { const [v0, r0] = B[i], [v1, r1] = B[i + 1]; G.tri('white', b(-r0, v0), b(r0, v0), b(r1, v1), FWD, K); G.tri('white', b(-r0, v0), b(r1, v1), b(-r1, v1), FWD, K); } G.tri('white', b(-0.22, -0.24), b(0.22, -0.24), b(0, -0.05), FWD, K);   // the bell mark: this stone can be pushed (the half sun is Bran's sign alone)
     shadow(G, x, y, z - 14, w * 1.5, d * 3, 0.55);

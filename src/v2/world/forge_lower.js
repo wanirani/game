@@ -44,9 +44,9 @@ export function dressLower(k) {
   add('corridor', deco('coalspill', 2745, corridorY(1520), 1540, { w: 70, d: 90, n: 12, hot: out ? 0 : 0.3 }), deco('coalspill', 3056, DN, 2350, { w: 80, d: 70, n: 14, hot: out ? 0 : 0.4 }), deco('rockface', 3500, DN - 260, 960, { w: 720, h: 1000, red: 0.15 }), deco('rockface', 3520, DN - 260, 1700, { w: 720, h: 800, red: 0.15 }));
 
   // (chunk `coolrock`: only while he stands in R6 or on its stair; from the rail it would lie over the hall)
-  // the rock round R6, seen from its stair and over its east wall: as high as the room's walls, and the ground under the stair
+  // the rock round R6, seen from its stair and over its east wall: dark ground beside its east wall and under the stair (what stands higher than he does before him is cut out of the picture: no high rock there)
   const rock = (x, z, w, d, y, k = 1.6) => deco('rockground', x + w / 2, y, z + d / 2, { w, d, k });   // (only seen: a `floor` would stand in the corridor's way)
-  add('coolrock', rock(2702, 500, 1400, 2300, -8, 1.6), rock(1500, 500, 1202, 895, DN - 40), rock(1500, 2440, 1202, 360, -8));
+  add('coolrock', rock(2666, 500, 1500, 2290, DN - 8), rock(1500, 500, 1166, 1066, DN - 8, 1));
 
   // ═════════ R6 the cooling room ═════════ a breath: blue, and the light comes from the water
   add('coolrock', deco('rockface', 2700, DN - 60, 2790, { w: 2300, h: 860, red: 0 })); add('cooling', deco('farroom', 2200, DN, 1930, { w: 120, d: 139, h: 300, side: -1, c: [0.24, 0.13, 0.12] }));

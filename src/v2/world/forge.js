@@ -99,7 +99,7 @@ export function forge(era = 'now', flags = {}) {
     add('cooling', floor(2150, 1400, 90, 290, -75, 'ironfloor', { thick: 240 }), stairs(2240, 1570, 240, 120, 'x-', DN, 225, 15), floor(2480, 1570, 120, 130, DN), wall(2110, 1400, 40, 290, 'R', { y: DN, h: 460, mat: G7 }), shut(2150, 1380, 90, 20), wall(2240, 1690, 240, 10, '', { y: DN, h: 40, mat: G7 }), shut(2600, 1557, 20, 143),
       // ── R6 the cooling room ──
       floor(2200, 1700, 450, 700, DN), floor(2100, 1930, 100, 140, DN), low(2160, 1664, 80, 36, DN), low(2240, 1690, 240, 10, DN), low(2600, 1664, 100, 36, DN), wall(2160, 1700, 40, 230, 'R', { y: DN, mat: G7 }), wall(2160, 2070, 40, 330, 'R', { y: DN, mat: G7 }), wall(2160, 2400, 540, 40, 'F', { y: DN, mat: G7 }), wall(2650, 1700, 14, 590, 'L', { y: DN, mat: G7 }),
-      floor(2650, 2295, 50, 105, DN), deco('candles', 2260, DN, 1770, { light: { r: 190, i: 1.15, y: 24 } }), L(2430, DN + 90, 2200, 460, [0.45, 0.75, 1], 1.1), L(2400, DN + 220, 1850, 520, WHITE, 0.8), L(2540, DN + 120, 1620, 300, WHITE, 0.6));
+      floor(2650, 2295, 50, 105, DN), deco('candles', 2260, DN, 1770, { light: { r: 190, i: 1.15, y: 24 } }), L(2430, DN + 90, 2200, 460, [0.45, 0.75, 1], 1.1), L(2400, DN + 220, 1850, 520, [0.5, 0.74, 1.1], 1), L(2540, DN + 120, 1620, 300, [0.5, 0.74, 1.1], 0.8));
     // ── R5 the corridor of fire: level where a vent or a post is, steps between ──
     const dark = (q) => ({ ...q, kit: { ...q.kit, tint: [0.5, 0.43, 0.46] } }), ch = flags.p4_corridor_out ? 0.12 : 0.9;   // black iron: only the fire colours it
     for (let i = 1; i < DESCENT.length; i++) {

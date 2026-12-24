@@ -46,7 +46,7 @@ export const FILMS4B = {
     const T = d.line3 ??= new ThreeLine(d.sc), line = { hero: 'hauled_line', act: { hadwin1: 'push' }, per: (q, u, dt) => { T.slide(5 * dt); T.tick(dt); } };
     d.mark(LH[0], LH[1], LS[0], LS[1]); stand(d, p, LS[0], LS[1], LH[0], LH[1]); potFor(d, d.sc.heroA);
     return [
-      [2, [1420, 120, 2300], [1440, 112, 2330], [1500, 84, 2580], [1500, 84, 2580], { ...line, on: () => { d.stays = true; T.on(p); d.undo = unline; shake(d, 0.4); } }],
+      [2, [1412, 128, 2284], [1420, 118, 2300], [1500, 92, 2580], [1500, 82, 2580], { ...line, on: () => { d.stays = true; T.on(p); d.undo = unline; shake(d, 0.4); } }],
       [2.6, [1200, 150, 2230], [1216, 144, 2244], [1450, 70, 2350], [1452, 70, 2352], line],
       [2.6, ...HOLD, line],
     ];
@@ -164,7 +164,8 @@ const close = (d, S, L, o = {}) => {
 export const TO4B = { 'p4.hammer.1': { 0: 'hadwin', 1: 'hadwin', 2: 'kael' }, 'p4.hammer.2': { 0: 'hadwin', 1: 'kael', 2: 'hadwin' } };
 /** every page of this talk: he who speaks, before him the one he speaks to. o = { dist: [per page] | number, on(d), pic(d, who, i): what the bodies do } */
 const turns = (key, o = {}) => (d) => {
-  const V = d.host.STORY?.DIALOGS?.[key], p = (Array.isArray(V) ? V : [V]).flatMap((v) => v?.pages ?? []), G = []; o.on?.(d);
+  const V = d.host.STORY?.DIALOGS?.[key], p = (Array.isArray(V) ? V : [V]).flatMap((v) => v?.pages ?? []), G = []; if (d.sc.heroId !== 'bran' && p.length > 0) d._bringBran?.({ who: p[0][0], text: p[0][1] });   // (he waits a floor higher up: he is fetched before the first picture is sought, or it is taken up there in the dark)
+  o.on?.(d);
   for (let i = 0; i < p.length; i++) {
     const who = p[i][0], dist = Array.isArray(o.dist) ? o.dist[i] : o.dist; if (i > 0 && p[i - 1][0] === who && !Array.isArray(o.dist)) { G.push('keep'); continue; }
     G.push(() => { const S = at(d, who) ?? at(d, LEAD(d)); if (!S) return undefined; const to = TO4B[key]?.[i]; let L = to !== undefined ? at(d, to) : null, m = L ? -1 : 1e9; for (const q of [...p.map((r) => r[0]), LEAD(d)]) { if (q === who) continue; const b = at(d, q); if (!b || (b.x === S.x && b.z === S.z)) continue; const l = Math.hypot(b.x - S.x, b.z - S.z); if (l < m) { m = l; L = b; } } const P = close(d, S, L, { dist }); if (P && o.pic) P.push(o.pic(d, who, i)); return P; });
@@ -177,7 +178,7 @@ const calm = (d) => ({ ...branDo(d, 'idle') });
 const rests = (d) => { const e = captain(d); if (e && (e.state === 'dead' || e.dying > 0) && d.held.e !== e) d.hold(e); if (e) e.kneelT = -90; };
 export const PAGES4B = {
   // while he holds: the last picture of chain_takes, for all three words
-  'p4.chain': (d) => { if (d.line3 === undefined || d.line3 === null || !d.stays) { const p = man(d, 'hadwin1'); if (!p) return []; const T = d.line3 ??= new ThreeLine(d.sc); d.mark(LH[0], LH[1], LS[0], LS[1]); stand(d, p, LS[0], LS[1], LH[0], LH[1]); d.stays = true; T.on(p); d.undo = unline; } return [[...HOLD, { hero: 'hauled_line', act: { hadwin1: 'push' }, near: 24 }], 'keep', 'keep']; },
+  'p4.chain': (d) => { if (d.line3 === undefined || d.line3 === null || !d.stays) { const p = man(d, 'hadwin1'); if (!p) return []; const T = d.line3 ??= new ThreeLine(d.sc); d.mark(LH[0], LH[1], LS[0], LS[1]); stand(d, p, LS[0], LS[1], LH[0], LH[1]); d.stays = true; T.on(p); T.slide(30); d.undo = unline; } return [[...HOLD, { hero: 'hauled_line', act: { hadwin1: 'push' }, near: 24 }], 'keep', 'keep']; },
   // he laughs once more (the last picture of ember_shown), then the old man, then the promise
   'p4.let_go': (d) => { const G = turns('p4.let_go', { dist: [150, 168, 128] })(d); if (man(d, 'hadwin1')) G[0] = [[1340, 102, 1914], [1343, 101, 1920], [1400, 85, 2012], [1400, 85, 2012], { act: { hadwin1: 'laugh_on' } }]; return G; },
   // the captain and the boy he sent away
@@ -191,4 +192,4 @@ export const PAGES4B = {
 /** in the smith's street: he before his anvil, the hunter before him, Bran a step behind; the fire basket stays behind them */
 const street = (d) => { const p = man(d, 'hadwin'); stand(d, p, 2776, 236, 2692, 222); d.mark(2692, 222, 2776, 236); setBran(d, 2640, 180, 2776, 236); };
 PAGES4B['p4.hammer.1'] = turns('p4.hammer.1', { on: street, pic: calm }); PAGES4B['p4.hammer.2'] = turns('p4.hammer.2', { dist: 146, on: street, pic: calm });
-for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'loren', 'markus', 'relief_markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'road_dead', 'road_clear', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
+for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'relief_markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'road_dead', 'road_clear', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);

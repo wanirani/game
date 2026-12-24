@@ -504,3 +504,16 @@ No new area field. `convent_now` only: walls carry `kit.skin` (ENV_KIT 27.12), t
 
 ## `light.calm` (piece 4, 2026-12-24)
 `light: { ..., calm: 0.44 }`: a body under a lamp of one strong colour (the red fire of the forge tonight) keeps a part of its own colours: no channel of its lamp light falls under `calm` of the brightest one, and the brightest gives way a little (`_bodyTint` in src/v2/game/index.js). Without the field nothing changes. In use: forge_now, west_now.
+
+### 18.9 The lower forge (FORGE-B, round 3, 2026-12-24) - `src/v2/world/forge_lower.js`, props in `src/v2/env/forgelow.js`
+
+- **The light tells the room.** R5 orange on black: only the vents are lights, the side walls are tinted dark (`kit.tint`); with `p4_corridor_out` the vents are black and a weak grey light stays. R6 blue from below: two basins are its lamps. R7 cold iron with ONE red mouth: no other red light, the seams of the round floor are dark tonight (`ironround seams: 0`), nothing on the floor is as bright as the captain. Baked lights change when the area is built again, not in the moment a flag is set.
+- **Flag `p4_furnace_awake`** (set at the captain's second part, `ev6_captain_2`): the changing part `furnace_bed` (coals) and the fire anchor `furnace_wake`. Without the flag the furnace is dead and black.
+- **1697 after `p4_chain_cut`:** no fire, sparks or steam (`until` on the anchors), coals 0.22, lamps at half, black iron in the channel.
+- **After `p4_osvin_rung`** the smith's stone stands at 1840, 2362 (`smithstone`, solid 76 x 34); **after `p4_forge_rung`** the hall has two warm lights and the red ones are out.
+- **Chunk on lights and marks:** in a stage with `trod`, `W.env.fx.glows / pools / shadows` and `decals` carry `chunk`. Rooms lie over one another here: whoever draws them must leave out those whose chunk is hidden, else a stain of the hub hangs over the captain.
+- **Chunk `coolrock`:** the dark rock round R6. Only the rooms with `x0 2150` in `hide` show it.
+- **Do not put a `floor` with `walk: false` beside a room:** it is a solid box 220 thick. Use `rockground` (only seen). What stands higher than the hunter before him is cut out of the picture: rock at his side must lie at his feet.
+- **Free floor:** corridor posts and niches stand 15 and 12 out from the wall and have no box. R6: rack 2214..2518 x 2328..2400, basins 2203..2347 x 2171..2281 and 2505..2649 x 2085..2195, Rook's cloth 2370..2478 x 1984..2036.
+- **Props:** `firepost { side, h, lit }` · `farroom { w, d, h, c, side }` (what is seen through a side door) · `rockground { w, d, k }` · `furnacebed` · `smithstone { w, h, lit }` · `rookwares { w }`; `sunniche` takes `dim`.
+- **Grates:** g2 is x 1095, w 150. The west wall of the passage is flush at x 900 from R3 to the hub, so beside every grate 120 px are free.

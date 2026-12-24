@@ -222,6 +222,7 @@ export class StageCam {
     if (id === sc.heroId) { b = new Body(); b.k = 'hero'; b.a3 = sc.heroA; }
     else if (KINDS[id]?.boss) { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.kid === id && e._a3 && !e.dead && (e.state !== 'dead' || e === this.held.e) && !e.fled) { b = new Body(); b.k = 'boss'; b.e = e; b.a3 = e._a3; b.r = 26; break; } } }
     else { let p = sc.people.byId(id); if ((!p || !p.on) && this.host.piece >= 4) p = sc.people.byId(id + '_forge') ?? p;   /* PIECE 4: Osvin has two places in the forge, a row for each */ if (!p && id === 'sister') { let d = 900 * 900; for (const q of sc.people.list) { if (!q.on || q.def.name !== undefined || !/^sister_/.test(q.id)) continue; const w = (q.x - h.x) ** 2 + (q.z - h.z) ** 2; if (w < d) { d = w; p = q; } } }   /* a sister without a name of her own: the one nearest to him says it */ if (p && p.on) { if (p.pose === 'pack' && p.turns && p.a3.anim.cur?.name === 'pack') { p.a3.anim.play('idle', { fade: 0, restart: true }); p.a3.anim.update(0.001); p.act = 'idle'; }   /* (Agnes at her chest: the picture was measured on her bent head, then she stood up out of it) */ b = new Body(); b.k = 'person'; b.p = p; b.a3 = p.a3; b.r = p.r; } }
+    if (!b && id === 'bran' && this.host.piece >= 4) { const A = sc.sim.ally, a3 = sc.ally?.body.a3; if (A && A.on && A.who === 'bran' && a3 && sc.ally.st !== '') { b = new Body(); b.k = 'ally'; b.e = A; b.a3 = a3; b.r = 24; } }   // PIECE 4: he who was called a moment ago speaks where the rules have him
     if (!b) return null; b.id = id; this._pos(b, h); return b;
   }
   _pos(b, h = this.sc.sim.hero) {
@@ -324,6 +325,7 @@ export class StageCam {
       if (this._setOf(d) === undefined && (d.who === 'narrator' || (!this._body(d.who) && d.who !== 'sign'))) { this.kindOf = 'narrator'; this.d = d; this.lineT = 0; this.len = String(d.text ?? '').length; if (this.log.length < 3000) this.log.push([sc.area?.id ?? '', d.who ?? '', this.len, 'place', 'film', String(d.text ?? '').slice(0, 18)]); return; }
       hold = true; this._filmEnd(); open = true;
     }
+    if (open && this.host.piece >= 4 && sc.heroId !== 'bran') this._bringBran(d);   // (before the picture is worked out: it is made of where the two stand)
     const st = this._setOf(d); if (open) { this._open(d, st !== undefined); }
     if ((!d.who || d.who === 'sister') && sc.people.talking) d.who = sc.people.talking.id;   // (a townsman's everyday line carries his name only)
     this.d = d; this.lineT = 0; this.len = String(d.text ?? '').length; this.lines++;

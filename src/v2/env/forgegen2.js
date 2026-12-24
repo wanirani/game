@@ -151,3 +151,45 @@ define({
     const old = night(o), h = o.h ?? 112, s = h / 112; bakedProp(G, 'f_armour', x, y, z, { h, flip: o.flip, rot: o.a ?? 0, tint: o.tint ?? (old ? [1.05, 1.02, 1.06] : [1.9, 1.86, 1.86]), shadow: false }); shadow(G, x, y, z, 30 * s, 20 * s, 0.55);
   },
 });
+
+// ---------- hewn stone (2026-12-24 17:00 UTC) ----------
+const UP3 = [0, 1, 0];
+/** A HEWN STONE in the frame P: a block with worn round edges, chips along them and damp at its foot. u0..u1 across, h0..h1 up, v0..v1 to the viewer.
+ *  { r 4 how round its edges are, chip 0..1, moss 0..1, seed, cell 16, faces 'FLRT', foot = the height where the damp begins, sit = true: its lower edge is not rounded (it stands on something) } */
+export function hewn(G, mat, P, u0, u1, h0, h1, v0, v1, o = {}) {
+  const r = o.r ?? 4, cell = o.cell ?? 16, sd = o.seed ?? 1, chip = o.chip ?? 0.6, moss = o.moss ?? 0, foot = o.foot ?? h0, T = o.tint ?? [1, 1, 1], O = P(0, 0, 0), dir = (d) => { const p = P(d[0], d[1], d[2]); return unit([p[0] - O[0], p[1] - O[1], p[2] - O[2]]); };
+  const cuts = (a, b, open) => { const l = b - a, m = Math.max(1, Math.round((l - 2 * r) / cell)), A = open ? [a] : [a, a + r * 0.4, a + r]; for (let i = 1; i < m; i++) A.push(a + r + (l - 2 * r) * i / m); A.push(b - r, b - r * 0.4, b); return A; }, mid = (x, a, b) => Math.max(a, Math.min(b, x));
+  const at1 = (u, h, v) => {   // a point of the plain box -> where it lies on the worn stone, which way it looks, how it is lit
+    const c = [mid(u, u0 + r, u1 - r), Math.min(h, h1 - r), mid(v, v0 + r, v1 - r)], d = [u - c[0], h - c[1], v - c[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, n = [d[0] / l, d[1] / l, d[2] / l], e = Math.min(1, (1 - Math.max(Math.abs(n[0]), n[1], Math.abs(n[2]))) * 3.6);
+    const bite = chip * e * Math.max(0, vnoise(u * 0.13 + h * 0.1 + sd * 3.1, v * 0.13 + h * 0.07 + sd * 1.7) - 0.5) * 15, R = r - 0.35 - bite - 0.9 * vnoise(u * 0.09 + sd, h * 0.09 + v * 0.07 + sd * 2), q = [c[0] + n[0] * R, c[1] + n[1] * R, c[2] + n[2] * R];
+    const k = (1 + 0.3 * Math.max(0, n[1]) - 0.16 * Math.abs(n[0])) * (1 + 0.36 * e * (1 - 0.5 * chip) + 0.2 * Math.min(1, bite / 4)) * (1 - 0.44 * Math.exp(-Math.max(0, h - foot) / 12)) * (0.8 + 0.4 * vnoise(u * 0.055 + sd * 1.3, h * 0.06 + v * 0.05 + 2.2));
+    const g = moss * Math.min(1, Math.max(0, vnoise(u * 0.1 + sd * 2, v * 0.1 + h * 0.07 + 5) - 0.42) * 5) * (n[1] > 0.4 ? 0.9 : 0.25 + 0.75 * Math.exp(-Math.max(0, h - foot) / 9)); return [P(q[0], q[1], q[2]), dir(n), [k * lerp(1, 0.64, g), k * lerp(1, 0.84, g), k * lerp(1, 0.4, g)]];
+  };
+  const patch = (A, B, f, n, ua, va) => { const Q = A.map((a) => B.map((b) => at1(...f(a, b)))), N = dir(n), U = dir(ua), W = dir(va); for (let i = 0; i + 1 < A.length; i++) for (let j = 0; j + 1 < B.length; j++) { const c = [Q[i][j], Q[i + 1][j], Q[i + 1][j + 1], Q[i][j + 1]]; G.quad4(mat, c[0][0], c[1][0], c[2][0], c[3][0], N, { tint: T, vary: 0, keep: true, ns: c.map((x) => x[1]), mul: c.map((x) => x[2]), ua: U, va: W }); } };
+  const Us = cuts(u0, u1), Hs = cuts(h0, h1, o.sit !== false), Vs = cuts(v0, v1), F = o.faces ?? 'FLRT';
+  if (F.includes('F')) patch(Us, Hs, (u, h) => [u, h, v1], [0, 0, 1], [1, 0, 0], [0, 1, 0]); if (F.includes('T')) patch(Us, Vs, (u, v) => [u, h1, v], [0, 1, 0], [1, 0, 0], [0, 0, 1]);
+  if (F.includes('L')) patch(Vs, Hs, (v, h) => [u0, h, v], [-1, 0, 0], [0, 0, 1], [0, 1, 0]); if (F.includes('R')) patch(Vs, Hs, (v, h) => [u1, h, v], [1, 0, 0], [0, 0, 1], [0, 1, 0]);
+}
+/** A BELL CUT INTO A STONE in low relief: the sign that a stone can be pushed (the half sun is 브란's sign alone). cu, ch = its middle, v = the stone's face [about 330 triangles] */
+export function cutbell(G, mat, P, cu, ch, v, w, h, T, moss = 0) {
+  const B = [[0, 0.02], [0.02, 0.2], [0.07, 0.35], [0.17, 0.46], [0.36, 0.53], [0.57, 0.6], [0.74, 0.72], [0.86, 0.88], [0.92, 1], [1, 1]], O = P(0, 0, 0), top = ch + h / 2, L = unit([-0.5, 0.72, 0.5]), n = 10, S = { tint: T, vary: 0, keep: true, ua: SX }, dir = (d) => { const p = P(d[0], d[1], d[2]); return unit([p[0] - O[0], p[1] - O[1], p[2] - O[2]]); }, N = dir([0, 0, 1]);
+  const half = (t) => { let i = 1; while (i < B.length - 1 && t > B[i][0]) i++; const [a, p] = B[i - 1], [b, q] = B[i]; return lerp(p, q, Math.max(0, Math.min(1, (t - a) / (b - a)))) * w / 2; }, up = (s, t) => 3.4 * Math.sqrt(Math.max(0, 1 - s * s)) * Math.min(1, t * 9) + (t > 0.87 ? 1.3 * Math.sqrt(Math.max(0, 1 - s * s)) : 0), at1 = (s, t) => [cu + s * half(t), top - t * h, v + 0.25 + up(s, t)];
+  const lit = (s, t) => { const e = 0.03, a = at1(Math.min(1, s + e), t), b = at1(Math.max(-1, s - e), t), c = at1(s, Math.max(0, t - e)), d = at1(s, Math.min(1, t + e)), X = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], Y = [c[0] - d[0], c[1] - d[1], c[2] - d[2]], m = unit([X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]]), z = m[2] < 0 ? -1 : 1, k = 0.5 + 0.86 * Math.max(0, z * (m[0] * L[0] + m[1] * L[1] + m[2] * L[2])); return [dir([m[0] * z, m[1] * z, m[2] * z]), k * (Math.abs(t - 0.83) < 0.02 ? 0.7 : 1)]; };
+  const Ts = [0, 0.02, 0.07, 0.17, 0.36, 0.57, 0.74, 0.83, 0.87, 0.93, 1], Q = Ts.map((t) => Array.from({ length: n + 1 }, (_, i) => { const s = Math.sin((i / n - 0.5) * Math.PI), q = at1(s, t), [m, k] = lit(s, t); return [P(q[0], q[1], q[2]), m, [k, k, k]]; }));
+  for (let j = 0; j + 1 < Ts.length; j++) for (let i = 0; i < n; i++) { const c = [Q[j + 1][i], Q[j + 1][i + 1], Q[j][i + 1], Q[j][i]]; G.quad4(mat, c[0][0], c[1][0], c[2][0], c[3][0], N, { ...S, ns: c.map((x) => x[1]), mul: c.map((x) => x[2]), va: UP3 }); }
+  // the groove round it: dark where the chisel went in, darkest under the light
+  const ring = []; for (const t of Ts) ring.push([-half(t), top - t * h, t]); for (const t of [...Ts].reverse()) ring.push([half(t), top - t * h, t]); const g = 2.7, cy = ch - h * 0.08, m = ring.length;
+  const out = ring.map(([a, y]) => { const d = Math.hypot(a, (y - cy)) || 1; return [cu + a + a / d * g * 1.25, y + (y - cy) / d * g * 1.25]; }), dark = ring.map(([a, y]) => { const f = (-a / (w / 2) * 0.5 + (y - cy) / (h / 2) * 0.72) * 0.5 + 0.5; return lerp(0.62, 0.26, Math.max(0, Math.min(1, f))); });
+  for (let i = 0; i < m; i++) { const j = (i + 1) % m, a = ring[i], b = ring[j], c = out[j], d = out[i], gr = (k, y) => { const q = moss * (y < cy ? 0.8 : 0.3); return [k * lerp(1, 0.7, q), k * lerp(1, 0.95, q), k * lerp(1, 0.45, q)]; }; G.quad4(mat, P(cu + a[0], a[1], v + 0.2), P(cu + b[0], b[1], v + 0.2), P(c[0], c[1], v + 0.12), P(d[0], d[1], v + 0.12), N, { ...S, va: UP3, mul: [gr(dark[i], a[1]), gr(dark[j], b[1]), [0.96, 0.96, 0.96], [0.96, 0.96, 0.96]] }); }
+  // its clapper and the loop it hangs by
+  const knob = (y0, y1, r, up1) => { for (let i = 0; i < 5; i++) { const a = -1 + i * 0.4, b = a + 0.4, z = (s) => v + 0.3 + up1 * Math.sqrt(Math.max(0, 1 - s * s)), e = (s) => { const f = 0.62 + 0.4 * (0.5 - s * 0.5); return [f, f, f]; }; G.quad4(mat, P(cu + a * r * 0.6, y0, v + 0.2), P(cu + b * r * 0.6, y0, v + 0.2), P(cu + b * r, y1, z(b)), P(cu + a * r, y1, z(a)), N, { ...S, va: UP3, mul: [[0.4, 0.4, 0.4], [0.4, 0.4, 0.4], e(b), e(a)] }); } };
+  knob(top - h - 4.6, top - h - 0.2, w * 0.1, 2.4); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, b = (i + 1) / 10 * 6.2832, q = (t, r, z) => P(cu + Math.cos(t) * r, top + 2.5 + Math.sin(t) * r, v + z), k = (t) => { const f = 0.66 + 0.5 * Math.max(0, Math.sin(t + 0.6)); return [f, f, f]; }; G.quad4(mat, q(a, 1.7, 0.4), q(b, 1.7, 0.4), q(b, 3.9, 1.5), q(a, 3.9, 1.5), N, { ...S, va: UP3, mul: [[0.36, 0.36, 0.36], [0.36, 0.36, 0.36], k(b), k(a)] }); }
+}
+define({
+  /** THE SQUARED STONE UNDER THE FALLING GATE: as high as the gate must hang for a man (h 110), with a step in front that a tired man sits on (44). { w 74, h 110, d 40 } z = the middle of the high part. Tonight a hundred years have worn it [about 1,000 triangles] */
+  gatestone(G, x, y, z, o = {}) {
+    const old = night(o), w = (o.w ?? 74) / 2, h = o.h ?? 110, d = (o.d ?? 40) / 2, P = at(x, y, z, o.a ?? 0), mat = old ? 'fortburnt' : 'fortstone', T = old ? [0.66, 0.64, 0.7] : [1.04, 1.02, 1], K = old ? { r: 5.5, chip: 0.9, moss: 0.8 } : { r: 2.4, chip: 0.16, moss: 0 };
+    hewn(G, mat, P, -w, w, 40, h, -d, d, { ...K, tint: T, foot: 38, seed: 3 }); hewn(G, mat, P, -w - 5, w + 5, 0, 44, d - 8, d + 30, { ...K, tint: T, foot: 0, seed: 7, cell: 14 }); for (const s of [-1, 1]) box8(G, mat, P, s < 0 ? -w + 1 : w - 3, s < 0 ? -w + 3 : w - 1, 0, 42, -d + 2, d, { tint: T, vary: 0, keep: true, faces: s < 0 ? 'L' : 'R', k: 0.6 });
+    cutbell(G, mat, P, 0, h * 0.77, d - 0.2, 32, 34, T, old ? 0.7 : 0); shadow(G, x, y, z - 14, w * 1.5, d * 3, 0.55);
+  },
+});

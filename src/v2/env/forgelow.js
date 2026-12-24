@@ -1,4 +1,4 @@
-// PIECE 4 (2026-12-24, lane FORGE-B; docs/v2/ENV_KIT.md 28.3): the lower forge - posts of the fire corridor, what stands behind a doorway, the stone of the smith. Same shape as iron.js: PROPS[name](G, x, y, z, o); x, z = the middle of the foot, `rot` in radians.
+// PIECE 4 (2026-12-24, lane FORGE-B; docs/v2/AREA_FORMAT.md 18.9): the lower forge - posts of the fire corridor, what stands behind a doorway, the stone of the smith. Same shape as iron.js: PROPS[name](G, x, y, z, o); x, z = the middle of the foot, `rot` in radians.
 // No texture of its own: ironwall, metal, sootstone, white. Nothing here has a collision.
 import { hash, vnoise } from './geo.js';
 import { PROPS } from './props.js';
