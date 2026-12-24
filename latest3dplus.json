@@ -1,13 +1,13 @@
 {
  "versionName": "1.0.0",
- "versionCode": 514556,
- "sha256": "5c9c5971b832a3ee98580adbaaaa9847106382c1e84a367dc28c9dc301f7b42a",
- "bytes": 36123735,
- "url": "downloads/BloodNocturne3DPlus-1.0.0-514556.apk",
- "built": "2026-12-24T09:31:51Z",
+ "versionCode": 515497,
+ "sha256": "806646f50a4bad56d2fe86623e1b68ca1f76ff99cf0675d1ad2970e1c609b4b0",
+ "bytes": 47888304,
+ "url": "downloads/BloodNocturne3DPlus-1.0.0-515497.apk",
+ "built": "2026-12-24T23:52:22Z",
  "signingCertSha256": "c15e9c825a6b50a0649d86a65baf4e3e682db7a32b59793cfe2b857ca15ae209",
  "appId": "com.bloodnocturne.plus3d",
- "note": "Sixth build of the improved 3D edition; it installs over 514155 and keeps its records. New: hits read better (the numbers no longer cover the bodies, the white flash keeps the shape of whoever is struck, enemies that fly show a mark on the ground before they dive), the great blow goes on after the screen was turned off and on again, the queen of the first part has a cold light of her own and stands out from the floor, the room of the bride is darker and her rings are clear. Settings have a new choice, how bright the picture is. Every notice is a whole polite sentence and says what to do at the moment it is needed (purple attacks, candles and jars, the mirrors of the bride), and the buttons carry the same words as the notices. Talks: the 253 pages of the story and about 200 pages of shorter lines were photographed and looked at; the black page in one talk is gone, people look at what they speak of, listeners nod without throwing the chin up, the nun at her chest stands inside the picture. Places: lamps with glazing bars, thorn trees of one bent trunk, pleated cloth, feathers and petals and leaves instead of six-sided scraps, sharper ground where it is seen at a slant, a bell without a crack in 1697. A thumb that never left the glass goes on steering after a talk.",
+ "note": "Seventh build of the improved 3D edition; it installs over 514556 and keeps its records. New: the fifth part, 'The oath at dawn', about an hour and a quarter. West of the village lie a burnt road, a fallen fort and the great forge under it, tonight and in the night of 1697. Bran, a knight with a tower shield, is met there and can then be called with the call button: he stands with his shield planted, one walks behind him through the fire, and he stops the charge of an armoured foe. New foes: the burning knights of his order (their armour is hit until it glows, then they are relieved, not killed), the chain smith, the dead of the plague, and their captain Gareth with the great axe. A smith is held on the whip against a burning chain (the attack button is held down). The new part can be begun from the page of scenes: its first card is always open, the other eight open once they are reached. Fixes in the older parts: a short tap on the bell in a roll is kept and rings when the hunter stands, bodies keep the colour of their clothes in firelight, a new speaker always gets his own picture.",
  "web": {
   "buildHash": "afee0fcc8374",
   "version": "1.0.0+20261222T2145.eb5c33d2"
