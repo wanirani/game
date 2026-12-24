@@ -20,6 +20,6 @@ export function difficulty() { return cur; }
 export function atkOf(a) {
   if (cur === DIFFICULTY.normal || a.diff !== undefined) return a;
   const M = made[cur.id]; let b = M.get(a);
-  if (b === undefined) { b = Object.freeze({ ...a, diff: cur.id, dmg: a.dmg > 0 ? Math.max(1, Math.round(a.dmg * cur.dmg * (cur.id === 'red' && a.redK !== undefined ? a.redK : 1))) : a.dmg, windup: a.windup * cur.tell, cd: [a.cd[0] * cur.pause, a.cd[1] * cur.pause] }); M.set(a, b); }
+  if (b === undefined) { b = Object.freeze({ ...a, diff: cur.id, dmg: a.dmg > 0 ? Math.max(1, Math.round(a.dmg * cur.dmg * (cur.id === 'red' && a.redK !== undefined ? a.redK : 1))) : a.dmg, windup: a.snap === undefined ? a.windup * cur.tell : Math.max(a.windup * cur.tell, Math.min(a.windup, 0.45)) /* PIECE 4: a red night takes no mark under 0.45 s */, cd: [a.cd[0] * cur.pause, a.cd[1] * cur.pause] }); M.set(a, b); }
   return b;
 }

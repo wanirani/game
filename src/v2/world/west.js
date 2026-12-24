@@ -23,7 +23,7 @@ export function west(era = 'now', flags = {}) {
     deco('hillroad', 0, 0, 0, { pts: ROAD, w: RW, kerb: false, ruts: now ? 1 : 0.8, seed: 5 }), deco('apron', -1100, -0.15, -700, { w: 3700, d: 712, mat: 'sod', cell: 200, k: 0.92 }),
     deco('milestone', 588, 0, 556), solid(566, 540, 44, 30, 0, 90), L(620, 60, 500, 260, now ? ASH : HONEY, now ? 0.5 : 0.7));
   // near at the side: tonight burnt trees and a scarecrow over the wall, that night a lamp on every bend and the finger post
-  if (now) add('road', deco('deadtree', 268, 0, 300, { h: 330 }), deco('deadtree', 1262, 0, 566, { h: 300, flip: true }), deco('scarecrow', 1246, 0, 250, { h: 150 }), deco('deadtree', 236, 0, 640, { h: 260, flip: true }));
+  if (now) add('road', deco('deadtree', 262, 0, 400, { h: 250 }), deco('deadtree', 1262, 0, 440, { h: 240, flip: true }), deco('scarecrow', 1246, 0, 250, { h: 150 }));
   else { for (const [x, z, side] of [[384, 236, 1], [1012, 424, -1], [396, 600, 1]]) add('road', deco('fortlamp', x, 0, z, { side }), solid(x - 10, z - 10, 20, 20, 0, 150), L(x + side * 26, 112, z - 26, 400, HONEY, 0.85)); add('road', deco('scarecrow', 1262, 0, 250, { h: 150 })); }
   // the fence of the field to the east: a strip 90 wide lies behind it, its gap (z 290..370) is where the dead come through and where Bran plants his shield
   for (const [z, d] of [[40, 250], [370, 330]]) add('road', { t: 'blocker', x: 1050, z, w: 14, d, y: 0, h: 700, low: true, fenced: true }, ...Array.from({ length: Math.round(d / 82) }, (_, i) => deco('charposts', 1057, 0, z + 41 + i * 82, { w: 78, n: 3, h: now ? 96 : 104, rot: 90 * D })));
@@ -34,7 +34,7 @@ export function west(era = 'now', flags = {}) {
     L(160, 90, 1270, 380, now ? RED : HONEY, now ? 0.9 : 0.72), L(430, 90, 1260, 380, now ? EM : HONEY, now ? 0.8 : 0.72));
   // the hay cart: in 1697 the dead come for its horses; tonight it lies burnt where it stood. Once the slab lies, the carter has it at the hoist
   if (now || !over) add('ranch', deco('farmcart', 700, 0, 1164, { load: 'hay' }), solid(590, 1118, 220, 92), L(700, 90, 1070, 340, now ? RED : HONEY, now ? 0.7 : 1));
-  else add('yard', deco('farmcart', 1180, UP, 2300, { load: 'none', l: 190 }), solid(1080, 2258, 200, 84, UP));
+  else add('yard', deco('farmcart', 1110, UP, 2300, { load: 'none', l: 190 }), solid(1010, 2258, 200, 84, UP));
   // Greta's gate in the east: the paddock's fence, half burnt tonight
   for (const x of [1020, 1200, 1380]) add('ranch', deco('charposts', x + 45, 0, 1290, { w: 170, n: 4, h: 110 }));
   add('ranch', solid(975, 1284, 500, 14, 0, 700), deco('hayrick', 1340, 0, 1392, { code: now }), solid(1284, 1340, 112, 96), deco('hayrick', 1180, 0, 1410, { r: 50, h: 104, code: now }), solid(1134, 1366, 92, 84), L(1130, 100, 1210, 340, now ? RED : HONEY, now ? 0.5 : 0.95),
@@ -52,7 +52,7 @@ export function west(era = 'now', flags = {}) {
     low(-36, 1966, 36, ZN - 1966, 'FR', { h: 90, y: UP }), low(1500, 1966, 36, ZN - 1966, 'FL', { h: 90, y: UP }),
     deco('brokenedge', 750, UP, ZN, { w: 1500, dir: 1, seed: 3, mat: 'soil' }),
     { t: 'prop', mesh: 'roadbell', fine: true, x: 330, y: UP, z: 2214, h: 176, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: now ? { r: 170, i: 0.7, y: UP + 120, c: [0.6, 0.86, 0.9] } : { r: 170, i: 0.4, y: UP + 60, c: HONEY } },
-    deco('stonehoist', 1010, UP, 2330, {}), solid(950, 2284, 120, 92, UP), deco('blockstack', 1360, UP, 2170, {}), solid(1286, 2140, 150, 60, UP, 70), deco('blockstack', 140, UP, 2330, { nx: 3 }), solid(82, 2304, 116, 52, UP, 70),
+    deco('stonehoist', 1290, UP, 2330, {}), solid(1230, 2284, 120, 92, UP), deco('blockstack', 1360, UP, 2170, {}), solid(1286, 2140, 150, 60, UP, 70), deco('blockstack', 140, UP, 2330, { nx: 3 }), solid(82, 2304, 116, 52, UP, 70),
     L(780, UP + 160, 2150, 520, now ? [0.55, 0.62, 0.95] : HONEY, now ? 0.45 : 0.7));
   if (!now) add('yard', deco('fortlamp', 560, UP, 2370, { side: 1 }), solid(550, 2360, 20, 20, UP), L(586, UP + 118, 2350, 420, HONEY, 1.1));
   // ── the ditch and what lies over it ──

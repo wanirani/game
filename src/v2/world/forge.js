@@ -70,7 +70,7 @@ export function forge(era = 'now', flags = {}) {
   add('furnace', wall(860, 1500, 40, 1200, 'R', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 1500, 40, 430, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 2070, 40, 630, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), low(now ? 860 : 1030, 1464, now ? 1280 : 1110, 36, DN),
     ...F.pillars.flatMap(([x, z]) => now || x !== 1080 || z !== 1680 ? [deco('forgepillar', x, DN, z, { r: 40 }), solid(x - 37, z - 37, 74, 74, DN, 400)] : []),
     L(1000, DN + 160, 2300, 420, now ? RED : HONEY, 0.7), L(2020, DN + 160, 2000, 420, now ? COLD : HONEY, 0.7), L(AX, DN + 160, 1640, 560, now ? [0.7, 0.45, 0.4] : HONEY, 0.7));
-  if (!now) add('furnace', stairs(F.stair.x, F.stair.z, F.stair.w, F.stair.d, 'z-', DN, 300, 20), solid(1030, 1460, 12, 300, DN, 360), wall(2140, 1890, 40, 220, 'L', { y: DN, h: 300, mat: G7 }));   // (its last 80 px are low enough to step off sideways)
+  if (!now) add('furnace', stairs(F.stair.x, F.stair.z, F.stair.w, F.stair.d, 'z-', DN, 300, 20), solid(1030, 1460, 12, 300, DN, 360), wall(2140, 1890, 40, 220, 'L', { y: DN, h: 300, mat: G7 }), floor(2100, 1930, 40, 140, DN), shut(860, 1460, 40, 40, { y: -100, h: 1200 }));   // (its last 80 px are low enough to step off sideways)
 
   if (now) {
     // ── R4 the scale room and its stair ──

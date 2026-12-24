@@ -22,6 +22,7 @@
 //   node tools/v2/world_verify_node.mjs [--areas a,b] [--json out.json]   exit 1 over a limit
 import fs from 'node:fs';
 import { loadPropsNode } from './world_node.mjs';
+import { hiddenAt } from '../../src/v2/world/live.js';
 import { dropIn } from './world_dropin.mjs';
 import { hopCheck } from './hop_check.mjs';
 loadPropsNode();
@@ -77,14 +78,14 @@ function triGrid(W) {
       const t = [f[a], f[a + 1], f[a + 2], f[b], f[b + 1], f[b + 2], f[c], f[c + 1], f[c + 2]];
       const e1 = [t[3] - t[0], t[4] - t[1], t[5] - t[2]], e2 = [t[6] - t[0], t[7] - t[1], t[8] - t[2]];
       const nrm = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
-      t.push(nrm[0], nrm[1], nrm[2], m.tex); up += Math.sign(nrm[1]) * (Math.abs(nrm[1]) > 0.9 * Math.hypot(...nrm) ? 1 : 0); T.push(t);
+      t.push(nrm[0], nrm[1], nrm[2], m.tex, m.chunk); up += Math.sign(nrm[1]) * (Math.abs(nrm[1]) > 0.9 * Math.hypot(...nrm) ? 1 : 0); T.push(t);
     }
   }
   const sgn = up >= 0 ? 1 : -1, S = 120, map = new Map();
   T.forEach((t, i) => { const a0 = Math.floor(Math.min(t[0], t[3], t[6]) / S), a1 = Math.floor(Math.max(t[0], t[3], t[6]) / S), b0 = Math.floor(Math.min(t[2], t[5], t[8]) / S), b1 = Math.floor(Math.max(t[2], t[5], t[8]) / S); for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) { const k = a * 100003 + b; let L = map.get(k); if (!L) map.set(k, L = []); L.push(i); } });
   return { T, sgn, S, map };
 }
-function blockedRay(TG, o, p) {   // any front-facing triangle between eye o and point p (t in 0.02..0.985)?
+function blockedRay(TG, o, p, hide = null) {   // any front-facing triangle between eye o and point p (t in 0.02..0.985)?
   const { T, sgn, S, map } = TG, d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
   const a0 = Math.floor(Math.min(o[0], p[0]) / S), a1 = Math.floor(Math.max(o[0], p[0]) / S), b0 = Math.floor(Math.min(o[2], p[2]) / S), b1 = Math.floor(Math.max(o[2], p[2]) / S);
   const done = new Set();
@@ -92,7 +93,8 @@ function blockedRay(TG, o, p) {   // any front-facing triangle between eye o and
     const L = map.get(a * 100003 + b); if (!L) continue;
     for (const i of L) {
       if (done.has(i)) continue; done.add(i);
-      const t = T[i]; if ((t[9] * d[0] + t[10] * d[1] + t[11] * d[2]) * sgn >= 0) continue;   // back face: not drawn
+      const t = T[i]; if (hide !== null && hide.includes(t[13])) continue;   // PIECE 4: a chunk that stage.hide takes away while he stands here is not drawn
+      if ((t[9] * d[0] + t[10] * d[1] + t[11] * d[2]) * sgn >= 0) continue;   // back face: not drawn
       const e1x = t[3] - t[0], e1y = t[4] - t[1], e1z = t[5] - t[2], e2x = t[6] - t[0], e2y = t[7] - t[1], e2z = t[8] - t[2];
       const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x, det = e1x * px + e1y * py + e1z * pz;
       if (Math.abs(det) < 1e-9) continue;
@@ -207,8 +209,8 @@ for (const id of LIST) {
       const hid = [], bySec = {}; let n = 0, part = 0;
       for (const c of cells) {
         const sec = sectionAt(W2, c[0], c[1]); if (!sec?.cam) continue; n++; const S = bySec[sec.id] ??= { tested: 0, hidden: 0 }; S.tested++;
-        let worst = 0, tex = null;
-        for (const face of [1, -1]) { const o = eye(sec.cam, c[0], c[2], c[1], face, viewH); let k = 0; for (const hy of [6, 52, 100]) { const t = blockedRay(TG, o, [c[0], c[2] + hy, c[1]]); if (t) { k++; tex = t; } } worst = Math.max(worst, k); }
+        let worst = 0, tex = null; const hide = hiddenAt(a2.stage, c[0], c[1]);
+        for (const face of [1, -1]) { const o = eye(sec.cam, c[0], c[2], c[1], face, viewH); let k = 0; for (const hy of [6, 52, 100]) { const t = blockedRay(TG, o, [c[0], c[2] + hy, c[1]], hide); if (t) { k++; tex = t; } } worst = Math.max(worst, k); }
         if (worst === 3) { hid.push([c[0], c[1], tex, sec.id]); S.hidden++; } else if (worst === 2) part++;
       }
       const nearBell = hid.filter((h) => bells.some((b) => Math.hypot(h[0] - b.x, h[1] - b.z) <= 60)), zones = (ZONES[id] ?? []).map((q) => ({ ...q, n: hid.filter((h) => h[0] >= q.x0 && h[0] <= q.x1 && h[1] >= q.z0 && h[1] <= q.z1).length }));
