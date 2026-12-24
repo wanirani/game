@@ -36,7 +36,7 @@ export const LANDS = {
   forge_now: [
     { who: 'bran', piece: 4, can: 'playAs.bran', always: true, from: 'p4_hammer_lent', until: 'p4_corridor_out', keep: [2500, 3140, 660, 2440], door: { x: 2415, z: 985, face: [0.95, -0.3] }, free: [2510, 2570, 780, 960], mine: { walk_fire_cut: 'walk_fire' }, tell: 'bran_guard',
       rise: [{ x: 2740, z: 830, face: [1, 0.2] }, { x: 2900, z: 1230, face: [0, 1], from: 'done:ev6_voice_1' }, { x: 2900, z: 1590, face: [0, 1], from: 'p4_loren_sent' }, { x: 2900, z: 2010, face: [0, 1], from: 'p4_markus_sent' }] },
-    { who: 'bran', piece: 4, can: 'playAs.bran', always: true, from: 'done:ev6_handover', until: 'p4_gareth_knelt', keep: [860, 2160, 1470, 2790], door: { x: 1080, z: 1738, face: [0.25, 0.97] }, sit: true, free: [1160, 1840, 1750, 2390],
+    { who: 'bran', piece: 4, can: 'playAs.bran', always: true, from: 'done:ev6_handover', until: 'p4_gareth_knelt', keep: [860, 2160, 1470, 2790], door: { x: 1146, z: 1696, face: [0.97, 0.25] }, sit: true, free: [1160, 1840, 1750, 2390],
       rise: { x: 1500, z: 1660, face: [0, 1] }, back: { x: 1592, z: 2372, face: [-0.8, -0.6] } },
   ],
 };
@@ -158,6 +158,7 @@ export class Duo {
     if (!this._wear(id)) { sc.host.st.state.hero = was; return; }
     if (id !== HE) { this.L = landOf(sc.area, sc.host) ?? this.L; if (this.L !== null && this.L.always === true) { sc.ally._end(); this._post(sc.area); if (sc.host.les.on) sc.host.unteach(sc.host.les.id); /* (the lesson of the shield that is called says the wrong button now) */ const F = this.L.free; if (F !== undefined) { at.x = Math.min(F[1], Math.max(F[0], at.x)); at.z = Math.min(F[3], Math.max(F[2], at.z)); } } }   // (a row whose `from` was set since he came in)
     else if (was === 'bran') this._parts(at, ox, oy, oz);
+    if (id === 'bran') for (const e of sim.enemies) if (e.active && !e.dead && e.def.boss) { const dx = e.x - at.x, dz = e.z - at.z, d = Math.hypot(dx, dz) || 1; at.face = [dx / d, dz / d]; }   // (the captain charges a second later: the shield is on his side)
     sim.setHero(id); sc._enterAt(null, at); h._px = h.x; h._py = h.y; h._pz = h.z; h.ifr = Math.max(h.ifr, GRACE); this.calm = GRACE; sc.visY = sc.visYP = h.y; sc.cam.snap = true;
     sc._makeFxHandles(); sc.grown(); if (id !== HE) this.rest(); else { sim.rest = null; sc.ch._rest(); }
   }
