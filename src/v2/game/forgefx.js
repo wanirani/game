@@ -56,7 +56,7 @@ export class ForgeFx {
     const sc = this.sc, S = sc.sim; this.release(); if (!S) return; this.S = S; for (const e of S.enemies ?? NO) this._see(e);
     for (const q of S.mv?.flames ?? NO) { const f = new Fire(q, sc.W); this.fires.push(f); sc.W.lights?.push(f.row); }
     this.cap = S.cap ?? null; this.on = this.foes.length > 0 || this.fires.length > 0 || this.cap !== null || S.bran !== undefined && S.kit?.id === 'bran';
-    this.p4on = pieceOf() >= 4; if (this.p4on && sc.W.lights) sc.W.lights.push(this.pot);   // (by the page's piece, not by the story's host: a test page has no host)
+    this.p4on = pieceOf() >= 4; if (this.p4on && sc.W.lights && !sc.W.lights.includes(this.pot)) sc.W.lights.push(this.pot);   // (by the page's piece, not by the story's host: a test page has no host)
     if (sc.amb?.anvil) sc.amb.anvil.onStroke = this.stroke ??= (who, n, level) => this._stroke(level);
   }
   _see(e) { if (e.kind === 'ember_knight' || e.kind === 'chain_smith' || e.kind === 'gareth') this.foes.push(new Foe(e)); }

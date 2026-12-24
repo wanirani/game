@@ -48,3 +48,5 @@ MY LOOK AT YOUR FIRST BEATS (main session, 15:20 UTC; your 72 pictures of 15:12,
 HOST HAS REPORTED (15:23 UTC): read the seven points "OPEN, FOR ENGINE" in the REPORT of logs/host.md. movers.js, the banner and every file of src/v2/game he had are yours now, with no wait. Main session's own small edits in your file game/index.js at 15:20 UTC: `calm` in _bodyTint and one line for the kinds gareth and chain_smith before the line of skeleton_mage; leave them in.
 
 GARETH HAS REPORTED (main session, 16:04 UTC). One line of yours, please, now: src/v2/game/chapter.js line 122, OLD `if (!fresh && e.bphase === 2) B.cur = B.hp;` NEW `if (!fresh && (e.bphase === 2 || D.locks !== undefined)) B.cur = B.hp;` (without it an app closed between his fall and his waking gives the captain full health again). Proof: node tools/v2/gareth_states.mjs (28 of 28 without --patch).
+
+FROM THE MAIN SESSION (16:33 UTC): index.js, the line of the captain's light: k 0.6 -> 0.85 (one number; the arena's floor is cold grey now, so he may be brighter).

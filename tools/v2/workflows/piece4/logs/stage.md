@@ -1,5 +1,7 @@
 - 16:21 UTC started; reading (time box 100 min: to 18:00)
 - 16:25 films4b.js (new, taken in by films.js and films2.js), threeline.js (new: the whip from fists to wrist + the burning chain); first trial of chain_takes
+- 16:36 chain_takes: third trial good (film_look forge_past, 0 errors): furnace, red-hot links round the waist, whip taut to the wrist, the hold's picture = the hunter's shoulder and fists at the right, the smith's face upper left, lower quarter free for the words. Smith holds himself in the lean of `push`.
+- 16:36 ember_shown: second trial good: the old pot opens in his hands, the new one with the sharp half sun stands beside him on the hearth; the smith looks down, still, head back, laughs. His whip is put away for it (emptyHand in threeline.js).
 
 ## FOR HOLD (written 16:32; new lines are added below, never changed silently)
 1. **storyhost.js `SHOTS`: a film plays only if its name has a row there** (api.camera: `H.shot = SHOTS[shot] ?? null`, no row = `dir.shot(null)`). None of the 13 names of rows 51 to 93 has one. Please add behind `gate_held_up` (the rig is only the fallback when a film cannot be made):
