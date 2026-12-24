@@ -9,6 +9,7 @@ import { SPR } from '../fx/sprites.js';
 import { groundAt } from '../b/world.js';
 import { feel } from '../feel/index.js';
 import { TUNE } from '../play/index.js';
+import { DawnShow } from './dawnshow.js';   // PIECE 4: 「새벽 서약」, the great blow of the man with the shield: while it is on, the calls below are its own
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, out3 = (x) => { const t = 1 - clamp(x, 0, 1); return 1 - t * t * t; };
 const END = 1.75;   // seconds after the slam until nothing of it is left
@@ -49,18 +50,19 @@ export class UltShow {
     this.mR = 130.5; this.mD = 150.5; this.top = 900.5;                          // the moon: how large it may be here, how far behind him; how high the place is
     this.won = []; this.bt = -1; this.btp = -1; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.camOn = false; this.N = { px: 0.5, py: 0.5, pz: 0.5, fx: 0.5, fy: 0.5, fz: 0.5 }; this.T = new Float64Array(6); this.cd = 0.6; this.cp = 0.15;
     this.dk = 0.001; this.tn = new Float32Array(3); this.wk = new Float32Array(10); this.wOn = false; this.rim = new Float32Array(4); this.rimH = new Float32Array(4); this.sx = 0.5; this.sz = 0.5; this.sy = 0.5; this.pet = 0.5; this.gat = 0.5; this.sent = 0; this.lastL = -1.5; this.bellAt = -9.5; this.bellN = 0; this.tone0 = null;
-    this.pos = { x: 0.5, y: 0.5, z: 0.5 }; this.vp = new Float32Array(16); this.ids = new Int32Array(64); this.idN = 0; this._sh = false;
+    this.pos = { x: 0.5, y: 0.5, z: 0.5 }; this.vp = new Float32Array(16); this.ids = new Int32Array(64); this.idN = 0; this._sh = false; this.dawn = new DawnShow(this);
   }
   /** with a new effect engine (an area, a tier, a context that came back) */
-  make() { const fx = this.sc.fx; if (this.look) { try { if (fx && fx.gl === this.look.gl && !fx.gl.isContextLost()) this.look.dispose(); } catch { /* the old context is gone */ } } this.look = null; this.stop(); if (!fx || !fx.gl) return; try { this.look = new UltLook(fx.gl, fx.tex); } catch (e) { console.warn('[v2g] the great blow is not drawn:', String(e?.message ?? e)); } }
+  make() { this.dawn.make(); const fx = this.sc.fx; if (this.look) { try { if (fx && fx.gl === this.look.gl && !fx.gl.isContextLost()) this.look.dispose(); } catch { /* the old context is gone */ } } this.look = null; this.stop(); if (!fx || !fx.gl) return; try { this.look = new UltLook(fx.gl, fx.tex); } catch (e) { console.warn('[v2g] the great blow is not drawn:', String(e?.message ?? e)); } }
   /** MEND 3: the drawing context was taken in the middle of the blow (he left the app for a moment): where the show stood, and back to it when everything has been made again */
   keep() { return this.on && this.sc.sim?.U?.on === true ? { on: true, camOn: this.camOn, t: this.t, tp: this.tp, x: this.x, y: this.y, z: this.z, vx: this.vx, vz: this.vz, sx: this.sx, sy: this.sy, sz: this.sz, dk: this.dk, pet: this.pet, gat: this.gat, lastL: this.lastL, sent: this.sent } : null; }
   resume(k) { if (k === null || this.look === null) return; Object.assign(this, k); this.look.S.fwd[0] = this.vx; this.look.S.fwd[1] = this.vz; this.look.low = this.sc.fx?.tier === 'low'; this.look.ground(this.x, this.z, this.y, TUNE.ult.r, (x, z) => groundAt(this.sc.W, x, z, this.y + 90)); }
-  stop() { this.on = false; this.bt = -1; this.camOn = false; this.cut = 0; if (this.look) this.look.clear(); this._veiled(); }
+  stop() { this.dawn.stop(); this.on = false; this.bt = -1; this.camOn = false; this.cut = 0; if (this.look) this.look.clear(); this._veiled(); }
   /** the flames are told where the moon stands (fx/engine.js uMoon): those behind it are not painted over it */
   _veiled() { const P = this.sc.fx?.particles; if (!P) return; if (!this.on || this.look === null) { P.moonK[0] = 0; return; } const S = this.look.S; P.moon.set(S.moon); P.moonK[0] = S.moonK[1] * (1 - ss(0.05, 0.45, S.brk)); P.moonK[1] = S.depth; }
   /** the same for a lamp's halo at (x, y, z), which is laid down by the CPU -> how much of it is seen (1 = all) */
   hid(x, y, z) {
+    if (this.dawn.on) return this.dawn.hid(x, y, z);
     if (!this.on || this.look === null) return 1; const S = this.look.S, M = S.moon, k = S.moonK[1] * (1 - ss(0.05, 0.45, S.brk)); if (k < 0.01) return 1;
     const E0 = this.sc.eye, F = this.sc.camF, ax = x - E0[0], ay = y - E0[1], az = z - E0[2], bx = M[0] - E0[0], by = M[1] - E0[1], bz = M[2] - E0[2], w = ax * F[0] + ay * F[1] + az * F[2], m = bx * F[0] + by * F[1] + bz * F[2]; if (w < m - S.depth + 6) return 1;
     const q = m / w, dx = ax * q - bx, dy = ay * q - by, dz = az * q - bz; return 1 - k * (1 - ss(0.96, 1.2, Math.sqrt(dx * dx + dy * dy + dz * dz) / M[3]));
@@ -132,6 +134,7 @@ export class UltShow {
   }
   /** a blow of the bell or of the great blow on one body (index.js hooks.hit, in the place of a blow of the whip): the light comes from the side of the ring. The screen is not shaken once for each of them */
   hit(e, mv, x, y, z, dx, dz, kill) {
+    if (mv.id === 'oath.wall' || mv.id === 'oath.hammer') { this.dawn.hit(e, mv, x, y, z, dx, dz, kill); return; }
     const fx = this.sc.fx, P = fx?.particles, id = mv.id; if (kill) e._ulk = true; const gy = e.gy ?? 0;
     if (id === 'bell') {
       if (P) { const n = this.sc.sim.time - this.bellAt < 0.4 ? ++this.bellN : (this.bellN = 0); this.bellAt = this.sc.sim.time; P.emit(LK.touch, x, y, z, 0, 1, 0, 1.3, gy); P.emit(LK.sparkW, x, y, z, dx, 0.35, dz, 1, gy); fx.lights.add(x, y + 10, z, 170, HOT, 1.1, 0.2, 0, 0); if (n < 1) { fx.feel.hitStop(0.03); } fx.trauma(n < 1 ? 0.16 : 0.04, dx, 0, dz); if (kill) P.emit(LK.soul, e.x, e.y ?? gy, e.z, 0, 1, 0, 0.7, gy); }
@@ -151,7 +154,7 @@ export class UltShow {
   }
   // ───────── a tick ─────────
   tick(h, pdt) {
-    if (this.bellAt > 0 && this.sc.sim.time < this.bellAt) this.bellAt = -9; if (this.bt >= 0) { this.btp = this.bt; this.bt += pdt; if (this.bt > 0.62) { this.bt = -1; if (this.look && !this.on) this.look.clear(); } } if (!this.on) return; const fx = this.sc.fx; this.tp = this.t;
+    if (this.bellAt > 0 && this.sc.sim.time < this.bellAt) this.bellAt = -9; if (this.bt >= 0) { this.btp = this.bt; this.bt += pdt; if (this.bt > 0.62) { this.bt = -1; if (this.look && !this.on) this.look.clear(); } } if (this.dawn.look === null && this.sc.sim.kit.id === 'bran') this.dawn.need(); if (this.dawn.on) { this.dawn.tick(h, pdt); return; } if (!this.on) return; const fx = this.sc.fx; this.tp = this.t;
     if (h.act === 'ult' && h.actT >= this.t - 0.05) this.t = h.actT; else { this.t += pdt; if (h.act !== 'ult' && this.t < TUNE.ult.slam && this.cut <= 0) this.cut = 1; }
     if (this.cut > 0) { this.cut -= pdt / 0.25; if (this.cut <= 0) { this.stop(); return; } }
     if (this.t > TUNE.ult.slam + END) { this.stop(); return; }
@@ -161,13 +164,13 @@ export class UltShow {
     if (t > S + 0.1 && t < S + 0.95) { this.pet += pdt; if (this.pet > (low ? 0.16 : 0.06)) { this.pet = 0; fx.particles.emit(LK.petal, this.x, this.y, this.z, 0, 1, 0, 1, this.y); } }
   }
   /** how high his body is over the ground in this moment (picture only; the rules keep him where he stands) */
-  lift(t = this.t) { if (!this.on || this.cut > 0) return 0; const S = TUNE.ult.slam, a = S - 0.24; if (t <= a || t >= S) return 0; const u = (t - a) / (S - a); return 94 * (u < 0.62 ? 1 - Math.pow(1 - u / 0.62, 2.2) : 1 - Math.pow((u - 0.62) / 0.38, 2.4)); }
-  liftAt(a) { return this.on ? this.lift(this.tp + (this.t - this.tp) * a) : 0; }
+  lift(t = this.t) { if (this.dawn.on) return this.dawn.lift(); if (!this.on || this.cut > 0) return 0; const S = TUNE.ult.slam, a = S - 0.24; if (t <= a || t >= S) return 0; const u = (t - a) / (S - a); return 94 * (u < 0.62 ? 1 - Math.pow(1 - u / 0.62, 2.2) : 1 - Math.pow((u - 0.62) / 0.38, 2.4)); }
+  liftAt(a) { if (this.dawn.on) return this.dawn.liftAt(a); return this.on ? this.lift(this.tp + (this.t - this.tp) * a) : 0; }
   _bellY() { return Math.min(this.top - 12, this.mR >= 120 ? 258 : 212); }   // where the crown of the bell hangs (over his ground)
   // ───────── the camera: laid over the play camera (which goes on by itself), taken off again before its next tick ─────────
   give(c) { if (!this.camOn) return; const N = this.N; c.px = N.px; c.py = N.py; c.pz = N.pz; c.fx = N.fx; c.fy = N.fy; c.fz = N.fz; this.camOn = false; }
   take(c) {
-    if (!this.on) return; const t = this.t, T = TUNE.ult, A = T.tolls, S = T.slam;
+    if (!this.on) return; if (this.dawn.on) { this.dawn.take(c); return; } const t = this.t, T = TUNE.ult, A = T.tolls, S = T.slam;
     let k = ss(0, 0.44, t); k -= 0.30 * ss(A[0], A[0] + 0.2, t) + 0.28 * ss(A[1], A[1] + 0.2, t) + 0.26 * ss(A[2], A[2] + 0.22, t); k += 0.26 * ss(1.86, 2.04, t) - 0.42 * ss(S, S + 0.09, t); if (t >= S + 0.09) k = 0; if (this.cut > 0) k *= this.cut; k = clamp(k, 0, 1); if (k <= 0.0005) return;
     const N = this.N; N.px = c.px; N.py = c.py; N.pz = c.pz; N.fx = c.fx; N.fy = c.fy; N.fz = c.fz; this.camOn = true;
     const fy = this.y + 104, D = Math.hypot(c.px - this.x, c.py - fy, c.pz - this.z), P0 = Math.asin(clamp((c.py - fy) / D, -1, 1)), p = P0 - this.cp, d = D * this.cd, ex = this.x - this.vx * Math.cos(p) * d, ey = fy + Math.sin(p) * d, ez = this.z - this.vz * Math.cos(p) * d;
@@ -208,7 +211,7 @@ export class UltShow {
   }
   _basis(s, x, y, z, r) { s.c[0] = x; s.c[1] = y; s.c[2] = z; s.c[3] = r; s.a[0] = 1; s.a[1] = 0; s.a[2] = 0; s.v[0] = 0; s.v[1] = 0; s.v[2] = 1; s.ca[0] = 1.05; s.ca[1] = 1.15; s.ca[2] = 1.35; s.cb[0] = 0.42; s.cb[1] = 0.62; s.cb[2] = 1.2; }
   /** the colour of the night on a body: put on before it is drawn, taken off after */
-  tint(o) { const t = o.tint, s = this.tn, k = this.on ? this.dk * 0.75 : 0; s[0] = t[0]; s[1] = t[1]; s[2] = t[2]; if (k > 0) { t[0] *= 1 - 0.46 * k; t[1] *= 1 - 0.28 * k; t[2] *= 1 + 0.12 * k; } }
+  tint(o) { const t = o.tint, s = this.tn, k = this.on ? this.dk * 0.75 : 0; s[0] = t[0]; s[1] = t[1]; s[2] = t[2]; if (this.dawn.on) { this.dawn.tint(o); return; } if (k > 0) { t[0] *= 1 - 0.46 * k; t[1] *= 1 - 0.28 * k; t[2] *= 1 + 0.12 * k; } }
   untint(o) { const t = o.tint, s = this.tn; t[0] = s[0]; t[1] = s[1]; t[2] = s[2]; }
   /** the lash is moonlight while the great blow lasts: put on before the whip is drawn, taken off after */
   whip(wr, w) { if (!this.on) return; const k = ss(0.05, 0.35, this.t) * (1 - ss(TUNE.ult.slam + 0.5, TUNE.ult.slam + 1.2, this.t)) * (this.cut > 0 ? this.cut : 1), s = this.wk, T = wr.tone, C = wr.trailCol, G = w.glowCol; for (let i = 0; i < 3; i++) { s[i] = T[i]; s[3 + i] = C[i]; s[6 + i] = G[i]; T[i] += (W_TONE[i] - T[i]) * k; C[i] += (W_TRAIL[i] - C[i]) * k; G[i] += (W_GLOW[i] - G[i]) * k; } s[9] = wr.minPx; wr.minPx += (Math.max(3.4, this.sc.env.viewport[1] * 0.0052) - wr.minPx) * k; this.wOn = true; }
@@ -233,10 +236,11 @@ export class UltShow {
   behind(x, z) { return this.on && (x - this.x) * this.vx + (z - this.z) * this.vz > this.mD - 10 ? 1 - ss(0.2, 0.7, this.dk) : 1; }
   /** the edge of light of one body (index.js _chars): R = what it would have worn */
   rimOf(e, R, warn) { if (!this.on || !(this.dk > 0.02) || warn) return R; return this.rim; }
-  under(a, vp, eye) { if (!this.on) return 0; if (!this.look) { this.dk = 0; this._step(vp); return 0; } const sc = this.sc; this._state(a, vp); this._step(vp); this._veiled(); return this.look.under(vp, eye, sc.camR, sc.camU, sc.camF); }
-  over(a, vp, eye) { if (!this.look) return 0; if (!this.on) { if (this.bt < 0) return 0; this._small(a); } return this.look.over(this.on ? this.vp : vp, eye, this.sc.camR); }
+  under(a, vp, eye) { if (!this.on) return 0; if (this.dawn.on) return this.dawn.under(a, vp, eye); if (!this.look) { this.dk = 0; this._step(vp); return 0; } const sc = this.sc; this._state(a, vp); this._step(vp); this._veiled(); return this.look.under(vp, eye, sc.camR, sc.camU, sc.camF); }
+  over(a, vp, eye) { if (this.dawn.on) return this.dawn.over(a, vp, eye); if (!this.look) return 0; if (!this.on) { if (this.bt < 0) return 0; this._small(a); } return this.look.over(this.on ? this.vp : vp, eye, this.sc.camR); }
   /** every program, buffer and texture of it is drawn once while the area loads: the first press costs nothing */
   warm(end) {
+    this.dawn.need(); if (this.sc.sim.kit.id === 'bran') { this.dawn.warm(end); return; }
     const L = this.look, sc = this.sc, fx = sc.fx; if (!L || !fx) return; if (end) { this.stop(); return; }
     const h = sc.sim.hero, c = sc.cam, l = Math.hypot(c.fx, c.fz) || 1; this.on = true; this.x = h.x; this.y = h.y; this.z = h.z; this.vx = c.fx / l; this.vz = c.fz / l; this.sx = h.x + 40; this.sz = h.z; this.sy = h.y; L.ground(h.x, h.z, h.y, TUNE.ult.r, (x, z) => groundAt(sc.W, x, z, h.y + 90)); L.lance(h.x, h.y, h.z, 2.1, 0.5, 300); this.t = this.tp = 2.16;
     for (const k in LK) if (LK[k].sprite !== undefined) fx.particles.emit(LK[k], h.x + 50, h.y + 40, h.z, 0, 1, 0, 0.4, h.y);
