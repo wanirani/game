@@ -25,6 +25,7 @@ const potFor = (d, a3, then) => { if (!a3) return; if (a3.potG) { then?.(a3); re
 // ───────── the captain (tonight) ─────────
 const CG = [1500, 2330], CB = [1463, 2307], FL = [1534, 2306];   // his place before the furnace, whoever stands before him, the helm on the floor
 const ASH = E({ sprite: SPR.FLAKE, add: 0, n: 3, shape: 3, rad: 80, h: [90, 170], speed: [4, 16], drag: 0.6, grav: 34, life: [1.8, 2.8], size: [3, 6], spin: [-3, 3], c0: [0.8, 0.74, 0.7, 0.95], c1: [0.24, 0.22, 0.22, 0], min: 1 });
+const FLY = E({ sprite: SPR.EMBER, n: 9, shape: 3, rad: 14, h: [0, 34], speed: [60, 190], drag: 1.6, grav: 260, life: [0.6, 1.5], size: [3, 6.5], c0: [3.4, 1.5, 0.35, 1], c1: [1.6, 0.25, 0.04, 0], min: 4 });   // what the chain leaves in the air
 /** Gareth, whatever state he is in, or null */
 const captain = (d) => { const e = d.boss(); return e && e.kid === 'gareth' && e._a3 ? e : null; };
 /** he is there now, looking at (fx, fz) */
@@ -55,10 +56,10 @@ export const FILMS4B = {
   // no sound: the lid of the old pot opens, the coals are alive, his thumb on the worn stamp; behind him the same pot, new. The smith looks down, looks up and laughs
   ember_shown: (d) => {
     const p = man(d, 'hadwin1'), a = d.sc.heroA; d.mark(1380, 2022, 1371, 1950); stand(d, p, ES[0], ES[1], EH[0], EH[1]);
-    const lid = (k) => { if (a && a.potG) a.lid = k; }, act = p ? { hadwin1: 'laugh' } : undefined;
+    const lid = (k) => { if (a && a.potG) a.lid = k; }, act = p ? { hadwin1: 'laugh' } : undefined, T = p ? (d.line3 ??= new ThreeLine(d.sc)) : null;   // the burning chain still has his waist; the whip is not in the picture
     return [
-      [3.2, [1388, 102, 1940], [1384, 100, 1950], [1357, 62, 2050], [1357, 63, 2050], { near: 14, on: () => { let up = true; const whip = emptyHand(d.sc); d.undo = () => { up = false; if (a) a.pot(''); whip(); }; potFor(d, a, () => { if (up) { a.pot('stamp'); a.lid = 0; } }); }, per: (q, u) => lid((u - 0.2) / 0.35) }],
-      [4.4, [1336, 104, 1905], [1340, 102, 1914], [1400, 84, 2012], [1400, 85, 2012], { act, on: () => d.mark(EH[0], EH[1], ES[0], ES[1]), per: () => lid(1) }],
+      [3.2, [1388, 102, 1940], [1384, 100, 1950], [1357, 62, 2050], [1357, 63, 2050], { near: 14, on: () => { let up = true; if (T) { d.stays = true; T.on(p); } const whip = emptyHand(d.sc); d.undo = () => { up = false; if (a) a.pot(''); whip(); unline(d); }; potFor(d, a, () => { if (up) { a.pot('stamp'); a.lid = 0; } }); }, per: (q, u) => lid((u - 0.2) / 0.35) }],
+      [4.4, [1336, 104, 1905], [1340, 102, 1914], [1400, 84, 2012], [1400, 85, 2012], { act, on: () => d.mark(EH[0], EH[1], ES[0], ES[1]), per: (q, u) => { lid(1); if (T) T.heat = 1 + 1.2 * u; } }],
     ];
   },
 };
@@ -189,8 +190,11 @@ const rests = (d) => { const e = captain(d); if (e && (e.state === 'dead' || e.d
 export const PAGES4B = {
   // while he holds: the last picture of chain_takes, for all three words
   'p4.chain': (d) => { if (d.line3 === undefined || d.line3 === null || !d.stays) { const p = man(d, 'hadwin1'); if (!p) return []; const T = d.line3 ??= new ThreeLine(d.sc); d.mark(LH[0], LH[1], LS[0], LS[1]); stand(d, p, LS[0], LS[1], LH[0], LH[1]); d.stays = true; T.on(p); T.slide(30); d.undo = unline; } return [[...HOLD, { hero: 'hauled_line', act: { hadwin1: 'push' }, near: 24 }], 'keep', 'keep']; },
-  // he laughs once more (the last picture of ember_shown), then the old man, then the promise
-  'p4.let_go': (d) => { const G = turns('p4.let_go', { dist: [150, 168, 128] })(d); if (man(d, 'hadwin1')) G[0] = [[1340, 102, 1914], [1343, 101, 1920], [1400, 85, 2012], [1400, 85, 2012], { act: { hadwin1: 'laugh_on' } }]; return G; },
+  // he laughs once more (the last picture of ember_shown), the chain still round him; with the old man's word one jerk, and nobody stands there; then the promise
+  'p4.let_go': (d) => { const G = turns('p4.let_go', { dist: [150, 168, 128] })(d); const p = man(d, 'hadwin1'); if (!p) return G; const T = d.line3 ??= new ThreeLine(d.sc), next = G[1]; let off = null;
+    G[0] = () => { d.stays = true; if (off === null) { T.on(p); const w = emptyHand(d.sc); off = () => { w(); unline(d); }; } d.undo = off; T.heat = 2; return [[1340, 102, 1914], [1343, 101, 1920], [1400, 85, 2012], [1400, 85, 2012], { act: { hadwin1: 'laugh_on' } }]; };   // the chain still has him
+    G[1] = () => { off?.(); if (d.undo === off) d.undo = null; shake(d, 0.7); for (let i = 0; i < 9; i++) d.sc.fx?.particles.emit(FLY, ES[0] + (MOUTH[0] - ES[0]) * i / 9, 52, ES[1] + (MOUTH[2] - ES[1]) * i / 9, 0, 1, 0, 2, 0); p.x += 3000; return typeof next === 'function' ? next() : next; };   // one jerk: sparks, and he is gone
+    return G; },
   // the captain and the boy he sent away
   'p4.gareth_kneel': turns('p4.gareth_kneel', { dist: [150, 150, 132, 126, 140, 126], on: rests, pic: calm }),
   'p4.gareth_sent.1': turns('p4.gareth_sent.1', { dist: [150, 126], on: rests, pic: calm }), 'p4.gareth_sent.2': turns('p4.gareth_sent.2', { dist: [150, 128], on: rests, pic: calm }),
@@ -204,7 +208,8 @@ const atSmith = (key, dist) => {   // the hunter's pages have a place of their o
   const T = turns(key, { dist, on: street, pic: calm }); return (d) => { const G = T(d), h = d.sc.sim.hero; if (d.sc.heroId === 'bran') return G; const V = d.host.STORY?.DIALOGS?.[key], p = (Array.isArray(V) ? V : [V]).flatMap((v) => v?.pages ?? []);
     for (let i = 0; i < G.length; i++) if (p[i]?.[0] === 'kael') G[i] = [[2776, h.y + 106, 96], [2770, h.y + 104, 100], [2660, h.y + 86, 172], [2660, h.y + 87, 172], { act: { bran: 'idle', hadwin: 'idle' }, on: () => street(d) }]; return G; };
 };
-PAGES4B['p4.hammer.1'] = (d, h) => { const G = atSmith('p4.hammer.1')(d, h), g = G[2]; G[2] = () => { d.ham = -1; return typeof g === 'function' ? g(d) : g; }; return G; };   // (on his page the smith has it on his own palms: held.js HANDED) PAGES4B['p4.hammer.2'] = atSmith('p4.hammer.2', 146);
+PAGES4B['p4.hammer.1'] = (d, h) => { const G = atSmith('p4.hammer.1')(d, h), g = G[2]; G[2] = () => { d.ham = -1; return typeof g === 'function' ? g(d) : g; }; return G; };   // (on his page the smith has it on his own palms: held.js HANDED)
+PAGES4B['p4.hammer.2'] = atSmith('p4.hammer.2', 146);
 for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
 PAGES4B['p4.relief_markus'] = relief('markus');
 /** a call in the middle of the fight: the captain with what is meant (the open collar, his next charge) and Bran in one picture */

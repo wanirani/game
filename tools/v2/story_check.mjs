@@ -110,6 +110,7 @@ for (const [aid, a] of [...Object.entries(world.areas), ...(world.more ?? [])]) 
   for (const t of a.exits || []) add(hooks.exits, t.id, { area: aid, to: t.to, locked: t.locked });
   for (const t of a.enemies || []) if (t.group) add(hooks.groups, t.group, aid);
   for (const t of a.actors || []) { if (t.talk) add(hooks.talk, t.talk, { area: aid, id: t.id }); add(hooks.actors, aid + '/' + t.id, t); const w = t.when?.replace(/^!/, ''); if (w && !(hooks.when.get(w) ?? []).includes(aid + '/' + t.id)) add(hooks.when, w, aid + '/' + t.id); }   // (`when: '!flag'` = here until the flag is set)
+  for (const t of a.waits || []) if (t.talk) add(hooks.talk, t.talk, { area: aid, id: 'bran' });   // (PIECE 4: the places where the called one waits, each with a word of its own)
   if (a.music) hooks.music.add(a.music);
 }
 
