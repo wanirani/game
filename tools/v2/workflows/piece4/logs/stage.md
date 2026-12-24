@@ -4,6 +4,7 @@
 - 16:36 ember_shown: second trial good: the old pot opens in his hands, the new one with the sharp half sun stands beside him on the hearth; the smith looks down, still, head back, laughs. His whip is put away for it (emptyHand in threeline.js).
 - 16:42 film_look.mjs: --busy (people where the film puts them, buttons away), --as bran, --skip, --say, --log. helm4.js (new): the captain's helm off his head, into Bran's fists, on the floor for as long as his body is there; his face lifted.
 - 16:42 bare_face (3 trials), last_stroke (3), captain_rests (1): good. They stand on own marks before the furnace (Gareth 1500,2330), so no anvil can come before the glass.
+- 16:50 film_look.mjs --talk <keys>: the pages of a talk, one picture each. All nine films stand. PAGES4B: 32 talks; `turns` seeks for every page head and shoulders of the speaker from three quarters (rays, people, ground), great pages by dist. Looked at 9 talks (40 pages).
 
 ## FOR HOLD (written 16:32; new lines are added below, never changed silently)
 1. **storyhost.js `SHOTS`: a film plays only if its name has a row there** (api.camera: `H.shot = SHOTS[shot] ?? null`, no row = `dir.shot(null)`). None of the 13 names of rows 51 to 93 has one. Please add behind `gate_held_up` (the rig is only the fallback when a film cannot be made):
