@@ -25,11 +25,11 @@ export const FILMS4 = {
   collar_told: (d) => {
     const by = d.sc.people, S = by.byId('hadwin1'), O = by.byId('osvin_forge'), C = d.sc.cast, put = (p, x, z) => { if (p && p.on) { d.host._place(p, x, z); p.put = true; const l = Math.hypot(1500 - x, 2070 - z) || 1; p.a3.dx = p.hx = (1500 - x) / l; p.a3.dz = p.hz = (2070 - z) / l; } };
     const was = [S, O].map((p) => (p ? [p.x, p.z] : null)), K = { on: false }, iron = 'p_gareth_clasp'; if (S) { try { C._prop(iron, 512, S.a3.asset.id).catch(() => {}); } catch { /* the anvil stays bare */ } }
-    const per = () => { if (K.on || !S) return; const g = C.props.get(iron)?.gpu; if (g) { K.on = true; lay(S.a3, g, 1500, 91 - 1.99 * 124, 2064 + 0.12 * 124, { s: 124 }); } };
+    const per = () => { if (K.on || !S) return; const g = C.props.get(iron)?.gpu; if (g) { K.on = true; lay(S.a3, g, 1504, 104 - 1.988 * 150, 2050 + 0.12 * 150, { s: 150 }); } };
     d.mark(1306, 1990, 1500, 2070);
     return [
-      [2.4, [1486, 142, 1924], [1492, 136, 1938], [1500, 92, 2084], [1500, 93, 2084], { on: () => { put(S, 1444, 2166); put(O, 1558, 2166); d.undo = () => { if (S) { lay(S.a3, null); if (was[0]) d.host._place(S, was[0][0], was[0][1]); } if (O && was[1]) d.host._place(O, was[1][0], was[1][1]); }; }, per }],
-      [2.2, [1474, 196, 1772], [1478, 190, 1790], [1462, 78, 2070], [1464, 80, 2070], { on: () => { put(S, 1388, 2092); put(O, 1606, 2050); }, per }],
+      [2.4, [1488, 164, 1912], [1492, 156, 1928], [1502, 106, 2084], [1502, 107, 2084], { on: () => { put(S, 1452, 2142); put(O, 1552, 2142); d.undo = () => { if (S) { lay(S.a3, null); if (was[0]) d.host._place(S, was[0][0], was[0][1]); } if (O && was[1]) d.host._place(O, was[1][0], was[1][1]); }; }, per }],
+      [2.2, [1462, 204, 1716], [1464, 198, 1736], [1456, 74, 2070], [1457, 76, 2070], { on: () => { put(S, 1388, 2092); put(O, 1602, 2040); }, per }],
     ];
   },
   // the gate rests on a stone, and a man sits on it as on a bench

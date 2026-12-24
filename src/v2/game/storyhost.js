@@ -77,7 +77,7 @@ export class StoryHost {
     this.warnings = []; this.seen = [];   // seen: what the player was shown, in order (tools read it: banners, lines, notices, objectives, prompts)
     this.cans = { playAs: playSera('chapel', PLAY_SERA), 'playAs.bride': playSera('bride', PLAY_BRIDE), armour: false, 'playAs.bran': false };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
     this.nightB = null; this.nightT = 0;         // PIECE 4: the story's own banner of a changed night (chapter 5): the landing of the crossing shows it again instead of its plain one
-    this.grip = this.piece >= 4 ? new Grip(this) : null;   // PIECE 4 (HOLD, grip.js): the scene in which the button is a hold: { hold(o, done), heldBy(o), tick(dt), release(), st: null | { k, word } } - ENGINE_API 16.3. null = both steps go on at once
+    this.grip = this.piece >= 4 ? new Grip(this) : null; this.anewT = 0.5;   // PIECE 4 (HOLD, grip.js): the scene in which the button is a hold: { hold(o, done), heldBy(o), tick(dt), release(), st: null | { k, word } } - ENGINE_API 16.3. null = both steps go on at once
     this.tellT = 0; this.placeT = 0;             // STAGE: seconds until the next notice may come (_turn) · seconds the name of a place keeps the prompt away
     this._early = false; this.earlyN = 0; this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
     this.st = mod.createStory(mod.STORY, { can: (w) => this.cans[w] === true, warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
@@ -324,6 +324,7 @@ export class StoryHost {
     const W = this.waits;
     for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; if (w.tap !== undefined && (w.tap += dt) > 0.8 && (input.pointer.tapped || input.pressed('attack') || input.pressed('confirm'))) w.t = 0; if ((w.t -= dt) > 0) continue; W.splice(i, 1); try { w.fn(); } catch (e) { console.error('[v2g] story wait', e); } }
     this.grip?.tick(dt); if (this.shot && this.shotT > 0 && (this.shotT -= dt) <= 0) this._shotEnd();
+    if (this.piece >= 4 && (this.anewT -= dt) <= 0) { this.anewT = 0.5; this._chainAnew(); }
     if (this.pillOn && (this.pillT -= dt) <= 0) this.pillOn = false;
     if (this.les.on) this._lessonTick(); if (!this.model.burst) this._burstTick();
     if (this.dirty && !this.ended && !this.st.busy && !this.sc._go && !this.sc.xing && !this.sc.hud.modal && this.sc.ready) { this.dirty = false; this.sc.rebuildArea(); }   // a flag this area is built from changed: show it once the scene is over (STORY2: never between the story's end step and its card - the next load shows it)
@@ -337,6 +338,11 @@ export class StoryHost {
         M.splice(i, 1); try { m.done?.(); } catch (e) { console.error('[v2g] story move', e); }
       } else { this._place(p, p.x + dx / d * st, p.z + dz / d * st); p.a3.dx = dx / d; p.a3.dz = dz / d; p.hx = dx / d; p.hz = dz / d; }
     }
+  }
+  /** PIECE 4 (sheet 10.4): the chain is cut in one go or not at all. Until p4_chain_cut stands a load or a fall leads back to the beginning of the room and its three waves: he steps into the furnace again and they come, without a word */
+  _chainAnew() {
+    const sc = this.sc, q = sc.sim?.mv?.smith; if (!q || q.state !== 'off' || sc._secId !== 'furnace' || this.st.busy || sc.sim.hero.dead || !sc.ready || sc.hud.modal || !this.st.isDone('ev6_chain_talk') || this.flag('p4_chain_cut')) return;
+    sc.wakeGroup(q.group);
   }
   _place(p, x, z) {
     const b = p.box; if (b) { const r = (b.x1 - b.x0) / 2; b.x0 = x - r; b.x1 = x + r; b.z0 = z - r; b.z1 = z + r; } p.x = x; p.z = z;
