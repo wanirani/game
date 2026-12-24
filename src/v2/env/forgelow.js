@@ -2,7 +2,7 @@
 // No texture of its own: ironwall, metal, sootstone, white. Nothing here has a collision.
 import { hash, vnoise } from './geo.js';
 import { PROPS } from './props.js';
-import { define, at, box8, pal, night, lerp, glow, shadow, UP, FWD } from './iron.js';
+import { define, at, box8, face, pal, night, lerp, glow, shadow, UP, FWD } from './iron.js';
 
 define({
   /** A POST of the corridor beside a vent, flat on the side wall, with its pipe lamp on the side that looks at the camera. { h 214, lit true } x = the wall's face, side 1 = a west wall, -1 = an east wall. The lamp's halo is the one a fire of the corridor makes thin before it comes (game/forgefx.js) [about 260 triangles] */
@@ -43,7 +43,9 @@ define({
   smithstone(G, x, y, z, o = {}) {
     const C = pal(night(o)), w = (o.w ?? 58) / 2, h = o.h ?? 74, P = at(x, y, z + 9), S = { tint: [0.92, 0.88, 0.86], vary: 0.18 };
     box8(G, 'sootstone', P, -w - 9, w + 9, 0, 9, -13, 16, { ...S, tk: 1.5 }); box8(G, 'sootstone', P, -w, w, 9, h - 12, -9, 9, { ...S, tk: 1.4 }); box8(G, 'sootstone', P, -w * 0.72, w * 0.72, h - 12, h, -9, 9, { ...S, tk: 1.5 });
-    PROPS.wallwords(G, x, y + 15, z - 0.6, { w: w * 1.6, h: h * 0.42, rows: 5 }); box8(G, 'metal', P, -11, 11, h - 24, h - 15, 9, 12, { tint: C.brass, tk: 1.4 }); box8(G, 'metal', P, -2, 2, h - 34, h - 24, 9, 11, { tint: C.brass }); shadow(G, x, y, z, w * 1.6, 22, 0.5);
+    PROPS.wallwords(G, x, y + 15, z - 0.6, { w: w * 1.6, h: h * 0.42, rows: 5 }); { const Y = h - 21, I = { tint: C.edge, vary: 0.12, tk: 1.7, keep: true }, q = (u, v, d2) => P(u, Y + v, d2); box8(G, 'timber', P, -1.9, 1.9, Y - 19, Y + 7.5, 9, 12.6, { tint: C.wood, vary: 0.1, tk: 1.5 }); box8(G, 'metal', P, -4.6, 4.6, Y - 5, Y + 5, 9, 14.4, I); box8(G, 'metal', P, -8.6, -4.6, Y - 3.4, Y + 3.4, 9, 13.2, { ...I, k: 0.82 }); box8(G, 'metal', P, -13, -8.6, Y - 5.6, Y + 5.6, 9, 14.8, I);
+      const m = q(8, 0, 11); for (const [a, b, c, d, k] of [[q(4.6, -4.4, 13.8), q(14, -1.6, 12), q(14, 1.6, 12), q(4.6, 4.4, 13.8), 0.95], [q(4.6, 4.4, 13.8), q(14, 1.6, 12), q(14, 1.6, 9), q(4.6, 4.4, 9), 1.6], [q(4.6, -4.4, 9), q(14, -1.6, 9), q(14, -1.6, 12), q(4.6, -4.4, 13.8), 0.45]]) face(G, 'metal', a, b, c, d, m, { ...I, k }); box8(G, 'metal', P, -2.7, 2.7, Y - 21.5, Y - 18, 9, 13.2, { tint: C.brass, tk: 1.5, keep: true }); }   // a real head: square face to the left, the peen to the right, its handle down between the words (it was two flat yellow boxes)
+    shadow(G, x, y, z, w * 1.6, 22, 0.5);
     if (o.lit !== false) for (const [u, l] of [[-w - 3, 9], [w - 4, 6], [w + 4, 11]]) { const c = P(u, 9, 12); G.lathe('white', c[0], c[2], [[2.6, c[1]], [2.4, c[1] + l], [0, c[1] + l + 0.6]], 7, { tint: [1.1, 1, 0.84] }); G.lathe('white', c[0], c[2], [[0, c[1] + l + 0.5], [1.5, c[1] + l + 3], [0, c[1] + l + 9]], 6, { emis: 1, tint: [2.2, 1.5, 0.66], fog: 0.4 }); glow(G, c[0], c[1] + l + 5, c[2] - 4, 20, [0.6, 0.36, 0.14]); }
   },
 });

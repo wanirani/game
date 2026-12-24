@@ -4650,7 +4650,7 @@
     "pages": [
      [
       "sera",
-      "제 뒤로 오세요.\n빛이 닿는 데까지는 길이에요!",
+      "안개는 제가 걷을게요.\n빛이 닿는 데까지는 길이에요!",
       "brave"
      ]
     ]
@@ -4697,7 +4697,7 @@
     "pages": [
      [
       "kael",
-      "(다리가 탔다. 뛰기엔 넓다.\n걸 고리도 없다.)"
+      "(나무다리가 탔다. 뛰기엔 넓다.\n걸 고리도 없다.)"
      ]
     ]
    }
@@ -4733,7 +4733,7 @@
     "pages": [
      [
       "carter",
-      "여기요! 말이 겁을 먹었습니다!"
+      "여기요! 수레를 두고는 못 갑니다!"
      ]
     ]
    }
@@ -4989,7 +4989,7 @@
      ],
      [
       "hadwin1",
-      "쇠는 달았을 때 치는 거요.\n자, 망치를 드시오."
+      "쇠는 달았을 때 치는 거요.\n자, 힘껏 치시오."
      ]
     ]
    }
@@ -5775,7 +5775,7 @@
     "pages": [
      [
       "carter",
-      "말이 겨우 가라앉았습니다.\n고맙습니다, 나리."
+      "이제야 숨을 돌립니다.\n고맙습니다, 나리."
      ]
     ]
    }
@@ -5835,7 +5835,7 @@
     "pages": [
      [
       "bran",
-      "단장님은 검은 쇠를 입으셨소.\n돌진하실 때만 틈이 보이오."
+      "단장님 갑옷은 쳐서는 안 열리오.\n돌진하실 때만 틈이 보이오."
      ]
     ]
    }
@@ -11903,25 +11903,33 @@
    "once": false,
    "steps": [
     [
-     "toast",
-     "서쪽에서 모루 소리가 들려옵니다.",
-     "info"
-    ],
-    [
      "if",
      [
-      "area:inn_now"
+      "!p4_open"
      ],
      [
       [
-       "objective",
-       "leave_inn"
-      ]
-     ],
-     [
+       "toast",
+       "서쪽에서 모루 소리가 들려옵니다.",
+       "info"
+      ],
       [
-       "objective",
-       "see_hadwin"
+       "if",
+       [
+        "area:inn_now"
+       ],
+       [
+        [
+         "objective",
+         "leave_inn"
+        ]
+       ],
+       [
+        [
+         "objective",
+         "see_hadwin"
+        ]
+       ]
       ]
      ]
     ]
@@ -12084,8 +12092,8 @@
     [
      "banner",
      "area",
-     "불탄 목장",
-     "안개 낀 서쪽 길과 요새 마당"
+     "서쪽 들판",
+     "안개 낀 길과 불탄 목장"
     ],
     [
      "say",
@@ -12257,8 +12265,22 @@
      "p4.osvin"
     ],
     [
-     "objective",
-     "save_cart"
+     "if",
+     [
+      "done:ev6_cart_clear"
+     ],
+     [
+      [
+       "objective",
+       "back_to_osvin"
+      ]
+     ],
+     [
+      [
+       "objective",
+       "save_cart"
+      ]
+     ]
     ]
    ]
   },
@@ -12271,7 +12293,7 @@
    },
    "if": [
     "era:past",
-    "done:ev6_osvin",
+    "!done:ev6_cart_clear",
     "!p4_slab_over"
    ],
    "steps": [
@@ -12342,6 +12364,11 @@
      null
     ],
     [
+     "showActor",
+     "osvin",
+     "west_past"
+    ],
+    [
      "setFlag",
      "p4_slab_over"
     ],
@@ -12383,6 +12410,11 @@
     "p4_slab_over"
    ],
    "steps": [
+    [
+     "hideActor",
+     "osvin",
+     "west_past"
+    ],
     [
      "banner",
      "night",
@@ -12454,6 +12486,10 @@
      "area",
      "지하 대장간",
      "멈춘 불과 검은 쇠"
+    ],
+    [
+     "objective",
+     "find_groan"
     ]
    ]
   },
@@ -12721,6 +12757,11 @@
    },
    "steps": [
     [
+     "showActor",
+     "osvin",
+     "forge_past"
+    ],
+    [
      "setFlag",
      "p4_seat_stone"
     ],
@@ -12781,6 +12822,11 @@
     "!p4_clasp_set"
    ],
    "steps": [
+    [
+     "hideActor",
+     "osvin",
+     "forge_past"
+    ],
     [
      "camera",
      "collar_told",
@@ -13045,6 +13091,10 @@
     [
      "say",
      "p4.scale"
+    ],
+    [
+     "objective",
+     "relieve_twins"
     ],
     [
      "wakeGroup",
@@ -13427,17 +13477,8 @@
    ],
    "steps": [
     [
-     "camera",
-     "hammer_passed",
-     5
-    ],
-    [
      "say",
      "p4.loan"
-    ],
-    [
-     "camera",
-     null
     ],
     [
      "setFlag",
@@ -13814,6 +13855,10 @@
    },
    "steps": [
     [
+     "setFlag",
+     "p4_furnace_awake"
+    ],
+    [
      "say",
      "p4.captain_2"
     ]
@@ -13953,6 +13998,11 @@
      "p4_gareth_sent"
     ],
     [
+     "camera",
+     "captain_bell",
+     3.9
+    ],
+    [
      "say",
      "p4.gareth_sent.1"
     ],
@@ -14001,11 +14051,13 @@
   {
    "id": "ev6_anchor_dull",
    "minute": "any",
+   "safety": true,
    "on": "interact",
    "match": {
     "event": "anchor.forge"
    },
    "if": [
+    "era:now",
     "!p4_gareth_sent"
    ],
    "once": false,
@@ -14026,7 +14078,6 @@
    },
    "if": [
     "era:past",
-    "p4_gareth_sent",
     "!p4_osvin_rung",
     "!done:ev6_answer"
    ],
@@ -14407,12 +14458,28 @@
      "west_now"
     ],
     [
-     "say",
-     "p4.road_clear"
+     "if",
+     [
+      "!p4_inn_night_2"
+     ],
+     [
+      [
+       "say",
+       "p4.road_clear"
+      ]
+     ]
     ],
     [
-     "objective",
-     "bring_hammer"
+     "if",
+     [
+      "!p4_hammer_home"
+     ],
+     [
+      [
+       "objective",
+       "bring_hammer"
+      ]
+     ]
     ],
     [
      "save"
@@ -15069,7 +15136,7 @@
   },
   "beat_clasp": {
    "id": "beat_clasp",
-   "text": "하얗게 단 쇠를 세 번 친다"
+   "text": "하얗게 달아오른 쇠를 세 번 친다"
   },
   "hub_back": {
    "id": "hub_back",
@@ -15086,6 +15153,10 @@
   "to_scale": {
    "id": "to_scale",
    "text": "샛문 너머 저울방으로 간다"
+  },
+  "relieve_twins": {
+   "id": "relieve_twins",
+   "text": "저울방의 이안과 디트를 교대한다"
   },
   "hold_plates": {
    "id": "hold_plates",
@@ -17017,6 +17088,17 @@
     "area:forge_now/cool_door"
    ]
   },
+  "p4_furnace_awake": {
+   "means": "식었던 큰 화로에 다시 불이 들었다",
+   "world": true,
+   "quiet": true,
+   "set": [
+    "ev6_captain_2"
+   ],
+   "read": [
+    "area:forge_now/furnace_bed"
+   ]
+  },
   "p4_gareth_knelt": {
    "means": "가레스가 무릎을 꿇었다",
    "set": [
@@ -17038,7 +17120,6 @@
     "area:forge_now/arena_fire",
     "area:forge_past/osvin",
     "ev6_anchor_dull",
-    "ev6_anchor_wait",
     "ev6_anchor_cross",
     "ev6_anchor_past",
     "chronicle:captain_gareth"
@@ -17106,6 +17187,7 @@
     "ev6_hammer"
    ],
    "read": [
+    "ev6_road_clear",
     "ev6_hammer",
     "ev6_hammer_talk",
     "rules:the overlay on ev_smithy_now, ev4_inn_again",
@@ -17120,6 +17202,7 @@
     "ev6_post"
    ],
    "read": [
+    "ev6_road_clear",
     "ev6_inn_door",
     "ev6_inn_night",
     "ev6_post",
@@ -17229,11 +17312,11 @@
     "sub": "늦은 저녁의 식탁"
    },
    "west_now": {
-    "name": "불탄 목장",
-    "sub": "안개 낀 서쪽 길과 요새 마당"
+    "name": "서쪽 들판",
+    "sub": "안개 낀 길과 불탄 목장"
    },
    "west_past": {
-    "name": "서쪽 목장",
+    "name": "서쪽 들판",
     "sub": "다시 쌓는 요새"
    },
    "forge_now": {
@@ -17786,7 +17869,7 @@
     "action": "attack",
     "until": "play.glowHit",
     "label": "달아오른 쇠",
-    "tip": "쇠가 붉게 달아올랐을 때 치면 더 크게 다칩니다."
+    "tip": "달아오른 쇠를 치면 적이 더 크게 다칩니다."
    },
    "still_fire": {
     "action": "ult",
@@ -17810,7 +17893,7 @@
     "action": "skill1",
     "until": "play.relief",
     "label": "교대",
-    "tip": "무릎 꿇은 기사 곁에서 「방패」를 누르면 교대합니다."
+    "tip": "무릎 꿇은 기사 곁에서 「교대」를 누르면 브란이 교대합니다."
    },
    "sun_mark": {
     "action": "skill1",
@@ -17822,13 +17905,13 @@
     "action": "skill1",
     "until": "play.wheel",
     "label": "누구를 부를까",
-    "tip": "「방패」를 길게 누르면 부를 사람을 고를 수 있습니다."
+    "tip": "부르는 단추를 길게 누르면 부를 사람을 고를 수 있습니다."
    },
    "let_go": {
     "action": "attack",
     "until": "play.letGo",
     "label": "불씨통",
-    "tip": "「공격」에서 손을 떼면 채찍을 놓고 불씨통을 엽니다."
+    "tip": "「불씨통」에서 손을 떼면 채찍을 놓고 불씨통을 엽니다."
    },
    "bran_guard": {
     "action": "dash",
@@ -17968,6 +18051,7 @@
    "last_stroke": "the hammer hangs in the air and does not fall; behind him in the door a half sun of cobalt and gold",
    "shield_under": "from the floor: the axe comes down, a shield slides in under it, sparks; Bran's back fills the picture",
    "bare_face": "two hands lift the horned helm; a tired old man looks up at the boy he sent away",
+   "captain_bell": "the bell of light takes shape over the kneeling captain and tolls three times; the hall is gold and falls dark again",
    "captain_rests": "the glow goes out from the feet up to the open clasp; ash falls; the helm rocks and is still",
    "osvin_rings": "the old man's hands on the rope, his face turned from us, shoulders shaking once; the bell swings",
    "osvin_stone": "moss, letters: 「오스빈. 교대가 올 때까지.」; Bran's palm covers them",
@@ -18826,6 +18910,10 @@
     "now"
    ],
    "to_scale": [
+    "fort",
+    "now"
+   ],
+   "relieve_twins": [
     "fort",
     "now"
    ],

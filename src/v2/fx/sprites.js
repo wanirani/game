@@ -72,10 +72,12 @@ export function makeParticleAtlas() {
   });
   // 8 방울 (머리가 오른쪽)
   cell(SPR.DROP, () => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-54, 0); g.quadraticCurveTo(0, -5, 26, -16); g.arc(34, 0, 18, -2.2, 2.2); g.quadraticCurveTo(0, 5, -54, 0); g.fill(); radial(g, 38, -5, 7, [[0, 0.0], [1, 0]]); });
-  // 9 뼛조각 (울퉁불퉁한 긴 조각, 음영)
+  // 9 a long bone: two knuckles at each end, a thin shaft, light on its upper side, shade below and in the clefts (it was a flat pale cut-out with a see-through lower edge)
   cell(SPR.BONE, () => {
-    const gr = g.createLinearGradient(0, -20, 0, 20); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0.55)');
-    g.fillStyle = gr; g.beginPath(); g.moveTo(-44, -8); g.lineTo(-30, -16); g.lineTo(-18, -9); g.lineTo(20, -11); g.lineTo(36, -18); g.lineTo(46, -6); g.lineTo(40, 6); g.lineTo(44, 14); g.lineTo(30, 18); g.lineTo(18, 9); g.lineTo(-22, 10); g.lineTo(-34, 17); g.lineTo(-46, 8); g.closePath(); g.fill();
+    const p = () => { g.beginPath(); g.moveTo(-27, -6.5); g.bezierCurveTo(-31, -15, -42, -18.5, -47, -11.5); g.bezierCurveTo(-50.5, -5.5, -46, -1.5, -43.5, 0); g.bezierCurveTo(-49, 3.5, -49, 12.5, -41.5, 14.5); g.bezierCurveTo(-34, 16, -29.5, 11.5, -26, 7); g.bezierCurveTo(-10, 3.6, 10, 4.2, 25, 7.5); g.bezierCurveTo(29, 14, 37, 17, 43, 12.5); g.bezierCurveTo(48, 8, 46, 2.5, 42, 0.5); g.bezierCurveTo(48, -3.5, 47.5, -13, 40.5, -15); g.bezierCurveTo(33, -17, 28, -12.5, 24.5, -7.5); g.bezierCurveTo(10, -4.6, -10, -4.2, -27, -6.5); g.closePath(); };
+    shaded(p, 2, -15, -2, 15, 1, 0.34); g.save(); p(); g.clip(); g.filter = 'blur(1.6px)';
+    vein(0.4, 5, -45, 14, -30, 14, -25, 7, -25, 7, 0, 3.5, 25, 8, 25, 8, 34, 17, 45, 11); vein(0.52, 2.4, -46, 0, -40, 0.5, -34, -1.5, 45, 0.5, 39, 1, 33, 0); vein(1, 2.6, -24, -4.2, 0, -2, 22, -4.6); g.filter = 'none';
+    vein(0.55, 0.9, -14, 0.5, -4, 1.4, 6, 0.4, 10, 1.6, 15, 2.2, 20, 1.4); g.restore();
   });
   // 10 a rose petal: narrow foot below, two lobes above, dark at the foot, a light rolled edge
   cell(SPR.PETAL, () => {

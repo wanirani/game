@@ -279,6 +279,7 @@ export const P4_EVENTS = [
   ] },
   /* 46 */ { id: 'ev6_scale', minute: '251-257', on: 'section.enter', match: { id: 'scale' }, if: ['era:now', '!done:ev6_scale'], steps: [
     ['say', 'p4.scale'],
+    ['objective', 'relieve_twins'],
     ['wakeGroup', 'post_twins'],
   ] },
   /* 47 */ { id: 'ev6_relief_ian', minute: '251-257', on: 'play.relief', match: { id: 'ian' }, steps: [
@@ -564,7 +565,7 @@ export const P4_EVENTS = [
   /* 87 */ { id: 'ev6_road_clear', minute: '293-296', on: 'group.clear', match: { group: 'road_dead' }, steps: [
     ['prompt', null],
     ['music', 'west_now'],
-    ['say', 'p4.road_clear'],
+    ['if', ['!p4_inn_night_2'], [['say', 'p4.road_clear']]],   // (who ran past them, supped with both and comes back: they have greeted each other long ago)
     ['if', ['!p4_hammer_home'], [['objective', 'bring_hammer']]],   // (who ran past them and comes back later keeps his goal)
     ['save'],
   ] },

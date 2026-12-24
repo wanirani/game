@@ -78,6 +78,7 @@ export const P4_OBJECTIVES = {
   see_bran: { id: 'see_bran', text: '샛문의 기사에게 간다' },
   relieve_rolf: { id: 'relieve_rolf', text: '당번방의 롤프를 교대한다' },
   to_scale: { id: 'to_scale', text: '샛문 너머 저울방으로 간다' },
+  relieve_twins: { id: 'relieve_twins', text: '저울방의 이안과 디트를 교대한다' },
   hold_plates: { id: 'hold_plates', text: '두 저울판을 함께 누른다' },
   to_rail: { id: 'to_rail', text: '위층 동쪽으로 나간다' },
   chain_to_past: { id: 'chain_to_past', text: '난간 아래 종에서 그 밤으로 간다' },
@@ -411,7 +412,17 @@ export const P4_FLAGS = {
   p4_inn_night_2: {
     means: '브란이 온 여관의 밤을 보았다 (방패 3단계)',
     set: ['ev6_post'],
-    read: ['ev6_inn_door', 'ev6_inn_night', 'ev6_post', 'ev6_inn_again', 'talk:elise.promise', 'talk:alberto.church', 'rules:callLevel', 'ui:innList'],
+    read: [
+      'ev6_road_clear',
+      'ev6_inn_door',
+      'ev6_inn_night',
+      'ev6_post',
+      'ev6_inn_again',
+      'talk:elise.promise',
+      'talk:alberto.church',
+      'rules:callLevel',
+      'ui:innList',
+    ],
   },
 };
 
@@ -568,6 +579,7 @@ export const P4_MAP = {
     see_bran: ['fort', 'now'],
     relieve_rolf: ['fort', 'now'],
     to_scale: ['fort', 'now'],
+    relieve_twins: ['fort', 'now'],
     hold_plates: ['fort', 'now'],
     to_rail: ['fort', 'now'],
     chain_to_past: ['fort', 'past'],

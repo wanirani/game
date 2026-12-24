@@ -444,7 +444,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 | 43 | `ev6_bran_seat` | 247 | `section.enter` `{ id: 'sidegate' }` · `era:now`, `p4_seat_stone`, `p4_clasp_set`, `!p4_bran_free` | 샛문, tonight | Bran, the hunter | the gate rests on the stone and he SITS on it; shot `bran_sits`; `caller` sera+bran, `callLevel` 1 bran (hers stays); four skeletons come out of the coal passage; lesson `bran_call`: one touch, he lands, all four fall; wakes `coal_bones`; objective `relieve_rolf`; save | `p4_bran_free` |
 | 44 | `ev6_rolf_2` | 249 | `trigger` `{ event: 'post.rolf' }` · `p4_bran_free`, `!p4_rolf_sent` | 당번방 | — | lesson `relief`; wakes `rolf_again` | — |
 | 45 | `ev6_relief_rolf` | 250 | `play.relief` `{ id: 'rolf' }` | 당번방 | Bran | a long breath before the word; shot `plate_turns`: the armour stands empty, one silver plate turns; the anvil: SIX strokes; he takes the key from its belt: the door of 저울방 is open; toast `plate_one`; objective `to_scale`; save | `p4_rolf_sent` |
-| 46 | `ev6_scale` | 252 | `section.enter` `{ id: 'scale' }` · `era:now`, `!done:ev6_scale` | 저울방 | Bran's voice | two sun plates, a door on two chains; the brothers stand back to back; wakes `post_twins` | — |
+| 46 | `ev6_scale` | 252 | `section.enter` `{ id: 'scale' }` · `era:now`, `!done:ev6_scale` | 저울방 | Bran's voice | two sun plates, a door on two chains; the brothers stand back to back; objective `relieve_twins`; wakes `post_twins` | — |
 | 47 | `ev6_relief_ian` | 253.5 | `play.relief` `{ id: 'ian' }` | 저울방 | Bran | plate; five strokes | `p4_ian_sent` |
 | 48 | `ev6_relief_dit` | 254 | `play.relief` `{ id: 'dit' }` | 저울방 | Bran | plate; one stroke less | `p4_dit_sent` |
 | 49 | `ev6_scale_clear` | 254.5 | `group.clear` `{ group: 'post_twins' }` | 저울방 | — | the west plate glows; lesson `sun_mark`; objective `hold_plates` | — |
@@ -485,7 +485,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 | 84 | `ev6_anchor_home` | 292 | `section.enter` `{ id: 'furnace' }` · `era:now`, `p4_osvin_rung`, `!p4_forge_rung` | the anchor bell, tonight | Bran, the hunter | shot `osvin_stone`: the stone by the rope reads 「오스빈. 교대가 올 때까지.」; *film* `anchor_hammer`: three strokes, the still fire moves, turns gold and goes out; `ring` 3, `moon` 3, `candle` 1, `caller` sera+bran, `callLevel` 2 bran; toast `bran_with`; toast `ring_pass`; chronicle `forge_anchor`; `gotoArea` west_now | `p4_forge_rung` `p4_bran_joined` |
 | 85 | `ev6_osvin_stone` | any | `interact` `{ event: 'sign.osvin' }` · `p4_osvin_rung` · not once | the stone by the anchor bell | the stone | can be read again on any later visit | — |
 | 86 | `ev6_road_dead` | 293.5 | `area.enter` `{ area: 'west_now' }` · `p4_bran_joined` | the road before the village | Sera, Bran | the great blow is full, both callers rest half as long here; half of them stand behind a bank of fog (her light), the other half press through the gap in the fence (his shield): lesson `wheel`; music `dawn_road`; objective `clear_road`; wakes `road_dead` | — |
-| 87 | `ev6_road_clear` | 295.5 | `group.clear` `{ group: 'road_dead' }` | the road before the village | Sera, Bran | objective `bring_hammer` (not once `p4_hammer_home` stands); the map opens the way back; save | — |
+| 87 | `ev6_road_clear` | 295.5 | `group.clear` `{ group: 'road_dead' }` | the road before the village | Sera, Bran | their first greeting (not once `p4_inn_night_2` stands: by then they have supped together); objective `bring_hammer` (not once `p4_hammer_home` stands); the map opens the way back; save | — |
 | 88 | `ev6_hammer` | 297 | `interact` `{ event: 'shop.smithy' }` · `era:now`, `p4_bran_joined`, `!p4_hammer_home` | the forge, tonight | the hunter, Bran, Hadwin | takes `old_hammer`; takes `ember_pot`; *film* `hammer_rings`: he lets the old hammer fall once on the old anvil, a deeper note than the seven; without a word he takes one of his own from the wall and lays it in Bran's hand (his from now on); at 「보고 가셨습니다.」 the hunter sets the fire-pot on the anvil, its lid open; `candle` 1; toast `candle_smith`; objective `to_inn` (exists); save | `p4_hammer_home` |
 | 89 | `ev6_hammer_talk` | any | `talk` `{ talk: 'hadwin.smithy.now' }` · `p4_bran_joined`, `!p4_hammer_home` | the forge, tonight | — | who speaks to the man and not to the door: runs `ev6_hammer` | — |
 | 90 | `ev6_inn_door` | 298 | `area.enter` `{ area: 'inn_now' }` · `p4_hammer_home`, `!p4_inn_night_2` | 흑묘 여관 | — | objective `sit_table` (exists); five bowls; Bran stands at the door | — |
@@ -1147,7 +1147,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "p4_forge_rung": {"means": "오늘 밤 브란이 닻종으로 답했다 (멈춘 불이 모두 풀렸다)", "world": true, "quiet": true, "set": ["ev6_anchor_home"], "read": ["area:forge_now/still_red", "rules:hot spot anchor_forge", "ev6_anchor_back", "ev6_anchor_home", "chronicle:forge_anchor"]},
     "p4_bran_joined": {"means": "브란이 합류했다 (방패 2단계)", "world": true, "quiet": false, "set": ["ev6_anchor_home"], "read": ["area:eshville_now/bran", "area:inn_now/bran", "area:west_now/road_dead", "area:forge_now/bran", "ev6_talk_elise", "ev6_talk_alberto", "ev6_smithy_wait", "ev6_road_dead", "ev6_hammer", "ev6_hammer_talk", "rules:callLevel"]},
     "p4_hammer_home": {"means": "하드윈에게 할아버지의 망치와 마지막 말을 전했다", "world": false, "quiet": false, "set": ["ev6_hammer"], "read": ["ev6_road_clear", "ev6_hammer", "ev6_hammer_talk", "rules:the overlay on ev_smithy_now, ev4_inn_again", "ev6_inn_door", "ev6_inn_night", "chronicle:chained_smith"]},
-    "p4_inn_night_2": {"means": "브란이 온 여관의 밤을 보았다 (방패 3단계)", "world": false, "quiet": false, "set": ["ev6_post"], "read": ["ev6_inn_door", "ev6_inn_night", "ev6_post", "ev6_inn_again", "talk:elise.promise", "talk:alberto.church", "rules:callLevel", "ui:innList"]}
+    "p4_inn_night_2": {"means": "브란이 온 여관의 밤을 보았다 (방패 3단계)", "world": false, "quiet": false, "set": ["ev6_post"], "read": ["ev6_road_clear", "ev6_inn_door", "ev6_inn_night", "ev6_post", "ev6_inn_again", "talk:elise.promise", "talk:alberto.church", "rules:callLevel", "ui:innList"]}
   },
   "reusedFlags": ["pending_change", "never", "whip_left", "inn_night_1"],
   "check": {
@@ -1204,6 +1204,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "see_bran": "샛문의 기사에게 간다",
     "relieve_rolf": "당번방의 롤프를 교대한다",
     "to_scale": "샛문 너머 저울방으로 간다",
+    "relieve_twins": "저울방의 이안과 디트를 교대한다",
     "hold_plates": "두 저울판을 함께 누른다",
     "to_rail": "위층 동쪽으로 나간다",
     "chain_to_past": "난간 아래 종에서 그 밤으로 간다",
@@ -1426,6 +1427,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "see_bran": ["fort", "now"],
     "relieve_rolf": ["fort", "now"],
     "to_scale": ["fort", "now"],
+    "relieve_twins": ["fort", "now"],
     "hold_plates": ["fort", "now"],
     "to_rail": ["fort", "now"],
     "chain_to_past": ["fort", "past"],

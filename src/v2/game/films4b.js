@@ -34,7 +34,7 @@ const setCap = (e, x, z, fx, fz) => { const l = Math.hypot(fx - x, fz - z) || 1;
 /** Bran stands there now: he who is played, the one who was called or the one who waits. -> his actor or null */
 const setBran = (d, x, z, fx, fz) => {
   const sc = d.sc; if (sc.heroId === 'bran') { d.mark(x, z, fx, fz); return sc.heroA; } const p = sc.people.byId('bran'); if (!p) return null;
-  const h = sc.sim.hero; if (sc.ally && sc.ally.st !== '') sc.ally._end(); sc.people.standAt(p, x, h.y, z, fx - x, fz - z); p.face = { x: fx, z: fz }; return p.a3;
+  const h = sc.sim.hero; if (sc.ally && sc.ally.st !== '') sc.ally._end(); sc.people.standAt(p, x, h.y, z, fx - x, fz - z); p.face = { x: fx, z: fz }; p.put = true; return p.a3;
 };
 /** somebody who would stand behind the picture is not there until the talk lets go */
 const away = (d, id) => { const p = d.sc.people.byId(id); if (!p) return; const x = p.x; p.x += 3000; d.undo = () => { p.x = x; }; };
@@ -79,13 +79,14 @@ Object.assign(FILMS4B, {
   // the hammer hangs in the air and does not fall: in the door stands the half sun of the Order
   last_stroke: (d) => {
     const e = captain(d), door = [2052, 2000]; if (!e) return [[3, [1700, 120, 1900], [1740, 116, 1920], [2090, 80, 2000], [2090, 80, 2000]]];
-    const a = e._a3; setCap(e, 1500, 2169, 1500, 2060); setBran(d, door[0], door[1], 1500, 2060); if (d.sc.heroId !== 'bran') d.mark(2110, 1950, 1500, 2060);
+    const a = e._a3; setCap(e, 1500, 2169, 1500, 2060); setBran(d, door[0], door[1], 1500, 2060); if (d.sc.heroId !== 'bran') d.mark(2110, 1962, 1500, 2060);
     const hang = { on: () => d.shows('gareth', 'cap_anvil'), per: () => { const A = a.anim; if (A.cur?.name === 'cap_anvil' && A.t > 0.8) A.t = 0.8 + 0.012 * Math.sin(d.filmA * 9); } };
-    return [
+    const G = [
       [2.6, [1478, 148, 1962], [1482, 146, 1972], [1500, 114, 2169], [1500, 118, 2169], { ...hang, on: () => { away(d, 'rook'); d.shows('gareth', 'cap_anvil'); setBran(d, door[0], door[1], 1500, 2060); } }],
       [2.2, [1240, 150, 1996], [1252, 147, 1999], [1640, 92, 2110], [1644, 91, 2108], hang],   // (from the south-west: seen from the north the great anvil had no back)
       [2.6, [1892, 106, 1996], [1902, 104, 1998], [2060, 70, 1990], [2060, 72, 1990], { ...hang, ...branDo(d, 'shield_plant') }],
     ];
+    G.fin = () => { setCap(e, 1500, 2169, 2110, 1962); a.anim.play('idle_combat', { fade: 0, restart: true }); a.anim.update(0.4); }; return G;   // (he has turned to the door before he speaks: his first words were said with his back to them, in the middle of the blow that had not fallen)
   },
   // the axe comes down on the hunter; a shield is there
   shield_under: (d) => {
@@ -269,12 +270,18 @@ PAGES4B['p4.cart'] = (d) => [() => { const c = at(d, 'carter'); return c ? [[c.x
 PAGES4B['p4.scale'] = (d, h) => { if (d.sc.heroId === 'bran') return []; return [() => { if ((h.x - 1900) ** 2 + (h.z - 400) ** 2 < 220 * 220) d.mark(1672, 572, 2000, 400); setBran(d, 1745, 470, 2000, 400); return [[1690, h.y + 146, 60], [1698, h.y + 144, 72], [1884, h.y + 56, 410], [1884, h.y + 56, 410], { see: [2000, 400], act: { bran: 'idle' } }]; }]; };
 /** under the gate he holds, all four words in one quiet picture (at the last one the director went over to the hunter, and he who spoke was a hand at the edge) */
 PAGES4B['p4.gate_clear'] = () => [undefined, 'keep', 'keep', 'keep'];
+/** under the gate: the last word is the hunter's, and Bran's head stood cut at the edge of his picture: both of them again, as at the first word */
+PAGES4B['p4.gate'] = (d) => [undefined, 'keep', undefined, 'keep', () => both(d, at(d, 'kael') ?? at(d, LEAD(d)), at(d, 'bran'), { dist: 300, up: 6, at: 30 }) ?? undefined];
+/** THE ROSTER STONE: all seven names while they are read (three of them stood in the picture, one cut in two), then Bran's plate, then his face who counts them */
+const names = (d, h) => { const y = h.y; d.mark(334, 1256, 452, 1366); return [[552, y + 150, 966], [546, y + 149, 976], [436, y + 106, 1366], [436, y + 106, 1366], { secs: 5 }]; };
+PAGES4B['p4.roster'] = (d, h) => [() => names(d, h), 'keep', () => [[520, h.y + 92, 1196], [512, h.y + 90, 1206], [452, h.y + 44, 1366], [452, h.y + 44, 1366], { secs: 5 }], () => [[492, h.y + 116, 1326], [486, h.y + 115, 1322], [334, h.y + 91, 1256], [334, h.y + 91, 1256]]];
+PAGES4B['p4.roster_again'] = (d, h) => [() => names(d, h), 'keep', 'keep', 'keep'];
 /** on the road in the mist: Bran a step beside the hunter and turned to Sera, all of it near, or a bank of mist drifts before a face */
 const road = (d) => {
-  const h = d.sc.sim.hero, s = at(d, 'sera'), p = d.sc.people.byId('bran'); if (!s || !p || d.sc.heroId === 'bran') return; const l = Math.hypot(s.x - h.x, s.z - h.z) || 1, ux = (s.x - h.x) / l, uz = (s.z - h.z) / l;
+  d.sc.people.back(); const h = d.sc.sim.hero, s = at(d, 'sera'), p = d.sc.people.byId('bran'); if (!s || !p || d.sc.heroId === 'bran') return; const l = Math.hypot(s.x - h.x, s.z - h.z) || 1, ux = (s.x - h.x) / l, uz = (s.z - h.z) / l;
   for (const g of [76, -76, 104, -104, 130, -130]) { const c = Math.cos(g * DEG), n = Math.sin(g * DEG), x = h.x + (ux * c - uz * n) * 72, z = h.z + (ux * n + uz * c) * 72; if (Math.hypot(x - s.x, z - s.z) > 60 && d._stand(h, x, z, { y: h.y, p })) { setBran(d, x, z, s.x, s.z); return; } }
 };
-for (const k of ['road_dead', 'road_clear']) PAGES4B['p4.' + k] = turns('p4.' + k, { dist: 134, on: road, pic: calm });
+for (const k of ['road_dead', 'road_clear']) { const T = turns('p4.' + k, { dist: 134, on: road, pic: calm }); PAGES4B['p4.' + k] = (d) => { d.sc.people.back(); return T(d); }; }   // (after the fight both are there again before the first picture is sought)
 /** she calls from her lamp, far down the road: her face from the south, near, the ruins and the moon behind her (found by itself the picture stood half round her, in the mist); he answers with his face to us, the shield at his side */
 { const T = PAGES4B['p4.road_dead']; PAGES4B['p4.road_dead'] = (d) => { const G = T(d), n = G[1]; if (d.sc.heroId === 'bran') return G;
   G[0] = () => { const s = at(d, 'sera'); if (!s) return undefined; const E = [s.x - 34, s.hy + 2, s.z - 124]; return d._ray(E[0], E[1], E[2], s.x, s.hy, s.z) ? undefined : [E, [s.x - 30, s.hy + 1, s.z - 116], [s.x, s.hy - 13, s.z], [s.x, s.hy - 12, s.z], { see: [s.x - 60, s.z - 130] }]; };
