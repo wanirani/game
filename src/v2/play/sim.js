@@ -294,7 +294,7 @@ export class Sim {
     let pBell = !!inp.bell || B.bell;
     B.attack = B.dash = B.jump = B.lockNext = B.skill = B.bell = B.ult = false;
     if (T.bellHit && this.kit.moves === null) {   // ULT: a press of the bell while he is being thrown back is kept like the great blow's and rings on the first tick he is free (it used to be lost without a word)
-      const R = this.rb; if (pBell && h.hurtT > 0) R.keep = T.bufT + T.bufHold; else if (R.keep > 0) { R.keep -= dt; if (h.hurtT <= 0) { R.keep = 0; pBell = true; } }
+      const R = this.rb, busy = h.hurtT > 0 || h.dashT > 0 || !h.onGround; if (pBell && busy) R.keep = T.bufT + T.bufHold; else if (R.keep > 0) { R.keep -= dt; if (!busy) { R.keep = 0; pBell = true; } }   // (12-24: also a short tap in a roll or a jump: the strike and the call were kept there, the bell was lost)
     }
     // 입력 기억 (input buffer — PLAY_API §1.1): 공격 · 구르기 · 점프 · 솜씨의 눌림은 T.bufT 초 동안 들고 있다가 영웅이 그 일을 할 수 있는 첫 틱에 쓴다.
     // 가장 새 눌림이 이긴다(새로 누르면 다른 단추의 묵은 눌림은 잊는다; 같은 틱의 눌림은 솜씨 > 구르기 > 공격 > 점프 순서로 본다) · 쓴 눌림은 그 자리에서 지운다(두 번 나가지 않는다). 종은 예전 그대로다

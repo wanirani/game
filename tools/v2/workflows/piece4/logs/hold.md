@@ -27,3 +27,4 @@
 - 18:44 WALK BY TOUCH with the mended code, one go from ev6_scale (verify2's save) to ev6_post at the inn (/tmp/claude-0/v4/hold/z): 48 rows, beats failed 0, helps 0, page errors 0, saves 200. post_markus fall/load: ok.
 - 18:45 ev6_fog (MAIN's order): Sera steps out of her light for her words: storyhost.js seraComes(), people.js p.visit, index.js event 'light'. Pictures next. piece_open and alloc run.
 - in that walk he fell once (the bot came to the captain with 12 of 200 health, no draught taken): stood up at the lift, second try won in 135 s, 0 falls.
+- 18:55 ev6_fog: Sera stands in her light, face towards us (looked at large, /tmp/claude-0/v4/hold/f.jpg). `_feet()` also lets the corridor's fires begin with their pause after a picture has set him down. piece_open 1, 2, 4 ALL OK. alloc fold_open: standing 3678 bytes, fight 22362 (limit 32768). Brief read once more. Last full beats run on the final code: /tmp/claude-0/v4/hold/a2.

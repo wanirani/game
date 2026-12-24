@@ -320,9 +320,8 @@ export class StoryHost {
   /** PIECE 4 (sheet: 'she steps out of the light when called'): the first fog has opened and Sera speaks: for these words she stands in her light, a step before the hunter (people.js: p.visit = there only while the talk is open) */
   seraComes() {
     const sc = this.sc, h = sc.sim?.hero, p = sc.people?.byId('sera'); if (!p || p.on || !h || h.dead || sc.area?.id !== 'west_now' || this.st.busy || this.st.isDone('ev6_fog')) return;
-    const L = sc.sim.lights, q = L.length > 0 ? L[L.length - 1] : null, l = q ? Math.hypot(q.x - h.x, q.z - h.z) : 0, a0 = l > 1 ? Math.atan2(q.z - h.z, q.x - h.x) : Math.atan2(h.dirZ, h.dirX);
-    for (const r of [96, 80, 116]) for (const a of [0.6, -0.6, 0.2, -0.2, 1.1, -1.1, 1.6, -1.6]) {
-      const x = h.x + Math.cos(a0 + a) * r, z = h.z + Math.sin(a0 + a) * r; if (!this.dir._stand(h, x, z, { y: h.y, p })) continue;
+    for (const r of [96, 80, 116]) for (const a of [12, 168, 30, 150, 50, 130, -15, 195]) {   // (beside him, a little deeper in the picture)
+      const x = h.x + Math.cos(a * 0.01745) * r, z = h.z + Math.sin(a * 0.01745) * r; if (!this.dir._stand(h, x, z, { y: h.y, p })) continue;
       p.y = h.y; this._place(p, x, z); p.a3.dx = p.hx = (h.x - x) / r; p.a3.dz = p.hz = (h.z - z) / r; p.look = null; p.put = p.visit = p.on = true; p.fresh = false; return;
     }
   }

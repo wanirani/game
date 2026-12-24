@@ -1560,8 +1560,9 @@ export default class V2Game extends Scene {
     if (this.ult.on || this.ult.bt >= 0) glr.stats.draws += this.ult.over(a, vp, this.eye);   // ULT: the bell of light, the lash, the lances
     gl.useProgram(glr.prog); gl.bindBuffer(gl.ARRAY_BUFFER, glr.dyn.buf); glr._attribs();
     const LK = this.ult.lamps; if (LK < 0.999) { gl.blendColor(LK, LK, LK, LK); gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE_MINUS_SRC_ALPHA); }   // ULT: the lamps go low under the dark
+    const bank = nMov > 0 && this.mov.fogs.length > 0; if (bank) glr.drawDyn(this.mov.tex, b.n - nMov, nMov, true);   // a bank of fog lies UNDER the light of the lamps: it wiped out the light of every lamp that stands before it
     glr.drawDyn(this.sprTex, nSky + nDecal, nGlow, true);
-    if (nMov > 0) glr.drawDyn(this.mov.tex, b.n - nMov, nMov, true);   // PIECE 4: still fire and fog: before and behind the bodies that stand in them
+    if (nMov > 0 && !bank) glr.drawDyn(this.mov.tex, b.n - nMov, nMov, true);   // PIECE 4: still fire and fog: before and behind the bodies that stand in them
     if (LK < 0.999) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     glr.stats.draws += cr.stats.draws; glr.stats.tris += cr.stats.tris;
     if (fx) { fx.draw(this.fxCam); fx.post.lift = brightK(); fx.post.end(fx.feel.screen); }
