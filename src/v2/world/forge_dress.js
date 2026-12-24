@@ -53,12 +53,12 @@ export function dressForge(k) {
   // ═════════ R3 the side gate ═════════ great thing: the gate on a man's back. Tonight the moon lies on the floor before him
   add('sidegate', deco('coalmouth', 901, 0, 250, { rot: W, w: 170, h: 158 }), deco('tramrail', 1010, 0, 250, { l: 220 }));
   if (now) {
-    add('grounds', deco('lightpatch', 1335, 0, 330, { mat: 'slabs', w: 300, d: 170, lean: 70, k: 0.42, c: [0.6, 0.86, 1.35] })); add('sidegate', deco('moonshaft', 901, 0, 425, { rot: W, w: 74, h: 104, y0: 178 }), L(1360, 170, 330, 380, MOON, 1.15), L(1050, 210, 420, 300, MOON, 0.9), L(930, 60, 250, 240, RED, 1.2), L(985, 150, 262, 280, MOON, 1.25),
+    add('grounds', deco('lightpatch', 1335, 0, 330, { mat: 'slabs', w: 300, d: 170, lean: 70, k: 0.3, c: [0.6, 0.86, 1.35] })); add('sidegate', deco('moonshaft', 901, 0, 425, { rot: W, w: 74, h: 104, y0: 178 }), L(1360, 170, 330, 380, MOON, 0.85), L(1050, 210, 420, 300, MOON, 0.9), L(930, 60, 250, 240, RED, 1.2), L(985, 150, 262, 280, MOON, 1.25),
       deco('coalspill', 975, 0, 270, { w: 150, d: 180, n: 24, hot: 0.1 }), deco('burntboards', 1130, 0, 150, { w: 160, d: 60, n: 4 }), deco('greatchain', 1190, 0, 485, { len: 300, hook: false }), deco('coalspill', 1480, 0, 440, { w: 90, d: 60, n: 9 }));
     thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 2, tint: [0.5, 0.48, 0.53] }, 110, 46, 46); mark('puddle', 1230, 210, 95, 44, 0); mark('puddle', 1440, 235, 60, 26, 0); mark('crack', 1370, 400, 120, 50, 0); mark('ash', 1020, 380, 110, 60, 0);
   } else {
     thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 3 }, 110, 46, 60); thing('sidegate', 'fortlamp', 1160, 0, 440, { h: 158 }, 14, 14, 120); thing('sidegate', 'mortartrough', 1010, 0, 420, {}, 96, 54, 24);
-    add('sidegate', deco('sunbanner', 1549, 0, 330, { rot: E }), L(1200, 120, 360, 460, [1, 0.8, 0.56], 0.6), L(1000, 150, 250, 300, [1, 0.82, 0.58], 0.8), L(1400, 210, 280, 460, [1, 0.94, 0.86], 0.65)); mark('straw', 1080, 200, 90, 50, 0); mark('stain', 1010, 370, 70, 34, 0);
+    add('sidegate', deco('sunbanner', 1549, 0, 330, { rot: E }), L(1200, 120, 360, 460, [1, 0.8, 0.56], 0.5), L(1000, 150, 250, 300, [1, 0.82, 0.58], 0.8), L(1400, 210, 280, 460, [1, 0.94, 0.86], 0.55)); mark('straw', 1080, 200, 90, 50, 0); mark('stain', 1010, 370, 70, 34, 0);
   }
 
   // behind the gate: the way to the scales. Tonight three swords nobody came back for, a lamp that is out; green light falls in from the next room
@@ -78,7 +78,7 @@ export function dressForge(k) {
   }
 
   // ═════════ R7 as the hub sees it ═════════ the furnace's mouth, the anvil dark before it, the anchor bell; tonight red and dead still, and the floor of the arena is cold grey iron: the captain is the one crimson thing on it
-  const z7 = F.furnace[1]; add('deep', deco('greatfurnace', AX, DN, z7, { h: 520, coals: now ? 0 : dead ? 0.22 : 1 }), deco('ironround', AX, DN, AZ, { r: 300, ...(now ? { seams: 0 } : {}) }), L(AX, DN + 100, 2600, now ? 560 : 900, now ? RED : COPPER, now ? (flags.p4_forge_rung ? 0.3 : 2.8) : dead ? 0.7 : 1.7), L(AX, DN + 60, now ? 2440 : 2330, now ? 340 : 480, now ? RED : COPPER, dead || flags.p4_forge_rung ? 0.3 : now ? 1.2 : 0.8), L(AX, DN + 90, 2215, 340, now ? [0.8, 0.84, 1] : HONEY, now ? 1.3 : 0.8), ...(now && !flags.p4_forge_rung ? [L(AX, DN + 40, 2430, 260, [1, 0.32, 0.14], 2)] : []));
+  const z7 = F.furnace[1]; add('deep', deco('greatfurnace', AX, DN, z7, { h: 520, coals: now ? 0 : dead ? 0.22 : 1 }), deco('ironround', AX, DN, AZ, { r: 300, ...(now ? { seams: 0 } : {}) }), L(AX, DN + 100, 2600, now ? 560 : 900, now ? RED : COPPER, now ? (flags.p4_forge_rung ? 0.3 : 2.8) : dead ? 0.7 : 1.35), L(AX, DN + 60, now ? 2440 : 2330, now ? 340 : 480, now ? RED : COPPER, dead || flags.p4_forge_rung ? 0.3 : now ? 1.2 : 0.55), L(AX, DN + 90, 2215, 340, now ? [0.8, 0.84, 1] : HONEY, now ? 1.3 : 0.8), ...(now && !flags.p4_forge_rung ? [L(AX, DN + 40, 2430, 260, [1, 0.32, 0.14], 2)] : []));
   if (now) add('deep', deco('coalspill', 1500, DN, 2500, { w: 420, d: 130, n: 22, hot: 0.4, s: 1.2 }), deco('floorcracks', 1500, DN, 2470, { l: 420, a: 0.05, n: 3, k: 0.4 }), L(1080, DN + 190, 2060, 560, [0.5, 0.58, 0.82], 1.5), L(1930, DN + 190, 2060, 560, [0.5, 0.58, 0.82], 1.5));
   else {
     // ═════════ R7 that night ═════════ orange and loud: copper on the walls, lamps in rows, steam, metal that runs
