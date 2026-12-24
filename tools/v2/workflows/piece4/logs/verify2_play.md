@@ -57,3 +57,22 @@ PASS, the wrong way on purpose: from the scale room between the twins to 1697 an
 (18:31) F2's and F3's edits stand in the LIVE ally.js already (read 18:27). POINT 1: `piece_open --pieces 1,2,4` ALL OK · with ?piece=2 and e_card_r2_open the west gate is as before (to_west -> stable_now, 'not_built'), no anvil, no new word, no Bran, errors 0 (picture /tmp/claude-0/v4/verify2/gate2_b.png) · alloc on fold_open: 1550 bytes a frame standing (limit 12288), 27025 in the yard fight (limit 32768): PASS; the script itself was ended by my own time limit after the measure.
 
 (18:36) F3 proved in the page: same bot, same save, with the edit Dit is relieved 124 px away with the plate at 90; without it twice not. Bran is then on the brother, once.
+
+# REPORT (PLAY, 18:41 UTC)
+**Verdict: YES WITH THE LIST.** The chapter can be played on foot from the end of chapter 4 to the rail without help (70 beats, 0 helps, 0 page errors, 2 falls, 23 min on the game's clock). Three real faults were found, all HOLD's, all with an edit proved in the page; all three edits were READ in the live tree by 18:27, NOT played there: verify them in round 3's own tests.
+Ten worst, worst first:
+ 1. BLOCKER F1 (HOLD, src/v2/game/index.js 1208): after a fall or a closed app in gate_rush the next wave never came. Edit above, live since 18:03. The same groups: cart_corpses, yard_smiths, post_bern and chapter 4's waves.
+ 2. WRONG F2 (HOLD, src/v2/play/ally.js 169, 106): 「등불」 instead of 「방패」 on the button in the captain's fight, 11 of 13 charges; with the edit 0 of 14. Live. A test for it is wanted in forge_rules_test.
+ 3. WRONG F3 (HOLD, ally.js 164/165): the west plate takes Bran from the kneeling twin. Live.
+ 4. WRONG (FORGE-B, west.js = MAIN): world_validate 4 errors, a ghost (840,640) and a corpse (1070,1300) in walls. Moved in the live tree, not run there by me.
+ 5. BALANCE: captain, frozen tree, 20 seeds, beginner / usual / good: 보통 5 / 80 / 80 %, 붉은 달 0 / 50 / 75 %, 이야기 70 / 95 / 100 %; HOLD has turned the numbers since (tune.md 18:12).
+ 6. BALANCE: gate_rush lasts 24 to 27 s (aim 45); nearly every fight of the chapter is won by every bot.
+ 7. UGLY: a fall before the captain sends him to the hub bell above (1230,1278), a walk of its own, unless the candle of the cooling room was lit. (The bar keeps two thirds: good.)
+ 8. UGLY: the three fires ask next to nothing: who walks straight on pays 0 to 28 of 200, so Bran's shield is a nicety there.
+ 9. UGLY, old (sim.js 472): a short tap on the bell during a roll is lost.
+ 10. UGLY: in the first 0.12 s after a brother kneels the button is still Sera's; a press at that instant spends a moon on her (seen twice, by the bot only).
+LOOK's V1 to V6 stand in logs/verify2_look.md and are not repeated here.
+PASS: seedrun 180 · story_check 1, 2, 4 · play_rules 350, bran_rules 45, call_rules 52, forge_rules 173 · world_folds · piece_open 1, 2, 4 · alloc · chapter4_beats --sera 1 whole (124 rows ok, chapel in) · west gate at piece 2 as before · every fight lost once and won after it by chapter5_states --only lost up to the last line of b_states.txt, plus in the page: Rolf, the twins, the captain in each part, gate, road, cart · calls early / in time / late / too late · fires, grates, anvil · the wrong way on purpose: nothing locked, nobody there twice · 1b, 1c, 1d.
+verify1_worst.md gone: P0, P8, P9, P10, L8, L9, L12, P-G1.
+NOT TESTED: piece2_saves_check to its end (76 checks ok, then my 300 s limit) · every bell at the wrong time · Loren and the rail lost in the page by touch · coming home with one twin relieved and the other not (the bot's bell failed) · L6, L7 of verify1 · the live tree itself · a real phone · anything after ev6_rail but the captain.
+FUN? Yes: the gate held by Bran while the hunter runs, and the collar opening on the captain's charge, are the best minutes. It sags between the hub and the scale room (long walks, short fights) and at the anvil walk (168 s against 84 of the sheet, partly the bot).
