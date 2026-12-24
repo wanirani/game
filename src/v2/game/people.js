@@ -116,7 +116,7 @@ export class People {
     const H = this.hand, d = dir.d; H.d = d; H.id = H.clip = H.hero = H.R = H.L = H.both = H.her = null; if (d === null || !dir.keyOf) return;
     const q = dir.keyOf.get(d.who + '|' + d.text), G = q ? HANDED[q.k]?.[q.i] : undefined; if (G === undefined || (G.of !== undefined && !q.v?.if?.includes(G.of))) return;
     if (G.hero) { H.hero = sc.heroA ? (G.seat ? seatOf(sc.heroA, G.seat, G.where) : armsOf(sc.heroA, G.hero) ?? ways(sc.heroA, G.hero)) : null; const q2 = G.also ? this.byId(G.also.id) : null; if (q2 && q2.on) { H.clip = armsOf(q2.a3, G.also.way); if (H.clip !== null) { H.id = q2.id; H.her = q2.a3; } } if (H.hero !== null) for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]); return; }
-    const p = this.byId(G.id); if (!p || !p.on) return; H.clip = G.seat ? seatOf(p.a3, G.seat, G.where) : G.way === 'own' ? p.clip : ways(p.a3, G.way); if (H.clip === null) return;
+    const p = this.byId(G.id); if (!p || !p.on) return; H.clip = G.seat ? seatOf(p.a3, G.seat, G.where) : G.way === 'own' ? p.clip : ways(p.a3, G.way); if (H.clip === null) return; if (G.free === true) { p.turns = true; p.clip = 'idle'; }   // (she lets go of what her pose held)
     H.id = G.id; for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]);
   }
   /** the middle of a fist in the body's own space (m) */
