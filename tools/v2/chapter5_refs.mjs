@@ -5,7 +5,7 @@ import { loadPropsNode } from './world_node.mjs';
 
 const PLACES = ['west_now', 'west_past', 'forge_now', 'forge_past'], NEAR = ['inn_now', 'eshville_now', 'eshville_past'];
 const ALL = { p4_slab_over: true, p4_bran_joined: true, p4_seat_stone: true, p4_bran_free: true, p4_hall_thaw: true, p4_chain_cut: true, p4_corridor_out: true, p4_osvin_rung: true };
-const OWED = new Set(['inn.post']);   // what a later round of the build brings (no fault yet)
+const OWED = new Set([]);   // what a later round of the build brings (no fault yet)
 const LISTS = ['exits', 'interact', 'triggers', 'enemies', 'actors', 'changing', 'lightables', 'stands', 'breakables', 'stilled'], STAGE = /lean|plate|grate|flame|still|heat|mark|sun|hang|hook/i;
 /** -> { bad: [text], notes: [text] } */
 export async function refs() {
@@ -17,7 +17,7 @@ export async function refs() {
     if (typeof o === 'string') { for (const m of o.matchAll(/done:([a-zA-Z0-9_]+)/g)) if (!ids.has(m[1])) say(bad, `${at}: "${o}" names a sequence the story does not have`); for (const m of o.matchAll(/\bp4_[a-z0-9_]+/g)) if (!flags.has(m[0]) && !flags.has(m[0].replace(/_(now|past)$/, ''))) say(bad, `${at}: the flag ${m[0]} is in no event of the story`); return; }
     if (typeof o === 'object') for (const k in o) if (k !== 'geo' && k !== 'mesh') walk(o[k], Array.isArray(o) ? at : at + '.' + k, d + 1);
   };
-  for (const id of [...PLACES, ...NEAR]) for (const fl of [{}, ALL, { ...ALL, p4_gareth_sent: true }]) {
+  for (const id of [...PLACES, ...NEAR]) for (const fl of [{}, ALL, { ...ALL, p4_gareth_sent: true, p4_hammer_home: true }]) {
     let a; try { a = await AREAS[id](fl); } catch (e) { if (PLACES.includes(id)) say(bad, `${id} cannot be built: ${e.message}`); continue; }
     for (const t of [...(a.triggers ?? []), ...(a.interact ?? [])]) if (t.event) { events.add(t.event); if (PLACES.includes(id) && !raw.includes(JSON.stringify(t.event)) && !/^(rest|bell\.ring|ring\.hook|shop\.rook)$/.test(t.event)) say(notes, `${id}: the event ${t.event} starts nothing in the story`); }
     if (!PLACES.includes(id)) continue; for (const e of a.enemies) groups.add(e.group); group(a.lightables, lights); for (const k of ['lightables', 'stilled', 'stands', 'breakables']) group(a[k], groups);

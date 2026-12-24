@@ -8,7 +8,7 @@
 - 16:59 proofs running; AREA_FORMAT 18.9 written; west_now/past has 2 validator errors each (not mine: enemies 8 and 9).
 - 17:01 look_read 1: hunter 1.61-4.11 everywhere, foes gate 1.29, side 1.34, 1697 anvil 1.34 (floor behind them too bright): moon patch, side gate lamps, furnace light of 1697 lowered; measuring again. gareth_look --full: page errors none.
 - 17:03 gorge test hung at the end of the cooling rack (straight in from the corridor door): rack 300 -> 250 wide, solid now 2210..2462. Foes after the second look_read: gate 1.45, side 1.52, anvil of 1697 1.43.
-- 17:07 grey test: hub and rail looked alike -> cold lamp at the bell of the hub, one strong grate at the rail. Fold row k_soot (mats.js, folds.js): two draws less at the rail. gareth_look --full (chop, charge_s, chain, anvil, rim) looked at: purple and red marks read on the floor, one red mouth. Inn looked at: good.
+- 17:07 grey test: hub and rail looked alike -> cold lamp at the bell of the hub, one strong grate at the rail. Fold row k_soot (mats.js, folds.js): two draws less at the rail. gareth_look --full (chop, charge_s, rim) looked at: purple and red marks read on the floor, one red mouth. Inn looked at: good.
 - 17:17 final proofs: gorge test ok (six new walks along the west wall of the passage), forge_rules 173/0, reach ok, folds ok, look_read done; world_verify_node running. p4_furnace_awake is in p4_events.js and p4_tables.js already.
 
 ## REPORT
@@ -21,7 +21,7 @@ FIRST LIST
 - PART: black wedges. Closed by rock behind rooms; small ones remain (see NOT GOOD).
 - PART: foes under 1.6 (look_read): gate_rush 1.20 -> 1.53, side_dead 1.40 -> 1.61, forge_dead 1.32 -> 1.51.
 ROOMS
-1 Arena DONE: one red mouth, cold floor, black furnace that wakes by `p4_furnace_awake`. Captain 2.28, hunter 2.24. World part of the view 22,298 triangles (limit 46,000).
+1 Arena DONE: one red mouth, cold floor, black furnace that wakes by `p4_furnace_awake`. In the hall look_read gives the hunter 2.24 and a skeleton beside him 2.28; the tool does not measure the captain, I judged him by eye in gareth_look: crimson on cold floor, readable. World part of the view 22,298 triangles (limit 46,000).
 2 Corridor DONE: lit by its vents, dark with p4_corridor_out.
 3 Cooling room DONE: two basins as lamps, sword rows, Rook's cloth.
 4 Forge of 1697 DONE: things seen through both side doors, dark state after p4_chain_cut.
@@ -35,9 +35,9 @@ NUMBERS (tools/v2)
 - world_verify_node --areas forge_now,forge_past: ALL OK, hidden cells at most 3.5 % (limit 4).
 - look_read: hunter 1.61 to 4.11 everywhere. World triangles at most 40,232 (limit 60,000), chunk `deep` 13,153 (limit 14,000). Texture memory 119.4 MB tonight, 113.6 in 1697 (aim 110: NOT met).
 - balance3d, 20 seeds: all fights won 100 % except road with armour 95 % and THE CAPTAIN 80 % (limit 95), 152 s (aim 170-210). Many others end a third too early. Table in logs/tune.md; no number changed.
-After validate, folds, check and the brief's four pictures I lowered three lamps in forge_dress.js; only look_read, gorge, rules and verify_node ran after that.
+After world_check, chapter_reach and the brief's four pictures I lowered three lamps in forge_dress.js (light only); the other proofs were run again after that.
 
-LOOKED AT: the brief's four views, about 30 more on fold_open, five acts of gareth_look --full. Purple lanes, the red fire line and the orange fire strip read on the floor. My own pictures leave out marks and lights of hidden rooms: they show the game AFTER edit 1.
+LOOKED AT: the brief's four views, about 30 more on fold_open, three acts of gareth_look --full (charge_s, chop, rim). Purple lanes, the red fire line and the orange fire strip read on the floor. My own pictures leave out marks and lights of hidden rooms: they show the game AFTER edit 1.
 
 DEPARTURES: the red strip 120 wide was judged on the captain's own marks, not on a separate strip. `arena_fire` 1080 -> 400 wide, at the furnace mouth. Fewer than forty swords. MOVED over 40 px: nothing of the plan (grate 2: x 1080 -> 1095, w 150).
 

@@ -13,6 +13,9 @@
 - 17:14 walk ev6_captain_2 .. ev6_post (chapter5_beats --from ev6_captain_2 --shots 1): 49 pages looked at, missing 0, failed 0, page errors 0. Mended after it: road_clear (Bran's hammer across the corner, Bran lost in a bank of mist: `road` stands him beside the hunter), road_dead page 2 (from the front), hammer.1/.2 pages of the hunter (small, or Hadwin's back in front: a fixed picture, fire basket behind his face). Walk ev6_oath .. ev6_hammer again: speakers unseen 0. ALL OK. The first page of road_dead was taken while the picture still comes up from black.
 - 17:14 one command of mine with a rm on a path in a variable was refused by the safety check and did not run; nothing was removed; I write to fresh folders instead.
 
+- 17:32 collar_told rewritten (films4.js, after ENGINE's REPORT): Gareth's collar (p_gareth_clasp, laid like the helm) lies large on the great anvil, the smith and Osvin stand bent behind it; second picture all of them round it, the hunter at (1306, 1990) as in p4.smith; everybody is put back by d.undo. last_stroke picture 3 24 px further back: on phone2 the hunter's head is whole now (looked at).
+- 17:32 `stays` in stagecam.js works in the real row: stage_check --only chain --strip 50 and HOLD's own strip h1_a.jpg: his shoulder, the smith's face, whip and chain stand from the first word to the open hand, then ember_shown. In MY strip the chain was gone from page 2 on: my tool did it (it deleted the smith's own draw after measuring him); mended in stage_check.mjs, HOLD's strip shows it on every page.
+
 ## FOR HOLD (written 16:32; new lines are added below, never changed silently)
 1. **storyhost.js `SHOTS`: a film plays only if its name has a row there** (api.camera: `H.shot = SHOTS[shot] ?? null`, no row = `dir.shot(null)`). None of the 13 names of rows 51 to 93 has one. Please add behind `gate_held_up` (the rig is only the fallback when a film cannot be made):
 ```js

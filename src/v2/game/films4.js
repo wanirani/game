@@ -5,6 +5,9 @@ import { lay } from './helm4.js';
 
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 
+/** Gareth's collar lies on the great anvil as long as the smith's body is drawn (p_gareth_clasp is modelled as it sits on him, 1.99 m up) -> false while it is not loaded */
+const collar = (d, S) => { const g = d.sc.cast.props.get('p_gareth_clasp')?.gpu; if (!S || !g) return false; lay(S.a3, null); lay(S.a3, g, 1504, 104 - 1.988 * 150, 2050 + 0.12 * 150, { s: 150 }); return true; };
+
 export const FILMS4 = {
   // the black ditch: over it to the broken gate, then his boots at the edge between two burnt beam ends
   ditch_gap: (d, h) => { const x = cl(h.x, 640, 1000); d.mark(x, 2372, x, 2760); return [
@@ -25,7 +28,7 @@ export const FILMS4 = {
   collar_told: (d) => {
     const by = d.sc.people, S = by.byId('hadwin1'), O = by.byId('osvin_forge'), C = d.sc.cast, put = (p, x, z) => { if (p && p.on) { d.host._place(p, x, z); p.put = true; const l = Math.hypot(1500 - x, 2070 - z) || 1; p.a3.dx = p.hx = (1500 - x) / l; p.a3.dz = p.hz = (2070 - z) / l; } };
     const was = [S, O].map((p) => (p ? [p.x, p.z] : null)), K = { on: false }, iron = 'p_gareth_clasp'; if (S) { try { C._prop(iron, 512, S.a3.asset.id).catch(() => {}); } catch { /* the anvil stays bare */ } }
-    const per = () => { if (K.on || !S) return; const g = C.props.get(iron)?.gpu; if (g) { K.on = true; lay(S.a3, g, 1504, 104 - 1.988 * 150, 2050 + 0.12 * 150, { s: 150 }); } };
+    const per = () => { if (!K.on && S) K.on = collar(d, S); };
     d.mark(1306, 1990, 1500, 2070);
     return [
       [2.4, [1488, 164, 1912], [1492, 156, 1928], [1502, 106, 2084], [1502, 107, 2084], { on: () => { put(S, 1452, 2142); put(O, 1552, 2142); d.undo = () => { if (S) { lay(S.a3, null); if (was[0]) d.host._place(S, was[0][0], was[0][1]); } if (O && was[1]) d.host._place(O, was[1][0], was[1][1]); }; }, per }],
@@ -99,7 +102,8 @@ export const PAGES4 = {
   'p4.rolf': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'))); }, 'p4.rolf_up': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'), { dist: 270 })); },
   'p4.relief_rolf.1': relief('rolf'), 'p4.relief_ian': relief('ian'), 'p4.relief_dit': relief('dit'), 'p4.relief_bern.1': relief('bern'), 'p4.relief_loren': relief('loren'), 
   // at the anvil that night: the smith at its west end, the hunter before him, Osvin behind the hunter's shoulder
-  'p4.smith': (d) => { d.mark(1306, 1990, 1388, 2092); return [() => smith(d), () => osvin(d), 'keep', () => smith(d), 'keep']; },
+  'p4.smith': (d) => { d.mark(1306, 1990, 1388, 2092); const S = d.sc.people.byId('hadwin1'), iron = (f) => () => { if (collar(d, S)) d.undo = () => lay(S.a3, null); return f(); };   // (the collar of the film before it stays on the anvil; the old man near: he was a small man at the edge)
+    return [iron(() => smith(d)), iron(() => (d.sc.people.byId('osvin_forge')?.on ? [[1546, 112, 1868], [1550, 111, 1874], [1640, 82, 2010], [1640, 83, 2010]] : osvin(d))), 'keep', () => smith(d), 'keep']; },
   'p4.clasp': (d) => [() => smith(d), () => osvin(d), () => smith(d)],
   'p4.bran_seat': with2(7, 'bran', 'kael', { dist: 250, up: 4 }),
   'p4.scale_door': with2(1, 'bran', 'kael'),

@@ -1696,7 +1696,7 @@ export default class V2Game extends Scene {
     const W = this.W, E = W.env, S = this.spr, c = this.cam, sim = this.sim, t = sim.time ?? 0, g = S.glow, bl = S.blob, tx = c.tx, tz = c.tz;
     const D = E.decals;
     for (let i = 0; i < D.length; i++) {
-      const d = D[i]; if (Math.abs(d.x - tx) > 1500 || d.z - tz < -700 || d.z - tz > 2600) continue;
+      const d = D[i]; if (Math.abs(d.x - tx) > 1500 || d.z - tz < -700 || d.z - tz > 2600) continue; if (HD !== null && d.chunk !== undefined && HD.includes(d.chunk)) continue;
       const uv = S[d.k]; if (!uv) continue;
       const l = d._c, al = d.a ?? DECAL_ALPHA[d.k] ?? 0.7;
       LQ[0] = d.x; LQ[1] = (d.y ?? 0) + 0.6; LQ[2] = d.z; LQ[3] = d.rx; LQ[4] = d.rz; QC[0] = l[0]; QC[1] = l[1]; QC[2] = l[2]; QC[3] = d.k === 'puddle' ? al * 0.62 : al; QC[4] = 1; this._lay(b, uv, 1, 3);
@@ -1705,12 +1705,12 @@ export default class V2Game extends Scene {
     if (this.wins) { writeWindows(b, this.wins.ground, tx, tz); writeWindows(b, this.wins.glass, tx, tz); }   // LIGHT
     const PL = E.fx.pools;
     for (let i = 0; i < PL.length; i++) {
-      const p = PL[i]; if (Math.abs(p.x - tx) > 1500 || p.z - tz < -700 || p.z - tz > 2600) continue;
+      const p = PL[i]; if (Math.abs(p.x - tx) > 1500 || p.z - tz < -700 || p.z - tz > 2600) continue; if (HD !== null && p.chunk !== undefined && HD.includes(p.chunk)) continue;
       const f = p.breath ? 0.8 + 0.2 * Math.sin(t * p.breath + p.x * 0.02) : p.flicker ? 0.86 + 0.14 * Math.sin(t * 11 + p.x) : 1, r = p.r * (p.flicker ? 0.96 + 0.05 * Math.sin(t * 7 + p.z) : 1);
       LQ[0] = p.x; LQ[1] = p.y + 0.8; LQ[2] = p.z; LQ[3] = r; LQ[4] = r * 0.8; QC[0] = p.c[0]; QC[1] = p.c[1]; QC[2] = p.c[2]; QC[3] = p.a * f; QC[4] = 0.8; this._lay(b, g, 0, 4);
     }
     const SH = E.fx.shadows;
-    for (let i = 0; i < SH.length; i++) { const s = SH[i]; if (Math.abs(s.x - tx) > 1500 || s.z - tz < -700 || s.z - tz > 2600) continue; LQ[0] = s.x; LQ[1] = s.y + 0.9; LQ[2] = s.z; LQ[3] = s.rx; LQ[4] = s.rz; QC[0] = 0; QC[1] = 0; QC[2] = 0; QC[3] = s.a; QC[4] = 1; this._lay(b, bl, 1, 4); }
+    for (let i = 0; i < SH.length; i++) { const s = SH[i]; if (Math.abs(s.x - tx) > 1500 || s.z - tz < -700 || s.z - tz > 2600) continue; if (HD !== null && s.chunk !== undefined && HD.includes(s.chunk)) continue; LQ[0] = s.x; LQ[1] = s.y + 0.9; LQ[2] = s.z; LQ[3] = s.rx; LQ[4] = s.rz; QC[0] = 0; QC[1] = 0; QC[2] = 0; QC[3] = s.a; QC[4] = 1; this._lay(b, bl, 1, 4); }
     const h = sim.hero, hx = h._px + (h.x - h._px) * a, hz = h._pz + (h.z - h._pz) * a;
     { const gy = h._gy ?? groundAt(W, hx, hz, h.y + 20), r = 150; if (Number.isFinite(gy)) { LQ[0] = hx; LQ[1] = gy + 0.5; LQ[2] = hz; LQ[3] = r; LQ[4] = r * 0.7; QC[0] = 0.55; QC[1] = 0.62; QC[2] = 0.9; QC[3] = 0.16; QC[4] = 1; this._lay(b, g, 0, 4); } }   // faint light under the hero: reads position and depth on dark ground
     { const k = this.heroA.shK ?? 0; SQ[0] = hx; SQ[1] = hz; SQ[2] = h.y; SQ[3] = 30 - 7 * k; SQ[4] = 0.95 - 0.35 * k; SQ[5] = h._gy ?? NaN; this._shadow(b); }   // LIGHT: the contact spot: smaller and lighter where the body has its own shadow
@@ -1744,7 +1744,7 @@ export default class V2Game extends Scene {
     const E = this.W.env, R = this.camR, U = this.camU, g = this.spr.glow, c = this.cam, t = this.sim.time ?? 0, P = this.P12, G = E.fx.glows, ex = this.eye[0];
     if (this.wins) writeWindows(b, this.wins.air, c.tx, c.tz);   // LIGHT: the shafts
     for (let n = 0; n < G.length; n++) {
-      const s = G[n]; if (Math.abs(s.x - c.tx) > 1700 || s.z - c.tz < -700 || s.z - c.tz > 2600) continue;
+      const s = G[n]; if (Math.abs(s.x - c.tx) > 1700 || s.z - c.tz < -700 || s.z - c.tz > 2600) continue; if (HD !== null && s.chunk !== undefined && HD.includes(s.chunk)) continue;
       const k = s.breath ? 0.74 + 0.26 * Math.sin(t * s.breath + s.x * 0.02) : s.flicker ? 0.9 + 0.12 * Math.sin(t * 13 + s.x) + 0.06 * Math.sin(t * 31 + s.z) : 1, hd = this.ult.on ? this.ult.hid(s.x, s.y, s.z) : 1; if (hd < 0.02) continue;   // (a fire behind the moon of the great blow is not painted over it)
       const el = R[0] > 0.3 && s.x0 > -1e8 ? (s.x - s.x0) / R[0] : 1e9, er = R[0] > 0.3 && s.x1 < 1e8 ? (s.x1 - s.x) / R[0] : 1e9;   // it ends at the far face of a wall beside it (build.js haloEnds)
       const past = ex > s.x1 ? ex - s.x1 : ex < s.x0 ? s.x0 - ex : 0, bias = past > 150 ? 4 : 14 - past / 15 | 0;   // seen from beyond that wall: pulled 27 units instead of 90, the wall hides it
