@@ -8858,6 +8858,20 @@
    "hero": null,
    "job_id": "c6e95cc8,1d4f2aa5,f103c24f,64d39054,fa12a437,a2a7f316,99b669c8,7c3d0132",
    "note": "stage4/props"
+  },
+  {
+   "id": "L0599",
+   "date": "2026-12-24",
+   "phase": "4",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "weapon sheets x5 (swords, polearms, axes+shields, fans+staffs+bronze swords, bows+brushes) 4:3",
+   "quoted": 7.5,
+   "charged": 7.5,
+   "keys": [],
+   "hero": null,
+   "job_id": "723c46e2-9d68-4b37-85c1-9089f4a814d2",
+   "note": "p1 props weapons"
   }
  ]
 }
