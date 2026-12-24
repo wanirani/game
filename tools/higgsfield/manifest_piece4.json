@@ -744,7 +744,79 @@
    "ref": "",
    "job_id": "7ed203a9-e240-4d67-9bd2-f3eab737996e",
    "credits": 0.75
+  },
+  {
+   "char": "f_anvil",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "4:3 1k medium",
+   "ref": "",
+   "job_id": "c2ec9352-ec78-45d6-8d6e-fd073fe46388",
+   "credits": 0.5
+  },
+  {
+   "char": "f_tower",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "",
+   "job_id": "e02a10f3-41aa-47c2-b198-b02467b1998d",
+   "credits": 0.5
+  },
+  {
+   "char": "f_wagon",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "4:3 1k medium",
+   "ref": "",
+   "job_id": "dd335385-457b-47c0-9cc7-1d8eed5713e2",
+   "credits": 0.5
+  },
+  {
+   "char": "f_bell",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "",
+   "job_id": "c0c00b65-40a7-43bc-a9de-195d9d5895cc",
+   "credits": 0.5
+  },
+  {
+   "char": "f_anvil",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "6000",
+   "ref": "c2ec9352-ec78-45d6-8d6e-fd073fe46388",
+   "job_id": "45c2ffe8-89f9-4b6c-8fb1-6afcc83ad238",
+   "credits": 9
+  },
+  {
+   "char": "f_tower",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "9000",
+   "ref": "e02a10f3-41aa-47c2-b198-b02467b1998d",
+   "job_id": "55df73d6-542c-4e09-8fc0-52fe102089ee",
+   "credits": 9
+  },
+  {
+   "char": "f_wagon",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "9000",
+   "ref": "dd335385-457b-47c0-9cc7-1d8eed5713e2",
+   "job_id": "239b6271-9f0d-486d-8f2a-b7007aa7d524",
+   "credits": 9
+  },
+  {
+   "char": "f_bell",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "5000",
+   "ref": "c0c00b65-40a7-43bc-a9de-195d9d5895cc",
+   "job_id": "e29de7a1-dc78-4190-907a-004135e80153",
+   "credits": 9
   }
  ],
- "credits": 189.25
+ "credits": 227.25
 }

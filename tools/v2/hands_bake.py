@@ -36,6 +36,8 @@ SPEC = {
     'elsebeth': dict(skin=[218, 172, 162], cut=[0.045, 0.047], broad=0.92, thick=0.92, finger=0.9, run=0.08),
     'elsebeth_old': dict(skin=[126, 108, 110], cut=[0.045, 0.047], broad=0.92, thick=0.88, finger=0.88, run=0.08, age=0.6, warm=0.5),
     'ghost_nun': dict(cut=[0.036, 0.036], broad=0.95, thick=0.92, finger=0.92, warm=0.2),
+    'chain_smith': dict(cut=[0.03, 0.03], broad=1.3, thick=1.35, finger=1.32, age=0.3),   # PIECE 4 (BODIES2): --from a folder with the body after cloth_bake.py
+    'greta': dict(cut=[0.03, 0.03], broad=1.02, thick=1.04, finger=1.02, age=0.6, len=0.106),
     'osvin': dict(cut=[0.03, 0.03], broad=1.12, thick=1.12, finger=1.12, age=0.9),   # PIECE 4: --from tools/v2/gen4/bodies
 }
 NC = {5120: ('i1', 1), 5121: ('u1', 1), 5122: ('i2', 2), 5123: ('u2', 2), 5125: ('u4', 4), 5126: ('f4', 4)}; NT = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}

@@ -315,5 +315,154 @@
    "c4db5e8f-79fb-4c7b-8319-5b2c4e960523"
   ],
   "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST (a full-body character sheet on a grey background) shows the character to draw - keep exactly this person: the old horse breeder of about sixty-five with the weathered face, clear light blue eyes, silver-white braid over the shoulder, wide brown felt hat with the torn brim, rust-red scarf, cream blouse and leather waistcoat. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, lighting and head angle to match - do not copy that man. Draw the character as a bust: the WHOLE hat inside the frame, head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right, eyes looking at the viewer, arms down at the sides. EXPRESSION: dry, kind and unafraid, one corner of the mouth a little raised, mouth closed. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame."
+ },
+ "12d79476-0987-4e80-9c74-13a5cd42871c": {
+  "char": "furnace",
+  "step": "design",
+  "refs": [],
+  "prompt": "One single object for 3D modelling, seen exactly from the front, isolated on a plain flat light grey background: the colossal old furnace of a castle's underground smithy, late 17th century, about ten metres tall and seven metres wide. A massive, slightly tapering, round-shouldered tower of big soot-black stone blocks, held together by three thick riveted black iron hoops with wedge bolts. In the lower middle, wide and low, the furnace mouth: a HALF CIRCLE opening like a rising half sun, framed by a heavy iron arch; from the arch seven thick straight iron bars fan out upward over the stone like the rays of a rising sun, their ends hammered to points. Deep inside the mouth a bed of dark red glowing coals. Under the mouth a broad worn iron sill. On the left and on the right a big hammered copper air pipe comes from behind, bends and enters the tower beside the mouth. On top a wide iron collar and a short stone chimney. Strictly symmetrical, camera level with the middle of the tower, almost no perspective, the whole object inside the frame with a margin. No floor, no cast shadow, no people, no text, no chains, no smoke, no flames outside. Semi-realistic, high-fidelity game asset render, crisp believable materials: soot, worn stone, rust, a little copper gleam. Even flat soft light."
+ },
+ "477abaf5-7c79-4641-9cb1-b3d12e23fa91": {
+  "char": "firepot",
+  "step": "design",
+  "refs": [],
+  "prompt": "One single object for 3D modelling, seen from the front and a little from above, isolated on a plain flat light grey background: a small old fire-carrying pot of a village smith, about eighteen centimetres tall. A squat round pot of dark hammered iron on three short feet, with a tight domed iron lid that has a small ball knob and a hinge at the back; around the shoulder of the pot a row of small half-sun shaped air holes through which orange ember light shines; a curved iron bail handle standing upright with a turned dark wooden grip polished by many hands; a thin copper band around the belly with one small worn maker's stamp of a hammer. Old, honest, repaired once with a riveted patch. The whole object inside the frame with a margin. No table, no floor, no cast shadow, no smoke, no text. Semi-realistic, high-fidelity game asset render, crisp believable materials. Even flat soft light."
+ },
+ "b940a06b-e9cb-4e61-bae5-a82170d6aa7d": {
+  "char": "watch_halberd",
+  "step": "design",
+  "refs": [
+   "1f78a83f-7e05-4fbe-a122-2c282352ec09"
+  ],
+  "prompt": "One single object for a 3D game, standing upright with the head at the top, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: the WATCH HALBERD of a burnt fortress guard, 1.9 metres long. A perfectly straight, fairly thick charred ash-wood shaft with two riveted iron straps running down from the head and an iron cap at the lower end; at the top a broad black iron axe blade on the left side, a short strong hook on the right side and a long narrow point upward; soot-black iron with worn bright edges and a few thin glowing orange cracks near the blade; a short scorched grey ribbon tied close under the head. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects. Use the reference image ONLY for the art finish and lighting, do not draw that axe."
+ },
+ "e2a49608-2750-4512-9853-64b7242805b8": {
+  "char": "?",
+  "step": "picture",
+  "refs": [
+   "1f78a83f-7e05-4fbe-a122-2c282352ec09"
+  ],
+  "prompt": "One single object for a 3D game, standing upright with the point at the top and the grip at the bottom, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: a heavy straight KNIGHTLY SWORD of a burnt fortress guard, 1.05 metres long. A broad double-edged soot-black blade with a wide fuller and nicked, worn bright edges, one thin glowing orange crack running down the fuller; a straight thick cross guard; a grip wrapped in burnt brown leather, long enough for one and a half hands; a round flat pommel in the shape of a small weighing pan. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects. Use the reference image ONLY for the art finish and lighting, do not draw that axe."
+ },
+ "09e23bc1-f444-48d3-88f4-e053f24fcefb": {
+  "char": "scale_shield",
+  "step": "design",
+  "refs": [
+   "1f78a83f-7e05-4fbe-a122-2c282352ec09"
+  ],
+  "prompt": "One single object for a 3D game, standing upright, seen exactly straight from the front, centred, the whole object inside the frame with a margin: a tall narrow TOWER SHIELD of a burnt fortress guard, 1.15 metres high and 0.55 metres wide, the outline a tall rectangle with a gently pointed lower edge. A soot-black iron plate over charred boards with a thick riveted rim, bent and torn at the upper right corner, one deep dent; in the middle a half sun with straight rays of dull grey metal; thin glowing orange cracks along the lower edge. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects. Use the reference image ONLY for the art finish and lighting, do not draw that axe."
+ },
+ "3c51bd31-63f4-4ddc-b901-52170763ffb5": {
+  "char": "coal_shovel",
+  "step": "design",
+  "refs": [
+   "1f78a83f-7e05-4fbe-a122-2c282352ec09"
+  ],
+  "prompt": "One single object for a 3D game, standing upright with the blade at the top, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: the long iron COAL SHOVEL of a furnace man used as a weapon, 1.6 metres long. A perfectly straight thick charred wooden shaft with an iron cross handle at the lower end; an iron socket with two rivets; a wide, almost square blade with a worn, sharpened, slightly ragged upper edge, black with soot, its rim glowing dull orange, two small glowing coals stuck to it. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects. Use the reference image ONLY for the art finish and lighting, do not draw that axe."
+ },
+ "0b8e4ed2-0f4b-465d-a0e1-aecec1434712": {
+  "char": "long_spear",
+  "step": "design",
+  "refs": [
+   "1f78a83f-7e05-4fbe-a122-2c282352ec09"
+  ],
+  "prompt": "One single object for a 3D game, standing upright with the point at the top, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: a long, simple, strong SPEAR of a burnt fortress guard, 2.1 metres long. A perfectly straight, fairly thick charred shaft wrapped with burnt leather in the middle; a long leaf-shaped black iron head with a mid rib and a glowing orange edge; under the head a short iron cross bar; the lower end shod with an iron spike. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects. Use the reference image ONLY for the art finish and lighting, do not draw that axe."
+ },
+ "7c2ac4ae-7404-4197-8556-b46f5b5955ec": {
+  "char": "?",
+  "step": "picture",
+  "refs": [
+   "1f78a83f-7e05-4fbe-a122-2c282352ec09"
+  ],
+  "prompt": "One single object for a 3D game, standing upright with the head at the top, seen exactly straight from the side, centred, the whole object inside the frame with a margin: a heavy FLANGED MACE for one hand of a burnt fortress guard, 0.8 metres long. A straight thick black iron shaft with a leather-wrapped grip and a round iron end cap; a big head made of thick pointed flanges standing around the shaft, seen from the side as one broad flange on the left, one on the right and a ridge in the middle; black iron with worn bright edges, the middle ridge glowing orange from inside. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects. Use the reference image ONLY for the art finish and lighting, do not draw that axe."
+ },
+ "2fd53dc6-bc99-47c1-bc60-f2a3bb180697": {
+  "char": "hadwin1",
+  "step": "bust_laugh",
+  "refs": [
+   "9cd5de78-9ade-415b-9361-c625f88cc0b9",
+   "c4db5e8f-79fb-4c7b-8319-5b2c4e960523"
+  ],
+  "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST shows the character to draw - keep exactly this person: the broad master smith of 1697 with dark brown hair tied back, thick dark beard held by a brass ring, faded blue neckerchief, linen shirt and dark red leather apron. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, crop size and head angle to match - do not copy that man. Draw the smith as a bust: head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right, his head a little back, soot on the cheek. EXPRESSION: he has just understood something wonderful and laughs out loud, a big warm honest laugh, eyes narrowed and wet with tears, deep laughter lines. LIGHT: a warm orange glow of living coals from BELOW on beard, cheeks and brow, soft cool light from behind. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame, no other objects."
+ },
+ "40badc59-d1e0-4fdf-a62b-ac0082cd0125": {
+  "char": "osvin",
+  "step": "bust_moved",
+  "refs": [
+   "f027931f-0473-471f-aacc-4fdc995af7ef",
+   "c4db5e8f-79fb-4c7b-8319-5b2c4e960523"
+  ],
+  "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST shows the character to draw - keep exactly this person and clothing: the bald old knight of about seventy with the long white beard, chain mail and the faded blue tabard with the half sun. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, crop size, lighting and head angle to match - do not copy that man. Draw the old knight as a bust: head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right. EXPRESSION: after forty years somebody has answered his oath: his eyes are wide open and wet, brows raised a little, the mouth closed and pressed together, very still, holding himself upright. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame."
+ },
+ "c805fb45-5ccb-4468-b4dc-4f172d4f882e": {
+  "char": "scale_blade",
+  "step": "design",
+  "refs": [
+   "b940a06b-e9cb-4e61-bae5-a82170d6aa7d"
+  ],
+  "prompt": "One single antique object for a fantasy role-playing game, shown like a museum piece, standing upright with the tip at the top and the grip at the bottom, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: an old KNIGHT'S CEREMONIAL SWORD from a burnt castle. A broad straight black steel blade with a wide groove down the middle and worn bright edges, a thin warm orange glow inside the groove like cooling metal; a straight thick cross guard; a long grip wrapped in dark brown leather; a round flat pommel in the shape of a small weighing pan. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no other objects. Use the reference image ONLY for the art finish and lighting, do not draw that object."
+ },
+ "e9a3c3ac-29d0-4324-a118-df3ab78fd765": {
+  "char": "flanged_mace",
+  "step": "design",
+  "refs": [
+   "b940a06b-e9cb-4e61-bae5-a82170d6aa7d"
+  ],
+  "prompt": "One single antique object for a fantasy role-playing game, shown like a museum piece, standing upright with the head at the top, seen exactly straight from the side, centred, the whole object inside the frame with a margin: an old KNIGHT'S FLANGED MACE, a ceremonial staff of office from a burnt castle. A straight thick black iron shaft with a grip wrapped in dark brown leather and a round iron end cap; a big head made of broad upright iron ribs standing around the shaft, seen from the side as one wide rib on the left, one on the right and a ridge in the middle; black iron with worn bright edges, a warm orange glow like cooling metal between the ribs. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no other objects. Use the reference image ONLY for the art finish and lighting, do not draw that object."
+ },
+ "ed0f59fc-1069-4fb5-8b7c-3f1f57002dc5": {
+  "char": "scale_shield",
+  "step": "design_back",
+  "refs": [
+   "09e23bc1-f444-48d3-88f4-e053f24fcefb"
+  ],
+  "prompt": "The BACK SIDE of the tall tower shield in the reference image, seen exactly straight from behind, for 3D modelling. EXACTLY the same outline, size and position in the frame, mirrored left to right (the torn corner is now at the upper LEFT). Seen from behind: charred vertical oak boards held by the riveted black iron rim, two horizontal iron bands with rivets, in the middle an iron grip bar, above it one broad worn leather arm strap with a buckle, soot and scorch marks, a few thin glowing orange cracks along the lower edge. No sun emblem on this side. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+ },
+ "35403353-b2a2-45bb-b8da-509484857176": {
+  "char": "coals",
+  "step": "texture",
+  "refs": [],
+  "prompt": "Flat seamless tileable game texture seen exactly straight from above, filling the whole square edge to edge: a dense bed of living charcoal embers in an old forge. Irregular broken lumps of charcoal of different sizes lying close together, their faces glowing from dark red to deep orange, soft grey-white ash on the cooler lumps, some lumps black, the narrow gaps between the lumps glowing brightest in orange-yellow. Semi-realistic, crisp believable detail, rich colours, evenly distributed without any large pattern. No perspective, no flames, no smoke, no sparks, no border, no frame, no text."
+ },
+ "b6c8e4fc-3817-4afe-9b80-028cca6f6825": {
+  "char": "title_ch5",
+  "step": "picture",
+  "refs": [
+   "a920028d-77dc-4ee5-9fb8-5fc58e52e529"
+  ],
+  "prompt": "Wide painting for the chapter page of an original gothic action game. The reference image shows the knight who appears in it: keep his build, his cobalt-blue cloak, his armour and his auburn hair. Scene: a burnt hilltop fortress at night. The knight stands in the broken gateway, seen from behind and a little from the side, broad and calm, a tall shield with a half sun on his back; he looks down a wide stone stair from which warm orange forge light rises. Charred beams, a leaning iron gate, ash drifting like snow; far behind snowy mountains; a huge dark red moon low over the broken round tower. Cool blue night against one warm glow. Semi-realistic, high-fidelity game illustration, strong silhouette, rich clear colours, the lower third calm and dark. No text, no letters, no border, no frame."
+ },
+ "0173475f-d60c-48ad-b126-d506279ed1fa": {
+  "char": "film_still_pot",
+  "step": "picture",
+  "refs": [
+   "477abaf5-7c79-4641-9cb1-b3d12e23fa91",
+   "cd97655d-1d9c-4cca-91e8-0a6877311927"
+  ],
+  "prompt": "Close wide story picture for an original gothic action game. The FIRST reference shows the small iron ember pot, keep exactly its shape: squat hammered black iron, copper band, half-sun shaped holes, wooden grip. The SECOND reference shows the smith whose hands appear: broad, soot-black, strong hands, rolled linen sleeves, dark red leather apron. Picture: the two big soot-black hands of the smith hold the small pot in front of his chest, its domed lid is tipped open on its hinge, the pot is full of living orange coals that light his fingers, his apron and the lower part of his thick dark beard from below; one thumb rests on the worn hammer stamp of the copper band. His face stays outside the picture above the beard. Everything around lies in darkness; a few thick burning chain links, out of focus, cross the lower corners. Semi-realistic, high-fidelity game illustration, warm light against deep blue-black. No text, no letters, no border, no frame."
+ },
+ "acd46fb8-1008-42c4-8902-006f23e800da": {
+  "char": "sky_west_now",
+  "step": "picture",
+  "refs": [],
+  "prompt": "Very wide far-background painting for a 3D game, only the distance, nothing near: a high mountain pass in the west at night under an unnatural blood-red moonlight whose moon is NOT in the picture. A long chain of steep snow-covered mountains runs across the whole width in the middle third of the picture, their snow catching a faint dull red light from the upper left, blue-black rock between; before them two rows of dark wooded ridges; thin drifting smoke and ash clouds; torn dark clouds above with deep red edges. The upper third is only sky, the lower third is only dark brown-grey haze without any detail. Even composition across the full width, no single eye-catcher, no buildings, no people, no moon, no fire. Semi-realistic, high-fidelity game background, painterly but crisp, rich deep colours. No text, no border, no frame."
+ },
+ "beda2482-46c2-4177-b4eb-fe303fd1437f": {
+  "char": "sky_west_past",
+  "step": "picture",
+  "refs": [],
+  "prompt": "Very wide far-background painting for a 3D game, only the distance, nothing near: a high mountain pass in the west on a clear autumn night a hundred years ago, in cool silver-blue moonlight whose moon is NOT in the picture. A long chain of steep snow-covered mountains runs across the whole width in the middle third of the picture, their snow softly bright, blue rock between; before them two rows of dark wooded ridges with a thin silver mist in the valleys; a few calm long clouds, many small stars above. The upper third is only starry sky, the lower third is only blue-grey haze without any detail. Even composition across the full width, no single eye-catcher, no buildings, no people, no moon. Semi-realistic, high-fidelity game background, painterly but crisp, rich deep colours. No text, no border, no frame."
+ },
+ "bf6428f1-52c3-47df-af39-aa60f92d0ec2": {
+  "char": "chain_hook",
+  "step": "picture",
+  "refs": [],
+  "prompt": "One single object for a 3D game, seen exactly from the side so that its whole flat outline shows, upright, centred, filling most of the picture height: a big hand-forged iron cargo hook of an old smithy. At the very top a thick round ring, below it a short stout square shank with a twisted middle part, then one strong wide open curve ending in a sharp point that turns up a little. Black hammered iron, worn bright along the inner curve, a little rust, the point and the lower curve still glowing dull orange from the forge. Only the hook, no chain, no rope. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted material. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+ },
+ "7ed203a9-e240-4d67-9bd2-f3eab737996e": {
+  "char": "hay_fork",
+  "step": "picture",
+  "refs": [],
+  "prompt": "One single object for a 3D game, seen exactly from the front, perfectly upright, centred, filling the whole picture height from the bottom edge to the top edge: an old wooden hay fork as tall as a person. A long straight smooth ash-wood shaft, grey and polished by hands, a leather wrapping at the middle, at the top an iron socket with two rivets and three long slender slightly bowed iron tines side by side, pointing up. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
  }
 }

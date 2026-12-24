@@ -5,7 +5,11 @@ import { qmul, qconj } from './skel.js';
 const KIND = {   // stiff = share of the way back to the modelled shape in a tick · air = share of the speed lost to the air in a tick · g = px/s² · side: which way the body is (-1 = it hangs behind it, +1 = in front)
   tail: { stiff: 0.085, air: 0.075, g: 2000, side: -1, gap: 0.125 }, veil: { stiff: 0.12, air: 0.085, g: 1900, side: -1, gap: 0.13 }, sashR: { stiff: 0.09, air: 0.085, g: 2000, side: 1, gap: 0.1 }, sashL: { stiff: 0.09, air: 0.085, g: 2000, side: 1, gap: 0.1 },
   backR: { stiff: 0.09, air: 0.085, g: 2000, side: -1, gap: 0.115 }, backL: { stiff: 0.09, air: 0.085, g: 2000, side: -1, gap: 0.115 },   // PIECE 4: a tabard's back halves: the thigh behind them pushes them, not the chest
+  apronR: { stiff: 0.1, air: 0.1, g: 2200, side: 1, gap: 0.165 }, apronL: { stiff: 0.1, air: 0.1, g: 2200, side: 1, gap: 0.165 },   // BODIES2: the smith's leather (heavy, thick thighs) · Greta's split skirt before and behind the thigh · her braid lies on the breast
+  skirtR: { stiff: 0.11, air: 0.1, g: 1900, side: 1, gap: 0.1 }, skirtL: { stiff: 0.11, air: 0.1, g: 1900, side: 1, gap: 0.1 }, trainR: { stiff: 0.11, air: 0.1, g: 1900, side: -1, gap: 0.1 }, trainL: { stiff: 0.11, air: 0.1, g: 1900, side: -1, gap: 0.1 },
+  braid: { stiff: 0.12, air: 0.08, g: 2000, side: 1, gap: 0.135, breast: true },
 };
+const LEFT = /^(sash|back|apron|skirt|train)L$/, RIGHT = /^(sash|back|apron|skirt|train)R$/;
 const hyp3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 const P = [0, 0, 0, 1], A = [0, 0, 0, 1], B = [0, 0, 0, 1], Q = [0, 0, 0, 1], R0 = [0, 0, 0, 1];
 /** the strands of a rig, or null when its model has none */
@@ -13,7 +17,7 @@ export function clothOf(rig) {
   const L = [], N = rig.model.nodes; let last = null;
   for (const i of rig.order) {
     const m = /^cloth_([A-Za-z]+)_(\d+)$/.exec(N[i].name); if (!m) continue;
-    const kid = N[i].children[0], t = kid !== undefined ? N[kid].t : N[i].extras?.tip ?? [0, -0.1, 0], s = { j: i, K: KIND[m[1]] ?? KIND.tail, tx: t[0], ty: t[1], tz: t[2], len: hyp3(t[0], t[1], t[2]) * 1.0, x: 0.5, y: 0.5, z: 0.5, vx: 0.01, vy: 0.01, vz: 0.01, thigh: m[1] === 'sashL' || m[1] === 'backL' ? rig.key.get('uplegL') ?? -1 : m[1] === 'sashR' || m[1] === 'backR' ? rig.key.get('uplegR') ?? -1 : -1, knee: m[1] === 'sashL' || m[1] === 'backL' ? rig.key.get('legL') ?? -1 : rig.key.get('legR') ?? -1, chain: last !== null && N[i].parent === last ? 1 : 0 };
+    const kid = N[i].children[0], t = kid !== undefined ? N[kid].t : N[i].extras?.tip ?? [0, -0.1, 0], s = { j: i, K: KIND[m[1]] ?? KIND.tail, tx: t[0], ty: t[1], tz: t[2], len: hyp3(t[0], t[1], t[2]) * 1.0, x: 0.5, y: 0.5, z: 0.5, vx: 0.01, vy: 0.01, vz: 0.01, thigh: LEFT.test(m[1]) ? rig.key.get('uplegL') ?? -1 : RIGHT.test(m[1]) ? rig.key.get('uplegR') ?? -1 : -1, knee: LEFT.test(m[1]) ? rig.key.get('legL') ?? -1 : rig.key.get('legR') ?? -1, chain: last !== null && N[i].parent === last ? 1 : 0 };
     L.push(s); last = i;
   }
   return L.length ? { L, fresh: true, chest: rig.key.get('spine2') ?? -1, hips: rig.key.get('hips') ?? -1 } : null;
@@ -34,7 +38,8 @@ export function clothStep(rig, cl, C) {
     }
     // back into the body's space: the length, then the body's surface
     let ex = (b.x - C.x) / s, ez = (b.z - C.z) / s, px = -C.dz * ex + C.dx * ez - ax, py = (b.y - C.y) / s - ay, pz = C.dx * ex + C.dz * ez - az, l = Math.sqrt(px * px + py * py + pz * pz) || 1; px *= len / l; py *= len / l; pz *= len / l;
-    if (K.side < 0 && b.thigh < 0) { const c = cl.chest * 16; if (cl.chest >= 0) { const h = ay + py - W[c + 13], zb = W[c + 14] - K.gap + (h < 0 ? h * -0.05 : h * 0.12) - az; if (pz > zb && h < 0.2) pz = zb; } }
+    if (K.breast === true) { const c = cl.chest * 16; if (cl.chest >= 0) { const h = ay + py - W[c + 13], zf = W[c + 14] + K.gap - az; if (pz < zf && h < 0.12) pz = zf; } }
+    else if (K.side < 0 && b.thigh < 0) { const c = cl.chest * 16; if (cl.chest >= 0) { const h = ay + py - W[c + 13], zb = W[c + 14] - K.gap + (h < 0 ? h * -0.05 : h * 0.12) - az; if (pz > zb && h < 0.2) pz = zb; } }
     else if (b.thigh >= 0) { const u = b.thigh * 16, q = b.knee * 16, h = W[u + 13] - W[q + 13], t = h > 0.05 ? (W[u + 13] - ay - py) / h : (ay + py < W[u + 13] ? 1 : 0), v = t < 0 ? 0 : t > 1 ? 1 : t, zf = W[u + 14] + (W[q + 14] - W[u + 14]) * v + K.gap * K.side - az; if (K.side > 0 ? pz < zf : pz > zf) pz = zf; }
     l = Math.sqrt(px * px + py * py + pz * pz) || 1; px *= len / l; py *= len / l; pz *= len / l;
     { const mx = ax + px, mz = az + pz; b.x = C.x + (C.dx * mz - C.dz * mx) * s; b.y = C.y + (ay + py) * s; b.z = C.z + (C.dz * mz + C.dx * mx) * s; }

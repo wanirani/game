@@ -26,6 +26,14 @@ SPEC = {
 def tabard(yb, y0, zf, zt, zb, zbt, w, z1, z2): return [dict(name=n + s, bone='hips', root=(m * w * 0.5, yb, zf if n == 'sash' else zb), tip=(m * w * 0.55, y0, zt if n == 'sash' else zbt), n=1, box=((0.0, w) if m > 0 else (-w, 0.0), (y0 - 0.02, yb - 0.02), (z1, 0.3) if n == 'sash' else (-0.3, z2)), col=anyc, hard=0.08) for n in ('sash', 'back') for s, m in (('R', -1), ('L', 1))]
 SPEC['bran'] = tabard(1.055, 0.75, 0.125, 0.145, -0.155, -0.175, 0.118, 0.092, -0.122)
 SPEC['ember_knight'] = tabard(1.02, 0.71, 0.1, 0.105, -0.15, -0.155, 0.125, 0.074, -0.122)
+# PIECE 4 (BODIES2): the smith's leather apron in two halves (the tongs hang on the left one and go with it as one stiff piece) · Greta's split skirt, a half round each leg, before and behind, two bones long, and her braid before the breast.
+# pick(x, y, z) = a further choice of the points
+def _apron(m): return dict(name='apron' + ('L' if m > 0 else 'R'), bone='hips', root=(m * 0.15, 1.24, 0.13), tip=(m * 0.185, 0.73, 0.185), n=1, box=((0.0, 0.4) if m > 0 else (-0.4, 0.0), (0.735, 1.23), (-0.07, 0.3)), col=lambda r, g, b: ~((r < 100) & (r - b < 15)), hard=0.08, pick=lambda x, y, z: (z > 0.1) | (np.abs(x) > 0.2 + (1.2 - y) * 0.2))
+SPEC['chain_smith'] = [_apron(-1), _apron(1)]
+# stiff = a part of the body that goes wholly with one bone: the smith's bucket, Greta's hat with the hair under it
+STIFF = {'chain_smith': [('head', lambda x, y, z: y > 1.765)], 'greta': [('head', lambda x, y, z: y > 1.5)]}
+def _skirt(m, f): return dict(name=('skirt' if f else 'train') + ('L' if m > 0 else 'R'), bone='hips', root=(m * 0.14, 0.965, 0.075 if f else -0.105), tip=(m * 0.225, 0.47, 0.115 if f else -0.13), n=2, box=((0.0, 0.4) if m > 0 else (-0.4, 0.0), (0.43, 0.955), (0.0, 0.3) if f else (-0.3, 0.0)), col=anyc, hard=0.10, pick=lambda x, y, z: np.abs(x) > (0.07 if f else 0.035) + (0.95 - y) * 0.2)
+SPEC['greta'] = [_skirt(-1, 1), _skirt(1, 1), _skirt(-1, 0), _skirt(1, 0), dict(name='braid', bone='head', root=(-0.098, 1.445, 0.075), tip=(-0.09, 1.09, 0.13), n=2, box=((-0.2, -0.055), (1.05, 1.47), (0.02, 0.3)), col=lambda r, g, b: (r > 95) & (abs(r - g) < 26) & (abs(g - b) < 34), hard=0.06)]
 NC = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}; NT = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 def read(path):
     b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20 + n]), bytearray(b[20 + n + 8:])
@@ -48,8 +56,10 @@ def bake(cid, look=None):
     q = np.round(pos * 2000).astype(np.int64); _, weld = np.unique(q, axis=0, return_inverse=True); weld = weld.ravel(); nw = weld.max() + 1
     e = np.concatenate([idx.reshape(-1, 3)[:, [0, 1]], idx.reshape(-1, 3)[:, [1, 2]], idx.reshape(-1, 3)[:, [2, 0]]]); e = np.unique(np.sort(weld[e], axis=1), axis=0); e = e[e[:, 0] != e[:, 1]]
     W = np.zeros((len(pos), len(sk['joints']) + sum(s['n'] for s in SPEC[cid]))); np.add.at(W, (np.arange(len(pos))[:, None].repeat(4, 1), jn), wt); nj = len(sk['joints']); newJ = []; mark = np.zeros(len(pos))
+    for b_, pick in STIFF.get(cid, []): m_ = pick(pos[:, 0], pos[:, 1], pos[:, 2]); W[m_] = 0; W[m_, jk[b_]] = 1; print(cid, 'stiff', b_, int(m_.sum()))
     for s in SPEC[cid]:
         (x0, x1), (y0, y1), (z0, z1) = s['box']; sel = (pos[:, 0] > x0) & (pos[:, 0] < x1) & (pos[:, 1] > y0) & (pos[:, 1] < y1) & (pos[:, 2] > z0) & (pos[:, 2] < z1) & s['col'](r, g, b)
+        if 'pick' in s: sel = sel & s['pick'](pos[:, 0], pos[:, 1], pos[:, 2])
         root, tip = np.array(s['root']), np.array(s['tip']); d = tip - root; t = ((pos - root) @ d) / (d @ d); h = s['hard']; f = np.where(sel, np.clip((t - h * 0.3) / (h * 1.7), 0, 1), 0.0); f = f * f * (3 - 2 * f)
         wf = np.zeros(nw); cn = np.zeros(nw); np.add.at(wf, weld, f); np.add.at(cn, weld, 1); wf /= cn
         for _ in range(3):   # a hole of another colour inside the strand joins it, a lone vertex of the strand's colour outside leaves it; the border becomes soft

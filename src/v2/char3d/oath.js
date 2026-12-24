@@ -45,7 +45,7 @@ const AX = {
 };
 const AX_BY = { stagger: 'one', relieve: ['one', 0.95, 'laid'], relieved: 'laid', rise_again: ['laid', 0.35, 'one'], idle: 'stand', idle_combat: 'stand', walk: 'walk', brute_walk: 'walk', run: 'walk', guard_walk: 'walk', talk1: 'stand', talk2: 'stand', talk3: 'stand', death_front: 'one', death_back: 'one', knockdown: 'one', kneel_down: 'one', kneel_idle: 'one', kneel_up: 'one', salute: 'one', sit_idle: 'one', sit_down: 'one', shield_push: 'one', push: 'one', throw: 'one', cast: 'one', death_kneel: 'one' };
 
-const V = new Float64Array(64), Q = new Float64Array(4);   // scratch (numbers in fields, not in arguments' boxes)
+export const V = new Float64Array(64), Q = new Float64Array(4);   // scratch (numbers in fields, not in arguments' boxes)
 /** the bone at o (and with it nothing else) turned by Q about its own joint */
 function turn(W, o) {
   const x = Q[0], y = Q[1], z = Q[2], w = Q[3];
@@ -58,7 +58,7 @@ function between(i, j) {
   Q[0] = b * f - c * e; Q[1] = c * d - a * f; Q[2] = a * e - b * d; Q[3] = t; const l = 1 / sqrt(Q[0] * Q[0] + Q[1] * Q[1] + Q[2] * Q[2] + t * t); Q[0] *= l; Q[1] *= l; Q[2] *= l; Q[3] *= l;
 }
 /** the arm at bones a (upper), f (fore), h (hand): the wrist goes to V[0..2] (as near as the arm reaches), the elbow towards V[3..5] */
-function reach(W, a, f, h) {
+export function reach(W, a, f, h) {
   const sx = W[a + 12], sy = W[a + 13], sz = W[a + 14], ex = W[f + 12] - sx, ey = W[f + 13] - sy, ez = W[f + 14] - sz, wx = W[h + 12] - W[f + 12], wy = W[h + 13] - W[f + 13], wz = W[h + 14] - W[f + 14];
   const l1 = sqrt(ex * ex + ey * ey + ez * ez), l2 = sqrt(wx * wx + wy * wy + wz * wz); let dx = V[0] - sx, dy = V[1] - sy, dz = V[2] - sz, D = sqrt(dx * dx + dy * dy + dz * dz) || 1e-6; dx /= D; dy /= D; dz /= D;
   const hi = (l1 + l2) * 0.995, lo = Math.abs(l1 - l2) + 0.03; D = D > hi ? hi : D < lo ? lo : D; const pd = V[3] * dx + V[4] * dy + V[5] * dz; let nx = V[3] - dx * pd, ny = V[4] - dy * pd, nz = V[5] - dz * pd; const nl = sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
@@ -69,7 +69,7 @@ function reach(W, a, f, h) {
   W[f + 12] = sx + V[8]; W[f + 13] = sy + V[9]; W[f + 14] = sz + V[10]; W[h + 12] = sx + dx * D; W[h + 13] = sy + dy * D; W[h + 14] = sz + dz * D;
 }
 /** the hand at h turned so that its thumb side (local Z) points along V[20..22] and its fingers as near as may be along V[23..25]; the forearm f rolls half of the way about itself, so that the wrist is not wrung */
-function clasp(W, f, h) {
+export function clasp(W, f, h) {
   V[12] = W[h + 8]; V[13] = W[h + 9]; V[14] = W[h + 10]; let ax = W[h + 12] - W[f + 12], ay = W[h + 13] - W[f + 13], az = W[h + 14] - W[f + 14]; const l = 1 / (sqrt(ax * ax + ay * ay + az * az) || 1); ax *= l; ay *= l; az *= l;
   { const p = V[12] * ax + V[13] * ay + V[14] * az, q = V[20] * ax + V[21] * ay + V[22] * az, bx = V[12] - ax * p, by = V[13] - ay * p, bz = V[14] - az * p, cx = V[20] - ax * q, cy = V[21] - ay * q, cz = V[22] - az * q, m = sqrt(cx * cx + cy * cy + cz * cz);
     if (m > 0.15) { const r = Math.atan2(ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx), bx * cx + by * cy + bz * cz) * 0.3, s = Math.sin(r); Q[0] = ax * s; Q[1] = ay * s; Q[2] = az * s; Q[3] = Math.cos(r); turn(W, f); turn(W, h); } }
@@ -77,7 +77,7 @@ function clasp(W, f, h) {
   const x = V[20], y = V[21], z = V[22], d = W[h + 4] * x + W[h + 5] * y + W[h + 6] * z, g = V[23] * x + V[24] * y + V[25] * z, bx = W[h + 4] - x * d, by = W[h + 5] - y * d, bz = W[h + 6] - z * d, cx = V[23] - x * g, cy = V[24] - y * g, cz = V[25] - z * g;
   const r = Math.atan2(x * (by * cz - bz * cy) + y * (bz * cx - bx * cz) + z * (bx * cy - by * cx), bx * cx + by * cy + bz * cz) * 0.5, s = Math.sin(r); Q[0] = x * s; Q[1] = y * s; Q[2] = z * s; Q[3] = Math.cos(r); turn(W, h);
 }
-const unit3 = (i) => { const l = 1 / (sqrt(V[i] * V[i] + V[i + 1] * V[i + 1] + V[i + 2] * V[i + 2]) || 1); V[i] *= l; V[i + 1] *= l; V[i + 2] *= l; };
+export const unit3 = (i) => { const l = 1 / (sqrt(V[i] * V[i] + V[i + 1] * V[i + 1] + V[i + 2] * V[i + 2]) || 1); V[i] *= l; V[i + 1] *= l; V[i + 2] *= l; };
 
 export class Hold {
   /** kind 'shield' | 'two'; o: { top, foot } = the shield's upper edge and its spikes from the handle (m); grip = the axe in the right hand (its matrix in the hand's space, cm); butt, head = the part of the shaft a hand may take (cm) */

@@ -1,0 +1,65 @@
+BUILD COMMON - chapter 5 of the 3D edition (piece 4, 「5장 — 새벽의 서약」). Every lane and every verifier of rounds 1 to 5 reads this first, whole. Written 2026-12-24.
+
+THE GAME. 「블러드 녹턴」, 3D edition (code name v2): a Korean gothic action adventure. Our own small WebGL renderer, plain ES modules, no bundler in development, also an Android app. Repo /home/user/game; the 3D edition is src/v2, assets/v2, tools/v2, docs/v2. The rest of src/ is another game (2D), and src/core is the shell both share: never touch either. Piece 1 = chapter 1 (the village, the banshee queen). Piece 2 = the hill and the convent, shown to the player as 「4장」. There is no piece 3. Piece 4 = this chapter, shown as 「5장」: the burnt ranch, the fort, the forge under it; Bran is freed, six burnt brothers are relieved by name, Captain Gareth is brought to rest.
+THE OWNER plays by touch on an unfolded Galaxy Z Fold (landscape, one stick, five buttons, no aiming, 120 Hz; preset fold_open; second preset phone2). Every text a player sees is Korean. He wishes for backgrounds, people and screens that fit a 3D game, with detail and nothing foreign in it; hits, effects and sound at their best; light and brisk, never slow; people whose proportions and movement look right. His own words, each the memory of a real mistake:
+ 「적이 전혀 타격을 안받는데」 (black iron must ALWAYS answer a blow) · 「화려한 필살기는 나중에 습득하는거야?」 (the splendid thing comes early) · 「인물의 비율과 움직임이 왜 이렇게 이상하게 느껴지지?」 · 「왜 사람이 이상하게 의자도 없고 붕떠있니?」 (a seated man touches his seat) · 「세 번째 공격은 빛이 커서 작은 적을 가립니다」 · 「움직임 자체가 스피디함이 없어 느린 느낌」.
+
+YOUR LAW IS THE SHEET: docs/v2/PIECE4.md. Everybody reads sections 1, 2.2 and 3; then what the brief names. Section 9 is one JSON block (```json ids): read names from it by script, never retype them. Section 10 holds the contracts. "First guess", "aim", "reckoned" are yours to measure and replace. If the sheet and the code of round 0 differ in a NAME, the built name wins.
+Where to look for what round 0 built: tools/v2/workflows/piece4/logs/{switch,bodies,bodies2,bran,call,iron}.md (REPORT parts), verify0.md when it is there. In short: the piece switch and its tools; play/bran.js and the kit table in play/heroes.js; play/ally.js, ui/wheel.js, game/allyshow.js (Bran called); env/iron.js and env/fort.js (the things of the forge and the fort); GROUNDS west_now/west_past; the bodies of Bran, Gareth, Osvin, the ember knight, Hadwin and Hadwin I; from lane BODIES2 (until 15:25 UTC) the chain smith, Greta, the six weapons in the hands, the captain's charge, the pot, three posed clips.
+
+CHANGES TO THE SHEET MADE BY THIS PLAN (they bind)
+ P1. Round 1 has a fourth lane, HOST. The sheet gave nobody the scene's files in round 1, and shut exits, conditions, the map's bells and moving stones have no reader without them. HOST does the first half of ENGINE.
+ P2. WEST builds the BARE PLAN of the forge too (both nights, all rooms, every id, floors, doors, foes; hardly any props). So ENGINE in round 2 and HOLD in round 3 never wait for a room. FORGE-A and FORGE-B dress it. Ids are frozen after round 1; a place that moves by more than 40 px goes into the report under MOVED.
+ P3. IRON-RULES puts all general hooks for Gareth into play/sim.js in round 1. In round 2 GARETH works in his own file and asks FIRE-RULES for more through logs/sim_lines.md.
+ P4. The honest touch bot of this chapter is a new tool, tools/v2/chapter5_play.mjs (HOST makes it in round 1). It is run at the end of EVERY round, on foot.
+ P5. MEND (round 3 and a half) is written in mend.txt; its lanes follow file groups and its list is logs/verify3_worst.md.
+If you must depart from the sheet yourself: do the smallest thing that works, write it under DEPARTURES in your log, go on. You have nobody to ask.
+
+WHAT MUST NEVER BREAK
+ 1. Chapters 1 and 4 are the SAME game, bit for bit: story tables equal to tools/v2/fixtures/story_piece1.json and story_piece2.json, seeded run equal to seedrun_ch1.json, places compile as before. A new thing in a shared file does nothing when its list or flag is absent.
+ 2. Every old save goes on: tools/v2/fixtures/saves_apk11 to saves_apk15 and saves_p2. The save is only added to (`v` stays 1), and a new field is written only when it was touched.
+ 3. `PIECE` in src/v2/data/index.js stays 2. Test with ?piece=4 in the page and --piece 4 in Node. Only the main session turns it.
+ 4. The tree loads at every moment, with piece 1, 2 and 4. An autosave commits and pushes every three minutes and the machine can be cut off at any time: small whole steps, the most valuable first, each one shippable. Never leave a file half written: write a new file beside it and rename it. Tables, dialogs and sequences go in together.
+ 5. New ids are frozen from the first owner app of this chapter on (sheet 11.4).
+ 6. THE CUT VERSION is built first and always works (sheet 12): `can:playAs.bran` is false until round 4. Bran is called, not played.
+
+THE MEASURES (fold_open unless said otherwise) AND THE TOOL THAT PROVES EACH
+ - Area: 76,000 static triangles a view, 42 draws, 32 of them static, textures of all areas as in the tool: node tools/v2/world_check.mjs. A first build STOPS at 60,000 (west aims at 52,000, forge at 50,000, the arena R7 at most 46,000, the hub's look down has a far list of at most 14,000). The rest belongs to DRESS.
+ - Whole frame with bodies: at most 290,000 triangles. Texture memory of an area at most 110 MB. The app grows by at most 10 MB over the chapter.
+ - Garbage: about 24 KB a fight frame, limit 32.8, and it may not rise: node tools/v2/game_check.mjs --only alloc --devices fold_open. No new object, array, string or closure per frame.
+ - Ways: node tools/v2/world_validate.mjs · world_folds.mjs --check · chapter_reach.mjs · world_gorge_test.mjs (all in tools/v2).
+ - The hidden hero: node tools/v2/world_verify_node.mjs (11 % / 14 %, no worse). Hero against ground: node tools/v2/look_read.mjs --areas west_now,forge_now ... 1.6 or more.
+ - Rules: node tools/v2/play_seedrun.mjs --against tools/v2/fixtures/seedrun_ch1.json (180 of 180 equal) · play_rules_test.mjs · bran_rules_test.mjs · call_rules_test.mjs · play_motion_check.mjs · whip_check.mjs · from round 1 on forge_rules_test.mjs.
+ - Story: node tools/v2/story_check.mjs --piece 1 (and 2, and 4) · node tools/v2/piece2_sheet_check.mjs --piece 4 · node tools/v2/piece2_tables.mjs --piece 4 --sheet docs/v2/PIECE4.md --check · from round 1 on story_walk4.mjs.
+ - Fights: seconds and falls of sheet 5.5 and 6: node tools/v2/balance3d.mjs --piece 4 --mode fights [--fights a,b] [--diff story|normal|red] [--seeds n]. No floor mark under 0.45 s after the difficulty's factor: node tools/v2/marks_check.mjs.
+ - A talk: the speaker at least a third of the picture's height, nobody covered, no head under the box; 260 px of free floor SOUTH of a talk spot: node tools/v2/stage_check.mjs --piece 4 --saves <dir> --devices fold_open --ground 1 --out <dir>.
+ - People: node tools/v2/body3d_check.mjs · castenemy_check.mjs <glb> · oath_check.mjs · people_ground.mjs (feet and seats).
+ - Screens: touch targets 56 px and more, the wheel's half discs 76: node tools/v2/screens_check.mjs · thumb_check.mjs · ui_check.mjs.
+ - Sound: a hit within 6 dB of a hit of strength M: node tools/v2/sound_check.mjs --quick · sound_bed_check.mjs --piece 4 · fx_sound_link.mjs. Effects: node tools/v2/magic_cost.mjs.
+ - Letters: python3 tools/fonts/build_fonts.py --check. NEVER without --check.
+ Run what your files can break, not everything. Read a tool's head before you use it: each explains itself in its first lines.
+
+LESSONS PAID FOR (ground_build.md section 5)
+ 1. Green tools, stopped players: only the touch bot ON FOOT finds a step that cannot be climbed. Setting the hero down somewhere proves nothing about the way.
+ 2. When a tool says red, the tool may be wrong. Do the thing once by hand (game_probe.mjs --q --js --shot), then mend the right side.
+ 3. A count is not a look. Look at every thing large, from the game's camera, and in motion (frames 0.2 s apart).
+ 4. One colour, one light and ONE great thing per room, from the first build on (sheet 4 names them). Places were built twice for want of it.
+ 5. Triangles were spent before the room was dressed: stop at 60,000.
+ 6. A file everybody needs has one owner a round. A new system lives in a new file with one-line hooks.
+ 7. A rule without a picture is no rule: every new rule has a SIGN before, an ANSWER while it acts, a TRACE after (sheet 2.2).
+ 8. What waits, kneels or hides breaks in the middle: save, load and lose every fight half way.
+ 9. A loaded machine lies about time: read `uptime` first; a time measured above load 5 is no finding.
+ 10. Measure the beginner from the first day, not only the good player.
+
+WORDING (Korean). Notices, lessons and objectives are whole sentences with particles and endings; notices in 합니다체. No bare nouns strung together, no stage directions. All words come from the sheet (8.2, 8.3, 9); a builder writes no new player text. If one is missing, take the nearest built one and put your proposal into the report.
+
+HOW TO WORK
+ - Files: round<N>.txt says who owns what. Never edit another lane's file except at the exact places it names for you. Need a line elsewhere? Put it into your report as an exact edit (file, line, old, new). Read the lines again before every edit; small edits; never write a big file whole.
+ - Nobody waits for another lane of the same round. If you need something of theirs, build against the contract in the round file and against your own small test place, with a guard (`?.`, an empty list) for the time it is missing.
+ - Contracts: the first lane of a zone copies its block of sheet 10 into the zone's note, at the section number the sheet names, with one line under the note's 「바뀐 것」. Later lanes correct it where the code came out differently.
+ - Machine: four processors for four or five lanes. ONE headless browser at a time in your lane, with TMPDIR=/dev/shm; long runs in the background with their output in a file; heavy measuring one after the other. Start no browser while `uptime` shows a load above 8: do Node work meanwhile. The browser is /opt/pw-browsers/chromium-1194/chrome-linux/chrome. Compare with an older tree by git archive into /dev/shm/<lane>, run that tree's own tools in it, delete it afterwards. /dev/shm is small: clean up what you made.
+ - A new file under assets/ goes into tools/v2/workflows/piece4/ship_add.txt, one path a line, the lane's name behind a #, never a line twice.
+HARD RULES. No git commit, push, checkout, reset, stash or clean. Never read, print or touch any *.keystore or keystore.properties. No pkill, no killall: stop only what you started, by its own process id. No paid generation: only the main session generates. The story comes only from docs/v2: never ask for, look for or use any manuscript of the owner outside the repository. Original game: never copy names, characters, levels, music or the look of an existing game. No name of any AI model in any file. Do not touch tools/deploy, tools/apk, tools/v2/release, docs/HANDOFF.md.
+
+LOG AND REPORT. Log: tools/v2/workflows/piece4/logs/<lane>.md, one line a finished step, UTC time, numbers, at least every 15 minutes. IF IT EXISTS WHEN YOU START, a lane before you was cut off: read it and the tree and go on from there. Pictures and long output: /tmp/claude-0/v4/<lane>/ (gone after a restart: what the next lane needs belongs into the repo). When your box ends, stop building, leave a whole tree, write what is missing.
+The report is your final answer and also the last part of your log under REPORT. English, plain, at most 5,000 characters: by step DONE / PART / NOT; numbers against the measures, with the command; what you looked at yourself; DEPARTURES; exact edits you need from others; the contract the next lanes need; what is still not good. Say what you did not measure. Then three plain Korean sentences for the owner, whole sentences, no jargon.

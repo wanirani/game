@@ -10,4 +10,7 @@ export const CLIPS = [
   { n: 'shield_combo_b', g: 'oath', id: 0, src: 'bran_rig', cut: [0.85, 1.85], xz: 'auto', fps: 30, speed: 1.4, kind: 'attack', man: { strike: [0.24, 0.5], hit: 0.38 }, use: '두 번 치기의 둘째 타만 — 한 발 나아가며 되올려 치고 방패가 앞으로 나온다' },
   { n: 'shield_push', g: 'oath', id: 220, src: 'osvin_rig', cut: [0.2, 2.1], xz: 'auto', fps: 30, speed: 1.2, kind: 'attack', hand: 'L', man: { strike: [0.82, 1.0], hit: 0.92 }, ev: [[0.5, 'charge']], use: '방패 밀치기 — 몸을 낮춰 감았다가 왼팔을 앞으로 밀어 올린다' },
   { n: 'salute', g: 'oath', id: 0, src: 'ember_rig', cut: [1.6, 3.5], xz: 'auto', fps: 24, speed: 1, kind: 'story', ev: [[0.66, 'pound'], [0.94, 'pound']], use: '가슴에 주먹 — 곧게 서서 오른 주먹을 가슴에 댄다 (0.66–1.3초 동안 가슴에 있다; 오래 붙들려면 1.05초에서 멈춘다)' },
+  // BODIES2: gifts of the smith's and Greta's rigs
+  { n: 'chain_throw', g: 'oath', id: 0, src: 'smith_rig', mir: true, cut: [2.2, 4.8], xz: 'auto', fps: 30, speed: 1, kind: 'attack', hand: 'L', man: { strike: [1.93, 2.3], hit: 2.2 }, ev: [[1.2, 'charge']], use: '사슬 던지기 (원본 — 한쪽 무릎을 꿇은 채 던진다). 쓰는 몸은 oathclips2.js 가 다리를 새로 세우고 박자를 맞춘 것을 쓴다' },
+  { n: 'head_down_charge', g: 'oath', id: 0, src: 'greta_rig', loop: true, xz: 'loop', fps: 30, speed: 1, kind: 'loco', use: '머리를 숙이고 내달리기 — 가레스의 돌진 (0.5초에 3.04 m)' },
 ];

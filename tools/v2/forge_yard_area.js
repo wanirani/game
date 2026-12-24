@@ -1,7 +1,7 @@
 // The yard's areas (tools/v2/forge_yard.html): halls in a row along x, one BAY for a room's great thing with the things that belong to it. Also a pattern for the rooms of round 1:
 // which floor and wall goes with which piece, where its lights stand, which row of `changing` moves it. Not shipped.
 import { D, inChunk } from '../../src/v2/world/gen.js';
-const S = [0, -1], N = [0, 1], EM = [1, 0.42, 0.16], RED = [1, 0.2, 0.09], HONEY = [1, 0.74, 0.42], WHITE = [0.8, 0.9, 1];
+const S = [0, -1], N = [0, 1], EM = [1, 0.42, 0.16], RED = [1, 0.2, 0.09], HONEY = [0.82, 0.6, 0.34], WHITE = [0.8, 0.9, 1];
 const L = (x, y, z, r, c, i) => ({ t: 'light', x, y, z, r, c, i }), deco = (mesh, x, y, z, o = {}) => ({ t: 'deco', mesh, x, y, z, ...o });
 const ZW = 620;   // the back wall's face in every bay
 
@@ -62,8 +62,8 @@ function yard(id, name, bays, now) {
     spawns[key] = { x: x + (b.spawn?.[0] ?? w / 2), z: b.spawn?.[1] ?? 260, face: N, section: key }; x += w;
   }
   P.push(...inChunk(Object.keys(bays)[0], [{ t: 'blocker', x: -60, z: -60, w: 60, d: 1000, y: -100, h: 1200 }, { t: 'blocker', x, z: -60, w: 60, d: 1000, y: -100, h: 1200 }]));
-  const light = forge ? (now ? { ambient: [0.34, 0.29, 0.3], moon: [0.06, 0.06, 0.08], key: [0.5, 0.34, 0.28, 2], rimK: 2.6 } : { ambient: [0.5, 0.42, 0.33], moon: [0.14, 0.12, 0.1], key: [0.56, 0.44, 0.32, 2], rimK: 2.4 })
-    : now ? { ambient: [0.34, 0.33, 0.36], moon: [0.5, 0.46, 0.5], key: [0.5, 0.4, 0.4, 1.8], rimK: 2.4 } : { ambient: [0.36, 0.38, 0.46], moon: [0.6, 0.62, 0.72], key: [0.42, 0.42, 0.5, 1.8], rimK: 2.0 };
+  const light = forge ? (now ? { ambient: [0.34, 0.29, 0.3], moon: [0.06, 0.06, 0.08], key: [0.5, 0.34, 0.28, 2], rimK: 2.6 } : { ambient: [0.42, 0.355, 0.285], moon: [0.14, 0.12, 0.1], key: [0.56, 0.44, 0.32, 2], rimK: 2.4 })
+    : now ? { ambient: [0.34, 0.33, 0.36], moon: [0.5, 0.46, 0.5], key: [0.5, 0.4, 0.4, 1.8], rimK: 2.4 } : { ambient: [0.33, 0.35, 0.43], moon: [0.6, 0.62, 0.72], key: [0.42, 0.42, 0.5, 1.8], rimK: 2.0 };
   return { id, name, era: now ? 'now' : 'past', twin: null, room: 'hall', rooms: Object.fromEntries(Object.keys(bays).map((k) => [k, 'hall'])), music: null,
     stage: { id, name, wear: now ? 'now' : 'past', ...(forge ? {} : { ground: now ? 'west_now' : 'west_past' }), sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -7 * D, top: [0.02, 0.018, 0.024] },
       fog: forge ? { color: now ? [0.075, 0.045, 0.042] : [0.12, 0.085, 0.055], near: 1000, far: 3200, max: 0.9 } : { color: now ? [0.15, 0.135, 0.14] : [0.13, 0.14, 0.18], near: 1000, far: 3400, max: 0.9 },

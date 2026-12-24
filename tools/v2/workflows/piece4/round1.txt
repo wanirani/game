@@ -1,0 +1,32 @@
+ROUND 1 of piece 4 - "the road opens". Four lanes, 120 minutes each. Read build_common.txt first, then this, then your brief.
+
+MUST BE REACHED AT THE END
+ With ?piece=4, from a save of a finished chapter 4 (tools/v2/fixtures/saves_p2/e_card_r2_open.json): the seven strokes, Hadwin's pot, the fog road, the ranch, the ditch, over the bell into 1697, the cart, the slab, back over the slab, down into the forge (rows 1 to 25 of sheet 8.1), ON FOOT. The forge stands as a bare plan that can be walked in both nights. All 93 sequences walk in Node. The rules of iron, the six brothers, the smith, the relief, leans and plates stand as lines in a test.
+
+LANES AND FILES (nobody else writes them)
+ STORY       src/v2/data/** · tools/v2/{piece2_tables,piece2_sheet_check,sheet_pieces,story_check}.mjs · new tools/v2/story_walk4.mjs · new tools/v2/fixtures/piece4_*.json · docs/v2/DATA_FORMAT.md
+ WEST        src/v2/world/** except lab2.js · src/v2/env/{fort,iron}.js · src/v2/env/skins.js (only new rows) · tools/v2/world_*.mjs, chapter_reach.mjs · docs/v2/AREA_FORMAT.md
+ IRON-RULES  src/v2/play/** (sim.js too) · new tools/v2/forge_rules_test.mjs · tools/v2/{balance3d,balance3d_players,play_bot,play_rules_test,call_rules_test,bran_rules_test}.mjs · docs/v2/PLAY_API.md
+ HOST        src/v2/game/** except cast.js and ambience.js · new src/v2/game/movers.js · src/v2/world/lab2.js · src/v2/ui/{model,mapview,pad}.js at the named places only · new tools/v2/chapter5_play.mjs · docs/v2/ENGINE_API.md
+ Still at work from round 0: BODIES2 owns assets/v2/char3d/**, src/v2/char3d/{oath,oathclips,standins,held,hands,cloth,seats}.js and src/v2/game/cast.js until 15:25 UTC. Nobody of round 1 touches them.
+ Nobody owns in this round: feel/**, fx/**, title/**, the rest of ui/** and env/**.
+
+WHO MAY START BEFORE THE CHECK OF ROUND 0 HAS ENDED
+ STORY: at once (no lane of round 0 owns data/ or its tools).
+ WEST: at once with src/v2/world/**. It touches env/fort.js, env/iron.js and env/skins.js only after logs/iron.md ends with REPORT.
+ HOST: only after logs/bran.md and logs/call.md end with REPORT (they own play/, ui/, duo.js, allyshow.js and lines of index.js).
+ IRON-RULES: only after logs/bran.md and logs/call.md end with REPORT.
+
+THE CONTRACT BETWEEN THE LANES OF THIS ROUND (build against it; do not wait)
+ Lists of an area, written by WEST in the area's `stage` as in sheet 10.1: leans, suns, plates, grates, flames, stillFires. HOST copies them into the world object W in game/area.js (beside lightables): W.leans, W.plates, W.grates, W.flames, W.stillFires, and W.sunMarks = the list `suns` with `y` (floor) added and `off` made a true/false (ally.js reads S.sunMarks = W.sunMarks: {x, z, r, y, id, off, dir}). Absent = [].
+ Rules, written by IRON-RULES: `sim.mv` = null when the area has no such list, else { leans, plates, grates, flames, still, heat }. Rows are the area's rows plus: `k` 0..1 (how far it has moved, burnt down or closed), `on` true/false (its condition), `done` (its flag stood when the area was built), and `state`: leans 'rest' | 'push' | 'slide' | 'home'; still 'still' | 'thaw' | 'out'; plates carry `lit`, one true/false for each id. Grates and flames get their rules in round 2; until then their rows only lie there.
+ Conditions: `sim.setWhen(id, on)`: HOST calls it for every row with `when`, at the build and after each change of flags or done events. Without the call a row with `when` is off.
+ Foes: a spawn of a brother is { type: 'ember_knight', brother: 'rolf' | 'ian' | 'dit' | 'bern' | 'loren' | 'markus', group, ... }; the enemy carries `e.brother`. `goes: '<guest id>'` on a spawn is read from round 2 on; WEST writes it now.
+ Glow of iron: `e.glow` 0..1. NOT `e.heat`: that field exists and counts blows in a row (sim.js:122, :138, :880). HOST sets the actor's `a3.opt.heat` from it.
+ A relieved brother: `e.state = 'dead'`, `e.empty = true`, event `kill` as usual. HOST draws no dying for e.empty: the standing body stays until the area's part `empty_<id>` has taken its place.
+ Events from the rules with ONE plain object, named as in ids.playEvents: sim.emit('lean', { id }), 'thaw', 'plates', 'heat' { id, n }, 'glowHit', 'hookHeld', 'relief' { id, n }, 'backToPost', 'clasp'. Data lists them in P4_PLAY_EVENTS (p4_tables.js, STORY); game/piece.js then lets them through. The event `ally` of round 0 is a row of loose words (A, 'land' | 'sun' | 'relief' | ...): HOST turns it into play.ally { who, how, id } for the story.
+ Bran's level: STORY writes state.callLvs.bran; HOST hands it on as sim.setCallLevel('bran', n); IRON-RULES makes that function (ids.callLevels). Sera's number is not touched.
+ Exits, hot spots and map bells with `shutIf` / `says`: STORY and WEST write them, HOST reads them at the touch, never stores them.
+
+ORDER INSIDE THE ROUND. STORY lands tables, words and all sequences together by minute 60. WEST has west_now and west_past walkable by minute 45 and the bare forge by minute 80; dressing comes after. IRON-RULES registers the three new kinds (ember_knight, chain_smith, and a plain `gareth` that only stands and takes blows) in its first ten minutes, so an area with them loads.
+AT THE END: verify1.txt (two verifiers). The main session then mends or gives the list to round 2.
