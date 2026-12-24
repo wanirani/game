@@ -1205,7 +1205,7 @@ export default class V2Game extends Scene {
     if ((this._wakeN = ((this._wakeN | 0) + 1) % 6) === 0 && !h.dead) {
       const E = sim.enemies; if (this.host !== null && this.host.earlyN > 0 && (this._earlyT = ((this._earlyT | 0) + 1) % 10) === 0) this.host._notYet(E);
       for (let j = 0; j < E.length; j++) {
-        const e = E[j]; if (e.active || e.dead || e.state === 'dead') continue;
+        const e = E[j]; if (e.active || e.dead || e.state === 'dead' || (e.wave > 0 && e.waveGo)) continue;   // (one who has been called and waits for his turn is not called again: that would begin his wait anew every sixth tick)
         const dx = e.x - h.x, dz = e.z - h.z;
         if (dx * dx + dz * dz >= WAKE_NEAR * WAKE_NEAR || Math.abs(h.y - e.gy) >= 130 || (sim.clearLine && !sim.clearLine(e.x, e.z, h.x, h.z, e.gy + 56))) continue;
         let t = null; if (e.group != null) for (let i = 0; i < TR.length; i++) if (TR[i].wake === e.group) { t = TR[i]; break; }

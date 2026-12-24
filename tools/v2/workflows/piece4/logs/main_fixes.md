@@ -5,3 +5,4 @@
 - 17:45 verify2 V1 (stagecam.js `_bringBran`: not before p4_bran_free) · V3 (relief(): Bran turns to the kneeling man, clip give_rest) · V4 (plate_turns higher) are in. V2 was mended by HOLD.
 - 17:53 verify2 V5: section `stairdown` 「큰 계단」 (x 860..1040, z 1460..1810, only 1697, `own: true`): he walks down the great stair, ev6_smith begins at its foot · V6: brick back and stone string for that stair (`stairstring`), the wall's front end closed, dark earth beside the hall in 1697 (`rockground`, `darkfront`).
 - 17:56 verify2 V8 (prompt iron_glow: 「달아오른 쇠를 치면 적이 더 크게 다칩니다.」, sheet and table) · V9 (forge_dead: the two corpses are wave 1, the mage wave 2: nobody stands in the arch while the smith jokes). V7 (ally.js round()) is HOLD's.
+- 17:58 verify2 F1 (index.js, the sixth-tick waking: whoever waits for his wave is not called again).
