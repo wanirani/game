@@ -367,6 +367,7 @@ export class StageCam {
   }
   /** is his face inside the picture that is up? */
   _sees(b) {
+    if (b === null) return true;   // (PIECE 4: a voice without a body: there is nobody to be seen)
     const c = this.sc.cam, dx = b.x - c.px, dy = b.hy - c.py, dz = b.z - c.pz, w = dx * c.fx + dy * c.fy + dz * c.fz; if (!this.free || !this.F || w < 60) return !this.free;
     const l = Math.sqrt(c.fx * c.fx + c.fz * c.fz) || 1, x = (dx * c.fz - dz * c.fx) / l, s = Math.abs(x) * this.F / w; return s < this.Vw * 0.46;
   }

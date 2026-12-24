@@ -1,8 +1,10 @@
-ROUND 3 of piece 4 - "the whole chapter, cut version". Four lanes, 120 minutes each. Read build_common.txt first, then this, then your brief, then logs/verify2.md and verify2_worst.md: a finding that names your files is your first work (25 minutes at most).
+ROUND 3 of piece 4 - "the whole chapter, cut version". Four lanes, 120 minutes each. Read build_common.txt first, then this, then your brief, then logs/verify1_play.md and verify1_look.md (their REPORT) and, as soon as they exist, logs/verify2_play.md and verify2_look.md: a finding that names your files is your first work (25 minutes at most).
 
 MUST BE REACHED AT THE END (decision of the main session: it is why this round exists)
  With ?piece=4, `can:playAs.bran` = false, ON FOOT, helps 0, page errors 0: from the card of chapter 4 to the card end4 (all rows of sheet 8.1 that the cut version has). Bran is called; the four fires are walked behind his shield; Gareth's three charges are met by the call. Then MEND (mend.txt), a second look, and owner app 1.
  Left for rounds 4 and 5, on purpose: Bran played, his great blow as a picture, the wall of shields in full, films with bodies in motion, the second dressing.
+
+HOW THIS ROUND REALLY RUNS (main session, 24 December, 15:15 UTC). UI and CAST-FX started early, beside round 2, and are nearly through: read logs/ui.md and logs/cast_fx.md for what is there. FORGE-B starts when FORGE-A has reported, HOLD when ENGINE, FIRE-RULES and GARETH have. So this round is these two lanes, with verify2 beside them on a frozen copy: its findings arrive in logs/verify2_play.md and logs/verify2_look.md while you work; look there every 30 minutes; a finding that names your files goes before your next step. src/v2/world/west.js, src/v2/env/forgegen2.js and src/v2/env/fort.js belong to the main session.
 
 LANES AND FILES (nobody else writes them)
  FORGE-B   src/v2/world/** · src/v2/env/** · assets/v2/env/** · tools/v2/world_*.mjs, chapter_reach.mjs · docs/v2/AREA_FORMAT.md

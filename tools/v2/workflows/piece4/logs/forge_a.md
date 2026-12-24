@@ -5,3 +5,4 @@ FORGE-A log. 14:39 UTC start (round 2). Pictures: /tmp/claude-0/v4/forge_a/
 - 15:04 in: verify1 P1 (the ditch jumped with two rolls) west.js + world_gorge_test.mjs (all ok). Two iron weights stood in the scale room's doorway (gorge test HANGS at x 1648 z 587): moved to the west wall. folds.js regenerated.
 - 15:05 west.js: my only edit of this round is the 'shut' line at the ditch (verify1 P1), finished at 15:02; the file is the main session's from now on. points a-d of LEFT OVER are his.
 - 15:06 people: bran in inn_now (door) + trigger inn_post, bran in eshville_now (smithy, later inn door), waits talk bran.cooling (host edit needed). Docs: ENV_KIT 28.2, AREA_FORMAT 18 end.
+- in, 15:14, forge_a: P2 parts 1, 2 (air: LIFT in the row of gap_bats, handed on in world/index.js) · P5 (rolf_near now reaches x 790).

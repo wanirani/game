@@ -52,7 +52,7 @@ Before: /tmp/claude-0/v4/verify1/look/s*.jpg. After: look/b1.jpg, look/c/y4.jpg,
       fog: [0.36, 0.29, 0.5], dark: [0.17, 0.14, 0.25], rim: [1.05, 0.66, 0.24], fogA: 0.5,
   NEW:
       open: 0.4, shut: 0.7, room: 260, soft: 92, fogH: 150, step: 50, low: 0.3, past: 0.05,                     // fog: s to open and to close · the radius of the room (the lantern's own r goes first) · width of its rim · height · px between two puffs · what is left at the knee
-      fog: [0.36, 0.29, 0.46], dark: [0.12, 0.1, 0.18], rim: [1.05, 0.66, 0.24], fogA: 0.7,
+      fog: [0.31, 0.27, 0.37], dark: [0.11, 0.095, 0.15], rim: [1.05, 0.66, 0.24], fogA: 0.7,
   src/v2/game/movers.js line 74-74 OLD:
           for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const u = (i * 0.618 + j * 0.31) % 1; R[o] = a.x0 + (i + 0.5 + (j - 1) * 0.3) * w / n; R[o + 1] = q._gy ?? 0; R[o + 2] = (a.z0 + a.z1) / 2 + (u - 0.5) * 34; R[o + 3] = j === 0 ? 34 : j === 1 ? 58 + 16 * u : 100 + 30 * u; R[o + 4] = j === 0 ? 62 : 74 + 22 * u; R[o + 5] = j; R[o + 6] = u; o += 7; }
   NEW:
@@ -67,7 +67,7 @@ Before: /tmp/claude-0/v4/verify1/look/s*.jpg. After: look/b1.jpg, look/c/y4.jpg,
 - After BATCH 1 in the scratch copy: world_validate ALL OK, world_folds --check up to date, world_gorge_test ok. Env triangles: west_now yard 42,760 / 27,823, road-ranch-slope 54,467 (was 49,991); west_past 45,841 / 26,465, ranch 58,127 (was 56,589, stop is 60,000: little room left there).
 
 ## BATCH 2 (15:08 UTC)
-- **L5 (WRONG, FORGE-A) THE STONE THAT ASKS TO BE PUSHED WEARS THE WRONG SIGN, tonight it is brand new.** The lesson says 「종 무늬가 있는 돌에 몸을 대고 밀면 미끄러집니다」, sheet 1.4 and row 68 say "bell mark on the side to push" and "tonight the same slab, moss, a crack". Drawn: a HALF SUN on top of the slab (fort.js rollslab), which is Bran's sign, and none of the hundred years: the slab of tonight looks as clean as in 1697. So the first lesson of the chapter points at a sign that is not there, and the sun later no longer means "Bran stands here". Same fault at the second stone: iron.js:336 stoneseat, half sun in its front (sheet 8.1 row 36: "the stone wears a bell mark"): there `const r = 14, q = ...` line: replace the sun by the same bell outline (profile B below), { N } instead of UP.
+- **L5 (WRONG, FORGE-A) THE STONE THAT ASKS TO BE PUSHED WEARS THE WRONG SIGN, tonight it is brand new.** The lesson says 「종 무늬가 있는 돌에 몸을 대고 밀면 미끄러집니다」, sheet 1.4 and row 68 say "bell mark on the side to push" and "tonight the same slab, moss, a crack". Drawn: a HALF SUN on top of the slab (fort.js rollslab), which is Bran's sign, and none of the hundred years: the slab of tonight looks as clean as in 1697. So the first lesson of the chapter points at a sign that is not there, and the sun later no longer means "Bran stands here". Same fault at the second stone (`gatestone`, env/iron.js:675: sheet 8.1 row 36 "the stone wears a bell mark"): edit L5b.
   src/v2/env/fort.js, rollslab, line 89 OLD (whole line, starts):
     { const q = Math.min(w, d) * 0.62, m = 8, p = (a, rr) => P(-Math.cos(a) * rr, h + 0.7, -q * 0.3 - Math.sin(a) * -rr * 0), t = { tint: old ? [0.2, 0.19...
   NEW (two lines instead of that one):
@@ -86,3 +86,8 @@ Before: /tmp/claude-0/v4/verify1/look/s*.jpg. After: look/b1.jpg, look/c/y4.jpg,
 - KNEEL (look/kneel.jpg): GOOD in body (one knee, both hands on the shaft, head down). The room does not change: no light goes out of him (CAST-FX task 4, known).
 - THE PLAN AT A WALK (410 px a second): yard bell -> cart -> yard again 5.5 s; the longest way in the forge without a door or a fight is the corridor, 1,700 px, 4 s; nothing walked twice is longer than 6 s (hub <-> side gate through the grates). Not too long anywhere.
 - 15:12 L1 and L5 seen in their last form: /tmp/claude-0/v4/verify1/look/e/y1.jpg (yard tonight, slab with bell mark, moss and crack). This is how the yard may look; take it as it is.
+- **L5b (WRONG, FORGE-A) second stone to push, src/v2/env/iron.js line 675, gatestone. OLD:**
+    const r = 15, q = (a, e) => P(-Math.cos(a) * e, h * 0.62 + Math.sin(a) * e, d + 0.7), K = { tint: old ? [0.22, 0.19, 0.2] : [0.6, 0.5, 0.4], vary: 0, keep: true }; for (let i = 0; i < 6; i++) G.tri('white', q(i / 6 * 3.1416, r * 0.42), q((i + 1) / 6 * 3.1416, r * 0.42), P(0, h * 0.62, d + 0.7), FWD, K); for (let i = 0; i < 7; i++) { const a = 0.22 + i / 6 * 2.7; G.tri('white', q(a - 0.1, r * 0.52), q(a + 0.1, r * 0.52), q(a, r * (i % 2 ? 0.82 : 1.1)), FWD, K); }
+  NEW:
+    const K = { tint: old ? [0.15, 0.13, 0.14] : [0.32, 0.26, 0.2], vary: 0, keep: true }, B = [[0, 1], [0.12, 0.92], [0.3, 0.66], [0.62, 0.55], [0.86, 0.42], [1, 0]], b = (u, v) => P(u * 15, h * 0.55 + v * 30, d + 0.7); for (let i = 0; i < 5; i++) { const [v0, r0] = B[i], [v1, r1] = B[i + 1]; G.tri('white', b(-r0, v0), b(r0, v0), b(r1, v1), FWD, K); G.tri('white', b(-r0, v0), b(r1, v1), b(-r1, v1), FWD, K); } G.tri('white', b(-0.22, -0.24), b(0.22, -0.24), b(0, -0.05), FWD, K);   // the bell mark: this stone can be pushed (the half sun is Bran's sign alone)
+  (tried: loads; the picture comes with the forge pictures.)

@@ -116,7 +116,7 @@ export function forge(era = 'now', flags = {}) {
     ...[[950, 260], [950, 330], [1010, 280], [1010, 350]].map(([x, z]) => E('skeleton_soldier', x, z, 'coal_bones', { face: E_, close: true })),
     ...(flags.p4_ian_sent ? [] : [B('ian', 'post_twins', W_, { yard: true })]), ...(flags.p4_dit_sent ? [] : [B('dit', 'post_twins', E_, { yard: true })]),
     ...(flags.p4_bern_sent ? [] : [B('bern', 'post_bern', S, { yard: true }), E('chain_smith', 2080, 960, 'post_bern', { yard: true, wave: 1, after: 'ember_knight', face: E_ })]),
-    ...[[1680, 960], [1680, 1240], [1750, 1100], [1820, 980], [1820, 1260]].map(([x, z]) => E('bat', x, z, 'gap_bats', { face: W_ })),
+    ...[[1680, 960], [1680, 1240], [1750, 1100], [1820, 980], [1820, 1260]].map(([x, z]) => E('bat', x, z, 'gap_bats', { air: LIFT, face: W_ })),
     ...(flags.p4_corridor_out ? [] : [...[0, 1, 2, 3, 4].map((i) => E('skeleton_soldier', 2760 + i * 70, 1172, 'corridor_bones', { face: S, rise: true })), ...(flags.p4_loren_sent ? [] : [B('loren', 'post_loren', S)]), ...(flags.p4_markus_sent ? [] : [B('markus', 'post_markus', W_)]),
       ...[2130, 2175].flatMap((z) => [2790, 2900, 3010].map((x) => E('skeleton_soldier', x, z, 'fire_bones', { face: S })))]),
     ...(flags.p4_gareth_sent ? [] : [E('gareth', AX, AZ + 110, 'captain', { boss: true, face: S })]),
@@ -214,7 +214,7 @@ export function forge(era = 'now', flags = {}) {
     ],
     enemies,
     triggers: now ? [
-      { id: 'rolf_near', ...rect(100, 960, 600, 440), event: 'post.rolf', once: false }, { id: 'fire_near', ...rect(690, 1050, 110, 210), event: 'fire.still', once: false }, { id: 'voice_1', ...rect(2700, 1070, 400, 40), event: 'fire.voice1', once: false }, { id: 'loren_near', ...rect(2700, 1266, 400, 40), event: 'post.loren', once: false },
+      { id: 'rolf_near', ...rect(100, 960, 690, 440), event: 'post.rolf', once: false }, { id: 'fire_near', ...rect(690, 1050, 110, 210), event: 'fire.still', once: false }, { id: 'voice_1', ...rect(2700, 1070, 400, 40), event: 'fire.voice1', once: false }, { id: 'loren_near', ...rect(2700, 1266, 400, 40), event: 'post.loren', once: false },
       { id: 'markus_near', ...rect(2700, 1790, 400, 40), event: 'post.markus', once: false }, { id: 'fire_last', ...rect(2700, 1975, 400, 40), event: 'fire.last', once: false }, { id: 'fire_end', ...rect(2700, 2300, 400, 100), event: 'fire.end', once: false },
     ] : [{ id: 'stair_top', ...rect(900, 1330, 200, 60), event: 'stair.down', once: false }],
     interact: [

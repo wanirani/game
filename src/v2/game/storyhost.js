@@ -423,7 +423,7 @@ export class StoryHost {
       banner(kind, title, sub) { if (kind === 'night' && title && H.piece >= 4 && /^(west|forge)_/.test(sc.area?.id ?? '')) { H.nightB = { title, sub }; H.nightT = 6; } if (H.piece >= 2 && H.st.flag('p2_open')) { H.tellT = Math.max(H.tellT, 2.4); if (kind === 'area' || kind === 'night') H.placeT = 2.6; } H.dir.card(3.6); H.note('banner', title ?? kind, sub); if (sc.hud.banner && sc.hudKind === 'ui') sc.hud.banner(kind, title, sub); else if (title) sc._toast(sub ? title + ' — ' + sub : title, 'info'); },
       toast(text, o) { if (o && o.kind === 'tip') { H.teach(text, o); return; } H._turn(() => sc._toast(text, typeof o === 'string' ? o : o?.kind), 2); },   // (the scene writes every notice into `seen`)
       lock(on) { H.inputLock = !!on; },
-      gotoArea(id, spawn) { H.note('goto', id, spawn); if (!sc.travelTo(id, spawn ?? null)) throw new Error('area change refused: ' + id); },
+      gotoArea(id, spawn) { H.note('goto', id, spawn); if (H.piece >= 4 && sc.xing) { let n = 0; const go = () => { if (sc.xing && ++n < 400) H.waits.push({ t: 0.05, fn: go }); else sc.travelTo(id, spawn ?? null); }; H.waits.push({ t: 0.05, fn: go }); return; }   /* PIECE 4: the way back to tonight is not over yet (the last bell of the forge): the journey waits for it */ if (!sc.travelTo(id, spawn ?? null)) throw new Error('area change refused: ' + id); },
       bellCross(o) {
         // STORY (11-19): the queen holds the bell of her hall while she is in her first act (chapter.js bellHeld) - the bell answers dull and the story says why (ev_bell_held)
         // STORY2 (11-19): a refusal is an answer, not a fault - the step gets `false` (run.js goes on without a warning). Every long ring at the held bell gets the dull

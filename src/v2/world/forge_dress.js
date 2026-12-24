@@ -38,15 +38,15 @@ export function dressForge(k) {
   grate('hub', 1420, 0, 1080, 170, 104, 360, now ? 1.9 : 1.1); grate('hub', 1080, 0, 1290, 130, 84, 300, now ? 1.6 : 0.8); grate('hub', 1020, 0, 770, 130, 60, 280, now ? 1.3 : 0.8);
   add('hub', deco('tramrail', now ? 1262 : 1250, 0, 1215, { l: now ? 700 : 690 }), deco('wallpipes', 901, 0, 990, { rot: W, w: 170, y0: 130, drop: false }), deco('wallpipes', 871, 0, 725, { rot: W, w: 290, y0: 150 }));
   if (now) {
-    thing('hub', 'coalcart', 1510, 0, 1330, { tip: true }, 96, 60, 56); thing('hub', 'fortrubble', 1486, 0, 956, {}, 190, 96, 60);
-    add('hub', deco('coalspill', 1440, 0, 1290, { w: 280, d: 110, n: 30, hot: 0.12 }), deco('coalspill', 940, 0, 1010, { w: 110, d: 130, n: 14 }), deco('floorcracks', 1170, 0, 985, { l: 200, a: 0.3, n: 2 }), deco('burntboards', 1280, 0, 930, { w: 130, d: 40, n: 3 }), deco('tornedge', 1600, 0, 1150, { l: 500, side: 1 }),
+    thing('hub', 'coalcart', 1532, 0, 1215, { load: 1 }, 92, 50, 56); thing('hub', 'fortrubble', 1486, 0, 956, {}, 190, 96, 60);
+    add('hub', deco('coalspill', 1500, 0, 1290, { w: 200, d: 110, n: 30, hot: 0.12, s: 0.9 }), deco('coalspill', 940, 0, 1010, { w: 110, d: 130, n: 14 }), deco('floorcracks', 1170, 0, 985, { l: 200, a: 0.3, n: 2 }), deco('burntboards', 1280, 0, 930, { w: 130, d: 40, n: 3 }), deco('tornedge', 1600, 0, 1150, { l: 500, side: 1 }),
       deco('greatchain', 1560, -60, 930, { len: 420, hook: true }), deco('cagelamp', 950, 0, 1330, { h: 170 }), deco('coalspill', 1100, 0, 600, { w: 100, d: 130, n: 12 }),
       { t: 'floor', x: 1600, z: 900, w: 300, d: 560, y: DN, walk: false, mat: 'stone', kit: { mat: 'slabs', cell: 60, ends: false } }, deco('coalspill', 1750, DN, 1200, { w: 280, d: 420, n: 60, hot: 0.4, seed: 5 }), L(1750, DN + 90, 1180, 520, RED, 2.2));   // the bottom of the hole: glowing rubble, three men deep
     mark('ash', 1300, 1290, 130, 60, 0); mark('scorch', 1440, 1200, 140, 70, 0); mark('stain', 1150, 1060, 110, 60, 0); mark('ash', 990, 560, 90, 60, 0);
   } else {
     thing('hub', 'coalcart', 1500, 0, 1215, { load: 1 }, 92, 50, 56); thing('hub', 'copperboiler', 1545, 0, 960, { side: 1 }, 96, 84, 150); thing('hub', 'mugbench', 1410, 0, 1368, {}, 130, 26, 40);
     add('hub', deco('wallpipes', 1599, 0, 1180, { rot: E, w: 380, y0: 140 }), deco('coatpegs', 901, 0, 1010, { rot: W, w: 120, n: 4, seed: 1, h: 108 }), ...[1140, 1290, 1440, 1570].map((x) => deco('cagelamp', x, 0, 1392, { h: 150, l: 330 })), deco('copperband', 1250, 0, 1384, { w: 690, h: 22, flat: true }), deco('copperband', 1599, 0, 1150, { rot: E, w: 480, h: 60 }),
-      L(1200, 170, 1340, 420, HONEY, 1.3), L(1500, 170, 1340, 420, HONEY, 1.3), L(1500, 90, 1000, 330, COPPER, 1.3), L(1020, 190, 700, 380, HONEY, 1.1)); anchors.push({ id: 'hub_steam', kind: 'steam', x: 1568, y: 246, z: 950, size: 1 }, { id: 'pipe_steam', kind: 'steam', x: 1560, y: 150, z: 1290, size: 0.7 });
+      L(1200, 170, 1340, 420, HONEY, 1.3), L(1500, 170, 1340, 420, HONEY, 1.3), L(1500, 90, 1000, 330, COPPER, 1.3), L(1020, 190, 700, 380, HONEY, 1.1)); anchors.push({ id: 'hub_steam', kind: 'steam', x: 1545, y: 276, z: 956, size: 1 }, { id: 'pipe_steam', kind: 'steam', x: 1560, y: 150, z: 1290, size: 0.7 });
     mark('stain', 1300, 1100, 120, 60, 0);
   }
 
@@ -87,7 +87,7 @@ export function dressForge(k) {
     thing('furnace', 'greatgrind', 1010, DN, 2040, {}, 90, 50, 70); thing('furnace', 'smithanvil', 1290, DN, 2360, { hot: true }, 70, 46, 60); thing('furnace', 'quenchbucket', 1370, DN, 2390, { dip: true }, 34, 30, 40); thing('furnace', 'ingots', 1930, DN, 1580, { n: 9, mat: 'copper' }, 90, 56, 44); thing('furnace', 'mugbench', 1180, DN, 1560, {}, 130, 26, 40); thing('furnace', 'hearthpot', 1345, DN, 2170, {}, 84, 50, 44);
     add('furnace', ...[960, 2040].flatMap((x) => [1700, 1960, 2220, 2480].map((z) => deco('cagelamp', x, DN, z, { h: 176, l: 420 }))), deco('wallpipes', 901, DN, 2180, { rot: W, w: 420, y0: 150 }), deco('wallpipes', 2099, DN, 2330, { rot: E, w: 420, y0: 150 }), deco('coatpegs', 901, DN, 1900, { rot: W, w: 130, n: 4 }), deco('smithtools', 1200, DN, 2699, { w: 170 }),
       deco('copperband', 901, DN, 2100, { rot: W, w: 1180, h: 64 }), deco('copperband', 2099, DN, 2380, { rot: E, w: 600, h: 64 }), deco('copperband', 1090, DN, 2699, { w: 380, h: 64 }), deco('copperband', 1910, DN, 2699, { w: 380, h: 64 }), deco('irontruss', AX, DN + 440, 2400, { w: 1180 }));
-    anchors.push({ id: 'boil_w', kind: 'steam', x: 932, y: DN + 276, z: 2600, size: 1.2 }, { id: 'quench_steam', kind: 'steam', x: 1370, y: DN + 44, z: 2386, size: 0.8 }, { id: 'channel_sparks', kind: 'embers', x: 1215, y: DN + 10, z: 2510, size: 1.2 });
+    anchors.push({ id: 'boil_w', kind: 'steam', x: 958, y: DN + 308, z: 2600, size: 1.2 }, { id: 'quench_steam', kind: 'steam', x: 1370, y: DN + 44, z: 2386, size: 0.8 }, { id: 'channel_sparks', kind: 'embers', x: 1215, y: DN + 10, z: 2510, size: 1.2 });
     mark('scorch', 1500, 2480, 220, 80, DN); mark('stain', 1370, 2350, 80, 40, DN); mark('ash', 1800, 2540, 130, 50, DN);
   }
 }

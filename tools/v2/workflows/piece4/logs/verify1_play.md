@@ -36,3 +36,7 @@
 - **P5 (UGLY, few meet it) FORGE-A, src/v2/world/forge.js: Rolf can be walked past.** `rolf_near` is x 100-700, the guard room goes on to x 800: 460,820 -> 740,900 -> 740,1140 (the still fire) raises only `fire_near`, never `post.rolf` (walked in the real Sim). The first iron foe and the lesson `iron_glow` are then missed. Edit: `{ id: 'rolf_near', ...rect(100, 960, 600, 440),` -> `rect(100, 960, 690, 440)`.
 - PASS long fights with random hands in the real places (vp_soak.mjs, 32 groups x 5 x 45 s, Kael and Bran, both callers): no foe and no hero lost, no chain that stays, no crash, he can always walk on; only the bats of P2.
 - PASS ditch in 1697 and tonight, hole in the hub: 150 hero-minutes of random buttons, nobody comes over; the two-roll jump of P1 needs a plan.
+- in, 15:12, FIRE-RULES: P2 parts 3, 4, 5 (sim.js; test line in forge_rules_test; parts 1, 2 are FORGE-A's: without `air` in the row nothing changes) · P4 (the two plate lines).
+- PASS the old chapters against the published app 4 (tree e9d0a00, 09:35): 12 places in 24 states (new game, and the flags of e_card_r2_open) and the story data of ?piece=1 and ?piece=2 are EQUAL number for number. So with ?piece=2 the west gate is as before (locked: not_built), no anvil, no new word. (Data; the page itself not looked at for this save.)
+- PASS piece_open --pieces 1,2,4 (0 console errors), 15:04, load up to 13.
+- in, 15:14, forge_a: P2 parts 1, 2 (air: LIFT in the row of gap_bats, handed on in world/index.js) · P5 (rolf_near now reaches x 790).

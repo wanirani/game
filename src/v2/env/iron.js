@@ -112,10 +112,18 @@ export function coals(G, x, y, z, w, d, hgt, hot, seed = 1, n = 30) {
 }
 
 // ---------- chains ----------
-/** one link: an oval ring in the plane (t, s) round c; L long, W wide, bar r. 8 bends x 4 sides */
+/** a closed bar through N points p(0..N-1) of the plane with the normal q: mitred corners (no gaps at the bends), round in the light. mul(inside 0..1, normal) = a factor on the colour (glowing iron: bright inside the loop, a dark crust outside) */
+export function loop(G, p, N, q, r, sides, o, mul) {
+  const R = []; for (let i = 0; i < N; i++) { const a = p((i + N - 1) % N), b = p((i + 1) % N), c = p(i), t = unit(sub(b, a)), e = unit(cross(t, q)), row = []; for (let j = 0; j < sides; j++) { const f = j / sides * 6.2832, C = Math.cos(f), S = Math.sin(f), n = [e[0] * C + q[0] * S, e[1] * C + q[1] * S, e[2] * C + q[2] * S]; row.push([[c[0] + n[0] * r, c[1] + n[1] * r, c[2] + n[2] * r], n, C]); } R.push([row, t, e]); }
+  const m = R[0][0][0][1], c0 = p(0), c1 = p(N >> 1), out = dot(m, sub(c0, c1)) > 0 ? 1 : -1;   // which side of the bar looks out of the loop
+  for (let i = 0; i < N; i++) { const A = R[i], B = R[(i + 1) % N]; for (let j = 0; j < sides; j++) { const k = (j + 1) % sides, a = A[0][j], b = A[0][k], c = B[0][k], d = B[0][j], n = unit([a[1][0] + b[1][0] + c[1][0], a[1][1] + b[1][1] + c[1][1], a[1][2] + b[1][2] + c[1][2]]); if (G.cull && !o.keep && n[2] > 0.66) continue;
+    G.quad4('metal', a[0], b[0], c[0], d[0], n, { ...o, keep: true, ns: [a[1], b[1], c[1], d[1]], ua: A[1], va: A[2], ...(mul ? { mul: [a, b, c, d].map((v) => mul(0.5 - 0.5 * v[2] * out, v[1])) } : {}) }); } }
+}
+const HOT = (u, n) => { const k = 0.16 + 1.25 * u * u + 0.12 * Math.max(0, n[1]); return [k, k * (0.55 + 0.75 * u), k * (0.5 + 0.8 * u)]; };   // the crust is black, the heat sits where the links hold one another
+/** one link: an oval ring in the plane (t, s) round c; L long, W wide, bar r. 8 bends x 4 sides, thick ones 14 x 7 */
 export function link(G, c, t, s, L, W, r, o) {
-  const N = r > 4.4 ? 12 : 8, p = (i) => { const a = (i + 0.5) / N * 6.2832, e = Math.cos(a), f = Math.sin(a), g = 1 / Math.pow(e ** 4 + f ** 4, 0.25) * 0.93; return [c[0] + t[0] * e * g * L / 2 + s[0] * f * g * W / 2, c[1] + t[1] * e * g * L / 2 + s[1] * f * g * W / 2, c[2] + t[2] * e * g * L / 2 + s[2] * f * g * W / 2]; };
-  for (let i = 0; i < N; i++) { const a = p(i), b = p(i + 1); G.tube('metal', a, b, r, r, r > 4.4 ? 6 : 4, o.emis ? { ...o, tint: o.tint.map((q) => q * (0.72 + 0.5 * sm(-W * 0.4, W * 0.4, (a[1] + b[1]) / 2 - c[1]) + 0.2 * hash(i, 3))) } : o); }
+  const N = r > 4.4 ? 14 : 8, p = (i) => { const a = (i + 0.5) / N * 6.2832, e = Math.cos(a), f = Math.sin(a), g = 1 / Math.pow(e ** 4 + f ** 4, 0.25) * 0.93; return [c[0] + t[0] * e * g * L / 2 + s[0] * f * g * W / 2, c[1] + t[1] * e * g * L / 2 + s[1] * f * g * W / 2, c[2] + t[2] * e * g * L / 2 + s[2] * f * g * W / 2]; };
+  loop(G, p, N, unit(cross(t, s)), r, r > 4.4 ? 7 : 4, o, o.emis ? HOT : null);
 }
 /** a chain along f(0..1) -> [x, y, z] of length len: links as thick as an arm (r 3.2). live = every vertex is written (a changing part) */
 export function chainAlong(G, f, len, o = {}) {
@@ -529,7 +537,7 @@ define({
 function sootFan(G, P, u, h0, r, len, sd) { const n = 9, w = 2.7, pt = (i, f) => { const t = i / n - 0.5, j = 0.86 + 0.28 * hash(i, sd); return P(u + t * 2 * r * (0.42 + 0.8 * f), h0 + len * f * j * (1 - 1.1 * t * t), w); }, N = unit(sub(P(0, 0, 1), P(0, 0, 0))); for (let i = 0; i < n; i++) for (const [f0, f1, a, b] of [[0, 0.4, 0.22, 0.4], [0.4, 0.78, 0.4, 0.78]]) { const e = (q) => 1 - (1 - q) * Math.max(0, 1 - Math.abs((i + 0.5) / n - 0.5) * 1.5); G.quad4('ironwall', pt(i, f0), pt(i + 1, f0), pt(i + 1, f1), pt(i, f1), N, { mul: [e(a), e(a), e(b), e(b)].map((k) => [k, k * 0.97, k * 0.97]), keep: true, vary: 0.2, ua: SX, va: SY }); } }
 
 // ---------- the rooms' own things (docs/v2/PIECE4.md 4.2) ----------
-const ring3 = (G, c, U, V, r, t, n, q) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, p = (e) => [c[0] + (U[0] * Math.cos(e) + V[0] * Math.sin(e)) * r, c[1] + (U[1] * Math.cos(e) + V[1] * Math.sin(e)) * r, c[2] + (U[2] * Math.cos(e) + V[2] * Math.sin(e)) * r]; G.tube('metal', p(a), p(b), t, t, 5, q); } };
+const ring3 = (G, c, U, V, r, t, n, q) => { loop(G, (i) => { const e = i / n * 6.2832; return [c[0] + (U[0] * Math.cos(e) + V[0] * Math.sin(e)) * r, c[1] + (U[1] * Math.cos(e) + V[1] * Math.sin(e)) * r, c[2] + (U[2] * Math.cos(e) + V[2] * Math.sin(e)) * r]; }, n, unit(cross(U, V)), t, 5, q); };
 define({
   /** ONE GRATE of the passage that falls again and again: { w 150, h 130, only: 'grate' | 'frame' }. The frame (two guide rails, a head beam with two wheels) is a deco; the grate alone is what moves: phase 0 = up under the head beam (its points 96 over the floor), 1 = down on the floor [292 triangles] */
   fallgrate(G, x, y, z, o = {}) {
@@ -569,7 +577,7 @@ define({
   /** SWORDS hung to cool from an iron rail. { w 320, n 12, y0 196 (the rail over the floor), hot: how many still glow } 34 each. z = the row's plane; free over a basin or before a wall [228 triangles] */
   swordrow(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 320) / 2, n = o.n ?? 12, yr = y + (o.y0 ?? 196), hot = o.hot ?? (old ? 1 : 3), I = { tint: C.iron, vary: 0.14 }; G.tube('metal', [x - w - 12, yr, z], [x + w + 12, yr, z], 3.4, 3.4, 6, I); for (const s of [-1, 1]) G.tube('metal', [x + s * w * 0.8, yr, z], [x + s * w * 0.8, yr + (o.up ?? 70), z], 1.8, 1.8, 5, { ...I, tint: C.dark });
-    for (let i = 0; i < n; i++) { const u = x - w + 8 + (2 * w - 16) * i / (n - 1), a = (hash(i, 5) - 0.5) * 0.05, l = 70 + 14 * hash(i, 2), y0 = yr - 14, H = i % Math.ceil(n / Math.max(1, hot)) === 2 && hot > 0, q = H ? { emis: 1, tint: old ? [1.3, 0.2, 0.06] : [1.7, 0.62, 0.16], fog: 0.4 } : { tint: C.edge.map((e) => e * (0.86 + 0.3 * hash(i, 7))) }, p = (dx, dy, dz) => [u + dx - dy * a, y0 - dy, z + dz]; G.quad4('metal', p(-3.6, l, 0), p(0, l, -1.4), p(0, 14, -1.4), p(-3.6, 14, 0), unit([-0.5, 0, -1]), { ...q, k: 1.12, keep: true, vary: 0 }); G.quad4('metal', p(0, l, -1.4), p(3.6, l, 0), p(3.6, 14, 0), p(0, 14, -1.4), unit([0.5, 0, -1]), { ...q, k: 0.74, keep: true, vary: 0 }); G.tri('metal', p(-3.6, l, 0), p(3.6, l, 0), p(0, l + 11, 0), FWD, { ...q, keep: true, vary: 0 }); box8(G, 'metal', at(...p(0, 14, 0)), -10, 10, 0, 3.4, -2, 2, { tint: old ? C.rust : C.brass, faces: 'FT', tk: 1.5 }); G.tube('cloth', p(0, 11, 0), p(0, -3, 0), 1.8, 1.8, 4, { tint: C.leather }); G.tube('metal', p(0, -3, 0), [u, yr, z], 0.8, 0.8, 3, I); }
+    for (let i = 0; i < n; i++) { const u = x - w + 8 + (2 * w - 16) * i / (n - 1), a = (hash(i, 5) - 0.5) * 0.05, l = 70 + 14 * hash(i, 2), y0 = yr - 14, H = i % Math.ceil(n / Math.max(1, hot)) === 2 && hot > 0, q = H ? { emis: 1, tint: old ? [1.3, 0.2, 0.06] : [1.7, 0.62, 0.16], fog: 0.4 } : { tint: C.edge.map((e) => e * (0.86 + 0.3 * hash(i, 7))) }, p = (dx, dy, dz) => [u + dx - dy * a, y0 - dy, z + dz]; const hm = (...k) => (H ? { mul: k.map((e) => [e, e * e, e * e]) } : {}); G.quad4('metal', p(-3.6, l, 0), p(0, l, -1.4), p(0, 14, -1.4), p(-3.6, 14, 0), unit([-0.5, 0, -1]), { ...q, k: 1.12, keep: true, vary: 0, ...hm(0.5, 0.95, 0.12, 0.07) }); G.quad4('metal', p(0, l, -1.4), p(3.6, l, 0), p(3.6, 14, 0), p(0, 14, -1.4), unit([0.5, 0, -1]), { ...q, k: 0.74, keep: true, vary: 0, ...hm(0.95, 0.5, 0.07, 0.12) }); G.tri('metal', p(-3.6, l, 0), p(3.6, l, 0), p(0, l + 11, 0), FWD, { ...q, keep: true, vary: 0 }); box8(G, 'metal', at(...p(0, 14, 0)), -10, 10, 0, 3.4, -2, 2, { tint: old ? C.rust : C.brass, faces: 'FT', tk: 1.5 }); G.tube('cloth', p(0, 11, 0), p(0, -3, 0), 1.8, 1.8, 4, { tint: C.leather }); G.tube('metal', p(0, -3, 0), [u, yr, z], 0.8, 0.8, 3, I); }
   },
   /** A NICHE of soot stone with the half sun in it, a small shelf below. { w 92, h 132, y0 52 } phase 1 = the sun lit (gold, still). z = the wall [183 triangles] */
   sunniche(G, x, y, z, o = {}) {
@@ -659,7 +667,11 @@ define({
     const old = night(o), C = pal(old), w = (o.w ?? 84) + 5, h = (w - 5) * 88 / 240 + 5, k = Math.cos((o.phase ?? 0) * Math.PI), P = at(x, y, z), W2 = w / 2 * Math.max(0.06, Math.abs(k)), Q = (s, t, d) => P((s - 0.5) * 2 * W2, t * h, d);
     face(G, 'metal', Q(0, 0, 0.6), Q(1, 0, 0.6), Q(1, 1, 0.6), Q(0, 1, 0.6), P(0, h / 2, -9), { tint: C.dark, vary: 0, keep: true });
     if (k > 0) art(G, ART.name[o.i ?? 0], (s, t) => Q(0.03 + s * 0.94, 0.06 + t * 0.88, 2.4), FWD, { nu: 3, nv: 1, keep: true, tint: old ? [0.86, 0.88, 0.95] : [0.95, 0.97, 1.03] });
-    else for (let i = 0; i < 3; i++) face(G, 'metal', Q(0.03 + i * 0.3133, 0.06, 2.4), Q(0.03 + (i + 1) * 0.3133, 0.06, 2.4), Q(0.03 + (i + 1) * 0.3133, 0.94, 2.4), Q(0.03 + i * 0.3133, 0.94, 2.4), P(0, h / 2, -9), { tint: i === 1 ? [2.5, 2.5, 2.7] : [2.1, 2.1, 2.3], vary: 0, keep: true });
+    else {   // the back of the plate: worn silver, darker at its rim, and the half sun of the brotherhood in gold: his watch is over
+      const B = old ? [0.66, 0.68, 0.76] : [0.84, 0.85, 0.9], n = 6, m = 3, sh = (u, v) => 0.62 + 0.55 * Math.max(0, 1 - Math.abs(u - 0.36) * 2.2) - 0.5 * Math.max(0, Math.max(Math.abs(u - 0.5) * 2 - 0.82, Math.abs(v - 0.5) * 2 - 0.7)) + 0.12 * (vnoise(u * 9 + (o.i ?? 0) * 5, v * 4) - 0.5);
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u0 = i / n, u1 = (i + 1) / n, v0 = j / m, v1 = (j + 1) / m, q = (u, v) => Q(0.03 + u * 0.94, 0.06 + v * 0.88, 2.4); G.quad4('white', q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v1), FWD, { tint: B, vary: 0, keep: true, mul: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const e = sh(u, v); return [e, e, e]; }) }); }
+      const asp = (W2 * 2) / h, S = (a, r) => Q(0.5 - Math.cos(a) * r / asp, 0.25 + Math.sin(a) * r, 3.2), g = { tint: old ? [1.5, 0.98, 0.36] : [1.7, 1.2, 0.5], vary: 0, keep: true }; for (let i = 0; i < 7; i++) { const a = i / 7 * 3.1416, b = (i + 1) / 7 * 3.1416; G.tri('white', S(a, 0.2), S(b, 0.2), S(0, 0), FWD, { ...g, k: 0.8 + 0.35 * Math.sin((a + b) / 2) }); } for (let i = 0; i < 7; i++) { const a = 0.2 + i / 6 * 2.74; G.tri('white', S(a - 0.1, 0.26), S(a + 0.1, 0.26), S(a, i % 2 ? 0.46 : 0.6), FWD, g); }
+    }
   },
   /** THE ARMOUR A RELIEVED BROTHER LEAVES at his post: nothing at phase 0, his armour on its feet at 1. { kind 'watch' } [524 triangles] */
   emptyarmour(G, x, y, z, o = {}) { if ((o.phase ?? 1) >= 0.5) PROPS.armourstand(G, x, y, z, { kind: 'watch', ...o, phase: undefined }); },

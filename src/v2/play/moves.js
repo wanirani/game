@@ -55,7 +55,7 @@ export const SERA_MOVES = Object.freeze({
  * the hammer (reach 96) - the rim of the shield, which pushes (84) - the hammer on the floor, a ring of r 125 round him. `strike` begins on the clip second in which the thing touches, and hit[0] is the tick the
  * rules strike: the two are one. own: his stops are his own (sim._hitEnemy reads them before the feel table). snd = the sound of the blow (feel/table.js 'bran.*'). plunge: he comes down on the shield, r 130
  */
-const B = (o) => M({ weapon: 'blunt', kbv: 150, own: true, snd: 'bran.hit', reso: 0, ...o });
+const B = (o) => M({ weapon: 'iron', kbv: 150, own: true, snd: 'bran.hit', reso: 0, ...o });
 export const BRAN_MOVES = Object.freeze({
   c1: B({ id: 'c1', kind: 'combo', n: 0, clip: 'shield_combo_a', strike: [0.5, 0.62], dur: 0.38, hit: [0.11, 0.19], cancel: 0.25, free: 0.31, lead: 0.24, tail: 0.21,
     box: { f0: -10, f1: 96, side: 46, y0: 0, y1: 122 }, step: [0.016, 0.125, 24], touch: 46, str: 'M', mv: 1.25, kbv: 170, stop: 0.06 }),

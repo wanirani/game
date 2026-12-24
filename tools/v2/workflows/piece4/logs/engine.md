@@ -3,3 +3,5 @@
 - 15:07 in: api.reliefTell (first relief waits for the strokes, one touch goes on; later at most 1.6 s; none while another foe of the fight stands) · films4.js (ditch_gap, captain_anvil, gate_held_up, collar_told, bran_sits, plate_turns, bell_below) + rows in SHOTS. story_check piece 4 OK. Pictures not seen yet.
 - 15:09 written: tools/v2/chapter5_page.mjs (acts of chapter 5 in the page), tools/v2/chapter5_beats.mjs; chapter4_page.mjs got the options piece, install, act (default as before). First run waits for load < 8.
 - 15:11 in: duo.js takes a list of LANDS rows (from, until, can); checked in Node with a made-up list, one row as before. chapter5_beats runs (round 1 of 3).
+- 15:12 written: chapter5_play.mjs beats for rows 26 to 51 (not run)
+- 15:12 chapter5_beats run 1 (load 8-10): 98 acts, rows run 78 of 95, asked for 78, missing 1 (ev6_road_dead: gotoArea west_now refused at the end of ev6_anchor_home), failed 0, by hand 10 (5 x the captain, 4 after the refused journey, do:smithy = the tool's name, mended), page errors 1 (stagecam _sees at do:oath_answer). Rows 1-62 all real but smithy. Table: /tmp/claude-0/v4/engine/beats/beats.md

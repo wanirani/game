@@ -176,6 +176,8 @@ export function createModel(env) {
   const ringsHeard = () => (two ? st.state.ring | 0 : 0);
   /** PIECE 2: he stands at a bell that is not on the map (a room's own) */
   const inRoom = () => two && !!(env.bellAt && env.bellAt());
+  /** the rings of sound of now; PIECE 4: the third ring is heard as far as the pass, which lies beyond the last of the three in the table: one more, just past it */
+  function ringsNow(reach) { const r = MP.rings.slice(0, Math.min(MP.rings.length, Math.max(0, reach) + 1)), far = reach >= 3 && MP.rings.length <= 3 ? MP.places.find((p) => p.ring === 3) : null; if (far) r.push(Math.hypot(far.x, far.y) * 1.05); return r; }
   /** what the map shows (made when it opens and when something changed, never per frame) */
   function map() {
     if (!MP) return null;
@@ -185,8 +187,8 @@ export function createModel(env) {
     const reach = st.state.ring | 0, here = a ? MP.areas[place(a.id)] ?? null : null, X = S.TEXT ?? {};
     return {
       wide: MP.rings.length > 2 && reach >= 2, room: !at && inRoom() ? X.toasts?.room_bell ?? '' : '', house: two && a && PLANS[place(a.id)] ? X.sections?.[place(a.id)] ?? null : null, plan: a ? PLANS[place(a.id)] ?? null : null, objective: G ? st.state.objective : null,   // PIECE 2 (mapview.js)
-      era: eraNow(), here: a ? MP.areas[place(a.id)] ?? null : null, at, rings: MP.rings.slice(0, Math.min(MP.rings.length, Math.max(0, st.state.ring | 0) + 1)), roads: MP.roads,
-      places: MP.places.filter((p) => (!p.open || test(p.open)) && !(p.ring === 2 && reach < 2)).map((p) => ({ id: p.id, name: p.name, x: p.x, y: p.y, art: p.art, far: !!p.far, now: !!p.seen && test(p.seen.now), past: !!p.seen && test(p.seen.past) })),
+      era: eraNow(), here: a ? MP.areas[place(a.id)] ?? null : null, at, rings: ringsNow(reach), west: MP.places.some((p) => p.id === 'pass') && reach >= 2, roads: MP.roads,
+      places: MP.places.filter((p) => (!p.open || test(p.open)) && !(p.ring >= 2 && reach < 2)).map((p) => ({ id: p.id, name: p.name, x: p.x, y: p.y, art: p.art, far: !!p.far, now: !!p.seen && test(p.seen.now), past: !!p.seen && test(p.seen.past) })),
       bells, awake: bells.filter((b) => b.state === 'awake').length, night: test(['done:ev_past_wake']),   // night: he has been in the other one
       goal: G ? { place: G[0], era: G[1], bell: G[2] ?? null, text: O ? O.text : '' } : null, rest: over && O ? O.text : '', letters: letters(),
     };

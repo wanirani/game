@@ -24,8 +24,8 @@ export function setCallLevel(S, who, n) { if (who !== 'bran') return 0; S.branLv
 const lv = (S) => BRAN_LEVELS[S.branLv - 1];
 /** the wheel: held so long it opens · the world's pace while it is open · at most so long (s of the player's own time) */
 export const WHEEL = { at: 0.3, slow: 0.35, max: 1.6 };
-const LAND = Object.freeze({ id: 'bran_land', kind: 'combo', str: 'H', weapon: 'blunt', ally: true, kb: [230, 0], hitstop: 0, mv: 0.7, hit: [0, 0] });
-const BACK = Object.freeze({ id: 'bran_wave', kind: 'combo', str: 'F', weapon: 'blunt', ally: true, kb: [420, 0], hitstop: 0.05, mv: 2, hit: [0, 0] });
+const LAND = Object.freeze({ id: 'bran_land', kind: 'combo', str: 'H', weapon: 'iron', ally: true, kb: [230, 0], hitstop: 0, mv: 0.7, hit: [0, 0] });
+const BACK = Object.freeze({ id: 'bran_wave', kind: 'combo', str: 'F', weapon: 'iron', ally: true, kb: [420, 0], hitstop: 0.05, mv: 2, hit: [0, 0] });
 const NONE = Object.freeze([]), ONE = [''], FAR = -1e6;
 const settle = (o) => { for (const k in o) { const v = o[k]; if (typeof v === 'number') { o[k] = 0.5; o[k] = v; } else if (v === null || v === undefined) { o[k] = 1; o[k] = v; } } return o; };
 const big = (a) => a.str === 'H' || a.str === 'F' || a.guard === 'break';

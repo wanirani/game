@@ -38,7 +38,9 @@ define({
   /** THE COPPER BOILER: { r 46, side 1 | -1 (where its thin pipe goes down), chimney pipe up out of its dome } 270 high at r 46. 1697: bright, fire behind its door. Tonight dull and green [2,200 triangles] */
   copperboiler(G, x, y, z, o = {}) {
     if (!has('f_boiler', o)) return OLD.copperboiler(G, x, y, z, o);
-    const old = night(o), s = (o.r ?? 46) / 46, h = 270 * s; bakedProp(G, 'f_boiler', x, y, z, { h, flip: (o.side ?? 1) > 0, tint: o.tint ?? (old ? [0.44, 0.47, 0.48] : [1.2, 1.08, 1.0]), shadow: false });
+    const old = night(o), s = (o.r ?? 46) / 46, h = 270 * s, L = G.litAt(x, y + 120 * s, z - 50 * s), rg = L[0] / Math.max(1e-3, L[1]), gb = L[1] / Math.max(1e-3, L[2]);
+    const warm = old ? [0.44, 0.47, 0.48] : [1.12 * Math.min(1, 1.12 / rg), 1.06, 0.98 * Math.min(1.7, Math.max(1, gb / 1.25))];   // copper under honey lamps turns to orange plastic: the lamp's own colour is taken half out of it
+    bakedProp(G, 'f_boiler', x, y, z, { h, flip: (o.side ?? 1) > 0, tint: o.tint ?? warm, shadow: false });
     if (!old) { glow(G, x, y + 26 * s, z - 62 * s, 26 * s, [0.75, 0.34, 0.1]); pool(G, x, y, z - 74 * s, 84 * s, [0.7, 0.34, 0.11], 0.34); } shadow(G, x, y, z, 62 * s, 54 * s, 0.6);
   },
   /** THE COAL CART standing and heaped with coal: { l 84 = its tub } along x, its push bar to the left (flip: to the right). Tipped over or empty: the hand-built one [2,200 triangles] */

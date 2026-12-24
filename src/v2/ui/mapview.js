@@ -188,6 +188,7 @@ function paintSheet(c, w, h, era, m, o) {
   const goal = m.goal && m.goal.era === era ? m.goal.place : null, here = m.era === era ? m.here : null, T = o.T;
   // PIECE 2 (S3): a name never lies on another name: under its place, else pushed to the side, else over it (the sheet of a phone is narrow)
   const NM = [...(m.house ? [slipAt(w, h, o)] : []), ...(o.keep ?? [])], wide = (str, z, fam) => { c.font = `800 ${z}px ${fam}`; return c.measureText(str).width + z * 0.5; };
+  if (m.west) { const rw = measure(T.sub ?? '', o.tT, 800, FONTS.title) + o.tT * 2.2, rx = Math.max(o.m + q * 0.1, Math.min(w * 0.6 - rw / 2, w - o.m - q * 1.5 - rw)); NM.push([rx - q * 0.2, 0, rx + rw + q * 0.2, o.m + q * 0.1 + o.tT * 2.2]); }   // (the ribbon of the title)
   /** MEND2: a name also keeps off the drawing of another place (the graveyard's name stood on the wheel of the sluice) */
   const onArt = (p, x0, y0, x1, y1) => { let n = 0; for (const o2 of m.places) { if (o2 === p) continue; const [x, y] = P(o2.x, o2.y), ax = Math.min(x1, x + q * 0.6) - Math.max(x0, x - q * 0.6), ay = Math.min(y1, y + q * 0.42) - Math.max(y0, y - q * 0.62); if (ax > 0 && ay > 0) n += 0.6 + ax * ay / 160; } return n; };
   const spot = (p, x, y, st) => {
@@ -202,23 +203,29 @@ function paintSheet(c, w, h, era, m, o) {
     }
     best ??= [x, y1]; NM.push([best[0] - w2, best[1] - up, best[0] + w2, best[1] + dn]); return best;
   };
+  const names = [], after = (f) => (m.west ? names.push(f) : f());   // PIECE 4: with the west on it the sheet is full: first every drawing, then every name, so that no drawing lies on a name
   for (const p of m.places) {
     const [x, y] = P(p.x, p.y), been = !p.far && p[era]; if (m.house && y > slipAt(w, h, o)[1] - q * 0.2) continue;   // it lies under the slip
     c.globalAlpha = 0.9; g = c.createRadialGradient(x, y, q * 0.4, x, y, q * 1.25); g.addColorStop(0, paper); g.addColorStop(1, now ? 'rgba(207,174,118,0)' : 'rgba(239,229,203,0)'); c.fillStyle = g; c.fillRect(x - q * 1.3, y - q * 1.3, q * 2.6, q * 2.6);   // the pen lifts round a place: nothing runs through it
     c.globalAlpha = been ? 1 : p.far ? K.far : K.no; ART[p.art]?.(x, y); c.globalAlpha = 1;
     const st = p.id === here && p.id === goal ? T.here + ' · ' + T.goal : p.id === here ? T.here : p.id === goal ? T.goal : p.far ? T.far : '';
-    let [lx, ly] = spot(p, x, y, st); label(p.name, lx, ly, o.tN, been ? K.ink : K.soft); ly += o.tN * 0.62 + o.tS * 0.66;
-    if (st) label(st, lx, ly, o.tS, p.id === here ? K.here : p.id === goal ? K.goal : K.soft, 700, FONTS.body);
+    after(() => { let [lx, ly] = spot(p, x, y, st); label(p.name, lx, ly, o.tN, been ? K.ink : K.soft); ly += o.tN * 0.62 + o.tS * 0.66;
+    if (st) label(st, lx, ly, o.tS, p.id === here ? K.here : p.id === goal ? K.goal : K.soft, 700, FONTS.body); });
   }
+  for (const f of names) f();
   if (T.reach) {   // the words run along the ring, letter by letter
-    const str = T.reach, r = m.rings[0], off = o.tS * (h < w ? -0.95 : 0.95), X = r * sx + off, Y = r * sy + off; let a = Math.max(h < w ? -1.35 : -1.12, -Math.asin(Math.min(1, (E[1] - o.m * 0.9 - o.tS * 0.75) / Y))); if (m.wide) a = h < w * 0.7 ? -1.62 : -1.76; c.font = `700 ${o.tS}px ${FONTS.title}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const str = T.reach, r = m.rings[0], off = o.tS * (h < w ? -0.95 : 0.95), X = r * sx + off, Y = r * sy + off; let a = Math.max(h < w ? -1.35 : -1.12, -Math.asin(Math.min(1, (E[1] - o.m * 0.9 - o.tS * 0.75) / Y))); if (m.wide) a = h < w * 0.7 ? -1.62 : -1.76; c.font = `700 ${o.tS}px ${FONTS.title}`;
+    if (m.west) {   // PIECE 4: the first stretch of the ring where the words lie on no name, no bell and no drawing
+      const cost = (a0) => { let n = 0, t = a0; for (const ch of str) { const ds = Math.hypot(X * Math.sin(t), Y * Math.cos(t)), cw = c.measureText(ch).width * 1.12; t += cw * 0.5 / ds; const u = P((r + off / sx) * Math.cos(t), (r + off / sy) * Math.sin(t)), z = o.tS * 0.7; for (const b of NM) if (u[0] + z > b[0] && u[0] - z < b[2] && u[1] + z > b[1] && u[1] - z < b[3]) n += 3; for (const p of m.places) { const e = P(p.x, p.y); if (Math.abs(u[0] - e[0]) < q * 1.1 && Math.abs(u[1] - e[1]) < q * 0.9) n += 1; } if (u[0] < o.m * 1.6 || u[0] > w - o.m * 1.6 || u[1] < o.m * 1.6 || u[1] > h - o.m * 1.6) n += 9; t += cw * 0.5 / ds; } return n; };
+      let bc = 1e9, ba = a; for (const d of [0, -0.12, 0.12, -0.24, 0.24, 0.36, 0.48, 0.6, 0.72, -0.36, -0.48, 0.84, 0.96, 1.08]) { const n = cost(a + d) + Math.abs(d) * 0.4; if (n < bc) { bc = n; ba = a + d; } } a = ba;
+    } c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     for (const ch of str) { const cw = c.measureText(ch).width * 1.12, ds = Math.hypot(X * Math.sin(a), Y * Math.cos(a)); a += cw * 0.5 / ds; c.save(); if (m.wide) { const u = P((r + off / sx) * Math.cos(a), (r + off / sy) * Math.sin(a)), v = P((r + off / sx) * Math.cos(a + 0.02), (r + off / sy) * Math.sin(a + 0.02)); c.translate(u[0], u[1]); c.rotate(Math.atan2(v[1] - u[1], v[0] - u[0])); } else { c.translate(E[0] + X * Math.cos(a), E[1] + Y * Math.sin(a)); c.rotate(Math.atan2(Y * Math.cos(a), -X * Math.sin(a))); } c.lineWidth = o.tS * 0.34; c.strokeStyle = K.halo; c.strokeText(ch, 0, 0); c.fillStyle = K.goal; c.fillText(ch, 0, 0); c.restore(); a += cw * 0.5 / ds; }
   }
   // what flies over the valley: bats tonight, birds in 1697
   for (const [bx, by, bs] of m.places.some((p) => p.id === 'rosehill') ? [[40, -168, 0.2], [54, -160, 0.15], [30, -154, 0.13], [-26, -96, 0.16], [-38, -104, 0.12]] : [[176, -96, 0.2], [188, -88, 0.15], [166, -82, 0.13], [22, -84, 0.16], [36, -92, 0.12]]) { const [x, y] = P(bx, by), r = q * bs; c.beginPath(); if (now) { c.moveTo(x - r, y - r * 0.3); c.quadraticCurveTo(x - r * 0.5, y - r * 0.5, x, y); c.quadraticCurveTo(x + r * 0.5, y - r * 0.5, x + r, y - r * 0.3); c.quadraticCurveTo(x + r * 0.6, y, x + r * 0.45, y + r * 0.3); c.lineTo(x, y + r * 0.35); c.lineTo(x - r * 0.45, y + r * 0.3); c.quadraticCurveTo(x - r * 0.6, y, x - r, y - r * 0.3); c.fillStyle = K.ink; c.fill(); } else { c.moveTo(x - r, y - r * 0.3); c.quadraticCurveTo(x - r * 0.4, y - r * 0.8, x, y); c.quadraticCurveTo(x + r * 0.4, y - r * 0.8, x + r, y - r * 0.3); c.lineWidth = lw * 0.9; c.strokeStyle = K.ink; c.stroke(); } }
 
   // ── the title in its ribbon, the moon of that night, the border ──
-  const tw = measure(T.sub ?? '', o.tT, 800, FONTS.title), rx = o.m + q * 0.1, ry = o.m + q * 0.1, rw = tw + o.tT * 2.2, rh = o.tT * 1.75;
+  const tw = measure(T.sub ?? '', o.tT, 800, FONTS.title), rw = tw + o.tT * 2.2, rx = m.west ? Math.max(o.m + q * 0.1, Math.min(w * 0.6 - rw / 2, w - o.m - q * 1.5 - rw)) : o.m + q * 0.1, ry = o.m + q * 0.1, rh = o.tT * 1.75;
   line([[rx - q * 0.12, ry + rh * 0.24], [rx + q * 0.2, ry + rh * 0.24], [rx + q * 0.2, ry + rh * 1.2], [rx - q * 0.12, ry + rh * 1.2], [rx + q * 0.03, ry + rh * 0.7]], 1, K.ink, true, now ? '#a47c46' : '#d9c79c'); line([[rx + rw + q * 0.12, ry + rh * 0.24], [rx + rw - q * 0.2, ry + rh * 0.24], [rx + rw - q * 0.2, ry + rh * 1.2], [rx + rw + q * 0.12, ry + rh * 1.2], [rx + rw - q * 0.03, ry + rh * 0.7]], 1, K.ink, true, now ? '#a47c46' : '#d9c79c');
   line([[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]], 1.2, K.ink, true, now ? '#dcc28e' : '#f7f0dd');
   c.font = `800 ${o.tT}px ${FONTS.title}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = K.ink; c.fillText(T.sub ?? '', rx + rw / 2, ry + rh * 0.53);
@@ -272,10 +279,10 @@ function paintBell(c, x, y, r, state) {
 
 export function createMapView(env) {
   const L = env.hud.layout, px = env.hud.px, tsz = env.hud.tsz, rd = Math.round;
-  const S = { open: false, o: null, m: null, side: 0, epoch: -1, rev: -1, vw: 0, vh: 0, sel: -1, why: '', page: 0, last: null };   // side: 0 tonight · 1 that night
+  const S = { open: false, o: null, m: null, side: 0, epoch: -1, rev: -1, vw: 0, vh: 0, sel: -1, why: '', page: 0, lf: 0, ln: 0, last: null };   // side: 0 tonight · 1 that night
   const A = new Float64Array(8), T0 = 0, OUT = 1, ARM = 2, TURN = 3, SHAKE = 4, KEY = 5, WHY = 6; const G = { B: 56 };
   const deskP = pc(), headP = pc(), closeP = pc(), colP = pc(), pinP = pc(), starP = pc(), glowP = pc(), flameP = pc(), bellP = { awake: pc(), asleep: pc(), post: pc() }, side = [pc(), pc()];
-  let rows = [], tabs = [], back = null, lettersIn = false, D = { on: false, id: -1 }, bakeMs = 0;
+  let rows = [], tabs = [], back = null, next = null, lettersIn = false, D = { on: false, id: -1 }, bakeMs = 0;
   function pc() { return { c: null, w: 0, h: 0, ok: false }; }
   const model = () => (env.model ? env.model() : null), TX = () => model()?.T ?? {};
   const sound = (n) => { try { model()?.sound?.(n); } catch { /* no audio */ } };
@@ -296,7 +303,7 @@ export function createMapView(env) {
     G.wide = S.m.wide; if (G.wide) { G.kx = G.sw * 0.68 / 418; G.ky = G.sh * 0.64 / 442; G.ox = G.sw * 0.155 + 180 * G.kx; G.oy = G.sh * 0.19 + 282 * G.ky; if (G.sh < G.sw * 0.7) { G.ky *= 0.95; G.oy = G.sh * 0.235 + 282 * G.ky; } G.q = Math.min(G.sw * 0.074, G.sh * 0.082, px(50)); }   // PIECE 2: the third ring
     G.rs = Math.min(L.s, 2.6);
     tabs = []; if (S.m.night) { const tw = rd(Math.min(px(172), (G.cx - G.x0) * 0.27)), gap = rd(px(6)); for (let i = 0; i < 2; i++) tabs.push({ x: G.cx - gap - (2 - i) * (tw + gap) + gap, y: G.cy, w: tw, h: G.B }); }
-    side[0].ok = side[1].ok = false; bakeDesk(); bakeHead(); bakeMarks(); bakeCol(); bakeSide(S.side);
+    side[0].ok = side[1].ok = false; G.hb = null; bakeDesk(); bakeMarks(); bakeCol(); bakeHead(); bakeSide(S.side);
   }
   const at = (x, y) => (G.wide ? [G.ox + bendX(x) * G.kx, G.oy + bendY(y) * G.ky] : [G.ox + x * G.kx, G.oy + y * G.ky]);
   function bakeSide(i) {
@@ -328,6 +335,7 @@ export function createMapView(env) {
       const ih = h * 0.72; sprite(c, i ? 'night_past' : 'night_now', x + px(6) + ih / 2, y + h / 2, ih, ih); const goal = S.m.goal && (S.m.goal.era === 'past') === !!i && !on, room = t.w - ih - px(16) - (goal ? px(14) : 0), f = fitText(lab, tsz(13.5, L.tmin + 2), room, 800, FONTS.title, 0.6); c.globalAlpha = on ? 1 : 0.8; text(c, f.str, x + px(10) + ih, y + h / 2 + 1, f.size, col, 800, FONTS.title); c.globalAlpha = 1;
       if (goal) diamond(c, x + t.w - px(12), y + h / 2, px(5.5));   // the story wants him on the other side
     }
+    if (G.hb) { const r = G.hb, x = r.x - G.x0, y = r.y - G.y0 + px(4), h = r.h - px(8), ib2 = bakeIcon('letter', h * 0.7, L.s), LT = S.m.letters; glassPanel(c, x, y, r.w, h, { cut: px(8), dense: 0.4, accent: LT.some((l) => l.isNew) ? 'gold' : null, shadow: false }); c.drawImage(ib2.c, x + px(8), y + h / 2 - ib2.w / 2, ib2.w, ib2.w); const f = fitText((T.letters?.title ?? '') + ' ' + LT.length, tsz(14.5, L.tmin + 2.4), r.w - px(22) - ib2.w, 800, FONTS.title, 0.7); text(c, f.str, x + px(14) + ib2.w, y + h / 2 + 1, f.size, '#fff3d4', 800, FONTS.title); }   // PIECE 4: six bells on a low screen: the letters' button stands beside the title
   }
   function diamond(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r * 1.25); c.lineTo(x + r, y); c.lineTo(x, y + r * 1.25); c.lineTo(x - r, y); c.closePath(); const g = c.createLinearGradient(0, y - r, 0, y + r); g.addColorStop(0, '#fff4cf'); g.addColorStop(1, '#c98f2e'); c.fillStyle = g; c.fill(); c.lineWidth = Math.max(1, r * 0.2); c.strokeStyle = 'rgba(40,20,4,0.9)'; c.stroke(); c.beginPath(); c.moveTo(x, y - r * 0.7); c.lineTo(x + r * 0.5, y); c.lineTo(x, y + r * 0.7); c.lineTo(x - r * 0.5, y); c.closePath(); c.lineWidth = 0.8; c.strokeStyle = 'rgba(255,255,255,0.75)'; c.stroke(); }
   function bakeMarks() {
@@ -348,7 +356,9 @@ export function createMapView(env) {
     const P = {}; for (const p of S.m.places) P[p.id] = at(p.x, p.y);
     G.marks = S.m.bells.map((b) => { const p = P[b.place], road = b.id !== 'big_bell'; if (b.id === 'hill_bell') return { b, x: rd(p[0] - G.q * 0.72), y: rd(p[1] - G.q * 0.62 - r * 0.5) }; if (b.id === 'bridge_bell') return { b, x: rd(p[0] + G.q * 0.62), y: rd(p[1] - G.q * 0.9 - r * 0.5) }; if (road && (S.m.bells.length > 3 || P.rosehill) && G.sh < G.sw * 0.7) return { b, x: rd(p[0] + G.q * (G.wide ? -1.35 : 1.3)), y: rd(p[1] + G.q * (G.wide ? 0.14 : -0.02)) }; return { b, x: rd(p[0] + (road ? G.q * 0.5 : G.q * 0.08)), y: rd(p[1] - G.q * (road ? 0.62 : 1.45) - r * (road ? 0.5 : 0.35)) }; });
     G.pin = S.m.here && P[S.m.here] ? { x: rd(P[S.m.here][0] - G.q * (G.marks.some((k) => k.b.id === 'hill_bell' && k.b.place === S.m.here) ? 1.72 : 0.98)), y: rd(P[S.m.here][1] - G.q * 0.18) } : null; G.star = S.m.goal && P[S.m.goal.place] ? { x: rd(P[S.m.goal.place][0] + G.q * 1.12), y: rd(P[S.m.goal.place][1] - G.q * 0.5) } : null;
+    if (S.m.west && S.m.house) { const top = slipAt(G.sw, G.sh, slipO())[1] - G.mr * 0.8; for (const k of G.marks) if (k.y > top) k.y = rd(top); }   // PIECE 4: a bell whose place lies under the slip hangs on its rim, off the plan
   }
+  const slipO = () => ({ s: Math.max(0.8, px(1)), m: px(16), tS: tsz(12.5, L.tmin + 1.2) });
   const hintNow = () => {
     const H = TX().map?.hint ?? {}, m = S.m; if (S.why) return S.why === 'room' ? m.room : H[S.why] ?? '';
     if (era() !== m.era) return H.night ?? ''; if (!m.awake) return H.none ?? ''; const b = S.sel >= 0 ? m.bells[S.sel] : null;
@@ -356,22 +366,27 @@ export function createMapView(env) {
   };
   /** the column: where the story wants him, the bells, one line of help, the letters */
   function bakeCol() {
-    const T = TX(), TM = T.map ?? {}, w = G.colW, h = G.lh, c = cv(colP, w, h, L.s), tN = tsz(16, L.tmin + 3.2), tB = tsz(13.5, L.tmin + 2), tS = tsz(12.5, L.tmin + 1.2), p = px(12), iw = w - p * 2, lh = tB * 1.45; rows = []; back = null;
+    const T = TX(), TM = T.map ?? {}, w = G.colW, h = G.lh, c = cv(colP, w, h, L.s), tN = tsz(16, L.tmin + 3.2), tB = tsz(13.5, L.tmin + 2), tS = tsz(12.5, L.tmin + 1.2), p = px(12), iw = w - p * 2, lh = tB * 1.45; rows = []; back = null; next = null; G.hb = null;
     glassPanel(c, 2, 2, w - 4, h - 4, { cut: px(10), dense: 0.86, shadow: false });
     let y = p * 0.9; const LT = S.m.letters, head = (str, extra) => { text(c, str, p, y + tS * 0.75, tS, COL.gold, 800, FONTS.title); const x = p + measure(str, tS, 800, FONTS.title) + px(8); if (extra) text(c, fitText(extra, tS * 0.94, w - x - p, 600).str, x, y + tS * 0.78, tS * 0.94, DIM, 600); else { c.fillStyle = 'rgba(241,212,138,0.4)'; c.fillRect(x, y + tS * 0.75, Math.max(0, w - p - x), 1); } y += tS * 1.65; };
-    const letters = (withText) => { head(T.letters?.title ?? '', withText ? T.letters?.from ?? '' : ''); for (const l of LT) { const ll = wrapLines(l.text, iw - px(24), tB, 500); c.save(); chamfer(c, p, y, iw, tN * 1.7 + ll.length * lh, px(7)); const gp = c.createLinearGradient(0, y, 0, y + tN * 1.7 + ll.length * lh); gp.addColorStop(0, '#efe2c0'); gp.addColorStop(1, '#c9ae7a'); c.fillStyle = gp; c.fill(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(70,42,14,0.8)'; c.stroke(); c.restore();
+    const letters = (withText) => { head(T.letters?.title ?? '', withText ? T.letters?.from ?? '' : ''); const from = withText ? S.lf : 0, end = h - p - G.B - px(2); S.ln = 0; for (let li = from; li < LT.length; li++) { const l = LT[li], ll = wrapLines(l.text, iw - px(24), tB, 500); if (withText && li > from && y + tN * 1.7 + ll.length * lh > end) { S.ln = li; break; }   // PIECE 4: more letters than the column holds: they lie in pages
+      c.save(); chamfer(c, p, y, iw, tN * 1.7 + ll.length * lh, px(7)); const gp = c.createLinearGradient(0, y, 0, y + tN * 1.7 + ll.length * lh); gp.addColorStop(0, '#efe2c0'); gp.addColorStop(1, '#c9ae7a'); c.fillStyle = gp; c.fill(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(70,42,14,0.8)'; c.stroke(); c.restore();
       const inkT = (str, y1, z, wt, fam) => { c.font = `${wt} ${z}px ${fam}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#2b170c'; c.fillText(str, p + px(12), y1); }; inkT(l.title, y + tN * 0.88, tN * 0.95, 800, FONTS.title); for (let i = 0; i < ll.length; i++) inkT(ll[i], y + tN * 1.45 + lh * (i + 0.5) - lh * 0.1, tB, 600, FONTS.body); y += tN * 1.7 + ll.length * lh + px(6); } };
-    if (S.page === 1 && LT.length) { back = { x: G.lx + p, y: G.ly + h - p - G.B, w: iw, h: G.B }; letters(true); glassPanel(c, p, h - p - G.B + 2, iw, G.B - 4, { cut: px(8), dense: 0.4, shadow: false }); text(c, TM.title ?? '', w / 2, h - p - G.B / 2, tN, COL.silver, 800, FONTS.title, 'center'); return; }
+    if (S.page === 1 && LT.length) {
+      letters(true); const more = S.ln > 0 || S.lf > 0, bw = more ? rd((iw - px(6)) * 0.62) : iw; back = { x: G.lx + p, y: G.ly + h - p - G.B, w: bw, h: G.B }; next = more ? { x: G.lx + p + bw + px(6), y: back.y, w: iw - bw - px(6), h: G.B } : null;
+      glassPanel(c, p, h - p - G.B + 2, bw, G.B - 4, { cut: px(8), dense: 0.4, shadow: false }); text(c, TM.title ?? '', p + bw / 2, h - p - G.B / 2, tN, COL.silver, 800, FONTS.title, 'center');
+      if (next) { const x = next.x - G.lx, q = px(6), ax = x + next.w / 2, ay = h - p - G.B / 2; glassPanel(c, x, h - p - G.B + 2, next.w, G.B - 4, { cut: px(8), dense: 0.4, accent: 'gold', shadow: false }); c.beginPath(); c.moveTo(ax - q * 0.7, ay - q * 1.4); c.lineTo(ax + q * 0.7, ay); c.lineTo(ax - q * 0.7, ay + q * 1.4); c.lineWidth = 2.4; c.strokeStyle = COL.gold; c.stroke(); }
+      return; }
     if (S.m.rest) { const gl = wrapLines(S.m.rest, iw, tN * 0.98, 700); for (let i = 0; i < gl.length; i++) text(c, gl[i], p, y + tN * (0.72 + i * 1.4), tN * 0.98, '#fff6e0', 700); y += gl.length * tN * 1.4 + px(12); }   // MEND2: the chapter's story is told: nothing to go to, one sentence says so
     if (S.m.goal && S.m.goal.text) { head(TM.goal ?? ''); const gl = wrapLines(S.m.goal.text, iw - px(26), tN * 0.98, 700); diamond(c, p + px(9), y + tN * 0.72, px(6.5)); for (let i = 0; i < gl.length; i++) text(c, gl[i], p + px(24), y + tN * (0.72 + i * 1.4), tN * 0.98, '#fff6e0', 700); y += gl.length * tN * 1.4 + px(12); }
     head(TM.bells ?? '');
-    const two = S.m.bells.length > 2 && y + S.m.bells.length * (G.B + px(5)) + lh * 1.2 + px(14) + (LT.length ? G.B : 0) > h - p * 0.7, y00 = y, w2 = (iw - px(6)) / 2;   // PIECE 2: four bells on a low screen stand two by two, the name in two lines
+    const two = S.m.bells.length > 2 && y + S.m.bells.length * (G.B + px(5)) + lh * 1.2 + px(14) + (LT.length ? G.B : 0) > h - p * 0.7, y00 = y, w2 = (iw - px(6)) / 2, full = two && LT.length > 0 && S.m.bells.length > 5, RH = full ? Math.ceil(Math.max(56 / L.css, Math.min(G.B, (h - p * 0.7 - y - tB * 3.2) / Math.ceil(S.m.bells.length / 2) - px(5)))) : G.B;   // (full, PIECE 4: a third row of bells: the rows are as low as a finger allows, the letters' button goes up beside the title)   // PIECE 2: four bells on a low screen stand two by two, the name in two lines
     if (two) { for (let i = 0; i < S.m.bells.length; i++) {
-      const b = S.m.bells[i], sel = i === S.sel, rh = G.B, x = p + (i % 2) * (w2 + px(6)), y1 = y00 + (i >> 1) * (rh + px(5)), go = b.go === 'ok' && era() === S.m.era, here = b.go === 'here' && era() === S.m.era; rows.push({ i, id: b.id, x: G.lx + x, y: G.ly + y1, w: w2, h: rh });
+      const b = S.m.bells[i], sel = i === S.sel, rh = RH, x = p + (i % 2) * (w2 + px(6)), y1 = y00 + (i >> 1) * (rh + px(5)), go = b.go === 'ok' && era() === S.m.era, here = b.go === 'here' && era() === S.m.era; rows.push({ i, id: b.id, x: G.lx + x, y: G.ly + y1, w: w2, h: rh });
       glassPanel(c, x, y1 + 2, w2, rh - 5, { cut: px(8), dense: sel ? 0.6 : 0.3, accent: sel || go ? 'gold' : null, shadow: false }); if (sel) { chamfer(c, x, y1 + 2, w2, rh - 5, px(8)); c.lineWidth = 2; c.strokeStyle = COL.gold; c.stroke(); }
       const mr = Math.min(rh * 0.25, px(15)), tx = x + px(12) + mr * 2, room = w2 - px(16) - mr * 2, k0 = b.name.lastIndexOf(' '), k = b.name.length - k0 < 3 ? b.name.lastIndexOf(' ', k0 - 1) : k0, z = Math.min(tS * 1.04, rh * 0.25), st = here ? TM.here ?? '' : b.mine ? TM.mine ?? '' : TM.state?.[b.state] ?? '', col = b.state === 'awake' ? '#fff3d4' : COL.silverDim; paintBell(c, x + px(7) + mr, y1 + rh / 2, mr, b.state);
       for (const [q, v] of [[k > 0 ? b.name.slice(0, k) : b.name, 0.25], [k > 0 ? b.name.slice(k + 1) : '', 0.5]]) { const f = fitText(q, z, room, 800, FONTS.title, 0.8); text(c, f.str, tx, y1 + rh * v, f.size, col, 800, FONTS.title); } const f2 = fitText(st, tS * 0.96, room, 600, FONTS.body, 0.8); text(c, f2.str, tx, y1 + rh * 0.77, f2.size, here ? '#ffb7bf' : b.state === 'awake' ? COL.gold : DIM, 600);
-    } y = y00 + Math.ceil(S.m.bells.length / 2) * (G.B + px(5)); }
+    } y = y00 + Math.ceil(S.m.bells.length / 2) * (RH + px(5)); }
     else for (let i = 0; i < S.m.bells.length; i++) {
       const b = S.m.bells[i], sel = i === S.sel, rh = G.B, go = b.go === 'ok' && era() === S.m.era, r = { i, id: b.id, x: G.lx + p, y: G.ly + y, w: iw, h: rh }; rows.push(r);
       glassPanel(c, p, y + 2, iw, rh - 5, { cut: px(8), dense: sel ? 0.6 : 0.3, accent: sel || go ? 'gold' : null, shadow: false }); if (sel) { chamfer(c, p, y + 2, iw, rh - 5, px(8)); c.lineWidth = 2; c.strokeStyle = COL.gold; c.stroke(); }
@@ -382,10 +397,11 @@ export function createMapView(env) {
       y += rh + px(5);
     }
     // (MEND2: an odd number of bells leaves half a row free: the letters stand there and the line of help has the foot to itself)
-    y += px(4); const cell = two && LT.length > 0 && S.m.bells.length % 2 === 1, foot = h - p * 0.7 - (LT.length && !cell ? G.B + px(4) : 0) - y, hs = hintNow(); let hz = tB, hl = wrapLines(hs, iw, hz, 600); while (hl.length * hz * 1.45 > foot && hz > tB * 0.82) { hz *= 0.97; hl = wrapLines(hs, iw, hz, 600); } const again = S.sel >= 0 && !S.why && S.m.bells[S.sel]?.go === 'ok'; for (let i = 0; i < hl.length; i++) text(c, hl[i], p, y + hz * 1.45 * (i + 0.5), hz, S.why ? '#ffb0bc' : again ? COL.gold : TXT, 600); y += hl.length * hz * 1.45 + px(10);   // (MEND2: the line of help is set smaller before it runs under the letters)
+    y += px(4); const cell = two && LT.length > 0 && S.m.bells.length % 2 === 1, foot = h - p * 0.7 - (LT.length && !cell && !full ? G.B + px(4) : 0) - y, hs = hintNow(); let hz = tB, hl = wrapLines(hs, iw, hz, 600); while (hl.length * hz * 1.45 > foot && hz > tB * 0.82) { hz *= 0.97; hl = wrapLines(hs, iw, hz, 600); } const again = S.sel >= 0 && !S.why && S.m.bells[S.sel]?.go === 'ok'; for (let i = 0; i < hl.length; i++) text(c, hl[i], p, y + hz * 1.45 * (i + 0.5), hz, S.why ? '#ffb0bc' : again ? COL.gold : TXT, 600); y += hl.length * hz * 1.45 + px(10);   // (MEND2: the line of help is set smaller before it runs under the letters)
     if (!LT.length && h - y > px(150)) { const r = Math.min((h - y) * 0.36, w * 0.3), by = y + (h - y) * 0.5; c.save(); c.globalAlpha = 0.2; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(w / 2, by, r * (0.62 + i * 0.16), 0, TAU); c.lineWidth = 1.4 - i * 0.25; c.strokeStyle = COL.gold; c.stroke(); } c.globalAlpha = 0.26; paintBell(c, w / 2, by, r * 0.5, 'awake'); c.restore(); }   // (nothing more to say: the great bell, cut into the glass)
     // the letters: written out when the column has room for them, else one row that turns the column over
-    lettersIn = false; if (LT.length) {
+    lettersIn = false; if (full) { const tx = G.x0 + px(16) + G.hh * 0.72 + px(8) + measure(TM.title ?? '', tsz(23, L.tmin + 7), 800, FONTS.title) + px(20), r = (tabs[0] ? tabs[0].x : G.cx) - px(8); back = G.hb = { x: rd(Math.max(tx, r - px(190))), y: G.cy, w: rd(Math.min(px(190), r - tx)), h: G.B }; }
+    else if (LT.length) {
       let need = tS * 1.65; for (const l of LT) need += tN * 1.7 + wrapLines(l.text, iw - px(24), tB, 500).length * lh + px(6);
       if (y + need < h - p * 0.6) { letters(true); lettersIn = true; }
       else { const by = cell ? y00 + (S.m.bells.length >> 1) * (G.B + px(5)) : Math.min(y, h - p * 0.7 - G.B), bx = cell ? p + w2 + px(6) : p, bw = cell ? w2 : iw; back = { x: G.lx + bx, y: G.ly + by, w: bw, h: G.B }; glassPanel(c, bx, by + 2, bw, G.B - 4, { cut: px(8), dense: 0.4, accent: LT.some((l) => l.isNew) ? 'gold' : null, shadow: false }); const ib = bakeIcon('letter', G.B * 0.62, L.s); c.drawImage(ib.c, bx + px(8), by + G.B / 2 - ib.w / 2, ib.w, ib.w); const f = fitText((T.letters?.title ?? '') + ' ' + LT.length, tN, bw - px(24) - ib.w, 800, FONTS.title, 0.7); text(c, f.str, bx + px(16) + ib.w, by + G.B / 2, f.size, '#fff3d4', 800, FONTS.title); }
@@ -395,7 +411,7 @@ export function createMapView(env) {
   // ───────────────────────── open / close / press ─────────────────────────
   function show(o, s) {
     const M = model(); if (!M || !M.map || !s || s.cross || s.loading || s.message) return false; const m = M.map(); if (!m) return false;
-    S.open = true; S.o = o ?? null; S.sel = -1; S.why = ''; S.page = 0; S.side = m.era === 'past' ? 1 : 0; A.fill(0); D.on = false; layout(s); sound('ui.open'); return true;
+    S.open = true; S.o = o ?? null; S.sel = -1; S.why = ''; S.page = 0; S.lf = 0; S.side = m.era === 'past' ? 1 : 0; A.fill(0); D.on = false; layout(s); sound('ui.open'); return true;
   }
   function shut(quiet) {
     if (!S.open) return; const o = S.o; S.open = false; S.o = null; A[OUT] = OUT_T; D.on = false; if (lettersIn) model()?.lettersSeen?.();
@@ -417,7 +433,8 @@ export function createMapView(env) {
     if (x >= G.cx && x <= G.cx + G.cw && y >= G.cy && y <= G.cy + G.cw) { shut(false); return; }
     for (let i = 0; i < tabs.length; i++) if (inR(x, y, tabs[i])) { turn(i); return; }
     for (const r of rows) if (inR(x, y, r)) { press(r.i); return; }
-    if (inR(x, y, back)) { S.page = S.page ? 0 : 1; if (S.page) model()?.lettersSeen?.(); sound('ui.tab'); bakeCol(); return; }
+    if (S.page && inR(x, y, next)) { S.lf = S.ln; sound('ui.tab'); bakeCol(); return; }
+    if (inR(x, y, back)) { S.page = S.page ? 0 : 1; S.lf = 0; if (S.page) model()?.lettersSeen?.(); sound('ui.tab'); bakeCol(); return; }
     const hr = Math.max(28 / L.css, G.mr); let best = -1, bd = hr * hr; for (let i = 0; i < G.marks.length; i++) { const k = G.marks[i], dx = x - G.sx - k.x, dy = y - G.sy - k.y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } } if (best >= 0) { press(best); return; }
     if (S.sel >= 0 || S.why) { S.sel = -1; S.why = ''; bakeCol(); }
   }
@@ -439,7 +456,7 @@ export function createMapView(env) {
       if (inp.pressed('up') || inp.pressed('down')) { if (n) { const d = inp.pressed('down') ? 1 : -1, i = S.sel < 0 ? (d > 0 ? 0 : n - 1) : (S.sel + d + n) % n; press(i); } }
       else if (inp.pressed('left') || inp.pressed('right')) turn(inp.pressed('right') ? 1 : 0);
       else if (inp.pressed('confirm') || inp.pressed('attack')) { if (S.sel < 0) { const i = S.m.bells.findIndex((b) => b.go === 'ok'); press(i < 0 ? 0 : i); } else { A[ARM] = 1; press(S.sel); } }
-      else if (inp.pressed('cancel') || inp.pressed('menu')) { if (S.page) { S.page = 0; bakeCol(); } else shut(false); }
+      else if (inp.pressed('cancel') || inp.pressed('menu')) { if (S.page) { S.page = 0; S.lf = 0; bakeCol(); } else shut(false); }
     },
     draw(ctx, s) {
       if (!S.open && A[OUT] <= 0) return; if (S.open && (S.epoch !== L.epoch || S.vw !== s.viewW || S.vh !== s.viewH)) layout(s); if (!deskP.ok || !S.m) return;
@@ -467,7 +484,7 @@ export function createMapView(env) {
     /** QA: geometry in logical px */
     info() {
       if (!S.open) return null; const m = S.m;
-      return { kind: 'map', t: A[T0], frame: { x: G.x0, y: G.y0, w: G.w, h: G.h }, close: { x: G.cx, y: G.cy, w: G.cw, h: G.cw }, sheet: { x: G.sx, y: G.sy, w: G.sw, h: G.sh }, column: { x: G.lx, y: G.ly, w: G.colW, h: G.lh }, side: era(), turning: A[TURN] > 0, tabs: tabs.map((q) => ({ ...q })), sel: S.sel, why: S.why, hint: hintNow(), page: S.page, letters: m.letters.map((l) => l.id), lettersIn, back: back ? { ...back } : null,
+      return { kind: 'map', t: A[T0], frame: { x: G.x0, y: G.y0, w: G.w, h: G.h }, close: { x: G.cx, y: G.cy, w: G.cw, h: G.cw }, sheet: { x: G.sx, y: G.sy, w: G.sw, h: G.sh }, column: { x: G.lx, y: G.ly, w: G.colW, h: G.lh }, side: era(), turning: A[TURN] > 0, tabs: tabs.map((q) => ({ ...q })), sel: S.sel, why: S.why, hint: hintNow(), page: S.page, letters: m.letters.map((l) => l.id), lettersIn, back: back ? { ...back } : null, next: next ? { ...next } : null,
         rows: rows.map((r) => ({ ...r, state: m.bells[r.i].state, go: m.bells[r.i].go })), marks: G.marks.map((k) => ({ id: k.b.id, x: G.sx + k.x, y: G.sy + k.y, r: G.mr })), pin: G.pin && m.era === era() ? { x: G.sx + G.pin.x, y: G.sy + G.pin.y } : null, goal: m.goal ? { ...m.goal, x: G.star ? G.sx + G.star.x : null, y: G.star ? G.sy + G.star.y : null } : null, places: m.places.map((p) => ({ id: p.id, far: p.far, now: p.now, past: p.past })), here: m.here, at: m.at, era: m.era, bakeMs, last: S.last, B: G.B };
     },
     release() { free(); for (const p of [closeP, pinP, starP, glowP, flameP, bellP.awake, bellP.asleep, bellP.post]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } S.open = false; },

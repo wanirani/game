@@ -39,7 +39,7 @@ function install(pick) {
     g._pageHidden = true;
     for (let i = 0; i < n; i++) {
       const m = sc.hud?.modal;
-      if (m === 'dialog' && ++C.d >= 6) { C.d = 0; const q = sc.hud.metrics?.().dialog, d = C.last; if (q?.choices && d?.choices && q.page >= q.pages - 1) { sc.hud.closeDialog(); C.picked = d.choices[C.pick]; d.onChoice(C.pick); } else sc.hud.advanceDialog(); }
+      if (m === 'dialog' && ++C.d >= (C.pageT ?? 6)) { C.d = 0; const q = sc.hud.metrics?.().dialog, d = C.last; if (q?.choices && d?.choices && q.page >= q.pages - 1) { sc.hud.closeDialog(); C.picked = d.choices[C.pick]; d.onChoice(C.pick); } else sc.hud.advanceDialog(); }
       else if (C.tapCard && sc.ch?.card) { if (sc.ch.endT > 3 && ++C.d >= 6) { C.d = 0; C.card = true; sc.hud.tapEnd(); if (sc.hud.modal && sc.ch.endT > 6) sc.hud.closeScreen(); } }   // the card, then the book it opens
       else if (m === 'end' && ++C.d >= 60) { C.d = 0; C.card = true; if (C.tapCard) sc.hud.tapEnd(); else break; }
       else if (m === 'pause' && sc.hud.screen && ++C.d >= 12) { C.d = 0; (sc.hud.closeScreen ?? sc.hud.closePause)?.call(sc.hud); }
