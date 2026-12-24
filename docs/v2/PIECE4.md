@@ -401,7 +401,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 |---|---|---|---|---|---|---|---|
 | 1 | `ev6_open` | 210 | `area.enter` `{ area: 'eshville_now' }` · `inn_night_1`, `!p4_open` | the inn door, tonight | Alberto, the hunter | strip `ch5`; before a word: seven far anvil strokes, a pause, seven again; Alberto stands there with the open book (put down for the scene); chronicle `chained_smith` (its upper half, the written line); objective `see_hadwin`; save | `p4_open` |
 | 2 | `ev6_open_card` | 210 | `card.closed` `{ id: 'r2' }` · `!p4_open` | inn | — | objective `leave_inn` | — |
-| 3 | `ev6_waits` | any | `area.enter` · `inn_night_1`, `!p4_open`, `!area:eshville_now` · not once | wherever he saved | — | toast `anvil_far`; objective `leave_inn` | — |
+| 3 | `ev6_waits` | any | `area.enter` · `inn_night_1`, `!p4_open`, `!area:eshville_now` · not once | wherever he saved | — | toast `anvil_far`; objective `leave_inn` in the inn, `see_hadwin` anywhere else | — |
 | 4 | `ev6_pot` | 212 | `interact` `{ event: 'shop.smithy' }` · `era:now`, `p4_open`, `!p4_pot_given` | the forge, tonight | Hadwin, the hunter | gives `ember_pot`; close picture: a worn stamp on the lid, coals through the slits; objective `to_west`; the west gate opens; save | `p4_pot_given` |
 | 5 | `ev6_pot_talk` | any | `talk` `{ talk: 'hadwin.smithy.now' }` · `p4_open`, `!p4_pot_given` | the forge, tonight | — | who speaks to the man and not to the door: runs `ev6_pot` | — |
 | 6 | `ev6_smithy_wait` | any | `interact` `{ event: 'shop.smithy' }` · `era:now`, `p4_pot_given`, `!p4_bran_joined` · not once | the forge, tonight | Hadwin | one plain line, until the hammer comes home (at his person the same line: §8.3) | — |
@@ -1186,27 +1186,27 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "to_west": "서쪽 성문으로 나간다",
     "to_ranch": "안개를 걷고 목장으로 간다",
     "to_fort": "비탈을 올라 요새로 간다",
-    "yard_to_past": "마당의 종에서 그 밤으로",
+    "yard_to_past": "마당의 종에서 그 밤으로 건넌다",
     "save_cart": "목장의 돌 수레를 지킨다",
     "back_to_osvin": "마당의 오스빈에게 간다",
     "lean_slab": "다릿돌을 도랑에 밀어 건다",
-    "yard_back": "마당의 종에서 오늘 밤으로",
+    "yard_back": "마당의 종에서 오늘 밤으로 간다",
     "to_forge": "지하 대장간으로 내려간다",
     "find_groan": "쇠가 우는 곳을 찾는다",
     "guard_bran": "문을 받친 기사를 지킨다",
-    "gate_to_past": "위층의 종에서 그 밤으로",
+    "gate_to_past": "위층의 종에서 그 밤으로 건넌다",
     "lean_seat": "받침돌을 문 밑에 민다",
     "to_smith_past": "아래층 대장장이에게 간다",
     "beat_clasp": "하얗게 단 쇠를 세 번 친다",
-    "hub_back": "위층의 종에서 오늘 밤으로",
+    "hub_back": "위층의 종에서 오늘 밤으로 간다",
     "see_bran": "샛문의 기사에게 간다",
     "relieve_rolf": "당번방의 롤프를 교대한다",
     "to_scale": "샛문 너머 저울방으로 간다",
     "hold_plates": "두 저울판을 함께 누른다",
     "to_rail": "위층 동쪽으로 나간다",
-    "chain_to_past": "난간 아래 종에서 그 밤으로",
+    "chain_to_past": "난간 아래 종에서 그 밤으로 간다",
     "guard_smith": "대장장이를 지킨다",
-    "carry_hammer": "망치를 들고 위층의 종으로",
+    "carry_hammer": "망치를 들고 위층의 종으로 간다",
     "swing_gap": "끊긴 사슬에 채찍을 건다",
     "walk_fire": "방패를 들고 불길을 지난다",
     "walk_fire_cut": "브란의 방패 뒤로 불길을 지난다",
@@ -1218,7 +1218,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "anchor_to_past": "닻종에서 그 밤으로 건넌다",
     "hold_door": "종을 칠 때까지 문을 지킨다",
     "answer_oath": "오스빈의 말에 답한다",
-    "anchor_to_now": "닻종에서 오늘 밤으로",
+    "anchor_to_now": "닻종에서 오늘 밤으로 돌아간다",
     "clear_road": "마을로 가는 길을 지킨다",
     "bring_hammer": "하드윈에게 망치를 전한다",
     "take_post": "문 앞의 브란에게 간다",
@@ -1494,7 +1494,7 @@ Numbers are free on 2026-12-24 (the check fails when one is taken: use the next 
 ### 10.2 → `docs/v2/DATA_FORMAT.md` §16 — "PIECE 4: tables, steps, conditions" (STORY)
 
 - `p4_*` tables from this sheet by `piece2_tables.mjs --piece 4`; `p4_events.js` by hand from §8.1. `makeStory(1)` and `(2)` stay byte-equal to their fixtures.
-- **Old listeners must be silent.** `dispatch()` starts EVERY sequence that matches, in the order of the tables. `makeStory(4)` therefore lays an overlay over three old rows (the rows of pieces 1 and 2 stay as they are in their files): `ev_smithy_now` gets `ifAny: ['!p4_open', 'p4_hammer_home']`, `ev4_talk_hadwin` gets `if + '!p4_open'` (with the hammer home and the grip never left, both would answer one press: its words are a variant now, §8.3), `ev4_inn_again` gets `if + '!p4_hammer_home'`. `story_check --piece 4` gets a line: in every state of the chapter at most ONE sequence answers a press at `shop.smithy`, `inn.table`, `anchor.forge` and at the talk keys of §8.
+- **Old listeners must be silent.** `dispatch()` starts EVERY sequence that matches, in the order of the tables. `makeStory(4)` therefore lays an overlay over three old rows (the rows of pieces 1 and 2 stay as they are in their files): `ev_smithy_now` gets `ifAny: ['!p4_open', 'p4_hammer_home']`, `ev4_talk_hadwin` gets `if + '!p4_open'` (with the hammer home and the grip never left, both would answer one press: its words are a variant now, §8.3), `ev4_inn_again` gets `if + '!p4_inn_night_2'` and `ifAny: ['!p4_hammer_home', 'done:ev6_inn_night']` (between the five bowls and Bran's post the table still answers). `story_check --piece 4` gets a line: in every state of the chapter at most ONE sequence answers a press at `shop.smithy`, `inn.table`, `anchor.forge` and at the talk keys of §8.
 - **Going to the man instead of the door:** `ev6_pot_talk` and `ev6_hammer_talk` hear his talk key and run the same scene.
 - **`tables.variants`:** a talk that is put in front of the list of an existing key, with its condition (§8.3).
 - **`can:playAs.bran`** is a word of its own (`cans['playAs.bran']` in `storyhost.js`, false until round 4): `can:playAs` has been true since piece 2 (Sera) and says nothing about him.
@@ -1565,7 +1565,7 @@ Numbers are free on 2026-12-24 (the check fails when one is taken: use the next 
 | a. card `r2` just closed | `inn_night_1`, area `inn_now` | `ev6_open_card`: objective `leave_inn`; at the inn's door `ev6_open` |
 | b. loaded in `inn_now` | the same, card gone | `ev6_waits` on `area.enter`: toast `anvil_far`, objective `leave_inn` |
 | c. in Eshville tonight | `area: eshville_now` | `ev6_open` at once |
-| d. anywhere else (hill, convent, crypt, 1697) | — | toast `anvil_far`, objective `leave_inn`; he can travel by the map |
+| d. anywhere else (hill, convent, crypt, 1697) | — | toast `anvil_far`, objective `see_hadwin`; he can travel by the map |
 
 A player who left chapter 4 unfinished sees nothing of piece 4: no `p4_open`, west gate as before, no anvil. A player with piece 1 only: the same.
 

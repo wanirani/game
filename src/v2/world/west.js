@@ -34,11 +34,11 @@ export function west(era = 'now', flags = {}) {
   else add('yard', deco('farmcart', 1180, UP, 2300, { load: 'none', l: 190 }), solid(1080, 2258, 200, 84, UP));
   // Greta's gate in the east: the paddock's fence, half burnt tonight
   for (const x of [1020, 1200, 1380]) add('ranch', deco('charposts', x + 45, 0, 1290, { w: 170, n: 4, h: 110 }));
-  add('ranch', solid(975, 1284, 500, 14, 0, 700), deco('hayrick', 1340, 0, 1392, {}), solid(1284, 1340, 112, 96), deco('hayrick', 1180, 0, 1410, { r: 50, h: 104 }), solid(1134, 1366, 92, 84), L(1130, 100, 1210, 340, now ? RED : HONEY, now ? 0.5 : 0.95),
+  add('ranch', solid(975, 1284, 500, 14, 0, 700), deco('hayrick', 1340, 0, 1392, { code: now }), solid(1284, 1340, 112, 96), deco('hayrick', 1180, 0, 1410, { r: 50, h: 104, code: now }), solid(1134, 1366, 92, 84), L(1130, 100, 1210, 340, now ? RED : HONEY, now ? 0.5 : 0.95),
     { t: 'prop', mesh: 'roadbell', fine: true, x: 330, z: 934, h: 176, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: now ? { r: 170, i: 0.7, y: 120, c: [0.6, 0.86, 0.9] } : { r: 170, i: 0.4, y: 60, c: HONEY } },
     deco('candles', 470, 0, 836, { light: { r: 190, i: 1.15, y: 24 } }));
   // ── the slope: 20 low steps of trodden earth, a bank on both sides, the fort's footing behind it ──
-  add('slope', { t: 'stairs', x: 500, z: 1500, w: 500, d: 500, h: UP, dir: 'z+', steps: 20, mat: 'dirt', kit: { mat: 'soil', tread: 'soil' } }, turf(0, 1506, 464, 460, { walk: false, kit: { skirt: false } }), turf(1036, 1506, 464, 460, { walk: false, kit: { skirt: false } }));
+  add('slope', { t: 'stairs', x: 500, z: 1500, w: 500, d: 500, h: UP, dir: 'z+', steps: 20, mat: 'dirt', kit: { mat: 'soil', tread: 'soil' } }, deco('earthramp', 750, 0, 1500, { w: 500, d: 500, h: UP }), turf(0, 1506, 464, 460, { walk: false, kit: { skirt: false } }), turf(1036, 1506, 464, 460, { walk: false, kit: { skirt: false } }));
   for (let i = 0; i < 5; i++) add('slope', low(464, 1500 + i * 100, 36, 100, 'FR', { y: 24 * i, h: 72 }), low(1000, 1500 + i * 100, 36, 100, 'FL', { y: 24 * i, h: 72 }));
   for (const [x, w] of [[250, 420], [1250, 420]]) add('slope', deco('palisade', x, 0, 1900, { w, h: 176 }));
   if (now) add('slope', L(420, 70, 1840, 330, RED, 0.6), L(1090, 70, 1840, 330, RED, 0.6)); else add('slope', deco('fortlamp', 470, 96, 1910, { side: 1 }), deco('fortlamp', 1030, 96, 1910, { side: -1 }), L(496, 200, 1890, 420, HONEY, 1), L(1004, 200, 1890, 420, HONEY, 1));
@@ -54,7 +54,7 @@ export function west(era = 'now', flags = {}) {
   if (!now) add('yard', deco('fortlamp', 560, UP, 2370, { side: 1 }), solid(550, 2360, 20, 20, UP), L(586, UP + 118, 2350, 420, HONEY, 1.1));
   // ── the ditch and what lies over it ──
   add('ditch', deco('ditch', 750, UP, ZN, { w: 3300, d: ZF - ZN, dep: 260 }));
-  if (over) add('ditch', { t: 'floor', x: SL.x, z: SL.z + SL.run, w: SL.w, d: SL.d, y: SL.top, thick: 34, mat: 'stone', state: 'p4_slab_over', lean: 'slab', kit: { mat: 'quarry', cell: 80, ends: false, skirt: false } });
+  if (over) add('ditch', { t: 'floor', x: SL.x, z: SL.z + SL.run, w: SL.w, d: SL.d, y: SL.top, thick: 34, mat: 'stone', state: 'p4_slab_over', lean: 'slab', kit: { mat: now ? 'fortburnt' : 'fortstone', cell: 80, ends: false, skirt: false } });
   // ── the yard, far side: the fort's face, the letter on it, the stair down ──
   add('fort', soil(0, ZF, SX - 85, 240, TH), soil(SX + 85, ZF, 1500 - SX - 85, 240, TH), soil(SX - 85, ZF, 170, SZ - ZF, TH), soil(-900, ZF, 900, 240, { ...TH, walk: false }), soil(1500, ZF, 900, 240, { ...TH, walk: false }),
     shut(SX - 85, SZ, 170, 3000 - SZ), shut(-60, 3000, 1620, 60), low(-36, ZF, 36, 240, 'FR', { h: 90, y: UP }), low(1500, ZF, 36, 240, 'FL', { h: 90, y: UP }),
@@ -90,10 +90,10 @@ export function west(era = 'now', flags = {}) {
       fog: now ? { color: [0.15, 0.135, 0.14], near: 1000, far: 3400, max: 0.9 } : { color: [0.13, 0.14, 0.18], near: 1000, far: 3400, max: 0.9 },
       light: now ? { ambient: [0.34, 0.33, 0.36], moon: [0.5, 0.46, 0.5], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.5, 0.4, 0.4, 1.8], rimK: 2.4 } : { ambient: [0.33, 0.35, 0.43], moon: [0.6, 0.62, 0.72], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.42, 0.42, 0.5, 1.8], rimK: 2.0 },
       sections: [
-        { id: 'road', label: '서쪽 들길', x0: 350, x1: 1150, z0: -100, z1: 700, cam: cam({ pitch: 14 * D, dist: 760, lookY: 62, leadZ: 140, minX: 620, maxX: 880 }) },
-        { id: 'ranch', label: '목장', x0: 0, x1: 1500, z0: 700, z1: 1500, cam: cam({ pitch: 17 * D, dist: 840, minX: 440, maxX: 1060 }) },
-        { id: 'slope', label: '요새 비탈', x0: 464, x1: 1036, z0: 1500, z1: 2000, cam: cam({ pitch: 15 * D, dist: 800, minX: 640, maxX: 860 }) },
-        { id: 'yard', label: '요새 마당', x0: 0, x1: 1500, z0: 2000, z1: 3000, cam: cam({ pitch: 23 * D, dist: 900, leadZ: 150, minX: 460, maxX: 1040 }) },
+        { id: 'road', label: '서쪽 들길', x0: 350, x1: 1150, z0: -100, z1: 700, cam: cam({ pitch: 10.5 * D, dist: 760, lookY: 84, leadZ: 140, minX: 620, maxX: 880 }) },
+        { id: 'ranch', label: '목장', x0: 0, x1: 1500, z0: 700, z1: 1500, cam: cam({ pitch: 13 * D, dist: 840, lookY: 78, minX: 440, maxX: 1060 }) },
+        { id: 'slope', label: '요새 비탈', x0: 464, x1: 1036, z0: 1500, z1: 2000, cam: cam({ pitch: 11.5 * D, dist: 800, lookY: 78, minX: 640, maxX: 860 }) },
+        { id: 'yard', label: '요새 마당', x0: 0, x1: 1500, z0: 2000, z1: 3000, cam: cam({ pitch: 20 * D, dist: 900, lookY: 70, leadZ: 150, minX: 460, maxX: 1040 }) },
       ],
       parts: P, decals: [],
       leans: now ? [] : [{ id: 'slab', x: SL.x, z: SL.z, w: SL.w, d: SL.d, y: UP, h: 48, axis: 'z+', run: SL.run, secs: 0.6, when: 'done:ev6_slab_ready', flag: 'p4_slab_over', part: 'slab', top: SL.top }],
@@ -131,6 +131,7 @@ function beyond(now) {
     ...[[350, 'L', 0, 660, 'road'], [1150, 'R', 0, 660, 'road'], [0, 'L', 660, 1300, 'ranch'], [1500, 'R', 660, 1300, 'ranch']].map(([x, side, z, d, chunk]) => ({ mesh: 'meadow', x, y: Y, z, side, w: 3400, d, chunk, cell: 88, gap: 70 })),
     { mesh: 'apron', x: -4000, y: 116, z: 3000, w: 9500, d: 4200, cell: 900, mat: 'soil', tile: 420, k: now ? 0.5 : 0.8 },
     row(-160, 760, -1300, 1240, 5), row(1660, 720, 2700, 1300, 8), row(260, 120, -900, 420, 3, { n: 6 }), row(1260, 90, 2300, 460, 6, { n: 6 }),
+    { mesh: 'fortmoon', x: now ? 2300 : 2500, y: 1500, z: 7600, r: now ? 300 : 230 },
     { mesh: 'farfort', x: 1500, y: 100, z: 4300, w: 1100, h: 560 },
   ].map((p) => ({ t: 'deco', chunk: 'far', mat: 'soil', ...p }));
 }

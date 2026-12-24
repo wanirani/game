@@ -76,8 +76,8 @@ export class Walk4 extends Walk {
     return Object.assign(api, {
       wakeGroup(g) { if (!NEW.includes(g)) { old(g); return; } const q = GROUPS[g]; if (q && q[0] !== w.area) w.warn.push(`group ${g} is woken in ${w.area}`); },
       gotoArea(id, sp) { const b = id.replace(/_(now|past)$/, ''), m = SPAWN[b]; if (m && !m[sp ?? 'default']) w.warn.push(`${id} has no spawn ${sp}`); w.go = [id, m ? m[sp ?? 'default'] : b === 'inn' ? 'room' : 'street']; },
-      showDialog(d) { w.said.add(d.text); line(d.name || '해설', d.text); if (d.choices) { const k = w.o.pick ? w.o.pick(d.choices) : 0; line('선택', d.choices.join(' / ')); d.onChoice(k); } else d.onDone(); },
-      toast(t) { w.said.add(t); line('알림', t); }, prompt(t) { if (t) line('배움', t); }, banner(k, a, b) { line('이름판', `${a ?? ''}${b ? ' · ' + b : ''}`); }, letter(...a) { line('종 편지', a.filter((x) => typeof x === 'string').join(' ')); }, chronicle(e) { line('연대기', e?.title ?? e); },
+      showDialog(d) { w.said.add(d.text); line(d.speaker || '해설', d.text); if (d.choices) { const k = w.o.pick ? w.o.pick(d.choices) : 0; line('선택', d.choices.join(' / ')); d.onChoice(k); } else d.onDone(); },
+      toast(t) { w.said.add(t); line('알림', t); }, prompt() {}, banner(k, a, b) { line('이름판', `${a ?? ''}${b ? ' · ' + b : ''}`); }, letter(...a) { line('종 편지', a.filter((x) => typeof x === 'string').join(' ')); }, chronicle(e) { line('연대기', e?.title ?? e); },
       objective(t, id) { w.objectives.push(id ?? t); line('할 일', t); }, camera(s, n, done) { if (s) { w.shots.push(s); line('화면', `[${s}]`); } done?.(); },
       onItem(id) { (w.itemsSeen ??= new Set()).add(id); }, hold(o, done) { done?.(); }, heldBy() {}, reliefTell(o, done) { done?.(); }, callLevel(n, who) { if (who) (w.lvs ??= {})[who] = n; else w.level = n; },
     });

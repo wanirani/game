@@ -16,6 +16,7 @@ import { TUNE } from './tune.js';
 import { BRAN_MOVES as BM } from './moves.js';
 import { farHit, throwBack, there } from './ult.js';
 import { ringStill } from './lightables.js';
+import { ringMovers } from './movers.js';
 import { hideHis } from './heroes.js';
 
 const RAD = Math.PI / 180, RIDE = 5, SEEN = 64, DEPTH = 310 / 410;   // DEPTH: what a px of depth is worth beside a px of width (runZ : runX)
@@ -88,8 +89,8 @@ export function branTools(S, h, dt, moving) {
   if (h.move === BM.c3 && h.act === null) { if (h.moveT < BM.c3.hit[0]) R.floor = false; else if (!R.floor) { R.floor = true; S.hooks.spark?.(h.x + h.dirX * 62, h.y, h.z + h.dirZ * 50, 'slam'); sound(S, 'bran.floor', h); R.down = Math.max(R.down, 6); S.emit('floor', h); } }   // his third blow goes into the stones whether it finds anybody or not
   const mv = h.move, fall = mv !== null && mv.kind === 'plunge' && h.plungeLand === null, past = mv === null || (mv.kind === 'plunge' ? h.plungeLand !== null : h.moveT >= mv.hit[1]), feet = h.onGround && !fall;
   if (R.bufU > 0 && feet) { R.bufU = 0; oath(S, h); return true; }
-  if (R.bufB > 0 && feet && past && h.bellCd <= 0) { R.bufB = 0; if (S.relief !== undefined && S.relief !== null && S.relief(S, h) === true) { R.was = h.act; return h.act !== null; } begin(S, h, 'bronze'); near(S, h); return true; }
-  if (R.bufS > 0 && feet && past && h.callCd <= 0) { R.bufS = 0; plant(S, h, moving); return true; }
+  if (R.bufB > 0 && feet && past && h.bellCd <= 0) { R.bufB = 0; if (S.relief(S, h) === true) { R.was = h.act; return h.act !== null; } begin(S, h, 'bronze'); near(S, h); return true; }
+  if (R.bufS > 0 && feet && past && h.callCd <= 0) { R.bufS = 0; if (S.relief(S, h) === true) { R.was = h.act; return h.act !== null; } plant(S, h, moving); return true; }
   if (R.bufG > 0) { if (feet) raise(S, h, moving, true); }
   else if (R.held && feet && mv === null && h.queued <= 0) raise(S, h, moving, false);
   R.was = h.act; if (h.act === null) return false; act(S, h, 0, moving); R.was = h.act; return h.act !== null;
@@ -281,7 +282,7 @@ function turnThem(S, h, dt) {
 function bronzeGo(S, h) {
   const R = S.bran, Q = TUNE.bran.bronze, E = S.enemies; h.bellCd = h.bellCdMax = TUNE.bellCd; R.ringOn = true; R.ringT = 0; R.ringR = 0; R.idN = 0; R.ringX = h.x; R.ringY = h.y; R.ringZ = h.z; R.down = Math.max(R.down, 3);
   for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead' || !e.active) continue; const dx = e.x - h.x, dz = e.z - h.z; if (dx * dx + dz * dz > Q[2] * Q[2]) continue; if (e.def.onBell) e.def.onBell(S, e, 'echo'); else if (e.state === 'attack' && e.atk && e.atk.kind === 'cast' && e.phase === 'windup') { S._cancelAttack(e, 1.2); S.emit('silence', e); } }
-  if (S.still.length > 0) ringStill(S);
+  if (S.still.length > 0) ringStill(S); if (S.mv !== null) ringMovers(S, Q[2]);
   S.emit('bell', h, 'echo', Q[2]); S.emit('bronze', h, 'go'); sound(S, 'bran.bell', h); S.hooks.fx?.('bell.echo.none', h.x, h.y, h.z, h.dirX, h.dirZ, Q[2] / TUNE.echoR);
 }
 function bronzeRing(S, dt) {

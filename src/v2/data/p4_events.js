@@ -33,7 +33,7 @@ export const P4_EVENTS = [
   ] },
   /* 3 */ { id: 'ev6_waits', minute: 'any', on: 'area.enter', if: ['inn_night_1', '!p4_open', '!area:eshville_now'], once: false, steps: [
     ['toast', T.anvil_far, 'info'],
-    ['objective', 'leave_inn'],
+    ['if', ['area:inn_now'], [['objective', 'leave_inn']], [['objective', 'see_hadwin']]],
   ] },
   /* 4 */ { id: 'ev6_pot', minute: '210-213', on: 'interact', match: { event: 'shop.smithy' }, if: ['era:now', 'p4_open', '!p4_pot_given'], steps: [
     ['say', 'p4.pot'],

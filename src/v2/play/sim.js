@@ -14,8 +14,10 @@ import { initMarks, clearMarks, tickMarks } from './bosskit.js';   // PIECE 2: c
 import { wayRound } from './nav.js';   // CORNERS: the way round a wall for one who has no free line to him
 import { initBride, glasses } from './bride.js';   // PIECE 2: Elsebeth's record (sim.br)
 import { initUlt, resetUlt, startRing, tickRing, stateUlt, pressUlt, tickUlt, guardUlt, endUlt, stillEnemy } from './ult.js';   // the bell's blow, the great blow (docs/v2/PLAY_API.md 20)
-import { several, setCallers, callersOf, pressCall, actCall, tickCall } from './ally.js';   // PIECE 4: more than one can be called - Bran, the wheel, the sun marks
+import { several, clearAlly, setCallLevel, setCallers, callersOf, pressCall, actCall, tickCall } from './ally.js';   // PIECE 4: more than one can be called - Bran, the wheel, the sun marks
 import { initHero } from './heroes.js';   // PIECE 2: who is played - the hunter, or Sera for her stretch (docs/v2/PLAY_API.md 19)
+import { initForge, resetForge, relief, toPost } from './forge.js';   // PIECE 4: the brothers and their relief, the smith's chain (docs/v2/PLAY_API.md 21)
+import { initMovers, tickMovers, reviveMovers, setWhen, setHeat, heatHits, ringMovers } from './movers.js';   // PIECE 4: leans, plates, the still fire, white heat
 import { meetTick, lockPair, struck } from './bran.js';   // PIECE 4: the shield (only the three places where a foe and a blow of his meet the common rules; the rest goes through the kit)
 const NO_OPTS = Object.freeze({}), NO_MARKS = Object.freeze([]);
 
@@ -60,7 +62,7 @@ export class Sim {
     this.caps = { charge: true, skill: true, bell: true, ult: TUNE.ult.on, boss: true, heal: true, rest: true };   // 장면이 무엇을 쓸 수 있는지 묻는 자리
     // PIECE 2 (PLAY_API 16): the whip's hundred-year temper and the cells of resonance (setGrowth) · Sera's level (setCaller) · what the running call was aimed at · waves that wait
     this.temper = 1; this.resoTop = TUNE.resoCells; this.callLv = 1; this.waveN = 0; this.wv = { group: null, t: 0.5, secs: 0.5 }; this.wv.t = 0; this.wv.secs = 0;
-    initLights(this); initMarks(this); initBride(this); initHero(this); initUlt(this);
+    initLights(this); initMarks(this); initBride(this); initHero(this); initUlt(this); initForge(this); initMovers(this);
     this.reset();
   }
   /** 땅 높이: this.qx, this.qz 아래 · this.qy 이하에서 가장 높은 걷는 면 → this.g */
@@ -73,8 +75,15 @@ export class Sim {
     if (H.event) H.event(name, a, b, c, d, e, f, g);
     return r;
   }
+  /** PIECE 4 (PLAY_API 21): may a kneeling brother be relieved (Bran is free) · Bran's level 1..3 · the condition of a mover's row · a white heat · the played Bran beside a kneeling brother · a brother sleeps at his post at once */
+  setReliefs(on) { this.reliefs = !!on; }
+  setCallLevel(who, n) { return setCallLevel(this, who, n); }
+  setWhen(id, on) { setWhen(this, id, on); }
+  setHeat(row) { return setHeat(this, row); }
+  relief(S, h) { return relief(this, h ?? this.hero); }
+  toPost(id) { return toPost(this, id); }
   reset() {
-    const W = this.W, T = TUNE; resetUlt(this);
+    const W = this.W, T = TUNE; resetUlt(this); resetForge(this); if (this.mv !== null) reviveMovers(this);
     this.time = 0; this._tick = 0; this.stop = 0; this.done = false; this.kills = 0; this._buf = { attack: false, dash: false, jump: false, lockNext: false, skill: false, bell: false, ult: false };
     this._src = this._src ?? { e: null, atk: null, shot: null }; this._probe = this._probe ?? { x: 0, z: 0, y: 0, r: 0, h: 0, def: null };
     this.lights = []; this.hookPoints = (W.hookPoints ?? []).map((p, i) => ({ id: p.id ?? 'hook' + i, y: 0, ...p })); this.caller = this.caller ?? 'sera'; this._nid = 0; this.waveN = 0; this.wv.t = 0; this._aimL = null;
@@ -84,7 +93,7 @@ export class Sim {
     for (const s of W.spawns ?? []) this.addEnemy(s);
     this.shots = []; clearMarks(this);
     initBreakables(this);   // BREAK: W.breakables -> this.breakables (+ their collision boxes) and the pickup pool this.pickups
-    this.section = this.w.section(this.hero.x, this.hero.z)?.id ?? this.section ?? 'street';
+    this.section = this.w.section(this.hero.x, this.hero.z)?.id ?? this.section ?? 'street'; clearAlly(this);
   }
   /** 새 영웅 상태 (모든 칸을 여기서 만든다 — 칸 차림이 하나여야 한다: settle) */
   _newHero(sx, sy, sz) {
@@ -116,6 +125,7 @@ export class Sim {
   _revive() {
     resetUlt(this);
     const R = this.rest, old = this.hero, h = this._newHero(R.x, R.y, R.z); h.reso = 0; h.resoMax = old.resoMax; h.hpMax = old.hpMax; h.hp = h.hpMax; h.ifr = 1.2;
+    clearAlly(this); if (this.mv !== null) reviveMovers(this);
     this.hero = h; this.shots.length = 0; this.lights.length = 0; this.stop = 0; this._aimL = null; this.wv.group = null; this.wv.t = 0; if (this.markN > 0) clearMarks(this);
     for (const e of this.enemies) {
       if (e.dead || e.state === 'dead') continue;
@@ -123,13 +133,14 @@ export class Sim {
       if (e.def.boss) { e.hp = e.hpMax; e.bphase = 1; e.kneel = 0; e.fled = false; e.solid = true; e.alpha = 1; e.poiseHp = 0; e.staggerK = 0; if (e.def.top !== undefined) e.def.top(this, e); }
       if (e.def.fade != null) { e.solid = false; e.alpha = e.def.fade; }
       if (e.def.step) { e.solid = true; e.alpha = 1; e.stepN = 0; } e.hid = false; e.flash = 0; e.waveGo = false; e.comeT = 0; if (e.sp.wave > 0) { if (e.wave > 0) this.waveN--; this._park(e); }   // PIECE 2: the waves come in their order again
+      if (e.def.again !== undefined) e.def.again(this, e);   // PIECE 4
       if (!e.def.fly && !e.def.floats) { this.qx = e.x; this.qz = e.z; this.qy = e.y + 400; this._gq(); if (this.g > -1e9) e.y = e.gy = this.g; }
     }
     this.emit('respawn', h, R);
   }
   /** 적 하나를 더한다 (스테이지 spawns 한 줄과 같은 모양: {kind, x, z, y?, yard?, active?}). 돌려주는 값 = 적 */
   addEnemy(s) {
-    const D = kindOf(s.kind), g = this.w.ground(s.x, s.z, (s.y ?? 1e9) + STEP_UP), gy = Number.isFinite(s.y) ? s.y : Number.isFinite(g) ? g : 0, id = this._nid++;
+    let D = kindOf(s.kind); if (D.forms !== undefined && D.forms[s.brother] !== undefined) D = D.forms[s.brother]; const g = this.w.ground(s.x, s.z, (s.y ?? 1e9) + STEP_UP), gy = Number.isFinite(s.y) ? s.y : Number.isFinite(g) ? g : 0, id = this._nid++;
     const e = {
       id, kind: s.kind, kid: kindId(s.kind), def: D, yard: !!s.yard, group: s.group, x: s.x, z: s.z, y: gy, gy, vx: 0, vz: 0, r: D.r, h: D.hpx,
       hp: D.hp, hpMax: D.hp, facing: -1, dirX: -1, dirZ: 0, state: 'idle', stateT: 0, phase: null, tele: 0, atk: null, cd: rnd(0.3, 1.2),
@@ -138,6 +149,7 @@ export class Sim {
       homeX: s.x, homeZ: s.z, buried: false, sight: D.sight, wakeBy: null, staggerSide: 1, staggerK: 0, kneelT: 0, fled: false, fleeT: 0, fleeHold: false, heat: 0, gritT: 0, lastAtk: null, sumCd: 3, songCd: 6, pulseT: 0, summoned: false, active: !!s.active, solid: true, alpha: 1, hover: D.hover ?? 0, solidT: 0, revealT: 0,
       anim: 'idle', animT: 0, t: rnd(0, 5), hitDone: false, swung: false, kx: 0, kz: 0, gait: rnd(0, 1), moved: 0,
       side: id % 2 ? 1 : -1, flash: 0, hid: false, folded: false, stepN: 0, gl: -1, gx: 0, gz: 0, wave: 0, waveGo: false, comeT: 0, sp: null, wr: null, detourT: 0, detX: 0, detZ: 0, stuckT: 0, blind: false, blindT: 0, wayT: 0, walled: false, went: 0, wayX: 0, wayZ: 0, detN: 0, detA: 0, orb: rnd(0, 6.28), orbW: (id % 2 ? 1 : -1) * rnd(1.1, 1.7), orbR: D.orbit ? rnd(D.orbit[0], D.orbit[1]) : 0,
+      brother: s.brother, glow: 0, glowT: 0, low: false, empty: false, kneelRelief: 0, homing: false, roused: false, laid: false, chainN: 0, turned: 0, bare: 0, hookCd: 0, hauled: 0, hauls: 0, fell: 0,   // PIECE 4 (iron.js, forge.js)
     };
     // (and what the scene writes on it - where it stood a tick ago, the ground under it, its body, its mark, a cast's lights: game/index.js, game/magic.js - so that a drawn enemy and one that sleeps have the same layout)
     e._px = e.x; e._py = gy; e._pz = e.z; e._gy = gy; e._sec = undefined; e._a3 = null; e._mk = undefined; e._g3 = 0; e._cs = 0; e._c0 = -1; e._c1 = -1; e._c2 = -1; e._cl = -1;
@@ -160,7 +172,7 @@ export class Sim {
   }
   /** 잠든 적을 깨운다 (장면의 사건 · 무리 깨우기) */
   wake(e) {
-    if (!e || e.dead || e.active) return;
+    if (!e || e.dead || e.active || e.low) return;
     if (this.waveN > 0 && e.group != null) { const E = this.enemies; for (let i = 0; i < E.length; i++) if (E[i].group === e.group && E[i].wave > 0) E[i].waveGo = true; }   // PIECE 2: the group is called - those of a later wave hear it and come when it is their turn
     if (e.wave > 0) return;
     { const z = e.sp.daze ?? e.wr.daze; if (z > 0 && this.wv.group !== e.group) { this.wv.group = e.group; this.wv.t = TUNE.bellDaze; this.wv.secs = z; } }
@@ -253,6 +265,7 @@ export class Sim {
       if (this.pickN > 0) tickPickups(this, dt); return;
     }
     if (this.lights.length) this._lights(dt);
+    if (this.mv !== null) tickMovers(this, dt);   // PIECE 4
     if (this.lightN > 0) tickLights(this, dt);   // PIECE 2: candles, wind, the stopped
     if (this.waveN > 0 || this.wv.t > 0) this._waves(dt);
     // HOPFIX: every enemy that walks or floats is taken out of a solid it is in after its turn (_carry) - not one that flies, one that is not in this night (the fled queen) or one still asleep
@@ -543,6 +556,7 @@ export class Sim {
       if (e.def.onBell) e.def.onBell(this, e, 'echo');
       else if (e.state === 'attack' && e.atk && e.atk.kind === 'cast' && e.phase === 'windup') { this._cancelAttack(e, 1.2); e.stun = Math.max(e.stun, 0.45); this.emit('silence', e); }
     }
+    if (this.mv !== null) ringMovers(this, r);   // PIECE 4
     if (this.still.length > 0) ringStill(this);   // PIECE 2: the stopped hour moves on
     this.emit('bell', h, 'echo', r); this.hooks.fx?.('bell.echo', h.x, h.y, h.z, h.dirX, h.dirZ, 1); this.emit('shake', 3);
   }
@@ -735,7 +749,7 @@ export class Sim {
     this.emit('roll', ux, uz, h); this.hooks.sfx?.('dash'); this.hooks.spark?.(h.x, h.y + 6, h.z, 'dust');
   }
   /** 락온: 가까운 적에게 저절로 걸리고(앞쪽을 조금 더 친다), lockNext 로 다음 적. 손으로 바꾼 뒤 4초는 저절로 바뀌지 않는다 */
-  _lockOk(e, h, lim) { const dx = e.x - h.x, dz = e.z - h.z; return !e.dead && e.state !== 'dead' && e.active && !e.hid && Math.abs(e.gy - h.y) < 170 && dx * dx + dz * dz < lim * lim; }
+  _lockOk(e, h, lim) { const dx = e.x - h.x, dz = e.z - h.z; return !e.dead && e.state !== 'dead' && e.active && !e.hid && !e.low && Math.abs(e.gy - h.y) < 170 && dx * dx + dz * dz < lim * lim; }
   _lockScore(e, h) { const ex = e.x - h.x, ez = e.z - h.z, d = Math.sqrt(ex * ex + ez * ez) || 1; return (this._sc = d * (1.25 - 0.25 * ((ex * h.dirX + ez * h.dirZ) / d))); }   // (틱마다 부르는 쪽은 돌려준 값 대신 this._sc 를 읽는다)
   _lock(h, next, dt) {
     const T = TUNE, E = this.enemies; let cur = h.lock != null ? this.byId(h.lock) : null;
@@ -757,7 +771,7 @@ export class Sim {
   _aimTarget(h, fx, fz, stick) {
     const T = TUNE, lim = stick ? T.aimCone : 80;
     const fit = (e, cone, far) => {
-      if (e.dead || e.state === 'dead' || !e.solid || e.y - h.y > 135 || h.y - e.y > 80) return -1;
+      if (e.dead || e.state === 'dead' || !e.solid || e.low || e.y - h.y > 135 || h.y - e.y > 80) return -1;
       const ex = e.x - h.x, ez = e.z - h.z, d = hyp(ex, ez); if (d > far) return -1; if (d < 1) return 0;
       const a = Math.acos(clamp((ex * fx + ez * fz) / d, -1, 1)) / RAD;
       return a > cone ? -1 : d + a * 1.5;
@@ -820,6 +834,7 @@ export class Sim {
       if (!this._inShape(h, mv, s.x, s.z, 10, s.y - 12, s.y + 12)) continue;
       s.dead = true; this.hooks.spark?.(s.x, s.y, s.z, 'shot'); this.emit('shot', s, 'cut'); this.hooks.sfx?.('parry');
     }
+    if (this.mv !== null) heatHits(this, h, mv);   // PIECE 4: the white anvil
     if (this.passN > 0) passHits(this, h, mv);   // PIECE 2: through a stopped figure · a hedge flinches
     if (this.brkLive > 0) breakHits(this, h, mv);   // BREAK: the same hit shape breaks jars, crates and barrels
   }
@@ -868,9 +883,10 @@ export class Sim {
     const front = -(ax * e.dirX + az * e.dirZ);   // 1 = 때린 쪽이 적의 정면에 있다
     const byHero = src === this.hero, whip = mv.kind === 'whip' && byHero;
     let dmg = Math.round(T.dmgBase * mv.mv * rnd(0.9, 1.12) * (whip ? 0.7 + 0.6 * src.whipLv : 1)), blocked = false;
-    if (D.armorFront && e.stagger <= 0 && front > Math.cos(D.armorFront.arc * RAD)) { blocked = true; dmg = Math.max(1, Math.round(dmg * D.armorFront.k)); }
+    if (D.armorFront && e.stagger <= 0 && front > Math.cos(D.armorFront.arc * RAD)) { blocked = true; if (D.armor === undefined) dmg = Math.max(1, Math.round(dmg * D.armorFront.k)); }
     const back = front < -0.3;
-    if (!blocked && (back || e.stagger > 0)) dmg = Math.round(dmg * 1.3);   // 등 뒤 · 비틀거리는 틈
+    if (D.armor !== undefined) dmg = Math.max(1, Math.round(dmg * D.armor(this, e, mv, blocked ? D.armorFront.k : back || e.stagger > 0 ? 1.3 : 1)));   // PIECE 4: a kind that says itself what a blow is worth (iron.js; factor = what the common rules say)
+    else if (!blocked && (back || e.stagger > 0)) dmg = Math.round(dmg * 1.3);   // 등 뒤 · 비틀거리는 틈
     if (this.temper !== 1 && byHero && mv.weapon === 'whip') dmg = Math.round(dmg * this.temper);   // PIECE 2: the hundred-year temper
     const full = dmg; if (D.floor !== undefined) dmg = D.floor(this, e, dmg);   // PIECE 2: what her borrowed years give back (the gauge still fills by the whole blow)
     if (D.kneelAt != null && e.hp - dmg <= D.kneelAt * D.hp && !e.knelled) dmg = Math.max(0, e.hp - Math.ceil(D.kneelAt * D.hp));   // 조종으로만 보낼 수 있는 것: 체력이 바닥에서 멈춘다 (무릎 꿇음은 행동 함수가 건다)
@@ -981,11 +997,12 @@ export class Sim {
     // SCREENS (11-19): a draught of holy water (Rook's shop; hero.draughts is set by the scene) is used by itself when he would fall: he stands where he is with one
     // candle of health (a third of TUNE.heroHp - a candle at three candles), untouchable for 1.2 s. It is no fall: no heroDie, no count in sim.deaths, nothing starts over.
     if ((h.draughts | 0) > 0) { h.draughts--; h.hp = Math.max(1, Math.min(h.hpMax, Math.round(TUNE.heroHp / 3))); if (h.ifr < 1.2) h.ifr = 1.2; h.flash = 1; this.emit('draught', h, h.draughts); return; }
+    { const E = this.enemies; for (let i = 0; i < E.length; i++) if (E[i].def.onFall !== undefined && E[i].active && !E[i].dead) E[i].def.onFall(this, E[i]); }   // PIECE 4: what this kind does when the hero falls
     h.hp = 0; h.dead = true; h.deadT = 0; h.move = null; h.guard = false; h.dashT = 0; h.act = null; h.charging = false; h.charge = 0; this.dropPresses(); this.emit('heroDie', h); this.hooks.sfx?.('die');
   }
   /** 적을 비틀거리게 한다 (튕겨냄 · 종소리). 박쥐처럼 작은 것은 그대로 떨어진다 */
   staggerEnemy(e, t = 1.2, force = false) {
-    if (e.dead || e.state === 'dead' || e.hid) return;
+    if (e.dead || e.state === 'dead' || e.hid || e.low) return;
     if (e.def.poiseMax && !force) { this.addPoise(e, e.def.poiseParry ?? 35); return; }   // 보스는 한 번에 비틀거리지 않는다 — 눈금이 찬다
     if (e.def.fly) { e.hp = 0; this._kill(e); return; }
     e.stagger = t; e.state = 'stagger'; e.stateT = 0; e.phase = null; e.atk = null; e.tele = 0; e.stun = 0; e.solid = true; e.staggerSide = e.side;
@@ -1026,6 +1043,7 @@ export class Sim {
   _enemy(e, dt) {
     const h = this.hero, D = e.def;
     e.t += dt; e.flashT = Math.max(0, e.flashT - dt); e.cd -= dt; if (e.flash > 0) e.flash = Math.max(0, e.flash - dt); if (e.gritT > 0) e.gritT = Math.max(0, e.gritT - dt); else if (e.heat > 0) e.heat = Math.max(0, e.heat - (D.cool ?? 1) * dt); e.revealT = Math.max(0, e.revealT - dt); e.moved = 0;
+    if (D.tick !== undefined && D.tick(this, e, dt) === true) return;   // PIECE 4: a kind's own clock, before everything else (forge.js): true = this was his tick
     if (e.state === 'dead') {   // 쓰러지는 중: 밀려나며 눕는다
       e.dying -= dt; e.kx *= 1 - Math.min(1, 5 * dt); e.kz *= 1 - Math.min(1, 5 * dt);
       this._emove(e, e.kx * dt, e.kz * dt);
@@ -1207,7 +1225,7 @@ export class Sim {
         e.pulseT = 0;
         if (a.radius && a.radius.fwd) this.hooks.spark?.(e.x + e.dirX * a.radius.fwd, e.gy + 4, e.z + e.dirZ * a.radius.fwd, 'slam');
       }
-      if (a.lunge) { this._sx = e.dirX; this._sz = e.dirZ; this._sv = a.lunge / a.strike; this._steer(e, dt, true); }
+      if (a.lunge) { this._sx = e.dirX; this._sz = e.dirZ; this._sv = a.lunge / a.strike; if (a.charge === true && e.def.onWall !== undefined) { const x = e.x, z = e.z; this._steer(e, dt, true); const mx = e.x - x, mz = (e.z - z) / 0.8; if (mx * e.dirX + mz * e.dirZ < a.lunge / a.strike * dt * 0.4) { this._hitWall(e); if (e.state !== 'attack') return; } } else this._steer(e, dt, true); }
       if (a.pulse) {   // 이어지는 노래: every 초마다 반지름 안의 영웅을 깎고 울림을 빼앗는다
         e.pulseT -= dt;
         if (e.pulseT <= 0) { e.pulseT += a.pulse.every; this.emit('pulse', e, a); const px = h.x - e.x, pz = h.z - e.z; if (!h.dead && px * px + pz * pz < a.pulse.r * a.pulse.r) { const SR = this._src; SR.e = e; SR.atk = a; SR.shot = null; this._hx = e.dirX; this._hz = e.dirZ; const r = this._hurt(a.dmg, SR); if (r === 'hurt' && a.pulse.reso) this.addReso(-a.pulse.reso); } }
@@ -1215,12 +1233,18 @@ export class Sim {
         const SR = this._src; SR.e = e; SR.atk = a; SR.shot = null;
         this._hx = e.dirX; this._hz = e.dirZ; const r = this._hurt(a.dmg, SR);
         if (r) e.hitDone = true;
+        if (r === 'hurt' && e.def.onHurt !== undefined) { e.def.onHurt(this, e, a); if (e.state !== 'attack') return; }   // PIECE 4: what follows when his blow has struck the hero (the smith's hook)
         if (e.def.onGuard !== undefined && (r === 'guard' || r === 'parry')) { e.def.onGuard(this, e, a, 'hero', r); if (e.state !== 'attack') return; }   // PIECE 4: what this kind does when its blow meets a guard (bran.js meetCharge)
         if (r === 'parry') return;   // 비틀거림으로 넘어갔다
       }
     } else if (t < end) { e.phase = 'recover'; e.tele = 0; }
     else { e.gritT = 0; this._cancelAttack(e, rnd(a.cd[0], a.cd[1])); this._anim(e, 'idle', dt); return; }
     this._anim(e, a.kind === 'cast' ? 'cast' : 'attack', dt);
+  }
+  /** PIECE 4: a charge has run into something: onWall(sim, e, what) - what = the part or the name of the box before him ('wall' when it has none) */
+  _hitWall(e) {
+    const B = this.W.boxes; let what = 'wall'; if (B) { const x = e.x + e.dirX * (e.r + 10), z = e.z + e.dirZ * (e.r + 10); for (let i = 0; i < B.length; i++) { const b = B[i]; if (!b.solid || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1 || b.y1 < e.y + 24 || b.y0 > e.y + 90) continue; const p = b.part ?? b.id ?? b.actor; if (typeof p === 'string') what = p; else if (p && typeof p.part === 'string') what = p.part; break; } }
+    e.def.onWall(this, e, what);
   }
   _atkHits(e, a, h) {
     if (h.dead) return false;
@@ -1305,13 +1329,13 @@ export class Sim {
         const b = E[j]; if (b.dead || !b.active || b.state === 'dead' || !!a.def.fly !== !!b.def.fly) continue;
         const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, R = a.r + b.r + 18 + TUNE.apart;   // MEND 2: (apart: arms and blades of two that stand side by side do not cross any more)
         if (d2 > R * R || d2 < 1e-4) continue;
-        const d = Math.sqrt(d2), p = (R - d) * (TUNE.apart > 0 ? 9 : 5) * dt, wa = 1 - a.def.weight * 0.8, wb = 1 - b.def.weight * 0.8;
+        const d = Math.sqrt(d2), p = (R - d) * (TUNE.apart > 0 ? 9 : 5) * dt, wa = a.low ? 0 : 1 - a.def.weight * 0.8, wb = b.low ? 0 : 1 - b.def.weight * 0.8;
         this.ex = (-dx / d) * p * wa; this.ez = (-dz / d) * p * wa; this._emq(a); this.ex = (dx / d) * p * wb; this.ez = (dz / d) * p * wb; this._emq(b);
       }
       // 영웅과 겹치지 않게 (구르는 동안은 지나갈 수 있다 — 갑주의 등 뒤로 돌아가는 길)
       if (!h.dead && h.dashT <= 0 && h.act !== 'ram' && h.onGround && !a.def.fly && a.solid && Math.abs(a.y - h.y) < 40) {
         const dx = h.x - a.x, dz = h.z - a.z, d2 = dx * dx + dz * dz, R = a.r + h.r + 10;   // 몸이 겹쳐 보이지 않을 만큼
-        if (d2 < R * R && d2 > 1e-4) { const d = Math.sqrt(d2), p = Math.min(R - d, 240 * dt); this.qx = (dx / d) * p * 0.7; this.qz = (dz / d) * p * 0.7; this._mq(h); this.ex = (-dx / d) * p * 0.3 * (1 - a.def.weight); this.ez = (-dz / d) * p * 0.3 * (1 - a.def.weight); this._emq(a); }
+        if (d2 < R * R && d2 > 1e-4) { const d = Math.sqrt(d2), p = Math.min(R - d, 240 * dt); this.qx = (dx / d) * p * 0.7; this.qz = (dz / d) * p * 0.7; this._mq(h); if (!a.low) { this.ex = (-dx / d) * p * 0.3 * (1 - a.def.weight); this.ez = (-dz / d) * p * 0.3 * (1 - a.def.weight); this._emq(a); } }
       }
     }
     if (this.meet !== null) lockPair(this);   // PIECE 4

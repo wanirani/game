@@ -18,6 +18,10 @@ import { aimLight } from './lightables.js';
 /** Bran's numbers: he lands `at` s after the touch, his light shows `sign` s before (after a choice on the wheel he lands `after` s later) · stays, rests, both from the touch · foes within `fall` px fall · place = the free radius he
  *  asks for, half and h = the box he is, near = how close he may land to the hunter · wave, reel = the great blow goes back · reach = how far a mark or a knight calls him · turn = how near a foe turns to him */
 export const BRAN = { at: 0.32, sign: 0.12, after: 0.12, stay: 4, rest: 5, restFree: 1, fall: 150, fallT: 1.3, reelT: 0.9, place: 40, half: 23, h: 108, near: 54, side: 26, aim: 420, wave: 180, reel: 2, reach: 230, turn: 64, again: 5, out: 0.5 };
+/** his three levels (sheet 7.1, ids.callLevels.bran): how long he stands, how long he rests, how far his answer to a great blow reaches. sim.setCallLevel('bran', 1 | 2 | 3); level 1 = the numbers above. Kneeling men and sun marks stay free at every level */
+export const BRAN_LEVELS = Object.freeze([Object.freeze([4, 5, 180]), Object.freeze([4.5, 4.5, 200]), Object.freeze([5, 4, 220])]);
+export function setCallLevel(S, who, n) { if (who !== 'bran') return 0; S.branLv = Math.max(1, Math.min(BRAN_LEVELS.length, n | 0)); const C = S.chooser; if (C !== undefined) for (let i = 0; i < C.n; i++) if (C.list[i] === 'bran' && C.rest[i] <= 0) C.max[i] = lv(S)[1]; return S.branLv; }
+const lv = (S) => BRAN_LEVELS[S.branLv - 1];
 /** the wheel: held so long it opens · the world's pace while it is open · at most so long (s of the player's own time) */
 export const WHEEL = { at: 0.3, slow: 0.35, max: 1.6 };
 const LAND = Object.freeze({ id: 'bran_land', kind: 'combo', str: 'H', weapon: 'blunt', ally: true, kb: [230, 0], hitstop: 0, mv: 0.7, hit: [0, 0] });
@@ -43,7 +47,7 @@ export function setCallers(S, list, level = S.callLv) {
   }
   const was = C.n > 0 ? C.list[C.pick] : null, r0 = C.n > 0 ? C.list.map((id, i) => [id, C.rest[i], C.max[i]]) : S.caller ? [[S.caller, S.hero.callCd, S.hero.callCdMax]] : [];
   C.list = L; C.n = S.wheel.n = L.length; C.pick = Math.max(0, L.indexOf(was)); C.who = C.pick;
-  for (let i = 0; i < L.length; i++) { const q = r0.find((v) => v[0] === L[i]); C.rest[i] = q ? q[1] : 0; C.max[i] = q ? q[2] : L[i] === 'bran' ? BRAN.rest : TUNE.callCd; }
+  for (let i = 0; i < L.length; i++) { const q = r0.find((v) => v[0] === L[i]); C.rest[i] = q ? q[1] : 0; C.max[i] = q ? q[2] : L[i] === 'bran' ? lv(S)[1] : TUNE.callCd; }
   if (L.includes('bran')) box(S);
   if (C.hero === null) C.hero = S.hero;
   own(S); show(S, C, S.hero);
@@ -67,6 +71,8 @@ function own(S) {
   if (C.hero !== S.hero) { C.hero = S.hero; C.paidFor = -1; C.cell = 0; C.due = -1; C.open = false; C.held = false; C.rest.fill(0); C.served = -1; S.wheel.on = false; drop(S); C.who = C.pick; }
   const Ls = S.lights; if (Ls[0] !== C.row) { for (let i = Ls.length - 1; i > 0; i--) if (Ls[i] === C.row) Ls.splice(i, 1); Ls.unshift(C.row); }
 }
+/** Sim.reset, Sim._revive: whatever stood, came or was paid belongs to the hero before (own() does the rest at the next tick) */
+export function clearAlly(S) { const C = S.chooser; if (C === undefined) return; S.wheel.on = false; C.due = -1; C.served = -1; C.servedT = 0; C.near = C.mark = C.knight = null; C.kind = 0; drop(S); }
 function drop(S) { const A = S.ally; if (A === undefined) return; if (A.on && A.mark !== null) S.onMark?.(A.mark, false); A.on = false; A.sign = false; A.state = ''; A.mark = null; A.t = 0; if (A.box !== null) { A.box.solid = false; A.box.x0 = FAR; A.box.x1 = FAR + 1; } }
 
 // ───────── the price ─────────
@@ -76,7 +82,7 @@ const rested = (S, C, i) => (i === C.who && !C.free ? S.hero.callCd : C.rest[i])
 function pay(S, C, i) {
   const h = S.hero, f = freeFor(S, C, i), bran = C.list[i] === 'bran'; C.restWas = i === C.who && !C.free ? h.callCd : C.rest[i];
   C.paidFor = i; C.cell = f ? 0 : 1; if (!f) h.reso -= 1;
-  const r = bran ? (f ? BRAN.restFree : BRAN.rest) : S.callLv > 1 ? TUNE.callLevels[S.callLv - 1][2] : TUNE.callCd;
+  const r = bran ? (f ? BRAN.restFree : lv(S)[1]) : S.callLv > 1 ? TUNE.callLevels[S.callLv - 1][2] : TUNE.callCd;
   C.rest[i] = Math.max(r, C.restWas); C.max[i] = Math.max(r, C.rest[i]); if (i === C.who) { h.callCd = C.rest[i]; h.callCdMax = C.max[i]; }
 }
 function refund(S, C) {
@@ -184,7 +190,7 @@ function place(S, C, A) {
   let f = null, fd = 1e12, fa = false;
   if (k !== null && !k.dead && k.kneelRelief > 0) f = k;
   else for (let i = 0; i < E.length; i++) {
-    const e = E[i]; if (e.dead || e.state === 'dead' || !e.active || e.hid || e.buried || e.kneelRelief > 0 || Math.abs(e.gy - h.y) > 130) continue;
+    const e = E[i]; if (e.dead || e.state === 'dead' || !e.active || e.hid || e.buried || e.kneelRelief > 0 || e.low || Math.abs(e.gy - h.y) > 130) continue;
     const dx = e.x - h.x, dz = e.z - h.z, d = dx * dx + dz * dz, a = e.state === 'attack'; if (d > BRAN.aim * BRAN.aim || (fa && !a) || (a === fa && d >= fd)) continue; f = e; fd = d; fa = a;
   }
   let ux = h.dirX, uz = h.dirZ, s = 84; if (f !== null) { const dx = f.x - h.x, dz = f.z - h.z, d = Math.sqrt(dx * dx + dz * dz); if (d > 1) { ux = dx / d; uz = dz / d; } s = Math.max(BRAN.near + 2, Math.min(d * 0.5, 120, Math.max(d - f.r - BRAN.half - 12, 0))); if (f === k) s = Math.max(BRAN.near + 2, d - f.r - BRAN.half - 16); }
@@ -212,7 +218,7 @@ function land(S, C, A, h) {
   if (A.sign && m === null) { const dx = A.nx - h.x, dz = A.nz - h.z; if (dx * dx + dz * dz < 38 * 38 || !room(S, A.nx, A.nz, BRAN.side)) A.sign = false; else A.ny = S.g; }   // (something has moved there meanwhile)
   if (!A.sign && !place(S, C, A)) { refund(S, C); S.emit('deny', h, 'skill', 'room'); return; }
   spent(C); if (A.on && A.mark !== null) S.onMark?.(A.mark, false);
-  A.sign = false; A.on = true; A.state = 'stand'; A.x = A.nx; A.y = A.ny; A.z = A.nz; A.dirX = A.ndX; A.dirZ = A.ndZ; A.t = 0; A.dur = m !== null ? 1e9 : BRAN.stay; A.mark = m !== null ? m.id : null; A.taken = false; A.takenT = 0; A.jolt = 0; A.hits = 0; C.foes.fill(-1); C.turnT = 0.35;
+  A.sign = false; A.on = true; A.state = 'stand'; A.x = A.nx; A.y = A.ny; A.z = A.nz; A.dirX = A.ndX; A.dirZ = A.ndZ; A.t = 0; A.dur = m !== null ? 1e9 : lv(S)[0]; A.mark = m !== null ? m.id : null; A.taken = false; A.takenT = 0; A.jolt = 0; A.hits = 0; C.foes.fill(-1); C.turnT = 0.35;
   const b = A.box; if (b !== null) { b.x0 = A.x - BRAN.half; b.x1 = A.x + BRAN.half; b.z0 = A.z - BRAN.half; b.z1 = A.z + BRAN.half; b.y0 = A.y - 6; b.y1 = A.y + BRAN.h; b.solid = true; }
   S.emit('call', h, 'bran', 'cast', A); S.emit('ally', A, 'land'); S.emit('shake', 5);
   if (C.mark !== null) S.onMark?.(C.mark.id, true);
@@ -223,7 +229,7 @@ function land(S, C, A, h) {
 /** everyone within r of him: struck, driven off and down. mv = the row of the blow; from = the one whose great blow goes back to him */
 function round(S, A, r, mv, from) {
   const E = S.enemies; for (let i = 0; i < E.length; i++) {
-    const e = E[i], D = e.def; if (e.dead || e.state === 'dead' || !e.active || e.hid || e.buried || e.kneelRelief > 0 || e.kneel > 0 || Math.abs(e.gy - A.y) > 90) continue;
+    const e = E[i], D = e.def; if (e.dead || e.state === 'dead' || !e.active || e.hid || e.buried || e.kneelRelief > 0 || e.low || e.kneel > 0 || Math.abs(e.gy - A.y) > 90) continue;
     let dx = e.x - A.x, dz = e.z - A.z; const d = Math.sqrt(dx * dx + dz * dz); if (d > r + e.r * 0.5) continue; if (!S.clearLine(A.x + (d > 1 ? dx / d : 0) * (BRAN.half + 3), A.z + (d > 1 ? dz / d : 0) * (BRAN.half + 3), e.x, e.z, A.y + 60) && d > BRAN.half * 1.5 + e.r) continue;
     if (d > 1) { dx /= d; dz /= d; } else { dx = A.dirX; dz = A.dirZ; }
     if (D.fade != null) e.revealT = Math.max(e.revealT, 0.5); e.solid = D.fade != null ? true : e.solid;
@@ -275,5 +281,5 @@ function takeBlow(S, A, e, a, dx, dz) {
   S.hooks.spark?.(A.x - dx * 26, A.y + 62, A.z - dz * 26, 'guard');
   if (!great) { S.emit('ally', A, 'jolt', e); return; }
   A.taken = true; A.takenT = 0; const did = e.def.onGuard ? e.def.onGuard(S, e, a, 'ally') === true : false;
-  S.emit('ally', A, 'great', e); S.emit('shake', 9); S.stop = Math.max(S.stop, 0.07); round(S, A, BRAN.wave, BACK, did ? null : e);
+  S.emit('ally', A, 'great', e); S.emit('shake', 9); S.stop = Math.max(S.stop, 0.07); round(S, A, lv(S)[2], BACK, did ? null : e);
 }

@@ -61,8 +61,8 @@ export function makeStory(piece = PIECE) {
 }
 /** PIECE 4: three rows of the older pieces fall silent while the new chapter has the same press (PIECE4.md 10.2). The rows themselves stay as they are in events.js and p2_events.js:
  *  the smith tonight belongs to ev6_pot … ev6_hammer from p4_open on until the hammer is home (then his old hint about the grip is a variant of his plain talk: one press, one answer); the smith of 1697 is at the fort all that while; the inn's table waits for five bowls */
-const OVER4 = { ev_smithy_now: { ifAny: ['!p4_open', 'p4_hammer_home'] }, ev4_talk_hadwin: { also: ['!p4_open'] }, ev4_inn_again: { also: ['!p4_hammer_home'] } };
-const over4 = (e) => { const o = OVER4[e.id]; return !o ? e : o.also ? { ...e, if: [...(e.if ?? []), ...o.also] } : { ...e, ifAny: o.ifAny }; };
+const OVER4 = { ev_smithy_now: { ifAny: ['!p4_open', 'p4_hammer_home'] }, ev4_talk_hadwin: { also: ['!p4_open'] }, ev4_inn_again: { also: ['!p4_inn_night_2'], ifAny: ['!p4_hammer_home', 'done:ev6_inn_night'] } };
+const over4 = (e) => { const o = OVER4[e.id]; return !o ? e : { ...e, ...(o.also ? { if: [...(e.if ?? []), ...o.also] } : null), ...(o.ifAny ? { ifAny: o.ifAny } : null) }; };
 /** piece 4 over piece 2. While its tables are empty the result is equal to makeStory(2). A map place of piece 4 stands in the place of an older one of the same id, and so do the roads to it */
 function withFour(S) {
   const M = S.MAP, X = S.TEXT, P = P4_MAP, T = P4_TEXT, own = new Set(P.places.map((p) => p.id)), to = new Set(P.roads.map((r) => r[1])), text = {};

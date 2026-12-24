@@ -19,6 +19,10 @@ export { meetCharge, gustPassed, addRays } from './bran.js';   // PIECE 4: the c
 export { KITS } from './heroes.js';   // PIECE 2 (docs/v2/PLAY_API.md 19): who can be played, and what each of them can do
 export { KINDS, AI, ATTACKS, kindOf, kindId, registerKind, attackDef } from './enemies.js';
 export { BELL_ROW, ULT_ROWS } from './ult.js';   // the bell's blow and the great blow (docs/v2/PLAY_API.md 20): the rows of their hits
+export { IRON, heatUp, ironK } from './iron.js';   // PIECE 4 (docs/v2/PLAY_API.md 21)
+export { RELIEF, SMITH, HOOK } from './forge.js';
+export { MOVE, HEAT } from './movers.js';
+export { BRAN_LEVELS } from './ally.js';
 export { flatArena, bindWorld } from './collide.js';
 export { BREAK_KINDS, DROP_TABLE, PICK, WHAT, seedBreak, breakOne, breakSilent, spawnPickup } from './breakables.js';   // BREAK (docs/v2/PLAY_API.md 13)
 export { litCount, lightUp, putOut } from './lightables.js';   // PIECE 2 (docs/v2/PLAY_API.md 16): how many of a group are lit · light / put out one thing from outside (the story, a tool)

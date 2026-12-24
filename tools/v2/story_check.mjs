@@ -627,7 +627,7 @@ if (P2) {
     for (const m of w.warn) err(`${label}: ${m}`);
     if (!w.done) { err(`${label}: the end r2 is not reached (${w.area} / ${w.node}, objective ${w.st.state.objective})`); return; }
     const s = w.st.state, miss = ALWAYS.filter((f) => !s.flags[f] && (all || !/^whip_/.test(f))); if (miss.length) err(`${label}: flags not set at the end: ${miss}`);
-    if (s.objective !== 'r2_end' && !(P4 && s.objective === 'leave_inn')) err(`${label}: last objective ${s.objective}`);
+    if (s.objective !== 'r2_end' && !(P4 && ['leave_inn', 'see_hadwin'].includes(s.objective))) err(`${label}: last objective ${s.objective}`);
     if (s.flags.pending_change) err(`${label}: pending_change is still set at the end`); if (s.flags.prop_wood) err(`${label}: prop_wood is still set`);
     for (const it of ['agnes_lantern', 'prayer_first']) if (!(s.items[it] > 0)) err(`${label}: ${it} is not in the bag`); if (s.items.road_bell) err(`${label}: the road bell is still in the bag`);
     if (s.caller !== 'sera' || s.callLv !== 3 || s.hero !== 'kael') err(`${label}: caller ${s.caller}, level ${s.callLv}, hero ${s.hero} at the end (sera, 3, kael)`);

@@ -24,10 +24,11 @@ const row = (who, k, o = {}) => {   // a blow of the table BROTHERS (clip, secon
 };
 const POLE = { f0: 0, f1: 150, side: 24, y0: 8, y1: 108 };
 const ROLF = [row('rolf', 'blow', { range: [92, 176], box: POLE }), row('rolf', 'chop', { range: 128, box: { f0: -6, f1: 130, side: 30, y0: 0, y1: 124 } })];
-const IAN = [row('ian', 'blow'), row('ian', 'blow2')], PUSH = row('dit', 'push', { dmg: 6, parry: true, range: 84, knock: 620, str: 'H', box: { f0: -6, f1: 70, side: 38, y0: 0, y1: 112 }, cd: [1.3, 2] }), MAD = [row('dit', 'blow'), row('dit', 'blow2'), row('dit', 'blow')];
+const LATER = { range: 0 };   // (a blow that only follows another: no mind begins with it)
+const IAN = [row('ian', 'blow'), row('ian', 'blow2', LATER)], PUSH = row('dit', 'push', { dmg: 6, parry: true, range: 84, knock: 620, str: 'H', box: { f0: -6, f1: 70, side: 38, y0: 0, y1: 112 }, cd: [1.3, 2] }), MAD = [row('dit', 'blow'), row('dit', 'blow2', LATER), row('dit', 'blow', LATER)];
 const COALS = row('bern', 'coals', { dmg: 8, guard: 'break', parry: false, track: 6, cd: [1.3, 2.1], weapon: 'magic', coals: true, box: null, radius: { r: 1, fwd: 0, y0: -999, y1: -998 } }), SHOVEL = row('bern', 'blow');
 const RUN = row('loren', 'run', { label: '창 돌진', dmg: 14, range: [128, 372], charge: true, spear: true, lunge: 260, track: 4, str: 'H', knock: 380, staggerT: 1.6, cd: [1, 1.7], box: { f0: -6, f1: 92, side: 26, y0: 0, y1: 112 } }), SPEAR = row('loren', 'blow', { range: 166, box: POLE });
-const MACE = [row('markus', 'blow', { str: 'M' }), row('markus', 'blow2', { str: 'M' }), row('markus', 'blow3', { str: 'H', dmg: 14 })];
+const MACE = [row('markus', 'blow'), row('markus', 'blow2', LATER), row('markus', 'blow3', { str: 'H', dmg: 14, range: 0 })];
 export const HOOK = A({ id: 'smith_hook', label: '사슬 갈고리', clip: 'chain_throw', range: [120, 296], windup: 0.8, strike: 0.18, recover: 1.4, dmg: 10, chain: true, track: 5, knock: 0, staggerT: 1.5, cd: [0.7, 1.2], weapon: 'dagger', str: 'M', box: { f0: 0, f1: 300, side: 18, y0: 0, y1: 116 } });
 const HAMMER = A({ id: 'smith_hammer', clip: 'smith_blow', range: 96, windup: 0.7, strike: 0.14, recover: 0.7, dmg: 15, lunge: 10, track: 5, staggerT: 1.4, cd: [0.7, 1.2], weapon: 'blunt', str: 'H', box: { f0: -6, f1: 90, side: 34, y0: 0, y1: 124 } });
 const STAMP = A({ id: 'smith_stamp', clip: 'smith_stamp', range: 84, windup: 0.55, strike: 0.1, recover: 0.6, dmg: 8, guard: 'break', parry: false, track: 3, cd: [0.6, 1], weapon: 'blunt', str: 'H', shake: 4, radius: { r: 80, fwd: 0, y0: -10, y1: 22 } });
@@ -42,7 +43,7 @@ export const BROTHER_FORMS = {
   dit: { attacks: [PUSH], speed: 104, standoff: 70, armorFront: { arc: 78, k: 0.3 }, clips: { ...CLIPS, walk: BROTHERS.dit.walk }, turn: BROTHERS.dit.turn * RAD, weight: 0.75 },
   mad: { attacks: MAD, chain: 3, speed: 116, standoff: 74 },   // (디트 when 이안 is down: the shield hangs on his arm, he strikes and strikes)
   bern: { attacks: [COALS, SHOVEL], standoff: 88 },
-  loren: { attacks: [RUN, SPEAR], standoff: 128 },
+  loren: { attacks: [RUN, SPEAR], standoff: 200 },
   markus: { attacks: MACE, chain: 3, speed: 60, standoff: 84, sight: 260, wakes: 260 },
 };
 for (const id in BROTHER_FORMS) { const F = BROTHER_FORMS[id], B = BROTHERS[id]; F.brother = id; if (B !== undefined) { F.name = B.name; F.turn ??= B.turn * RAD; F.then = B.then ?? 0.1; } else { F.name = BROTHERS.dit.name; F.then = BROTHERS.dit.then; } }
@@ -52,7 +53,7 @@ export const CHAIN_SMITH = { name: '사슬 대장장이', model: 'chain_smith', 
 // ───────── what the Sim keeps (constructor, reset) ─────────
 /** S.reliefs: may a kneeling brother be relieved (Bran is free) · S.relieved: how many are · S.chain: the one hook in the air: { id of the smith (-1 = none), state, x0 y0 z0 (his hand's side), x y z (the hook), dirX dirZ, k 0..1 in this state, t s in it } */
 export function initForge(S) {
-  const F = S.W.flags; S.reliefs = !F || F.p4_bran_free === undefined ? false : !!F.p4_bran_free; S.relieved = 0; S.chain = { id: -1, state: 'off', x0: 0.5, y0: 0.5, z0: 0.5, x: 0.5, y: 0.5, z: 0.5, dirX: 0.5, dirZ: 0.5, k: 0.5, t: 0.5, reach: 0.5 };
+  const F = S.W.flags; S.branLv = 1; S.reliefs = !F || F.p4_bran_free === undefined ? false : !!F.p4_bran_free; S.relieved = 0; S.chain = { id: -1, state: 'off', x0: 0.5, y0: 0.5, z0: 0.5, x: 0.5, y: 0.5, z: 0.5, dirX: 0.5, dirZ: 0.5, k: 0.5, t: 0.5, reach: 0.5 };
 }
 export function resetForge(S) { const F = S.W.flags; S.relieved = 0; if (F) for (const id of BROTHER_IDS) if (F['p4_' + id + '_sent']) S.relieved++; S.chain.id = -1; S.chain.state = 'off'; }
 
@@ -108,7 +109,7 @@ function brotherTick(S, e, dt) {
   if (e.state === 'dead') { if (!e.empty) return false; e.dying -= dt; if (e.dying <= 0 && !e.dead) { e.dead = true; S.kills++; } S._place(e); return true; }
   tickIron(S, e, dt); if (!e.low && e.hp <= 1.5) kneelDown(S, e);
   if (e.low) { lowTick(S, e, dt, e.def); return true; }
-  if (e.brother === 'dit') { const D = stands(kin(S, e, 'ian')) ? e.forms.dit : e.forms.mad; if (D !== e.def && e.state !== 'attack') { e.def = D; e.chainN = 0; } }
+  if (e.brother === 'dit') { const D = stands(kin(S, e, 'ian')) ? e.def.forms.dit : e.def.forms.mad; if (D !== e.def && e.state !== 'attack') { e.def = D; e.chainN = 0; } }
   return false;
 }
 /** after a fall (Sim._revive): asleep stays asleep, a kneeling one stands at his post again with what he had left */
@@ -146,6 +147,7 @@ export function brotherMind(S, e, dt, D) {
   if (e.chainN > 0) e.chainN = 0; e.laid = false;
   if (e.turned > 0) { e.turned -= dt; S.setAnim(e, 'idle', dt); return; }
   if (who === 'markus' && !e.roused) { if (dist < D.wakes || e.hp < e.hpMax) e.roused = true; else { S.setAnim(e, 'idle', dt); if (e.cd < 0.3) e.cd = 0.3; return; } }
+  if (who === 'loren' && !e.roused) { e.roused = true; e.cd = Math.min(e.cd, 0.25); }   // (he always runs first)
   if (who === 'ian' || (who === 'dit' && D.armorFront !== undefined)) { const o = kin(S, e, who === 'ian' ? 'dit' : 'ian'); if (stands(o) && twin(S, e, o, dt, D, dist)) return; }
   if (who === 'bern' && dist > 118 && dist < 420 && e.cd <= 0 && S.mayAttack(e) && S.clearLine(e.x, e.z, h.x, h.z, e.gy + 90)) { S.faceHero(e, dt); if ((dx * e.dirX + dz * e.dirZ) / dist > 0.8) { begin(S, e, COALS); return; } }
   AI.melee(S, e, dt, D); if (e.state === 'attack') e.chainN = 1;

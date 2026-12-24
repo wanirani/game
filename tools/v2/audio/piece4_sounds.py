@@ -316,8 +316,8 @@ def slab_slide(name):
     x = noise(r, 0.95)
     gr = lp(np.abs(noise(r, 0.95)) ** 2, 55)
     gr = 0.35 + gr / gr.max()
-    add(y, gr * np.minimum(1, t / 0.05) * (bp(x, 120, 380) * (1.2 - 0.5 * u) + bp(x, 380, 900) * (0.4 + 0.8 * u) + 0.3 * bp(x, 900, 2400) * u) * (0.7 + 0.5 * u), 0)
-    add(y, 5.5 * thud(0.4, 60, 0.08, 2.6), 0.95)
+    add(y, gr * np.minimum(1, t / 0.05) * (bp(x, 150, 380) * (1.2 - 0.5 * u) + 1.3 * bp(x, 380, 900) * (0.5 + 0.8 * u) + 0.5 * bp(x, 900, 2400) * (0.3 + u)) * (0.9 + 0.5 * u), 0)
+    add(y, 1.5 * thud(0.4, 66, 0.07, 4.4), 0.95)
     add(y, 2.6 * bp(noise(r, 0.12), 260, 1800) * ex(tt(0.12), 0.018, 0.0006), 0.95)
     dirt(r, y, 0.97, 0.4, 24, 1.8)
     return out(y, r, 0.9, 1900, 0.18)
@@ -509,8 +509,8 @@ def dawn_line(name):
     r = F.rng_for(name)
     y = zeros(1.9)
     t = tt(1.8)
-    s = saw(D5 / 4 * (1 + 0.003 * np.sin(TAU * 5 * t)), t) + 0.8 * saw(D5 / 4 * 1.004, t) + 0.5 * saw(D5 / 2 * 0.998, t)
-    add(y, np.sin(np.pi * t / 1.8) ** 0.8 * (lp(s, 900, 1) + 0.12 * bp(noise(r, 1.8), 900, 3000)), 0)
+    s = saw(D5 / 4 * (1 + 0.003 * np.sin(TAU * 5 * t)), t) + 0.8 * saw(D5 / 4 * 1.004, t) + 0.8 * saw(D5 / 2 * 0.998, t)
+    add(y, np.sin(np.pi * t / 1.8) ** 0.8 * (lp(hp(s, 230, 1), 1100, 1) + 0.12 * bp(noise(r, 1.8), 900, 3000)), 0)
     return out(y, r, 1.6, 1800, 0.35)
 
 
@@ -529,7 +529,7 @@ def dawn_wall(name):
     y = zeros(1.0)
     for i in range(22):
         at = abs(0.016 * r.standard_normal())
-        add(y, (0.4 + 0.6 * r.random()) * (thud(0.16, 88 + 40 * r.random(), 0.035, 2.4) + 0.35 * metal(r, 0.12, 700 + 900 * r.random(), ((1, 1, 0.022), (1.6, 0.7, 0.014)))), at)
+        add(y, (0.4 + 0.6 * r.random()) * (thud(0.16, 88 + 40 * r.random(), 0.035, 2.4) + 0.35 * metal(r, 0.16, 700 + 900 * r.random(), ((1, 1, 0.022), (1.6, 0.7, 0.014)))), at)
     dirt(r, y, 0.02, 0.3, 20, 1.2)
     return out(y, r, 1.4, 2000, 0.3)
 
@@ -545,7 +545,7 @@ def dawn_fall(name):
     return out(y, r, 3.0, 2200, 0.5)
 
 
-LOOPS = {'furnace': (furnace, 10, '24k'), 'bellows': (bellows, 9, '24k'), 'links': (links_loop, 12, '20k')}
+LOOPS = {'furnace': (furnace, 10, '20k'), 'bellows': (bellows, 9, '20k'), 'links': (links_loop, 12, '20k')}
 SINGLES = {'anvil': (anvil, 1), 'anvil_note': (anvil_note, 1), 'wood_crack_far': (wood_crack_far, 2), 'horse_breath': (horse_breath, 2)}
 # name -> (function, variants). The rare singles of the beds that a rule calls too stand here once: the ambience takes them from this bank
 STEPS = {'iron_dull': (iron_dull, 3), 'iron_glow': (iron_glow, 3), 'hook_throw': (hook_throw, 1), 'hook_shield': (hook_shield, 1), 'shield_set': (shield_set, 1), 'shield_bash': (shield_bash, 2), 'shield_ram': (shield_ram, 1),
@@ -553,3 +553,23 @@ STEPS = {'iron_dull': (iron_dull, 3), 'iron_glow': (iron_glow, 3), 'hook_throw':
          'gust_warn': (gust_warn, 1), 'fire_gust': (gust, 1), 'gust_split': (gust_split, 2), 'plate_turn': (plate_turn, 1), 'clasp_open': (clasp_open, 1), 'clasp_shut': (clasp_shut, 1), 'relief_note': (relief_note, 1),
          'iron_groan': (iron_groan, 2), 'plates_rattle': (plates_rattle, 2), 'quench': (quench, 1),
          'ray_light': (ray_light, 1), 'axe_stick': (axe_stick, 1), 'charge_scrape': (charge_scrape, 1), 'dawn_line': (dawn_line, 1), 'dawn_note': (dawn_note, 1), 'dawn_wall': (dawn_wall, 1), 'dawn_fall': (dawn_fall, 1)}
+# the whole chapter's sounds may weigh 0.4 MB: a tail ends where it says nothing more (name -> seconds, the last third fades), and what has no bright edge is written at 24 kHz
+LEN = {'hook_throw': 1.1, 'hook_shield': 0.95, 'shield_set': 0.8, 'shield_ram': 1.2, 'heat_rise': 0.85, 'slab_slide': 1.6, 'thaw_fire': 1.7, 'portcullis': 2.0, 'grate_fall': 1.2, 'big_chain': 1.75, 'valve': 2.2, 'gust_warn': 0.62, 'fire_gust': 1.75,
+       'gust_split': 1.05, 'plate_turn': 0.75, 'clasp_open': 1.9, 'relief_note': 2.6, 'iron_groan': 1.9, 'plates_rattle': 0.65, 'quench': 1.35, 'ray_light': 1.1, 'axe_stick': 1.35, 'charge_scrape': 1.15, 'dawn_line': 2.0, 'dawn_note': 1.6,
+       'dawn_wall': 1.2, 'dawn_fall': 3.0, 'wood_crack_far': 1.5, 'horse_breath': 1.3}
+BRIGHT = ('iron_glow', 'plate_turn', 'clasp_open', 'clasp_shut', 'molten_drop', 'gust_split', 'hook_shield', 'shield_bash', 'ray_light')
+
+
+def trimmed(fn, sec):
+    def f(name):
+        y = np.asarray(fn(name), dtype=np.float64)[:int(sec * SR)].copy()
+        m = len(y) // 3
+        y[-m:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(m) / m)
+        return y
+    return f
+
+
+for T in (SINGLES, STEPS):
+    for k_ in T:
+        if k_ in LEN:
+            T[k_] = (trimmed(T[k_][0], LEN[k_]), T[k_][1])

@@ -694,7 +694,7 @@ def main():
         ids = [f'{name}_{i + 1}' for i in range(k)]
         if not (only and name not in only and ids[0] in ix['files']):
             for fid in ids:
-                ix['files'][fid] = single(fid, np.asarray(fn(fid), dtype=np.float64), OUT.parent, B.OUT_RATE, '56k' if name in P4.STEPS else '72k')
+                ix['files'][fid] = single(fid, np.asarray(fn(fid), dtype=np.float64), OUT.parent, *((B.OUT_RATE, '72k') if name not in P4.STEPS else (B.OUT_RATE, '48k') if name in P4.BRIGHT else (RATE, '30k')))
         ix['sfx'][name] = dict(f=ids, g=1.0, **({'lazy': 1} if name in P2.STEPS else {'lazy': 1, 'p4': 1} if name in P4.STEPS else {}))   # (the convent's: fetched after the core sounds)
         if name not in ix['names'] and name not in P4.STEPS:
             ix['names'].append(name)

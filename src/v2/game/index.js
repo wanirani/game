@@ -622,6 +622,7 @@ export default class V2Game extends Scene {
     this.ready = true; this.state.loading = false; this.sampleN = 0;
     const quiet = this._quiet; this._quiet = false;
     if (!quiet) this.emit('area.enter', { area: area.id, era: area.era });   // (the same area rebuilt in another state is not a new arrival)
+    if (!quiet && this.host !== null && this.host.piece >= 4) this._reliefs();   // PIECE 4: who was relieved while his sequence was cut off is told again
     if (!quiet) this.lights.again();   // PIECE 2: a group that is all lit / all freed while its flag does not stand is told again (a save, a fall or a journey cut its sequence off)
     if (this._reraise || (this._owe !== '' && this._owe === this.area.id)) { this._reraise = false; this._owe = ''; this._raiseCleared(); }   // STORY HOOK: first load of a saved game
     this.cx.prepare();   // CROSSING: its two shader programs are compiled behind the first loading screen
@@ -866,6 +867,8 @@ export default class V2Game extends Scene {
     e._a3 = a; this.actors.push(a);
     return a;
   }
+  /** PIECE 4: a brother lies relieved in this night's memory, his flag does not stand (a save in the middle of the relief): the story hears of it again */
+  _reliefs() { const E = this.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.brother === undefined || !e.dead || this.host.flag('p4_' + e.brother + '_sent')) continue; let n = 1; for (const b of ['rolf', 'ian', 'dit', 'bern', 'loren', 'markus']) if (this.host.flag('p4_' + b + '_sent')) n++; this.emit('play.relief', { id: e.brother, n, again: true }); } }
   /** PIECE 4: has this place a changing part of that name? */
   _partOf(id) { const C = this.W.changing; if (C) for (let i = 0; i < C.length; i++) if (C[i].id === id) return true; return false; }
   /** an enemy starts to die: its death clip plays for the kind's own time (e.dying), the last DIE_T seconds dissolve to ash */
@@ -1219,7 +1222,7 @@ export default class V2Game extends Scene {
     // hero: animation, the whip, dash trail, steps
     this.visY = h.onGround && Math.abs(this.visY - h.y) < 40 && dt > 0 ? this.visY + (h.y - this.visY) * (1 - Math.exp(-dt * 28)) : h.y;   // stairs: do not pop
     if (this.fx) this.fx.feel.low = !h.dead && h.hp > 0 && h.hp < (h.hpMax ?? 100) * 0.3 && !this.state.dialog && !this.hud.modal && !(this.host !== null && this.host.locks()) ? 1 : 0;   // LIGHT: little health left: a slow faint pulse at the very edge of the picture (12-24: not over a talk, a panel or a cut: `state.dialog` is only set without the real HUD, so every talk of a wounded hero had red sides)
-    if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; ha.grasp = this.whip && this.duo.kit.whip && !(this.host !== null && this.host.dir.seat.k > 0) && !(this.rope !== null && this.rope.lent) ? 1 : 0; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
+    if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; ha.grasp = this.whip && this.duo.kit.whip && !(this.host !== null && this.host.dir.seat.k > 0) && !(this.rope !== null && this.rope.lent) ? 1 : 0; if (this.mov.shove === null || !this.mov.push(ha, pdt)) driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
     ha.rig.keep(ha.dx, ha.dz);   // BODY: the pose of this tick and of the one before - drawn between the two like the place (_chars)
     if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); this.duo.light(ha); ha.opt.flash = h.flash > 0 ? h.flash * 0.6 : 0; RIM_SAFE[4] = h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && h.act !== 'ult' && this.duo.calm <= 0 ? Math.min(1, h.ifr * 3) * (0.5 + 0.35 * Math.cos(h.t * 18)) : 0; }   // MEND2: while nothing can hurt him he keeps his colours; a cold edge beats round him three times a second and goes out towards the end (he turned into a grey statue eleven times a second)
       // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)

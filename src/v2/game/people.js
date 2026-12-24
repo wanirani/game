@@ -82,7 +82,7 @@ export class People {
     const W = area.W;
     for (const s of area.interact) {
       const gy = s.y ?? groundAt(W, s.x, s.z, Infinity);
-      this.spots.push({ def: s, id: s.id, x: s.x, y: Number.isFinite(gy) ? gy : 0, z: s.z, r: s.r ?? 60, label: s.label ?? '살핀다', on: true });
+      this.spots.push({ def: s, id: s.id, x: s.x, y: Number.isFinite(gy) ? gy : 0, z: s.z, r: s.r ?? 60, label: s.label ?? '살핀다', on: true, when: s.when ? String(s.when).replace(/^!/, '') : null, not: String(s.when ?? '')[0] === '!', until: s.until ?? null });
     }
   }
   release(sc) {
@@ -143,7 +143,7 @@ export class People {
     this.calm = calm;
     let best = null, bd = 1e9, bestSpot = null;
     for (let i = 0; i < L.length; i++) {
-      const p = L[i], ov = hidden ? hidden.get(p.id) : undefined, on = p.scene !== null ? !!dir && dir.mode === 'talk' && p.scene.includes(dir.setKey) : p.duo ? sc.heroId !== p.id : p.id === sc.heroId ? false : ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not) && (p.until === null || !flag(p.until));   // a story override (hide / show) wins over `when`
+      const p = L[i], ov = hidden ? hidden.get(p.id) : undefined, on = p.scene !== null ? !!dir && dir.mode === 'talk' && p.scene.includes(dir.setKey) : p.duo ? sc.heroId !== p.id : p.id === sc.heroId || (p.id === 'bran' && sc.ally.st !== '') ? false : ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not) && (p.until === null || !flag(p.until));   // a story override (hide / show) wins over `when`
       if (on !== p.on || p.fresh) { const came = on && (!p.on || p.fresh); p.on = on; p.fresh = false; if (came && !p.put) this._stand(sc, p, hero); }   // WORLD-LOOK: where a person stands when shown (STORY2: not one the story has just set down somewhere - storyhost.js putActor)
       if (p.box) p.box.solid = on && p.solid;
       if (!on) continue;
@@ -170,9 +170,10 @@ export class People {
       if (p.vis && (dist < 700 || (tickN + i) % 3 === 0)) { a3.anim.update(p.acc * p.tempo); p.acc = 0; } else if (!p.vis) p.acc = 0;
       if (calm && !busy && p.def.talk !== null && !p.comes && dist < REACH + p.r && Math.abs(hero.y - p.y) < 60 && dist < bd) { bd = dist; best = p; bestSpot = null; }
     }
-    const S = this.spots;
+    const S = this.spots, p4 = sc.host !== null && sc.host.piece >= 4;
     for (let i = 0; i < S.length; i++) {
-      const s = S[i]; if (!s.on || (sc.host?.piece >= 2 && s.def.kind === 'ring' && !ringServes(s.def, hero))) continue;
+      const s = S[i]; if (p4) { const ov = hidden ? hidden.get(s.id) : undefined; s.on = ov ? ov === 'show' : (s.when === null || !!flag(s.when) !== s.not) && (s.until === null || !flag(s.until)); }   // PIECE 4: a hot spot too can be hidden or shown by the story, stand from a flag on, end with one
+      if (!s.on || (sc.host?.piece >= 2 && s.def.kind === 'ring' && !ringServes(s.def, hero))) continue;
       const dx = hero.x - s.x, dz = hero.z - s.z, dist = Math.sqrt(dx * dx + dz * dz);
       if (calm && !busy && dist < s.r && Math.abs(hero.y - s.y) < 110 && dist < bd) { bd = dist; best = null; bestSpot = s; }
     }

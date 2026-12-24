@@ -11743,7 +11743,7 @@
    },
    "if": [
     "inn_night_1",
-    "!p4_hammer_home"
+    "!p4_inn_night_2"
    ],
    "once": false,
    "steps": [
@@ -11751,6 +11751,10 @@
      "say",
      "p2.inn.again"
     ]
+   ],
+   "ifAny": [
+    "!p4_hammer_home",
+    "done:ev6_inn_night"
    ]
   },
   {
@@ -11904,8 +11908,22 @@
      "info"
     ],
     [
-     "objective",
-     "leave_inn"
+     "if",
+     [
+      "area:inn_now"
+     ],
+     [
+      [
+       "objective",
+       "leave_inn"
+      ]
+     ],
+     [
+      [
+       "objective",
+       "see_hadwin"
+      ]
+     ]
     ]
    ]
   },
@@ -15007,7 +15025,7 @@
   },
   "yard_to_past": {
    "id": "yard_to_past",
-   "text": "마당의 종에서 그 밤으로"
+   "text": "마당의 종에서 그 밤으로 건넌다"
   },
   "save_cart": {
    "id": "save_cart",
@@ -15023,7 +15041,7 @@
   },
   "yard_back": {
    "id": "yard_back",
-   "text": "마당의 종에서 오늘 밤으로"
+   "text": "마당의 종에서 오늘 밤으로 간다"
   },
   "to_forge": {
    "id": "to_forge",
@@ -15039,7 +15057,7 @@
   },
   "gate_to_past": {
    "id": "gate_to_past",
-   "text": "위층의 종에서 그 밤으로"
+   "text": "위층의 종에서 그 밤으로 건넌다"
   },
   "lean_seat": {
    "id": "lean_seat",
@@ -15055,7 +15073,7 @@
   },
   "hub_back": {
    "id": "hub_back",
-   "text": "위층의 종에서 오늘 밤으로"
+   "text": "위층의 종에서 오늘 밤으로 간다"
   },
   "see_bran": {
    "id": "see_bran",
@@ -15079,7 +15097,7 @@
   },
   "chain_to_past": {
    "id": "chain_to_past",
-   "text": "난간 아래 종에서 그 밤으로"
+   "text": "난간 아래 종에서 그 밤으로 간다"
   },
   "guard_smith": {
    "id": "guard_smith",
@@ -15087,7 +15105,7 @@
   },
   "carry_hammer": {
    "id": "carry_hammer",
-   "text": "망치를 들고 위층의 종으로"
+   "text": "망치를 들고 위층의 종으로 간다"
   },
   "swing_gap": {
    "id": "swing_gap",
@@ -15135,7 +15153,7 @@
   },
   "anchor_to_now": {
    "id": "anchor_to_now",
-   "text": "닻종에서 오늘 밤으로"
+   "text": "닻종에서 오늘 밤으로 돌아간다"
   },
   "clear_road": {
    "id": "clear_road",

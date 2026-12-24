@@ -57,13 +57,14 @@ function lit(S, x, z, y, e) {
 }
 /** may a blow from afar touch it at all? One who sleeps for the story's sake (a trigger wakes him, a boss before her scene), who lies in the ground, who is not there, who kneels: no */
 export function there(S, e) {
-  if (e.dead || e.state === 'dead' || e.hid || e.buried || e.fled || e.kneel > 0) return false;
+  if (e.dead || e.state === 'dead' || e.hid || e.buried || e.fled || e.kneel > 0 || e.low) return false;
   return e.active || !(e.wakeBy === 'trigger' || e.def.boss || e.wave > 0 || (e.yard && S.section !== 'yard' && S.here !== 'yard'));
 }
 
 /** one blow from afar. The same path as Sim._hitEnemy for what it does to a health bar (borrowed years, the kneel, the slip) - but it comes from above: no shield, no back. row.spare: it leaves 1. -> true = it was struck */
 export function farHit(S, e, mv, k, ax, az) {   // k = the blow's worth x dmgBase, read from TUNE at the blow (mv.mv = the same number as the table held it at load)
   const D = e.def; let dmg = Math.round(TUNE.dmgBase * k * rnd(0.9, 1.12)); if (mv.temper === true && S.temper !== 1) dmg = Math.round(dmg * S.temper);
+  if (D.armor !== undefined) dmg = Math.max(1, Math.round(dmg * D.armor(S, e, mv, 1)));   // PIECE 4
   const full = dmg; if (D.floor !== undefined) dmg = D.floor(S, e, dmg);
   if (D.kneelAt != null && e.hp - dmg <= D.kneelAt * D.hp && !e.knelled) dmg = Math.max(0, e.hp - Math.ceil(D.kneelAt * D.hp));
   let shown = dmg; if (mv.spare && e.hp - dmg < 1) { dmg = Math.max(0, e.hp - 1); shown = full; }   // (the number says what the blow was worth, not what was left to take)

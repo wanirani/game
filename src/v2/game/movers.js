@@ -15,11 +15,11 @@ const NF = 8, NONE = [];
 export const LOOK = {
   open: 0.4, shut: 0.7, room: 260, soft: 92, fogH: 150, step: 50, low: 0.3,                     // fog: s to open and to close · the radius of the room (the lantern's own r goes first) · width of its rim · height · px between two puffs · what is left at the knee
   fog: [0.36, 0.29, 0.5], dark: [0.17, 0.14, 0.25], rim: [1.05, 0.66, 0.24], fogA: 0.5,
-  red: [1.15, 0.36, 0.2], gold: [1.5, 1.25, 1.0], warm: [1, 0.55, 0.18], cold: [0.85, 0.09, 0.04], fps: 13,
+  red: [0.78, 0.3, 0.2], heart: [1.25, 0.95, 0.8], gold: [1.5, 1.25, 1.0], warm: [1, 0.55, 0.18], cold: [0.85, 0.09, 0.04], fps: 13,
   mark: [1.0, 0.74, 0.34], half: 0.34, full: 0.95,
 };
-const DUST = E({ sprite: SPR.SMOKE, add: 0, shape: 3, rad: 16, h: [0, 10], speed: [12, 44], drag: 1.6, grav: -4, life: [0.5, 1], size: [16, 30], grow: 2.2, c0: [0.42, 0.38, 0.34, 0.34], c1: [0.36, 0.33, 0.3, 0], fadeIn: 0.12, min: 1 });
-const THUD = E({ sprite: SPR.SMOKE, add: 0, shape: 0, spread: 1.25, speed: [60, 170], drag: 2.6, grav: -8, life: [0.6, 1.2], size: [24, 44], grow: 2.4, c0: [0.46, 0.42, 0.37, 0.42], c1: [0.38, 0.35, 0.32, 0], jit: 14, fadeIn: 0.06, min: 1 });
+const DUST = E({ sprite: SPR.SMOKE, add: 0, shape: 3, rad: 16, h: [0, 10], speed: [12, 44], drag: 1.6, grav: -4, life: [0.5, 1], size: [16, 30], grow: 2.2, c0: [0.62, 0.57, 0.5, 0.6], c1: [0.36, 0.33, 0.3, 0], fadeIn: 0.12, min: 1 });
+const THUD = E({ sprite: SPR.SMOKE, add: 0, shape: 0, spread: 1.25, speed: [60, 170], drag: 2.6, grav: -8, life: [0.6, 1.2], size: [24, 44], grow: 2.4, c0: [0.66, 0.6, 0.53, 0.62], c1: [0.38, 0.35, 0.32, 0], jit: 14, fadeIn: 0.06, min: 1 });
 const GRIT = E({ sprite: SPR.EMBER, add: 0, shape: 0, spread: 1, speed: [40, 130], drag: 0.8, grav: 420, life: [0.3, 0.6], size: [2, 4], c0: [0.4, 0.36, 0.3, 1], c1: [0.3, 0.27, 0.23, 0.6], jit: 10, min: 1 });
 const TONGUE = E({ sprite: SPR.WISP, aspect: 1.75, shape: 3, rad: 8, h: [20, 50], speed: [50, 90], drag: 0.8, grav: -80, life: [0.4, 0.6], size: [30, 46], grow: 0.8, c0: [1.55, 0.95, 0.5, 0.9], c1: [1.15, 0.3, 0.06, 0], add: 0.88, fadeIn: 0.12, min: 1 });
 const SPARK = E({ sprite: SPR.EMBER, shape: 0, spread: 0.5, speed: [80, 200], drag: 0.6, grav: -30, life: [0.5, 1.1], size: [2.6, 4.4], stretch: 2.2, c0: [3.2, 1.65, 0.45, 1], c1: [1.8, 0.3, 0.05, 0], jit: 9, min: 1 });
@@ -47,8 +47,8 @@ function sheet() {
 }
 
 export class Movers {
-  constructor(sc) { this.sc = sc; this.tex = null; this.of = null; this.cv = null; this.fogs = NONE; this.fires = NONE; this.leans = NONE; this.pads = NONE; this.on = false; this.beat = 0.5; this.beat = 0; this.stat = { fogs: 0, fires: 0, leans: 0, pads: 0, quads: 0 }; }
-  release() { this.fogs = this.fires = this.leans = this.pads = NONE; this.on = false; }
+  constructor(sc) { this.sc = sc; this.tex = null; this.of = null; this.cv = null; this.fogs = NONE; this.fires = NONE; this.leans = NONE; this.pads = NONE; this.on = false; this.shove = null; this.beat = 0.5; this.beat = 0; this.stat = { fogs: 0, fires: 0, leans: 0, pads: 0, quads: 0 }; }
+  release() { this.fogs = this.fires = this.leans = this.pads = NONE; this.on = false; this.shove = null; }
   /** the Sim and the changing parts are there */
   enter() {
     this.release(); const sc = this.sc, S = sc.sim, W = sc.W, mv = S.mv ?? null, F = [], B = [], L = [], A = [];
@@ -83,6 +83,11 @@ export class Movers {
     else if (name === 'thaw') { for (const f of this.fires) if (f.p.mv !== undefined && f.p.mv !== null && f.p.mv.id === a.id) snd('fire.thaw', 'world.torch.light', f, 1, 0.8); }
     else if (name === 'plates') { for (const p of this.pads) if (p.q.id === a.id) snd('plate.on', 'part.shutter.end', p, 0.8, 0.8); if (fx) fx.feel.addTrauma(0.12); }
   }
+  /** his body while he leans: both hands on the stone, the weight in the legs (the library's clip); -> false when he has no such clip */
+  push(a, dt) {
+    const l = this.shove, q = l.q; if (!a.asset.clips.push) return false; if (a.anim.cur?.name !== 'push') a.anim.play('push', { fade: 0.14 });
+    a.dx = l.ax ? l.s : 0; a.dz = l.ax ? 0 : l.s; a.anim.update(dt * (q.state === 'push' ? 0.45 + 0.35 * (q.p ?? 0) : 1.15)); return true;
+  }
   _home(l) {
     if (l.home) return; l.home = true; const sc = this.sc, q = l.q, at = this._now(l), fx = sc.fx;
     if (fx) { fx.feel.addTrauma(0.3); const F = fx.particles; for (let i = 0; i < 6; i++) { const u = (i + 0.5) / 6 - 0.5; F.emit(THUD, at.x + (l.ax ? q.w * 0.5 * l.s : u * q.w), at.y + 4, at.z + (l.ax ? u * q.d : q.d * 0.5 * l.s), l.ax ? l.s : u * 2, 0.35, l.ax ? u * 2 : l.s, 2, at.y); } F.emit(GRIT, at.x, at.y + 8, at.z, 0, 1, 0, 14, at.y); }
@@ -91,10 +96,11 @@ export class Movers {
   _now(l) { const q = l.q, o = l.at, k = q.k * q.run * l.s; o.x = l.cx + (l.ax ? k : 0); o.z = l.cz + (l.ax ? 0 : k); o.y = q.y ?? 0; return o; }
   // ───────── once a tick (after the rules) ─────────
   tick(dt, vp, cx, cz) {
-    if (!this.on) return; const sc = this.sc, S = sc.sim, fx = sc.fx, F = fx ? fx.particles : null; this.beat += dt;
+    if (!this.on) return; const sc = this.sc, S = sc.sim, fx = sc.fx, F = fx ? fx.particles : null; this.beat += dt; this.shove = null;
     for (let i = 0; i < this.leans.length; i++) {
       const l = this.leans[i], q = l.q, push = q.state === 'push', go = q.state === 'slide'; l.m += (((q.on !== false && !q.done && !l.home && !go) ? 1 : 0) - l.m) * Math.min(1, dt * 6); if (l.m < 0.004) l.m = 0;
       if (!push && !go) { l.t = 0; if (q.state === 'home') this._home(l); continue; }
+      { const h = S.hero, b = q.boxes?.[0]; if (h.m > 0.3 && !h.dead && b !== undefined && (push || Math.abs(l.ax ? h.x - (l.s > 0 ? b.x0 : b.x1) : h.z - (l.s > 0 ? b.z0 : b.z1)) < h.r + 16)) this.shove = l; }   // he leans against it, or walks after it with his hands on it
       const t0 = l.t, step = push ? 0.15 : 0.11; l.t += dt; if ((l.t / step | 0) === (t0 / step | 0) && t0 > 0) continue;
       const at = this._now(l), n = l.t; snd('lean.grind', 'part.slide', at, push ? 0.25 + 0.5 * Math.min(1, n / 0.6) : 0.85, push ? 0.7 + 0.5 * Math.min(1, n / 0.6) : 1.15); if (go && fx) fx.feel.addTrauma(0.05);
       if (F !== null) for (let j = 0; j < (go ? 3 : 1); j++) { const u = ((l.t * 7.3 + j * 0.37) % 1) - 0.5; F.emit(DUST, at.x + (l.ax ? -l.s * q.w * 0.5 : u * q.w), at.y + 2, at.z + (l.ax ? u * q.d : -l.s * q.d * 0.5), l.ax ? -l.s : 0, 0.3, l.ax ? 0 : -l.s, 1, at.y); }
@@ -102,8 +108,8 @@ export class Movers {
     for (let i = 0; i < this.pads.length; i++) { const p = this.pads[i], q = p.q, w = q.done ? LOOK.full : q.lit?.[p.i] ? (q.k > 0 ? LOOK.half + (LOOK.full - LOOK.half) * q.k : LOOK.half) : 0; const was = p.k; p.k += (w - p.k) * Math.min(1, dt * 9); if (Math.abs(w - p.k) < 0.004) p.k = w; p.mv.k = Math.min(1, p.k / LOOK.full); if (was < 0.02 && p.k >= 0.02) snd('plate.half', 'part.shutter', p, 0.5, 1.2); }
     for (let i = 0; i < this.fires.length; i++) {
       const f = this.fires[i], t = f.p.t; f.a += dt; if (t <= 0) { f.t = 0; f.was = t; continue; } if (t >= 1) { f.was = t; continue; }
-      const t0 = f.t; f.t += dt; if (F === null || dt <= 0 || (f.t / 0.05 | 0) === (t0 / 0.05 | 0)) continue;   // it moves again
-      const j = (f.t * 20 | 0) * 0.618 % 1, o = ((j * f.n) | 0) * 5; F.emit(TONGUE, f.R[o], f.y + f.h * 0.4 * (1 - t), f.R[o + 1], 0, 1, 0, 1, f.y); F.emit(SPARK, f.R[o], f.y + f.h * 0.3, f.R[o + 1], 0.2, 1, 0, 2, f.y);
+      const t0 = f.t; f.t += dt; if (F === null || dt <= 0 || t > 0.72 || (f.t / 0.05 | 0) === (t0 / 0.05 | 0)) continue;   // it moves again
+      const j = (f.t * 20 | 0) * 0.618 % 1, o = ((j * f.n) | 0) * 5; F.emit(TONGUE, f.R[o], f.y + f.h * 0.3 * (1 - t) - 12, f.R[o + 1], 0, 1, 0, 1, f.y); F.emit(SPARK, f.R[o], f.y + f.h * 0.3, f.R[o + 1], 0.2, 1, 0, 2, f.y);
     }
     const Ls = S.lights, tg = sc.lights.target, tk = sc.lights.tk[0];
     for (let i = 0; i < this.fogs.length; i++) {
@@ -137,8 +143,9 @@ export class Movers {
       const f = this.fires[i], k = f.p.t; if (k >= 1 || this._far(f.x, f.z, tx, tz) || this.sc._hide !== null && this.sc._hide.includes(f.p.c.chunk)) continue;
       const c = sm(k / 0.28), up = k <= 0 ? 1 : (1 + 0.22 * Math.sin(Math.min(1, k / 0.35) * 3.14159)) * (1 - sm((k - 0.35) / 0.65)), al = 1 - sm((k - 0.8) / 0.2), R = f.R, fr = k > 0 ? f.t * LOOK.fps : 0;
       for (let j = 0; j < 3; j++) Q[j] = LOOK.red[j] + (LOOK.gold[j] - LOOK.red[j]) * c;
-      for (let j = 0; j < f.n; j++) { const o = j * 5, h = R[o + 2] * up; if (h < 2) continue; this._stand(R[o], f.y - 2, R[o + 1], R[o + 2] * 0.36, h); Q[3] = 0.92 * al; Q[4] = 0.6; b.quadC(P, FU[(R[o + 3] + fr | 0) % NF], Q, 1, 0, 2); }
-      for (let j = 0; j < f.n; j += 2) { const o = j * 5, h = R[o + 2] * up * 0.62; if (h < 2) continue; this._stand(R[o] + 7, f.y - 1, R[o + 1] - 8, R[o + 2] * 0.27, h); Q[3] = 0.5 * al; Q[4] = 0.6; b.quadC(P, FU[(R[o + 3] + 3 + fr | 0) % NF], Q, 0, 0, 4); }   // the heart, light in light
+      for (let j = 0; j < f.n; j++) { const o = j * 5, h = R[o + 2] * up; if (h < 2) continue; this._stand(R[o], f.y - 2, R[o + 1], R[o + 2] * 0.36 * Math.min(1, 0.25 + up), h); Q[3] = 0.9 * al; Q[4] = 0.6; b.quadC(P, FU[(R[o + 3] + fr | 0) % NF], Q, 1, 0, 2); }
+      for (let j = 0; j < 3; j++) Q[j] = LOOK.heart[j] + (LOOK.gold[j] - LOOK.heart[j]) * c;
+      for (let j = 0; j < f.n; j += 2) { const o = j * 5, h = R[o + 2] * up * 0.62; if (h < 2) continue; this._stand(R[o] + 7, f.y - 1, R[o + 1] - 8, R[o + 2] * 0.27 * Math.min(1, 0.25 + up), h); Q[3] = 0.5 * al; Q[4] = 0.6; b.quadC(P, FU[(R[o + 3] + 3 + fr | 0) % NF], Q, 0, 0, 4); }   // the heart, light in light
     }
     for (let i = 0; i < this.fogs.length; i++) {
       const f = this.fogs[i], a = f.a, R = f.R; if (this._far(Math.max(a.x0, Math.min(a.x1, tx)), (a.z0 + a.z1) / 2, tx, tz)) continue; const r = f.r * (1 - (1 - f.k) * (1 - f.k)), hx = this.sc.sim.hero.x, V = LOOK.fog, D = LOOK.dark, A = LOOK.rim;

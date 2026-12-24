@@ -9,6 +9,7 @@ import { UNIT, TUNE } from './tune.js';
 import { modelOf } from '../char3d/standins.js';   // PIECE 2: a new body, or who stands in for it until it has landed (the one place where stand-ins are named)
 import { putOut, snuffable } from './lightables.js';
 import { attackRow as A, kneels, slips } from './bosskit.js';   // PIECE 2: what two bosses share - the row maker, the kneel and the rise, tearing loose
+import { EMBER_KNIGHT, BROTHER_FORMS, CHAIN_SMITH, brotherMind, smithMind } from './forge.js';   // PIECE 4: the six brothers, the chain smith
 import { brideMind, brideTop, brideLight, brideCall, brideFloor, BRIDE_STEP, BRIDE_ATTACKS, LASH as B_LASH, BLOOM as B_BLOOM, WALTZ as B_WALTZ } from './bride.js';   // PIECE 2: Elsebeth
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -108,7 +109,10 @@ export const KINDS = {
     mirrors: 'bride', youngAt: 0.5, keep: 0.67, keepRed: 0.5, keepLow: 0.08, ageT: 1.2, ageRest: 0.5, glassNear: 300, glassStun: 2.6, stepT: 0.5, goneT: 1.2, refuse: 1.4, tieT: 1.2, tieHold: 0.12, poiseTie: 40, endAt: 0.15, bindAt: 0.15, bindFloor: 0.08, bindLights: 2, bindStun: 1.6, freeStun: 2.5,
     top: brideTop, onLight: brideLight, onCall: brideCall, floor: brideFloor, onBell: (sim, e) => { sim.addPoise(e, e.def.poiseBell); },
     clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', kneel: 'bride_kneel', rise: 'bride_rise', age: 'bride_age', death: 'bride_kneel' } }),
+  // ── PIECE 4 (forge.js; PLAY_API 21) ── forms = the row of each brother (addEnemy takes the one the spawn names)
+  ember_knight: K(EMBER_KNIGHT), chain_smith: K(CHAIN_SMITH),
 };
+{ const F = {}; for (const id in BROTHER_FORMS) F[id] = K({ ...EMBER_KNIGHT, ...BROTHER_FORMS[id] }); for (const id in F) F[id].forms = F; KINDS.ember_knight.forms = F; }
 const ALIAS = { melee: 'skeleton_soldier', soldier: 'skeleton_soldier', skeleton: 'skeleton_soldier', ranged: 'skeleton_mage', mage: 'skeleton_mage', corpse: 'plague_corpse', ghoul: 'plague_corpse',
   ghost: 'grave_ghost', armor: 'gravekeeper_armor', armour: 'gravekeeper_armor', boss: 'banshee_queen' };
 // 스테이지가 쓰는 옛 이름도 표에서 바로 찾을 수 있게 같은 줄을 가리킨다 (KINDS.melee.model …)
@@ -211,6 +215,8 @@ export const AI = {
   },
   /** PIECE 2: Elsebeth (bride.js) */
   elsebeth: brideMind,
+  /** PIECE 4: forge.js */
+  brother: brotherMind, smith: smithMind,
   /** 영웅 둘레를 맴돌다 한 마리씩 내리꽂는다 (박쥐) */
   bat(sim, e, dt, D) {
     const h = sim.hero, dx = h.x - e.x, dz = h.z - e.z, dist = hyp(dx, dz) || 1;
@@ -297,5 +303,8 @@ export function registerKind(id, def, ai) {
   if (ai) { AI[id] = ai; KINDS[id].ai = id; }
   return KINDS[id];
 }
+/** PIECE 4: the captain as a body and nothing else: he stands and takes blows. play/gareth.js puts his own row over this one (round 2) */
+registerKind('gareth', { name: '가레스', model: 'gareth', weapon: 'w_great_axe', height: 2.4, material: 'armor', boss: true, hp: 5200, r: 26, speed: 0, stride: 88, turn: 2.6, weight: 1, stun: 0, poise: true, standoff: 120, poiseMax: 100, poiseHit: 0.3, poiseParry: 40, poiseBell: 12, staggerT: 2, steps: true, dieT: 2.4, attacks: [],
+  clips: { idle: 'idle_combat', walk: 'brute_walk', hurt: 'block_hit', stagger: 'stagger', death: 'relieve' } }, (sim, e, dt) => { sim.faceHero(e, dt); sim.setAnim(e, 'idle', dt); });
 export const ATTACKS = Object.freeze({ SLASH, STAB, BOLT, GRAB, SWOOP, SLAM, THRUST, DIVE, Q_WAIL, Q_SWEEP, Q_SCREAM, Q_SUMMON, Q_SONG, VEIL, SNUFF, FAN, LUNGE, GLASS, ...BRIDE_ATTACKS });
 export { A as attackDef, rnd };
