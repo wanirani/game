@@ -6,3 +6,4 @@
 04:38 5 walls: jamb slit closed, soot now starts at the flame, damask flaps calmer; all 43 convent views of both nights looked at, draws at most +2
 04:43 6 rose wall: hard-edged light wedges gone (kit damp/streak overlays off, damp and dirt now in the wall's light grid: skins hill97/hillnow); lantern posts of the lane = hand-built (PLACES-1's edit)
 04:45 6 iron door seen from the mirror room: plates, bars, nails on the back
+05:02 world_validate ALL OK, chapter_reach ALL OK; world_check: all bots through, only the 1697 hill 289 triangles over 76,000 -> skyline coarser at the sides, far orchard trees a little thinner; open shutters: plates, bars, nails on their back

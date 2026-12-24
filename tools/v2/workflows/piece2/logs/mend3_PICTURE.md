@@ -11,3 +11,4 @@
 04:54 alloc: +1.5 KB was hud.draw (now less), +8.4 KB is clothStep (char3d/cloth.js, not mine)
 04:55 correction: cloth.js did not change this round - its share is the unoptimised code of a starved machine (load 19), not a new allocation; to be measured again on a quiet machine
 04:57 FOUND (not mine): people.js:134 _belt throws in the ward guard scene (duo.js Watch has no belt); edit sent to main, not applied by me
+05:01 12 pairs written (returned_shot = staged probe); screens fold_open running, machine at load 23

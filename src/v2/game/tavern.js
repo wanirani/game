@@ -20,7 +20,7 @@ const talks = (d) => { const p = d.sc.people.byId('edmund'); return p ? seatOf(p
 const ALL = [[1846, 116, 52], [1852, 110, 66], [1902, 57, 262], [1905, 58, 262]];          // the table, the wall, the street's light: everybody whole
 const ED = [[1927, 82, 172], [1925, 81, 178], [1912, 70, 284], [1912, 70, 284]];           // Edmund across the board
 const KA = [[1864, 95, 238], [1867, 94, 238], [1950, 68, 234], [1950, 68, 234]];            // Kael over the end of the board
-const WO = [[1944, 96, 178], [1940, 95, 183], [1836, 86, 259], [1836, 86, 259]];            // Wolfram (SCENES: turned a little from Edmund, whose face was cut in half by the edge)
+const WO = [[1944, 96, 178], [1940, 95, 183], [1832, 86, 256], [1832, 86, 256]];            // Wolfram (SCENES: turned a little from Edmund, whose face was cut in half by the edge)
 const AG = [[1930, 86, 184], [1931, 85, 190], [1951, 70, 284], [1951, 70, 284]];            // Agnes over the candle
 
 export const TAVERN_PAGES = {
