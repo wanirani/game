@@ -11,6 +11,7 @@ import { createClipSource } from './chars/animator.js';
 import { Actor, buildModel, triangleCount } from './chars/actor.js';
 import { buildPlaceholder, plateLetter, preloadPlateFont, clarifyKits } from './chars/placeholder.js';
 import { liftOf, GUARD_ANIM } from './chars/animmap.js';
+import { partyClips } from './chars/party.js';
 import { Markers } from './chars/markers.js';
 import { BallView } from './chars/ball.js';
 import { BALL_LOOK } from './flightlook.js';
@@ -45,6 +46,9 @@ const PREBAKE = ['idle', 'ready', 'gk_ready', 'run', 'sprint', 'walk', 'dribble'
   'pass', 'pass_l', 'shot', 'shot_l', 'chip', 'jump', 'land', 'header', 'volley', 'punch1', 'punch2', 'punch3', 'kick_high',
   'slide_tackle', 'roll', 'spin_move', 'stagger', 'hit_light', 'launched', 'knockdown', 'getup', 'stun', 'gk_dive_r', 'gk_dive_l',
   'gk_catch_high', 'carry', 'cheer', 'power_up', 'block_hit'];
+
+/** 축하 묶음('party')을 받기 시작하는 때(경기 시작 뒤 ms)와 한 사람씩 굽는 틈(ms) */
+const PARTY_LATE = Object.freeze({ ms: 1500, gap: 120 });
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /** 공에 발 맞추기를 비운다 (평행 이동 · 뿌리 돌림 · 기울임 · release 때의 값) */
@@ -156,7 +160,7 @@ export class Chars {
         try {
           const lib = createAnimLib(THREE, { base: 'assets/clips/', fetch: assetsFetch(this.ctx.assets) });
           await lib.init();
-          await lib.load();
+          await lib.load(lib.index.groups.map((g) => g.g).filter((g) => g !== 'party'));   // 축하 묶음은 경기가 시작된 뒤에 (_loadParty)
           return lib;
         } catch (e) {
           this.warn('clip library unavailable - procedural poses only (' + (e && e.message ? e.message : e) + ')');
@@ -170,6 +174,26 @@ export class Chars {
       });
     }
     return this.libPromise;
+  }
+
+  /** 축하 묶음: 경기가 시작된 뒤에 받고, 한 사람씩 틈을 두고 굽는다 (골이 들어간 순간에 멈칫하지 않게). 실패하면 예전 축하 그대로 (경고 한 번) */
+  loadParty() {
+    const lib = this.lib;
+    if (!lib || !lib.index.groups.some((g) => g.g === 'party')) return Promise.resolve(false);
+    if (!this.partyPromise) this.partyPromise = lib.load(['party']).then(() => true, (e) => { this.warn('party clips unavailable (' + (e && e.message ? e.message : e) + ')'); return false; });
+    return this.partyPromise;
+  }
+
+  _partySoon() {
+    clearTimeout(this._partyT);
+    let i = 0;
+    const bake = () => {
+      const a = this.match && this.actors[i++];
+      if (!a) return;
+      for (const n of partyClips(a.heroId)) a.animator._action(this.src.pick(n), 0);
+      this._partyT = setTimeout(bake, PARTY_LATE.gap);
+    };
+    this._partyT = setTimeout(() => { this.loadParty().then((ok) => { if (ok) bake(); }); }, PARTY_LATE.ms);
   }
 
   /** 동작 층 (motion.js, 14.8절)은 경기 그림에서만 — 늦게 읽는다. 실패하면 옛 두 층 섞기 그대로 (경고 한 번) */
@@ -345,6 +369,7 @@ export class Chars {
     this.ballView.reset();
     this._loadPath();
     this._pathOn();
+    this._partySoon();
   }
 
   resync(match) {
@@ -497,7 +522,7 @@ export class Chars {
     }
     // 동작 층: 보이는 방향 = sim 방향을 따라가는 용수철 (연출이 자리를 정하는 동안은 그대로 따른다), 몸 기울임
     const mo = anim.mo;
-    if (mo) yaw = mo.yaw(p, yaw, frame, tp || !!c, alpha);
+    if (mo) yaw = mo.yaw(p, yaw, frame, tp || !!c, alpha, match);
     // 1) 지난 프레임의 높이 · 방향으로 뿌리를 놓고 (덧입힘이 세계 자리를 쓴다)
     root.position.set(x, y + anim.lift, z);
     this._setRootTurn(root, yaw + anim.yawOffset, anim.align);
@@ -658,9 +683,10 @@ export class Chars {
       const hp = match.players[b.owner];
       if (hp && hp.state === 'kick' && hp.sub === 'gkThrow') this.getAnchor(b.owner, 'handR', pos);
       else {
+        const hw = this.actors[b.owner].animator.lastSpec.hand || 0;       // 던지려고 들어 올리면 오른손으로 (animmap 의 gkHoldRow)
         this.getAnchor(b.owner, 'handL', pos);
         this.getAnchor(b.owner, 'handR', this._v);
-        pos.add(this._v).multiplyScalar(0.5);
+        pos.lerp(this._v, 0.5 + 0.5 * hw);
       }
     }
     this._smoothBall(b, pos, frame);
@@ -688,6 +714,7 @@ export class Chars {
   }
 
   end() {
+    clearTimeout(this._partyT);
     this.markers.end();
     if (this.path) this.path.reset();
     for (const a of this.actors) {

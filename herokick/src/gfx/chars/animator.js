@@ -19,6 +19,9 @@ export const CLIP_FALLBACK = Object.freeze({
   sp_skyfall: 'plunge', sp_stomp: 'ground_slam', sp_axe: 'heavy', sp_rapid: 'kick_high', celebrate_backflip: 'cheer', flex: 'cheer', victory: 'cheer',
   celebrate_slide: 'kneel_down', defeat_tantrum: 'kneel_down', taunt: 'roar', blown_away: 'launched', shocked: 'stun', stumble: 'stagger', burn_hop: 'backhop',
   knee: 'tackle_stand', elbow: 'thrust', hammer: 'heavy', kip_up: 'roll',
+  // 'party' 묶음 (경기가 시작된 뒤에 온다)과 새 축구 · 골키퍼 동작
+  party_applaud: 'cheer', party_wave: 'cheer', party_shrug: 'idle', sad_head: 'idle', sad_knees: 'kneel_down', tired: 'idle', call_ball: 'wave',
+  back: 'backpedal', cut: 'run_stop', hurdle: 'jump', trip: 'stumble', gk_parry: 'block_hit', gk_tip: 'gk_catch_high', gk_smother: 'gk_scoop', gk_scoop_run: 'gk_scoop', gk_long: 'gk_throw',
 });
 /** 대신 트는 줄보다 절차 자세가 나은 것 */
 export const PROC_PREFER = Object.freeze({ punch1: 'jab', punch2: 'hook' });
@@ -57,7 +60,7 @@ export function createClipSource(lib, proc) {
         out = meta && meta.fallback && meta.bad && PROC_PREFER[name] ? 'proc:' + PROC_PREFER[name] : n;
       }
     }
-    picks.set(name, out);
+    if (!lib || !name || out === name || name.startsWith('proc:') || !lib.has(name) || lib.loaded(name)) picks.set(name, out);   // 아직 오는 중인 클립의 대신은 외우지 않는다 (늦게 받는 'party' 묶음)
     return out;
   }
   function meta(actual) { return actual.startsWith('proc:') ? proc.meta(actual.slice(5)) : lib.meta(actual); }
@@ -122,7 +125,7 @@ export class Animator {
     this.spec = createSpec();
     this.lastSpec = createSpec();
     this.view = {
-      hero: actor.model, lib: src.lib, ball: new THREE.Vector3(), prev: null, out: createSpec(), s: 0, memo: {}, landTicks: -1,
+      hero: actor.model, who: actor.heroId, lib: src.lib, ball: new THREE.Vector3(), prev: null, out: createSpec(), s: 0, memo: {}, landTicks: -1,
       has: src.has, dur: src.dur, speed: src.speed, tOf: src.tOf, picked: src.pick, special: opts.special || (() => null),
     };
     this.stride = { a: 0, b: 0, tick: -1 };
@@ -248,7 +251,7 @@ export class Animator {
       case 'sync': {
         const tEv = this.src.tOfActual(actual, spec.ev || 'contact');
         if (s < spec.sEv) {
-          const have = Math.max(1e-3, spec.sEv / 60), k = clamp(tEv / r / have, 0.5, 2.5);
+          const have = Math.max(1e-3, spec.sEv / 60), k = clamp(tEv / r / have, 0.5, spec.kMax);
           return Math.max(0, tEv - ((spec.sEv - s) / 60) * r * k);
         }
         const have = Math.max(1e-3, (spec.sEnd - spec.sEv) / 60), k = clamp((D - tEv) / r / have, 0.6, 2.0);

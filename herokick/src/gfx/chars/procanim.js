@@ -170,6 +170,10 @@ const readyYaw = (deg) => addRot(S.ready, 'hips', [0, deg, 0]);
 const crouchArmsPalms = patch(S.crouch, { armL: S.palms.rot.armL, forearmL: S.palms.rot.forearmL, armR: S.palms.rot.armR, forearmR: S.palms.rot.forearmR });
 const flipKey = (base, rx, dy, over = {}) => patch(addRot(base, 'hips', [rx, 0, 0]), { dy, ...over });
 
+const SALUTE = P({ chest: [-5, 0, 0], head: [-3, 0, 0], armL: [0, 0, -30], forearmL: [-10, 0, -4], armR: [-10, 61, -81], forearmR: [-30, 56, -62], uplegL: [0, 0, 2], uplegR: [0, 0, -2] });
+const GREET = P({ chest: [2, 0, 0], armL: [-47, -33, -6], forearmL: [-17, -30, -49], armR: [-47, 33, 6], forearmR: [-17, 30, 49], uplegL: [0, 0, 3], uplegR: [0, 0, -3] });
+const GREET_LOW = patch(addRot(addRot(addRot(addRot(GREET, 'spine', [9, 0, 0]), 'spine1', [9, 0, 0]), 'spine2', [9, 0, 0]), 'head', [12, 0, 0]));
+
 const DEFS = {
   stand: { dur: 2.0, loop: true, keys: [[0, S.stand]], extra: breathe(2.0) },
   ready: { dur: 1.6, loop: true, keys: [[0, S.ready]], extra: breathe(1.6) },
@@ -202,6 +206,9 @@ const DEFS = {
     keys: [[0, S.crouch], [0.30, flipKey(mix(S.crouch, S.tuck, 0.3), -45, 0.25)], [0.55, flipKey(S.stand, -135, 0.50, { uplegR: [-60, 0, 0], legR: 10, uplegL: [20, 0, 0], legL: 70, armL: [-20, 0, 60], armR: [-20, 0, -60] })], [0.75, flipKey(S.tuck, -250, 0.30)], [1.00, flipKey(S.crouch, -360, S.crouch.dy)]],
   },
   fly: { dur: 0.90, ev: [[0.10, 'takeoff'], [0.45, 'contact'], [0.80, 'land']], keys: [[0, S.crouch], [0.45, S.fly], [0.80, S.tuck], [0.90, S.crouch]] },
+  // 골 축하 (party.js): 이마에 손끝을 대는 경례 · 두 손을 모아 하는 인사
+  salute: { dur: 2.4, hold: true, keys: [[0, S.stand], [0.32, SALUTE], [2.4, SALUTE]], extra: breathe(1.2) },
+  greet: { dur: 2.2, hold: true, keys: [[0, S.stand], [0.35, GREET], [0.75, GREET_LOW], [1.25, GREET_LOW], [1.7, GREET], [2.2, GREET]] },
   cheer: { dur: 1.0, loop: true, keys: [[0, S.cheer]], extra: (t) => ({ rot: {}, dy: 0.04 * Math.sin(2 * Math.PI * 2 * t) }) },
   kneel: { dur: 0.80, hold: true, keys: [[0, S.ready], [0.80, S.kneel]] },
   sit: { dur: 0.80, hold: true, keys: [[0, S.ready], [0.80, S.sit]] },

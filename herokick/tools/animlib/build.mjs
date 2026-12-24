@@ -144,6 +144,7 @@ function process1(c) {
   if (c.roll) preRot(F, 'hips', 2, c.roll);                    // 골반을 세계 Z 축으로 기울인다 [[초, 도], …] — + = 머리가 캐릭터의 오른쪽(-X)으로. 선 자세를 옆으로 눕힐 때 (골키퍼 다이빙)
   if (c.pitch) preRot(F, 'hips', 0, c.pitch);                  // 골반을 세계 X 축으로 숙인다 [[초, 도], …] — + = 앞으로 엎어지는 쪽
   if (c.bend) for (const [bk, w] of Object.entries(BEND)) preRot(F, bk, 0, c.bend, w);   // 윗몸(척추 3마디 + 목)을 앞으로 숙인다 [[초, 도], …] — + = 앞으로. 헤더의 이마 찍기를 만들 때
+  if (c.pose) for (const [bk, axis, keys] of c.pose) preRot(F, bk, axis, keys);   // 뼈 하나를 덧돌린다 [[뼈, 축, [[초, 도], …]], …] — 팔꿈치 굽히기 · 턱 당기기 같은 작은 고침
   const rootRaw = Float32Array.from(F.root);                  // 이동을 빼기 전의 골반 자리 (다이빙 거리를 잴 때)
   const info = C.fixRoot(F, xz, 'keep');
   // 뺀 이동의 속도 (m/s) — 접촉 방향을 세계 기준으로 적을 때 도로 더한다
@@ -151,6 +152,10 @@ function process1(c) {
   if (typeof c.dy === 'number' && c.dy) for (let k = 0; k < F.n; k++) F.root[k * 3 + 1] += c.dy / HIP;   // 몸 전체를 위아래로 옮긴다 (m) — 원본이 바닥 밑에 잠겨 있을 때
   else if (Array.isArray(c.dy)) for (let k = 0; k < F.n; k++) F.root[k * 3 + 1] += keyAt(c.dy, k * dt) / HIP;   // [[초, m], …] 키를 따라 (옆으로 눕힌 몸을 바닥까지 내릴 때)
   if (Array.isArray(c.dx)) for (let k = 0; k < F.n; k++) F.root[k * 3] += keyAt(c.dx, k * dt) / HIP;        // [[초, m], …] 몸 전체를 옆으로 (+ = 왼쪽)
+  if (c.walk != null) {                                       // 그때 몸이 보는 쪽(turn)으로 정말로 나아가게 한다: m/s 또는 [[초, m/s], …] — 제자리걸음 원본의 발이 미끄러지지 않게
+    const vAt = (t) => (typeof c.walk === 'number' ? c.walk : keyAt(c.walk, t)), yawAt = (t) => ((c.turn == null ? 0 : typeof c.turn === 'number' ? keyAt([[0, 0], [(F.n - 1) * dt, c.turn]], t) : keyAt(c.turn, t)) * Math.PI) / 180;
+    for (let k = 1, x = 0, z = 0; k < F.n; k++) { const t = (k - 0.5) * dt, v = (vAt(t) * dt) / HIP; x += v * Math.sin(yawAt(t)); z += v * Math.cos(yawAt(t)); F.root[k * 3] += x; F.root[k * 3 + 2] += z; }
+  }
   const Jt = C.fk(F, ref);                                    // 높이를 손대기 전 (뜀 · 쓰러짐을 찾는다)
   const T = F.n - 1;
   if (y === 'detrend') { const y0 = F.root[1], y1 = F.root[T * 3 + 1]; for (let k = 0; k <= T; k++) F.root[k * 3 + 1] -= (y1 - y0) * (k / T); }
@@ -176,7 +181,7 @@ function process1(c) {
     ...(far ? { travel: [r2(tr[0]), r2(tr[1])], ...(c.loop ? {} : { moveT: [r2(info.moveT[0]), r2(info.moveT[1])] }) } : {}),
     ...(c.loop && far ? { mps: r2(Math.hypot(tr[0], tr[1]) / dur) } : c.mps ? { mps: c.mps } : {}),
     ...(E.air ? { air: E.air } : {}), ...(dive ? { dive } : {}),
-    cut: [r2(a * dt), r2(b * dt)], ...(c.rev ? { rev: true } : {}), ...(c.mir ? { mir: true } : {}), root: `${xz}/${y}`, ...(c.turn != null ? { turn: c.turn } : {}), ...(c.dy ? { dy: c.dy } : {}), ...(c.roll ? { roll: c.roll } : {}), ...(c.pitch ? { pitch: c.pitch } : {}), ...(c.bend ? { bend: c.bend } : {}), ...(c.use ? { use: c.use } : {}), ...(c.meta ?? {}),
+    cut: [r2(a * dt), r2(b * dt)], ...(c.rev ? { rev: true } : {}), ...(c.mir ? { mir: true } : {}), root: `${xz}/${y}`, ...(c.turn != null ? { turn: c.turn } : {}), ...(c.dy ? { dy: c.dy } : {}), ...(c.walk != null ? { walk: c.walk } : {}), ...(c.roll ? { roll: c.roll } : {}), ...(c.pitch ? { pitch: c.pitch } : {}), ...(c.bend ? { bend: c.bend } : {}), ...(c.use ? { use: c.use } : {}), ...(c.meta ?? {}),
   };
   return { c, L, F, meta, loopErr, loopCost, tracks: L.tracks.length };
 }

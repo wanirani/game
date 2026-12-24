@@ -21,7 +21,7 @@
 //   turn   몸을 Y 축으로 더 돌린다 — 수(도): 처음 0 에서 끝에 그 각까지 고르게 (한 바퀴에 조금 못 미치는 회전을 딱 한 바퀴로 맞출 때), [[초, 도], …]: 키를 따라 (+ = 캐릭터의 왼쪽으로)
 //   dy     몸 전체를 위아래로 옮긴다 (m) · air 1 = 뜀이 여럿 잡힐 때 가장 높이 뜬 구간만 takeoff/land 로 적는다 (noAuto 에 'air' 를 적으면 뜀 통계 air 를 싣지 않는다)
 //   roll   골반을 세계 Z 축으로 기울인다 [[초, 도], …] (+ = 머리가 캐릭터의 오른쪽 -X 로) · pitch 세계 X 축으로 (+ = 앞으로 엎어지는 쪽) · bend 윗몸(척추 + 목)을 앞으로 숙인다 [[초, 도], …]
-//          dy 는 [[초, m], …] 키로도 적을 수 있다 (옆으로 눕힌 몸을 바닥까지 내릴 때) · dx [[초, m], …] 몸 전체를 옆으로
+//          dy 는 [[초, m], …] 키로도 적을 수 있다 (옆으로 눕힌 몸을 바닥까지 내릴 때) · dx [[초, m], …] 몸 전체를 옆으로 · pose [[뼈, 축 0–2, [[초, 도], …]], …] 뼈 하나를 덧돌린다 (팔꿈치 굽히기 · 턱 당기기) · walk m/s 또는 [[초, m/s], …] 몸이 보는 쪽으로 정말로 나아가게 한다 (제자리걸음 원본)
 //   aim    true | {deg, in:[초,초], out:[초,초], hold, min} — 타격 순간 부위가 움직이는 수평 방향이 +Z 가 되게 몸을 Y 축으로 돌려 굽는다 (처음 · 끝은 앞을 본다). index 의 줄에 aim: 각(도) 이 실린다
 //   mps    제자리 순환 클립이 뜻하는 이동 속도 m/s · use 쓰임 한 줄 · meta {…} index.json 의 그 줄에 그대로 실을 값 (예: {launch:'overhead'})
 //   bad    true = 사서 보니 못 쓸 동작이라 만들지 않는다 → fallback 클립으로 대신하는 줄 {n, alias:<fallback>, fallback:true, bad:true} 을 넣는다 (why = 까닭 한 줄)
@@ -35,8 +35,8 @@ import path from 'node:path';
 import * as C from './core.mjs';
 
 /** 이 도구가 만드는 묶음 (옛 묶음 locomotion · combat · reactions · magic · story · enemy 는 건드리지 않는다) */
-export const NEW_GROUPS = ['soccer', 'fight', 'keeper', 'special', 'emote', 'react'];
-export const GROUP_KO = { soccer: '축구 (슛 · 패스 · 드리블 · 헤더 · 태클)', fight: '격투 (잽 · 훅 · 발차기)', keeper: '골키퍼', special: '필살기 발동 동작', emote: '세리머니 · 감정', react: '피격 · 넉다운', locomotion: '이동', combat: '전투(옛)', reactions: '피격(옛)', magic: '마법(옛)', story: '이야기(옛)', enemy: '적 전용(옛)' };
+export const NEW_GROUPS = ['soccer', 'fight', 'keeper', 'special', 'emote', 'react', 'party'];
+export const GROUP_KO = { soccer: '축구 (슛 · 패스 · 드리블 · 헤더 · 태클)', fight: '격투 (잽 · 훅 · 발차기)', keeper: '골키퍼', special: '필살기 발동 동작', emote: '세리머니 · 감정', react: '피격 · 넉다운', locomotion: '이동', combat: '전투(옛)', reactions: '피격(옛)', magic: '마법(옛)', story: '이야기(옛)', enemy: '적 전용(옛)', party: '골 장면 (영웅마다 다른 세리머니 · 동료의 환호 · 진 편의 몸짓) — 경기가 시작된 뒤에 받는다' };
 
 /**
  * kind → 이벤트 찾는 규칙.
@@ -102,10 +102,11 @@ function normClip(o, inherit = {}) {
   for (const k of ['loop', 'rev', 'mir']) if (typeof o[k] === 'boolean') c[k] = o[k];
   for (const k of ['xz', 'y', 'at', 'limb', 'use']) if (typeof o[k] === 'string') c[k] = o[k];
   if (typeof o.root === 'string' && /^(auto|loop|keep)(\/(keep|zero|clamp|detrend))?$/.test(o.root)) { const [a, b] = o.root.split('/'); c.xz = a; if (b) c.y = b; }   // "keep/clamp" 처럼 한 칸에 적어도 된다
-  for (const k of ['fps', 'speed', 'hits', 'from', 'to', 'mps', 'dy', 'air']) if (typeof o[k] === 'number') c[k] = o[k];
+  for (const k of ['fps', 'speed', 'hits', 'from', 'to', 'mps', 'dy', 'air', 'walk']) if (typeof o[k] === 'number') c[k] = o[k];
   if (typeof o.turn === 'number' || (Array.isArray(o.turn) && o.turn.length >= 1 && o.turn.every((v) => Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number')))) c.turn = o.turn;
   const isKeys = (v) => Array.isArray(v) && v.length >= 1 && v.every((x) => Array.isArray(x) && x.length === 2 && x.every((y) => typeof y === 'number'));
-  for (const k of ['roll', 'pitch', 'bend', 'dy', 'dx']) if (isKeys(o[k])) c[k] = o[k];   // 검수에서 더한 칸 (build.mjs process1 의 설명)
+  for (const k of ['roll', 'pitch', 'bend', 'dy', 'dx', 'walk']) if (isKeys(o[k])) c[k] = o[k];   // 검수에서 더한 칸 (build.mjs process1 의 설명)
+  if (Array.isArray(o.pose)) { const p = o.pose.filter((x) => Array.isArray(x) && typeof x[0] === 'string' && x[1] >= 0 && x[1] <= 2 && isKeys(x[2])); if (p.length) c.pose = p; }
   if (o.aim === true || (o.aim && typeof o.aim === 'object' && !Array.isArray(o.aim))) c.aim = o.aim; else if (o.aim === false || o.aim === null) delete c.aim;
   const tc = first(o, 'tContact', 't_contact', 'contactT', 'contact_t', 'hitT', 'hit_t'); if (typeof tc === 'number' || (Array.isArray(tc) && tc.every((v) => typeof v === 'number'))) c.tContact = tc;
   if (Array.isArray(o.ev)) c.ev = o.ev.filter((e) => Array.isArray(e) && typeof e[0] === 'number' && typeof e[1] === 'string');

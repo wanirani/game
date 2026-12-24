@@ -583,11 +583,28 @@ if (want.includes('stand')) {
     check(swept.n > 10000 && swept.gone === 0, `${pitch} ${seed}: 어느 쪽에서 보던 골이든 카메라가 끝 관중석에 들지 않는다`, `훑은 골 ${swept.n} · 사라진 골 ${swept.gone} · 가장 먼 눈 |x| ${swept.far.toFixed(2)} m${swept.ex ? ' · ' + JSON.stringify(swept.ex) : ''}`);
   }
 }
-// 넣은 선수의 축하: 한 경기에서 바로 앞 골과 같은 것이 나오지 않는다. 다를 때는 sim 이 고른 것 그대로다 (브라우저 없이)
+// 넣은 선수의 축하 (브라우저 없이). ① 영웅이 정한다: 같은 영웅은 언제나 같은 축하, 주장 여덟은 혼자만 쓰는 것, 한 나라의 다섯은 서로 다르다 (chars/party.js).
+// ② 축하 묶음을 아직 못 받았으면 예전 규칙: 한 경기에서 바로 앞 골과 같은 것이 나오지 않고, 다를 때는 sim 이 고른 것 그대로다
 if (want.includes('party')) {
-  console.log('\n[party] 이어진 골의 축하가 서로 다르다');
+  console.log('\n[party] 축하는 영웅이 정한다. 축하 묶음이 없으면 이어진 골의 축하가 서로 다르다');
   const A = await import(pathToFileURL(path.join(ROOT, 'src/gfx/chars/animmap.js')).href);
-  const shown = (match, k, lead = true) => { const o = A.resolveAnim({ id: 3, state: 'emote', sub: 'celebrate' + k, act: { lead }, ki: 0 }, match, { s: 200, dur: () => 4, speed: () => 1, memo: {} }); return o.clip; };
+  const show = (who, has) => (match, k, lead = true) => { const o = A.resolveAnim({ id: 3, state: 'emote', sub: 'celebrate' + k, act: { lead }, ki: 0 }, match, { s: 200, who, has, dur: () => 4, speed: () => 1, memo: {} }); return o.clip; };
+  const D = await import(pathToFileURL(path.join(ROOT, 'src/data/index.js')).href);
+  await D.loadData();
+  const nations = D.listTeams().filter((t) => !t.custom).map((t) => D.resolveTeam(t.id)), clipOf = {};
+  let fickle = 0;
+  for (const t of nations) for (const s of t.slots) {
+    const f = show(s.heroId, () => true), all = [];
+    for (let g = 0; g < 12; g++) { const m = { goal: { tick: g }, rng: {} }; all.push(f(g % 2 ? Object.create(m) : m, 1 + (g % 4))); }
+    clipOf[s.heroId] = all[0]; if (new Set(all).size !== 1) fickle += 1;
+  }
+  const names = Object.keys(clipOf), capt = nations.map((t) => t.captain);
+  const shared = capt.filter((c) => names.some((n) => n !== c && clipOf[n] === clipOf[c]));
+  const dull = nations.filter((t) => new Set(t.slots.map((s) => clipOf[s.heroId])).size !== t.slots.length).map((t) => t.id);
+  check(names.length === 40 && capt.length === 8 && fickle === 0, '영웅마다 언제나 같은 축하', `영웅 ${names.length} · 바뀌는 영웅 ${fickle}`);
+  check(shared.length === 0, '주장 여덟은 저마다 혼자만의 축하', shared.join(' ') || capt.map((c) => clipOf[c]).join(' '));
+  check(dull.length === 0, '한 나라의 다섯은 서로 다른 축하', dull.join(' ') || `가짓수 ${new Set(Object.values(clipOf)).size}`);
+  const shown = show(undefined, () => false);
   const own = [1, 2, 3, 4].map((k) => shown({ goal: { tick: k }, rng: {} }, k));
   let same = 0, moved = 0, wobble = 0, n = 0;
   for (let seed = 1; seed <= 50; seed++) {

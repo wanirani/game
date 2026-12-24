@@ -191,6 +191,7 @@ function createSession(ctx) {
 
   async function setHero(id) {
     await chars.ensureLib();
+    if (chars.loadParty) await chars.loadParty();                 // 경기에서는 늦게 받는 축하 묶음도 여기서는 바로
     if (s.done) return;
     clearOverlays();
     disposeActors();
@@ -252,6 +253,7 @@ function createSession(ctx) {
 
   async function check() {
     await chars.ensureLib();
+    if (chars.loadParty) await chars.loadParty();                 // 경기에서는 늦게 받는 축하 묶음도 여기서는 바로
     const L = lib();
     const items = [];
     s.checking = true;
