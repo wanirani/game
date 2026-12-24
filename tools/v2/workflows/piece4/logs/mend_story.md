@@ -7,3 +7,6 @@
 - 20:25 S1c: film `hammer_passed` 2.6 s: the corridor's fire, breathing now; the loan itself is on the talk's pages (looked at: the hunter holds it out, Bran weighs it, he has it).
 - 20:26 S3: p4.road_dead (both faces to us, near), p4.answer (Osvin seen from the east door, no dead in the picture), the landlady stands still while another speaks (people.js talk3, piece 4 only).
 - 20:27 taken over from mend_lines.md: LOOK K3 (threeline.js, five numbers); MAIN: the joined Bran's row `when: '-'` (people.js), so that `_wait` alone places him after a load.
+- 20:29 S2 proof (whole beats w3, reading pace): Bran drawn in Rolf ×4, Dit, Loren, Markus ×3, Gareth's end ×4, loan ×4, corridor end, cool, captain: yes everywhere (looked at every relief picture). 79 rows, missing 0, failed 0, by hand 0; one speaker outside the picture: ev6_pot page 5 (Hadwin) -> own two-shot in films4.js.
+- 20:29 S3: road_dead both pages looked at: Sera's face lit, near, the moon behind. answer: the id was wrong (osvin_forge), set right, to be looked at.
+- 20:29 S4 started (scratch s4.mjs: play into the middle, close the app, open, lose, fight on); S5 started (scratch s5.mjs).

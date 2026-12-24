@@ -67,7 +67,7 @@ export class StageCam {
     this.stays = false; this.line3 = null;   // PIECE 4 (films4b.js chain_takes): the picture stays between the last word and the hand that lets go, until the story calls the camera away · the three men in one line (threeline.js)
     this.held = { e: null, a3: null, x: 0.5, z: 0.5, dx: 0.001, dz: 0.001, up: 0.001, t: 0.5 };      // a boss that has been sent stays until her last word is said
     this.hush = 1.001;      // the beams of her mirrors and what they lay on the floor: turned down while anybody speaks (nightfx.js)
-    this.undo = null;      // what a set picture changed in the world (a figure in a glass): put back when the talk lets go
+    this._undo = null;     // what a set picture changed in the world (a figure in a glass): put back when the talk lets go (see `undo` below)
     this.ham = 0;      // PIECE 4: whose hands the old hammer is in on this page, ahead of the story: 1 Bran's, -1 not his (people.js _hammer)
     this.actT = 0.5; this.nodT = 0.5; this.lines = 0; this.heroClips = null; this.look = 0.5;
   }
@@ -213,6 +213,9 @@ export class StageCam {
     for (let i = 0; i < GL.length; i++) { const r = G[i * 4 + 3], dx = S ? G[i * 4] - S.x : 0, dz = S ? G[i * 4 + 2] - S.z : 0, near = S ? dx * dx + dz * dz < 160000 : GL[i].r < r - 0.01; if (near && k < 1) { GL[i].r = r * k; n++; } else if (GL[i].r !== r) GL[i].r = r; }
     this.dimN = n;
   }
+  /** `d.undo = f`: what a picture has changed is put back when the talk lets go. Two pictures of one scene (a film and the talk right behind it, two people sent away) each keep theirs: the last one first */
+  get undo() { return this._undo; }
+  set undo(f) { const U = this._undo; this._undo = f === null || U === null || U === f ? f : (d) => { try { f(d); } finally { U(d); } }; }
   _letGo() {
     if (this.dimN) this._halos(null, 1);
     const L = this.sc.people?.list ?? []; for (let i = 0; i < L.length; i++) { const p = L[i]; p.act = null; p.face = null; p.eye = null; }

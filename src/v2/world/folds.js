@@ -149,9 +149,6 @@ export const AREA_FOLDS = {
     "grounds": {
       "flag": "stone"
     },
-    "sidegate": {
-      "flag": "stone"
-    },
     "deep": {
       "flag": "stone"
     }

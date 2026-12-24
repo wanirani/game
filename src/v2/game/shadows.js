@@ -108,7 +108,7 @@ export class Shadows {
     // things: one cell per kind (name, variant, turn), as many quads as things
     const keys = new Map(), byName = new Map(), gl = this.glr.gl; let nk = 0;
     for (const P of parts) {
-      if ((P.t !== 'prop' && P.t !== 'deco') || !THINGS.has(P.mesh) || P.shadow === false || P.tip || P.tipX) continue;
+      if ((P.t !== 'prop' && P.t !== 'deco') || !THINGS.has(P.mesh) || P.shadow === false || P.tip || P.tipX || (S?.hide && P.chunk && S.hide.some((r) => r.chunks.includes(P.chunk)))) continue;   // (stage.hide, PIECE 4: a room that is not drawn from the hall below takes its bell along, so its shadow may not hang there alone)
       const rot = Math.round((P.rot ?? 0) * 2.5) / 2.5, key = [P.mesh, P.kind ?? P.v ?? '', P.flip ? 1 : 0, rot, P.state ?? '', P.w ?? '', P.d ?? ''].join('|');
       let c = keys.get(key);
       if (!c && nk < NSTAT) { c = this._thing(P, S, nk); if (c) { nk++; keys.set(key, c); if (!byName.has(P.mesh)) byName.set(P.mesh, c); } yield; if (this.glr.lost) return; }
