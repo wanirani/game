@@ -671,6 +671,10 @@ The rules and the body are there; **the game does not play her yet** (`can:playA
 - **Bots and measures**: `seraBot(sim, inp, st)` in `tools/v2/play_bot.mjs` (the bind); `node tools/v2/balance3d.mjs --piece 2 --fights chapel_sera [--slv 1|2] [--wind 1]` (the real chapel). 100 seeds, normal, level 1: usual player 60 s, beginner 93 s, no falls. The bind: 60 of 60 done in 11 to 14 s.
 - **Tests**: 18 lines "Sera" at the end of `play_rules_test.mjs`.
 
+## 19b. One who fights beside the hero (MEND 3, 2026-12-24) — `sim.js lash`, `game/duo.js Watch`
+`sim.lash({ x, y, z, dirX, dirZ }, reach)` → how many were struck. Everybody the lash passes over (within `e.r + 16` of its line, up to `reach`) takes half a common blow (`ALLY`, `mv.ally === true`) and is driven back. It fills no gauge and stops no time; the
+scene shows it with its own light, sound and a paler number, without shaking the picture or the phone (`_strike(…, quiet)`). Kael uses it while he holds the chapel's west door and Sera is played: he strikes whoever comes within 215 px, about every two seconds.
+
 ## 20. The bell strikes, and the great blow 「만월의 종」 (2026-12-24) — `src/v2/play/ult.js` (new), `tune.js`, `sim.js`, `heroes.js`
 
 **The short bell is a blow** (`TUNE.bellHit`; off = the game before, bit for bit). At `echoAt` (0.2 s, event `bell`) a ring begins to run over the ground: `sim.rb { on, t, x, y, z, r }`, `r = t × TUNE.bellV` (1180 px/s) up to `echoR` 260. Whoever it reaches is struck on that tick: row `BELL_ROW` (`mv.id 'bell'`, weapon `'bell'`), about 9.

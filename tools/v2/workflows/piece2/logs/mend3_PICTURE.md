@@ -13,3 +13,4 @@
 04:57 FOUND (not mine): people.js:134 _belt throws in the ward guard scene (duo.js Watch has no belt); edit sent to main, not applied by me
 05:01 12 pairs written (returned_shot = staged probe); screens fold_open running, machine at load 23
 05:17 screens fold_open still running (no failure so far); people.js _belt line still unchanged
+05:25 screens fold_open OK 206/0; phone2 running
