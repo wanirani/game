@@ -9,3 +9,4 @@
 - 21:32 yard tonight (S_yardn_0/1): chain smith: red lane before the hook, hook and hammer in his hands, 12, 13, -8: read in time, each blow answered. (My tool set the hunter over the ditch: he falls and is set back, -8. No finding.) The wheel in the running game: a held control of my tool does not open it (it wants a touch), so it is looked at on the test page.
 - 21:34 captain part II, the charge (S_cap2_0): violet lane over the floor, 6 / 7 / 10 with sparks at each blow, fine; the seven marks are grey there too (LB1 seen from a second start).
 - 21:34 screens (ui_piece4, fold_open and phone2, 24 ok): wheel with both faces and 취소, shield button, held button with ring while Hadwin speaks, 불씨통, seven marks: all whole, nothing cut, nothing under another. Good.
+- 21:38 Bran's skills page on phone2: whole, four cards, sentences whole, good. 장면 고르기 on phone2, page 4장: good; page 5장 see below.

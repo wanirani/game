@@ -13,5 +13,7 @@
 ## F1 - UGLY (every player, scale room): Bran's words over Ian stand on the glass as a notice with an empty hole where his shield should be
 forge_now, ev6_relief_ian (one of the twins relieved while the other fights). Picture /tmp/claude-0/v4/v3b_play_b/twins_ian_2.png (crop1.png): 「이안. 저울은 내가 보겠소. 교대요.」 with a blank square at its left, so nobody sees who says it; the notice above has its bell.
 Cause: storyhost.js 473 asks for icon 'shield_sun'; hud.js bakeToast draws with sprite(), whose atlas knows the name only as 'i_shield_sun' (atlas_map4.js 2; draw.js sprite() returns silently for an unknown name).
-Edit src/v2/game/storyhost.js 473: `{ icon: 'shield_sun', time: 3.4 }` -> `{ icon: 'i_shield_sun', time: 3.4 }`.
+Edit src/v2/game/storyhost.js 473: `{ icon: 'shield_sun', time: 3.4 }` -> `{ icon: 'i_shield_sun', time: 3.4 }`.  TRIED in the page (hud.toast called with both names, picture toast.png): the first has the hole, the second his shield.
 - 21:31 P2 also with Dit at 1 health first (forced): relief, flag, Ian fights on, then Ian: group clear, goal hold_plates. Good.
+- 21:34 L-d in the page: fallen in the bats' wave and in the last wave at the side gate: he stands up near the gate, all four of the wave are awake again within seconds and the next wave comes. Good.
+- 21:36 the captain and the cooling room, refuted as a finding: by himself he stays in his hall (20 s, hunter at x 2218: he waits at x 1960); only a charge carries him through the door and he walks home. Brought to his knee in the cooling room, the story sets him before his anvil (1500,2330), hunter and Bran beside him; relief, last words, goal anchor_to_past all right.
