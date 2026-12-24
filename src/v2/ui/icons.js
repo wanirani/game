@@ -235,6 +235,28 @@ const DRAW = {
     c.lineWidth = 2.4; c.strokeStyle = 'rgba(96,54,18,0.75)'; c.beginPath(); c.ellipse(-16, 4, 14, 18, 0, 0, TAU); c.stroke(); c.beginPath(); c.ellipse(-16, 4, 7, 9.5, 0, 0, TAU); c.stroke(); dot(c, -16, 4, 2.6, 'rgba(96,54,18,0.85)');
     c.beginPath(); c.moveTo(-16, 4); c.lineTo(-2, 21); c.stroke();
   },
+  // PIECE 4. Hadwin's fire-pot: a round iron pot with its lid, the half sun on the belly, a wooden grip on the bail, coals breathing through the slots
+  firepot(c) {
+    const g = c.createRadialGradient(0, 14, 4, 0, 14, 46); g.addColorStop(0, 'rgba(255,150,60,0.55)'); g.addColorStop(1, 'rgba(255,90,30,0)'); c.fillStyle = g; c.fillRect(-48, -34, 96, 82);
+    c.beginPath(); c.moveTo(-27, -10); c.bezierCurveTo(-30, -44, 30, -44, 27, -10); c.lineWidth = 9; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#c3cbe2'; c.stroke();
+    c.beginPath(); c.rect(-12, -41, 24, 9); done(c, ['#c9915a', '#6a3f1e'], '#f0c79a', -41, -32, 2.8);
+    c.beginPath(); c.moveTo(-28, -8); c.quadraticCurveTo(-42, 14, -26, 36); c.lineTo(26, 36); c.quadraticCurveTo(42, 14, 28, -8); c.closePath(); done(c, ['#59607f', '#1a1d30'], LINE, -8, 36);
+    c.beginPath(); c.moveTo(-31, -8); c.quadraticCurveTo(0, -27, 31, -8); c.lineTo(28, -1); c.lineTo(-28, -1); c.closePath(); done(c, ['#8f98b8', '#3b425e'], LINE, -20, 0, 3.2);
+    c.fillStyle = '#ffb347'; c.strokeStyle = '#ffb347'; c.beginPath(); c.arc(0, 22, 9, Math.PI, TAU); c.closePath(); c.fill(); c.lineCap = 'round'; c.lineWidth = 4; for (let i = 0; i < 5; i++) { const a = Math.PI + (i + 0.5) * Math.PI / 5; seg(c, Math.cos(a) * 13, 22 + Math.sin(a) * 13, Math.cos(a) * 19, 22 + Math.sin(a) * 19); c.stroke(); }
+    c.lineWidth = 3; c.strokeStyle = '#ff7a2a'; seg(c, -16, 29, 16, 29); c.stroke();
+  },
+  // the hammer of Hadwin I (and Bran's): a long shaft, a heavy square head with two brass bands
+  hammer(c) {
+    c.lineCap = 'round'; seg(c, -34, 38, 12, -12); c.lineWidth = 15; c.strokeStyle = INK; c.stroke(); c.lineWidth = 8.5; c.strokeStyle = '#a4714a'; c.stroke(); c.lineWidth = 2.6; c.strokeStyle = '#f0c79a'; c.stroke();
+    c.save(); c.translate(17, -17); c.rotate(-Math.PI / 4); c.beginPath(); c.moveTo(-17, -29); c.lineTo(17, -29); c.lineTo(20, -23); c.lineTo(20, 23); c.lineTo(17, 29); c.lineTo(-17, 29); c.lineTo(-14, 10); c.lineTo(-14, -10); c.closePath(); done(c, ['#eef2ff', '#59648f'], LINE, -29, 29, 3);
+    c.lineWidth = 3; c.strokeStyle = COL.gold; seg(c, -14, -9, 20, -9); c.stroke(); seg(c, -14, 9, 20, 9); c.stroke(); c.restore();
+  },
+  // Bran's shield with the half sun of the order
+  shield_sun(c) {
+    c.beginPath(); c.moveTo(-28, -36); c.quadraticCurveTo(0, -47, 28, -36); c.lineTo(28, 8); c.quadraticCurveTo(22, 30, 0, 43); c.quadraticCurveTo(-22, 30, -28, 8); c.closePath(); done(c, ['#8fa9ea', '#22306c'], LINE, -44, 43);
+    c.fillStyle = '#ffdf95'; c.strokeStyle = '#ffdf95'; c.beginPath(); c.arc(0, 6, 12, Math.PI, TAU); c.closePath(); c.fill(); c.lineWidth = 3.6; c.lineCap = 'round'; for (let i = 0; i < 5; i++) { const a = Math.PI + (i + 0.5) * Math.PI / 5; seg(c, Math.cos(a) * 16.5, 6 + Math.sin(a) * 16.5, Math.cos(a) * 24, 6 + Math.sin(a) * 24); c.stroke(); }
+    seg(c, -17, 13, 17, 13); c.stroke(); seg(c, -9, 21, 9, 21); c.stroke();
+  },
   // the mark of a row that is still a blank: an empty frame
   blank(c) { c.setLineDash([7, 6]); c.beginPath(); c.rect(-30, -22, 60, 44); c.lineWidth = 3; c.strokeStyle = 'rgba(214,224,250,0.7)'; c.stroke(); c.setLineDash([]); },
   // from the start again: an arrow that comes round to where it left (the pause row that begins the chapter anew)

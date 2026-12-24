@@ -12,3 +12,4 @@
 - 14:23 PASS game_check alloc fold_open: fight 20.0 KB over the shell (about 24 before me, limit 32.8), standing 1.0 KB, 0 page errors
 - 14:33 real brother tried in forge_now (step 4): kneels, called Bran beside him, relief, ev6_relief_rolf, flag, plate turns, empty armour PASS; the same with a save in the middle and a real load: told again once, Bran beside him, flag set PASS. Mended on the way: Bran spoke from the gate's room (now he stays where he stood), and was missing after a load.
 - 14:37 E5 looked at (block: spark, ring, 「막음」) PASS. Requests in: 'heats' in both lists (IRON-RULES), rows boss_captain and dawn_road for the music, the great blow full when road_dead wakes (STORY). chain_waves after a load: _stirred wakes it by sight already.
+- 14:43 PASS after the last edits: piece_open 1,2,4 (0 console errors) · bot --lab 1 (0 failed, 0 helps) · chapter5_play e_card_r2_open -> ev6_forge_enter: 32 beats, 0 failed, 0 helps, 0 page errors, 194 s
