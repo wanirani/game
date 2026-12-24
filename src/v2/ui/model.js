@@ -174,9 +174,11 @@ export function createModel(env) {
     if (test(['keepers_promised', '!elise_home'])) return 'busy';   // (the two keepers at the bell: the way home is the crossing, nothing else)
     return blocked() || 'ok';
   }
+  /** the place of the map he is at: a row 'west/yard' (a part of a large area) before the row of the area itself */
+  function placeOf(a) { if (!a) return null; const k = env.section ? env.section() : null; return (k ? MP.areas[place(a.id) + '/' + k] : null) ?? MP.areas[place(a.id)] ?? null; }
   function bellAt() {   // the awake bell of the map he stands at
     const id = env.bellAt ? env.bellAt() : null, a = env.area ? env.area() : null; if (!id || !a || !MP) return null;
-    const pl = MP.areas[place(a.id)], b = MP.bells.find((q) => q.spot === id && q.place === pl); return b && bellState(b) === 'awake' ? b.id : null;
+    const pl = placeOf(a), b = MP.bells.find((q) => q.spot === id && q.place === pl); return b && bellState(b) === 'awake' ? b.id : null;
   }
   /** PIECE 2: how many rings the valley has heard (the ending card draws them) */
   const ringsHeard = () => (two ? st.state.ring | 0 : 0);
@@ -190,10 +192,10 @@ export function createModel(env) {
     const a = env.area ? env.area() : null, at = bellAt(), over = /^r[24]_end$/.test(st.state.objective), O = (S.OBJECTIVES ?? {})[st.state.objective], G = over ? null : MP.goals[st.state.objective] ?? null;   // over: the last chapter of this edition is told, nowhere to send him
     const bells = []; for (const b of MP.bells) { const s = bellState(b), at0 = MP.places.find((p) => p.id === b.place); if (!s || !at0 || (at0.open && !test(at0.open))) continue;   // (a bell whose place is not on the sheet yet has nowhere to stand)
       bells.push({ id: b.id, name: b.name, place: b.place, mine: !!b.mine && s === 'awake', state: s, go: bellGo(b, at) }); }
-    const reach = st.state.ring | 0, here = a ? MP.areas[place(a.id)] ?? null : null, X = S.TEXT ?? {};
+    const reach = st.state.ring | 0, here = placeOf(a), X = S.TEXT ?? {};
     return {
       wide: MP.rings.length > 2 && reach >= 2, room: !at && inRoom() ? X.toasts?.room_bell ?? '' : '', house: two && a && PLANS[place(a.id)] ? X.sections?.[place(a.id)] ?? null : null, plan: a ? PLANS[place(a.id)] ?? null : null, objective: G ? st.state.objective : null,   // PIECE 2 (mapview.js)
-      era: eraNow(), here: a ? MP.areas[place(a.id)] ?? null : null, at, rings: ringsNow(reach), west: MP.places.some((p) => p.id === 'pass') && reach >= 2, roads: MP.roads,
+      era: eraNow(), here: placeOf(a), at, rings: ringsNow(reach), west: MP.places.some((p) => p.id === 'pass') && reach >= 2, roads: MP.roads,
       places: MP.places.filter((p) => (!p.open || test(p.open)) && !(p.ring >= 2 && reach < 2)).map((p) => ({ id: p.id, name: p.name, x: p.x, y: p.y, art: p.art, far: !!p.far, now: !!p.seen && test(p.seen.now), past: !!p.seen && test(p.seen.past) })),
       bells, awake: bells.filter((b) => b.state === 'awake').length, night: test(['done:ev_past_wake']),   // night: he has been in the other one
       goal: G ? { place: G[0], era: G[1], bell: G[2] ?? null, text: O ? O.text : '' } : null, rest: over && O ? O.text : '', letters: letters(),

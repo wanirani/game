@@ -65,3 +65,14 @@ in, 15:23, engine: P3 (tools/v2/chapter5_refs.mjs, called by story_check --piece
 in, 15:34, engine: P6 part 2 (area.js makes the parts itself, forge.js needs nothing; if FORGE-A adds rows g1..g3 they are taken instead)
 - PASS in the page (15:34): 1697 first, by Eshville's great bell with the ember pot, before the road was ever walked tonight: west gate of 1697 opens, the cart's dead, Osvin; nothing locks (his order of P9 holds here too: the dead fall before anybody asks). PASS stair of 1697 with the slab laid: he walks over the stone, the stair says 「오늘 밤의 요새를 먼저 살펴봐야 합니다.」 PASS the map at every one of these moments opens and has a goal (but see P8).
 in, 15:44, engine: P8 part 1 (storyhost.js `section`; parts 2 and 3 are UI's: ui/model.js) · P9 (both lines, the sheet's table too)
+
+- **P-G1 (WRONG, from GARETH, 15:49) ENGINE, src/v2/game/chapter.js _stand(): THE APP CLOSED BETWEEN A FALL AND THE CAPTAIN'S WAKING GIVES HIM ALL HIS HEALTH BACK** (measured: 0.866 -> 1, in part II 0.539 -> 1 and part I again). One line: `if (!fresh && e.bphase === 2) B.cur = B.hp;` -> `if (!fresh && (e.bphase === 2 || D.locks !== undefined)) B.cur = B.hp;` (only the captain has D.locks). Proved: tools/v2/gareth_states.mjs --patch: 28 of 28; without it 4 fail.
+
+## REPORT (15:51 UTC)
+VERDICT: round 2 may build on, but P10 first: a fall in the first fight of the chapter shuts the player out. One line in west.js.
+ORDER: P10 BLOCKER · P0 · P1 (in) · P2 · P8 · P9 · P6 grates (in) · P3 (in) · P4 · P5 (in).
+CORRECTION to PASS "cuts": my earlier walk with 0 helps did not see P10, because the bot calls her only at the bank and did not fall there.
+PROOF OF THE EDITS: P10's edit only in the Sim (12 of 12 cases go through); the page run with it never started (load above 8). P0's edit in the Sim and story_walk4; P8 and P9's edits only story_walk4 and story_check --piece 4 (P8's not in the page). The page proof of P0's and P8's edit failed at 15:40 because my copy had no index.html: my mistake, no finding against the edits.
+MY MISTAKES: two browser starts above load 8 (14:48, 14:54); of multi.txt (15:28) the parts early, pastair, fogclose ran on the wrong save and are void, repeated right at 15:32.
+NOT TESTED: b_dismissed and s8_bride_sent to the pot · the d_* saves · ?piece=2 in the page with e_card_r2_open · alloc · piece2_saves_check in the page · the bare forge room by room in the page · the anvil's blows by hand · fog_3 from the west · the live tree after round 2's edits.
+New files of mine in the frozen tree only: tools/v2/vp_*.mjs. All my processes stopped, my copies in /dev/shm deleted.

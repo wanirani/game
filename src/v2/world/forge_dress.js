@@ -78,7 +78,7 @@ export function dressForge(k) {
   }
 
   // ═════════ R7 as the hub sees it ═════════ the furnace's mouth, the anvil dark before it, the anchor bell; tonight red and dead still
-  const z7 = F.furnace[1]; add('deep', deco('greatfurnace', AX, DN, z7, { h: 520, coals: now ? 0.4 : 1 }), deco('ironround', AX, DN, AZ, { r: 300 }), L(AX, DN + 100, 2600, 900, now ? RED : COPPER, now ? 2.6 : 2.3), L(AX, DN + 60, 2330, 480, now ? RED : COPPER, 1.2), L(AX, DN + 90, 2215, 340, now ? [1, 0.5, 0.28] : HONEY, now ? 3.1 : 0.8));
+  const z7 = F.furnace[1]; add('deep', deco('greatfurnace', AX, DN, z7, { h: 520, coals: now ? 0.4 : 1 }), deco('ironround', AX, DN, AZ, { r: 300 }), L(AX, DN + 100, 2600, 900, now ? RED : COPPER, now ? 2.6 : 2.3), L(AX, DN + 60, 2330, 480, now ? RED : COPPER, 1.2), L(AX, DN + 90, 2215, 340, now ? [1, 0.5, 0.28] : HONEY, now ? 2.6 : 0.8), ...(now ? [L(AX, DN + 40, 2370, 260, [1, 0.32, 0.14], 2.4)] : []));
   if (now) add('deep', deco('coalspill', 1500, DN, 2500, { w: 420, d: 130, n: 22, hot: 0.4, s: 1.2 }), deco('floorcracks', 1500, DN, 2380, { l: 520, a: 0.05, n: 3, k: 0.5 }), L(1130, DN + 160, 1900, 560, [0.7, 0.24, 0.14], 0.8), L(1900, DN + 160, 1900, 560, [0.6, 0.22, 0.16], 0.8));
   else {
     // ═════════ R7 that night ═════════ orange and loud: copper on the walls, lamps in rows, steam, metal that runs

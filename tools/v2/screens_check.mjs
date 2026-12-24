@@ -144,6 +144,24 @@ if (want('node2')) {
   const c = mk('s6_candles').called(), c1 = mk('s1_open').called(), M1 = mk('s1_open', {}, S1); ok('who answers: Sera with a picture and a step of her light', !!c && c.id === 'sera' && !!c.portrait && c.level >= 1 && c.level <= 3, JSON.stringify([c1, c])); ok('…nobody in a game of chapter 1', M1.called() === null && M1.bossText === null && M1.ringsHeard() === 0);
 }
 
+// ──────── PIECE 4, no browser: the map with the west on it, the bell of the fort, the pages of the letters' goals (on the saves of 「장면 고르기」 page 5장) ────────
+if (want('node4')) {
+  console.log('[node4] chapter 5: the map, the bells of the west');
+  const { createStory, makeStory } = await import(ROOT + 'src/v2/data/index.js'), { createModel } = await import(ROOT + 'src/v2/ui/model.js'), S4 = makeStory(4), SC = JSON.parse(fs.readFileSync(ROOT + 'assets/v2/portraits/title/scenes4.json', 'utf8')).scenes;
+  const mk = (id, area, section, spot, who = 'kael') => { const st = createStory(S4, { warn: () => {} }), sv = SC.find((q) => q.id === id).save; st.load(structuredClone(sv.story)); const ar = area ?? sv.area;
+    return createModel({ STORY: S4, st, setCoins() {}, who: () => who, reso: () => null, fillReso() {}, area: () => ({ id: ar, era: ar.endsWith('_past') ? 'past' : 'now' }), section: () => section, bellAt: () => spot, travelBlock: () => null, travel: () => true }); };
+  if (!SC.length) ok('scenes4.json has its saves', false, 'empty');
+  else {
+    const y = mk('p4_gate', 'west_now', 'yard', 'yard_bell').map(), r = mk('p4_gate', 'west_now', 'road', 'ranch_bell').map(), f = mk('p4_gate', 'west_now', 'slope', null).map(), g = mk('p4_gate', 'forge_now', 'hub', null).map(), go = (m) => m.bells.map((b) => b.id + ':' + b.go).join(' ');
+    ok('at the bell of the yard he is at the fort, and other bells can be rung from there', y.here === 'fort' && y.at === 'yard_bell' && y.bells.some((b) => b.go === 'ok'), `${y.here} ${y.at} ${go(y)}`);
+    ok('at the bell of the ranch he is at the ranch, and other bells can be rung from there', r.here === 'ranch' && r.at === 'ranch_bell' && r.bells.some((b) => b.go === 'ok'), `${r.here} ${r.at} ${go(r)}`);
+    ok('on the slope and in the forge he is at the fort, away from every bell', f.here === 'fort' && f.at === null && g.here === 'fort' && g.at === null, `${f.here} ${g.here}`);
+    ok('no bell without its place on the sheet', SC.every((q) => { const m = mk(q.id).map(); return m.bells.every((b) => m.places.some((p) => p.id === b.place)); }));
+    const none = Object.keys(S4.OBJECTIVES).filter((id) => !makeStory(2).OBJECTIVES[id] && !S4.MAP.goals[id]); ok('every objective of chapter 5 has a goal on the map', none.length === 0, none.join(' '));
+    const b = mk('p4_gate', null, null, null, 'bran').moves(), k = mk('p4_gate').moves(); ok('「기술」 while Bran is played: his own page', b.rows.length >= 2 && JSON.stringify(b) !== JSON.stringify(k), b.rows.map((q) => [q.L?.name, q.R?.name].join('/')).join(' '));
+  }
+}
+
 // ════════════════════════════ PAGE ════════════════════════════
 const PAGE_PARTS = ['p2', 'pause', 'book', 'cards', 'bag', 'moves', 'choice', 'shop', 'map', 'travel', 'letters', 'places', 'persist', 'cut', 'ending', 'alloc'];
 if (PAGE_PARTS.some(want)) {
