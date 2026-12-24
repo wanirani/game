@@ -47,6 +47,7 @@ if (PIECE > 1) add('tables', 'node', 1, 120, ['node', T + 'piece2_tables.mjs', '
 add('fx_link', 'node', 1, 120, ['node', T + 'fx_sound_link.mjs']);
 add('fonts', 'node', 1, 300, ['python3', 'tools/fonts/build_fonts.py', '--check']);
 add('title_saves', 'node', 1, 300, ['node', T + 'title_saves_check.mjs']);
+add('ult_places', 'node', 1, 300, ['node', T + 'ult_places.mjs']);   // the bell's blow and the great blow beside every enemy of every area: whoever is in reach is struck
 add('marks', 'node', 1, 300, ['node', T + 'marks_check.mjs']);   // the places a talk moves him to: he stands free there and can walk on
 // ───────── pages ─────────
 const story = (plan, t) => ['node', T + 'game_story.mjs', '--plan', plan, '--out', S('story')];
