@@ -4,7 +4,7 @@
 //   gareth        relieve · relieved · rise_again (the axe is laid beside him)
 //   osvin         lean (loop: his back against a wall or a post, arms folded, one foot across)
 // The places are given for a body of a known height and fitted to this one. Shield and axe find their arm by themselves (oath.js).
-import { CPose, applyPose } from './skel.js';
+import { CPose, applyPose, sampleClip } from './skel.js';
 import { pose2clip } from './clips2.js';
 
 const key = (base) => (t, o = {}, stop = false) => ({ ...base, ...o, t, stop });
@@ -30,10 +30,22 @@ const OSVIN = { lean: { dur: 7.2, loop: true, hands: [0.3, 0.4], keys: [O(0), O(
 
 const TABLE = { bran: [BRAN, 1], ember_knight: [{ ...kneel(SWORD), rattle }, 1], gareth: [kneel(BARE), 2.4 / 1.8], osvin: [OSVIN, 1] };
 const fit = (q, k) => { if (k === 1) return q; const w = { ...q }; for (const s of ['L', 'R', 'FL', 'FR']) if (w[s]) w[s] = w[s].map((x) => x * k); return w; };
+/** library clips in which a body with longer or shorter shins hung a few cm over the floor: the hips come down (or up) by what the lowest sole, or the knee he kneels on, misses - key by key, so that he stands on the ground in all of it */
+const GROUNDED = ['kneel_down', 'kneel_idle', 'kneel_up', 'guard_walk', 'brute_walk', 'axe_chop', 'shield_combo', 'shield_combo_a', 'shield_combo_b', 'shield_push', 'salute'];
+function grounded(rig, c) {
+  const P = new CPose(), W = rig.world, K = (k) => rig.key.get(k) * 16, F = [], k = (rig.maxY - rig.minY) / 1.8; P.clear(); applyPose(rig, P); const hip = K('hips');
+  for (const s of ['L', 'R']) { const f = K('foot' + s), t = rig.key.has('toe' + s) ? K('toe' + s) : f, a = [W[f + 12], 0, W[f + 14]], b = [W[t + 12], 0, W[t + 14]]; for (const [o, q] of [[f, a], [t, b]]) { const d = [q[0] - W[o + 12], q[1] - W[o + 13], q[2] - W[o + 14]], l = (i) => { const m = W[o + i] ** 2 + W[o + i + 1] ** 2 + W[o + i + 2] ** 2; return (d[0] * W[o + i] + d[1] * W[o + i + 1] + d[2] * W[o + i + 2]) / m; }; F.push([o, l(0), l(4), l(8)]); } }
+  const y0 = W[hip + 13]; P.root[1] = 0.1; applyPose(rig, P); const unit = (W[hip + 13] - y0) / 0.1, knees = [K('legL'), K('legR')]; if (!(unit > 0.05)) return c;
+  const R = c.root, n = 41, times = new Float32Array(n), pos = new Float32Array(n * 3), off = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const t = c.duration * i / (n - 1); sampleClip(c, t, P); applyPose(rig, P); let low = 9; for (const [o, x, y, z] of F) { const h = W[o + 13] + W[o + 1] * x + W[o + 5] * y + W[o + 9] * z; if (h < low) low = h; } for (const o of knees) { const h = W[o + 13] - 0.062 * k; if (h < low) low = h; } off[i] = low; times[i] = t; for (let a = 0; a < 3; a++) pos[i * 3 + a] = P.root[a]; }
+  for (let i = 0; i < n; i++) { const a = off[c.loop && i === 0 ? n - 2 : Math.max(0, i - 1)], b = off[c.loop && i === n - 1 ? 1 : Math.min(n - 1, i + 1)]; pos[i * 3 + 1] -= (a + off[i] * 2 + b) * 0.25 / unit; }
+  return { ...c, root: { times, pos, travel: R ? R.travel : [0, 0] } };
+}
 /** the motions of this one body: { name: clip } (empty for a body that has none); lib = the clips it already has */
 export function oathClips(id, rig, lib) {
   const out = {}, T = TABLE[id]; if (T === undefined) return out;
   for (const k in T[0]) { const s = T[0][k], c = pose2clip(rig, k, { ...s, keys: s.keys.map((q) => fit(q, T[1])) }); if (c) { c.own = false; if (k !== 'rattle' && k !== 'shield_plant') c.sit = true; out[k] = c; } }
   if (id === 'bran' && lib?.run) { out.shield_ram = { ...lib.run, name: 'shield_ram' }; out.guard_run = { ...lib.run, name: 'guard_run' }; }
+  if (lib) for (const k of GROUNDED) if (lib[k]) out[k] = grounded(rig, lib[k]);
   const P = new CPose(); P.clear(); applyPose(rig, P); return out;
 }

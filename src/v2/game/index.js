@@ -51,7 +51,8 @@ import { NightFx } from './nightfx.js';   // PIECE 2 (MAGIC): the bride, the mai
 import { Breakables } from './breakables.js';   // BREAK: jars, crates, barrels, their pieces and what drops out of them (docs/v2/ENGINE_API.md 13)
 import { Crossing } from './crossing.js';   // CROSSING: the bell crossing as a staged moment — ring, passage, reveal (docs/v2/ENGINE_API.md 12.3)
 import { Ambience } from './ambience.js';   // AMBIENCE: the bed of each night, sounds of places, steps of the others, how far forward the music stands (docs/v2/SOUND_FEEL.md 20)
-import { Duo } from './duo.js';   // PIECE 2 (SERA-SWAP): who is played (docs/v2/ENGINE_API.md 15.10)
+import { Duo } from './duo.js';
+import { AllyShow } from './allyshow.js';   // PIECE 4 (CALL)   // PIECE 2 (SERA-SWAP): who is played (docs/v2/ENGINE_API.md 15.10)
 import { Chapter } from './chapter.js';   // CHAPTER: the last rest spot, the queen's flight · chase · return, the ending card (docs/v2/ENGINE_API.md 12.4)
 const WAKE_NEAR = 200;   // px: a sleeping enemy this close (in sight, on his level) sets off its group's wake trigger (see _sync)
 const SKY_CAP = 96;   // rows of the 512-row sky canvas above the painted picture: its top row melting into the area's sky.top (see _sky)
@@ -116,6 +117,7 @@ export default class V2Game extends Scene {
     this.cx = new Crossing(this);   // CROSSING: the staged bell crossing (crossing.js); state.cross is what the HUD reads while it runs
     this.ch = new Chapter(this);    // CHAPTER: what the scene remembers and stages for chapter 1 (chapter.js)
     this.duo = new Duo(this);       // PIECE 2 (SERA-SWAP)
+    this.ally = new AllyShow(this); // PIECE 4 (CALL): he who is called
     this.ult = new UltShow(this);   // ULT
     this.mg = new Magic(this);      // MAGIC: the scene's side of the chapter's magic - the echo's finds, the marks of revealed and held ghosts, Sera's lantern, the knell's flares and lights (magic.js)
     this.bridge = bindFxSound(feel); this.feelN = 0; this.lastFeel = null; this._actE = null; this._simSteps = false;
@@ -1018,7 +1020,7 @@ export default class V2Game extends Scene {
         if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter
         if (name === 'tie') { const h = sc.sim.hero; sc.hud.callout?.(h.x + (h.dirX ?? 1) * 60, h.y + 172, h.z + (h.dirZ ?? 0) * 60, '「공격」을 길게 누르세요!', 'parry'); }   // at every tie, over the two whips (the lesson at the bottom comes once)
         if (name === 'summon') sc.mg.summon(a, b);   // FX3: a ghost the queen calls is seen rising out of its circle on the floor (magic.js summon)
-        if (name === 'heroSwap') sc.duo.swapped(a.to);
+        if (name === 'heroSwap') sc.duo.swapped(a.to); if (name === 'ally' || name === 'wheel') sc.ally.event(name, a, b);
         if (name === 'stilled') { sc.still.free(a.id); sc.amb.meal(); } if (sc.lights.n > 0) sc.lights.on(name, a, b); sc.night.event(name, a, b);   // PIECE 2: a flame catches, a flame dies, the wind
         if (sc.story) { sc.emit('play.' + name, playData(name, a, b, c, d));   // (PIECE 2: the events of PLAY_API 16 carry one plain object)
          
@@ -1070,7 +1072,7 @@ export default class V2Game extends Scene {
     inp.attackHeld = input.down('attack'); inp.guard = !locked && (input.down('guard') || input.down('dash'));
     if (!locked) { if (input.pressed('attack')) inp.attack = true; if (input.pressed('dash')) inp.dash = true; if (input.pressed('lock')) inp.lockNext = true; }   // latched until a rule step consumes them (hit-stop)
     // skill (skill1) and bell (ult): handed to the rules that read them; while the rules cannot use them the pad shows them as not usable and a press says so
-    inp.skillHeld = !locked && input.down('skill1'); inp.bellHeld = !locked && input.down('ult');
+    inp.skillHeld = !locked && input.down('skill1'); inp.bellHeld = !locked && input.down('ult'); inp.callPick = this.ally.face.pick;   // (callPick: PIECE 4, whom the thumb points at)
     if (!locked) {
       if (input.pressed('skill1')) { if (this._caps.skill) inp.skill = true; else this._padOff('skill'); }
       if (this._ringTap) { this._ringTap = false; inp.skill = true; }
@@ -1089,6 +1091,7 @@ export default class V2Game extends Scene {
     if (pdt > 0) {
       this._fallV = sim.hero.vy ?? 0;
       sim.update(pdt, inp); this.duo.hold();
+      this.ally.tick(pdt, dt);
       if (host !== null && host.piece >= 2) host.dir.pin();   // PIECE 2: the bride waits in her own picture
       if (inp.jumpUsed) input.consume('jump');
       inp.attack = false; inp.dash = false; inp.lockNext = false; inp.skill = false; inp.bell = false; inp.jump = false; inp.ult = false;
@@ -1429,7 +1432,7 @@ export default class V2Game extends Scene {
     b.reset();
     this._sky(b); const nSky = b.n;
     if (this.shd) { const now = performance.now(); this.shd.frame(this, a, Math.min(0.1, (now - (this._shT ?? now)) / 1000)); this._shT = now; }   // LIGHT: the bodies' shadows are drawn into their atlas before the picture is begun
-    this._decals(b, a); const nDecal = b.n - nSky;
+    this._decals(b, a); this.ally.floor(b, a); const nDecal = b.n - nSky;
     this._glows(b); this.lights.glows(b, this.cam.tx, this.cam.tz); this.night.glows(b, this.cam.tx, this.cam.tz); this.brk.glows(b, a); const nGlow = b.n - nSky - nDecal; this.glass.quads(b, this.cam.tx, this.cam.tz); const nGlass = b.n - nSky - nDecal - nGlow, artT = this.lights.n > 0 ? this.lights.rose.art(b, this.cam.tx, this.cam.tz) : null, nArt = b.n - nSky - nDecal - nGlow - nGlass;   // PIECE 2: the glasses · MAGIC: the light of the rose window
 
     const cxT = this.cx.on ? this.cx.target(w, hgt) : null;   // CROSSING: while the ring runs over the old night / the new night opens, the frame goes into a copy (colour + depth) first
@@ -1573,7 +1576,7 @@ export default class V2Game extends Scene {
         const hk = e._hd !== undefined && !U ? e._hd[10] : 0; if (hk > 0.01) { const gl = this.glr.gl, a0 = o.alpha, r0 = o.rim, f0 = o.flash, s0 = o.tint[0], s1 = o.tint[1], s2 = o.tint[2]; gl.depthFunc(gl.GREATER); o.alpha = 0.46 * hk; o.flash = 0; o.rim = RIM_SILF; o.tint[0] = s0 * 0.5; o.tint[1] = s1 * 0.36; o.tint[2] = s2 * 0.42; /* (dark and half clear: at 0.8 in his own colours he stood ON the roof of the well) */ cr.draw(ac.gpu, ac.rig.jm, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz), o); gl.depthFunc(gl.LEQUAL); o.alpha = a0; o.rim = r0; o.flash = f0; o.tint[0] = s0; o.tint[1] = s1; o.tint[2] = s2; }   // MEND3: _foeHid
         const qn = ac.kind === 'banshee_queen'; if (qn) cr.knee = 0.9 - 0.2 * (this.host !== null ? clamp(this.host.dir.k, 0, 1) : 0); ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz)); if (qn) cr.knee = 0.6; drawn++; if (U) { this.ult.untint(o); this.ult.back(cr); }
       }
-      if (pass === 0) { if (this._sil[1] > 0.004 && this.perf.tier !== 'low') this._heroDraw(this._silM, this._sil[1]); if (this.still.list.length > 0) this.still.draw(cr, m); this.people.draw(this, cr, m, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }
+      if (pass === 0) { if (this._sil[1] > 0.004 && this.perf.tier !== 'low') this._heroDraw(this._silM, this._sil[1]); if (this.still.list.length > 0) this.still.draw(cr, m); this.people.draw(this, cr, m, RIM_PEOPLE); this.ally.draw(cr, m, a, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }
     }
     this.c3.drawn = drawn; this.c3.culled = culled;
   }

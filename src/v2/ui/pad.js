@@ -409,7 +409,7 @@ export function createPad(game, opts = {}) {
         const w = f.ids[f.who], o = f.other >= 0 ? f.ids[f.other] : null, cd = o === null ? 0 : Math.ceil(clamp(f.rest[f.other], 0, 1) * 20) / 20, able = o !== null && f.able[f.other] === 1;
         if (w !== C2.who || o !== C2.other || cd !== C2.cd || able !== C2.able) { C2.who = w; C2.other = o; C2.cd = cd; C2.able = able; b.dirty = true; }
         if (b.who !== w && b.who !== null) { b.who = w; b.im = IM[w] ?? null; b.dirty = true; }
-        if (f.on) { if (!S.L) layout(); wheel.at(b.cx, b.cy, S.bounds, S.L.labelPx, S.L.leftHanded); }
+        if (f.on) { if (!S.L) layout(); f.mirror = S.L.leftHanded; wheel.at(b.cx, b.cy, S.bounds, S.L.labelPx, S.L.leftHanded); }
       }
       wheel.tick(!modal && !S.cut && !S.back, mode !== 'touch');
     },

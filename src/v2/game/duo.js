@@ -29,7 +29,7 @@ export const LANDS = {
   },
 };
 const landOf = (area) => (area ? LANDS[area.id] : undefined);
-/** the test yard of the shield (play/bran_yard.js): ?piece=4&hero=bran in any test hall. Nothing of it runs without that address */
+/** the test yard of the shield (play/bran_yard.js): ?piece=4&hero=bran in any area (the few to fight only in a test hall: lab2; foes=1 puts them anywhere, foes=0 nowhere). Nothing of it runs without that address */
 const YARD_HERO = (() => { try { const q = new URLSearchParams(globalThis.location?.search ?? '').get('hero'); return q === 'bran' && pieceOf() >= 4 ? q : null; } catch { return null; } })();
 
 /**
@@ -89,7 +89,7 @@ export class Duo {
     if (!this._wear(w) && w !== HE) { this._wear(HE); w = HE; H.st.state.hero = HE; }
     if (w !== HE) sc.sim.setHero(w); else this._goal();
     if (g !== null) { sc.fadeA = sc.fadeTo = 0; g.done?.(); }   // (an area change in the middle of the veil: the story must not wait for ever)
-    if (YARD_HERO !== null && area.test) this._yard(YARD_HERO, sc.sim);
+    if (YARD_HERO !== null) this._yard(YARD_HERO, sc.sim, area);
   }
   /** he is the one who stands here: a line of hers over his picture becomes his */
   _goal() { const H = this.sc.host; if (H === null) return; const s = H.st.state, o = this._his(s.objective); if (o === undefined) return; s.objective = o; H.objective = H.st.objectiveText?.() ?? H.objective; }
@@ -165,12 +165,12 @@ export class Duo {
     if (d > 0) { F.kvx = 0; F.kvz = 0; F.dirX = 0; if (F.kvy > 0) F.kvy = 0; F.kick(0, -1, 0, d); if (d > 8) F.addTrauma(0.16, 0, -1); }
   }
   /** the test yard: his body and his things are loaded, then he stands there with a few to fight */
-  async _yard(id, sim) {
+  async _yard(id, sim, area) {
     const sc = this.sc, K = KITS[id]; try {
       const { yardKinds, YARD } = await import('../play/bran_yard.js'); yardKinds(); const B = [K, ...YARD.map((y) => KINDS[y.kind])];
       await sc.cast.load([...new Set(B.map((k) => k.model))].map((model) => ({ model, hero: model === K.model })), [...new Set(B.map((k) => k.weapon).filter(Boolean))], { texCap: sc.perf.texCap, libWins: true });
       if (sc.sim !== sim || !this._wear(id)) return; const h = sim.hero; sim.setHero(id); sc.grown(); sc._caps.bell = true;
-      if (new URLSearchParams(location.search).get('foes') !== '0') for (const y of YARD) sim.addEnemy({ kind: y.kind, x: h.x + y.dx, z: h.z + y.dz });
+      const q = new URLSearchParams(location.search).get('foes'); if (q === '1' || (q !== '0' && (area.test || /^lab/.test(area.id)))) for (const y of YARD) sim.addEnemy({ kind: y.kind, x: h.x + y.dx, z: h.z + y.dz });
       this.yard = true;
     } catch (e) { console.error('[v2g] the yard:', e); }
   }

@@ -654,7 +654,34 @@
    "ref": "f027931f + KAEL_BUST",
    "job_id": "40badc59-d1e0-4fdf-a62b-ac0082cd0125",
    "credits": 0.5
+  },
+  {
+   "char": "scale_blade",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium (첫 문구는 거절됨, 새 문구)",
+   "ref": "b940a06b",
+   "job_id": "c805fb45-5ccb-4468-b4dc-4f172d4f882e",
+   "credits": 0.5
+  },
+  {
+   "char": "flanged_mace",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium (첫 문구는 거절됨, 새 문구)",
+   "ref": "b940a06b",
+   "job_id": "e9a3c3ac-29d0-4324-a118-df3ab78fd765",
+   "credits": 0.5
+  },
+  {
+   "char": "scale_shield",
+   "step": "design_back",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "09e23bc1",
+   "job_id": "ed0f59fc-1069-4fb5-8b7c-3f1f57002dc5",
+   "credits": 0.5
   }
  ],
- "credits": 183.0
+ "credits": 184.5
 }

@@ -128,7 +128,14 @@ def solid(src, name, S, outdir):
             for v, sg in ((p, 1), (q, 1), (q, -1), (p, -1)): wp.append((x[v], y[v], z[v] * sg)); wn.append(d); wu.append(U[v] + np.array([gxv[v], -gyv[v]]) * 0.6 / sc / np.array([x1 - x0, yb - ya]) * (1 if sg > 0 else 1))
             g = np.cross(np.subtract(wp[-3], wp[-4]), np.subtract(wp[-2], wp[-4])); f = [(k, k + 1, k + 2), (k, k + 2, k + 3)]; wi += f if np.dot(g, d) > 0 else [t[::-1] for t in f]
         P, NN, UU = np.concatenate([P, wp]), np.concatenate([NN, wn]), np.concatenate([UU, wu]); I.append(np.array(wi))
-    glb(os.path.join(outdir, f'w_{name}.glb'), P, NN, UU, np.concatenate(I).reshape(-1), img, f'w_{name}')
+    I = np.concatenate(I)
+    if 'slim' in S:      # the pictures draw thick shafts: the first `r0` cm to either side of the middle are drawn together to `r1`, what lies further out only moves in
+        r0, r1 = S['slim']; ax = np.abs(P[:, 0]); P[:, 0] = np.sign(P[:, 0]) * np.where(ax <= r0, ax * r1 / r0, ax - r0 + r1)
+    for low, deg in S.get('copies', []):      # ribs that stand round the shaft: everything above `low` once more, turned
+        c, d = np.cos(np.radians(deg)), np.sin(np.radians(deg)); R = np.array([[c, 0, d], [0, 1, 0], [-d, 0, c]]); t = I[(P[I][:, :, 1] > low).all(1) & (np.abs(P[I][:, :, 0]).max(1) > S['ribs'])]; t = t[(t < 10 ** 9).all(1)]; u, k = np.unique(t, return_inverse=True)
+        I = np.concatenate([I, k.reshape(-1, 3) + len(P)]); P, NN, UU = np.concatenate([P, P[u] @ R.T]), np.concatenate([NN, NN[u] @ R.T]), np.concatenate([UU, UU[u]])
+    if 'warp' in S: P[:, 2] += np.vectorize(S['warp'], otypes=[float])(P[:, 0], P[:, 1])
+    glb(os.path.join(outdir, f'w_{name}.glb'), P, NN, UU, I.reshape(-1), img, f'w_{name}')
 
 
 def shield(src, name, S, outdir):
@@ -189,6 +196,43 @@ def hammer_half(x, y, d):
     return bar(2.05)(d) * 1.12                                              # the handle, a little oval
 
 
+def rod(r0, r1): return lambda d: r1 * np.sqrt(max(0.0, 1 - (1 - min(d / r0, 1)) ** 2))      # a round shaft r1 thick that the picture draws r0 wide (see `slim`)
+
+
+# The six brothers' things (piece 4, PIECE4.md 5.2). y = cm above the fist.
+def halberd_half(x, y, d):
+    if y > 98 and abs(x) < 5.2: return rod(4.6, 1.7)(d)                      # the point
+    if x < -5.2 and y > 44: return min(1.5, 0.12 + d * 0.13)                # the axe blade
+    if x > 5.2 and y > 71: return min(1.3, 0.25 + d * 0.5)                  # the hook
+    if x > 4.7: return 0.4                                                  # the ribbon
+    return rod(4.3, 2.5)(d) * (1.18 if y > 52 else 1)
+
+
+def blade_half(x, y, d):
+    if y < -9.3: return 1.35 * min(1, d / 0.8) ** .5                        # the pan-shaped pommel
+    if y < 16.6: return rod(2.4, 1.7)(d)                                    # the grip
+    if y < 21.0: return 1.5 * min(1, d / 0.7) ** .5                         # the cross guard
+    return min(0.62, 0.07 + d * 0.24)                                       # the blade
+
+
+def shovel_half(x, y, d):
+    if y > 60: return min(0.8, 0.22 + d * 0.35) if abs(x) > 5 or y > 74 else max(0.8, rod(5.8, 2.2)(d) * (74 - y) / 14)
+    if y < -50.5: return min(1.9, 1.9 * min(1, d / 1.9) ** .5)              # the cross handle
+    return rod(4.1, 2.3)(d) * (1.15 if y > 44 else 1)
+
+
+def spear_half(x, y, d):
+    if y > 73.5: return min(1.7, 0.1 + d * 0.26)                            # the leaf
+    if y > 65 and abs(x) > 3.6: return min(1.2, 1.2 * min(1, d / 1.0) ** .5)
+    return rod(4.1, 2.15)(d)
+
+
+def mace_half(x, y, d):
+    if 39 < y < 59.5 and abs(x) > 1.9: return min(0.62, 0.2 + d * 0.4)      # the ribs
+    if y < -10.2: return min(3.0, rod(3.05, 3.0)(d))                        # the ball at the end
+    return rod(2.1, 2.0)(d)
+
+
 SPEC = {
     # the captain's great axe, 1.95 m; the fist lies where the leather begins
     'great_axe': dict(kind=solid, pic='axe.png', height=195.0, grip=0.36, half=axe_half, edge=lambda x, y: 0.12 if abs(x) > 13 and y > 60 else 0.0, round=lambda x, y: abs(x) < 6, tex=(512, 1024),
@@ -196,6 +240,19 @@ SPEC = {
     # the smith's hammer, 0.62 m: the hammer of both nights
     'forge_hammer': dict(kind=solid, pic='hammer.png', height=62.0, grip=0.30, gx=None, half=hammer_half, edge=lambda x, y: 0.0, round=lambda x, y: y < 29.5, tex=(256, 512),
                          xs=[(-3.2, 1.4), (3.2, 0.9), (99, 1.4)], ys=[(-12, 0.8), (28, 4.5), (999, 1.25)]),
+    'watch_halberd': dict(kind=solid, pic='halberd.png', height=190.0, grip=0.40, gx=0.4994, slim=(4.3, 2.5), half=halberd_half, edge=lambda x, y: 0.12 if x < -5.2 and y > 44 else 0.3 if x > 4.7 else 0.0, round=lambda x, y: abs(x) < 5.4, tex=(256, 1024),
+                          xs=[(-5.2, 2.6), (-2.2, 1.5), (2.2, 2.2), (5.2, 1.5), (99, 2.2)], ys=[(-52, 2.6), (32, 10.0), (68, 3.4), (104, 2.2), (999, 2.0)]),
+    'scale_blade': dict(kind=solid, pic='scale_blade.png', height=105.0, grip=0.17, gx=0.4994, half=blade_half, edge=lambda x, y: 0.07 if y > 21 else 0.0 if y < 16.6 else 0.5, round=lambda x, y: y < 16.6, tex=(256, 1024),
+                        xs=[(-3.4, 1.8), (-0.9, 1.1), (0.9, 0.9), (3.4, 1.1), (99, 1.8)], ys=[(-9, 1.2), (16, 6.0), (22, 1.1), (78, 9.0), (999, 1.6)]),
+    'coal_shovel': dict(kind=solid, pic='shovel.png', height=160.0, grip=0.36, gx=0.4994, slim=(4.1, 2.3), half=shovel_half, edge=lambda x, y: 0.18 if y > 58 else 0.0, round=lambda x, y: y < 58, warp=lambda x, y: 0.0 if y < 57 else ((abs(x) / 22.0) ** 2 * 4.0 + (y - 57) * 0.05) * min(1, (y - 57) / 8), tex=(320, 1024),
+                        xs=[(-5.2, 4.4), (-2.1, 1.5), (2.1, 2.1), (5.2, 1.5), (99, 4.4)], ys=[(-46, 1.6), (44, 10.0), (72, 2.6), (90, 5.0), (999, 1.8)]),
+    'long_spear': dict(kind=solid, pic='spear.png', height=210.0, grip=0.40, gx=0.4994, slim=(4.1, 2.15), half=spear_half, edge=lambda x, y: 0.1 if y > 73.5 else 0.0, round=lambda x, y: y < 73.5, tex=(192, 1024),
+                       xs=[(-4.6, 1.7), (-2.1, 1.5), (2.1, 2.1), (4.6, 1.5), (99, 1.7)], ys=[(-62, 2.4), (62, 11.0), (80, 2.0), (112, 4.0), (999, 2.2)]),
+    'flanged_mace': dict(kind=solid, pic='mace.png', height=80.0, grip=0.20, gx=0.4847, half=mace_half, edge=lambda x, y: 0.2 if 39 < y < 59.5 and abs(x) > 1.9 else 0.0, round=lambda x, y: not (39 < y < 59.5 and abs(x) > 1.9), copies=[(39.0, 60), (39.0, -60)], ribs=1.0, tex=(192, 1024),
+                         xs=[(-2.4, 1.2), (-1.0, 0.7), (1.0, 1.0), (2.4, 0.7), (99, 1.2)], ys=[(-10, 1.2), (28, 5.0), (60, 1.6), (999, 1.4)]),
+    # 1.15 m high, curved a little round the arm; the torn corner is in the outline
+    'scale_shield': dict(kind=shield, pic='scale_shield.png', back='scale_shield_back.png', height=115.0, grip=0.50, bow=5.0, boss=(0.4989, 0.355, 7.4, 1.6), rim=0.7, band=3.2, fist=2.6, tex=(640, 1024),
+                         xs=[(-18, 2.0), (18, 4.5), (99, 2.0)], ys=[(-46, 2.2), (40, 8.0), (999, 2.0)], holds=[((0.5, 0.40), (0.5, 0.56), 3.6, 4.8, 2.8, 8), ((0.36, 0.33), (0.64, 0.33), 7.0, 4.6, 1.2, 8)]),
     # Bran's shield, 1.36 m (with the spikes), 0.6 m wide, curved round the man
     'dawn_shield': dict(kind=shield, pic='shield_b.png', back='shield_b_back.png', height=136.0, grip=0.545, bow=9.0, boss=(0.5005, 0.3815, 9.2, 5.0), rim=0.9, band=7.0, fist=2.6, tex=(768, 1024),
                         xs=[(-24, 2.6), (24, 5.2), (99, 2.6)], ys=[(-58, 2.0), (44, 8.0), (999, 2.4)], holds=[((0.5025, 0.3660), (0.5025, 0.5600), 4.0, 5.2, 3.2, 8), ((0.325, 0.3110), (0.685, 0.3040), 7.6, 4.8, 1.2, 8)]),

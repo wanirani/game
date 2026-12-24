@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { start } from '../serve.mjs';
 import { contextOptions } from '../qa/lib/viewports.mjs';
 const A = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, r) => { if (v.startsWith('--')) a.push([v.slice(2), r[i + 1] && !r[i + 1].startsWith('--') ? r[i + 1] : true]); return a; }, []));
-const OUT = path.resolve(String(A.out ?? '/tmp/claude-0/v4/bran/strips')), EV = +(A.every ?? 6), W = +(A.w ?? 420), H = +(A.h ?? 380), only = A.only ? String(A.only).split(',') : null; fs.mkdirSync(OUT, { recursive: true });
+const OUT = path.resolve(String(A.out ?? '/tmp/claude-0/v4/bran/strips')), EV = +(A.every ?? 6), W = +(A.w ?? 280), H = +(A.h ?? 230), only = A.only ? String(A.only).split(',') : null; fs.mkdirSync(OUT, { recursive: true });
 // foes: [kind, dx, dz, attacks?]; s = script, a list of [from tick, to tick, input]; n = pictures; face = which way he looks at the start
 const P = (at, i) => [at, at + 1, i], ACTS = {
   idle: { n: 4, s: [], foes: [] }, run: { n: 10, s: [[0, 99, { mx: 1 }]], foes: [], every: 5 }, turn: { n: 10, s: [[0, 20, { mx: 1 }], [20, 99, { mx: -1 }]], foes: [], every: 5 },
@@ -34,7 +34,7 @@ try {
   for (const [name, o] of Object.entries(ACTS)) {
     if (only && !only.includes(name)) continue; const ev = o.every && !A.every ? o.every : EV;
     await page.evaluate(([o]) => {
-      const g = window.__game, sc = window.__v2.scene, S = sc.sim, h = S.hero; g._pageHidden = true; for (const e of S.enemies) { if (e._a3) sc._free?.(e._a3); } S.enemies.length = 0; sc.actors.length = 0; h.x = 620; h.z = 300; h.vx = h.vz = 0; h.dirX = 1; h.dirZ = 0; h.act = null; h.move = null; h.hp = h.hpMax; h.lock = null; h.bellCd = h.callCd = 0; S.bran.rays = o.rays ?? 0; sc.heroA.dx = 1; sc.heroA.dz = 0; sc.cam.snap = true; sc.hud.draw = () => {};
+      const g = window.__game, sc = window.__v2.scene, S = sc.sim, h = S.hero; g._pageHidden = true; for (const e of S.enemies) { if (e._a3) sc._free?.(e._a3); } S.enemies.length = 0; sc.actors.length = 0; h.x = 620; h.z = 480; h.vx = h.vz = 0; h.dirX = 1; h.dirZ = 0; h.act = null; h.move = null; h.hp = h.hpMax; h.lock = null; h.bellCd = h.callCd = 0; S.bran.rays = o.rays ?? 0; sc.heroA.dx = 1; sc.heroA.dz = 0; sc.cam.snap = true; sc.hud.draw = () => {};
       const F = o.foes.map(([k, dx, dz, act]) => { const e = S.addEnemy({ kind: k, x: h.x + dx, z: h.z + dz, active: true }); e.cd = act ? 0.45 : 99; e.dirX = dx > 0 ? -1 : 1; e.dirZ = 0; if (k === 'skeleton_soldier') e.hp = e.hpMax = 200; return e; });
       if (S.__up === undefined) S.__up = S.constructor.prototype.update; const Y = (window.__yd = { i: 0, met: -1 }); const CH = { id: 't', dmg: 6, guard: 'block', parry: true, str: 'M', knock: 240 };
       S.update = function (dt, inp) {
@@ -60,13 +60,16 @@ try {
 from PIL import Image,ImageDraw
 o=sys.argv[1];L=json.loads(sys.argv[2]);F=sys.argv[6:];w=int(sys.argv[3]);h=int(sys.argv[4]);full=sys.argv[5]=='1';I=[Image.open(p).convert('RGB') for p in F];c=min(6,len(I)) if not full else 2
 if full: h=int(I[0].height*w/I[0].width)
-S=Image.new('RGB',(c*w,h*((len(I)+c-1)//c)))
+if not full: w0,h0=w,h
+K=1 if full else 1.5
+S=Image.new('RGB',(int(c*w*K),int(h*K)*((len(I)+c-1)//c)))
 for i,m in enumerate(I):
   q=L[i]
   if full: t=m.resize((w,h))
   else:
     p=q.get('p') or [m.width/2,m.height*0.55]; x=int(p[0]-w/2);y=int(p[1]-h*0.55);t=m.crop((x,y,x+w,y+h))
-  ImageDraw.Draw(t).text((6,4),' '.join(str(q.get(k)) for k in ('a','t','clip','ct','e','d','gap') if q.get(k) is not None),fill=(255,240,120));S.paste(t,((i%c)*w,(i//c)*h))
+  t=t if full else t.resize((w*3//2,h*3//2))
+  ImageDraw.Draw(t).text((6,4),' '.join(str(q.get(k)) for k in ('a','t','clip','ct','e','d','gap') if q.get(k) is not None),fill=(255,240,120));S.paste(t,(int((i%c)*w*K),int((i//c)*h*K)))
 S.save(o,quality=88)`, path.join(OUT, name + '.jpg'), JSON.stringify(lines), String(A.full ? 900 : W), String(H), A.full ? '1' : '0', ...files]); for (const f of files) fs.unlinkSync(f);
     console.log('ok', name, lines.map((l) => `${l.a}@${l.t}${l.gap !== undefined ? ' gap ' + l.gap : ''}`).join(' | '), JSON.stringify(vp));
   }

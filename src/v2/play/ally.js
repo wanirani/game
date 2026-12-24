@@ -50,6 +50,9 @@ export function setCallers(S, list, level = S.callLv) {
 }
 /** more than Sera alone, and it is the hunter who calls */
 export const several = (S) => S.chooser !== undefined && S.chooser.n > 0 && S.kit.id === 'kael';
+/** for the screen: how much of the rest of number i is left (0 = ready .. 1) · could he be called now */
+export const restOf = (S, i) => { const C = S.chooser, h = S.hero, m = i === C.who && !C.free; const r = m ? h.callCd : C.rest[i], x = m ? h.callCdMax : C.max[i]; return r > 0 && x > 0 ? Math.min(1, r / x) : 0; };
+export const canCall = (S, i) => S.chooser.paidFor === i || able(S, S.chooser, i);
 export const callersOf = (S) => { const C = S.chooser; if (C !== undefined && C.n > 0) return C.list; if (!S.caller) return NONE; ONE[0] = S.caller; return ONE; };
 
 /** his body as the world sees it: one box, solid while he stands (made once a world) */
