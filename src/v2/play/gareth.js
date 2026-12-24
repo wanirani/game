@@ -5,7 +5,7 @@
 //   sim.cap  his record (one a Sim, made once, the scene reads it): { part, open s left (openMax), n openings, broken (the third charge of part III is met: it does not shut any more), cracks, knee s left, met 0..3, missed,
 //            ax, az the anvil · x0 x1 z0 z1 the hall · rings[2] { on, r, y } going out from the anvil, RING wide · fires[4] { on, x, z, dx, dz, len, half, y, t, life } the burning line of the axe · rim { state 0 off 1 the gold edge 2 it burns, t, w } · wall s left of the picture 「방패 벽」 }
 //   On e, for the picture (motion.js): e.glow the fire in his iron · e.glowT the clasp 0 shut .. 1 open · e.hauled > 0 on his knee
-//   Events, one plain object each: 'clasp' { id, n } it opens · 'claspShut' { id } · 'claspDull' { id } the first blow on the shut iron (once) · 'lock' { id, at, cracks } · 'boss.phase' { boss, phase 2 | 3 } (kneel and sent: the common events) ·
+//   Events, one plain object each: 'clasp' { id, n, by 'bran' | 'hero' (his parry) | 'wall' } it opens · 'claspShut' { id } · 'claspDull' { id } the first blow on the shut iron (once) · 'lock' { id, at, cracks } · 'boss.phase' { boss, phase 2 | 3 } (kneel and sent: the common events) ·
 //            'ring' { id, n } · 'burn' { id, x, z, dx, dz, len, life } · 'rim' { id, state } · 'sunHint' { id: 'arena_n' } two charges were missed · 'shieldWall' { id } · ironHit / glowHit { id, glow, low } the answer to every blow
 import { TUNE } from './tune.js';
 import { registerKind, rnd } from './enemies.js';
@@ -69,7 +69,7 @@ function on(S, e, c, p) {
 function openClasp(S, e, secs, who) {
   const c = S.cap; if (e.kneel > 0 || e.dead || e.state === 'dead') return; c.answered = true; c.open = Math.max(c.open, secs); c.openMax = c.open; c.opened = true; c.cracks = 0; c.must = false; c.missed = 0; c.knee = 0; e.hauled = 0; c.follow = ''; c.row = 0; c.n++;
   if (c.part === 3 && who === 'bran' && c.met < 3) { c.met++; if (c.met === 3) { c.broken = true; c.wall = e.def.wallT; S.emit('shieldWall', { id: e.kid }); S.emit('shake', 12); } }
-  S.staggerEnemy(e, c.open, true); S.emit('clasp', { id: e.kid, n: c.n });
+  S.staggerEnemy(e, c.open, true); S.emit('clasp', { id: e.kid, n: c.n, by: who });
 }
 function shut(S, e, c) { c.open = 0; if (!c.broken) S.emit('claspShut', { id: e.kid }); }
 /** what a blow on him is worth, and the answer it gets: there is always one */
