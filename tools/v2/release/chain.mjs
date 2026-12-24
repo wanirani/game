@@ -30,8 +30,11 @@ const add = (id, group, w, t, cmd, o = {}) => C.push({ id, group, w, t, cmd, ...
 add('folds', 'node', 1, 300, ['node', T + 'world_folds.mjs', '--check']);
 add('validate', 'node', 1, 300, ['node', T + 'world_validate.mjs']);
 add('gorge', 'node', 1, 300, ['node', T + 'world_gorge_test.mjs']);
-add('verify_node', 'node', 1, 1500, ['node', T + 'world_verify_node.mjs']);
-add('fence_node', 'node', 1, 600, ['node', T + 'world_fence_node.mjs']);
+// (with chapter 5 there are sixteen areas: each of the two is cut into halves that run side by side. In one piece verify_node was stopped by the clock in the rehearsal of Dec 24)
+for (const [id, tool, t] of [['verify_node', 'world_verify_node.mjs', 1800], ['fence_node', 'world_fence_node.mjs', 1200]]) {
+  if (PIECE < 4) add(id, 'node', 1, t, ['node', T + tool]);
+  else for (const k of [1, 2]) add(id + k, 'node', 1, t, ['node', T + tool, '--part', k + '/2']);
+}
 add('reach', 'node', 1, 600, ['node', T + 'chapter_reach.mjs']);
 add('rules', 'node', 1, 900, ['node', T + 'play_rules_test.mjs']);
 add('corners', 'node', 1, 300, ['node', T + 'corner_check.mjs', '--step', '60', '--secs', '14', '--allow', '2']);   // an enemy behind a wall comes round it (play/nav.js)

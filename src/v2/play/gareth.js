@@ -14,9 +14,9 @@ import { attackRow as A, kneels } from './bosskit.js';
 import { meetCharge } from './bran.js';
 
 // ───────── his blows ─────────  (seconds and floor marks: sheet 6; the clips strike at their own second, so the picture's stroke is the rule's. track 0: a line on the floor lies where it was laid, so he turns to the hunter BEFORE he winds up)
-const CUT = A({ id: 'cut', label: '큰 베기', clip: 'cap_cut', range: 170, windup: 0.65, strike: 0.16, recover: 0.6, dmg: 14, track: 5, staggerT: 0.8, cd: [0.9, 0.9], weapon: 'blade', knock: 300, snap: 0.03, arc: { r: 170, deg: 200, y0: 0, y1: 120 } });
+const CUT = A({ id: 'cut', label: '큰 베기', clip: 'cap_cut', range: 170, windup: 0.75, strike: 0.16, recover: 0.6, dmg: 14, track: 5, staggerT: 0.8, cd: [0.9, 0.9], weapon: 'blade', knock: 300, snap: 0.03, arc: { r: 170, deg: 200, y0: 0, y1: 120 } });
 const CHOP = A({ id: 'chop', label: '내려찍기', clip: 'cap_chop', range: 420, windup: 0.95, strike: 0.16, recover: 1.0, dmg: 22, track: 0, guard: 'break', parry: false, cd: [0.9, 0.9], weapon: 'blade', str: 'H', knock: 260, snap: 0.03, shake: 8, box: { f0: 0, f1: 420, side: 35, y0: 0, y1: 60 }, mark: { box: { f0: 10, f1: 420, side: 35 } }, burn: { len: 420, life: 1.2 } });
-const SHOULDER = A({ id: 'shoulder', label: '어깨치기', clip: 'cap_shoulder', range: 104, windup: 0.45, strike: 0.14, recover: 0.55, dmg: 10, track: 0, cd: [0.9, 0.9], weapon: 'blunt', knock: 620, snap: 0.02, box: { f0: 0, f1: 100, side: 45, y0: 0, y1: 120 }, mark: { box: { f0: 0, f1: 100, side: 45 } } });
+const SHOULDER = A({ id: 'shoulder', label: '어깨치기', clip: 'cap_shoulder', range: 104, windup: 0.55, strike: 0.14, recover: 0.55, dmg: 10, track: 0, cd: [0.9, 0.9], weapon: 'blunt', knock: 620, snap: 0.02, box: { f0: 0, f1: 100, side: 45, y0: 0, y1: 120 }, mark: { box: { f0: 0, f1: 100, side: 45 } } });
 const CHARGE = A({ id: 'charge', label: '돌진', charge: true, clip: 'charge_scrape', range: 900, windup: 1.1, strike: 900 / 760, recover: 0.9, dmg: 20, lunge: 900, track: 0, guard: 'break', staggerT: 0.4, cd: [0.9, 0.9], weapon: 'blunt', str: 'F', knock: 520, snap: 0, box: { f0: -6, f1: 46, side: 52, y0: 0, y1: 130 }, mark: { box: { f0: 0, f1: 900, side: 60 } } });
 const CHAIN = A({ id: 'chain', label: '닻사슬', chain: true, clip: 'cap_chain', range: 460, windup: 0.8, strike: 0.25, recover: 0.9, dmg: 14, track: 0, cd: [0.7, 0.7], weapon: 'blunt', knock: 40, snap: 0, box: { f0: 0, f1: 460, side: 20, y0: 0, y1: 90 }, mark: { box: { f0: 20, f1: 460, side: 20 } } });
 /** cut = seconds of the clip that go with the strike: the two blows on the anvil. rings: a ring goes out at each of them */
@@ -183,8 +183,8 @@ function covered(S, e, a) {
   e.hitDone = true; A.taken = true; A.takenT = 0; A.jolt = 1; const d = Math.sqrt(dx * dx + dz * dz) || 1; A.joltX = dx / d; A.joltZ = dz / d; A.hits++; if (A.mark === null) { A.dirX = -dx / d; A.dirZ = -dz / d; }
   S.hooks.spark?.(A.x - (dx / d) * 26, A.y + 62, A.z - (dz / d) * 26, 'guard'); openClasp(S, e, TUNE.bran.meet.open, 'bran'); S.emit('ally', A, 'great', e); S.emit('shake', 9); S.stop = Math.max(S.stop, 0.07); return true;
 }
-/** part III, two charges missed in a row: Bran comes into the third by himself. Nobody is held in this part for ever */
-const D3 = Object.freeze({ help: 2, helpAt: 0.5 });
+/** so many charges missed in a row (part I 4, II 3, III 2): Bran comes into the next by himself. Nobody is held in a part for ever, and who does not find the answer sees it (MEND, 24 Dec: before, only in III; a beginner won 28 of 100 single tries on 보통, now 41, the usual hand 92 as before) */
+const D3 = Object.freeze({ help: Object.freeze([9, 4, 3, 2]), helpAt: 0.5 });
 function comes(S) { const C = S.chooser, A = S.ally; if (C === undefined || C.n === 0 || !C.list.includes('bran') || C.due > 0 || S.kit.id !== 'kael' || (A.on && A.state === 'stand' && !A.taken)) return; C.mark = null; C.knight = null; C.due = 0.13; C.sure = true; }
 function strike(S, e, dt, c) {
   const a = e.atk, t0 = e.stateT;
@@ -192,7 +192,7 @@ function strike(S, e, dt, c) {
   else if (a.burn !== undefined && c.laid === 0 && t0 >= a.windup + a.strike * 0.5) {
     c.laid = 1; let q = c.fires[0]; for (let i = 0; i < 4; i++) if (!c.fires[i].on) { q = c.fires[i]; break; } q.on = true; q.x = e.x + e.dirX * 40; q.z = e.z + e.dirZ * 40; q.dx = e.dirX; q.dz = e.dirZ; q.len = a.burn.len - 40; q.y = e.gy; q.t = 0; q.life = a.burn.life; q.hit = e.hitDone; S.emit('burn', { id: e.kid, x: q.x, z: q.z, dx: q.dx, dz: q.dz, len: q.len, life: q.life });
   }
-  if (a.charge === true && c.part === 3 && c.missed >= D3.help && t0 < D3.helpAt && t0 + dt >= D3.helpAt) comes(S);
+  if (a.charge === true && c.missed >= D3.help[c.part] && t0 < D3.helpAt && t0 + dt >= D3.helpAt) comes(S);
   if (a.charge === true && t0 + dt >= a.windup && t0 < a.windup + a.strike && !e.hitDone && covered(S, e, a)) return;
   S.runAttack(e, dt);
   if (e.state !== 'attack' && a.charge === true && !c.answered) { c.missed++; c.answered = true; if (S.kit.id === 'bran') { if (c.missed >= 2) S.emit('braced', { id: e.kid }); } else if (c.missed === 2 && !c.hint) { c.hint = true; S.emit('sunHint', { id: 'arena_n' }); } }   // nobody met it

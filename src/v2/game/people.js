@@ -151,7 +151,7 @@ export class People {
     const W = this.waits, A = sc.sim.ally, at = this.stood; if (sc.heroId === 'bran') return false; if (p.put) { if (busy) { if (sc.ally.st !== '' && A && A.state === 'go') sc.ally._end(); return sc.ally.st === ''; } p.put = false; at.x = p.x; at.y = p.y; at.z = p.z; at.face[0] = p.hx; at.face[1] = p.hz; at.n = 0; this._waitAt(p, at, p.y); return sc.ally.st === ''; }   // (a picture has set him down (films4.js relief): there he stays while they talk and until the hunter is far. Before, `put` took him away in the next tick and for the rest of the area: Dit's relief without Bran)
     if (A && A.on && A.state === 'stand') { at.x = A.x; at.y = A.y; at.z = A.z; at.face[0] = A.dirX; at.face[1] = A.dirZ; at.n = 1; }
     if (busy && at.n === 1 && (sc.ally.st === '' || (A && A.state === 'go'))) { at.n = 0; p.wait = null; this._waitAt(p, at, at.y); sc.ally._end(); return true; }   // (his other body goes in the same moment: he stood there twice) a talk has begun and the rules let the called one go: he stays where he stood, he does not speak from another room
-    if (sc.ally.st !== '') return p.wait === at && busy; if (!busy) at.n = 0; let b = null, bd = 1e12;
+    if (sc.ally.st !== '') { if (!busy) p.wait = null; return p.wait === at && busy; } if (!busy) at.n = 0; let b = null, bd = 1e12;
     for (let i = 0; i < W.length; i++) { const q = W[i]; if (q.when && !flag(q.when)) continue; const dx = q.x - hero.x, dz = q.z - hero.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = q; } } if (b === null) return false;
     if (p.wait === null || (p.wait !== b && !busy && (!p.on || (p.x - hero.x) ** 2 + (p.z - hero.z) ** 2 > 250000))) {
       const g = this.ground(sc.W, b.x, b.z, Infinity); this._waitAt(p, b, Number.isFinite(g) ? g : hero.y);
@@ -190,6 +190,7 @@ export class People {
         const cur = Math.atan2(a3.dz, a3.dx), ang = cur + wrapPi(Math.atan2(tz, tx) - cur) * (1 - Math.exp(-dt * 5)); a3.dx = Math.cos(ang); a3.dz = Math.sin(ang);
       }
       let want = p.act !== null && p.clip !== 'walk' ? p.act : this.talking === p && a3.asset.clips.talk1 && p.turns ? 'talk1' : p.pose === 'pack' && !packs && p.clip === 'pack' ? 'idle' : p.clip;
+      if (want === 'talk3' && p.act === null && dir && sc.host.piece >= 4 && dir.mode === 'talk' && !(dir.S !== null && dir.S.p === p)) want = 'idle';   // PIECE 4: the landlady's way of standing is a talking hand: while somebody else speaks it is still
       if (p.lamp && want !== p.clip && p.clip !== 'walk') want = want === 'talk1' || want === 'talk2' ? 'lantern_talk' : p.clip;   // PIECE 2: she speaks and listens with the lantern in her hand
       if (p.nap !== null && p.nap.wake !== null && p.act === null && want === p.nap.clip && dist < 170 && flag(p.nap.flag)) want = p.nap.wake;   // MEND 2: she has been woken: the same seat, the head up
       if (this.hand.id !== null && this.hand.id === p.id) want = this.hand.clip;

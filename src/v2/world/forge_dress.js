@@ -55,7 +55,7 @@ export function dressForge(k) {
   if (now) {
     add('grounds', deco('lightpatch', 1335, 0, 330, { mat: 'slabs', w: 300, d: 170, lean: 70, k: 0.3, c: [0.6, 0.86, 1.35] })); add('sidegate', deco('moonshaft', 901, 0, 425, { rot: W, w: 74, h: 104, y0: 178 }), L(1360, 170, 330, 380, MOON, 0.85), L(1050, 210, 420, 300, MOON, 0.65), L(930, 60, 250, 240, RED, 1.2), L(985, 150, 262, 280, MOON, 1.25),
       deco('coalspill', 975, 0, 270, { w: 150, d: 180, n: 24, hot: 0.1 }), deco('burntboards', 1130, 0, 150, { w: 160, d: 60, n: 4 }), deco('greatchain', 1190, 0, 485, { len: 300, hook: false }), deco('coalspill', 1480, 0, 440, { w: 90, d: 60, n: 9 }));
-    thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 2, tint: [0.31, 0.3, 0.37] }, 110, 46, 46); mark('puddle', 1230, 210, 95, 44, 0); mark('puddle', 1440, 235, 60, 26, 0); mark('crack', 1370, 400, 120, 50, 0); mark('ash', 1020, 380, 110, 60, 0);
+    thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 2, mat: 'sootstone', tint: [0.66, 0.64, 0.72] }, 110, 46, 46); mark('puddle', 1230, 210, 95, 44, 0); mark('puddle', 1440, 235, 60, 26, 0); mark('crack', 1370, 400, 120, 50, 0); mark('ash', 1020, 380, 110, 60, 0);
   } else {
     thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 3 }, 110, 46, 60); thing('sidegate', 'fortlamp', 1160, 0, 440, { h: 158 }, 14, 14, 120); thing('sidegate', 'mortartrough', 1010, 0, 420, {}, 96, 54, 24);
     add('sidegate', deco('sunbanner', 1549, 0, 330, { rot: E }), L(1200, 120, 360, 460, [1, 0.8, 0.56], 0.42), L(1000, 150, 250, 300, [1, 0.82, 0.58], 0.8), L(1400, 210, 280, 460, [1, 0.94, 0.86], 0.55)); mark('straw', 1080, 200, 90, 50, 0); mark('stain', 1010, 370, 70, 34, 0);

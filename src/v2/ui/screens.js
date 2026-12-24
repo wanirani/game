@@ -66,7 +66,7 @@ export function createScreens(env) {
     else if (S.kind === 'bag') { const b = M ? M.bag() : { story: [], use: [] }; rows = []; const n = Math.max(b.story.length, b.use.length, 1); for (let i = 0; i < n; i++) rows.push({ L: b.story[i] ?? null, R: b.use[i] ?? null, empty: !b.story.length && !b.use.length }); restP.on = !b.use.length && b.story.length > 0; }
     else { shopD = M ? M.shop(S.o?.shop ?? 'rook') : null; rows = shopD ? shopD.goods : []; }
     N = rows.length; grow(N); LAY.length = 0;
-    let y = G.in4, maxH = 0; const few = S.kind === 'moves' && N > 0 && N <= 3; if (few) G.big = 1.2; const ZR = few ? sizes() : Z, tall = few ? rd(Math.min((G.lh - G.in4 - G.in6) / N, px(230))) : 0;   // MEND K2: a page of few buttons (Bran's) fills its height: larger pictures and letters, no new word
+    let y = G.in4, maxH = 0; const few = S.kind === 'moves' && N > 0 && N <= 3; if (few) G.big = 1.2; const ZR = few ? sizes() : Z, tall = few ? Math.floor(Math.min((G.lh - G.in4 - G.in6 - 1) / N, px(270))) : 0;   // MEND K2: a page of few buttons (Bran's) fills its height: larger pictures and letters, no new word
     for (let i = 0; i < N; i++) {
       const lay = S.kind === 'chronicle' ? layBook(rows[i], Z) : S.kind === 'bag' || S.kind === 'moves' ? layBag(rows[i], ZR, tall) : layShop(rows[i], Z);
       lay.h = Math.ceil(lay.h); LAY.push(lay); rowY[i] = y; rowH[i] = lay.h; y += lay.h; if (lay.h > maxH) maxH = lay.h;   // (whole px: see G)

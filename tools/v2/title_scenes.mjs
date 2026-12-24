@@ -18,8 +18,13 @@ export const LIST2 = JSON.parse(`[${[...fs.readFileSync('docs/v2/PIECE2.md', 'ut
 export const LIST4 = !fs.existsSync('docs/v2/PIECE4.md') ? [] : JSON.parse(/```json ids\n([\s\S]*?)\n```/.exec(fs.readFileSync('docs/v2/PIECE4.md', 'utf8'))?.[1] ?? '{}').screens?.scenes ?? [];
 if (mode && CH5 && (mode === 'build' ? !LIST4.length : !JSON.parse(fs.readFileSync(OUT, 'utf8')).scenes.length)) { nothingYet('title_scenes', mode === 'build' ? 'the sheet names no scene' : OUT + ' has no card', 'docs/v2/PIECE4.md, ids block, screens.scenes'); process.exit(0); }
 if (mode === 'build' && CH2) {
-  const dir = String(A.from || '/tmp/claude-0/v3d/p2/verify3/walk/saves'), files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort(), scenes = [];
-  for (const { id, name, after, min } of CH5 ? LIST4 : LIST2) {
+  const dir = String(A.from || '/tmp/claude-0/v3d/p2/verify3/walk/saves'), files = A.first ? [] : fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort(), scenes = [];   // (--first: only the card that needs no run is made anew, the others stay as they are)
+  for (const { id, name, after, min, from } of CH5 ? LIST4 : LIST2) {
+    if (from === 'card') {   // the chapter from its very beginning: the record right after the last card of chapter 4, the card put away
+      const o = JSON.parse(fs.readFileSync('tools/v2/fixtures/saves_p2/e_card_r2_open.json', 'utf8')), s = structuredClone(o.save ?? o); delete s.t; s.why = 'end'; s.hp = null; s.pt = min * 60; s.ch.cards = { ...(s.ch.cards ?? {}), r1: true, r2: true }; s.ch.card = true; s.scr = { ...s.scr, chip: false, read: [] };
+      s.story.objective = 'leave_inn'; if (!s.story.done.includes('ev6_open_card')) s.story.done.push('ev6_open_card'); scenes.push({ id, name, min, era: s.era, after, save: s }); console.log(id, 'the card put away', s.area, s.era, JSON.stringify(s).length); continue;
+    }
+    if (A.first) { const old = JSON.parse(fs.readFileSync(OUT, 'utf8')).scenes.find((q) => q.id === id); if (!old) { console.error('no old card', id); process.exit(1); } scenes.push(old); continue; }
     const f = files.find((x) => x.replace(/^\d+_/, '') === after + '.json'); if (!f) { console.error('no save for', id, after); process.exit(1); }
     const o = JSON.parse(fs.readFileSync(`${dir}/${f}`, 'utf8')), s = typeof o.save === 'string' ? JSON.parse(o.save) : structuredClone(o.save ?? o); delete s.t; delete s.why; s.hp = null; s.pt = min * 60; if (s.scr) s.scr = { ...s.scr, chip: false, read: [] };
     if (!s.story.done.includes(after)) { console.error('the save of', id, 'does not hold', after); process.exit(1); }

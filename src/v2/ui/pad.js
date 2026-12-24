@@ -434,7 +434,7 @@ export function createPad(game, opts = {}) {
     hold(h) {
       if (h === null && HO === null) return; const b = byId.attack;
       if ((h === null) !== (HO === null)) {
-        HO = h; H.k = 0; H.word = ''; H.slip = false; H.seen = false; H.ring = ''; for (const q of B) { if (q !== b && q.id !== 'pause') press(q, false, -1, true); visible(q); } if (h !== null) stickEnd(true); else { press(b, false, -1, true); if (AW.ptr >= 0) AW.wait = true; } if (S.L) { place(b); placeRing(); }
+        HO = h; H.k = 0; H.word = ''; H.slip = false; H.seen = false; ring(''); for (const q of B) { if (q !== b && q.id !== 'pause') press(q, false, -1, true); visible(q); } if (h !== null) stickEnd(true); else { press(b, false, -1, true); if (AW.ptr >= 0) AW.wait = true; } if (S.L) { place(b); placeRing(); }
         const d = S.cut || h !== null ? 'none' : ''; baseCv.style.display = d; knobCv.style.display = d; halo(false); b.dirty = true;
         if (h !== null && S.L && FG.ptr >= 0 && !b.down && hit(FG.x, FG.y) === b) { S.shown = true; root.style.display = 'block'; press(b, true, FG.ptr); H.seen = true; }   // (a thumb that lies there already has it)
       }

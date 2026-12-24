@@ -93,10 +93,10 @@ Object.assign(FILMS4B, {
     const chop = (q, u, dt) => { K.t += dt; if (A.cur?.name === 'cap_chop') A.t = K.t < 1.3 ? Math.min(0.88, 0.45 + K.t * 0.5) : Math.min(1.064, 0.88 + (K.t - 1.3) * 1.3) + (K.t > 1.5 ? 0.0012 * Math.sin(K.t * 40) : 0);
       if (!K.hit && K.t > 1.44) { K.hit = true; shake(d, 1); for (let i = 0; i < 8; i++) d.sc.fx?.particles.emit(FLY, B[0] - 27, 70 + i * 2, B[1] - 6, i & 1 ? -0.5 : -0.9, 0.12, -0.6, 1.5, 0); } };
     setCap(e, C[0], C[1], H[0], H[1]); d.mark(H[0], H[1], C[0], C[1]);
-    return [
+    const G = [
       [1.3, [1652, 58, 2268], [1650, 58, 2268], [1430, 118, 2322], [1430, 120, 2322], { near: 20, act: { bran: 'shield_plant' }, on: () => { d.shows('gareth', 'cap_chop'); setBran(d, B[0] + 270, B[1] - 130, C[0] + 270, C[1] - 130); }, per: chop }],   // (behind the camera, Bran is down behind his planted shield before the next picture finds him)
       [2.6, [1540, 44, 2110], [1540, 46, 2116], [1518, 92, 2330], [1518, 92, 2330], { act: { bran: 'shield_plant' }, hero: 'idle_combat', near: 20, on: () => setBran(d, B[0], B[1], C[0], C[1]), per: chop }],
-    ];
+    ]; G.fin = () => { const b = at(d, 'bran'); if (!b || Math.hypot(b.x - B[0], b.z - B[1]) > 20) setBran(d, B[0], B[1], C[0], C[1]); }; return G;   // (tapped away in its first picture: he speaks his word from where he belongs, not from behind the camera)
   },
   // the great bell of light takes shape over him and tolls three times before anybody says a word (3.4 s of the effect clock: fx/presets.js KNELL_LEN). Seen from afar: from a talk's
   // picture, two steps before him, its light was a white wall over his last words
@@ -222,9 +222,9 @@ export const PAGES4B = {
   'p4.chain': (d) => { if (d.line3 === undefined || d.line3 === null || !d.stays) { const p = man(d, 'hadwin1'); if (!p) return []; const T = d.line3 ??= new ThreeLine(d.sc); d.mark(LH[0], LH[1], LS[0], LS[1]); stand(d, p, LS[0], LS[1], LH[0], LH[1]); d.stays = true; T.on(p); T.slide(30); d.undo = unline; } return [[...HOLD, { hero: 'hauled_line', act: { hadwin1: 'push' }, near: 24 }], 'keep', 'keep']; },
   // he laughs once more (the last picture of ember_shown), the chain still round him; with the old man's word one jerk, and nobody stands there; then the promise
   'p4.let_go': (d) => { const G = turns('p4.let_go', { dist: [150, 168, 128] })(d); const p = man(d, 'hadwin1'); if (!p) return G; const T = d.line3 ??= new ThreeLine(d.sc), next = G[1]; let off = null;
-    G[0] = () => { d.stays = true; if (off === null) { T.on(p); const w = emptyHand(d.sc); off = () => { w(); unline(d); }; } d.undo = off; T.heat = 2; return [[1340, 102, 1914], [1343, 101, 1920], [1400, 85, 2012], [1400, 85, 2012], { act: { hadwin1: 'laugh_on' } }]; };   // the chain still has him
+    G[0] = () => { if (off === null) { const U = d.undo; d.undo = null; U?.(d); T.on(p); const w = emptyHand(d.sc); off = () => { w(); unline(d); }; } d.stays = true; d.undo = off; T.heat = 2; return [[1340, 102, 1914], [1343, 101, 1920], [1400, 85, 2012], [1400, 85, 2012], { act: { hadwin1: 'laugh_on' } }]; };   // the chain still has him
     G[1] = () => { off?.(); if (d.undo === off) d.undo = null; shake(d, 0.7); for (let i = 0; i < 9; i++) d.sc.fx?.particles.emit(FLY, ES[0] + (MOUTH[0] - ES[0]) * i / 9, 52, ES[1] + (MOUTH[2] - ES[1]) * i / 9, 0, 1, 0, 2, 0); p.x += 3000; return typeof next === 'function' ? next() : next; };   // one jerk: sparks, and he is gone
-    return G; },
+    return G; },   // (page 1 first gives back what the film before it took: the whip and the fire-pot. Without that the line kept the film's empty hand as "the rope that was there before", and the hunter went without a whip, the pot at his breast, until the app was closed)
   // the captain and the boy he sent away
   'p4.gareth_kneel': turns('p4.gareth_kneel', { dist: [150, 150, 132, 126, 140, 126], on: rests, pic: calm }),
   'p4.gareth_sent.1': turns('p4.gareth_sent.1', { dist: [150, 126], on: rests, pic: calm }), 'p4.gareth_sent.2': turns('p4.gareth_sent.2', { dist: [150, 128], on: rests, pic: calm }),
@@ -247,27 +247,40 @@ PAGES4B['p4.relief_markus'] = relief('markus');
   () => { setBran(d, SB.x, SB.z, SB.x, 2350); kneels(man(d, 'bran').a3); return [[1916, 74, 2222], [1912, 73, 2226], [1836, 58, 2310], [1836, 58, 2310], { see: [SB.x, 2350], act: { bran: 'stone_rest' } }]; },
   () => { setBran(d, 1904, 2292, 1880, 2140); return [[1858, 100, 2132], [1860, 100, 2136], [1888, 82, 2290], [1888, 83, 2290], { see: [1872, 2140], act: { bran: 'idle' } }]; }]; }; }
 /** a call in the middle of the fight: the captain with what is meant (the open collar, his next charge) and Bran in one picture */
-PAGES4B['p4.clasp_open'] = PAGES4B['p4.handover_cut'] = (d) => [() => { const b = at(d, 'bran'), c = captain(d) && d._body('gareth'); if (!b || !c) return undefined; return (Math.hypot(b.x - c.x, b.z - c.z) < 330 ? both(d, c, b, { dist: 280, up: 6, at: 26 }) : null) ?? past(d, b, c) ?? undefined; }];
+for (const k of ['p4.clasp_open', 'p4.handover_cut']) PAGES4B[k] = (d) => [() => { const b = at(d, 'bran'), c = captain(d) && d._body('gareth'); if (!b || !c) return undefined; return (Math.hypot(b.x - c.x, b.z - c.z) < 330 ? both(d, c, b, { dist: 280, up: 6, at: 26 }) : k === 'p4.clasp_open' ? both(d, c, c, { dist: 230, up: 4, at: 26 }) : null) ?? past(d, b, c) ?? undefined; }];   // (too far apart: the open collar is what the word is about)
 /** too far apart for one picture from the side: past the shoulder of him who calls at the one he means. Nothing between the eye and either of them */
 function past(d, b, c) {
   const l = Math.hypot(c.x - b.x, c.z - b.z) || 1, ux = (c.x - b.x) / l, uz = (c.z - b.z) / l, h = d.sc.sim.hero; let best = 260, P = null;
   for (const D of [128, 104, 156]) for (const s of [54, -54, 40, -40, 70, -70]) for (const v of [16, 34]) {
     const ex = b.x - ux * D - uz * s, ez = b.z - uz * D + ux * s, ey = b.hy + v; let q = Math.abs(D - 128) * 0.6 + Math.abs(Math.abs(s) - 54) * 0.8 + (v - 16) * 0.6; if (q >= best) continue;
-    const gy = groundAt(d.sc.W, ex, ez, ey + 40); if (!Number.isFinite(gy) || ey < gy + 40 || d._ray(ex, ey, ez, ex + 1, ey - 1, ez) || d._ray(ex, ey, ez, b.x, b.hy, b.z) || d._ray(ex, ey, ez, c.x, c.hy - 10, c.z)) continue;
+    const gy = groundAt(d.sc.W, ex, ez, ey + 40); if (!Number.isFinite(gy) || ey < gy + 40 || d._ray(ex, ey, ez, ex + 1, ey - 1, ez) || d._ray(ex, ey, ez, b.x, b.hy, b.z) || d._ray(ex, ey, ez, c.x, c.hy - 10, c.z)) continue; for (const w of [-0.34, -0.17, 0.17, 0.34]) if (d._ray(ex, ey, ez, ex + (ux - uz * w) * 240, ey - 14, ez + (uz + ux * w) * 240)) q += 70; if (q >= best) continue;   // (a door-post right before the glass)
     if (Math.hypot(h.x - ex, h.z - ez) < 70 || d._near2(ex, ez, c.x, c.z, h.x, h.z) < 30) q += 160; if (q < best) { best = q; const n = Math.min(l, 420), lx = b.x + ux * n, lz = b.z + uz * n; P = [[ex, ey, ez], [ex + ux * 10, ey, ez + uz * 10], [lx, c.hy - 26, lz], [lx, c.hy - 24, lz]]; }
   }
   return P;
 }
 /** 'I have come to relieve you, captain': Bran says it to him, not to the hunter at his side */
-PAGES4B['p4.captain'] = (d, h) => { const G = PAGES4['p4.captain'](d, h); if (d.sc.heroId === 'bran') return G; const b = at(d, 'bran'), e = captain(d); if (!b || !e) return G; G[2] = () => { setBran(d, b.x, b.z, e.x, e.z); const o = { see: [e.x, e.z], act: { bran: 'idle' } }, E = [b.x - 162, b.y + 120, b.z - 50]; return d._ray(E[0], E[1], E[2], b.x, b.hy, b.z) ? [[b.x - 150, b.y + 108, b.z + 96], [b.x - 146, b.y + 107, b.z + 94], [b.x, b.y + 86, b.z], [b.x, b.y + 87, b.z], o] : [E, [b.x - 156, b.y + 118, b.z - 48], [b.x - 6, b.y + 84, b.z + 4], [b.x - 6, b.y + 85, b.z + 4], o]; }; return G; };   // hammer and shield before him, the hunter in the door behind his shoulder
+PAGES4B['p4.captain'] = (d, h) => { const G = PAGES4['p4.captain'](d, h); if (d.sc.heroId === 'bran') return G; const b = at(d, 'bran'), e = captain(d); if (!b || !e) return G; G[2] = () => { const y = d.sc.sim.hero.y; d.mark(2110, 1950, e.x, e.z); setBran(d, 2052, 2000, e.x, e.z); return [[1890, y + 120, 1950], [1896, y + 118, 1952], [2046, y + 84, 2004], [2046, y + 85, 2004], { see: [e.x, e.z], act: { bran: 'idle' } }]; }; return G; };   // hammer and shield before him, the hunter in the door behind his shoulder
 /** the supper of five: he who does not sit is seen from where he looks (from the south he was a back plate); then the two of them, side by side before the fire, and each his own words */
 TO4B['p4.inn_night.1'] = { 1: 'sera', 3: 'sera', 5: 'sera', 7: 'sera' };
-PAGES4B['p4.inn_night.1'] = (d) => turns('p4.inn_night.1', { dist: 160 })(d).map((g, i) => (i % 2 === 1 && typeof g === 'function' ? () => aside(g(), 20) : undefined));   // (a step to the right: at the left edge the wall of the inn ends)
+PAGES4B['p4.inn_night.1'] = (d) => turns('p4.inn_night.1', { dist: 160 })(d).map((g, i) => (i % 2 === 1 ? () => { const b = at(d, 'bran'); return b ? [[b.x + 138, b.y + 108, b.z - 112], [b.x + 131, b.y + 107, b.z - 106], [b.x - 2, b.y + 84, b.z + 10], [b.x - 2, b.y + 85, b.z + 10], { see: [b.x + 420, b.z - 90] }] : undefined; } : undefined));   // (from the south-east: seen from the table the wall of the inn ended at the left of the picture, and there was black)
 PAGES4B['p4.inn_night.2'] = (d, h) => { const A = shieldRight(d, 206, 326, 62, h.y), T = turns('p4.inn_night.2', { dist: [160, 158, 146, 140] })(d); return [A[0], T[1], T[2], T[3]]; };
+/** the carter by himself (the hunter comes from behind the cart: over the stones there was only his head) · the scale room: the two back to back under the painted sun, Bran at the left looking at them */
+PAGES4B['p4.cart'] = (d) => [() => { const c = at(d, 'carter'); return c ? [[c.x + 205, c.y + 104, c.z - 88], [c.x + 197, c.y + 103, c.z - 86], [c.x - 27, c.y + 78, c.z - 26], [c.x - 27, c.y + 78, c.z - 26], { see: [c.x + 160, c.z + 60] }] : undefined; }];
+PAGES4B['p4.scale'] = (d, h) => { if (d.sc.heroId === 'bran') return []; return [() => { if ((h.x - 1900) ** 2 + (h.z - 400) ** 2 < 220 * 220) d.mark(1672, 572, 2000, 400); setBran(d, 1745, 470, 2000, 400); return [[1690, h.y + 146, 60], [1698, h.y + 144, 72], [1884, h.y + 56, 410], [1884, h.y + 56, 410], { see: [2000, 400], act: { bran: 'idle' } }]; }]; };
+/** under the gate he holds, all four words in one quiet picture (at the last one the director went over to the hunter, and he who spoke was a hand at the edge) */
+PAGES4B['p4.gate_clear'] = () => [undefined, 'keep', 'keep', 'keep'];
 /** on the road in the mist: Bran a step beside the hunter and turned to Sera, all of it near, or a bank of mist drifts before a face */
 const road = (d) => {
   const h = d.sc.sim.hero, s = at(d, 'sera'), p = d.sc.people.byId('bran'); if (!s || !p || d.sc.heroId === 'bran') return; const l = Math.hypot(s.x - h.x, s.z - h.z) || 1, ux = (s.x - h.x) / l, uz = (s.z - h.z) / l;
   for (const g of [76, -76, 104, -104, 130, -130]) { const c = Math.cos(g * DEG), n = Math.sin(g * DEG), x = h.x + (ux * c - uz * n) * 72, z = h.z + (ux * n + uz * c) * 72; if (Math.hypot(x - s.x, z - s.z) > 60 && d._stand(h, x, z, { y: h.y, p })) { setBran(d, x, z, s.x, s.z); return; } }
 };
 for (const k of ['road_dead', 'road_clear']) PAGES4B['p4.' + k] = turns('p4.' + k, { dist: 134, on: road, pic: calm });
+/** she calls from her lamp, far down the road: her face from the south, near, the ruins and the moon behind her (found by itself the picture stood half round her, in the mist); he answers with his face to us, the shield at his side */
+{ const T = PAGES4B['p4.road_dead']; PAGES4B['p4.road_dead'] = (d) => { const G = T(d), n = G[1]; if (d.sc.heroId === 'bran') return G;
+  G[0] = () => { const s = at(d, 'sera'); if (!s) return undefined; const E = [s.x - 34, s.hy + 2, s.z - 124]; return d._ray(E[0], E[1], E[2], s.x, s.hy, s.z) ? undefined : [E, [s.x - 30, s.hy + 1, s.z - 116], [s.x, s.hy - 13, s.z], [s.x, s.hy - 12, s.z], { see: [s.x - 60, s.z - 130] }]; };
+  G[1] = () => { const b = at(d, 'bran'); if (!b) return typeof n === 'function' ? n() : n; const E = [b.x - 24, b.hy + 2, b.z - 146]; return d._ray(E[0], E[1], E[2], b.x, b.hy, b.z) ? (typeof n === 'function' ? n() : n) : [E, [b.x - 22, b.hy + 1, b.z - 138], [b.x + 8, b.hy - 18, b.z], [b.x + 8, b.hy - 17, b.z], { see: [b.x - 30, b.z - 150], act: { bran: 'idle' } }]; }; return G; }; }
+/** the oath in 1697: the last dead lies at the east door behind the hunter, so Osvin is seen from there and not towards it */
+PAGES4B['p4.answer'] = (d) => { d.mark(1772, 1922, 1660, 2010); return [() => { const o = at(d, 'osvin_forge') ?? at(d, 'osvin'); if (!o || Math.hypot(o.x - 1660, o.z - 2010) > 40) return undefined; const E = [o.x + 70, o.hy + 3, o.z - 124]; return d._ray(E[0], E[1], E[2], o.x, o.hy, o.z) ? undefined : [E, [o.x + 66, o.hy + 2, o.z - 117], [o.x - 6, o.hy - 14, o.z], [o.x - 6, o.hy - 13, o.z]]; }]; };
+/** (his only line there is word for word the second line of p4.slab, and a line is looked up by its words: in the hall of 1697 it gets the picture above) */
+{ const T = PAGES4B['p4.slab'] ?? PAGES4['p4.slab']; PAGES4B['p4.slab'] = (d, h) => { if (d.sc.area?.id === 'forge_past') return [undefined, PAGES4B['p4.answer'](d, h)[0]]; return typeof T === 'function' ? T(d, h) : []; }; }
 TO4B['p4.road_clear'] = { 0: 'bran', 1: 'sera' }; TO4B['p4.road_dead'] = { 1: 'sera' };

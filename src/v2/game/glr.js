@@ -100,6 +100,8 @@ export class GLR {
   _uploadMesh(m) { const gl = this.gl; m.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STATIC_DRAW); this.stats.bufBytes += m.data.byteLength; }
   /** src: () => 캔버스·이미지 (복구 때 다시 부른다). opts: {repeat, mip, w, h(빈 텍스처 크기), dynamic} */
   texture(src, opts = {}) { const t = { tex: null, src, opts, w: 0, h: 0, bytes: 0 }; this.texList.push(t); if (!this.lost) this._uploadTex(t); return t; }
+  /** gives one texture back (an area's pictures when he has left it) */
+  freeTexture(t) { const i = this.texList.indexOf(t); if (i < 0) return; this.texList.splice(i, 1); if (t.tex && !this.lost) { this.gl.deleteTexture(t.tex); this.stats.texBytes -= t.bytes; } t.tex = null; }
   _uploadTex(t) {
     const gl = this.gl, o = t.opts;
     t.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t.tex);

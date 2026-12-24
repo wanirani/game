@@ -32,8 +32,10 @@ export const P4_EVENTS = [
     ['objective', 'leave_inn'],
   ] },
   /* 3 */ { id: 'ev6_waits', minute: 'any', on: 'area.enter', if: ['inn_night_1', '!p4_open', '!area:eshville_now'], once: false, steps: [
-    ['toast', T.anvil_far, 'info'],
-    ['if', ['area:inn_now'], [['objective', 'leave_inn']], [['objective', 'see_hadwin']]],
+    ['if', ['!p4_open'], [
+      ['toast', T.anvil_far, 'info'],
+      ['if', ['area:inn_now'], [['objective', 'leave_inn']], [['objective', 'see_hadwin']]],
+    ]],   // (asked again when it runs: it may have waited behind ev6_open)
   ] },
   /* 4 */ { id: 'ev6_pot', minute: '210-213', on: 'interact', match: { event: 'shop.smithy' }, if: ['era:now', 'p4_open', '!p4_pot_given'], steps: [
     ['say', 'p4.pot'],
@@ -360,9 +362,7 @@ export const P4_EVENTS = [
     ['save'],
   ] },
   /* 59 */ { id: 'ev6_loan', minute: '268-276', on: 'section.enter', match: { id: 'rail' }, if: ['era:now', 'p4_chain_cut', 'p4_bran_free', 'p4_bern_sent', '!p4_hammer_lent'], steps: [
-    ['camera', 'hammer_passed', 5],
     ['say', 'p4.loan'],
-    ['camera', null],
     ['setFlag', 'p4_hammer_lent'],
     ['if', ['can:playAs.bran'], [
       ['playAs', 'bran'],
@@ -485,7 +485,7 @@ export const P4_EVENTS = [
   ] },
 
   // ═════════ 288–293 용광로의 닻 ═════════
-  /* 77 */ { id: 'ev6_anchor_dull', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:now', '!p4_gareth_sent'], once: false, steps: [
+  /* 77 */ { id: 'ev6_anchor_dull', minute: 'any', safety: true, on: 'interact', match: { event: 'anchor.forge' }, if: ['era:now', '!p4_gareth_sent'], once: false, steps: [   // a net: whoever stands in that hall tonight before the captain is sent has him awake, and no bell answers in a fight
     ['toast', O.anchor_mute, 'warn'],
   ] },
   /* 78 */ { id: 'ev6_anchor_wait', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:past', '!p4_osvin_rung', '!done:ev6_answer'], once: false, steps: [
@@ -565,7 +565,7 @@ export const P4_EVENTS = [
     ['prompt', null],
     ['music', 'west_now'],
     ['say', 'p4.road_clear'],
-    ['objective', 'bring_hammer'],
+    ['if', ['!p4_hammer_home'], [['objective', 'bring_hammer']]],   // (who ran past them and comes back later keeps his goal)
     ['save'],
   ] },
   /* 88 */ { id: 'ev6_hammer', minute: '296-300', on: 'interact', match: { event: 'shop.smithy' }, if: ['era:now', 'p4_bran_joined', '!p4_hammer_home'], steps: [

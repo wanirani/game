@@ -90,7 +90,7 @@ export function west(era = 'now', flags = {}) {
     ...[[520, 560], [760, 620], [960, 540], [620, 640], [826, 590]].map(([x, z], i) => E('grave_ghost', x, z, 'road_ghosts', { face: S, ...(i ? { wave: i > 2 ? i - 2 : i, left: 1 } : {}) })),
   ]).concat([
     E('chain_smith', 420, 1290, 'ranch_chain', { face: S }),
-    E('chain_smith', 420, 2880, 'yard_smiths', { yard: true, face: EA }), E('chain_smith', 1050, 2920, 'yard_smiths', { yard: true, wave: 1, left: 1, face: W_ }),
+    E('chain_smith', 420, 2880, 'yard_smiths', { yard: true, face: EA }), E('chain_smith', 1050, 2920, 'yard_smiths', { yard: true, wave: 1, left: 0, face: W_ }),
   ]) : [
     ...[[600, 1040], [720, 1010], [840, 1060], [560, 1230], [500, 1120]].map(([x, z]) => E('plague_corpse', x, z, 'cart_corpses', { yard: true, face: N })),
     ...[[930, 1390], [860, 1240], [1000, 1390], [1000, 1180], [1080, 1220]].map(([x, z]) => E('plague_corpse', x, z, 'cart_corpses', { yard: true, wave: 1, left: 2, face: W_, from: 'fence' })),

@@ -680,13 +680,13 @@ function crossGather(fx, x, y, z, dx, dz, pow) {   // the bell's light gathers w
   const c = cxC(dx), by = y + pow * 100;
   fx.particles.emit(dx > 0 ? CX.gatherC : CX.gatherW, x, by, z, 0, 1, 0, 1, y);
   fx.quads.billboard(Q.GLOW, x, by, z, 56, 0.45, c.soft, 0.4, 1.25, 0.06);
-  fx.light(x, by, z, 360, c.light, 0.9, 0.5, 0.2, 0);
+  fx.light(x, by, z, 360, c.light, 0.9, 0.5, 0.2, 0, 0.32);
 }
 function crossRing(fx, x, y, z, dx, dz, pow) {   // the toll: light bursts from the bell (the ring itself is drawn by the crossing from the frame's depth: it runs over ground, walls and people)
   const c = cxC(dx), by = y + pow * 100;
   fx.quads.billboard(Q.GLOW, x, by, z, 64, 0.26, c.soft, 0.7, 1.5, 0.02);
   fx.particles.emit(dx > 0 ? CX.starC : CX.starW, x, by - 30, z, 0, 1, 0, 1.4, y);
-  fx.light(x, by, z, 1100, c.light, 1.6, 0.6, 0, 0);
+  fx.light(x, by, z, 1100, c.light, 1.6, 0.6, 0, 0, 0.26);
 }
 function crossLift(fx, x, y, z, dx) {   // motes and dust leave the ground around the hero as the ring passes
   fx.particles.emit(dx > 0 ? CX.liftC : CX.liftW, x, y + 4, z, 0, 1, 0, 1, y);
@@ -700,7 +700,7 @@ function crossDull(fx, x, y, z, dx, dz, pow) {   // the refusal: a grey puff at 
 function crossOpen(fx, x, y, z, dx, dz, pow) {   // the other night opens at the bell
   const c = cxC(dx), by = y + pow * 100;
   fx.particles.emit(dx > 0 ? CX.starC : CX.starW, x, by - 30, z, 0, 1, 0, 0.7, y);
-  fx.light(x, by, z, 560, c.light, 0.9, 0.6, 0, 0);
+  fx.light(x, by, z, 560, c.light, 0.9, 0.6, 0, 0, 0.32);
 }
 function crossSpark(fx, x, y, z, dx, dz, pow) {   // sparks where the opening ring runs over the ground (pow > 0 cold, < 0 warm)
   fx.particles.emit(pow > 0 ? CX.sparkC : CX.sparkW, x, y + 4, z, dx, 0.8, dz, 1, y);
@@ -710,13 +710,13 @@ function crossArrive(fx, x, y, z, dx, dz, pow) {   // the second toll: light set
   gRing(fx, x, y, z, 300, 0.8, c.ring); gRing(fx, x, y, z, 190, 1.0, c.soft);
   fx.quads.billboard(Q.GLOW, x, by, z, 70, 0.8, c.soft, 0.7, 1.3, 0.05);
   fx.particles.emit(dx > 0 ? CX.starC : CX.starW, x, by - 30, z, 0, 1, 0, 0.8, y);
-  fx.light(x, by, z, 620, c.light, 1.3, 1.1, 0.15, 0);
+  fx.light(x, by, z, 620, c.light, 1.3, 1.1, 0.15, 0, 0.3);
 }
 function crossGlow(fx, x, y, z, dx) {   // ... and on the hero
   const c = cxC(dx);
-  fx.quads.ground(Q.GLOW, x, y, z, 130, 130, 0, 0.95, c.soft, 0.6, 1.25, 0, 0, 1, 0, 0, 0.05);
+  fx.quads.ground(Q.GLOW, x, y + 8, z, 130, 130, 0, 0.95, c.soft, 0.6, 1.25, 0, 0, 1, 0, 0, 0.05);
   fx.particles.emit(dx > 0 ? CX.settleC : CX.settleW, x, y + 6, z, 0, 1, 0, 1, y);
-  fx.light(x, y + 62, z, 300, c.light, 1.4, 1.0, 0.1, 0);
+  fx.light(x, y + 62, z, 300, c.light, 1.4, 1.0, 0.1, 0, 0.28);
 }
 for (const [name, ko, fn] of [['cross.gather', '건넘 · 종빛이 모인다', crossGather], ['cross.ring', '건넘 · 종빛 고리', crossRing], ['cross.lift', '건넘 · 떠오르는 티끌', crossLift], ['cross.dull', '건넘 · 둔한 종', crossDull],
   ['cross.open', '건넘 · 그 밤이 열린다', crossOpen], ['cross.spark', '건넘 · 고리 불티', crossSpark], ['cross.arrive', '건넘 · 둘째 종', crossArrive], ['cross.glow', '건넘 · 남은 빛', crossGlow]]) {

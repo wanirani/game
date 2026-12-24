@@ -33,7 +33,8 @@ const { groundAt, moveXZ, sectionAt, STEP_UP, JUMP_UP } = await import('../../sr
 const { Sim } = await import('../../src/v2/play/sim.js'), RULES = await import('../../src/v2/play/collide.js');   // HOPFIX: the hop check plays the real rules
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
-const LIST = String(args.areas || Object.keys(AREAS).join(',')).split(',');
+const PART = /^(\d+)\/(\d+)$/.exec(String(args.part || ''));   // --part 1/2: every second area (the release runs the halves side by side)
+const LIST = args.areas ? String(args.areas).split(',') : Object.keys(AREAS).filter((_, i) => PART === null || i % Number(PART[2]) === Number(PART[1]) - 1);
 const C = 10, HR = 14, HH = 80;
 const out = {};
 

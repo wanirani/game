@@ -50,3 +50,20 @@
 - the word 「하얗게 달아오른 쇠를 세 번 친다」.
 - Checks taught: story_check (later states, talks of waiting places), piece2_sheet_check (own section). Cards of 「장면 고르기」 for this chapter photographed anew.
 - Whole chapter from e_card_r2_open: 79 saves, ALL OK (20:00); rows ev6_captain to ev6_anchor_home and ev6_loan to the end after P0 and W9: ALL OK; world_validate whole: no error.
+
+## MAIN, 20:28 to 20:45 UTC (after the code readers, run wf_8fb85899-ac6: eighteen findings, two sceptics, all eighteen real)
+- films4b.js `p4.let_go`, page 1: gives back what the film before it took (the whip, the fire-pot) before it takes it again. Before: the clean-up of `last_stroke` was overwritten, sc.rope stayed the film's stub with lent = true, no whip and no grip were drawn from the end of the chain scene until the app was closed; the pot stayed at the hunter's breast. (blocker)
+- stagecam.js: `d.undo = f` chains (getter and setter): several people sent `away` in one scene all come back, the last first.
+- films4b.js `shield_under`: `G.fin` sets Bran in his place when the film is tapped away in its first picture.
+- shadows.js 111: a thing whose room is hidden throws no shadow (the hub bell on the floor of the hall).
+- forge_lower.js 40: the light of the four fire vents was behind a // comment. forge.js 95 and 104: two holes in the floor closed (the top of the stair to the rail, the foot of the two-flight stair). forge.js 229: Osvin of 1697 has a body one cannot run through.
+- p4_events.js 490: ev6_anchor_dull is a safety net (story_check --strict, which the release asks).
+- world_gorge_test.mjs: the corridor opens with p4_chain_cut, not with p4_scale_open. world_verify_node.mjs, world_fence_node.mjs: `--part 1/2`; chain.mjs runs the halves side by side for piece 4 (in one piece verify_node was stopped by the clock at 1,500 s).
+- To the lanes by mend_lines.md: R-a, R-b (RULES), S-a, S-b (STORY), L-a to L-e (LOOK).
+- Rehearsal of the 34 release checks without a browser (tree /tmp/claude-0/v4/reh = ec840df with switch4.py): 31 good; gorge, story4 and verify_node mended as above.
+- Every spoken line and every notice of the chapter read once more in Korean (scratchpad words5.mjs, words5t.mjs): nothing to change.
+
+## 20:50 to 21:00 UTC, main, after the mending round
+- Graphics memory (L3 of LOOK's list): glr.js `freeTexture(t)`; index.js `_load`: `this._texUse` (Map: picture -> last use) gives back the pictures of areas he has left, never those of the area being loaded or of its twin night. Walk eshville, forge_now, forge_past, forge_now, west_now, west_past, eshville: 85.9, 105.5, 103.7, 109.9, 108.7, 95.3, 88.6 MB (before: 141.7 in the forge). No mesh without a picture, GL error 0, whole again after a lost context in the forge and during a load. After the restore the console shows 94 harmless "INVALID_OPERATION: delete" lines.
+- Title: the first card of every later page of the scenes is always open (`_scenesMore` in title/pages.js); the first card of chapter 5 is now `p4_open` "moru sori" (built by title_scenes.mjs from fixtures/saves_p2/e_card_r2_open.json with the card put away; option --first 1 makes only this one anew).
+- Pictures of talks (films4b.js), each looked at in a row run on fold_open, the captain's also on phone2: `p4.cart` (the carter from the south-east, not over the stones of his cart), `p4.scale` (the hunter steps out of the picture's middle; the two knights back to back under the painted sun, Bran at the left), `p4.captain` page 3 (hunter and Bran on their marks before the door, whatever place he ran in from), `p4.clasp_open` (too far apart: the captain with the open collar alone), `past()` (no door-post right before the glass), `p4.inn_night.1` pages of Bran (from the south-east: no black strip at the left).

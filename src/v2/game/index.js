@@ -477,6 +477,10 @@ export default class V2Game extends Scene {
     const plan = PARTS_LIVE ? planParts(area, this.worldFlags) : null;   // PIECE 2: the changing parts' meshes (and the textures they want)
     const need = [...new Set([...E.stats.textures, ...(plan?.tex ?? [])])].filter((n) => !(this.tex && this.tex[n]));
     const imgs = {}, jobs = [];
+    {   // the pictures of areas he has left go back (walked in from Eshville the forge stood at 141 MB, alone at 105). Those of the same place in the other night stay: the ring goes to and fro.
+      const use = this._texUse ?? (this._texUse = new Map()), now = [...E.stats.textures, ...(plan?.tex ?? [])], other = area.twin; use.set(area.id, now);
+      if (this.tex) for (const n of Object.keys(this.tex)) if (!now.includes(n) && !use.get(other)?.includes(n)) { const t = this.tex[n], c = t.src(), i = cvs.indexOf(c); glr.freeTexture(t); if (i >= 0) cvs.splice(i, 1); c.width = c.height = 1; delete this.tex[n]; }
+    }
     for (const n of need) {
       if (TEX_SRC[n]) jobs.push(assets.load(TEX_SRC[n].src).then((im) => { imgs[n] = im && im.width > 1 ? im : null; }, () => { imgs[n] = null; }));
       else jobs.push(new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { imgs[n] = null; console.warn('[v2g] texture failed to load:', n); res(); }; im.src = ASSET_ROOT + kitTexPath(n); this.urls.add('assets/' + kitTexPath(n)); }));
@@ -888,7 +892,7 @@ export default class V2Game extends Scene {
     const i = this.actors.indexOf(a), vis = a.vis; this._free(a); b.kind = e.kind; b.e = e; b.hitAge = 9; b.seen = a.seen ?? 0; b.dieAge = -1; b.dieHold = 0; b.accDt = 0; b.vis = vis; b.kbT = 0; b.wasDead = false; b.seed = a.seed; if (!b.warnH) b.warnH = new Int32Array(8); b.warnN = 0; b.warnAtk = null; b.dx = a.dx; b.dz = a.dz;
     b.anim.play('float_idle', { fade: 0, restart: true }); b.anim.update(0); e._a3 = b; if (i >= 0) this.actors[i] = b; else this.actors.push(b);
   }
-  _free(a) { if (a.warnN && this.fx) { for (let i = 0; i < a.warnN; i++) this.fx.quads.kill(a.warnH[i]); } a.warnN = 0; a.warnAtk = null; if (a.e && a.e._a3 === a) a.e._a3 = null; a.e = null; this._poolOf(a.asset.id).push(a); }
+  _free(a) { if (a._fly === true) { a._fly = false; delete a.offMatrix; } if (a.warnN && this.fx) { for (let i = 0; i < a.warnN; i++) this.fx.quads.kill(a.warnH[i]); } a.warnN = 0; a.warnAtk = null; if (a.e && a.e._a3 === a) a.e._a3 = null; a.e = null; this._poolOf(a.asset.id).push(a); }
   /**
    * Where a wound-up attack will land, for the shapes the plain disc cannot show (PLAY_API 7): a fan (atk.arc), lanes of shots
    * (atk.mark.box x fan), circles away from the body (atk.mark.radius + ring: where the called ghosts rise), the ring in the air
@@ -1050,6 +1054,7 @@ export default class V2Game extends Scene {
       spark(x, y, z, kind) {
         if (kind === 'shot' && sc.ult.quench(x, y, z)) return;   // ULT: an old shot goes out in the moonlight, not in its own red
         if (kind === 'shot') { const el = shotElement(sc.sim, x, y, z); if (sc.fx) { const gy = groundAt(sc.W, x, z, y + 20); shotImpact(sc.fx, el, x, y, z, Number.isFinite(gy) ? gy : y - 50); } sc.pos.x = x; sc.pos.y = y; sc.pos.z = z; try { feel.magic(el.sound, 'impact', sc.pos); } catch { /* no audio */ } }
+        else if (kind === 'ward') sc._fxp('hit.guard', x, y, z, 1, 0, 1, true);
         else if (kind === 'hit' || kind === 'wisp') sc._fxp('enemy.hurt', x, y, z, 1, 0, kind === 'wisp' ? 0.6 : 1, true);
         else if (kind === 'slam') { sc._fxp('move.land', x, y, z, 1, 0, 1.5, true); sc.fx?.feel.addTrauma(0.12); }
         else if ((kind === 'parry' || kind === 'guard') && sc.sim.kit.id === 'bran') {   // PIECE 4: the played Bran's shield answers (his rules bring their own sounds, so sfx('parry' | 'guard') never comes)
@@ -1212,7 +1217,7 @@ export default class V2Game extends Scene {
       for (let j = 0; j < E.length; j++) {
         const e = E[j]; if (e.active || e.dead || e.state === 'dead' || (e.wave > 0 && e.waveGo)) continue;   // (one who has been called and waits for his turn is not called again: that would begin his wait anew every sixth tick)
         const dx = e.x - h.x, dz = e.z - h.z;
-        if (dx * dx + dz * dz >= WAKE_NEAR * WAKE_NEAR || Math.abs(h.y - e.gy) >= 130 || (sim.clearLine && !sim.clearLine(e.x, e.z, h.x, h.z, e.gy + 56))) continue;
+        if (dx * dx + dz * dz >= WAKE_NEAR * WAKE_NEAR * (e.wave > 0 && e.yard && e.wakeBy === null && e.sp?.wake === 'trigger' ? 6 : 1) || Math.abs(h.y - e.gy) >= 130 || (sim.clearLine && !sim.clearLine(e.x, e.z, h.x, h.z, e.gy + 56))) continue;
         let t = null; if (e.group != null) for (let i = 0; i < TR.length; i++) if (TR[i].wake === e.group) { t = TR[i]; break; }
         if (t && !this.fired.has(t.id)) { this.fired.add(t.id); this.wakeGroup(t.wake); this.emit('trigger', { id: t.id, event: t.event ?? null, data: t.data ?? null, trigger: t, near: true }); }
         else if (e.yard && e.wakeBy !== 'trigger') { if (e.group != null) this.wakeGroup(e.group); else if (sim.wake) sim.wake(e); }   // (an enemy outside an arena wakes by sight in the rules)
@@ -1496,7 +1501,7 @@ export default class V2Game extends Scene {
     }
     if (this.mode === 'layer') this._show(g.top === this);
     const glr = this.glr;
-    if (this._restored !== glr.restored) { this._restored = glr.restored; const ult = this.ult.keep(); this.cx.lost(); this.cr.restore(); try { this.shd?.restore(); } catch { /* still lost */ } try { this.fx?.dispose(); } catch { /* dead objects */ } this._makeFx(); try { this.wr?.restore(); } catch { /* still lost */ } try { this.rope?.wr?.restore(); } catch { /* still lost */ } this._warm(); this.ult.resume(ult); }   // context came back (the rope of the anchor bell and the lent whip have a lash of their own: without this it wrote into the last body's buffer)
+    if (this._restored !== glr.restored) { this._restored = glr.restored; const ult = this.ult.keep(); this.cx.lost(); this.cr.restore(); try { this.shd?.restore(); } catch { /* still lost */ } try { this.fx?.dispose(); } catch { /* dead objects */ } this._makeFx(); try { this.wr?.restore(); } catch { /* still lost */ } { const T = this.host?.dir?.line3; for (const q of new Set([this.rope, T, T?.was])) { try { q?.wr?.restore(); } catch { /* still lost */ } } } this._warm(); this.ult.resume(ult); }   // context came back (the rope of the anchor bell and the lent whip have a lash of their own: without this it wrote into the last body's buffer)
     if (this._lastDraw > 0 && !this.hud.modal && this.res.frame(t0 - this._lastDraw)) L.force = true;   // render size governor (res.js): measured on real frame intervals
     this._lastDraw = t0;
     this._place();

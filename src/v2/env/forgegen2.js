@@ -229,7 +229,7 @@ define({
     for (let i = 0; i < n; i++) { const a = w * i / n + 14, b = w * (i + 1) / n - 14, m = 3; for (let j = 0; j < m; j++) { const c = lerp(a, b, j / m) + 2, d = lerp(a, b, (j + 1) / m) - 2; q(old ? 'ironwall' : 'copper', c, d, 26, 112, 1.6, { tint: old ? [0.8, 0.7, 0.66] : [0.62, 0.6, 0.6], k: 0.86 + 0.22 * hash(i, j) }); } }
     for (let i = 0; i <= n; i++) { const u = Math.max(9, Math.min(w - 9, w * i / n)); q(old ? 'ironwall' : 'timber', u - 9, u + 9, 0, h, 3, { tint: old ? C.dark : [0.8, 0.62, 0.46], cell: 70 }); }
     for (const [a, b] of [[112, 122], [292, 314]]) q(old ? 'ironwall' : 'timber', 0, w, a, b, 3.6, { tint: old ? [0.62, 0.56, 0.56] : [0.86, 0.66, 0.48] });
-    for (const u of o.lamps ?? []) { q('ironwall', u - 8, u + 8, 150, 186, 4, { tint: C.dark, vary: 0, cell: 0 }); if (!old) { q('white', u - 5.6, u + 5.6, 153, 180, 4.6, { emis: 1, tint: [1.5, 1.02, 0.46], vary: 0, cell: 0, fog: 0.4 }); q('white', u - 2.4, u + 2.4, 156, 172, 5, { emis: 1, tint: [1.9, 1.6, 1.0], vary: 0, cell: 0, fog: 0.4 }); } }
+    for (const u of o.lamps ?? []) { q(old ? 'ironwall' : 'metal', u - 8, u + 8, 150, 186, 4, { tint: C.dark, vary: 0, cell: 0 }); if (!old) { q('white', u - 5.6, u + 5.6, 153, 180, 4.6, { emis: 1, tint: [1.5, 1.02, 0.46], vary: 0, cell: 0, fog: 0.4 }); q('white', u - 2.4, u + 2.4, 156, 172, 5, { emis: 1, tint: [1.9, 1.6, 1.0], vary: 0, cell: 0, fog: 0.4 }); } }
   },
 });
 define({

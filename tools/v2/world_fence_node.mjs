@@ -24,7 +24,8 @@ await import('../../src/v2/env/props2.js'); await import('../../src/v2/env/props
 const { moveXZ, groundAt, STEP_UP } = await import('../../src/v2/play/collide.js');
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
-const LIST = String(args.areas || Object.keys(AREAS).join(',')).split(',');
+const PART = /^(\d+)\/(\d+)$/.exec(String(args.part || ''));   // --part 1/2: every second area (the release runs the halves side by side)
+const LIST = args.areas ? String(args.areas).split(',') : Object.keys(AREAS).filter((_, i) => PART === null || i % Number(PART[2]) === Number(PART[1]) - 1);
 const HR = 14, HH = 92, TOL = 0.5, NEAR = 70, LAT = 5, DIRS = 24, TICKS = 30;
 
 /** a Geo that keeps the triangles (x, z of three corners + y span + the 3D corners) instead of writing vertices */

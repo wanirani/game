@@ -15,10 +15,10 @@ export const MOUTH = [1500, 58, 2592];
 const LINK = 13, SET = 13, WAIST = 13, FULL = 39;   // px from link to link · links of one mesh · links twice round his waist · links to the furnace at most
 /** SET links in one mesh, each with a bone of its own: a flat ring of round iron, 18 long and 9 wide */
 function links() {
-  const N = 14, K = 5, pos = [], nrm = [], idx = [], joints = [], weights = [];
+  const N = 14, K = 6, pos = [], nrm = [], idx = [], joints = [], weights = [];
   for (let l = 0; l < SET; l++) for (let i = 0; i < N; i++) {
     const t = i / N * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), cx = c * 4 + Math.sign(c) * (Math.abs(c) > 0.2 ? 3.6 : 0), cz = s * 3.6;
-    for (let k = 0; k < K; k++) { const a = k / K * Math.PI * 2, q = Math.cos(a), y = Math.sin(a), o = (l * N + i) * K, i2 = l * N + (i + 1) % N; pos.push(cx + c * q * 1.35, y * 1.35, cz + s * q * 1.35); nrm.push(c * q, y, s * q); joints.push(l, 0, 0, 0); weights.push(1, 0, 0, 0); const e = o + k, f = o + (k + 1) % K, g = i2 * K + k, h = i2 * K + (k + 1) % K; idx.push(e, g, f, f, g, h); }
+    for (let k = 0; k < K; k++) { const a = k / K * Math.PI * 2, q = Math.cos(a), y = Math.sin(a), o = (l * N + i) * K, i2 = l * N + (i + 1) % N; pos.push(cx + c * q * 1.2, y * 1.2, cz + s * q * 1.2); nrm.push(c * q, y, s * q); joints.push(l, 0, 0, 0); weights.push(1, 0, 0, 0); const e = o + k, f = o + (k + 1) % K, g = i2 * K + k, h = i2 * K + (k + 1) % K; idx.push(e, g, f, f, g, h); }
   }
   return { nodes: [], order: [], skin: null, prims: [{ pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: null, joints: new Uint8Array(joints), weights: new Float32Array(weights), idx: new Uint16Array(idx), image: -1, color: [1, 1, 1, 1] }], images: [], bitmaps: [], anims: [], stats: {} };
 }
@@ -73,12 +73,12 @@ export class ThreeLine {
   }
   /** the chain, among the bodies (drawn with the smith's own body, on() below): twice round his waist, then link by link to the mouth of the furnace */
   _chain(cr) {
-    if (this.of !== cr) { this.of = cr; this.mesh = cr.add(links(), { mip: false }); this.hot = Object.assign({}, this.p.a3.opt); this.hot.tint = [1, 1, 1]; this.hot.rim = [1, 0.8, 0.35, 0.75]; this.hot.cull = 'none'; }
+    if (this.of !== cr) { this.of = cr; this.mesh = cr.add(links(), { mip: false }); this.hot = Object.assign({}, this.p.a3.opt); this.hot.tint = [1, 1, 1]; this.hot.rim = [1, 0.42, 0.1, 0.4]; this.hot.cull = 'none'; }
     const a = this.p.a3, M = a.M, k = a.asset.height / 1.8, J = this.J, y0 = M[13] + 58 * k, r = 13 * k; let dx = MOUTH[0] - M[12], dy = MOUTH[1] - y0, dz = MOUTH[2] - M[14]; const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= l; dy /= l; dz /= l; const f = Math.sqrt(dx * dx + dz * dz) || 1, ux = dx / f, uz = dz / f;
     for (let i = 0; i < WAIST; i++) { const t = i / WAIST, an = -t * 12.566, c = Math.cos(an), s = Math.sin(an); set(J[0], i, M[12] + (ux * c - uz * s) * r, y0 + 5 - t * 9, M[14] + (uz * c + ux * s) * r, ux * s + uz * c, 0, uz * s - ux * c, (i & 1) === 1); }
     const from = r + 2, N = Math.min(FULL, Math.max(1, Math.floor((l - from) / LINK))), st = (l - from) / N;
     for (let i = 0; i < FULL; i++) { const q = i < N ? i : N - 1, w = from + (q + 0.5) * st, u = q / N, sag = 7 * 4 * u * (1 - u), sl = -(28 - 56 * u) / l, y = dy + sl, n = Math.sqrt(dx * dx + y * y + dz * dz); set(J[1 + (i / SET | 0)], i % SET, M[12] + dx * w, y0 + dy * w - sag, M[14] + dz * w, dx / n, y / n, dz / n, (q & 1) === 1); }
-    const o = this.hot, b = this.heat * (1 + 0.08 * Math.sin(this.t * 23)); o.solid = 0.16; o.alpha = 1; o.flash = 0; o.dis = 0; o.heat = -1; o.tint[0] = 1.5 * b; o.tint[1] = 0.34 * b; o.tint[2] = 0.06 * b; o.lamp = 0; for (let i = 0; i < J.length; i++) cr.draw(this.mesh, J[i], ONE, o);
+    const o = this.hot, b = this.heat * (1 + 0.08 * Math.sin(this.t * 23)); o.solid = 0; o.alpha = 1; o.flash = 0; o.dis = 0; o.heat = -1; o.tint[0] = 1.2 * b; o.tint[1] = 0.24 * b; o.tint[2] = 0.045 * b; o.lamp = 0; for (let i = 0; i < J.length; i++) cr.draw(this.mesh, J[i], ONE, o);
   }
 }
 
