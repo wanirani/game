@@ -34,7 +34,7 @@ const setCap = (e, x, z, fx, fz) => { const l = Math.hypot(fx - x, fz - z) || 1;
 /** Bran stands there now: he who is played, the one who was called or the one who waits. -> his actor or null */
 const setBran = (d, x, z, fx, fz) => {
   const sc = d.sc; if (sc.heroId === 'bran') { d.mark(x, z, fx, fz); return sc.heroA; } const p = sc.people.byId('bran'); if (!p) return null;
-  const h = sc.sim.hero; if (sc.ally && sc.ally.st !== '') sc.ally._end(); sc.people.standAt(p, x, h.y, z, fx - x, fz - z); p.face = { x: fx, z: fz }; return p.a3;
+  const h = sc.sim.hero; if (sc.ally && sc.ally.st !== '') sc.ally._end(); sc.people.standAt(p, x, h.y, z, fx - x, fz - z); p.face = { x: fx, z: fz }; p.put = true; return p.a3;
 };
 /** somebody who would stand behind the picture is not there until the talk lets go */
 const away = (d, id) => { const p = d.sc.people.byId(id); if (!p) return; const x = p.x; p.x += 3000; d.undo = () => { p.x = x; }; };
@@ -79,7 +79,7 @@ Object.assign(FILMS4B, {
   // the hammer hangs in the air and does not fall: in the door stands the half sun of the Order
   last_stroke: (d) => {
     const e = captain(d), door = [2052, 2000]; if (!e) return [[3, [1700, 120, 1900], [1740, 116, 1920], [2090, 80, 2000], [2090, 80, 2000]]];
-    const a = e._a3; setCap(e, 1500, 2169, 1500, 2060); setBran(d, door[0], door[1], 1500, 2060); if (d.sc.heroId !== 'bran') d.mark(2110, 1950, 1500, 2060);
+    const a = e._a3; setCap(e, 1500, 2169, 1500, 2060); setBran(d, door[0], door[1], 1500, 2060); if (d.sc.heroId !== 'bran') d.mark(2110, 1962, 1500, 2060);
     const hang = { on: () => d.shows('gareth', 'cap_anvil'), per: () => { const A = a.anim; if (A.cur?.name === 'cap_anvil' && A.t > 0.8) A.t = 0.8 + 0.012 * Math.sin(d.filmA * 9); } };
     return [
       [2.6, [1478, 148, 1962], [1482, 146, 1972], [1500, 114, 2169], [1500, 118, 2169], { ...hang, on: () => { away(d, 'rook'); d.shows('gareth', 'cap_anvil'); setBran(d, door[0], door[1], 1500, 2060); } }],

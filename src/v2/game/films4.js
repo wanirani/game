@@ -5,8 +5,8 @@ import { lay } from './helm4.js';
 
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-/** Gareth's collar lies on the great anvil as long as the smith's body is drawn (p_gareth_clasp is modelled as it sits on him, 1.99 m up) -> false while it is not loaded */
-const collar = (d, S) => { const g = d.sc.cast.props.get('p_gareth_clasp')?.gpu; if (!S || !g) return false; lay(S.a3, null); lay(S.a3, g, 1504, 104 - 1.988 * 150, 2050 + 0.12 * 150, { s: 150 }); return true; };
+/** (the finished collar WITH its clasp lay on the anvil here before a blow was struck: now only the world's own piece lies there, an open ring first, the clasp on it after the third blow) */
+const collar = () => false;
 
 export const FILMS4 = {
   // the black ditch: over it to the broken gate, then his boots at the edge between two burnt beam ends
@@ -114,7 +114,7 @@ export const shieldRight = (d, x0, x1, z, y, back = 222) => {
 
 export const PAGES4 = {
   // the fire-pot: from the page on which he gives it Hadwin holds it before his breast, until it is given (storyhost.js `give` puts it away)
-  'p4.pot': (d) => { const p = d.sc.people.byId('hadwin'), key = 'p4.pot', show = () => { const a = p?.a3; if (a?.potG && d.setKey === key) a.pot('breast'); }; if (p?.a3 && d.sc.cast.pot) d.sc.cast.pot(p.a3).then(() => { if (p.potOn) show(); }).catch(() => {}); return [undefined, undefined, () => { if (p) { p.potOn = true; show(); } return undefined; }, undefined, () => { const h = d.sc.sim?.hero; if (!p || !h || Math.abs(p.x - h.x) > 150 || Math.abs(p.z - h.z) > 60) return undefined; const x = (p.x + h.x) / 2, z = (p.z + h.z) / 2; return d._ray(x, p.y + 108, z - 200, x, p.y + 90, z) ? undefined : [[x, p.y + 108, z - 200], [x + 4, p.y + 107, z - 190], [x + 8, p.y + 90, z], [x + 10, p.y + 90, z]]; }]; },   // (page 5: both of them, from the street; found by itself the picture could leave the smith outside)
+  'p4.pot': (d) => { const p = d.sc.people.byId('hadwin'), key = 'p4.pot', show = () => { const a = p?.a3; if (a?.potG && d.setKey === key) a.pot('breast'); }; if (p?.a3 && d.sc.cast.pot) d.sc.cast.pot(p.a3).then(() => { if (p.potOn) show(); }).catch(() => {}); const two = () => { const h = d.sc.sim?.hero; if (!p || !h || Math.abs(p.x - h.x) > 150 || Math.abs(p.z - h.z) > 60) return undefined; const x = (p.x + h.x) / 2, z = (p.z + h.z) / 2; return d._ray(x, p.y + 108, z - 200, x, p.y + 90, z) ? undefined : [[x, p.y + 108, z - 200], [x + 4, p.y + 107, z - 190], [x + 8, p.y + 90, z], [x + 10, p.y + 90, z]]; }; return [undefined, two, () => { if (p) { p.potOn = true; show(); } return two(); }, undefined, two]; },   // (pages 2, 3 and 5: both of them, from the street; found by itself the picture showed the smith's back and the pot behind him)
   'p4.rolf': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'))); }, 'p4.rolf_up': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'), { dist: 270 })); },
   'p4.relief_rolf.1': relief('rolf'), 'p4.relief_ian': relief('ian'), 'p4.relief_dit': relief('dit'), 'p4.relief_bern.1': relief('bern'), 'p4.relief_loren': relief('loren'), 
   // at the anvil that night: the smith at its west end, the hunter before him, Osvin behind the hunter's shoulder

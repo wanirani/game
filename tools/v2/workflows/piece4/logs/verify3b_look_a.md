@@ -14,3 +14,13 @@
   old `return [undefined, undefined, () => { if (p) { p.potOn = true; show(); } return undefined; }, undefined, () => { const h = d.sc.sim?.hero;` new `const two = () => { const h = d.sc.sim?.hero;`
   and in the same line old `[x + 10, p.y + 90, z]]; }]; },` new `[x + 10, p.y + 90, z]]; }; return [undefined, two, () => { if (p) { p.potOn = true; show(); } return two(); }, undefined, two]; },`
 - 21:30 phone2 ev6_osvin..end with films looked at: good (p4.cart: half of the hunter's face at the right edge; p4.scale: speaker Bran at the left, seen).
+
+## REPORT (21:32 UTC). Pictures kept in /tmp/claude-0/v4/v3b_looka/keep
+Tree 4e93b44. No BLOCKER. Edits were tried only in a scratch copy, A1, A2 and A3 together in one phone2 run from ev6_osvin to the end (all rows OK) and in short runs on fold_open; A4 in short runs of the first talk on both phones.
+1. **A2 WRONG** film last_stroke (before the captain): the door is empty beside the hunter, no Bran (F05.jpg 046-049; with the edit x5.jpg). Real road: whoever runs straight on while Bran still holds the cooling-room door (sun mark 2540,1770); stagecam.js 280 heals that only for the talk after the film. Edit at 21:26 above.
+2. **A4 UGLY** p4.pot pages 2, 3: Hadwin gives the pot with his back to us (pot.jpg; with the edit pot2.jpg). Edit at 21:30 above.
+3. **A3 UGLY** the collar has its clasp before it is forged (F01.jpg 017, F02.jpg 018), none at the first blow, another after the third (x1.jpg; with the edit x7.jpg). Edit at 21:27 above.
+4. **A1 UGLY** the star of the open collar hangs before the throat, 7.7 units off (x2.jpg above; with the edit below). Edit at 21:17 above.
+5. NIT, OPEN: ev6_cool pages 2, 3: Rook's head peeks over Bran's shield. phone2: hunter's head cut at Loren's relief; half his face at the right edge of p4.cart; his shoulder at the edge of shield_under picture 1. p4.smith last page: Hadwin looks at the anvil when he says "strike". The bronze clasp on the anvil after the blows is plain but reads as a lock.
+Refuted: badge "tonight" over Osvin's first page (only while the ring of the crossing still runs, gone at 1.8 s); skeleton high in the dark behind the door in last_stroke (foes of the corridor the tool had left alive); Bran not in the picture at p4.clasp_open when he is far off (by design); collar in ev6_clasp (W3 is mended).
+Twelve pictures against the first ones (now12.jpg): better 04 07 10 12; same 01 02 03 05 06 09 11; 08 (wall of shields) not photographed. Three worst now: 01 the pot from behind, 09 the wheel (hand empty, Bran at the edge), 02 Osvin at the slab (small, both in profile).

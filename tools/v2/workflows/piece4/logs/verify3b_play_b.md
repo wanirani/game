@@ -7,3 +7,5 @@
 - 21:22 III closed at 950 -> 950, part III, he attacks again. 
 - 21:26 old saves with ?piece=4: apk14 077 (queen driven), 084 (card of chapter 1); apk15 013, 060, 079 (the queen kneels), 084: 6 of 6 open, he moves (or the card stands), goal and dead as saved, no row of chapter 5 begins.
 - 21:27 fires f2 and f3 WITHOUT Bran (corridor, foes put aside): who waits for the pause is through in 3.8 s unhurt, both; who runs straight into it is burnt and thrown back, but gets through in 1 to 2 s.
+- 21:28 P1: from ev6_cool on foot straight into the hall: one body of Bran only, no second, his line runs, he stands at his place through the fight. Seen in the same run: the captain's charge carries him through the east door into the cooling room (2415,1832) beside the peddler; he fights on there. Being tried: his knee and his relief there.
+- 21:30 P2: Ian relieved while Dit fights: Bran comes, 「이안. 저울은 내가 보겠소. 교대요.」 runs, plate and flag set, Dit fights on. The reverse cannot happen by the rule (Dit does not kneel while Ian stands: forge_rules_test).
