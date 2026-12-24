@@ -251,7 +251,7 @@ function installCa() {
       if (p) { const path = G.path(p[0], p[1], true); if (path && path.length) {
         if (direct) path.push([tx, tz]);
         let lo = 1e9, hi = -1e9; for (const q of path) { const y = gnd(sc.W, q[0], q[1]); if (Number.isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); } }
-        if (hi - lo > 30) { A.path = path; A.wi = 0; B.setRoute([path[0]]); } else { A.path = null; B.setRoute(path); }   // a route that climbs is followed way point by way point (the bot's own follower takes the nearest in 2D: wrong where floors lie behind each other)
+        if (hi - lo > 30 || A.branIn()) { A.path = path; A.wi = 0; B.setRoute([path[0]]); } else { A.path = null; B.setRoute(path); }   // a route that climbs is followed way point by way point (the bot's own follower takes the nearest in 2D: wrong where floors lie behind each other)
         return path.length; } }
     }
     return 0;
@@ -665,8 +665,8 @@ if (BRANP) {   // ROUND 4: he IS Bran: nobody is called; the shield, the ram, th
   const ownBeat = (id, label, row, group, x, z) => add(id, label, async () => {
     let used = 0; const f0 = (await st()).deaths, t0 = await ev(() => window.__v2.scene.sim.time); await ev(() => { window.__ca.bf.press = {}; });
     const over = async () => (row ? await has(row) : false) || (!row && !(await ev((g) => window.__ca.group(g), group)).n);
-    while (used < 9000 * KB && !(await over())) { const q = group ? await ev((g) => window.__ca.group(g), group) : null; if (q?.best) await ev((p) => window.__ca.route([p]), [q.best[0], q.best[1]]); else await ev((p) => window.__ca.route([p]), [x, z]); const s = await run(90, true); used += Math.max(1, s.i); if (s.busy || s.modal) await settle(9000); }
-    const ok = await over(); await settle(9000); const s = await st(), n = await ev(() => ({ press: window.__ca.bf.press, t: window.__v2.scene.sim.time })); note(`${id}: ${(n.t - t0).toFixed(1)} s of the game's clock, health ${s.hp}, falls ${s.deaths - f0}, presses ${JSON.stringify(n.press)}`); return { ok, why: `${row ?? group} after ${used} ticks at ${s.x},${s.z}` };
+    while (used < (row === 'ev6_voice_1' ? 2400 : 9000) * KB && !(await over())) { const q = group ? await ev((g) => window.__ca.group(g), group) : null; if (q?.best) await ev((p) => window.__ca.route([p]), [q.best[0], q.best[1]]); else if (!(await ev(([a, b]) => window.__ca.plan(a, b, 40), [x, z]))) await ev((p) => window.__ca.route([p]), [x, z]); const s = await run(90, true); used += Math.max(1, s.i); if (s.busy || s.modal) await settle(9000); }
+    const ok = await over(); await settle(9000); const s = await st(), n = await ev(() => ({ press: window.__ca.bf.press, t: window.__v2.scene.sim.time })); note(`${id}: ${(n.t - t0).toFixed(1)} s of the game's clock, health ${s.hp}, falls ${s.deaths - f0}, presses ${JSON.stringify(n.press)}`); return { ok, why: `${row ?? group} after ${used} ticks at ${s.x},${s.z} ${await ev(() => { const A = window.__ca, S = window.__v2.scene.sim, h = S.hero, I = A.bf.inp; return JSON.stringify({ kit: S.kit?.id, path: A.path?.slice(0, 5), wi: A.wi, flat: A.flat, in: [I.mx, I.mz, I.guard, I.attack], act: h.act, hurt: h.hurtT, v: [h.vx, h.vz], hold: S.hold, goal: window.__v2.scene.hud.modal }); })}` };
   });
   ownBeat('voice_1', '첫 불길을 방패로 지난다 (ev6_voice_1)', 'ev6_voice_1', null, 2900, 1110);
   ownBeat('corridor_bones', '회랑의 해골 다섯', null, 'corridor_bones', 2900, 1172);
