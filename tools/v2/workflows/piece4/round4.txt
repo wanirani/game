@@ -1,0 +1,12 @@
+ROUND 4 of piece 4 - "Bran is played". Two lanes. It runs BESIDE verify3 and MEND (which mend the cut version for owner app 1), so it works in a tree of its own.
+
+YOUR TREE: /tmp/claude-0/v4/round4_tree, a git worktree on the branch-less commit the main session names in your prompt, node_modules linked. Begin every command with cd /tmp/claude-0/v4/round4_tree. Never write into /home/user/game except your own log files under /home/user/game/tools/v2/workflows/piece4/logs. Commit your work in your own tree every 20 minutes with git add of YOUR files only and git commit -m "round4 <lane>: what" (no push; the main session merges). Two lanes share that tree: stage only your own files, never git add -A, never reset or checkout.
+READ: build_common.txt (its rules hold here too, with the other tree), then this, then your brief.
+WHAT STANDS ALREADY (look before you build): play/bran.js, play/bran_yard.js, char3d/branposes.js (all his moves, logs/bran.md REPORT); ui/pad.js, ui/hud.js, ui/icons.js (his pad: hammer, 「막기」, 「버팀」, 「교대」, the sun of five rays: logs/ui.md); the rows of the story for both versions (data/p4_events.js: every `can:playAs.bran`); the cut version of the corridor and of the captain (HOLD, GARETH), which must go on working with `can:playAs.bran` = false: it is what the owner gets first, and it stays as the fallback for ever.
+THE SWITCH: storyhost.js `cans['playAs.bran']`. You turn it true for ?branplay=1 only; the main session turns it on for all after verify4.
+FILES
+ BRAN-SWAP  src/v2/game/{duo,index,storyhost,chapter,allyshow,people}.js · src/v2/play/** without motion.js · tools/v2/{chapter5_*,bran_*,gareth_*,balance3d,play_bot,forge_rules_test,play_rules_test}.mjs
+ DAWN       src/v2/fx/** · src/v2/game/{magic,ultshow,nightfx,forgefx,bossmarks,anim}.js · src/v2/char3d/branposes.js · src/v2/feel/** · tools/v2/{fx_*,magic_*,ult_strips,bran_strips}.mjs · docs/v2/FX.md
+ What you need from the other: an exact edit in logs/round4_lines.md; both read it at minutes 25, 50, 75.
+MERGING LATER: other lanes mend the same files in the live tree. Keep every edit small and local; new things in new files (play/bran_fire.js, game/dawnshow.js); never reformat a line, never move code: a long line changed on both sides is a conflict.
+STOP RULE (sheet 12): if the hunter's seedrun differs at the end, or a tester with real touches is not quicker with Bran than he looks, say so plainly: app 2 then keeps him for the captain only.
