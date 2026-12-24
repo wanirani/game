@@ -470,7 +470,9 @@ export class EntViews {
         }
         case 'fissure': {
           const d = e.data || {};
-          const fl = 0.75 + 0.25 * Math.sin(this.time * 18);
+          // 격돌: 카메라가 땅 자국 옆에 바짝 선다. 밝은 판자로 보이지 않게 0.13초에 걸쳐 물러나고, 되살아나지 않는다 (flightpath.js 의 HELD 와 같은 빠르기)
+          if (m.clash) v.held = Math.min(1, (v.held || 0) + this.dt / 0.13);
+          const fl = (0.75 + 0.25 * Math.sin(this.time * 18)) * (1 - 0.88 * (v.held || 0));
           fx.streak.segment(d.x0 ?? x, 0.05, d.z0 ?? z, d.x1 ?? x + 1, 0.05, d.z1 ?? z, 0.22, c.r * fl, c.g * fl, c.b * fl, cam);
           break;
         }

@@ -14,7 +14,8 @@
 //   가까운 것       (sights) 같은 칸 가운데 소품 · 관중석 · 관중 어느 것에든 닿는 몫. 골문 뒤의 관중이 화면의 가에 서는 것은 좋지만 화면을 차지하면 안 된다
 //   가린 골문       (sights) 골문과 그물 뒤쪽 42점으로 그은 선이 소품 · 관중석 · 관중에 닿는 수. 화면 안의 점만 센다. 경기장의 광고판(높이 1 m)은 따로 적는다
 //   골 여덟 가지    (sights) 여덟 구장마다 넣은 골과 먹힌 골 × 골문 앞에서 찬 골과 멀리서 찬 골 × 카메라 쪽과 먼 쪽. 골 0.5 · 1 · 1.4초 뒤에 잰다
-//   사라진 관중석   (stand) CPU 끼리의 진짜 경기 둘에서 골마다 처음 1.7초: 카메라가 골문 뒤 관중석에 들어가면 stands.js 가 그 단을 통째로 감춘다. 시험판 6 검토에서 54골 가운데 8골이 그랬다
+//   사라진 관중석   (stand) CPU 끼리의 진짜 경기 넷에서 골마다 처음 1.7초: 카메라가 골문 뒤 관중석에 들어가면 stands.js 가 그 단을 통째로 감춘다. 시험판 6 검토에서 54골 가운데 8골이 그랬다
+//   훑기            (stand) 진짜 경기는 드문 골을 놓친다(재확인에서 100골에 하나쯤 남아 있었다). 그래서 보던 쪽 · 높이 · 거리 · 공의 자리를 바꿔 가며 카메라가 설 자리를 모두 구해 본다. 골문 뒤에서 50° 넘게 바깥에 서서 보던 화면은 그 관중석을 등지므로 뺀다
 //   건너뛰기       진짜 입력(터치 · 키보드 · 패드 대역)으로 누른다. 'skip' 사건과 골 단계의 틱을 본다
 // 끝 코드: FAIL 이 있으면 1, 준비 실패는 2.
 import path from 'node:path';
@@ -50,6 +51,35 @@ function padStub() {
   const get = () => [{ id: 'test pad', index: 0, connected: true, mapping: 'standard', timestamp: performance.now(), axes: st.ax.slice(), buttons: st.b.map((v) => ({ pressed: v > 0, touched: v > 0, value: v })), vibrationActuator: null }, null, null, null];
   Object.defineProperty(Navigator.prototype, 'getGamepads', { value: get, configurable: true, writable: true });
   window.__pad = st;
+}
+/** 골마다 1부의 카메라가 갈 자리를 구해, 그 자리에서 골 뒤의 관중석이 감춰지는지 센다 (stand) */
+async function sweep(L) {
+  const at = (f) => import(new URL(f, location.href).href);
+  const { onGoal } = await at('src/gfx/camera/goalseq.js'), { Vector3 } = await at('src/gfx/three.js');
+  const st = window.__hk.ctx.stage.active.stands, cam = window.__hk.ctx.stage.camera.clone(), pos = new Vector3(), look = new Vector3(), STOP = {}, DEG = Math.PI / 180;
+  const out = { n: 0, gone: 0, far: 0, ex: null };
+  for (const side of [1, -1]) for (let lean = -50; lean <= 50; lean += 10) for (const down of [12, 20, 27, 34, 45]) for (const d of [9, 14, 20]) {
+    const c = Math.cos(down * DEG), l = new Vector3(side * (L - 2), 0, 0);
+    const p0 = new Vector3(l.x + side * Math.sin(lean * DEG) * c * d, Math.sin(down * DEG) * d, Math.cos(lean * DEG) * c * d);                 // lean + = 골라인 바깥에서 안을 본다
+    if (Math.abs(p0.x) > L + 3) continue;
+    for (const z of [-3, -1, 1, 3]) for (const y of [0.25, 1.6]) for (const vz of [-14, 0, 14]) for (const gk of [-1.2, 1.2]) {
+      let w = null, fn = null;
+      const match = { ball: { x: side * L, y, z, vx: side * 20, vy: 0, vz }, players: [{ id: 0, isGK: true, state: 'idle', team: 0, x: side * (L - 0.8), z: z + gk }] };
+      const director = { _pose: { pos: p0, look: l }, _fovBase: 44, camera: cam, ctx: { stage: { active: null } }, _start(name, f, scene) { fn = f; w = scene; throw STOP; } };
+      try { onGoal(director, { x: side * L, y, z }, match); } catch (e) { if (e !== STOP) throw e; }
+      w.ball.set(side * (L + 2), 0.2, z);
+      let off = 0;
+      for (let k = 0; k <= 1; k += 0.125) {
+        fn(k, w, pos, look);
+        out.far = Math.max(out.far, Math.abs(pos.x));
+        cam.position.copy(pos); cam.lookAt(look); cam.updateMatrixWorld(true); st.update(cam);
+        if (st.info().hidden.includes(side > 0 ? 'endR' : 'endL')) off += 1;
+      }
+      out.n += 1;
+      if (off) { out.gone += 1; if (!out.ex) out.ex = { side, lean, down, d, z, y, vz, gk, off }; }
+    }
+  }
+  return out;
 }
 /** 틱마다 카메라 · 글자 · 선수를 읽는 눈 */
 function eye() {
@@ -517,10 +547,10 @@ if (want.includes('sights')) {
     check(goals === all && least >= 72 && back === 0, `${pitch}: 처음 1.4초 가운데 1.2초 넘게 공이 화면 안에 있고 골대 말고는 아무것도 가리지 않는다. 감춘 소품은 돌아온다`, `${sec(least)}초 (${leastBy}) · 골대 기둥에 걸린 가장 긴 시간 ${sec(frame)}초 · 남은 것 ${back}`);
   }
 }
-// 골을 보는 동안 골문 뒤의 관중석이 사라지지 않는다: 사라지던 씨앗 그대로 (grass 2 와 dirt 2 는 왼쪽 골)
+// 골을 보는 동안 골문 뒤의 관중석이 사라지지 않는다: 사라지던 씨앗 그대로 (모두 왼쪽 골: grass 2 · dirt 2 는 검토, grass 8 의 셋째 골 · ice 13 의 첫 골은 재확인)
 if (want.includes('stand')) {
   console.log('\n[stand] 골을 보는 동안 골문 뒤의 관중석이 그대로 서 있다');
-  for (const [pitch, seed] of [['grass', 2], ['dirt', 2]]) {
+  for (const [pitch, seed, least] of [['grass', 2, 3], ['dirt', 2, 3], ['grass', 8, 3], ['ice', 13, 2]]) {
     const context = await browser.newContext({ viewport: { width: W, height: H }, locale: 'ko-KR', bypassCSP: true }), page = await context.newPage();
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push(String(e.message)));
@@ -547,8 +577,10 @@ if (want.includes('stand')) {
       if (r.side === 'endL') left += 1;
       if (r.off) { gone += 1; bad.push(`${g + 1}번째 골 ${r.side} ${r.off}/20`); }
     }
+    const swept = await page.evaluate(sweep, F.halfLength);
     await context.close();
-    check(goals >= 3 && left >= 1 && gone === 0, `${pitch} ${seed}: 골마다 처음 1.7초 내내 보인다`, `골 ${goals} (왼쪽 ${left}) · 사라진 골 ${gone}${bad.length ? ' · ' + bad.join(' / ') : ''}`);
+    check(goals >= least && left >= 1 && gone === 0, `${pitch} ${seed}: 골마다 처음 1.7초 내내 보인다`, `골 ${goals} (왼쪽 ${left}) · 사라진 골 ${gone}${bad.length ? ' · ' + bad.join(' / ') : ''}`);
+    check(swept.n > 10000 && swept.gone === 0, `${pitch} ${seed}: 어느 쪽에서 보던 골이든 카메라가 끝 관중석에 들지 않는다`, `훑은 골 ${swept.n} · 사라진 골 ${swept.gone} · 가장 먼 눈 |x| ${swept.far.toFixed(2)} m${swept.ex ? ' · ' + JSON.stringify(swept.ex) : ''}`);
   }
 }
 // 넣은 선수의 축하: 한 경기에서 바로 앞 골과 같은 것이 나오지 않는다. 다를 때는 sim 이 고른 것 그대로다 (브라우저 없이)

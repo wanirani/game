@@ -20,7 +20,7 @@ const _b = new THREE.Vector3();
 const _v = { yaw: 0, pitch: 0 };
 const TURNS = [0, 0.35, -0.3, 0.7, 1];             // clearView 가 견주는 각 (turnMaxDeg 의 몇 배, + 가 골문 앞쪽)
 const SPOTS = [[0.4, 1, 0.5], [1.5, 0.9, 1.8], [1.7, 0, 3], [0.9, 0, 0.8]];     // 공이 갈 자리: 줄에서 m · 높이의 몫 · 무게
-const EYE_OUT = 5;                                 // 골라인 뒤로 눈이 설 수 있는 거리 (m). 끝 관중석은 7 m 남짓에서 시작한다
+const EYE_OUT = [1.2, 0.55];                       // 골라인 뒤로 눈이 설 수 있는 거리 = [0] + 눈높이 × [1] (m). 끝 관중석은 1.5 + 0.57 × 눈높이부터 stands.js 가 통째로 감춘다 (여덟 구장이 같다)
 const EDGE = 0.66, FOOT = -0.92, LEAN = 0.22;      // lean: 넣은 선수가 설 화면 자리(가운데에서 −1…1) · 발이 내려갈 수 있는 곳 · 돌리는 최대 (화면 반폭의 몫)
 const _a = new THREE.Vector3();
 const _c = new THREE.Vector3();
@@ -190,17 +190,16 @@ function clearView(match, ball, side, dist, yaw, pitch, out) {
   const L = F.halfLength, G = F.goal, want = side > 0 ? Math.PI / 2 : -Math.PI / 2;            // 골문을 정면으로 보는 방향
   const to = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)) >= 0 ? 1 : -1;
   const slope = Math.abs(b.vx) > 1 ? clampN((b.vz || 0) / Math.abs(b.vx), -1, 1) : 0;
-  const w = G.halfWidth - 0.2, z0 = clampN(ball.z, -w, w), low = Math.min(pitch, (WATCH.pitchLowDeg ?? 27) * DEG);
+  const w = G.halfWidth - 0.2, z0 = clampN(ball.z, -w, w), low = (WATCH.pitchLowDeg ?? 27) * DEG;      // 보던 각이 이보다 낮으면(격돌 뒤) 올려다 놓는 각이 된다
   let bc = Infinity;
   for (let n = 0; n < TURNS.length * 2; n++) {
     const u = TURNS[n >> 1], ph = n & 1 ? low : pitch, y = yaw + to * u * max, c = Math.cos(ph);
-    let cost = Math.abs(u) * 0.8 + (n & 1 ? 0.5 : 0);
-    const ex = -side * Math.sin(y) * c * dist - EYE_OUT;          // 골라인에서 눈까지. 끝 관중석 안에 서면 stands.js 가 그 관중석을 통째로 감춘다
-    if (ex > 0) cost += 3 + ex * 4;
+    let cost = Math.abs(u) * 0.8 + (n & 1 ? 0.5 : 0), ex = 0;
     for (let j = 0; j < SPOTS.length; j++) {
       const S = SPOTS[j], bx = side * (L + S[0]), by = Math.max(0.12, ball.y * S[1]), bz = clampN(z0 + slope * S[0], -w, w);
       watchFocus(_b.set(bx, by, bz), side, _a);
       const cx = _a.x - Math.sin(y) * c * dist, cy = _a.y + Math.sin(ph) * dist, cz = _a.z - Math.cos(y) * c * dist;
+      ex = Math.max(ex, side * cx - L - EYE_OUT[0] - EYE_OUT[1] * cy);
       const dx = bx - cx, dy = by - cy, dz = bz - cz, k = (side * L - cx) / (dx || 1e-6);
       let hid = 0;
       if (k > 0 && k < 1) {                                           // 시선이 골라인의 면을 지난다: 기둥 · 가로대 · 광고판
@@ -224,6 +223,7 @@ function clearView(match, ball, side, dist, yaw, pitch, out) {
       }
       cost += hid * S[2];
     }
+    if (ex > 0) cost += 3 + ex * 8;                                   // 눈이 끝 관중석 안에 들면 그 관중석이 관중과 함께 통째로 사라진다
     if (cost < bc - 1e-6) { bc = cost; out.yaw = y; out.pitch = ph; }
   }
   return out;

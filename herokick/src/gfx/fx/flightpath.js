@@ -55,7 +55,7 @@ const NEAR_FADE = [1.2, 3.2];          // 카메라 코앞의 띠는 옅게 (화
 /** 띠의 가장 굵은 폭 (화면 높이의 비율) — 골 카메라처럼 길 바로 옆에 선 시점에서 화면을 덮지 않게 */
 const MAX_WIDTH = 0.045;
 /** 공이 골키퍼에게 걸려 화면이 다가간 동안: ticks 에 걸쳐 띠를 a 배로 옅게, 폭의 끝은 width, 카메라 앞은 near m 부터 흐리게. 옆을 지나는 띠가 흰 판자로 보이지 않고 공 둘레의 불꽃과 고리가 산다 */
-const HELD = Object.freeze({ ticks: 8, a: 0.3, strand: 0.55, width: 0.018, near: 8 });
+const HELD = Object.freeze({ ticks: 8, a: 0.3, strand: 0.55, width: 0.018, near: 8 });      // 격돌이 열리면 지나온 줄(_line)과 땅 자국(_mark)도 같은 만큼 물러난다 (Path.held)
 /** 필살의 결과가 난 뒤 굵은 꼬리가 사라지는 틱. 가는 길(PATH_LINE)은 KICK_LOOK.keep 까지 남는다 */
 const TRAIL_OUT = 30;
 /** 필살 비행 중 화면 번짐의 배율 · 낮추기 시작하는 틱(발사 뒤) · 되돌리는 초 */
@@ -491,7 +491,7 @@ class Path {
   }
 
   clear() {
-    this.n = 0; this.key = null; this.look = null; this.live = false; this.t0 = 0; this.end = -1; this.clash = -1; this.drop = -1; this.feedTo = -1;
+    this.n = 0; this.key = null; this.look = null; this.live = false; this.t0 = 0; this.end = -1; this.clash = -1; this.held = -1; this.drop = -1; this.feedTo = -1;
     this.c1 = WHITE; this.c2 = WHITE; this.element = null; this.id = null; this.sc = 1; this.stars.length = 0; this.used = false; this.moved = 0; this.shed = 0; this.trailPx = 0; this.lineA = 0;
     this.pdx = 0; this.pdz = 0;
   }
@@ -668,6 +668,8 @@ export class FlightPath {
     }
     const p = this.cur;
     if (p && p.look.special && p.clash < 0 && b.sp && b.sp.stage === 'clash') p.clash = t;
+    // 진짜 격돌에서만: 골대에 맞거나 몸에 막혀 끝난 비행의 길은 그대로 남는다. 물러난 길은 격돌이 끝나도 되살리지 않는다 (카메라가 아직 그 옆이다)
+    if (match.clash) for (const o of this.paths) if (o.used && o.held < 0) o.held = t;
     if (ballPos) { this.head.copy(ballPos); this.headOk = !b.hidden; }
     if (!p || k === 0) return;
     if (b.tp && t > p.t0 + 1) { this._finish(t); return; }
@@ -754,12 +756,15 @@ export class FlightPath {
     while (m > 0 && p.t[m - 1] >= now + (p.live ? 0 : 1)) m -= 1;
     const head = p.live && this.headOk;
     const markOn = this.q !== 'low' && L.mark;
-    if (markOn && after <= L.markKeep) this._mark(p, R, m, head, fade * (after < 0 ? 1 : clamp((L.markKeep - after) / 16, 0, 1)));
+    const hh = p.held >= 0 ? clamp((now - p.held) / HELD.ticks, 0, 1) : 0, hk = 1 - (1 - HELD.a) * hh;
+    R.held(hh);
+    if (markOn && after <= L.markKeep) this._mark(p, R, m, head, hk * fade * (after < 0 ? 1 : clamp((L.markKeep - after) / 16, 0, 1)));
     if (L.keep > 0 && after <= L.keep) {
-      const a = fade * (after < 0 ? 1 : clamp((L.keep - after) / PATH_LINE.fade, 0, 1));
+      const a = hk * fade * (after < 0 ? 1 : clamp((L.keep - after) / PATH_LINE.fade, 0, 1));
       this._line(p, R, m, head, a, wk);
       p.lineA = a * PATH_LINE.a;
     }
+    R.held(0);
     if (after < TRAIL_OUT || !L.special) this._trail(p, R, m, head, L.special && after > 0 ? fade * (1 - after / TRAIL_OUT) : fade, wk);
     for (const s of p.stars) this._star(p, R, s, now, fade);
   }
