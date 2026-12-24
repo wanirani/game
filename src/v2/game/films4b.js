@@ -191,5 +191,5 @@ export const PAGES4B = {
 };
 /** in the smith's street: he before his anvil, the hunter before him, Bran a step behind; the fire basket stays behind them */
 const street = (d) => { const p = man(d, 'hadwin'); stand(d, p, 2776, 236, 2692, 222); d.mark(2692, 222, 2776, 236); setBran(d, 2640, 180, 2776, 236); };
-PAGES4B['p4.hammer.1'] = turns('p4.hammer.1', { on: street, pic: calm }); PAGES4B['p4.hammer.2'] = turns('p4.hammer.2', { dist: 146, on: street, pic: calm });
+PAGES4B['p4.hammer.1'] = turns('p4.hammer.1', { on: street, pic: calm }); PAGES4B['p4.hammer.2'] = turns('p4.hammer.2', { dist: [128, 146, 140], on: street, pic: (d, who) => { const o = calm(d); if (who !== 'hadwin') o.act = { ...o.act, hadwin: 'idle' }; return { ...o, on: () => { if (who === 'kael') street(d); } }; } });   // (the film before it puts him back at his work when it lets go: he is set before the hunter once more)
 for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'relief_markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'road_dead', 'road_clear', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
