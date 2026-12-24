@@ -712,7 +712,7 @@ export class Sim {
     return 1;
   }
   /** 들고 있는 눌림을 모두 버린다. 장면이 영웅을 붙드는 동안(대화 · 건넘 · 일시정지 · 쓰러짐) 틱마다 부른다 — 그 전에 누른 것이 뒤늦게 나가면 안 된다 (ENGINE_API §12.3) */
-  dropPresses() { const B = this._buf, h = this.hero; B.attack = B.dash = B.jump = B.lockNext = B.skill = B.bell = B.ult = false; this.U.buf = 0; h.queued = 0; h.bufD = 0; h.bufDX = 0; h.bufDZ = 0; h.bufJ = 0; h.bufS = 0; h.bufSH = 0; h.sweepQ = false; h.guardTap = 0; }
+  dropPresses() { const B = this._buf, h = this.hero; B.attack = B.dash = B.jump = B.lockNext = B.skill = B.bell = B.ult = false; this.U.buf = 0; this.rb.keep = 0; h.queued = 0; h.bufD = 0; h.bufDX = 0; h.bufDZ = 0; h.bufJ = 0; h.bufS = 0; h.bufSH = 0; h.sweepQ = false; h.guardTap = 0; }
   _startRoll(h, ux, uz) {
     const T = TUNE, both = h.queued > 0 && h.bufD > 0 && h.onGround; h.bufD = 0; h.bufDX = 0; h.bufDZ = 0;   // both (MASH): the attack pressed on the SAME tick as this roll is still carried (a later press of either forgets the other): the roll had to wait for a hit's window - the attack comes out of it like one pressed in it. It used to be lost
     { const R = h.roll; R.t = 0; R.dur = T.rollT; R.dx = ux; R.dz = uz; R.v0 = T.rollDist / (T.rollT * 0.675); }   // (한 객체를 다시 쓴다)

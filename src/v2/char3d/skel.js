@@ -157,6 +157,9 @@ export class Rig {
     if (K.n !== this.poseN) { K.n = this.poseN; K.b.set(this.jm); if (K.h >= 0) for (let i = 0; i < 16; i++) K.hb[i] = this.world[K.h + i]; }
     if (K.first) { K.first = false; K.a.set(K.b); K.ha.set(K.hb); }
   }
+  /** the pose as it is now, put away and given back: a clip that is made on first use measures this very body (seats.js, clips2.js overIdle) and used to leave it standing with its arms spread for the tick in which it was made */
+  put() { return { T: this.T.slice(), R: this.R.slice(), W: this.world.slice(), jm: this.jm.slice(), jw: this.jw.slice(), n: this.poseN }; }
+  back(s) { this.T.set(s.T); this.R.set(s.R); this.world.set(s.W); this.jm.set(s.jm); this.jw.set(s.jw); this.poseN = s.n; }
   /** 갖고 있던 앞 틱의 자세를 버린다 (자리가 크게 옮겨졌을 때 · 못에서 꺼낸 몸) */
   cut() { if (this._k) this._k.first = true; }
   blend(k) {

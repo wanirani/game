@@ -78,7 +78,7 @@ export function blanket(cr, a3, clip, where) {
 export const HANDED = {
   'bell.first': { 1: { id: 'lotte', way: 'give', both: 'bread' } },
   'p2.door_rest': { 0: { id: 'sera', way: 'give', both: 'bread' } },
-  'hadwin.smithy.now': { 2: { id: 'hadwin', way: 'show', R: 'key', L: 'slip' } },
+  'hadwin.smithy.now': { 2: { id: 'hadwin', way: 'show', R: 'key', L: 'slip', of: 'key_order_silver' }, 4: { id: 'hadwin', way: 'show', R: 'key', L: 'slip', of: 'key_order_iron' } },   // of = the variant of the talk (one of its conditions): with the iron order page 2 is the rusted lump, the silver key lies under it (page 4)
   'tower.crack': { 1: { hero: 'reach' }, 3: { hero: 'reach' } },
   'p2.table_past': { 3: { id: 'sister_young', seat: 'knot', both: 'cord' }, 4: { hero: 'seat', seat: 'knot', both: 'cord' } },   // "this knot keeps coming undone" - "give it here": there was nothing in anybody's hands
 };

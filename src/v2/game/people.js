@@ -113,7 +113,7 @@ export class People {
   /** a new page is up: does somebody hand something over on it? */
   _handed(sc, dir) {
     const H = this.hand, d = dir.d; H.d = d; H.id = H.clip = H.hero = H.R = H.L = H.both = null; if (d === null || !dir.keyOf) return;
-    const q = dir.keyOf.get(d.who + '|' + d.text), G = q ? HANDED[q.k]?.[q.i] : undefined; if (G === undefined) return;
+    const q = dir.keyOf.get(d.who + '|' + d.text), G = q ? HANDED[q.k]?.[q.i] : undefined; if (G === undefined || (G.of !== undefined && !q.v?.if?.includes(G.of))) return;
     if (G.hero) { H.hero = sc.heroA ? (G.seat ? seatOf(sc.heroA, G.seat) : ways(sc.heroA, G.hero)) : null; if (H.hero !== null && G.both) H.both = thing(sc.cr ?? sc.cast.cr, G.both); return; }
     const p = this.byId(G.id); if (!p || !p.on) return; H.clip = G.seat ? seatOf(p.a3, G.seat) : ways(p.a3, G.way); if (H.clip === null) return;
     H.id = G.id; for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]);

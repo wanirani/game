@@ -75,6 +75,7 @@ export function createPad(game, opts = {}) {
     return { id: def.id, def, sent: '', cv, ctx: cv.getContext('2d'), cx: 0, cy: 0, d: 0, pad: 0, cw: 0, ch: 0, lw: 0, down: false, ptr: -1, t0: 0, n0: 0, cd: 0, charge: 0, disabled: false, none: false, gone: def.id === 'burst', k: 0, full: false, icon: def.icon, label: def.label, who: null, level: 1, im: null, dirty: true };
   });
   const byId = Object.fromEntries(B.map((b) => [b.id, b]));
+  byId.burst.cv.style.display = 'none';   // it starts gone, and visible() only follows a change: a save loaded while Sera is played kept a dead button on the screen
   const mk = (cls) => { const c = document.createElement('canvas'); c.className = cls; c.style.cssText = 'position:absolute;left:0;top:0;will-change:transform,opacity;'; root.appendChild(c); return c; };
   const baseCv = mk('v2s-base'), knobCv = mk('v2s-knob');
   const S = { tickN: 0, shown: false, want: true, modal: false, L: null, bounds: { l: 0, t: 0, r: 0, b: 0 }, textSize: 'normal', repaints: 0, layoutN: 0,

@@ -150,7 +150,7 @@ export function tickPickups(S, dt) {
 function take(S, p) {
   const h = S.hero; p.on = false;
   let what = p.what, n = p.n;
-  if ((what === 1 && !(h.hp < h.hpMax - 1e-6)) || (what === 2 && !(h.reso < h.resoMax - 1e-6))) { what = 0; n = PICK.spare; }   // no use for it: it turns to silver in his hand
+  if ((what === 1 && !(h.hp < h.hpMax - 1e-6)) || (what === 2 && !(h.reso < Math.floor(h.resoMax + 1e-6) - 1e-6))) { what = 0; n = PICK.spare; }   // no use for it: it turns to silver in his hand
   if (what === 0) h.coins = (h.coins || 0) + n;
   else if (what === 1) h.hp = Math.min(h.hpMax, h.hp + PICK.heal);
   else if (S.addReso) S.addReso(PICK.reso); else h.reso = Math.min(h.resoMax, h.reso + PICK.reso);

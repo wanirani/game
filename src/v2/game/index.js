@@ -228,14 +228,14 @@ export default class V2Game extends Scene {
   /** a pad button the rules cannot use yet was pressed: say so (at most once every 1.5 s) */
   _padOff(id) {
     if (this._offT > 0) return; this._offT = 1.5;
-    this._toast(id === 'bell' ? '종은 아직 울릴 수 없다' : id === 'skill' ? '솜씨는 아직 배우지 못했다' : '지금은 쓸 수 없다', 'info');
+    this._toast(id === 'bell' ? '종은 아직 울릴 수 없습니다.' : id === 'skill' ? '솜씨는 아직 배우지 못했습니다.' : '지금은 쓸 수 없습니다.', 'info');
   }
   /** the rules refused the skill or the bell (PLAY: event deny): one short notice */
   _deny(what, why) {
     if (this._offT > 0 || why === 'busy') return; this._offT = 1.5;
     if (what === 'ult') { this._toast(this.host?.STORY.TEXT?.ult?.need ?? '달이 가득 차야 쓸 수 있습니다.', 'info'); return; }   // ULT
     const dark = why === 'reso' && !!this.sim.stands?.length && this.sim.lits.some((l) => !l.lit);   // (a room with something to light and a lantern stand: say where the fire is)
-    this._toast(dark ? '울림이 모자라다. 등불대 곁에서는 울림 없이도 켠다' : why === 'reso' ? '울림이 모자라다' : why === 'cd' ? '아직 쓸 수 없다' : '지금은 쓸 수 없다', 'info');
+    this._toast(dark ? '울림이 모자랍니다. 등불대 곁에서는 울림이 들지 않습니다.' : why === 'reso' ? '울림이 모자랍니다. 적을 때리면 다시 쌓입니다.' : why === 'cd' ? '아직 쓸 수 없습니다.' : '지금은 쓸 수 없습니다.', 'info');
   }
   /** the bell was rung long. Next to a bell of the area (interact kind bell) this is the crossing to the twin area — the same spot in the other night */
   _ringLong(boss) {
@@ -1391,7 +1391,7 @@ export default class V2Game extends Scene {
     }
     if (this.mode === 'layer') this._show(g.top === this);
     const glr = this.glr;
-    if (this._restored !== glr.restored) { this._restored = glr.restored; this.cx.lost(); this.cr.restore(); try { this.shd?.restore(); } catch { /* still lost */ } try { this.fx?.dispose(); } catch { /* dead objects */ } this._makeFx(); try { this.wr?.restore(); } catch { /* still lost */ } this._warm(); }   // context came back
+    if (this._restored !== glr.restored) { this._restored = glr.restored; this.cx.lost(); this.cr.restore(); try { this.shd?.restore(); } catch { /* still lost */ } try { this.fx?.dispose(); } catch { /* dead objects */ } this._makeFx(); try { this.wr?.restore(); } catch { /* still lost */ } try { this.rope?.wr?.restore(); } catch { /* still lost */ } this._warm(); }   // context came back (the rope of the anchor bell and the lent whip have a lash of their own: without this it wrote into the last body's buffer)
     if (this._lastDraw > 0 && !this.hud.modal && this.res.frame(t0 - this._lastDraw)) L.force = true;   // render size governor (res.js): measured on real frame intervals
     this._lastDraw = t0;
     this._place();

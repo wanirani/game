@@ -246,7 +246,7 @@ export class StoryHost {
   /** the lesson of a control (12-23): what a button does stays on the screen until it could be read and was done once; a display without lessons shows the old short notice */
   teach(text, o) {
     const sc = this.sc, h = sc.sim?.hero, L = this.les; if (!sc.hud.lesson) { sc._toast(text, 'info'); return; }
-    this.note('notice', text); sc.hud.lesson(text, o); L.on = true; L.id = o.id; L.a = o.action; L.until = o.until ?? null; L.x = h?.x ?? 0; L.z = h?.z ?? 0;
+    this.note('notice', text); sc.hud.lesson(text, o); L.id = o.id; L.a = o.action; L.until = o.until ?? null; L.on = !!o.action || o.id === 'move' || L.until !== null;   /* (a line that is only read waits for nothing: it held the lesson of the great blow back until the story's next prompt) */ L.x = h?.x ?? 0; L.z = h?.z ?? 0;
   }
   _lessonTick() {
     const sc = this.sc, L = this.les, h = sc.sim?.hero; if (L.until !== null) return;   // (PIECE 2: the press alone does not teach it - see _until)

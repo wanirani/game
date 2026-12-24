@@ -119,7 +119,7 @@ export function createModel(env) {
   /** what a row of the shop says about itself: 'ok' or why it cannot be bought now */
   function goodState(g) {
     if (g.use === 'draught') { if (g.limit > 0 && M.dr >= g.limit) return 'full'; }
-    else if (g.use === 'reso') { const r = env.reso ? env.reso() : null; if (!r || !(r.max > 0) || r.v >= r.max - 1e-6) return 'fullReso'; }
+    else if (g.use === 'reso') { const r = env.reso ? env.reso() : null; if (!r || !(r.max > 0) || r.v >= Math.floor(r.max + 1e-6) - 1e-6) return 'fullReso'; }   // (whole cells: of 3.4 he can fill 3)
     else if (g.use === 'guide') { if (M.guide) return 'lit'; if (!nearestBlank()) return 'noBlank'; }
     return (env.coins ? env.coins() : 0) >= g.price ? 'ok' : 'poor';
   }
