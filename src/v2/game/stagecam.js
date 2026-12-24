@@ -274,7 +274,7 @@ export class StageCam {
   /** PIECE 4: Bran waits at his own places (area.waits), but whoever has a line in a talk stands beside the hunter: under the first cut he is set down near him. Not while the rules have him on a mark, nor before he is free (then he is one of the place's own people) */
   _bringBran(d) {
     const sc = this.sc, h = sc.sim.hero, p = sc.people.byId('bran'), A = sc.sim.ally; if (p === null || p.waits !== true || !sc._flagFn('p4_bran_free') || !sc._flagFn('p4_bran_free') || sc.people.waits === null || h.dead || !this._castOf(d).includes('bran')) return;
-    if (A && A.on ? (A.x - h.x) ** 2 + (A.z - h.z) ** 2 < 600 * 600 : p.on && Math.abs(p.y - h.y) < 60 && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 240 * 240) return;
+    if ((A && A.on && (A.x - h.x) ** 2 + (A.z - h.z) ** 2 < 600 * 600) || (p.on && Math.abs(p.y - h.y) < 60 && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 240 * 240)) return;   // (whom a film has just set beside the hunter stays there, wherever his called body still stands)
     for (const r of [104, 88, 124]) for (const a of [0, 180, 24, 156, -24, -156, 50, 130, -50, -130, 90, -90]) { const x = h.x + Math.cos(a * D2R) * r, z = h.z + Math.sin(a * D2R) * r; if (this._stand(h, x, z, { y: h.y, p })) { sc.people.standAt(p, x, h.y, z, h.x - x, h.z - z); return; } }
   }
   /** PIECE 2 (duo.js): under the veil of a swap whoever came along for a talk is where she lives again, and the play camera has the picture */
@@ -358,7 +358,7 @@ export class StageCam {
     if (open) { this._faces(true); if (!(hold && this._holds())) this._cut(this._first()); }
     else if (up !== null) { this.pend = false; const n = this.nCut; if (this.kindOf !== 'narrator') this._cut(this._want()); if (this.nCut === n) this.sh = up; }   // MEND 3: a set picture has no free place to go on from (E holds an old one: the page was black): a page without a row of its own gets a cut at once, or the picture stays
     else if (this.kindOf === 'narrator' && (!newOne || this.kind === 'two')) { /* the picture stays */ }
-    else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
+    else if ((this.cutT >= MIN_CUT || (this.host.piece >= 4 && newOne && S !== null && this.cutT > 0.8 && !this._sees(S))) && (newOne ? this.len > 5 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
     else this.pend = newOne ? this.len > 6 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : false;   // (over his shoulder he who answers would be seen from behind: a short word has its picture too)
     if (open && this.S && this.L && this.len > 22) this.pend = true;
   }
