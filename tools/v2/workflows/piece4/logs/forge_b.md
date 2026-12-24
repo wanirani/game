@@ -8,3 +8,4 @@
 - 16:59 proofs running; AREA_FORMAT 18.9 written; west_now/past has 2 validator errors each (not mine: enemies 8 and 9).
 - 17:01 look_read 1: hunter 1.61-4.11 everywhere, foes gate 1.29, side 1.34, 1697 anvil 1.34 (floor behind them too bright): moon patch, side gate lamps, furnace light of 1697 lowered; measuring again. gareth_look --full: page errors none.
 - 17:03 gorge test hung at the end of the cooling rack (straight in from the corridor door): rack 300 -> 250 wide, solid now 2210..2462. Foes after the second look_read: gate 1.45, side 1.52, anvil of 1697 1.43.
+- 17:07 grey test: hub and rail looked alike -> cold lamp at the bell of the hub, one strong grate at the rail. Fold row k_soot (mats.js, folds.js): two draws less at the rail. gareth_look --full (chop, charge_s, chain, anvil, rim) looked at: purple and red marks read on the floor, one red mouth. Inn looked at: good.

@@ -13,3 +13,20 @@ RULES OF MENDING
  5. If the list is done early: MEND-RULES measures every group of 5.5 and the captain in three difficulties and moves numbers toward their aims (at most two passes); MEND-PLACES mends the three worst pictures; MEND-STORY saves, loads and loses every fight in its middle; MEND-LOOK looks at the hands and feet of whoever speaks.
  6. The last 15 minutes: nothing but proofs: play_seedrun --against, forge_rules_test, story_check --piece 1, 2, 4, world_validate, world_folds --check, piece_open --pieces 1,2,4, chapter5_beats from the last row you touched.
 REPORT: a table: number of the finding | mended, partly, not | proof. Log: logs/mend_<places|story|rules|look>.md.
+
+==== FROM MAIN, 17:09 UTC: WHAT I SAW IN THE 100 TALK PICTURES (rows and pages as in tools/v2/chapter4_beats.mjs --piece 4; pictures: /tmp/claude-0/v4/engine/b4/) ====
+Mended already by me: people in front of a camera that looks south or sideways are drawn now (_seen in game/index.js: Osvin in p4.oath was missing for that); the stone on which we meet Bran is a real worn block with a carved bell; the rim of Bran's shield has its iron band; the coal on the floor has broken lit faces; the great hall R7 has a wall behind the play camera's eye in both nights (deco 'nearwall', one-sided: only a film that looks back to the south sees it).
+What is still open (each: put it right, look at the new picture, strike it out):
+ 1. Row 63 page 3 and row 90 pages 2, 3, 5, 6 (great forge of 1697): people stood before a pure black field. The wall is there now: look again whether every page has a room behind the people. Another room with the same fault: add deco('nearwall', x, y, z, { w, h }) at the inner face of its low south wall (forge.js shows how), or turn the camera.
+ 2. BRAN'S SHIELD HIDES HIM WHOLE when he looks to the LEFT of the picture (the shield is on his left arm): rows 52 pages 3-4, 55, 70 all pages, 95 page 2. Stand him at the left of the picture looking right (row 58 is the good example), or take the camera from the other side of the line.
+ 3. Row 77 (relief of Markus) pages 2-3: the kneeling brother is hidden behind the shield and the hunter's head is cut off by the upper edge.
+ 4. Row 82 pages 1-2: the flat top of the anvil covers the lower half of the captain's picture: camera higher or to the side.
+ 5. Rows 82 page 3, 83, 85: the hunter is half hidden behind a dark wall edge at the right.
+ 6. Rows 86, 87: Gareth speaks but no picture shows him (the tool jumps the fight, so he does not kneel there): look at it after a real fight.
+ 7. Row 91 page 1 (ev6_anchor_home): black picture.
+ 8. Row 95 pages 4 and 6 (p4.hammer): the hunter speaks while he stands hidden behind Bran's back.
+ 9. Row 97: Bran shows his back in four pages while he speaks.
+10. Row 59 (the rail): the captain is a small figure in a black field; the look down must show the hall's floor and his light.
+11. Row 93 page 1: a grey pole in the upper left corner beside Sera.
+Rule for every talk picture: the one who speaks shows his face (three quarters at least), nobody stands behind a shield, a pole or a wall edge, behind the people there is a room and not a black field.
+STAGE and HOLD had this list; MEND STORY looks at every row once more and mends what is left.

@@ -51,7 +51,7 @@ const body = (d, id) => { const b = d._body(id); if (b !== null || id !== 'bran'
  */
 export const both = (d, a, b, o = {}) => {
   if (!a || !b) return null; const sep = Math.hypot(b.x - a.x, b.z - a.z); if (sep > 460) return null;
-  const sc = d.sc, W = sc.W, h = sc.sim.hero, D0 = Math.max(o.dist ?? 240, sep * 1.25 + 90), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, top = Math.max(a.hy, b.hy), my = (a.hy + b.hy) / 2 - (o.at ?? 34), ux = (b.x - a.x) / (sep || 1), uz = (b.z - a.z) / (sep || 1), mine = (q) => (q === h && (a.k === 'hero' || b.k === 'hero')) || q === a.p || q === b.p || q === a.e || q === b.e;
+  const sc = d.sc, W = sc.W, h = sc.sim.hero, D0 = Math.max(o.dist ?? 240, sep * 1.25 + 90) + Math.max(0, Math.abs(a.hy - b.hy) - 40) * 1.2, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, top = Math.max(a.hy, b.hy), my = Math.max((a.hy + b.hy) / 2 - (o.at ?? 34), top - 50), ux = (b.x - a.x) / (sep || 1), uz = (b.z - a.z) / (sep || 1), mine = (q) => (q === h && (a.k === 'hero' || b.k === 'hero')) || q === a.p || q === b.p || q === a.e || q === b.e;
   let best = 900, P = null;
   for (let g = 0; g < 24; g++) for (const k of [1, 0.84, 1.2]) for (const up of [o.up ?? 8, 40, 74]) {
     const t = g * 15 * D2R, sx = Math.sin(t), sz = -Math.cos(t), D = D0 * k, ex = mx + sx * D, ez = mz + sz * D, ey = top + up; let c = (g > 12 ? 24 - g : g) * 15 * (o.side ?? 0.4) + Math.abs(k - 1) * 60 + up * 0.4;
@@ -74,7 +74,7 @@ const relief = (id) => (d, h) => {
   let up = false; const find = () => { if (up) return 'keep'; const P = both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26 }); up = P !== null; return P; };
   if (b.k !== 'hero' && Math.hypot(h.x - k.x, h.z - k.z) < 150 && !d.sc.sim.enemies.some((e) => e.active && !e.dead && e !== k.e && e.state !== 'dead')) {
     const l = Math.hypot(b.x - k.x, b.z - k.z) || 1, ux = (b.x - k.x) / l, uz = (b.z - k.z) / l;
-    for (const [f, s] of [[92, 58], [92, -58], [120, 20], [120, -20], [70, 90], [70, -90]]) { const x = b.x + ux * f - uz * s, z = b.z + uz * f + ux * s; if (d._stand(h, x, z, { y: h.y, p: b.p })) { d.mark(x, z, k.x, k.z); break; } }
+    for (const [f, s] of [[92, 58], [92, -58], [120, 20], [120, -20], [70, 90], [70, -90]]) { const x = b.x + ux * f - uz * s, z = b.z + uz * f + ux * s; const gy = groundAt(d.sc.W, x, z, h.y + 60); if (d._stand(h, x, z, { y: Number.isFinite(gy) && Math.abs(gy - h.y) < 60 ? gy : h.y, p: b.p })) { d.mark(x, z, k.x, k.z); break; } }   // (in the corridor he steps up a stair)
   }
   return [find, find, find];
 };
@@ -90,7 +90,9 @@ export const PAGES4 = {
   // the fire-pot: from the page on which he gives it Hadwin holds it before his breast, until it is given (storyhost.js `give` puts it away)
   'p4.pot': (d) => { const p = d.sc.people.byId('hadwin'), key = 'p4.pot', show = () => { const a = p?.a3; if (a?.potG && d.setKey === key) a.pot('breast'); }; if (p?.a3 && d.sc.cast.pot) d.sc.cast.pot(p.a3).then(() => { if (p.potOn) show(); }).catch(() => {}); return [undefined, undefined, () => { if (p) { p.potOn = true; show(); } return undefined; }]; },
   'p4.rolf': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'))); }, 'p4.rolf_up': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'), { dist: 270 })); },
-  'p4.relief_rolf.1': relief('rolf'), 'p4.relief_ian': relief('ian'), 'p4.relief_dit': relief('dit'), 'p4.relief_bern.1': relief('bern'), 'p4.relief_loren': relief('loren'), 'p4.relief_markus': relief('markus'),
+  'p4.relief_rolf.1': relief('rolf'), 'p4.relief_ian': relief('ian'), 'p4.relief_dit': relief('dit'), 'p4.relief_bern.1': relief('bern'), 'p4.relief_loren': relief('loren'), 
+  // the first line is a voice out of the fire while Bran still comes down the stair: the picture is looked for anew when he speaks
+  'p4.relief_markus': (d, h) => { relief('markus')(d, h); const two = () => { const k = brother(d, 'markus'), b = body(d, 'bran'); return k && b ? both(d, b, k, { dist: 250, up: 10, at: 26 }) : null; }; return [two, two, 'keep']; },
   // at the anvil that night: the smith at its west end, the hunter before him, Osvin behind the hunter's shoulder
   'p4.smith': (d) => { d.mark(1306, 1990, 1388, 2092); return [() => smith(d), () => osvin(d), 'keep', () => smith(d), 'keep']; },
   'p4.clasp': (d) => [() => smith(d), () => osvin(d), () => smith(d)],
