@@ -23,7 +23,7 @@ export const SAVE_KEY = SAVE_KEYS[0];   // place 1
 const MUSIC = { village_burning: 's01', village_past: 'hub', graveyard_mist: 's02', table_warm: 'inn', ossuary_now: 's03', ossuary_past: 'church', boss_banshee: 'boss', dawn_bell: 'ending',
   hill_now: 's02', hill_past: 'hub', convent_now: 's11', convent_past: 'story', boss_bride: 'boss2' };   // PIECE 2 (s11, story, boss2 join the build with it: tools/v2/workflows/piece2/ship_add.txt)
 const SENT4 = ['rolf', 'ian', 'dit', 'bern', 'loren', 'markus'].map((b) => 'p4_' + b + '_sent');
-Object.assign(MUSIC, { west_now: 'sad', fort_now: 's05', west_past: 'prologue', forge_now: 's15', forge_past: 'smith', boss_gareth: 'boss4' });   // PIECE 4 (chosen from their scores, not heard yet; a track is fetched when an area or a scene names its row, and joins the build with piece 4: tools/v2/workflows/piece4/ship_add.txt)
+Object.assign(MUSIC, { west_now: 'sad', fort_now: 's05', west_past: 'prologue', forge_now: 's15', forge_past: 'smith', boss_gareth: 'boss4', boss_captain: 'boss4', dawn_road: 's05' });   // PIECE 4 (chosen from their scores, not heard yet; a track is fetched when an area or a scene names its row, and joins the build with piece 4: tools/v2/workflows/piece4/ship_add.txt)
 // camera shots of the `camera` step (TEXT.shots): what the section rig is bent to while the shot runs - pitch, distance and height; and, for a cut that is a picture of
 // a place (STORY, 11-19): `at: [x, z]` = what the camera looks at instead of the hero (the section's side limits do not hold then), `yaw` = from which side (0 = from
 // the south), `tallK` = how much a tall screen lifts the look point (0: the same picture on the Fold and on a phone).
@@ -63,6 +63,7 @@ export class StoryHost {
     this.sc = sc; this.STORY = mod.STORY; this.areaFlags = info?.AREA_FLAGS ?? {};
     this.warnings = []; this.seen = [];   // seen: what the player was shown, in order (tools read it: banners, lines, notices, objectives, prompts)
     this.cans = { playAs: playSera('chapel', PLAY_SERA), 'playAs.bride': playSera('bride', PLAY_BRIDE), armour: false, 'playAs.bran': false };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
+    this.nightB = null; this.nightT = 0;         // PIECE 4: the story's own banner of a changed night (chapter 5): the landing of the crossing shows it again instead of its plain one
     this.tellT = 0; this.placeT = 0;             // STAGE: seconds until the next notice may come (_turn) · seconds the name of a place keeps the prompt away
     this._early = false; this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
     this.st = mod.createStory(mod.STORY, { can: (w) => this.cans[w] === true, warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
@@ -292,7 +293,7 @@ export class StoryHost {
     if (this.piece >= 2 && this.st.busy) this._where();
     if (this.pt !== null) this.pt += dt;   // TITLE: play time (the scene does not call this while it is paused or loading)
     { const h = this.sc.sim?.hero; if (h) h.draughts = this.model.dr; }   // SCREENS: the draughts the rules may use (a new Sim after every crossing, journey and load starts with none - like the silver)
-    if (this.tellT > 0) this.tellT -= dt; if (this.placeT > 0) this.placeT -= dt;
+    if (this.nightT > 0) this.nightT -= dt; if (this.tellT > 0) this.tellT -= dt; if (this.placeT > 0) this.placeT -= dt;
     const W = this.waits;
     for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; if ((w.t -= dt) > 0) continue; W.splice(i, 1); try { w.fn(); } catch (e) { console.error('[v2g] story wait', e); } }
     if (this.shot && this.shotT > 0 && (this.shotT -= dt) <= 0) this._shotEnd();
@@ -414,7 +415,7 @@ export class StoryHost {
         sc._say(d);
       },
       setDialog(d) { sc.ui.dialog = d ?? null; },
-      banner(kind, title, sub) { if (H.piece >= 2 && H.st.flag('p2_open')) { H.tellT = Math.max(H.tellT, 2.4); if (kind === 'area' || kind === 'night') H.placeT = 2.6; } H.dir.card(3.6); H.note('banner', title ?? kind, sub); if (sc.hud.banner && sc.hudKind === 'ui') sc.hud.banner(kind, title, sub); else if (title) sc._toast(sub ? title + ' — ' + sub : title, 'info'); },
+      banner(kind, title, sub) { if (kind === 'night' && title && H.piece >= 4 && /^(west|forge)_/.test(sc.area?.id ?? '')) { H.nightB = { title, sub }; H.nightT = 6; } if (H.piece >= 2 && H.st.flag('p2_open')) { H.tellT = Math.max(H.tellT, 2.4); if (kind === 'area' || kind === 'night') H.placeT = 2.6; } H.dir.card(3.6); H.note('banner', title ?? kind, sub); if (sc.hud.banner && sc.hudKind === 'ui') sc.hud.banner(kind, title, sub); else if (title) sc._toast(sub ? title + ' — ' + sub : title, 'info'); },
       toast(text, o) { if (o && o.kind === 'tip') { H.teach(text, o); return; } H._turn(() => sc._toast(text, typeof o === 'string' ? o : o?.kind), 2); },   // (the scene writes every notice into `seen`)
       lock(on) { H.inputLock = !!on; },
       gotoArea(id, spawn) { H.note('goto', id, spawn); if (!sc.travelTo(id, spawn ?? null)) throw new Error('area change refused: ' + id); },
@@ -429,7 +430,7 @@ export class StoryHost {
       sound(name, pos) { try { if (feel.has(name)) feel.play(name, pos && typeof pos === 'object' ? pos : null); } catch { /* no audio */ } },
       fx(name, o) { const h = sc.sim?.hero; try { sc.fx?.play(name, o ?? (h ? { x: h.x, y: h.y + 50, z: h.z, dx: h.dirX ?? 1, dz: h.dirZ ?? 0 } : {})); } catch { /* unknown effect */ } },
       music(id) { H.musicId = id; try { if (id === 'quiet' || id == null) audio.stopMusic?.(1.5); else if (MUSIC[id]) audio.music(MUSIC[id], { fade: 1.5 }); } catch { /* no audio */ } },
-      wakeGroup(g) { return sc.wakeGroup(g); }, groupLeft(g) { return sc.groupLeft(g); },
+      wakeGroup(g) { if (g === 'road_dead') sc.sim?.addReso?.(9); return sc.wakeGroup(g); }, groupLeft(g) { return sc.groupLeft(g); },   // (PIECE 4: the road before the village begins with the great blow full, sheet 8.1 row 86)
       unlockExit(id, area) { sc.unlockExit(id, area); },
       lockExit(id, key, area) { sc.lockExit(id, area, key ?? 'story'); },
       // PIECE 2 (PIECE2 10.2): who answers the call, how far her light reaches - the rules hear it at once; playAs: the swap under a veil (duo.js; `cans.playAs`); false = nothing to do, the story goes on by itself

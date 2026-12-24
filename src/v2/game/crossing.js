@@ -452,7 +452,7 @@ export class Crossing {
     if (fx) { fx.feel.zoomPunch(0.05, 0.5); fx.feel.addTrauma(0.12); }
     this._fx('cross.arrive'); this._fx('cross.glow', h.x, h.y, h.z);
     if (this.padHid) { sc.showPad = true; this.padHid = false; }
-    if (!(x && x.years) && sc.hud.banner) { if (T && T[era]) { sc.host.note('banner', T[era]); sc.hud.banner('night', T[era]); } else sc.hud.banner('night'); }   // a changed tonight gets the story's own banner
+    if (!(x && x.years) && sc.hud.banner) { const nb = sc.host !== null && sc.host?.nightT > 0 ? sc.host.nightB : null; if (nb) { sc.host.nightT = 0; sc.hud.banner('night', nb.title, nb.sub); } else if (T && T[era]) { sc.host.note('banner', T[era]); sc.hud.banner('night', T[era]); } else sc.hud.banner('night'); }   // a changed tonight gets the story's own banner
     this._dropTex(true);   // the copies of the frame are not needed any more
   }
   /** everything back as it was (after the glow, after a refusal, when the far side failed) */

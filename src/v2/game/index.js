@@ -74,7 +74,7 @@ const WORD = 'word';   // MEND2: a number that is a word (「거울이 막습니
 const HIDE_BTNS = ['sub', 'skill2', 'swap', 'mount', 'guard', 'lock', 'auto', 'maptog', 'bag'];   // v1 pad buttons with no meaning here (pause = leave, fullscreen stay). skill1 = the whip skill and ult = the bell stay: without them the old pad cannot ring the bell or use a whip ring (INTEGRATE-VERIFY)
 const HIDE_ULT = HIDE_BTNS.filter((q) => q !== 'skill2');   // ULT: the old pad shows the great blow in the place of the second skill (named by padFaces)
 const DASH_TRAIL = RB({ mode: 1, life: 0.24, width: 58, col: [0.45, 0.8, 2.2, 0.5] });
-const WHENS = ['leans', 'plates', 'grates', 'flames', 'stillFires'];   // PIECE 4: the lists whose rows may have a `when`
+const WHENS = ['leans', 'plates', 'grates', 'flames', 'stillFires', 'heats'];   // PIECE 4: the lists whose rows may have a `when`
 const FIGHT_SHUT = new Set(['story:sidegate']);   // ways that a fight has shut (p2_events.js lockExit): pushing against one says what opens it
 const WARN_COL = [1.5, 0.3, 0.14, 0.5], WARN_BREAK = [1.2, 0.24, 1.4, 0.5], WARN_AIR = [1.5, 0.6, 1.7, 0.7];   // attack warnings on the ground: red = can be guarded, violet = cannot; the ring in the air of a scream
 const CRACK_K = { L: 0.7, M: 1, H: 1.3, F: 1.6 };   // strength of the lash's crack by the move's strength (docs/v2/WHIP.md 7-3)
@@ -758,7 +758,7 @@ export default class V2Game extends Scene {
     if (fx) { if (id !== undefined) { try { fx.playAt(id, h.x, h.y, h.z, h.dirX ?? 1, h.dirZ ?? 0, 1.2, h.x, h.y, h.z); } catch { /* effect */ } } fx.feel.zoomPunch(0.05, 0.5); fx.feel.addTrauma(0.12); }
     try { feel.play('bell.toll', h, 0.6, era === 'past' ? 0.84 : 1.19); } catch { /* no audio */ }
     try { input.rumble?.(0.3, 0.6, 260); } catch { /* no pad */ }
-    if (!(x && x.years) && this.hud.banner) { if (T && T[era]) { this.host.note('banner', T[era]); this.hud.banner('night', T[era]); } else this.hud.banner('night'); }   // a changed tonight gets the story's own banner
+    if (!(x && x.years) && this.hud.banner) { const nb = this.host !== null && this.host.nightT > 0 ? this.host.nightB : null; if (nb) { this.host.nightT = 0; this.hud.banner('night', nb.title, nb.sub); } else if (T && T[era]) { this.host.note('banner', T[era]); this.hud.banner('night', T[era]); } else this.hud.banner('night'); }   // a changed tonight gets the story's own banner
   }
   /** pause menu row 「처음부터 다시」: asked once more before anything is erased */
   _askRestart() {

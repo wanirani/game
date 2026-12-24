@@ -83,7 +83,7 @@ export async function loadArea(id = DEFAULT_AREA, flags = null, breath = null) {
   W.breakables = Array.isArray(def?.breakables) ? def.breakables : [];   // BREAK: what the hero can break here (AREA_FORMAT 15) -> the rules (Sim reads W.breakables)
   for (const k of ['lightables', 'stands', 'wind', 'stilled', 'mirrors', 'changing']) W[k] = Array.isArray(def?.[k]) ? def[k] : [];   // PIECE 2 (AREA_FORMAT 17): the lists of the lantern, the wind, the stopped, the mirrors and the changing parts -> the rules and the drawers
   const LS = stage ?? {};   // PIECE 4 (AREA_FORMAT 18): the lists of what he leans on, stands on and walks under lie in the area's stage; the rules read them from the world (sim.mv), an area without them has none
-  for (const k of ['leans', 'plates', 'grates', 'flames', 'stillFires']) W[k] = Array.isArray(LS[k]) ? LS[k] : [];
+  for (const k of ['leans', 'plates', 'grates', 'flames', 'stillFires', 'heats']) W[k] = Array.isArray(LS[k]) ? LS[k] : [];
   W.sunMarks = (Array.isArray(LS.suns) ? LS.suns : []).map((s) => { const g = s.y ?? groundAt(W, s.x, s.z); return { x: s.x, z: s.z, r: s.r ?? 70, y: Number.isFinite(g) ? g : 0, id: s.id, off: false, dir: s.dir ?? null, row: s }; });   // off is set by the scene (index.js _whens): true / false, never the words of the row
   W.holdFlag = def && holdOf(got) ? 'lantern_found' : null; W.candlesHold = W.holdFlag === null || !!flags?.[W.holdFlag];   // PIECE 2: in the convent no candle holds before Agnes's lantern is found (sheet 7.1); elsewhere (lab2) they do
   W.flags = flags ? { ...flags } : {};   // PIECE 2: the story's flags as this area was built with (which wind blows, which hedge is open: play/lightables.js)
