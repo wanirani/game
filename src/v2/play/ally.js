@@ -17,7 +17,7 @@ import { aimLight } from './lightables.js';
 
 /** Bran's numbers: he lands `at` s after the touch, his light shows `sign` s before (after a choice on the wheel he lands `after` s later) · stays, rests, both from the touch · foes within `fall` px fall · place = the free radius he
  *  asks for, half and h = the box he is, near = how close he may land to the hunter · wave, reel = the great blow goes back · reach = how far a mark or a knight calls him · turn = how near a foe turns to him */
-export const BRAN = { at: 0.32, sign: 0.12, after: 0.12, stay: 4, rest: 5, restFree: 1, fall: 150, fallT: 1.1, reelT: 0.9, place: 40, half: 23, h: 108, near: 54, side: 26, aim: 420, wave: 180, reel: 2, reach: 230, turn: 64, again: 5, out: 0.5 };
+export const BRAN = { at: 0.32, sign: 0.12, after: 0.12, stay: 4, rest: 5, restFree: 1, fall: 150, fallT: 1.3, reelT: 0.9, place: 40, half: 23, h: 108, near: 54, side: 26, aim: 420, wave: 180, reel: 2, reach: 230, turn: 64, again: 5, out: 0.5 };
 /** the wheel: held so long it opens · the world's pace while it is open · at most so long (s of the player's own time) */
 export const WHEEL = { at: 0.3, slow: 0.35, max: 1.6 };
 const LAND = Object.freeze({ id: 'bran_land', kind: 'combo', str: 'H', weapon: 'blunt', ally: true, kb: [230, 0], hitstop: 0, mv: 0.7, hit: [0, 0] });
@@ -145,6 +145,7 @@ export function tickCall(S, dt) {
     if (C.due <= 0) { if (sure) land(S, C, A, h); else C.due = dt * 0.5; }   // (still held: he waits for the wheel, which opens on this tick or the next)
   }
   if (A.on) stand(S, C, A, h, dt);
+  for (let i = 0; i < S.enemies.length; i++) { const e = S.enemies[i]; if (e.fell > 0 && !(e.stagger > 0 && e.state === 'stagger')) e.fell = 0; }   // up again: the next stagger is an ordinary one
 }
 /** whom does the next press call? The nearest thing that asks for one of them, else the last choice of the hand. It stays while a call runs, and changes only when the wish has held for a moment */
 function look(S, C, A, h, dt) {
@@ -231,7 +232,7 @@ function round(S, A, r, mv, from) {
     if (D.boss) { if (hit) S.addPoise(e, (D.poiseParry ?? 35) * 1.5); continue; }
     if (e.state === 'rise') continue;
     if (D.fly) { if (e.state === 'attack') S._cancelAttack(e, 1); e.stagger = 0.9; e.state = 'stagger'; e.stateT = 0; e.phase = null; e.atk = null; e.tele = 0; S.emit('stagger', e, 0.9); }
-    else S.staggerEnemy(e, hit ? BRAN.reel : small(D) ? BRAN.fallT : BRAN.reelT, true);
+    else { S.staggerEnemy(e, hit ? BRAN.reel : small(D) ? BRAN.fallT : BRAN.reelT, true); e.fell = !hit && small(D) && e.state === 'stagger' ? BRAN.fallT : 0; }   // (e.fell: the picture lays it on its back, motion.js)
     e.kx = dx * kb; e.kz = dz * kb * 0.9;
   }
 }

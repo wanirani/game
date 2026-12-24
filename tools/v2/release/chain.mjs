@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 3D 판 출시 전 점검 묶음, 새 판 (2026-12-23, 2장부터 쓴다). pre_chain.sh 와 같은 점검에 2장의 것을 더하고, 처리 장치 수에 맞춰 나란히 돌리며, 끊겨도 이어서 돌린다.
-//   node tools/v2/release/chain.mjs --out <폴더> [--piece 2] [--only a,b] [--skip a,b] [--group node,page,bot] [--again a,b|failed|all] [--jobs 4] [--list]
+//   node tools/v2/release/chain.mjs --out <폴더> [--piece 2|4] [--only a,b] [--skip a,b] [--group node,page,bot] [--again a,b|failed|all] [--jobs 4] [--list]
 // 얼린 나무에서 부른다(그 나무의 tools/v2/release/chain.mjs). 결과: <폴더>/state.json (다시 부르면 끝난 것은 건너뛴다) · steps.txt (사람이 읽는 줄) · <점검>.log
 // 나무가 바뀌면(커밋 또는 고친 내용이 다르면) 지난 결과는 「낡음」으로 치고 다시 돌린다: --keep 을 주면 그대로 믿는다(고침이 그 점검과 상관없을 때만).
 // 무게: node 점검 1, 브라우저 점검 2, 시간이나 쓰레기를 재는 점검은 혼자(4). 끝줄이 「ALL n of n OK」 여야 낸다.
@@ -14,7 +14,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const argv = process.argv.slice(2), has = (n) => argv.includes(n), arg = (n, d) => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const list = (n) => { const v = arg(n, null); return v ? v.split(',') : null; };
 const OUT = arg('--out', null), PIECE = Number(arg('--piece', 2)), JOBS = Number(arg('--jobs', 4));
-if (!OUT && !has('--list')) { console.error('usage: node tools/v2/release/chain.mjs --out <dir> [--piece 2] [--only a,b] [--skip a,b] [--group node,page,bot] [--again a,b|failed|all] [--jobs 4] [--list]'); process.exit(2); }
+if (!OUT && !has('--list')) { console.error('usage: node tools/v2/release/chain.mjs --out <dir> [--piece 2|4] [--only a,b] [--skip a,b] [--group node,page,bot] [--again a,b|failed|all] [--jobs 4] [--list]'); process.exit(2); }
 
 const T = 'tools/v2/', S = (n) => path.join(OUT ?? '.', n);
 const glbs = () => fs.readdirSync('assets/v2/char3d').filter((f) => f.endsWith('.glb')).map((f) => 'assets/v2/char3d/' + f);
@@ -44,6 +44,18 @@ add('story1', 'node', 1, 300, ['node', T + 'story_check.mjs', '--piece', '1']);
 if (PIECE > 1) add('story2', 'node', 1, 300, ['node', T + 'story_check.mjs', '--piece', '2']);
 if (PIECE > 1) add('sheet', 'node', 1, 120, ['node', T + 'piece2_sheet_check.mjs']);
 if (PIECE > 1) add('tables', 'node', 1, 120, ['node', T + 'piece2_tables.mjs', '--check']);
+// piece 4 (chapter 5): its sheet, its tables, its story, its fights, its rules (Bran's hands, the call and the wheel, the holds of shield and axe)
+const real5 = { log: (s) => (/NOTHING TO TEST YET|NOT WALKED/.test(s) ? 'chapter 5 is not tested' : true) };
+if (PIECE > 3) {
+  add('story4', 'node', 1, 300, ['node', T + 'story_check.mjs', '--piece', '4', '--strict'], real5);
+  add('sheet4', 'node', 1, 120, ['node', T + 'piece2_sheet_check.mjs', '--piece', '4']);
+  add('tables4', 'node', 1, 120, ['node', T + 'piece2_tables.mjs', '--piece', '4', '--sheet', 'docs/v2/PIECE4.md', '--check']);
+  add('fights4', 'node', 1, 900, ['node', T + 'balance3d.mjs', '--piece', '4', '--mode', 'fights'], real5);
+  add('bran_rules', 'node', 1, 300, ['node', T + 'bran_rules_test.mjs']);
+  add('call_rules', 'node', 1, 300, ['node', T + 'call_rules_test.mjs']);
+  add('holds', 'node', 1, 300, ['node', T + 'oath_check.mjs']);
+  add('open4', 'page', 2, 900, () => ['node', T + 'piece_open.mjs', '--pieces', '1,2,4', '--out', S('open4')]);
+}
 add('fx_link', 'node', 1, 120, ['node', T + 'fx_sound_link.mjs']);
 add('fonts', 'node', 1, 300, ['python3', 'tools/fonts/build_fonts.py', '--check']);
 add('title_saves', 'node', 1, 300, ['node', T + 'title_saves_check.mjs']);

@@ -12,3 +12,4 @@
 12:57 CHECK: envkit_check: no page error, bot walks through; its one failure is the old k_art.webp (167 KB > 150, of 12-23), none of my files
 12:58 look_read in the yards (26 spots): tonight 13 of 13 pass (hero 1.64..7.4), 1697 9 of 13; round floor and yard lights of 1697 to come down
 12:59 read docs/v2/PIECE4.md 4.1/4.2 (new): adding what its lists name and my kit lacks (rot for side walls, grate, scale door, valve, vents, basins, swords, niche, bunk, table, plate, tunnel rib, palisade, cart, stable, tower, milestone ...)
+13:05 second set of the kit written after PIECE4.md 4.1/4.2: 17 pieces in iron.js, 8 in fort.js, rot on every piece; 6 forge bays + 2 west bays run without page errors
