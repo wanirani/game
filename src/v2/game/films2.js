@@ -76,7 +76,7 @@ const atGlass = (d, m, on) => [[m + 150, 106, 1000], [m + 143, 105, 1008], [m - 
 
 /** whom a line is said to, where the director could not know it: set -> { page from 0: id } */
 export const TO = {
-  'elise.asleep': { 1: 'elise' }, 'church.meet': { 4: 'elise' }, 'tower.top': { 1: 'elise' },
+  'elise.asleep': { 1: 'elise' }, 'church.meet': { 4: 'elise' }, 'tower.top': { 1: 'elise' }, 'bell.first': { 2: 'lotte' },
 };
 
 export const FILMS2 = {
