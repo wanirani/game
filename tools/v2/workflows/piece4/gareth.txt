@@ -20,3 +20,5 @@ LOOK AT, in the hall, on fold_open: strips of each attack, 0.2 s apart, at 80 px
 CUT FIRST: the chain's haul by Bran, the pause before the first charge, 9's walk. Never: 2, 3, 5's three charges, 6.
 TRAPS: his health may never be raised to make the fight longer. bossState() is asked every frame: one object, filled anew. The lane of the charge is 120 wide and 900 long: in a hall of 1000 x 900 it meets a pillar often; that is wanted, and it must not be the only way. The numbers of difficulty.js shorten wind-ups.
 TELL THE OTHERS: the field list of bossState(); which event opens what; which lines stand in sim_lines.md still without "in"; what BRAN-SWAP must fill in.
+
+FROM VERIFY 0: the shove (his charge met by the shield) was measured on the yard's captain only. Measure it again on YOUR captain (tools/v2/bran_fit.mjs): the gap stays inside 6 px, feet still from 0.6 s on. Body3d: he has no row in P_OWN on purpose (his feet slide less without one).

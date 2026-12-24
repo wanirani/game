@@ -358,8 +358,8 @@ Runs 390 (the hunter 410). Damage as a share of the hunter's first blow (11).
 | 막기, held | walks with the shield, no push-back | 300 px/s | front 150° | block: one ray |
 | 막기 + 공격 | the ram: carries small foes to the wall | 330 px in 0.46 | 70 wide | 1.6, at a wall 2.4 |
 | 점프 + 공격 | lands on the shield | hit at landing, 0.24 | r 130 | 1.7 |
-| 버팀 (방패 단추) | plants the shield, foes turn to him; **beside a kneeling brother: the relief, and the button says 「교대」** | 0.25 + 1.5 | r 260 | — |
-| 교대 (종 단추) | beside a kneeling brother: the relief; else hammer on shield | 0.35 | ring r 300 | 0.4, staggers |
+| 버팀 (방패 단추) | plants the shield, foes turn to him; **beside a kneeling brother: the relief, and the button says 「교대」** | 0.25 + 1.5 | r 340 (built, plays well: VERIFY 0) | — |
+| 교대 (종 단추) | beside a kneeling brother: the relief; else hammer on shield | 0.35 | ring r 300 | 0.6 (built), staggers |
 | 필살기 | 새벽 서약 | 2.4 | 600 × 460 | §7.4 |
 
 **Five rays** on the shield are his gauge: block 1, parry 2, a gust walked through 1; each ray +15 px/s held walk and +6 % ram. **Is he fun?** Three things carry it: the held walk through fire that breaks left and right of him; the ram with five skeletons on the shield; the hammer on the shield's back that throws a weapon up. If one of them does not make a tester smile in the hall, it is worked on before any room is dressed.

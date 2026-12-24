@@ -19,3 +19,5 @@ LOOK AT: strips from the running game (tools/v2/fight_strips.mjs, bran_strips.mj
 CUT FIRST: 8 (then the plant and one amber ring), 6's dark, the drops' time on the floor. Never: 1, 2, 3.
 TRAPS: a big light hides small foes: owner's complaint. Everything new is warmed behind the loading screen. The room of Gareth has a budget like the bride's: measure with him, Bran, the lane and the fire at once, at most 290,000 triangles. Nothing new per frame.
 TELL THE OTHERS: for DAWN and STAGE: what can be used again; which body must not be seen near.
+
+FROM VERIFY 0: the oath (「새벽 서약」) needs its light: without it he stands 1.35 s with one raised arm and it looks like a halt. The bronze bell blow needs its own ring (preset 'bran.bell', r 300, bronze; then change the name in bronzeGo, play/bran.js). At full heat the plates of a black knight go pale bronze and only slit and seams glow: he must look hot. The relieved knight (`relieved`) holds his sword point UP: point down. The smith's chain and the red lane of the hook are not drawn yet (fields: PLAY_API 21.4, e.hook = 'tell' | 'haul' | 'held' | 'floor').

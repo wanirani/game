@@ -18,3 +18,9 @@ LOOK AT, large, on fold_open: node tools/v2/world2_shot.mjs --out /tmp/claude-0/
 CUT FIRST: bunks, tools, the undersides, R1 of 1697. Never: the look down, the three heights of the gate, the states of the plates.
 TRAPS: every south wall is 40 px low, or it hides the room. R7 is not in the world while he is in R1, R3, R4, R5: a door between chunks must not open onto nothing. A foe may not spawn inside a prop you add: run world_validate after every room. Two other lanes stage scenes on your coordinates today.
 TELL THE OTHERS: MOVED, at once; triangles and draws by room; which part shows which flag; where a camera may stand low (STAGE).
+
+FROM VERIFY 0 (24 pictures of the kit in the yard, 14:00 UTC; he will look again):
+- THE FLOOR IS THE WORST: one riveted plate from wall to wall, more than half of every picture is empty brown floor. Break it in every room: paths trodden into the soot, rails and chain grooves, grates with light under them, slag, spilled coal, tools, a drain, a patch of dressed stone, pools of light. No view may have an unbroken plate floor over more than a quarter of the picture.
+- 1697 IS TONIGHT WITH ORANGE LAMPS. It must be another place at the first glance: copper on walls and floor edges (copperboiler, wallpipes, the material copper), steam that rises (steam anchors), things that run (wheels, chain, bellows), men's things (jackets, mugs, a bench), lamps in rows; pale new stone (fortstone).
+- Bellows, trestles and pipes are flat colour beside the generated furnace: give them the painted metal and wood, seams, straps, wear.
+- Fires that stand still are flat paper flames: never at the size of a man, always with `stilljet` and sparks before them.

@@ -21,3 +21,5 @@ LOOK AT: the running yard index.html?scene=v2g&piece=4&area=lab2 (play/bran_yard
 CUT FIRST: Bern's coals (then he strikes with the shovel), the stamp, the twins' cover, the falls of the good player. Never: 1, 2, 5, 7.
 TRAPS: _revive gives a new life 0 cells (:116). `_enemy` :1026, meetTick :1040. ally.js 'relief' is an event of loose words: your onRelief emits the plain one. A group whose brother has gone home must not count for group.clear twice. Difficulty shortens wind-ups: no mark under 0.45 s.
 TELL THE OTHERS: the block of 10.3 as built goes into docs/v2/PLAY_API.md section 21; the shape of sim.mv; all events with their fields; what GARETH may call.
+
+BEFORE YOU END (main session, 14:23 UTC): logs/verify0.md E4 is the only edit still missing (src/v2/play/motion.js, one line: Bran's landing blow strikes while he stands upright). Put it in, run play_motion_check and the seeded run, write "in" behind it. And: Bran against three light foes again after E3 (the verifier's number was 9.1 s against 7.1).

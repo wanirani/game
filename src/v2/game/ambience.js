@@ -167,7 +167,7 @@ export class Ambience {
     if (this.dead || this.sc.owner) return;   // (owner = the picture behind the title screen: silent, its tune and its bell are its own)
     try {
       const h = this.sc.sim?.hero; if (h && this.eng && this.sc.ready && dt > 0) this._others(dt, h);
-      if (this.bellT > 0) this.bellT -= dt; if (h && this.eng && this.p4 && this.sc.ready && dt > 0) { const ct = this.eng.ctx.currentTime; this.iron.tick(this.sc, h, dt); if (this.out) this.anvil.tick(this, this.sc, h, ct); this.anvil.frame(ct); }
+      if (this.bellT > 0) this.bellT -= dt; if (h && this.eng && this.p4 && this.sc.ready && dt > 0) { const ct = this.eng.ctx.currentTime; if (!this.w4 && (this.def?.p4 || this.area?.test || this.anvil.begun(this.sc))) this.w4 = feel.warm4(); this.iron.tick(this.sc, h, dt); if (this.out) this.anvil.tick(this, this.sc, h, ct); this.anvil.frame(ct); }
       if ((this.t += dt) < STEP && !(this.bellT > 0.9)) return;
       const a = performance.now(), d = this.t; this.t = 0; this._work(d); const ms = performance.now() - a; const S = this.stat; S.ms += ms; S.n++; if (ms > S.max) { S.max = ms; S.at = this.did; } this.did = '';
     } catch (e) { if (this.bad++ < 3) console.warn('[v2g] ambience:', String(e?.message ?? e)); }
@@ -187,7 +187,7 @@ export class Ambience {
       this.out.gain.cancelScheduledValues(t); this.out.gain.setTargetAtTime(L.b, t, up);
       for (const g of [this.eng.musicIn, this.eng.musicRev]) if (g) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(L.m * this.mK, t, up); }
     }
-    if (this.area && h) this._night2(sc, h, d, t); if (this.p4 && h && sc.ready) { if (!this.w4 && (this.def?.p4 || this.area?.test || this.anvil.begun(sc))) this.w4 = feel.warm4(); }
+    if (this.area && h) this._night2(sc, h, d, t);
     this.sung = !!sc._flagFn?.('queen_sent'); this.awake = !!queen && queen.active && !queen.fleeHold;
     this._music(sc, d, mode, queen, ph);
     if (!this.area || !this.def || !h || !sc.ready) { this._sweep(t); return; }
@@ -205,7 +205,7 @@ export class Ambience {
     this.F = sc.worldFlags ?? this.F; const id = this.area.id; if (this.mealT > 0) this.mealT -= d; let k = 1;
     if (id === 'convent_now') { this.hush = !this.F.stilled_freed && h.x > STILL_HALL[0] && h.x < STILL_HALL[1]; const to = this.hush && this.mealT <= 0 ? 0 : 1; this.stir += (to - this.stir) * Math.min(1, d * (to ? 5 : 2.4)); if (this.stir < 0.01) this.stir = 0; if (this.hush) k = 0; if (this.ground.quiet === null) this.ground.quiet = this.still ??= (p) => this.hush && this.mealT <= 0 && p.x > STILL_HALL[0]; }
     else { this.hush = false; this.ground.quiet = null; if (id === 'inn_now') k = 0.36; else if (id === 'rosehill_now') { if (this.gorge === 0 && h.z > 900 && h.z < 1330 && !this.F.bridge_bell) this.gorge = 1; if (this.gorge === 1 && (this.bellT > 0 || h.z > 1400)) this.gorge = 2; if (this.gorge === 1) k = 0; }
-      else if (this.p4) k = id === 'forge_past' ? (sc._flagFn?.('p4_chain_cut') ? 0 : 1) : id === 'forge_now' ? (this.anvil.still > 0 ? 0 : sc.host?.musicId === 'forge_now' ? 0.5 : 1) : id === 'eshville_now' && this.anvil.n > 0 ? 0.62 + 0.38 * clamp((ph?.x ?? 0) / 1800, 0, 1) : 1; }   // PIECE 4: no music in the forge of 1697 once the chain is cut; the fight's own tune waits for the two seconds of the deep; until the captain the forge's tune stands at half its level; at the west gate of the village the tune makes room for the far hammer
+      else if (this.p4) k = id === 'forge_past' ? (sc._flagFn?.('p4_chain_cut') ? 0 : 1) : id === 'forge_now' ? (this.anvil.still > 0 ? 0 : sc.host?.musicId === 'forge_now' ? 0.5 : 1) : id === 'eshville_now' && this.anvil.n > 0 ? 0.62 + 0.38 * clamp(h.x / 1800, 0, 1) : 1; }   // PIECE 4: no music in the forge of 1697 once the chain is cut; the fight's own tune waits for the two seconds of the deep; until the captain the forge's tune stands at half its level; at the west gate of the village the tune makes room for the far hammer
     if (k === this.mK) return; const up = k > this.mK; this.mK = k; const L = LEVELS[this.mode]; if (L) for (const g of [this.eng.musicIn, this.eng.musicRev]) if (g) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(L.m * k, t, up ? 1.3 : 0.7); }
   }
   /** his ring moves the stopped hour on: for two seconds the supper is heard again (cups, spoons, one laugh) */
