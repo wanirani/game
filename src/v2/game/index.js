@@ -1400,10 +1400,11 @@ export default class V2Game extends Scene {
     if (b === null) { const k = 1 - Math.exp(-dt * 1.5); c.bx -= c.bx * k; c.bz -= c.bz * k; return; }
     const Wh = this.game.viewW / 2, Hh = this.game.viewH / 2, F = FOCAL * (1 + Math.max(0, Hh * 2 - 540) / 540 * 0.3), rl = Math.sqrt(c.fx * c.fx + c.fz * c.fz) || 1, rx = c.fz / rl, rz = -c.fx / rl;
     const dx = b.x - c.px, dy = b.y - c.py, dz = b.z - c.pz, w = Math.max(260, dx * c.fx + dy * c.fy + dz * c.fz), u = F / w, X = (dx * rx + dz * rz) * u, Y = -(dx * c.fy * rz + dy * rl - dz * c.fy * rx) * u;   // his feet on the screen, from its middle: X to the right, Y down
-    const low = clamp((Y - Hh * 0.3) / (Hh * 0.35), 0, 1), right = Wh - 80 - 170 * low, left = Wh - 80 - 60 * low;   // (low in the picture stand the buttons at the right and the stick at the left)
+    const low = clamp((Y - Hh * 0.3) / (Hh * 0.35), 0, 1), right = Wh - 80 - 170 * low, left = Wh - 80 - 130 * low;   // (low in the picture stand the buttons at the right and the stick at the left)
     const nz = (Y - (Hh - 84)) / u / Math.max(0.3, -c.fy) * 0.45, nx = X > right ? (X - right) / u : X < -left ? (X + left) / u : c.bx > 0 ? Math.max(-c.bx, (X - right) / u) : Math.min(-c.bx, (X + left) / u);
     c.bz += (clamp(c.bz + nz, 0, 340) - c.bz) * (1 - Math.exp(-dt * (nz > 0 ? 4 : 1.6)));
-    c.bx += (clamp(c.bx + nx, -210, 300) - c.bx) * (1 - Math.exp(-dt * (nx * c.bx >= 0 ? 3 : 1.6)));
+    const hx = h.x - c.px, hy = h.y - c.py, hz = h.z - c.pz, hw = Math.max(260, hx * c.fx + hy * c.fy + hz * c.fz) / F, HY = -(hx * c.fy * rz + hy * rl - hz * c.fy * rx) / hw, free = clamp((Hh * 0.32 - HY) / (Hh * 0.16), 0, 1);   // the hero himself: as long as his feet stand above the buttons he may go further to the right of the picture
+    c.bx += (clamp(c.bx + nx, -Math.min(340, (Wh - 290 + 130 * free) * hw), Math.min(340, (Wh - 150) * hw)) - c.bx) * (1 - Math.exp(-dt * (nx * c.bx >= 0 ? 3 : 1.6)));
   }
   _camera(dt) {
     const c = this.cam, h = this.sim.hero, W = this.W; this.ult.give(c); if (this.host !== null) this.host.dir.give(c);   // STAGE: the play camera goes on where it was; the director's picture is laid over it below
