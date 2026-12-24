@@ -55,12 +55,12 @@ export const SERA_MOVES = Object.freeze({
  * the hammer (reach 96) - the rim of the shield, which pushes (84) - the hammer on the floor, a ring of r 125 round him. `strike` begins on the clip second in which the thing touches, and hit[0] is the tick the
  * rules strike: the two are one. own: his stops are his own (sim._hitEnemy reads them before the feel table). snd = the sound of the blow (feel/table.js 'bran.*'). plunge: he comes down on the shield, r 130
  */
-const B = (o) => M({ weapon: 'blunt', kbv: 150, own: true, snd: 'bran.hit', ...o });
+const B = (o) => M({ weapon: 'blunt', kbv: 150, own: true, snd: 'bran.hit', reso: 0, ...o });
 export const BRAN_MOVES = Object.freeze({
   c1: B({ id: 'c1', kind: 'combo', n: 0, clip: 'shield_combo_a', strike: [0.5, 0.62], dur: 0.38, hit: [0.11, 0.19], cancel: 0.25, free: 0.31, lead: 0.24, tail: 0.21,
     box: { f0: -10, f1: 96, side: 46, y0: 0, y1: 122 }, step: [0.016, 0.125, 24], str: 'M', mv: 1.25, kbv: 170, stop: 0.06 }),
   c2: B({ id: 'c2', kind: 'combo', n: 1, clip: 'shield_combo_b', strike: [0.38, 0.52], dur: 0.36, hit: [0.09, 0.17], cancel: 0.23, free: 0.29, lead: 0.2, tail: 0.34,
-    box: { f0: -10, f1: 84, side: 50, y0: 0, y1: 122 }, step: [0.0, 0.1, 22], str: 'H', feel: 'M', mv: 1.0, kbv: 420, stop: 0.05, reso: 0.1 }),
+    box: { f0: -10, f1: 84, side: 50, y0: 0, y1: 122 }, step: [0.0, 0.1, 22], str: 'H', feel: 'M', mv: 1.0, kbv: 420, stop: 0.05, snd: 'bran.rim' }),
   c3: B({ id: 'c3', kind: 'combo', n: 2, clip: 'axe_chop', strike: [1.05, 1.16], dur: 0.62, hit: [0.2, 0.3], cancel: 9, free: 0.48, lead: 0.5, tail: 0.75,
     arc: { r: 125, deg: 360, y0: -10, y1: 120 }, step: [0.031, 0.18, 26], str: 'F', mv: 2.1, kbv: 300, stop: 0.11, snd: 'bran.anvil' }),
   plunge: B({ id: 'plunge', kind: 'plunge', clip: 'plunge', dur: 9, hit: [9, 9], cancel: 9, free: 9, recover: 0.24, fallV: -700, fallG: 2.3,

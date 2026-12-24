@@ -13,6 +13,8 @@ import { loadAnimLib } from './animlib.js';
 import { drawOpts } from './charr.js';
 import { bodyClips } from '../char3d/clips2.js';
 import { fistOf } from '../char3d/hands.js';
+import { Hold } from '../char3d/oath.js';
+import { oathClips } from '../char3d/oathclips.js';
 import { pieceOf } from './piece.js';
 
 export const CHAR_DIR = ASSET_ROOT + 'v2/char3d/';
@@ -43,6 +45,16 @@ export const CARRIES = {
   agnes: { lamp: 'w_hand_lantern' }, nun: { lamp: 'w_hand_lantern' }, nun_old: { lamp: 'w_hand_lantern' },   // round 3: a lantern in the left hand of whoever stands with the pose `lantern` (Cast.held, asked by people.js)
   mirror_maid: { face: [0, 1.478, 0.075, 0.052, 0.084], floor: [0.62, 0.72, 0.86], keep: 0.2 },   // floor = never drawn in less light than this, keep = the mirror always holds a little light: in the dark chapel one saw only the blow (VERIFY2)
 };
+// PIECE 4 (BODIES): the Dawn Oath. Their hands lie the other way round than the older bodies' (the thumb is on the hand bone's +Z side), so a thing they share with an enemy of chapter 1 has a grip of their own here (`grip`).
+// hold = the layer that gives an arm to a shield or both to an axe (char3d/oath.js) · head = a model of its own on the head bone (Actor3D.helm = false takes it off) · heat = iron with fire in it: opt.heat 0 black .. 1 glowing,
+// `face` = the dark inside of the helmet that lights with it · clasp = the ring at Gareth's throat [its middle from the neck joint, m; radius]: Actor3D.clasp 0 shut and dark .. 1 open and white-hot
+GRIPS.w_forge_hammer = { pos: [0, 7.8, 0], rotX: 86, rotY: 0, rotZ: 0, base: 12, tip: 38 };
+GRIPS.w_great_axe = { pos: [0, 8.6, 0], rotX: 90, rotY: 0, rotZ: 0, base: 62, tip: 112 };
+Object.assign(CARRIES, {
+  bran: { R: 'w_forge_hammer', L: 'w_dawn_shield', hold: { kind: 'shield', top: 0.619, foot: 0.739 } },
+  gareth: { R: 'w_great_axe', hold: { kind: 'two', butt: -62, head: 44 }, heat: 0.35 },
+  ember_knight: { R: 'w_rusty_sword', grip: { w_rusty_sword: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 18, tip: 76 } }, heat: 0, face: [1.5, 1.72, 0.095] },
+});
 const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };
 const FACE_TINT = [0.62, 0.9, 1];
 /** the triangles of a face as a small model of their own (same bones), lit from within when it flashes */
@@ -81,7 +93,7 @@ export class Actor3D {
     this.asset = asset; this.rig = new Rig(asset.model); this.anim = new PoseAnimator(this.rig, asset.clips);   // same Animator, pose step without per-bone temporaries
     this._hand = undefined;
     this.gpu = asset.gpu; this.weapon = weapon ? weapon.gpu : null;
-    this.grip = o.grip ?? (weapon ? weapon.grip : GRIPS.blade);
+    const CY = CARRIES[asset.id]; this.grip = o.grip ?? (weapon ? CY?.grip?.[weapon.id] ?? weapon.grip : GRIPS.blade);
     this.scale = o.scale ?? UNIT * (o.height ? o.height / Math.max(0.2, asset.height) : 1);
     this.height = asset.height * this.scale;          // world units, head top
     this.dx = 1; this.dz = 0; this.kbT = 0; this.kbSp = 0;
@@ -96,6 +108,8 @@ export class Actor3D {
     this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.floor = CARRIES[asset.id]?.floor ?? null; this.keep = CARRIES[asset.id]?.keep ?? 0.001; this.gopt = null; this.faceK = 0.5; this.faceK = 0;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)
     this.grasp = 0; if (this.rig.hands !== null) this.rig.hands.a3 = this;   // HANDS: what the hands hold is asked of the body (weapon, off; grasp = 1: something of the scene's own is in the right hand - the whip)
     if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
+    if (CY?.heat !== undefined) { for (const p of [this.opt, this.wopt]) { p.heat = 0.5; p.heat = CY.heat; } this.opt.face = CY.face ?? null; }   // PIECE 4
+    if (CY?.hold) { const H = this.rig.hold = new Hold(this.rig, CY.hold.kind, CY.hold); if (H.kind === 'two') H.g = this._g; }
     this.anim.play(asset.clips.idle ? 'idle' : Object.keys(asset.clips)[0], { fade: 0 }); this.anim.update(0);
   }
   /** world matrix for the play world (x right, y up, z into the screen); the model's +Z looks along (dx,dz) */
@@ -116,6 +130,7 @@ export class Actor3D {
   }
   /** the left hand's thing: at the fist, upright in the body's own space, turned over by the clips of TIP (after place()) -> its world matrix */
   offMatrix(M = this.M) {
+    const H = this.rig.hold; if (H !== null && H.kind === 'shield') return mul4(M, H.X, this.offM);   // PIECE 4: the shield has its place from the arm that carries it (oath.js)
     if (this._handL === undefined) this._handL = this.rig.boneWorld('handL') ?? null; const b = this._handL; if (!b) return null;
     const f = fistOf(this.rig, 'L'), t = this._t, cl = this.anim.cur, T = cl ? TIP[cl.name] : undefined; let a = 0;
     if (T !== undefined) { const u = this.anim.t; for (let i = 0; i < T.length; i += 2) { if (u < T[i]) { const p = i ? T[i - 1] : 0, w = i ? (u - T[i - 2]) / (T[i] - T[i - 2]) : 0; a = p + (T[i + 1] - p) * w; break; } } a *= 0.0174533; }
@@ -130,7 +145,7 @@ export class Actor3D {
     cr.draw(this.gpu, this.rig.jm, M, this.opt);
     if (this.weapon) {
       const W = this.weaponMatrix(M);
-      if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.weapon, null, W, b); }
+      if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; b.heat = a.heat; cr.draw(this.weapon, null, W, b); }
     }
     if (this.off) { const W = this.offMatrix(M); if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.off, null, W, b); } }
     if (this.glow && this.faceK > 0.02 && this.opt.dis === 0) { const g = this.gopt, k = this.faceK * this.opt.alpha; g.tint[0] = FACE_TINT[0]; g.tint[1] = FACE_TINT[1]; g.tint[2] = FACE_TINT[2]; g.alpha = k > 1 ? 1 : k; cr.draw(this.glow, this.rig.jm, M, g); }
@@ -165,6 +180,7 @@ export class Cast {
       if (m.hero) { for (const k of Object.keys(hand)) clips['hand_' + k] = hand[k]; if (opts.libWins) Object.assign(clips, hand, lib?.clips); else Object.assign(clips, lib?.clips, hand); }
       else if (lib) Object.assign(clips, lib.clips); else Object.assign(clips, hand);
       if (!m.hero) Object.assign(clips, bodyClips(m.model, rig, model, clips));   // PIECE 2: the motions that belong to this body alone
+      if (CARRIES[m.model]?.hold || CARRIES[m.model]?.heat !== undefined) Object.assign(clips, oathClips(m.model, rig, clips));   // PIECE 4: Bran is played: his are laid on for a hero too
       for (const a of Object.keys(ALIAS)) if (!clips[a] && clips[ALIAS[a]]) clips[a] = clips[ALIAS[a]];
       const CY = CARRIES[m.model], fm = CY?.face ? faceModel(model, CY.face) : null;
       const gpu = this.cr.add(model, { maxTex: m.tex ? Math.min(m.tex, texCap) : texCap }), glow = fm ? this.cr.add(fm, { mip: false }) : null; if (glow) this.glows.set(m.model, glow);

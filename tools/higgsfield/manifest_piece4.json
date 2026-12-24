@@ -537,7 +537,25 @@
    "ref": "[7af78276, 98064dca, 57da869f]",
    "job_id": "ad850df8-2f06-4017-894c-4c5d176a6d0d",
    "credits": 9
+  },
+  {
+   "char": "greta",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "standard/standard, face_limit 14000 (여러 방향으로 만드는 일은 서버에서 두 번 실패, 크레딧은 돌려받음)",
+   "ref": "008e2680",
+   "job_id": "27a49451-8734-4682-bd24-96705024c29f",
+   "credits": 9
+  },
+  {
+   "char": "chain_smith",
+   "step": "rig",
+   "model": "meshy_rigging",
+   "params": "2.05 m, motion 239 Crouch_Pull_and_Throw",
+   "ref": "ad850df8",
+   "job_id": "f31fdcee-fc86-4a65-8987-6e9e858ec05e",
+   "credits": 8
   }
  ],
- "credits": 135.75
+ "credits": 152.75
 }

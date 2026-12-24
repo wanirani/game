@@ -11,3 +11,4 @@
   | shield_push | 1.90 | 1.2 | 0.82-1.00 | 0.92 | winds down 0.5-0.75, the left arm goes out and up; back in the stance at 1.6 |
   | salute | 1.90 | 1.0 | - | - | fist on the breast 0.66-1.30 (`pound` 0.66, 0.94); hold at 1.05 for long |
 - 12:35 the four bodies and the three things in assets/v2/char3d (as packed), names READY, stand-ins for greta (marta) and chain_smith (gravekeeper_armor).
+- 12:44 BRAN holds: new src/v2/char3d/oath.js (class Hold, runs inside Rig.poseJ): shield on the left arm by stances (carry/run/ready/guard/thrust/plant/kneel/lean/fallen), hammer in the right fist (grip turned: thumb side is hand +Z on the new bodies), seen in 32 poses. hooks: skel.js 4 places, anim.js 1 line, charr.js uHeat (heat, off by default), cast.js CARRIES bran/gareth/ember_knight

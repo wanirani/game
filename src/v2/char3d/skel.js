@@ -94,7 +94,7 @@ export class Rig {
     this.jm = new Float32Array(this.nj * 12);  // 뼈 행렬 (3×4 행 우선) — 셰이더 uniform
     this.jw = new Float32Array(this.nj * 16);  // 뼈 세계 행렬 (모델 공간) — 무기 붙이기용
     this.poseN = 0;                            // 자세를 새로 입힌 횟수 (덧입히는 쪽이 새 자세인지 안다)
-    this.gown = null; this.hands = null; this.pose(); this.restHipY = this.key.has('hips') ? this.world[this.key.get('hips') * 16 + 13] : 1;
+    this.gown = null; this.hands = null; this.hold = null; this.pose(); this.restHipY = this.key.has('hips') ? this.world[this.key.get('hips') * 16 + 13] : 1;
     // 쉬는 자세의 키 (머리 끝 ~ 발)
     let lo = 1e9, hi = -1e9;
     for (const p of model.prims) for (let i = 1; i < p.pos.length; i += 3) { if (p.pos[i] < lo) lo = p.pos[i]; if (p.pos[i] > hi) hi = p.pos[i]; }
@@ -132,7 +132,7 @@ export class Rig {
   }
   /** 세계 행렬 → 뼈 행렬 (그림에 쓰는 것) */
   poseJ() {
-    this.poseN++; if (this.gown !== null) gownPose(this, this.gown); if (this.hands !== null) handsPose(this, this.hands);
+    this.poseN++; if (this.gown !== null) gownPose(this, this.gown); if (this.hands !== null) handsPose(this, this.hands); if (this.hold !== null) this.hold.pose();   // PIECE 4: a shield or an axe that takes an arm (oath.js; made by the actor)
     const W = this.world, sk = this.model.skin, jm = this.jm, jw = this.jw;
     if (!sk) { jm.fill(0); jm[0] = jm[5] = jm[10] = 1; return; }
     for (let k = 0; k < sk.joints.length; k++) {
@@ -153,7 +153,7 @@ export class Rig {
   keep(dx, dz) {
     let K = this._k; const n = this.jm.length;
     if (!K) { const h = this.key.get('handR'); K = this._k = { a: new Float32Array(n), b: new Float32Array(n), ha: new Float32Array(16), hb: new Float32Array(16), h: h == null ? -1 : h * 16, n: -1, xa: dx, za: dz, xb: dx, zb: dz, x: dx, z: dz, first: true }; }
-    K.a.set(K.b); K.xa = K.xb; K.za = K.zb; K.ha.set(K.hb); K.xb = dx; K.zb = dz;
+    K.a.set(K.b); K.xa = K.xb; K.za = K.zb; K.ha.set(K.hb); K.xb = dx; K.zb = dz; if (this.hold !== null) this.hold.keep(K.n !== this.poseN, K.first);
     if (K.n !== this.poseN) { K.n = this.poseN; K.b.set(this.jm); if (K.h >= 0) for (let i = 0; i < 16; i++) K.hb[i] = this.world[K.h + i]; }
     if (K.first) { K.first = false; K.a.set(K.b); K.ha.set(K.hb); }
   }
@@ -166,7 +166,7 @@ export class Rig {
     const K = this._k; if (!K) return false; const J = this.jm, A = K.a, B = K.b, W = this.world, h = K.h, u = 1 - k;
     if (K.n !== this.poseN) return false;   // (누가 그사이 자세를 새로 입혔다: 그것을 그대로 그린다)
     for (let i = 0; i < J.length; i++) J[i] = A[i] * u + B[i] * k;
-    if (h >= 0) for (let i = 0; i < 16; i++) W[h + i] = K.ha[i] * u + K.hb[i] * k;
+    if (h >= 0) for (let i = 0; i < 16; i++) W[h + i] = K.ha[i] * u + K.hb[i] * k; if (this.hold !== null) this.hold.blend(k);
     const x = K.xa * u + K.xb * k, z = K.za * u + K.zb * k, l = Math.sqrt(x * x + z * z); if (l > 0.2) { K.x = x / l; K.z = z / l; } else { K.x = K.xb; K.z = K.zb; }
     return true;
   }

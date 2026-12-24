@@ -84,6 +84,7 @@ export class PoseAnimator extends Animator {
     if (!this.cur) return;
     if (!this.ext) this.t += dt * this.speed;
     if (this.rig.hands !== null) handsStep(this.rig.hands, this, dt);   // HANDS
+    if (this.rig.hold !== null) this.rig.hold.step(this, dt);   // PIECE 4: oath.js
     if (this.prev || this.snap) { this.fadeT += dt; if (this.fadeT >= this.fade) { this.prev = null; this.snap = false; } }
     sampleClip(this.cur, this.t, this.A);
     if (this.prev || this.snap) {

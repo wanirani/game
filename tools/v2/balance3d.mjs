@@ -122,7 +122,7 @@ async function lab() {
   async function fight(S, who, seed, st, revive) {
     const { W } = await world(S), R = mulb(seed * 7919 + S.id.length * 131 + S.start[0]), R2 = mulb(seed * 104729 + 17), keep = Math.random; Math.random = R;
     const M = { t: 0, lost: 0, blow: 0, deaths: 0, dr: 0, off: 0, off1: 0, noctl: 0, walk: 0, wait: 0, quiet: 0, hits: 0, coins: 0, win: false, by: {} };
-    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell && args.bell !== '0', call: !!S.call, ult: S.sera ? 0 : ULTK, ring: ULTK > 0 || args.ring !== undefined, light: !!S.chapel && !S.sera, sera: S.sera ? TUNE.callLevels[SLV - 1][0] : 0, glass: !!S.glass, path: PIECE === 2 && S.area ? (S.way ??= path(W)) : null });
+    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell && args.bell !== '0', call: !!S.call, ult: S.sera ? 0 : ULTK, ring: ULTK > 0 || args.ring !== undefined, light: !!S.chapel && !S.sera, sera: S.sera ? TUNE.callLevels[SLV - 1][0] : 0, glass: !!S.glass, path: PIECE >= 2 && S.area ? (S.way ??= path(W)) : null });
     const boss = () => sim.enemies.find((e) => e.def.boss);
     const place = () => { if (S.boss > 1) { const e = boss(), K = e.def; e.hp = Math.round(K.hp * (S.boss === 2 ? K.phaseAt : 0.25)); e.bphase = 2; e.fled = false; e.solid = true; e.alpha = 1; e.kneel = 0; e.sumCd = 0.5; e.songCd = 5; e.cd = 1.2; } };
     const wakeAll = (g) => { for (const e of sim.enemies) if (e.group === g) { sim.wake(e); } }; let gust = -1;
@@ -137,9 +137,9 @@ async function lab() {
       else if (n === 'respawn') { place(); pl.reset(); fell = M.t; }
     } };
     const d2 = (v) => typeof v === 'number' && v > 0;
-    sim = new Sim(W, hooks, S.sera ? { hero: 'sera' } : S.bind ? { bind: true } : undefined); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(args.temper === undefined ? S.grow : { ...S.grow, temper: +args.temper }); if (PIECE === 2) sim.setCaller('sera', SLV); sim.respawnAt(S.start[0], S.start[1], W.start.y);
+    sim = new Sim(W, hooks, S.sera ? { hero: 'sera' } : S.bind ? { bind: true } : undefined); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(args.temper === undefined ? S.grow : { ...S.grow, temper: +args.temper }); if (PIECE >= 2) sim.setCaller('sera', SLV); sim.respawnAt(S.start[0], S.start[1], W.start.y);
     const h0 = sim.hero; h0.hpMax = st.hpMax; h0.hp = Math.min(st.hpMax, st.hp); h0.draughts = st.dr; h0.reso = st.reso ?? 0; { const f = W.spawns[0], dx = f.x - h0.x, dz = f.z - h0.z, l = Math.hypot(dx, dz) || 1; h0.dirX = dx / l; h0.dirZ = dz / l; } place();
-    const inp = PIECE === 2 ? { jumpHeld: true } : {}, T = S.trig, tgG = S.tg ?? (S.g ? S.g[0] : S.id), first = [...W.spawns].sort((a, b) => Math.hypot(a.x - h0.x, a.z - h0.z) - Math.hypot(b.x - h0.x, b.z - h0.z));
+    const inp = PIECE >= 2 ? { jumpHeld: true } : {}, T = S.trig, tgG = S.tg ?? (S.g ? S.g[0] : S.id), first = [...W.spawns].sort((a, b) => Math.hypot(a.x - h0.x, a.z - h0.z) - Math.hypot(b.x - h0.x, b.z - h0.z));
     const lim = S.boss ? (args.revive ? 1200 : 420) : 200; let n = 0;
     while (M.t < lim) {
       const h = sim.hero; seen = view(W, h); n++; M.t += DT;
@@ -148,7 +148,7 @@ async function lab() {
       if (S.now && n === 20) wakeAll(S.g ? S.g[0] : S.id);
       if (S.sera && M.t > (M.c4 ?? 1e9) + 3 && !M.w2) { M.w2 = true; wakeAll('chapel_weep_2'); } if (S.chapel && !S.sera) { h.reso = 3; if (h.callCd > 4 && h.act !== 'call') h.callCd = 4; if (gust >= 0 && !M.w2 && M.t > gust + 3) { M.w2 = true; wakeAll('chapel_weep_2'); } }   // (Sera: no gauge, 4 s between two domes; the second three come 3 s after the first soft gust)
       let act = 0; for (const e of sim.enemies) if (e.active && !e.dead && e.state !== 'dead') act++;
-      if (PIECE === 2) { M.up = Math.max(M.up ?? 0, act); let bk = 0, st = 0; for (const e of sim.enemies) if (e.active && !e.dead && e.state !== 'dead' && !e.hid) { if (Math.hypot(e.x - h.x, e.z - h.z) < 220 && (e.x - h.x) * h.dirX + (e.z - h.z) * h.dirZ < 0) bk = 1; if (e.stagger > 0) st = 1; } M.behind = (M.behind ?? 0) + bk; M.open = (M.open ?? 0) + st; }
+      if (PIECE >= 2) { M.up = Math.max(M.up ?? 0, act); let bk = 0, st = 0; for (const e of sim.enemies) if (e.active && !e.dead && e.state !== 'dead' && !e.hid) { if (Math.hypot(e.x - h.x, e.z - h.z) < 220 && (e.x - h.x) * h.dirX + (e.z - h.z) * h.dirZ < 0) bk = 1; if (e.stagger > 0) st = 1; } M.behind = (M.behind ?? 0) + bk; M.open = (M.open ?? 0) + st; }
       if (!act && !h.dead && !S.chapel) {   // nobody awake: he walks on to the next of them (and the scene's wake rules)
         const nx = first.map((q) => sim.enemies.find((e) => e.homeX === q.x && e.homeZ === q.z)).find((e) => e && !e.dead && e.state !== 'dead'); if (nx) { const w = S.way ? S.way(h, nx) : null, dx = (w ? w[0] : nx.x) - h.x, dz = (w ? w[1] : nx.z) - h.z, l = Math.hypot(dx, dz) || 1, j = n % 90 > 70 && Math.hypot(h.vx, h.vz) < 40; inp.mx = dx / l + (j ? 0.9 * ((n / 90) % 2 < 1 ? 1 : -1) : 0); inp.mz = dz / l; inp.jump = (j && n % 90 === 75) || !!(w && w[2] && h.onGround); inp.attack = false; }
         const inT = T && h.x > T[0] && h.x < T[1] && h.z > T[2] && h.z < T[3];
@@ -163,14 +163,14 @@ async function lab() {
       const b = S.boss ? boss() : null;
       if (S.boss === 1 ? b.fled : S.boss === 2 ? b.hp <= b.def.hp * 0.25 : S.chapel ? M.lit > 0 && sim.enemies.every((e) => !e.active || e.dead || e.state === 'dead') : sim.enemies.every((e) => e.dead || e.state === 'dead')) { M.win = !sim.hero.dead; if (M.win) break; }
     }
-    if (PIECE === 2) { M.behind /= n; M.open /= n; } M.ults = pl.ults ?? 0; M.rings = pl.rings ?? 0; M.walk = pl.walk / n; M.wait = pl.wait / n; const h = sim.hero; st.hp = h.hp > 0 ? h.hp : st.hpMax; st.dr = h.draughts; st.reso = h.reso; M.coins = h.coins; Math.random = keep; M.end = h.hp / h.hpMax; return M;
+    if (PIECE >= 2) { M.behind /= n; M.open /= n; } M.ults = pl.ults ?? 0; M.rings = pl.rings ?? 0; M.walk = pl.walk / n; M.wait = pl.wait / n; const h = sim.hero; st.hp = h.hp > 0 ? h.hp : st.hpMax; st.dr = h.draughts; st.reso = h.reso; M.coins = h.coins; Math.random = keep; M.end = h.hp / h.hpMax; return M;
   }
   /** the chapter from start to end: carried health, candles, jars, silver, draughts */
   async function chapter(who, seed) {
     const C = args.buy === undefined ? SKILL[who] : { ...SKILL[who], buy: +args.buy }, R = mulb(seed * 65537 + 3), st = { hp: HP, hpMax: HP, dr: 0, reso: 0 }, K = DIFFS?.[DIFF] ?? {}, out = { deaths: 0, t: 0, dr: 0, silver: [], bought: 0, heal: 0, by: {}, at: {}, coins: 0 }; let coins = 0, haveRest = false, extra = K.draughts ?? 0;
     st.dr = extra; let area0 = 0;
     for (let i = 0; i < LIST.length; i++) {
-      const S = LIST[i]; if (PIECE === 2 && (CUT ? S.id === 'chapel_sera' || S.id === 'bride_bind' || S.id === 'chapel_door' : S.id === 'chapel_weep' || S.id === 'bride')) continue;   // (one chapel, one bride: hers, or with --cut 1 the ones where she is only called)
+      const S = LIST[i]; if (PIECE >= 2 && (CUT ? S.id === 'chapel_sera' || S.id === 'bride_bind' || S.id === 'chapel_door' : S.id === 'chapel_weep' || S.id === 'bride')) continue;   // (one chapel, one bride: hers, or with --cut 1 the ones where she is only called)
       if (S.breath) st.hp = Math.min(st.hpMax, st.hp + st.hpMax * (CHECK ? S.breath : 0));   // (chapter.js TEAR_HEAL; before this lane: nothing)
       const before = i;
       if (i && LIST[i - 1].area !== S.area) area0 = i;
@@ -201,7 +201,7 @@ if (!isMainThread) {
   if (MODE !== 'chapter') {
     console.log('fight'.padEnd(31) + 'player      t   p90  lost%  blow%   win%   off  noctl walk% wait% quiet  struck by');
     LIST.forEach((S) => { for (const who of PLAYERS) { const L = res[S.id + '|' + who]; if (!L) continue; const W = L.filter((x) => x.win), Q = W.length ? W : L, by = {}; for (const x of L) for (const k in x.by) by[k] = (by[k] ?? 0) + x.by[k] / L.length;
-      console.log(S.label.padEnd(31) + who.padEnd(9) + f1(mean(Q, (x) => x.t), 4) + f1(pct(Q, (x) => x.t, 0.9), 6) + f1(100 * mean(L, (x) => x.lost), 7) + f1(100 * Math.max(...L.map((x) => x.blow)), 7) + f1(100 * W.length / L.length, 7) + f1(mean(L, (x) => x.off), 6, 2) + f1(Math.max(...L.map((x) => x.noctl)), 7, 2) + f1(100 * mean(L, (x) => x.walk), 6) + f1(100 * mean(L, (x) => x.wait), 6) + f1(mean(L, (x) => x.quiet), 6, 1) + '  ' + (ULTK > 0 ? `great ${f1(mean(L, (x) => x.ults), 3, 1)} rings ${f1(mean(L, (x) => x.rings), 3, 1)} · ` : '') + (args.revive ? `falls ${f1(mean(L, (x) => x.deaths), 4, 2)} back ${f1(mean(L.filter((x) => x.back), (x) => x.back), 3, 1)}s · ` : '') + (PIECE === 2 ? `up ${Math.max(...L.map((x) => x.up))} behind ${f1(100 * mean(L, (x) => x.behind), 2)}% stunned ${f1(100 * mean(L, (x) => x.open), 2)}% · ` : '') + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k + ' ' + v.toFixed(1)).join(' ')); } });
+      console.log(S.label.padEnd(31) + who.padEnd(9) + f1(mean(Q, (x) => x.t), 4) + f1(pct(Q, (x) => x.t, 0.9), 6) + f1(100 * mean(L, (x) => x.lost), 7) + f1(100 * Math.max(...L.map((x) => x.blow)), 7) + f1(100 * W.length / L.length, 7) + f1(mean(L, (x) => x.off), 6, 2) + f1(Math.max(...L.map((x) => x.noctl)), 7, 2) + f1(100 * mean(L, (x) => x.walk), 6) + f1(100 * mean(L, (x) => x.wait), 6) + f1(mean(L, (x) => x.quiet), 6, 1) + '  ' + (ULTK > 0 ? `great ${f1(mean(L, (x) => x.ults), 3, 1)} rings ${f1(mean(L, (x) => x.rings), 3, 1)} · ` : '') + (args.revive ? `falls ${f1(mean(L, (x) => x.deaths), 4, 2)} back ${f1(mean(L.filter((x) => x.back), (x) => x.back), 3, 1)}s · ` : '') + (PIECE >= 2 ? `up ${Math.max(...L.map((x) => x.up))} behind ${f1(100 * mean(L, (x) => x.behind), 2)}% stunned ${f1(100 * mean(L, (x) => x.open), 2)}% · ` : '') + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k + ' ' + v.toFixed(1)).join(' ')); } });
   }
   if (MODE !== 'fights') for (const who of PLAYERS) { const L = res['chapter|' + who]; if (!L) continue; const at = {}; for (const x of L) for (const k in x.at) at[k] = (at[k] ?? 0) + x.at[k] / L.length;
     console.log(`CHAPTER ${who.padEnd(9)} deaths ${mean(L, (x) => x.deaths).toFixed(1)} (p10 ${pct(L, (x) => x.deaths, 0.1)}, median ${pct(L, (x) => x.deaths, 0.5)}, p90 ${pct(L, (x) => x.deaths, 0.9)}) · fighting ${(mean(L, (x) => x.t) / 60).toFixed(1)} min · draughts used ${mean(L, (x) => x.dr).toFixed(1)}, bought ${mean(L, (x) => x.bought).toFixed(1)} · silver at Rook ${[0, 1, 2].map((i) => mean(L.filter((x) => x.silver.length > i), (x) => x.silver[i]).toFixed(0)).join(' / ')}, left ${mean(L, (x) => x.coins).toFixed(0)} · heals ${mean(L, (x) => x.heal).toFixed(1)} · village begun again ${mean(L, (x) => x.restart ?? 0).toFixed(1)}\n   falls per fight: ${Object.entries(at).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · ') || 'none'}`); }

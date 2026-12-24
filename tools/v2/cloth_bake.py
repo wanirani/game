@@ -22,6 +22,10 @@ SPEC = {
         dict(name='veil', bone='head', root=(0.0, 1.50, -0.10), tip=(0.0, 1.03, -0.19), n=2, box=((-0.2, 0.2), (1.02, 1.52), (-0.40, -0.09)), col=white, hard=0.08),
     ],
 }
+# PIECE 4 (BODIES): the tabard of the Dawn Oath, before and behind, each in two halves (it is slit): kinds sashR, sashL, backR, backL of cloth.js
+def tabard(yb, y0, zf, zt, zb, zbt, w, z1, z2): return [dict(name=n + s, bone='hips', root=(m * w * 0.5, yb, zf if n == 'sash' else zb), tip=(m * w * 0.55, y0, zt if n == 'sash' else zbt), n=1, box=((0.0, w) if m > 0 else (-w, 0.0), (y0 - 0.02, yb - 0.02), (z1, 0.3) if n == 'sash' else (-0.3, z2)), col=anyc, hard=0.08) for n in ('sash', 'back') for s, m in (('R', -1), ('L', 1))]
+SPEC['bran'] = tabard(1.055, 0.75, 0.125, 0.145, -0.155, -0.175, 0.118, 0.092, -0.122)
+SPEC['ember_knight'] = tabard(1.02, 0.71, 0.1, 0.105, -0.15, -0.155, 0.125, 0.074, -0.122)
 NC = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}; NT = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 def read(path):
     b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20 + n]), bytearray(b[20 + n + 8:])

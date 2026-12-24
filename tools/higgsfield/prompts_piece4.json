@@ -1,0 +1,319 @@
+{
+ "8dcb7950-3468-4506-8fa6-25d718bd77ed": {
+  "char": "bran",
+  "step": "design_a",
+  "refs": [
+   "4d830e27-c0e1-45ca-8d48-02a32f411e30"
+  ],
+  "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a very tall, very broad-shouldered knight in his late twenties, the last survivor of a burnt brotherhood, a man who always stands in front of others; a big, honest, likeable face, straight strong nose that was broken once, steady grey-green eyes, warm copper-red hair short at the sides and swept back on top, a full, well-kept copper-red beard; an old pale burn scar from the left jaw down the neck. OUTFIT (colour identity: worn bright steel, deep cobalt blue, pale dawn gold): heavy but well-fitted plate armour that has been hammered straight many times - a riveted breastplate, big rounded shoulder plates of which the LEFT one is scorched black and never repaired, plated forearms and gauntlets, thigh and knee plates, steel greaves over brown boots; over the breastplate a short cobalt-blue tabard in two flat panels, one in front and one behind, open at both sides and ending at MID-THIGH, with a singed, frayed hem and a large emblem embroidered in pale gold thread on the chest: a half sun rising over a straight line; a wide brown leather belt with an iron buckle; dark blue quilted cloth at the joints; both legs fully visible and separate. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body from the top of the head to the soles inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy action game; realistic proportions (about seven and a half heads tall); lifelike, strong, warm, likeable face; crisp believable hand-crafted materials with stitching, rivets, embroidery, hammer marks and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no weapon, no shield, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes."
+ },
+ "12c25e69-e1a6-48f5-bb3d-3fa0236ad7e3": {
+  "char": "bran",
+  "step": "design_b",
+  "refs": [
+   "4d830e27-c0e1-45ca-8d48-02a32f411e30"
+  ],
+  "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a very tall, powerfully built knight in his late twenties, broad chest and shoulders on long strong legs so that he looks heavy AND quick; an open, stubborn, likeable face with green eyes, warm copper-red hair, shaved at the sides and thick on top, a full short-trimmed copper-red beard; an old pale burn scar on the left side of the neck. OUTFIT (colour identity: deep cobalt blue, worn bright steel, pale dawn gold): a thick quilted cobalt-blue war coat, close to the body, ending at the hips in short pointed panels, stitched in diamonds; over it a compact steel breastplate with a large raised emblem in pale gold: a half sun rising over a straight line; a massive layered steel shoulder guard on the LEFT side, scorched black at its edges, and a small one on the right; heavy steel forearm guards and gauntlets with leather palms; a wide brown leather belt with an iron buckle and two pouches; dark grey padded trousers with steel knee plates and thigh straps, steel greaves over heavy brown boots; both legs fully visible and separate. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body from the top of the head to the soles inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy action game; realistic proportions (about seven and a half heads tall); lifelike, strong, warm, likeable face; crisp believable hand-crafted materials with stitching, rivets, embroidery, hammer marks and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no weapon, no shield, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes."
+ },
+ "87e1782f-d129-4281-a9d3-b10d37282658": {
+  "char": "gareth",
+  "step": "design_bare",
+  "refs": [
+   "4d830e27-c0e1-45ca-8d48-02a32f411e30"
+  ],
+  "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a towering, massive man of about fifty-five, once the captain of a brotherhood of knights, now a living prisoner of his own armour; BAREHEADED: a noble, worn, long face with a strong jaw, short iron-grey hair, a short iron-grey beard, deep lines, ash-pale skin with old burns at the temples, tired eyes with a faint ember glow; proud and unspeakably sad, not a monster. OUTFIT (colour identity: dark blood crimson, black iron, glowing ember orange): a complete suit of enormous plate armour, dark crimson as if the steel had been heated in blood and let cool, edges of black iron, fine cracks in the plates through which a deep orange heat glows like coals under ash; gigantic layered shoulder plates with short blunt iron spikes; AROUND THE NECK a massive standing iron collar, a gorget as thick as a horseshoe, closed at the front by one big square iron clasp; on the breastplate a large emblem of a half sun over a straight line, blackened and split by a crack; heavy layered hip plates open at the front so that both legs are fully visible and separate, thick plated legs, broad iron boots. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body from the top of the head to the soles inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy action game; realistic proportions (about seven and a half heads tall); lifelike, noble, tragic face; crisp believable hand-crafted materials with stitching, rivets, embroidery, hammer marks and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no weapon, no shield, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes."
+ },
+ "c52cef73-8a6d-4dec-ab8d-69f419928bc6": {
+  "char": "gareth",
+  "step": "design_helm",
+  "refs": [
+   "4d830e27-c0e1-45ca-8d48-02a32f411e30"
+  ],
+  "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a towering, massive armoured lord, once the captain of a brotherhood of knights, now a living suit of armour; the head is completely inside a closed great helm of dark crimson steel with a narrow black eye slit in which two embers glow, and TWO TALL SLIGHTLY CURVED BLACK HORNS rising from its sides. OUTFIT (colour identity: dark blood crimson, black iron, glowing ember orange): a complete suit of enormous plate armour, dark crimson as if the steel had been heated in blood and let cool, edges of black iron, fine cracks in the plates through which a deep orange heat glows like coals under ash; gigantic layered shoulder plates with short blunt iron spikes; AROUND THE NECK a massive standing iron collar, a gorget as thick as a horseshoe, closed at the front by one big square iron clasp; on the breastplate a large emblem of a half sun over a straight line, blackened and split by a crack; heavy layered hip plates open at the front so that both legs are fully visible and separate, thick plated legs, broad iron boots. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body from the top of the head to the soles inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy action game; realistic proportions (about seven and a half heads tall); the helm looks proud and terrible, a knight, not a demon; crisp believable hand-crafted materials with stitching, rivets, embroidery, hammer marks and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no weapon, no shield, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes."
+ },
+ "115274c5-e6c5-4fb4-8424-9e2a3ba1e84f": {
+  "char": "bran",
+  "step": "design_a2",
+  "refs": [
+   "8dcb7950-3468-4506-8fa6-25d718bd77ed"
+  ],
+  "prompt": "Edit the reference image. Keep the same man, the same armour, the same blue tabard with the pale gold half sun, the same colours, the same straight front view, the same A-pose with closed fists, the same framing and the same plain light grey background. Change ONLY these things: (1) a much fuller, thicker copper-red beard with a strong moustache, squared at the bottom, reaching about a hand's breadth below the chin, well kept; (2) a thicker neck, a deeper chest and slightly broader shoulders, so that he looks like the biggest and most dependable man in any room, still with realistic proportions; (3) his expression: calm, warm, steady, the beginning of a smile in the eyes. Everything else stays exactly as it is: rivets, scorched black left shoulder plate, belt, knee plates, boots. Even flat soft light, no cast shadows, no floor shadow, no text, no props, no weapon, no cape."
+ },
+ "f3402659-5773-4fc9-bdcc-3c06a6741f9d": {
+  "char": "gareth",
+  "step": "design_bare2",
+  "refs": [
+   "87e1782f-d129-4281-a9d3-b10d37282658"
+  ],
+  "prompt": "Edit the reference image. Keep the same man, the same enormous crimson plate armour with glowing ember cracks, the same split half-sun emblem on the breastplate, the same colours, the same straight front view, the same A-pose with closed fists, the same framing and the same plain light grey background. Change ONLY these things: (1) the fresh red wounds on his face become OLD, healed, pale grey burn scars at the right temple and cheek, no blood, no red marks on the skin; ash-pale skin; (2) his eyes have a faint warm ember glow and are tired and sad; (3) the closure at the front of the massive iron collar becomes ONE big, heavy, square, hinged black-iron clasp plate with a thick bolt through it, twice as large as now, no cross, clearly the only thing that holds the collar shut; (4) the spikes on the shoulder plates become fewer, shorter and blunt, two on each side. Everything else stays exactly as it is. Even flat soft light, no cast shadows, no floor shadow, no text, no props, no weapon, no cape."
+ },
+ "a920028d-77dc-4ee5-9fb8-5fc58e52e529": {
+  "char": "bran",
+  "step": "design_a3 (웃지 않는 얼굴)",
+  "refs": [
+   "115274c5-e6c5-4fb4-8424-9e2a3ba1e84f"
+  ],
+  "prompt": "Edit the reference image. Keep the same man, the same full copper-red beard and hair, the same armour, the same blue tabard with the pale gold half sun, the same colours, the same straight front view, the same A-pose with closed fists, the same framing and the same plain light grey background. Change ONLY his expression: NO smile, the mouth is closed and relaxed under the moustache, the face is calm, serious and kind, brows relaxed, eyes looking straight ahead. Everything else stays exactly as it is. Even flat soft light, no cast shadows, no floor shadow, no text, no props, no weapon, no cape."
+ },
+ "087be293-1f0b-4053-8102-b6a7cfebeafd": {
+  "char": "gareth",
+  "step": "design_back",
+  "refs": [
+   "f3402659-5773-4fc9-bdcc-3c06a6741f9d"
+  ],
+  "prompt": "Turnaround view for 3D modelling of the character in the reference image. Draw EXACTLY the same man in EXACTLY the same crimson plate armour, same proportions, same size in the frame, same height of head, belt, knees and feet in the picture, same colours and same finish, but now seen STRAIGHT FROM BEHIND (the back view, camera level with his chest). The same A-pose: both arms straight, stretched out to the sides and lowered about 35 degrees below horizontal, closed fists, legs apart, feet flat pointing away from the viewer. We see: the back of his short iron-grey hair, the back of the massive standing iron collar with a riveted hinge, the shoulder plates from behind with two short blunt spikes each, a crimson back plate of overlapping riveted plates with fine glowing ember cracks and black iron edges, the layered hip plates and one short pointed tail plate, plated thighs, calves with buckled leather straps, broad iron boots from behind. No face visible. The whole body inside the frame with a margin. Even flat soft light, NO cast shadows, no floor shadow. Plain flat light grey background. One single figure only, no text, no labels, no props, no weapon, no shield, no cape, no cloak."
+ },
+ "fb533ba0-10b5-4f1e-a160-e7a7837f1f0d": {
+  "char": "gareth",
+  "step": "design_left",
+  "refs": [
+   "f3402659-5773-4fc9-bdcc-3c06a6741f9d"
+  ],
+  "prompt": "Turnaround view for 3D modelling of the character in the reference image. Draw EXACTLY the same man in EXACTLY the same crimson plate armour, same proportions, same size in the frame, same height of head, belt, knees and feet in the picture, same colours and same finish, but now seen EXACTLY FROM HIS LEFT SIDE (a pure profile view, camera level with his chest): his face, chest and toes point to the LEFT edge of the picture. He keeps the same A-pose, so his left arm comes straight toward the viewer and is seen foreshortened in front of the body, its closed fist nearest to us; the far arm is hidden behind the body; both legs stand side by side, so the near leg covers the far leg; feet flat. We see the profile of his bearded face, the massive standing iron collar around the neck, the depth of the breastplate and of the back plate, the shoulder plate from the side, the layered hip plates, the plated leg and the iron boot from the side. The whole body inside the frame with a margin. Even flat soft light, NO cast shadows, no floor shadow. Plain flat light grey background. One single figure only, no text, no labels, no props, no weapon, no shield, no cape, no cloak."
+ },
+ "697fd5f3-9caa-482b-99d8-acc9fd5e5a02": {
+  "char": "bran",
+  "step": "design_back",
+  "refs": [
+   "a920028d-77dc-4ee5-9fb8-5fc58e52e529"
+  ],
+  "prompt": "Turnaround view for 3D modelling of the character in the reference image. Draw EXACTLY the same knight in EXACTLY the same armour and blue tabard, same proportions, same size in the frame, same height of head, belt, knees and feet in the picture, same colours and same finish, but now seen STRAIGHT FROM BEHIND (the back view, camera level with his chest). The same A-pose: both arms straight, stretched out to the sides and lowered about 35 degrees below horizontal, closed fists, legs apart, feet flat pointing away from the viewer. We see: the back of his copper-red hair, short at the nape and sides, the steel neck plate from behind, both shoulder plates from behind - HIS LEFT ONE, which from behind is on the LEFT side of the picture, is scorched black, the right one is bright steel - the cobalt-blue back panel of the tabard with its pale gold border and a pale gold embroidered half sun between the shoulder blades, the wide brown leather belt, the singed frayed hem at mid-thigh with one slit in the middle, steel thigh plates with brown leather straps, the backs of the knees in dark blue quilted cloth, steel greaves with buckled straps, brown boots from behind. No face visible. The whole body inside the frame with a margin. Even flat soft light, NO cast shadows, no floor shadow. Plain flat light grey background. One single figure only, no text, no labels, no props, no weapon, no shield, no cape, no cloak."
+ },
+ "053a0563-6c18-4662-bcb6-6fb9a8b2562f": {
+  "char": "bran",
+  "step": "design_left",
+  "refs": [
+   "a920028d-77dc-4ee5-9fb8-5fc58e52e529"
+  ],
+  "prompt": "Turnaround view for 3D modelling of the character in the reference image. Draw EXACTLY the same knight in EXACTLY the same armour and blue tabard, same proportions, same size in the frame, same height of head, belt, knees and feet in the picture, same colours and same finish, but now seen EXACTLY FROM HIS LEFT SIDE (a pure profile view, camera level with his chest): his face, chest and toes point to the LEFT edge of the picture. He keeps the same A-pose, so his left arm comes straight toward the viewer and is seen foreshortened in front of the body, its closed steel fist nearest to us; the far arm is hidden behind the body; both legs stand side by side, so the near leg covers the far leg; feet flat. We see the profile of his face with the full copper-red beard, the steel neck plate, the depth of his chest under the blue tabard, the SCORCHED BLACK left shoulder plate from the side, the gap at the side between the front and the back panel of the tabard with the steel plates underneath, the wide belt, the steel thigh plate, knee plate, greave and brown boot from the side. The whole body inside the frame with a margin. Even flat soft light, NO cast shadows, no floor shadow. Plain flat light grey background. One single figure only, no text, no labels, no props, no weapon, no shield, no cape, no cloak."
+ },
+ "cd8dddf7-6e09-40eb-a4f0-990a77add768": {
+  "char": "gareth_helm",
+  "step": "design",
+  "refs": [
+   "f3402659-5773-4fc9-bdcc-3c06a6741f9d"
+  ],
+  "prompt": "One single object for a 3D game: a closed great helm, EMPTY, no head inside, seen straight from the front, centred, the whole object inside the frame with a margin. It belongs to the crimson armour of the reference image and is made of the same dark blood-crimson steel with black iron edges and fine cracks that glow deep ember orange. A tall, narrow, noble knight's helm: a strong vertical ridge down the middle of the face plate, one narrow black horizontal eye slit, a row of small breathing holes below, riveted black iron bands, the lower rim open and wide enough for a head. TWO TALL BLACK IRON HORNS rise steeply from the temples, almost straight, slightly curved like a crescent moon, smooth, sharp, as tall as the helm itself. Proud and terrible, a knight's helm, not a demon's skull. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with rivets, hammer marks and wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no head, no other objects."
+ },
+ "e3b94eb3-102c-47c8-90f1-fb003bc89b2c": {
+  "char": "bran_shield",
+  "step": "design_a",
+  "refs": [
+   "a920028d-77dc-4ee5-9fb8-5fc58e52e529"
+  ],
+  "prompt": "One single object for a 3D game, standing upright, seen straight from the front, centred, the whole object inside the frame with a margin: the TOWER SHIELD of the knight in the reference image, made of the same worn steel, the same cobalt blue and the same pale dawn gold. A tall curved shield, as tall as from a man's feet to his chest, twice as high as it is wide, straight sides, gently rounded top, a slightly pointed foot shod with thick iron for ramming into the ground; heavy dark oak boards behind a face of cobalt-blue painted steel, a broad riveted steel rim; a large raised emblem in pale gold: a half sun rising over a straight line, long pointed rays; a strong vertical ridge in the middle; deep scratches, one big old dent, the lower edge scorched black by fire. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with rivets, hammer marks and wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+ },
+ "0fb8694b-0310-4308-95e0-40002866f1ef": {
+  "char": "bran_shield",
+  "step": "design_b",
+  "refs": [
+   "a920028d-77dc-4ee5-9fb8-5fc58e52e529"
+  ],
+  "prompt": "One single object for a 3D game, standing upright, seen straight from the front, centred, the whole object inside the frame with a margin: the great WALL SHIELD of the knight in the reference image, made of the same worn steel, the same cobalt blue and the same pale dawn gold. A tall rectangular body shield with cut-off upper corners, a small notch for looking through at the top edge, as tall as a man's chest, curved around the body; plates of thick hammered steel riveted over each other like the armour, the middle field painted cobalt blue, a heavy domed steel boss in the centre from which long pale gold rays go out so that the boss is a rising sun over a straight gold bar; thick iron spikes at the foot for ramming it into the ground; one side scorched black by fire, many honest dents. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with rivets, hammer marks and wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+ },
+ "7f001896-3130-49da-9131-a4291469fbc8": {
+  "char": "bran_shield",
+  "step": "design_b_back",
+  "refs": [
+   "0fb8694b-0310-4308-95e0-40002866f1ef"
+  ],
+  "prompt": "Turnaround view for 3D modelling of the object in the reference image. Draw EXACTLY the same tall wall shield, the same size and position in the frame, the same outline with the cut-off corners, the notch in the top edge and the three iron spikes at the foot, but now seen STRAIGHT FROM BEHIND: the hollow, inward-curved inside. We see thick vertical boards of dark old oak held by three horizontal riveted iron bands and the folded steel rim, in the middle a stout iron hand grip and above it a broad padded brown leather arm strap with a buckle, a worn leather pad for the shoulder near the top; the edge that was scorched is now on the LEFT side of the picture and blackened there too. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+ },
+ "f1350f24-a870-42e7-90bf-9d32378f3e35": {
+  "char": "ember_knight",
+  "step": "design",
+  "refs": [
+   "a920028d-77dc-4ee5-9fb8-5fc58e52e529"
+  ],
+  "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a fallen knight of the SAME brotherhood as the man in the reference image, ten years dead: an EMPTY suit of armour that still stands at its post, nobody inside. The head is a simple round steel helmet with a short nose guard and NO visor; where a face should be there is only deep black darkness with a soft orange ember glow in it, like coals at the back of a cold stove. Slimmer and smaller than the man in the reference. OUTFIT (colour identity: soot black, ash grey, a little ember orange): the same pattern of plate armour as in the reference image, but burnt soot-black, warped by heat, the edges eaten away; between the plates one looks into darkness where a few embers still glow; on the breastplate a faint trace of a pale gold half sun over a straight line under the soot; of the tabard only a few short ash-grey rags are left hanging from the belt, ending far above the knee; black gauntlets closed to fists; both legs fully visible and separate. Sad and dutiful, a sentry, not a demon, no skull, no bones, no horns. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body from the top of the head to the soles inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy action game; realistic proportions (about seven and a half heads tall); no face at all, only an ember glow in the dark helmet; crisp believable hand-crafted materials with rivets, hammer marks and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no weapon, no shield, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the armour pattern, art finish, lighting, camera, pose and body scale."
+ },
+ "fb321123-cd51-4912-940c-1d070a616173": {
+  "char": "osvin",
+  "step": "design",
+  "refs": [
+   "a920028d-77dc-4ee5-9fb8-5fc58e52e529"
+  ],
+  "prompt": "Character model reference sheet for a 3D game character. CHARACTER: an old knight of about seventy in the year 1697, the last caretaker of a half rebuilt fortress; lean, straight-backed although his left knee is stiff, dry humour in his pale blue eyes; bald head, bushy white eyebrows, a long, well-combed white beard to the middle of his chest, weathered tanned skin with deep friendly lines. OUTFIT (colour identity: faded sky blue, bleached linen, old mended steel): a faded sky-blue wool surcoat of old-fashioned cut, ending just ABOVE THE KNEE and split in front, with a worn embroidered emblem in pale gold on the chest: a half sun rising over a straight line, the same emblem as on the reference; under it a light mail shirt whose sleeves end at the elbows, plain leather forearm guards; a narrow brown belt with a ring of big keys; grey wool trousers, a steel plate on the left knee, soft high brown boots; both legs fully visible and separate. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body from the top of the head to the soles inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy action game; realistic proportions (about seven and a half heads tall); lifelike, wise, humorous old face, mouth closed, calm; crisp believable hand-crafted materials with stitching, embroidery and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no weapon, no shield, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the emblem, art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or armour."
+ },
+ "1f78a83f-7e05-4fbe-a122-2c282352ec09": {
+  "char": "gareth_axe",
+  "step": "design",
+  "refs": [
+   "f3402659-5773-4fc9-bdcc-3c06a6741f9d"
+  ],
+  "prompt": "One single object for a 3D game, standing upright, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: the GREAT AXE of a giant armoured captain, made of the same dark blood-crimson steel, black iron and glowing cracks as the armour in the reference image. A two-handed battle axe as tall as a man: a straight, thick black iron shaft with riveted rings and a grip of dark leather in the lower half, a short spike at the top, a pointed iron butt at the bottom; TWO broad crescent-shaped blades, one to the left and one to the right, perfectly mirrored, each as high as a man's arm is long, dark crimson steel, fine cracks glowing deep ember orange, the outermost cutting edges glowing yellow-orange as if fresh from the furnace; in the middle between the blades a small blackened half sun over a straight line. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no glow around the object, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+ },
+ "b9b20867-b168-450d-a483-acd8dbb67634": {
+  "char": "hammer",
+  "step": "design",
+  "refs": [
+   "0fb8694b-0310-4308-95e0-40002866f1ef"
+  ],
+  "prompt": "One single object for a 3D game, standing upright with the head at the top, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: the old FORGE HAMMER of a master smith from the seventeenth century, heavy enough to fell a man, made for one strong hand. A big square steel head, wide from left to right, one face flat and polished bright by ten thousand blows, the other end a blunt wedge, dark forge scale on its sides, bevelled edges; a straight thick handle of old ash wood, about three times as long as the head is high, dark and shiny from the hand, wrapped with worn brown leather at the grip, held in the head by an iron wedge, an iron ring at the lower end. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with hammer marks and wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects. Use the reference image ONLY for the art finish and lighting, do not draw the shield."
+ },
+ "26dd6d5e-09ad-448e-8af2-822f1fa04059": {
+  "char": "ember_knight",
+  "step": "design_left",
+  "refs": [
+   "f1350f24-a870-42e7-90bf-9d32378f3e35"
+  ],
+  "prompt": "Turnaround view for 3D modelling of the character in the reference image. Draw EXACTLY the same burnt empty suit of armour, same proportions, same size in the frame, same height of head, belt, knees and feet in the picture, same colours and same finish, but now seen EXACTLY FROM HIS LEFT SIDE (a pure profile view, camera level with his chest): the open front of the helmet, the chest and the toes point to the LEFT edge of the picture. He keeps the same A-pose, so his left arm comes straight toward the viewer and is seen foreshortened in front of the body, its closed black fist nearest to us; the far arm is hidden behind the body; both legs stand side by side, so the near leg covers the far leg; feet flat. We see the round helmet from the side with a little orange ember light in its dark opening, the steel neck plate, the depth of the chest under the burnt black tabard, the ruined left shoulder plate from the side, dark gaps with a few embers, the belt, the thigh plate, knee plate, greave and boot from the side. The whole body inside the frame with a margin. Even flat soft light, NO cast shadows, no floor shadow. Plain flat light grey background. One single figure only, no text, no labels, no props, no weapon, no shield, no cape, no cloak."
+ },
+ "83d5152e-79c2-471f-a82b-5b44b5155422": {
+  "char": "ember_knight",
+  "step": "design_back",
+  "refs": [
+   "f1350f24-a870-42e7-90bf-9d32378f3e35"
+  ],
+  "prompt": "Turnaround view for 3D modelling of the character in the reference image. Draw EXACTLY the same burnt empty suit of armour, same proportions, same size in the frame, same height of head, belt, knees and feet in the picture, same colours and same finish, but now seen STRAIGHT FROM BEHIND (the back view, camera level with his chest). The same A-pose: both arms straight, stretched out to the sides and lowered about 35 degrees below horizontal, closed black fists, legs apart, feet flat pointing away from the viewer. We see: the round closed back of the soot-black helmet with its riveted cross bands and a short plate over the nape, the steel neck plate from behind, both shoulder plates from behind - the more ruined one, which is his LEFT one, is on the LEFT side of the picture - the burnt black back panel of the tabard with a faint pale gold half sun over a straight line between the shoulder blades, the brown belt, a few ash-grey rags below it, thigh plates with scorched straps, knees and greaves from behind, dark gaps between the plates with a few glowing embers. The whole body inside the frame with a margin. Even flat soft light, NO cast shadows, no floor shadow. Plain flat light grey background. One single figure only, no text, no labels, no props, no weapon, no shield, no cape, no cloak."
+ },
+ "7af78276-d10f-4c7f-9f8a-c186c3164e24": {
+  "char": "chain_smith",
+  "step": "design",
+  "refs": [
+   "4d830e27-c0e1-45ca-8d48-02a32f411e30"
+  ],
+  "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a huge, heavy forge labourer, more than two metres tall, dead for a hundred years and still working; very broad sloping shoulders and enormous BARE ARMS with ash-pale, almost white skin, old burn marks and soot in the folds, thick wrists with one plain black iron ring on each; his head is completely inside a crude BUCKET-SHAPED HELMET riveted together from three black iron plates, flat on top, with one narrow horizontal eye slit in which two dull orange points glow. OUTFIT (colour identity: ash-pale skin, tan leather, black iron): a long heavy tan leather smith's apron, scorched and patched, held by crossed leather straps over a bare broad back, SPLIT IN THE MIDDLE from the waist down into two flaps that end above the knee, a wide belt with an iron buckle and a pair of small tongs, dark grey-brown rough trousers, thick leather gaiters and heavy boots with iron toe caps; both legs fully visible and separate. Strong, slow and dangerous, a tired workman turned into a tool, not a butcher, no blood, no gore, no spikes. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body from the top of the head to the soles inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy action game; heavy, powerful but believable proportions (about seven heads tall); crisp believable hand-crafted materials with stitching, rivets, hammer marks and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no chain, no weapon, no shield, no cape. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes."
+ },
+ "ff482ee6-a13d-4d16-9cc5-6b3c2b37ff6b": {
+  "char": "greta",
+  "step": "design",
+  "refs": [
+   "4d830e27-c0e1-45ca-8d48-02a32f411e30"
+  ],
+  "prompt": "Character model reference sheet for a 3D game character. CHARACTER: an old horse breeder from the mountains, a woman of about sixty, wiry, strong and upright, sun-tanned weathered face with laughter lines, clear light blue eyes, a firm kind mouth; thick silver-blond hair in ONE LONG HEAVY BRAID that lies forward over her left shoulder down to the ribs. OUTFIT (colour identity: rust red, cream linen, saddle brown): a wide-brimmed old brown felt hat with a low crown, its brim frayed and torn at one side, a plain leather band; a rust-red wool scarf wound around the neck; a cream linen blouse with the sleeves rolled up to the elbows, a short saddle-brown leather waistcoat with horn buttons, a broad belt with a coiled leather lead rope and a small pouch; wide dark brown riding trousers cut like a divided skirt and ending at MID-CALF, high worn riding boots; both lower legs fully visible and separate. A woman who has slept in stables and is afraid of nothing, no glamour. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body from the top of the hat to the soles inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy action game; realistic proportions (about seven and a half heads tall); lifelike, weathered, humorous old face; crisp believable hand-crafted materials with stitching and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no weapon, no whip, no cape, no horse. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes."
+ },
+ "310c4b86-21c9-4b19-84b3-c529bf1961e7": {
+  "char": "tex",
+  "step": "k_iron",
+  "refs": [],
+  "prompt": "Seamless tileable texture of an old wall of black wrought-iron plates in a seventeenth-century forge: large rectangular plates of slightly uneven size in regular courses (about four courses across the image), overlapping seams with rows of big round rivets, hammer marks, soot, patches of brown and orange rust that run down from the seams, a few dents. Hand-painted semi-realistic game texture, flat straight-on orthographic view, perfectly even flat lighting with no cast shadows, no perspective, no vignette, uniform brightness across the whole image, middle-dark tone with visible detail, fills the entire frame edge to edge, no text, no modern parts."
+ },
+ "a80a7b7d-0f61-4960-962b-58924fbea353": {
+  "char": "tex",
+  "step": "k_ironfloor",
+  "refs": [],
+  "prompt": "Seamless tileable texture of the floor of an old forge, seen straight from above: heavy square cast-iron floor plates (about three plates across the image) with bevelled edges and narrow dark gaps, one rivet in each corner, polished lighter along the middle where people have walked for a hundred years, scale, ash and rust along the edges, fine scratches and small dents from dropped hammers. Hand-painted semi-realistic game texture, flat orthographic top view, perfectly even flat lighting with no cast shadows, no perspective, no vignette, uniform brightness across the whole image, middle-dark grey-brown tone with visible detail, fills the entire frame edge to edge, no text, no modern tread pattern."
+ },
+ "61ad8da3-ee36-4571-a926-867151893521": {
+  "char": "tex",
+  "step": "k_soot",
+  "refs": [],
+  "prompt": "Seamless tileable texture of a smoke-blackened wall of big dressed stone blocks in regular courses (about five courses across the image) of slightly varying height: dark basalt grey and warm soot black, edges chipped, thin sunken joints with grey ash in them, fine heat cracks, here and there a paler spot where the soot has flaked off and the brown stone shows. Hand-painted semi-realistic game texture, flat straight-on orthographic view, perfectly even flat lighting with no cast shadows, no perspective, no vignette, uniform brightness across the whole image, middle-dark tone with visible detail in every block, fills the entire frame edge to edge, no text."
+ },
+ "1016ddda-75ac-4481-86e7-b7c06c00ddb5": {
+  "char": "tex",
+  "step": "k_fort",
+  "refs": [],
+  "prompt": "Seamless tileable texture of a freshly built fortress wall: large newly cut blocks of pale warm limestone in regular courses (about five courses across the image) of slightly varying height, fine parallel chisel strokes on every face, sharp edges, narrow joints with clean light mortar, a few small round holes left by lifting tongs, a few ochre and grey blocks between the pale ones. Hand-painted semi-realistic game texture, flat straight-on orthographic view, perfectly even flat lighting with no cast shadows, no perspective, no vignette, uniform brightness across the whole image, fills the entire frame edge to edge, no moss, no text."
+ },
+ "706e5b53-aa92-4bbf-913e-9ec9d4104433": {
+  "char": "tex",
+  "step": "banner_sun",
+  "refs": [],
+  "prompt": "One single object for a 3D game, seen exactly straight from the front, centred, the whole object inside the frame with a margin: a long hanging banner of a brotherhood of knights, heavy sky-blue wool cloth, straight sides, the lower end cut into two short points, a narrow border of pale gold braid, in the upper half one large emblem embroidered in pale gold thread: a HALF SUN rising over a straight horizontal line, with seven straight rays; the cloth hangs almost flat with only very soft vertical folds, clean, a little sun-faded; no pole, no rope. Semi-realistic, high-fidelity CG object illustration, crisp believable woven cloth and thread, rich clear colours. Even flat soft lighting, NO cast shadow. Plain flat light grey background. No text, no letters, no people, no other objects."
+ },
+ "e4d9ad83-1e40-406e-9484-4a786a94f84f": {
+  "char": "bran",
+  "step": "bust_calm",
+  "refs": [
+   "a920028d-77dc-4ee5-9fb8-5fc58e52e529",
+   "c4db5e8f-79fb-4c7b-8319-5b2c4e960523"
+  ],
+  "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST (a full-body character sheet on a grey background) shows the character to draw - keep exactly this person: the big knight with warm copper-red hair and full copper-red beard, grey-green eyes, the burn scar at the left side of jaw and neck, the hammered steel armour with the scorched black LEFT shoulder plate and the cobalt-blue tabard with the pale gold half sun. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, crop size, lighting and head angle to match - do not copy that man. Draw the character as a bust: head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right, eyes looking at the viewer, arms down at the sides. EXPRESSION: calm, open and steady, a hint of a tired smile, mouth closed. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame."
+ },
+ "0cfc4452-4a53-4586-a55c-9e1cffe2d5ff": {
+  "char": "bran",
+  "step": "bust_grim",
+  "refs": [
+   "a920028d-77dc-4ee5-9fb8-5fc58e52e529",
+   "c4db5e8f-79fb-4c7b-8319-5b2c4e960523"
+  ],
+  "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST (a full-body character sheet on a grey background) shows the character to draw - keep exactly this person: the big knight with warm copper-red hair and full copper-red beard, grey-green eyes, the burn scar at the left side of jaw and neck, the hammered steel armour with the scorched black LEFT shoulder plate and the cobalt-blue tabard with the pale gold half sun. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, crop size, lighting and head angle to match - do not copy that man. Draw the character as a bust: head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right, eyes looking at the viewer, arms down at the sides. EXPRESSION: straining and grim, brows drawn down, teeth clenched behind the beard, sweat on the forehead, a man who holds up a weight and will not let go. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame."
+ },
+ "32f4ed4e-8723-47d5-943c-f70c4ccd372e": {
+  "char": "bran",
+  "step": "bust_moved",
+  "refs": [
+   "a920028d-77dc-4ee5-9fb8-5fc58e52e529",
+   "c4db5e8f-79fb-4c7b-8319-5b2c4e960523"
+  ],
+  "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST (a full-body character sheet on a grey background) shows the character to draw - keep exactly this person: the big knight with warm copper-red hair and full copper-red beard, grey-green eyes, the burn scar at the left side of jaw and neck, the hammered steel armour with the scorched black LEFT shoulder plate and the cobalt-blue tabard with the pale gold half sun. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, crop size, lighting and head angle to match - do not copy that man. Draw the character as a bust: head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right, eyes a little lowered. EXPRESSION: deeply moved and holding it back, brows raised at the inner ends, wet eyes, lips pressed together under the beard, a strong man who has just relieved his old captain. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame."
+ },
+ "23210bf2-9985-46d3-984a-1344a56bfbb6": {
+  "char": "gareth",
+  "step": "bust_bare",
+  "refs": [
+   "f3402659-5773-4fc9-bdcc-3c06a6741f9d",
+   "c4db5e8f-79fb-4c7b-8319-5b2c4e960523"
+  ],
+  "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST (a full-body character sheet on a grey background) shows the character to draw - keep exactly this person: the old captain in dark crimson plate armour, bareheaded, iron-grey short hair and beard, ash-pale skin with old burns at the temples, the massive standing iron collar with the big square clasp at the throat, glowing cracks in the plates. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, crop size, lighting and head angle to match - do not copy that man. Draw the character as a bust: head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right, eyes looking at the viewer, arms down at the sides. The clasp of the collar has SPRUNG OPEN and the ember glow in the cracks is dying down. EXPRESSION: at peace after a very long watch, exhausted, tender, the shadow of a smile. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame."
+ },
+ "f027931f-0473-471f-aacc-4fdc995af7ef": {
+  "char": "osvin",
+  "step": "bust",
+  "refs": [
+   "fb321123-cd51-4912-940c-1d070a616173",
+   "c4db5e8f-79fb-4c7b-8319-5b2c4e960523"
+  ],
+  "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST (a full-body character sheet on a grey background) shows the character to draw - keep exactly this person: the old knight of about seventy, bald, bushy white eyebrows, long well-combed white beard, pale blue eyes, weathered tanned skin, faded sky-blue surcoat with the pale gold half sun over light mail. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, crop size, lighting and head angle to match - do not copy that man. Draw the character as a bust: head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right, eyes looking at the viewer, arms down at the sides. EXPRESSION: dry humour, one eyebrow a little raised, friendly and watchful, mouth closed. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame."
+ },
+ "a31efe19-44d9-4f26-a93e-577f3c454847": {
+  "char": "gareth",
+  "step": "bust_helm",
+  "refs": [
+   "c52cef73-8a6d-4dec-ab8d-69f419928bc6",
+   "c4db5e8f-79fb-4c7b-8319-5b2c4e960523"
+  ],
+  "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST (a full-body character sheet on a grey background) shows the character to draw - keep exactly this armour: the dark crimson closed great helm with the narrow eye slit and the two tall black horns, the gigantic layered shoulder plates with blunt iron spikes, the massive standing iron collar with the big square clasp, glowing cracks in the plates. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, crop size, lighting and head angle to match - do not copy that man. Draw the character as a bust: helm with BOTH HORNS completely inside the frame, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right. Two embers burn deep in the eye slit; the helm is a little bowed, like a man who listens to footsteps far away; terrible and sad at once, a knight, not a demon. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame."
+ },
+ "008e2680-d597-4acc-a564-0372934ae566": {
+  "char": "greta",
+  "step": "design_2 (나이, 살빛)",
+  "refs": [
+   "ff482ee6-a13d-4d16-9cc5-6b3c2b37ff6b"
+  ],
+  "prompt": "Edit of the reference image. Keep EXACTLY the same woman, the same A-pose, the same size and position in the frame, the same hat, braid, scarf, blouse, waistcoat, belt, divided riding skirt and boots, the same finish and the same plain flat light grey background. Change only two things. ONE: her forearms and hands get exactly the same natural, lightly tanned, weathered skin colour as her face - not orange, no sunburn, soft age spots, a few veins. TWO: her face becomes clearly older, about sixty-five: deeper laughter lines, fine wrinkles on cheeks and upper lip, a thinner mouth, slightly hollow cheeks, still clear light blue eyes, friendly and unafraid; the loose hair at the temples is silver-white. Even flat soft front lighting, NO cast shadows. One single figure, no text, no props."
+ },
+ "98064dca-c58e-4faf-8636-d7e76068e236": {
+  "char": "chain_smith",
+  "step": "design_left",
+  "refs": [
+   "7af78276-d10f-4c7f-9f8a-c186c3164e24"
+  ],
+  "prompt": "Turnaround view for 3D modelling of the character in the reference image. Draw EXACTLY the same huge forge labourer, same proportions, same size in the frame, same height of helmet, belt, knees and feet in the picture, same colours and same finish, but now seen EXACTLY FROM HIS LEFT SIDE (a pure profile view, camera level with his chest): the eye slit of the helmet, the apron and the toes point to the LEFT edge of the picture. He keeps the same A-pose, so his left arm comes straight toward the viewer and is seen foreshortened in front of the body, its closed fist nearest to us; the far arm is hidden behind the body; both legs stand side by side, so the near leg covers the far leg; feet flat. We see the bucket-shaped riveted iron helmet from the side, the thick pale neck, the deep chest and the bare rounded back, the leather strap over the shoulder, the side edge of the scorched tan apron hanging clear in front of the thigh, the belt with the small tongs, the dark trousers, the leather gaiter and the heavy boot from the side. The whole body inside the frame with a margin. Even flat soft light, NO cast shadows, no floor shadow. Plain flat light grey background. One single figure only, no text, no labels, no props, no chain, no weapon, no cape."
+ },
+ "57da869f-16bf-4920-9d6d-8e3a5dbe83cd": {
+  "char": "chain_smith",
+  "step": "design_back",
+  "refs": [
+   "7af78276-d10f-4c7f-9f8a-c186c3164e24"
+  ],
+  "prompt": "Turnaround view for 3D modelling of the character in the reference image. Draw EXACTLY the same huge forge labourer, same proportions, same size in the frame, same height of helmet, belt, knees and feet in the picture, same colours and same finish, but now seen STRAIGHT FROM BEHIND (the back view, camera level with his chest). The same A-pose: both arms straight, stretched out to the sides and lowered about 35 degrees below horizontal, closed fists with the black iron rings on the wrists, legs apart, feet flat pointing away from the viewer. We see: the closed back of the bucket-shaped iron helmet, the thick pale neck, the enormous BARE ash-pale back with old burn marks and soot, two brown leather straps that cross between the shoulder blades in an X with an iron ring in the middle, the belt with a knot of the apron strings, the dark grey-brown trousers, below them the leather gaiters with their buckles and the heavy boots from behind; the apron covers only the front, at the sides its scorched edges are just visible beside the thighs. The whole body inside the frame with a margin. Even flat soft light, NO cast shadows, no floor shadow. Plain flat light grey background. One single figure only, no text, no labels, no props, no chain, no weapon, no cape."
+ },
+ "0607eecc-9d71-44de-98b8-902aa68888d1": {
+  "char": "greta",
+  "step": "design_left",
+  "refs": [
+   "008e2680-d597-4acc-a564-0372934ae566"
+  ],
+  "prompt": "Turnaround view for 3D modelling of the character in the reference image. Draw EXACTLY the same old horse breeder, same proportions, same size in the frame, same height of hat, belt, knees and feet in the picture, same colours and same finish, but now seen EXACTLY FROM HER LEFT SIDE (a pure profile view, camera level with her chest): her face, the scarf knot and the toes point to the LEFT edge of the picture. She keeps the same A-pose, so her left arm comes straight toward the viewer and is seen foreshortened in front of the body, its closed fist nearest to us; the far arm is hidden behind the body; both legs stand side by side, so the near leg covers the far leg; feet flat. We see the brown felt hat with the torn brim from the side, silver-white hair pinned back over the ear, the rust-red scarf, the cream sleeve rolled to the elbow, the side of the short leather waistcoat, the belt with the small leather pouch at her left hip, the dark brown divided riding skirt that ends at mid-calf, the high worn boot with a low heel. The whole body inside the frame with a margin. Even flat soft light, NO cast shadows, no floor shadow. Plain flat light grey background. One single figure only, no text, no labels, no props, no cape."
+ },
+ "07f1ea95-6209-41ae-b164-46445fbe18e8": {
+  "char": "greta",
+  "step": "design_back",
+  "refs": [
+   "008e2680-d597-4acc-a564-0372934ae566"
+  ],
+  "prompt": "Turnaround view for 3D modelling of the character in the reference image. Draw EXACTLY the same old horse breeder, same proportions, same size in the frame, same height of hat, belt, knees and feet in the picture, same colours and same finish, but now seen STRAIGHT FROM BEHIND (the back view, camera level with her chest). The same A-pose: both arms straight, stretched out to the sides and lowered about 35 degrees below horizontal, closed fists, legs apart, feet flat pointing away from the viewer. We see: the back of the wide brown felt hat, whose torn side is now on the RIGHT side of the picture, silver-white hair gathered at the nape and led forward over the shoulder so that the braid itself is NOT on her back, the rust-red scarf around the neck, the plain back of the short saddle-brown leather waistcoat with one seam and a small buckle, the cream sleeves rolled to the elbows, the belt, the coiled leather lead rope at one hip, the dark brown divided riding skirt from behind with a deep pleat between the legs ending at mid-calf, both legs clearly apart, the high boots with low heels. The whole body inside the frame with a margin. Even flat soft light, NO cast shadows, no floor shadow. Plain flat light grey background. One single figure only, no text, no labels, no props, no cape."
+ },
+ "50136925-27c3-4b46-b9d5-7eb343723003": {
+  "char": "greta",
+  "step": "bust",
+  "refs": [
+   "008e2680-d597-4acc-a564-0372934ae566",
+   "c4db5e8f-79fb-4c7b-8319-5b2c4e960523"
+  ],
+  "prompt": "Bust portrait for a game dialogue box. Two reference images: the FIRST (a full-body character sheet on a grey background) shows the character to draw - keep exactly this person: the old horse breeder of about sixty-five with the weathered face, clear light blue eyes, silver-white braid over the shoulder, wide brown felt hat with the torn brim, rust-red scarf, cream blouse and leather waistcoat. The SECOND (a bust of a young man on a green background) shows ONLY the finish, framing, lighting and head angle to match - do not copy that man. Draw the character as a bust: the WHOLE hat inside the frame, head, shoulders and upper chest, three-quarter view turned slightly toward the viewer's right, eyes looking at the viewer, arms down at the sides. EXPRESSION: dry, kind and unafraid, one corner of the mouth a little raised, mouth closed. Semi-realistic, high-fidelity CG character illustration, crisp believable materials, NOT anime, NOT cel-shaded. Plain flat solid #00FF00 green background, no text, no border, no frame."
+ }
+}

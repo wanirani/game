@@ -56,13 +56,13 @@ function lit(S, x, z, y, e) {
   const dx = e.x - x, dz = e.z - z, d = Math.sqrt(dx * dx + dz * dz) || 1, w = e.r + 8; return free1(S, x, z, e.x - (dz / d) * w, e.z + (dx / d) * w, top) || free1(S, x, z, e.x + (dz / d) * w, e.z - (dx / d) * w, top);
 }
 /** may a blow from afar touch it at all? One who sleeps for the story's sake (a trigger wakes him, a boss before her scene), who lies in the ground, who is not there, who kneels: no */
-function there(S, e) {
+export function there(S, e) {
   if (e.dead || e.state === 'dead' || e.hid || e.buried || e.fled || e.kneel > 0) return false;
   return e.active || !(e.wakeBy === 'trigger' || e.def.boss || e.wave > 0 || (e.yard && S.section !== 'yard' && S.here !== 'yard'));
 }
 
 /** one blow from afar. The same path as Sim._hitEnemy for what it does to a health bar (borrowed years, the kneel, the slip) - but it comes from above: no shield, no back. row.spare: it leaves 1. -> true = it was struck */
-function farHit(S, e, mv, k, ax, az) {   // k = the blow's worth x dmgBase, read from TUNE at the blow (mv.mv = the same number as the table held it at load)
+export function farHit(S, e, mv, k, ax, az) {   // k = the blow's worth x dmgBase, read from TUNE at the blow (mv.mv = the same number as the table held it at load)
   const D = e.def; let dmg = Math.round(TUNE.dmgBase * k * rnd(0.9, 1.12)); if (mv.temper === true && S.temper !== 1) dmg = Math.round(dmg * S.temper);
   const full = dmg; if (D.floor !== undefined) dmg = D.floor(S, e, dmg);
   if (D.kneelAt != null && e.hp - dmg <= D.kneelAt * D.hp && !e.knelled) dmg = Math.max(0, e.hp - Math.ceil(D.kneelAt * D.hp));
@@ -75,7 +75,7 @@ function farHit(S, e, mv, k, ax, az) {   // k = the blow's worth x dmgBase, read
   return true;
 }
 /** thrown back v px a second (it dies away: about v / 7.5 px), by its weight. Its own move carries it (_enemy): walls and edges stop it as they stop every push */
-function throwBack(e, v, ax, az) { const k = v * (1 - e.def.weight); e.kx = ax * k; e.kz = az * k; }
+export function throwBack(e, v, ax, az) { const k = v * (1 - e.def.weight); e.kx = ax * k; e.kz = az * k; }
 
 // ───────── A. the blow of the bell ─────────
 /** the short ring begins to run (Sim._echo) */
@@ -103,6 +103,7 @@ export function tickRing(S, dt) {
 const whole = (h) => Math.min(TUNE.ult.cells, Math.floor(h.resoMax + 1e-6));
 /** what the button reads, once a tick */
 export function stateUlt(S) {
+  if (S.kit.state !== null) return S.kit.state(S);   // PIECE 4: Bran's rays (bran.js)
   const h = S.hero, m = whole(h), k = m > 0 ? (h.reso + 1e-6) / m : 0; h.ultK = k > 1 ? 1 : k < 0.001 ? 0 : k;
   h.ultOk = TUNE.ult.on && k >= 1 && S.kit.moves === null && !h.dead && !S.hold && !S.U.on && S.br.held === 0;
 }

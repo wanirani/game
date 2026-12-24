@@ -14,7 +14,8 @@ import { initMarks, clearMarks, tickMarks } from './bosskit.js';   // PIECE 2: c
 import { wayRound } from './nav.js';   // CORNERS: the way round a wall for one who has no free line to him
 import { initBride, glasses } from './bride.js';   // PIECE 2: Elsebeth's record (sim.br)
 import { initUlt, resetUlt, startRing, tickRing, stateUlt, pressUlt, tickUlt, guardUlt, endUlt, stillEnemy } from './ult.js';   // the bell's blow, the great blow (docs/v2/PLAY_API.md 20)
-import { initHero, hands } from './heroes.js';   // PIECE 2: who is played - the hunter, or Sera for her stretch (docs/v2/PLAY_API.md 19)
+import { initHero } from './heroes.js';   // PIECE 2: who is played - the hunter, or Sera for her stretch (docs/v2/PLAY_API.md 19)
+import { meetTick, lockPair, struck } from './bran.js';   // PIECE 4: the shield (only the three places where a foe and a blow of his meet the common rules; the rest goes through the kit)
 const NO_OPTS = Object.freeze({});
 
 export { TUNE };
@@ -242,7 +243,7 @@ export class Sim {
     }
     this.time += dt; this._tick = (this._tick + 1) | 0; this.ldt = dt;
     if (this.U.on) guardUlt(this); if (this.rb.on && !this.U.freeze) tickRing(this, dt);   // the great blow is over when something took him out of it · the ring of the short bell runs out
-    if (this.kit.moves !== null) inp = hands(this, dt, inp);   // PIECE 2: Sera's hands (heroes.js): what her buttons do, before the rules of the body read them
+    if (this.kit.hands !== null) inp = this.kit.hands(this, dt, inp);   // PIECE 2: Sera's hands (heroes.js), PIECE 4: Bran's (bran.js): what her buttons do, before the rules of the body read them
     if (this.br.held === 1 && this.kit.moves === null) { this.hero.ifr = Math.max(this.hero.ifr, 0.2); this._hero(dt, NOINP); } else   // PIECE 2: bound by her thorns - held, not hurt
     this._hero(dt, inp);
     stateUlt(this);
@@ -440,6 +441,7 @@ export class Sim {
    * 돌려주는 값 true = 이 틱은 도구가 영웅을 쥔다 (걷기 · 공격 · 막기 건너뜀)
    */
   _tools(h, dt, inp, pSkill, pBell, pDash, moving) {
+    if (this.kit.tools !== null) return this.kit.tools(this, h, dt, moving);   // PIECE 4: Bran's shield (bran.js)
     const T = TUNE, E = this.enemies, HP = this.hookPoints, ux = h.ux, uz = h.uz;
     let hk = null, hd = T.hookRange * T.hookRange, kn = null;
     for (let i = 0; i < HP.length; i++) { const p = HP[i]; if (p.off) continue; const dx = p.x - h.x, dz = p.z - h.z, d = dx * dx + dz * dz, lx = (p.to ? p.to[0] : p.x) - h.x, lz = (p.to ? p.to[1] : p.z) - h.z; if (d < hd && lx * lx + lz * lz > 1600 && Math.abs((p.y ?? 0) - h.y) < T.hookRise) { hd = d; hk = p; } }   // 이미 그 고리의 내릴 자리에 서 있으면 걸지 않는다
@@ -600,7 +602,7 @@ export class Sim {
    * 밀림 · 막기 뒤에 남은 옆 속도는 sideDamp 로 스러진다. 공중에서는 예전처럼 속도가 스틱을 따르고 몸만 천천히 돈다
    */
   _locomote(h, moving, dt) {
-    const T = TUNE, mx = h.mx, mz = h.mz, m = h.m, ux = h.ux, uz = h.uz;
+    const T = TUNE, RX = T.runX * this.kit.run, RZ = T.runZ * this.kit.run, mx = h.mx, mz = h.mz, m = h.m, ux = h.ux, uz = h.uz;
     if (T.legacyTurn) {   // (비교용: 1차의 방식 — 속도는 스틱을 바로 따르고 방향은 그 자리에서 바뀐다. tools/v2/play_view.html?legacy=1)
       const k = Math.min(1, (h.onGround ? 16 : T.airAccel) * dt);
       h.vx += (mx * T.runX - h.vx) * k; h.vz += (mz * T.runZ - h.vz) * k; h.pivot = 0;
@@ -609,11 +611,11 @@ export class Sim {
     }
     if (!h.onGround) {
       const k = Math.min(1, T.airAccel * dt);
-      h.vx += (mx * T.runX - h.vx) * k; h.vz += (mz * T.runZ - h.vz) * k; h.pivot = 0;
+      h.vx += (mx * RX - h.vx) * k; h.vz += (mz * RZ - h.vz) * k; h.pivot = 0;
       if (moving) { const cr = h.dirX * uz - h.dirZ * ux, ad = Math.atan2(Math.abs(cr), h.dirX * ux + h.dirZ * uz); this._ra = (cr < 0 ? -1 : 1) * Math.min(ad, T.turnRate * dt); this._rotS(h); }
       return;
     }
-    const nx = h.vx / T.runX, nz = h.vz / T.runZ; let s = nx * h.dirX + nz * h.dirZ, lx = nx - s * h.dirX, lz = nz - s * h.dirZ;   // 몸이 보는 쪽 성분 s (1 = 가장 빠름) + 나머지
+    const nx = h.vx / RX, nz = h.vz / RZ; let s = nx * h.dirX + nz * h.dirZ, lx = nx - s * h.dirX, lz = nz - s * h.dirZ;   // 몸이 보는 쪽 성분 s (1 = 가장 빠름) + 나머지
     const lk = 1 - Math.min(1, T.sideDamp * dt); lx *= lk; lz *= lk; if (s < 0) s *= lk;
     let want = 0;
     if (moving) {
@@ -632,7 +634,7 @@ export class Sim {
       }
     } else h.pivot = 0;
     s += (want - s) * Math.min(1, (h.pivot ? T.brake : T.accel) * dt);
-    h.vx = (h.dirX * s + lx) * T.runX; h.vz = (h.dirZ * s + lz) * T.runZ;
+    h.vx = (h.dirX * s + lx) * RX; h.vz = (h.dirZ * s + lz) * RZ;
   }
   /** 영웅의 보는 방향을 a(rad)만큼 돌린다 (+ = dirZ 쪽으로) */
   _rot(h, a) { this._ra = a; this._rotS(h); }
@@ -883,6 +885,7 @@ export class Sim {
     const hx = e.x - ax * 8, hy = e.y + Math.min(e.h * 0.62, 70), hz = e.z - az * 8;
     const r = this.emit('hit', e, dmg, mv, hx, hy, hz, info);
     if (T.ownHitstop) this.stop = Math.max(this.stop, r && typeof r.stop === 'number' ? Math.min(0.3, r.stop) : mv.hitstop * (blocked ? 1.5 : 1.25));   // hooks.hit 이 { stop } 을 돌려주면(feel.hit 의 결과 그대로) 그 경직을 쓴다
+    if (mv.own === true) struck(this, mv, e, blocked, kill);   // PIECE 4: Bran's stops are his own
     if (kill) this._kill(e);
     else if (whip) {   // 휘감기 (갑주의 앞면이 막아도 채찍은 감긴다): 작은 적은 끌어오고 큰 적에게는 끌려간다
       const small = D.weight < 0.5 && !D.boss && !D.elite;
@@ -933,6 +936,7 @@ export class Sim {
     h.dodged = false;
     let ax = -dirX, az = -dirZ;   // 영웅에서 때린 쪽으로
     if (from) { const d = hyp(from.x - h.x, from.z - h.z); if (d > 1) { ax = (from.x - h.x) / d; az = (from.z - h.z) / d; } }
+    if (this.kit.answer !== null) { this.ex = ax; this.ez = az; const r = this.kit.answer(this, h, dmg, src); if (r !== null) return r; }   // PIECE 4: a shield (bran.js)
     const facingIt = ax * h.dirX + az * h.dirZ > Math.cos(T.guardArc * RAD);
     if (h.guard && facingIt) {
       const px = h.x + ax * 26, py = h.y + 62, pz = h.z + az * 26;
@@ -1024,6 +1028,7 @@ export class Sim {
     }
     if (e.wave > 0 && e.active) { e.active = false; e.state = 'idle'; e.stateT = 0; }   // PIECE 2: the scene's wakeGroup says active to every one of the group - a later wave still waits
     if (e.comeT > 0) { e.comeT = Math.max(0, e.comeT - dt); if (D.fade == null) e.alpha = 1 - e.comeT / TUNE.waveIn; }
+    if (e.state === 'meet' && meetTick(this, e, dt)) return;   // PIECE 4: he stands against the shield (bran.js)
     const dx = h.x - e.x, dz = h.z - e.z, dist = hyp(dx, dz);
     if (!e.active) {
       if (!h.dead && e.wakeBy !== 'trigger' && (!e.yard || this.section === 'yard' || this.section === 'done' || this.here === 'yard') && Math.abs(h.y - e.gy) < 130 && this._sees(e, h, dist, D)) this.wake(e);
@@ -1201,6 +1206,7 @@ export class Sim {
         const SR = this._src; SR.e = e; SR.atk = a; SR.shot = null;
         this._hx = e.dirX; this._hz = e.dirZ; const r = this._hurt(a.dmg, SR);
         if (r) e.hitDone = true;
+        if (e.def.onGuard !== undefined && (r === 'guard' || r === 'parry')) { e.def.onGuard(this, e, a, 'hero', r); if (e.state !== 'attack') return; }   // PIECE 4: what this kind does when its blow meets a guard (bran.js meetCharge)
         if (r === 'parry') return;   // 비틀거림으로 넘어갔다
       }
     } else if (t < end) { e.phase = 'recover'; e.tele = 0; }
@@ -1299,6 +1305,7 @@ export class Sim {
         if (d2 < R * R && d2 > 1e-4) { const d = Math.sqrt(d2), p = Math.min(R - d, 240 * dt); this.qx = (dx / d) * p * 0.7; this.qz = (dz / d) * p * 0.7; this._mq(h); this.ex = (-dx / d) * p * 0.3 * (1 - a.def.weight); this.ez = (-dz / d) * p * 0.3 * (1 - a.def.weight); this._emq(a); }
       }
     }
+    if (this.meet !== null) lockPair(this);   // PIECE 4
   }
   _shots(dt) {
     const h = this.hero, W = this.W;

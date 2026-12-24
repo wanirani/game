@@ -51,9 +51,16 @@ uniform vec2 uWh;                                         // how a body's near-w
 uniform float uKnee;                                      // LOOK2: where the highlight shoulder begins
 uniform vec4 uDis;                                        // dissolve 0..1, edge width, noise scale, seed
 uniform vec4 uDyA; uniform vec4 uDyB;                      // the dye of a body's grey wool (char3d/dyes.js): over the belt (rgb, height of the belt; 0 = no dye), under it and on the cap (rgb, height of the cap; under 0: no cap, and nothing dyed below that height)
+uniform vec4 uHeat;                                       // PIECE 4: iron with fire in it: x = 0 nobody, 1 + heat (0 black .. 1 glowing) · yzw = the dark inside of a helmet that lights with it (from, to: rest height; half width). oath bodies only
 varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying vec3 vLit; varying vec2 vHt;
 void main() {
-  vec4 t = texture2D(uTex, vUV);
+  vec4 t = texture2D(uTex, vUV); vec3 fire = vec3(0.0);
+  if (uHeat.x > 0.5) {   // the cracks of its own picture (orange, never the red of the plates) go dark or burn; the iron round them takes a dull red
+    float h = uHeat.x - 1.0, k = smoothstep(0.2, 0.44, t.r - t.b) * smoothstep(0.13, 0.3, t.g), in2 = step(uHeat.y, vHt.x) * step(vHt.x, uHeat.z) * step(vHt.y, uHeat.w) * (1.0 - smoothstep(0.1, 0.26, t.g));
+    vec3 hot = mix(vec3(1.0, 0.24, 0.03), vec3(1.15, 0.8, 0.42), h * h);
+    fire = hot * (max(k * 1.5, in2 * 1.15) * h) + vec3(0.85, 0.17, 0.03) * (h * h * (0.09 + 0.55 * dot(t.rgb, vec3(0.34))));
+    t.rgb = mix(t.rgb, t.rgb * vec3(0.4, 0.33, 0.42) + 0.012, k * (1.0 - 0.6 * h));
+  }
   if (uDyA.w > 0.0) {   // DYE: what is grey - neither skin nor leather nor white linen - takes the colour, its folds stay
     float lo = min(t.r, min(t.g, t.b)), wool = (1.0 - smoothstep(0.26, 0.5, (max(t.r, max(t.g, t.b)) - lo) / max(lo, 0.05))) * (1.0 - smoothstep(0.62, 0.76, lo)) * smoothstep(0.08, 0.2, lo);
     float hi = vHt.x, ax = vHt.y, wm = step(uDyB.w, 0.0);   // height, distance from the middle line in the rest pose, 1 = the woman's body (no cap)
@@ -84,6 +91,7 @@ void main() {
   vec3 li = uTint * (uAmb + uSun * wrap) + vLit + uLK * (lm * lm * (3.0 - 2.0 * lm)) + uKey.rgb * (kd * kd); li /= 1.0 + uWh.y * 0.8 * max(0.0, dot(li, vec3(0.3, 0.5, 0.2)) - 1.0);   // (a body with folds of its own, Sera's: in her own lantern's light it is the LIGHT that is held back, not the colour after it: skin, hair, cloth and silver stay apart instead of all meeting under the shoulder below)
   vec3 rgb = t.rgb * li + uRim.rgb * (rim * uRim.a * uRimK * (1.0 + uKey.a * clamp(0.25 - nl, 0.0, 1.0)));   // key and rim: the figure is lit, the ground around it stays dark (0, 0, 0, 0 and 1 = as before)
   { float mx = max(max(rgb.r, rgb.g), rgb.b); if (mx > uKnee) rgb *= (uKnee + 0.36 * (1.0 - exp((uKnee - mx) * 2.0))) / mx; }   // LOOK2: a soft shoulder over uKnee (cr.knee: 0.6, the hero 0.92: he has to stay the brightest figure) - white cloth in a dark room or beside a lamp keeps its folds and the lamp's colour (it burned out to flat white)
+  rgb += fire;
   rgb = mix(rgb, vec3(1.0, 0.985, 0.95) * (0.4 + 0.36 * max(dot(n, v), 0.0) + 0.34 * smoothstep(0.02, 0.6, dot(t.rgb, vec3(0.34)))), uFx.x);   // (MEND 3: the white of a blow keeps his form: the edge turns away, the dark of a fold stays darker)
   rgb = mix(rgb, uTint, uFx.w);
   rgb = mix(rgb, uFogCol, vFog);
@@ -92,10 +100,10 @@ void main() {
   gl_FragColor = vec4(rgb * a, a * (1.0 - uFx.z));
 }`;
 
-const UNI = ['uVP', 'uM', 'uJ', 'uFog', 'uTex', 'uNoise', 'uFogCol', 'uSunDir', 'uSun', 'uAmb', 'uTint', 'uEye', 'uRim', 'uFx', 'uDis', 'uKnee', 'uWh', 'uLP', 'uLC', 'uKey', 'uRimK', 'uLD', 'uLK', 'uDyA', 'uDyB'];
+const UNI = ['uVP', 'uM', 'uJ', 'uFog', 'uTex', 'uNoise', 'uFogCol', 'uSunDir', 'uSun', 'uAmb', 'uTint', 'uEye', 'uRim', 'uFx', 'uDis', 'uKnee', 'uWh', 'uLP', 'uLC', 'uKey', 'uRimK', 'uLD', 'uLK', 'uDyA', 'uDyB', 'uHeat'];
 const WHITE3 = [1, 1, 1], RIM0 = [0.55, 0.65, 0.9, 0.35], ZERO16 = new Float32Array(NL * 4), LAMP0 = new Float32Array(8), KEY0 = new Float32Array(4);
 /** Reusable draw options (callers keep one and mutate it). */
-export const drawOpts = () => ({ tint: [1, 1, 1], flash: 0, alpha: 1, add: false, solid: 0, rim: [0.55, 0.65, 0.9, 0.35], dis: 0, seed: 0, cull: 1, wh: 0.3, fold: 0, dye: null, pale: 0, lamp: new Float32Array(8) });   // lamp = [direction x y z, 0, colour r g b, 0]: filled by the scene (index.js _bodyTint)
+export const drawOpts = () => ({ tint: [1, 1, 1], flash: 0, alpha: 1, add: false, solid: 0, rim: [0.55, 0.65, 0.9, 0.35], dis: 0, seed: 0, cull: 1, wh: 0.3, fold: 0, dye: null, pale: 0, heat: -1, face: null, lamp: new Float32Array(8) });   // lamp = [direction x y z, 0, colour r g b, 0]: filled by the scene (index.js _bodyTint) · heat = -1 nobody, 0 black iron .. 1 glowing (PIECE 4), face = [from, to, half width] of a helmet's dark inside that lights with it
 
 /**
  * LIGHT: the index list a shadow is drawn with (game/shadows.js): the same vertices, but every vertex stands for all of its little cube (1/30 of the body)
@@ -229,7 +237,7 @@ export class CharRenderer {
     if (lp !== this._lp) { this._lp = lp; this._lpv = lp ? lp.subarray(0, NL * 4) : ZERO16; this._lcv = lc ? lc.subarray(0, NL * 4) : ZERO16; }   // views are made once per light list, not per frame
     gl.uniform4fv(u.uLP, this._lpv); gl.uniform4fv(u.uLC, this._lcv);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noiseTex ?? this.white); gl.activeTexture(gl.TEXTURE0);
-    this.knee = 0.6; this.hasNoise = !!noiseTex; this._dye = null; gl.uniform4f(u.uDyA, 0, 0, 0, 0);
+    this.knee = 0.6; this.hasNoise = !!noiseTex; this._dye = null; gl.uniform4f(u.uDyA, 0, 0, 0, 0); this._heat = -1; this._face = null; gl.uniform4f(u.uHeat, 0, 9, 0, 0);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     for (let k = 0; k < 5; k++) gl.enableVertexAttribArray(k);
     this.stats.draws = 0; this.stats.tris = 0;
@@ -245,6 +253,7 @@ export class CharRenderer {
     { const l = o && o.lamp ? o.lamp : LAMP0; gl.uniform4f(u.uLD, l[0], l[1], l[2], 0); gl.uniform3f(u.uLK, l[4], l[5], l[6]); }
     gl.uniform1f(u.uKnee, this.knee ?? 0.6); gl.uniform2f(u.uWh, o ? o.wh : 0.3, o ? o.fold : 0);
     const dye = o ? o.dye : null; if (dye !== this._dye) { this._dye = dye; if (dye === null) gl.uniform4f(u.uDyA, 0, 0, 0, 0); else { gl.uniform4f(u.uDyA, dye[0], dye[1], dye[2], dye[3]); gl.uniform4f(u.uDyB, dye[4], dye[5], dye[6], dye[7]); } }
+    { const h = o && o.heat >= 0 ? o.heat : -1, f = o && o.face ? o.face : null; if (h !== this._heat || f !== this._face) { this._heat = h; this._face = f; gl.uniform4f(u.uHeat, h >= 0 ? 1 + h : 0, f === null ? 9 : f[0], f === null ? 0 : f[1], f === null ? 0 : f[2]); } }
     gl.uniform4f(u.uDis, o && this.hasNoise ? o.dis : 0, o && o.pale ? -0.16 : 0.12, 0.012, o ? o.seed : 0);
     if (blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
     gl.depthMask(!blend);

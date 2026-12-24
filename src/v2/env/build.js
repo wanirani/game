@@ -24,6 +24,7 @@ import './props10.js';   // PIECE 2: the last rooms and the inn (after props9: i
 import './props12.js';   // PIECE 2 (DRESS): the hill's bank and gorge, the feast's garlands, the second pack in its places
 import './props11.js';   // PIECE 2 (ROOMS): the one large thing on each wall of tonight's convent
 import './props13.js';   // MEND 2: the market stall and the hay, built again (last: they replace those of props.js)
+import './iron.js';   // PIECE 4: the forge under the fort (ENV_KIT 28)
 import './props4.js';                                     // WORLD-LOOK: what lies beyond an area's edge (apron, ridge, treeline, farhouse, farwall, gravefield) + wall dressing (boards, crack, ivy, drape)
 import { GEN_ALIAS } from './props3.js';                  // WORLD-2: whip ring, road bell, bridges, crypt furniture stand-ins + names of generated second tries   // WORLD 구역의 소품을 PROPS 에 더한다 + 구운 소품에 덧붙이는 것
 

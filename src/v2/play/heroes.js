@@ -10,18 +10,23 @@
 import { TUNE } from './tune.js';
 import { castLight } from './lightables.js';
 import { endUlt } from './ult.js';
-import { SERA_MOVES } from './moves.js';
+import { SERA_MOVES, BRAN_MOVES } from './moves.js';
+import { initBran, clearBran, branHands, branTools, stateBran, shieldAnswer } from './bran.js';   // PIECE 4
 
 /** dome { stay, rest }: her lantern at her own feet: s it stays, s of rest after it. Its radius is that of the call at her level (TUNE.callLevels) */
+//   PIECE 4 - the columns every kit has: run = his speed as a share of TUNE.runX, runZ · hands = who reads the buttons before the body moves (null: the rules of sim.js as they are) · tools = what he does in the place of the
+//   hunter's things (null: the hunter's) · state = what the button of the great blow reads (null: ult.js) · answer = what his guard says to a blow (null: the hunter's) · guard true | false | 'shield' · gauge true (cells) | false |
+//   'rays' (sim.bran.rays of TUNE.bran.rays) · ult · off = the thing in his LEFT hand · dome null = no lantern of his own
 export const KITS = Object.freeze({
-  kael: Object.freeze({ id: 'kael', model: 'kael', weapon: null, moves: null, whip: true, guard: true, bell: true, gauge: true, dome: null }),
-  sera: Object.freeze({ id: 'sera', model: 'sera', weapon: 'w_lantern_staff', grip: { pos: [-1.3, 9, 3], rotX: -80, rotY: 0, rotZ: 0, base: 20, tip: 82, thick: 1 }, moves: SERA_MOVES, whip: false, guard: false, bell: false, gauge: false, dome: Object.freeze({ stay: 5, rest: 4 }) }),
+  kael: Object.freeze({ id: 'kael', model: 'kael', weapon: null, moves: null, whip: true, guard: true, bell: true, gauge: true, ult: true, dome: null, run: 1, hands: null, tools: null, state: null, answer: null }),
+  sera: Object.freeze({ id: 'sera', model: 'sera', weapon: 'w_lantern_staff', grip: { pos: [-1.3, 9, 3], rotX: -80, rotY: 0, rotZ: 0, base: 20, tip: 82, thick: 1 }, moves: SERA_MOVES, whip: false, guard: false, bell: false, gauge: false, dome: Object.freeze({ stay: 5, rest: 4 }), ult: false, run: 1, hands, tools: null, state: null, answer: null }),
+  bran: Object.freeze({ id: 'bran', model: 'bran', weapon: 'w_forge_hammer', off: 'w_dawn_shield', moves: BRAN_MOVES, whip: false, guard: 'shield', bell: true, gauge: 'rays', ult: true, dome: null, run: TUNE.bran.run, hands: branHands, tools: branTools, state: stateBran, answer: shieldAnswer }),
 });
 const NONE = Object.freeze([]);
 
 /** the record of this Sim: her hands' input (one object for good), his things while she plays */
 export function initHero(S) {
-  const id = S.opts.hero; S.kit = KITS.kael; S.setHero = setHero; S.swapHero = swapHero;
+  const id = S.opts.hero; S.kit = KITS.kael; initBran(S); S.setHero = setHero; S.swapHero = swapHero;
   S.duo = { inp: { mx: 0.5, mz: 0.5, jump: false, jumpHeld: false, attack: false, attackHeld: false, dash: false, guard: false, lockNext: false, skill: false, bell: false, bellHeld: false, src: null, set jumpUsed(v) { if (this.src !== null && this.src.jumpUsed === false) this.src.jumpUsed = v; } },
     hero: null, bind: false, hooks: NONE, stands: NONE, reso: 0.5, callCd: 0.5, callCdMax: 0.5, away: { on: false, x: 0.5, y: 0.5, z: 0.5, dirX: 0.5, dirZ: 0.5 } };
   if (id !== undefined && id !== 'kael' && KITS[id] !== undefined) S.kit = KITS[id];   // (reset() makes the hero; her hands meet him on the first tick)
@@ -32,10 +37,11 @@ function swapHero(id, at = null) { return change(this, id, at, true); }
 
 function change(S, id, at, fight) {
   const K = KITS[id], R = S.duo, h = S.hero; if (K === undefined || (h.dead && fight)) return false;
+  if (S.kit.moves !== null && K.moves !== null && S.kit.id !== id) change(S, 'kael', null, fight);   // (from one guest to the other: by way of him whose things they are)
   const from = S.kit.id; if (from === id) return true;
   if (S.U.on) endUlt(S, true); still(S, h);   // (cut before the slam: the moon is his again)
   if (K.moves !== null) {
-    R.reso = h.reso; R.callCd = h.callCd; R.callCdMax = h.callCdMax; h.callCd = 0; h.callCdMax = K.dome.stay + K.dome.rest; R.bind = fight && S.br.held === 1; S.kit = K; R.hero = h; hide(S);
+    R.reso = h.reso; R.callCd = h.callCd; R.callCdMax = h.callCdMax; h.callCd = 0; h.callCdMax = K.dome !== null ? K.dome.stay + K.dome.rest : 1; R.bind = fight && S.br.held === 1; S.kit = K; R.hero = h; hide(S);
     if (at !== null) { const A = R.away; A.on = true; A.x = h.x; A.y = h.y; A.z = h.z; A.dirX = h.dirX; A.dirZ = h.dirZ; if (!stand(S, h, at.x, at.z)) A.on = false; }
   } else { S.kit = K; back(S, h); h.reso = R.reso; h.callCd = R.callCd; h.callCdMax = R.callCdMax; const A = R.away; if (A.on) { A.on = false; put(h, A.x, A.y, A.z); h.dirX = A.dirX; h.dirZ = A.dirZ; } }
   h.ifr = Math.max(h.ifr, 0.6); S.emit('heroSwap', { from, to: id }); return true;
@@ -43,12 +49,13 @@ function change(S, id, at, fight) {
 /** what a body was in the middle of ends here; its health, silver and bottles stay */
 function still(S, h) {
   S.dropPresses(); h.move = null; h.moveT = 0; h.combo = 0; h.hitIds.clear(); h.plungeLand = null; h.dashT = 0; h.act = null; h.actT = 0; h.charging = false; h.charge = 0; h.bellDown = false; h.bellWait = false; h.bellCharge = 0;
-  h.guard = false; h.parryT = 0; h.parryOk = 0; h.blockT = 0; h.pullT = 0; h.pivot = 0; h.sweepWin = 0; h.hurtT = 0; h.vx = 0; h.vz = 0; h.whipOn = 0; S.rollN = 0; S._aimL = null;
+  h.guard = false; h.parryT = 0; h.parryOk = 0; h.blockT = 0; h.pullT = 0; h.pivot = 0; h.sweepWin = 0; h.hurtT = 0; h.vx = 0; h.vz = 0; h.whipOn = 0; S.rollN = 0; S._aimL = null; if (S.kit.id === 'bran') clearBran(S);
 }
 function put(h, x, y, z) { h.x = x; h.y = y; h.z = z; h.vx = 0; h.vz = 0; h.vy = 0; h.onGround = true; h.safe.x = x; h.safe.y = y; h.safe.z = z; }
 function stand(S, h, x, z) { S.qx = x; S.qz = z; S.qy = h.y + 60; S._gq(); if (!(S.g > h.y - 200)) return false; put(h, x, S.g, z); const e = S.enemies.find((q) => q.def.boss && !q.dead) ?? null; if (e !== null) S._face(h, e.x - x, e.z - z); return true; }
 /** whip rings and lantern stands are his: there are none while she plays (a Sim that begins again lays them out again) */
-function hide(S) { const R = S.duo; if (S.hookPoints.length > 0) { R.hooks = S.hookPoints; S.hookPoints = NONE; } if (S.stands.length > 0) { R.stands = S.stands; S.stands = NONE; S.stand = null; } S.caps.bell = false; S.caps.charge = false; S.caps.ult = false; }
+function hide(S) { const R = S.duo; if (S.hookPoints.length > 0) { R.hooks = S.hookPoints; S.hookPoints = NONE; } if (S.stands.length > 0) { R.stands = S.stands; S.stands = NONE; S.stand = null; } const K = S.kit; S.caps.bell = K.bell; S.caps.charge = false; S.caps.ult = K.ult && TUNE.ult.on; }
+export function hideHis(S) { hide(S); }
 function back(S) { const R = S.duo; if (R.hooks.length > 0) { S.hookPoints = R.hooks; R.hooks = NONE; } if (R.stands.length > 0) { S.stands = R.stands; R.stands = NONE; } S.caps.bell = true; S.caps.charge = true; S.caps.ult = TUNE.ult.on; R.bind = false; }
 
 /**

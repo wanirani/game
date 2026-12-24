@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- The yard of the forge and the fort (PIECE 4, lane IRON): every piece of src/v2/env/iron.js and fort.js in the game itself, beside the hunter (1.80 m), at the game's camera.
+     tools/v2/forge_yard.html?yard=yard_forge_now | yard_forge_past | yard_west_now | yard_west_past   (walk with the game's own controls; pictures: tools/v2/forge_yard.mjs)
+     The areas live in tools/v2/forge_yard_area.js and are given to the game at run time: nothing of them is shipped. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<base href="../../">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>forge yard</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/touchpad.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="screen"></canvas>
+  <div id="rotate"><div>⟳</div></div>
+  <div id="boot" role="status"><div class="t">FORGE YARD</div><div class="bar"><i></i></div><div class="s"><b class="pct">0%</b></div></div>
+</div>
+<script src="src/boot-gate.js"></script>
+<script type="module" src="tools/v2/forge_yard_boot.js"></script>
+</body>
+</html>

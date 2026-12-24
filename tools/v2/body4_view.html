@@ -5,6 +5,7 @@ import { loadGLB } from '../../src/v2/char3d/glb.js';
 import { Rig } from '../../src/v2/char3d/skel.js';
 import { buildClips } from '../../src/v2/char3d/clips.js';
 import { bodyClips } from '../../src/v2/char3d/clips2.js';
+import { oathClips } from '../../src/v2/char3d/oathclips.js';
 import { boxModel } from '../../src/v2/char3d/render.js';
 import { CharRenderer } from '../../src/v2/game/charr.js';
 import * as K from '../../src/v2/game/cast.js';
@@ -18,7 +19,7 @@ const grid = cr.add(boxModel(boxes), { mip: false }), floor = cr.add(boxModel([{
 const assets = new Map(), props = new Map();
 async function prop(id) { if (!id) return null; if (props.has(id)) return props.get(id); const p = { id, gpu: cr.add(await loadGLB(dir(id) + id + '.glb'), { maxTex: 512 }), grip: K.GRIPS[id] ?? K.GRIPS.blade }; props.set(id, p); return p; }
 async function asset(id) {
-  if (assets.has(id)) return assets.get(id); const model = await loadGLB(dir(id) + id + '.glb'), rig = new Rig(model), hand = buildClips(rig, model.anims), clips = { ...hand, ...lib.clips }; Object.assign(clips, bodyClips(id, rig, model, clips)); clips.bind = { name: 'bind', duration: 1, loop: true, fn: () => {} };
+  if (assets.has(id)) return assets.get(id); const model = await loadGLB(dir(id) + id + '.glb'), rig = new Rig(model), hand = buildClips(rig, model.anims), clips = { ...hand, ...lib.clips }; Object.assign(clips, bodyClips(id, rig, model, clips)); Object.assign(clips, oathClips(id, rig, clips)); clips.bind = { name: 'bind', duration: 1, loop: true, fn: () => {} };
   const a = { id, model, clips, gpu: cr.add(model, { maxTex: cap }), height: rig.maxY - rig.minY }; assets.set(id, a); return a;
 }
 const vp = new Float32Array(16), eye = [0, 0, 0];
@@ -40,8 +41,8 @@ api.sheet = async (tiles, o) => {
   for (let i = 0; i < tiles.length; i++) {
     const s = { ...o.all, ...tiles[i] }, L = LIGHT[s.light ?? 'studio'], list = s.group ?? [s]; const acts = [];
     for (const m of list) {
-      const as = await asset(m.who), a = new K.Actor3D(as, null, {}); if (!m.bare) { const C = K.CARRIES[m.who] ?? {}, w = m.weapon ?? C.R; if (w) { const p = await prop(w); a.weapon = p.gpu; { const b = new K.Actor3D(as, m.grip ? { ...p, grip: { ...p.grip, ...m.grip } } : p, {}); a.grip = b.grip; a._g = b._g; } }
-        const l = m.off ?? C.L; if (l) { a.off = (await prop(l)).gpu; } const h = m.helm === 0 ? null : C.head; if (h && 'head' in a) a.head = (await prop(h)).gpu; }
+      const as = await asset(m.who), a = new K.Actor3D(as, null, {}); if (m.want && a.rig.hold) a.rig.hold.want = m.want; if (m.bare && a.rig.hold) a.rig.hold.on = false; if (!m.bare) { const C = K.CARRIES[m.who] ?? {}, w = m.weapon ?? C.R; if (w) { const p = await prop(w); a.weapon = p.gpu; { const b = new K.Actor3D(as, m.grip ? { ...p, grip: { ...p.grip, ...m.grip } } : p, {}); a.grip = b.grip; a._g = b._g; if (a.rig.hold) a.rig.hold.g = b._g; } }
+        const l = m.off ?? C.L; if (l && l !== 'none') { a.off = (await prop(l)).gpu; } const h = m.helm === 0 ? null : C.head; if (h && 'head' in a) a.head = (await prop(h)).gpu; }
       if (m.held && 'offPose' in a) a.offPose = m.held; if (m.heat != null && 'heat' in a.opt) a.opt.heat = m.heat; if (m.clasp != null && 'clasp' in a) a.clasp = m.clasp;
       a.dx = 1; a.dz = 0; const clip = as.clips[m.clip ?? 'idle']; if (!clip) throw new Error('no clip ' + m.clip); const p = { x: m.x ?? 0, y: 0, z: m.z ?? 0 }, t1 = m.t ?? 0, pre = Math.min(clip.loop ? 1.2 : t1, m.pre ?? 0.6), n = Math.round(pre / DT), v = m.v ?? 0;
       if (m.from) { a.anim.play(m.from[0], { fade: 0, time: m.from[1] }); a.anim.update(0); }

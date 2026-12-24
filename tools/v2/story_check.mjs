@@ -253,7 +253,7 @@ const minuteSet = new Set(MINUTES.map((m) => m.m));
 const waitingList = [];
 for (const ev of EVENTS) {
   const who = ev.id || '(no id)';
-  if (!ev.id || !/^ev4?_[a-z0-9_]+$/.test(ev.id)) err(`event id "${ev.id}" must look like ev_name`);
+  if (!ev.id || !/^ev[46]?_[a-z0-9_]+$/.test(ev.id)) err(`event id "${ev.id}" must look like ev_name`);
   if (evById.has(ev.id)) err(`event id ${ev.id} is used twice`);
   evById.set(ev.id, ev);
   if (ev.on && !ENGINE_EVENTS.has(ev.on) && !ev.on.startsWith('play.')) err(`${who}: "${ev.on}" is not an engine event (ENGINE_API section 6 / DATA_FORMAT section 6)`);
