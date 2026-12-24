@@ -1,7 +1,7 @@
 // PIECE 4 (GARETH): the captain as strips of pictures out of the running game, in his own hall (forge_now, spawn anchor), one page for all acts. NOT honest play: the hunter is set down and cannot die, blows are started by hand.
-//   TMPDIR=/dev/shm node tools/v2/gareth_look.mjs --out <dir> [--only chop,charge] [--every 12] [--device fold_open] [--w 300] [--h 300] [--full] [--nomarks]
+//   TMPDIR=/dev/shm node tools/v2/gareth_look.mjs --out <dir> [--only chop,charge] [--every 12] [--device fold_open] [--w 300] [--h 300] [--full]
 // The hall for a person, by address, without the story: index.html?scene=v2g&piece=4&v2auto=0&area=forge_now&spawn=anchor&callers=bran,sera   (he sleeps two steps in front of you; the skill button calls Bran)
-// One sheet an act: <out>/<act>.jpg (python3 + PIL). --full: the whole picture; else cut out round him, in twice the size of the game. --nomarks: nothing lies on the floor (does his body say it alone?)
+// One sheet an act: <out>/<act>.jpg (python3 + PIL). --full: the whole picture; else cut out round him, in twice the size of the game.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 import { start } from '../serve.mjs'; import { contextOptions } from '../qa/lib/viewports.mjs';
@@ -33,7 +33,7 @@ try {
   page.on('pageerror', (e) => errs.add(e.message + ' ' + String(e.stack).split('\n')[1])); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.add('[c] ' + m.text().slice(0, 200)); });
   await page.goto(`http://localhost:${port}/index.html?scene=v2g&piece=4&v2auto=0&area=forge_now&spawn=anchor&callers=bran,sera`); await page.waitForFunction(() => window.__v2 && (window.__v2.ready || window.__v2.error));
   for (let i = 0; i < 200; i++) { const ok = await page.evaluate(() => { __game._pageHidden = true; __game.tick(1 / 60); const s = __v2.scene; return __v2.ready && !!s.sim && !s.loading && !s._loading; }); if (ok && i > 30) break; await page.waitForTimeout(120); }
-  await page.evaluate(async (nomarks) => {
+  await page.evaluate(async () => {
     const sc = __v2.scene, g = __game, { GARETH_ATTACKS } = await import('/src/v2/play/gareth.js'), all = Object.values(GARETH_ATTACKS);
     const G = (window.G = { S: () => sc.sim, h: () => sc.sim.hero, hit: 0, n: 0, e: sc.sim.enemies.find((q) => q.kind === 'gareth'),
       floor(x, z) { let y = -1e9; for (const b of sc.W.boxes) if (b.walk && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 > y && b.y1 < 40) y = b.y1; return y; },
@@ -45,8 +45,7 @@ try {
         const d = Math.hypot(dx, dz) || 1; e.dirX = dx / d; e.dirZ = dz / d; G.tick(20); e.x = x; e.z = z; G.put(x + dx, z + dz); e.cd = 3; e.dirX = dx / d; e.dirZ = dz / d; S.cap.first = ''; },
       go(id) { const S = G.S(), e = G.e, c = S.cap; if (e.state === 'attack') S._cancelAttack(e, 0.1); c.first = ''; c.laid = 0; c.was = c.cur; c.cur = id; c.answered = false; S.startAttack(e, all.find((q) => q.id === id)); } });
     const inp = g.input, p0 = inp.pressed; inp.pressed = function (n) { return n === G.press || p0.call(this, n); }; sc.hud.draw = () => {};
-    if (nomarks) { const nf = sc.night ?? {}; for (const k of ['marks', 'bossmarks']) if (sc[k]?.draw) sc[k].draw = () => {}; if (nf.marks?.draw) nf.marks.draw = () => {}; }
-  }, !!A.nomarks);
+  });
   for (const [name, n, dt, before] of ACTS) {
     if (only && !only.includes(name)) continue; const ev = +(A.every ?? dt), files = [], L = [];
     const r = await page.evaluate((src) => { try { (0, eval)('(' + src + ')')(window.G); return ''; } catch (e) { return 'FAILED ' + e.message + String(e.stack).split('\n')[1]; } }, before.toString()); if (r) { bad++; console.log(name, r); continue; }

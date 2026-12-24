@@ -97,11 +97,11 @@ export function west(era = 'now', flags = {}) {
   const cam = (o) => ({ yaw: 0, pitch: 18 * D, dist: 800, lookY: 54, leadX: 0, leadZ: 120, minX: 560, maxX: 940, zFollow: 1, tallK: 0.14, ...o });
   const slabRow = { id: 'slab', mesh: 'rollslab', x: SXM, z: SL.z + SL.d / 2, y: UP, rot: 0, w: SL.w, h: 34, d: SL.d, flag: 'p4_slab_over', from: 'near', to: 'over', move: 'slide', slide: [0, SL.top - UP - 46.4, SL.run], secs: 0.9, sound: 'slab_slide', solid: { from: true, to: false }, collideH: 110, look: { travel: [0, SL.run] }, chunk: 'ditch' };
   return {
-    id: 'west_' + era, name: now ? '불탄 목장' : '서쪽 목장', era, twin: 'west_' + (now ? 'past' : 'now'),
+    id: 'west_' + era, name: '서쪽 들판', era, twin: 'west_' + (now ? 'past' : 'now'),
     banks: (ZN + ZF) / 2,   // the ditch parts the yard: after a fall he stands up on the bank where he last stood
     room: 'field', rooms: { road: 'field', ranch: 'field', slope: 'field', yard: 'field' }, music: 'west_' + era,
     stage: {
-      id: 'west_' + era, name: now ? '불탄 목장' : '서쪽 목장', wear: era, ground: 'west_' + era, grow: { seed: 17, field: now ? 5200 : 3000, k: now ? 0.9 : 1.2, roads: [{ pts: ROAD, w: RW }] },
+      id: 'west_' + era, name: '서쪽 들판', wear: era, ground: 'west_' + era, grow: { seed: 17, field: now ? 5200 : 3000, k: now ? 0.9 : 1.2, roads: [{ pts: ROAD, w: RW }] },
       hide: [{ x0: -400, x1: 1900, z0: -400, z1: RING, chunks: ['ring'] }],
       sky: { file: 'sky_west_' + era, img: 'bg/s02_graveyard', crop: 1, span: 70 * D, bottom: -13 * D, top: now ? [0.04, 0.012, 0.018] : [0.008, 0.02, 0.07] },
       fog: now ? { color: [0.15, 0.135, 0.14], near: 1000, far: 3400, max: 0.9 } : { color: [0.13, 0.14, 0.18], near: 1000, far: 3400, max: 0.9 },
@@ -128,7 +128,7 @@ export function west(era = 'now', flags = {}) {
       : [{ id: 'carter', model: 'villager_m', ...(over ? { x: 1010, z: 2230 } : { x: 780, z: 1070 }), face: S, talk: 'carter.ranch', pose: 'idle' }, { id: 'osvin', model: modelOf('osvin'), x: 620, z: 2330, face: S, talk: 'osvin.yard', pose: 'idle', when: '!p4_slab_over' }],
     enemies,
     triggers: now ? [{ id: 'ghosts_near', ...rect(350, 400, 700, 40), event: 'road.ghosts', once: false }, { id: 'chain_near', ...rect(150, 960, 1200, 50), event: 'ranch.chain', once: false }, { id: 'ditch_near', ...rect(60, 2290, 1380, 60), event: 'yard.ditch', once: false }]
-      : [{ id: 'cart_near', ...rect(330, 940, 900, 50), event: 'cart.near', once: false }, { id: 'slab_near', ...rect(560, 2004, 440, 330), event: 'slab.near', once: false }],
+      : [{ id: 'cart_near', ...rect(60, 940, 1380, 520), event: 'cart.near', once: false }, { id: 'slab_near', ...rect(560, 2004, 440, 330), event: 'slab.near', once: false }],
     interact: [
       { id: 'ranch_bell', kind: 'bell', x: 120, z: 900, r: 70, label: '종 치기', event: 'bell.ring' }, { id: 'yard_bell', kind: 'bell', x: 300, z: 2180, r: 70, label: '종 치기', event: 'bell.ring' }, { id: 'ranch_rest', kind: 'rest', x: 430, z: 860, r: 60, label: '촛불', event: 'rest' },
       ...(now ? [{ id: 'fort_wall', kind: 'sign', x: 940, z: 2960, r: 70, label: '벽의 글', event: 'sign.wall' }] : []),
@@ -136,7 +136,7 @@ export function west(era = 'now', flags = {}) {
     anchors: [...anchors, ...(now ? [{ id: 'cart_smoke', kind: 'smoke', x: 690, y: 40, z: 1180, size: 1.4 }, { id: 'stable_fire', kind: 'fire', x: 200, y: 0, z: 1316, size: 1.1, w: 60 }, { id: 'stable_embers', kind: 'embers', x: 380, y: 60, z: 1350, size: 2 }, { id: 'yard_embers', kind: 'embers', x: SX, y: UP + 10, z: SZ + 60, size: 2 }] : [{ id: 'hearth', kind: 'smoke', x: 420, y: 250, z: 1420, size: 1 }])],
     breakables: [],
     lightables: now ? (home ? [fog('fog_3', 480, 'road_home', { when: 'p4_bran_joined' })] : [fog('fog_1', 236, 'road'), fog('fog_2', 480, 'road')]) : [],
-    stands: now ? [{ id: 'stand_road', x: 740, z: 340, r: 120 }] : [],
+    stands: now ? [{ id: 'stand_gate', x: 740, z: 130, r: 150 }, { id: 'stand_road', x: 740, z: 340, r: 120 }, { id: 'stand_ranch', x: 740, z: 600, r: 130 }] : [],   // her light is free on every side of the banks: who comes with an empty moon (after a fall) is never shut out or in (VERIFY1 P10)
     changing: now && !over ? [] : [slabRow],
   };
 }

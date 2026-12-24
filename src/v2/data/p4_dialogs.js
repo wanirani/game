@@ -43,7 +43,7 @@ export const P4_DIALOGS = {
     },
   ],
   'p4.chain_clear': [{ pages: [['greta', '백작네 대장장이야.\n한 놈이면 둘도 온다. 조심해.']] }],
-  'p4.ditch': [{ pages: [['kael', '(다리가 탔다. 뛰기엔 넓다.\n걸 고리도 없다.)']] }],
+  'p4.ditch': [{ pages: [['kael', '(나무다리가 탔다. 뛰기엔 넓다.\n걸 고리도 없다.)']] }],
   'p4.osvin': [
     {
       pages: [

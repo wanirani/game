@@ -447,8 +447,8 @@ export const P4_TEXT = {
     play_bran_boss: { title: '브란 — 용광로의 닻', sub: '여긴 내 근무요' },
   },
   areas: {
-    west_now: { name: '불탄 목장', sub: '안개 낀 서쪽 길과 요새 마당' },
-    west_past: { name: '서쪽 목장', sub: '다시 쌓는 요새' },
+    west_now: { name: '서쪽 들판', sub: '안개 낀 길과 불탄 목장' },
+    west_past: { name: '서쪽 들판', sub: '다시 쌓는 요새' },
     forge_now: { name: '지하 대장간', sub: '멈춘 불과 검은 쇠' },
     forge_past: { name: '지하 대장간', sub: '불이 살아 있는 밤' },
   },

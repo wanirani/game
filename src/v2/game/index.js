@@ -341,7 +341,7 @@ export default class V2Game extends Scene {
   wakeGroup(group) {
     if (group === 'door_guard') this._age(KINDS.elsebeth);   // (her second body is fetched during the last fight before her door)
     const SP = this.W?.spawns ?? [], E = this.sim?.enemies ?? []; let n = 0;
-    for (let i = 0; i < E.length; i++) { const e = E[i], g = e.group ?? (E.length === SP.length ? SP[i].group : null); if (g !== group || e.dead || e.state === 'dead') continue; if (this.sim.wake && !e.active) this.sim.wake(e); e.active = true; if (e.state === 'idle') { e.state = 'chase'; e.stateT = 0; } n++; }
+    for (let i = 0; i < E.length; i++) { const e = E[i], g = e.group ?? (E.length === SP.length ? SP[i].group : null); if (g !== group || e.dead || e.state === 'dead') continue; if (e.early === true) this.host._here(e); if (this.sim.wake && !e.active) this.sim.wake(e); e.active = true; if (e.state === 'idle') { e.state = 'chase'; e.stateT = 0; } n++; }
     return n;
   }
   /** the hero stepped into an open exit: fade to black, load the target area at the named spawn, fade back in. A target that is not built says so. */
@@ -1203,7 +1203,7 @@ export default class V2Game extends Scene {
     // three corpses of the 1697 square stood like statues beside a hero who came down from the church (the owner, 2026-11-18). Tested every sixth tick;
     // groups that sleep on purpose (spawns[].wake = 'trigger') and have no trigger left stay asleep.
     if ((this._wakeN = ((this._wakeN | 0) + 1) % 6) === 0 && !h.dead) {
-      const E = sim.enemies;
+      const E = sim.enemies; if (this.host !== null && this.host.earlyN > 0 && (this._earlyT = ((this._earlyT | 0) + 1) % 10) === 0) this.host._early(E);
       for (let j = 0; j < E.length; j++) {
         const e = E[j]; if (e.active || e.dead || e.state === 'dead') continue;
         const dx = e.x - h.x, dz = e.z - h.z;

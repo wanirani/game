@@ -104,7 +104,7 @@ Keeping rules (GDD): iron rusts unless it is oiled · wood burns, and this fortr
 
 ## 4. The places
 
-### 4.1 `west` — 「불탄 목장」 tonight, 「서쪽 목장」 that night (room `field`, 1500 × 3000, 7 screens)
+### 4.1 `west` — 「서쪽 들판」 on both nights (the ranch, 「불탄 목장」 tonight, lies in it; VERIFY1 L9) (room `field`, 1500 × 3000, 7 screens)
 
 ```
  z 3000 ┌───────────────────────────────┐
@@ -551,7 +551,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 그레타: 백작네 대장장이야.｜한 놈이면 둘도 온다. 조심해.
 
 [ev6_ditch]
-카엘: (다리가 탔다. 뛰기엔 넓다.｜걸 고리도 없다.)
+카엘: (나무다리가 탔다. 뛰기엔 넓다.｜걸 고리도 없다.)
 
 [ev6_osvin]
 오스빈: 성에서 왔으면 돌아가게.｜벽 쌓는 중일세.
@@ -951,8 +951,8 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
   "seqPrefix": "ev6_",
   "tablePrefix": "p4_",
   "areas": {
-    "west_now": {"name": "불탄 목장", "sub": "안개 낀 서쪽 길과 요새 마당", "era": "now", "twin": "west_past", "room": "field", "music": "west_now"},
-    "west_past": {"name": "서쪽 목장", "sub": "다시 쌓는 요새", "era": "past", "twin": "west_now", "room": "field", "music": "west_past"},
+    "west_now": {"name": "서쪽 들판", "sub": "안개 낀 길과 불탄 목장", "era": "now", "twin": "west_past", "room": "field", "music": "west_now"},
+    "west_past": {"name": "서쪽 들판", "sub": "다시 쌓는 요새", "era": "past", "twin": "west_now", "room": "field", "music": "west_past"},
     "forge_now": {"name": "지하 대장간", "sub": "멈춘 불과 검은 쇠", "era": "now", "twin": "forge_past", "room": "hall", "music": "forge_now"},
     "forge_past": {"name": "지하 대장간", "sub": "불이 살아 있는 밤", "era": "past", "twin": "forge_now", "room": "hall", "music": "forge_past"}
   },
