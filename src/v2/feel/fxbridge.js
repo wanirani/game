@@ -119,7 +119,7 @@ export function bindFxSound(feel) {
     strike(fx, weapon, material, strength, flags, x, y, z, dx, dz) {
       B.weapon = weapon; B.material = material; B.strength = strength; B.flags = flags; B.last = null;
       const name = hitPreset(weapon, strength, flags);
-      if (fx) fx.playAt(PRESET_IDS[name], x, y, z, dx, dz, flags & FLAG.parry ? 1.5 : weapon === 'iron' && strength === 'M' ? 0.8 : 1, x, y, z);   // HAND: Bran's two quick blows ask for a smaller light than his third (fx hitBlunt: below 0.9)
+      if (fx) fx.playAt(PRESET_IDS[name], x, y, z, dx, dz, flags & FLAG.parry ? 1.5 : weapon === 'iron' && strength !== 'F' ? 0.8 : 1, x, y, z);   // HAND: Bran's quick blows and his ram ask for a smaller light than his third blow (fx hitBlunt: below 0.9)
       else B.onEvent(flags & FLAG.parry ? 'hit.parry' : name, x, y, z, 1);          // 효과 엔진이 없을 때(WebGL1): 소리만
       B.weapon = null; B.material = 'flesh'; B.strength = null; B.flags = -1;
       return B.last;

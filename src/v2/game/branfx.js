@@ -29,7 +29,7 @@ export class BranFx {
       if (b === 'start') { this.t = this.l = 0; P.emit(PUFF, h.x - dx * 14, y + 6, h.z - dz * 14, 0, 1, 0, 0.7, y); }
       else if (b === 'catch') { P.emit(GRIND, px, y + 62, pz, 0, 1, 0, 2, y); fx.light(px, y + 60, pz, 170, BRONZE, 0.8, 0.16, 0, 0); }
       else if (b === 'crush') { P.emit(FAN, px, y + 60, pz, -dx * 0.5, 0.7, -dz * 0.5, 0.8, y); P.emit(STONES, px, y + 30, pz, 0, 1, 0, 1, y); P.emit(PUFF, px, y + 10, pz, 0, 1, 0, 1.2, y); fx.groundY = y; fx.rings.play(R_CRUSH, px, y + 20, pz, 1, 1); fx.groundY = 0; fx.light(px, y + 60, pz, 300, BRONZE, 1.2, 0.3, 0, 0); }
-      else if (b === 'bump') { P.emit(FAN, px, y + 64, pz, -dx * 0.4, 0.8, -dz * 0.4, 0.5, y); fx.light(px, y + 60, pz, 230, BRONZE, 1, 0.22, 0, 0); }
+      else if (b === 'bump') { P.emit(FAN, px + dx * 8, y + 104, pz + dz * 8, -dx * 0.4, 0.8, -dz * 0.4, 0.4, y); fx.light(px, y + 20, pz, 150, BRONZE, 0.6, 0.2, 0, 0); }   // (HAND: over the rim of the shield, the light low: with the blow's own flash at one place it was a white ball that hid them both)
     } else if (name === 'shove') {
       if (b === 'meet') { this.t = this.l = 0; P.emit(FAN, px, y + 78, pz, -dz * 0.2, 0.9, dx * 0.2, 1, y); P.emit(PUFF, h.x - dx * 26, y + 5, h.z - dz * 26, 0, 1, 0, 1.2, y); fx.light(px, y + 70, pz, 300, BRONZE, 1.2, 0.26, 0, 0); }
       else if (b === 'thrown') { P.emit(FAN, px, y + 66, pz, dx, 0.35, dz, 1.4, y); P.emit(STONES, px, y + 6, pz, 0, 1, 0, 1.1, y); P.emit(PUFF, px, y + 8, pz, 0, 1, 0, 1.3, y); fx.groundY = y; fx.rings.play(R_THROW, px, y + 22, pz, 1, 1); fx.groundY = 0; fx.light(px, y + 70, pz, 340, BRONZE, 1.3, 0.34, 0, 0); }

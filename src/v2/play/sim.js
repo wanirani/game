@@ -967,7 +967,7 @@ export class Sim {
     h.dodged = false;
     let ax = -dirX, az = -dirZ;   // 영웅에서 때린 쪽으로
     if (from) { const d = hyp(from.x - h.x, from.z - h.z); if (d > 1) { ax = (from.x - h.x) / d; az = (from.z - h.z) / d; } }
-    if (this.kit.answer !== null) { this.ex = ax; this.ez = az; const r = this.kit.answer(this, h, dmg, src); if (r !== null) return r; }   // PIECE 4: a shield (bran.js)
+    if (this.kit.answer !== null) { this.ex = ax; this.ez = az; const r = this.kit.answer(this, h, dmg, src); if (r !== null) return r; if (this.kit.id === 'bran') dmg = Math.max(1, Math.round(dmg * T.bran.hide)); }   // PIECE 4: a shield (bran.js), and a smith's leather under the iron
     const facingIt = ax * h.dirX + az * h.dirZ > Math.cos(T.guardArc * RAD);
     if (h.guard && facingIt) {
       const px = h.x + ax * 26, py = h.y + 62, pz = h.z + az * 26;

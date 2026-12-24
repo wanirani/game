@@ -7,3 +7,4 @@
 - 23:31 chapter5_states --only scene (new: rows with a film or a swap and no save step, the app closed at tick 60 and at the end), from the lent hammer on: ev6_captain, ev6_handover, ev6_gareth_kneel: 6 of 6 ok (the handover runs again after the load, he is Bran). story_walk4: 11103 states of the full version, 0 without a way on.
 - 23:34 --only scene complete: 12 checks, 2 FAIL were the tool's (ev6_anchor_back is once:false and never stands in the done list): mended in the tool. All rows with a film, a swap or the hold from the lent hammer to the inn go on after a closed app.
 - 23:36 chapter5_beats --bran 1 --odd pause: the pause opened and closed 103 times inside scenes, veils and journeys: rows missing 0, failed 0, page errors 0, ALL OK.
+- 23:39 chapter5_beats of the cut version (Bran called only): 79 rows, missing 0, failed 0, page errors 0, ALL OK. Running: its saves opened in the full version (states --only app1).
