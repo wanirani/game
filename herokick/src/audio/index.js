@@ -46,7 +46,7 @@ let matchAudio = null;
  */
 export function loadMatchAudio() {
   if (!matchAudio) {
-    matchAudio = Promise.all([import('./matchfx.js'), loadMatchSfx(), filesIn(), import('./stands.js'), import('./calls.js'), import('./sfx_career.js')]).then(([fx, , , st, ca]) => { fx.installMatchFx(AudioSys, st.Stands, ca.Calls); return fx; }, (err) => {
+    matchAudio = Promise.all([import('./matchfx.js'), loadMatchSfx(), filesIn(), import('./stands.js'), import('./calls.js')]).then(([fx, , , st, ca]) => { fx.installMatchFx(AudioSys, st.Stands, ca.Calls); return fx; }, (err) => {
       console.warn('[hk:audio] 경기의 소리를 받지 못함', err);
       matchAudio = null;
       return null;
@@ -338,7 +338,8 @@ export class AudioSys {
   // ── 생명 주기 ──────────────────────────────────────────────────────────────
 
   async load(info) {
-    await loadMatchAudio();
+    const own = info && info.context && info.context.mode === 'career' ? import('./sfx_career.js').catch(() => null) : null;   // 미션의 소리: 도전 경기에서만 (다른 곳은 'ui:sfx' 가 그때 받는다)
+    await loadMatchAudio(); await own;
     if (this._tailDown) this._tailDown();                  // 지난 경기의 끝이 아직 난다: 새 경기에 자리를 내준다
     this._want.sound = info && info.context && info.context.venue ? (await import('./crowd_few.js')).soundFor(info.context) : null;
     if (this._planStands) this._planStands(info);          // 이 경기의 응원석 (stands.js)
