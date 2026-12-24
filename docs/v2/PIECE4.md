@@ -1230,7 +1230,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "fog_part": {"action": "skill1", "until": "play.light:fog", "label": "안개", "tip": "「등불」을 누르면 세라의 빛이 안개를 걷습니다."},
     "chain_hook": {"action": "dash", "until": "play.hookHeld", "label": "사슬 갈고리", "tip": "붉은 줄이 보이면 멈춰 서서 「구르기」로 막으세요."},
     "lean": {"action": null, "until": "play.lean", "label": "밀기", "tip": "종 무늬가 있는 돌에 몸을 대고 밀면 미끄러집니다."},
-    "iron_glow": {"action": "attack", "until": "play.glowHit", "label": "달아오른 쇠", "tip": "쇠가 붉게 달아올랐을 때 치면 더 크게 다칩니다."},
+    "iron_glow": {"action": "attack", "until": "play.glowHit", "label": "달아오른 쇠", "tip": "달아오른 쇠를 치면 적이 더 크게 다칩니다."},
     "still_fire": {"action": "ult", "until": "play.thaw", "label": "멈춘 불", "tip": "멈춘 불 앞에서 「종」을 짧게 누르면 불이 풀립니다."},
     "white_heat": {"action": "attack", "until": "play.heat", "label": "벼리기", "tip": "쇠가 하얗게 빛날 때 「공격」을 누르세요."},
     "bran_call": {"action": "skill1", "until": "play.ally", "label": "브란의 방패", "tip": "「방패」를 누르면 브란이 앞으로 뛰어들어 막아 줍니다."},

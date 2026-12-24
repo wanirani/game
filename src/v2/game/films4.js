@@ -98,9 +98,9 @@ const LEAD = (d) => (d.sc.heroId ?? 'kael');
 const alone = (d, id) => { const b = body(d, id); return both(d, b, b, { dist: 250, up: 6 }); };
 
 /** four pages of the two: Bran at the left of the picture looking right (his shield is on the far arm then: at the right it hid him whole), the hunter before him, the eye south of them (STAGE) */
-const shieldRight = (d, x0, x1, z, y) => {
+const shieldRight = (d, x0, x1, z, y, back = 222) => {
   const place = () => { const lead = d.sc.heroId === 'bran', q = body(d, lead ? 'kael' : 'bran'); if (!q?.p || !d.sc.people.standAt) return false; d.mark(lead ? x0 : x1, z, lead ? x1 : x0, z); d.sc.people.standAt(q.p, lead ? x1 : x0, y, z, lead ? -1 : 1, 0); return true; }, m = (x0 + x1) / 2;
-  return [() => (place() ? [[m - 14, y + 108, z - 222], [m - 8, y + 107, z - 214], [m, y + 82, z], [m, y + 83, z]] : undefined), 'keep', 'keep', 'keep'];
+  return [() => (place() ? [[m - 14, y + 108, z - back], [m - 8, y + 107, z - back + 6], [m, y + 82, z], [m, y + 83, z]] : undefined), 'keep', 'keep', 'keep'];
 };
 
 export const PAGES4 = {
@@ -117,7 +117,7 @@ export const PAGES4 = {
   'p4.scale_door': with2(1, 'bran', 'kael'),
   'p4.rail': (d, h) => { const b = body(d, LEAD(d)); return hold(1, () => both(d, b, b, { dist: 250, up: 8 })); },
   // the great wheel stands at z 2398: both step back from it, or its spokes stand before their faces
-  'p4.corridor_end': (d, h) => shieldRight(d, 2870, 2982, 2318, h.y),
+  'p4.corridor_end': (d, h) => shieldRight(d, 2870, 2982, 2318, h.y, 184),
   'p4.loren': (d) => [() => alone(d, 'bran')],
   'p4.cool': (d, h) => [() => both(d, body(d, 'rook'), body(d, LEAD(d))), ...shieldRight(d, h.x, h.x + 112, h.z, h.y).slice(0, 2)],
   // the supper of five: he who does not sit stands at the door; whoever speaks at the table is found by the director
@@ -125,7 +125,8 @@ export const PAGES4 = {
   'p4.inn_night.2': with2(4, 'bran', 'kael', { dist: 250 }), 'p4.post': with2(3, 'bran', 'kael', { dist: 220 }),
   'p4.loan': (d, h) => shieldRight(d, h.x, h.x + 112, h.z, h.y),
   // the captain: he and Bran, the anvil never before the glass
-  'p4.captain': (d) => hold(3, () => both(d, brother(d, 'gareth'), body(d, 'bran') ?? body(d, LEAD(d)), { dist: 300, up: 6 })),
+  'p4.captain': (d) => [[[1290, 200, 1846], [1296, 197, 1856], [1478, 92, 2130], [1480, 93, 2130]], 'keep',   // (over the anvil, not through it; Bran from his free side: from the south his shield hid him whole)
+    () => { const b = d.sc.heroId === 'bran' ? null : body(d, 'bran'); return b ? [[b.x - 158, b.y + 110, b.z + 78], [b.x - 154, b.y + 109, b.z + 76], [b.x, b.y + 86, b.z], [b.x, b.y + 87, b.z]] : undefined; }],
   'p4.captain_2': (d) => hold(1, () => both(d, brother(d, 'gareth'), body(d, LEAD(d)), { dist: 300, up: 6 })),
   'p4.gareth_kneel': (d) => hold(6, () => both(d, brother(d, 'gareth'), body(d, 'bran') ?? body(d, LEAD(d)), { dist: 220, up: 2 })),
 };
