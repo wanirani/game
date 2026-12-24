@@ -514,6 +514,6 @@ No new area field. `convent_now` only: walls carry `kit.skin` (ENV_KIT 27.12), t
 - **Chunk on lights and marks:** in a stage with `trod`, `W.env.fx.glows / pools / shadows` and `decals` carry `chunk`. Rooms lie over one another here: whoever draws them must leave out those whose chunk is hidden, else a stain of the hub hangs over the captain.
 - **Chunk `coolrock`:** the dark rock round R6. Only the rooms with `x0 2150` in `hide` show it.
 - **Do not put a `floor` with `walk: false` beside a room:** it is a solid box 220 thick. Use `rockground` (only seen). What stands higher than the hunter before him is cut out of the picture: rock at his side must lie at his feet.
-- **Free floor:** corridor posts and niches stand 15 and 12 out from the wall and have no box. R6: rack 2214..2518 x 2328..2400, basins 2203..2347 x 2171..2281 and 2505..2649 x 2085..2195, Rook's cloth 2370..2478 x 1984..2036.
+- **Free floor:** corridor posts and niches stand 15 and 12 out from the wall and have no box. R6: rack 2210..2462 x 2328..2400 (188 free inside the door of the corridor), basins 2203..2347 x 2171..2281 and 2505..2649 x 2085..2195, Rook's cloth 2370..2478 x 1984..2036.
 - **Props:** `firepost { side, h, lit }` · `farroom { w, d, h, c, side }` (what is seen through a side door) · `rockground { w, d, k }` · `furnacebed` · `smithstone { w, h, lit }` · `rookwares { w }`; `sunniche` takes `dim`.
 - **Grates:** g2 is x 1095, w 150. The west wall of the passage is flush at x 900 from R3 to the hub, so beside every grate 120 px are free.

@@ -6,3 +6,4 @@
 - 16:52 looked at v4 (cooling, arena, corridor out, 1697 dark): Rook's wares now on a cloth, dark rock round R6, doorways closed; grate 2 is 1095 w150 (120 free from the wall at 900).
 - 16:55 balance measured -> tune.md. Lights, pools, shadows and marks now carry their chunk (env/build.js, forge.js): index.js must leave out those of hidden chunks (exact edits in the REPORT).
 - 16:59 proofs running; AREA_FORMAT 18.9 written; west_now/past has 2 validator errors each (not mine: enemies 8 and 9).
+- 17:01 look_read 1: hunter 1.61-4.11 everywhere, foes gate 1.29, side 1.34, 1697 anvil 1.34 (floor behind them too bright): moon patch, side gate lamps, furnace light of 1697 lowered; measuring again. gareth_look --full: page errors none.
