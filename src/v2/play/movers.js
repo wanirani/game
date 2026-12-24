@@ -3,8 +3,8 @@
 //   sim.mv = { leans, plates, grates, flames, still, heat, smith }   the area's rows plus: k 0..1 (how far it has moved, held, burnt down, how white it is) · on (its condition; a row with `when` is off until sim.setWhen(id, true)) ·
 //     done (its flag stood when the area was built, or it has happened since) · state: leans 'rest' | 'push' | 'slide' | 'home' · still 'still' | 'thaw' | 'out' · plates 'idle' | 'half' | 'open' · heat 'cold' | 'white' | 'wait' | 'done'
 //     leans: p 0..1 = how long he has leaned · plates: lit[i] for ids[i] · heat: n = blows that counted, t = s in its turn of HEAT.turn
-//     grates: k 0 = up .. 1 = down, state 'up' | 'warn' | 'down' | 'still' (its condition is gone: it hangs open), w 0..1 = how far the warning has run. (x, z) = its middle, w wide, d deep
-//     flames: k 0..1 = how high the fire stands, state 'off' | 'warn' | 'on' | 'out' (for good), w as above, split = null or { x, z, w, l } = the shield that parts it and the free box round it (w across, l along the way)
+//     grates: k 0 = up .. 1 = down, state 'up' | 'warn' | 'down' | 'still' (its condition is gone: it hangs open), wk 0..1 = how far the warning has run. (x, z) = its middle, w wide, d deep, gy = its floor
+//     flames: k 0..1 = how high the fire stands, state 'off' | 'warn' | 'on' | 'out' (for good), wk as above, split = null or { x, z, w, l } = the shield that parts it and the free box round it (w across, l along the way)
 //     smith: null or { id, x, z, n = strokes so far, wait = somebody stands too near, k 0..1 = the hammer goes up, state 'off' | 'work' | 'wait' | 'done', t = s since his last stroke, clear = s the room has been empty }
 //   Events, one plain object each: stroke { id, n } · gustHeld { id, n } · flameOut { id } · lean { id } · plates { id } · plateShut { id } · thaw { id } · heat { id, n } · heatDull { id }
 import { attackRow } from './bosskit.js';
@@ -39,10 +39,10 @@ export function initMovers(S) {
   for (const q of mv.plates) { q.state = q.done ? 'open' : 'idle'; q.lit = q.ids.map(() => q.done); q.lone = 0.5; q.lone = 0; q.said = false; }
   for (const q of mv.still) { q.state = q.done ? 'out' : 'still'; q.boxes = B.filter((b) => mine(b, q.part ?? q.id)); if (!q.boxes.length && !q.done) { const b = newBox(B, '_still_' + q.id, true); b.x0 = q.x; b.x1 = q.x + q.w; b.z0 = q.z; b.z1 = q.z + q.d; b.y0 = (q.y ?? 0) - 20; b.y1 = (q.y ?? 0) + q.h; q.boxes.push(b); } for (const b of q.boxes) b.solid = !q.done; }
   mv.grates.forEach((q, i) => {
-    q.lag = q.lag ?? i * GRATE.lag; q.half = (q.w ?? 180) / 2; q.dh = (q.d ?? GRATE.d) / 2; q.up ??= 1.6; q.warn ??= 0.8; q.down ??= 1.2; q.w = 0.5; q.w = 0; q.hit = false; q.state = 'still'; q.atk = trap('grate', q.dmg ?? 12, 'blunt', q.warn, q.down);
+    q.lag = q.lag ?? i * GRATE.lag; q.half = (q.w ?? 180) / 2; q.dh = (q.d ?? GRATE.d) / 2; q.up ??= 1.6; q.warn ??= 0.8; q.down ??= 1.2; q.wk = 0.5; q.wk = 0; q.hit = false; q.state = 'still'; q.atk = trap('grate', q.dmg ?? 12, 'blunt', q.warn, q.down);
     const id = '_grate_' + q.id; let b = B.find((v) => v.actor === id); if (b === undefined) b = newBox(B, id, false); b.solid = false; b.x0 = q.x - q.half; b.x1 = q.x + q.half; b.z0 = q.z - q.dh; b.z1 = q.z + q.dh; const y = q.y ?? groundOf(S, q.x, q.z); b.y0 = y - 20; b.y1 = y + 200; q.gy = 0.5; q.gy = y; q.box = b;
   });
-  for (const q of mv.flames) { q.d ??= 120; q.warn ??= 0.5; q.w = 0.5; q.w = 0; q.gy = 0.5; q.gy = q.y ?? groundOf(S, (q.x0 + q.x1) / 2, q.z); q.held = 0.5; q.held = 0; q.n = 0; q.told = false; q.sp = { x: 0.5, z: 0.5, w: 0.5, l: 0.5 }; q.split = q.sp; q.split = null; q.state = q.done ? 'out' : 'off'; if (q.done) q.k = 0; q.atk = trap('fire_breath', q.dmg ?? 14, 'magic', q.warn, q.secsOn); }
+  for (const q of mv.flames) { q.d ??= 120; q.warn ??= 0.5; q.wk = 0.5; q.wk = 0; q.gy = 0.5; q.gy = q.y ?? groundOf(S, (q.x0 + q.x1) / 2, q.z); q.held = 0.5; q.held = 0; q.n = 0; q.told = false; q.sp = { x: 0.5, z: 0.5, w: 0.5, l: 0.5 }; q.split = q.sp; q.split = null; q.state = q.done ? 'out' : 'off'; if (q.done) q.k = 0; q.atk = trap('fire_breath', q.dmg ?? 14, 'magic', q.warn, q.secsOn); }
   mv.smith = smith;
   for (const q of mv.heat) { q.state = q.done ? 'done' : 'cold'; q.n = 0; q.pt = { x: 0.5, z: 0.5, y: 0.5, r: 6, h: 90 }; }
 }
@@ -128,12 +128,12 @@ export function ringMovers(S, r) {
 /** a body under it: he stands in its opening, or would when it were a wall */
 const under = (q, o) => o.x > q.x - q.half - o.r && o.x < q.x + q.half + o.r && o.z > q.z - q.dh - o.r && o.z < q.z + q.dh + o.r && Math.abs(o.y - q.gy) < 90;
 function grate(S, q, dt) {
-  const b = q.box, h = S.hero; if (!q.on) { q.state = 'still'; q.w = 0; q.t = 0; q.hit = false; if (q.k > 0) q.k = Math.max(0, q.k - dt / GRATE.rise); b.solid = false; return; }
+  const b = q.box, h = S.hero; if (!q.on) { q.state = 'still'; q.wk = 0; q.t = 0; q.hit = false; if (q.k > 0) q.k = Math.max(0, q.k - dt / GRATE.rise); b.solid = false; return; }
   if (q.state === 'still') { q.state = 'up'; q.t = -q.lag; }
   if (S.hold) return;   // (the story holds him: nothing falls, nothing rises)
   q.t += dt; const a = q.up, c = a + q.warn;
   if (q.t >= c + q.down) { q.t -= c + q.down; q.hit = false; }
-  q.state = q.t < a ? 'up' : q.t < c ? 'warn' : 'down'; q.w = q.state === 'warn' ? (q.t - a) / q.warn : 0;
+  q.state = q.t < a ? 'up' : q.t < c ? 'warn' : 'down'; q.wk = q.state === 'warn' ? (q.t - a) / q.warn : 0;
   if (q.state !== 'down') { q.k = Math.max(0, q.k - dt / GRATE.rise); if (q.k < GRATE.wall) b.solid = false; return; }
   let k = Math.min(1, q.k + dt / GRATE.fall);
   if (!b.solid && k > GRATE.hit) {   // it is at his head: who stands there holds it up until he is out of it. It strikes the hunter once; bodies of others only stop it
@@ -155,10 +155,10 @@ function parted(S, q) {
 /** black burnt bones and the brothers stand in it unhurt (they are made of it): only the hero burns */
 function flame(S, q, dt) {
   const h = S.hero; if (q.state === 'out') { q.k = Math.max(0, q.k - dt / FIRE.down); q.split = null; return; }
-  if (!q.on) { q.state = 'off'; q.t = 0; q.w = 0; q.n = 0; q.split = null; q.k = Math.max(0, q.k - dt / FIRE.down); return; }
+  if (!q.on) { q.state = 'off'; q.t = 0; q.wk = 0; q.n = 0; q.split = null; q.k = Math.max(0, q.k - dt / FIRE.down); return; }
   q.split = parted(S, q); if (S.hold) return;
-  const own = S.kit.id === 'bran', last = q.last === true && own, a = q.off - q.warn, c = q.off, was = q.state; q.t += dt; if (last && q.t >= c) q.t = c; else if (q.t >= c + q.secsOn) q.t -= c + q.secsOn;   // (the last fire has no pause for him who can hold it; for the hunter it breathes like the others)
-  q.state = q.t < a ? 'off' : q.t < c ? 'warn' : 'on'; q.w = q.state === 'warn' ? (q.t - a) / q.warn : 0;
+  const own = S.kit.id === 'bran', last = q.last === true && own, a = q.off - q.warn, c = q.off, was = q.state; q.t += dt; if (last) q.t = c; else if (q.t >= c + q.secsOn) q.t -= c + q.secsOn;   // (the last fire has no pause for him who can hold it; for the hunter it breathes like the others)
+  q.state = q.t < a ? 'off' : q.t < c ? 'warn' : 'on'; q.wk = q.state === 'warn' ? (q.t - a) / q.warn : 0;
   if (q.state !== 'on') { q.k = Math.max(0, q.k - dt / FIRE.down); return; }
   if (was !== 'on') { q.held = 0; q.told = false; } q.k = Math.min(1, q.k + dt / FIRE.up);
   const dz = h.z - q.z, m = q.d / 2 + h.r; if (h.dead || q.k < FIRE.burn || h.x < q.x0 || h.x > q.x1 || dz <= -m || dz >= m || h.y > q.gy + FIRE.h || h.y < q.gy - 120) return;
@@ -173,7 +173,7 @@ function flame(S, q, dt) {
 }
 function held(S, q) { q.n++; gustPassed(S); S.emit('gustHeld', { id: q.id, n: q.n }); }
 /** the six shields have gone forward (bran.js, his great blow): the last fire within their reach is out for good */
-export function oathMovers(S) { const L = S.mv.flames, h = S.hero; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.last !== true || !q.on || q.state === 'out' || h.x < q.x0 || h.x > q.x1 || Math.abs(h.z - q.z) > 700) continue; q.state = 'out'; q.done = true; q.w = 0; S.emit('flameOut', { id: q.id }); } }
+export function oathMovers(S) { const L = S.mv.flames, h = S.hero; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.last !== true || !q.on || q.state === 'out' || h.x < q.x0 || h.x > q.x1 || Math.abs(h.z - q.z) > 700) continue; q.state = 'out'; q.done = true; q.wk = 0; S.emit('flameOut', { id: q.id }); } }
 
 // ───────── the smith at the count's chain ─────────
 function smithOf(W) {
@@ -214,4 +214,4 @@ export function heatHits(S, h, mv) {
   }
 }
 /** after a fall: a stone that slides goes on, one he only leaned on lies still */
-export function reviveMovers(S) { const M = S.mv; for (const q of M.leans) if (q.state === 'push') { q.state = 'rest'; q.p = 0; } for (const q of M.plates) if (!q.done) { q.k = 0; q.lone = 0; } for (const q of M.grates) { q.t = -q.lag; q.k = 0; q.w = 0; q.hit = false; q.box.solid = false; if (q.state !== 'still') q.state = 'up'; } for (const q of M.flames) if (q.state !== 'out') { q.t = 0; q.k = 0; q.w = 0; q.n = 0; q.split = null; q.state = 'off'; } }
+export function reviveMovers(S) { const M = S.mv; for (const q of M.leans) if (q.state === 'push') { q.state = 'rest'; q.p = 0; } for (const q of M.plates) if (!q.done) { q.k = 0; q.lone = 0; } for (const q of M.grates) { q.t = -q.lag; q.k = 0; q.wk = 0; q.hit = false; q.box.solid = false; if (q.state !== 'still') q.state = 'up'; } for (const q of M.flames) if (q.state !== 'out') { q.t = 0; q.k = 0; q.wk = 0; q.n = 0; q.split = null; q.state = 'off'; } }

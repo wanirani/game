@@ -41,7 +41,10 @@ export function createHud(game, opts = {}) {
   let last = null, released = false, resting = false;
   // PIECE 4 (state.hold, UI_API 12.2): a button is held in the middle of a talk: the box stays, but it is not modal for the pad, and it keeps clear of the button
   const HP = new Float64Array(3), holding = () => !!last && !!last.hold && !pause.open && !screens.open && !end.open;
-  function holdRight() { if (!pad || !pad.at(0, HP) || (opts.forceMode ?? input?.mode ?? 'touch') !== 'touch' || !last || HP[0] < window.innerWidth / 2) return 1e6; const r = game.canvasRect ?? { x: 0, w: window.innerWidth }; return Math.round((HP[0] - HP[2] * 0.5 - 22 - r.x) / (r.w || 1) * last.viewW); }
+  function holdRight() {
+    if (!pad || !pad.at(0, HP) || (opts.forceMode ?? input?.mode ?? 'touch') !== 'touch') return 1e6; const r = game.canvasRect ?? { x: 0, w: window.innerWidth }, left = HP[0] < window.innerWidth / 2, e = HP[2] * 0.56 + 22;
+    return Math.round(((left ? HP[0] + e : HP[0] - e) - r.x) / (r.w || 1) * last.viewW) * (left ? -1 : 1);
+  }
   // after the second fall in one room (not on 「이야기」) one quiet line, once a room, when he stands again and nobody speaks: the difficulty can be lowered
   const F = { dead: false, area: '', sec: '', n: 0, wait: 0, area2: '', sec2: '' };
   function falls(dt, s) {

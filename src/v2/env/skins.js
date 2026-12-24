@@ -49,3 +49,14 @@ const yard = (C) => () => ({ soil: (x, y, z) => { const a = vnoise(x / 170 + 6.2
 const both = (Y, M) => (S) => ({ ...Y(S), sod: M(S).sod });
 GROUNDS.west_now = both(yard({ base: [0.78, 0.8, 0.92], dust: [1.45, 1.62, 1.98], dark: [0.34, 0.33, 0.38], grit: [1.2, 1.3, 1.5] }), meadow({ heath: [0.5, 0.44, 0.5], green: [0.62, 0.62, 0.62], straw: [1.16, 1.08, 1.2], trod: [0.86, 0.76, 0.76], moss: [1, 1, 1] }, 1));
 GROUNDS.west_past = both(yard({ base: [1.26, 1.08, 0.84], dust: [1.66, 1.56, 1.36], dark: [0.78, 0.86, 0.5], grit: [1.5, 1.36, 1.12] }), meadow({ heath: [1.32, 1.0, 0.5], green: [0.92, 0.94, 0.5], straw: [1.8, 1.34, 0.64], trod: [1.16, 0.96, 0.7], moss: [1, 1, 1] }, 1));
+/**
+ * PIECE 4 (FORGE-A): the floors of the forge. stage.trod = [{ w, y (the floor's height), pts: [[x, z], ...] }] = where feet have gone. Tonight soot lies on everything and the ways are worn bare in it; coal dust in clouds, rust where water
+ * stood. 1697: swept, warm, the ways polished. No triangle, no draw call (as `meadow`). The floors want a light grid of 50 or finer.
+ */
+const smithy = (C) => (S) => {
+  const T = S.trod ?? [], way = (x, y, z) => { let k = 0; const j = (vnoise(x / 46 + 2.2, z / 40 + 6.1) - 0.5) * 46; for (const t of T) { if (Math.abs((t.y ?? 0) - y) > 40) continue; const d = roadDist([t], x, z); k = Math.max(k, 1 - sm(t.w * 0.5, t.w * 1.15, d + j)); } return k; };
+  const at = (A) => (x, y, z) => { const a = vnoise(x / 150 + 3.7, z / 120 + 9.4), b = vnoise(x / 48 + 7.7, z / 40 + 1.3), c = vnoise(x / 210 + 21.3, z / 170 + 4.4); let q = mix(A.soot, A.base, sm(0.3, 0.62, a + (b - 0.5) * 0.4)); q = mix(q, A.rust, 0.8 * sm(0.56, 0.76, c + (b - 0.5) * 0.3)); return mix(q, A.way, way(x, y, z)); };
+  return Object.fromEntries(Object.entries(C).map(([m, A]) => [m, at(A)]));
+};
+GROUNDS.forge_now = smithy({ ironfloor: { soot: [0.34, 0.32, 0.36], base: [0.78, 0.74, 0.76], rust: [1.02, 0.6, 0.42], way: [1.3, 1.22, 1.2] }, slabs: { soot: [0.4, 0.38, 0.4], base: [0.8, 0.78, 0.82], rust: [0.62, 0.5, 0.44], way: [1.26, 1.22, 1.24] }, cellar: { soot: [0.4, 0.38, 0.4], base: [0.8, 0.8, 0.84], rust: [0.7, 0.52, 0.42], way: [1.3, 1.24, 1.2] } });
+GROUNDS.forge_past = smithy({ ironfloor: { soot: [0.66, 0.6, 0.56], base: [0.95, 0.9, 0.86], rust: [1.2, 0.86, 0.62], way: [1.34, 1.24, 1.12] }, oldbrick: { soot: [0.6, 0.5, 0.46], base: [1.02, 0.9, 0.82], rust: [1.26, 0.92, 0.7], way: [1.42, 1.24, 1.1] }, planks: { soot: [0.7, 0.62, 0.56], base: [1.05, 0.96, 0.88], rust: [1.2, 1.0, 0.78], way: [1.42, 1.3, 1.16] }, slabs: { soot: [0.8, 0.76, 0.7], base: [1.08, 1.02, 0.94], rust: [1.16, 1.04, 0.86], way: [1.36, 1.28, 1.16] } });

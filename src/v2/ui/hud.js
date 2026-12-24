@@ -34,14 +34,16 @@ const over = (H, x, y, w, h) => { const a = Math.min(x + w, H[8]) - Math.max(x -
 const NUM_SLOTS = 40, CALL_SLOTS = 10, TOAST_SLOTS = 3, PROMPT_SLOTS = 4;
 const KEY_NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', Enter: 'Enter', Escape: 'Esc', Tab: 'Tab' };
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start'];
+const LESSON_GUARD = { bran_guard: 1, bran_ram: 1, chain_hook: 1 };   // PIECE 4: three lessons of the roll's button that speak of the guard
 const LESSON_SPRITE = { 'first.hurt': 'candle', 'first.heal': 'candle', 'first.mote': 'cell' };   // what he is told about when there is nothing to press
-const LESSON_ICON = { sera_staff: 'staff', sera_light: 'lantern', call: 'lantern', thorn: 'lantern', mirror_light: 'lantern', candle_light: 'lantern', 'first.call': 'lantern', bride_glass: 'lantern', bride_bind: 'lantern' };   // (12-24: the lessons of the light showed the whip's hook)
+const LESSON_ICON = { sera_staff: 'staff', sera_light: 'lantern', call: 'lantern', thorn: 'lantern', mirror_light: 'lantern', candle_light: 'lantern', 'first.call': 'lantern', bride_glass: 'lantern', bride_bind: 'lantern',
+  fog_part: 'lantern', bran_call: 'shield_sun', relief: 'shield_sun', sun_mark: 'shield_sun', wheel: 'shield_sun', clasp: 'shield_sun', 'first.bran': 'shield_sun', 'first.wheel': 'shield_sun', white_heat: 'hammer', bran_push: 'hammer', let_go: 'firepot' };   // PIECE 4: what the button shows while the lesson speaks of it   // (12-24: the lessons of the light showed the whip's hook)
 const PROMPT_ICON = { attack: 'attack', jump: 'jump', dash: 'roll', guard: 'guard', skill1: 'hook', ult: 'bell', lock: 'next', interact: 'interact', confirm: 'interact', menu: 'pause', skill2: 'burst' };
 
 export function createCanvasHud(game, opts = {}) {
   const input = opts.input ?? game.input;
   const L = { s: 0, hs: 1, css: 1, tk: 1, tmin: 9.5, textSize: 'normal', epoch: 1, vw: 0, vh: 0 };   // layout numbers shared by every piece
-  const T = { t: 0, hurt: 0, lit: -1, litShown: 0, max: 5, res: 0, bossShown: 1, bossK: 1.5, bossHold: 0.5, bossHit: 0.5, bossId: '', lockId: null, lockPulse: 0, secId: null, areaId: null, areaName: null, areaWait: 0, flashLow: 0, veil: false, talk: false, crowd: false, bv: 1, moonK: 0, bright: 0, brWant: 0, brA: null, brS: null, dimB: 0 };
+  const T = { t: 0, hurt: 0, lit: -1, litShown: 0, max: 5, res: 0, bossShown: 1, bossK: 1.5, bossHold: 0.5, bossHit: 0.5, bossId: '', lockId: null, lockPulse: 0, secId: null, areaId: null, areaName: null, areaWait: 0, flashLow: 0, veil: false, talk: false, crowd: false, bv: 1, moonK: 0, lk: false, lkCr: -1, lkHit: 0.5, clOn: false, clA: 0.5, clB: 0.5, clK: 0.5, bright: 0, brWant: 0, brA: null, brS: null, dimB: 0 };
   const phase = new Float32Array(16), smoke = new Float32Array(16);
   for (let i = 0; i < 16; i++) phase[i] = (i * 2.399) % TAU;
 
@@ -166,7 +168,7 @@ export function createCanvasHud(game, opts = {}) {
     if (stale(glowP, 1)) { const r = px(27), c = ctxOf(glowP, r * 2, r * 2), g = c.createRadialGradient(r, r, r * 0.36, r, r, r); g.addColorStop(0, 'rgba(255,240,196,0.95)'); g.addColorStop(0.3, 'rgba(255,218,136,0.55)'); g.addColorStop(0.62, 'rgba(206,220,255,0.2)'); g.addColorStop(1, 'rgba(200,216,255,0)'); c.fillStyle = g; c.fillRect(0, 0, r * 2, r * 2); }
     const b = 0.5 + 0.5 * Math.sin(T.t * 2.732), k = 0.86 + 0.22 * b, w = glowP.w * k; ctx.globalAlpha = T.moonK * (0.55 + 0.45 * b); ctx.drawImage(glowP.c, cx - w / 2, cy - w / 2, w, w); ctx.globalAlpha = 1;
   }
-  function bossW() { return Math.max(px(150), Math.min(px(400), L.vw * 0.44, 2 * (L.vw / 2 - (T.statusR || 0) - px(14)))); }
+  function bossW() { return Math.max(px(150), Math.min(px(400), L.vw * 0.44, 2 * (L.vw / 2 - (T.statusR || 0) - px(14)) - (T.lk ? px(48) : 0))); }   // (T.lk: the captain's lock stands before the bar's left end)
   function bakeBoss(b) {
     const BT = b.look && opts.model ? opts.model()?.bossText ?? null : null, face = BT ? (b.look === 2 ? BT.elsebeth_old : BT.elsebeth) : null;   // PIECE 2: the bride has two faces, each with its name and its line; while she strikes the line is the stroke's name
     const name0 = face ? face.name : b.name, sub0 = b.sub || (face ? face.sub : b.sub);
@@ -204,6 +206,33 @@ export function createCanvasHud(game, opts = {}) {
     arch(0); const g = c.createLinearGradient(0, 3, 0, 3 + h); g.addColorStop(0, lit ? '#fffbe6' : 'rgba(40,46,78,0.92)'); g.addColorStop(1, lit ? '#f0a23c' : 'rgba(8,9,22,0.94)'); c.fillStyle = g; c.fill(); c.shadowBlur = 0;
     c.lineWidth = 3; c.strokeStyle = 'rgba(4,5,14,0.9)'; c.stroke(); arch(0.4); c.lineWidth = 1.4; c.strokeStyle = lit ? '#fff3d0' : 'rgba(206,216,246,0.78)'; c.stroke();
     if (!lit) { c.beginPath(); c.moveTo(3 + w * 0.3, 3 + h * 0.62); c.lineTo(3 + w * 0.66, 3 + h * 0.3); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,0.3)'; c.stroke(); }
+    return p;
+  }
+  // PIECE 4: THE CAPTAIN'S LOCK, before the left end of his bar (state.boss.lock = { at, cracks }, state.boss.clasp 0..1 = how long his collar still stands open). Shut: a square of black iron, with one crack more for each
+  // blow at the stop, six in all; open: its plate hangs aside and the fire of his collar shines out. Eight small pictures, each baked once
+  const lockP = []; for (let i = 0; i < 8; i++) lockP.push(mkPiece());
+  const CRACK = [[-0.1, -0.2, -0.36, -0.52, -0.3, -0.92], [0.12, -0.16, 0.42, -0.4, 0.94, -0.46], [-0.14, 0.16, -0.5, 0.3, -0.92, 0.22], [0.1, 0.24, 0.24, 0.58, 0.12, 0.94], [-0.16, -0.04, -0.52, -0.16, -0.94, -0.5], [0.16, 0.1, 0.56, 0.3, 0.92, 0.72]];
+  function bakeLock(i) {   // i = 0..6 cracks, 7 = open
+    const p = lockP[i]; if (!stale(p, i)) return p; const q = px(12.5), w = q * 2 + px(20), c = ctxOf(p, w, w), open = i === 7; c.translate(w / 2, w / 2); c.lineJoin = 'round'; c.lineCap = 'round';
+    const box = (r) => chamfer(c, -r, -r, r * 2, r * 2, r * 0.3);
+    if (open) { const g = c.createRadialGradient(0, 0, q * 0.2, 0, 0, w / 2); g.addColorStop(0, 'rgba(255,190,90,0.95)'); g.addColorStop(0.5, 'rgba(255,120,40,0.45)'); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g; c.fillRect(-w / 2, -w / 2, w, w); }
+    box(q); let g = c.createLinearGradient(0, -q, 0, q); if (open) { g.addColorStop(0, '#fff6cf'); g.addColorStop(0.45, '#ffb648'); g.addColorStop(1, '#e2502a'); } else { g.addColorStop(0, '#4a5068'); g.addColorStop(0.5, '#23273a'); g.addColorStop(1, '#0e101c'); }
+    c.lineWidth = px(4.4); c.strokeStyle = 'rgba(4,5,14,0.92)'; c.stroke(); c.fillStyle = g; c.fill(); c.lineWidth = px(1.7); c.strokeStyle = open ? '#fff0c0' : '#cdd6f4'; c.stroke();
+    if (open) {   // the plate, sprung off its hinge to the left and up
+      c.save(); c.translate(-q * 0.95, -q * 0.8); c.rotate(-0.5); c.beginPath(); c.rect(-q * 0.34, -q * 0.2, q * 0.62, q * 1.7); g = c.createLinearGradient(-q * 0.34, 0, q * 0.3, 0); g.addColorStop(0, '#8d97ba'); g.addColorStop(1, '#2a2f46'); c.lineWidth = px(3.4); c.strokeStyle = 'rgba(4,5,14,0.92)'; c.stroke(); c.fillStyle = g; c.fill(); c.lineWidth = px(1.2); c.strokeStyle = '#e6ecff'; c.stroke(); c.restore(); return p;
+    }
+    for (let k = 0; k < 4; k++) { c.beginPath(); c.arc((k & 1 ? 1 : -1) * q * 0.68, (k & 2 ? 1 : -1) * q * 0.68, px(1.2), 0, TAU); c.fillStyle = '#aeb8da'; c.fill(); }
+    if (i > 0) { c.save(); box(q - px(0.6)); c.clip(); for (let pass = 0; pass < 2; pass++) for (let k = 0; k < i; k++) { const r = CRACK[k]; c.beginPath(); c.moveTo(r[0] * q, r[1] * q); c.lineTo(r[2] * q, r[3] * q); c.lineTo(r[4] * q, r[5] * q); c.lineWidth = px(pass === 0 ? 3.2 : 1.4); c.strokeStyle = pass === 0 ? 'rgba(255,96,30,0.75)' : '#ffe6a8'; c.stroke(); } c.restore(); }
+    c.beginPath(); c.arc(0, -q * 0.14, q * 0.24, 0, TAU); c.moveTo(-q * 0.11, 0); c.lineTo(q * 0.11, 0); c.lineTo(q * 0.18, q * 0.46); c.lineTo(-q * 0.18, q * 0.46); c.closePath(); c.fillStyle = i >= 4 ? '#ffb45c' : '#05060e'; c.fill(); c.lineWidth = px(0.9); c.strokeStyle = 'rgba(226,234,255,0.6)'; c.stroke();
+    return p;
+  }
+  /** PIECE 4: seven marks for the seven strokes of the anvil (state.strokes, while he is in the forge): a small shield, embers in it = he still stands at his post, grey = he is relieved. Two pictures */
+  const strokeP = [mkPiece(), mkPiece()], SK = { n: 0, was: new Uint8Array(7), t: new Float32Array(7) };
+  function bakeStroke(on) {
+    const p = strokeP[on]; if (!stale(p, on)) return p; const w = px(9.5), h = px(12), m = px(4), c = ctxOf(p, w + m * 2, h + m * 2); c.translate(m, m); c.lineJoin = 'round';
+    const sh = () => { c.beginPath(); c.moveTo(0, h * 0.08); c.quadraticCurveTo(w / 2, -h * 0.08, w, h * 0.08); c.lineTo(w, h * 0.56); c.quadraticCurveTo(w * 0.9, h * 0.84, w / 2, h); c.quadraticCurveTo(w * 0.1, h * 0.84, 0, h * 0.56); c.closePath(); };
+    if (on) { c.shadowColor = 'rgba(255,120,40,0.95)'; c.shadowBlur = 4 * L.s; } sh(); c.lineWidth = px(2.6); c.strokeStyle = 'rgba(5,6,16,0.92)'; c.stroke(); c.shadowBlur = 0;
+    const g = c.createLinearGradient(0, 0, 0, h); if (on) { g.addColorStop(0, '#ffe08a'); g.addColorStop(0.45, '#ff8a3a'); g.addColorStop(1, '#c22a22'); } else { g.addColorStop(0, '#737b96'); g.addColorStop(1, '#3c4258'); } c.fillStyle = g; c.fill(); c.lineWidth = px(0.9); c.strokeStyle = on ? '#fff0c8' : 'rgba(196,204,228,0.7)'; c.stroke();
     return p;
   }
   /** PIECE 2: the cell that is still growing: its rim, filled with gold to the part he has of it (hero.resoMax 3.4 -> 0.4) */
@@ -426,7 +455,7 @@ export function createCanvasHud(game, opts = {}) {
       for (let i = 0; i < 4; i++) { const u = Math.cos(i * TAU / 4), v = Math.sin(i * TAU / 4), q = r + px(5.4), e = px(3); c.beginPath(); c.moveTo(ix + u * q, iy + v * q); c.lineTo(ix + u * (q - e) - v * e, iy + v * (q - e) + u * e); c.lineTo(ix + u * (q - e) + v * e, iy + v * (q - e) - u * e); c.closePath(); c.fill(); }
       const g = c.createRadialGradient(ix + r * 0.3, iy - r * 0.2, 0, ix + r * 0.42, iy, r * 0.62); g.addColorStop(0, '#ff9aa8'); g.addColorStop(1, '#a01c34'); c.fillStyle = g; c.beginPath(); c.arc(ix + r * 0.42, iy, r * 0.56, 0, TAU); c.fill(); c.lineWidth = px(1); c.strokeStyle = 'rgba(255,228,232,0.8)'; c.stroke();
     } else if (mode === 'touch' && LESSON_ICON[LS.id] !== undefined) { const b = bakeIcon(LESSON_ICON[LS.id], ih * 0.94, L.s); c.drawImage(b.c, ix - b.w / 2, iy - b.w / 2, b.w, b.w); }   // PIECE 2: her buttons show her things
-    else if (mode === 'touch' || !LS.action) sprite(c, LS.action ? PROMPT_ICON[LS.action] ?? 'interact' : LESSON_SPRITE[LS.id] ?? 'bell', ix, iy, ih, ih);
+    else if (mode === 'touch' || !LS.action) sprite(c, LESSON_GUARD[LS.id] === 1 ? 'guard' : LS.action ? PROMPT_ICON[LS.action] ?? 'interact' : LESSON_SPRITE[LS.id] ?? 'bell', ix, iy, ih, ih);
     else {
       const name = keyName(LS.action, mode), ks = Math.max(10, ts), kw = Math.max(px(26), measure(name, ks, 800) + 10);
       chamfer(c, ix - kw / 2, iy - px(13), kw, px(26), px(5)); c.fillStyle = 'rgba(236,241,255,0.92)'; c.fill(); c.font = `800 ${ks}px ${FONTS.body}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#0b0d1c'; c.fillText(name, ix, iy + 0.5);
@@ -505,6 +534,14 @@ export function createCanvasHud(game, opts = {}) {
     const b = s.boss;
     if (b) { const k = clamp(b.hp / (b.hpMax || 1), 0, 1); if (T.bossId !== b.name) { T.bossId = b.name; T.bossShown = k; } if (k < T.bossK - 1e-5) { T.bossHold = 0.45; T.bossHit = 1; } T.bossK = k; T.bossHit = Math.max(0, T.bossHit - dt * 4);   // MEND3: the lost piece stands pale for half a second, then it drains (it was going from the first moment: a blow of two in a hundred was a hair for a few pictures, nobody saw it)
       if (k > T.bossShown) T.bossShown = k; else if ((T.bossHold -= dt) <= 0) T.bossShown = Math.max(k, T.bossShown - Math.max(0.05, (T.bossShown - k) * 3) * dt); } else T.bossId = '';
+    {   // PIECE 4: the captain's lock: a new crack (or a blow on the open collar's shutting) shakes it; what an opening has won is remembered until the next one
+      const lk = b ? b.lock ?? null : null, on = lk !== null; if (on !== T.lk) { T.lk = on; T.lkCr = on ? lk.cracks | 0 : -1; T.lkHit = 0; T.clOn = false; T.clA = T.clB = 0; }
+      if (on) { const cr = lk.cracks | 0, op = b.clasp > 0; if (cr > T.lkCr) T.lkHit = 1; T.lkCr = cr; T.clK = T.bossK; if (op !== T.clOn) { T.clOn = op; T.lkHit = 1; if (op) T.clA = T.clB = T.clK; } if (op) T.clB = T.clK; } if (T.lkHit > 0) T.lkHit = Math.max(0, T.lkHit - dt * 3.4);
+    }
+    {   // PIECE 4: the strokes: a number (how many are left) or seven marks (1 = he still stands)
+      const q = s.strokes, arr = q !== null && typeof q === 'object', n = arr ? 7 : typeof q === 'number' && q >= 0 ? 7 : 0; if (n !== SK.n) { SK.n = n; for (let i = 0; i < 7; i++) { SK.t[i] = 0; SK.was[i] = n === 0 ? 0 : arr ? (q[i] ? 1 : 0) : i < 7 - q ? 0 : 1; } }
+      if (n > 0) for (let i = 0; i < 7; i++) { const v = arr ? (q[i] ? 1 : 0) : i < 7 - q ? 0 : 1; if (v !== SK.was[i]) { SK.was[i] = v; SK.t[i] = 1; } else if (SK.t[i] > 0) SK.t[i] = Math.max(0, SK.t[i] - dt * 0.7); }
+    }
     { const E = s.enemies; if (E) for (let i = 0; i < E.length; i++) { const H = E[i]._hd; if (H === undefined) continue; const f = clamp(E[i].hp / E[i].hpMax, 0, 1); if (H[4] > f + 0.001) { if ((H[5] += dt) > 0.3) H[4] = Math.max(f, H[4] - dt * 1.2); } else { H[4] = f; H[5] = 0; } } }
     const lk = hero.lock ?? null; if (lk !== T.lockId) { T.lockId = lk; T.lockPulse = 0.28; } T.lockPulse = Math.max(0, T.lockPulse - dt);
     // names appear by themselves when the place changes
@@ -709,6 +746,12 @@ export function createCanvasHud(game, opts = {}) {
     { const gl = MD && !T.veil ? MD.guideLine() : '';   // SCREENS: the guide candle - where the nearest blank can be filled, one small line under the objective
       if (gl) { const gp = bakeGuide(gl, vw * 0.46 - cx0), gy2 = gy + px(5) + objH; blit(ctx, gp, cx0, gy2); objH += gp.h + px(2); if (!T.guideR) T.guideR = { x: 0, y: 0, w: 0, h: 0 }; T.guideR.x = cx0; T.guideR.y = gy2; T.guideR.w = gp.w; T.guideR.h = gp.h; T.guideOn = true; } else T.guideOn = false; }
 
+    if (SK.n > 0 && !T.veil) {   // PIECE 4: under the objective, no word and no number; the one who has just been relieved goes grey in a short light, the captain's stands last and a little larger
+      const p1 = bakeStroke(1), p0 = bakeStroke(0), st = px(14.5), sy = gy + px(6) + objH; let sx = cx0 + px(1);
+      for (let i = 0; i < 7; i++) { const p = SK.was[i] === 1 ? p1 : p0, k = i === 6 ? 1.22 : 1, w = p.w * k, h = p.h * k, x = sx + (i === 6 ? px(5) : 0) - px(4), y = sy + (p.h - h) / 2 - px(4); ctx.drawImage(p.c, x, y, w, h); if (SK.t[i] > 0) { ctx.globalAlpha = SK.t[i]; ctx.drawImage(p1.c, x, y, w, h); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(p1.c, x - w * 0.25, y - h * 0.25, w * 1.5, h * 1.5); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; } sx += st; }
+      if (!T.skR) T.skR = { x: 0, y: 0, w: 0, h: 0 }; T.skR.x = cx0; T.skR.y = sy; T.skR.w = st * 7 + px(5); T.skR.h = px(14); keepOff(T.skR.x, sy, T.skR.w, T.skR.h); objH += px(19);
+    }
+
     T.dimB = gy + px(18) + objH; T.dimW = Math.max(T.statusR, T.objOn ? T.objR.x + T.objR.w : 0, secP.t ? rx + secP.t.w : 0) - sf.l + px(90);
     // 3) toasts under the status block
     let ty = Math.max(y0 + bd.h + px(52), gy + px(8) + objH);
@@ -733,14 +776,22 @@ export function createCanvasHud(game, opts = {}) {
       const k = clamp(b.hp / (b.hpMax || 1), 0, 1), fx = bx + bp.barX + 1.5, fy = by + bp.barY + 1.5, fw = bp.barW - 3, fh = bp.barH - 3, S = L.s;
       if (T.bossShown > k) ctx.drawImage(bossFill.c, 0, bp.barH * S, fw * T.bossShown * S, fh * S, fx, fy, fw * T.bossShown, fh);
       if (k > 0) ctx.drawImage(bossFill.c, 0, 0, fw * k * S, fh * S, fx, fy, fw * k, fh);
+      if (T.lk) {   // PIECE 4: the red mark of what the last opening won, and the iron pin at the stop he cannot be brought past while his collar has not opened
+        if (T.clA - T.clB > 0.002) { ctx.fillStyle = '#5c1a10'; ctx.fillRect(fx + fw * T.clB, fy, fw * (T.clA - T.clB), fh); ctx.fillStyle = '#ff7a3c'; ctx.fillRect(fx + fw * T.clB, fy + fh - px(2.4), fw * (T.clA - T.clB), px(2.4)); ctx.fillRect(fx + fw * T.clA - px(1), fy, px(1.6), fh); }
+        const at = b.lock.at; if (at > 0) { const pxx = fx + fw * at, hot = k <= at + 0.004; ctx.fillStyle = 'rgba(4,5,14,0.95)'; ctx.fillRect(pxx - px(2.4), fy - px(4), px(4.8), fh + px(8)); ctx.fillStyle = hot ? '#ffd27a' : '#c3cdf0'; ctx.fillRect(pxx - px(1.1), fy - px(3), px(2.2), fh + px(6)); }
+      }
       if (T.bossHit > 0.01) { ctx.globalAlpha = 0.55 * T.bossHit; ctx.fillStyle = '#fff4de'; ctx.fillRect(fx, fy, fw * k, fh); ctx.globalAlpha = 1; }
-      if (b.stagger > 0) { ctx.fillStyle = COL.gold; ctx.fillRect(fx, fy + fh + 2.5, fw * clamp(b.stagger, 0, 1), px(2.2)); }
+      if (T.lk) {   // PIECE 4: the lock itself; while it is open a thin bright line under the bar says how long
+        const lp = bakeLock(T.clOn ? 7 : clamp(T.lkCr, 0, 6)), sh = T.lkHit > 0 ? Math.sin(T.t * 74) * px(3.4) * T.lkHit : 0, z = 1 + 0.22 * T.lkHit, lw = lp.w * z, lx = fx - px(19), ly = fy + fh / 2; ctx.drawImage(lp.c, lx - lw / 2 + sh, ly - lw / 2, lw, lw);
+        if (T.clOn) { const w = fw * clamp(b.clasp, 0, 1), y = fy + fh + px(3.4); ctx.fillStyle = 'rgba(4,5,14,0.7)'; ctx.fillRect(fx - 1, y - 1, fw + 2, px(3.6) + 2); ctx.fillStyle = '#ffb040'; ctx.fillRect(fx, y, w, px(3.6)); ctx.fillStyle = '#fffbe4'; ctx.fillRect(fx, y + px(0.8), w, px(1.6)); }
+      } else if (b.stagger > 0) { ctx.fillStyle = COL.gold; ctx.fillRect(fx, fy + fh + 2.5, fw * clamp(b.stagger, 0, 1), px(2.2)); }
       if (b.mirrors) {   // PIECE 2: her four mirrors, the lit ones first
         const n = b.mirrors[1], lit = b.mirrors[0], q0 = bakeGlass(0), q1 = bakeGlass(1), st = px(15), k = Math.min(1, (bp.nameL - 14) / (n * st)), gx = bx + bp.nameL - n * st * k - px(2), gy3 = by + bp.nameY;
         for (let i = 0; i < n; i++) { const q = i < lit ? q1 : q0; ctx.drawImage(q.c, gx + i * st * k, gy3 - q.h * k / 2, q.w * k, q.h * k); }
-      } else if (b.phase) {   // acts of the fight: two small diamonds right of the bar, lit up to the act the boss is in (state.boss.phase 1｜2)
+      } else if (b.phase || b.part > 0) {   // acts of the fight: two small diamonds right of the bar, lit up to the act the boss is in (state.boss.phase 1｜2)
         const ps = px(4.2), py = fy + fh * 0.5;
-        for (let i = 0; i < 2; i++) { const cx = fx + fw + px(10) + i * px(11); ctx.beginPath(); ctx.moveTo(cx, py - ps); ctx.lineTo(cx + ps, py); ctx.lineTo(cx, py + ps); ctx.lineTo(cx - ps, py); ctx.closePath(); ctx.fillStyle = i < b.phase ? COL.gold : 'rgba(10,8,20,0.7)'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.stroke(); }
+        const parts = b.part > 0 ? 3 : 2, at = b.part > 0 ? b.part : b.phase;   // (PIECE 4: the captain has three)
+        for (let i = 0; i < parts; i++) { const cx = fx + fw + px(10) + i * px(11); ctx.beginPath(); ctx.moveTo(cx, py - ps); ctx.lineTo(cx + ps, py); ctx.lineTo(cx, py + ps); ctx.lineTo(cx - ps, py); ctx.closePath(); ctx.fillStyle = i < at ? COL.gold : 'rgba(10,8,20,0.7)'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.stroke(); }
       }
     }
     // 5) bottom centre: button prompts
@@ -812,8 +863,8 @@ export function createCanvasHud(game, opts = {}) {
     },
     promptRects() { const o = []; for (let k = 0; k < taps.n; k++) o.push({ action: taps.ref[k]?.action, x: taps.rect[k * 4], y: taps.rect[k * 4 + 1], w: taps.rect[k * 4 + 2], h: taps.rect[k * 4 + 3] }); return o; },
     layout: L, px, tsz,
-    info() { return { blow: BW.on && !T.veil ? { str: BW.str, t: BW.t, x: BW.x, y: BW.y, w: blowP.w * BW.k, h: blowP.h * BW.k, hero: [HB[0], HB[1], HB[2], HB[3]] } : null, lesson: LS.on ? { id: LS.id, text: LS.text, label: LS.label, t: LS.t, min: LS.min, done: LS.done, shown: !LS.hold && !T.veil, box: { x: LS.x, y: LS.y, w: LS.w, h: LS.h } } : null, scale: L.s, hs: L.hs, textSize: L.textSize, epoch: L.epoch, banner: banner.on ? banner.kind : null, bannerTitle: banner.on ? banner.title : '', bannerShown: banner.on && !T.veil, bannerT: banner.on ? banner.t : 0, bannerBox: banner.on && !T.veil ? { x: BR.x, y: BR.y, w: BR.w, h: BR.h, a: BP[3], k: BP[2], to: BP[4] } : null, boxes: Array.from({ length: OBN }, (_, i) => ({ x: OB[i * 4], y: OB[i * 4 + 1], w: OB[i * 4 + 2] - OB[i * 4], h: OB[i * 4 + 3] - OB[i * 4 + 1] })), toasts: toasts.filter((q) => q.on).length, lit: T.lit, max: T.max, coins: T.coinR && T.coinR.a > 0 ? { ...T.coinR } : null, bannerRect: banner.on ? { ...BR } : null, toastRects: toasts.filter((q) => q.on).map((q) => ({ x: q.rx, y: q.ry, w: q.w, h: q.h })), objective: T.objOn && T.objR ? { ...T.objR } : null, guide: T.guideOn && T.guideR ? { ...T.guideR } : null, draughts: T.drR && T.drR.n > 0 ? { ...T.drR } : null, statusR: T.statusR }; },
-    release() { for (const p of [badge.now, badge.past, yearP, ...Object.values(shelves), moonP, bossP, bossFill, bannerP, bandP, promptRow, msgP, msg2P, loadP, dbgP, drP, guideP, lessonP, blowP, glowP, ...glassP, growP, dimP, ...nums, ...calls, ...toasts, ...wprompts]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } icons.clear(); },
+    info() { return { blow: BW.on && !T.veil ? { str: BW.str, t: BW.t, x: BW.x, y: BW.y, w: blowP.w * BW.k, h: blowP.h * BW.k, hero: [HB[0], HB[1], HB[2], HB[3]] } : null, lesson: LS.on ? { id: LS.id, text: LS.text, label: LS.label, t: LS.t, min: LS.min, done: LS.done, shown: !LS.hold && !T.veil, box: { x: LS.x, y: LS.y, w: LS.w, h: LS.h } } : null, scale: L.s, hs: L.hs, textSize: L.textSize, epoch: L.epoch, banner: banner.on ? banner.kind : null, bannerTitle: banner.on ? banner.title : '', bannerShown: banner.on && !T.veil, bannerT: banner.on ? banner.t : 0, bannerBox: banner.on && !T.veil ? { x: BR.x, y: BR.y, w: BR.w, h: BR.h, a: BP[3], k: BP[2], to: BP[4] } : null, boxes: Array.from({ length: OBN }, (_, i) => ({ x: OB[i * 4], y: OB[i * 4 + 1], w: OB[i * 4 + 2] - OB[i * 4], h: OB[i * 4 + 3] - OB[i * 4 + 1] })), toasts: toasts.filter((q) => q.on).length, lit: T.lit, max: T.max, coins: T.coinR && T.coinR.a > 0 ? { ...T.coinR } : null, bannerRect: banner.on ? { ...BR } : null, toastRects: toasts.filter((q) => q.on).map((q) => ({ x: q.rx, y: q.ry, w: q.w, h: q.h })), objective: T.objOn && T.objR ? { ...T.objR } : null, guide: T.guideOn && T.guideR ? { ...T.guideR } : null, draughts: T.drR && T.drR.n > 0 ? { ...T.drR } : null, strokes: SK.n > 0 && T.skR ? { ...T.skR, on: Array.from(SK.was) } : null, lock: T.lk ? { cracks: T.lkCr, open: T.clOn, won: T.clA - T.clB } : null, statusR: T.statusR }; },
+    release() { for (const p of [badge.now, badge.past, yearP, ...Object.values(shelves), moonP, bossP, bossFill, bannerP, bandP, promptRow, msgP, msg2P, loadP, dbgP, drP, guideP, lessonP, blowP, glowP, ...glassP, ...lockP, ...strokeP, growP, dimP, ...nums, ...calls, ...toasts, ...wprompts]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } icons.clear(); },
   };
 }
 const ZERO = { l: 0, t: 0, r: 0, b: 0 };

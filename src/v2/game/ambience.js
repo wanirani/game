@@ -46,7 +46,7 @@ export const BEDS = Object.freeze({
   inn_now: { loops: [['fire', 0.34, 0.2], ['wind_roofs', 0.08, -0.3]], gap: [4, 10], once: [
     ['mug', 'b', 0.2, 160, 600, 4, { pitch: [0.92, 1.12] }], ['spoon', 'b', 0.18, 160, 600, 3, { pitch: [0.92, 1.1] }], ['settle', 'b', 0.14, 200, 700, 2, { pitch: [1, 1.25] }]] },
   // PIECE 4 (SOUND, sheet 8.7, ids.beds). bank 'n' = the feel module's own samples of chapter 5 · until: a flag that ends a single sound for good · zs: a level along z · from: a loop that has a place [x, z, reach]
-  west_now: { p4: true, loops: [['wind_grave', 0.46, 0.1], ['blaze', 0.17, -0.3, { zs: [[0, 0.15], [700, 0.6], [1250, 1], [1700, 0.6], [2300, 0.35], [3000, 0.3]] }]], gap: [4, 10], once: [
+  west_now: { p4: true, loops: [['wind_grave', 0.36, 0.1], ['blaze', 0.14, -0.3, { zs: [[0, 0.15], [700, 0.6], [1250, 1], [1700, 0.6], [2300, 0.35], [3000, 0.3]] }]], gap: [4, 10], once: [
     ['wood_crack_far', 'n', 0.3, 300, 1000, 4, { pitch: [0.86, 1.06] }], ['iron_groan', 'n', 0.16, 500, 1200, 1.8, { pitch: [0.82, 0.96] }], ['branch', 'b', 0.2, 250, 800, 1.6], ['settle', 'b', 0.2, 300, 900, 2, { pitch: [0.86, 1.05] }]] },
   west_past: { p4: true, loops: [['leaves', 0.32, 0.15], ['crickets', 0.36, -0.2]], gap: [3.5, 9], once: [
     ['horse_breath', 'n', 0.3, 0, 760, 5, { at: [[200, 100, 1316], [330, 100, 1350]], pitch: [0.9, 1.06] }], ['chain', 'b', 0.14, 0, 800, 1.6, { at: [[200, 60, 1316], [620, 40, 2330]], pitch: [0.8, 0.95] }], ['dog', 'b', 0.12, 1000, 1900, 1.2, { pitch: [0.95, 1.1] }], ['laugh', 'b', 0.12, 0, 900, 1.4, { at: [[620, 60, 2330]], pitch: [0.72, 0.82] }], ['branch', 'b', 0.1, 400, 900, 1]] },

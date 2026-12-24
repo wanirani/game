@@ -213,6 +213,11 @@ function shove(S, h, x, z, step) {
   if (h.dead || h.act === 'hook' || h.y > S.ally.ny + 70) return; let dx = h.x - x, dz = h.z - z; const d = Math.sqrt(dx * dx + dz * dz); if (d >= 46) return; if (d < 1e-3) { dx = -S.ally.ndX; dz = -S.ally.ndZ; } else { dx /= d; dz /= d; }
   const k = Math.min(46 - d, step); S.qx = dx * k; S.qz = dz * k; S._mq(h);
 }
+/** FIRE-RULES: on a half sun he stands in the middle of the way for as long as he is needed: who walks straight against his back is led round him, close by, on the side he is on already (so a thumb that only pushes forward passes the fire in his lee) */
+function roundHim(S, A, h, dt) {
+  if (h.dead || S.hold || !h.onGround || h.act !== null || h.move !== null || h.dashT > 0 || h.hurtT > 0 || !(h.m > 0.3)) return; const dx = A.x - h.x, dz = A.z - h.z, d = Math.sqrt(dx * dx + dz * dz); if (d > 50 || d < 1e-3) return;
+  const f = (dx * h.ux + dz * h.uz) / d; if (f < 0.35) return; const c = h.ux * dz - h.uz * dx, s = c < 0 ? 1 : c > 0 ? -1 : 1, v = 200 * h.m * dt * f; S.qx = (dz / d) * -s * v; S.qz = (dx / d) * s * v; S._mq(h);
+}
 function land(S, C, A, h) {
   const m = C.mark; C.due = -1; C.sure = false;
   if (A.sign && m === null) { const dx = A.nx - h.x, dz = A.nz - h.z; if (dx * dx + dz * dz < 38 * 38 || !room(S, A.nx, A.nz, BRAN.side)) A.sign = false; else A.ny = S.g; }   // (something has moved there meanwhile)
@@ -251,7 +256,7 @@ function stand(S, C, A, h, dt) {
   if (A.state === 'go') { if (A.t >= BRAN.out) { A.on = false; A.state = ''; S.emit('ally', A, 'gone'); } return; }
   if (A.mark === null && A.t >= A.dur) { leave(S, A); return; }
   if (A.mark !== null && A.taken) { A.takenT += dt; if (A.takenT > BRAN.again) { A.taken = false; A.takenT = 0; } }
-  shove(S, h, A.x, A.z, 300 * dt);
+  shove(S, h, A.x, A.z, 300 * dt); if (A.mark !== null) roundHim(S, A, h, dt);
   const E = S.enemies, F = C.foes, turn = (C.turnT -= dt) <= 0; let foe = null, fd = 1e12; if (turn) C.turnT = 0.4;
   for (let i = 0; i < E.length; i++) {
     const e = E[i]; if (e.dead || e.state === 'dead' || !e.active || e.hid) continue; const dx = A.x - e.x, dz = A.z - e.z, d2 = dx * dx + dz * dz; if (d2 > 160000) continue;

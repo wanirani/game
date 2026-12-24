@@ -21,7 +21,8 @@ export { KINDS, AI, ATTACKS, kindOf, kindId, registerKind, attackDef } from './e
 export { BELL_ROW, ULT_ROWS } from './ult.js';   // the bell's blow and the great blow (docs/v2/PLAY_API.md 20): the rows of their hits
 export { IRON, heatUp, ironK } from './iron.js';   // PIECE 4 (docs/v2/PLAY_API.md 21)
 export { RELIEF, SMITH, HOOK } from './forge.js';
-export { MOVE, HEAT } from './movers.js';
+export { MOVE, HEAT, GRATE, FIRE, STROKES } from './movers.js';
+export { GUEST } from './guests.js';
 export { BRAN_LEVELS } from './ally.js';
 import './gareth.js';   // PIECE 4: the captain registers himself (his whole fight stands in that file)
 export { flatArena, bindWorld } from './collide.js';

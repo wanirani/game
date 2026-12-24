@@ -16,7 +16,7 @@ import { TUNE } from './tune.js';
 import { BRAN_MOVES as BM } from './moves.js';
 import { farHit, throwBack, there } from './ult.js';
 import { ringStill } from './lightables.js';
-import { ringMovers } from './movers.js';
+import { ringMovers, oathMovers } from './movers.js';
 import { hideHis } from './heroes.js';
 
 const RAD = Math.PI / 180, RIDE = 5, SEEN = 64, DEPTH = 310 / 410;   // DEPTH: what a px of depth is worth beside a px of width (runZ : runX)
@@ -352,7 +352,7 @@ function oathTick(S, h, dt, t0, t, moving) {
       const ax = d > 1 ? dx / d : h.dirX, az = d > 1 ? dz / d : h.dirZ, hp = e.hp; if (h.hitIds.has(e.id) === false) farHit(S, e, WALL, O.wallMv, ax, az); farHit(S, e, HAMMER, O.hammerMv, ax, az);
       if (e.hp <= 0) { throwBack(e, O.push, ax, az); S._kill(e); continue; } if (D.boss) { S.addPoise(e, (hp - e.hp) * (D.poiseHit ?? 0.4)); continue; } if (e.stagger < O.stun) S.staggerEnemy(e, O.stun, true); if (!e.dead && e.state !== 'dead') throwBack(e, O.push, ax, az);
     }
-    for (let i = 0; i < S.shots.length; i++) { const q = S.shots[i]; if (!q.dead && !q.friendly && (q.x - h.x) * (q.x - h.x) + (q.z - h.z) * (q.z - h.z) < O.far * O.far) { q.dead = true; S.emit('shot', q, 'cut'); } } S.breakAt(h.x, h.z, O.brk, 'ult');
+    for (let i = 0; i < S.shots.length; i++) { const q = S.shots[i]; if (!q.dead && !q.friendly && (q.x - h.x) * (q.x - h.x) + (q.z - h.z) * (q.z - h.z) < O.far * O.far) { q.dead = true; S.emit('shot', q, 'cut'); } } S.breakAt(h.x, h.z, O.brk, 'ult'); if (S.mv !== null) oathMovers(S);   // (the last fire of the corridor is out)
   }
   if (t >= O.T || (R.hammer && t >= O.hammer + O.free && (moving || h.queued > 0 || h.bufJ > 0 || R.bufG > 0))) { h.ifr = O.after; return out(S, h); }
   return true;

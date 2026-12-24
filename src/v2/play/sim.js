@@ -17,7 +17,8 @@ import { initUlt, resetUlt, startRing, tickRing, stateUlt, pressUlt, tickUlt, gu
 import { several, clearAlly, setCallLevel, setCallers, callersOf, pressCall, actCall, tickCall } from './ally.js';   // PIECE 4: more than one can be called - Bran, the wheel, the sun marks
 import { initHero } from './heroes.js';   // PIECE 2: who is played - the hunter, or Sera for her stretch (docs/v2/PLAY_API.md 19)
 import { initForge, resetForge, relief, toPost } from './forge.js';   // PIECE 4: the brothers and their relief, the smith's chain (docs/v2/PLAY_API.md 21)
-import { initMovers, tickMovers, reviveMovers, setWhen, setHeat, heatHits, ringMovers } from './movers.js';   // PIECE 4: leans, plates, the still fire, white heat
+import { initMovers, tickMovers, reviveMovers, setWhen, setHeat, heatHits, ringMovers, smithAnew, strokeCalls } from './movers.js';   // PIECE 4: leans, plates, the still fire, white heat, grates, breathing fire, the smith's strokes
+import { goesTick, goesHome } from './guests.js';   // PIECE 4: foes who go for somebody else
 import { meetTick, lockPair, struck } from './bran.js';   // PIECE 4: the shield (only the three places where a foe and a blow of his meet the common rules; the rest goes through the kit)
 const NO_OPTS = Object.freeze({}), NO_MARKS = Object.freeze([]);
 
@@ -62,7 +63,7 @@ export class Sim {
     this.caps = { charge: true, skill: true, bell: true, ult: TUNE.ult.on, boss: true, heal: true, rest: true };   // 장면이 무엇을 쓸 수 있는지 묻는 자리
     // PIECE 2 (PLAY_API 16): the whip's hundred-year temper and the cells of resonance (setGrowth) · Sera's level (setCaller) · what the running call was aimed at · waves that wait
     this.temper = 1; this.resoTop = TUNE.resoCells; this.callLv = 1; this.waveN = 0; this.wv = { group: null, t: 0.5, secs: 0.5 }; this.wv.t = 0; this.wv.secs = 0;
-    initLights(this); initMarks(this); initBride(this); initHero(this); initUlt(this); initForge(this); initMovers(this);
+    initLights(this); initMarks(this); initBride(this); initHero(this); initUlt(this); initForge(this); this.guests = []; initMovers(this);
     this.reset();
   }
   /** 땅 높이: this.qx, this.qz 아래 · this.qy 이하에서 가장 높은 걷는 면 → this.g */
@@ -121,11 +122,11 @@ export class Sim {
    * 쉼터를 정한다: 영웅이 쓰러지면 지역을 처음부터 다시 하지 않고 이 자리에서 일어난다 (쓰러진 적은 그대로 쓰러져 있고, 살아 있는 적은 제자리로 돌아가 다시 잠든다. 보스는 처음부터).
    * respawnAt(null) 이면 예전처럼 처음부터 다시 (sim.reset).
    */
-  respawnAt(x, z, y) { if (x == null) { this.rest = null; return; } this.qx = x; this.qz = z; this.qy = (y ?? 1e9); this._gq(); this.rest = { x, z, y: this.g > -1e9 ? this.g : y ?? 0 }; }
+  respawnAt(x, z, y, cells) { if (x == null) { this.rest = null; return; } this.qx = x; this.qz = z; this.qy = (y ?? 1e9); this._gq(); this.rest = { x, z, y: this.g > -1e9 ? this.g : y ?? 0 }; if (cells > 0) this.rest.cells = cells; }   // (PIECE 4: cells = so many cells of resonance he has when he stands up here)
   _revive() {
     resetUlt(this);
-    const R = this.rest, old = this.hero, h = this._newHero(R.x, R.y, R.z); h.reso = 0; h.resoMax = old.resoMax; h.hpMax = old.hpMax; h.hp = h.hpMax; h.ifr = 1.2;
-    clearAlly(this); if (this.mv !== null) reviveMovers(this);
+    const R = this.rest, old = this.hero, h = this._newHero(R.x, R.y, R.z); h.reso = R.cells > 0 ? Math.min(R.cells, Math.floor(old.resoMax + 1e-6)) : 0; h.resoMax = old.resoMax; h.hpMax = old.hpMax; h.hp = h.hpMax; h.ifr = 1.2;
+    clearAlly(this); if (this.mv !== null) { reviveMovers(this); smithAnew(this); }
     this.hero = h; this.shots.length = 0; this.lights.length = 0; this.stop = 0; this._aimL = null; this.wv.group = null; this.wv.t = 0; if (this.markN > 0) clearMarks(this);
     for (const e of this.enemies) {
       if (e.dead || e.state === 'dead') continue;
@@ -134,6 +135,7 @@ export class Sim {
       if (e.def.fade != null) { e.solid = false; e.alpha = e.def.fade; }
       if (e.def.step) { e.solid = true; e.alpha = 1; e.stepN = 0; } e.hid = false; e.flash = 0; e.waveGo = false; e.comeT = 0; if (e.sp.wave > 0) { if (e.wave > 0) this.waveN--; this._park(e); }   // PIECE 2: the waves come in their order again
       if (e.def.again !== undefined) e.def.again(this, e);   // PIECE 4
+      if (e.goes !== undefined) goesHome(e);
       if (!e.def.fly && !e.def.floats) { this.qx = e.x; this.qz = e.z; this.qy = e.y + 400; this._gq(); if (this.g > -1e9) e.y = e.gy = this.g; }
     }
     this.emit('respawn', h, R);
@@ -149,7 +151,7 @@ export class Sim {
       homeX: s.x, homeZ: s.z, buried: false, sight: D.sight, wakeBy: null, staggerSide: 1, staggerK: 0, kneelT: 0, fled: false, fleeT: 0, fleeHold: false, heat: 0, gritT: 0, lastAtk: null, sumCd: 3, songCd: 6, pulseT: 0, summoned: false, active: !!s.active, solid: true, alpha: 1, hover: D.hover ?? 0, solidT: 0, revealT: 0,
       anim: 'idle', animT: 0, t: rnd(0, 5), hitDone: false, swung: false, kx: 0, kz: 0, gait: rnd(0, 1), moved: 0,
       side: id % 2 ? 1 : -1, flash: 0, hid: false, folded: false, stepN: 0, gl: -1, gx: 0, gz: 0, wave: 0, waveGo: false, comeT: 0, sp: null, wr: null, detourT: 0, detX: 0, detZ: 0, stuckT: 0, blind: false, blindT: 0, wayT: 0, walled: false, went: 0, wayX: 0, wayZ: 0, detN: 0, detA: 0, orb: rnd(0, 6.28), orbW: (id % 2 ? 1 : -1) * rnd(1.1, 1.7), orbR: D.orbit ? rnd(D.orbit[0], D.orbit[1]) : 0,
-      brother: s.brother, glow: 0, glowT: 0, low: false, empty: false, kneelRelief: 0, homing: false, roused: false, laid: false, chainN: 0, turned: 0, bare: 0, hookCd: 0, hauled: 0, hauls: 0, fell: 0,   // PIECE 4 (iron.js, forge.js)
+      brother: s.brother, glow: 0, glowT: 0, low: false, empty: false, kneelRelief: 0, homing: false, roused: false, laid: false, chainN: 0, turned: 0, bare: 0, hookCd: 0, hauled: 0, hauls: 0, fell: 0, goes: s.goes, visit: false, visitT: 0,   // PIECE 4 (iron.js, forge.js)
     };
     // (and what the scene writes on it - where it stood a tick ago, the ground under it, its body, its mark, a cast's lights: game/index.js, game/magic.js - so that a drawn enemy and one that sleeps have the same layout)
     e._px = e.x; e._py = gy; e._pz = e.z; e._gy = gy; e._sec = undefined; e._a3 = null; e._mk = undefined; e._g3 = 0; e._cs = 0; e._c0 = -1; e._c1 = -1; e._c2 = -1; e._cl = -1;
@@ -201,6 +203,7 @@ export class Sim {
     if (this.waveN === 0 || this.hold) return;
     for (let i = 0; i < E.length; i++) {
       const e = E[i]; if (!(e.wave > 0) || !e.waveGo || e.dead) continue;
+      if (this.mv !== null && this.mv.smith !== null && this.mv.smith.group === e.group) { if (strokeCalls(this, e)) this._come(e.group, e.wave); continue; }   // PIECE 4: the smith's strokes call them, one wave a stroke
       let up = 0, first = true, kin = 0; const k = e.sp.after ?? e.wr.after;
       for (let j = 0; j < E.length; j++) { const o = E[j]; if (o === e || o.group !== e.group || o.dead || o.state === 'dead') continue; if (o.wave > 0) { if (o.wave < e.wave) first = false; } else { up++; if (k !== undefined && o.kind === k) kin++; } }
       if (!first || (k !== undefined ? kin > 0 : up > (e.sp.left ?? e.wr.left ?? 0))) { e.cd = Math.max(e.cd, 0.2); e.stateT = 0; continue; }
@@ -895,6 +898,7 @@ export class Sim {
     const kill = e.hp <= 0;
     if (D.slip > 0) e.heat += D.floor !== undefined ? full : dmg;   // BALANCE: what the queen took in a row (enemies.js AI.boss: she slips away)
     if (D.poiseMax) this.addPoise(e, blocked ? (D.poiseBlock ?? 0) * mv.mv : (D.floor !== undefined ? full : dmg) * (D.poiseHit ?? 0.4) * (whip ? 2.2 : mv.str === 'F' ? 1.5 : 1));
+    if (byHero && e.visit) { e.goes = undefined; e.visit = false; }   // PIECE 4: struck by the hunter he turns to him for good (guests.js)
     if (byHero && !e.low) this.addReso((mv.reso ?? (mv.str === 'F' ? 0.2 : mv.str === 'H' ? 0.16 : mv.str === 'L' ? 0.08 : 0.1)) * (whip ? 0.6 + 0.9 * src.whipLv : 1) * (blocked ? 0.4 : 1) * (TUNE.ult.on && src.reso >= Math.min(TUNE.ult.cells, Math.floor(src.resoMax + 1e-6)) - 1 ? TUNE.ult.last : 1));   // (the last cell of the moon fills slower by blows: PLAY_API 20)
     if (!blocked || kill) {
       const kb = mv.kb[0] * (D.give ?? 1 - D.weight);   // (PIECE 4: give = how far a blow moves this kind, when that is not his weight)
@@ -1080,7 +1084,7 @@ export class Sim {
     if (h.dead) { if (e.state === 'attack') this._cancelAttack(e, 1); this._fade(e, D, dt); this._place(e); this._anim(e, 'idle', dt); return; }
     if (this.hold && this._wait(e, D, dist, dt)) return;   // CHAPTER: the story holds the hero - enemies wait
     e.stateT += dt;
-    (AI[D.ai] ?? AI.melee)(this, e, dt, D);
+    if (e.goes === undefined || !goesTick(this, e, dt, D)) (AI[D.ai] ?? AI.melee)(this, e, dt, D);
     this._fade(e, D, dt);
     this._place(e);
   }
@@ -1196,7 +1200,7 @@ export class Sim {
   mayAttack(e, max = 2) {
     if (e.def.elite || e.def.boss) return true;
     const m = Math.max(1, max + difficulty().more); let n = 0;
-    for (const o of this.enemies) if (o !== e && !o.dead && o.state === 'attack' && o.atk && o.atk.kind !== 'cast' && !!o.def.fly === !!e.def.fly) n++;
+    for (const o of this.enemies) if (o !== e && !o.dead && o.state === 'attack' && !o.visit && o.atk && o.atk.kind !== 'cast' && !!o.def.fly === !!e.def.fly) n++;
     return n < m;
   }
   startAttack(e, a) {

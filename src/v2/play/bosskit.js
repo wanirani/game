@@ -6,12 +6,12 @@ export const attackRow = (o) => Object.freeze({ guard: 'block', parry: true, sta
 
 /**
  * THE KNEEL (GDD 7: only the long ring sends her). Called first by a boss's behaviour every tick. Under D.kneelAt of her health she kneels (event kneel 'down') and waits for the knell; left alone for
- * D.kneelWait seconds she rises with D.kneelHeal of it (event kneel 'rise'). -> true = she kneels, there is nothing else to do this tick
+ * D.kneelWait seconds she rises with D.kneelHeal of it (event kneel 'rise'; D.rises false, the captain of PIECE 4: never - the picture bows his head deeper then). -> true = she kneels, there is nothing else to do this tick
  */
 export function kneels(sim, e, dt, D) {
   if (e.kneel > 0) {   // 무릎 꿇고 조종을 기다린다. 오래 두면 조금 회복해 다시 일어난다 (막히지 않게)
     e.kneelT += dt; e.hover = Math.max(4, e.hover - 60 * dt); sim.setAnim(e, 'kneel', dt);
-    if (e.kneelT > D.kneelWait) { e.kneel = 0; e.hp = Math.round(D.hp * D.kneelHeal); e.cd = 1; e.state = 'chase'; sim.emit('kneel', e, 'rise'); }
+    if (D.rises !== false && e.kneelT > D.kneelWait) { e.kneel = 0; e.hp = Math.round(D.hp * D.kneelHeal); e.cd = 1; e.state = 'chase'; sim.emit('kneel', e, 'rise'); }
     return true;
   }
   e.hover += (D.hover - e.hover) * Math.min(1, 4 * dt);
