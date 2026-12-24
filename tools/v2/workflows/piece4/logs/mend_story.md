@@ -24,3 +24,33 @@
 - 20:52 S3 ev6_answer: his line stands word for word in p4.slab too and was looked up there, so its own picture never came: films4b.js p4.slab gives the picture of p4.answer in the hall of 1697. Looked at (x2): Osvin alone, near, furnace behind, no dead in it.
 - 20:52 whole beats w5 (before these two): 79 rows, ALL OK. S4 chain: fought to the end after a loss, the smith strikes three times, ev6_chain runs and the hold stands. S4 road: goal, foes, app closed and opened good; the end by hand still to be shown.
 - 20:54 S4 road: lost in the middle, stood up on the road, opened the fog again with Sera and won by hand (ev6_road_clear, goal bring_hammer), run_road.
+
+## REPORT
+LANE STORY, 20:11-20:57 UTC. Log: /home/user/game/tools/v2/workflows/piece4/logs/mend_story.md
+
+| what | state | proof |
+|---|---|---|
+| S1 inn_five, osvin_stone | mended | films looked at: steaming bowls, empty chair, Bran at the door; Bran kneels, palm on the letters |
+| S1 hammer_passed | step taken out of ev6_loan (events + sheet row) | two films tried, both poor (dark corridor showing the ambush; hunter alone). The talk's 4 pages show the hammer change hands |
+| S2 Bran in reliefs and talks | mended (people.js, stagecam.js, films4b.js) | last whole run: drawn in Rolf, Dit, Loren, Markus, Gareth, loan, captain. Bern: seen in a run of its own. Ian: by design his line is a notice while Dit fights; the called Bran was there by state, no picture taken |
+| S2, new fault: running straight on from the cooling-room door left Bran out of the whole captain fight | mended | whole run before: missing; after: there |
+| S3 ev6_answer, road_dead, landlady | mended | looked at. The answer's line also stands in p4.slab, so its own picture never came |
+| S3 asleep, 2nd picture | already good, unchanged | looked at |
+| S4 gate, chain, door 1697, captain I/II/III, road | nothing to mend | each: app closed and reopened, lost, fought on; goal and foes there. Gate, door, road won; chain to the hold; captain I to II, II to III, III to his knee |
+| S5 captain through shield_under to the knee | good | he attacks again at once; in the film 170 / 103 / 67 px between the three |
+| Asked by others: chain look (LOOK), joined Bran's row (MAIN), S-a, S-b, captain's first picture (PLACES), `arrive` words (RULES) | done | checks below; S-a, S-b and the chain's look not tried in play by me |
+
+LAST PROOFS (20:52): chapter5_beats whole, 79 rows, missing 0, failed 0, page errors 0, ALL OK. story_check 1, 2, 4 OK. Sheet check OK. tables --check ok.
+
+LIMITS: the S4/S5 bots had help: health held up (not in the last road fight), S5 also moon power. So this proves "not stuck", not "fair". S5 ran before the last stagecam.js edit (only ev6_captain's opening). In play, his charge ran over the hunter (9 px) and the called Bran came within 19 px of him. The road test also lost once, then won.
+
+THE LAST CHECK MUST LOOK AT
+1. Cooling-room door, then straight into the hall: Bran beside the hunter, one body only. His line there has a nearly black background.
+2. Ian relieved while Dit fights: Bran in the picture, notice readable.
+3. Road: passing Sera's fog took several tries (RULES' fog finding); foes wait behind it.
+4. ev6_road_dead page 1: Sera is lit, but sometimes in profile.
+5. S-a: hammer home first, road cleared later: the goal must stay. S-b: back into the inn during ev6_open.
+6. The burning chain near the eye; the hunter's hands after the chain scene (MAIN's mend; empty in ev6_post).
+
+브란이 형제들을 보내는 장면과 단장과 싸우는 장면에서 가끔 보이지 않던 문제를 고쳤고, 5장을 처음부터 끝까지 자동으로 돌려 보았을 때 빠지거나 멈춘 장면이 없었습니다.
+싸움 도중에 앱을 껐다 켜거나 져도 목표와 적이 그대로 남아 이어서 싸울 수 있었지만, 시험에서는 체력을 채워 주며 싸웠으므로 난이도가 알맞은지는 따로 확인해야 합니다.
