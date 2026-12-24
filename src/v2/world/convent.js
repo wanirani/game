@@ -230,7 +230,7 @@ function dress(q) {
   // ── cloister ──
   candleW('cloister', 1560, { i: 0.55 }); candleW('cloister', 2060, { i: 0.55 });
   if (now) {
-    room('cloister', [1500, 2150], 420, 720, 860, 0.78, MOON); worn('cloister', 1280, 1120, 170, 6, 9, ZF, 30, [[1915, 1950]]);
+    room('cloister', [1500, 2150], 420, 720, 860, 0.78, MOON); worn('cloister', 1280, 1120, 170, 6, 9, ZF, 30, [[1915, 1950]]); add('cloister', deco('whitefall', 1240, 30, 756, { side: 'R', w: 330, h: 236, n: 8, size: 40, seed: 23, foot: 30, skin: 'cloister', off: [[150, 226]] }));
     for (const i of [0, 1, 2, 3, 4, 5]) if (i !== 2) moonOn('cloister', 1340 + 200 * i, AZ + 6, { w: 140, d: -165, skew: 0.18, c: [0.5, 0.64, 0.9] });
     add('cloister', deco('rosehang', 1770, 206, AZ + 60, { w: 260, h: 130, dens: 5 }), deco('rosehang', 2060, 206, AZ - 10, { w: 170, h: 90, dens: 5 }), deco('roseclimb', 1740, 0, AZ - 14, { w: 90, h: 190, dens: 9, roses: 0.4 }), deco('roseclimb', 2240, 0, AZ - 14, { w: 80, h: 170, dens: 8, roses: 0.4 }), deco('roseclimb', 1330, 0, ZF - 2, { w: 150, h: 200, dens: 5, roses: 0.4 }),
       deco('tilebits', 1780, 0, AZ - 40, { w: 260, d: 90, n: 18 }), deco('tilebits', 1840, 0, 1190, { w: 220, d: 90, n: 12 }), deco('reeds', 1520, 0, 660, { w: 150, n: 16, h: 40, seed: 5 }), deco('reeds', 2120, 0, 940, { w: 130, n: 14, h: 36, seed: 8 }), deco('thornhedge', 1330, 0, 470, { w: 150, h: 70, d: 40, n: 8, seed: 5 }), deco('thornhedge', 2350, 0, 480, { w: 150, h: 66, d: 40, n: 8, seed: 8 }));

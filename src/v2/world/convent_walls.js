@@ -10,6 +10,7 @@ export function conventWalls({ now, add, deco, ZF, WZ1, AX }) {
   const oak = (chunk, h, segs, z = ZF, o = {}) => add(chunk, segs.map(([a, b], i) => deco('panelling', a, 0, z, { w: b - a, h, seed: i * 7 + Math.round(a), ...o })));
   // ── cloister ──
   band('cloister', 86, [[1244, 2436]], ZF, 36);
+  add('cloister', deco('frieze', 1240, 86, 750, { w: 532, h: 36, side: 'R' }), deco('icon', 1240, 0, 942, { h: 92, y0: 142, side: 'R' }));   // 12-24: the walk's west wall, from the court's door to the corner: the band runs on round the corner and a saint hangs over it (it was one bare plate of plaster, the largest empty face in the house)
   // ── corridor: oak up to the window sills, never behind a mirror ──
   oak('west', 74, [[2484, 2632], [2748, 3428]]); oak('mid', 74, [[3432, 3622]]); oak('east', 74, [[4104, 4502], [4618, 4942], [5058, 5476]]);
   // ── sick room ──
