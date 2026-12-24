@@ -263,4 +263,6 @@ export const PAGES = {
     [[10646, 130, 796], [10648, 126, 812], [10656, 80, 1050], [10656, 79, 1050]],
   ]; },
   ...TAVERN_PAGES,
+  // MEND 3 (VERIFY-LOOK): he tells her to hold the rope: the picture of the two stays (the bats left the director no other place, and he stood alone in it)
+  'tower.top': (d) => [undefined, () => (d.kind === 'two' ? 'keep' : undefined)],
 };

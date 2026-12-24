@@ -693,7 +693,7 @@ export class StageCam {
       c.save(); c.beginPath(); c.rect(0, 0, Vw, Vh); c.rect(0, 0, q + (s.safe?.l ?? 0), q + (s.safe?.t ?? 0)); c.clip('evenodd');
       try { H.draw(c, s); } finally { s.cross = null; c.restore(); }
       if (this.cardT > 0 && this.hudK <= 0) {   // what has just been given, or a title: drawn alone, over the picture
-        const D = H.metrics().dialog; if (!D || !D.choices) { const y1 = D ? D.box.top : Vh, x1 = Math.max(Vw * 0.3, (s.safe?.l ?? 0) + 372), ym = Math.min(y1, 172); c.save(); c.beginPath(); c.rect(x1, bh, Vw - x1, ym - bh); c.rect(Vw * 0.3, ym, Vw * 0.7, y1 - ym); c.clip(); const p = s.prompts, b = s.boss, z = s.section; s.boss = null; s.section = null; try { H.draw(c, s); } finally { s.prompts = p; s.boss = b; s.section = z; c.restore(); } }   // (the place's own line reaches past the edge of this window: its tail "적 4" stood in the picture)
+        const D = H.metrics().dialog; if (!D || !D.choices) { const y1 = D ? D.box.top : Vh, x1 = Math.max(Vw * 0.3, (s.safe?.l ?? 0) + 372), ym = Math.min(y1, 172); c.save(); c.beginPath(); c.rect(x1, bh, Vw - x1, ym - bh); c.rect(Vw * 0.3, ym, Vw * 0.7, y1 - ym); c.clip(); const p = s.prompts, b = s.boss, z = s.section, e = s.enemies, u = s.numbers; s.boss = null; s.section = null; s.enemies = null; s.numbers = null; try { H.draw(c, s); } finally { s.prompts = p; s.boss = b; s.section = z; s.enemies = e; s.numbers = u; c.restore(); } }   // (the place's own line reaches past the edge of this window: its tail "적 4" stood in the picture; the ring of the foe he had locked on hung on the queen while she said farewell)
       }
       if (past) s.cross = was;
     }
