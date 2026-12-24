@@ -1,1 +1,11 @@
 WEST log. 13:15 UTC start; copy of the first tree in /tmp/claude-0/v4/west/tree0
+
+13:25 step 1 west walkable: src/v2/world/west.js (both nights, 6 states, validateArea 0 errors), rows in world/index.js (kinds ember_knight, chain_smith, gareth; AREAS west_*; AREA_FLAGS; spawn rows hand on brother, goes, when). Static triangles of the whole area 48,400 tonight, 55,500 in 1697; 38 / 42 draws. reach.js: openFog(area, W): every flood walks through a fog bank.
+13:25 step 2 Eshville: to_west / Edmund, Agnes and the third hunter gone / smith_son / no smithy_door from p4_open on. 85 states of the old areas are object-equal to the tree of 13:15.
+
+CONTRACT (for IRON-RULES, HOST, STORY):
+- SLAB west_past stage.leans[0] = { id 'slab', x 700, z 2050, w 160, d 400, y 120, h 48, axis 'z+', run 330, secs 0.6, when, flag, part 'slab', top 136 }. y = the ground it stands on, h = its height while it waits (solid, the changing row 'slab' brings the box, collideH 110), top = the height of its FLOOR once it lies. The changing row slides [0, -32, 330]: z +330 and 32 down, so its top ends 16 over both lips (a step, no jump).
+- When the flag stands at the BUILD of the area (both nights) a floor part { state 'p4_slab_over', lean 'slab', x 700, z 2380, w 160, d 400, y 136 } is in the stage: it is floor. When the flag turns in the running area (1697, p4_slab_over is quiet) nothing is rebuilt: whoever moves the slab (play/movers.js) must then switch the box with part 'slab' to solid false and put { x0 700, x1 860, z0 2380, z1 2780, y0 102, y1 136, solid true, walk true } into W.boxes.
+- Fog banks bring a stage blocker with part = their id, as thorns do.
+- to_west with p4_open: locked is null (not 'story:westgate'): shutIf alone shuts it.
+- Lists stand in area.stage: leans, suns, plates, grates, flames, stillFires (all six always, [] when empty).

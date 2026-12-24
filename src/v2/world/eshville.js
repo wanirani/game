@@ -184,7 +184,11 @@ export function eshville(era, flags = {}) {
       { id: 'wolfram', model: 'villager_m', x: 1822, z: 264, y: 0, face: E, talk: null, pose: 'idle', solid: false, apart: true, scene: ['table.scene', 'table.bell', 'table.knot'] },   // MEND 3: the third hunter; he is there only while these talks run (people.js, game/tavern.js)
       ...(flags.p2_open ? [] : [{ id: 'agnes', model: 'agnes', x: 1951, z: 289, y: 0, face: S, talk: null, pose: 'table', at: { bench: 25.4, board: 45, edge: 15 }, tint: [0.68, 0.68, 0.7], solid: false, apart: true, withActor: 'edmund' }]),   // PIECE 2 (CAST): Agnes on the bench behind the hunters' table (she has a bowl there and a line; the chair stays empty). A picture, nobody to talk to; once chapter 2 is open she is up at the convent
       { id: 'hadwin1', model: 'hadwin1', x: 2640, z: 262, face: S, talk: 'hadwin1.smithy', pose: 'work' }, { id: 'stallkeeper', model: 'villager_f', x: 3500, z: 772, face: S, talk: 'villager.stall', pose: 'idle', way: 'fret', tint: [1.05, 0.95, 0.85] }, { id: 'farmer', model: 'villager_m', x: 4300, z: 772, face: S, talk: 'villager.plague', pose: 'idle', tint: [1.05, 0.95, 0.85] });
-    interact.push({ id: 'inn_door', kind: 'door', x: 1800, z: 284, r: 54, label: '작은 주막', event: 'door.tavern', locked: 'not_built' }, { id: 'smithy_door', kind: 'shop', x: 2580, z: 284, r: 54, label: '대장간', event: 'shop.smithy1', locked: 'not_built' });
+    if (flags.p4_open) {   // PIECE 4: Edmund's party has gone up to the castle and Hadwin I to the fort; his son keeps the street forge from now on
+      for (const id of ['edmund', 'wolfram', 'agnes', 'hadwin1']) { const k = actors.findIndex((p) => p.id === id); if (k >= 0) actors.splice(k, 1); }
+      actors.push({ id: 'smith_son', model: 'villager_m', x: 2640, z: 262, face: S, talk: 'smith_son.smithy', pose: 'work', tint: [0.96, 0.84, 0.78] });
+    }
+    interact.push({ id: 'inn_door', kind: 'door', x: 1800, z: 284, r: 54, label: '작은 주막', event: 'door.tavern', locked: 'not_built' }, ...(flags.p4_open ? [] : [{ id: 'smithy_door', kind: 'shop', x: 2580, z: 284, r: 54, label: '대장간', event: 'shop.smithy1', locked: 'not_built' }]));
     triggers.push({ id: 'past_street', ...rect(1500, 0, 60, 300), event: 'past.street', wake: 'st_p' }, { id: 'square_enter', ...rect(3300, 0, 60, 300), event: 'square.enter', wake: 'sq_p' }, { id: 'church_steps', ...rect(3660, 1100, 480, 60), event: 'church.arrive' });
   }
   if (past && flags.p2_open) for (const [x, z, w] of [[2210, 150, 0], [2300, 96, 0], [1950, 90, 1], [2050, 190, 1]]) enemies.push({ kind: 'plague_corpse', x, z, group: 'st_deep', wake: 'trigger', wave: w, ...(w ? { from: 'alley' } : {}) });   // PIECE 2: that night has gone on; the errand to the forge meets them (no geometry)
@@ -223,7 +227,7 @@ export function eshville(era, flags = {}) {
       // gate never opened in either night (CHAPTER-AUDIT blocker 1 and 2, 2026-11-18). The exit box itself stays the same in both nights (twin rule).
       { id: 'to_graveyard', ...rect(4510, 1230, 160, 70), to: 'graveyard_' + era, spawn: 'from_eshville', label: '안개의 묘지', locked: gateOpen ? null : now ? 'key_graveyard' : 'past_gate', lockAt: gateOpen ? null : rect(4500, 985, 180, 35) },
       { id: 'to_belltower', ...rect(3852, 1578, 96, 44), to: 'belltower_' + era, spawn: 'bottom', label: '종탑', locked: 'story:belltower' },
-      { id: 'to_west', ...rect(-60, 110, 50, 130), to: 'stable_' + era, spawn: 'from_eshville', label: '성문 밖', locked: 'not_built' },
+      { id: 'to_west', ...rect(-60, 110, 50, 130), ...(flags.p4_open ? { to: 'west_' + era, spawn: 'from_eshville', label: '성문 밖', locked: null, shutIf: [['p4_open', '!p4_pot_given']], says: 'pot_first' } : { to: 'stable_' + era, spawn: 'from_eshville', label: '성문 밖', locked: 'not_built' }) },   // PIECE 4: the west lies open from p4_open on (shut until the fire-pot is in his bag)
     ],
     actors, enemies, triggers, interact, anchors,
     breakables: breakables(now),   // BREAK: jars, pots, crates and barrels the hero can break (AREA_FORMAT 15) - dynamic things, not stage parts

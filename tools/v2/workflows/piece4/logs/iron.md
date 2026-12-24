@@ -18,3 +18,52 @@
 13:11 copperboiler (922) added, furnace bands of copper in 1697, brass no longer green
 13:15 still fire -> living fire tested in a copy with the two edits asked for in anchors.js (when) and game/index.js (breath): works; green gold fixed (vertex colour ends at 2)
 13:18 71 pieces, prices written into every head line; parts seen moving (door, slab, gate leaves)
+
+## REPORT
+LANE IRON, 12:32-13:27 UTC. The kit and yard are finished; two effects wait for the edits below.
+
+BY STEP
+1 Materials DONE: ironwall, ironfloor, sootstone, fortstone, fortburnt, copper, coalbed, slag, forgeart; 5 webp of 62-86 KB (in ship_add.txt); grounds west_now / west_past.
+2 Great things DONE, one for every room and the west list, but smaller than asked: 1,100-3,000 triangles each, not 6,000-12,000.
+3 Things DONE: 71 pieces, price in every head line.
+4 Fire PART: still fire (161) works. Still turning to living, and the breathing, need the edits.
+5 Changing parts DONE as pieces. No row field delays a part, so grates in a row need one flag each or your grates rule.
+6 Yard DONE: tools/v2/forge_yard.html, .mjs; 20 bays, both nights. Sheet tools/v2/gen4/iron_sheet.jpg, 263 KB.
+NOT built: running chains (nothing in the kit loops a motion).
+
+NUMBERS
+- look_read, 48 yard spots: 45 pass. Tonight 24/24. 1697 fails: basins 1.59, tower 1.51 (aim 1.6), ranch edge 1.14 (aim 1.15).
+- Fullest yard view: world 28,500 triangles, 20 draws; whole frame 60,200, 27 draws; textures 84 MB. No real room is measured yet.
+- 85 area states of pieces 1 and 2 compile the same as before my work. world_validate ALL OK, fonts pass, game opens plain and with ?piece=4 without page errors.
+- envkit_check: 1 failure, k_art.webp 166 KB > 150. File of 12-23, not mine.
+- NOT run: magic_cost, piece_open.
+
+LOOKED AT: all bays on the open Fold in both nights, 6 on the phone; scale door, slab and gate leaves in motion. Grates: up, half and down as stills only. Bell swing not seen.
+
+EDITS NEEDED
+src/v2/game/anchors.js
+- 69: `until: a.until ?? null };` -> `until: a.until ?? null, when: a.when ?? null };`
+- 105: `(a.until && sc.worldFlags?.[a.until])) continue;` -> `(a.until && sc.worldFlags?.[a.until]) || (a.when && !sc.worldFlags?.[a.when])) continue;`
+- 146: after `!a.vis ||` add `(a.when && !sc.worldFlags?.[a.when]) ||`
+src/v2/game/index.js
+- 1661: `const k = s.flicker ?` -> `const k = s.breath ? 0.74 + 0.26 * Math.sin(t * s.breath + s.x * 0.02) : s.flicker ?`
+- 1622: `const f = p.flicker ?` -> `const f = p.breath ? 0.8 + 0.2 * Math.sin(t * p.breath + p.x * 0.02) : p.flicker ?`
+In a copy, 69 + 105 worked in pictures; 1661 ran without error but I did not judge the breathing. 146 and 1622 are untested.
+
+CONTRACT
+- src/v2/env/iron.js, fort.js, imported in env/build.js. Place { t:'deco', mesh, x, y, z, ...options }. The night comes from the stage; `old` overrides.
+- `rot` in radians: 1.5708 on a west wall, -1.5708 on an east wall.
+- Moving pieces read `phase` 0..1: fallgate, fallgrate, scaledoor (side), sunplate, greatscales, stillfire, stilljet, valvewheel, rollslab, fortleaves, sunmark, sunniche. Row examples: tools/v2/forge_yard_area.js.
+- Living fire: row `stillfire` (move 'none', flag F) plus anchor { kind:'fire', when:F }.
+- Ditch: w, d 300, dep 260; leave the floor out. Slab 160 x 340.
+- Vertex colour ends at 2: bright gold on `metal` turns green, use `white`.
+- env/forgegen.js (main session) puts generated models behind greatfurnace, smithanvil, greatanvil, farmcart, forttower; `code: true` gives mine.
+
+STILL NOT GOOD
+- 1697 forge is more brown than copper: use copperboiler, wallpipes, steam anchors.
+- The generated 1697 hay wagon looks grey.
+- On the sheet the lit niche sun is greenish; fixed since.
+- ENV_KIT.md has no section 28, which my head lines name.
+
+불탄 요새와 그 아래 대장간을 지을 벽과 바닥, 용광로와 저울과 문 같은 물건 71가지를 오늘 밤과 1697년의 두 모습으로 만들었습니다.
+멈춰 있던 불이 다시 타오르는 모습은 시험용 사본에서 확인했으며, 게임에 넣으려면 다른 담당자가 코드 몇 줄을 고쳐야 합니다.

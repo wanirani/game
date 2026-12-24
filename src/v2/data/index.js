@@ -19,7 +19,7 @@ import { P2_DIALOGS } from './p2_dialogs.js';
 import { P2_EVENTS } from './p2_events.js';
 // chapter 5 (docs/v2/PIECE4.md): merged in over piece 2, only for piece 4 (there is no piece 3)
 import { P4_PEOPLE, P4_ITEMS, P4_OBJECTIVES, P4_CHRONICLE, P4_FLAGS, P4_LETTERS, P4_GROWTH, P4_TEXT, P4_MAP } from './p4_tables.js';
-import { P4_DIALOGS } from './p4_dialogs.js';
+import { P4_DIALOGS, P4_FRONT } from './p4_dialogs.js';
 import { P4_EVENTS } from './p4_events.js';
 
 /** which chapters the game has: 1 = chapter 1 alone · 2 = with 「장미 수녀원」 · 4 = with 「새벽의 서약」 too. The page asks src/v2/game/piece.js (address, then storage, then this) */
@@ -59,12 +59,17 @@ export function makeStory(piece = PIECE) {
   };
   return piece >= 4 ? withFour(two) : two;
 }
+/** PIECE 4: three rows of the older pieces fall silent while the new chapter has the same press (PIECE4.md 10.2). The rows themselves stay as they are in events.js and p2_events.js:
+ *  the smith tonight belongs to ev6_pot … ev6_hammer from p4_open on until the hammer is home (then his old hint about the grip is a variant of his plain talk: one press, one answer); the smith of 1697 is at the fort all that while; the inn's table waits for five bowls */
+const OVER4 = { ev_smithy_now: { ifAny: ['!p4_open', 'p4_hammer_home'] }, ev4_talk_hadwin: { also: ['!p4_open'] }, ev4_inn_again: { also: ['!p4_hammer_home'] } };
+const over4 = (e) => { const o = OVER4[e.id]; return !o ? e : o.also ? { ...e, if: [...(e.if ?? []), ...o.also] } : { ...e, ifAny: o.ifAny }; };
 /** piece 4 over piece 2. While its tables are empty the result is equal to makeStory(2). A map place of piece 4 stands in the place of an older one of the same id, and so do the roads to it */
 function withFour(S) {
   const M = S.MAP, X = S.TEXT, P = P4_MAP, T = P4_TEXT, own = new Set(P.places.map((p) => p.id)), to = new Set(P.roads.map((r) => r[1])), text = {};
   for (const k of ['chapters', 'banners', 'areas', 'sections', 'boss', 'attacks', 'kinds', 'toasts', 'system', 'screens', 'prompts', 'endings', 'shots', 'music']) text[k] = { ...X[k], ...T[k] };
   return {
-    ...S, PEOPLE: { ...S.PEOPLE, ...P4_PEOPLE }, DIALOGS: { ...S.DIALOGS, ...P4_DIALOGS }, EVENTS: [...S.EVENTS, ...P4_EVENTS], ITEMS: { ...S.ITEMS, ...P4_ITEMS }, OBJECTIVES: { ...S.OBJECTIVES, ...P4_OBJECTIVES },
+    ...S, PEOPLE: { ...S.PEOPLE, ...(P4_EVENTS.length ? { hadwin1: { ...S.PEOPLE.hadwin1, moods: { ...S.PEOPLE.hadwin1.moods, laugh: 'hadwin1__laugh' } } } : {}), ...P4_PEOPLE },
+    DIALOGS: { ...S.DIALOGS, ...Object.fromEntries(Object.entries(P4_FRONT).map(([k, v]) => [k, [...v, ...S.DIALOGS[k]]])), ...P4_DIALOGS }, EVENTS: P4_EVENTS.length ? [...S.EVENTS.map(over4), ...P4_EVENTS] : S.EVENTS, ITEMS: { ...S.ITEMS, ...P4_ITEMS }, OBJECTIVES: { ...S.OBJECTIVES, ...P4_OBJECTIVES },
     CHRONICLE: { ...S.CHRONICLE, ...P4_CHRONICLE }, FLAGS: { ...S.FLAGS, ...P4_FLAGS }, LETTERS: [...S.LETTERS, ...P4_LETTERS], GROWTH: P4_GROWTH ?? S.GROWTH, TEXT: { ...X, ...text },
     MAP: { ...M, rings: P.rings ?? M.rings, areas: { ...M.areas, ...P.areas }, places: [...M.places.filter((p) => !own.has(p.id)), ...P.places], roads: [...M.roads.filter((r) => !to.has(r[1])), ...P.roads], bells: [...M.bells, ...P.bells], goals: { ...M.goals, ...P.goals } },
   };

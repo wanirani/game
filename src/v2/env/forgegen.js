@@ -47,7 +47,7 @@ define({
   /** THE FARM CART: laden and whole in 1697 it is the hay wagon of the pack { h 150 }; burnt tonight, or with stone or nothing on it, the hand-built one */
   farmcart(G, x, y, z, o = {}) {
     if (night(o) || (o.load ?? 'hay') !== 'hay' || !has('f_wagon', o)) return OLD.farmcart(G, x, y, z, o);
-    bakedProp(G, 'f_wagon', x + 20, y, z, { h: (o.l ?? 210) / 210 * 150, rot: o.a ?? 0, flip: o.flip, tint: [1.02, 0.98, 0.94] });
+    bakedProp(G, 'f_wagon', x + 20, y, z, { h: (o.l ?? 210) / 210 * 150, rot: o.a ?? 0, flip: o.flip, tint: [1.26, 1.03, 0.8] });
   },
   /** THE KEEP of the fort: round, broken in steps. { h 760 } z = its front. Tonight soot black, a red heart in its door and windows, charred beams out of the break. 1697: the same steps are courses not yet laid: scaffold poles, plank walks, one warm window. 5,900 */
   forttower(G, x, y, z, o = {}) {

@@ -26,8 +26,9 @@ const NAME = { 엘리제: 'elise', 세라: 'sera', 하드윈: 'hadwin', '알베�
 if (!TWO) for (const k of ['people', 'items', 'objectives', 'chronicle', 'flags', 'banners', 'areas', 'sections', 'boss', 'kinds', 'toasts', 'prompts', 'endings', 'shots', 'music', 'goals', 'choices']) ids[k] ??= {};   // a sheet in the making may lack some
 if (!TWO) { ids.bells ??= []; ids.screens ??= {}; ids.screens.map ??= {}; for (const [k, v] of [['areas', {}], ['places', []], ['roads', []]]) ids.screens.map[k] ??= v; }
 if (!TWO) {   // the names of everybody the pieces before have, then the sheet's own people (they win), then what "tables.names" says
-  const { makeStory } = await import('../../src/v2/data/index.js'); for (const k of Object.keys(NAME)) delete NAME[k];
-  for (const p of Object.values(makeStory(ROW.base).PEOPLE)) if (p.name) NAME[p.name] ??= p.id; NAME['해설'] = 'narrator';
+  // (read from the people's own files, not from index.js: the sequences of this piece need the very tables that are written here)
+  const { PEOPLE } = await import('../../src/v2/data/people.js'), { P2_PEOPLE } = await import('../../src/v2/data/p2_tables.js'); for (const k of Object.keys(NAME)) delete NAME[k];
+  for (const p of Object.values({ ...PEOPLE, ...P2_PEOPLE })) if (p.name) NAME[p.name] ??= p.id; NAME['해설'] = 'narrator';
   for (const [id, n] of Object.entries(ids.people ?? {})) NAME[n] = id; Object.assign(NAME, BY.names);
 }
 const talks = {}, HEADLINE = new RegExp(`^\\[(${EV}[a-z0-9_]+|talk:[a-z0-9_.]+)\\]$`);

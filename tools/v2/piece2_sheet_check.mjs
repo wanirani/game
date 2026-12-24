@@ -220,8 +220,8 @@ if (S2 !== S && BUILT) {
     for (const o of c[7].matchAll(/(wakes|lesson|chronicle|\*film\*|shot) `([a-z0-9_]+)`/g)) if (!says.has(o[2])) bad.push(`${id}: ${o[1]} ${o[2]} is not in its steps`);
     for (const o of c[7].matchAll(/(toast|banner|strip) `([a-z0-9_]+)`/g)) { const t = o[1] === 'toast' ? ids.toasts[o[2]] : ids.banners[o[2]]?.title; if (t && !F.some((s) => s.includes(t))) bad.push(`${id}: ${o[1]} ${o[2]} is not in its steps`); }
   }
-  // every spoken line is the sheet's, letter by letter
-  const said = new Set(Object.entries(S2.DIALOGS).filter(([k]) => !S.DIALOGS[k]).flatMap(([, V]) => V.flatMap((v) => v.pages.map((p) => p[1].replace(/\n/g, '｜')))));
+  // every spoken line is the sheet's, letter by letter (a variant laid in front of an older talk counts too)
+  const said = new Set(Object.entries(S2.DIALOGS).flatMap(([k, V]) => V.filter((v) => !(S.DIALOGS[k] ?? []).includes(v)).flatMap((v) => v.pages.map((p) => p[1].replace(/\n/g, '｜')))));
   const ko = [...md.matchAll(/```ko\n([\s\S]*?)\n```/g)].flatMap((q) => q[1].split('\n').filter((x) => x.trim() && !x.startsWith('[')).map((x) => x.slice(x.indexOf(': ') + 2)));
   for (const t of ko) if (!said.has(t)) bad.push(`not said by the game: ${t}`);
   line(!bad.length, `sequences: ${n} of ${ids.sequences.length} written as their rows say (event, match, conditions, once, flags, save, goals, films, lessons) · ${ko.length} lines word for word`, bad);
