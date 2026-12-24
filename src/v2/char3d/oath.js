@@ -32,7 +32,7 @@ const ST = {
 const BY = {
   idle: 'carry', walk: 'carry', run: 'run', sprint: 'run', idle_combat: 'ready', turn: 'carry', land: 'plant', land_heavy: 'plant', air: 'swing', jump: 'swing', fall: 'swing',
   block: 'guard', block_hit: 'guard', parry: 'guard', guard_walk: 'guard', shield_ram: 'guard', guard_run: 'guard', shield_plant: 'plant', roll: 'loose', dash: 'guard',
-  shield_push: 'thrust', push: 'guard', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
+  dit_push: 'thrust', mad_b: 'thrust', mad_a: 'swing', rattle_hit: 'guard', shield_push: 'thrust', push: 'guard', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
   kneel_down: 'kneel', kneel_up: 'kneel', kneel: 'kneel', kneel_idle: 'kneel', death_front: ['loose', 0.7, 'fallen'], death_back: ['loose', 0.7, 'fallen'], death_kneel: ['loose', 0.9, 'fallen'], death: ['loose', 0.7, 'fallen'], relieve: 'kneel', relieved: 'kneel', knockdown: 'loose', getup: 'carry', rise: 'carry', stagger: 'swing',
 };
 /** the axe: R = the right fist, from the middle between the shoulders in the chest's own turn · a = where the head of the axe points (model space, or the clip's own hand: null) · w = how much */
@@ -86,7 +86,7 @@ export class Hold {
     this.aL = K('armL'); this.fL = K('forearmL'); this.hL = K('handL'); this.aR = K('armR'); this.fR = K('forearmR'); this.hR = K('handR'); this.ch = K('spine2'); this.hd = K('head'); this.hp = K('hips');
     this.want = ''; this.on = true; this.first = true; this.st = kind === 'two' ? AX.stand : ST.carry; this.g = null;
     this.c = new Float64Array(26);   // what holds now, eased: 0-2 p, 3-5 n, 6-8 u, 9 w, 10 f, 11 sway, 12 eye, 13 floor, 14-16 the hammer's fist, 17-19 where it points, 20 how much the hand, 21 how much the fist, 22 lying, 23 leaning, 24 turning with the chest
-    this.S = new Float32Array(16); this.A = new Float32Array(16); this.B = new Float32Array(16); this.X = new Float32Array(16); this.S[15] = this.A[15] = this.B[15] = this.X[15] = 1; this.put = 0; this.P = new Float32Array(16); this.P[15] = 1; this.off = 0.01; this.off = 0; this.slide = 0.5; this.slide = -34;
+    this.S = new Float32Array(16); this.A = new Float32Array(16); this.B = new Float32Array(16); this.X = new Float32Array(16); this.S[15] = this.A[15] = this.B[15] = this.X[15] = 1; this.put = 0; this.P = new Float32Array(16); this.P[15] = 1; this.off = 0.01; this.off = 0; this.slide = 0.5; this.slide = -34; this.gap = -0.42;
   }
   /** once a tick, before the pose (game/anim.js) */
   step(anim, dt) {
@@ -157,7 +157,7 @@ export class Hold {
     const m = sqrt(V[40] ** 2 + V[41] ** 2 + V[42] ** 2); unit3(40);   // m = metres to a centimetre of the shaft
     const sx = W[aL + 12] - V[44], sy = W[aL + 13] - V[45], sz = W[aL + 14] - V[46], along = sx * V[40] + sy * V[41] + sz * V[42], out2 = sx * sx + sy * sy + sz * sz - along * along;
     const l1 = sqrt((W[fL + 12] - W[aL + 12]) ** 2 + (W[fL + 13] - W[aL + 13]) ** 2 + (W[fL + 14] - W[aL + 14]) ** 2), l2 = sqrt((W[hL + 12] - W[fL + 12]) ** 2 + (W[hL + 13] - W[fL + 13]) ** 2 + (W[hL + 14] - W[fL + 14]) ** 2), R = (l1 + l2) * 0.985 + FIST * k * 0.8, half = R * R - out2, r = half > 0 ? sqrt(half) : 0;
-    let t = (W[hL + 12] - V[44]) * V[40] + (W[hL + 13] - V[45]) * V[41] + (W[hL + 14] - V[46]) * V[42]; if (w > 0) t += (-0.42 * k - t) * w; if (t < along - r) t = along - r; else if (t > along + r) t = along + r; const lo = this.o.butt * m, hi = this.o.head * m; t = t < lo ? lo : t > hi ? hi : t; this.slide = t / m;
+    let t = (W[hL + 12] - V[44]) * V[40] + (W[hL + 13] - V[45]) * V[41] + (W[hL + 14] - V[46]) * V[42]; if (w > 0) t += (this.gap * k - t) * w; if (t < along - r) t = along - r; else if (t > along + r) t = along + r; const lo = this.o.butt * m, hi = this.o.head * m; t = t < lo ? lo : t > hi ? hi : t; this.slide = t / m;
     const d = sqrt(out2 + (along - t) * (along - t)) - R; V[47] = d > 0 ? d : 0; return t;
   }
   /** the shield between two ticks (skel.js keep, blend) */

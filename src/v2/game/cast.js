@@ -14,7 +14,8 @@ import { drawOpts } from './charr.js';
 import { bodyClips } from '../char3d/clips2.js';
 import { fistOf } from '../char3d/hands.js';
 import { Hold } from '../char3d/oath.js';
-import { HookHold } from '../char3d/holds.js';
+import { HookHold, PoleHold, OneHold } from '../char3d/holds.js';
+import { BROTHERS } from '../char3d/brothers.js';
 import { oathClips } from '../char3d/oathclips.js';
 import { pieceOf } from './piece.js';
 
@@ -64,7 +65,9 @@ Object.assign(CARRIES, {
   chain_smith: { R: 'w_forge_hammer', L: 'w_chain_hook', grip: { w_forge_hammer: { pos: [-2.2, 13.3, -1.4], rotX: 86, rotY: 0, rotZ: 0, base: 12, tip: 38 } }, hold: { kind: 'hook', scale: 1.25 }, slit: [1.926, 0.105, 0.052, 0.0085], keep: 0.3 },
 });
 /** a layer for what the body holds */
-const holdOf = (rig, h) => (h.kind === 'hook' ? new HookHold(rig, h) : new Hold(rig, h.kind, h));
+const holdOf = (rig, h) => (h.kind === 'hook' ? new HookHold(rig, h) : h.kind === 'pole' ? new PoleHold(rig, h) : h.kind === 'one' ? new OneHold(rig, h) : new Hold(rig, h.kind, h));
+/** BODIES2: how a thing is held whoever holds it: butt, head = the part of the shaft a hand may take, foot = its lower end (cm) · tip = its point or its head (cm) · top, foot of a shield (m from the handle) */
+const HOLDS = { w_watch_halberd: { kind: 'pole', butt: -66, head: 62, foot: -75.8 }, w_coal_shovel: { kind: 'pole', butt: -50, head: 62, foot: -57.5 }, w_long_spear: { kind: 'pole', butt: -74, head: 86, foot: -83.9 }, w_scale_shield: { kind: 'shield', top: 0.575, foot: 0.575 }, w_scale_blade: { kind: 'one', tip: 87.1 }, w_flanged_mace: { kind: 'one', tip: 63.9 }, w_rusty_sword: { kind: 'one', tip: 76 } };
 const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };
 const FACE_TINT = [0.62, 0.9, 1], SLIT_TINT = [1.5, 0.34, 0.06];
 /** the light in the slit of the smith's bucket: a thin bent band and two brighter spots in it, on the head bone */
@@ -128,8 +131,13 @@ export class Actor3D {
     if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
     if (CY?.heat !== undefined) { for (const p of [this.opt, this.wopt]) { p.heat = 0.5; p.heat = CY.heat; } this.opt.face = CY.face ?? null; }   // PIECE 4
     if (CY?.hold) { const H = this.rig.hold = holdOf(this.rig, CY.hold); if (H.kind !== 'shield') H.g = this._g; }
-    this.hook = true; this.slit = CY?.slit !== undefined;   // BODIES2
+    this.who = ''; this._holds = null; this.hook = true; this.slit = CY?.slit !== undefined;   // BODIES2
     this.anim.play(asset.clips.idle ? 'idle' : Object.keys(asset.clips)[0], { fade: 0 }); this.anim.update(0);
+  }
+  /** BODIES2: other things in his hands (props of Cast: { id, gpu, grip } or null): the hold goes by the thing. Not in a frame: it may make a layer (each kind once a body) */
+  wield(right, left) {
+    const CY = CARRIES[this.asset.id], T = this._holds ?? (this._holds = new Map()), h = HOLDS[left?.id] ?? HOLDS[right?.id]; this.weapon = right?.gpu ?? null; this.off = left?.gpu ?? null; if (right) { this.grip = CY?.grip?.[right.id] ?? right.grip; trs(this.grip, this._g); }
+    let H = null; if (h !== undefined) { const k = left && HOLDS[left.id] ? left.id : right.id; H = T.get(k); if (!H) { H = holdOf(this.rig, h); T.set(k, H); } H.want = ''; if (H.kind !== 'shield') H.g = this._g; } this.rig.hold = H; return this;
   }
   /** world matrix for the play world (x right, y up, z into the screen); the model's +Z looks along (dx,dz) */
   place(x, y, z, dx = this.dx, dz = this.dz, s = this.scale) {
@@ -194,11 +202,11 @@ export class Cast {
   /** PIECE 2: what the bodies of CARRIES hold and their lit faces belong to the bodies, not to the area's list of weapons: they come with a body and go when the scene has dropped it (looked after at every load) */
   _sweep() {
     for (const [id, g] of [...this.glows]) if (!this.assets.has(id)) { this.cr.remove(g); this.glows.delete(id); }
-    for (const [w, p] of [...this.props]) { let used = p.wait > 0; for (const id of this.assets.keys()) if (CARRIES[id]?.R === w || CARRIES[id]?.L === w || CARRIES[id]?.lamp === w || CARRIES[id]?.head === w || CARRIES[id]?.clasp === w) used = true; if (!used) { if (p.gpu) this.cr.remove(p.gpu); this.props.delete(w); } }
+    for (const [w, p] of [...this.props]) { let used = p.wait > 0; for (const id of this.assets.keys()) if (CARRIES[id]?.R === w || CARRIES[id]?.L === w || CARRIES[id]?.lamp === w || CARRIES[id]?.head === w || CARRIES[id]?.clasp === w || p.body === id) used = true; if (!used) { if (p.gpu) this.cr.remove(p.gpu); this.props.delete(w); } }
   }
-  async _prop(w, texCap) {
-    let p = this.props.get(w); if (!p) { this.props.set(w, p = { id: w, gpu: null, grip: GRIPS[w] ?? GRIPS.blade, wait: 0, job: null }); p.job = loadGLB(CHAR_DIR + w + '.glb').then((m) => { this.urls.push(CHAR_DIR + w + '.glb'); p.gpu = this.cr.add(m, { maxTex: Math.min(512, texCap) }); }, (e) => console.warn('[v2g] a thing in the hand failed to load:', w, String(e?.message ?? e))); }
-    p.wait++; await p.job; p.wait--;
+  async _prop(w, texCap, body = null) {
+    let p = this.props.get(w); if (!p) { this.props.set(w, p = { id: w, body: null, gpu: null, grip: GRIPS[w] ?? GRIPS.blade, wait: 0, job: null }); p.job = loadGLB(CHAR_DIR + w + '.glb').then((m) => { this.urls.push(CHAR_DIR + w + '.glb'); p.gpu = this.cr.add(m, { maxTex: Math.min(512, texCap) }); }, (e) => console.warn('[v2g] a thing in the hand failed to load:', w, String(e?.message ?? e))); }
+    if (body !== null) p.body = body; p.wait++; await p.job; p.wait--;
   }
   /**
    * models: [{ model, hero?, tex? }] (tex = this body's own cap on its picture: a crowded area takes its old enemies at 512), weapons: [id] ('blade' = built-in box sword). opts: { texCap, libWins(hero) }
@@ -207,7 +215,8 @@ export class Cast {
   async load(models, weapons, opts = {}) {
     const texCap = opts.texCap ?? 1024;
     const libP = this.lib ? Promise.resolve(this.lib) : loadAnimLib(CHAR_DIR + 'clips/index.json', { groups: pieceOf() >= 4 ? OATH_GROUPS : LIB_GROUPS }).then((l) => { this.urls.push(CHAR_DIR + 'clips/index.json', ...l.files); return l; }, (e) => { this.libError = String(e?.message ?? e); console.warn('[v2g] clip library failed to load; falling back to built-in clips:', this.libError); return null; });
-    this._sweep(); const need = models.filter((m) => !this.assets.has(m.model)); await Promise.all(need.flatMap((m) => [CARRIES[m.model]?.R, CARRIES[m.model]?.L, CARRIES[m.model]?.lamp, CARRIES[m.model]?.head, CARRIES[m.model]?.clasp]).filter(Boolean).map((w) => this._prop(w, texCap)));
+    this._sweep(); await Promise.all(models.filter((m) => m.who && BROTHERS[[m.who].flat()[0]]).flatMap((m) => [m.who].flat().flatMap((w) => [BROTHERS[w]?.R, BROTHERS[w]?.L]).filter(Boolean).map((w) => this._prop(w, texCap, m.model))));   // BODIES2: the things of the brothers that come here
+    const need = models.filter((m) => !this.assets.has(m.model)); await Promise.all(need.flatMap((m) => [CARRIES[m.model]?.R, CARRIES[m.model]?.L, CARRIES[m.model]?.lamp, CARRIES[m.model]?.head, CARRIES[m.model]?.clasp]).filter(Boolean).map((w) => this._prop(w, texCap)));
     const [lib, loaded] = await Promise.all([libP, Promise.all(need.map((m) => loadGLB(CHAR_DIR + m.model + '.glb')))]);
     this.lib = lib;
     need.forEach((m, i) => {
@@ -236,6 +245,8 @@ export class Cast {
   actor(modelId, weaponId, o) {
     const a = this.assets.get(modelId); if (!a) return null; const C = CARRIES[modelId], R = weaponId ? this.weapons.get(weaponId) : C?.R ? this.props.get(C.R) : null;
     if (C?.head || C?.clasp) o = { ...o, head: this.props.get(C.head)?.gpu ?? null, clasp: this.props.get(C.clasp)?.gpu ?? null };   // PIECE 4
-    return new Actor3D(a, R?.gpu ? R : null, C?.L ? { ...o, off: this.props.get(C.L)?.gpu ?? null, grip: weaponId ? o?.grip : undefined } : o);
+    const A = new Actor3D(a, R?.gpu ? R : null, C?.L ? { ...o, off: this.props.get(C.L)?.gpu ?? null, grip: weaponId ? o?.grip : undefined } : o); if (o?.who) this.arm(A, o.who); return A;
   }
+  /** BODIES2: one of the six brothers (char3d/brothers.js) out of an ember_knight's body: his thing and how he holds it. Their things must be loaded: load([{ model: 'ember_knight', who: [...] }]) */
+  arm(a3, who) { const B = BROTHERS[who]; if (!a3 || !B) return a3; const R = B.R ? this.props.get(B.R) : null, L = B.L ? this.props.get(B.L) : null; if ((B.R && !R?.gpu) || (B.L && !L?.gpu)) console.warn('[v2g] the thing of', who, 'is not loaded'); a3.who = who; return a3.wield(R?.gpu ? R : null, L?.gpu ? L : null); }
 }

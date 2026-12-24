@@ -53,10 +53,50 @@ function smith(rig, lib, out) {
   if (lib.shield_combo_a) out.smith_blow = settle('smith_blow', lib.shield_combo_a, idle, 0.72, 1.45, {}); if (out.smith_blow) out.smith_blow.hands = [1, 1];
 }
 
+// ───────────────────────── the six brothers (1.80 m; hip joint 0.95, ankle 0.154, shoulder 1.45)
+/** both hands on a shaft: F = the right fist, s = where the head of the thing points, gap = the left fist's place along it (m), h = where the fingers would like to point */
+function pole(F, s, gap = 0.42, h = [0, -0.75, 0.75], more = {}) {
+  const u = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); }, x3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], d = u(s), fingers = (h) => { const k = h[0] * d[0] + h[1] * d[1] + h[2] * d[2]; return u(h.map((x, i) => x - d[i] * k)); };
+  const fr = fingers(h), fl = fingers([h[0] - 0.2, h[1], h[2]]), L = F.map((x, i) => x + d[i] * gap); return { R: F.map((x, i) => x - fr[i] * 0.078), aimR: [fr, x3(d, fr)], L: L.map((x, i) => x - fl[i] * 0.078), aimL: [fl, x3(fl, d)], ...more };
+}
+const B0 = { root: [0, -0.06, 0], hips: [0, -14, 0], spine: [5, 2, 0], spine2: [4, 2, 0], head: [-5, 10, 0], FL: [0.15, 0.154, 0.2], FR: [-0.19, 0.154, -0.24], toeL: 4, toeR: 46, ...pole([-0.27, 1.0, 0.04], [0.3, 0.42, 0.86], 0.44) }, B = key(B0);
+const wound = { root: [0, -0.13, -0.12], hips: [-3, -38, 0], spine: [4, -6, 0], spine2: [3, -6, 0], neck: [0, 18, 0], head: [-2, 28, 0], FL: [0.15, 0.154, 0.26], FR: [-0.2, 0.154, -0.36], toeL: 4, toeR: 70, ...pole([-0.27, 1.04, -0.36], [0.16, 0.0, 1], 0.5) };
+const far = { root: [0, -0.25, 0.28], hips: [16, 6, 0], spine: [10, 4, 0], spine2: [4, 4, 0], neck: [-8, 0, 0], head: [-14, -8, 0], FL: [0.15, 0.154, 0.68], FR: [-0.2, 0.21, -0.4], toeL: 2, toeR: 40, ...pole([-0.09, 1.08, 0.7], [0.03, 0.04, 1], 0.24) };
+const high = { root: [0, -0.02, -0.08], hips: [-8, -18, 0], spine: [-6, -6, 0], spine2: [-6, -4, 0], neck: [4, 8, 0], head: [6, 14, 0], FL: [0.15, 0.154, 0.2], FR: [-0.2, 0.154, -0.3], toeR: 50, ...pole([-0.14, 1.5, 0.2], [-0.2, 0.78, -0.55], 0.34, [0, 0.3, 1]) };
+const low = { root: [0, -0.24, 0.16], hips: [20, 4, 0], spine: [14, 4, 0], spine2: [8, 2, 0], neck: [-8, 0, 0], head: [-14, 0, 0], FL: [0.15, 0.154, 0.5], FR: [-0.2, 0.2, -0.36], toeR: 40, ...pole([-0.06, 0.92, 0.46], [0.08, -0.2, 1], 0.36) };
+const SCOOP = { root: [0.05, -0.2, -0.02], hips: [12, 32, 0], spine: [14, 10, 0], spine2: [8, 8, 0], neck: [0, -8, 0], head: [2, -14, 0], FL: [0.2, 0.154, 0.16], FR: [-0.2, 0.154, -0.2], toeL: 40, toeR: 20, ...pole([0.0, 0.9, 0.3], [0.8, -0.52, 0.3], 0.44) };
+const TOSS = { root: [0, -0.1, 0.1], hips: [2, -18, 0], spine: [-4, -10, 0], spine2: [-4, -8, 0], neck: [0, 10, 0], head: [-2, 18, 0], FL: [0.16, 0.154, 0.36], FR: [-0.2, 0.19, -0.28], toeL: 6, toeR: 46, ...pole([-0.16, 1.06, 0.3], [0.05, 0.5, 0.86], 0.42) };
+const KNIGHT = {
+  pole_thrust: { dur: 1.9, strike: [0.6, 0.72], keys: [B(0), B(0.34, wound), B(0.56, { ...wound, root: [0, -0.14, -0.14] }), B(0.7, far, true), B(0.86, { ...far, root: [0, -0.255, 0.27] }), B(1.3, { root: [0, -0.1, 0.04], FL: [0.15, 0.19, 0.38] }), B(1.6), B(1.9)] },
+  pole_chop: { dur: 1.9, strike: [0.6, 0.72], keys: [B(0), B(0.3, high), B(0.54, { ...high, root: [0, 0, -0.09], hips: [-11, -20, 0] }), B(0.64, { root: [0, -0.1, 0.06], hips: [6, -6, 0], spine: [4, 0, 0], FL: [0.15, 0.22, 0.4], FR: [-0.2, 0.17, -0.33], ...pole([-0.1, 1.36, 0.46], [-0.04, 0.55, 0.83], 0.34, [0, -0.2, 1]) }), B(0.72, low, true), B(0.9, { ...low, root: [0, -0.245, 0.155] }), B(1.35, { root: [0, -0.1, 0.03], FL: [0.15, 0.19, 0.3] }), B(1.65), B(1.9)] },
+  // he digs beside him to the left and throws forward: the coals leave the blade at 0.72
+  coal_fling: { dur: 1.75, strike: [0.7, 0.8], keys: [B(0), B(0.26, { ...SCOOP, root: [0.04, -0.12, -0.02] }), B(0.42, SCOOP), B(0.56, { ...SCOOP, root: [0.05, -0.17, -0.03], hips: [8, 30, 0] }), B(0.72, TOSS, true), B(0.88, { ...TOSS, hips: [0, -22, 0] }), B(1.3, { root: [0, -0.07, 0.02], FL: [0.15, 0.18, 0.26] }), B(1.75)] },
+  brace: { dur: 0.8, keys: [B(0), B(0.3, { ...wound, root: [0, -0.2, -0.1], hips: [10, -26, 0], spine: [10, -4, 0] }), B(0.8, { ...wound, root: [0, -0.24, -0.08], hips: [16, -22, 0], spine: [12, -4, 0], neck: [-6, 14, 0], head: [-14, 22, 0] })] },
+  // the shield torn round from his left to his right, the whole body behind it
+  mad_a: { dur: 1.75, strike: [0.6, 0.72], hands: [1, 1], keys: [...[B0].map((q) => ({ ...q, t: 0, R: [-0.36, 1.1, 0.1], L: [0.2, 1.1, 0.34], aimL: null, aimR: null })), ...[[0.32, 46, -0.08], [0.55, 54, -0.1]].map(([t, y, z]) => ({ ...B0, t, root: [0.03, -0.12, z], hips: [0, y * 0.6, 0], spine: [4, y * 0.25, 0], spine2: [2, y * 0.25, 0], neck: [0, -y * 0.4, 0], head: [-4, -y * 0.5, 0], FL: [0.2, 0.154, -0.1], FR: [-0.18, 0.154, 0.18], toeL: 60, toeR: 0, L: [0.56, 1.24, -0.08], R: [-0.34, 1.16, 0.3], aimL: null, aimR: null })),
+    ...[[0.7, 0], [0.88, 1]].map(([t, u]) => ({ ...B0, t, stop: true, root: [0, -0.2, 0.2], hips: [10, -40 - 4 * u, 0], spine: [8, -14, 0], spine2: [4, -12, 0], neck: [0, 22, 0], head: [-6, 30, 0], FL: [0.16, 0.154, 0.56], FR: [-0.2, 0.19, -0.3], toeL: 0, toeR: 60, L: [0.1, 1.22, 0.74], R: [-0.5, 1.0, -0.22], aimL: null, aimR: null })), ...[1.35, 1.75].map((t) => ({ ...B0, t, R: [-0.36, 1.1, 0.1], L: [0.2, 1.1, 0.34], aimL: null, aimR: null }))] },
+};
+/** nine small shivers a second laid over a stance, dying away; half a step back */
+function rattleHit(base) {
+  const A = new CPose(), e = [0, 0, 0, 1], turn = (P, k, x, y, z) => { const q = P.q(k); e[0] = x * 0.0087; e[1] = y * 0.0087; e[2] = z * 0.0087; e[3] = 1; const l = Math.hypot(...e); for (let i = 0; i < 4; i++) e[i] /= l; const o = [...q]; qmul(o, e, q); };
+  return bake('rattle_hit', 0.3, false, (t, P) => { sampleClip(base, t, A); mixPose(A, A, 0, P); const u = Math.sin(Math.PI * Math.min(1, t / 0.3)), d = Math.exp(-t * 7), s = (f, p) => Math.sin(t * f + p) * (1 - Math.exp(-t * 60)) * (t > 0.26 ? (0.3 - t) / 0.04 : 1); P.root[2] -= 0.075 * u; P.root[1] -= 0.015 * u; turn(P, 'spine', -7 * u + 3 * d * s(70, 0), 2.4 * d * s(83, 1), 2.4 * d * s(64, 2)); turn(P, 'spine2', 4 * d * s(76, 3), 3 * d * s(91, 0.5), 4 * d * s(69, 1.4)); turn(P, 'head', 6 * u + 6 * d * s(88, 1.1), 7 * d * s(73, 2.2), 6 * d * s(95, 0.4)); turn(P, 'armL', 4 * d * s(79, 0.2), 0, 5 * d * s(66, 1.9)); turn(P, 'armR', 4 * d * s(84, 1.2), 0, 5 * d * s(71, 0.7)); }, {}, {});
+}
+function knight(rig, lib, out) {
+  for (const k in KNIGHT) { const c = pose2clip(rig, k, KNIGHT[k]); c.own = false; out[k] = c; }
+  const id = lib.idle_combat, S = (n, base, T, from, dur, strike) => { if (lib[base] && id) out[n] = settle(n, lib[base], id, from, dur, { strike }, T); };
+  if (!id) return; for (const k of ['pole_thrust', 'pole_chop', 'coal_fling', 'mad_a']) { const c = out[k]; out[k] = settle(k, c, id, c.duration - 0.5, c.duration, { strike: c.meta.strike }); }
+  S('blade_a', 'combo_a1', [[0, 0], [0.34, 0.14], [0.6, 0.35], [0.72, 0.5], [1.05, 0.83]], 0.95, 1.75, [0.6, 0.72]); S('blade_b', 'combo_a2', [[0, 0.02], [0.34, 0.3], [0.46, 0.5], [0.75, 0.76]], 0.75, 1.5, [0.34, 0.46]);
+  S('mace_a', 'shield_combo_a', [[0, 0], [0.42, 0.3], [0.6, 0.44], [0.74, 0.6], [1, 0.83]], 0.9, 1.8, [0.6, 0.74]); S('mace_b', 'combo_a2', [[0, 0.02], [0.45, 0.2], [0.6, 0.31], [0.74, 0.52], [1.05, 0.76]], 1, 1.8, [0.6, 0.74]); S('mace_c', 'heavy', [[0, 0.3], [0.4, 0.66], [0.8, 1.0], [0.96, 1.3], [1.2, 1.5]], 1.25, 2, [0.8, 0.96]);
+  S('dit_push', 'shield_push', [[0, 0.3], [0.3, 0.62], [0.45, 0.8], [0.57, 0.98], [0.9, 1.3]], 0.85, 1.35, [0.45, 0.57]); S('mad_b', 'shield_combo_b', [[0, 0], [0.4, 0.24], [0.52, 0.46], [0.9, 0.95]], 0.75, 1.5, [0.4, 0.52]);
+  out.rattle_hit = rattleHit(id);
+  const run = lib.sprint ?? lib.run, br = out.brace; delete out.brace; out.spear_run = { ...run, name: 'spear_run' };
+  { const A = new CPose(), D = new CPose(), C = new CPose(), bend = (P) => { const q = P.q('spine2'), o = [...q]; qmul(o, [0.1, 0, 0, 0.995], q); }; out.spear_charge = bake('spear_charge', 2.3, false, (t, P) => { const u = ease(0.66, 0.8, t); if (u < 1) { sampleClip(br, Math.min(t, 0.8), A); } else A.clear(); if (u > 0) { sampleClip(run, (t - 0.7 + run.duration * 4) % run.duration, D); bend(D); mixPose(A, D, u, C); } else mixPose(A, A, 0, C); const v = ease(1.18, 1.36, t); if (v > 0) { sampleClip(br, 0.3, A); mixPose(C, A, v, D); mixPose(D, D, 0, C); } const w = ease(1.7, 2.3, t); if (w > 0) { sampleClip(id, t, A); mixPose(C, A, w, P); } else mixPose(C, C, 0, P); }, { strike: [0.7, 1.2] }); }
+}
+
 /** laid over what oathClips() has made (oathclips.js): { name: clip } */
 export function moreClips(id, rig, lib, out) {
-  if (id === 'chain_smith') smith(rig, lib, out); else return out;
+  if (id === 'chain_smith') smith(rig, lib, out); else if (id === 'ember_knight') knight(rig, lib, out); else return out;
   const P = new CPose(); P.clear(); applyPose(rig, P); return out;
 }
 /** the bodies that have some here */
-export const MORE = { chain_smith: 1 };
+export const MORE = { chain_smith: 1, ember_knight: 1 };

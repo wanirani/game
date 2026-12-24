@@ -1,10 +1,12 @@
 // v2 char3d — MORE THINGS IN HANDS (PIECE 4, BODIES2). docs/v2/ANIM_LIBRARY.md 19
 // Each class here is a layer like Hold (oath.js): it runs inside Rig.poseJ() after the clip's pose and the feet, writes only into rig.world and keeps the matrix of what it holds (model space, cm -> m).
 //   HookHold   the chain smith: the hammer in the right fist (it goes to his belt while both hands are at the chain), the hook hanging by its ring from the left fist, swinging by its own weight
+//   PoleHold   halberd, shovel, spear: both hands, the right one behind, the left one in front of it (the axe has it the other way round)
+//   OneHold    blade and mace: the hand holds them as the clip has it; on his knees the thing stands on its point before him and both fists lie on it
 //   StaffHold  Greta: the hay fork as a staff in her right hand: its butt stands on the floor while she stands, goes with her step when she walks
 //   PotHold    the fire-pot: from the left fist by its grip, always upright, or before the breast in both hands
 // Fields every layer has: kind, on, want, put (1 = the right hand's thing is drawn at P, not at the hand), P, X (the left hand's thing), step(anim, dt), pose(), keep(), blend(). Nothing is allocated after the constructor.
-import { V, reach, clasp, unit3 } from './oath.js';
+import { V, reach, clasp, unit3, Hold } from './oath.js';
 import { fistOf } from './hands.js';
 const sqrt = Math.sqrt;
 
@@ -19,10 +21,56 @@ class Layer {
   blend(k) { const u = 1 - k, X = this.X, A = this.X0, B = this.X1, P = this.P, C = this.P0, D = this.P1; for (let i = 0; i < 15; i++) { X[i] = A[i] * u + B[i] * k; P[i] = C[i] * u + D[i] * k; } }
   /** V[i..i+2] = the middle of the fist (m, model space) */
   fist(side, i) { const W = this.rig.world, h = side === 'L' ? this.hL : this.hR, f = fistOf(this.rig, side); for (let r = 0; r < 3; r++) V[i + r] = W[h + 12 + r] + W[h + r] * f[0] + W[h + 4 + r] * f[1] + W[h + 8 + r] * f[2]; }
+  /** T = the thing as the right hand has it (this.g) */
+  handP() { const W = this.rig.world, g = this.g, T = this.T, h = this.hR; for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) T[c * 4 + r] = W[h + r] * g[c * 4] + W[h + 4 + r] * g[c * 4 + 1] + W[h + 8 + r] * g[c * 4 + 2] + (c === 3 ? W[h + 12 + r] : 0); }
+  /** T on its way to L: u = 0 .. 1 */
+  toward(L, u) { const T = this.T; for (let c = 0; c < 4; c++) { for (let r = 0; r < 3; r++) T[c * 4 + r] += (L[c * 4 + r] - T[c * 4 + r]) * u; if (c < 3) { const q = 0.01 / (sqrt(T[c * 4] ** 2 + T[c * 4 + 1] ** 2 + T[c * 4 + 2] ** 2) || 1); T[c * 4] *= q; T[c * 4 + 1] *= q; T[c * 4 + 2] *= q; } } }
   /** m = a frame with its +Y along V[40..42] and its +Z as near as may be to V[43..45], at V[46..48], s metres to its centimetre */
   frame(m, s) {
     unit3(40); const d = V[43] * V[40] + V[44] * V[41] + V[45] * V[42]; V[43] -= V[40] * d; V[44] -= V[41] * d; V[45] -= V[42] * d; unit3(43);
     m[4] = V[40] * s; m[5] = V[41] * s; m[6] = V[42] * s; m[8] = V[43] * s; m[9] = V[44] * s; m[10] = V[45] * s; m[0] = (V[41] * V[45] - V[42] * V[44]) * s; m[1] = (V[42] * V[43] - V[40] * V[45]) * s; m[2] = (V[40] * V[44] - V[41] * V[43]) * s; m[12] = V[46]; m[13] = V[47]; m[14] = V[48];
+  }
+}
+
+// ───────────────────────── a pole in both hands
+/** as AX in oath.js: R = the right fist from the middle between the shoulders in the chest's own turn, a = where the head points, w = how much the arm obeys (0 = the clip's own hands), for a body of 1.80 m · gap = how far along the shaft the left fist is
+ * floor: the butt stands on the ground · single: the left hand is free */
+const PO = {
+  stand: { R: [-0.22, -0.5, 0.2], a: [0.42, 0.9, 0.14], w: 1, rate: 8, gap: 0.36 },
+  ready: { R: [-0.27, -0.4, 0.02], a: [0.3, 0.42, 0.86], w: 1, rate: 9, gap: 0.44 },
+  walk: { R: [-0.24, -0.5, 0.14], a: [0.36, 0.72, 0.6], w: 1, rate: 8, gap: 0.4 },
+  level: { R: [-0.27, -0.42, -0.04], a: [0.12, 0.0, 1], w: 1, rate: 14, gap: 0.5 },
+  staff: { R: [-0.27, -0.2, 0.34], a: [-0.06, 1, 0.05], w: 1, rate: 9, gap: 0.3, single: true, floor: true },
+  free: { R: [0, 0, 0], a: [0, 0, 1], w: 0, rate: 16, gap: 0.4 },
+  one: { R: [0, 0, 0], a: [0, 0, 1], w: 0, rate: 9, gap: 0.4, single: true },
+};
+const PO_BY = { idle: 'stand', talk1: 'stand', talk2: 'stand', talk3: 'stand', idle_combat: 'ready', walk: 'walk', guard_walk: 'ready', turn: 'walk', run: 'level', sprint: 'level', spear_run: 'level', spear_charge: 'level', rattle: 'ready', rattle_hit: 'ready', relieve: 'staff', relieved: 'staff', rise_again: ['staff', 0.5, 'ready'], kneel_down: 'staff', kneel_idle: 'staff', kneel_up: 'staff', salute: 'staff', stagger: 'one', knockdown: 'one', death_front: 'one', death_back: 'one', death_kneel: 'one' };
+export class PoleHold extends Hold {
+  constructor(rig, o) { super(rig, 'two', o); this.size = (rig.maxY - rig.minY) / 1.8; this.st = PO.stand; this.stand = 0.5; this.stand = 0; this.gap = 0.36; }
+  step(anim, dt) {
+    const c = anim.cur; if (!c) return; const by = PO_BY[c.name]; let s = this.want !== '' ? PO[this.want] : undefined; if (s === undefined) s = PO[by === undefined ? '' : typeof by === 'string' ? by : anim.t < by[1] ? by[0] : by[2]]; if (s === undefined) s = PO.free;
+    this.st = s; const k = this.first ? 1 : dt <= 0 ? 0 : 1 - Math.exp(-dt * s.rate), C = this.c; this.first = false; if (k === 0) return;
+    for (let i = 0; i < 3; i++) if (s.w > 0) { C[i] += (s.R[i] - C[i]) * (C[9] < 0.02 ? 1 : k); C[3 + i] += (s.a[i] - C[3 + i]) * (C[9] < 0.02 ? 1 : k); }
+    C[9] += (s.w - C[9]) * k; C[10] += ((s.single ? 0 : 1) - C[10]) * k; this.gap += (s.gap - this.gap) * k; this.stand += ((s.floor ? 1 : 0) - this.stand) * k;
+  }
+  pose() {
+    if (!this.on || this.g === null) return; const C = this.c, y = C[1];
+    if (this.stand > 0.01) { const W = this.rig.world, my = (W[this.aL + 13] + W[this.aR + 13]) * 0.5, l = sqrt(C[3] * C[3] + C[4] * C[4] + C[5] * C[5]) || 1; C[1] += ((-this.o.foot * 0.01 * C[4] / l + 0.008 - my) / this.size - y) * this.stand; }   // its butt on the ground
+    this._two(); C[1] = y;
+  }
+}
+
+// ───────────────────────── a thing in one hand; on his knees it stands on its point before him
+const DOWN = { relieve: [0.75, 99], relieved: [0, 99], rise_again: [0, 0.4] };
+export class OneHold extends Layer {
+  constructor(rig, o) { super(rig, 'one', o); this.w = 0.5; this.w = 0; this.to = 0; }
+  step(anim, dt) { const c = anim.cur; if (!c) return; const D = DOWN[c.name]; this.to = this.want === 'down' || (D !== undefined && anim.t >= D[0] && anim.t < D[1]) ? 1 : 0; this.w += (this.to - this.w) * (this.fresh ? 1 : 1 - Math.exp(-dt * 9)); this.fresh = false; if (Math.abs(this.w - this.to) < 0.004) this.w = this.to; }
+  pose() {
+    const w = this.w; if (!this.on || this.g === null) { this.put = 0; return; } this.put = w > 0 ? 1 : 0; this.handP(); if (w === 0) return;
+    const W = this.rig.world, k = this.size, hp = this.hp, L = this.L, u = w * w * (3 - 2 * w), x = W[hp + 12], z = W[hp + 14] + 0.43 * k, y = this.o.tip * 0.01 + 0.004; V[40] = 0; V[41] = -1; V[42] = 0.06; V[43] = 1; V[44] = 0; V[45] = 0; V[46] = x; V[47] = y; V[48] = z; this.frame(L, 0.01);
+    for (let s = 0; s < 2; s++) { const a = s ? this.aL : this.aR, f = s ? this.fL : this.fR, h = s ? this.hL : this.hR, m = s ? 1 : -1, up = s ? 0.085 : 0.01; V[0] = W[h + 12] + (x + m * 0.055 * k - W[h + 12]) * u; V[1] = W[h + 13] + (y + up * k - W[h + 13]) * u; V[2] = W[h + 14] + (z - 0.05 * k - W[h + 14]) * u; V[3] = m; V[4] = -0.2; V[5] = -0.2; reach(W, a, f, h);
+      const l = 1 / sqrt(W[h + 8] ** 2 + W[h + 9] ** 2 + W[h + 10] ** 2); V[20] = W[h + 8] * l * (1 - u); V[21] = W[h + 9] * l * (1 - u) - u; V[22] = W[h + 10] * l * (1 - u) + 0.06 * u; unit3(20); V[23] = -0.8 * m; V[24] = -0.05; V[25] = 0.6; clasp(W, f, h); }
+    this.toward(L, u); this.P.set(this.T);
   }
 }
 
@@ -44,12 +92,12 @@ export class HookHold extends Layer {
       V[0] = W[hL + 12] + 0.07 * k * w; V[1] = W[hL + 13] + 0.03 * k * w; V[2] = W[hL + 14] + 0.02 * k * w; V[3] = 0.9; V[4] = -0.3; V[5] = -0.7; reach(W, this.aL, this.fL, hL);
     }
     if (g !== null) {   // the hammer: in the hand, at the belt, or on its way between
-      const T = this.T, b = this.belt; for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) T[c * 4 + r] = W[hR + r] * g[c * 4] + W[hR + 4 + r] * g[c * 4 + 1] + W[hR + 8 + r] * g[c * 4 + 2] + (c === 3 ? W[hR + 12 + r] : 0);
+      const b = this.belt; this.handP();
       if (b > 0) {   // the belt loop on his right hip: head up, its face outward
         const u = b * b * (3 - 2 * b), L = this.L; V[40] = 0.1; V[41] = 1; V[42] = -0.14; V[43] = -0.8; V[44] = 0; V[45] = 0.6; const ox = -0.26 * k * 0.9, oy = -0.12 * k, oz = 0.05 * k, l = 1 / sqrt(W[hp] ** 2 + W[hp + 1] ** 2 + W[hp + 2] ** 2), cx = W[hp] * l, cz = W[hp + 2] * l; V[46] = W[hp + 12] + cx * ox - cz * oz; V[47] = W[hp + 13] + oy; V[48] = W[hp + 14] + cz * ox + cx * oz; this.frame(L, 0.01);
-        for (let c = 0; c < 4; c++) { for (let r = 0; r < 3; r++) T[c * 4 + r] += (L[c * 4 + r] - T[c * 4 + r]) * u; if (c < 3) { const q = 0.01 / (sqrt(T[c * 4] ** 2 + T[c * 4 + 1] ** 2 + T[c * 4 + 2] ** 2) || 1); T[c * 4] *= q; T[c * 4 + 1] *= q; T[c * 4 + 2] *= q; } }
+        this.toward(L, u);
       }
-      this.P.set(T);
+      this.P.set(this.T);
     }
     // the hook: a weight on a short stick, its ring in the fist
     this.fist('L', 46); const b = this.b, len = 0.24 * k, fx = V[46], fy = V[47], fz = V[48]; if (this.fresh) { b[0] = fx; b[1] = fy - len; b[2] = fz; b[3] = b[4] = b[5] = 0; this.fresh = false; }

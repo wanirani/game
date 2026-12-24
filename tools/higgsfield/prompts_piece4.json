@@ -464,5 +464,41 @@
   "step": "picture",
   "refs": [],
   "prompt": "One single object for a 3D game, seen exactly from the front, perfectly upright, centred, filling the whole picture height from the bottom edge to the top edge: an old wooden hay fork as tall as a person. A long straight smooth ash-wood shaft, grey and polished by hands, a leather wrapping at the middle, at the top an iron socket with two rivets and three long slender slightly bowed iron tines side by side, pointing up. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects."
+ },
+ "c2ec9352-ec78-45d6-8d6e-fd073fe46388": {
+  "char": "f_anvil",
+  "step": "picture",
+  "refs": [],
+  "prompt": "One single object for 3D modelling, seen from the front and a little from above, isolated on a plain flat light grey background: the great anvil of a castle's underground smithy, late 17th century. A huge black iron anvil, twice as long as an ordinary one, with a long heavy round horn pointing to the left and a thick square heel to the right; its flat top face is worn bright by a hundred years of hammering, the edges chipped. On its front side a raised HALF SUN with seven straight rays is cast in the iron. It stands on a broad, low, round drum of dark oak held by two wide riveted iron hoops, and the drum stands on a flat round step of worn stone blocks. The whole thing is about twice as wide as it is high. Nothing lies on the anvil. The whole object inside the frame with a margin. No floor, no cast shadow, no people, no text, no tools, no chains, no fire. Semi-realistic, high-fidelity game asset render, crisp believable materials: hammered iron, worn stone, old oak, a little rust. Even flat soft light.",
+  "aspect_ratio": "4:3",
+  "resolution": "1k",
+  "quality": "medium"
+ },
+ "e02a10f3-41aa-47c2-b198-b02467b1998d": {
+  "char": "f_tower",
+  "step": "picture",
+  "refs": [],
+  "prompt": "One single object for 3D modelling, seen exactly from the front, camera level with its middle, almost no perspective, isolated on a plain flat light grey background: the round stone keep tower of a mountain fortress, only two thirds standing, without a roof: about fourteen metres tall and nine metres wide. The upper edge is not finished: it falls in big uneven steps of missing blocks from the high left side down to the right. The wall is laid of big rough pale grey stone blocks with two protruding stone bands; three narrow arched windows one above the other a little to the right of the middle, dark inside; at the foot in the middle a wide low arched doorway with a heavy keystone, dark inside; above it a round stone shield with a carved HALF SUN with seven rays. The foot of the wall widens and is buttressed. A few loose blocks lie at the right side of the foot. The whole object inside the frame with a margin. No ground, no cast shadow, no people, no scaffolding, no wooden beams, no fire, no soot, no plants, no text. Semi-realistic, high-fidelity game asset render, crisp believable weathered stone. Even flat soft light.",
+  "aspect_ratio": "3:4",
+  "resolution": "1k",
+  "quality": "medium"
+ },
+ "dd335385-457b-47c0-9cc7-1d8eed5713e2": {
+  "char": "f_wagon",
+  "step": "picture",
+  "refs": [],
+  "prompt": "One single object for 3D modelling, seen from its long side and a little from the front and from above, isolated on a plain flat light grey background: a big old farm wagon of the late 17th century, standing without horses. Four wooden spoked wheels with iron tyres, the rear ones larger; slanting ladder-like side frames of rough weathered wood; it is loaded high with a rounded, compact, softly uneven heap of dry hay in a muted brown-gold colour that hangs a little over the sides; one rope runs across the heap; the short pole in front points to the left and rests on a wooden prop. The whole object inside the frame with a margin. No ground, no cast shadow, no people, no animals, no tools, no text. Semi-realistic, high-fidelity game asset render, crisp believable materials: grey weathered oak, rusty iron, matted straw. Even flat soft light.",
+  "aspect_ratio": "4:3",
+  "resolution": "1k",
+  "quality": "medium"
+ },
+ "c0c00b65-40a7-43bc-a9de-195d9d5895cc": {
+  "char": "f_bell",
+  "step": "picture",
+  "refs": [],
+  "prompt": "One single object for 3D modelling, seen exactly from the front, camera level with its middle, isolated on a plain flat light grey background: a great old bronze bell with its iron yoke, late 17th century, the bell of a knights' forge, about two metres tall. A long-waisted dark bronze bell with a thick flaring lip, green patina in the grooves and golden worn spots at the rim where a hammer has struck it; round its shoulder a band of small upright rays; in the middle of its waist a large raised HALF SUN with seven straight rays; four massive crown loops on top go through a heavy straight beam of black riveted iron with a thick iron ring at each end. No clapper to be seen, no chain, no rope, no frame, no tower. Strictly symmetrical. The whole object inside the frame with a margin. No floor, no cast shadow, no people, no text, no letters. Semi-realistic, high-fidelity game asset render, crisp believable old bronze and black iron. Even flat soft light.",
+  "aspect_ratio": "3:4",
+  "resolution": "1k",
+  "quality": "medium"
  }
 }

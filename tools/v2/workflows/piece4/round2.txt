@@ -6,10 +6,10 @@ MUST BE REACHED AT THE END
 LANES AND FILES (nobody else writes them)
  FORGE-A     src/v2/world/** except lab2.js · src/v2/env/** · assets/v2/env/** · tools/v2/world_*.mjs, chapter_reach.mjs · docs/v2/AREA_FORMAT.md, ENV_KIT.md
  ENGINE      src/v2/game/** except ambience.js · src/v2/world/lab2.js · src/v2/data/** (repairs of conditions and order; never a word of the text) · tools/v2/{story_check,story_walk4,chapter5_*,chapter4_page}.mjs · docs/v2/ENGINE_API.md, DATA_FORMAT.md
- FIRE-RULES  src/v2/play/{sim,movers,iron,enemies,ally,lightables,index,collide,nav,tune,moves,heroes,bran}.js · tools/v2/{forge_rules_test,play_rules_test,call_rules_test,bran_rules_test}.mjs · docs/v2/PLAY_API.md
+ FIRE-RULES  src/v2/play/{sim,movers,iron,enemies,ally,lightables,index,collide,nav,tune,moves,heroes,bran}.js and every other file of src/v2/play/ that GARETH does not own · tools/v2/{forge_rules_test,play_rules_test,call_rules_test,bran_rules_test}.mjs · docs/v2/PLAY_API.md
  GARETH      new src/v2/play/gareth.js · src/v2/play/{bosskit,motion,bran_yard,difficulty}.js · tools/v2/{play_bot,balance3d,balance3d_players,marks_check}.mjs
  SOUND       src/v2/feel/** · src/v2/game/ambience.js · assets/v2/audio/** · tools/v2/sound_*.mjs · docs/v2/SOUND_FEEL.md
- Nobody owns in this round: src/v2/ui/**, fx/**, title/**, char3d/**, game/cast.js is ENGINE's (rows only: who wears what).
+ Nobody owns in this round: src/v2/ui/**, fx/**, title/**, char3d/**, tools/fonts. game/cast.js is ENGINE's, for rows only: who wears what.
 
 SIM.JS HAS ONE HAND. GARETH writes no line in sim.js. The general hooks (armor, floor, onGuard, onHaul, onWall, onFall) stand since round 1. If he needs another, he writes it into logs/sim_lines.md: number, UTC time, the exact place, old line, new line, why, "off" when his field is missing. FIRE-RULES reads that file at minutes 30, 60 and 90, puts the lines in, runs the seeded run, and writes "in, 14:32" behind the number. Until then GARETH works in a copy of the tree in /dev/shm/gareth with the line in it. So nobody waits.
  GARETH registers himself: registerKind('gareth', def, ai) in his file. The one import line stands in src/v2/play/index.js: FIRE-RULES puts it there in his FIRST minute, together with an empty gareth.js that only exports; the plain gareth of round 1 leaves enemies.js in the same step, once GARETH writes "gareth.js stands" into sim_lines.md.

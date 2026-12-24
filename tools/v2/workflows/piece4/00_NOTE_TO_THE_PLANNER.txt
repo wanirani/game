@@ -1,4 +1,0 @@
-From the main session, 13:06 UTC, to whoever writes the briefs of rounds 1 to 3:
-- docs/v2/piece4/GEN_STATUS.md says what is already made (bodies, weapons, busts, skies, the great furnace as a third prop pack, the fire-pot) and where it lies.
-- LANE BODIES2 runs from 13:15 to 15:25 UTC (brief r0b_bodies2.txt, contract in logs/bodies2.md): the chain smith, the six brothers' arms, the captain's charge, Greta, the pot in the hands, the three posed clips. Do not plan that work a second time; plan on its contract.
-- Round 1 may begin before the check of round 0 has ended for every lane whose files nobody of round 0 owns: mark those lanes.

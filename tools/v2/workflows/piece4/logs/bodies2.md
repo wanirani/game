@@ -1,2 +1,9 @@
 # BODIES2 lane log
 - 13:05 UTC start; read the brief, round0, bodies.md, the sheet 5, 6, 8.4, 10.4, the code of the hold layer
+- 13:15 STEP 1 CHAIN SMITH done (looked at: 5 sides, walk, brute_walk, strips of all clips from 2 sides, near ones). READY; both new bodies are in ship_add.txt.
+  - BODY `chain_smith` 2.05 m, 14,158 tris, 32 joints, 509 KB; apron 2 cloth panels, bucket + collar wholly on the head bone, tongs on the hip, fingers.
+  - HANDS: right `w_forge_hammer`, left `w_chain_hook` (his bought throw is used MIRRORED: the left arm throws, the hammer stays in the right). The hook hangs by its ring from the fist and swings by its own weight; the hammer goes by itself to his belt while both hands are at the chain (chain_throw 0.90-2.20 s, chain_reel, chain_hauled) and comes back.
+  - SWITCH: `actor.hook = false` the hook has left the hand (true = it hangs there again). `actor.fistPoint('L', out)` world point where the chain ends; `actor.hookPoint(out)` the ring, `actor.hookPoint(out, -21)` the point of the hook. Call after place(); write into your own array. A flying hook: draw prop `w_chain_hook` (ring at y +15 cm, point +x) from the scene.
+  - SLIT: `actor.faceK` 0..1 (motion.js driveActor already raises it at a wind-up) or `actor.opt.heat` 0..1; never under 0.3. Orange-red.
+  - CLIPS (all: speed 1, the enemies' clock may warp the wind-up; strike seconds are in clip.meta.strike):
+    `smith_idle` loop 3.6 (his idle; also `walk` or `brute_walk` at 70 px/s) · `chain_throw` 2.60 s, strike 0.80-0.98 (let the hook go at 0.88, `hook=false`), 1.30-2.20 he hauls hand over hand, back to the stance at 2.6 · `chain_reel` loop 0.96 (two pulls: 0.0 and 0.48) for a longer haul · `chain_hauled` 2.20 (0.11 torn forward, 0.60 on knees and hands, 1.25 gets up; the rule moves him) · `smith_blow` 1.45, strike 0.44-0.60 (warp the wind-up to 0.70) · `smith_stamp` 1.35, strike 0.55-0.65 · `empty_hand` 2.0 (play with hook=false)

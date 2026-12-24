@@ -8,7 +8,7 @@ IN THIS ORDER
 3. SEVEN SMALL MARKS under the objective while he is in forge_now: one grey for each brother relieved. No number, no words. (For who plays without sound.)
 4. LESSONS AND NOTICES of the chapter: sixteen lessons (8.5), never two in a minute, each points at ONE button and goes with the first success; no banner over a prompt; no notice over a face. Every sentence whole: read all of them on the glass, on fold_open and phone2.
 5. THE MAP: the plan of the forge in three levels (HOST made PLANS ready), the west with ranch and fort, 「늑대 고개」 far away with the third ring; bells that travel; letters ditch, collar, still; the goal of each objective (ids.goals).
-6. THE CARD end4, the strip ch5, the nine rows of 장면 고르기, the chronicle's new pages, items old_hammer and ember_pot with their texts, the title picture of chapter 5 (from the game's own picture: tools/v2/title_scenes.mjs shows how it was done for chapter 4).
+6. THE CARD end4, the strip ch5, the nine rows of 장면 고르기, the chronicle's new pages, items old_hammer and ember_pot with their texts, the title picture of chapter 5 (the painting is made: tools/v2/gen4/paint/title_ch5.webp; cut it to size as the title pictures of the other chapters are).
 7. THE WHEEL and Bran's pad (round 0) once more with a thumb on it, both presets; six words of screens.played.bran for round 4.
 
 PROOF

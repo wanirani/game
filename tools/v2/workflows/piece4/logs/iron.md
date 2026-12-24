@@ -16,3 +16,4 @@
 13:07 looked at both nights of the new bays; fixed: hot chains red tonight, embers stay inside the beams, tower steps, ditch 300 wide 260 deep with slab 160x340 sliding on p4_yard_a
 13:08 look_read in the yards: 32 of 35 spots pass (tonight 14/14, 1697 forge 12/14 worst 1.59, 1697 west 6/7: tower 1.28, being darkened); breath/still fields on the glows
 13:11 copperboiler (922) added, furnace bands of copper in 1697, brass no longer green
+13:15 still fire -> living fire tested in a copy with the two edits asked for in anchors.js (when) and game/index.js (breath): works; green gold fixed (vertex colour ends at 2)

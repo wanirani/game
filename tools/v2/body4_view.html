@@ -8,6 +8,7 @@ import { bodyClips } from '../../src/v2/char3d/clips2.js';
 import { oathClips } from '../../src/v2/char3d/oathclips.js';
 import { boxModel } from '../../src/v2/char3d/render.js';
 import { CharRenderer } from '../../src/v2/game/charr.js';
+import { BROTHERS } from '../../src/v2/char3d/brothers.js';
 import * as K from '../../src/v2/game/cast.js';
 import { loadAnimLib } from '../../src/v2/game/animlib.js';
 import { drivePerson } from '../../src/v2/play/motion.js';
@@ -43,6 +44,7 @@ api.sheet = async (tiles, o) => {
     for (const m of list) {
       const as = await asset(m.who), W4 = K.CARRIES[m.who] ?? {}, a = new K.Actor3D(as, null, m.bare ? {} : { head: W4.head ? (await prop(W4.head)).gpu : null, clasp: W4.clasp ? (await prop(W4.clasp)).gpu : null }); if (m.helm === 0) a.helm = false; if (m.want && a.rig.hold) a.rig.hold.want = m.want; if (m.bare && a.rig.hold) a.rig.hold.on = false; if (!m.bare) { const C = K.CARRIES[m.who] ?? {}, w = m.weapon ?? C.R; if (w) { const p = await prop(w); a.weapon = p.gpu; { const b = new K.Actor3D(as, m.grip ? { ...p, grip: { ...p.grip, ...m.grip } } : p, {}); a.grip = b.grip; a._g = b._g; if (a.rig.hold) a.rig.hold.g = b._g; } }
         const l = m.off ?? C.L; if (l && l !== 'none') { a.off = (await prop(l)).gpu; }}
+      if (m.bro) { const B = BROTHERS[m.bro]; a.wield(B.R ? await prop(B.R) : null, B.L ? await prop(B.L) : null); if (m.want && a.rig.hold) a.rig.hold.want = m.want; }
       if (as.slit === undefined) as.slit = W4.slit ? cr.add(K.slitModel(as.model, W4.slit), { mip: false }) : null; if (as.slit && !a.glow) { a.glow = as.slit; a.gopt = { ...a.opt, tint: [1, 1, 1], rim: [0, 0, 0, 0], add: true, solid: 1, heat: -1 }; a.keep = W4.keep; }
       if (m.hook === 0) a.hook = false; if (m.faceK != null) a.faceK = m.faceK;
       if (m.held && 'offPose' in a) a.offPose = m.held; if (m.heat != null) a.opt.heat = m.heat; if (m.clasp != null && 'clasp' in a) a.clasp = m.clasp;
@@ -57,7 +59,7 @@ api.sheet = async (tiles, o) => {
     const c = Math.cos(yaw), sn = Math.sin(yaw), d = L.sunDir; cr.begin({ vp, eye, fog: { near: 5000, far: 9000, max: 0, color: L.bg }, sunDir: [d[0] * c + d[2] * sn, d[1], -d[0] * sn + d[2] * c], sun: L.sun, amb: L.amb });
     if (!s.nofloor) { cr.draw(floor, null, ID, null); cr.draw(grid, null, ID, null); }
     for (const [a, p] of acts) { a.opt.tint[0] = L.tint[0]; a.opt.tint[1] = L.tint[1]; a.opt.tint[2] = L.tint[2]; a.draw(cr, a.place(p.x, p.y, p.z)); }
-    cr.end?.(); const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch; g.drawImage(cv, cx, cy); g.fillStyle = '#ffe8c0'; g.font = '12px sans-serif'; g.fillText(s.label ?? `${s.who ?? ''} ${s.clip ?? ''} ${(s.t ?? 0).toFixed(2)} y${s.yaw ?? 45}`, cx + 4, cy + 13);
+    cr.end?.(); const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch; g.drawImage(cv, cx, cy); g.fillStyle = '#ffe8c0'; g.font = '12px sans-serif'; g.fillText(s.label ?? `${s.bro ?? s.who ?? ''} ${s.clip ?? ''} ${(s.t ?? 0).toFixed(2)} y${s.yaw ?? 45}`, cx + 4, cy + 13);
     if (s.probe) out.push(acts.map(([a]) => a.probe4?.() ?? null));
   }
   return { url: sheet.toDataURL('image/png'), out, tex: cr.stats.texBytes };

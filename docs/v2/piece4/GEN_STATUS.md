@@ -1,6 +1,6 @@
-# 조각 4(브란 편) — 만들어 둔 것 (main session, 2026-12-24 13:06 UTC)
+# 조각 4(브란 편) — 만들어 둔 것 (main session, 2026-12-24 13:20 UTC)
 
-What exists, where it lies, how to use it. Money: 189.25 of 360 credits spent (`tools/higgsfield/manifest_piece4.json`, `python3 tools/v2/workflows/piece4/ledger.py sum`). Only the main session generates.
+What exists, where it lies, how to use it. Money: 227.25 of 360 credits spent (`tools/higgsfield/manifest_piece4.json`, `python3 tools/v2/workflows/piece4/ledger.py sum`). Only the main session generates.
 
 ## Bodies
 | id | state |
@@ -12,7 +12,17 @@ What exists, where it lies, how to use it. Money: 189.25 of 360 credits spent (`
 `w_dawn_shield` `w_forge_hammer` `w_great_axe` · the six brothers: `w_watch_halberd` `w_scale_blade` `w_scale_shield` `w_coal_shovel` `w_long_spear` `w_flanged_mace` · `w_chain_hook` (0.36 m, +Y = the ring for the chain) · `w_hay_fork` 1.72 m · the fire-pot `p_ember_pot` + `p_ember_lid` (one frame, origin = middle of the wooden grip, +Z = front, 24 cm high; the lid opens about −x through (0, −8.7, −6.9): 0 shut, 70 good, 100 wide; coals inside).
 
 ## Scenery
-- **`assets/v2/props4/`** = the third prop pack (props.bin + props_atlas.webp 1024×1024, 762 rows used). One thing so far: **`f_furnace`**, the great furnace: 460 units high, 7,600 triangles, foot 142 × 140, front to the camera (rotY 0), a sun-shaped mouth with dark red coals, two copper pipes, iron hoops. It is far finer than a furnace of tiles: use it as the body of `greatfurnace` (IRON's gantry, bellows, bell and floor grille stay round it) and, smaller, where a furnace is seen near. Its mouth needs light and living flames before it. Source `tools/v2/world_src/props4/`, bake line in its `meta.json`. **Not yet loaded by the game:** `src/v2/env/baked.js` knows two packs (`ensureProps2`, `PROP_ATLAS2`); a third one goes the same way (`props4`, only with an area of this chapter that uses one of its things, hand-built shape as fallback).
+- **`assets/v2/props4/`** = the third prop pack (props.bin 510 KB + props_atlas.webp 2048 × 1024, one texture for all). **It is loaded by the game**: an area asks for it by its row in `src/v2/world/index.js`: `west_now: make((f) => west('now', f), true)` (the `true`; chapters 1 and 4 never load it); Node tools load it through `tools/v2/world_node.mjs`; the yard shows it (`forge_yard.mjs --only gen4f` and `gen4w`). Every thing is one deco like any baked prop: `{ t: 'deco', mesh: 'f_anvil', x, y, z, h, rot, tint }`, front to the camera at rot 0, and it costs triangles, no draw of its own beyond the atlas:
+  | mesh | height | half foot x, z | triangles | what it is |
+  |---|---|---|---|---|
+  | `f_furnace` | 460 | 142, 140 | 7,600 | the great furnace: sooty stone, three iron hoops, a half sun over the mouth, dark red coals, two copper pipes. Its mouth needs a light and living flames in front (fire anchors), it does not glow by itself |
+  | `f_anvil` | 66 | 44, 34 | 2,200 | an anvil with the half sun, on an oak block with hoops and a stone ring; the horn points to −x. The captain's great anvil is the same thing at h 100 to 110 |
+  | `f_bell` | 132 with its iron yoke | 50, 40 | 2,400 | the anchor bell: green bronze, the half sun. It hangs in the frame, or lies and stands anywhere |
+  | `f_tower` | 800 | 250, 200 | 5,200 | the broken keep: round, two rings, buttresses, a door with the half sun, three arrow slits, the top broken off in steps. Neutral stone: tint [0.5, 0.46, 0.46] for the burnt fort tonight; that night [0.96, 0.94, 0.9] and the kit's scaffold round its top |
+  | `f_wagon` | 165 | 120, 56 (the shaft reaches 170 to −x) | 4,200 | the loaded hay wagon with four spoked wheels and a rope over the hay |
+  The kit's own names take these over with the hand-built shape as fallback (`greatfurnace`, `smithanvil`, `greatanvil`, `anchorbell`, `forttower`, `farmcart`): done by the main session as soon as IRON has reported; see `tools/v2/workflows/piece4/logs/gen4.md`. Until that file says "connected", nobody else edits `src/v2/env/iron.js` and `fort.js`.
+- **What the first pack already has and a farm or a forge needs** (finer than anything of tiles): `hayrick` `cart` `wheelbarrow` `trough` `woodpile` `grindstone` `scarecrow` `fingerpost` `bench` `shrine` `well` `barrel` `crate`. Take them before you build one.
+- **What is weak in IRON's kit near the camera** (looked at large, 12:58): hay as yellow blobs and thatch far too yellow (take `hayrick`, tint the thatch down to old straw); chain links are flat bands (round links near the camera, flat ones only far away); still flames of polygons (see Flames). Good as they are: fire corridor, side gate, cooling room, scale room, roster stone with its readable plates.
 - **Skies** `assets/v2/env/sky_west_now.webp`, `sky_west_past.webp` (2048 × 820, the whole picture is meant to be seen: snow mountains, two wooded ridges, haze below; no moon in them: the moon is the area's own). Now `W.sky.img` loads only `bg/…` of the 2D game: the field needs a second way to name a file of `assets/v2/env/` (crop 1, own `tint` none).
 - **`assets/v2/env/k_coals.webp`** 512, tileable: living coals from above (furnace beds, the glowing grilles, the hearth of 1697).
 - IRON's textures: `k_iron k_ironfloor k_soot k_fort k_forgeart`.
@@ -26,4 +36,4 @@ What exists, where it lies, how to use it. Money: 189.25 of 360 credits spent (`
 The motion service has a library of 678 named motions and none on order. There is no laugh, no holding of a weight, no tug of war in it: `hold_gate`, `laugh`, `hauled_line` are posed by hand (BODIES2, step 6).
 
 ## Still open, only if the sheet or a verdict asks for it
-`p_balance` (9.5; the kit's own balance stands already), a horse (about 10), an anvil (9.5), `ranch_far` (0.75), second tries. Every new wish goes to the main session through a report.
+`p_balance` (9.5; the kit's own balance stands already), a horse (about 10), `ranch_far` (0.75), second tries. Every new wish goes to the main session through a report.
