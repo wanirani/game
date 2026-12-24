@@ -760,3 +760,12 @@ G-M6 · G-M7 · F12 와 `possession` 은 씨앗 하나만 보면 값이 크게 �
 - **저장 (급함, 시험판 6 에 먼저)**: 지금까지는 그 태블릿의 브라우저 안에만 남았다. `store.js` 의 계정 저장 뒷단이 실제 계약(`db.doc(경로).get()`, 짝수 칸 경로)과 달랐고 선언도 없었다. 고쳐서 계정 저장(`data/users/<id>/<문서>`)을 쓰고, 이 기기에만 있던 기록은 묻지 않고 올린다(`lift`). 갈라졌을 때만 묻는다. 표는 `herokick.up.<문서>`.
 - **옛 저장은 늘 열려야 한다**: `tools/career/saves/*.json` (시험판마다 표본, 고치지 않는다) + `node tools/career/compat_proof.mjs`. 시험판을 올릴 때마다 `--make` 로 표본을 하나 더한다. 리그 · 칸을 더하는 토막(CA2~)은 `state.js` 의 repair / MIGRATE 로 옛 문서를 채운다.
 - 올리는 순서: 코드 먼저(선언이 없으면 이 기기 저장으로 돈다) → `{assets, db, user}` 선언.
+
+
+## 미션 · 소리 · 출시 점검 (2026-12-24 23:20 KST 시작)
+
+- 타격감(feel)과 속도 · 소리 묶음(tech)을 본 게임에 합쳤다 (`037a9fc`). 결정성 값은 1:46ad3f93 2:8d83b3a6 3:2396d038 4:905501d2.
+- 미션 묶음 `wf_4806c291-31c`: 지시서 `.work/p8_missions.js`, 작업 자리 scratchpad `p8/mis/herokick`, 기준 `p8/start/herokick`. "첫 미션은 고정" 이라는 예전 결정은 소유자의 말로 없어졌다.
+- 소리 묶음 `wf_9411e16c-0ec`: 지시서 `.work/p8_sound.js`, 작업 자리 `p8/snd/herokick`, 만든 파일 `p8/sound/out/{A,B,C}`. 상한 230 크레딧 (4단계 상한 700 안). sandbox_exec 금지.
+- 합칠 때: 두 묶음 모두 기준은 `p8/start/herokick`. 남은 다듬기(camera, props)와 환호 · 스타일(p3)을 함께 합친 뒤 `p7/finish.js` 로 마무리한다 (저장 검사 compat_proof, 표지 그림, 출시 점검을 넣는다).
+- static_check 의 문제 2개(타이틀 묶음 목록에 없는 css 네 개와 menu.js)는 합친 뒤에도 남아 있다: 마무리 묶음에서 고친다.
