@@ -154,7 +154,7 @@ export class UltShow {
   }
   // ───────── a tick ─────────
   tick(h, pdt) {
-    if (this.bellAt > 0 && this.sc.sim.time < this.bellAt) this.bellAt = -9; if (this.bt >= 0) { this.btp = this.bt; this.bt += pdt; if (this.bt > 0.62) { this.bt = -1; if (this.look && !this.on) this.look.clear(); } } if (this.dawn.look === null && this.sc.sim.kit.id === 'bran') this.dawn.need(); if (this.dawn.on) { this.dawn.tick(h, pdt); return; } if (!this.on) return; const fx = this.sc.fx; this.tp = this.t;
+    if (this.bellAt > 0 && this.sc.sim.time < this.bellAt) this.bellAt = -9; if (this.bt >= 0) { this.btp = this.bt; this.bt += pdt; if (this.bt > 0.62) { this.bt = -1; if (this.look && !this.on) this.look.clear(); } } if (this.dawn.look === null && this.sc.sim.kit?.id === 'bran') this.dawn.need(); if (this.dawn.on) { this.dawn.tick(h, pdt); return; } if (!this.on) return; const fx = this.sc.fx; this.tp = this.t;
     if (h.act === 'ult' && h.actT >= this.t - 0.05) this.t = h.actT; else { this.t += pdt; if (h.act !== 'ult' && this.t < TUNE.ult.slam && this.cut <= 0) this.cut = 1; }
     if (this.cut > 0) { this.cut -= pdt / 0.25; if (this.cut <= 0) { this.stop(); return; } }
     if (this.t > TUNE.ult.slam + END) { this.stop(); return; }
