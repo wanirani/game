@@ -751,7 +751,7 @@ const MG = {
   crack: E({ sprite: SPR.SHARD, add: 0.7, n: 16, shape: 2, rad: 186, speed: [10, 60], vy: [40, 150], grav: 620, drag: 0.6, life: [0.35, 0.7], size: [4, 8], spin: [-10, 10], c0: [2.2, 1.3, 0.45, 1], c1: [1.2, 0.5, 0.1, 0], floor: 2 }),
   veil: E({ sprite: SPR.SMOKE, add: 0.55, n: 7, shape: 3, rad: 26, h: [10, 110], speed: [4, 20], vy: [90, 190], grav: -60, drag: 0.5, life: [0.8, 1.3], size: [26, 44], grow: 0.55, stretch: 2.2, c0: [0.85, 0.95, 1.2, 0.42], c1: [1.3, 1.1, 0.7, 0], fadeIn: 0.12 }),
   soul: E({ sprite: SPR.CORE, n: 22, shape: 3, rad: 34, h: [0, 120], speed: [6, 34], vy: [110, 250], grav: -90, drag: 0.5, life: [0.7, 1.25], size: [3.5, 7.5], c0: [1.9, 2.1, 2.6, 0.95], c1: [2.4, 1.7, 0.6, 0], fadeIn: 0.08 }),
-  feather: E({ sprite: SPR.FLAKE, add: 0.35, n: 5, shape: 3, rad: 30, h: [40, 120], speed: [10, 40], vy: [70, 150], grav: -30, drag: 0.8, life: [1.0, 1.6], size: [7, 12], spin: [-5, 5], c0: [0.92, 0.96, 1.1, 0.95], c1: [1.2, 1.05, 0.8, 0], min: 2 }),
+  feather: E({ sprite: SPR.PLUME, add: 0.35, n: 5, shape: 3, rad: 30, h: [40, 120], speed: [10, 40], vy: [70, 150], grav: -30, drag: 0.8, life: [1.0, 1.6], size: [7, 12], spin: [-5, 5], c0: [0.92, 0.96, 1.1, 0.95], c1: [1.2, 1.05, 0.8, 0], min: 2 }),
   gatherBell: E({ sprite: SPR.CORE, n: 12, shape: 4, rad: 150, life: [0.4, 0.7], size: [4, 8], c0: [2.2, 2.0, 1.6, 0], c1: [3.4, 2.7, 1.2, 1] }),
   leave: E({ sprite: SPR.CORE, n: 16, shape: 3, rad: 26, h: [0, 100], speed: [6, 30], vy: [110, 240], grav: -80, drag: 0.5, life: [0.6, 1.1], size: [3.5, 7], c0: [2.6, 2.1, 1.0, 0.95], c1: [2.2, 1.2, 0.3, 0], fadeIn: 0.06 }),
   postSpark: E({ sprite: SPR.CORE, n: 10, shape: 1, speed: [30, 120], vy: [30, 120], grav: -50, drag: 1.2, life: [0.5, 0.9], size: [3, 6], c0: [3.2, 2.4, 0.9, 0.95], c1: [2.2, 1.1, 0.3, 0] }),
@@ -760,7 +760,7 @@ const MG = {
   chill: E({ sprite: SPR.SMOKE, add: 0.3, n: 5, shape: 2, rad: 30, speed: [60, 160], drag: 2.2, life: [0.5, 0.9], size: [44, 70], grow: 1.7, c0: [0.6, 0.85, 1.15, 0.3], c1: [0.45, 0.7, 1.0, 0], fadeIn: 0.1 }),
   glass: E({ sprite: SPR.SHARD, add: 0.75, n: 26, shape: 2, rad: 190, speed: [10, 70], vy: [60, 220], grav: 900, drag: 0.5, life: [0.45, 0.85], size: [5, 10], spin: [-12, 12], c0: [1.5, 2.2, 3.0, 1], c1: [0.5, 1.0, 2.2, 0], floor: 2 }),
   aura: E({ sprite: SPR.SMOKE, add: 0.25, n: 2, shape: 2, rad: 34, speed: [8, 30], vy: [2, 14], drag: 1.2, life: [1.4, 2.2], size: [40, 64], grow: 1.5, c0: [0.5, 0.72, 1.0, 0.15], c1: [0.4, 0.6, 0.9, 0], fadeIn: 0.4 }),
-  auraFeather: E({ sprite: SPR.FLAKE, add: 0.3, n: 1, shape: 3, rad: 46, h: [60, 170], speed: [4, 18], vy: [-26, -8], drag: 0.4, life: [1.6, 2.4], size: [6, 10], spin: [-3, 3], c0: [0.85, 0.92, 1.1, 0.8], c1: [0.7, 0.8, 1.0, 0], fadeIn: 0.2, min: 1 }),
+  auraFeather: E({ sprite: SPR.PLUME, add: 0.3, n: 1, shape: 3, rad: 46, h: [60, 170], speed: [4, 18], vy: [-26, -8], drag: 0.4, life: [1.6, 2.4], size: [6, 10], spin: [-3, 3], c0: [0.85, 0.92, 1.1, 0.8], c1: [0.7, 0.8, 1.0, 0], fadeIn: 0.2, min: 1 }),
   tearMote: E({ sprite: SPR.CORE, n: 18, shape: 3, rad: 14, h: [0, 230], speed: [10, 60], vy: [20, 120], drag: 1.0, life: [0.4, 0.9], size: [3, 7], c0: [2.0, 2.6, 3.3, 0.95], c1: [0.5, 1.1, 2.5, 0] }),
 };
 const KM = { KNELL: 16, LANT: 17, VOICE: 18 };

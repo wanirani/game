@@ -7,14 +7,14 @@ import { VERT_BYTES } from '../b/world.js';
 const VS = `
 attribute vec3 aPos; attribute vec2 aUV; attribute vec4 aCol; attribute vec4 aExt;
 uniform mat4 uVP; uniform vec3 uFog; uniform float uBiasK; uniform float uWind; uniform float uLitN; uniform vec4 uLitP[3]; uniform vec3 uLitC[3]; uniform vec4 uLitB;   // PIECE 2: uLit* = up to three warm lights of candles that burn (lights.js), inside the box x0 x1 z0 z1 only; uLitN 0 = off   // uWind: seconds, 0 = off (LOOK2: grass, reeds, ivy and flowers of the static meshes carry 255 - sway in aExt.x - env/life.js)
-varying vec2 vUV; varying vec4 vCol; varying vec3 vExt;
+varying vec2 vUV; varying vec4 vCol; varying vec3 vExt; varying float vW;
 void main() {
   vec3 q = aPos; float al = aExt.x;
   if (uWind > 0.0) { q.x += (1.0 - al) * 51.0 * (0.65 * sin(uWind * 1.7 + aPos.x * 0.021 + aPos.z * 0.013) + 0.35 * sin(uWind * 4.3 + aPos.x * 0.09)); al = 1.0; }
   vec4 p = uVP * vec4(q, 1.0);
   float f = clamp((p.w - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
   p.z -= aExt.z * 255.0 * uBiasK;
-  gl_Position = p; vUV = aUV; vCol = aCol * 1.9921875;
+  vW = p.w; gl_Position = p; vUV = aUV; vCol = aCol * 1.9921875;
   if (uLitN > 0.0) {
     vec3 L = vec3(0.0); for (int i = 0; i < 3; i++) { vec3 d = aPos - uLitP[i].xyz; float k = clamp(1.0 - dot(d, d) * uLitP[i].w, 0.0, 1.0); L += uLitC[i] * (k * k); }
     vec2 e = max(uLitB.xz - aPos.xz, aPos.xz - uLitB.yw); vCol.rgb += L * clamp(1.0 - max(e.x, e.y) / 50.0, 0.0, 1.0) * (0.35 + vCol.rgb);
@@ -27,10 +27,13 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D uTex; uniform vec3 uFogCol;
-varying vec2 vUV; varying vec4 vCol; varying vec3 vExt;
+uniform sampler2D uTex; uniform vec3 uFogCol; uniform float uFine;   // MEND3: uFine = the texture's side in texels while a talk's camera stands near (0 = off: no cost in play): a grain finer than the texels lies over the blurred stones
+float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float gn(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
+varying vec2 vUV; varying vec4 vCol; varying vec3 vExt; varying float vW;
 void main() {
   vec4 t = texture2D(uTex, vUV);
+  if (uFine > 0.0) { float k = clamp(1.5 - vW / 420.0, 0.0, 1.0); if (k > 0.0) { vec2 g = vUV * uFine; float n = gn(g * 1.1) * 0.5 + gn(g * 2.5 + 7.0) * 0.5 - 0.5; t.rgb *= 1.0 + k * n * 0.3; } }
   vec3 rgb = mix(t.rgb * vCol.rgb, vec3(t.a), vExt.y) * vCol.a;
   float a = t.a * vCol.a * vExt.x;
   gl_FragColor = vec4(mix(rgb, uFogCol * a, vExt.z), a);
@@ -71,7 +74,7 @@ export class GLR {
     gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('GL link: ' + gl.getProgramInfoLog(pr));
     this.prog = pr;
-    this.u = { vp: gl.getUniformLocation(pr, 'uVP'), fog: gl.getUniformLocation(pr, 'uFog'), fogCol: gl.getUniformLocation(pr, 'uFogCol'), bias: gl.getUniformLocation(pr, 'uBiasK'), wind: gl.getUniformLocation(pr, 'uWind'), litN: gl.getUniformLocation(pr, 'uLitN'), litP: gl.getUniformLocation(pr, 'uLitP[0]'), litC: gl.getUniformLocation(pr, 'uLitC[0]'), litB: gl.getUniformLocation(pr, 'uLitB'), tex: gl.getUniformLocation(pr, 'uTex') };
+    this.u = { vp: gl.getUniformLocation(pr, 'uVP'), fog: gl.getUniformLocation(pr, 'uFog'), fogCol: gl.getUniformLocation(pr, 'uFogCol'), bias: gl.getUniformLocation(pr, 'uBiasK'), wind: gl.getUniformLocation(pr, 'uWind'), fine: gl.getUniformLocation(pr, 'uFine'), litN: gl.getUniformLocation(pr, 'uLitN'), litP: gl.getUniformLocation(pr, 'uLitP[0]'), litC: gl.getUniformLocation(pr, 'uLitC[0]'), litB: gl.getUniformLocation(pr, 'uLitB'), tex: gl.getUniformLocation(pr, 'uTex') };
     gl.useProgram(pr); gl.uniform1i(this.u.tex, 0);
     for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -128,7 +131,7 @@ export class GLR {
     gl.uniformMatrix4fv(this.u.vp, false, vp);
     gl.uniform3f(this.u.fog, fog.near, fog.far, fog.max);
     gl.uniform3f(this.u.fogCol, fog.color[0], fog.color[1], fog.color[2]);
-    gl.uniform1f(this.u.wind, 0); gl.uniform1f(this.u.litN, 0); gl.uniform1f(this.u.bias, A);   // 깊이 당김: 클립 z = A·(뷰 깊이) + B 이므로 d 만큼 당기려면 A·d 를 뺀다
+    gl.uniform1f(this.u.wind, 0); gl.uniform1f(this.u.fine, 0); gl.uniform1f(this.u.litN, 0); gl.uniform1f(this.u.bias, A);   // 깊이 당김: 클립 z = A·(뷰 깊이) + B 이므로 d 만큼 당기려면 A·d 를 뺀다
     gl.activeTexture(gl.TEXTURE0);
   }
   _attribs() {
@@ -139,6 +142,8 @@ export class GLR {
     gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, VERT_BYTES, 24);
   }
   /** LOOK2: the wind over the area's meshes from here on: seconds (0 = off, for everything else: its aExt.x is the alpha) */
+  /** MEND3: a grain over the stones from here on (n = texels of a texture's side, 0 = off) */
+  fine(n) { this.gl.uniform1f(this.u.fine, n); }
   wind(t) { this.gl.uniform1f(this.u.wind, t); }
   /** PIECE 2: from here on the world stands in the warm light of up to three thirds of a room: P = 3 x [x, y, z, 1/r2], C = 3 x [r, g, b] (0 = dark), B = [x0, x1, z0, z1] the room. litOff() before anything that is not the world */
   lit(P, C, B) { const gl = this.gl; gl.uniform1f(this.u.litN, 1); gl.uniform4fv(this.u.litP, P); gl.uniform3fv(this.u.litC, C); gl.uniform4fv(this.u.litB, B); }

@@ -22,7 +22,7 @@ export const ROSE = {
 const ONE = RG({ r0: 6, r1: 300, dur: 0.85, hold: 0.05, fade: 0.45, col: [1.0, 0.6, 0.26], str: 0.5, width: 15, ky: 0.55, ease: 1, dim: 0.8, spare: 1, fill: 0.06 });
 const ALL = RG({ r0: 20, r1: 1150, dur: 2.0, hold: 0.05, fade: 0.9, col: [1.1, 0.6, 0.36], str: 0.5, width: 34, ky: 0.5, gap: 120, gapStr: 0.4, ease: 0.55, dim: 0.75, spare: 1, fill: 0.05 });
 const DUST = E({ sprite: SPR.EMBER, shape: 3, rad: 40, h: [0, 30], speed: [3, 12], grav: -2, life: [2.6, 4.4], size: [1.7, 3.2], c0: [2.1, 1.5, 0.8, 0.75], c1: [1.2, 0.6, 0.3, 0], fadeIn: 0.35, amb: 1, min: 0 });
-const LEAFLIGHT = E({ sprite: SPR.FLAKE, shape: 3, rad: 60, h: [0, 20], speed: [14, 44], grav: 17, drag: 0.5, life: [2.4, 3.6], size: [4.5, 8], spin: [-3, 3], c0: [1.7, 0.42, 0.36, 1], c1: [1.3, 0.3, 0.12, 0], fadeIn: 0.12, floor: 1, min: 0 });
+const LEAFLIGHT = E({ sprite: SPR.PETAL, shape: 3, rad: 60, h: [0, 20], speed: [14, 44], grav: 17, drag: 0.5, life: [2.4, 3.6], size: [4.5, 8], spin: [-3, 3], c0: [1.7, 0.42, 0.36, 1], c1: [1.3, 0.3, 0.12, 0], fadeIn: 0.12, floor: 1, min: 0 });
 
 const N = 24, M = 4, VN = N * M * 6, CUT = [0, 0.22, 0.46, 0.74, 1];
 const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), byte = (x) => (x <= 0 ? 0 : x >= 2 ? 255 : (x * 127.5 + 0.5) | 0);

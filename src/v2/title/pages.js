@@ -127,6 +127,7 @@ export class Pages {
       { id: 'music', label: '음악', bar: s.musicVol ?? 0.6, val: pct(s.musicVol ?? 0.6), set: (v) => { s.musicVol = v; } }, { id: 'sfx', label: '효과음과 종소리', bar: s.sfxVol ?? 0.8, val: pct(s.sfxVol ?? 0.8), set: (v) => { s.sfxVol = v; } },
       { id: 'vibe', label: '진동', opts: [['off', '끔'], ['low', '약하게'], ['mid', '보통'], ['high', '세게']], cur: vib, set: (v) => { s.vibeLevel = v; s.vibration = v !== 'off'; if (v !== 'off') { try { navigator.vibrate?.({ low: 20, mid: 40, high: 64 }[v]); } catch { /* none */ } } } },
       { id: 'shake', label: '화면 흔들림', opts: [[0, '없음'], [0.5, '절반'], [1, '그대로']], cur: SET.shake(g), set: (v) => { s.screenShake = v; if (v > 0) s.reduceMotion = false; } },
+      { id: 'bright', label: '화면 밝기', hint: inGame ? '' : '이야기 안에서 바뀝니다', opts: [[0, '보통'], [1, '밝게'], [2, '더 밝게']], cur: SET.bright(), set: (v) => SET.setBright(v), own: true },
       { id: 'quality', label: '그림 품질', hint: inGame ? '게임을 다시 열 때 바뀝니다' : '', opts: [['auto', '자동'], ['high', '높게'], ['light', '가볍게']], cur: SET.quality(), set: (v) => SET.setQuality(v), own: true },
       { id: 'talk', label: '대사 글자', opts: [['normal', '보통'], ['large', '크게']], cur: SET.talkSize(), set: (v) => SET.setTalkSize(v), own: true },
     ];

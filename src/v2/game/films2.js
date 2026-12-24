@@ -251,7 +251,7 @@ export const PAGES = {
     [[8170, 69, 1060], [8174, 68, 1064], [8246, 58, 1166], [8246, 58, 1166], { near: 34 }], her, two, [[8093, 85, 1058], [8095, 84, 1062], [8139, 60, 1155], [8139, 60, 1155]] /* her hands and the cord in them, the bowl whole */, he, 'keep', her,
   ]; },
   // MEND 3: what a line names stands in its picture
-  'p2.gate_held': (d) => { if (d.sc.area?.id !== 'rosehill_past') return []; return [[[694, 108, 1722], [692, 106, 1732], [650, 86, 1970], [650, 86, 1970]]]; },   // under the arch, the watch on the wall not over its tiles
+  'p2.gate_held': (d) => { if (d.sc.area?.id !== 'rosehill_past') return []; return [[[694, 108, 1722], [692, 106, 1732], [650, 86, 1970], [650, 86, 1970]], 'keep']; },   // under the arch, the watch on the wall not over its tiles
   'p2.grille_look': (d, h) => (Math.hypot(h.x - 4060, h.z - 1130) > 260 ? [] : [[[4040, 110, 958], [4036, 109, 968], [3954, 92, 1250], [3954, 92, 1250]]]),   // the glass and he before the door that is not in it
   'p2.corridor_east': (d) => { if (d.sc.area?.id !== 'convent_now') return []; return [atGlass(d, 4560, () => inGlass(d))]; },
   'p2.maid_refused': (d, h) => { if (d.sc.area?.id !== 'convent_now') return []; const m = Math.abs(h.x - 4560) < Math.abs(h.x - 5000) ? 4560 : 5000; return [atGlass(d, m)]; },

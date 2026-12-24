@@ -49,12 +49,12 @@ const MIST = E({ sprite: SPR.SMOKE, add: 0, shape: 3, rad: 190, h: [6, 30], spee
 const CANDLE = E({ sprite: SPR.FIRE, aspect: 2.2, fps: [7, 10], life: [1.3, 1.3], size: [5.4, 6.4], c0: [1.6, 1.35, 1.0, 0.95], c1: [1.5, 1.15, 0.75, 0.55], fadeIn: 0.3, pri: 1, amb: 1, min: 1 });
 const HALO = E({ sprite: SPR.GLOW, life: [1.3, 1.3], size: [30, 36], c0: [1.0, 0.6, 0.24, 0.13], c1: [1.0, 0.55, 0.2, 0.07], fadeIn: 0.35, amb: 1, min: 1 });
 const MOTE = E({ sprite: SPR.EMBER, shape: 3, rad: 60, h: [0, 80], speed: [10, 34], life: [1.6, 3], size: [4, 7], c0: [2.6, 0.3, 0.2, 0.9], c1: [1.2, 0.05, 0.05, 0], fadeIn: 0.3 });
-const LEAF = E({ sprite: SPR.FLAKE, add: 0, shape: 3, rad: 150, h: [150, 260], speed: [-60, -30], vy: [0, 0], drag: 0.2, life: [3, 4.6], size: [7, 12], spin: [-3, 3], c0: [0.42, 0.3, 0.14, 0.9], c1: [0.3, 0.2, 0.1, 0], fadeIn: 0.15, floor: 1 });
+const LEAF = E({ sprite: SPR.LEAF, add: 0, shape: 3, rad: 150, h: [150, 260], speed: [-60, -30], vy: [0, 0], drag: 0.2, life: [3, 4.6], size: [7, 12], spin: [-3, 3], c0: [0.42, 0.3, 0.14, 0.9], c1: [0.3, 0.2, 0.1, 0], fadeIn: 0.15, floor: 1 });
 // PIECE 2 (MAGIC): the hill and the convent have their own: a mist that lies low and is seen (the old one cost 1.2 screens and nobody saw it), rose petals instead of dead leaves, a chimney's smoke that stands
 // out against the night sky, the steam of a hot bowl. Chapter 1 keeps what it had
 const P2MIST = E({ sprite: SPR.SMOKE, add: 0, shape: 3, rad: 210, h: [2, 16], speed: [6, 14], life: [4.5, 6.5], size: [62, 96], grow: 1.6, stretch: 1.2, c0: [0.4, 0.48, 0.6, 0.2], c1: [0.36, 0.44, 0.56, 0], fadeIn: 0.4, amb: 1, min: 0 });
 const P2COLUMN = E({ sprite: SPR.SMOKE, add: 0, shape: 3, rad: 9, h: [0, 12], speed: [34, 60], drag: 0.2, grav: -8, life: [2.6, 4.2], size: [26, 40], grow: 3, c0: [0.5, 0.5, 0.58, 0.4], c1: [0.34, 0.36, 0.44, 0], fadeIn: 0.2, amb: 1, min: 0 });
-const P2PETAL = E({ sprite: SPR.FLAKE, add: 0, shape: 3, rad: 230, h: [110, 250], speed: [-64, -34], vy: [0, 0], drag: 0.2, life: [3.2, 4.8], size: [8, 13], spin: [-3, 3], c0: [0.78, 0.1, 0.14, 1], c1: [0.5, 0.06, 0.09, 0], fadeIn: 0.12, floor: 1, amb: 1, min: 0 });
+const P2PETAL = E({ sprite: SPR.PETAL, add: 0, shape: 3, rad: 230, h: [110, 250], speed: [-64, -34], vy: [0, 0], drag: 0.2, life: [3.2, 4.8], size: [8, 13], spin: [-3, 3], c0: [0.78, 0.1, 0.14, 1], c1: [0.5, 0.06, 0.09, 0], fadeIn: 0.12, floor: 1, amb: 1, min: 0 });
 const STEAM = E({ sprite: SPR.SMOKE, add: 0, shape: 0, spread: 0.12, speed: [20, 28], drag: 0.1, grav: -3, life: [1.5, 1.8], size: [13, 16], grow: 1.8, c0: [0.82, 0.8, 0.78, 0.15], c1: [0.8, 0.8, 0.8, 0], jit: 2, fadeIn: 0.3, amb: 1, min: 0 });
 const RANGE2 = 2100 * 2100, GOLD = 0.6180339887, CANDLE_BEAT = 0.65, CANDLE_RANGE2 = 1300 * 1300, WIND = 0.2;   // WIND: sparks, embers and smoke lean this much towards +x
 const frac = (v) => v - Math.floor(v);

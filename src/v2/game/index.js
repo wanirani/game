@@ -36,7 +36,7 @@ import { Res } from './res.js';
 import { createBuiltinHud } from './hud.js';
 import { readPerf, frac } from './perf.js';
 import { APP_3D } from '../../core/build_target.js';   // TITLE
-import { shake as shakeSetting } from '../title/settings.js';   // TITLE: how much the camera shakes
+import { shake as shakeSetting, brightK } from '../title/settings.js';   // TITLE: how much the camera shakes · how bright the picture is
 import { UI_LOADER, UI_DEFAULT, STORY_LOADER } from './seams.js';
 import { understands, playData, NEWER_SAVE } from './piece.js';   // PIECE 2: is this saved game one this app knows; the shape of the rules' new events (DATA_FORMAT 15)
 import { StoryHost, readSave, clearSave } from './storyhost.js';   // STORY HOOK: the story plug-in, the save, the crossing (docs/v2/ENGINE_API.md 8-10)
@@ -910,11 +910,13 @@ export default class V2Game extends Scene {
     fx.feelOn = true; fx.onEvent = ev;
   }
   /** one melee contact: effect + sound + haptics in ONE call (bridge.strike); the screen feel is applied once from the table recipe */
-  _strike(weapon, material, st, flags, x, y, z, dx, dz) {
-    const fx = this.fx; let r = null;
+  /** quiet (MEND 3): somebody else's blow: its light and its sound, but the time, the picture and the phone stay with the one who plays */
+  _strike(weapon, material, st, flags, x, y, z, dx, dz, quiet = false) {
+    const fx = this.fx, buzz = feel.vibrate; let r = null; if (quiet) feel.vibrate = false;
     if (fx) { fx.feelOn = false; const gy = groundAt(this.W, x, z, y + 10); fx.groundY = Number.isFinite(gy) && y - gy < 400 ? gy : 0; }   // MEND2: the floor under the blow (a terrace, steps): its light lies on it, its ring fades before it
     try { r = this.bridge.strike(fx, weapon, material, st, flags, x, y, z, dx, dz); } catch { r = null; }
     if (fx) { fx.feelOn = true; fx.groundY = 0; }
+    if (quiet) { feel.vibrate = buzz; return null; }
     const F = fx ? fx.feel : null;
     if (F && r) {
       F.hitStop(r.stop, !!r.big); fx.trauma(r.shake, dx, 0, dz); if (r.kick) F.kick(dx, 0, dz, r.kick);
@@ -949,15 +951,16 @@ export default class V2Game extends Scene {
         if (sc.whip && wpn === 'whip') { const C = sc.whipCrack; C.x = x; C.y = y; C.z = z; C.strength = CRACK_K[st] ?? 1; sc.whip.set('crack', C); }   // the tip lands on the hit point in this tick; the hit-stop freezes it there
         sc._hitSnap = true;   // WHIP: the frames of this tick show the tick itself (no interpolation lag) - lash on the enemy, spark, number and flinch share one frame and the freeze starts on it (tools/v2/whip_feel.mjs)
         const light = mv !== undefined && mv !== null && (mv.great === true || mv.id === 'bell');   // ULT: a blow of the bell or of the great blow has its own light, sound and push (ultshow.js), once for all of them
-        if (light) sc._hitSnap = false;
-        const r = light ? (sc.ult.hit(e, mv, x, y, z, dx, dz, kill), null) : sc._strike(wpn, ward ? 'armor' : skinOf(e) ?? info?.material ?? K?.material ?? 'bone', st, flags, x, y, z, dx, dz);
+        const ally = mv !== undefined && mv !== null && mv.ally === true;   // MEND 3: the hunter at the chapel's door struck him (duo.js Watch, sim.lash)
+        if (light || ally) sc._hitSnap = false;
+        const r = light ? (sc.ult.hit(e, mv, x, y, z, dx, dz, kill), null) : sc._strike(wpn, ward ? 'armor' : skinOf(e) ?? info?.material ?? K?.material ?? 'bone', st, flags, x, y, z, dx, dz, ally);
         if (sc.sim.temper > 1 && wpn === 'whip' && !blocked) snd('whip.temper', e); if (e.kind === 'mirror_maid' && !blocked && (e._blows = (e._blows | 0) + 1) % 3 === 0) snd('maid.ring', e);   // PIECE 2: the iron that lay a hundred years rings lower under the crack
         if (blocked && e.kind === 'gravekeeper_armor') { sc.mg.plate(e, x, y, z, dx, dz); if (e._backHit !== true && !(sc.sim.time - (e._plateT ?? -9) < 2.5 && sc.sim.time >= e._plateT)) { e._plateT = sc.sim.time; number(e.x, e.y + (e.h ?? 80), e.z, '앞은 단단합니다', WORD, false, e); } } else if (info?.back === true) e._backHit = true;   // MEND3: a blow on the plate is seen to stop, and a word says why until his back has been struck once
         if (ward) { number(e.x, e.y + (e.h ?? 80) + 26, e.z, e.bphase === 1 ? '거울이 막습니다' : '가시가 막습니다', WORD, false, e); if (e.bphase === 1) { try { sc.night.warded(x, y, z); } catch { /* effect */ } } }
         if (!blocked && !ward && !light) sc._fxp('enemy.hurt', x, y, z, dx, dz, 1, true);
         e._blk = blocked; if (e._a3 && !ward) e._a3.hitAge = 0;
-        if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 26, e.z, String(dmg), blocked ? '#9fb4d8' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit), e);
-        try { input.rumble?.(0.3, 0.5, 40); } catch { /* no pad */ }
+        if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 26, e.z, String(dmg), blocked ? '#9fb4d8' : ally ? '#c6d0e2' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit), e);
+        if (!ally) try { input.rumble?.(0.3, 0.5, 40); } catch { /* no pad */ }
         return r;   // the rules may read r.stop (same table); the scene still owns the freeze
       },
       kill(e) {
@@ -1434,10 +1437,10 @@ export default class V2Game extends Scene {
     glr.begin(vp, W.fog, W.sky.top, this.A);
     glr.uploadDyn(b.n);
     glr.drawDyn(this.skyTex, 0, nSky, false);
-    const M = this.envMeshes; let tris = 0, draws = 0; glr.wind(1 + ((sim.time ?? 0) + a / 60) % 3600);   // LOOK2: grass, reeds and ivy move
+    const M = this.envMeshes; let tris = 0, draws = 0; glr.wind(1 + ((sim.time ?? 0) + a / 60) % 3600); if (this.host !== null && this.host.dir.mode !== '') glr.fine(512);   // LOOK2: grass, reeds and ivy move
     const lit = this.lights.n > 0 && this.lights.world(glr);   // PIECE 2: a room lit by its own candles
     for (let i = 0; i < M.length; i++) { const m = M[i]; if (m.c && !m.c.on) continue; glr.drawMesh(m.mesh, m.tex); tris += m.tris; draws++; }
-    glr.wind(0); this.envStat.tris = tris; this.envStat.draws = draws;
+    glr.wind(0); glr.fine(0); this.envStat.tris = tris; this.envStat.draws = draws;
     this.parts.draw(glr, vp);   // PIECE 2: one draw per texture the changing parts use
     this.brk.draw(glr, a);   // BREAK: the whole breakables (one draw), their pieces and the pickups (one draw, one more while pieces fade)
     if (lit) glr.litOff();
@@ -1466,7 +1469,7 @@ export default class V2Game extends Scene {
     glr.drawDyn(this.sprTex, nSky + nDecal, nGlow, true);
     if (LK < 0.999) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     glr.stats.draws += cr.stats.draws; glr.stats.tris += cr.stats.tris;
-    if (fx) { fx.draw(this.fxCam); fx.post.end(fx.feel.screen); }
+    if (fx) { fx.draw(this.fxCam); fx.post.lift = brightK(); fx.post.end(fx.feel.screen); }
     if (cxT) this.cx.compose(w, hgt);   // CROSSING: one pass composes the screen from the copy (crossing.js)
     else if (rgOn) fx.rings.compose(w, hgt, fx.post, this.eye, this.camR, this.camU, this.camF, this.focal / (g.viewW / 2), this.focal / (g.viewH / 2), this.A, this.vp[14] - this.A * this.vp[15]);   // MAGIC: one pass adds the rings
   }

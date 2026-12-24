@@ -21,10 +21,10 @@ const ROW = { id: HE, model: HE, x: DOOR.x, z: DOOR.z, face: [-1, 0], talk: null
 /**
  * MEND 3 (FIGHTS 4): HE GUARDS THE DOOR while she fights in the chapel. He stood there with his arms down, looking out of the picture. The person at the door is posed by the hunter's own drive (play/motion.js) from a state of
  * his own that no rule reads: the ready stance, his face to the nearest of them, the whip in his hand (the scene's whip, which nobody else uses while she is played), and now and then a crack at one that comes near.
- * Picture only: nobody is struck, nothing is pushed, the crack is quiet. When a talk or a film holds the scene he is an ordinary person of people.js again; when nobody is left he hangs the whip and looks round.
+ * A foe his lash passes over is struck and driven back (sim.lash: half a common blow, no gauge, no stopped time): a lash that goes through somebody and does nothing looks like a mistake. When a talk or a film holds the scene he is an ordinary person of people.js again; when nobody is left he hangs the whip and looks round.
  * It stands in the scene's place for a rope (sc.rope: who, lent, draw, off, release), which is drawn after the bodies.
  */
-const SEE = 620, NEAR = 215, GAP = [1.5, 2.6];
+const SEE = 620, NEAR = 215, REACH = 200, GAP = [1.5, 2.6];
 class Watch {
   constructor() {
     this.who = null; this.lent = false; this.belt = null; this.was = null; this.cut = true; this.seen = 0.5;   // (who, lent, belt, hang, on, off, release, draw: all that the scene asks of the thing in this place)
@@ -44,7 +44,7 @@ class Watch {
     this.foe = foe; this.t += dt; h.t += dt; h.x = p.x; h.y = p.y; h.z = p.z; h.animT += dt; const lk = this.look;
     if (foe !== null) { const dx = foe.x - p.x, dz = foe.z - p.z, l = Math.sqrt(dx * dx + dz * dz) || 1; if (h.move === null || h.moveT < h.move.hit[0]) { h.dirX = dx / l; h.dirZ = dz / l; } h.lock = foe.id; h.lockX = foe.x; h.lockZ = foe.z; a.near = null; }
     else { h.lock = null; h.dirX = 0.62; h.dirZ = -0.78; const w = Math.sin(this.t * 0.55); lk.x = p.x + 200 * (w > 0.25 ? 1 : 0.2); lk.z = p.z + (w < -0.3 ? 160 : -120); a.near = lk; }
-    if (h.move !== null) { h.moveT += dt; if (h.moveT >= h.move.dur) { h.move = null; h.anim = 'idle'; h.animT = 0; } }
+    if (h.move !== null) { const t0 = h.moveT; h.moveT += dt; if (t0 < h.move.hit[0] && h.moveT >= h.move.hit[0]) S.lash(h, REACH); if (h.moveT >= h.move.dur) { h.move = null; h.anim = 'idle'; h.animT = 0; } }
     else if (foe !== null) { const dx = foe.x - p.x, dz = foe.z - p.z, d2 = dx * dx + dz * dz; if (d2 < NEAR * NEAR) this.cd -= dt; else if (this.cd < 0.5) this.cd = 0.5; if (this.cd <= 0) { const k = this.n++ % 3; this.cd = GAP[k === 1 ? 1 : 0]; h.move = d2 > 160 * 160 ? MOVES.whip : k === 1 ? MOVES.c2 : MOVES.c1; h.moveT = 0; h.anim = 'attack'; } }
     a.grasp = wp ? 1 : 0; a.footY = p.y; driveHero(a, h, dt, TUNE, null); p.clip = a.anim.cur?.name ?? 'idle'; p.hx = a.dx; p.hz = a.dz;
     if (!wp || !a.weaponMatrix(a.place(p.x, p.y, p.z))) return;

@@ -1015,6 +1015,10 @@ if (TUNE.ult) {
   { const s = full(flat([S1(700)])), a = s.hero.reso; run(s, 1.6, ult); const mid = s.hero.reso; run(s, 1.4); ok('GREAT BLOW: who stands too far off is not reached, and the moon comes back at its end', a >= 3 && mid === 0 && s.hero.reso === a && !s.U.on && hits(s, 'ult.slam').length === 0, `${a} -> ${mid} -> ${s.hero.reso}`); }
   { TUNE.ult.on = false; const s = full(flat([S1(120)])); run(s, 1, ult); TUNE.ult.on = true; ok('GREAT BLOW: with TUNE.ult.on off the press does nothing', ev(s, 'ult').length === 0 && ev(s, 'deny').length === 0 && s.hero.reso > 2.99); }
   { let n = 0; const s = flat([{ kind: 'gravekeeper_armor', x: 74, z: 0, active: true }]); const e = s.enemies[0]; e.hp = 1e6; let k = 0; run(s, 40, (i) => ({ mx: 0, mz: 0, attack: i % 14 === 0 }), (q) => { e.cd = 99; e.dirX = 1; e.dirZ = 0; e.x = 74; e.z = 0; e.stagger = 0; if (!k && q.hero.reso >= 3) k = ev(q, 'hit').length; }); ok('GREAT BLOW: the moon is full after about 25 to 30 blows that land', k >= 20 && k <= 32, k + ' blows'); }
+  // MEND 3: the hunter at the chapel's door (game/duo.js Watch)
+  { TUNE.ownHitstop = true; const s = flat([S1(120), S1(-120), S1(150, 90), S1(320), S1(190, 12)]), r0 = s.hero.reso; run(s, 0.05); for (const e of s.enemies) e.cd = 99; const X = s.enemies.map((e) => e.x), n = s.lash({ x: 0, y: 0, z: 0, dirX: 1, dirZ: 0 }, 200), D = s.enemies.map((e) => e.def.hp - e.hp), st = s.stop; run(s, 0.25);
+    ok('ALLY: the lash of one who fights beside the hero strikes whom it passes over, half a common blow, and drives them back: no gauge, no stopped time', n === 2 && D[0] >= 4 && D[0] <= 8 && D[4] >= 4 && D[1] === 0 && D[2] === 0 && D[3] === 0 && s.enemies[0].x > X[0] + 6 && s.hero.reso === r0 && st === 0, `struck ${n}, took ${D.join('/')}, pushed ${(s.enemies[0].x - X[0]).toFixed(0)}, stop ${st}`);
+    const q = flat([{ kind: 'ghost_nun', x: 100, z: 0, active: true }]), g = q.enemies[0]; g.hid = true; ok('ALLY: nobody who is not there is struck', q.lash({ x: 0, y: 0, z: 0, dirX: 1, dirZ: 0 }, 200) === 0); }
   seed = keep; TUNE.ownHitstop = own;
 }
 

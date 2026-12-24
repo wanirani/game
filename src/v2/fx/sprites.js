@@ -9,8 +9,8 @@
 import { FLIP, paintFlame } from './flamebook.js';
 
 export const SPR = {
-  GLOW: 0, CORE: 1, STREAK: 2, STAR: 3, SMOKE: 4, SHARD: 5, RING: 6, FLAME: 7,
-  DROP: 8, BONE: 9, CRESCENT: 10, SNOW: 11, RUNE: 12, EMBER: 13, DUST: 14, FLAKE: 15,
+  GLOW: 0, CORE: 1, STREAK: 2, STAR: 3, SMOKE: 4, SHARD: 5, LEAF: 6, FLAME: 7,
+  DROP: 8, BONE: 9, PETAL: 10, SNOW: 11, PLUME: 12, EMBER: 13, DUST: 14, FLAKE: 15,   // LEAF, PETAL, PLUME, FLAKE roll about their long side as they fall and lie flat (engine.js `leafy`)
   FIRE: 16, WISP: 17,   // flame flipbook (a loop of 16 frames / 8 frames played once): E({ sprite: SPR.FIRE, aspect, fps })
   FIRE_PALE: 18, WISP_PALE: 19,   // DETAIL: the same two flipbooks in the sheet's pale tone (flamebook.js TONE_PALE): the blue-white fire of the cold crypt
 };
@@ -57,8 +57,13 @@ export function makeParticleAtlas() {
     g.fillStyle = gr; g.beginPath(); g.moveTo(-8, -46); g.lineTo(24, -6); g.lineTo(10, 44); g.lineTo(-22, 12); g.closePath(); g.fill();
     g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-8, -46); g.lineTo(10, 44); g.stroke();
   });
-  // 6 고리
-  cell(SPR.RING, () => { g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 50, 0, 6.2832); g.stroke(); g.globalAlpha = 0.35; g.lineWidth = 12; g.filter = 'blur(4px)'; g.stroke(); g.filter = 'none'; g.globalAlpha = 1; });
+  // 6 a withered leaf: stem below, point above, a rib and side veins, one edge curled (dark) and one lit
+  const shaded = (path, x0, y0, x1, y1, a, b) => { const gr = g.createLinearGradient(x0, y0, x1, y1); for (const [o, v] of [[0, a], [0.55, (a + b) / 2], [1, b]]) { const c = Math.round(v * 255); gr.addColorStop(o, `rgb(${c},${c},${c})`); } g.fillStyle = gr; path(); g.fill(); };
+  const vein = (v, w, ...pts) => { const c = Math.round(v * 255); g.strokeStyle = `rgb(${c},${c},${c})`; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < pts.length; i += 6) { g.moveTo(pts[i], pts[i + 1]); g.quadraticCurveTo(pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5]); } g.stroke(); };
+  cell(SPR.LEAF, () => {
+    const p = () => { g.beginPath(); g.moveTo(-2, 40); g.bezierCurveTo(-16, 34, -20, 26, -27, 22); g.bezierCurveTo(-24, 12, -31, 4, -30, -4); g.bezierCurveTo(-24, -12, -25, -22, -20, -28); g.bezierCurveTo(-12, -36, -4, -44, 5, -57); g.bezierCurveTo(8, -42, 17, -36, 19, -26); g.bezierCurveTo(26, -18, 22, -8, 28, 1); g.bezierCurveTo(22, 10, 26, 18, 20, 26); g.bezierCurveTo(12, 30, 8, 38, -2, 40); g.closePath(); };
+    shaded(p, -30, 10, 28, -10, 0.52, 1); vein(0.42, 3.2, -8, 58, -3, 40, 0, 20, 0, 20, 4, -20, 5, -54); vein(0.55, 1.8, 0, 24, -14, 18, -24, 8, 1, 6, -12, -2, -22, -14, 2, -14, -6, -22, -12, -30, 0, 22, 12, 16, 21, 8, 1, 4, 12, -4, 19, -14, 3, -16, 9, -24, 13, -32);
+  });
   // 7 불꽃 혀 (위로 뾰족한 물방울 + 덩어리)
   cell(SPR.FLAME, () => {
     radial(g, 0, 14, 40, [[0, 0.9], [0.5, 0.5], [1, 0]]);
@@ -72,21 +77,33 @@ export function makeParticleAtlas() {
     const gr = g.createLinearGradient(0, -20, 0, 20); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0.55)');
     g.fillStyle = gr; g.beginPath(); g.moveTo(-44, -8); g.lineTo(-30, -16); g.lineTo(-18, -9); g.lineTo(20, -11); g.lineTo(36, -18); g.lineTo(46, -6); g.lineTo(40, 6); g.lineTo(44, 14); g.lineTo(30, 18); g.lineTo(18, 9); g.lineTo(-22, 10); g.lineTo(-34, 17); g.lineTo(-46, 8); g.closePath(); g.fill();
   });
-  // 10 작은 초승달 (베기 조각)
-  cell(SPR.CRESCENT, () => { g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 30, 62, -2.45, -0.69); g.arc(0, 44, 66, -0.82, -2.32, true); g.closePath(); g.fill(); g.globalAlpha = 0.4; g.filter = 'blur(5px)'; g.fill(); g.filter = 'none'; g.globalAlpha = 1; });
+  // 10 a rose petal: narrow foot below, two lobes above, dark at the foot, a light rolled edge
+  cell(SPR.PETAL, () => {
+    const p = () => { g.beginPath(); g.moveTo(-8, 48); g.bezierCurveTo(-30, 40, -51, 18, -49, -8); g.bezierCurveTo(-47, -32, -28, -45, -8, -42); g.bezierCurveTo(2, -41, 7, -36, 15, -39); g.bezierCurveTo(35, -45, 50, -24, 47, -3); g.bezierCurveTo(43, 22, 26, 42, 8, 50); g.bezierCurveTo(3, 52, -3, 51, -8, 48); g.closePath(); };
+    shaded(p, -8, 50, 12, -42, 0.44, 1); g.save(); p(); g.clip();
+    g.filter = 'blur(2px)'; shaded(() => { g.beginPath(); g.moveTo(-8, 50); g.bezierCurveTo(-44, 34, -58, 4, -50, -16); g.bezierCurveTo(-36, -4, -20, 18, -8, 50); g.closePath(); }, -46, 0, -14, 32, 0.74, 0.4); g.filter = 'none';
+    vein(1, 5, -48, -8, -46, -42, -8, -42, -8, -42, 4, -36, 15, -39, 15, -39, 46, -46, 47, -3); vein(0.72, 1.8, -2, 42, 0, 6, -6, -24, 2, 40, 12, 8, 12, -22, 5, 40, 26, 14, 30, -10); g.restore();
+  });
   // 11 눈 결정 (여섯 갈래)
   cell(SPR.SNOW, () => {
     g.strokeStyle = '#fff'; g.lineCap = 'round'; radial(g, 0, 0, 30, [[0, 0.5], [1, 0]]);
     for (let k = 0; k < 6; k++) { g.save(); g.rotate(k * Math.PI / 3); g.lineWidth = 4; g.beginPath(); g.moveTo(0, 0); g.lineTo(50, 0); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(26, 0); g.lineTo(38, 11); g.moveTo(26, 0); g.lineTo(38, -11); g.stroke(); g.restore(); }
   });
-  // 12 룬 글자 (각진 획)
-  cell(SPR.RUNE, () => { g.strokeStyle = '#fff'; g.lineWidth = 7; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(-18, 44); g.lineTo(-18, -44); g.lineTo(22, -14); g.lineTo(-18, 10); g.moveTo(-18, 10); g.lineTo(26, 44); g.stroke(); g.globalAlpha = 0.4; g.lineWidth = 16; g.filter = 'blur(5px)'; g.stroke(); g.filter = 'none'; g.globalAlpha = 1; });
+  // 12 a small feather: a bent quill, two vanes with a few gaps, down at the foot
+  cell(SPR.PLUME, () => {
+    const p = () => { g.beginPath(); g.moveTo(-6, 34); g.bezierCurveTo(-19, 26, -23, 10, -21, -4); g.lineTo(-13, -2); g.lineTo(-20, -13); g.bezierCurveTo(-17, -34, -4, -48, 13, -57); g.bezierCurveTo(19, -42, 21, -26, 17, -10); g.lineTo(9, -10); g.lineTo(15, 1); g.bezierCurveTo(12, 14, 6, 26, -2, 35); g.closePath(); };
+    shaded(p, -22, 0, 20, -8, 0.6, 1); vein(0.5, 2.6, -10, 58, -4, 6, 11, -52); vein(0.7, 1.2, -5, 20, -12, 12, -19, 10, -3, 6, -10, -4, -18, -22, 1, -10, -4, -22, -8, -38, -3, 14, 4, 8, 11, 8, 0, -4, 8, -14, 18, -20, 4, -22, 10, -30, 17, -38);
+    g.globalAlpha = 0.6; vein(1, 1.6, -7, 36, -14, 38, -18, 44, -6, 38, 0, 40, 4, 46, -8, 42, -14, 46, -16, 52); g.globalAlpha = 1;
+  });
   // 13 불씨 (마름모 핵)
   cell(SPR.EMBER, () => { radial(g, 0, 0, 44, [[0, 0.55], [0.5, 0.14], [1, 0]]); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -20); g.lineTo(15, 0); g.lineTo(0, 20); g.lineTo(-15, 0); g.closePath(); g.fill(); });
   // 14 흙먼지 (더 넓고 옅은 뭉치)
   cell(SPR.DUST, () => { puff(22, 20, 34, 0.22); radial(g, 0, 4, 48, [[0, 0.34], [0.7, 0.16], [1, 0]]); });
-  // 15 재 부스러기
-  cell(SPR.FLAKE, () => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-30, -6); g.lineTo(-6, -26); g.lineTo(22, -18); g.lineTo(34, 4); g.lineTo(8, 26); g.lineTo(-20, 18); g.closePath(); g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(6, -2, 7, 0, 6.2832); g.fill(); g.globalCompositeOperation = 'source-over'; });
+  // 15 a flake of ash: a burnt scrap with a ragged edge, uneven (it was a plate with a round hole: a floating nut when the camera came near)
+  cell(SPR.FLAKE, () => {
+    const p = () => { g.beginPath(); g.moveTo(-34, 6); g.quadraticCurveTo(-30, -8, -22, -12); g.lineTo(-24, -20); g.quadraticCurveTo(-8, -30, 2, -24); g.lineTo(6, -29); g.quadraticCurveTo(24, -24, 28, -10); g.lineTo(24, -5); g.quadraticCurveTo(36, 2, 30, 14); g.lineTo(20, 13); g.quadraticCurveTo(16, 28, 2, 24); g.lineTo(-2, 17); g.quadraticCurveTo(-20, 26, -26, 15); g.closePath(); };
+    g.filter = 'blur(1.4px)'; shaded(p, -30, 20, 26, -24, 0.55, 1); g.filter = 'none'; vein(0.6, 2.4, -24, 8, -6, 0, 4, -20, -2, 14, 8, 2, 24, -6);
+  });
   // 16+ flame flipbook (flamebook.js): FLAME frames in the lower half (8 x 2), WISP frames in the top-right quarter (4 x 2)
   const img = g.createImageData(FLIP.W, FLIP.H);
   for (let i = 0; i < FLIP.FLAME; i++) { paintFlame(0, i, img.data); g.putImageData(img, (i % 8) * FLIP.W, S * 4 + ((i / 8) | 0) * FLIP.H); }

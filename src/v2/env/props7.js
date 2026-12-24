@@ -17,11 +17,13 @@ const lerp = (a, b, t) => a + (b - a) * t, mix = (a, b, t) => [lerp(a[0], b[0], 
 const turn = (cx, cz, a) => { const c = Math.cos(a), s = Math.sin(a); return (u, y, v) => [cx + c * u - s * v, y, cz + s * u + c * v]; };
 
 // ───────── roses and thorns ─────────
-/** one open rose: two rings of petals round a dark heart. L = the light of the place (G.litAt) */
+/** one open rose (MEND 3): five broad petals whose rims roll over one another, four inside them, three round a closed heart: about 40 triangles, no square hub. L = the light of the place (G.litAt) */
 export function rose(G, x, y, z, r, seed, tint, L) {
-  const step = (n) => 3.1416 / n * 0.86, a0 = hash(seed, 3) * 6.283, tl = 0.35 + 0.4 * hash(seed, 5), ring = (n, r0, r1, y0, y1, k, off) => { for (let i = 0; i < n; i++) { const a = a0 + off + i / n * 6.283, b = a + 6.283 / n * 1.12, m = (a + b) / 2, P = (t, q, h) => [x + Math.cos(t) * q, y + Math.sin(t) * q * (1 - tl * 0.35) + h * tl, z - h]; G.quad4('white', P(a, r0, y0), P(b, r0, y0), P(m + step(n), r1, y1), P(m - step(n), r1, y1), FWD, { tint, k: k * (0.82 + 0.36 * hash(seed + i, 7)), vary: 0, keep: true, L }); } };
-  ring(6, r * 0.4, r, 1, 0, 0.7, 0); ring(5, r * 0.12, r * 0.66, 2.4, 2, 1.12, 0.6);
-  G.quad4('white', [x - r * 0.2, y - r * 0.2, z - 3], [x + r * 0.2, y - r * 0.2, z - 3], [x + r * 0.2, y + r * 0.2, z - 3], [x - r * 0.2, y + r * 0.2, z - 3], FWD, { tint, k: 0.5, vary: 0, keep: true, L });
+  const a0 = hash(seed, 3) * 6.283, tl = 0.35 + 0.4 * hash(seed, 5), P = (a, q, h) => [x + Math.cos(a) * q * r, y + Math.sin(a) * q * r * (1 - tl * 0.35) + h * r * 0.45 * tl, z - h * r * 0.45];
+  for (const [n, R, q0, h0, h1, w, k, off] of [[5, 1, 0.3, 0, 0.1, 0.8, 0.86, 0], [4, 0.68, 0.2, 0.2, 0.62, 0.98, 1.04, 0.5], [3, 0.38, 0.05, 0.4, 0.95, 1.24, 0.92, 0.2]]) for (let i = 0; i < n; i++) {
+    const a = a0 + off + i / n * 6.283, e = k * (0.86 + 0.28 * hash(seed + i, 7)), d = [e * 0.42, e * 0.3, e * 0.34], m = [e * 0.8, e * 0.66, e * 0.7], f = [e * 1.12, e * 1.12, e * 1.12], T = [P(a - w * 0.2, q0, h0), P(a - w, R * 0.78, h1 * 0.82), P(a - w * 0.42, R * 0.99, h1), P(a + w * 0.42, R * 0.96, h1 + 0.1), P(a + w, R * 0.74, h1 * 0.82 + 0.14)], o = { tint, vary: 0, keep: true, L };
+    G.quad4('white', T[0], T[1], T[2], T[3], FWD, { ...o, mul: [d, m, f, f] }); if (n > 3) G.tri('white', T[0], T[3], T[4], FWD, { ...o, mul: [d, f, m] });
+  }
 }
 /**
  * a cane of a rose: a bent tapering stem through pts, with thorns, leaves and flowers. o = { r (thickness at the root), n (pieces), thorns, leaves, roses (share 0..1 of the

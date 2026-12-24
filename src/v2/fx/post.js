@@ -79,7 +79,7 @@ export class Post {
     this.pComp = program(gl, VS, FS_COMP, 'post.comp'); this.pCompT = program(gl, VS, FS_COMP.replace('precision mediump float;', 'precision mediump float;\n#define TENT'), 'post.compT');
     this.pOver = program(gl, VS, FS_OVER, 'post.over');
     for (const p of [this.pComp, this.pCompT]) { gl.useProgram(p.p); gl.uniform1i(p.u.uScene, 0); gl.uniform1i(p.u.uBloom, 1); }
-    this._v = new Float32Array(4);
+    this._v = new Float32Array(4); this.lift = 0; this._k = new Float32Array([0, 0, 0, 1]); this._0 = new Float32Array(4);
     this.vao = gl.createVertexArray();   // 속성 없음 (gl_VertexID 로 화면을 덮는 삼각형)
   }
   setLevels(levels) { if (levels === this.levels) return; this.levels = levels; this.enabled = levels > 0; this._free(); this.w = 0; }
@@ -118,7 +118,7 @@ export class Post {
         const p = this.pOver; gl.useProgram(p.p); gl.uniform4fv(p.u.uFlash, F); gl.uniform4fv(p.u.uVig, Vg); V[0] = 0; V[1] = 0; V[2] = 0; V[3] = screen.dark; gl.uniform4fv(p.u.uK, V);
         gl.drawArrays(gl.TRIANGLES, 0, 3); this.passes = 1;
       }
-      gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.bindVertexArray(null); return;
+      if (this.lift > 0) this._lift(); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.bindVertexArray(null); return;
     }
     gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
     const L = this.lv, n = L.length;
@@ -139,7 +139,12 @@ export class Post {
     gl.useProgram(p.p); gl.bindTexture(gl.TEXTURE_2D, this.sceneTex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, L[0].tex); gl.activeTexture(gl.TEXTURE0);
     V[0] = this.bloom * this.fr[1]; V[1] = this.baseVig; V[2] = screen.desat; V[3] = screen.dark; gl.uniform4fv(p.u.uK, V); gl.uniform4fv(p.u.uFlash, F); gl.uniform4fv(p.u.uVig, Vg); V[0] = 1 / L[0].w; V[1] = 1 / L[0].h; V[2] = 0; V[3] = 0; gl.uniform4fv(p.u.uTP, V);
     gl.drawArrays(gl.TRIANGLES, 0, 3); this.passes++;
-    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(null);
+    if (this.lift > 0) this._lift(); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(null);
+  }
+  /** the player's own brightness (settings: 화면 밝기): every colour of the finished picture gets `lift` of itself on top; one pass, none at the normal step */
+  _lift() {
+    const gl = this.gl, p = this.pOver, K = this._k; K[0] = K[1] = K[2] = this.lift; gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ONE);
+    gl.useProgram(p.p); gl.uniform4fv(p.u.uFlash, K); gl.uniform4fv(p.u.uVig, this._0); gl.uniform4fv(p.u.uK, this._0); gl.drawArrays(gl.TRIANGLES, 0, 3); this.passes++; gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
   dispose() { const gl = this.gl; this._free(); for (const p of [this.pBright, this.pDown, this.pUp, this.pComp, this.pCompT, this.pOver]) gl.deleteProgram(p.p); gl.deleteVertexArray(this.vao); }
 }

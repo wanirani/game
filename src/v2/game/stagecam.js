@@ -333,9 +333,10 @@ export class StageCam {
       if (st !== 'keep' && st !== this.sh) this._pic(st);
       this._did(d, 'set'); return;
     }
-    this.sh = null;
+    const up = this.sh; this.sh = null;
     if (open && this.S !== null && this.S.k === 'hero' && this.L === null && this.kindOf === 'say' && !this.host.walk && !this.seat.on && sc.sim.hero.dirZ > 0.2) this.turnHero(sc.sim.hero.dirX < 0 ? -0.9 : 0.9, -0.42);   // (she calls to somebody who is not in the picture: with her face to the room, not to the wall)
     if (open) { this._faces(true); if (!(hold && this._holds())) this._cut(this._first()); }
+    else if (up !== null) { this.pend = false; const n = this.nCut; if (this.kindOf !== 'narrator') this._cut(this._want()); if (this.nCut === n) this.sh = up; }   // MEND 3: a set picture has no free place to go on from (E holds an old one: the page was black): a page without a row of its own gets a cut at once, or the picture stays
     else if (this.kindOf === 'narrator' && (!newOne || this.kind === 'two')) { /* the picture stays */ }
     else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
     else this.pend = newOne ? this.len > 6 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : false;   // (over his shoulder he who answers would be seen from behind: a short word has its picture too)

@@ -15,9 +15,9 @@ export const NIGHT = {
   beam: [1.25, 0.68, 0.2, 0.2], beamAir: [1.2, 0.7, 0.26, 0.36], body: [1, 0.62, 0.26],
   shade: [0.01, 0.004, 0.012, 0.9], stand: [1.3, 0.76, 0.3, 0.6],
 };
-const PETALS = E({ sprite: SPR.FLAKE, add: 0, n: 16, shape: 2, rad: 14, h: [2, 14], speed: [70, 210], vy: [60, 230], drag: 1.6, grav: 230, life: [0.7, 1.4], size: [6, 11], spin: [-7, 7], c0: [0.82, 0.08, 0.14, 1], c1: [0.42, 0.03, 0.06, 0], fadeIn: 0.03, floor: 1, pri: 1, min: 6 });
+const PETALS = E({ sprite: SPR.PETAL, add: 0, n: 16, shape: 2, rad: 14, h: [2, 14], speed: [70, 210], vy: [60, 230], drag: 1.6, grav: 230, life: [0.7, 1.4], size: [6, 11], spin: [-7, 7], c0: [0.82, 0.08, 0.14, 1], c1: [0.42, 0.03, 0.06, 0], fadeIn: 0.03, floor: 1, pri: 1, min: 6 });
 const THORNS = E({ sprite: SPR.SHARD, add: 0, n: 7, shape: 2, rad: 10, h: [0, 8], speed: [30, 90], vy: [120, 300], drag: 1, grav: 620, life: [0.4, 0.75], size: [6, 12], stretch: 1.8, c0: [0.26, 0.05, 0.06, 1], c1: [0.16, 0.03, 0.04, 0], floor: 1, min: 3 });
-const DRINK = E({ sprite: SPR.FLAKE, add: 0, n: 3, shape: 4, rad: 320, h: [3, 40], speed: [300, 420], life: [0.75, 0.95], size: [6, 10], spin: [-8, 8], c0: [0.5, 0.05, 0.09, 0.2], c1: [0.95, 0.14, 0.2, 1], fadeIn: 0.2, pri: 1, min: 1 });
+const DRINK = E({ sprite: SPR.PETAL, add: 0, n: 3, shape: 4, rad: 320, h: [3, 40], speed: [300, 420], life: [0.75, 0.95], size: [6, 10], spin: [-8, 8], c0: [0.5, 0.05, 0.09, 0.2], c1: [0.95, 0.14, 0.2, 1], fadeIn: 0.2, pri: 1, min: 1 });
 const YEARS = E({ sprite: SPR.DUST, add: 0, n: 5, shape: 3, rad: 24, h: [20, 130], speed: [-34, -10], grav: 40, life: [0.8, 1.5], size: [5, 11], grow: 1.8, c0: [0.62, 0.58, 0.55, 0.5], c1: [0.4, 0.38, 0.37, 0], fadeIn: 0.15, min: 2 });
 const SILVER = E({ sprite: SPR.EMBER, n: 12, shape: 3, rad: 34, h: [10, 140], speed: [16, 60], drag: 1.2, life: [0.4, 0.9], size: [2.6, 4.8], c0: [2.0, 2.4, 3.0, 1], c1: [0.7, 0.9, 1.5, 0], min: 5 });
 const SPARK = E({ sprite: SPR.EMBER, n: 4, shape: 1, speed: [60, 190], drag: 1.2, grav: 260, life: [0.2, 0.45], size: [2.2, 3.8], stretch: 2, c0: [3, 1.9, 0.8, 1], c1: [1.7, 0.4, 0.1, 0], pri: 1, min: 2 });

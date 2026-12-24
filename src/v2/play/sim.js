@@ -34,6 +34,8 @@ function settle(o) {
   return o;
 }
 const REFLECT = Object.freeze({ id: 'reflect', kind: 'shot', str: 'H', weapon: 'arrow', kb: [200, 0], hitstop: 0.06, mv: 2, hit: [0, 0] });
+/** MEND 3: a blow of one who fights beside the hero (lash below): half a common one. It fills no gauge and stops no time */
+const ALLY = Object.freeze({ id: 'ally', kind: 'combo', str: 'L', weapon: 'whip', ally: true, kb: [280, 0], hitstop: 0, mv: 0.5, hit: [0, 0] });
 const SAFE_OFF = [30, 0, -30, 0, 0, 30, 0, -30];
 const TELE = { street: [260, 130], pillar: [640, 60], platform: [760, 190], pit: [1740, 100], corner: [2150, 150], alley: [2190, 380], stairs: [2190, 660], garden: [2190, 1250], yard: [2190, 1600] };   // 시범 구간(시범판 B 와 같은 자리)
 
@@ -889,6 +891,19 @@ export class Sim {
       this.emit('pull', e, small ? 'in' : 'to', src);
     }
     return true;
+  }
+  /**
+   * MEND 3: the lash of one who fights beside the hero (game/duo.js Watch: the hunter who holds the chapel's door while Sera fights). src = where he stands and which way he strikes ({ x, y, z, dirX, dirZ }),
+   * reach = how far his lash goes. Whoever it passes over is struck and driven back. -> how many
+   */
+  lash(src, reach) {
+    const E = this.enemies; let n = 0;
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i]; if (e.dead || e.state === 'dead' || !e.active || e.hid || e.buried || !e.solid || Math.abs(e.y - src.y) > 90) continue;
+      const dx = e.x - src.x, dz = e.z - src.z, u = dx * src.dirX + dz * src.dirZ; if (u < 0 || u > reach + e.r || Math.abs(dx * src.dirZ - dz * src.dirX) > e.r + 16) continue;
+      if (this._hitEnemy(e, ALLY, src)) n++;
+    }
+    return n;
   }
   _kill(e) {
     e.state = 'dead'; e.dying = e.def.dieT; e.phase = null; e.atk = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.hid = false; e.flash = 0; e.kx *= 1.4; e.kz *= 1.4; e.solid = true;

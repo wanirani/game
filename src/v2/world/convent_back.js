@@ -47,7 +47,7 @@ export function dressBack({ push, now, past, F, add, deco, L, room, candleW, bea
     deco('longcurtain', 10562, 0, AP, { w: 52, h: 380, dir: 1, seed: 1 }), deco('longcurtain', 10799, 0, AP, { w: 30, h: 380, dir: -1, seed: 3 }), deco('ceilbeams', BX, 372, BZ, { at: [10425, 10935], len: 240, post: false }),
     deco('chandelier', 11098, now ? 176 : 214, 1290, { h: 120, lit: past }), deco('rope', 11098, now ? 284 : 322, 1290, { chain: true, len: 180 }));
   if (now) {
-    room('boss', [10680], 340, 1100, 900, 0.5, MOON); add('boss', L(BX, 262, AP - 40, 330, [1, 0.3, 0.24], 0.6), L(BX, 150, 1240, 460, [1, 0.3, 0.24], 0.28)); red('boss', BX, 1386, { mat: 'chess', w: 150, d: 280, spread: 1.4, skew: -0.1, c: [0.42, 0.07, 0.06] });
+    room('boss', [10680], 340, 1040, 980, 0.8, MOON); add('boss', L(BX, 262, AP - 40, 330, [1, 0.3, 0.24], 0.6), L(BX, 150, 1240, 460, [1, 0.3, 0.24], 0.28)); red('boss', BX, 1386, { mat: 'chess', w: 150, d: 280, spread: 1.4, skew: -0.1, c: [0.42, 0.07, 0.06] });
     worn('boss', 10190, 980, 170, 4, 41, BZ, 200, [[10270, 10830], [10780, 11090]]); add('boss', deco('roseclimb', 10212, 0, BZ - 2, { w: 56, h: 280, dens: 8, roses: 0.4 }), deco('roseclimb', 11150, 0, BZ - 2, { w: 56, h: 250, dens: 8, roses: 0.4 })); decal('leaves', 11080, 1310, 70, 40); decal('leaves', 10260, 820, 70, 40);
   } else {
     room('boss', [10680], 320, 1150, 900, 0.38, HONEY); for (const x of [10425, 10935]) candleW('boss', x, { z: BZ - 12, y0: 134 }); add('boss', L(BX, 200, AP - 60, 260, [0.7, 0.8, 1], 0.5), L(11090, 200, 1260, 380, HONEY, 0.7));

@@ -52,7 +52,7 @@ void main() {
 }`;
 const lum = (c) => c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15, ss = (a, b, x) => { const t = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a); return t * t * (3 - 2 * t); };
 /** things tall enough to throw a shadow of their own (flat, hanging and far ones do not) */
-const THINGS = new Set(['lamp', 'lanternpost', 'deadtree', 'well', 'bell', 'angel', 'gargoyle', 'grave', 'cross', 'wreck', 'cart', 'goods', 'hay', 'stall', 'plaguepost', 'brazier', 'woodpile', 'crate', 'roadbell', 'whipring',
+const THINGS = new Set(['lamp', 'lanternpost', 'deadtree', 'well', 'bell', 'angel', 'gargoyle', 'grave', 'cross', 'wreck', 'cart', 'goods', 'hay', 'stall', 'plaguepost', 'brazier', 'woodpile', 'bales', 'crate', 'roadbell', 'whipring',
   'mourner', 'altar', 'sarcophagus', 'candelabrum', 'coffinstack', 'bonepile', 'shrine', 'fingerpost', 'harvest', 'grindstone', 'bench', 'chapel', 'stoneblock']);
 
 export class Shadows {
@@ -246,7 +246,7 @@ export class Shadows {
     if (hit >= 0 && face !== 4) this._wall(hit, face);
   }
   _wall(i, face) {   // face 1: its left side (the shadow runs to +x), 2: its right side, 3: its front
-    const S = this.S, V = this.V, x = S[0], y = S[1], z = S[2], H = S[16], c17 = S[17], Q = this.wal, y0 = Math.max(Q[i + 4], y - 30), y1 = Math.min(Q[i + 5], y + H * 1.25), G = 5; if (y1 - y0 < 4) return;
+    const S = this.S, V = this.V, x = S[0], y = S[1], z = S[2], H = S[16], c17 = S[17], Q = this.wal, y0 = Math.max(Q[i + 4], y > 100 ? y - 2 : y - 30), y1 = Math.min(Q[i + 5], y + H * 1.25), G = 5; if (y1 - y0 < 4) return;
     if (face === 3) { const X0 = Math.max(Q[i], x - 2.1 * H), X1 = Math.min(Q[i + 1], x + 2.1 * H), Z = Q[i + 2] - G; if (X1 - X0 > 1) { V[0] = V[9] = X0; V[3] = V[6] = X1; V[1] = V[4] = y0; V[7] = V[10] = y1; V[2] = V[5] = V[8] = V[11] = Z; S[17] = 1e6; this._quad(10, true); S[17] = c17; } }
     else { const Z0 = Math.max(Q[i + 2], z - 2.1 * H), Z1 = Math.min(Q[i + 3], z + 2.1 * H), X = face === 1 ? Q[i] - G : Q[i + 1] + G; if (Z1 - Z0 > 1) { V[0] = V[3] = V[6] = V[9] = X; V[1] = V[4] = y0; V[7] = V[10] = y1; V[2] = V[11] = Z0; V[5] = V[8] = Z1; S[17] = 1e6; this._quad(10, true); S[17] = c17; } }
   }

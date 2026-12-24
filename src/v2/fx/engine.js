@@ -63,6 +63,7 @@ void main() {
   vec3 p = aP.xyz + aV.xyz * e; p.y -= aM.x * gq;
   vec3 vel = aV.xyz * ex; vel.y -= aM.x * e;
   float still = 0.0;   // seconds this piece has been lying still (it no longer turns)
+  bool leafy = aM.w == 6.0 || aM.w == 10.0 || aM.w == 12.0 || aM.w == 15.0; float lit = 1.0;   // LEAF, PETAL, PLUME, FLAKE: thin things. They roll about their long side while they fall (narrow and darker edge-on) and lie flat on the floor
   bool soft = aF.w > 2.5;   // MEND2: floor 3 = a flash or star that stands still and fades before the floor (aF.y) instead of being cut by it
   if (soft) { } else if (aF.w > 1.5) {   // a piece that bounces once and lies (FX 2026-12-22). Its free fall is read back: how long ago it met the floor (ts) and how fast (vl); then one low bounce, then rest.
     // (Before, the fall below the floor was mirrored upward x 0.32 for the rest of its life: bones, plates and shards landed and rose into the air again, 200 px and more within a second.)
@@ -72,7 +73,8 @@ void main() {
       still = max(0.0, ts - tb); p.y = fl + max(0.0, vb * ts - 0.5 * g * ts * ts); vel.y = 0.0;
       float back = d > 0.001 ? (exp(min(d * still, 6.0)) - 1.0) / d : still; p.xz -= vel.xz * back; if (still > 0.0) vel = vec3(0.0);
     }
-  } else if (aF.w > 0.5 && p.y < aF.y) { p.y = aF.y; vel.y = 0.0; }
+  } else if (aF.w > 0.5) { float fl = aF.y + (leafy ? aS.x * 0.3 : 0.0);   // (a petal lies ON the floor and no longer turns: how long it has lain there is read from its depth and its last speed)
+    if (p.y < fl) { if (leafy) still = min(age, (fl - p.y) / max(1.0, -vel.y)); p.y = fl; vel.y = 0.0; } }
   float size = mix(aS.x, aS.y, 1.0 - (1.0 - k) * (1.0 - k));
   vec2 c = aCorner - 0.5; vec2 q; float si = aM.w;
   vTone = step(17.5, si); si -= 2.0 * vTone;   // DETAIL: sprites 18 / 19 = the flame flipbook (16 / 17) in its pale tone - the same frames, recoloured in the fragment shader. 0 for every other sprite
@@ -84,9 +86,11 @@ void main() {
     q = ax * (c.x * size * (1.0 + aM.z * sp * 0.002)) + vec2(-ax.y, ax.x) * (c.y * size);
   } else {
     float r = aS.z + aS.w * (age - still); float cs = cos(r), sn = sin(r);
+    if (leafy) { float tu = abs(cos(aS.z * 2.7 + (aS.w * 0.8 + 0.9) * (age - still))); lit = 0.55 + 0.45 * tu; c.x *= max(tu, 0.2); }
     q = vec2(c.x * cs - c.y * sn, c.x * sn + c.y * cs) * size;
+    if (leafy) q.y *= 1.0 - 0.55 * smoothstep(0.0, 0.2, still);
   }
-  vec4 col = mix(aC0, aC1, k); col.rgb *= 4.0;
+  vec4 col = mix(aC0, aC1, k); col.rgb *= 4.0 * lit;
   float a = col.a * min(1.0, k / max(aF.z, 0.0001)) * (1.0 - smoothstep(0.85, 1.0, k));
   float dim = 1.0;   // readability rule: big particles in front of protected spots are dimmed
   for (int i = 0; i < 4; i++) {

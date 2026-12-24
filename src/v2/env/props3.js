@@ -16,6 +16,18 @@ export const RING_GLOW = [0.62, 0.86, 1.0];   // the colour of every whip ring (
 function torus(G, mat, x, y, z, R, r, seg, o) {
   for (let i = 0; i < seg; i++) { const a = i * 2 * Math.PI / seg, b = (i + 1) * 2 * Math.PI / seg; G.tube(mat, [x + Math.cos(a) * R, y + Math.sin(a) * R, z], [x + Math.cos(b) * R, y + Math.sin(b) * R, z], r, r, 4, { keep: true, ...o }); }
 }
+/** MEND3: a round ring in one piece (no open corners): its front four strips, -120 .. 120 degrees round the iron from the side that faces the camera. o.glow = [r, g, b]: a light that runs along its front and dies towards the sides (o.gmat: the strips it lies on) */
+function ringIn(G, mat, x, y, z, R, r, seg, o) {
+  const A = [-2.1, -0.62, 0, 0.62, 2.1], g = o.glow ?? null, nrm = (t, u) => [Math.cos(t) * Math.sin(u), Math.sin(t) * Math.sin(u), -Math.cos(u)];
+  const pt = (t, u) => { const n = nrm(t, u); return [x + Math.cos(t) * R + n[0] * r, y + Math.sin(t) * R + n[1] * r, z + n[2] * r]; };
+  for (let i = 0; i < seg; i++) {
+    const a = i * 2 * Math.PI / seg, b = (i + 1) * 2 * Math.PI / seg;
+    for (let j = 0; j < 4; j++) {
+      const u = A[j], v = A[j + 1], mid = j === 1 || j === 2, k = (w) => (g ? (w === 0 ? g : Math.abs(w) < 1 ? [g[0] * 0.12, g[1] * 0.12, g[2] * 0.12] : [0, 0, 0]) : [0, 0, 0]);
+      G.quad4(mid && g ? o.gmat ?? mat : mat, pt(a, u), pt(b, u), pt(b, v), pt(a, v), nrm((a + b) / 2, (u + v) / 2), { keep: true, vary: 0, tint: mid && g && o.gmat ? o.gtint : o.tint, ns: [nrm(a, u), nrm(b, u), nrm(b, v), nrm(a, v)], ...(g ? { add: [k(u), k(u), k(v), k(v)], fog: mid ? 0.6 : 1 } : {}) });
+    }
+  }
+}
 const candle = (G, cx, y, cz, ch, r = 2.6, lit = true) => {
   G.lathe('white', cx, cz, [[r, y], [r * 0.86, y + ch]], 5, { tint: WAX, vary: 0, cap: true });
   if (lit) G.tri('white', [cx - 2.2, y + ch, cz - 1], [cx + 2.2, y + ch, cz - 1], [cx, y + ch + 9, cz - 1], [0, 0, -1], { emis: 1.6, tint: [1, 0.8, 0.4], fog: 0.4, keep: true });
@@ -122,9 +134,8 @@ Object.assign(PROPS, {
       for (let yy = cy + R + 4; yy < top; yy += 12) G.tube('metal', [x + ((yy / 12) & 1 ? 1.5 : -1.5), yy, zr], [x + ((yy / 12) & 1 ? -1.5 : 1.5), Math.min(top, yy + 12), zr], 1.7, 1.7, 4, I);
     }
     G.tube('metal', [x, cy + R + 10, zr], [x, cy + R - 2, zr], 2.4, 2.4, 4, I);                      // the eye the ring hangs from
-    torus(G, 'metal', x, cy, zr, R, 3.1, 10, { tint: lit ? [0.62, 0.66, 0.78] : IRON, vary: 0 });       // the ring itself: thick, readable at 150 px distance
+    ringIn(G, 'metal', x, cy, zr, R, 3.1, 20, lit ? { tint: [0.62, 0.66, 0.78], glow: [c[0] * 0.95, c[1] * 0.95, c[2] * 0.95], gmat: 'white', gtint: [0.15, 0.17, 0.22] } : { tint: IRON });   // the ring itself: thick, readable at 150 px distance; lit: a light runs along its front
     if (lit) {
-      torus(G, 'white', x, cy, zr - 2.6, R, 1.25, 10, { emis: 1.25, tint: c, fog: 0.5 });               // a thin lit line on the ring's face
       fx(G).glows.push({ x, y: cy, z: zr - 5, r: R * 2.6, c, flicker: false });
       if (m === 'post') fx(G).pools.push({ x, y, z: z - 10, r: 86, c, a: 0.2, flicker: false });
     }
@@ -190,7 +201,8 @@ Object.assign(PROPS, {
     const L = o.len ?? 300;
     if (o.chain) { for (let yy = y; yy < y + L; yy += 12) G.tube('metal', [x + ((yy / 12) & 1 ? 1.6 : -1.6), yy, z], [x + ((yy / 12) & 1 ? -1.6 : 1.6), Math.min(y + L, yy + 12), z], 1.8, 1.8, 4, { tint: IRON, vary: 0, keep: true }); return; }
     const r = o.r ?? 2.6;
-    G.tube('cloth', [x + 3, y, z - 2], [x, y + L, z], r, r, 5, { tint: [0.95, 0.82, 0.6], keep: true, vary: 0.2 });
+    const n = Math.ceil(L / 10), at = (i, s) => { const f = i / n, a = i * 0.9 + s * 2.0944; return [x + 3 * (1 - f) + Math.cos(a) * r * 0.5, y + L * f, z - 2 * (1 - f) + Math.sin(a) * r * 0.5]; };   // three strands, twisted
+    for (let s = 0; s < 3; s++) for (let i = 0; i < n; i++) G.tube('cloth', at(i, s), at(i + 1, s), r * 0.62, r * 0.62, 5, { tint: [0.95 - s * 0.06, 0.82 - s * 0.06, 0.6 - s * 0.05], keep: true, vary: 0.2 });
     G.lathe('cloth', x + 3, z - 2, [[r * 1.8, y - 14], [r * 2, y - 6], [r * 1.1, y + 2]], 6, { tint: [0.8, 0.3, 0.26], vary: 0.1 });   // the red grip at the end of the bell rope
   },
   /** A hanging bat cluster under a beam (deco): dark folded shapes, a few red eye points. o.n */

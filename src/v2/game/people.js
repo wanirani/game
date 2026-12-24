@@ -131,7 +131,7 @@ export class People {
   /** MEND 3: while he stands in a talk the hunter's whip hangs at his belt and his hands are free (rope.js Belt); it is back in his fist a quarter of a second after the last word, and at once when a fight begins */
   _belt(sc, dir, hero, dt) {
     const has = !!sc.whip && !!sc.wr && !!sc.duo && !!sc.duo.kit.whip, talk = has && !!dir && dir.mode === 'talk' && !(dir.seat.k > 0) && hero.onGround === true && !hero.dead, H = this.hand; if (sc.rope === null) { if (!talk) return; sc.rope = new Rope(sc); }
-    sc.rope.hang(talk, talk ? dir.cut === true : !has || hero.dead || !hero.onGround || !!hero.act || !!hero.move || !!hero.guard || !!hero.charging || hero.dashT > 0 || hero.hurtT > 0, dt); if (sc.rope.belt !== null) sc.rope.belt.her = H.her;
+    sc.rope.hang(talk, talk ? dir.cut === true : !has || hero.dead || !hero.onGround || !!hero.act || !!hero.move || !!hero.guard || !!hero.charging || hero.dashT > 0 || hero.hurtT > 0, dt); if (sc.rope.belt) sc.rope.belt.her = H.her;
     if (!talk || (H.hero !== null && !H.belt)) return; const mine = dir.S !== null && dir.S.k === 'hero', n = mine && dir.kindOf === 'say' && dir.actT < 0.7 + dir.len / 24 ? 'belt_talk' : dir.nodT < 0 && dir.nodT > -2.4 && dir.L !== null && dir.L.k === 'hero' ? 'belt_nod' : 'belt_idle'; H.belt = true; H.hero = armsOf(sc.heroA, n);
   }
   tick(sc, dt, hero, enemies, flag, hidden, busy) {

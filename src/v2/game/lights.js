@@ -28,9 +28,9 @@ const CATCH = E({ sprite: SPR.EMBER, n: 7, shape: 0, spread: 0.9, speed: [30, 95
 const SMOKE = E({ sprite: SPR.SMOKE, add: 0, n: 5, shape: 0, spread: 0.2, speed: [14, 34], drag: 0.3, grav: -16, life: [0.9, 1.7], size: [7, 12], grow: 2.4, c0: [0.3, 0.3, 0.33, 0.42], c1: [0.2, 0.2, 0.22, 0], fadeIn: 0.15, min: 2 });
 const SILVER = E({ sprite: SPR.EMBER, shape: 3, rad: 46, h: [10, 130], speed: [4, 14], grav: -5, life: [1.4, 2.4], size: [2.2, 3.8], c0: [1.5, 2.0, 2.9, 0.9], c1: [0.6, 0.9, 1.6, 0], fadeIn: 0.3, amb: 1, min: 1 });
 const BURST = E({ sprite: SPR.EMBER, n: 16, shape: 3, rad: 50, h: [10, 150], speed: [30, 90], drag: 1.4, life: [0.5, 1.1], size: [2.6, 5], c0: [2.2, 2.7, 3.4, 1], c1: [0.7, 1.0, 1.8, 0], min: 6 });
-const PETAL = E({ sprite: SPR.FLAKE, add: 0, shape: 0, spread: 0.16, speed: [230, 330], drag: 0.1, grav: 10, life: [0.7, 1.1], size: [4.5, 7], spin: [-6, 6], c0: [0.5, 0.06, 0.08, 0.95], c1: [0.36, 0.04, 0.05, 0], jit: 30, fadeIn: 0.1, floor: 1, min: 0 });
+const PETAL = E({ sprite: SPR.PETAL, add: 0, shape: 0, spread: 0.16, speed: [230, 330], drag: 0.1, grav: 10, life: [0.7, 1.1], size: [4.5, 7], spin: [-6, 6], c0: [0.5, 0.06, 0.08, 0.95], c1: [0.36, 0.04, 0.05, 0], jit: 30, fadeIn: 0.1, floor: 1, min: 0 });
 const DRAFT = E({ sprite: SPR.SMOKE, add: 0, shape: 0, spread: 0.06, speed: [420, 620], drag: 0.2, life: [0.4, 0.65], size: [26, 44], grow: 1.5, stretch: 2.4, c0: [0.5, 0.56, 0.62, 0.13], c1: [0.5, 0.56, 0.62, 0], jit: 34, fadeIn: 0.25, min: 0 });
-const FALL = E({ sprite: SPR.FLAKE, add: 0, n: 10, shape: 3, rad: 60, h: [20, 90], speed: [10, 60], grav: 120, drag: 0.8, life: [0.8, 1.5], size: [4, 7.5], spin: [-5, 5], c0: [0.4, 0.05, 0.06, 0.95], c1: [0.24, 0.1, 0.08, 0], fadeIn: 0.05, floor: 1, min: 4 });
+const FALL = E({ sprite: SPR.PETAL, add: 0, n: 10, shape: 3, rad: 60, h: [20, 90], speed: [10, 60], grav: 120, drag: 0.8, life: [0.8, 1.5], size: [4, 7.5], spin: [-5, 5], c0: [0.4, 0.05, 0.06, 0.95], c1: [0.24, 0.1, 0.08, 0], fadeIn: 0.05, floor: 1, min: 4 });
 
 const NOTE = [0, 2, 4, 7, 9, 11, 12].map((q) => Math.pow(2, q / 12));
 const P = new Float64Array(12), Q = new Float64Array(5), NONE = [];
