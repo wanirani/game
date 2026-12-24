@@ -4,6 +4,7 @@
 (The body is in English so that every lane can read it fast. Everything the player sees is Korean.)
 
 ## 바뀐 것
+- 12-24 13:55 **PIECE 4 — the fifth chapter's tables and 95 sequences** (§16): the overlay over three old rows, `tables.variants`, the steps `hold` `heldBy` `reliefTell`, `callLevel` with a second name, `can:playAs.bran`, map bells with `area` and `place`, `GROWTH.candles`, the search for dead ends (`tools/v2/story_walk4.mjs`). `PIECE` stays 2: pieces 1 and 2 are letter for letter the same.
 - 12-23 05:20 **PIECE 2 — the second chapter's tables, behind one switch** (§15): `makeStory(piece)`, `src/v2/game/piece.js`, the steps `caller` `callLevel` `playAs`, the condition `can:<word>`, `until` of a lesson, `TEXT.endings`, `STORY.GROWTH`, the event `card.closed`. With piece 1 (the tree and every app so far) nothing changes: `STORY` is letter for letter the same (`tools/v2/fixtures/story_piece1.json`, compared by `story_check`).
 - 11-19 13:00 **SCREENS — what the screens read** (the chronicle book, the bag, the choice cards, Rook's shop: UI_API §10). ① **`CHRONICLE[id]`** (§8): `era` on written lines; `did`, `pastTitle`, `nowTitle`, `place` on blanks - filled for all eight entries of the first piece (`bell_cracked` now · `fourth_moon` past · `banshee` now; `graveyard_key`, `nameless_graves`, `road_bell`, `four_knells`, `two_keepers`). ② **`ITEMS[id]`** (§7): `icon`, `gone`. ③ **A choice option** (§3) may carry `icon` and `line` → the dialogue object gets `choiceMeta: [{ icon, line }, …]` beside `choices` (filled for the key of silver / iron and for the statue / crate). ④ **New table `SHOP`** (`src/v2/data/shop.js`, §7b) and **new step `shop`** ⏳ `id` → `api.shop(id, done)`: the step waits until the screen is closed (no `api.shop`: it goes on at once). `ev_rook_shop` is now `[['shop', 'rook']]` - it was `['say', 'rook.shop']`; Rook's line stands on the screen (`SHOP.rook.line.now / past`). ⑤ **`api.onItem(id, count, change)`**: an answer of `true` means the game has shown the thing itself (the item card) and the runner adds no notice of its own; any other answer: as before. ⑥ **`TEXT.screens`**: every word of the screens (titles, page heads, card lines, refusals). ⑦ `storyObj.save()` is unchanged; what the screens remember is the scene's `save.scr` (ENGINE_API §12.2). `node tools/v2/story_check.mjs` knows the new fields and the step.
 - 11-19 09:18 **STORY2-VERIFY — Elise stays for the hundred years' shot** (`events.js` `ev_ending`): the step `['hideActor', 'elise', 'eshville_past']` is gone from `ev_ending`. She used to vanish from the close picture the tick Lotte's last line was turned, three seconds before the crossing (in the published build too). Now she stands right of the bell through `camera years` and crosses with the hunter; `ev_ending_home` (its second step) takes her out of that night, and a refused crossing leaves her where she is. No id, flag or save field changed. Proof: `node tools/v2/chapter_cuts.mjs --saves <bot saves> --out <dir> --devices fold_open,phone2 --chains tools/v2/story_verify2_chains.mjs --only w_end_rail` (stills `rail_years_t2`, `rail_years_t30`).
@@ -411,3 +412,50 @@ The three are saved only when they are not the default (a save of chapter 1 keep
 ### 15.6 Checks
 **The one command: `bash tools/v2/chapter4_chain.sh <dir>`** (AUDIT, round 5): 14 steps, at the end 「CHAPTER 2 OK」 or 「CHAPTER 2 FAIL: which」 and exit 1. `SOLO=1` one browser at a time, `ONLY="beats rows"` only these. Its heart is `tools/v2/chapter4_rows.mjs`: the 87 rows of the chapter stand in a list of their own (`tools/v2/fixtures/chapter4_rows.json`); a row that is not run in the page by one of the walks fails, and so does a row that is in the data and not in the list or the other way round. **Who adds or takes out a row on purpose runs `chapter4_rows.mjs --write` and reads the difference.** Saves of the owner's app 1 inside this chapter: `fixtures/saves_p2/ob1_*` (one a room, both nights), opened by `chapter4_saves.mjs`.
 `node tools/v2/story_check.mjs` (piece 1) · `--piece 2` (both ways of C6, the wood, the ways off the route, 300 wanderers each; prints what the areas still owe, `--strict` = an error) · `node tools/v2/piece2_sheet_check.mjs` (the tables and sequences against the sheet, row by row, line by line) · `node tools/v2/piece2_tables.mjs --check` · `node tools/v2/piece2_saves_check.mjs` (the four shapes, the card of r2 and the newer saves, in the page) · `node tools/v2/piece2_walk_page.mjs [--route] [--play]` (chapter 2 in the page: hot spots pressed, groups felled by the tool; `--route` tells the scene the events of rooms that are not built).
+
+## 16. PIECE 4: tables, steps, conditions (2026-12-24)
+Chapter 5 of the game, `docs/v2/PIECE4.md` (what stands there is the sheet; this section says how the code has it). `PIECE` stays 2; `?piece=4` and `--piece 4` open it. `makeStory(1)` and `makeStory(2)` are equal to their fixtures.
+
+### 16.1 The tables
+- `src/v2/data/p4_tables.js` and `p4_dialogs.js` are **written by the tool** from the sheet: `node tools/v2/piece2_tables.mjs --piece 4 --sheet docs/v2/PIECE4.md` (`--out <dir>` to try, `--check` to compare). Never by hand: a word is changed in the sheet, then the tool runs. `p4_events.js` (95 sequences) is by hand after sheet 8.1 and is compared row by row by `piece2_sheet_check.mjs --piece 4`.
+- **The overlay** (`OVER4` in `data/index.js`). `dispatch()` starts EVERY sequence that matches, in the order of the tables, so three old rows fall silent in piece 4 (their files stay as they are): `ev_smithy_now` gets `ifAny: ['!p4_open', 'p4_hammer_home']` · `ev4_talk_hadwin` gets `'!p4_open'` more in its `if` (its words are a variant from then on) · `ev4_inn_again` gets `'!p4_inn_night_2'` more in its `if` and `ifAny: ['!p4_hammer_home', 'done:ev6_inn_night']`.
+- **One press, one answer.** In every state that can be reached at most ONE sequence answers a press at `shop.smithy`, `inn.table`, `anchor.forge` and at the talk keys of the chapter. `story_check --piece 4` proves it over all states of the search. A new `interact` row needs the condition that shuts out its neighbours.
+- **Going to the man instead of the door:** `ev6_pot_talk` and `ev6_hammer_talk` hear his talk key and run the same scene as `ev6_pot` and `ev6_hammer`.
+- **`tables.variants`** in the sheet's ids: `{ "<block>": { "of": "<talk key>", "when": [conditions] } }` puts the words of `[talk:<block>]` IN FRONT OF the list of that key. A key of an older piece goes into `P4_FRONT` and `makeStory(4)` lays it in.
+- **Map bells:** `MAP.bells[i]` has `area` AND `place` (`ranch` and `fort` are both the area `west`). A journey goes to `b.area ?? b.place`; the rows of piece 2 have no `area` and stay as they are.
+- **`PEOPLE.hadwin1.moods.laugh`** exists in piece 4 only (first page of `ev6_let_go`).
+- **`GROWTH.candles`** = the flags that give one candle each (`p4_forge_rung`, `p4_hammer_home`). `temperMul` and `resoMax` as in piece 2: derived, never stored.
+- **`FLAGS[f].world / quiet`** as marked in the sheet: `world` = the picture changes, `quiet` = without the banner.
+- The first guard of every `ev6_*` row that could match earlier is `p4_open` or `inn_night_1`.
+
+### 16.2 Steps and conditions
+| step | api call | goes on |
+|---|---|---|
+| `['hold', { who, by, max, until }]` | `api.hold(opts, done)`: the player's button is a hold; `max` seconds; ends with `play.letGo` | at `done()`; at once when the call is missing or answers `false` |
+| `['heldBy', { who }]` · `['heldBy', null]` | `api.heldBy(opts or null)`: a person holds the hunter by the belt, he cannot walk · lets go | at once |
+| `['reliefTell', { id }]` | `api.reliefTell(opts, done)`: the plate of this brother turns, the anvil strikes what is left | as `hold` |
+| `['callLevel', n, 'bran']` | `api.callLevel(n, 'bran')`; `state.callLvs.bran = n` | at once |
+| `['callLevel', n]` | `api.callLevel(n)`: Sera's number, as before | at once |
+| `['caller', 'sera+bran']` | as in 15.2: `caller` replaces, it never adds | at once |
+
+- `state.callLvs` is written into a save only once the story has touched it; `v` stays 1.
+- **`can:playAs.bran`** is a word of its own (`host.cans['playAs.bran']`, false until he can be played). `can:playAs` has been true since Sera and says nothing about him. Rows with two sides: `ev6_handover` / `ev6_handover_cut`, `ev6_dawn`.
+- **From `heldBy` on the attack button belongs to the scene** (`ev6_let_go`): the pages turn by themselves, the button is the whip.
+- **A nested scene and its save:** `['run', 'ev6_let_go']` is the last step of `ev6_chain`, `save` the last step of `ev6_let_go`: that save counts both as done. Before it nothing of the two is kept: a load leads back to the beginning of the scene.
+- `gotoArea` and `bellCross` are always the last step of a row.
+
+### 16.3 What the host tells the story
+- `play.relief { id }` = the seat of a relief is done; the row says the words, sets the flag and turns the plate. **After a load every brother who is down and whose `p4_<id>_sent` does not stand must be told again** (`_raiseCleared`): without it a load in the middle of a relief is a dead end.
+- **The strokes** are derived: `7 -` the number of the six `*_sent` flags; 0 once `ev6_captain` is done. The world's sound reads that, nobody stores it.
+- **The knights** stand in the sheet's ids only (`knights`: id, name, prop, flag, post, strokes left); no table in `src/v2/data` repeats them. The kind is `ember_knight`; the row gives name, prop and manner. Loren and Markus may be relieved in either order, so may Ian and Dit.
+- **`hideActor` / `showActor` must reach hot spots** as well as people: `oath_answer` (「답한다」) and `anchor_forge` lie on one spot. The row `ev6_oath_rope` keeps the way open when they do not.
+- `chain_waves` is woken when `done:ev6_chain_talk` and not `p4_chain_cut`. A load with `p4_gareth_knelt` and without `p4_gareth_sent` finds Gareth kneeling.
+- Rows the sheet had not foreseen at first: 94 `ev6_fire_waits` (the still fire is reached before its word is known) and 95 `ev6_oath_rope`.
+
+### 16.4 The order of the flags on the main road
+`p4_open` · `p4_pot_given` · `p4_slab_over` · `p4_hall_thaw` · `p4_seat_stone` · `p4_clasp_set` · `p4_bran_free` · `p4_rolf_sent` · `p4_ian_sent` / `p4_dit_sent` · `p4_scale_open` · `p4_bern_sent` · `p4_chain_cut` · `p4_hammer_lent` · `p4_loren_sent` / `p4_markus_sent` · `p4_corridor_out` · (`p4_cool_open`, a short cut, may stay shut) · `p4_gareth_knelt` · `p4_gareth_sent` · `p4_osvin_rung` · `p4_forge_rung` + `p4_bran_joined` · `p4_hammer_home` · `p4_inn_night_2`.
+
+### 16.5 Checks
+- `node tools/v2/story_walk4.mjs`: the main road in the full and in the cut version (without Bran played), the save shapes of sheet 11.1, the strays, and **the search**: every state that can be reached, each with a way on to the card `r4`. `--story` prints the road with its words; `--bran-bells` lets Bran ring; `--old` walks the older places too. The world in it (rooms, bells, doors, movers) is a small model of sheet 4, 5 and 9: **who changes a door or a way in `world/west.js` or `forge.js` changes `EDGES` / `EXITS` / `BELLS` there.** Exports for page tools: `Walk4 routes4 strays4 starts4 search4 answers4 PRESS4`.
+- `node tools/v2/story_check.mjs --piece 4` runs the walks and the search as well and prints what the areas still owe; with `--strict` that is an error.
+- `node tools/v2/piece2_sheet_check.mjs --piece 4 --verbose`; `--write-ids` writes `tools/v2/fixtures/piece4_ids.json`. `story_piece4.json` comes from `node tools/v2/fixtures/story_piece1_dump.mjs --piece 4`. Both may be written anew until the first app for the owner; then `frozen: true` is set in `piece4_ids.json` and a difference is an error.

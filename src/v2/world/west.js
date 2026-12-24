@@ -22,6 +22,9 @@ export function west(era = 'now', flags = {}) {
   add('road', turf(350, 0, 800, 700, { kit: { skirt: false } }), low(314, -200, 36, 900, 'FR', { h: 90 }), low(1150, -200, 36, 900, 'FL', { h: 90 }), shut(290, -60, 900, 60),
     deco('hillroad', 0, 0, 0, { pts: ROAD, w: RW, kerb: false, ruts: now ? 1 : 0.8, seed: 5 }), deco('apron', -1100, -0.15, -700, { w: 3700, d: 712, mat: 'sod', cell: 200, k: 0.92 }),
     deco('milestone', 588, 0, 556), solid(566, 540, 44, 30, 0, 90), L(620, 60, 500, 260, now ? ASH : HONEY, now ? 0.5 : 0.7));
+  // near at the side: tonight burnt trees and a scarecrow over the wall, that night a lamp on every bend and the finger post
+  if (now) add('road', deco('deadtree', 268, 0, 300, { h: 330 }), deco('deadtree', 1262, 0, 566, { h: 300, flip: true }), deco('scarecrow', 1246, 0, 250, { h: 150 }), deco('deadtree', 236, 0, 640, { h: 260, flip: true }));
+  else { for (const [x, z, side] of [[384, 236, 1], [1012, 424, -1], [396, 600, 1]]) add('road', deco('fortlamp', x, 0, z, { side }), solid(x - 10, z - 10, 20, 20, 0, 150), L(x + side * 26, 112, z - 26, 400, HONEY, 0.85)); add('road', deco('scarecrow', 1262, 0, 250, { h: 150 })); }
   // the fence of the field to the east: a strip 90 wide lies behind it, its gap (z 290..370) is where the dead come through and where Bran plants his shield
   for (const [z, d] of [[40, 250], [370, 330]]) add('road', { t: 'blocker', x: 1050, z, w: 14, d, y: 0, h: 700, low: true, fenced: true }, ...Array.from({ length: Math.round(d / 82) }, (_, i) => deco('charposts', 1057, 0, z + 41 + i * 82, { w: 78, n: 3, h: now ? 96 : 104, rot: 90 * D })));
   // ── the ranch ──
@@ -79,21 +82,21 @@ export function west(era = 'now', flags = {}) {
   ];
   const fog = (id, z, group, o = {}) => ({ id, kind: 'fog', x: 750, z, y: 0, r: 60, group, lit: false, box: { x0: 350, x1: 1150, z0: z - 24, z1: z + 24 }, ...o });
   const cam = (o) => ({ yaw: 0, pitch: 18 * D, dist: 800, lookY: 54, leadX: 0, leadZ: 120, minX: 560, maxX: 940, zFollow: 1, tallK: 0.14, ...o });
-  const slabRow = { id: 'slab', mesh: 'rollslab', x: SXM, z: SL.z + SL.d / 2, y: UP, rot: 0, w: SL.w, h: 34, d: SL.d, flag: 'p4_slab_over', from: 'near', to: 'over', move: 'slide', slide: [0, SL.top - UP - 48, SL.run], secs: 0.9, sound: 'slab_slide', solid: { from: true, to: false }, collideH: 110, look: { travel: [0, SL.run] }, chunk: 'ditch' };
+  const slabRow = { id: 'slab', mesh: 'rollslab', x: SXM, z: SL.z + SL.d / 2, y: UP, rot: 0, w: SL.w, h: 34, d: SL.d, flag: 'p4_slab_over', from: 'near', to: 'over', move: 'slide', slide: [0, SL.top - UP - 46.4, SL.run], secs: 0.9, sound: 'slab_slide', solid: { from: true, to: false }, collideH: 110, look: { travel: [0, SL.run] }, chunk: 'ditch' };
   return {
     id: 'west_' + era, name: now ? '불탄 목장' : '서쪽 목장', era, twin: 'west_' + (now ? 'past' : 'now'),
     banks: (ZN + ZF) / 2,   // the ditch parts the yard: after a fall he stands up on the bank where he last stood
     room: 'field', rooms: { road: 'field', ranch: 'field', slope: 'field', yard: 'field' }, music: 'west_' + era,
     stage: {
       id: 'west_' + era, name: now ? '불탄 목장' : '서쪽 목장', wear: era, ground: 'west_' + era, grow: { seed: 17, field: now ? 5200 : 3000, k: now ? 0.9 : 1.2, roads: [{ pts: ROAD, w: RW }] },
-      sky: { file: 'sky_west_' + era, img: 'bg/s02_graveyard', crop: 1, span: 92 * D, bottom: -7 * D, top: now ? [0.04, 0.012, 0.018] : [0.008, 0.02, 0.07] },
+      sky: { file: 'sky_west_' + era, img: 'bg/s02_graveyard', crop: 1, span: 70 * D, bottom: -13 * D, top: now ? [0.04, 0.012, 0.018] : [0.008, 0.02, 0.07] },
       fog: now ? { color: [0.15, 0.135, 0.14], near: 1000, far: 3400, max: 0.9 } : { color: [0.13, 0.14, 0.18], near: 1000, far: 3400, max: 0.9 },
-      light: now ? { ambient: [0.34, 0.33, 0.36], moon: [0.5, 0.46, 0.5], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.5, 0.4, 0.4, 1.8], rimK: 2.4 } : { ambient: [0.33, 0.35, 0.43], moon: [0.6, 0.62, 0.72], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.42, 0.42, 0.5, 1.8], rimK: 2.0 },
+      light: now ? { ambient: [0.34, 0.33, 0.36], moon: [0.5, 0.46, 0.5], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.5, 0.4, 0.4, 1.8], rimK: 2.4 } : { ambient: [0.43, 0.39, 0.36], moon: [0.68, 0.64, 0.6], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.42, 0.42, 0.5, 1.8], rimK: 2.0 },
       sections: [
         { id: 'road', label: '서쪽 들길', x0: 350, x1: 1150, z0: -100, z1: 700, cam: cam({ pitch: 10.5 * D, dist: 760, lookY: 84, leadZ: 140, minX: 620, maxX: 880 }) },
         { id: 'ranch', label: '목장', x0: 0, x1: 1500, z0: 700, z1: 1500, cam: cam({ pitch: 13 * D, dist: 840, lookY: 78, minX: 440, maxX: 1060 }) },
         { id: 'slope', label: '요새 비탈', x0: 464, x1: 1036, z0: 1500, z1: 2000, cam: cam({ pitch: 11.5 * D, dist: 800, lookY: 78, minX: 640, maxX: 860 }) },
-        { id: 'yard', label: '요새 마당', x0: 0, x1: 1500, z0: 2000, z1: 3000, cam: cam({ pitch: 20 * D, dist: 900, lookY: 70, leadZ: 150, minX: 460, maxX: 1040 }) },
+        { id: 'yard', label: '요새 마당', x0: 0, x1: 1500, z0: 2000, z1: 3000, cam: cam({ pitch: 18.5 * D, dist: 900, lookY: 74, leadZ: 150, minX: 460, maxX: 1040 }) },
       ],
       parts: P, decals: [],
       leans: now ? [] : [{ id: 'slab', x: SL.x, z: SL.z, w: SL.w, d: SL.d, y: UP, h: 48, axis: 'z+', run: SL.run, secs: 0.6, when: 'done:ev6_slab_ready', flag: 'p4_slab_over', part: 'slab', top: SL.top }],
@@ -131,7 +134,8 @@ function beyond(now) {
     ...[[350, 'L', 0, 660, 'road'], [1150, 'R', 0, 660, 'road'], [0, 'L', 660, 1300, 'ranch'], [1500, 'R', 660, 1300, 'ranch']].map(([x, side, z, d, chunk]) => ({ mesh: 'meadow', x, y: Y, z, side, w: 3400, d, chunk, cell: 88, gap: 70 })),
     { mesh: 'apron', x: -4000, y: 116, z: 3000, w: 9500, d: 4200, cell: 900, mat: 'soil', tile: 420, k: now ? 0.5 : 0.8 },
     row(-160, 760, -1300, 1240, 5), row(1660, 720, 2700, 1300, 8), row(260, 120, -900, 420, 3, { n: 6 }), row(1260, 90, 2300, 460, 6, { n: 6 }),
-    { mesh: 'fortmoon', x: now ? 2300 : 2500, y: 1500, z: 7600, r: now ? 300 : 230 },
+    { mesh: 'fortmoon', x: now ? 2300 : 2500, y: 1330, z: 7600, r: now ? 290 : 220 },
+    ...[-860, 2360].map((x) => ({ mesh: 'earthramp', x, y: Y, z: 1720, w: 1860, d: 262, h: 126, dy: 0, mat: 'sod', stones: 0 })),   // the bank under the yard on both sides of the ranch
     { mesh: 'farfort', x: 1500, y: 100, z: 4300, w: 1100, h: 560 },
   ].map((p) => ({ t: 'deco', chunk: 'far', mat: 'soil', ...p }));
 }

@@ -232,6 +232,7 @@ function round(S, A, r, mv, from) {
     const e = E[i], D = e.def; if (e.dead || e.state === 'dead' || !e.active || e.hid || e.buried || e.kneelRelief > 0 || e.low || e.kneel > 0 || Math.abs(e.gy - A.y) > 90) continue;
     let dx = e.x - A.x, dz = e.z - A.z; const d = Math.sqrt(dx * dx + dz * dz); if (d > r + e.r * 0.5) continue; if (!S.clearLine(A.x + (d > 1 ? dx / d : 0) * (BRAN.half + 3), A.z + (d > 1 ? dz / d : 0) * (BRAN.half + 3), e.x, e.z, A.y + 60) && d > BRAN.half * 1.5 + e.r) continue;
     if (d > 1) { dx /= d; dz /= d; } else { dx = A.dirX; dz = A.dirZ; }
+    if (mv === LAND && e.atk !== null && e.atk.chain === true && e.state === 'attack') continue;   // (a hook is coming: he lands in its line and wants the chain, takeBlow)
     if (D.fade != null) e.revealT = Math.max(e.revealT, 0.5); e.solid = D.fade != null ? true : e.solid;
     const hit = e === from; if (hit && !D.boss && !D.fly) S.staggerEnemy(e, BRAN.reel, true);   // (his own blow opens his guard: armour does not stop it)
     if (!S._hitEnemy(e, mv, A) || e.state === 'dead') continue; const kb = mv.kb[0] * (1 - D.weight * 0.8);

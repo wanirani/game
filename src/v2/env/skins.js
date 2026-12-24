@@ -45,5 +45,7 @@ export const GROUNDS = {
 };
 /** PIECE 4 (lane IRON): the building place over the forge. Bare earth in patches: tonight ash (pale drifts) and burnt black, 1697 yellow earth trodden hard, stone dust, green where nobody walks */
 const yard = (C) => () => ({ soil: (x, y, z) => { const a = vnoise(x / 170 + 6.2, z / 130 + 3.1), b = vnoise(x / 52 + 2.3, z / 44 + 7.9), c = vnoise(x / 230 + 15.1, z / 190 + 1.2); let q = mix(C.base, C.dust, sm(0.42, 0.66, a + (b - 0.5) * 0.34)); q = mix(q, C.dark, 0.9 * sm(0.52, 0.74, c + (b - 0.5) * 0.3)); return mix(q, C.grit, 0.5 * sm(0.6, 0.8, vnoise(x / 17, z / 14 + 4))); } });
-GROUNDS.west_now = yard({ base: [0.78, 0.8, 0.92], dust: [1.45, 1.62, 1.98], dark: [0.34, 0.33, 0.38], grit: [1.2, 1.3, 1.5] });
-GROUNDS.west_past = yard({ base: [1.26, 1.08, 0.84], dust: [1.66, 1.56, 1.36], dark: [0.78, 0.86, 0.5], grit: [1.5, 1.36, 1.12] });
+/** and its fields: tonight scorched, ash in drifts; 1697 ripe: gold, green only in the hollows */
+const both = (Y, M) => (S) => ({ ...Y(S), sod: M(S).sod });
+GROUNDS.west_now = both(yard({ base: [0.78, 0.8, 0.92], dust: [1.45, 1.62, 1.98], dark: [0.34, 0.33, 0.38], grit: [1.2, 1.3, 1.5] }), meadow({ heath: [0.5, 0.44, 0.5], green: [0.62, 0.62, 0.62], straw: [1.16, 1.08, 1.2], trod: [0.86, 0.76, 0.76], moss: [1, 1, 1] }, 1));
+GROUNDS.west_past = both(yard({ base: [1.26, 1.08, 0.84], dust: [1.66, 1.56, 1.36], dark: [0.78, 0.86, 0.5], grit: [1.5, 1.36, 1.12] }), meadow({ heath: [1.32, 1.0, 0.5], green: [0.92, 0.94, 0.5], straw: [1.8, 1.34, 0.64], trod: [1.16, 0.96, 0.7], moss: [1, 1, 1] }, 1));

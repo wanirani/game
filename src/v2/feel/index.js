@@ -13,7 +13,7 @@
 //  pos 는 {x, y, z} 를 가진 아무 객체 (적·탄 객체를 그대로 넘긴다 — 새 객체를 만들지 않는다). 없으면 화면 가운데.
 import { FeelSound } from './sound.js';
 import { feelHaptics } from './haptics.js';
-import { EVENTS, FLAG, MAGIC_EVENT, BELL_EVENT } from './table.js';
+import { EVENTS, FLAG, MAGIC_EVENT, BELL_EVENT, DAWN_SCALE } from './table.js';
 
 export * from './table.js';
 export { FeelSound, ROOMS, BUS, SYN, NEW_DIR } from './sound.js';
@@ -25,6 +25,10 @@ class Feel {
   tap(name, fn) { if (!this.taps) this.taps = {}; if (fn) this.taps[name] = fn; else delete this.taps[name]; }
   /** 스테이지 로딩 때 한 번 (첫 입력 뒤): 샘플을 미리 받는다 */
   preload() { return this.sound.preload(); }
+  /** PIECE 4: the samples of chapter 5, one a call (true = all asked for) */
+  warm4() { return this.sound.warm4(); }
+  /** PIECE 4: a note of the scale D E F G A C D (DAWN_SCALE), i = 0 .. 6: 'dawn_note', 'ray_light' */
+  note(name, i, pos = null, vol = 1) { return this.play(name, pos, vol, DAWN_SCALE[i < 0 ? 0 : i > 6 ? 6 : i | 0]); }
   setListener(px, py, pz, fx, fy, fz, ref, tan) { this.sound.setListener(px, py, pz, fx, fy, fz, ref, tan); }
   setRoom(name) { this.sound.setRoom(name); }
   setTimeScale(s) { this.sound.setTimeScale(s); }

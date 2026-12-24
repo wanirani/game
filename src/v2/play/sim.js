@@ -799,7 +799,7 @@ export class Sim {
       const ex = tgt.x - h.x, ez = tgt.z - h.z, d = hyp(ex, ez);
       if (d > 12) { fx = ex / d; fz = ez / d; }
       const reach = mv.box ? mv.box.f1 : mv.arc ? mv.arc.r : 90;
-      sd = clamp(d - tgt.r - reach * 0.62, 0, TUNE.lungeMax);   // 대상이 판정 한가운데 오도록 내딛는다 (붙어 있으면 내딛지 않는다)
+      sd = clamp(d - tgt.r - (mv.touch ?? reach * 0.62), 0, TUNE.lungeMax);   // 대상이 판정 한가운데 오도록 내딛는다 (붙어 있으면 내딛지 않는다)
     }
     this._face(h, fx, fz);
     h.move = mv; h.moveT = 0; h.combo = mv.n ?? 0; h.hitIds.clear(); h.queued = 0; h.swung = false; h.assist = tgt; h.stepDist = sd; h.sweepWin = 0; h.parryOk = 0; h.blockT = 0; h.plungeLand = null;
@@ -895,9 +895,9 @@ export class Sim {
     const kill = e.hp <= 0;
     if (D.slip > 0) e.heat += D.floor !== undefined ? full : dmg;   // BALANCE: what the queen took in a row (enemies.js AI.boss: she slips away)
     if (D.poiseMax) this.addPoise(e, blocked ? (D.poiseBlock ?? 0) * mv.mv : (D.floor !== undefined ? full : dmg) * (D.poiseHit ?? 0.4) * (whip ? 2.2 : mv.str === 'F' ? 1.5 : 1));
-    if (byHero) this.addReso((mv.reso ?? (mv.str === 'F' ? 0.2 : mv.str === 'H' ? 0.16 : mv.str === 'L' ? 0.08 : 0.1)) * (whip ? 0.6 + 0.9 * src.whipLv : 1) * (blocked ? 0.4 : 1) * (TUNE.ult.on && src.reso >= Math.min(TUNE.ult.cells, Math.floor(src.resoMax + 1e-6)) - 1 ? TUNE.ult.last : 1));   // (the last cell of the moon fills slower by blows: PLAY_API 20)
+    if (byHero && !e.low) this.addReso((mv.reso ?? (mv.str === 'F' ? 0.2 : mv.str === 'H' ? 0.16 : mv.str === 'L' ? 0.08 : 0.1)) * (whip ? 0.6 + 0.9 * src.whipLv : 1) * (blocked ? 0.4 : 1) * (TUNE.ult.on && src.reso >= Math.min(TUNE.ult.cells, Math.floor(src.resoMax + 1e-6)) - 1 ? TUNE.ult.last : 1));   // (the last cell of the moon fills slower by blows: PLAY_API 20)
     if (!blocked || kill) {
-      const kb = mv.kb[0] * (1 - D.weight);
+      const kb = mv.kb[0] * (D.give ?? 1 - D.weight);   // (PIECE 4: give = how far a blow moves this kind, when that is not his weight)
       e.kx = ax * kb * 1.1; e.kz = az * kb * 0.9;
       const armored = D.poise && e.state === 'attack' && e.stagger <= 0;   // 큰 적은 공격 도중에 움찔하지 않는다
       const firm = e.gritT > 0 && mv.str !== 'F' && !whip && e.stagger <= 0;   // BALANCE (PLAY_API 15): struck D.grit times in a row he sets his teeth - until he has answered once, only a finisher, the lash or a parry shakes him

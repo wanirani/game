@@ -6,7 +6,7 @@
 //  인스턴스 하나의 그래프: [층: 버퍼소스→게인]… → (저역 통과 1개: 거리·느린 화면) → S.out(엔진) → 팬 → 효과음 버스. 방 울림은 S.out → 송신 게인 → eng.room
 //  프레임마다 하는 일은 없다 (update 는 고리 감시만, 0.5초에 한 번). 재생 때 이 모듈이 만드는 것은 WebAudio 노드뿐이다 (레시피·옵션은 캐시·상수).
 import { audio, defineSfx, V2Bank, SFX } from '../../core/audio.js';
-import { EVENTS, hitFeel, swingFeel, usedSources, QUALITY, stepEvent, GROUND_EVENT } from './table.js';
+import { EVENTS, hitFeel, swingFeel, usedSources, QUALITY, stepEvent, GROUND_EVENT, P4_SAMPLES } from './table.js';
 
 export const NEW_DIR = 'v2/audio/';   // ASSET_ROOT 기준 (assets/v2/audio/)
 const R = Math.random;
@@ -214,6 +214,7 @@ export class FeelSound {
     this._hitS = { t0: -1, next: -1, n: 0 }; this._evS = { t0: -1, next: -1, n: 0 }; this._slotD = 0;   // flurries (FLURRY): first ask, next free slot, members so far
     this._fl = []; this._flT = -1; this._bigT = -1;   // the engine voices of this tick's flurries (they step under a finishing blow of the same tick) · when the last finishing blow sounded
     this.ground = null;   // AMBIENCE: (pos) => GROUND code, set by the scene's ambience: steps, landings and rolls take the sound of what is under the foot
+    this._w4 = 0; this.hushAt = -9.5; this.hushT = 0;
     this.miss = 0; this.starts = 0; this.layersPlayed = 0;
   }
   get eng() { return this.host.eng || null; }
@@ -264,6 +265,18 @@ export class FeelSound {
     } catch { /* made when it is first heard, as before */ }
     return false;
   }
+  /** PIECE 4: the samples of chapter 5, asked for when its places are loaded (game/ambience.js) -> true once all of them are there. One name a call, so no frame carries twenty decodes */
+  warm4() {
+    const e = this.eng; if (!e) return false; if (!this.bankP) this.attach(e.ctx); const b = this.bank; if (!b || !b.ix) return false;
+    for (let i = this._w4 | 0; i < P4_SAMPLES.length; i++) { this._w4 = i + 1; if (!b.smp.has(P4_SAMPLES[i])) { b.load([P4_SAMPLES[i]]).catch(() => {}); return false; } }
+    return true;
+  }
+  /** PIECE 4: everything that sounds holds its breath for `sec` seconds (the clasp of the captain: one note stands alone). What starts after this call is not touched */
+  hush(sec) {
+    const e = this.eng; if (!e) return; const t = e.ctx.currentTime;
+    for (let i = 0; i < e.live.length; i++) { const x = e.live[i]; if (x.stolen || x.end <= t || !x.out || !x.out.gain) continue; const g = x.out.gain, v = g.value; try { g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.006); g.setTargetAtTime(v, t + sec, 0.05); } catch { /* it has ended */ } }
+    this.hushAt = t; this.hushT = sec;
+  }
   /** v2 장면을 떠날 때: 엔진의 방 울림을 v1 것으로 돌려놓게 한다 + 고리 정지 */
   release() { const e = this.eng; if (e) e.roomSpace = null; this._irKey = ''; for (const h of this.loops) this._stop(h, 0.1); this.loops.length = 0; }
   _track(f, base, end) { const s = this.filters[this._fi]; this._fi = (this._fi + 1) % this.filters.length; s.f = f; s.base = base; s.end = end; }
@@ -311,6 +324,7 @@ export class FeelSound {
     if (this.ground !== null && pos && Object.hasOwn(GROUND_EVENT, name)) { const c = this.ground(pos); if (c < 0) return null; name = GROUND_EVENT[name][c] ?? name; }   // (below nothing: a place where no foot is heard)
     const rec = Object.hasOwn(EVENTS, name) ? EVENTS[name] : null;
     if (!rec || rec.loop) return null;
+    if (rec.hush > 0) this.hush(rec.hush);
     let delay = 0;
     if (rec.bus === 'f3_enemy') {   // several things struck in one tick (jars of one sweep, a group waking): a flurry - up to six starts (five on the lower qualities) 28 ms apart, each a little softer - they sound like several, not like one (and not like a dropped press)
       const e = this.eng;

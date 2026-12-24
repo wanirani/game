@@ -212,8 +212,8 @@ export function forge(era = 'now', flags = {}) {
       { id: 'anchor_forge', kind: 'bell', x: BX, z: BZ - 45, y: DN, r: 70, label: '닻종', event: 'anchor.forge', until: 'p4_forge_rung' },
       ...(now ? [
         { id: 'roster', kind: 'sign', x: 450, z: 1300, r: 70, label: '당번 돌', event: 'sign.roster' }, { id: 'gap_ring', kind: 'ring', x: 1750, z: 1150, y: UP, h: 170, r: 300, label: '채찍 걸기', event: 'ring.hook', state: 'p4_chain_cut', landing: { x: 1970, y: UP, z: 1150 } },
-        { id: 'cool_rest', kind: 'rest', x: 2260, z: 1810, y: DN, r: 60, label: '촛불', event: 'rest' }, { id: 'rook_forge', kind: 'shop', x: 2330, z: 1960, y: DN, r: 70, label: '로크의 보따리', event: 'shop.rook' }, { id: 'osvin_stone', kind: 'sign', x: 1840, z: 2320, y: DN, r: 70, label: '종 곁의 돌', event: 'sign.osvin' },
-      ].filter((it) => it.id !== 'gap_ring' || flags.p4_chain_cut) : [{ id: 'oath_answer', kind: 'sign', x: BX, z: BZ - 45, y: DN, r: 90, label: '답한다', event: 'oath.answer', hidden: true }]),
+        { id: 'cool_rest', kind: 'rest', x: 2260, z: 1810, y: DN, r: 60, label: '촛불', event: 'rest' }, { id: 'rook_forge', kind: 'shop', x: 2330, z: 1960, y: DN, r: 70, label: '로크의 보따리', event: 'shop.rook' }, { id: 'osvin_stone', kind: 'sign', x: 1840, z: 2320, y: DN, r: 70, label: '종 곁의 돌', event: 'sign.osvin', when: 'p4_osvin_rung' },
+      ].filter((it) => it.id !== 'gap_ring' || flags.p4_chain_cut) : [{ id: 'oath_answer', kind: 'sign', x: BX, z: BZ - 45, y: DN, r: 90, label: '답한다', event: 'oath.answer', when: 'done:ev6_answer', until: 'p4_osvin_rung' }]),
     ],
     anchors: [...anchors, ...(now ? [{ id: 'hub_embers', kind: 'embers', x: 1400, y: -60, z: 1600, size: 2 }] : [{ id: 'furnace_fire', kind: 'fire', x: AX, y: DN + 34, z: 2640, size: 2.4, w: 150 }, { id: 'hall_embers', kind: 'embers', x: AX, y: DN + 60, z: 2450, size: 2 }])],
     breakables: [], lightables: [], stands: [], changing,

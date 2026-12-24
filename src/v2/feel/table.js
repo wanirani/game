@@ -40,6 +40,9 @@ export const WEAPON = Object.freeze({
     trans: { L: [o('whip_crack', 0, 0.5, 1.1)], M: [o('whip_crack', 0, 0.65), o('hit', 0.004, 0.5, 1.1, 1)], H: [o('whip_crack', 0, 0.8, 0.95), o('hit', 0.004, 0.7)], F: [o('whip_crack', 0, 0.95, 0.9), o('hit_heavy', 0.004, 0.8), s('snap', 0, 0.4)] } },
   blunt: { label: '둔기', cut: false, stopK: 1.3, lead: 0.15, whoosh: SW('axe', 0.9, 1),
     trans: { L: [o('hit', 0, 0.75, 0.86)], M: [o('hit_heavy', 0, 0.78, 0.9)], H: [o('hit_heavy', 0, 0.95, 0.8), o('down_hit', 0.006, 0.5, 0.9, 1)], F: [o('hit_heavy', 0, 1.05, 0.72), o('ground_bounce', 0.008, 0.7, 0.85), o('impact_crack', 0.016, 0.6, 0.85, 1)] } },
+  // PIECE 4 (SOUND): Bran's hammer and shield. stops = the stillness of a blow in seconds, by strength, as the sheet has it (10.7: 0.06 / 0.05 / 0.11): the great swing keeps the push of the picture, the short ones do not hold the fight up
+  iron: { label: '대장장이 망치', cut: false, stopK: 0.9, stops: { L: 0.05, M: 0.06, H: 0.09, F: 0.11 }, lead: 0.15, whoosh: SW('axe', 0.86, 1.05),
+    trans: { L: [o('hit', 0, 0.72, 0.8)], M: [o('hit_heavy', 0, 0.74, 0.84)], H: [o('hit_heavy', 0, 0.9, 0.76), o('down_hit', 0.006, 0.5, 0.86, 1)], F: [o('hit_heavy', 0, 1.0, 0.68), o('ground_bounce', 0.008, 0.7, 0.8), o('impact_crack', 0.016, 0.6, 0.8, 1)] } },
   arrow: { label: '화살', cut: true, stopK: 0.6, lead: 0, whoosh: { L: [o('dagger', 0, 0.45, 1.25)], M: [o('dagger', 0, 0.55, 1.15)], H: [o('dagger', 0, 0.65, 1.05)], F: [o('dagger', 0, 0.75, 0.95), s('air', 0, 0.3, 1.4, 1)] },
     trans: { L: [o('hit', 0, 0.55, 1.4)], M: [o('hit', 0, 0.68, 1.3)], H: [o('hit', 0, 0.8, 1.2), s('snap', 0, 0.3, 1.3)], F: [o('hit_heavy', 0, 0.8, 1.15), s('snap', 0, 0.4, 1.3)] } },
 });
@@ -60,8 +63,14 @@ export const MATERIAL = Object.freeze({
   glass: { label: '거울 살', stopK: 0.9, spark: 'glass', body: [n('clay_tinkle', 0, 0.55, 1.7, 0, { sv: 0.03 }), o('hit', 0.003, 0.5, 1.35), s('knock', 0, 0.3, 1.7, 1)], tail: [n('ring', 0.01, 0.24, 1.5, 1), n('clay_tinkle', 0.07, 0.25, 2.2, 2, { sv: 0.05 })], cutx: [o('slash', 0, 0.2, 1.5, 1)], die: [n('clay_crash', 0.02, 0.8, 1.35), n('glass_ring', 0.03, 0.5, 1.12, 1)] },
   gown: { label: '비단과 꽃잎', stopK: 0.9, spark: 'petal', body: [n('cloth', 0, 0.85, 0.72), o('hit_flesh', 0.004, 0.6, 0.95), s('thud', 0, 0.35, 0.95, 1)], tail: [n('cloth', 0.02, 0.4, 1.0, 1), n('grass', 0.05, 0.22, 1.5, 1)], cutx: [o('slash', 0, 0.28, 1.25, 1)], die: [n('cloth', 0.02, 0.8, 0.6), n('glass_ring', 0.05, 0.3, 0.7, 1)] },
   husk: { label: '마른 옷', stopK: 0.9, spark: 'dust', body: [n('cloth', 0, 0.6, 1.15), n('debris', 0.002, 0.42, 1.25), s('knock', 0, 0.4, 0.8), o('hit_flesh', 0.004, 0.35, 1.2, 1)], tail: [n('debris', 0.03, 0.3, 1.5, 1, { sv: 0.03 })], cutx: [o('slash', 0, 0.24, 1.35, 1)], die: [n('debris', 0.02, 0.7, 0.9), n('cloth', 0.02, 0.6, 0.7)] },
+  // PIECE 4 (SOUND, docs/v2/SOUND_FEEL.md 22): the iron of the brothers. One hears whether the blow was worth it: black iron takes it and gives nothing back (dull, short, 0.03 s), glowing iron rings and spits (0.06 s).
+  // stopTo = the stillness itself, whatever strikes (x STOP_BY for the great blows) · mute = how much of the weapon's own crack is left
+  iron: { label: '검은 쇠', stopK: 0.45, stopTo: 0.03, mute: 0.5, spark: 'dust', body: [n('iron_dull', 0, 1.35, 1), s('thud', 0, 0.45, 0.85, 1)], tail: [], cutx: [], die: [n('iron_dull', 0.02, 0.8, 0.8), n('plates_rattle', 0.08, 0.5, 0.8)] },
+  ember: { label: '달아오른 쇠', stopK: 0.9, stopTo: 0.06, mute: 0.85, spark: 'spark', body: [n('iron_glow', 0, 1.15, 1), o('clang', 0, 0.35, 1.12, 1)], tail: [n('molten_drop', 0.03, 0.3, 1.15, 1)], cutx: [], die: [n('iron_glow', 0.02, 0.7, 0.8), n('plates_rattle', 0.08, 0.5, 0.8)] },
 });
 export const MATERIALS = Object.freeze(Object.keys(MATERIAL));
+/** PIECE 4: the stillness of iron by strength (L M H F): only the great blows hold a little longer */
+const STOP_BY = [0.8, 1, 1.15, 1.4];
 
 // ───────────────────────────── 덧붙임 (치명타·막힘·받아치기·마무리) ─────────────────────────────
 // add 더할 층 · stop/shake/zoom 은 세기 값에 더하거나(＋) 바꾼다(=) · slow [실시간 초, 배속] · only = 몸통·꼬리 대신 이 층만
@@ -115,12 +124,12 @@ export function hitFeel(weapon, material, strength, flags = 0) {
   const key = `${weapon}|${material}|${STRENGTHS[si]}|${flags & 31}`;
   const W = WEAPON[weapon], M = MATERIAL[material], S = STRENGTH[STRENGTHS[si]];
   const only = flags & FLAG.parry ? MOD.parry : flags & FLAG.guard ? MOD.guard : null;
-  let layers, stop = S.stop * W.stopK * M.stopK, shake = S.shake, kick = S.kick, zoom = S.zoom, zoomT = S.zoomT, slow = null, duck = S.duck, gain = S.gain, haptic = S.haptic, big = false;
+  let layers, stop = M.stopTo ? M.stopTo * STOP_BY[si] : (W.stops ? W.stops[S.id] : S.stop * W.stopK) * M.stopK, shake = S.shake, kick = S.kick, zoom = S.zoom, zoomT = S.zoomT, slow = null, duck = S.duck, gain = S.gain, haptic = S.haptic, big = false;
   if (only) {
     layers = only.only.slice(); stop = only.stop; shake = only.shake; kick = only.kick; zoom = only.zoom; zoomT = only.zoomT || 0; slow = only.slow || null; duck = only.duck || null; gain = only.gain; haptic = only.haptic; big = !!only.big;
   } else {
     const bodyK = [0.7, 0.85, 1, 1.1][si];
-    layers = [...W.trans[S.id], ...shift(M.body, 0, bodyK)];
+    layers = [...(M.mute ? shift(W.trans[S.id], 0, M.mute) : W.trans[S.id]), ...shift(M.body, 0, bodyK)];
     if (W.cut && M.cutx.length) layers.push(...shift(M.cutx, 0, bodyK));
     if (si >= 1) layers.push(...shift(M.tail, S.tailAt, [0, 0.7, 1, 1.15][si]));
     if (si >= 2) layers.push(s('sub', 0, si === 3 ? 0.62 : 0.45, 1, 0));
@@ -414,7 +423,80 @@ const BRN = {
   'bran.meet': ev('f3_big', [o('clang', 0, 0.9, 0.5), n('ring', 0.02, 0.6, 0.56, 0, { pv: 0 }), s('sub', 0, 1, 0.58), s('thud', 0, 0.8, 0.55), n('plates', 0.05, 0.6, 0.62), n('debris', 0.08, 0.4, 0.75, 1)], { gain: 1, haptic: 'hitF', duck: [0.5, 0.8] }),
   'bran.bell': ev('f3_bell', [n('bell_mid', 0, 0.55, 0.62, 0, { pv: 0 }), o('clang', 0, 0.5, 0.66), n('ring', 0.01, 0.5, 0.66, 0, { pv: 0 }), s('sub', 0, 0.5, 0.75)], { gain: 0.95, haptic: 'chime' }),
 };
-export const EVENTS = Object.freeze({ ...EVENT, ...X, ...MGX, ...FX3X, ...GRX, ...FOE, ...P2X, ...BRN });
+/** PIECE 4 (SOUND, 2026-12-24, docs/v2/SOUND_FEEL.md 22): iron and fire. The names of docs/v2/PIECE4.md 8.7 are the names here: the story asks for them with ['sound', name], the parts with row.sound, the rules' events
+ *  through feel/iron.js. Samples by formula (tools/v2/audio/piece4_sounds.py), fetched only by chapter 5 (feel.warm4). pv 0 = a note: it keeps its pitch.
+ *  THE SCALE (DAWN_SCALE): D minor without its sixth, D5 up to D6. The dawn sings its first six notes, the seventh is the anvil's own; each brother's stroke has one of them under it (feel/anvil.js). */
+const NOTE = { pv: 0, gv: 0.02 };
+const P4X = {
+  // the blows, for whoever asks by name (the material does it by itself: hitFeel 'iron' | 'ember')
+  'iron_dull': ev('f3_foley', [n('iron_dull', 0, 0.9), s('thud', 0, 0.4, 0.85, 1)], { gain: 1, stop: 0.03 }),
+  'iron_glow': ev('f3_foley', [n('iron_glow', 0, 0.9), o('clang', 0, 0.3, 1.12, 1)], { gain: 1, stop: 0.06 }),
+  'heat_rise': ev('f3_foe', [n('heat_rise', 0, 0.5, 1)], { gain: 1 }),   // the seam runs red before his strike: it may be struck now
+  'molten_drop': ev('f3_foe', [n('molten_drop', 0, 0.6)], { gain: 1 }),
+  'ember.kneel': ev('f3_magic', [n('plates_rattle', 0, 0.6, 0.72), n('iron_dull', 0.05, 0.8, 0.7), s('thud', 0.05, 0.5, 0.7), n('quench', 0.1, 0.24, 1.1, 1)], { gain: 1 }),
+  'ember.rise': ev('f3_magic', [n('heat_rise', 0, 0.44, 0.84), n('plates_rattle', 0.05, 0.5, 0.86), n('fire_gust', 0.1, 0.2, 1.25, 1)], { gain: 1 }),
+  'ember.turned': ev('f3_foe', [n('charge_scrape', 0, 0.3, 1.25, 0, { sv: 0.02 }), n('plates_rattle', 0.05, 0.36, 0.9, 1)], { gain: 1 }),   // Dit's shield is wrenched round
+  'plates_rattle': ev('f3_foe', [n('plates_rattle', 0, 0.7)], { gain: 1 }),
+  // the smith and his chain (sim.chain: tell, out, held | haul | back, reel, off)
+  'hook_throw': ev('f3_enemy', [n('hook_throw', 0, 0.85, 1, 0, { pv: 0.02 })], { gain: 1 }),   // it whistles 0.7 s: he swings it 0.8 s before it flies
+  'hook.out': ev('f3_foe', [o('whip', 0, 0.6, 0.72), n('gear', 0, 0.6, 1.1), n('plates', 0.02, 0.24, 1.3, 1)], { gain: 1 }),
+  'hook_shield': ev('f3_magic', [n('hook_shield', 0, 0.95), s('sub', 0, 0.4, 0.95)], { gain: 1, haptic: 'guard' }),
+  'hook.haul': ev('f3_magic', [n('big_chain', 0, 0.62, 1.75, 0, { pv: 0.02 }), n('hook_shield', 0, 0.34, 0.8), n('cloth', 0.04, 0.3, 0.7, 1)], { gain: 1, haptic: 'guard' }),
+  'hook.reel': ev('f3_magic', [n('big_chain', 0, 0.55, 2.1, 0, { pv: 0.02 }), n('draw', 0, 0.36, 0.6, 1)], { gain: 1 }),
+  'hook.back': ev('f3_foe', [n('big_chain', 0, 0.36, 1.5, 0, { pv: 0.03 }), s('scuff', 0, 0.3, 0.5, 1)], { gain: 1 }),
+  // what moves
+  'slab_slide': ev('f3_magic', [n('slab_slide', 0, 1, 1, 0, { pv: 0 }), s('sub', 0.95, 0.4, 0.85)], { gain: 1.1, haptic: 'landHeavy' }),   // it grinds 0.95 s, then lies
+  'lean.grind': ev('f3_foe', [n('charge_scrape', 0, 0.34, 0.62, 0, { sv: 0.03 }), s('scuff', 0, 0.4, 0.34, 1)], { gain: 1 }),   // while he leans (movers.js, every beat)
+  'lean.home': ev('f3_magic', [s('sub', 0, 0.55, 0.85), s('thud', 0, 0.7, 0.7), n('debris', 0.02, 0.4, 0.75), o('hit_stone', 0, 0.4, 0.62, 1)], { gain: 1, haptic: 'landHeavy' }),
+  'thaw_fire': ev('f3_magic', [n('thaw_fire', 0, 0.95, 1, 0, { pv: 0 })], { gain: 1 }),   // drawn in 0.8 s, then it burns
+  'portcullis': ev('f3_magic', [n('portcullis', 0, 0.95, 1, 0, { pv: 0 }), s('sub', 1.18, 0.4, 0.85)], { gain: 1 }),
+  'grate_fall': ev('f3_magic', [n('grate_fall', 0, 0.9, 1, 0, { pv: 0.03 }), s('sub', 0.31, 0.35, 0.95, 1)], { gain: 1 }),   // the chain runs 0.3 s, then the iron strikes
+  'grate.warn': ev('f3_enemy', [n('plates_rattle', 0, 0.62, 0.8), n('gear', 0.12, 0.6, 0.72), n('plates_rattle', 0.36, 0.5, 0.9)], { gain: 1 }),   // 0.8 s before it falls
+  'grate.up': ev('f3_foe', [n('big_chain', 0, 0.3, 1.45, 0, { pv: 0.03 })], { gain: 1 }),
+  'big_chain': ev('f3_magic', [n('big_chain', 0, 1, 0.95)], { gain: 1 }),
+  'valve': ev('f3_magic', [n('valve', 0, 1, 1, 0, { pv: 0 })], { gain: 1 }),
+  'quench': ev('f3_magic', [n('quench', 0, 0.8), s('sub', 0, 0.2, 1.2, 1)], { gain: 1 }),
+  'plate_turn': ev('f3_magic', [n('plate_turn', 0, 0.7, 1, 0, NOTE)], { gain: 1, haptic: 'chime' }),
+  'plate.on': ev('f3_magic', [n('plate_turn', 0, 0.62, 0.8, 0, NOTE), s('knock', 0, 0.4, 0.7)], { gain: 1 }),
+  'plate.half': ev('f3_magic', [n('plate_turn', 0, 0.34, 1.06, 0, NOTE), s('knock', 0, 0.3, 0.9, 1)], { gain: 1 }),
+  'plate.shut': ev('f3_magic', [n('iron_dull', 0, 0.8, 0.8), n('plate_turn', 0.02, 0.24, 0.56, 1, NOTE)], { gain: 1 }),
+  // the breathing fire: half a second of breath, the roar, and what the shield does to it (two halves, one to each side: feel/iron.js)
+  'gust_warn': ev('f3_magic', [n('gust_warn', 0, 1, 1, 0, { pv: 0 })], { gain: 1.15 }),
+  'gust': ev('f3_magic', [n('fire_gust', 0, 0.85, 1, 0, { pv: 0.02 }), s('sub', 0, 0.35, 0.9, 1)], { gain: 1 }),
+  'gust.split': ev('f3_magic', [n('gust_split', 0, 0.62, 1, 0, { pv: 0.02 })], { gain: 1 }),
+  'gust.held': ev('f3_magic', [n('shield_set', 0, 0.6, 1.2), n('ring', 0.02, 0.3, 0.8, 1)], { gain: 1, haptic: 'guard' }),
+  'fire.thaw': ev('f3_magic', [n('thaw_fire', 0, 0.95, 1, 0, { pv: 0 })], { gain: 1 }),   // (movers.js calls it so)
+  // his shield, the captain
+  'shield_set': ev('f3_magic', [n('shield_set', 0, 0.9), s('sub', 0, 0.4, 0.8)], { gain: 1, haptic: 'landHeavy' }),
+  'shield_bash': ev('f3_magic', [n('shield_bash', 0, 0.95), s('sub', 0, 0.35, 0.95)], { gain: 1, stop: 0.1, haptic: 'hitH' }),
+  'shield_ram': ev('f3_magic', [n('shield_ram', 0, 0.95), s('sub', 0.36, 0.45, 0.85), n('debris', 0.4, 0.3, 0.8, 1)], { gain: 1, stop: 0.1, haptic: 'hitH' }),
+  'axe_stick': ev('f3_big', [n('axe_stick', 0, 0.95), s('sub', 0, 0.6, 0.8), n('debris', 0.02, 0.3, 0.85, 1)], { gain: 0.95, shake: 0.34, haptic: 'landHeavy' }),
+  'charge_scrape': ev('f3_enemy', [n('charge_scrape', 0, 0.95, 1, 0, { pv: 0.02 })], { gain: 1.1 }),   // iron on stone, twice: he will run
+  'gareth.step': ev('f3_foe', [o('step_metal', 0, 0.9, 0.56), n('plates', 0.015, 0.3, 0.66), s('sub', 0, 0.34, 1)], { gain: 1.1 }),
+  'gareth.swing': ev('f3_enemy', [o('axe', 0, 0.8, 0.66), s('air', 0, 0.6, 0.55), n('plates', 0, 0.3, 0.7, 1)], { gain: 1 }),
+  'gareth.kneel': ev('f3_big', [n('axe_stick', 0, 0.62, 0.72), n('plates', 0.04, 0.7, 0.62), s('sub', 0, 0.8, 0.62), n('plates_rattle', 0.16, 0.4, 0.66)], { gain: 0.95, duck: [0.6, 1.6], haptic: 'landHeavy' }),
+  // the clasp: the fight holds its breath for a tenth of a second and one high note stands alone (hush: feel/sound.js)
+  'clasp_open': ev('f3_bell', [n('clasp_open', 0, 1, 1, 0, { pv: 0, gv: 0 })], { gain: 1, stop: 0.14, hush: 0.1, duck: [0.75, 0.9], haptic: 'parry' }),
+  'clasp_shut': ev('f3_magic', [n('clasp_shut', 0, 0.8)], { gain: 1 }),
+  // the relief: a low bronze note, a breath let out
+  'relief_note': ev('f3_bell', [n('relief_note', 0, 1, 1, 0, { pv: 0, gv: 0 })], { gain: 1, duck: [0.45, 2.2], haptic: 'chime' }),
+  'ray_light': ev('f3_bell', [n('ray_light', 0, 0.7, 1, 0, NOTE)], { gain: 1, haptic: 'chime' }),   // pitch = DAWN_SCALE[how many rays - 1]
+  // the great blow of the oath (heard in round 4)
+  'dawn_line': ev('f3_big', [n('dawn_line', 0, 0.9, 1, 0, { pv: 0 })], { gain: 1, duck: [0.6, 2.4] }),
+  'dawn_note': ev('f3_bell', [n('dawn_note', 0, 0.62, 1, 0, { pv: 0, gv: 0 })], { gain: 1, haptic: 'chime' }),   // pitch = DAWN_SCALE[0 .. 5], one a shield
+  'dawn_wall': ev('f3_big', [n('dawn_wall', 0, 1), s('sub', 0, 0.55, 0.85), n('plates', 0.02, 0.4, 0.75, 1)], { gain: 1, haptic: 'landHeavy' }),
+  'dawn_fall': ev('f3_big', [n('dawn_fall', 0, 1, 1, 0, { pv: 0, gv: 0 }), s('sub', 0, 0.9, 0.6), n('debris', 0.05, 0.4, 0.7, 1)], { gain: 1, duck: [0.7, 2.6], haptic: 'finisher' }),
+  // far and near, for whoever asks by name (the beds play them themselves: game/ambience.js)
+  'wood_crack_far': ev('f3_foe', [n('wood_crack_far', 0, 0.5)], { gain: 1 }),
+  'iron_groan': ev('f3_magic', [n('iron_groan', 0, 0.85)], { gain: 1 }),
+  'horse_breath': ev('f3_foe', [n('horse_breath', 0, 0.7)], { gain: 1 }),
+  'anvil': ev('f3_bell', [n('anvil', 0, 0.8, 1, 0, NOTE)], { gain: 1 }),   // one near stroke, by hand (the round of the chapter is feel/anvil.js)
+};
+/** the seven notes: D E F G A C D over the note of the file (dawn_note, ray_light, anvil_note are D5) */
+export const DAWN_SCALE = Object.freeze([1, 1.12246, 1.18921, 1.33484, 1.49831, 1.7818, 2]);
+export const EVENTS = Object.freeze({ ...EVENT, ...X, ...MGX, ...FX3X, ...GRX, ...FOE, ...P2X, ...BRN, ...P4X });
+/** the samples of chapter 5 (stand in the bank's index but not among its `names`): fetched by feel.warm4 */
+export const P4_SAMPLES = Object.freeze([...new Set([...Object.values(P4X).flatMap((e) => e.layers), ...['iron', 'ember'].flatMap((m) => [...MATERIAL[m].body, ...MATERIAL[m].tail, ...MATERIAL[m].die])].filter((l) => l.k === 'n').map((l) => l.n).concat('anvil_note', 'anvil'))]);
 /** 사건 이름 찾기 표 (문자열을 잇지 않게): MAGIC_EVENT[원소][단계] · BELL_EVENT[가락|'toll'] · MAGIC_LOOP[원소] */
 export const MAGIC_EVENT = Object.freeze(Object.fromEntries(ELEMENTS.map((el) => [el, Object.freeze({ charge: `magic.${el}.charge`, release: `magic.${el}.release`, impact: `magic.${el}.impact` })])));
 export const MAGIC_LOOP = Object.freeze(Object.fromEntries(ELEMENTS.map((el) => [el, `loop.magic.${el}`])));

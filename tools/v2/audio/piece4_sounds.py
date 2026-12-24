@@ -4,9 +4,8 @@
 
 The names are those of docs/v2/PIECE4.md 8.7. THE SCALE: D minor without its sixth, from D5 (587.33 Hz) up to D6 = seven notes. The anvil rings in D6: it is the seventh note.
 bed/  loops    furnace  a great fire behind iron doors, slow swell    bellows  in 0.9, out 1.3, and the leather    links  chains that hang and touch
-      singles  anvil  one stroke of the living forge    anvil_note  the note that lies under a stroke, in D5 (the player's rate makes the seven of it)
-               wood_crack_far, horse_breath, iron_groan, plates_rattle, quench  (rare single sounds)
-main bank      everything a rule or the story calls by name (feel/table.js P4X). They are NOT in the index's `names`: only chapter 5 fetches them (feel.warm4)
+main bank      anvil  one stroke of the living forge    anvil_note  the note that lies under a stroke, in D5 (the player's rate makes the seven of it)
+               and everything a rule, a bed or the story calls by name (feel/table.js P4X). They are NOT in the index's `names`: only chapter 5 fetches them (feel.warm4)
 """
 import numpy as np
 
@@ -546,9 +545,10 @@ def dawn_fall(name):
 
 
 LOOPS = {'furnace': (furnace, 10, '20k'), 'bellows': (bellows, 9, '20k'), 'links': (links_loop, 12, '20k')}
-SINGLES = {'anvil': (anvil, 1), 'anvil_note': (anvil_note, 1), 'wood_crack_far': (wood_crack_far, 2), 'horse_breath': (horse_breath, 2)}
-# name -> (function, variants). The rare singles of the beds that a rule calls too stand here once: the ambience takes them from this bank
-STEPS = {'iron_dull': (iron_dull, 3), 'iron_glow': (iron_glow, 3), 'hook_throw': (hook_throw, 1), 'hook_shield': (hook_shield, 1), 'shield_set': (shield_set, 1), 'shield_bash': (shield_bash, 2), 'shield_ram': (shield_ram, 1),
+SINGLES = {}
+# name -> (function, variants). The anvil and the rare singles of the beds stand here too: the ambience takes them from this bank ('n')
+STEPS = {'anvil': (anvil, 1), 'anvil_note': (anvil_note, 1), 'wood_crack_far': (wood_crack_far, 2), 'horse_breath': (horse_breath, 2),
+         'iron_dull': (iron_dull, 3), 'iron_glow': (iron_glow, 3), 'hook_throw': (hook_throw, 1), 'hook_shield': (hook_shield, 1), 'shield_set': (shield_set, 1), 'shield_bash': (shield_bash, 2), 'shield_ram': (shield_ram, 1),
          'molten_drop': (molten_drop, 2), 'heat_rise': (heat_rise, 1), 'slab_slide': (slab_slide, 1), 'thaw_fire': (thaw_fire, 1), 'portcullis': (portcullis, 1), 'grate_fall': (grate_fall, 1), 'big_chain': (big_chain, 1), 'valve': (valve, 1),
          'gust_warn': (gust_warn, 1), 'fire_gust': (gust, 1), 'gust_split': (gust_split, 2), 'plate_turn': (plate_turn, 1), 'clasp_open': (clasp_open, 1), 'clasp_shut': (clasp_shut, 1), 'relief_note': (relief_note, 1),
          'iron_groan': (iron_groan, 2), 'plates_rattle': (plates_rattle, 2), 'quench': (quench, 1),

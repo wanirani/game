@@ -88,7 +88,7 @@ export function hitPreset(weapon, strength, flags = 0) {
   if (flags & FLAG.finisher) return 'hit.finisher';
   if (flags & (FLAG.guard | FLAG.parry)) return 'hit.guard';
   if (flags & FLAG.crit) return 'hit.crit';
-  if (weapon === 'blunt') return 'hit.blunt';
+  if (weapon === 'blunt' || weapon === 'iron') return 'hit.blunt';
   if (weapon === 'dagger' || weapon === 'arrow') return 'hit.pierce';
   return strength === 'H' || strength === 'F' || weapon === 'great' ? 'hit.slash.heavy' : 'hit.slash.light';
 }

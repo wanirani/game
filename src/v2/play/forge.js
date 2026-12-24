@@ -35,7 +35,7 @@ const STAMP = A({ id: 'smith_stamp', clip: 'smith_stamp', range: 84, windup: 0.5
 
 // ───────── the rows ─────────
 /** the kind rows (enemies.js puts them through its own maker) */
-export const EMBER_KNIGHT = { name: '불씨 기사', model: 'ember_knight', height: 1.8, material: 'armor', ai: 'brother', iron: true, hp: 150, grit: 2, gritT: 1.8, r: 17, speed: 95, stride: 82, turn: 540 * RAD, weight: 0.55, stun: 0.3, poise: true, standoff: 92, dieT: 0.1, steps: true, attacks: IAN, chain: 0,
+export const EMBER_KNIGHT = { name: '불씨 기사', model: 'ember_knight', height: 1.8, material: 'armor', ai: 'brother', iron: true, hp: 150, grit: 2, gritT: 1.8, r: 17, speed: 95, stride: 82, turn: 540 * RAD, weight: 0.55, give: 0.92, stun: 0.3, poise: true, standoff: 92, dieT: 0.1, steps: true, attacks: IAN, chain: 0,
   kneel: Object.freeze({ secs: RELIEF.secs, relief: true }), armor: ironArmor, floor: ironFloor, tick: brotherTick, onBell: brotherBell, onGuard: brotherGuard, onWall: brotherWall, onRelief, again, clips: CLIPS };
 export const BROTHER_FORMS = {
   rolf: { attacks: ROLF, speed: 78, standoff: 118 },
@@ -96,7 +96,7 @@ function lowTick(S, e, dt, D) {
     S.setAnim(e, 'given', dt);
   } else if (e.state === 'up') {
     e.stateT += dt; S.setAnim(e, 'up', dt);
-    if (e.stateT >= R.up) { e.stateT = 0; if (e.homing) e.state = 'home'; else { e.low = false; e.state = 'chase'; e.hp = Math.max(e.hp, Math.round(e.hpMax * R.heal)); e.cd = 0.5; } }
+    if (e.stateT >= R.up) { e.stateT = 0; if (e.homing) e.state = 'home'; else { e.low = false; e.heat = 0; e.gritT = 0; e.state = 'chase'; e.hp = Math.max(e.hp, Math.round(e.hpMax * R.heal)); e.cd = 0.5; } }
   } else if (e.state === 'home') {
     e.stateT += dt; const dx = e.homeX - e.x, dz = e.homeZ - e.z, d = Math.sqrt(dx * dx + dz * dz);
     if (d < 7 || e.stateT > R.lost) { e.x = e.homeX; e.z = e.homeZ; sleep(S, e); S.emit('backToPost', { id: e.brother }); if (S.rest !== null && S.rest.auto === true) S._checkpoint(); }
@@ -166,7 +166,7 @@ function twin(S, e, o, dt, D, dist) {
     ux = o.x - h.x; uz = o.z - h.z; const d = Math.sqrt(ux * ux + uz * uz) || 1, k = o.state === 'attack' ? Math.min(d, 62) : Math.max(58, Math.min(d - 44, 104)), s = o.state === 'attack' ? 52 * e.side : 0;   // (he makes room while his brother strikes)
     keepAt(S, e, h.x + (ux / d) * k - (uz / d) * s, h.z + (uz / d) * k + (ux / d) * s, dt, 1); return true;
   }
-  if (e.cd <= 0 && o.stagger <= 0 && o.turned <= 0 && dist < 400) return false;   // (covered: his own mind goes and strikes)
+  if (e.cd <= 0 && o.stagger <= 0 && o.turned <= 0 && o.state !== 'attack' && dist < 400) return false;   // (covered: his own mind goes and strikes)
   ux = o.x - h.x; uz = o.z - h.z; const d = Math.sqrt(ux * ux + uz * uz) || 1; keepAt(S, e, o.x + (ux / d) * 50, o.z + (uz / d) * 50, dt, 1); return true;
 }
 
@@ -207,7 +207,7 @@ function smithTick(S, e, dt) {
     const dx = e.x - h.x, dz = e.z - h.z, d = Math.sqrt(dx * dx + dz * dz) || 1, s = Math.min(SMITH.haulV * dt, e.hauls, d - SMITH.gap);
     if (s > 0 && !h.dead && S.U.freeze !== true) { e.hauls -= s; h.pushed = true; S.qx = (dx / d) * s; S.qz = (dz / d) * s; const x = h.x, z = h.z; S._mq(h); if (Math.abs(h.x - x) + Math.abs(h.z - z) < s * 0.2) e.hauls = 0; } else e.hauls = 0;
     C.k = 1 - e.hauls / SMITH.haul; lay(S, e, d); C.x = h.x; C.y = h.y + 60; C.z = h.z; if (e.hauls <= 0) chainState(S, e, 'back');
-  } else if (C.state === 'back') { const u = Math.min(1, C.t / 1.0); C.k = u; lay(S, e, Math.max(0, C.reach * (1 - 4 * dt))); C.y = e.y + 6; if (u >= 1 || a === null) chainState(S, e, 'off'); }
+  } else if (C.state === 'back') { const u = a === null ? 1 : Math.min(1, (e.stateT - a.windup - a.strike) / a.recover); C.k = u; lay(S, e, Math.max(0, C.reach * (1 - 4 * dt))); C.y = e.y + 6; if (u >= 1 || a === null) chainState(S, e, 'off'); }
   else { const T = C.state === 'reel' ? SMITH.fly + 0.2 : 0.5; C.k = Math.min(1, C.t / T); C.x0 = e.x + e.dirX * 16; C.y0 = e.y + 70; C.z0 = e.z + e.dirZ * 16; if (e.bare <= 0 || C.t > SMITH.bare + 0.4) chainState(S, e, 'off'); }   // held: the slack chain lies on the floor until his hands have it again
   return false;
 }
