@@ -20,11 +20,13 @@ export function clothOf(rig) {
     const kid = N[i].children[0], t = kid !== undefined ? N[kid].t : N[i].extras?.tip ?? [0, -0.1, 0], s = { j: i, K: KIND[m[1]] ?? KIND.tail, tx: t[0], ty: t[1], tz: t[2], len: hyp3(t[0], t[1], t[2]) * 1.0, x: 0.5, y: 0.5, z: 0.5, vx: 0.01, vy: 0.01, vz: 0.01, thigh: LEFT.test(m[1]) ? rig.key.get('uplegL') ?? -1 : RIGHT.test(m[1]) ? rig.key.get('uplegR') ?? -1 : -1, knee: LEFT.test(m[1]) ? rig.key.get('legL') ?? -1 : rig.key.get('legR') ?? -1, chain: last !== null && N[i].parent === last ? 1 : 0 };
     L.push(s); last = i;
   }
-  return L.length ? { L, fresh: true, chest: rig.key.get('spine2') ?? -1, hips: rig.key.get('hips') ?? -1 } : null;
+  return L.length ? { L, fresh: true, px: 0.5, py: 0.5, pz: 0.5, pdx: 0.5, pdz: 0.5, chest: rig.key.get('spine2') ?? -1, hips: rig.key.get('hips') ?? -1 } : null;
 }
 /** C = { x, y, z, dx, dz, s, dt }: where the body stands and how large it is (body.js). rig.world holds the finished pose; the cloth bones' R and world are written */
 export function clothStep(rig, cl, C) {
-  const W = rig.world, s = C.s, dt = C.dt, n = dt * 60;
+  const W = rig.world, s = C.s, dt = C.dt, n = dt * 60, jx = C.x - cl.px, jy = C.y - cl.py, jz = C.z - cl.pz, far = 60 + 2400 * dt;
+  if (jx * jx + jy * jy + jz * jz > far * far || C.dx * cl.pdx + C.dz * cl.pdz < 0.3) cl.fresh = true;   // set down somewhere else, or turned round at once (a talk begins): the cloth hangs, it does not fly like an umbrella
+  cl.px = C.x; cl.py = C.y; cl.pz = C.z; cl.pdx = C.dx; cl.pdz = C.dz;
   for (let i = 0; i < cl.L.length; i++) {
     const b = cl.L[i], K = b.K, o = b.j * 16; if (i && b.chain) rig.poseNode(b.j);
     // the stick as the body alone would hold it: from its root (ax, ay, az) to (gx, gy, gz), model space

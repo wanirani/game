@@ -64,6 +64,7 @@ export class StageCam {
     this.comp = { p: null, k: 1.0001, x: 0.5, y: 0.5, z: 0.5, dx: 0.001, dz: 0.001, solid: true };      // she who came along for a talk
     this.sat = [];      // the people who sit for this scene
     this.pn = { e: null, x: 0.5, z: 0.5, dx: 0.001, dz: 0.001 };
+    this.stays = false; this.line3 = null;   // PIECE 4 (films4b.js chain_takes): the picture stays between the last word and the hand that lets go, until the story calls the camera away · the three men in one line (threeline.js)
     this.held = { e: null, a3: null, x: 0.5, z: 0.5, dx: 0.001, dz: 0.001, up: 0.001, t: 0.5 };      // a boss that has been sent stays until her last word is said
     this.hush = 1.001;      // the beams of her mirrors and what they lay on the floor: turned down while anybody speaks (nightfx.js)
     this.undo = null;      // what a set picture changed in the world (a figure in a glass): put back when the talk lets go
@@ -101,7 +102,8 @@ export class StageCam {
         this.gone = 0;
         if (this.pend && this.cutT >= MIN_CUT && this.d && this.lineT < 1.6 + this.len / 22) { this.pend = false; try { this._cut(this._want()); } catch (e) { this._fail(e); } }
         this._bodies(dt);
-      } else { this.gone += dt; if (this.gone > 0.05 && (H.shot !== null || !H.st.busy || this.gone > 0.4)) this._release(H.shot !== null && H.shotLock); }
+      } else if (this.stays && H.st.busy) { this.gone = 0; this._bodies(dt); if (this.line3 !== null && !H.grip?.st) this.line3.tick(dt); }   // PIECE 4: held
+      else { this.gone += dt; if (this.gone > 0.05 && (H.shot !== null || !H.st.busy || this.gone > 0.4)) this._release(H.shot !== null && H.shotLock); }
     }
     this.hush += ((this.mode === 'talk' ? 0.36 : this.mode === 'film' ? this.film?.G[this.seg][5]?.hush ?? 0.6 : 1) - this.hush) * (1 - Math.exp(-dt * 5)); if (this.hush > 0.995) this.hush = 1;
     const t = this.mode === 'talk' || this.mode === 'film' ? 1 : this.LN.on && this.LN.t < LEAN - 0.35 ? 0.55 : 0, k = 1 - Math.exp(-dt * (t ? 9 : 7));
@@ -152,7 +154,7 @@ export class StageCam {
     if (this.sc.W && this.W !== this.sc.W) { this.drop2(); this._world(this.sc.W); }   // (a film that begins with the area: before the first tick in it)
     const F = this.off || !name ? null : FILMS[name + ':' + sec] ?? FILMS[name]; if (F) { const n = this.play(name, F); if (n > 0) return n; }
     const up = !name && (this.seat.on || this.sat.length > 0); if (up) this.getUp();   // (they get up under a cut)
-    if (this.film !== null || (name && this.mode !== '') || (up && this.mode !== '')) this._release((!!name && sec > 0) || up);
+    if (this.film !== null || (name && this.mode !== '') || (up && this.mode !== '') || (!name && this.stays && this.mode === 'talk')) this._release((!!name && sec > 0) || up);
     return 0;
   }
   /** make(dir, hero) -> [[seconds, eye from, eye to, look from, look to, { on, per, end, mist }], …]: moving pictures, one after the other; the last one goes on, slower and slower, until the story takes the picture away or somebody with a body speaks */
@@ -172,7 +174,7 @@ export class StageCam {
     const o = G[this.seg][5]; this._heroClip(o?.hero ?? ''); if (o && o.act) for (const id in o.act) { const p = this.sc.people.byId(id); if (p && p.on && p.a3.asset.clips[o.act[id]]) p.act = o.act[id]; }
     if (o && o.per) o.per(this, Math.min(1, this.filmT / G[this.seg][0]), dt);
     if (H.shotLock && this.filmA > 0.4 && (input.pointer.tapped || input.pressed('attack') || input.pressed('confirm') || input.pressed('jump'))) this.skipT = 0;   // one touch: the film is over (in the next tick: the touch that ended it does not turn the first page as well)
-    if (talk) this.gone = 0; else if (!H.shotLock && this.filmA >= f.len) { this.gone += dt; if (this.gone > 0.05 && (H.shot === null || !H.st.busy) && !this.sc.xing && !this.sc.cx?.on) this._release(false); }
+    if (talk) this.gone = 0; else if (!H.shotLock && this.filmA >= f.len) { this.gone += dt; if (this.gone > 0.05 && (H.shot === null || !H.st.busy) && !this.sc.xing && !this.sc.cx?.on && !(this.stays && H.st.busy)) this._release(false); }
   }
   _fin(f) { const F = f.G.fin; if (F) { f.G.fin = null; try { F(); } catch { /* */ } } }
   /** PIECE 4: a foe of the area (by kind) does `clip` over and over as long as this film is up (films4.js: the captain at the anvil) */

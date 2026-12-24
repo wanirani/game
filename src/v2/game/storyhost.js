@@ -14,6 +14,7 @@ import { groundAt } from '../b/world.js';
 import { createModel } from '../ui/model.js';          // SCREENS: what the chronicle, the bag, the shop, the cards and the HUD's small marks show (pure; UI_API 10)
 import { storyOf, pieceOf, END_CARDS } from './piece.js';   // PIECE 2: which chapters this game has, and the one story object everybody holds (DATA_FORMAT 15)
 import { SAVE_KEYS, SAVE_V, activeSlot, readSlot, writeSlot, clearSlot } from './saveslots.js';   // TITLE: three places, and which one is being played
+import { Grip } from './grip.js';   // PIECE 4 (HOLD): the smith on the whip
 import { PARTS_LIVE } from '../world/live.js';   // PIECE 2: do the changing parts move in the page yet
 import { StageCam } from './stagecam.js';   // STAGE: the director of every dialogue and of the great moments
 import { fill, many } from '../data/say.js';
@@ -76,7 +77,7 @@ export class StoryHost {
     this.warnings = []; this.seen = [];   // seen: what the player was shown, in order (tools read it: banners, lines, notices, objectives, prompts)
     this.cans = { playAs: playSera('chapel', PLAY_SERA), 'playAs.bride': playSera('bride', PLAY_BRIDE), armour: false, 'playAs.bran': false };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
     this.nightB = null; this.nightT = 0;         // PIECE 4: the story's own banner of a changed night (chapter 5): the landing of the crossing shows it again instead of its plain one
-    this.grip = null;                            // PIECE 4, round 3 (HOLD): the scene in which the button is a hold: { hold(o, done), heldBy(o), tick(dt), release(), st: null | { k, word } } - ENGINE_API 16. null = both steps go on at once
+    this.grip = this.piece >= 4 ? new Grip(this) : null;   // PIECE 4 (HOLD, grip.js): the scene in which the button is a hold: { hold(o, done), heldBy(o), tick(dt), release(), st: null | { k, word } } - ENGINE_API 16.3. null = both steps go on at once
     this.tellT = 0; this.placeT = 0;             // STAGE: seconds until the next notice may come (_turn) · seconds the name of a place keeps the prompt away
     this._early = false; this.earlyN = 0; this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
     this.st = mod.createStory(mod.STORY, { can: (w) => this.cans[w] === true, warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
@@ -192,7 +193,7 @@ export class StoryHost {
   called() { const s = this.st.state; return { caller: s.caller, level: s.callLv, hero: s.hero }; }
   /** `until: 'play.light:mirror'` = the event play.light whose data.kind is mirror; without the colon the event alone */
   _until(name, d) { const u = this.les.until, i = u.indexOf(':'); if (i < 0 ? name === u : name === u.slice(0, i) && d?.kind === u.slice(i + 1)) { this.les.on = false; this.sc.hud.lessonDone?.(this.les.id); } }
-  locks() { return this.shotLock || this.inputLock; }
+  locks() { return this.shotLock || this.inputLock || (this.grip !== null && this.grip.st !== null); }
   note(kind, a, b) { const S = this.seen; if (S.length < 4000) S.push([kind, a ?? '', b ?? '']); }
   flag(name) { return this.st.flag(name); }
   /** PIECE 4: how many strokes the hammer in the deep makes: 7 less one for each brother who has gone, 0 once the captain has laid it down (SOUND: feel/anvil.js asks) */
