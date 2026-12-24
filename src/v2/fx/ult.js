@@ -6,7 +6,8 @@
 // The state is plain numbers in this.S, written once per picture by src/v2/game/ultshow.js. Colours are premultiplied; alpha 0 = light that is added.
 import { program } from './engine.js';
 
-const H = '#version 300 es\nprecision highp float;\n';
+// sq(): a square is never written pow(x, 2.) here. GLSL leaves pow undefined for x < 0: a desktop compiler makes x*x of it, a phone's may answer NaN - a black dial, a torn moon
+const H = '#version 300 es\nprecision highp float;\nfloat sq(float x){ return x*x; }\n';
 const NOISE = `
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
@@ -21,8 +22,8 @@ const BAKE_FS = H + NOISE + `
 in vec2 v; out vec4 o;
 float sea(vec2 p,vec2 c,float r){ vec2 d=p-c; return (1.-smoothstep(r*.72,r*1.16,length(d))); }
 float crat(vec2 p,float n,float seed,float den){ vec2 g=p*n,i=floor(g); float s=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 c=i+vec2(x,y); float a=h1(c+seed); if(a>den) continue; vec2 q=c+.5+(vec2(h1(c+seed+3.1),h1(c+seed+7.7))-.5)*.7; float r=.16+.26*h1(c+seed+5.3); vec2 d=g-q; float l=length(d)/r;
-  float rim=exp(-pow((l-1.)*4.5,2.)), lit=dot(d/(length(d)+1e-4),vec2(-.7,.7)); s+=rim*(.45+.55*lit)-(l<1.?(.38*(1.-l*l*.6)-.25*lit*l):0.); } return s; }
-float rays(vec2 p,vec2 c,float n,float len,float sd){ vec2 d=p-c; float l=length(d),a=atan(d.y,d.x)*n; float f=pow(vn(vec2(a,sd)),2.2)*1.7; return f*exp(-l/len)*smoothstep(.03,.07,l)+exp(-pow(l/.045,2.))*.9; }
+  float rim=exp(-sq((l-1.)*4.5)), lit=dot(d/(length(d)+1e-4),vec2(-.7,.7)); s+=rim*(.45+.55*lit)-(l<1.?(.38*(1.-l*l*.6)-.25*lit*l):0.); } return s; }
+float rays(vec2 p,vec2 c,float n,float len,float sd){ vec2 d=p-c; float l=length(d),a=atan(d.y,d.x)*n; float f=pow(vn(vec2(a,sd)),2.2)*1.7; return f*exp(-l/len)*smoothstep(.03,.07,l)+exp(-sq(l/.045))*.9; }
 void main(){ vec2 p=v; float r=length(p); vec2 w=p+(vec2(fb(p*4.1+3.),fb(p*4.1+9.))-.5)*.22; float m=0.;
   m=max(m,sea(w,vec2(-.22,.50),.30)); m=max(m,sea(w,vec2(.21,.45),.19)); m=max(m,sea(w,vec2(.41,.14),.22)); m=max(m,sea(p+(w-p)*.4,vec2(.74,.29),.105)*.95); m=max(m,sea(w,vec2(.68,-.10),.16)*.85); m=max(m,sea(w,vec2(.50,-.27),.10)*.8);
   m=max(m,sea(w,vec2(-.62,.24),.28)*.92); m=max(m,sea(w,vec2(-.55,-.07),.23)*.9); m=max(m,sea(w,vec2(-.32,.10),.17)*.7); m=max(m,sea(w,vec2(-.20,-.35),.20)*.8); m=max(m,sea(w,vec2(-.52,-.40),.12)*.9); m=max(m,sea(w*vec2(.35,1.6),vec2(0.,1.31),.14)*.6); m=max(m,sea(w,vec2(.05,.22),.08)*.6);
@@ -45,7 +46,7 @@ void main(){ float d=length(v);
 const GRID_VS = H + `layout(location=0) in vec3 aG; uniform mat4 uVP; uniform vec4 uC; uniform vec3 uE; uniform vec2 uF; out vec2 v; void main(){ float a=aG.x; vec2 d=vec2(cos(a),sin(a))*aG.y*uC.w; v=vec2(dot(d,vec2(-uF.y,uF.x)),dot(d,uF)); vec3 p=vec3(uC.x+d.x,aG.z+1.5,uC.z+d.y); p+=normalize(uE-p)*9.; gl_Position=uVP*vec4(p,1.); }`;   // v = (to the right of, along) the line of sight
 // the dial: twelve moons (full behind him, new in front of him), the hand that lights them, sixty ticks, a star of twelve points; the ground that breaks
 const GRID_FS = H + `in vec2 v; out vec4 o; uniform vec4 uC,uD,uS,uX; uniform sampler2D uN; uniform float uLow;   // uD = lit 0..1, alpha, pulse, time · uS = crack centre x y, reach, heat · uX = crack alpha, pool, aim x y
-float ln(float d,float w){ return exp(-pow(d/w,2.)); }
+float ln(float d,float w){ return exp(-sq(d/w)); }
 void main(){ float R=uC.w/1.06, r=length(v), u=r/R; vec3 c=vec3(0.); float al=0.; float a=atan(v.x,v.y)/6.2831853; a=a<0.?a+1.:a;   // 0 = away from the eye, clockwise
  float px=max(fwidth(r),.6), fw=max(1.5,px);
  if(uD.y>.003){ float lit=uD.x*12.4-.2, done=smoothstep(0.,.02,uD.x-a);
@@ -66,19 +67,19 @@ void main(){ float R=uC.w/1.06, r=length(v), u=r/R; vec3 c=vec3(0.); float al=0.
 const BELL_VS = H + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; uniform mat4 uVP; uniform vec4 uB; uniform vec3 uRt; uniform vec2 uW; uniform vec3 uE; out vec3 n,e; out vec2 q;
 void main(){ float a=aN.w>.5?uW.y:uW.x, c=cos(a),s=sin(a); vec3 fw=vec3(-uRt.z,0.,uRt.x); vec3 p=aP,m=aN.xyz; p.xy=vec2(p.x*c-p.y*s,p.x*s+p.y*c); m.xy=vec2(m.x*c-m.y*s,m.x*s+m.y*c); vec3 P=uB.xyz+(uRt*p.x+vec3(0.,1.,0.)*p.y+fw*p.z)*uB.w; n=uRt*m.x+vec3(0.,1.,0.)*m.y+fw*m.z; e=uE-P; q=vec2(aP.y,atan(aP.z,aP.x)); gl_Position=uVP*vec4(P,1.); }`;
 const BELL_FS = H + `in vec3 n,e; in vec2 q; out vec4 o; uniform vec4 uK; uniform sampler2D uN;   // uK = alpha, flash, time, -
-float ln(float d,float w){ return exp(-pow(d/w,2.)); }
-void main(){ vec3 N=normalize(n),V=normalize(e); float f=1.-abs(dot(N,V)), y=-q.x; float rim=pow(f,2.4); float band=ln(y-.13,.012)+ln(y-.17,.007)+ln(y-.66,.008)+ln(y-.70,.012)+ln(y-.90,.010)+ln(y-.985,.022)*1.4; float orn=ln(abs(fract(q.y*1.9099+.5)-.5)*.52,.035)*smoothstep(.20,.24,y)*(1.-smoothstep(.58,.62,y))*.45; float sh=texture(uN,vec2(q.y*.16,y*.5-uK.z*.12)).r;
+float ln(float d,float w){ return exp(-sq(d/w)); }
+void main(){ vec3 N=normalize(n),V=normalize(e); float f=max(0.,1.-abs(dot(N,V))), y=-q.x; float rim=pow(f,2.4); float band=ln(y-.13,.012)+ln(y-.17,.007)+ln(y-.66,.008)+ln(y-.70,.012)+ln(y-.90,.010)+ln(y-.985,.022)*1.4; float orn=ln(abs(fract(q.y*1.9099+.5)-.5)*.52,.035)*smoothstep(.20,.24,y)*(1.-smoothstep(.58,.62,y))*.45; float sh=texture(uN,vec2(q.y*.16,y*.5-uK.z*.12)).r;
  vec3 gold=vec3(1.0,.72,.30),sil=vec3(.86,.96,1.25); vec3 c=vec3(1.0,.80,.48)*(.12+.20*sh)+sil*rim*1.15+mix(gold,sil,.45)*(band*.62+orn); float up=dot(N,vec3(0.,1.,0.)); c+=gold*.22*max(0.,-up); c+=(vec3(1.25,1.05,.72)*(.35+rim))*uK.y; float a=.56+.3*rim; o=vec4(c*uK.x,a*uK.x); }`;
 const SHEET_VS = H + `layout(location=0) in vec2 aG; uniform mat4 uVP; uniform vec4 uC; uniform vec3 uA,uV; uniform vec4 uH; out vec2 v; void main(){ float r=mix(uH.z,1.,aG.y), a=uH.x-aG.x*uH.y; v=vec2(aG.x*abs(uH.y),r); vec3 p=uC.xyz+(uA*cos(a)+uV*sin(a))*r*uC.w; p.y+=uH.w*r*r; gl_Position=uVP*vec4(p,1.); }`;
 // one sheet swept by the lash: v.x = radians behind its handle, v.y = 0 hand .. 1 tip. The lash itself is the bright curved line at its front; what it has passed glows on in threads
 const SHEET_FS = H + `in vec2 v; out vec4 o; uniform vec4 uK,uL; uniform sampler2D uN; uniform vec3 uCa,uCb;   // uK = alpha of the sheet, of the line, mode (1 = ring in the air), time · uL = lag of the tip (rad), fall (1/rad), radius, span
-void main(){ float r=v.y; 
- if(uK.z>.5){ float x=(1.-r)*uL.z, w=exp(-pow(max(0.,x-2.)/2.6,2.))*smoothstep(0.,1.5,x), g=exp(-x*.055)*.30, e=.75+.25*texture(uN,vec2(v.x*.9,.3)).r; o=vec4((uCa*w+uCb*g)*e*uK.x,w*.25*uK.x); return; }
- float lag=uL.x*pow(r,1.35), s=v.x-lag, px=s*r*uL.z; float line=exp(-pow(px/(2.4+1.6*(1.-r)),2.)), glow=exp(-abs(px)/13.)*.55; float beh=s>0.?exp(-s*uL.y):0., nz=texture(uN,vec2(r*1.9,v.x*.10+uK.w*.35)).r, nz2=texture(uN,vec2(r*5.3,v.x*.06+.4)).g; float th=smoothstep(.42,.78,nz)*.8+smoothstep(.5,.85,nz2)*.7+.16; float body=pow(r,2.2)*th+exp(-pow((1.-r)*uL.z/3.4,2.))*1.25+exp(-(1.-r)*uL.z/16.)*.4;
+void main(){ float r=max(0.,v.y); 
+ if(uK.z>.5){ float x=(1.-r)*uL.z, w=exp(-sq(max(0.,x-2.)/2.6))*smoothstep(0.,1.5,x), g=exp(-x*.055)*.30, e=.75+.25*texture(uN,vec2(v.x*.9,.3)).r; o=vec4((uCa*w+uCb*g)*e*uK.x,w*.25*uK.x); return; }
+ float lag=uL.x*pow(r,1.35), s=v.x-lag, px=s*r*uL.z; float line=exp(-sq(px/(2.4+1.6*(1.-r)))), glow=exp(-abs(px)/13.)*.55; float beh=s>0.?exp(-s*uL.y):0., nz=texture(uN,vec2(r*1.9,v.x*.10+uK.w*.35)).r, nz2=texture(uN,vec2(r*5.3,v.x*.06+.4)).g; float th=smoothstep(.42,.78,nz)*.8+smoothstep(.5,.85,nz2)*.7+.16; float body=pow(r,2.2)*th+exp(-sq((1.-r)*uL.z/3.4))*1.25+exp(-(1.-r)*uL.z/16.)*.4;
  float ends=(1.-smoothstep(uL.w*.8,uL.w,v.x)); vec3 c=uCb*body*beh*uK.x*ends+(uCa*line*1.7+uCb*glow*1.3)*uK.y*smoothstep(.0,.06,r); o=vec4(c,min(.6,line*uK.y*.6+beh*body*uK.x*.12*ends)); }`;
 const LANCE_VS = H + `layout(location=0) in vec4 aP; layout(location=1) in vec4 aQ; uniform mat4 uVP; uniform vec3 uE; uniform vec3 uT; uniform vec3 uRt; out vec2 v; out vec3 w;   // aP = foot, birth · aQ = corner x (-1..1), corner y (0..1), seed, height · uT = now, life, width
 void main(){ float t=(uT.x-aP.w)/uT.y; v=aQ.xy; w=vec3(t,aQ.z,aQ.w); if(t<0.||t>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; } float h=aQ.w, sd=fract(aQ.z), wd=uT.z*(1.+floor(aQ.z))*(.7+.6*sd)*(1.-.55*smoothstep(.1,1.,t)); vec3 lean=vec3((sd-.5)*.16,1.,.10); vec3 p=aP.xyz+lean*(aQ.y*h)+uRt*(aQ.x*wd); gl_Position=uVP*vec4(p,1.); }`;
-const LANCE_FS = H + `in vec2 v; in vec3 w; out vec4 o; void main(){ float t=w.x, x=abs(v.x), y=v.y; float head=1.-smoothstep(0.,.13,t); float below=smoothstep(head-.02,head+.12,y); float core=exp(-pow(x/.13,2.)), halo=exp(-x*4.2)*(1.-x); float top=(1.-smoothstep(.35,1.,y)); float fade=pow(1.-t,1.7); float foot=exp(-y*w.z/26.); vec3 c=vec3(1.15,1.2,1.3)*core*(.75+.5*foot)+vec3(.30,.48,1.05)*halo*(.62+.6*foot); c+=vec3(1.1,.85,.45)*halo*foot*.5*(1.-smoothstep(0.,.5,t)); float a=below*top*fade; o=vec4(c*a,core*a*.55); }`;
+const LANCE_FS = H + `in vec2 v; in vec3 w; out vec4 o; void main(){ float t=w.x, x=abs(v.x), y=v.y; float head=1.-smoothstep(0.,.13,t); float below=smoothstep(head-.02,head+.12,y); float core=exp(-sq(x/.13)), halo=exp(-x*4.2)*(1.-x); float top=(1.-smoothstep(.35,1.,y)); float fade=pow(max(0.,1.-t),1.7); float foot=exp(-y*w.z/26.); vec3 c=vec3(1.15,1.2,1.3)*core*(.75+.5*foot)+vec3(.30,.48,1.05)*halo*(.62+.6*foot); c+=vec3(1.1,.85,.45)*halo*foot*.5*(1.-smoothstep(0.,.5,t)); float a=below*top*fade; o=vec4(c*a,core*a*.55); }`;
 
 const NA = 72, NR = 9, SA = 72, SR = 5, LMAX = 24;
 const V4 = (g, u, a) => g.uniform4fv(u, a);   // (arrays, not numbers: a number read out of an array and handed over is a new object each time)
