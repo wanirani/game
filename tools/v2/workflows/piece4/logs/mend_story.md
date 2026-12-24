@@ -11,3 +11,6 @@
 - 20:29 S3: road_dead both pages looked at: Sera's face lit, near, the moon behind. answer: the id was wrong (osvin_forge), set right, to be looked at.
 - 20:29 S4 started (scratch s4.mjs: play into the middle, close the app, open, lose, fight on); S5 started (scratch s5.mjs).
 - 20:33 S4: gate (goal guard_bran, foes there, second wave comes after the fall, ev6_gate_clear true), door 1697 (hold_door, the dead stand awake after opening and after the fall, ev6_answer true): both good. story_check --piece 1, 2 OK.
+- 20:36 S3 asleep: both pictures looked at (Bran asleep on the bed's edge by the candle; the hunter large, face to the night, fire and table behind): good as they stand now, nothing changed.
+- 20:36 S5: from the second half, real pointer input, through shield_under and p4.handover_cut to ev6_gareth_kneel: the captain attacks again 0.4 s after the talk (charge, shoulder, cut, charge...), film distances: hunter 170, Bran 103 from him, 67 between the two; at the knee 101 / 74 / 175. Bran there all through.
+- 20:36 from the code readers: [S-a] ev6_road_clear keeps the goal of one who has the hammer home already; [S-b] ev6_waits asks for !p4_open again when it runs. Sheet rows 3 and 87 and the flag table written, tables generated anew, --check ok.

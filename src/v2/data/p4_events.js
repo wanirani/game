@@ -32,8 +32,10 @@ export const P4_EVENTS = [
     ['objective', 'leave_inn'],
   ] },
   /* 3 */ { id: 'ev6_waits', minute: 'any', on: 'area.enter', if: ['inn_night_1', '!p4_open', '!area:eshville_now'], once: false, steps: [
-    ['toast', T.anvil_far, 'info'],
-    ['if', ['area:inn_now'], [['objective', 'leave_inn']], [['objective', 'see_hadwin']]],
+    ['if', ['!p4_open'], [
+      ['toast', T.anvil_far, 'info'],
+      ['if', ['area:inn_now'], [['objective', 'leave_inn']], [['objective', 'see_hadwin']]],
+    ]],   // (asked again when it runs: it may have waited behind ev6_open)
   ] },
   /* 4 */ { id: 'ev6_pot', minute: '210-213', on: 'interact', match: { event: 'shop.smithy' }, if: ['era:now', 'p4_open', '!p4_pot_given'], steps: [
     ['say', 'p4.pot'],
@@ -565,7 +567,7 @@ export const P4_EVENTS = [
     ['prompt', null],
     ['music', 'west_now'],
     ['say', 'p4.road_clear'],
-    ['objective', 'bring_hammer'],
+    ['if', ['!p4_hammer_home'], [['objective', 'bring_hammer']]],   // (who ran past them and comes back later keeps his goal)
     ['save'],
   ] },
   /* 88 */ { id: 'ev6_hammer', minute: '296-300', on: 'interact', match: { event: 'shop.smithy' }, if: ['era:now', 'p4_bran_joined', '!p4_hammer_home'], steps: [

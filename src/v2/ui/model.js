@@ -111,7 +111,8 @@ export function createModel(env) {
   function moves(of) {
     const K = T.moves ?? {}, who = of ?? (env.who ? env.who() : null) ?? 'kael', k = K[who] ?? (who === 'bran' ? branMoves() : null) ?? K.kael; if (!k) return null;
     const cell = (m, i, s) => (m ? { id: s + i, name: m.name, desc: m.say, icon: m.icon } : null), rows = [];
-    for (let i = 0; i < Math.max(k.L.length, k.R.length); i++) rows.push({ L: cell(k.L[i], i, 'L'), R: cell(k.R[i], i, 'R') });
+    const Q = who === 'kael' && /bran/.test(String(st.state.caller ?? '')) ? [...k.R, { icon: 'i_shield_sun', name: '방패와 교대', say: '브란을 불러 앞을 막습니다. 무릎 꿇은 기사 곁에서는 「교대」가 됩니다. 단추를 길게 누르면 세라와 브란 가운데 부를 사람을 고릅니다.' }] : k.R;
+    for (let i = 0; i < Math.max(k.L.length, Q.length); i++) rows.push({ L: cell(k.L[i], i, 'L'), R: cell(Q[i], i, 'R') });
     return { left: k.left, right: k.right, rows };
   }
   /** PIECE 4: Bran's page as long as TEXT.screens.moves has none for him: the names of his buttons and the sentences of his own lessons, nothing new written (Kael's page would teach him a whip) */

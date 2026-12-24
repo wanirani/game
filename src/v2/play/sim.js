@@ -127,7 +127,7 @@ export class Sim {
     resetUlt(this);
     const R = this.rest, old = this.hero, h = this._newHero(R.x, R.y, R.z); h.reso = R.cells > 0 ? Math.min(R.cells, Math.floor(old.resoMax + 1e-6)) : 0; h.resoMax = old.resoMax; h.hpMax = old.hpMax; h.hp = h.hpMax; h.ifr = 1.2;
     clearAlly(this); if (this.mv !== null) { reviveMovers(this); smithAnew(this); }
-    this.hero = h; this.shots.length = 0; this.lights.length = 0; this.stop = 0; this._aimL = null; this.wv.group = null; this.wv.t = 0; if (this.markN > 0) clearMarks(this);
+    this.hero = h; this.shots.length = 0; this.lights.length = 0; { const C = this.chooser; if (C && C.n > 0 && C.row) this.lights.push(C.row); } /* (the watch row of the call stays: it keeps its clock and its choice going after a fall) */ this.stop = 0; this._aimL = null; this.wv.group = null; this.wv.t = 0; if (this.markN > 0) clearMarks(this);
     for (const e of this.enemies) {
       if (e.dead || e.state === 'dead') continue;
       e.state = 'idle'; e.active = false; e.atk = null; e.phase = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.heat = 0; e.gritT = 0; e.kx = e.kz = 0; e.pullT = 0; e.cd = 0.6; e.x = e.homeX; e.z = e.homeZ; e.detourT = 0; e.blind = false; e.blindT = 0; e.wayT = 0; e.walled = false; e.detN = 0;
@@ -336,7 +336,7 @@ export class Sim {
     if (moving) { h.wishX = ux; h.wishZ = uz; }
     if (pressUlt(this, h, dt, pUlt)) { tickUlt(this, h, dt, moving);   // the great blow holds him
     } else if (h.hurtT > 0) {   // 맞아서 밀리는 중: 조작 불가
-      h.hurtT -= dt; h.vx *= 1 - Math.min(1, 6 * dt); h.vz *= 1 - Math.min(1, 6 * dt); h.guard = false;   // (밀리는 동안의 눌림도 bufT 동안은 들고 있다 — 풀리는 첫 틱에 나간다)
+      h.hurtT -= dt; h.guard = false; if (h.pullT > 0) { /* the captain's chain hauls him in (gareth.js onHurt) */ const q = Math.min(1, dt / h.pullT) / dt; h.vx = (h.pullX - h.x) * q; h.vz = (h.pullZ - h.z) * q; h.pullT -= dt; if (h.pullT === 0) h.pullT = -1; } else if (h.pullT < 0) { h.pullT = 0; h.vx = 0; h.vz = 0; } else { h.vx *= 1 - Math.min(1, 6 * dt); h.vz *= 1 - Math.min(1, 6 * dt); }   // (밀리는 동안의 눌림도 bufT 동안은 들고 있다 — 풀리는 첫 틱에 나간다)
     } else if (this._tools(h, dt, inp, pSkill, pBell, pDash, moving)) { /* 도구(모아 휘감기 · 채찍 걸기 · 부름 · 종)가 이 틱의 영웅을 쥔다 */
     } else {
       const mv0 = h.move, pastHit = !mv0 || (mv0.kind === 'plunge' ? h.plungeLand != null : h.moveT >= mv0.hit[1]);

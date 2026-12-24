@@ -399,6 +399,7 @@ export const P4_FLAGS = {
     means: '하드윈에게 할아버지의 망치와 마지막 말을 전했다',
     set: ['ev6_hammer'],
     read: [
+      'ev6_road_clear',
       'ev6_hammer',
       'ev6_hammer_talk',
       'rules:the overlay on ev_smithy_now, ev4_inn_again',

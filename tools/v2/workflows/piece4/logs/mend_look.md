@@ -13,3 +13,5 @@
 - 20:26 K7: captain's fight in forge_now, seven windows of 240 frames: 28,119 19,282 20,370 26,239 16,234 13,942 13,316 bytes a frame (limit 32,768).
 - 20:29 K7: at the chain in forge_past, the burning line of three drawn, nine foes awake: 10,697 28,188 29,953 9,558 26,416 16,778 16,623 bytes a frame (limit 32,768).
 - 20:32 ui_check's first run was cut by my own time limit of 160 s (no finding): again in the background with 600 s. marks_check OK (19 places), call_rules 53/0, bran_rules 45/0, oath_check all good, castenemy_check gareth OK, body3d_check ALL AIMS MET (271).
+- 20:36 the letters of mend_lines.md, all put in as written: L-a (pad.js: the gold ring goes when the hold ends), L-b (index.js _free: the chain smith's hook), L-c (index.js: every rope restored after a lost picture context), L-d (index.js: a parked later wave wakes at ~490), L-e (model.js: the row 「방패와 교대」 on Kael's page once Bran can be called), and RULES' spark 'ward'. node --check good. To see: L-e's page, ui_same.
+- 20:36 ui_same's first run is worth nothing: my copy of the old tree had no fonts and no test pictures. New full copy of commit ec840df (20:11:29), again.

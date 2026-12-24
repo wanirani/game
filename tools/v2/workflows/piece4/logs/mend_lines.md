@@ -70,3 +70,11 @@ new: if (dx * dx + dz * dz >= WAKE_NEAR * WAKE_NEAR * (e.wave > 0 && e.yard && e
     P-c forge.js 104: a slot without floor at the foot of the two-flight stair (x 2480..2600, z 1545..1570): walking north on the lower landing he fell again and again. `shut(2480, 1557, 120, 13)`.
     P-d forge.js 229: Osvin of 1697 had no `y: DN`: his box hung over his head and one could run through him.
 - 20:35 MAIN: two sceptics have tried to refute the letters R-a, R-b, S-a, S-b, L-a, L-b, L-c, L-d, L-e above: ALL ARE REAL, the edits are right as written. S-a: story_check compares with fixtures/story_piece4.json: write that fixture anew if it says so (tool: see story_check.mjs --help or its head). L-c and L-d are the least of them. `away` (films4b.js) needs nothing more.
+
+## FOR STORY, from RULES (20:36 UTC) - docs/v2/PIECE4.md, enemyGroups: only the words `arrive` (no name, no count changes), so that the sheet says what is built; wish, not urgent
+- yard_smiths: old `one before him, one from the wall 4 s later; never two hooks in the air` new `one before him, one from the wall when the first has fallen; never two hooks in the air`
+- gate_rush: old `3; then 2 and 4 bats; then 2 and the mage;` new `4; then 4; then the 4 bats; then 3 and the mage;`
+- side_dead: old `3 bones over the half-built wall, the bats out of the gate shaft` new `3 bones over the half-built wall; then the fourth and the bats out of the gate shaft`
+- forge_dead: old `2 after the first blow,` new `2 after the first blow, one from each door,`
+- gap_bats: old `out of the hole under the hanging chain` new `4, then 3 out of the hole under the hanging chain`
+- door_dead: old `while Osvin frees the rope` new `one of each three goes for Osvin (`goes`), while he frees the rope`
