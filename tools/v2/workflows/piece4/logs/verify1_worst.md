@@ -26,3 +26,4 @@ VERDICT: YES WITH THE LIST. Round 2 may go on building on round 1. No blocker: t
 
 ## NOT TESTED
 - The live tree after the edits (all judgement is of 14:43 and of scratch copies) · talks behind the slab: Bran, the brothers, Hadwin I, the captain (no saves yet) · Osvin's first talk and the ditch thought as talk pictures (the tool rang them, no page came; seen only in the walk) · the seat scene · FROM PLAY, waiting for the load: cart from the south after the edit in the page, 1697 first, stair of 1697, two old saves, piece2_saves_check, alloc in the forge · a real phone · times: the load was 9 to 23 all hour, so no time is a finding.
+- in, 15:33, forge_a: ENGINE's request, Bran on the seat stone y 44 -> 0 (forge.js) · L11 the black hole left of the side gate: rock with a red foot stands there now (prop rockface, chunk sidegate); picture follows. Point 2 (P0, cart_near) is a line of west.js: the main session's file since 15:02, NOT touched by me.
