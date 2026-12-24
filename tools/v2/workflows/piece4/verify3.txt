@@ -28,3 +28,10 @@ PART B, after mend.txt (the same two, fresh)
  LOOK: the twelve pictures again beside the first ones; what became worse; the three worst now.
  logs/verify3b.md: the list with gone / there / new. VERDICT for owner app 1: YES or NO, with what must be told to the owner. A NO names at most three things.
 Final answer of each part, at most 4,000 characters: the verdict, the ten (part B: what is left), what you did not test, and in plain Korean for the owner: five whole sentences about what is new and what he should try first.
+
+==== FROM MAIN, 19:01 UTC, before part A ====
+The frozen tree is commit aecfc96. Since the second check (logs/verify2_play.md, verify2_look.md, verify2_worst.md: read them first, do not find the same things twice, but try again what they call mended) these came in: logs/hold.md REPORT (rows 51 to 93, the hold on the chain, the captain for a player) and logs/main_fixes.md (from 17:30 on: fire that never stops until the chain is cut, the collar one sees, the fog scene, lamp posts of the west road, a short tap on the bell in a roll is kept, the candle before the captain's door is where he stands up after a fall, a kneeling brother changes the call button at once).
+What I most want to know, in this order: (1) does a person who has never seen it get from the card of chapter 4 to the card of chapter 5 without being stuck and without a wrong hint; (2) is any fight unfair or dull (tune.md has the bots' numbers, the hands of a slow player count more); (3) which pictures would make the owner say "why is that so odd?" (bodies, hands, seats, floating feet, somebody inside a thing, a talk whose speaker is not seen).
+An old complaint of the owner in their words: "인물의 비율과 움직임이 왜 이렇게 이상하게 느껴지지?", "왜 사람이 이상하게 의자도 없고 붕떠있니?", "빛이 커서 작은 적을 가립니다", "적이 전혀 타격을 안받는데". Look for these four.
+Machine: 4 processors, this check and round 4 (two lanes in their own tree) at the same time: at most ONE browser per person at a time, and end every browser you start.
+Disk: 8 GB free on /tmp: remove your own big scratch folders when you have read them.
