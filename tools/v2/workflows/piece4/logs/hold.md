@@ -10,3 +10,4 @@
 - 17:39 docs: ENGINE_API 16.3 (the hold, the chain's save rule, throwBack, restK, BRAN-SWAP), 16.5, 16.8; PLAY_API 21.7. Walk w1 from the rail (verify2's save, 102 of 200 health) runs: rows 52-53 by touch, 0 helps.
 - 17:50 chapter5_play on foot from the rail (verify2's own save): rows 52-74 by touch, helps 0, falls 0. Cut corridor, all four suns: Bran stands after 1 to 3 presses. Captain by captainBot's five fingers on the pad: 185 s, 0 falls, 12 presses of the call, three charges met, kneels. (The first try with the common bot stood 5 min in his first part: my tool, it let the buttons go every 12 ticks.)
 - 17:50 chapter5_states learns: chain (fall/load after stroke 1, 2), captain (fall/load in each part; knelt and not sent), end (card open/closed). Not run yet.
+- 17:58 V7 in (ally.js round: his own box is no wall): bran 45, call 52, forge 173, play 350, all pass. Walk w1 reached ev6_post.

@@ -235,6 +235,7 @@ function land(S, C, A, h) {
 }
 /** everyone within r of him: struck, driven off and down. mv = the row of the blow; from = the one whose great blow goes back to him */
 function round(S, A, r, mv, from) {
+  const own = A.box, was = own !== null && own.solid; if (own !== null) own.solid = false;   // (his own body is no wall between him and the two who stand nearest)
   const E = S.enemies; for (let i = 0; i < E.length; i++) {
     const e = E[i], D = e.def; if (e.dead || e.state === 'dead' || !e.active || e.hid || e.buried || e.kneelRelief > 0 || e.low || e.kneel > 0 || Math.abs(e.gy - A.y) > 90) continue;
     let dx = e.x - A.x, dz = e.z - A.z; const d = Math.sqrt(dx * dx + dz * dz); if (d > r + e.r * 0.5) continue; if (!S.clearLine(A.x + (d > 1 ? dx / d : 0) * (BRAN.half + 3), A.z + (d > 1 ? dz / d : 0) * (BRAN.half + 3), e.x, e.z, A.y + 60) && d > BRAN.half * 1.5 + e.r) continue;
@@ -249,6 +250,7 @@ function round(S, A, r, mv, from) {
     else { S.staggerEnemy(e, hit ? BRAN.reel : small(D) ? BRAN.fallT : BRAN.reelT, true); e.fell = !hit && small(D) && e.state === 'stagger' ? BRAN.fallT : 0; }   // (e.fell: the picture lays it on its back, motion.js)
     e.kx = dx * kb; e.kz = dz * kb * 0.9;
   }
+  if (own !== null) own.solid = was;
 }
 
 // ───────── he stands ─────────

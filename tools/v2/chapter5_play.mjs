@@ -695,11 +695,11 @@ done('answer', '오스빈의 앞 절반 (ev6_answer)', 'ev6_answer', 9000);
 add('oath', '「답한다」 (ev6_oath)', async () => { const r = await spotOrHelp('oath', 'oath.answer'); await settle(9000); return { ok: await has('ev6_oath'), why: r.why }; });
 crossBeat('anchor_2', '닻종 → 오늘 밤, 들길로', 'anchor_forge', 'west_now', { budget: 7200 });
 done('road_dead', '마을 앞의 길 (ev6_road_dead)', 'ev6_road_dead', 9000);
-/** the dead stand behind a bank of fog, seen from the ranch: Sera opens it (from the south this time), he goes through at once and fights with Bran on the other side */
+/** half of the dead stand behind a bank of fog (z 480): whenever the nearest one is on the other side, Sera opens it (her stands on both sides), he goes through at once and fights on there */
 add('road_fight', '세라와 브란, 한 싸움', async () => {
-  const n = () => ev(() => window.__ca.group('road_dead').n), z = () => ev(() => window.__v2.scene.sim.hero.z);
-  for (let k = 0; k < 6 && (await n()) > 0; k++) { if ((await z()) > 440) { const r = await light('fog_3', { d: -80 }); if (r.ok) await walk(740, 400, { r: 24, budget: 420, planR: 60 }); } await clear('road_dead', { budget: 3600 }); }
-  return clearOrHelp('road_dead', { budget: 7200 });
+  const at = () => ev(() => { const q = window.__ca.group('road_dead'); return q.n ? { n: q.n, foe: q.best?.[1] ?? 0, z: window.__v2.scene.sim.hero.z } : null; });
+  for (let k = 0, q; k < 12 && (q = await at()) !== null; k++) { if ((q.z > 480) !== (q.foe > 480)) { const r = await light('fog_3', { d: q.z > 480 ? -80 : 80 }); if (r.ok) await walk(740, q.z > 480 ? 400 : 560, { r: 24, budget: 420, planR: 60 }); } await clear('road_dead', { budget: 1500 }); }
+  return clearOrHelp('road_dead', { budget: 3600 });
 });
 done('road_clear', '길이 비었다 (ev6_road_clear)', 'ev6_road_clear');
 go('to_eshville', 'eshville_now');
