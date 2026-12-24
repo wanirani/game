@@ -24,3 +24,4 @@
 - 16:03 walk2: from rolf_2 to ev6_rail helps 0, page errors 0, saves 169, one death at the rail smith. Now the two helps of the road (fog_1) again from save 128.
 - 16:10 in: GARETH's line in chapter.js _stand (his health after a fall and a closed app). Bot goes through a bank of fog while the light stands. walk3 = whole walk card -> rail running.
 - 16:13 WHOLE WALK (walk3): card of chapter 4 -> ev6_rail, 70 beats, failed 0, HELPS 0, page errors 0, saves 170, about 6.5 min. Next: chapter5_states on b3/saves (part 1 beats, part 2 fights).
+- 16:38 chapter5_states: 13 rows with a save, cut at 2-3 ticks each, all go on; 12 fights saved and lost, all go on. Faults left were the tool's (heat needs its blows anew after a load; a brother was killed by script; the card not tapped in the shapes): mended, run again now for those.

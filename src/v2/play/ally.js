@@ -99,7 +99,7 @@ export function pressCall(S, h) {
   const C = S.chooser; own(S); const i = C.who, bran = C.list[i] === 'bran';
   if (able(S, C, i)) {
     pay(S, C, i); C.open = false; C.held = true; S._aimL = null;
-    if (bran) aimAt(C); C.due = bran ? BRAN.at + S.ldt : -1; C.sure = false;
+    if (bran) aimAt(S, C); C.due = bran ? BRAN.at + S.ldt : -1; C.sure = false;
     if (!bran && S.lits.length > 0) S._aimL = aimLight(S);
     S._startAct(h, 'call'); S.emit('call', h, C.list[i], 'start'); return true;
   }
@@ -107,7 +107,9 @@ export function pressCall(S, h) {
   for (let j = 0; j < C.n; j++) if (j !== i && able(S, C, j)) { C.open = true; C.held = true; C.due = -1; S._aimL = null; S._startAct(h, 'call'); return true; }
   return false;
 }
-const aimAt = (C) => { C.mark = C.kind === 1 ? C.near : null; C.knight = C.kind === 2 ? C.near : null; };
+/** (a half sun of the captain's hall, `does: 'charge'`, makes the call free; but while a blow is on its way he lands between, where he is wanted, and not on the stone behind the hunter's back) */
+const aimAt = (S, C) => { C.mark = C.kind === 1 && !(C.near.row?.does === 'charge' && struck(S)) ? C.near : null; C.knight = C.kind === 2 ? C.near : null; };
+function struck(S) { const h = S.hero, E = S.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.state !== 'attack' || e.dead || !e.active || e.hid || Math.abs(e.gy - h.y) > 130) continue; const dx = e.x - h.x, dz = e.z - h.z; if (dx * dx + dz * dz <= BRAN.aim * BRAN.aim) return true; } return false; }
 /** the 'call' act, when there are several (sim._act; h.actT has gone on already, t0 = before) */
 export function actCall(S, h, dt, inp, t0) {
   const C = S.chooser, W = S.wheel, T = TUNE; if (inp.skillHeld !== true) C.held = false;
@@ -130,7 +132,7 @@ function choose(S, C, h, i) {
   if (i < 0) { refund(S, C); h.act = null; S.emit('wheel', 'cancel', -1); return; }
   if (i !== C.paidFor) { refund(S, C); if (!able(S, C, i)) { h.act = null; S.emit('wheel', 'none', i); S.emit('deny', h, 'skill', why(S, C, i)); return; } C.who = i; pay(S, C, i); S.caller = C.list[i]; S.emit('call', h, S.caller, 'start'); }
   C.pick = i; h.actT = TUNE.callAt; S.emit('wheel', 'call', i);
-  if (C.list[i] === 'bran') { aimAt(C); C.due = BRAN.after; C.sure = true; } else { S._aimL = S.lits.length > 0 ? aimLight(S) : null; spent(C); S._call(h); }
+  if (C.list[i] === 'bran') { aimAt(S, C); C.due = BRAN.after; C.sure = true; } else { S._aimL = S.lits.length > 0 ? aimLight(S) : null; spent(C); S._call(h); }
 }
 
 // ───────── once a tick (sim._lights, after the hero, before the enemies) ─────────

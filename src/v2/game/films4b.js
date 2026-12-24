@@ -33,6 +33,7 @@ const setBran = (d, x, z, fx, fz) => {
   const h = sc.sim.hero; if (sc.ally && sc.ally.st !== '') sc.ally._end(); sc.people.standAt(p, x, h.y, z, fx - x, fz - z); return p.a3;
 };
 const branDo = (d, clip) => (d.sc.heroId === 'bran' ? { hero: clip } : { act: { bran: clip } });
+const sm = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const still = (t) => 5 + 0.12 * Math.sin(t * Math.PI / 2);   // his bare face, lifted, breathing
 
 export const FILMS4B = {
@@ -65,8 +66,8 @@ Object.assign(FILMS4B, {
     setCap(e, CG[0], CG[1], CB[0], CB[1]); const b = setBran(d, CB[0], CB[1], CG[0], CG[1]), hm = helmOf(d.sc, e), K = { t: 0 }; if (d.sc.heroId !== 'bran') d.mark(1592, 2372, CG[0], CG[1]);
     const run = (q, u, dt) => { K.t += dt; if (hm && b && K.t > 2.1 && K.t < 3.2 && hm.a3.helm) hm.off(b); }, down = () => { K.t = Math.max(K.t, 3.2); hm?.lay(FL[0], e.y, FL[1]); };
     const G = [
-      [3.2, [1572, 108, 2206], [1564, 106, 2214], [1492, 88, 2322], [1492, 90, 2322], { ...branDo(d, 'lift_helm'), on: () => turned(e._a3, 'bare_face', (t) => (K.t < 5 ? K.t : still(t))), per: run }],
-      [4.2, [1472, 94, 2230], [1476, 92, 2238], [1499, 78, 2330], [1499, 82, 2330], { ...branDo(d, 'idle'), per: run }],
+      [3.2, [1560, 98, 2208], [1553, 97, 2214], [1484, 68, 2320], [1484, 68, 2320], { ...branDo(d, 'lift_helm'), on: () => turned(e._a3, 'bare_face', (t) => (K.t < 5 ? K.t : still(t)), () => sm((K.t - 3.3) / 1.5)), per: run }],
+      [4.2, [1486, 74, 2222], [1487, 74, 2230], [1484, 70, 2324], [1484, 72, 2324], { ...branDo(d, 'idle'), per: run }],
     ]; G.fin = down; return G;
   },
   // the hammer hangs in the air and does not fall: in the door stands the half sun of the Order
@@ -86,7 +87,7 @@ Object.assign(FILMS4B, {
     const a = e._a3, hm = helmOf(d.sc, e), F = d.sc.fx?.particles; let w = 0; if (d.held.e === null) d.hold(e); setCap(e, CG[0], CG[1], CB[0], CB[1]); d.held.x = CG[0]; d.held.z = CG[1]; d.held.dx = a.dx; d.held.dz = a.dz; setBran(d, CB[0] - 14, CB[1] - 10, CG[0], CG[1]); if (d.sc.heroId !== 'bran') d.mark(1592, 2372, CG[0], CG[1]);
     const heat = (k) => { e.glow = 0.55 * k; a.clasp = 0.25 + 0.75 * k; }, ash = (dt) => { if ((w -= dt) < 0) { w = 0.16; F?.emit(ASH, CG[0], e.y, CG[1], 0, 1, 0, 1, e.y); } }, K = { t: 0 };
     const G = [
-      [2.6, [1572, 40, 2214], [1566, 84, 2210], [1500, 22, 2328], [1500, 92, 2328], { on: () => { turned(a, 'bare_face', () => Math.max(1.6, 5 - K.t * 0.9)); try { d.sc.mg?.p4?.('relief', { id: e.id, x: e.x, y: e.y, z: e.z }); } catch { /* no embers */ } }, per: (q, u, dt) => { K.t += dt * 0.4; heat(1 - u * 0.75); ash(dt); } }],
+      [2.6, [1572, 40, 2214], [1566, 84, 2210], [1500, 22, 2328], [1500, 92, 2328], { on: () => { turned(a, 'bare_face', () => Math.max(1.6, 5 - K.t * 0.9), () => 1 - sm((K.t - 0.8) / 2.4)); try { d.sc.mg?.p4?.('relief', { id: e.id, x: e.x, y: e.y, z: e.z }); } catch { /* no embers */ } }, per: (q, u, dt) => { K.t += dt * 0.4; heat(1 - u * 0.75); ash(dt); } }],
       [2.2, [1560, 30, 2238], [1557, 31, 2242], [1532, 17, 2306], [1532, 17, 2306], { on: () => hm?.lay(FL[0], e.y, FL[1], true), per: (q, u, dt) => { K.t += dt; heat(0.25 - u * 0.2); ash(dt); } }],
       [2.2, [1590, 104, 2176], [1584, 102, 2186], [1484, 70, 2320], [1484, 70, 2320], { per: (q, u, dt) => { K.t += dt; heat(0); ash(dt); } }],
     ]; G.fin = () => { K.t = 4; if (hm && a.helm) hm.lay(FL[0], e.y, FL[1], false); }; return G;

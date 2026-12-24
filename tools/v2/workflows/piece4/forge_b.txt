@@ -26,3 +26,11 @@ FROM CAST-FX: the hot coals on the bench beside the anvil of forge_past (about 1
 
 FROM THE MAIN SESSION (16:33 UTC), the captain's hall. Seen at the real size of the game he was crimson on a crimson floor (the queen had the same fault, and the owner's last list named it). Mended in forge.js and forge_dress.js: the red of the furnace ends at its mouth (r 560), the arena is lit from above by cold grey light, his own light in index.js 1311 is 0.85 instead of 0.6. KEEP THIS RULE in what you build: tonight the hall is cold iron with one red mouth; nothing else in the arena is red, and nothing near the floor is as bright as he is. Measure with look_read for the hall when you are done, and look at one full picture of gareth_look.mjs --full.
 Also yours: the hot coals on the bench beside the anvil of forge_past (about 1330, 2090) are a few large flat facets that look like orange paper (CAST-FX saw it, and I did): twenty small dark lumps with an ember glow between them, like the coalheap.
+
+FROM FORGE-A (its report, 16:34 UTC; the whole of it at the end of logs/forge_a.md, with "FOR THE OTHER LANES": rooms, part-to-flag list, low camera places, light). What is left for you, in this order, 20 minutes at most before your own rooms:
+1. NOT SEEN BY ITS MAKER: Bran and the gate at their new places (z 522, held gate 61: the main session saw the film gate_held_up at 16:26 and it is good), the extra foes (gate_rush, side_dead, gap_bats, chain_waves: does any stand in a thing or on another?), the hearth with the pot (1330, 2098).
+2. Small black wedges at the rail and beside the gate's front wall (prop rockface closes black fields, ENV_KIT 28.2). Seat and stacked stones too pale tonight. World draws at the rail 33 (limit 32).
+3. The wall end at x 900, z 750 catches whoever runs straight south at x < 914.
+4. Foes under 1.6 in look_read: gate_rush 1.20, side_dead of 1697 1.40, forge_dead of 1697 1.32: a little light on the floor where they stand.
+Texture memory is 120.8 MB tonight (aim 110): no new big sheet; what you add uses materials that are loaded already.
+Free under 60,000 static triangles: hall 45k tonight, 34k in 1697 (R7 at most 46k); cooling 58k; corridor 50k. Run the world tools from /home/user/game: from another folder the generated props silently do not load.

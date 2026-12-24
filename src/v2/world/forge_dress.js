@@ -36,7 +36,7 @@ export function dressForge(k) {
   const grate = (chunk, x, y, z, w = 150, d = 92, r = 330, i = 1.5) => add(chunk, deco('floorgrate', x, y, z, { w, d }), L(x, y + 34, z, r, now ? RED : COPPER, i));
   add('hub', { t: 'prop', mesh: 'roadbell', x: 1230, z: 1352, h: 168, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: { r: 210, i: 0.9, y: 120, c: now ? [0.6, 0.86, 0.9] : [1, 0.82, 0.5] } });
   grate('hub', 1420, 0, 1080, 170, 104, 360, now ? 1.9 : 1.1); grate('hub', 1080, 0, 1290, 130, 84, 300, now ? 1.6 : 0.8); grate('hub', 1020, 0, 770, 130, 60, 280, now ? 1.3 : 0.8);
-  add('hub', deco('tramrail', now ? 1262 : 1250, 0, 1215, { l: now ? 700 : 690 }), deco('wallpipes', 901, 0, 990, { rot: W, w: 170, y0: 130, drop: false }), deco('wallpipes', 871, 0, 725, { rot: W, w: 290, y0: 150 }));
+  add('hub', deco('tramrail', now ? 1262 : 1250, 0, 1215, { l: now ? 700 : 690 }), deco('wallpipes', 901, 0, 990, { rot: W, w: 170, y0: 130, drop: false }), deco('wallpipes', 901, 0, 725, { rot: W, w: 290, y0: 150 }));
   if (now) {
     thing('hub', 'coalcart', 1532, 0, 1215, { load: 1 }, 92, 50, 56); thing('hub', 'fortrubble', 1506, 0, 950, { h: 66, tint: [0.4, 0.33, 0.33] }, 150, 76, 50);
     add('hub', deco('coalspill', 1500, 0, 1290, { w: 200, d: 110, n: 30, hot: 0.12, s: 0.9 }), deco('coalspill', 940, 0, 1010, { w: 110, d: 130, n: 14 }), deco('floorcracks', 1170, 0, 985, { l: 200, a: 0.3, n: 2 }), deco('burntboards', 1280, 0, 930, { w: 130, d: 40, n: 3 }), deco('tornedge', 1600, 0, 1150, { l: 500, side: 1 }),

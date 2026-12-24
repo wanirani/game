@@ -47,7 +47,7 @@ export function forge(era = 'now', flags = {}) {
 
   // ── R2 west: the passage with the three grates, the hall over the anvil ──
   const G2 = now ? 'ironwall' : 'oldbrick', G2F = now ? 'ironfloor' : 'oldbrick', walk = now ? {} : { strips: [{ z0: 180, z1: 330, mat: 'ironfloor' }] };
-  add('hub', floor(800, 1080, 100, 150, 0, 'ironfloor', iron()), floor(870, 500, 300, 400, 0, now ? 'slabs' : 'oldbrick', iron({ strips: now ? [90, 210, 330].map((z) => ({ z0: z - 26, z1: z + 26, mat: 'ironfloor' })) : [{ x0: 90, x1: 210, mat: 'ironfloor' }] })), floor(900, 900, 700, 500, 0, G2F, iron(walk)), wall(834, 500, 36, 400, 'R', { mat: G2 }), low(1206, 864, 694, 36), wall(860, 900, 40, 180, 'R', { cell: 200, mat: G2 }),
+  add('hub', floor(800, 1080, 100, 150, 0, 'ironfloor', iron()), floor(870, 500, 300, 400, 0, now ? 'slabs' : 'oldbrick', iron({ strips: now ? [90, 210, 330].map((z) => ({ z0: z - 26, z1: z + 26, mat: 'ironfloor' })) : [{ x0: 90, x1: 210, mat: 'ironfloor' }] })), floor(900, 900, 700, 500, 0, G2F, iron(walk)), wall(834, 500, 66, 250, 'R', { mat: G2 }), wall(834, 750, 36, 150, 'R', { mat: G2 }), low(1206, 864, 694, 36), wall(860, 900, 40, 180, 'R', { cell: 200, mat: G2 }),
     deco('fallgrate', 960, 0, 590, { w: 170, only: 'frame' }),
     L(1080, 240, 1080, 560, now ? [0.75, 0.5, 0.46] : HONEY, 0.8), deco('candles', 1290, 0, 960, { light: { r: 190, i: 1.15, y: 24 } }));
   // its north edge looks down into the hall of the anchor: a rail, and nobody over it. Tonight it runs on over the hole; that night the great stair goes down at its west end
@@ -57,7 +57,7 @@ export function forge(era = 'now', flags = {}) {
   // the way behind the falling gate
   const G3 = now ? 'sootstone' : 'fortstone', white = now ? {} : { tint: [0.88, 0.89, 0.95] };   // that night: new pale ashlar, finished a week ago
   const w3 = (x, z, w, d, f) => { const q = wall(x, z, w, d, f, { mat: G3 }); return { ...q, kit: { ...q.kit, ...white } }; };
-  add('gateway', deco('fallgrate', 1080, 0, 710, { w: 170, only: 'frame' }), deco('fallgrate', 960, 0, 830, { w: 170, only: 'frame' }));   // the two north frames go with the gateway: in the hub they would stand before the eye
+  add('gateway', deco('fallgrate', 1090, 0, 710, { w: 150, only: 'frame' }), deco('fallgrate', 960, 0, 830, { w: 170, only: 'frame' }));   // the two north frames go with the gateway: in the hub they would stand before the eye
   add('gateway', w3(1170, 540, 36, 360, 'LR'), w3(1206, 700, 444, 40, 'F'), L(1420, 130, 610, 380, now ? COLD : HONEY, 0.8)); if (!now) add('gateway', w3(1610, 500, 40, 200, 'L'));
 
   // ── R3 the side gate ──
@@ -201,7 +201,7 @@ export function forge(era = 'now', flags = {}) {
       leans: now ? [] : [{ id: 'seat', x: ST.x, z: ST.z, w: ST.w, d: ST.d, y: 0, h: ST.h, axis: 'x+', run: ST.run, secs: 0.6, when: 'done:ev6_side_clear', flag: 'p4_seat_stone', part: 'seat', top: ST.h }],
       suns: now ? [{ id: 'scale_w', x: 1780, z: 330, r: 70, does: 'plate' }, { id: 'cool_door', x: 2540, z: 1770, r: 70, does: 'door' }, { id: 'arena_n', x: 1500, z: 2380, r: 70, does: 'charge' }, { id: 'arena_s', x: 1500, z: 1760, r: 70, does: 'charge' }, ...[1000, 1330, 1720, 2150].map((z, i) => ({ id: 'cut_' + (i + 1), x: 2900, z, r: 70, does: 'flame', flame: 'f' + (i + 1), off: 'can:playAs.bran' }))] : [],
       plates: now ? [{ id: 'scale', ids: ['scale_w', 'scale_e'], pads: [{ id: 'scale_e', x: 2240, z: 330, r: 70, by: 'hero' }], hold: 1, when: 'done:ev6_scale_clear', flag: 'p4_scale_open' }] : [],
-      grates: now ? [[960, 590], [1080, 710], [960, 830]].map(([x, z], i) => ({ id: 'g' + (i + 1), x, z, w: 180, d: 24, up: 1.6, down: 1.2, warn: 0.8, dmg: 12, when: '!p4_seat_stone', ...(i > 0 ? { chunk: 'gateway' } : {}) })) : [],
+      grates: now ? [[960, 590], [1090, 710], [960, 830]].map(([x, z], i) => ({ id: 'g' + (i + 1), x, z, w: i === 1 ? 160 : 180, d: 24, up: 1.6, down: 1.2, warn: 0.8, dmg: 12, when: '!p4_seat_stone', ...(i > 0 ? { chunk: 'gateway' } : {}) })) : [],
       flames: now ? [1000, 1330, 1720, 2150].map((z, i) => ({ id: 'f' + (i + 1), x0: 2700, x1: 3100, z, d: 120, y: corridorY(z), on: 1.6, off: 1.4, warn: 0.5, dmg: 14, push: 60, when: '!p4_corridor_out', ...(i === 3 ? { last: true } : {}) })) : [],
       stillFires: now ? [{ id: 'r1', x: 826, z: 1080, w: 48, d: 150, y: 0, h: 150, flag: 'p4_hall_thaw', part: 'still_fire' }] : [],
       heats: now ? [] : [{ id: 'clasp', x: AX - 75, z: AZ - 45, w: 150, d: 90, y: DN, when: 'done:ev6_smith', flag: 'p4_clasp_set' }],   // the white heat on the great anvil (PLAY_API 21); y = the floor of the hall
