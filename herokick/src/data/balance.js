@@ -625,42 +625,51 @@ export const BALANCE = {
     //      0.82 까지 덮어서 높이 뜬 공이 그 뒤에 숨지 않게.
     viewOrder: ['diagonal', 'broadcast', 'close'],
     viewBlendSec: 0.5, // 경기 중에 시점을 바꾸면 이 시간에 걸쳐 섞는다
+    // 시점마다 frame = 담아서 잡는 카메라(gfx/camera/follow.js frameAim): 공 · 조종 선수 · 골문은 꼭, 받을 동료 · 가까운 동료는 정한 거리(cap…)
+    // 안에서 담기는 만큼만 물러난다. near 몸싸움 · 드리블, mid 공이 떨어져 있을 때, far 빠른 공, setup 킥오프 자리 (m). capPass 고른 동료,
+    // capLong 날아가는 패스, capMate · capHeld 나머지 동료(공을 막 잡았을 때 · 오래 가졌을 때), capDef 수비할 때. mateFar 보다 먼 동료와
+    // 공격 반대쪽 동료(back)는 덜 챙긴다. 줌은 천천히 들어가고(inHalf · inMax · holdSec) 빨리 나온다(outHalf · outMax).
     views: {
       diagonal: {
         label: '대각 시점',
-        pitchDeg: 41, yawDeg: 26, fovDeg: 44, // PLAY3 4.2: 37 · 40 · 21/18/25 → 41 · 44 · 24/21/28 (받을 동료가 화면에 들어오게)
-        distance: 24, distanceNear: 21, distanceFar: 28, casterDistance: 18, distanceMax: 42,
+        pitchDeg: 41, yawDeg: 26, fovDeg: 34.4, // 각과 거리는 frame 이 정한다. 41° · 24/21/28 은 frame 이 없을 때의 값
+        distance: 24, distanceNear: 21, distanceFar: 28, casterDistance: 15.5, distanceMax: 42,
         heightStart: 4, perBallHeight: 0.4,
         clampX: { own: FL - 6.5, attack: FL - 7.5 }, clampZ: { near: FW - 7.5, far: FW - 7.5 },
         lookLift: { from: 2.5, k: 0.5, max: 9, pitchPerM: 1.2, pitchMax: 18 },
         goalPull: { range: 10, x: 0.1, z: 0.3 },
-        fit: { leadSec: 0.3, ctrl: true, ctrlRange: 16, goal: 9, soft: { x: 0.8, top: 0.72, bottom: 0.7 }, hard: { x: 0.94, top: 0.8, bottom: 0.88 } },
+        fit: { leadSec: 0.3, ctrl: true, ctrlRange: 22, goal: 13, soft: { x: 0.8, top: 0.72, bottom: 0.7 }, hard: { x: 0.94, top: 0.8, bottom: 0.88 } },
+        frame: { centre: 1, up: 0.71, ahead: 0.35, flyWeight: 0.64, mateLead: 0.7, wide: { x: 0.8, top: 0.9, bottom: 0.74 }, near: 14.8, mid: 13.5, far: 24, setup: 17, duel: 0.95, duelBall: 3, duelFoe: 2.6, pitchNear: 23.5, pitchFar: 29, lookY: 0.6, presetRef: 24,
+          lead: 0.54, leadMax: 3, fastFrom: 12, fastSpan: 14, capPass: 28.62, mateFar: 21.2, back: 0.52, capMate: 19.5, capHeld: 24.7, capDef: 10, heldFrom: 0.33, heldSpan: 0.5, capLong: 24, posHalf: 0.19, panLead: 0.06, panHalf: 0.12, panMax: 14, aimHalf: 0.2, shiftHalf: 0.2,
+          bandOut: 0.02, bandIn: 0.07, outHalf: 0.2, outMax: 0.9, inHalf: 0.92, inMax: 0.3, holdSec: 0.52, ease: 0.06 },
       },
       broadcast: {
         label: '중계 시점',
-        pitchDeg: 52, yawDeg: 0, fovDeg: 38,
+        pitchDeg: 52, yawDeg: 0, fovDeg: 33.52,
         distance: 26, distanceNear: 21, distanceFar: 31, casterDistance: 21, distanceMax: 60,
         heightStart: 4, perBallHeight: 0.8,
         clampX: { own: FL - 7, attack: FL - 7 }, clampZ: { near: FW - 7, far: FW - 7 },
         lookLift: null,
-        fit: { leadSec: 0, ctrl: false, soft: null, hard: { x: 0.97, top: 0.8, bottom: 0.95 } },
+        fit: { leadSec: 0.15, ctrl: true, ctrlRange: 22, goal: 11, soft: { x: 0.86, top: 0.76, bottom: 0.84 }, hard: { x: 0.94, top: 0.8, bottom: 0.92 } },
+        frame: { centre: 0.85, up: 0.63, ahead: 0.56, flyWeight: 0.83, mateLead: 0.3, wide: { x: 0.88, top: 0.92, bottom: 0.84 }, near: 19.36, mid: 17.97, far: 30, setup: 22, duel: 0.91, duelBall: 3, duelFoe: 2.6, pitchNear: 34, pitchFar: 50, lookY: 0.6, presetRef: 26, lead: 0.4, leadMax: 3, fastFrom: 12, fastSpan: 14, capPass: 44, mateFar: 22.82, back: 0.54, capMate: 27.77, capHeld: 16.83, capDef: 19.34, heldFrom: 0.27, heldSpan: 0.5, capLong: 34, posHalf: 0.16, panLead: 0.18, panHalf: 0.12, panMax: 14, aimHalf: 0.2, shiftHalf: 0.12, bandOut: 0.02, bandIn: 0.07, outHalf: 0.17, outMax: 0.9, inHalf: 0.46, inMax: 0.2, holdSec: 0.16, ease: 0.06 },
       },
       close: {
         label: '가까이 시점',
-        pitchDeg: 26, yawDeg: 20, fovDeg: 42, // 대각(41° · 24 m)보다 눈에 띄게 가깝고 낮게: 선수 키가 화면 높이의 약 16% (대각 10%)
+        pitchDeg: 26, yawDeg: 20, fovDeg: 35.52, // 대각보다 더 가깝고 낮게: 드리블할 때 선수 키가 화면 높이의 약 18% (대각 14%)
         distance: 13.5, distanceNear: 12.5, distanceFar: 16.5, casterDistance: 12.5, distanceMax: 36,
         heightStart: 3, perBallHeight: 0.4,
         clampX: { own: FL - 6, attack: FL - 7 }, clampZ: { near: FW - 7, far: FW - 8 },
         lookLift: { from: 2, k: 0.5, max: 9, pitchPerM: 1.4, pitchMax: 22 },
         goalPull: { range: 10, x: 0.2, z: 0.45 },
-        fit: { leadSec: 0.25, ctrl: true, ctrlRange: 12, goal: 9, soft: { x: 0.86, top: 0.74, bottom: 0.78 }, hard: { x: 0.94, top: 0.8, bottom: 0.88 } },
+        fit: { leadSec: 0.25, ctrl: true, ctrlRange: 22, goal: 9, soft: { x: 0.86, top: 0.74, bottom: 0.78 }, hard: { x: 0.94, top: 0.8, bottom: 0.88 } },
+        frame: { centre: 1, up: 0.83, ahead: 0.42, flyWeight: 0.72, mateLead: 0.5, wide: { x: 0.84, top: 0.91, bottom: 0.73 }, near: 11.77, mid: 12.72, far: 22, setup: 14, duel: 0.87, duelBall: 3, duelFoe: 2.6, pitchNear: 21.22, pitchFar: 27.28, lookY: 0.6, presetRef: 14, lead: 0.53, leadMax: 3, fastFrom: 12, fastSpan: 14, capPass: 23.07, mateFar: 20.97, back: 0.6, capMate: 14, capHeld: 18, capDef: 11.72, heldFrom: 0.2, heldSpan: 0.5, capLong: 20, posHalf: 0.2, panLead: 0, panHalf: 0.12, panMax: 14, aimHalf: 0.2, shiftHalf: 0.14, bandOut: 0.02, bandIn: 0.07, outHalf: 0.21, outMax: 0.9, inHalf: 0.89, inMax: 0.17, holdSec: 0.6, ease: 0.06 },
       },
     },
     smoothing: { posHalfLifeSec: 0.18, zoomHalfLifeSec: 0.35 },
     zoom: { nearWhenDist: 6, farWhenBallSpeed: 18, heightStart: 4, perBallHeight: 0.8 },
     special: {
       dollyTicks: 12, windupBehind: 4.0, windupHeight: 1.2,
-      chaseMinFlightTicks: 20, chaseBehind: 5.0, chaseHeight: 2.0, chaseFovDeg: 55, returnTicks: 20,
+      chaseMinFlightTicks: 20, chaseBehind: 5.0, chaseHeight: 2.0, chaseFovDeg: 55, returnTicks: 17,
       dropLookUpDeg: 35,
       casterDistance: 21, casterWeight: 0.7, // 필살 돌파·수비: 중계 시점에서 당기고 시전자를 목표점에 반영
     },

@@ -84,6 +84,7 @@ export const isShotLook = (key) => key === 'tap' || key === 'half' || key === 'f
  */
 export const FLIGHT_CAM = Object.freeze({
   back: 7, side: 4, height: 4, fov: 50, lookY: 1.2,
+  fovMin: 33, fovMax: 56, padX: 1.35, padY: 1.22, head: 0.12, keepX: 0.8,   // 화각은 시전자의 온몸과 골문이 꼭 들어가는 만큼으로 좁힌다(fitFlight). 공이 옆으로 keepX 를 넘게 휘면 그만큼만 다시 넓힌다
   hold: 4, blendIn: 6, blendOut: 6, top: 0.7, liftEase: 5, linger: 20,
   clashFov: 42, clashFovIn: 22,   // 격돌이 서면 화각이 이 값까지 이 틱 동안 한 번에 좁아진다. 격돌의 줌 펀치(20틱)보다 길어야 도중에 되튀지 않는다 (R7)
   minDist: 5,            // 골라인까지 이보다 가까우면 비행 카메라로 갈아타지 않는다 (몇 틱짜리 샷이 번쩍 끼어든다)
@@ -110,6 +111,22 @@ export function flightPose(x, z, goalX, out) {
   out.py = F.height + near * F.nearUp;
   out.lx = (x + goalX) / 2; out.ly = F.lookY; out.lz = z / 2;
   return out;
+}
+
+/** 비행 카메라의 보는 점과 화각을 시전자(발 · 머리)와 골문(네 귀)에 맞춘다: 셋이 화면에 꽉 차게. o = flightPose 의 값 → 화각(도), o.lx · ly · lz 를 고친다 */
+export function fitFlight(o, x, z, goalX, aspect) {
+  const F = FLIGHT_CAM, G = BALANCE.field.goal, base = Math.atan2(o.lz - o.pz, o.lx - o.px), L = Math.hypot(o.lx - o.px, o.lz - o.pz);
+  let y0 = 1e9, y1 = -1e9, p0 = 1e9, p1 = -1e9, low = 1e9;
+  for (let i = 0; i < 6; i++) {
+    const dx = (i < 2 ? x : goalX) - o.px, dz = (i < 2 ? z : i < 4 ? -G.halfWidth : G.halfWidth) - o.pz, dy = (i < 2 ? i * 2.1 : i & 1 ? G.height : 0) - o.py;
+    let yaw = Math.atan2(dz, dx) - base; if (yaw > Math.PI) yaw -= 2 * Math.PI; else if (yaw < -Math.PI) yaw += 2 * Math.PI;
+    const pitch = Math.atan2(dy, Math.hypot(dx, dz));
+    if (yaw < y0) y0 = yaw; if (yaw > y1) y1 = yaw; if (pitch < p0) p0 = pitch; if (pitch > p1) p1 = pitch; if (i > 1 && pitch < low) low = pitch;
+  }
+  const t = Math.max(Math.tan((p1 - p0) / 2) * F.padY, (Math.tan((y1 - y0) / 2) * F.padX) / Math.max(1, aspect || 1.6));
+  const fov = Math.min(F.fov, Math.max(F.fovMin, (2 * Math.atan(t)) / DEG)), yaw = base + (y0 + y1) / 2, pitch = (p0 + p1) / 2 + F.head * fov * DEG;
+  o.lx = o.px + Math.cos(yaw) * L; o.lz = o.pz + Math.sin(yaw) * L; o.ly = o.py + Math.tan(pitch) * L; o.low = low;      // low = 골문 아래 귀의 내려본 각 (camera.js _stepFlight)
+  return fov;
 }
 
 /** 퍼펙트 슛: 0.25초에 걸쳐 골문을 화면 안으로 더 당긴다 (보는 점을 골문 쪽으로 — camera.js pull). k 는 화면 폭의 8% 가 되는 만큼까지만 */

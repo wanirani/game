@@ -82,6 +82,12 @@
 .hud-edge-tri::after { inset: 0; background: #6fd2ff; }
 .hud-edge.hud-strong .hud-edge-tri { width: max(26px, calc(29 * var(--u))); height: max(26px, calc(29 * var(--u))); }
 .hud-edge.hud-strong .hud-edge-tri::after { background: #29b4ff; }
+.hud-edge-mate { position: absolute; left: 0; top: 0; width: max(16px, calc(18 * var(--u))); height: max(16px, calc(18 * var(--u))); margin: calc(-1 * max(8px, calc(9 * var(--u)))) 0 0 calc(-1 * max(8px, calc(9 * var(--u)))); opacity: .85; pointer-events: none; z-index: -1; }
+.hud-edge-mate::before, .hud-edge-mate::after { content: ''; position: absolute; clip-path: polygon(100% 50%, 0 0, 26% 50%, 0 100%); }
+.hud-edge-mate::before { inset: -2.5px -4px -2.5px -2px; background: #08222e; }
+.hud-edge-mate::after { inset: 0; background: #e8f6ff; }
+.hud-edge-mate.hud-me { width: max(24px, calc(27 * var(--u))); height: max(24px, calc(27 * var(--u))); margin: calc(-1 * max(12px, calc(13.5 * var(--u)))) 0 0 calc(-1 * max(12px, calc(13.5 * var(--u)))); opacity: 1; }
+.hud-edge-mate.hud-me::after { background: #ffcf3a; }
 .hud-edge-num { position: absolute; left: 0; top: 0; padding: 0 calc(6 * var(--u)); background: rgba(11, 12, 16, .8); color: #fff; font-size: max(13px, calc(14 * var(--u))); line-height: 1.35; white-space: nowrap; font-feature-settings: "tnum"; }
 
 /* ── 태클 · 헤딩의 단추와 이름 ── */
@@ -109,10 +115,11 @@
 .hud-sta.hud-tired .hud-sta-fill { background: var(--bad); }
 
 /* ── 첫 경기 안내 (아래 가운데, 두 판 위) ── */
-.hud-tip { position: absolute; left: 50%; bottom: calc(98 * var(--u)); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: 54%; padding: calc(5 * var(--u)) calc(16 * var(--u)) calc(6 * var(--u)) calc(14 * var(--u)); background: rgba(11, 12, 16, .84); border-left: calc(5 * var(--u)) solid var(--gold); color: #fff; font-size: max(14px, calc(18 * var(--u))); line-height: 1.32; text-align: left; text-wrap: balance; word-break: keep-all; pointer-events: none; }
+.hud-tip { position: absolute; left: 50%; bottom: calc(98 * var(--u)); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: 54%; padding: calc(5 * var(--u)) calc(16 * var(--u)) calc(6 * var(--u)) calc(14 * var(--u)); background: rgba(11, 12, 16, .84); border-left: calc(5 * var(--u)) solid var(--gold); color: #fff; font-size: max(14px, calc(18 * var(--u))); line-height: 1.32; text-align: left; text-wrap: balance; word-break: keep-all; pointer-events: none; transition: opacity .12s; }
 .hud-tip.hud-hidden { display: none; }
+.hud-tip.hud-see { opacity: .2; }      /* 공이나 내 선수가 그 밑을 지나는 동안 비친다 */
 .hud-tip.hud-up { bottom: calc(192 * var(--u)); }      /* 연속 패스 · 해설 자막이 아래에 있을 때 */
-.hud-tip.hud-tip-in { animation: hud-tip-in .22s var(--snap) both; }
+.hud-tip.hud-tip-in { animation: hud-tip-in .22s var(--snap) backwards; }
 @keyframes hud-tip-in { from { opacity: 0; transform: translateX(-50%) scale(1.12); } to { opacity: 1; transform: translateX(-50%); } }
 
 /* ── 터치: 슛 단추 둘레의 게이지 고리 (금색 호 = 스윗스팟 창, ui/hudhelp.js _ring 이 --g-u · --g-a0 · --g-a1 을 준다) ── */

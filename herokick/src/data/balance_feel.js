@@ -70,7 +70,7 @@ export const BALANCE_FEEL = {
     },
     clearSec: 0.25, // 골이 나면 슛의 충격 고리 · 불꽃(느린 화면을 타던 것)을 이 초 안에 걷는다 — 공이 그물에 닿을 때는 공만 남는다
     // 화면 바꾸기 — 한 번. by 'auto' = 넣은 선수가 이미 화면 안이고 카메라가 갈 길이 moveMax m 안이면 moveTicks 에 걸쳐 옮겨 가고, 아니면 dissolveTicks 동안 겹쳐 넘긴다
-    change: { by: 'auto', moveMax: 7, moveTicks: 48, lookLead: 1.15, dissolveTicks: 22 },
+    change: { by: 'auto', moveMax: 9.5, moveTicks: 54, lookLead: 1.15, dissolveTicks: 22 },
     // 2부 — 넣은 선수의 정면
     celebDist: 4.6, celebHeight: 1.3, celebLookY: 1.15, celebFov: 35, celebArcDeg: 10, celebTurnMaxDeg: 50, // 거리 · 높이 · 보는 높이 · 시야각 · 도는 각 · 보던 쪽에서 돌아서는 각의 끝
     turn: { from: -14, ticks: 28 }, // 넣은 선수가 카메라를 보며 돌아서는 때 (netCam 끝 기준 틱)

@@ -34,6 +34,8 @@ const POP_U = { B: 26, A: 36, S: 44, P: 56 };       // P = 퍼펙트 슛: 찬 �
 const POP_AT = [72, 146, 220, 294];
 const CHAIN_NOTES = PR.chainNotes || [1, 1.26, 1.5, 2];
 const RANK = { 1: 'big', 2: 'normal' };
+/** '골!!' 의 아래 줄로 옮겨 적는 칭찬: 그 슛을 말하는 것만 ('골대!' · '공을 뺏었다!' 를 붙이면 '이다한 득점 골대!' 처럼 읽힌다) */
+const GOAL_WORDS = new Set(['banner.perfect', 'banner.volley', 'banner.header', 'banner.oneTouch', 'banner.breakaway']);
 
 // 칭찬 판의 움직임 (들어감 .1 · 머묾 .5 · 나감 .2 — 0.8초 기준): 화면 끝에서 밀려 들어오며 크게 찍힌다. 경기 틱으로 JS 가 고른다(CSS 애니메이션은 쓰지 않는다:
 // 시험 도구의 step 과 정지 중에도 같은 모습). 문자열은 미리 만든 표에서 — 프레임마다 만들지 않는다.
@@ -268,7 +270,7 @@ export class Notices {
    *  넣은 팀에 떠 있던 칭찬('퍼펙트!')은 '골!!' 의 아래 줄로 옮겨 적는다 (글자 하나로 합친다) */
   _yieldGoal(ev) {
     const now = this._now(), H = this.hud, lost = this.st && 1 - ev.team === this.st.mine ? 1 : 2, won = 3 - lost;
-    this.goalExtra = this.life[won] > now && !ev.own && this.pops[won] ? this.pops[won].text.textContent || '' : '';
+    this.goalExtra = this.life[won] > now && !ev.own && this.pops[won] && GOAL_WORDS.has(this.pops[won].key) ? this.pops[won].text.textContent || '' : '';
     this.pending.fill(null);
     this._fadePop(1); this._fadePop(2);
     if (this.life[3] > now + 12) this.life[3] = now + 12;
@@ -301,6 +303,7 @@ export class Notices {
     const sub = n.kmh > 0 ? t('banner.speed', { v: n.kmh }) + (best ? '  ' + t('banner.best') : '') : '';
     // hud.popup 을 거친다 (feelprobe 가 그 함수를 감싸 기록한다)
     this.hud.popup(t(n.key, n.vars), { side: slot === 2 ? 'theirs' : 'mine', cls: n.cls, sub, best, color: n.color, ticks: n.ticks, stampAt: n.pk === 'perfect' && slot === 1 ? n.at : -1 });
+    if (this.pops) this.pops[slot === 2 ? 2 : 1].key = n.key;
     // 짧은 스팅어 (F-17 · F-32): 내 편의 A 칭찬에만
     const au = this.ctx.audio;
     if (au && slot === 1 && n.cls !== 'B' && typeof au.stinger === 'function') {
@@ -327,7 +330,7 @@ export class Notices {
     P.stamp = opts.stampAt >= 0;
     toggle(P.box, 'nt-stamp', P.stamp);
     if (B && !(P.stamp && this._popNear(P.box, B, u, opts.stampAt))) { toggle(P.box, 'nt-near', false); this._popAt(P.box, B, u); }
-    P.t0 = this._now(); P.len = opts.ticks || 48; P.step = -1;
+    P.t0 = this._now(); P.len = opts.ticks || 48; P.step = -1; P.key = '';
     this._animPop(P, slot, P.t0);
     this.life[slot] = P.t0 + P.len;
   }

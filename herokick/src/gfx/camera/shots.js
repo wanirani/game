@@ -21,6 +21,18 @@ function rotY(v, a, out) {
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 
+/** 높이 뛰어올라 차는 기술: 공(s.ball, camera.js 가 틱마다 적는다)을 따라 올려다보며 조금 물러난다. 공 위로 0.9 m, 공 아래로 2.6 m 가 든다 */
+function liftToBall(s, pos, look, fov) {
+  const up = s.ball ? s.ball.y - s.C.y : 0, w = smooth01((up - 0.9) / 1.2);
+  if (w === 0) return fov;
+  const dx = pos.x - s.C.x, dz = pos.z - s.C.z, r = Math.hypot(dx, dz) || 1;
+  pos.x += (dx / r) * 1.5 * w; pos.z += (dz / r) * 1.5 * w;
+  const h = Math.max(1.5, Math.hypot(s.ball.x - pos.x, s.ball.z - pos.z)), y0 = s.C.y - pos.y;
+  const eb = Math.atan2(y0 + up + 0.9, h), ef = Math.atan2(y0 + Math.max(0, up - 2.6), h), half = ((eb - ef) / 2) * 1.2;
+  look.y += (pos.y + Math.tan((eb + ef) / 2) * Math.hypot(look.x - pos.x, look.z - pos.z) - look.y) * w;
+  return fov + (Math.max(fov, Math.min(60, (2 * half) / DEG)) - fov) * w;
+}
+
 /** 거북선이 소환물 개체의 자리보다 뒤에 서는 거리 (m): 배를 그리는 쪽(fx/ship.js)과 찍는 쪽이 함께 읽는다 */
 export const SHIP_BACK = 2.1;
 
@@ -34,24 +46,27 @@ export const SHOTS = Object.freeze({
     _a.copy(s.C); _a.y += 1.2;
     const t = smooth01((k - 0.8) / 0.2);
     look.copy(_a).lerp(s.Pc, t);
-    return 40;
+    return liftToBall(s, pos, look, 40);
   },
+  /** 발밑 앞에서 올려다본다: 온몸이 화면 높이의 절반을 넘고 발도 잘리지 않는다 (2.6 m 앞 0.35 m 에서는 위 절반이 하늘이고 다리가 잘렸다) */
   low(k, s, pos, look) {
-    pos.copy(s.C).addScaledVector(s.f, 2.6).addScaledVector(s.l, 0.8);
-    pos.y += 0.35;
-    _a.copy(s.C); _a.y += 1.6;
-    look.copy(_a).lerp(s.Pc, smooth01(k));
-    return 50;
+    pos.copy(s.C).addScaledVector(s.f, 3.3 - 0.3 * smooth01(k)).addScaledVector(s.l, 1.3);
+    pos.y += 0.5;
+    _a.copy(s.C); _a.y += 1.05;
+    look.copy(_a).lerp(s.Pc, 0.4 * smooth01(k));
+    return liftToBall(s, pos, look, 46);
   },
+  /** 뒤 위에서 크게 내려다본다 (9 m 바로 위에서는 머리꼭지만 보였다) */
   top(k, s, pos, look) {
     rotY(s.f, 30 * DEG * smooth01(k), _b);
-    pos.copy(s.C).addScaledVector(_b, -1.5);
-    pos.y += 9;
-    look.copy(s.C).lerp(s.Pc, smooth01(k));
-    return 45;
+    pos.copy(s.C).addScaledVector(_b, -3.4);
+    pos.y += 4.9;
+    _a.copy(s.C); _a.y += 0.7;
+    look.copy(_a).lerp(s.Pc, 0.5 * smooth01(k));
+    return 44;
   },
   side(k, s, pos, look) {
-    pos.copy(s.C).addScaledVector(s.l, 6).addScaledVector(s.f, (s.advance || 0) * smooth01(k));
+    pos.copy(s.C).addScaledVector(s.l, 5.4).addScaledVector(s.f, (s.advance || 0) * smooth01(k));
     pos.y += 1.3;
     look.copy(s.C).add(s.Pc).multiplyScalar(0.5);
     return 36;
@@ -60,7 +75,7 @@ export const SHOTS = Object.freeze({
     const t = smooth01(k);
     _a.copy(s.C).addScaledVector(s.f, -7); _a.y += 2.2;
     _b.copy(s.C).addScaledVector(s.f, -3); _b.y += 1.4;
-    pos.copy(_a).lerp(_b, t);
+    pos.copy(_a).lerp(_b, t).addScaledVector(s.l, 1.1 + 0.5 * t);                // 조금 옆으로 비켜 골문과 공의 길을 시전자가 가리지 않게
     look.copy(s.C).addScaledVector(s.f, 2); look.y += 1.2;
     return 50 + (42 - 50) * t;
   },
@@ -70,12 +85,15 @@ export const CAMERAS = Object.freeze(Object.keys(SHOTS));
 
 /** 그 밖의 연출 샷 (12.5절): 첫 모습들 */
 export const EXTRA_SHOTS = Object.freeze({
-  /** 컷인 동안 시전자에게 다가감: 중계 시점에서 시전자 쪽으로 반쯤 */
+  /** 컷인 동안 시전자의 비스듬한 앞, 가슴 높이로 다가간다: 띠가 걷히는 순간 시전자가 화면 높이의 40% 로 서 있다 (예전 14 → 10 m 의 부감은 17%).
+   *  중계와 같은 쪽(+z)에 서고, 가까운 터치라인에 붙어 있으면 반대쪽에 선다 */
   approach(k, s, pos, look) {
-    const a = 40 * DEG;
-    const d = 14 - 4 * smooth01(k);
-    look.copy(s.C); look.y += 1.0;
-    pos.set(s.C.x, s.C.y + Math.sin(a) * d, s.C.z + Math.cos(a) * d);
+    const t = smooth01(k), side = s.C.z > 9.5 ? -1 : 1, d = 9.5 - 3.4 * t, h = (30 - 16 * t) * DEG;
+    _a.set(s.f.x * 0.62, 0, s.f.z * 0.62 + side * 0.78);
+    if (_a.lengthSq() < 0.04) _a.set(1, 0, 0);                  // 시전자가 바로 그쪽을 등질 때
+    _a.normalize();
+    look.copy(s.C).addScaledVector(s.f, 0.25); look.y += 1.0;
+    pos.copy(s.C).addScaledVector(_a, Math.cos(h) * d); pos.y = s.C.y + 1.0 + Math.sin(h) * d;
     return CAM.fovDeg;
   },
   /** 큰 배를 부르는 궁극기 (거북선 돌격): 소환과 발동 동작을 한 번에 잇는다. 이물 앞 옆에서 용머리와 지붕을 보다가, 배의 옆을 따라
@@ -104,7 +122,7 @@ export const EXTRA_SHOTS = Object.freeze({
   flight(k, s, pos, look) {
     pos.copy(s.pos); look.copy(s.look);
     look.y += s.lift || 0;
-    return FLIGHT_CAM.fov;
+    return s.fov || FLIGHT_CAM.fov;
   },
   /** 격돌: 옆에서 기울여 */
   clash(k, s, pos, look) {
@@ -127,13 +145,31 @@ export const EXTRA_SHOTS = Object.freeze({
     look.copy(_a).lerp(_b, 0.4);
     return 46;
   },
+  /** 궁극기의 소환 준비: 시전자의 비스듬한 앞 낮은 자리에서, 등 뒤에 솟는 소환물과 시전자를 한 화면에 (뒤에서 밀고 들어가면 소환물의 등만 보였다).
+   *  s.C = 시전자, s.E = 소환물 자리 */
+  summon(k, s, pos, look) {
+    const t = smooth01(k), n = s.low ? 0.74 : 1;                                  // 낮은 소환물(대포)은 더 가까이, 덜 올려다본다
+    pos.copy(s.C).addScaledVector(s.f, (6.4 - 0.9 * t) * n).addScaledVector(s.l, (3.4 - 1.2 * t) * (s.low ? 1.15 : 1));
+    pos.y += 0.9 + 0.2 * t + (s.low ? 0.5 : 0);
+    look.copy(s.C).lerp(s.E, 0.35); look.y = s.C.y + (s.low ? 1.25 : 1.95);
+    return 48;
+  },
+  /** 세이브의 top: 경기장 쪽 앞 위에서 내려다본다. 골키퍼와 그가 세운 벽 · 피라미드가 통째로 들어오게, 골망과 소환물 밖에 선다 */
+  saveTop(k, s, pos, look) {
+    const t = smooth01(k);
+    pos.copy(s.C).addScaledVector(s.f, 6.6 - 0.8 * t).addScaledVector(s.l, 1.6);
+    pos.y += 5.2;
+    look.copy(s.C); look.y += 1.5;
+    return 46;
+  },
   gkClash(k, s, pos, look) {
     if (!s.G) return EXTRA_SHOTS.clash(k, s, pos, look);
     const t = smooth01(k);
     const d = Math.hypot(s.G.x - s.C.x, s.G.z - s.C.z);
     _a.set((s.C.x + s.G.x) * 0.5, 0, (s.C.z + s.G.z) * 0.5);
-    pos.copy(_a).addScaledVector(s.l, CAM.clash.sideDist + 0.45 * d - 0.8 * t).addScaledVector(s.f, -0.9);
-    pos.y = CAM.clash.height + 0.3 * t;
+    const w = s.big || 0;                                                        // 거대한 공은 골키퍼를 가린다 → 더 멀리, 더 높이, 골키퍼 쪽에서
+    pos.copy(_a).addScaledVector(s.l, CAM.clash.sideDist + 0.45 * d - 0.8 * t + 3 * w).addScaledVector(s.f, -0.9 + 1.6 * w);
+    pos.y = CAM.clash.height + 0.3 * t + 1.5 * w;
     look.copy(_a); look.y = 1.1;
     return 42;
   },

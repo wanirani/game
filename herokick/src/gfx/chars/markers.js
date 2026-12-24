@@ -508,9 +508,9 @@ export class Markers {
         const inPerfect = p.stateTick >= (a.perfectFrom ?? Infinity) && p.stateTick <= (a.perfectTo ?? -Infinity);
         m.barFill.material.color.set(inPerfect ? GOLD : 0xffffff);
       }
-      // 이름표
+      // 이름표 (삼각표가 선 조종 선수는 그 위의 흰 판이 이름을 말한다: 어두운 판을 겹치지 않는다)
       const nameOn = phaseAll || (!match.goalScene && (this.nameUntil.get(p.id) ?? -1) > match.tick);
-      m.tag.visible = nameOn && !out && S.ppm * m.tag.scale.y * TAG_EM >= TAG_MIN_PX * Math.max(1, S.H / REF_H);
+      m.tag.visible = nameOn && !out && !m.arrow.visible && S.ppm * m.tag.scale.y * TAG_EM >= TAG_MIN_PX * Math.max(1, S.H / REF_H);
       m.tag.position.set(0, top + (m.arrow.visible ? 0.85 : 0.42), 0);
       if (m.me) {
         const px = Math.max(1, S.H / REF_H), s = (ME.tagPx * px) / S.ppm, on = !out && match.phase !== 'goal' && match.phase !== 'halftime' && !match.goalScene && !match.cine;

@@ -546,7 +546,7 @@ export class Hud {
     this._fitNames();
   }
 
-  /** 점수판의 한쪽: 문장과 이름. 나라는 문장 그림, 구단은 구단 문장, 문장이 없는 팀(드림팀)은 이름만 */
+  /** 점수판의 한쪽: 문장과 이름. 나라는 문장 그림, 구단은 구단 문장, 드림팀은 메뉴와 같은 방패 (그 팀의 색으로) */
   _side(box, name, team) {
     setText(name, cleanText(team.name || team.short));
     if (box.__id === team.id) return;
@@ -556,8 +556,19 @@ export class Hud {
     const A = this.ctx.assets, id = String(team.id || ''), path = `ui/emblem_${id}_s.webp`;
     if (/^[a-z]{3}$/.test(id) && A && A.has(path) !== false) { const im = el('img', 'hud-crest'); im.alt = ''; im.src = A.url(path); box.prepend(im); return; }
     const art = this.ui && this.ui.clubArt;
-    if (art) { try { art.crest(id, box, 'hud-crest'); } catch { /* 문장 없이 */ } }
+    if (id.startsWith('dream')) this._shield(box, team);
+    else if (art) { try { art.crest(id, box, 'hud-crest'); } catch { /* 문장 없이 */ } }
     if (team.name) import('./rarefont.js').then((m) => m.rareFont(this.ctx, team.name)).catch(() => {});      // 손으로 지은 이름의 드문 글자
+  }
+
+  /** 드림팀의 방패 (ui/stagekit.js 의 문장 + ui/clash.js 의 색). 메뉴의 그림 모듈이라 쓸 때 받는다 */
+  async _shield(box, team) {
+    try {
+      const [K, D] = await Promise.all([import('./stagekit.js'), import('./clash.js')]);
+      if (box.__id !== team.id || !box.isConnected || box.querySelector('.hud-crest')) return;
+      box.prepend(D.dreamMark(K.crest(this.ctx, box, null, 'hud-crest'), D.faceOf({ colors: team.colors })));
+      this._fitNames();
+    } catch { /* 방패 없이 이름만 */ }
   }
 
   /** 긴 구단 이름은 얼굴 줄에 닿지 않을 만큼만 글자를 줄인다 (13px 아래로는 줄이지 않는다) */

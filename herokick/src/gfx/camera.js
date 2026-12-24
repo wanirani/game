@@ -274,6 +274,7 @@ export class CameraDirector {
     o.aspect = st && st.size ? st.size.w / Math.max(1, st.size.h) : this.camera.aspect;
     o.preset = this._preset;
     o.caster = this._pulled ? this._pulled.caster : -1;
+    o.tall = this._pulled ? this._pulled.tall || 0 : 0;
     const tp = this.ctx.ui && this.ctx.ui.touch;
     o.corner = tp && tp.visible && typeof tp.corner === 'function' ? tp.corner() : null;    // 터치 단추의 자리 (follow.js clearCorner)
     return o;
@@ -571,8 +572,8 @@ export class CameraDirector {
       cur.t += dt;
       if (cur.until ? cur.until(match) : (cur.t >= cur.dur + cur.hold && !(cur.endless && !this._queue.length && cur.name !== 'chase'))) cur = this._advance(match);
     }
-    if (cur && cur.name === 'goalWatch' && match && match.ball) {
-      const b = match.ball;                                 // 골 보기는 그물로 들어가는 지금 공을 따라간다
+    if (cur && (cur.name === 'goalWatch' || cur.fn === SHOTS.low || cur.fn === SHOTS.orbit) && match && match.ball) {
+      const b = match.ball;                                 // 골 보기는 그물로 들어가는 지금 공을, low · orbit 은 머리 위로 띄운 공을 따라간다
       cur.s.ball.set(lerpN(b.px ?? b.x, b.x, alpha), lerpN(b.py ?? b.y, b.y, alpha), lerpN(b.pz ?? b.z, b.z, alpha));
     }
     if (cur && cur.name === 'chase') {
@@ -629,7 +630,12 @@ export class CameraDirector {
     let want = 0;
     if (fwd > 1) {
       // 보는 점을 h 만큼 올렸을 때 공의 화면 높이가 FLIGHT_CAM.top 이 되는 h: 카메라의 올려본 각 = 공의 각 − 여유 각
-      const room = Math.atan(FLIGHT_CAM.top * Math.tan((FLIGHT_CAM.fov * Math.PI) / 360));
+      const fov = s.fov || FLIGHT_CAM.fov, room = Math.atan(FLIGHT_CAM.top * Math.tan((fov * Math.PI) / 360));
+      // 옆으로 크게 휘는 공: 화면 끝으로 가기 전에 화각을 그만큼 넓힌다 (한 번의 비행에서 다시 좁히지는 않는다)
+      const asp = this._fopts.aspect || 1.6, wideT = Math.abs((x * lz - z * lx) / L) / fwd / (asp * FLIGHT_CAM.keepX), wideDeg = Math.min(FLIGHT_CAM.fovMax, (Math.atan(wideT) * 360) / Math.PI);
+      if (s.fov && wideDeg > s.fov) s.fov += (wideDeg - s.fov) * (1 - Math.exp(-dt * 18));
+      // 높이 뜬 공: 보는 점만 올리면 골문 아래가 화면 밖으로 나간다 → 둘이 함께 들 때까지 화각을 넓힌다
+      if (s.fov && Math.atan2(y, fwd) - s.low > room + Math.atan(0.9 * Math.tan((fov * Math.PI) / 360))) s.fov = Math.min(FLIGHT_CAM.fovMax, s.fov + dt * 90);
       const need = Math.atan2(y, fwd) - room;
       const now = Math.atan2(s.look.y - s.pos.y, L);
       if (need > now) want = Math.tan(Math.min(0.9, need)) * L - (s.look.y - s.pos.y);

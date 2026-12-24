@@ -7,13 +7,13 @@
 //                      돌파 · 수비: 당긴 중계 (12.5절) · 세이브: 샷 이름만 기억해 두고 격돌에서 쓴다
 //   special{release} → 그 자세로 4프레임 → 6프레임에 비행 카메라로(발사 정지 10틱 안) → 격돌까지 그대로 (PLAY3 2.7 — 공 뒤 추적은 없앴다)
 //   clash{start}     → 비행 카메라에서는 6프레임에 섞어 세이브 샷(앞 40%, 골키퍼 = C) → gkClash (골키퍼와 공을 한 화면에, 옆에서 기울여). 빠른 격돌은 gkClash 만
-//   clash{result}    → returnTicks(20틱)에 걸쳐 중계로 (GDD 12.2)
+//   clash{result}    → returnTicks(17틱, 0.3초 안)에 걸쳐 중계로 (GDD 12.2)
 // 장면 값 s = { C, f, l, Pc, advance, ball, G } — Pc 는 14.5절의 차는 점(BALANCE.special.choreo 의 at · advance)이다.
 
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
 import { SHOTS, EXTRA_SHOTS, SHIP_BACK } from './shots.js';
-import { FLIGHT_CAM, flightPose } from '../flightlook.js';
+import { FLIGHT_CAM, flightPose, fitFlight } from '../flightlook.js';
 
 const CAM = BALANCE.camera;
 const CHOREO = (BALANCE.special && BALANCE.special.choreo) || { ultPre: 48, launch: {} };
@@ -24,7 +24,13 @@ const QUICK_CLASH = (BALANCE.special && BALANCE.special.clash && BALANCE.special
 const SAVE_SHARE = 0.4;                 // 격돌 정지에서 세이브 샷이 차지하는 앞 몫 (20.10절)
 const RELEASE_HOLD = 6 * TICK;
 const DUTCH = (CAM.clash.dutchDeg * Math.PI) / 180;
-const CLASH_RETURN = (CAM.special.returnTicks || 20) * TICK;   // 격돌 결과 → 중계 (GDD 12.2)
+const CLASH_RETURN = (CAM.special.returnTicks || 17) * TICK;   // 격돌 결과 → 중계 (GDD 12.2)
+const SHIP_FLIGHT = { back: 5, up: 2.2, tail: 4.5 };   // 거북선 비행: 비행 카메라를 더 물리는 거리와 높이, 차는 점에서 배꼬리까지 (m)
+/** 키 큰 수비 소환물의 높이 (m, fx/defensefx.js SIGS 의 모양에서 쟀다). 양수는 공을 가진 상대 뒤, 음수는 시전자 곁에 선다. 당긴 중계가 꼭대기까지 담는다 */
+const TALL = Object.freeze({
+  great_stele: 4.9, uproot_mountains: 4.2, colossus_step: 5.1, austerlitz_mist: 5, empty_fort: 4.1, pharos_beam: 4.4, tilbury_speech: 4.2, void_scroll: 4.1,
+  oliphant_blast: -3.4, pendragon_flame: -4.9, nemean_grapple: -4.5, sealed_door: -4.8,
+});
 const PULLED_TAIL = 0.4;                // 돌파 · 수비의 당긴 중계를 준비 동작 뒤로 더 끄는 초
 
 const GOAL_LINE = BALANCE.field.halfLength;
@@ -44,6 +50,41 @@ function fieldSide(shot, sv) {
   sv.l.negate();
   if (_isBehindLine(shot, sv, 1)) { sv.f.negate(); sv.l.negate(); return false; }
   return true;
+}
+
+const SUMMON_R = 1.7, UP = new THREE.Vector3(0, 1, 0);
+/** 시전자와 카메라 사이를 다른 선수가 얼마나 막는지 (작을수록 좋다). 첫 자세 · 가운데 · 끝 자세를 잰다 */
+function blocked(shot, s, match, by) {
+  let n = 0;
+  for (let k = 0; k <= 1; k += 0.5) {
+    shot(k, s, _probePos, _probeLook);
+    const cx = _probePos.x, cz = _probePos.z, dx = s.C.x - cx, dz = s.C.z - cz, L2 = dx * dx + dz * dz || 1;
+    if (Math.abs(cz) > BALANCE.field.halfWidth + 3) n += 0.6;
+    for (const p of match.players) {
+      if (p.id === by) continue;
+      const nx = p.x - cx, nz = p.z - cz, nd = Math.hypot(nx, nz), fr = (nx * dx + nz * dz) / (Math.sqrt(L2) * (nd || 1));
+      if (nd < 2.4 && fr > 0.55) n += 0.5;                      // 카메라 코앞의 선수는 화면 가장자리에 큰 덩어리로 걸린다
+      const t = (nx * dx + nz * dz) / L2;
+      if (t < -0.05 || t > 0.85) continue;                     // 시전자 곁 · 뒤의 선수는 막지 않는다
+      if (Math.hypot(nx - dx * t, nz - dz * t) < 0.5 + 0.9 * t + 0.35) n += 1.2 - t;   // 카메라에 가까울수록 크게 가린다
+    }
+    for (const e of match.ents || []) {                        // 소환물 속으로 들어가거나 뒤에 가려지지 않게
+      if (!e.summon || e.summon === 'turtle_ship') continue;
+      const t = ((e.x - cx) * dx + (e.z - cz) * dz) / L2;
+      if (t > -0.3 && t < 0.85 && Math.hypot(e.x - cx - dx * t, e.z - cz - dz * t) < SUMMON_R) n += 1.4 - Math.max(0, t);
+    }
+  }
+  return n;
+}
+/** 앞을 막는 선수가 있으면 샷을 반대 옆에서 찍는다 (자리의 l 만 뒤집는다. 차는 점 Pc 는 그대로).
+ *  시전자 둘레를 도는 샷(orbit)은 등 뒤에 소환물이 있으면 옆에서 돌기 시작한다 */
+function clearSide(shot, s, match, by) {
+  const a = blocked(shot, s, match, by); if (a < 0.3) return s;
+  let best = s, low = a - 0.2;
+  const list = [{ ...s, l: s.l.clone().negate() }];
+  if (shot === SHOTS.orbit) for (const w of [1, -1]) list.push({ ...s, f: s.f.clone().applyAxisAngle(UP, w * 1.2) });
+  for (const o of list) { const b = blocked(shot, o, match, by); if (b < low) { low = b; best = o; } }
+  return best;
 }
 
 /** 수평 방향 (ax,az)→(bx,bz) 의 단위 벡터. 같으면 +X */
@@ -106,7 +147,16 @@ export class SpecialDirector {
     const goalX = (p && match.teams && match.teams[p.team] ? match.teams[p.team].dir : 1) * GOAL_LINE;
     if (Math.abs(goalX - x) < FLIGHT_CAM.minDist) return null;
     const o = flightPose(x, z, goalX, _fp);
-    return { pos: new THREE.Vector3(o.px, o.py, o.pz), look: new THREE.Vector3(o.lx, o.ly, o.lz), lift: 0, gone: 0, goalX };
+    let fx = x, fz = z;                                    // 화각을 맞추는 뒤쪽 끝: 시전자, 거북선은 배꼬리
+    // 거북선이 공과 함께 달린다: 배 전체와 공이 가는 길이 보이게 더 뒤, 더 높이에서
+    if ((match.ents || []).some((e) => e.owner === by && e.summon === 'turtle_ship')) {
+      const dx = o.px - goalX, dz = o.pz, d = Math.hypot(dx, dz) || 1, lim = GOAL_LINE - FLIGHT_CAM.margin;
+      const tx = x - goalX, tl = Math.hypot(tx, z) || 1; fx = x + (tx / tl) * SHIP_FLIGHT.tail; fz = z + (z / tl) * SHIP_FLIGHT.tail;
+      o.px += (dx / d) * SHIP_FLIGHT.back; o.pz += (dz / d) * SHIP_FLIGHT.back; o.py += SHIP_FLIGHT.up;
+      if (o.px * -Math.sign(goalX) > lim) o.px = -Math.sign(goalX) * lim;
+    }
+    const fov = fitFlight(o, fx, fz, goalX, this.cam._fopts.aspect);
+    return { pos: new THREE.Vector3(o.px, o.py, o.pz), look: new THREE.Vector3(o.lx, o.ly, o.lz), lift: 0, gone: 0, goalX, fov, low: o.low };
   }
 
   /** 날아가는 동안 골키퍼(수비)의 컷인이 화면을 가져갔다 → 컷인이 끝나면 같은 비행 카메라로 바로 돌아온다 */
@@ -133,13 +183,13 @@ export class SpecialDirector {
       const realSec = ((ev.ticks || 30) / Math.max(0.05, ev.slow || 1)) * TICK;
       if (ev.kind === 'defense' && this.resumeFlight(match)) return;
       if (ev.kind === 'dribble' || ev.kind === 'defense') {
-        cam._pulled = { caster: by, left: realSec + PULLED_TAIL };
+        cam._pulled = { caster: by, left: realSec + PULLED_TAIL, tall: TALL[ev.id] || 0 };
         cam._return(BLEND_IN);
         return;
       }
       if (ev.kind === 'save') { this.saveCam.set(by, SHOTS[ev.camera] ? ev.camera : 'side'); this.resumeFlight(match); return; }
       const s = this.scene(match, by, ev.tx, ev.tz, ev.launch);
-      const name = SHOTS[ev.camera] ? ev.camera : 'dolly';
+      let name = SHOTS[ev.camera] ? ev.camera : 'dolly';
       const pre = ev.ultimate ? ultPreShare(match, by, ev.launch) : 0;
       if (pre > 0 && pre < 1) {
         const ent = (match.ents || []).find((e) => e.owner === by && e.summon);
@@ -150,10 +200,18 @@ export class SpecialDirector {
           cam._start('ship', EXTRA_SHOTS.ship, { ...s, D: s0.C.clone().addScaledVector(s.f, -SHIP_BACK), n: s.l.clone().multiplyScalar(room ? side : -side), pre }, realSec, { by, hold: 1 });
           return;
         }
-        cam._start('dolly', SHOTS.dolly, s0, realSec * pre, { by });
-        cam._queueShot(name, SHOTS[name], s, realSec * (1 - pre), { by, blend: BLEND_IN, hold: 1 });
+        const se = { ...s, E: s0.C, l: s.l.clone().multiplyScalar(s.l.z >= 0 ? 1 : -1) };
+        if (ent && ev.launch === 'summon') {                  // 대포: 시전자가 포구 앞으로 걸어 나온다. 돌지 않고 그 앞에서 끝까지 둘을 함께 본다
+          se.C = s.C.clone().addScaledVector(s.f, s.advance); se.low = true;
+          if (!_isBehindLine(EXTRA_SHOTS.summon, se, 0)) { cam._start('summon', EXTRA_SHOTS.summon, clearSide(EXTRA_SHOTS.summon, se, match, by), realSec, { by, hold: 1 }); return; }
+        }
+        const front = ent && !_isBehindLine(EXTRA_SHOTS.summon, se, 0);
+        if (front) cam._start('summon', EXTRA_SHOTS.summon, clearSide(EXTRA_SHOTS.summon, se, match, by), realSec * pre, { by });
+        else cam._start('dolly', SHOTS.dolly, clearSide(SHOTS.dolly, s0, match, by), realSec * pre, { by });
+        if (name === 'dolly' && blocked(SHOTS.dolly, s, match, by) > 1) name = 'side';      // 등 뒤의 소환물이 막는다 → 옆에서
+        cam._queueShot(name, SHOTS[name], clearSide(SHOTS[name], s, match, by), realSec * (1 - pre), { by, blend: front && name === 'orbit' ? 0 : BLEND_IN, hold: 1 });      // 앞에서 등 뒤로는 끊는다 (섞으면 시전자를 스쳐 지나간다)
       } else {
-        cam._start(name, SHOTS[name], s, realSec, { by, hold: 1 });
+        cam._start(name, SHOTS[name], clearSide(SHOTS[name], s, match, by), realSec, { by, hold: 1 });
       }
       return;
     }
@@ -201,7 +259,8 @@ export class SpecialDirector {
     }
     const l = new THREE.Vector3(f.z, 0, -f.x);
     const by = b && b.y > 0 ? b.y : 1.1;
-    return { C: at, f, l, Pc: at.clone().setY(by), advance: 0, ball: new THREE.Vector3(at.x, by, at.z), G };
+    const big = Math.max(0, BALANCE.ball.radius * ((b && b.scale) || 1) - 0.4);          // 거대한 공 (반지름이 0.4 m 를 넘는 몫)
+    return { C: at, f, l, Pc: at.clone().setY(by), advance: 0, ball: new THREE.Vector3(at.x, by, at.z), G, big };
   }
 
   onClash(ev, match) {
@@ -214,7 +273,7 @@ export class SpecialDirector {
       const fly = cam.shot === 'flight', blend = fly ? FLIGHT_CAM.blendOut * TICK : BLEND_IN;
       if (saveCam && SHOTS[saveCam] && !quick) {
         const sv = { C: side.G.clone(), f: side.f.clone(), l: side.l.clone(), Pc: side.Pc.clone(), advance: 0, ball: side.ball.clone(), G: side.G };
-        const shot = saveCam === 'low' ? EXTRA_SHOTS.saveLow : SHOTS[saveCam];   // low 는 골키퍼용 자세로 (하늘이 아니라 골키퍼와 공)
+        const shot = saveCam === 'low' ? EXTRA_SHOTS.saveLow : saveCam === 'top' ? EXTRA_SHOTS.saveTop : SHOTS[saveCam];   // low 는 골키퍼용 자세로 (하늘이 아니라 골키퍼와 공)
         fieldSide(shot, sv);
         // 비행에서 바로 왔으면 세이브 샷도 격돌 샷의 화각으로 (50 → 46 → 42 로 두 번 끊지 않고 한 번에 밀고 들어간다)
         const fn = fly ? (k, o, p, l) => { shot(k, o, p, l); return FLIGHT_CAM.clashFov; } : shot;
@@ -228,7 +287,7 @@ export class SpecialDirector {
       return;
     }
     if (ev.stage === 'result') {
-      // GDD 12.2: 결과가 나면 returnTicks(20틱)에 걸쳐 중계 시점으로. 보는 점이 먼저 와서 튕겨 나가는 공을 화면에 둔다
+      // GDD 12.2: 결과가 나면 returnTicks(17틱)에 걸쳐 중계 시점으로. 보는 점이 먼저 와서 튕겨 나가는 공을 화면에 둔다
       const cur = cam._cur;
       if (cur && (cur.name === 'gkClash' || cur.name === 'clash' || SHOTS[cur.name])) cam._return(CLASH_RETURN);
       else if (cam._queue.length && cam._queue[0].name === 'gkClash') cam._queue.length = 0;

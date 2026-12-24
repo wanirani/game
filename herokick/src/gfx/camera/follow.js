@@ -191,9 +191,9 @@ export function viewAim(match, alpha, opts, view, out) {
  * 터치 단추의 자리(opts.corner = { x, y }, 화면의 몫 0–1. 왼쪽 위가 0)에 공 · 조종 선수 · 크로스를 받을 우리 선수가 들어가면
  * 보는 점을 옮겨 비켜 준다: 옆으로(점이 왼쪽으로 간다)와 앞으로(점이 위로 간다) 중 짧은 쪽. 셋 가운데 가장 많이 옮겨야 하는 것을 따른다.
  */
-function clearCorner(match, opts, view, sign, dist, out, bx, by, bz, p, px, py, pz) {
+function clearCorner(match, opts, view, sign, dist, out, bx, by, bz, p, px, py, pz, pitch = view.pitchDeg * DEG) {
   const K = CORNER, S = _corner, asp = opts.aspect > 0 ? opts.aspect : WIDE_ASPECT;
-  const pitch = view.pitchDeg * DEG, yaw = sign * (view.yawDeg || 0) * DEG;
+  const yaw = sign * (view.yawDeg || 0) * DEG;
   S.cp = Math.cos(pitch); S.sp = Math.sin(pitch); S.cy = Math.cos(yaw); S.sy = Math.sin(yaw);
   const ty = Math.tan((view.fovDeg * DEG) / 2);
   S.nx = ((opts.corner.x - K.padX) * 2 - 1) * ty * asp;         // 오른쪽 · 아래가 +. 거리 1 m 에서의 폭 (m)
@@ -246,6 +246,207 @@ export function fitDistance(lx, ly, lz, bx, by, bz, pitch, yaw, fovDeg, aspect, 
   return Math.max(Math.abs(a) / tX, Math.abs(b) / tY) - c;
 }
 
+// ── 담기 (view.frame): 정해 둔 거리 대신 '지금 보여야 할 것'이 들어오는 가장 가까운 거리 ─────────────────────────────
+// 꼭 담는 점(공 · 공의 앞자리 · 조종 선수 · 가까운 골문)과 되도록 담는 점(받을 동료 · 가까운 동료)을 화면 축(오른쪽 a · 위 b · 앞 c)으로 옮겨
+// 모두 화면 몫 soft 안에 드는 거리 d 와, 그 거리에서 보는 점을 옮길 만큼(옆 s · 앞 t)을 바로 푼다. 옮겨서 담을 수 있으면 물러나지 않는다.
+const NP = 14;
+const pa = new Float64Array(NP), pb = new Float64Array(NP), pc = new Float64Array(NP), pw = new Uint8Array(NP);      // pw 1 = 되도록 담는 점 (몫 wide)
+const _fr = { sp: 0, cp: 0, sy: 0, cy: 0, x: 0, y: 0, z: 0, tx: [0, 0], tT: [0, 0], tB: [0, 0], n: 0, d: 0, s: 0, t: 0, mid: 0, up: 0.5, ahead: 0.5 };
+
+function framePoint(R, x, y, z, w = 0) {
+  if (R.n >= NP) return;
+  const dx = x - R.x, dy = y - R.y, dz = z - R.z, i = R.n++;
+  pa[i] = dx * R.cy + dz * R.sy;
+  pb[i] = dx * R.sy * R.sp + dy * R.cp - dz * R.cy * R.sp;
+  pc[i] = dx * R.sy * R.cp - dy * R.sp - dz * R.cy * R.cp;
+  pw[i] = w;
+}
+
+/** 점 0…n−1 이 모두 드는 거리(floor 보다 짧지는 않게) → R.d, 그때 보는 점을 옮길 만큼 → R.s · R.t (0 에 가장 가까운 값) */
+function solveFrame(R, floor) {
+  const n = R.n, sp = R.sp, cp = R.cp;
+  let d = floor, t = 0, s = 0;
+  for (let i = 0; i < n; i++) {                                   // 위쪽에 걸리는 점 i 와 아래쪽에 걸리는 점 j 가 함께 드는 거리
+    const T = R.tT[pw[i]], u = sp - T * cp, lo = (pb[i] - T * pc[i]) / u;
+    for (let j = 0; j < n; j++) {
+      const B = R.tB[pw[j]], w = sp + B * cp, q = (lo - (pb[j] + B * pc[j]) / w) / (T / u + B / w);
+      if (q > d) d = q;
+    }
+  }
+  for (let k = 0; k < 3; k++) {
+    let lo = -1e9, hi = 1e9;
+    for (let i = 0; i < n; i++) {
+      const T = R.tT[pw[i]], B = R.tB[pw[i]], l = (pb[i] - T * (pc[i] + d)) / (sp - T * cp), h = (pb[i] + B * (pc[i] + d)) / (sp + B * cp);
+      if (l > lo) lo = l;
+      if (h < hi) hi = h;
+    }
+    t = lo > hi ? (lo + hi) / 2 : lerpN(clamp(0, lo, hi), lerpN(lo, hi, R.up), R.mid);
+    let need = d, sl = -1e9, sh = 1e9;
+    for (let i = 0; i < n; i++) {
+      const X = R.tx[pw[i]], c = pc[i] - t * cp;
+      if (pa[i] - X * (c + d) > sl) sl = pa[i] - X * (c + d);
+      if (pa[i] + X * (c + d) < sh) sh = pa[i] + X * (c + d);
+      for (let j = 0; j < n; j++) { const Y = R.tx[pw[j]], q = (pa[i] - X * c - pa[j] - Y * (pc[j] - t * cp)) / (X + Y); if (q > need) need = q; }
+    }
+    s = sl > sh ? (sl + sh) / 2 : lerpN(clamp(0, sl, sh), lerpN(sl, sh, R.ahead), R.mid);
+    if (need <= d + 1e-6) break;
+    d = need;
+  }
+  R.d = d; R.s = s; R.t = t;
+}
+
+/** 거리 → 내려다보는 각(라디안): 가까울 때 낮게(영웅이 크고 서 있게 · 관중석이 보이게), 멀 때 높게(경기장이 읽히게) */
+function framePitch(view, d) { const F = view.frame; return lerpN(F.pitchNear, F.pitchFar, smooth01((d - F.near) / (F.far - F.near))) * DEG; }
+
+const _mem0 = () => ({ ix: 0, iz: 0, iw: 0, goal: 0, side: 1, by: -1, held: 0, lost: 0, duel: 0, fly: 0, ahead: 0, base: 0, s: 0, t: 0, ok: false });
+
+function mounted(match, id) { const E = match.ents; if (E) for (const e of E) if (e.type === 'mount' && e.data && e.data.rider === id) return true; return false; }
+const EYE_X = 28.6;                                               // 눈의 |x| 끝 (끝 관중석의 앞줄은 27)
+const BAND_TOP = 0.3;                                             // 띠 아래 끝 (화면 가운데에서 위로 잰 몫)
+/**
+ * view.frame 시점의 목표. out = { x, z, hx, ly, dist, guard, s, t }. mem 은 지난 프레임의 기억(받을 동료 자리 · 섞는 몫), dt 가 0 이면 바로 옮긴다.
+ * now = 지금 화면의 거리 (내려다보는 각을 여기서 얻는다)
+ */
+export function frameAim(match, alpha, opts, view, out, mem, dt, now) {
+  const T = C.target, F = view.frame, R = _fr;
+  const b = match.ball;
+  const bx = lerpN(b.px ?? b.x, b.x, alpha), bz = lerpN(b.pz ?? b.z, b.z, alpha), by = lerpN(b.py ?? (b.y || 0), b.y || 0, alpha);
+  const setup = kickoffSetup(match), snap = !(dt > 0) || !mem.ok;
+  const id = setup ? -1 : controlledId(match), p = id >= 0 ? match.players[id] : null;
+  const sign = attackSign(match), yaw = sign * (view.yawDeg || 0) * DEG, zoom = 1 + (opts.preset || 0) / F.presetRef;
+  const near = F.near * zoom, far = F.far * zoom;
+  let tx = setup ? 0 : bx, tz = setup ? 0 : bz, px = 0, pz = 0, py = 0;
+  if (p) {
+    px = lerpN(p.px ?? p.x, p.x, alpha); pz = lerpN(p.pz ?? p.z, p.z, alpha); py = p.y || 0;
+    const fly = b.owner < 0 && b.pass && b.pass.to === id ? 1 : 0;       // 우리 패스가 나에게 오는 동안은 받을 자리를 먼저 본다
+    mem.fly = snap ? fly : damp(mem.fly, fly, 0.08, dt);
+    const w = lerpN(T.playerWeight, F.flyWeight, mem.fly);
+    tx = lerpN(bx, px, w); tz = lerpN(bz, pz, w);
+  }
+  const vx = setup ? 0 : b.vx || 0, vz = setup ? 0 : b.vz || 0, vy = setup ? 0 : b.vy || 0, speed = Math.hypot(vx, vz);
+  let lx = vx * F.lead, lz = vz * F.lead; const ll = Math.hypot(lx, lz);
+  if (ll > F.leadMax) { lx *= F.leadMax / ll; lz *= F.leadMax / ll; }
+  tx += lx; tz += lz;
+  const caster = opts.caster ?? -1, cp = caster >= 0 ? match.players[caster] : null;
+  if (cp) { const w = opts.casterWeight ?? C.special.casterWeight; tx = lerpN(tx, cp.x, w); tz = lerpN(tz, cp.z, w); }
+
+  // ── 바탕 거리: 몸싸움 · 드리블 near, 공이 자유롭거나 멀면 mid, 빠른 공은 far 쪽 ──
+  const gap = p ? Math.hypot(px - bx, pz - bz) : 9;
+  let foe = 99;
+  if (p) for (const q of match.players) if (q.team !== p.team && !q.isGK) { const g = Math.hypot(q.x - px, q.z - pz); if (g < foe) foe = g; }
+  const duel = p && gap < F.duelBall && foe < F.duelFoe ? 1 : 0;
+  mem.duel = snap ? duel : damp(mem.duel, duel, 0.3, dt);
+  let want = lerpN(near, F.mid * zoom, smooth01((gap - 2.5) / 4));
+  if (!p) want = F.mid * zoom;
+  want = lerpN(want, near * F.duel, mem.duel);
+  if (speed > F.fastFrom && b.owner < 0) want = Math.max(want, lerpN(want, far, smooth01((speed - F.fastFrom) / F.fastSpan)));
+  if (cp) want = view.casterDistance * zoom;
+  if (setup) want = F.setup * zoom;
+  mem.base = snap ? want : damp(mem.base, want, 0.25, dt);
+
+  // ── 점 모으기 ──
+  const cx = view.clampX, cz = view.clampZ, wide = Math.max(cx.own, cx.attack);
+  out.x = clamp(tx, sign > 0 ? -cx.own : sign < 0 ? -cx.attack : -wide, sign > 0 ? cx.attack : sign < 0 ? cx.own : wide);
+  out.z = clamp(tz, -cz.far, cz.near);
+  const L = view.lookLift, asp = opts.aspect > 0 ? opts.aspect : WIDE_ASPECT;
+  out.hx = !setup && L && by > L.from ? by - L.from : 0;
+  out.ly = F.lookY + liftY(view, out.hx);
+  out.guard = !setup;
+  const pitch = framePitch(view, now > 0 ? now / zoom : mem.base / zoom) + liftPitch(view, out.hx);
+  R.sp = Math.sin(pitch); R.cp = Math.cos(pitch); R.sy = Math.sin(yaw); R.cy = Math.cos(yaw);
+  R.x = out.x; R.y = out.ly; R.z = out.z;
+  const ty = Math.tan((view.fovDeg * DEG) / 2);
+  // 필살 돌파 · 수비: 화면 위의 이름 띠(높이 10–33%) 밑에 시전자와 공을 둔다
+  mem.band = snap ? (cp ? 1 : 0) : damp(mem.band || 0, cp ? 1 : 0, cp ? 0.03 : 0.12, dt);
+  for (let k = 0; k < 2; k++) { const m = k ? F.wide : view.fit.soft; R.tx[k] = ty * asp * m.x; R.tT[k] = ty * lerpN(m.top, BAND_TOP, mem.band); R.tB[k] = ty * m.bottom; }
+  R.n = 0; R.mid = F.centre; R.up = F.up;
+  const own = b.owner >= 0 ? match.players[b.owner].team : b.pass && match.players[b.pass.from] ? match.players[b.pass.from].team : -1;
+  mem.ahead = snap ? 0 : damp(mem.ahead, p && own === p.team ? sign : 0, 0.3, dt);
+  R.ahead = 0.5 + F.ahead * mem.ahead;
+  let d = mem.base, s = 0, t = 0, need = 0;
+  if (!setup) {
+    framePoint(R, bx, by, bz);
+    const ls = view.fit.leadSec;
+    if (ls > 0 && (speed > 1 || vy > 1)) framePoint(R, clamp(bx + vx * ls, -GOAL_X - 1.5, GOAL_X + 1.5), vy > 0 ? by + vy * ls : by, bz + vz * ls);      // 골망 너머까지 내다보지는 않는다
+    // 조종 선수: 공에서 ctrlRange 안이면 꼭. 끝의 3 m 에서 공 쪽으로 옮겨 가며 놓는다 (경계에서 거리가 툭 바뀌지 않게)
+    if (p) { const k = 1 - smooth01((gap - view.fit.ctrlRange + 3) / 3); if (k > 0) framePoint(R, lerpN(bx, px, k), lerpN(by, py + CTRL_Y, k), lerpN(bz, pz, k)); }
+    if (cp) framePoint(R, cp.x, (cp.y || 0) + (mounted(match, caster) ? 2.9 : 1.8), cp.z);      // 머리까지
+    if (cp && opts.tall) framePoint(R, opts.tall > 0 ? bx : cp.x, Math.abs(opts.tall), opts.tall > 0 ? bz : cp.z, 1);      // 키 큰 소환물의 꼭대기까지
+    // 골문: 공이 골라인에서 fit.goal m 안이거나 그 골로 가는 슛이면 두 기둥과 가로대를 담는다
+    const gx = Math.abs(bx) - (GOAL_X - view.fit.goal), shot = b.shot && Math.abs(vx) > 6 ? 1 : 0;
+    const want1 = Math.max(smooth01(gx / 2.5), shot);
+    if (want1 > 0.02 && mem.goal < 0.02) mem.side = shot ? Math.sign(vx) : Math.sign(bx) || 1;
+    mem.goal = snap ? want1 : damp(mem.goal, want1, 0.16, dt);
+    if (mem.goal > 0.02) {
+      const g = mem.goal, X = mem.side * GOAL_X;
+      for (const k of GOAL_PTS) framePoint(R, lerpN(bx, X, g), lerpN(by, k[0], g), lerpN(bz, k[1], g), 1);
+    }
+    need = R.n;
+    solveFrame(R, d);
+    d = R.d; s = R.s; t = R.t;
+
+    // 받을 동료: 우리가 공을 가졌으면 지금 고른 동료(hint.passTo), 패스가 떠 있으면 받을 동료와 떨어질 자리. 자리는 부드럽게 옮긴다
+    let to = -1, long = false;
+    const team = p ? match.teams[p.team] : null, pass = b.pass;
+    if (p && p.hasBall) { to = p.state === 'kick' && p.act && p.act.to >= 0 ? p.act.to : team.hint ? team.hint.passTo : -1; } else if (p && pass && pass.to >= 0 && b.owner < 0 && match.players[pass.to].team === p.team) { to = pass.to; long = true; }
+    const q = to >= 0 && to !== id ? match.players[to] : null;
+    if (q) {
+      let qx = q.x + (q.vx || 0) * F.mateLead, qz = q.z + (q.vz || 0) * F.mateLead;
+      if (long && Number.isFinite(pass.tx)) { qx = (qx + pass.tx) / 2; qz = (qz + pass.tz) / 2; }
+      if (snap || mem.iw < 0.03) { mem.ix = qx; mem.iz = qz; } else { mem.ix = damp(mem.ix, qx, F.aimHalf, dt); mem.iz = damp(mem.iz, qz, F.aimHalf, dt); }
+    }
+    mem.iw = snap ? (q ? 1 : 0) : damp(mem.iw, q ? 1 : 0, 0.12, dt);
+    if (mem.iw > 0.03) { const v = optional(R, d, s, t, mem.ix, CTRL_Y, mem.iz, (long ? F.capLong : F.capPass * reach(F, Math.hypot(mem.ix - bx, mem.iz - bz))) * zoom, mem.iw, bx, bz); d = v.d; s = v.s; t = v.t; }
+    // 가까운 동료: 조금만 물러나면 보이는 만큼만 (capMate)
+    const has = p && p.hasBall ? id : -1;
+    if (snap || has !== mem.by) { mem.by = has; mem.held = 0; } else mem.held += dt;
+    const cap = has >= 0 ? lerpN(F.capMate, F.capHeld, smooth01((mem.held - F.heldFrom) / F.heldSpan)) : lerpN(F.capMate, F.capDef, smooth01((mem.lost - 0.15) / 0.4));
+    mem.lost = p && own >= 0 && own !== p.team ? (snap ? 1 : mem.lost + dt) : 0;
+    if (p) {
+      let n = 0;                                                  // 가까운 동료부터 (먼 동료를 놓더라도 가까운 동료는 남는다)
+      for (const o of match.players) if (o.team === p.team && !o.isGK && o.id !== id && o.id !== to) {
+        const g = Math.hypot(o.x - px, o.z - pz); let i = n++;
+        while (i > 0 && _mates[i - 1].g > g) { _mates[i].g = _mates[i - 1].g; _mates[i].o = _mates[i - 1].o; i--; }
+        _mates[i].g = g; _mates[i].o = o;
+      }
+      for (let i = 0; i < n; i++) { const o = _mates[i].o, v = optional(R, d, s, t, o.x + (o.vx || 0) * F.mateLead, CTRL_Y, o.z + (o.vz || 0) * F.mateLead, cap * zoom * reach(F, _mates[i].g) * (has >= 0 ? lerpN(1, F.back, smooth01((-sign * (o.x - px) / Math.max(1, _mates[i].g) - 0.5) / 0.4)) : 1), 1, bx, bz); d = v.d; s = v.s; t = v.t; }
+    }
+  }
+  // 눈이 끝 관중석 안으로 들어가면 그 관중석이 통째로 사라진다(stage/stands.js): 꼭 담는 점이 화면에 남는 만큼 안쪽을 본다
+  if (!setup) {
+    const over = clamp(out.x + s * R.cy + t * R.sy - R.sy * R.cp * d, -EYE_X, EYE_X) - (out.x + s * R.cy + t * R.sy - R.sy * R.cp * d);
+    if (over !== 0) {
+      let lo = -1e9, hi = 1e9;
+      for (let i = 0; i < need; i++) { const w = R.tx[1] * (pc[i] - t * R.cp + d); if (pa[i] - w > lo) lo = pa[i] - w; if (pa[i] + w < hi) hi = pa[i] + w; }
+      s = over > 0 ? Math.max(s, Math.min(s + over / R.cy, hi)) : Math.min(s, Math.max(s + over / R.cy, lo));
+    }
+  }
+  const sh = cp ? 0.05 : F.shiftHalf;                                // 필살 돌파 · 수비로 넘어올 때는 연출 샷에서 섞이는 동안 자리를 잡는다
+  mem.s = s = snap ? s : damp(mem.s, s, sh, dt);
+  mem.t = t = snap ? t : damp(mem.t, t, sh, dt);
+  mem.ok = true;
+  out.s = s; out.t = t;
+  out.x += s * R.cy + t * R.sy; out.z += s * R.sy - t * R.cy;
+  out.dist = clamp(d, MIN_DIST, view.distanceMax);
+  if (opts.corner && !setup && !cp) clearCorner(match, opts, view, sign, now > 0 ? now : out.dist, out, bx, by, bz, p, px, py, pz, pitch);
+  return out;
+}
+const GOAL_PTS = [[0, -BALANCE.field.goal.halfWidth], [0, BALANCE.field.goal.halfWidth], [BALANCE.field.goal.height, -BALANCE.field.goal.halfWidth], [BALANCE.field.goal.height, BALANCE.field.goal.halfWidth]];
+const _mates = Array.from({ length: 11 }, () => ({ g: 0, o: null }));
+const _opt = { d: 0, s: 0, t: 0 };
+/** 너무 먼 동료(거의 고르지 않는다)는 놓는다: 거리의 상한에 곱하는 몫 1 → 0.2. 놓은 동료는 화면 끝의 화살표(ui/hudhelp.js)가 가리킨다 */
+function reach(F, g) { return 1 - 0.8 * smooth01((g - F.mateFar) / 4); }
+/** 되도록 담는 점 하나: 담는 데 드는 거리가 cap 안이면 담고, cap 의 1.3 배까지 가며 놓는다 (경계에서 화면이 툭 바뀌지 않게) */
+function optional(R, d, s, t, x, y, z, cap, w, bx, bz) {
+  const n = R.n;
+  framePoint(R, lerpN(bx, x, w), y, lerpN(bz, z, w), 1);
+  solveFrame(R, d);
+  const k = 1 - smooth01((R.d - Math.max(cap, d)) / (0.3 * cap));
+  if (k < 1) R.n = n;                                             // 다 담지 못한 점은 다음 점의 셈에 넣지 않는다
+  _opt.d = lerpN(d, Math.min(R.d, Math.max(cap, d)), k); _opt.s = lerpN(s, R.s, k); _opt.t = lerpN(t, R.t, k);
+  return _opt;
+}
+
 /** 보는 점 (x, ly, z) · 거리 · 각(라디안) → 카메라 자리. yaw = 0 이면 +Z 쪽 바로 앞 (예전 중계) */
 export function viewPose(x, ly, z, dist, pitch, yaw, pos, look) {
   const h = Math.cos(pitch) * dist;
@@ -266,6 +467,9 @@ export function createFollow(name) {
   let view = viewOf(name);
   const aim = { x: 0, z: 0, hx: 0, ly: 0, dist: view.distance, guard: true };
   const cur = { x: 0, z: 0, hx: 0, dist: view.distance, sign: 1, ready: false, jump: false };
+  const mem = _mem0();                                  // 담기(view.frame)의 기억
+  const zm = { v: 0, hold: 0, on: 0 };                  // 줌: 빠르기 · 당기기 전에 기다린 시간 · 움직이는 쪽
+  const mv = { x: 0, z: 0, ax: 0, az: 0, ok: false };   // 목표점의 빠르기 (따라가기의 늦음을 갚는다)
   const lastBall = { x: 0, z: 0, ok: false };          // 지난 update 의 공 자리 (순간 이동 알아채기)
   // 시점 섞기: from 의 각 · 시야각 · 거리 · 보는 점 높이에서 지금 시점의 것으로 smoothstep (t 1 이면 끝)
   const bl = { t: 1, dur: 0, pitch: view.pitchDeg * DEG, yaw: 0, fov: view.fovDeg, dist: view.distance, ly: 0 };
@@ -291,11 +495,11 @@ export function createFollow(name) {
 
   /** 지금 시점 · 섞기로 eff 를 정하고, 공이 가장자리(fit.hard)를 넘으면 거리를 바로 늘려 자세를 쓴다 */
   function pose(match, alpha, opts) {
-    const k = smooth01(bl.t);
-    eff.pitch = lerpN(bl.pitch, view.pitchDeg * DEG + liftPitch(view, cur.hx), k);
+    const k = smooth01(bl.t), F = view.frame;
+    eff.pitch = lerpN(bl.pitch, (F ? framePitch(view, cur.dist / (1 + ((opts && opts.preset) || 0) / F.presetRef)) : view.pitchDeg * DEG) + liftPitch(view, cur.hx), k);
     eff.yaw = lerpN(bl.yaw, cur.sign * (view.yawDeg || 0) * DEG, k);
     eff.fov = lerpN(bl.fov, view.fovDeg, k);
-    eff.ly = lerpN(bl.ly, liftY(view, cur.hx), k);
+    eff.ly = lerpN(bl.ly, (F ? F.lookY : 0) + liftY(view, cur.hx), k);
     let d = lerpN(bl.dist, cur.dist, k);
     const hard = view.fit && view.fit.hard;
     if (hard && aim.guard && match && match.ball) {
@@ -306,12 +510,23 @@ export function createFollow(name) {
       const need = Math.min(view.distanceMax || 60, fitDistance(cur.x, eff.ly, cur.z, bx, by, bz, eff.pitch, eff.yaw, eff.fov, aspect, hard));
       if (need > d) {
         // 기억하는 거리도 올린다 — 다음 프레임에 도로 당겨지지 않고 반감기로 천천히 돌아온다
-        if (need > cur.dist) cur.dist = need;
+        if (need > cur.dist) { cur.dist = need; zm.hold = 0; if (zm.v < 0) zm.v = 0; }
         d = need;
       }
     }
     eff.dist = d;
     viewPose(cur.x, eff.ly, cur.z, d, eff.pitch, eff.yaw, pos, look);
+  }
+
+  /** 담기 시점의 줌: 물러나기는 빨리, 당기기는 holdSec 를 기다렸다가 천천히. 목표가 band 안이면 가만히 있는다 (화면이 숨 쉬듯 흔들리지 않게) */
+  function zoom(F, dt) {
+    const gap = aim.dist / cur.dist - 1;
+    if (gap > F.bandOut) { zm.on = 1; zm.hold = 0; } else if (gap < -F.bandIn) { zm.hold += dt; if (zm.hold > F.holdSec) zm.on = -1; } else if (zm.on > 0 ? gap < 0.004 : gap > -0.01) { zm.on = 0; zm.hold = 0; }
+    if (zm.on < 0 && gap > 0) zm.on = 0;
+    let v = 0;
+    if (zm.on > 0) v = Math.min(F.outMax, (gap * Math.LN2) / F.outHalf); else if (zm.on < 0) v = Math.max(-F.inMax, (gap * Math.LN2) / F.inHalf);
+    zm.v = damp(zm.v, v, F.ease, dt);
+    cur.dist = Math.max(MIN_DIST, cur.dist * (1 + zm.v * dt));
   }
 
   const api = {
@@ -330,23 +545,32 @@ export function createFollow(name) {
       cur.jump = true;
     },
     update(match, alpha, dt, opts) {
-      if (match && match.ball) viewAim(match, alpha, opts, view, aim);
-      const sign = attackSign(match);
+      const sign = attackSign(match), F = view.frame;
       // 순간 이동한 공은 따라가지 않고 끊는다 (자리 · 높이 · 거리를 목표로). 섞는 중인 시점 바꾸기는 그대로 둔다
       const jumped = ballJumped(match, alpha);
+      if (jumped || !cur.ready || cur.jump) mem.ok = mv.ok = false;
+      if (match && match.ball) { if (F) frameAim(match, alpha, opts, view, aim, mem, dt, mem.ok ? cur.dist : 0); else viewAim(match, alpha, opts, view, aim); }
       if (!cur.ready) cur.sign = sign;
       if (!cur.ready || jumped) { cur.x = aim.x; cur.z = aim.z; cur.hx = aim.hx; cur.dist = aim.dist; cur.ready = true; }
       if (sign !== cur.sign) { startBlend(C.viewBlendSec || 0.5); cur.sign = sign; }
-      if (cur.jump) { cur.dist = aim.dist; cur.jump = false; }
+      if (cur.jump) { cur.dist = aim.dist; cur.jump = false; zm.v = 0; }
       if (bl.t < 1) bl.t = bl.dur > 0 ? Math.min(1, bl.t + dt / bl.dur) : 1;
-      cur.x = damp(cur.x, aim.x, C.smoothing.posHalfLifeSec, dt);
-      cur.z = damp(cur.z, aim.z, C.smoothing.posHalfLifeSec, dt);
+      let gx = aim.x, gz = aim.z;
+      if (F) {
+        // 부드럽게 따라가면 움직이는 목표에 늘 v × 0.26 초만큼 뒤진다 → 목표의 빠르기만큼 앞을 본다 (뛰는 쪽의 동료가 화면 끝으로 밀리지 않게)
+        if (!mv.ok || !(dt > 0)) { mv.x = mv.z = 0; } else { mv.x = damp(mv.x, clamp((aim.x - mv.ax) / dt, -F.panMax, F.panMax), F.panHalf, dt); mv.z = damp(mv.z, clamp((aim.z - mv.az) / dt, -F.panMax, F.panMax), F.panHalf, dt); }
+        mv.ax = aim.x; mv.az = aim.z; mv.ok = true;
+        gx += mv.x * F.panLead; gz += mv.z * F.panLead;
+      }
+      cur.x = damp(cur.x, gx, F ? F.posHalf : C.smoothing.posHalfLifeSec, dt);
+      cur.z = damp(cur.z, gz, F ? F.posHalf : C.smoothing.posHalfLifeSec, dt);
       cur.hx = damp(cur.hx, aim.hx, LIFT_HALF_LIFE, dt);
-      cur.dist = damp(cur.dist, aim.dist, C.smoothing.zoomHalfLifeSec, dt);
+      if (F) zoom(F, dt); else cur.dist = damp(cur.dist, aim.dist, C.smoothing.zoomHalfLifeSec, dt);
       pose(match, alpha, opts);
     },
     snap(match, opts) {
-      if (match && match.ball) viewAim(match, 1, opts, view, aim);
+      mem.ok = mv.ok = false; zm.v = 0; zm.on = 0; zm.hold = 0;
+      if (match && match.ball) { if (view.frame) for (let k = 0; k < 3; k++) { mem.ok = false; frameAim(match, 1, opts, view, aim, mem, 0, k ? aim.dist : 0); } else viewAim(match, 1, opts, view, aim); }
       cur.x = aim.x; cur.z = aim.z; cur.hx = aim.hx; cur.dist = aim.dist; cur.sign = attackSign(match); cur.ready = true; cur.jump = false;
       ballJumped(match, 1);
       bl.t = 1;
