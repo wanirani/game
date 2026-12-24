@@ -12,13 +12,26 @@ export const DIFFICULTY = Object.freeze({
   red: Object.freeze({ id: 'red', name: '붉은 달', line: '적이 더 아프게, 더 빨리, 한꺼번에 덤벼듭니다.', dmg: 1.2, more: 1, tell: 0.88, pause: 0.85, draughts: 0 }),
 });
 export const DIFFICULTY_IDS = Object.freeze(['story', 'normal', 'red']);
+/**
+ * WHAT A BLOW WEIGHS IN CHAPTER 5 (BALANCE, round 5), by the group of the foe: damage times this, after the difficulty. The common dead were made for a hunter of 100 health; he comes to the ranch with 200, and the usual hand lost 3 to 12 % of it
+ * in most fights there. A group that is not named here (all of chapters 1 and 4) strikes as its row says, with the row itself. Never health, never a wind-up. Measured: tools/v2/workflows/piece4/logs/tune.md, "BALANCE 5"
+ */
+export const WEIGHT = Object.freeze({ road_bones: 1.6, road_ghosts: 1.6, ranch_chain: 1.2, cart_corpses: 1.2, yard_smiths: 1.2, post_rolf: 1.6, gate_rush: 1.4, side_dead: 1.6, forge_dead: 1.4, coal_bones: 1.5, rolf_again: 1.6, post_twins: 1.7, post_bern: 1.4,
+  gap_bats: 1.5, corridor_bones: 1.4, post_loren: 1.6, post_markus: 1.7, fire_bones: 1.4 });
 let cur = DIFFICULTY.normal;
 const made = { story: new Map(), red: new Map() };   // attack of the table -> the same blow in this difficulty (made once, the first time it is struck)
 export function setDifficulty(id) { cur = Object.hasOwn(DIFFICULTY, id) ? DIFFICULTY[id] : DIFFICULTY.normal; return cur.id; }
 export function difficulty() { return cur; }
+const heavy = new Map();   // factor -> { normal, story, red }: row -> the same blow, heavier (made once, the first time it is struck)
+function heavier(a, k) {
+  let T = heavy.get(k); if (T === undefined) { T = { normal: new Map(), story: new Map(), red: new Map() }; heavy.set(k, T); }
+  const M = T[cur.id]; let b = M.get(a); if (b === undefined) { b = atkOf(a); b = Object.freeze({ ...b, diff: cur.id, dmg: a.dmg > 0 ? Math.max(1, Math.round(a.dmg * k * cur.dmg * (cur.id === 'red' && a.redK !== undefined ? a.redK : 1))) : a.dmg }); M.set(a, b); }
+  return b;
+}
 /** the blow `a` (a row of enemies.js) as it is struck in the difficulty in force. normal = the row itself */
-export function atkOf(a) {
-  if (cur === DIFFICULTY.normal || a.diff !== undefined) return a;
+export function atkOf(a, group) {
+  if (a.diff !== undefined) return a; const k = group === undefined ? undefined : WEIGHT[group]; if (k !== undefined) return heavier(a, k);
+  if (cur === DIFFICULTY.normal) return a;
   const M = made[cur.id]; let b = M.get(a);
   if (b === undefined) { b = Object.freeze({ ...a, diff: cur.id, dmg: a.dmg > 0 ? Math.max(1, Math.round(a.dmg * cur.dmg * (cur.id === 'red' && a.redK !== undefined ? a.redK : 1))) : a.dmg, windup: a.snap === undefined ? a.windup * cur.tell : Math.max(a.windup * cur.tell, Math.min(a.windup, 0.45)) /* PIECE 4: a red night takes no mark under 0.45 s */, cd: [a.cd[0] * cur.pause, a.cd[1] * cur.pause] }); M.set(a, b); }
   return b;

@@ -14,7 +14,9 @@ export function makePlayer(name, R, can = {}) {
   let t = 0, tapT = 0, down = 0, act = null, actT = 0, goal = 0, lastHp = 100, shy = 0, knT = -1, ghostT = 0, blocked = 0, dirA = 0, dirT = 0, stuck = 0, lx = 0, lz = 0, esc = 0, escS = 1, circ = 1, jumpT = 0;
   const me = { cfg: C, answered: 0, missed: 0, walk: 0, wait: 0, ticks: 0, intent: '' };
   const reachOf = (a) => (a.iron !== undefined ? a.iron + 18 + (a.lunge ?? 0) : a.box ? a.box.f1 + (a.lunge ?? 0) : a.radius ? a.radius.r + a.radius.fwd + (a.lunge ?? 0) : a.arc ? a.arc.r : a.pulse ? a.pulse.r : 0);
+  const stones = (sim) => (me.stones ??= sim.W.boxes.filter((b) => b.solid && !b.walk && b.y1 - sim.hero.y > 40 && b.x0 > sim.cap.x0 + 60 && b.x1 < sim.cap.x1 - 60 && b.z0 > sim.cap.z0 + 60 && b.z1 < sim.cap.z1 - 60));   // the anvil and the pillars of the captain's hall
   me.blockedHit = () => { blocked++; };
+  me.plan = (e) => P.get(e);
   me.think = (sim, inp, seen) => {
     const h = sim.hero, E = sim.enemies; t += dt; me.ticks++;
     inp.mx = inp.mz = 0; inp.attack = inp.dash = inp.guard = inp.skill = inp.bell = inp.bellHeld = inp.jump = inp.ult = false; inp.attackHeld = false; me.intent = '';
@@ -40,7 +42,7 @@ export function makePlayer(name, R, can = {}) {
       const key = e, was = P.get(e); if (was && was.a === a && e.stateT >= was.st) { was.st = e.stateT; continue; }
       const d = Math.hypot(e.x - h.x, e.z - h.z), R0 = reachOf(a); if (d > R0 + 90) continue;
       if (seen && !seen(e)) continue;   // (looked at again on the next tick: he sees it when it comes into the picture)
-      const st = e.stateT, brk = a.guard === 'break', ok = R() < C.p;
+      const st = e.stateT, brk = a.guard === 'break', ok = R() < (a.charge && sim.cap && can.ways !== false ? Math.min(0.95, C.p + 0.25) : C.p);   // (the red lane of the captain lies there for more than a second)
       let what = 'none', from = -1; const at = t + u(C.rt[0], C.rt[1]);
       if (ok) {
         me.answered++;
@@ -49,6 +51,11 @@ export function makePlayer(name, R, can = {}) {
         else { what = R() < C.guard ? 'guard' : 'roll'; if (what === 'guard' && brk && R() >= C.wrong) what = 'roll'; if (what === 'guard' && !brk && a.guard === 'chip' && R() < C.back * 0.5) what = 'roll'; }
         if (R() < C.wait && what !== 'bell' && what !== 'leave') { from = a.windup - (what === 'guard' ? 0.11 : 0.13) + g() * 2 * C.sd; }   // (on the enemy's own clock: a hit-stop holds his arm too)
       } else me.missed++;
+      // BALANCE 5: THE CAPTAIN'S CHARGE has three answers, and he knows all three as far as his `back` and `guard` go: a stone behind him in the lane (he steps out of it and lets him run), Bran (a cell or a half sun), the parry at the last moment
+      if (ok && a.charge && sim.cap && can.bran && sim.kit.id === 'kael' && can.ways !== false) {
+        const L = [e.dirX, e.dirZ], lies = (b) => { const x = (b.x0 + b.x1) / 2 - e.x, z = (b.z0 + b.z1) / 2 - e.z, f = x * L[0] + z * L[1], l = Math.abs(z * L[0] - x * L[1]); return f > d + 20 && f < 860 && l < Math.min(b.x1 - b.x0, b.z1 - b.z0) / 2 + 10; }, call = (h.reso >= 1 || sim.chooser?.free) && h.callCd <= 0.4;
+        if (stones(sim).some(lies) && R() < C.back) { what = 'lane'; from = -1; } else if (call && R() < 0.35 + C.call * 0.6) { what = 'bran'; from = 0.3 + 0.4 * R(); } else if (R() < C.guard) { what = 'guard'; from = a.windup + Math.max(0, d - 66) / 760 - 0.1 + g() * 2 * C.sd; } else { what = 'roll'; from = a.windup - 0.1 + g() * 2 * C.sd; }
+      }
       P.set(key, { e, a, st, what, at, from, calm: from > 0 && R() < C.wait, end: a.windup - st + a.strike + t + 0.05, done: false, gone: () => e.dead || e.state !== 'attack' || e.atk !== a || e.phase === 'recover', side: R() < 0.5 ? 1 : -1, back: R() < C.back });
     }
     for (const s of sim.shots) {
@@ -73,6 +80,8 @@ export function makePlayer(name, R, can = {}) {
     }
     // ── PIECE 4, the captain's floor: the rings of the anvil are jumped, the burning line and the burning rim are left (how surely = `p`, `back`; a beginner sees the fire as well, but later) ──
     if (sim.cap && boss && h.hurtT <= 0 && !h.act) { const c = sim.cap;
+      if (can.ways !== false && can.bran && c.part < 3 && c.e.state !== 'attack' && c.backT > 0.1 && c.backT < 1.3) {   // he steps back: that is the sign of the charge. Who knows it puts a stone behind himself
+        if (me.backed !== c.count) { me.backed = c.count; me.lure = R() < C.back * 0.6; } if (me.lure) { let b = null, bd = 420; for (const q of stones(sim)) { const x = (q.x0 + q.x1) / 2, z = (q.z0 + q.z1) / 2, k = Math.hypot(c.e.x - x, c.e.z - z) || 1, w = Math.max(q.x1 - q.x0, q.z1 - q.z0) / 2 + 70, px = x + (c.e.x - x) / k * w, pz = z + (c.e.z - z) / k * w, n = Math.hypot(px - h.x, pz - h.z); if (k > w + 120 && n < bd) { bd = n; b = [px, pz]; } } if (b !== null && bd > 16) { inp.mx = (b[0] - h.x) / bd; inp.mz = (b[1] - h.z) / bd; me.walk++; me.intent = 'lure'; return; } } }
       for (const q of c.rings) if (q.on && !q.hit) { if (q.seen !== c.count) { q.seen = c.count; q.ok = R() < C.p + 0.15; q.lead = 45 + g() * 90 * C.sd * 4; } const r = Math.hypot(h.x - c.ax, h.z - c.az); if (q.ok && r - q.r > 8 && r - q.r < q.lead && h.onGround) { inp.jump = true; me.intent = 'ring'; return; } }
       for (const q of c.fires) if (q.on && q.t > C.rt[0]) { const x = h.x - q.x, z = h.z - q.z, f = x * q.dx + z * q.dz, l = z * q.dx - x * q.dz; if (f > -10 && f < q.len + 10 && Math.abs(l) < q.half + 24) { const k = l < 0 ? -1 : 1; inp.mx = -q.dz * k; inp.mz = q.dx * k; me.intent = 'floor'; return; } }
       if (c.rim.state > 0) { const m = 90 + 20 + 40 * C.back, ax = h.x < c.x0 + m ? 1 : h.x > c.x1 - m ? -1 : 0, az = h.z < c.z0 + m ? 1 : h.z > c.z1 - m ? -1 : 0; me.edge = ax || az ? (me.edge ?? 0) + dt : 0; if (me.edge > C.rt[0] * 0.6 && (ax || az) && !(act && act.what === 'guard')) { const w = can.path ? can.path(h, { x: h.x + ax * 260, z: h.z + az * 260 }) : null, x = w ? w[0] - h.x : ax, z = w ? w[1] - h.z : az, l = Math.hypot(x, z) || 1; inp.mx = x / l; inp.mz = z / l; me.intent = 'floor'; return; } }
@@ -81,6 +90,7 @@ export function makePlayer(name, R, can = {}) {
     if (act) {
       actT -= dt;
       if (act.what === 'guard') { inp.guard = true; me.intent = 'guard'; if (actT <= 0) act = null; return; }
+      if (act.what === 'lane') { const e = act.e, l = Math.abs((h.z - e.z) * e.dirX - (h.x - e.x) * e.dirZ), past = (h.x - e.x) * e.dirX + (h.z - e.z) * e.dirZ < -20; if (e.state !== 'attack' || e.phase === 'recover' || past || actT <= 0) act = null; else if (l < 96) { inp.mx = act.x; inp.mz = act.z; } me.intent = 'lane'; return; }   // (out of the red lane, and he stays out of it until the captain is past)
       if (act.what === 'roll') { inp.mx = act.x; inp.mz = act.z; if (actT <= 0) act = null; me.intent = 'roll'; return; }
       if (act.what === 'side' || act.what === 'leave') { inp.mx = act.x; inp.mz = act.z; if (act.what === 'leave') { const e = act.q.e, d = Math.hypot(h.x - e.x, h.z - e.z) || 1; inp.mx = (h.x - e.x) / d; inp.mz = (h.z - e.z) / d; if (d > reachOf(act.q.a) + 30 || act.q.gone()) act = null; } if (actT <= 0) act = null; me.intent = 'away'; return; }
       act = null;
@@ -91,6 +101,8 @@ export function makePlayer(name, R, can = {}) {
       if (q.e && d > reachOf(q.a) + 45 && q.what !== 'leave') continue;   // he is out of its reach by now
       if (q.what === 'bell') { if (h.bellOk) { inp.bell = true; me.intent = 'bell'; return; } q.what = 'roll'; if (q.a.veil && R() < C.wait) { q.from = q.a.windup - 0.13 + g() * 2 * C.sd; q.done = false; if (q.e.stateT < q.from) continue; q.done = true; } }   // (the bell still rests: a ghost nun can be rolled through as well, at the right moment)
       if (q.what === 'guard') { act = { what: 'guard' }; actT = Math.max(0.12, Math.min(q.end - t, C.hold + 0.25)); inp.dash = true; inp.guard = true; me.intent = 'guard'; return; }
+      if (q.what === 'bran') { if ((h.reso >= 1 || sim.chooser?.free) && h.callCd <= 0 && !h.act) { inp.skill = true; me.intent = 'call'; } else if (q.e.phase === 'windup') q.done = false; return; }
+      if (q.what === 'lane') { const l = (h.z - o.z) * o.dirX - (h.x - o.x) * o.dirZ, k = l < 0 ? -1 : 1; act = { what: 'lane', x: -o.dirZ * k, z: o.dirX * k, e: o }; actT = 2.4; inp.mx = act.x; inp.mz = act.z; return; }
       if (q.what === 'leave') { act = { what: 'leave', q, x: dx, z: dz }; actT = 4.5; return; }
       if (q.what === 'side') { const v = Math.hypot(q.s.vx, q.s.vz) || 1, k = (h.x - q.s.x) * -q.s.vz + (h.z - q.s.z) * q.s.vx >= 0 ? 1 : -1; act = { what: 'side', x: (-q.s.vz / v) * k, z: (q.s.vx / v) * k }; actT = 0.22; inp.mx = act.x; inp.mz = act.z; return; }
       let x = dx, z = dz;   // roll: away, or past the enemy's side (behind him) when he knows how
@@ -107,7 +119,7 @@ export function makePlayer(name, R, can = {}) {
     // ── PIECE 4: a brother kneels: he goes to him and calls Bran (the button shows him, free); played, Bran does it himself. And Bran called into a great blow, a run or a thrown hook ──
     { let kn = null, kd = 1e9; for (const e of E) if (e.kneelRelief > 0 && e.state === 'down') { const d = Math.hypot(e.x - h.x, e.z - h.z); if (d < kd) { kd = d; kn = e; } }
       if (kn !== null) { me.knee ??= t + u(C.kneel[0], C.kneel[1]) * 0.7; const own = h.kit === 'bran' || sim.kit?.id === 'bran'; if (t > me.knee && (can.bran || own) && h.hurtT <= 0) { if (kd > (own ? 95 : 150)) { if (kd < 420 && R() < 0.9) { inp.mx = (kn.x - h.x) / kd; inp.mz = (kn.z - h.z) / kd; me.walk++; me.intent = 'knee'; return; } } else if (own) { inp.bell = true; return; } else if (sim.chooser.free && !sim.ally.sign && R() < 0.12) { inp.skill = true; return; } } } else me.knee = undefined;
-      if (can.bran && kn === null && (h.reso >= 1 || sim.chooser?.free) && h.callCd <= 0 && !keep) for (const e of E) { const a = e.atk; if (e.state === 'attack' && a && e.phase === 'windup' && (a.str === 'H' || a.charge || a.chain) && Math.hypot(e.x - h.x, e.z - h.z) < 330 && R() < C.call * dt * 3) { inp.skill = true; me.intent = 'call'; return; } }
+      if (can.bran && kn === null && (h.reso >= 1 || sim.chooser?.free) && h.callCd <= 0 && !keep) for (const e of E) { const a = e.atk; if (e.state === 'attack' && a && e.phase === 'windup' && (a.str === 'H' || a.charge || a.chain) && !(a.charge && sim.cap && can.ways !== false && P.get(e)?.what !== 'none') && Math.hypot(e.x - h.x, e.z - h.z) < 330 && R() < C.call * dt * 3) { inp.skill = true; me.intent = 'call'; return; } }
     }
     // ── the fight: the nearest enemy that can be struck, else the nearest at all ──
     let hold = false; for (const [, q] of P) if (!q.done && q.calm && q.what !== 'none' && q.e.stateT > q.from - 0.32) hold = true;   // he does not begin a blow he could not get out of in time

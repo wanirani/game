@@ -1207,7 +1207,7 @@ export class Sim {
     return n < m;
   }
   startAttack(e, a) {
-    a = atkOf(a);   // BALANCE: the blow in the difficulty in force (damage, wind-up, pause)
+    a = atkOf(a, e.group);   // BALANCE: the blow in the difficulty in force (damage, wind-up, pause); a group of chapter 5 has a weight of its own
     e.state = 'attack'; e.stateT = 0; e.atk = a; e.phase = 'windup'; e.tele = 0; e.hitDone = false; e.swung = false;
     this._anim(e, a.kind === 'cast' ? 'cast' : 'attack', 0); e.animT = 0;
     this.emit('tell', e, a);

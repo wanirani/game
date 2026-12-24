@@ -114,7 +114,7 @@ void main() {
     vec2 cell = vec2(mod(si, 4.0), floor(si * 0.25));
     vUV = (cell + vec2(aCorner.x, 1.0 - aCorner.y) * 0.9375 + 0.03125) * 0.125;
   }
-  vec3 wp = p + uRight * q.x + uUp * q.y; vH = soft ? (wp.y - aF.y) / 30.0 : 1.0;
+  vec3 wp = p + uRight * q.x + uUp * q.y; vH = !soft ? 1.0 : si > 15.5 ? aCorner.y * 4.5 : (wp.y - aF.y) / 30.0;   // DRESS: a flame of floor 3 begins soft at its foot (the lowest fifth of its sheet): a row of them was cut off along one straight line
   gl_Position = uVP * vec4(wp, 1.0);
 }`;
 const P_FS = `#version 300 es

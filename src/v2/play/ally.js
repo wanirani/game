@@ -109,7 +109,9 @@ export function pressCall(S, h) {
 }
 /** (a half sun of the captain's hall, `does: 'charge'`, makes the call free; but while a blow is on its way he lands between, where he is wanted, and not on the stone behind the hunter's back) */
 const aimAt = (S, C) => { C.mark = C.kind === 1 && !(C.near.row?.does === 'charge' && struck(S)) ? C.near : null; C.knight = C.kind === 2 ? C.near : null; };
-function struck(S) { const h = S.hero, E = S.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.state !== 'attack' || e.dead || !e.active || e.hid || Math.abs(e.gy - h.y) > 130) continue; const dx = e.x - h.x, dz = e.z - h.z; if (dx * dx + dz * dz <= BRAN.aim * BRAN.aim) return true; } return false; }
+/** how far off a foe may be who is struck at: one who comes running (`charge: true`) counts from where he begins to run (BALANCE, round 5: from 420 px on Bran stepped onto the stone of the sun instead, and the charge ran past him into the hunter) */
+const far = (e) => (e.state === 'attack' && e.atk !== null && e.atk.charge === true ? e.atk.range : BRAN.aim);
+function struck(S) { const h = S.hero, E = S.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.state !== 'attack' || e.dead || !e.active || e.hid || Math.abs(e.gy - h.y) > 130) continue; const dx = e.x - h.x, dz = e.z - h.z, r = far(e); if (dx * dx + dz * dz <= r * r) return true; } return false; }
 /** the 'call' act, when there are several (sim._act; h.actT has gone on already, t0 = before) */
 export function actCall(S, h, dt, inp, t0) {
   const C = S.chooser, W = S.wheel, T = TUNE; if (inp.skillHeld !== true) C.held = false;
@@ -188,6 +190,8 @@ function room(S, x, z, r) {
   return true;
 }
 const take = (S, A, x, z, dx, dz) => { A.nx = x; A.nz = z; A.ny = S.g; const d = Math.sqrt(dx * dx + dz * dz); if (d > 1e-3) { A.ndX = dx / d; A.ndZ = dz / d; } return true; };
+/** in the lane of a run, before the one who runs: beside the hunter or close behind him the shield still meets it (gareth.js covered). Before (BALANCE, round 5): with the captain at arm's length Bran came down behind the captain's back, the cell was gone and the charge hit */
+function lane(e, x, z) { const dx = x - e.x, dz = z - e.z, f = dx * e.dirX + dz * e.dirZ, l = dz * e.dirX - dx * e.dirZ; return f > 20 && f < 200 + (e.atk.windup - e.stateT > 0 ? 700 : 0) && l < 74 && l > -74; }
 function place(S, C, A) {
   const h = S.hero, E = S.enemies, m = C.mark, k = C.knight;
   if (m !== null) { S.qx = m.x; S.qz = m.z; S.qy = (m.y ?? h.y) + STEP_UP + 40; S._gq(); if (!(S.g > -1e8)) S.g = m.y ?? h.y; return m.dir ? take(S, A, m.x, m.z, m.dir[0], m.dir[1]) : take(S, A, m.x, m.z, m.x - h.x, m.z - h.z); }
@@ -195,14 +199,15 @@ function place(S, C, A) {
   if (k !== null && !k.dead && k.kneelRelief > 0) f = k;
   else for (let i = 0; i < E.length; i++) {
     const e = E[i]; if (e.dead || e.state === 'dead' || !e.active || e.hid || e.buried || e.kneelRelief > 0 || e.low || Math.abs(e.gy - h.y) > 130) continue;
-    const dx = e.x - h.x, dz = e.z - h.z, d = dx * dx + dz * dz, a = e.state === 'attack'; if (d > BRAN.aim * BRAN.aim || (fa && !a) || (a === fa && d >= fd)) continue; f = e; fd = d; fa = a;
+    const dx = e.x - h.x, dz = e.z - h.z, d = dx * dx + dz * dz, a = e.state === 'attack', r = far(e); if (d > r * r || (fa && !a) || (a === fa && d >= fd)) continue; f = e; fd = d; fa = a;
   }
   let ux = h.dirX, uz = h.dirZ, s = 84; if (f !== null) { const dx = f.x - h.x, dz = f.z - h.z, d = Math.sqrt(dx * dx + dz * dz); if (d > 1) { ux = dx / d; uz = dz / d; } s = Math.max(BRAN.near + 2, Math.min(d * 0.5, 120, Math.max(d - f.r - BRAN.half - 12, 0))); if (f === k) s = Math.max(BRAN.near + 2, d - f.r - BRAN.half - 16); }
   const cx = h.x + ux * s, cz = h.z + uz * s, lim = BRAN.near * BRAN.near;
-  for (let ring = 0; ring <= 6; ring++) {   // the nearest free place to the best one
+  const run = f !== null && f !== k && f.state === 'attack' && f.atk !== null && f.atk.charge === true ? f : null;
+  for (let way = run === null ? 1 : 0; way < 2; way++) for (let ring = 0; ring <= 6; ring++) {   // the nearest free place to the best one (way 0: only in the lane of him who runs; way 1: anywhere)
     const n = ring === 0 ? 1 : 12; let best = 1e9, bx = 0, bz = 0, bg = 0;
     for (let j = 0; j < n; j++) {
-      const a = j * 2 * Math.PI / n, x = cx + Math.cos(a) * ring * 22, z = cz + Math.sin(a) * ring * 22, dx = x - h.x, dz = z - h.z, d2 = dx * dx + dz * dz; if (d2 < lim) continue;
+      const a = j * 2 * Math.PI / n, x = cx + Math.cos(a) * ring * 22, z = cz + Math.sin(a) * ring * 22, dx = x - h.x, dz = z - h.z, d2 = dx * dx + dz * dz; if (d2 < lim || (way === 0 && !lane(run, x, z))) continue;
       const q = -(dx * ux + dz * uz); if (q >= best || !room(S, x, z, BRAN.place)) continue; best = q; bx = x; bz = z; bg = S.g;
     }
     if (best < 1e9) { S.g = bg; return take(S, A, bx, bz, f !== null ? f.x - bx : ux, f !== null ? f.z - bz : uz); }

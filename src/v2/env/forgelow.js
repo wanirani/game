@@ -32,7 +32,7 @@ define({
   /** THE TOP OF THE ROCK beside a room, seen over its wall: { w 600, d 600, k 1 } it carries its own dark light, no collision [2 triangles for each 200 x 200] */
   rockground(G, x, y, z, o = {}) {
     const w = o.w ?? 600, d = o.d ?? 600, nx = Math.max(1, Math.round(w / 200)), nz = Math.max(1, Math.round(d / 200)), v = (i, j) => [x - w / 2 + w * i / nx, y - (i % nx && j % nz ? 14 * hash(i + x, j) : 0), z - d / 2 + d * j / nz], c = (i, j) => { const k = (0.5 + 0.8 * vnoise(i * 0.9 + x * 0.01, j * 0.8)) * (o.k ?? 1); return [0.075 * k, 0.074 * k, 0.092 * k]; };
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) G.quad4('slabs', v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j + 1), UP, { emis: 1, tint: [1.5, 1.45, 1.5], keep: true, tile: 520, mul: [c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1)], fog: 0 });
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) G.quad4('sootstone', v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j + 1), UP, { emis: 1, tint: [2.2, 2.1, 1.95], keep: true, tile: 380, mul: [c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1)], fog: 0 });
   },
   /** THE BED OF COALS IN THE GREAT FURNACE as a changing part (move 'none'): phase 0 = dead (nothing is drawn: the furnace has its own black one), 1 = it is awake. Same place as `greatfurnace` with the same { h 520, d 150 } [48 triangles] */
   furnacebed(G, x, y, z, o = {}) {

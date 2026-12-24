@@ -21,9 +21,9 @@ const SPLASH = E({ sprite: SPR.STREAK, stretch: 2.6, n: 9, spread: 0.7, speed: [
 const RISE = E({ sprite: SPR.EMBER, n: 1, shape: 3, rad: 16, h: [6, 96], speed: [24, 70], drag: 0.8, grav: -40, life: [0.5, 1.0], size: [2.6, 4.6], c0: [3, 1.3, 0.3, 1], c1: [1.6, 0.25, 0.04, 0], min: 1 });
 const LAST = E({ sprite: SPR.EMBER, n: 2, shape: 3, rad: 17, h: [0, 16], speed: [8, 40], drag: 0.8, grav: -30, life: [0.5, 0.9], size: [4.5, 7.5], c0: [3.4, 1.7, 0.45, 1], c1: [1.2, 0.18, 0.03, 0], pri: 1, min: 2 });   // the fire leaves him, from the feet up
 const SCRAPE = E({ sprite: SPR.STREAK, stretch: 2.6, n: 5, spread: 0.6, speed: [200, 520], vy: [30, 160], grav: 1000, drag: 1.6, life: [0.18, 0.42], size: [7, 12], grow: 0.5, c0: [3.6, 2.4, 1.0, 1], c1: [2.2, 0.5, 0.08, 0], floor: 2, pri: 1, min: 3 });
-const TONGUE = E({ sprite: SPR.FIRE, aspect: 1.7, fps: [12, 17], n: 1, shape: 3, rad: 7, h: [0, 8], speed: [70, 150], drag: 1.2, grav: -90, life: [0.3, 0.46], size: [54, 82], grow: 1.15, c0: [1.55, 0.95, 0.42, 0.72], c1: [1.2, 0.26, 0.04, 0], add: 0.8, fadeIn: 0.16, min: 1 });
-const TONGUE_S = E({ sprite: SPR.FIRE, aspect: 1.5, fps: [12, 17], n: 1, shape: 3, rad: 6, h: [0, 5], speed: [30, 70], drag: 1.4, grav: -60, life: [0.26, 0.4], size: [24, 38], grow: 1.1, c0: [1.55, 0.95, 0.42, 0.75], c1: [1.2, 0.26, 0.04, 0], add: 0.8, fadeIn: 0.14, min: 1 });
-const JET = E({ sprite: SPR.FIRE, aspect: 1.5, fps: [13, 18], n: 1, shape: 0, spread: 0.35, speed: [170, 300], drag: 2.2, grav: -120, life: [0.26, 0.4], size: [34, 52], grow: 1.3, c0: [1.7, 1.1, 0.5, 0.8], c1: [1.2, 0.3, 0.05, 0], add: 0.85, fadeIn: 0.08, min: 1 });
+const TONGUE = E({ floor: 3, sprite: SPR.FIRE, aspect: 1.7, fps: [12, 17], n: 1, shape: 3, rad: 7, h: [0, 8], speed: [70, 150], drag: 1.2, grav: -90, life: [0.3, 0.46], size: [54, 82], grow: 1.15, c0: [1.55, 0.95, 0.42, 0.72], c1: [1.2, 0.26, 0.04, 0], add: 0.8, fadeIn: 0.16, min: 1 });
+const TONGUE_S = E({ floor: 3, sprite: SPR.FIRE, aspect: 1.5, fps: [12, 17], n: 1, shape: 3, rad: 6, h: [0, 5], speed: [30, 70], drag: 1.4, grav: -60, life: [0.26, 0.4], size: [24, 38], grow: 1.1, c0: [1.55, 0.95, 0.42, 0.75], c1: [1.2, 0.26, 0.04, 0], add: 0.8, fadeIn: 0.14, min: 1 });
+const JET = E({ floor: 3, sprite: SPR.FIRE, aspect: 1.5, fps: [13, 18], n: 1, shape: 0, spread: 0.35, speed: [170, 300], drag: 2.2, grav: -120, life: [0.26, 0.4], size: [34, 52], grow: 1.3, c0: [1.7, 1.1, 0.5, 0.8], c1: [1.2, 0.3, 0.05, 0], add: 0.85, fadeIn: 0.08, min: 1 });
 const ASHES = E({ sprite: SPR.FLAKE, add: 0, n: 2, shape: 3, rad: 60, h: [20, 120], speed: [10, 50], drag: 0.8, grav: -20, life: [0.8, 1.4], size: [3, 6], spin: [-4, 4], c0: [0.3, 0.27, 0.26, 0.8], c1: [0.14, 0.12, 0.12, 0], min: 1 });
 const BREATH = E({ sprite: SPR.SMOKE, add: 0, n: 3, shape: 0, spread: 0.24, speed: [26, 52], drag: 1.4, life: [0.7, 1.1], size: [10, 17], grow: 2.4, c0: [0.72, 0.74, 0.8, 0.42], c1: [0.6, 0.62, 0.7, 0], fadeIn: 0.25, pri: 1, min: 3 });
 const SETTLE = E({ sprite: SPR.DUST, add: 0, n: 7, shape: 2, rad: 16, speed: [24, 70], vy: [4, 22], drag: 3, life: [0.4, 0.7], size: [16, 28], grow: 1.8, c0: [0.4, 0.37, 0.36, 0.4], c1: [0.3, 0.28, 0.28, 0], fadeIn: 0.1, pri: 1, min: 4 });
@@ -36,6 +36,7 @@ const POOL = [1.1, 0.3, 0.06, 1], EMBER = [1.5, 0.36, 0.05, 1], EMBER_D = [0.9, 
 const L_FIRE = [1, 0.46, 0.14], L_FLARE = [1, 0.74, 0.4], L_GOLD = [1, 0.8, 0.45], STAR_G = [2.2, 1.7, 0.9, 0.9];
 const P = new Float64Array(12), C = new Float64Array(5), UV = { u0: 0, v0: 0, u1: 1, v1: 1 }, V3 = new Float64Array(3), NO = Object.freeze([]);
 const LINKS = 20, RINGSEG = 44;
+const SEAM = 9, hsh = (n) => { const v = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
 /** the wall of shields as numbers: s = seconds from the first shield to the last, w = px between two shields, h = height, up = s one shield needs to stand */
 export const WALL = { n: 6, w: 74, h: 112, half: 31, up: 0.16, line: 460, out: 0.5 };
 
@@ -205,6 +206,10 @@ export class ForgeFx {
     P[0] = ax - sx * wa; P[1] = ay - sy * wa; P[2] = az - sz * wa; P[3] = ax + sx * wa; P[4] = ay + sy * wa; P[5] = az + sz * wa; P[6] = bx + sx * wb; P[7] = by + sy * wb; P[8] = bz + sz * wb; P[9] = bx - sx * wb; P[10] = by - sy * wb; P[11] = bz - sz * wb;
     UV.u0 = g.u0; UV.u1 = g.u1; UV.v0 = UV.v1 = (g.v0 + g.v1) / 2; C[0] = col[0]; C[1] = col[1]; C[2] = col[2]; C[3] = al; C[4] = 1; b.quadC(P, UV, C, mode, 0, bias);
   }
+  /** DRESS: heat in the joints of the floor from x0 to x1 (it was one ruler line across the way): SEAM pieces, each a little nearer or farther, thicker or thinner; it never breaks off, so the edge reads as before */
+  _seam(b, g, x0, x1, z, w, y, col, al, bias, sd) {
+    const l = (x1 - x0) / SEAM; let pz = z + (hsh(sd * 7.3) - 0.5) * 9; for (let i = 0; i < SEAM; i++) { const q = hsh(sd * 7.3 + i + 1), nz = z + (q - 0.5) * 9, k = 0.55 + 0.75 * hsh(sd * 3.1 + i * 1.7); this._band(b, g, x0 + l * (i - 0.12), pz, w * k, x0 + l * (i + 1.12), nz, w * (0.55 + 0.75 * hsh(sd * 3.1 + (i + 1) * 1.7)), y, col, al * (0.62 + 0.4 * q), 0, bias); pz = nz; }
+  }
   /** a red lane: a dark ground, two bright edges, it fills from the thrower's side, arrows run along it */
   _lane(b, g, gi, x, y, z, dx, dz, len, half, k, al, col) {
     const ex = x + dx * len, ez = z + dz * len, sx = -dz * half, sz = dx * half, m = len * k; this._band(b, g, x, z, half * 1.9, ex, ez, half * 1.9, y, DARK, 0.85 * al, 1, 5); this._band(b, gi, x, z, half * 1.2, ex, ez, half * 1.2, y, LANE_IN, 0.16 * al, 0, 6); if (m > 4) this._band(b, gi, x, z, half, x + dx * m, z + dz * m, half, y, LANE_IN, 0.34 * al, 0, 6);
@@ -220,7 +225,7 @@ export class ForgeFx {
     const c = this.chain; if (c.lane > 0.02 && this._seen(c.lx, c.lz, tx, tz)) this._lane(b, g, gi, c.lx, c.gy + 1.3, c.lz, c.ldx, c.ldz, c.len, 18, c.k, c.lane, LANE);
     for (let i = 0; i < this.fires.length; i++) {   // the floor glows where the fire was; before it comes a red breath runs in the grating
       const f = this.fires[i], q = f.q; if (!this._seen((q.x0 + q.x1) / 2, q.z, tx, tz)) continue; const y = (q.gy ?? 0) + 1.2, wk = q.state === 'warn' ? q.wk : 0, al = Math.max(f.hot * 0.34, wk * (0.5 + 0.2 * Math.sin(t * 22))); if (al < 0.02) continue; const h = q.d / 2;
-      this._band(b, g, q.x0, q.z, h * 1.5, q.x1, q.z, h * 1.5, y, EMBER_D, al * 0.8, 0, 5); for (let j = 0; j < 4; j++) { const z = q.z + (j - 1.5) * q.d * 0.27; this._band(b, g, q.x0 + 6, z, 7, q.x1 - 6, z, 7, y, EMBER, al, 0, 6); } if (wk > 0) for (let s = -1; s < 2; s += 2) this._band(b, g, q.x0, q.z + s * h, 5, q.x1, q.z + s * h, 5, y, LANE, wk, 0, 7);
+      this._band(b, g, q.x0, q.z, h * 1.5, q.x1, q.z, h * 1.5, y, EMBER_D, al * 0.8, 0, 5); for (let j = 0; j < 4; j++) this._seam(b, g, q.x0 + 6, q.x1 - 6, q.z + (j - 1.5) * q.d * 0.27, 9, y, EMBER, al, 6, i * 4 + j); if (wk > 0) for (let s = -1; s < 2; s += 2) this._seam(b, g, q.x0, q.x1, q.z + s * h, 6, y, LANE, wk, 7, i * 2 + s + 40);
     }
     const p = this.cap; if (p !== null && p.e) {
       for (let i = 0; i < 2; i++) { const r = this.ringR[i]; if (r > 0) this._ring(b, g, p.ax, p.rings[i].y + 1.3, p.az, r); }

@@ -50,11 +50,11 @@ try {
     ok(!L.length, `pairs as ${who}: ${m} chords of ${N.join(' ')}${L.length ? ' · ' + L.slice(0, 6).join(' | ') : ''}`); errs('pairs ' + who, e0);
   }
   if (want('held')) {
-    for (const key of ['attack', 'skill', 'bell', 'dash', 'burst']) {
+    for (const key of ['attack', 'skill', 'bell', 'roll', 'burst']) {
       const e0 = G.errors.length; await asKael(); await G.ev(() => window.__c4.put(2200, 1000, 0, 60)); await T('run', 6); await T('down', key); await G.ev(() => window.__c4.put(2300, 1000, 0, 80)); let s = null; for (let i = 0; i < 60; i++) { s = await T('run', 30); if (s.who === 'bran' && s.idle) break; } const a = await T('run', 60); await T('up', key); const b = await T('run', 20), f = await free('');
       ok(b.who === 'bran' && !f, `held ${key} while the veil gives him over: ${a.act ?? '-'} ${a.move ?? '-'} · lifted: ${b.act ?? '-'} ${b.move ?? '-'}${f ? ' · ' + f : ''}`); errs('held ' + key, e0);
     }
-    for (const key of ['attack', 'dash']) {   // the door out of the place
+    for (const key of ['attack', 'roll']) {   // the door out of the place
       const e0 = G.errors.length; await boot(fs.readFileSync('tools/v2/fixtures/saves_p2/e_card_r2_open.json', 'utf8').startsWith('{"save"') ? J(JSON.parse(fs.readFileSync('tools/v2/fixtures/saves_p2/e_card_r2_open.json', 'utf8')).save) : J(JSON.parse(fs.readFileSync('tools/v2/fixtures/saves_p2/e_card_r2_open.json', 'utf8')).save ?? JSON.parse(fs.readFileSync('tools/v2/fixtures/saves_p2/e_card_r2_open.json', 'utf8'))));
       await G.ev(() => { window.__c4.tapCard = true; }); await G.settle(); await G.run(60); await G.settle(); await G.ev(hands); const q = await G.ev(() => window.__c4.exit('to_eshville')); await T('down', key); await G.ev(([x, z]) => window.__c4.put(x, z, 0, 40, true), [q.x, q.z]); await G.run(20); let s = null; for (let i = 0; i < 40; i++) { s = await G.settle(); if (s.area === 'eshville_now' && s.idle) break; await G.run(30); } const a = await S(); await T('up', key); const f = await free('');
       ok(a.area === 'eshville_now' && !f, `held ${key} through a door: ${a.area} ${a.x},${a.z}${f ? ' · ' + f : ''}`); errs('door ' + key, e0);
