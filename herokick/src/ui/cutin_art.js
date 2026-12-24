@@ -11,7 +11,7 @@
 
 import { heroLook, faceOf, idOf } from './portrait.js';
 
-/** 그림의 눈길 자리 [x, y] (0…1) — 좁은 띠가 이 둘레를 잘라 보여 준다. 그림마다 다르면 assets/cutins/focus.json { "<경로>": [x, y] } */
+/** 그림의 눈길 자리 [x, y] (0…1) — 좁은 띠가 이 둘레를 잘라 보여 준다. 그림마다 다르면 assets/cutins/focus.json { "<경로>": [x, y, 오려 냄, 오른쪽 잘림, 아래 잘림] } — 뒤의 셋은 alphaShape 의 답을 미리 적은 것 (tools/cutin_shape.mjs) */
 const FOCUS = { special: [0.7, 0.27], ult: [0.7, 0.27], hero: [0.7, 0.27], full: [0.5, 0.16], face: [0.5, 0.3], gen: [0.46, 0.26] };
 const FOCUS_FILE = 'cutins/focus.json';
 const POP_MIN = 0.12;                 // 표본의 이만큼이 비치면 오려 낸 그림
@@ -51,8 +51,8 @@ export function artCandidates(assets, heroId, specialId, ultimate) {
   return out;
 }
 
-/** 그림의 알파를 16 × 16 으로 줄여 본다 → { pop: 비치는 곳이 넉넉하다(오려 낸 영웅), bleedR · bleedB: 오른쪽 · 아래 끝에서 잘린 그림 } */
-function alphaShape(img) {
+/** 그림의 알파를 16 × 16 으로 줄여 본다 (표에 답이 없는 그림만: 경기를 여는 동안 본 스레드에서 그림을 한 번 더 푸는 일이다) → { pop: 비치는 곳이 넉넉하다(오려 낸 영웅), bleedR · bleedB: 오른쪽 · 아래 끝에서 잘린 그림 } */
+export function alphaShape(img) {
   try {
     const c = mk('canvas');
     c.width = c.height = 16;
@@ -87,10 +87,11 @@ function loadPath(ctx, path, src, withGhost) {
     if (!A || typeof A.image !== 'function') return null;
     const img = await A.image(path).catch(() => null);
     if (!img) return null;
-    const sh = alphaShape(img);
+    const at = focusMap && Array.isArray(focusMap[path]) ? focusMap[path] : null;
+    const sh = at && at.length >= 5 ? { pop: !!at[2], bleedR: !!at[3], bleedB: !!at[4] } : alphaShape(img);
     const el = await decoded(img.src, 'ci-f-art');
     const ghost = sh.pop && withGhost ? await decoded(img.src, 'ci-f-art ci-f-ghost') : null;
-    const f = (focusMap && Array.isArray(focusMap[path]) && focusMap[path]) || FOCUS[src] || FOCUS.hero;
+    const f = at || FOCUS[src] || FOCUS.hero;
     return { el, ghost, pop: sh.pop, bleedR: sh.bleedR, bleedB: sh.bleedB, src, path, focus: f, w: img.naturalWidth || img.width || 16, h: img.naturalHeight || img.height || 9 };
   })().then((rec) => { readyPath.set(path, rec); return rec; }, () => { readyPath.set(path, null); return null; });
   byPath.set(path, job);
@@ -100,6 +101,7 @@ function loadPath(ctx, path, src, withGhost) {
 /**
  * 경기의 load: 두 팀 영웅의 필살기마다 쓸 그림을 받아 디코딩까지 끝낸다. 없는 영웅은 실루엣을 지금 그려 둔다.
  * opts = { ghost: 먹 그림자 겹을 만들 것인가(품질 mid 부터), teams: [팀0 색, 팀1 색] }
+ * 궁극기 그림(cutins/<영웅>_ult.webp)은 받지 않고 나중에 받을 것으로 돌려준다 → [{ heroId, get() }]. 부르는 쪽이 기력이 차 갈 때 get() 을 부른다 (cutin_frame.js). 늦으면 그 영웅의 그림이 대신 선다
  */
 export async function preloadArt(ctx, info, opts = {}) {
   const A = ctx && ctx.assets;
@@ -108,7 +110,7 @@ export async function preloadArt(ctx, info, opts = {}) {
     focusMap = {};
     if (typeof A.has === 'function' && A.has(FOCUS_FILE) === true) { try { focusMap = (await A.json(FOCUS_FILE)) || {}; } catch { focusMap = {}; } }
   }
-  const jobs = [];
+  const jobs = [], late = [];
   for (const heroId of ids) {
     let sps = null;
     try { sps = ctx.data.heroSpecials(heroId); } catch { sps = null; }
@@ -120,10 +122,13 @@ export async function preloadArt(ctx, info, opts = {}) {
     for (const sp of list.length ? list : [null]) {
       const cands = artCandidates(A, heroId, sp && sp.id, !!(sp && sp.kind === 'ultimate')).filter((c) => !seen.has(c.path));
       for (const c of cands) seen.add(c.path);
+      const ult = cands.findIndex((c) => c.src === 'ult');
+      if (ult >= 0) { const [c] = cands.splice(ult, 1); if (!byPath.has(c.path)) late.push({ heroId, get: () => loadPath(ctx, c.path, c.src, !!opts.ghost) }); }
       if (cands.length) jobs.push(chain(cands));
     }
   }
   await Promise.all(jobs);
+  return late;
 }
 
 /**

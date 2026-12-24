@@ -7,10 +7,11 @@ import { anim, stillMode, calmMode, menuPath, fetchPic, onColor } from '../stage
 import { src } from '../menupics.js';
 import { rareFont } from '../rarefont.js';
 import { fz } from '../../core/textzoom.js';
-import { s as svg, crest, kitOf, dressShirt, shirtInk, swatch, person, face } from '../career_art.js';
+import { s as svg, crest, kitOf, dressShirt, shirtInk, swatch } from '../career_art.js';
 import { CB } from '../../data/career/career_balance.js';
 import { getClub, clubShort } from '../../data/career/leagues.js';
 import { num, clubName, signed } from '../career_view.js';
+import { buildOf } from '../../career/attrs.js';
 
 export { el, num, clubName };
 
@@ -271,12 +272,12 @@ export { crest, kitOf, onColor, anim, stillMode, calmMode };
 
 // ── 외형을 고르는 다섯 줄 (만들기 · 외형 바꾸기) ─────────────────────────────────────────
 
-/** look 을 그 자리에서 바꾸고 onChange(열쇠) 를 부른다. 색은 칸에서, 얼굴과 머리 모양은 화살표로 → 다시 그리는 함수(무작위로 바꾼 뒤) */
-export function lookRows(kit, list, look, onChange) {
+/** look 을 그 자리에서 바꾸고 onChange(열쇠) 를, 줄을 고르면 onView(열쇠) 를 부른다. 색은 칸에서, 얼굴과 머리 모양은 화살표로 → 다시 그리는 함수(무작위로 바꾼 뒤) */
+export function lookRows(kit, list, look, onChange, onView) {
   const n = (k, from = 0) => Array.from({ length: k }, (_, i) => i + from);
   const all = {};
   const row = (key, vals, label, color) => {
-    const it = kit.row(list, { key, label: t('career.look.' + key), choice: { as: color ? 'cells' : 'step', at: Math.max(0, vals.indexOf(look[key])), options: vals.map((v) => ({ value: v, label: label(v) })), onChange: (v) => { look[key] = v; onChange(key); } } });
+    const it = kit.row(list, { key, label: t('career.look.' + key), onFocus: onView ? () => onView(key) : undefined, choice: { as: color ? 'cells' : 'step', at: Math.max(0, vals.indexOf(look[key])), options: vals.map((v) => ({ value: v, label: label(v) })), onChange: (v) => { look[key] = v; onChange(key); } } });
     if (color) {
       it.el.classList.add('cr-sw');
       [...it.el.querySelectorAll('.k2-cell')].forEach((c, i) => { c.setAttribute('aria-label', c.textContent); c.textContent = ''; c.classList.add('cr-sw-cell'); el('i', null, c).style.setProperty('background', color(vals[i])); });
@@ -291,14 +292,37 @@ export function lookRows(kit, list, look, onChange) {
   return () => { for (const [key, [it, vals]] of Object.entries(all)) it.choice.set(vals.indexOf(look[key])); };
 }
 
-/** 오른쪽에 선 선수. of() → 지금의 선수. 돌려주는 함수에 near 를 주면 얼굴을 가까이에서 본다 */
-export function bodyOf(ui, kit, parent, of, club) {
-  const box = kit.enter(el('div', 'cr-body', parent), 'fade');
-  let was = false;
-  return (near = false) => {
-    const prev = was === near ? box.firstChild : null;
-    was = near;
-    box.classList.toggle('cr-body-near', near);
-    box.replaceChildren(near ? face(ui, of(), club, { prev }) : person(ui, of(), club, { ruler: false, prev }));
+/** 외형의 줄 → 선수를 보는 자리: 얼굴과 머리는 가까이에서, 축구화는 발 앞에서 */
+export const lookView = (key) => (key === 'face' || key === 'hair' || key === 'hairCol' ? 'head' : key === 'boots' ? 'feet' : 'body');
+
+/**
+ * 오른쪽에 선 진짜 선수 (gfx/lookroom.js — 경기의 그 몸). of() → 지금의 선수. 돌려주는 함수에 보는 자리('body' · 'head' · 'feet' · 'tall')를 준다. 옆으로 밀면 돈다.
+ * 3D 가 없는 실행(시험대)에서는 빈 자리다. o = { ruler: 키 눈금, cls }
+ */
+export function bodyOf(ui, kit, parent, of, club, { ruler = false, cls = '' } = {}) {
+  const box = kit.enter(el('div', 'cr-body k2-noswipe ' + cls, parent), 'fade');
+  const P = ui.ctx.portraits;
+  let room = null, view = 'body', shut = false;
+  const show = () => {
+    if (!room) return;
+    const p = of(), css = getComputedStyle(box);
+    room.show({ id: 'me', kind: 'custom', ext: {}, look: p.look, build: buildOf(p.h, p.w), height: p.h / 100, role: p.role || 'FW', no: p.no, name: p.name, nameEn: p.nameEn, club: club ? club.id : '' },
+      { view, calm: calmMode(ui.ctx), ruler: ruler ? { color: css.getPropertyValue('--c').trim(), font: css.getPropertyValue('--cut') } : null });
   };
+  if (P && P.lookRoom) {
+    P.lookRoom().then((r) => { if (shut) return; room = r; r.el.className = 'cr-room3d'; box.prepend(r.el); show(); }, () => {});
+    el('span', 'cr-body-turn k2-sm', box, t('career.look.turn'));
+    let x = 0, on = false, v = 0, at = 0;
+    box.addEventListener('pointerdown', (ev) => { if (ev.button > 0 || !kit.alive()) return; on = true; x = ev.clientX; v = 0; at = ev.timeStamp; try { box.setPointerCapture(ev.pointerId); } catch { /* 합성한 누름 */ } });
+    box.addEventListener('pointermove', (ev) => {
+      if (!on || !room) return;
+      const d = (ev.clientX - x) * 0.55, dt = Math.max(1, ev.timeStamp - at);
+      x = ev.clientX; at = ev.timeStamp; v = v * 0.6 + (d / dt) * 0.4;
+      if (d) { room.turn(d); box.classList.add('cr-body-turned'); }
+    });
+    const up = (ev) => { if (on && room && ev.timeStamp - at < 80) room.fling(v * 130); on = false; };
+    for (const k of ['pointerup', 'pointercancel']) box.addEventListener(k, up);
+  }
+  kit.onClose(() => { shut = true; if (room) room.close(); });
+  return (to = 'body') => { view = to; box.classList.toggle('cr-body-near', to === 'head'); show(); };
 }

@@ -1,10 +1,9 @@
 // src/gfx/portrait.js — 일반 선수의 초상과 컷인 그림 (docs/CAREER_SPEC.md 8.4 · 15.4, docs/career/HOOKUP.md G). 담당 gfx-chars.
-//   createPortraits(ctx) → { bust, cut, still, stillNow, paint, paintNow, faceNow, cutNow, warm, info, clear }     앱에 하나. 화면(ui)은 chars.js 가 거는 ctx.portraits 로 부른다
+//   createPortraits(ctx) → { bust, cut, paint, paintNow, faceNow, cutNow, warm, info, clear }     앱에 하나. 화면(ui)은 chars.js 가 거는 ctx.portraits 로 부른다
 //   faceNow(def) → 찍어 둔 초상 | null      ctx 를 모르는 전광판(stage/jumbo.js)이 쓴다
 // 경기에 나오는 바로 그 몸(chars/generic.js)을 경기의 렌더러로 화면 밖 렌더 타깃에 찍어 2D 캔버스로 돌려준다. 그림 파일은 없다.
 //   초상 256×256 (머리와 가슴, 바탕은 비침) — 외형 · 옷 열쇠로 12장까지 기억. HUD · VS · 결과 · 전광판이 쓴다.
 //   컷인 512×512 (필살기 종류에 맞는 자세, 왼쪽을 본다) — 8장까지. 경기를 읽어 들일 때 필살기를 가진 선수의 것만 미리 찍는다. 다 못 찍으면 경기가 쉬는 때(골 · 킥오프)에 한 장씩 잇는다.
-//   사진 (커리어 화면: ui/career_art.js 의 흉상 · 온몸 자리에 앉는 큰 그림) — 그림 주소로 12장까지. 그려 낸 그림과 머리 · 발의 자리가 같다.
 // 이 파일도 `ext` 를 가진 선수를 처음 그릴 때에만 import() 로 들어온다. 영웅만 나오는 경기는 받지도 만들지도 않는다.
 // 렌더러의 상태(렌더 타깃 · 지우는 색 · 그림자 · 통계)는 찍은 뒤 모두 되돌린다.
 
@@ -15,9 +14,7 @@ import { genericModel, genericKey } from './chars/generic.js';
 import { mix, luma } from './chars/generic_paint.js';
 
 export const BUST_SIZE = 256, CUT_SIZE = 512;
-export const BUST_KEEP = 12, CUT_KEEP = 8, STILL_KEEP = 12;
-/** 커리어 화면의 사진: 픽셀 [너비, 높이], box = 그려 낸 그림의 눈금(흉상 200×220, 온몸 240×420 · 1 cm = 1.86)에서 앉는 자리 [x, y, 너비, 높이] */
-export const STILLS = Object.freeze({ bust: { px: [512, 512], box: [-16, 5, 234, 234] }, body: { px: [512, 896], box: [0, 0, 240, 420] } });
+export const BUST_KEEP = 12, CUT_KEEP = 8;
 const REST_MS = 250;                    // 경기가 쉬는지 보는 사이
 const INK = '#0C101C', NONE = '#8FA3C8';
 const DEG = Math.PI / 180;
@@ -36,11 +33,6 @@ export const CUT_POSES = Object.freeze({
   save: { clip: 'gk_catch_high', at: 0.4, yaw: -22, look: [-38, -12, 0], pitch: -10, h: 1.42, up: 0.2, side: -0.04 },
   ultimate: { clip: 'roar', at: 0.4, yaw: -40, look: [-38, 0, 0], pitch: -10, h: 1.25, up: 0.08, side: 0 },
 });
-/** 온몸 사진의 자세: 팔을 내리고 한쪽에 조금 기대선다. [뼈, x, y, z] (라디안) */
-const BODY_POSE = [
-  ['armL', 0.06, 0, -0.6], ['armR', 0.06, 0, 0.6], ['forearmL', -0.3, 0, 0.02], ['forearmR', -0.3, 0, -0.02], ['neck', 0.02, 0.05, 0], ['head', -0.01, 0.08, 0.02],
-  ['uplegL', -0.05, 0.08, -0.11], ['uplegR', 0.03, 0, 0.07], ['legL', 0.09, 0, 0], ['legR', 0.02, 0, 0], ['footL', -0.04, 0.12, 0.1], ['footR', -0.05, -0.04, -0.06],
-];
 const poseKind = (kind) => (CUT_POSES[kind] ? kind : 'shot');           // 모르는 종류는 차는 자세
 
 const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
@@ -61,7 +53,7 @@ let live = null;                        // 앱의 하나뿐인 사진첩 (전광
 export const faceNow = (def) => (live ? live.faceNow(def) : null);
 
 export function createPortraits(ctx) {
-  const busts = shelf(BUST_KEEP), cuts = shelf(CUT_KEEP), stills = shelf(STILL_KEEP);
+  const busts = shelf(BUST_KEEP), cuts = shelf(CUT_KEEP);
   const worn = new Map();                // 선수 id → { look, colors, role } : 이 경기에서 실제로 입은 옷
   const stat = { shots: 0, ms: 0, bodies: 0 };
   let studio = null, chain = Promise.resolve(), todo = [], timer = 0;
@@ -151,11 +143,11 @@ export function createPortraits(ctx) {
   }
 
   /**
-   * 배우를 세워 한 장 찍는다. what = 'bust' · 'still'(큰 흉상) · 'body'(온몸) 또는 컷인 종류. 배우는 처음 자세 · 처음 자리로 돌려놓는다 → { el, focus }
+   * 배우를 세워 한 장 찍는다. what = 'bust' 또는 컷인 종류. 배우는 처음 자세 · 처음 자리로 돌려놓는다 → { el, focus }
    * mirror: 컷인 틀은 왼쪽 팀(0)의 칸을 통째로 뒤집는다. 그 팀은 오른쪽을 보는 자세로 찍어 그림을 뒤집어 둔다 — 화면에서는 번호가 바로 읽힌다
    */
   function shoot(actor, what, mirror = false) {
-    const S = what === 'body' ? open(...STILLS.body.px) : open(), r = renderer(), t0 = performance.now();
+    const S = open(), r = renderer(), t0 = performance.now();
     const root = actor.root, home = root.parent, vis = root.visible, pos = root.position.clone(), rot = root.rotation.clone(), sc = root.scale.clone();
     const u = actor.uniforms, rim = u.uRim.value, rimC = u.uRimColor.value.clone(), line = actor.outline && actor.outline.visible, blob = actor.blob && actor.blob.visible;
     u.uRim.value = S.lit.uRim.value; u.uRimColor.value.copy(S.lit.uRimColor.value);
@@ -170,15 +162,7 @@ export function createPortraits(ctx) {
     };
     const skel = actor.skinned.skeleton;
     let el, focus, bleed = null, src = 'body';
-    if (what === 'body') {
-      skel.pose();
-      root.rotation.set(0, -16 * DEG, 0);
-      for (const [k, x, y, z] of BODY_POSE) { const b = bone(k); if (b) b.rotation.set(x, y, z); }
-      const k = 1 / 186;                                      // 그려 낸 온몸의 눈금 한 칸 (m). 땅은 y = 400, 몸의 가운데는 x = 104
-      place(16 * k, 190 * k, 0, 420 * k, 3 * DEG);
-      expose(S, r, root);
-      el = develop(S, S.W, 3.4); focus = [0.43, 0.12];
-    } else if (what === 'bust' || what === 'still') {
+    if (what === 'bust') {
       skel.pose();
       root.rotation.set(0, -20 * DEG, 0);
       for (const [k, s] of [['armL', -1], ['armR', 1]]) { const b = bone(k); if (b) b.rotation.z = s * 0.5; }
@@ -187,7 +171,7 @@ export function createPortraits(ctx) {
       if (hd) hd.rotation.set(-0.02, 7 * DEG, 0.02);
       place(0, 1.6, 0, 0.56, 2 * DEG);
       expose(S, r, root);
-      el = develop(S, what === 'still' ? S.W : BUST_SIZE, what === 'still' ? 4.6 : 2.6); focus = [0.5, 0.4];
+      el = develop(S, BUST_SIZE, 2.6); focus = [0.5, 0.4];
       el.hkEdges = edges(S, false);
     } else {
       const pick = CUT_POSES[poseKind(what)], P = (mirror && pick.left) || pick, sg = mirror ? -1 : 1;
@@ -232,7 +216,7 @@ export function createPortraits(ctx) {
   async function withBody(def, w, clips, fn) {
     const chars = ctx.chars;
     if (!usable() || !chars) return null;
-    if (clips) await chars.ensureLib();                         // 초상과 사진은 뼈만 돌린다: 메뉴에서 클립 묶음을 부르지 않는다
+    if (clips) await chars.ensureLib();                         // 초상은 뼈만 돌린다: 메뉴에서 클립 묶음을 부르지 않는다
     const built = await genericModel(def, { assets: ctx.assets, colors: w.colors, slotRole: w.role, warn });
     if (!built) return null;
     const actor = chars._makeActor(built, def, w.colors, -1);
@@ -256,21 +240,6 @@ export function createPortraits(ctx) {
     return queue(async () => cuts.get(k) || withBody(def, w, true, (a) => cuts.set(k, shoot(a, pk, mirror))));
   }
 
-  // ── 커리어 화면의 사진 ──
-
-  const stillKey = (def, w, what) => what + keyOf(def, w);
-  const stillNow = (def, what) => (def && def.ext ? stills.get(stillKey(def, wardrobe(def), what)) || null : null);
-  /** 구단의 첫째 옷을 입은 큰 사진 → Promise<{ href, box } | null>. what = 'bust' | 'body'. wanted() 가 거짓이면(화면이 이미 다른 것을 본다) 찍지 않는다 */
-  function still(def, what, wanted = () => true) {
-    const w = wardrobe(def), k = stillKey(def, w, what), hit = stills.get(k);
-    if (hit) return Promise.resolve(hit);
-    return queue(async () => {
-      if (stills.get(k) || !wanted()) return stills.get(k) || null;
-      const got = await withBody(def, w, false, (a) => stills.set(k, { href: shoot(a, what === 'body' ? 'body' : 'still').el.toDataURL('image/webp', 0.92), box: STILLS[what].box }));
-      await pause();
-      return got;
-    });
-  }
   /** 찍어 둔 것만 (기다리지 않는다) */
   const faceNow = (def, team) => (def && def.ext ? busts.get(keyOf(def, outfit(def, team))) || null : null);
   /** special = 필살기 id. 컷인이 뜨는 틱에 부른다. 그 자세를 아직 못 찍었으면 초상을 크게 놓는다 (얼굴 없는 실루엣보다 낫다) */
@@ -291,7 +260,7 @@ export function createPortraits(ctx) {
     return { el, focus: [0.5, 0.4], bleedL: !!(mirror ? e.bleedR : e.bleedL), bleedR: !!(mirror ? e.bleedL : e.bleedR), bleedT: false, bleedB: true, ghost: null, pop: true, src: 'body', path: '', w: CUT_SIZE, h: CUT_SIZE };
   }
 
-  /** 팀 색 바탕 + 초상 + 테 (career_art.js clubArt.paint 와 같은 짜임). 작은 칸은 얼굴을 당긴다 */
+  /** 팀 색 바탕 + 초상 + 테. 작은 칸은 얼굴을 당긴다 */
   function compose(canvas, img, w) {
     const g = canvas.getContext('2d'), { width: W, height: H } = canvas, side = w.colors.primary;
     const bg = mix(side, luma(side) > 0.6 ? '#0B1838' : '#FFFFFF', luma(side) > 0.6 ? 0.42 : 0.3);
@@ -372,9 +341,9 @@ export function createPortraits(ctx) {
   }
 
   live = {
-    bust, cut, still, stillNow, paint, paintNow, faceNow, cutNow, warm,
-    info: () => ({ busts: busts.size, cuts: cuts.size, stills: stills.size, todo: todo.length, ...stat, open: !!studio }),
-    clear() { rest(null); busts.clear(); cuts.clear(); stills.clear(); worn.clear(); close(); },
+    bust, cut, paint, paintNow, faceNow, cutNow, warm,
+    info: () => ({ busts: busts.size, cuts: cuts.size, todo: todo.length, ...stat, open: !!studio }),
+    clear() { rest(null); busts.clear(); cuts.clear(); worn.clear(); close(); },
   };
   return live;
 }

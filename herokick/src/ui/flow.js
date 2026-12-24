@@ -48,16 +48,18 @@ export async function screenFn(name, ui) {
 let warmed = null;
 /**
  * 메뉴 · 경기에서 쓸 화면과 스타일시트를 미리 받는다 (한 번). 타이틀이 누름을 받기 시작할 때 부른다 — 못 받은 것은 그 화면을 열 때 다시 받는다.
- * 차례: 메뉴의 스타일시트 · 한 벌 · 메인 메뉴와 그 그림(menupics.js 의 warmMain) → 나머지 화면 → 경기의 스타일시트 → 모드 화면. 다른 그림은 메인 메뉴가 뜬 뒤에 하나씩
+ * 차례: 메뉴의 스타일시트 · 한 벌 · 메인 메뉴와 그 그림(menupics.js 의 warmMain) → 나머지 화면 → 경기의 스타일시트. 모드 화면과 다른 그림은 메인 메뉴가 뜬 뒤에 (warmMode · menupics.js 의 warmIdle)
  */
 export function warmScreens(ui) {
   if (warmed || typeof document === 'undefined') return;
   warmed = Promise.all([loadSheets('menu'), LAZY.menu(), LAZY.loading(), ui ? ui.k2() : null, ui ? import('./menupics.js').then((m) => { m.warmMain(ui.ctx); }) : null])
     .then(([, , load]) => { if (ui) ui.ld = load; return Promise.all(['teamselect', 'pitchselect', 'matchoptions', 'vs', 'settings', 'help', 'pause', 'result', 'halftime'].map((n) => LAZY[n]())); })
     .then(() => loadSheets('match'))
-    .then(async () => { for (const n of ['cup', 'dream', 'practice', 'career']) await LAZY[n](); })          // 모드 화면: 처음 들어갈 때 칼날이 기다리지 않게
     .catch(() => { warmed = null; });
 }
+
+/** 메인 메뉴의 한 줄(menu.js 의 모드 이름)로 들어갈 때 필요한 모듈을 미리 받는다: 그 줄을 고른 순간, 그리고 메뉴에서 쉬는 동안 하나씩 — 처음 들어갈 때 칼날이 기다리지 않게 */
+export const warmMode = (id) => (['cup', 'dream', 'practice', 'career'].includes(id) ? LAZY[id]().catch(() => {}) : Promise.resolve());
 
 /** 모드 화면 모듈 (runCup · afterCup · runDream · runPractice · afterPractice …). ui 를 주면 스타일시트와 새 화면의 한 벌까지 받은 뒤에 준다 (주소로 바로 연 화면) */
 export async function modeModule(name, ui = null) {

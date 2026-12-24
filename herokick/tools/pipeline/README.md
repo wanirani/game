@@ -278,4 +278,4 @@ node tools/pipeline/synth_render.mjs --decode a.mp3,b.mp3                       
 
 ## 목소리의 높이
 
-녹음 대사의 높이만 옮길 때는 `voice_shift.py`: `python3 tools/pipeline/voice_shift.py <in> --key audio/voice/<이름>.mp3 --semitones -3 --assets <DIR>`. 길이는 그대로 두고, 옮기기 앞뒤의 길이 · 크기 · 높이 · 배음 대 잡음 · 크기 윤곽을 JSON 으로 견준다. 샤를마뉴의 세 대사가 이렇게 반음 셋 낮아졌다(원본: `ready/stage2b/assets/audio/voice/`).
+녹음 대사의 높이만 옮길 때는 `voice_shift.py`: `python3 tools/pipeline/voice_shift.py <in> --key audio/voice/<이름>.mp3 --semitones -3 --assets <DIR>`. 게임의 짧은 소리와 대사는 묶음 파일로 나가고 낱개의 원본은 `tools/audio/src/{sfx,voice}/` 에 있다: 바꾼 뒤 `node tools/audio/pack.mjs` 로 다시 묶는다. 길이는 그대로 두고, 옮기기 앞뒤의 길이 · 크기 · 높이 · 배음 대 잡음 · 크기 윤곽을 JSON 으로 견준다. 샤를마뉴의 세 대사가 이렇게 반음 셋 낮아졌다(원본: `ready/stage2b/assets/audio/voice/`).

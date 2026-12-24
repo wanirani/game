@@ -5,7 +5,8 @@
 
 import { t, clean } from '../text.js';
 import { BALANCE } from '../../data/index.js';
-import { el, px, anim, nameLines, TAN, MAIN_HEROES, grayPath, menuPath, nightPath, warmIdle, calmMode } from '../stagekit.js';
+import { el, px, anim, nameLines, TAN, MAIN_HEROES, grayPath, menuPath, nightPath, warmIdle, warmHero, calmMode } from '../stagekit.js';
+import { warmMode } from '../flow.js';
 import '../text_menu.js';
 
 /** [돌려줄 이름, 글, 기록을 만드는 함수] */
@@ -71,7 +72,7 @@ export default function menu(ui, params = {}) {
   return ui.screen({
     k2: 'picture', name: 'menu', cls: 'k2-main', back: 'title', tint: 'kor',
     strike: (v) => { const m = MODES.find((x) => x[0] === v); return m ? { hero: MAIN_HEROES[v], name: t(m[1]) } : null; },
-    shown: () => warmIdle(ui.ctx, () => !ui.ctx.match),
+    shown: () => warmIdle(ui.ctx, () => !ui.ctx.match, warmMode),
     onNav: (dir, kit) => {                               // 아래의 셋은 옆으로 놓여 있다: 좌우로도 오간다
       const at = kit.rows.at;
       if (at < N || (dir !== 'left' && dir !== 'right')) return false;
@@ -120,6 +121,7 @@ export default function menu(ui, params = {}) {
         const { U, W, H, phone } = kit;
         const rest = i >= N, first = open;
         if (!rest) open = i;
+        if (!rest && !quiet) { warmHero(ctx, MODES[i][0]); warmMode(MODES[i][0]); }
         all.forEach((b, k) => b.classList.toggle('k2-on', k === i));
         s.classList.toggle('k2-main-rest', rest);
         // 조각: 열린 칸은 넓고 나머지는 60u. 자리가 바뀐 조각은 미끄러진다
@@ -138,7 +140,7 @@ export default function menu(ui, params = {}) {
         const hero = ctx.data.getHero(MAIN_HEROES[MODES[open][0]]);
         kit.tint(hero.team);
         for (const [b, w] of [[slab, wide], [he, wide + 40 * U]]) { b.style.setProperty('--x', px(X)); b.style.width = px(w); }
-        paint.style.backgroundImage = `url("${ctx.assets.url(nightPath(hero.team))}")`;
+        kit.back(paint, nightPath(hero.team));
         const cy = 0.27 * H, l = X + TAN * (H - cy);
         kit.seat(him, hero.id, 1.26 * H, (l + Math.min(l + wide, W)) / 2 - X + 12 * U, cy);
         // 하얀 판: 줄에서는 비스듬한 끝, 아래의 셋에서는 그 글자 뒤에

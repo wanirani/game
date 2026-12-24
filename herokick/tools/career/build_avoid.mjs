@@ -3,6 +3,7 @@
 //   node tools/career/build_avoid.mjs <평문 목록 파일> [--dry]
 // 평문 목록은 저장소에 넣지 않는다. 한 줄에 한 사람: "한글 이름<TAB>로마자 표기(성 먼저, 없어도 됨)". '#' 줄은 건너뛴다.
 // '=' 로 시작하는 줄은 한 낱말로도 누구인지 아는 아주 유명한 외국 선수다: 탭으로 나눈 꼴을 적은 그대로 넣는다.
+// '-' 로 시작하는 줄은 다른 종목의 선수다: 한글 이름만 넣는다 (로마자 꼴까지 넣으면 표가 세 배로 커진다. 이름은 어느 종목이든 유명하면 피한다).
 // 쓰는 곳: src/data/career/avoid_hash.js (해시만. 이름은 되돌릴 수 없다). 게임과 같은 함수(names.js avoidForms · avoidSlots)를 쓴다.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +21,7 @@ const N = await import(pathToFileURL(path.join(ROOT, 'src/career/names.js')).hre
 export function readList(text) {
   const by = new Map();
   for (const line of text.split(/\r?\n/)) {
-    if (!line.trim() || line.startsWith('#') || line.startsWith('=')) continue;
+    if (!line.trim() || /^[#=-]/.test(line)) continue;
     const [ko, ...rest] = line.split('\t').map((s) => s.trim());
     const row = by.get(ko) || { ko, romans: [] };
     for (const r of rest) if (r && !row.romans.includes(r)) row.romans.push(r);
@@ -28,6 +29,8 @@ export function readList(text) {
   }
   return [...by.values()];
 }
+/** '-' 줄: 한글 이름만 */
+export const readBare = (text) => text.split(/\r?\n/).filter((l) => l.startsWith('-')).map((l) => l.slice(1).trim()).filter(Boolean);
 export const readSingles = (text) => text.split(/\r?\n/).filter((l) => l.startsWith('=')).flatMap((l) => l.slice(1).split('\t').map((s) => s.trim()).filter(Boolean));
 
 const lines = fs.readFileSync(file, 'utf8');
@@ -37,6 +40,8 @@ const forms = new Set();
 for (const p of people) for (const f of N.avoidForms(p.ko, p.romans)) forms.add(f);
 const alone = readSingles(lines);
 for (const x of alone) forms.add(N.normalizeName(x));
+const bare = readBare(lines);
+for (const x of bare) forms.add(N.normalizeName(x));
 
 const FP = 0.001;                                     // 오탐 0.1%: 생성기가 이름마다 세 번 보므로 낮게
 const n = forms.size;
@@ -51,4 +56,4 @@ const text = `// src/data/career/avoid_hash.js — 실존 선수 이름 회피 �
 export const AVOID = { m: ${m}, k: ${k}, n: ${n}, data: '${data}' };
 `;
 if (!process.argv.includes('--dry')) fs.writeFileSync(OUT, text);
-console.log(`people ${people.length}, forms ${n}, one-word ${alone.length}, bits ${m}, k ${k}, file ${Buffer.byteLength(text)} bytes${process.argv.includes('--dry') ? ' (dry run)' : ''}`);
+console.log(`people ${people.length} + ${bare.length} by Hangul name only, forms ${n}, one-word ${alone.length}, bits ${m}, k ${k}, file ${Buffer.byteLength(text)} bytes${process.argv.includes('--dry') ? ' (dry run)' : ''}`);

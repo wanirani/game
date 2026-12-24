@@ -181,7 +181,7 @@ function createRoom(ctx) {
   function open() {
     clearTimeout(bin); bin = 0;
     const el = document.createElement('canvas');
-    el.className = 'cr-room3d'; el.width = el.height = 1;
+    el.width = el.height = 1;                                   // 모양(클래스)은 부른 화면이 붙인다
     const h = {
       el, o: {}, view: '',
       /** def = { look, build, height(m), role, no, nameEn, club }, o = { view: 'body' | 'head' | 'feet' | 'tall', calm, ruler: { color, font } | null } */

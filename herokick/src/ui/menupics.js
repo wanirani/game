@@ -57,6 +57,8 @@ export function fetchPic(ctx, path) {
   got.set(path, g);
   return g.ready;
 }
+/** fetchPic 이 받아 둔 그림 그대로 (캔버스에 그릴 때). 아직이거나 못 받았으면 null */
+export const picOf = (path) => (hasPic(path) ? got.get(path).img : null);
 /** 이미 받아 둔 그림인가 */
 export const hasPic = (path) => !!(got.get(path) && got.get(path).ok);
 
@@ -69,21 +71,27 @@ export function warmMain(ctx) {
 }
 
 let idle = null;
+const REST_MS = 2500;                      // 메인 메뉴가 뜨고 이만큼은 받지 않는다: 메뉴의 음악과 첫 그림에 회선을 비워 준다
+/** 모드에서 처음 만나는 바탕과 그림 (빠른 대전의 첫 화면은 두 팀의 그림이고, 바탕은 불러오는 화면의 것이다) */
+const MODE_PICS = { quick: ['tunnel'], career: ['dawn', 'locker', 'town', `${M}shirt.webp`], practice: ['training'], dream: [`${M}faces.webp`] };
+const picsOf = (id) => (MODE_PICS[id] || []).map(groundPath);
+
+/** 메인 메뉴에서 그 줄을 골랐다: 누르기 전에 그 영웅과 첫 화면의 바탕부터 */
+export const warmHero = (ctx, id) => Promise.all([bigPath(MAIN_HEROES[id]), nightPath(teamOf(ctx, MAIN_HEROES[id])), ...picsOf(id)].map((p) => fetchPic(ctx, p)));
+
 /**
- * 나머지를 하나씩 이어서 받는다: 메인의 다른 영웅과 그 밤 바탕 → 지난번에 고른 두 팀 → 다른 화면의 바탕. alive() 가 거짓인 동안(경기 중)은 쉰다.
- * 메인 메뉴가 뜬 뒤에 부른다. 두 번 불러도 한 줄로만 받는다
+ * 메뉴에서 쉬는 동안 나머지를 하나씩 이어서 받는다: 지난번에 고른 두 팀(빠른 대전의 첫 화면) → 줄마다 그 영웅과 바탕 · 그 모드의 모듈(warm). alive() 가 거짓인 동안(경기 중)은 쉰다.
+ * 메인 메뉴가 뜬 뒤에 부른다. 두 번 불러도 한 줄로만 받는다. 다른 바탕은 그 화면이 스스로 받는다
  */
-export function warmIdle(ctx, alive = () => true) {
+export function warmIdle(ctx, alive = () => true, warm = null) {
   if (idle) return idle;
-  const list = [];
-  for (const h of Object.values(MAIN_HEROES).slice(1)) list.push(bigPath(h), nightPath(teamOf(ctx, h)));
-  const last = (ctx.save && ctx.save.get('last', null)) || {};
-  for (const id of [last.home || 'kor', last.away || 'fra']) list.push(...teamPics(ctx, id));
-  list.push(...['tunnel', 'desk', 'training', 'locker', 'town', 'dawn'].map(groundPath), menuPath('shirt.webp'));
+  const last = (ctx.save && ctx.save.get('last', null)) || {}, teams = [last.home || 'kor', last.away || 'fra'];
+  const jobs = [...teams.flatMap((id) => teamPics(ctx, id)).concat(picsOf('quick')).map((p) => () => fetchPic(ctx, p)), ...Object.keys(MAIN_HEROES).slice(1).flatMap((id) => [() => (warm ? warm(id) : null), () => warmHero(ctx, id)])];
   idle = (async () => {
-    for (const p of list) {
+    await new Promise((r) => setTimeout(r, REST_MS));
+    for (const job of jobs) {
       while (!alive()) await new Promise((r) => setTimeout(r, 1500));
-      await fetchPic(ctx, p);
+      await job();
     }
   })();
   return idle;

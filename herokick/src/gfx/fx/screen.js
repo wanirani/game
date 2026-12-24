@@ -146,10 +146,10 @@ export class Screen2D {
     slot.text = text;
     slot.el.textContent = text;
     set(slot.el, 'color', (opts && opts.color) || '#FFF3C4');
-    slot.t = 0; slot.life = ONO_LIFE; slot.x = x; slot.y = y; slot.z = z;
+    slot.t = 0; slot.life = (opts && opts.life) || ONO_LIFE; slot.x = x; slot.y = y; slot.z = z;
     slot.rot = rnd(-9, 9); slot.scale = (opts && opts.scale) || 1;
     slot.rank = rank;
-    slot.frac = ONO_HEIGHT[(opts && opts.tier) || 'B'] || ONO_HEIGHT.B;
+    slot.frac = (opts && opts.frac) || ONO_HEIGHT[(opts && opts.tier) || 'B'] || ONO_HEIGHT.B;      // 등급마다 제 크기 (BALANCE.feel.wordSize), 없으면 무게(tier)의 크기
     slot.seq = ++this.onoSeq;
     slot.side = -1;
   }

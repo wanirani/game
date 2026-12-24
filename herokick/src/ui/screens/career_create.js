@@ -4,8 +4,8 @@
 
 import { t, keyDevice } from '../text.js';
 import { toast } from '../toast.js';
-import { el, cue, num, tint, shirtOf, crest, fig, pf, attrRow, lookRows, bodyOf, reel, clubName } from './career_parts.js';
-import { figure, s as svg, kitOf } from '../career_art.js';
+import { el, cue, num, tint, shirtOf, crest, fig, pf, attrRow, lookRows, lookView, bodyOf, reel, clubName } from './career_parts.js';
+import { s as svg } from '../career_art.js';
 import { keysScreen } from '../career_keys.js';
 import { CB } from '../../data/career/career_balance.js';
 import { CONTINENTS, NATIONS, getNation } from '../../data/career/nations.js';
@@ -391,12 +391,12 @@ function slide(kit, group, o) {
 
 function bodyStep(ui, d, env) {
   return step(ui, { ...env.o, step: 's4', focus: 'h' }, (mk, kit, { s }) => {
-    const H = CB.create.h, side = kit.enter(el('div', 'cr-mr cr-tall', s), 'right');
+    const H = CB.create.h, draw = bodyOf(ui, kit, s, () => ({ ...d, look: { ...d.look } }), null, { ruler: true, cls: 'cr-tall' });
     const g = kit.group(el('div', 'k2-list cr-slides', mk), { axis: 'y', follow: true });
     const box = el('div', 'cr-body-lists', mk), note = foot(s);
     let ws = null;
     const paint = () => {
-      side.replaceChildren(figure(d.look, kitOf(null), { h: d.h, build: buildOf(d.h, d.w), ruler: true, cls: 'cr-sil' }));
+      draw('tall');
       const sum = attrSources(d).map((x, i) => [ATTRS[i], x.height + x.weight]).filter((x) => x[1]);
       box.textContent = '';
       const col = (cls, title, list) => { if (!list.length) return; const c = el('div', cls, box); el('h3', 'cr-lg-h', c, title); for (const [a, v] of list) pf(c, t('career.attr.' + a), (v > 0 ? '+' : '-') + Math.abs(v)); };
@@ -424,10 +424,10 @@ function lookStep(ui, d, env) {
     const list = kit.list('cr-look-list', { parent: mk });
     el('p', 'cr-make-note', mk, t('career.make.look.note'));
     const draw = bodyOf(ui, kit, s, () => ({ ...d, look: { ...d.look } }), null);
-    const again = lookRows(kit, list, d.look, (key) => draw(key === 'face'));      // 얼굴은 가까이에서, 머리와 축구화는 온몸으로 본다
-    mix = () => { env.mix = (env.mix || 0) + 1; const x = randomDraft(`${env.seed}.look${env.mix}`).look; for (const k of ['skin', 'face', 'hair', 'hairCol', 'boots']) d.look[k] = x[k]; again(); draw(false); cue(kit, 'reveal'); };
+    const again = lookRows(kit, list, d.look, (key) => draw(lookView(key)), (key) => draw(lookView(key)));
+    mix = () => { env.mix = (env.mix || 0) + 1; const x = randomDraft(`${env.seed}.look${env.mix}`).look; for (const k of ['skin', 'face', 'hair', 'hairCol', 'boots']) d.look[k] = x[k]; again(); draw('body'); cue(kit, 'reveal'); };
     kit.subs([{ label: t('career.look.mix'), key: 'mix', press: () => mix(), sfx: '' }]);
-    draw(false);
+    draw('body');
   });
 }
 
@@ -561,6 +561,8 @@ function clubStep(ui, d, clubs, pick) {
  * 만들기 전체 → { draft, club, quick(빠른 시작으로 골랐다) } | null(그만둠). params = { seed, clubs: [{ id, rank }] (지난 시즌 순위), from: 앞의 답 }
  */
 export default async function careerCreate(ui, { seed, clubs = null, from = null }) {
+  const P = ui.ctx.portraits;
+  if (P && P.warmLookRoom) P.warmLookRoom().catch(() => {});      // 넷째 걸음에 설 몸의 파일을 앞 걸음에서 받아 둔다
   const env = { seed: String(seed), kept: null, dice: 0, given: false, club: from ? from.club : null, o: {} };
   const list = clubs || clubsOf(LEAGUES[0].id).map((id, i) => ({ id, rank: i + 1 }));
   let d = from ? copy(from.draft) : defaultDraft();

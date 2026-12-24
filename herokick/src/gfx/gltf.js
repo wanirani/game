@@ -15,6 +15,7 @@ const state = {
   loader: null,
   glb: new Map(),            // path → Promise<{ scene, animations } | null>  (원본. 밖으로는 복제만 나간다)
   tex: new Map(),            // path|opts → Promise<Texture | null>
+  peeked: new Set(),         // 복제 없이 들여다보는 원본의 path (peekGLB): sweepGLB 가 건드리지 않는다
   refs: new Map(),           // 나눠 준 geometry · material · texture → 참조 수
 };
 
@@ -61,6 +62,7 @@ async function parseGLB(path) {
     scene.updateMatrixWorld(true);
     let skinned = false;
     scene.traverse((o) => { if (o.isSkinnedMesh) skinned = true; });
+    if (state.ctx.assets.stow) state.ctx.assets.stow(path);          // 푼 것을 들고 있는 동안 받은 바이트는 힙에 두지 않는다
     return { scene, animations: gltf.animations || [], skinned };
   } catch (err) {
     warn('GLB parse failed: ' + path + ' (' + (err && err.message ? err.message : err) + ')');
@@ -84,15 +86,47 @@ function addRef(r) { state.refs.set(r, (state.refs.get(r) || 0) + 1); }
 /** → { scene, animations } | null.  path 는 assets/ 아래 상대 경로. 부를 때마다 scene 의 복제. */
 export async function loadGLB(path) {
   if (!state.glb.has(path)) state.glb.set(path, parseGLB(path));
-  const src = await state.glb.get(path);
+  const p = state.glb.get(path), src = await p;
+  if (state.glb.get(path) !== p) return loadGLB(path);          // 기다리는 사이에 forgetGLB 가 내려놓았다
   if (!src) return null;
   const scene = src.skinned ? SkeletonUtils.clone(src.scene) : src.scene.clone(true);
   retain(scene);
   return { scene, animations: src.animations };
 }
 
+/**
+ * 나눠 준 복제가 하나도 남지 않은 원본을 내려놓는다 (영웅 한 명 = 도형과 1024² 질감, 약 7 MB). 받은 바이트는 assets 가 Blob 으로 맡아 두므로(stow) 다시 부르면 풀기만 한다.
+ * 부르는 쪽이 모든 복제를 disposeObject 로 치운 뒤에 부른다
+ */
+export async function forgetGLB(path) {
+  const p = state.glb.get(path), src = p && await p;
+  if (!src || state.peeked.has(path) || state.glb.get(path) !== p) return false;
+  let busy = false;
+  const own = new Set();
+  src.scene.traverse((o) => {
+    if (o.geometry) { own.add(o.geometry); if (state.refs.has(o.geometry)) busy = true; }
+    for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+      own.add(m);                                               // 배우가 제 재질로 바꿔 입은 원본 재질은 참조 수가 줄지 않는다: 도형으로만 판정한다
+      for (const k of TEX_KEYS) if (m[k] && m[k].isTexture) own.add(m[k]);
+    }
+  });
+  if (busy) return false;
+  state.glb.delete(path);
+  for (const r of own) {
+    state.refs.delete(r);
+    r.dispose();
+    const im = r.isTexture && ((r.userData && r.userData.full) || r.image);
+    if (im && typeof im.close === 'function') im.close();       // 풀어 둔 그림(ImageBitmap)은 쓰레기 치우기를 기다리지 않고 바로 놓는다
+  }
+  return true;
+}
+
+/** 쓰는 곳이 남지 않은 원본을 모두 내려놓는다 (경기장을 치운 뒤: 그 경기장에만 서던 소품) */
+export function sweepGLB() { for (const path of [...state.glb.keys()]) if (!state.peeked.has(path)) forgetGLB(path).catch(() => {}); }
+
 /** 원본을 복제 없이 본다 (경계 상자 · 메시 목록을 읽을 때). 고치지 않는다. */
 export async function peekGLB(path) {
+  state.peeked.add(path);
   if (!state.glb.has(path)) state.glb.set(path, parseGLB(path));
   return state.glb.get(path);
 }

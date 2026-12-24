@@ -181,7 +181,10 @@
 .cr-bad.cr-look-note { color: var(--bad); }
 .cr-coin.k2-coin { flex-direction: row-reverse; }
 .cr-body { position: absolute; right: calc(60 * var(--u)); top: calc(var(--top) + 6 * var(--u)); bottom: calc(var(--acth) + 12 * var(--u)); width: calc(300 * var(--u)); display: flex; align-items: flex-end; justify-content: center; }
-.cr-body > * { max-width: 100%; max-height: 100%; }
+.cr-body > .cr-room3d { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - max(16px, 20 * var(--u))); }
+.cr-body { touch-action: pan-y; cursor: grab; } .cr-body:active { cursor: grabbing; }
+.cr-body-turn { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; color: var(--dim); pointer-events: none; transition: opacity .25s; } .cr-body-turned .cr-body-turn, .cr-body-near .cr-body-turn { opacity: 0; }
+.cr-body-near .cr-room3d { -webkit-mask-image: linear-gradient(#000 74%, transparent 98%); mask-image: linear-gradient(#000 74%, transparent 98%); }
 
 /* ── 리그 ── */
 .cr-page { position: absolute; left: var(--edge); right: var(--edger); top: calc(var(--top) + 6 * var(--u)); bottom: calc(var(--acth) + 8 * var(--u)); }
@@ -441,7 +444,6 @@
 .cr-body-lists .cr-pf { min-height: calc(32 * var(--u)); } .cr-body-lists .cr-pf > span { color: var(--soft); }
 .cr-body-good .cr-pf > b { color: var(--good); } .cr-body-bad .cr-pf > b { color: var(--bad); } .cr-body-lists .cr-pf > b { font: 400 max(14px, calc(18 * var(--u)))/1 var(--cut); }
 .cr-tall { right: calc(40 * var(--u)); top: calc(var(--top) + 4 * var(--u)); bottom: calc(var(--acth) + 8 * var(--u)); }
-.cr-tall > svg { height: 100%; width: auto; } .cr-sil .cr-art-body { filter: brightness(0) invert(.86); } .cr-art-tick { font: 400 15px var(--cut); } .cr-art-mark { stroke: var(--c); }
 
 .cr-make .cr-look-list { left: 0; top: 0; width: 100%; } .cr-make-s5 .cr-mk { width: calc(470 * var(--u)); }
 .cr-make .cr-look-list .k2-line { height: max(48px, calc(66 * var(--u))); }
@@ -505,7 +507,6 @@
 
 /* ── 구단의 문장: 로딩 화면과 VS 화면이 크기를 정한다. 여기는 맞지 않을 때의 기본값 ── */
 .cr-art-crest { display: block; flex: none; }
-.cr-art-wait .cr-art-body:not(.cr-art-shot) { opacity: 0; }
 
 @media (max-height: 480px) {
   .cr-layer { --u: min(100vh / 440, 100vw / 880); }
@@ -581,7 +582,6 @@
   .cr-card-ovr { min-width: calc(100 * var(--u)); font-size: calc(92 * var(--u)); } .cr-card-names > b { font-size: calc(34 * var(--u)); } .cr-card-names > span { margin-top: 1px; } .cr-card-stats { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(5, auto); column-gap: calc(18 * var(--u)); margin-top: 6px; } .cr-card-stats .cr-pf { min-height: 32px; }
   .cr-clubs { top: 52px; bottom: calc(var(--acth) + 8px); gap: 5px; } .cr-clubcard-crest { height: calc(56 * var(--u)); margin-bottom: 4px; } .cr-clubcard > b { font-size: calc(21 * var(--u)); } .cr-clubcard > .k2-sm { margin-top: 1px; } .cr-clubstep .cr-mr { top: 62px; }
   .cr-keys-field { top: 50px; width: calc(420 * var(--u)); height: 54px; } .cr-keys-view { font-size: 32px; } .cr-keys-field > i { height: 32px; } .cr-keys-shirt { top: 6px; right: 90px; } .cr-key { height: 60px; font-size: 21px; } .cr-key-wide, .cr-key-lang, .cr-key-space { font-size: 14px; } .cr-keys-last > .cr-key { height: var(--acth); }
-  .cr-art-tick { font-size: 20px; }
 }
 
 /* ── 스타일 상점: 왼쪽에 물건, 오른쪽에 내 선수, 아래에 결정 판 하나 ── */

@@ -214,8 +214,9 @@ export function createMarks(total = 64) {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
   let now = 0, lastDeath = -1, warm = 0, lo = MAX, hi = -1, surf = SURF.grass, lifeK = 1, total0 = 0, seq = 0, kickType = 'dust_puff';
   const stepN = new Uint8Array(64);
-  // tracked skids: up to 2
-  const sk = [{ pid: -1, slot: -1, x: 0, z: 0, yaw: 0, w: 0.5, t: 0 }, { pid: -1, slot: -1, x: 0, z: 0, yaw: 0, w: 0.5, t: 0 }];
+  // tracked skids: up to 4 (sliding tackles, and bodies pushed back by a hit — wake.js)
+  const sk = [];
+  for (let k = 0; k < 4; k++) sk.push({ pid: -1, slot: -1, x: 0, z: 0, yaw: 0, w: 0.5, t: 0, body: false });
   let skN = 0;
 
   function setCap(t) {
@@ -248,7 +249,7 @@ export function createMarks(total = 64) {
     D[i * 4] = cell; D[i * 4 + 1] = now; D[i * 4 + 2] = lf; D[i * 4 + 3] = fadeIn;
     death[i] = now + lf;
     if (death[i] > lastDeath) lastDeath = death[i];
-    for (let k = 0; k < 2; k++) if (sk[k].slot === i) sk[k].pid = -1;     // ring wrapped over a tracked skid
+    for (let k = 0; k < sk.length; k++) if (sk[k].slot === i) sk[k].pid = -1;     // ring wrapped over a tracked skid
     return i;
   }
   // partial uploads: three clears an attribute's updateRanges once it has uploaded them. Frames can update without rendering
@@ -273,7 +274,7 @@ export function createMarks(total = 64) {
     for (let i = 0; i < MAX; i++) { D[i * 4 + 2] = -1; death[i] = 0; }
     pLo = 0; pHi = MAX - 1;
     range(aD, 4);   // whole buffer (merges with any span not yet uploaded)
-    lastDeath = -1; sk[0].pid = sk[1].pid = -1; skN = 0;
+    lastDeath = -1; for (const s of sk) s.pid = -1; skN = 0;
   }
   const H = (a, b) => hash(((a * 1000) | 0) + seq * 31, b);
 
@@ -298,9 +299,18 @@ export function createMarks(total = 64) {
     const yaw = Math.atan2(ev.dx || 0, ev.dz || 1);
     const i = add(R_SKID, SKID, ev.x, ev.z, yaw, 0.5, 0.2, s.t, s.life, 0.05);
     if (i < 0) return;
-    const k = skN++ & 1;
-    sk[k].pid = typeof ev.by === 'number' ? ev.by : -1; sk[k].slot = i; sk[k].x = ev.x; sk[k].z = ev.z; sk[k].yaw = yaw; sk[k].t = now;
+    const k = skN++ % sk.length;
+    sk[k].pid = typeof ev.by === 'number' ? ev.by : -1; sk[k].slot = i; sk[k].x = ev.x; sk[k].z = ev.z; sk[k].yaw = yaw; sk[k].t = now; sk[k].body = false; sk[k].w = 0.5;
     if (surf.crater && surf.crater.kind === 'divot') divot(ev.x, ev.z, 0.35, 0.8);
+  }
+  /** a body pushed back by a hit: the mark grows while the feet drag (narrower than a slide) */
+  function skid(id, x, z, dx, dz) {
+    const s = surf.skid;
+    if (!s || !size[R_SKID]) return;
+    const yaw = Math.atan2(dx, dz), i = add(R_SKID, SKID, x, z, yaw, 0.5, 0.2, s.t, s.life, 0.03);
+    if (i < 0) return;
+    const k = sk[skN++ % sk.length];
+    k.pid = id; k.slot = i; k.x = x; k.z = z; k.yaw = yaw; k.t = now; k.body = true; k.w = 0.5;
   }
   function divot(x, z, d, k = 1) {
     const c = surf.crater;
@@ -385,7 +395,7 @@ export function createMarks(total = 64) {
       kickType = (look && look.kickUp && typeof look.kickUp === 'object' && look.kickUp.type) || 'dust_puff';
       clear();
     },
-    setCap, add, clear,
+    setCap, add, clear, skid,
     addCrack(x, z, a, len, sec = 6) {
       const yaw = Math.atan2(Math.cos(a), Math.sin(a));
       if (!surf.crack) {                 // soft ground: a short ploughed furrow (skid streaks), shorter-lived than a crack
@@ -410,14 +420,15 @@ export function createMarks(total = 64) {
       now += wdt || 0;
       uniforms.uTime.value = now;
       // tracked skids grow with the slide
-      for (let k = 0; k < 2; k++) {
+      for (let k = 0; k < sk.length; k++) {
         const s = sk[k];
         if (s.pid < 0) continue;
         const p = m && m.players ? m.players[s.pid] : null;
-        if (!p || p.state !== 'slide' || now - s.t > 2.5) { s.pid = -1; continue; }
+        if (!p || (s.body ? p.y > 0.2 || Math.hypot(p.vx, p.vz) < 0.5 : p.state !== 'slide') || now - s.t > 2.5) { s.pid = -1; continue; }
         const dx = p.x - s.x, dz = p.z - s.z, len = Math.hypot(dx, dz);
+        if (s.body && len > 3.2) { s.pid = -1; continue; }      // 밀려난 자국은 짧다: 끌려가거나 자리를 옮긴 몸을 따라 끝없이 길어지지 않는다
         if (len < 0.25) continue;
-        writeMatrix(s.slot, s.x + dx * 0.5, s.z + dz * 0.5, Math.atan2(dx, dz), 0.5, len + 0.3);
+        writeMatrix(s.slot, s.x + dx * 0.5, s.z + dz * 0.5, Math.atan2(dx, dz), s.w, len + 0.3);
       }
       flush();
       warm++;

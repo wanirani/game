@@ -68,7 +68,7 @@ export function backName(name) {
     return whole.length <= BACK_MAX ? whole : FAMILY.get(family);
   }
   const parts = Array.from(given).map(syllable);
-  if (given.length > 4 && COMMON.has(given[0])) parts[0] = COMMON.get(given[0]);   // 다섯 글자가 넘는 이름의 첫 글자가 흔한 성이면 성의 표기로 (김하늘별빛 → KIMHANEUL)
+  if (given.length > 4 && COMMON.has(given[0])) parts[0] = COMMON.get(given[0]);   // 다섯 글자가 넘는 이름의 첫 글자가 흔한 성이면 성의 표기로 (김아침햇살 → KIMACHIM)
   let out = '';
   for (const p of parts) { if ((out + p).length > BACK_MAX) break; out += p; }
   return out.toUpperCase();

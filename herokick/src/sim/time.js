@@ -51,11 +51,28 @@ export function requestHold(match, ticks) {
   match.core.req.hold = Math.max(match.core.req.hold, Math.round(ticks));
 }
 
+/**
+ * 느린 화면은 한 칸에 꺾이지 않는다: feel.slowRamp[tag] = [들어가는 틱, 나오는 틱] 에 걸쳐 부드럽게 이어진다 (len 전체 길이 · from 들어가기 앞의 빠르기).
+ * 표에 없는 tag(launch · flight · prompt · goal — 길이를 틱으로 세어 맞추는 것들)는 len 이 없고 지금처럼 바로 걸리고 바로 풀린다.
+ */
 export function requestSlow(match, scale, ticks, tag, except = -1) {
   const req = match.core.req;
   const slow = { scale: clamp(scale, 0, 1), ticks: Math.max(0, Math.round(ticks)), tag, except };
+  const R = FEEL.slowRamp && FEEL.slowRamp[tag];
+  if (R) { slow.len = slow.ticks; slow.in = R[0]; slow.out = R[1]; slow.from = 1; }
   const i = req.slows.findIndex((s) => s.tag === tag);
   if (i >= 0) req.slows[i] = slow; else req.slows.push(slow);
+}
+
+const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+
+/** 슬로 하나가 이번 틱에 거는 배율 (ticks 를 줄이기 앞의 값으로 센다). */
+export function slowScaleOf(s) {
+  if (!(s.len > 0)) return s.scale;
+  const el = s.len - s.ticks + 1;                       // 이번이 몇째 틱인가 (1…len)
+  if (s.ticks <= s.out) return 1 - (1 - s.scale) * smooth(s.ticks / (s.out + 1));
+  if (el <= s.in) return s.from + (s.scale - s.from) * smooth(el / (s.in + 1));
+  return s.scale;
 }
 
 export function clearSlow(match, tag) {
@@ -173,12 +190,12 @@ export function stepTime(match) {
   }
   // 슬로모션: 남은 것 가운데 가장 느린 값. 요청한 길이만큼 정확히 걸리도록 고른 뒤에 줄인다.
   let scale = 1;
-  for (const s of time.slows) if (s.ticks > 0 && s.scale < scale) scale = s.scale;
+  for (const s of time.slows) if (s.ticks > 0) { const k = slowScaleOf(s); if (k < scale) scale = k; }
   time.scale = scale;
   for (const p of match.players) {
     if (p.hitStop > 0) { p.hitStop -= 1; p.ts = 0; continue; }
     let ts = 1;
-    for (const s of time.slows) if (s.ticks > 0 && s.except !== p.id && s.scale < ts) ts = s.scale;
+    for (const s of time.slows) if (s.ticks > 0 && s.except !== p.id) { const k = slowScaleOf(s); if (k < ts) ts = k; }
     p.ts = ts;
   }
   const b = match.ball;
@@ -205,6 +222,7 @@ export function finalizeTime(match) {
   }
   if (req.ball > 0) match.ball.hitStop = Math.max(match.ball.hitStop, req.ball);
   for (const s of req.slows) {
+    if (s.len > 0 && time.hitStop > 0) s.from = 0;       // 정지에 이어지는 슬로: 멈춘 세계가 0 에서부터 스르르 움직이기 시작한다
     const i = time.slows.findIndex((o) => o.tag === s.tag);
     if (i >= 0) time.slows[i] = s; else time.slows.push(s);
   }

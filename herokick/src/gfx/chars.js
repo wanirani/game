@@ -16,6 +16,7 @@ import { Markers } from './chars/markers.js';
 import { BallView } from './chars/ball.js';
 import { BALL_LOOK } from './flightlook.js';
 import { endScene } from './chars/stylemove.js';
+import { forgetGLB } from './gltf.js';
 
 const HERO_H = 1.8;
 const ALIGN_MAX = 0.6;                 // 14.5절: 공에 발을 맞추는 이동의 한도 (m)
@@ -26,7 +27,7 @@ const TILT_IN = Object.freeze([0.45, 1]);
 const ROOT_BACK_TICKS = 18;
 const BALL_SNAP = Object.freeze({ jump: 0.5, sec: 0.12 });   // 공 그림: 한 틱에 이보다 크게 튀면 이 시간 동안 따라간다 (sim 은 그대로)
 const BALL_VIS = BALANCE.ball.visual;                        // 가진 공은 ownedJump · ownedSec (FOOTBALL2 3.7 — sim 의 터치 · 받기가 튐을 없앴으므로 작게)
-const POOL_KEEP_LOADS = 3;             // 이만큼의 load 동안 쓰이지 않은 배우는 치운다
+const POOL_KEEP_LOADS = 2;             // 이만큼의 load 동안 쓰이지 않은 배우는 치운다: 이 경기와 바로 앞 경기의 사람만 들고 있다
 const WALK_SPEED = 1.5;                // 시간 정지의 걷기 (m/s, 그림 전용)
 // 연출 카메라(필살기의 low · dolly 샷, 골망 카메라 …)가 선수 몸 바로 앞(수평 CAM_NEAR m 안, 머리 높이 아래)에 오면 그 선수를 그리지 않는다.
 // 우연히 카메라 앞에 선 선수가 화면 절반을 덮어 4박자(BRIEF 5.1)가 안 보였다. 주인공(시전자 · 공 가진 선수 · 격돌의 둘 · 연출 중)은 빼고.
@@ -75,7 +76,7 @@ function assetsFetch(assets) {
   };
 }
 
-const FACE_WAIT_MS = 6000;             // 읽어 들이는 화면에서 초상 열 장을 기다리는 한도. 넘기면 그려 낸 초상으로 시작한다
+const FACE_WAIT_MS = 6000;             // 읽어 들이는 화면에서 초상 열 장을 기다리는 한도. 넘기면 찍히는 대로 채운다
 
 /**
  * 일반 선수의 초상 · 컷인으로 가는 문 (ctx.portraits). portrait.js 는 `ext` 를 가진 선수를 처음 그릴 때에만 들어온다
@@ -258,6 +259,7 @@ export class Chars {
       this.ballView.pitch = (info && info.pitch) || null;
       const ballP = Promise.all([this.ballView.load([...elements]), this._loadPath()]);
       for (const e of this.pool) e.busy = false;
+      this._evict(new Set(ids.map((x) => (x && x.id) || x)));      // 새 사람을 들이기 전에 먼저 치운다
       this.prepared = await Promise.all(ids.map((id, i) => this._acquire(heroes[i] || { id }, kits[i < 5 ? 0 : 1], i % 5 === 0 ? 'GK' : 'FIELD', i)));
       await ballP;
       this._prebake(this.prepared);
@@ -313,13 +315,20 @@ export class Chars {
     for (const a of actors) if (a) for (const n of PREBAKE) a.animator._action(this.src.pick(n), 0);
   }
 
-  _evict() {
-    const keep = [];
+  _evict(wanted = null) {
+    const keep = [], gone = new Set();
     for (const e of this.pool) {
-      if (!e.busy && this.loads - e.used >= (e.actor.generic ? 1 : POOL_KEEP_LOADS)) e.actor.dispose();
+      if (!e.busy && this.loads - e.used >= (e.actor.generic ? 1 : POOL_KEEP_LOADS) && !(wanted && wanted.has(e.actor.heroId))) { e.actor.dispose(); if (!e.actor.placeholder) gone.add(e.actor); }
       else keep.push(e);
     }
     this.pool = keep;
+    // 영웅은 저마다 제 도형 · 질감 · 구운 클립이 있다: 그 사람이 하나도 남지 않으면 원본까지 내려놓는다 (다시 나오면 받아 둔 바이트를 풀기만 한다)
+    for (const a of gone) {
+      if (keep.some((e) => e.actor.heroId === a.heroId)) continue;
+      if (this.lib && this.lib.forget) this.lib.forget(a.model);
+      this.proc.forget(a.rig);
+      forgetGLB('heroes/' + a.heroId + '.glb').catch(() => {});
+    }
   }
 
   // ───────────────────────── 경기 ─────────────────────────

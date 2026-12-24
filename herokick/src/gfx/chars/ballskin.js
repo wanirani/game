@@ -161,8 +161,9 @@ export class SpinTrail {
     }
     geo.setIndex(idx);
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    this.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    this.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true }));   // 두 면을 한 번에: 나눠 그리면 셰이더와 그리기 호출이 두 배
     this.mesh.name = 'ball_spin_trail';
+    this.mesh.userData.prewarm = true;            // 첫 감아차기에 끊기지 않게 stage.js 가 미리 짠다
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 3;
     this.mesh.visible = false;

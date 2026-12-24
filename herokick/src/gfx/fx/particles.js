@@ -23,6 +23,7 @@ attribute vec2 aFlip;
 uniform float uScale;
 uniform vec4 uFlipSize;
 uniform float uNear;
+uniform float uStarLane;
 varying vec4 vColor;
 varying float vShape;
 varying vec2 vFlip;
@@ -32,7 +33,9 @@ void main() {
   float k = aFlip.y < -0.5 ? 1.0 : aFlip.y < 1.0 ? uFlipSize.x : aFlip.y < 2.0 ? uFlipSize.y : aFlip.y < 3.0 ? uFlipSize.z : uFlipSize.w;
   gl_PointSize = aAlpha > 0.002 ? min(aSize * k * uScale / max(0.2, -mv.z), 320.0) : 0.0;
   if (aFlip.y > -0.5) {
-    vec4 cz = projectionMatrix * vec4(mv.xy, mv.z + min(aSize * k * 0.6, -mv.z * 0.5), 1.0);
+    // hit stars are hardly pulled forward: the striking arm and the body stand dark in front of them (dust and smoke keep the full pull)
+    float pull = uStarLane > -0.5 && abs(aFlip.y - uStarLane - 0.5) < 0.5 ? 0.1 : 0.6;
+    vec4 cz = projectionMatrix * vec4(mv.xy, mv.z + min(aSize * k * pull, -mv.z * 0.5), 1.0);
     gl_Position.z = cz.z / cz.w * gl_Position.w;
   }
   float big = aSize * k / max(0.2, -mv.z);
@@ -152,6 +155,7 @@ export class ParticlePool {
         uFlipSize: { value: new THREE.Vector4(1, 1, 1, 1) },
         uFlipShade: { value: additive ? 0 : 1 },
         uNear: { value: additive ? 0 : 1 },
+        uStarLane: { value: -1 },              // 타격 불꽃의 칸 (flipbook.js 가 건다)
       },
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -463,6 +467,7 @@ export class RingPool {
     this.life = new Float32Array(n);
     this.rgb = new Float32Array(n * 3);
     this.world = new Uint8Array(n);
+    this.hushK = 1; this.hushLeft = 0;
     // 충격파: 바깥에 밝은 앞섶, 안쪽으로 길게 사라지는 꼬리 (평평한 한 색의 테는 종이 고리로 보인다). 밝기는 점의 색에 실어 띠와 같은 셰이더 프로그램을 쓴다
     const g = new THREE.RingGeometry(RING_BAND[0], 1, 64, RING_BAND.length - 1);
     const at = g.attributes.position, tone = new Float32Array(at.count * 3);
@@ -482,8 +487,15 @@ export class RingPool {
     this.used = 0;
   }
 
+  /** 결과의 순간: 살아 있는 고리를 × k 로 옅게 하고, sec 초(실제 시간) 동안 새로 나는 고리도 그만큼 옅다 — 겹친 고리가 두 몸과 공을 덮지 않게 */
+  hush(k, sec) {
+    for (let i = 0; i < this.cap * 3; i++) this.rgb[i] *= k;
+    this.hushK = k; this.hushLeft = sec;
+  }
+
   /** (x,y,z) 에서 반경 r0 → r1 로 퍼지는 고리. 법선 (nx,ny,nz) — 기본은 땅에 누움 */
   emit(x, y, z, r0, r1, life, color, k = 1, nx = 0, ny = 1, nz = 0, world = false) {
+    if (this.hushLeft > 0) k *= this.hushK;
     const i = this.head;
     this.head = (i + 1) % this.cap;
     if (this.life[i] <= 0) this.alive++;
@@ -497,6 +509,7 @@ export class RingPool {
 
   update(rdt, wdt) {
     this.used = 0;
+    if (this.hushLeft > 0) this.hushLeft -= rdt;
     if (this.alive === 0) return;
     for (let i = 0; i < this.cap; i++) {
       if (this.life[i] <= 0) continue;

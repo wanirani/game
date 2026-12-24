@@ -293,13 +293,13 @@ export function metaTexture() {
 
 /** the four grey planes of the file → one RGBA texture (k = 1 or 1/2 size) */
 function unpack(im, k) {
-  const w = ATLAS.w * k, h = ATLAS.h * k, out = new Uint8Array(w * h * 4);
+  const w = ATLAS.w * k, h = ATLAS.h * k, out = new Uint8Array(w * h * 4), all = new Uint32Array(out.buffer);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const g = cv.getContext('2d', { willReadFrequently: true });
   for (let p = 0; p < 4; p++) {                                               // one plane at a time: a quarter of the memory
     g.drawImage(im, (p & 1) * ATLAS.w, (p >> 1) * ATLAS.h, ATLAS.w, ATLAS.h, 0, 0, w, h);
-    const a = g.getImageData(0, 0, w, h).data;
-    for (let i = 0, n = w * h; i < n; i++) out[i * 4 + p] = a[i * 4];
+    const a = new Uint32Array(g.getImageData(0, 0, w, h).data.buffer), up = p * 8;   // whole pixels at a time (little-endian, like every device that runs this)
+    for (let i = 0, n = w * h; i < n; i++) all[i] |= (a[i] & 255) << up;
   }
   return { out, w, h };
 }

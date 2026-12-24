@@ -466,8 +466,6 @@ export class Hud {
         const look = heroLook(this.ctx.data, heroId, team);
         drawPortrait(c, look.hero ? { ...look.hero, id, role } : { id, name: '?', role }, look.team, look.elementColor);
       }
-      const art = this.ui && this.ui.clubArt;       // 도전 모드: 구워 둔 얼굴
-      if (art) art.paint(c, heroId, team);
       if (heroId.ext && this.ctx.portraits) this.ctx.portraits.paint(c, heroId, team);   // 일반 선수: 경기의 그 몸
       this.portraitCache.set(key, c);
     }

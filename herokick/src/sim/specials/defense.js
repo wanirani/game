@@ -23,7 +23,7 @@ import { setState, refreshInv, stagger, stun, knockdown, isHittable } from '../p
 import { ballGive, ballFree, ballRadius } from '../physics.js';
 import {
   SP, L, W, PR, BR, emitSpecial, finish, spawnEnt, endEnt, entById, specialHit, isOpponent, segDist, clampPlayer,
-  impact, spawnSummonProp, summonEvent, decide, dutyOf, defenseSlow,
+  impact, spawnSummonProp, summonEvent, decide, dutyOf,
 } from './common.js';
 import { DUEL_DRIBBLE } from './duel.js';
 import { ultLoss } from './ultimate.js';
@@ -340,7 +340,6 @@ function shockTick(match, R, p) {
   if (victims.length) {
     if (victims.includes(D.from)) { victims.splice(victims.indexOf(D.from), 1); victims.unshift(D.from); }      // 공 가졌던 상대가 먼저
     impact(match, R, 'player', victims, p.x, 0, p.z, R.power);
-    defenseSlow(match);
   }
   // 범위 안의 자유 공은 시전자에게 날아온다 (맞은 선수가 흘린 공도)
   const b = match.ball;
@@ -402,7 +401,6 @@ function rushTick(match, R, p) {
       ballGive(match, p, 'steal', 'special');
       specialHit(match, R, q.id, { poise: Math.max(RU.poiseCarrier, q.poise + 1), launch: { x: D.fx * RU.knockback, y: 3, z: D.fz * RU.knockback }, point, dir, pop: 0 });
       impact(match, R, 'player', [q.id], q.x, 1, q.z, R.power);
-      defenseSlow(match);
       toRecovery(match, R, p, RU.hitRecovery);
       p.vx *= 0.3; p.vz *= 0.3;
       return;
@@ -411,7 +409,6 @@ function rushTick(match, R, p) {
     if (res.hit) {
       impact(match, R, 'player', [q.id], q.x, 1, q.z, R.power);
       if (res.down || res.launched) D.fell = true;
-      defenseSlow(match);
     }
   }
 }
@@ -508,7 +505,6 @@ function pullTick(match, R, p) {
  */
 function pullSteal(match, R, p, q) {
   R.data.from = q.id;
-  defenseSlow(match);
   const b = match.ball;
   const dx = p.x - b.x; const dz = p.z - b.z; const n = Math.hypot(dx, dz);
   if (n <= TAKE_DIST + PR) { ballGive(match, p, 'steal', 'special'); return; }
@@ -543,7 +539,7 @@ function armFreeze(match, R, p) {
   }
   breakClones(match, R, e.x, e.z, FZ.radius);
   impact(match, R, victims.length ? 'player' : 'ground', victims, e.x, 0, e.z, R.power);
-  if (victims.length) { decide(match, R, 'freeze', true, victims[0], e.x, 0, e.z); defenseSlow(match); } else decide(match, R, 'miss', false, -1, e.x, 0, e.z);
+  if (victims.length) { decide(match, R, 'freeze', true, victims[0], e.x, 0, e.z); } else decide(match, R, 'miss', false, -1, e.x, 0, e.z);
 }
 
 /** 속박 장판 한 틱 (ents 의 진행에서): 상대만 0.5배 · 속박 최소 45틱. */
@@ -632,7 +628,6 @@ function wallTake(match, e, q) {
   e.data.ball = b.lastTouchTick; e.data.from = q.id;
   const d = dutyOf(match, e.id);
   if (d) { d.data.vic = q.id; d.data.fell = true; d.data.ball = b.lastTouchTick; }
-  defenseSlow(match);
 }
 
 /** 개체만 남은 방벽의 special 사건 공통 칸 (기록이 끝났을 수 있다). */

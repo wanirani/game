@@ -46,6 +46,9 @@ export class Decals {
   /** 갈라진 금 하나: (x,z) 에서 방향 a(라디안, +X 기준 XZ 평면) 로 길이 len */
   addCrack(x, z, a, len, color, seconds = FXB.decalSeconds) { if (this.impl) this.impl.addCrack(x, z, a, len, seconds); }
 
+  /** 밀려나는 몸의 끌린 자국: 선수 id 를 따라 길어진다 (wake.js) */
+  skid(id, x, z, dx, dz) { if (this.impl && this.impl.skid) this.impl.skid(id, x, z, dx, dz); }
+
   /** 그을음 하나 (지름 d). 돌림은 위치의 해시로 정한다 (Math.random 을 쓰지 않는다) */
   addScorch(x, z, d, color, seconds = FXB.decalSeconds) { if (this.impl) this.impl.addScorch(x, z, d, seconds); }
 

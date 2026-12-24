@@ -275,6 +275,7 @@ export class Actor {
     if (this.blob && this.blob.parent) this.blob.parent.remove(this.blob);
     if (this.outline && this.outline.parent) { this.outline.parent.remove(this.outline); this.outline.material.dispose(); }
     if (this.root.parent) this.root.parent.remove(this.root);
+    if (this.skinned && this.skinned.skeleton) this.skinned.skeleton.dispose();      // 뼈 질감: 치우지 않으면 경기마다 열 장씩 남는다
     disposeObject(this.model);
   }
 }

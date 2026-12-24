@@ -2,13 +2,14 @@
 //
 // feel.js 가 고른 진동(등급 표의 haptic: ms 또는 [켬, 끔, 켬…])을 기기에 맞게 낸다:
 //   패드   등급(C · B · A · S)마다 두 모터의 세기와 길이 범위 (BALANCE.feel.haptics.pad · padMs). 패턴은 켬 구간마다 따로 울린다
-//   터치   touchFrom 등급(A)부터만 navigator.vibrate — 작은 일마다 울리면 배터리가 닳는다
+//   터치   내 선수가 주거나 받은 접촉만, 등급마다 제 길이로 (BALANCE.feel.haptics.touch). 패스 · 트랩 · 남의 접촉은 울리지 않는다
 //   키보드 진동이 없다. 대신 소리에 50 Hz 낮은 층이 붙는다 (audio/matchfx.js 의 _feel · BALANCE.feel.audio.kbSub)
 // 실제 울림은 core/input.js 의 rumble 하나를 거친다 (설정의 '진동' 끔도 거기서 본다).
 
 import { BALANCE } from '../../data/index.js';
 
 const RANK = { C: 0, B: 1, A: 2, S: 3 };
+let busyUntil = -1, busyRank = -1;     // 터치: 지금 울리는 무늬가 끝나는 때(ms) · 그 등급
 const mags = { weak: 0, strong: 0 };   // rumble 에 넘기는 세기 (부를 때마다 새로 만들지 않는다)
 
 /** 지금 기기에서 이 등급이 진동을 내는가 (그림 쪽이 키보드 대체를 고를 때도 쓴다) */
@@ -27,9 +28,9 @@ export function keyboardBoost(ctx, tier) {
 }
 
 /**
- * 진동 한 번 → 울렸으면 true.  hap = ms | [켬, 끔, 켬…] ms,  tier = 'C' | 'B' | 'A' | 'S'.
+ * 진동 한 번 → 울렸으면 true.  hap = ms | [켬, 끔, 켬…] ms,  tier = 'C' | 'B' | 'A' | 'S',  cls = 등급 이름(터치의 표),  mine = 사람이 낀 접촉인가.
  */
-export function haptic(ctx, hap, tier) {
+export function haptic(ctx, hap, tier, cls = '', mine = true) {
   const input = ctx && ctx.input;
   if (!hap || !input || typeof input.rumble !== 'function') return false;
   const H = BALANCE.feel.haptics;
@@ -45,8 +46,14 @@ export function haptic(ctx, hap, tier) {
     return ms > 0;
   }
   if (device === 'touch') {
-    if ((RANK[tier] || 0) < (RANK[H.touchFrom] || 0)) return false;
-    input.rumble(Array.isArray(hap) ? hap : Math.round(hap));
+    const T = H.touch || {}, v = cls in T ? T[cls] : (RANK[tier] || 0) >= 2 ? hap : 0;
+    if (!v || (!mine && !(H.touchAll || []).includes(cls))) return false;
+    const now = performance.now(), rank = RANK[tier] || 0;
+    if (now < busyUntil && !(rank > busyRank)) return false;      // 울리는 중 · 바로 뒤에는 더 큰 등급만
+    let ms = 0;
+    if (Array.isArray(v)) { for (const q of v) ms += q; } else ms = v;
+    busyUntil = now + ms + (H.touchGapMs || 0); busyRank = rank;
+    input.rumble(v);
     return true;
   }
   return false;

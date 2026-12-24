@@ -6,7 +6,7 @@
 // 바뀌는 동안의 누름은 하나만 남겨 두었다가 다 열린 뒤에 한다. 번쩍임 줄이기 · 움직임 줄이기면 짧게 어두워졌다 밝아지는 것으로 대신한다.
 
 import { el } from './hud.js';
-import { src, bigPath, nightPath, groundPath } from './menupics.js';
+import { src, bigPath, nightPath, groundPath, hasPic } from './menupics.js';
 
 const CLOSE = 'cubic-bezier(.5,0,.2,1)';
 const OPEN = 'cubic-bezier(.6,0,.2,1)';
@@ -109,7 +109,12 @@ export class Blades {
     const an = (n, fr, duration) => n.animate(fr, { duration, easing: SNAP, fill: 'both' });
     an(band, [{ transform: 'scaleY(.16)' }, { transform: 'none' }], 80);
     an(wedge, [{ transform: 'translateX(100%)' }, { transform: 'none' }], 90);
-    if (url) { const m = el('img', null, s); m.alt = ''; m.src = url; an(m, [{ transform: `translateX(${420 * u}px) scale(1.12)` }, { transform: 'none' }], 105); }
+    // 아직 받지 못한 그림(느린 회선에서 곧바로 누름)이면 온 때부터 날아든다. 칼날이 먼저 덮으면 띠와 이름만으로 지나간다
+    if (url) {
+      const m = el('img', null, s), go = () => an(m, [{ transform: `translateX(${420 * u}px) scale(1.12)` }, { transform: 'none' }], 105);
+      m.alt = ''; m.src = url;
+      if (m.complete || hasPic(bigPath(g.o.hero))) go(); else { m.style.opacity = '0'; m.onload = () => { if (m.isConnected) { m.style.opacity = ''; go(); } }; }
+    }
     const b = el('b', null, s, g.o.name || '');
     an(b, [{ transform: `translate(${-300 * u}px, -50%)` }, { transform: 'translate(0, -50%)' }], 95);
   }

@@ -10,6 +10,7 @@ import { col } from './elements.js';
 import { rigSummon, HORSE_COAT } from './summonrig.js';
 import { RIDE_POINT } from '../ride.js';
 import { fitMap } from '../chars/lite.js';
+import { whiteMap } from './walls.js';
 
 const GLOW_K = 2.2;
 const _c = new THREE.Color();
@@ -152,10 +153,10 @@ function paint(kind, c1, c2, mats) {
       m = new THREE.MeshBasicMaterial({ color: col(c1).clone(), transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
       break;
     case 'dark':
-      m = new THREE.MeshLambertMaterial({ color: col(c1).clone().multiplyScalar(0.35) });
+      m = new THREE.MeshLambertMaterial({ map: whiteMap(), color: col(c1).clone().multiplyScalar(0.35) });
       break;
-    case 'c2': m = new THREE.MeshLambertMaterial({ color: col(c2).clone() }); break;
-    default: m = new THREE.MeshLambertMaterial({ color: col(c1).clone() });
+    case 'c2': m = new THREE.MeshLambertMaterial({ map: whiteMap(), color: col(c2).clone() }); break;
+    default: m = new THREE.MeshLambertMaterial({ map: whiteMap(), color: col(c1).clone() });
   }
   m.transparent = true;                   // ents.js 의 _occlusion 이 셰이더를 새로 짜지 않게
   mats.push(m);

@@ -1365,7 +1365,7 @@ function play3Rules(R) {
         S.step(m, [team === 0 ? P(c) : N]);
         for (const e of m.events) {
           if (e.type === 'shot' && e.by === me) { out.band = e.band || (m.ball.shot && m.ball.shot.band); out.v0 = m.ball.shot ? m.ball.shot.speed : 0; }
-          if (e.type === 'shotThrough') { out.v.push(e.speed); out.stag += m.players[e.body].state === 'stagger' || m.players[e.body].state === 'hit' ? 1 : 0; const er = checkEvent(e); if (er && er.length) out.ev.push(...[].concat(er)); }
+          if (e.type === 'shotThrough') { out.v.push(e.speed); out.stag += ['stagger', 'hit', 'launched'].includes(m.players[e.body].state) ? 1 : 0; const er = checkEvent(e); if (er && er.length) out.ev.push(...[].concat(er)); }
           if (e.type === 'ballBody') out.body++;
         }
         if (out.band && m.ball.mode === 'free') out.x = Math.max(out.x, m.ball.x * dir);

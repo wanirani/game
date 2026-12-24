@@ -4,7 +4,7 @@
 
 import * as THREE from '../three.js';
 import { loadTexture } from '../gltf.js';
-import { col, hdr } from './util.js';
+import { col, hdr, whiteDot } from './util.js';
 
 const SKY_RADIUS = 360;
 
@@ -263,7 +263,7 @@ export function buildSea(look, shoreZ = -23) {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, depth + up).rotateX(-Math.PI / 2), mat);
   sea.position.set(0, -0.015, shoreZ + up - (depth + up) / 2);
   sea.name = 'sea';
-  const wetMat = new THREE.MeshStandardMaterial({ color: col(look.ground.outer).multiplyScalar(0.72), roughness: 0.55 });
+  const wetMat = new THREE.MeshStandardMaterial({ map: whiteDot(), color: col(look.ground.outer).multiplyScalar(0.72), roughness: 0.55 });
   const wet = new THREE.Mesh(new THREE.PlaneGeometry(900, 5).rotateX(-Math.PI / 2), wetMat);
   wet.position.set(0, -0.03, shoreZ + 2.4);
   wet.receiveShadow = true;

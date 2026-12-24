@@ -133,7 +133,7 @@ export const BALANCE_AI = {
       trapTouchline: 4, trapGoalSide: 2,
       // 상자 지키기를 압박보다 먼저 맡긴다: 공 가진 상대가 상자(x′ < −boxGuardX, |z| < boxGuardZ) 밖일 때. 접지가 lastSlowTraction 아래인
       // 경기장(얼음 · 달)에서는 공 x′ 가 lastTriggerX + lastSlowExtra 부터 (되돌아 뛰기가 느리다)
-      boxGuardX: lineAt(12), boxGuardZ: wideAt(8), lastSlowTraction: 0.65, lastSlowExtra: 4, press2MaxTicks: 45, trapMaxTicks: 25, // 둘째 압박은 이 틱 안에 닿을 수 있을 때만: 사람 대신 · 덫
+      boxGuardX: lineAt(12), boxGuardZ: wideAt(8), lastSlowTraction: 0.65, lastSlowExtra: 4, press2MaxTicks: 45, trapMaxTicks: 18, // 둘째 압박은 이 틱 안에 닿을 수 있을 때만: 사람 대신 · 덫 (25 → 18: 뺏은 사람이 빨리 나가 쫓는 수비가 늘어 R27a .72 → .68)
       special: { shockRadius: 3.5, rushRange: 7, rushArc: 0.4363, pullRange: 10, wallRange: 8, wallMinSpeed: 2, freezeRange: 8 },
     },
     // 골키퍼 (§5.7): 크로스 잡기(골라인 claimLine m · 골키퍼 claimRadius m 안 · claimMargin 틱 먼저), 뒷공간 공 줍기(sweepDist m · 공격수보다 sweepMargin 틱 먼저),
@@ -159,6 +159,8 @@ export const BALANCE_AI = {
     // 마지막으로 gk.readNear 와 shot.through.deflect 까지 넣은 값은 69% (336판, 골 3.2 : 2.5, 몰다 뺏긴 횟수 3.2/분).
     // 어려움 · 전설의 gkReactionAdd −2 → −1 · −3 → −2: 마무리를 고치니 어려움의 승점률이 12% (48판)까지 내려갔고 사람의 퍼펙트 슛이 6.5% 만 들어갔다. −1 이면 25–33% (48판씩)다.
     // 듣지 않은 것: decisionTicks 14 → 12 와 noise .1 → .09 (88%, 뺏긴 횟수 3.7), markDist 1.5 → 1.2 (68%, 같은 씨앗의 66% 와 차이 없음), 돌파 필살기를 아끼기 (70%).
+    // 타격감 다듬기: 뺏은 사람이 바로 나가고 멈춤이 줄어 사람 봇의 승점률이 63.8% 에서 75.0% 로 올랐다 (240판씩, 시드 20260 · 777).
+    // 보통의 humanKiGainScale .95 → .88 · kiGainScale 1.0 → 1.03 으로 다시 67.1% (68.3 · 65.8). gkReactionAdd −1 은 C1 이 66.1% 로 넘어 쓰지 않았다.
     difficulty: {
       easy: {
         name: '쉬움', reactionTicks: 24, decisionTicks: 30, aimError: 1.6, passError: 1.5, noise: 0.25,
@@ -173,7 +175,7 @@ export const BALANCE_AI = {
         chargeSkill: 0.5, finish: { perfect: 0.8, corner: 1, free: 1.2, range: 13 }, tackleChance: 0.45, comboMax: 2, aggressionPerSec: 0.15,
         dodgeChance: 0.2, perfectDodgeShare: 0.25, specialUse: 0.9, defSpecialUse: 0.7,
         gkReactionAdd: 0, gkRead: 0.5, gkSpecialUse: 0.95, gkTiming: [0.3, 0.5, 0.2], mash: 0.7,
-        fooled: 0.7, speedScale: 1.0, kiGainScale: 1.0, humanKiGainScale: 0.95, leadMercyTicks: 4,
+        fooled: 0.7, speedScale: 1.0, kiGainScale: 1.03, humanKiGainScale: 0.88, leadMercyTicks: 4,
         markDist: 1.5, pressers: 1, passReact: 22, wary: 9, tackle: { aiWin: 0.45, chargeReact: 28, chargeScale: 0.5 },
       },
       hard: {
@@ -198,11 +200,13 @@ export const BALANCE_AI = {
   // ───────────────────────────────────────────────────────── 필살기
   special: {
     // 컷인 정지(틱). first = 그 경기에서 처음, repeat = 두 번째부터. 설정 '짧게' = short, '끔' = off.
+    // own = 사람 팀이 컴퓨터를 상대로 두 번째부터 쓸 때: 멈추지 않고 띠가 움직이는 경기 위로 흐른다(누르면 바로 나간다).
+    // 상대가 쓴 것은 멈춤이 곧 "온다" 는 예고이므로 repeat 을 지킨다 (준비 틱만으로는 손가락이 반응하기에 짧다)
     cutin: {
-      shot: { first: 54, repeat: 24 },
-      dribble: { first: 24, repeat: 14 },
-      defense: { first: 24, repeat: 14 },
-      save: { first: 30, repeat: 18 },
+      shot: { first: 48, repeat: 20 },
+      dribble: { first: 21, repeat: 12, own: 0 },
+      defense: { first: 21, repeat: 12, own: 0 },
+      save: { first: 24, repeat: 12 },
       ultimate: { first: 120, repeat: 60 },
       short: 20,
       off: 6,
@@ -211,7 +215,7 @@ export const BALANCE_AI = {
     // hidden = 사라짐(vanish)이 숨는 틱, riseTicks = 드롭이 오르는 틱,
     // slowMax = 느리게 나는 구간이 이 실제 틱(보통 설정)을 넘으면 그만큼 빠르게, graze = 스친 상대만 멈추는 틱(전체는 멈추지 않는다),
     // resultStop · resultShow = 결과를 멈춘 채 · 움직이며 보여 주는 실제 틱
-    flight: { cap: 34, scale: { long: 0.32, normal: 0.4, short: 0.6 }, fastFrom: 5, hidden: 12, riseTicks: 40, slowMax: 56, graze: 6, resultStop: 18, resultShow: 18,
+    flight: { cap: 34, scale: { long: 0.32, normal: 0.4, short: 0.6 }, fastFrom: 5, hidden: 12, riseTicks: 40, slowMax: 56, graze: 6, resultStop: 12, resultShow: 18,
       perfectSave: { scale: 0.35, ticks: 18 } }, // 완벽한 필살 세이브의 결과 뒤 느린 화면
     slowGap: 300, // 'defense' · 'shot' 느린 화면은 저마다 이 틱에 한 번만 (PLAY3 2.7)
     // 컴퓨터 팀의 필살 수비 간격 (PLAY3 2.8, 상대가 사람 팀일 때): 난이도별 초에 한 번. 사람이 공을 받은 지 freshTicks 틱이 안 되었으면 쓰지 않는다
@@ -279,6 +283,7 @@ export const BALANCE_AI = {
       },
     },
     dribble: {
+      hitStop: 4, // 제친 상대만 이만큼 선다 (달리는 쪽과 경기는 멈추지 않는다)
       dash: {
         windup: 8, active: 30, recovery: 10, speed: 16, steer: 1.2, // steer rad/s
         hitRadius: 1.0, poise: 45, knockback: 6.0, knockUp: 3.0, wallStagger: 30,
@@ -301,10 +306,10 @@ export const BALANCE_AI = {
     },
     // 필살 수비 (PLAY3 2.8). range = 공 가진 상대가 이 거리(m) 안에 있어야 쓴다 — 없으면 기력을 쓰지 않고 거절한다.
     //   아무 데나 눌러도 되게: 사람의 스틱이 상대 쪽에서 stickArc 넘게 벗어났을 때만 스틱을 따른다.
-    //   takeDist = 끌려온 공을 시전자가 갖는 거리, slow = 성공한 틱의 느린 화면(태그 'defense', slowGap 틱에 한 번),
+    //   takeDist = 끌려온 공을 시전자가 갖는 거리, slow = 통한 틱(specialResult ok)의 느린 화면(태그 'defense', 팀마다 slowGap 틱에 한 번 — 들어감 · 나옴은 feel.slowRamp),
     //   daze = 컴퓨터인 상대가 필살기가 닿을 때까지 패스 단추를 누르지 못하는 덤 틱 (준비 + 발동 뒤)
     defense: {
-      stickArc: 1.7453, takeDist: 1.4, slow: { scale: 0.35, ticks: 16 }, daze: { pull: 24, wall: 30, extra: 6 },
+      stickArc: 1.7453, takeDist: 1.4, slow: { scale: 0.35, ticks: 22 }, daze: { pull: 24, wall: 30, extra: 6 },
       shock: {
         range: 10, windup: 16, active: 6, recovery: 18, radius: 4.5, approach: 20, approachTo: 2, expandPerTick: 0.75,
         poise: 100, launchUp: 5.5, launchOut: 4.0, airborneImmuneY: 0.6, ballHomeSpeed: 14,
@@ -365,10 +370,10 @@ export const BALANCE_AI = {
     clash: {
       goalFrom: -3, goalSpan: 28, // pGoal  = clamp((Δ - goalFrom) / goalSpan, 0, 1)
       catchFrom: -2, catchSpan: 18, // pCatch = clamp((catchFrom - Δ) / catchSpan, 0, 1);  pParry = 나머지
-      struggleTicks: 60, // 필살 슛 대 필살 세이브: 연타 격돌 시간
+      struggleTicks: 50, // 필살 슛 대 필살 세이브: 연타 격돌 시간
       quickTicks: 20, // 골키퍼가 필살기 없이 버틸 때의 짧은 정지
       trickArchetypes: ['curve', 'split', 'zigzag', 'vanish'], // 골키퍼가 "읽어야" 하는 속임 슛
-      mashPerPress: 1, mashMax: 8,
+      mashPerPress: 1, mashMax: 7, mashWeight: 8 / 7, // 50틱에 일곱 번(초에 8.4번)이 끝까지 — 힘에 더하는 값은 예전(60틱에 여덟 번)과 같은 0–8
       readFailPenalty: 8, // 속임 슛(curve·split·zigzag·vanish)을 못 읽었을 때 G 감소
       goalCarryGkSpeed: 6.0, goalBallKeep: 0.6, // 골키퍼째 골문으로
       judgeDist: 1.2, // 골라인 앞 이 거리의 면에서 판정

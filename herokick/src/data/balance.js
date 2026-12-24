@@ -128,7 +128,7 @@ export const BALANCE = {
       decel: 42, // 입력 없음
       brake: 50, // 반대 방향 입력
       knockbackFriction: 12, // 넉백 미끄러짐 감속(× max(traction, knockbackTractionMin))
-      knockbackTractionMin: 0.35,
+      knockbackTractionMin: 0.62, // 넉백이 커진 만큼(어깨 9) 얼음 · 달에서 끝없이 미끄러지지 않게: 얼음 6.5 m (예전 0.35 로 6.1 m)
       // 모든 값에 경기장 traction 을 곱한다. 공중에서는 조작 불가.
     },
     turn: {
@@ -204,7 +204,10 @@ export const BALANCE = {
     net: { restitution: 0.1, damp: 0.15 },
     body: {
       restitution: 0.35, // 선수 몸에 맞고 튈 때
-      blockStaggerSpeed: 24, // 이보다 빠른 공을 몸으로 막으면 휘청
+      blockStaggerSpeed: 17, // 이보다 빠른 공을 몸으로 막으면 휘청
+      blockHeavySpeed: 24, // 이보다 빠르면 크게 밀린다
+      blockPush: 3.4, // 공이 온 쪽으로 밀리는 빠르기 (m/s)
+      blockPop: 4.4, blockKeep: 0.7, // 몸에 막힌 슛은 이 빠르기로 떠오르고 옆 속도는 × blockKeep — 흐른 공으로 읽히게
       blockPoise: 10,
       blockHitstun: 12,
     },
@@ -426,28 +429,29 @@ export const BALANCE = {
 
   // ───────────────────────────────────────────────────────── 격투
   combat: {
+    hardKnock: 4, // 이보다 빠르게 밀리면(m/s) 크게 맞은 몸짓 — 맞은 쪽으로 돌며 뒷걸음친다
     // 3연타. startup/active/recovery 는 틱. range 는 공격자 중심에서, arc 는 정면 기준 반각.
     strikes: [
       {
         id: 'jab', name: '잽', startup: 4, active: 3, recovery: 9, cancelFrom: 7,
         range: 1.25, arc: 0.8727, lunge: 0.5,
-        poise: 18, knockback: 2.2, hitstun: 16, hitStop: 3, feel: 'light',
+        poise: 18, knockback: 3.2, knockWin: 4.8, hitstun: 16, hitStop: 3, feel: 'light', // knockWin = 공 가진 상대를 맞혔을 때의 밀림 (v² / 24 m: 4.8 → 약 1 m)
         pop: { speed: 4.5, up: 2.5 }, // 공 가진 선수를 맞혔을 때 공이 튀는 속도
       },
       {
-        id: 'hook', name: '훅', startup: 5, active: 3, recovery: 11, cancelFrom: 8,
-        range: 1.35, arc: 1.0472, lunge: 0.6,
-        poise: 24, knockback: 3.2, hitstun: 20, hitStop: 4, feel: 'medium',
+        id: 'hook', name: '훅', startup: 6, active: 3, recovery: 11, cancelFrom: 9,
+        range: 1.35, arc: 1.0472, lunge: 0.8,
+        poise: 24, knockback: 6, hitstun: 20, hitStop: 4, feel: 'medium',
         pop: { speed: 6.0, up: 3.0 },
       },
       {
         id: 'roundhouse', name: '돌려차기', startup: 7, active: 4, recovery: 16, cancelFrom: 99,
         range: 1.6, arc: 1.309, lunge: 0.9,
-        poise: 40, launch: { speed: 5.0, up: 6.5 }, hitStop: 8, feel: 'heavy', downTicks: 100,
+        poise: 40, launch: { speed: 7.5, up: 5.5 }, hitStop: 8, feel: 'heavy', downTicks: 100,
         pop: { speed: 7.5, up: 5.5 },
       },
     ],
-    strike: { whiffExtra: 8 }, // 헛친 타격의 회복 + 이 틱 (FOOTBALL2 2.9)
+    strike: { whiffExtra: 8, hitBrake: 0.35 }, // hitBrake = 맞힌 뒤 내딛던 빠르기 × 이 값(공이 흐르기만 했으면 그대로): 때린 쪽은 그 자리에 버티고 맞은 쪽만 간다. 헛친 타격의 회복 + 이 틱 (FOOTBALL2 2.9)
     chain: {
       bufferTicks: 10,
       resetTicks: 30, // 마지막 타격 뒤 이 시간 안에 안 누르면 1타로 돌아감
@@ -462,7 +466,10 @@ export const BALANCE = {
       minSpeed: 6.0, startup: 3, active: 10, recovery: 14, dash: 2.2, radius: 1.1, arc: 0.6981,
       // FOOTBALL2 2.5 · 2.9: 공 가진 상대의 정면(θ ≤ steal.frontArc)에서 치면 넉백 · 균형 피해 × front, 옆이면 × side. 헛치면 회복 whiffRecovery 틱 + whiffSlow
       angleScale: { front: 0.8, side: 1.15 }, whiffRecovery: 20, whiffSlow: { scale: 0.8, ticks: 30 },
-      poise: 30, poisePerPower: 2, knockback: 6.5, knockbackPerPower: 0.3,
+      contact: 0.95, contactKeep: 0.35, // 닿는 범위(radius + 몸) 안이어도 몸이 이 거리로 붙을 때까지 기다렸다가 부딪힌다 — 더 가까워지지 않거나 활성의 마지막 틱이면 그 자리에서, 한 번 들어온 상대는 범위를 contactKeep m 벗어나도 맞는다
+      hitBrake: 0.35, // 부딪힌 뒤 돌진 빠르기 × 이 값 (상대를 뚫고 달려가지 않게)
+      sideFall: { speed: 7.5, up: 3, ticks: 14 }, // 공 가진 상대의 옆 · 뒤(θ > steal.frontArc)를 치면 낮게 떠서(0.3초) 나가떨어진다. ticks = 땅에 닿은 뒤 일어설 때까지
+      poise: 30, poisePerPower: 2, knockback: 9, knockbackPerPower: 0.3,
       hitstun: 22, hitStop: 5, feel: 'heavy', pop: { speed: 7.0, up: 3.0 },
       staminaMin: 6, // = player.stamina.costBarge. 모자라면 잽
       dashScaleMin: 0.55, // 돌진 거리 × clamp(빠르기 / minSpeed, dashScaleMin, 1): 서서 하면 짧은 밀치기(약 1.2 m)
@@ -478,7 +485,11 @@ export const BALANCE = {
       angleScale: [[0.7854, 1.0], [1.9199, 0.85], [3.1416, 0]],
       speedStart: 11, speedEnd: 5, // 선형 감속 → 약 3.2 m
       length: 1.1, halfWidth: 0.55, maxHitY: 0.9,
-      poise: 45, knockback: 4.5, hitstun: 26, hitStop: 6, feel: 'heavy',
+      poise: 45, knockback: 6, hitstun: 26, hitStop: 6, feel: 'heavy',
+      bodyBrake: 0.45, // 공을 따내고 몸에 닿은 뒤 미끄럼 빠르기 × 이 값 (둘이 한 덩어리로 흘러가지 않게). 공이 흐르기만 했으면 그대로 미끄러져 공을 따라간다
+      looseKnock: 0.75, // 공을 따내지 못한 슬라이딩의 밀림 × 이 값
+      trip: { speed: 5.5, up: 2.6, ticks: 12 }, // 공을 먼저 따낸 슬라이딩의 다리에 걸린 상대: 미끄러진 쪽으로 낮게 떠서(0.26초) 넘어진다. ticks = 땅에 닿은 뒤 일어설 때까지
+      win: { active: 8, recovery: 12 }, // 공을 따낸 뒤: 미끄럼은 이 틱만 더, 회복은 이만큼 — 공을 앞에 두고 먼저 일어난다
       backArc: 2.0944, backScale: 1.3, // 뒤에서 걸면 피해 ×1.3
       ballReach: 0.7, ballKick: 9.0, ballKickInherit: 0.3, ballUp: 1.5,
       cleanSteal: [0.3, 0.75], // 수비 스탯 범위: 공을 차 내지 않고 바로 소유할 확률
@@ -504,6 +515,8 @@ export const BALANCE = {
       ki: 0.4,
       counterTicks: 90, // 반격 유효 시간
       counterStartupCut: 2,
+      counterLunge: 3.2, counterReach: 4.5, counterStep: 0.62, // 반격: 이 거리(m) 안의 상대에게 틱마다 counterStep m 씩, 가장 멀리 counterLunge m 까지 달려들어 친다. 헛치면 반격 창은 남는다
+      counterLaunch: { speed: 8, up: 4.5 },
       counterPoiseScale: 2.0,
       counterHitStop: 10,
       spinBurstScale: 1.25, spinBurstTicks: 60, // 스핀 무브로 성공했을 때 가속
@@ -523,6 +536,7 @@ export const BALANCE = {
       specialTicks: 84,
       hazardTicks: 110,
       getupTicks: 18, // 넉다운 시간의 마지막 구간(일어나는 동작)
+      landKeep: 0.55, bounce: { from: 4.2, up: 2.2, keep: 0.75, cut: 12 }, // 던져진 몸이 땅에 닿을 때: 옆 빠르기의 landKeep 만큼 미끄러진다. from m/s 보다 세게 떨어지면 up 으로 한 번 튄다(그만큼 눕는 틱을 cut 줄인다)
       wakeInvulnTicks: 30, // 조작 회복 뒤 무적
       techWindowTicks: 8, // 착지 직전 C: 낙법
       techRoll: 1.5,
@@ -547,7 +561,9 @@ export const BALANCE = {
     deliberate: {
       ballReach: 1.0, lateral: 0.2, winArc: 1.9199, backWin: 0.7, softKick: 3.5, softPop: { speed: 3, up: 1 }, victimReacq: 45,
       strikeExtra: 0.25, lunge: [0.5, 1.6], lungeGap: 0.9, lungeTurn: 0.6981, bargeCone: 0.8727, slideDown: 60,
-      strikeStop: 6, // 서서 뺏은 순간의 전체 정지(틱). 예전 4. 슬라이딩은 5 · 어깨치기는 8 (E18)
+      strikeStop: 5, // 서서 뺏은 순간의 전체 정지(틱). 슬라이딩은 5 · 어깨치기는 8 (E18)
+      strikeLocal: [1, 4], // 그 뒤에 더 서 있는 틱 [때린 쪽, 맞은 쪽] — 경기는 흐르고 맞은 쪽만 버틴다 (국소 정지는 전체 정지가 끝난 뒤에 센다)
+      winFree: 7, // 공을 따낸 서서 치기 · 어깨치기는 닿은 뒤 이 틱이면 끝난다: 바로 몰고 나간다
       reach: { near: 4.2, slide: 3.3, strike: 2.2, barge: 2.6 }, // hint.tk: 4.2 m 안이면 1, 권하는 단추가 지금 누르면 닿는 거리면 2
     },
     popLoose: { inheritCarrier: 0.5, yawJitter: 0.4363, specialDefault: { speed: 6.0, up: 4.0 } }, // ±25°

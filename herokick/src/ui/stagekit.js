@@ -14,7 +14,7 @@ import { fz } from '../core/textzoom.js';
 import * as P from './menupics.js';
 
 export { el, stillMode, calmMode };
-export { SLAB, BIG, MAIN_HEROES, focusOf, nightPath, bigPath, duoPath, grayPath, menuPath, groundPath, fetchPic, hasPic, warmTeams, warmIdle, warmMain, teamPics } from './menupics.js';
+export { SLAB, BIG, MAIN_HEROES, focusOf, nightPath, bigPath, duoPath, grayPath, menuPath, groundPath, fetchPic, hasPic, warmTeams, warmIdle, warmHero, warmMain, teamPics } from './menupics.js';
 
 export const SNAP = 'cubic-bezier(.16,1,.3,1)';
 export const TAN = 0.3;                    // 기울기의 탄젠트
@@ -474,9 +474,19 @@ export class Kit {
     const b = el('div', 'k2-bg' + (shade ? ' k2-bg-' + shade : ''), null);
     this.root.insertBefore(b, this.root.firstChild);
     if (!name) return b;
-    const path = P.groundPath(name), url = P.src(this.ctx, path);
-    if (url) { b.style.backgroundImage = `url("${url}")`; this._waits.push(P.fetchPic(this.ctx, path)); }
+    this.back(b, P.groundPath(name), true);
     return b;
+  }
+
+  /** 칸의 바탕에 그림을 깐다: 다 온 그림만 (느린 회선에서 위에서부터 조금씩 칠해지지 않게). 오기 전에는 칸의 색만 보인다 */
+  back(n, path, wait = false) {
+    const url = P.src(this.ctx, path), put = () => { if (n._back === path) n.style.backgroundImage = url ? `url("${url}")` : ''; };
+    if (n._back === path) return;
+    n._back = path;
+    if (!url || P.hasPic(path)) { put(); return; }
+    n.style.backgroundImage = '';
+    const got = P.fetchPic(this.ctx, path).then(put);
+    if (wait) this._waits.push(got);
   }
 
   /** 그림 한 장. path = assets/ 아래의 길. 처음 보일 때 기다린다 (wait: false 면 기다리지 않는다) */
@@ -488,7 +498,12 @@ export class Kit {
   }
   setPic(m, path, wait = false) {
     const url = P.src(this.ctx, path);
-    if (url) { if (m.getAttribute('src') !== url) m.src = url; } else m.removeAttribute('src');
+    if (!url) m.removeAttribute('src');
+    else if (m.getAttribute('src') !== url) {
+      m.src = url;
+      const done = () => { m.style.visibility = ''; };
+      if (!m.complete) { m.style.visibility = 'hidden'; m.onload = m.onerror = done; } else done();      // 반쯤 온 그림은 보이지 않는다
+    }
     m.hidden = !url;
     if (url && wait) this._waits.push(P.fetchPic(this.ctx, path));
   }
@@ -498,18 +513,19 @@ export class Kit {
     const f = P.focusOf(hero), w = hh * 16 / 9, path = P.bigPath(hero);
     if (m._path !== path) {
       m._path = path;
-      m._late = this.alive() && !P.hasPic(path);
-      if (!m._late) { this.setPic(m, path, !this.alive()); m.style.opacity = m.style.filter = ''; }
+      m._late = !!P.src(this.ctx, path) && !P.hasPic(path);
+      if (!m._late) { this.setPic(m, path); m.style.opacity = m.style.filter = ''; }
       else {
         if (m._put && !m.hidden && m.style.opacity !== '0') m.style.filter = 'brightness(.35)'; else m.style.opacity = '0';
-        P.fetchPic(this.ctx, path).then(() => {
+        const got = P.fetchPic(this.ctx, path).then(() => {
           if (m._path !== path) return;
           m._late = false;
           this.setPic(m, path);
           m.style.opacity = m.style.filter = '';
           m._put();
-          anim(m, [{ translate: px(90 * this.U), opacity: 0 }, { translate: '0px', opacity: 1 }], { duration: 200 });
+          if (this.alive()) anim(m, [{ translate: px(90 * this.U), opacity: 0 }, { translate: '0px', opacity: 1 }], { duration: 200 });
         });
+        if (!this.alive()) this._waits.push(got);
       }
     }
     m._put = () => {

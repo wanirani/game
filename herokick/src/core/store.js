@@ -208,7 +208,7 @@ export async function openStore(opts = {}) {
 
   function block(r, why, extra) {
     r.state = 'blocked'; r.why = why;
-    emit(why === 'conflict' || why === 'choose' ? 'conflict' : 'blocked', { docId: r.id, err: why, ...extra });
+    emit(why === 'conflict' || why === 'choose' ? 'conflict' : 'blocked', { docId: r.id, err: why, ...(r.reading ? { read: true } : null), ...extra });      // read: 읽다가 막혔다. 저장이 실패한 것이 아니다
     return { ok: false, doc: null, rev: r.rev, err: why, ...extra };
   }
 

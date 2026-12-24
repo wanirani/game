@@ -24,15 +24,15 @@
 // look = 그림의 말씨 (fx/shotfx.js): ring 고리 반지름(m) · streaks 줄기 수 · after 공 잔상 수 · glow 접촉 빛 크기(m).
 const SHOT_BANDS = {
   tap: { tier: 'C', hitStop: 2, scope: 'local', shakePx: 3, shakeSec: 0.12, zoom: null, kick: 0, flash: { target: 'ball', alpha: 0.8, frames: 2 }, haptic: 20, look: { ring: 0.5, streaks: 2, after: 0, glow: 0.5, color: '#FFFFFF' } },
-  half: { tier: 'B', hitStop: 2, scope: 'global', shakePx: 6, shakeSec: 0.18, zoom: [-1, 0.05, 0.2], kick: 2, flash: { target: 'ball', alpha: 1.0, frames: 3 }, haptic: 28, look: { ring: 0.9, streaks: 4, after: 1, glow: 0.9, color: '#FFFFFF' } },
-  full: { tier: 'B', hitStop: 3, scope: 'global', shakePx: 11, shakeSec: 0.22, zoom: [-2.5, 0.05, 0.25], kick: 3, flash: { target: 'ball', alpha: 1.0, frames: 3 }, haptic: 40, look: { ring: 1.4, streaks: 7, after: 2, glow: 1.3, color: '#FFF3C4' } },
+  half: { tier: 'B', hitStop: 2, scope: 'global', shakePx: 5, shakeSec: 0.16, zoom: null, kick: 2, flash: { target: 'ball', alpha: 1.0, frames: 3 }, haptic: 28, look: { ring: 0.9, streaks: 4, after: 1, glow: 0.9, color: '#FFFFFF' } },
+  full: { tier: 'B', hitStop: 4, scope: 'global', shakePx: 11, shakeSec: 0.22, zoom: [-2.2, 0.05, 0.25], kick: 3, flash: { target: 'ball', alpha: 1.0, frames: 3 }, haptic: 40, look: { ring: 1.4, streaks: 7, after: 2, glow: 1.2, color: '#FFF3C4' } },
   over: { tier: 'B', hitStop: 3, scope: 'global', shakePx: 9, shakeSec: 0.2, zoom: [-1.5, 0.05, 0.2], kick: 2, flash: { target: 'ball', alpha: 1.0, frames: 3, color: '#FF3B30' }, haptic: 35, look: { ring: 1.0, streaks: 5, after: 0, glow: 1.0, color: '#FF5A3C', scuff: true } },
 };
 // 필살 발동의 종류별 값 (1.3절). move = 돌파 · 수비. ultimate 는 shot 줄에 덮어쓴다. hitStop 은 sim 이 읽어야 걸린다 (요청 4번).
 const SPECIAL_KINDS = {
-  ultimate: { zoom: [-4.5, 0.06, 0.4], flash: { target: 'screen', alpha: 0.35, frames: 4, color: 'element' } },
-  move: { tier: 'B', hitStop: 5, shakePx: 9, shakeSec: 0.25, zoom: [-2, 0.05, 0.25], kick: 2, flash: { target: 'screen', alpha: 0.3, frames: 3, color: 'element' } },
-  save: { tier: 'A', hitStop: 8, shakePx: 12, shakeSec: 0.3, zoom: [-3, 0.05, 0.3], kick: 3, flash: { target: 'screen', alpha: 0.4, frames: 4, color: 'element' } },
+  ultimate: { zoom: [-4.5, 0.06, 0.4], flash: { target: 'screen', alpha: 0.3, frames: 3, color: 'element' } },
+  move: { tier: 'B', hitStop: 2, shakePx: 6, shakeSec: 0.2, zoom: [-1.2, 0.05, 0.25], kick: 2, flash: { target: 'screen', alpha: 0.18, frames: 2, color: 'element' } },
+  save: { tier: 'A', hitStop: 3, shakePx: 9, shakeSec: 0.25, zoom: [-2, 0.05, 0.3], kick: 3, flash: { target: 'screen', alpha: 0.09, frames: 2, color: 'element' } }, // 섬광은 옅게: 1초에 하나뿐인 자리를 격돌의 결과에 남긴다
 };
 
 export const BALANCE_FEEL = {
@@ -115,9 +115,34 @@ export const BALANCE_FEEL = {
   sprintStreak: { frac: 0.95, floor: 4.5, minSpeed: 7.2, everyTicks: 3, len: 0.9, width: 0.05, alpha: 0.55 }, // 질주 줄기: 제 최고 속도(공을 몰면 ×ballSprintScale)의 frac 이상 · 적어도 floor m/s 일 때 선수 뒤 두 줄 (minSpeed 는 최고 속도를 모를 때만)
   globalHitStopMax: 15,
   localHitStopOffscreenScale: 0.5,
+  // 느린 화면의 들어감 · 나옴 [틱] (sim/time.js): 한 칸에 꺾이면 화면이 끊긴 것처럼 읽힌다. 없는 tag 는 바로 걸리고 바로 풀린다
+  slowRamp: { heavy: [3, 6], counter: [4, 6], clash: [4, 8], defense: [6, 6], shot: [2, 6], aerial: [3, 6], save: [3, 5], edge: [3, 4], dodge: [2, 8] },
   slowmoCooldownTicks: 120, // 선택적 슬로모션(heavy)끼리의 최소 간격. 격돌·골·절묘한 회피는 항상 나온다
-  victimJitter: { amp: 0.04, hz: 30 }, // 히트스톱 동안 맞은 쪽이 떠는 폭(m)
-  ballSquash: { kick: 0.75, bounce: 0.8, frames: 2, stretchMax: 1.35, stretchSpeedRef: 34 },
+  victimJitter: { amp: 0.13, end: 0.05, hz: 30 }, // 멈춘 동안 맞은 쪽이 떠는 폭(m): 맞은 순간 amp → 풀릴 때 end. 때린 쪽은 떨지 않는다
+  // 크기의 사다리: 작은 타격 → 큰 타격이 화면에서 다른 크기로 읽히게 흔들림 · 줌 · 글자를 여섯 단으로 가른다 (720p 기준 px)
+  //   1 톡 · 헛치기 · 짧은 헤딩 3 / 0 / 글자 없음    2 서서 뺏기 · 반 슛 · 몸에 막힌 공 6–7 / −1.2 / .036    3 슬라이딩 · 센 슛 · 발리 · 잡기 10–11 / −2 / .046
+  //   4 어깨치기 · 세 번째 타격 · 수비 필살기 성공 · 쳐내기 · 골대 15 / −3 / .062    5 퍼펙트 · 반격 · 필살 · 오버헤드 19–20 / −4.5 / .086    6 격돌 · 골
+  wordSize: { dribble_hit: 0.044, steal_strike: 0.036, body_block: 0.036, header_shot: 0.04, slide_body: 0.046, tackle_clean: 0.046, kick_full: 0.046, heavy: 0.062, post: 0.062, kick_perfect: 0.086, counter: 0.086, special_hit: 0.08, special_release: 0.08, overhead: 0.082, shot_through: 0.074, defense_result: 0.084 }, // 글자 높이 ÷ 화면 높이. 없는 등급은 onoHeight
+  // 그림에만 있는 등급 (사건의 cls 가 아니라 feel.js 가 고른다 — 정지 · 소리는 사건의 등급대로). jitterTicks = 맞은 쪽이 떠는 틱
+  picture: {
+    steal_strike: { tier: 'B', hitStop: 5, jitterTicks: 9, scope: 'global', shakePx: 7, shakeSec: 0.18, zoom: [-1.2, 0.04, 0.2], kick: 4, flash: { target: 'victim', alpha: 1.0, frames: 3 }, haptic: 30 },
+    slide_body: { tier: 'B', hitStop: 6, jitterTicks: 7, scope: 'global', shakePx: 10, shakeSec: 0.22, zoom: [-2, 0.05, 0.22], kick: 3, flash: { target: 'victim', alpha: 1.0, frames: 3 }, haptic: 40 },
+    // 돌파 필살기로 제친 상대: 그 선수만 서고 달리는 쪽은 그대로 — 작은 반응
+    dribble_hit: { tier: 'B', hitStop: 4, scope: 'local', shakePx: 6, shakeSec: 0.16, zoom: [-1, 0.04, 0.2], kick: 2, flash: { target: 'victim', alpha: 0.9, frames: 3 }, haptic: 25 },
+    // 수비 필살기가 통한 틱 (specialResult): 카메라가 공으로 당겨 가고(pull [몫, 틱]), 공이 있는 자리에 큰 말이 뜬다(wordSec 초)
+    defense_result: { tier: 'A', hitStop: 0, scope: 'global', shakePx: 14, shakeSec: 0.32, zoom: [-3, 0.1, 0.35], zoomHold: 0.45, kick: 0, flash: null, haptic: [45, 30, 60], pull: [0.55, 54], ringHush: [0.28, 0.5], wordSec: 0.75 },
+  },
+  // 맞은 뒤의 몇 걸음 (fx/wake.js): 끌린 자국 · 흙먼지 · 뺏은 공의 팀 색 줄. sec = 따라가는 초, minSpeed = 이보다 느리면 자국이 없다(m/s)
+  // limb = 때리는 손 · 차는 발이 지나간 획: 골반에 견준 빠르기가 from(m/s)을 넘는 동안만 [굵기 m], len 세계 초
+  // recoil = 골키퍼가 센 공을 받고 밀려나는 그림(결과는 sim 이 이미 정했다): 공의 빠르기 from–to m/s → dist m, 그리고 back 초에 제자리로
+  wake: {
+    slots: 4, sec: 0.9, minSpeed: 1.5, everySec: 0.05, puff: 2.2, blades: 1.8, threadW: 0.17,
+    limb: { from: 5, len: 0.13, jab: 0.07, hook: 0.1, roundhouse: 0.17, counter: 0.19, shot: { tap: 0.05, half: 0.08, full: 0.13, perfect: 0.19, over: 0.13 } },
+    recoil: { from: 14, to: 32, dist: [0.2, 0.65], out: 0.16, back: 0.8 },
+    struggle: 0.45, // 연타 격돌: 앞선 쪽으로 골키퍼와 공이 밀리는 가장 큰 거리 (m, 그림만)
+  },
+  // hard = 센 슛(full) · 퍼펙트, glove = 골키퍼의 장갑에 눌린 공. 정지 동안 찌그러진 채 보이게 프레임도 저마다
+  ballSquash: { kick: 0.75, bounce: 0.8, frames: 2, hard: 0.62, hardFrames: 5, glove: 0.7, gloveFrames: 5, stretchMax: 1.35, stretchSpeedRef: 34 },
   spark: { light: 0.6, medium: 0.9, heavy: 1.4, special: 2.2 }, // 타격 불꽃 크기(m)
   popupFrom: 'heavy', // 이 등급부터 붓글씨 의성어("퍽!", "쾅!")가 뜬다
   sound: { pitchJitter: 0.06, musicDuckDb: -6, musicDuckSec: 0.4, crowdReactFrom: 'heavy' },
@@ -130,9 +155,13 @@ export const BALANCE_FEEL = {
     massBody: 0.5, // 공 질량 배율 1 에서 벗어난 만큼 × 이 값으로 킥 바디 주파수를 옮긴다 (무거운 공 = 낮게). ±massBodyMax 까지
     massBodyMax: 0.06,
     voiceCap: { low: 24, mid: 32, high: 40, ultra: 40 }, // 동시 소리 상한 (화질 등급별). 넘치면 C → B 의 오래된 것부터 끊고 A · S 는 끊지 않는다
-    stealUnder: { strike: 'hit_heavy' }, // 뺏는 소리 밑에 까는 타격음: 서서 뺏기는 몸의 타격이 약한 등급(jab)이라 슬라이딩 · 어깨치기만큼 묵직하게 채운다
+    stealUnder: { strike: 'hit_heavy', slide: 'hit_mid', barge: 'hit_heavy', special: 'hit_heavy' }, stealUnderDb: { strike: 0, slide: -4, barge: -4, special: -4 }, // 뺏는 소리 밑에 까는 타격음: 서서 뺏기는 몸의 타격이 약한 등급(jab)이라 슬라이딩 · 어깨치기만큼 묵직하게 채운다
     smallAfterBig: { db: -6, sec: 0.15 }, // 큰 순간(A · S) 뒤 이 시간 동안 C 등급 소리를 낮춘다
-    duck: { A: [-6, 0.4], S: [-12, 1.8], clash: [-8, 1.2] }, // 음악 덕킹 [dB, 초] (F-32)
+    duck: { B: [-3, 0.2], A: [-6, 0.4], S: [-12, 1.8], clash: [-8, 1.2] }, // 음악 덕킹 [dB, 초] (F-32)
+    // 큰 타격 바로 앞의 숨: 필살기가 나가는 순간 · 격돌의 끝 · 퍼펙트 슛의 발이 닿기 ticks 틱 앞에서 음악과 관중이 db 만큼 꺼졌다가, 타격 뒤 hold 초에 돌아온다
+    hush: { db: -9, ticks: 6, hold: 0.06 },
+    swingGain: 1.9, // 헛돌아도 들리는 바람 소리 (타격보다는 작게)
+    slideHiss: 0.9, // 미끄러지는 동안 잔디 쓸리는 소리의 크기
     kbSub: { from: 'B', db: 3 }, // 키보드에는 진동이 없다: 이 등급부터 50 Hz 낮은 층을 얹는다 (F-28)
     chargeDb: -20, // 슛 게이지 음 (사람). 상대 · AI 의 충전은 chargeOtherDb
     chargeOtherDb: -30,
@@ -148,11 +177,19 @@ export const BALANCE_FEEL = {
     nearMiss: { wide: 1.5, over: 0.9 }, // 골대 바깥 이 거리(m) 안으로 빗나가면 아까운 슛의 탄식, 더 멀면 짧은 "어~"
   },
   // 진동 (F-28 — gfx/fx/haptics.js). 길이(ms · 패턴)는 등급 표의 haptic 칸이 정한다. 여기는 기기별 모습:
-  // pad = 등급별 두 모터의 세기(weak 가벼운 모터, strong 묵직한 모터), 터치(폰)는 touchFrom 등급부터만 (배터리)
+  // pad = 등급별 두 모터의 세기(weak 가벼운 모터, strong 묵직한 모터). 터치는 아래 touch 표
   haptics: {
     pad: { C: { weak: 0.4, strong: 0 }, B: { weak: 0.6, strong: 0.5 }, A: { weak: 0.6, strong: 1 }, S: { weak: 1, strong: 1 } },
     padMs: { C: [0, 10], B: [20, 40], A: [60, 90], S: [120, 200] }, // 패드에서 등급별 길이 범위 (ms 를 이 안으로 맞춘다)
-    touchFrom: 'A',
+    // 터치(폰 · 태블릿): 손에 든 기기가 울리는 유일한 '타격'이다. 내 선수가 주거나 받은 접촉만, 등급마다 다른 길이(ms)로. 없는 등급 · 0 은 울리지 않는다
+    // minGapMs = 두 진동 사이의 가장 짧은 틈 · 긴 무늬가 울리는 동안에는 더 큰 등급만 끼어든다. all = 내 접촉이 아니어도 울리는 등급 (격돌 · 골)
+    touch: {
+      light: 0, steal_light: 0, medium: 25, steal: 28, steal_strike: 28, slide_body: 35, tackle_clean: 35, heavy: 40, counter: [30, 40, 60],
+      kick_pass: 0, shot_tap: 0, shot_half: 15, shot_full: 25, shot_over: 20, volley: 30, header_shot: 30, kick_perfect: [35, 20, 45], overhead: 60, shot_through: 50,
+      body_block: 20, dribble_hit: 25, clash_tap: 15, gk_catch: 30, gk_parry: 30, gk_block: 30, knockdown: 30, perfect_dodge: 30, post: 35,
+      special_release: 60, special_hit: 60, defense_result: [45, 30, 60], clash: [100, 50, 150], goal: 200, hazard: 40,
+    },
+    touchAll: ['clash', 'goal'], touchGapMs: 120,
     kbBoost: 1.2, kbFrom: 'B', // 키보드 대체: 진동이 없는 기기에서 이 등급부터 줌 펀치 · 카메라 킥에 곱할 배율 (haptics.js keyboardBoost — 그림 쪽이 읽는다)
   },
   musicFx: {
@@ -181,7 +218,7 @@ export const BALANCE_FEEL = {
   },
   // 퍼펙트 슛이 몸을 뚫고 나간 순간 (사건 shotThrough). 정지는 sim 이 body_block 줄로 건다(4틱, 공과 맞은 선수만) — 여기는 그림 · 소리 · 진동뿐이다.
   // 줌은 없다: 슛의 줌이 아직 공을 타고 있다. 넣은 쪽이 사람 팀이면 글자 하나('뚫었다!')
-  shotThrough: { tier: 'A', hitStop: 4, scope: 'local', shake: 0.28, shakePx: 14, shakeSec: 0.28, zoom: null, kick: 5, flash: { target: 'victim', alpha: 1.0, frames: 4 }, slowmo: null, sound: 'shot_through', haptic: 55 },
+  shotThrough: { tier: 'A', hitStop: 4, scope: 'local', shake: 0.28, shakePx: 16, shakeSec: 0.28, zoom: null, kick: 6, flash: { target: 'victim', alpha: 1.0, frames: 4 }, slowmo: null, sound: 'shot_through', haptic: 55 },
   // 터치: 오른쪽 아래 단추 자리에 공 · 내 선수 · 크로스를 받을 선수가 들어가면 추적 카메라가 보는 점을 옮겨 비켜 준다.
   // pad = 단추 묶음의 둘레에 더하는 여유(화면의 몫), max = 보는 점을 옮기는 가장 먼 거리(m), range = 공에서 이보다 먼 내 선수는 치지 않는다(m)
   // farX · farZ = 크로스를 올리기 전에 비워 둘 먼 쪽 골대 앞자리 (골라인에서 · 가운데에서, m)
@@ -190,32 +227,32 @@ export const BALANCE_FEEL = {
   classes: {
     light: { tier: 'C', hitStop: 3, scope: 'local', shake: 0.06, shakePx: 3, shakeSec: 0.12, zoom: null, kick: 0, flash: { target: 'victim', alpha: 0.9, frames: 2 }, slowmo: null, sound: 'hit_light', haptic: 15 },
     medium: { tier: 'C', hitStop: 5, scope: 'local', shake: 0.12, shakePx: 6, shakeSec: 0.18, zoom: null, kick: 2, flash: { target: 'victim', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'hit_mid', haptic: 25 },
-    heavy: { tier: 'B', hitStop: 8, scope: 'global', third: { hitStop: 9 }, shake: 0.25, shakePx: 12, shakeSec: 0.28, zoom: [-3, 0.05, 0.25], kick: 4, flash: { target: 'screen', alpha: 0.08, frames: 3 }, slowmo: { scale: 0.4, ticks: 10, onlyIfCarrier: true }, sound: 'hit_heavy', haptic: 45 },
-    counter: { tier: 'A', hitStop: 10, scope: 'global', shake: 0.3, shakePx: 14, shakeSec: 0.32, zoom: [-5, 0.06, 0.3], kick: 5, flash: { target: 'screen', alpha: 0.2, frames: 4 }, slowmo: { scale: 0.3, ticks: 18 }, sound: 'hit_counter', haptic: [30, 40, 60] },
+    heavy: { tier: 'B', hitStop: 8, scope: 'global', third: { hitStop: 9, slow: { scale: 0.4, ticks: 16 } }, shake: 0.25, shakePx: 15, shakeSec: 0.3, zoom: [-3, 0.05, 0.25], kick: 7, flash: { target: 'screen', alpha: 0.08, frames: 3 }, slowmo: { scale: 0.4, ticks: 10, onlyIfCarrier: true }, sound: 'hit_heavy', haptic: 45 },
+    counter: { tier: 'A', hitStop: 10, scope: 'global', shake: 0.3, shakePx: 20, shakeSec: 0.36, zoom: [-5, 0.06, 0.3], kick: 5, flash: { target: 'screen', alpha: 0.2, frames: 4 }, slowmo: { scale: 0.3, ticks: 18 }, sound: 'hit_counter', haptic: [30, 40, 60] },
     kick_pass: { tier: 'C', hitStop: 1, scope: 'local', shake: 0.0, shakePx: 0, shakeSec: 0.0, zoom: null, kick: 0, flash: null, slowmo: null, sound: 'kick_soft', haptic: 8 },
     kick_shot: { tier: 'B', hitStop: [2, 5], scope: 'local', shake: [0.05, 0.2], shakePx: [3, 11], shakeSec: 0.2, zoom: null, kick: 0, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, bands: SHOT_BANDS, sound: 'kick_hard', haptic: [20, 40] }, // 충전 0→1 에 선형
-    kick_perfect: { tier: 'A', hitStop: 5, scope: 'global', shake: 0.24, shakePx: 16, shakeSec: 0.3, zoom: [-4, 0.06, 0.3], kick: 4, flash: { target: 'screen', alpha: 0.15, frames: 3, color: '#FFE9A8' }, rim: { color: '#FFD23C', alpha: 0.9, frames: 6 }, slowmo: null, sound: 'kick_perfect', haptic: 50 },
+    kick_perfect: { tier: 'A', hitStop: 5, scope: 'global', shake: 0.24, shakePx: 20, shakeSec: 0.34, zoom: [-4.5, 0.06, 0.3], kick: 5, flash: { target: 'screen', alpha: 0.15, frames: 3, color: '#FFE9A8' }, rim: { color: '#FFD23C', alpha: 0.9, frames: 6 }, slowmo: null, sound: 'kick_perfect', haptic: 50 },
     volley: { tier: 'B', hitStop: 4, scope: 'global', shake: 0.18, shakePx: 10, shakeSec: 0.22, zoom: [-3, 0.05, 0.25], kick: 3, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'kick_volley', haptic: 40 },
     header: { tier: 'C', hitStop: 3, scope: 'local', shake: 0.12, shakePx: 3, shakeSec: 0.12, zoom: null, kick: 0, flash: { target: 'ball', alpha: 1.0, frames: 2 }, slowmo: null, sound: 'head', haptic: 30 },
     trap: { tier: 'C', hitStop: 0, scope: 'local', shake: 0.0, shakePx: 0, shakeSec: 0.0, zoom: null, kick: 0, flash: null, slowmo: null, sound: 'trap', haptic: 6 },
-    steal: { tier: 'B', hitStop: 4, scope: 'global', shake: 0.1, shakePx: 5, shakeSec: 0.15, zoom: [-1.5, 0.05, 0.2], kick: 0, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'steal', haptic: 30 },
+    steal: { tier: 'B', hitStop: 4, scope: 'global', shake: 0.1, shakePx: 5, shakeSec: 0.15, zoom: [-1.2, 0.05, 0.2], kick: 0, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'steal', haptic: 28 },
     body_block: { tier: 'B', hitStop: 4, scope: 'local', shake: 0.14, shakePx: 7, shakeSec: 0.18, zoom: [-1, 0.05, 0.2], kick: 2, flash: { target: 'victim', alpha: 0.8, frames: 2 }, slowmo: null, sound: 'block_thud', haptic: 30 },
-    post: { tier: 'A', hitStop: 6, scope: 'global', shake: 0.2, shakePx: 12, shakeSec: 0.3, zoom: [-3, 0.05, 0.25], kick: 3, flash: { target: 'screen', alpha: 0.08, frames: 2 }, slowmo: { scale: 0.35, ticks: 18 }, sound: 'post_clang', haptic: 35 },
+    post: { tier: 'A', hitStop: 6, scope: 'global', shake: 0.2, shakePx: 14, shakeSec: 0.32, zoom: [-3, 0.05, 0.25], kick: 3, flash: { target: 'screen', alpha: 0.08, frames: 2 }, slowmo: { scale: 0.35, ticks: 18 }, sound: 'post_clang', haptic: 35 },
     fence: { tier: 'C', hitStop: 0, scope: 'local', shake: 0.03, shakePx: 2, shakeSec: 0.1, zoom: null, kick: 0, flash: null, slowmo: null, sound: 'fence', haptic: 0 },
     bounce: { tier: 'C', hitStop: 0, scope: 'local', shake: 0.0, shakePx: 0, shakeSec: 0.0, zoom: null, kick: 0, flash: null, slowmo: null, sound: 'bounce', haptic: 0 },
     gk_catch: { tier: 'B', hitStop: 5, scope: 'global', strong: { hitStop: 7, shakePx: 12, zoom: -3 }, soft: { speed: [15, 21], shakePx: 3, zoom: 0, kick: 0, flashAlpha: 0.8 }, shake: 0.1, shakePx: 8, shakeSec: 0.18, zoom: [-2, 0.05, 0.2], kick: 2, flash: { target: 'victim', alpha: 1.0, frames: 2 }, slowmo: null, sound: 'catch_thump', haptic: 20 },
-    gk_parry: { tier: 'B', hitStop: 6, scope: 'global', strong: { hitStop: 8, shakePx: 14, zoom: -3.5 }, shake: 0.18, shakePx: 11, shakeSec: 0.22, zoom: [-2.5, 0.05, 0.25], kick: 3, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'parry_slap', haptic: 35 },
+    gk_parry: { tier: 'B', hitStop: 6, scope: 'global', strong: { hitStop: 8, shakePx: 14, zoom: -3.5 }, shake: 0.18, shakePx: 13, shakeSec: 0.26, zoom: [-2.5, 0.05, 0.25], kick: 3, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'parry_slap', haptic: 35 },
     knockdown: { tier: 'C', hitStop: 2, scope: 'local', shake: 0.08, shakePx: 4, shakeSec: 0.15, zoom: null, kick: 0, flash: null, slowmo: null, sound: 'body_fall', haptic: 15 },
     perfect_dodge: { tier: 'A', hitStop: 0, scope: 'local', shake: 0.0, shakePx: 0, shakeSec: 0.0, zoom: null, kick: 0, flash: { target: 'screen', alpha: 0.15, frames: 4, color: '#6FD6FF' }, slowmo: { scale: 0.3, ticks: 30 }, sound: 'whoosh_time', haptic: 30 },
-    special_release: { tier: 'A', hitStop: 10, scope: 'global', kinds: SPECIAL_KINDS, shake: 0.4, shakePx: 16, shakeSec: 0.4, zoom: [-4, 0.06, 0.35], kick: 4, flash: { target: 'screen', alpha: 0.5, frames: 4, color: 'element' }, slowmo: null, sound: 'sp_launch', haptic: 80 },
-    special_hit: { tier: 'A', hitStop: 6, scope: 'global', shake: 0.3, shakePx: 12, shakeSec: 0.3, zoom: [-3, 0.05, 0.25], kick: 3, flash: { target: 'victim', alpha: 1.0, frames: 4, color: 'element' }, slowmo: null, sound: 'sp_hit', haptic: 50 },
-    clash: { tier: 'S', hitStop: 15, scope: 'global', shake: 0.5, shakePx: 24, shakeSec: 0.6, zoom: [-6, 0.08, 0.4], kick: 6, flash: { target: 'screen', alpha: 0.6, frames: 6 }, slowmo: { scale: 0.25, ticks: 20 }, sound: 'clash', haptic: [100, 50, 150] },
+    special_release: { tier: 'A', hitStop: 8, scope: 'global', kinds: SPECIAL_KINDS, shake: 0.4, shakePx: 20, shakeSec: 0.4, zoom: [-4, 0.06, 0.35], kick: 4, flash: { target: 'screen', alpha: 0.1, frames: 2, color: 'element' }, slowmo: null, sound: 'sp_launch', haptic: 80 },
+    special_hit: { tier: 'A', hitStop: 6, scope: 'global', shake: 0.3, shakePx: 17, shakeSec: 0.32, zoom: [-3.5, 0.05, 0.25], kick: 4, flash: { target: 'victim', alpha: 1.0, frames: 4, color: 'element' }, slowmo: null, sound: 'sp_hit', haptic: 50 },
+    clash: { tier: 'S', hitStop: 15, scope: 'global', shake: 0.5, shakePx: 24, shakeSec: 0.6, zoom: [-6, 0.08, 0.4], kick: 6, flash: { target: 'screen', alpha: 0.3, frames: 2 }, slowmo: { scale: 0.25, ticks: 20 }, sound: 'clash', haptic: [100, 50, 150] },
     goal: { tier: 'S', hitStop: 10, scope: 'global', shake: 0.35, shakePx: 16, shakeSec: 0.5, zoom: [-5, 0.08, 0.6], zoomHold: 1.43, kick: 0, flash: { target: 'screen', alpha: 0.3, frames: 6, color: 'team' }, slowmo: { scale: 0.25, ticks: 30 }, sound: 'goal_net', haptic: 200 },
     hazard: { tier: 'B', hitStop: 4, scope: 'local', shake: 0.3, shakePx: 14, shakeSec: 0.4, zoom: null, kick: 0, flash: { target: 'victim', alpha: 0.8, frames: 3 }, slowmo: null, sound: 'hazard', haptic: 40 },
     // 0단계 C 사건 계약: 새 등급 7개. 값은 지금 대신 쓰는 등급을 그대로 옮겼다(sim 타이밍은 옛 등급 그대로 — feel-build 가 FEEL 1.2절 값으로 바꾼다).
     kick_clear: { tier: 'C', hitStop: 2, scope: 'local', shake: 0.05, shakePx: 2, shakeSec: 0.1, zoom: null, kick: 0, flash: null, slowmo: null, sound: 'kick_clear', haptic: 15 }, // FEEL 1.3: 클리어 · 펀트 (시간은 sim 이 아직 kick_shot 으로 건다)
-    overhead: { tier: 'A', hitStop: 8, scope: 'global', shake: 0.24, shakePx: 14, shakeSec: 0.3, zoom: [-4, 0.06, 0.3], kick: 4, flash: { target: 'screen', alpha: 0.12, frames: 3 }, slowmo: { scale: 0.35, ticks: 18 }, sound: 'kick_overhead', haptic: 60 },
-    header_shot: { tier: 'B', hitStop: 4, scope: 'global', shake: 0.14, shakePx: 8, shakeSec: 0.2, zoom: [-2, 0.05, 0.2], kick: 2, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'head_shot', haptic: 35 },
+    overhead: { tier: 'A', hitStop: 8, scope: 'global', shake: 0.24, shakePx: 19, shakeSec: 0.32, zoom: [-4, 0.06, 0.3], kick: 4, flash: { target: 'screen', alpha: 0.12, frames: 3 }, slowmo: { scale: 0.35, ticks: 18 }, sound: 'kick_overhead', haptic: 60 },
+    header_shot: { tier: 'B', hitStop: 4, scope: 'global', shake: 0.14, shakePx: 9, shakeSec: 0.2, zoom: [-2, 0.05, 0.2], kick: 3, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'head_shot', haptic: 35 },
     steal_light: { tier: 'C', hitStop: 2, scope: 'local', shake: 0.04, shakePx: 2, shakeSec: 0.1, zoom: null, kick: 0, flash: { target: 'ball', alpha: 0.8, frames: 2 }, slowmo: null, sound: 'steal_light', haptic: 15 }, // 가로채기 · 발 뻗기
     tackle_clean: { tier: 'B', hitStop: 5, scope: 'global', shake: 0.2, shakePx: 10, shakeSec: 0.2, zoom: [-2, 0.05, 0.2], kick: 3, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'tackle_clean', haptic: 40 }, // 공만 따낸 슬라이딩
     gk_block: { tier: 'B', hitStop: 5, scope: 'global', shake: 0.14, shakePx: 8, shakeSec: 0.2, zoom: [-2, 0.05, 0.2], kick: 2, flash: null, slowmo: null, sound: 'gk_block', haptic: 35 },

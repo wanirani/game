@@ -69,7 +69,7 @@ section('names: checks, romanisation, back names', () => {
   const code = (x) => N ? NM.checkName(x).code : null;
   eq(['', '한결', 'A', 'Kim한', '가나다라마바사아자', '도담', '뷁', 'John Kim', 'J.Kim', '씨발놈', '이순신', '  한결  ', '노예림', '홍어진'].map(code), ['empty', null, 'short', 'mixed', 'long', null, 'chars', null, 'chars', 'word', 'hero', null, null, null], 'checkName codes');
   eq(['한결', '김한결', '남궁솔', '박서준', '솔'].map((x) => NM.backName(x)), ['HANGYEOL', 'HANGYEOL', 'NAMGOONG', 'SEOJUN', 'SOL'], 'back names');
-  eq(['김하늘별빛', '하늘별빛바다', '김 하늘별빛', '박하늘빛', '김솔'].map((x) => NM.backName(x)), ['KIMHANEUL', 'HANEUL', 'KIM', 'HANEULBIT', 'KIMSOL'], 'long back names end at a syllable, KIM stays KIM');
+  eq(['김아침햇살', '하늘별빛바다', '김 하늘별빛', '박하늘빛', '김솔'].map((x) => NM.backName(x)), ['KIMACHIM', 'HANEUL', 'KIM', 'HANEULBIT', 'KIMSOL'], 'long back names end at a syllable, KIM stays KIM');
   eq(['김한결', '이서연', '박도윤', '남궁솔', 'Kevin'].map((x) => NM.familyBack(x)), ['KIM', 'LEE', 'PARK', 'NAMGOONG', ''], 'family name on the shirt');
   for (const x of ['민재', '강인', '이서연', '한지민']) { const a = NM.checkName(x); const b = NM.checkBackName(NM.backName(x)); ok(a.ok && b.ok, `an ordinary name passes: ${x} ${a.code} ${b.code}`); }
   eq(['HANGYEOL', 'han', 'ABCDEFGHIJK', 'A1'].map((x) => NM.checkBackName(x).code), [null, null, 'backLong', 'back'], 'checkBackName');

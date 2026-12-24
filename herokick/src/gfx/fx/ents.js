@@ -13,7 +13,7 @@ import { buildSummon, summonPose, fitSummons, SUMMON_MOTION } from './summons.js
 import { SUMMON_ACT } from './summonrig.js';
 import { RIDE, rideGait, rideIn, rideSide } from '../ride.js';
 import { Trail } from './trails.js';
-import { buildWall, WALL_MOTION } from './walls.js';
+import { buildWall, WALL_MOTION, whiteMap } from './walls.js';
 import { buildShip, SHIP_BOX, SHIP_BOXES } from './ship.js';
 import { SHIP_BACK } from '../camera/shots.js';
 
@@ -151,6 +151,7 @@ export class EntViews {
     this.mark = 0;
     this.templates = null;            // 소환물 GLB 원본 (Fx.load 가 채운다)
     this.time = 0;
+    this.spare = [];                  // 방금 사라진 것들의 재질: 새 모습이 한 번 그려진 뒤(다음 sync)에 치운다 — 나타난 배가 돌격하는 배로 바뀌는 순간에 셰이더를 다시 짜지 않게
     this.dt = 0;
     this.players = null;
     this.cam = new THREE.Vector3();   // 지난 프레임의 카메라
@@ -194,7 +195,7 @@ export class EntViews {
       return mat;
     };
     const lambert = (color, opacity) => {
-      const mat = new THREE.MeshLambertMaterial({ color, transparent: true, opacity, depthWrite: opacity >= 1 });
+      const mat = new THREE.MeshLambertMaterial({ map: whiteMap(), color, transparent: true, opacity, depthWrite: opacity >= 1 });      // 흰 점 = 공의 줄무늬 껍질과 같은 셰이더: 경기 도중에 새로 짜지 않는다
       v.mats.push(mat);
       return mat;
     };
@@ -366,6 +367,7 @@ export class EntViews {
   }
 
   sync(m, alpha) {
+    this._spent();
     const ents = m.ents || [];
     this.players = m.players;
     const mark = ++this.mark;
@@ -546,6 +548,7 @@ export class EntViews {
   }
 
   _drop(v) {
+    this.spare.push(...v.mats); v.mats = [];                     // 치우는 것은 다음 sync
     if (v.obj) this.group.remove(v.obj);
     for (const mat of v.mats) mat.dispose();
     if (v.wall) v.wall.dispose();
@@ -554,5 +557,7 @@ export class EntViews {
 
   get count() { return this.views.size; }
 
-  clear() { for (const v of this.views.values()) this._drop(v); this.views.clear(); }
+  _spent() { for (const mat of this.spare) mat.dispose(); this.spare.length = 0; }
+
+  clear() { for (const v of this.views.values()) this._drop(v); this.views.clear(); this._spent(); }
 }

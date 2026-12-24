@@ -393,7 +393,7 @@ const PARTS = {
     const step = () => r.pg.evaluate(() => { const e = window.__cr.ui.cur.el; return { name: !!e.querySelector('.cr-field-name'), note: (e.querySelector('.cr-field-msg') || {}).textContent, next: [...e.querySelectorAll('.cr-btn-main')].map((x) => x.textContent).join(), fam: !!e.querySelector('.cr-btn-small:not([hidden])') }; });
     const type = async (sel, text) => { await r.pg.evaluate((q) => { const i = window.__cr.ui.cur.el.querySelector(q); i.focus(); i.select(); }, sel); await r.key('Backspace'); await r.pg.keyboard.type(text); await r.key('Enter'); await r.wait(200); };
     const ask = [];
-    for (const n of ['민재', '강인', '이서연', '김하늘별빛']) {                 // 흔한 이름: 묻지 않고 지나간다
+    for (const n of ['민재', '강인', '이서연', '김아침햇살']) {                 // 흔한 이름: 묻지 않고 지나간다
       await type('.cr-field-name input', n); await r.look('name.' + n); await r.focus('next'); await r.key('Enter'); await r.wait(400);
       if ((await step()).name) ask.push(n); else { await r.key('Escape'); await r.wait(400); }
     }
@@ -535,7 +535,7 @@ const PARTS = {
     // 이름
     const given = await r.pg.evaluate(() => [...window.__cr.ui.cur.el.querySelectorAll('input')].map((x) => x.value));
     ok(`${r.tag}: 이름 칸은 비어 있지 않고 초점이 이름에 있다`, /^[가-힣]{2,5}$/.test(given[0]) && /^[A-Z]+$/.test(given[1]) && (await r.focused()) === 'name', given.join(' '));
-    await r.key('Enter'); await r.wait(100); await r.pg.keyboard.type('김하늘별빛'); await r.key('Enter'); await r.wait(200); await r.look('name');
+    await r.key('Enter'); await r.wait(100); await r.pg.keyboard.type('김아침햇살'); await r.key('Enter'); await r.wait(200); await r.look('name');
     // 등 번호: 길게 누르면 10씩 (자판은 되풀이 입력, 단추는 누르고 있기)
     await r.focus('no'); const no = () => r.pg.evaluate(() => Number(window.__cr.ui.cur.el.querySelector('.cr-numpick-v').textContent));
     const n0 = await no(); await r.pg.keyboard.down('ArrowRight'); for (let i = 0; i < 90 && (await no()) < 70; i++) { await r.wait(30); await r.pg.keyboard.down('ArrowRight'); } await r.pg.keyboard.up('ArrowRight'); const n1 = await no();
@@ -559,7 +559,7 @@ const PARTS = {
     await r.look('card'); const nn = await r.oks(); await r.key('Enter'); await r.wait(400); await r.look('club'); await r.key('ArrowDown', 3); await r.key('ArrowRight'); await r.key('Enter');
     await r.sign((l) => r.look(l)); await r.look('news'); await r.key('Enter'); await r.until('career_prematch');
     const s = await r.state();
-    ok(`${r.tag}: 직접 만든 선수`, n[0].startsWith('김하늘') && s.me.name === n[0] && s.club.tier === 0 && s.me.look.skin !== 2, `${s.me.name} (${s.me.nameEn}) ${s.me.role} ${s.me.h}cm ${s.me.w}kg 등 번호 ${s.me.no}, 팀 ${s.club.id}, 결정 ${nn + 2}번에 킥오프 앞`);
+    ok(`${r.tag}: 직접 만든 선수`, n[0].startsWith('김아침') && s.me.name === n[0] && s.club.tier === 0 && s.me.look.skin !== 2, `${s.me.name} (${s.me.nameEn}) ${s.me.role} ${s.me.h}cm ${s.me.w}kg 등 번호 ${s.me.no}, 팀 ${s.club.id}, 결정 ${nn + 2}번에 킥오프 앞`);
     await r.done();
   },
 

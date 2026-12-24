@@ -31,7 +31,8 @@ export const LOOK = Object.freeze({
   log: 48,
   // 모습이 비치는 정도: 맞고 after 초 뒤에는 뒤로 물러나고(rest — 상대 둘레의 것은 around), 공 · 내 선수 · 맞은 상대를 가리면 hide 까지.
   // 격돌(연타) 동안 골키퍼 앞의 모습은 골키퍼나 공을 가릴 때 clash, 아니면 clashRest
-  clear: { after: 20 / 60, rest: 0.6, around: 0.5, hide: 0.38, clash: 0.3, clashRest: 0.75, speed: 9 },
+  // 통한 틱이 주인공이다: 닿고 6틱 안에 모습이 비켜나 맞은 몸 · 공 · 뺏은 선수가 드러난다
+  clear: { after: 4 / 60, rest: 0.42, around: 0.32, hide: 0.22, clash: 0.3, clashRest: 0.75, speed: 16, freeze: 0.72, freezeHide: 0.45, mark: 0.7, markBack: 0.7 },   // mark: 맞은 자리의 표식은 몸 뒤(카메라에서 markBack m 먼 쪽)에 서서 두 몸이 그 앞에 어둡게 선다 · freeze: 얼음 · 사슬은 묶였다는 설명 그 자체라 덜 비킨다
 });
 
 const EXT = new Map();
@@ -617,7 +618,7 @@ export class DefenseFx {
         if (a.dead) return;
         fx.rings.emit(c.x, 0.06, c.z, 2.4, 0.5, 0.35, a.c1, 1);
         fx.rings.emit(c.x, 0.07, c.z, 0.3, 1.5, 0.45, a.c2, 1);
-        sparks(fx, c.x, 0.4, c.z, 16, a.h2, 2, 5, this._opts(a, match), 1, 0.5, 0.16, 3, SHAPE.star);
+        sparks(fx, c.x, 0.4, c.z, 12, lum(col(a.h2)) > 0.55 ? a.h1 : a.h2, 2, 5, this._opts(a, match), 1, 0.5, 0.16, 3, SHAPE.star);
       };
       if (a.hitR < LOOK.beat) fx.later(LOOK.beat - a.hitR, won); else won();       // 닿은 틱에 바로 뺏었으면 상대의 충격을 먼저 보이고 뺏은 쪽은 한 박자 뒤에
     }
@@ -641,15 +642,18 @@ export class DefenseFx {
     if (target) { this.log.push({ id: a.id, by: a.by, tick: match.simTick, x, z, tx: target.x, tz: target.z, d: Math.hypot(x - target.x, z - target.z) }); if (this.log.length > LOOK.log) this.log.shift(); }
     const chars = fx.ctx.chars;
     if (chars && chars.flash && target) chars.flash(typeof target.team === 'number' ? target.id : 'ball', a.h1, lum(a.c1) > 0.7 ? 0.5 : 0.85, 12);      // 맞은 몸이 영웅의 색으로 번쩍인다
-    star(fx, x, y, z, 1.4 * k, a.h2, 0.1);
-    orb(fx, x, y, z, a.h1, 0.6, 0.2, 0.6 * k, 1.7 * k);
+    // 불꽃은 맞은 몸 뒤쪽(카메라에서 먼 쪽)에: 몸이 그 앞에 어둡게 선다
+    const cam = fx._cam, bd = Math.hypot(x - cam.x, z - cam.z) || 1, bx = x + ((x - cam.x) / bd) * 0.7, bz = z + ((z - cam.z) / bd) * 0.7;
+    const hot = lum(col(a.h2)) > 0.55 ? a.h1 : a.h2;      // 흰빛에 가까운 색을 겹쳐 더하면 몸이 하얗게 지워진다: 짙은 쪽으로 터뜨린다
+    star(fx, bx, y + 0.1, bz, 1.1 * k, hot, 0.1);
+    orb(fx, bx, y, bz, a.h1, 0.3, 0.16, 0.5 * k, 1.3 * k);
     fx.rings.emit(x, 0.06, z, 0.3, 2.5 * k, 0.36, a.c1, 1);
     fx.rings.emit(x, 0.07, z, 0.2, 1.7 * k, 0.5, a.c2, 0.9);
-    lines(fx, x, y, z, 7 * k, a.h2, o, 1.3, 10);
-    o.scale = 1;
-    motifParticles(fx, x, y, z, 30 * k, o, 3, 7.5, 0.7, a.sp);
+    lines(fx, x, y, z, 7 * k, hot, o, 1.3, 10);
+    o.scale = 1; o.color2 = hot;
+    motifParticles(fx, x, y, z, 20 * k, o, 4, 8.5, 0.6, a.sp);
     if (k < 0.7) return;
-    elementExtras(fx, x, y, z, 14, o, 0.5);
+    elementExtras(fx, x, y, z, 8, o, 0.5);
     if (sig.crack) { for (let i = 0; i < sig.crack; i++) fx.decals.addCrack(x, z, (i / sig.crack) * PI * 2 + rnd(-0.25, 0.25), rnd(1.5, 2.7), '#1A120C'); }
     if (sig.dust) puff(fx, x, z, sig.dust, fx.dustHex, 1.6, 4.2, 0.45, 1.6, 0.8, o);
     if (sig.bolts) for (let i = 0; i < sig.bolts; i++) bolt(fx, x + rnd(-0.5, 0.5), 2.6, z + rnd(-0.5, 0.5), rnd(-0.25, 0.25), -1, rnd(-0.25, 0.25), 2.6, i % 2 ? a.h2 : a.h1, o, 6);
@@ -674,7 +678,7 @@ export class DefenseFx {
     const o = resetOpts(this._o || (this._o = { ...fx._o }));
     o.match = match; o.color = c; o.color2 = '#FFFFFF'; o.dx = dir; o.element = a ? a.el : null; o.specialId = ev.saveId || null;
     if (a) { this.log.push({ id: a.id, by: a.by, tick: match.simTick, x, z, tx: b ? b.x : x, tz: b ? b.z : z, d: b ? Math.hypot(x - b.x, z - b.z) : 0 }); if (this.log.length > LOOK.log) this.log.shift(); }
-    star(fx, x, y, z, 1.4 * k, a ? c : '#FFFFFF', 0.12);
+    if (a) star(fx, x, y, z, 0.8, c, 0.06);        // 세이브가 없는 격돌의 별은 PRESETS.clash 하나 (둘이 겹치면 하얗게 탄다)
     if (goal) {
       for (let i = 0; i < 9; i++) fx.streak.emit(x + dir * 0.5, y + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), -dir, rnd(-0.05, 0.08), rnd(-0.08, 0.08), 3.6, 0.14 - i * 0.01, 26, 0.3, i % 3 ? C : col('#FFFFFF'), 1.2);
       sparks(fx, x, y, z, 22, c, 4, 10, o, 1, 0.45, 0.16);
@@ -780,7 +784,7 @@ export class DefenseFx {
     const u = clamp(a.t / a.W, 0, 1), bind = a.arch === 'freeze';
     let al = Math.min(1, a.t / 0.05), fire = 0;
     if (a.rel >= 0) { fire = Math.max(0, 1 - a.rel / 0.12); al = bind ? 0.75 : Math.max(0, 1 - Math.max(0, a.rel - 0.18) / 0.35); }
-    if (!bind && a.hitR >= 0) al *= Math.max(0, 1 - Math.max(0, a.hitR - 0.08) / 0.2);      // 맞은 뒤에는 예고가 물러나고 충격만 남는다 (실제 시간 — 슬로에 붙들리지 않게)
+    if (!bind && a.hitR >= 0) al *= Math.max(0, 1 - Math.max(0, a.hitR - 0.03) / 0.1);      // 맞은 뒤에는 예고가 물러나고 충격만 남는다 (실제 시간 — 슬로에 붙들리지 않게)
     if (a.out >= 0) al *= Math.max(0, 1 - a.out / 0.3);
     if (a.arch === 'wall') T.place(a.vx, a.vz, Math.sin(a.wyaw), Math.cos(a.wyaw));
     else if (bind) T.place(a.cx, a.cz, 0, 1);
@@ -814,6 +818,7 @@ export class DefenseFx {
     let hide = ball || !!(V && hid(V.x, 0.9, V.z));
     for (let i = 0; i < hs.length && !hide; i++) { const T = m.teams[hs[i].team], p = T && this._at(m, T.ctrl); hide = !!p && hid(p.x, 0.9, p.z); }
     if (a.hitR < C.after) return 1;
+    if (a.arch === 'freeze') return hide ? C.freezeHide : C.freeze;
     return hide ? C.hide : S.at === 'behind' || S.at === 'back' ? C.rest : C.around;
   }
 
@@ -825,7 +830,10 @@ export class DefenseFx {
     const V = !S.follow || !m ? null : a.vic >= 0 ? this._at(m, a.vic) : a.ball && a.hit >= 0 ? m.ball : null;
     const vx = V ? V.x : a.vx, vz = V ? V.z : a.vz;
     switch (S.at) {
-      case 'victim': x = vx; z = vz; yaw = S.go === 'mark' ? face(x, z) : 0; break;
+      case 'victim':
+        x = vx; z = vz;
+        if (S.go === 'mark') { yaw = face(x, z); const d = Math.hypot(vx - cam.x, vz - cam.z) || 1; x += (vx - cam.x) / d * LOOK.clear.markBack; z += (vz - cam.z) / d * LOOK.clear.markBack; alpha *= LOOK.clear.mark; }
+        break;
       case 'behind': { const cx = a.arch === 'freeze' && a.vic < 0 ? a.cx : vx, cz = a.arch === 'freeze' && a.vic < 0 ? a.cz : vz; const d = Math.hypot(cx - cam.x, cz - cam.z) || 1; x = cx + (cx - cam.x) / d * LOOK.behind; z = cz + (cz - cam.z) / d * LOOK.behind; yaw = face(x, z); break; }
       case 'center': x = a.cx ?? vx; z = a.cz ?? vz; yaw = S.face ? face(x, z) : 0; break;
       case 'back': { const d = Math.hypot(a.x - cam.x, a.z - cam.z) || 1; x = a.x + (a.x - cam.x) / d * 1.1; z = a.z + (a.z - cam.z) / d * 1.1; yaw = face(x, z); break; }
@@ -888,7 +896,7 @@ export class DefenseFx {
       }
       default:
     }
-    if ((S.go === 'with' || S.at === 'ride') && a.hit > 0.12) alpha *= Math.max(0, 1 - (a.hit - 0.12) / 0.25);
+    if ((S.go === 'with' || S.at === 'ride') && a.hitR > 0.05) alpha *= Math.max(0, 1 - (a.hitR - 0.05) / 0.15);      // 정지 동안에도 걷힌다: 부딪친 두 몸이 바로 드러난다
     if (a.kind === 'save' && a.res && a.res.ok) k *= 1 + 0.18 * Math.max(0, 1 - a.resR / 0.2);
     if (S.spin) { s.spin += S.spin * (a.kind === 'save' && a.sig.save === 'time' ? rdt : wdt); yaw += s.spin; }
     if (a.out >= 0) {

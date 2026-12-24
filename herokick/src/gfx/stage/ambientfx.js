@@ -13,7 +13,7 @@ attribute vec4 aP0, aV1, aV2, aK, aS, aC;
 uniform float uTime, uScale;
 varying vec4 vC;
 varying vec3 vQ;
-varying float vFog, vA;
+varying float vFog, vA, vGnd;
 vec3 mot(vec3 v, float g, float d, float t) {
   vec3 a = vec3(0.0, -g, 0.0);
   return d < 0.05 ? v * t + 0.5 * a * t * t : a / d * t + (v - a / d) * (1.0 - exp(-d * t)) / d;
@@ -55,6 +55,8 @@ void main() {
   else if (kind > 2.5 && kind < 3.5) al *= smoothstep(1.1, 3.6, -mv.z / max(sz, 0.5));    // a puff blown up across the lens hides the players: it thins out as it nears
   mv.xy += o;
   vC = aC;
+  // height of this corner over the pitch: puffs of dust and smoke melt into the ground instead of being cut by it in a straight line
+  vGnd = kind > 2.5 && kind < 3.5 ? p.y + viewMatrix[1][0] * o.x + viewMatrix[1][1] * o.y : 9.0;
   vA = al;
   vFog = -mv.z;
   gl_Position = projectionMatrix * mv;
@@ -65,9 +67,9 @@ uniform vec3 fogColor;
 uniform float fogNear, fogFar;
 varying vec4 vC;
 varying vec3 vQ;
-varying float vFog, vA;
+varying float vFog, vA, vGnd;
 void main() {
-  float kind = vQ.z, al = vA;
+  float kind = vQ.z, al = vA * smoothstep(0.0, 0.6, vGnd);
   vec2 q = vQ.xy;
   float r = length(q) * 2.0, a;
   vec3 c = vC.rgb;

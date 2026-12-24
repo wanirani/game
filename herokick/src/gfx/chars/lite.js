@@ -23,10 +23,10 @@ function thinOf(g) {
   for (let i = 0; i < n; i++) {
     const x = p.getX(i) - b.min.x, y = p.getY(i) - b.min.y, z = p.getZ(i) - b.min.z;
     const head = (up === 1 ? y : up === 2 ? z : x) > H * HEAD, c = head ? cell / 2 : cell;
-    const k = `${Math.round(x / c)},${Math.round(y / c)},${Math.round(z / c)},${head ? 1 : 0}`;
+    const k = ((Math.round(x / c) * 256 + Math.round(y / c)) * 256 + Math.round(z / c)) * 2 + (head ? 1 : 0);      // 칸은 0..124 이므로 자리마다 8비트. 글자 열쇠보다 네 배 빠르다
     if (!spots.has(k)) spots.set(k, i);
     spot[i] = spots.get(k);
-    const q = uv ? `${k},${Math.floor(uv.getX(i) * UV)},${Math.floor(uv.getY(i) * UV)}` : k;
+    const q = uv ? (k * 1024 + Math.floor(uv.getX(i) * UV) + 512) * 1024 + Math.floor(uv.getY(i) * UV) + 512 : k;      // 질감 자리 −25..25 까지
     if (!at.has(q)) at.set(q, i);
     to[i] = at.get(q);
   }
@@ -40,7 +40,8 @@ function thinOf(g) {
     const src = g.attributes[name];
     if (!src) continue;
     const k = src.itemSize, arr = name === 'skinIndex' ? new Uint16Array(n * k) : new Float32Array(n * k);
-    for (let i = 0; i < n; i++) for (let c = 0; c < k; c++) arr[i * k + c] = src.getComponent(spot[i], c);
+    if (src.isBufferAttribute && !src.normalized) { const from = src.array; for (let i = 0; i < n; i++) for (let c = 0, o = spot[i] * k; c < k; c++) arr[i * k + c] = from[o + c]; }
+    else for (let i = 0; i < n; i++) for (let c = 0; c < k; c++) arr[i * k + c] = src.getComponent(spot[i], c);
     thin[name] = new THREE.BufferAttribute(arr, k);
   }
   return thin;

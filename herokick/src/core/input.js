@@ -101,6 +101,7 @@ const PAD_STICK_DEVICE = 0.5;        // 스틱을 이만큼 밀면 마지막 장
 const NAV_REPEAT_DELAY = 400;
 const NAV_REPEAT_EVERY = 120;
 const MAX_PADS = 4;
+const PAD_IDS = Array.from({ length: MAX_PADS }, (_, i) => 'pad' + i);
 
 function isTypingTarget(el) {
   if (!el || !el.tagName) return false;
@@ -400,20 +401,20 @@ export function createInput(ctx) {
     return out ? { ...neutralCommand(), ...out } : neutralCommand();
   }
 
-  /** 다른 사람이 'padN' 으로 잡지 않은 패드 번호들 (11.2절 위의 "계약과 다름") */
-  function freePads() {
-    const humans = ctx && ctx.match && ctx.match.cfg && Array.isArray(ctx.match.cfg.humans) ? ctx.match.cfg.humans : [];
-    const out = [];
-    for (let i = 0; i < MAX_PADS; i++) if (!humans.some((h) => h && h.device === 'pad' + i)) out.push(i);
-    return out;
+  /** 다른 사람이 'padN' 으로 잡지 않은 패드인가 (11.2절 위의 "계약과 다름"). 틱마다 부르므로 새 배열이나 함수를 만들지 않는다 */
+  function padFree(i) {
+    const humans = ctx && ctx.match && ctx.match.cfg && Array.isArray(ctx.match.cfg.humans) ? ctx.match.cfg.humans : null;
+    if (humans) for (let k = 0; k < humans.length; k++) if (humans[k] && humans[k].device === PAD_IDS[i]) return false;
+    return true;
   }
 
   /** 'kb' · 'touch' 에 섞을 패드 명령. 꽂힌 패드가 없으면 null (걸쇠만 비운다) */
   function sharedPads() {
     const pads = readPads();
     let out = null;
-    for (const i of freePads()) {
-      if (!(pads && pads[i] && pads[i].connected)) { for (const b of BUTTONS) padLatch[i][b] = false; continue; }
+    for (let i = 0; i < MAX_PADS; i++) {
+      if (!padFree(i)) continue;
+      if (!(pads && pads[i] && pads[i].connected)) { for (let k = 0; k < BUTTONS.length; k++) padLatch[i][BUTTONS[k]] = false; continue; }
       const c = samplePad(i);
       out = out ? mergeCommands(out, c) : c;
     }

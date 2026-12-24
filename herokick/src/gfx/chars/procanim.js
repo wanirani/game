@@ -477,6 +477,8 @@ export function createProcAnim(_three) {
       if (!cache.has(n)) cache.set(n, buildClip(n, canonOf(n), rig, meta(n)));
       return cache.get(n);
     },
+    /** 이 뼈대의 클립을 버린다 (배우를 치울 때) */
+    forget(rig) { if (rig) clipCache.delete(rig.sig); },
     /** 순환 이동 자세를 뼈에 바로 쓴다 */
     locomotion(actor, gait, phase) {
       const rig = actor && actor.rig;

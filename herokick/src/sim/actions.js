@@ -16,7 +16,7 @@ import { BALANCE } from '../data/index.js';
 import { clamp, wrapAngle, crossed } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { emit, modsOf } from './events.js';
-import { setState, canAct, addKi, stagger, isHittable } from './players.js';
+import { setState, canAct, addKi, stagger, launch, isHittable } from './players.js';
 import { ballGive, ballKick, ballRadius, simulateLaunch, ballCushion, ballLanding, ballDrag, massScale, predictPath } from './physics.js';
 import { pitchOf, pitchHazard } from './hazards.js';
 import { applyFeel } from './time.js';
@@ -1018,15 +1018,34 @@ function turnTo(p, x, z, limit) {
   p.yaw = wrapAngle(p.yaw + clamp(wrapAngle(yawOf(x - p.x, z - p.z) - p.yaw), -limit, limit));
 }
 
+/** 반격이 달려들 상대: counterReach m 안의 때릴 수 있는 가장 가까운 상대 (방향은 가리지 않는다). 없으면 null. */
+function counterTarget(match, p) {
+  let best = null; let bestD = CB.perfectDodge.counterReach;
+  for (const o of match.players) {
+    if (o.team === p.team || o.state === 'out' || !isHittable(match, o)) continue;
+    const d = Math.hypot(o.x - p.x, o.z - p.z);
+    if (d < bestD) { best = o; bestD = d; }
+  }
+  return best;
+}
+
 function startStrike(match, p, index) {
   const kinds = ['jab', 'hook', 'roundhouse'];
   const kind = kinds[index];
   const def = strikeDef(kind);
   const counter = p.counter > 0;
-  const startup = Math.max(1, def.startup - (counter ? CB.perfectDodge.counterStartupCut : 0));
-  const target = lockOn(match, p);
+  let startup = Math.max(1, def.startup - (counter ? CB.perfectDodge.counterStartupCut : 0));
+  let target = lockOn(match, p);
   let lunge = def.lunge;
-  if (target >= 0) {
+  const foe = counter ? counterTarget(match, p) : null;
+  if (foe) {
+    // 반격: 굴러 나온 자리에서 상대 앞까지 한 번에 달려든다 (구르기는 상대에게서 3 m 넘게 떨어진다)
+    const PD = CB.perfectDodge;
+    target = foe.id;
+    turnTo(p, foe.x, foe.z, Math.PI);
+    lunge = clamp(Math.hypot(foe.x - p.x, foe.z - p.z) - DL.lungeGap, 0.3, PD.counterLunge);
+    startup = Math.max(startup, Math.ceil(lunge / PD.counterStep) - 1);
+  } else if (target >= 0) {
     const q = match.players[target];
     if (p.ctrl >= 0 && q.hasBall) {
       // 사람이 공 가진 상대에게 뻗은 발 (PLAY3 2.3): 발이 닿을 때의 자리로 최대 lungeTurn 돌고, 그 앞 lungeGap m 까지 달려든다
@@ -1038,9 +1057,9 @@ function startStrike(match, p, index) {
   }
   setState(match, p, 'strike', {
     sub: kind, len: startup + def.active + def.recovery,
-    act: { chain: index + 1, startup, active: def.active, recovery: def.recovery, cancelFrom: def.cancelFrom, hit: false, counter, target, hits: [], lunge },
+    act: { chain: index + 1, startup, active: def.active, recovery: def.recovery, cancelFrom: def.cancelFrom, hit: false, counter, target, hits: [], lunge, cLeft: counter ? p.counter : 0 },
   });
-  if (counter) p.counter = 0;
+  if (counter) p.counter = 0;                        // 헛치면 tickStrike 가 남은 창을 돌려준다
   p.chain = (index + 1) % 3;
   p.chainExpire = startup + def.active + def.recovery + CB.chain.resetTicks;
   emit(match, 'swing', { by: p.id, kind, chain: index, counter, x: p.x, y: p.y + 1.2, z: p.z, dx: Math.sin(p.yaw), dz: Math.cos(p.yaw) });
@@ -1438,13 +1457,15 @@ function tickStrike(match, p, prev) {
   const a = p.act;
   const def = strikeDef(p.sub);
   const lungeT = a.startup + a.active;
-  if (p.stateTick <= lungeT) setVel(p, Math.sin(p.yaw), Math.cos(p.yaw), ((Number.isFinite(a.lunge) ? a.lunge : def.lunge) / lungeT) * 60);
+  if (p.stateTick <= lungeT) setVel(p, Math.sin(p.yaw), Math.cos(p.yaw), ((Number.isFinite(a.lunge) ? a.lunge : def.lunge) / lungeT) * 60 * (a.hit && !a.loose ? CB.strike.hitBrake : 1));
   else { p.vx *= 0.6; p.vz *= 0.6; }
   if (!a.hit && crossed(prev, p.stateTick, lungeT)) {
     emit(match, 'whiff', { by: p.id, kind: p.sub, x: p.x + Math.sin(p.yaw) * def.range, y: p.y + 1.2, z: p.z + Math.cos(p.yaw) * def.range });
     // 헛친 타격은 회복이 whiffExtra 틱 길다 (FOOTBALL2 2.9). 연타의 이음 창은 그대로.
     p.stateLen += CB.strike.whiffExtra; if (p.chainExpire > 0) p.chainExpire += CB.strike.whiffExtra;
+    if (a.cLeft > p.stateTick) p.counter = Math.max(p.counter, a.cLeft - p.stateTick);     // 헛친 반격은 창을 쓰지 않는다
   }
+  if (a.wonAt >= 0 && p.hasBall && p.stateTick >= a.wonAt + DL.winFree) { toFree(match, p); return; }     // 공을 따냈다: 바로 몰고 나간다
   if (a.hit && p.buf.s > 0 && BALANCE.special.hitCancel) { p.buf.s = 0; specialPress(match, p, false); if (p.state !== 'strike') return; }
   // 공을 따냈으면 다음 누름은 연타가 아니라 패스 · 슛이다
   if (p.buf.a > 0 && !p.hasBall && a.chain < 3 && p.stateTick >= a.cancelFrom) { p.buf.a = 0; startStrike(match, p, a.chain); return; }
@@ -1470,7 +1491,7 @@ function tickBarge(match, p, prev) {
     else setVel(p, a.dx, a.dz, Math.max(a.s0, Math.min(B.minSpeed, p.d.runSpeed)));
   } else if (p.stateTick <= a.startup + a.active) {
     if (Number.isFinite(a.turn)) p.yaw = wrapAngle(a.yaw0 + a.turn);
-    setVel(p, a.dx, a.dz, Math.max(a.s0, (dash / a.active) * 60));
+    setVel(p, a.dx, a.dz, Math.max(a.s0, (dash / a.active) * 60) * (a.hit && !a.loose ? B.hitBrake : 1));
   } else { p.vx *= 0.8; p.vz *= 0.8; }
   if (!a.hit && crossed(prev, p.stateTick, a.startup + a.active)) {
     // 헛친 어깨치기 (FOOTBALL2 2.9): 회복 whiffRecovery 틱, 일어선 뒤 whiffSlow.ticks 틱 동안 빠르기 × whiffSlow.scale
@@ -1479,6 +1500,7 @@ function tickBarge(match, p, prev) {
     pl.slow2T = Math.max(pl.slow2T, p.stateLen - p.stateTick + B.whiffSlow.ticks); pl.slow2 = B.whiffSlow.scale;
     survived(match, p);
   }
+  if (a.wonAt >= 0 && p.hasBall && p.stateTick >= a.wonAt + DL.winFree) { toFree(match, p); return; }
   if (p.stateTick >= p.stateLen) toFree(match, p);
 }
 
@@ -1493,7 +1515,13 @@ function slidePhase(a, p, S) {
 function tickSlide(match, p, prev) {
   const a = p.act;
   const S = CB.slide;
-  const scale = slideScale(match) * (Number.isFinite(a.lunge) ? a.lunge : 1);
+  const scale = slideScale(match) * (Number.isFinite(a.lunge) ? a.lunge : 1) * (a.body && a.got === 'clean' ? S.bodyBrake : 1);     // 공이 흐르기만 했으면 멈추지 않고 공을 따라간다
+  if (a.got === 'clean' && !a.cut) {
+    // 공을 따냈다: 짧게 더 미끄러지고 먼저 일어난다
+    a.cut = true; a.wonAt = prev;
+    a.active = Math.min(a.active, Math.max(1, Math.ceil(prev - a.startup) + S.win.active));
+    p.stateLen = a.startup + a.active + S.win.recovery;
+  }
   if (p.stateTick <= a.startup) {
     // 준비: 몸과 속도를 미끄럼 방향으로 고르게 돌린다 (달려온 속도가 방향을 바꾸며 이어진다)
     const f = Math.min(1, p.stateTick / Math.max(1, a.startup));
@@ -1815,7 +1843,8 @@ function shotThrough(match, b, p) {
   if (p.state !== 'launched') {
     p.poise = Math.max(0, p.poise - BALANCE.ball.body.blockPoise);
     p.poiseDelay = CB.poise.regenDelayTicks;
-    stagger(match, p, { ticks: TH.hitstun, kx: ux * TH.push, kz: uz * TH.push, by: s.by, sub: 'light', from: 'front' });
+    if (p.grounded && TH.launch) launch(match, p, { vx: ux * TH.launch.speed, vy: TH.launch.up * pitchOf(match).jumpScale, vz: uz * TH.launch.speed, by: s.by, sub: 'blown', cause: 'launcher', ticks: TH.launch.ticks });
+    else stagger(match, p, { ticks: TH.hitstun, kx: ux * TH.push, kz: uz * TH.push, by: s.by, sub: 'light', from: 'front' });
   }
   emit(match, 'shotThrough', { by: s.by, body: p.id, x: b.x, y: b.y, z: b.z, speed: Math.hypot(b.vx, b.vy, b.vz), cls: 'body_block' });
   applyFeel(match, 'body_block', { victim: p.id, ball: true });
@@ -1855,14 +1884,18 @@ function bodies(match) {
     // 사건의 cls 는 모양 검사(schema 9.9절: block 이면 'body_block')대로 둔다 — 골키퍼일 때 빼는 것은 schema 주인에게 요청해 두었다
     emit(match, 'ballBody', { victim: p.id, by: b.lastTouch, x: b.x, y: b.y, z: b.z, speed, block, cls: block ? 'body_block' : null });
     if (block) {
-      if (!p.isGK) applyFeel(match, 'body_block', { victim: p.id, ball: true });
+      if (!p.isGK) {
+        applyFeel(match, 'body_block', { victim: p.id, ball: true });
+        // 막힌 공은 힘이 죽고 떠오른다: 누구의 것도 아닌 공으로 읽힌다
+        if (speed >= Bd.blockStaggerSpeed) { b.vx *= Bd.blockKeep; b.vz *= Bd.blockKeep; b.vy = Math.max(b.vy, Bd.blockPop * pitchOf(match).jumpScale); b.grounded = false; b.rolling = false; }
+      }
       addKi(match, p, KI.shotBlock, 'shotBlock');
       b.shot = null;
     }
     if (speed >= Bd.blockStaggerSpeed && isHittable(match, p) && p.state !== 'special' && !p.isGK) {
       p.poise = Math.max(0, p.poise - Bd.blockPoise);
       p.poiseDelay = CB.poise.regenDelayTicks;
-      stagger(match, p, { ticks: Bd.blockHitstun, kx: -nx * 2, kz: -nz * 2, by: b.lastTouch, sub: 'light', from: 'front' });
+      stagger(match, p, { ticks: Bd.blockHitstun, kx: -nx * Bd.blockPush, kz: -nz * Bd.blockPush, by: b.lastTouch, sub: speed >= Bd.blockHeavySpeed ? 'heavy' : 'light', from: 'front' });
     }
     b.lastTouch = p.id; b.lastTouchTeam = p.team; b.lastTouchTick = match.simTick; b.noTouch = 0;
     b.pass = null;

@@ -80,6 +80,13 @@ export function createStripBuilder(y) {
   };
 }
 
+/** 흰 점 하나: 무늬가 없는 재질도 무늬 있는 재질과 같은 셰이더 프로그램을 쓰게 한다 (프로그램 하나 = 짤 때의 멈칫 하나) */
+let dot = null;
+export function whiteDot() {
+  if (!dot) { dot = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); dot.name = 'white'; dot.colorSpace = THREE.SRGBColorSpace; dot.needsUpdate = true; }
+  return dot;
+}
+
 /** 오브젝트 아래 메시의 그림자 설정 */
 export function setShadows(obj, cast, receive) {
   obj.traverse((o) => {

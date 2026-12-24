@@ -117,7 +117,7 @@ export class BallView {
     this.shimmer.visible = false;
     this.object.add(this.shimmer);
     // 그림자만 드리우는 진짜 크기의 공 (보이는 공은 커져도 그림자는 진짜 크기 — 높이 · 거리 감각이 깨지지 않게)
-    this.caster = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS, 1), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    this.caster = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS, 1), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, transparent: true, toneMapped: false }));   // 아무 색도 쓰지 않는다: 바닥 그늘과 같은 셰이더를 쓰게 조건만 맞춘다
     this.caster.name = 'ball_caster';
     this.object.add(this.caster);
     // 빛나는 꼬리 앞에서도 공이 또렷하게: 날아가는 슛 · 필살 공에만 두르는 짙은 테 (공 바로 뒤에 그린다)
@@ -300,12 +300,13 @@ export class BallView {
   /** kick · ballBounce 사건: 몇 프레임 찌그러진다 */
   hitSquash(kind, ev) {
     this.spinNow = true;
-    this.squashK = kind === 'kick' ? SQ.kick : SQ.bounce;
-    this.squash = SQ.frames;
+    const hard = kind === 'kick' && (ev.cls === 'kick_perfect' || ev.cls === 'overhead' || ev.cls === 'volley' || ev.band === 'full');
+    this.squashK = kind === 'glove' ? SQ.glove : hard ? SQ.hard : kind === 'kick' ? SQ.kick : SQ.bounce;
+    this.squash = kind === 'glove' ? SQ.gloveFrames : hard ? SQ.hardFrames : SQ.frames;
     const dx = ev.vx ?? 0, dy = ev.vy ?? 1, dz = ev.vz ?? 0;
-    if (kind === 'kick' && Math.hypot(dx, dy, dz) > 1e-3) this.squashDir.set(dx, dy, dz).normalize();
+    if (kind !== 'bounce' && Math.hypot(dx, dy, dz) > 1e-3) this.squashDir.set(dx, dy, dz).normalize();
     else this.squashDir.copy(UP);
-    if (kind === 'kick') this.kicked(ev); else this.loft = false;
+    if (kind === 'kick') this.kicked(ev); else if (kind === 'bounce') this.loft = false;
   }
 
   /** 찬 사건: 띄운 공인가(낙하지점 고리) · 슛인가(공 크기) */

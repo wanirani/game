@@ -209,7 +209,7 @@ export function applyHit(match, hit) {
     const guarded = !!a && v.protect > 0 && (hit.source === 'barge' || hit.source === 'slide') && bodyAngle(v, a.x, a.z) > PRT.frontArc;
     const how = hit.source;
     if (hit.outcome) emitTackle(match, a, v.id, hit.outcome === 'win' ? 'clean' : 'ball', how, hit.ang);
-    if (hit.outcome === 'win') { ballGive(match, a, 'steal', how, a.ctrl >= 0); addKi(match, a, how === 'slide' ? KI.slideBall : KI.poke, how === 'slide' ? 'slideBall' : 'poke'); }
+    if (hit.outcome === 'win') { if (a.act) a.act.wonAt = a.stateTick; ballGive(match, a, 'steal', how, a.ctrl >= 0); addKi(match, a, how === 'slide' ? KI.slideBall : KI.poke, how === 'slide' ? 'slideBall' : 'poke'); }
     else if (hit.steal === 'attach' && a) ballGive(match, a, 'steal', 'counter');
     else if (hit.pop && !guarded) popBall(match, v, a, hit);
   }
@@ -228,7 +228,7 @@ export function applyHit(match, hit) {
     launch(match, v, { vx: hit.dir.x * 1.5, vy: 0.5, vz: hit.dir.z * 1.5, by, sub: 'spiked', cause: 'spike', ticks: C.knockdown.launcherTicks });
     v.vy = C.juggle.spikeVy;
   } else if (outcome === 'launch') {
-    const sub = hit.source === 'special' || hit.source === 'hazard' ? 'blown' : 'launch';
+    const sub = hit.source === 'special' || hit.source === 'hazard' || hit.low ? 'blown' : 'launch';
     const ticks = hit.downTicks || (hit.source === 'special' ? C.knockdown.specialTicks : hit.source === 'hazard' ? C.knockdown.hazardTicks : C.knockdown.launcherTicks);
     launch(match, v, { vx: hit.launch.x * ks, vy: hit.launch.y, vz: hit.launch.z * ks, by, sub, cause: causeOf || 'launcher', ticks });
     v.juggle = air ? v.juggle + 1 : 0;
@@ -243,8 +243,11 @@ export function applyHit(match, hit) {
     v.vx = kx; v.vz = kz;
   } else {
     const running = v.speed > v.d.runSpeed * 0.8;
-    const sub = back && running ? 'stumble' : hit.hitstun >= 20 ? 'heavy' : 'light';
-    const from = back ? 'back' : 'front';
+    // 세게 밀린 몸은 맞은 쪽으로 몸이 돌며 뒷걸음친다 (그림의 갈래 — 길이와 빠르기는 hit 이 정했다)
+    const hard = hit.source !== 'hazard' && Math.hypot(kx, kz) >= C.hardKnock;
+    const sub = back && running && !hard ? 'stumble' : hit.hitstun >= 20 || hard ? 'heavy' : 'light';
+    const side = hit.dir.x * Math.cos(v.yaw) - hit.dir.z * Math.sin(v.yaw);      // + = 오른쪽에서 맞아 왼쪽으로 밀린다
+    const from = hard && side > 0.4 ? 'right' : hard && side < -0.4 ? 'left' : back ? 'back' : 'front';
     stagger(match, v, { ticks: hit.hitstun, kx, kz, by, sub, from });
   }
 
@@ -257,8 +260,18 @@ export function applyHit(match, hit) {
   addKi(match, v, KI.gotHit, 'gotHit');
   // localStop: 필살 슛이 날며 스친 상대는 그 선수만 멈춘다 — 공은 서지 않는다 (PLAY3 2.7)
   if (hit.localStop) requestHitStop(match, hit.localStop, 'local', [v.id]);
+  else if (hit.outcome === 'win' && hit.source === 'strike' && a) {
+    // 서서 뺏기: 전체는 physics.ballGive 가 strikeStop 만큼 세우고, 그 뒤로 맞은 쪽만 더 버틴다
+    requestHitStop(match, DL.strikeLocal[0], 'local', [a.id]); requestHitStop(match, DL.strikeLocal[1], 'local', [v.id]);
+  }
   else if (hit.source !== 'hazard') applyFeel(match, hit.cls, { attacker: by, victim: v.id, ball: false, hadBall });
-  if (a && combo === 3 && hit.source === 'strike' && hit.cls === 'heavy' && THIRD) requestHitStop(match, THIRD.hitStop, 'global');
+  if (a && combo === 3 && hit.source === 'strike' && hit.cls === 'heavy' && THIRD) {
+    requestHitStop(match, THIRD.hitStop, 'global');
+    if (THIRD.slow && match.phase === 'play' && match.ball.mode !== 'special' && match.time.heavySlowCd <= 0) {
+      match.time.heavySlowCd = BALANCE.feel.slowmoCooldownTicks;
+      requestSlow(match, THIRD.slow.scale, THIRD.slow.ticks, 'heavy');
+    }
+  }
   return res;
 }
 
@@ -281,12 +294,13 @@ function strikeHit(match, a, v, geo) {
   const scale = a.d.powerScale * (counter ? C.perfectDodge.counterPoiseScale : 1);
   const js = pitchOf(match).jumpScale;
   let launchV = null;
-  if (def.launch) launchV = { x: geo.nx * def.launch.speed, y: def.launch.up * js, z: geo.nz * def.launch.speed };
-  else if (counter) { const rh = STRIKES.roundhouse.launch; launchV = { x: geo.nx * rh.speed, y: rh.up * js, z: geo.nz * rh.speed }; }
+  if (counter) { const rh = C.perfectDodge.counterLaunch; launchV = { x: geo.nx * rh.speed, y: rh.up * js, z: geo.nz * rh.speed }; }
+  else if (def.launch) launchV = { x: geo.nx * def.launch.speed, y: def.launch.up * js, z: geo.nz * def.launch.speed };
+  const kb = v.hasBall && def.knockWin ? def.knockWin : def.knockback;
   return {
     attacker: a.id, victim: v.id, source: 'strike', kind: a.sub, cls: counter ? 'counter' : def.feel,
     poise: def.poise * scale, hitstun: def.hitstun || 0,
-    knock: def.knockback ? { x: geo.nx * def.knockback, z: geo.nz * def.knockback } : null,
+    knock: kb ? { x: geo.nx * kb, z: geo.nz * kb } : null,
     launch: launchV, downTicks: def.downTicks || 0,
     point: { x: (a.x + v.x) / 2, y: 1.2, z: (a.z + v.z) / 2 }, dir: { x: geo.nx, z: geo.nz },
     pop: def.pop, steal: counter ? 'attach' : 'pop', specialId: null, element: null,
@@ -297,9 +311,10 @@ function bargeHit(a, v, geo) {
   const BG = C.barge;
   const dp = a.stats.power - 5;
   // 공 가진 선수를 칠 때 (2.5절): 정면(θ ≤ frontArc) × front, 옆(그 밖 · 막는 호 앞까지) × side. 버티기 자세면 균형 피해 × bargeScale (2.4절)
-  let sc = 1; let ps = 1;
+  let sc = 1; let ps = 1; let side = false;
   if (v.hasBall) {
     const th = bodyAngle(v, a.x, a.z);
+    side = th > ST.frontArc && !(v.protect > 0);
     if (th <= ST.frontArc) sc = BG.angleScale.front; else if (th <= Math.PI - SHD.arc / 2) sc = BG.angleScale.side;
     if (v.shield === 1) ps = SHD.bargeScale;
   }
@@ -307,11 +322,14 @@ function bargeHit(a, v, geo) {
   return {
     attacker: a.id, victim: v.id, source: 'barge', kind: 'barge', cls: BG.feel,
     poise: (BG.poise + BG.poisePerPower * dp) * sc * ps, hitstun: BG.hitstun,
-    knock: { x: geo.nx * kb, z: geo.nz * kb }, launch: null, downTicks: 0,
+    knock: { x: geo.nx * kb, z: geo.nz * kb }, launch: side ? fallOf(BG.sideFall, geo.nx, geo.nz) : null, downTicks: side ? BG.sideFall.ticks : 0, low: side,
     point: { x: (a.x + v.x) / 2, y: 1.2, z: (a.z + v.z) / 2 }, dir: { x: geo.nx, z: geo.nz },
     pop: BG.pop, steal: 'pop', specialId: null, element: null,
   };
 }
+
+/** 걸려 넘어지는 몸: 맞은 쪽으로 낮게 뜬다 */
+function fallOf(F, nx, nz) { return { x: nx * F.speed, y: F.up, z: nz * F.speed }; }
 
 function slideHit(a, v, back) {
   const S = C.slide;
@@ -335,7 +353,7 @@ function markOutcome(match, a, v, h) {
   const th = bodyAngle(v, a.x, a.z);
   const outcome = tackleOutcome(match, a, v, th);
   if (shotSafe(v, th, outcome)) return false;
-  h.outcome = outcome; h.ang = th;
+  h.outcome = outcome; h.ang = th; if (outcome === 'loose') a.act.loose = true;
   if (outcome === 'loose') h.pop = DL.softPop;
   return true;
 }
@@ -365,10 +383,18 @@ function collectFrom(match, a, out) {
     for (const v of match.players) {
       if (v.team === a.team || v.state === 'out' || act.hits.includes(v.id)) continue;
       const g = facingDot(a, v);
-      if (g.d > BG.radius + R || g.ang > BG.arc + 0.35 || v.y > 1.5) continue;
+      const near = act.near || (act.near = {});
+      const was = near[v.id];
+      const inside = g.d <= BG.radius + R && g.ang <= BG.arc + 0.35 && v.y <= 1.5;
+      if (!inside && (was === undefined || g.d > BG.radius + R + BG.contactKeep || v.y > 1.5)) continue;
       if (!v.inv && !isHittable(match, v)) continue;
+      // 몸이 정말 맞닿는 틱까지 기다린다: 아직 가까워지는 중이면 이번 틱은 넘긴다 (범위 안에 든 상대는 놓치지 않는다). 상대가 공을 차려는 틱에는
+      // 기다리지 않는다 — 그림을 기다리는 사이에 패스로 빠져나가면 알맞게 누른 어깨치기가 손해를 본다
+      if (inside && !v.inv && g.d > BG.contact && !(v.hasBall && v.state === 'kick') && (was === undefined || g.d < was - 0.01) && a.stateTick < act.startup + act.active - 1) { near[v.id] = g.d; continue; }
       act.hits.push(v.id);
+      if (!(act.hitAt >= 0) && !v.inv) act.hitAt = a.stateTick;      // 그림이 이 틱에 어깨를 가장 깊이 넣는다 (animmap bargeRow)
       const h = bargeHit(a, v, g);
+      if (act.hit) h.cls = 'medium';                 // 한 번의 돌진에 둘째로 받힌 상대: 전체 정지는 한 번뿐이다
       if (!markOutcome(match, a, v, h)) continue;
       if (!v.inv) act.hit = true;
       out.push(h);
@@ -402,6 +428,9 @@ function collectFrom(match, a, out) {
         else if (a.ctrl >= 0 && th > DL.winArc) h.noDown = true;
       }
       if (!v.inv && act.got === 'none') { act.got = 'player'; emitTackle(match, a, v.id, 'player', 'slide', bodyAngle(v, a.x, a.z)); }
+      if (!v.inv) act.body = true;     // 몸에 닿았다: 미끄럼이 죽는다 (tickSlide)
+      if (won && act.from === v.id) { h.launch = fallOf(S.trip, h.dir.x, h.dir.z); h.downTicks = S.trip.ticks; h.low = true; }     // 공을 뺏긴 사람은 그 다리에 걸려 넘어진다
+      if (act.got !== 'clean' && h.knock) { h.knock.x *= S.looseKnock; h.knock.z *= S.looseKnock; }     // 공이 흐르기만 했다: 상대를 공 쪽으로 멀리 밀지 않는다
       if (won) h.cls = 'medium';       // 공을 먼저 따낸 슬라이딩의 뒤따르는 몸 충돌: 그 순간의 주인은 '깨끗한 태클' (FEEL 요청 9)
       out.push(h);
     }
@@ -436,7 +465,7 @@ function slideBall(match, a) {
     p = perfect ? 1 : p * sc;
   }
   if (outcome === 'win' || (outcome === '' && rand(match.rng.sim) < p)) {
-    act.got = 'clean';
+    act.got = 'clean'; act.from = victim;
     emitTackle(match, a, victim, 'clean', 'slide', th, perfect);
     ballGive(match, a, 'steal', 'slide', a.ctrl >= 0);       // steal{how:'slide', cls:'tackle_clean'} + 그 등급의 시간 (physics.ballGive)
   } else {

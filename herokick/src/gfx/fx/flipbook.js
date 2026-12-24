@@ -19,7 +19,7 @@ const DOT = 0, STAR = 1, SHARD = 3;   // particles.js 의 SHAPE 값 (서로 들�
 /** 이름마다의 기본: size = 크기 1 의 지름(m), ground = 땅에 눕힘, tint = 효과 색을 곱함. 항목의 size · orient · tint 가 이긴다 */
 const DEFAULTS = {
   burst: { size: 4.5, tint: true },
-  imp_flash: { size: 5, tint: true }, imp_shock: { size: 14, ground: true, tint: true }, imp_crack: { size: 8, ground: true, tint: true },
+  imp_flash: { size: 3.4, tint: true }, imp_shock: { size: 14, ground: true, tint: true }, imp_crack: { size: 8, ground: true, tint: true },
   imp_burst: { size: 6, tint: true }, imp_freeze: { size: 9, ground: true, tint: true },
   hit_spark: { size: 1.4, tint: true, psize: 1.3 }, dust: { size: 2.5, tint: true, psize: 1.7 }, smoke: { size: 3.5, tint: true, psize: 1.7 },
   splash: { size: 3, tint: true, psize: 1.5 }, debris: { size: 3, tint: true, psize: 1.3 },
@@ -452,6 +452,7 @@ export class FlipbookPlayer {
       pool.setFlip(lane, t, e.cols, e.rows, e.frames, e.additive ? 1 : 2, e.tint, e.psize);
     });
     pool.starFlip = kindLane[kindOf({ shape: STAR })] >= 0;
+    if (pool.material.uniforms.uStarLane) pool.material.uniforms.uStarLane.value = kindLane[kindOf({ shape: STAR })];
     pool.setFlipLanes((b) => {
       const k = kindOf(b);
       const lane = k < 0 ? -1 : kindLane[k];

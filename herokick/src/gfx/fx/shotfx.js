@@ -25,6 +25,16 @@ const RED = '#FF4A32';
 
 const LOOK_DEFAULT = Object.freeze({ ring: 0.9, streaks: 4, after: 0, glow: 0.9, color: '#FFFFFF' });
 
+/** 땅을 훑는 흙보라: 뜯긴 잔디 n 조각과 흙덩이가 낮게 앞으로 날린다 (슬라이딩 · 몸이 끌린 자리) */
+function spray(fx, x, z, n, o, v = 6) {
+  // 1000 × 609 화면에서 1 m 는 27 px: 조각은 0.25–0.35 m 라야 눈에 띈다
+  puff(fx, x, z, 5, fx.earthHex, v * 0.25, v * 0.6, 0.35, 1.05, 0.42, o);
+  brush(fx.dust, fx.dustHex, 1, 0.62, 0.3, 0.12, SHAPE.shard, 0.7, -13, false, true, 1);
+  scatter(fx.dust, fx.n(n), x, 0.1, z, v * 0.45, v, o, 0.5, 2.6);
+  brush(fx.dust, '#4A2F1A', 1, 0.58, 0.27, 0.14, SHAPE.shard, 0.8, -13, false, true, 1);
+  scatter(fx.dust, fx.n(n * 0.6), x, 0.1, z, v * 0.35, v * 0.85, o, 0.55, 3);
+}
+
 /** 뜯긴 잔디 · 흙 조각 n 개 (차는 쪽으로, 위로 튄다) */
 function turf(fx, x, z, n, o, v = 5) {
   brush(fx.dust, fx.dustHex, 0.9, 0.7, 0.14, 0.06, SHAPE.shard, 0.6, -15, false, true, 0.9);
@@ -50,23 +60,25 @@ function band(fx, x, y, z, o, puffN) {
   return L;
 }
 
+let throughAt = -9;   // 마지막으로 몸을 뚫은 때 (연출 시간, 초)
+
 export const SHOT_PRESETS = {
   shot_tap: (fx, x, y, z, o) => {
     band(fx, x, y, z, o, 3);
   },
   shot_half: (fx, x, y, z, o) => {
     const L = band(fx, x, y, z, o, 5);
-    star(fx, x, y, z, L.glow * o.scale, '#FFFFFF');
+    star(fx, x + (o.dx || 0) * 0.45, y + 0.05, z + (o.dz || 0) * 0.45, L.glow * o.scale * 0.8, '#FFF3C4');
     groundRing(fx, x, z, 0.15, L.ring * o.scale, 0.26, '#FFFFFF', 0.7);
   },
   shot_full: (fx, x, y, z, o) => {
     const L = band(fx, x, y, z, o, 7);
     const s = o.scale;
-    star(fx, x, y, z, L.glow * s, CREAM, 0.16);
+    star(fx, x + (o.dx || 0) * 0.5, y + 0.05, z + (o.dz || 0) * 0.5, L.glow * s, '#FFD98A', 0.16);      // 공 앞쪽에: 발과 공이 그 앞에 보인다
     sparks(fx, x, y, z, 10, CREAM, 3, 8, o, 0.6, 0.32);
     groundRing(fx, x, z, 0.2, L.ring * s, 0.3, '#FFFFFF', 0.85);
     vRing(fx, x, y, z, 0.15, L.ring * 0.8 * s, 0.24, CREAM, o);
-    turf(fx, x, z, 5, o, 4);
+    spray(fx, x, z, 11, o, 5);
   },
   shot_over: (fx, x, y, z, o) => {
     const L = o.look || LOOK_DEFAULT;
@@ -81,9 +93,10 @@ export const SHOT_PRESETS = {
   /** 퍼펙트 — 금박 한 장이 터진다 */
   kick_perfect: (fx, x, y, z, o) => {
     const s = o.scale;
-    orb(fx, x, y, z, '#FFFFFF', 1.5, 0.1, 0.3 * s, 1.5 * s);
-    star(fx, x, y, z, 3.0 * s, GOLD_ADD, 0.2);
-    star(fx, x, y, z, 1.7 * s, '#FFFFFF', 0.13);
+    // 불꽃은 공이 가는 쪽 앞에: 디딘 발 · 찬 다리 · 찌그러진 공이 금빛 앞에 어둡게 선다 (전에는 흰 핵 셋이 겹쳐 발끝을 태웠다)
+    const ax = x + (o.dx || 0) * 0.9, ay = y + 0.15, az = z + (o.dz || 0) * 0.9;
+    orb(fx, ax, ay, az, GOLD_LIGHT, 1.1, 0.08, 0.3 * s, 0.9 * s);
+    star(fx, ax, ay, az, 2.1 * s, GOLD_ADD, 0.2);
     vRing(fx, x, y, z, 0.2, PERFECT.ring * s, 0.3, GOLD_ADD, o);
     vRing(fx, x, y, z, 0.1, PERFECT.ring * 0.6 * s, 0.22, GOLD_LIGHT, o);
     groundRing(fx, x, z, 0.3, (PERFECT.ring + 0.4) * s, 0.36, GOLD_ADD, 1);
@@ -101,12 +114,12 @@ export const SHOT_PRESETS = {
     const w = st && st.size ? st.size.w : 1280, h = st && st.size ? st.size.h : 720;
     fx.speedLines(true, { color: GOLD_LIGHT, x: at.x / w, y: at.y / h });
     fx.later(0.22, fx._speedOff);
-    fx.bloom(PERFECT.bloom, PERFECT.bloomSec);
+    fx.later(0.09, () => fx.bloom(PERFECT.bloom, PERFECT.bloomSec));      // 번짐은 접촉의 정지가 끝난 뒤에 — 멈춘 그림은 또렷하게
   },
   kick_overhead: (fx, x, y, z, o) => {
     const s = o.scale;
     orb(fx, x, y, z, '#FFFFFF', 1.4, 0.1, 0.3 * s, 1.2 * s);
-    star(fx, x, y, z, 1.8 * s, '#FFFFFF', 0.18);
+    star(fx, x + (o.dx || 0) * 0.6, y, z + (o.dz || 0) * 0.6, 1.3 * s, '#BFE9FF', 0.18);
     vRing(fx, x, y, z, 0.2, 1.8 * s, 0.28, '#FFFFFF', o);
     vRing(fx, x, y, z, 0.1, 1.0 * s, 0.2, '#BFE9FF', o);
     lines(fx, x, y, z, 8, '#FFFFFF', o, 1.8 * s, 20);
@@ -115,7 +128,7 @@ export const SHOT_PRESETS = {
   },
   header_shot: (fx, x, y, z, o) => {
     const s = o.scale;
-    star(fx, x, y, z, 0.9 * s, '#FFFFFF');
+    star(fx, x + (o.dx || 0) * 0.35, y, z + (o.dz || 0) * 0.35, 0.8 * s, '#FFE9B8');
     sparks(fx, x, y, z, 8, '#FFFFFF', 2, 6, o, 0.6, 0.26);
     lines(fx, x, y, z, 4, '#FFFFFF', o, 1.1 * s, 14);
     vRing(fx, x, y, z, 0.12, 0.8 * s, 0.22, '#FFFFFF', o);
@@ -135,20 +148,24 @@ export const SHOT_PRESETS = {
   /** 공만 따낸 슬라이딩: '잘했다'가 분명하게 — 팀 색 별 + 세로 고리 + 바닥 고리 + 잔디 */
   tackle_clean: (fx, x, y, z, o) => {
     const s = o.scale, c = o.color || '#FFFFFF';
-    star(fx, x, Math.max(0.3, y), z, 1.2 * s, '#FFFFFF', 0.16);
-    star(fx, x, Math.max(0.3, y), z, 0.8 * s, c, 0.2);
+    // 불꽃 하나만, 공 너머에 (공 · 발 · 다리가 그 앞에 보인다). 이 순간의 주인공은 땅에서 튀는 잔디와 흙이다
+    star(fx, x + (o.dx || 0) * 0.5, Math.max(0.35, y), z + (o.dz || 0) * 0.5, 0.75 * s, '#FFE9B8', 0.16);
     sparks(fx, x, Math.max(0.3, y), z, 12, c, 3, 7, o, 0.9, 0.32);
     groundRing(fx, x, z, 0.2, 1.6 * s, 0.32, c, 0.9);
     groundRing(fx, x, z, 0.1, 0.9 * s, 0.24, '#FFFFFF', 0.7);
-    turf(fx, x, z, 14, o, 6);
-    puff(fx, x, z, 8, fx.dustHex, 1, 3, 0.25 * s, 0.8 * s, 0.5, o);
+    spray(fx, x, z, 26, o, 7.5);
+    puff(fx, x, z, 9, fx.dustHex, 1.2, 3.6, 0.25 * s, 0.85 * s, 0.5, o);
   },
   /** 퍼펙트 슛이 몸을 뚫었다: 몸에서 터지는 금빛 별과 앞으로 열리는 세로 고리 셋, 뒤로 튀는 파편. 공과 꼬리는 그대로 나아간다 */
   shot_through: (fx, x, y, z, o) => {
     const s = o.scale, dx = o.dx || 0, dz = o.dz || 0;
-    orb(fx, x, y, z, '#FFFFFF', 1.6, 0.1, 0.4 * s, 1.7 * s);
-    star(fx, x, y, z, 3.4 * s, GOLD_ADD, 0.24);
-    star(fx, x, y, z, 2.0 * s, '#FFFFFF', 0.16);
+    // 뚫린 몸이 주인공이다: 불꽃은 몸 너머로 물리고, 두 번째 몸부터는 고리와 불티만 (잇달아 뚫으면 흰 덩어리로 뭉쳤다)
+    const first = fx.time - throughAt > 0.6;
+    throughAt = fx.time;
+    if (first) {
+      orb(fx, x + dx * 0.8, y, z + dz * 0.8, GOLD_LIGHT, 1.1, 0.08, 0.3 * s, 0.8 * s);
+      star(fx, x + dx * 0.8, y + 0.1, z + dz * 0.8, 1.5 * s, GOLD_ADD, 0.22);
+    }
     vRing(fx, x, y, z, 0.2, 2.1 * s, 0.32, '#FFFFFF', o);
     vRing(fx, x + dx * 0.9, y, z + dz * 0.9, 0.12, 1.5 * s, 0.36, GOLD_ADD, o);
     vRing(fx, x + dx * 1.8, y, z + dz * 1.8, 0.1, 1.0 * s, 0.4, GOLD_LIGHT, o);
@@ -158,7 +175,7 @@ export const SHOT_PRESETS = {
     sparks(fx, x, y, z, 20, GOLD_LIGHT, 5, 13, o, 0.9, 0.4, 0.12);
     puff(fx, x, z, 11, fx.dustHex, 1.4, 4.2, 0.35 * s, 1.15 * s, 0.6, o);
     turf(fx, x, z, 16, o, 7);
-    fx.bloom(1.4, 0.16);
+    if (first) fx.later(0.07, () => fx.bloom(1.4, 0.16));
   },
   gk_block: (fx, x, y, z, o) => {
     const s = o.scale;
@@ -170,13 +187,13 @@ export const SHOT_PRESETS = {
   /** 장갑 반짝 (잡기): 화면 크기 하한이 걸린다 — 전에는 약 10 px 이었다 */
   glove: (fx, x, y, z, o) => {
     const s = o.scale;
-    star(fx, x, y, z, 1.0 * s, '#FFFFFF', 0.16);
+    star(fx, x, y + 0.1, z, 0.75 * s, '#FFF1CC', 0.14);
     vRing(fx, x, y, z, 0.15, 0.8 * s, 0.22, '#FFFFFF', o);
     sparks(fx, x, y, z, 6, '#FFF6D0', 2, 5, o, 1, 0.25, 0.1 * s);
   },
   parry: (fx, x, y, z, o) => {
     const s = o.scale;
-    star(fx, x, y, z, 1.1 * s, '#FFFFFF', 0.16);
+    star(fx, x + (o.dx || 0) * 0.35, y + 0.1, z + (o.dz || 0) * 0.35, 0.85 * s, '#DDF0FF', 0.15);
     sparks(fx, x, y, z, 12, '#E8F4FF', 3, 8, o, 0.5, 0.32, 0.11 * s);
     lines(fx, x, y, z, 4, '#E8F4FF', o, 1.0 * s, 14);
     vRing(fx, x, y, z, 0.15, 0.9 * s, 0.22, '#E8F4FF', o);

@@ -212,7 +212,7 @@ function propMaterial(opts, U) {
 
 /** 흰 점 하나: 무늬가 없는 조각도 무늬 있는 조각과 같은 셰이더 프로그램을 쓰게 한다 */
 let WHITE = null;
-function whiteMap() {
+export function whiteMap() {
   if (!WHITE) { WHITE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); WHITE.colorSpace = THREE.SRGBColorSpace; WHITE.needsUpdate = true; }
   return WHITE;
 }

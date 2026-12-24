@@ -203,8 +203,8 @@ export function resolveClash(match, R, S, C) {
   const sp = b.sp;
   const gk = match.players[C.gk];
   const struggle = C.stage === 'struggle';
-  const atkMash = struggle ? C.mash[0] : 0;
-  const defMash = struggle ? C.mash[1] : 0;
+  const atkMash = struggle ? C.mash[0] * CL.mashWeight : 0;
+  const defMash = struggle ? C.mash[1] * CL.mashWeight : 0;
   const Sv = sp.power + atkMash;
   const noise = (rand(rng) * 2 - 1) * SP.power.random;
   const rd = gkRead(match, R, sp, gk);

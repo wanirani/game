@@ -90,6 +90,24 @@ class MatchFx {
     this._watchLate(match);
     this._watchCross(match);
     this._watchPrompt(match);
+    this._watchHush(match);
+  }
+
+  /** 큰 타격 바로 앞의 숨 (BALANCE.feel.audio.hush): 음악 · 관중이 꺼진 자리에 타격이 떨어진다. 한 번의 타격에 한 번 */
+  _watchHush(m) {
+    if (!this._ready || this.muted || !this.mix.hush || m.phase !== 'play') return;
+    const H = BALANCE.feel.audio.hush;
+    let key = null, left = 0;
+    const C = m.clash, sp = m.ball && m.ball.sp;
+    if (C && C.stage !== 'result' && C.len > 0) { key = 'c' + C.shotId; left = C.len - C.t; }
+    else if (sp && sp.stage === 'launch' && sp.dur > 0) { key = 's' + sp.id; left = sp.dur - sp.t; }
+    else {
+      for (const p of m.players) if (p.state === 'kick' && p.act && p.act.band === 'perfect' && !p.act.done) { key = 'p' + p.id; left = (p.act.contact || 6) - p.stateTick; }
+    }
+    if (key === null) { this._hushKey = null; return; }
+    if (this._hushKey === key || left > H.ticks || left < 1) return;
+    this._hushKey = key;
+    this.mix.hush(H.db, left / 60 + H.hold);
   }
 
   /** 스팅어 (F-32): 음악의 조성에 맞춘 짧은 한 마디. kind 는 music.js 의 STINGERS 열쇠 */
@@ -360,12 +378,13 @@ class MatchFx {
     const D = A.duck;
     if (ev.cls === 'clash') this.duck(D.clash[0], D.clash[1]);
     else if (rank === 2) this.duck(D.A[0], D.A[1]);
+    else if (rank === 1 && D.B) this.duck(D.B[0], D.B[1]);
     // 맞는 소리에 관중의 "우": heavy 이상의 타격만 (슛 · 선방 · 골대의 반응은 reactions.js)
     const from = CLS_RANK[BALANCE.feel.sound.crowdReactFrom] ?? 3;
     if ((CLS_RANK[ev.cls] ?? 0) >= from && (ev.type === 'hit' || ev.cls === 'special_hit')) this.crowd.react('heavy');
     if (ev.cls === 'kick_perfect') this.stinger('perfect');
     // 서서 뺏기도 슬라이딩 · 어깨치기처럼 묵직하게: 뺏는 소리 밑에 큰 타격을 깐다
-    if (ev.type === 'steal') this.play(A.stealUnder[ev.how], { ...at, tier: 'B', power: 0.55 });
+    if (ev.type === 'steal' && A.stealUnder[ev.how]) this.play(A.stealUnder[ev.how], { ...at, tier: 'B', power: 0.55, gain: dB(A.stealUnderDb[ev.how] || 0) });
   }
 
   /** 패스의 종류: 크로스는 사건의 kind 가 'lob' 이고 공의 pass.kind 가 'cross' 다 */
@@ -440,7 +459,7 @@ class MatchFx {
         break;
       case 'kickoff': this._kickoff(ev); break;
       case 'golden': this._golden(ev); break;
-      case 'swing': this.play(SWING[ev.kind] || 'swing_light', { ...at(), gain: 0.8 }); break;
+      case 'swing': this.play(SWING[ev.kind] || 'swing_light', { ...at(), gain: BALANCE.feel.audio.swingGain }); if (ev.kind === 'slide') this.play('swing_slide', { ...at(), delay: 0.09, gain: BALANCE.feel.audio.slideHiss, pitch: 0.7 }); break;
       case 'whiff': this.play('whiff', { ...at(), gain: 0.8 }); break;
       case 'step': this._step(ev); break;
       case 'cutback': this.play('cutback', { ...at(), gain: 0.6 }); break;
@@ -454,7 +473,7 @@ class MatchFx {
       case 'specialDenied': if (this._humanTeam(this._teamOf(ev.by))) this.play('denied'); break;
       case 'special': this._special(ev, this.match); break;
       case 'specialResult': this._result(ev); break;
-      case 'tackle': if ((ev.result === 'clean' || ev.result === 'ball') && this._humanTeam(this._teamOf(ev.by))) this.play('tackle_win', { ...at(), delay: 0.05 }); break;
+      case 'tackle': if ((ev.result === 'clean' || ev.result === 'ball') && this._humanTeam(this._teamOf(ev.by))) this.play('tackle_win', { ...at(), delay: 0.02 }); break;
       case 'summon': if (ev.stage) this.play('summon_' + ev.stage, at()); break;
       case 'clash': this._clash(ev); break;
       case 'clashMash': this.play('clash_mash', { gain: 0.7, pitch: 1 + clamp(ev.count || 0, 0, 30) * 0.01 }); break;
@@ -574,6 +593,8 @@ class MatchFx {
     if (ev.kind !== 'defense' && ev.kind !== 'save') return;       // 공격 필살기의 끝은 골 · 선방의 소리가 말한다
     const side = this._humanSide(), foe = side >= 0 && ev.team !== side;
     this.play(foe === !!ev.ok ? 'sp_lose' : ev.kind === 'save' ? 'sp_save' : 'sp_win', { ui: true, gain: foe ? 0.7 : 1 });
+    // 수비 필살기가 통한 순간은 관중도 안다: 우리 것이면 "와!", 당했으면 "우"
+    if (ev.kind === 'defense' && ev.ok && (!foe || this._humanTeam(1 - ev.team))) this.crowd.react(foe ? 'heavy' : 'steal');
   }
 
   _prompt(ev) {

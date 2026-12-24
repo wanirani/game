@@ -101,6 +101,7 @@ export function createCrowdMood(seed = 1) {
       }
       case 'goal': {
         const t = ev.team;
+        o[DE[t]] = 0; P[DHOLD0 + t] = 0; o[CE[1 - t]] = 0; P[HOLD0 + 1 - t] = 0;     // a save or the post just before the goal: that mood is over (the scoring side never holds its head)
         cele(t, 1, ev.golden ? 10 : 0); desp(1 - t, 1, ev.golden ? 10 : 0); o.goalT = o.t;
         o.flash = o.excite = o.tension = 1; imp(t, 1);
         break;

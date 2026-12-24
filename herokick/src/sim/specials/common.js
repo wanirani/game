@@ -3,7 +3,7 @@
 // 필살기 하나의 진행은 match.spx.live 의 기록(Rec) 하나다. 모두 수 · 문자열 · 배열 · 평범한 객체라 JSON 그대로 옮겨진다.
 //
 //   match.spx = { req: Req[], live: Rec[], seq: int, order: int, launchRid: int, normalShot: int, clashClear: int, lock: Lock|null,
-//                 nEta: number, nZ: number, boost: { by, scale, until }|null, duty: Duty[], defSlow: int }
+//                 nEta: number, nZ: number, boost: { by, scale, until }|null, duty: Duty[], defSlow: [int, int] }
 //   Req = { by, kind, id, cost, charge, aimX, aimZ, shotRid, grade, internal }
 //   Duty = 서 있는 방벽이 낼 결과 { ent, by, team, kind, id, arch, element, t, data } (defense.js)
 //   Rec = { rid, id, kind, arch, element, ult, summon, by, team, cost, launch, guard, impact, camera,
@@ -41,7 +41,7 @@ export function specialIdOf(p, kind) {
 }
 
 export function initState(match) {
-  match.spx = { req: [], live: [], seq: 1, order: 0, launchRid: -1, normalShot: -1, clashClear: -1, lock: null, nEta: 0, nZ: 0, boost: null, duty: [], defSlow: -SP.slowGap };
+  match.spx = { req: [], live: [], seq: 1, order: 0, launchRid: -1, normalShot: -1, clashClear: -1, lock: null, nEta: 0, nZ: 0, boost: null, duty: [], defSlow: [-SP.slowGap, -SP.slowGap] };
 }
 
 /** GDD 11.6: 사람 팀은 '보통', AI 팀은 고른 난이도. */
@@ -132,6 +132,7 @@ export function decide(match, src, result, ok, victim, x, y, z) {
     by: src.by, team: src.team, kind: src.kind, id: src.id, archetype: src.arch, element: src.element, ok, result, victim,
     x: v ? v.x : x, y, z: v ? v.z : z,
   });
+  if (ok && src.kind === 'defense') defenseSlow(match, src.team, v ? v.team : -1);
   return true;
 }
 
@@ -175,11 +176,16 @@ export function dutyOf(match, entId) {
   return null;
 }
 
-/** 필살 수비가 상대에게 닿은 틱의 느린 화면 (PLAY3 2.7 · 2.8): slowGap 틱에 한 번, 필살 슛이 나는 동안에는 걸지 않는다. */
-export function defenseSlow(match) {
+/**
+ * 필살 수비가 통한 틱(specialResult ok — 뺏었다 · 막았다 · 묶었다)의 느린 화면. 닿기만 한 틱에는 걸지 않는다: 먼저 써 버리면 정작 공이 넘어오는 순간이 지나간다.
+ * 사람 팀이 하거나 당한 것에만(컴퓨터끼리는 흐름을 끊지 않는다. 관전은 모두), 팀마다 slowGap 틱에 한 번, 필살 슛이 나는 동안에는 걸지 않는다.
+ */
+function defenseSlow(match, team, against) {
   const S = SP.defense.slow; const spx = match.spx;
-  if (match.ball.mode === 'special' || match.simTick - spx.defSlow < SP.slowGap) return;
-  spx.defSlow = match.simTick;
+  const human = (t) => t >= 0 && match.teams[t].human >= 0;
+  if (!human(team) && !human(against) && (human(0) || human(1))) return;
+  if (match.ball.mode === 'special' || match.simTick - spx.defSlow[team] < SP.slowGap) return;
+  spx.defSlow[team] = match.simTick;
   requestSlow(match, S.scale, S.ticks, SLOW_TAG.defense, -1);
 }
 
@@ -332,7 +338,7 @@ export function specialHit(match, R, victimId, o) {
     point: pt, dir: { x: dir.x / n, z: dir.z / n },
     pop: o.pop === undefined ? BALANCE.combat.popLoose.specialDefault : o.pop,
     steal: o.steal || 'pop', specialId: R.id, element: R.element,
-    localStop: R.phase === 'fly' ? SP.flight.graze : 0,       // 날아가며 스친 상대는 그 선수만 멈춘다 (PLAY3 2.7)
+    localStop: R.phase === 'fly' ? SP.flight.graze : R.kind === 'dribble' ? SP.dribble.hitStop : 0,       // 날아가며 스친 상대는 그 선수만 멈춘다 (PLAY3 2.7)
   });
 }
 

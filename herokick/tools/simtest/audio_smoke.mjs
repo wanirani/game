@@ -954,7 +954,7 @@ await guard('소리 파일', async () => {
   const heroes = [...teamOf(m0, 0), ...teamOf(m0, 1)];
   const own = m0.players.map((p) => [...new Set(Object.values(p.d.sp).filter(Boolean))]);
   const specials = [...new Set(own.flat())].map((id) => getSpecial(id));
-  const recorded = (await import('node:fs')).readdirSync(path.join(ROOT, 'assets/audio/voice')).filter((f) => f.endsWith('.mp3'));     // 진짜로 있는 녹음 (열 영웅 × 셋 + 필살기 열)
+  const recorded = (await import('node:fs')).readdirSync(path.join(ROOT, 'tools/audio/src/voice')).filter((f) => f.endsWith('.mp3'));     // 진짜로 있는 녹음 (열 영웅 × 셋 + 필살기 열)
   if (recorded.length !== 40) fail('녹음 대사가 40개가 아님: ' + recorded.length);
   const listed = new Set([...SFX_NAMES.filter((n) => !n.startsWith('ui_')).map((n) => 'audio/sfx/' + n + '.mp3'), ...['menu', 'match_a', 'match_b', 'golden', 'victory', 'defeat'].map((n) => 'audio/music/' + n + '.mp3'),
     ...recorded.map((f) => 'audio/voice/' + f)]);
@@ -1063,6 +1063,76 @@ await guard('소리 파일', async () => {
   await audio.load({});
   audio.dispose();
   notes.push(`소리 파일: 받은 차례 ${order.length}개, 한꺼번에 ${most}개까지, 대사와 자막 ${told}줄`);
+});
+
+// ── 7. 소리 묶음 (assets/audio/packs.json) ────────────────────────────────────
+
+await guard('소리 묶음', async () => {
+  const fs = await import('node:fs');
+  const { heroSpecials } = await import(pathToFileURL(path.join(ROOT, 'src/data/index.js')).href);
+  const table = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/audio/packs.json'), 'utf8'));
+  const names = Object.keys(table.packs);
+  const inPacks = new Set(names.flatMap((p) => Object.keys(table.packs[p].items)));
+  for (const n of SFX_NAMES) if (!n.startsWith('ui_') && fs.existsSync(path.join(ROOT, 'tools/audio/src/sfx', n + '.mp3')) && !inPacks.has('audio/sfx/' + n + '.mp3')) fail('묶음에 없는 소리: ' + n);
+  for (const p of names) {                                  // 소리끼리 겹치지 않고, 사이에 고요가 있다
+    let end = 7 * 1152;
+    for (const [k, [from, len]] of Object.entries(table.packs[p].items)) { if (from - end < 1000 || len < 1000) fail('묶음의 자리가 겹치거나 비었음: ' + k); end = from + len; }
+  }
+  const settle = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); await new Promise((r) => setTimeout(r, 0)); };
+  // 풀이마다 앞을 잘라 내는 길이(cut)와 표본율이 다르다: 자른 조각은 늘 제자리에서 시작한다. 소리 i 의 첫 표본은 (i + 1) / 1000 이다
+  for (const [rate, cut] of [[44100, 0], [44100, 1105], [44100, -529], [48000, 1105], [96000, 2257]]) {
+    const ctx = makeCtx({ listed: new Set(['audio/packs.json', ...names]) });
+    const order = [];
+    ctx.assets.json = (p) => Promise.resolve(p === 'audio/packs.json' ? table : null);
+    ctx.assets.buffer = (p) => { order.push(p); return Promise.resolve(new ArrayBuffer(100 + names.indexOf(p))); };
+    const audio = new AudioSys(ctx);
+    await audio.unlock();
+    audio.ac.decodeAudioData = (raw) => {
+      const pack = table.packs[names[raw.byteLength - 100]];
+      const r = rate / table.rate;
+      const last = Math.max(...Object.values(pack.items).map(([f, l]) => f + l));
+      const x = new Float32Array(Math.ceil((last - cut) * r) + 2000);
+      x[Math.round((pack.at - cut) * r)] = -0.7;
+      Object.values(pack.items).forEach(([f, l], i) => { const at = Math.round((f - cut) * r); for (let q = 0; q < 8; q++) x[at + q] = (i + 1) / 1000; x[at + Math.round(l * r) - 1] = 0.5; });
+      return Promise.resolve({ numberOfChannels: 1, length: x.length, sampleRate: rate, duration: x.length / rate, getChannelData: () => x });
+    };
+    const heroIds = ['yi_sunsin', 'sejong'];
+    await audio.load({ heroIds, specials: heroIds.flatMap((id) => Object.values(heroSpecials(id)).filter(Boolean)), pitch: null });
+    await settle();
+    if (order.some((p) => p.includes('voice_fra'))) fail('뛰지 않는 나라의 목소리를 받음');
+    if (!order.some((p) => p.includes('voice_kor')) || new Set(order).size !== order.length) fail('묶음을 받는 차례가 틀림: ' + order.join());
+    let n = 0;
+    for (const p of names) Object.entries(table.packs[p].items).forEach(([k, [, len]], i) => {
+      const b = audio._files.get(k);
+      const mine = k.startsWith('audio/sfx/') || heroIds.some((h) => k.includes('/' + h + '_')) || (k.includes('/voice/sp_') && b);
+      if (!mine) { if (b) fail('뛰지 않는 영웅의 목소리를 풀어 둠: ' + k); return; }
+      if (k.startsWith('audio/sfx/') && !SFX_NAMES.includes(k.slice(10, -4))) return;
+      const y = b && b.getChannelData(0);
+      const r = rate / table.rate;
+      if (!b || b.sampleRate !== rate || Math.abs(b.length - len * r) > 1 || Math.abs(y[1] - (i + 1) / 1000) > 1e-6) { fail(`조각이 제자리가 아님 (${rate} Hz, 앞 ${cut}): ` + k); return; }
+      n++;
+    });
+    if (n < 80) fail('묶음에서 나온 소리가 모자람: ' + n);
+    const v = audio.play('hit_heavy', { tier: 'B' });
+    if (!v || !v.file) fail('묶음에서 온 타격음이 파일이 아님');
+    audio.dispose();
+  }
+  // 낱개가 목록에 있으면 그것이 이긴다. 표시음이 없는(깨진) 묶음은 합성으로 돌아간다
+  const single = 'audio/sfx/hit_heavy.mp3';
+  const ctx = makeCtx({ listed: new Set(['audio/packs.json', ...names, single]) });
+  const got = [];
+  ctx.assets.json = () => Promise.resolve(table);
+  ctx.assets.buffer = (p) => { got.push(p); return Promise.resolve(new ArrayBuffer(640)); };
+  const audio = new AudioSys(ctx);
+  await audio.unlock();
+  await audio.load({ heroIds: [], specials: [], pitch: null });
+  await settle();
+  if (!got.includes(single) || !audio._files.get(single) || audio._files.get(single).length !== 48000) fail('낱개 파일이 묶음을 이기지 않음');
+  if (audio._files.get('audio/sfx/hit_light.mp3') !== null) fail('표시음이 없는 묶음에서 소리를 잘라 냄');
+  const v = audio.play('hit_light', { tier: 'B' });
+  if (!v || v.file) fail('깨진 묶음에서 합성음으로 돌아가지 않음');
+  audio.dispose();
+  notes.push(`소리 묶음: ${names.length}개에 소리 ${inPacks.size}개, 풀이 다섯 가지에서 제자리`);
 });
 
 // ── 결과 · 덮기 ────────────────────────────────────────────────────────────────

@@ -68,6 +68,7 @@ function buildTide(hz, look) {
   mesh.renderOrder = 3;
   mesh.name = 'tide';
   mesh.visible = false;
+  mesh.userData.prewarm = true;     // 첫 밀물에 셰이더를 짜느라 멈칫하지 않게 stage.js 가 미리 짠다
   let wetTo = zMin;   // surfaceAt: the band is wet from zMin up to here (zMin = dry)
   return {
     object: mesh,

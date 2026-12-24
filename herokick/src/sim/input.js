@@ -32,6 +32,7 @@
 import { BALANCE } from '../data/index.js';
 import { clamp } from '../core/math.js';
 import { emit, modsOf } from './events.js';
+import { slowScaleOf } from './time.js';
 import { pressSwitch } from './switching.js';
 import { goalSkipFrom } from './rules.js';
 import { aerialNear, aerialMeet, crossArmable } from './shoot.js';
@@ -98,7 +99,7 @@ export function inputDt(match, p) {
   const slows = time.slows;
   for (let i = 0; i < slows.length; i++) {
     const s = slows[i];
-    if (s.ticks > 0 && s.except !== p.id && s.scale < ts) ts = s.scale;
+    if (s.ticks > 0 && s.except !== p.id) { const k = slowScaleOf(s); if (k < ts) ts = k; }
   }
   return ts;
 }

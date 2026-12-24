@@ -322,6 +322,10 @@ export class Crowd {
         this.play('crowd_wow', { delay: 0.03, gain: 1.2 });
         this.play('crowd_applause', { delay: 0.3, gain: 1.1 });
         return 'crowd_applause';
+      case 'steal':      // 수비 필살기로 뺏음: "와!" (박수 없이 짧게 — 경기는 이어진다)
+        this.swell(0.7, 1.2);
+        this.play('crowd_wow', { delay: 0.03, gain: 1.1 });
+        return 'crowd_wow';
       case 'block':      // 몸으로 막음: "오!"
         this.swell(0.4, 0.8);
         this.play('crowd_oh', { delay: 0.04 });

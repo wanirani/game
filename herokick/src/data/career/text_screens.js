@@ -11,7 +11,7 @@ export const TEXT_SCREENS = {
   'career.make.how': '어떻게 시작할까요?', 'career.make.free.note': '나라부터 능력치까지 내 손으로 정합니다',
   'career.make.start.note': '빠른 시작으로 골라도 외형과 이름은 나중에 바꿀 수 있습니다', 'career.make.dice': '아무나 한 명',
   'career.make.hint.step': '이전, 다음', 'career.make.hint.conf': '다음 대륙', 'career.make.noname': '이름을 정해 주세요',
-  'career.make.foot': '주발', 'career.make.look.note': '외형은 능력에 영향을 주지 않습니다', 'career.look.face': '얼굴', 'career.look.face.n': '얼굴 {n}',
+  'career.make.foot': '주발', 'career.make.look.note': '외형은 능력에 영향을 주지 않습니다', 'career.look.face': '얼굴', 'career.look.turn': '옆으로 밀면 돌아봅니다', 'career.look.face.n': '얼굴 {n}',
   'career.make.tip.tall': '키가 크면', 'career.make.tip.short': '키가 작으면', 'career.make.tip.heavy': '몸이 무거우면', 'career.make.tip.light': '몸이 가벼우면',
   'career.make.leftWord': '남은 포인트', 'career.make.base': '기본 {n}', 'career.make.check': '고친 몸에 맞춰 포인트를 다시 나눠 주세요',
   'career.make.card.sub': '이대로 시작할까요?', 'career.make.card.note': '외형과 등 번호는 언제든, 이름은 시즌이 끝나면 바꿀 수 있습니다',

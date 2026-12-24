@@ -196,10 +196,10 @@
 .k2-dream .k2-dream-dye > i { width: calc(9 * var(--u)); height: calc(15 * var(--u)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
 .k2-dream .k2-dream-wall { position: absolute; left: calc(20 * var(--u) + var(--safe-l)); right: calc(20 * var(--u) + var(--safe-r)); top: calc(302 * var(--u)); bottom: calc(var(--acth) + 34 * var(--u)); display: grid; grid-template-columns: repeat(20, 1fr); grid-template-rows: repeat(2, 1fr); gap: 2px; }
 .k2-dream .k2-dream-face { position: relative; min-width: 0; min-height: 44px; padding: 0; overflow: hidden; background: var(--plate); }
-.k2-dream .k2-dream-face > img { position: absolute; left: 50%; top: 0; height: 100%; width: auto; max-width: none; transform: translateX(-50%) scale(1.12); transform-origin: 50% 20%; filter: grayscale(1) brightness(.8); }
-.k2-dream .k2-dream-face.k2-dream-no > img { filter: grayscale(1) brightness(.45); }
+.k2-dream .k2-dream-face > :is(img, canvas) { position: absolute; left: 50%; top: 0; height: 100%; width: auto; max-width: none; transform: translateX(-50%) scale(1.12); transform-origin: 50% 20%; filter: grayscale(1) brightness(.8); }
+.k2-dream .k2-dream-face.k2-dream-no > :is(img, canvas) { filter: grayscale(1) brightness(.45); }
 .k2-dream .k2-dream-face > span { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: max(13px, calc(13 * var(--u))); line-height: max(17px, calc(18 * var(--u))); background: rgba(11, 12, 16, .76); color: var(--soft); white-space: nowrap; }
-.k2-dream .k2-dream-face.k2-dream-in > img { filter: none; }
+.k2-dream .k2-dream-face.k2-dream-in > :is(img, canvas) { filter: none; }
 .k2-dream .k2-dream-face.k2-dream-in > span { background: var(--gold); color: var(--ink); }
 .k2-dream .k2-dream-face.k2-focus { z-index: 2; outline: calc(3 * var(--u)) solid #fff; box-shadow: none; }
 .k2-dream .k2-dream-face.k2-focus > span { background: #fff; color: var(--ink); }
@@ -233,7 +233,7 @@
 .k2-dream-sheet .k2-dream-rowname { flex: 1; font-size: max(14px, calc(18 * var(--u))); white-space: nowrap; }
 .k2-dream-sheet .k2-dream-five { display: flex; gap: 2px; height: 100%; padding: calc(5 * var(--u)) 0; }
 .k2-dream-sheet .k2-dream-five > i, .k2-dream-sheet .k2-dream-rowface { position: relative; width: calc(44 * var(--u)); height: 100%; overflow: hidden; background: var(--plate2); }
-.k2-dream-sheet :is(.k2-dream-five > i, .k2-dream-rowface) > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+.k2-dream-sheet :is(.k2-dream-five > i, .k2-dream-rowface) > :is(img, canvas) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
 .k2-dream-sheet .k2-dream-rowface { flex: none; height: calc(100% - 8 * var(--u)); margin-right: calc(16 * var(--u)); }
 .k2-dream-sheet .k2-dream-rowult { font-size: max(13px, calc(16 * var(--u))); color: var(--dim); white-space: nowrap; }
 .k2-dream-sheet .k2-dream-rowult.k2-dream-has { color: var(--gold); }
@@ -317,7 +317,7 @@
   .k2-dream .k2-dream-name { bottom: calc(12 * var(--u)); }
   .k2-dream .k2-dream-name > b { font-size: calc(20 * var(--u)); }
   .k2-dream .k2-dream-wall { top: calc(182 * var(--u)); bottom: calc(var(--acth) + 23px); grid-template-columns: repeat(14, 1fr); grid-template-rows: repeat(3, 1fr); }
-  .k2-dream .k2-dream-face > img { height: 150%; top: -22%; }
+  .k2-dream .k2-dream-face > :is(img, canvas) { height: 150%; top: -22%; }
   .k2-dream :is(.k2-dream-moves, .k2-dream-state) { bottom: calc(var(--acth) + 1px); height: 20px; gap: 11px; }
   .k2-dream-sheet .k2-dlg { padding: 18px 20px 14px; }
   .k2-dream-sheet .k2-dream-x { right: 6px; top: 8px; }

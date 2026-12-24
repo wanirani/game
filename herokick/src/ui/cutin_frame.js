@@ -230,6 +230,7 @@ export class CutinFrame {
     this.ctx = ctx;
     this.ui = ui;
     this.root = null;
+    this.late = [];            // 아직 받지 않은 궁극기 그림 (preloadArt)
     this.gauges = null;
     this.off = { x: 0, y: 0 };
     this.vp = { w: 0, h: 0 };           // #hk-cutin 의 크기 (px)
@@ -286,7 +287,8 @@ export class CutinFrame {
     const ctx = this.ctx;
     const q = ctx.quality && ctx.quality.name;
     const jobs = [];
-    jobs.push(preloadArt(ctx, info, { ghost: q !== 'low' }).catch(() => null));
+    this.late = [];
+    jobs.push(preloadArt(ctx, info, { ghost: q !== 'low' }).then((l) => { this.late = l || []; }, () => null));
     // 붓 글꼴 (css/fonts.css 의 'HK Brush'). 파일이 없다고 알려진 실행에서는 묻지 않고 제목 글꼴로 쓴다
     const A = ctx.assets;
     this.brush = !(A && typeof A.has === 'function' && A.has('fonts/brush.woff2') === false);
@@ -309,6 +311,13 @@ export class CutinFrame {
     if (rr.width !== this.vp.w || rr.height !== this.vp.h) this.fitCache.clear();
     this.vp.w = rr.width;
     this.vp.h = rr.height;
+  }
+
+  /** 궁극기 그림은 그 영웅의 기력이 한 칸 모자라는 데까지 찼을 때 받는다 (한 경기에 한 번도 안 쓰는 일이 많다) */
+  _lateArt(match) {
+    const pr = match.cfg && match.cfg.practice, near = BALANCE.ki.cost.ultimate - 1;
+    const ripe = new Set((match.players || []).filter((p) => (pr && pr.infiniteKi) || p.ki >= near).map((p) => this._data('whoOf', match, p)));
+    this.late = this.late.filter((x) => { if (!ripe.has(x.heroId)) return true; x.get(); return false; });
   }
 
   _data(fn, ...args) {
@@ -522,7 +531,7 @@ export class CutinFrame {
     const dt = this.lastNow ? clamp(now - this.lastNow, 0, 0.1) : 0;
     this.lastNow = now;
     this.measureAcc += dt;
-    if (this.measureAcc > 0.5) { this.measureAcc = 0; this._measure(); }
+    if (this.measureAcc > 0.5) { this.measureAcc = 0; this._measure(); if (this.late.length) this._lateArt(match); }
     const r = this.run;
     if (r.on) {
       const c = match.cine;

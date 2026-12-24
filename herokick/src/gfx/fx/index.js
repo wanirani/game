@@ -23,6 +23,7 @@ import { HAZARD_PRESETS, HazardFx, hazardEvent } from './hazardfx.js';
 import { auraFrame } from './archetypes.js';
 import { BallFx } from './ballfx.js';
 import { Screen2D } from './screen.js';
+import { haptic } from './haptics.js';
 import { Decals } from './decals.js';
 
 export { col };
@@ -46,21 +47,22 @@ const STUN_STYLE = { freeze: 'stun_freeze', shock: 'stun_shock', burn: 'stun_bur
 /**
  * 때리기 한 번. 센 것일수록 겹이 는다 (소유자: 타격감 · 박진감이 그림보다 먼저):
  *   불꽃(테두리 rim) → 튀는 불티 → 때린 쪽으로 뻗는 줄 → 맞은 쪽을 보는 고리(v) → 진한 조각(chips — 밝은 바닥에서도 읽힌다) → 땅 고리
- * big = 불꽃 크기의 배, life = 불꽃의 초
+ * big = 불꽃 크기의 배, life = 불꽃의 초, off = 불꽃을 맞은 몸 뒤로 물리는 거리(m) — 때린 팔 · 맞은 몸 · 공이 불꽃 앞에 보이게
  */
 const HIT = Object.freeze({
-  light: { big: 1.35, life: 0.13, lines: 3, rim: '#F0780F' },
-  medium: { big: 1.4, life: 0.15, lines: 5, rim: '#EE5A0C', v: 1.0, chips: 5, ring: true },
-  heavy: { big: 1.45, life: 0.18, lines: 9, rim: '#E22A08', v: 1.5, v2: 0.9, chips: 11, ring: true, core: 0.6 },
-  counter: { big: 1.6, life: 0.2, lines: 12, rim: '#C80A3A', v: 1.7, v2: 1.1, chips: 16, ring: true, core: 0.65, color: '#FFFFFF' },
-  special: { big: 1.1, life: 0.16, lines: 6, v: 1.0, chips: 8, ring: true, core: 0.5 },
+  light: { big: 0.8, life: 0.13, lines: 3, rim: '#F0780F' },
+  medium: { big: 0.9, life: 0.15, lines: 5, rim: '#EE5A0C', v: 1.0, chips: 5, ring: true },
+  heavy: { big: 0.95, life: 0.18, lines: 5, rim: '#E22A08', v: 1.5, v2: 0.9, chips: 16, ring: true, off: 0.75 },
+  counter: { big: 1.0, life: 0.2, lines: 8, rim: '#C80A3A', v: 1.7, v2: 1.1, chips: 20, ring: true, off: 1.05 },
+  special: { big: 0.9, life: 0.16, lines: 6, v: 1.0, chips: 8, ring: true, off: 0.5 },
 });
+const DEFENSE_ARCH = Object.freeze({ shock: 1, rush: 1, pull: 1, wall: 1, freeze: 1 });
 function hit(fx, x, y, z, o, size, h, c = null) {
   const k = c || h.color, rim = c ? null : h.rim;
-  star(fx, x, y, z, size * h.big, k || '#FFF6D0', h.life, rim);
-  if (h.core) star(fx, x, y, z, size * h.big * h.core, '#FFFFFF', h.life * 0.6, c || rim);
+  const off = h.off || 0.45, sx = x + (o.dx || 0) * off, sy = y + 0.15, sz = z + (o.dz || 0) * off;
+  star(fx, sx, sy, sz, size * h.big, k || '#FFD98A', h.life, rim);
   sparks(fx, x, y, z, 7 + 9 * size, k || '#FFE7A0', 3, 8 + 4 * size, o, 0.6, 0.32, 0.12 + 0.03 * size);
-  lines(fx, x, y, z, h.lines, '#FFFFFF', o, 0.7 + 0.6 * size, 9 + 5 * size);
+  lines(fx, sx, sy, sz, h.lines, '#FFE9B8', o, 0.7 + 0.6 * size, 9 + 5 * size);
   if (h.v) vRing(fx, x, y, z, 0.2 * size, h.v * size, 0.22, k || '#FFF0C0', o);
   if (h.v2) vRing(fx, x, y, z, 0.1, h.v2 * size, 0.16, c || h.rim, o);
   if (h.chips) {
@@ -77,12 +79,17 @@ const PRESETS = {
   spark_special: (fx, x, y, z, o) => star(fx, x, y, z, 2.2 * o.scale, o.color || '#FFFFFF'),
   hit_light: (fx, x, y, z, o) => hit(fx, x, y, z, o, o.scale, HIT.light),
   hit_medium: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale, HIT.medium); puff(fx, x, z, 3, fx.dustHex, 0.8, 2.2, 0.28, 0.7, 0.45, o); },
-  hit_heavy: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale, HIT.heavy); puff(fx, x, z, 9, fx.dustHex, 1.4, 4, 0.38, 1.05, 0.65, o); },
-  hit_counter: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale, HIT.counter); puff(fx, x, z, 11, fx.dustHex, 1.6, 4.6, 0.4, 1.15, 0.7, o); },
+  hit_heavy: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale, HIT.heavy); puff(fx, x, z, 9, fx.earthHex, 1.4, 4, 0.38, 1.05, 0.6, o); },
+  hit_counter: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale, HIT.counter); puff(fx, x, z, 11, fx.earthHex, 1.6, 4.6, 0.4, 1.15, 0.65, o); },
   hit_special: (fx, x, y, z, o) => {
-    if (o.ev && o.ev.kind === 'defense') return;          // 수비 필살기가 닿은 자리는 defensefx.js 가 그린다 (두 번 터지면 하얗게 탄다)
+    if (o.ev && (o.ev.kind === 'defense' || DEFENSE_ARCH[o.ev.kind])) return;          // 수비 필살기가 닿은 자리는 defensefx.js 가 그린다 (두 번 터지면 하얗게 탄다). 'hit' 사건의 kind 는 원형 이름이다
     hit(fx, x, y, z, o, o.scale * 0.8, HIT.special, o.color); elementBurst(fx, x, y, z, 26, o, 3, 8, 0.45);
     flipBurst(fx, o.element, x, y, z, { scale: 0.26 * o.scale, tint: o.color });   // 맞은 자리에도 그 원소가 터진다 (약 2.6 m)
+  },
+  slide_miss: (fx, x, y, z, o) => {           // 헛친 태클: 흙 몇 알과 짧은 먼지 — 맞은 것과 뚜렷이 다르게
+    brush(fx.dust, '#4A2F1A', 1, 0.5, 0.2, 0.1, SHAPE.shard, 1, -12, false, true, 1);
+    scatter(fx.dust, 6, x, 0.1, z, 1.5, 4, o, 0.6, 1.2);
+    puff(fx, x, z, 4, fx.earthHex, 0.5, 1.6, 0.25, 0.8, 0.45, o);
   },
   kick_soft: (fx, x, y, z, o) => puff(fx, x, z, 3, fx.dustHex, 0.6, 1.6, 0.18, 0.45, 0.35, o),
   kick_hard: (fx, x, y, z, o) => {
@@ -96,17 +103,17 @@ const PRESETS = {
     lines(fx, x, y, z, 6, '#FFF1B0', o, 1.6, 18);
     vRing(fx, x, y, z, 0.2, 1.4, 0.3, '#FFE27A', o);
   },
-  kick_volley: (fx, x, y, z, o) => { star(fx, x, y, z, 1.0, '#FFFFFF'); lines(fx, x, y, z, 4, '#FFFFFF', o, 1.2, 14); vRing(fx, x, y, z, 0.15, 0.9, 0.22, '#FFFFFF', o); },
+  kick_volley: (fx, x, y, z, o) => { star(fx, x + (o.dx || 0) * 0.35, y + 0.2, z + (o.dz || 0) * 0.35, 1.0, '#FFDC8A'); sparks(fx, x, y, z, 10, '#FFD98A', 3, 8, o, 0.6, 0.32); lines(fx, x, y, z, 5, '#FFFFFF', o, 1.4, 16); vRing(fx, x, y, z, 0.15, 0.9, 0.22, '#FFFFFF', o); },
   header: (fx, x, y, z, o) => { star(fx, x, y, z, 0.7, '#FFFFFF'); sparks(fx, x, y, z, 6, '#FFFFFF', 2, 5, o, 0.6, 0.22); },
   trap: (fx, x, y, z, o) => { puff(fx, x, z, 3, fx.dustHex, 0.4, 1.2, 0.18, 0.4, 0.3, o); groundRing(fx, x, z, 0.1, 0.45, 0.22, '#FFFFFF', 0.4); },
   steal: (fx, x, y, z, o) => { star(fx, x, y, z, 0.8, o.color || '#FFFFFF'); sparks(fx, x, y, z, 10, o.color || '#FFFFFF', 2, 5, o, 1, 0.3); groundRing(fx, x, z, 0.2, 1.0, 0.3, o.color || '#FFFFFF', 0.8); },
-  block: (fx, x, y, z, o) => { star(fx, x, y, z, 0.9, '#FFFFFF'); puff(fx, x, z, 4, fx.dustHex, 0.6, 1.8, 0.25, 0.6, 0.4, o); },
+  block: (fx, x, y, z, o) => { star(fx, x, y, z, 0.8 * o.scale, '#FFE9B8'); puff(fx, x, z, 4, fx.dustHex, 0.6, 1.8, 0.25, 0.6, 0.4, o); },
   metal: (fx, x, y, z, o) => { star(fx, x, y, z, 1.1, '#FFFFFF'); sparks(fx, x, y, z, 18, '#FFB25A', 4, 10, o, 1, 0.45, 0.08, -16); },
   fence: (fx, x, y, z, o) => { star(fx, x, y, z, 0.6, '#FFFFFF'); sparks(fx, x, y, z, 6, '#FFFFFF', 2, 4, o, 0.8, 0.25); },
   bounce: (fx, x, y, z, o) => { if (o.mag > 0.12) puff(fx, x, z, 2 + 6 * o.mag, fx.dustHex, 0.5, 1 + 2 * o.mag, 0.15, 0.25 + 0.5 * o.mag, 0.4, o); },
   glove: (fx, x, y, z, o) => { star(fx, x, y, z, 1.0, '#FFFFFF'); vRing(fx, x, y, z, 0.15, 0.8, 0.22, '#FFFFFF', o); },
   parry: (fx, x, y, z, o) => { star(fx, x, y, z, 1.1, '#FFFFFF'); sparks(fx, x, y, z, 10, '#E8F4FF', 3, 7, o, 0.5, 0.3); },
-  dust_big: (fx, x, y, z, o) => { puff(fx, x, z, 14, fx.dustHex, 1, 3.5, 0.4, 1.3, 0.8, o); groundRing(fx, x, z, 0.3, 1.8, 0.4, fx.dustHex, 0.7); },
+  dust_big: (fx, x, y, z, o) => { puff(fx, x, z, 14, fx.earthHex, 1, 3.5, 0.4, 1.3, 0.75, o); groundRing(fx, x, z, 0.3, 1.8, 0.4, fx.dustHex, 0.7); },
   dust: (fx, x, y, z, o) => puff(fx, x, z, 4 * o.scale, o.color || fx.dustHex, 0.4, 1.4, 0.2, 0.6, 0.45, o),
   dust_ring: (fx, x, y, z, o) => groundRing(fx, x, z, 0.2, 1.2 * o.scale, 0.35, o.color || fx.dustHex, 0.8),
   dodge_flash: (fx, x, y, z, o) => {
@@ -117,7 +124,7 @@ const PRESETS = {
   release: (fx, x, y, z, o) => {
     // 수비 필살기의 그림은 상대에게 있다 (defensefx.js) — 시전자는 발밑의 고리만
     if (o.ev && o.ev.kind === 'defense') { groundRing(fx, x, z, 0.3, 1.6, 0.3, o.color, 1); return; }
-    elementBurst(fx, x, y, z, 40, o, 3, 9, 0.55); groundRing(fx, x, z, 0.3, 2.5, 0.4, o.color, 1);
+    elementBurst(fx, x, y, z, 14, o, 3, 9, 0.45); groundRing(fx, x, z, 0.3, 2.5, 0.4, o.color, 1);
   },
   clash: (fx, x, y, z, o) => {
     // 잡아낸 공은 같은 틱에 골키퍼 손으로 옮겨진다 — 불꽃도 공을 따라간다 (격돌한 자리에 남으면 공에서 1.4 m 까지 떨어진다)
@@ -125,19 +132,20 @@ const PRESETS = {
     if (b && b.mode === 'held' && Math.hypot(b.x - x, b.z - z) < 3) { x = b.x; y = Math.max(0.6, b.y); z = b.z; }
     // 특수 세이브의 격돌은 defensefx.js 가 결과의 그림을 그린다. 여기서 흰 별과 빛살까지 겹치면 세이브의 모습이 하얗게 묻힌다
     const own = !!(o.ev && o.ev.saveId);
-    star(fx, x, y, z, own ? 1.0 : 1.7, own ? o.color : '#FFFFFF', own ? 0.12 : 0.18);
-    elementBurst(fx, x, y, z, own ? 14 : 36, o, 4, 11, 0.6);
+    // 별은 골키퍼의 경기장 쪽 .55 m 앞 하나만: 멈춘 동안 장갑과 공이 별 옆에 보인다
+    star(fx, x - Math.sign(x) * 0.55, y + 0.1, z, own ? 0.7 : 1.0, own ? o.color : '#FFE9B8', 0.06);      // 짧게: 카메라가 멈춤 안에서 별을 뚫고 지나가도 하얘지지 않는다
+    elementBurst(fx, x, y, z, 12, o, 4, 11, 0.4);
     vRing(fx, x, y, z, 0.3, 3, 0.35, o.color, o);
-    rays(fx, x, y, z, own ? 6 : 10, own ? o.color : '#FFFFFF', 4, o);
+    rays(fx, x, y, z, own ? 5 : 6, o.color, 4, o);
   },
   clash_spark: (fx, x, y, z, o) => {
-    star(fx, x, y, z, 0.9, o.color || '#FFFFFF', 0.1);
+    star(fx, x + (o.dx || 0) * 0.4, y + 0.1, z, 0.5, o.color || '#FFFFFF', 0.09);      // 연타 한 번 = 작은 불티: 공과 장갑이 언제나 보인다
     sparks(fx, x, y, z, 10, o.color || '#FFFFFF', 3, 8, o, 1, 0.25, 0.1, -4, SHAPE.star);
   },
   goal_burst: (fx, x, y, z, o) => {
     const c = o.color || '#FFFFFF';
     // 닿는 순간의 한 방만 (0.3초 안에 걷힌다): 그 뒤로는 그물 속 공이 주인공이다. 축포 · 색종이는 넣은 선수에게 넘어갈 때 (stage/arena.js)
-    star(fx, x, y, z, 2.0, '#FFFFFF', 0.16);
+    star(fx, x, y, z, 1.4, '#FFFFFF', 0.16);
     brush(fx.glow, c, 1.3, 0.4, 0.18, 0.05, SHAPE.shard, 1.2, -4, false);
     scatter(fx.glow, fx.n(44), x, y, z, 5, 13, o, 1, 3);
     brush(fx.glow, '#FFFFFF', 1.2, 0.34, 0.13, 0.04, SHAPE.star, 1.5, -3, false);
@@ -216,6 +224,7 @@ export class Fx {
     this.time = 0;
     this.wtime = 0;
     this.dustHex = '#C8B48A';
+    this.earthHex = '#D9CCA6';
     this.dustColor = col(this.dustHex);
     this._o = makeOpts();
     this._p = new THREE.Vector3();
@@ -241,6 +250,7 @@ export class Fx {
     if (this.feel === NO_FEEL) {
       // 타격감 다리와 접촉 그림은 경기 장면에서만 쓴다 — 여기서 처음 받는다 (타이틀까지의 받기에 들지 않게)
       const [feel, shots, imp, ents, dfx] = await Promise.all([import('./feel.js'), import('./shotfx.js'), import('./impacts.js'), import('./ents.js'), import('./defensefx.js')]);
+      const wk = await import('./wake.js');
       for (const k in shots.SHOT_PRESETS) PRESETS[k] = shots.SHOT_PRESETS[k];
       for (const k in imp.IMPACT_PRESETS) PRESETS[k] = imp.IMPACT_PRESETS[k];
       IMPACT_PRESETS = imp.IMPACT_PRESETS; impactPoint = imp.impactPoint;
@@ -251,6 +261,7 @@ export class Fx {
       this.entViews = views;
       this.defense = new dfx.DefenseFx(this);
       this.root.add(this.defense.group);
+      this.wake = wk.createWake(this);              // 맞은 뒤의 몇 걸음: 끌린 자국 · 흙먼지 · 뺏은 공의 팀 색 줄
       this.feel = feel.createFeel(this, this._ctx);
       // 큰 순간 (v2): 다시 보기 · 골 축하의 보기 전용 경기 (gfx/replay.js) + 골대 뒤 높은 그물 (F-09)
       try {
@@ -264,6 +275,7 @@ export class Fx {
       const kick = info && info.pitch && info.pitch.look && info.pitch.look.kickUp;
       this.kick = kick && typeof kick === 'object' ? kick : { type: 'dust_puff', color: typeof kick === 'string' ? kick : '#C8B48A', amount: 1 };
       this.dustHex = this.kick.color || '#C8B48A';
+      this.earthHex = '#' + new THREE.Color(this.dustHex).lerp(new THREE.Color('#EFE2BE'), 0.62).getHexString();      // 타격의 흙먼지: 잔디 색 먼지는 잔디 위에서 보이지 않는다
       this.dustColor = col(this.dustHex);
       if (info && info.pitch) await this.decals.setPitch(info.pitch);   // 바닥 자국 + 땅에서 튀는 것 (STADIUM_SPEC 7장)
     } catch { /* 먼지 색은 기본값으로 */ }
@@ -282,6 +294,7 @@ export class Fx {
     this.coldSummons = true;
     this._clearAll();
     this._rescale();
+    if (this.wake) this.wake.reset();
     if (this.defense) this.defense.begin(match);
     if (this.replay) this.replay.begin(match);
     if (this.backNet) this.backNet.reset();
@@ -355,6 +368,7 @@ export class Fx {
       this.entViews.draw(this, m, this.alpha, this.wtime);
       if (this.defense) this.defense.update(rdt, wdt, m, this.alpha);
       this.hazardFx.draw(this, m, wdt);
+      if (this.wake) this.wake.update(wdt, m, this.alpha, this._cam, this.wtime, rdt);
       if (sprintStreaks) sprintStreaks(this, m);
       if (this.replay) this.replay.draw(this);
     }
@@ -614,6 +628,7 @@ export class Fx {
 
   /** cls 가 없는 사건의 이펙트 (13.6 · 12.4절의 나머지) */
   _event(ev, m) {
+    if (ev.type === 'tackle' && ev.result === 'whiff') PRESETS.slide_miss(this, ev.x, 0, ev.z, this.opts());   // 자국이 tackle 을 맡고 돌아가므로 그 앞에서
     if (this.decals.onEvent(ev, m, this)) return;   // 자국 + 바닥별 튀는 것이 step/jump/land/slide/tackle 먼지를 맡는다
     const o = this.opts();
     o.match = m;
@@ -707,7 +722,14 @@ export class Fx {
         if (typeof ev.dx === 'number') { o.dx = ev.dx; o.dz = ev.dz; }
         o.ev = ev;
         const P = impactPoint(ev, m, this._q);
-        this.burst('imp_' + ev.impact, P.x, P.y, P.z, o);
+        if (ev.kind === 'dribble') { o.scale *= 0.6; this.rings.hush(0.45, 0.35); }      // 달려 나가는 몸과 제친 상대가 고리에 묻히지 않게
+        if (ev.kind === 'dribble' || ev.impact === 'freeze') this.burst('imp_' + ev.impact, P.x, P.y, P.z, o);      // freeze 는 멈춘 화면 자체가 그림이다 (흰빛 없음)
+        else {
+          // 멈춘 첫 네 틱은 발과 공만: 작은 별 하나를 공 너머에 두고, 연출은 그 뒤에 터진다
+          star(this, P.x + (o.dx || 0) * 0.7, P.y + 0.1, P.z + (o.dz || 0) * 0.7, 0.75, o.color, 0.12);
+          const late = { ...o }, X = P.x, Y = P.y, Z = P.z, name = 'imp_' + ev.impact;
+          this.later(4 * TICK, () => { if (this.match) this.burst(name, X, Y, Z, late); });
+        }
       }
     } else if (ev.phase === 'impact') {
       if (ev.what !== 'player' && ev.kind !== 'defense' && ev.kind !== 'save') PRESETS.sp_impact(this, ev.x, ev.y || 0.5, ev.z, o);
@@ -750,6 +772,9 @@ export class Fx {
     const c = m && m.clash;
     const b = m && m.ball;
     if (!c || !b) return;
+    const who = m.players[ev.side === 'atk' ? c.shooter : c.gk], mine = !!(who && m.teams[who.team].human >= 0);
+    if (mine) haptic(this.ctx, 15, 'C', 'clash_tap', true);      // 내 연타 한 번 = 손끝에 톡
+    o.dx = -Math.sign(b.x) * (ev.side === 'atk' ? 1 : -1);
     if (ev.side === 'atk') this._paint(o, (b.sp && b.sp.id) || null, b.sp ? b.sp.element : null);
     else {
       const gk = this._player(m, c.gk);

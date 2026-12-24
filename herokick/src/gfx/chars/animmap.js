@@ -16,7 +16,7 @@ const wrap = (a) => a - 2 * PI * Math.floor((a + PI) / (2 * PI));
 
 /** 14.4절: atkStyle → sub → 클립. counter 는 반격. 더 사기로 한 이름(knee · elbow · hammer)은 있으면 쓴다 */
 export const STRIKE_ANIM = Object.freeze({
-  fist: { jab: 'punch1', hook: 'punch2', roundhouse: 'kick_high', counter: 'punch3', airJab: 'punch1', airHook: 'punch2', spike: 'heavy' },
+  fist: { jab: 'punch1', hook: 'punch2', roundhouse: 'kick_high', counter: 'kick_high', airJab: 'punch1', airHook: 'punch2', spike: 'heavy' },
   kick: { jab: 'chip', hook: ['knee', 'tackle_stand'], roundhouse: 'kick_high', counter: 'volley', airJab: 'chip', airHook: 'kick_high', spike: 'heavy' },
   sword: { jab: 'atk1', hook: 'atk2', roundhouse: 'atk3', counter: 'launcher', airJab: 'combo_a1', airHook: 'combo_a2', spike: 'plunge' },
   heavy: { jab: ['elbow', 'thrust'], hook: 'combo_a3', roundhouse: ['hammer', 'heavy'], counter: 'launcher', airJab: 'stab', airHook: 'thrust', spike: 'plunge' },
@@ -354,11 +354,12 @@ function bargeRow(o, p, match, view) {
   const memo = view.memo;
   if (memo.bargeLeft === undefined) memo.bargeLeft = bargeLeft(match, p);
   const a = p.act || {};
-  set(o, memo.bargeLeft ? 'shoulder' : 'shoulder_r', 'sync', 'strike');
-  o.ev = 'hit';
-  o.sEv = a.startup ?? 3;
-  o.sEnd = o.sEv + (a.active ?? 10) + (a.recovery ?? 14);
-  return o;
+  const c = memo.bargeLeft ? 'shoulder' : 'shoulder_r';
+  set(o, c, 'seg', 'strike');
+  // 돌진하는 동안 어깨를 거의 다 넣은 채로 가서, 몸이 정말 닿는 틱(act.hitAt)에 가장 깊은 자세가 온다. 못 닿으면 활성의 끝
+  const st = a.startup ?? 3, ac = a.active ?? 10, end = Math.max(st + ac + 1, p.stateLen || st + ac + (a.recovery ?? 14));
+  const at = a.hitAt >= 0 ? Math.max(st + 0.5, a.hitAt) : st + ac, tHit = view.tOf(c, 'hit'), D = view.dur(c);
+  return segOf(o, [0, st, at, end], [0, tHit * 0.88, tHit, Math.min(D, tHit + (end - at) / 60)]);
 }
 
 function slideRow(o, p, view) {
@@ -368,7 +369,7 @@ function slideRow(o, p, view) {
   const st = a.startup ?? 5, ac = a.active ?? 24, end = Math.max(st + ac + 1, p.stateLen || st + ac + (a.recovery ?? 18));
   const D = view.dur(c);
   set(o, c, 'seg', 'strike');
-  return segOf(o, [0, st, st + ac, end], [0, Math.min(0.43, D), Math.min(1.10, D), Math.min(1.63, D)]);
+  return segOf(o, [0, st, st + ac, end], [0, Math.min(0.30, D), Math.min(1.10, D), Math.min(1.63, D)]);      // 0.30초 = 다리를 가장 멀리 뻗은 자세 (공 · 다리에 닿는 틱)
 }
 
 function staggerRow(o, p, match) {

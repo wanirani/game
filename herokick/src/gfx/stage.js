@@ -5,7 +5,7 @@ import * as THREE from './three.js';
 import { BALANCE, PITCH_DEFAULT } from '../data/index.js';
 import { resolveQuality, createAutoQuality, readEnv, gpuHash, TIERS } from './quality.js';
 import { createPost } from './post.js';
-import { disposeObject } from './gltf.js';
+import { disposeObject, sweepGLB } from './gltf.js';
 import { createLightRig } from './stage/lights.js';
 import { buildArena } from './stage/arena.js';
 import { loadCatalog, LAYOUTS_PATH } from './stage/props.js';
@@ -13,7 +13,7 @@ import { buildProxies } from './stage/proxies.js';
 import { textureBytes } from './stage/util.js';
 
 const EXPOSURE = 1.0;
-const MAX_CACHED = 3;                       // 켜져 있지 않은 경기장을 몇 곳까지 들고 있나
+const MAX_CACHED = 1;                       // 새 경기장과 켜져 있는(바로 앞) 경기장 말고 더 들고 있는 곳 + 1: 두 곳만 든다 (한 곳이 질감 약 12 MB)
 const AUTO_WARMUP_SEC = 2;
 const OTHER_MODULES = ['chars', 'fx', 'camera', 'hud', 'audio'];
 
@@ -188,7 +188,7 @@ export class Stage {
       const k = keys.shift();
       const p = this._arenas.get(k);
       this._arenas.delete(k);
-      p.then((a) => { if (a && a !== this.active) a.dispose(); }, () => {});
+      p.then((a) => { if (a && a !== this.active) { a.dispose(); sweepGLB(); } }, () => {});
     }
   }
 

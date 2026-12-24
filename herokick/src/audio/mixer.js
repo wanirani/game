@@ -103,7 +103,10 @@ export class Mixer {
     }
     const duck = ac.createGain();
     duck.gain.value = 1;
-    duck.connect(bus.music);
+    // 큰 타격 앞의 숨 (hush): 덕킹과 따로 — 음악과 관중 둘 다
+    const hushM = ac.createGain(), hushC = ac.createGain();
+    hushM.connect(bus.music); hushC.connect(bus.crowd);
+    duck.connect(hushM);
     const musicLow = this._lowpass(duck);
     // 타격 버스의 리미터 (F-06): 겹친 타격음의 몸통만 눌러 클릭이 살아남는다 (느린 attack)
     const hit = ac.createDynamicsCompressor();
@@ -119,9 +122,9 @@ export class Mixer {
     sting.gain.value = 1;
     sting.connect(bus.music);
 
-    this.nodes = { clip, limiter, master, duck, musicLow, worldLow, hit, sting, ...bus };
+    this.nodes = { clip, limiter, master, duck, musicLow, worldLow, hit, sting, hushM, hushC, ...bus };
     /** 소리를 잇는 곳 */
-    this.input = { music: musicLow, world: worldLow, ui: bus.sfx, sfx: bus.sfx, crowd: bus.crowd, voice: bus.voice, sting };
+    this.input = { music: musicLow, world: worldLow, ui: bus.sfx, sfx: bus.sfx, crowd: hushC, voice: bus.voice, sting };
   }
 
   _lowpass(to) {
@@ -160,6 +163,17 @@ export class Mixer {
     if (d.until > now) { d.db = Math.min(d.db, db); d.until = Math.max(d.until, now + seconds); }
     else { d.db = db; d.until = now + Math.max(0.05, seconds); }
     this._applyDuck();
+  }
+
+  /** 큰 타격 바로 앞의 숨: 음악과 관중을 sec 동안 db 로 꺼 두었다가 되돌린다 (스팅어 · 목소리 · 타격은 그대로) */
+  hush(db, sec) {
+    if (!Number.isFinite(db) || !(sec > 0)) return;
+    const now = this.now;
+    for (const p of [this.nodes.hushM.gain, this.nodes.hushC.gain]) {
+      holdParam(p, now);
+      p.setTargetAtTime(dbToGain(db), now, 0.012);
+      p.setTargetAtTime(1, now + sec, 0.09);
+    }
   }
 
   /** 이유(key)가 풀릴 때까지 음악을 db 로 붙잡는다 (컷인 · 골 연출) */

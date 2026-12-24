@@ -211,7 +211,8 @@ export function commitSpecialRequests(match) {
     R.phase = 'cutin';
     const C = SP.cutin[q.kind];
     const first = !match.cutinSeen.includes(q.id);
-    let len = first ? C.first : C.repeat;
+    const T = match.teams[match.players[q.by].team];
+    let len = first ? C.first : C.own !== undefined && T.human >= 0 && match.teams[1 - match.players[q.by].team].human < 0 ? C.own : C.repeat;
     if (opt === 'short') len = SP.cutin.short;
     else if (opt === 'off') len = SP.cutin.off;
     const p = match.players[q.by];

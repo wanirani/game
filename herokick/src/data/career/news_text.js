@@ -51,6 +51,9 @@ export const HEADLINES = {
     { t: '{pos} {name}, {stat|으로} 우승을 이끌다', kind: 'champ' },
   ],
 };
+// 큰 글씨의 제목은 두세 줄로 꺾인다. 뒷말을 꾸미는 한 글자 낱말(골 · 새 · 첫 · 한 …)이 줄 끝에, 한 글자 끝말(더)이 끝줄에 홀로 남지 않게 떨어지지 않는 빈칸으로 잇는다
+const tie = (s) => s.replace(/(^| )([골떡등새안첫한]) (?=[가-힣])/g, '$1$2\u00a0').replace(/ ([가-힣][!.?"]?)$/, '\u00a0$1');
+for (const list of Object.values(HEADLINES)) for (const h of list) h.t = tie(h.t);
 
 export const BODIES = {
   N0: [

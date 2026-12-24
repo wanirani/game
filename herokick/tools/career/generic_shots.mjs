@@ -425,9 +425,11 @@ const SETS = {
       const seen = async (label, how) => {
         const t0 = Date.now();
         const count = () => p.evaluate(() => {
-          const L = [...document.querySelectorAll('.cr-art-bust, .cr-art-fig')].filter((e) => !e.closest('.cr-sw-cell') && !e.classList.contains('cr-ghost'));
+          const L = [...document.querySelectorAll('.cr-body')];
+          // 진짜 몸이 그려진 캔버스: 방이 적어 둔 몸의 열쇠가 있고(lookroom.js), 가운데 줄에 살 · 옷 · 바지 · 양말의 색이 여럿 있다
+          const drawn = (c) => { if (!c || !c.dataset.shown || c.width < 100) return false; const d = c.getContext('2d').getImageData(c.width >> 2, 0, c.width >> 1, c.height).data, n = new Set(); for (let i = 0; i < d.length; i += 404) if (d[i + 3] > 200) n.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); return n.size > 20; };
           const cloth = (c) => { if (!c || !c.width) return false; const d = c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data; return d[3] > 200; };
-          return { all: L.length, real: L.filter((e) => e.querySelector('.cr-art-shot')).length,
+          return { all: L.length, real: L.filter((e) => drawn(e.querySelector('canvas.cr-room3d'))).length,
             shirts: [...document.querySelectorAll('.cr-shirt')].map((e) => [e.querySelector('.cr-shirt-name').textContent, e.querySelector('.cr-shirt-no').textContent, cloth(e.querySelector('canvas'))]) };
         });
         const fine = (x) => x.all === x.real && (how === 'body' ? x.all > 0 : x.all === 0) && (how === 'body' || (x.shirts.length > 0 && x.shirts.every((q) => q[2])));

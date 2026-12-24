@@ -19,11 +19,11 @@ const COMMON_PX = BALANCE.feel.classes.special_release.shakePx || 16;
 
 export const IMPACT_SPEC = Object.freeze({
   flash: {
-    core: { r: 2.5, sec: 0.12 },
+    core: { r: 1.2, sec: 0.12 },
     rays: { n: 12, len: 6, sec: 0.25 },
     sparks: { n: 60, v: [8, 14], sec: 0.5 },
-    screen: { a1: 0.5, f1: 4, a2: 0.3, f2: 6 },   // F-27: 전체 화면 섬광 상한 .6, 흰색은 궁극기만 (전에는 흰 1.0 · 6f)
-    bloom: { scale: 2, sec: 0.15 },
+    screen: { a1: 0.22, f1: 2, a2: 0.14, f2: 4 },   // F-27: 전체 화면 섬광 상한 .6, 흰색은 궁극기만 (전에는 흰 1.0 · 6f)
+    bloom: { scale: 1.3, sec: 0.12 },
   },
   shock: {
     ground: { r: 7, sec: 0.35 },
@@ -41,9 +41,9 @@ export const IMPACT_SPEC = Object.freeze({
   },
   burst: {
     motif: { n: 80, v: [6, 12], sec: 0.7 },
-    core: { r: 1.2, sec: 0.15 },
+    core: { r: 0.7, sec: 0.12 },
     smoke: { sec: 1.0, n: 28, r: 4 },
-    flash: { a: 0.5, f: 4 },
+    flash: { a: 0.22, f: 2 },
     speed: { sec: 0.3 },
   },
   freeze: {

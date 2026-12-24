@@ -141,7 +141,7 @@ function resultAllowed(result, delta, saveArch, shotArch, ult) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-console.log('A  스파르타쿠스 「베수비오 분화탄」 vesuvius_bomb — 컷인 54 · overhead · flash · blast (cutin full, seed 1)');
+console.log('A  스파르타쿠스 「베수비오 분화탄」 vesuvius_bomb — 컷인 ' + BALANCE.special.cutin.shot.first + ' · overhead · flash · blast (cutin full, seed 1)');
 {
   const sp = getSpecial('vesuvius_bomb');
   check('데이터: shot · blast · fire · overhead · flash · power 66 · 기력 1',
@@ -164,8 +164,8 @@ console.log('A  스파르타쿠스 「베수비오 분화탄」 vesuvius_bomb �
   check('네 박자의 사건이 모두 나온다 (cutin → windup → release → impact(gk) → clash → end)', !!(cut && wind && rel && impGk && cs && cr && end));
   if (cut && wind && rel && impGk && cs && cr && end) {
     // 1 컷인
-    check('컷인: len = special.cutin.shot.first (54), first, 원소 · 임팩트 · 발동 · 카메라가 사건에 실린다',
-      cut.len === 54 && cut.first === true && cut.element === 'fire' && cut.impact === 'flash' && cut.launch === 'overhead' && cut.camera === 'orbit',
+    check(`컷인: len = special.cutin.shot.first (${BALANCE.special.cutin.shot.first}), first, 원소 · 임팩트 · 발동 · 카메라가 사건에 실린다`,
+      cut.len === BALANCE.special.cutin.shot.first && cut.first === true && cut.element === 'fire' && cut.impact === 'flash' && cut.launch === 'overhead' && cut.camera === 'orbit',
       `len ${cut.len}`);
     const frozen = rows.slice(cut._row + 1, wind._row).filter((r) => r.cine && r.cine.kind === 'cutin').length;
     check('컷인 동안 세계가 멈춘다: windup.tick − cutin.tick = len + 1, simTick 그대로, 정지 틱 = len',
@@ -236,8 +236,8 @@ console.log('A  스파르타쿠스 「베수비오 분화탄」 vesuvius_bomb �
       impGk.tick === cs.tick && xPrev < PLANE && xNow >= PLANE - 1e-9 && near(impGk.x, rows[cs._row].ball.x),
       `x′ ${f3(xPrev)} → ${f3(xNow)}`);
     // 5 격돌
-    const expLen = cs.struggle ? 60 : 20;
-    check(`격돌 정지: len = ${cs.struggle ? '연타 struggleTicks 60' : '짧은 정지 quickTicks 20'}, 정지 동안 세계 틱 그대로`,
+    const expLen = cs.struggle ? BALANCE.special.clash.struggleTicks : BALANCE.special.clash.quickTicks;
+    check(`격돌 정지: len = ${cs.struggle ? `연타 struggleTicks ${expLen}` : `짧은 정지 quickTicks ${expLen}`}, 정지 동안 세계 틱 그대로`,
       cs.len === expLen && cr.tick - cs.tick === cs.len + 1 && cr.simTick === cs.simTick, `saveId ${cs.saveId}, len ${cs.len}`);
     const gkp = rows[cs._row].pl[cs.gk];
     const gk = T.m.players[cs.gk];
@@ -432,8 +432,8 @@ console.log('\nD  「영원한 피라미드」 eternal_pyramid — save:time (cu
     seen[kind] = true;
     console.log(`  · 상대 ${away}: ${cs.shotId} 대 eternal_pyramid`);
     const shotCut = T.find((e) => e.type === 'special' && e.id === cs.shotId && e.phase === 'cutin');
-    check(`양쪽 컷인이 차례로: 슛 컷인 ${CUTIN.shot.first} → (준비 · 비행) → 세이브 컷인 ${CUTIN.save.first} → 연타 격돌 60 (10.3 · PLAY3 2.7)`,
-      !!shotCut && !!cutS && shotCut.len === CUTIN.shot.first && shotCut.tick < cutS.tick && cutS.tick < cs.tick && cutS.len === CUTIN.save.first && cs.struggle === true && cs.len === 60,
+    check(`양쪽 컷인이 차례로: 슛 컷인 ${CUTIN.shot.first} → (준비 · 비행) → 세이브 컷인 ${CUTIN.save.first} → 연타 격돌 ${BALANCE.special.clash.struggleTicks} (10.3 · PLAY3 2.7)`,
+      !!shotCut && !!cutS && shotCut.len === CUTIN.shot.first && shotCut.tick < cutS.tick && cutS.tick < cs.tick && cutS.len === CUTIN.save.first && cs.struggle === true && cs.len === BALANCE.special.clash.struggleTicks,
       `컷인 ${shotCut && shotCut.tick} / ${cutS && cutS.tick}, 격돌 ${cs.tick} len ${cs.len}`);
     const gk = T.m.players[cs.gk];
     const G = 72 + 2 * (gk.stats.defense - 5) + TIMING[S.grade] + P.mash[1] + P.noise;   // 위치 · 역동작 · 읽기 무시, 상성 없음 (9.8)

@@ -10,6 +10,7 @@ import '../text_modes.js';
 import { t, clean } from '../text.js';
 import * as D from '../dreamteam.js';
 import { el, anim, calmMode, nightPath, stillMode, px, TAN } from '../stagekit.js';
+import { fetchPic, picOf } from '../menupics.js';
 import { rareFont } from '../rarefont.js';
 import { pickMatch } from '../flow.js';
 
@@ -20,6 +21,21 @@ const NAME_PRESETS = 8;
 const GOLD = '#ffc93c';
 
 const face = (id) => `portraits/${id}.webp`;
+const FACES = 'ui/menu/faces.webp', FACE_PX = 192;      // 벽과 목록의 작은 얼굴: 마흔 초상을 이름 차례로 8칸씩 모은 한 장 (tools/pipeline/img_slim.py faces)
+/** 작은 얼굴 하나. 모은 그림이 없으면 초상 파일로. wait = 그림이 와야 화면이 들어온다 (빈 칸이 먼저 보이지 않게) */
+function small(kit, data, parent, id, wait = false) {
+  const { assets } = kit.ctx, at = data.listHeroes().map((h) => h.id).sort().indexOf(id);
+  if (at < 0 || !assets || !assets.has || assets.has(FACES) !== true) return kit.pic(parent, face(id), '', false);
+  const c = el('canvas', null, parent), draw = () => {
+    const img = picOf(FACES);
+    if (!img) return;
+    c.width = c.height = FACE_PX;
+    c.getContext('2d').drawImage(img, (at % 8) * FACE_PX, Math.floor(at / 8) * FACE_PX, FACE_PX, FACE_PX, 0, 0, FACE_PX, FACE_PX);
+  };
+  const got = fetchPic(kit.ctx, FACES).then(draw);
+  if (wait) kit.waitFor(got);
+  return c;
+}
 const short = (name) => clean(name).replace(/\s*\(.+\)$/, '');
 function heroOf(data, id) { try { return data.getHero(id); } catch { return null; } }
 
@@ -74,7 +90,7 @@ function slotSheet(ui, under, st) {
       el('span', 'k2-dream-rowname', it.el, d ? d.name : t('dream.slotEmpty'));
       if (d) rareFont(ctx, d.name);
       const five = el('span', 'k2-dream-five', it.el);
-      if (d) for (const id of d.lineup) kit.pic(el('i', null, five), face(id), '', false);
+      if (d) for (const id of d.lineup) small(kit, ctx.data, el('i', null, five), id);
     });
     list.choose(st.slot, true);
   });
@@ -142,7 +158,7 @@ function captainSheet(ui, under, st) {
       if (!h) return;
       const it = kit.row(list, { label: clean(h.name), key: 'cap' + i, value: id });
       const f = el('i', 'k2-dream-rowface', null);
-      kit.pic(f, face(id), '', false);
+      small(kit, data, f, id);
       it.el.insertBefore(f, it.el.firstChild);
       const ult = perkOf(data, { ...st.dream, captain: id });
       el('span', 'k2-dream-rowult' + (ult ? ' k2-dream-has' : ''), it.el, ult || t('dream.perkShort'));
@@ -329,7 +345,7 @@ function editScreen(ui, st) {
       refs.wall = kit.group(w, { axis: 'free', follow: true, hover: true, onPick: (i, it) => { at = it.hero; look(at); if (refs.ready) wall(); } });
       for (const h of heroes) {
         const b = el('button', 'k2-dream-face', w);
-        kit.pic(b, face(h.id), '', false).decoding = 'async';
+        small(kit, data, b, h.id, true);
         const tag = el('span', null, b, h.role);
         b.setAttribute('aria-label', clean(h.name));
         const it = kit.item(b, {

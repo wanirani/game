@@ -19,6 +19,7 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
   const missing = new Set();
   const progress = { total: 0, done: 0 };
   const cache = new Map();          // kind:path → Promise
+  const kept = new Map();           // path → Blob: 다 푼 뒤 페이지의 힙에서 내려놓은 바이트 (stow)
 
   async function init() {
     if (empty) { files = {}; mode = 'empty'; return mode; }
@@ -81,6 +82,8 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
   }
 
   function buffer(path) {
+    const at = cleanPath(path), key = 'buffer:' + at;
+    if (kept.has(at) && !cache.has(key)) cache.set(key, kept.get(at).arrayBuffer().catch(() => { kept.delete(at); cache.delete(key); return buffer(at); }));
     return track('buffer', path, async (p) => {
       const res = await get(p);
       if (!res) return null;
@@ -88,6 +91,17 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
       bytes += buf.byteLength;
       return buf;
     });
+  }
+
+  /**
+   * 다 풀어 쓴 바이트를 페이지의 힙에서 내려놓는다. 버리지는 않는다: 브라우저가 맡는 Blob 으로 두었다가 다시 부르면 거기서 꺼낸다 — 같은 파일을 네트워크에서 두 번 받지 않는다.
+   * 받는 중이거나 받은 적이 없으면 아무 일도 없다
+   */
+  async function stow(path) {
+    const at = cleanPath(path), key = 'buffer:' + at, p = cache.get(key), raw = p && await p;
+    if (!raw || cache.get(key) !== p || typeof Blob === 'undefined') return;
+    if (!kept.has(at) && raw.byteLength) kept.set(at, new Blob([raw]));
+    cache.delete(key);
   }
 
   function image(path) {
@@ -105,7 +119,7 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
   }
 
   return {
-    init, has, url, json, buffer, image, missing, progress,
+    init, has, url, json, buffer, stow, image, missing, progress,
     get mode() { return mode; },
     /** 16.3절 Info.assets 의 모양 */
     stats() { return { mode, requested, missing: Array.from(missing), bytes }; },

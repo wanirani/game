@@ -5,7 +5,7 @@
 // AudioSys · MusicPlayer · Voice 의 prototype 에 건다. 걸리기 전과 파일이 아직 없는 동안에는 모두 합성음이 낸다.
 //
 // 기다리지 않는다: load 는 받을 목록만 넘기고 곧 돌아온다. 타격음 → 경기 곡 → 목소리 → 나머지 차례로 뒤에서 받아 풀고,
-// 이미 다 온 것부터 그 순간의 다음 소리에서 파일로 바뀐다. 끝 곡(골든골 · 승리 · 패배)은 받아만 두었다가 막판에 푼다 (메모리).
+// 이미 다 온 것부터 그 순간의 다음 소리에서 파일로 바뀐다. 짧은 소리는 묶음(assets/audio/pack)으로 온다: 낱개 파일이 목록에 있으면 그것이 이긴다. 끝 곡(골든골 · 승리 · 패배)은 받아만 두었다가 막판에 푼다 (메모리).
 
 import { BALANCE, getHero, getSpecial } from '../data/index.js';
 import { SFX_NAMES, renderSfx } from './sfx.js';
@@ -42,6 +42,7 @@ const LANES = 4;                 // 한꺼번에 받는 수
 const FIRST = /^(hit|shot|kick|pass|swing|tackle|steal|body|block|post|net|gk|cutin|sp|goal|clash|head|trap|catch|parry|smother|cross|whiff)/;   // 먼저 받는 소리
 const END_TRACKS = ['golden', 'victory', 'defeat'];
 const ANN = ['goal', 'ownGoal', 'kickoff', 'golden', 'judge', 'clash', 'catch', 'parry', 'reflect', 'perfectReflect', 'buzzer', 'duel', 'half', 'full', 'win', 'lose'];
+const PACKS = 'audio/packs.json';   // 짧은 소리의 묶음과 자르는 표 (tools/audio/pack.mjs)
 const sfx = (n) => 'audio/sfx/' + n + '.mp3';
 const voice = (n) => 'audio/voice/' + n + '.mp3';
 const track = (id) => 'audio/music/' + id + '.mp3';
@@ -49,7 +50,10 @@ const track = (id) => 'audio/music/' + id + '.mp3';
 // ── AudioSys 의 것 ────────────────────────────────────────────────────────────
 
 class FileSys {
-  /** 경기에서 쓸 파일의 목록을 세운다 (받기는 뒤에서 — 소리가 풀리기 전이면 풀릴 때). 목록에 있다고 적힌 것만: 모름 모드에서 404 를 내지 않는다 */
+  /**
+   * 경기에서 쓸 파일의 목록을 세운다 (받기는 뒤에서 — 소리가 풀리기 전이면 풀릴 때). 목록에 있다고 적힌 것만: 모름 모드에서 404 를 내지 않는다.
+   * 낱개가 있으면 그것을, 없으면 그 소리가 든 묶음을 받는다. 목소리의 묶음은 나라마다 하나라 두 나라의 것만 온다
+   */
   async _planFiles(info) {
     const assets = this.ctx.assets;
     if (!assets || !info) return;
@@ -64,8 +68,21 @@ class FileSys {
     if (com) for (const k of com.COMMENTARY_KEYS) list.push(voice('com_' + k));
     if (pitch) list.push(...END_TRACKS.map(track));
     if (pitch && pitch.ambience) list.push('audio/amb/' + pitch.ambience + '.mp3');
-    this._plan = list.filter((p) => assets.has(p) === true);
-    const keep = new Set(this._plan);
+    const packs = (assets.has(PACKS) === true && await assets.json(PACKS)) || { packs: {} };
+    const inPack = new Map();
+    for (const [p, k] of Object.entries(packs.packs)) if (assets.has(p) === true) for (const key of Object.keys(k.items)) inPack.set(key, p);
+    this._packs = packs;
+    this._cuts = new Map();                     // 묶음 → 이 경기에서 쓸 소리들
+    const keep = new Set();
+    this._plan = [];
+    for (const p of list) {
+      const from = assets.has(p) === true ? p : inPack.get(p);
+      if (!from) continue;
+      keep.add(p);
+      if (from === p) this._plan.push(p);
+      else if (this._cuts.has(from)) this._cuts.get(from).push(p);
+      else { this._cuts.set(from, [p]); this._plan.push(from); }
+    }
     for (const p of this._files.keys()) if (p.startsWith('audio/voice/') && !keep.has(p)) this._files.delete(p);   // 지난 경기 영웅의 녹음을 놓는다
     this._fetchPlan();
   }
@@ -73,7 +90,7 @@ class FileSys {
   /** 세워 둔 목록을 받기 시작한다 (소리가 풀린 뒤) */
   _fetchPlan() {
     if (!this.ac || !this._plan) return;
-    this._todo = this._plan.filter((p) => !this._files.has(p));
+    this._todo = this._plan.filter((p) => (this._cuts.get(p) || [p]).some((k) => !this._files.has(k)));
     this._plan = null;
     while ((this._lanes | 0) < LANES && this._todo.length > (this._lanes | 0)) { this._lanes = (this._lanes | 0) + 1; this._lane(); }
   }
@@ -81,9 +98,41 @@ class FileSys {
   async _lane() {
     while (this.ac && this._todo.length) {
       const p = this._todo.shift();
-      if (END_TRACKS.some((id) => p === track(id))) { if (await this.ctx.assets.buffer(p)) this._here.add(p); } else await this._loadFile(p);
+      if (this._cuts.has(p)) await this._loadPack(p); else if (END_TRACKS.some((id) => p === track(id))) { if (await this.ctx.assets.buffer(p)) this._here.add(p); } else await this._loadFile(p);
     }
     this._lanes--;
+  }
+
+  /**
+   * 묶음 하나를 받아 풀고 이 경기에서 쓸 소리만 잘라 낱개의 이름으로 둔다 (나머지 코드는 묶음을 모른다). 큰 버퍼는 곧 놓인다.
+   * 풀이마다 앞을 잘라 내는 길이와 표본율이 다르므로 맨 앞의 표시음을 찾아 자르는 자리를 옮긴다
+   */
+  async _loadPack(path) {
+    const { rate, mark, packs } = this._packs;
+    const { at, items } = packs[path];
+    const want = this._cuts.get(path);
+    const raw = await this.ctx.assets.buffer(path);
+    if (!raw || !this.ac) return;
+    try {
+      const big = await this.ac.decodeAudioData(raw.slice(0));
+      const x = big.getChannelData(0);
+      const r = big.sampleRate / rate;
+      let k = 1;
+      for (let i = 2; i < mark * r; i++) if (Math.abs(x[i]) > Math.abs(x[k])) k = i;
+      const shift = k - at * r;
+      if (!(Math.abs(x[k]) > 0.2) || Math.abs(shift) > 2600 * r) throw new Error('pack mark not found');
+      for (const key of want) {
+        if (this._files.has(key)) continue;
+        const from = Math.max(0, Math.round(items[key][0] * r + shift));
+        const cut = x.subarray(from, from + Math.round(items[key][1] * r));
+        const buf = this.ac.createBuffer(1, Math.max(1, cut.length), big.sampleRate);
+        buf.getChannelData(0).set(cut);
+        this._files.set(key, buf);
+      }
+    } catch (err) {
+      console.warn('[hk:audio] 소리 묶음을 풀지 못함', path, err);
+      for (const key of want) if (!this._files.has(key)) this._files.set(key, null);
+    }
   }
 
   /** 막판(마지막 1분 · 골든골): 끝 곡을 미리 풀어 둔다 */

@@ -347,15 +347,23 @@ export function kickoffTaker(match) {
 const STEP_STATES = ['idle', 'move'];
 
 function landPlayer(match, p) {
-  p.y = 0; p.vy = 0; p.grounded = true;
   const pl = match.core.pl[p.id];
+  const la = p.state === 'launched' ? p.act : null, B = K.bounce;
+  if (la && !la.tech && !la.bounced && p.sub !== 'spiked' && -p.vy > B.from) {      // 세게 떨어진 몸은 한 번 튄다: 뚝 멎지 않고 무게가 보인다
+    la.bounced = true;
+    la.ticks = Math.max(K.getupTicks + 14, (la.ticks || K.launcherTicks) - B.cut);
+    p.y = 0.01; p.vy = B.up; p.vx *= B.keep; p.vz *= B.keep;
+    emit(match, 'land', { by: p.id, x: p.x, z: p.z, speed: Math.hypot(p.vx, p.vz), hard: true });
+    return;
+  }
+  p.y = 0; p.vy = 0; p.grounded = true;
   if (p.state === 'launched') {
     const a = p.act || {};
     const ticks = a.tech ? K.minTicks : (a.ticks || K.launcherTicks);
     const cause = p.sub === 'spiked' ? 'spike' : (a.cause || 'launcher');
     knockdown(match, p, { ticks, by: a.by == null ? -1 : a.by, cause, sub: a.tech ? 'tech' : 'normal' });
     const slide = pitchHazard(match, 'slide');
-    if (!(slide && slide.downSlide)) { p.vx *= 0.3; p.vz *= 0.3; }
+    if (!(slide && slide.downSlide)) { p.vx *= K.landKeep; p.vz *= K.landKeep; }
   } else if (pl.airborneSelf) {
     emit(match, 'land', { by: p.id, x: p.x, z: p.z, speed: Math.hypot(p.vx, p.vz), hard: false });
   }

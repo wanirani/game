@@ -105,7 +105,7 @@ export const BALANCE_SHOT = {
     // 뚫는 슛 (N2): 퍼펙트 게이지 슛은 길을 막은 필드 선수의 몸을 휘청이게 하고(hitstun 틱, push m/s 로 밀림) 빠르기 × keep 으로 그대로 날아간다. 한 슛에 max 명까지,
     // 두 팀이 같다. 골키퍼 · 필살기 중인 몸 · 무적인 몸은 지금처럼 막는다. 퍼펙트가 아닌 슛(반 · 톡 · 센 슛 · 오버차지)은 몸에 튄다 (ball.body).
     // deflect: 몸 가장자리에 스치면 그쪽으로 꺾이는 최대 각(rad, 약 4.6°). 0 이면 정면 8 m 의 퍼펙트가 91–93% 골이라 기준 90% 를 넘고, .08 이면 82% 다 (humanplay G-S6)
-    through: { keep: 0.75, max: 2, hitstun: 16, push: 2.5, deflect: 0.08 },
+    through: { keep: 0.75, max: 2, hitstun: 16, push: 2.5, deflect: 0.08, launch: { speed: 7, up: 4.5, ticks: 60 } }, // launch: 뚫린 몸은 공이 가는 쪽으로 날아간다
     startupTicks: 5,
     recoveryTicks: 14,
     speedMin: 15,

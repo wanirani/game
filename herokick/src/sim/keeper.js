@@ -87,7 +87,7 @@ export function shotFx(match) {
 export function resetSlowGaps(match) {
   const fx = match.core.shotFx;
   if (fx) { fx.edgeT = -99999; fx.slowT = -99999; fx.shotT = -99999; }
-  if (match.spx) match.spx.defSlow = -99999;
+  if (match.spx) match.spx.defSlow = [-99999, -99999];
 }
 
 /**

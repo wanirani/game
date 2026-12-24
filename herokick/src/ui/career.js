@@ -38,7 +38,6 @@ import { ask, codeScreen, briefLine, slotMenu, takeIn } from './screens/career_s
 
 const idOf = (slot) => 'career.' + slot;
 const BAK_EVERY = 3;                               // 이만큼 경기를 할 때마다 사본(.bak)을 새로 남긴다. 저장이 깨져도 잃는 것은 많아야 세 경기다
-const FACE_MS = 400;                               // HUD 의 얼굴을 굽느라 킥오프를 붙잡는 가장 긴 시간
 const envs = new WeakMap();                        // ctx → 이 실행의 도전 모드 { store, slot, state, live, askAuto(빠른 시작한 선수에게 자동 배분을 한 번 물어볼 참) }
 
 /** 화면을 그리기 전에 필요한 것을 모두 받는다. 두 번째부터는 바로 돌아온다 */
@@ -51,10 +50,10 @@ async function open(ui) {
   if (!env) {
     const { store } = await gameStore(ui.ctx);
     env = { store, slot: 0, state: null, live: false, askAuto: false };
-    store.on('status', (s) => { if (env.live) saveSign(ui, s); });
+    store.on('status', (s, info) => { if (env.live && !(info && info.read)) saveSign(ui, s); });      // 읽기만 하다 막힌 것은 저장 실패가 아니다: 그 칸이 스스로 알린다
     envs.set(ui.ctx, env);
   }
-  ui.clubArt = clubArt;                                  // 로딩 화면의 구단 문장과 HUD 의 얼굴
+  ui.clubArt = clubArt;                                  // 로딩 화면과 HUD 의 구단 문장
   env.live = true;
   return env;
 }
@@ -200,7 +199,6 @@ async function play(ui, env, at, then = null) {
       if (w === 'moved') { at = 'hub'; continue; }
       k.intent.context.career.slot = env.slot;
       if (k.intent.config.options) k.intent.config.options.replay = prefs.replay;
-      await Promise.race([clubArt.warm(k.intent.config), new Promise((done) => { setTimeout(done, FACE_MS); })]);
       leave(ui, env);
       return k.intent;
     } else if (at === 'player') {

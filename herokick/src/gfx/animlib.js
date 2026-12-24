@@ -336,6 +336,8 @@ export function createAnimLib(THREE, opt = {}) {
     if (!R.clips.has(name)) R.clips.set(name, build(name, R.rig));
     return R.clips.get(name);
   };
+  /** 이 뼈대에 맞춰 구운 클립을 버린다 (배우를 치울 때). 같은 뼈대가 다시 오면 새로 굽는다 */
+  lib.forget = (hero) => { let sk = null; hero.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o.skeleton; }); const sig = sk && rigOfSkel.get(sk); if (sig) rigs.delete(sig); };
   /** mixer.clipAction + 메타대로 설정: 순환/한 번, 한 번짜리는 끝 자세 유지, 권장 배속 */
   lib.action = (mixer, name, hero) => {
     const meta = lib.meta(name), act = mixer.clipAction(lib.clip(name, hero ?? mixer.getRoot()));

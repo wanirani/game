@@ -5,7 +5,7 @@
 // → 'back' | 'tab.*' | { act: 'spend', pts } | { act: 'train' } | { act: 'reset' } | { act: 'look' } | { act: 'style' } | { act: 'name' } | { act: 'onward' }
 
 import { t } from '../text.js';
-import { el, cue, num, tint, shirtOf, careerBar, fig, pf, attrRow, lookRows, bodyOf, reel, pop } from './career_parts.js';
+import { el, cue, num, tint, shirtOf, careerBar, fig, pf, attrRow, lookRows, lookView, bodyOf, reel, pop } from './career_parts.js';
 import { CB } from '../../data/career/career_balance.js';
 import { ATTRS, attrOrder, isLocked, ovrOf } from '../../career/attrs.js';
 import { nameOpen } from '../../career/state.js';
@@ -177,7 +177,7 @@ export function careerLook(ui, { state: st }) {
       const draw = bodyOf(ui, kit, s, () => ({ ...m, look: { ...look } }), myClub(st));
       const note = el('p', 'cr-look-note', s);
       const paint = (key) => {
-        draw(key === 'face');                                // 얼굴은 가까이에서 본다
+        draw(lookView(key));
         const c = cost(), poor = c > st.wallet.coin;
         note.textContent = !c ? t('career.me.look.free') : poor ? t('career.me.poor') : t('career.me.boots', { n: c });
         note.classList.toggle('cr-bad', poor);
@@ -186,7 +186,7 @@ export function careerLook(ui, { state: st }) {
       const act = kit.act(t('career.me.look.ok'), { key: 'done', press: done, sfx: 'ui_start' });
       act.el.classList.add('cr-btn-main');
       kit.subs([{ label: t('common.back'), key: 'cancel', value: false, sfx: 'ui_back', how: 'back' }]).items[0].el.classList.add('cr-keys-only');
-      lookRows(kit, list, look, paint);
+      lookRows(kit, list, look, paint, (key) => draw(lookView(key)));
       paint();
     },
   }).then((v) => v || null);

@@ -5,7 +5,7 @@
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
 import { loadTexture, canvasTexture } from '../gltf.js';
-import { col, hdr, seeded, shadeHex, mixHex, createStripBuilder, makeCanvas } from './util.js';
+import { col, hdr, seeded, shadeHex, mixHex, createStripBuilder, makeCanvas, whiteDot } from './util.js';
 
 const F = BALANCE.field;
 export const PLATE = Object.freeze({ halfX: 25, halfZ: 16 });          // 질감 판의 반 크기 (m)
@@ -322,7 +322,7 @@ export async function buildPitch(pitch, quality) {
   const glow = GLOW_LINES.has(pitch.id);
   const lineMat = glow
     ? new THREE.MeshBasicMaterial({ color: hdr(look.lineColor, 1.7), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
-    : new THREE.MeshStandardMaterial({ color: col(look.lineColor), roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    : new THREE.MeshStandardMaterial({ map: whiteDot(), color: col(look.lineColor), roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const lines = new THREE.Mesh(lineGeometry(), lineMat);
   lines.receiveShadow = !glow;
   lines.name = 'lines';
