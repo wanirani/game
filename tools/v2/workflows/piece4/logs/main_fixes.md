@@ -50,3 +50,15 @@
 - the word 「하얗게 달아오른 쇠를 세 번 친다」.
 - Checks taught: story_check (later states, talks of waiting places), piece2_sheet_check (own section). Cards of 「장면 고르기」 for this chapter photographed anew.
 - Whole chapter from e_card_r2_open: 79 saves, ALL OK (20:00); rows ev6_captain to ev6_anchor_home and ev6_loan to the end after P0 and W9: ALL OK; world_validate whole: no error.
+
+## MAIN, 20:28 to 20:45 UTC (after the code readers, run wf_8fb85899-ac6: eighteen findings, two sceptics, all eighteen real)
+- films4b.js `p4.let_go`, page 1: gives back what the film before it took (the whip, the fire-pot) before it takes it again. Before: the clean-up of `last_stroke` was overwritten, sc.rope stayed the film's stub with lent = true, no whip and no grip were drawn from the end of the chain scene until the app was closed; the pot stayed at the hunter's breast. (blocker)
+- stagecam.js: `d.undo = f` chains (getter and setter): several people sent `away` in one scene all come back, the last first.
+- films4b.js `shield_under`: `G.fin` sets Bran in his place when the film is tapped away in its first picture.
+- shadows.js 111: a thing whose room is hidden throws no shadow (the hub bell on the floor of the hall).
+- forge_lower.js 40: the light of the four fire vents was behind a // comment. forge.js 95 and 104: two holes in the floor closed (the top of the stair to the rail, the foot of the two-flight stair). forge.js 229: Osvin of 1697 has a body one cannot run through.
+- p4_events.js 490: ev6_anchor_dull is a safety net (story_check --strict, which the release asks).
+- world_gorge_test.mjs: the corridor opens with p4_chain_cut, not with p4_scale_open. world_verify_node.mjs, world_fence_node.mjs: `--part 1/2`; chain.mjs runs the halves side by side for piece 4 (in one piece verify_node was stopped by the clock at 1,500 s).
+- To the lanes by mend_lines.md: R-a, R-b (RULES), S-a, S-b (STORY), L-a to L-e (LOOK).
+- Rehearsal of the 34 release checks without a browser (tree /tmp/claude-0/v4/reh = ec840df with switch4.py): 31 good; gorge, story4 and verify_node mended as above.
+- Every spoken line and every notice of the chapter read once more in Korean (scratchpad words5.mjs, words5t.mjs): nothing to change.

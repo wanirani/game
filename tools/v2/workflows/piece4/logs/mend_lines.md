@@ -79,3 +79,4 @@ new: if (dx * dx + dz * dz >= WAKE_NEAR * WAKE_NEAR * (e.wave > 0 && e.yard && e
 - gap_bats: old `out of the hole under the hanging chain` new `4, then 3 out of the hole under the hanging chain`
 - door_dead: old `while Osvin frees the rope` new `one of each three goes for Osvin (`goes`), while he frees the rope`
 - 20:39 MAIN DID p4_events.js 490: ev6_anchor_dull is `safety: true` (story_check --strict, which the release asks, found no walk that reaches it: he has the captain awake there).
+- (RULES, 20:46) the same sheet, the captain's table 11: `cut` old `0.65 → 0.16 → 0.60` new `0.75 → 0.16 → 0.60`; `shoulder` old `0.45 → 0.14 → 0.55` new `0.55 → 0.14 → 0.55` (gentler warnings; the pictures follow by themselves, animlib.js lays the clip's strike on the rule's)
