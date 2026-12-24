@@ -9861,6 +9861,32 @@
    "keys": [],
    "hero": null,
    "job_id": "78723766,f7fcf114,809108e2,67039692"
+  },
+  {
+   "id": "L0673",
+   "date": "2026-12-24",
+   "phase": "4",
+   "tool": "generate_audio",
+   "model": "seed_audio_1_5",
+   "args": "p8 sound A17 replacement line away_6 x2",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [],
+   "hero": null,
+   "job_id": "9db9e16b,485f7395"
+  },
+  {
+   "id": "L0674",
+   "date": "2026-12-24",
+   "phase": "4",
+   "tool": "generate_audio",
+   "model": "seed_audio_1_5",
+   "args": "p8 sound A17 line gran_5 other wording x2: REFUSED by the service (copyright check), no file; charge not confirmed, entered at the full quote as an upper bound",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [],
+   "hero": null,
+   "job_id": "351cdb9c,60ffafb2"
   }
  ]
 }
