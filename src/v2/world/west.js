@@ -38,7 +38,7 @@ export function west(era = 'now', flags = {}) {
   // Greta's gate in the east: the paddock's fence, half burnt tonight
   for (const x of [1020, 1200, 1380]) add('ranch', deco('charposts', x + 45, 0, 1290, { w: 170, n: 4, h: 110 }));
   add('ranch', solid(975, 1284, 500, 14, 0, 700), deco('hayrick', 1340, 0, 1392, { code: now }), solid(1284, 1340, 112, 96), deco('hayrick', 1180, 0, 1410, { r: 50, h: 104, code: now }), solid(1134, 1366, 92, 84), L(1130, 100, 1210, 340, now ? RED : HONEY, now ? 0.5 : 0.95),
-    { t: 'prop', mesh: 'roadbell', fine: true, x: 330, z: 934, h: 176, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: now ? { r: 170, i: 0.7, y: 120, c: [0.6, 0.86, 0.9] } : { r: 170, i: 0.4, y: 60, c: HONEY } },
+    { t: 'prop', mesh: 'roadbell', fine: true, x: 150, z: 934, h: 176, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: now ? { r: 170, i: 0.7, y: 120, c: [0.6, 0.86, 0.9] } : { r: 170, i: 0.4, y: 60, c: HONEY } },
     deco('candles', 470, 0, 836, { light: { r: 190, i: 1.15, y: 24 } }));
   // ── the slope: 20 low steps of trodden earth, a bank on both sides, the fort's footing behind it ──
   add('slope', { t: 'stairs', x: 500, z: 1500, w: 500, d: 500, h: UP, dir: 'z+', steps: 20, mat: 'dirt', kit: { mat: 'soil', tread: 'soil' } }, deco('earthramp', 750, 0, 1500, { w: 500, d: 500, h: UP }), turf(0, 1506, 464, 460, { walk: false, kit: { skirt: false } }), turf(1036, 1506, 464, 460, { walk: false, kit: { skirt: false } }));
@@ -57,12 +57,19 @@ export function west(era = 'now', flags = {}) {
   if (!now) add('yard', deco('fortlamp', 560, UP, 2370, { side: 1 }), solid(550, 2360, 20, 20, UP), L(586, UP + 118, 2350, 420, HONEY, 1.1));
   // ── the ditch and what lies over it ──
   add('ditch', deco('ditch', 750, UP, ZN, { w: 3300, d: ZF - ZN, dep: 260 }));
+  if (now && !over) add('ditch', shut(-60, ZF - 4, 1620, 8));   // a jump with two rolls in the air carries 365 of 360: the far lip is shut until the slab lies
   if (over) add('ditch', { t: 'floor', x: SL.x, z: SL.z + SL.run, w: SL.w, d: SL.d, y: SL.top, thick: 34, mat: 'stone', state: 'p4_slab_over', lean: 'slab', kit: { mat: now ? 'fortburnt' : 'fortstone', cell: 80, ends: false, skirt: false } });
   // ── the yard, far side: the fort's face, the letter on it, the stair down ──
   add('fort', soil(0, ZF, SX - 85, 240, TH), soil(SX + 85, ZF, 1500 - SX - 85, 240, TH), soil(SX - 85, ZF, 170, SZ - ZF, TH), soil(-900, ZF, 900, 240, { ...TH, walk: false }), soil(1500, ZF, 900, 240, { ...TH, walk: false }),
     shut(SX - 85, SZ, 170, 3000 - SZ), shut(-60, 3000, 1620, 60), low(-36, ZF, 36, 240, 'FR', { h: 90, y: UP }), low(1500, ZF, 36, 240, 'FL', { h: 90, y: UP }),
     deco('forgestair', SX, UP, SZ, { w: 170, d: 3000 - SZ }), solid(SX - 107, SZ, 22, 3000 - SZ, UP, 700), solid(SX + 85, SZ, 22, 3000 - SZ, UP, 700),
-    deco('forttower', 470, UP, 3010, { h: 760 }), deco('fortwall', 960, UP, 3002, { w: 440, h: 260, steps: -1 }), deco('fortwall', 1350, UP, 3002, { w: 340, h: 230, steps: 1 }), deco('fortwall', 90, UP, 3006, { w: 260, h: 190, steps: -1 }),
+    deco('forttower', 470, UP, 3010, { h: 760 }),
+    // tonight: torn walls that touch the keep and fall towards the stair, a second ring and the fort's own gate behind them with the fire of the deep in their gaps (VERIFY 1, L1; the generated wall is best at w : h = 1.5)
+    ...(now ? [deco('fortwall', 922, UP, 3002, { w: 480, h: 286, steps: 1 }), deco('fortwall', 1408, UP, 3002, { w: 440, h: 300, steps: -1 }), deco('fortwall', 112, UP, 3006, { w: 340, h: 236, steps: -1 }), solid(688, 2962, 390, 38, UP, 24), solid(1290, 2962, 210, 38, UP, 24), solid(0, 2966, 270, 34, UP, 24),
+      deco('fortgate', 860, UP, 3420, { w: 200, tall: 400, h: 220, tower: 170, banners: false }), deco('fortwall', 1290, UP, 3440, { w: 520, h: 336, steps: 1, ember: false }), deco('fortwall', 1790, UP, 3470, { w: 480, h: 300, steps: 1, ember: false }), deco('fortwall', 330, UP, 3440, { w: 500, h: 330, steps: -1, ember: false }), deco('fortwall', -190, UP, 3470, { w: 520, h: 310, steps: 1, ember: false }),
+      L(860, UP + 150, 3330, 620, RED, 1.1), L(1330, UP + 120, 3330, 560, RED, 0.8), L(80, UP + 120, 3330, 560, RED, 0.8)]
+      : [deco('fortwall', 940, UP, 3002, { w: 560, h: 260, steps: 1 }), deco('fortwall', 1390, UP, 3002, { w: 360, h: 230, steps: 1 }), deco('fortwall', 110, UP, 3006, { w: 330, h: 190, steps: -1 }),
+      deco('fortwall', 1360, UP, 3440, { w: 560, h: 330, steps: 0 }), deco('fortwall', 40, UP, 3440, { w: 700, h: 300, steps: 1 }), deco('fortgate', 860, UP, 3420, { w: 200, tall: 400, h: 220, tower: 170 }), L(860, UP + 150, 3330, 620, HONEY, 0.9), L(1330, UP + 120, 3330, 560, HONEY, 0.6), L(80, UP + 120, 3330, 560, HONEY, 0.6)]),
     ...(now ? [deco('wallwords', 900, UP + 58, 3001)] : []), L(SX, UP + 40, SZ - 30, 420, now ? RED : EM, now ? 1.2 : 1), L(860, UP + 120, 2900, 420, now ? [0.55, 0.62, 0.95] : HONEY, now ? 0.5 : 0.9));
   P.push(...beyond(now));
 
@@ -96,7 +103,7 @@ export function west(era = 'now', flags = {}) {
         { id: 'road', label: '서쪽 들길', x0: 350, x1: 1150, z0: -100, z1: 700, cam: cam({ pitch: 10.5 * D, dist: 760, lookY: 84, leadZ: 140, minX: 620, maxX: 880 }) },
         { id: 'ranch', label: '목장', x0: 0, x1: 1500, z0: 700, z1: 1500, cam: cam({ pitch: 13 * D, dist: 840, lookY: 78, minX: 440, maxX: 1060 }) },
         { id: 'slope', label: '요새 비탈', x0: 464, x1: 1036, z0: 1500, z1: 2000, cam: cam({ pitch: 11.5 * D, dist: 800, lookY: 78, minX: 640, maxX: 860 }) },
-        { id: 'yard', label: '요새 마당', x0: 0, x1: 1500, z0: 2000, z1: 3000, cam: cam({ pitch: 18.5 * D, dist: 900, lookY: 74, leadZ: 150, minX: 460, maxX: 1040 }) },
+        { id: 'yard', label: '요새 마당', x0: 0, x1: 1500, z0: 2000, z1: 3000, cam: cam({ pitch: 14.5 * D, dist: 900, lookY: 92, leadZ: 150, minX: 460, maxX: 1040 }) },
       ],
       parts: P, decals: [],
       leans: now ? [] : [{ id: 'slab', x: SL.x, z: SL.z, w: SL.w, d: SL.d, y: UP, h: 48, axis: 'z+', run: SL.run, secs: 0.6, when: 'done:ev6_slab_ready', flag: 'p4_slab_over', part: 'slab', top: SL.top }],
@@ -116,7 +123,7 @@ export function west(era = 'now', flags = {}) {
     triggers: now ? [{ id: 'ghosts_near', ...rect(350, 400, 700, 40), event: 'road.ghosts', once: false }, { id: 'chain_near', ...rect(150, 960, 1200, 50), event: 'ranch.chain', once: false }, { id: 'ditch_near', ...rect(60, 2290, 1380, 60), event: 'yard.ditch', once: false }]
       : [{ id: 'cart_near', ...rect(330, 940, 900, 50), event: 'cart.near', once: false }, { id: 'slab_near', ...rect(560, 2004, 440, 330), event: 'slab.near', once: false }],
     interact: [
-      { id: 'ranch_bell', kind: 'bell', x: 300, z: 900, r: 70, label: '종 치기', event: 'bell.ring' }, { id: 'yard_bell', kind: 'bell', x: 300, z: 2180, r: 70, label: '종 치기', event: 'bell.ring' }, { id: 'ranch_rest', kind: 'rest', x: 430, z: 860, r: 60, label: '촛불', event: 'rest' },
+      { id: 'ranch_bell', kind: 'bell', x: 120, z: 900, r: 70, label: '종 치기', event: 'bell.ring' }, { id: 'yard_bell', kind: 'bell', x: 300, z: 2180, r: 70, label: '종 치기', event: 'bell.ring' }, { id: 'ranch_rest', kind: 'rest', x: 430, z: 860, r: 60, label: '촛불', event: 'rest' },
       ...(now ? [{ id: 'fort_wall', kind: 'sign', x: 940, z: 2960, r: 70, label: '벽의 글', event: 'sign.wall' }] : []),
     ],
     anchors: [...anchors, ...(now ? [{ id: 'cart_smoke', kind: 'smoke', x: 690, y: 40, z: 1180, size: 1.4 }, { id: 'stable_fire', kind: 'fire', x: 200, y: 0, z: 1316, size: 1.1, w: 60 }, { id: 'stable_embers', kind: 'embers', x: 380, y: 60, z: 1350, size: 2 }, { id: 'yard_embers', kind: 'embers', x: SX, y: UP + 10, z: SZ + 60, size: 2 }] : [{ id: 'hearth', kind: 'smoke', x: 420, y: 250, z: 1420, size: 1 }])],

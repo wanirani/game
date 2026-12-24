@@ -28,3 +28,4 @@ THE CONTRACT OF THIS ROUND (build against it; do not wait)
  bossState() of Gareth carries { part, clasp 0..1, rays, lock: { at, cracks } }: the bar shows it in round 3; until then the bar of the bride serves.
  The ids and the places of the rooms stand since round 1. FORGE-A may move a thing by at most 40 px without a word; more goes into logs/forge_a.md under MOVED at once.
 AT THE END: verify2.txt.
+15:02 UTC: src/v2/world/west.js: the main session's from now on (the yard of the fort, the ranch), and src/v2/env/forgegen2.js (six new generated things: smithbench, armsrack, fortrubble, and behind fortwall / copperboiler / coalcart). Everything else of world/** and env/** stays FORGE-A's.

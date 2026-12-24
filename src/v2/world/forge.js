@@ -143,7 +143,7 @@ export function forge(era = 'now', flags = {}) {
     row('scale_in', 'fortleaves', 1636, 0, 570, 'p4_rolf_sent', 'locked', 'open inward', 'swing', 0.8, 'portcullis', [true, false], { rot: 90 * D, w: 130, h: 172, box: { x0: 1624, x1: 1648, z0: 505, z1: 635 }, chunk: 'scale' }),
     row('scale_door', 'scaleleaves', F.plates[0], 0, 672, 'p4_scale_open', 'shut', 'up on its chains', 'slide', 1.2, 'portcullis', [true, false], { w: 220, h: 210, d: 24, slide: [0, 196, 0], chunk: 'scalewall' }),
     row('scale_beam', 'greatscales', F.plates[0], 0, 634, 'p4_scale_open', 'leans', 'level', 'none', 1.6, null, NO, { w: 460, h: 320, look: { only: 'beam' }, chunk: 'scalewall' }),
-    row('count_chain', 'chainline', 1750, 520, 1150, 'p4_chain_cut', 'taut, red and still', 'cut, its end hangs over the fallen floor where the whip reaches it', 'slide', 0.8, 'big_chain', NO, { w: 40, h: 300, slide: [0, 380, 0], look: { to: [0, -1040, 0], up: 460, r: 15, hot: 0.5, eyes: false }, chunk: 'rail' }),
+    row('count_chain', 'chainline', 1750, 520, 1150, 'p4_chain_cut', 'taut, red and still', 'cut, its end hangs over the fallen floor where the whip reaches it', 'slide', 0.8, 'big_chain', NO, { w: 40, h: 300, slide: [0, 380, 0], look: { to: [0, -1040, 0], up: 460, r: 9.5, hot: 0.34, eyes: false }, chunk: 'rail' }),
     row('corridor_fire', 'stillfire', 2900, corridorY(2150), 2150, 'p4_corridor_out', 'breathing fire', 'dark', 'shrink', 1.6, 'valve', NO, { w: 380, h: 120, look: { n: 14 }, keys: [0, 1], chunk: 'corridor' }),
     row('valve', 'valvewheel', 2900, DN, 2398, 'p4_corridor_out', 'open', 'shut', 'shrink', 1.6, null, NO, { w: 160, h: 200, chunk: 'corridor' }),
     row('cool_door', 'fallgate', 2540, DN, 1682, 'p4_cool_open', 'fallen', 'up', 'slide', 1, 'portcullis', [true, false], { w: 120, h: 150, d: 20, collideH: 900, slide: [0, 130, 0], look: { chain: 40, light: true }, chunk: 'cooling' }),
@@ -169,11 +169,12 @@ export function forge(era = 'now', flags = {}) {
   const H = (x0, x1, z0, z1, ...chunks) => ({ x0, x1, z0, z1, chunks });
   const hide = [
     H(60, 860, 620, 1440, 'grounds', 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'cooling', 'furnace', 'deep', 'sidegate', 'gatewall'),
-    H(860, 1600, 40, 500, 'guard', 'rail', 'stairhi', 'corridor', 'cooling', 'furnace', 'deep'),
+    H(860, 1600, 40, 500, 'rail', 'stairhi', 'corridor', 'cooling', 'furnace', 'deep'),
     H(1600, 2400, 40, 660, 'guard', 'hub', 'rail', 'stairhi', 'corridor', 'cooling', 'furnace', 'deep', 'gatewall'),
     H(1880, 2140, 660, 900, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'cooling', 'furnace'),
     H(860, 1880, 860, 1460, 'grounds', 'gateway', 'gatewall', 'sidegate', 'scale', 'scalewall', 'stairhi', 'corridor', 'cooling', 'furnace'),   // in the hub itself: the wall of the gateway stands between him and the eye
-    H(860, 1900, 500, 1460, 'gatewall', 'sidegate', 'scale', 'scalewall', 'stairhi', 'corridor', 'cooling', 'furnace'),
+    H(860, 1200, 500, 1460, 'gatewall', 'sidegate', 'scale', 'scalewall', 'stairhi', 'corridor', 'cooling', 'furnace'), H(1200, 1900, 740, 1460, 'gatewall', 'sidegate', 'scale', 'scalewall', 'stairhi', 'corridor', 'cooling', 'furnace'),
+    H(1200, 1600, 500, 740, 'guard', 'gatewall', 'sidegate', 'stairhi', 'corridor', 'cooling', 'furnace'),   // behind the gate: the scale room stands there before he opens its door
     H(860, 2150, 1460, 2780, 'grounds', 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'cooling'),
     H(2150, 2700, 1557, 2440, 'grounds', 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'furnace', 'deep'),
     H(2700, 3140, 660, 2440, 'grounds', 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'cooling', 'furnace', 'deep'),

@@ -732,7 +732,7 @@ Proof: `node tools/v2/forge_rules_test.mjs` (a line for each rule, 1,000 blows o
 
 ### 21.1 Black and glowing iron (`iron.js`)
 
-- `e.glow` 0..1. A blow is worth `0.4 + 0.9 * glow` of itself on him (black 0.4, glowing 1.3). It glows by itself (the seam rises over the last 0.6 s before his strike, stays 1 through strike and recover) and for 2 s after a parry, a ring of the bell, Bran's landing or his great answer, a run into a wall (`heatUp(sim, e, secs)`). It fades in 0.9 s. `e.heat` is another thing (blows in a row). Every foe has `e.glow` (0 for all others); the game lays it on `actor.opt.heat`.
+- `e.glow` 0..1. A blow is worth `0.35 + 0.95 * glow` of itself on him (black 0.35, glowing 1.3). It glows by itself (the seam rises over the last 0.6 s before his strike, stays 1 through strike and recover) and for 1.7 s after a parry, a ring of the bell, Bran's landing or his great answer, a run into a wall (`heatUp(sim, e, secs)`). It fades in 0.6 s. `e.heat` is another thing (blows in a row). Every foe has `e.glow` (0 for all others); the game lays it on `actor.opt.heat`.
 - Every blow is answered: `glowHit { id, glow, low }` from 0.5 up, else `ironHit { id, glow, low }` (id = `e.id`; low = he kneels, sleeps or is being relieved: nothing was taken). Both beside the common `hit`.
 
 ### 21.2 The six brothers (`forge.js`, kind `ember_knight`, spawn row `brother: 'rolf' | 'ian' | 'dit' | 'bern' | 'loren' | 'markus'`, `face: [x, z]`)
@@ -751,7 +751,7 @@ Proof: `node tools/v2/forge_rules_test.mjs` (a line for each rule, 1,000 blows o
 
 ### 21.4 Things that move (`movers.js`)
 
-`sim.mv` = null without lists, else `{ leans, plates, grates, flames, still, heat }`; rows = the area's rows plus `k` 0..1, `on`, `done`, `state`.
+`sim.mv` = null without lists, else `{ leans, plates, grates, flames, still, heat, smith }`; rows = the area's rows plus `k` 0..1, `on`, `done`, `state`.
 
 | list | from | state | k | more | event |
 |---|---|---|---|---|---|
@@ -759,9 +759,26 @@ Proof: `node tools/v2/forge_rules_test.mjs` (a line for each rule, 1,000 blows o
 | plates | `W.plates` | idle · half · open | of the common second | `lit[i]` for `ids[i]` | `plates { id }` · `plateShut { id }` one alone for 3 s |
 | still | `W.stillFires` | still · thaw · out | burnt down (1.4 s) | | `thaw { id }` at the start |
 | heat | `W.heats` or `sim.setHeat(row)` | cold · white · wait · done | how white | `n` blows, `t` | `heat { id, n }` · `heatDull { id }` |
-| grates, flames | `W.grates`, `W.flames` | rest | 0 | round 2 gives them rules | |
+| grates | `W.grates` | up · warn · down · still | 0 up .. 1 down | `wk` 0..1 how far the warning has run · `half`, `dh` half its width and depth · `gy` its floor | |
+| flames | `W.flames` | off · warn · on · out (for good) | how high it stands | `wk` · `gy` · `split` = null or `{ x, z, w, l }` the shield that parts it and the free box round it (w across, l along the way) · `n` gusts held | `gustHeld { id, n }` · `flameOut { id }` |
 
 A row with `when` is off until `sim.setWhen(id, true)`. A row whose `flag` stands is done. The rules own the boxes of the slab, the seat and the still fire (found by `box.part === row.part`); a stone that is home is a floor at its `top`. A stone pushes the hero along and waits when he cannot give way. `heats` row: `{ id, x, z, w, d, y?, when?, flag?, times? }`, x and z the least corner of the anvil.
+
+**The falling grate** (x, z its middle; `w`, `d`, `up` 1.6, `warn` 0.8, `down` 1.2, `dmg` 12, `lag` = its round begins so much later, else 0.3 s a row). Down it is a wall (box `_grate_<id>`). Who stands under it takes 12 once and is set back to the side he came from; while a body is under it, it rests on that body (k 0.42) and is no wall: nobody is ever inside it. It falls on no foe. Condition gone: `still`, it hangs open.
+
+**The breathing fire** (`x0`, `x1`, `z`, `d` 120, `on` 1.6 s, `off` 1.4 s of which the last `warn` 0.5, `dmg` 14, `push` 60, `last`). All of an area breathe in step and begin with the pause, after every fall too. It burns from k 0.55, throws him to the side he is on, always out of its box, and no roll of his is needed: a roll passes it. Foes are not hurt. **The lee** (`FIRE.lee` 160 x 200) round Bran who was called and stands in its row: nothing burns there; a stick held straight against his back leads the hunter round him (`ally.js`). **Bran played**: behind his raised shield nothing burns, 0.2 s in it is a gust (`gustHeld`, one ray). The `last` fire then never pauses, lets him no further than its rim and gives a ray a second until the six shields of the great blow reach it (700 px): `out`. For the hunter the last one breathes like the others.
+
+`FIRE`, `GRATE`, `STROKES`, `GUEST` hold the numbers. All clocks stand while `sim.hold`.
+
+**The smith at the count's chain** `sim.mv.smith` = null or `{ id: 'chain', group, x, z, n, wait, k, state, t, clear }`, made when the area has the group `chain_waves` (table `STROKES`). x, z = the guest `smith` when there is one. state `off` (they are not awake) · `work` · `wait` · `done`; k 0..1 = the hammer goes up (0.7 s, the blow at 1). He strikes when the room has been empty for 1.0 s, or 22 s after his last stroke with nobody within 120 of him (never the third: that one falls in an empty room). `stroke { id, n }` on the tick of the blow, n 1..3. **Each stroke calls the next wave of the group**; no wave of it comes by itself. Nobody can hurt him. After a fall n is 0 and the whole group stands up again, the dead ones too: so the group must not be written into the night's memory before `p4_chain_cut`.
+
+### 21.4b Guests (`guests.js`)
+
+`sim.guests = [{ id, x, z, r?, on? }]`, filled by the scene from the people of the area; keep the objects and move their numbers. A spawn row with `goes: '<id>'` walks to that guest and strikes at him with his first blow: it hurts nobody, `guest { id }` is said on the tick of the blow. `e.visit` = he is at it. At most two at once; the others, and everybody when that guest is not there or `on` is false, go for the hunter. Struck by the hunter he turns to him for good; 3 s against a thing: he gives up. After a fall he goes again.
+
+### 21.4c After a fall
+
+`sim.respawnAt(x, z, y, cells)`: cells (a candle's `cells: 2`) = so many cells of resonance he has when he stands up there. Without it none, as ever.
 
 ### 21.5 Bran's levels
 
@@ -771,6 +788,6 @@ A row with `when` is off until `sim.setWhen(id, true)`. A row whose `flag` stand
 
 - `armor(sim, e, mv, factor)` -> the share of the blow he takes. factor = what the common rules would say (1; 1.3 from behind or reeling; `armorFront.k` on a shield). The common factor is then not laid on. Called for each blow, the great blow's too: emit the answer here.
 - `floor(sim, e, dmg)` -> what may be taken (a bar that stops) · `onGuard(sim, e, atk, who, r)` who `'hero' | 'ally'`, r `'guard' | 'parry'` for the hero; true = answered · `onHurt(sim, e, atk)` his blow has struck the hero
-- `onHaul(sim, e, atk, ally)` an attack with `chain: true` met Bran · `onWall(sim, e, what)` an attack with `charge: true` ran into something: `what` = part or name of the box, `'wall'` without one · `onFall(sim, e)` the hero falls
+- `onHaul(sim, e, atk, who)` an attack with `chain: true` met Bran (called: who = the ally; played, on his raised shield: who = the hero) · `onWall(sim, e, what)` an attack with `charge: true` ran into something: `what` = part or name of the box, `'wall'` without one · `onFall(sim, e)` the hero falls
 - In an attack row: `snap` (s) = the picture's stroke begins so much before the blow counts, so the iron is at him at the tick of the hit (brothers and hammer 0.08, stamp 0.06; without it the clip's `strike[0]` is the tick of the hit). A row with `snap` (0 too) is never shortened under 0.45 s by a red night (or stays as it is when it is shorter).
 - `tick(sim, e, dt)` before everything else of his turn, true = the turn is over (call `tickIron` here if he is of iron) · `again(sim, e)` after a fall · `give` = how far a blow moves him (0..1), when that is not `1 - weight`.

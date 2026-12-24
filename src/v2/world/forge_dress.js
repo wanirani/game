@@ -58,7 +58,7 @@ export function dressForge(k) {
     thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 2 }, 110, 46, 46); mark('puddle', 1230, 210, 95, 44, 0); mark('puddle', 1440, 235, 60, 26, 0); mark('crack', 1370, 400, 120, 50, 0); mark('ash', 1020, 380, 110, 60, 0);
   } else {
     thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 3 }, 110, 46, 60); thing('sidegate', 'fortlamp', 1160, 0, 440, { h: 158 }, 14, 14, 120); thing('sidegate', 'mortartrough', 1010, 0, 420, {}, 96, 54, 24);
-    add('sidegate', deco('sunbanner', 1549, 0, 330, { rot: E }), L(1190, 130, 420, 460, HONEY, 1.8), L(1420, 190, 260, 420, [1, 0.84, 0.62], 1.1)); mark('straw', 1080, 200, 90, 50, 0); mark('stain', 1010, 370, 70, 34, 0);
+    add('sidegate', deco('sunbanner', 1549, 0, 330, { rot: E }), L(1190, 130, 420, 460, [1, 0.76, 0.48], 1.7), L(1400, 210, 280, 460, [1, 0.92, 0.8], 1.3)); mark('straw', 1080, 200, 90, 50, 0); mark('stain', 1010, 370, 70, 34, 0);
   }
 
   // behind the gate: the way to the scales. Tonight three swords nobody came back for, a lamp that is out; green light falls in from the next room
@@ -67,7 +67,7 @@ export function dressForge(k) {
   // ═════════ R4 the scales ═════════ verdigris, two lamps on the beams; great thing: the balance over the door. A gold line leads from each plate to its chain
   if (now) {
     for (const x of [1780, 2240]) add('scale', deco('brassline', x, 0, 398, { to: [0, 200], w: 7 }), deco('cagelamp', x + (x < 2000 ? 96 : -96), 0, 606, { h: 214, lit: true }), L(x, 150, 540, 380, [0.8, 0.86, 0.5], 1.4), L(x, 90, 330, 300, GREEN, 1.5)); add('scale', deco('brassline', 1842, 0, 330, { to: [336, 0], w: 5 }));
-    thing('scale', 'ironweight', 1690, 0, 606, { s: 1.2 }, 56, 44, 44); thing('scale', 'ironweight', 1716, 0, 548, { s: 0.8, a: 0.5 }, 40, 32, 34); thing('scale', 'ironweight', 2316, 0, 600, { s: 1.4 }, 66, 50, 50); thing('scale', 'copperboiler', 2300, 0, 170, { side: -1 }, 96, 84, 150); thing('scale', 'ingots', 1700, 0, 170, { mat: 'copper' }, 80, 50, 40);
+    thing('scale', 'ironweight', 1694, 0, 456, { s: 1.2 }, 56, 44, 44); thing('scale', 'ironweight', 1686, 0, 396, { s: 0.8, a: 0.5 }, 40, 32, 34); thing('scale', 'ironweight', 2316, 0, 600, { s: 1.4 }, 66, 50, 50); thing('scale', 'copperboiler', 2300, 0, 170, { side: -1 }, 96, 84, 150); thing('scale', 'ingots', 1700, 0, 170, { mat: 'copper' }, 80, 50, 40);
     add('scale', deco('copperband', 1770, 0, 640, { w: 236, h: 52 }), deco('copperband', 2236, 0, 640, { w: 220, h: 52 }), deco('wallpipes', 2349, 0, 400, { rot: E, w: 300, y0: 150 }), deco('coalspill', 2120, 0, 200, { w: 180, d: 90, n: 14 })); mark('moss', 1700, 420, 70, 70, 0); mark('moss', 2290, 330, 60, 90, 0); mark('stain', 2000, 260, 130, 60, 0); mark('puddle', 2110, 180, 70, 30, 0);
     add('scale', L(2010, 210, 470, 420, [0.7, 0.95, 0.76], 0.9));
 

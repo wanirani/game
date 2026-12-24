@@ -1,5 +1,5 @@
 // v2 play - GARETH, THE CAPTAIN IN THE CRIMSON ARMOUR (PIECE 4, GARETH; sheet docs/v2/PIECE4.md 6, docs/v2/PLAY_API.md 21). His six blows, the clasp at his throat, his three parts, the three charges, the kneel. Rules only.
-//   THE CLASP  shut: a blow counts D.shut · open: D.open · at the stuck axe and on his knee after a hauled chain: D.stuck. Only a charge that is met opens it: by Bran 4 s, a pillar or the anvil 2 s, the hunter's parry 1.5 s.
+//   THE CLASP  shut: a blow counts D.shut · open: D.open · at the stuck axe and on his knee after a hauled chain: D.stuck. Only a charge that is met opens it: by Bran 4 s, a pillar or the anvil he was led into 2 s, the hunter's parry 1.5 s.
 //   PART I (e.bphase 1) down to 60 % · PART II (2) down to 25 %: the anvil first, the chain, the burning rim · PART III (3): three charges, each met by Bran, who comes for nothing (sim.callFree)
 //   A part ends only after an opening: until then the bar stands still at its lock (D.locks) and every blow cracks it; at the sixth crack he charges at once.
 //   sim.cap  his record (one a Sim, made once, the scene reads it): { part, open s left (openMax), n openings, broken (the third charge of part III is met: it does not shut any more), cracks, knee s left, met 0..3, missed,
@@ -102,10 +102,10 @@ function onHurt(S, e, atk) {
   h.pullT = 0.24; h.pullX = e.x + e.dirX * q; h.pullZ = e.z + e.dirZ * q; S.cap.follow = 'cut'; S.emit('pull', e, 'chain', h);
 }
 function onHaul(S, e) { const c = S.cap; c.answered = true; c.follow = ''; c.knee = e.def.kneeT; e.hauled = c.knee; S.staggerEnemy(e, c.knee, true); }
-/** he has run into something. Bran: that is the shield. Inside the hall: a pillar or the anvil. The wall of the hall only stops him */
+/** he has run into something. Bran: that is the shield. Inside the hall: a pillar or the anvil (not when he has struck the hunter on the way: that blow was his). The wall of the hall only stops him */
 function onWall(S, e, what) {
   const c = S.cap, m = e.def.inner; if (what === '_ally') { const q = S.ally; if (q && q.on && !q.taken) { q.taken = true; q.takenT = 0; openClasp(S, e, TUNE.bran.meet.open, 'bran'); S.emit('ally', q, 'great', e); S.emit('shake', 9); return; } }
-  else if (e.x > c.x0 + m && e.x < c.x1 - m && e.z > c.z0 + m && e.z < c.z1 - m) { S.hooks.spark?.(e.x + e.dirX * 40, e.y + 60, e.z + e.dirZ * 40, 'slam'); S.emit('shake', 10); openClasp(S, e, e.def.wallOpen, 'wall'); return; }
+  else if (!e.hitDone && e.x > c.x0 + m && e.x < c.x1 - m && e.z > c.z0 + m && e.z < c.z1 - m) { S.hooks.spark?.(e.x + e.dirX * 40, e.y + 60, e.z + e.dirZ * 40, 'slam'); S.emit('shake', 10); openClasp(S, e, e.def.wallOpen, 'wall'); return; }
   e.hitDone = true; e.stateT = Math.max(e.stateT, e.atk.windup + e.atk.strike);
 }
 function onFall(S) { const c = S.cap; c.rings[0].on = c.rings[1].on = false; for (let i = 0; i < 4; i++) c.fires[i].on = false; if (c.rim.state !== 0) { c.rim.state = 0; S.emit('rim', { id: c.e.kid, state: 0 }); } S.callFree = false; }
@@ -224,7 +224,7 @@ function bar(S, e, o) {
   o.part = c.part; o.clasp = c.broken ? 1 : c.open > 0 ? c.open / c.openMax : 0; o.rays = S.kit.id === 'bran' && S.bran ? Math.floor(S.bran.rays) : 0; o.lock.at = (c.part === 3 ? c.met < 3 : !c.opened) ? lockAt(c, e.def) : 0; o.lock.cracks = c.cracks;
 }
 
-registerKind('gareth', { name: '가레스', model: 'gareth', weapon: 'w_great_axe', height: 2.4, material: 'armor', boss: true, hp: 5200, r: 26, speed: 74, stride: 88, turn: 3.4, weight: 1, stun: 0, poise: true, standoff: 100, steps: true, dieT: 2.4, attacks: Object.values(P2), meetGap: 62, openT: 4, hover: 0,
-  shut: 0.45, open: 1.5, stuck: 1, back3: 14, locks: Object.freeze([0.6, 0.25]), cracks: 6, wallOpen: 2, parryOpen: 1.5, kneeT: 1.5, wallT: 2.4, inner: 115, hem: 140, atAnvil: 112, runUp: 230, breath: 0.34, keep: 0.67, keepRed: 0.5, kneelAt: 0.04, kneelWait: 12, rises: false, arena: Object.freeze([-600, 600, -680, 380]),
+registerKind('gareth', { name: '가레스', model: 'gareth', weapon: 'w_great_axe', height: 2.4, material: 'armor', boss: true, hp: 3800, r: 26, speed: 74, stride: 88, turn: 3.4, weight: 1, stun: 0, poise: true, standoff: 100, steps: true, dieT: 2.4, attacks: Object.values(P2), meetGap: 62, openT: 4, hover: 0,
+  shut: 0.45, open: 1.5, stuck: 1, back3: 14, locks: Object.freeze([0.6, 0.25]), cracks: 6, wallOpen: 2, parryOpen: 1.5, kneeT: 1.5, wallT: 2.4, inner: 115, hem: 140, atAnvil: 112, runUp: 230, breath: 0.5, keep: 0.67, keepRed: 0.5, kneelAt: 0.04, kneelWait: 12, rises: false, arena: Object.freeze([-600, 600, -680, 380]),
   top, tick, armor, floor, onGuard, onHurt, onHaul, onWall, onFall, bar,
   clips: { idle: 'idle_combat', walk: 'brute_walk', hurt: 'block_hit', stagger: 'stagger', death: 'relieved', kneel: 'relieve', hauled: 'relieve', meet: 'press' } }, ai);
