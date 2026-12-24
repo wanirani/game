@@ -132,15 +132,16 @@ function installCa() {
   A.why = () => { try { const sc = v.scene, sim = sc.sim, h = sim.hero, P = A.path, tg = sim.enemies.find((e) => e.id === B.tgId && !e.dead && e.state !== 'dead'); let nb = null, nd = 1e9; for (const e of sim.enemies) { if (e.dead || e.state === 'dead') continue; const d = Math.hypot(e.x - h.x, e.z - h.z); if (d < nd) { nd = d; nb = e; } }
     return 'bot: ' + (P ? 'way point ' + A.wi + '/' + P.length + ' (' + Math.round(P[A.wi][0]) + ',' + Math.round(P[A.wi][1]) + ')' : 'flat route') + '; last decision ' + (A.lastO ?? '-') + '; target ' + (tg ? tg.kind + '@' + Math.round(tg.x) + ',' + Math.round(tg.z) + ',y' + Math.round(tg.y) + ' ' + tg.state + (tg.active ? ' awake' : ' asleep') : 'none') + '; nearest enemy ' + (nb ? nb.kind + ' ' + Math.round(nd) + ' px y' + Math.round(nb.y) + ' ' + nb.state + (nb.active ? ' awake' : ' asleep') : 'none') + '; hero ' + (h.onGround ? 'on the ground' : 'in the air') + (h.move ? ' in ' + h.move.id : '') + (h.act ? ' act ' + h.act : '') + (h.guard ? ' guarding' : '') + '; off-wall starts ' + (A.offWall ?? 0) + ', door turns ' + (A.doorTurns ?? 0); } catch (e) { return 'bot: (state not readable: ' + (e?.message ?? e) + ')'; } };
   // ── THE BRIDE (ROAD, round 3): brideBot of play_bot.mjs thinks, five fingers on the pad do it (the same way as bride_page.mjs). It is on only while A.bride is set and he stands in her room; talks and cuts are tapped as everywhere
-  const BF = (A.bf = { down: {}, tm: {}, inp: {}, st: {}, stick: false, press: {}, falls: 0, uses: {}, wins: {} }), BID = { attack: 41, roll: 42, skill: 44, bell: 45 };
+  const BF = (A.bf = { down: {}, tm: {}, inp: {}, st: {}, stick: false, press: {}, falls: 0, uses: {}, wins: {} }), BID = { attack: 41, roll: 42, jump: 43, skill: 44, bell: 45 };
   const bset = (k, on) => { const b = btn(k); if (!b || !!BF.down[k] === on) return; BF.down[k] = on; if (on) BF.press[k] = (BF.press[k] ?? 0) + 1; fire(on ? 'pointerdown' : 'pointerup', BID[k], b.cx, b.cy); };
   A.bup = () => { for (const k in BID) bset(k, false); if (BF.stick) { fire('pointerup', 21, B.ts.x0, B.ts.y0); BF.stick = false; } BF.tm = {}; };
   A.brideIn = () => { const h = v.scene.sim?.hero; if (h) BF.in = h.x > 10190 || (BF.in && h.x > 9700); return !!A.bride && !!h && v.area === 'convent_now' && BF.in && v.scene.sim.enemies.some((e) => e.def?.boss && !e.dead && e.state !== 'dead'); };
+  A.capIn = () => A.captain && v.area === 'forge_now' && !!v.scene.sim?.cap && v.scene.sim.enemies.some((e) => e.kind === 'gareth' && e.active && !e.dead && e.state !== 'dead');   // (HOLD: the captain is fought by captainBot with the same five fingers; the rings of the anvil are jumped)
   A.brideStep = () => {
-    const s = v.scene.sim, I = BF.inp, S = B.ts; if (S.stick) B.touchEnd(); A.relJump(); if (s.kit?.id === 'sera') { if (!BF.sera) { BF.sera = s.time || 1; A.bup(); BF.stick = false; } window.__sb(s, I, BF.st2 ??= {}); } else { if (BF.sera) { (BF.binds ??= []).push(+(s.time - BF.sera).toFixed(1)); BF.sera = 0; } window.__bb(s, I, BF.st); }   /* (AUDIT: bound by the thorns, the player is Sera) */
+    const s = v.scene.sim, I = BF.inp, S = B.ts; if (S.stick) B.touchEnd(); A.relJump(); if (s.kit?.id === 'sera') { if (!BF.sera) { BF.sera = s.time || 1; A.bup(); BF.stick = false; } window.__sb(s, I, BF.st2 ??= {}); } else if (A.capIn()) window.__cb(s, I, BF.st3 ??= {}); else { if (BF.sera) { (BF.binds ??= []).push(+(s.time - BF.sera).toFixed(1)); BF.sera = 0; } window.__bb(s, I, BF.st); }   /* (AUDIT: bound by the thorns, the player is Sera) */
     if (!BF.stick) { fire('pointerdown', 21, S.x0, S.y0); BF.stick = true; } fire('pointermove', 21, S.x0 + I.mx * 60, S.y0 - I.mz * 60);
-    const tap = (k, want, hold, rest) => { let q = BF.tm[k] ?? 0; if (hold) { bset(k, true); q = -1; } else if (q === -1) { bset(k, false); q = -rest - 1; } else if (q > 0) { if (--q === 0) { bset(k, false); q = -rest - 1; } } else if (q < -1) { if (++q === -1) q = 0; } else if (want) { bset(k, true); q = 3; } BF.tm[k] = q; };
-    tap('roll', I.dash, I.guard, 6); tap('attack', I.attack, I.attackHeld, 4); tap('skill', I.skill, false, 8); tap('bell', I.bell, I.bellHeld, 8); if (s.kit?.id !== 'sera') A.ultStep();
+    const tap = (k, want, hold, rest) => { let q = BF.tm[k] ?? 0; if (hold) { bset(k, true); q = -1; } else if (q === -1) { bset(k, false); q = -rest - 1; } else if (q > 0) { if (--q === 0) { bset(k, false); q = -rest - 1; } } else if (q < -1) { if (++q === -1) q = 0; } else if (want) { bset(k, true); q = k === 'jump' ? 14 : 3; } BF.tm[k] = q; };
+    tap('roll', I.dash, I.guard, 6); tap('attack', I.attack, I.attackHeld, 4); tap('skill', I.skill, false, 8); tap('bell', I.bell, I.bellHeld, 8); if (A.capIn()) tap('jump', I.jump, false, 6); if (s.kit?.id !== 'sera') A.ultStep();
   };
   A.brideInfo = () => { const s = v.scene.sim, b = s?.enemies.find((e) => e.def?.boss && !e.dead); return { she: b ? [Math.round(b.hp), b.hpMax, b.state, b.bphase, +(b.kneel ?? 0).toFixed(1), !!b.active] : null, lit: (s?.lits ?? []).filter((l) => l.group === 'bride' && l.lit).map((l) => l.id), he: s ? [Math.round(s.hero.x), Math.round(s.hero.z), Math.round(s.hero.hp), +(s.hero.reso ?? 0).toFixed(2)] : null, press: BF.press, sera: s?.kit?.id === 'sera', binds: BF.binds ?? [], draughts: s?.hero?.draughts ?? null }; };
   // 2026-12-24: THE GREAT BLOW: the moon is full and two enemies or a boss are near: he presses it. Counted: how often, whom it reached, how many fell, how often it was cut (A.ultLog)
@@ -171,7 +172,7 @@ function installCa() {
   };
   A.step = (bot) => {
     const sc = v.scene, m = sc.hud?.modal ?? null;
-    if (A.bride && (m || !v.ready || sc._go || sc.xing || !A.brideIn())) A.bup();
+    if ((A.bride || A.captain) && (m || !v.ready || sc._go || sc.xing || !(A.brideIn() || A.capIn()))) A.bup();
     if (m === 'dialog') {
       if (B.ts) B.touchEnd(); A.relJump();
       if (++A.dlgT >= 9) {
@@ -185,7 +186,7 @@ function installCa() {
       if (B.ts) B.touchEnd(); A.relJump();
       if (++A.dlgT >= 12) { A.dlgT = 0; const q = sc.hud.metrics?.().screen?.close; if (q) { const c = toClient(q.x + q.w / 2, q.y + q.h / 2); fire('pointerdown', 34, c[0], c[1]); fire('pointerup', 34, c[0], c[1]); A.taps++; A.screens = (A.screens ?? 0) + 1; } }
     }
-    else if (bot && v.ready && !sc._go && !sc.xing && B.ts) { if (A.bride && A.brideIn()) A.brideStep(); else { B.touchStep(); A.assist(); } }
+    else if (bot && v.ready && !sc._go && !sc.xing && B.ts) { if ((A.bride && A.brideIn()) || A.capIn()) A.brideStep(); else { B.touchStep(); A.assist(); } }
     // THE HAND CLOCK (ROAD, round 3): what this tick was - t a talk or a cut, x a crossing or a load, f a fight (an enemy awake within 700 px), w walking and looking
     { const C = (A.clk ??= { t: 0, x: 0, f: 0, w: 0, px: 0, lx: null, lz: 0 }), h = sc.sim?.hero; let k = 'w'; if (!v.ready || sc._go || sc.xing) k = 'x'; else if (m || H.st.busy) k = 't'; else { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.active && !e.dead && e.state !== 'dead' && Math.abs(e.x - h.x) < 700 && Math.abs(e.z - h.z) < 700) { k = 'f'; break; } } } C[k]++; if (k === 'w' && h) { if (C.lx !== null) { const d = Math.hypot(h.x - C.lx, h.z - C.lz); if (d < 60) C.px += d; } C.lx = h.x; C.lz = h.z; }
       // the stretches in which he only walks (no talk, no fight, no crossing), over the ends of beats
@@ -204,7 +205,7 @@ function installCa() {
   // the pad lays its buttons out when it is first shown. A run resumed into an open dialogue found them all at (0,0), every press of the bot hit nothing
   // and it lost every fight (2026-11-19): the buttons are measured again whenever a stretch of play begins.
   A.padNow = () => { const m = v.scene.hud?.metrics?.(); if (!B.ts || !m?.pad?.buttons) return; if (!B.ts.btn) B.ts.btn = {}; for (const b of m.pad.buttons) if (b.cx > 0 && b.cy > 0) B.ts.btn[b.id === 'roll' ? 'dash' : b.id] = { cx: b.cx, cy: b.cy, d: b.d, disabled: b.disabled }; };
-  A.run = (n, bot, until) => { g._pageHidden = true; A.padNow(); let i = 0; for (; i < n; i++) { A.step(bot); if (i % 60 === 0) A.draw(); if (until && A.u[until]()) { i++; break; } } if (B.ts) B.touchEnd(); A.relJump(); if (A.bride) A.bup(); A.draw(); return A.status(i); };
+  A.run = (n, bot, until) => { g._pageHidden = true; A.padNow(); let i = 0; for (; i < n; i++) { A.step(bot); if (i % 60 === 0) A.draw(); if (until && A.u[until]()) { i++; break; } } if (B.ts) B.touchEnd(); A.relJump(); if (A.bride || A.captain) A.bup(); A.draw(); return A.status(i); };
   A.status = (i) => {
     const sc = v.scene, sim = sc.sim, h = sim?.hero, bs = sim?.bossState?.() ?? null; let awake = 0; if (sim) for (const e of sim.enemies) if (!e.dead && e.state !== 'dead' && e.active) awake++;
     return { i, ticks: A.ticks, ready: !!v.ready, area: v.area, sec: v.section, x: h ? Math.round(h.x) : 0, y: h ? Math.round(h.y) : 0, z: h ? Math.round(h.z) : 0, hp: h ? Math.round(h.hp) : 0, hpMax: h?.hpMax ?? 0, dead: !!h?.dead, onGround: !!h?.onGround, act: h?.act ?? null, hook: h?.hookId ?? null,
@@ -337,7 +338,7 @@ async function open() {
   await page.waitForFunction(() => window.__v2?.stats?.hud === 'ui', null, { timeout: 30000 }).catch(() => {});
   const cdp = await page.context().newCDPSession(page), T = new Touch(cdp, page);
   await ensureTouchMode(T, page); await page.waitForTimeout(300);
-  await ev(installBot, [[0, 0]]); await ev(installCa); await ev((src) => { window.__bb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return brideBot;')(); window.__sb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return seraBot;')(); }, fs.readFileSync(new URL('./play_bot.mjs', import.meta.url), 'utf8'));
+  await ev(installBot, [[0, 0]]); await ev(installCa); await ev((src) => { window.__bb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return brideBot;')(); window.__sb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return seraBot;')(); window.__cb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return captainBot;')(); }, fs.readFileSync(new URL('./play_bot.mjs', import.meta.url), 'utf8'));
   // (the pad lays its buttons out when it is first shown: a run resumed into a dialogue measures them all at (0,0) here - A.run measures again, see padNow)
   const pad = await ev(() => { const m = window.__v2.scene.hud.metrics?.(); if (!m?.pad) return null; const Bt = {}; for (const b of m.pad.buttons) Bt[b.id === 'roll' ? 'dash' : b.id] = { cx: b.cx, cy: b.cy, d: b.d, disabled: b.disabled }; return Bt; });
   const vp = await ev(() => [innerWidth, innerHeight]);
@@ -673,15 +674,14 @@ branBeat('cool_door', '쓰러진 문을 든다 (ev6_cool_door)', 'cool_door');
 roomBeat('captain', '진홍의 갑주군주 (ev6_captain)', 1700, 1900, 'ev6_captain', { budget: 14400 });
 /** the captain: he is fought with the stick and the buttons, and Bran is called into every charge */
 add('captain_fight', '세 번의 돌진을 받는다 (ev6_clasp_open … ev6_gareth_kneel)', async () => {
-  let used = 0, calls = 0, falls = (await st()).deaths; const L = []; await ev(() => { const B = window.__bot; B.opt.giveUp = 1e9; B.skipMap = {}; });
+  const f0 = (await st()).deaths, L = []; let used = 0; await ev(() => { window.__ca.captain = true; window.__ca.bf.press = {}; });
   while (used < 64800 * KB && !(await has('ev6_gareth_kneel'))) {
-    const q = await ev(() => { const S = window.__v2.scene.sim, e = S.enemies.find((o) => o.kind === 'gareth'), c = S.cap, h = S.hero; if (!e) return null; window.__ca.route([[e.x, e.z]]); return { hp: +(e.hp / e.hpMax).toFixed(2), on: !!e.active, part: c?.part, met: c?.met, open: +(c?.open ?? 0).toFixed(1), charge: e.state === 'attack' && !!e.atk?.charge && e.phase === 'windup', cd: +(h.callCd ?? 0).toFixed(1), free: !!S.callFree, reso: +h.reso.toFixed(1), hero: Math.round(h.hp) }; });
-    if (!q) { await play(30); used += 30; continue; } const key = q.part + '/' + q.met + (q.open > 0 ? ' open' : ''); if (L.at(-1)?.[1] !== key) L.push([used, key, q.hp, q.hero]);
-    if (q.charge && q.cd <= 0 && (q.free || q.reso >= 1)) { await ev(() => window.__ca.tapSkill()); calls++; used += 6; continue; }
-    if (!q.on) { const s = await st(); if (Math.hypot(s.x - 1500, s.z - 2180) > 420) { const w = await walk(1640, 1900, { r: 80, budget: 3600 }); used += w.used; } }
-    const s = await run(12, true); used += Math.max(1, s.i); if (!s.ready) await page.waitForTimeout(200); if (s.busy || s.modal) await settle(9000);
+    const q = await ev(() => { const S = window.__v2.scene.sim, e = S?.enemies.find((o) => o.kind === 'gareth'), c = S?.cap; return e && c ? { hp: +(e.hp / e.hpMax).toFixed(2), on: !!e.active, part: c.part, met: c.met, hero: Math.round(S.hero.hp) } : null; });
+    if (q) { const key = q.part + '/' + q.met; if (L.at(-1)?.[1] !== key) L.push([used, key, q.hp, q.hero]); }
+    if (q && !q.on) { const w = await walk(1640, 1900, { r: 80, budget: 3600 }); used += w.used; }
+    const s = await run(300, true); used += Math.max(1, s.i); if (!s.ready) await page.waitForTimeout(200); if (s.busy || s.modal) await settle(9000);
   }
-  await ev(() => { window.__bot.opt.giveUp = 1500; }); await settle(9000); const s = await st(); note(`the captain: ${used} ticks, Bran called ${calls} times, falls ${s.deaths - falls} · ${JSON.stringify(L)}`); ST.num.fights.push({ beat: BEAT, group: 'captain', ticks: used, hp: [0, s.hp], deaths: s.deaths - falls, left: (await has('ev6_gareth_kneel')) ? 0 : 1, presses: null });
+  await settle(9000); const s = await st(), pr = await ev(() => { window.__ca.captain = false; return window.__ca.bf.press; }), falls = s.deaths - f0; note(`the captain: ${used} ticks (${Math.round(used / 60)} s), falls ${falls}, presses ${JSON.stringify(pr)}, part/charges met: ${JSON.stringify(L)}`); ST.num.fights.push({ beat: BEAT, group: 'captain', ticks: used, hp: [0, s.hp], deaths: falls, left: (await has('ev6_gareth_kneel')) ? 0 : 1, presses: pr });
   return { ok: await has('ev6_gareth_kneel'), why: 'he does not kneel: ' + JSON.stringify(L.slice(-4)) };
 });
 add('captain_sent', '긴 종 (ev6_gareth_sent)', async () => {

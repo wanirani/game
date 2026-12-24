@@ -97,6 +97,12 @@ const LEAD = (d) => (d.sc.heroId ?? 'kael');
 /** one man by himself, his face free */
 const alone = (d, id) => { const b = body(d, id); return both(d, b, b, { dist: 250, up: 6 }); };
 
+/** four pages of the two: Bran at the left of the picture looking right (his shield is on the far arm then: at the right it hid him whole), the hunter before him, the eye south of them (STAGE) */
+const shieldRight = (d, x0, x1, z, y) => {
+  const place = () => { const lead = d.sc.heroId === 'bran', q = body(d, lead ? 'kael' : 'bran'); if (!q?.p || !d.sc.people.standAt) return false; d.mark(lead ? x0 : x1, z, lead ? x1 : x0, z); d.sc.people.standAt(q.p, lead ? x1 : x0, y, z, lead ? -1 : 1, 0); return true; }, m = (x0 + x1) / 2;
+  return [() => (place() ? [[m - 14, y + 108, z - 222], [m - 8, y + 107, z - 214], [m, y + 82, z], [m, y + 83, z]] : undefined), 'keep', 'keep', 'keep'];
+};
+
 export const PAGES4 = {
   // the fire-pot: from the page on which he gives it Hadwin holds it before his breast, until it is given (storyhost.js `give` puts it away)
   'p4.pot': (d) => { const p = d.sc.people.byId('hadwin'), key = 'p4.pot', show = () => { const a = p?.a3; if (a?.potG && d.setKey === key) a.pot('breast'); }; if (p?.a3 && d.sc.cast.pot) d.sc.cast.pot(p.a3).then(() => { if (p.potOn) show(); }).catch(() => {}); return [undefined, undefined, () => { if (p) { p.potOn = true; show(); } return undefined; }]; },
@@ -111,16 +117,13 @@ export const PAGES4 = {
   'p4.scale_door': with2(1, 'bran', 'kael'),
   'p4.rail': (d, h) => { const b = body(d, LEAD(d)); return hold(1, () => both(d, b, b, { dist: 250, up: 8 })); },
   // the great wheel stands at z 2398: both step back from it, or its spokes stand before their faces
-  'p4.corridor_end': (d, h) => {
-    const id = d.sc.heroId === 'bran' ? 'kael' : 'bran', q = body(d, id); d.mark(2850, 2322, 2962, 2326);
-    if (q?.p && d.sc.people.standAt) d.sc.people.standAt(q.p, 2962, h.y, 2326, -1, 0); return hold(4, () => both(d, body(d, 'kael'), body(d, 'bran'), { dist: 230, up: 4 }));
-  },
+  'p4.corridor_end': (d, h) => shieldRight(d, 2850, 2962, 2300, h.y),
   'p4.loren': (d) => [() => alone(d, 'bran')],
   'p4.cool': (d) => [() => both(d, body(d, 'rook'), body(d, LEAD(d))), () => both(d, body(d, LEAD(d)), body(d, 'bran')), () => both(d, body(d, LEAD(d)), body(d, 'bran')) ?? alone(d, 'bran')],
   // the supper of five: he who does not sit stands at the door; whoever speaks at the table is found by the director
   'p4.inn_night.1': (d) => { const door = () => { const b = body(d, 'bran'); return both(d, b, b, { dist: 250, up: 6 }); }; return [undefined, door, undefined, door, undefined, door, undefined, door]; },
   'p4.inn_night.2': with2(4, 'bran', 'kael', { dist: 250 }), 'p4.post': with2(3, 'bran', 'kael', { dist: 220 }),
-  'p4.loan': with2(4, 'bran', 'kael', { dist: 230, up: 4 }),
+  'p4.loan': (d, h) => shieldRight(d, h.x, h.x + 112, h.z, h.y),
   // the captain: he and Bran, the anvil never before the glass
   'p4.captain': (d) => hold(3, () => both(d, brother(d, 'gareth'), body(d, 'bran') ?? body(d, LEAD(d)), { dist: 300, up: 6 })),
   'p4.captain_2': (d) => hold(1, () => both(d, brother(d, 'gareth'), body(d, LEAD(d)), { dist: 300, up: 6 })),

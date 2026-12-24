@@ -293,7 +293,7 @@ export function createMapView(env) {
   // ───────────────────────── layout ─────────────────────────
   function layout(s) {
     const M = model(), sf = s.safe ?? ZERO, m = px(12); S.epoch = L.epoch; S.rev = M ? M.rev : 0; S.vw = s.viewW; S.vh = s.viewH; S.m = M ? M.map() : null; if (!S.m) return;
-    S.m.section = s.section?.id ?? null; for (const p of S.m.places) if (PUT[p.id]) { p.x = PUT[p.id][0]; p.y = PUT[p.id][1]; }   // PIECE 2
+    S.m.section = s.section?.id === 'stairdown' ? 'furnace' : s.section?.id ?? null; for (const p of S.m.places) if (PUT[p.id]) { p.x = PUT[p.id][0]; p.y = PUT[p.id][1]; }   // PIECE 2
     G.B = Math.ceil(Math.max(56 / L.css, px(44))); G.x0 = Math.ceil(sf.l + m); G.x1 = Math.floor(s.viewW - sf.r - m); G.y0 = Math.ceil(sf.t + px(8)); G.y1 = Math.floor(s.viewH - sf.b - px(8));
     const wMax = rd(px(1240)); if (G.x1 - G.x0 > wMax) { const c = rd((G.x0 + G.x1) / 2); G.x0 = c - (wMax >> 1); G.x1 = G.x0 + wMax; }
     G.w = G.x1 - G.x0; G.h = G.y1 - G.y0; G.hh = Math.max(G.B, rd(px(54))); G.cut = rd(px(16)); G.in = rd(px(10)); G.cw = G.B; G.cx = G.x1 - G.B - rd(px(4)); G.cy = G.y0 + ((G.hh - G.B) >> 1) + rd(px(2));
