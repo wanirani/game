@@ -791,3 +791,10 @@ A row with `when` is off until `sim.setWhen(id, true)`. A row whose `flag` stand
 - `onHaul(sim, e, atk, who)` an attack with `chain: true` met Bran (called: who = the ally; played, on his raised shield: who = the hero) · `onWall(sim, e, what)` an attack with `charge: true` ran into something: `what` = part or name of the box, `'wall'` without one · `onFall(sim, e)` the hero falls
 - In an attack row: `snap` (s) = the picture's stroke begins so much before the blow counts, so the iron is at him at the tick of the hit (brothers and hammer 0.08, stamp 0.06; without it the clip's `strike[0]` is the tick of the hit). A row with `snap` (0 too) is never shortened under 0.45 s by a red night (or stays as it is when it is shorter).
 - `tick(sim, e, dt)` before everything else of his turn, true = the turn is over (call `tickIron` here if he is of iron) · `again(sim, e)` after a fall · `give` = how far a blow moves him (0..1), when that is not `1 - weight`.
+
+### 21.7 Three small things of round 3 (HOLD)
+
+- `sim.restK` (absent or 0 = 1): the pause after a call is multiplied by it when it is paid (`ally.js`). The story writes it, nobody else.
+- The captain before he kneels (`gareth.js`, `ASIDE`): when he would kneel close behind the anvil (|dx| < 135, 30 before to 250 behind it) he first reels out to the side for at most 0.9 s, 230 px a second, so that the kneeling man is seen. Nothing hurts in that time.
+- The event `shove` with `'thrown'` (great shield) is what the game turns into `play.throwBack`.
+

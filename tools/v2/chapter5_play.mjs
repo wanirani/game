@@ -646,6 +646,7 @@ crossBeat('bell_hub_3', '위층의 종 → 1697', 'hub_bell', 'forge_past', { bu
 roomBeat('chain_room', '사슬에 묶인 대장장이 (ev6_chain_talk)', 1400, 1880, 'ev6_chain_talk', { budget: 10800 });
 /** the three waves, the three strokes, and the hold: the thumb goes on the button when it is handed over, and is lifted 0.8 s after the fire-pot has come */
 add('chain', '세 번 내리치고, 붙잡고, 놓는다 (ev6_chain, ev6_let_go)', async () => {
+  if (await has('ev6_let_go')) return { ok: true };   // (the way to the room was walked with the whip in his hand: strokes and hold were over before)
   let used = 0; await ev(() => { const B = window.__bot; B.opt.giveUp = 1e9; B.skipMap = {}; });
   while (used < 21600 * KB && !(await ev(() => window.__v2.scene.host.st.running === 'ev6_chain'))) { const q = await ev(() => window.__ca.group('chain_waves')); await ev((p) => window.__ca.route([p]), q.best ? [q.best[0], q.best[1]] : [1500, 1930]); const s = await run(60, true); used += Math.max(1, s.i); }
   await ev(() => { window.__bot.opt.giveUp = 1500; }); const r = await ev(() => window.__ca.holdOn(3600)); note('the hold: ' + JSON.stringify(r)); await settle(9000);

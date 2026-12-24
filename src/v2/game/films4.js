@@ -104,6 +104,7 @@ export const PAGES4 = {
   // at the anvil that night: the smith at its west end, the hunter before him, Osvin behind the hunter's shoulder
   'p4.smith': (d) => { d.mark(1306, 1990, 1388, 2092); const S = d.sc.people.byId('hadwin1'), iron = (f) => () => { if (collar(d, S)) d.undo = () => lay(S.a3, null); return f(); };   // (the collar of the film before it stays on the anvil; the old man near: he was a small man at the edge)
     return [iron(() => smith(d)), iron(() => (d.sc.people.byId('osvin_forge')?.on ? [[1546, 112, 1868], [1550, 111, 1874], [1640, 82, 2010], [1640, 83, 2010]] : osvin(d))), 'keep', () => smith(d), 'keep']; },
+  'p4.osvin': (d) => [undefined, undefined, () => alone(d, 'osvin'), 'keep', undefined],   // (the picture stayed on the hunter while the old man told his name)
   'p4.clasp': (d) => [() => smith(d), () => osvin(d), () => smith(d)],
   'p4.bran_seat': with2(7, 'bran', 'kael', { dist: 250, up: 4 }),
   'p4.scale_door': with2(1, 'bran', 'kael'),

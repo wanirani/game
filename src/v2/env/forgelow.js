@@ -12,11 +12,12 @@ define({
     for (const hh of [0, h * 0.5, h - 10]) box8(G, 'metal', P, a - (s < 0 ? 2.5 : 0), b + (s > 0 ? 2.5 : 0), hh, hh + 10, -21, 21, { ...I, tk: 1.1 });
     PROPS.pipelamp(G, x + s * 9, y, z - 20, { y0: h * 0.72, lit: o.lit !== false, era: o.era });
   },
-  /** WHAT IS SEEN THROUGH A DOORWAY of a side wall when the next room is not in the world: its floor and its far wall, dark, with a little of its light at the door. { w 300 (how far it goes), d 150 (the door), h 300, c [r, g, b], side 1 = to the east } x = the door's plane, z = its south edge. No black hole [about 40 triangles] */
+  /** WHAT IS SEEN THROUGH A DOORWAY of a side wall when the next room is not in the world: its floor and its far wall, dark, with a little of its light at the door. { w 300 (how far it goes), d 150 (the door), h 300, c [r, g, b], side 1 = to the east, roof (stone over it, seen from above; a number = so far south of the door too) } x = the door's plane, z = its south edge. No black hole [about 40 triangles] */
   farroom(G, x, y, z, o = {}) {
     const w = o.w ?? 300, d = o.d ?? 150, h = o.h ?? 300, s = o.side ?? 1, c = o.c ?? [0.1, 0.14, 0.2], n = 4, U = (i) => x + s * w * i / n, q = (i, v) => { const t = i / n, k = (1 - t) ** 1.5 * (1 - 0.72 * v) * (0.8 + 0.3 * hash(i, v * 7)) + 0.05; return c.map((e) => e * k); }, E = { emis: 1, tint: [1.5, 1.5, 1.5], keep: true, fog: 0 };
     for (let i = 0; i < n; i++) { for (let j = 0; j < 2; j++) G.quad4('sootstone', [U(i), y + h * j / 2, z + d], [U(i + 1), y + h * j / 2, z + d], [U(i + 1), y + h * (j + 1) / 2, z + d], [U(i), y + h * (j + 1) / 2, z + d], FWD, { ...E, mul: [q(i, j / 2), q(i + 1, j / 2), q(i + 1, (j + 1) / 2), q(i, (j + 1) / 2)] });
       if (o.floor !== false) G.quad4('ironfloor', [U(i), y + 0.4, z], [U(i + 1), y + 0.4, z], [U(i + 1), y + 0.4, z + d], [U(i), y + 0.4, z + d], UP, { ...E, mul: [q(i, 0), q(i + 1, 0), q(i + 1, 0), q(i, 0)] }); }
+    if (o.roof) { const X0 = Math.min(x, x + s * w), X1 = Math.max(x, x + s * w), yr = y + h + 2, Z0 = z - (o.roof === true ? 12 : o.roof), Z1 = z + d + 12, m = Math.max(1, Math.round((Z1 - Z0) / 170)); for (let i = 0; i < m; i++) { const a = Z0 + (Z1 - Z0) * i / m, b = Z0 + (Z1 - Z0) * (i + 1) / m; G.quad4('stone', [X0, yr, a], [X1, yr, a], [X1, yr, b], [X0, yr, b], UP, { keep: true, tint: [0.5, 0.49, 0.62] }); } }   // stone over the way, for an eye that looks down on it from the rail
   },
   /** ROOK'S WARES in the cooling room: his cloth spread on the iron floor, the pack behind it, four dull bottles, two knives, a purse, a lantern with a small light. Nothing is higher than a knee. { w 116 } [about 300 triangles] */
   rookwares(G, x, y, z, o = {}) {

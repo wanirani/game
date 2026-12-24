@@ -5,6 +5,9 @@
 // fight  every fight of these rows: hidden in its middle, opened again: somebody of the group stands (or it is over and the story went on), and won, the story goes on
 // lost   the same fight lost in its middle: he stands up again somewhere, the group stands there, and won, the story goes on
 // shape  the four shapes a finished chapter 4 can have
+// chain  (HOLD) a fall and a load after the first and the second stroke and in the middle of the hold: the room and its three waves again, never 'chain cut' without 'pot shown'
+// captain (HOLD) a fall and a load in each of his three parts; the save in which he kneels and is not relieved yet, opened again: the long ring sends him and the story goes on
+// end    (HOLD) the card of chapter 5 stands: closed, the app closed, opened again: he stands in the inn, nothing is told twice
 // Exit 1 on any fault.
 import fs from 'node:fs';
 import { open5, argsOf } from './chapter5_page.mjs';
@@ -17,7 +20,7 @@ const STEPS = routes4({ playAs: true, armour: true })['main road'].steps, ROWS =
 const SV = fs.readdirSync(A.saves).filter((f) => /^ev6_.*\.json$/.test(f)).map((f) => JSON.parse(fs.readFileSync(`${A.saves}/${f}`, 'utf8'))).sort((a, b) => a.step - b.step || a.n - b.n), SVof = (id) => SV.find((q) => q.id === id);
 const last = SVof(String(A.to ?? 'ev6_rail'))?.step ?? 60, first = A.from && A.from !== true ? SVof(String(A.from))?.step ?? 0 : 0;
 const lines = []; let bad = 0, n0 = 0; const ok = (c, m) => { if (!c) bad++; n0++; const t = `${c ? 'ok  ' : 'FAIL'} ${m}`; lines.push(t); console.log(t); if (A.out && A.out !== true) { fs.mkdirSync(String(A.out), { recursive: true }); fs.writeFileSync(`${A.out}/states5.txt`, lines.join('\n') + '\n'); } return c; };
-const want = (kind, n) => !only || only.some((x) => x === kind || (!['beat', 'fight', 'lost', 'shape'].includes(x) && n.includes(x))), late = () => MAX > 0 && (Date.now() - T0) / 1000 > MAX;
+const want = (kind, n) => !only || only.some((x) => x === kind || (!['beat', 'fight', 'lost', 'shape', 'chain', 'captain', 'end'].includes(x) && n.includes(x))), late = () => MAX > 0 && (Date.now() - T0) / 1000 > MAX;
 const G = await open5({ res: A.res ?? 0.3, extra: '&v2play=1' });
 /** the page of the moment: who he is, where, what stands, who is there twice */
 const look = () => G.ev(() => { const C = window.__c4, sc = window.__v2.scene, h = sc.sim?.hero, F = C.info(), W = sc.W; let gy = -1e9; if (h) for (const b of W.boxes) if (b.walk && h.x >= b.x0 && h.x <= b.x1 && h.z >= b.z0 && h.z <= b.z1 && b.y1 <= h.y + 8 && b.y1 > gy) gy = b.y1; return { ...C.state(), flags: F.flags, warn: F.warn, rows: C.rows.map((r) => r.id), twins: C.twins(), done: sc.host.st.state.done.slice(), floor: h ? Math.round(h.y - gy) : -1, hp: h?.hp ?? 0 }; });
@@ -56,7 +59,7 @@ try {
     const E = G.errors.slice(e0); if (E.length) ok(false, `${ids.join(' ')}: ${E.length} page error(s): ${E[0].text}`);
   }
   // ── the fights: in the middle, saved or lost ──
-  const GR = (act) => { const [k, id] = act.split(':'); return k === 'fight' ? id : k === 'relief' ? { rolf: 'rolf_again', ian: 'post_twins', dit: 'post_twins', bern: 'post_bern' }[id] ?? null : k === 'stroke' ? 'chain_waves' : null; }, seen = new Set();
+  const GR = (act) => { const [k, id] = act.split(':'); return k === 'fight' ? id : k === 'relief' ? { rolf: 'rolf_again', ian: 'post_twins', dit: 'post_twins', bern: 'post_bern', loren: 'post_loren', markus: 'post_markus' }[id] ?? null : k === 'stroke' ? 'chain_waves' : null; }, seen = new Set();
   for (let i = first; i < last; i++) {
     const gr = GR(STEPS[i]); if (!gr || seen.has(gr)) continue; seen.add(gr);
     for (const kind of ['fight', 'lost']) {
@@ -74,6 +77,30 @@ try {
       const E = G.errors.slice(e0); if (E.length) ok(false, `${kind} ${gr}: ${E.length} page error(s): ${E[0].text}`);
     }
   }
+  // ── the chain: one breath (sheet 10.4: the save rule) ──
+  const HIDE = () => G.ev(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; return localStorage.getItem('bn.v2.save'); });
+  const FALL = async () => { await G.ev(() => { const S = window.__v2.scene.sim; S.hero.inv = 0; S.hero.iframes = 0; S.hero.hp = 1; for (let k = 0; k < 6 && !S.hero.dead; k++) S.hurtHero(999, 1, 0, { kind: 'test', unblockable: true }); if (!S.hero.dead) { S.hero.hp = 0; S._die(S.hero); } }); for (let k = 0; k < 40; k++) { await G.run(30, 'never'); const s = await G.ev(() => window.__c4.state()); if (!s.dead && s.deaths > 0) break; } await G.settle(); };
+  const past = (id) => STEPS.indexOf(id), errOf = (n, e0) => { const E = G.errors.slice(e0); if (E.length) ok(false, `${n}: ${E.length} page error(s): ${E[0].text}`); };
+  if (want('chain', 'chain')) for (const n of [1, 2]) for (const kind of ['fall', 'load']) {
+    if (late()) { ok(false, 'chain: not reached in time'); break; } const e0 = G.errors.length, i = past('stroke:chain'); await before(i); for (let k = 0; k < n; k++) await G.doAct(STEPS[i]);
+    const a = await look(); if (kind === 'load') await G.boot(await HIDE()); else await FALL(); await G.run(90); const s = await look(), g = await G.ev((q) => window.__c4.group(q), 'chain_waves'), cut = s.flags.includes('p4_chain_cut'), pot = s.done.includes('ev6_let_go');
+    let r = {}; for (let k = 0; k < 4 && !(await G.ev(() => window.__v2.scene.host.st.isDone('ev6_let_go'))); k++) r = await G.doAct(STEPS[i]); const z = await look(), F = [fault(s), cut !== pot || cut ? 'kept: cut ' + cut + ', pot ' + pot : '', g.all > 0 ? '' : 'no waves', z.flags.includes('p4_chain_cut') && z.done.includes('ev6_let_go') ? '' : 'the chain was not cut afterwards ' + (r.fail ?? ''), fault(z)].filter(Boolean).join(' · ');
+    ok(!F, `${kind} after stroke ${n} (${a.obj}): ${s.area} ${s.x},${s.z},${s.y} · ${g.n} of ${g.all} stand · again: ${z.obj}${F ? ' · ' + F : ''}`); errOf('chain', e0);
+  }
+  // ── the captain ──
+  if (want('captain', 'captain')) for (const part of ['clasp', 'two', 'three']) for (const kind of ['fall', 'load']) {
+    if (late()) { ok(false, 'captain: not reached in time'); break; } const e0 = G.errors.length, i = past('boss:clasp'), k1 = past('boss:' + part); await before(i); for (let k = i; k <= k1; k++) await G.doAct(STEPS[k]);
+    const cap = () => G.ev(() => { const S = window.__v2.scene.sim, e = S.enemies.find((q) => q.kind === 'gareth' && !q.dead); return e ? { hp: Math.round(e.hp), part: S.cap?.part ?? 0, active: !!e.active, met: S.cap?.met ?? 0 } : null; }), a = await cap(); await G.ev(() => { window.__c4.rows.length = 0; });
+    if (kind === 'load') await G.boot(await HIDE()); else await FALL(); const s0 = await look(), ran = s0.rows.join(' '); await G.run(300, 'never'); const b = await cap(), s = await look(); let r = {}; for (let k = k1 + 1; k <= past('boss:knell'); k++) r = await G.doAct(STEPS[k]); const z = await look();
+    const F = [fault(s0), b ? '' : 'he is not there', b && !b.active ? 'he does not wake' : '', b && b.part < a.part - (kind === 'fall' ? 0 : 0) ? `part ${a.part} -> ${b.part}` : '', kind === 'fall' && !/ev6_retry/.test(ran) ? 'no word when he stands up' : '', z.flags.includes('p4_gareth_sent') ? '' : 'he could not be relieved ' + (r.fail ?? ''), fault(z)].filter(Boolean).join(' · ');
+    ok(!F, `captain ${part}, ${kind}: ${JSON.stringify(a)} -> ${JSON.stringify(b)} · stood up ${s0.area} ${s0.x},${s0.z} · ran ${ran || '-'} · then ${z.obj}${F ? ' · ' + F : ''}`); errOf('captain', e0);
+  }
+  if (want('captain', 'knelt')) { const e0 = G.errors.length, i = past('boss:kneel'); await before(i); await G.doAct(STEPS[i]); const a = await look(); await G.boot(await HIDE()); await G.run(90); const s = await look(), r = await G.doAct('boss:knell'), z = await look();
+    const F = [a.flags.includes('p4_gareth_knelt') && !a.flags.includes('p4_gareth_sent') ? '' : 'the save is not the one meant', fault(s), z.flags.includes('p4_gareth_sent') ? '' : 'he could not be relieved ' + (r.fail ?? ''), z.obj === 'anchor_to_past' ? '' : 'goal ' + z.obj, fault(z)].filter(Boolean).join(' · '); ok(!F, `knelt and not sent, opened again: ${s.area} ${s.x},${s.z} · ${s.obj} · then ${z.obj} (${r.how ?? '-'})${F ? ' · ' + F : ''}`); errOf('knelt', e0); }
+  // ── the card at the end ──
+  if (want('end', 'card')) for (const closed of [false, true]) { const e0 = G.errors.length, i = past('trigger:bran_post'); await before(i); await G.ev(() => { window.__c4.tapCard = false; }); await G.doAct(STEPS[i]); let a = await look(); for (let n = 0; n < 10 && a.modal !== 'end'; n++) { await G.run(60, 'never'); a = await look(); }
+    if (closed) { await G.ev(() => { window.__c4.tapCard = true; }); await G.settle(); await G.run(120); await G.settle(); } const save = await HIDE(); await G.boot(save); await G.run(120); await G.ev(() => { window.__c4.tapCard = true; }); await G.settle(); const s = await look(), was = told(save), twice = s.rows.filter((r) => was.has(r) && ROW.get(r)?.once !== false);
+    const F = [a.modal === 'end' ? '' : 'the card did not come: ' + a.modal, was.has('ev6_post') && was.has('ev6_open') ? '' : 'the save does not know the chapter', s.area.startsWith('inn') || /inn/.test(s.area) ? '' : 'he stands in ' + s.area, fault(s), twice.length ? 'told twice: ' + twice.join(' ') : ''].filter(Boolean).join(' · '); ok(!F, `card of chapter 5 ${closed ? 'closed' : 'still open'}, the app closed and opened: ${s.area} ${s.x},${s.z} · ${s.obj} · modal ${s.modal}${F ? ' · ' + F : ''}`); errOf('card', e0); }
   // ── the shapes of a finished chapter 4 (11.1) ──
   const FX = 'tools/v2/fixtures/saves_p2/', card = JSON.parse(fs.readFileSync(FX + 'e_card_r2_open.json', 'utf8')), base = card.save ?? card;
   const shapes = { a_card: async () => { let s = await G.boot(J(base)); for (let n = 0; n < 12 && s.modal !== 'end' && !s.done?.includes?.('ev6_open_card'); n++) { await G.run(60); s = await G.ev(() => window.__c4.state()); } await G.ev(() => { window.__c4.tapCard = true; }); await G.settle(); await G.run(120); await G.settle(); return 'leave_inn'; },

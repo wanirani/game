@@ -271,7 +271,7 @@ export class StageCam {
   }
   /** PIECE 4: Bran waits at his own places (area.waits), but whoever has a line in a talk stands beside the hunter: under the first cut he is set down near him. Not while the rules have him on a mark, nor before he is free (then he is one of the place's own people) */
   _bringBran(d) {
-    const sc = this.sc, h = sc.sim.hero, p = sc.people.byId('bran'), A = sc.sim.ally; if (p === null || p.waits !== true || sc.people.waits === null || h.dead || !this._castOf(d).includes('bran')) return;
+    const sc = this.sc, h = sc.sim.hero, p = sc.people.byId('bran'), A = sc.sim.ally; if (p === null || p.waits !== true || !sc._flagFn('p4_bran_free') || sc.people.waits === null || h.dead || !this._castOf(d).includes('bran')) return;
     if (A && A.on ? (A.x - h.x) ** 2 + (A.z - h.z) ** 2 < 600 * 600 : p.on && Math.abs(p.y - h.y) < 60 && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 240 * 240) return;
     for (const r of [104, 88, 124]) for (const a of [0, 180, 24, 156, -24, -156, 50, 130, -50, -130, 90, -90]) { const x = h.x + Math.cos(a * D2R) * r, z = h.z + Math.sin(a * D2R) * r; if (this._stand(h, x, z, { y: h.y, p })) { sc.people.standAt(p, x, h.y, z, h.x - x, h.z - z); return; } }
   }

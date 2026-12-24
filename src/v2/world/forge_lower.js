@@ -49,7 +49,7 @@ export function dressLower(k) {
   add('coolrock', rock(2666, 500, 1500, 2290, DN - 8), rock(1500, 500, 1166, 1066, DN - 8, 1));
 
   // ═════════ R6 the cooling room ═════════ a breath: blue, and the light comes from the water
-  add('coolrock', deco('rockface', 2700, DN - 60, 2790, { w: 2300, h: 860, red: 0 })); add('cooling', deco('farroom', 2200, DN, 1930, { w: 120, d: 139, h: 300, side: -1, c: [0.24, 0.13, 0.12] }));
+  add('coolrock', deco('rockface', 2700, DN - 60, 2790, { w: 2300, h: 860, red: 0 })); add('cooling', deco('farroom', 2200, DN, 1930, { w: 120, d: 139, h: 300, side: -1, c: [0.24, 0.13, 0.12], roof: 380 }));
   add('cooling', deco('coolrack', 2336, DN, 2398, { w: 250, blades: 7 }), solid(2210, 2328, 252, 72, DN, 200));
   for (const [x, z, n] of [[2275, 2226, 8], [2577, 2140, 8]]) { add('cooling', deco('quenchbasin', x, DN, z, { w: 118, d: 84, glow: [0.26, 0.72, 1.05] }), solid(x - 72, z - 55, 144, 110, DN, 30), deco('swordrow', x, DN, z + 34, { w: 116, n, y0: 246, up: 110, hot: 0 }), L(x, DN + 34, z - 20, 270, BLUE, 2.3)); anchors.push({ id: 'basin_' + (x < 2400 ? 'w' : 'e'), kind: 'steam', x, y: DN + 12, z, size: 1.1 }); }
   add('cooling', deco('rookwares', 2424, DN, 2010, { w: 116 }), solid(2370, 1984, 108, 52, DN, 34), L(2400, DN + 60, 1985, 230, HONEY, 1.3), deco('wallpipes', 2649, DN, 1960, { rot: E, w: 420, y0: 150 }), deco('sunmark', 2540, DN, 1770, { r: 40 }), deco('swordrow', 2210, DN, 1712, { w: 60, n: 4, y0: 190, hot: 0 }), L(2420, DN + 40, 2330, 260, BLUE, 1.6));

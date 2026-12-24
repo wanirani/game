@@ -7,3 +7,4 @@
 - 17:34 THE HOLD: all seven thumbs ok (down 6.4 s by itself, up, slips off, ten presses a second, never, late, pause open and shut): node tools/v2/chapter5_hold.mjs --save <ev6_stroke_2>. Rules 173/0, 350/0, story_check 4 OK, refs OK (inn.post is there). Now the beats 51 to end4.
 - 17:37 beats rows 52 to 93 real up to end4, 0 errors, speakers all seen; only boss:two and boss:three still by hand (the tool). Pictures /tmp/claude-0/v4/hold/b.
 - 17:38 verify2 V2 mended (index.js _guests: Bran under the gate can be attacked again until p4_bran_free). V1 is one edit in stagecam.js (STAGE's file).
+- 17:39 docs: ENGINE_API 16.3 (the hold, the chain's save rule, throwBack, restK, BRAN-SWAP), 16.5, 16.8; PLAY_API 21.7. Walk w1 from the rail (verify2's save, 102 of 200 health) runs: rows 52-53 by touch, 0 helps.
