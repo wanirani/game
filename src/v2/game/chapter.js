@@ -119,7 +119,7 @@ export class Chapter {
     const e = this.sc.host.piece >= 2 ? this._boss() : null; this.bossT = 0; if (!e) return; const D = e.def, B = this.boss, f = this.sc._flagFn;
     if (f(e.kid + '_sent')) { this._gone(e); return; }
     if (B.id !== e.kid) { const L = [...B.lit]; this._newBoss(e.kid); if (L.length) B.lit.push(...L); } B.of = D.hp; B.hp = Math.round(e.hp);
-    if (!fresh && e.bphase === 2) B.cur = B.hp;   // the app closed between his fall and her waking: she comes back with what the fall left her, not with the full half
+    if (!fresh && (e.bphase === 2 || D.locks !== undefined)) B.cur = B.hp;   // the app closed between his fall and her waking: she comes back with what the fall left her, not with the full half (PIECE 4: the captain in each of his parts)
     if (fresh && B.cur > 0) { const lo = e.bphase === 1 && D.youngAt ? Math.ceil(D.hp * D.youngAt) : Math.ceil(D.hp * (D.kneelAt ?? 0)) + 1; e.hp = Math.max(lo, Math.min(e.hp, B.cur)); }
   }
   /** every tick: what is remembered of it - and it wakes when the hero stands in its room with his hands free (the first time after the story's film, after a fall at once) */

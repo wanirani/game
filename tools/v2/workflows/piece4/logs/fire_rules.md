@@ -16,3 +16,43 @@ FOR FORGE-A: `goes: 'smith'` on one corpse of wave 1 and one of wave 2 of chain_
       Real touches, whole corridor, loop by hand, no screenshots (touch2.mjs): 4 fires, 4 calls, 0 hurt, no page errors. Grates by touch: well timed 0 hurt; badly timed: he waits at the closed grate, then through, 0 hurt.
       A first comparison (dbg2) was worthless: my reset switched Bran off from outside. It raised a real question, now a test line: called to fire 1, 2, 1, 2 he comes each time.
       Test 173 lines (175 with --expose-gc).
+
+REPORT FIRE-RULES, round 2, 14:40 to 16:12 UTC
+
+DONE
+1 Breathing fire (movers.js). Bot that knows the trick: 30 runs, 0 burns, 4 calls. Running through without Bran costs 28 to 70 in all (mean 46), always alive at 보통. Bran is in reach and free from 24 of 24 spots, also when called to the same fire twice.
+2 Grates: going round never waits; a well timed start passes all three; warning = slips and shakes.
+3 Three strokes: real great hall, 3 waves, 3 strokes, 54 s at most (simple bot); a fall starts the count at 0.
+4 Guests (new play/guests.js), two at most; no fallback needed. 5 Cells after a fall.
+6 Gareth's lines 1 and 2 are in; no more came. SOUND (a): Bran's weapon is 'iron'.
+7 Haul and charge: 10 pairs in one table, all "unhurt, the thrower reels".
+8 PLAY_API 21.1, 21.4, 21.4b, 21.4c, 21.6.
+verify1: P2 parts 3 to 5 and P4 in. P6 (grates struck unseen) found by me, drawn by ENGINE.
+
+PART: 9 LENGTH OF FIGHTS. Brothers' health x1.33, smith x1.30 (both at the limit), black iron holds longer. 보통, usual player, seconds of aim: ranch 13/16, twins 21/28, Loren 10/14, Markus 11/14, Rolf again 11/9. STILL TOO SHORT: Rolf's post 8/14, Bern 16/26, yard 14/26, cart 13/26, gate 19/45, chain 29/55 as a bare fight. 2.0 to 3.0 openings each, so more health would make sponges; more foes are needed (below). Won 100 %, road with armour 95 %.
+
+PROOF, last run 16:07: seedrun 180/180; forge_rules_test --expose-gc 175/0 (2,000 wild runs: 0 stuck; garbage per tick no more with fires, grates, guests); play_rules 350/0; call_rules 52/0; bran_rules 45/0; whip_check 89/0; play_motion_check 53/0. sound_anvil_check --fight 14/14 (15:21): smith and knight are heard. It does not play fires or grates; I did not listen to those in the real corridor.
+
+LOOKED AT (forge corridor, fold_open, a copy of the tree): the rhythm and the warning lines are clear, the fire parts at the shield, one sees where to stand; grates up and down can be told apart. Real touches, ticks made by hand: 4 fires, 4 calls, 0 hurt; grates 0 hurt.
+
+ONE THING NOT FULLY EXPLAINED: a first press on the call button was lost (no call, no refusal) in 3 of 4 tries when my test had stopped the game's own loop AND took a screenshot just before. With the real loop and the same screenshot: 0 of 4 lost. Likely the test's doing (game.syncPad runs only in that loop), not proved. My log at 15:40 gave a wrong reason; corrected at 15:44 and 16:06.
+
+DEPARTURES: free box behind the shield 160 x 200, not 110 x 200 (Bran's body pushes the hunter to 46 px beside him). The four fires breathe in step. Each stroke calls the next wave; the 22 s stroke is never the third. After a fall the whole group stands up again. Test: Gareth's health line loosened to >= 3500 because his lane changed it.
+
+EDITS NEEDED, FORGE-A, src/v2/world/forge.js (not in at 16:07):
+- line 131: `goes: 'smith'` on one corpse of wave 1, and one corpse with it in wave 2; without it nobody walks to the smith.
+- line 229, cool_rest: `r: 60,` -> `r: 60, cells: 2,`
+- more light foes, measured, logs/tune.md: ghosts +2; cart +1, +2; gate +1, +2, +1; side +1 skeleton +1 bat; gap bats +2; chain +1, +1, +2 or 3 corpses. None in the yard or with Bern: these two stay short.
+- small: the wall end at x 900, z 750 catches who walks straight south at x < 914.
+GARETH: put the same rows into STEPS4 of balance3d.mjs.
+
+FOR HOLD: sim.mv.smith { x, z, n, wait, k, state }; event stroke { id: 'chain', n } 1 to 3. 'done' comes BEFORE stroke 3: end the scene on stroke 3. After a fall n = 0 and the group must be woken again (wakeGroup).
+FOR ALL: mv.grates and mv.flames have wk (warning 0..1), gy (floor); flames[i].split { x, z, w, l }.
+
+TO KNOW: in my last balance run a beginner beats the captain in 5 % of single tries at 보통 (usual 80 %). GARETH's lane; his report says two or three falls.
+
+NOT MEASURED: frame time (load 9 to 22 all the time), a real phone, a person playing, lab2, Bran played in the corridor in the page (rules only).
+
+대장간의 불길 회랑에서는 불이 일정한 간격으로 타오르고, 브란을 불러 방패 뒤에 붙어 걸으면 다치지 않고 지나갈 수 있습니다.
+떨어지는 쇠창살은 흔들린 뒤에 내려오고, 사슬을 치는 대장장이는 적을 모두 물리칠 때마다 한 번씩 내리칩니다.
+몇몇 싸움은 아직 계획한 시간의 절반쯤에 끝나서, 다음 작업에서 적을 조금 더 세워야 합니다.

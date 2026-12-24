@@ -76,3 +76,4 @@ PROOF OF THE EDITS: P10's edit only in the Sim (12 of 12 cases go through); the 
 MY MISTAKES: two browser starts above load 8 (14:48, 14:54); of multi.txt (15:28) the parts early, pastair, fogclose ran on the wrong save and are void, repeated right at 15:32.
 NOT TESTED: b_dismissed and s8_bride_sent to the pot · the d_* saves · ?piece=2 in the page with e_card_r2_open · alloc · piece2_saves_check in the page · the bare forge room by room in the page · the anvil's blows by hand · fog_3 from the west · the live tree after round 2's edits.
 New files of mine in the frozen tree only: tools/v2/vp_*.mjs. All my processes stopped, my copies in /dev/shm deleted.
+in, 16:10, engine: P-G1 (chapter.js _stand, D.locks)

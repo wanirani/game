@@ -759,7 +759,7 @@ Proof: `node tools/v2/forge_rules_test.mjs` (a line for each rule, 1,000 blows o
 | plates | `W.plates` | idle · half · open | of the common second | `lit[i]` for `ids[i]` | `plates { id }` · `plateShut { id }` one alone for 3 s |
 | still | `W.stillFires` | still · thaw · out | burnt down (1.4 s) | | `thaw { id }` at the start |
 | heat | `W.heats` or `sim.setHeat(row)` | cold · white · wait · done | how white | `n` blows, `t` | `heat { id, n }` · `heatDull { id }` |
-| grates | `W.grates` | up · warn · down · still | 0 up .. 1 down | `wk` 0..1 how far the warning has run · `half`, `dh` half its width and depth · `gy` its floor | |
+| grates | `W.grates` | up · warn · down · still | 0 up .. 1 down; while it warns it shakes between about 0.06 and 0.11 | `wk` 0..1 how far the warning has run · `half`, `dh` half its width and depth · `gy` its floor | |
 | flames | `W.flames` | off · warn · on · out (for good) | how high it stands | `wk` · `gy` · `split` = null or `{ x, z, w, l }` the shield that parts it and the free box round it (w across, l along the way) · `n` gusts held | `gustHeld { id, n }` · `flameOut { id }` |
 
 A row with `when` is off until `sim.setWhen(id, true)`. A row whose `flag` stands is done. The rules own the boxes of the slab, the seat and the still fire (found by `box.part === row.part`); a stone that is home is a floor at its `top`. A stone pushes the hero along and waits when he cannot give way. `heats` row: `{ id, x, z, w, d, y?, when?, flag?, times? }`, x and z the least corner of the anvil.

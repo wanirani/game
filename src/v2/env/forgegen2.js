@@ -17,6 +17,23 @@ function cloth(G, P, nu, nv, f, tint, shade = () => 1, o = {}) {
 }
 
 define({
+  /** A BED of the inn, its head to the far wall: oak posts and boards, linen, a pillow, a brown wool blanket thrown back from where somebody sat down. x = its middle, z = the wall. { w 74, l 168, top 29, tint } [about 420 triangles] */
+  innbed(G, x, y, z, o = {}) {
+    const C = pal(false), w = (o.w ?? 74) / 2, l = o.l ?? 168, H = o.top ?? 29, P = at(x, y, z), q = { tint: o.wood ?? [0.8, 0.54, 0.32], vary: 0.16, keep: true }, linen = [0.86, 0.79, 0.66], wool = o.tint ?? [0.46, 0.27, 0.2];
+    for (const s of [-1, 1]) for (const [v, h] of [[4, 62], [l, 40]]) { box8(G, 'timber', P, s * w - 3.4, s * w + 3.4, 0, h, v - 3.4, v + 3.4, { ...q, tk: 1.3 }); const k = P(s * w, 0, v); G.lathe('timber', k[0], k[2], [[2.4, y + h], [4, y + h + 2.6], [3.2, y + h + 6], [0, y + h + 7.6]], 8, q); }
+    box8(G, 'timber', P, -w, w, H - 6, 55, 2.4, 5.6, { ...q, tk: 1.3 }); box8(G, 'timber', P, -w, w, H - 12, 31, l - 1.6, l + 1.6, { ...q, tk: 1.3 }); for (const s of [-1, 1]) box8(G, 'timber', P, s * w - 2, s * w + 2, H - 14, H - 3, 4, l, { ...q, faces: 'LRFT', tk: 1.3 });
+    const ix = w + 0.6, top = (s, v) => { const a = s * 2 - 1; return H + 1.2 - 5 * a ** 8 + 1.4 * vnoise(s * 4 + 1.7, v / 26) - (o.sat ? 3.4 * Math.exp(-(((s - 1) * 3) ** 2) - ((v - o.sat) / 22) ** 2) : 0); };
+    cloth(G, P, 7, 9, (s, t) => { const v = lerp(6, l - 2, t); return [(s * 2 - 1) * ix, top(s, v), v]; }, linen, (s, t) => 0.86 + 0.16 * vnoise(s * 5 + 0.4, t * 7) + 0.1 * (1 - (s * 2 - 1) ** 2));
+    cloth(G, P, 6, 4, (s, t) => { const a = s * 2 - 1, e = t * 2 - 1, r = (1 - a ** 6) * (1 - e ** 4); return [a * (w - 9), H + 0.5 + 9 * r - 3 * Math.exp(-(a * a * 5 + e * e * 3)), lerp(9, 36, t)]; }, [1.06, 1.02, 0.9], (s, t) => { const a = s * 2 - 1, e = t * 2 - 1; return (0.72 + 0.32 * (1 - a ** 4) * (1 - e ** 4)) * (1 - 0.16 * Math.exp(-(a * a * 5 + e * e * 3))); });
+    // the blanket: over the foot of the bed, one corner of it thrown back towards the wall side, hanging over both edges
+    cloth(G, P, 10, 8, (s, t) => { const a = s * 2 - 1, v = lerp(60 + 46 * s, l + 1, t), u = a * (w + 3.6), hang = Math.max(0, Math.abs(a) - 0.86) / 0.14; return [u, top(s, v) + 3.4 + 2.6 * vnoise(s * 6 + 3, t * 5) + 3.4 * Math.exp(-((t * 6) ** 2)) - hang * (9 + 5 * vnoise(t * 6, 2.4)), v]; }, wool, (s, t) => 0.74 + 0.4 * vnoise(s * 7 + 1.2, t * 6 + 0.5) + 0.12 * (1 - (s * 2 - 1) ** 2));
+    shadow(G, x, y, z - l / 2, w + 14, l / 2 + 8, 0.6);
+  },
+  /** A three-legged stool. { h 26, r 11 } [about 150 triangles] */
+  stool3(G, x, y, z, o = {}) {
+    const h = o.h ?? 26, r = o.r ?? 11, W = { tint: o.tint ?? [0.84, 0.57, 0.34], vary: 0.1, keep: true }; G.lathe('timber', x, z, [[r - 1.6, y + h - 3.4], [r, y + h - 2.6], [r, y + h - 0.6], [r - 1, y + h], [0, y + h]], 16, W);
+    for (let i = 0; i < 3; i++) { const a = 0.5 + i * 2.094; G.tube('timber', [x + Math.cos(a) * r * 1.05, y, z + Math.sin(a) * r * 1.05], [x + Math.cos(a) * r * 0.62, y + h - 3, z + Math.sin(a) * r * 0.62], 1.4, 1.9, 7, W); } shadow(G, x, y, z, r + 6, r + 4, 0.5);
+  },
   /** A HALF SUN IN CHALK on the boards: his sign, where 브란 has stood his watch at the inn's door and where the hunter takes it over. { r 34 } strokes of chalk, broken and uneven [about 60 triangles] */
   chalksun(G, x, y, z, o = {}) {
     const r = o.r ?? 34, yy = y + 0.7, T = { tint: o.tint ?? [0.92, 0.9, 0.84], vary: 0.3, keep: true, k: o.k ?? 0.9 }, line = (x0, z0, x1, z1, w, m, sd) => { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2; for (let i = 0; i < m; i++) { if (hash(i * 3 + sd, m) > 0.84) continue; const a = i / m, b = (i + 0.94) / m, g = 0.7 + 0.6 * hash(sd, i), h = 0.7 + 0.6 * hash(sd, i + 1); G.quad4('white', [x0 + dx * a - nx * g, yy, z0 + dz * a - nz * g], [x0 + dx * b - nx * h, yy, z0 + dz * b - nz * h], [x0 + dx * b + nx * h, yy, z0 + dz * b + nz * h], [x0 + dx * a + nx * g, yy, z0 + dz * a + nz * g], [0, 1, 0], T); } }, z0 = z - r * 0.3, p = (a, q) => [x - Math.cos(a) * q, z0 + Math.sin(a) * q * 0.94];
