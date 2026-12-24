@@ -36,8 +36,8 @@ export function dressLower(k) {
   // ═════════ R5 the corridor of fire ═════════ the fire is its light: black iron, orange at each vent. When it is out: a corridor
   const out = !!flags.p4_corridor_out;
   for (const [i, z] of VENTS.entries()) {
-    const y = corridorY(z); add('corridor', deco('firepost', 2700, y, z + 24, { side: 1, lit: !out }), deco('firepost', 3100, y, z + 24, { side: -1, lit: !out }));
-    if (out) add('corridor', L(2900, y + 130, z, 420, [0.62, 0.6, 0.74], 1.35)); else add('corridor', L(2900, y + 60, z, 400, i === 3 ? RED : EM, 2.3), L(2900, y + 24, z, 200, i === 3 ? RED : EM, 1.4));
+    const y = corridorY(z); add('corridor', deco('firepost', 2700, y, z + 24, { side: 1, lit: true }), deco('firepost', 3100, y, z + 24, { side: -1, lit: true }));
+    if (out) add('corridor', L(2900, y + 130, z, 420, [0.62, 0.6, 0.74], 1.1), L(2752, y + 140, z - 6, 250, [1, 0.7, 0.38], 1.5), L(3048, y + 140, z - 6, 250, [1, 0.7, 0.38], 1.5));   // (the fire is out: the lamps on the posts light the way) else add('corridor', L(2900, y + 60, z, 400, i === 3 ? RED : EM, 2.3), L(2900, y + 24, z, 200, i === 3 ? RED : EM, 1.4));
     mark('scorch', 2900, z, 215, 74, y); if (i < 3) mark('ash', i % 2 ? 2790 : 3010, NICHES[i], 90, 40, corridorY(NICHES[i]));
   }
   for (const z of NICHES) for (const [x, r] of [[2701, W], [3099, E]]) add('corridor', deco('sunniche', x, corridorY(z), z, { rot: r, w: 72, h: 116, y0: 46, dim: 0.42 }));

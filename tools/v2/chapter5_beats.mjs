@@ -1,6 +1,7 @@
 // ENGINE lane (piece 4): the 95 sequences of chapter 5 in the REAL page, in the order of the story (docs/v2/ENGINE_API.md 16). After chapter4_beats.mjs: the route is the one of the Node walker (story_walk4.mjs routes4 / strays4), every action of
 // it is done in the page (chapter5_page.mjs), and after every row the save is written.
 //   node tools/v2/chapter5_beats.mjs --out <dir> [--from <row id | last>] [--to <row id>] [--stray all | <part of its name>] [--save <file>] [--root <tree>] [--res 0.4] [--device fold_open] [--shots 1] [--max-seconds 540] [--bran 1]
+//   --page-ticks 60: a page of a talk stays so many ticks (6) and is photographed at the last one: the gesture, the light and the camera have come to rest
 //   --from: goes on from <out>/saves/<row>.json, which an earlier run wrote. --bran 1: the walk of the full version (can:playAs.bran; the page itself decides what it does)
 // Exit 1: a row the walk in Node reaches did not run here, an action failed, or the page threw. "hand" = the event was raised by hand: the list of what the world or a rule still owes.
 import fs from 'node:fs';
@@ -32,7 +33,7 @@ async function walk(title, R, tag) {
     const why = !o.who || o.who === 'narrator' || o.who === 'sign' || /voice|young/.test(o.who) ? '' : !o.body ? 'is not there' : !o.in ? `stands outside the picture (${o.at})` : o.head > 60 ? `his head is behind something (${o.head} %)` : o.clut > 30 ? `something lies over ${o.clut} % of the picture` : ''; if (why) { unseen.push(`${o.row}: ${o.who} 「${o.text}」 ${why} · ${f}`); say('  NOT SEEN ' + unseen[unseen.length - 1]); } };
   let err = null;
   try {
-    let s = await G.boot(save); if (s.modal === 'end') { await G.ev(() => { window.__c4.tapCard = true; }); s = await G.settle(); }
+    let s = await G.boot(save); if (A['page-ticks']) await G.ev((n) => { window.__c4.pageT = n; }, +A['page-ticks']); if (s.modal === 'end') { await G.ev(() => { window.__c4.tapCard = true; }); s = await G.settle(); }
     let k = await take('(open)', null, i0); s = k.s; say(`   open       ${s.area} ${s.x},${s.z} · ${k.fresh.join(' ') || '-'} · ${s.obj}`);
     for (let i = i0; i < steps.length; i++) {
       if (steps[i] === 'exit:to_eshville' && i === 0 && s.area === 'eshville_now') continue;
