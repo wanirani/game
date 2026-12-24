@@ -2,15 +2,15 @@ ROUND 5 OF BRAN'S CHAPTER: the last round before owner app 2 (Bran is PLAYED, hi
 READ FIRST: build_common.txt (whole), then this, then your own brief, then docs/HANDOFF.md newest entry and logs/verify3b.md. The owner has app 1 (Bran only called) in hand: what they said about it stands above every line here; the main session writes it at the end of this file.
 
 THE TREE. Round 4 (its own tree until now) is merged: work in the LIVE TREE /home/user/game. Begin every command with cd /home/user/game. An autosave commits and pushes it every three minutes: never leave a file half written, never commit yourself, no destructive git command.
-WHAT IS NEW IN IT (read the REPORT parts): logs/bran_swap.md (Bran in the hand), logs/dawn.md (the great blow), logs/round4_lines.md; docs/v2/PLAY_API.md 21.8 and 21.9 (Bran's rules; "a blow counts when the iron is there"), docs/v2/FX.md 21. 「can:playAs.bran」 is TRUE from now on for everybody; the cut version (false) stays as the way back and must go on working.
+WHAT IS NEW IN IT (read the REPORT parts): logs/bran_swap.md (Bran in the hand), logs/dawn.md (the great blow), logs/round4_lines.md; docs/v2/PLAY_API.md 21.8 and 21.9 (Bran's rules; "a blow counts when the iron is there"), docs/v2/FX.md 21. 「can:playAs.bran」 is TRUE from now on for everybody (PLAY_BRAN in storyhost.js; ?branplay=0 in the address = the cut version, which stays as the way back and must go on working). chapter5_beats.mjs and chapter5_play.mjs want `--bran 1` for the walk of the full version; bran_swap_states.mjs and bran_walk.mjs are his own tools.
 
 OWNERS OF FILES
  BALANCE  src/v2/play/** except bran.js, bran_yard.js and Bran's rows in moves.js · the numbers in data/p4_events.js · tools/v2/{balance3d*,play_*,forge_rules_test,gareth_*,blow_*}.mjs
- AUDIT    src/v2/game/{index,storyhost,chapter,duo,people,movers}.js · data/p4_events.js (rows, never a number of a fight) · tools/v2/chapter5_*.mjs
- HAND     src/v2/play/{bran,bran_yard}.js and Bran's rows in play/moves.js · src/v2/char3d/** · src/v2/game/{cast,dawnshow,branfx,magic,ultshow,allyshow}.js · src/v2/fx/dawn.js · src/v2/feel/** · src/v2/ui/**
- DRESS    src/v2/world/** · src/v2/env/** · src/v2/game/{forgefx,nightfx,lights}.js · src/v2/fx/** without dawn.js
- A line in a file of another lane: write the exact edit (file, old text, new text, why) into logs/round5_lines.md under FOR <LANE>; read that file at minutes 20, 45 and 70 and do what is asked of you.
-A round for polishing: no new system, no new room, no new word on the screen without the main session. What works stays as it is. Every change is small, shippable alone, and proved by the tool that would have caught it.
+ AUDIT    src/v2/game/{index,storyhost,chapter,duo,people,movers,crossing,films*,stagecam,helm4,grip}.js · src/v2/title/** · data/p4_events.js (rows, never a number of a fight) · tools/v2/chapter5_*.mjs
+ HAND     src/v2/play/{bran,bran_yard}.js and Bran's rows in play/moves.js · src/v2/char3d/** · src/v2/game/{cast,dawnshow,branfx,magic,ultshow,allyshow,bossmarks,rope}.js · src/v2/fx/dawn.js · src/v2/feel/** · src/v2/ui/**
+ DRESS    src/v2/world/** · src/v2/env/** · src/v2/game/{forgefx,nightfx,lights,anchors,shadows,windows,area}.js (glr.js and charr.js are MAIN's) · src/v2/fx/** without dawn.js
+ A line in a file of another lane: write the exact edit (file, old text, new text, why) into logs/round5_lines.md under FOR <LANE> or FOR MAIN (the main session reads it all the time); read that file at minutes 20, 45 and 70 and do what is asked of you.
+A round for polishing: no new system, no new room, no new word on the screen (a wish for one goes under FOR MAIN). What works stays as it is. Every change is small, shippable alone, and proved by the tool that would have caught it.
 
 THE MACHINE: 4 processors for everybody. At most ONE browser per lane at a time, TMPDIR=/dev/shm for every browser tool, no foreground command longer than 170 seconds, and a time measured above load 5 is no finding. Disk: about 4 GB free: pictures as jpg, remove your own scratch folders when you have read them (by their literal path).
 LOG: logs/<lane>5.md, one line after every step with the time (date -u). Your log is what goes on if you are cut off.

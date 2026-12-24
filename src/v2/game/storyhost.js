@@ -66,7 +66,7 @@ export function clearSave() { clearSlot(activeSlot()); }
 /** PIECE 2 (SERA-SWAP): the two switches of the played Sera: the chapel · the bind of the bride's fight. In the address v2play=1 turns both on, v2play=0 both off (the cut version), v2play=chapel the first alone */
 export const PLAY_SERA = true, PLAY_BRIDE = true;
 /** PIECE 4: is Bran played in the corridor and in the captain's third part? ?branplay=1 | 0 in the address; without it PLAY_BRAN: true = the later version. The version in which he is only called stays as it is (`!can:playAs.bran`) */
-const PLAY_BRAN = false, playBran = () => { const m = /[?&]branplay=(\w+)/.exec(globalThis.location?.search ?? ''); return m ? m[1] === '1' : PLAY_BRAN; };
+const PLAY_BRAN = true, playBran = () => { const m = /[?&]branplay=(\w+)/.exec(globalThis.location?.search ?? ''); return m ? m[1] === '1' : PLAY_BRAN; };
 const playSera = (what, own) => { const m = /[?&]v2play=(\w+)/.exec(globalThis.location?.search ?? ''); return m ? m[1] === '1' || m[1] === what : own; };
 const LATER = /^ev6_relief_(ian|dit|bern|loren)$/;   // PIECE 4: the reliefs that may come in the middle of a fight
 const TELL = 1.6;   // PIECE 4: s a later relief holds the scene after its words

@@ -48,6 +48,7 @@ if (PIECE > 1) add('story2', 'node', 1, 300, ['node', T + 'story_check.mjs', '--
 if (PIECE > 1) add('sheet', 'node', 1, 120, ['node', T + 'piece2_sheet_check.mjs']);
 if (PIECE > 1) add('tables', 'node', 1, 120, ['node', T + 'piece2_tables.mjs', '--check']);
 // piece 4 (chapter 5): its sheet, its tables, its story, its fights, its rules (Bran's hands, the call and the wheel, the holds of shield and axe)
+const BRAN = /PLAY_BRAN = true/.test(fs.readFileSync(path.join(ROOT, 'src/v2/game/storyhost.js'), 'utf8')) ? ['--bran', '1'] : [];   // the app in which he is PLAYED: the walk of the row runner and of the bot has his rows then
 const real5 = { log: (s) => (/NOTHING TO TEST YET|NOT WALKED/.test(s) ? 'chapter 5 is not tested' : true) };
 if (PIECE > 3) {
   add('story4', 'node', 1, 300, ['node', T + 'story_check.mjs', '--piece', '4', '--strict'], real5);
@@ -56,6 +57,7 @@ if (PIECE > 3) {
   add('fights4', 'node', 1, 900, ['node', T + 'balance3d.mjs', '--piece', '4', '--mode', 'fights'], real5);
   add('blow_check', 'node', 1, 120, ['node', T + 'blow_check.mjs']);   // CONTACT: every foe's weapon is at him on the tick on which the blow counts
   add('bran_rules', 'node', 1, 300, ['node', T + 'bran_rules_test.mjs']);
+  if (BRAN.length) add('bran_walk', 'node', 1, 600, ['node', T + 'bran_walk.mjs', '--seeds', '6']);   // his two places by the rules, three players
   add('call_rules', 'node', 1, 300, ['node', T + 'call_rules_test.mjs']);
   add('holds', 'node', 1, 300, ['node', T + 'oath_check.mjs']);
   add('forge_rules', 'node', 1, 300, ['node', T + 'forge_rules_test.mjs']);
@@ -113,12 +115,13 @@ if (PIECE > 1) for (const d of ['fold_open', 'phone2']) add('stage2_' + d, 'page
   log: (s) => { const m = /(\d+) pages, .*?(\d+) heads outside, (\d+) under the box, (\d+) covered/.exec(s); return !m ? 'no last line' : Number(m[1]) < 60 ? 'only ' + m[0] : Number(m[2]) + Number(m[3]) > 3 ? m[0] : true; } });
 // chapter 5 (Bran): every beat in the page, apps closed in the middle of a scene and of a fight, the pictures of its talks and films, the held button and the captain's bar, and the honest bot from the end of chapter 4 to the last card
 if (PIECE > 3) {
-  add('beats5', 'page', 2, 3000, () => ['node', T + 'chapter5_beats.mjs', '--out', S('beats5')]);
+  add('beats5', 'page', 2, 3000, () => ['node', T + 'chapter5_beats.mjs', '--out', S('beats5'), ...BRAN]);
   add('states5', 'page', 2, 3600, () => ['node', T + 'chapter5_states.mjs', '--saves', S('beats5/saves'), '--to', arg('--ch5-to', 'ev6_post'), '--max-seconds', '3000', '--out', S('states5')], { needs: ['beats5'] });
   for (const d of ['fold_open', 'phone2']) add('stage4_' + d, 'page', 2, 2400, () => ['node', T + 'stage_check.mjs', '--piece', '4', '--saves', S('beats5/saves'), '--devices', d, '--ground', '1', '--out', S('stage4')], { needs: ['beats5'] });
   add('captain', 'page', 2, 900, () => ['node', T + 'gareth_states.mjs', '--out', S('captain')]);   // falls, saves and loads in every part of his fight
   add('ui4', 'page', 2, 900, () => ['node', T + 'ui_piece4.mjs', '--checks', '1', '--lessons', '1', '--out', S('ui4')]);
-  bot('ch5', 'chapter5_play.mjs', arg('--ch5-to', 'ev6_post'), 'chapter5', T + 'fixtures/saves_p2/e_card_r2_open.json', { cuts: 16 });
+  bot('ch5', 'chapter5_play.mjs', arg('--ch5-to', 'ev6_post'), 'chapter5', T + 'fixtures/saves_p2/e_card_r2_open.json', { cuts: 16, more: BRAN });
+  if (BRAN.length) add('swap5', 'page', 2, 900, () => ['node', T + 'bran_swap_states.mjs', '--out', S('swap5')]);   // Bran played: who stands there across the change, a save, a load, a fall, a closed app
 }
 const OLD = 'apk11:074 apk12:038 apk12:080 apk13:021 apk13:066 apk14:046 apk14:082 apk15:021 apk15:046 apk15:066 apk15:082'.split(' ');
 add('old_a', 'bot', 2, 1800, () => ['bash', T + 'release/old_saves.sh', S('old_a'), ...OLD.slice(0, 6)], { log: () => oldOk('old_a') });
