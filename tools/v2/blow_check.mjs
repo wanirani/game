@@ -10,7 +10,8 @@ const root = path.resolve(opt('root', here)), only = opt('only', '') ? opt('only
 const { loadTree } = await imp('tools/v2/body3d_check.mjs'), X = await loadTree(root), cast = await imp('src/v2/game/cast.js'), BRO = (await imp('src/v2/char3d/brothers.js')).BROTHERS;
 const thing = (id) => (id ? { id, gpu: { tris: 0 }, grip: cast.GRIPS?.[id] ?? cast.GRIPS?.blade } : null), seg = (p, y0, y1) => { const y = Math.max(y0, Math.min(y1, p[1])); return Math.hypot(p[0], p[1] - y, p[2]); };
 // the blows whose weapon is drawn by the effects (a thorn rope, a swung chain, coals) or which are a run: their pictures are looked at by hand
-const BY_HAND = { lash: 'the thorn rope is drawn by nightfx.js', chain: 'the chain is drawn by forgefx.js', swoop: 'the ghost itself', veil: 'her veil', dive: 'the bat itself', sweep: 'the light of the queen' };
+const BY_HAND = { lash: 'the thorn rope is drawn by nightfx.js', chain: 'the chain is drawn by forgefx.js', dive: 'the bat itself', sweep: 'the light of the queen' };
+const SH = [[0, 0], [24, 0], [-24, 0], [0, 40], [0, -40], [20, 30], [-20, 30]];   // cm on the board of the shield
 /** one blow at one distance -> { hit = tick of the count, T = distance of the weapon from his body, tick by tick } */
 function play(kind, who, row, d) {
   const K = X.KINDS[kind], as = X.asset(K.model), sim = new X.Sim(X.flatArena(6000, 6000, [{ kind, ...(who ? { brother: who } : {}), x: d, z: 0, active: true }]), {}), e = sim.enemies[0], h = sim.hero;
@@ -18,11 +19,12 @@ function play(kind, who, row, d) {
   const ch = new X.Actor3D(as, wp, { height: K.height, grip: who ? undefined : K.grip ?? wp?.grip, scale: K.scale }); if (who) { ch.who = who; ch.wield(thing(BRO[who]?.R), thing(BRO[who]?.L)); }
   let hit = -1, n = 0; sim._hurt = () => { if (hit < 0) hit = n; return false; }; const still = () => { h.x = 0; h.z = 0; h.hp = h.hpMax; h.ifr = 0; };
   for (let i = 0; i < 20; i++) { e.cd = 9; e.x = d; e.z = 0; e.dirX = -1; e.dirZ = 0; still(); sim.update(DT, { mx: 0, mz: 0 }); sim.stop = 0; X.driveActor(ch, e, DT); } e.x = d; e.z = 0; e.dirX = -1; e.dirZ = 0; sim.startAttack(e, row);
-  const armed = who ? !!BRO[who]?.R && !/push/.test(row.id) : !!wp && !/shoulder|stamp|kick/.test(row.id), J = ['handR', 'handL', 'head', 'forearmR', 'forearmL'].map((b) => ch.rig.key.get(b)).filter((j) => j != null), o = [0, 0, 0], T = [];
+  const shield = who && !!BRO[who]?.L && !BRO[who]?.R, armed = who ? !!BRO[who]?.R && !/push/.test(row.id) : !!wp && !/shoulder|stamp|kick/.test(row.id), J = ['handR', 'handL', 'head', 'forearmR', 'forearmL'].map((b) => ch.rig.key.get(b)).filter((j) => j != null), o = [0, 0, 0], T = [];
   for (n = 0; n < 220 && e.state === 'attack'; n++) {
     still(); sim.update(DT, { mx: 0, mz: 0 }); sim.stop = 0; still(); X.driveActor(ch, e, DT); const M = ch.place(e.x, e.y, e.z); let m = 1e9;
     if (armed && ch.weaponMatrix(M)) { const tip = ch.grip.tip ?? cast.GRIPS?.[wid]?.tip ?? 60; for (let u = 0; u <= 12; u++) { ch.weaponPoint(tip * u / 12, o); m = Math.min(m, seg(o, 8, 100)); } }   // (the shaft counts too: a man who stands close is struck by it)
     else for (const j of J) { const R = ch.rig.world, x = R[j * 16 + 12], y = R[j * 16 + 13], z = R[j * 16 + 14]; o[0] = M[0] * x + M[4] * y + M[8] * z + M[12]; o[1] = M[1] * x + M[5] * y + M[9] * z + M[13]; o[2] = M[2] * x + M[6] * y + M[10] * z + M[14]; m = Math.min(m, seg(o, 8, 100)); }
+    if (shield && ch.offMatrix(M)) { const W = ch.offM; for (const [x, y] of SH) { o[0] = W[0] * x + W[4] * y + W[12]; o[1] = W[1] * x + W[5] * y + W[13]; o[2] = W[2] * x + W[6] * y + W[14]; m = Math.min(m, seg(o, 8, 100)); } }   // (Dit: the board of his shield)
     T.push(m); if (hit >= 0 && n > hit + 14) break;
   }
   return { hit, T };

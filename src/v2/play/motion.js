@@ -9,7 +9,7 @@ import { Rig, clipFromAnim, qmul, qconj, sampleClip, applyPose, CPose } from '..
 import { ASK, BP, CARRY, bodyOf, bodyStep, carryWeapon, stepFoot, worldQuat } from '../char3d/body.js';
 import { driveHero as driveHeroProto } from '../char3d/hero3d.js';
 import { loadAnimLib } from './animlib.js';
-import { TUNE } from './tune.js';
+import { TUNE, stepLead } from './tune.js';
 import { KINDS } from './enemies.js';
 
 const GROUPS = ['locomotion', 'combat', 'reactions', 'magic', 'enemy'];
@@ -635,7 +635,7 @@ function actorBody(ch, e, S, D, atk, dt) {
     const cw = b.car > b.aim ? b.car : b.aim;
     if (cw > 0.02) { const q = V.carry && b.car > 0.02 ? b.aim / (b.aim + b.car) : 1, r = 1 - q; CARRY.x = 0.02 * q + (r > 0 ? V.carry[0] * r : 0); CARRY.y = -0.06 * q + (r > 0 ? V.carry[1] * r : 0); CARRY.z = 0.99 * q + (r > 0 ? V.carry[2] * r : 0); CARRY.w = cw; CARRY.wrist = 0.9 + 0.55 * q; CARRY.rate = dt * (on ? 30 : 11); carryWeapon(ch); } else if (ch._cr) ch._cr = ch._cx = ch._cy = ch._cz = 0; }
   const s = ch.scale / 58; A.stretch = 1; A.drag = V.drag ? 1 : 0; A.lock = skid || S.py > 0 ? 0 : F.lock; A.max = F.max * s; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; A.pitch = 0; A.yaw = b.yaw; A.shiftZ = down ? 0 : S.hf * 0.006; A.shiftY = b.drop; A.swing = walk ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0; A.even = atk || down || F === W_HIT || F === W_MEET ? 0 : 11;
-  if (atk && atk.lunge > 6 && e.phase === 'strike' && b.atk !== e.atk) { b.atk = e.atk; stepFoot(ch, 0, atk.strike + 0.06); } else if (!atk || e.phase === 'windup') b.atk = null;
+  if (atk && atk.lunge > 6 && (e.phase === 'strike' || (e.phase === 'windup' && e.stateT >= atk.windup - stepLead(atk))) && b.atk !== e.atk) { b.atk = e.atk; stepFoot(ch, 0, atk.strike + 0.06 + (e.phase === 'windup' ? atk.windup - e.stateT : 0)); } else if (!atk || (e.phase === 'windup' && e.stateT < atk.windup - stepLead(atk))) b.atk = null;   // (the foot goes with the body: CONTACT)
   B.soft = 18.5; BP.x = e.x; BP.y = e.y; BP.z = e.z; BP.dt = dt; bodyStep(ch);
 }
 /** CAST-A: the people of the convent, each with a carriage of her own. back = degrees the chest comes up over the clip · up = how high the first step out of standing lifts the foot (model units; 0.045 = everybody's) · max = how far a planted foot may trail before it is lifted and set again (px; 26.5 = everybody's: on a right-angle turn that foot was drawn over the floor) */

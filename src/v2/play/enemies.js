@@ -15,17 +15,17 @@ import { brideMind, brideTop, brideLight, brideCall, brideFloor, BRIDE_STEP, BRI
 const rnd = (a, b) => a + Math.random() * (b - a);
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 
-const SLASH = A({ id: 'slash', clip: 'atk2_fore', cut: [0.28, 0.46], range: 86, windup: 0.46, arrive: 0.133, strike: 0.14, recover: 0.42, dmg: 12, cd: [0.6, 1.1], lunge: 22, box: { f0: -6, f1: 100, side: 38, y0: 0, y1: 112 } });
-const STAB = A({ id: 'stab', clip: 'stab', range: [92, 156], chance: 0.5, windup: 0.52, arrive: 0.117, strike: 0.16, recover: 0.5, dmg: 13, cd: [0.6, 1.1], lunge: 74, box: { f0: 0, f1: 112, side: 26, y0: 10, y1: 100 } });
+const SLASH = A({ id: 'slash', clip: 'atk2_fore', cut: [0.28, 0.46], range: 86, windup: 0.46, arrive: 0.133, strike: 0.14, recover: 0.42, dmg: 12, cd: [0.6, 1.1], lunge: 40, iron: 52, box: { f0: -6, f1: 100, side: 38, y0: 0, y1: 112 } });
+const STAB = A({ id: 'stab', clip: 'stab', range: [92, 156], chance: 0.5, windup: 0.52, arrive: 0.117, strike: 0.16, recover: 0.5, dmg: 13, cd: [0.6, 1.1], lunge: 74, iron: 74, box: { f0: 0, f1: 112, side: 26, y0: 10, y1: 100 } });
 const BOLT = A({ id: 'bolt', kind: 'cast', clip: 'cast_raise', range: 600, windup: 0.8, strike: 0.1, recover: 0.45, dmg: 11, track: 9, cd: [2.2, 3.2], weapon: 'arrow',
   shot: { kind: 'bolt', element: 'blood', speed: 250, r: 13, life: 3.6, y: 0.66 } });
-const GRAB = A({ id: 'grab', clip: 'heavy', range: 150, windup: 0.8, arrive: 0.1, strike: 0.3, recover: 0.95, dmg: 14, lunge: 128, track: 2.6, guard: 'break', parry: false, cd: [0.8, 1.4], weapon: 'blunt', str: 'H', knock: 300,
+const GRAB = A({ id: 'grab', clip: 'heavy', range: 150, windup: 0.8, arrive: 0.1, strike: 0.3, recover: 0.95, dmg: 14, lunge: 128, iron: 48, track: 2.6, guard: 'break', parry: false, cd: [0.8, 1.4], weapon: 'blunt', str: 'H', knock: 300,
   box: { f0: -4, f1: 74, side: 40, y0: 0, y1: 112 } });
-const SWOOP = A({ id: 'swoop', clip: 'cast_channel', range: 176, windup: 0.62, arrive: 0.06, strike: 0.3, recover: 1.0, dmg: 12, lunge: 126, track: 5, staggerT: 1.5, cd: [1.6, 2.6], weapon: 'dagger',
+const SWOOP = A({ id: 'swoop', clip: 'cast_channel', range: 176, windup: 0.62, arrive: 0.06, strike: 0.3, recover: 1.0, dmg: 12, lunge: 126, iron: 40, track: 5, staggerT: 1.5, cd: [1.6, 2.6], weapon: 'dagger',
   box: { f0: -4, f1: 84, side: 40, y0: 0, y1: 130 } });
 const SLAM = A({ id: 'slam', clip: 'ground_slam', range: 132, windup: 1.0, arrive: 0.15, strike: 0.16, recover: 1.05, dmg: 27, track: 1.1, guard: 'chip', chip: 0.35, staggerT: 1.9, cd: [1.2, 2], weapon: 'blunt', str: 'F', knock: 380, shake: 10,
   radius: { r: 118, fwd: 74, y0: -10, y1: 90 } });
-const THRUST = A({ id: 'thrust', clip: 'thrust', range: [136, 226], chance: 0.6, windup: 0.72, arrive: 0.133, strike: 0.18, recover: 0.75, dmg: 18, lunge: 62, track: 1.6, staggerT: 1.7, cd: [1.0, 1.6], weapon: 'great', str: 'H', knock: 320,
+const THRUST = A({ id: 'thrust', clip: 'thrust', range: [136, 226], chance: 0.6, windup: 0.72, arrive: 0.133, strike: 0.18, recover: 0.75, dmg: 18, lunge: 96, stepT: 0.2, iron: 112, track: 1.6, staggerT: 1.7, cd: [1.0, 1.6], weapon: 'great', str: 'H', knock: 320,
   box: { f0: 10, f1: 196, side: 28, y0: 10, y1: 120 } });
 const DIVE = A({ id: 'dive', clip: 'fly', range: 250, windup: 0.36, strike: 0.5, recover: 0.3, dmg: 8, lunge: 215, track: 12, staggerT: 1.0, cd: [1.5, 2.8], weapon: 'dagger', str: 'L', knock: 150,
   radius: { r: 24, fwd: 0, y0: -30, y1: 60 }, sound: 'enemy.bat.screech' });
@@ -44,14 +44,14 @@ const Q_SONG = A({ id: 'song', label: '배웅가', kind: 'cast', clip: 'cast_cha
 
 // ── PIECE 2: the dead of the rose convent (docs/v2/PLAY_API.md 16.5, sheet 5.5) ──
 //   VEIL: she lifts her veil (0.7 s: cold light, a rising breath), then glides 220 px. `veil: true` = a short ring breaks it (KINDS.ghost_nun.onBell). SNUFF: the same tell over a candle; it strikes nobody (its radius lies under the floor)
-const VEIL = A({ id: 'veil', label: '베일', clip: 'cast_channel', range: 214, windup: 0.7, arrive: 0.06, strike: 0.34, recover: 0.95, dmg: 12, lunge: 220, track: 5, staggerT: 1.5, cd: [1.3, 2.2], weapon: 'dagger', veil: true, bell: true,
+const VEIL = A({ id: 'veil', label: '베일', clip: 'cast_channel', range: 214, windup: 0.7, arrive: 0.06, strike: 0.34, recover: 0.95, dmg: 12, lunge: 220, iron: 40, track: 5, staggerT: 1.5, cd: [1.3, 2.2], weapon: 'dagger', veil: true, bell: true,
   box: { f0: -4, f1: 70, side: 38, y0: 0, y1: 130 } });
 const SNUFF = A({ id: 'snuff', label: '베일', clip: 'cast_channel', range: 0, windup: 0.7, strike: 0.2, recover: 0.9, dmg: 0, track: 0, cd: [1.6, 2.4], weapon: 'dagger', veil: true, bell: true, snuff: true,
   radius: { r: 1, fwd: 0, y0: -999, y1: -998 } });
 //   the mirror maid: FAN = arm wide to the side · LUNGE = arm drawn back low · GLASS = out of a glass behind a floor mark (she is not seen and not struck before it strikes)
-const FAN = A({ id: 'fan', label: '부채 베기', clip: 'atk2_fore', cut: [0.28, 0.46], range: 104, windup: 0.5, arrive: 0.083, strike: 0.15, recover: 0.5, dmg: 13, lunge: 16, track: 5, cd: [0.7, 1.2], weapon: 'dagger',
+const FAN = A({ id: 'fan', label: '부채 베기', clip: 'atk2_fore', cut: [0.28, 0.46], range: 104, windup: 0.5, arrive: 0.083, strike: 0.15, recover: 0.5, dmg: 13, lunge: 48, iron: 52, track: 5, cd: [0.7, 1.2], weapon: 'dagger',
   arc: { r: 112, deg: 170, y0: 0, y1: 118 } });
-const LUNGE = A({ id: 'lunge', label: '유리 찌르기', clip: 'stab', range: [104, 214], chance: 0.7, windup: 0.58, arrive: 0.117, strike: 0.17, recover: 0.62, dmg: 14, lunge: 132, track: 5, staggerT: 1.4, cd: [0.8, 1.4], weapon: 'dagger', str: 'H',
+const LUNGE = A({ id: 'lunge', label: '유리 찌르기', clip: 'stab', range: [104, 214], chance: 0.7, windup: 0.58, arrive: 0.117, strike: 0.17, recover: 0.62, dmg: 14, lunge: 160, iron: 42, track: 5, staggerT: 1.4, cd: [0.8, 1.4], weapon: 'dagger', str: 'H',
   box: { f0: 0, f1: 98, side: 25, y0: 8, y1: 104 } });
 const GLASS = A({ id: 'glass', label: '거울 걸음', clip: 'atk2_fore', cut: [0.28, 0.46], range: 0, windup: 0.6, arrive: 0.083, strike: 0.14, recover: 0.6, dmg: 13, track: 0, staggerT: 1.5, cd: [0.9, 1.4], weapon: 'dagger',
   radius: { r: 90, fwd: 0, y0: -10, y1: 118 } });

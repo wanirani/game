@@ -13,7 +13,7 @@ export function makePlayer(name, R, can = {}) {
   const u = (a, b) => a + (b - a) * R(), g = () => (R() + R() + R() + R() - 2) * 0.866;   // about a normal with sd 0.5 .. x2 below
   let t = 0, tapT = 0, down = 0, act = null, actT = 0, goal = 0, lastHp = 100, shy = 0, knT = -1, ghostT = 0, blocked = 0, dirA = 0, dirT = 0, stuck = 0, lx = 0, lz = 0, esc = 0, escS = 1, circ = 1, jumpT = 0;
   const me = { cfg: C, answered: 0, missed: 0, walk: 0, wait: 0, ticks: 0, intent: '' };
-  const reachOf = (a) => (a.box ? a.box.f1 + (a.lunge ?? 0) : a.radius ? a.radius.r + a.radius.fwd + (a.lunge ?? 0) : a.arc ? a.arc.r : a.pulse ? a.pulse.r : 0);
+  const reachOf = (a) => (a.iron !== undefined ? a.iron + 18 + (a.lunge ?? 0) : a.box ? a.box.f1 + (a.lunge ?? 0) : a.radius ? a.radius.r + a.radius.fwd + (a.lunge ?? 0) : a.arc ? a.arc.r : a.pulse ? a.pulse.r : 0);
   me.blockedHit = () => { blocked++; };
   me.think = (sim, inp, seen) => {
     const h = sim.hero, E = sim.enemies; t += dt; me.ticks++;
