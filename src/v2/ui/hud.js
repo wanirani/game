@@ -590,10 +590,12 @@ export function createCanvasHud(game, opts = {}) {
     if (s.cross && s.cross.k <= 0.004) { if (atlas.ready) drawCross(ctx, s); return; }   // CROSSING: only the night badge is left on the picture
     // 1) world-anchored: enemy bars, lock ring, numbers, callouts, prompts
     const E = s.enemies, A = s.alpha ?? 1; let target = null;   // A: how far the picture stands between two ticks: bars and the lock ring move in every picture, with the body they belong to
+    let fly = false; if (s.numbers) for (let i = 0; i < s.numbers.length; i++) if (s.numbers[i].on !== false) { fly = true; break; }   // (the place of every body in the picture is asked only while a number looks for its own)
     if (E) for (let i = 0; i < E.length; i++) {   // MEND3: the bar sits just over his head as he is drawn; a boss has the big one at the top and no small one
       const e = E[i]; if (e.dead || e.state === 'dead') continue;
       if (hero.lock != null && e.id === hero.lock) target = e;
       if (e.hid || !e.active || (e._a3 && !e._a3.vis)) { if (e._hd !== undefined) e._hd[8] = e._hd[6] = -9999; continue; }
+      if (!fly && e !== target && e._hd !== undefined && (e.hp >= e.hpMax || e.def?.boss)) { e._hd[4] = clamp(e.hp / e.hpMax, 0, 1); continue; }
       const bx = mid(e._px, e.x, A), by = mid(e._py, e.y, A), bz = mid(e._pz, e.z, A), H = headOf(e, bx, by, bz, T.t);
       s.project(bx, by, bz, P); if (P.w <= 1) { H[8] = H[6] = -9999; continue; } const fy = P.y;
       s.project(bx + H[0], by + H[1], bz + H[2], P); const k = clamp(880 / P.w, 0.5, 1.4), hw = Math.max(11 * k, (fy - P.y) * 0.2); H[6] = P.x - hw; H[8] = P.x + hw; H[7] = P.y; H[9] = Math.max(fy, P.y + 20);
