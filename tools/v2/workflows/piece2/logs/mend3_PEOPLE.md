@@ -7,3 +7,7 @@ SEATS: eshville_past, for SCENES. Agnes (1951,289) bench, faces S · Edmund (190
 04:28 (3) BUILT: seats, Wolfram (hat, gun: held.js gear), pictures; waits for the one line in films2.js (see EDIT WANTED). CORRECTION to SEATS: Wolfram stands at (1822,264); Kael stands at (1988,204) before and after (beside the chair).
 04:28 (5) DONE chisel, chronicle, linen, shard, and the whip's end that Edmund ties (held.js HANDED / THINGS)
 04:35 (5 whip) BUILT: in talks the coil hangs at Kael's left hip, his hands are free (rope.js Belt, people.js _belt); in the fist again 0.26 s after the last word, at once when he strikes. Looking at all talks now
+FOR PLACES-1 (props3.js rope(), the line with G.tube('cloth', …, r, r, 5 …)): the bell rope is a smooth square stick, Elise now holds it with both hands (belltower.js actor row, x 270, z ZT+230). Exact edit, instead of that one line:
+    const n = Math.ceil(L / 10), at = (i, s) => { const f = i / n, a = i * 0.9 + s * 2.0944; return [x + 3 * (1 - f) + Math.cos(a) * r * 0.5, y + L * f, z - 2 * (1 - f) + Math.sin(a) * r * 0.5]; };   // three strands, twisted
+    for (let s = 0; s < 3; s++) for (let i = 0; i < n; i++) G.tube('cloth', at(i, s), at(i + 1, s), r * 0.62, r * 0.62, 5, { tint: [0.95 - s * 0.06, 0.82 - s * 0.06, 0.6 - s * 0.05], keep: true, vary: 0.2 });
+  and in belltower.js the rope's r 3.6 -> 2.4 (her fists close round it). About 800 triangles.

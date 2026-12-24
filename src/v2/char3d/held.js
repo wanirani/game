@@ -117,6 +117,7 @@ export const HANDED = {
   'hadwin.smithy.now': { 2: { id: 'hadwin', way: 'show', R: 'key', L: 'slip', of: 'key_order_silver' }, 4: { id: 'hadwin', way: 'show', R: 'key', L: 'slip', of: 'key_order_iron' } },   // of = the variant of the talk (one of its conditions): with the iron order page 2 is the rusted lump, the silver key lies under it (page 4)
   // MEND 3: what a line names is in the hand while it is said. `where` = the seat's own bench and board (seats.js); way 'own' = she goes on with what she does
   'table.knot': { 0: { hero: 'seat', seat: 'holdup', where: CHAIR, R: 'shard' }, 1: { hero: 'seat', seat: 'holdup', where: CHAIR, R: 'shard' }, 2: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' }, 3: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' }, 4: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' }, 5: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' } },
+  'p2.anchor_home.1': { 1: { hero: 'whip_give', also: { id: 'sera', way: 'whip_take' } } },   // his whip, the handle in her hand (game/rope.js Belt draws it from fist to fist)
   'keeper.greets': { 4: { id: 'keeper', way: 'offer', R: 'chisel' } },   // (the same words stand in both variants of the talk: the first one's number counts)
   'return.first': { 3: { id: 'alberto', way: 'book', both: 'book' } },
   'sera.square.now': { 0: { id: 'sera', way: 'own', both: 'linen', of: '!fell' } },

@@ -3,3 +3,4 @@
 04:16 4 rose hill: new skies (whole white moon 1697, whole red moon low behind the ridge tonight) + skyline (mountain, wooded ridge with firs): built, seen lane_0/1, wall_1
 04:27 4 done: skyline bent into an arc (talk cameras saw a second mirrored moon, a cut end, painted trees); lane, gorge, hill_past, hill_ghosts, bridge_sign, gate_held looked at
 04:32 5 walls: wallhead (corner stones + cap) on all door walls, lived-in lime for 1697 (soot, worn foot), bands round the corners (cloister, chapel, hall, mirror room), torn damask tonight: built, 8 views looked at
+04:38 5 walls: jamb slit closed, soot now starts at the flame, damask flaps calmer; all 43 convent views of both nights looked at, draws at most +2

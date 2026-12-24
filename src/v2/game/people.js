@@ -39,7 +39,7 @@ export class People {
     this.list = []; this.spots = []; this.target = null; this.talking = null; this.calm = true; this.tickN = 0;
     this.prompt = { action: 'confirm', label: '', x: 0, y: 0, z: 0, icon: 'interact', onTap: null };
     this.shown = [this.prompt]; this.none = [];
-    this.hand = { d: null, id: null, clip: null, hero: null, R: null, L: null, both: null, belt: false, M: new Float32Array(16) };   // MEND 2: what goes from hand to hand on this page of a talk (held.js HANDED)
+    this.hand = { d: null, id: null, clip: null, hero: null, R: null, L: null, both: null, belt: false, her: null, M: new Float32Array(16) };   // MEND 2: what goes from hand to hand on this page of a talk (held.js HANDED)
   }
   /** model ids the area's people need (for Cast.load) */
   static models(area) { const out = []; for (const a of area.actors) { const m = personBody(a); if (m && !out.includes(m)) out.push(m); } return out; }
@@ -113,9 +113,9 @@ export class People {
   }
   /** a new page is up: does somebody hand something over on it? */
   _handed(sc, dir) {
-    const H = this.hand, d = dir.d; H.d = d; H.id = H.clip = H.hero = H.R = H.L = H.both = null; if (d === null || !dir.keyOf) return;
+    const H = this.hand, d = dir.d; H.d = d; H.id = H.clip = H.hero = H.R = H.L = H.both = H.her = null; if (d === null || !dir.keyOf) return;
     const q = dir.keyOf.get(d.who + '|' + d.text), G = q ? HANDED[q.k]?.[q.i] : undefined; if (G === undefined || (G.of !== undefined && !q.v?.if?.includes(G.of))) return;
-    if (G.hero) { H.hero = sc.heroA ? (G.seat ? seatOf(sc.heroA, G.seat, G.where) : ways(sc.heroA, G.hero)) : null; if (H.hero !== null) for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]); return; }
+    if (G.hero) { H.hero = sc.heroA ? (G.seat ? seatOf(sc.heroA, G.seat, G.where) : armsOf(sc.heroA, G.hero) ?? ways(sc.heroA, G.hero)) : null; const q2 = G.also ? this.byId(G.also.id) : null; if (q2 && q2.on) { H.clip = armsOf(q2.a3, G.also.way); if (H.clip !== null) { H.id = q2.id; H.her = q2.a3; } } if (H.hero !== null) for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]); return; }
     const p = this.byId(G.id); if (!p || !p.on) return; H.clip = G.seat ? seatOf(p.a3, G.seat, G.where) : G.way === 'own' ? p.clip : ways(p.a3, G.way); if (H.clip === null) return;
     H.id = G.id; for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]);
   }
@@ -131,7 +131,7 @@ export class People {
   /** MEND 3: while he stands in a talk the hunter's whip hangs at his belt and his hands are free (rope.js Belt); it is back in his fist a quarter of a second after the last word, and at once when a fight begins */
   _belt(sc, dir, hero, dt) {
     const has = !!sc.whip && !!sc.wr && !!sc.duo && !!sc.duo.kit.whip, talk = has && !!dir && dir.mode === 'talk' && !(dir.seat.k > 0) && hero.onGround === true && !hero.dead, H = this.hand; if (sc.rope === null) { if (!talk) return; sc.rope = new Rope(sc); }
-    sc.rope.hang(talk, talk ? dir.cut === true : !has || hero.dead || !hero.onGround || !!hero.act || !!hero.move || !!hero.guard || !!hero.charging || hero.dashT > 0 || hero.hurtT > 0, dt);
+    sc.rope.hang(talk, talk ? dir.cut === true : !has || hero.dead || !hero.onGround || !!hero.act || !!hero.move || !!hero.guard || !!hero.charging || hero.dashT > 0 || hero.hurtT > 0, dt); if (sc.rope.belt !== null) sc.rope.belt.her = H.her;
     if (!talk || (H.hero !== null && !H.belt)) return; const mine = dir.S !== null && dir.S.k === 'hero', n = mine && dir.kindOf === 'say' && dir.actT < 0.7 + dir.len / 24 ? 'belt_talk' : dir.nodT < 0 && dir.nodT > -2.4 && dir.L !== null && dir.L.k === 'hero' ? 'belt_nod' : 'belt_idle'; H.belt = true; H.hero = armsOf(sc.heroA, n);
   }
   tick(sc, dt, hero, enemies, flag, hidden, busy) {
