@@ -28,7 +28,7 @@ export function initBran(S) {
   S.bran = {
     inp: { mx: 0.5, mz: 0.5, jump: false, jumpHeld: false, attack: false, attackHeld: false, dash: false, guard: false, lockNext: false, skill: false, bell: false, bellHeld: false, ult: false, src: null, set jumpUsed(v) { if (this.src !== null && this.src.jumpUsed === false) this.src.jumpUsed = v; } },
     hero: null, was: null, rays: 0.5, held: false, bufG: 0.5, bufS: 0.5, bufB: 0.5, bufU: 0.5, tap: 0.5, cd: 0.5, ramCd: 0.5, dx: 0.5, dz: 0.5, px: 0.5, pz: 0.5, left: 0.5, wind: 0.5, blow: false,
-    ride: [null, null, null, null, null], rideN: 0, touched: null, jolt: 0.5, joltX: 0.5, joltZ: 0.5, stop: 0.5, down: 0.5, anvil: 0, snd: -1,
+    ride: [null, null, null, null, null], rideN: 0, floor: false, touched: null, jolt: 0.5, joltX: 0.5, joltZ: 0.5, stop: 0.5, down: 0.5, anvil: 0, snd: -1,
     ringT: 0.5, ringR: 0.5, ringX: 0.5, ringY: 0.5, ringZ: 0.5, ringOn: false, ids: new Int32Array(SEEN), idN: 0,
     ux: 0.5, uz: 0.5, d0: 0.5, gap: 0.5, clock: 0.5, thrown: false, rest: false, heaveAt: 0.5, v: 0.5,
     shields: 0, line: false, run: false, hammer: false, front: 0.5, paid: 0.5,
@@ -85,6 +85,7 @@ export function branTools(S, h, dt, moving) {
   if (R.bufG > 0) R.bufG -= dt;
   if (h.act !== null && act(S, h, dt, moving)) { R.was = h.act; return true; }
   if (R.was !== h.act) { leave(S, h, R.was); R.was = h.act; }
+  if (h.move === BM.c3 && h.act === null) { if (h.moveT < BM.c3.hit[0]) R.floor = false; else if (!R.floor) { R.floor = true; S.hooks.spark?.(h.x + h.dirX * 62, h.y, h.z + h.dirZ * 50, 'slam'); sound(S, 'bran.floor', h); R.down = Math.max(R.down, 6); S.emit('floor', h); } }   // his third blow goes into the stones whether it finds anybody or not
   const mv = h.move, fall = mv !== null && mv.kind === 'plunge' && h.plungeLand === null, past = mv === null || (mv.kind === 'plunge' ? h.plungeLand !== null : h.moveT >= mv.hit[1]), feet = h.onGround && !fall;
   if (R.bufU > 0 && feet) { R.bufU = 0; oath(S, h); return true; }
   if (R.bufB > 0 && feet && past && h.bellCd <= 0) { R.bufB = 0; if (S.relief !== undefined && S.relief !== null && S.relief(S, h) === true) { R.was = h.act; return h.act !== null; } begin(S, h, 'bronze'); near(S, h); return true; }
@@ -102,7 +103,7 @@ function begin(S, h, kind) {
 /** what an act had taken is given back, however it ended (its own end, a blow, the story) */
 function leave(S, h, kind) {
   if (kind === null) return; const R = S.bran;
-  if (kind === 'ram') { h.dashT = 0; drop(S, h); S.emit('ram', h, 'end', null); }
+  if (kind === 'ram') { drop(S, h); S.emit('ram', h, 'end', null); }
   else if (kind === 'oath') { S.U.freeze = false; if (!R.hammer) { R.rays = Math.max(R.rays, R.paid); S.emit('oath', h, 'end', 1, h.x, h.y, h.z); } else S.emit('oath', h, 'end', 0, h.x, h.y, h.z); }
   else if (kind === 'plant') S.emit('plant', h, 'end');
   else if ((kind === 'shove' || kind === 'heave') && h.act !== 'shove' && h.act !== 'heave' && S.meet !== null) part(S);
@@ -219,12 +220,13 @@ function sound(S, name, at) { S.hooks.sound?.(name, at); }
 /** a blow of his has met somebody (Sim._hitEnemy, row.own): his own stillness, the push of the picture goes DOWN, the sound; every third one the anvil answers */
 export function struck(S, mv, e, blocked, kill) {
   const R = S.bran, st = mv.hitstop * (blocked ? 1.2 : 1); S.stop = Math.max(S.stop, st); R.stop = Math.max(R.stop, st); const dn = mv.str === 'F' ? 9 : mv.str === 'H' ? 5 : 4; if (dn > R.down) R.down = dn;
+  if (small(e.def) && !e.def.fly && !e.def.floats && !blocked && (mv.str === 'H' || mv.str === 'F')) e.jk += 50;   // (the picture: it leaves the ground, motion.js popUp)
   if (S._tick !== R.snd && mv.snd !== '') { R.snd = S._tick; sound(S, mv.snd, e); if (mv.kind === 'combo' && ++R.anvil % 3 === 0 && mv.snd !== 'bran.anvil') sound(S, 'bran.note', e); }
 }
 
 // ───────── the ram ─────────
 function ram(S, h, moving) {
-  const R = S.bran, Q = TUNE.bran; if (moving) S._face(h, h.ux, h.uz); else near(S, h); begin(S, h, 'ram'); h.queued = 0; R.ramCd = Q.ram[3]; R.rideN = 0; R.touched = null; R.left = 0; R.px = h.x; R.pz = h.z; h.hitIds.clear(); h.dashT = 0.05; h.vx = h.dirX * Q.ram[0]; h.vz = h.dirZ * Q.ram[0] * 0.82; h.parryT = 0; h.sweepWin = 0;
+  const R = S.bran, Q = TUNE.bran; if (moving) S._face(h, h.ux, h.uz); else near(S, h); begin(S, h, 'ram'); h.queued = 0; R.ramCd = Q.ram[3]; R.rideN = 0; R.touched = null; R.left = 0; R.px = h.x; R.pz = h.z; h.hitIds.clear(); h.vx = h.dirX * Q.ram[0]; h.vz = h.dirZ * Q.ram[0] * 0.82; h.parryT = 0; h.sweepWin = 0;
   S.emit('ram', h, 'start', null); sound(S, 'bran.charge', h); S.hooks.spark?.(h.x, h.y + 6, h.z, 'dust');
 }
 function drop(S, h) {   // the riders fly on
@@ -234,11 +236,11 @@ function rider(R, e) { for (let i = 0; i < R.rideN; i++) if (R.ride[i] === e) re
 function ramTick(S, h, dt, t, moving) {
   const R = S.bran, Q = TUNE.bran, V = Q.ram[0], E = S.enemies;
   if (R.left > 0) {   // stands behind what he struck, the shield still up
-    R.left -= dt; h.dashT = 0; brake(h, dt, 18); if (R.left <= 0 || h.bufJ > 0) { if (R.held && h.bufJ <= 0) { leaveTo(S, h, 'shield'); h.guard = true; h.actT = 0; return true; } return out(S, h); } return true;
+    R.left -= dt; brake(h, dt, 18); if (R.left <= 0 || h.bufJ > 0) { if (R.held && h.bufJ <= 0) { leaveTo(S, h, 'shield'); h.guard = true; h.actT = 0; return true; } return out(S, h); } return true;
   }
   if (dt > 0 && t > dt * 1.5) { const gx = h.x - R.px, gz = h.z - R.pz; if (gx * gx + gz * gz < V * V * dt * dt * 0.16) { wall(S, h); return true; } }   // he himself ran against something
   R.px = h.x; R.pz = h.z; if (moving) { S._tr = Q.ram[2] * dt; turnStick(S, h); }
-  h.vx = h.dirX * V; h.vz = h.dirZ * V * 0.82; h.dashT = 0.05; steps(S, h, dt);
+  h.vx = h.dirX * V; h.vz = h.dirZ * V * 0.82; steps(S, h, dt); if (S.brkLive > 0 && dt > 0) S.breakAt(h.x + h.dirX * 30, h.z + h.dirZ * 30, 34, 'ram');
   // whom the shield meets
   for (let i = 0; i < E.length; i++) {
     const e = E[i], D = e.def; if (e.dead || e.state === 'dead' || e.hid || e.buried || !e.solid || e === S.meet || (e.state === 'attack' && e.phase === 'strike' && e.atk !== null && e.atk.charge === true) || h.hitIds.has(e.id) || Math.abs(e.y - h.y) > 70) continue; const dx = e.x - h.x, dz = e.z - h.z, f = dx * h.dirX + dz * h.dirZ, l = Math.abs(dz * h.dirX - dx * h.dirZ); if (f < -4 || f > h.r + e.r + 26 || l > e.r + 30) continue;
@@ -252,7 +254,7 @@ function ramTick(S, h, dt, t, moving) {
   }
   // the riders: side by side on the shield; the one who cannot go on is at a wall
   for (let i = 0; i < R.rideN; i++) {
-    const e = R.ride[i]; if (e.dead || e.state === 'dead') continue; const s = i === 0 ? 0 : (i % 2 === 1 ? 1 : -1) * (i > 2 ? 34 : 20), d = h.r + e.r + 12 + (i > 2 ? 16 : i > 0 ? 8 : 0), tx = h.x + h.vx * dt + h.dirX * d - h.dirZ * s, tz = h.z + h.vz * dt + h.dirZ * d + h.dirX * s;
+    const e = R.ride[i]; if (e.dead || e.state === 'dead') continue; const s = i === 0 ? 0 : (i % 2 === 1 ? 1 : -1) * (i > 2 ? 34 : 20), d = h.r + e.r + 17 + (i > 2 ? 16 : i > 0 ? 8 : 0), tx = h.x + h.vx * dt + h.dirX * d - h.dirZ * s, tz = h.z + h.vz * dt + h.dirZ * d + h.dirX * s;
     e.stagger = 0.2; e.state = 'stagger'; e.stun = 0; e.kx = e.kz = 0; e.atk = null; e.phase = null; e.tele = 0; const x0 = e.x, z0 = e.z; S.ex = tx - e.x; S.ez = tz - e.z; const wx = S.ex, wz = S.ez; S._emq(e); e.dirX = -h.dirX; e.dirZ = -h.dirZ;
     if (dt > 0 && t > 0.05) { const ox = tx - e.x, oz = tz - e.z, along = ox * h.dirX + oz * h.dirZ; if (along > 10 && (e.x - x0) * wx + (e.z - z0) * wz < 0.4 * (wx * wx + wz * wz) && !S.clearLine(e.x, e.z, e.x + h.dirX * (e.r + 40), e.z + h.dirZ * (e.r + 40), e.y + 40)) { wall(S, h); return true; } }
   }
@@ -260,7 +262,7 @@ function ramTick(S, h, dt, t, moving) {
   if (t >= Q.ram[1]) { drop(S, h); stopRam(S, h); R.left = 0.06; }
   return true;
 }
-function stopRam(S, h) { const R = S.bran; drop(S, h); R.left = TUNE.bran.ram[4]; h.vx = 0; h.vz = 0; h.dashT = 0; }
+function stopRam(S, h) { const R = S.bran; drop(S, h); R.left = TUNE.bran.ram[4]; h.vx = 0; h.vz = 0; }
 /** a wall: whoever is between it and the shield */
 function wall(S, h) {
   const R = S.bran, n = R.rideN; R.rideN = 0;

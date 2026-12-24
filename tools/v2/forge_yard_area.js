@@ -28,7 +28,15 @@ const FORGE = {
       deco('coalheap', x + 1040, 0, 800, { w: 130 }), deco('smithanvil', x + 480, 0, 520, { hot: true }), deco('firecup', x + 90, 0, 760), deco('firecup', x + 1410, 0, 760), L(x + 750, 120, 640, 560, now ? RED : [1, 0.6, 0.26], 1.25), L(x + 750, 420, 560, 900, now ? [0.95, 0.6, 0.5] : HONEY, 0.75), L(x + 750, 300, 200, 700, now ? [0.7, 0.6, 0.62] : HONEY, 0.45)],
     changing: [{ id: 'y_bell', mesh: 'anchorbell', x: x + 750, z: 610, y: 232, w: 104, h: 172, d: 30, flag: 'p4_yard_c', from: 'still', to: 'still', move: 'ring', secs: 9, pivot: 157, look: { only: 'bell', state: now ? 'dead' : 'rope' } }] }),
 };
-const WEST = {};
+const GROUND = (x, w, holes = null) => (holes ?? [[0, 0, w, ZW]]).map(([a, z, ww, d]) => ({ t: 'floor', x: x + a, z, w: ww, d, mat: 'stone', kit: { mat: 'soil', cell: 60 } }));
+const WEST = {
+  gate: (x, now) => ({ w: 1000, wall: null, parts: [deco('fortgate', x + 500, 0, 470), deco('fortwall', x + 130, 0, 480, { w: 260, steps: -1, h: 260 }), deco('fortwall', x + 870, 0, 480, { w: 260, steps: 1, h: 230 }), deco('fortlamp', x + 330, 0, 330), deco('fortlamp', x + 670, 0, 330, { side: -1 }), deco('sunmark', x + 380, 0, 210), deco('farfort', x + 800, 60, 1500, {}), L(x + 354, 128, 300, 320, HONEY, now ? 0 : 1), L(x + 646, 128, 300, 320, HONEY, now ? 0 : 1), L(x + 500, 90, 560, 380, now ? RED : HONEY, 0.8)],
+    changing: [{ id: 'w_leaves', mesh: 'fortleaves', x: x + 500, z: 490, w: 176, h: 172, flag: 'p4_yard_a', from: 'shut', to: 'open', move: 'swing', secs: 1.4, sound: 'door' }] }),
+  building: (x, now) => ({ w: 1100, wall: null, parts: [deco('fortwall', x + 380, 0, 560, { w: 640, h: 260 }), deco('scaffold', x + 270, 0, 556, { w: 280, h: 250 }), deco('stonehoist', x + 760, 0, 470), deco('blockstack', x + 900, 0, 330), deco('blockstack', x + 1010, 0, 420, { nx: 3, a: -0.4 }), deco('sunbanner', x + 560, 20, 558, { h: 160, w: 54 }), deco('fortlamp', x + 640, 0, 380), deco('smithanvil', x + 120, 0, 340), L(x + 664, 128, 350, 380, HONEY, now ? 0 : 1), L(x + 300, 180, 380, 460, now ? RED : HONEY, 0.5)] }),
+  ditch: (x, now) => ({ w: 1000, wall: null, floors: GROUND(x, 1000, [[0, 0, 1000, 260], [0, 420, 1000, 200]]), cam: { pitch: 30 * D }, parts: [deco('ditch', x + 500, 0, 260, { w: 1000, d: 160 }), { t: 'blocker', x, z: 262, w: 1000, d: 156, y: -300, h: 700 }, deco('charposts', x + 190, 0, 470), deco('charposts', x + 840, 0, 500, { n: 4, w: 200 }), deco('watchwall', x + 520, 0, 610), L(x + 500, 160, 420, 420, now ? RED : HONEY, 0.6)],
+    changing: [{ id: 'w_slab', mesh: 'rollslab', x: x + 500, z: 140, w: 150, h: 34, d: 210, flag: 'p4_yard_a', from: 'near', to: 'over', move: 'slide', slide: [0, 0, 200], secs: 1.8, sound: 'slide', look: { d: 210, travel: [0, 200] } }], spawn: [330, 130] }),
+  ranch: (x, now) => ({ w: 1100, wall: null, parts: [deco('burntbarn', x + 420, 0, 480), deco('charposts', x + 860, 0, 440), deco('charposts', x + 120, 0, 250, { n: 3, w: 130 }), deco('sunbanner', x + 860, 0, 560, { free: true }), deco('coalheap', x + 940, 0, 330, { hot: now ? 0.5 : 0, w: 70, d: 44, h: 18, n: 18 }), L(x + 420, 70, 500, 380, now ? RED : HONEY, 1.0), L(x + 860, 90, 380, 260, now ? RED : HONEY, 0.5)] }),
+};
 
 function yard(id, name, bays, now) {
   const P = [], anchors = [], changing = [], sections = [], spawns = {}, F = {}; let x = 0; const forge = id.includes('forge'), HT = 380;
@@ -44,7 +52,7 @@ function yard(id, name, bays, now) {
   const light = forge ? (now ? { ambient: [0.34, 0.29, 0.3], moon: [0.06, 0.06, 0.08], key: [0.5, 0.34, 0.28, 2], rimK: 2.6 } : { ambient: [0.5, 0.42, 0.33], moon: [0.14, 0.12, 0.1], key: [0.56, 0.44, 0.32, 2], rimK: 2.4 })
     : now ? { ambient: [0.34, 0.33, 0.36], moon: [0.5, 0.46, 0.5], key: [0.5, 0.4, 0.4, 1.8], rimK: 2.4 } : { ambient: [0.36, 0.38, 0.46], moon: [0.6, 0.62, 0.72], key: [0.42, 0.42, 0.5, 1.8], rimK: 2.0 };
   return { id, name, era: now ? 'now' : 'past', twin: null, room: 'hall', rooms: Object.fromEntries(Object.keys(bays).map((k) => [k, 'hall'])), music: null,
-    stage: { id, name, wear: now ? 'now' : 'past', sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -7 * D, top: [0.02, 0.018, 0.024] },
+    stage: { id, name, wear: now ? 'now' : 'past', ...(forge ? {} : { ground: now ? 'west_now' : 'west_past' }), sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -7 * D, top: [0.02, 0.018, 0.024] },
       fog: forge ? { color: now ? [0.075, 0.045, 0.042] : [0.12, 0.085, 0.055], near: 1000, far: 3200, max: 0.9 } : { color: now ? [0.15, 0.135, 0.14] : [0.13, 0.14, 0.18], near: 1000, far: 3400, max: 0.9 },
       light: { ...light, moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78] }, sections, parts: P, decals: [] },
     spawns: { ...spawns, default: spawns[Object.keys(bays)[0]] }, exits: [], actors: [], enemies: [], triggers: [], interact: [{ id: 'yard_rest', kind: 'rest', x: 60, z: 160, r: 60, label: '촛불', event: 'rest' }], anchors, breakables: [], changing };

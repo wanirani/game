@@ -531,3 +531,12 @@ node tools/v2/animlib_extract.mjs assets/v2/char3d/<캐릭터>.glb <애니메이
 - **앉은 사람을 새로 둘 때**: 식탁이나 긴 의자에 앉히려면 `pose: 'table'` 과 함께 그 가구의 치수를 `at: { bench, board, edge }`(앉는 높이 · 상 높이 · 상 끝까지의 거리, px)로 준다. 바닥에 앉거나 무릎을 꿇거나 서서 하는 손 모양은 `way:` 로 고른다(`seats.js` `FLOOR`: `hurt` 다쳐서 바닥에 앉음 · `tend` 곁에서 돌봄 · `fret` 두 손을 모으고 서서 어깨 너머를 봄 …). `pose: 'sit'` 은 의자가 정말로 그 아래에 있을 때에만 쓴다.
 - **무릎 꿇은 사람 둘을 세웠다**: 뒤틀린 문 앞의 여자(`trapped`)와 노점 여자(`stallkeeper`)는 게임 화면에서 키가 아주 작은 사람으로 보였다. 지금은 `fret` 으로 서 있다.
 
+
+## 18. 새벽 서약의 몸 (PIECE 4 BODIES, 2026-12-24) — `src/v2/char3d/oath.js`, `src/v2/char3d/oathclips.js`
+
+- **몸**: `bran` 1.88 m · `gareth` 2.40 m · `osvin` 1.76 m · `ember_knight` 1.80 m. 새 몸의 손뼈는 엄지 쪽이 +Z 다(옛 몸은 반대). 그래서 이 몸들이 쥐는 무기는 `CARRIES[몸].grip[무기]` 에 rotX 84~90 으로 따로 적는다.
+- **드는 층 `Hold`** (`a3.rig.hold`, 다른 몸은 null): 클립의 자세와 발을 맞춘 다음 `Rig.poseJ()` 안에서 `rig.world` 만 고친다. 브란(`shield`)은 클립마다 정해진 자세(carry · run · ready · guard · swing · thrust · plant · kneel · loose · fallen · lean)로 왼팔이 방패를 든다. 가레스(`two`)는 오른손이 도끼를 이끌고 왼손이 자루를 따라간다. 팔이 모자라면 도끼를 최대 26 cm 당기고, 그래도 닿지 않으면 왼손을 놓는다.
+  - `hold.want = 'guard' | 'plant' | …` 은 어떤 클립 위에도 그 자세를 얹는다(`''` = 클립이 정한다). `hold.X` = 그려진 방패의 행렬(모델 공간, +Y 윗변, +Z 앞면), `hold.off` = 왼손바닥에서 자루까지의 거리(m).
+- **이 몸들만의 클립** (`oathClips`): bran `shield_plant` `shield_ram` `guard_run` · ember_knight, gareth `relieve` `relieved` `rise_again` · ember_knight `rattle` · osvin `lean`. 도서관 클립 11개는 `grounded()` 가 발바닥이나 무릎이 바닥에 닿게 골반을 옮긴 사본을 쓴다.
+- **달아오른 쇠**: `a3.opt.heat` 0(검은 쇠) … 1(하얗게 단 쇠), 무기도 따라간다. −1 은 해당 없음. `a3.clasp` 0(닫힘, 어둡다) … 1(열림, 하얗다), `a3.helm = false` 는 투구를 벗긴다. 투구와 조임쇠는 `tools/v2/gareth_props.py` 가 만든다.
+- **재는 법**: `node tools/v2/oath_check.mjs [--v]` (방패 못이 바닥에 박히지 않는지, 눈높이, 왼손과 자루) · `body3d_check.mjs --only people --ids bran,gareth,osvin,ember_knight` · 그림은 `body4_shot.mjs`, 게임 안에서는 `oath_look.mjs`. 수염은 `beard_stiff.py` 가 턱에 붙였다.

@@ -15,7 +15,7 @@ let bad = 0; const errs = [];
 try {
   const o = contextOptions(DEV), ctx = await browser.newContext({ ...o, deviceScaleFactor: Number(args.dpr || 1.5) }), page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text().slice(0, 300)); }); page.on('pageerror', (e) => errs.push('[pageerror] ' + e.message + (e.stack ?? '').split('\n').slice(0, 4).join('|')));
-  await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2area=${args.area || 'eshville_now'}&piece=4&callers=${args.callers || 'sera,bran'}${args.q ? '&' + args.q : ''}`);
+  await page.goto(`http://localhost:${port}/index.html?scene=v2g&area=${args.area || "eshville_now"}&v2auto=0&v2story=${args.story ? 1 : 0}&piece=4&callers=${args.callers || 'sera,bran'}${args.q ? '&' + args.q : ''}`);
   await page.waitForFunction(() => window.__v2 && (window.__v2.ready || window.__v2.error), null, { timeout: 90000 });
   await page.evaluate((left) => {
     const v = window.__v2, sc = v.scene, g = window.__game; g._pageHidden = true; const F = (window.__F = { sc, calm: true });
@@ -42,9 +42,9 @@ try {
     await touch('touchMove', b.x - 58, b.y + 4); await T(1); await touch('touchEnd'); await thumb(null); await T(30); await shot(tag + '_5'); await shot(tag + '_5c', clip); console.log(JSON.stringify(await st()));
   } else if (PLAN === 'strip') {
     await page.evaluate(() => { const { sc } = window.__F, S = sc.sim, h = S.hero; let b = null, d = 1e9; for (const e of S.enemies) { if (e.dead || e.def.boss) continue; const q = Math.hypot(e.x - h.x, e.z - h.z); if (q < d) { d = q; b = e; } } window.__F.foe = b; if (b) { b.active = true; b.x = h.x + 150; b.z = h.z; b.y = h.y; b.hp = b.hpMax = 900; } h.dirX = 1; h.dirZ = 0; });
-    const b = await button(); if (args.pick !== 'none') await page.evaluate(() => { const C = window.__F.sc.sim.chooser; C.pick = C.list.indexOf('bran'); }); await T(3);
-    const frames = String(args.frames || '16,2,2,2,2,3,4,6,10,20,40,60,70,4,5,6,6,6').split(',').map(Number); let i = 0, t = 0; await touch('touchStart', b.x, b.y); await T(4); await touch('touchEnd');
-    for (const n of frames) { if (args.blow && i === 8) await page.evaluate(() => { const { sc, foe } = window.__F, S = sc.sim, A = S.ally; foe && (foe.x = A.x + 46, foe.z = A.z); }); await T(n); t += n; await draw(); const p = await page.evaluate(() => { const { sc } = window.__F, A = sc.ally, h = sc.sim.hero, m = sc._vp ?? sc.vp; return { i: A.info(), hx: h.x, hz: h.z }; }); await shot(`strip_${DEV}_${String(i).padStart(2, '0')}`); console.log(i, (t / 60 + 4 / 60).toFixed(3), JSON.stringify(p)); i++; }
+    const b = await button(); if (args.pick !== 'none') await page.evaluate(() => { const C = window.__F.sc.sim.chooser; C.pick = C.who = C.list.indexOf('bran'); }); await T(20); console.log(JSON.stringify(await st()));
+    const frames = String(args.frames || '9,2,2,2,2,2,3,5,8,14,30,6,8,20,60,72,4,5,6,6,7').split(',').map(Number); let i = 0, t = 0; await touch('touchStart', b.x, b.y); await T(4); await touch('touchEnd');
+    for (const n of frames) { if (args.blow && i === 10) await page.evaluate(() => { const { sc, foe } = window.__F, S = sc.sim, A = S.ally; if (foe) { foe.x = A.x + 46; foe.z = A.z; const E = foe.def.attacks?.[0] ?? {}; window.__F.calm = false; } S.ally.jolt = 1; S.emit('ally', A, 'jolt', foe); }); await T(n); t += n; await draw(); const p = await page.evaluate(() => { const { sc } = window.__F, A = sc.ally, h = sc.sim.hero, m = sc._vp ?? sc.vp; return { i: A.info(), hx: h.x, hz: h.z }; }); await shot(`strip_${DEV}_${String(i).padStart(2, '0')}`); console.log(i, (t / 60 + 4 / 60).toFixed(3), JSON.stringify(p)); i++; }
   } else {
     const say = (n, ok, x) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'BAD  ') + n, ok ? '' : JSON.stringify(x)); };
     const b = await button(), run = async (hold, path, after = 26) => { await reset(); await T(2); const r0 = (await st()).reso; await touch('touchStart', b.x, b.y); await T(hold); let s = null; for (const [dx, dy, n] of path) { await touch('touchMove', b.x + dx, b.y + dy); await T(n); } s = await st(); await touch('touchEnd'); await T(after); const e = await st(); return { r0, mid: s, end: e, cost: +(r0 - e.reso).toFixed(2) }; };

@@ -27,7 +27,7 @@ export const ART = { banner: R(8, 8, 248, 748), sun: R(8, 764, 256, 1012), cloth
 /** a local frame: P(u, h, w) -> world; a = 0: u to the right, w towards the camera (-z); a turns it round the upright */
 export const at = (x, y, z, a = 0) => { const c = Math.cos(a), s = Math.sin(a); return (u, h, w = 0) => [x + c * u + s * w, y + h, z + s * u - c * w]; };
 /** four corners (a b c d going round) that look away from `inside` */
-export function face(G, mat, a, b, c, d, inside, o = {}) { let n = unit(cross(sub(c, a), sub(d, b))); const m = [(a[0] + c[0]) / 2 - inside[0], (a[1] + c[1]) / 2 - inside[1], (a[2] + c[2]) / 2 - inside[2]]; if (dot(n, m) < 0) n = [-n[0], -n[1], -n[2]]; G.quad4(mat, a, b, c, d, n, o); }
+export function face(G, mat, a, b, c, d, inside, o = {}) { let n = unit(cross(sub(c, a), sub(d, b))); const m = [(a[0] + c[0]) / 2 - inside[0], (a[1] + c[1]) / 2 - inside[1], (a[2] + c[2]) / 2 - inside[2]]; if (dot(n, m) < 0) n = [-n[0], -n[1], -n[2]]; if (o.shade && !o.mul) { const s = (p) => { const k = o.shade(p[0], p[1]); return [k, k, k]; }; o = { ...o, mul: [s(a), s(b), s(c), s(d)] }; } G.quad4(mat, a, b, c, d, n, o); }
 /** a box in the frame P. faces F (towards w1) K L R T B. tk = the brightness of its top */
 export function box8(G, mat, P, u0, u1, h0, h1, w0, w1, o = {}) {
   const f = o.faces ?? 'FLRT', c = P((u0 + u1) / 2, (h0 + h1) / 2, (w0 + w1) / 2), k = o.k ?? 1, q = (a, b, e, d, kk) => face(G, mat, a, b, e, d, c, { ...o, k: k * kk });
@@ -97,7 +97,7 @@ function lump(G, x, y, z, s, sd, q) {
 /** a heap of coals, w x d, hgt high in the middle; hot 0 (dead) .. 1: broken lumps on a dark mound, the light between them */
 export function coals(G, x, y, z, w, d, hgt, hot, seed = 1, n = 30) {
   G.lathe('white', x, z, [[w / 2, y], [w * 0.4, y + hgt * 0.45], [w * 0.2, y + hgt * 0.82], [0, y + hgt * 0.92]], 12, hot > 0 ? { sq: d / w, emis: (p) => { const k = 0.35 + 0.65 * vnoise(p[0] / 9, p[2] / 7); return [1.5 * hot * k, 0.4 * hot * k * k, 0.07 * hot * k * k]; }, fog: 0.5 } : { sq: d / w, tint: [0.12, 0.115, 0.135], vary: 0.4 });
-  for (let i = n - 1; i >= 0; i--) { const a = i * 2.39996 + seed, t = Math.sqrt((i + 0.4) / n), sn = Math.sin(a); if (sn > 0.72 && t > 0.6) continue; const ex = x + Math.cos(a) * w * 0.46 * t, ez = z + sn * d * 0.46 * t, s = Math.sqrt(w * d / n) * (0.42 + 0.3 * hash(i, seed)), g = hash(i + 3, seed) * hot; lump(G, ex, y + hgt * (1 - t ** 1.7) * 0.93 + s * 0.2, ez, s, i + seed * 3, hot > 0 && g > 0.22 ? { emis: 1, tint: [0.3 + 1.0 * g, 0.05 + 0.5 * g * g, 0.03 + 0.1 * g * g], fog: 0.4 } : { tint: hash(seed, i) > 0.6 ? [0.3, 0.29, 0.34] : [0.2, 0.19, 0.225], vary: 0.2 }); }
+  for (let i = n - 1; i >= 0; i--) { const a = i * 2.39996 + seed, t = Math.sqrt((i + 0.4) / n), sn = Math.sin(a); if (sn > 0.72 && t > 0.6) continue; const ex = x + Math.cos(a) * w * 0.46 * t, ez = z + sn * d * 0.46 * t, s = Math.sqrt(w * d / n) * (0.42 + 0.3 * hash(i, seed)), g = hash(i + 3, seed) * hot; lump(G, ex, y + hgt * (1 - t ** 1.7) * 0.93 + s * 0.2, ez, s, i + seed * 3, hot > 0 && g > 0.22 ? { emis: 1, tint: [0.3 + 1.0 * g, 0.05 + 0.5 * g * g, 0.03 + 0.1 * g * g], fog: 0.4 } : { tint: (hash(seed, i) > 0.6 ? [0.3, 0.29, 0.32] : [0.2, 0.19, 0.21]).map((e) => e * (hot > 0 ? 0.5 : 0.85)), vary: 0.2 }); }
 }
 
 // ---------- chains ----------
@@ -151,7 +151,7 @@ Object.assign(PROPS, {
   /** COAL HEAP { w 120, d 70, h 34, hot 0 } a shovel stands in it when o.shovel */
   coalheap(G, x, y, z, o = {}) {                                                              // 150
     const w = o.w ?? 120, d = o.d ?? 70, h = o.h ?? 34, C = pal(night(o)), sd = Math.round(Math.abs(x) * 0.3) % 50 + 5; coals(G, x, y, z, w, d, h, o.hot ?? 0, sd, o.n ?? 44);
-    for (let i = 0; i < 7; i++) { const a = -0.3 - i * 0.42, e = w * (0.52 + 0.1 * hash(i, sd)), s = 2.4 + 2.6 * hash(sd, i); lump(G, x + Math.cos(a) * e, y + s * 0.5, z + Math.sin(a) * e * d / w, s, i, { tint: [0.24, 0.23, 0.27], vary: 0.2 }); }
+    for (let i = 0; i < 7; i++) { const a = -0.3 - i * 0.42, e = w * (0.52 + 0.1 * hash(i, sd)), s = 2.4 + 2.6 * hash(sd, i); lump(G, x + Math.cos(a) * e, y + s * 0.5, z + Math.sin(a) * e * d / w, s, i, { tint: [0.15, 0.14, 0.15], vary: 0.2 }); }
     if (o.shovel) { const a = [x + w * 0.1, y + h * 0.5, z - d * 0.2], b = [x + w * 0.34, y + h + 58, z + 4]; G.tube('timber', a, b, 1.7, 1.7, 6, { tint: C.wood }); G.quad4('metal', add(a, [-8, -9, 0]), add(a, [6, -13, -3]), add(a, [9, 4, -1]), add(a, [-5, 8, 0]), unit([0.1, 0.3, -1]), { tint: C.iron, keep: true }); }
     shadow(G, x, y, z, w * 0.58, d * 0.6, 0.5);
   },
@@ -452,7 +452,7 @@ Object.assign(PROPS, {
     for (const s of [-1, 1]) { pipe(G, [P(s * (w / 2 + 12), 0, 26), P(s * (w / 2 + 12), 236, 26), P(s * (w / 2 - 18), 268, 40), P(s * (w * 0.385), 470, 40), P(s * (w * 0.385), h + 70, 40)], 9, { tint: C.copper, vary: 0.24 }, C); pipe(G, [P(s * (w / 2 + 38), 0, 14), P(s * (w / 2 + 38), h + 70, 14)], 6, { tint: C.iron, vary: 0.24 }, C); const c = P(s * (w / 2 + 12), 128, 37); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, b = (i + 1) / 8 * 6.2832; G.tube('metal', [c[0] + Math.cos(a) * 13, c[1] + Math.sin(a) * 13, c[2]], [c[0] + Math.cos(b) * 13, c[1] + Math.sin(b) * 13, c[2]], 2, 2, 4, { tint: C.rust }); } G.tube('metal', add(c, [-12, 0, 0]), add(c, [12, 0, 0]), 1.6, 1.6, 4, { tint: C.rust }); G.tube('metal', add(c, [0, -12, 0]), add(c, [0, 12, 0]), 1.6, 1.6, 4, { tint: C.rust }); }
     { const Q = tower((u, hh, ww) => P(u, h + hh, ww), w * 0.7, w * 0.44, d * 0.72, d * 0.42, 92); for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) face(G, 'metal', Q(i)(k / 2, 0), Q(i)((k + 1) / 2, 0), Q(i)((k + 1) / 2, 1), Q(i)(k / 2, 1), P(0, h + 40, 0), { ...I, tint: C.copper }); }
     // embers in its cracks (they breathe by the glow over them)
-    if (o.cracks !== false) for (const [u, hh, a, n] of [[-96, 170, 1.9, 6], [100, 190, 1.1, 7], [-60, 330, 0.7, 5], [70, 420, 2.3, 5], [-110, 60, 2.2, 3], [112, 70, 0.8, 3]]) vein(G, FP, crooked(u, hh, a, n, 19, Math.round(u + hh)), 2.6, 0.9, { k: old ? 0.9 : 0.45 });
+    if (o.cracks !== false) for (const [u, hh, a, n] of [[-96, 170, 1.9, 6], [100, 190, 1.1, 7], [-60, 330, 0.7, 5], [70, 420, 2.3, 5], [-110, 60, 2.2, 3], [112, 70, 0.8, 3]]) vein(G, FP, crooked(u, hh, a, n * 2, 10, Math.round(u + hh)), 1.9, 0.9, { k: old ? 0.9 : 0.45 });
     shadow(G, x, y, z - d * 0.6, w * 0.6, d * 0.9, 0.5);
   },
   /**

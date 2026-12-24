@@ -1309,7 +1309,7 @@ export class Sim {
         this.ex = (-dx / d) * p * wa; this.ez = (-dz / d) * p * wa; this._emq(a); this.ex = (dx / d) * p * wb; this.ez = (dz / d) * p * wb; this._emq(b);
       }
       // 영웅과 겹치지 않게 (구르는 동안은 지나갈 수 있다 — 갑주의 등 뒤로 돌아가는 길)
-      if (!h.dead && h.dashT <= 0 && h.onGround && !a.def.fly && a.solid && Math.abs(a.y - h.y) < 40) {
+      if (!h.dead && h.dashT <= 0 && h.act !== 'ram' && h.onGround && !a.def.fly && a.solid && Math.abs(a.y - h.y) < 40) {
         const dx = h.x - a.x, dz = h.z - a.z, d2 = dx * dx + dz * dz, R = a.r + h.r + 10;   // 몸이 겹쳐 보이지 않을 만큼
         if (d2 < R * R && d2 > 1e-4) { const d = Math.sqrt(d2), p = Math.min(R - d, 240 * dt); this.qx = (dx / d) * p * 0.7; this.qz = (dz / d) * p * 0.7; this._mq(h); this.ex = (-dx / d) * p * 0.3 * (1 - a.def.weight); this.ez = (-dz / d) * p * 0.3 * (1 - a.def.weight); this._emq(a); }
       }

@@ -57,7 +57,7 @@ export const KMATS = {
   ironwall: { tex: 'k_iron', tile: 236, tint: [1.0, 1.0, 1.04] },              // riveted plates, rust run down from the bolts (a course is 59 high)
   ironfloor: { tex: 'k_ironfloor', tile: 216, tint: [1.0, 1.0, 1.02] },        // worn floor plates, 72 square
   sootstone: { tex: 'k_soot', tile: 232, tint: [1.0, 1.0, 1.03] },             // big soot-black blocks (a course is 46 high)
-  fortstone: { tex: 'k_fort', tile: 260, tint: [0.98, 0.98, 1.0] },            // 1697: pale new dressed stone (a course is 43 high)
+  fortstone: { tex: 'k_fort', tile: 260, tint: [0.7, 0.68, 0.68] },            // 1697: pale new dressed stone (a course is 43 high)
   fortburnt: { tex: 'k_fort', tile: 260, tint: [0.5, 0.48, 0.5] },             // tonight: the same stone after the fire
   forgeart: { tex: 'k_forgeart', tile: 1, tint: [1, 1, 1] },                    // banner, half sun, the seven plates
   copper: { tex: 'k_trim', reg: 'metal', tile: 70, tint: [1.5, 0.82, 0.5] },

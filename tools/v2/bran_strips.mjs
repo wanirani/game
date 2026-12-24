@@ -31,10 +31,22 @@ try {
   const page = await (await browser.newContext({ ...contextOptions(String(A.device ?? 'fold_open')), deviceScaleFactor: 1 })).newPage(); page.on('pageerror', (e) => errs.push(e.message + ' ' + (e.stack ?? '').split('\n')[1])); page.on('console', (m) => { if (m.type() === 'error') errs.push('[c] ' + m.text().slice(0, 300)); });
   await page.goto(`http://localhost:${port}/index.html?scene=v2g&piece=4&hero=bran&area=lab2&foes=0&v2res=${A.res ?? 1}`);
   await page.waitForFunction(() => window.__v2?.scene?.duo?.yard === true || window.__v2?.error, null, { timeout: 90000 });
+  await page.evaluate(() => {   // the gap between the shield's front and the nearest of the captain's iron (px; < 0 = inside), and how far each of their feet went since the last call
+    const FZ = [[0, 12.5], [8, 10.6], [16, 6.5], [24, 3.7], [29, 1]], front = (x) => { x = Math.abs(x); for (let i = 1; i < FZ.length; i++) if (x <= FZ[i][0]) { const a = FZ[i - 1], b = FZ[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return 1; }; let F0 = null;
+    window.__gap = (sc, h, e) => {
+      const A = sc.heroA, B = e._a3, W = A.offMatrix(A.place(h.x, sc.visY, h.z)); if (!W || B.kind !== 'yard_captain') return undefined; const s2 = W[0] ** 2 + W[1] ** 2 + W[2] ** 2, M = B.place(e.x, e.y, e.z), J = B.rig.jm; let best = 1e9, n = 0;
+      for (const p of B.asset.model.prims) { if (!p.pos || !p.joints) continue; for (let i = 0; i < p.pos.length / 3; i += 2) {
+        let x = 0, y = 0, z = 0; const a = p.pos[i * 3], b = p.pos[i * 3 + 1], c = p.pos[i * 3 + 2]; for (let k = 0; k < 4; k++) { const w = p.weights[i * 4 + k]; if (!w) continue; const j = p.joints[i * 4 + k] * 12; x += w * (J[j] * a + J[j + 1] * b + J[j + 2] * c + J[j + 3]); y += w * (J[j + 4] * a + J[j + 5] * b + J[j + 6] * c + J[j + 7]); z += w * (J[j + 8] * a + J[j + 9] * b + J[j + 10] * c + J[j + 11]); }
+        const X = M[0] * x + M[4] * y + M[8] * z + M[12] - W[12], Y = M[1] * x + M[5] * y + M[9] * z + M[13] - W[13], Z = M[2] * x + M[6] * y + M[10] * z + M[14] - W[14], lx = (W[0] * X + W[1] * Y + W[2] * Z) / s2, ly = (W[4] * X + W[5] * Y + W[6] * Z) / s2, lz = (W[8] * X + W[9] * Y + W[10] * Z) / s2; n++;
+        if (Math.abs(lx) < 28 && ly > -70 && ly < 58) { const d = lz - front(lx); if (d < best && d > -60) { best = d; window.__at = [lx | 0, ly | 0]; } } } }
+      const ft = (a, x, y, z) => ['footL', 'footR'].map((k) => { const m = a.place(x, y, z), o = a.rig.key.get(k) * 16, w = a.rig.world; return [m[0] * w[o + 12] + m[4] * w[o + 13] + m[8] * w[o + 14] + m[12], m[2] * w[o + 12] + m[6] * w[o + 13] + m[10] * w[o + 14] + m[14]]; }), F = [...ft(A, h.x, sc.visY, h.z), ...ft(B, e.x, e.y, e.z)], sl = F0 ? F.map((q, i) => Math.round(Math.hypot(q[0] - F0[i][0], q[1] - F0[i][1]))).join('/') : ''; F0 = F;
+      return n ? (best * Math.sqrt(s2)).toFixed(1) + '@' + window.__at + ' ft ' + sl : 'no verts';
+    };
+  });
   for (const [name, o] of Object.entries(ACTS)) {
     if (only && !only.includes(name)) continue; const ev = o.every && !A.every ? o.every : EV;
     await page.evaluate(([o]) => {
-      const g = window.__game, sc = window.__v2.scene, S = sc.sim, h = S.hero; g._pageHidden = true; for (const e of S.enemies) { if (e._a3) sc._free?.(e._a3); } S.enemies.length = 0; sc.actors.length = 0; h.x = 620; h.z = 480; h.vx = h.vz = 0; h.dirX = 1; h.dirZ = 0; h.act = null; h.move = null; h.hp = h.hpMax; h.lock = null; h.bellCd = h.callCd = 0; S.bran.rays = o.rays ?? 0; sc.heroA.dx = 1; sc.heroA.dz = 0; sc.cam.snap = true; sc.hud.draw = () => {};
+      const g = window.__game, sc = window.__v2.scene, S = sc.sim, h = S.hero; g._pageHidden = true; for (const p of sc.still?.list ?? []) p.x = -900; for (const e of S.enemies) { if (e._a3) sc._free?.(e._a3); } S.enemies.length = 0; sc.actors.length = 0; h.x = 620; h.z = 480; h.vx = h.vz = 0; h.dirX = 1; h.dirZ = 0; h.act = null; h.move = null; h.hp = h.hpMax; h.lock = null; h.bellCd = h.callCd = 0; S.bran.rays = o.rays ?? 0; sc.heroA.dx = 1; sc.heroA.dz = 0; sc.cam.snap = true; sc.hud.draw = () => {};
       const F = o.foes.map(([k, dx, dz, act]) => { const e = S.addEnemy({ kind: k, x: h.x + dx, z: h.z + dz, active: true }); e.cd = act ? 0.45 : 99; e.dirX = dx > 0 ? -1 : 1; e.dirZ = 0; if (k === 'skeleton_soldier') e.hp = e.hpMax = 200; return e; });
       if (S.__up === undefined) S.__up = S.constructor.prototype.update; const Y = (window.__yd = { i: 0, met: -1 }); const CH = { id: 't', dmg: 6, guard: 'block', parry: true, str: 'M', knock: 240 };
       S.update = function (dt, inp) {

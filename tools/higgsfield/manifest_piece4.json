@@ -681,7 +681,34 @@
    "ref": "09e23bc1",
    "job_id": "ed0f59fc-1069-4fb5-8b7c-3f1f57002dc5",
    "credits": 0.5
+  },
+  {
+   "char": "coals",
+   "step": "texture",
+   "model": "gpt_image_2_5",
+   "params": "1:1 1k medium",
+   "ref": "",
+   "job_id": "35403353-b2a2-45bb-b8da-509484857176",
+   "credits": 0.5
+  },
+  {
+   "char": "title_ch5",
+   "step": "picture",
+   "model": "gpt_image_2_5",
+   "params": "16:9 2k medium",
+   "ref": "bran_a3",
+   "job_id": "b6c8e4fc-3817-4afe-9b80-028cca6f6825",
+   "credits": 0.75
+  },
+  {
+   "char": "film_still_pot",
+   "step": "picture",
+   "model": "gpt_image_2_5",
+   "params": "16:9 2k medium",
+   "ref": "477abaf5 + cd97655d",
+   "job_id": "0173475f-d60c-48ad-b126-d506279ed1fa",
+   "credits": 0.75
   }
  ],
- "credits": 184.5
+ "credits": 186.5
 }

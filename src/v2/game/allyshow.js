@@ -103,15 +103,15 @@ export class AllyShow {
   /** on the floor, under every body: the half sun of pale gold light, and the dark spot under his feet */
   floor(b, a) {
     const g = this.sc.spr?.glow; if (!g) return; const L = this.L, mu = (g.u0 + g.u1) / 2, mv = (g.v0 + g.v1) / 2;
+    if (this.st !== '' && this.body.a3 !== null) { const x = this.px + (this.x - this.px) * a, y = this.py + (this.y - this.py) * a, z = this.pz + (this.z - this.pz) * a, A = this.sc.sim.ally, gy = this.st === 'fall' ? A.ny : A.y, up = 1 - Math.min(1, Math.max(0, y - gy) / 90), w = 20 + 12 * up; QC[0] = QC[1] = QC[2] = 0; QC[3] = 0.9 * this.al * up; QC[4] = 1; this._quad(b, x - w, gy + 0.9, z - w * 0.62, x + w, z + w * 0.62, this.sc.spr.blob, 1); }
     for (let i = 0; i < 2; i++) {
-      const l = L[i]; if (l.t < 0) continue; const u = l.t / l.life, on = Math.min(1, l.t / 0.05), k = on * (1 - ease((u - 0.3) / 0.7)), r = 78 * l.k * (0.72 + 0.28 * on + 0.2 * u), y = l.y + 1.2;
+      const l = L[i]; if (l.t < 0) continue; const u = l.t / l.life, on = Math.min(1, l.t / 0.05), k = on * (1 - ease((u - 0.3) / 0.7)), r = 66 * l.k * (0.72 + 0.28 * on + 0.2 * u), y = l.y + 1.2;
       QC[0] = GOLD[0]; QC[1] = GOLD[1]; QC[2] = GOLD[2]; QC[4] = 1;
       UP.u0 = g.u0; UP.u1 = g.u1; UP.v0 = g.v0; UP.v1 = mv; QC[3] = 0.85 * k; this._quad(b, l.x - r, y, l.z - 6, l.x + r, l.z - 6 + r * 1.05, UP);   // the disc, cut off by its horizon
       UP.v0 = mv - 0.004; UP.v1 = mv + 0.004; QC[3] = 0.9 * k; this._quad(b, l.x - r * 1.15, y, l.z - 9, l.x + r * 1.15, l.z - 5, UP);   // the line it stands on
       RAY.u0 = mu; RAY.u1 = g.u1; RAY.v0 = mv - 0.012; RAY.v1 = mv + 0.012; QC[3] = 0.8 * k;
       for (let j = 0; j < RAYS; j++) { const an = (j + 0.5) * Math.PI / RAYS, c = Math.cos(an), s = Math.sin(an), r0 = r * 0.5, r1 = r * (j % 2 ? 1.75 : 1.4), w = 3.2 * l.k + 1; P[0] = l.x + c * r0 + s * w; P[1] = y; P[2] = l.z - 6 + s * r0 - c * w; P[3] = l.x + c * r1 + s * w * 0.3; P[4] = y; P[5] = l.z - 6 + s * r1 - c * w * 0.3; P[6] = l.x + c * r1 - s * w * 0.3; P[7] = y; P[8] = l.z - 6 + s * r1 + c * w * 0.3; P[9] = l.x + c * r0 - s * w; P[10] = y; P[11] = l.z - 6 + s * r0 + c * w; b.quadC(P, RAY, QC, 0, 0, 4); }
     }
-    if (this.st === '' || this.body.a3 === null) return; const x = this.px + (this.x - this.px) * a, z = this.pz + (this.z - this.pz) * a, A = this.sc.sim.ally, gy = this.st === 'fall' ? A.ny : A.y, w = 32, bl = this.sc.spr.blob; QC[0] = QC[1] = QC[2] = 0; QC[3] = 0.9 * this.al; QC[4] = 1; this._quad(b, x - w, gy + 0.9, z - w * 0.62, x + w, z + w * 0.62, bl, 1);
   }
   _quad(b, x0, y, z0, x1, z1, uv, mode = 0) { P[0] = x0; P[1] = y; P[2] = z0; P[3] = x1; P[4] = y; P[5] = z0; P[6] = x1; P[7] = y; P[8] = z1; P[9] = x0; P[10] = y; P[11] = z1; b.quadC(P, uv, QC, mode, 0, 4); }
   /** with the people */

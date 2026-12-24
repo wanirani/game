@@ -88,7 +88,7 @@ export function createPad(game, opts = {}) {
   //   he stands, and the stick is its own once it moves. Every lift is seen while the pad is away as well, so nobody walks by himself.
   const AW = { ptr: -1, x: 0, y: 0, ox: 0, oy: 0, held: false, wait: false };
   // PIECE 4 (docs: wheel.js): F = what the scene says of those who can be called (state.pad.skill.call; n > 1 or Bran alone), IM = their busts, C2 = what of it is painted on the button now
-  const wheel = createWheel({ mount, dpr }), IM = {}, C2 = { who: null, other: null, cd: 0, able: false }; let F = null;
+  const wheel = createWheel({ mount, dpr }), IM = {}, C2 = { who: null, other: null, cd: 0, able: false }; let F = null, HID = false;
   const several = (b) => b.id === 'skill' && b.icon === 'call' && F !== null && F.n > 0;
 
   function readBounds() {
@@ -411,7 +411,7 @@ export function createPad(game, opts = {}) {
         if (b.who !== w && b.who !== null) { b.who = w; b.im = IM[w] ?? null; b.dirty = true; }
         if (f.on) { if (!S.L) layout(); f.mirror = S.L.leftHanded; wheel.at(b.cx, b.cy, S.bounds, S.L.labelPx, S.L.leftHanded); }
       }
-      wheel.tick(!modal && !S.cut && !S.back, mode !== 'touch');
+      wheel.tick(!modal && !S.cut && !S.back, mode !== 'touch'); if (HID !== wheel.on) { HID = wheel.on; b.cv.style.visibility = HID ? 'hidden' : ''; }   // (the button does not show through the discs)
     },
     /** PIECE 2: who answers the call (model.called(): { id, level, portrait } or null) - looked at every tick, painted when it changes */
     caller(c, base) {

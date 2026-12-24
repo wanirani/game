@@ -5,3 +5,5 @@
 12:42 yard page tools/v2/forge_yard.html + forge_yard_area.js + forge_yard.mjs (--count, pictures) runs in the real game; R1 rosterstone 1,527 tris, R2 deepgallery 2,606, firecup, stillfire, ironrail
 12:46 R3 gatehouse/fallgate/stoneseat, R4 greatscales/sunplate, R5 firetunnel/firenozzle/pipelamp/stilljet, R6 coolrack/forgeshop written; bays with rows of changing in the yard
 12:48 R7 greatfurnace 1,803, greatbellows 461, bellframe 1,446, ironround 517, forgepillar 714; seen in the game (hall view 34.9 k with the hero, 15 draws)
+12:52 src/v2/env/fort.js: sunbanner, scaffold, fortwall, watchwall, charposts, ditch, rollslab, stonehoist, blockstack, burntbarn, fortgate, fortleaves, fortlamp, sunmark, farfort (72 to 1,000 tris each)
+12:53 WEST bays (gate, building, ditch, ranch) in the yard, both nights seen; GROUNDS west_now / west_past in skins.js; ditch has end walls

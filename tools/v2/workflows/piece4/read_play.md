@@ -1,4 +1,4 @@
-# READER, side PLAY - findings on docs/v2/PIECE4.md (md5 e9b29836, read 2026-12-24 12:48-12:55 UTC)
+# READER, side PLAY - findings on docs/v2/PIECE4.md (md5 e9b29836, read 2026-12-24 12:48-12:52 UTC)
 Read whole: sheet, owner page, frame, outline_play; in part: digests, gen_requests. Checked in play/ally.js, bran.js, sim.js, tune.js, ui/dialog.js. "Measured" = the real Sim in Node, a two-floor yard, 306 mixes of run, jump, roll per gap. "Estimate" = by hand. Nothing was played.
 
 **1. X3 can begin before Bran is free (§8.1 row 51).** `ev6_chain_talk` asks only `p4_clasp_set, !p4_chain_cut`. After the clasp he is in that very hall: up the stair, one step back down, and the chain scene starts. Then `ev6_rail` (`!p4_chain_cut`) never runs, 베른 never wakes, his plate never turns, and the hammer can be lent before the first relief. -> add `p4_bern_sent` to `ev6_chain_talk`; add `p4_bran_free, p4_bern_sent` to `ev6_breathes` and `ev6_loan`.
@@ -31,7 +31,7 @@ Read whole: sheet, owner page, frame, outline_play; in part: digests, gen_reques
 
 **15. The wheel is taught where it is useless (row 50).** After 베른's fight, and in the forge nothing asks for Sera. -> lesson at `ev6_road_dead`, with a fog bank (Sera) and the fence gap `road_gate` (Bran) in one fight.
 
-**16. The same foe again.** 34 plague dead in six groups; five of the seven fights of 1697 are nothing else (PIECE2's P7). -> `side_corpses`: 3 skeletons + 2 bats; `forge_corpses`: 2 corpses + 1 mage behind the fire; `door_dead`: the last wave 1 grave armour in the door.
+**16. The same foe again.** 34 plague dead in six groups; four of the six fights of 1697 are nothing else (PIECE2's P7). -> `side_corpses`: 3 skeletons + 2 bats; `forge_corpses`: 2 corpses + 1 mage behind the fire; `door_dead`: the last wave 1 grave armour in the door.
 
 **17. Bran is played far less than the sheet says.** "Corridor 5 min": it is 1,700 px, he walks 300 px/s, its three fights are aimed at 38 s. Estimate: 1.5-2 min, with Gareth 3 min of 45, for ten acts. -> with 5 and 6 about 3 min; say the true number in §7.3, §13.2 and to the owner (question 6: 「모두 합쳐 5분쯤입니다」, once measured).
 
@@ -41,4 +41,4 @@ Read whole: sheet, owner page, frame, outline_play; in part: digests, gen_reques
 1. The relief: kneel, breath, name, 「교대요」, a plate turns, the anvil strikes once less. 2. The open pot and the laugh. 3. The shield under the axe in the same second, and 「교대다. 가서 자라.」 on Bran's own post.
 
 ## Fit to build from?
-No, not yet: 1-4 break the order of play or the heart scene and must be written in first (about an hour of sheet work); 5-12 before rounds 2 and 4; the skeleton, the pace of the four crossings and the iron rule are good.
+No, not yet: 1-4 break the order of play or the heart scene and must be written in first; 5-12 before rounds 2 and 4; the skeleton, the pace of the four crossings and the iron rule are good.

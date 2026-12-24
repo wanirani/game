@@ -25,7 +25,7 @@ def read(path):
 
 def write(path, parts, img, tex, q=88):
     """parts: [(name, P, N, U, I, origin)]"""
-    bio = io.BytesIO(); img.resize((tex, tex), Image.LANCZOS).save(bio, 'WEBP', quality=q, method=6); blob = b''; views, accs, meshes, nodes = [], [], [], []
+    bio = io.BytesIO(); img.resize(tex if isinstance(tex, tuple) else (tex, tex), Image.LANCZOS).save(bio, 'WEBP', quality=q, method=6); blob = b''; views, accs, meshes, nodes = [], [], [], []
     def put(a, target=None):
         nonlocal blob
         blob += b'\0' * (-len(blob) % 4); o = len(blob); d = a.tobytes(); blob += d; views.append({'buffer': 0, 'byteOffset': o, 'byteLength': len(d), **({'target': target} if target else {})}); return len(views) - 1
