@@ -1,6 +1,8 @@
 // ENGINE lane (piece 4): the 95 sequences of chapter 5 in the REAL page, in the order of the story (docs/v2/ENGINE_API.md 16). After chapter4_beats.mjs: the route is the one of the Node walker (story_walk4.mjs routes4 / strays4), every action of
 // it is done in the page (chapter5_page.mjs), and after every row the save is written.
 //   node tools/v2/chapter5_beats.mjs --out <dir> [--from <row id | last>] [--to <row id>] [--stray all | <part of its name>] [--save <file>] [--root <tree>] [--res 0.4] [--device fold_open] [--shots 1] [--max-seconds 540] [--bran 1]
+//   --probe <file.mjs>: on every page its default export ({ G, o, f, out, say }) is called (try a turn, a light, another place, and photograph it)
+//   --where 1: prints for every page where the camera and everybody stands and looks
 //   --page-ticks 60: a page of a talk stays so many ticks (6) and is photographed at the last one: the gesture, the light and the camera have come to rest
 //   --from: goes on from <out>/saves/<row>.json, which an earlier run wrote. --bran 1: the walk of the full version (can:playAs.bran; the page itself decides what it does)
 // Exit 1: a row the walk in Node reaches did not run here, an action failed, or the page threw. "hand" = the event was raised by hand: the list of what the world or a rule still owes.
@@ -29,7 +31,7 @@ async function walk(title, R, tag) {
     return { fresh, ...q };
   };
   // every page of every talk: a picture of it (--shots) and whether the one who speaks stands in it
-  const unseen = []; let nPic = 0; G.onPage = async () => { const o = await G.ev(() => window.__c4.pages.pop()); if (!o) return; const f = `${String(i0 + acts.length).padStart(3, '0')}_${o.row || 'free'}_${String(nPic++).padStart(3, '0')}.png`; if (A.shots) await G.page.screenshot({ path: `${OUT}/${f}` }).catch(() => {});
+  const unseen = []; let nPic = 0; G.onPage = async () => { const o = await G.ev(() => window.__c4.pages.pop()); if (!o) return; const f = `${String(i0 + acts.length).padStart(3, '0')}_${o.row || 'free'}_${String(nPic++).padStart(3, '0')}.png`; if (A.shots) await G.page.screenshot({ path: `${OUT}/${f}` }).catch(() => {}); if (A.probe) await (await import((await import('node:path')).resolve(String(A.probe)))).default({ G, o, f, out: OUT, say }); if (A.where) say(`   page ${f} ${o.who} 「${o.text}」 ${o.pos}`);
     const why = !o.who || o.who === 'narrator' || o.who === 'sign' || /voice|young/.test(o.who) ? '' : !o.body ? 'is not there' : !o.in ? `stands outside the picture (${o.at})` : o.head > 60 ? `his head is behind something (${o.head} %)` : o.clut > 30 ? `something lies over ${o.clut} % of the picture` : ''; if (why) { unseen.push(`${o.row}: ${o.who} 「${o.text}」 ${why} · ${f}`); say('  NOT SEEN ' + unseen[unseen.length - 1]); } };
   let err = null;
   try {

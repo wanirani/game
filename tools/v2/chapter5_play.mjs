@@ -697,8 +697,8 @@ crossBeat('anchor_2', '닻종 → 오늘 밤, 들길로', 'anchor_forge', 'west_
 done('road_dead', '마을 앞의 길 (ev6_road_dead)', 'ev6_road_dead', 9000);
 /** half of the dead stand behind a bank of fog (z 480): whenever the nearest one is on the other side, Sera opens it (her stands on both sides), he goes through at once and fights on there */
 add('road_fight', '세라와 브란, 한 싸움', async () => {
-  const at = () => ev(() => { const q = window.__ca.group('road_dead'); return q.n ? { n: q.n, foe: q.best?.[1] ?? 0, z: window.__v2.scene.sim.hero.z } : null; });
-  for (let k = 0, q; k < 12 && (q = await at()) !== null; k++) { if ((q.z > 480) !== (q.foe > 480)) { const r = await light('fog_3', { d: q.z > 480 ? -80 : 80 }); if (r.ok) await walk(740, q.z > 480 ? 400 : 560, { r: 24, budget: 420, planR: 60 }); } await clear('road_dead', { budget: 1500 }); }
+  const at = () => ev(() => { const S = window.__v2.scene.sim, h = S.hero; let n = 0, foe = 0, bd = 1e12; for (const e of S.enemies) { if (e.group !== 'road_dead' || e.dead || e.state === 'dead') continue; n++; const d = Math.hypot(e.x - h.x, e.z - h.z) + (e.active && !e.hid ? 0 : 1e6); if (d < bd) { bd = d; foe = e.z; } } return n ? { n, foe, z: h.z } : null; });
+  for (let k = 0, q; k < 12 && (q = await at()) !== null; k++) { if ((q.z > 480) !== (q.foe > 480)) { const r = await light('fog_3', { d: q.z > 480 ? -80 : 80 }); if (r.ok) await walk(740, q.z > 480 ? 400 : 560, { r: 24, budget: 420, planR: 60 }); } await clear('road_dead', { budget: 900 }); note(`road_dead: ${JSON.stringify(q)}`); }
   return clearOrHelp('road_dead', { budget: 3600 });
 });
 done('road_clear', '길이 비었다 (ev6_road_clear)', 'ev6_road_clear');
