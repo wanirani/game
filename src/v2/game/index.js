@@ -868,7 +868,7 @@ export default class V2Game extends Scene {
     return a;
   }
   /** PIECE 4: a brother lies relieved in this night's memory, his flag does not stand (a save in the middle of the relief): the story hears of it again */
-  _reliefs() { const E = this.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.brother === undefined || !e.dead || this.host.flag('p4_' + e.brother + '_sent')) continue; let n = 1; for (const b of ['rolf', 'ian', 'dit', 'bern', 'loren', 'markus']) if (this.host.flag('p4_' + b + '_sent')) n++; this.emit('play.relief', { id: e.brother, n, again: true }); } }
+  _reliefs() { const E = this.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.brother === undefined || !e.dead || this.host.flag('p4_' + e.brother + '_sent')) continue; let n = 1; for (const b of ['rolf', 'ian', 'dit', 'bern', 'loren', 'markus']) if (this.host.flag('p4_' + b + '_sent')) n++; this.people.standBy(e); this.emit('play.relief', { id: e.brother, n, again: true }); } }
   /** PIECE 4: has this place a changing part of that name? */
   _partOf(id) { const C = this.W.changing; if (C) for (let i = 0; i < C.length; i++) if (C[i].id === id) return true; return false; }
   /** an enemy starts to die: its death clip plays for the kind's own time (e.dying), the last DIE_T seconds dissolve to ash */

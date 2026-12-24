@@ -34,15 +34,16 @@ const wrapPi = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.P
 
 const SIDE = [48, 0, -48, 0, 0, -48, 48, -40, -48, -40, 96, 0, -96, 0, 0, -96];   // WORLD-LOOK: where a person steps to when the hero stands on her place (x, z offsets, nearest first)
 const HR = new Float64Array(3), HL = new Float64Array(3);
+const HOME = [0, -1];
 export class People {
   constructor() {
     this.list = []; this.spots = []; this.target = null; this.talking = null; this.calm = true; this.tickN = 0;
     this.prompt = { action: 'confirm', label: '', x: 0, y: 0, z: 0, icon: 'interact', onTap: null };
-    this.shown = [this.prompt]; this.none = [];
+    this.shown = [this.prompt]; this.none = []; this.waits = null; this.stood = { x: 0.5, y: 0.5, z: 0.5, face: [0.5, 0.5], n: 0 };
     this.hand = { d: null, id: null, clip: null, hero: null, R: null, L: null, both: null, belt: false, her: null, va: null, bR: null, bL: null, M: new Float32Array(16) };   // MEND 2: what goes from hand to hand on this page of a talk (held.js HANDED)
   }
   /** model ids the area's people need (for Cast.load) */
-  static models(area) { const out = []; for (const a of area.actors) { const m = personBody(a); if (m && !out.includes(m)) out.push(m); } return out; }
+  static models(area) { const out = []; for (const a of area.actors) { const m = personBody(a); if (m && !out.includes(m)) out.push(m); } if (area.def?.waits?.length > 0 && !out.includes('bran')) out.push('bran'); return out; }
   /** make the actors of an area. sc = the scene (cast, ground, boxes). Call after the cast has loaded the models. */
   build(sc, area, groundAt) {
     this.release(sc);
@@ -137,13 +138,19 @@ export class People {
   }
   /** PIECE 4: free, not called, not played: Bran stands at the nearest of the area's `waits` whose flag stands; he changes the place only when the hunter is far from it. -> does he wait now? */
   _wait(sc, p, hero, flag, busy) {
-    const W = this.waits; if (sc.heroId === 'bran' || sc.ally.st !== '' || p.put) return false; let b = null, bd = 1e12;
+    const W = this.waits, A = sc.sim.ally, at = this.stood; if (sc.heroId === 'bran' || p.put) return false;
+    if (A && A.on && A.state === 'stand') { at.x = A.x; at.y = A.y; at.z = A.z; at.face[0] = A.dirX; at.face[1] = A.dirZ; at.n = 1; }
+    if (busy && at.n === 1 && (sc.ally.st === '' || (A && A.state === 'go'))) { at.n = 0; p.wait = null; this._waitAt(p, at, at.y); return true; }   // a talk has begun and the rules let the called one go: he stays where he stood, he does not speak from another room
+    if (sc.ally.st !== '') return p.wait === at && busy; if (!busy) at.n = 0; let b = null, bd = 1e12;
     for (let i = 0; i < W.length; i++) { const q = W[i]; if (q.when && !flag(q.when)) continue; const dx = q.x - hero.x, dz = q.z - hero.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = q; } } if (b === null) return false;
     if (p.wait === null || (p.wait !== b && !busy && (!p.on || (p.x - hero.x) ** 2 + (p.z - hero.z) ** 2 > 250000))) {
-      p.wait = b; p.x = b.x; p.z = b.z; const g = this.ground(sc.W, b.x, b.z, Infinity); p.y = Number.isFinite(g) ? g : hero.y; const f = b.face ?? [0, -1]; p.hx = f[0]; p.hz = f[1]; p.a3.dx = f[0]; p.a3.dz = f[1]; p.pose = 'idle'; p.clip = 'idle'; p.turns = true; p.solid = false; p.fresh = false;
+      const g = this.ground(sc.W, b.x, b.z, Infinity); this._waitAt(p, b, Number.isFinite(g) ? g : hero.y);
     }
     return true;
   }
+  /** a relief told again after a load: he stands beside that brother for the talk */
+  standBy(e) { const at = this.stood; at.x = e.x + 78; at.y = e.y; at.z = e.z + 26; at.face[0] = -0.95; at.face[1] = -0.31; at.n = 1; }
+  _waitAt(p, b, y) { p.wait = b; p.x = b.x; p.z = b.z; p.y = y; const f = b.face ?? HOME; p.hx = f[0]; p.hz = f[1]; p.a3.dx = f[0]; p.a3.dz = f[1]; p.pose = 'idle'; p.clip = 'idle'; p.turns = true; p.solid = false; p.fresh = false; }
   tick(sc, dt, hero, enemies, flag, hidden, busy) {
     const dir = sc.host?.dir; if (dir && dir.d !== this.hand.d) { this.hand.belt = false; this._handed(sc, dir); } this._belt(sc, dir, hero, dt);   // (hand.hero = the hunter's own gesture on this page: stagecam.js _bodies asks for it)
     const L = this.list, tickN = ++this.tickN;
