@@ -83,7 +83,7 @@ if (has('areas') || all) {
       const D = BEDS?.[id]; ok(s.area === id && s.bed.length === (D ? D.loops.length : s.bed.length) && s.placed.length <= 6 && s.voices <= 10, `${id} ${at}: bed ${s.bed.map((b) => b.join(' ')).join(', ')} | places ${s.placed.map((p) => p.join(' ')).join(', ') || '-'} | singles ${s.singles}`);
       console.log(`       LUFS bed ${m.bed.lufs} (phone ${m.bed.phone}), music ${m.music.lufs} (phone ${m.music.phone}), all ${m.all.lufs} pk ${m.all.peak} | ${(s.bytes / 1048576).toFixed(1)} MB, ${s.ms} ms a pass (max ${s.max} ${s.maxAt})`);
       ok(m.out < -0.3, `no clipping (${m.out} dBFS at the loudspeaker)`); ok(s.bytes < 12 * 1048576, `decoded ${(s.bytes / 1048576).toFixed(1)} MB < 12`);
-      if (m.music.lufs > -60) ok(m.bed.lufs < m.music.lufs + 1, `the bed stays under the music (${m.bed.lufs} / ${m.music.lufs})`);
+      { const an = id === 'forge_now' ? 4 : 1; if (m.music.lufs > -60) ok(m.bed.lufs < m.music.lufs + an, `the bed stays under the music (${m.bed.lufs} / ${m.music.lufs}${an > 1 ? '; the hammer is in it and the tune stands at half: up to +4' : ''})`); }
     }
   }
 }
