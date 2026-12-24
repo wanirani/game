@@ -55,6 +55,9 @@ if (PIECE > 3) {
   add('call_rules', 'node', 1, 300, ['node', T + 'call_rules_test.mjs']);
   add('holds', 'node', 1, 300, ['node', T + 'oath_check.mjs']);
   add('forge_rules', 'node', 1, 300, ['node', T + 'forge_rules_test.mjs']);
+  add('walk4', 'node', 1, 600, ['node', T + 'story_walk4.mjs'], real5);   // from every state that can be reached the last card can still be reached
+  add('fog_free', 'node', 1, 300, ['node', T + 'fog_free_test.mjs']);   // an empty moon shuts nobody out of the fog (VERIFY1 P10)
+  add('captain_soak', 'node', 1, 600, ['node', T + 'gareth_soak.mjs', '--seeds', '120']);   // random hands, stolen health, falls: no state of his sticks
   add('open4', 'page', 2, 900, () => ['node', T + 'piece_open.mjs', '--pieces', '1,2,4', '--out', S('open4')]);
 }
 add('fx_link', 'node', 1, 120, ['node', T + 'fx_sound_link.mjs']);
@@ -108,6 +111,7 @@ if (PIECE > 3) {
   add('beats5', 'page', 2, 3000, () => ['node', T + 'chapter5_beats.mjs', '--out', S('beats5')]);
   add('states5', 'page', 2, 3600, () => ['node', T + 'chapter5_states.mjs', '--saves', S('beats5/saves'), '--to', arg('--ch5-to', 'ev6_post'), '--max-seconds', '3000', '--out', S('states5')], { needs: ['beats5'] });
   for (const d of ['fold_open', 'phone2']) add('stage4_' + d, 'page', 2, 2400, () => ['node', T + 'stage_check.mjs', '--piece', '4', '--saves', S('beats5/saves'), '--devices', d, '--ground', '1', '--out', S('stage4')], { needs: ['beats5'] });
+  add('captain', 'page', 2, 900, () => ['node', T + 'gareth_states.mjs', '--out', S('captain')]);   // falls, saves and loads in every part of his fight
   add('ui4', 'page', 2, 900, () => ['node', T + 'ui_piece4.mjs', '--checks', '1', '--lessons', '1', '--out', S('ui4')]);
   bot('ch5', 'chapter5_play.mjs', arg('--ch5-to', 'ev6_post'), 'chapter5', T + 'fixtures/saves_p2/e_card_r2_open.json', { cuts: 16 });
 }

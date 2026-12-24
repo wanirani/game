@@ -62,6 +62,7 @@ export function forge(era = 'now', flags = {}) {
 
   // ── R3 the side gate ──
   add('grounds', floor(900, 100, 650, 400, 0, now ? 'slabs' : 'fortstone', iron()), floor(1206, 500, now ? 444 : 404, 200, 0, now ? 'slabs' : 'fortstone', iron()));   // (the floors of R3 and R4 stay where the rooms' walls are taken away: a man sits on the edge of one)
+  add('grounds', { t: 'floor', x: 64, z: 40, w: 800, d: 674, y: -70, walk: false, mat: 'stone', kit: { mat: 'sootstone', cell: 200, ends: false, tint: now ? [0.5, 0.46, 0.5] : [0.56, 0.5, 0.44] } });   // the hill before the guard room: rock, not a black hole beside the gate room
   add('sidegate', low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LR' : 'L'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.6));
   add('sidegate', deco('rockface', 1240, -60, 1490, { w: 920, h: 300, warm: !now }));   // seen only from R3, through the gateway and over the hub: without it a black hole stands there (R7 is not in the world then)
   add('gatewall', w3(1170, 500, 24, 40, 'F'), w3(1556, 500, 54, 40, 'F'), deco('gatehouse', F.gate.x, 0, 524, { w: F.gate.w, d: 20 }), solid(1194, 514, 56, 26, 0, 700), solid(1500, 514, 56, 26, 0, 700));
@@ -75,7 +76,7 @@ export function forge(era = 'now', flags = {}) {
   add('deep', floor(900, 1500, 1200, 1200, DN, G7F, { kit: { cell: 60, ...(now ? {} : { strips: [{ x0: 530, x1: 670, z0: 0, z1: 200, mat: 'ironfloor' }, { x0: 900, z0: 430, z1: 570, mat: 'ironfloor' }] }) } }), wall(860, 1500, 40, 1200, 'R', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 1500, 40, 430, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 2070, 40, 630, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), wall(860, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1290, 2860, 420, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1250, 2700, 40, 200, 'R', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 40, 200, 'L', { y: DN, h: 700, mat: G7, cell: 200 }), floor(1290, 2700, 420, 160, DN, now ? 'slabs' : 'oldbrick'),
     deco('greatanvil', AX, DN, AZ), solid(AX - 75, AZ - 45, 150, 90, DN, 60), solid(1290, 2560, 420, 300, DN, 700), L(AX, DN + 260, 2000, 760, now ? [0.8, 0.45, 0.38] : HONEY, 0.9), ...F.pillars.filter(([, z]) => z > 2000).flatMap(pillar));
   add('furnace', low(now ? 860 : 1030, 1464, now ? 1280 : 1110, 36, DN),
-    ...F.pillars.filter(([x, z]) => z < 2000 && (now || x !== 1080)).flatMap(pillar), L(AX, DN + 160, 1640, 560, now ? [0.7, 0.45, 0.4] : HONEY, 0.8));
+    ...F.pillars.filter(([x, z]) => z < 2000 && now).flatMap(pillar), L(AX, DN + 160, 1640, 560, now ? [0.7, 0.45, 0.4] : HONEY, 0.8));
   if (!now) add('furnace', stairs(F.stair.x, F.stair.z, F.stair.w, F.stair.d, 'z-', DN, 300, 20), solid(1030, 1460, 12, 300, DN, 360), wall(2140, 1890, 40, 220, 'L', { y: DN, h: 300, mat: G7 }), floor(2100, 1930, 40, 140, DN), shut(860, 1460, 40, 40, { y: -100, h: 1200 }));   // (its last 80 px are low enough to step off sideways)
 
   if (now) {

@@ -53,7 +53,7 @@ export function dressForge(k) {
   // ═════════ R3 the side gate ═════════ great thing: the gate on a man's back. Tonight the moon lies on the floor before him
   add('sidegate', deco('coalmouth', 901, 0, 250, { rot: W, w: 170, h: 158 }), deco('tramrail', 1010, 0, 250, { l: 220 }));
   if (now) {
-    add('grounds', deco('lightpatch', 1335, 0, 330, { mat: 'slabs', w: 300, d: 170, lean: 70, k: 0.95, c: [0.6, 0.86, 1.35] })); add('sidegate', deco('moonshaft', 901, 0, 425, { rot: W, w: 74, h: 104, y0: 178 }), L(1360, 170, 330, 380, MOON, 2.1), L(1050, 210, 420, 300, MOON, 0.9), L(930, 60, 250, 240, RED, 1.2),
+    add('grounds', deco('lightpatch', 1335, 0, 330, { mat: 'slabs', w: 300, d: 170, lean: 70, k: 0.7, c: [0.6, 0.86, 1.35] })); add('sidegate', deco('moonshaft', 901, 0, 425, { rot: W, w: 74, h: 104, y0: 178 }), L(1360, 170, 330, 380, MOON, 1.7), L(1050, 210, 420, 300, MOON, 0.9), L(930, 60, 250, 240, RED, 1.2),
       deco('coalspill', 975, 0, 270, { w: 150, d: 180, n: 24, hot: 0.1 }), deco('burntboards', 1130, 0, 150, { w: 160, d: 60, n: 4 }), deco('greatchain', 1190, 0, 485, { len: 300, hook: false }), deco('coalspill', 1480, 0, 440, { w: 90, d: 60, n: 9 }));
     thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 2 }, 110, 46, 46); mark('puddle', 1230, 210, 95, 44, 0); mark('puddle', 1440, 235, 60, 26, 0); mark('crack', 1370, 400, 120, 50, 0); mark('ash', 1020, 380, 110, 60, 0);
   } else {

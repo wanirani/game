@@ -185,7 +185,7 @@ export function createCanvasHud(game, opts = {}) {
     const need = b.lock && (own || sub) ? measure(own || sub, tsz(11), 600) + 10 : 0, off = need > w / 2 - nm.w / 2 - 12 ? Math.min(need / 2, w / 2 - nm.w / 2 - 12) : 0;   // PIECE 4: the captain's line is long: name and line stand in the middle together, no word is cut, and the name stays where it is while the line changes
     c.drawImage(nm.c, w / 2 - nm.w / 2 - off, crestH - px(4) + (ts - nameTs) * 0.75, nm.w, nm.h);
     const subRoom = w / 2 - nm.w / 2 + 4 - 16 + off;
-    if (sub && subRoom >= px(44)) { const fs = fitText(sub, tsz(11), subRoom, 600), sb = bakeText(fs.str, L.s, { size: fs.size, weight: 600, fill: COL.silverDim, lw: 2.4 }); c.drawImage(sb.c, w / 2 + nm.w / 2 - 4 - off, crestH - px(4) + (ts - nameTs) * 0.75 + (nm.h - sb.h) / 2 + 2, sb.w, sb.h); }
+    if (sub && subRoom >= px(44) && !(b.lock && measure(sub, tsz(11) * 0.72, 600) > subRoom)) { const fs = fitText(sub, tsz(11), subRoom, 600), sb = bakeText(fs.str, L.s, { size: fs.size, weight: 600, fill: COL.silverDim, lw: 2.4 }); c.drawImage(sb.c, w / 2 + nm.w / 2 - 4 - off, crestH - px(4) + (ts - nameTs) * 0.75 + (nm.h - sb.h) / 2 + 2, sb.w, sb.h); }
     const by = crestH + ts * 1.5 - px(2);
     glassPanel(c, 12, by, bw, barH, { cut: px(4), top: 'rgba(30,10,20,0.62)', bot: 'rgba(8,4,12,0.74)' });
     bossP.barX = 12; bossP.barY = by; bossP.barW = bw; bossP.barH = barH; bossP.nameL = w / 2 - nm.w / 2 + 4 - off; bossP.nameY = crestH - px(4) + nm.h / 2 + (ts - nameTs) * 0.75;

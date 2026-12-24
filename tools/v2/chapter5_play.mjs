@@ -499,6 +499,14 @@ async function light(id, { budget = 5400, d = 90, till = null } = {}) {
   note(`light ${id}: lit ${t.lit} after ${presses} presses, ${used} ticks`);
   if (!t.lit) note('  why: ' + JSON.stringify(await ev((q) => { const S = window.__v2.scene.sim, h = S.hero, l = S.lits.find((o) => o.id === q); return { l: [l.x, l.z, l.y, l.outs, l.burnT, l.kind], h: [Math.round(h.x), Math.round(h.y), Math.round(h.z), +h.dirX.toFixed(2), +h.dirZ.toFixed(2)], mode: h.skillMode, reso: h.reso, cd: h.callCd, stand: S.stand, lights: S.lights.map((o) => [Math.round(o.x), Math.round(o.z), o.r]), foes: S.enemies.filter((e) => e.active && !e.dead && e.state !== 'dead').map((e) => [e.kind, Math.round(e.x), Math.round(e.z), e.state]) }; }, id))); return { ok: t.lit, why: `"${id}" not lit after ${presses} presses (${JSON.stringify(t)})` };
 }
+/** a bank of fog opens only while her light stands: he goes through at once; when it has closed before him he calls her again */
+async function through(id) {
+  for (let n = 0; n < 4; n++) {
+    const q = await ev((i) => { const S = window.__v2.scene.sim, l = S.lits.find((o) => o.id === i); return l ? { x: S.hero.x, z: S.hero.z, fz: l.z, lit: !!l.lit } : null; }, id); if (!q || q.z > q.fz + 40) return true;
+    if (!q.lit) { const r = await light(id, { d: 80 }); if (!r.ok) return false; await settle(); } await walk(q.x < 420 ? 440 : q.x > 1080 ? 1060 : q.x, q.fz + 62, { r: 20, budget: 420, planR: 60 });
+  }
+  return false;
+}
 const done = (id, label, row, max = 6000) => add(id, label, async () => { await settle(max); const s = await st(); note(`goal 「${s.obj}」 at ${s.x},${s.z}`); return { ok: await has(row), why: row + ' did not run' }; });
 
 /** lean on a stone: to its marked side, then the stick held against it until it lies at home */
@@ -540,10 +548,10 @@ add('west_shut', '성문은 아직 닫혀 있다', async () => { const r = await
 add('pot', '하드윈의 화로 단지 (ev6_pot)', async () => { const r = await spotOrHelp('pot', 'shop.smithy', { budget: 14000 }); await settle(6000); const s = await st(); note(`after Hadwin: goal 「${s.obj}」, pot ${s.flags.includes('p4_pot_given')}`); return { ok: await has('ev6_pot') || await has('ev6_pot_talk'), why: 'ev6_pot did not run; ' + (r.why ?? '') }; });
 go('to_west', 'west_now');
 done('road', '서쪽 들길 (ev6_road)', 'ev6_road');
-add('fog_1', '첫 안개', async () => { const r = await light('fog_1', { d: 80 }); await settle(); return { ok: r.ok && await has('ev6_fog'), why: r.why ?? 'ev6_fog did not run' }; });
-groupBeat('road_bones', '길의 해골', 'road_bones', { budget: 7200 });
+add('fog_1', '첫 안개', async () => { const r = await light('fog_1', { d: 80 }); await settle(); note('through fog_1: ' + await through('fog_1')); return { ok: r.ok && await has('ev6_fog'), why: r.why ?? 'ev6_fog did not run' }; });
+add('road_bones', '길의 해골', async () => { await through('fog_1'); return clearOrHelp('road_bones', { budget: 7200 }); });
 trigBeat('road_ghosts', '안개 속의 유령', 'road.ghosts', { budget: 3600 });
-add('fog_2', '둘째 안개', async () => light('fog_2', { d: 80 }));   // (the ghosts circle behind the bank: her light first, then they come in one by one)
+add('fog_2', '둘째 안개', async () => { const r = await light('fog_2', { d: 80 }); await settle(); note('through fog_2: ' + await through('fog_2')); return r; });   // (the ghosts circle behind the bank: her light first, then they come in one by one)
 groupBeat('road_ghosts_fight', '유령 셋', 'road_ghosts', { budget: 7200 });
 add('greta', '불탄 목장의 그레타 (ev6_greta)', async () => { const w = await walk(740, 760, { r: 40, budget: 4800 }); await settle(6000); return { ok: await has('ev6_greta'), why: 'ev6_greta did not run; ' + (w.why ?? '') }; });
 spotBeat('ranch_rest', '목장의 촛불', 'ranch_rest');
