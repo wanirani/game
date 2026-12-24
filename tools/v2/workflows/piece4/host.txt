@@ -21,3 +21,7 @@ LOOK AT: the lean and the fog as strips, frames 0.2 s apart, on fold_open: does 
 CUT FIRST: 6, the grates in 3, the dust. Never: 2, 4, 7.
 TRAPS: index.js has 1,719 lines and five chapters hang on it: small edits, read the lines again each time. Texts and prompts are read by a press of attack: a new hook must not swallow presses. A handler that throws in the update stops the frame: guard with try as the file does. For a phone the change of an area's part must not hitch: warm it behind the loading screen.
 TELL THE OTHERS: how a condition is asked, what movers.js draws from which row, which beats the bot knows, `strokes()` (7 minus the number of the six *_sent flags, 0 after done:ev6_captain) for SOUND.
+
+REQUESTS THAT CAME WHILE YOU WORK (main session keeps this list; read it at minute 40 and before your last 20 minutes; also grep "REQUEST" in logs/{west,story,iron_rules}.md):
+ 1. WEST, 13:35: `stage.hide` in game/index.js (`_cull`, `_hidden`): AREA_FORMAT 18: `stage.hide: [{ x0, x1, z0, z1, chunks: ['furnace', ...] }]`. While the hero (x, z) stands in the first row that holds him, the chunks with these ids are not drawn (c.on = false) and their boxes hide nobody. src/v2/world/live.js exports `hiddenAt(stage, x, z) -> Set | null`. Without it the captain's hall cannot be seen: the floor of the hub stands between the camera and the hall. NEVER CUT.
+ 2. logs/verify0.md: the check of round 0 writes its findings there one by one; those in game/** and the named places of ui/** are yours.

@@ -42,12 +42,13 @@ if (isMain) {
   if (opt('json', '')) fs.writeFileSync(opt('json', ''), JSON.stringify(out));
   // the aims (docs/v2/ANIM_LIBRARY.md 11): judged on this tree only
   if (root === here || argv.includes('--judge')) {
+    const tall = (id) => { const k = id.split(' ')[0]; return B.OATH.includes(k) ? Math.max(1, X.asset(k).height / 1.8) : 1; };   // the aims are those of a body of 1.8 m: the captain (2.40 m) and the chain smith (2.05 m) by their size
     const need = (id, k, max, what) => { const v = out[id]?.[k]; if (v !== undefined && !(+(+v).toFixed(1) <= max)) /* (to a tenth of a pixel, as it is printed) */ miss.push(`${id}: ${what} ${typeof v === 'number' ? v.toFixed(1) : v} > ${max}`); };
     for (const w of ['', 'sera:']) { need(w + 'idle', 'kneeMean', 13, 'knee standing'); need(w + 'ready', 'kneeMean', 32, 'knee in the ready stance');
     for (const id of ['walk', 'runX', 'runZ', 'runDiag', 'runHalf', 'stop', 'stopWalk', 'turn90', 'turn180']) { need(w + id, 'slideMax', 3, 'slide in a contact'); need(w + id, 'pop', 23, 'pop'); }
     for (const id of ['start', 'roll', 'jump', 'jumpRun', 'guard', 'hurt', 'combo']) need(w + id, 'slideMean', 4, 'mean slide in a contact'); }
     for (const id of ['skeleton_soldier walk', 'skeleton_mage walk', 'gravekeeper_armor walk', 'mirror_maid walk']) need(id, 'slideMean', 2.5, 'mean slide in a contact');
-    for (const id in out) { if (/ (idle|talk1)$/.test(id) && !/skeleton|corpse|armor|ghost/.test(id)) need(id, 'kneeMean', 24, 'knee standing'); if (/^(alberto|elise|lotte|sera|marta|hadwin|edmund|rook|villager_.|agnes|nun|nun_old|nun_young|camilla|bran|gareth|osvin|ember_knight) (walk|start|stop|turn)$/.test(id)) need(id, 'slideMax', 3, 'slide in a contact'); if (/ (start|stop|turn)$/.test(id)) need(id, 'pop', 23, 'pop'); if (out[id].low < -0.6 && !/ghost/.test(id)) miss.push(`${id}: a sole ${out[id].low.toFixed(1)} px under the floor`);
+    for (const id in out) { if (/ (idle|talk1)$/.test(id) && !/skeleton|corpse|armor|ghost/.test(id)) need(id, 'kneeMean', 24, 'knee standing'); if (/^(alberto|elise|lotte|sera|marta|hadwin|edmund|rook|villager_.|agnes|nun|nun_old|nun_young|camilla|bran|gareth|osvin|ember_knight) (walk|start|stop|turn)$/.test(id)) need(id, 'slideMax', +(3 * tall(id)).toFixed(1), 'slide in a contact'); if (/ (start|stop|turn)$/.test(id)) need(id, 'pop', 23, 'pop'); if (out[id].low < -0.6 * tall(id) && !/ghost/.test(id)) miss.push(`${id}: a sole ${out[id].low.toFixed(1)} px under the floor`);
       if (out[id].answer && +out[id].answer.split('/')[0] > 3) miss.push(`${id}: the first visible answer after ${out[id].answer} ticks`); }
     console.log(miss.length ? 'MISSED ' + miss.length + '\n  ' + miss.join('\n  ') : 'ALL AIMS MET (' + Object.keys(out).length + ' rows)'); process.exitCode = miss.length ? 1 : 0;
   }

@@ -1,4 +1,5 @@
-// WORLD: the forge under the fort, tonight and in 1697 (PIECE 4 sheet 4.2, docs/v2/AREA_FORMAT.md 18). Three levels: the rail +150, the upper rooms 0, the hall of the anchor -300.
+// WORLD: the forge under the fort, tonight and in 1697 (PIECE 4 sheet 4.2, docs/v2/AREA_FORMAT.md 18). Three levels: the rail +150, the upper rooms 0, the hall of the anchor -300 - counted from the upper rooms, as in the sheet.
+// IN THE GAME EVERYTHING STANDS LIFT = 300 HIGHER: the hall 0, the upper rooms 300, the rail 450 (whoever is under y -170 has fallen into a pit: play/tune.js pitY). This file writes the sheet's heights and lifts the finished area at its end (`lifted`).
 //   guard   R1 당번방       x 100..800   z 750..1400
 //   hub     R2 위층 서쪽    x 900..1600  z 900..1400, with the passage x 870..1170, z 500..900 ; the hole x 1600..1900 (no floor: a fall)
 //   sidegate R3 샛문        x 900..1550  z 100..500 ; behind the falling gate (x 1250..1500) a way x 1206..1650, z 500..700 to R4 (it belongs to `hub`)
@@ -12,13 +13,15 @@
 import { D, inChunk, rect } from './gen.js';
 import { modelOf } from '../char3d/standins.js';
 
-/** the numbers other files may need */
+export const LIFT = 300;
+/** the numbers other files may need (heights as in the sheet: add LIFT for the game's) */
 export const FORGE = {
   up: 150, down: -300, hole: [1600, 1900], plate: { x0: 1588, x1: 1900, z0: 920, z1: 1040, y0: 140, y1: 150 }, gate: { x: 1375, z: 500, w: 250, lift: 110 }, stone: { x: 1218, z: 441, w: 74, d: 70, run: 120, h: 110 },
   anvil: [1500, 2070], bell: [1700, 2345], furnace: [1500, 2860], stair: { x: 900, z: 1460, w: 130, d: 380 }, plates: [2010, 640], pillars: [[1080, 1680], [1920, 1680], [1080, 2480], [1920, 2480]],
 };
 /** the corridor's way down: [z, height] at every bend; a stair between two heights, flat ground between two equal ones */
 export const DESCENT = (() => { const S = [[700, 0], [1065, 0], [1145, 5], [1200, 5], [1264, 9], [1396, 9], [1460, 13], [1580, 13], [1660, 18], [1780, 18], [1892, 25], [1970, 25], [2082, 32], [2215, 32], [2295, 37], [2400, 37]]; return S.map(([z, n]) => [z, 150 - 450 * n / 37, n]); })();
+/** the corridor's floor at z, sheet's height */
 export const corridorY = (z) => { for (let i = 1; i < DESCENT.length; i++) if (z <= DESCENT[i][0]) { const [a, p] = DESCENT[i - 1], [b, q] = DESCENT[i]; return p + (q - p) * Math.max(0, z - a) / (b - a); } return FORGE.down; };
 
 const BROTHERS = ['rolf', 'ian', 'dit', 'bern', 'loren', 'markus'];
@@ -173,7 +176,7 @@ export function forge(era = 'now', flags = {}) {
     ...(now ? { rail: { x: 2010, z: 960, face: N, section: 'rail' }, cooling: { x: 2300, z: 1850, face: N, section: 'cooling' } } : {}),
   };
   const BX2 = 1230, BZ2 = 1318;
-  return {
+  return lifted({
     id: 'forge_' + era, name: '지하 대장간', era, twin: 'forge_' + (now ? 'past' : 'now'), twinPart: true,   // 1697 is a part of tonight's plan: the validator compares what both have
     room: 'hall', rooms: Object.fromEntries(sections.map((s) => [s.id, 'hall'])), music: 'forge_' + era,
     stage: {
@@ -215,5 +218,15 @@ export function forge(era = 'now', flags = {}) {
     breakables: [], lightables: [], stands: [], changing,
     // where Bran waits when his time is over and the hunter is near (tonight, from p4_bran_free on): the nearest row whose flag stands
     waits: now ? [{ x: 1460, z: 420, face: S, when: 'p4_bran_free' }, { x: 2150, z: 590, face: S, when: 'p4_rolf_sent' }, { x: 2580, z: 960, face: S, when: 'p4_bern_sent' }, { x: 2250, z: 1900, face: S, when: 'p4_corridor_out' }] : [],
-  };
+  });
+}
+
+/** the finished area, every height LIFT higher */
+function lifted(a) {
+  const up = (o) => ({ ...o, y: (o.y ?? 0) + LIFT }), st = a.stage;
+  for (const k of ['parts', 'leans', 'flames', 'stillFires']) st[k] = st[k].map(up);
+  for (const k of ['actors', 'interact', 'anchors', 'changing']) a[k] = a[k].map(up);
+  for (const it of a.interact) if (it.landing) it.landing = up(it.landing);
+  for (const l of st.leans) l.top += LIFT;
+  return a;
 }

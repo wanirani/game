@@ -178,7 +178,7 @@ export class Parts {
   draw(glr, vp) {
     const L = this.list, st = this.stat; st.draws = 0; st.tris = 0; if (!L.length || glr.lost) return;
     const sc = this.sc, gl = glr.gl, B = this.bufs; let any = false;
-    for (let i = 0; i < L.length; i++) { const p = L[i], c = p.c, h = (c.h ?? 150) + 40; p.see = sc._seen(vp, c.x, p.y0, c.z, h) || sc._seen(vp, p.x0, p.y0, c.z, h) || sc._seen(vp, p.x1, p.y0, c.z, h); if (p.see) any = true; }
+    for (let i = 0; i < L.length; i++) { const p = L[i], c = p.c, h = (c.h ?? 150) + 40; p.see = sc._hide !== null && sc._hide.includes(c.chunk) ? false : sc._seen(vp, c.x, p.y0, c.z, h) || sc._seen(vp, p.x0, p.y0, c.z, h) || sc._seen(vp, p.x1, p.y0, c.z, h); if (p.see) any = true; }
     if (!any) return;
     gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.depthMask(true);
     for (let j = 0; j < B.length; j++) {

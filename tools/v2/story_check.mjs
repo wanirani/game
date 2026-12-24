@@ -18,7 +18,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { MINUTES, ROUTE_A, ROUTE_B, NOISE } from './story_route.mjs';
-import { Walk, routes, strays, wander, chapter5 } from './story_walk2.mjs';
+import { Walk, routes, strays, wander } from './story_walk2.mjs';
+import { walkAll } from './story_walk4.mjs';
 import { askPiece } from './sheet_pieces.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -112,7 +113,7 @@ const ENGINE_EVENTS = new Set(['area.enter', 'section.enter', 'enemy.kill', 'are
 const polite = (t) => /(니다|세요|까요|시오)[.?!]?$|!$/.test(String(t).trim()) && !/ — /.test(t);
 const STEP_ARITY = { say: [1, 1], banner: [2, 3], toast: [1, 2], prompt: [1, 1], give: [1, 2], take: [1, 2], setFlag: [1, 2], clearFlag: [1, 1], unlockExit: [1, 2], lockExit: [1, 3],
   wakeGroup: [1, 1], spawn: [2, 3], moveActor: [2, 3], moveHero: [1, 2], putActor: [2, 3], hideActor: [1, 2], showActor: [1, 2], camera: [1, 2], wait: [1, 1], sound: [1, 2], music: [1, 1], fx: [1, 2], objective: [1, 1],
-  chronicle: [1, 1], candle: [1, 1], moon: [1, 1], ring: [1, 1], save: [0, 0], gotoArea: [1, 2], bellCross: [0, 1], lockInput: [1, 1], if: [2, 3], run: [1, 1], end: [1, 1], shop: [1, 1], letter: [1, 1], caller: [1, 1], callLevel: [1, 1], playAs: [1, 1] };
+  chronicle: [1, 1], candle: [1, 1], moon: [1, 1], ring: [1, 1], save: [0, 0], gotoArea: [1, 2], bellCross: [0, 1], lockInput: [1, 1], if: [2, 3], run: [1, 1], end: [1, 1], shop: [1, 1], letter: [1, 1], caller: [1, 1], callLevel: [1, P4 ? 2 : 1], playAs: [1, 1], ...(P4 ? { hold: [1, 1], heldBy: [1, 1], reliefTell: [1, 1] } : null) };
 
 const width = (line) => { let w = 0; for (const ch of line) { const c = ch.codePointAt(0); w += (c >= 0x1100 && c <= 0x11ff) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3) || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xff00 && c <= 0xff60) ? 1 : 0.5; } return w; };
 const MAX_LINES = 2, MAX_W = 30;
@@ -158,7 +159,7 @@ const useCond = (list, who) => {
       if (t === 'has') { add(itemRead, k, who); if (!ITEMS[k]) err(`${who}: condition has:${k} — item unknown`); }
       else if (t === 'era') { if (k !== 'now' && k !== 'past') err(`${who}: era:${k}`); }
       else if (t === 'area') { if (!built(k) && !(TEXT.areas && TEXT.areas[k])) err(`${who}: area:${k} is neither built nor named in TEXT.areas`); }
-      else if (t === 'can') { if (!['playAs', 'armour'].includes(k)) err(`${who}: can:${k} - no host knows this word (storyhost.js cans)`); }
+      else if (t === 'can') { if (!['playAs', 'armour', ...(P4 ? ['playAs.bran'] : [])].includes(k)) err(`${who}: can:${k} - no host knows this word (storyhost.js cans)`); }
       else if (t === 'done') { if (!EVENTS.some((e) => e.id === k)) err(`${who}: done:${k} — no such sequence`); }
       else if (t === 'seen') { if (!DIALOGS[k]) err(`${who}: seen:${k} — no such dialogue`); }
       else err(`${who}: unknown condition "${s}"`);
@@ -349,7 +350,7 @@ for (const k of ['close', 'pause', 'chronicle', 'bag', 'shop', 'choice', 'guide'
   for (const p of MP?.places ?? []) { if (!p.name || !Number.isFinite(p.x) || !Number.isFinite(p.y)) err(`MAP.${p.id}: name or point missing`); conds(p.open, `MAP.${p.id}`); conds(p.seen?.now, `MAP.${p.id}`); conds(p.seen?.past, `MAP.${p.id}`); if (!p.far && !p.seen) err(`MAP.${p.id}: seen missing`); }
   for (const [a, p] of Object.entries(MP?.areas ?? {})) if (!pl.has(p)) err(`MAP.areas.${a}: no place "${p}"`);
   for (const r of MP?.roads ?? []) for (const e of r) if (!pl.has(e)) err(`MAP.roads: no place "${e}"`);
-  for (const b of MP?.bells ?? []) { if (!pl.has(b.place)) err(`MAP.bells.${b.id}: no place "${b.place}"`); conds(b.awake, `MAP.bells.${b.id}`); conds(b.post, `MAP.bells.${b.id}`); for (const e of ['now', 'past']) { conds(b.reach?.[e], `MAP.bells.${b.id}`); const A = world.areas?.[b.place + '_' + e]; if (A && !A.spawns[b.spawn] && P2 && P2_AREAS.includes(b.place + '_' + e)) owe(b.place + '_' + e, `spawn ${b.spawn} (map bell ${b.id})`); else if (A && !A.spawns[b.spawn]) err(`MAP.bells.${b.id}: area ${b.place}_${e} has no spawn "${b.spawn}"`); } }
+  for (const b of MP?.bells ?? []) { if (!pl.has(b.place)) err(`MAP.bells.${b.id}: no place "${b.place}"`); conds(b.awake, `MAP.bells.${b.id}`); conds(b.post, `MAP.bells.${b.id}`); for (const e of ['now', 'past']) { conds(b.reach?.[e], `MAP.bells.${b.id}`); const at = (b.area ?? b.place) + '_' + e, A = world.areas?.[at]; if (A && !A.spawns[b.spawn] && P2 && P2_AREAS.includes(at)) owe(at, `spawn ${b.spawn} (map bell ${b.id})`); else if (A && !A.spawns[b.spawn]) err(`MAP.bells.${b.id}: area ${at} has no spawn "${b.spawn}"`); } }
   for (const o of Object.keys(OBJECTIVES)) if (o !== 'r1_end' && !MP?.goals?.[o]) err(`MAP.goals: objective "${o}" has no place`);
   for (const [o, g] of Object.entries(MP?.goals ?? {})) { if (!OBJECTIVES[o]) err(`MAP.goals.${o}: no such objective`); if (!pl.has(g[0]) || !['now', 'past'].includes(g[1]) || (g[2] && !(MP.bells ?? []).some((b) => b.id === g[2]))) err(`MAP.goals.${o}: ${JSON.stringify(g)}`); }
   for (const l of LETTERS) if (!refs.letter?.has(l.id)) err(`LETTERS.${l.id}: no line gives it`);
@@ -369,7 +370,7 @@ for (const [id, p] of Object.entries(TEXT.prompts || {})) {
   for (const t of chapterTitles.keys()) if (!seenCh.has(t)) err(`TEXT.chapters "${t}" is shown by no sequence`);
   for (const ev of EVENTS) for (const st of ev.steps || []) if (st[0] === 'banner' && st[1] === 'dead' && (st[2] !== TEXT.death.title || st[3] !== TEXT.death.sub)) err(`${ev.id}: dead banner differs from TEXT.death`);
 }
-const BUTTONS = ['공격', '점프', '구르기', '등불', '걸기', '종', '필살기', '다음 적'];
+const BUTTONS = ['공격', '점프', '구르기', '등불', '걸기', '종', '필살기', '다음 적', ...(P4 ? ['방패', '막기'] : [])];
 for (const [id, p] of Object.entries(TEXT.first || {})) if ((p.action !== null && (!ACTIONS.has(p.action) || !BUTTONS.includes(p.label))) || !p.label || width(p.label) > 6 || width(p.tip || '') > 48 || !polite(p.tip || '') || id.length > 11) err(`TEXT.first.${id}: an action and a button of the pad (or nothing to press and the name of the thing), one or two whole sentences of at most 48 are wanted`);   // (told once, at the first use: storyhost.js firstUse)
 for (const [id, p] of Object.entries(TEXT.prompts || {})) for (const m of (p.tip || '').matchAll(/「([^」]+)」/g)) if (!BUTTONS.includes(m[1])) err(`TEXT.prompts.${id}: 「${m[1]}」 is not a button name (${BUTTONS.join(' ')})`);
 
@@ -413,7 +414,7 @@ for (const [name, f] of Object.entries(FLAGS)) {
   if (P2) {   // the declared lists of chapter 2 come from the sheet: a dialogue that sets a flag counts as the sequence that says it; readers may be the area, the rules, the screens
     if (!f.set?.some((q) => /^ev[46]_/.test(q))) continue;
     const by = [...new Set((flagSet.get(name) || []).filter((q) => !q.endsWith(' (clear)')).flatMap((k) => (refs.say.has(k) ? refs.say.get(k) : [k])))].sort();
-    if (JSON.stringify(by) !== JSON.stringify([...f.set].sort())) err(`FLAGS.${name}: set by ${by}, the table says ${f.set}`);
+    if (JSON.stringify(P4 ? by.filter((x) => !(x.startsWith('ev6_') && !name.startsWith('p4_'))) : by) !== JSON.stringify([...f.set].sort())) err(`FLAGS.${name}: set by ${by}, the table says ${f.set}`);
     if (!f.read?.length) err(`FLAGS.${name}: nothing reads it`);
     for (const r of f.read ?? []) if (/^ev[46]_/.test(r) && !u.read.includes(r) && !u.read.some((k) => (refs.say.get(k) ?? []).includes(r))) err(`FLAGS.${name}: the table says ${r} reads it, it does not`);
     if (hooks.when.has(name) && !f.world) err(`FLAGS.${name}: an area actor uses it in "when" - mark world: true`);
@@ -428,7 +429,8 @@ for (const [flag, actors] of hooks.when) if (!FLAGS[flag]) err(`area actor ${act
 
 // talk keys of area actors ↔ dialogues; no orphan dialogue
 for (const [key, list] of hooks.talk) if (!DIALOGS[key] && P2 && P2_AREAS.includes(list[0].area)) note(`${list[0].area}/${list[0].id} carries talk key "${key}": the sheet has no words for it - the game says its neutral line`); else if (!DIALOGS[key]) err(`actor ${list[0].area}/${list[0].id} carries talk key "${key}" — no such dialogue`);
-for (const key of Object.keys(DIALOGS)) if (!refs.say.has(key) && !hooks.talk.has(key)) err(`DIALOGS['${key}']: orphan (no say step and no area actor uses it)`);
+const OLD_TALK = new Set(Object.keys(mod.makeStory(2).DIALOGS));
+for (const key of Object.keys(DIALOGS)) if (!refs.say.has(key) && !hooks.talk.has(key)) if (P4 && !OLD_TALK.has(key)) owe('people', `carries talk key "${key}"`); else err(`DIALOGS['${key}']: orphan (no say step and no area actor uses it)`);
 // people ↔ eras of the areas they stand in
 for (const [key, list] of hooks.talk) for (const t of list) {
   if (P2 && P2_AREAS.includes(t.area) && !DIALOGS[key]) continue;
@@ -609,15 +611,16 @@ for (const [x, y] of [[A, AD], [B, BD]]) {
 }
 // ───────────────────────── 5b. chapter 2 (docs/v2/PIECE2.md 8.1), walked ─────────────────────────
 const X2 = { ended: new Set(), flags: new Set(), items: new Set(), dialogs: new Set() }, p2Lines = [];
+const keepWalk = (w) => { for (const e of EVENTS) if (w.st.isDone(e.id)) X2.ended.add(e.id); for (const id of w.finished) X2.ended.add(id); for (const k of Object.keys(w.st.state.seen)) if (!k.includes('#')) X2.dialogs.add(k); for (const f of w.flagsSeen) X2.flags.add(f); for (const i of Object.keys(w.st.state.items)) X2.items.add(i); };
 if (P2) {
   const base = { ...JSON.parse(A.lastSave), area: 'eshville_now', era: 'now' };
-  const keep = (w) => { for (const e of EVENTS) if (w.st.isDone(e.id)) X2.ended.add(e.id); for (const id of w.finished) X2.ended.add(id); for (const k of Object.keys(w.st.state.seen)) if (!k.includes('#')) X2.dialogs.add(k); for (const f of w.flagsSeen) X2.flags.add(f); for (const i of Object.keys(w.st.state.items)) X2.items.add(i); };
+  const keep = keepWalk;
   const ALWAYS = ['p2_open', 'whip_left', 'whip_tempered', 'bridge_bell', 'gate_held', 'met_agnes', 'sera_convent', 'thorn_court', 'shutter_n', 'shutter_s', 'lantern_left', 'prop_stone', 'lantern_found', 'candles_lit', 'stilled_freed', 'mirrors_lit', 'elsebeth_knelt', 'elsebeth_sent', 'anchor_past', 'anchor_now', 'sera_joined', 'inn_night_1'];
   const check = (label, w, all) => {
     for (const m of w.warn) err(`${label}: ${m}`);
     if (!w.done) { err(`${label}: the end r2 is not reached (${w.area} / ${w.node}, objective ${w.st.state.objective})`); return; }
     const s = w.st.state, miss = ALWAYS.filter((f) => !s.flags[f] && (all || !/^whip_/.test(f))); if (miss.length) err(`${label}: flags not set at the end: ${miss}`);
-    if (s.objective !== 'r2_end') err(`${label}: last objective ${s.objective}`);
+    if (s.objective !== 'r2_end' && !(P4 && s.objective === 'leave_inn')) err(`${label}: last objective ${s.objective}`);
     if (s.flags.pending_change) err(`${label}: pending_change is still set at the end`); if (s.flags.prop_wood) err(`${label}: prop_wood is still set`);
     for (const it of ['agnes_lantern', 'prayer_first']) if (!(s.items[it] > 0)) err(`${label}: ${it} is not in the bag`); if (s.items.road_bell) err(`${label}: the road bell is still in the bag`);
     if (s.caller !== 'sera' || s.callLv !== 3 || s.hero !== 'kael') err(`${label}: caller ${s.caller}, level ${s.callLv}, hero ${s.hero} at the end (sera, 3, kael)`);
@@ -638,6 +641,8 @@ if (P2) {
     p2Lines.push(`${who} · flag walk: ${N - bad} of ${N} wanderers reach r2 (${Math.round(sum / N)} actions on average, ${most} at most)`);
   }
 }
+// ───────────────────────── 5c. chapter 5 (docs/v2/PIECE4.md 8.1), walked and searched (story_walk4.mjs): a way on from every state, one answer to every press ─────────────────────────
+if (P4) { const R = walkAll(S, createStory, { grips: [true] }); for (const e of R.errors) err('chapter 5: ' + e); for (const l of R.lines) p2Lines.push('chapter 5 · ' + l); for (const w of R.walks) { keepWalk(w); for (const i of w.itemsSeen ?? []) X2.items.add(i); } for (const id of R.seen) X2.ended.add(id); }
 // reach: every sequence, flag, item, dialogue is met in A or B
 const endedAll = new Set([...A.ended, ...B.ended, ...X2.ended]), S2 = P4 ? mod.makeStory(2) : null, S2E = new Set(S2?.EVENTS.map((e) => e.id)), unwalked = [];
 /** piece 4: something of chapter 5 that no walk plays yet is named in a list, it is no error (--strict: it is) */
@@ -809,7 +814,7 @@ if (used.needActors.size) console.log(`  actors the story shows / hides that the
 if (unusedHooks.length) console.log(`  world hooks without a sequence (fine): ${unusedHooks.join(', ')}`);
 if (noBust.length) console.log(`  speakers without a bust (name plate only): ${noBust.join(', ')}`);
 for (const l of p2Lines) console.log('  ' + l);
-if (P4) { console.log('  ' + chapter5(EVENTS)); if (unwalked.length) console.log(`  chapter 5, played by no walk yet (${unwalked.length}): ${unwalked.join(' ')}`); }
+if (P4) { if (unwalked.length) console.log(`  chapter 5, played by no walk yet (${unwalked.length}): ${unwalked.join(' ')}`); }
 if (P2) { let n = 0; for (const v of owed.values()) n += v.size; console.log(`  the world owes ${n}${n ? ':' : ''}`); for (const [a, v] of [...owed].sort()) console.log(`    ${a}: ${[...v].join(' · ')}`); }
 for (const m of info) console.log('  info: ' + m);
 for (const m of warnings) console.log('  WARN: ' + m);

@@ -42,7 +42,7 @@ import { understands, playData, NEWER_SAVE } from './piece.js';   // PIECE 2: is
 import { StoryHost, readSave, clearSave } from './storyhost.js';   // STORY HOOK: the story plug-in, the save, the crossing (docs/v2/ENGINE_API.md 8-10)
 import { elementOf, shotAttach, shotMove, shotDetach, shotImpact, shotElement, Magic } from './magic.js';
 import { Parts, planParts } from './parts.js';   // PIECE 2: gates, shutters, hedges that move when their flag turns (docs/v2/ENGINE_API.md 15)
-import { PARTS_LIVE } from '../world/live.js';
+import { PARTS_LIVE, hiddenAt } from '../world/live.js';
 import { Stilled } from './stilled.js';   // PIECE 2: the stopped figures (docs/v2/ENGINE_API.md 15)
 import { Mirrors } from './mirrors.js';   // PIECE 2: what the glasses show (the plain pictures)
 import { UltShow } from './ultshow.js';   // ULT: the show of the great blow and of the bell's blow (docs/v2/FX.md 19)
@@ -51,8 +51,9 @@ import { NightFx } from './nightfx.js';   // PIECE 2 (MAGIC): the bride, the mai
 import { Breakables } from './breakables.js';   // BREAK: jars, crates, barrels, their pieces and what drops out of them (docs/v2/ENGINE_API.md 13)
 import { Crossing } from './crossing.js';   // CROSSING: the bell crossing as a staged moment — ring, passage, reveal (docs/v2/ENGINE_API.md 12.3)
 import { Ambience } from './ambience.js';   // AMBIENCE: the bed of each night, sounds of places, steps of the others, how far forward the music stands (docs/v2/SOUND_FEEL.md 20)
-import { Duo } from './duo.js';
-import { AllyShow } from './allyshow.js';   // PIECE 4 (CALL)   // PIECE 2 (SERA-SWAP): who is played (docs/v2/ENGINE_API.md 15.10)
+import { Duo } from './duo.js';   // PIECE 2 (SERA-SWAP): who is played (docs/v2/ENGINE_API.md 15.10)
+import { AllyShow } from './allyshow.js';   // PIECE 4 (CALL)
+import { modelOf } from '../char3d/standins.js';
 import { Chapter } from './chapter.js';   // CHAPTER: the last rest spot, the queen's flight · chase · return, the ending card (docs/v2/ENGINE_API.md 12.4)
 const WAKE_NEAR = 200;   // px: a sleeping enemy this close (in sight, on his level) sets off its group's wake trigger (see _sync)
 const SKY_CAP = 96;   // rows of the 512-row sky canvas above the painted picture: its top row melting into the area's sky.top (see _sky)
@@ -145,7 +146,8 @@ export default class V2Game extends Scene {
     this.c3 = { draws: 0, tris: 0, drawn: 0, culled: 0 }; this.envStat = { chunks: 0, tris: 0, draws: 0 };
     this.layer = { hud: null, hctx: null, timer: 0, shown: true, cw: 0, ch: 0, iw: 0, ih: 0, force: true };
     this.fired = new Set();
-    this._bossS = { id: 0, name: '', hp: 0, hpMax: 1, sub: '', stagger: 0, phase: 1, kneel: false, fled: false, staggered: false }; this._modelJobs = new Set();
+    this.homes = new Set();   // PIECE 4: brothers who have gone back to their posts (storyhost.js _stirred lets them sleep)
+    this._bossS = { id: 0, name: '', hp: 0, hpMax: 1, sub: '', stagger: 0, phase: 1, kneel: false, fled: false, staggered: false }; this._modelJobs = new Set(); this._doneN = 0; this._condN = 0; this._hide = null; this._occL = null;
     const sc = this;
     this.state = {
       viewW: g.viewW, viewH: g.viewH, safe: g.safe ?? { l: 0, t: 0, r: 0, b: 0 }, scale: g.scale, time: 0, hero: null, heroHpMax: TUNE.heroHp ?? 100,
@@ -464,7 +466,7 @@ export default class V2Game extends Scene {
     for (const x of area.exits) {   // exits: saved lock overrides, and the wall that stands in the box while it is locked
       const k = area.id + '/' + x.id; if (this.lockOv.has(k)) x.locked = this.lockOv.get(k);
       x._box = null; for (let i = 0; i < W.boxes.length; i++) if (W.boxes[i].gate === x.id) x._box = W.boxes[i];
-      if (x._box) x._box.solid = !!x.locked; x._near = false;
+      if (x._box) x._box.solid = !!x.locked; x._near = false; x._shut = false; x._cn = 0;
     }
     const cvs = this._canvases ?? (this._canvases = []);
     const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; cvs.push(c); return c; };
@@ -549,9 +551,11 @@ export default class V2Game extends Scene {
     // (GPU memory stays bounded by one area). People get half-size textures: they stand in the background of a fight.
     const eModels = [...new Set(kinds.map((k) => KINDS[k].model))], sword = !glr.webgl2, weapons = [...(sword ? ['blade'] : []), ...new Set([...kinds.map((k) => KINDS[k].weapon).filter(Boolean), ...this.duo.weapons(area)])];   // WebGL1 has no whip renderer: the box sword stays there
     const pModels = [...new Set([...People.models(area), ...Stilled.models(area)])].filter((m) => m !== HERO_MODEL && !eModels.includes(m));
+    if (this.host !== null && this.host.piece >= 4 && String(this.host.called().caller ?? '').includes('bran')) { const m = modelOf('bran'); if (!pModels.includes(m)) pModels.push(m); }   // PIECE 4: he can be called here: his body comes with the place, not at the first call
+    const who4 = [...new Set(W.spawns.map((s) => s.brother).filter(Boolean))];   // the brothers of this place: a thing each (cast.js arm)
     this._dropModels(new Set([HERO_MODEL, ...eModels, ...pModels]), new Set(weapons)); this.duo.swept();
     this.cx.mark(4);
-    const cMods = [{ model: HERO_MODEL, hero: true }, ...eModels.map((m) => ({ model: m, tex: area.id === 'convent_now' && /^(skeleton_|gravekeeper)/.test(m) ? 512 : 0 }))], cOpt = { texCap: this.perf.texCap, libWins: driveHero !== PLACEHOLDER_DRIVE_HERO }, pOpt = { texCap: Math.min(512, this.perf.texCap) };
+    const cMods = [{ model: HERO_MODEL, hero: true }, ...eModels.map((m) => ({ model: m, tex: area.id === 'convent_now' && /^(skeleton_|gravekeeper)/.test(m) ? 512 : 0, ...(m === 'ember_knight' && who4.length ? { who: who4 } : null) }))], cOpt = { texCap: this.perf.texCap, libWins: driveHero !== PLACEHOLDER_DRIVE_HERO }, pOpt = { texCap: Math.min(512, this.perf.texCap) };
     if (this.cx.slicing) {   // CROSSING: under the passage every model is a job of its own - they are fetched and read side by side as before, but each one's upload to the GPU
       const jobs = [];       // is a task of its own (the browser draws frames of the passage between them) instead of one block for all of them
       for (const m of cMods) jobs.push(this.cast.load([m], [], cOpt));
@@ -585,13 +589,14 @@ export default class V2Game extends Scene {
     this.parts.enter(plan);   // PIECE 2: the changing parts stand as their flags say
     this.brk.enter(area, this._quiet);   // BREAK: what was broken in this visit stays broken; the whole ones are baked into one buffer
     this.still.build(); this.people.build(this, area, groundAt); this.duo.people(area); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
-    { const B = W.boxes, V = []; for (let i = 0; i < B.length; i++) {   // what can hide the hero: walls and props (not floors, not the scene's own gate / person boxes)
+    { const B = W.boxes, V = [], VC = []; for (let i = 0; i < B.length; i++) {   // what can hide the hero: walls and props (not floors, not the scene's own gate / person boxes)
         const b = B[i], P = b.part, m = P?.mesh; if (!b.solid || b.walk || b.gate || b.actor || b.brk !== undefined) continue;
         if (P ? P.t === 'blocker' || P.t === 'fence' && P.kind !== 'screen' || m === 'candles' || (m === 'cemgate' && b.x1 - b.x0 !== 46) /* (its two pillars do hide him) */ : b.y1 - b.y0 > 700 && b.x1 - b.x0 < 100) continue;   // LOOK2: an unseen blocker, a railing, the bars of the cemetery gate hide nobody (his legs turned flat blue behind the thin rail at the great bell)
         const y1 = P && (P.t === 'wall' || P.t === 'stairs' || P.collideH) && P.h ? Math.min(b.y1, (P.y ?? 0) + P.h) : b.y1;   // as high as it is DRAWN: a low wall's collision goes on far above it
-        V.push(b.x0, b.x1, b.y0, y1, b.z0, b.z1);
+        V.push(b.x0, b.x1, b.y0, y1, b.z0, b.z1); VC.push(P?.chunk ?? '');
       }
-      this._occ = new Float32Array(V); this._occN = V.length; }
+      this._occ = new Float32Array(V); this._occN = V.length; this._hide = null; this._occL = null;
+      if (area.stage.hide) { const base = { chunks: null, occ: this._occ }; this._occL = [base]; for (const r of area.stage.hide) { const Q = []; for (let i = 0; i < V.length; i += 6) if (!r.chunks.includes(VC[i / 6])) for (let j = 0; j < 6; j++) Q.push(V[i + j]); this._occL.push({ chunks: r.chunks, occ: new Float32Array(Q) }); } } }   // PIECE 4: rooms over one another: what is not drawn hides nobody
     { const c = this._caps, sim = this.sim, hh = sim.hero;   // what the rules can do today (PLAY lane lands skill and bell later): the pad shows the rest as not usable yet
       c.skill = !!(sim.caps?.skill ?? (hh.callCd !== undefined || hh.skillMode !== undefined || TUNE.callCd !== undefined));   // PLAY: skill = whip hook / call (hero.callCd, skillMode)
       c.bell = this.heroId !== HERO_MODEL || !!(sim.caps?.bell ?? (hh.bellCd !== undefined || TUNE.bellCd !== undefined)); }                                 //       bell = echo (tap) / long ring (hold), hero.bellCd, bellCharge
@@ -856,9 +861,12 @@ export default class V2Game extends Scene {
     a.kind = e.kind; a.e = e; a.hitAge = 9; a.seen = 0; a.dieAge = -1; a.dieHold = 0; a.accDt = 0; a.vis = !e.hid; a.kbT = 0; a.wasDead = false; a.seed = Math.random() * 7;
     const fx = e.dirX ?? e.facing ?? -1, fz = e.dirZ ?? 0, l = hyp(fx, fz) || 1; a.dx = fx / l; a.dz = fz / l;
     a.anim.play(a.asset.clips.idle ? 'idle' : Object.keys(a.asset.clips)[0], { fade: 0, restart: true }); a.anim.update(0);
+    if (e.brother !== undefined && a.who !== e.brother) this.cast.arm(a, e.brother);   // PIECE 4: a pooled body takes this brother's thing
     e._a3 = a; this.actors.push(a);
     return a;
   }
+  /** PIECE 4: has this place a changing part of that name? */
+  _partOf(id) { const C = this.W.changing; if (C) for (let i = 0; i < C.length; i++) if (C[i].id === id) return true; return false; }
   /** an enemy starts to die: its death clip plays for the kind's own time (e.dying), the last DIE_T seconds dissolve to ash */
   _dying(a, e) { a.dieAge = 0; a.dieHold = Math.max(0, (e.dying > 0 ? e.dying : DIE_T) - DIE_T); }
   /** PIECE 2 (CAST-A): the bride's true age is a second body: fetched ahead of time, and changed when the rules say so (bphase 2) */
@@ -994,6 +1002,7 @@ export default class V2Game extends Scene {
       },
       kill(e) {
         const K = KINDS[e.kind], h = sc.sim.hero, dx = h.dirX ?? h.facing ?? 1, dz = h.dirZ ?? 0, a = e._a3;
+        if (e.empty === true) { sc.emit('enemy.kill', { enemy: e }); if (e.group && sc.groupLeft(e.group) === 0) sc.emit('group.clear', { group: e.group }); return; }   // PIECE 4: relieved: the armour stands on, nothing falls to ash
         if (a && a.dieAge < 0) sc._dying(a, e);
         const bone = (K?.death ?? (K?.material === 'bone' ? 'bone' : 'ash')) === 'bone';
         if (bone) sc._fxp('enemy.death.bone', e.x, e.y, e.z, dx, dz, 1, true);   // the kill layer of the hit sound already carries the collapse
@@ -1047,9 +1056,10 @@ export default class V2Game extends Scene {
         if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter
         if (name === 'tie') { const h = sc.sim.hero; sc.hud.callout?.(h.x + (h.dirX ?? 1) * 60, h.y + 172, h.z + (h.dirZ ?? 0) * 60, '「공격」을 길게 누르세요!', 'parry'); }   // at every tie, over the two whips (the lesson at the bottom comes once)
         if (name === 'summon') sc.mg.summon(a, b);   // FX3: a ghost the queen calls is seen rising out of its circle on the floor (magic.js summon)
-        if (name === 'heroSwap') sc.duo.swapped(a.to); if (name === 'ally' || name === 'wheel') sc.ally.event(name, a, b);
+        if (name === 'heroSwap') sc.duo.swapped(a.to); if (name === 'ally' || name === 'wheel') sc.ally.event(name, a, b); if (name === 'plateShut') { const t = sc.host?.STORY.TEXT?.toasts?.plate_shut; if (t) sc._toast(t, 'warn'); } else if (name === 'backToPost' && a) sc.homes.add(a.id);
         if (name === 'stilled') { sc.still.free(a.id); sc.amb.meal(); } if (sc.lights.n > 0) sc.lights.on(name, a, b); sc.night.event(name, a, b);   // PIECE 2: a flame catches, a flame dies, the wind
-        if (sc.story) { sc.emit('play.' + name, playData(name, a, b, c, d));   // (PIECE 2: the events of PLAY_API 16 carry one plain object)
+        if (sc.story && name === 'ally') { if (typeof b === 'string') sc.emit('play.ally', { who: a?.who ?? 'bran', how: b, id: b === 'relief' ? c?.brother ?? null : a?.mark ?? null }); }   // PIECE 4: the rules' loose words as one plain object (the sheet's play.ally)
+        else if (sc.story) { sc.emit('play.' + name, playData(name, a, b, c, d));   // (PIECE 2: the events of PLAY_API 16 carry one plain object)
          
           const ph = name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown' ? sc.ch.phase(name, a, b) : null;   // STORY HOOK (DATA_FORMAT 6). CHAPTER: the flight and the return are staged in chapter.js, which raises flee / driven itself when the tear is over
           if (sc.host !== null) { if (ph === 'sent') sc.host.unteach(); else if (name === 'kneel' && b === 'rise') sc.host.stood(); }   // MEND 3
@@ -1249,7 +1259,8 @@ export default class V2Game extends Scene {
       const a = L[i], e = a.e;
       a.hitAge += fdt; if (e.def.fade != null && pdt > 0) { const want = h.lock === e.id && !(e.fleeT > 0) ? SEEN : 0; a.seen = a.seen < want ? Math.min(want, a.seen + pdt * 1.6) : Math.max(want, a.seen - pdt * 1.6); }   // MEND2: the one he has locked on never fades below what can be seen
       if (fx && (e.tele > 0 || a.warnAtk)) this._warn(a, e, fx);
-      if (a.dieAge < 0 && (e.state === 'dead' || e.dead)) { this._dying(a, e); if (e.dead) a.dieAge = a.dieHold + DIE_T; }
+      if (e.empty === true) { if (this.worldFlags['p4_' + e.brother + '_sent'] === true && this._partOf('empty_' + e.brother)) { this._free(a); L[i] = L[L.length - 1]; L.length--; continue; } }   // PIECE 4: he is relieved: his armour stands until the place's own part has taken its place (the same tick: parts.tick ran before)
+      else if (a.dieAge < 0 && (e.state === 'dead' || e.dead)) { this._dying(a, e); if (e.dead) a.dieAge = a.dieHold + DIE_T; }
       if (a.dieAge >= 0) {
         const before = a.dieAge; a.dieAge += fdt;
         if (before <= a.dieHold && a.dieAge > a.dieHold && a.vis && !this.mg.death(e, 1, a.dx, a.dz)) this._fxp('enemy.death.ash', e.x, e.y, e.z, a.dx, a.dz, 1, true);   // the body starts to fall to ash (FX3: or dies its kind's own death - magic.js death)
@@ -1264,7 +1275,9 @@ export default class V2Game extends Scene {
         if (every > 1 && ((tickN + i) % every) !== 0) continue;
       }
       const adt = a.accDt; a.accDt = 0;
-      if (e.dead) a.anim.update(adt);
+      if (e.glow !== undefined && (a.slit || a.opt.heat >= 0)) a.opt.heat = e.glow;   // PIECE 4: iron with fire in it
+      if (e.empty === true) { if (a.anim.cur?.name !== 'relieved' && a.asset.clips.relieved) a.anim.play('relieved', { fade: 0.25 }); a.anim.update(adt); }
+      else if (e.dead) a.anim.update(adt);
       else {
         const ox = a.dx, oz = a.dz;
         driveActor(a, e, adt);
@@ -1513,8 +1526,9 @@ export default class V2Game extends Scene {
   /** visible chunks only (bounding box against the view frustum) */
   _cull(m) {
     const far = (this.W.fog.far ?? 3300) * 1.15, C = this.envChunks; let on = 0;
+    if (this._occL !== null) { const h = this.sim.hero, H = hiddenAt(this.area.stage, h.x, h.z); if (H !== this._hide) { this._hide = H; const L = this._occL; for (let i = 0; i < L.length; i++) if (L[i].chunks === H) { this._occ = L[i].occ; this._occN = L[i].occ.length; } } }   // PIECE 4 (AREA_FORMAT 18): stage.hide
     for (let j = 0; j < C.length; j++) {
-      const c = C[j], bb = c.b; let l = 0, r = 0, t = 0, bt = 0, bh = 0, fa = 0;
+      const c = C[j], bb = c.b; if (this._hide !== null && this._hide.includes(c.id)) { c.on = false; continue; } let l = 0, r = 0, t = 0, bt = 0, bh = 0, fa = 0;
       for (let i = 0; i < 8; i++) {
         const x = bb[i & 1 ? 3 : 0], y = bb[i & 2 ? 4 : 1], z = bb[i & 4 ? 5 : 2];
         const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];

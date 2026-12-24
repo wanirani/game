@@ -1,1 +1,2 @@
 - 13:32 HOST start; briefs, sheet, round-0 logs read
+- 13:38 round-0 edits in (anchors when, breath, Bran's gauge / rim / hammer pad with own icons and names, 'room' toast, his body loaded with the place, PLANS with the forge, r4_end); step 2: sky by file, area lists into W, one condition reader (scene.conds / shut / _whens), shutIf at exits, spots, long ring, map; step 4: play.ally as one object, call levels, reliefs, standing armour, heat, brothers' things; WEST's stage.hide drawn. Not run in a browser yet (load 11)

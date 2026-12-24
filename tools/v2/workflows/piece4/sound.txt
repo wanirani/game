@@ -15,3 +15,10 @@ PROOF
 CUT FIRST: horses, carters, the dawn notes (then round 4 owes them), the second bed of each place. Never: 1, 2, the warnings of 4.
 TRAPS: hits come in bursts: three voices at most of one kind at a time. A sound behind a wall is quieter, not gone (the captain below the rail). ambience.js is yours, index.js is not: if a hook is missing write the line into your report and use what the scene gives you (host, flags) with `?.`.
 TELL THE OTHERS: the names of all new rows; what each event must carry; what CAST-FX must fire so that picture and sound meet.
+
+YOU START EARLY (main session, 13:40 UTC): beside round 1 (STORY, WEST, HOST, IRON-RULES), because nobody else touches your files: src/v2/feel/**, src/v2/game/ambience.js, assets/v2/audio/**, tools/v2/sound_*.mjs and tools/v2/fx_sound_link.mjs, docs/v2/SOUND_FEEL.md. Everything else is only read.
+- Names: logs/iron_rules.md and logs/fire_rules.md do not stand yet. Take the events from round1.txt (THE CONTRACT) and round2.txt (THE CONTRACT) and from ids.playEvents / newSounds in docs/v2/PIECE4.md; build every row against those names. Read logs/iron_rules.md at minute 50 and before your last 20 minutes and set right what became different.
+- host.strokes() is made by HOST in this round. Until it is there read it with `?.` and take 7 minus the number of *_sent flags yourself (0 after done:ev6_captain), in one function that asks the host first.
+- west_* and forge_* : west_now and west_past are walkable from about 14:00, the bare forge from about 14:40 UTC (logs/west.md says when). Do 1, 2 and 4 first (they need no place), the beds of the west next, those of the forge last.
+- The machine is shared by five lanes: render in Node or in one page at a time, no more than one browser, and never repeat a full sound_check when --quick or a list of rows answers the question.
+- If the beds of the forge cannot be heard in place before your time ends, write their rows by the sheet, say so in the report, and SOUND's rest goes to a short second look in round 2.

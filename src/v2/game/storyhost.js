@@ -99,6 +99,7 @@ export class StoryHost {
       if (this.piece >= 2) { if (name === 'section.enter' && this.st.state.area && this.sc.area && this.sc.area.id !== this.st.state.area) { this._early = true; return; } if (name === 'area.enter' && this._early) { this._early = false; this.sc._secId = ''; } }
       if (this.held !== null) { if (this.held.length < 200) this.held.push([name, data]); }   // PIECE 2
       else try { this.st.story(name, data, this.api); } catch (e) { console.error('[v2g] story failed on', name, e); }
+      if (name === 'area.enter' && this.piece >= 4) this.sc._whens();   // (the runner knows the new area and its night only now)
       if (trip && trip === this.sc.area?.id && !this.st.busy) this.saveNow('travel');
     };
     this._onHide = () => { if (globalThis.document?.visibilityState === 'hidden') this.saveNow('hidden'); };
@@ -155,7 +156,8 @@ export class StoryHost {
     const E = this.sc.sim?.enemies; if (!E) return;
     const G = new Set(), scan = (L) => { for (const q of L ?? []) if (q[0] === 'wakeGroup') G.add(q[1]); else if (q[0] === 'if') { scan(q[2]); scan(q[3]); } };
     for (const e of this.STORY.EVENTS) if ((e.id.startsWith('ev4_') || e.id.startsWith('ev6_')) && this.st.isDone(e.id)) scan(e.steps);
-    for (let i = 0; i < E.length; i++) if (!E[i].active && E[i].wakeBy === 'trigger' && G.has(E[i].group)) E[i].wakeBy = null;
+    const free = this.piece < 4 || this.st.flag('p4_bran_free'), gone = (b) => this.sc.homes.has(b) || this.STORY.EVENTS.some((e) => e.on === 'play.backToPost' && e.match?.id === b && this.st.isDone(e.id));   // PIECE 4: a brother who went back to his post sleeps standing until somebody can relieve him
+    for (let i = 0; i < E.length; i++) if (!E[i].active && E[i].wakeBy === 'trigger' && G.has(E[i].group) && (free || E[i].brother === undefined || !gone(E[i].brother))) E[i].wakeBy = null;
   }
   /** what the hunter has grown to, from the flags: { temper, resoMax } (ENGINE hands it to the rules after every new Sim) · who answers the call and who is played: { caller, level, hero } */
   growth() { return this.st.growth(); }
