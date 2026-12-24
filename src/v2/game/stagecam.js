@@ -219,7 +219,7 @@ export class StageCam {
     const sc = this.sc, h = sc.sim.hero; let b = null;
     if (id === sc.heroId) { b = new Body(); b.k = 'hero'; b.a3 = sc.heroA; }
     else if (KINDS[id]?.boss) { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.kid === id && e._a3 && !e.dead && (e.state !== 'dead' || e === this.held.e) && !e.fled) { b = new Body(); b.k = 'boss'; b.e = e; b.a3 = e._a3; b.r = 26; break; } } }
-    else { let p = sc.people.byId(id); if (!p && id === 'sister') { let d = 900 * 900; for (const q of sc.people.list) { if (!q.on || q.def.name !== undefined || !/^sister_/.test(q.id)) continue; const w = (q.x - h.x) ** 2 + (q.z - h.z) ** 2; if (w < d) { d = w; p = q; } } }   /* a sister without a name of her own: the one nearest to him says it */ if (p && p.on) { b = new Body(); b.k = 'person'; b.p = p; b.a3 = p.a3; b.r = p.r; } }
+    else { let p = sc.people.byId(id); if (!p && id === 'sister') { let d = 900 * 900; for (const q of sc.people.list) { if (!q.on || q.def.name !== undefined || !/^sister_/.test(q.id)) continue; const w = (q.x - h.x) ** 2 + (q.z - h.z) ** 2; if (w < d) { d = w; p = q; } } }   /* a sister without a name of her own: the one nearest to him says it */ if (p && p.on) { if (p.pose === 'pack' && p.turns && p.a3.anim.cur?.name === 'pack') { p.a3.anim.play('idle', { fade: 0, restart: true }); p.a3.anim.update(0.001); p.act = 'idle'; }   /* (Agnes at her chest: the picture was measured on her bent head, then she stood up out of it) */ b = new Body(); b.k = 'person'; b.p = p; b.a3 = p.a3; b.r = p.r; } }
     if (!b) return null; b.id = id; this._pos(b, h); return b;
   }
   _pos(b, h = this.sc.sim.hero) {
@@ -450,7 +450,7 @@ export class StageCam {
     const say = this.kindOf === 'say' && this.actT < 0.7 + this.len / 24, C = ha.asset.clips;
     for (const b of this.cast) {
       const mv = this.host.moves.length > 0;
-      if (b.k === 'person') { const p = b.p, T = (p.id === 'sera' && this.host.piece >= 2 && (this.setKey === 'p2.open.2' || this.host.st.flag('p2_open')) ? TALK.sera2 : null) ?? TALK[p.id] ?? TALK[p.def.model] ?? TALK.edmund; let a = null; if (p.turns && !mv) { if (b === S && say) { a = /__joy$/.test(this.d?.portrait ?? '') && p.a3.asset.clips.cheer ? 'cheer' : T[(this.lines >> 1) % T.length]; } else if (b === L && this.nodT < 0 && this.nodT > -2.6) a = 'nod'; else a = 'idle'; } p.act = a && p.a3.asset.clips[a] ? a : null; }
+      if (b.k === 'person') { const p = b.p, T = (p.id === 'sera' && this.host.piece >= 2 && (this.setKey === 'p2.open.2' || this.host.st.flag('p2_open')) ? TALK.sera2 : null) ?? TALK[p.id] ?? TALK[p.def.model] ?? TALK.edmund; let a = null; if (p.turns && !mv) { if (b === S && say) { a = /__joy$/.test(this.d?.portrait ?? '') && p.a3.asset.clips.cheer ? 'cheer' : T[(this.lines >> 1) % T.length]; } else if (b === L && this.nodT < 0 && this.nodT > -1.7) a = 'nod'; else a = 'idle'; } p.act = a && p.a3.asset.clips[a] ? a : null; }
     }
     if (this.nodT > -9) this.nodT -= dt;
     const by = S && S.k !== 'hero' && (this.kind === 'near' || this.kind === 'close' || this.kind === 'over'), nods = L && L.k === 'hero' && this.nodT < 0 && this.nodT > -2.6, was = this.heroClips?.idle ?? null;

@@ -162,7 +162,8 @@ export class People {
       if (p.lamp && want !== p.clip && p.clip !== 'walk') want = want === 'talk1' || want === 'talk2' ? 'lantern_talk' : p.clip;   // PIECE 2: she speaks and listens with the lantern in her hand
       if (p.nap !== null && p.nap.wake !== null && p.act === null && want === p.nap.clip && dist < 170 && flag(p.nap.flag)) want = p.nap.wake;   // MEND 2: she has been woken: the same seat, the head up
       if (this.hand.id !== null && this.hand.id === p.id) want = this.hand.clip;
-      if (a3.anim.cur?.name !== want) { const cut = !p.vis && ((p.pose === 'pack' && !packs) || (this.hand.id !== null && this.hand.id === p.id)); a3.anim.play(want, { fade: cut ? 0 : p.act !== null ? 0.4 : 0.25 }); if (cut) a3.anim.update(0.001); }   // (moved while nobody saw her: she is not seen straightening up)
+      if (a3.anim.cur?.name !== want) { const cut = !p.vis && ((p.pose === 'pack' && !packs) || (this.hand.id !== null && this.hand.id === p.id)); a3.anim.play(want, { fade: cut ? 0 : p.act !== null ? 0.4 : 0.25 }); if (want === 'nod') a3.anim.t = 1.1; if (cut) a3.anim.update(0.001); }   // (the library's nod begins with the chin thrown up by 23 degrees: from 1.1 s on it is a plain nod)
+        // (moved while nobody saw her: she is not seen straightening up)
       if (a3.anim.cur !== p.sitC) { const c = p.sitC = a3.anim.cur; p.train = c !== null && c.sit === true && a3.dz > 0.5 && CLOTH[a3.asset.id] !== undefined && /^seat_[a-z]+$/.test(c.name) && sc.cr ? train(sc.cr, a3, c.name, -9 / a3.scale, 29 / a3.scale) : null; p.sitC = a3.anim.cur; }
       // pose: visible people every tick when near, every 3rd tick further away, never when off screen
       p.acc += dt;

@@ -219,6 +219,7 @@ export const PAGES = {
     [[4204, 184, 1284], [4208, 183, 1290], [4284, 152, 1436], [4284, 152, 1436]],
     [[4334, 190, 1250], [4330, 189, 1258], [4224, 160, 1404], [4224, 160, 1404]]]; },
   // the feather: his boots, it comes down beside them and lies still; then he looks up to where it came from
+  'lotte.fell': (d, h) => { const p = d.sc.people.byId('lotte'); if (!p || !p.on || p.z > 1500 || Math.hypot(p.x - h.x, p.z - h.z) > 190) return []; d.mark(4018, 1382, p.x, p.z); return [[[4040, 200, 1110], [4044, 198, 1120], [4062, 140, 1404], [4062, 140, 1404]]]; },   // (at her bell: from the south; the place the director found cut the low wall by the steps into floating pieces)
   'lia.warn': (d, h) => { const y = h.y, X = h.x, Z = h.z; return [null, null, [[X + 58, y + 50, Z - 98], [X + 54, y + 47, Z - 90], [X + 13, y + 7, Z - 6], [X + 13, y + 3, Z - 6], { near: 20, on: () => drop(d, X + 21, y, Z - 19), then: [3.3, [[X + 54, y + 66, Z - 118], [X + 50, y + 66, Z - 108], [X + 4, y + 86, Z], [X + 4, y + 90, Z], { hero: 'look_around' }]] }]]; },
   // chapter 1: Edmund comes out of the inn - the two stand near each other, not across the street
   'edmund.appears': (d, h) => { const p = d.sc.people.byId('edmund'); if (p && Math.hypot(p.x - h.x, p.z - h.z) > 150) for (const [x, z] of [[116, -14], [112, 24], [104, -48], [-112, -10], [90, -76]]) if (d._stand(h, p.x + x, p.z + z, { y: p.y, p })) { d.mark(p.x + x, p.z + z, p.x, p.z); break; } return []; },

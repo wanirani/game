@@ -70,6 +70,10 @@ export function bakedProp(G, name, x, y, z, o = {}) {
     W[q] = x + c * px + sn * pz; W[q + 1] = y0 + py; W[q + 2] = z - sn * px + c * pz;
     W[q + 3] = c * nx + sn * nz; W[q + 4] = ny; W[q + 5] = -sn * nx + c * nz; W[q + 6] = V[q + 6]; W[q + 7] = V[q + 7];
   }
+  if (o.whole && name === 'bell') {   // the great bell before it cracked: the crack is painted on the left half of its front, so that half wears the mirrored right one
+    const u0 = (d.cell[0] + 60) / 2048, uc = (d.cell[0] + 133) / 2048, v0 = (d.cell[1] + 57) / 2048, v1 = (d.cell[1] + 215) / 2048;
+    for (let i = 0; i < n; i++) { const q = i * 8; if (V[q + 1] < 157 && V[q + 6] > u0 && V[q + 6] < uc && V[q + 7] > v0 && V[q + 7] < v1) W[q + 6] = 2 * uc - V[q + 6]; }
+  }
   let J = I;
   if (o.drop) {   // o.drop(x, y, z) in the model's own units: triangles whose middle it accepts are left out (the cart's melted shafts - props3.js builds real ones)
     const K = []; for (let t = 0; t < I.length; t += 3) { const p = I[t] * 8, q = I[t + 1] * 8, r = I[t + 2] * 8; if (!o.drop((V[p] + V[q] + V[r]) / 3, (V[p + 1] + V[q + 1] + V[r + 1]) / 3, (V[p + 2] + V[q + 2] + V[r + 2]) / 3)) K.push(I[t], I[t + 1], I[t + 2]); }
