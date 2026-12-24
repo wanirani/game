@@ -1,10 +1,10 @@
 // v2 play - BLACK AND GLOWING IRON (PIECE 4; docs/v2/PLAY_API.md 21, sheet docs/v2/PIECE4.md 2.2, 5.3). Rules only: one number a foe (e.glow 0..1), nothing is made per tick.
 //   black iron (glow 0) takes 0.4 of a blow, glowing iron (1) 1.3 of it, between them the straight line. It glows
 //     · by itself: the seam runs red IRON.seam s before his strike, he glows through the strike and through the pause after it
-//     · 2 s after: a parry · a ring of the bell · Bran's landing or his answer to a great blow · a run into a wall (heatUp)
+//     · IRON.hold s after: a parry · a ring of the bell · Bran's landing or his answer to a great blow · a run into a wall (heatUp)
 //   and it fades in IRON.fade s. EVERY blow is answered by an event of its own, beside the common `hit`: glowHit { id, glow } bright, ironHit { id, glow, low } dull (low: he kneels or is being relieved, nothing was taken)
 // The hooks of a kind's row are general (a captain may use them with numbers of his own): armor: ironArmor · tick(sim, e, dt) calls tickIron. e.heat is another thing: it counts blows in a row (Sim._hitEnemy).
-export const IRON = Object.freeze({ black: 0.4, hot: 1.3, seam: 0.6, hold: 2, fade: 0.9, bright: 0.5 });
+export const IRON = Object.freeze({ black: 0.35, hot: 1.3, seam: 0.6, hold: 1.7, fade: 0.6, bright: 0.5 });
 
 /** he glows at once, for so long */
 export function heatUp(S, e, secs = IRON.hold) { e.glow = 1; if (e.glowT < secs) e.glowT = secs; }

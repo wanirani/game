@@ -19,9 +19,9 @@ export function dressForge(k) {
 
   // ═════════ R1 the guard room ═════════ great thing: the roster stone. Two tables run towards it: a room for forty; tonight one is left, burnt, and one cup
   if (now) {
-    thing('guard', 'guardtable', 215, 0, 990, { rot: W, w: 330, cups: 1, tint: [0.4, 0.34, 0.34] }, 100, 330, 50); thing('guard', 'forgebunk', 160, 0, 1398, {}, 92, 170, 110); thing('guard', 'forgebunk', 742, 0, 1398, {}, 92, 170, 110);
+    thing('guard', 'guardtable', 215, 0, 990, { rot: W, w: 330, cups: 1, tint: [0.27, 0.22, 0.22] }, 100, 330, 50); thing('guard', 'forgebunk', 160, 0, 1398, {}, 92, 170, 110); thing('guard', 'forgebunk', 742, 0, 1398, {}, 92, 170, 110);
     add('guard', deco('burntboards', 660, 0, 900, { w: 220, d: 150, n: 7, a: 0.4 }), deco('burntboards', 700, 0, 1190, { w: 120, d: 60, n: 3 }), deco('coalspill', 640, 0, 960, { w: 260, d: 160, n: 26 }), deco('coalspill', 330, 0, 1290, { w: 120, d: 60, n: 12 }),
-      deco('coatpegs', 101, 0, 1130, { rot: W, w: 170 }), deco('sunniche', 799, 0, 890, { rot: E }), deco('cagelamp', 330, 0, 1010, { h: 196 }), deco('cagelamp', 610, 0, 1010, { h: 186 }), deco('floorcracks', 600, 0, 1120, { l: 260, a: 0.1, n: 2 }), deco('greatchain', 790, 0, 1290, { len: 210, hook: true }));
+      deco('coatpegs', 101, 0, 1130, { rot: W, w: 170 }), deco('sunniche', 799, 0, 890, { rot: E }), deco('cagelamp', 205, 0, 900, { h: 186 }), deco('cagelamp', 690, 0, 1080, { h: 176 }), deco('floorcracks', 600, 0, 1120, { l: 260, a: 0.1, n: 2 }), deco('greatchain', 790, 0, 1290, { len: 210, hook: true }));
     add('guard', L(300, 130, 1310, 330, RED, 1.5), L(600, 130, 1310, 330, RED, 1.5), L(790, 90, 1155, 440, RED, 1.9), L(460, 260, 900, 480, [0.9, 0.6, 0.45], 0.8));
     mark('ash', 660, 930, 150, 90, 0); mark('scorch', 215, 860, 90, 70, 0); mark('ash', 200, 1200, 120, 60, 0); mark('stain', 560, 1230, 90, 40, 0);
   } else {
@@ -36,7 +36,7 @@ export function dressForge(k) {
   const grate = (chunk, x, y, z, w = 150, d = 92, r = 330, i = 1.5) => add(chunk, deco('floorgrate', x, y, z, { w, d }), L(x, y + 34, z, r, now ? RED : COPPER, i));
   add('hub', { t: 'prop', mesh: 'roadbell', x: 1230, z: 1352, h: 168, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: { r: 210, i: 0.9, y: 120, c: now ? [0.6, 0.86, 0.9] : [1, 0.82, 0.5] } });
   grate('hub', 1420, 0, 1080, 170, 104, 360, now ? 1.9 : 1.1); grate('hub', 1080, 0, 1290, 130, 84, 300, now ? 1.6 : 0.8); grate('hub', 1020, 0, 770, 130, 60, 280, now ? 1.3 : 0.8);
-  add('hub', deco('tramrail', now ? 1262 : 1250, 0, 1215, { l: now ? 700 : 690 }), deco('wallpipes', 901, 0, 990, { rot: W, w: 170, y0: 130, drop: false }), deco('wallpipes', 871, 0, 690, { rot: W, w: 360, y0: 150 }));
+  add('hub', deco('tramrail', now ? 1262 : 1250, 0, 1215, { l: now ? 700 : 690 }), deco('wallpipes', 901, 0, 990, { rot: W, w: 170, y0: 130, drop: false }), deco('wallpipes', 871, 0, 725, { rot: W, w: 290, y0: 150 }));
   if (now) {
     thing('hub', 'coalcart', 1510, 0, 1330, { tip: true }, 96, 60, 56);
     add('hub', deco('coalspill', 1440, 0, 1290, { w: 280, d: 110, n: 30, hot: 0.12 }), deco('coalspill', 940, 0, 1010, { w: 110, d: 130, n: 14 }), deco('floorcracks', 1170, 0, 985, { l: 200, a: 0.3, n: 2 }), deco('burntboards', 1330, 0, 930, { w: 170, d: 40, n: 3 }), deco('tornedge', 1600, 0, 1150, { l: 500, side: 1 }),
@@ -53,13 +53,16 @@ export function dressForge(k) {
   // ═════════ R3 the side gate ═════════ great thing: the gate on a man's back. Tonight the moon lies on the floor before him
   add('sidegate', deco('coalmouth', 901, 0, 250, { rot: W, w: 170, h: 158 }), deco('tramrail', 1010, 0, 250, { l: 220 }));
   if (now) {
-    add('sidegate', deco('moonshaft', 901, 0, 425, { rot: W, w: 74, h: 104, y0: 178 }), deco('lightpatch', 1335, 0, 330, { mat: 'slabs', w: 300, d: 170, lean: 70, k: 1.5, c: [0.62, 0.86, 1.35] }), L(1360, 170, 330, 380, MOON, 2.1), L(1050, 210, 420, 300, MOON, 0.9), L(930, 60, 250, 240, RED, 1.2),
+    add('sidegate', deco('moonshaft', 901, 0, 425, { rot: W, w: 74, h: 104, y0: 178 }), deco('lightpatch', 1335, 0, 330, { mat: 'slabs', w: 300, d: 170, lean: 70, k: 0.95, c: [0.6, 0.86, 1.35] }), L(1360, 170, 330, 380, MOON, 2.1), L(1050, 210, 420, 300, MOON, 0.9), L(930, 60, 250, 240, RED, 1.2),
       deco('coalspill', 975, 0, 270, { w: 150, d: 180, n: 24, hot: 0.1 }), deco('burntboards', 1130, 0, 150, { w: 160, d: 60, n: 4 }), deco('greatchain', 1190, 0, 485, { len: 300, hook: false }), deco('coalspill', 1480, 0, 440, { w: 90, d: 60, n: 9 }));
     thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 2 }, 110, 46, 46); mark('puddle', 1230, 210, 95, 44, 0); mark('puddle', 1440, 235, 60, 26, 0); mark('crack', 1370, 400, 120, 50, 0); mark('ash', 1020, 380, 110, 60, 0);
   } else {
     thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 3 }, 110, 46, 60); thing('sidegate', 'fortlamp', 1160, 0, 440, { h: 158 }, 14, 14, 120); thing('sidegate', 'mortartrough', 1010, 0, 420, {}, 96, 54, 24);
     add('sidegate', deco('sunbanner', 1549, 0, 330, { rot: E }), L(1190, 130, 420, 460, HONEY, 1.8), L(1420, 190, 260, 420, [1, 0.84, 0.62], 1.1)); mark('straw', 1080, 200, 90, 50, 0); mark('stain', 1010, 370, 70, 34, 0);
   }
+
+  // behind the gate: the way to the scales. Tonight three swords nobody came back for, a lamp that is out; green light falls in from the next room
+  if (now) add('gateway', deco('swordrow', 1330, 0, 699, {}), deco('cagelamp', 1500, 0, 640, { h: 176 }), deco('coalspill', 1590, 0, 560, { w: 100, d: 90, n: 12 }), deco('burntboards', 1290, 0, 620, { w: 120, d: 50, n: 3 }), L(1640, 100, 570, 330, GREEN, 1.5)); else add('gateway', deco('swordrow', 1400, 0, 699, {}), deco('cagelamp', 1400, 0, 640, { h: 176 }), L(1400, 150, 600, 320, HONEY, 1.2));
 
   // ═════════ R4 the scales ═════════ verdigris, two lamps on the beams; great thing: the balance over the door. A gold line leads from each plate to its chain
   if (now) {
@@ -69,7 +72,7 @@ export function dressForge(k) {
     add('scale', L(2010, 210, 470, 420, [0.7, 0.95, 0.76], 0.9));
 
     // ═════════ R2 east, the rail ═════════ soot, the glare out of the corridor; great thing: the red still chain that holds the bellows open
-    grate('rail', 2200, UP, 1180, 170, 100, 360, 1.7); add('rail', deco('floorgrate', 2470, UP, 1010, { w: 130, d: 84, hot: 0.8 }), deco('tornedge', 1900, UP, 1220, { l: 350, side: -1 }), deco('tunnelrib', 2690, UP, 812, { rot: W, w: 172, h: 200, lamp: false }), deco('wallpipes', 2599, UP, 1180, { rot: E, w: 400, y0: 150 }), deco('floorcracks', 2060, UP, 1090, { l: 260, a: -0.4, n: 2 }), deco('coalspill', 2330, UP, 1300, { w: 260, d: 110, n: 30, hot: 0.35 }),
+    grate('rail', 2200, UP, 1180, 170, 100, 360, 1.7); add('rail', deco('floorgrate', 2470, UP, 1010, { w: 130, d: 84, hot: 0.8 }), deco('tornedge', 1900, UP, 1220, { l: 350, side: -1 }), deco('tunnelrib', 2690, UP, 812, { rot: W, w: 172, h: 200, lamp: false }), deco('wallpipes', 2599, UP, 1180, { rot: E, w: 400, y0: 150 }), deco('floorcracks', 2060, UP, 1090, { l: 260, a: -0.4, n: 2 }), deco('coalspill', 2330, UP, 1300, { w: 260, d: 110, n: 34, hot: 0.2 }),
       L(2680, UP + 80, 800, 620, EM, 2.6), L(2560, UP + 60, 900, 380, EM, 1.4), L(2330, UP + 60, 1330, 300, RED, 1.3), L(1960, UP + 120, 1150, 320, RED, 1.2));
     thing('rail', 'coalheap', 2420, UP, 1352, { w: 130, d: 66, hot: 0.4 }, 124, 60, 34); thing('rail', 'greatbellows', 2530, UP, 1130, { rot: E, open: 1 }, 104, 190, 120); mark('scorch', 2540, 840, 110, 70, UP); mark('ash', 2140, 960, 130, 60, UP); mark('ash', 2300, 1100, 110, 70, UP); mark('scorch', 2010, 1250, 90, 90, UP);
   }

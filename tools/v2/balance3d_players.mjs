@@ -158,7 +158,7 @@ export function makePlayer(name, R, can = {}) {
       goal -= dt; if (goal <= 0) { goal = u(1.1, 1.8); circ = R() < 0.5 ? 1 : -1; if (R() > C.back + 0.1) circ = 0; }
       if (circ && front > 0.12) { round = true; const a = Math.atan2(dz0, dx0) + circ * 0.9; gx = tg.x + Math.cos(a) * 96; gz = tg.z + Math.sin(a) * 96; near = 10; }
     }
-    if (can.path && d0 > 110) { const w = can.path(h, tg); if (w) { gx = w[0]; gz = w[1]; near = 12; if (w[2] && h.onGround) inp.jump = true; } }   // PIECE 2: a bank or a wall lies between: round it
+    if (can.path && d0 > (sim.cap ? 88 : 110)) { const w = can.path(h, tg); if (w) { gx = w[0]; gz = w[1]; near = 12; if (w[2] && h.onGround) inp.jump = true; } }   // PIECE 2: a bank or a wall lies between: round it
     if (shy > 0) { gx = h.x + dx0; gz = h.z + dz0; near = 1; }   // hurt badly: he backs off for a moment
     let mx = gx - h.x, mz = gz - h.z; const d = Math.hypot(mx, mz) || 1; mx /= d; mz /= d;
     { const c = Math.cos(dirA), s = Math.sin(dirA), q = mx * c - mz * s; mz = mx * s + mz * c; mx = q; }

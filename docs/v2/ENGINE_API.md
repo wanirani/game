@@ -483,7 +483,7 @@ Everything here asks for `?piece=4` or for a row that only the areas of chapter 
 
 **16.1 One reader of conditions.** `scene.conds(list)` → true when every word holds: `flag`, `!flag`, `done:<event>`, `!done:…`, `era:`, `area:`, `has:`, `seen:`, `can:`. It is the story runner's own (`host.st.test`), there is no second one.
 - `scene.shut(row)`: `row.shutIf = [[cond, …], …]`, shut while all of one list hold. Read at the touch at exits (the wall of the exit's box stands), at hot spots, at bells (press and long ring) and at the map's travel. What it says: `row.says` = a word of `TEXT.toasts`; event `way.shut { id, says }`.
-- `scene._whens()` runs after the build of the rules, after every flag, after every finished sequence: each row of `leans plates grates flames stillFires` with `when` gets `sim.setWhen(id, on)`; `W.sunMarks[i].off` is true or false from the sun's `off` / `when`. `scene._condN` counts these runs: whoever keeps an answer asks again when the number has changed.
+- `scene._whens()` runs after the build of the rules, after every flag, after every finished sequence: each row of `leans plates grates flames stillFires heats` with `when` gets `sim.setWhen(id, on)`; `W.sunMarks[i].off` is true or false from the sun's `off` / `when`. `scene._condN` counts these runs: whoever keeps an answer asks again when the number has changed.
 - Hot spots: `when`, `until` (any condition) and the story's `hideActor` / `showActor` (these go first). Persons: `when`, `until` take one flag.
 
 **16.2 What `movers.js` draws, and from what.** It reads `sim.mv` and `sim.lits`, writes nothing into the rules, makes no object in a frame.
@@ -494,6 +494,7 @@ Everything here asks for `?piece=4` or for a row that only the areas of chapter 
 | plates | `sim.mv.plates[] .lit .state` | the disc or sun: dark, half lit, lit; one alone 3 s → toast `plate_shut` |
 | still fire | every changing part with `mesh: 'stillfire'`, `k` of `sim.mv.still[]` | painted flame with its clock stopped and a red tone; at `thaw` red to gold, it burns down in 1.4 s, soot stays |
 | fog | `sim.lits[]` of kind `fog` | a bank of ash violet; her light opens a round room (the light's own `r`) in 0.4 s, a thin rest at the knee; amber rim where a call would reach it now; thin once the hunter is through, so it never hides him |
+| white heat | `sim.mv.heat[] .k .state` | the iron on the anvil (top of the box that stands under the row): dull red while its turn runs, white while a blow counts, sparks at `heat`, grit at `heatDull` |
 | grate, flame | — | not drawn yet (rounds 2 and 3) |
 
 - Every number of the picture stands in `LOOK` at the head of the file. Sounds by name (`lean.grind lean.home fire.thaw plate.on plate.half`), each with a sound of today as its stand-in.
@@ -504,6 +505,7 @@ Everything here asks for `?piece=4` or for a row that only the areas of chapter 
 - `host.strokes()`: 7 less one for each of the six `p4_<brother>_sent`, 0 after `done:ev6_captain`.
 - `can:playAs.bran` is false until SWITCH-2. `scene.grown()` hands on `state.callLvs` (`sim.setCallLevel`) and `p4_bran_free` (`sim.setReliefs`).
 - A relieved brother (`e.empty`) stays standing as armour until his part `empty_<id>` is there; no ash, no reward. A brother who went back to his post (`backToPost`) is not woken by the story's stir. `a3.opt.heat = e.glow`.
+- In `west_*` and `forge_*` the story's `banner night` is shown again when the crossing lands (`host.nightB`, `nightT`); the plain one does not cover it.
 - Steps `hold`, `heldBy`, `reliefTell` are known and end at once (HOLD builds them in round 3).
 
 **16.4 Bran in the world.** His body is loaded with every place as soon as he can be called. The story's Bran is hidden while the called one is on or he is played. `area.waits` (`people.js _wait`): free, not called, not played, he stands at the nearest row whose flag stands and changes it when the hunter is 500 away; no prompt there. When a talk begins while he is called, the rules let him go, and he stays where he stood until the talk is over; at `play.relief` with `again` he stands beside that brother (`people.standBy`).

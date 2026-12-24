@@ -55,18 +55,19 @@ export function forge(era = 'now', flags = {}) {
   else add('hub', floor(900, 1400, 200, 60, 0, G2F, iron()), deco('ironrail', 1350, 0, 1394, { w: 500 }), shut(1100, 1400, 540, 30, { y: -100, h: 1200 }), deco('ironrail', 1094, 0, 1430, { w: 60, rot: -90 * D }), shut(1100, 1400, 20, 90, { y: -100, h: 1200 }), wall(860, 1400, 40, 60, 'R', { mat: G2 }), shut(1030, 1460, 90, 20, { y: -100, h: 1200 }),
     wall(1600, 900, 40, 500, 'L', { h: 300, mat: G2 }), L(990, 120, 1560, 520, HONEY, 1.2));
   // the way behind the falling gate
-  const G3 = now ? 'sootstone' : 'fieldstone', white = now ? {} : { tint: [1.5, 1.42, 1.26] };   // that night: whitewashed
+  const G3 = now ? 'sootstone' : 'lime', white = now ? {} : { tint: [1.16, 1.12, 1.04] };   // that night: whitewashed
   const w3 = (x, z, w, d, f) => { const q = wall(x, z, w, d, f, { mat: G3 }); return { ...q, kit: { ...q.kit, ...white } }; };
-  add('gateway', w3(1170, 540, 36, 360, 'LR'), floor(1206, 500, now ? 444 : 404, 200, 0, 'slabs', iron()), w3(1206, 700, 444, 40, 'F'), L(1420, 130, 610, 380, now ? COLD : HONEY, 0.8)); if (!now) add('gateway', w3(1610, 500, 40, 200, 'L'));
+  add('gateway', w3(1170, 540, 36, 360, 'LR'), floor(1206, 500, now ? 444 : 404, 200, 0, now ? 'slabs' : 'fortstone', iron()), w3(1206, 700, 444, 40, 'F'), L(1420, 130, 610, 380, now ? COLD : HONEY, 0.8)); if (!now) add('gateway', w3(1610, 500, 40, 200, 'L'));
 
   // ── R3 the side gate ──
-  add('sidegate', floor(900, 100, 650, 400, 0, 'slabs', iron()), low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LR' : 'L'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.8));
+  add('grounds', floor(900, 100, 650, 400, 0, now ? 'slabs' : 'fortstone', iron()));   // (the floors of R3 and R4 stay where the rooms' walls are taken away: a man sits on the edge of one)
+  add('sidegate', low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LR' : 'L'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.8));
   add('gatewall', w3(1170, 500, 24, 40, 'F'), w3(1556, 500, 54, 40, 'F'), deco('gatehouse', F.gate.x, 0, 524, { w: F.gate.w, d: 20 }), solid(1194, 514, 56, 26, 0, 700), solid(1500, 514, 56, 26, 0, 700));
   add('sidegate', deco('fallgate', F.gate.x, F.gate.lift - 3, 508, { w: F.gate.w - 8, chain: 60, light: true }));
 
   // ── R7 the hall of the anchor: `deep` is what the hub and the rail see of it from above, `furnace` the rest ──
   const pillar = ([x, z]) => [deco('forgepillar', x, DN, z, { r: 30 }), solid(x - 37, z - 37, 74, 74, DN, 400)];   // thinner than its body (r 40 hid a whole man at the east door)
-  add('deep', { t: 'floor', x: 300, z: 1440, w: 560, d: 1260, y: 112, walk: false, mat: 'stone', kit: { mat: 'sootstone', cell: 210, ends: false, tint: [0.6, 0.56, 0.56] } });   // the hill beside the hall: rock, not a black hole
+  add('deep', { t: 'floor', x: 300, z: 1440, w: 560, d: 1260, y: 112, walk: false, mat: 'stone', kit: { mat: 'sootstone', cell: 210, ends: false, tint: [0.6, 0.56, 0.56] } }, wall(300, 1440, 560, 16, 'F', { y: DN, h: 410, mat: 'sootstone', cell: 200 }));   // the hill beside the hall: rock, not a black hole
   const [AX, AZ] = F.anvil, G7 = now ? 'sootstone' : 'oldbrick', G7F = now ? 'ironfloor' : 'oldbrick';
   add('deep', floor(900, 1500, 1200, 1200, DN, G7F, { kit: { cell: 60, ...(now ? {} : { strips: [{ x0: 530, x1: 670, z0: 0, z1: 200, mat: 'ironfloor' }, { x0: 900, z0: 430, z1: 570, mat: 'ironfloor' }] }) } }), wall(860, 1500, 40, 1200, 'R', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 1500, 40, 430, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 2070, 40, 630, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), wall(860, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1290, 2860, 420, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1250, 2700, 40, 200, 'R', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 40, 200, 'L', { y: DN, h: 700, mat: G7, cell: 200 }), floor(1290, 2700, 420, 160, DN, now ? 'slabs' : 'oldbrick'),
     deco('greatanvil', AX, DN, AZ), solid(AX - 75, AZ - 45, 150, 90, DN, 60), solid(1290, 2560, 420, 300, DN, 700), L(AX, DN + 260, 2000, 760, now ? [0.8, 0.45, 0.38] : HONEY, 0.9), ...F.pillars.filter(([, z]) => z > 2000).flatMap(pillar));
@@ -77,12 +78,13 @@ export function forge(era = 'now', flags = {}) {
   if (now) {
     // ── R4 the scale room and its stair ──
     const PX = F.plates[0];
-    add('scale', floor(1650, 100, 700, 540, 0, 'ironfloor', iron({ strips: [{ x0: 260, x1: 460, z0: 330, mat: 'slabs' }, { x0: 0, x1: 260, z0: 400, z1: 540, mat: 'slabs' }] })), low(1614, 64, 772, 36), wall(2350, 100, 36, 540, 'L'), wall(1610, 500, 40, 5, 'L'), wall(1610, 635, 40, 65, 'LR'), deco('sunplate', 1780, 0, 330, { plate: false }), deco('sunplate', 2240, 0, 330, { plate: false }),
+    add('grounds', floor(1650, 100, 700, 540, 0, 'ironfloor', iron({ strips: [{ x0: 260, x1: 460, z0: 330, mat: 'slabs' }, { x0: 0, x1: 260, z0: 400, z1: 540, mat: 'slabs' }] })));
+    add('scale', low(1614, 64, 772, 36), wall(2350, 100, 36, 540, 'L'), wall(1610, 500, 40, 5, 'L'), wall(1610, 635, 40, 65, 'LR'), deco('sunplate', 1780, 0, 330, { plate: false }), deco('sunplate', 2240, 0, 330, { plate: false }),
       L(2000, 260, 360, 620, [0.6, 0.72, 0.6], 0.6));
     add('scalewall', wall(1650, 640, PX - 110 - 1650, 40, 'F'), wall(PX + 110, 640, 2386 - PX - 110, 40, 'F'), deco('scaledoor', PX, 0, 676));
     add('rail', stairs(1900, 680, 220, 220, 'z+', 0, UP, 14), floor(1900, 640, 220, 40), low(1864, 680, 36, 220, 0, 'FR'), low(2120, 680, 36, 184, 0, 'FL'));
     // ── R2 east: the rail over the hole, the foot of the corridor, the fallen plate ──
-    add('rail', floor(1900, 900, 700, 500, UP, 'ironfloor', { thick: 190, ...iron() }), floor(2480, 720, 220, 180, UP, 'ironfloor', { thick: 190, ...iron() }), floor(2600, 900, 64, 0.5, UP), low(2156, 864, 324, 36, UP), low(2444, 720, 36, 144, UP, 'FR'), low(2444, 684, 256, 36, UP), wall(2600, 900, 40, 500, 'L', { y: UP }),
+    add('rail', floor(1900, 900, 700, 500, UP, 'ironfloor', { thick: 190, ...iron() }), floor(2480, 720, 220, 180, UP, 'ironfloor', { thick: 190, ...iron() }), floor(2600, 900, 64, 0.5, UP), low(2156, 864, 324, 36, UP), low(2444, 720, 36, 144, UP, 'FR'), low(2444, 684, 256, 36, UP), wall(2600, 900, 40, 500, 'L', { y: UP }), wall(2600, 896, 100, 6, 'F', { y: UP }), { t: 'floor', x: 2140, z: 2476, w: 1000, d: 600, y: 40, walk: false, mat: 'stone', kit: { mat: 'sootstone', cell: 210, ends: false, tint: [0.6, 0.56, 0.56] } },
       deco('ironrail', 2190, UP, 1394, { w: 580 }), shut(1900, 1400, 580, 20, { y: -100, h: 1200 }), deco('ironrail', 1906, UP, 1330, { w: 140, rot: 90 * D }), shut(1888, 1260, 12, 140, { y: 0, h: 900 }), shut(1888, 900, 12, 20, { y: 0, h: 900 }),
       ...[0, 1, 2, 3].map((i) => floor(1588 + i * 78, 920, 78, 120, [140, 143, 146, 149][i], 'ironfloor', { thick: 12, kit: { cell: 80, skirt: false } })), deco('fallenplate', 1744, UP - 8, 980, { w: 312, d: 120, y0: -1, y1: -11 }),
       L(2200, UP + 220, 1100, 620, [0.85, 0.5, 0.4], 0.7));
@@ -132,7 +134,7 @@ export function forge(era = 'now', flags = {}) {
   // the seven plates lie on the roster stone's front: the same places as env/iron.js rosterstone gives them (w 210, h 236)
   const pw = 84, ph = pw * 88 / 240, gap = (236 - 46 - 4 * ph) / 4, plateAt = (i) => { const [cx, cy] = [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]][i]; return [450 + (cx - 0.5) * (pw + 10), 236 - 14 - gap * 0.5 - cy * (ph + gap) - ph - 2.4]; };
   const both = [
-    ...(now && !up ? [] : [row('seat', 'gatestone', ST.x + ST.w / 2, 0, 493, 'p4_seat_stone', now ? 'nothing' : 'beside the gate', 'under the gate', 'slide', 0.7, 'slab_slide', [!now, true], { w: ST.w, h: ST.h, d: 40, slide: [ST.run, 0, 0], collideH: 110, box: { x0: ST.x + (up ? ST.run : 0), x1: ST.x + ST.w + (up ? ST.run : 0), z0: ST.z, z1: ST.z + ST.d }, chunk: 'sidegate' })]),
+    ...(now && !up ? [] : [row('seat', 'gatestone', ST.x + ST.w / 2, 0, 493, 'p4_seat_stone', now ? 'nothing' : 'beside the gate', 'under the gate', 'slide', 0.7, 'slab_slide', [!now, true], { w: ST.w, h: ST.h, d: 40, slide: [ST.run, 0, 0], collideH: 110, box: { x0: ST.x + (up ? ST.run : 0), x1: ST.x + ST.w + (up ? ST.run : 0), z0: ST.z, z1: ST.z + ST.d }, chunk: 'grounds' })]),
     row('anchor_rope', 'forgebell', BX, DN + 190, BZ, 'p4_osvin_rung', 'at rest', 'it swings and dies away', 'ring', 9, null, NO, { w: 110, h: 132, d: 30, pivot: 124, look: { state: now ? 'dead' : 'rope' }, chunk: 'deep' }),
   ];
   const changing = now ? [...both,
@@ -140,7 +142,7 @@ export function forge(era = 'now', flags = {}) {
     row('scale_in', 'fortleaves', 1636, 0, 570, 'p4_rolf_sent', 'locked', 'open inward', 'swing', 0.8, 'portcullis', [true, false], { rot: 90 * D, w: 130, h: 172, box: { x0: 1624, x1: 1648, z0: 505, z1: 635 }, chunk: 'scale' }),
     row('scale_door', 'scaleleaves', F.plates[0], 0, 672, 'p4_scale_open', 'shut', 'up on its chains', 'slide', 1.2, 'portcullis', [true, false], { w: 220, h: 210, d: 24, slide: [0, 196, 0], chunk: 'scalewall' }),
     row('scale_beam', 'greatscales', F.plates[0], 0, 634, 'p4_scale_open', 'leans', 'level', 'none', 1.6, null, NO, { w: 460, h: 320, look: { only: 'beam' }, chunk: 'scalewall' }),
-    row('count_chain', 'chainline', 1750, 520, 1150, 'p4_chain_cut', 'taut, red and still', 'cut, its end hangs over the fallen floor', 'slide', 0.8, 'big_chain', NO, { w: 40, h: 300, slide: [0, -110, 0], look: { to: [0, -110, 0], hot: 0.5, C: 27 }, chunk: 'rail' }),
+    row('count_chain', 'chainline', 1750, 520, 1150, 'p4_chain_cut', 'taut, red and still', 'cut, its end hangs over the fallen floor where the whip reaches it', 'slide', 0.8, 'big_chain', NO, { w: 40, h: 300, slide: [0, 380, 0], look: { to: [0, -1040, 0], up: 460, r: 15, hot: 0.5, eyes: false }, chunk: 'rail' }),
     row('corridor_fire', 'stillfire', 2900, corridorY(2150), 2150, 'p4_corridor_out', 'breathing fire', 'dark', 'shrink', 1.6, 'valve', NO, { w: 380, h: 120, look: { n: 14 }, keys: [0, 1], chunk: 'corridor' }),
     row('valve', 'valvewheel', 2900, DN, 2398, 'p4_corridor_out', 'open', 'shut', 'shrink', 1.6, null, NO, { w: 160, h: 200, chunk: 'corridor' }),
     row('cool_door', 'fallgate', 2540, DN, 1682, 'p4_cool_open', 'fallen', 'up', 'slide', 1, 'portcullis', [true, false], { w: 120, h: 150, d: 20, collideH: 900, slide: [0, 130, 0], look: { chain: 40, light: true }, chunk: 'cooling' }),
@@ -165,16 +167,16 @@ export function forge(era = 'now', flags = {}) {
   ];
   const H = (x0, x1, z0, z1, ...chunks) => ({ x0, x1, z0, z1, chunks });
   const hide = [
-    H(60, 860, 620, 1440, 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'cooling', 'furnace', 'deep', 'sidegate', 'gatewall'),
+    H(60, 860, 620, 1440, 'grounds', 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'cooling', 'furnace', 'deep', 'sidegate', 'gatewall'),
     H(860, 1600, 40, 500, 'guard', 'rail', 'stairhi', 'corridor', 'cooling', 'furnace', 'deep'),
     H(1600, 2400, 40, 660, 'guard', 'hub', 'rail', 'stairhi', 'corridor', 'cooling', 'furnace', 'deep', 'gatewall'),
     H(1880, 2140, 660, 900, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'cooling', 'furnace'),
-    H(860, 1880, 860, 1460, 'gateway', 'gatewall', 'sidegate', 'scale', 'scalewall', 'stairhi', 'corridor', 'cooling', 'furnace'),   // in the hub itself: the wall of the gateway stands between him and the eye
+    H(860, 1880, 860, 1460, 'grounds', 'gateway', 'gatewall', 'sidegate', 'scale', 'scalewall', 'stairhi', 'corridor', 'cooling', 'furnace'),   // in the hub itself: the wall of the gateway stands between him and the eye
     H(860, 1900, 500, 1460, 'gatewall', 'sidegate', 'scale', 'scalewall', 'stairhi', 'corridor', 'cooling', 'furnace'),
-    H(860, 2150, 1460, 2780, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'cooling'),
-    H(2150, 2700, 1557, 2440, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'furnace', 'deep'),
-    H(2700, 3140, 660, 2440, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'cooling', 'furnace', 'deep'),
-    H(2150, 2470, 1415, 1557, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'furnace'),   // on the upper flight: the rail's floor would hide him
+    H(860, 2150, 1460, 2780, 'grounds', 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'cooling'),
+    H(2150, 2700, 1557, 2440, 'grounds', 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'furnace', 'deep'),
+    H(2700, 3140, 660, 2440, 'grounds', 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'cooling', 'furnace', 'deep'),
+    H(2150, 2470, 1415, 1557, 'grounds', 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'furnace'),   // on the upper flight: the rail's floor would hide him
     H(1900, 2700, 680, 1557, 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'furnace'),
   ];
   const wait = [['!p4_clasp_set'], ['done:ev6_chain_talk', '!done:ev6_let_go']], spawnAll = {

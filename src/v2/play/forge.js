@@ -35,7 +35,7 @@ const STAMP = A({ id: 'smith_stamp', clip: 'smith_stamp', range: 84, windup: 0.5
 
 // ───────── the rows ─────────
 /** the kind rows (enemies.js puts them through its own maker) */
-export const EMBER_KNIGHT = { name: '불씨 기사', model: 'ember_knight', height: 1.8, material: 'armor', ai: 'brother', iron: true, hp: 150, grit: 2, gritT: 1.8, r: 17, speed: 95, stride: 82, turn: 540 * RAD, weight: 0.55, give: 0.92, stun: 0.3, poise: true, standoff: 92, dieT: 0.1, steps: true, attacks: IAN, chain: 0,
+export const EMBER_KNIGHT = { name: '불씨 기사', model: 'ember_knight', height: 1.8, material: 'armor', ai: 'brother', iron: true, hp: 200, grit: 2, gritT: 1.8, r: 17, speed: 95, stride: 82, turn: 540 * RAD, weight: 0.55, give: 0.92, stun: 0.3, poise: true, standoff: 92, dieT: 0.1, steps: true, attacks: IAN, chain: 0,
   kneel: Object.freeze({ secs: RELIEF.secs, relief: true }), armor: ironArmor, floor: ironFloor, tick: brotherTick, onBell: brotherBell, onGuard: brotherGuard, onWall: brotherWall, onRelief, again, clips: CLIPS };
 export const BROTHER_FORMS = {
   rolf: { attacks: ROLF, speed: 78, standoff: 118 },
@@ -47,7 +47,7 @@ export const BROTHER_FORMS = {
   markus: { attacks: MACE, chain: 3, speed: 60, standoff: 84, sight: 260, wakes: 260 },
 };
 for (const id in BROTHER_FORMS) { const F = BROTHER_FORMS[id], B = BROTHERS[id]; F.brother = id; if (B !== undefined) { F.name = B.name; F.turn ??= B.turn * RAD; F.then = B.then ?? 0.1; } else { F.name = BROTHERS.dit.name; F.then = BROTHERS.dit.then; } }
-export const CHAIN_SMITH = { name: '사슬 대장장이', model: 'chain_smith', height: 2.05, material: 'flesh', ai: 'smith', hp: 320, grit: 3, gritT: 1.6, r: 22, speed: 70, stride: 84, turn: 5, weight: 0.7, stun: 0.16, poise: true, standoff: 84, dieT: 1.9, steps: true, sight: 380, attacks: [HAMMER], hook: HOOK, stamp: STAMP,
+export const CHAIN_SMITH = { name: '사슬 대장장이', model: 'chain_smith', height: 2.05, material: 'flesh', ai: 'smith', hp: 415, grit: 3, gritT: 1.6, r: 22, speed: 70, stride: 84, turn: 5, weight: 0.7, stun: 0.16, poise: true, standoff: 84, dieT: 1.9, steps: true, sight: 380, attacks: [HAMMER], hook: HOOK, stamp: STAMP,
   tick: smithTick, armor: smithArmor, onGuard: smithGuard, onHurt: smithCatch, onHaul: smithHauled, again: smithAgain, clips: { idle: 'smith_idle', walk: 'brute_walk', hurt: 'hit_heavy', stagger: 'stagger', death: 'knockdown', hauled: 'chain_hauled', bare: 'empty_hand', reel: 'chain_reel' } };
 
 // ───────── what the Sim keeps (constructor, reset) ─────────

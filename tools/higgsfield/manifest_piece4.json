@@ -888,7 +888,61 @@
    "ref": "",
    "job_id": "9ffecb69-89bd-4940-934f-5d21736f5463",
    "credits": 0.5
+  },
+  {
+   "char": "f_wall",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "face 10000, standard",
+   "ref": "5d916a3f",
+   "job_id": "76e9fd3b-ba47-45b8-a9c0-5bf24cab0cab",
+   "credits": 9
+  },
+  {
+   "char": "f_rubble",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "face 10000, standard",
+   "ref": "3a1604a6",
+   "job_id": "947cc15d-168e-417f-9147-13140aa7b35c",
+   "credits": 9
+  },
+  {
+   "char": "f_bench",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "face 10000, standard",
+   "ref": "5a2017e8",
+   "job_id": "cd8742fd-91c4-47c7-97e3-257aabb801df",
+   "credits": 9
+  },
+  {
+   "char": "f_boiler",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "face 10000, standard",
+   "ref": "45ec6c11",
+   "job_id": "e18842ce-f6b4-4b4c-b68f-5bbd8842cf24",
+   "credits": 9
+  },
+  {
+   "char": "f_tub",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "face 10000, standard",
+   "ref": "dd9df956",
+   "job_id": "5612994c-6dba-4613-a81c-d3c6f0adc8d6",
+   "credits": 9
+  },
+  {
+   "char": "f_arms",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "face 10000, standard",
+   "ref": "9ffecb69",
+   "job_id": "8d48eead-4ca7-4672-ab30-526194dca767",
+   "credits": 9
   }
  ],
- "credits": 230.25
+ "credits": 284.25
 }
