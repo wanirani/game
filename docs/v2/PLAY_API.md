@@ -799,5 +799,6 @@ A row with `when` is off until `sim.setWhen(id, true)`. A row whose `flag` stand
 - The event `shove` with `'thrown'` (great shield) is what the game turns into `play.throwBack`.
 - The rule event `boss.phase` `{ boss, phase: 2 | 3 }` (the captain) is handed on by `index.js` under its own name as well as `play.boss.phase`: the rows `ev6_captain_2`, `ev6_handover`, `ev6_handover_cut` listen to `boss.phase`.
 - The captain's blows, softer than the sheet's 8.1 (24 December, measured at 200 health): `cut` 14 (16), `shoulder` 10 (12), `charge` 20 (23). Nothing else of him was turned.
+- Whom the button calls (`ally.js look`): the captain awake -> Bran, always; else a brother on his knee before any half sun, however near; else the nearest half sun / Sera's flame; else the last one called (`chooser.pick`, now set by a short press too, not only by the wheel).
 - `ally.js round()`: Bran's own box is laid aside while the ground round him is looked at, so his landing blow reaches the foes beside him.
 

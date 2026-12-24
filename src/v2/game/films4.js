@@ -115,7 +115,7 @@ export const PAGES4 = {
   'p4.clasp': (d) => [() => smith(d), () => osvin(d), () => smith(d)],
   'p4.bran_seat': with2(7, 'bran', 'kael', { dist: 250, up: 4 }),
   'p4.scale_door': with2(1, 'bran', 'kael'),
-  'p4.rail': () => [[[2620, 640, 742], [2700, 596, 772], [2900, 470, 1010], [2900, 476, 1010], { secs: 5 }]],   // what he sees: the still rows of fire across the corridor (over his back nobody knew which fire)
+  'p4.rail': () => [[[2900, 612, 664], [2900, 588, 716], [2900, 474, 1010], [2900, 480, 1010], { secs: 5 }]],   // what he sees: four rows of fire from wall to wall, none of them with a pause (over his back nobody knew which fire)
   'p4.still_near': (d, h) => [[[h.x - 150, h.y + 150, h.z - 150], [h.x - 138, h.y + 144, h.z - 142], [h.x + 200, h.y + 78, h.z + 26], [h.x + 200, h.y + 80, h.z + 26]]],
   // the great wheel stands at z 2398: both step back from it, or its spokes stand before their faces
   'p4.corridor_end': (d, h) => shieldRight(d, 2870, 2982, 2318, h.y, 184),
