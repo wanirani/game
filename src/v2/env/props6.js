@@ -17,7 +17,7 @@ const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[
 /** STONE (12-23): the blocks painted in k_block, as [u0, u1, v0, v1] in tile units (u may pass 1: the tile repeats). A stone whose faces are cut out of ONE of them shows no joint across it. */
 const PAINTED = [[0.625, 1.59, 0.018, 0.232], [0.284, 0.872, 0.264, 0.484], [0.9, 1.254, 0.264, 0.484], [0.564, 1.534, 0.516, 0.736], [0.2, 0.75, 0.768, 0.984], [0.78, 1.17, 0.768, 0.984]];
 /** the corners (lower left, lower right, upper right, upper left) of a w x h face cut out of one painted block at the scale of `stone` (a tile = 256) */
-export function cut(w, h, seed) {
+function cut(w, h, seed) {
   const a = w / 256, b = Math.min(0.21, h / 256), fit = PAINTED.filter((q) => q[1] - q[0] >= a), q = fit[Math.floor(hash(seed, 17) * fit.length)] ?? PAINTED[0], u = q[0] + (q[1] - q[0] - a) * hash(seed, 5), v = q[2] + (q[3] - q[2] - b) * hash(5, seed);
   return [[u, v + b], [u + a, v + b], [u + a, v], [u, v]];
 }

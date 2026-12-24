@@ -64,7 +64,7 @@ const TEX_SRC = {
   wood: { src: 'tex/tex_wood' }, dirt: { src: 'tex/tex_dirt' },
 };
 const RIM_SAFE = new Float32Array(5), SAFE_COL = [0.62, 0.98, 1.6, 1.2];   // MEND2: the edge of a hero who cannot be hurt just now ([4] = how strong it is in this tick)
-const RIM_SIL = [0.5, 0.75, 1.15, 0.62], RIM_SILF = [1.25, 0.5, 0.42, 0.8];   // MEND3: the thin edge of a hidden hero, of a hidden foe
+const RIM_BRIDE = [1.45, 1.1, 0.85, 0.55], RIM_SIL = [0.5, 0.75, 1.15, 0.62], RIM_SILF = [1.25, 0.5, 0.42, 0.8];   // MEND3: the thin edge of a hidden hero, of a hidden foe
 const RIM_LOCKED = [0.85, 1.2, 1.8, 1.5];   // MEND2: ... and with a clear cold edge
 const SEEN = 0.86;   // MEND2: the least a locked-on ghost is drawn with (TUNE.lockSeen in the rules asks the same of a new target)
 const WORD = 'word';   // MEND2: a number that is a word (「거울이 지킨다」): ui/hud.js bakeNumber
@@ -580,7 +580,7 @@ export default class V2Game extends Scene {
     this.still.build(); this.people.build(this, area, groundAt); this.duo.people(area); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
     { const B = W.boxes, V = []; for (let i = 0; i < B.length; i++) {   // what can hide the hero: walls and props (not floors, not the scene's own gate / person boxes)
         const b = B[i], P = b.part, m = P?.mesh; if (!b.solid || b.walk || b.gate || b.actor || b.brk !== undefined) continue;
-        if (P ? P.t === 'blocker' || P.t === 'fence' && P.kind !== 'screen' || m === 'candles' || m === 'cemgate' : b.y1 - b.y0 > 700 && b.x1 - b.x0 < 100) continue;   // LOOK2: an unseen blocker, a railing, the bars of the cemetery gate hide nobody (his legs turned flat blue behind the thin rail at the great bell)
+        if (P ? P.t === 'blocker' || P.t === 'fence' && P.kind !== 'screen' || m === 'candles' || (m === 'cemgate' && b.x1 - b.x0 !== 46) /* (its two pillars do hide him) */ : b.y1 - b.y0 > 700 && b.x1 - b.x0 < 100) continue;   // LOOK2: an unseen blocker, a railing, the bars of the cemetery gate hide nobody (his legs turned flat blue behind the thin rail at the great bell)
         const y1 = P && (P.t === 'wall' || P.t === 'stairs' || P.collideH) && P.h ? Math.min(b.y1, (P.y ?? 0) + P.h) : b.y1;   // as high as it is DRAWN: a low wall's collision goes on far above it
         V.push(b.x0, b.x1, b.y0, y1, b.z0, b.z1);
       }
@@ -983,7 +983,7 @@ export default class V2Game extends Scene {
         else if (name === 'land') { const hard = sc._fallV < -900; sc._fxp('move.land', h.x, h.y, h.z, dx, dz, hard ? 1.4 : 0.8, hard); if (hard) { snd('move.land_heavy', h); sc.fx?.feel.addTrauma(0.08); } }
         else if (name === 'swing') { try { feel.swing('blunt', 'M', sc._actE ?? null); } catch { /* no audio */ } sc._actE = null; }
         else if (name === 'cast') { snd('enemy.mage.chant', sc._actE ?? null); sc._actE = null; }
-        else if (name === 'parry') { sc._strike('whip', 'armor', 'H', FLAG.parry, h.x + dx * 46, h.y + 58, h.z + dz * 46, dx, dz); if (!(sc.sim.time - sc._parryT < 0.35 && sc.sim.time >= sc._parryT)) { sc._parryT = sc.sim.time; sc.hud.callout?.(h.x + dx * 30, h.y + 118, h.z + dz * 30, '튕겨냄', 'parry'); } }
+        else if (name === 'parry') { sc._strike('whip', 'armor', 'H', FLAG.parry, h.x + dx * 46, h.y + 58, h.z + dz * 46, dx, dz); if (!(sc.sim.time - sc._parryT < 0.9 && sc.sim.time >= sc._parryT)) { sc._parryT = sc.sim.time; sc.hud.callout?.(h.x + dx * 30, h.y + 118, h.z + dz * 30, '튕겨냄', 'parry'); } }
         else if (name === 'guard') { sc._strike('whip', 'armor', 'M', FLAG.guard, h.x + dx * 40, h.y + 58, h.z + dz * 40, dx, dz); sc.hud.callout?.(h.x + dx * 30, h.y + 118, h.z + dz * 30, '막음', 'guard'); }
         else if (name === 'die') { snd('hero.hurt', h); sc.emit('hero.dead', {}); }
         else { const mv = h.move; try { feel.swing(mv?.weapon ?? 'whip', mv?.strength ?? mv?.str ?? (h.combo >= 2 ? 'H' : 'M'), h); } catch { /* no audio */ } }   // the picture is the lash itself (_sync)
@@ -1562,7 +1562,7 @@ export default class V2Game extends Scene {
         if (!ac.vis) { culled++; continue; }
         const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * (e._blk === true ? 0.12 : 0.85) /* MEND3: a blow the plate has stopped does not make him white */; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed; o.pale = e._ulk === true ? 1 : 0;
         o.alpha = thin ? Math.max(clamp(e.alpha ?? 1, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1), ac.seen) : 1;   // ghosts fade in and out by the rules (PIECE 2: e.hid, one line above = he is not there yet, nor his shadow)
-        o.rim = e.state === 'attack' || e.state === 'cast' || e.tele > 0 ? warnRim(e) : ac.hitAge < HURT_RIM_T ? RIM_HIT /* FX: a struck body wears a warm bright edge through the hit-stop, its surface stays readable (fx/feel.js) */ : e._mk !== undefined && e._mk.rim[4] > 0 ? e._mk.rim : ac.seen > 0.1 ? RIM_LOCKED : ac.kind === 'banshee_queen' ? RIM_QUEEN : RIM_ENEMY;   // MAGIC: a ghost the echo has revealed (silver) or the lantern holds (amber) wears its mark; a wind-up always wins
+        o.rim = e.state === 'attack' || e.state === 'cast' || e.tele > 0 ? warnRim(e) : ac.hitAge < HURT_RIM_T ? RIM_HIT /* FX: a struck body wears a warm bright edge through the hit-stop, its surface stays readable (fx/feel.js) */ : e._mk !== undefined && e._mk.rim[4] > 0 ? e._mk.rim : ac.seen > 0.1 ? RIM_LOCKED : ac.kind === 'banshee_queen' ? RIM_QUEEN : ac.kind === 'elsebeth' ? RIM_BRIDE : RIM_ENEMY; if (ac.kind === 'elsebeth') { const t = o.tint; if (t[0] < 1.06) t[0] = 1.06; if (t[1] < 1.3) t[1] = 1.3; if (t[2] < 1.2) t[2] = 1.2; } /* MEND3: red on red: a warm edge and a lighter face */   // MAGIC: a ghost the echo has revealed (silver) or the lantern holds (amber) wears its mark; a wind-up always wins
         const U = this.ult.on; if (U) { if (fr < 1) o.alpha *= fr; this.ult.fore(cr, e); o.rim = this.ult.rimOf(e, o.rim, o.rim === RIM_HIT); this.ult.tint(o); if (!e.active) o.alpha *= this.ult.behind(x, z); }   // ULT
         const bl = ac.rig.blend(k), K = ac.rig._k;
         const hk = e._hd !== undefined && !U ? e._hd[10] : 0; if (hk > 0.01) { const gl = this.glr.gl, a0 = o.alpha, r0 = o.rim, f0 = o.flash, s0 = o.tint[0], s1 = o.tint[1], s2 = o.tint[2]; gl.depthFunc(gl.GREATER); o.alpha = 0.5 * hk; o.flash = 0; o.rim = RIM_SILF; o.tint[0] = s0 * 0.45; o.tint[1] = s1 * 0.42; o.tint[2] = s2 * 0.45; cr.draw(ac.gpu, ac.rig.jm, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz), o); gl.depthFunc(gl.LEQUAL); o.alpha = a0; o.rim = r0; o.flash = f0; o.tint[0] = s0; o.tint[1] = s1; o.tint[2] = s2; }   // MEND3: _foeHid

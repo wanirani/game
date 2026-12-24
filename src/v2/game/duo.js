@@ -6,6 +6,9 @@
 // leave the room by it. She falls: she stands up in the chapel. A save says state.hero, and a load begins with her. Wherever she may not be played, whatever a save says, it is he who stands there.
 import { KITS } from '../play/heroes.js';
 import { groundAt } from '../b/world.js';
+import { driveHero, TUNE, MOVES } from '../play/index.js';
+import { driveWhip } from '../whip/drive.js';
+import { feel } from '../feel/index.js';
 
 const HE = 'kael', SHE = 'sera', AREA = 'convent_now', VEIL = 0.4, DARK = 0.16, GRACE = 1.2;   // GRACE: s in which nothing can hurt the one who has just taken over
 /** the west door of the chapel: where he stands, how near she comes, where she stands up after a fall; where he takes over (three steps into the room: whoever comes in by the door has to come to him first) */
@@ -15,8 +18,47 @@ const GATES = [{ x: 10330, z: 1080 }, { x: 11030, z: 1080 }];
 const HIS = { sera_candles: 'kael_candles', sera_last: 'face_bride' };
 const ROW = { id: HE, model: HE, x: DOOR.x, z: DOOR.z, face: [-1, 0], talk: null, solid: false };
 
+/**
+ * MEND 3 (FIGHTS 4): HE GUARDS THE DOOR while she fights in the chapel. He stood there with his arms down, looking out of the picture. The person at the door is posed by the hunter's own drive (play/motion.js) from a state of
+ * his own that no rule reads: the ready stance, his face to the nearest of them, the whip in his hand (the scene's whip, which nobody else uses while she is played), and now and then a crack at one that comes near.
+ * Picture only: nobody is struck, nothing is pushed, the crack is quiet. When a talk or a film holds the scene he is an ordinary person of people.js again; when nobody is left he hangs the whip and looks round.
+ * It stands in the scene's place for a rope (sc.rope: who, lent, draw, off, release), which is drawn after the bodies.
+ */
+const SEE = 620, NEAR = 215, GAP = [1.5, 2.6];
+class Watch {
+  constructor() {
+    this.who = null; this.lent = false; this.was = null; this.cut = true; this.seen = 0.5; this.cd = 1.1; this.n = 0; this.t = 0.5; this.foe = null; this.vp = [0, 0]; this.sc = null; this.look = { x: 0.5, z: 0.5 };
+    this.h = { x: 0.5, y: 0.5, z: 0.5, vx: 0, vz: 0, dirX: 1.5, dirZ: 0.5, anim: 'idle', animT: 0.5, onGround: true, dead: false, lock: null, lockX: 0.5, lockZ: 0.5, move: null, moveT: 0.5, stepDist: 0, hurtT: 0, act: null, charging: false, charge: 0, t: 0.5, heavyHurt: false, plungeLand: null };
+    this.hand = { x: 0.5, y: 0.5, z: 0.5, bx: 0.5, by: 0.5, bz: 0.5, br: 12, bh: 104, dx: 0.5, dy: 0.5, dz: 0.5, fx: 0.5, fz: 0.5, ground: 0.5 };
+  }
+  on() { this.off(); }   // (stagecam.js ring() asks for a real rope: none is pulled while he stands guard)
+  take(sc, p) { if (sc.rope !== this) { this.was = sc.rope; sc.rope = this; } if (this.who !== p) { this.who = p; this.cut = true; this.cd = 1.1; } this.sc = sc; }
+  off() { const sc = this.sc, p = this.who; this.who = null; this.foe = null; if (sc !== null && sc.rope === this) { sc.rope = this.was; this.was = null; } if (p !== null && p.clip !== 'stun') p.clip = 'idle'; if (sc !== null) sc._whipReset = true; this.h.move = null; }
+  release() { const w = this.was; this.off(); w?.release(); }
+  tick(dt) {
+    const p = this.who, sc = this.sc, a = p.a3, h = this.h, S = sc.sim, E = S.enemies, wp = sc.whip;
+    if (p.vis) this.seen = 0.3; else if ((this.seen -= dt) <= 0) { this.cut = true; return; } p.vis = false;   // (people.js poses whom it sees: he is posed here; its draw says again whether he is in the picture)
+    let foe = null, bd = SEE * SEE; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead' || !e.active || e.buried || (e.alpha ?? 1) < 0.12) continue; const dx = e.x - p.x, dz = e.z - p.z, d = dx * dx + dz * dz - (e === this.foe ? 3600 : 0); if (d < bd) { bd = d; foe = e; } }
+    this.foe = foe; this.t += dt; h.t += dt; h.x = p.x; h.y = p.y; h.z = p.z; h.animT += dt; const lk = this.look;
+    if (foe !== null) { const dx = foe.x - p.x, dz = foe.z - p.z, l = Math.sqrt(dx * dx + dz * dz) || 1; if (h.move === null || h.moveT < h.move.hit[0]) { h.dirX = dx / l; h.dirZ = dz / l; } h.lock = foe.id; h.lockX = foe.x; h.lockZ = foe.z; a.near = null; }
+    else { h.lock = null; h.dirX = 0.62; h.dirZ = -0.78; const w = Math.sin(this.t * 0.55); lk.x = p.x + 200 * (w > 0.25 ? 1 : 0.2); lk.z = p.z + (w < -0.3 ? 160 : -120); a.near = lk; }
+    if (h.move !== null) { h.moveT += dt; if (h.moveT >= h.move.dur) { h.move = null; h.anim = 'idle'; h.animT = 0; } }
+    else if (foe !== null) { const dx = foe.x - p.x, dz = foe.z - p.z, d2 = dx * dx + dz * dz; if (d2 < NEAR * NEAR) this.cd -= dt; else if (this.cd < 0.5) this.cd = 0.5; if (this.cd <= 0) { const k = this.n++ % 3; this.cd = GAP[k === 1 ? 1 : 0]; h.move = d2 > 125 * 125 ? MOVES.whip : k === 1 ? MOVES.c2 : MOVES.c1; h.moveT = 0; h.anim = 'attack'; } }
+    a.grasp = wp ? 1 : 0; a.footY = p.y; driveHero(a, h, dt, TUNE, null); p.clip = a.anim.cur?.name ?? 'idle'; p.hx = a.dx; p.hz = a.dz;
+    if (!wp || !a.weaponMatrix(a.place(p.x, p.y, p.z))) return;
+    const H = this.hand; wp.handFromMatrix(a.WM, H); H.bx = p.x; H.by = p.y; H.bz = p.z; H.fx = h.dirX; H.fz = h.dirZ; H.ground = p.y; wp.resonance = 0; if (this.cut) { this.cut = false; wp.reset(H); }
+    const L = sc.whipLink, n = L ? L.count : 0, s = L ? L.sound : false; if (L) L.sound = false; wp.aim(this.vp, 0); driveWhip(wp, h, TUNE, null); wp.update(dt, H, dt);
+    if (L) { L.sound = s; if (L.count !== n && L.last === 'crack') { try { feel.sound.host?.sfx?.('whip_crack', { volume: 0.2, rate: 1.05 }); } catch { /* no audio */ } } }
+  }
+  /** after the bodies */
+  draw(w, hgt) {
+    const p = this.who, sc = this.sc; if (p === null || !p.on || !p.vis || !sc.wr || !sc.whip || this.cut) return; const wr = sc.wr, o = p.a3.opt, V = this.vp;
+    wr.tint[0] = o.tint[0]; wr.tint[1] = o.tint[1]; wr.tint[2] = o.tint[2]; wr.flash = 0; wr.alpha = o.alpha ?? 1; V[0] = w; V[1] = hgt; sc.env.viewport = V; wr.draw(sc.whip, sc.env, 1);
+  }
+}
+
 export class Duo {
-  constructor(sc) { this.sc = sc; this.id = HE; this.kit = KITS.kael; this.kael = null; this.sera = null; this.go = null; this.near = false; this.wait = 0.001; this.calm = 0.5; this.calm = 0; this.P = [0.5, 0.5, 0.5]; }
+  constructor(sc) { this.sc = sc; this.id = HE; this.kit = KITS.kael; this.kael = null; this.sera = null; this.go = null; this.near = false; this.wait = 0.001; this.calm = 0.5; this.calm = 0; this.P = [0.5, 0.5, 0.5]; this.watch = new Watch(); }
   // ───────── what has to be loaded ─────────
   /** the weapons of tonight's convent: her staff (her body is there already: the Sera of the court) */
   weapons(area) { const H = this.sc.host; return H !== null && H.piece >= 2 && (H.cans.playAs || H.cans['playAs.bride']) && area.id === AREA ? [KITS.sera.weapon] : []; }
@@ -82,9 +124,16 @@ export class Duo {
     if (to === this.id || !this._wear(to)) return; const sc = this.sc, S = sc.sim, h = S.hero, A = S.duo.away, p = sc.people.byId(HE); sc.host.st.state.hero = to; if (to === HE) this._goal(); else if (A.on && sc.host.st.state.objective === 'face_bride') { sc.host.st.state.objective = 'sera_last'; sc.host.objective = sc.host.st.objectiveText?.() ?? sc.host.objective; } h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc.heroA.dx = h.dirX; sc.heroA.dz = h.dirZ; this.calm = GRACE; sc._makeFxHandles();
     if (p && p.duo) { const on = to === SHE && A.on, q = on ? A : DOOR; p.x = q.x; p.z = q.z; p.y = on ? A.y : 0; p.put = on; p.turns = !on; const c = p.a3.asset.clips; p.clip = on ? (c.stun ? 'stun' : c.idle_combat ? 'idle_combat' : 'idle') : c.look_around ? 'look_around' : 'idle'; if (on) { p.a3.dx = p.hx = A.dirX; p.a3.dz = p.hz = A.dirZ; } p.a3.anim.play(p.clip, { fade: 0, restart: true }); }
   }
+  /** he at the door: posed here while she is played and the scene belongs to nobody else */
+  _guard() {
+    const sc = this.sc, W = this.watch, S = sc.sim, H = sc.host; let p = null;
+    if (this.id === SHE && !S.duo.away.on && sc._secId === 'chapel' && !sc.locked && !(H !== null && (H.st.busy || H.locks()))) { p = sc.people.byId(HE); if (p !== null && (!p.duo || !p.on || p.act !== null && p.act !== undefined)) p = null; }
+    if (p !== null) { W.take(sc, p); W.tick(1 / 60); } else if (W.who !== null) W.off();
+  }
   /** after the rules' tick: he holds the door */
   hold() {
     if (this.calm > 0) this.calm -= 1 / 60;
+    this._guard();
     if (this._held(SHE)) { if (this.go === null && !this.sc.host.st.busy && (this.wait += 1 / 60) > 0.4) this._bind(); } else this.wait = 0.001;   // (a second bind after a fall: the story has told it already, the swap comes by itself)
     if (this.id !== SHE || this.sc.sim.duo.away.on || this.sc._secId !== 'chapel') return; const h = this.sc.sim.hero; if (h.x >= WALL) { if (h.x > WALL + 160) this.near = false; return; }
     h.x = WALL; if (h.vx < 0) h.vx = 0; if (!this.near && !this.sc.locked) { this.near = true; this.sc._toast('이 문은 카엘이 지키고 있습니다.', 'info'); }

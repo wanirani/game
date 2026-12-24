@@ -586,7 +586,7 @@ export class Ribbons {
           const oa = base + ((st0 + (i > 0 ? i - 1 : 0)) % N) * 7, ob = base + ((st0 + (i < n - 1 ? i + 1 : n - 1)) % N) * 7;
           const tx = P[ob] - P[oa], ty = P[ob + 1] - P[oa + 1], tz = P[ob + 2] - P[oa + 2], cx = ex - P[o], cy = ey - P[o + 1], cz = ez - P[o + 2];
           let sx = ty * cz - tz * cy, sy = tz * cx - tx * cz, sz = tx * cy - ty * cx; const sl = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1;
-          u = bolt ? 0 : (t - P[o + 6]) / s.life;
+          u = bolt ? 0 : (t - P[o + 6]) / s.life; if (!bolt) { const q = 1 - i / (n - 1); if (q * q > u) u = q * q; }   // MEND3: a young tail thins out to its end too (it began with a straight cut of its full width)
           const w = s.width * 0.5 * (bolt ? 1 : 1 - s.taper * u) / sl; sx *= w; sy *= w; sz *= w;
           lx = P[o] - sx; ly = P[o + 1] - sy; lz = P[o + 2] - sz; rx = P[o] + sx; ry = P[o + 1] + sy; rz = P[o + 2] + sz;
         }

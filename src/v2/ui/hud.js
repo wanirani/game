@@ -405,6 +405,8 @@ export function createCanvasHud(game, opts = {}) {
   function lessonDone(id, now) { if (LS.next) { if (LS.next.o.id === id) { if (now) LS.next = null; else LS.next.done = true; } } else if (LS.on && LS.id === id) { LS.done = true; if (now && !LS.out) LS.out = 1e-6; } }
   function lessonTick(dt) {
     LS.t += dt;
+    // MEND3: in a fight a lesson does not stand through a whole exchange: it goes 1.5 s after it could be read, that of the deflect as soon as he has done it once
+    const war = T.left > 0, blow = LS.id === 'parry' || LS.id === 'guard'; if (!LS.out && war && LS.action !== null && (LS.t > LS.min + (blow ? 1.5 : 5) || (blow && LS.done && LS.t > 2.2))) { LS.out = 1e-6; return; }
     if (!LS.out) { if (LS.t > LS.max || (LS.t > LS.min && (LS.done || LS.next !== null))) LS.out = 1e-6; return; }
     if ((LS.out += dt) < 0.45) return;
     const q = LS.next; LS.on = false; LS.next = null; if (q !== null) { lesson(q.text, q.o); LS.done = q.done; }

@@ -7,7 +7,7 @@
 // The scene raises the events (talk / interact); until the story lane is plugged in, each person has one neutral line (LINES).
 import { seatOf, floorOf } from '../char3d/seats.js';
 import { sisterTint, personBody } from '../char3d/standins.js';
-import { blanket, HANDED, ways, thing, sash, train, CLOTH } from '../char3d/held.js';
+import { blanket, HANDED, ways, thing, sash, train, CLOTH, gear } from '../char3d/held.js';
 import { fistOf } from '../char3d/hands.js';
 import { dyeOf } from '../char3d/dyes.js';
 const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack', table: 'seat_bowl' };   // table: at a table with a bowl before her (char3d/seats.js, made for this body when she is placed)
@@ -70,7 +70,7 @@ export class People {
           // PIECE 2: `when: '!flag'` = here until the flag is set (read once: no string is cut in the tick)
         on: true, fresh: true, vis: false, turns: !!TURNS[pose] && d.model !== 'camilla', name: d.name ?? NAMES[d.id] ?? NAMES[d.model] ?? '', label: d.label ?? '말을 건다', talkT: 0, acc: 0,
         portrait: PORTRAITS[d.model] ? d.model : null, act: null, face: null, eye: null, tempo: TEMPO[d.model] ?? 1,   // STAGE (stagecam.js): while a dialogue runs - the clip of the moment, where she turns to, whom she looks at
-        nap, sash: sc.cr ? sash(sc.cr, a3) : null, sitC: null, train: null,   // MEND 3: the skirt of who sits on a bench with her back to the picture falls over its hind edge (held.js)
+        nap, sash: sc.cr ? (d.id === 'wolfram' ? gear(sc.cr, a3) : sash(sc.cr, a3)) : null, scene: d.scene ?? null, sitC: null, train: null,   // MEND 3: the skirt of who sits on a bench with her back to the picture falls over its hind edge (held.js)
         duo: false,   // PIECE 2: the one who waits while the other is played (duo.js)
         look: Array.isArray(d.look) ? { x: d.look[0], z: d.look[1] } : null,   // STORY: a place she keeps looking at (the two keepers look at each other across the bell) - the story may set it too (moveActor opts.face)
       });
@@ -136,7 +136,7 @@ export class People {
     this.calm = calm;
     let best = null, bd = 1e9, bestSpot = null;
     for (let i = 0; i < L.length; i++) {
-      const p = L[i], ov = hidden ? hidden.get(p.id) : undefined, on = p.duo ? sc.heroId !== p.id : p.id === sc.heroId ? false : ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not) && (p.until === null || !flag(p.until));   // a story override (hide / show) wins over `when`
+      const p = L[i], ov = hidden ? hidden.get(p.id) : undefined, on = p.scene !== null ? !!dir && dir.mode === 'talk' && p.scene.includes(dir.setKey) : p.duo ? sc.heroId !== p.id : p.id === sc.heroId ? false : ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not) && (p.until === null || !flag(p.until));   // a story override (hide / show) wins over `when`
       if (on !== p.on || p.fresh) { const came = on && (!p.on || p.fresh); p.on = on; p.fresh = false; if (came && !p.put) this._stand(sc, p, hero); }   // WORLD-LOOK: where a person stands when shown (STORY2: not one the story has just set down somewhere - storyhost.js putActor)
       if (p.box) p.box.solid = on && p.solid;
       if (!on) continue;

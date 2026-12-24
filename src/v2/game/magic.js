@@ -41,7 +41,7 @@ const EL = {
 EL.holy = EL.fire; EL.lightning = EL.ice;
 /** MEND3: a shot he has turned: no longer the mage's red. A broad streak of white, gold and blue from him to the one who shot it, and it bursts there; also what is left of a shot he cut or stopped (no drop of blood after a success) */
 const TURNED = {
-  trail: RB({ mode: 1, life: 0.42, width: 46, col: [1.5, 2.1, 3.0, 1] }), glow: [0.55, 0.85, 1.25, 0.6], core: [3.4, 3.0, 2.0, 1], light: [0.9, 1.1, 1.5], sound: 'ice',
+  trail: RB({ mode: 1, life: 0.42, width: 36, col: [1.5, 2.1, 3.0, 1] }), glow: [0.55, 0.85, 1.25, 0.6], core: [3.4, 3.0, 2.0, 1], light: [0.9, 1.1, 1.5], sound: 'ice',
   drip: E({ sprite: SPR.STREAK, stretch: 2, shape: 1, speed: [40, 170], grav: 420, drag: 1.4, life: [0.2, 0.42], size: [6, 11], c0: [3.2, 2.5, 1.0, 1], c1: [0.8, 1.2, 2.4, 0] }),
   burst: E({ sprite: SPR.STREAK, stretch: 2.6, n: 18, shape: 1, speed: [240, 640], vy: [30, 260], grav: 700, drag: 1.7, life: [0.22, 0.48], size: [9, 15], grow: 0.5, c0: [3.2, 2.7, 1.5, 1], c1: [0.5, 1.2, 2.6, 0], floor: 2 }),
   mist: E({ sprite: SPR.SMOKE, add: 0, n: 3, shape: 1, speed: [30, 100], vy: [10, 60], drag: 2.4, life: [0.35, 0.6], size: [36, 58], grow: 1.7, c0: [0.42, 0.52, 0.7, 0.3], c1: [0.5, 0.6, 0.8, 0], fadeIn: 0.1 }),
@@ -61,7 +61,7 @@ export function shotAttach(fx, s, el) {
 }
 /** every tick while the shot lives (x, y, z = its position this tick; gy = ground height below it; dt = effect dt) */
 export function shotMove(fx, s, el, gy, dt) {
-  if (s.friendly === true) { if (s._trn !== 1) { s._trn = 1; shotDetach(fx, s); shotAttach(fx, s, TURNED); fx.quads.kill(s._bb); fx.quads.kill(s._bc); fx.source(5); s._bb = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 58, 30, TURNED.glow, 1, 1, 0); s._bc = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 26, 30, TURNED.core, 1, 1, 0); fx.source(0); } el = TURNED; }
+  if (s.friendly === true) { if (s._trn !== 1) { s._trn = 1; shotDetach(fx, s); shotAttach(fx, s, TURNED); fx.quads.kill(s._bb); fx.quads.kill(s._bc); fx.source(5); s._bb = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 42, 30, TURNED.glow, 1, 1, 0); s._bc = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 18, 30, TURNED.core, 1, 1, 0); fx.source(0); } el = TURNED; }
   if (s._rb >= 0) fx.ribbons.push(s._rb, s.x, s.y, s.z, 0, 0, 0);
   if (s._bb >= 0 && fx.quads._ok(s._bb) >= 0) fx.quads.soft(s._bb, gy); fx.quads.move(s._bb, s.x, s.y, s.z); fx.quads.move(s._bc, s.x, s.y, s.z); fx.lights.move(s._lt, s.x, s.y, s.z);
   { const ax = s.x - HP[0], az = s.z - HP[2]; if (s.friendly !== true && ax * ax + az * az < 24000) return; }   // MEND3: a bolt lets nothing fall in the last step before him: red drops at his feet read as a wound, struck or not

@@ -18,7 +18,7 @@ const NIGHT = { now: { wall: ['#1d2636', '#2b3850'], floor: ['#33405a', '#222c40
 const P = new Float64Array(12), Q = new Float64Array(5), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
 export class Mirrors {
-  constructor(sc) { this.sc = sc; this.list = []; this.cv = null; this.tex = null; this.paint = null; this.pic = new Map(); this.stat = { n: 0, drawn: 0, ms: 0 }; this.run = 0; }
+  constructor(sc) { this.sc = sc; this.list = []; this.cv = null; this.tex = null; this.paint = null; this.pic = new Map(); this.stat = { n: 0, drawn: 0, ms: 0 }; this.run = 0; this.F = new Float64Array(3); /* MEND3: 0 how much of the fight is on · 1 the clock of the last picture · 2 one step */ this.hot = new Float32Array(16); }
   release() { this.run++; this.list = []; this.tex = null; this.stat.n = this.stat.drawn = 0; }   // (canvas and pictures stay: the next area with glasses uses them again)
   /** a picture file as a texture, loaded once -> { im, tex } (tex null until it is here, or for good if the file is missing) */
   _file(f) {
@@ -88,17 +88,20 @@ export class Mirrors {
   /** the glasses near the camera, into the scene's batch: all of one texture (this.tex, the scene draws them in one draw) */
   quads(b, tx, tz) {
     const L = this.list, st = this.stat; st.drawn = 0; this.tex = null; if (L.length === 0) return; const K = this.sc.lights.K, glr = this.sc.glr; let n = 0;
+    // MEND3: while she fights her own portraits sink to a dim, bluish half-light (the painted faces, three times as large as hers, drew the eye); only the glass she is about to leave brightens
+    const F = this.F, now = this.sc.fx ? this.sc.fx.fr[0] : 0, st0 = this.sc.state, war = st0 && st0.boss !== null && st0.boss.mirrors ? 1 : 0; F[2] = Math.max(0, Math.min(0.1, now - F[1])); F[1] = now; F[0] += (war - F[0]) * Math.min(1, F[2] * 2.5); let gl = -1;
+    if (war === 1) { const E = this.sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.kind === 'elsebeth' && !e.dead && e.hid && e.gl >= 0 && e.state === 'attack') gl = e.gl; } }
     for (let j = 0; j < L.length; j++) {
       const o = L[j], dx = o.x - tx, dz = o.z - tz; if (dx > 1400 || dx < -1400 || dz < -600 || dz > 2200) continue; const s = o.cell >= 0 ? this.paint : o.src; if (s === null || s.of !== glr || s.tex === null || (this.tex !== null && this.tex !== s.tex)) continue; this.tex = s.tex;
       const k = o.i >= 0 && K !== undefined && o.i < K.length ? K[o.i] : 0, x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, y1 = o.y + o.h;
       P[0] = x0; P[1] = o.y; P[2] = o.z - 3; P[3] = x1; P[4] = o.y; P[5] = o.z - 3; P[6] = x1; P[7] = y1; P[8] = o.z - 3; P[9] = x0; P[10] = y1; P[11] = o.z - 3;
-      const lum = o.held === true ? 1.05 - 0.43 * k : o.sil !== null ? 1.05 - 0.9 * k : 1.05; Q[0] = Q[1] = Q[2] = lum; Q[3] = 1; Q[4] = 0.6; b.quadC(P, o.uv, Q, 1, 0, 3); n++;   // DRESS: a picture that hangs in a glass that has the light is drawn darker: the silver over it adds to it (the white veils of the six burnt out)
+      const lum = o.held === true ? 1.05 - 0.43 * k : o.sil !== null ? 1.05 - 0.9 * k : 1.05; Q[0] = Q[1] = Q[2] = lum; if (o.face && !o.held) { const H = this.hot, w = F[0]; H[j] += ((gl >= 0 && gl === o.i ? 1 : 0) - H[j]) * Math.min(1, F[2] * 9); const d = 1 - w * (1 - H[j]); Q[0] = lum * (0.27 + 0.73 * d) + 0.14 * H[j]; Q[1] = lum * (0.35 + 0.65 * d) + 0.17 * H[j]; Q[2] = lum * (0.52 + 0.48 * d) + 0.24 * H[j]; } Q[3] = 1; Q[4] = 0.6; b.quadC(P, o.uv, Q, 1, 0, 3); n++;   // DRESS: a picture that hangs in a glass that has the light is drawn darker: the silver over it adds to it (the white veils of the six burnt out)
       if (o.sil !== null && k > 0.02) {   // DRESS (D5): a dark glass of the corridor that has the light turns to plain silver: that night is gone from it. Not one bright plate (it read as a lit door): wall and floor lie in it in two dim tones, two slanting gleams say that it is glass
         const e = k * k * (3 - 2 * k), yf = o.y + o.h * 0.35, w = o.w; this._pane(b, o.sil, x0, x1, yf, y1, 0, o.z - 3.6, 0.6, e); this._pane(b, o.sil, x0, x1, o.y, yf, 0, o.z - 3.6, 0.38, e);
         this._pane(b, o.sil, x0 + w * 0.1, x0 + w * 0.3, o.y, y1, w * 0.34, o.z - 3.8, 1.02, e * 0.55); this._pane(b, o.sil, x0 + w * 0.38, x0 + w * 0.45, o.y, y1, w * 0.34, o.z - 3.8, 1.02, e * 0.5);
       }
         // (never thinner than whole: the dark glass behind it has blind spots that showed through as holes)
-      if (o.old !== null && k > 0.02) { const e = k * k * (3 - 2 * k); P[2] = P[5] = P[8] = P[11] = o.z - 3.6; Q[0] = 1.3; Q[1] = 1.22; Q[2] = 1.1; Q[3] = e; b.quadC(P, o.old, Q, 1, 0, 3); }
+      if (o.old !== null && k > 0.02) { const e = k * k * (3 - 2 * k); P[2] = P[5] = P[8] = P[11] = o.z - 3.6; { const q = 1 - 0.4 * F[0]; Q[0] = 1.3 * q; Q[1] = 1.22 * q; Q[2] = 1.1 * q; } Q[3] = e; b.quadC(P, o.old, Q, 1, 0, 3); }
     }
     st.drawn = n;
   }
