@@ -37,6 +37,7 @@ const LINKS = 20, RINGSEG = 44;
 /** the wall of shields as numbers: s = seconds from the first shield to the last, w = px between two shields, h = height, up = s one shield needs to stand */
 export const WALL = { n: 6, w: 74, h: 112, half: 31, up: 0.16, line: 460, out: 0.5 };
 
+const CRACKS = [0.2, 0.3, 0.4];   // GARETH's plates shut, by the part of his fight
 class Foe { constructor(e) { this.e = e; this.dull = 0.5; this.dull = 0; this.rel = -1.5; this.rel = -1; this.kn = 0.5; this.kn = 0; this.a = 0.5; this.a = 0; this.t = -1.5; this.put = 0; this.n = 0; } }
 class Fire { constructor(q, W) { this.q = q; this.a = 0.5; this.a = 0; this.hot = 0.5; this.hot = 0; this.dim = 1.5; this.dim = 1; this.row = { x: (q.x0 + q.x1) / 2, y: (q.gy ?? q.y ?? 0) + 60, z: q.z, r: 420, c: L_FIRE, i: 0 }; this.lamps = []; this.r0 = []; for (const s of W.env?.fx?.glows ?? []) if (s.x > q.x0 - 60 && s.x < q.x1 + 60 && Math.abs(s.z - q.z) < 300) { this.lamps.push(s); this.r0.push(s.r); } } }
 
@@ -131,6 +132,7 @@ export class ForgeFx {
   }
   _foeTick(f, dt, S, F, fx) {
     const e = f.e, a = e._a3; if (!a || e.hid) return; const g = e._gy ?? e.y;
+    if (e.kind === 'gareth' && this.cap !== null && a.opt.heat >= 0 && !(e.kneel > 0)) { const n = CRACKS[Math.min(2, Math.max(0, (this.cap.part | 0) - 1))] * (0.9 + 0.1 * Math.sin(S.time * 2.3)); if (a.opt.heat < n) a.opt.heat = n; }   // the fire in the cracks of his plates grows with each part; always under 0.5: from there on glow says 'this blow counts'
     if (f.dull > 0) { f.dull -= dt; e._blk = true; if (a.hitAge < HURT_RIM_T) a.hitAge = HURT_RIM_T; }   // black iron neither goes white under a blow nor wears the golden edge of a good one
     if (e.kind === 'chain_smith') return;
     if (f.rel >= 0 && f.rel < 1.4) { const t = f.rel; f.rel += dt; const u = clamp(t / 0.9, 0, 1); a.opt.heat = a.opt.heat >= 0 ? 0.55 * (1 - u) : a.opt.heat; f.a += dt; if (u < 1 && f.a > 0.03) { f.a = 0; F.emit(LAST, e.x, g + 78 * u, e.z - 10, 0, 1, 0, 1, g); } if (t < 0.62 && f.rel >= 0.62) F.emit(SETTLE, e.x, g, e.z, 0, 1, 0, 1, g); if (t < 0.8 && f.rel >= 0.8) F.emit(BREATH, e.x + e.dirX * 14, g + (e.empty ? 92 : 62), e.z + e.dirZ * 12 - 6, e.dirX, 0.35, e.dirZ, 1, g); return; }
@@ -164,7 +166,7 @@ export class ForgeFx {
     for (let i = 0; i < 2; i++) { const q = c.rings[i]; if (!q.on || rnd() > dt * 60) continue; const an = rnd() * 6.283; F.emit(TONGUE_S, c.ax + Math.cos(an) * q.r, q.y, c.az + Math.sin(an) * q.r, 0, 1, 0, 1, q.y); }
     for (let i = 0; i < 4; i++) { const q = c.fires[i]; if (!q.on) continue; const k = 1 - q.t / q.life; if (rnd() < dt * 42 * (0.4 + k)) { const u = rnd() * Math.min(1, q.t / 0.12) * q.len; F.emit(TONGUE_S, q.x + q.dx * u, q.y, q.z + q.dz * u, 0, 1, 0, 1, q.y); } }
     const R = c.rim, to = R.state === 2 ? 1 : R.state === 1 ? 0.35 : 0; this.rimK += (to - this.rimK) * Math.min(1, dt * 6); if (R.state === 2) for (let i = 0; i < 2; i++) { if (rnd() > dt * 34) continue; const s = rnd() * 4 | 0, u = rnd(), w = 45 * rnd(); F.emit(s === 2 ? TONGUE_S : TONGUE, s < 2 ? (s === 0 ? c.x0 + w : c.x1 - w) : c.x0 + (c.x1 - c.x0) * u, g, s < 2 ? c.z0 + (c.z1 - c.z0) * u : s === 2 ? c.z0 + w : c.z1 - w, 0, 1, 0, 1, g); }
-    const kn = e.kneel > 0; if (kn !== this.kneeOn) { this.kneeOn = kn; if (kn) this._s('gareth.kneel', e); }
+    const kn = e.kneel > 0; if (kn !== this.kneeOn) { this.kneeOn = kn; if (kn) { this._s('gareth.kneel', e); F.emit(SETTLE, e.x, g, e.z, 0, 1, 0, 3, g); F.emit(ASHES, e.x, g + 40, e.z, 0, 1, 0, 8, g); } }
     const sc = a !== null && a !== undefined && a.id === 'charge' && e.phase === 'windup' && e.stateT > 0.18; if (sc !== this.scrOn) { this.scrOn = sc; if (sc) this._s('charge_scrape', e); }   // (its row holds both strokes of the axe)
     if (a !== null && a !== undefined && a.id === 'charge' && e.phase === 'windup' && A3 && A3.weapon) { const t = e.stateT; if ((t > 0.18 && t < 0.42) || (t > 0.62 && t < 0.86)) { this.scr += dt; if (this.scr > 0.03) { this.scr = 0; A3.place(e.x, e.y, e.z); if (A3.weaponMatrix()) { A3.weaponPoint(108, this.ax); F.emit(SCRAPE, this.ax[0], g + 4, this.ax[2] - 6, -e.dirX, 0.4, -e.dirZ, 1, g); } } } }
   }

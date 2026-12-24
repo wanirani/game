@@ -93,7 +93,7 @@ const HU = { u0: 0.5, v0: 0.5, u1: 0.5, v1: 0.5 };   // the part of the glow's p
 const skinOf = (e) => (e.kind === 'mirror_maid' ? 'glass' : e.kind === 'elsebeth' ? (e.bphase === 2 ? 'husk' : 'gown') : e.kind === 'ember_knight' || e.kind === 'gareth' ? (e.glow >= 0.5 ? 'ember' : 'iron') : null);
 // the red of a wind-up begins at the outline and floods the body only in its last third: what the arm and the weapon do stays readable (left_ch1, MAGIC)
 const RIM_W = [1.8, 0.32, 0.18, 0.5];
-function warnRim(e) { const A = e.atk, k = A && A.windup > 0 && e.phase === 'windup' ? clamp(e.tele > 0 ? e.tele : e.stateT / A.windup, 0, 1) : 1; RIM_W[3] = A && e.phase === 'recover' ? 0.3 : k < 1 ? 0.4 + 0.45 * k * k * k : RIM_WARN[3]; if (e.kind === 'ghost_nun') RIM_W[3] *= 0.32; return RIM_W; }
+function warnRim(e) { const A = e.atk, k = A && A.windup > 0 && e.phase === 'windup' ? clamp(e.tele > 0 ? e.tele : e.stateT / A.windup, 0, 1) : 1; RIM_W[3] = A && e.phase === 'recover' ? 0.3 : k < 1 ? 0.4 + 0.45 * k * k * k : RIM_WARN[3]; if (e.kind === 'ghost_nun') RIM_W[3] *= 0.32; else if (e.kind === 'gareth') RIM_W[3] *= 0.4; return RIM_W; }
 export default class V2Game extends Scene {
   constructor(game) {
     super(game);

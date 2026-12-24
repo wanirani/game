@@ -172,7 +172,7 @@ export class Magic {
   p4(name, o = NOTHING) { try { return this.sc.night.forge.p4(name, o) !== false; } catch { return false; } }
   /** events of the rules the pictures answer */
   event(name, a, b) {
-    if ((name === 'kneel' && b === 'down') || name === 'silence') { if (a && a.def && a.def.boss) this.play('queen.shatter', a.x, a.gy ?? a.y, a.z, a.dirX ?? 1, a.dirZ ?? 0, 1); }   // her song is broken: the rings she has in the air shatter
+    if ((name === 'kneel' && b === 'down') || name === 'silence') { if (a && a.def && a.def.boss && a.kind !== 'gareth') this.play('queen.shatter', a.x, a.gy ?? a.y, a.z, a.dirX ?? 1, a.dirZ ?? 0, 1); }   // her song is broken: the rings she has in the air shatter (PIECE 4: the captain has no song: his kneel is dust and embers, forgefx.js)
   }
   /** FX3 - where a caster's staff crystal is in THIS tick -> this._p3. (Enemies are placed only when they are drawn - index.js _chars - so the effect places the actor itself, as _sync
    *  does for the hero's whip hand: place() and weaponMatrix() only write the actor's own matrices, which the draw writes again.) Off screen or without a staff: where the rules let the shot go. */

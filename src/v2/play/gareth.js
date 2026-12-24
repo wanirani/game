@@ -17,7 +17,7 @@ import { meetCharge } from './bran.js';
 const CUT = A({ id: 'cut', label: '큰 베기', clip: 'cap_cut', range: 170, windup: 0.65, strike: 0.16, recover: 0.6, dmg: 16, track: 5, staggerT: 0.8, cd: [0.9, 0.9], weapon: 'blade', knock: 300, snap: 0.03, arc: { r: 170, deg: 200, y0: 0, y1: 120 } });
 const CHOP = A({ id: 'chop', label: '내려찍기', clip: 'cap_chop', range: 420, windup: 0.95, strike: 0.16, recover: 1.0, dmg: 22, track: 0, guard: 'break', parry: false, cd: [0.9, 0.9], weapon: 'blade', str: 'H', knock: 260, snap: 0.03, shake: 8, box: { f0: 0, f1: 420, side: 35, y0: 0, y1: 60 }, mark: { box: { f0: 10, f1: 420, side: 35 } }, burn: { len: 420, life: 1.2 } });
 const SHOULDER = A({ id: 'shoulder', label: '어깨치기', clip: 'cap_shoulder', range: 104, windup: 0.45, strike: 0.14, recover: 0.55, dmg: 12, track: 0, cd: [0.9, 0.9], weapon: 'blunt', knock: 620, snap: 0.02, box: { f0: 0, f1: 100, side: 45, y0: 0, y1: 120 }, mark: { box: { f0: 0, f1: 100, side: 45 } } });
-const CHARGE = A({ id: 'charge', label: '돌진', charge: true, clip: 'charge_scrape', range: 900, windup: 1.1, strike: 900 / 760, recover: 0.9, dmg: 26, lunge: 900, track: 0, guard: 'break', staggerT: 0.4, cd: [0.9, 0.9], weapon: 'blunt', str: 'F', knock: 520, snap: 0, box: { f0: -6, f1: 46, side: 52, y0: 0, y1: 130 }, mark: { box: { f0: 0, f1: 900, side: 60 } } });
+const CHARGE = A({ id: 'charge', label: '돌진', charge: true, clip: 'charge_scrape', range: 900, windup: 1.1, strike: 900 / 760, recover: 0.9, dmg: 23, lunge: 900, track: 0, guard: 'break', staggerT: 0.4, cd: [0.9, 0.9], weapon: 'blunt', str: 'F', knock: 520, snap: 0, box: { f0: -6, f1: 46, side: 52, y0: 0, y1: 130 }, mark: { box: { f0: 0, f1: 900, side: 60 } } });
 const CHAIN = A({ id: 'chain', label: '닻사슬', chain: true, clip: 'cap_chain', range: 460, windup: 0.8, strike: 0.25, recover: 0.9, dmg: 14, track: 0, cd: [0.7, 0.7], weapon: 'blunt', knock: 40, snap: 0, box: { f0: 0, f1: 460, side: 20, y0: 0, y1: 90 }, mark: { box: { f0: 20, f1: 460, side: 20 } } });
 /** cut = seconds of the clip that go with the strike: the two blows on the anvil. rings: a ring goes out at each of them */
 const ANVIL = A({ id: 'anvil', label: '모루 치기', clip: 'cap_anvil', range: 9999, windup: 1.0, strike: 0.5, recover: 0.7, dmg: 14, track: 0, guard: 'break', parry: false, cd: [0.7, 0.7], weapon: 'blunt', str: 'H', knock: 200, snap: 0, cut: [1.0, 1.5], rings: true, mark: { radius: { r: 420, fwd: 110 } } });
@@ -40,10 +40,10 @@ function made(S) {
   for (let i = 0; i < 4; i++) c.fires.push({ on: false, x: 0.5, z: 0.5, dx: 0.5, dz: 0.5, len: 0.5, half: 35, y: 0.5, t: 0.5, life: 0.5, hit: false }); c.last = 0; c.stood = 0; return c;
 }
 function clean(S, c) { c.open = 0; c.openMax = 1; c.opened = c.broken = false; c.cracks = 0; c.must = false; c.knee = 0; c.met = 0; c.missed = 0; c.hint = false; c.count = 0; c.since = 0; c.cur = c.was = c.first = c.follow = ''; c.laid = 0; c.walkT = c.backT = c.goT = c.homeT = 0; c.row = 0; c.rowT = 0; c.pt = 0; c.wall = 0; c.shoved = false; c.rings[0].on = c.rings[1].on = false; for (let i = 0; i < 4; i++) c.fires[i].on = false; c.rim.state = 0; c.rim.t = 0; S.callFree = false; }
-/** when he is made, and when the hunter stands up after a fall: in I and II he keeps D.keep (red moon D.keepRed) of what was taken since the hunter last stood up, and the part they had come to; III begins again at its top (25 %), but a charge that was met stays met: nothing is lost */
+/** when he is made, and when the hunter stands up after a fall: in I and II he keeps D.keep (red moon D.keepRed) of what was taken since the hunter last stood up, and the part they had come to; III begins again at its top (25 %), but a charge that was met stays met: nothing is lost; and a man who knelt kneels */
 function top(S, e) {
   const D = e.def, c = S.cap ?? made(S), again = c.e === e && c.last > 0, met = again && c.part === 3 ? Math.min(2, c.met) : 0; let hp = D.hp;
-  if (again) hp = c.part === 3 ? D.locks[1] * D.hp : Math.min(c.part === 2 ? D.locks[0] * D.hp : D.hp, c.last + Math.max(0, c.stood - c.last) * (1 - (difficulty().id === 'red' ? D.keepRed : D.keep)));
+  if (again) hp = c.part === 3 ? (c.last <= D.kneelAt * D.hp + 1.5 ? D.kneelAt : D.locks[1]) * D.hp : Math.min(c.part === 2 ? D.locks[0] * D.hp : D.hp, c.last + Math.max(0, c.stood - c.last) * (1 - (difficulty().id === 'red' ? D.keepRed : D.keep)));
   c.e = e; clean(S, c); c.fresh = true; c.part = 1; c.met = met; e.hp = Math.round(hp); e.bphase = 1; e.glow = 0; e.glowT = 0; e.hauled = 0; e.lastAtk = null;
   const H = e.sp?.arena ?? D.arena, a = e.sp?.anvil; if (e.sp?.arena) { c.x0 = H[0]; c.x1 = H[1]; c.z0 = H[2]; c.z1 = H[3]; } else { c.x0 = e.homeX + H[0]; c.x1 = e.homeX + H[1]; c.z0 = e.homeZ + H[2]; c.z1 = e.homeZ + H[3]; }
   c.ax = a ? a[0] : e.homeX; c.az = a ? a[1] : e.homeZ - 110;
@@ -132,7 +132,7 @@ function clocks(S, e, dt, c, D, h) {
   }
   if (c.rowT > 0) { c.rowT -= dt; if (c.rowT <= 0) c.row = 0; } if (c.wall > 0) c.wall -= dt;
   if (c.pt > 0) { const k = Math.min(dt, c.pt); c.pt -= dt; S.ex = c.px * k; S.ez = c.pz * k; S._emq(e); }
-  if (c.part === 1 && c.opened && e.hp <= D.locks[0] * D.hp) on(S, e, c, 2); else if (c.part === 2 && c.opened && e.hp <= Math.round(D.locks[1] * D.hp) + 0.5) on(S, e, c, 3);
+  if (S.meet !== e) { if (c.part === 1 && c.opened && e.hp <= D.locks[0] * D.hp) on(S, e, c, 2); else if (c.part === 2 && c.opened && e.hp <= Math.round(D.locks[1] * D.hp) + 0.5) on(S, e, c, 3); }   // (not while he leans on the shield of the hunter)
   rings(S, e, dt, c, h); fires(S, e, dt, c, h); rim(S, e, dt, c, h);
 }
 function hurt(S, e, row) { const q = S._src, a = atkOf(row); q.e = e; q.atk = a; q.shot = null; return S._hurt(a.dmg, q); }
@@ -229,6 +229,6 @@ function bar(S, e, o) {
 }
 
 registerKind('gareth', { name: '가레스', model: 'gareth', weapon: 'w_great_axe', height: 2.4, material: 'armor', boss: true, hp: 3800, r: 26, speed: 74, stride: 88, turn: 3.4, weight: 1, stun: 0, poise: true, standoff: 100, steps: true, dieT: 2.4, attacks: Object.values(P2), meetGap: 62, openT: 4, hover: 0,
-  shut: 0.45, open: 1.5, stuck: 1, back3: 14, locks: Object.freeze([0.6, 0.25]), cracks: 6, wallOpen: 2, parryOpen: 1.5, kneeT: 1.5, wallT: 2.4, inner: 115, hem: 140, atAnvil: 112, runUp: 230, breath: 0.5, keep: 0.67, keepRed: 0.5, kneelAt: 0.04, kneelWait: 12, rises: false, sway: Object.freeze([0.95, 1.55]), trails: true, arena: Object.freeze([-600, 600, -680, 380]),
+  shut: 0.45, open: 1.65, stuck: 1, back3: 14, locks: Object.freeze([0.6, 0.25]), cracks: 6, wallOpen: 2, parryOpen: 1.5, kneeT: 1.8, wallT: 2.4, inner: 115, hem: 140, atAnvil: 112, runUp: 230, breath: 0.75, keep: 0.67, keepRed: 0.5, kneelAt: 0.04, kneelWait: 12, rises: false, sway: Object.freeze([0.95, 1.55]), trails: true, arena: Object.freeze([-600, 600, -680, 380]),
   top, tick, armor, floor, onGuard, onHurt, onHaul, onWall, onFall, bar,
   clips: { idle: 'idle_combat', walk: 'brute_walk', hurt: 'block_hit', stagger: 'stagger', death: 'relieved', kneel: 'relieve', hauled: 'relieve', meet: 'press' } }, ai);

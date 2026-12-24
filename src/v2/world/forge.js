@@ -41,13 +41,13 @@ export function forge(era = 'now', flags = {}) {
 
   // ── R1 the guard room: from the yard's stair in the south to the still fire in the east door ──
   const G1 = now ? 'sootstone' : 'fieldstone', iron = (o = {}) => ({ kit: { cell: 50, ...o } });   // (a light grid of 50: the ways in the soot are drawn on it, env/skins.js GROUNDS.forge_*)
-  add('guard', floor(100, 750, 700, 650, 0, now ? 'cellar' : 'planks', iron()), floor(800, 1080, 100, 150, 0, 'ironfloor', iron()), stairs(380, 675, 160, 75, 'z-', 0, 60, 5, 'sootstone'), low(64, 714, 316, 36), low(540, 714, 336, 36), low(344, 636, 36, 78), low(540, 636, 36, 78), shut(344, 636, 232, 39),
+  add('guard', floor(100, 750, 700, 650, 0, now ? 'cellar' : 'planks', iron()), stairs(380, 675, 160, 75, 'z-', 0, 60, 5, 'sootstone'), low(64, 714, 316, 36), low(540, 714, 336, 36), low(344, 636, 36, 78), low(540, 636, 36, 78), shut(344, 636, 232, 39),
     wall(60, 750, 40, 650, 'R', { mat: G1 }), wall(60, 1400, 840, 40, 'F', { mat: G1 }), wall(800, 750, 100, 330, 'LRF', { mat: G1 }), wall(800, 1230, 100, 170, 'LRF', { mat: G1 }),
     deco('rosterstone', 450, 0, 1396), solid(330, 1330, 240, 70, 0, 280));
 
   // ── R2 west: the passage with the three grates, the hall over the anvil ──
   const G2 = now ? 'ironwall' : 'oldbrick', G2F = now ? 'ironfloor' : 'oldbrick', walk = now ? {} : { strips: [{ z0: 180, z1: 330, mat: 'ironfloor' }] };
-  add('hub', floor(870, 500, 300, 400, 0, now ? 'slabs' : 'oldbrick', iron({ strips: now ? [90, 210, 330].map((z) => ({ z0: z - 26, z1: z + 26, mat: 'ironfloor' })) : [{ x0: 90, x1: 210, mat: 'ironfloor' }] })), floor(900, 900, 700, 500, 0, G2F, iron(walk)), wall(834, 500, 36, 400, 'R', { mat: G2 }), low(1206, 864, 694, 36), wall(860, 900, 40, 180, 'R', { cell: 200, mat: G2 }),
+  add('hub', floor(800, 1080, 100, 150, 0, 'ironfloor', iron()), floor(870, 500, 300, 400, 0, now ? 'slabs' : 'oldbrick', iron({ strips: now ? [90, 210, 330].map((z) => ({ z0: z - 26, z1: z + 26, mat: 'ironfloor' })) : [{ x0: 90, x1: 210, mat: 'ironfloor' }] })), floor(900, 900, 700, 500, 0, G2F, iron(walk)), wall(834, 500, 36, 400, 'R', { mat: G2 }), low(1206, 864, 694, 36), wall(860, 900, 40, 180, 'R', { cell: 200, mat: G2 }),
     deco('fallgrate', 960, 0, 590, { w: 170, only: 'frame' }),
     L(1080, 240, 1080, 560, now ? [0.75, 0.5, 0.46] : HONEY, 0.8), deco('candles', 1290, 0, 960, { light: { r: 190, i: 1.15, y: 24 } }));
   // its north edge looks down into the hall of the anchor: a rail, and nobody over it. Tonight it runs on over the hole; that night the great stair goes down at its west end
