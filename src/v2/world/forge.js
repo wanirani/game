@@ -214,7 +214,7 @@ export function forge(era = 'now', flags = {}) {
       stillFires: now ? [{ id: 'r1', x: 826, z: 1080, w: 48, d: 150, y: 0, h: 150, flag: 'p4_hall_thaw', part: 'still_fire' }] : [],
       heats: now ? [] : [{ id: 'clasp', x: AX - 75, z: AZ - 45, w: 150, d: 90, y: DN, when: 'done:ev6_smith', flag: 'p4_clasp_set' }],   // the white heat on the great anvil (PLAY_API 21); y = the floor of the hall
     },
-    spawns: spawnAll, ways: now ? ['still_fire', 'scale_in', 'scale_door', 'cool_door', 'whole_fire'] : [],   // the parts that open in the course of the story: the validator's flood walks through them
+    spawns: spawnAll, ways: now ? ['still_fire', 'scale_in', 'scale_door', 'cool_door', ...(flags.p4_chain_cut ? [] : ['whole_fire'])] : [],   // the parts that open in the course of the story: the validator's flood walks through them
     exits: [{ id: 'to_yard', ...rect(380, 675, 160, 34), to: 'west_' + era, spawn: 'from_forge', label: '요새 마당', locked: null, ...(now ? {} : { shutIf: wait, says: 'bell_unfinished' }) }],
     actors: now ? [
       // he holds the gate on his back; once the stone lies under it he sits on its step (44 high) until he is free. From then on he is no person of the area: `waits` says where he stands by himself

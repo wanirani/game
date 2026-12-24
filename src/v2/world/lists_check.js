@@ -73,7 +73,7 @@ export function checkLists(a, W, G, sec, E, Wn) {
   }
   for (const f of LQ('stillFires')) { uniq('stillFires', f.id); if (!okXZ('stillFires', f)) continue; part('stillFires', f.id, f.part); if (!f.flag) E(`stillFires ${f.id}: no flag`); if (!G.anyIn(f.x - 40, f.x + f.w + 40, f.z - 40, f.z + f.d + 40)) E(`stillFires ${f.id}: no reached ground beside it`); for (const [n, x, z] of spots) if (inBox(x, z, f.x, f.x + f.w, f.z, f.z + f.d, 30)) E(`stillFires ${f.id}: ${n} stands in it`); }
   for (const h of LQ('heats')) { uniq('heats', h.id); if (!okXZ('heats', h)) continue; if (!(h.w > 0 && h.d > 0) || !h.flag) E(`heats ${h.id}: w, d and flag`); if (!G.anyIn(h.x - 40, h.x + h.w + 40, h.z - 40, h.z + h.d + 40)) E(`heats ${h.id}: no reached ground beside it`); }   // the white heat on an anvil
-  for (const id of a.ways ?? []) part('ways', id, id);
+  for (const id of a.ways ?? []) if (!(st.parts ?? []).some((p) => p.t === 'blocker' && p.part === id)) part('ways', id, id);   // (a way may also be a blocker that is left out when the area is built with its flag)
   const chunks = new Set(st.parts.map((p) => p.chunk)); for (const r of LQ('hide')) for (const c of r.chunks) if (!chunks.has(c) && !a.twinPart) E(`hide: no chunk ${c}`);
   for (const r of LQ('hide')) for (const p of st.sections) if (r.x0 <= p.x0 && r.x1 >= p.x1 && r.z0 <= p.z0 && r.z1 >= p.z1 && r.chunks.includes(p.id)) E(`hide: section ${p.id} hides its own chunk`);
 }
