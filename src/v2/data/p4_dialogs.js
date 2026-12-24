@@ -233,7 +233,7 @@ export const P4_DIALOGS = {
   'osvin.forge': [{ pages: [['osvin', '기름은 사흘에 한 번일세.\n내 뒤에 올 사람도 그래야 하네.']] }],
   'hadwin1.forge': [{ pages: [['hadwin1', '쇠가 식소.\n말은 치면서 합시다.']] }],
   'bran.gate': [{ pages: [['bran', '먼저 가시오. 뒤는 내가 보겠소.']] }],
-  'bran.cooling': [{ pages: [['bran', '단장님은 검은 쇠를 입으셨소.\n돌진하실 때만 틈이 보이오.']] }],
+  'bran.cooling': [{ pages: [['bran', '단장님 갑옷은 쳐서는 안 열리오.\n돌진하실 때만 틈이 보이오.']] }],
   'bran.sun': [{ pages: [['bran', '해 무늬요! 거기 세워 주시오!']] }],
   'bran.village': [{ pages: [['bran', '마을이 조용하오.\n…좋은 소리요.']] }],
   'bran.inn': [{ pages: [['bran', '앉으면 잠이 올 것 같소.\n그래서 서 있소.']] }],

@@ -127,7 +127,7 @@ Object.assign(FILMS4B, {
   hammer_rings: (d) => {
     const p = man(d, 'hadwin'), AN = [2823, 279, 67]; if (!p) return [[3, [2760, 110, 90], [2766, 108, 100], [2823, 60, 279], [2823, 60, 279]]];
     const a = p.a3, C = d.sc.cast, gpu = (n) => C.props.get(n)?.gpu, K = { t: 0, hit: false }, W = [2790, 246]; try { C._prop('w_forge_hammer', 512, a.asset.id).catch(() => {}); C.pot(a).catch(() => {}); } catch { /* the hammer stays unseen */ }
-    d.mark(2700, 206, AN[0], AN[1]);
+    d.mark(2692, 222, AN[0], AN[1]);
     const per = (q, u, dt) => { K.t += dt; if (!K.hit && K.t > 1.15) { K.hit = true; snd(d, 'bell.toll', 0.5); shake(d, 0.25); try { d.sc.mg?.p4?.('blow', { x: AN[0], y: AN[2], z: AN[1] }); } catch { /* no sparks */ } } };
     return [
       [2.8, [2716, 104, 118], [2722, 102, 126], [2806, 74, 262], [2806, 74, 262], { act: { hadwin: 'axe_chop' }, on: () => { stand(d, p, W[0], W[1], AN[0], AN[1]); const g = gpu('w_forge_hammer'), old = a.weapon; if (g) a.weapon = g; d.undo = () => { a.weapon = old; lay(a, null); }; }, per }],
@@ -186,4 +186,7 @@ export const PAGES4B = {
   'p4.answer': turns('p4.answer', { dist: 140 }), 'p4.oath.1': turns('p4.oath.1', { dist: [130, 150, 136] }), 'p4.oath.2': turns('p4.oath.2', { dist: [130, 160, 150] }),
   'p4.osvin_stone': () => [[[1786, 84, 2196], [1792, 80, 2206], [1840, 42, 2320], [1840, 42, 2320]]],
 };
-for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'loren', 'markus', 'relief_markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'road_dead', 'road_clear', 'hammer.1', 'hammer.2', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
+/** in the smith's street: he before his anvil, the hunter before him, Bran a step behind; the fire basket stays behind them */
+const street = (d) => { const p = man(d, 'hadwin'); stand(d, p, 2776, 236, 2692, 222); d.mark(2692, 222, 2776, 236); setBran(d, 2640, 180, 2776, 236); };
+PAGES4B['p4.hammer.1'] = turns('p4.hammer.1', { on: street, pic: calm }); PAGES4B['p4.hammer.2'] = turns('p4.hammer.2', { dist: 146, on: street, pic: calm });
+for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'loren', 'markus', 'relief_markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'road_dead', 'road_clear', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);

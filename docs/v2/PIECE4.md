@@ -860,7 +860,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 브란: 먼저 가시오. 뒤는 내가 보겠소.
 
 [talk:bran.cooling]
-브란: 단장님은 검은 쇠를 입으셨소.｜돌진하실 때만 틈이 보이오.
+브란: 단장님 갑옷은 쳐서는 안 열리오.｜돌진하실 때만 틈이 보이오.
 
 [talk:bran.sun]
 브란: 해 무늬요! 거기 세워 주시오!
@@ -1154,7 +1154,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "freeGroups": [],
     "wokenElsewhere": [],
     "shownBy": ["p4_bran_free"],
-    "buttons": ["막기", "방패", "필살기"]
+    "buttons": ["막기", "방패", "필살기", "교대", "불씨통"]
   },
   "tables": {
     "names": {"글씨": "sign"},

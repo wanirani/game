@@ -1011,7 +1011,7 @@ export default class V2Game extends Scene {
         if (ward) { number(e.x, e.y + (e.h ?? 80) + 26, e.z, e.bphase === 1 ? '거울이 막습니다' : '가시가 막습니다', WORD, false, e); if (e.bphase === 1) { try { sc.night.warded(x, y, z); } catch { /* effect */ } } }
         if (!blocked && !ward && !light) sc._fxp('enemy.hurt', x, y, z, dx, dz, 1, true);
         e._blk = blocked; if (e._a3 && !ward) e._a3.hitAge = 0;
-        if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 26, e.z, String(dmg), blocked ? '#9fb4d8' : ally ? '#c6d0e2' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit), e);
+        if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 26, e.z, String(dmg), blocked ? '#9fb4d8' : skinOf(e) === 'iron' ? '#8a8f9a' : ally ? '#c6d0e2' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit), e);
         if (!ally) try { input.rumble?.(0.3, 0.5, 40); } catch { /* no pad */ }
         return r;   // the rules may read r.stop (same table); the scene still owns the freeze
       },

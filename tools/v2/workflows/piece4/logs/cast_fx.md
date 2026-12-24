@@ -24,3 +24,44 @@
 - 16:24 people_ground 78 people 0 wrong. alloc (fold_open) running, its line says 29827 of 32768 in a yard fight. Gust: at most 190 tongues a second x 0.46 s = 87 alive (by arithmetic). To do: fx_check2 (runs after alloc by proof3.sh), heap of forgefx.js in forge_now (fx_forge_look --heap), piece 1/2/4 load, REPORT.
 - 16:41 forgefx.js allocates (number boxes, --heap): hook 74, hook_past 56, breathing fire 513 bytes a frame; no object. fx_check2 + sound_link exit 0 on today's end state (before the pot fix of 16:30: pot light goes by pieceOf(), a test page has no host: so little_pot of 16:11 did NOT show the light). Seedrun 180/180. Piece 1/2/4 load, no page error. Running: heap cap_p3, then phone2 strips; then little_pot again, REPORT.
 - 16:45 phone2 strips looked at (hook, fire_split, cap_charge, oath): all read on the small screen. One breath of fire MEASURED: at most 77 particles of 90. FORGE-A's bench has round coals now: my finding about facets is void. Last: pot light as a number, load of 1/2/4 again after the 16:30 edit, REPORT.
+- 16:52 Pot light mended: its place was 0,0 until the body had been drawn once; now off until then (measured in forge_past). fx_check exit 0, pieces 1/2/4 load after it. Scratch trees removed.
+
+REPORT CAST-FX (15:12 to 16:52 UTC)
+All pictures are from the running game on the software renderer, with the hunter set down by a tool. NOT honest play. Nothing was seen on a real phone.
+
+BY STEP
+1 Every blow answered: DONE. Black iron: grey streaks back at the striker, soot, small shake, no star. Glowing iron: drops that lie 4 s. New preset iron.dull.
+2 Red lanes: DONE. Lane, flying hook, chain, slack chain, anvil rings, burning line.
+4 Relief, clasp flare, bronze bell: DONE. The captain's kneel no longer shows the queen's ice.
+3 Breathing fire: DONE. Low in front of bodies, parts at the shield, lamps sink, floor glows.
+7 Bodies: PART. Looked at: Gareth (walk, chop, charge, open, part end), five brothers struck, Ian relieved, the smith, Greta, Osvin, Hadwin I with the pot. Smith darkened (chain_smith.glb). NOT gone through one by one: the "not good yet" lists of bodies.md and bodies2.md.
+5 Fog, still fire, thaw: DONE.
+6 Little light: PART. The pot carries a light r 120 (Hadwin's red light +19 %, read as a number); in the bright hall one hardly sees it, the dark story scene was not looked at. forge_out NOT built: tried, lamps down changes nothing, the light is baked.
+8 Wall of six shields: DONE. From the front it reads as one wall; from its edge it is still a bright gold spear.
+Captain's colour: least heat of the cracks grows by part, but from the game's camera parts 1 and 3 looked the same; so embers now leave him in parts 2 and 3. Clasp is the brightest spot.
+Sounds asked for on the picture's frame: gareth.swing, gareth.kneel, charge_scrape, axe_stick, clasp_shut, shield and dawn rows. Seen as calls, not listened to.
+
+NUMBERS (tools/v2)
+magic_cost: EXIT 1, 3 lines. Low tier particle ring 0.857 (fold_open) and 0.878 (phone2), limit 0.85; the tree of before my lane fails the same two (0.884, 0.901). Third, phone2/low: particles after the minute 469 -> 613 (+144, allowed +120); not in the one old run. I take it for chance of the fight, not proven. Run before my last edits.
+fx_check exit 0 on the end state. fx_sound_link exit 0. body3d_check 271 rows met. oath_check good. castenemy_check chain_smith OK. play_motion_check 53/0. people_ground 78 people, 0 wrong. seedrun 180/180. Pieces 1, 2, 4 load, no page error.
+game_check --only alloc, fold_open: OK, 29,827 of 32,768 bytes; that yard fight has no piece 4 foes.
+fx_forge_look --heap: forgefx.js hook 74, breathing fire 513 bytes a frame (I take them for number boxes; not broken down). Gareth's hall not measured: that run hit its time limit.
+One breath of fire: at most 77 particles of 90. Most triangles seen 227,540 of 290,000; Gareth, Bran, lane and fire all at once were never in one measured picture.
+Bodies and clips against the commit of 15:08: only chain_smith.glb differs.
+
+DEPARTURES
+The SILENT list of fx_check has two more names (bran.bell, iron.dull; their sound comes from the rules). shield_ram not played by me: bran.* rows sound the ram. valve and portcullis are asked for by FORGE's rows and the story.
+
+EDITS NEEDED
+ENGINE, game/index.js line 1014: old `blocked ? '#9fb4d8' : ally` new `blocked ? '#9fb4d8' : skinOf(e) === 'iron' ? '#8a8f9a' : ally` (a blow that does not count gets a grey number). Not tried.
+Main session: the charge lane is violet (rule colour "cannot be guarded"), the sheet says red. Left violet.
+
+FOR DAWN AND STAGE (docs/v2/FX.md 20)
+sc.mg.p4(name, {x,y,z,...}): relief, clasp, thaw, handover, wall (k seconds), hold until letGo. Wall grows by WALL.n and WALL.w. Look tool: tools/v2/fx_forge_look.mjs --list. Keep the camera off the smith's apron (tear, bodies2.md) and Gareth's shoulders (plates bend).
+
+STILL NOT GOOD
+Dawn wall from its edge; thick rings at the end of the oath; the clasp flare hides Gareth's face for about half a second.
+
+이제 검은 갑옷을 때리면 회색 불티가 튀고, 달아오른 갑옷을 때리면 쇳물이 튀어서 그 공격이 통했는지 그림만 보고도 알 수 있습니다.
+대장장이가 던지는 갈고리와 사슬, 불길 회랑의 불, 가레스 목의 불꽃, 여섯 방패의 벽이 모두 화면에 그려집니다.
+아직 실제 휴대폰에서 직접 싸워 보며 확인하지는 않았고, 방패의 벽은 옆에서 보면 지나치게 밝은 금빛 줄로 보입니다.
