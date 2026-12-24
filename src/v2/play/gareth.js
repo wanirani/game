@@ -116,7 +116,7 @@ function tick(S, e, dt) {
   if (!e.active || e.state === 'dead' || e.dead) { if (e.state === 'dead' && (c.rim.state !== 0 || S.callFree === true)) onFall(S); e.glow = Math.max(0, e.glow - dt); e.glowT = Math.max(0, e.glowT - dt); return false; }
   if (c.fresh) adopt(S, e, c); if (h.dead) return false; c.last = e.hp;
   if (e.kneel > 0 || (c.part === 3 && c.met >= 3 && e.hp <= D.kneelAt * D.hp + 0.5)) {   // THE KNEEL: he does not rise again; only the long ring sends him
-    if (!(e.kneel > 0)) { e.stagger = 0; e.stun = 0; c.open = 0; onFall(S); } e.glow += ((c.broken ? 0.35 : 0.1) - e.glow) * Math.min(1, 2 * dt); e.glowT += ((c.broken ? 1 : 0) - e.glowT) * Math.min(1, 4 * dt); return kneels(S, e, dt, D);
+    if (!(e.kneel > 0)) { e.stagger = 0; e.stun = 0; c.open = 0; onFall(S); } e.glow += ((c.broken ? 0.35 : 0.1) - e.glow) * Math.min(1, 2 * dt); e.glowT += ((c.broken ? 0.4 : 0) - e.glowT) * Math.min(1, 4 * dt); return kneels(S, e, dt, D);
   }
   if (S.hold !== true) clocks(S, e, dt, c, D, h); else if (c.open > 0) e.stagger = Math.max(e.stagger, c.open);
   const a = e.atk, op = c.open > 0 || c.broken, g = op ? 1 : c.knee > 0 || (a !== null && a.id === 'chop' && e.phase === 'recover') ? 0.8 : a !== null && e.phase === 'windup' ? 0.35 + 0.4 * e.tele : 0.18;

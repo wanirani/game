@@ -11,7 +11,7 @@ const OUT = path.resolve(String(A.out ?? '/tmp/claude-0/v4/gareth/look')), W = +
 const at = (id, x, z, dx, dz, part) => new Function('G', `G.set(${x}, ${z}, ${dx}, ${dz}, ${part ?? 1}); G.go('${id}');`);
 const ACTS = [
   ['idle', 6, 20, (G) => { G.set(1420, 1900, 300, 0, 1); G.e.cd = 99; G.e.def.standoff; G.tick(6); }],
-  ['walk', 12, 9, (G) => { G.set(1200, 2320, 560, 0, 1); G.e.cd = 99; G.tick(20); }],
+  ['walk', 12, 9, (G) => { G.set(1200, 2250, 330, 0, 1); G.e.cd = 99; G.tick(20); }],
   ['back', 8, 9, (G) => { G.set(1500, 1950, 130, 0, 1); G.S().cap.must = true; G.e.cd = 0; G.tick(4); }],
   ['cut', 9, 12, at('cut', 1420, 1900, 120, 0)], ['cut_s', 9, 12, at('cut', 1500, 1800, 0, 120)], ['chop', 13, 12, at('chop', 1350, 1900, 240, 0)], ['chop_s', 13, 12, at('chop', 1500, 1700, 0, 210)], ['shoulder', 7, 12, at('shoulder', 1420, 1900, 80, 0)],
   ['charge', 16, 10, at('charge', 1150, 2300, 420, 0)], ['charge_s', 14, 12, at('charge', 1300, 1650, 0, 420)], ['chain', 10, 12, at('chain', 1300, 2300, 340, 0, 2)], ['anvil', 12, 12, (G) => { G.set(1500, 2182, 0, 190, 2); G.e.dirX = 0; G.e.dirZ = -1; G.go('anvil'); }],

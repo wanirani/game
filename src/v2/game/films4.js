@@ -43,7 +43,8 @@ export const FILMS4 = {
 const D2R = Math.PI / 180;
 /** a brother in black iron, awake, asleep or given back, by his name */
 const brother = (d, id) => { const E = d.sc.sim.enemies, h = d.sc.sim.hero; let k = null, bd = 1e9; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.brother === id || (id === 'gareth' && e.kid === 'gareth')) { const m = Math.hypot(e.x - h.x, e.z - h.z); if (m < bd) { bd = m; k = e; } } } return k === null ? null : { x: k.x, y: k.y, z: k.z, hy: k.y + (k.low || k.state === 'given' ? 74 : id === 'gareth' ? 118 : 100), e: k }; };
-const body = (d, id) => d._body(id);
+/** somebody's place; Bran while he is still the called one: his place in the rules */
+const body = (d, id) => { const b = d._body(id); if (b !== null || id !== 'bran') return b; const A = d.sc.sim.ally; return A && A.who === 'bran' && Number.isFinite(A.x) ? { x: A.x, y: A.y, z: A.z, hy: A.y + 104 } : null; };
 /**
  * The place from which two people (a, b: { x, y, z, hy }) are both free: beside one another, nobody before them, no anvil and no post over the glass. From the south when it can be.
  * o = { dist: least distance (240), up: over their heads (8), at: how far under the heads the middle of the picture lies (34), side: how much a place off the south costs (0.4) } -> a picture | null = the director looks for one
@@ -70,24 +71,28 @@ const hold = (n, find) => Array.from({ length: n }, (_, i) => (i === 0 ? find : 
 /** Bran lays his fist on the breast of a brother: both from the side, the kneeling man never behind the hunter (the hunter steps back beside Bran when he stands between) */
 const relief = (id) => (d, h) => {
   const k = brother(d, id), b = body(d, 'bran'); if (k === null || b === null) return [];
+  let up = false; const find = () => { if (up) return 'keep'; const P = both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26 }); up = P !== null; return P; };
   if (b.k !== 'hero' && Math.hypot(h.x - k.x, h.z - k.z) < 150 && !d.sc.sim.enemies.some((e) => e.active && !e.dead && e !== k.e && e.state !== 'dead')) {
     const l = Math.hypot(b.x - k.x, b.z - k.z) || 1, ux = (b.x - k.x) / l, uz = (b.z - k.z) / l;
     for (const [f, s] of [[92, 58], [92, -58], [120, 20], [120, -20], [70, 90], [70, -90]]) { const x = b.x + ux * f - uz * s, z = b.z + uz * f + ux * s; if (d._stand(h, x, z, { y: h.y, p: b.p })) { d.mark(x, z, k.x, k.z); break; } }
   }
-  return hold(3, () => both(d, b, k, { dist: 215, up: 2, at: 26 }));
+  return [find, find, find];
 };
+/** he looks at a brother from two steps away, not from inside his armour */
+const apart = (d, h, id) => { const k = brother(d, id); if (k === null || Math.hypot(h.x - k.x, h.z - k.z) > 96) return; for (const [x, z] of [[-118, -24], [118, -24], [-100, -70], [100, -70], [-120, 30], [120, 30]]) if (d._stand(h, k.x + x, k.z + z, { y: h.y })) { d.mark(k.x + x, k.z + z, k.x, k.z); return; } };
 const with2 = (n, a, b, o) => (d) => hold(n, () => both(d, body(d, a), b.startsWith('=') ? brother(d, b.slice(1)) : body(d, b), o));
 const LEAD = (d) => (d.sc.heroId ?? 'kael');
 
 export const PAGES4 = {
   // the fire-pot: from the page on which he gives it Hadwin holds it before his breast, until it is given (storyhost.js `give` puts it away)
   'p4.pot': (d) => { const p = d.sc.people.byId('hadwin'), key = 'p4.pot', show = () => { const a = p?.a3; if (a?.potG && d.setKey === key) a.pot('breast'); }; if (p?.a3 && d.sc.cast.pot) d.sc.cast.pot(p.a3).then(() => { if (p.potOn) show(); }).catch(() => {}); return [undefined, undefined, () => { if (p) { p.potOn = true; show(); } return undefined; }]; },
-  'p4.rolf': (d) => hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'))),
+  'p4.rolf': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'))); }, 'p4.rolf_up': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'), { dist: 270 })); },
   'p4.relief_rolf.1': relief('rolf'), 'p4.relief_ian': relief('ian'), 'p4.relief_dit': relief('dit'), 'p4.relief_bern.1': relief('bern'), 'p4.relief_loren': relief('loren'),
   // at the anvil that night: the smith at its west end, the hunter before him, Osvin behind the hunter's shoulder
   'p4.smith': (d) => { d.mark(1306, 1990, 1388, 2092); const smith = () => both(d, body(d, 'hadwin1'), body(d, LEAD(d)), { dist: 230, up: 4 }); return [smith, () => both(d, body(d, 'osvin') ?? body(d, 'osvin_forge'), body(d, 'hadwin1'), { dist: 260, up: 4 }), 'keep', smith, 'keep']; },
   'p4.bran_seat': with2(7, 'bran', 'kael', { dist: 250, up: 4 }),
   'p4.scale_door': with2(1, 'bran', 'kael'),
+  'p4.rail': (d, h) => { const b = body(d, LEAD(d)); return hold(1, () => both(d, b, b, { dist: 250, up: 8 })); },
   'p4.corridor_end': with2(4, 'kael', 'bran'),
   'p4.cool': (d) => [() => both(d, body(d, 'rook'), body(d, LEAD(d))), () => both(d, body(d, LEAD(d)), body(d, 'bran')), 'keep'],
   // the captain: he and Bran, the anvil never before the glass

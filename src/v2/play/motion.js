@@ -556,6 +556,7 @@ export function driveActor(ch, e, dt) {
   else if (e.anim === 'bare' && K.bare !== undefined) name = pick(C, K.bare, K.idle);   // his hands are empty
   else if (e.state === 'age' && C.bride_age) { name = 'bride_age'; o = PO(0.1, Math.min(C[name].duration - 0.02, e.stateT)); }   // PIECE 2: her borrowed years leave her
   else if (e.kneel > 0 && K.kneel && C[K.kneel] && C[K.kneel].own) { name = K.kneel; o = PO(0.18, Math.min(C[name].duration - 0.02, e.kneelT ?? 0)); S.up = 1.15; }   // PIECE 2: she has a kneel of her own: down once, then still (and up again by K.rise)
+  else if (e.kneel > 0 && D.rises === false && C.relieved !== undefined && C[K.kneel] !== undefined) { if ((e.kneelT ?? 0) < C[K.kneel].duration - 0.05) { name = K.kneel; o = PO(0.14, e.kneelT ?? 0); } else { name = 'relieved'; o = PO(0.12); } }   // GARETH: down on one knee, the axe laid beside him; there he stays
   else if (e.kneel > 0) { name = pick(C, K.kneel, K.stagger, K.hurt); if (name && !C[name].loop) o = PO(0.3, Math.min(C[name].duration - 0.05, 1.15 + 0.18 * Math.sin((e.t ?? 0) * 1.4))); }   // 무릎 꿇음: 머리를 감싼 자세로 숨만 쉰다
   else if (e.anim === 'buried' || e.state === 'rise') { name = pick(C, K.rise, 'rise'); if (name) o = PO(e.anim === 'buried' ? 0 : 0.1, e.anim === 'buried' ? 0.02 : Math.min(0.02 + e.stateT * (C[name].duration / (D.riseT ?? 1.25)), C[name].duration - 0.02)); }
   else if (e.state === 'stagger' && e.fell > 0 && C.knockdown !== undefined && C.getup !== undefined) { const u = e.animT, r = e.fell - 0.62; name = u < r ? 'knockdown' : 'getup'; o = u < r ? PO(0.05, Math.min(1.75, 0.05 + u * 4.2)) : PO(0.14, Math.min(C.getup.duration - 0.05, 0.25 + (u - r) * 2.5)); }   // PIECE 4 (CALL): Bran has landed before a small foe: thrown on its back, and up again
@@ -579,6 +580,7 @@ export function driveActor(ch, e, dt) {
   // MEND 3: a boss is drawn where the rules have her: some of her clips walk (the wave of the queen carried her two thirds of a metre aside, out of the ring of the lock and past the whip)
   if (D.boss && D.floats) { const h = ch.rig.key.get('hips') * 16, W = ch.rig.world, x = W[h + 12], z = W[h + 14] - 0.08, n = Math.sqrt(x * x + z * z); if (n > 0.12) { const q = 0.12 / n - 1; SH.x = x * q; SH.z = z * q; shiftHips(ch.rig); } }
   // 숙임: 나는 것(박쥐)은 몸을 앞으로 숙여 날고 내리꽂을 때 더 숙인다. 떠다니는 것은 움직이는 만큼 숙여 자락이 뒤로 흐른다. (골반 뼈를 돌린다 → 장면은 ch.place 그대로)
+  if (name === 'charge_run') { const w = Math.min(1, (e.stateT - atk.windup) * 6); PB.deg = 15 * w; pitchBoneS(ch.rig, 'hips', 0); PB.deg = 6 * w; pitchBoneS(ch.rig, 'spine2', 0); }   // GARETH: a ton of iron leans into its run, the axe behind it
   const strike = atk && e.phase === 'strike', want = D.pitch ? D.pitch + (strike ? 24 : 0) : D.floats ? (e.kneel > 0 ? (S.up > 1 ? 0 : 52) : strike ? (atk.pulse ? 6 : 20) : 12 * clamp((e.moved ?? 0) / (D.speed || 60), 0, 1)) : 0;
   if (S.pitch !== S.pitch) S.pitch = want; S.pitch += (want - S.pitch) * Math.min(1, dt * 7);
   if (S.pitch > 0.5 && e.state !== 'dead') { PB.deg = S.pitch; pitchBoneS(ch.rig, 'hips', 0); }
@@ -608,7 +610,7 @@ const WT = {
 };
 const WT0 = { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.99 }), walk: FEET({ max: 30.5 }), rattle: 0, drop: 0.01 }, W_ATK = FEET({ max: 44.5 }), W_HIT = FEET({ max: 30.5 }), W_DOWN = FEET({ lock: 0 }), W_MEET = FEET({ max: 60.5, reach: 0.001, straight: 0.985 });   // W_MEET: against the shield his hips stay as low as the pose has them (branposes.js)
 function actorBody(ch, e, S, D, atk, dt) {
-  const V = WT[D.model] ?? WT0, dead = e.state === 'dead' || e.dead, down = dead || e.anim === 'buried' || e.state === 'rise' || e.low === true || (e.fell > 0 && e.state === 'stagger'), walk = e.anim === 'walk' && !atk && !down, F = down ? W_DOWN : e.anim === 'meet' ? W_MEET : atk ? W_ATK : e.state === 'stagger' || e.anim === 'hurt' ? W_HIT : walk ? V.walk : V.stand, A = ASK, B = bodyOf(ch), rig = ch.rig;
+  const V = WT[D.model] ?? WT0, dead = e.state === 'dead' || e.dead, down = dead || e.anim === 'buried' || e.state === 'rise' || e.low === true || (D.rises === false && (e.kneel > 0 || e.hauled > 0)) || (e.fell > 0 && e.state === 'stagger'), walk = e.anim === 'walk' && !atk && !down, F = down ? W_DOWN : e.anim === 'meet' ? W_MEET : atk ? W_ATK : e.state === 'stagger' || e.anim === 'hurt' ? W_HIT : walk ? V.walk : V.stand, A = ASK, B = bodyOf(ch), rig = ch.rig;
   if (S.b === null) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, yaw: 0.001, rev: 0, drop: 0.001, dropV: 0.001, rat: 0.001, ratV: 0.001, x: e.x, z: e.z, onL: 0, onR: 0, atk: null, car: V.carry ? 1.001 : 0, aim: 0.001, vf: 0.001 };
   const b = S.b, k = Math.min(1, dt * 11);
   b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k;

@@ -8,3 +8,4 @@
 - 15:31 fire GOOD, relief GOOD, oath: wall was seen from its edge when he looks along the picture: shields now turn to the eye
 - 15:35 captain: charge lane, line of fire, anvil rings, rim, sparks of the scrape GOOD. HE is one red shape in every wind-up (the warning rim lies on every small plate). REQUEST to ENGINE, src/v2/game/index.js line 96, warnRim: `if (e.kind === 'ghost_nun') RIM_W[3] *= 0.32;` -> `if (e.kind === 'ghost_nun') RIM_W[3] *= 0.32; else if (e.kind === 'gareth') RIM_W[3] *= 0.4;`
 - 15:35 in forgefx: the fire-pot's light (Actor3D.pot), p4 'forge_out', 'hold', 'letGo', 'wall', 'thaw', 'handover', 'relief', 'clasp'.
+- 15:38 docs/v2/FX.md 20 written; proofs running

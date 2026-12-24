@@ -30,7 +30,7 @@ export function install5() {
   // every page of a talk, just before it is turned: who says it, is he in the free part of the picture, how much of his head is behind something. C.pages = the list the tool takes; true = a picture may be taken now
   C.pages = []; let last = ''; C.onPage = () => {
     const D = H.dir, d = D.d ?? C.last, run = H.st.running ?? '', key = run + '|' + (d?.who ?? '') + '|' + (d?.text ?? '') + '|' + (sc.hud.metrics?.().dialog?.page ?? 0); if (key === last || !d) return false; last = key;
-    const c = sc.cam, b = d.who && d.who !== 'narrator' ? D._body(d.who) : null, o = { row: run, who: d.who ?? '', text: String(d.text ?? '').slice(0, 24), mode: D.kind ?? '', body: !!b, in: null, head: null };
+    const c = sc.cam, A = sc.sim.ally, b = d.who && d.who !== 'narrator' ? D._body(d.who) ?? (d.who === 'bran' && A?.on ? { x: A.x, y: A.y, z: A.z, hy: A.y + 104 } : null) : null, o = { row: run, who: d.who ?? '', text: String(d.text ?? '').slice(0, 24), mode: D.kind ?? '', body: !!b, in: null, head: null };
     if (b) { D._geom(); const fl = Math.hypot(c.fx, c.fz) || 1, dx = b.x - c.px, dy = b.hy - 8 - c.py, dz = b.z - c.pz, w = dx * c.fx + dy * c.fy + dz * c.fz, u = (dx * c.fz - dz * c.fx) / fl / w * D.F / D.Vw, v = (dy * fl - (dx * c.fx + dz * c.fz) * c.fy / fl) / w * D.F / D.Vh; o.at = [Math.round((u + 0.5) * 100), Math.round((0.5 - v) * 100), Math.round(w)]; o.in = w > 20 && Math.abs(u) < 0.46 && 0.5 - v > 0.05 && 0.5 - v < D.boxTop; try { D.S = D.S ?? b; const q = D.seen(); o.head = q ? q.S[0] : null; o.clut = q ? q.clut : null; } catch { /* a set picture without a speaker */ } }
     C.pages.push(o); return true;
   };

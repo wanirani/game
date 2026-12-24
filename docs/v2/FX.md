@@ -4,6 +4,8 @@
 소유자 지시(헌장 §2 마지막 줄): "3D 지만 타격감(효과, 음향 등) 최고로, 마법도 3D 로 화려하게, 최적화로 느리지 않고 경쾌하게".
 이 문서는 그 가운데 **그림 절반**(효과 엔진 + 효과 모음 + 화면·카메라 손맛)이다. 소리는 여기서 **사건 이름만** 내보내고 소리 담당이 받아 만든다.
 
+> **2026-12-24 PIECE 4 — §20**: iron that answers every blow, the smith's hook, the breathing fire, the captain, the relief, the wall of shields (`src/v2/game/forgefx.js`), `Magic.p4(name, obj)`, presets `iron.dull` and `bran.bell`, `fx.iron`.
+>
 > **2026-12-23 MAGIC — §18**: chapter 2's effects (`src/v2/game/nightfx.js`): the seven candles and the rose window, the bride, moving parts, the hundred years over one thing, the outline-first red of a wind-up.
 >
 > **2026-12-24 — four drifting pictures** (`sprites.js`, `engine.js`): cells 6, 10 and 12 of the particle atlas, which nothing used any more, hold now `SPR.LEAF` (a dead leaf), `SPR.PETAL` (a rose petal) and `SPR.PLUME` (a small down feather); `SPR.FLAKE` (15) is a ragged flake of ash (it was a hexagon with a round hole and read as a nut). The vertex shader treats these four alike (`bool leafy`): they roll about their long side while they fall, are darker when seen edge-on, and lie flat and still on the floor (`aF.y`). Petals: `lights.js`, `anchors.js P2PETAL`, `nightfx.js`, `rosewindow.js`; leaves: `anchors.js LEAF`; feathers: `presets.js feather, auraFeather`; ash and rags keep FLAKE. **A shader that does not build switches all effects off with one warning (`[v2g] effects are off:`) and no page error: if no flame is seen anywhere, look there first.**
@@ -720,3 +722,31 @@ Rules: `src/v2/play/ult.js`, PLAY_API 18. The picture decides nothing: it listen
 - **What stands before the moon is whole** (12-24): the moon is painted over the things that reach into it, but their depth stays. So the hero, everybody reached, the lash, the bell and the lances are drawn with `UltShow.vp`: the picture's matrix with one constant step in its depth row (`_step`, `fore` / `back`), as if the place stood the moon's distance further off. Who was not reached or still lies in the ground keeps the plain matrix. The dial is drawn before the moon.
 - **He is seen at every moment**: `front()` gives how much of a body between the eye and him is drawn (down to 0.36). `state.great` = the show is on: lessons and prompts wait (ui/index.js, hud.js).
 - **Marks under the held night**: ground warnings (`_warn`) and the mage's circle (magic.js `_casts`) are put out at the press and laid again at the slam with the time that is left. A mark lives on the effects' clock, the enemy does not.
+
+## 20. PIECE 4: iron, fire, fog, the dawn wall (CAST-FX, 2026-12-24)
+
+바뀐 것: 새 파일 `src/v2/game/forgefx.js`(`NightFx.forge` 가 하나 갖고 있다), `Magic.p4`, 프리셋 `iron.dull` · `bran.bell`, `fx.iron`, 시험 도구 `tools/v2/fx_forge_look.mjs`.
+
+**Who draws what.** The rules say what happens (PLAY_API 21), `ForgeFx` says how it looks. It hears every event of the rules through `NightFx.event`, ticks after the bodies, draws two passes (`decals` on the floor, `glows` after the bodies). `on` is false in an area without ember_knight, chain_smith, gareth, `sim.mv.flames`, `sim.cap` and without the played Bran: chapters 1 and 4 stay as they are.
+
+| name of the sheet | where | when |
+|---|---|---|
+| `iron_dull` | presets.js `dull()` (all six common blows), preset `iron.dull` | `ironHit`: `fx.iron = 1`; the NEXT common blow of the same tick is drawn as six grey streaks back at the striker, soot, a grey ring of 26 px, a small shake: no star, no light, no golden edge on the body. `fx.iron = 2` also silences the splinters of `enemy.hurt` (its sound stays). Nobody drew a blow in that tick (an ally's shot): `ForgeFx.tick` plays `iron.dull` itself |
+| `iron_glow` | `_struck` | `glowHit`: the common blow, a splash, up to 12 drops that fall, lie and cool for 4 s |
+| `seam` | charr.js `uHeat`, and `_foeTick`: `opt.tint` runs to orange with `e.glow` (it was a pale bronze), a warm pool under his feet, embers | `e.glow` |
+| `hook_line` | `_lane` | `sim.chain.state === 'tell'`: dark ground, two bright edges, it fills from his side, arrows run along it; it follows his aim |
+| the hook and its chain | `_flyer` (the smith's `offMatrix` while it is out), `_chainAir`: 20 links | `out` taut with a red streak, `haul`, `reel`; `held` and `back` slack on the floor |
+| `charge_lane` | bossmarks / `Q.LINE` (rules' row), sparks of the scrape in `_capTick` | violet: it cannot be guarded with the whip |
+| the anvil's rings, the burning line, the rim | `_ring`, `cap.fires`, `cap.rim` | each frame from `sim.cap` |
+| `gust` | `_fireTick` | `warn`: lamps within the corridor at 0.4 of their reach, two red lines and a red breath in the grating, flakes; `on`: four sheets; the sheets between him and the eye are knee-high, before any body only small tongues; in the lee of a shield (`split`) no flame, jets to both sides; after it the floor glows for 2.6 s |
+| `relief` | `_foeTick` (`rel`) | 0.9 s: embers leave him from the feet up, dust at his feet at 0.62, a breath at 0.8 |
+| `clasp_flare` | `_clasp`, `glows` | event `clasp`; as long as `e.glowT` > 0 a fan of fire stands over his collar |
+| dawn wall | `_wall`, `_wallFloor`, `_wallAir`, numbers in `WALL` | Bran's `oath` events; the captain's `shieldWall`; `p4('wall' or 'hold')` |
+| the little light | `_potTick` | whoever holds the fire-pot (`Actor3D.pot`) carries one warm light r 120 |
+
+**`sc.mg.p4(name, o)`** (o = one plain object the caller keeps: `{ x, y, z, id, n, k }`) -> true when something was drawn:
+`relief` {id} · `clasp` {id} · `thaw` {x,y,z} gold from the ring's side · `handover` {x,y,z} two irons meet · `wall` {x,y,z, k seconds} six shields rise and stand k s · `hold` {x,y,z, dx,dz} the same, it stands until `letGo` {} · `forge_out` {x,z} every flame's light within 900 px sinks in 2.4 s and stays down until the area is made again. `fog` and `gust` draw nothing here (game/movers.js draws the fog, the rules' `sim.mv` drives the fire). Everything the rules already announce is drawn already: never call it a second time.
+
+**For DAWN.** The wall is `this.wall` = { t, x, y, z, dx, dz, life, run 0..1, n shields up }. To grow it: more shields = `WALL.n` and `WALL.w` (w px between two); each shield turns towards the eye when the wall is seen from its edge; brightness falls with it. Sounds are played on the frame of the picture: `dawn_line`, `dawn_note` 0..5, `dawn_wall`, `dawn_fall`. Nothing white is wider than a rim of 4 px.
+
+**Look at it.** `node tools/v2/fx_forge_look.mjs --out <dir> [--only hook,iron,glow,seam,relief,fire,captain,oath,bronze] [--device phone2]`, `--list` names the scenes. It is not honest play: the hunter is set down and cannot die.
