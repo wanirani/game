@@ -615,7 +615,9 @@ def resample(y, rate, per=False):
 
 def main():
     import piece2_sounds as P2                      # PIECE 2 (MAGIC): the convent's own recipes, built and listed with these
+    import piece4_sounds as P4                      # PIECE 4 (SOUND): the fortress of the order; its main bank samples stay out of `names`, so that the other chapters never fetch them
     LOOPS.update(P2.LOOPS), SINGLES.update(P2.SINGLES), STEPS.update(P2.STEPS)
+    LOOPS.update(P4.LOOPS), SINGLES.update(P4.SINGLES), STEPS.update(P4.STEPS)
     ap = argparse.ArgumentParser()
     ap.add_argument('--only', default='')
     ap.add_argument('--wav', default='')
@@ -692,14 +694,14 @@ def main():
         ids = [f'{name}_{i + 1}' for i in range(k)]
         if not (only and name not in only and ids[0] in ix['files']):
             for fid in ids:
-                ix['files'][fid] = single(fid, np.asarray(fn(fid), dtype=np.float64), OUT.parent, B.OUT_RATE, '72k')
-        ix['sfx'][name] = dict(f=ids, g=1.0, **({'lazy': 1} if name in P2.STEPS else {}))   # (the convent's: fetched after the core sounds)
-        if name not in ix['names']:
+                ix['files'][fid] = single(fid, np.asarray(fn(fid), dtype=np.float64), OUT.parent, B.OUT_RATE, '56k' if name in P4.STEPS else '72k')
+        ix['sfx'][name] = dict(f=ids, g=1.0, **({'lazy': 1} if name in P2.STEPS else {'lazy': 1, 'p4': 1} if name in P4.STEPS else {}))   # (the convent's: fetched after the core sounds)
+        if name not in ix['names'] and name not in P4.STEPS:
             ix['names'].append(name)
         st += sum(ix['files'][f]['bytes'] for f in ids)
     mp.write_text(json.dumps(ix, ensure_ascii=False, separators=(',', ':')) + '\n')
     print(f'{len(files)} files in bed/, {tot / 1024:.0f} KB + steps {st / 1024:.0f} KB')
-    if bad or tot + st > 1400 * 1024:
+    if bad or tot + st > 1700 * 1024:
         print('PEAK OR SIZE OVER:', bad, tot + st)
         sys.exit(1)
 

@@ -2,6 +2,9 @@
 // wind, the stopped figures, the mirrors and the changing parts need, far enough apart that each can be tried alone. A real area (saves work in it); no exit leads here.
 import { D, inChunk, rect } from './gen.js';
 
+/** PIECE 4: only with ?piece=4 in the page's address (tools in Node have no address: for them the hall is what it was) */
+const four = () => { try { return Number(new URLSearchParams(globalThis.location?.search ?? '').get('piece')) >= 4; } catch { return false; } };
+
 /** flags: lab_door (the oak door in the east half stands open) · lab_thorn (the hedge in the west has drawn back) */
 export function lab2(flags = {}) {
   const P = [], add = (...parts) => P.push(...inChunk('main', parts.flat()));
@@ -20,7 +23,7 @@ export function lab2(flags = {}) {
     { t: 'prop', mesh: 'roadbell', x: 90, z: 330, h: 176, solid: 16, solidZ: 14, solidH: 150, state: 'hung', light: { r: 170, i: 0.7, y: 120, c: [1, 0.82, 0.5] } },
     { t: 'deco', mesh: 'candles', x: 86, z: 150, light: { r: 220, i: 1.1, y: 24 } }, { t: 'light', x: 700, y: 260, z: 400, r: 900, c: [0.7, 0.8, 1], i: 0.7 }, { t: 'light', x: 1240, y: 220, z: 640, r: 420, c: [1, 0.76, 0.44], i: 0.8 });
   const S = [0, -1], N = [0, 1], cam = { yaw: 0, pitch: 26 * D, dist: 880, lookY: 30, leadX: 0, leadZ: 60, minX: 420, maxX: 980, zFollow: 1, tallK: 0.12 };
-  return {
+  const hall = {
     id: 'lab2', name: '시험 방', era: 'now', twin: null, room: 'hall', rooms: { lab: 'hall' }, music: null,
     stage: {
       id: 'lab2', name: '시험 방', wear: 'now',
@@ -45,4 +48,23 @@ export function lab2(flags = {}) {
       { id: 'lab_door', mesh: 'oakgate', x: 1180, z: 555, y: 0, rot: 0, w: 100, h: 140, d: 20, flag: 'lab_door', from: 'shut', to: 'open', move: 'swing', secs: 1.6, sound: 'door', solid: { from: true, to: false }, chunk: 'main' },
       { id: 'lab_hedge', mesh: 'thornhedge', x: 190, z: 460, y: 0, rot: 0, w: 380, h: 116, d: 48, flag: 'lab_thorn', from: 'grown', to: 'gone', move: 'shrink', secs: 1.2, sound: 'thorn', solid: { from: true, to: false }, chunk: 'main' }],
   };
+  return four() ? add4(hall, flags) : hall;
+}
+
+/** one of everything that moves in PIECE 4 (docs/v2/AREA_FORMAT.md 18): a stone to lean on, a pair of plates with a half sun, the still fire, a bank of fog, a bell and a way out that are shut for a reason.
+ *  flags: lab_stone (the stone lies at home) · lab_thaw (the fire has burnt out) · lab_pair (both plates were held) · lab_way (the way out and the second bell are open) */
+function add4(A, flags) {
+  const st = A.stage, row = (id, mesh, x, z, flag, move, secs, sound, solid, o) => ({ id, mesh, x, y: 0, z, rot: 0, d: 20, flag, from: '', to: '', move, secs, sound, solid: { from: solid[0], to: solid[1] }, chunk: 'main', ...o });
+  st.leans = [{ id: 'lab_stone', x: 330, z: 200, w: 60, d: 60, y: 0, h: 52, axis: 'x+', run: 150, secs: 0.6, flag: 'lab_stone', part: 'lab_stone', top: 52 }];
+  st.suns = [{ id: 'lab_w', x: 560, z: 520, r: 70, does: 'plate' }];
+  st.plates = [{ id: 'lab_pair', ids: ['lab_w', 'lab_e'], pads: [{ id: 'lab_e', x: 790, z: 520, r: 70, by: 'hero' }], hold: 1, flag: 'lab_pair' }];
+  st.grates = []; st.flames = []; st.stillFires = [{ id: 'lab_fire', x: 520, z: 90, w: 130, d: 40, y: 0, h: 110, flag: 'lab_thaw', part: 'lab_fire' }];
+  A.lightables = [...A.lightables, { id: 'lab_fog', kind: 'fog', x: 1220, z: 470, y: 0, r: 60, group: 'lab_fog', lit: false, box: { x0: 1040, x1: 1400, z0: 446, z1: 494 } }];
+  A.changing = [...A.changing,
+    row('lab_stone', 'gatestone', 360, 230, 'lab_stone', 'slide', 0.7, 'slab_slide', [true, true], { w: 60, h: 52, d: 40, slide: [150, 0, 0], collideH: 110, box: { x0: 330, x1: 390, z0: 200, z1: 260 } }),
+    row('lab_e', 'sunplate', 790, 520, 'lab_pair', 'none', 0.1, null, [false, false], { w: 150, h: 10, look: { r: 62 } }),
+    row('lab_fire', 'stillfire', 585, 110, 'lab_thaw', 'shrink', 1.4, 'thaw_fire', [true, false], { w: 130, h: 110, look: { n: 8 }, keys: [0, 1], collideH: 900, box: { x0: 520, x1: 650, z0: 90, z1: 130 } })];
+  A.interact = [...A.interact, { id: 'lab_bell4', kind: 'bell', x: 700, z: 120, r: 60, label: '종 치기', event: 'bell.ring', shutIf: [['!lab_way']], says: 'hub_bell_wait' }];
+  A.exits = [...A.exits, { id: 'lab_out', x: 0, z: 560, w: 40, d: 120, to: 'eshville_now', spawn: 'default', label: '에슈빌', locked: null, shutIf: [['!lab_way']], says: 'pot_first' }];
+  return A;
 }

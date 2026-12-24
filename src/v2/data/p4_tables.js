@@ -368,6 +368,8 @@ export const P4_FLAGS = {
       'area:forge_now/anchor_rope',
       'talk:smith_son.smithy',
       'ev6_anchor_wait',
+      'ev6_oath_rope',
+      'ev6_osvin_stone',
       'ev6_anchor_cross',
       'ev6_anchor_past',
       'ev6_anchor_back',

@@ -67,7 +67,7 @@ export class Parts {
     this.list.sort((a, b) => a.c.z - b.c.z);   // near ones first: one stretch of the buffer from the first that is seen to the last
     for (const p of this.list) {
       for (const b of W.boxes) if (isBox(b, p.id)) p.boxes.push(b);
-      p.mine = !(sc.sim?.lits ?? []).some((q) => q.id === p.id && q.boxes);   // (the rules open the box of what the lantern lights)
+      p.mine = !(p.mv ?? null) && !(sc.sim?.lits ?? []).some((q) => q.id === p.id && q.boxes);   // (the rules open the box of what the lantern lights)
       const a = p.K[0], z = p.K[p.K.length - 1]; if (a) for (const s of a.sh) { const o = { ...s }; SH.push(o); p.sh0.push(o, s.a); } for (const s of z.sh) { const o = { ...s }; SH.push(o); p.sh1.push(o, s.a); }
       p.x0 = p.c.x - (p.c.w ?? 100) / 2 - 60; p.x1 = p.c.x + (p.c.w ?? 100) / 2 + 60; p.y0 = p.c.y ?? 0;
     }
@@ -156,7 +156,8 @@ export class Parts {
     for (let i = 0; i < L.length; i++) {
       const p = L[i]; if (p.c.move === 'ring') { if (p.t > 0) { mv++; p.t += dt / p.secs; if (p.t >= 1) p.t = 0; this._turn(p, true); } continue; }
       const w = this._want(p);
-      if (w !== p.done) { p.done = w; if (!w || p.K[0] === null) this._full(p); this._sound(p, false); p.snd = true; this.sc.night?.part(p, dt, true, false); }
+      if (p.mv && !w) { const k = p.mv.k; if (k !== p.t) { mv++; p.t = k; if (p.K[0] === null) this._full(p); this._pose(p, true); } continue; }   // PIECE 4: the rules carry it (game/movers.js): it stands where they have it; when its flag turns it is there already
+      if (w !== p.done) { p.done = w; if (!w || p.K[0] === null) this._full(p); if (!p.mv || p.t < 1) { this._sound(p, false); p.snd = true; } this.sc.night?.part(p, dt, true, false); }
       const to = p.done ? 1 : 0; if (p.t === to) continue;
       mv++; const s = p.c.sound === 'thorn' ? dt / p.secs * (0.46 + 1.7 * Math.max(0, Math.sin(p.t * 34))) : dt / p.secs;   // (MAGIC: a hedge gives way cane by cane: it holds, and gives, and holds)
       p.t = to > p.t ? Math.min(1, p.t + s) : Math.max(0, p.t - s); this._pose(p, true); this.sc.night?.part(p, dt, false, p.t === to);
@@ -178,7 +179,7 @@ export class Parts {
   draw(glr, vp) {
     const L = this.list, st = this.stat; st.draws = 0; st.tris = 0; if (!L.length || glr.lost) return;
     const sc = this.sc, gl = glr.gl, B = this.bufs; let any = false;
-    for (let i = 0; i < L.length; i++) { const p = L[i], c = p.c, h = (c.h ?? 150) + 40; p.see = sc._hide !== null && sc._hide.includes(c.chunk) ? false : sc._seen(vp, c.x, p.y0, c.z, h) || sc._seen(vp, p.x0, p.y0, c.z, h) || sc._seen(vp, p.x1, p.y0, c.z, h); if (p.see) any = true; }
+    for (let i = 0; i < L.length; i++) { const p = L[i], c = p.c, h = (c.h ?? 150) + 40; p.see = p.paint === true ? false : sc._hide !== null && sc._hide.includes(c.chunk) ? false : sc._seen(vp, c.x, p.y0, c.z, h) || sc._seen(vp, p.x0, p.y0, c.z, h) || sc._seen(vp, p.x1, p.y0, c.z, h); if (p.see) any = true; }
     if (!any) return;
     gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.depthMask(true);
     for (let j = 0; j < B.length; j++) {

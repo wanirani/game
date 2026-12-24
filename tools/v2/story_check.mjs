@@ -72,6 +72,13 @@ const mod = await import(pathToFileURL(path.join(DIR, 'index.js')).href);
 const S = mod.makeStory(PIECE), createStory = mod.createStory, P2_AREAS = Object.keys(mod.makeStory(P4 ? 4 : 2).TEXT.areas).filter((a) => !mod.makeStory(1).TEXT.areas[a]);
 { // the chapters that are out stay letter for letter: compared on every run, whatever --piece is asked for
   for (const n of [1, 2]) { const F = path.join(ROOT, `tools/v2/fixtures/story_piece${n}.json`); if (!fs.existsSync(F)) err(`tools/v2/fixtures/story_piece${n}.json is gone`); else if (JSON.stringify(mod.makeStory(n), null, 1) + '\n' !== fs.readFileSync(F, 'utf8')) err(`the story of piece ${n} is not the one of tools/v2/fixtures/story_piece${n}.json any more (it stays letter for letter; a wanted change: node tools/v2/fixtures/story_piece1_dump.mjs --piece ${n} > that file)`); }
+  if (P4) { // the ids of piece 4: free until the first app with it is given out (`frozen` in fixtures/piece4_ids.json), then none may go. The words may always change: story_piece4.json is only a picture to compare with
+    const f = path.join(ROOT, 'tools/v2/fixtures/piece4_ids.json'), g = path.join(ROOT, 'tools/v2/fixtures/story_piece4.json'), I = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; if (!I) err('tools/v2/fixtures/piece4_ids.json is gone');
+    const has = { AREAS: S.TEXT.areas, FLAGS: S.FLAGS, ITEMS: S.ITEMS, OBJECTIVES: S.OBJECTIVES, PEOPLE: S.PEOPLE, dialogs: S.DIALOGS, EVENTS: Object.fromEntries(S.EVENTS.map((e) => [e.id, 1])), CHRONICLE: S.CHRONICLE, bells: Object.fromEntries(S.MAP.bells.map((b) => [b.id, 1])) }, gone = [];
+    for (const k in has) for (const q of I?.[k] ?? []) { const id = Array.isArray(q) ? q[0] : q; if (!(id in has[k]) && !/^(lab2|slice0)$/.test(id)) gone.push(k + '.' + id); }
+    if (gone.length) (I.frozen ? err : note)(`ids of fixtures/piece4_ids.json that are gone: ${gone.join(' ')}${I.frozen ? '' : ' (not frozen yet: node tools/v2/piece2_sheet_check.mjs --piece 4 --write-ids)'}`);
+    if (fs.existsSync(g) && JSON.stringify(S, null, 1) + '\n' !== fs.readFileSync(g, 'utf8')) note('the story of piece 4 is not the one of fixtures/story_piece4.json (allowed; node tools/v2/fixtures/story_piece1_dump.mjs --piece 4 > that file)');
+  }
   if (mod.PIECE === PIECE && JSON.stringify(mod.STORY) !== JSON.stringify(S)) err('STORY is not makeStory(PIECE)');
 }
 if (!S || typeof createStory !== 'function') { console.error('index.js must export STORY and createStory'); process.exit(1); }

@@ -169,6 +169,7 @@ export function forge(era = 'now', flags = {}) {
     H(860, 2150, 1460, 2780, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'cooling'),
     H(2150, 2700, 1557, 2440, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'furnace', 'deep'),
     H(2700, 3140, 660, 2440, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'cooling', 'furnace', 'deep'),
+    H(2150, 2470, 1415, 1557, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'furnace'),   // on the upper flight: the rail's floor would hide him
     H(1900, 2700, 680, 1557, 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'furnace'),
   ];
   const wait = [['!p4_clasp_set'], ['done:ev6_chain_talk', '!done:ev6_let_go']], spawnAll = {

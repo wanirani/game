@@ -98,6 +98,13 @@ const liveLists = () => ({ AREAS: Object.keys(liveAreas), FLAGS: Object.keys(S.F
   models: [...(world?.ACTOR_MODELS ?? [])], shots: [...liveShots], music: [...liveMusic], chapters: Object.keys(S.TEXT.chapters ?? {}), boss: Object.keys(S.TEXT.boss ?? {}), endings: [...liveEnds], dialogs: Object.keys(S.DIALOGS), worldEvents: [...liveWorldEvents],
   hooks: Object.fromEntries(Object.entries(liveHooks).map(([id, h]) => [id, { spawns: [...h.spawns], exits: [...h.exits], groups: [...h.groups].filter(Boolean) }])) });
 if (process.argv.includes(TWO ? '--write-piece1' : '--write-base')) { if (fs.existsSync(P1F)) { console.log('FAIL: ' + P1F + ' exists: it is written once, from the tree before chapter ' + ROW.chapter); process.exit(1); } fs.writeFileSync(P1F, JSON.stringify(liveLists(), null, 1) + '\n'); console.log('written: ' + P1F); process.exit(0); }
+// --write-ids: every id of the story WITH this piece -> fixtures/piece<n>_ids.json. `frozen` goes from false to true, by hand, with the first app that is given out: from then on story_check --piece <n> fails when an id is gone
+if (process.argv.includes('--write-ids')) {
+  const f = path.join(ROOT, `tools/v2/fixtures/piece${ROW.piece}_ids.json`); if (TWO || (fs.existsSync(f) && JSON.parse(fs.readFileSync(f, 'utf8')).frozen !== false)) { console.log('FAIL: ' + f + ' is frozen'); process.exit(1); }
+  const L = liveLists(), T = S2.TEXT, ends = new Set(); (function scan(x) { if (Array.isArray(x)) { if (x[0] === 'end' && typeof x[1] === 'string') ends.add(x[1]); x.forEach(scan); } else if (x && typeof x === 'object') Object.values(x).forEach(scan); })(S2.EVENTS.map((e) => e.steps));
+  Object.assign(L, { FLAGS: Object.keys(S2.FLAGS), ITEMS: Object.keys(S2.ITEMS), CHRONICLE: Object.entries(S2.CHRONICLE).map(([k, c]) => [k, c.order]), OBJECTIVES: Object.keys(S2.OBJECTIVES), EVENTS: S2.EVENTS.map((e) => e.id), prompts: Object.keys(T.prompts ?? {}), PEOPLE: Object.keys(S2.PEOPLE), chapters: Object.keys(T.chapters ?? {}), boss: Object.keys(T.boss ?? {}), endings: [...ends], dialogs: Object.keys(S2.DIALOGS), bells: S2.MAP.bells.map((b) => b.id) });
+  fs.writeFileSync(f, JSON.stringify({ frozen: false, ...L }, null, 1) + '\n'); console.log('written: ' + f); process.exit(0);
+}
 const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
 
 // ───────────────────────── 1. ids against the live tables ─────────────────────────

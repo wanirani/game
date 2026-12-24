@@ -1,4 +1,4 @@
-// Chapter 5 of the 3D edition (piece 4, 「새벽의 서약」): the 94 sequences of docs/v2/PIECE4.md 8.1, in the order of its table (the comment = the row's number).
+// Chapter 5 of the 3D edition (piece 4, 「새벽의 서약」): the 95 sequences of docs/v2/PIECE4.md 8.1, in the order of its table (the comment = the row's number).
 // Shape: docs/v2/DATA_FORMAT.md 4, 15 and 16. Written BY HAND; tools/v2/piece2_sheet_check.mjs --piece 4 compares `on`, `match`, the conditions, `once` and the flags with the row,
 // tools/v2/story_check.mjs --piece 4 walks them (story_walk4.mjs) and searches every state for a way on. The words are p4_dialogs.js (copied from the sheet), the short lines TEXT.toasts / TEXT.banners (p4_tables.js).
 // Rules: nothing here can start before the inn's first night (inn_night_1) or p4_open. A deed of 1697 sets pending_change (the crossing home then shows the hundred years). gotoArea and bellCross
@@ -481,7 +481,7 @@ export const P4_EVENTS = [
   /* 77 */ { id: 'ev6_anchor_dull', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['!p4_gareth_sent'], once: false, steps: [
     ['toast', O.anchor_mute, 'warn'],
   ] },
-  /* 78 */ { id: 'ev6_anchor_wait', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:past', 'p4_gareth_sent', '!p4_osvin_rung'], once: false, steps: [
+  /* 78 */ { id: 'ev6_anchor_wait', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:past', 'p4_gareth_sent', '!p4_osvin_rung', '!done:ev6_answer'], once: false, steps: [
     ['toast', T.bell_unfinished, 'warn'],
   ] },
   /* 79 */ { id: 'ev6_anchor_cross', minute: '288-293', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:now', 'p4_gareth_sent', '!p4_osvin_rung'], once: false, steps: [
@@ -496,11 +496,13 @@ export const P4_EVENTS = [
   ] },
   /* 81 */ { id: 'ev6_answer', minute: '288-293', on: 'group.clear', match: { group: 'door_dead' }, steps: [
     ['say', 'p4.answer'],
+    ['hideActor', 'anchor_forge', 'forge_past'],
     ['showActor', 'oath_answer', 'forge_past'],
     ['objective', 'answer_oath'],
   ] },
-  /* 82 */ { id: 'ev6_oath', minute: '288-293', on: 'interact', match: { event: 'oath.answer' }, steps: [
+  /* 82 */ { id: 'ev6_oath', minute: '288-293', on: 'interact', match: { event: 'oath.answer' }, if: ['done:ev6_answer'], steps: [
     ['hideActor', 'oath_answer', 'forge_past'],
+    ['showActor', 'anchor_forge', 'forge_past'],
     ['say', 'p4.oath.1'],
     ['camera', 'osvin_rings', 7],
     ['say', 'p4.oath.2'],
@@ -509,6 +511,9 @@ export const P4_EVENTS = [
     ['setFlag', 'pending_change'],
     ['objective', 'anchor_to_now'],
     ['save'],
+  ] },
+  /* 95 */ { id: 'ev6_oath_rope', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:past', 'done:ev6_answer', '!p4_osvin_rung'], steps: [
+    ['run', 'ev6_oath'],
   ] },
   /* 83 */ { id: 'ev6_anchor_back', minute: '288-293', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:past', 'p4_osvin_rung', '!p4_forge_rung'], once: false, steps: [
     ['clearFlag', 'pending_change'],
@@ -537,7 +542,7 @@ export const P4_EVENTS = [
     ['chronicle', 'forge_anchor'],
     ['gotoArea', 'west_now', 'bell'],
   ] },
-  /* 85 */ { id: 'ev6_osvin_stone', minute: 'any', on: 'interact', match: { event: 'sign.osvin' }, once: false, steps: [
+  /* 85 */ { id: 'ev6_osvin_stone', minute: 'any', on: 'interact', match: { event: 'sign.osvin' }, if: ['p4_osvin_rung'], once: false, steps: [
     ['say', 'p4.osvin_stone'],
   ] },
 
