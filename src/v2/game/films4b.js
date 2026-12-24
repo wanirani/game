@@ -175,7 +175,7 @@ const calm = (d) => ({ ...branDo(d, 'idle') });
 const rests = (d) => { const e = captain(d); if (e && (e.state === 'dead' || e.dying > 0) && d.held.e !== e) d.hold(e); if (e) e.kneelT = -90; };
 export const PAGES4B = {
   // while he holds: the last picture of chain_takes, for all three words
-  'p4.chain': (d) => { if (d.line3 === undefined || d.line3 === null || !d.stays) { const p = man(d, 'hadwin1'); if (!p) return []; const T = d.line3 ??= new ThreeLine(d.sc); d.mark(LH[0], LH[1], LS[0], LS[1]); stand(d, p, LS[0], LS[1], LH[0], LH[1]); d.stays = true; T.on(p); d.undo = unline; } return [[...HOLD, { hero: 'hauled_line', act: { hadwin1: 'push' } }], 'keep', 'keep']; },
+  'p4.chain': (d) => { if (d.line3 === undefined || d.line3 === null || !d.stays) { const p = man(d, 'hadwin1'); if (!p) return []; const T = d.line3 ??= new ThreeLine(d.sc); d.mark(LH[0], LH[1], LS[0], LS[1]); stand(d, p, LS[0], LS[1], LH[0], LH[1]); d.stays = true; T.on(p); d.undo = unline; } return [[...HOLD, { hero: 'hauled_line', act: { hadwin1: 'push' }, near: 24 }], 'keep', 'keep']; },
   // he laughs once more (the last picture of ember_shown), then the old man, then the promise
   'p4.let_go': (d) => { const G = turns('p4.let_go', { dist: [150, 168, 128] })(d); if (man(d, 'hadwin1')) G[0] = [[1340, 102, 1914], [1343, 101, 1920], [1400, 85, 2012], [1400, 85, 2012], { act: { hadwin1: 'laugh_on' } }]; return G; },
   // the captain and the boy he sent away

@@ -440,6 +440,7 @@ export const P4_EVENTS = [
     ['say', 'p4.clasp_open'],
   ] },
   /* 71 */ { id: 'ev6_captain_2', minute: '278-288', on: 'boss.phase', match: { boss: 'gareth', phase: 2 }, steps: [
+    ['setFlag', 'p4_furnace_awake'],
     ['say', 'p4.captain_2'],
   ] },
   /* 72 */ { id: 'ev6_handover', minute: '278-288', on: 'boss.phase', match: { boss: 'gareth', phase: 3 }, if: ['can:playAs.bran'], steps: [

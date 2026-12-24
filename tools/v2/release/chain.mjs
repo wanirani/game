@@ -62,6 +62,7 @@ if (PIECE > 3) {
 }
 add('fx_link', 'node', 1, 120, ['node', T + 'fx_sound_link.mjs']);
 add('fonts', 'node', 1, 300, ['python3', 'tools/fonts/build_fonts.py', '--check']);
+add('ship', 'node', 1, 60, ['node', 'tools/v2/release/ship_diff.mjs']);   // no file of assets/v2 is left out of the app
 add('title_saves', 'node', 1, 300, ['node', T + 'title_saves_check.mjs']);
 add('ult_places', 'node', 1, 300, ['node', T + 'ult_places.mjs']);   // the bell's blow and the great blow beside every enemy of every area: whoever is in reach is struck
 add('marks', 'node', 1, 300, ['node', T + 'marks_check.mjs']);   // the places a talk moves him to: he stands free there and can walk on

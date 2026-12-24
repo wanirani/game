@@ -342,6 +342,7 @@ export const P4_FLAGS = {
   p4_hammer_lent: { means: '브란에게 하드윈 1세의 망치를 빌려주었다', set: ['ev6_loan'], read: ['ev6_loan', 'rules:KITS.bran weapon'] },
   p4_corridor_out: { means: '불길 회랑의 불이 꺼졌다', world: true, quiet: true, set: ['ev6_corridor_end'], read: ['area:forge_now/corridor_fire', 'ev6_captain'] },
   p4_cool_open: { means: '식힘방의 무너진 문이 열려 있다 (위층으로 가는 지름길)', world: true, quiet: true, set: ['ev6_cool_door'], read: ['area:forge_now/cool_door'] },
+  p4_furnace_awake: { means: '식었던 큰 화로에 다시 불이 들었다', world: true, quiet: true, set: ['ev6_captain_2'], read: ['area:forge_now/furnace_bed'] },
   p4_gareth_knelt: { means: '가레스가 무릎을 꿇었다', set: ['ev6_gareth_kneel'], read: ['ev6_captain', 'ev6_retry'] },
   p4_gareth_sent: {
     means: '가레스를 조종으로 보냈다',

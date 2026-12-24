@@ -174,7 +174,7 @@ export class ForgeFx {
   /** THE LITTLE LIGHT: whoever carries the fire-pot (Actor3D.pot) carries the one warm light; it breathes with its coals and brightens with the lid */
   _potTick(S) {
     const L = this.sc.people?.list; let a = null; if (L) for (let i = 0; i < L.length; i++) { const q = L[i].a3; if (q && q._pot !== null && q._pot !== undefined && q.rig.hold === q._pot) { a = q; break; } }
-    const p = this.pot; if (a === null || a.offM === undefined || a.offM === null) { p.i = 0; return; } p.x = a.offM[12]; p.y = a.offM[13]; p.z = a.offM[14] - 14; p.i = (0.9 + 0.7 * a.lid) * (0.94 + 0.06 * Math.sin(S.time * 5.3) * Math.sin(S.time * 2.1));
+    const p = this.pot; if (a === null || a.offM === undefined || a.offM === null || a.offM[15] === 0) { p.i = 0; return; }   /* (its place is known from the first drawn frame on) */ p.x = a.offM[12]; p.y = a.offM[13]; p.z = a.offM[14] - 14; p.i = (0.9 + 0.7 * a.lid) * (0.94 + 0.06 * Math.sin(S.time * 5.3) * Math.sin(S.time * 2.1));
   }
   _wallTick(dt, S) { const w = this.wall; w.t += dt; if (w.auto && w.n < WALL.n && w.t > 0.05 + 0.07 * w.n) { w.n++; try { feel.note('dawn_note', w.n - 1, S.hero, 0.7); } catch { /* no audio */ } } if (w.run > 0) { const O = 0.5; w.run = Math.min(1, w.run + dt / O); } if (S.cap && S.cap.wall > 0 && w.auto) { const h = S.hero; w.x = h.x; w.y = h.y; w.z = h.z; w.dx = h.dirX; w.dz = h.dirZ; } if (w.t >= w.life) w.t = -1; }
   /** a new life, a new area: nothing of before stands in the air */
