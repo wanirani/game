@@ -37,39 +37,48 @@ function memStorage(init = {}) {
 }
 
 /** 호스트 db 흉내. shape: 돌려주는 모양, strict: 겹친 배열을 거절하고 열쇠 순서를 뒤집는 저장소 */
-function fakeHost({ shape = 'plain', strict = true, uid = 'u-77', data = new Map() } = {}) {
-  const host = { data, gets: [], sets: [], failGet: null, failSet: null, hangGet: false, lateSet: false, active: 0, maxActive: 0 };
+function fakeHost({ shape = 'snap', strict = true, uid = 'u-77', data = new Map() } = {}) {
+  const host = { data, gets: [], sets: [], failGet: null, failSet: null, hangGet: false, lateSet: false, flaky: 0, cachedNone: 0, active: 0, maxActive: 0 };
   const nested = (v, inArr) => (Array.isArray(v) ? inArr || v.some((x) => nested(x, true)) : v && typeof v === 'object' ? Object.values(v).some((x) => nested(x, false)) : false);
   const shuffle = (v) => (Array.isArray(v) ? v.map(shuffle) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, shuffle(x)])) : v);
-  const db = {
-    async get(path) {
+  // 실제 계약(0.2.111, describe_capabilities db): db.doc(경로) 는 짝수 칸이 아니면 던진다 · get() → 얼린 스냅숏 { id, exists: 참거짓, data(), metadata }
+  const freeze = (v) => { if (v && typeof v === 'object') { Object.values(v).forEach(freeze); Object.freeze(v); } return v; };
+  const get = async (path) => {
       host.gets.push(path);
       await tick();
       if (host.hangGet) await new Promise(() => {});
       if (host.failGet) throw host.failGet;
+      if (host.flaky > 0) { host.flaky -= 1; throw Object.assign(new Error('busy'), { code: 'unavailable' }); }
       const v = data.has(path) ? shuffle(JSON.parse(data.get(path))) : undefined;
+      const id = path.split('/').pop();
+      if (host.cachedNone > 0) { host.cachedNone -= 1; return freeze({ id, exists: false, data: () => undefined, metadata: { fromCache: true, hasPendingWrites: false } }); }
+      if (shape === 'snap') return freeze({ id, exists: v !== undefined, data: () => freeze(v), metadata: { fromCache: false, hasPendingWrites: false } });
       if (shape === 'plain') return v;
-      if (shape === 'null') return v === undefined ? null : v;
-      if (shape === 'snap') return { exists: v !== undefined, data: () => v };
       if (shape === 'snapfn') return { exists: () => v !== undefined, data: () => v };
-      if (shape === 'value') return v === undefined ? null : { value: v };
-      if (shape === 'data') return { exists: v !== undefined, data: v };
       if (shape === 'throws') { if (v === undefined) throw Object.assign(new Error('nope'), { code: 'not-found' }); return v; }
       return v;
-    },
-    async set(path, value) {
+  };
+  const set = async (path, value) => {
       host.sets.push(path);
       host.active += 1; host.maxActive = Math.max(host.maxActive, host.active);
       await tick();
       host.active -= 1;
       if (host.failSet) throw host.failSet;
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw Object.assign(new Error('body'), { code: 'invalid_argument' });
+      if (JSON.stringify(value).length > 256 * 1024) throw Object.assign(new Error('too large'), { code: 'invalid_argument' });
       if (strict && nested(value, false)) throw new Error('nested arrays are not supported');
       data.set(path, JSON.stringify(value));
       if (host.lateSet) await new Promise(() => {});
-    },
   };
+  const db = Object.freeze({
+    doc(path) {
+      const seg = String(path).split('/');
+      if (seg.length % 2 || seg.some((x) => !/^[\w.~:@+-]+$/.test(x) || x === '.' || x === '..')) throw new TypeError('bad document path: ' + path);
+      return { id: seg[seg.length - 1], path, get: () => get(path), set: (v) => set(path, v) };
+    },
+  });
   host.claude = { use: async (name) => (name === 'db' ? db : name === 'user' ? { id: async () => uid } : null) };
-  host.at = (id) => `data/users/${uid}/herokick/${id}`;
+  host.at = (id) => `data/users/${uid}/${id}`;
   host.docOf = (id) => { const v = data.get(host.at(id)); return v ? JSON.parse(JSON.parse(v).json) : null; };
   return host;
 }
@@ -158,7 +167,7 @@ const parts = {
     const s = await openStore({ now, storage: st() });
     check('backend: window.claude 가 있고 use("db") 가 주면 db', s.backend === 'db' && s.mirrored);
     await s.read('profile');
-    check('backend: 경로는 data/users/<id>/herokick/<문서 id>', h.gets[0] === 'data/users/u-77/herokick/profile', h.gets[0]);
+    check('backend: 경로는 data/users/<id>/<문서 id>', h.gets[0] === 'data/users/u-77/profile', h.gets[0]);
     delete globalThis.window;
     check('backend: use("db") 가 null → local', await kind({ storage: st(), claude: { use: async () => null } }) === 'local');
     check('backend: use 가 던짐 → local', await kind({ storage: st(), claude: { use: async () => { throw new Error('no'); } } }) === 'local');
@@ -169,7 +178,7 @@ const parts = {
     const p = openStore({ now, storage: st(), claude: { use: () => new Promise(() => {}) }, setTimer: tm.setTimer, clearTimer: tm.clearTimer });
     await tick(); await tm.advance(8000);
     check('backend: use 가 8초 동안 답이 없음 → local', (await p).backend === 'local');
-    for (const shape of ['plain', 'null', 'snap', 'snapfn', 'value', 'data', 'throws']) {
+    for (const shape of ['snap', 'plain', 'snapfn', 'throws']) {
       const host = fakeHost({ shape });
       const a = await openStore({ now, storage: null, claude: host.claude });
       const none = await a.read('career.1');
@@ -379,9 +388,17 @@ const parts = {
     check('쓰기 실패: 오류를 알리고 거울에는 남긴다', !fw.ok && fw.err === 'write' && fw.mirrored && h2.docOf('career.1').season.round === 1);
     h2.failSet = null;
     const s2 = await openStore({ now, storage: ls, claude: h2.claude });
-    const ch = await s2.read('career.1');
-    check('rule 5: 거울이 더 높으면 고르게 한다', !ch.ok && ch.err === 'choose' && ch.mine.round === 2 && ch.theirs.round === 1 && (await s2.write('career.1', career(5))).err === 'choose');
-    const got = await s2.resolve('career.1', 'mine');
+    const ff = await s2.read('career.1'); await s2.idle();
+    check('rule 5: 맞춘 뒤로 이 기기에서만 이어 썼으면 묻지 않고 올린다', ff.ok && ff.lifted && ff.doc.who === 'mirror' && h2.docOf('career.1').who === 'mirror');
+    // 갈라짐: 이 기기가 계정에 닿지 못한 채 두 번 쓰는 사이 다른 기기가 한 번 썼다
+    const away = await openStore({ now, storage: ls, claude: null });
+    await away.read('career.1'); await away.write('career.1', career(2)); await away.write('career.1', career(2, { who: 'mirror' }));
+    const far = await openStore({ now, storage: memStorage(), claude: h2.claude });
+    await far.read('career.1'); await far.write('career.1', career(1, { who: 'far' }));
+    const s2b = await openStore({ now, storage: ls, claude: h2.claude });
+    const ch = await s2b.read('career.1');
+    check('rule 5: 갈라졌고 거울이 더 높으면 고르게 한다', !ch.ok && ch.err === 'choose' && ch.mine.round === 2 && ch.theirs.round === 1 && (await s2b.write('career.1', career(5))).err === 'choose');
+    const got = await s2b.resolve('career.1', 'mine');
     check('rule 5: 이 기기 것을 고르면 db 에도 쓴다', got.ok && got.doc.who === 'mirror' && h2.docOf('career.1').who === 'mirror');
     const s3 = await openStore({ now, storage: ls, claude: h2.claude });
     check('rule 5: 그 뒤로는 묻지 않는다', (await s3.read('career.1')).ok);
@@ -393,10 +410,39 @@ const parts = {
     const only = memStorage();
     const offl = await openStore({ now, storage: only, claude: null });
     await offl.read('career.1'); await offl.write('career.1', career(3, { who: 'offline' }));
-    const s5 = await openStore({ now, storage: only, claude: fakeHost().claude });
-    const c5 = await s5.read('career.1');
-    const r5 = await s5.resolve('career.1', 'mine');
-    check('rule 5: db 가 비고 이 기기에만 있으면 고르게 한 뒤 올린다', c5.err === 'choose' && c5.theirs === null && r5.ok && r5.doc.who === 'offline');
+    const h5b = fakeHost();
+    const s5 = await openStore({ now, storage: only, claude: h5b.claude });
+    const c5 = await s5.read('career.1'); await s5.idle();
+    check('rule 5: 계정이 비고 이 기기에만 있으면 묻지 않고 올린다', c5.ok && c5.lifted && c5.doc.who === 'offline' && h5b.docOf('career.1').who === 'offline');
+    // 시험판 6 → 다음 판: 이 기기의 저장(profile · 커리어 두 칸)이 저절로 계정으로
+    const old = memStorage();
+    const t6 = await openStore({ now, storage: old, claude: null });
+    for (const id of ['profile', 'career.1', 'career.3']) { await t6.read(id); await t6.write(id, id === 'profile' ? { a: 1 } : career(4, { who: id })); }
+    await t6.idle();
+    const before = old.getItem('herokick.doc.career.1');
+    const h8 = fakeHost();
+    h8.cachedNone = 2;                         // 첫 답이 아직 확인되지 않은 '없음' 이어도
+    const n8 = await openStore({ now, storage: old, claude: h8.claude });
+    const ups = await n8.lift(); await n8.idle();
+    check('lift: 이 기기에만 있던 세 문서를 모두 올린다', same(ups, ['profile', 'career.1', 'career.3']) && h8.docOf('career.1').who === 'career.1' && h8.docOf('career.3').season.round === 4 && !h8.data.has(h8.at('career.2')), ups.join());
+    check('lift: 이 기기의 기록도 그대로 남는다', JSON.parse(old.getItem('herokick.doc.career.1')).doc.season.round === JSON.parse(before).doc.season.round);
+    const n9 = await openStore({ now, storage: old, claude: h8.claude });
+    h8.sets.length = 0;
+    check('lift: 두 번째부터는 할 일이 없다', (await n9.lift()).length === 0 && h8.sets.length === 0);
+    const tab = await openStore({ now, storage: memStorage(), claude: h8.claude });
+    check('lift: 다른 기기에서도 이어진다', (await tab.read('career.1')).doc.who === 'career.1');
+    // 계정에 닿지 못한 날에도 다른 기기에서 하던 데서 이어진다 (읽을 때 거울을 맞춰 둔다)
+    const walk = memStorage();
+    await (await openStore({ now, storage: walk, claude: h8.claude })).read('career.1');
+    check('mirror: 읽은 것도 거울에 남는다', (await (await openStore({ now, storage: walk, claude: null })).read('career.1')).doc.who === 'career.1');
+    const h9 = fakeHost(); h9.flaky = 1;
+    check('db: 잠깐 닿지 않으면 한 번 더 해 본다', (await (await openStore({ now, storage: null, claude: h9.claude })).read('career.1')).ok);
+    // 설정은 갈라져도 묻지 않는다
+    const pa = memStorage();
+    const p1 = await openStore({ now, storage: pa, claude: null });
+    await p1.read('profile'); for (let i = 0; i < 4; i++) await p1.write('profile', { a: 'pad' + i });
+    const p2 = await openStore({ now, storage: pa, claude: h8.claude });
+    check('profile: 갈라져도 막히지 않는다', (await p2.read('profile')).ok && (await p2.write('profile', { a: 2 })).ok);
 
     // 답을 못 받은 쓰기가 실은 들어간 경우
     const h6 = fakeHost();
@@ -479,7 +525,7 @@ const parts = {
     const dreams = [0, 1, 2].map((i) => save.get('dream.' + i, null));
     check('sample: 진짜 저장 만들기 (드림팀 2칸, 1경기 마친 컵)', dreams[0] && !dreams[1] && dreams[2] && played >= 1, `드림팀 ${dreams.filter(Boolean).length}칸, 마친 컵 경기 ${played}`);
 
-    const oldKeys = [...ls.m.entries()].filter(([k]) => !k.startsWith('herokick.doc.')).map(([k, v]) => k + v).sort().join('|');
+    const oldKeys = [...ls.m.entries()].filter(([k]) => !k.startsWith('herokick.doc.') && !k.startsWith('herokick.up.')).map(([k, v]) => k + v).sort().join('|');
     const h = fakeHost();
     const s = await openStore({ now, storage: ls, claude: h.claude });
     const m = await s.migrateFrom(save);
@@ -496,7 +542,7 @@ const parts = {
     const back = createSave({ storage: memStorage() });
     back.set('cup', cupToLegacy(c));
     check('13.7: 옮긴 컵을 되돌리면 지금의 loadCup 이 같은 컵으로 읽는다', same(T.loadCup(back), T.loadCup(save)) && T.loadCup(back).rounds[0].fixtures.some((f) => f.result));
-    const nowKeys = [...ls.m.entries()].filter(([k]) => !k.startsWith('herokick.doc.')).map(([k, v]) => k + v).sort().join('|');
+    const nowKeys = [...ls.m.entries()].filter(([k]) => !k.startsWith('herokick.doc.') && !k.startsWith('herokick.up.')).map(([k, v]) => k + v).sort().join('|');
     check('13.7: 옛 열쇠를 지우지도 고치지도 않는다', nowKeys === oldKeys);
     check('13.7: 표지 migratedFrom = 1', p.migratedFrom === 1);
     save.set('records', { v: 1, teams: { kor: { w: 99, l: 0, cups: 9 } } });
@@ -690,7 +736,7 @@ const parts = {
     let wrongRev = 0;
     for (let seed = 1; seed <= 150; seed++) {
       const r = makeRng(seed, 'store.fuzz');
-      const h = fakeHost({ shape: ['plain', 'snap', 'value'][seed % 3] });
+      const h = fakeHost({ shape: ['plain', 'snap', 'snapfn'][seed % 3] });
       const dev = [0, 1, 2].map(() => ({ ls: rand(r) < 0.8 ? memStorage() : null, s: null, doc: null }));
       let serial = 0;
       let last = null;                       // db 에 마지막으로 들어간 문서의 번호
@@ -707,6 +753,7 @@ const parts = {
       const open = async (d) => {
         d.s = await openStore({ now, storage: d.ls, claude: h.claude });
         const g = await d.s.read('career.1');
+        await d.s.idle(); look();             // 이 기기에서만 이어 쓴 것을 뒤에서 올린다
         d.doc = g.doc;
         if (g.err === 'choose') { chooses += 1; await choose(d); }
       };

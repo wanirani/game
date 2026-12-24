@@ -8,6 +8,7 @@
 //   store.resolve(id, 'mine'|'theirs')          충돌 · 고르기 대화 상자의 답
 //   store.keepLocal(id)                         읽기 실패 대화 상자의 '이 기기에만 저장'
 //   store.survey({ quick })                     커리어 칸 셋 → { 1: { sum, doc, err }, … }. 문서를 직접 본다. quick = 칸 요약이 온전한 칸은 요약만 쓴다
+//   store.lift()                                이 기기에만 있던 문서를 계정에 올린다 → 올린 id 들
 //   store.remove · list · slots · exportText · importText · on('status', fn) · hold · flush · idle · migrateFrom(save)
 //
 // 규칙 (13.4): 읽기 전에는 쓰지 않는다. 문서마다 한 번에 한 쓰기, 기다리는 것은 마지막 하나. 쓰기 전에 저장된 것을 다시 읽어
@@ -60,6 +61,9 @@ function localBack(ls) {
       try { ls.setItem(key(id), text); } catch { throw fault('space'); }   // 실패하면 옛 값이 그대로 남는다
     },
     async drop(id) { ls.removeItem(key(id)); },
+    /** 계정 저장에 마지막으로 맞춘 표. 이 기기의 문서가 '그 뒤로 이어 쓴 것' 인지 '갈라진 것' 인지 가른다 */
+    mark(id, token) { try { if (token) ls.setItem(SAVE_PREFIX + 'up.' + id, token); else ls.removeItem(SAVE_PREFIX + 'up.' + id); } catch { /* 표가 없으면 묻는다 */ } },
+    marked(id) { try { return ls.getItem(SAVE_PREFIX + 'up.' + id); } catch { return null; } },
   };
 }
 
@@ -94,8 +98,11 @@ function unwrapHost(x) {
   return { raw };
 }
 
-/** 13.3: claude.use('db') 가 null 이 아닐 때. 경로 data/users/<id>/herokick/<문서 id>. get · set 만 쓴다 */
-async function dbBack(claude, timed) {
+/**
+ * 13.3: claude.use('db') 가 null 이 아닐 때. 경로 data/users/<id>/<문서 id> (이 게임만의 저장소라 이름을 더 두지 않는다. 칸 수가 짝수여야 문서다).
+ * 계약(0.2.111): db.doc(경로).get() → { exists, data(), metadata: { fromCache } } · .set(객체). 아직 확인되지 않은 답(fromCache)의 '없음' 은 없음이 아니다
+ */
+async function dbBack(claude, timed, wait) {
   if (!claude || typeof claude.use !== 'function') return null;
   try {
     const db = await timed(() => claude.use('db'));
@@ -103,21 +110,31 @@ async function dbBack(claude, timed) {
     const user = await timed(() => claude.use('user'));
     const uid = user ? await timed(() => user.id()) : null;
     if (uid == null || uid === '') return null;
-    const who = /^[\w.@:-]+$/.test(String(uid)) ? String(uid) : encodeURIComponent(String(uid));
-    const path = (id) => `data/users/${who}/herokick/${id}`;
+    const who = String(uid);
+    if (!/^[\w.~:@+-]+$/.test(who)) return null;         // 경로에 쓸 수 있는 글자
+    const ref = (id) => db.doc(`data/users/${who}/${id}`);
+    /** 잠깐 닿지 않은 것은 한 번 더 */
+    const twice = async (fn) => { try { return await fn(); } catch (e) { if (!e || e.code !== 'unavailable') throw e; await wait(500); return fn(); } };
+    ref('profile');                                     // 경로가 맞지 않으면 여기서 던진다 → 이 기기의 저장으로
     return {
       kind: 'db', shared: true,
       async get(id) {
         let x;
-        try { x = await db.get(path(id)); } catch (e) {
-          if (e && (NOT_FOUND.test(String(e.code)) || NOT_FOUND.test(String(e.status)))) return null;
-          throw e;
+        for (let i = 0; ; i++) {
+          try { x = await twice(() => ref(id).get()); } catch (e) {
+            if (e && (NOT_FOUND.test(String(e.code)) || NOT_FOUND.test(String(e.status)))) return null;
+            throw e;
+          }
+          const cached = !!(x && x.metadata && x.metadata.fromCache);
+          if (!cached) break;
+          if (i >= 4) { if (x.exists) break; throw fault('read'); }
+          await wait(300 * (i + 1));
         }
         return unwrapHost(x);
       },
       // 문서를 JSON 글 한 칸에 담는다: 호스트가 겹친 배열을 막거나 열쇠 순서를 바꿔도 내용이 그대로다
-      async set(id, value) { await db.set(path(id), value.doc ? { v: 1, rev: value.doc.rev, updatedAt: value.doc.updatedAt, json: JSON.stringify(value.doc) } : value); },
-      async drop(id, rev) { await db.set(path(id), { v: 1, gone: true, rev }); },   // 지우는 기능이 없어 빈 표지를 남긴다
+      async set(id, value) { const body = value.doc ? { v: 1, rev: value.doc.rev, updatedAt: value.doc.updatedAt, json: JSON.stringify(value.doc) } : value; await twice(() => ref(id).set(body)); },
+      async drop(id, rev) { await twice(() => ref(id).set({ v: 1, gone: true, rev })); },   // 지우지 않고 빈 표지를 남긴다: 다른 기기의 거울이 되살리지 않게
     };
   } catch (e) {
     warn('host db unavailable (' + (e && e.message ? e.message : e) + ')');
@@ -159,7 +176,7 @@ export async function openStore(opts = {}) {
   });
 
   const local = localBack(opts.storage === undefined ? probe() : opts.storage);
-  const db = await dbBack(opts.claude === undefined ? hostClaude() : opts.claude, timed);
+  const db = await dbBack(opts.claude === undefined ? hostClaude() : opts.claude, timed, (ms) => new Promise((r) => { setTimer(r, ms); }));
   const main = db || local || memoryBack();
   const mirror = db ? local : null;            // db 일 때만: 같은 문서를 이 기기에도 쓴다
 
@@ -181,7 +198,11 @@ export async function openStore(opts = {}) {
   const fetchDoc = async (back, id) => interpret(id, await timed(() => back.get(id)));
   const peek = async (back, id) => { try { return back ? await fetchDoc(back, id) : NONE; } catch { return NONE; } };
   const codeOf = (e, def) => (e && (e.code === 'timeout' || e.code === 'space') ? e.code : def);
-  const toMirror = async (r, doc) => { if (mirror && !r.local) { try { await (doc ? mirror.set(r.id, { v: 1, doc }) : mirror.drop(r.id)); } catch { /* 거울은 덤이다 */ } } };
+  /** token = 계정 저장과 맞춘 표. 없으면(쓰기 실패 · 충돌) 앞의 표를 그대로 둔다 */
+  const toMirror = async (r, doc, token) => {
+    if (!mirror || r.local) return;
+    try { await (doc ? mirror.set(r.id, { v: 1, doc }) : mirror.drop(r.id)); if (token || !doc) mirror.mark(r.id, token); } catch { /* 거울은 덤이다 */ }
+  };
 
   // ── 읽기 ──
 
@@ -232,10 +253,23 @@ export async function openStore(opts = {}) {
     const mir = r.local ? NONE : await peek(mirror, r.id);
     if (got.kind === 'broken') return recover(r, got, mir);
     if (mir.kind === 'doc' && (mir.rev > got.rev || (mir.rev === got.rev && mir.token !== got.token))) {
+      // 계정에는 아직 없거나, 마지막으로 맞춘 뒤 이 기기에서만 이어 쓴 것: 갈라지지 않았으니 묻지 않고 올린다
+      if (got.kind === 'none' || (got.kind === 'doc' && mir.rev > got.rev && mirror.marked(r.id) === got.token)) return adopt(r, got, mir);
+      if (r.id === 'profile' && got.kind === 'doc') { await toMirror(r, got.doc, got.token); return accept(r, got, { floor: mir.rev }); }      // 설정은 묻지 않는다: 이 기기에서 바꾼 값은 store_wire 의 sync 가 마저 보낸다
       r.theirs = got; r.mine = mir.doc; r.spare = mir.doc; r.rev = got.rev;
       return block(r, 'choose', { mine: briefOf(mir.doc), theirs: briefOf(got.doc) });
     }
-    return accept(r, got, { fresh: !!db && got.kind === 'doc' && got.rev > mir.rev });
+    const fresh = !!db && got.kind === 'doc' && got.rev > mir.rev;
+    if (!r.local && got.kind === 'doc' && got.token !== (mir.doc ? mir.token : '')) await toMirror(r, got.doc, got.token);       // 다음에 계정에 닿지 못해도 여기서 이어 한다
+    else if (mirror && !r.local && got.kind === 'doc') mirror.mark(r.id, got.token);
+    return accept(r, got, { fresh });
+  }
+
+  /** 이 기기의 문서를 정본으로 삼고 계정에 올린다. 올리는 것은 기다리지 않는다(실패해도 이 기기에 남아 있고, 다음 쓰기나 다음에 열 때 다시 올린다) */
+  function adopt(r, got, mir) {
+    const out = accept(r, mir, { base: got.token, floor: got.rev });
+    if (out.ok && out.doc && !r.readOnly) { out.lifted = true; write(r.id, out.doc, { slots: true, kickoff: true }); }
+    return out;
   }
 
   function read(id) {
@@ -274,7 +308,7 @@ export async function openStore(opts = {}) {
       return no(codeOf(e, 'write'), { mirrored: !!mirror && !r.local });
     }
     r.rev = doc.rev; r.base = r.attempt; r.attempt = null; r.doc = doc;
-    await toMirror(r, doc);
+    await toMirror(r, doc, r.base);
     const bytes = JSON.stringify(doc).length;
     if (bytes > BIG_BYTES) warn(`${r.id} is ${Math.round(bytes / 1024)} KB`);
     emit('saved', { docId: r.id, rev: r.rev, bytes });
@@ -406,6 +440,19 @@ export async function openStore(opts = {}) {
     return { 1: all[0], 2: all[1], 3: all[2] };
   }
 
+  /** 이 기기에만 있는 문서를 모두 읽어 계정에 올린다 (저장소를 연 뒤 한 번). 묻지 않고 되는 것만 */
+  async function lift() {
+    if (!mirror) return [];
+    const up = [];
+    for (const id of DOC_IDS) {
+      if (id.includes('.bak') || mirror.marked(id) || recOf(id).state !== 'unread') continue;
+      if ((await peek(mirror, id)).kind !== 'doc') continue;
+      const r = await read(id);
+      if (r.lifted) up.push(id);
+    }
+    return up;
+  }
+
   // ── 고르기 · 지우기 ──
 
   async function resolve(id, choice) {
@@ -421,7 +468,7 @@ export async function openStore(opts = {}) {
       return { ...w, doc: w.ok ? plain(r.doc) : null };
     }
     if (theirs.kind === 'broken') return recover(r, theirs, NONE);
-    await toMirror(r, theirs.doc);
+    await toMirror(r, theirs.doc, theirs.token);
     return accept(r, theirs);
   }
 
@@ -486,7 +533,7 @@ export async function openStore(opts = {}) {
   async function migrateFrom(save) {
     const p = await read('profile');
     if (!p.ok) return { ok: false, err: p.err, moved: [] };
-    if (p.err === 'newer' || (p.doc && p.doc.migratedFrom)) return { ok: true, err: null, moved: [] };
+    if (p.err === 'newer' || (p.doc && p.doc.migratedFrom)) return { ok: true, err: null, moved: [], fresh: !!p.fresh };
     const old = profileFromSave(save);
     const body = { ...old };
     for (const k of Object.keys(p.doc || {})) if (p.doc[k] != null) body[k] = p.doc[k];
@@ -510,7 +557,7 @@ export async function openStore(opts = {}) {
 
   return {
     backend: main.kind, mirrored: !!mirror,
-    read, write, update, writeSoon, writeSeason, resolve, keepLocal, remove, list, survey, exportText, importText, migrateFrom, idle,
+    read, write, update, writeSoon, writeSeason, resolve, keepLocal, remove, list, survey, exportText, importText, migrateFrom, lift, idle,
     slots() { const d = latest(recOf('profile')); return plain((d && d.slots) || EMPTY_SLOTS); },
     state(id) { const r = recOf(id); return { state: r.state, err: r.why, rev: r.rev, readOnly: r.readOnly, local: r.local }; },
     /** 경기 중(참)에는 쓰지 않는다. 킥오프의 season.tries 만 write(id, doc, { kickoff: true }) 로 쓴다. 끝나면 모아 둔 것을 쓴다 */

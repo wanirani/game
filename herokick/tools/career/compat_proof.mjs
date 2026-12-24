@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+// tools/career/compat_proof.mjs — 옛 판에서 하던 도전 모드가 지금 판에서 그대로 열리는가. 담당 career.
+//   node tools/career/compat_proof.mjs                     saves/ 의 표본을 모두 연다 (고치지 않고 열려야 하고, 선수 · 구단 · 순위 · 돈이 같아야 하고, 한 시즌을 더 할 수 있어야 한다)
+//   node tools/career/compat_proof.mjs --make <게임 폴더> <이름>   그 폴더의 코드로 표본을 만든다 (시험판을 올릴 때마다 한 번)
+// 표본은 한 번 만들면 고치지 않는다. 여기서 실패하면 표본이 아니라 게임(state.js 의 MIGRATE · repair)을 고친다.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '../..');
+const DIR = path.join(HERE, 'saves');
+const from = async (root) => {
+  const g = (f) => import(pathToFileURL(path.join(root, 'src/career', f)).href);
+  const [state, season, match, transfer, growth] = await Promise.all(['state.js', 'season.js', 'match.js', 'transfer.js', 'growth.js'].map(g));
+  return { ...state, ...season, ...match, ...transfer, ...growth };
+};
+/** 한 경기: 화면이 보내는 것과 같은 요약을 만들어 적용한다. k 로만 정해진다 (3경기에 한 번은 기권) */
+function playOne(G, s, k) {
+  const ko = G.kickoff(s);
+  const ctx = ko.intent.context.career;
+  if (k % 3 === 2) return G.applyForfeit(ko.state, ctx).state;
+  const base = () => ({ goals: 0, assists: 0, shots: 0, passes: 3, steals: 1, knockdowns: 0, saves: 0, clashWins: 0, dodges: 0, specials: 0, ults: 0 });
+  const players = Array.from({ length: 10 }, (_, id) => ({ id, team: id < 5 ? 0 : 1, rec: base() }));      // 경기 안의 번호: 팀마다 다섯
+  const me = players[ctx.mySlot];
+  const score = [k % 2 + 1, k % 2];
+  Object.assign(me.rec, { goals: score[0] - 1, assists: 1, shots: 3, passes: 12 });
+  const r = G.applySummary(ko.state, { score, players, events: [], goals: [], timeline: [] }, ctx);
+  if (!r.ok) throw new Error('applySummary refused');
+  return r.state;
+}
+const clubOf = (G, s, n) => { const L = Object.keys(s.leagues).filter((l) => { try { return G.joinClub(s, s.leagues[l].clubs[0]); } catch { return false; } }); const c = L.flatMap((l) => s.leagues[l].clubs); return c[n % c.length]; };
+function season(G, s) { let n = 0; while (!G.seasonOver(s) && n < 60) { s = playOne(G, s, n); n += 1; } return s; }
+
+if (process.argv.includes('--make')) {
+  const i = process.argv.indexOf('--make');
+  const G = await from(path.resolve(process.argv[i + 1]));
+  const out = {};
+  const seeds = { FW: 11, MF: 22, DF: 33 };
+  for (const role of Object.keys(seeds)) {
+    let d = null;
+    for (let k = seeds[role]; !d; k++) { const x = G.randomDraft(k); if (x.role === role && G.checkDraft(x).ok) d = x; }
+    let s = G.createCareer(d, seeds[role]);
+    out[role + '_new'] = s;
+    s = G.joinClub(s, clubOf(G, s, seeds[role])).state;
+    out[role + '_joined'] = s;
+    for (let k = 0; k < 3; k++) s = playOne(G, s, k);
+    out[role + '_round3'] = s;
+    out[role + '_kickoff'] = G.kickoff(s).state;            // 경기 도중에 닫은 저장
+    s = season(G, s);
+    out[role + '_seasonend'] = s;
+    const offers = s.season.end.offers;
+    if (offers.length) { s = G.acceptOffer(s, 0).state; for (let k = 0; k < 2; k++) s = playOne(G, s, k); out[role + '_season2'] = s; }
+  }
+  const file = path.join(DIR, process.argv[i + 2] + '.json');
+  fs.writeFileSync(file, JSON.stringify(out));
+  console.log(file, Object.keys(out).length, '표본', Math.round(fs.statSync(file).size / 1024) + ' KB');
+  process.exit(0);
+}
+
+const G = await from(ROOT);
+const { slotSummary, goodSummary } = await import(pathToFileURL(path.join(ROOT, 'src/core/store_migrate.js')).href);
+let pass = 0; let fail = 0;
+const check = (name, ok, more = '') => { if (ok) pass += 1; else { fail += 1; console.log('FAIL', name, more); } };
+for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.json')).sort()) {
+  for (const [name, doc] of Object.entries(JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')))) {
+    const tag = f.replace('.json', '') + ' ' + name;
+    const m = G.migrate(doc);
+    check(tag + ': 열린다', m.ok, JSON.stringify([m.code, m.errors]));
+    if (!m.ok) continue;
+    const a = doc; const b = m.doc;
+    check(tag + ': 선수가 그대로', JSON.stringify([a.me.name, a.me.nameEn, a.me.role, a.me.lv, a.me.attr, a.me.look, a.me.h, a.me.w, a.me.no]) === JSON.stringify([b.me.name, b.me.nameEn, b.me.role, b.me.lv, b.me.attr, b.me.look, b.me.h, b.me.w, b.me.no]));
+    check(tag + ': 구단과 돈이 그대로', JSON.stringify([a.club, a.wallet]) === JSON.stringify([b.club, b.wallet]));
+    if (a.season) check(tag + ': 시즌이 그대로', a.season.n === b.season.n && a.season.round === b.season.round && JSON.stringify([a.season.tables, a.season.results, a.season.my]) === JSON.stringify([b.season.tables, b.season.results, b.season.my]));
+    const kept = Object.keys(a).every((k) => k in b) && a.history.length === b.history.length;
+    check(tag + ': 사라진 칸이 없다', kept);
+    if (a.club) check(tag + ': 저장 칸 요약', goodSummary({ ...slotSummary(b), rev: 1 }), JSON.stringify(slotSummary(b)));
+    try {
+      let s = JSON.parse(JSON.stringify(b));
+      if (!s.club) s = G.joinClub(s, clubOf(G, s, 0)).state;
+      if (!G.seasonOver(s)) { G.preview(s); s = season(G, s); }
+      check(tag + ': 이어서 시즌 끝까지 한다', G.seasonOver(s) && G.validateCareer(s).ok, JSON.stringify(G.validateCareer(s).errors));
+      check(tag + ': 다시 저장하고 열어도 같다', G.migrate(JSON.parse(JSON.stringify(s))).ok);
+    } catch (e) { check(tag + ': 이어서 시즌 끝까지 한다', false, e.stack.split('\n').slice(0, 3).join(' | ')); }
+  }
+}
+console.log(`compat_proof: PASS ${pass}  FAIL ${fail}`);
+process.exit(fail || !pass ? 1 : 0);

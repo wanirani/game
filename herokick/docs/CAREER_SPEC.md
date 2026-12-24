@@ -1337,7 +1337,7 @@ store.on('status', fn)                    // 'saving' | 'saved' | 'blocked' | 'c
 
 | 뒷단 | 고르는 때 | 내용 |
 |---|---|---|
-| `db` 호스트 개인 저장 | `await claude.use("db")` 가 null 이 아닐 때 | 문서 경로 `data/users/<id>/herokick/<docId>`. id 는 `await (await claude.use("user")).id()`. `get` · `set` 을 쓴다. 페이지가 db · user · downloads 기능을 선언해야 한다(배포 담당, CA0) |
+| `db` 호스트 개인 저장 | `await claude.use("db")` 가 null 이 아닐 때 | 문서 경로 `data/users/<id>/<docId>` (칸 수가 짝수여야 문서다). id 는 `await (await claude.use("user")).id()`. `get` · `set` 을 쓴다. 페이지가 db · user · downloads 기능을 선언해야 한다(배포 담당, CA0) |
 | `local` | db 가 없고 localStorage 시험 쓰기가 될 때 | 지금 `save.js` 를 고치지 않고 감싼다: 키 `herokick.doc.<docId>`, 값 `{ v: 1, doc }`. 쓰기 전에 크기를 재고 실패하면 '저장 공간 부족'을 알린다 |
 | `memory` | 둘 다 안 될 때 | 페이지를 닫으면 사라진다. 허브에 늘 "저장되지 않는 곳입니다. 코드를 내보내세요" 띠 + 시즌마다 내보내기 권유 |
 | 내보내기 · 들여오기 | 어느 뒷단에서든 | 파일(`downloads` 기능으로 `herokick-career-<이름>.json`) 또는 글자 코드 복사 · 붙여 넣기 |

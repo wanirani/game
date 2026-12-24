@@ -55,7 +55,7 @@ async function open(ctx, opts) {
       }
       const p = m.ok ? await store.read('profile') : null;
       const ok = !!(p && p.ok);
-      const fresh = ok && !!p.fresh && !!p.doc && p.err !== 'newer';
+      const fresh = ok && !!(p.fresh || m.fresh) && !!p.doc && p.err !== 'newer';
       if (fresh) restore(p.doc);
       box.linked = { ok, err: p ? p.err : m.err, moved: m.moved, restored: fresh, repaired };
       // 거울이 뒤처지지 않았으면 save.js 가 더 새것이다: profile 에 없는 것을 마저 보낸다 (지난번에 모으다 창을 닫은 몫)
@@ -77,5 +77,6 @@ async function open(ctx, opts) {
   bus.on('scene', (ev) => { if (ev && ev.phase === 'exit' && ev.id === 'match') store.hold(false); box.sync(); });
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) { box.sync(); store.flush(); } });
   await box.link();
+  store.lift().catch(() => {});               // 계정 저장이 처음 생긴 판: 하던 기록을 뒤에서 올려 둔다
   return box;
 }
