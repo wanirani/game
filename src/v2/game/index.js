@@ -1072,7 +1072,7 @@ export default class V2Game extends Scene {
     this._sync(pdt, dt);
     this.mg.tick(fx ? fx.fr[3] : dt);   // MAGIC: finds of the echo, marks, the lantern's end, flares, the knells' lights
     this._camera(dt);
-    for (let i = 0; i < this.numbers.length; i++) { const n = this.numbers[i]; if (n.on && (n.t += dt) >= (n.color === WORD ? 1.1 : 0.8)) { n.on = false; n.e = null; } }
+    for (let i = 0; i < this.numbers.length; i++) { const n = this.numbers[i]; if (n.on && (n.t += n.lift > 22 && n.color !== WORD ? dt * Math.min(3.5, 1 + (n.lift - 22) / 20) : dt) >= (n.color === WORD ? 1.1 : 0.8)) { n.on = false; n.e = null; } }   // (one that was pushed up by the next ones goes sooner: they climbed to the roofs in a column)
     this._state(); try { this.hud.update(dt, this.state); } catch (e) { this._hudFail(e); }
     const c = this.cam;
     try { feel.setListener(c.px, c.py, c.pz, c.fx, c.fy, c.fz, c.dist, (g.viewW / 2) / this.focal); feel.update(); } catch { /* no audio */ }
