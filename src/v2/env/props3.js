@@ -426,12 +426,31 @@ function sculpt(V, I, y0, h, keep, fine, relax) {
   const O = new Float32Array(WW.length * 8); for (let i = 0; i < WW.length; i++) { const w = WW[i], f = Math.max(0, Math.min(1, ((p[w * 3 + 1] - y0) / h - keep) / 0.06)), l = Math.hypot(nn[w * 3], nn[w * 3 + 1], nn[w * 3 + 2]) || 1; for (let k = 0; k < 3; k++) { O[i * 8 + k] = p[w * 3 + k]; O[i * 8 + 3 + k] = vn[i * 3 + k] * (1 - f) + f * nn[w * 3 + k] / l; } O[i * 8 + 6] = U[i * 2]; O[i * 8 + 7] = U[i * 2 + 1]; }
   return [O, T.length > 65535 * 3 ? T : Uint16Array.from(T)];
 }
+// MEND3 the altar's stone is the generated one; what lay on it (two candles and a book, melted into splinters) is made here: thick candles in iron saucers and a closed book with a clasp. The wicks are where candleSpots has them
+const HANDALTAR = PROPS.altar;
+function cleanAltar(G, x, y, z, o = {}) {
+  const d = bakedDef('altar'); if (!d) return HANDALTAR(G, x, y, z, o);
+  bakedProp(G, 'altar', x, y, z, { ...o, drop: (a, b) => b > 81.1 });
+  const s = (o.h ?? d.h) / d.h, T = y + 80.4 * s, lit = o.lit !== false, WX = { tint: [0.92, 0.85, 0.68], vary: 0, k: lit ? 1.25 : 0.95 };
+  for (const m of [-1, 1]) {
+    const cx = x + m * 47 * s, e = m < 0 ? 0 : 0.7;
+    G.lathe('metal', cx, z, [[10.5 * s, T - 0.4], [12.5 * s, T + 2.6 * s], [6 * s, T + 1.6 * s]], 10, { tint: [0.5, 0.48, 0.48], vary: 0.1, k: 1.1 });
+    G.lathe('white', cx, z, [[7.6 * s, T + 1.2 * s], [6.6 * s, T + 4 * s], [5.8 * s, T + 9 * s], [5.6 * s, T + 21.6 * s], [4.6 * s, T + 23 * s]], 10, { ...WX, cap: true });
+    for (let i = 0; i < 4; i++) { const a = e + i * 1.7, r = 5.7 * s, px = cx + Math.cos(a) * r, pz = z + Math.sin(a) * r, l = (7 + 9 * hash(i, m + 3)) * s; G.tube('white', [px, T + 21.8 * s, pz], [px + Math.cos(a) * 0.5 * s, T + 21.8 * s - l, pz + Math.sin(a) * 0.5 * s], 0.9 * s, 1.5 * s, 4, WX); }   // wax run down its side
+  }
+  const c = Math.cos(0.12), n = Math.sin(0.12), B = (u, v, w) => [x - 5 * s + (c * u + n * w) * s, T + v * s, z - 0.5 * s + (-n * u + c * w) * s], slab = (mat, u, w0, w1, v0, v1, q) => {
+    G.quad4(mat, B(-u, v1, w0), B(u, v1, w0), B(u, v1, w1), B(-u, v1, w1), [0, 1, 0], q); G.quad4(mat, B(-u, v0, w0), B(u, v0, w0), B(u, v1, w0), B(-u, v1, w0), [-n, 0, -c], q);
+    G.quad4(mat, B(u, v0, w0), B(u, v0, w1), B(u, v1, w1), B(u, v1, w0), [c, 0, -n], { ...q, keep: true }); G.quad4(mat, B(-u, v0, w1), B(-u, v0, w0), B(-u, v1, w0), B(-u, v1, w1), [-c, 0, n], { ...q, keep: true }); };
+  const L = { tint: [0.34, 0.2, 0.15], vary: 0.06 }, M = { tint: [0.78, 0.66, 0.42], vary: 0 };
+  slab('wood', 17.4, -13.6, 14.8, 0, 1.6, L); slab('white', 16.2, -12.6, 14, 1.6, 6.8, { tint: [0.6, 0.53, 0.4], vary: 0 }); slab('wood', 17.4, -13.6, 14.8, 6.8, 8.4, L);
+  for (const u of [-9, 9]) { G.quad4('metal', B(u - 1.6, 0, -14), B(u + 1.6, 0, -14), B(u + 1.6, 8.6, -14), B(u - 1.6, 8.6, -14), [-n, 0, -c], M); G.quad4('metal', B(u - 1.6, 8.65, -14), B(u + 1.6, 8.65, -14), B(u + 1.6, 8.65, -7), B(u - 1.6, 8.65, -7), [0, 1, 0], M); }
+}
 const FIGURE = (name, keep, relax = [0.4, -0.3, 0.36, -0.3]) => (G, x, y, z, o = {}) => {
   const d = bakedDef(name); if (!d) return PROPS.statue(G, x, y, z, o);
   const h = o.h ?? d.h, g = Object.create(G); g.mesh = (mat, V, I, q) => { const [A, B] = sculpt(V, I, y - (o.sink ?? 0), h, keep, o.fine, relax); G.mesh(mat, A, B, q); };
   bakedProp(g, name, x, y, z, o);
 };
-Object.assign(PROPS, { gargoyle: FIGURE('gargoyle', 0.4), angel: FIGURE('angel', 0.22, []), mourner: FIGURE('mourner', 0.2) });
+Object.assign(PROPS, { gargoyle: FIGURE('gargoyle', 0.4), angel: FIGURE('angel', 0.22, []), mourner: FIGURE('mourner', 0.2), altar: cleanAltar });
 
 // The generated cart: the decimated model joins its two thin shafts into one flat wedge (ENV_KIT 17 "still weak"). The wedge's 13 triangles are left out
 // (model units: beyond x 27, under y 56) and two tapered shafts are built in their place.

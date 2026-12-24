@@ -318,7 +318,7 @@ export function candleSpots(parts) {
   const out = [];
   for (const P of parts) {
     if (P.t !== 'deco' && P.t !== 'prop') continue;
-    if (STAND_WICKS[P.mesh] && P.lit !== false && !P.code) {   // DETAIL: candle stands (the generated candelabrum, chandelier, altar): a living flame on every wick, like the floor candles
+    if (STAND_WICKS[P.mesh] && P.lit !== false && (!P.code || P.mesh === 'altar')) {   // DETAIL: candle stands (the generated candelabrum, chandelier, altar): a living flame on every wick, like the floor candles
       const d = bakedDef(P.mesh); if (!d) continue;
       const W = standWicks(P.mesh, d), s = (P.h ?? d.h) / d.h, fl = P.flip ? -1 : 1, c = Math.cos(P.rot ?? 0), sn = Math.sin(P.rot ?? 0), pts = new Float32Array(W.length * 3);
       for (let i = 0; i < W.length; i++) { const px = W[i][0] * fl * s, pz = W[i][2] * s; pts[i * 3] = c * px + sn * pz; pts[i * 3 + 1] = W[i][1] * s + 0.5; pts[i * 3 + 2] = -sn * px + c * pz - 1.5; }

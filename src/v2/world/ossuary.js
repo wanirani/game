@@ -59,17 +59,17 @@ export function ossuary(era = 'now', flags = {}) {
     interact.push({ id, kind: 'bell', x: x + ox, z: z - 28, r: 76, label: '종 치기', event: off ? 'bell.locked' : seal ? 'bell.sealed' : 'bell.ring', ...(off ? { locked: 'wedge_stone' } : {}) });   // CHAPTER: seal = the bell hangs and shines but the story answers its long ring with the dull toll (event bell.sealed)
   };
   bell('c1', 'bell_entry', 880, 300); bell('c1', 'bell_coffins', 760, 950); bell('c3', 'bell_riddle', 890, 2570, 136, 26, true); bell('c4', 'bell_arena', 1082, 3250, 104, -30, true, past && !flags.queen_fled);   // three room bells and the arena bell. CHAPTER: in 1697 the arena bell is sealed until the queen has fled through it - a crossing there used to set the hero down tonight inside her hall, behind the bread and her entrance (audit blocker 5). WORLD-3: the arena bell stands against the right wall of the last hall (it stood in the middle of the fight floor at (600, 3350)): a low standing bell between two piers, nothing behind it
-  add('c1', { t: 'prop', mesh: 'mourner', x: 190, z: 350, h: 200, solid: 28, solidZ: 24 }, { t: 'prop', mesh: 'mourner', x: 1010, z: 350, h: 200, solid: 28, solidZ: 24, flip: true },
+  add('c1', { t: 'prop', mesh: 'mourner', code: true, fine: true, x: 190, z: 350, h: 200, solid: 28, solidZ: 24 }, { t: 'prop', mesh: 'mourner', code: true, fine: true, x: 1010, z: 350, h: 200, solid: 28, solidZ: 24, flip: true },
     { t: 'deco', mesh: 'skullwall', code: true, x: X0 + 8, z: 520, h: 170, rot: -Math.PI / 2 }, { t: 'deco', mesh: 'skullwall', code: true, x: X1 - 8, z: 780, h: 170, rot: Math.PI / 2 },   // skull niches set into the side walls above the banks (at the banks' far end they hid the hero in the room behind: 260 cells)
     { t: 'deco', mesh: 'cryptdoor', code: true, x: X0 + 4, z: 190, h: 200, rot: -Math.PI / 2 }, { t: 'deco', mesh: 'cryptdoor', code: true, x: X1 - 4, z: 150, h: 200, rot: Math.PI / 2 });
-  add('c2', { t: 'prop', mesh: 'altar', x: 600, z: 2040, h: 104, solid: 100, solidZ: 40, solidH: 90, lit: past, light: past ? { r: 260, i: 1.2, y: 120, c: WARM } : null },
+  add('c2', { t: 'prop', mesh: 'altar', code: true, x: 600, z: 2040, h: 104, solid: 100, solidZ: 40, solidH: 90, lit: past, light: past ? { r: 260, i: 1.2, y: 120, c: WARM } : null },
     { t: 'deco', mesh: 'cryptdoor', code: true, x: X0 + 4, z: 1760, h: 200, rot: -Math.PI / 2 }, { t: 'deco', mesh: 'cryptdoor', code: true, x: X1 - 4, z: 1820, h: 200, rot: Math.PI / 2 });
   add('c3', { t: 'prop', mesh: 'sarcophagus', x: 600, z: 2660, h: 100, solid: 100, solidZ: 46, solidH: 90 },
     { t: 'prop', mesh: 'sarcophagus', x: 190, z: 2620, h: 92, rot: Math.PI / 2, solid: 44, solidZ: 96, solidH: 84 }, { t: 'prop', mesh: 'sarcophagus', x: 1010, z: 2620, h: 92, rot: -Math.PI / 2, solid: 44, solidZ: 96, solidH: 84 },
     { t: 'prop', mesh: 'candelabrum', x: 780, z: 2280, h: 150, solid: 22, solidZ: 22, lit: true, light: { r: 360, i: 1.5, y: 142, c: now ? [0.9, 0.8, 0.6] : WARM } },   // the lantern stand (Sera stands here tonight)
     { t: 'block', x: 730, z: 2240, w: 100, d: 80, h: 10, kit: { mat: 'trimstone', top: 'flags' } });
   add('c4', { t: 'prop', mesh: 'cryptdoor', code: true, x: 600, z: 3884, h: 250, solid: 96, solidZ: 16 }, { t: 'deco', mesh: 'skullwall', code: true, x: 365, z: 3889, w: 192, h: 170 }, { t: 'deco', mesh: 'skullwall', code: true, x: 835, z: 3889, w: 192, h: 170, flip: true },
-    { t: 'prop', mesh: 'mourner', x: 130, z: 3860, h: 210, solid: 28, solidZ: 24 }, { t: 'prop', mesh: 'mourner', x: 1070, z: 3860, h: 210, solid: 28, solidZ: 24, flip: true },
+    { t: 'prop', mesh: 'mourner', code: true, fine: true, x: 130, z: 3860, h: 210, solid: 28, solidZ: 24 }, { t: 'prop', mesh: 'mourner', code: true, fine: true, x: 1070, z: 3860, h: 210, solid: 28, solidZ: 24, flip: true },
     ...KP.map(([x, z], i) => ({ t: 'prop', mesh: 'roadbell', x, z, h: 168, solid: 14, solidZ: 12, solidH: 140, state: (now ? flags.knells_hung : flags['knell_' + (i + 1)]) ? (now ? 'rusty' : 'hung') : 'empty', old: now })));
   // two chandeliers over the bell-post corridor, the same in both nights (lit in 1697, dead iron tonight). Only here: the camera is never closer than 650 to
   // them and the hero can never be 500 or more beyond them, so they cannot come between the camera and the hero (one over the arena filled the screen)
@@ -77,8 +77,8 @@ export function ossuary(era = 'now', flags = {}) {
     { t: 'deco', mesh: 'rope', x, y: 236 + 112, z: 3744, len: 190, chain: true });
   // ───────────── the gap: a stone statue or a wooden crate pushed in, in 1697 (GDD 2.3: stone stays, wood rots) ─────────────
   if (stone) add('c2', { t: 'prop', mesh: 'stoneblock', x: 600, z: 1300, y: -200, w: 170, d: 180, h: 200, solid: 85, solidZ: 90, solidH: 200, walk: true },     // the statue's plinth fills the gap: step across beside the figure
-    { t: 'prop', mesh: 'mourner', x: 600, z: 1300, y: 0, h: 136, solid: 24, solidZ: 20 });
-  else add('c2', { t: 'prop', mesh: 'stoneblock', x: 290, z: 1130, w: 84, d: 70, h: 30, solid: 42, solidZ: 35, solidH: 130 }, { t: 'deco', mesh: 'mourner', x: 290, y: 30, z: 1130, h: 170 });
+    { t: 'prop', mesh: 'mourner', code: true, fine: true, x: 600, z: 1300, y: 0, h: 136, solid: 24, solidZ: 20 });
+  else add('c2', { t: 'prop', mesh: 'stoneblock', x: 290, z: 1130, w: 84, d: 70, h: 30, solid: 42, solidZ: 35, solidH: 130 }, { t: 'deco', mesh: 'mourner', code: true, fine: true, x: 290, y: 30, z: 1130, h: 170 });
   if (past) add('c2', woodW ? { t: 'prop', mesh: 'crate', x: 600, z: 1300, y: -200, w: 170, d: 180, h: 200, solid: 85, solidZ: 90, solidH: 200, walk: true, tint: [1.2, 0.98, 0.78] }
     : { t: 'prop', mesh: 'crate', x: 910, z: 1130, w: 120, d: 100, h: 104, solid: 60, solidZ: 50, solidH: 104 });
   else add('c2', woodW ? { t: 'deco', mesh: 'debris', x: 600, y: -240, z: 1300, w: 170 } : { t: 'deco', mesh: 'debris', x: 910, y: 0, z: 1130, w: 110 });   // a hundred years later the crate is a heap of rot (in the gap if it was pushed in)

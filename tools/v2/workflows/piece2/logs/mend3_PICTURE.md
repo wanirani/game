@@ -5,3 +5,4 @@
 04:19 item 7 lesson goes 1.5 s after readable in a fight / at once when done; locked ghost looked at: readable
 04:23 item 8 slam: rings start apart, no white patch: looked, good
 04:24 item 8 bell ring no longer broken on the coffins: looked, good; now item 5 (well)
+04:27 item 5: foes and hero show through the well's roof, ring whole; the roof itself does not fade (glr.js, not mine). Now pairs + checks
