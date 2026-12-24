@@ -1,0 +1,4 @@
+ROUND 5 OF BRAN'S CHAPTER: the last round before owner app 2 (Bran is played, the wall of shields stands as a picture). Three lanes beside each other, 90 minutes each, then one verifier.
+READ FIRST: build_common.txt, round4.txt, logs/verify3b.md, logs/bran_swap.md, logs/dawn.md (their REPORTs), docs/HANDOFF.md newest entry. The owner has app 1 (Bran called) in hand: what they said about it stands above every line here; the main session writes it at the end of this file.
+OWNERS OF FILES: BALANCE owns src/v2/play/** and the numbers in data/p4_events.js; AUDIT owns src/v2/game/index.js, storyhost.js, chapter.js, duo.js; DRESS owns src/v2/world/**, src/v2/env/**, fx/**. Another lane's file: write the exact edit into your log under FOR <LANE>.
+A round for polishing: no new system, no new room, no new word on the screen without the main session. What works stays as it is.

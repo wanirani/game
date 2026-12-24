@@ -20,7 +20,7 @@ export function dressLower(k) {
     add('furnace', deco('sunmark', 1500, DN, 2380, { r: 40 }), deco('sunmark', 1500, DN, 1760, { r: 40 }));
     // the bell's chains go up into the dark; four more hang empty along the walls, two rows of swords that nobody fetched
     add('furnace', ...[-34, 34].map((u) => deco('greatchain', BX + u, DN + 318, BZ, { len: 330, r: 2.8 })), ...[[960, 2660, 250], [2046, 2650, 280], [930, 2140, 230]].map(([x, z, l]) => deco('greatchain', x, DN + 150, z, { len: l + 150, hook: true })),
-      deco('swordrow', 1070, DN, 2692, { w: 220, n: 9, y0: 206, hot: 0 }), deco('swordrow', 1912, DN, 2692, { w: 220, n: 9, y0: 206, hot: 0 }), deco('sunniche', 901, DN, 2300, { rot: W }), deco('sunniche', 2099, DN, 2300, { rot: E }));
+      deco('swordrow', 1070, DN, 2692, { w: 220, n: 9, y0: 206, hot: 0 }), deco('swordrow', 1912, DN, 2692, { w: 220, n: 9, y0: 206, hot: 0 }), deco('sunniche', 901, DN, 2300, { rot: W, dim: 0.7 }), deco('sunniche', 2099, DN, 2300, { rot: E, dim: 0.7 }));
     add('furnace', deco('coalspill', 1010, DN, 2600, { w: 170, d: 130, n: 20 }), deco('coalspill', 2010, DN, 2590, { w: 150, d: 130, n: 18 }), deco('coalspill', 960, DN, 1620, { w: 110, d: 190, n: 16 }), deco('floorcracks', 1130, DN, 2060, { l: 240, a: 0.7, n: 2, k: 0 }), deco('floorcracks', 1890, DN, 2200, { l: 220, a: -0.5, n: 2, k: 0 }));
     // from above and cold: a grey light over each long side, so that every man has an edge
     add('furnace', L(1150, DN + 250, 1700, 520, STEEL, 0.8), L(1850, DN + 250, 1700, 520, STEEL, 0.8), L(2080, DN + 110, 2000, 260, BLUE, 1));
@@ -40,7 +40,7 @@ export function dressLower(k) {
     if (out) add('corridor', L(2900, y + 120, z, 330, [0.62, 0.6, 0.74], 0.75)); else add('corridor', L(2900, y + 60, z, 400, i === 3 ? RED : EM, 2.3), L(2900, y + 24, z, 200, i === 3 ? RED : EM, 1.4));
     mark('scorch', 2900, z, 215, 74, y); if (i < 3) mark('ash', i % 2 ? 2790 : 3010, NICHES[i], 90, 40, corridorY(NICHES[i]));
   }
-  for (const z of NICHES) for (const [x, r] of [[2701, W], [3099, E]]) add('corridor', deco('sunniche', x, corridorY(z), z, { rot: r, w: 72, h: 116, y0: 46 }));
+  for (const z of NICHES) for (const [x, r] of [[2701, W], [3099, E]]) add('corridor', deco('sunniche', x, corridorY(z), z, { rot: r, w: 72, h: 116, y0: 46, dim: 0.42 }));
   add('corridor', deco('coalspill', 2745, corridorY(1520), 1540, { w: 70, d: 90, n: 12, hot: out ? 0 : 0.3 }), deco('coalspill', 3056, DN, 2350, { w: 80, d: 70, n: 14, hot: out ? 0 : 0.4 }), deco('rockface', 3500, DN - 260, 960, { w: 720, h: 1000, red: 0.15 }), deco('rockface', 3520, DN - 260, 1700, { w: 720, h: 800, red: 0.15 }));
 
   // ═════════ R6 the cooling room ═════════ a breath: blue, and the light comes from the water

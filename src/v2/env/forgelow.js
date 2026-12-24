@@ -7,9 +7,9 @@ import { define, at, box8, pal, night, lerp, glow, shadow, UP, FWD } from './iro
 define({
   /** A POST of the corridor beside a vent, flat on the side wall, with its pipe lamp on the side that looks at the camera. { h 214, lit true } x = the wall's face, side 1 = a west wall, -1 = an east wall. The lamp's halo is the one a fire of the corridor makes thin before it comes (game/forgefx.js) [about 260 triangles] */
   firepost(G, x, y, z, o = {}) {
-    const old = night(o), C = pal(old), s = o.side ?? 1, h = o.h ?? 214, P = at(x, y, z), I = { tint: C.iron, vary: 0.18 }, a = Math.min(0, s * 15), b = Math.max(0, s * 15);
+    const old = night(o), C = pal(old), s = o.side ?? 1, h = o.h ?? 214, P = at(x, y, z), I = { tint: C.dark, vary: 0.18 }, a = Math.min(0, s * 15), b = Math.max(0, s * 15);
     for (let j = 0; j < 2; j++) box8(G, 'ironwall', P, a, b, h * j / 2, h * (j + 1) / 2, -18, 18, { tint: [0.62, 0.56, 0.58], vary: 0.2, faces: 'FLR' });
-    for (const hh of [0, h * 0.5, h - 10]) box8(G, 'metal', P, a - (s < 0 ? 2.5 : 0), b + (s > 0 ? 2.5 : 0), hh, hh + 10, -21, 21, { ...I, tk: 1.6 });
+    for (const hh of [0, h * 0.5, h - 10]) box8(G, 'metal', P, a - (s < 0 ? 2.5 : 0), b + (s > 0 ? 2.5 : 0), hh, hh + 10, -21, 21, { ...I, tk: 1.1 });
     PROPS.pipelamp(G, x + s * 9, y, z - 20, { y0: h * 0.72, lit: o.lit !== false, era: o.era });
   },
   /** WHAT IS SEEN THROUGH A DOORWAY of a side wall when the next room is not in the world: its floor and its far wall, dark, with a little of its light at the door. { w 300 (how far it goes), d 150 (the door), h 300, c [r, g, b], side 1 = to the east } x = the door's plane, z = its south edge. No black hole [about 40 triangles] */

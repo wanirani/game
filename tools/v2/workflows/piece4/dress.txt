@@ -1,0 +1,9 @@
+YOUR LANE: DRESS - what the eye still trips over. Time box 90 minutes. Log: logs/dress.md.
+READ: logs/verify3_worst.md, logs/verify3b.md, loose_ends.md, the "still not good" parts of forge_a.md, forge_b.md, stage.md, cast_fx.md; docs/v2/ENV_KIT.md 28.
+1. Take twelve pictures of the whole chapter at full fold size (the owner's own screen), four of phone2, WITHOUT looking at the logs first. Rank them by one question: would a stranger believe this place? Write the ranking down. Then compare with verify3's list: what both name goes first.
+2. EVERY ROOM IN ONE SENTENCE: one colour, one light, one great thing. Turn each picture into grey: is the great thing still the brightest or the darkest? Is the man who fights you still to be told from the floor? (The captain once was red on red; he stands on cold iron now. Keep it.)
+3. SURFACES: flat facets, one colour over more than a fifth of the picture, edges without a chamfer where the camera comes near, a wall that ends in black, things that stand in the air or in each other. Mend the worst eight.
+4. LIGHT: a lamp that lights nothing, a light without a lamp. The hand that carries fire casts its colour.
+5. THE EDGES OF A SCENE: what lies behind the speaking man in every film and talk (tools/v2/film_look.mjs, stage_check.mjs)?
+PROOF: world_validate.mjs, world_folds.mjs --check, world_check of the areas you touched; triangles, draws and texture memory before and after (nothing grows by more than 3 %); before/after pictures of each of the eight.
+CUT FIRST: 4, then the last three of 3. NEVER: 1, 2.
