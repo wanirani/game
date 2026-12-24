@@ -1,0 +1,20 @@
+GROUND WORK for piece 4 of the 3D edition (「브란 편」, GDD chapter 6 「새벽의 서약」, dungeon ③). Written 2026-12-24 12:10 UTC. Everybody in this workflow reads this first. This is a DOCUMENT task: you read documents and code and write the one file named for you; you change nothing under src/ or assets/, you start no browser.
+
+THE GAME. 「블러드 녹턴」, 3D edition (code name v2): a Korean gothic action adventure, our own small WebGL renderer and plain ES modules; also an Android app. Repo /home/user/game; the 3D edition is src/v2, assets/v2, tools/v2, docs/v2 (the rest of src/ is another, older 2D game: "v1"; its people and story are the same world and a source for looks and voices). Chapter 1 (piece 1: the village Eshville, graveyard, bell tower, ossuary, banshee queen, two hours) and the Rose Convent (piece 2, shown as 「4장」, Sera, Elsebeth, an hour and a half) are complete and out as an app (build 514556, today). The hunter Kael plays with a whip, a bell (short = echo that strikes, long = cross between tonight 1797 and that night 1697, or the knell), a great blow 「만월의 종」, and calls Sera's lantern. Sera was played directly in the convent's chapel and at the end of the bride's fight.
+
+THE OWNER plays by touch on an unfolded Galaxy Z Fold (landscape, one stick, six buttons, no aiming, 120 Hz; preset fold_open, second preset phone2). Every text a player sees is Korean. On 2026-12-24 he said: 「브란 편 시작하고 크레딧 360까지 써도 돼」. So: piece 4 is built now (piece 3, the small sluice dungeon, is skipped and may come later as a side story), and pictures and models for the whole piece may cost at most 360 Higgsfield credits.
+WHAT HE HAS SAID ABOUT THE GAME, in his own words - these bind the design:
+ - 「배경, 캐릭터, 인터페이스 모두 3d 게임에 어울리게, 이질감 없게, 그리고 디테일이 있도록」
+ - 「3d지만 타격감(효과, 음향 등) 최고로 살려줘, 마법 등도 3d로 화려하게. 최적화로 느리지 않고 경쾌한 움직임이 느껴지게」
+ - 「움직임 자체가 스피디함이 없어 느린 느낌」 (long ago, cured since: never slow again - a knight with a tower shield must still feel brisk)
+ - 「인물의 비율과 움직임이 왜 이렇게 이상하게 느껴지지?」 (bodies, feet, cloth, hands must look right)
+ - 「왜 사람이 이상하게 의자도 없고 붕떠있니?」 (nobody floats, nobody sits on nothing)
+ - 「저 종 기술은 뭐야? 적이 전혀 타격을 안받는데」 (every button must visibly DO something to a foe, and the game must say once what it does)
+ - 「화려한 필살기는 나중에 습득하는거야?」 (he loves a splendid finishing move)
+ - To questions of design he has always answered 「권장안」: take the best option, build it, and tell him in plain words what was chosen.
+The journey between two red-moon nights a hundred years apart - ring the bell to cross between tonight and 1697 - is the heart of the whole story: each of the chapter's problems is solved by a deed in the other night.
+
+RULES OF THE DESIGN (GDD) that every outline must keep: no stretch without a fight or a danger longer than 5 minutes; about one new thing to learn per ten minutes; objective texts at most 16 characters; written lines cannot be changed, only blanks can be filled; what is left in 1697 is found tonight only if it would last a hundred years; a boss's weak point is prepared in 1697 before the fight, never waited for in the middle of it; a boss is SENT tonight, with the knell; puzzles are only push, stand, light and choose (no aiming); every piece ends with an anchor bell rung twice (once by a person of 1697, once by tonight's hunter), one more ring of sound on the map, the moon one step lower.
+
+HARD RULES. No git commit, push, checkout, reset, stash or clean (an autosave commits every few minutes). Never read, print or touch tools/android/**/*.keystore or keystore.properties. No pkill, no killall. No paid generation: only the main session generates. Never ask for or use a manuscript of the owner outside the repository: the story comes only from docs/v2 and the data of the two games. Original game: never copy names, characters, levels, music or the look of an existing game.
+Read economically: grep first, then the lines that matter; the big files (docs/v2/PIECE2.md 200 KB, PLAY_API.md, ENGINE_API.md, src/v2/game/index.js) only by section. Write your file early and improve it; the session can be cut off at any time.
