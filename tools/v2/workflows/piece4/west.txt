@@ -19,3 +19,5 @@ LOOK AT, large, on fold_open: node tools/v2/world2_shot.mjs --out /tmp/claude-0/
 CUT FIRST: the inside of the stable, the scaffold's detail, the slope's dressing. Never: step 3, both ways over the ditch, the lines of step 4.
 TRAPS: a ledge of 90 is climbed by a plain jump, 125 by none. HOST draws leans and plates from round 1 on; until then the slab shows as a part by its flag. A wall south of a talk spot hides the speaker. world_folds goes stale after every change of an area. An area flag missing in AREA_FLAGS means that the place never changes. The rail is +150 because no jump lands there: do not round it.
 TELL THE OTHERS: the table of all coordinates that differ from the sheet (MOVED), triangles and draws of each section, which part shows what.
+
+REQUEST (IRON-RULES, 13:59, logs/iron_rules.md "FOR WEST"), before you end: world/forge.js, beside `stillFires:` add `heats: now ? [] : [{ id: 'clasp', x: 1425, z: 2025, w: 150, d: 90, y: 0, when: 'done:ev6_smith', flag: 'p4_clasp_set' }],` and add 'heats' to the list of rows that are lifted (line 228). Without it the anvil never glows.

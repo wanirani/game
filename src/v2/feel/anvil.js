@@ -20,7 +20,7 @@ export function strokesLeft(sc) {
 /** where one hears it and how: O.on, O.db (0 = the file as it is), O.lp Hz, O.x O.y O.z = where it comes from. Far at the west gate, nearer with every place, close at the furnace; behind a wall it is darker and quieter, never gone */
 export function anvilPlace(area, h, O) {
   O.on = true; const id = area.id;
-  if (id === 'eshville_now') { const u = clamp((h.x - 300) / 4200, 0, 1); O.db = -18 - 5 * u; O.lp = 900 - 150 * u; O.x = -200; O.y = 60; O.z = 170; }
+  if (id === 'eshville_now') { const u = clamp((h.x - 300) / 4200, 0, 1); O.db = -16.5 - 6 * u; O.lp = 1000 - 250 * u; O.x = -200; O.y = 60; O.z = 170; }
   else if (id === 'inn_now') { O.db = -25; O.lp = 620; O.x = h.x - 300; O.y = h.y; O.z = h.z; }
   else if (id === 'west_now') { const u = clamp(h.z / 3000, 0, 1); O.db = -16 + 7 * u; O.lp = 1000 + 1200 * u * u; O.x = 1040; O.y = 0; O.z = 3100; }
   else if (id === 'forge_now') {

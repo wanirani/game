@@ -192,6 +192,7 @@ export function forge(era = 'now', flags = {}) {
       grates: now ? [[960, 590], [1080, 710], [960, 830]].map(([x, z], i) => ({ id: 'g' + (i + 1), x, z, w: 180, d: 24, up: 1.6, down: 1.2, warn: 0.8, dmg: 12, when: '!p4_seat_stone' })) : [],
       flames: now ? [1000, 1330, 1720, 2150].map((z, i) => ({ id: 'f' + (i + 1), x0: 2700, x1: 3100, z, d: 120, y: corridorY(z), on: 1.6, off: 1.4, warn: 0.5, dmg: 14, push: 60, when: '!p4_corridor_out', ...(i === 3 ? { last: true } : {}) })) : [],
       stillFires: now ? [{ id: 'r1', x: 826, z: 1080, w: 48, d: 150, y: 0, h: 150, flag: 'p4_hall_thaw', part: 'still_fire' }] : [],
+      heats: now ? [] : [{ id: 'clasp', x: AX - 75, z: AZ - 45, w: 150, d: 90, y: DN, when: 'done:ev6_smith', flag: 'p4_clasp_set' }],   // the white heat on the great anvil (PLAY_API 21); y = the floor of the hall
     },
     spawns: spawnAll, ways: now ? ['still_fire', 'scale_in', 'scale_door', 'cool_door'] : [],   // the parts that open in the course of the story: the validator's flood walks through them
     exits: [{ id: 'to_yard', ...rect(380, 675, 160, 34), to: 'west_' + era, spawn: 'from_forge', label: '요새 마당', locked: null, ...(now ? {} : { shutIf: wait, says: 'bell_unfinished' }) }],
@@ -226,7 +227,7 @@ export function forge(era = 'now', flags = {}) {
 /** the finished area, every height LIFT higher */
 function lifted(a) {
   const up = (o) => ({ ...o, y: (o.y ?? 0) + LIFT }), st = a.stage;
-  for (const k of ['parts', 'leans', 'flames', 'stillFires']) st[k] = st[k].map(up);
+  for (const k of ['parts', 'leans', 'flames', 'stillFires', 'heats']) st[k] = st[k].map(up);
   for (const k of ['actors', 'interact', 'anchors', 'changing']) a[k] = a[k].map(up);
   for (const it of a.interact) if (it.landing) it.landing = up(it.landing);
   for (const l of st.leans) l.top += LIFT;

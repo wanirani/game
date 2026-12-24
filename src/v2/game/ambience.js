@@ -160,7 +160,7 @@ export class Ambience {
       if (m.z) { const [z0, k0, z1, k1] = m.z, u = clamp((h.z - z0) / (z1 - z0), 0, 1); k *= k0 + (k1 - k0) * u * u; }
       if (m.song && (this.sung || this.awake || h.z > (this.def.hall ?? 1e9) - 120)) k = 0;   // her far song stops where she is, and for good once she is sent
     }
-    if (this.p4) { if (this.anvil.still > 0 && l[0] !== 'deep') k = 0; }   // Gareth has laid the hammer down: for two seconds only the deep
+    if (this.p4) { if (this.anvil.still > 0 && l[0] !== 'deep') k = 0; else if (this.anvil.n > 0 && this.area.id === 'eshville_now') k *= 0.62 + 0.38 * clamp(h.x / 1800, 0, 1); }   // Gareth has laid the hammer down: for two seconds only the deep
     return k * this.hall;
   }
   tick(dt) {
