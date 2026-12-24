@@ -33,7 +33,7 @@ export class DawnShow {
   constructor(ult) {
     this.u = ult; this.sc = ult.sc; this.look = null; this.on = false; this.off = false; try { this.off = new URLSearchParams(globalThis.location?.search ?? '').get('dawn') === '0'; } catch { /* no page */ }
     this.t = 0.001; this.tp = 0.001; this.cut = 0.001; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.dx = 0.5; this.dz = 0.5; this.vx = 0.5; this.vz = 0.5; this.far = 0.5; this.sd = 0.5; this.sr = 0.5; this.cd = 0.5; this.dk = 0.001; this.sun = 0.001; this.mo = 0.5; this.wk = 0.5; this.step = 0; this.gone = 0; this.hx = 0.5; this.hz = 0.5; this.n = 0;
-    this.gy = new Float32Array(7); this.jump = false; this.side = 0.5; this.rise = 0.5; this.up = 0.5; this.by = 0.5; this.rm = [1, 1, 1, 0]; this.rh = [1, 1, 1, 0]; this.r0 = ult.rim; this.r1 = ult.rimH; this.pos = { x: 0.5, y: 0.5, z: 0.5 };
+    this.gy = new Float32Array(7); this.jump = false; this.side = 0.5; this.wide = 0.5; this.rise = 0.5; this.up = 0.5; this.by = 0.5; this.rm = [1, 1, 1, 0]; this.rh = [1, 1, 1, 0]; this.r0 = ult.rim; this.r1 = ult.rimH; this.pos = { x: 0.5, y: 0.5, z: 0.5 };
   }
   get ok() { return this.look !== null; }
   make() { const fx = this.sc.fx; if (this.look) { try { if (fx && fx.gl === this.look.gl && !fx.gl.isContextLost()) this.look.dispose(); } catch { /* the old context is gone */ } } this.look = null; this.on = false; if (!fx || !fx.gl || !this._his()) return; try { this.look = new DawnLook(fx.gl, fx.tex); } catch (e) { this.off = true; console.warn('[v2g] the oath is drawn plainly:', String(e?.message ?? e)); } }
@@ -56,8 +56,9 @@ export class DawnShow {
   _start(h) {
     const u = this.u, sc = this.sc, fx = sc.fx, c = sc.cam, L = this.look; u.stop(); this.on = true; u.on = true; u.rim = this.rm; u.rimH = this.rh; this.n++; this.cut = 0; this.t = this.tp = h.actT ?? 0; this.x = h.x; this.y = h.y; this.z = h.z; const dl = Math.hypot(h.dirX, h.dirZ) || 1; this.dx = h.dirX / dl; this.dz = h.dirZ / dl; this.mo = 0; this.wk = 0; this.step = 0; this.gone = 0; u.idN = 0;
     this.far = Math.min(TUNE.bran.oath.far, this._free(this.dx, this.dz, 700) - 34); this._view(c); this.sd = clamp(this._free(this.vx, this.vz, 1200) - 80, 240, 1000); this.sr = 0.245 * (500 + this.sd); this.by = Math.min(this.y, this._g(this.x + this.dx * this.side + this.vx * this.sd, this.z + this.dz * this.side + this.vz * this.sd)); u.vx = this.vx; u.vz = this.vz; u.x = this.x; u.y = this.y; u.z = this.z; u.mD = 1e5;
-    for (let i = 0; i < 6; i++) this.gy[i] = this._g(this.x + this.dz * SLOT[i], this.z - this.dx * SLOT[i]); this.gy[6] = this.y; const W = sc.W;
-    L.clear(); L.low = fx.tier === 'low'; L.S.dir[0] = this.dx; L.S.dir[1] = this.dz; L.ground(this.x, this.z, this.y, 760, (x, z) => groundAt(W, x, z, this.y + 60)); fx.rings.ready();
+    for (let i = 0; i < 6; i++) this.gy[i] = this._g(this.x + this.dz * SLOT[i], this.z - this.dx * SLOT[i]); this.gy[6] = this.y; { const f = this.far * 0.6, a = this.x + this.dx * f, b = this.z + this.dz * f, g = this._g(a, b), p = this._g(a + this.dz * 262, b - this.dx * 262), q = this._g(a - this.dz * 262, b + this.dx * 262); this.wide = Math.abs(p - g) > 40 || Math.abs(q - g) > 40 ? -0.06 : 0.26; }   // (between two walls the row stays as narrow as it came)
+    const W = sc.W;
+    L.clear(); L.low = fx.tier === 'low'; L.S.dir[0] = this.dx; L.S.dir[1] = this.dz; L.ground(this.x, this.z, this.y, 680, (x, z) => groundAt(W, x, z, this.y + 60)); fx.rings.ready();
     fx.particles.emit(LK.set, this.x + this.dx * 26, this.y, this.z + this.dz * 26, 0, 1, 0, 1, this.y); this._s('shield_set');
   }
   _g(x, z) { const g = groundAt(this.sc.W, x, z, this.y + 60); return g > this.y - 700 && g < this.y + 60 ? g : this.y; }
@@ -77,7 +78,7 @@ export class DawnShow {
       const p = sg * a * CAND[i * 3], d = CAND[i * 3 + 1], up = CAND[i * 3 + 2], cs = Math.cos(p), sn = Math.sin(p), vx = fx * cs + fz * sn, vz = fz * cs - fx * sn; if (this._sight(vx, vz, 540 * d, 122 + up)) { bx = vx; bz = vz; bd = d; bu = up; break; }
     } this.vx = bx; this.vz = bz; this.cd = bd; this.up = bu; this.jump = bx * fx + bz * fz < 0.5; { const c2 = bx * this.dx + bz * this.dz; this.side = clamp((0.86 - c2) / 0.6, 0, 1) * Math.min(150, this.far * 0.3); }
     // stairs and ledges behind him: how high the eye must be to see his knees over them
-    let e = 0; for (let s = 60; s <= 540; s += 30) { const g = groundAt(this.sc.W, this.x - bx * s, this.z - bz * s, this.y + 330) - this.y; if (g > 6 && g < 340) { const q = (g + 16 - 30) / s; if (q > e) e = q; } } this.rise = e;
+    let e = 0; const B = this.sc.W.boxes; for (let s = 60; s <= 510 * bd; s += 30) { const x = this.x - bx * s, z = this.z - bz * s; for (let i = 0; i < B.length; i++) { const b = B[i], g = b.y1 - this.y; if (!b.walk || g < 6 || g > 330 || b.y0 > this.y + 50 || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; const q = (g - 14) / s; if (q > e) e = q; } } this.rise = e;   // (a wall that begins over the floor is one the room is cut open at: it is not drawn)
   }
   _sight(vx, vz, d, h) {
     const O = this.sc._occ, n = this.sc._occN, x = this.x, y = this.y, z = this.z; for (let s = -1; s < 2; s++) {   // (three lines side by side: his body and what stands next to him)
@@ -101,7 +102,7 @@ export class DawnShow {
   }
   _at(i) { const O = TUNE.bran.oath; return O.shields[0] + (O.shields[1] - O.shields[0]) * i / (O.n - 1); }
   _front(t) { const O = TUNE.bran.oath; return 6 + Math.max(0, this.far - 6) * clamp((t - O.run[0]) / (O.run[1] - O.run[0]), 0, 1); }
-  _sp(t) { const O = TUNE.bran.oath; return 1 + 0.26 * ss(O.run[0], O.run[1] + 0.2, t); }
+  _sp(t) { const O = TUNE.bran.oath; return 1 + this.wide * ss(O.run[0], O.run[1] + 0.2, t); }
   _px(i, t = this.t) { return this.x + this.dz * SLOT[i] * this._sp(t) + this.dx * this._front(t); }
   _pz(i, t = this.t) { return this.z - this.dx * SLOT[i] * this._sp(t) + this.dz * this._front(t); }
   lift(t = this.t) { if (!this.on || this.cut > 0) return 0; const S = TUNE.bran.oath.hammer, u = (t - S + UP) / UP; if (u <= 0 || u >= 1) return 0; return 78 * (u < 0.6 ? 1 - Math.pow(1 - u / 0.6, 2.2) : 1 - Math.pow((u - 0.6) / 0.4, 2.6)); }
@@ -125,7 +126,7 @@ export class DawnShow {
     { const y = this.y + 60, w = m[3] * sx + m[7] * y + m[11] * sz + m[15], P = S.sunP; P[0] = w > 1 ? (m[0] * sx + m[4] * y + m[8] * sz + m[12]) / w : 0; P[1] = w > 1 ? (m[1] * sx + m[5] * y + m[9] * sz + m[13]) / w : 0; P[2] = sun; P[3] = 0.55; const W = S.warm; W[0] = 0.95; W[1] = 0.46; W[2] = 0.17; } S.sunO[0] = sx - this.x; S.sunO[1] = sz - this.z;
     // the floor
     const L = S.line, run = ss(O.line - 0.04, O.line + 0.26, t); L[0] = 246 * run; L[1] = (t > O.line - 0.04 ? 1 : 0) * (0.86 + 0.14 * Math.sin(t * 21)) * c * (1 - ss(0.7, END, aft)); L[2] = 0; L[3] = t > O.line - 0.04 ? (1 - ss(O.line + 0.22, O.line + 0.5, t)) * 1.2 : 0;
-    const A = S.light; A[0] = sun; A[1] = 330 + 330 * ss(1.4, 1.95, t); A[2] = 0.8 * sun; const gr = 1 + 0.42 * ss(O.run[0], O.run[1] + 0.2, t); A[3] = gr; S.grow[0] = gr; const sp = 1 + (gr - 1) * 0.62; const Q = S.blow; if (aft > 0) { Q[0] = 128 + 184 * out3(aft / 0.32); Q[1] = 1 - ss(0.2, 0.62, aft); Q[2] = Math.exp(-aft * 3); Q[3] = (1 - ss(0.45, 1.25, aft)) * c; } else Q[1] = Q[3] = 0;
+    const A = S.light; A[0] = sun; A[1] = 330 + 330 * ss(1.4, 1.95, t); A[2] = 0.8 * sun; const gr = 1 + 0.42 * ss(O.run[0], O.run[1] + 0.2, t); A[3] = gr; S.grow[0] = gr; const sp = this._sp(t); const Q = S.blow; if (aft > 0) { Q[0] = 128 + 184 * out3(aft / 0.32); Q[1] = 1 - ss(0.2, 0.62, aft); Q[2] = Math.exp(-aft * 3); Q[3] = (1 - ss(0.45, 1.25, aft)) * c; } else Q[1] = Q[3] = 0;
     // the six
     let any = false, bm = false; const M = S.men, G = S.menQ, V = S.seven, BM = S.beam, fr = this._front(t), lean = ss(1.12, 1.27, t) * (1 - 0.55 * ss(O.run[1], O.run[1] + 0.2, t)), stp = gr * 0.9 * (t > O.run[0] && t < O.run[1] ? Math.abs(Math.sin((t - O.run[0]) / 0.125 * Math.PI)) * 6 : 0);
     for (let i = 0; i < 6; i++) {
@@ -145,7 +146,7 @@ export class DawnShow {
   over(a, vp, eye) { return this.look.over(vp, eye, this.sc.camR); }
   /** every program and buffer of it is drawn once while the area loads */
   warm(end) {
-    this.need(); if (this.look === null) return; if (end) { this.stop(); return; } const sc = this.sc, h = sc.sim.hero, c = sc.cam, fx = sc.fx, L = this.look; if (sc.sim.kit.id !== 'bran') return; this.on = true; this.u.on = true; this.x = h.x; this.y = h.y; this.z = h.z; this.dx = 0; this.dz = 1; this.far = 200; this._view(c); this.sd = 500; this.sr = 260; this.cut = 0; this.gy.fill(h.y); L.S.dir[0] = 0; L.S.dir[1] = 1; L.ground(h.x, h.z, h.y, 760, () => h.y); this.t = this.tp = TUNE.bran.oath.hammer + 0.02;
+    this.need(); if (this.look === null) return; if (end) { this.stop(); return; } const sc = this.sc, h = sc.sim.hero, c = sc.cam, fx = sc.fx, L = this.look; if (sc.sim.kit.id !== 'bran') return; this.on = true; this.u.on = true; this.x = h.x; this.y = h.y; this.z = h.z; this.dx = 0; this.dz = 1; this.far = 200; this._view(c); this.sd = 500; this.sr = 260; this.cut = 0; this.gy.fill(h.y); L.S.dir[0] = 0; L.S.dir[1] = 1; L.ground(h.x, h.z, h.y, 680, () => h.y); this.t = this.tp = TUNE.bran.oath.hammer + 0.02;
     for (const k in LK) if (LK[k].sprite !== undefined) fx.particles.emit(LK[k], h.x + 50, h.y + 40, h.z, 0, 1, 0, 0.4, h.y);
   }
 }

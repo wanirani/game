@@ -403,7 +403,7 @@ function branFeet(h, st, w) {
 /** the shield's stance over whatever clip runs ('' = the clip decides) */
 function branWant(ch, h, st) {
   const H = ch.rig.hold; if (H === null || H === undefined) return;
-  H.want = h.dead || st === 'hurt' ? '' : st === 'shield' || st === 'surge' || st === 'ram' || st === 'shove' || st === 'heave' ? 'guard' : st === 'bronze' ? 'thrust' : st === 'oath' && h.actT < TUNE.bran.oath.hammer - 0.36 ? (h.actT > 0.14 ? 'plant' : 'guard') : st === 'plant' ? (h.actT > 0.12 ? 'plant' : 'guard') : st === 'attack' && h.move !== null && h.move.kind === 'plunge' ? (h.plungeLand === null ? 'guard' : 'plant') : '';
+  H.want = h.dead || st === 'hurt' ? '' : st === 'shield' || st === 'surge' || st === 'ram' || st === 'shove' || st === 'heave' ? 'guard' : st === 'bronze' ? (h.actT < 0.3 ? 'ring' : '') : st === 'oath' && h.actT < TUNE.bran.oath.hammer - 0.36 ? (h.actT > 0.14 ? 'plant' : 'guard') : st === 'plant' ? (h.actT > 0.12 ? 'plant' : 'guard') : st === 'attack' && h.move !== null && h.move.kind === 'plunge' ? (h.plungeLand === null ? 'guard' : 'plant') : '';
 }
 /** line of points: at a .. b -> c .. d */
 const span = (t, a, b, c, d) => c + (d - c) * clamp((t - a) / (b - a), 0, 1);
