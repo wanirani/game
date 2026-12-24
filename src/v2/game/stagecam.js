@@ -258,11 +258,18 @@ export class StageCam {
   sit(x, z, dx, dz, kind = 'board', where = null) { const s = this.seat, h = this.sc.sim?.hero; if (!h) return; s.on = true; s.k = 1; s.x = x; s.z = z; s.y = h.y; s.dx = dx; s.dz = dz; this.turnHero(dx, dz); s.clip = seatOf(this.sc.heroA, kind, where); this._heroClip(s.clip); this.sc.heroA.anim.play('idle', { fade: 0, restart: true }); }
   /** tonight's convent: Sera waits in the court (her light comes when he calls), but in her talks she stands beside him. Under the first cut she is put near him; she stays until he has walked on, calls her light or fights - then she is in the court again */
   _bring(d) {
+    if (this.host.piece >= 4 && this.sc.heroId !== 'bran') this._bringBran(d);
     const sc = this.sc, C = this.comp, h = sc.sim.hero; if (sc.area?.id !== 'convent_now' || !this._castOf(d).includes('sera')) return;
     const p = sc.people.byId('sera'); if (!p || !p.on || (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 300 * 300) { if (C.p !== null) C.k = 1; return; }
     if (C.p === null) { C.p = p; C.x = p.x; C.y = p.y; C.z = p.z; C.dx = p.a3.dx; C.dz = p.a3.dz; C.solid = p.solid; C.put = p.put; C.look = p.look; C.hx = p.hx; C.hz = p.hz; } C.k = 1; p.comes = true; p.solid = false;
     const s = h.x > 640 && h.dirX < -0.25 ? 1 : -1; for (const r of [92, 78, 112, 64]) for (const a of [0, 24, -24, 48, -48, 75, -75, 180, 156, -156]) { const x = h.x + s * Math.cos(a * D2R) * r, z = h.z + Math.sin(a * D2R) * r; if (this._stand(h, x, z, { y: h.y, p })) { this.beside(x, z); return; } }
     this.beside(h.x + s * 74, h.z - 20);
+  }
+  /** PIECE 4: Bran waits at his own places (area.waits), but whoever has a line in a talk stands beside the hunter: under the first cut he is set down near him. Not while the rules have him on a mark, nor before he is free (then he is one of the place's own people) */
+  _bringBran(d) {
+    const sc = this.sc, h = sc.sim.hero, p = sc.people.byId('bran'), A = sc.sim.ally; if (p === null || p.waits !== true || sc.people.waits === null || h.dead || !this._castOf(d).includes('bran')) return;
+    if (A && A.on ? (A.x - h.x) ** 2 + (A.z - h.z) ** 2 < 600 * 600 : p.on && Math.abs(p.y - h.y) < 60 && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 240 * 240) return;
+    for (const r of [104, 88, 124]) for (const a of [0, 180, 24, 156, -24, -156, 50, 130, -50, -130, 90, -90]) { const x = h.x + Math.cos(a * D2R) * r, z = h.z + Math.sin(a * D2R) * r; if (this._stand(h, x, z, { y: h.y, p })) { sc.people.standAt(p, x, h.y, z, h.x - x, h.z - z); return; } }
   }
   /** PIECE 2 (duo.js): under the veil of a swap whoever came along for a talk is where she lives again, and the play camera has the picture */
   part() { const p = this.comp.p; if (p !== null) { if (this.sc.people.list.indexOf(p) >= 0) this._home(); else this.comp.p = null; } if (this.mode !== '') this._release(true); this._mist(false); }

@@ -415,8 +415,8 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 | 14 | `ev6_chain_first` | 219.5 | `trigger` `{ event: 'ranch.chain' }` | the ranch yard | — | a chain whistles before he is seen; a red line on the ground; lesson `chain_hook`; wakes `ranch_chain` | — |
 | 15 | `ev6_chain_clear` | 220.5 | `group.clear` `{ group: 'ranch_chain' }` | the ranch yard | Greta | the slope is free | — |
 | 16 | `ev6_ditch` | 221.5 | `trigger` `{ event: 'yard.ditch' }` · `era:now`, `!p4_slab_over` | the fort yard, near side | the hunter (inner) | *film* `ditch_gap`; objective `yard_to_past`; save | — |
-| 17 | `ev6_osvin` | 222 | `section.enter` `{ id: 'yard' }` · `era:past`, `!p4_slab_over` | the fort yard, 1697 | Osvin, the hunter | one lamp in a yard built for forty; objective `save_cart` | — |
-| 18 | `ev6_cart` | 223 | `trigger` `{ event: 'cart.near' }` · `era:past`, `done:ev6_osvin`, `!p4_slab_over` | the ranch, 1697 | the carter | honey lamps, horses pull at their ropes; wakes `cart_corpses` | — |
+| 17 | `ev6_osvin` | 222 | `section.enter` `{ id: 'yard' }` · `era:past`, `!p4_slab_over` | the fort yard, 1697 | Osvin, the hunter | one lamp in a yard built for forty; objective `save_cart` (`back_to_osvin` when the dead at the cart already lie) | — |
+| 18 | `ev6_cart` | 223 | `trigger` `{ event: 'cart.near' }` · `era:past`, `!done:ev6_cart_clear`, `!p4_slab_over` | the ranch, 1697 | the carter | honey lamps, horses pull at their ropes; wakes `cart_corpses` | — |
 | 19 | `ev6_cart_clear` | 225 | `group.clear` `{ group: 'cart_corpses' }` | the ranch, 1697 | the carter | the cart rolls up the slope behind the cut; objective `back_to_osvin` | — |
 | 20 | `ev6_slab_ready` | 226 | `trigger` `{ event: 'slab.near' }` · `done:ev6_cart_clear`, `!p4_slab_over` | the ditch, 1697 | Osvin | lesson `lean`; objective `lean_slab` | — |
 | 21 | `ev6_slab` | 226.6 | `play.lean` `{ id: 'slab' }` | the ditch, 1697 | Osvin, the hunter | the slab drops home: thud, dust; toast `slab_home`; chronicle `ditch_stone`; objective `yard_back`; save | `p4_slab_over` `pending_change` |

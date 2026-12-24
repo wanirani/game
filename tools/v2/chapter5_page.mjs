@@ -35,7 +35,8 @@ export function install5() {
     C.pages.push(o); return true;
   };
   C.putAway = () => { for (const e of sc.sim.enemies) if (e.kind === 'gareth' && !e.dead) { e.dead = true; e.state = 'dead'; e.active = false; } };
-  C.twins = () => { const L = [], P = sc.people.list.filter((p) => p.on).map((p) => p.def.model ?? p.id); for (const m of new Set(P)) if (P.filter((q) => q === m).length > 1 && !/villager|smith|carter/.test(m)) L.push(m); if (sc.ally?.st && P.includes('bran')) L.push('bran (the called one as well)'); return L; };
+  C.twins = () => { const L = [], P = sc.people.list.filter((p) => p.on).map((p) => p.def.model ?? p.id); for (const m of new Set(P)) { const Q = sc.people.list.filter((p) => p.on && (p.def.model ?? p.id) === m); if (Q.length > 1 && !/villager|smith|carter/.test(m) && Q.some((a, i) => Q.some((b, j) => j > i && Math.hypot(a.x - b.x, a.z - b.z) < 900))) L.push(m); }   // (twice within one picture: Osvin at the gate and Osvin at the anvil are never seen together)
+    if (sc.ally?.st && P.includes('bran')) L.push('bran (the called one as well)'); return L; };
 }
 
 const act = async ({ G, ev, name, k, id, s, until, hand }) => {
@@ -45,7 +46,7 @@ const act = async ({ G, ev, name, k, id, s, until, hand }) => {
     return p && (t.sec === SEC[id] || t.run || !t.idle) ? { how: 'real' } : { how: 'real', fail: p ? `he stands in ${t.sec}, not in ${id}` : 'no free floor at ' + id };
   }
   if (k === 'trigger' && EVT[id]) {
-    const t = await ev((q) => window.__c4.trig(q), id); if (!t) return hand('trigger', { id, event: EVT[id] }, `no trigger "${id}"`);
+    const t = (await ev((q) => window.__c4.trig(q), id)) ?? (await ev((q) => window.__c4.trig(q), EVT[id])); if (!t) return hand('trigger', { id, event: EVT[id] }, `no trigger "${id}"`);
     await ev(([x, z]) => window.__c4.put(x, z, 0, 90), t); await wait(10); if (await heard('trigger:' + EVT[id])) return { how: 'real' };
     await ev(() => window.__c4.look()); return { how: 'real', soft: 'its box did not fire (he stood in it already, or was set down elsewhere)' };
   }

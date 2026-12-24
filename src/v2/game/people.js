@@ -140,7 +140,7 @@ export class People {
   _wait(sc, p, hero, flag, busy) {
     const W = this.waits, A = sc.sim.ally, at = this.stood; if (sc.heroId === 'bran' || p.put) return false;
     if (A && A.on && A.state === 'stand') { at.x = A.x; at.y = A.y; at.z = A.z; at.face[0] = A.dirX; at.face[1] = A.dirZ; at.n = 1; }
-    if (busy && at.n === 1 && (sc.ally.st === '' || (A && A.state === 'go'))) { at.n = 0; p.wait = null; this._waitAt(p, at, at.y); return true; }   // a talk has begun and the rules let the called one go: he stays where he stood, he does not speak from another room
+    if (busy && at.n === 1 && (sc.ally.st === '' || (A && A.state === 'go'))) { at.n = 0; p.wait = null; this._waitAt(p, at, at.y); sc.ally._end(); return true; }   // (his other body goes in the same moment: he stood there twice) a talk has begun and the rules let the called one go: he stays where he stood, he does not speak from another room
     if (sc.ally.st !== '') return p.wait === at && busy; if (!busy) at.n = 0; let b = null, bd = 1e12;
     for (let i = 0; i < W.length; i++) { const q = W[i]; if (q.when && !flag(q.when)) continue; const dx = q.x - hero.x, dz = q.z - hero.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = q; } } if (b === null) return false;
     if (p.wait === null || (p.wait !== b && !busy && (!p.on || (p.x - hero.x) ** 2 + (p.z - hero.z) ** 2 > 250000))) {
@@ -150,6 +150,8 @@ export class People {
   }
   /** a relief told again after a load: he stands beside that brother for the talk */
   standBy(e) { const at = this.stood, p = this.byId('bran'); if (p === null || p.waits !== true) return; at.x = e.x + 78; at.y = e.y; at.z = e.z + 26; at.face[0] = -0.95; at.face[1] = -0.31; at.n = 0; this._waitAt(p, at, at.y); }
+  /** set down there for a talk (stagecam.js _bringBran); he goes back to his waiting place once the hunter is far from him */
+  standAt(p, x, y, z, dx, dz) { const at = this.stood, l = Math.hypot(dx, dz) || 1; at.x = x; at.y = y; at.z = z; at.face[0] = dx / l; at.face[1] = dz / l; at.n = 0; this._waitAt(p, at, y); p.on = true; }
   _waitAt(p, b, y) { p.wait = b; p.x = b.x; p.z = b.z; p.y = y; const f = b.face ?? HOME; p.hx = f[0]; p.hz = f[1]; p.a3.dx = f[0]; p.a3.dz = f[1]; p.pose = 'idle'; p.clip = 'idle'; p.turns = true; p.solid = false; p.fresh = false; }
   tick(sc, dt, hero, enemies, flag, hidden, busy) {
     const dir = sc.host?.dir; if (dir && dir.d !== this.hand.d) { this.hand.belt = false; this._handed(sc, dir); } this._belt(sc, dir, hero, dt);   // (hand.hero = the hunter's own gesture on this page: stagecam.js _bodies asks for it)

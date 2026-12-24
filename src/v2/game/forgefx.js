@@ -69,7 +69,8 @@ export class ForgeFx {
       case 'kneels': { const f = this._foe(a.by ?? a.id); if (f !== null) { f.kn = 1; f.rel = -1; fx.particles.emit(SETTLE, f.e.x, f.e._gy ?? f.e.y, f.e.z, 0, 1, 0, 1, f.e._gy ?? f.e.y); } return; }
       case 'risesAgain': { const f = this._foe(a.by ?? a.id); if (f !== null) { f.kn = 0; f.rel = -1; const q = f.e, g = q._gy ?? q.y; fx.particles.emit(RISE, q.x, g, q.z, 0, 1, 0, 16, g); fx.light(q.x, g + 50, q.z - 30, 260, L_FIRE, 1.1, 0.5, 0, 0); } return; }
       case 'clasp': if (a.shut !== true) this._clasp(a, fx); return;
-      case 'claspShut': { const f = this._foe(a.id); if (f !== null) { this._collar(f.e, V3); fx.playAt(PRESET_IDS['iron.dull'], V3[0], V3[1], V3[2] - 8, 0, -1, 1, V3[0], V3[1], V3[2]); } return; }
+      case 'claspShut': { const f = this._foe(a.id); if (f !== null) { this._collar(f.e, V3); this._s('clasp_shut', f.e);   // (feel/iron.js waits for 'clasp' with `shut`, the rules say 'claspShut': nobody sounded the end of his opening)
+        fx.playAt(PRESET_IDS['iron.dull'], V3[0], V3[1], V3[2] - 8, 0, -1, 1, V3[0], V3[1], V3[2]); } return; }
       case 'lock': { if (!a || a.at === undefined) return;   /* (the hunter's own lock-on has this name too) */ const f = this._foe(a.id); if (f !== null) { this._collar(f.e, V3); fx.particles.emit(CHIPS, V3[0], V3[1], V3[2] - 8, 0, 1, 0, 0.7, f.e._gy ?? f.e.y); fx.quads.billboard(K.RING, V3[0], V3[1], V3[2] + 60, 34, 0.24, EMBER, 0.3, 1.1, 0.01); } return; }
       case 'ring': { if (!a || a.n === undefined) return; const c = this.cap ?? sc.sim.cap; if (c) { fx.particles.emit(CHIPS, c.ax, c.rings[0].y, c.az, 0, 1, 0, 1.6, c.rings[0].y); fx.light(c.ax, c.rings[0].y + 90, c.az - 30, 420, L_FIRE, 1.4, 0.4, 0, 0); this._stroke(1); } return; }
       case 'shieldWall': { const f = this._foe(a.id), h = sc.sim.hero; if (f !== null) { this._wall(h.x, h.y, h.z, h.dirX, h.dirZ, sc.sim.cap?.wall ?? 2.4, 0); this.wall.k = 1; } return; }

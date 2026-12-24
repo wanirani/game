@@ -21,7 +21,7 @@ if (mode === 'build' && CH2) {
   const dir = String(A.from || '/tmp/claude-0/v3d/p2/verify3/walk/saves'), files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort(), scenes = [];
   for (const { id, name, after, min } of CH5 ? LIST4 : LIST2) {
     const f = files.find((x) => x.replace(/^\d+_/, '') === after + '.json'); if (!f) { console.error('no save for', id, after); process.exit(1); }
-    const o = JSON.parse(fs.readFileSync(`${dir}/${f}`, 'utf8')), s = structuredClone(o.save ?? o); delete s.t; delete s.why; s.hp = null; s.pt = min * 60; if (s.scr) s.scr = { ...s.scr, chip: false, read: [] };
+    const o = JSON.parse(fs.readFileSync(`${dir}/${f}`, 'utf8')), s = typeof o.save === 'string' ? JSON.parse(o.save) : structuredClone(o.save ?? o); delete s.t; delete s.why; s.hp = null; s.pt = min * 60; if (s.scr) s.scr = { ...s.scr, chip: false, read: [] };
     if (!s.story.done.includes(after)) { console.error('the save of', id, 'does not hold', after); process.exit(1); }
     scenes.push({ id, name, min, era: s.era, after, save: s }); console.log(id, f, s.area, s.era, JSON.stringify(s).length);
   }

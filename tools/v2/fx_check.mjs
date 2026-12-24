@@ -59,6 +59,11 @@ const SILENT = {
   'death.skeleton': 1, 'death.mage.crystal': 1, 'death.corpse': 1, 'death.ghost': 1, 'death.armor.flame': 1, 'death.bat': 1,
   // FX3: a hidden ghost turning solid for its swoop (the swoop's own voice follows) and thinning again; the standing beam and the beat of the bell posts (four times in three seconds, for ever)
   'ghost.gather': 1, 'ghost.thin': 1, 'bell.post.beat': 1,
+  // PIECE 4: Bran's ring - the rules sound it on the same line (src/v2/play/bran.js: sound(S, 'bran.bell', h) before hooks.fx)
+  'bran.bell': 1,
+  // PIECE 4: the dull answer of black iron ALONE. An ordinary blow never comes here (presets.js dull() asks for the blow's own sound); it is played alone after a blow of a bell or the great blow
+  // (ultshow.js hit: 'bell.strike') and when the captain's clasp shuts (game/forgefx.js: 'clasp_shut' on the line before)
+  'iron.dull': 1,
 };
 // ── 1. 부팅 + 모든 프리셋 (두 화면) ──
 for (const vp of ['fold_open', 'phone2']) {

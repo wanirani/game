@@ -142,3 +142,4 @@ in, 15:34, engine: L13 (the four lines)
 - **L14 (UGLY, weight, once) main session / FORGE-A:** ranch tonight from 560,1500: env 69,243 triangles (stop 60,000, limit 76,000; my measurement of the frozen copy with my own L1 was 54,467). The torn walls of the fort are seen from there at full detail. Proposal: far form of the walls for road, ranch and slope, or a check with world_folds at this place.
 - MY SET-UP, no finding: the picture `yo` (1000,2420 with the slab) is a point in the ditch without floor.
 - Both logs joined in verify1_worst.md (15:34). My waiting scripts are ended, scratch copy `live/` removed.
+in, 15:39, cast_fx: L6 (red lane, hook, chain: src/v2/game/forgefx.js; seen in own strips west_now + west_past, not in honest play yet) · L7 (his texture darkened as a whole, tools/v2/body4_soot.py stage 2; no edit in cast.js) · grey sparks on black iron (preset iron.dull)

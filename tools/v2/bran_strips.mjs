@@ -1,5 +1,5 @@
 // BRAN AND THE CAPTAIN AS STRIPS OF PICTURES (PIECE 4): the test yard of the running game (?piece=4&hero=bran&area=lab2), his hands scripted, a picture every few ticks, cut out round him.
-//   node tools/v2/bran_strips.mjs --out <dir> [--only combo,shove] [--every 6] [--device fold_open] [--w 420] [--h 380] [--full] [--res 1]
+//   node tools/v2/bran_strips.mjs --out <dir> [--only combo,shove] [--every 6] [--device fold_open] [--w 420] [--h 380] [--full] [--res 1] [--captain gareth]   (gareth: the real captain meets the shield, not the yard's)
 // Acts: see ACTS. Prints for the shove: the gap between shield and shoulder (px) a picture. Pictures <out>/<act>.jpg (python3 + PIL).
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -34,7 +34,7 @@ try {
   await page.evaluate(() => {   // the gap between the shield's front and the nearest of the captain's iron (px; < 0 = inside), and how far each of their feet went since the last call
     const FZ = [[0, 12.5], [8, 10.6], [16, 6.5], [24, 3.7], [29, 1]], front = (x) => { x = Math.abs(x); for (let i = 1; i < FZ.length; i++) if (x <= FZ[i][0]) { const a = FZ[i - 1], b = FZ[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return 1; }; let F0 = null;
     window.__gap = (sc, h, e) => {
-      const A = sc.heroA, B = e._a3, W = A.offMatrix(A.place(h.x, sc.visY, h.z)); if (!W || B.kind !== 'yard_captain') return undefined; const s2 = W[0] ** 2 + W[1] ** 2 + W[2] ** 2, M = B.place(e.x, e.y, e.z), J = B.rig.jm; let best = 1e9, n = 0;
+      const A = sc.heroA, B = e._a3, W = A.offMatrix(A.place(h.x, sc.visY, h.z)); if (!W || (B.kind !== 'yard_captain' && B.kind !== 'gareth')) return undefined; const s2 = W[0] ** 2 + W[1] ** 2 + W[2] ** 2, M = B.place(e.x, e.y, e.z), J = B.rig.jm; let best = 1e9, n = 0;
       for (const p of B.asset.model.prims) { if (!p.pos || !p.joints) continue; for (let i = 0; i < p.pos.length / 3; i += 2) {
         let x = 0, y = 0, z = 0; const a = p.pos[i * 3], b = p.pos[i * 3 + 1], c = p.pos[i * 3 + 2]; for (let k = 0; k < 4; k++) { const w = p.weights[i * 4 + k]; if (!w) continue; const j = p.joints[i * 4 + k] * 12; x += w * (J[j] * a + J[j + 1] * b + J[j + 2] * c + J[j + 3]); y += w * (J[j + 4] * a + J[j + 5] * b + J[j + 6] * c + J[j + 7]); z += w * (J[j + 8] * a + J[j + 9] * b + J[j + 10] * c + J[j + 11]); }
         const X = M[0] * x + M[4] * y + M[8] * z + M[12] - W[12], Y = M[1] * x + M[5] * y + M[9] * z + M[13] - W[13], Z = M[2] * x + M[6] * y + M[10] * z + M[14] - W[14], lx = (W[0] * X + W[1] * Y + W[2] * Z) / s2, ly = (W[4] * X + W[5] * Y + W[6] * Z) / s2, lz = (W[8] * X + W[9] * Y + W[10] * Z) / s2; n++;
@@ -44,7 +44,7 @@ try {
     };
   });
   for (const [name, o] of Object.entries(ACTS)) {
-    if (only && !only.includes(name)) continue; const ev = o.every && !A.every ? o.every : EV;
+    if (only && !only.includes(name)) continue; const ev = o.every && !A.every ? o.every : EV; if (A.captain) for (const f of o.foes) if (f[0] === 'yard_captain') f[0] = String(A.captain);
     await page.evaluate(([o]) => {
       const g = window.__game, sc = window.__v2.scene, S = sc.sim, h = S.hero; g._pageHidden = true; for (const p of sc.still?.list ?? []) p.x = -900; for (const e of S.enemies) { if (e._a3) sc._free?.(e._a3); } S.enemies.length = 0; sc.actors.length = 0; h.x = 620; h.z = 480; h.vx = h.vz = 0; h.dirX = 1; h.dirZ = 0; h.act = null; h.move = null; h.hp = h.hpMax; h.lock = null; h.bellCd = h.callCd = 0; S.bran.rays = o.rays ?? 0; sc.heroA.dx = 1; sc.heroA.dz = 0; sc.cam.snap = true; sc.hud.draw = () => {};
       const F = o.foes.map(([k, dx, dz, act]) => { const e = S.addEnemy({ kind: k, x: h.x + dx, z: h.z + dz, active: true }); e.cd = act ? 0.45 : 99; e.dirX = dx > 0 ? -1 : 1; e.dirZ = 0; if (k === 'skeleton_soldier') e.hp = e.hpMax = 200; return e; });
@@ -56,7 +56,7 @@ try {
         S.__up.call(this, dt, I);
         if (o.blows && o.blows.includes(i)) { this._hx = -1; this._hz = 0; h.parryT = 0; h.ifr = 0; this._hurt(6, { e: { x: h.x + 60, z: h.z, dead: true, def: {} }, atk: CH, shot: null }); } if (o.parry === i) { this._hx = -1; this._hz = 0; this._hurt(6, { e: F[0], atk: CH, shot: null }); }
       };
-      Y.warm = true; for (let k = 0; k < 50; k++) { for (const e of F) e.cd = Math.max(e.cd, 0.45); g.tick(1 / 60); } Y.warm = false; Y.i = 0; if (o.foes.length) for (const [i, e] of F.entries()) { e.x = h.x + o.foes[i][1]; e.z = h.z + o.foes[i][2]; }
+      Y.warm = true; for (let k = 0; k < 50; k++) { for (const e of F) e.cd = Math.max(e.cd, 0.45); g.tick(1 / 60); } Y.warm = false; Y.i = 0; if (S.cap && S.cap.e) { S.cap.first = 'charge'; S.cap.count = 9; } if (o.foes.length) for (const [i, e] of F.entries()) { e.x = h.x + o.foes[i][1]; e.z = h.z + o.foes[i][2]; }
     }, [o]);
     if (o.meet !== undefined) { await page.evaluate(() => { const g = window.__game, S = window.__v2.scene.sim; for (let k = 0; k < 400 && S.meet === null; k++) { g.tick(1 / 60); if (k % 20 === 0) g.render(); } }); }
     const files = [], lines = [];

@@ -103,9 +103,9 @@ export const P4_EVENTS = [
   // ═════════ 222–231 다릿돌 ═════════
   /* 17 */ { id: 'ev6_osvin', minute: '222-228', on: 'section.enter', match: { id: 'yard' }, if: ['era:past', '!p4_slab_over'], steps: [
     ['say', 'p4.osvin'],
-    ['objective', 'save_cart'],
+    ['if', ['done:ev6_cart_clear'], [['objective', 'back_to_osvin']], [['objective', 'save_cart']]],   // (who took the ranch bell first has already met the dead)
   ] },
-  /* 18 */ { id: 'ev6_cart', minute: '222-228', on: 'trigger', match: { event: 'cart.near' }, if: ['era:past', 'done:ev6_osvin', '!p4_slab_over'], steps: [
+  /* 18 */ { id: 'ev6_cart', minute: '222-228', on: 'trigger', match: { event: 'cart.near' }, if: ['era:past', '!done:ev6_cart_clear', '!p4_slab_over'], steps: [
     ['say', 'p4.cart'],
     ['wakeGroup', 'cart_corpses'],
   ] },
