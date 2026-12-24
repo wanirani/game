@@ -138,7 +138,7 @@ export class People {
   }
   /** PIECE 4: free, not called, not played: Bran stands at the nearest of the area's `waits` whose flag stands; he changes the place only when the hunter is far from it. -> does he wait now? */
   _wait(sc, p, hero, flag, busy) {
-    const W = this.waits, A = sc.sim.ally, at = this.stood; if (sc.heroId === 'bran' || p.put) return false;
+    const W = this.waits, A = sc.sim.ally, at = this.stood; if (sc.heroId === 'bran') return false; if (p.put) return p.when === '-' && sc.ally.st === '';   // (the story has set him down: he stands there, seen)
     if (A && A.on && A.state === 'stand') { at.x = A.x; at.y = A.y; at.z = A.z; at.face[0] = A.dirX; at.face[1] = A.dirZ; at.n = 1; }
     if (busy && at.n === 1 && (sc.ally.st === '' || (A && A.state === 'go'))) { at.n = 0; p.wait = null; this._waitAt(p, at, at.y); sc.ally._end(); return true; }   // (his other body goes in the same moment: he stood there twice) a talk has begun and the rules let the called one go: he stays where he stood, he does not speak from another room
     if (sc.ally.st !== '') return p.wait === at && busy; if (!busy) at.n = 0; let b = null, bd = 1e12;
