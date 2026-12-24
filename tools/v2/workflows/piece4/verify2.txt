@@ -21,3 +21,6 @@ LOOK - log logs/verify2_look.md
 
 JOIN as in verify1.txt into logs/verify2_worst.md (TEN WORST THINGS with the LANE OF ROUND 3 that owns the file; VERDICT YES / YES WITH THE LIST / NO). Beside it one line each: is the chapter fun so far, and where does it sag?
 Final answer, at most 4,000 characters: the verdict, the ten, what you did not test, three plain Korean sentences for the owner.
+
+ALSO, SINCE VERIFY 1 (main session): PLAY 1b. fall in the first fight of the road (road_bones) with an empty moon and get on by foot, in the page; the same on the way home from the ranch (fog_3). PLAY 1c. come to the cart from the yard: do the dead wake, does the carter call? PLAY 1d. the yard bell: a journey from there, and the map's own place. LOOK 1b. the road and the ranch tonight and in 1697 (haze and names are new: 「서쪽 들판」), the guard room of 1697 (coats, beds, fires new), the empty armour after a relief.
+Commands: read the last part of build_common.txt (a question for a permission is answered by nobody).

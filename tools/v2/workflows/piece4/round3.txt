@@ -20,3 +20,6 @@ THE CONTRACT OF THIS ROUND
  FORGE-B keeps all ids and places of the bare plan; MOVED at once in the log.
 ORDER. HOLD has every beat to end4 running, however plain, by minute 75. Then it deepens the hold itself. The touch bot walks from minute 90 on.
 AT THE END: verify3.txt, part A. Then mend.txt. Then verify3.txt, part B.
+
+VERIFY 1 IS DONE (main session, 15:59 UTC). In the tree: P10 (three free lights on both sides of the fog banks, west.js; test tools/v2/fog_free_test.mjs), P0 (the dead round the cart wake from the south too), P1, P2, P3, P5, P6, P8, P9, L2 to L7, L13; the area's name is 「서쪽 들판」 on both nights now (L9), the thought at the ditch says 「나무다리」 (L8). Open: L12 (Hadwin gives the ember pot with an empty hand: ev6_pot, page 3; Cast.pot(actor), then actor.pot('breast') from that page on, away after the talk) -> HOLD, small. L14 (the slope tonight costs 69,243 static triangles, under the limit of 76,000) -> stays. Not seen by anybody yet: three falling grates in the page, the slab's bell mark, the seat scene of Osvin.
+A LANE HUNG 26 MINUTES on a question for a permission: the last part of build_common.txt says how to write commands. Nobody answers here.

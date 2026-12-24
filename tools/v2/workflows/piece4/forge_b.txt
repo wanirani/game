@@ -18,3 +18,5 @@ CUT FIRST: 7, the forty swords (twelve do), the rim, 6's light. Never: 1, 2, the
 TRAPS: flames are never polygons: the painted flame sheet (fx/flamebook.js, game/anchors.js) burns, or stands still in red. R7 stands in the hub's look down too: whatever you add to R7 costs there. A sun mark under a prop cannot be called. A vent's fire box must lie on free floor before AND behind it (Bran's reach is 230). Chunks: from R6 and the corridor's end R7 must be there before the door opens.
 
 FROM VERIFY 0: the same four remarks stand at the end of forge_a.txt (floors broken up, 1697 of copper and steam, no flat colour, still flames small and with a jet): they hold for your rooms as well.
+
+THE INN IS DONE BY THE MAIN SESSION (item 5; see logs/main_inn.md when it exists): leave src/v2/world/inn.js alone, look at it once in your last pictures.
