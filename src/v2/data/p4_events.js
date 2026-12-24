@@ -148,6 +148,7 @@ export const P4_EVENTS = [
   // ═════════ 231–239 당번방, 위층, 샛문 ═════════
   /* 25 */ { id: 'ev6_forge_enter', minute: '231-235', on: 'area.enter', match: { area: 'forge_now' }, if: ['!done:ev6_forge_enter'], steps: [
     ['banner', 'area', A.forge_now.name, A.forge_now.sub],
+    ['objective', 'find_groan'],                  // (he is down there now)
   ] },
   /* 26 */ { id: 'ev6_rolf', minute: '231-235', on: 'trigger', match: { event: 'post.rolf' }, if: ['!p4_seat_stone'], steps: [
     ['say', 'p4.rolf'],
@@ -470,6 +471,7 @@ export const P4_EVENTS = [
   /* 75 */ { id: 'ev6_gareth_sent', minute: '278-288', on: 'boss.phase', match: { boss: 'gareth', phase: 'sent' }, steps: [
     ['music', 'quiet'],
     ['setFlag', 'p4_gareth_sent'],
+    ['camera', 'captain_bell', 3.9],              // the bell of light over him, three tolls: nobody speaks into them
     ['say', 'p4.gareth_sent.1'],
     ['camera', 'captain_rests', 7],
     ['say', 'p4.gareth_sent.2'],
@@ -483,10 +485,10 @@ export const P4_EVENTS = [
   ] },
 
   // ═════════ 288–293 용광로의 닻 ═════════
-  /* 77 */ { id: 'ev6_anchor_dull', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['!p4_gareth_sent'], once: false, steps: [
+  /* 77 */ { id: 'ev6_anchor_dull', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:now', '!p4_gareth_sent'], once: false, steps: [
     ['toast', O.anchor_mute, 'warn'],
   ] },
-  /* 78 */ { id: 'ev6_anchor_wait', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:past', 'p4_gareth_sent', '!p4_osvin_rung', '!done:ev6_answer'], once: false, steps: [
+  /* 78 */ { id: 'ev6_anchor_wait', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:past', '!p4_osvin_rung', '!done:ev6_answer'], once: false, steps: [
     ['toast', T.bell_unfinished, 'warn'],
   ] },
   /* 79 */ { id: 'ev6_anchor_cross', minute: '288-293', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:now', 'p4_gareth_sent', '!p4_osvin_rung'], once: false, steps: [

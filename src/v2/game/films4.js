@@ -62,7 +62,7 @@ const body = (d, id) => { const b = d._body(id); if (b !== null || id !== 'bran'
 export const both = (d, a, b, o = {}) => {
   if (!a || !b) return null; const sep = Math.hypot(b.x - a.x, b.z - a.z); if (sep > 460) return null;
   const sc = d.sc, W = sc.W, h = sc.sim.hero, D0 = Math.max(o.dist ?? 240, sep * 1.25 + 90) + Math.max(0, Math.abs(a.hy - b.hy) - 40) * 1.2, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, top = Math.max(a.hy, b.hy), my = Math.max((a.hy + b.hy) / 2 - (o.at ?? 34), top - 50), ux = (b.x - a.x) / (sep || 1), uz = (b.z - a.z) / (sep || 1), mine = (q) => (q === h && (a.k === 'hero' || b.k === 'hero')) || q === a.p || q === b.p || q === a.e || q === b.e;
-  let best = 900, P = null;
+  let best = 900, P = null; const fire = sc.sim.mv ? sc.sim.mv.flames : null, GL = W.env?.fx?.glows ?? [];
   for (let g = 0; g < 24; g++) for (const k of [1, 0.84, 1.2]) for (const up of [o.up ?? 8, 40, 74]) {
     const t = g * 15 * D2R, sx = Math.sin(t), sz = -Math.cos(t), D = D0 * k, ex = mx + sx * D, ez = mz + sz * D, ey = top + up; let c = (g > 12 ? 24 - g : g) * 15 * (o.side ?? 0.4) + Math.abs(k - 1) * 60 + up * 0.4;
     const apart = sep < 30 ? 1 : Math.abs(sx * uz - sz * ux); if (apart < 0.5) c += (0.5 - apart) * 500; if (o.not && sx * o.not[0] + sz * o.not[1] > 0.2) c += 90; if (c >= best) continue;
@@ -70,6 +70,8 @@ export const both = (d, a, b, o = {}) => {
     if (d._ray(ex, ey, ez, a.x, a.hy, a.z) || d._ray(ex, ey, ez, b.x, b.hy, b.z)) continue; if (d._ray(ex, ey, ez, a.x, a.hy - 44, a.z)) c += 70; if (d._ray(ex, ey, ez, b.x, b.hy - 44, b.z)) c += 70;
     // what lies near before the glass: eight looks through the picture, each as far as half the way
     for (const u of [-0.36, -0.12, 0.12, 0.36]) for (const v of [-0.3, -0.12]) if (d._ray(ex, ey, ez, ex + (-sx - sz * u) * D * 0.55, ey + (v - (ey - my) / D) * D * 0.55, ez + (-sz + sx * u) * D * 0.55)) c += 55;
+    if (fire) for (let i = 0; i < fire.length; i++) { const q = fire[i]; if (!q.on || q.state === 'out') continue; const w = (q.d ?? 120) / 2 + 34, z0 = q.z - w, z1 = q.z + w; if (ex < q.x0 - 60 || ex > q.x1 + 60) continue; if (ez > z0 && ez < z1) c += 420; else if ((ez - q.z) * (mz - q.z) < 0) c += 300; }   // (a wall of fire round the glass, or between it and them)
+    for (let i = 0; i < GL.length; i++) for (const q of [a, b]) { const g = GL[i], hx = q.x - ex, hy = q.hy - ey, hz = q.z - ez, lx = g.x - ex, ly = g.y + 14 - ey, lz = g.z - ez, s = (hx * lx + hy * ly + hz * lz) / (hx * hx + hy * hy + hz * hz); if (s < 1.03) continue; const px = lx / s - hx, py = ly / s - hy, pz = lz / s - hz, p2 = px * px + py * py + pz * pz; if (p2 < 1300) c += 170 * (1 - p2 / 2600); }   // (VERIFY 3 U5: a torch on the wall stood right on the hunter's head: his hair burned)
     const who = (q) => { if (mine(q) || Math.abs(q.y - a.y) > 110) return; const n = Math.min(d._near2(ex, ez, a.x, a.z, q.x, q.z), d._near2(ex, ez, b.x, b.z, q.x, q.z)), l = Math.hypot(q.x - ex, q.z - ez); if (n < 34) c += 260; else if (n < 60) c += 40; if (l < 142) c += 300; };
     who(h); for (const q of sc.people.list) if (q.on) who(q); for (const q of sc.sim.enemies) if (!q.dead && q.state !== 'dead') who(q);
     if (c < best) { best = c; P = [[ex, ey, ez], [ex - sx * 12, ey - 1, ez - sz * 12], [mx, my, mz], [mx, my, mz]]; }
@@ -81,8 +83,15 @@ const hold = (n, find) => Array.from({ length: n }, (_, i) => (i === 0 ? find : 
 /** Bran lays his fist on the breast of a brother: both from the side, the kneeling man never behind the hunter (the hunter steps back beside Bran when he stands between) */
 export const relief = (id) => (d, h) => {
   const k = brother(d, id), b = body(d, 'bran'); if (k === null || b === null) return [];
-  let up = false; const find = () => { if (up) return 'keep'; const w = d.sc.people.byId('bran'), q = body(d, 'bran') ?? b, l = Math.hypot(q.x - k.x, q.z - k.z) || 1, fx = (k.x - q.x) / l, fz = (k.z - q.z) / l; if (w && w.on && l > 54) { d.host._place(w, k.x - fx * 52, k.z - fz * 52); w.put = true; }
-    const P = both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26, not: [-fz, fx] }); up = P !== null; if (w) { w.face = { x: k.x, z: k.z }; w.a3.dx = w.hx = fx; w.a3.dz = w.hz = fz; } if (P) P[4] = { see: [k.x, k.z], act: { bran: 'give_rest' } }; return P; };
+  let up = false; const find = () => {
+    if (up) return 'keep'; const w = d.sc.people.byId('bran'), q = body(d, 'bran') ?? b, A = d.sc.sim.ally, on = !!w && w.on, called = !on && !!A && A.on && A.who === 'bran', l = Math.hypot(q.x - k.x, q.z - k.z) || 1, ox = q.x, oz = q.z; let fx = (k.x - q.x) / l, fz = (k.z - q.z) / l;
+    const put = (x, z) => { if (on) { d.host._place(w, x, z); w.put = true; } else if (called) { const gy = groundAt(d.sc.W, x, z, k.y + 60); A.x = x; A.z = z; if (Number.isFinite(gy)) A.y = gy; const T = d.sc.people.stood; T.x = x; T.y = A.y; T.z = z; T.n = 1; } };   // (the called one stands where the stairs let him, now and then two steps off: under the cut he comes up to the man)
+    const free = (x, z) => { const gy = groundAt(d.sc.W, x, z, k.y + 60); return Number.isFinite(gy) && Math.abs(gy - k.y) < 44 && d._stand(h, x, z, { y: gy, p: w }); }, look = (gx, gz) => both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26, not: [-gz, gx] }), left = (Q, gx, gz) => (Q[0][0] - k.x) * -gz + (Q[0][2] - k.z) * gx > 0;
+    if (l > 54) put(k.x - fx * 52, k.z - fz * 52); let P = look(fx, fz);
+    // only his shield side is free for the eye, as at the end of the corridor: the shield would hide the kneeling man. Then he goes round to the man's other side, and the same eye sees his bare hand
+    if (P && (on || called) && left(P, fx, fz) && free(k.x + fx * 52, k.z + fz * 52)) { put(k.x + fx * 52, k.z + fz * 52); const Q = look(-fx, -fz); if (Q && !left(Q, -fx, -fz)) { P = Q; fx = -fx; fz = -fz; } else put(l > 54 ? k.x - fx * 52 : ox, l > 54 ? k.z - fz * 52 : oz); }
+    up = P !== null; if (w) { w.face = { x: k.x, z: k.z }; w.a3.dx = w.hx = fx; w.a3.dz = w.hz = fz; } if (called) { A.dirX = fx; A.dirZ = fz; const T = d.sc.people.stood; T.face[0] = fx; T.face[1] = fz; const a3 = d.sc.ally?.body.a3; if (a3) { a3.dx = fx; a3.dz = fz; } } if (P) P[4] = { see: [k.x, k.z], act: { bran: 'give_rest' } }; return P;
+  };
   if (b.k !== 'hero' && Math.hypot(h.x - k.x, h.z - k.z) < 150 && !d.sc.sim.enemies.some((e) => e.active && !e.dead && e !== k.e && e.state !== 'dead')) {
     const l = Math.hypot(b.x - k.x, b.z - k.z) || 1, ux = (b.x - k.x) / l, uz = (b.z - k.z) / l;
     for (const [f, s] of [[92, 58], [92, -58], [120, 20], [120, -20], [70, 90], [70, -90]]) { const x = b.x + ux * f - uz * s, z = b.z + uz * f + ux * s; const gy = groundAt(d.sc.W, x, z, h.y + 60); if (d._stand(h, x, z, { y: Number.isFinite(gy) && Math.abs(gy - h.y) < 60 ? gy : h.y, p: b.p })) { d.mark(x, z, k.x, k.z); break; } }   // (in the corridor he steps up a stair)
@@ -124,7 +133,9 @@ export const PAGES4 = {
   // the supper of five: he who does not sit stands at the door; whoever speaks at the table is found by the director
   'p4.inn_night.1': (d) => { const door = () => { const b = body(d, 'bran'); return both(d, b, b, { dist: 250, up: 6 }); }; return [undefined, door, undefined, door, undefined, door, undefined, door]; },
   'p4.inn_night.2': with2(4, 'bran', 'kael', { dist: 250 }), 'p4.post': with2(3, 'bran', 'kael', { dist: 220 }),
-  'p4.loan': (d, h) => shieldRight(d, h.x, h.x + 112, h.z, h.y),
+  // the loan: his empty hand and the hunter's words · the hammer held out between them · he has it, and looks at it (dir.ham: people.js _hammer)
+  'p4.loan': (d, h) => { const P = shieldRight(d, h.x, h.x + 112, h.z, h.y); if (d.sc.heroId === 'bran') return P; const xb = h.x, z = h.z, y = h.y, m = xb + 56;
+    P[1] = [[m + 6, y + 100, z - 150], [m + 2, y + 100, z - 144], [m + 2, y + 84, z], [m + 1, y + 84, z]]; P[2] = () => { d.ham = 1; return [[xb + 84, y + 100, z - 104], [xb + 79, y + 100, z - 100], [xb + 6, y + 82, z], [xb + 6, y + 82, z]]; }; return P; },
   // the captain: he and Bran, the anvil never before the glass
   'p4.captain': (d) => [[[1290, 200, 1846], [1296, 197, 1856], [1478, 92, 2130], [1480, 93, 2130]], 'keep',   // (over the anvil, not through it; Bran from his free side: from the south his shield hid him whole)
     () => { const b = d.sc.heroId === 'bran' ? null : body(d, 'bran'); return b ? [[b.x - 158, b.y + 110, b.z + 78], [b.x - 154, b.y + 109, b.z + 76], [b.x, b.y + 86, b.z], [b.x, b.y + 87, b.z]] : undefined; }],

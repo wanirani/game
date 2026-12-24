@@ -14,7 +14,7 @@ import { drawOpts } from './charr.js';
 import { bodyClips } from '../char3d/clips2.js';
 import { fistOf } from '../char3d/hands.js';
 import { Hold } from '../char3d/oath.js';
-import { HookHold, PoleHold, OneHold, StaffHold, PotHold } from '../char3d/holds.js';
+import { HookHold, PoleHold, OneHold, StaffHold, PotHold, ShieldHold } from '../char3d/holds.js';
 import { BROTHERS } from '../char3d/brothers.js';
 import { oathClips } from '../char3d/oathclips.js';
 import { MORE } from '../char3d/oathclips2.js';
@@ -67,7 +67,7 @@ Object.assign(CARRIES, {
   greta: { R: 'w_hay_fork', grip: { w_hay_fork: { pos: [-2.1, 11.8, -0.6], rotX: 84, rotY: 0, rotZ: 0, base: 40, tip: 81 } }, hold: { kind: 'staff', foot: 91, hand: 0.2 } },   // the hay fork as a staff: it stands on the floor beside her (she sits or lies: hold.on = false and no weapon)
 });
 /** a layer for what the body holds */
-const holdOf = (rig, h) => (h.kind === 'hook' ? new HookHold(rig, h) : h.kind === 'pole' ? new PoleHold(rig, h) : h.kind === 'one' ? new OneHold(rig, h) : h.kind === 'staff' ? new StaffHold(rig, h) : h.kind === 'pot' ? new PotHold(rig, h) : new Hold(rig, h.kind, h));
+const holdOf = (rig, h) => (h.kind === 'hook' ? new HookHold(rig, h) : h.kind === 'pole' ? new PoleHold(rig, h) : h.kind === 'one' ? new OneHold(rig, h) : h.kind === 'staff' ? new StaffHold(rig, h) : h.kind === 'pot' ? new PotHold(rig, h) : h.kind === 'shield' ? new ShieldHold(rig, h) : new Hold(rig, h.kind, h));
 /** BODIES2: how a thing is held whoever holds it: butt, head = the part of the shaft a hand may take, foot = its lower end (cm) · tip = its point or its head (cm) · top, foot of a shield (m from the handle) */
 const HOLDS = { w_watch_halberd: { kind: 'pole', butt: -66, head: 62, foot: -75.8 }, w_coal_shovel: { kind: 'pole', butt: -50, head: 62, foot: -57.5 }, w_long_spear: { kind: 'pole', butt: -74, head: 86, foot: -83.9 }, w_scale_shield: { kind: 'shield', top: 0.575, foot: 0.575 }, w_scale_blade: { kind: 'one', tip: 87.1 }, w_flanged_mace: { kind: 'one', tip: 63.9 }, w_rusty_sword: { kind: 'one', tip: 76 } };
 const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };
@@ -129,17 +129,18 @@ export class Actor3D {
     for (const k of ['dx', 'dz', 'kbT', 'kbSp', 'hitAge', 'dieAge', 'dieHold', 'accDt', 'stride']) { const v = this[k]; this[k] = 0.5; this[k] = v; }
     this.head = o.head ?? null; this.helm = true; this._hj = new Float32Array(12); this.claspG = o.clasp ?? null; this.clasp = 0.5; this.clasp = 0; this.headM = this.head || this.claspG ? new Float32Array(16) : null; this.copt = null; this._jh = asset.model.skin ? asset.model.skin.joints.indexOf(this.rig.key.get('head')) : -1; this._jn = asset.model.skin ? asset.model.skin.joints.indexOf(this.rig.key.get('spine2')) : -1; if (this.claspG) { const c = this.copt = drawOpts(); for (const k of ['solid', 'flash', 'alpha', 'dis', 'seed']) { const v = c[k]; c[k] = 0.5; c[k] = v; } }   // PIECE 4: a helm and a clasp of their own
     this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.floor = CARRIES[asset.id]?.floor ?? null; this.keep = CARRIES[asset.id]?.keep ?? 0.001; this.gopt = null; this.faceK = 0.5; this.faceK = 0;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)
+    this.bare = false;   // PIECE 4: he has not got the thing of his right hand (Bran before the hammer is lent to him, and after it has gone home: people.js _hammer)
     this.grasp = 0; if (this.rig.hands !== null) this.rig.hands.a3 = this;   // HANDS: what the hands hold is asked of the body (weapon, off; grasp = 1: something of the scene's own is in the right hand - the whip)
     if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
     if (CY?.heat !== undefined) { for (const p of [this.opt, this.wopt]) { p.heat = 0.5; p.heat = CY.heat; } this.opt.face = CY.face ?? null; }   // PIECE 4
-    if (CY?.hold) { const H = this.rig.hold = holdOf(this.rig, CY.hold); if (H.kind !== 'shield') H.g = this._g; }
+    if (CY?.hold) { const H = this.rig.hold = holdOf(this.rig, CY.hold); if (H.kind !== 'shield') H.g = this._g; else H.own = this; }
     this.who = ''; this.palm = 0; this.lidG = null; this.lidM = null; this.potG = null; this.potL = null; this._pot = null; this._hold0 = null; this._off0 = null; this._holds = null; this.hook = true; this.slit = CY?.slit !== undefined;   // BODIES2
     this.anim.play(asset.clips.idle ? 'idle' : Object.keys(asset.clips)[0], { fade: 0 }); this.anim.update(0);
   }
   /** BODIES2: other things in his hands (props of Cast: { id, gpu, grip } or null): the hold goes by the thing. Not in a frame: it may make a layer (each kind once a body) */
   wield(right, left) {
     const CY = CARRIES[this.asset.id], T = this._holds ?? (this._holds = new Map()), h = HOLDS[left?.id] ?? HOLDS[right?.id] ?? (right && CY?.hold !== undefined && CY.R === right.id ? CY.hold : undefined); this.weapon = right?.gpu ?? null; this.off = left?.gpu ?? null; if (right) { this.grip = CY?.grip?.[right.id] ?? right.grip; trs(this.grip, this._g); }
-    let H = null; if (h !== undefined) { const k = left && HOLDS[left.id] ? left.id : right.id; H = T.get(k); if (!H) { H = holdOf(this.rig, h); T.set(k, H); } H.want = ''; if (H.kind !== 'shield') H.g = this._g; } this.rig.hold = H; return this;
+    let H = null; if (h !== undefined) { const k = left && HOLDS[left.id] ? left.id : right.id; H = T.get(k); if (!H) { H = holdOf(this.rig, h); T.set(k, H); } H.want = ''; if (H.kind !== 'shield') H.g = this._g; else H.own = this; } this.rig.hold = H; return this;
   }
   /**
    * BODIES2: the fire-pot (Cast.pot() has loaded it). how = 'side' it hangs from the left fist by its grip, upright, with the swing of his step · 'breast' before the breast in both hands · 'stamp' the same with the right thumb on its front · '' it is put away (the hands are as before).
@@ -195,7 +196,7 @@ export class Actor3D {
     // PIECE 4: under the helm the head itself is drawn at 0.7 of its size (the hair and the brow stood through the iron)
     const hat = this.head !== null && this.helm && this._jh >= 0, J = this.rig.jm, a = this._jh * 12; if (hat) { const S = this._hj, c = CARRIES[this.asset.id].skull, k = 0.7, y = c[0] * 0.3, z = c[1] * 0.3 - 0.05; for (let i = 0; i < 12; i++) S[i] = J[a + i]; for (let r = a; r < a + 12; r += 4) { J[r + 3] += J[r + 1] * y + J[r + 2] * z; J[r] *= k; J[r + 1] *= k; J[r + 2] *= k; } }
     cr.draw(this.gpu, this.rig.jm, M, this.opt);
-    if (this.weapon) {
+    if (this.weapon && this.bare !== true) {
       const W = this.weaponMatrix(M);
       if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; b.heat = a.heat; cr.draw(this.weapon, null, W, b); }
     }

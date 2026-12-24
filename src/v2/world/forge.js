@@ -64,7 +64,7 @@ export function forge(era = 'now', flags = {}) {
   // ── R3 the side gate ──
   add('grounds', floor(900, 100, 650, 400, 0, now ? 'slabs' : 'fortstone', iron()), floor(1206, 500, now ? 444 : 404, 200, 0, now ? 'slabs' : 'fortstone', iron()));   // (the floors of R3 and R4 stay where the rooms' walls are taken away: a man sits on the edge of one)
   add('grounds', { t: 'floor', x: -500, z: -460, w: 1364, d: 1174, y: -110, walk: false, mat: 'stone', kit: { mat: 'slabs', cell: 230, ends: false, tint: now ? [0.27, 0.24, 0.28] : [0.24, 0.2, 0.17] } });   // the hill before the guard room: rock, not a black hole beside the gate room
-  add('sidegate', low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LR' : 'L'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.6));
+  add('sidegate', low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LRF' : 'LF'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.6));
   add('sidegate', deco('rockface', 1240, -60, 1490, { w: 920, h: 300, warm: !now }));   // seen only from R3, through the gateway and over the hub: without it a black hole stands there (R7 is not in the world then)
   add('gatewall', w3(1170, 500, 24, 40, 'F'), w3(1556, 500, 54, 40, 'F'), deco('gatehouse', F.gate.x, 0, 524, { w: F.gate.w, d: 20 }), solid(1194, 514, 56, 26, 0, 700), solid(1500, 514, 56, 26, 0, 700));
   // three heights: on his back (its lowest band lies in his fists at 110, the points beside his head), on the stone (points at 107), new and drawn up (172)
@@ -84,8 +84,8 @@ export function forge(era = 'now', flags = {}) {
   if (now) {
     // ── R4 the scale room and its stair ──
     const PX = F.plates[0];
-    add('grounds', floor(1650, 100, 700, 540, 0, 'ironfloor', iron({ strips: [{ x0: 260, x1: 460, z0: 330, mat: 'slabs' }, { x0: 0, x1: 260, z0: 400, z1: 540, mat: 'slabs' }] })));
-    add('scale', low(1614, 64, 772, 36), wall(2350, 100, 36, 540, 'L'), wall(1610, 500, 40, 5, 'L'), wall(1610, 635, 40, 65, 'LR'), deco('sunplate', 1780, 0, 330, { plate: false }), deco('sunplate', 2240, 0, 330, { plate: false }),
+    add('grounds', floor(1650, 100, 700, 540, 0, 'ironfloor', iron({ strips: [{ x0: 260, x1: 460, z0: 400, mat: 'slabs' }, { x0: 0, x1: 260, z0: 400, z1: 540, mat: 'slabs' }] })));
+    add('scale', low(1614, 64, 772, 36), wall(2350, 100, 36, 540, 'L'), wall(1610, 500, 40, 5, 'L'), wall(1610, 635, 40, 65, 'LRF'), deco('sunplate', 1780, 0, 330, { plate: false }), deco('sunplate', 2240, 0, 330, { plate: false }),
       L(2000, 260, 360, 620, [0.6, 0.72, 0.6], 0.6));
     add('scalewall', wall(1650, 640, PX - 110 - 1650, 40, 'F'), wall(PX + 110, 640, 2386 - PX - 110, 40, 'F'), deco('scaledoor', PX, 0, 676, { through: true }), L(PX, 170, 800, 300, RED, 1.2));
     add('rail', stairs(1900, 680, 220, 220, 'z+', 0, UP, 14), floor(1900, 640, 220, 40), low(1864, 680, 36, 220, 0, 'FR'), low(2120, 680, 36, 184, 0, 'FL'));
@@ -122,7 +122,7 @@ export function forge(era = 'now', flags = {}) {
     ...[[960, 200], [960, 300], [1010, 250], [1010, 340]].map(([x, z], i) => E('skeleton_soldier', x, z, 'gate_rush', { yard: true, face: E_, ...(i === 2 ? { goes: 'bran' } : {}) })),
     ...[[950, 160], [950, 340], [1010, 200], [1010, 300]].map(([x, z]) => E('skeleton_soldier', x, z, 'gate_rush', { yard: true, wave: 1, left: 0, face: E_ })), ...[[1000, 200], [1080, 300], [1200, 200], [1300, 300]].map(([x, z]) => E('bat', x, z, 'gate_rush', { yard: true, wave: 1, left: 0, face: E_ })),
     ...[[1020, 180], [1020, 320], [950, 330]].map(([x, z], i) => E('skeleton_soldier', x, z, 'gate_rush', { yard: true, wave: 2, left: 1, face: E_, ...(i === 1 ? { goes: 'bran' } : {}) })), E('skeleton_mage', 940, 250, 'gate_rush', { yard: true, wave: 2, left: 1, face: E_ }),
-    ...[[950, 260], [950, 330], [1010, 280], [1010, 350]].map(([x, z]) => E('skeleton_soldier', x, z, 'coal_bones', { face: E_, close: true })),
+    ...[[950, 260], [956, 330], [1010, 280], [1010, 350]].map(([x, z]) => E('skeleton_soldier', x, z, 'coal_bones', { face: E_, close: true })),
     ...(flags.p4_ian_sent ? [] : [B('ian', 'post_twins', W_, { yard: true })]), ...(flags.p4_dit_sent ? [] : [B('dit', 'post_twins', E_, { yard: true })]),
     ...(flags.p4_bern_sent ? [] : [B('bern', 'post_bern', S, { yard: true }), E('chain_smith', 2080, 960, 'post_bern', { yard: true, wave: 1, after: 'ember_knight', face: E_ })]),
     ...[[1680, 960], [1680, 1240], [1750, 1100], [1820, 980], [1820, 1260], [1740, 1000], [1740, 1200]].map(([x, z]) => E('bat', x, z, 'gap_bats', { air: LIFT, face: W_ })),
@@ -135,7 +135,8 @@ export function forge(era = 'now', flags = {}) {
     ...[[950, 2260], [950, 2340]].map(([x, z]) => E('plague_corpse', x, z, 'forge_dead', { wave: 1, face: E_ })), E('skeleton_mage', 1240, 2560, 'forge_dead', { wave: 2, face: S }),   // (all of them wait unseen: nobody dead stands in the arch while the smith jokes)
     ...(flags.p4_chain_cut ? [] : [...[[950, 2250], [950, 2350], [2040, 2000], [2040, 2060]].map(([x, z]) => E('plague_corpse', x, z, 'chain_waves', { yard: true, face: x < 1500 ? E_ : W_ })), ...[[2040, 1960], [2040, 2050], [950, 2300], [950, 2360]].map(([x, z], i) => E('plague_corpse', x, z, 'chain_waves', { yard: true, wave: 1, left: 1, face: x < 1500 ? E_ : W_, ...(i === 1 ? { goes: 'smith' } : {}) })), ...[[2040, 1950], [950, 2300]].map(([x, z], i) => E('plague_corpse', x, z, 'chain_waves', { yard: true, wave: 2, left: 1, face: x < 1500 ? E_ : W_, ...(i ? {} : { goes: 'smith' }) })),
       E('chain_smith', 1000, 2250, 'chain_waves', { yard: true, wave: 1, left: 1, face: E_ }), E('chain_smith', 1990, 2000, 'chain_waves', { yard: true, wave: 2, left: 1, face: W_ })]),
-    ...[[950, 2240], [950, 2300], [950, 2360], [2040, 1950], [2040, 2000], [2040, 2050]].map(([x, z]) => E('plague_corpse', x, z, 'door_dead', { yard: true, face: x < 1500 ? E_ : W_ })), E('gravekeeper_armor', 1990, 2100, 'door_dead', { yard: true, wave: 1, left: 2, face: W_ }),
+    // (never on a spot of the chain's three waves: the night remembers its dead by kind and place, and five of the six lay dead before anybody had come to the door)
+    ...[[2034, 1950], [2034, 2000], [2034, 2050]].map(([x, z]) => E('plague_corpse', x, z, 'door_dead', { yard: true, face: W_ })), ...[[956, 2240], [956, 2300], [956, 2360]].map(([x, z]) => E('plague_corpse', x, z, 'door_dead', { yard: true, wave: 1, left: 1, face: E_ })), E('gravekeeper_armor', 1990, 2100, 'door_dead', { yard: true, wave: 2, left: 2, face: W_ }),
   ];
 
   // ── the parts that a flag moves ──

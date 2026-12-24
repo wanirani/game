@@ -10,3 +10,8 @@ FILES
  What you need from the other: an exact edit in logs/round4_lines.md; both read it at minutes 25, 50, 75.
 MERGING LATER: other lanes mend the same files in the live tree. Keep every edit small and local; new things in new files (play/bran_fire.js, game/dawnshow.js); never reformat a line, never move code: a long line changed on both sides is a conflict.
 STOP RULE (sheet 12): if the hunter's seedrun differs at the end, or a tester with real touches is not quicker with Bran than he looks, say so plainly: app 2 then keeps him for the captain only.
+
+==== FROM MAIN, 19:01 UTC, before you start ====
+Your tree is commit aecfc96 (HOLD, STAGE, FORGE-B, CAST-FX, UI, BRAN, GARETH, FIRE-RULES are in). Read logs/hold.md REPORT and docs/v2/ENGINE_API.md 16.3, 16.7b, 16.8 first: they say where BRAN-SWAP hangs in. logs/main_fixes.md: what the main session changed since (fire of the corridor never stops before the chain is cut: `whole: true` until p4_chain_cut; the candle of the cooling room is where he stands up after a fall: chapter.js entered(); a kneeling brother changes the call button at once: ally.js look()).
+The owner's app 1 goes out from the live tree tonight WITHOUT your work; app 2 carries it. So nothing here is in a hurry at the cost of being bad; the time boxes stand.
+At most ONE browser per person at a time, and end every browser you start. Disk: 8 GB free on /tmp: remove your own big scratch folders when you have read them.

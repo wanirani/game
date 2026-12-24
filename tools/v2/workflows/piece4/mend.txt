@@ -1,32 +1,51 @@
-ROUND 3 AND A HALF of piece 4 - MEND. Repairs only: nothing new is begun. Four lanes, 75 minutes each. Then verify3.txt part B, then the main session builds owner app 1.
-READ: build_common.txt; round3.txt (files); logs/verify3_worst.md (your list, in its order); logs/tune.md.
-LANES BY FILE GROUP
- MEND-PLACES   the files of FORGE-B
- MEND-STORY    the files of HOLD without src/v2/play/
- MEND-RULES    src/v2/play/** without motion.js · tools/v2/{balance3d,balance3d_players,play_bot,forge_rules_test,play_rules_test,gareth_states}.mjs
- MEND-LOOK     the files of CAST-FX and of UI
-RULES OF MENDING
- 1. Take the findings of your files in the order of the list. BLOCKER, then WRONG, then UGLY. Reproduce each by hand before you touch it. If the tool was wrong, mend the tool and say so.
- 2. One finding, one small edit, its proof, one line in the log: number, cause, what changed, how you saw that it is gone. A finding you cannot reproduce: say so with what you did.
- 3. A cause in another lane's file: the exact edit goes into logs/mend_lines.md, with that lane's name; every lane reads that file at minutes 25 and 50.
- 4. Never raise Gareth's health. Never change a word of the story. Never freeze a place that is wrong: this is the last moment before the ids freeze (sheet 11.4).
- 5. If the list is done early: MEND-RULES measures every group of 5.5 and the captain in three difficulties and moves numbers toward their aims (at most two passes); MEND-PLACES mends the three worst pictures; MEND-STORY saves, loads and loses every fight in its middle; MEND-LOOK looks at the hands and feet of whoever speaks.
- 6. The last 15 minutes: nothing but proofs: play_seedrun --against, forge_rules_test, story_check --piece 1, 2, 4, world_validate, world_folds --check, piece_open --pieces 1,2,4, chapter5_beats from the last row you touched.
-REPORT: a table: number of the finding | mended, partly, not | proof. Log: logs/mend_<places|story|rules|look>.md.
+MEND ROUND of piece 4 (the chapter of Bran), written new 20:15 UTC, Dec 24. Repairs only: nothing new is begun. Four lanes, 50 MINUTES EACH, in the live tree /home/user/game. After it a last independent check (verify3.txt part B), then the main session builds the owner's app.
+READ FIRST: build_common.txt (rules of the house, tools, hang rule); logs/verify3_worst.md (the ranked list of the third check); logs/main_fixes.md (what the main session has mended today; its last section is the newest). The two long logs verify3_play.md and verify3_look.md only where your number points there.
+ALREADY MENDED (do not do again; numbers of verify3_worst.md): 0 P0 · 1 P2 · 2 P1 · 3 W7 W8 · 4 W6 · 5 W9 (film `shield_under` in films4b.js, seen) · 6 W1 · 7 P3 (storyhost.js _goalHere) · 8 W5 and its words · 9 W4 · 10 W3 · 11 P4 · 14 E1 (own way: the film `captain_bell`) · 15 U1 · 16 U7 (forgefx.js, factor q) · 17 U2 · 18 U3 · 19 U5 · 20 U6 · 21 U8 · 22 the word. New too: the door fight wakes again after a load (storyhost.js _chainAnew); world/index.js: error when two groups of one area stand on one spot with one kind.
+Number 13 (Bran's great blow seen from the side) belongs to another tree (round 4): leave forgefx.js `wall` alone.
 
-==== FROM MAIN, 17:09 UTC: WHAT I SAW IN THE 100 TALK PICTURES (rows and pages as in tools/v2/chapter4_beats.mjs --piece 4; pictures: /tmp/claude-0/v4/engine/b4/) ====
-Mended already by me: people in front of a camera that looks south or sideways are drawn now (_seen in game/index.js: Osvin in p4.oath was missing for that); the stone on which we meet Bran is a real worn block with a carved bell; the rim of Bran's shield has its iron band; the coal on the floor has broken lit faces; the great hall R7 has a wall behind the play camera's eye in both nights (deco 'nearwall', one-sided: only a film that looks back to the south sees it).
-What is still open (each: put it right, look at the new picture, strike it out):
- 1. Row 63 page 3 and row 90 pages 2, 3, 5, 6 (great forge of 1697): people stood before a pure black field. The wall is there now: look again whether every page has a room behind the people. Another room with the same fault: add deco('nearwall', x, y, z, { w, h }) at the inner face of its low south wall (forge.js shows how), or turn the camera.
- 2. BRAN'S SHIELD HIDES HIM WHOLE when he looks to the LEFT of the picture (the shield is on his left arm): rows 52 pages 3-4, 55, 70 all pages, 95 page 2. Stand him at the left of the picture looking right (row 58 is the good example), or take the camera from the other side of the line.
- 3. Row 77 (relief of Markus) pages 2-3: the kneeling brother is hidden behind the shield and the hunter's head is cut off by the upper edge.
- 4. Row 82 pages 1-2: the flat top of the anvil covers the lower half of the captain's picture: camera higher or to the side.
- 5. Rows 82 page 3, 83, 85: the hunter is half hidden behind a dark wall edge at the right.
- 6. Rows 86, 87: Gareth speaks but no picture shows him (the tool jumps the fight, so he does not kneel there): look at it after a real fight.
- 7. Row 91 page 1 (ev6_anchor_home): black picture.
- 8. Row 95 pages 4 and 6 (p4.hammer): the hunter speaks while he stands hidden behind Bran's back.
- 9. Row 97: Bran shows his back in four pages while he speaks.
-10. Row 59 (the rail): the captain is a small figure in a black field; the look down must show the hall's floor and his light.
-11. Row 93 page 1: a grey pole in the upper left corner beside Sera.
-Rule for every talk picture: the one who speaks shows his face (three quarters at least), nobody stands behind a shield, a pole or a wall edge, behind the people there is a room and not a black field.
-STAGE and HOLD had this list; MEND STORY looks at every row once more and mends what is left.
+RULES OF MENDING
+ 1. Look at each thing with the PRESENT code before you touch it (the pictures of the check are an hour old). What you cannot reproduce: say so, with what you did, and go on.
+ 2. One finding, one small edit, its proof (a picture you looked at, or a number), one line in your log: cause, what changed, how you saw that it is gone.
+ 3. Only your own files. A cause in another lane's file: the exact edit (file, line, old, new) goes into logs/mend_lines.md under that lane's name; every lane reads that file at minutes 20 and 40.
+ 4. Never raise the captain's health. Never change a word of the story. No id, flag, row, talk or area may be renamed or taken away: ids freeze after this round.
+ 5. Python edits: assert that the old text occurs exactly once; never leave code behind a // comment on the same line (three lines had been swallowed like that today). node --check after every edit.
+ 6. The last 10 minutes: nothing but the proofs named in your lane.
+ 7. No picture generation. No git commit: the autosave commits.
+
+LANE STORY - files: src/v2/game/{films,films2,films4,films4b,stagecam,storyhost,people,duo,helm4,threeline,grip}.js, src/v2/char3d/{held,oath,seats}.js, src/v2/data/p4_events.js, docs/v2/PIECE4.md (rows only), tools/v2/{chapter5_beats,film_look,story_check}.mjs
+ S1. Three pictures the story asks for have no film; the player gets a plain rig picture for 4 to 6 seconds in which nobody does anything (rows ev6_loan `hammer_passed` 5 s, ev6_anchor_home `osvin_stone` 4 s, ev6_inn_night `inn_five` 6 s; the sheet's words: p4_tables.js 519-530, shots).
+     a. `inn_five`, the last evening, opens the chapter's closing scene: five bowls steam on the long table, one chair is empty, its man stands at the door. Two slow pictures, about 5.5 s together: first low along the table over the five bowls (steam, fire behind, Sera and Elise in their places), then from behind the empty chair to Bran at the door with his shield beside him. Places: world/inn.js 6-12 (table middle 430,262; Bran's place at the table 252,262; Bran at the door 206,62; Sera 500,312; Marta 604,330; Elise 432,428; hearth 196,430).
+     b. `osvin_stone`: the stone by the rope at (1840, 2320) of forge_now with its letters, then Bran goes down on one knee before it and lays his hand on the letters (clips kneel_down, kneel, relieve ... see char3d/oathclips*.js and films4.js `relief`); page 1 of p4.anchor_home.1 「오스빈 어른. 교대가 늦었습니다.」 is said there on his knee, page 2 「오지 않는다면, 우리가 가져간다.」 standing, face to us. Now both pages show him before a bare wall and a black doorway.
+     c. `hammer_passed`: the pages of p4.loan already show the hammer going from hand to hand. Either a real picture of 2 to 3 s that leads into them (the breathing fire below, the hunter draws the hammer from his belt) or take the camera step out of the row (events and sheet). Decide by looking.
+ S2. W2, OPEN: the relief of Dit is spoken in some quick runs while Bran is not there (3 of 3 whole quick runs, 0 of 4 slow ones; hunter at 2012,488). Find the cause: who takes the called Bran away between the end of the fight and the talk? (allyshow.js _end, people.js _wait, stagecam.js _bringBran 270-280: the early `return` when somebody within 240 px `p.on` ...). Mend it so that in every relief (rolf, ian, dit, bern, loren, markus, gareth) and every talk in which he has a line he stands there. Proof: chapter5_beats whole at quick pace with a line per page: Bran drawn yes/no.
+ S3. Pictures: ev6_answer (a dead armour's legs stick into the right edge) · ev6_road_dead (Sera is a grey figure before a grey sky: her face must be lit) · the second picture of `asleep` (small hunter before a bare wall) · ev6_open: the landlady's stray gesture (people.js ~181).
+ S4. Save, load and lose in the MIDDLE of: the gate, the chain, the door in 1697, the captain (each of his three parts), the road. After each: is there a goal, are the foes there, can he win?
+ S5. One bot fight against the captain that goes on from the second half THROUGH `shield_under` and p4.handover_cut to his kneeling (tools of the check: /tmp/claude-0/v4/verify3a, or tools/v2/gareth_look.mjs / play bots): nobody stands inside another, the captain attacks again, Bran is there.
+ PROOFS: chapter5_beats whole (from its own start): ALL OK · story_check --piece 1, 2, 4 · piece2_sheet_check --piece 4 · tables --check.
+
+LANE PLACES - files: src/v2/world/*.js except index.js, src/v2/env/*.js, tools/v2/{world_validate,world_folds,world_check,what_is_there}.mjs and the bakes
+ L1. The pot on the smith's hearth in 1697 is three times the size of "the same pot" in his hands: make them the same thing (about 24 px wide, 30 high at the hunter's belt; the hearth may keep other big pots away from it, but the ember pot must read as this one).
+ L2. ev6_captain, first picture: the flat top of the great anvil lies across the captain's middle. Say what stands where; the camera is STORY's (mend_lines.md), the anvil's place and height are yours (it may not move for the rules: blocks).
+ L3. Texture memory: forge_now 119.4 MB, forge_past 113.6 (aim 110, measured by the tool named in logs/forge_a.md). Take away what nobody sees: sizes of things that are small on the screen, doubles, normal maps of far things. No visible loss: picture before and after of what you touched.
+ L4. loose_ends.md 6: stacked stones too pale, small black wedges at the rail and beside the gate's front wall, the wall's end at (900,750) that catches a runner.
+ L5. Then the three ugliest places you find when you stand with the play camera in 12 spots of west_now, west_past, forge_now, forge_past (shot.mjs, see build_common): bare, floating, torn, or a wall that is nothing but a repeated picture. Mend with what exists in the kits.
+ PROOFS: world_validate of the four areas and inn_now (no error, no new warning) · world_folds --check · reach of the four areas · budgets of build_common.
+
+LANE RULES - files: src/v2/play/*.js except motion.js, tools/v2/{balance3d,balance3d_players,play_bot,forge_rules_test,play_rules_test,bran_rules_test,call_rules_test,gareth_states}.mjs, and the numbers (not the places' meaning) of the `enemies` list in src/v2/world/forge.js 124-140 and west.js
+ R1. The door fight of 1697 has its seven foes again and comes in the sheet's order now (three from the furnace's side, then three from the chute, then the armour: forge.js ~139). Bring the row `door_dead` of balance3d.mjs to the same places and waves, measure (aim 46 s, usual hand, health lost 25 to 45 % on 보통) and set `left` and places until it fits. Nobody may appear within 260 px of the hunter's mark (MARK_ANCHOR) or of Osvin.
+ R2. Too short (won in half the wanted time or less, usual hand, 보통): anvil dead 7 of 16 s, bats of the gap 4 of 8, Rolf 8 of 14, side dead 8 of 14, yard 15 of 26, Bern 16 of 26, gate 27 of 45. Too long: Loren 39 (aim 14), armour on the stair 45 (aim 28). At most two passes. First ask why (do they come one by one into the whip? do they stand idle until touched? does the called Bran do it all?), then the smallest number that mends it. More bodies only where the budgets of build_common allow; rather waves, better spacing, or a foe that comes from the other side.
+ R3. The captain on 보통: a beginner wins 20 % of single tries (이야기 80 %), usual 100 % in 160 s (aim 170 to 210, the sheet). Aim for beginner 35 to 50 % by gentler warnings or longer openings, not by less danger for the usual hand; without raising his health.
+ R4. A fall in any fight of the chapter: where does he stand up, how far is it back, does the fight begin again whole?
+ PROOFS: forge_rules_test, play_rules_test, bran_rules_test, call_rules_test (without --expose-gc), play_seedrun --against tools/v2/fixtures/seedrun_ch1.json (chapter 1 must not change by one step), balance table before and after in your log.
+
+LANE LOOK - files: src/v2/game/{cast,forgefx,magic,lights,nightfx,hands*,rope,allyshow,ultshow,charr,glr,index}.js (index.js: small, marked edits only), src/v2/char3d/{hands,holds,cloth,gown,body,render,oathclips,oathclips2}.js, src/v2/ui/*.js, src/v2/fx/*.js
+ K1. The captain's body is shaven, his portrait has a grey beard. Look at both (assets/v2/portraits, the model with the helm off: film `bare_face`). A beard on the body is the good answer if his texture or a small cap of hair can carry it (tools/v2/gen_* and the packers in build_common; raw rigs never into the repo); if not in 25 minutes, leave it and say so.
+ K2. phone2: the wedge with 「세라」 of the call wheel lies over the pause button. ui: the seven marks of the brothers are about 9 px on the Fold: 13 to 14. Bran's page in 「조작과 기술」: four rows and an empty lower half: larger pictures or the rows spread, no new words.
+ K3. The loops of the burning chain that lie near the eye look like a flat ribbon (threeline.js is STORY's; the drawing of the links is in its ribbon: say what to change in mend_lines.md, or make links in forgefx.js if you can).
+ K4. Bran's right hand is an empty closed fist in the stances ready, guard and plant before he has the hammer: open, relaxed or on the shield's edge.
+ K5. ev6_handover_cut: red spikes at the right edge of the picture. ev6_heat_1 on phone2 (the smith's hands and the pot inside the frame?).
+ K6. Sound: every blow, bell, chain, hammer and voice of the chapter has a name in the sound tables? List every sfx/sound name asked for in src/v2 for piece 4 (events, films, play) and the ones that exist: a name that does not exist is silence. Mend with the nearest existing sound.
+ K7. Garbage and time: gc_probe / ui_alloc on forge_now in the captain's fight and at the chain: at most 32,768 bytes a frame.
+ PROOFS: ui_check, ui_alloc, castenemy_check, body3d_check, marks_check, call_rules_test, and ui_same with every changed picture looked at and named.
+
+REPORT (your final answer, English, at most 3,500 characters): a table: what | mended, partly, not | proof. Then what the last check must look at. Then two plain Korean sentences for the owner. Log: logs/mend_<story|places|rules|look>.md, a line after every step.

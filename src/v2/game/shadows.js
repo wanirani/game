@@ -201,7 +201,7 @@ export class Shadows {
       if (!this._bound) { this._bound = true; this._cellState(); this.glr.gl.enableVertexAttribArray(3); this.glr.gl.enableVertexAttribArray(4); }
       const M = ac.M; this._cell((c.i & 3) * CW, (c.i >> 2) * CH, CW, CH, c.dx, c.dz, c.L, H, M[12], M[13], M[14]);
       this._model(ac.gpu, ac.rig.jm, M); if (!hero) this._left--;
-      if (ac.weapon && ac.WM[15] === 1) { this._model(ac.weapon, this._idj(), ac.WM); if (!hero) this._left--; }
+      if (ac.weapon && ac.bare !== true && ac.WM[15] === 1) { this._model(ac.weapon, this._idj(), ac.WM); if (!hero) this._left--; }
       c.drawn = this.frameN;
     }
     if (c.drawn < 0) return;

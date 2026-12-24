@@ -12,6 +12,7 @@ export const HAND = {
   grip: { F1: 45, F2: 58, T: [-17.5, -70, 51] },
   staff: { F1: 64, F2: 58, T: [-7.5, -32.3, 5.4] },   // round something as thick as a wrist (a weapon's grip with `thick: 1`): the fingers reach half round it, the thumb lies along it
 };
+const LOOSE = 0.38;   // MEND K4: Bran before the hammer is lent to him (cast.js bare): in no stance does the empty right hand stay a closed fist
 const SAY = -1, GRIP = 2;   // SAY = open while the hand is away from the body, relaxed on the way back · GRIP = round something
 /** what a clip asks of the hands: [right, left] (a clip may carry `hands: [r, l]` itself). A name that is not here: relaxed */
 const CLIP = {
@@ -56,8 +57,8 @@ function away(rig, H, h) {
 export function handsStep(H, anim, dt) {
   const c = anim.cur; if (c === null) return; const rig = anim.rig, w = wishOf(c), a = H.a3, k = H.fresh ? 1 : dt > 0.2 ? 1 : 1 - Math.exp(-dt * 19);
   for (let i = 0; i < 2; i++) {
-    const h = i === 0 ? H.R : H.L, q = w[i], held = a !== null && a.palm !== 1 && (i === 0 ? a.weapon !== null || a.grasp === 1 : a.off !== null) || q === GRIP, g = held ? 1 : 0; let s = held ? 0.6 : a !== null && a.palm === 1 ? 0.52 : q === SAY ? 0.35 - 0.33 * away(rig, H, h) : q; if (s > 1) s = 1;
-    if (held && i === 0) { const G = a !== null && a.weapon !== null && a.grip.thick === 1 ? HAND.staff : HAND.grip; if (G !== h.G) { h.G = G; h.bend(rig); } }
+    const h = i === 0 ? H.R : H.L, q = w[i], held = a !== null && a.palm !== 1 && (i === 0 ? (a.weapon !== null && a.bare !== true) || a.grasp === 1 : a.off !== null) || q === GRIP, g = held ? 1 : 0; let s = held ? 0.6 : a !== null && a.palm === 1 ? 0.52 : q === SAY ? 0.35 - 0.33 * away(rig, H, h) : q; if (s > 1) s = 1; if (i === 0 && g === 0 && s > LOOSE && a !== null && a.bare === true) s = LOOSE;
+    if (held && i === 0) { const G = a !== null && a.weapon !== null && a.bare !== true && a.grip.thick === 1 ? HAND.staff : HAND.grip; if (G !== h.G) { h.G = G; h.bend(rig); } }
     const s0 = h.s, g0 = h.g; h.s += (s - s0) * k; h.g += (g - g0) * k; if (Math.abs(h.s - s) < 0.002) h.s = s; if (Math.abs(h.g - g) < 0.002) h.g = g; if (h.s !== s0 || h.g !== g0) h.bend(rig);
   }
   H.fresh = false;

@@ -1,0 +1,327 @@
+diff -ru verify3_tree/src/v2/char3d/hands.js verify3a/tree/src/v2/char3d/hands.js
+--- verify3_tree/src/v2/char3d/hands.js	2026-12-24 19:00:09.275154968 +0000
++++ verify3a/tree/src/v2/char3d/hands.js	2026-12-24 19:05:23.979468137 +0000
+@@ -56,7 +56,7 @@
+ export function handsStep(H, anim, dt) {
+   const c = anim.cur; if (c === null) return; const rig = anim.rig, w = wishOf(c), a = H.a3, k = H.fresh ? 1 : dt > 0.2 ? 1 : 1 - Math.exp(-dt * 19);
+   for (let i = 0; i < 2; i++) {
+-    const h = i === 0 ? H.R : H.L, q = w[i], held = a !== null && a.palm !== 1 && (i === 0 ? a.weapon !== null || a.grasp === 1 : a.off !== null) || q === GRIP, g = held ? 1 : 0; let s = held ? 0.6 : a !== null && a.palm === 1 ? 0.52 : q === SAY ? 0.35 - 0.33 * away(rig, H, h) : q; if (s > 1) s = 1;
++    const h = i === 0 ? H.R : H.L, q = w[i], held = a !== null && a.palm !== 1 && (i === 0 ? (a.weapon !== null && a.bare !== true) || a.grasp === 1 : a.off !== null) || q === GRIP, g = held ? 1 : 0; let s = held ? 0.6 : a !== null && a.palm === 1 ? 0.52 : q === SAY ? 0.35 - 0.33 * away(rig, H, h) : q; if (s > 1) s = 1;
+     if (held && i === 0) { const G = a !== null && a.weapon !== null && a.grip.thick === 1 ? HAND.staff : HAND.grip; if (G !== h.G) { h.G = G; h.bend(rig); } }
+     const s0 = h.s, g0 = h.g; h.s += (s - s0) * k; h.g += (g - g0) * k; if (Math.abs(h.s - s) < 0.002) h.s = s; if (Math.abs(h.g - g) < 0.002) h.g = g; if (h.s !== s0 || h.g !== g0) h.bend(rig);
+   }
+diff -ru verify3_tree/src/v2/char3d/held.js verify3a/tree/src/v2/char3d/held.js
+--- verify3_tree/src/v2/char3d/held.js	2026-12-24 19:00:09.275154968 +0000
++++ verify3a/tree/src/v2/char3d/held.js	2026-12-24 19:09:40.453116600 +0000
+@@ -120,6 +120,7 @@
+   'p2.anchor_home.1': { 1: { hero: 'whip_give', also: { id: 'sera', way: 'whip_take' } } },   // his whip, the handle in her hand (game/rope.js Belt draws it from fist to fist)
+   'p2.hill_past': { 0: { id: 'sister_watch', way: 'watch', R: 'roadbell' }, 1: { id: 'sister_watch', way: 'watch', R: 'roadbell' }, 2: { id: 'sister_watch', way: 'watch_give', R: 'roadbell' } },   // (the same words in 'sister.watch' count as this page) the bell she asks him to hang up; the lantern in her other fist is her own
+   'keeper.greets': { 4: { id: 'keeper', way: 'offer', R: 'chisel' } },   // (the same words stand in both variants of the talk: the first one's number counts)
++  'p4.open': { 2: { id: 'alberto', way: 'book', both: 'book' }, 3: { id: 'alberto', way: 'book', both: 'book' }, 5: { id: 'alberto', way: 'book', both: 'book' } },   // the one line of the chronicle: he reads it from his book
+   'return.first': { 3: { id: 'alberto', way: 'book', both: 'book' } },
+   'sera.square.now': { 0: { id: 'sera', way: 'own', both: 'linen', of: '!fell' } },
+   'tower.crack': { 1: { hero: 'reach', also: { id: 'elise', way: 'catch', free: true } }, 3: { hero: 'reach' } },
+diff -ru verify3_tree/src/v2/char3d/oath.js verify3a/tree/src/v2/char3d/oath.js
+--- verify3_tree/src/v2/char3d/oath.js	2026-12-24 19:00:09.275154968 +0000
++++ verify3a/tree/src/v2/char3d/oath.js	2026-12-24 19:09:40.456977839 +0000
+@@ -34,7 +34,7 @@
+ const BY = {
+   idle: 'carry', walk: 'carry', run: 'run', sprint: 'run', idle_combat: 'ready', turn: 'carry', land: 'plant', land_heavy: 'plant', air: 'swing', jump: 'swing', fall: 'swing',
+   block: 'guard', block_hit: 'guard', parry: 'guard', guard_walk: 'guard', shield_ram: 'guard', guard_run: 'guard', shield_plant: 'plant', roll: 'loose', dash: 'guard',
+-  give_rest: 'lean', hold_gate: 'lean', gate_out: ['lean', 2.1, 'carry'], lift_helm: 'down', helm_held: 'down', sit_idle: 'knees', sit_asleep: 'knees', sit_down: ['carry', 0.9, 'knees'], sit_up: ['knees', 0.3, 'carry'], dit_push: 'thrust', mad_b: 'thrust', mad_a: 'swing', rattle_hit: 'guard', shield_push: 'thrust', push: 'guard', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
++  give_rest: 'lean', hold_gate: 'lean', gate_out: ['lean', 2.1, 'carry'], lift_helm: 'down', helm_held: 'down', sit_idle: 'lean', sit_asleep: 'knees', sit_down: ['carry', 0.9, 'lean'], sit_up: ['lean', 0.3, 'carry'], dit_push: 'thrust', mad_b: 'thrust', mad_a: 'swing', rattle_hit: 'guard', shield_push: 'thrust', push: 'guard', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
+   kneel_down: 'kneel', kneel_up: 'kneel', kneel: 'kneel', kneel_idle: 'kneel', death_front: ['loose', 0.7, 'fallen'], death_back: ['loose', 0.7, 'fallen'], death_kneel: ['loose', 0.9, 'fallen'], death: ['loose', 0.7, 'fallen'], relieve: 'kneel', relieved: 'kneel', knockdown: 'loose', getup: 'carry', rise: 'carry', stagger: 'swing',
+ };
+ /** the axe: R = the right fist, from the middle between the shoulders in the chest's own turn · a = where the head of the axe points (model space, or the clip's own hand: null) · w = how much */
+diff -ru verify3_tree/src/v2/env/iron.js verify3a/tree/src/v2/env/iron.js
+--- verify3_tree/src/v2/env/iron.js	2026-12-24 19:00:09.280019133 +0000
++++ verify3a/tree/src/v2/env/iron.js	2026-12-24 19:37:05.946965708 +0000
+@@ -678,7 +678,7 @@
+   /** THE COLLAR on the great anvil: an open iron ring; phase 1 = the square clasp sits in it. { r 24, hot } y = the anvil's face [about 90 triangles] */
+   ironcollar(G, x, y, z, o = {}) {
+     const C = pal(night(o)), r = o.r ?? 24, n = 12, P = at(x, y, z); for (let i = 0; i < n; i++) { const a = -1.2 + i / n * 5.54, b = -1.2 + (i + 1) / n * 5.54, p = (t, e, h) => P(Math.cos(t) * e, h, Math.sin(t) * e), c = p((a + b) / 2, r - 3, 5); face(G, 'metal', p(a, r, 0), p(b, r, 0), p(b, r - 2, 13), p(a, r - 2, 13), P(0, 5, 0), { tint: C.iron, keep: true, vary: 0.1 }); face(G, 'metal', p(a, r - 2, 13), p(b, r - 2, 13), p(b, r - 7, 13), p(a, r - 7, 13), c, { tint: C.edge, k: 1.4, keep: true, vary: 0 }); face(G, 'metal', p(a, r - 7, 0), p(b, r - 7, 0), p(b, r - 7, 13), p(a, r - 7, 13), P(0, 5, r * 9), { tint: C.dark, keep: true, vary: 0 }); }
+-    if ((o.phase ?? 0) >= 0.5) { const T = (k) => ({ tint: [0.92 * k, 0.86 * k, 0.84 * k], keep: true, vary: 0 }); box8(G, 'metal', P, -9, 9, -1, 16, r - 5, r + 3, T(0.42)); for (const s of [-1, 1]) { box8(G, 'metal', P, s < 0 ? -9.5 : 5.5, s < 0 ? -5.5 : 9.5, -1, 16.5, r + 3, r + 5.5, T(1.5)); box8(G, 'metal', P, -5.5, 5.5, s < 0 ? -1 : 13, s < 0 ? 2.5 : 16.5, r + 3, r + 5.5, T(1.5)); } box8(G, 'metal', P, -1.6, 1.6, 2.5, 13, r + 3, r + 4.6, T(1.1)); }   // (a square frame with a tongue in it, as the model of the films has it: the old one was a yellow box)
++    if ((o.phase ?? 0) >= 0.5) { const B = (k) => ({ tint: [0.86 * k, 0.56 * k, 0.4 * k], keep: true, vary: 0.06 }), S = { tint: [1.35, 1.4, 1.55], keep: true, vary: 0 }; for (const a of [-2.75, -2.2, -0.94, -0.39]) { const c = Math.cos(-a), q = Math.sin(-a), x0 = c * (r + 0.6), z0 = q * (r + 0.6); box8(G, 'metal', P, x0 - 2.2, x0 + 2.2, 1.5, 11.5, z0 - 2.2, z0 + 1.2, B(0.55)); } box8(G, 'metal', P, -6.5, 6.5, 0, 14, r - 4, r + 2.2, B(1.9)); box8(G, 'metal', P, -4, 4, 3, 11, r + 2.2, r + 3.4, B(3)); box8(G, 'metal', P, -1.8, 1.8, 5, 9, r + 3.4, r + 3.9, B(0.6)); for (const s of [-1, 1]) box8(G, 'metal', P, s < 0 ? -7.1 : 6.3, s < 0 ? -6.3 : 7.1, 0, 14, r + 1.4, r + 2.8, S); box8(G, 'metal', P, -7.1, 7.1, 13.6, 14.4, r + 1.4, r + 2.8, S); }   // (copper-brown plate with a bright edge and a square boss, as p_gareth_clasp of the film before it)
+   },
+   /** THE SQUARED STONE UNDER THE FALLING GATE: as high as the gate must hang for a man (h 110), with a step in front that a tired man sits on (44). { w 74, h 110, d 40 } z = the middle of the high part [about 40 triangles] */
+   gatestone(G, x, y, z, o = {}) {
+diff -ru verify3_tree/src/v2/game/cast.js verify3a/tree/src/v2/game/cast.js
+--- verify3_tree/src/v2/game/cast.js	2026-12-24 19:00:09.290632941 +0000
++++ verify3a/tree/src/v2/game/cast.js	2026-12-24 19:05:23.979108576 +0000
+@@ -195,7 +195,7 @@
+     // PIECE 4: under the helm the head itself is drawn at 0.7 of its size (the hair and the brow stood through the iron)
+     const hat = this.head !== null && this.helm && this._jh >= 0, J = this.rig.jm, a = this._jh * 12; if (hat) { const S = this._hj, c = CARRIES[this.asset.id].skull, k = 0.7, y = c[0] * 0.3, z = c[1] * 0.3 - 0.05; for (let i = 0; i < 12; i++) S[i] = J[a + i]; for (let r = a; r < a + 12; r += 4) { J[r + 3] += J[r + 1] * y + J[r + 2] * z; J[r] *= k; J[r + 1] *= k; J[r + 2] *= k; } }
+     cr.draw(this.gpu, this.rig.jm, M, this.opt);
+-    if (this.weapon) {
++    if (this.weapon && this.bare !== true) {
+       const W = this.weaponMatrix(M);
+       if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; b.heat = a.heat; cr.draw(this.weapon, null, W, b); }
+     }
+diff -ru verify3_tree/src/v2/game/films4.js verify3a/tree/src/v2/game/films4.js
+--- verify3_tree/src/v2/game/films4.js	2026-12-24 19:00:09.291475800 +0000
++++ verify3a/tree/src/v2/game/films4.js	2026-12-24 20:06:38.692942386 +0000
+@@ -65,7 +65,7 @@
+   let best = 900, P = null;
+   for (let g = 0; g < 24; g++) for (const k of [1, 0.84, 1.2]) for (const up of [o.up ?? 8, 40, 74]) {
+     const t = g * 15 * D2R, sx = Math.sin(t), sz = -Math.cos(t), D = D0 * k, ex = mx + sx * D, ez = mz + sz * D, ey = top + up; let c = (g > 12 ? 24 - g : g) * 15 * (o.side ?? 0.4) + Math.abs(k - 1) * 60 + up * 0.4;
+-    const apart = sep < 30 ? 1 : Math.abs(sx * uz - sz * ux); if (apart < 0.5) c += (0.5 - apart) * 500; if (o.not && sx * o.not[0] + sz * o.not[1] > 0.2) c += 90; if (c >= best) continue;
++    const apart = sep < 30 ? 1 : Math.abs(sx * uz - sz * ux); const side = o.apart ?? 0.5; if (apart < side) c += (side - apart) * 500; if (o.not && sx * o.not[0] + sz * o.not[1] > 0.2) c += 90; if (c >= best) continue;
+     const gy = groundAt(W, ex, ez, ey + 40); if (Number.isFinite(gy) && ey < gy + 30) continue; if (d._ray(ex, ey, ez, ex + 1, ey - 1, ez)) continue;
+     if (d._ray(ex, ey, ez, a.x, a.hy, a.z) || d._ray(ex, ey, ez, b.x, b.hy, b.z)) continue; if (d._ray(ex, ey, ez, a.x, a.hy - 44, a.z)) c += 70; if (d._ray(ex, ey, ez, b.x, b.hy - 44, b.z)) c += 70;
+     // what lies near before the glass: eight looks through the picture, each as far as half the way
+@@ -82,7 +82,7 @@
+ export const relief = (id) => (d, h) => {
+   const k = brother(d, id), b = body(d, 'bran'); if (k === null || b === null) return [];
+   let up = false; const find = () => { if (up) return 'keep'; const w = d.sc.people.byId('bran'), q = body(d, 'bran') ?? b, l = Math.hypot(q.x - k.x, q.z - k.z) || 1, fx = (k.x - q.x) / l, fz = (k.z - q.z) / l; if (w && w.on && l > 54) { d.host._place(w, k.x - fx * 52, k.z - fz * 52); w.put = true; }
+-    const P = both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26, not: [-fz, fx] }); up = P !== null; if (w) { w.face = { x: k.x, z: k.z }; w.a3.dx = w.hx = fx; w.a3.dz = w.hz = fz; } if (P) P[4] = { see: [k.x, k.z], act: { bran: 'give_rest' } }; return P; };
++    const P = both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26, apart: 0.86, not: [-fz, fx] }); up = P !== null; if (w) { w.face = { x: k.x, z: k.z }; w.a3.dx = w.hx = fx; w.a3.dz = w.hz = fz; } if (P) P[4] = { see: [k.x, k.z], act: { bran: 'give_rest' } }; return P; };
+   if (b.k !== 'hero' && Math.hypot(h.x - k.x, h.z - k.z) < 150 && !d.sc.sim.enemies.some((e) => e.active && !e.dead && e !== k.e && e.state !== 'dead')) {
+     const l = Math.hypot(b.x - k.x, b.z - k.z) || 1, ux = (b.x - k.x) / l, uz = (b.z - k.z) / l;
+     for (const [f, s] of [[92, 58], [92, -58], [120, 20], [120, -20], [70, 90], [70, -90]]) { const x = b.x + ux * f - uz * s, z = b.z + uz * f + ux * s; const gy = groundAt(d.sc.W, x, z, h.y + 60); if (d._stand(h, x, z, { y: Number.isFinite(gy) && Math.abs(gy - h.y) < 60 ? gy : h.y, p: b.p })) { d.mark(x, z, k.x, k.z); break; } }   // (in the corridor he steps up a stair)
+@@ -106,7 +106,7 @@
+ export const PAGES4 = {
+   // the fire-pot: from the page on which he gives it Hadwin holds it before his breast, until it is given (storyhost.js `give` puts it away)
+   'p4.pot': (d) => { const p = d.sc.people.byId('hadwin'), key = 'p4.pot', show = () => { const a = p?.a3; if (a?.potG && d.setKey === key) a.pot('breast'); }; if (p?.a3 && d.sc.cast.pot) d.sc.cast.pot(p.a3).then(() => { if (p.potOn) show(); }).catch(() => {}); return [undefined, undefined, () => { if (p) { p.potOn = true; show(); } return undefined; }]; },
+-  'p4.rolf': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'))); }, 'p4.rolf_up': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'), { dist: 270 })); },
++  'p4.rolf': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'), { up: 74, not: [0, -1] })); }, 'p4.rolf_up': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'), { dist: 270, up: 74, not: [0, -1] })); },
+   'p4.relief_rolf.1': relief('rolf'), 'p4.relief_ian': relief('ian'), 'p4.relief_dit': relief('dit'), 'p4.relief_bern.1': relief('bern'), 'p4.relief_loren': relief('loren'), 
+   // at the anvil that night: the smith at its west end, the hunter before him, Osvin behind the hunter's shoulder
+   'p4.smith': (d) => { d.mark(1306, 1990, 1388, 2092); const S = d.sc.people.byId('hadwin1'), iron = (f) => () => { if (collar(d, S)) d.undo = () => lay(S.a3, null); return f(); };   // (the collar of the film before it stays on the anvil; the old man's pages: he at the right, before him the anvil's face with the collar on it)
+@@ -124,7 +124,7 @@
+   // the supper of five: he who does not sit stands at the door; whoever speaks at the table is found by the director
+   'p4.inn_night.1': (d) => { const door = () => { const b = body(d, 'bran'); return both(d, b, b, { dist: 250, up: 6 }); }; return [undefined, door, undefined, door, undefined, door, undefined, door]; },
+   'p4.inn_night.2': with2(4, 'bran', 'kael', { dist: 250 }), 'p4.post': with2(3, 'bran', 'kael', { dist: 220 }),
+-  'p4.loan': (d, h) => shieldRight(d, h.x, h.x + 112, h.z, h.y),
++  'p4.loan': (d, h) => { const P = shieldRight(d, h.x, h.x + 112, h.z, h.y); P[1] = () => { d.lent = true; return 'keep'; }; return P; },   // (with 「이걸 쓰십시오」 it lies in his hand)
+   // the captain: he and Bran, the anvil never before the glass
+   'p4.captain': (d) => [[[1290, 200, 1846], [1296, 197, 1856], [1478, 92, 2130], [1480, 93, 2130]], 'keep',   // (over the anvil, not through it; Bran from his free side: from the south his shield hid him whole)
+     () => { const b = d.sc.heroId === 'bran' ? null : body(d, 'bran'); return b ? [[b.x - 158, b.y + 110, b.z + 78], [b.x - 154, b.y + 109, b.z + 76], [b.x, b.y + 86, b.z], [b.x, b.y + 87, b.z]] : undefined; }],
+diff -ru verify3_tree/src/v2/game/films4b.js verify3a/tree/src/v2/game/films4b.js
+--- verify3_tree/src/v2/game/films4b.js	2026-12-24 19:00:09.291475800 +0000
++++ verify3a/tree/src/v2/game/films4b.js	2026-12-24 20:01:19.392210802 +0000
+@@ -2,7 +2,7 @@
+ // The heights of the forge: the hall of the anvil 0, the rail 450. Everything looks north. Nothing the story needs may live in here: a film whose people are missing falls back to its places and never throws.
+ import { ThreeLine, MOUTH, emptyHand } from './threeline.js';
+ import { helmOf, turned, lay } from './helm4.js';
+-import { relief, shieldRight, PAGES4 } from './films4.js';
++import { relief, shieldRight, both, PAGES4 } from './films4.js';
+ import { E } from '../fx/engine.js';
+ import { groundAt } from '../b/world.js';
+ import { SPR } from '../fx/sprites.js';
+@@ -25,6 +25,7 @@
+ // ───────── the captain (tonight) ─────────
+ const CG = [1500, 2330], CB = [1463, 2307], FL = [1534, 2306];   // his place before the furnace, whoever stands before him, the helm on the floor
+ const ASH = E({ sprite: SPR.FLAKE, add: 0, n: 3, shape: 3, rad: 80, h: [90, 170], speed: [4, 16], drag: 0.6, grav: 34, life: [1.8, 2.8], size: [3, 6], spin: [-3, 3], c0: [0.8, 0.74, 0.7, 0.95], c1: [0.24, 0.22, 0.22, 0], min: 1 });
++const FLY = E({ sprite: SPR.EMBER, n: 9, shape: 3, rad: 14, h: [0, 34], speed: [60, 190], drag: 1.6, grav: 260, life: [0.6, 1.5], size: [3, 6.5], c0: [3.4, 1.5, 0.35, 1], c1: [1.6, 0.25, 0.04, 0], min: 4 });   // what the chain leaves in the air
+ /** Gareth, whatever state he is in, or null */
+ const captain = (d) => { const e = d.boss(); return e && e.kid === 'gareth' && e._a3 ? e : null; };
+ /** he is there now, looking at (fx, fz) */
+@@ -55,10 +56,10 @@
+   // no sound: the lid of the old pot opens, the coals are alive, his thumb on the worn stamp; behind him the same pot, new. The smith looks down, looks up and laughs
+   ember_shown: (d) => {
+     const p = man(d, 'hadwin1'), a = d.sc.heroA; d.mark(1380, 2022, 1371, 1950); stand(d, p, ES[0], ES[1], EH[0], EH[1]);
+-    const lid = (k) => { if (a && a.potG) a.lid = k; }, act = p ? { hadwin1: 'laugh' } : undefined;
++    const lid = (k) => { if (a && a.potG) a.lid = k; }, act = p ? { hadwin1: 'laugh' } : undefined, T = p ? (d.line3 ??= new ThreeLine(d.sc)) : null;   // the burning chain still has his waist; the whip is not in the picture
+     return [
+-      [3.2, [1388, 102, 1940], [1384, 100, 1950], [1357, 62, 2050], [1357, 63, 2050], { on: () => { let up = true; const whip = emptyHand(d.sc); d.undo = () => { up = false; if (a) a.pot(''); whip(); }; potFor(d, a, () => { if (up) { a.pot('stamp'); a.lid = 0; } }); }, per: (q, u) => lid((u - 0.2) / 0.35) }],
+-      [4.4, [1336, 104, 1905], [1340, 102, 1914], [1400, 84, 2012], [1400, 85, 2012], { act, on: () => d.mark(EH[0], EH[1], ES[0], ES[1]), per: () => lid(1) }],
++      [3.2, [1388, 102, 1940], [1384, 100, 1950], [1357, 62, 2050], [1357, 63, 2050], { near: 14, on: () => { let up = true; if (T) { d.stays = true; T.on(p); } const whip = emptyHand(d.sc); d.undo = () => { up = false; if (a) a.pot(''); whip(); unline(d); }; potFor(d, a, () => { if (up) { a.pot('stamp'); a.lid = 0; } }); }, per: (q, u) => lid((u - 0.2) / 0.35) }],
++      [4, [1336, 104, 1905], [1340, 102, 1914], [1400, 84, 2012], [1400, 85, 2012], { act, on: () => d.mark(EH[0], EH[1], ES[0], ES[1]), per: (q, u) => { lid(1); if (T) T.heat = 1 + 1.2 * u; } }],
+     ];
+   },
+ };
+@@ -74,6 +75,17 @@
+       [4.2, [1494, 74, 2212], [1495, 74, 2220], [1488, 72, 2324], [1488, 74, 2324], { ...branDo(d, 'idle'), near: 30, on: () => setBran(d, 1436, 2292, CG[0], CG[1]), per: run }],
+     ]; G.fin = down; return G;
+   },
++  // the axe comes down on the hunter; a shield is there
++  shield_under: (d) => {
++    const e = captain(d); if (!e || d.sc.heroId === 'bran') return []; const A = e._a3.anim, C = [1440, 2323], B = [1540, 2330], H = [1606, 2344], K = { t: 0, hit: false };
++    const chop = (q, u, dt) => { K.t += dt; if (A.cur?.name === 'cap_chop') A.t = K.t < 1.3 ? Math.min(0.88, 0.45 + K.t * 0.5) : Math.min(1.064, 0.88 + (K.t - 1.3) * 1.3) + (K.t > 1.5 ? 0.0012 * Math.sin(K.t * 40) : 0);
++      if (!K.hit && K.t > 1.44) { K.hit = true; shake(d, 1); for (let i = 0; i < 6; i++) d.sc.fx?.particles.emit(FLY, B[0] - 30, 96 + i * 3, B[1], -1, 0.6, 0, 1.6, 0); } };
++    setCap(e, C[0], C[1], H[0], H[1]); d.mark(H[0], H[1], C[0], C[1]);
++    return [
++      [1.3, [1652, 58, 2268], [1650, 58, 2268], [1430, 118, 2322], [1430, 120, 2322], { near: 20, on: () => { d.shows('gareth', 'cap_chop'); setBran(d, B[0] + 3000, B[1], C[0], C[1]); }, per: chop }],
++      [2.6, [1540, 44, 2110], [1540, 46, 2116], [1518, 92, 2330], [1518, 92, 2330], { act: { bran: 'shield_plant' }, near: 20, on: () => setBran(d, B[0], B[1], C[0], C[1]), per: chop }],
++    ];
++  },
+   // the hammer hangs in the air and does not fall: in the door stands the half sun of the Order
+   last_stroke: (d) => {
+     const e = captain(d), door = [2052, 2000]; if (!e) return [[3, [1700, 120, 1900], [1740, 116, 1920], [2090, 80, 2000], [2090, 80, 2000]]];
+@@ -81,7 +93,7 @@
+     const hang = { on: () => d.shows('gareth', 'cap_anvil'), per: () => { const A = a.anim; if (A.cur?.name === 'cap_anvil' && A.t > 0.8) A.t = 0.8 + 0.012 * Math.sin(d.filmA * 9); } };
+     return [
+       [2.6, [1478, 148, 1962], [1482, 146, 1972], [1500, 114, 2169], [1500, 118, 2169], { ...hang, on: () => { away(d, 'rook'); d.shows('gareth', 'cap_anvil'); setBran(d, door[0], door[1], 1500, 2060); } }],
+-      [2.2, [1330, 150, 2230], [1342, 146, 2226], [1700, 92, 2070], [1720, 90, 2070], hang],
++      [2.2, [1240, 150, 1996], [1252, 147, 1999], [1640, 92, 2110], [1644, 91, 2108], hang],
+       [2.6, [1892, 106, 1996], [1902, 104, 1998], [2060, 70, 1990], [2060, 72, 1990], { ...hang, ...branDo(d, 'shield_plant') }],
+     ];
+   },
+@@ -181,7 +193,10 @@
+   // while he holds: the last picture of chain_takes, for all three words
+   'p4.chain': (d) => { if (d.line3 === undefined || d.line3 === null || !d.stays) { const p = man(d, 'hadwin1'); if (!p) return []; const T = d.line3 ??= new ThreeLine(d.sc); d.mark(LH[0], LH[1], LS[0], LS[1]); stand(d, p, LS[0], LS[1], LH[0], LH[1]); d.stays = true; T.on(p); T.slide(30); d.undo = unline; } return [[...HOLD, { hero: 'hauled_line', act: { hadwin1: 'push' }, near: 24 }], 'keep', 'keep']; },
+   // he laughs once more (the last picture of ember_shown), then the old man, then the promise
+-  'p4.let_go': (d) => { const G = turns('p4.let_go', { dist: [150, 168, 128] })(d); if (man(d, 'hadwin1')) G[0] = [[1340, 102, 1914], [1343, 101, 1920], [1400, 85, 2012], [1400, 85, 2012], { act: { hadwin1: 'laugh_on' } }]; return G; },
++  'p4.let_go': (d) => { const G = turns('p4.let_go', { dist: [150, 168, 128] })(d); const p = man(d, 'hadwin1'); if (!p) return G; const T = d.line3 ??= new ThreeLine(d.sc), next = G[1]; let off = null;
++    G[0] = () => { d.stays = true; if (off === null) { T.on(p); const w = emptyHand(d.sc); off = () => { w(); unline(d); }; } d.undo = off; T.heat = 2; return [[1340, 102, 1914], [1343, 101, 1920], [1400, 85, 2012], [1400, 85, 2012], { act: { hadwin1: 'laugh_on' } }]; };   // the chain still has him
++    G[1] = () => { off?.(); if (d.undo === off) d.undo = null; shake(d, 0.7); for (let i = 0; i < 9; i++) d.sc.fx?.particles.emit(FLY, ES[0] + (MOUTH[0] - ES[0]) * i / 9, 52, ES[1] + (MOUTH[2] - ES[1]) * i / 9, 0, 1, 0, 2, 0); p.x += 3000; return typeof next === 'function' ? next() : next; };   // one jerk: sparks, and he is gone
++    return G; },
+   // the captain and the boy he sent away
+   'p4.gareth_kneel': turns('p4.gareth_kneel', { dist: [150, 150, 132, 126, 140, 126], on: rests, pic: calm }),
+   'p4.gareth_sent.1': turns('p4.gareth_sent.1', { dist: [150, 126], on: rests, pic: calm }), 'p4.gareth_sent.2': turns('p4.gareth_sent.2', { dist: [150, 128], on: rests, pic: calm }),
+@@ -198,6 +213,9 @@
+ PAGES4B['p4.hammer.1'] = atSmith('p4.hammer.1'); PAGES4B['p4.hammer.2'] = atSmith('p4.hammer.2', 146);
+ for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
+ PAGES4B['p4.relief_markus'] = relief('markus');
++/** 'it is open, now!' and 'behind me!': he who shouts and the captain he means are in one picture */
++const callOut = (open) => (d) => [() => { const b = at(d, 'bran'), c = captain(d) && d._body('gareth'); return b && c ? both(d, c, b, { dist: 280, up: 6, at: 26 }) ?? (open ? close(d, c, b, { dist: 176 }) : undefined) : undefined; }];
++PAGES4B['p4.clasp_open'] = callOut(true); PAGES4B['p4.handover_cut'] = callOut(false);
+ /** 'I have come to relieve you, captain': Bran says it to him, not to the hunter at his side */
+ PAGES4B['p4.captain'] = (d, h) => { const G = PAGES4['p4.captain'](d, h); if (d.sc.heroId === 'bran') return G; const b = at(d, 'bran'), e = captain(d); if (!b || !e) return G; G[2] = () => { setBran(d, b.x, b.z, e.x, e.z); const o = { see: [e.x, e.z], act: { bran: 'idle' } }, E = [b.x - 162, b.y + 120, b.z - 50]; return d._ray(E[0], E[1], E[2], b.x, b.hy, b.z) ? [[b.x - 150, b.y + 108, b.z + 96], [b.x - 146, b.y + 107, b.z + 94], [b.x, b.y + 86, b.z], [b.x, b.y + 87, b.z], o] : [E, [b.x - 156, b.y + 118, b.z - 48], [b.x - 6, b.y + 84, b.z + 4], [b.x - 6, b.y + 85, b.z + 4], o]; }; return G; };   // hammer and shield before him, the hunter in the door behind his shoulder
+ /** the supper of five: he who does not sit is seen from where he looks (from the south he was a back plate); then the two of them, side by side before the fire, and each his own words */
+diff -ru verify3_tree/src/v2/game/forgefx.js verify3a/tree/src/v2/game/forgefx.js
+--- verify3_tree/src/v2/game/forgefx.js	2026-12-24 19:00:09.291475800 +0000
++++ verify3a/tree/src/v2/game/forgefx.js	2026-12-24 19:55:04.901027611 +0000
+@@ -31,6 +31,7 @@
+ const DUSTFALL = E({ sprite: SPR.DUST, add: 0, n: 5, shape: 3, rad: 120, h: [0, 30], speed: [-90, -30], grav: 60, drag: 0.5, life: [0.9, 1.5], size: [6, 13], grow: 1.5, c0: [0.42, 0.39, 0.37, 0.5], c1: [0.3, 0.28, 0.27, 0], fadeIn: 0.15, min: 3 });
+ // ───────── colours ─────────
+ const LANE = [2.0, 0.42, 0.2, 1], LANE_V = [1.15, 0.5, 2.3, 1], LANE_IN = [1.5, 0.2, 0.08, 1], DARK = [0.012, 0.004, 0.006, 1], IRON = [0.07, 0.062, 0.07, 1], IRON_EDGE = [0.72, 0.62, 0.56, 1], HOT = [2.0, 0.75, 0.2, 1], STREAK = [2.0, 0.6, 0.22, 1];
++const FIELD = [0.07, 0.16, 0.42, 1], SHEEN = [0.35, 0.55, 0.95, 1];   // the blue of the order's shields, the light on their steel
+ const POOL = [1.1, 0.3, 0.06, 1], EMBER = [1.5, 0.36, 0.05, 1], EMBER_D = [0.9, 0.16, 0.03, 1], FLARE = [2.0, 1.45, 0.75, 1], WALLC = [1.9, 1.35, 0.55, 1], WALL_IN = [1.1, 0.72, 0.26, 1], DAWN = [1.6, 1.0, 0.4, 1];
+ const L_FIRE = [1, 0.46, 0.14], L_FLARE = [1, 0.74, 0.4], L_GOLD = [1, 0.8, 0.45], STAR_G = [2.2, 1.7, 0.9, 0.9];
+ const P = new Float64Array(12), C = new Float64Array(5), UV = { u0: 0, v0: 0, u1: 1, v1: 1 }, V3 = new Float64Array(3), NO = Object.freeze([]);
+@@ -230,8 +231,8 @@
+   glows(b, tx, tz) {
+     const sc = this.sc, S = sc.sim; if (!S || this.S !== S || !sc.spr) return; const g = sc.spr.glow, gi = this.gi ?? g; if (this.wall.t >= 0) this._wallAir(b, g, gi); if (!this.on) return; this._chainAir(b, g, gi, S);
+     const p = this.cap; if (p !== null && p.e && !p.e.hid && (p.e.glowT > 0.03 || this.flare > 0)) {   // fire out of the open collar: a fan of light, seen from above
+-      const e = p.e, k = Math.min(1, e.glowT) * (0.86 + 0.14 * Math.sin(S.time * 21)), f = this.flare; this._collar(e, V3); const x = V3[0], y = V3[1], z = V3[2] - 6; for (let i = 0; i < 5; i++) { const an = (i - 2) * 0.42 + 0.1 * Math.sin(S.time * 7 + i * 2), l = (54 + 14 * Math.sin(S.time * 13 + i * 1.7)) * (0.7 + 0.5 * f) * Math.max(k, f * 0.5), R = sc.camR, U = sc.camU, ox = Math.sin(an) * l, oy = Math.cos(an) * l; this._strip(b, g, x, y, z, 9, x + R[0] * ox + U[0] * oy, y + R[1] * ox + U[1] * oy, z + R[2] * ox + U[2] * oy, 1.5, i & 1 ? HOT : FLARE, 0.75 * Math.max(k, f * 0.6), 0, 12); }
+-      this._bill(b, g, x, y, z, 26 + 16 * f, FLARE, 0.8 * Math.max(k, f * 0.7), 12);
++      const e = p.e, calm = sc.host?.dir?.mode === 'talk' ? 0.4 : 1, k = Math.min(1, e.glowT) * (0.86 + 0.14 * Math.sin(S.time * 21)) * calm, f = this.flare * calm * calm; this._collar(e, V3); const x = V3[0], y = V3[1], z = V3[2] - 6; for (let i = 0; i < 5; i++) { const an = (i - 2) * 0.42 + 0.1 * Math.sin(S.time * 7 + i * 2), l = calm * (54 + 14 * Math.sin(S.time * 13 + i * 1.7)) * (0.7 + 0.5 * f) * Math.max(k, f * 0.5), R = sc.camR, U = sc.camU, ox = Math.sin(an) * l, oy = Math.cos(an) * l; this._strip(b, g, x, y, z, 9, x + R[0] * ox + U[0] * oy, y + R[1] * ox + U[1] * oy, z + R[2] * ox + U[2] * oy, 1.5, i & 1 ? HOT : FLARE, 0.75 * Math.max(k, f * 0.6), 0, 12); }
++      this._bill(b, g, x, y, z, (26 + 16 * f) * calm, FLARE, 0.8 * Math.max(k, f * 0.7), 12);
+     }
+   }
+   _bill(b, g, x, y, z, r, col, al, bias) { const R = this.sc.camR, U = this.sc.camU; for (let i = 0; i < 4; i++) { const u = i === 0 || i === 3 ? -r : r, v = i < 2 ? -r : r; P[i * 3] = x + R[0] * u + U[0] * v; P[i * 3 + 1] = y + R[1] * u + U[1] * v; P[i * 3 + 2] = z + R[2] * u + U[2] * v; } C[0] = col[0]; C[1] = col[1]; C[2] = col[2]; C[3] = al; C[4] = 1; b.quadC(P, g, C, 0, 0, bias); }
+@@ -252,13 +253,14 @@
+     const w = this.wall, al = this._fade(w), l = WALL.line / 2 * ease(w.k > 0 || w.n > 0 ? Math.min(1, w.t / 0.5) : 0); if (l > 4) { this._at(2.5, w); const x = V3[0], y = w.y + 1.4, z = V3[2], sx = -w.dz * l, sz = w.dx * l; this._band(b, g, x - sx, z - sz, 34, x + sx, z + sz, 34, y, WALL_IN, 0.42 * al, 0, 5); this._band(b, g, x - sx, z - sz, 5, x + sx, z + sz, 5, y, FLARE, al, 0, 7); }
+   }
+   _wallAir(b, g, gi) {
++    { const w = this.wall, u = ease(clamp((w.t - 0.35) / 0.7, 0, 1)); if (u > 0) { this._at(2.5, w); const x = V3[0] + w.dx * 30, y = V3[1], z = V3[2] + w.dz * 30, a = this._fade(w) * u; this._bill(b, g, x, y + 20 + 70 * u, z, 210, WALL_IN, 0.3 * a, 2); } }   // behind them the sun comes up
+     const w = this.wall; let al = this._fade(w) * (0.92 + 0.08 * Math.sin(w.t * 17)); const R = this.sc.camR, face = Math.abs(w.dx * R[2] - w.dz * R[0]), t = 1 - face, ks = -w.dz * R[0] + w.dx * R[2] < 0 ? -1 : 1; let sx = -w.dz + R[0] * ks * t * 1.6, sz = w.dx + R[2] * ks * t * 1.6; { const l = Math.sqrt(sx * sx + sz * sz) || 1; sx /= l; sz /= l; } al *= 1 - 0.62 * t;   // (he looks along the picture: the wall would be seen from its edge, one white spear: each shield turns towards the eye, like a row of pikemen)
+     for (let i = 0; i < w.n; i++) {
+       this._at(i, w); const k = ease(Math.min(1, !w.auto ? (w.t - 0.5 - 0.13 * i) / WALL.up + 0.2 : (w.t - 0.05 - 0.07 * i) / WALL.up)), x = V3[0], y = V3[1] + 3, z = V3[2], h = WALL.h * k, q = WALL.half; if (k <= 0) continue;
+       // a kite shield: flat top, straight sides, a point on the floor; its light lies on the rim, the middle stays clear
+-      const yT = y + h, yM = y + h * 0.42, ax = x - sx * q, az = z - sz * q, bx = x + sx * q, bz = z + sz * q; this._strip(b, g, x, y, z, q * 0.3, x, yM, z, q * 1.25, WALL_IN, 0.3 * al, 0, 10); this._strip(b, g, x, yM, z, q * 1.25, x, yT, z, q * 1.2, WALL_IN, 0.3 * al, 0, 10);
++      const yT = y + h, yM = y + h * 0.42, ax = x - sx * q, az = z - sz * q, bx = x + sx * q, bz = z + sz * q; const c0 = 0.62; this._strip(b, gi, x, y, z, 2, x, yM, z, q, FIELD, c0 * al, 1, 10); this._strip(b, gi, x, yM, z, q, x, yT, z, q, FIELD, c0 * al, 1, 10); this._strip(b, gi, x - sx * q * 0.5, yM, z - sz * q * 0.5, q * 0.3, x - sx * q * 0.5, yT, z - sz * q * 0.5, q * 0.3, SHEEN, 0.35 * al, 0, 11);
+       this._strip(b, g, ax, yT, az, 4, bx, yT, bz, 4, WALLC, al, 0, 12); this._strip(b, g, ax, yT, az, 4, ax, yM, az, 4, WALLC, al, 0, 12); this._strip(b, g, bx, yT, bz, 4, bx, yM, bz, 4, WALLC, al, 0, 12); this._strip(b, g, ax, yM, az, 4, x, y, z, 3, WALLC, al, 0, 12); this._strip(b, g, bx, yM, bz, 4, x, y, z, 3, WALLC, al, 0, 12);
+-      const cy = y + h * 0.56; for (let j = 0; j < 5; j++) { const an = (j - 2) * 0.62, c = Math.cos(an), s = Math.sin(an); this._strip(b, g, x + sx * s * 8, cy + c * 8, z + sz * s * 8, 2.4, x + sx * s * 21, cy + c * 21, z + sz * s * 21, 1.4, FLARE, 0.85 * al * k, 0, 12); }   // the half sun of the order
++      const cy = y + h * 0.5; this._bill(b, g, x, cy + 5, z, 20, WALLC, 0.8 * al * k, 12); for (let j = 0; j < 5; j++) { const an = (j - 2) * 0.62, c = Math.cos(an), s = Math.sin(an); this._strip(b, g, x + sx * s * 8, cy + c * 8, z + sz * s * 8, 2.4, x + sx * s * 21, cy + c * 21, z + sz * s * 21, 1.4, FLARE, 0.85 * al * k, 0, 12); }   // the half sun of the order
+       this._strip(b, g, x - sx * 17, cy, z - sz * 17, 2.2, x + sx * 17, cy, z + sz * 17, 2.2, FLARE, 0.85 * al * k, 0, 12);
+     }
+   }
+diff -ru verify3_tree/src/v2/game/index.js verify3a/tree/src/v2/game/index.js
+--- verify3_tree/src/v2/game/index.js	2026-12-24 19:00:09.291475800 +0000
++++ verify3a/tree/src/v2/game/index.js	2026-12-24 19:21:18.235322731 +0000
+@@ -1333,6 +1333,7 @@
+     // people and usable spots: who is here, who looks at the hero, the one prompt on offer (none while a fight is near)
+     const modal = this.hud.modal ?? null;
+     if (sim.guests.length > 0) this._guestTick();   // PIECE 4
++    if (this.host !== null && this.host.piece >= 4) { const no = !this.host.flag('p4_hammer_lent') && this.host.dir?.lent !== true, p = this.people.byId('bran'), q = this.ally.body.a3; if (p?.a3) p.a3.bare = no; if (q !== null) q.bare = no; }   // PIECE 4: he left his sword behind; the hammer in his fist is the one the hunter lends him at the rail
+     this.state.prompts = this.people.tick(this, pdt > 0 ? pdt : 0, h, E, this._flagFn, this.hidden, this.locked || !!modal || h.dead || !!this._go || (this.host !== null && this.host.locks()));   // STORY HOOK: no prompt while a cut holds the hero
+     for (let i = 0, PL = this.people.list; i < PL.length; i++) { const p = PL[i]; if (p.on && p.vis) { drivePerson(p.a3, p, pdt > 0 ? pdt : 0, p.eye ?? (p.turns && !h.dead ? h : null)); } }   // BODY: straight knees, feet that stay, a look at the hero
+     if (this.people.talking) { if (modal === 'dialog' || this.ui.dialog) this._talkT = 0; else if ((this._talkT += dt) > 0.5) this.people.talking = null; }
+@@ -1459,7 +1460,7 @@
+     if (this.fx) { this.fx.at = a; this.fx.feel.applyToEye(e0, R, U, e); zoom = this.fx.feel.zoomAt; } else { e[0] = e0[0]; e[1] = e0[1]; e[2] = e0[2]; }
+     const px = e[0], py = e[1], pz = e[2];
+     const F = FOCAL * (1 + Math.max(0, Hv - 540) / 540 * 0.3) * zoom; this.focal = F;
+-    const Z = this.host !== null ? Math.max(NEAR, this.host.dir.near) : NEAR, sx = F / (Wv / 2), sy = F / (Hv / 2), A = (FAR + Z) / (FAR - Z), B = -2 * FAR * Z / (FAR - Z);   // (a talk's picture may begin behind a railing or a beam that would stand before the two: stagecam.js near)
++    const Z = this.host !== null ? (this.host.piece >= 4 && this.host.dir.near < NEAR ? Math.max(10, this.host.dir.near) : Math.max(NEAR, this.host.dir.near)) : NEAR, sx = F / (Wv / 2), sy = F / (Hv / 2), A = (FAR + Z) / (FAR - Z), B = -2 * FAR * Z / (FAR - Z);   // (a talk's picture may begin behind a railing or a beam that would stand before the two: stagecam.js near)
+     const rd = -(rx * px + rz * pz), ud = -(ux * px + uy * py + uz * pz), fd = -(fx * px + fy * py + fz * pz);
+     m[0] = sx * rx; m[4] = 0; m[8] = sx * rz; m[12] = sx * rd;
+     m[1] = sy * ux; m[5] = sy * uy; m[9] = sy * uz; m[13] = sy * ud;
+diff -ru verify3_tree/src/v2/game/magic.js verify3a/tree/src/v2/game/magic.js
+--- verify3_tree/src/v2/game/magic.js	2026-12-24 19:00:09.291475800 +0000
++++ verify3a/tree/src/v2/game/magic.js	2026-12-24 19:40:45.869078122 +0000
+@@ -122,7 +122,7 @@
+     if (name === 'bell.long') { if (!sc.cx.on && !sc.cx.shutNow() && sim.hero.knellId == null) this.play(name, x, y, z, dx, dz, 1); return true; }   // (a crossing draws its own ring, a refusal has none, a knell is the answer itself)
+     if (name === 'bell.knell') {
+       let boss = false; const E = sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.knelled && Math.abs(e.x - tx) < 2 && Math.abs(e.z - tz) < 2) { boss = !!e.def.boss; if (e.kind === 'elsebeth' && sc.host) { const h = sim.hero; sc.host.dir.lastPlace(e); tx = e.x; tz = e.z; x = h.x; y = h.y; z = h.z; break; } } }
+-      this.play(name, x, y, z, dx, dz, boss ? 1 : 0.5, tx, ty, tz);
++      this.play(name, x, y, z, dx, dz, boss ? (sc.host?.piece >= 4 ? 0.5 : 1) : 0.5, tx, ty, tz);
+       if (boss) { const K = this.kn, G = sc.W.env?.fx?.glows ?? null; K.on = true; K.t = 0; K.x = tx; K.z = tz; if (G && this.lampSeen.length !== G.length) this.lampSeen = new Uint8Array(G.length); else this.lampSeen.fill(0); }   // (the array is made when an area has another number of lamps: once per area, never per tick)
+       return true;
+     }
+diff -ru verify3_tree/src/v2/game/shadows.js verify3a/tree/src/v2/game/shadows.js
+--- verify3_tree/src/v2/game/shadows.js	2026-12-24 19:00:09.295475800 +0000
++++ verify3a/tree/src/v2/game/shadows.js	2026-12-24 19:05:23.979358832 +0000
+@@ -201,7 +201,7 @@
+       if (!this._bound) { this._bound = true; this._cellState(); this.glr.gl.enableVertexAttribArray(3); this.glr.gl.enableVertexAttribArray(4); }
+       const M = ac.M; this._cell((c.i & 3) * CW, (c.i >> 2) * CH, CW, CH, c.dx, c.dz, c.L, H, M[12], M[13], M[14]);
+       this._model(ac.gpu, ac.rig.jm, M); if (!hero) this._left--;
+-      if (ac.weapon && ac.WM[15] === 1) { this._model(ac.weapon, this._idj(), ac.WM); if (!hero) this._left--; }
++      if (ac.weapon && ac.bare !== true && ac.WM[15] === 1) { this._model(ac.weapon, this._idj(), ac.WM); if (!hero) this._left--; }
+       c.drawn = this.frameN;
+     }
+     if (c.drawn < 0) return;
+diff -ru verify3_tree/src/v2/game/stagecam.js verify3a/tree/src/v2/game/stagecam.js
+--- verify3_tree/src/v2/game/stagecam.js	2026-12-24 19:00:09.295475800 +0000
++++ verify3a/tree/src/v2/game/stagecam.js	2026-12-24 20:06:38.696990530 +0000
+@@ -273,7 +273,7 @@
+   /** PIECE 4: Bran waits at his own places (area.waits), but whoever has a line in a talk stands beside the hunter: under the first cut he is set down near him. Not while the rules have him on a mark, nor before he is free (then he is one of the place's own people) */
+   _bringBran(d) {
+     const sc = this.sc, h = sc.sim.hero, p = sc.people.byId('bran'), A = sc.sim.ally; if (p === null || p.waits !== true || !sc._flagFn('p4_bran_free') || !sc._flagFn('p4_bran_free') || sc.people.waits === null || h.dead || !this._castOf(d).includes('bran')) return;
+-    if (A && A.on ? (A.x - h.x) ** 2 + (A.z - h.z) ** 2 < 600 * 600 : p.on && Math.abs(p.y - h.y) < 60 && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 240 * 240) return;
++    if ((A && A.on && (A.x - h.x) ** 2 + (A.z - h.z) ** 2 < 600 * 600) || (p.on && Math.abs(p.y - h.y) < 60 && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 240 * 240)) return;
+     for (const r of [104, 88, 124]) for (const a of [0, 180, 24, 156, -24, -156, 50, 130, -50, -130, 90, -90]) { const x = h.x + Math.cos(a * D2R) * r, z = h.z + Math.sin(a * D2R) * r; if (this._stand(h, x, z, { y: h.y, p })) { sc.people.standAt(p, x, h.y, z, h.x - x, h.z - z); return; } }
+   }
+   /** PIECE 2 (duo.js): under the veil of a swap whoever came along for a talk is where she lives again, and the play camera has the picture */
+@@ -357,7 +357,7 @@
+     if (open) { this._faces(true); if (!(hold && this._holds())) this._cut(this._first()); }
+     else if (up !== null) { this.pend = false; const n = this.nCut; if (this.kindOf !== 'narrator') this._cut(this._want()); if (this.nCut === n) this.sh = up; }   // MEND 3: a set picture has no free place to go on from (E holds an old one: the page was black): a page without a row of its own gets a cut at once, or the picture stays
+     else if (this.kindOf === 'narrator' && (!newOne || this.kind === 'two')) { /* the picture stays */ }
+-    else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
++    else if ((this.cutT >= MIN_CUT || (newOne && S !== null && this.cutT > 0.8 && !this._sees(S))) && (newOne ? this.len > 5 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
+     else this.pend = newOne ? this.len > 6 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : false;   // (over his shoulder he who answers would be seen from behind: a short word has its picture too)
+     if (open && this.S && this.L && this.len > 22) this.pend = true;
+   }
+diff -ru verify3_tree/src/v2/game/threeline.js verify3a/tree/src/v2/game/threeline.js
+--- verify3_tree/src/v2/game/threeline.js	2026-12-24 19:00:09.295475800 +0000
++++ verify3a/tree/src/v2/game/threeline.js	2026-12-24 19:23:39.257912371 +0000
+@@ -12,7 +12,7 @@
+ 
+ /** where the chain comes from: the furnace's mouth (world/forge.js: the furnace stands at 1500, 2860 and is 420 wide) */
+ export const MOUTH = [1500, 58, 2592];
+-const LINK = 13, SET = 13, WAIST = 13, FULL = 26;   // px from link to link · links of one mesh · links twice round his waist · links to the furnace at most
++const LINK = 13, SET = 13, WAIST = 13, FULL = 39;   // px from link to link · links of one mesh · links twice round his waist · links to the furnace at most
+ /** SET links in one mesh, each with a bone of its own: a flat ring of round iron, 18 long and 9 wide */
+ function links() {
+   const N = 14, K = 5, pos = [], nrm = [], idx = [], joints = [], weights = [];
+@@ -39,7 +39,7 @@
+ const A = [0, 0, 0], B = [0, 0, 0], C = [0, 0, 0];
+ 
+ export class ThreeLine {
+-  constructor(sc) { this.sc = sc; this.p = null; this.was = null; this.belt = null; this.w = new Line(34, 8, 2); this.J = [new Float32Array(SET * 12), new Float32Array(SET * 12), new Float32Array(SET * 12)]; this.mesh = null; this.of = null; this.hot = null; this.wr = null; this.slack = 0.5; this.slack = 0; this.heat = 1.5; this.heat = 1; this.vp = [0, 0]; this.t = 0.5; this.dust = 0.5; }
++  constructor(sc) { this.sc = sc; this.p = null; this.was = null; this.belt = null; this.w = new Line(34, 8, 2); this.J = [new Float32Array(SET * 12), new Float32Array(SET * 12), new Float32Array(SET * 12), new Float32Array(SET * 12)]; this.mesh = null; this.of = null; this.hot = null; this.wr = null; this.slack = 0.5; this.slack = 0; this.heat = 1.5; this.heat = 1; this.vp = [0, 0]; this.t = 0.5; this.dust = 0.5; }
+   get live() { const d = this.sc.host?.dir; return this.p !== null && this.p.on && d !== undefined && d.stays === true && this.sc.people.list.indexOf(this.p) >= 0; }
+   get who() { return this.live ? this.p : null; }
+   get lent() { return this.live; }
+@@ -78,7 +78,7 @@
+     for (let i = 0; i < WAIST; i++) { const t = i / WAIST, an = -t * 12.566, c = Math.cos(an), s = Math.sin(an); set(J[0], i, M[12] + (ux * c - uz * s) * r, y0 + 5 - t * 9, M[14] + (uz * c + ux * s) * r, ux * s + uz * c, 0, uz * s - ux * c, (i & 1) === 1); }
+     const from = r + 2, N = Math.min(FULL, Math.max(1, Math.floor((l - from) / LINK))), st = (l - from) / N;
+     for (let i = 0; i < FULL; i++) { const q = i < N ? i : N - 1, w = from + (q + 0.5) * st, u = q / N, sag = 7 * 4 * u * (1 - u), sl = -(28 - 56 * u) / l, y = dy + sl, n = Math.sqrt(dx * dx + y * y + dz * dz); set(J[1 + (i / SET | 0)], i % SET, M[12] + dx * w, y0 + dy * w - sag, M[14] + dz * w, dx / n, y / n, dz / n, (q & 1) === 1); }
+-    const o = this.hot, b = this.heat * (1 + 0.08 * Math.sin(this.t * 23)); o.solid = 0.16; o.alpha = 1; o.flash = 0; o.dis = 0; o.heat = -1; o.tint[0] = 1.5 * b; o.tint[1] = 0.34 * b; o.tint[2] = 0.06 * b; o.lamp = 0; for (let i = 0; i < 3; i++) cr.draw(this.mesh, J[i], ONE, o);
++    const o = this.hot, b = this.heat * (1 + 0.08 * Math.sin(this.t * 23)); o.solid = 0.16; o.alpha = 1; o.flash = 0; o.dis = 0; o.heat = -1; o.tint[0] = 1.5 * b; o.tint[1] = 0.34 * b; o.tint[2] = 0.06 * b; o.lamp = 0; for (let i = 0; i < J.length; i++) cr.draw(this.mesh, J[i], ONE, o);
+   }
+ }
+ 
+diff -ru verify3_tree/src/v2/world/west.js verify3a/tree/src/v2/world/west.js
+--- verify3_tree/src/v2/world/west.js	2026-12-24 19:00:09.307475800 +0000
++++ verify3a/tree/src/v2/world/west.js	2026-12-24 19:09:40.447548717 +0000
+@@ -37,7 +37,7 @@
+     deco('longstable', 300, 0, 1330, { w: 560, h: 250, d: 130, bays: 5 }), solid(16, 1326, 260, 144, 0, 300), solid(276, 1366, 304, 104, 0, 300), solid(552, 1326, 30, 144, 0, 300),
+     L(160, 90, 1270, 380, now ? RED : HONEY, now ? 0.9 : 0.72), L(430, 90, 1260, 380, now ? EM : HONEY, now ? 0.8 : 0.72));
+   // the hay cart: in 1697 the dead come for its horses; tonight it lies burnt where it stood. Once the slab lies, the carter has it at the hoist
+-  if (now || !over) add('ranch', deco('farmcart', 700, 0, 1164, { load: 'hay' }), solid(590, 1118, 220, 92), L(700, 90, 1070, 340, now ? RED : HONEY, now ? 0.7 : 1));
++  if (now || !over) add('ranch', deco('farmcart', 700, 0, 1164, { load: now ? 'hay' : 'stone' }), solid(590, 1118, 220, 92), L(700, 90, 1070, 340, now ? RED : HONEY, now ? 0.7 : 1));
+   else add('yard', deco('farmcart', 1110, UP, 2300, { load: 'none', l: 190 }), solid(1010, 2258, 200, 84, UP));
+   // Greta's gate in the east: the paddock's fence, half burnt tonight
+   for (const x of [1020, 1200, 1380]) add('ranch', deco('charposts', x + 45, 0, 1290, { w: 170, n: 4, h: 110 }));

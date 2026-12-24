@@ -123,6 +123,9 @@ export const HANDED = {
   'return.first': { 3: { id: 'alberto', way: 'book', both: 'book' } },
   'sera.square.now': { 0: { id: 'sera', way: 'own', both: 'linen', of: '!fell' } },
   'tower.crack': { 1: { hero: 'reach', also: { id: 'elise', way: 'catch', free: true } }, 3: { hero: 'reach' } },
+  'p4.open': { 2: { id: 'alberto', way: 'book', both: 'book' }, 3: { id: 'alberto', way: 'book', both: 'book' }, 5: { id: 'alberto', way: 'book', both: 'book' } },   // (he reads the line out of the chronicle)
+  'p4.loan': { 1: { hero: 'hammer_give', tool: 'w_forge_hammer' }, 2: { id: 'bran', way: 'weigh' } },   // PIECE 4: "use this": the old hammer stands in the hunter's fist, held out; on the next page it is Bran's
+  'p4.hammer.1': { 2: { id: 'hadwin', way: 'give', tool: 'w_forge_hammer', lie: true } },   // and at home it lies on the palms of the man it belongs to
   'p2.table_past': { 3: { id: 'sister_young', seat: 'knot', both: 'cord' }, 4: { hero: 'seat', seat: 'knot', both: 'cord' } },   // "this knot keeps coming undone" - "give it here": there was nothing in anybody's hands
 };
 const LAMP = (k) => ({ L: [0.31, 1.32 * k, 0.33 * k], aimL: [[-0.12, 0.02, 0.99], [0, -1, 0]], poleL: [1, -0.75, 0] });
@@ -140,6 +143,8 @@ const WAYS = {
   // the sister at the wall: the lantern hangs from her closed left fist, a bell by its grip in the right one · the same, the bell held out to him
   watch: (k) => { const H = { ...LAMP(k), R: [-0.17, 1.0 * k, 0.24 * k], aimR: [[0.25, -0.35, 0.9], [0.96, 0.05, -0.25]], poleR: [-0.8, -0.8, -0.7] }; return { hands: [0.95, 0.95], dur: 6, keys: [{ t: 0, ...H, head: [1, 6, 0], spine2: [-1, 3, 0] }, { t: 2, ...H, L: [0.31, 1.33 * k, 0.33 * k], head: [0, -3, 1], spine2: [-1, 4, 0] }, { t: 4, ...H, R: [-0.17, 1.01 * k, 0.25 * k], head: [2, 4, 0], spine2: [-1, 2, 0] }, { t: 6, ...H, head: [1, 6, 0], spine2: [-1, 3, 0] }] }; },
   watch_give: (k) => { const H = { ...LAMP(k), R: [-0.12, 1.16 * k, 0.45 * k], aimR: [[0.25, 0.05, 0.96], [0.96, 0.05, -0.25]], poleR: [-0.7, -1, -0.4], spine: [4, 5, 0], spine2: [2, 4, 0] }; return { hands: [0.95, 0.95], dur: 5, keys: [{ t: 0, ...H, head: [10, -4, 0] }, { t: 1.4, ...H, R: [-0.12, 1.18 * k, 0.47 * k], head: [2, -6, 0] }, { t: 3.2, ...H, head: [1, -5, 2] }, { t: 5, ...H, head: [10, -4, 0] }] }; },
+  // PIECE 4: he weighs the hammer that was lent to him: a look down at it, then up at who gave it (his arms belong to char3d/oath.js, stance `weigh`)
+  weigh: (k) => { const H = { L: [0.3, 0.98 * k, 0.16 * k], R: [-0.13, 1.16 * k, 0.3 * k] }; return { hands: [0.6, 0.6], dur: 5.2, keys: [{ t: 0, ...H, head: [15, -9, 0], neck: [5, -3, 0] }, { t: 1.5, ...H, head: [18, -10, 1], neck: [6, -3, 0] }, { t: 2.3, ...H, head: [-1, 2, 0] }, { t: 4.2, ...H, head: [1, 0, 0] }, { t: 5.2, ...H, head: [15, -9, 0], neck: [5, -3, 0] }] }; },
   // his free hand as far out as it goes, the body thrown after it
   reach: (k) => { const H = { L: [0.14, 1.36 * k, 0.72 * k], aimL: [[-0.1, 0.12, 0.99], [-0.35, 0.93, -0.1]], poleL: [0.8, -0.9, -0.1], R: [-0.36, 1.0 * k, -0.18 * k], poleR: [-0.8, -0.2, -1], spine: [15, -10, 0], spine2: [9, -12, 0], neck: [-6, 8, 0], head: [-9, 10, 0] }; return { hands: [0.9, 0.02], dur: 2.4, keys: [{ t: 0, ...H }, { t: 0.8, ...H, L: [0.13, 1.38 * k, 0.75 * k], spine: [17, -11, 0] }, { t: 1.6, ...H, L: [0.15, 1.35 * k, 0.73 * k], spine: [14, -9, 0] }, { t: 2.4, ...H }] }; },
 };

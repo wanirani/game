@@ -57,7 +57,7 @@ export function createWheel({ mount, dpr }) {
     const g = ctx.createRadialGradient(c, c, DISC.hole, c, c, c); g.addColorStop(0, 'rgba(3,4,12,0.34)'); g.addColorStop(0.8, 'rgba(3,4,12,0.26)'); g.addColorStop(1, 'rgba(3,4,12,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, c, 0, TAU); ctx.fill();
     const up = face.up, lf = face.left; if (face.choice === up) { disc(lf, false, face); disc(up, true, face); } else { disc(up, true, face); disc(lf, false, face); }
     const off = face.choice < 0; ctx.beginPath(); ctx.arc(c, c, DISC.hole - 5, 0, TAU); ctx.fillStyle = off ? 'rgba(96,18,34,0.92)' : 'rgba(8,10,24,0.66)'; ctx.fill(); ctx.lineWidth = off ? 2 : 1; ctx.strokeStyle = off ? '#ffb3bf' : 'rgba(224,232,255,0.45)'; ctx.stroke();
-    ctx.font = `700 ${Math.max(12, S.labelPx * 1.1)}px ${FONTS.body}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = off ? '#ffe3e8' : 'rgba(226,232,252,0.82)'; ctx.fillText('취소', c, c + 0.5); if (S.keys) { ctx.font = `700 12px ${FONTS.body}`; ctx.fillStyle = 'rgba(235,240,255,0.85)'; ctx.fillText('↑', c, c - 19); ctx.fillText(S.left ? '→' : '←', c + sign() * 22, c); }   // the arrows of a keyboard ctx.textBaseline = 'alphabetic'; S.paints++;
+    ctx.font = `700 ${Math.max(12, S.labelPx * 1.1)}px ${FONTS.body}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = off ? '#ffe3e8' : 'rgba(226,232,252,0.82)'; ctx.fillText('취소', c, c + 0.5); if (S.keys) { ctx.font = `700 12px ${FONTS.body}`; ctx.fillStyle = 'rgba(235,240,255,0.85)'; ctx.fillText('↑', c, c - 19); ctx.fillText(S.left ? '→' : '←', c + sign() * 22, c); } /* (the arrows of a keyboard) */ ctx.textBaseline = 'alphabetic'; S.paints++;
   }
   const put = (k) => { cv.style.transform = `translate3d(${(S.cx - size / 2).toFixed(1)}px,${(S.cy - size / 2).toFixed(1)}px,0) scale(${k})`; };
   function show(v) {
@@ -69,10 +69,10 @@ export function createWheel({ mount, dpr }) {
     get on() { return S.on; },
     set(face) { S.face = face; },
     portraits(map) { S.im = map; S.sig = -1; },
-    /** the middle of the discs: the button's, moved in as far as the screen's edge asks for */
-    at(cx, cy, b, labelPx, left) {
+    /** the middle of the discs: the button's, moved in as far as the screen's edge asks for; (kx, ky) = the lower left corner of the pause button with its name: the upper disc ends below it (a low screen) */
+    at(cx, cy, b, labelPx, left, kx = 1e5, ky = 0) {
       const e = DISC.r + 9, side = DISC.r * Math.sin((DISC.open - 45) * RAD) + 14;   // (how far a disc reaches past the middle toward the near edge and down)
-      const x = left ? clamp(cx, b.l + side, b.r - e) : clamp(cx, b.l + e, b.r - side), y = clamp(cy, b.t + e, b.b - side); if (x === S.cx && y === S.cy && S.labelPx === labelPx && S.left === !!left) return; S.cx = x; S.cy = y; S.labelPx = labelPx; S.left = !!left; S.sig = -1; if (S.on) put(1);
+      const x = left ? clamp(cx, b.l + side, b.r - e) : clamp(cx, b.l + e, b.r - side), u = kx - x, m = DISC.r + 10, y0 = clamp(cy, b.t + e, b.b - side), y = u < m && y0 - ky < m ? clamp(Math.max(y0, ky + Math.sqrt(m * m - Math.max(0, u) * Math.max(0, u))), b.t + e, b.b - side) : y0; if (x === S.cx && y === S.cy && S.labelPx === labelPx && S.left === !!left) return; S.cx = x; S.cy = y; S.labelPx = labelPx; S.left = !!left; S.sig = -1; if (S.on) put(1);
     },
     down(x, y) { S.px = x; S.py = y; S.x = x; S.y = y; S.held = true; if (S.face) S.face.pick = undefined; },
     /** the thumb: which disc does it point at? Above the line between the two = the one above; far enough from where it came down, else the middle */

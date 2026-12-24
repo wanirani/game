@@ -1373,7 +1373,7 @@ export default class V2Game extends Scene {
     { const hp = sim.hero.hp > 0 ? sim.hero.hp : 0, c = s.candles; c.lit = hp / (s.heroHpMax || 1) * c.max; }
     s.left = this.area.test ? 0 : awake;
     { const H = this.host; if (H !== null) { if (H.piece >= 4) { s.strokes = this.area.id === 'forge_now' ? H.strokes() : -1; s.reliefNear = near; s.hold = H.grip?.st ?? null; }   // PIECE 4 (UI_API 12): seven small shields while he is in the forge · a brother kneels beside him
-      s.objective = H.objective; s.cut = H.locks() || !!this.ch?.tear; s.story = H.st.busy; if (H.placeT > 0) s.prompts = this.people.none; else if (H.pillOn && !s.cut && !this.hud.modal && !(H.piece >= 4 && H.dir.bar > 0) && s.prompts === this.people.none) s.prompts = H.pills; } }   // STORY HOOK: the objective under the section name, the tutorial pill; state.cut = a camera cut or a lockInput step holds the hero (no pill here, no pad in the HUD)
+      s.objective = H.objective; s.film = H.piece >= 4 && H.dir.mode === 'film'; s.cut = H.locks() || !!this.ch?.tear; s.story = H.st.busy; if (H.placeT > 0) s.prompts = this.people.none; else if (H.pillOn && !s.cut && !this.hud.modal && !(H.piece >= 4 && H.dir.bar > 0) && s.prompts === this.people.none) s.prompts = H.pills; } }   // STORY HOOK: the objective under the section name, the tutorial pill; state.cut = a camera cut or a lockInput step holds the hero (no pill here, no pad in the HUD)
     { const bs = sim.bossState ? sim.bossState() : null, B = this._bossS;   // the boss bar: name, health, stagger and act straight from the rules (PLAY_API 7)
       if (bs) { B.id = bs.id; B.name = bs.name; B.hp = bs.hp; B.hpMax = bs.hpMax; B.stagger = bs.stagger; B.phase = bs.phase; B.kneel = bs.kneel; B.fled = bs.fled; B.staggered = bs.staggered; B.mirrors = bs.mirrors ?? null; B.look = bs.mirrors ? bs.look : 0; B.bound = !!bs.bound; B.part = bs.part ?? 0; B.clasp = bs.clasp ?? 0; B.lock = bs.lock ?? null;
         B.sub = bs.kneel ? '종을 길게 울리세요' : bs.fled ? (this.area.era === 'past' ? '오늘 밤으로 쫓겨났습니다' : '그 밤으로 달아났습니다') : bs.staggered ? '비틀거립니다' : bs.sub || (bs.phase === 2 ? '둘째 막' : ''); s.boss = B; }
@@ -1460,7 +1460,7 @@ export default class V2Game extends Scene {
     if (this.fx) { this.fx.at = a; this.fx.feel.applyToEye(e0, R, U, e); zoom = this.fx.feel.zoomAt; } else { e[0] = e0[0]; e[1] = e0[1]; e[2] = e0[2]; }
     const px = e[0], py = e[1], pz = e[2];
     const F = FOCAL * (1 + Math.max(0, Hv - 540) / 540 * 0.3) * zoom; this.focal = F;
-    const Z = this.host !== null ? Math.max(NEAR, this.host.dir.near) : NEAR, sx = F / (Wv / 2), sy = F / (Hv / 2), A = (FAR + Z) / (FAR - Z), B = -2 * FAR * Z / (FAR - Z);   // (a talk's picture may begin behind a railing or a beam that would stand before the two: stagecam.js near)
+    const zn = this.host !== null ? this.host.dir.near : NEAR, Z = zn < NEAR && this.host.piece >= 4 ? Math.max(10, zn) : Math.max(NEAR, zn), sx = F / (Wv / 2), sy = F / (Hv / 2), A = (FAR + Z) / (FAR - Z), B = -2 * FAR * Z / (FAR - Z);   // (a talk's picture may begin behind a railing or a beam that would stand before the two: stagecam.js near)
     const rd = -(rx * px + rz * pz), ud = -(ux * px + uy * py + uz * pz), fd = -(fx * px + fy * py + fz * pz);
     m[0] = sx * rx; m[4] = 0; m[8] = sx * rz; m[12] = sx * rd;
     m[1] = sy * ux; m[5] = sy * uy; m[9] = sy * uz; m[13] = sy * ud;

@@ -93,8 +93,11 @@ const world = { areas: {}, ids: [] };
   const quiet = console.warn; console.warn = () => {};
   try {
     const w = await import(pathToFileURL(path.join(ROOT, 'src/v2/world/index.js')).href);
+    // PIECE 4: the same places later in the chapter (what is there only after a flag: the brother who gets up again, the dead on the road home, Bran at his later places, the post at the inn)
+    const on = (...L) => Object.fromEntries(['p2_open', 'bridge_bell', 'gate_held', 'sera_convent', 'sera_joined', ...L].map((f) => [f, true])), A4 = ['p4_open', 'p4_pot_given', 'p4_hall_thaw', 'p4_clasp_set', 'p4_seat_stone', 'p4_bran_free'], B4 = [...A4, 'p4_rolf_sent', 'p4_ian_sent', 'p4_dit_sent', 'p4_scale_open', 'p4_bern_sent', 'p4_chain_cut', 'p4_hammer_lent', 'p4_loren_sent', 'p4_markus_sent', 'p4_corridor_out', 'p4_cool_open'], C4 = [...B4, 'p4_gareth_knelt', 'p4_gareth_sent', 'p4_osvin_rung', 'p4_bran_joined'];
+    const LATER4 = [on(...A4), on(...B4), on(...C4), on(...C4, 'p4_hammer_home'), on(...C4, 'p4_hammer_home', 'p4_inn_night_2')];
     world.ids = Object.keys(w.AREAS).filter((id) => (P2 || !P2_AREAS.includes(id)) && (P4 || !/^(west|forge)_/.test(id)));   // (areas of a later chapter may stand in the tree already)
-    for (const id of world.ids) { try { world.areas[id] = await w.AREAS[id](P2 ? { p2_open: true, sera_joined: true, ...(P4 ? { p4_open: true } : {}) } : undefined); if (P2) for (const flags of [{}, { p2_open: true, bridge_bell: true, gate_held: true, sera_convent: true }]) (world.more ??= []).push([id, await w.AREAS[id](flags)]); } catch (e) { warn(`world area ${id} failed to load: ${e.message}`); } }
+    for (const id of world.ids) { try { world.areas[id] = await w.AREAS[id](P2 ? { p2_open: true, sera_joined: true, ...(P4 ? { p4_open: true } : {}) } : undefined); if (P2) for (const flags of [{}, { p2_open: true, bridge_bell: true, gate_held: true, sera_convent: true }, ...(P4 ? LATER4 : [])]) (world.more ??= []).push([id, await w.AREAS[id](flags)]); } catch (e) { warn(`world area ${id} failed to load: ${e.message}`); } }
   } catch (e) { warn('src/v2/world/index.js could not be imported: ' + e.message); }
   console.warn = quiet;
 }
@@ -107,6 +110,7 @@ for (const [aid, a] of [...Object.entries(world.areas), ...(world.more ?? [])]) 
   for (const t of a.exits || []) add(hooks.exits, t.id, { area: aid, to: t.to, locked: t.locked });
   for (const t of a.enemies || []) if (t.group) add(hooks.groups, t.group, aid);
   for (const t of a.actors || []) { if (t.talk) add(hooks.talk, t.talk, { area: aid, id: t.id }); add(hooks.actors, aid + '/' + t.id, t); const w = t.when?.replace(/^!/, ''); if (w && !(hooks.when.get(w) ?? []).includes(aid + '/' + t.id)) add(hooks.when, w, aid + '/' + t.id); }   // (`when: '!flag'` = here until the flag is set)
+  for (const t of a.waits || []) if (t.talk) add(hooks.talk, t.talk, { area: aid, id: 'bran' });   // (PIECE 4: the places where the called one waits, each with a word of its own)
   if (a.music) hooks.music.add(a.music);
 }
 

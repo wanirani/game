@@ -231,7 +231,7 @@ export function createCanvasHud(game, opts = {}) {
   /** PIECE 4: seven marks for the seven strokes of the anvil (state.strokes, while he is in the forge): a small shield, embers in it = he still stands at his post, grey = he is relieved. Two pictures */
   const strokeP = [mkPiece(), mkPiece()], SK = { n: 0, was: new Uint8Array(7), t: new Float32Array(7) };
   function bakeStroke(on) {
-    const p = strokeP[on]; if (!stale(p, on)) return p; const w = px(9.5), h = px(12), m = px(4), c = ctxOf(p, w + m * 2, h + m * 2); c.translate(m, m); c.lineJoin = 'round';
+    const p = strokeP[on]; if (!stale(p, on)) return p; const w = px(13.5), h = px(17), m = px(4), c = ctxOf(p, w + m * 2, h + m * 2); c.translate(m, m); c.lineJoin = 'round';
     const sh = () => { c.beginPath(); c.moveTo(0, h * 0.08); c.quadraticCurveTo(w / 2, -h * 0.08, w, h * 0.08); c.lineTo(w, h * 0.56); c.quadraticCurveTo(w * 0.9, h * 0.84, w / 2, h); c.quadraticCurveTo(w * 0.1, h * 0.84, 0, h * 0.56); c.closePath(); };
     if (on) { c.shadowColor = 'rgba(255,120,40,0.95)'; c.shadowBlur = 4 * L.s; } sh(); c.lineWidth = px(2.6); c.strokeStyle = 'rgba(5,6,16,0.92)'; c.stroke(); c.shadowBlur = 0;
     const g = c.createLinearGradient(0, 0, 0, h); if (on) { g.addColorStop(0, '#ffe08a'); g.addColorStop(0.45, '#ff8a3a'); g.addColorStop(1, '#c22a22'); } else { g.addColorStop(0, '#737b96'); g.addColorStop(1, '#3c4258'); } c.fillStyle = g; c.fill(); c.lineWidth = px(0.9); c.strokeStyle = on ? '#fff0c8' : 'rgba(196,204,228,0.7)'; c.stroke();
@@ -571,7 +571,8 @@ export function createCanvasHud(game, opts = {}) {
     else if (!hero.dead && banner.on && banner.kind === 'dead') banner.on = false;
     // POLISH (11-19): while the pause panel or one of its screens is up (T.veil, set by the glue) no banner is drawn and its clock stands - it does not run out unseen
     const held = T.talk && banner.on && (banner.kind === 'night' || banner.kind === 'area');   // (VERIFY1: the name of the night lay over the first page of talk after a bell: it waits, clock stopped, until the talk is over)
-    BP[3] = clamp(BP[3] + (T.hush || held || (T.crowd && banner.on) ? -dt / 0.15 : dt / 0.3), 0, 1);
+    const film = s.film === true, drop = film && banner.on && (banner.kind === 'area' || banner.kind === 'section'); T.film = film;   // PIECE 4 (VERIFY 3, U9): a film has the picture for itself: the name of the place goes, the notices wait
+    BP[3] = clamp(BP[3] + (T.hush || held || drop || (T.crowd && banner.on) ? -dt / 0.15 : dt / 0.3), 0, 1); if (drop && BP[3] <= 0) banner.on = false;
     // behind a long pause; when the panel closes the banner comes back over a third of a second and goes on for the rest of its time
     if (T.veil) T.bv = 0; else if (T.bv < 1) T.bv = Math.min(1, T.bv + dt / 0.32);
     if (banner.on && !T.veil && !held) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
@@ -579,7 +580,7 @@ export function createCanvasHud(game, opts = {}) {
     if (LS.on && (!LS.hold || (s.great && LS.out > 0)) && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt, s.left > 0);   // (s.great: while the great blow lasts no lesson lies over it, its clock stands; one that was going away goes)
     if (BW.on && !T.veil && (BW.t += dt) >= BLOW_T) BW.on = false;
     { const f = s.pad?.burst?.full === true; T.moonK = f ? Math.min(1, T.moonK + dt * 5) : Math.max(0, T.moonK - dt * 4); }   // ULT
-    for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
+    if (!film) for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
     for (let i = 0; i < CALL_SLOTS; i++) { const o = calls[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
   }
 
@@ -750,9 +751,9 @@ export function createCanvasHud(game, opts = {}) {
       if (gl) { const gp = bakeGuide(gl, vw * 0.46 - cx0), gy2 = gy + px(5) + objH; blit(ctx, gp, cx0, gy2); objH += gp.h + px(2); if (!T.guideR) T.guideR = { x: 0, y: 0, w: 0, h: 0 }; T.guideR.x = cx0; T.guideR.y = gy2; T.guideR.w = gp.w; T.guideR.h = gp.h; T.guideOn = true; } else T.guideOn = false; }
 
     if (SK.n > 0 && !T.veil) {   // PIECE 4: under the objective, no word and no number; the one who has just been relieved goes grey in a short light, the captain's stands last and a little larger
-      const p1 = bakeStroke(1), p0 = bakeStroke(0), st = px(14.5), sy = gy + px(6) + objH; let sx = cx0 + px(1);
+      const p1 = bakeStroke(1), p0 = bakeStroke(0), st = px(18.5), sy = gy + px(6) + objH; let sx = cx0 + px(1);
       for (let i = 0; i < 7; i++) { const p = SK.was[i] === 1 ? p1 : p0, k = i === 6 ? 1.22 : 1, w = p.w * k, h = p.h * k, x = sx + (i === 6 ? px(5) : 0) - px(4), y = sy + (p.h - h) / 2 - px(4); ctx.drawImage(p.c, x, y, w, h); if (SK.t[i] > 0) { ctx.globalAlpha = SK.t[i]; ctx.drawImage(p1.c, x, y, w, h); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(p1.c, x - w * 0.25, y - h * 0.25, w * 1.5, h * 1.5); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; } sx += st; }
-      if (!T.skR) T.skR = { x: 0, y: 0, w: 0, h: 0 }; T.skR.x = cx0; T.skR.y = sy; T.skR.w = st * 7 + px(5); T.skR.h = px(14); keepOff(T.skR.x, sy, T.skR.w, T.skR.h); objH += px(19);
+      if (!T.skR) T.skR = { x: 0, y: 0, w: 0, h: 0 }; T.skR.x = cx0; T.skR.y = sy; T.skR.w = st * 7 + px(5); T.skR.h = px(19); keepOff(T.skR.x, sy, T.skR.w, T.skR.h); objH += px(24);
     }
 
     T.dimB = gy + px(18) + objH; T.dimW = Math.max(T.statusR, T.objOn ? T.objR.x + T.objR.w : 0, secP.t ? rx + secP.t.w : 0) - sf.l + px(90);
@@ -763,7 +764,7 @@ export function createCanvasHud(game, opts = {}) {
       ctx.globalAlpha = k; blit(ctx, cp, cx, ty); ctx.globalAlpha = 1; T.coinR = T.coinR ?? { x: 0, y: 0, w: 0, h: 0, a: 0, n: 0 }; T.coinR.x = cx; T.coinR.y = ty; T.coinR.w = cp.w; T.coinR.h = cp.h; T.coinR.a = k; T.coinR.n = Math.floor(CN.shown + 1e-6); keepOff(cx, ty, cp.w, cp.h);
       ty += cp.h + px(2);
     } else if (T.coinR) T.coinR.a = 0;
-    for (let i = 0; i < TOAST_SLOTS; i++) {
+    if (T.film !== true) for (let i = 0; i < TOAST_SLOTS; i++) {
       const o = toasts[i]; if (!o.on) continue;
       if (o.dirty || o.ep !== L.epoch) { bakeToast(o); o.dirty = false; o.ep = L.epoch; }
       const a = clamp(Math.min(o.t / 0.22, (o.dur - o.t) / 0.4), 0, 1), slide = (1 - clamp(o.t / 0.22, 0, 1)) * -px(26);
