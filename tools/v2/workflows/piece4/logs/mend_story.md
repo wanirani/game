@@ -1,0 +1,4 @@
+# MEND, LANE STORY (started 20:11:34 UTC)
+- 20:14 baseline: chapter5_beats whole, quick, --where 1: ALL OK, 79 rows; reproduced W2: page of ev6_relief_dit with no Bran within 420 px (Dit 1974,328, hunter 2001,489).
+- 20:15 S2 cause: films4.js relief() sets `put = true` on the waiting Bran when his called body has already gone; people.js `_wait` returned false for whoever is `put` (Bran's own row in the forge ends with p4_bran_free, so only `_wait` keeps him there): gone in the next tick and for the rest of the area. Mended in people.js `_wait`: he stays where the picture put him while they talk, afterwards that spot is his waiting place until the hunter is far.
+- 20:16 S1a: film `inn_five` (films4b.js), 5.8 s: the five bowls along the table with the fire, Sera, Elise and the hunter seated; the empty chair and Bran at the door. Looked at on the sheet of film_look.

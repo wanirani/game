@@ -69,10 +69,10 @@ export function createWheel({ mount, dpr }) {
     get on() { return S.on; },
     set(face) { S.face = face; },
     portraits(map) { S.im = map; S.sig = -1; },
-    /** the middle of the discs: the button's, moved in as far as the screen's edge asks for */
-    at(cx, cy, b, labelPx, left) {
+    /** the middle of the discs: the button's, moved in as far as the screen's edge asks for; (kx, ky) = the lower left corner of the pause button with its name: the upper disc ends below it (a low screen) */
+    at(cx, cy, b, labelPx, left, kx = 1e5, ky = 0) {
       const e = DISC.r + 9, side = DISC.r * Math.sin((DISC.open - 45) * RAD) + 14;   // (how far a disc reaches past the middle toward the near edge and down)
-      const x = left ? clamp(cx, b.l + side, b.r - e) : clamp(cx, b.l + e, b.r - side), y = clamp(cy, b.t + e, b.b - side); if (x === S.cx && y === S.cy && S.labelPx === labelPx && S.left === !!left) return; S.cx = x; S.cy = y; S.labelPx = labelPx; S.left = !!left; S.sig = -1; if (S.on) put(1);
+      const x = left ? clamp(cx, b.l + side, b.r - e) : clamp(cx, b.l + e, b.r - side), u = kx - x, m = DISC.r + 10, y0 = clamp(cy, b.t + e, b.b - side), y = u < m && y0 - ky < m ? clamp(Math.max(y0, ky + Math.sqrt(m * m - Math.max(0, u) * Math.max(0, u))), b.t + e, b.b - side) : y0; if (x === S.cx && y === S.cy && S.labelPx === labelPx && S.left === !!left) return; S.cx = x; S.cy = y; S.labelPx = labelPx; S.left = !!left; S.sig = -1; if (S.on) put(1);
     },
     down(x, y) { S.px = x; S.py = y; S.x = x; S.y = y; S.held = true; if (S.face) S.face.pick = undefined; },
     /** the thumb: which disc does it point at? Above the line between the two = the one above; far enough from where it came down, else the middle */
