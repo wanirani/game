@@ -145,13 +145,13 @@ Object.assign(FILMS4B, {
 /** whoever speaks and has a body here; Bran while he is still the called one: his place in the rules */
 const at = (d, id) => { const b = d._body(id); if (b !== null || id !== 'bran') return b; const A = d.sc.sim.ally; return A && A.who === 'bran' && Number.isFinite(A.x) ? { k: '', id, x: A.x, y: A.y, z: A.z, hy: A.y + 104, a3: d.sc.people.byId('bran')?.a3 ?? null } : null; };
 const LEAD = (d) => d.sc.heroId ?? 'kael', DEG = Math.PI / 180, SIDES = [34, -34, 24, -24, 46, -46, 12, -12, 60, -60, 76, -76];
-/** head and shoulders of him who speaks, from three quarters of where he looks (to L; he who holds a rope or sits: where his body looks), Bran from the side without the shield, nothing and nobody before him; o = { dist, up } -> a picture | undefined = the director looks for one */
+/** head and shoulders of him who speaks, from three quarters of where he looks (to L; he who holds a rope or sits: where his body looks), Bran from the side without the shield, nothing and nobody before him; never looking straight south (index.js _seen drops people then); o = { dist, up } -> a picture | undefined = the director looks for one */
 const close = (d, S, L, o = {}) => {
   let fx = S.a3?.dx ?? 0, fz = S.a3?.dz ?? -1; if (L && !(S.p && d.sat.some((q) => q.p === S.p))) { const l = Math.hypot(L.x - S.x, L.z - S.z); if (l > 8) { fx = (L.x - S.x) / l; fz = (L.z - S.z) / l; } }
   const D0 = o.dist ?? 168, sc = d.sc, h = sc.sim.hero, up = o.up ?? 2; const shield = S.id === 'bran'; let best = 400, P;
   for (const k of [1, 1.22, 0.84, 1.5]) for (const g of SIDES) for (const v of [up, up + 26]) {
     const t = g * DEG, sx = fx * Math.cos(t) - fz * Math.sin(t), sz = fx * Math.sin(t) + fz * Math.cos(t), D = D0 * k, ex = S.x + sx * D, ez = S.z + sz * D, ey = S.hy + v;
-    let c = Math.abs(Math.abs(g) - 32) * 0.8 + Math.abs(k - 1) * 90 + (v - up) * 1.2 + (sz > 0 ? sz * 26 : 0) + (shield && g > 0 ? 46 : 0); if (c >= best) continue;
+    let c = Math.abs(Math.abs(g) - 32) * 0.8 + Math.abs(k - 1) * 90 + (v - up) * 1.2 + (sz > 0 ? sz * 26 : 0) + (sz > 0.6 ? 300 : 0) + (shield && g > 0 ? 46 : 0); if (c >= best) continue;
     const gy = groundAt(sc.W, ex, ez, ey + 40); if (Number.isFinite(gy) && ey < gy + 24) continue; if (d._ray(ex, ey, ez, ex + 1, ey - 1, ez) || d._ray(ex, ey, ez, S.x, S.hy, S.z)) continue;
     for (const q of [-0.3, 0.3]) if (d._ray(ex, ey, ez, S.x - sz * q * D, S.hy - 8, S.z + sx * q * D)) c += 34; if (d._ray(ex, ey, ez, S.x, S.hy - 30, S.z)) c += 60;
     const who = (q) => { if (q === S.p || q === S.e || (q === h && S.k === 'hero') || Math.abs(q.y - S.y) > 110) return; const n = d._near2(ex, ez, S.x, S.z, q.x, q.z), l = Math.hypot(q.x - ex, q.z - ez); if (n < 26) c += 220; else if (n < 44) c += 44; if (l < 62) c += 200; };

@@ -8,7 +8,7 @@ export const FILMS4 = {
   // the black ditch: over it to the broken gate, then his boots at the edge between two burnt beam ends
   ditch_gap: (d, h) => { const x = cl(h.x, 640, 1000); d.mark(x, 2372, x, 2760); return [
     [2.6, [x - 190, 330, 1900], [x - 170, 300, 1960], [x + 20, 150, 2640], [x + 20, 160, 2640]],
-    [2.4, [x + 200, 224, 2286], [x + 184, 214, 2296], [x - 10, 132, 2440], [x - 10, 130, 2440]],
+    [2.4, [x + 278, 236, 2222], [x + 262, 230, 2234], [x - 10, 172, 2440], [x - 10, 170, 2440]],
   ]; },
   // over the edge and down: red dark, one giant at an anvil
   captain_anvil: () => [
@@ -83,6 +83,8 @@ const apart = (d, h, id) => { const k = brother(d, id); if (k === null || Math.h
 const with2 = (n, a, b, o) => (d) => hold(n, () => both(d, body(d, a), b.startsWith('=') ? brother(d, b.slice(1)) : body(d, b), o));
 const smith = (d) => both(d, body(d, 'hadwin1'), body(d, LEAD(d)), { dist: 230, up: 4 }), osvin = (d) => both(d, body(d, 'osvin'), body(d, 'hadwin1'), { dist: 260, up: 4 });
 const LEAD = (d) => (d.sc.heroId ?? 'kael');
+/** one man by himself, his face free */
+const alone = (d, id) => { const b = body(d, id); return both(d, b, b, { dist: 250, up: 6 }); };
 
 export const PAGES4 = {
   // the fire-pot: from the page on which he gives it Hadwin holds it before his breast, until it is given (storyhost.js `give` puts it away)
@@ -95,8 +97,13 @@ export const PAGES4 = {
   'p4.bran_seat': with2(7, 'bran', 'kael', { dist: 250, up: 4 }),
   'p4.scale_door': with2(1, 'bran', 'kael'),
   'p4.rail': (d, h) => { const b = body(d, LEAD(d)); return hold(1, () => both(d, b, b, { dist: 250, up: 8 })); },
-  'p4.corridor_end': with2(4, 'kael', 'bran'),
-  'p4.cool': (d) => [() => both(d, body(d, 'rook'), body(d, LEAD(d))), () => both(d, body(d, LEAD(d)), body(d, 'bran')), 'keep'],
+  // the great wheel stands at z 2398: both step back from it, or its spokes stand before their faces
+  'p4.corridor_end': (d, h) => {
+    const id = d.sc.heroId === 'bran' ? 'kael' : 'bran', q = body(d, id); d.mark(2830, 2255, 2940, 2262);
+    if (q?.p && d.sc.people.standAt) d.sc.people.standAt(q.p, 2944, h.y, 2262, -1, 0); return hold(4, () => both(d, body(d, 'kael'), body(d, 'bran'), { dist: 230, up: 4 }));
+  },
+  'p4.loren': (d) => [() => alone(d, 'bran')],
+  'p4.cool': (d) => [() => both(d, body(d, 'rook'), body(d, LEAD(d))), () => both(d, body(d, LEAD(d)), body(d, 'bran')), () => both(d, body(d, LEAD(d)), body(d, 'bran')) ?? alone(d, 'bran')],
   // the supper of five: he who does not sit stands at the door; whoever speaks at the table is found by the director
   'p4.inn_night.1': (d) => { const door = () => { const b = body(d, 'bran'); return both(d, b, b, { dist: 250, up: 6 }); }; return [undefined, door, undefined, door, undefined, door, undefined, door]; },
   'p4.inn_night.2': with2(4, 'bran', 'kael', { dist: 250 }), 'p4.post': with2(3, 'bran', 'kael', { dist: 220 }),

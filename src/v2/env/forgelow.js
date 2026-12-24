@@ -28,6 +28,11 @@ define({
     { const c = P(-w + 4, 0, -14); G.lathe('metal', c[0], c[2], [[7, y + 1], [7, y + 4], [5, y + 5]], 8, { tint: C.iron }); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.2832 + 0.78; G.tube('metal', [c[0] + Math.cos(a) * 5.4, y + 4, c[2] + Math.sin(a) * 5.4], [c[0] + Math.cos(a) * 5, y + 19, c[2] + Math.sin(a) * 5], 0.7, 0.7, 4, { tint: C.iron }); } G.lathe('metal', c[0], c[2], [[7, y + 19], [2, y + 24], [0, y + 25]], 8, { tint: C.iron }); G.lathe('white', c[0], c[2], [[0, y + 6], [1.6, y + 9], [0, y + 15]], 6, { emis: 1, tint: [2.2, 1.5, 0.66], fog: 0.4 }); glow(G, c[0], y + 11, c[2] - 8, 34, [0.8, 0.46, 0.18]); }
     shadow(G, x, y, z, w * 1.1, 34, 0.4);
   },
+  /** THE TOP OF THE ROCK beside a room, seen over its wall: { w 600, d 600, k 1 } it carries its own dark light, no collision [2 triangles for each 200 x 200] */
+  rockground(G, x, y, z, o = {}) {
+    const w = o.w ?? 600, d = o.d ?? 600, nx = Math.max(1, Math.round(w / 200)), nz = Math.max(1, Math.round(d / 200)), v = (i, j) => [x - w / 2 + w * i / nx, y - (i % nx && j % nz ? 14 * hash(i + x, j) : 0), z - d / 2 + d * j / nz], c = (i, j) => { const k = (0.5 + 0.8 * vnoise(i * 0.9 + x * 0.01, j * 0.8)) * (o.k ?? 1); return [0.075 * k, 0.074 * k, 0.092 * k]; };
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) G.quad4('slabs', v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j + 1), UP, { emis: 1, tint: [1.5, 1.45, 1.5], keep: true, tile: 520, mul: [c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1)], fog: 0 });
+  },
   /** THE BED OF COALS IN THE GREAT FURNACE as a changing part (move 'none'): phase 0 = dead (nothing is drawn: the furnace has its own black one), 1 = it is awake. Same place as `greatfurnace` with the same { h 520, d 150 } [48 triangles] */
   furnacebed(G, x, y, z, o = {}) {
     const s = (o.fh ?? 520) / 460, cz = z - (o.fd ?? 150) + 26 + 112 * s, mz = cz - 108 * s - 1.2, y0 = y + 53 * s, m = 12, ph = o.phase ?? 1, p = (i, r) => { const a = i / m * 3.1416; return [x - Math.cos(a) * 47 * s * r, y0 + Math.sin(a) * 38 * s * r, mz - (1 - r) * 6 * s]; }, e = (q) => { const k = Math.max(0.02, ph) * (1.25 - 0.8 * (q[1] - y0) / (38 * s)); return [k, k, k]; };
