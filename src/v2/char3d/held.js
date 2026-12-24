@@ -118,12 +118,14 @@ export const HANDED = {
   // MEND 3: what a line names is in the hand while it is said. `where` = the seat's own bench and board (seats.js); way 'own' = she goes on with what she does
   'table.knot': { 0: { hero: 'seat', seat: 'holdup', where: CHAIR, R: 'shard' }, 1: { hero: 'seat', seat: 'holdup', where: CHAIR, R: 'shard' }, 2: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' }, 3: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' }, 4: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' }, 5: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' } },
   'p2.anchor_home.1': { 1: { hero: 'whip_give', also: { id: 'sera', way: 'whip_take' } } },   // his whip, the handle in her hand (game/rope.js Belt draws it from fist to fist)
+  'p2.hill_past': { 0: { id: 'sister_watch', way: 'watch', R: 'roadbell' }, 1: { id: 'sister_watch', way: 'watch', R: 'roadbell' }, 2: { id: 'sister_watch', way: 'watch_give', R: 'roadbell' } },   // (the same words in 'sister.watch' count as this page) the bell she asks him to hang up; the lantern in her other fist is her own
   'keeper.greets': { 4: { id: 'keeper', way: 'offer', R: 'chisel' } },   // (the same words stand in both variants of the talk: the first one's number counts)
   'return.first': { 3: { id: 'alberto', way: 'book', both: 'book' } },
   'sera.square.now': { 0: { id: 'sera', way: 'own', both: 'linen', of: '!fell' } },
   'tower.crack': { 1: { hero: 'reach' }, 3: { hero: 'reach' } },
   'p2.table_past': { 3: { id: 'sister_young', seat: 'knot', both: 'cord' }, 4: { hero: 'seat', seat: 'knot', both: 'cord' } },   // "this knot keeps coming undone" - "give it here": there was nothing in anybody's hands
 };
+const LAMP = (k) => ({ L: [0.31, 1.32 * k, 0.33 * k], aimL: [[-0.12, 0.02, 0.99], [0, -1, 0]], poleL: [1, -0.75, 0] });
 const WAYS = {
   // the loaf on both palms, held out at the height of the belt; she looks from it up to him
   give: (k) => { const H = { L: [0.085, 1.1 * k, 0.37 * k], R: [-0.085, 1.09 * k, 0.37 * k], aimL: [[-0.42, 0.1, 0.9], [-0.25, 0.96, 0.05]], aimR: [[0.42, 0.1, 0.9], [0.25, 0.96, 0.05]], poleL: [0.7, -1, -0.5], poleR: [-0.7, -1, -0.5], spine: [5, 0, 0], spine2: [3, 0, 0] }; return { hands: [0.25, 0.25], dur: 5, keys: [{ t: 0, ...H, head: [9, 0, 0] }, { t: 1, ...H, head: [11, 0, 2] }, { t: 2, ...H, L: [0.085, 1.115 * k, 0.39 * k], R: [-0.085, 1.105 * k, 0.39 * k], head: [-3, 0, 3], spine: [7, 0, 0] }, { t: 3.8, ...H, L: [0.085, 1.11 * k, 0.385 * k], R: [-0.085, 1.1 * k, 0.385 * k], head: [-2, 2, 1] }, { t: 5, ...H, head: [9, 0, 0] }] }; },
@@ -133,6 +135,9 @@ const WAYS = {
   offer: (k) => { const H = { R: [-0.17, 1.08 * k, 0.4 * k], aimR: [[0.3, 0.08, 0.95], [0.12, 0.98, -0.08]], poleR: [-0.6, -1, -0.5], spine: [5, 4, 0], spine2: [3, 2, 0] }; return { hands: [0.38, 0.4], dur: 4.8, keys: [{ t: 0, ...H, head: [12, -8, 0] }, { t: 1.3, ...H, head: [15, -9, 1] }, { t: 2.4, ...H, R: [-0.17, 1.1 * k, 0.42 * k], head: [-2, 0, 0] }, { t: 3.9, ...H, head: [2, 1, -1] }, { t: 4.8, ...H, head: [12, -8, 0] }] }; },
   // an open book on both hands before the breast: he reads, looks up at who is to fill it
   book: (k) => { const H = { L: [0.1, 1.12 * k, 0.3 * k], R: [-0.1, 1.12 * k, 0.3 * k], aimL: [[-0.3, 0.2, 0.93], [-0.2, 0.95, -0.2]], aimR: [[0.3, 0.2, 0.93], [0.2, 0.95, -0.2]], poleL: [0.8, -1, -0.4], poleR: [-0.8, -1, -0.4], spine: [4, 0, 0], spine2: [3, 0, 0] }; return { hands: [0.3, 0.3], dur: 5.6, keys: [{ t: 0, ...H, head: [17, 0, 0], neck: [5, 0, 0] }, { t: 1.6, ...H, head: [18, 5, 0], neck: [5, 0, 0] }, { t: 2.7, ...H, L: [0.1, 1.13 * k, 0.33 * k], R: [-0.1, 1.13 * k, 0.33 * k], head: [0, 0, 1] }, { t: 4.3, ...H, L: [0.1, 1.13 * k, 0.33 * k], R: [-0.1, 1.13 * k, 0.33 * k], head: [2, -2, 0] }, { t: 5.6, ...H, head: [17, 0, 0], neck: [5, 0, 0] }] }; },
+  // the sister at the wall: the lantern hangs from her closed left fist, a bell by its grip in the right one · the same, the bell held out to him
+  watch: (k) => { const H = { ...LAMP(k), R: [-0.17, 1.0 * k, 0.24 * k], aimR: [[0.25, -0.35, 0.9], [0.96, 0.05, -0.25]], poleR: [-0.8, -0.8, -0.7] }; return { hands: [0.95, 0.95], dur: 6, keys: [{ t: 0, ...H, head: [1, 6, 0], spine2: [-1, 3, 0] }, { t: 2, ...H, L: [0.31, 1.33 * k, 0.33 * k], head: [0, -3, 1], spine2: [-1, 4, 0] }, { t: 4, ...H, R: [-0.17, 1.01 * k, 0.25 * k], head: [2, 4, 0], spine2: [-1, 2, 0] }, { t: 6, ...H, head: [1, 6, 0], spine2: [-1, 3, 0] }] }; },
+  watch_give: (k) => { const H = { ...LAMP(k), R: [-0.12, 1.16 * k, 0.45 * k], aimR: [[0.25, 0.05, 0.96], [0.96, 0.05, -0.25]], poleR: [-0.7, -1, -0.4], spine: [4, 5, 0], spine2: [2, 4, 0] }; return { hands: [0.95, 0.95], dur: 5, keys: [{ t: 0, ...H, head: [10, -4, 0] }, { t: 1.4, ...H, R: [-0.12, 1.18 * k, 0.47 * k], head: [2, -6, 0] }, { t: 3.2, ...H, head: [1, -5, 2] }, { t: 5, ...H, head: [10, -4, 0] }] }; },
   // his free hand as far out as it goes, the body thrown after it
   reach: (k) => { const H = { L: [0.14, 1.36 * k, 0.72 * k], aimL: [[-0.1, 0.12, 0.99], [-0.35, 0.93, -0.1]], poleL: [0.8, -0.9, -0.1], R: [-0.36, 1.0 * k, -0.18 * k], poleR: [-0.8, -0.2, -1], spine: [15, -10, 0], spine2: [9, -12, 0], neck: [-6, 8, 0], head: [-9, 10, 0] }; return { hands: [0.9, 0.02], dur: 2.4, keys: [{ t: 0, ...H }, { t: 0.8, ...H, L: [0.13, 1.38 * k, 0.75 * k], spine: [17, -11, 0] }, { t: 1.6, ...H, L: [0.15, 1.35 * k, 0.73 * k], spine: [14, -9, 0] }, { t: 2.4, ...H }] }; },
 };
@@ -184,6 +189,11 @@ const THINGS = {
   },
   // a piece of the bell between his fingers: a curved, broken plate of bronze, thicker at the lip
   shard: ({ quad }) => SHARD(quad, 0.02, 0.055, 0.02, 1.15),
+  // a small road bell by its wooden grip: the grip goes up through the fist, the clapper shows under the lip
+  roadbell: ({ quad }) => {
+    const m = 14, turn = (P, col) => { for (let j = 0; j + 1 < P.length; j++) for (let i = 0; i < m; i++) { const at = (a, [r, y]) => { const t = a / m * 6.2832, u = P[j], w = P[j + 1], l = Math.hypot(w[0] - u[0], w[1] - u[1]) || 1, p = [Math.sin(t) * r, y, Math.cos(t) * r]; p.n = [Math.sin(t) * (u[1] - w[1]) / l, (w[0] - u[0]) / l, Math.cos(t) * (u[1] - w[1]) / l]; return p; }, v = (q) => 0.35 + 0.5 * q / P.length; quad(at(i, P[j]), at(i, P[j + 1]), at(i + 1, P[j + 1]), at(i + 1, P[j]), col, [v(j), v(j + 1), v(j + 1), v(j)]); } };
+    turn([[0.001, 0.072], [0.013, 0.066], [0.015, 0.056], [0.0105, 0.04], [0.0115, 0], [0.0105, -0.046], [0.015, -0.052]], 'crust'); turn([[0.004, -0.05], [0.02, -0.054], [0.034, -0.066], [0.04, -0.088], [0.044, -0.12], [0.053, -0.148], [0.066, -0.166], [0.068, -0.174], [0.06, -0.174], [0.04, -0.12], [0.001, -0.07]], 'bronze'); turn([[0.001, -0.14], [0.012, -0.166], [0.013, -0.178], [0.001, -0.19]], 'iron');
+  },
   // a mason's flat chisel, lying along the palm: steel, a collar, a struck wooden handle
   chisel: ({ quad }) => {
     const m = 8, rows = [[-0.135, 0.017, 0.017, 'crust', 0.9], [-0.13, 0.02, 0.02, 'crust', 0.75], [-0.06, 0.0165, 0.0165, 'crust', 0.6], [-0.03, 0.0175, 0.0175, 'crust', 0.5], [-0.028, 0.0185, 0.0185, 'iron', 0.5], [-0.01, 0.0175, 0.0175, 'iron', 0.8], [0.0, 0.009, 0.009, 'iron', 0.6], [0.1, 0.0085, 0.0085, 'iron', 0.7], [0.13, 0.02, 0.0065, 'iron', 0.85], [0.172, 0.024, 0.0014, 'silver', 0.9]];

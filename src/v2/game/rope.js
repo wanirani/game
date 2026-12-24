@@ -33,7 +33,7 @@ export function pullOf(a3) {
 export const REACH = 0.25;
 export function holdRope(a3) {
   const C = a3.asset.clips, name = 'rope_hold'; if (C[name] === undefined) {
-    const rig = a3.rig, was = rig.put(), P = new CPose(); P.clear(); applyPose(rig, P); const S = at(rig, 'armL'), hip = at(rig, 'uplegL'), foot = at(rig, 'footL'), k = S[1] / 1.42, H = rig.restHipY, x = Math.abs(hip[0]) + 0.015, fR = fistOf(rig, 'R'), fl = Math.hypot(fR[0], fR[1], fR[2]) * 0.92, Z = REACH * (a3.asset.height / 1.7) - fl * 0.94;
+    const rig = a3.rig, was = rig.put(), P = new CPose(); P.clear(); applyPose(rig, P); const S = at(rig, 'armL'), hip = at(rig, 'uplegL'), foot = at(rig, 'footL'), k = S[1] / 1.42, H = rig.restHipY, x = Math.abs(hip[0]) + 0.015, fR = fistOf(rig, 'R'), bR = rig.boneWorld('handR'), fl = Math.hypot(fR[0], fR[1], fR[2]) * Math.hypot(bR[0], bR[1], bR[2]), Z = REACH * (a3.asset.height / 1.7) - fl * 0.94;
     const base = { FL: [x, foot[1], 0.09 * k], FR: [-x - 0.02, foot[1], -0.13 * k], toeL: 6, toeR: 24, kneeL: [0.1, 0.1, 1], kneeR: [-0.2, 0.1, 1], poleL: [0.8, -0.9, -0.3], poleR: [-0.8, -0.9, -0.3], aimL: [[-0.32, 0.08, 0.94], [-0.94, 0, -0.32]], aimR: [[0.32, 0.08, 0.94], [0.94, 0, -0.32]] };
     const K = (t, u, o = {}) => ({ t, ...base, root: [0, -0.012 * k * (1 + u) / H, (-0.012 - 0.03 * u) * k / H], spine: [2 - 5 * u, 0, 0], spine2: [2 - 3 * u, 0, 0], neck: [0, 0, 0], L: [fl * 0.32, 1.1 * k, Z], R: [-fl * 0.32, 1.245 * k, Z], head: [2, 0, 0], ...o });
     const c = pose2clip(rig, name, { dur: 6.4, loop: true, hands: [1, 1], keys: [K(0, 0), K(1.3, 1, { head: [-5, 6, 1] }), K(2.4, 0.3, { head: [-22, 4, 0], neck: [-7, 0, 0] }), K(3.5, 0.9, { head: [-24, 2, 0], neck: [-7, 0, 0] }), K(4.5, 0.2, { head: [3, -5, -1] }), K(5.5, 0.7), K(6.4, 0)] });
@@ -84,12 +84,12 @@ class Belt {
       d1 = (M[0] * hx + M[4] * hy + M[8] * hz) * u1; d2 = (M[1] * hx + M[5] * hy + M[9] * hz) * u1; d3 = (M[2] * hx + M[6] * hy + M[10] * hz) * u1;
     }
     for (let i = 0; i < n; i++) {
-      const u = i / (n - 1), a = u * 11.75 + 0.35, rz = 0.088 - 0.012 * u, ry = 0.15 - 0.02 * u, dy = -ry * (1 - Math.cos(a)), dx = 0.012 + 0.034 * Math.sin(u * 9 + 0.6) * u + (dy < -0.15 ? (-0.15 - dy) * 0.12 : 0), dz = Math.sin(a) * rz - dy * sw, c = i * 3;
+      const u = i / (n - 1), a = u * (her !== null ? 8.7 : 11.75) + 0.35, rz = 0.088 - 0.012 * u, ry = 0.15 - 0.02 * u, dy = -ry * (1 - Math.cos(a)), dx = 0.012 + 0.034 * Math.sin(u * 9 + 0.6) * u + (dy < -0.15 ? (-0.15 - dy) * 0.12 : 0), dz = Math.sin(a) * rz - dy * sw, c = i * 3;
       const X1 = ox + M[0] * dx + M[4] * dy + M[8] * dz, Y1 = oy + M[1] * dx + M[5] * dy + M[9] * dz, Z1 = oz + M[2] * dx + M[6] * dy + M[10] * dz; if (k >= 1) { P[c] = X1; P[c + 1] = Y1; P[c + 2] = Z1; } else { P[c] += (X1 - P[c]) * k; P[c + 1] += (Y1 - P[c + 1]) * k; P[c + 2] += (Z1 - P[c + 2]) * k; }
     }
     const W1 = ox - d1 * 11, W2 = oy - d2 * 11, W3 = oz - d3 * 11, g = wh.grip, e = wh.root;
     G.x = g.x + (W1 - g.x) * k; G.y = g.y + (W2 - g.y) * k; G.z = g.z + (W3 - g.z) * k; let rx = e.dx + (d1 - e.dx) * k, ry = e.dy + (d2 - e.dy) * k, rz = e.dz + (d3 - e.dz) * k; const l = Math.sqrt(rx * rx + ry * ry + rz * rz) || 1; rx /= l; ry /= l; rz /= l; D.dx = rx; D.dy = ry; D.dz = rz; q[0] = G.x; q[1] = G.y; q[2] = G.z; q[3] = rx; q[4] = ry; q[5] = rz;
-    this.glow = wh.glow; this.spin = wh.spin; wr.tint[0] = o.tint[0]; wr.tint[1] = o.tint[1]; wr.tint[2] = o.tint[2]; wr.flash = o.flash; wr.alpha = o.alpha ?? 1; VP[0] = w; VP[1] = h; sc.env.viewport = VP; wr.draw(this, sc.env, 1);
+    this.glow = her !== null ? 0 : wh.glow; this.spin = wh.spin; wr.tint[0] = o.tint[0]; wr.tint[1] = o.tint[1]; wr.tint[2] = o.tint[2]; wr.flash = o.flash; wr.alpha = o.alpha ?? 1; VP[0] = w; VP[1] = h; sc.env.viewport = VP; wr.draw(this, sc.env, 1);
   }
 }
 const BX = 0.188, BY = -0.02, BZ = 0.05;   // from the hips (m): to his left, up, forward

@@ -20,10 +20,15 @@ const lerp3 = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => [a[0] + (b[0] - 
   c = mix3(c, [0.68, 0.63, 0.55], 0.62 * (1 - sm(ft * 0.55, ft * 1.15, y))); c = mix3(c, [0.74, 0.71, 0.66], 0.6 * Math.max(0, n - 0.38) * 1.9 * sm(top - 230 * n, top, y)); c = mix3(c, [0.72, 0.66, 0.58], 0.5 * sm(0.63, 0.78, vnoise(a / 58 + sd * 3, y / 52 + 7)));
   for (const [x, f] of lamps) { const d = y - f; if (d < -20 || d > 130) continue; const w = 17 + d * 0.12, e = (a - x - 7 * Math.sin(d / 40)) / w; c = mix3(c, [0.27, 0.23, 0.21], 0.74 * Math.exp(-e * e) * sm(-20, 14, d) * (1 - sm(26, 130, d))); }
   return c; } });
+const hillwall = (hi, lo, age) => ({ mat: 'lime', at(a, y) {
+  let c = mix3(hi, lo, sm(0.25, 0.75, vnoise(a / 120, y / 70 + 5))); const f = 58 * (0.45 + 0.9 * vnoise(a / 66, 2.4)), n = vnoise(a / 27, 8.2);
+  c = mix3(c, [0.56, 0.65, 0.53], (0.45 + 0.4 * age) * (1 - sm(f * 0.45, f * 1.25, y))); return mix3(c, [0.55, 0.5, 0.45], age * sm(0.5, 0.78, n) * sm(150 - 150 * n, 150, y)); } });
 Object.assign(SKINS, {
   cloister97: lived(3, [[1560, 138], [2060, 138]], { top: 300, light: [1.06, 1.06, 0.98] }), mirrors97: lived(8, [2560, 2810, 2990, 3270, 3420, 4030, 4210, 4440, 4680, 4880, 5120, 5424].map((x) => [x, 138])), ward97: lived(5, [], { light: [1.02, 1.07, 1.1], dark: [0.86, 0.88, 0.88] }),
   chapel97: lived(12, [[5716, 138], [7515, 138]], { light: [1.12, 1.09, 1.03], dark: [0.93, 0.89, 0.82] }), stilled97: lived(6, [[7700, 178], [7985, 178], [8650, 178], [8980, 178], [8800, 215]], { light: [1.04, 0.98, 0.88], dark: [0.82, 0.74, 0.63] }),
   rest97: lived(17, [[9260, 154], [9660, 154], [9860, 154]], { light: [1.03, 0.99, 0.92], dark: [0.84, 0.78, 0.7] }), boss97: lived(21, [[10425, 148], [10935, 148]], { light: [1.1, 1.02, 0.96], dark: [0.9, 0.82, 0.77] }),
+  // the outer wall on the hill: green damp climbs from the ground, dirt runs down from under the coping, in the wall's own light grid (laid-over pieces showed as hard-edged wedges inside the lanterns' pools of light)
+  hill97: hillwall([1.05, 1.03, 0.98], [0.92, 0.89, 0.82], 0.5), hillnow: hillwall([0.98, 0.98, 0.98], [0.76, 0.76, 0.74], 0.95),
 });
 
 Object.assign(PROPS, {

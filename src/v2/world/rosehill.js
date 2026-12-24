@@ -39,7 +39,7 @@ export function rosehill(era = 'now', flags = {}) {
   else add('lane', { t: 'deco', mesh: 'hillbridge', x: BXM, y: 0, z: (ZN + ZF) / 2, w: 170, len: ZF - ZN }, lampW(BX1 - 10, 96, (ZN + ZF) / 2, { r: 330 })), add('lane', { t: 'floor', x: BX0, z: ZN, w: BX1 - BX0, d: ZF - ZN, y: 0, thick: 14, mat: 'wood', state: 'bridge', kit: { mat: 'planks', cell: 90, ends: false } },
     shut(BX0 - 40, ZN, 40, ZF - ZN, { h: 340, state: 'bridge' }), shut(BX1, ZN, 40, ZF - ZN, { h: 340, state: 'bridge' }));
   // ── the rose wall and its gate ──
-  const wallKit = (o = {}) => ({ style: 'rubble', lower: 'lime', faces: 'F', plinth: 22, ...(now ? { relief: false } : {}), ...o });
+  const wallKit = (o = {}) => ({ style: 'rubble', lower: 'lime', faces: 'F', plinth: 22, plain: true, skin: { F: now ? 'hillnow' : 'hill97' }, cell: 28, ...o })   /* MEND 3: its damp and dirt are in its own light grid (skin) */;
   add('wall', { t: 'wall', x: 160, z: GZ, w: GX - 76 - 160, d: 40, h: 146, collideH: 900, mat: 'plaster', kit: wallKit() }, { t: 'wall', x: GX + 76, z: GZ, w: 1080 - GX - 76, d: 40, h: 146, collideH: 900, mat: 'plaster', kit: wallKit() },
     { t: 'deco', mesh: 'tilecope', x: (160 + GX - 104) / 2, y: 150, z: GZ + 20, w: GX - 104 - 160 }, { t: 'deco', mesh: 'tilecope', x: (1080 + GX + 104) / 2, y: 150, z: GZ + 20, w: 1080 - GX - 104 }, { t: 'deco', mesh: 'rosegate', x: GX, y: 0, z: GZ + 16, w: 132, h: 180, d: 60 },
     { t: 'floor', x: 300, z: GZ + 40, w: 240, d: 60, y: 96, thick: 14, mat: 'wood', kit: { mat: 'planks', sides: true, ends: false } },   // the walk behind the wall: from it the sisters look over
@@ -65,7 +65,7 @@ export function rosehill(era = 'now', flags = {}) {
   for (const [c, x, z, h, f] of [['lane', 90, 640, 330], ['lane', 1120, 360, 320, 1], ['wall', 60, 1700, 340, 1], ['wall', 1160, 1600, 320]]) add(c, now ? { t: 'deco', mesh: 'deadtree', x, z, h, ...(f ? { flip: true } : {}) } : { t: 'deco', mesh: 'appletree', x, y: 0, z, h: h * 0.8 });
   add('lane', { t: 'deco', mesh: 'cross', x: 930, z: 250, h: 150 });
   if (now) add('lane', { t: 'deco', mesh: 'reeds', x: 500, z: 344, w: 90, n: 16, h: 40, seed: 3 }, { t: 'deco', mesh: 'reeds', x: 876, z: 850, w: 90, n: 16, h: 42, seed: 5 }, { t: 'deco', mesh: 'roseclimb', x: 330, y: BY, z: 1010, w: 90, h: 60, dens: 6, roses: 0.35 }, { t: 'deco', mesh: 'thornhedge', x: 1090, y: 0, z: 700, w: 130, h: 90, d: 60, n: 6, seed: 3 });
-  else add('lane', { t: 'deco', mesh: 'rick', x: 990, z: 126, h: 130, seed: 3 }, { t: 'deco', mesh: 'rick', x: 1134, z: 226, h: 116, seed: 8 }, { t: 'deco', mesh: 'lanternpost', x: 146, z: 500, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } }, { t: 'deco', mesh: 'lanternpost', x: 976, z: 452, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } });
+  else add('lane', { t: 'deco', mesh: 'rick', x: 990, z: 126, h: 130, seed: 3 }, { t: 'deco', mesh: 'rick', x: 1134, z: 226, h: 116, seed: 8 }, { t: 'deco', mesh: 'lanternpost', code: true, x: 146, z: 500, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } }, { t: 'deco', mesh: 'lanternpost', code: true, x: 976, z: 452, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } });
   P.push(...beyond(now));
   // what moves: tonight dry petals fall from the thorns (no mist: one bank in the gorge was not to be seen and held the effects' governor at 0.40 beside the fights); that night the kitchen's chimney smokes
   if (now) anchors.push({ id: 'petals', kind: 'leaves', x: GX, y: 60, z: GZ - 60, size: 4 });
