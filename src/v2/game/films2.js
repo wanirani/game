@@ -265,4 +265,6 @@ export const PAGES = {
   ...TAVERN_PAGES,
   // MEND 3 (VERIFY-LOOK): he tells her to hold the rope: the picture of the two stays (the bats left the director no other place, and he stood alone in it)
   'tower.top': (d) => [undefined, () => (d.kind === 'two' ? 'keep' : undefined)],
+  // (and before the church door the picture over his shoulder stays for his promise: from the side the priest stood between the two and the fire washed her out)
+  'church.meet': (d) => [undefined, undefined, undefined, undefined, () => (d.kind === 'over' || d.kind === 'two' ? 'keep' : undefined)],
 };
