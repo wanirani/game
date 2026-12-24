@@ -132,7 +132,7 @@ export default class V2Game extends Scene {
     this.whipPullE = null; this.whipPull = { x: 0, y: 0, z: 0, r: 12 }; this.whipCrack = { x: 0, y: 0, z: 0, strength: 1 };
     this._aimPts = new Float32Array(12);   // WHIP3: who the rules expect the running strike to reach (sim.strikePreview -> whip.aim, once a tick in _sync)
     this._whipEv = (n, e) => { const L = this.whipLink; if (!L) return; if (n === 'ring') { if (TUNE.bellHit && this.sim.hero.act === 'echo') return; /* ULT: the bell of light says it (ultshow.js bell) */ const s = L.sound; L.sound = false; L.onEvent(n, e); L.sound = s; } else L.onEvent(n, e); };   // the bell's sound comes from the rules (holy.bell / bell.toll): only the picture of the whip's ring here
-    this.cam = { yaw: 0, pitch: 0.35, dist: 800, lookY: 60, leadX: 0, leadZ: 0, face: 1, tx: 0, ty: 0, tz: 0, px: 0, py: 300, pz: -700, snap: true, fx: 0, fy: -0.3, fz: 0.95, zf: null, ck: 0, tallK: 0.4, minX: -1e5, maxX: 1e5, lastCenter: null };
+    this.cam = { yaw: 0, pitch: 0.35, dist: 800, lookY: 60, leadX: 0, leadZ: 0, face: 1, tx: 0, ty: 0, tz: 0, px: 0, py: 300, pz: -700, snap: true, fx: 0, fy: -0.3, fz: 0.95, zf: null, ck: 0, tallK: 0.4, minX: -1e5, maxX: 1e5, lastCenter: null, bx: 0, bz: 0 };
     this.camP = { px: 0, py: 300, pz: -700, fx: 0, fy: -0.3, fz: 0.95 };
     this.vp = new Float32Array(16); this.eye = new Float32Array(3); this.eye0 = new Float32Array(3); this.camR = new Float32Array(3); this.camU = new Float32Array(3); this.camF = new Float32Array(3);
     this.fxCam = { vp: this.vp, eye: this.eye, right: this.camR, up: this.camU, fwd: this.camF };
@@ -1391,6 +1391,17 @@ export default class V2Game extends Scene {
     this._moon = full ? 1 : 0;
   }
   // ───────────────────────── camera (section rigs, as in prototype B) ─────────────────────────
+  /** PIECE 4: a boss who stands nearer to the eye than the lower edge of the picture shows, or further aside than its sides, is brought into it: the picture goes towards him as far as he is out of it (never so far that the
+   *  hero comes near an edge) and comes back more slowly. A blow that begins outside the picture is a blow without a warning. Measured in the captain's hall: a man 300 units before the hero is cut off, one at 400 is not seen */
+  _seeBoss(h, dt, snap) {
+    const E = this.sim.enemies, c = this.cam; let bz = 0, bx = 0;
+    if (!h.dead) for (let i = 0; i < E.length; i++) {
+      const e = E[i]; if (!e.def?.boss || e.dead || !e.active || e.fled || e.state === 'dead' || e.state === 'gone' || e.alpha <= 0) continue;
+      const wide = this.game.viewH >= 640, s = h.z - e.z, near = wide ? 240 : 190, d = e.x - h.x, a = Math.abs(d), side = wide ? 380 : 470;
+      if (s > near) bz = Math.min(s - near, wide ? 340 : 300); if (a > side) bx = Math.sign(d) * Math.min(a - side, 170); break;
+    }
+    c.bz += (bz - c.bz) * (snap ? 1 : 1 - Math.exp(-dt * (bz > c.bz ? 3.4 : 1.5))); c.bx += (bx - c.bx) * (snap ? 1 : 1 - Math.exp(-dt * (Math.abs(bx) > Math.abs(c.bx) ? 2.6 : 1.5)));
+  }
   _camera(dt) {
     const c = this.cam, h = this.sim.hero, W = this.W; this.ult.give(c); if (this.host !== null) this.host.dir.give(c);   // STAGE: the play camera goes on where it was; the director's picture is laid over it below
     const sec = sectionAt(W, h.x, h.z) ?? this._sec ?? W.sections[0]; this._sec = sec;
@@ -1403,6 +1414,7 @@ export default class V2Game extends Scene {
     if (c.zf == null) c.zf = R.zFollow; c.zf += (R.zFollow - c.zf) * k;
     let tx = h.x + c.leadX, tz = 130 + (h.z - 130) * c.zf + c.leadZ;
     { const A = this.sim.duo.away; if (A.on) { tx += (A.x - tx) * 0.4; tz += (A.z - tz) * 0.25; } }   // PIECE 2 (the bind): he whom the thorns hold stays in the picture while she is played
+    this._seeBoss(h, dt, snap); tx += c.bx; tz -= c.bz;   // PIECE 4
     if (R.lookZ !== undefined && tz < R.lookZ) tz = R.lookZ;   // a room cut open towards the camera: at its front edge the picture stays on the room (he goes lower in it), it does not follow him out over the dark ground before the house
     if (R.lookMin !== undefined) { const w = (R.lookWide ?? 0) * (1 - Math.min(1, Math.max(0, this.game.viewH - 540) / 200)); tx = clamp(tx, R.lookMin - w, (R.lookMax ?? 1e5) + w); }   // (lookWide: on a low wide screen the buttons stand higher in the picture, so it turns after him so much further that he does not stand under them)
     // a small room: not only the eye stays inside (minX, maxX), what it looks at does too - else it turns after him and shows the black outside the wall
