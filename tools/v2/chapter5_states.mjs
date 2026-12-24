@@ -30,7 +30,8 @@ const arm = (at) => G.ev((at) => {
   t.tick = function () { const r = was.apply(this, arguments), id = H.st.running; if (id !== cur) { cur = id; n = 0; } if (id && C.arm !== false) { n++; const q = (C.cuts[id] ??= { at: [], late: null }); if (at.includes(n)) q.at.push({ n, save: C.hide() }); else if (n % 15 === 0) q.late = { n, save: C.hide() }; } return r; };
 }, at);
 /** the save nearest before step i of the road, walked up to it */
-async function before(i) { const o = SV.filter((q) => q.step <= i).pop(); if (!o) return null; await G.boot(o.save); for (let k = o.step; k < i; k++) { const r = await G.doAct(STEPS[k]); if (r.fail) console.log(`     (on the way ${STEPS[k]}: ${r.fail})`); } return o; }
+async function before(i) { const o = SV.filter((q) => q.step <= i).pop() ?? (() => { const c = JSON.parse(fs.readFileSync('tools/v2/fixtures/saves_p2/e_card_r2_open.json', 'utf8')); const v = c.save ?? c; return { step: 0, save: typeof v === 'string' ? v : JSON.stringify(v) }; })();   // (before the first row of the chapter: the card of chapter 4)
+  await G.boot(o.save); for (let k = o.step; k < i; k++) { const r = await G.doAct(STEPS[k]); if (r.fail) console.log(`     (on the way ${STEPS[k]}: ${r.fail})`); } return o; }
 const told = (save) => new Set((typeof save === 'string' ? JSON.parse(save) : save).story.done ?? []);
 
 try {

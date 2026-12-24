@@ -140,6 +140,9 @@ export const AREA_FOLDS = {
     }
   },
   "forge_past": {
+    "grounds": {
+      "flag": "stone"
+    },
     "sidegate": {
       "flag": "stone"
     }

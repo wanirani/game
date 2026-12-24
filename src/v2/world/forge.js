@@ -62,7 +62,7 @@ export function forge(era = 'now', flags = {}) {
 
   // ── R3 the side gate ──
   add('grounds', floor(900, 100, 650, 400, 0, now ? 'slabs' : 'fortstone', iron()), floor(1206, 500, now ? 444 : 404, 200, 0, now ? 'slabs' : 'fortstone', iron()));   // (the floors of R3 and R4 stay where the rooms' walls are taken away: a man sits on the edge of one)
-  add('grounds', { t: 'floor', x: -500, z: -460, w: 1364, d: 1174, y: -110, walk: false, mat: 'stone', kit: { mat: 'slabs', cell: 230, ends: false, tint: now ? [0.3, 0.27, 0.31] : [0.34, 0.29, 0.25] } });   // the hill before the guard room: rock, not a black hole beside the gate room
+  add('grounds', { t: 'floor', x: -500, z: -460, w: 1364, d: 1174, y: -110, walk: false, mat: 'stone', kit: { mat: 'slabs', cell: 230, ends: false, tint: now ? [0.27, 0.24, 0.28] : [0.24, 0.2, 0.17] } });   // the hill before the guard room: rock, not a black hole beside the gate room
   add('sidegate', low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LR' : 'L'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.6));
   add('sidegate', deco('rockface', 1240, -60, 1490, { w: 920, h: 300, warm: !now }));   // seen only from R3, through the gateway and over the hub: without it a black hole stands there (R7 is not in the world then)
   add('gatewall', w3(1170, 500, 24, 40, 'F'), w3(1556, 500, 54, 40, 'F'), deco('gatehouse', F.gate.x, 0, 524, { w: F.gate.w, d: 20 }), solid(1194, 514, 56, 26, 0, 700), solid(1500, 514, 56, 26, 0, 700));
