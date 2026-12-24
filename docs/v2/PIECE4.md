@@ -444,7 +444,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 | 43 | `ev6_bran_seat` | 247 | `section.enter` `{ id: 'sidegate' }` · `era:now`, `p4_seat_stone`, `p4_clasp_set`, `!p4_bran_free` | 샛문, tonight | Bran, the hunter | the gate rests on the stone and he SITS on it; shot `bran_sits`; `caller` sera+bran, `callLevel` 1 bran (hers stays); four skeletons come out of the coal passage; lesson `bran_call`: one touch, he lands, all four fall; wakes `coal_bones`; objective `relieve_rolf`; save | `p4_bran_free` |
 | 44 | `ev6_rolf_2` | 249 | `trigger` `{ event: 'post.rolf' }` · `p4_bran_free`, `!p4_rolf_sent` | 당번방 | — | lesson `relief`; wakes `rolf_again` | — |
 | 45 | `ev6_relief_rolf` | 250 | `play.relief` `{ id: 'rolf' }` | 당번방 | Bran | a long breath before the word; shot `plate_turns`: the armour stands empty, one silver plate turns; the anvil: SIX strokes; he takes the key from its belt: the door of 저울방 is open; toast `plate_one`; objective `to_scale`; save | `p4_rolf_sent` |
-| 46 | `ev6_scale` | 252 | `section.enter` `{ id: 'scale' }` · `era:now`, `!done:ev6_scale` | 저울방 | Bran's voice | two sun plates, a door on two chains; the brothers stand back to back; wakes `post_twins` | — |
+| 46 | `ev6_scale` | 252 | `section.enter` `{ id: 'scale' }` · `era:now`, `!done:ev6_scale` | 저울방 | Bran's voice | two sun plates, a door on two chains; the brothers stand back to back; objective `relieve_twins`; wakes `post_twins` | — |
 | 47 | `ev6_relief_ian` | 253.5 | `play.relief` `{ id: 'ian' }` | 저울방 | Bran | plate; five strokes | `p4_ian_sent` |
 | 48 | `ev6_relief_dit` | 254 | `play.relief` `{ id: 'dit' }` | 저울방 | Bran | plate; one stroke less | `p4_dit_sent` |
 | 49 | `ev6_scale_clear` | 254.5 | `group.clear` `{ group: 'post_twins' }` | 저울방 | — | the west plate glows; lesson `sun_mark`; objective `hold_plates` | — |
@@ -1204,6 +1204,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "see_bran": "샛문의 기사에게 간다",
     "relieve_rolf": "당번방의 롤프를 교대한다",
     "to_scale": "샛문 너머 저울방으로 간다",
+    "relieve_twins": "저울방의 이안과 디트를 교대한다",
     "hold_plates": "두 저울판을 함께 누른다",
     "to_rail": "위층 동쪽으로 나간다",
     "chain_to_past": "난간 아래 종에서 그 밤으로 간다",
@@ -1426,6 +1427,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "see_bran": ["fort", "now"],
     "relieve_rolf": ["fort", "now"],
     "to_scale": ["fort", "now"],
+    "relieve_twins": ["fort", "now"],
     "hold_plates": ["fort", "now"],
     "to_rail": ["fort", "now"],
     "chain_to_past": ["fort", "past"],

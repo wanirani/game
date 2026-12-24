@@ -269,6 +269,12 @@ PAGES4B['p4.cart'] = (d) => [() => { const c = at(d, 'carter'); return c ? [[c.x
 PAGES4B['p4.scale'] = (d, h) => { if (d.sc.heroId === 'bran') return []; return [() => { if ((h.x - 1900) ** 2 + (h.z - 400) ** 2 < 220 * 220) d.mark(1672, 572, 2000, 400); setBran(d, 1745, 470, 2000, 400); return [[1690, h.y + 146, 60], [1698, h.y + 144, 72], [1884, h.y + 56, 410], [1884, h.y + 56, 410], { see: [2000, 400], act: { bran: 'idle' } }]; }]; };
 /** under the gate he holds, all four words in one quiet picture (at the last one the director went over to the hunter, and he who spoke was a hand at the edge) */
 PAGES4B['p4.gate_clear'] = () => [undefined, 'keep', 'keep', 'keep'];
+/** under the gate: the last word is the hunter's, and Bran's head stood cut at the edge of his picture: both of them again, as at the first word */
+PAGES4B['p4.gate'] = (d) => [undefined, 'keep', undefined, 'keep', () => both(d, at(d, 'kael') ?? at(d, LEAD(d)), at(d, 'bran'), { dist: 300, up: 6, at: 30 }) ?? undefined];
+/** THE ROSTER STONE: all seven names while they are read (three of them stood in the picture, one cut in two), then Bran's plate, then his face who counts them */
+const names = (d, h) => { const y = h.y; d.mark(334, 1256, 452, 1366); return [[552, y + 150, 966], [546, y + 149, 976], [436, y + 106, 1366], [436, y + 106, 1366], { secs: 5 }]; };
+PAGES4B['p4.roster'] = (d, h) => [() => names(d, h), 'keep', () => [[520, h.y + 92, 1196], [512, h.y + 90, 1206], [452, h.y + 44, 1366], [452, h.y + 44, 1366], { secs: 5 }], () => [[492, h.y + 116, 1326], [486, h.y + 115, 1322], [334, h.y + 91, 1256], [334, h.y + 91, 1256]]];
+PAGES4B['p4.roster_again'] = (d, h) => [() => names(d, h), 'keep', 'keep', 'keep'];
 /** on the road in the mist: Bran a step beside the hunter and turned to Sera, all of it near, or a bank of mist drifts before a face */
 const road = (d) => {
   const h = d.sc.sim.hero, s = at(d, 'sera'), p = d.sc.people.byId('bran'); if (!s || !p || d.sc.heroId === 'bran') return; const l = Math.hypot(s.x - h.x, s.z - h.z) || 1, ux = (s.x - h.x) / l, uz = (s.z - h.z) / l;

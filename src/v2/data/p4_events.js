@@ -279,6 +279,7 @@ export const P4_EVENTS = [
   ] },
   /* 46 */ { id: 'ev6_scale', minute: '251-257', on: 'section.enter', match: { id: 'scale' }, if: ['era:now', '!done:ev6_scale'], steps: [
     ['say', 'p4.scale'],
+    ['objective', 'relieve_twins'],
     ['wakeGroup', 'post_twins'],
   ] },
   /* 47 */ { id: 'ev6_relief_ian', minute: '251-257', on: 'play.relief', match: { id: 'ian' }, steps: [

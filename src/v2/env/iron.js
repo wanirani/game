@@ -56,6 +56,18 @@ export function bar(G, mat, a, b, tw, th, o = {}) {
   for (let i = 0; i < 4; i++) { const A = E[i], B = E[(i + 1) % 4]; face(G, mat, p(a, ...A), p(b, ...A), p(b, ...B), p(a, ...B), c, { ...o, k: k * [0.6, 0.9, 1.25, 1][i] }); }
   if (o.ends !== false) { face(G, mat, p(a, -1, -1), p(a, 1, -1), p(a, 1, 1), p(a, -1, 1), c, o); face(G, mat, p(b, -1, -1), p(b, 1, -1), p(b, 1, 1), p(b, -1, 1), c, o); }
 }
+/**
+ * A BELL CUT INTO STONE, the sign of a stone that can be pushed (it was one flat dark shape: on the slab, seen low, it was a brown triangle). pt(u, v, up) -> world: u -1..1 along the lip, v 0 (the lip) .. 1.2 (its loop), up = off the stone; n = away from the stone;
+ * o = { S: how tall one v looks beside one u (2), bed: { mat, tint, ua, va } the sunk stone, dark, light: the shade and the lit edge of the cut } [about 100 triangles]
+ */
+export function bellcut(G, pt, n, o) {
+  const S = o.S ?? 2, R = [[0, 1], [0.2, 0.975], [0.36, 0.88], [0.45, 0.7], [0.5, 0.48], [0.59, 0.29], [0.77, 0.13], [1, 0.02]], M = R.map(([u, v]) => [-u, v]), { mat, ...B } = o.bed;
+  for (let i = 0; i + 1 < R.length; i++) { const [r0, v0] = R[i], [r1, v1] = R[i + 1]; G.quad4(mat, pt(-r1, v1, 0), pt(r1, v1, 0), pt(r0, v0, 0), pt(-r0, v0, 0), n, { vary: 0, keep: true, ...B }); }
+  const strip = (L, w, du, dv, up, tint) => { const N = L.map((_, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], x = b[0] - a[0], y = (b[1] - a[1]) * S, l = Math.hypot(x, y) || 1; return [-y / l, x / l]; }), q = (i, s) => pt(L[i][0] + du + N[i][0] * w * s, L[i][1] + (dv + N[i][1] * w * s) / S, up); for (let i = 0; i + 1 < L.length; i++) G.quad4('white', q(i, -1), q(i + 1, -1), q(i + 1, 1), q(i, 1), n, { tint, vary: 0, keep: true }); };
+  const lip = [[-1, 0.02], [-0.5, -0.025], [0, -0.04], [0.5, -0.025], [1, 0.02]], loop = [[-0.13, 1], [-0.18, 1.09], [-0.1, 1.19], [0.1, 1.19], [0.18, 1.09], [0.13, 1]], band = [[-0.58, 0.27], [0, 0.215], [0.58, 0.27]];
+  for (const [L, w] of [[R, 0.062], [M, 0.062], [lip, 0.07], [loop, 0.05], [band, 0.035]]) { strip(L, w, 0, 0, 0.2, o.dark); strip(L, w * 0.42, w * 0.9, -w * 0.9, 0.4, o.light); }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, b = (i + 1) / 8 * 6.2832, q = (t, r) => pt(Math.cos(t) * r, -0.13 + Math.sin(t) * r / S, 0.2); G.tri('white', pt(0, -0.13, 0.2), q(a, 0.15), q(b, 0.15), n, { tint: o.dark, vary: 0, keep: true }); }
+}
 /** one rivet: a six-cornered head of four triangles, its upper half lit. p = its middle, U / V = right and up along the plate, n = out of it */
 export function rivet(G, p, U, V, n, r, tint, o = {}) {
   const q = (i, j) => [p[0] + U[0] * i * r + V[0] * j * r + n[0], p[1] + U[1] * i * r + V[1] * j * r + n[1], p[2] + U[2] * i * r + V[2] * j * r + n[2]], K = (k) => [k, k, k], Q = { tint, vary: 0, keep: true, ...o };
@@ -690,7 +702,7 @@ define({
   gatestone(G, x, y, z, o = {}) {
     const old = night(o), w = (o.w ?? 74) / 2, h = o.h ?? 110, d = (o.d ?? 40) / 2, P = at(x, y, z, o.a ?? 0), mat = old ? 'fortburnt' : 'fortstone', T = { tint: old ? [0.42, 0.4, 0.44] : [1.04, 1.02, 1], vary: 0.14, tk: old ? 1.2 : 1.45, keep: true };
     for (let j = 0; j < 2; j++) box8(G, mat, P, -w, w, h * j / 2, h * (j + 1) / 2, -d, d, { ...T, faces: j ? 'FLRT' : 'FLR', k: j ? 1 : 0.9 }); box8(G, mat, P, -w - 5, w + 5, 0, 44, d, d + 30, T);
-    const K = { tint: old ? [0.15, 0.13, 0.14] : [0.32, 0.26, 0.2], vary: 0, keep: true }, B = [[0, 1], [0.12, 0.92], [0.3, 0.66], [0.62, 0.55], [0.86, 0.42], [1, 0]], b = (u, v) => P(u * 15, h * 0.55 + v * 30, d + 0.7); for (let i = 0; i < 5; i++) { const [v0, r0] = B[i], [v1, r1] = B[i + 1]; G.tri('white', b(-r0, v0), b(r0, v0), b(r1, v1), FWD, K); G.tri('white', b(-r0, v0), b(r1, v1), b(-r1, v1), FWD, K); } G.tri('white', b(-0.22, -0.24), b(0.22, -0.24), b(0, -0.05), FWD, K);   // the bell mark: this stone can be pushed (the half sun is Bran's sign alone)
+    bellcut(G, (u, v, up) => P(u * 18, h * 0.52 + v * 38, d + 0.7 + up), FWD, { S: 2.1, bed: { mat, tint: T.tint.map((c) => c * 0.62), ua: SX, va: SY }, dark: old ? [0.1, 0.09, 0.1] : [0.26, 0.21, 0.16], light: old ? [0.44, 0.4, 0.42] : [0.98, 0.92, 0.8] });   // the bell mark: this stone can be pushed (the half sun is Bran's sign alone)
     shadow(G, x, y, z - 14, w * 1.5, d * 3, 0.55);
   },
   /** both leaves of `scaledoor` as one part (they go up on their chains together): { w 220, h 210 } [128 triangles] */
