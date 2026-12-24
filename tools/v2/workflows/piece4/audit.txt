@@ -1,4 +1,4 @@
-YOUR LANE: AUDIT - the chapter from the first step to the last, by hand and by bot, and every way it can break. You own index.js, storyhost.js, chapter.js, duo.js. Time box 90 minutes. Log: logs/audit.md.
+YOUR LANE: AUDIT - the chapter from the first step to the last, by hand and by bot, and every way it can break. Your files: round5.txt. Time box 90 minutes. Log: logs/audit5.md.
 READ: logs/engine.md, hold.md, bran_swap.md, verify3b.md; sheet 11 (saves), docs/v2/ENGINE_API.md 16.
 1. chapter5_play.mjs from the card of chapter 4 to the card of chapter 5 on fold_open and phone2: helps 0, page errors 0, refused presses 0, deaths counted. Then the same way with Bran played.
 2. SAVES: chapter5_states.mjs for every row; every fight saved, lost and loaded in its middle; the app closed in a film, in a talk, in the held button, in the swap to Bran, in the great blow. The four shapes of a finished chapter 4 (sheet 11.1). A save of app 1 (Bran called) goes on in app 2.

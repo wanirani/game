@@ -1,0 +1,15 @@
+VERIFY 5 - two independent eyes on the tree of owner app 2, 45 minutes each. You trust no report and mend nothing. Your tree is a FROZEN COPY named in your prompt (node_modules linked); never edit or run tools in /home/user/game, only read there and write your own log. Read build_common.txt, round5.txt, logs/verify3b.md, then the REPORTs at the ends of logs/balance5.md, audit5.md, hand5.md, dress5.md. At most one browser each.
+
+PLAY - log logs/verify5_play.md
+1. CARD TO CARD with Bran played: the honest bot chapter5_play.mjs from saves_p2/e_card_r2_open.json to end4; helps 0, page errors 0, refused presses 0, falls counted, minutes by the game's clock.
+2. BRAN'S TWO PLACES by hand (page helper chapter4_page.mjs, real touches): every button, two thumbs at once, a press in the change, the app closed in the change, in his fight, in the great blow; a fall as Bran; the pause; the way back to the hunter. Can one end up with two Brans, no Bran, no hunter, dead buttons?
+3. A SAVE OF APP 1 (Bran only called): from the middle of the corridor, before the captain, in his third part, after him: each goes on in this tree.
+4. FOES WHO STEP INTO THEIR BLOW: soldiers, corpses, the keeper, the maid, the smith, the captain: can one still get out of the way by walking, rolling, the shield? Is there a blow that hurts without a weapon being there, or a weapon that goes through without hurting? Is any fight harder than in the app before (balance3d --mode fights, chapters 1, 2, 5, against logs/balance5.md)?
+5. CHAPTERS 1 AND 4 once each by their bots; the old saves (six of tools/v2/fixtures).
+LOOK - log logs/verify5_look.md
+1. TWELVE PICTURES of the whole chapter in its order, large, and the same twelve from app 1 beside them (tree /tmp/claude-0/v4/rel8): better, equal, worse?
+2. BRAN IN MOTION: strips of all his moves; the change; the great blow in the corridor, in the arena, with a wall behind him, on phone2; do the buttons fade and come back? What would make the owner ask "why is that so odd?"
+3. EVERY FOE'S BLOW in strips round its count (tools/v2/blow_look.mjs): weapon at the body, feet on the floor.
+4. THE EIGHT PLACES DRESS mended: before and after; anything that floats, stands in something, ends in black.
+5. EVERY WORD that is new since app 1 on the glass, fold_open and phone2: whole, natural, not cut off.
+Write findings AS THEY COME, worst first, each with file, exact edit and how to see it. LOOK joins both into logs/verify5.md with the VERDICT for owner app 2 (YES, YES WITH THE LIST, NO) in its first line. Final answer, at most 3,500 characters: the verdict, what must go before the owner sees it (at most eight), what was not tested, and three plain Korean sentences for the owner.

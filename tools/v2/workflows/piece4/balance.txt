@@ -1,4 +1,4 @@
-YOUR LANE: BALANCE - how hard, how long, how fair. You own src/v2/play/** and the numbers of data/p4_events.js. Time box 90 minutes. Log: logs/balance.md.
+YOUR LANE: BALANCE - how hard, how long, how fair. Your files: round5.txt (Bran's own rules are HAND's). Time box 90 minutes. Log: logs/balance5.md.
 READ: logs/tune.md, gareth.md, bran.md, bran_swap.md (REPORT), docs/v2/PLAY_API.md 15 and 21, sheet 5.4, 6, 7.
 1. THE WHOLE METER: balance3d.mjs --piece 4 --mode chapter and --mode fights for the three difficulties and the three players, 60 seeds. Table: seconds, health lost, share won, falls, longest time without control. Aim: 이야기 a beginner falls at most twice in the chapter; 보통 the usual player loses 15 to 45 % of his health in a fight and falls 1 to 3 times; 붉은 달 the good player falls 2 to 6 times. No single blow over 25 % at 보통.
 2. THE CAPTAIN: 170 to 210 s at 보통 for the usual player; a beginner wins within four tries. Never raise his health to stretch him. What he does must be answered: three ways to open the clasp are used, none is needed more than twice as often as another.

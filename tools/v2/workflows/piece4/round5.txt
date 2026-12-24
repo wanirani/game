@@ -1,4 +1,17 @@
-ROUND 5 OF BRAN'S CHAPTER: the last round before owner app 2 (Bran is played, the wall of shields stands as a picture). Three lanes beside each other, 90 minutes each, then one verifier.
-READ FIRST: build_common.txt, round4.txt, logs/verify3b.md, logs/bran_swap.md, logs/dawn.md (their REPORTs), docs/HANDOFF.md newest entry. The owner has app 1 (Bran called) in hand: what they said about it stands above every line here; the main session writes it at the end of this file.
-OWNERS OF FILES: BALANCE owns src/v2/play/** and the numbers in data/p4_events.js; AUDIT owns src/v2/game/index.js, storyhost.js, chapter.js, duo.js; DRESS owns src/v2/world/**, src/v2/env/**, fx/**. Another lane's file: write the exact edit into your log under FOR <LANE>.
-A round for polishing: no new system, no new room, no new word on the screen without the main session. What works stays as it is.
+ROUND 5 OF BRAN'S CHAPTER: the last round before owner app 2 (Bran is PLAYED, his great blow 「새벽 서약」, foes whose weapons land when they hurt). Four lanes beside each other, 90 minutes each, then one check (PLAY and LOOK, 45 minutes), then mends by the main session, then the release checks.
+READ FIRST: build_common.txt (whole), then this, then your own brief, then docs/HANDOFF.md newest entry and logs/verify3b.md. The owner has app 1 (Bran only called) in hand: what they said about it stands above every line here; the main session writes it at the end of this file.
+
+THE TREE. Round 4 (its own tree until now) is merged: work in the LIVE TREE /home/user/game. Begin every command with cd /home/user/game. An autosave commits and pushes it every three minutes: never leave a file half written, never commit yourself, no destructive git command.
+WHAT IS NEW IN IT (read the REPORT parts): logs/bran_swap.md (Bran in the hand), logs/dawn.md (the great blow), logs/round4_lines.md; docs/v2/PLAY_API.md 21.8 and 21.9 (Bran's rules; "a blow counts when the iron is there"), docs/v2/FX.md 21. 「can:playAs.bran」 is TRUE from now on for everybody; the cut version (false) stays as the way back and must go on working.
+
+OWNERS OF FILES
+ BALANCE  src/v2/play/** except bran.js, bran_yard.js and Bran's rows in moves.js · the numbers in data/p4_events.js · tools/v2/{balance3d*,play_*,forge_rules_test,gareth_*,blow_*}.mjs
+ AUDIT    src/v2/game/{index,storyhost,chapter,duo,people,movers}.js · data/p4_events.js (rows, never a number of a fight) · tools/v2/chapter5_*.mjs
+ HAND     src/v2/play/{bran,bran_yard}.js and Bran's rows in play/moves.js · src/v2/char3d/** · src/v2/game/{cast,dawnshow,branfx,magic,ultshow,allyshow}.js · src/v2/fx/dawn.js · src/v2/feel/** · src/v2/ui/**
+ DRESS    src/v2/world/** · src/v2/env/** · src/v2/game/{forgefx,nightfx,lights}.js · src/v2/fx/** without dawn.js
+ A line in a file of another lane: write the exact edit (file, old text, new text, why) into logs/round5_lines.md under FOR <LANE>; read that file at minutes 20, 45 and 70 and do what is asked of you.
+A round for polishing: no new system, no new room, no new word on the screen without the main session. What works stays as it is. Every change is small, shippable alone, and proved by the tool that would have caught it.
+
+THE MACHINE: 4 processors for everybody. At most ONE browser per lane at a time, TMPDIR=/dev/shm for every browser tool, no foreground command longer than 170 seconds, and a time measured above load 5 is no finding. Disk: about 4 GB free: pictures as jpg, remove your own scratch folders when you have read them (by their literal path).
+LOG: logs/<lane>5.md, one line after every step with the time (date -u). Your log is what goes on if you are cut off.
+REPORT (your final answer, English, at most 3,500 characters): what was done (numbers before and after), what is not good, what was not tested, exact edits you still need from others; then three plain Korean sentences for the owner about what they will notice.
