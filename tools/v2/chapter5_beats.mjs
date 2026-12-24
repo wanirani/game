@@ -41,6 +41,7 @@ async function walk(title, R, tag) {
       if (steps[i] === 'exit:to_eshville' && i === 0 && s.area === 'eshville_now') continue;
       const e0 = G.errors.length, t0 = Date.now(); let r; try { r = await G.doAct(steps[i]); } catch (e) { r = { how: 'real', fail: 'tool: ' + String(e?.message ?? e).slice(0, 200) }; }
       acts.push(steps[i]); k = await take(steps[i], r, i + 1); s = k.s; const bad = G.errors.slice(e0); if (r.fail) fails.push(`${steps[i]}: ${r.fail}`);
+      if (await G.ev(() => { const sc = window.__v2.scene; return sc.area?.era === 'past' && [...(sc.sim?.callers ?? [])].includes('bran'); })) fails.push(`${steps[i]}: Bran can be called in 1697`);   // (verify3b W1; sheet 7.1)
       say(`${r.fail ? 'FAIL' : r.how === 'hand' ? 'hand' : 'ok  '} ${String(i).padStart(3)} ${steps[i].padEnd(24)} ${s.area} ${s.x},${s.z},${s.y} ${s.sec ?? ''} · ${k.fresh.join(' ') || '-'} · ${s.obj}${r.why ? ' · ' + r.why : ''}${r.fail ? ' · ' + r.fail : ''}${r.soft ? ' · ' + r.soft : ''}${bad.length ? ' · ERR ' + bad[0].text : ''} [${((Date.now() - t0) / 1000).toFixed(1)}s]`);
       if (A.shots === 'rows' && k.fresh.length) await G.page.screenshot({ path: `${OUT}/${String(i).padStart(3, '0')}_${k.fresh[0]}.png` }).catch(() => {});
       if (A.to && got.has(String(A.to))) break; if (MAX && (Date.now() - T0) / 1000 > MAX) { say('stopped by --max-seconds; go on with --from last'); break; }

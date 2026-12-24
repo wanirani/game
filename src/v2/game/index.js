@@ -673,7 +673,7 @@ export default class V2Game extends Scene {
     for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.def?.boss && (e.dead || e.state === 'dead')) this.emit('boss.phase', { boss: e.kind, phase: 'sent', again: true }); }
   }
   /** PIECE 2: what the hunter has grown to and who answers his call -> the rules: after every new Sim and whenever a flag, the caller or the level changes. A game of chapter 1 has neither */
-  grown() { const H = this.host, S = this.sim; if (!S || !H || !(H.piece >= 2)) return; const c = H.called(); S.setGrowth(H.growth()); S.setCaller(c.caller, c.level); if (H.piece >= 4) { const L = H.st.state.callLvs; if (L && S.setCallLevel) for (const w in L) S.setCallLevel(w, L[w]); S.setReliefs?.(H.flag('p4_bran_free')); } }
+  grown() { const H = this.host, S = this.sim; if (!S || !H || !(H.piece >= 2)) return; const c = H.called(); let who = c.caller; if (H.piece >= 4 && this.area?.era === 'past' && typeof who === 'string') who = who.split('+').filter((w) => w !== 'bran').join('+') || null;   /* Bran of tonight cannot be called into 1697 (sheet 7.1): the button shows her alone */ S.setGrowth(H.growth()); S.setCaller(who, c.level); if (H.piece >= 4) { const L = H.st.state.callLvs; if (L && S.setCallLevel) for (const w in L) S.setCallLevel(w, L[w]); S.setReliefs?.(H.flag('p4_bran_free')); } }
   // ───────── PIECE 4: what depends on a condition (AREA_FORMAT 18). One reader for the rows of an area and the tables: the story runner's own (`flag`, `!flag`, `done:`, `era:`, `area:`, `has:`, `seen:`, `can:` words) ─────────
   /** do all the conditions of the list hold now? Without a story: the area flags, nothing else */
   conds(L) {

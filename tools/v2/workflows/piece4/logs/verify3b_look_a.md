@@ -1,3 +1,6 @@
 # VERIFY 3b - LOOK-A (talk pictures and films). Tree: frozen copy 4e93b44. Started 21:07 UTC.
 - 21:12 Whole chapter in ONE run on fold_open at reading pace (54 ticks): 79 rows, missing 0, failed 0, page errors 0, speaker not seen 0, ALL OK. 168 pictures, all looked at on sheets of nine. Pictures: /tmp/claude-0/v4/v3b_looka/a
 - 21:12 phone2 running from ev6_scale_door on (rows 51 to the end).
+- 21:17 fold_open whole chapter 168 talk pictures looked at, phone2 ev6_scale_door..ev6_post 87 pictures looked at: all rows OK, no page errors, every speaker seen, nothing black, white or without its picture.
+- 21:17 A1 UGLY the star of the open collar hangs beside / before the captain's throat (ev6_clasp_open, ev6_captain_2 and in the fight while the collar is open). Cause: forgefx.js 109 `_collar` reads a.headM, which cast.js 204 last wrote with the clasp swung open (hinge at its left end): 7.7 units off. Edit tried in a scratch copy, star is then 0 units off:
+  src/v2/game/forgefx.js 109, old `_collar(e, out) { const a = e._a3, H = a ? a.headM : null; if (` new `_collar(e, out) { const a = e._a3, H = a ? a.headM : null; if (H !== null && a.claspG !== null && a._jn >= 0) a._worn(a.M, a._jn); if (`
