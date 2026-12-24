@@ -8,3 +8,4 @@
 04:45 6 iron door seen from the mirror room: plates, bars, nails on the back
 05:02 world_validate ALL OK, chapter_reach ALL OK; world_check: all bots through, only the 1697 hill 289 triangles over 76,000 -> skyline coarser at the sides, far orchard trees a little thinner; open shutters: plates, bars, nails on their back
 05:11 world_check rosehill both nights ALL OK (past 74,950..75,216 static)
+05:21 flap of torn damask smooth in the talk; handed-over edits (rose(), balcony shadow) tried in a copy tree: good, 0 page errors
