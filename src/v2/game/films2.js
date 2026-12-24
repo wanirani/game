@@ -239,7 +239,7 @@ export const PAGES = {
   'p2.bride_face': (d) => { const e = d.boss(); return e ? [[[e.x + 44, 106, e.z - 126], [e.x + 36, 105, e.z - 112], [e.x, 98, e.z], [e.x, 99, e.z]]] : []; },
   'p2.case_now.1': (d) => { atCase(d); return [CASE_TWO, CASE_HIM, CASE_HER]; },
   'p2.case_now.2': (d) => { atCase(d); return [CASE_HER, CASE_TWO, CASE_HIM, [[6560, 96, 1066], [6552, 95, 1080], [6492, 90, 1178], [6494, 90, 1178]]]; },
-  'p2.anchor_past.1': (d) => { atAnchor(d, 'agnes'); return [[[10706, 118, 984], [10706, 114, 1010], [10706, 92, 1320], [10706, 92, 1320]], [...KAEL_BELL, { hero: 'talk2' }]]; },
+  'p2.anchor_past.1': (d) => { atAnchor(d, 'agnes'); return [[[10704, 118, 936], [10704, 114, 962], [10706, 92, 1320], [10706, 92, 1320]], [...KAEL_BELL, { hero: 'talk2' }]]; },
   'p2.anchor_past.2': (d) => { atAnchor(d, 'agnes'); const her = [[10690, 96, 1190], [10694, 96, 1198], [10760, 84, 1312], [10760, 84, 1312]]; return [her, KAEL_BELL, her]; },
   'p2.anchor_home.1': (d) => { atAnchor(d, 'sera'); return [[[10690, 92, 1180], [10694, 92, 1188], [10769, 88, 1312], [10769, 90, 1312], { act: { sera: 'look_around' } }], [[10716, 104, 1160], [10714, 102, 1172], [10709, 74, 1310], [10709, 74, 1310], { on: () => { d.mark(10680, 1306, 10735, 1309); d.put('sera', 10735, 1309, 10680, 1306); } }], [[10725, 97, 1216], [10726, 96, 1226], [10730, 79, 1388], [10730, 79, 1388], { on: () => { d.mark(10628, 1300, 10739, 1377); atBell(d, 'sera', 'whip'); } }] /* (from 10716 his swinging hand came in at the left edge) */]; },
   'p2.anchor_home.2': (d) => { d.getUp(); atAnchor(d, 'sera'); glassBack(d.sc.glass); return [[[10690, 92, 1170], [10696, 92, 1182], [10766, 86, 1312], [10766, 88, 1312], { act: { sera: 'look_around' } }]]; },

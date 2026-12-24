@@ -363,7 +363,7 @@ Object.assign(PROPS, {
     face(1326, 1520, 294, 332, wd); G.quad4('props', P(1326, 267, wd), P(1520, 267, wd), P(1520, 191, wd), P(1326, 191, wd), N, { ...Q, uv: [PX(1341, 165), PX(1505, 165), PX(1505, 138), PX(1341, 138)] }); face(1326, 1520, 136, 167, wd, { uv: [PX(1341, 165), PX(1505, 165), PX(1505, 138), PX(1341, 138)] }); face(1326, 1520, 78, 113, wd);
     for (const [c, d] of [[267, 294], [167, 191], [113, 136]]) { const a = d < 140 ? 1339 : 1328, b = d < 140 ? 1512 : 1519; face(a, b, c, d, wi); for (const [py, sg] of [[c, 1], [d, -1]]) G.quad4('props', P(a, py, sg > 0 ? wi : wd), P(b, py, sg > 0 ? wi : wd), P(b, py, sg > 0 ? wd : wi), P(a, py, sg > 0 ? wd : wi), [0, sg, 0], { ...Q, k: sg > 0 ? 1.3 : 0.5, uv: [PX(a, c + 6), PX(b, c + 6), PX(b, c + 4), PX(a, c + 4)] }); }
     for (const cx of [1390, 1450]) {
-      const ca = X(cx), cy = Y(231), rr = 10 * s, pr = (t) => F.pt(ca + Math.cos(t) * rr, cy + Math.sin(t) * rr, (7.6 - 1.8 * Math.sin(t)) * s); for (let k = 0; k < 14; k++) G.tube('white', pr((k - 0.09) * Math.PI / 7), pr((k + 1.09) * Math.PI / 7), 1.7 * s, 1.7 * s, 5, OI);
+      const ca = X(cx), cy = Y(231), rr = 10 * s, pr = (t) => F.pt(ca + Math.cos(t) * rr, cy + Math.sin(t) * rr, (7.6 - 1.8 * Math.sin(t)) * s); for (let k = 0; k < 14; k++) G.tube('white', pr((k - 0.09) * Math.PI / 7), pr((k + 1.09) * Math.PI / 7), (1.9 - 0.3 * Math.sin((k + 0.5) * Math.PI / 7)) * s, (1.9 - 0.3 * Math.sin((k + 0.5) * Math.PI / 7)) * s, 6, { ...OI, tint: [0.27, 0.258, 0.262], k: 1.05 + 0.5 * Math.cos((k + 0.5) * Math.PI / 7 - 2.2) });   // worn thick and bright where hands take it, the light from the upper left
       F.box(G, 'white', ca - 4.6 * s, ca + 4.6 * s, cy + 7 * s, cy + 17 * s, wd, 6 * s, { ...OI, faces: 'FLRT', tint: [0.2, 0.19, 0.205] }); F.box(G, 'white', ca - 2 * s, ca + 2 * s, cy + 8 * s, cy + 13 * s, 6 * s, 9 * s, { ...OI, faces: 'FLRTB' });
     }
     face(1333, 1517, 352, 370, 28 * s); G.quad4('props', P(1333, 352, 28 * s), P(1517, 352, 28 * s), P(1517, 352, 0), P(1333, 352, 0), [0, 1, 0], { ...Q, uv: [PX(1340, 350), PX(1512, 350), PX(1512, 331), PX(1340, 331)] });
@@ -450,13 +450,13 @@ function cleanAltar(G, x, y, z, o = {}) {
 const FIGURE = (name, keep, relax = [0.4, -0.3, 0.36, -0.3], shade = null) => (G, x, y, z, o = {}) => {
   const d = bakedDef(name); if (!d) return PROPS.statue(G, x, y, z, o);
   const h = o.h ?? d.h, g = Object.create(G); g.mesh = (mat, V, I, q) => { const [A, B] = sculpt(V, I, y - (o.sink ?? 0), h, keep, o.fine, relax); if (!shade) return void G.mesh(mat, A, B, q);
-    const s = h / d.h, f = o.flip ? -1 : 1, c = Math.cos(o.rot ?? 0), n = Math.sin(o.rot ?? 0), J = [[], []]; for (let t = 0; t < B.length; t += 3) { let u = 0, v = 0, w = 0; for (let k = 0; k < 3; k++) { const p = B[t + k] * 8; u += A[p] - x; v += A[p + 1] - y; w += A[p + 2] - z; } J[shade((c * u - n * w) * f / s / 3, v / s / 3, (n * u + c * w) / s / 3) ? 1 : 0].push(B[t], B[t + 1], B[t + 2]); }
+    const s = h / d.h, f = o.flip ? -1 : 1, c = Math.cos(o.rot ?? 0), n = Math.sin(o.rot ?? 0), J = [[], []]; for (let t = 0; t < B.length; t += 3) { let u = 0, v = 0, w = 0, ny = 0; for (let k = 0; k < 3; k++) { const p = B[t + k] * 8; u += A[p] - x; v += A[p + 1] - y; w += A[p + 2] - z; ny += A[p + 4]; } J[shade((c * u - n * w) * f / s / 3, v / s / 3, (n * u + c * w) / s / 3, ny / 3) ? 1 : 0].push(B[t], B[t + 1], B[t + 2]); }
     G.mesh(mat, A, Uint16Array.from(J[0]), q); G.mesh(mat, A, Uint16Array.from(J[1]), { ...q, k: (q.k ?? 1) * 0.2 }); };
   bakedProp(g, name, x, y, z, o);
 };
 /** the hay bales drawn `ox` beside their solid (the solid's place is frozen, and in the street of Eshville they lay round the foot of a lamp post) */
 const bales = (G, x, y, z, o = {}) => PROPS.hay(G, x + (o.ox ?? 0), y, z, o);
-Object.assign(PROPS, { bales, gargoyle: FIGURE('gargoyle', 0.4), angel: FIGURE('angel', 0.22, []), mourner: FIGURE('mourner', 0.2, undefined, (a, b, e) => Math.abs(a - 1) < 11.5 - Math.max(0, b - 179) * 0.7 && b > 172.5 && b < 191 && e > -21 && e < 4), altar: cleanAltar });
+Object.assign(PROPS, { bales, gargoyle: FIGURE('gargoyle', 0.4), angel: FIGURE('angel', 0.22, []), mourner: FIGURE('mourner', 0.2, undefined, (a, b, e, ny) => Math.abs(a - 1) < (ny < 0.12 ? 12.5 : 11.5 - Math.max(0, b - 179) * 0.7) && b > 172.5 && b < 191 && e > -21 && e < 4), altar: cleanAltar });
 
 // The generated cart: the decimated model joins its two thin shafts into one flat wedge (ENV_KIT 17 "still weak"). The wedge's 13 triangles are left out
 // (model units: beyond x 27, under y 56) and two tapered shafts are built in their place.

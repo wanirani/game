@@ -20,12 +20,12 @@ const talks = (d) => { const p = d.sc.people.byId('edmund'); return p ? seatOf(p
 const ALL = [[1846, 116, 52], [1852, 110, 66], [1902, 57, 262], [1905, 58, 262]];          // the table, the wall, the street's light: everybody whole
 const ED = [[1927, 82, 172], [1925, 81, 178], [1912, 70, 284], [1912, 70, 284]];           // Edmund across the board
 const KA = [[1864, 95, 238], [1867, 94, 238], [1950, 68, 234], [1950, 68, 234]];            // Kael over the end of the board
-const WO = [[1944, 96, 178], [1940, 95, 183], [1846, 86, 268], [1846, 86, 268]];            // Wolfram, Edmund before him
+const WO = [[1944, 96, 178], [1940, 95, 183], [1836, 86, 259], [1836, 86, 259]];            // Wolfram (SCENES: turned a little from Edmund, whose face was cut in half by the edge)
 const AG = [[1930, 86, 184], [1931, 85, 190], [1951, 70, 284], [1951, 70, 284]];            // Agnes over the candle
 
 export const TAVERN_PAGES = {
   'table.scene': (d) => { if (!here(d)) return []; seat(d, false); const E = { act: { edmund: talks(d) } }; return [
-    ALL, () => { sit(d); return [...ED, E]; },   // (he sits before the director asks who is spoken to)
+    [[1850, 116, 20], [1852, 112, 28], [1915, 57, 262], [1917, 57, 262]] /* he stands beside the empty chair: whole */, () => { sit(d); return [...ED, E]; },   // (he sits before the director asks who is spoken to)
     [...WO, { act: { wolfram: 'talk2' } }], [...ED, E], KA, [...KA, { hero: says(d) }],
   ]; },
   'table.bell': (d) => { if (!here(d)) return []; seat(d, true); return [[...ED, { act: { edmund: talks(d) } }], [...KA, { hero: says(d) }]]; },

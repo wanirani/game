@@ -27,7 +27,8 @@ const ROW = { id: HE, model: HE, x: DOOR.x, z: DOOR.z, face: [-1, 0], talk: null
 const SEE = 620, NEAR = 215, GAP = [1.5, 2.6];
 class Watch {
   constructor() {
-    this.who = null; this.lent = false; this.was = null; this.cut = true; this.seen = 0.5; this.cd = 1.1; this.n = 0; this.t = 0.5; this.foe = null; this.vp = [0, 0]; this.sc = null; this.look = { x: 0.5, z: 0.5 };
+    this.who = null; this.lent = false; this.belt = null; this.was = null; this.cut = true; this.seen = 0.5;   // (who, lent, belt, hang, on, off, release, draw: all that the scene asks of the thing in this place)
+    this.cd = 1.1; this.n = 0; this.t = 0.5; this.foe = null; this.vp = [0, 0]; this.sc = null; this.look = { x: 0.5, z: 0.5 };
     this.h = { x: 0.5, y: 0.5, z: 0.5, vx: 0, vz: 0, dirX: 1.5, dirZ: 0.5, anim: 'idle', animT: 0.5, onGround: true, dead: false, lock: null, lockX: 0.5, lockZ: 0.5, move: null, moveT: 0.5, stepDist: 0, hurtT: 0, act: null, charging: false, charge: 0, t: 0.5, heavyHurt: false, plungeLand: null };
     this.hand = { x: 0.5, y: 0.5, z: 0.5, bx: 0.5, by: 0.5, bz: 0.5, br: 12, bh: 104, dx: 0.5, dy: 0.5, dz: 0.5, fx: 0.5, fz: 0.5, ground: 0.5 };
   }
