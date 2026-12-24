@@ -486,7 +486,7 @@ export const P2_TEXT = {
     stilled: { action: 'ult', until: 'play.stilled', label: '멈춘 자리', tip: '멈춘 자리에서 「종」을 짧게 누르면 그 밤이 다시 흐릅니다.' },
     bride_glass: { action: 'skill1', until: 'play.light:mirror', label: '거울', tip: '거울 넷을 모두 비추어야 신부가 다칩니다.' },
     bride_tie: { action: 'attack', until: null, label: '엉킨 채찍', tip: '채찍이 엉키면 「공격」을 길게 눌러 신부를 끌어당기세요.' },
-    bride_bind: { action: 'skill1', until: 'play.bossUnbind', label: '세라의 등불', tip: '신부 곁에 서서 「등불」을 두 번 누르세요.' },
+    bride_bind: { action: 'skill1', until: 'play.bossUnbind', label: '세라의 등불', tip: '신부 곁에서 「등불」을 두 번 켜면 카엘이 풀려납니다.' },
     bride_knell: { action: 'ult', until: null, label: '조종', tip: '무릎 꿇은 신부 앞에서 「종」을 길게 누르세요.' },
     inn_night: { action: null, until: null, label: '여관의 밤', tip: '여관의 밤에 이야기를 들으면 등불이 자랍니다.' },
   },
