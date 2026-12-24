@@ -39,3 +39,14 @@
 - Run after all this: seedrun 180/180, play_rules 351, call_rules 53, bran_rules 45, forge_rules 178, fog_free 90, story_check 4 0/0, story_walk4 OK, world_folds up to date, marks OK, tables ok, ui_check 4098/0; rows ev6_stair to ev6_post in pieces ALL OK, missing 0, page errors 0 (fold_open).
 - Not run: world_validate whole (timed out under load), phone2 pictures, ui_same, ui_alloc.
 
+
+## 19:50 - 20:15 UTC (main session; after the third check's findings)
+- P0: the last stand at the door in 1697 was played with two foes instead of seven: `door_dead` stood on the very spots of `chain_waves` and the night remembers its dead by kind and place. world/forge.js 125, 139-140 (six px aside; now three waves as the sheet says: three from the furnace's side, three from the chute, the armour); world/index.js validateArea: such a double is an error in the areas of this chapter.
+- P3: the goal after the lower bell and inside the forge (storyhost.js `_goalHere`, p4_events.js ev6_forge_enter). P4: the anchor bell of 1697 says 「이 밤에 할 일이 아직 남아 있습니다.」 (ev6_anchor_dull only tonight, ev6_anchor_wait all of that night).
+- The door fight opened again after the app was closed in it: the dead come again of themselves (storyhost.js `_chainAnew`).
+- W8, second half: `ember_shown` and `p4.let_go` keep the burning chain to the end (they were missing in the live tree). W2 half: a called Bran who is just leaving stays for the talk (stagecam.js `_bringBran`; the checker says it does not mend the whole of W2).
+- W9: the film `shield_under` (films4b.js): the axe is raised over the hunter; Bran steps in, goes down behind his shield, axe and shield meet in sparks; the hunter stands ready behind him.
+- Three lines of code that had been swallowed by a // comment on the same line: films4b.js `PAGES4B['p4.hammer.2']`, ui/wheel.js 60; ossuary.js 117 left as it is (two bone piles, long ago).
+- the word 「하얗게 달아오른 쇠를 세 번 친다」.
+- Checks taught: story_check (later states, talks of waiting places), piece2_sheet_check (own section). Cards of 「장면 고르기」 for this chapter photographed anew.
+- Whole chapter from e_card_r2_open: 79 saves, ALL OK (20:00); rows ev6_captain to ev6_anchor_home and ev6_loan to the end after P0 and W9: ALL OK; world_validate whole: no error.

@@ -349,15 +349,7 @@ export const P4_FLAGS = {
     world: true,
     quiet: true,
     set: ['ev6_gareth_sent'],
-    read: [
-      'area:forge_now/arena_fire',
-      'area:forge_past/osvin',
-      'ev6_anchor_dull',
-      'ev6_anchor_wait',
-      'ev6_anchor_cross',
-      'ev6_anchor_past',
-      'chronicle:captain_gareth',
-    ],
+    read: ['area:forge_now/arena_fire', 'area:forge_past/osvin', 'ev6_anchor_dull', 'ev6_anchor_cross', 'ev6_anchor_past', 'chronicle:captain_gareth'],
   },
   p4_osvin_rung: {
     means: '그 밤에 오스빈이 닻종을 쳤다',
