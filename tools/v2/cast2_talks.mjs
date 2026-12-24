@@ -9,8 +9,10 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import { start } from '../serve.mjs';
 import { contextOptions } from '../qa/lib/viewports.mjs';
+import { askPiece, nothingYet } from './sheet_pieces.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
+if (askPiece(args.piece) === 4) { nothingYet('cast2_talks', 'no talk in its table', 'the block of --piece 2 in tools/v2/cast2_talks.mjs is the pattern for chapter 5'); process.exit(0); }
 const DIR = String(args.saves ?? '/tmp/claude-0/v3d/verify1/chapter/saves'), OUT = String(args.out), DEVS = String(args.devices || 'fold_open').split(','), ONLY = args.only ? String(args.only).split(',') : null, RES = Number(args.res ?? 0.5), STRIP = Number(args.strip ?? 0), FAST = Number(args.fast ?? 0), SKIP = Number(args.skip ?? 0), PACE = Number(args.pace ?? 1);
 fs.mkdirSync(OUT, { recursive: true });
 const FILES = (fs.existsSync(DIR) ? fs.readdirSync(DIR) : []).filter((f) => /^\d+_.*\.json$/.test(f)).sort(), idOf = (f) => f.replace(/^\d+_/, '').replace(/\.json$/, '');

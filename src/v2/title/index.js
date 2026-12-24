@@ -20,7 +20,9 @@ const DIR = 'assets/v2/portraits/title/';   // (a folder the 3D build ships: too
 const F0 = { tall: 880 * (1 + 220 / 540 * 0.3), wide: 880 };
 const img = {};   // kept for the visit: going back to the title shows it in the first frame
 const load = (name) => img[name] ?? (img[name] = (() => { const im = new Image(); im.decoding = 'async'; im.src = DIR + name; im.ok = false; im.onload = () => { im.ok = true; }; return im; })());
-let scenesP = null, scenes = null, scenes2P = null, scenes2 = null;   // (2: the cards of 「장미 수녀원」, only in a game that has it)
+/** the pages of 「장면 고르기」 after the first, one a chapter: from which piece on, its two files, its tab, the beat that begins the chapter and its name in TEXT.chapters. A page whose list is empty does not show */
+const MORE = [{ piece: 2, file: 'scenes2', label: '4장', open: 'ev4_open', strip: 'ch4' }, { piece: 4, file: 'scenes4', label: '5장', open: 'ev6_open', strip: 'ch5' }].filter((q) => pieceOf() >= q.piece).map((q) => ({ ...q, asked: null, cards: null, list() { return this.cards; } }));
+let scenesP = null, scenes = null;
 
 export default class V2Title extends Scene {
   constructor(game) { super(game); this.glUnder = true; this.hidePad = true; this.hideToasts = true; this.everyFrame = false; this.exitOnBack = APP_3D; this.live = null; this.liveK = 0; this.pages = null; }
@@ -30,13 +32,13 @@ export default class V2Title extends Scene {
     this.game.v2home = 'v2title';   // (who opened the game: leaving it comes back here)
     this.t = 0; this.liveK = 0; this.live = null; this.liveErr = null; this.left = false; this.letters = null;
     this.pages = new Pages(this.game, {
-      title: true, slow: () => this.canLive && (!this.live?.ready || !!this.live.cx?.on), onPlay: (slot, fresh) => this.play(slot, fresh), onBench: () => this.leave('v2bench', {}), onClose: () => this.pages.home(), scenes: () => scenes, ...(pieceOf() >= 2 ? { scenes2: () => scenes2 } : null), thumbs: (part) => { const im = load(part ? 'scenes2.webp' : 'scenes.webp'); if (!im.ok && !im._w) { im._w = true; im.addEventListener('load', () => { if (this.pages) this.pages.rev++; }); } return im.ok ? im : null; },
+      title: true, slow: () => this.canLive && (!this.live?.ready || !!this.live.cx?.on), onPlay: (slot, fresh) => this.play(slot, fresh), onBench: () => this.leave('v2bench', {}), onClose: () => this.pages.home(), scenes: () => scenes, ...(MORE.length ? { more: MORE } : null), thumbs: (part) => { const im = load((part ? MORE[part - 1].file : 'scenes') + '.webp'); if (!im.ok && !im._w) { im._w = true; im.addEventListener('load', () => { if (this.pages) this.pages.rev++; }); } return im.ok ? im : null; },
       onSetting: (id) => { if (id === 'quality' && quality() === 'light') this._drop(); },
     });
     this.pages.home(0); if (params?.page === 'saves' || params?.page === 'scenes' || params?.page === 'settings') this.pages.open(params.page);
     if (params?.note) this.pages.note(String(params.note), true);   // PIECE 2: why the game sent him back here
     if (!scenesP) scenesP = fetch(DIR + 'scenes.json').then((r) => (r.ok ? r.json() : null)).then((o) => { scenes = Array.isArray(o?.scenes) ? o.scenes : []; if (this.pages) this.pages.rev++; }).catch(() => { scenesP = null; });
-    if (pieceOf() >= 2 && !scenes2P) scenes2P = fetch(DIR + 'scenes2.json').then((r) => (r.ok ? r.json() : null)).then((o) => { scenes2 = Array.isArray(o?.scenes) ? o.scenes : []; if (this.pages) { if (this.pages.page === 'scenes') this.pages.part = undefined; this.pages.rev++; } }).catch(() => { scenes2P = null; });
+    for (const q of MORE) if (!q.asked) q.asked = fetch(DIR + q.file + '.json').then((r) => (r.ok ? r.json() : null)).then((o) => { q.cards = Array.isArray(o?.scenes) ? o.scenes : []; if (this.pages) { if (this.pages.page === 'scenes') this.pages.part = undefined; this.pages.rev++; } }).catch(() => { q.asked = null; });
     V2Title.preload(this.game); try { audio.music('church', { fade: 2.5 }); } catch { /* no audio */ }   // (heard from the first touch on: the browser lets sound out only then)
     const p = readPerf(); this.canLive = quality() !== 'light' && p.tier !== 'low' && !this.game.settings?.reduceMotion && !((globalThis.navigator?.deviceMemory ?? 8) <= 2) && !/[?&]still=1/.test(globalThis.location?.search ?? '');
     this._startAt = 0.45;
@@ -95,8 +97,8 @@ export default class V2Title extends Scene {
     }
     const u = clamp((this.t - 0.05) / 0.7, 0, 1) * lk, w = q.a.w, cx = x - 12 + w / 2; if (u <= 0.003) return; c.globalAlpha = u; c.drawImage(q.a.c, x - 24, y, w, q.a.h); c.drawImage(q.b, cx - 150 - 8, y + q.a.h * 0.8, q.b.width / q.s, q.b.height / q.s); c.globalAlpha = 1;
   }
-  /** the chapter's name under the lettering: the first one, or (PIECE 2) 「장미 수녀원」 once the game he goes on with has begun it */
-  _chapter() { const C = TEXT.chapters; if (pieceOf() >= 2) { const i = lastSlot(), d = i >= 0 ? readSlot(i)?.story?.done : null; if (Array.isArray(d) && d.includes('ev4_open')) return C.ch4.title; } return C.ch1.title; }
+  /** the chapter's name under the lettering: the first one, or the last of the later chapters that the game he goes on with has begun */
+  _chapter() { const C = TEXT.chapters; if (MORE.length) { const i = lastSlot(), d = i >= 0 ? readSlot(i)?.story?.done : null; if (Array.isArray(d)) for (let k = MORE.length - 1; k >= 0; k--) if (d.includes(MORE[k].open) && C[MORE[k].strip]) return C[MORE[k].strip].title; } return C.ch1.title; }
   info() { return { t: this.t, liveK: this.liveK, live: !!this.live, ready: !!this.live?.ready, err: this.liveErr, still: !!img[this.game.viewH > 600 ? 'still_tall.webp' : 'still_wide.webp']?.ok, pages: this.pages?.info() ?? null }; }
 }
 

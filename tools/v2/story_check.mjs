@@ -9,6 +9,7 @@
 //   node tools/v2/story_check.mjs --piece 2       # chapter 2 too (docs/v2/PIECE2.md): the same checks on makeStory(2), then chapter 2 walked in Node (story_walk2.mjs) with and
 //                                                 # without Sera played, the ways off the route and the flag walk. What the areas do not have yet is a list of its own ("the world owes"),
 //                                                 # with --strict an error. --stray = only name the ways off the route one by one. --walks n = how many wanderers (300)
+//   node tools/v2/story_check.mjs --piece 4       # chapter 5 too (docs/v2/PIECE4.md; ids ev6_, p4.): the same on makeStory(4), chapter 2 walked in it as well; what chapter 5 has and no walk plays yet is a list of its own
 // Without --piece the story is chapter 1's. Every run compares makeStory(1) and makeStory(2) with tools/v2/fixtures/story_piece1.json and story_piece2.json, letter by letter.
 // Writes /tmp/claude-0/v2/story/transcript.txt · transcript_bridge.txt · script_owner.md · font_new_chars.txt · report.json
 
@@ -17,19 +18,20 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { MINUTES, ROUTE_A, ROUTE_B, NOISE } from './story_route.mjs';
-import { Walk, routes, strays, wander } from './story_walk2.mjs';
+import { Walk, routes, strays, wander, chapter5 } from './story_walk2.mjs';
+import { askPiece } from './sheet_pieces.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const argv = process.argv.slice(2);
 const argOf = (n, d) => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 const DIR = path.resolve(ROOT, argOf('--dir', 'src/v2/data'));
-const PIECE = Number(argOf('--piece', '1')), P2 = PIECE >= 2, STRICT = argv.includes('--strict');
-const OUT = argOf('--out', P2 ? '/tmp/claude-0/v2/story_p2' : '/tmp/claude-0/v2/story');
+const PIECE = askPiece(argOf('--piece', '1')), P2 = PIECE >= 2, P4 = PIECE >= 4, STRICT = argv.includes('--strict');
+const OUT = argOf('--out', P4 ? '/tmp/claude-0/v2/story_p4' : P2 ? '/tmp/claude-0/v2/story_p2' : '/tmp/claude-0/v2/story');
 fs.mkdirSync(OUT, { recursive: true });
 
 const errors = [], warnings = [], info = [];
 const err = (m) => errors.push(m), warn = (m) => warnings.push(m), note = (m) => info.push(m);
-const owed = new Map(), isP2 = (who) => P2 && /ev4_|p2\./.test(who), owe = (area, what) => { if (STRICT) { err(`the world owes ${area}: ${what}`); return; } if (!owed.has(area)) owed.set(area, new Set()); owed.get(area).add(what); };
+const owed = new Map(), isP2 = (who) => P2 && (P4 ? /ev[46]_|p[24]\./ : /ev4_|p2\./).test(who), owe = (area, what) => { if (STRICT) { err(`the world owes ${area}: ${what}`); return; } if (!owed.has(area)) owed.set(area, new Set()); owed.get(area).add(what); };
 
 // ───────────────────────── 1. the folder itself ─────────────────────────
 const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.js')).sort();
@@ -66,7 +68,7 @@ for (const f of files) {
 }
 
 const mod = await import(pathToFileURL(path.join(DIR, 'index.js')).href);
-const S = mod.makeStory(PIECE), createStory = mod.createStory, P2_AREAS = Object.keys(mod.makeStory(2).TEXT.areas).filter((a) => !mod.makeStory(1).TEXT.areas[a]);
+const S = mod.makeStory(PIECE), createStory = mod.createStory, P2_AREAS = Object.keys(mod.makeStory(P4 ? 4 : 2).TEXT.areas).filter((a) => !mod.makeStory(1).TEXT.areas[a]);
 { // the chapters that are out stay letter for letter: compared on every run, whatever --piece is asked for
   for (const n of [1, 2]) { const F = path.join(ROOT, `tools/v2/fixtures/story_piece${n}.json`); if (!fs.existsSync(F)) err(`tools/v2/fixtures/story_piece${n}.json is gone`); else if (JSON.stringify(mod.makeStory(n), null, 1) + '\n' !== fs.readFileSync(F, 'utf8')) err(`the story of piece ${n} is not the one of tools/v2/fixtures/story_piece${n}.json any more (it stays letter for letter; a wanted change: node tools/v2/fixtures/story_piece1_dump.mjs --piece ${n} > that file)`); }
   if (mod.PIECE === PIECE && JSON.stringify(mod.STORY) !== JSON.stringify(S)) err('STORY is not makeStory(PIECE)');
@@ -83,8 +85,8 @@ const world = { areas: {}, ids: [] };
   const quiet = console.warn; console.warn = () => {};
   try {
     const w = await import(pathToFileURL(path.join(ROOT, 'src/v2/world/index.js')).href);
-    world.ids = Object.keys(w.AREAS).filter((id) => P2 || !P2_AREAS.includes(id));
-    for (const id of world.ids) { try { world.areas[id] = await w.AREAS[id](P2 ? { p2_open: true, sera_joined: true } : undefined); if (P2) for (const flags of [{}, { p2_open: true, bridge_bell: true, gate_held: true, sera_convent: true }]) (world.more ??= []).push([id, await w.AREAS[id](flags)]); } catch (e) { warn(`world area ${id} failed to load: ${e.message}`); } }
+    world.ids = Object.keys(w.AREAS).filter((id) => (P2 || !P2_AREAS.includes(id)) && (P4 || !/^(west|forge)_/.test(id)));   // (areas of a later chapter may stand in the tree already)
+    for (const id of world.ids) { try { world.areas[id] = await w.AREAS[id](P2 ? { p2_open: true, sera_joined: true, ...(P4 ? { p4_open: true } : {}) } : undefined); if (P2) for (const flags of [{}, { p2_open: true, bridge_bell: true, gate_held: true, sera_convent: true }]) (world.more ??= []).push([id, await w.AREAS[id](flags)]); } catch (e) { warn(`world area ${id} failed to load: ${e.message}`); } }
   } catch (e) { warn('src/v2/world/index.js could not be imported: ' + e.message); }
   console.warn = quiet;
 }
@@ -409,11 +411,11 @@ for (const [name, f] of Object.entries(FLAGS)) {
   if (f.reserved) { if (u.set.length) err(`FLAGS.${name}: reserved but set by ${u.set[0]}`); continue; }
   if (!u.set.length) err(`FLAGS.${name}: read but never set`);
   if (P2) {   // the declared lists of chapter 2 come from the sheet: a dialogue that sets a flag counts as the sequence that says it; readers may be the area, the rules, the screens
-    if (!f.set?.some((q) => q.startsWith('ev4_'))) continue;
+    if (!f.set?.some((q) => /^ev[46]_/.test(q))) continue;
     const by = [...new Set((flagSet.get(name) || []).filter((q) => !q.endsWith(' (clear)')).flatMap((k) => (refs.say.has(k) ? refs.say.get(k) : [k])))].sort();
     if (JSON.stringify(by) !== JSON.stringify([...f.set].sort())) err(`FLAGS.${name}: set by ${by}, the table says ${f.set}`);
     if (!f.read?.length) err(`FLAGS.${name}: nothing reads it`);
-    for (const r of f.read ?? []) if (r.startsWith('ev4_') && !u.read.includes(r) && !u.read.some((k) => (refs.say.get(k) ?? []).includes(r))) err(`FLAGS.${name}: the table says ${r} reads it, it does not`);
+    for (const r of f.read ?? []) if (/^ev[46]_/.test(r) && !u.read.includes(r) && !u.read.some((k) => (refs.say.get(k) ?? []).includes(r))) err(`FLAGS.${name}: the table says ${r} reads it, it does not`);
     if (hooks.when.has(name) && !f.world) err(`FLAGS.${name}: an area actor uses it in "when" - mark world: true`);
     continue;
   }
@@ -637,14 +639,16 @@ if (P2) {
   }
 }
 // reach: every sequence, flag, item, dialogue is met in A or B
-const endedAll = new Set([...A.ended, ...B.ended, ...X2.ended]);
+const endedAll = new Set([...A.ended, ...B.ended, ...X2.ended]), S2 = P4 ? mod.makeStory(2) : null, S2E = new Set(S2?.EVENTS.map((e) => e.id)), unwalked = [];
+/** piece 4: something of chapter 5 that no walk plays yet is named in a list, it is no error (--strict: it is) */
+const missed = (kind, id, text) => { const own = P4 && !(kind === 'sequence' ? S2E.has(id) : Object.prototype.hasOwnProperty.call(S2[kind], id)); if (own && !STRICT) unwalked.push(id); else err(text); };
 // `safety: true` = a net for a broken or cut-off save; a normal play never reaches it (tools/v2/story_break.mjs plays it)
-for (const ev of EVENTS) if (!ev.safety && !endedAll.has(ev.id) && ![...refs.run.keys()].includes(ev.id)) err(`${ev.id}: never finished in play A or B (unreachable sequence?)`);
-for (const [id] of refs.run) { const done = A.st.isDone(id) || B.st.isDone(id) || X2.ended.has(id) || evById.get(id).once === false; if (!done) err(`${id}: run target never finished`); }
-for (const name of Object.keys(FLAGS)) if (!FLAGS[name].reserved && !A.flagsSeen.has(name) && !B.flagsSeen.has(name) && !X2.flags.has(name)) err(`FLAGS.${name}: never set in play A or B`);
-for (const id of Object.keys(ITEMS)) if (!A.itemsSeen.has(id) && !B.itemsSeen.has(id) && !X2.items.has(id)) err(`ITEMS.${id}: never given in play A or B`);
+for (const ev of EVENTS) if (!ev.safety && !endedAll.has(ev.id) && ![...refs.run.keys()].includes(ev.id)) missed('sequence', ev.id, `${ev.id}: never finished in play A or B (unreachable sequence?)`);
+for (const [id] of refs.run) { const done = A.st.isDone(id) || B.st.isDone(id) || X2.ended.has(id) || evById.get(id).once === false; if (!done) missed('sequence', id, `${id}: run target never finished`); }
+for (const name of Object.keys(FLAGS)) if (!FLAGS[name].reserved && !A.flagsSeen.has(name) && !B.flagsSeen.has(name) && !X2.flags.has(name)) missed('FLAGS', name, `FLAGS.${name}: never set in play A or B`);
+for (const id of Object.keys(ITEMS)) if (!A.itemsSeen.has(id) && !B.itemsSeen.has(id) && !X2.items.has(id)) missed('ITEMS', id, `ITEMS.${id}: never given in play A or B`);
 const dlgSeen = new Set([...A.dialogsSeen, ...B.dialogsSeen, ...X2.dialogs]);
-for (const key of Object.keys(DIALOGS)) if (!dlgSeen.has(key)) err(`DIALOGS['${key}']: never played in play A or B`);
+for (const key of Object.keys(DIALOGS)) if (!dlgSeen.has(key)) missed('DIALOGS', key, `DIALOGS['${key}']: never played in play A or B`);
 // chronicle list of the UI
 const chron = A.st.chronicleList();
 if (chron.filter((c) => c.kind === 'blank' && !c.filled).length !== 5) err(`chronicle: ${chron.filter((c) => c.kind === 'blank' && !c.filled).length} blanks stay open at the end (GDD 9.1 says five)`);
@@ -805,6 +809,7 @@ if (used.needActors.size) console.log(`  actors the story shows / hides that the
 if (unusedHooks.length) console.log(`  world hooks without a sequence (fine): ${unusedHooks.join(', ')}`);
 if (noBust.length) console.log(`  speakers without a bust (name plate only): ${noBust.join(', ')}`);
 for (const l of p2Lines) console.log('  ' + l);
+if (P4) { console.log('  ' + chapter5(EVENTS)); if (unwalked.length) console.log(`  chapter 5, played by no walk yet (${unwalked.length}): ${unwalked.join(' ')}`); }
 if (P2) { let n = 0; for (const v of owed.values()) n += v.size; console.log(`  the world owes ${n}${n ? ':' : ''}`); for (const [a, v] of [...owed].sort()) console.log(`    ${a}: ${[...v].join(' · ')}`); }
 for (const m of info) console.log('  info: ' + m);
 for (const m of warnings) console.log('  WARN: ' + m);

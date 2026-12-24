@@ -40,7 +40,7 @@ api.sheet = async (tiles, o) => {
   for (let i = 0; i < tiles.length; i++) {
     const s = { ...o.all, ...tiles[i] }, L = LIGHT[s.light ?? 'studio'], list = s.group ?? [s]; const acts = [];
     for (const m of list) {
-      const as = await asset(m.who), a = new K.Actor3D(as, null, {}); if (!m.bare) { const C = K.CARRIES[m.who] ?? {}, w = m.weapon ?? C.R; if (w) { const p = await prop(w); a.weapon = p.gpu; if (a.setGrip) a.setGrip(w); else { a.grip = p.grip; const b = new K.Actor3D(as, p, {}); a._g = b._g; } }
+      const as = await asset(m.who), a = new K.Actor3D(as, null, {}); if (!m.bare) { const C = K.CARRIES[m.who] ?? {}, w = m.weapon ?? C.R; if (w) { const p = await prop(w); a.weapon = p.gpu; { const b = new K.Actor3D(as, m.grip ? { ...p, grip: { ...p.grip, ...m.grip } } : p, {}); a.grip = b.grip; a._g = b._g; } }
         const l = m.off ?? C.L; if (l) { a.off = (await prop(l)).gpu; } const h = m.helm === 0 ? null : C.head; if (h && 'head' in a) a.head = (await prop(h)).gpu; }
       if (m.held && 'offPose' in a) a.offPose = m.held; if (m.heat != null && 'heat' in a.opt) a.opt.heat = m.heat; if (m.clasp != null && 'clasp' in a) a.clasp = m.clasp;
       a.dx = 1; a.dz = 0; const clip = as.clips[m.clip ?? 'idle']; if (!clip) throw new Error('no clip ' + m.clip); const p = { x: m.x ?? 0, y: 0, z: m.z ?? 0 }, t1 = m.t ?? 0, pre = Math.min(clip.loop ? 1.2 : t1, m.pre ?? 0.6), n = Math.round(pre / DT), v = m.v ?? 0;

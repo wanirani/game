@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
 import { loadPropsNode } from './world_node.mjs';
 import { makePlayer, SKILL } from './balance3d_players.mjs';
+import { askPiece, nothingYet } from './sheet_pieces.mjs';
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
 const N = +(args.seeds ?? 200), JOBS = +(args.jobs ?? 2), MODE = String(args.mode ?? 'both'), DIFF = String(args.diff ?? 'normal'), PLAYERS = String(args.players ?? 'beginner,usual,good').split(',');
 const DT = 1 / 60, D = Math.PI / 180;
@@ -62,7 +63,10 @@ export const STEPS2 = [
   { id: 'bride_bind', label: 'BRIDE with the bind (Sera played)', area: 'convent_now', flags: OPEN, g: ['bride'], glass: 1, bind: 1, start: [10340, 1080], now: 1, bell: 1, call: 1, rest: 1, boss: 'bride', grow: G2, aim: 115 },
 ];
 const MORE = args.more ? JSON.parse(args.more) : null;   // --more '{"side_gate":[["skeleton_soldier",1010,1500,0]]}': try a group with more bodies than its area has
-const PIECE = +(args.piece ?? 1), HP = +(args.hp ?? (PIECE === 2 ? 167 : 100)), LIST = PIECE === 2 ? STEPS2 : STEPS;
+/** chapter 5 (--piece 4), the fights of docs/v2/PIECE4.md in the order he meets them, rows as in STEPS2 */
+const STEPS4 = [];
+const PIECE = askPiece(args.piece), HP = +(args.hp ?? (PIECE >= 2 ? 167 : 100)), LIST = PIECE === 4 ? STEPS4 : PIECE === 2 ? STEPS2 : STEPS;   // (piece 4: put his health there when the sheet says it)
+if (isMainThread && PIECE === 4 && !STEPS4.length && process.argv[1]?.endsWith('balance3d.mjs')) { nothingYet('balance3d', 'no fight in the table', 'STEPS4 in tools/v2/balance3d.mjs'); process.exit(0); }
 const SOUTH = [10680, 800];   // the south door of the mirror room: where Sera stands when the thorns hold him
 const ULTK = +(args.ult ?? 0.6);   // 2026-12-24: --ult 0 = the great blow and the bell as a blow are never used (the game before) · 1 = the moon is always kept for the great blow · 0.6 (default) = he keeps it three times in five, else calls
 const CUT = +(args.cut ?? 0), SLV = +(args.slv ?? 1);   // SERA-KIT: her light's level in the chapel (it grows to 2 only with the anchor bell, after the bride)

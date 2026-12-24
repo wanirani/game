@@ -501,7 +501,43 @@
    "ref": "7af78276",
    "job_id": "57da869f-16bf-4920-9d6d-8e3a5dbe83cd",
    "credits": 0.75
+  },
+  {
+   "char": "greta",
+   "step": "design_left",
+   "model": "gpt_image_2_5",
+   "params": "3:4 2k medium",
+   "ref": "008e2680",
+   "job_id": "0607eecc-9d71-44de-98b8-902aa68888d1",
+   "credits": 0.75
+  },
+  {
+   "char": "greta",
+   "step": "design_back",
+   "model": "gpt_image_2_5",
+   "params": "3:4 2k medium",
+   "ref": "008e2680",
+   "job_id": "07f1ea95-6209-41ae-b164-46445fbe18e8",
+   "credits": 0.75
+  },
+  {
+   "char": "greta",
+   "step": "bust",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "008e2680 + KAEL_BUST",
+   "job_id": "50136925-27c3-4b46-b9d5-7eb343723003",
+   "credits": 0.5
+  },
+  {
+   "char": "chain_smith",
+   "step": "model",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "params": "standard/standard, face_limit 14000",
+   "ref": "[7af78276, 98064dca, 57da869f]",
+   "job_id": "ad850df8-2f06-4017-894c-4c5d176a6d0d",
+   "credits": 9
   }
  ],
- "credits": 124.75
+ "credits": 135.75
 }

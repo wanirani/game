@@ -11,7 +11,7 @@ import { audio } from '../../core/audio.js';
 import { feel } from '../feel/index.js';
 import { groundAt } from '../b/world.js';
 import { createModel } from '../ui/model.js';          // SCREENS: what the chronicle, the bag, the shop, the cards and the HUD's small marks show (pure; UI_API 10)
-import { storyOf, pieceOf } from './piece.js';   // PIECE 2: which chapters this game has, and the one story object everybody holds (DATA_FORMAT 15)
+import { storyOf, pieceOf, END_CARDS } from './piece.js';   // PIECE 2: which chapters this game has, and the one story object everybody holds (DATA_FORMAT 15)
 import { SAVE_KEYS, SAVE_V, activeSlot, readSlot, writeSlot, clearSlot } from './saveslots.js';   // TITLE: three places, and which one is being played
 import { PARTS_LIVE } from '../world/live.js';   // PIECE 2: do the changing parts move in the page yet
 import { StageCam } from './stagecam.js';   // STAGE: the director of every dialogue and of the great moments
@@ -22,6 +22,7 @@ export const SAVE_KEY = SAVE_KEYS[0];   // place 1
 // story / area music ids -> v1 tracks (assets/audio/music/<id>.m4a)
 const MUSIC = { village_burning: 's01', village_past: 'hub', graveyard_mist: 's02', table_warm: 'inn', ossuary_now: 's03', ossuary_past: 'church', boss_banshee: 'boss', dawn_bell: 'ending',
   hill_now: 's02', hill_past: 'hub', convent_now: 's11', convent_past: 'story', boss_bride: 'boss2' };   // PIECE 2 (s11, story, boss2 join the build with it: tools/v2/workflows/piece2/ship_add.txt)
+Object.assign(MUSIC, { west_now: 'sad', fort_now: 's05', west_past: 'prologue', forge_now: 's15', forge_past: 'smith', boss_gareth: 'boss4' });   // PIECE 4 (chosen from their scores, not heard yet; a track is fetched when an area or a scene names its row, and joins the build with piece 4: tools/v2/workflows/piece4/ship_add.txt)
 // camera shots of the `camera` step (TEXT.shots): what the section rig is bent to while the shot runs - pitch, distance and height; and, for a cut that is a picture of
 // a place (STORY, 11-19): `at: [x, z]` = what the camera looks at instead of the hero (the section's side limits do not hold then), `yaw` = from which side (0 = from
 // the south), `tallK` = how much a tall screen lifts the look point (0: the same picture on the Fold and on a phone).
@@ -151,7 +152,7 @@ export class StoryHost {
   _stirred() {
     const E = this.sc.sim?.enemies; if (!E) return;
     const G = new Set(), scan = (L) => { for (const q of L ?? []) if (q[0] === 'wakeGroup') G.add(q[1]); else if (q[0] === 'if') { scan(q[2]); scan(q[3]); } };
-    for (const e of this.STORY.EVENTS) if (e.id.startsWith('ev4_') && this.st.isDone(e.id)) scan(e.steps);
+    for (const e of this.STORY.EVENTS) if ((e.id.startsWith('ev4_') || e.id.startsWith('ev6_')) && this.st.isDone(e.id)) scan(e.steps);
     for (let i = 0; i < E.length; i++) if (!E[i].active && E[i].wakeBy === 'trigger' && G.has(E[i].group)) E[i].wakeBy = null;
   }
   /** what the hunter has grown to, from the flags: { temper, resoMax } (ENGINE hands it to the rules after every new Sim) · who answers the call and who is played: { caller, level, hero } */
@@ -515,7 +516,7 @@ export class StoryHost {
       chronicle(e) { H.model.wrote(); H._card('chronicle', { id: e?.id ?? null, title: e?.title ?? '' }); H.model.sound('book.chime'); },
       save(obj) { const o = H.compose(obj); o.why = 'story'; H.lastSave = o; H.saves++; writeSave(o); },
       // CHAPTER: the closing banner, then the 3D edition's ending card and the 3D chooser (chapter.js end / leave) - it used to drop to the old 2D title after six seconds
-      end(id) { H.ended = id ?? 'end'; H.note('end', String(id ?? '')); H.inputLock = true; const c = H.STORY.TEXT?.chapters?.[id === 'r2' ? 'end2' : 'end']; if (c && sc.hud.banner) sc.hud.banner('clear', c.title, c.sub); sc.ch.end(id); },
+      end(id) { H.ended = id ?? 'end'; H.note('end', String(id ?? '')); H.inputLock = true; const c = H.STORY.TEXT?.chapters?.[END_CARDS[id] ?? 'end']; if (c && sc.hud.banner) sc.hud.banner('clear', c.title, c.sub); sc.ch.end(id); },
     };
   }
   /** a world flag changed: hand all of them to the scene; when the area the hero stands in is built from it, rebuild once the story is idle */

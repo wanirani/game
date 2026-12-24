@@ -35,6 +35,9 @@ const LIGHT_R = [1, 0.16, 0.22], LIGHT_A = [1, 0.62, 0.26], LIGHT_S = [0.7, 0.85
 const C = new Float64Array(5), P = new Float64Array(12), H3 = new Float64Array(3), UV = { u0: 0, v0: 0, u1: 1, v1: 1 }, SHAPE = [[0, 30], [0.2, 27], [0.38, 20], [0.52, 12], [0.68, 17], [0.79, 13], [0.84, 6], [0.9, 11], [0.97, 9], [1, 1]];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => 1 - (1 - t) * (1 - t);
 
+/** the places of the chapters after the first: what of the picture belongs to all of them (a road bell's cold glow under a caller's light, linen and glass the whip meets) */
+const PLACES = /^(rosehill|convent|inn|west|forge)/;
+
 export class NightFx {
   constructor(sc) {
     this.sc = sc; this.wardT = new Float64Array([-9]); this.hush = 1.001; const n = NIGHT.n; this.p = new Float32Array((n + 1) * 3); this.fresh = false; this.on = false; this.b = null; this.atk = null; this.ph = null; this.T = new Float64Array(12); this.beams = []; this.stands = []; this.row = null; this.k4 = new Float32Array(8); this.acc = new Float32Array(6); this.seen = new Map(); this.who = []; this.meets = []; this.mv = null; this.mute = 0; this.tem = null; this.Y = { x: 0, y: 0, z: 0, T: 3, t: 0, a: 0, w: -1, u: 0, k: 0, sun: true, row: null }; this.lx = 0; this.lz = 0;
@@ -53,7 +56,7 @@ export class NightFx {
       this.row = { x, y: 90, z: z - 420, r: 380, c: NIGHT.body, i: 0 }; W.lights?.push(this.row); let lit = 0; for (const i of this.beams) if (D[i].lit) lit++; this.T[5] = this.beams.length ? lit / this.beams.length : 0;
     }
     this.mv = null; this.mute = 0; this.tem = null; this.meets.length = 0; this.Y.t = 0; this.Y.row = null;
-    this.two = /^(rosehill|convent|inn)/.test(sc.area?.id ?? ''); this.on = this.two || !!this.b || this.beams.length > 0 || this.stands.length > 0 || this.seen.size > 0;
+    this.two = PLACES.test(sc.area?.id ?? ''); this.on = this.two || !!this.b || this.beams.length > 0 || this.stands.length > 0 || this.seen.size > 0;
     if (this.two) { const gy = (x, z) => { const y = S.w?.ground?.(x, z); return Number.isFinite(y) ? y : 0; }; for (const q of W.mirrors ?? []) this.meets.push({ x: q.x, y: gy(q.x, q.z - 20), z: q.z, r: 44, h: 170, glass: true }); for (const p of sc.area.stage?.parts ?? []) if (p.t === 'deco' && (p.mesh === 'linen' || p.mesh === 'longcurtain')) this.meets.push({ x: p.x, y: gy(p.x, p.z - 20), z: p.z, r: p.mesh === 'linen' ? 50 : 34, h: 150, glass: false }); }
     if (this.two) for (const s of W.env?.fx?.glows ?? []) if (!s._cool && s.c && s.c[2] > s.c[0] * 1.15) { s._cool = true; s.c = [s.c[0] * 0.55, s.c[1] * 0.55, s.c[2] * 0.6]; }   // the bells' cold light stays under Sera's lamp
   }

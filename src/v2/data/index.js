@@ -17,8 +17,12 @@ import { createStory } from './run.js';
 import { P2_PEOPLE, P2_ITEMS, P2_OBJECTIVES, P2_CHRONICLE, P2_FLAGS, P2_LETTERS, P2_GROWTH, P2_TEXT, P2_MAP } from './p2_tables.js';
 import { P2_DIALOGS } from './p2_dialogs.js';
 import { P2_EVENTS } from './p2_events.js';
+// chapter 5 (docs/v2/PIECE4.md): merged in over piece 2, only for piece 4 (there is no piece 3)
+import { P4_PEOPLE, P4_ITEMS, P4_OBJECTIVES, P4_CHRONICLE, P4_FLAGS, P4_LETTERS, P4_GROWTH, P4_TEXT, P4_MAP } from './p4_tables.js';
+import { P4_DIALOGS } from './p4_dialogs.js';
+import { P4_EVENTS } from './p4_events.js';
 
-/** which chapters the game has: 1 = chapter 1 alone · 2 = with 「장미 수녀원」. The page asks src/v2/game/piece.js (address, then storage, then this) */
+/** which chapters the game has: 1 = chapter 1 alone · 2 = with 「장미 수녀원」 · 4 = with 「새벽의 서약」 too. The page asks src/v2/game/piece.js (address, then storage, then this) */
 export const PIECE = 2;
 
 const ONE = {
@@ -40,7 +44,7 @@ const ONE = {
 export function makeStory(piece = PIECE) {
   if (!(piece >= 2)) return ONE;
   const M = ONE.MAP, X = ONE.TEXT, P = P2_MAP, own = new Set(P.places.map((p) => p.id));
-  return {
+  const two = {
     ...ONE,
     PEOPLE: { ...ONE.PEOPLE, agnes: { ...ONE.PEOPLE.agnes, model: 'agnes', portrait: 'agnes', moods: { warm: 'agnes__warm' } }, sera: { ...ONE.PEOPLE.sera, moods: { ...ONE.PEOPLE.sera.moods, brave: 'sera__brave' } }, ...P2_PEOPLE },
     DIALOGS: { ...ONE.DIALOGS, ...P2_DIALOGS }, EVENTS: [...ONE.EVENTS, ...P2_EVENTS], ITEMS: { ...ONE.ITEMS, ...P2_ITEMS }, OBJECTIVES: { ...ONE.OBJECTIVES, ...P2_OBJECTIVES },
@@ -52,6 +56,17 @@ export function makeStory(piece = PIECE) {
     },
     // the convent is a place now (it was a name far off); the road to it goes over the hill
     MAP: { ...M, rings: P.rings, areas: { ...M.areas, ...P.areas }, places: [...M.places.filter((p) => !own.has(p.id)), ...P.places], roads: [...M.roads.filter((r) => !own.has(r[1])), ...P.roads], bells: [...M.bells, ...P.bells], goals: { ...M.goals, ...P.goals } },
+  };
+  return piece >= 4 ? withFour(two) : two;
+}
+/** piece 4 over piece 2. While its tables are empty the result is equal to makeStory(2). A map place of piece 4 stands in the place of an older one of the same id, and so do the roads to it */
+function withFour(S) {
+  const M = S.MAP, X = S.TEXT, P = P4_MAP, T = P4_TEXT, own = new Set(P.places.map((p) => p.id)), to = new Set(P.roads.map((r) => r[1])), text = {};
+  for (const k of ['chapters', 'banners', 'areas', 'sections', 'boss', 'attacks', 'kinds', 'toasts', 'system', 'screens', 'prompts', 'endings', 'shots', 'music']) text[k] = { ...X[k], ...T[k] };
+  return {
+    ...S, PEOPLE: { ...S.PEOPLE, ...P4_PEOPLE }, DIALOGS: { ...S.DIALOGS, ...P4_DIALOGS }, EVENTS: [...S.EVENTS, ...P4_EVENTS], ITEMS: { ...S.ITEMS, ...P4_ITEMS }, OBJECTIVES: { ...S.OBJECTIVES, ...P4_OBJECTIVES },
+    CHRONICLE: { ...S.CHRONICLE, ...P4_CHRONICLE }, FLAGS: { ...S.FLAGS, ...P4_FLAGS }, LETTERS: [...S.LETTERS, ...P4_LETTERS], GROWTH: P4_GROWTH ?? S.GROWTH, TEXT: { ...X, ...text },
+    MAP: { ...M, rings: P.rings ?? M.rings, areas: { ...M.areas, ...P.areas }, places: [...M.places.filter((p) => !own.has(p.id)), ...P.places], roads: [...M.roads.filter((r) => !to.has(r[1])), ...P.roads], bells: [...M.bells, ...P.bells], goals: { ...M.goals, ...P.goals } },
   };
 }
 

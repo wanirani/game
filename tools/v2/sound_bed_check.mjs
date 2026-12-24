@@ -13,6 +13,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { askPiece, nothingYet } from './sheet_pieces.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), argv = process.argv.slice(2), has = (k) => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
@@ -69,7 +70,9 @@ const info = () => ev(() => window.__am.sc.amb.info()), settle = async (id) => {
 const table = [];
 if (has('areas') || all) {
   const SPOTS = { eshville_now: [[380, 200], [1500, 200], [2760, 200], [4200, 700]], eshville_past: [[600, 200], [2400, 200], [4200, 1400]], graveyard_now: [[600, 700], [600, 1900]], graveyard_past: [[600, 700], [600, 1900]], belltower_now: [[360, 200]], ossuary_now: [[600, 200], [600, 1700], [600, 2700], [600, 3150]], ossuary_past: [[600, 200], [600, 2700]] };
-  if (opt('piece', '') === '2') Object.assign(SPOTS, { rosehill_now: [[420, 300], [780, 960], [620, 1700]], rosehill_past: [[420, 300], [620, 1700]], convent_now: [[620, 200], [1900, 900], [4400, 1100], [6550, 1080], [8350, 900], [10680, 1000]], convent_past: [[620, 200], [2900, 1100], [6550, 1080], [8350, 900], [10680, 1000]], inn_now: [[450, 300]] });   // PIECE 2: --piece 2 --areas convent_now,...
+  const PC = askPiece(opt('piece', ''));
+  if (PC >= 2) Object.assign(SPOTS, { rosehill_now: [[420, 300], [780, 960], [620, 1700]], rosehill_past: [[420, 300], [620, 1700]], convent_now: [[620, 200], [1900, 900], [4400, 1100], [6550, 1080], [8350, 900], [10680, 1000]], convent_past: [[620, 200], [2900, 1100], [6550, 1080], [8350, 900], [10680, 1000]], inn_now: [[450, 300]] });   // PIECE 2: --piece 2 --areas convent_now,...
+  if (PC === 4) { const S4 = {}; /* PIECE 4: area -> places to stand, from the area files once they stand */ Object.assign(SPOTS, S4); if (!Object.keys(S4).length) nothingYet('sound_bed_check --areas', 'no place of west or forge to stand on; the areas before are measured', 'S4 in tools/v2/sound_bed_check.mjs'); }
   const pick = opt('areas', ''), list = pick ? pick.split(',') : Object.keys(SPOTS);
   for (const id of list) {
     await ev((i) => window.__am.go(i), id); await settle(id); await ev(() => window.__am.calm());

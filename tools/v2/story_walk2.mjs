@@ -1,5 +1,7 @@
 // Chapter 2 walked in Node: the rooms, bells, exits, fights and lights of docs/v2/PIECE2.md 4-5 as a small model of the world, the real tables and the real runner on top.
 // Used by tools/v2/story_check.mjs --piece 2 (route A, the wood branch, the ways off the route, the flag walk). An action that is not there to be done is an error.
+// Piece 4 (chapter 5, 「5장 — 새벽의 서약」, `chapter: 5`, docs/v2/PIECE4.md): this file walks chapter 2 in its tables too; chapter 5 has no model yet. chapter5() says so in one line; its walk is to be written
+// in the manner of this file (rooms, bells, exits, fights of `west` and `forge`) in a file of its own, story_walk4.mjs, once its sequences stand.
 // The model: a node = a section (or a side of one); EDGES say what can be walked from where; BELLS which bell stands in which node; a group fights when the story has woken it
 // (after leaving and coming back, a group that was woken once wakes by sight: storyhost.js _stirred).
 
@@ -188,4 +190,9 @@ export function wander(S, createStory, from, area, node, can, seed, cap = 6000) 
     w.act(x);
   }
   return w;
+}
+/** what there is of chapter 5 to be walked, in one line (story_check --piece 4) */
+export function chapter5(EVENTS) {
+  const n = EVENTS.filter((e) => e.id.startsWith('ev6_')).length;
+  return n ? `chapter 5 「5장 — 새벽의 서약」: ${n} sequences checked, NOT WALKED: there is no walk of it yet (tools/v2/story_walk4.mjs)` : 'chapter 5 「5장 — 새벽의 서약」: NOTHING TO TEST YET - src/v2/data/p4_events.js has no sequence; chapter 2 was walked in the tables of piece 4';
 }

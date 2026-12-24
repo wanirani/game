@@ -15,3 +15,11 @@ export function pieceRow(argv = process.argv) {
   if (!row) { console.error(`FAIL: no row for piece ${of('--piece')} in tools/v2/sheet_pieces.mjs (known: ${Object.keys(PIECES).join(', ')})`); process.exit(1); }
   return { ...row, n, sheet: of('--sheet') ?? row.sheet };
 }
+/** the piece a CHECK is asked to look at: --piece 1, 2 or 4. Anything else stops the tool: it used to test chapter 1 without a word */
+export function askPiece(v, d = 1) {
+  if (v === undefined || v === null || v === '') return d;
+  if (![1, 2, 4].includes(Number(v))) { console.error(`FAIL: --piece ${v}: there are the pieces 1, 2 and 4`); process.exit(2); }
+  return Number(v);
+}
+/** said by every tool that has nothing of its own for piece 4 yet; `what` = what is missing, `where` = where it is written once the chapter stands */
+export function nothingYet(tool, what, where) { console.log(`${tool} --piece 4: chapter 5 「5장 — 새벽의 서약」: NOTHING TO TEST YET - ${what} (${where})`); }

@@ -15,6 +15,7 @@
 import { APP_3D } from '../../core/build_target.js';
 import { PRESET_IDS } from '../fx/index.js';
 import { feel } from '../feel/index.js';
+import { END_CARDS } from './piece.js';
 import { sectionAt } from '../b/world.js';
 import { input } from '../../core/input.js';
 import { KINDS } from '../play/enemies.js';
@@ -224,7 +225,7 @@ export class Chapter {
     const sc = this.sc, H = sc.host, hud = sc.hud;
     this.endT += dt;
     if (!this.card && this.endT >= END_CARD && !hud.modal && typeof hud.showEnd === 'function') {
-      const X = H?.STORY.TEXT ?? {}, T = X.endings?.[this.endId] ?? X.ending ?? {}, C = X.chapters?.[this.endId === 'r2' ? 'end2' : 'end'] ?? {};   // (PIECE 2: each ending has its own card)
+      const X = H?.STORY.TEXT ?? {}, T = X.endings?.[this.endId] ?? X.ending ?? {}, C = X.chapters?.[END_CARDS[this.endId] ?? 'end'] ?? {};   // (PIECE 2: each ending has its own card)
       this.card = true;
       try { hud.showEnd({ ...T, head: C.title ?? '', onDone: () => this._book(true), choices: [['이 밤에 남아 계속한다', () => this._book(true)], ['처음 화면으로 나간다', () => this._book(false)]] }); } catch (e) { console.warn('[v2g] the ending card failed:', String(e?.message ?? e)); this.card = false; this.endT = END_LEAVE; }
       if (H) H.note('card', T.title ?? '', T.cont ?? '');

@@ -6,3 +6,15 @@ assets/v2/char3d/w_dawn_shield.glb   # BODIES
 assets/v2/char3d/w_forge_hammer.glb   # BODIES
 assets/v2/char3d/w_great_axe.glb   # BODIES
 assets/v2/char3d/clips/oath.glb   # BODIES (listed in clips/index.json, asked for only by piece 4)
+assets/v2/env/k_iron.webp  # IRON
+assets/v2/env/k_ironfloor.webp  # IRON
+assets/v2/env/k_soot.webp  # IRON
+assets/v2/env/k_fort.webp  # IRON
+assets/v2/env/k_forgeart.webp  # IRON
+assets/v2/portraits/title/scenes4.json   # SWITCH (the third page of 장면 고르기; empty until its saves are built)
+assets/audio/music/sad.m4a   # SWITCH (storyhost MUSIC west_now; these six only if the sheet keeps the rows)
+assets/audio/music/s05.m4a   # SWITCH (fort_now)
+assets/audio/music/prologue.m4a   # SWITCH (west_past)
+assets/audio/music/s15.m4a   # SWITCH (forge_now)
+assets/audio/music/smith.m4a   # SWITCH (forge_past)
+assets/audio/music/boss4.m4a   # SWITCH (boss_gareth)

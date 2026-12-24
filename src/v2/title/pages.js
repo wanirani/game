@@ -30,7 +30,7 @@ export function describe(s) {
 const line = (...a) => a.filter(Boolean).join('  ·  ');
 
 export class Pages {
-  /** host: { title: bool, onPlay(slot, fresh), onBench(), onClose(), scenes() -> list | null, thumbs() -> image | null } */
+  /** host: { title: bool, onPlay(slot, fresh), onBench(), onClose(), scenes() -> list | null, more: the later pages of 「장면 고르기」 [{ label, list() -> cards | null }] (left out in a game of chapter 1), thumbs(page) -> image | null } */
   constructor(game, host) {
     this.game = game; this.host = host; this.page = ''; this.stack = []; this.items = []; this.menu = new TapMenu(0); this.t = 0; this.key = ''; this.c = null; this.R = { x: 0, y: 0, w: 1, h: 1 }; this.ask = null; this.box = null; this.busy = false; this.rev = 0; this.say = ''; this.sayT = 0; this.sayBad = false; this.big = pieceOf() >= 2;
     loadAtlas('assets/v2/ui/gem/'); onAtlas(() => { this.rev++; });
@@ -103,18 +103,18 @@ export class Pages {
   }
   _backRow(P, foot, p, label = '돌아가기') { this.add({ id: 'back', x: P.x + P.w / 2 - 110, y: P.y + P.h - foot - p * 0.55, w: 220, h: foot, label, on: () => { audio.sfx('menu_cancel'); this.back(); }, btn: true, quiet: true }); }
   _scenes(M) {
-    if (this.host.scenes2) return this._scenes2(M);
+    if (this.host.more) return this._scenesMore(M);
     const L = this.host.scenes?.() ?? null, P = this._panel(M, M.tall ? 900 : 1080, M.tall ? 690 : 530, '장면 고르기'), p = M.tall ? 22 : 16, head = M.tall ? 74 : 50, foot = this._touch(44), cols = M.tall ? 3 : 5, rows = M.tall ? 3 : 2, gap = M.tall ? 12 : 9;
     if (L) { const cw = (P.w - p * 2 - gap * (cols - 1)) / cols, ch = (P.h - head - foot - p - gap * rows) / rows; L.forEach((s, i) => this.add({ id: 'scene_' + s.id, x: P.x + p + (i % cols) * (cw + gap), y: P.y + head + Math.floor(i / cols) * (ch + gap), w: cw, h: ch, scene: s, cell: i, on: () => this.playScene(s) })); }
     this._backRow(P, foot, p); this.items.cols = L ? cols : 1;
   }
-  /** PIECE 2: the page is two pages, one for each half of the story so far. A card of the second opens once its beat was reached in one of the three places. */
-  _scenes2(M) {
-    const L2 = this.host.scenes2() ?? null; if (this.part === undefined) { if (!L2) this.part = 0; else this.part = L2.some((s) => this.reached(s)) ? 1 : 0; }
-    const part = this.part, L = part ? L2 : this.host.scenes?.() ?? null, P = this._panel(M, M.tall ? 900 : 1080, M.tall ? 704 : 536, '장면 고르기'), p = M.tall ? 22 : 16, head = M.tall ? 74 : 50, foot = this._touch(57), cols = M.tall ? 3 : 5, rows = M.tall ? 3 : 2, gap = M.tall ? 12 : 9;
-    if (L) { const cw = (P.w - p * 2 - gap * (cols - 1)) / cols, ch = (P.h - head - foot - p - gap * rows) / rows, n4 = part && cols === 5; L.forEach((s, i) => { const k = n4 ? 4 : cols, x0 = n4 ? (cw + gap) / 2 : 0, open = !part || this.reached(s); this.add({ id: 'scene_' + s.id, x: P.x + p + x0 + (i % k) * (cw + gap), y: P.y + head + Math.floor(i / k) * (ch + gap), w: cw, h: ch, scene: s, cell: i, part, shut: !open, on: () => (open ? this.playScene(s) : this.note('아직 닿지 않은 장면입니다.', true)) }); }); }
+  /** PIECE 2: the page is several pages, one for each chapter after the first three. A card of a later page opens once its beat was reached in one of the three places. The first of them is always there, the others once they have cards. */
+  _scenesMore(M) {
+    const more = this.host.more; if (this.part === undefined) { this.part = 0; for (let k = more.length; k > 0 && this.part === 0; k--) if (more[k - 1].list()?.some((s) => this.reached(s))) this.part = k; }
+    const part = this.part, L = (part ? more[part - 1].list() : this.host.scenes?.()) ?? null, P = this._panel(M, M.tall ? 900 : 1080, M.tall ? 704 : 536, '장면 고르기'), p = M.tall ? 22 : 16, head = M.tall ? 74 : 50, foot = this._touch(57), cols = M.tall ? 3 : 5, rows = M.tall ? 3 : 2, gap = M.tall ? 12 : 9;
+    if (L) { const cw = (P.w - p * 2 - gap * (cols - 1)) / cols, ch = (P.h - head - foot - p - gap * rows) / rows, n4 = part && cols === 5 && L.length <= 8; L.forEach((s, i) => { const k = n4 ? 4 : cols, x0 = n4 ? (cw + gap) / 2 : 0, open = !part || this.reached(s); this.add({ id: 'scene_' + s.id, x: P.x + p + x0 + (i % k) * (cw + gap), y: P.y + head + Math.floor(i / k) * (ch + gap), w: cw, h: ch, scene: s, cell: i, part, shut: !open, on: () => (open ? this.playScene(s) : this.note('아직 닿지 않은 장면입니다.', true)) }); }); }
     const y = P.y + P.h - foot - p * 0.55, w = Math.min(210, (P.w - p * 2 - 24) / 4);
-    [['서막~3장', 0], ['4장', 1]].forEach(([label, k]) => this.add({ id: 'part' + k, x: P.x + p + k * (w + 10), y, w, h: foot, label, btn: true, tab: true, chosen: part === k, first: part === k, on: () => { this.part = k; this.say = ''; this.sayT = 0; this.menu.age = 0; this._at = performance.now(); this.rev++; } }));
+    [['서막~3장', 0], ...more.map((q, i) => [q.label, i + 1]).filter(([, k]) => k === 1 || more[k - 1].list()?.length > 0)].forEach(([label, k], at) => this.add({ id: 'part' + k, x: P.x + p + at * (w + 10), y, w, h: foot, label, btn: true, tab: true, chosen: part === k, first: part === k, on: () => { this.part = k; this.say = ''; this.sayT = 0; this.menu.age = 0; this._at = performance.now(); this.rev++; } }));
     this.add({ id: 'back', x: P.x + P.w - p - w, y, w, h: foot, label: '돌아가기', on: () => { audio.sfx('menu_cancel'); this.back(); }, btn: true, quiet: true });
     P.head2 = !L; this.items.cols = 0;
   }
@@ -297,8 +297,9 @@ export class Pages {
   }
   /** PIECE 2: the picture of a saved place: the last card of 「장면 고르기」 its story has reached (null = none) -> [image, cell] */
   _picOf(i) {
-    const s = readSlot(i), d = s?.story?.done; if (!this.host.scenes2 || !Array.isArray(d) || !understands(s)) return null; const L = this.host.scenes2() ?? []; let k = -1; L.forEach((q, n) => { if (d.includes(q.after)) k = n; });
-    if (k >= 0) { const im = this.host.thumbs(1); return im ? [im, k] : null; } k = 0; CH1.forEach((e, n) => { if (d.includes(e)) k = n; }); if (s.story.flags?.elise_home) k = 8; const im = this.host.thumbs(0); return im ? [im, k] : null;
+    const s = readSlot(i), d = s?.story?.done; const more = this.host.more; if (!more || !Array.isArray(d) || !understands(s)) return null; let k = -1;
+    for (let part = more.length; part > 0; part--) { (more[part - 1].list() ?? []).forEach((q, n) => { if (d.includes(q.after)) k = n; }); if (k >= 0) { const im = this.host.thumbs(part); return im ? [im, k] : null; } }
+    k = 0; CH1.forEach((e, n) => { if (d.includes(e)) k = n; }); if (s.story.flags?.elise_home) k = 8; const im = this.host.thumbs(0); return im ? [im, k] : null;
   }
   _bakeCards(c, M) {
     for (const q of this.R.cards) {

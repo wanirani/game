@@ -9,8 +9,8 @@ import { bakeIcon } from './icons.js';   // SCREENS: the draught beside the cand
 const mid = (p, c, a) => p === undefined || p !== p || Math.abs(c - p) > 250 ? c : p + (c - p) * a;
 
 const P = { x: 0, y: 0, w: 0 };
-/** PIECE 2: rooms with a bright picture behind the words (area -> sections) */
-const BRIGHT = { convent_now: ['chapel', 'boss'], convent_past: ['chapel', 'boss'] };
+/** PIECE 2: rooms with a bright picture behind the words (area -> sections; true = all of them) */
+const BRIGHT = { convent_now: ['chapel', 'boss'], convent_past: ['chapel', 'boss'], forge_past: true };   // (PIECE 4: the forge at work, copper and orange; its sections when they have names)
 const TEXT_K = { normal: 1, large: 1.15, xlarge: 1.3 }, TEXT_MIN = { normal: 9.5, large: 12, xlarge: 13.5 };
 const NO = new Int8Array(40);   // the numbers' order, the newest first: the newest stands beside the bar, the older ones give way upward
 const NB = new Float32Array(50 * 5);   // MEND2: where this picture's numbers stand (x, y, half width, half height, on): two foes in one place said "23" on top of "23"
@@ -509,7 +509,7 @@ export function createCanvasHud(game, opts = {}) {
     const lk = hero.lock ?? null; if (lk !== T.lockId) { T.lockId = lk; T.lockPulse = 0.28; } T.lockPulse = Math.max(0, T.lockPulse - dt);
     // names appear by themselves when the place changes
     const aid = s.area?.id ?? null, sid = s.section?.id ?? null;
-    if (aid !== T.brA || sid !== T.brS) { T.brA = aid; T.brS = sid; T.brWant = BRIGHT[aid] !== undefined && BRIGHT[aid].indexOf(sid) >= 0 ? 1 : 0; }
+    if (aid !== T.brA || sid !== T.brS) { T.brA = aid; T.brS = sid; const B = BRIGHT[aid]; T.brWant = B !== undefined && (B === true || B.indexOf(sid) >= 0) ? 1 : 0; }
     if (T.bright !== T.brWant) { T.bright += (T.brWant - T.bright) * Math.min(1, dt * 4); if (Math.abs(T.brWant - T.bright) < 0.01) T.bright = T.brWant; }
     if (!s.loading && !s.message) {
       const keep = banner.on && banner.kind === 'night';   // the night banner is never replaced by a place name

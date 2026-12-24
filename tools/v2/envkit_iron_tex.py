@@ -62,6 +62,51 @@ def bake(name):
     return np.clip((a - m) * q['con'] * min(1.35, max(0.9, ref.mean() / m.mean())) + ref, 0, 255).astype(np.uint8)
 
 
+# ---------- the pack ----------
+RECT = {'banner': (8, 8, 248, 748), 'sun': (8, 764, 256, 1012), 'cloth': (264, 700, 504, 1012), **{f'name{i + 1}': (264, 8 + i * 97, 504, 96 + i * 97) for i in range(7)}}   # the same numbers stand in src/v2/env/iron.js (ART)
+NAMES = ['롤프', '이안', '디트', '베른', '로렌', '마커스', '브란']   # the watch in the order of the stone; the last is he who was told to sleep
+
+
+def half_sun(S, C, cx, cy, r, L):
+    """the brotherhood's half sun into the drawing L (mode L): a half disc on its line, nine rays"""
+    d = ImageDraw.Draw(L); d.pieslice([cx - r * 0.4, cy - r * 0.4, cx + r * 0.4, cy + r * 0.4], 180, 360, fill=C)
+    d.rounded_rectangle([cx - r * 0.98, cy + r * 0.035, cx + r * 0.98, cy + r * 0.095], r * 0.03, fill=C)
+    for i in range(9):
+        a = np.pi * (i + 0.5) / 9 if False else np.pi * (0.055 + 0.89 * i / 8); l = r * (0.98 if i % 2 == 0 else 0.76); w = 0.075; q = lambda rr, t: (cx - np.cos(a + t) * rr, cy - np.sin(a + t) * rr)
+        d.polygon([q(r * 0.46, -w), q(r * 0.46, w), q(l, 0)], fill=C)
+
+
+def relief(base, mask, hi, lo, k=1.0):
+    """light from above left on a raised mask (0..1) over the picture base"""
+    m = np.array(mask.filter(ImageFilter.GaussianBlur(1.1))).astype(np.float32) / 255; g = np.roll(m, -1, 0) - np.roll(m, 1, 0) + 0.6 * (np.roll(m, -1, 1) - np.roll(m, 1, 1)); return base + (np.clip(g, 0, 1)[:, :, None] * hi - np.clip(-g, 0, 1)[:, :, None] * lo) * k
+
+
+def pack():
+    im = Image.new('RGB', (512, 1024), (70, 66, 64)); rng = np.random.default_rng(7)
+    b = Image.open(f'{SRC}/banner_sun.jpg').convert('RGB').crop((263, 33, 617, 1133)); x0, y0, x1, y1 = RECT['banner']; b = b.resize((x1 - x0 + 8, y1 - y0 + 8), Image.LANCZOS); a = np.array(b).astype(np.float32)
+    bg = (np.abs(a - a.mean(2, keepdims=True)).sum(2) < 30) & (a.mean(2) > 150); bg = np.array(Image.fromarray((bg * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) > 0; bg[:int(a.shape[0] * 0.85)] = False; a[bg] = (84, 116, 140); im.paste(Image.fromarray(a.astype(np.uint8)), (x0 - 4, y0 - 4))   # (the tails are cut in the mesh; the ground of the photograph must not show at their edge)
+    x0, y0, x1, y1 = RECT['cloth']; im.paste(b.crop((14, 330, 234, 560)).resize((x1 - x0 + 8, y1 - y0 + 8), Image.LANCZOS), (x0 - 4, y0 - 4))
+    F = ImageFont.truetype('assets/fonts/hahmlet.woff2', 176)
+    try: F.set_variation_by_axes([700])
+    except Exception: pass
+    for i, n in enumerate(NAMES):
+        x0, y0, x1, y1 = RECT[f'name{i + 1}']; W, H = (x1 - x0 + 4) * 3, (y1 - y0 + 4) * 3
+        n1 = np.array(Image.fromarray((rng.random((H, 40)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255; yy, xx = np.mgrid[0:H, 0:W]; blot = np.array(Image.fromarray((rng.random((5, 14)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255
+        v = 150 + 42 * np.sin(xx / W * 3.1 + i) * (1 - yy / H * 0.5) + 16 * (n1 - 0.5) + 34 * (blot - 0.5); a = np.stack([v * 0.98, v, v * 1.07], 2)
+        r = Image.new('L', (W, H), 0); ImageDraw.Draw(r).rounded_rectangle([14, 14, W - 14, H - 14], 16, fill=255); a = relief(a, r, 170, 170)
+        m = Image.new('L', (W, H), 0); d = ImageDraw.Draw(m); t = '  '.join(n) if len(n) == 2 else ' '.join(n); q = d.textbbox((0, 0), t, font=F); d.text(((W - q[0] - q[2]) / 2, (H - q[1] - q[3]) / 2), t, font=F, fill=255); f = np.array(m.filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32)[:, :, None] / 255
+        a = relief(a * (1 - f) + a * f * 0.24, m, -110, -190); rv = Image.new('L', (W, H), 0); d = ImageDraw.Draw(rv)
+        for cx in (44, W - 44): d.ellipse([cx - 15, H / 2 - 15, cx + 15, H / 2 + 15], fill=255)
+        a = relief(a, rv, 150, 230); im.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((x1 - x0 + 4, y1 - y0 + 4), Image.LANCZOS), (x0 - 2, y0 - 2))
+    x0, y0, x1, y1 = RECT['sun']; S = (x1 - x0) * 3; iron = np.array(Image.open(f'{SRC}/k_ironfloor.jpg').convert('L').crop((370, 370, 660, 660)).resize((S, S), Image.LANCZOS)).astype(np.float32)[:, :, None] / 100; a = iron * np.array((74, 70, 70), np.float32)
+    c = S / 2; ring = Image.new('L', (S, S), 0); d = ImageDraw.Draw(ring); d.ellipse([6, 6, S - 6, S - 6], fill=255); d.ellipse([44, 44, S - 44, S - 44], fill=0); a = relief(a, ring, 120, 90)
+    m = Image.new('L', (S, S), 0); half_sun(S, 255, c, c * 1.32, S * 0.4, m); f = np.array(m.filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32)[:, :, None] / 255; a = relief(a * (1 - f) + iron * np.array((178, 134, 66), np.float32) * f, m, 130, 120)
+    for i in range(12):
+        t = i / 12 * 2 * np.pi; rv = Image.new('L', (S, S), 0); ImageDraw.Draw(rv).ellipse([c + np.cos(t) * (c - 25) - 9, c + np.sin(t) * (c - 25) - 9, c + np.cos(t) * (c - 25) + 9, c + np.sin(t) * (c - 25) + 9], fill=255); a = relief(a, rv, 140, 200)
+    im.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
+    return im
+
+
 def save(name, im, top=88):
     p = f'{OUT}/{name}.webp'; q = 84
     while True:
@@ -76,7 +121,8 @@ if __name__ == '__main__':
     for k in ROWS:
         if A.only and k not in A.only.split(','): continue
         T[k] = Image.fromarray(bake(k)); save(k, T[k])
-    if A.sheet:
+    if not A.only or 'k_forgeart' in A.only: P = pack(); save('k_forgeart', P)
+    if A.sheet and T:
         S = Image.new('RGB', (len(T) * 520, 520))
         for i, k in enumerate(T):
             for x in range(2):
