@@ -320,7 +320,8 @@ function shove(S, h, dt, t) {
   }
   h.vx = h.vz = 0; h.dirX = -R.ux; h.dirZ = -R.uz;
   if (!R.thrown && t >= Q.at) {
-    R.thrown = true; h.guard = false; S.meet = null; e.state = 'chase'; S.staggerEnemy(e, e.def.openT ?? Q.open, true); S._hitEnemy(e, BM.heave, h); if (!e.dead && e.state !== 'dead') { e.kx = -R.ux * Q.back; e.kz = -R.uz * Q.back; } S.emit('shove', h, 'thrown', e);
+    R.thrown = true; h.guard = false; S.meet = null; e.state = 'chase'; S.staggerEnemy(e, e.def.openT ?? Q.open, true); S._hitEnemy(e, BM.heave, h); if (!e.dead && e.state !== 'dead') { const v = Q.back * (e.def.boss ? 1 : Q.light); e.kx = -R.ux * v; e.kz = -R.uz * v; if (!e.def.boss) e.jk += 50; }   // (a brother flies further than a captain, and leaves the ground)
+    S.emit('shove', h, 'thrown', e);
   }
   if (t >= Q.heave || (R.thrown && t >= Q.at + 0.14 && (h.queued > 0 || R.bufG > 0 || h.bufJ > 0 || h.m > 0.15))) return out(S, h); return true;
 }
