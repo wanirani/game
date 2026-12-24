@@ -55,7 +55,7 @@ const LEAF = E({ sprite: SPR.LEAF, add: 0, shape: 3, rad: 150, h: [150, 260], sp
 const P2MIST = E({ sprite: SPR.SMOKE, add: 0, shape: 3, rad: 210, h: [2, 16], speed: [6, 14], life: [4.5, 6.5], size: [62, 96], grow: 1.6, stretch: 1.2, c0: [0.4, 0.48, 0.6, 0.2], c1: [0.36, 0.44, 0.56, 0], fadeIn: 0.4, amb: 1, min: 0 });
 const P2COLUMN = E({ sprite: SPR.SMOKE, add: 0, shape: 3, rad: 9, h: [0, 12], speed: [34, 60], drag: 0.2, grav: -8, life: [2.6, 4.2], size: [26, 40], grow: 3, c0: [0.5, 0.5, 0.58, 0.4], c1: [0.34, 0.36, 0.44, 0], fadeIn: 0.2, amb: 1, min: 0 });
 const P2PETAL = E({ sprite: SPR.PETAL, add: 0, shape: 3, rad: 230, h: [110, 250], speed: [-64, -34], vy: [0, 0], drag: 0.2, life: [3.2, 4.8], size: [8, 13], spin: [-3, 3], c0: [0.78, 0.1, 0.14, 1], c1: [0.5, 0.06, 0.09, 0], fadeIn: 0.12, floor: 1, amb: 1, min: 0 });
-const STEAM = E({ sprite: SPR.SMOKE, add: 0, shape: 0, spread: 0.12, speed: [20, 28], drag: 0.1, grav: -3, life: [1.5, 1.8], size: [11, 15], grow: 2, c0: [0.86, 0.84, 0.82, 0.3], c1: [0.8, 0.8, 0.8, 0], jit: 2, fadeIn: 0.3, amb: 1, min: 0 });
+const STEAM = E({ sprite: SPR.SMOKE, add: 0, shape: 3, rad: 5, h: [0, 3], speed: [11, 19], drag: 0.25, grav: -4, life: [1.7, 2.5], size: [7, 10], grow: 2.6, c0: [0.86, 0.84, 0.82, 0.2], c1: [0.8, 0.8, 0.8, 0], jit: 2, fadeIn: 0.22, amb: 1, min: 0 });   // a thin wisp that stands over the bowl, not single puffs
 const RANGE2 = 2100 * 2100, GOLD = 0.6180339887, CANDLE_BEAT = 0.65, CANDLE_RANGE2 = 1300 * 1300, WIND = 0.2;   // WIND: sparks, embers and smoke lean this much towards +x
 const frac = (v) => v - Math.floor(v);
 
@@ -128,8 +128,8 @@ export class Anchors {
       else if (a.kind === 'embers') P.emit(SPARK, a.x, a.y, a.z, 0, 1, 0, 9 * s * k, a.y);
       else if (a.kind === 'smoke') P.emit(this.two ? P2COLUMN : COLUMN, a.x, a.y, a.z, this.two ? WIND : 0, 1, 0, (this.two ? 5 : 4) * s * k * this.smokeK, a.y);
       else if (a.kind === 'steam') {
-        if (!was && sc.host !== null && sc.host.dir.mode !== '') for (let n = 0; n < 3; n++) P.emit(STEAM, a.x + n * 1.5, a.y + n * 9, a.z, 0.06, 1, 0, 0, a.y);   // (a cut to the bowl: it steams already)
-        P.emit(STEAM, a.x, a.y, a.z, 0.06, 1, 0, 2.4 * s * k, a.y);
+        if (!was && sc.host !== null && sc.host.dir.mode !== '') for (let n = 0; n < 9; n++) P.emit(STEAM, a.x + n * 0.4, a.y + n * 3.4, a.z, 0.06, 1, 0, 1, a.y);   // (a cut to the bowl: it steams already)
+        P.emit(STEAM, a.x, a.y, a.z, 0.06, 1, 0, 6 * s * k, a.y);
       }
       else if (this.two && (a.kind === 'mist' || a.kind === 'fog_bank')) P.emit(P2MIST, a.x, a.y, a.z, 1, 0, 0, 1.5 * s * k * this.softK, a.y);
       else if (this.two && a.kind === 'leaves') P.emit(P2PETAL, a.x, a.y, a.z, 0, 1, 0, 3.4 * s * k * this.softK, a.y);
