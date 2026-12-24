@@ -1520,7 +1520,7 @@ export default class V2Game extends Scene {
     const ha = this.heroA, cr = this.cr;
     if (sil > 0) {   // the hero behind a wall, a gate post or a tall grave: the hidden part shows through as a faint cool silhouette (only on such frames: _hidden())
       const gl = this.glr.gl, o = ha.opt, t0 = o.tint[0], t1 = o.tint[1], t2 = o.tint[2], fl = o.flash;   // (reversed depth test against the world only: drawn before the hero's own body)
-      gl.depthFunc(gl.GREATER); const see = !this._silPale; o.solid = see ? 0.42 : 1; o.alpha = (see ? Math.min(0.78, this._silA * 2.2) : this._silA) * sil; o.flash = 0; o.tint[0] = see ? 0.62 : 0.36; o.tint[1] = see ? 0.76 : 0.56; o.tint[2] = 1; if (this._silPale) { o.tint[0] = 0.1; o.tint[1] = 0.17; o.tint[2] = 0.4; }   // (before the pale queen he is dark: pale blue on pale blue was not to be seen)
+      gl.depthFunc(gl.GREATER); const see = !this._silPale; o.solid = see ? 0.4 : 1; o.alpha = (see ? this._silA * 1.6 : this._silA) * sil; o.flash = 0; o.tint[0] = see ? 0.62 : 0.36; o.tint[1] = see ? 0.76 : 0.56; o.tint[2] = 1; if (this._silPale) { o.tint[0] = 0.1; o.tint[1] = 0.17; o.tint[2] = 0.4; }   // (before the pale queen he is dark: pale blue on pale blue was not to be seen)
       o.rim = RIM_NONE;
       cr.draw(ha.gpu, ha.rig.jm, HM, o);
       gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;
