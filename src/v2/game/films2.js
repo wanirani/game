@@ -5,7 +5,8 @@
 //   MEND 3: TO[set] = { number of the page (from 0): who is spoken to } where the director could not know it; an option { see: [x, z] } turns the speaker to the thing he names.
 // Everything looks north. Nothing the story needs may live in here.
 
-import { TAVERN_PAGES } from './tavern.js';   // MEND 3 (PEOPLE): Edmund's table
+import { TAVERN_PAGES } from './tavern.js';
+import { drop } from './feather.js';   // MEND 3 (PEOPLE): Edmund's table
 /** v held between a and b */
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 const snd = (d, n, v) => { try { d.host.api.sound(n, v); } catch { /* no audio */ } };
@@ -86,7 +87,8 @@ export const FILMS2 = {
     [2.4, [850, 96, 1130], [862, 108, 1160], [900, 96, 1396], [900, 112, 1396]],
   ]; },
   // the deed: the bell hangs there alone, and the hundred years run over it
-  bell_post: (d) => { d.mark(860, 1404, 940, 1424); return [
+  // (chapter 1, the graveyard: the same deed at the road bell before the crypt, so that the bell hangs there when the two speak of it)
+  bell_post: (d) => { if (d.sc.area?.id === 'graveyard_past') return [[2.4, [556, 214, 1716], [553, 218, 1734], [532, 262, 1937], [532, 262, 1937]]]; d.mark(860, 1404, 940, 1424); return [
     [3.4, [968, 112, 1240], [966, 114, 1246], [966, 128, 1424], [966, 128, 1424]],
     [2.2, [900, 122, 1150], [898, 118, 1168], [914, 84, 1420], [914, 84, 1420], { hero: 'look_around' }],
   ]; },
@@ -209,7 +211,15 @@ export const PAGES = {
   'p2.open.2': (d, h) => { const y = h.y; d.put('sera', 4100, 1396, h.x, h.z); const p = d.sc.people.byId('sera'); if (p) p.y = y; d.turnHero(-1, 0); return [[[4146, y + 116, 1196], [4140, y + 114, 1200], [4144, y + 80, 1398], [4144, y + 80, 1398], { near: 160 }], [[4156, y + 104, 1262], [4150, y + 103, 1266], [4106, y + 82, 1396], [4106, y + 82, 1396]]]; },
   // the chest: a stroke for every year, and the slip on which he saw his own name written a hundred years ago (the evening before)
   // chapter 1, the road bell hung: he climbs up beside him (from below only his back was ever seen, against the terrace wall)
-  'grave.hang': (d, h) => { if (d.sc.area?.id === 'graveyard_past' && h.y > 100) d.put('edmund', 608, 1874, h.x, h.z); return []; },
+  'grave.hang': (d, h) => { if (d.sc.area?.id !== 'graveyard_past' || h.y < 100) return []; d.put('edmund', 608, 1874, h.x, h.z);   // the bell they speak of hangs between and above the two
+    return [[[566, 184, 1628], [563, 186, 1640], [554, 231, 1890], [554, 231, 1890]], null, [[508, 190, 1676], [512, 191, 1688], [570, 232, 1880], [571, 232, 1880]]]; },
+  // home: Marta has run to her child, he stands by; nobody calls to somebody who is not in the picture
+  'ending.town': (d) => { if (d.sc.area?.id !== 'eshville_now') return []; return [
+    [[4270, 194, 1160], [4268, 193, 1172], [4246, 156, 1420], [4246, 156, 1420], { on: () => { d.mark(4176, 1382, 4296, 1436); d.put('marta', 4244, 1410, 4296, 1436); d.put('elise', 4296, 1436, 4244, 1410); } }],
+    [[4204, 184, 1284], [4208, 183, 1290], [4284, 152, 1436], [4284, 152, 1436]],
+    [[4334, 190, 1250], [4330, 189, 1258], [4224, 160, 1404], [4224, 160, 1404]]]; },
+  // the feather: his boots, it comes down beside them and lies still; then he looks up to where it came from
+  'lia.warn': (d, h) => { const y = h.y, X = h.x, Z = h.z; return [null, null, [[X + 74, y + 40, Z - 104], [X + 68, y + 38, Z - 96], [X + 20, y + 9, Z - 14], [X + 20, y + 7, Z - 14], { near: 20, on: () => drop(d, X + 31, y, Z - 22), then: [3.7, [[X + 54, y + 66, Z - 118], [X + 50, y + 66, Z - 108], [X + 6, y + 98, Z], [X + 6, y + 101, Z], { hero: 'look_around' }]] }]]; },
   // chapter 1: Edmund comes out of the inn - the two stand near each other, not across the street
   'edmund.appears': (d, h) => { const p = d.sc.people.byId('edmund'); if (p && Math.hypot(p.x - h.x, p.z - h.z) > 150) for (const [x, z] of [[116, -14], [112, 24], [104, -48], [-112, -10], [90, -76]]) if (d._stand(h, p.x + x, p.z + z, { y: p.y, p })) { d.mark(p.x + x, p.z + z, p.x, p.z); break; } return []; },
   // Rook in his corner: from the side on which his crate does not stand before him
@@ -224,7 +234,7 @@ export const PAGES = {
     [[4178, 176, 1280], [4176, 175, 1286], [4104, 158, 1390], [4104, 158, 1390]],
     [[4118, 172, 1262], [4122, 171, 1268], [4192, 146, 1391], [4192, 146, 1391], { hero: 'talk2' }],
   ]; },
-  'p2.chapel_bats': (d) => { const p = d.sc.people.byId('agnes'); return p ? [[[p.x + 74, p.y + 100, p.z - 150], [p.x + 66, p.y + 100, p.z - 138], [p.x + 4, p.y + 90, p.z], [p.x + 4, p.y + 90, p.z]]] : []; },
+  'p2.chapel_bats': (d) => { const p = d.sc.people.byId('agnes'), h = d.sc.sim.hero; return p ? [[[h.x - 96, 116, h.z - 176], [h.x - 90, 116, h.z - 166], [(p.x + h.x) / 2 + 10, 112, (p.z + h.z) / 2 + 30], [(p.x + h.x) / 2 + 10, 116, (p.z + h.z) / 2 + 30]]] : []; },   // (he before her, the altar's candles and the window the bats come through)
   'p2.maid_past_clear': (d, h) => { const n = near(d, h, 'agnes', h.x > 10700 ? -1 : 1); return [n.two, n.her]; },
   'p2.bride_face': (d) => { const e = d.boss(); return e ? [[[e.x + 44, 106, e.z - 126], [e.x + 36, 105, e.z - 112], [e.x, 98, e.z], [e.x, 99, e.z]]] : []; },
   'p2.case_now.1': (d) => { atCase(d); return [CASE_TWO, CASE_HIM, CASE_HER]; },
@@ -246,7 +256,7 @@ export const PAGES = {
   'p2.corridor_east': (d) => { if (d.sc.area?.id !== 'convent_now') return []; return [atGlass(d, 4560, () => inGlass(d))]; },
   'p2.maid_refused': (d, h) => { if (d.sc.area?.id !== 'convent_now') return []; const m = Math.abs(h.x - 4560) < Math.abs(h.x - 5000) ? 4560 : 5000; return [atGlass(d, m)]; },
   'p2.chapel_wind': () => [null, [[7180, 120, 900], [7196, 118, 912], [7540, 96, 1120], [7540, 96, 1120]]],   // the door in its thorns
-  'p2.stilled_enter': (d) => [null, [[8010, 110, 846], [8008, 108, 856], [7924, 74, 1120], [7924, 74, 1120], { see: [8060, 1100] }], null, null],
+  'p2.stilled_enter': (d) => [null, [[7700, 120, 960], [7708, 119, 966], [7930, 74, 1130], [7930, 74, 1130], { see: [8060, 1100] }], null, null],
   'p2.bride_sent.1': (d) => { lastMarks(d); return [
     WINDOW,
     [[10556, 112, 800], [10560, 111, 814], [10674, 125, 1200], [10674, 125, 1200]] /* her sister whole in the window over her */,

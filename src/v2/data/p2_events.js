@@ -260,9 +260,10 @@ export const P2_EVENTS = [
   /* 43 */ { id: 'ev4_chapel_bats', minute: '172-176', on: 'section.enter', match: { id: 'chapel' }, if: ['era:past', 'done:ev4_chapel_wind'], ifAny: ['!shutter_n', '!shutter_s'], steps: [
     ['moveHero', 'chapel', MARK_CHAPEL],
     ['putActor', 'agnes', 'mark_altar', { face: 'hero' }],   // (she calls out from the altar, not from the court)
-    ['say', 'p2.chapel_bats'],
-    ['if', ['!shutter_n'], [['wakeGroup', 'chapel_bats_n']]],
+    ['if', ['!shutter_n'], [['wakeGroup', 'chapel_bats_n']]],   // (they are in the air when she calls)
     ['if', ['!shutter_s'], [['wakeGroup', 'chapel_bats_s']]],
+    ['wait', 0.9],
+    ['say', 'p2.chapel_bats'],
     ['objective', 'close_shutters'],
   ] },
   /* 44 */ { id: 'ev4_shutter_n', minute: '172-176', on: 'interact', match: { event: 'chapel.shutter', id: 'shutter_n' }, if: ['era:past', '!shutter_n'], steps: [

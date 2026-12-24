@@ -313,6 +313,7 @@ export const EVENTS = [
     ['take', 'road_bell'],
     ['setFlag', 'bell_hung'],
     ['toast', '길종을 걸었습니다.', 'info'],
+    ['camera', 'bell_post', 2.4],   // MEND 3: the place is built with the bell on its post before the two speak of it
     ['say', 'grave.hang'],
     ['clearFlag', 'pending_change'],
     ['camera', 'years', 3],

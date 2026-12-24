@@ -18,7 +18,7 @@ const wallCol = (skin, x, y, z) => skin ? skinTint(skin, KMATS[SKINS[skin].mat].
 const lerp3 = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], lived = (sd, lamps = [], o = {}) => ({ mat: 'wall97', at(a, y) {
   let c = mix3(o.light ?? [1.08, 1.06, 1.03], o.dark ?? [0.88, 0.85, 0.8], sm(0.25, 0.75, vnoise(a / 150 + sd, y / 105 + sd * 2.1))); const ft = 74 * (0.5 + 0.9 * vnoise(a / 74 + sd, 4.4)), n = vnoise(a / 62 + sd, 3.1), top = o.top ?? 400;
   c = mix3(c, [0.68, 0.63, 0.55], 0.62 * (1 - sm(ft * 0.55, ft * 1.15, y))); c = mix3(c, [0.74, 0.71, 0.66], 0.6 * Math.max(0, n - 0.38) * 1.9 * sm(top - 230 * n, top, y)); c = mix3(c, [0.72, 0.66, 0.58], 0.5 * sm(0.63, 0.78, vnoise(a / 58 + sd * 3, y / 52 + 7)));
-  for (const [x, f] of lamps) { const d = y - f; if (d < -6 || d > 170) continue; const w = 15 + d * 0.14, e = (a - x - 7 * Math.sin(d / 40)) / w; c = mix3(c, [0.27, 0.23, 0.21], 0.8 * Math.exp(-e * e) * sm(-6, 16, d) * (1 - sm(40, 170, d))); }
+  for (const [x, f] of lamps) { const d = y - f; if (d < -20 || d > 130) continue; const w = 17 + d * 0.12, e = (a - x - 7 * Math.sin(d / 40)) / w; c = mix3(c, [0.27, 0.23, 0.21], 0.74 * Math.exp(-e * e) * sm(-20, 14, d) * (1 - sm(26, 130, d))); }
   return c; } });
 Object.assign(SKINS, {
   cloister97: lived(3, [[1560, 138], [2060, 138]], { top: 300, light: [1.06, 1.06, 0.98] }), mirrors97: lived(8, [2560, 2810, 2990, 3270, 3420, 4030, 4210, 4440, 4680, 4880, 5120, 5424].map((x) => [x, 138])), ward97: lived(5, [], { light: [1.02, 1.07, 1.1], dark: [0.86, 0.88, 0.88] }),
@@ -29,11 +29,11 @@ Object.assign(SKINS, {
 Object.assign(PROPS, {
   /**
    * MEND 3: the free end of a wall that is cut open for the camera and runs along z: dressed stones bind its edge, each goes through the whole wall, long and short in turn; slabs of stone lie on its top and stand a hand
-   * over its faces. (x, z) = the wall's west face and its free end; { w = 40, h, to (z where the cap ends), foot = 22 }
+   * over its faces. (x, z) = the wall's west face and its free end; { w = 40, h, to (z where the cap ends), foot = 22, door = to this height it is one jamb with the door's own stones }
    */
   wallhead(G, x, y, z, o = {}) {
     const w = o.w ?? 40, h = o.h ?? 300, y0 = y + (o.foot ?? 22), n = Math.round((h - (o.foot ?? 22)) / 27), sd = Math.round(x * 0.13 + z), S = { vary: 0.1, cell: 60 };
-    for (let i = 0; i < n; i++) { const a = y0 + (y + h - y0) * i / n, b = y0 + (y + h - y0) * (i + 1) / n, e = hash(i, sd) * 1.4, dp = (i % 2 ? 23 : 12) + 3 * hash(sd, i); G.box('trimstone', x - 2.2 - e, a, z - 2.4 - e, x + w + 2.2 + e, b, z + dp, { faces: 'FLR', ...S, k: 0.84 + 0.3 * hash(i * 1.7, sd) }); }
+    for (let i = 0; i < n; i++) { const a = y0 + (y + h - y0) * i / n, b = y0 + (y + h - y0) * (i + 1) / n, e = hash(i, sd) * 1.4, dp = b <= y + (o.door ?? 0) ? 28 : (i % 2 ? 26 : 14) + 3 * hash(sd, i); G.box('trimstone', x - 2.2 - e, a, z - 2.4 - e, x + w + 2.2 + e, b, z + dp, { faces: 'FLR', ...S, k: 0.84 + 0.3 * hash(i * 1.7, sd) }); }
     const m = Math.max(1, Math.round((o.to - z) / 64)), L = (i) => z - 7 + (o.to - z + 7) * i / m; G.box('trimstone', x - 3, y + h - 5, z - 4, x + w + 3, y + h, o.to, { faces: 'FLR', ...S, k: 0.62 });
     for (let i = 0; i < m; i++) G.box('trimstone', x - 7 + hash(i, sd), y + h, L(i) + 0.5, x + w + 7 - hash(sd, i), y + h + 9 + 1.6 * hash(i, 4 + sd), L(i + 1) - 0.8, { faces: 'FLRT', ...S, k: 0.9 + 0.24 * hash(i, sd + 2) });
   },

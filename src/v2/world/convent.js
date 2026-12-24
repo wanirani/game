@@ -31,7 +31,7 @@ export function convent(era = 'now', flags = {}) {
     const h = o.h ?? 300, a = o.a ?? DZ0, b = o.b ?? DZ1, j = o.jamb ?? 44, dh = 172, w = 40;
     add(chunk, a - j > z0 && { t: 'wall', x, z: z0, w, d: a - j - z0, h: 54, collideH: 1000, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces: 'FLR', coping: true } },
       { t: 'wall', x, z: a - j, w, d: j, h, collideH: 1000, mat: 'plaster', kit: lime('FLR', skins(x, a - j, w, j)) }, b < z1 && { t: 'wall', x, z: b, w, d: z1 - b, h, collideH: 1000, mat: 'plaster', kit: lime('FLR', skins(x, b, w, z1 - b)) },
-      { t: 'wall', x, z: a, w, d: b - a, y: dh, h: h - dh, mat: 'plaster', kit: lime('LR', skins(x, a, w, b - a)) }, floor(x, a, w, b - a, 'slabs', { kit: { skirt: false } }), deco('doorframe', x + 20, 0, (a + b) / 2, { w: b - a, h: dh, d: w }), deco('wallhead', x, 0, a - j, { h, to: z1 }), shut(x, z0 - 60, w, 60),
+      { t: 'wall', x, z: a, w, d: b - a, y: dh, h: h - dh, mat: 'plaster', kit: lime('LR', skins(x, a, w, b - a)) }, floor(x, a, w, b - a, 'slabs', { kit: { skirt: false } }), deco('doorframe', x + 20, 0, (a + b) / 2, { w: b - a, h: dh, d: w }), deco('wallhead', x, 0, a - j, { h, to: z1, door: 206 }), shut(x, z0 - 60, w, 60),
       o.pier && { t: 'wall', x, z: o.pier, w, d: z1 + 40 - o.pier, y: h, h: TALL - h, mat: 'plaster', kit: lime('FLR', { ...skins(x, o.pier, w, 40), plinth: 0 }) });   // 12-23: the pier over it where two far walls meet (a black slit stood there, the night behind the house)
   };
   const front = (chunk, x, z, w) => shut(x, z - 60, w, 60, { chunk });

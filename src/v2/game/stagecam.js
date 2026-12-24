@@ -330,7 +330,7 @@ export class StageCam {
     if (st !== undefined && st !== null) {   // PIECE 2: the picture of this page is set
       this.pend = false; this.kindOf = this.kindOf === 'voice' && d.who !== 'narrator' ? 'say' : this.kindOf; if (open) this._faces(true);
       if (st === 'keep' && this.sh !== null) { this._did(d, 'keep'); return; }
-      if (st !== 'keep' && st !== this.sh) { this._geom(); const E = this.E, a = st[0], l = st[2]; this.sh = st; E[7] = l[0]; E[8] = l[1]; E[9] = l[2]; E[10] = Math.hypot(l[0] - a[0], l[1] - a[1], l[2] - a[2]); if (st[4]?.on) st[4].on(this); if (st[4]?.see) this._faces(true); this.kind = 'set'; this.free = true; this.cut = true; this.cutT = 0; this.shotT = 0; this.nCut++; this.drift[0] = this.drift[1] = 0; this.at = null; this._halos(this.S ?? { x: l[0], z: l[2] }, 0.42); }
+      if (st !== 'keep' && st !== this.sh) this._pic(st);
       this._did(d, 'set'); return;
     }
     this.sh = null;
@@ -341,6 +341,8 @@ export class StageCam {
     else this.pend = newOne ? this.len > 6 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : false;   // (over his shoulder he who answers would be seen from behind: a short word has its picture too)
     if (open && this.S && this.L && this.len > 22) this.pend = true;
   }
+  /** a picture that is set: under a cut (MEND 3: `then: [seconds, picture]` in its options = a second picture on the same page) */
+  _pic(st) { this._geom(); const E = this.E, a = st[0], l = st[2]; this.sh = st; E[7] = l[0]; E[8] = l[1]; E[9] = l[2]; E[10] = Math.hypot(l[0] - a[0], l[1] - a[1], l[2] - a[2]); if (st[4]?.on) st[4].on(this); if (st[4]?.see) this._faces(true); this.kind = 'set'; this.free = true; this.cut = true; this.cutT = 0; this.shotT = 0; this.nCut++; this.drift[0] = this.drift[1] = 0; this.at = null; this._halos(this.S ?? { x: l[0], z: l[2] }, 0.42); }
   _did(d, how) { if (this.log.length < 3000) this.log.push([this.sc.area?.id ?? '', d.who ?? '', this.len, 'set', how, String(d.text ?? '').slice(0, 18)]); }
   /** a film ended on a picture of just these two: the talk begins in it, without a cut */
   _holds() {
@@ -441,7 +443,7 @@ export class StageCam {
     if (this.nodT > -9) this.nodT -= dt;
     const by = S && S.k !== 'hero' && (this.kind === 'near' || this.kind === 'close' || this.kind === 'over'), nods = L && L.k === 'hero' && this.nodT < 0 && this.nodT > -2.6, was = this.heroClips?.idle ?? null;
     const hs = S && S.k === 'hero' && say && C.talk1 ? 'talk1' : by ? (nods ? 'quietnod' : 'quiet') : nods && C.nod ? 'nod' : '';
-    this._heroClip(this.sc.people?.hand?.hero ?? hs); const o = this.sh !== null ? this.sh[4] : undefined; if (o !== undefined) this._acts(o);
+    this._heroClip(this.sc.people?.hand?.hero ?? hs); const o = this.sh !== null ? this.sh[4] : undefined; if (o !== undefined) this._acts(o); if (o !== undefined && o.then !== undefined && this.lineT > o.then[0]) this._pic(o.then[1]);
     if (this.cut && was !== null && ha.anim.cur === was && this.heroClips.idle !== was) ha.anim.play('idle', { fade: 0 });   // the new picture opens with him already standing as he will stand in it
   }
   /** what a picture asks of the bodies in it: { hero: clip, act: { id: clip } } */

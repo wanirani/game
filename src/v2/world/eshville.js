@@ -141,7 +141,7 @@ export function eshville(era, flags = {}) {
     fire('out', 'fire_h1a', 284, 72, 297, 36, 56); fire('out', 'fire_h1roof', 196, 206, 344, 200, 84, 520); fire('out', 'fire_ruin', 440, 92, 340, 116, 64, 380);
     fire('out', 'fire_h3a', 1028, 74, 297, 36, 60); fire('out', 'fire_h3roof', 1296, 226, 342, 220, 90, 540);
     if (!out) for (const [x, z] of [[230, 120], [760, 200], [1180, 60]]) anchors.push({ id: 'embers_' + x, kind: 'embers', x, y: 0, z, size: 1 });
-    add('street', { t: 'prop', mesh: 'bales', ox: -14, x: 3060, z: 262, h: 54, solid: 34, solidZ: 16 });   // (BREAK: the crate at 2150 and the sacks at 1960 are breakables now)
+    add('street', { t: 'prop', mesh: 'bales', ox: -14, x: 3060, z: 262, h: 54, solid: 34, solidZ: 16, solidH: 49.6 });   // (BREAK: the crate at 2150 and the sacks at 1960 are breakables now)
     add('east', { t: 'prop', mesh: 'wreck', x: 4560, z: 200, w: 140, solid: 64, solidZ: 26, solidH: 60, ...(out ? { fire: false } : { light: FIRE(440, 2.0) }) }, { t: 'prop', mesh: 'cart', x: 3560, z: 830, h: 104, solid: 90, solidZ: 36 });   // (BREAK: the barrel at 4080, 846 and the sacks at 4340, 842 are breakables now)
     if (!out) anchors.push({ id: 'fire_sq', kind: 'fire', x: 4570, y: 20, z: 190, size: 1.1, light: true });
     anchors.push({ id: 'red_moon', kind: 'glow_red', x: 3900, y: 900, z: 2600, size: 4 });
@@ -149,7 +149,7 @@ export function eshville(era, flags = {}) {
     add('out', { t: 'prop', mesh: 'hay', x: 430, z: 262, h: 62, solid: 34, solidZ: 16 }, { t: 'prop', mesh: 'harvest', x: 330, z: 266, h: 46, solid: 30, solidZ: 12 },
       { t: 'prop', mesh: 'cart', x: 820, z: 252, h: 104, solid: 90, solidZ: 36 }, { t: 'prop', mesh: 'goods', x: 1040, z: 250, h: 92, solid: 64, solidZ: 40, solidH: 70, flip: true },
       { t: 'prop', mesh: 'plaguepost', x: 1290, z: 264, h: 200, solid: 10, solidZ: 10 });
-    add('street', { t: 'prop', mesh: 'stall', x: 2240, z: 258, h: 130, w: 140, solid: 72, solidZ: 23 }, { t: 'prop', mesh: 'bales', ox: -14, x: 3060, z: 262, h: 54, solid: 34, solidZ: 16 });   // (BREAK: the sacks at 1960 that read as untextured jars are real clay jars now - breakables below)
+    add('street', { t: 'prop', mesh: 'stall', x: 2240, z: 258, h: 130, w: 140, solid: 72, solidZ: 23 }, { t: 'prop', mesh: 'bales', ox: -14, x: 3060, z: 262, h: 54, solid: 34, solidZ: 16, solidH: 49.6 });   // (BREAK: the sacks at 1960 that read as untextured jars are real clay jars now - breakables below)
     add('east', { t: 'prop', mesh: 'plaguepost', x: 4560, z: 200, h: 220, code: true, solid: 10, solidZ: 10 }, { t: 'prop', mesh: 'stall', x: 3500, z: 836, h: 130, w: 140, solid: 72, solidZ: 23 }, { t: 'prop', mesh: 'stall', x: 4300, z: 836, h: 130, w: 140, solid: 72, solidZ: 23 },
       { t: 'prop', mesh: 'hay', x: 3624, z: 850, h: 62, solid: 34, solidZ: 16 }, { t: 'deco', mesh: 'candles', x: 3900, z: 400, light: { r: 180, i: 1.0, y: 20 } });
     add('east', { t: 'deco', mesh: 'candles', x: 3832, y: 84, z: 1612, n: 5, light: { r: 200, i: 1.1, y: 20 } }, { t: 'deco', mesh: 'candles', x: 3968, y: 84, z: 1612, n: 5, light: { r: 200, i: 1.1, y: 20 } },   // at the door's jambs (they stood at 3760 / 4040, where the braziers' legs are now)

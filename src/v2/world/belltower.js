@@ -106,7 +106,7 @@ export function belltower(era = 'now', flags = {}) {
     },
     spawns: { default: { x: 360, z: 80, face: N, section: 'stairs' }, bottom: { x: 360, z: 80, face: N, section: 'stairs' }, top: { x: 360, z: ZT + 60, face: N, section: 'top' } },
     exits: [{ id: 'to_eshville', ...rect(290, 0, 140, 36), to: 'eshville_' + era, spawn: 'from_belltower', label: '성당 앞', locked: null }],
-    actors: fell ? [] : [{ id: 'elise', model: 'elise', x: 232, z: ZT + 222, face: S, talk: 'elise.promise', pose: 'idle' }],   // at the rope (DATA_FORMAT 12)
+    actors: fell ? [] : [{ id: 'elise', model: 'elise', x: 256.4, z: ZT + 235, face: [0.94, -0.34], talk: 'elise.promise', pose: 'rope' }],   // at the rope (DATA_FORMAT 12) · MEND 3: both hands on it (game/rope.js holdRope: it hangs 0.25 m before her, at x 270, z ZT + 230)
     enemies: bats,
     triggers: fell ? [] : [{ id: 'tower_roost', ...rect(0, zOf(2), W, 50), event: 'tower.roost', wake: 'tower_roost' }, { id: 'tower_top', ...rect(0, ZT + 20, W, 60), event: 'tower.top', wake: 'tower_bats' }],
     interact: [],

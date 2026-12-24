@@ -10,8 +10,8 @@ import { sisterTint, personBody } from '../char3d/standins.js';
 import { blanket, HANDED, ways, thing, sash, train, CLOTH, gear } from '../char3d/held.js';
 import { fistOf } from '../char3d/hands.js';
 import { dyeOf } from '../char3d/dyes.js';
-import { Rope, armsOf } from './rope.js';
-const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack', table: 'seat_bowl' };   // table: at a table with a bowl before her (char3d/seats.js, made for this body when she is placed)
+import { Rope, armsOf, holdRope } from './rope.js';
+const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack', table: 'seat_bowl', rope: 'idle' };   // table: at a table with a bowl before her (char3d/seats.js, made for this body when she is placed)
 /** PIECE 2: a whip ring is offered only where the whip reaches it and it carries him somewhere else: not to a man who stands on the bank it leads to (one who stands below or above it is let through) */
 const ringServes = (d, h) => { if (h.hookId == null) return false; const L = d.landing; if (!L) return true; const x = L.x - h.x, z = L.z - h.z; return x * x + z * z > 25600 || Math.abs((L.y ?? 0) - h.y) > 40; };
 const TURNS = { idle: 1, talk: 1, lantern: 1, work: 1, pack: 1 };   // poses that may turn to look at the hero (kneeling / sitting people only turn the head by staying put)
@@ -57,7 +57,7 @@ export class People {
       const pose = POSE[d.pose] ? d.pose : 'idle'; let clip = 'idle'; const seat = pose === 'table' ? seatOf(a3, 'bowl', d.at ?? null) : null; const st = STAND[d.id] ?? STAND[d.model]; clip = seat ?? (pose === 'idle' && a3.asset.clips[st] ? st : a3.asset.clips[POSE[pose]] ? POSE[pose] : 'idle');   // `at: { bench, board, edge }` = the table's own measures when it is not the supper's
       // MEND 2: a row's `nap: { bench, front, back, wakes }` (world px; bench = the top of the seat, front = where it ends before her, back = how far she sits back on it): asleep on it under a wool blanket (seats.js nap, held.js blanket)
       const nap = d.nap ? { clip: seatOf(a3, 'nap', d.nap), wake: d.nap.wakes ? seatOf(a3, 'wake', d.nap) : null, flag: d.nap.wakes ?? '', cloth: null } : null; if (nap !== null) { clip = nap.clip; const u = 1 / a3.scale, N = d.nap; nap.cloth = sc.cr ? blanket(sc.cr, a3, clip, { bench: N.bench * u, front: N.front * u }) : null; }
-      const way = d.way ?? (pose === 'cower' ? 'cower' : null); if (way !== null) clip = floorOf(a3, way);   // MEND 2: on the ground, each by the bones of this body (seats.js FLOOR): `way` = cower | hurt | tend
+      const way = d.way ?? (pose === 'cower' ? 'cower' : null); if (way !== null) clip = floorOf(a3, way); if (pose === 'rope') clip = holdRope(a3);   // MEND 2: on the ground, each by the bones of this body (seats.js FLOOR): `way` = cower | hurt | tend
       a3.dx = f[0] / l; a3.dz = f[1] / l; a3.anim.play(clip, { fade: 0, restart: true }); a3.anim.update(pose === 'kneel' || pose === 'cower' ? 5 : Math.random() * 3);
       a3.tintK = body === 'sera' ? null : Array.isArray(d.tint) ? d.tint : sisterTint(d.id);   // (PIECE 2: Sera's white cloth is held back by itself, cast.js CLOTH: the grey over her whole body took the blue and the warm light of the room with it)   // (CAST-A: the seven sisters each in cloth of their own; also clears what a pooled body kept)
       a3.opt.dye = dyeOf(d.id, body);   // (the villagers' wool in a colour of its own; also clears what a pooled body kept)
