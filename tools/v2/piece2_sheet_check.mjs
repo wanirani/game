@@ -29,7 +29,7 @@ const note = (t) => notes.push(t);
 /** the page rule's width (tools/v2/story_check.mjs): Hangul and other wide characters 1, everything else 0.5 */
 const width = (s) => { let w = 0; for (const ch of s) { const c = ch.codePointAt(0); w += (c >= 0x1100 && c <= 0x11ff) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3) || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xff00 && c <= 0xff60) ? 1 : 0.5; } return w; };
 const ticks = (s) => [...s.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
-const BUTTONS = ['공격', '점프', '구르기', '솜씨', '종', '다음 적'];
+const BUTTONS = ['공격', '점프', '구르기', '등불', '걸기', '종', '다음 적'];
 
 // ───────────────────────── the sheet ─────────────────────────
 if (!fs.existsSync(SHEET)) { console.log('FAIL: ' + SHEET + ' does not exist'); process.exit(1); }

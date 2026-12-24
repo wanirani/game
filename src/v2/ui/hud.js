@@ -23,7 +23,7 @@ function clear(i, n, x, y, w, h) {
 const NUM_SLOTS = 40, CALL_SLOTS = 10, TOAST_SLOTS = 3, PROMPT_SLOTS = 4;
 const KEY_NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', Enter: 'Enter', Escape: 'Esc', Tab: 'Tab' };
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start'];
-const LESSON_ICON = { sera_staff: 'staff', sera_light: 'lantern' };
+const LESSON_ICON = { sera_staff: 'staff', sera_light: 'lantern', call: 'lantern', thorn: 'lantern', mirror_light: 'lantern', candle_light: 'lantern', 'first.call': 'lantern' };   // (12-24: the lessons of the light showed the whip's hook)
 const PROMPT_ICON = { attack: 'attack', jump: 'jump', dash: 'roll', guard: 'guard', skill1: 'hook', ult: 'bell', lock: 'next', interact: 'interact', confirm: 'interact', menu: 'pause', skill2: 'burst' };
 
 export function createCanvasHud(game, opts = {}) {

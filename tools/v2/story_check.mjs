@@ -364,7 +364,7 @@ for (const [id, p] of Object.entries(TEXT.prompts || {})) {
   for (const t of chapterTitles.keys()) if (!seenCh.has(t)) err(`TEXT.chapters "${t}" is shown by no sequence`);
   for (const ev of EVENTS) for (const st of ev.steps || []) if (st[0] === 'banner' && st[1] === 'dead' && (st[2] !== TEXT.death.title || st[3] !== TEXT.death.sub)) err(`${ev.id}: dead banner differs from TEXT.death`);
 }
-const BUTTONS = ['공격', '점프', '구르기', '솜씨', '종', '필살기', '다음 적'];
+const BUTTONS = ['공격', '점프', '구르기', '등불', '걸기', '종', '필살기', '다음 적'];
 for (const [id, p] of Object.entries(TEXT.prompts || {})) for (const m of (p.tip || '').matchAll(/「([^」]+)」/g)) if (!BUTTONS.includes(m[1])) err(`TEXT.prompts.${id}: 「${m[1]}」 is not a button name (${BUTTONS.join(' ')})`);
 
 // years and names written one way
@@ -765,7 +765,7 @@ function ownerScript() {
   }
   L.push('', '## 덧붙임 1 — 사람과 말투', '', '| 사람 | 밤 | 말투 |', '|---|---|---|');
   for (const p of Object.values(PEOPLE)) if (p.name) L.push(`| ${p.name} (${p.title}) | ${p.eras.map((e) => (e === 'now' ? '오늘 밤' : '그 밤')).join(' · ')} | ${p.voice} |`);
-  L.push('', '## 덧붙임 2 — 단추 안내 글 (터치 단추 이름: 공격 · 점프 · 구르기 · 솜씨 · 종 · 다음 적)', '', '| 배우는 것 | 화면에 뜨는 글 |', '|---|---|');
+  L.push('', '## 덧붙임 2 — 단추 안내 글 (터치 단추 이름: 공격 · 점프 · 구르기 · 등불(고리 곁에서는 걸기) · 종 · 다음 적)', '', '| 배우는 것 | 화면에 뜨는 글 |', '|---|---|');
   for (const [id, p] of Object.entries(TEXT.prompts)) L.push(`| ${p.label || id} | ${p.tip} |`);
   L.push('', '## 덧붙임 3 — 물건', '', '| 이름 | 한 줄 |', '|---|---|');
   for (const it of Object.values(ITEMS)) L.push(`| ${it.name} | ${it.desc} |`);

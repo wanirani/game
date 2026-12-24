@@ -247,6 +247,7 @@ export class StoryHost {
   /** the lesson of a control (12-23): what a button does stays on the screen until it could be read and was done once; a display without lessons shows the old short notice */
   teach(text, o) {
     const sc = this.sc, h = sc.sim?.hero, L = this.les; if (!sc.hud.lesson) { sc._toast(text, 'info'); return; }
+    if (o.id === 'echo' || o.id === 'call') this.model.first[o.id] = true;   // (the story has told him: nothing more at the first use)
     this.note('notice', text); sc.hud.lesson(text, o); L.id = o.id; L.a = o.action; L.until = o.until ?? null; L.on = !!o.action || o.id === 'move' || L.until !== null;   /* (a line that is only read waits for nothing: it held the lesson of the great blow back until the story's next prompt) */ L.x = h?.x ?? 0; L.z = h?.z ?? 0;
   }
   _lessonTick() {
@@ -258,6 +259,12 @@ export class StoryHost {
   _burstTick() {
     const sc = this.sc, s = sc.state, M = this.model, h = sc.sim?.hero; if (M.burst || !s.pad.burst.full || !(s.left > 0 || s.boss !== null) || !h || h.dead || h.act === 'ult' || this.les.on || this.st.busy || this.locks() || sc.hud.modal || s.cross || !sc.ready) return;
     const p = this.STORY.TEXT?.prompts?.burst; M.burst = true; if (p) this.teach(p.tip, { id: 'burst', label: p.label, action: p.action, until: 'ult' });
+  }
+  /** 12-24: he rings the short bell or calls her light for the first time in a game, long before the story comes to teach it (the bell 36 minutes in): one or two short sentences say what that just did.
+   *  Once each (model.first, kept in save.scr; an old save is told once as well). Not over another lesson: then at the next use */
+  firstUse(id) {
+    const M = this.model, hud = this.sc.hud, p = this.STORY.TEXT?.first?.[id]; if (!p || M.first[id] || this.sc.heroId !== 'kael' || !hud.lesson || this.les.on || this.st.busy || this.locks() || hud.modal || hud.info?.().lesson) return;
+    M.first[id] = true; this.note('notice', p.tip); hud.lesson(p.tip, { id: 'first.' + id, label: p.label, action: p.action }); hud.lessonDone('first.' + id);
   }
   /** ULT: he has used it: the lesson goes at once, it does not lie over the blow; a player who found it by himself needs none */
   ultUsed() { this.model.burst = true; if (this.les.on && this.les.id === 'burst') this.les.on = false; this.sc.hud.lessonDone?.('burst', true); }
@@ -408,7 +415,7 @@ export class StoryHost {
       // PIECE 2 (PIECE2 10.2): who answers the call, how far her light reaches - the rules hear it at once; playAs: the swap under a veil (duo.js; `cans.playAs`); false = nothing to do, the story goes on by itself
       caller() { sc.grown(); }, callLevel() { sc.grown(); }, playAs(id, done) { H.note('playAs', String(id ?? '')); return sc.duo.play(id, done); },
       hideActor(id, area) { sc.setActor(id, area ?? sc.area?.id, 'hide'); }, showActor(id, area) { sc.setActor(id, area ?? sc.area?.id, 'show'); },
-      prompt(p) { if (!p) { H.les.on = false; sc.hud.lessonDone?.(H.les.id); } if (!p || !p.action) { H.pillOn = false; return; } H.pill.action = p.action; H.pill.label = p.label ?? ''; H.pillOn = true; H.pillT = 20; H.note('prompt', p.label, p.action); },
+      prompt(p) { if (!p) { H.les.on = false; sc.hud.lessonDone?.(H.les.id); } if (!p || !p.action) { H.pillOn = false; return; } H.pill.action = p.action; H.pill.label = p.label ?? ''; H.pill.icon = p.action === 'skill1' && p !== H.STORY.TEXT?.prompts?.hook ? 'call' : undefined; H.pillOn = true; H.pillT = 20; H.note('prompt', p.label, p.action); },
       objective(text, id) { H.objective = text || ''; if (text) H.note('objective', text); },
       onFlag(name) { H.model.touch(); if (H.world.has(name)) H._worldChanged(name); sc.grown(); },   // (SCREENS: a flag may list a blank or write the half of one)
       // SCREENS: the bag. A thing given -> the card 「<name>을 얻었습니다.」 with its picture (true = shown here: the runner adds no notice of its own); a thing taken ->

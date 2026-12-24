@@ -305,7 +305,7 @@ GDD §4 ②, line 164: that night the mirror room's shutters are propped with a 
 
 - **The entrance** (film `bride_mirror`, once per save): her back to us before four mirrors; the four reflections turn their heads to him one after another; push in on the last; her name.
 - **Her two looks.** *Young* while any of the four mirrors is dark: her health cannot be brought under **50 %** — a pale flash, once the notice 「거울이 어두우면 신부는 시들지 않습니다.」. *Her true age* from the moment all four are lit.
-- **Act 1** (young): `lash`, `bloom`, `waltz`, `step`. Fill the gauge with the whip → 「솜씨」 near a mirror puts Sera's light on that glass. **The aim is §7.1's: an unlit mirror within 260 in front of him comes before the locked boss, and wears a thin amber rim before the press** (without this the light falls on her feet and nobody knows why nothing happens). Sera calls once a mirror: 「하나!」 「둘!」 「셋!」. A mirror lit while Elsebeth is within 300 of it or inside it: 2.6 s stagger. Earliest end of the act about 20 s (three 6 s rests).
+- **Act 1** (young): `lash`, `bloom`, `waltz`, `step`. Fill the gauge with the whip → 「등불」 near a mirror puts Sera's light on that glass. **The aim is §7.1's: an unlit mirror within 260 in front of him comes before the locked boss, and wears a thin amber rim before the press** (without this the light falls on her feet and nobody knows why nothing happens). Sera calls once a mirror: 「하나!」 「둘!」 「셋!」. A mirror lit while Elsebeth is within 300 of it or inside it: 2.6 s stagger. Earliest end of the act about 20 s (three 6 s rests).
 - **The fourth mirror pays at once** (`bride_ages`): each lit glass has thrown one amber beam across the dark floor; now four meet on her; her shadow grows old before she does; **her bar runs down to 50 % in 1.2 s**, she screams, the old face stands there. Notice 「거울이 비었다 — 세월이 돌아온다」.
 - **Act 2**: `drain` first, then `lash`, `bloom` × 5 circles, `drain`, `lastwaltz`; no `step`. Pauses 0.25 s shorter.
 - **Where the player plays Sera.** At 15 %: `bind` (event `bossBind`). The player is Sera **in the same fight** (the kit is swapped in place, no new Sim), at the room's south door, which is shut. The hunter stays in the picture. Elsebeth uses `lash` and `bloom` only, at 0.85 pace. Sera's lantern must **stand on Elsebeth twice**: each time 1.6 s stagger and the thorns burn back by half. It should take **12–18 s**. After the second: `bossUnbind` — the hunter again, and **Elsebeth stands staggered 2.5 s before him: the last blow is his**. A fall as Sera: back to the start of the bind.
@@ -322,7 +322,7 @@ GDD §4 ②, line 164: that night the mirror room's shutters are propped with a 
 
 ### 7.1 The lantern's rules (PLAY)
 
-- The call is 「솜씨」 where no whip ring is in reach. **It works anywhere, as today** (the owner's answer): one resonance cell, the rest of its level. Sera steps out of the swell of light at its edge, lifts the lantern, stays while the light stands and leaves; she never needs a path.
+- The call is 「등불」 where no whip ring is in reach. **It works anywhere, as today** (the owner's answer): one resonance cell, the rest of its level. Sera steps out of the swell of light at its edge, lifts the lantern, stays while the light stands and leaves; she never needs a path.
 - **Aim, in this order:** (1) the nearest unlit mirror, candle or thorn within 260 of him and inside the 120° before him (the stick, else his face), or within 110 of him whatever way he looks; (2) the locked enemy within 260; (3) 80 px ahead. **What would be lit wears a thin amber rim before the press.**
 - **At a lantern stand** (within its `r` 120): no cell, 2 s rest (`standCd`), aim as above but all round.
 - The light acts on what it covers: **ghosts** are shown and held · a **candle** catches · a **thorn** hedge shrinks and its box goes off · a **mirror** turns to plain silver and refuses the maids and the bride (one light lights ONE mirror, the one that was aimed at, even where two stand inside its circle) · **fog** opens for the light's stay (in the contract, placed nowhere).
@@ -348,7 +348,7 @@ Joining also puts her bust with one to three pips on the skill button, moves her
 |---|---|
 | 「공격」 | three blows of her staff; the third is a wide arc of light (150°, r 120) that holds ghosts for 0.6 s. Reach 70 % of the whip's; damage 0.85 of the hunter's blow of the same number, untempered |
 | 「점프」 · 「구르기」 | as his. She does not guard or parry |
-| 「솜씨」 | her lantern at her own feet: a dome of the call's radius at her level for 5 s, then 4 s rest; **no gauge**. Ghosts inside are held, candles inside catch, the bride inside staggers |
+| 「등불」 | her lantern at her own feet: a dome of the call's radius at her level for 5 s, then 4 s rest; **no gauge**. Ghosts inside are held, candles inside catch, the bride inside staggers |
 | 「종」 | **the place stays, greyed.** A press shows once 「세라에게는 종 조각이 없습니다.」 |
 
 Her stretch should last **80–100 s, never minutes**: between two domes she is not helpless, because each candle's circle shows and opens the ghosts. Her candles are his (one row of health). A fall puts her back at the chapel's west door with the candles already lit still lit. She cannot leave: the hunter holds the west door. No whip is drawn for her.
@@ -808,7 +808,7 @@ Shots that are no film: `mirror_bars` (a look through the bars in `ev4_blown`), 
 
 ### 8.5 The lessons (panel `kind: 'tip'`, `storyhost.teach`)
 
-A panel stays until the deed was done once, 18 s at most, and only one at a time. `action` = the pad's own action (`skill1` = 「솜씨」, `attack` = 「공격」, `ult` = 「종」); **`until` = the event that closes it** (a new field: a press that lit nothing does not count).
+A panel stays until the deed was done once, 18 s at most, and only one at a time. `action` = the pad's own action (`skill1` = 「등불」, `attack` = 「공격」, `ult` = 「종」); **`until` = the event that closes it** (a new field: a press that lit nothing does not count).
 
 | lesson | taught in | action · until | peace? |
 |---|---|---|---|
@@ -1140,11 +1140,11 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
   "reusedObjectives": ["ring_big_bell"],
   "prompts": {
     "temper": {"action": null, "until": null, "label": "벼림", "tip": "그 밤 대장간에 맡기면 백 년 묵힌 쇠가 됩니다."},
-    "thorn": {"action": "skill1", "until": "play.light:thorn", "label": "가시", "tip": "등불대에서 「솜씨」를 누르면 등불이 가시를 걷어 냅니다."},
+    "thorn": {"action": "skill1", "until": "play.light:thorn", "label": "가시", "tip": "등불대에서 「등불」을 누르면 빛이 가시를 걷어 냅니다."},
     "mirror_read": {"action": null, "until": null, "label": "거울", "tip": "거울에는 다른 밤의 같은 자리가 비칩니다."},
-    "mirror_light": {"action": "skill1", "until": "play.light:mirror", "label": "거울 비추기", "tip": "거울 가까이에서 「솜씨」를 누르면 등불을 비춥니다."},
-    "candle_light": {"action": "skill1", "until": "play.light:candle", "label": "초 켜기", "tip": "초 가까이에서 「솜씨」를 누르면 초에 불이 붙습니다."},
-    "sera_light": {"action": "skill1", "until": "play.light:candle", "label": "세라의 등불", "tip": "「솜씨」를 누르면 세라의 발밑에 등불이 켜집니다."},
+    "mirror_light": {"action": "skill1", "until": "play.light:mirror", "label": "거울 비추기", "tip": "거울 가까이에서 「등불」을 누르면 거울을 비춥니다."},
+    "candle_light": {"action": "skill1", "until": "play.light:candle", "label": "초 켜기", "tip": "초 가까이에서 「등불」을 누르면 초에 불이 붙습니다."},
+    "sera_light": {"action": "skill1", "until": "play.light:candle", "label": "세라의 등불", "tip": "「등불」을 누르면 세라의 발밑에 불이 켜집니다."},
     "sera_staff": {"action": "attack", "until": null, "label": "세라의 지팡이", "tip": "「공격」을 누르면 촛불을 끄러 오는 유령을 칩니다."},
     "stilled": {"action": "ult", "until": "play.stilled", "label": "멈춘 자리", "tip": "멈춘 자리에서 「종」을 짧게 누르면 그 밤이 다시 흐릅니다."},
     "inn_night": {"action": null, "until": null, "label": "여관의 밤", "tip": "여관의 밤에 이야기를 들으면 등불이 자랍니다."}

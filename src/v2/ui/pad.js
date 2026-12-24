@@ -14,12 +14,14 @@ export const BUTTONS = [
   { id: 'attack', act: 'attack', d: 92, icon: 'attack', label: '공격', ox: 0, oy: 0, tier: 0, tint: 'ruby', iconK: 0.74 },
   { id: 'jump', act: 'jump', d: 66, icon: 'jump', label: '점프', ox: 96, oy: -8, tier: 0, iconK: 0.7 },
   { id: 'roll', act: 'dash,guard', d: 66, icon: 'roll', label: '구르기', ox: 72, oy: 70, tier: 1, iconK: 0.76 },
-  { id: 'skill', act: 'skill1', d: 62, icon: 'hook', label: '솜씨', ox: 44, oy: 152, tier: 2, iconK: 0.74 },
+  { id: 'skill', act: 'skill1', d: 62, icon: 'hook', label: '등불', ox: 44, oy: 152, tier: 2, iconK: 0.74 },
   { id: 'bell', act: 'ult', d: 62, icon: 'bell', label: '종', ox: 162, oy: 54, tier: 1, iconK: 0.72 },
   { id: 'burst', act: 'skill2', d: 64, icon: 'burst', label: '필살기', ox: 130, oy: 134, tier: 2, iconK: 0.8 },   // ULT: over the bell, left of the skill (docs/v2/UI_API.md 11.4)
   { id: 'lock', act: 'lock', d: 46, icon: 'next', label: '다음 적', ox: -10, oy: 82, tier: 1, iconK: 0.74 },
   { id: 'pause', act: '', d: 46, icon: 'pause', label: '멈춤', corner: true, iconK: 0.62 },
 ];
+/** the skill button is named for what a press does right now, like its picture: Sera's light, or the whip thrown at a ring in reach (12-24: it read 「솜씨」 for both, which told nobody anything). Both names are two letters wide */
+export const SKILL_NAME = { call: '등불', hook: '걸기' };
 const MIN_D = 44, MARGIN = 20, HIT_PAD = 8, DEAD = 10, CD_STEPS = 40, MOON_STEPS = 30, HALO = 1.52;   // MOON_STEPS: the moon's arc (about one step a blow); HALO: the halo's reach in radii of the button
 const FACE = { x: 0.6, y: 0.255, w: 0.44 };   // where a bust's face lies in its picture (shares of the picture)
 const GOLD_PLATE = { rim: '#f6d88c', color: '#ffe9ae' };   // ULT: the name plate of a full moon
@@ -385,6 +387,7 @@ export function createPad(game, opts = {}) {
         const dis = !!v.disabled, none = !!v.none;   // PIECE 2: none = the one who is played has nothing for this place (Sera: no bell). Drawn greyed, but the press goes to the rules as ever: her kit answers with noBell (src/v2/play/heroes.js)
         let icon = b.def.icon;
         if (id === 'skill' && v.mode === 'call') icon = 'call'; else if (id === 'bell' && v.mode === 'long') icon = 'bell_long'; else if (id === 'roll' && v.mode === 'guard') icon = 'guard'; else if (id === 'attack' && v.mode === 'staff') icon = 'staff';
+        if (id === 'skill') { const nm = icon === 'hook' ? SKILL_NAME.hook : SKILL_NAME.call; if (nm !== b.label) { b.label = nm; if (S.L) b.lw = plateWidth(b.ctx, nm, S.L.labelPx); b.dirty = true; } }
         if (cd !== b.cd || ch !== b.charge || dis !== b.disabled || none !== b.none || icon !== b.icon) {
           if (dis && !b.disabled && b.down) press(b, false, -1, true);
           b.cd = cd; b.charge = ch; b.disabled = dis; b.none = none; b.icon = icon; b.dirty = true;
