@@ -154,8 +154,8 @@ const close = (d, S, L, o = {}) => {
     let c = Math.abs(Math.abs(g) - 32) * 0.8 + Math.abs(k - 1) * 90 + (v - up) * 1.2 + (sz > 0 ? sz * 26 : 0) + (sz > 0.6 ? 300 : 0) + (shield && g > 0 ? 46 : 0); if (c >= best) continue;
     const gy = groundAt(sc.W, ex, ez, ey + 40); if (Number.isFinite(gy) && ey < gy + 24) continue; if (d._ray(ex, ey, ez, ex + 1, ey - 1, ez) || d._ray(ex, ey, ez, S.x, S.hy, S.z)) continue;
     for (const q of [-0.3, 0.3]) if (d._ray(ex, ey, ez, S.x - sz * q * D, S.hy - 8, S.z + sx * q * D)) c += 34; if (d._ray(ex, ey, ez, S.x, S.hy - 30, S.z)) c += 60;
-    const who = (q) => { if (q === S.p || q === S.e || (q === h && S.k === 'hero') || Math.abs(q.y - S.y) > 110) return; const n = d._near2(ex, ez, S.x, S.z, q.x, q.z), l = Math.hypot(q.x - ex, q.z - ez); if (n < 26) c += 220; else if (n < 44) c += 44; if (l < 62) c += 200; };
-    who(h); for (const q of sc.people.list) if (q.on) who(q); for (const q of sc.sim.enemies) if (!q.dead && q.state !== 'dead') who(q);
+    const who = (q) => { if (q === S.p || q === S.e || (q === h && S.k === 'hero') || Math.abs(q.y - S.y) > 110) return; const n = d._near2(ex, ez, S.x, S.z, q.x, q.z), l = Math.hypot(q.x - ex, q.z - ez); if (n < 26) c += 220; else if (n < 44) c += 44; if (l < (q.id === 'bran' || q.who === 'bran' ? 104 : 62)) c += 200; };   // (his hammer reaches further than he)
+    who(h); { const A = sc.sim.ally; if (A && A.on && !(S.id === 'bran' && A.who === 'bran')) who(A); } for (const q of sc.people.list) if (q.on) who(q); for (const q of sc.sim.enemies) if (!q.dead && q.state !== 'dead') who(q);
     if (c < best) { best = c; P = [[ex, ey, ez], [ex - sx * D * 0.05, ey - 1, ez - sz * D * 0.05], [S.x + fx * 6, S.hy - 17 * D / 168, S.z + fz * 6], [S.x + fx * 6, S.hy - 16 * D / 168, S.z + fz * 6]]; }
   }
   return P;
@@ -191,5 +191,16 @@ export const PAGES4B = {
 };
 /** in the smith's street: he before his anvil, the hunter before him, Bran a step behind; the fire basket stays behind them */
 const street = (d) => { const p = man(d, 'hadwin'); stand(d, p, 2776, 236, 2692, 222); d.mark(2692, 222, 2776, 236); setBran(d, 2640, 180, 2776, 236); };
-PAGES4B['p4.hammer.1'] = turns('p4.hammer.1', { on: street, pic: calm }); PAGES4B['p4.hammer.2'] = turns('p4.hammer.2', { dist: [128, 146, 140], on: street, pic: (d, who) => { const o = calm(d); if (who !== 'hadwin') o.act = { ...o.act, hadwin: 'idle' }; return { ...o, on: () => { if (who === 'kael') street(d); } }; } });   // (the film before it puts him back at his work when it lets go: he is set before the hunter once more)
-for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'relief_markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'road_dead', 'road_clear', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
+const atSmith = (key, dist) => {   // the hunter's pages have a place of their own: his face large, the fire basket behind him; the film before the second talk puts everybody back when it lets go, so they are set before every page of his
+  const T = turns(key, { dist, on: street, pic: calm }); return (d) => { const G = T(d), h = d.sc.sim.hero; if (d.sc.heroId === 'bran') return G; const V = d.host.STORY?.DIALOGS?.[key], p = (Array.isArray(V) ? V : [V]).flatMap((v) => v?.pages ?? []);
+    for (let i = 0; i < G.length; i++) if (p[i]?.[0] === 'kael') G[i] = [[2790, h.y + 106, 142], [2784, h.y + 104, 148], [2694, h.y + 86, 224], [2694, h.y + 87, 224], { act: { bran: 'idle', hadwin: 'idle' }, on: () => street(d) }]; return G; };
+};
+PAGES4B['p4.hammer.1'] = atSmith('p4.hammer.1'); PAGES4B['p4.hammer.2'] = atSmith('p4.hammer.2', 146);
+for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'relief_markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
+/** on the road in the mist: Bran a step beside the hunter and turned to Sera, all of it near, or a bank of mist drifts before a face */
+const road = (d) => {
+  const h = d.sc.sim.hero, s = at(d, 'sera'), p = d.sc.people.byId('bran'); if (!s || !p || d.sc.heroId === 'bran') return; const l = Math.hypot(s.x - h.x, s.z - h.z) || 1, ux = (s.x - h.x) / l, uz = (s.z - h.z) / l;
+  for (const g of [76, -76, 104, -104, 130, -130]) { const c = Math.cos(g * DEG), n = Math.sin(g * DEG), x = h.x + (ux * c - uz * n) * 72, z = h.z + (ux * n + uz * c) * 72; if (Math.hypot(x - s.x, z - s.z) > 60 && d._stand(h, x, z, { y: h.y, p })) { setBran(d, x, z, s.x, s.z); return; } }
+};
+for (const k of ['road_dead', 'road_clear']) PAGES4B['p4.' + k] = turns('p4.' + k, { dist: 134, on: road, pic: calm });
+TO4B['p4.road_clear'] = { 0: 'bran', 1: 'sera' }; TO4B['p4.road_dead'] = { 1: 'sera' };
