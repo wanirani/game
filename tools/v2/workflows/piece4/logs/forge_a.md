@@ -6,3 +6,5 @@ FORGE-A log. 14:39 UTC start (round 2). Pictures: /tmp/claude-0/v4/forge_a/
 - 15:05 west.js: my only edit of this round is the 'shut' line at the ditch (verify1 P1), finished at 15:02; the file is the main session's from now on. points a-d of LEFT OVER are his.
 - 15:06 people: bran in inn_now (door) + trigger inn_post, bran in eshville_now (smithy, later inn door), waits talk bran.cooling (host edit needed). Docs: ENV_KIT 28.2, AREA_FORMAT 18 end.
 - in, 15:14, forge_a: P2 parts 1, 2 (air: LIFT in the row of gap_bats, handed on in world/index.js) · P5 (rolf_near now reaches x 790).
+- 15:21 in: look L5, L5b, L10; play P2 (1,2), P5. New generated things placed: armsrack in the guard room (both nights), fortrubble at the hub's torn edge and on the rail, coal cart laden on the hub's rails, smithbench in the hall of 1697. Floors of the gateway joined with chunk 'grounds'. Bran's evening place in Eshville (1864,262), right of the inn door; by day (2720,206) before the smithy (the first two places stood in a prop).
+- MOVED: hadwin1 (forge_past) 1500,2160 -> 1388,2092.

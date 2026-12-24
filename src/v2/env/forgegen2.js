@@ -6,7 +6,7 @@ import { define, shadow, glow, pool, night, EMBER } from './iron.js';
 import './fort.js';
 import './forgeroom.js';
 
-const OLD = Object.fromEntries(['fortwall', 'copperboiler', 'coalcart'].map((k) => [k, PROPS[k]])), has = (n, o) => !o.code && !!bakedDef(n);
+const OLD = Object.fromEntries(['fortwall', 'copperboiler', 'coalcart', 'armourstand'].map((k) => [k, PROPS[k]])), has = (n, o) => !o.code && !!bakedDef(n);
 
 define({
   /** THE FORT'S WALL tonight: torn open, an arrow slit, a charred beam with the last ember in it, fallen stones along its foot (they lie up to 44 before its face: keep the hunter off with a low solid).
@@ -47,5 +47,11 @@ define({
   coalcart(G, x, y, z, o = {}) {
     if (o.tip || (o.load ?? 1) <= 0 || !has('f_tub', o)) return OLD.coalcart(G, x, y, z, o);
     const old = night(o), s = (o.l ?? 84) / 92; bakedProp(G, 'f_tub', x, y, z, { h: 87 * s, flip: o.flip, rot: o.a ?? 0, tint: o.tint ?? (old ? [0.7, 0.62, 0.62] : [1.16, 1.06, 0.98]), shadow: false }); shadow(G, x, y, z, 66 * s, 38 * s, 0.6);
+  },
+  /** A WATCHMAN'S ARMOUR on its oak post: helm, breastplate with the half sun, a torn strip of blue cloth over one shoulder, his long shield leaning at its side. The six empty armours of the relieved brothers are this one (`emptyarmour`).
+   * { h 112 (53 wide, 34 deep), flip: the shield at the left, a } `kind: 'bare'` = the post alone, hand-built [2,600 triangles] */
+  armourstand(G, x, y, z, o = {}) {
+    if (o.kind === 'bare' || !has('f_armour', o)) return OLD.armourstand(G, x, y, z, o);
+    const old = night(o), h = o.h ?? 112, s = h / 112; bakedProp(G, 'f_armour', x, y, z, { h, flip: o.flip, rot: o.a ?? 0, tint: o.tint ?? (old ? [1.05, 1.02, 1.06] : [1.9, 1.86, 1.86]), shadow: false }); shadow(G, x, y, z, 30 * s, 20 * s, 0.55);
   },
 });

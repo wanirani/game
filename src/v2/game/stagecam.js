@@ -175,7 +175,9 @@ export class StageCam {
     if (talk) this.gone = 0; else if (!H.shotLock && this.filmA >= f.len) { this.gone += dt; if (this.gone > 0.05 && (H.shot === null || !H.st.busy) && !this.sc.xing && !this.sc.cx?.on) this._release(false); }
   }
   _fin(f) { const F = f.G.fin; if (F) { f.G.fin = null; try { F(); } catch { /* */ } } }
-  _filmEnd() { const f = this.film; if (!f) return; this.film = null; this._fin(f); const o = f.G[this.seg]?.[5]; if (o && o.end) { try { o.end(this); } catch { /* */ } } }
+  /** PIECE 4: a foe of the area (by kind) does `clip` over and over as long as this film is up (films4.js: the captain at the anvil) */
+  shows(kind, clip) { const E = this.sc.sim?.enemies ?? []; for (let i = 0; i < E.length; i++) { const a = E[i]._a3; if (E[i].kind === kind && !E[i].dead && a && a.asset.clips[clip]) { a.show = clip; this.shown3 = a; return; } } }
+  _filmEnd() { const f = this.film; if (!f) return; this.film = null; if (this.shown3) { this.shown3.show = null; this.shown3 = null; } this._fin(f); const o = f.G[this.seg]?.[5]; if (o && o.end) { try { o.end(this); } catch { /* */ } } }
   /** the queen, whatever state she is in */
   /** PIECE 2 (after the rules' tick, while they hold): the bride waits where she stands as long as a film or a talk is up - the rules let a boss come on while the story speaks, and she walked out of her own picture. pn.dx, pn.dz = where she looks (a film may set it) */
   pin() {

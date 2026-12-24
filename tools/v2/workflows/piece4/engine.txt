@@ -44,3 +44,5 @@ MY LOOK AT YOUR FIRST BEATS (main session, 15:20 UTC; your 72 pictures of 15:12,
  3. 034 ev6_side_past: two bats hang behind the hunter's head while Osvin talks; 014 ev6_cart: the dead stand round the talking men like guests. While words are spoken, foes of a fight that has not begun are out of the picture (or they come in with the last sentence).
  4. THE LESSON LINE of the lantern with its tick stands on the glass from 081 to 098, over Osvin at the oath (090) too: a lesson that is done goes after its two seconds, and none is shown during a scene.
  5. 070 ev6_loan: a prompt (the sun mark) stands in the black bar under a talk: no prompts while a talk runs.
+
+HOST HAS REPORTED (15:23 UTC): read the seven points "OPEN, FOR ENGINE" in the REPORT of logs/host.md. movers.js, the banner and every file of src/v2/game he had are yours now, with no wait. Main session's own small edits in your file game/index.js at 15:20 UTC: `calm` in _bodyTint and one line for the kinds gareth and chain_smith before the line of skeleton_mage; leave them in.

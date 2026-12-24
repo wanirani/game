@@ -798,6 +798,8 @@ function ownerScript() {
 }
 fs.writeFileSync(path.join(OUT, 'script_owner.md'), ownerScript());
 
+if (P4) { const { refs } = await import('./chapter5_refs.mjs'), r = await refs(); for (const m of r.bad) err('places: ' + m); for (const m of r.notes) note('places: ' + m); }   // (verifier P3: the words of the places themselves)
+
 // ───────────────────────── 7. report ─────────────────────────
 const sayCount = A.rec.filter((x) => x.kind === 'say').length;
 const report = {

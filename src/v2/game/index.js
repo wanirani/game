@@ -1297,6 +1297,7 @@ export default class V2Game extends Scene {
       if (e.glow !== undefined && (a.slit || a.opt.heat >= 0)) a.opt.heat = e.glow;   // PIECE 4: iron with fire in it
       if (e.empty === true) { if (a.anim.cur?.name !== 'relieved' && a.asset.clips.relieved) a.anim.play('relieved', { fade: 0.25 }); a.anim.update(adt); }
       else if (e.dead) a.anim.update(adt);
+      else if (a.show !== undefined && a.show !== null) { const A = a.anim; if (A.cur?.name !== a.show || (!A.cur.loop && A.t >= A.cur.duration - 0.03)) A.play(a.show, { fade: 0.12, restart: true }); A.update(adt); }   // PIECE 4: what a film shows him doing (stagecam.js shows)
       else {
         const ox = a.dx, oz = a.dz;
         driveActor(a, e, adt);
@@ -1307,6 +1308,7 @@ export default class V2Game extends Scene {
         }
       }
       this._bodyTint(e.x, e.y + 50, e.z, a.opt); if (a.kind === 'plague_corpse') { const T = a.opt.tint; T[0] *= 0.8; T[1] *= 0.84; T[2] *= 0.56; }   // LOOK2: dead flesh, not a plaster statue (the 1697 night's commonest enemy was flat white)
+      if (a.kind === 'gareth' || a.kind === 'chain_smith') { const T = a.opt.tint, Q = a.opt.lamp, k = a.kind === 'gareth' ? 0.6 : 0.72; T[0] *= k; T[1] *= k; T[2] *= k; Q[4] *= k; Q[5] *= k; Q[6] *= k; }   // PIECE 4: deep crimson over black iron, not a pink toy; a pale man in ember light, not one salmon shape
       if (a.kind === 'skeleton_mage') { const T = a.opt.tint, c = e.state === 'cast' || e.state === 'attack' ? 0.5 : 1; T[0] *= 1 - 0.2 * c; T[1] *= 1 - 0.1 * c; T[2] *= 1 - 0.34 * c; }   // MEND2: his violet is dull while he does nothing; it comes up when he casts
       if (a.kind === 'ghost_nun' && (e.state === 'attack' || e.tele > 0) && e.phase !== 'recover') { const T = a.opt.tint, c = e.atk && e.atk.windup > 0 && e.phase === 'windup' ? clamp(e.stateT / e.atk.windup, 0, 1) : 1; T[0] *= 1 + 0.75 * c; T[1] *= 1 - 0.38 * c; T[2] *= 1 - 0.42 * c; }   // MEND2: her warning is an even red over the whole figure (warnRim: a weak edge only - on the large flat folds of her robe the edge light stood in hard blotches)
       if (a.kind === 'banshee_queen') { const T = a.opt.tint, q = this.host !== null ? clamp(this.host.dir.k, 0, 1) : 0; T[0] *= 1.25 - 0.13 * q; T[1] *= 1.45 - 0.22 * q; T[2] *= 1.5 - 0.22 * q; RIM_QUEEN[3] = 1.1 - 0.55 * q; }   // (q: in the pictures of a talk she is near and stands before no floor: her face keeps its light and shade)

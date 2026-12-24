@@ -9,3 +9,6 @@
 - 15:18 written: tools/v2/chapter5_states.mjs (not run); people.js wears hold_gate
 - 15:20 hold_gate is worn now and looks right (st/gp.jpg): bent under it, both fists up, shield leaning. **REQUEST to FORGE-A (forge.js):** his fists end 10 px under the crossbeam and 17 px before it: `gate: { ... held: 71` -> `held: 61`, and the row of bran `x: 1375, z: 480` -> `x: 1375, z: 522` (then the fists lie in the plane of the gate at its beam).
 - 15:20 in: seam for HOLD in storyhost.js (this.grip; api.hold / api.heldBy; tick, release, reset) and s.hold in index.js _state; thaw picture p4('thaw') from movers.js.
+- 15:21 in: L4 fog (movers.js, five lines of verify1_look), captain at the anvil in his film (stagecam.shows, index a.show, cap_anvil). Next: P3 of verify1_play into story_check.
+- 15:23 in: P3 (chapter5_refs.mjs in story_check). story_check 1, 2, 4 run.
+- 15:23 HOST's REPORT read. In: white heat on the face of the anvil (90, movers.js). Left of his list: his 2 (blow counted: beats run did 3 real ones), 3 (banner order: look at in the strip of a crossing), 4 (gareth_knelt: round 3), 7 (slab from the far side).

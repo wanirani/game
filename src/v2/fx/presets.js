@@ -41,7 +41,6 @@ const S = {
   pebble: E({ sprite: SPR.SHARD, add: 0, n: 4, shape: 2, rad: 10, speed: [60, 170], vy: [150, 280], grav: 1400, life: [0.4, 0.62], size: [4, 7], spin: [-12, 12], c0: [0.52, 0.52, 0.58, 1], c1: [0.4, 0.4, 0.45, 1], floor: 2 }),
   ironGrey: E({ sprite: SPR.STREAK, add: 0.3, stretch: 2, n: 6, spread: 0.7, speed: [160, 420], vy: [40, 170], grav: 1100, drag: 1.2, life: [0.2, 0.38], size: [7, 11], grow: 0.6, c0: [1.0, 1.02, 1.1, 1], c1: [0.36, 0.37, 0.42, 0], floor: 2, pri: 1, min: 6 }),   // PIECE 4
   ironSoot: E({ sprite: SPR.DUST, add: 0, n: 4, spread: 0.9, speed: [24, 80], drag: 3, life: [0.34, 0.55], size: [16, 28], grow: 1.8, c0: [0.24, 0.23, 0.24, 0.6], c1: [0.13, 0.12, 0.13, 0], fadeIn: 0.05, min: 2 }),
-  ironKnock: E({ sprite: SPR.RING, n: 1, shape: 1, speed: 0, life: 0.14, size: 30, grow: 1.7, c0: [0.5, 0.52, 0.6, 0.55], c1: [0.3, 0.3, 0.36, 0], min: 1 }),
   stepDust: E({ sprite: SPR.DUST, add: 0, n: 3, shape: 2, rad: 4, speed: [20, 55], vy: [10, 34], drag: 3, life: [0.28, 0.45], size: [18, 28], grow: 1.9, c0: [0.7, 0.68, 0.75, 0.5], c1: [0.5, 0.5, 0.57, 0], fadeIn: 0.15, min: 1 }),
   jumpPuff: E({ sprite: SPR.DUST, add: 0, n: 6, shape: 2, rad: 8, speed: [50, 130], vy: [5, 30], drag: 4, life: [0.3, 0.48], size: [24, 36], grow: 1.9, c0: [0.7, 0.68, 0.75, 0.5], c1: [0.5, 0.5, 0.57, 0], fadeIn: 0.1 }),
   // 적
@@ -110,7 +109,7 @@ export const TRAIL = {
 // ───────────── 색 ─────────────
 const C = {
   white: [1, 1, 1, 1], warm: [1, 0.72, 0.4], steel: [1.1, 1.5, 2.2, 1], steelDk: [0.3, 0.55, 1.2, 1], heavy: [2.4, 1.5, 0.7, 1], heavyDk: [1.4, 0.4, 0.1, 1],
-  ringW: [1.6, 1.5, 1.4, 0.9], ringHit: [1.5, 1.25, 0.95, 0.6], ringGold: [2.2, 1.6, 0.5, 0.9], ringCyan: [0.6, 1.6, 2.2, 0.9], ringTurn: [0.42, 1.0, 1.4, 0.55], ringRed: [2.2, 0.25, 0.2, 0.9], ringViolet: [1.2, 0.9, 2.6, 0.9], ringDust: [0.7, 0.7, 0.78, 0.45],
+  ringW: [1.6, 1.5, 1.4, 0.9], ringIron: [0.42, 0.44, 0.52, 0.6], ringHit: [1.5, 1.25, 0.95, 0.6], ringGold: [2.2, 1.6, 0.5, 0.9], ringCyan: [0.6, 1.6, 2.2, 0.9], ringTurn: [0.42, 1.0, 1.4, 0.55], ringRed: [2.2, 0.25, 0.2, 0.9], ringViolet: [1.2, 0.9, 2.6, 0.9], ringDust: [0.7, 0.7, 0.78, 0.45],
   scorch: [0.02, 0.015, 0.015, 0.75], bloodSplat: [0.22, 0.0, 0.02, 0.8], crackDk: [0.01, 0.01, 0.012, 0.85], dustDecal: [0.5, 0.48, 0.52, 0.22], shadow: [0, 0, 0, 0.5],
   fire: [1.6, 0.6, 0.12, 1], fireA: [3.2, 1.7, 0.45, 1], fireB: [1.7, 0.28, 0.03, 1], fireL: [1, 0.5, 0.18],
   ice: [0.5, 1.3, 1.9, 1], iceA: [1.8, 2.6, 3.2, 0.92], iceB: [0.25, 0.6, 0.95, 1], iceL: [0.4, 0.75, 1],
@@ -266,11 +265,11 @@ function swingHeavy(fx, x, y, z, dx, dz, pow) { slash(fx, x + dx * 22, y + 62, z
 // PIECE 4: BLACK IRON answers a blow without giving anything: grey sparks thrown back at the striker, a puff of soot, no star, no light. fx.iron = 1 (game/forgefx.js, set by the rules' ironHit right before the common picture of the
 // blow is asked for): that one picture is this. The sound is still asked for under the blow's own name (feel/fxbridge.js gives it the voice of iron)
 function dull(fx, sound, x, y, z, dx, dz) {
-  if (fx.iron !== 1) return false; fx.iron = 0; const P = fx.particles, gy = fx.groundY; back(fx, x, y, z);
-  P.emit(S.ironGrey, x, y, z, -dx, 0.5, -dz, 1, gy); P.emit(S.ironSoot, x, y, z, -dx, 0.4, -dz, 1, gy); P.emit(S.ironKnock, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy);
+  if (fx.iron !== 1) return false; fx.iron = 2; const P = fx.particles, gy = fx.groundY; back(fx, x, y, z);
+  P.emit(S.ironGrey, x, y, z, -dx, 0.5, -dz, 1, gy); P.emit(S.ironSoot, x, y, z, -dx, 0.4, -dz, 1, gy); hitRing(fx, 26, 0.14, C.ringIron);
   feel(fx, 0.05, 3, 0.1, dx, dz); if (sound !== null) fx.sfx(sound, x, y, z, 1); return true;
 }
-function ironDullP(fx, x, y, z, dx, dz) { fx.iron = 1; dull(fx, null, x, y, z, dx, dz); }
+function ironDullP(fx, x, y, z, dx, dz) { fx.iron = 1; dull(fx, null, x, y, z, dx, dz); fx.iron = 0; }
 
 // ═════════════ 이동 ═════════════
 function moveDash(fx, x, y, z, dx, dz) { sparkDir(fx, S.dashDust, x, y + 8, z, -dx, -dz, 0.25, 1); fx.particles.emit(S.speedLine, x, y + 52, z, -dx, 0, -dz, 1, y); gRing(fx, x, y, z, 54, 0.22, C.ringDust); fx.sfx('move.dash', x, y, z, 1); }
@@ -279,7 +278,8 @@ function moveStep(fx, x, y, z) { fx.particles.emit(S.stepDust, x, y + 4, z, 0, 1
 function moveJump(fx, x, y, z) { fx.particles.emit(S.jumpPuff, x, y + 5, z, 0, 1, 0, 1, y); gRing(fx, x, y, z, 40, 0.2, C.ringDust); fx.sfx('move.jump', x, y, z, 1); }
 
 // ═════════════ 적 ═════════════
-function enemyHurt(fx, x, y, z, dx, dz, pow) { sparkDir(fx, S.hurt, x, y, z, dx, dz, 0.3, pow); fx.sfx('enemy.hurt', x, y, z, 1); }
+function enemyHurt(fx, x, y, z, dx, dz, pow) { if (fx.iron === 2) { fx.iron = 0; fx.sfx('enemy.hurt', x, y, z, 1); return; }   // PIECE 4: black iron: no bright splinters after the grey ones
+  sparkDir(fx, S.hurt, x, y, z, dx, dz, 0.3, pow); fx.sfx('enemy.hurt', x, y, z, 1); }
 function deathBone(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles;
   sparkDir(fx, S.bone, x, y + 55, z, dx, dz, 0.6, pow); back(fx, x, y + 55, z); P.emit(S.boneDust, BH[0], BH[1] - 10, BH[2], 0, 1, 0, 1, y); P.emit(S.flashL, BH[0], BH[1], BH[2], 0, 1, 0, 1, y);

@@ -14,8 +14,8 @@ import { feel } from '../feel/index.js';
 
 const NF = 8, NONE = [];
 export const LOOK = {
-  open: 0.4, shut: 0.7, room: 260, soft: 92, fogH: 150, step: 50, low: 0.3, past: 0.16,                     // fog: s to open and to close · the radius of the room (the lantern's own r goes first) · width of its rim · height · px between two puffs · what is left at the knee
-  fog: [0.36, 0.29, 0.5], dark: [0.17, 0.14, 0.25], rim: [1.05, 0.66, 0.24], fogA: 0.5,
+  open: 0.4, shut: 0.7, room: 260, soft: 92, fogH: 150, step: 50, low: 0.3, past: 0.05,                     // fog: s to open and to close · the radius of the room (the lantern's own r goes first) · width of its rim · height · px between two puffs · what is left at the knee
+  fog: [0.31, 0.27, 0.37], dark: [0.11, 0.095, 0.15], rim: [1.05, 0.66, 0.24], fogA: 0.7,
   red: [0.78, 0.3, 0.2], heart: [1.25, 0.95, 0.8], gold: [1.5, 1.25, 1.0], warm: [1, 0.55, 0.18], cold: [0.85, 0.09, 0.04], fps: 13,
   iron: [0.95, 0.2, 0.05], white: [2.1, 1.7, 1.15],
   mark: [1.0, 0.74, 0.34], half: 0.34, full: 0.95,
@@ -71,11 +71,11 @@ export class Movers {
     }
     for (const q of S.lits ?? NONE) if (q.kind === 'fog' && q.area !== null) {
       const a = q.area, w = a.x1 - a.x0, n = Math.max(4, Math.round(w / LOOK.step)), R = new Float32Array(n * 3 * 7); let o = 0;   // three rows: a low one that stays, two high ones
-      for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const u = (i * 0.618 + j * 0.31) % 1; R[o] = a.x0 + (i + 0.5 + (j - 1) * 0.3) * w / n; R[o + 1] = q._gy ?? 0; R[o + 2] = (a.z0 + a.z1) / 2 + (u - 0.5) * 34; R[o + 3] = j === 0 ? 34 : j === 1 ? 58 + 16 * u : 100 + 30 * u; R[o + 4] = j === 0 ? 62 : 74 + 22 * u; R[o + 5] = j; R[o + 6] = u; o += 7; }
+      for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const u = (i * 0.618 + j * 0.31) % 1; R[o] = a.x0 + (i + 0.5 + (j - 1) * 0.3) * w / n; R[o + 1] = q._gy ?? 0; R[o + 2] = (a.z0 + a.z1) / 2 + (u - 0.5) * 110; R[o + 3] = j === 0 ? 26 + 12 * u : j === 1 ? 50 + 40 * u : 92 + 70 * u; R[o + 4] = j === 0 ? 62 : j === 1 ? 58 + 40 * (u * 7 % 1) : 40 + 46 * (u * 5 % 1); R[o + 5] = j; R[o + 6] = u; o += 7; }
       B.push({ q, a, n: n * 3, R, k: q.lit ? 1 : 0, x: (a.x0 + a.x1) / 2, z: (a.z0 + a.z1) / 2, r: LOOK.room, m: 0, v: S.hero.z > a.z1 + 6 ? 0 : 1 });
     }
-    const H = []; for (const q of mv?.heat ?? NONE) {   // the iron lies on the anvil: the top of the box that stands there
-      const x = q.x + q.w / 2, z = q.z + q.d / 2, y = q.y ?? 0; let top = y + 62; for (const b of W.boxes) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 > y + 20 && b.y1 < y + 130) top = b.y1; H.push({ q, x, y, z, top, k: 0, was: 'cold' });
+    const H = []; for (const q of mv?.heat ?? NONE) {   // the iron lies on the face of the great anvil, 90 over the floor (env/iron.js greatanvil; its box is only 60 high: the first picture lay on its waist)
+      const x = q.x + q.w / 2, z = q.z + q.d / 2, y = q.y ?? 0; let top = y + 62; if (sc.area.id !== 'lab2') top = y + 90; else for (const b of W.boxes) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 > y + 20 && b.y1 < y + 130) top = b.y1; H.push({ q, x, y, z, top, k: 0, was: 'cold' });
     }
     this.heats = H; this.fires = F; this.leans = L; this.pads = A; this.fogs = B; this.on = F.length + L.length + A.length + B.length + H.length > 0;
     const s = this.stat; s.fogs = B.length; s.fires = F.length; s.leans = L.length; s.pads = A.length;
@@ -164,8 +164,8 @@ export class Movers {
     for (let i = 0; i < this.fogs.length; i++) {
       const f = this.fogs[i], a = f.a, R = f.R; if (this._far(Math.max(a.x0, Math.min(a.x1, tx)), (a.z0 + a.z1) / 2, tx, tz)) continue; const r = f.r * (1 - (1 - f.k) * (1 - f.k)), hx = this.sc.sim.hero.x, V = LOOK.fog, D = LOOK.dark, A = LOOK.rim;
       for (let j = 0; j < f.n; j++) {
-        const o = j * 7, low = R[o + 5] === 0, u = R[o + 6], x = R[o] + 13 * Math.sin(t * 0.23 + u * 6.28), z = R[o + 2] + 8 * Math.sin(t * 0.31 + u * 11), dx = x - f.x, dz = z - f.z, d = Math.sqrt(dx * dx + dz * dz), sh = f.k > 0 ? sm((d - r) / LOOK.soft + 0.5) : 1, al = (low ? LOOK.low + (1 - LOOK.low) * sh : sh) * (low ? 0.5 + 0.5 * f.v : LOOK.past + (1 - LOOK.past) * f.v); if (al < 0.01) continue;
-        const e = f.k > 0 ? Math.max(0, 1 - Math.abs(d - r - 20) / 70) * f.k : 0, m = f.m * Math.max(0, 1 - Math.abs(x - hx) / 260) * (0.75 + 0.25 * Math.sin(t * 5)) * 0.55, w = Math.min(1, e * 0.42 + m), l = low ? 0.35 : 0.65 + 0.35 * u;   // light on its edge: where the room ends, and where the lantern would open it now
+        const o = j * 7, low = R[o + 5] === 0, u = R[o + 6], x = R[o] + 13 * Math.sin(t * 0.23 + u * 6.28), z = R[o + 2] + 8 * Math.sin(t * 0.31 + u * 11), dx = x - f.x, dz = z - f.z, d = Math.sqrt(dx * dx + dz * dz), sh = f.k > 0 ? sm((d - r) / LOOK.soft + 0.5) : 1, pv = f.v + (1 - f.v) * sm((Math.abs(x - hx) - 90) / 170), al = (low ? LOOK.low + (1 - LOOK.low) * sh : sh) * (low ? 0.2 + 0.8 * pv : LOOK.past + (1 - LOOK.past) * pv) * (0.62 + 0.38 * (u * 13 % 1)); if (al < 0.01) continue;
+        const e = f.k > 0 ? Math.max(0, 1 - Math.abs(d - r - 20) / 70) * f.k : 0, m = f.m * Math.max(0, 1 - Math.abs(x - hx) / 260) * (0.75 + 0.25 * Math.sin(t * 5)) * 0.55, w = Math.min(1, e * 0.42 + m), l = R[o + 5] === 0 ? 0.1 : R[o + 5] === 1 ? 0.25 + 0.4 * u : 0.8 + 0.5 * u;   // light on its edge: where the room ends, and where the lantern would open it now
         for (let q = 0; q < 3; q++) { const v = D[q] + (V[q] - D[q]) * l; Q[q] = v + (A[q] - v) * w; }
         Q[3] = LOOK.fogA * al * (low ? 1.1 : 1); Q[4] = 0.55; const s = R[o + 4] * (1 + 0.05 * Math.sin(t * 0.4 + u * 9)); this._face(x, R[o + 1] + R[o + 3] + 4 * Math.sin(t * 0.5 + u * 7), z, s, low ? s * 0.62 : s); b.quadC(P, PU[j & 3], Q, 1, 0, 2);
       }
