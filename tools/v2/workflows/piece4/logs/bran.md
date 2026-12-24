@@ -7,3 +7,4 @@
 - 12:54 own poses made (play/branposes.js: brace, knell, shoulder, press); ram without the dash streak; small foes leave the ground (picture only); measured: captain's front knee/foot stands 7-28 px inside the shield's low tip while they hold, feet still (0 px) from 0.6 s on
 - 12:57 the shove: measured in Node (tools/v2/bran_fit.mjs) and in the running game: shoulder, arm and fist lie on the shield within 6-7 px, feet 0 px from 0.6 s on, axe low behind him; the stillness (0.12 s) now begins when iron lies on iron
 - 12:59 heave, riposte, bell and guard mended and seen; 17 sound rows bran.* in feel/table.js (all files exist); rules 45/45, seedrun 180/180
+- 13:03 bride_states 17/17, play_rules 350, motion_check 53, oath_check good, sound_check passes; running chapter4_beats (Sera's swap)

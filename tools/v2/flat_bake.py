@@ -233,6 +233,18 @@ def mace_half(x, y, d):
     return rod(2.1, 2.0)(d)
 
 
+def hook_half(x, y, d):
+    if y > 6.0 and y < 10.4: return 1.75 * min(1, d / 0.5) ** .5             # the square block under the ring
+    if y > 9.0: return rod(1.35, 1.3)(d)                                    # the ring
+    if y > -4.0: return rod(1.75, 1.6)(d)                                   # the twisted shank
+    return min(1.5, 0.15 + d * 0.8)                                         # the curve: a flat strong band, thin at its edges and at the point
+
+
+def fork_half(x, y, d):
+    if y > 41: return rod(1.0, 0.62)(d) if y > 47 or abs(x) > 3 else rod(2.6, 1.7)(d)      # the three tines
+    return rod(2.75, 1.75)(d) * (1.12 if -21 < y < 9 or y > 28 else 1)
+
+
 SPEC = {
     # the captain's great axe, 1.95 m; the fist lies where the leather begins
     'great_axe': dict(kind=solid, pic='axe.png', height=195.0, grip=0.36, half=axe_half, edge=lambda x, y: 0.12 if abs(x) > 13 and y > 60 else 0.0, round=lambda x, y: abs(x) < 6, tex=(512, 1024),
@@ -250,6 +262,12 @@ SPEC = {
                        xs=[(-4.6, 1.7), (-2.1, 1.5), (2.1, 2.1), (4.6, 1.5), (99, 1.7)], ys=[(-62, 2.4), (62, 11.0), (80, 2.0), (112, 4.0), (999, 2.2)]),
     'flanged_mace': dict(kind=solid, pic='mace.png', height=80.0, grip=0.20, gx=0.4847, half=mace_half, edge=lambda x, y: 0.2 if 39 < y < 59.5 and abs(x) > 1.9 else 0.0, round=lambda x, y: not (39 < y < 59.5 and abs(x) > 1.9), copies=[(39.0, 60), (39.0, -60)], ribs=1.0, tex=(192, 1024),
                          xs=[(-2.4, 1.2), (-1.0, 0.7), (1.0, 1.0), (2.4, 0.7), (99, 1.2)], ys=[(-10, 1.2), (28, 5.0), (60, 1.6), (999, 1.4)]),
+    # the chain smith's hook, 0.36 m: +Y = the ring the chain is tied to, the curve hangs below, its point looks to +x
+    'chain_hook': dict(kind=solid, pic='hook.png', height=36.0, grip=0.58, half=hook_half, edge=lambda x, y: 0.1 if y < -4 else 0.0, round=lambda x, y: y > -4, tex=(384, 768),
+                       xs=[(99, 0.95)], ys=[(999, 0.95)]),
+    # Greta's hay fork, 1.72 m; the fist at the upper end of the leather; the tines bow to +z
+    'hay_fork': dict(kind=solid, pic='fork.png', height=172.0, grip=0.53, slim=(2.75, 1.75), half=fork_half, edge=lambda x, y: 0.0, round=lambda x, y: True, warp=lambda x, y: 0.0 if y < 44 else ((y - 44) / 37.0) ** 2 * 5.0, tex=(256, 1024),
+                     xs=[(-3.2, 0.9), (-0.9, 1.1), (0.9, 0.7), (3.2, 1.1), (99, 0.9)], ys=[(-84, 1.4), (26, 11.0), (46, 2.0), (76, 5.0), (999, 1.6)]),
     # 1.15 m high, curved a little round the arm; the torn corner is in the outline
     'scale_shield': dict(kind=shield, pic='scale_shield.png', back='scale_shield_back.png', height=115.0, grip=0.50, bow=5.0, boss=(0.4989, 0.355, 7.4, 1.6), rim=0.7, band=3.2, fist=2.6, tex=(640, 1024),
                          xs=[(-18, 2.0), (18, 4.5), (99, 2.0)], ys=[(-46, 2.2), (40, 8.0), (999, 2.0)], holds=[((0.5, 0.40), (0.5, 0.56), 3.6, 4.8, 2.8, 8), ((0.36, 0.33), (0.64, 0.33), 7.0, 4.6, 1.2, 8)]),

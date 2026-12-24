@@ -726,7 +726,25 @@
    "ref": "",
    "job_id": "beda2482-46c2-4177-b4eb-fe303fd1437f",
    "credits": 0.75
+  },
+  {
+   "char": "chain_hook",
+   "step": "picture",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "",
+   "job_id": "bf6428f1-52c3-47df-af39-aa60f92d0ec2",
+   "credits": 0.5
+  },
+  {
+   "char": "hay_fork",
+   "step": "picture",
+   "model": "gpt_image_2_5",
+   "params": "9:16 2k medium",
+   "ref": "",
+   "job_id": "7ed203a9-e240-4d67-9bd2-f3eab737996e",
+   "credits": 0.75
   }
  ],
- "credits": 188.0
+ "credits": 189.25
 }

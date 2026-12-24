@@ -120,7 +120,7 @@ Keeping rules (GDD): iron rusts unless it is oiled · wood burns, and this fortr
                          │  R7 용광로의 닻     │door │ R6 │←┤R5│ z 2400
                          │  floor −300       │◄────┤−300│ │↑ │
                          │  anvil · furnace  │     └─┬──┘ │↑ │ fire vents at
- z 1500                  └───────rail────────┘  stair│up  │↑ │ z 900 1250 1700 2150
+ z 1500                  └───────rail────────┘  stair│up  │↑ │ z 1000 1330 1720 2150
  z 1400 ┌──────────┐still┌──────────┐ hole ┌────┴─────┐   │↑ │
         │R1 당번방   │fire │R2 위층 서쪽│ 300  │R2 위층 동쪽│──►│  │
  z  900 │roster    ├─────┤♪hub_bell │ ring │ rail +150 │   └──┘ z 700

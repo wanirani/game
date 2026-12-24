@@ -628,7 +628,8 @@ function actorBody(ch, e, S, D, atk, dt) {
   B.soft = 18.5; BP.x = e.x; BP.y = e.y; BP.z = e.z; BP.dt = dt; bodyStep(ch);
 }
 /** CAST-A: the people of the convent, each with a carriage of her own. back = degrees the chest comes up over the clip · up = how high the first step out of standing lifts the foot (model units; 0.045 = everybody's) · max = how far a planted foot may trail before it is lifted and set again (px; 26.5 = everybody's: on a right-angle turn that foot was drawn over the floor) */
-const P_OWN = { nun: { back: 1.5, up: 0.1, max: 14.5 }, nun_old: { back: 1.5, up: 0.1, max: 14.5 }, agnes: { back: 4.5, up: 0.1, max: 14.5 }, nun_young: { back: 0.5, up: 0.1, max: 14.5 }, camilla: { back: 0, up: 0.1, max: 14.5, still: true } };   // still: she never turns her head to him
+const P_OWN = { nun: { back: 1.5, up: 0.1, max: 14.5 }, nun_old: { back: 1.5, up: 0.1, max: 14.5 }, agnes: { back: 4.5, up: 0.1, max: 14.5 }, nun_young: { back: 0.5, up: 0.1, max: 14.5 }, camilla: { back: 0, up: 0.1, max: 14.5, still: true },   // still: she never turns her head to him
+  bran: { back: 0, up: 0.1, max: 18.5 }, osvin: { back: 1, up: 0.1, max: 14.5 }, gareth: { back: 0, up: 0.1, max: 20.5 }, ember_knight: { back: 0, up: 0.1, max: 14.5 } };   // PIECE 4: measured by BODIES (body3d_check)
 const P_STAND = { idle: 5, talk1: 3, talk2: 3, talk3: 2, look_around: 4, lantern_look: 3, lantern_talk: 3, stand_b: 5, stand_c: 5, walk: 3.5, nod: 3, wave: 3, point: 0.01, cheer: 0.01 };
 /**
  * 마을 사람: 클립의 자세(people.js 가 튼다) 위에 몸을 세운다 — 펴진 무릎, 디딘 발, 곁의 영웅을 보는 고개. 장면이 틱마다 부른다 (자세가 새로 입혀진 틱에만 일한다).

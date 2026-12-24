@@ -2,14 +2,14 @@
 // honey lamps, sky-blue banners with the pale gold half sun. Same shape as iron.js: PROPS[name](G, x, y, z, o). z = the back of a piece that stands before a wall, the middle of one that stands free (it says which).
 import { hash, sm, vnoise } from './geo.js';
 import { PROPS } from './props.js';
-import { shadow, glow, pool, UP, FWD, SX, SY, SZ, lerp, night, unit, at, face, box8, bar, rivet, rivets, art, ART, pal, stillFlames, vein, crooked, chainAlong, hookAt } from './iron.js';
+import { define, shadow, glow, pool, UP, FWD, SX, SY, SZ, lerp, night, unit, at, face, box8, bar, rivet, rivets, art, ART, pal, stillFlames, vein, crooked, chainAlong, hookAt } from './iron.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 /** new oak that night, coal tonight */
 const oak = (old) => old ? { mat: 'charred', q: { tint: [0.36, 0.33, 0.35], vary: 0.3 }, top: 1.9 } : { mat: 'timber', q: { tint: [1.5, 1.28, 1.02], vary: 0.2 }, top: 1.3 };
 /** embers that breathe along a charred beam a -> b: a vein on its front, a small light over its middle */
 function emberBeam(G, a, b, r, k, sd, live = true) { const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), P = (u, h, w) => { const t = u / l; return [lerp(a[0], b[0], t) , lerp(a[1], b[1], t) + h, lerp(a[2], b[2], t) - w]; }, n = Math.max(2, Math.round(l / 34)); for (let i = 0; i < n; i++) { if (hash(i, sd) > 0.6) continue; const u = l * (i + 0.2 + 0.4 * hash(sd, i)) / n; vein(G, P, crooked(u, (hash(i, sd + 3) - 0.5) * r, 0.1, 3, Math.min(11, l / n / 3), sd + i), 1.7, r + 0.8, { k }); } if (live) { const m = P(l * 0.5, 0, r + 8); glow(G, m[0], m[1], m[2], Math.min(30, l * 0.2), [0.34 * k, 0.07 * k, 0.03 * k]); } }
-Object.assign(PROPS, {
+define({
   /**
    * BANNER of the brotherhood, sky blue with the pale gold half sun, hanging from an iron rod on a wall (z = the wall's face) or between two posts (free: true). { w 64, h 198, state 'whole' | 'torn' (default tonight) , wind 0..1 (folds) }
    */
@@ -67,7 +67,7 @@ Object.assign(PROPS, {
     shadow(G, x, y, z, w * 0.5, 14, 0.35);
   },
 });
-Object.assign(PROPS, {
+define({
   /** DITCH across the way: w along x, d along z (z = its near edge), dep deep: its far wall of earth and old stone, stakes on its floor, ash. The floor of the area is left out there. { w 700, d 170, dep 150, stakes 9, water: false } */
   ditch(G, x, y, z, o = {}) {
     const old = night(o), w = o.w ?? 700, d = o.d ?? 170, dep = o.dep ?? 150, n = Math.round(w / 62), m = 4, z1 = z + d, sd = 7, mat = o.mat ?? 'soil', K = oak(old), X = (i) => x - w / 2 + w * i / n, bank = (i, j) => { const t = j / m, e = j > 0 && j < m ? 9 * (hash(i, j + sd) - 0.5) : 0; return [X(i) + e, y - dep * t + (j === 0 ? 0.4 : 0), z1 - 30 * t * t - (j ? 10 * vnoise(i * 0.7, j) : 0)]; }, sh = (t) => 1 - 0.62 * t;

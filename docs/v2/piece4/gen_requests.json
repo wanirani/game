@@ -2,12 +2,12 @@
  "piece": 4,
  "written": "2026-12-24",
  "cap": 200,
- "sum": 79.25,
- "without_redo": 59.25,
+ "sum": 44.75,
+ "without_redo": 24.75,
  "by_must": {
-  "must": 20.25,
-  "should": 28.75,
-  "nice": 10.25
+  "must": 16,
+  "should": 8,
+  "nice": 0.75
  },
  "who": "Only the main session generates.",
  "prices": "picture 0.5 (1k) or 0.75 (2k) · sheet of two views 2 · model standard 9 · skeleton with one motion 8 · motion alone 8",
@@ -22,32 +22,28 @@
   "w_dawn_shield",
   "w_great_axe",
   "w_forge_hammer",
-  "busts of bran (3), gareth (2), osvin, greta",
+  "busts of bran (3), gareth (2), osvin (2), greta, hadwin1 laughing",
+  "fire-pot: picture and model",
+  "furnace: picture and model",
+  "pictures of the six weapons of the brothers, back of the tower shield",
+  "title picture of chapter 5",
+  "still picture of the open fire-pot",
+  "coals, two skies of the west road",
   "pictures k_iron, k_ironfloor, k_soot, k_fort, banner",
   "motions: double combo, two-handed chop, shield push, salute, crouched pull and throw, head-down charge"
  ],
- "free": "the six weapons are baked flat from their pictures (tools/v2/flat_bake.py); gates, plates, grates, chains, stable, tower by code",
+ "free": "the six weapons are baked flat from their pictures (tools/v2/flat_bake.py); the great balance (env/iron.js greatscales), gates, plates, grates, chains, stable, tower by code",
+ "spent": {
+  "ledger": 188.0,
+  "cap": 360,
+  "kept_free": 40
+ },
  "falls_first": [
-  {
-   "what": "balance",
-   "then": "built by code",
-   "names": [
-    "p_balance_design",
-    "p_balance_model"
-   ]
-  },
   {
    "what": "map vignette",
    "then": "drawn marks",
    "names": [
     "ranch_far"
-   ]
-  },
-  {
-   "what": "furnace model",
-   "then": "by code",
-   "names": [
-    "p_furnace_model"
    ]
   },
   {
@@ -59,166 +55,6 @@
   }
  ],
  "requests": [
-  {
-   "name": "hadwin1_bust_laugh",
-   "use": "his face at the open fire-pot: the picture the chapter is remembered for",
-   "kind": "picture",
-   "prompt": "Head-and-shoulders portrait for the talk window of a game, one person alone, turned slightly to the right, looking at the viewer's left, cropped at the chest, the same person as in the reference sheet: the master smith of 1697 with the broad soot-marked face, lit from BELOW by the small warm glow of living coals; he has just understood something wonderful and laughs out loud with wet eyes, head a little back. Semi-realistic, high-fidelity CG character illustration, clear shapes, warm key light from the left and cool rim light, plain dark neutral background without any object, no text.",
-   "references": [
-    "hadwin1 bust as built"
-   ],
-   "credits": 0.5,
-   "round": 3,
-   "must": "must"
-  },
-  {
-   "name": "osvin_bust_moved",
-   "use": "his face after the answer",
-   "kind": "picture",
-   "prompt": "Head-and-shoulders portrait for the talk window of a game, one person alone, turned slightly to the right, looking at the viewer's left, cropped at the chest, the same person as in the reference sheet: the bald old knight with the long white beard, eyes wide and wet, the mouth just closed, very still, holding himself upright. Semi-realistic, high-fidelity CG character illustration, clear shapes, warm key light from the left and cool rim light, plain dark neutral background without any object, no text.",
-   "references": [
-    "osvin bust of this chapter"
-   ],
-   "credits": 0.5,
-   "round": 3,
-   "must": "should"
-  },
-  {
-   "name": "w_watch_halberd",
-   "use": "halberd of 롤프, 1.9 m; made into a flat-baked thing in the hand (free)",
-   "kind": "picture",
-   "prompt": "One single object for a 3D game, standing upright, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: the WATCH HALBERD of a burnt fortress guard: a straight charred ash-wood shaft as tall as a man, a slim black iron axe blade on one side, a short hook on the other, a long narrow point; soot-black iron with thin glowing orange cracks near the blade, two old rivets, a scorched grey ribbon under the head. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects.",
-   "references": [
-    "w_great_axe picture of this chapter"
-   ],
-   "credits": 0.5,
-   "round": 1,
-   "must": "must"
-  },
-  {
-   "name": "w_scale_blade",
-   "use": "blade of 이안, 1.05 m; made into a flat-baked thing in the hand (free)",
-   "kind": "picture",
-   "prompt": "One single object for a 3D game, standing upright, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: a STRAIGHT KNIGHTLY SWORD, soot-black blade with one thin glowing orange crack down the middle, straight cross guard, a round pommel in the shape of a small weighing pan, grip of burnt leather. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects.",
-   "references": [
-    "w_great_axe picture of this chapter"
-   ],
-   "credits": 0.5,
-   "round": 1,
-   "must": "must"
-  },
-  {
-   "name": "w_scale_shield",
-   "use": "shield of 디트, 1.15 x 0.55 m; made into a flat-baked thing in the hand (free)",
-   "kind": "picture",
-   "prompt": "One single object for a 3D game, standing upright, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: a tall narrow TOWER SHIELD seen from the front, soot-black iron plate with a rim of rivets, bent at one corner, in the middle a half sun of dull grey metal, thin glowing orange cracks along the lower edge. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects.",
-   "references": [
-    "w_great_axe picture of this chapter"
-   ],
-   "credits": 0.5,
-   "round": 1,
-   "must": "must"
-  },
-  {
-   "name": "w_coal_shovel",
-   "use": "shovel of 베른, 1.6 m; made into a flat-baked thing in the hand (free)",
-   "kind": "picture",
-   "prompt": "One single object for a 3D game, standing upright, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: a long-handled iron COAL SHOVEL of a furnace man used as a weapon: charred wooden shaft with an iron end cap, a wide square blade with a worn, sharpened edge, a few glowing coals stuck to it. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects.",
-   "references": [
-    "w_great_axe picture of this chapter"
-   ],
-   "credits": 0.5,
-   "round": 1,
-   "must": "must"
-  },
-  {
-   "name": "w_long_spear",
-   "use": "spear of 로렌, 2.1 m; made into a flat-baked thing in the hand (free)",
-   "kind": "picture",
-   "prompt": "One single object for a 3D game, standing upright, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: a long, simple SPEAR: straight charred shaft, a leaf-shaped black iron head with a glowing orange edge, a short iron cross bar under it, the lower end shod with iron. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects.",
-   "references": [
-    "w_great_axe picture of this chapter"
-   ],
-   "credits": 0.5,
-   "round": 1,
-   "must": "must"
-  },
-  {
-   "name": "w_flanged_mace",
-   "use": "mace of 마커스, 0.8 m; made into a flat-baked thing in the hand (free)",
-   "kind": "picture",
-   "prompt": "One single object for a 3D game, standing upright, seen exactly straight from the flat side, centred, the whole object inside the frame with a margin: a heavy FLANGED MACE for one hand: black iron shaft with a leather-wrapped grip and a wrist loop, a head of seven thick flanges, six of them dark and one glowing orange. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects.",
-   "references": [
-    "w_great_axe picture of this chapter"
-   ],
-   "credits": 0.5,
-   "round": 1,
-   "must": "must"
-  },
-  {
-   "name": "p_ember_pot_design",
-   "use": "the fire-pot 불씨통, closed and open",
-   "kind": "picture",
-   "prompt": "One single object for a 3D game, seen from slightly above, centred: a small round IRON FIRE-POT of a smith's family, as big as two fists, with a wire carrying handle, a hinged lid standing OPEN, a ring of narrow slits round the belly; inside a bed of living coals with a soft orange glow; on the lid a smith's stamp, a hammer in a circle, worn almost smooth by a hundred years of thumbs; blackened, oiled, mended once with a copper rivet. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects.",
-   "references": [],
-   "credits": 0.75,
-   "round": 1,
-   "must": "must"
-  },
-  {
-   "name": "p_ember_pot_model",
-   "use": "the pot in his hands, close to the camera in the most important film",
-   "kind": "model (standard)",
-   "prompt": "",
-   "references": [],
-   "credits": 9,
-   "round": 2,
-   "must": "should",
-   "after": "p_ember_pot_design",
-   "note": "Falls back to a turned shape by code with the picture on lid and belly."
-  },
-  {
-   "name": "p_furnace_design",
-   "use": "the front of the great furnace of R7",
-   "kind": "picture",
-   "prompt": "One single object for a 3D game, straight from the front, centred: the mouth of an enormous old FORGE FURNACE built of pale squared stone blocks and black iron bands, a round arch as high as two men, a half sun carved into the keystone, iron doors standing open to both sides, thick bellows pipes entering on the right, the inside a plain dark opening without fire. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects.",
-   "references": [],
-   "credits": 0.75,
-   "round": 2,
-   "must": "should"
-  },
-  {
-   "name": "p_furnace_model",
-   "use": "the great thing of R7, under 6,000 triangles after thinning",
-   "kind": "model (standard)",
-   "prompt": "",
-   "references": [],
-   "credits": 9,
-   "round": 3,
-   "must": "should",
-   "after": "p_furnace_design"
-  },
-  {
-   "name": "p_balance_design",
-   "use": "the great iron balance of R4",
-   "kind": "picture",
-   "prompt": "One single object for a 3D game, straight from the front, centred: a huge iron BEAM BALANCE for weighing ore, as wide as a room, a riveted beam on a heavy cast column, two broad flat round pans hanging on chains, each pan with a half sun in relief, greenish old bronze and dark iron. Semi-realistic, high-fidelity CG object illustration, crisp believable hand-crafted materials with wear, rich clear colours. Even flat soft lighting, NO cast shadow, no floor. Plain flat light grey background. No text, no labels, no people, no hands, no other objects.",
-   "references": [],
-   "credits": 0.5,
-   "round": 3,
-   "must": "nice"
-  },
-  {
-   "name": "p_balance_model",
-   "use": "the great thing of R4",
-   "kind": "model (standard)",
-   "prompt": "",
-   "references": [],
-   "credits": 9,
-   "round": 4,
-   "must": "nice",
-   "after": "p_balance_design"
-  },
   {
    "name": "mot_gate",
    "use": "Bran under the gate: both arms up, back bent, legs braced, small tremble (loop 2 s)",
@@ -255,30 +91,6 @@
    "round": 3,
    "must": "should",
    "note": "Falls back to the built whip pull held at one time."
-  },
-  {
-   "name": "title_ch5",
-   "use": "picture of chapter 5 for the title and 장면 고르기",
-   "kind": "picture, wide",
-   "prompt": "Wide painting without any text: a burnt hilltop fortress at night under a huge dark red moon, a single broad-shouldered knight in cobalt blue seen from behind in the gateway with a tall shield on his back, warm forge light rising from a stair in the ground, ash drifting, far in the background snowy mountains. Semi-realistic, high-fidelity game illustration, strong silhouette, calm lower third.",
-   "references": [
-    "bran design"
-   ],
-   "credits": 0.75,
-   "round": 4,
-   "must": "should"
-  },
-  {
-   "name": "film_still_pot",
-   "use": "the still picture that stands in for the film ember_shown",
-   "kind": "picture, wide",
-   "prompt": "Close wide picture without text: two big soot-black hands of a smith hold a small open iron pot full of living orange coals; one thumb rests on a worn stamp on the lid; everything around is dark, thin burning chain links blurred at the lower edge. Semi-realistic, high-fidelity game illustration.",
-   "references": [
-    "p_ember_pot_design"
-   ],
-   "credits": 0.75,
-   "round": 3,
-   "must": "should"
   },
   {
    "name": "ranch_far",

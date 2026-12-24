@@ -53,7 +53,9 @@ GRIPS.w_great_axe = { pos: [0, 8.6, 0], rotX: 90, rotY: 0, rotZ: 0, base: 62, ti
 Object.assign(CARRIES, {
   bran: { R: 'w_forge_hammer', L: 'w_dawn_shield', hold: { kind: 'shield', top: 0.619, foot: 0.739 } },
   gareth: { R: 'w_great_axe', head: 'p_gareth_helm', clasp: 'p_gareth_clasp', skull: [2.13, -0.03], hold: { kind: 'two', butt: -62, head: 44 }, heat: 0.35 },
-  ember_knight: { R: 'w_rusty_sword', grip: { w_rusty_sword: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 18, tip: 76 } }, heat: 0, face: [1.5, 1.73, 0.1] },
+  ember_knight: { R: 'w_rusty_sword', grip: { w_rusty_sword: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 18, tip: 76 },
+    w_watch_halberd: { pos: [0, 7.8, 0], rotX: -84, rotY: 180, rotZ: 0, base: 70, tip: 113 }, w_scale_blade: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 12, tip: 87 }, w_coal_shovel: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 72, tip: 102 },
+    w_long_spear: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 92, tip: 126 }, w_flanged_mace: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 44, tip: 64 } }, heat: 0, face: [1.5, 1.73, 0.1] },   // the six brothers: one body, a weapon each (tools/v2/flat_bake.py; +Y = the head, the origin lies in the fist)
 });
 const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };
 const FACE_TINT = [0.62, 0.9, 1];

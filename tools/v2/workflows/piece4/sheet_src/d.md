@@ -102,7 +102,7 @@ A player who left chapter 4 unfinished sees nothing of piece 4: no `p4_open`, we
 ### 11.3 Saves cut in the middle
 
 - Every beat that ends with "save" is a place to come back to; the areas are rebuilt from flags alone.
-- **In the chain scene, one rule:** until `done:ev6_let_go` a load or a fall goes back to the start of the room and to three waves again. `p4_chain_cut` is set by `ev6_let_go` itself, which `ev6_chain` runs as its last step: a state "chain cut, pot not shown" does not exist. For that `chain_waves` is left out of the night's memory until the flag stands, the smith's count begins at 0 with each new start of the room, and the two beats of his count are "not once".
+- **In the chain scene, one rule:** until `done:ev6_let_go` a load or a fall goes back to the start of the room and to three waves again. `p4_chain_cut` is set by `ev6_let_go` itself, which `ev6_chain` runs as its last step: a state "chain cut, pot not shown" does not exist. For that `chain_waves` is left out of the night's memory until the flag stands, the smith's count begins at 0 with each new start of the room, and the two beats of his count are "not once". `ev6_chain_talk` speaks once only: when it is done and the flag does not stand, stepping into `furnace` wakes `chain_waves` by the host (as `ch.boss` wakes the captain), without words.
 - **As Bran in the corridor:** he starts again as Bran at the last relieved brother (`playAs` is stored as today). **Bran in the arena:** at 25 %.
 - **At the anchor between X4's two halves:** `p4_osvin_rung` decides.
 - `old_hammer` and `ember_pot` are items; `gone` texts as in §9.
@@ -159,32 +159,6 @@ Round 0 (running): SWITCH, BRAN, CALL, BODIES, IRON. Then five rounds and a half
 **Stop rule for Bran played:** if after round 4 the hunter's seedrun differs, or a touch tester does not find him quicker than he looks, app 2 ships the cut version of the corridor and keeps him for the boss only (then `ev6_handover` teaches `bran_guard`, `bran_push` and `dawn_wall`).
 **App size:** about 46 MB now; this chapter may weigh 10 MB (seven bodies 4.6, two packs 1.2, busts 0.7, music 2.0, sounds 0.4, clips 0.2).
 **If the box runs short**, in this order: `road_dead` with both callers → `gap_bats` → Greta's own body (the innkeeper's built body tinted, bust as picture) → 디트 (then one stroke falls at 이안 with 5 → 4 told by two plates turning together) → `stair_armor` → rim fire → films `ditch_gap`, `collar_told`, `hammer_rings`. Never left out: the four deeds, the six relieved by name, the open pot, the shield under the axe, both halves of the oath, the post at the inn. (If `road_dead` falls, the lesson `wheel` goes back to `ev6_relief_bern`; if `collar_told` falls, the new pot still stands on the hearth.)
-
----|---|---|---|---|
-| 1 | **STORY** | `data/p4_*.js`, `data/run.js`, `story_check`, `story_walk4` | §3, 8, 9, 10.2 | `story_check --piece 4` 0 errors; pieces 1 and 2 equal to their fixtures; all 86 sequences walked in Node |
-| 1 | **WEST** | new `world/west.js`, `world/index.js`, `eshville.js` (one exit), `reach.js`, `env/fort.js` rows | §4.1, 4.3, 10.1 | `world_validate` in every state; ditch line; 60,000 |
-| 1 | **IRON-RULES** (owns **sim.js**) | new `play/iron.js`, `play/movers.js`, `enemies.js` (two kinds), `forge_rules_test`, `balance3d` | §5.2, 5.3, 10.3 | seedrun equal; every rule a line; groups in the meter |
-| 2 | **FORGE-A** | new `world/forge.js` (R1–R4, that night R1–R3, R7), `world/index.js` | §4.2 | all states; the look down ≤ 76,000 |
-| 2 | **ENGINE** (owns **index.js**, **storyhost.js**) | `game/movers.js`, `duo.js`, `people.js`, `chapter.js`, `parts.js` | §8.1 to 257, 10.4, 11 | road to rail on foot, helps 0; cut saves |
-| 2 | **GARETH** (owns **sim.js**) | new `play/gareth.js`, `play_bot`, `balance3d` | §6 | cut version inside 240–300 s; `naiveBot` stuck at 60 % |
-| 2 | **SOUND** | `feel/*`, `game/ambience.js`, `assets/v2/audio` | §8.7, 10.7 | loudness ± 6 dB; the anvil counts 7 … 0 |
-| 3 | **FORGE-B** | `world/forge.js` (R5–R7), `inn.js`, `world/index.js` | §4.2, 4.3 | all states; arena ≤ 46,000 |
-| 3 | **HOLD** (owns **index.js**, **storyhost.js**) | the chain scene, anchor in both nights, inn, `game/films.js` | §8.1 from 257 on | the hold with thumb down, up, never touched; card `r4` reloaded |
-| 3 | **CAST-FX** | `fx/presets.js`, `game/magic.js`, `game/cast.js`, chain smith and Greta when they are there | §10.6, 5 | every blow answered: strips; `magic_cost` |
-| 3 | **UI** | `ui/*`, `title/pages.js`, map rows | §10.5, 8.5 | `screens_check`, `thumb_check` on both presets |
-| — | **verifier; the CUT VERSION stands: owner app 1** | | | whole chapter helps 0, page errors 0 |
-| 4 | **BRAN-SWAP** (owns **index.js**, **storyhost.js**) | corridor and part III played, `ui/pad.js` | §6, 7.3 | swap ≤ 0.6 s; saves as Bran |
-| 4 | **DAWN** | the great blow's picture, `fx/*`, `play/bran.js` | §7.4 | the picture on the Fold; fallback; `magic_cost` |
-| 4 | **STAGE** | films, busts, camera wishes, `stagecam.js` | §8.4 | `stage_check`; each film looked at |
-| 5 | **DRESS** | props, second pack, light in both areas | §4 | one colour, one light, one great thing in every room, in grey too |
-| 5 | **BALANCE** (owns **sim.js**) | `enemies.js`, `gareth.js`, `p4_events.js` numbers | all | three difficulties; hand clock measured |
-| 5 | **AUDIT** (owns **index.js**, **storyhost.js**) | repairs, `chapter_audit --chapter 5` | all | four save shapes; helps 0 |
-| — | **verifier: owner app 2 = the whole chapter** | | | release checks with piece 4 |
-
-**The cut version, in one place** (end of round 3). Bran is called, never played. Corridor: the hunter walks behind Bran called onto a line of three half suns between the vents (temporary suns `cut_1`…`cut_3`, only while `can:playAs` is false); Loren and Markus are relieved by the call. Hammer: lent by the same scene, Bran carries it. Gareth: §6, last bullet but one. Great blow: the picture's fallback in the third charge. Banners `play_*`, lessons `bran_guard`, `bran_ram`, `bran_push`, `dawn_wall`, objective `bran_captain` are not shown; `walk_fire` stays.
-**Stop rule for Bran played:** if after round 4 the hunter's seedrun differs, or a touch tester does not find him quicker than he looks, app 2 ships the cut version of the corridor and keeps him for the boss only.
-**App size:** about 46 MB now; this chapter may weigh 10 MB (seven bodies 4.6, two packs 1.2, busts 0.7, music 2.0, sounds 0.4, clips 0.2).
-**If the box runs short**, in this order: `road_dead` with both callers → `gap_bats` → Greta's own body (the innkeeper's built body tinted, bust as picture) → 디트 (then one stroke falls at 이안 with 5 → 4 told by two plates turning together) → `stair_armor` → rim fire → films `ditch_gap`, `collar_told`, `hammer_rings`. Never left out: the four deeds, the six relieved by name, the open pot, the shield under the axe, both halves of the oath, the post at the inn.
 
 ---
 
@@ -255,7 +229,7 @@ Round 0 (running): SWITCH, BRAN, CALL, BODIES, IRON. Then five rounds and a half
 | S16 | the inn: names nobody heard; no news afterwards | yes: `ev6_inn_night`, two new talks in §8.3 |
 | S17 | written things are signs, without quotes | yes: speaker 글씨 by `tables.names`; the tool knows that key already |
 | S18 | four lines out of voice | yes: loan, gate, oath, anchor |
-| S19 | owner page: question 1, credits without a number | yes: both; the numbers are of today, after the list was struck |
+| S19 | owner page: question 1, credits without a number | yes: both; the numbers are of 13:01 UTC today, after the list was struck |
 | S20 | chronicle, 「died」, Greta | yes: all three |
 
 **Build** (`read_build.md`)
@@ -278,7 +252,7 @@ Round 0 (running): SWITCH, BRAN, CALL, BODIES, IRON. Then five rounds and a half
 | B14 | nobody owns `sim.js` and `gareth.js` in rounds 3 and 4 | yes: HOLD, BRAN-SWAP |
 | B15 | IRON-RULES is two lanes | yes: FIRE-RULES in round 2 owns `sim.js`; GARETH hands it his hook lines |
 | B16 | no mending before app 1 | yes: round 3½ |
-| B17 | the generation list is behind | yes: 33 credits struck, 46.25 left |
+| B17 | the generation list is behind | yes: everything bought by 13:01 UTC and the balance (code) struck; 44.75 left of 79.25, with 188.0 spent of 360 |
 | B18 | 「닻종」 is a dead button | yes: `ev6_anchor_dull`, and `ev6_anchor_wait` for that night; crossing beats "not once"; the spot goes after `p4_forge_rung` |
 | B19 | roster plates, `scale_e`, `oath_answer`, grates | yes: six parts, a pad, `showActor`, the passage belongs to `hub` and is 300 wide |
 
