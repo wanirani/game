@@ -1528,7 +1528,7 @@ function drawFace(c, F, cx, cy, r, pressed) {
     ring(c, cx, cy, r * 0.84, 1, 'rgba(0,0,0,0.5)', Math.max(3, r * 0.13));
     ring(c, cx, cy, r * 0.84, F.full ? 1 : F.k, F.full ? '#ffd870' : '#e6edff', Math.max(3, r * 0.13));
   }
-  label(c, F.label, cx, cy + 1, Math.max(13, r * 0.5), pressed, F.k === undefined ? null : F.full ? '#ffe9a8' : 'rgba(243,226,184,0.6)');
+  label(c, F.label, cx, cy + 1, Math.max(13, r * (F.label.length > 2 ? 0.4 : 0.5)), pressed, F.k === undefined ? null : F.full ? '#ffe9a8' : 'rgba(243,226,184,0.6)');
 }
 function ring(c, cx, cy, r, f, color, lw) {
   if (f <= 0) return;
