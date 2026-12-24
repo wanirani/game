@@ -20,7 +20,7 @@ def picture(path, tol=26):
     ground = np.median(b, 0); near = np.abs(a - ground).max(2) < tol
     lab, n = ndi.label(near); edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}; g = np.isin(lab, list(edge))
     m = ndi.binary_opening(~g, iterations=1); lab, n = ndi.label(m); size = ndi.sum(m, lab, range(1, n + 1)); m = lab == (1 + int(np.argmax(size)))
-    holes, k = ndi.label(near & m); big = [i for i in range(1, k + 1) if (holes == i).sum() > 400]; m &= ~np.isin(holes, big)      # the inside of a ring is ground too
+    far = np.abs(a - ground).max(2); holes, k = ndi.label(near & m); n = ndi.sum(near & m, holes, range(1, k + 1)); big = [i for i in range(1, k + 1) if n[i - 1] > 400 and far[holes == i].mean() < 5]; m &= ~np.isin(holes, big)      # the inside of a ring is ground too; bright steel is not (it is never as even as the ground)
     return a, m
 
 
@@ -79,12 +79,12 @@ def lines(a, b, stops):
     return np.array(out)
 
 
-LOOK = None                                                                     # --look <folder>: a second copy of every thing for tools/v2/cast_shot.mjs: metres, 1.7 m tall, standing on the ground
+LOOK = None                                                                     # --look <folder>: a second copy of every thing for tools/v2/cast_shot.mjs: 0.92 tall (the viewer takes a still model 1.8 times larger)
 
 
 def glb(path, P, N, U, I, img, name, look=False):
     if LOOK and not look:
-        k = 1.7 / float(np.ptp(P[:, 1])); Q = P * k; Q[:, 1] -= Q[:, 1].min(); os.makedirs(LOOK, exist_ok=True); glb(os.path.join(LOOK, os.path.basename(path)), Q, N, U, I, img, name, True)
+        k = 0.92 / float(np.ptp(P[:, 1])); Q = P * k; Q[:, 1] += 0.05 - Q[:, 1].min(); os.makedirs(LOOK, exist_ok=True); glb(os.path.join(LOOK, os.path.basename(path)), Q, N, U, I, img, name, True)
     N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); n8 = np.zeros((len(P), 4), np.int8); n8[:, :3] = np.round(np.clip(N, -1, 1) * 127); u16 = np.round(np.clip(U, 0, 1) * 65535).astype('<u2'); P = P.astype('<f4'); I = I.astype('<u2')
     chunks, views, off = [], [], 0
     for a, t, st in ((P.tobytes(), 34962, None), (n8.tobytes(), 34962, 4), (u16.tobytes(), 34962, None), (I.tobytes(), 34963, None), (img, None, None)):
