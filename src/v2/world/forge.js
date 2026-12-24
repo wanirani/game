@@ -62,13 +62,14 @@ export function forge(era = 'now', flags = {}) {
   add('gateway', w3(1170, 540, 36, 360, 'LR'), w3(1206, 700, 444, 40, 'F'), L(1420, 130, 610, 380, now ? COLD : HONEY, 0.8)); if (!now) add('gateway', w3(1610, 500, 40, 200, 'L'));
 
   // ── R3 the side gate ──
-  add('grounds', floor(900, 100, 650, 400, 0, now ? 'slabs' : 'fortstone', iron()), floor(1206, 500, now ? 444 : 404, 200, 0, now ? 'slabs' : 'fortstone', iron()));   // (the floors of R3 and R4 stay where the rooms' walls are taken away: a man sits on the edge of one)
+  add('grounds', floor(900, 100, now ? 750 : 710, 400, 0, now ? 'slabs' : 'fortstone', iron()), floor(1206, 500, now ? 444 : 404, 200, 0, now ? 'slabs' : 'fortstone', iron()));   // (the floors of R3 and R4 stay where the rooms' walls are taken away: a man sits on the edge of one)
   add('grounds', { t: 'floor', x: -500, z: -460, w: 1364, d: 1174, y: -110, walk: false, mat: 'stone', kit: { mat: 'slabs', cell: 230, ends: false, tint: now ? [0.27, 0.24, 0.28] : [0.24, 0.2, 0.17] } });   // the hill before the guard room: rock, not a black hole beside the gate room
   // MEND: the same rock before the south walls of R3 and R4 (that night also where R4 is not built yet: the side gate stood on a black field), and tonight before the foot of the rail
   add('grounds', { t: 'floor', x: 864, z: -460, w: now ? 2536 : 1700, d: now ? 524 : 1160, y: -110, walk: false, mat: 'stone', kit: { mat: 'slabs', cell: 230, ends: false, tint: now ? [0.27, 0.24, 0.28] : [0.15, 0.125, 0.11] } });
-  if (now) for (const [x, z, w, d] of [[2386, 64, 1014, 616], [2156, 680, 1244, 210]]) add('rail', { t: 'floor', x, z, w, d, y: 40, walk: false, mat: 'stone', kit: { mat: 'slabs', cell: 230, ends: false, tint: [0.27, 0.24, 0.28] } });
+  if (now) for (const [x, z, w, d] of [[2386, 64, 1014, 616], [2156, 680, 1244, 210]]) add('rail', { t: 'floor', x, z, w, d, y: 40, walk: false, mat: 'stone', kit: { mat: 'slabs', cell: 230, ends: false, tint: [0.18, 0.165, 0.2] } });
   add('sidegate', low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LRF' : 'LF'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.6));
   add('sidegate', deco('rockface', 1240, -60, 1490, { w: 920, h: 300, warm: !now }));   // seen only from R3, through the gateway and over the hub: without it a black hole stands there (R7 is not in the world then)
+  if (!now) add('sidegate', { t: 'floor', x: 1650, z: 700, w: 1610, d: 1380, y: -110, walk: false, mat: 'stone', kit: { mat: 'slabs', cell: 230, ends: false, tint: [0.15, 0.125, 0.11] } });   // MEND: and the hill to the east of it, seen over the long wall
   add('gatewall', w3(1170, 500, 24, 40, 'F'), w3(1556, 500, 54, 40, 'F'), deco('gatehouse', F.gate.x, 0, 524, { w: F.gate.w, d: 20 }), solid(1194, 514, 56, 26, 0, 700), solid(1500, 514, 56, 26, 0, 700));
   // three heights: on his back (its lowest band lies in his fists at 110, the points beside his head), on the stone (points at 107), new and drawn up (172)
   add('sidegate', deco('fallgate', F.gate.x, now ? (flags.p4_seat_stone ? F.gate.lift - 3 : F.gate.held) : F.gate.open, 508, { w: F.gate.w - 8, chain: 60, light: true }));

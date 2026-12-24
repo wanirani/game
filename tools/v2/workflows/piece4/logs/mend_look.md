@@ -11,3 +11,4 @@
 - 20:26 K1 seen in the story too: rows ev6_captain_2 to ev6_gareth_sent on fold_open, 10 pages, ALL OK: grey beard on every page.
 - 20:26 K5: ev6_handover_cut at reading pace: no red spikes at the right edge any more (hunter, Bran and captain in one picture; the hunter's shoulder touches the edge). ev6_heat_1 and ev6_clasp on phone2: smith, hunter, Osvin, anvil and hearth in the picture above the box; nothing cut.
 - 20:26 K7: captain's fight in forge_now, seven windows of 240 frames: 28,119 19,282 20,370 26,239 16,234 13,942 13,316 bytes a frame (limit 32,768).
+- 20:29 K7: at the chain in forge_past, the burning line of three drawn, nine foes awake: 10,697 28,188 29,953 9,558 26,416 16,778 16,623 bytes a frame (limit 32,768).
