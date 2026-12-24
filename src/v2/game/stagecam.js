@@ -239,6 +239,7 @@ export class StageCam {
   /** this page's own picture (films2.js PAGES[set](dir, hero) -> [picture of page 1, …]; a picture = [eye from, eye to, look from, look to, { hero, act, secs }] · 'keep' = the one before stays · null = the director looks for one) */
   _setOf(d) {
     this._keys(); let q = this.keyOf.get(d.who + '|' + d.text); if (q === undefined && PAGES[d.who + '|' + d.text] !== undefined) q = { k: d.who + '|' + d.text, i: 0 };   // (a line that stands in the story's rows and in no set: a sign)
+    if (q !== undefined && this.host.piece >= 4 && this.mode === 'talk' && q.k !== this.setKey) { const D = this.host.STORY.DIALOGS?.[this.setKey]; for (const v of Array.isArray(D) ? D : D ? [D] : []) { const i = (v.pages ?? []).findIndex((p) => p[0] === d.who && p[1] === d.text); if (i >= 0) { q = { v, k: this.setKey, i }; break; } } }   // PIECE 4: the same words stand in two talks (「….」): the one that is being spoken
     const M = q ? PAGES[q.k] : undefined; if (!M || this.off) { this.set = null; this.setKey = ''; return undefined; }
     if (this.setKey !== q.k || this.set === null) { this.setKey = q.k; try { this.set = M(this, this.sc.sim.hero); } catch (e) { this.set = null; console.warn('[v2g] pictures of ' + q.k + ':', String(e?.message ?? e)); } }
     const P = this.set?.[q.i] ?? undefined; return typeof P === 'function' ? P() ?? undefined : P;   // (a function: worked out when its page comes, from where the two stand by then)

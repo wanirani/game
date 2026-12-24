@@ -207,3 +207,16 @@ define({
     for (const u of o.lamps ?? []) { q('ironwall', u - 8, u + 8, 150, 186, 4, { tint: C.dark, vary: 0, cell: 0 }); if (!old) { q('white', u - 5.6, u + 5.6, 153, 180, 4.6, { emis: 1, tint: [1.5, 1.02, 0.46], vary: 0, cell: 0, fog: 0.4 }); q('white', u - 2.4, u + 2.4, 156, 172, 5, { emis: 1, tint: [1.9, 1.6, 1.0], vary: 0, cell: 0, fog: 0.4 }); } }
   },
 });
+define({
+  /** THE SIDE AND THE BACK OF A FLIGHT that climbs towards the player's eye (dir 'z-'): the kit draws only what the play camera sees of it, so from the north its steps hung in the air. { w 130, d 380, h 300, n 20, mat, side 'R' }:
+   *  the closed side below the steps, the risers, and at the top the dim opening it comes from (door: false = none). x, z = the same corner as the stairs' */
+  stairback(G, x, y, z, o = {}) {
+    const old = night(o), w = o.w ?? 130, d = o.d ?? 380, h = o.h ?? 300, n = o.n ?? 20, mat = o.mat ?? (old ? 'sootstone' : 'oldbrick'), S = { keep: true, vary: 0.06 }, xs = (o.side ?? 'R') === 'R' ? x + w : x, sx = (o.side ?? 'R') === 'R' ? 1 : -1;
+    for (let i = 0; i < n; i++) { const a = i / n, c = (i + 1) / n, z0 = z + d * (1 - c), z1 = z + d * (1 - a), y1 = y + h * c - 3;
+      if (i) G.quad(mat, sx > 0 ? [xs, y, z0] : [xs, y, z1], [0, 0, (z1 - z0) * sx], [0, h * a - 1, 0], [sx, 0, 0], { ...S, cell: 100, uo: i * 0.19 });
+      G.quad('ironfloor', [x + w, y + h * a, z1], [-w, 0, 0], [0, y1 - y - h * a + 3, 0], [0, 0, 1], { ...S, cell: 60, k: 0.8, tint: old ? [0.8, 0.78, 0.84] : [0.9, 0.84, 0.8] }); }
+    if (o.door === false) return;
+    const T = (a, b, y0, y1, zz, m, t, k = 1) => G.quad(m, [x + b, y + y0, zz], [a - b, 0, 0], [0, y1 - y0, 0], [0, 0, 1], { ...S, cell: 100, tint: t, k });
+    T(0, w + 14, h, h + 220, z + 1, mat, old ? [0.16, 0.16, 0.2] : [0.3, 0.22, 0.16]); T(8, w, h, h + 176, z + 2, 'white', old ? [0.02, 0.022, 0.03] : [0.05, 0.034, 0.022]); T(0, 8, h, h + 184, z + 3, old ? 'ironwall' : 'timber', old ? [0.5, 0.46, 0.48] : [0.8, 0.62, 0.46]); T(0, w + 14, h + 176, h + 190, z + 3, old ? 'ironwall' : 'timber', old ? [0.5, 0.46, 0.48] : [0.8, 0.62, 0.46]);
+  },
+});

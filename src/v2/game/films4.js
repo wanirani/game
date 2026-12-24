@@ -42,7 +42,7 @@ export const FILMS4 = {
 // ───────── the talks of chapter 5 whose pictures are set (films2.js takes the list into PAGES) ─────────
 const D2R = Math.PI / 180;
 /** a brother in black iron, awake, asleep or given back, by his name */
-const brother = (d, id) => { const E = d.sc.sim.enemies, h = d.sc.sim.hero; let k = null, bd = 1e9; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.brother === id || (id === 'gareth' && e.kid === 'gareth')) { const m = Math.hypot(e.x - h.x, e.z - h.z); if (m < bd) { bd = m; k = e; } } } return k === null ? null : { x: k.x, y: k.y, z: k.z, hy: k.y + (k.low || k.state === 'given' ? 74 : id === 'gareth' ? 118 : 100), e: k }; };
+const brother = (d, id) => { const E = d.sc.sim.enemies, h = d.sc.sim.hero; let k = null, bd = 1e9; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.brother === id || (id === 'gareth' && e.kid === 'gareth')) { const m = Math.hypot(e.x - h.x, e.z - h.z); if (m < bd) { bd = m; k = e; } } } return k === null ? null : { x: k.x, y: k.y, z: k.z, hy: k.y + (k.low || k.state === 'given' || k.state === 'dead' ? 74 : id === 'gareth' ? 118 : 100), e: k }; };
 /** somebody's place; Bran while he is still the called one: his place in the rules */
 const body = (d, id) => { const b = d._body(id); if (b !== null || id !== 'bran') return b; const A = d.sc.sim.ally; return A && A.who === 'bran' && Number.isFinite(A.x) ? { x: A.x, y: A.y, z: A.z, hy: A.y + 104 } : null; };
 /**
@@ -92,7 +92,7 @@ export const PAGES4 = {
   'p4.rolf': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'))); }, 'p4.rolf_up': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'), { dist: 270 })); },
   'p4.relief_rolf.1': relief('rolf'), 'p4.relief_ian': relief('ian'), 'p4.relief_dit': relief('dit'), 'p4.relief_bern.1': relief('bern'), 'p4.relief_loren': relief('loren'), 
   // the first line is a voice out of the fire while Bran still comes down the stair: the picture is looked for anew when he speaks
-  'p4.relief_markus': (d, h) => { relief('markus')(d, h); const two = () => { const k = brother(d, 'markus'), b = body(d, 'bran'); return k && b ? both(d, b, k, { dist: 250, up: 10, at: 26 }) : null; }; return [two, two, 'keep']; },
+  'p4.relief_markus': (d, h) => { relief('markus')(d, h); const two = () => { const k = brother(d, 'markus'), b = body(d, 'bran'); return k && b ? both(d, b, k, { dist: 250, up: 10, at: 26 }) : null; }; return [[[2742, 322, 1698], [2750, 320, 1703], [3027, 266, 1860], [3027, 266, 1860]], two, 'keep']; },
   // at the anvil that night: the smith at its west end, the hunter before him, Osvin behind the hunter's shoulder
   'p4.smith': (d) => { d.mark(1306, 1990, 1388, 2092); return [() => smith(d), () => osvin(d), 'keep', () => smith(d), 'keep']; },
   'p4.clasp': (d) => [() => smith(d), () => osvin(d), () => smith(d)],

@@ -78,8 +78,8 @@ export function forge(era = 'now', flags = {}) {
     deco('greatanvil', AX, DN, AZ), solid(AX - 75, AZ - 45, 150, 90, DN, 60), solid(1290, 2560, 420, 300, DN, 700), L(AX, DN + 260, 2000, 760, now ? [0.62, 0.72, 0.96] : HONEY, now ? 1.35 : 0.9), ...F.pillars.filter(([, z]) => z > 2000).flatMap(pillar));
   add('furnace', low(now ? 860 : 1030, 1464, now ? 1280 : 1110, 36, DN),
     ...F.pillars.filter(([x, z]) => z < 2000 && now).flatMap(pillar), L(AX, DN + 160, 1640, 560, now ? [0.56, 0.66, 0.9] : HONEY, 0.8));
-  add('furnace', deco('nearwall', now ? 900 : 1042, DN, 1463, { w: now ? 1200 : 1058, h: 520, lamps: now ? [330, 870] : [190, 530, 870] }), L(1300, DN + 190, 1520, 330, now ? [0.5, 0.56, 0.8] : HONEY, now ? 0.5 : 0.7), L(1800, DN + 190, 1520, 330, now ? [0.5, 0.56, 0.8] : HONEY, now ? 0.5 : 0.7));   // only a film that looks back sees it
-  if (!now) add('furnace', stairs(F.stair.x, F.stair.z, F.stair.w, F.stair.d, 'z-', DN, 300, 20), solid(1030, 1460, 12, 300, DN, 360), wall(2140, 1890, 40, 220, 'L', { y: DN, h: 300, mat: G7 }), floor(2100, 1930, 40, 140, DN), shut(860, 1460, 40, 40, { y: -100, h: 1200 }));   // (its last 80 px are low enough to step off sideways)
+  add('furnace', deco('nearwall', now ? 900 : 1042, DN, 1501, { w: now ? 1200 : 1058, h: 520, lamps: now ? [330, 870] : [190, 530, 870] }), L(1300, DN + 190, 1520, 330, now ? [0.5, 0.56, 0.8] : HONEY, now ? 0.5 : 0.7), L(1800, DN + 190, 1520, 330, now ? [0.5, 0.56, 0.8] : HONEY, now ? 0.5 : 0.7));   // only a film that looks back sees it
+  if (!now) add('furnace', stairs(F.stair.x, F.stair.z, F.stair.w, F.stair.d, 'z-', DN, 300, 20), deco('stairback', F.stair.x, DN, F.stair.z, { w: F.stair.w, d: F.stair.d, h: 300, n: 20 }), solid(1030, 1460, 12, 300, DN, 360), wall(2140, 1890, 40, 220, 'L', { y: DN, h: 300, mat: G7 }), floor(2100, 1930, 40, 140, DN), shut(860, 1460, 40, 40, { y: -100, h: 1200 }));   // (its last 80 px are low enough to step off sideways)
 
   if (now) {
     // ── R4 the scale room and its stair ──
