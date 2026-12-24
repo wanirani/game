@@ -1,7 +1,7 @@
 // The pictures of every dialogue, page by page (docs/v2/ENGINE_API.md 8, src/v2/game/stagecam.js): a story scene is played from a save of the chapter bot at a reader's
 // pace, every page is drawn when it has been read and measured: how tall the speaker is, where his head stands, whether the dialogue box or a thing of the world covers it.
 //   node tools/v2/stage_check.mjs --saves <dir of chapter_audit saves> --out <dir> [--devices fold_open,phone2] [--only church,table,…] [--res 0.5] [--strip 12] [--pace 1]
-//   --strip n: also a picture every n ticks (12 = 0.2 s) -> <out>/<device>/<scene>/f####.jpg   ·   --fast n: a press every n ticks instead of reading   ·   --skip n: each film is skipped n ticks after it began
+//   --strip n: also a picture every n ticks (12 = 0.2 s) -> <out>/<device>/<scene>/f####.jpg   ·   --live n: draws every n ticks without a picture (bodies nobody draws do not move: without it a page is measured on the pose it began with)   ·   --fast n: a press every n ticks instead of reading   ·   --skip n: each film is skipped n ticks after it began
 //   --cams <file.json>: { "hang_01": [[eye x, y, z, look x, y, z, near], …] }: the same page drawn from other places as well -> <scene>_<nn>_c<k>.jpg, and where everybody stands
 //   --ground 1: on every page also: what carries each body that is seen (lib_ground.mjs); somebody who hangs in the air or stands in the ground is named, and the run fails
 //   --talks 1: every variant of every line of the story (signs, doors, villagers, thoughts, the words after a fall), see further down
@@ -87,7 +87,7 @@ function install(cfg) {
       if (cfg.skip && sc.host.dir.mode === 'film' && sc.host.shotLock) { P.ft = (P.ft ?? 0) + 1; if (P.ft === cfg.skip) { P.sk = (P.sk ?? 0) + 1; return { s: 'tap' }; } } else P.ft = 0;
       g.tick(1 / 60);
       if (sc.hud.modal === 'end') return { s: 'idle' };
-      if (cfg.strip && P.n % cfg.strip === 0) { P.draw(); return { s: 'strip' }; }
+      if (cfg.strip && P.n % cfg.strip === 0) { P.draw(); return { s: 'strip' }; } if (cfg.live && P.n % cfg.live === 0) P.draw();
       if (P.idle()) { if (++P.still > 50) return { s: 'idle' }; } else P.still = 0;
     }
     return { s: 'more' };
@@ -187,7 +187,7 @@ for (DEV of DEVS) for (const id of Object.keys(S)) {
     const save = S[id][0](); await page.addInitScript((s) => { try { if (sessionStorage.getItem('__s')) return; sessionStorage.setItem('__s', '1'); if (s) localStorage.setItem('bn.v2.save', s); else localStorage.removeItem('bn.v2.save'); } catch { /* */ } }, save);
     await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=${RES}${PIECE2 ? '&piece=2' : ''}`);
     await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 120000 }); await page.waitForFunction(() => window.__v2?.stats?.hud === 'ui', null, { timeout: 30000 }).catch(() => {});
-    await page.evaluate(install, { strip: STRIP, fast: FAST, pace: PACE, skip: SKIP });
+    await page.evaluate(install, { strip: STRIP, live: Number(args.live ?? 0), fast: FAST, pace: PACE, skip: SKIP });
     const auto = ['opening', 'towerin', 'wake', 'keepers', PIECE2 ? 'open' : ''].includes(id);
     if (!auto) for (let i = 0; i < 40 && (await run(60)) !== 'idle'; i++); await page.evaluate(() => { window.__st.still = 0; window.__st.key = null; });
     const err = await S[id][1](); if (err && typeof err === 'string') console.log(`     ${id}: ${err}`);
