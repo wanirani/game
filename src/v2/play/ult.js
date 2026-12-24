@@ -175,10 +175,10 @@ function slam(S, h) {
   }
   S.breakAt(h.x, h.z, T.brk, 'ult');
 }
-/** it is over. cut = something took him out of it (the story, a swap, another place): before the slam the moon is given back */
+/** it is over. cut = something took him out of it (the story, a swap, another place): before the slam the moon is given back. So it is when it reached nobody at all (the bride had stepped into a glass, they stood too far off): 28 blows are not thrown away on an empty floor */
 export function endUlt(S, cut) {
   const U = S.U, h = U.h; if (!U.on) return; U.on = false; U.freeze = false; U.h = null; if (h.act === 'ult') h.act = null;
-  if (cut && !U.slam) S.addReso(U.paid); h.ifr = Math.max(h.ifr, TUNE.ult.after); S.emit('ult', h, 'end', cut ? 1 : 0, null, h.x, h.y, h.z); U.n = 0; U.E.length = 0;
+  if (U.slam ? U.n === 0 : cut) S.addReso(U.paid); h.ifr = Math.max(h.ifr, TUNE.ult.after); S.emit('ult', h, 'end', cut ? 1 : 0, null, h.x, h.y, h.z); U.n = 0; U.E.length = 0;
 }
 /** at the head of a tick: is he still in it? */
 export function guardUlt(S) { const h = S.hero; if (h !== S.U.h || h.act !== 'ult' || S.hold) endUlt(S, true); }
