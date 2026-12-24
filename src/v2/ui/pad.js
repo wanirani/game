@@ -79,7 +79,11 @@ export function createPad(game, opts = {}) {
   const mk = (cls) => { const c = document.createElement('canvas'); c.className = cls; c.style.cssText = 'position:absolute;left:0;top:0;will-change:transform,opacity;'; root.appendChild(c); return c; };
   const baseCv = mk('v2s-base'), knobCv = mk('v2s-knob');
   const S = { tickN: 0, shown: false, want: true, modal: false, L: null, bounds: { l: 0, t: 0, r: 0, b: 0 }, textSize: 'normal', repaints: 0, layoutN: 0,
-    stick: { ptr: -1, ox: 0, oy: 0, x: 0, y: 0, live: false, dir: [false, false, false, false] }, lastAlive: 0, idle: 0 };
+    stick: { ptr: -1, ox: 0, oy: 0, x: 0, y: 0, live: false, kept: false, cx: 0, cy: 0, dir: [false, false, false, false] }, lastAlive: 0, idle: 0 };
+  // THUMB (12-24): a finger that stays on the glass while the pad is away (a talk, a panel, a camera cut). It used to be dead afterwards until it was lifted and put down again.
+  //   held = it held the stick before: it gets it back with the middle where it was, he walks on. Otherwise it came down meanwhile (a page of a talk turned with the left thumb):
+  //   he stands, and the stick is its own once it moves. Every lift is seen while the pad is away as well, so nobody walks by himself.
+  const AW = { ptr: -1, x: 0, y: 0, ox: 0, oy: 0, held: false, wait: false };
 
   function readBounds() {
     const r = game.canvasRect ?? { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
@@ -111,7 +115,7 @@ export function createPad(game, opts = {}) {
     baseCv.width = Math.ceil(bw * s); baseCv.height = Math.ceil(bw * s); baseCv.style.width = baseCv.style.height = bw + 'px';
     knobCv.width = Math.ceil(kw * s); knobCv.height = Math.ceil(kw * s); knobCv.style.width = knobCv.style.height = kw + 'px';
     drawStickBase(baseCv.getContext('2d'), bw, R, s); drawKnob(knobCv.getContext('2d'), kw, R * 0.46, s);
-    S.stick.ox = L.stick.cx; S.stick.oy = L.stick.cy; S.stick.x = 0; S.stick.y = 0;
+    S.stick.ox = L.stick.cx; S.stick.oy = L.stick.cy; S.stick.x = 0; S.stick.y = 0; AW.held = false;
     // opacity goes on each small canvas, not on the full-screen root (a group opacity would cost a screen-sized surface)
     S.op = clamp(Number(st.touchOpacity ?? 0.95) + 0.05, 0.4, 1);
     for (const b of B) b.cv.style.opacity = S.back ? '0' : String(S.op * (1 - (S.veil ?? 0)));
@@ -282,31 +286,43 @@ export function createPad(game, opts = {}) {
     moveStick();
   }
   function dirSet(i, name, on) { const D = S.stick.dir; if (D[i] !== on) { D[i] = on; input.touch.set(name, on); } }
-  function stickEnd() {
+  function stickEnd(keep) {
     const st = S.stick; if (st.ptr < 0 && !st.live) return;
-    st.ptr = -1; st.live = false; st.x = 0; st.y = 0; st.ox = S.L.stick.cx; st.oy = S.L.stick.cy;
+    if (keep && st.ptr >= 0) { AW.ptr = st.ptr; AW.x = st.cx; AW.y = st.cy; AW.ox = st.ox; AW.oy = st.oy; AW.held = AW.wait = true; }
+    st.ptr = -1; st.live = false; st.kept = false; st.x = 0; st.y = 0; st.ox = S.L.stick.cx; st.oy = S.L.stick.cy;
     input.touch.axis(0, 0, false); for (let i = 0; i < 4; i++) dirSet(i, ['left', 'right', 'up', 'down'][i], false);
     moveStick();
   }
-  function releaseAll() { for (const b of B) press(b, false, -1, true); stickEnd(); paint(); }
+  function releaseAll(keep) { for (const b of B) press(b, false, -1, true); stickEnd(keep); paint(); }
+  const inZone = (x, y) => { const z = S.L.stick.zone; return x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h; };
+  /** the stick goes to finger `ptr` with its middle at ox, oy */
+  function stickTo(ptr, ox, oy, x, y, kept) { const st = S.stick; st.ptr = ptr; st.live = true; st.kept = kept; st.ox = ox; st.oy = oy; st.cx = x; st.cy = y; stickSet(x - ox, y - oy); }
+  const midX = (x) => clamp(x, S.bounds.l + S.L.stick.r + 6, S.bounds.r - S.L.stick.r - 6), midY = (y) => clamp(y, S.bounds.t + S.L.stick.r + 6, S.bounds.b - S.L.stick.r - 6);
+  /** a finger comes down while the pad is away: remembered when it lies where the stick is taken */
+  function away(e) { if (AW.ptr >= 0 || !S.L || e.pointerType === 'mouse' || opts.claims?.(e) || !inZone(e.clientX, e.clientY)) return; AW.ptr = e.pointerId; AW.x = e.clientX; AW.y = e.clientY; AW.held = false; AW.wait = true; }
+  /** the pad is back (every tick, while a finger waits) */
+  function back() {
+    AW.wait = false; if (S.stick.ptr >= 0) { AW.ptr = -1; return; }
+    if (AW.held) { const p = AW.ptr; AW.ptr = -1; stickTo(p, AW.ox, AW.oy, AW.x, AW.y, true); } else { AW.ox = AW.x; AW.oy = AW.y; }
+  }
 
   const usable = (e) => S.shown && !S.back && !opts.isModal?.() && (e.pointerType !== 'mouse' || opts.mouse) && !opts.claims?.(e);
   const claim = (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
   function onDown(e) {
-    if (!usable(e)) return;
+    if (!usable(e)) { away(e); return; }
     const x = e.clientX, y = e.clientY, b = hit(x, y);
     if (b) { claim(e); press(b, true, e.pointerId); paint(); return; }
-    const z = S.L.stick.zone, st = S.stick;
-    if (!S.cut && st.ptr < 0 && x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) {
-      claim(e); st.ptr = e.pointerId; st.live = true;
-      const R = S.L.stick.r, bd = S.bounds;
-      st.ox = clamp(x, bd.l + R + 6, bd.r - R - 6); st.oy = clamp(y, bd.t + R + 6, bd.b - R - 6);
-      stickSet(x - st.ox, y - st.oy);
-    }
+    if (S.cut) { away(e); return; }
+    if ((S.stick.ptr < 0 || S.stick.kept) && inZone(x, y)) { claim(e); AW.ptr = -1; stickTo(e.pointerId, midX(x), midY(y), x, y, false); }   // (kept: a finger that was only given the stick back and has not stirred since gives way to a new one)
   }
   function onMove(e) {
     const st = S.stick;
-    if (e.pointerId === st.ptr) { claim(e); stickSet(e.clientX - st.ox, e.clientY - st.oy); return; }
+    if (e.pointerId === st.ptr) { claim(e); st.cx = e.clientX; st.cy = e.clientY; st.kept = false; stickSet(e.clientX - st.ox, e.clientY - st.oy); return; }
+    if (e.pointerId === AW.ptr) {
+      AW.x = e.clientX; AW.y = e.clientY;
+      if (!AW.wait && st.ptr < 0 && S.shown && !S.cut && !S.back && !opts.isModal?.() && Math.hypot(AW.x - AW.ox, AW.y - AW.oy) > DEAD) { claim(e); AW.ptr = -1; stickTo(e.pointerId, midX(AW.ox), midY(AW.oy), AW.x, AW.y, false); }
+      return;
+    }
     for (const b of B) if (b.down && b.ptr === e.pointerId) {
       claim(e);
       const n = hit(e.clientX, e.clientY);
@@ -315,14 +331,14 @@ export function createPad(game, opts = {}) {
     }
   }
   function onUp(e) {
-    const st = S.stick;
+    const st = S.stick; if (e.pointerId === AW.ptr) AW.ptr = -1;
     if (e.pointerId === st.ptr) { claim(e); stickEnd(); return; }
     for (const b of B) if (b.down && b.ptr === e.pointerId) { claim(e); press(b, false, -1, e.type === 'pointercancel'); paint(); return; }
   }
   const LO = { capture: true, passive: false };
   window.addEventListener('pointerdown', onDown, LO); window.addEventListener('pointermove', onMove, LO);
   window.addEventListener('pointerup', onUp, LO); window.addEventListener('pointercancel', onUp, LO);
-  const onBlur = () => releaseAll(), onResize = () => { if (S.L) layout(); };
+  const onBlur = () => { releaseAll(); AW.ptr = -1; }, onResize = () => { if (S.L) layout(); };
   window.addEventListener('blur', onBlur); window.addEventListener('resize', onResize);
   // if the scene stops calling the HUD (another scene on top, a crash), the pad must not stay on screen.
   // Counted in timer ticks without a HUD call, not in wall time: one long frame (a hitch blocks the timer as well) or a
@@ -332,7 +348,7 @@ export function createPad(game, opts = {}) {
   function show(v) {
     if (S.shown === v) return;
     S.shown = v; root.style.display = v ? 'block' : 'none';
-    if (!v) releaseAll(); else { if (!S.L) layout(); paint(); }
+    if (!v) { releaseAll(true); if (AW.ptr >= 0) AW.wait = true; } else { if (!S.L) layout(); paint(); }
   }
   onAtlas(() => { for (const b of B) b.dirty = true; if (S.shown) paint(); });
 
@@ -346,6 +362,7 @@ export function createPad(game, opts = {}) {
       const mode = opts.forceShow ? 'touch' : (input.mode ?? 'touch');
       show(S.want && !modal && mode === 'touch');
       if (!S.shown) return;
+      if (AW.wait && AW.ptr >= 0 && !S.cut && !S.back) back();
       const st = game.settings;
       if (st && (st.textSize ?? 'normal') !== S.textSize) layout();
       if (pad) this.setState(pad);
@@ -385,7 +402,7 @@ export function createPad(game, opts = {}) {
      *  touch; the pause button stays where it is and works (a player can stop and leave from the first second, by touch as by key). Held buttons and the stick are let go. */
     setCut(v) {
       v = !!v; if (!!S.cut === v) return; S.cut = v;
-      if (v) { for (const b of B) if (b.id !== 'pause') press(b, false, -1, true); stickEnd(); }
+      if (v) { for (const b of B) if (b.id !== 'pause') press(b, false, -1, true); stickEnd(true); if (AW.ptr >= 0) AW.wait = true; }
       const d = v ? 'none' : '';
       for (const b of B) visible(b);
       halo(false);
