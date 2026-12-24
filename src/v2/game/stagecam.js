@@ -250,7 +250,8 @@ export class StageCam {
   _toOf(d) { this._keys(); const q = this.keyOf.get(d.who + '|' + d.text); return (q === undefined ? undefined : TO[q.k]?.[q.i]) ?? ''; }
   /** he stands there now, looking at (fx, fz): under a cut only */
   mark(x, z, fx, fz) {
-    const sc = this.sc, h = sc.sim.hero; h.x = x; h.z = z; h.vx = 0; h.vz = 0; const gy = groundAt(sc.W, x, z, h.y + 30); if (Number.isFinite(gy)) h.y = gy; h._px = x; h._py = h.y; h._pz = z; sc.visY = sc.visYP = h.y; sc._whipReset = true;
+    const sc = this.sc, h = sc.sim.hero; h.x = x; h.z = z; h.vx = 0; h.vz = 0; let gy = groundAt(sc.W, x, z, h.y + 30); if (!Number.isFinite(gy)) gy = groundAt(sc.W, x, z, h.y + 90); if (Number.isFinite(gy)) h.y = gy;   // (a stair's step higher than his old feet: he stood inside it and fell for ever)
+    h._px = x; h._py = h.y; h._pz = z; sc.visY = sc.visYP = h.y; sc._whipReset = true;
     if (h.safe) { h.safe.x = h.x; h.safe.y = h.y; h.safe.z = h.z; } this.turnHero(fx - x, fz - z);
   }
   /** PIECE 2: the bride and he stand on their last marks (magic.js: before the last ring is drawn) */
@@ -708,6 +709,7 @@ export class StageCam {
     lp[0] += (kx / n - lp[0]) * m; lp[1] += (ky / n - lp[1]) * m; lp[2] += (kz / n - lp[2]) * m;
     if (ll > 0.06) { const r = add / ll; lp[4] += lp[4] * r; lp[5] += lp[5] * r; lp[6] += lp[6] * r; } else { lp[4] += add * (night ? 1.02 : 1.1); lp[5] += add * (night ? 0.98 : 0.98); lp[6] += add * (night ? 1.02 : 0.8); }
     const l2 = lp[4] * 0.3 + lp[5] * 0.59 + lp[6] * 0.11; if (l2 > 0.6) { const r = 1 + (0.6 / l2 - 1) * k; lp[4] *= r; lp[5] *= r; lp[6] *= r; }
+    const T = t[0] * 0.3 + t[1] * 0.59 + t[2] * 0.11 + 0.8 * (lp[4] * 0.3 + lp[5] * 0.59 + lp[6] * 0.11); if (T > 1.08) { const r = 1 + (1.08 / T - 1) * k; t[0] *= r; t[1] *= r; t[2] *= r; lp[4] *= r; lp[5] *= r; lp[6] *= r; }   // both together: a white shirt beside a lamp stays a shirt
   }
   /** the HUD of this frame (index.js render): bars above and below, the HUD's own pieces step back, the dialogue box, the cards and the banners stay. own = the HUD has a canvas of its own over the picture */
   hud(c, s, own) {

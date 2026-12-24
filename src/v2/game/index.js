@@ -1544,7 +1544,7 @@ export default class V2Game extends Scene {
     if (this.shd) { this.shd.draw(vp, W.fog, this.A); glr.stats.draws += this.shd.draws; glr.stats.tris += this.shd.tris; }   // LIGHT: one draw lays every shadow
     if (this.ult.on) glr.stats.draws += this.ult.under(a, vp, this.eye);   // ULT: the dark, the moon, the dial - before the bodies
     // characters
-    if (this.host !== null) { const D = this.host.dir, m = D.mode; this.env.fxK = m === 'talk' || m === 'back' ? 1 - 0.62 * D.k : 1; }   // (under Sera's lantern a speaker's shirt and hair burnt out to flat yellow)
+    if (this.host !== null) { const D = this.host.dir, m = D.mode; this.env.fxK = m === 'talk' || m === 'back' ? 1 - 0.8 * D.k : 1; }   // (under Sera's lantern a speaker's shirt and hair burnt out to flat yellow)
     cr.begin(this.env, fx ? fx.tex.noise : null, fx ? fx.lights.pos : null, fx ? fx.lights.col : null);
     this._chars(a, vp);
     if (warm) { const ha = this.heroA, Mx = ha.place(sim.hero.x, sim.hero.y, sim.hero.z); for (const as of this.cast.assets.values()) { ha.opt.dis = 0.3; cr.draw(as.gpu, null, Mx, ha.opt); } for (const wp of this.cast.weapons.values()) cr.draw(wp.gpu, null, Mx, ha.opt); ha.opt.dis = 0; ha.opt.alpha = 0.5; cr.draw(ha.gpu, ha.rig.jm, Mx, ha.opt); ha.opt.alpha = 1; }
