@@ -1,0 +1,74 @@
+// BRAN AND THE CAPTAIN AS STRIPS OF PICTURES (PIECE 4): the test yard of the running game (?piece=4&hero=bran&area=lab2), his hands scripted, a picture every few ticks, cut out round him.
+//   node tools/v2/bran_strips.mjs --out <dir> [--only combo,shove] [--every 6] [--device fold_open] [--w 420] [--h 380] [--full] [--res 1]
+// Acts: see ACTS. Prints for the shove: the gap between shield and shoulder (px) a picture. Pictures <out>/<act>.jpg (python3 + PIL).
+import { chromium } from 'playwright-core';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { start } from '../serve.mjs';
+import { contextOptions } from '../qa/lib/viewports.mjs';
+const A = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, r) => { if (v.startsWith('--')) a.push([v.slice(2), r[i + 1] && !r[i + 1].startsWith('--') ? r[i + 1] : true]); return a; }, []));
+const OUT = path.resolve(String(A.out ?? '/tmp/claude-0/v4/bran/strips')), EV = +(A.every ?? 6), W = +(A.w ?? 420), H = +(A.h ?? 380), only = A.only ? String(A.only).split(',') : null; fs.mkdirSync(OUT, { recursive: true });
+// foes: [kind, dx, dz, attacks?]; s = script, a list of [from tick, to tick, input]; n = pictures; face = which way he looks at the start
+const P = (at, i) => [at, at + 1, i], ACTS = {
+  idle: { n: 4, s: [], foes: [] }, run: { n: 10, s: [[0, 99, { mx: 1 }]], foes: [], every: 5 }, turn: { n: 10, s: [[0, 20, { mx: 1 }], [20, 99, { mx: -1 }]], foes: [], every: 5 },
+  combo: { n: 14, every: 6, s: [P(2, { attack: true }), P(12, { attack: true }), P(20, { attack: true }), P(28, { attack: true })], foes: [['skeleton_soldier', 70, 0]] },
+  guard: { n: 12, every: 5, s: [[2, 3, { dash: true, guard: true }], [3, 60, { guard: true }]], foes: [], blows: [22, 40] },
+  walk: { n: 14, every: 5, s: [[2, 3, { mx: 1, dash: true, guard: true }], [3, 45, { mx: 1, guard: true }], [45, 99, { mx: 0, mz: 1, guard: true }]], foes: [], blows: [30, 42] },
+  back: { n: 10, every: 5, s: [[0, 1, { mx: -1, dash: true, guard: true }], [1, 60, { mx: -1, guard: true }]], foes: [] },
+  parry: { n: 8, every: 4, s: [[2, 3, { dash: true, guard: true }], [3, 12, { guard: true }]], foes: [['skeleton_soldier', 62, 0]], parry: 6 },
+  ram: { n: 14, every: 4, s: [[2, 3, { mx: 1, dash: true, guard: true, attack: true }], [3, 40, { mx: 1, guard: true }]], foes: [['skeleton_soldier', 130, 0], ['skeleton_soldier', 170, 20]] },
+  bump: { n: 12, every: 4, s: [[2, 3, { mx: 1, dash: true, guard: true, attack: true }], [3, 40, { guard: true }]], foes: [['gravekeeper_armor', 220, 0]] },
+  jump: { n: 12, every: 5, s: [P(2, { jump: true, jumpHeld: true }), [3, 14, { jumpHeld: true }], P(16, { attack: true })], foes: [['skeleton_soldier', 100, 0]] },
+  plant: { n: 12, every: 8, s: [P(2, { skill: true })], foes: [['skeleton_soldier', 220, 30], ['skeleton_soldier', -200, 20]] },
+  bell: { n: 10, every: 4, s: [P(2, { bell: true })], foes: [['skeleton_soldier', 120, 30], ['skeleton_soldier', -110, -10]] },
+  oath: { n: 18, every: 9, s: [P(2, { ult: true })], foes: [['skeleton_soldier', 240, 30], ['gravekeeper_armor', 420, -20]], rays: 5 },
+  shove: { n: 24, every: 6, s: [[0, 1, {}]], foes: [['yard_captain', 420, 0, true]], meet: 70 }, shovehold: { n: 30, every: 6, s: [[0, 1, {}]], foes: [['yard_captain', -400, 60, true]], meet: 999 }, thrown: { n: 14, every: 6, s: [[0, 1, {}]], foes: [['yard_captain', 420, 0, true]], meet: -20 },
+};
+const srv = await start(9300 + Math.floor(Math.random() * 300)), port = srv.address?.().port ?? srv.port, browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const errs = [];
+try {
+  const page = await (await browser.newContext({ ...contextOptions(String(A.device ?? 'fold_open')), deviceScaleFactor: 1 })).newPage(); page.on('pageerror', (e) => errs.push(e.message + ' ' + (e.stack ?? '').split('\n')[1])); page.on('console', (m) => { if (m.type() === 'error') errs.push('[c] ' + m.text().slice(0, 300)); });
+  await page.goto(`http://localhost:${port}/index.html?scene=v2g&piece=4&hero=bran&area=lab2&foes=0&v2res=${A.res ?? 1}`);
+  await page.waitForFunction(() => window.__v2?.scene?.duo?.yard === true || window.__v2?.error, null, { timeout: 90000 });
+  for (const [name, o] of Object.entries(ACTS)) {
+    if (only && !only.includes(name)) continue; const ev = o.every && !A.every ? o.every : EV;
+    await page.evaluate(([o]) => {
+      const g = window.__game, sc = window.__v2.scene, S = sc.sim, h = S.hero; g._pageHidden = true; for (const e of S.enemies) { if (e._a3) sc._free?.(e._a3); } S.enemies.length = 0; sc.actors.length = 0; h.x = 620; h.z = 300; h.vx = h.vz = 0; h.dirX = 1; h.dirZ = 0; h.act = null; h.move = null; h.hp = h.hpMax; h.lock = null; h.bellCd = h.callCd = 0; S.bran.rays = o.rays ?? 0; sc.heroA.dx = 1; sc.heroA.dz = 0; sc.cam.snap = true; sc.hud.draw = () => {};
+      const F = o.foes.map(([k, dx, dz, act]) => { const e = S.addEnemy({ kind: k, x: h.x + dx, z: h.z + dz, active: true }); e.cd = act ? 0.45 : 99; e.dirX = dx > 0 ? -1 : 1; e.dirZ = 0; if (k === 'skeleton_soldier') e.hp = e.hpMax = 200; return e; });
+      if (S.__up === undefined) S.__up = S.constructor.prototype.update; const Y = (window.__yd = { i: 0, met: -1 }); const CH = { id: 't', dmg: 6, guard: 'block', parry: true, str: 'M', knock: 240 };
+      S.update = function (dt, inp) {
+        const I = { mx: 0, mz: 0, jump: false, jumpHeld: false, attack: false, attackHeld: false, dash: false, guard: false, lockNext: false, skill: false, bell: false, bellHeld: false, ult: false }, i = Y.i++; if (Y.warm) return S.__up.call(this, dt, I);
+        for (const [a, b, q] of o.s) if (i >= a && i < b) Object.assign(I, q);
+        if (o.meet !== undefined) { const c = F[0]; if (Y.up === undefined && c.phase === 'strike' && c.stateT > 1.1 + (Math.abs(o.foes[0][1]) - 330) / 760) { I.dash = I.guard = true; Y.up = i; } else if (Y.up !== undefined) { if (this.meet && Y.met < 0) Y.met = i; I.guard = Y.met < 0 || (o.meet > 0 ? i < Y.met + 200 : i < Y.met - o.meet); if (o.meet > 0 && Y.met > 0 && i === Y.met + o.meet) I.attack = true; } if (Y.up !== undefined) h.parryT = 0; }
+        S.__up.call(this, dt, I);
+        if (o.blows && o.blows.includes(i)) { this._hx = -1; this._hz = 0; h.parryT = 0; h.ifr = 0; this._hurt(6, { e: { x: h.x + 60, z: h.z, dead: true, def: {} }, atk: CH, shot: null }); } if (o.parry === i) { this._hx = -1; this._hz = 0; this._hurt(6, { e: F[0], atk: CH, shot: null }); }
+      };
+      Y.warm = true; for (let k = 0; k < 50; k++) { for (const e of F) e.cd = Math.max(e.cd, 0.45); g.tick(1 / 60); } Y.warm = false; Y.i = 0; if (o.foes.length) for (const [i, e] of F.entries()) { e.x = h.x + o.foes[i][1]; e.z = h.z + o.foes[i][2]; }
+    }, [o]);
+    if (o.meet !== undefined) { await page.evaluate(() => { const g = window.__game, S = window.__v2.scene.sim; for (let k = 0; k < 400 && S.meet === null; k++) { g.tick(1 / 60); if (k % 20 === 0) g.render(); } }); }
+    const files = [], lines = [];
+    for (let i = 0; i < o.n; i++) {
+      const s = await page.evaluate(([k, first]) => {
+        const g = window.__game, sc = window.__v2.scene, S = sc.sim, h = S.hero; if (!first) for (let j = 0; j < k; j++) g.tick(1 / 60); g.alpha = 1; g.render(); const q = sc.fx?.cam ?? null, out = { a: h.act ?? h.anim, t: +h.actT.toFixed(2), x: +h.x.toFixed(1), z: +h.z.toFixed(1), clip: sc.heroA.anim.cur?.name, ct: +sc.heroA.anim.t.toFixed(2) };
+        const p = sc.project(h.x, h.y + 60, h.z, {}); if (p) out.p = [p.x, p.y];
+        const e = S.enemies[0]; if (e && e._a3) { out.e = e.anim; out.d = +Math.hypot(e.x - h.x, e.z - h.z).toFixed(1); out.ec = e._a3.anim.cur?.name; if (window.__gap) out.gap = window.__gap(sc, h, e); } return out;
+      }, [ev, i === 0]);
+      const f = path.join(OUT, `_${name}_${String(i).padStart(2, '0')}.png`); await page.screenshot({ path: f }); files.push(f); lines.push(s);
+    }
+    const vp = page.viewportSize(); execFileSync('python3', ['-c', `import sys,json
+from PIL import Image,ImageDraw
+o=sys.argv[1];L=json.loads(sys.argv[2]);F=sys.argv[6:];w=int(sys.argv[3]);h=int(sys.argv[4]);full=sys.argv[5]=='1';I=[Image.open(p).convert('RGB') for p in F];c=min(6,len(I)) if not full else 2
+if full: h=int(I[0].height*w/I[0].width)
+S=Image.new('RGB',(c*w,h*((len(I)+c-1)//c)))
+for i,m in enumerate(I):
+  q=L[i]
+  if full: t=m.resize((w,h))
+  else:
+    p=q.get('p') or [m.width/2,m.height*0.55]; x=int(p[0]-w/2);y=int(p[1]-h*0.55);t=m.crop((x,y,x+w,y+h))
+  ImageDraw.Draw(t).text((6,4),' '.join(str(q.get(k)) for k in ('a','t','clip','ct','e','d','gap') if q.get(k) is not None),fill=(255,240,120));S.paste(t,((i%c)*w,(i//c)*h))
+S.save(o,quality=88)`, path.join(OUT, name + '.jpg'), JSON.stringify(lines), String(A.full ? 900 : W), String(H), A.full ? '1' : '0', ...files]); for (const f of files) fs.unlinkSync(f);
+    console.log('ok', name, lines.map((l) => `${l.a}@${l.t}${l.gap !== undefined ? ' gap ' + l.gap : ''}`).join(' | '), JSON.stringify(vp));
+  }
+} finally { console.log('page errors', JSON.stringify([...new Set(errs)].slice(0, 6))); await browser.close(); srv.close?.(); }
+process.exit(0);

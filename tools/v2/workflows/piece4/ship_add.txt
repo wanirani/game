@@ -25,3 +25,5 @@ assets/v2/portraits/gareth.webp   # portraits (main session)
 assets/v2/portraits/gareth__bare.webp   # portraits (main session)
 assets/v2/portraits/osvin.webp   # portraits (main session)
 assets/v2/portraits/greta.webp   # portraits (main session)
+assets/v2/char3d/p_gareth_helm.glb # bodies
+assets/v2/char3d/p_gareth_clasp.glb # bodies

@@ -52,8 +52,8 @@ GRIPS.w_forge_hammer = { pos: [0, 7.8, 0], rotX: 86, rotY: 0, rotZ: 0, base: 12,
 GRIPS.w_great_axe = { pos: [0, 8.6, 0], rotX: 90, rotY: 0, rotZ: 0, base: 62, tip: 112 };
 Object.assign(CARRIES, {
   bran: { R: 'w_forge_hammer', L: 'w_dawn_shield', hold: { kind: 'shield', top: 0.619, foot: 0.739 } },
-  gareth: { R: 'w_great_axe', head: 'p_gareth_helm', clasp: 'p_gareth_clasp', hold: { kind: 'two', butt: -62, head: 44 }, heat: 0.35 },
-  ember_knight: { R: 'w_rusty_sword', grip: { w_rusty_sword: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 18, tip: 76 } }, heat: 0, face: [1.5, 1.72, 0.095] },
+  gareth: { R: 'w_great_axe', head: 'p_gareth_helm', clasp: 'p_gareth_clasp', skull: [2.13, -0.03], hold: { kind: 'two', butt: -62, head: 44 }, heat: 0.35 },
+  ember_knight: { R: 'w_rusty_sword', grip: { w_rusty_sword: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 18, tip: 76 } }, heat: 0, face: [1.5, 1.73, 0.1] },
 });
 const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };
 const FACE_TINT = [0.62, 0.9, 1];
@@ -105,7 +105,7 @@ export class Actor3D {
     const cl = CLOTH[asset.id]; if (cl !== undefined) { this.opt.wh = cl[0]; this.opt.fold = cl[1]; }
     for (const o of [this.opt, this.wopt]) for (const k in o) if (typeof o[k] === 'number' && k !== 'cull') { const v = o[k]; o[k] = 0.5; o[k] = v; }
     for (const k of ['dx', 'dz', 'kbT', 'kbSp', 'hitAge', 'dieAge', 'dieHold', 'accDt', 'stride']) { const v = this[k]; this[k] = 0.5; this[k] = v; }
-    this.head = o.head ?? null; this.helm = true; this.claspG = o.clasp ?? null; this.clasp = 0.5; this.clasp = 0; this.headM = this.head || this.claspG ? new Float32Array(16) : null; this.copt = null; this._jh = asset.model.skin ? asset.model.skin.joints.indexOf(this.rig.key.get('head')) : -1; this._jn = asset.model.skin ? asset.model.skin.joints.indexOf(this.rig.key.get('neck')) : -1; if (this.claspG) { const c = this.copt = drawOpts(); for (const k of ['solid', 'flash', 'alpha', 'dis', 'seed']) { const v = c[k]; c[k] = 0.5; c[k] = v; } }   // PIECE 4: a helm and a clasp of their own
+    this.head = o.head ?? null; this.helm = true; this._hj = new Float32Array(12); this.claspG = o.clasp ?? null; this.clasp = 0.5; this.clasp = 0; this.headM = this.head || this.claspG ? new Float32Array(16) : null; this.copt = null; this._jh = asset.model.skin ? asset.model.skin.joints.indexOf(this.rig.key.get('head')) : -1; this._jn = asset.model.skin ? asset.model.skin.joints.indexOf(this.rig.key.get('neck')) : -1; if (this.claspG) { const c = this.copt = drawOpts(); for (const k of ['solid', 'flash', 'alpha', 'dis', 'seed']) { const v = c[k]; c[k] = 0.5; c[k] = v; } }   // PIECE 4: a helm and a clasp of their own
     this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.floor = CARRIES[asset.id]?.floor ?? null; this.keep = CARRIES[asset.id]?.keep ?? 0.001; this.gopt = null; this.faceK = 0.5; this.faceK = 0;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)
     this.grasp = 0; if (this.rig.hands !== null) this.rig.hands.a3 = this;   // HANDS: what the hands hold is asked of the body (weapon, off; grasp = 1: something of the scene's own is in the right hand - the whip)
     if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
@@ -145,18 +145,20 @@ export class Actor3D {
   /** what is modelled as it sits on the body at rest (metres): the place joint j has given it now -> this.headM (turn = the clasp swings open about its left end) */
   _worn(M, j, open = 0) {
     const J = this.rig.jm, a = j * 12, t = this._t; t[0] = J[a]; t[1] = J[a + 4]; t[2] = J[a + 8]; t[3] = 0; t[4] = J[a + 1]; t[5] = J[a + 5]; t[6] = J[a + 9]; t[7] = 0; t[8] = J[a + 2]; t[9] = J[a + 6]; t[10] = J[a + 10]; t[11] = 0; t[12] = J[a + 3]; t[13] = J[a + 7]; t[14] = J[a + 11]; t[15] = 1;
-    if (open > 0.01) { const c = Math.cos(open * 0.95), s = Math.sin(open * 0.95), hx = 0.221, hz = 0.036, dx = hx - (c * hx + s * hz), dz = hz - (c * hz - s * hx); for (let r = 0; r < 3; r++) { const x = t[r], z = t[8 + r]; t[12 + r] += x * dx + z * dz; t[r] = x * c - z * s; t[8 + r] = x * s + z * c; } }
+    if (open > 0.01) { const c = Math.cos(open * 0.95), s = Math.sin(open * 0.95), hx = 0.131, hz = 0.068, dx = hx - (c * hx + s * hz), dz = hz - (c * hz - s * hx); for (let r = 0; r < 3; r++) { const x = t[r], z = t[8 + r]; t[12 + r] += x * dx + z * dz; t[r] = x * c - z * s; t[8 + r] = x * s + z * c; } }
     return mul4(M, t, this.headM);
   }
   draw(cr, M = this.M) {
     if (this.floor !== null) { const t = this.opt.tint, f = this.floor; if (t[0] < f[0]) t[0] = f[0]; if (t[1] < f[1]) t[1] = f[1]; if (t[2] < f[2]) t[2] = f[2]; if (this.faceK < this.keep) this.faceK = this.keep; }
+    // PIECE 4: under the helm the head itself is drawn at 0.7 of its size (the hair and the brow stood through the iron)
+    const hat = this.head !== null && this.helm && this._jh >= 0, J = this.rig.jm, a = this._jh * 12; if (hat) { const S = this._hj, c = CARRIES[this.asset.id].skull, k = 0.7, y = c[0] * 0.3, z = c[1] * 0.3 - 0.05; for (let i = 0; i < 12; i++) S[i] = J[a + i]; for (let r = a; r < a + 12; r += 4) { J[r + 3] += J[r + 1] * y + J[r + 2] * z; J[r] *= k; J[r + 1] *= k; J[r + 2] *= k; } }
     cr.draw(this.gpu, this.rig.jm, M, this.opt);
     if (this.weapon) {
       const W = this.weaponMatrix(M);
       if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; b.heat = a.heat; cr.draw(this.weapon, null, W, b); }
     }
-    if (this.head !== null && this.helm && this._jh >= 0) cr.draw(this.head, null, this._worn(M, this._jh), this.opt);
-    if (this.claspG !== null && this._jn >= 0) { const a = this.opt, b = this.copt, h = this.clasp > 1 ? 1 : this.clasp, q = h * h; b.tint[0] = a.tint[0] * (1 - q) + 1.25 * q; b.tint[1] = a.tint[1] * (1 - q) + 0.86 * q; b.tint[2] = a.tint[2] * (1 - q) + 0.5 * q; b.solid = q * 0.92; b.rim = a.rim; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.claspG, null, this._worn(M, this._jn, h), b); }
+    if (hat) { for (let i = 0; i < 12; i++) J[a + i] = this._hj[i]; cr.draw(this.head, null, this._worn(M, this._jh), this.opt); }
+    if (this.claspG !== null && this._jn >= 0) { const a = this.opt, b = this.copt, h = this.clasp > 1 ? 1 : this.clasp, q = h * h; b.tint[0] = a.tint[0] * (1 - q) + 1.25 * q; b.tint[1] = a.tint[1] * (1 - q) + 0.86 * q; b.tint[2] = a.tint[2] * (1 - q) + 0.46 * q; b.solid = q * 0.92; b.rim = a.rim; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.claspG, null, this._worn(M, this._jn, h), b); }
     if (this.off) { const W = this.offMatrix(M); if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.off, null, W, b); } }
     if (this.glow && this.faceK > 0.02 && this.opt.dis === 0) { const g = this.gopt, k = this.faceK * this.opt.alpha; g.tint[0] = FACE_TINT[0]; g.tint[1] = FACE_TINT[1]; g.tint[2] = FACE_TINT[2]; g.alpha = k > 1 ? 1 : k; cr.draw(this.glow, this.rig.jm, M, g); }
   }

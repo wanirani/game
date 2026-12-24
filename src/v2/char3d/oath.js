@@ -37,13 +37,13 @@ const BY = {
 };
 /** the axe: R = the right fist, from the middle between the shoulders in the chest's own turn · a = where the head of the axe points (model space, or the clip's own hand: null) · w = how much */
 const AX = {
-  stand: { R: [-0.23, -0.3, 0.45], a: [-0.8, 0.58, 0.16], w: 1, rate: 8 },
-  walk: { R: [-0.23, -0.3, 0.45], a: [-0.8, 0.58, 0.16], w: 1, rate: 8 },
+  stand: { R: [-0.23, -0.3, 0.45], a: [-0.86, 0.47, 0.18], w: 1, rate: 8 },
+  walk: { R: [-0.23, -0.3, 0.45], a: [-0.86, 0.47, 0.18], w: 1, rate: 8 },
   free: { R: [0, 0, 0], a: [0, 0, 1], w: 0, rate: 14 },
   one: { R: [0, 0, 0], a: [0, 0, 1], w: 0, rate: 9, single: true },
   laid: { R: [0, 0, 0], a: [0, 0, 1], w: 0, rate: 30, single: true, put: true },
 };
-const AX_BY = { relieve: ['one', 0.95, 'laid'], relieved: 'laid', rise_again: ['laid', 0.35, 'one'], idle: 'stand', idle_combat: 'stand', walk: 'walk', brute_walk: 'walk', run: 'walk', guard_walk: 'walk', talk1: 'stand', talk2: 'stand', talk3: 'stand', death_front: 'one', death_back: 'one', knockdown: 'one', kneel_down: 'one', kneel_idle: 'one', kneel_up: 'one', salute: 'one', sit_idle: 'one', sit_down: 'one' };
+const AX_BY = { relieve: ['one', 0.95, 'laid'], relieved: 'laid', rise_again: ['laid', 0.35, 'one'], idle: 'stand', idle_combat: 'stand', walk: 'walk', brute_walk: 'walk', run: 'walk', guard_walk: 'walk', talk1: 'stand', talk2: 'stand', talk3: 'stand', death_front: 'one', death_back: 'one', knockdown: 'one', kneel_down: 'one', kneel_idle: 'one', kneel_up: 'one', salute: 'one', sit_idle: 'one', sit_down: 'one', shield_push: 'one', push: 'one', throw: 'one', cast: 'one', death_kneel: 'one' };
 
 const V = new Float64Array(64), Q = new Float64Array(4);   // scratch (numbers in fields, not in arguments' boxes)
 /** the bone at o (and with it nothing else) turned by Q about its own joint */
@@ -124,7 +124,7 @@ export class Hold {
     if (C[23] > 0.004) { const r = C[23], a = this.st.at ?? ST.lean.at; x += (W[this.hp + 12] + a[0] * k - x) * r; y += (floor * V[34] + 0.004 - y) * r; z += (W[this.hp + 14] + a[2] * k - z) * r; }
     if (C[22] > 0.004) y += (0.06 - y) * C[22];
     if (this.put === 1) { const P = this.P, a = 0.16, c = Math.cos(a) * 0.01, d = Math.sin(a) * 0.01; P[0] = 0; P[1] = 0; P[2] = -0.01; P[4] = d; P[5] = -c; P[6] = 0; P[8] = -c; P[9] = -d; P[10] = 0; P[12] = W[this.hp + 12] + 0.5 * k; P[13] = 0.445; P[14] = W[this.hp + 14] + 0.3 * k; }   // he sits: the hammer stands on its head against the shield
-    { const low = (V[34] > 0 ? floor * V[34] : -o.top * V[34]) + 0.004; if (y < low) y = low; }   // whatever the pose: no corner of it in the floor
+    { const sy = V[35] * V[30] - V[33] * V[32], low = (V[34] > 0 ? floor * V[34] : -o.top * V[34]) + (sy > 0 ? sy : -sy) * 0.2 + (V[31] < 0 ? -V[31] * 0.09 : 0) + 0.004; if (y < low) y = low; }   // whatever the pose: no corner of it in the floor
     const s = 0.01; S[4] = V[33] * s; S[5] = V[34] * s; S[6] = V[35] * s; S[8] = V[30] * s; S[9] = V[31] * s; S[10] = V[32] * s; S[0] = (V[34] * V[32] - V[35] * V[31]) * s; S[1] = (V[35] * V[30] - V[33] * V[32]) * s; S[2] = (V[33] * V[31] - V[34] * V[30]) * s; S[12] = x; S[13] = y; S[14] = z; this.X.set(S);
   }
   _two() {
@@ -137,16 +137,27 @@ export class Hold {
       const zl = 1 / sqrt(W[hR + 8] ** 2 + W[hR + 9] ** 2 + W[hR + 10] ** 2); for (let i = 0; i < 3; i++) V[20 + i] = W[hR + 8 + i] * zl * (1 - w) + V[40 + i] * w; unit3(20); V[23] = hx; V[24] = hy; V[25] = hz; clasp(W, this.fR, hR);
     }
     if (C[10] < 0.01) { this.off = 0; return; }
-    // the shaft: a point and a direction from the axe's place in the right hand
+    let t = this._shaft(w), miss = V[47];
+    if (miss > 0.002) {   // the left arm does not reach the shaft: the right fist brings the axe nearer (at most 26 cm), the axe keeps its turn
+      const m = (miss > 0.26 ? 0.26 : miss) * 1.06 * C[10], tx = W[aL + 12] - V[44] - V[40] * t, ty = W[aL + 13] - V[45] - V[41] * t, tz = W[aL + 14] - V[46] - V[42] * t, l = m / (sqrt(tx * tx + ty * ty + tz * tz) || 1), zl = 1 / sqrt(W[hR + 8] ** 2 + W[hR + 9] ** 2 + W[hR + 10] ** 2);
+      for (let i = 0; i < 3; i++) { V[50 + i] = W[hR + 8 + i] * zl; V[53 + i] = W[hR + 4 + i]; } V[0] = W[hR + 12] + tx * l; V[1] = W[hR + 13] + ty * l; V[2] = W[hR + 14] + tz * l; for (let i = 0; i < 3; i++) V[3 + i] = W[this.fR + 12 + i] - (W[aR + 12 + i] + W[hR + 12 + i]) * 0.5; reach(W, aR, this.fR, hR); for (let i = 0; i < 3; i++) { V[20 + i] = V[50 + i]; V[23 + i] = V[53 + i]; } clasp(W, this.fR, hR);
+      t = this._shaft(w); miss = V[47];
+    }
+    const px = V[44] + V[40] * t, py = V[45] + V[41] * t, pz = V[46] + V[42] * t; let hx = px - W[aL + 12], hy = py - W[aL + 13], hz = pz - W[aL + 14]; { const d = hx * V[40] + hy * V[41] + hz * V[42]; hx -= V[40] * d; hy -= V[41] * d; hz -= V[42] * d; const l = 1 / (sqrt(hx * hx + hy * hy + hz * hz) || 1); hx *= l; hy *= l; hz *= l; }
+    let e = C[10]; if (miss > 0.03) { const u = 1 - (miss - 0.03) / 0.14; e *= u > 0 ? u * u * (3 - 2 * u) : 0; }   // still out of reach: the left hand lets go and swings as the clip has it
+    const q = FIST * k * 1.1; V[0] = W[hL + 12] + (px - hx * q - W[hL + 12]) * e; V[1] = W[hL + 13] + (py - hy * q - W[hL + 13]) * e; V[2] = W[hL + 14] + (pz - hz * q - W[hL + 14]) * e; V[3] = 0.8; V[4] = -0.8; V[5] = -0.3; reach(W, aL, this.fL, hL);
+    const zl = 1 / sqrt(W[hL + 8] ** 2 + W[hL + 9] ** 2 + W[hL + 10] ** 2); for (let i = 0; i < 3; i++) V[20 + i] = W[hL + 8 + i] * zl * (1 - e) + V[40 + i] * e; unit3(20); V[23] = hx; V[24] = hy; V[25] = hz; clasp(W, this.fL, hL);
+    { const yl = q / sqrt(W[hL + 4] ** 2 + W[hL + 5] ** 2 + W[hL + 6] ** 2); this.off = sqrt((W[hL + 12] + W[hL + 4] * yl - px) ** 2 + (W[hL + 13] + W[hL + 5] * yl - py) ** 2 + (W[hL + 14] + W[hL + 6] * yl - pz) ** 2); }   // how far the left palm is from the shaft (m): the checks read it
+  }
+  /** the axe's shaft in the right hand: V[44..46] a point, V[40..42] its way up -> how far along it (m) the left palm goes; V[47] = by how much the arm is too short */
+  _shaft(w) {
+    const W = this.rig.world, g = this.g, k = this.size, hR = this.hR, hL = this.hL, aL = this.aL, fL = this.fL;
     for (let i = 0; i < 3; i++) { V[44 + i] = W[hR + i] * g[12] + W[hR + 4 + i] * g[13] + W[hR + 8 + i] * g[14] + W[hR + 12 + i]; V[40 + i] = W[hR + i] * g[4] + W[hR + 4 + i] * g[5] + W[hR + 8 + i] * g[6]; }
     const m = sqrt(V[40] ** 2 + V[41] ** 2 + V[42] ** 2); unit3(40);   // m = metres to a centimetre of the shaft
     const sx = W[aL + 12] - V[44], sy = W[aL + 13] - V[45], sz = W[aL + 14] - V[46], along = sx * V[40] + sy * V[41] + sz * V[42], out2 = sx * sx + sy * sy + sz * sz - along * along;
-    const l1 = Math.hypot(W[this.fL + 12] - W[aL + 12], W[this.fL + 13] - W[aL + 13], W[this.fL + 14] - W[aL + 14]), l2 = Math.hypot(W[hL + 12] - W[this.fL + 12], W[hL + 13] - W[this.fL + 13], W[hL + 14] - W[this.fL + 14]), R = (l1 + l2) * 0.985 + FIST * k * 0.8, half = R * R - out2, r = half > 0 ? sqrt(half) : 0;
+    const l1 = sqrt((W[fL + 12] - W[aL + 12]) ** 2 + (W[fL + 13] - W[aL + 13]) ** 2 + (W[fL + 14] - W[aL + 14]) ** 2), l2 = sqrt((W[hL + 12] - W[fL + 12]) ** 2 + (W[hL + 13] - W[fL + 13]) ** 2 + (W[hL + 14] - W[fL + 14]) ** 2), R = (l1 + l2) * 0.985 + FIST * k * 0.8, half = R * R - out2, r = half > 0 ? sqrt(half) : 0;
     let t = (W[hL + 12] - V[44]) * V[40] + (W[hL + 13] - V[45]) * V[41] + (W[hL + 14] - V[46]) * V[42]; if (w > 0) t += (-0.42 * k - t) * w; if (t < along - r) t = along - r; else if (t > along + r) t = along + r; const lo = this.o.butt * m, hi = this.o.head * m; t = t < lo ? lo : t > hi ? hi : t; this.slide = t / m;
-    const px = V[44] + V[40] * t, py = V[45] + V[41] * t, pz = V[46] + V[42] * t; let hx = px - W[aL + 12], hy = py - W[aL + 13], hz = pz - W[aL + 14]; { const d = hx * V[40] + hy * V[41] + hz * V[42]; hx -= V[40] * d; hy -= V[41] * d; hz -= V[42] * d; const l = 1 / (sqrt(hx * hx + hy * hy + hz * hz) || 1); hx *= l; hy *= l; hz *= l; }
-    const e = C[10], q = FIST * k * 1.1; V[0] = W[hL + 12] + (px - hx * q - W[hL + 12]) * e; V[1] = W[hL + 13] + (py - hy * q - W[hL + 13]) * e; V[2] = W[hL + 14] + (pz - hz * q - W[hL + 14]) * e; V[3] = 0.8; V[4] = -0.8; V[5] = -0.3; reach(W, aL, this.fL, hL);
-    const zl = 1 / sqrt(W[hL + 8] ** 2 + W[hL + 9] ** 2 + W[hL + 10] ** 2); for (let i = 0; i < 3; i++) V[20 + i] = W[hL + 8 + i] * zl * (1 - e) + V[40 + i] * e; unit3(20); V[23] = hx; V[24] = hy; V[25] = hz; clasp(W, this.fL, hL);
-    { const yl = q / sqrt(W[hL + 4] ** 2 + W[hL + 5] ** 2 + W[hL + 6] ** 2); this.off = sqrt((W[hL + 12] + W[hL + 4] * yl - px) ** 2 + (W[hL + 13] + W[hL + 5] * yl - py) ** 2 + (W[hL + 14] + W[hL + 6] * yl - pz) ** 2); }   // how far the left palm is from the shaft (m): the checks read it
+    const d = sqrt(out2 + (along - t) * (along - t)) - R; V[47] = d > 0 ? d : 0; return t;
   }
   /** the shield between two ticks (skel.js keep, blend) */
   keep(posed, first) { this.A.set(this.B); if (posed) this.B.set(this.S); if (first) { this.B.set(this.S); this.A.set(this.S); } }

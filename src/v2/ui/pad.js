@@ -8,6 +8,7 @@
 // Presses and the stick move with CSS transforms only. No backdrop-filter, no CSS filters, no per-frame work.
 import { gem, plate, plateWidth, sprite, makeCanvas, onAtlas, clamp, TAU, COL, FONTS } from './draw.js';
 import { icon } from './icons.js';   // PIECE 2: the lantern on the skill button
+import { createWheel, halfSun, faceOf, restFan, NAME } from './wheel.js';   // PIECE 4: two can be called
 
 /** id, input action(s), base diameter (CSS px at k = 1), default icon, default label, offset from the attack centre (x to the left, y up) */
 export const BUTTONS = [
@@ -86,6 +87,9 @@ export function createPad(game, opts = {}) {
   //   held = it held the stick before: it gets it back with the middle where it was, he walks on. Otherwise it came down meanwhile (a page of a talk turned with the left thumb):
   //   he stands, and the stick is its own once it moves. Every lift is seen while the pad is away as well, so nobody walks by himself.
   const AW = { ptr: -1, x: 0, y: 0, ox: 0, oy: 0, held: false, wait: false };
+  // PIECE 4 (docs: wheel.js): F = what the scene says of those who can be called (state.pad.skill.call; n > 1 or Bran alone), IM = their busts, C2 = what of it is painted on the button now
+  const wheel = createWheel({ mount, dpr }), IM = {}, C2 = { who: null, other: null, cd: 0, able: false }; let F = null;
+  const several = (b) => b.id === 'skill' && b.icon === 'call' && F !== null && F.n > 0;
 
   function readBounds() {
     const r = game.canvasRect ?? { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
@@ -200,7 +204,8 @@ export function createPad(game, opts = {}) {
     gem(ctx, cx, cy, r, { pressed: b.down && !b.disabled, disabled: b.disabled || b.none, tint: b.def.tint, held: b.charge > 0 });
     if (moon) moonFace(ctx, b, cx, cy, r);
     ctx.globalAlpha = b.disabled || b.none ? 0.34 : moon && !b.full ? 0.4 : 1;
-    if (b.id === 'skill' && b.icon === 'call' && b.who === 'sera') { const g = b.d * 0.62; icon(ctx, 'lantern', cx - r * 0.1, cy + r * 0.06, g); }   // PIECE 2: what he calls is her lantern
+    if (several(b) && C2.who === 'bran') halfSun(ctx, cx - r * 0.06, cy + r * 0.04, r * 0.7, false);   // PIECE 4: Bran's sign on the button's own glass
+    else if (b.id === 'skill' && b.icon === 'call' && b.who === 'sera') { const g = b.d * 0.62; icon(ctx, 'lantern', cx - r * 0.1, cy + r * 0.06, g); }   // PIECE 2: what he calls is her lantern
     else if (b.icon === 'staff') icon(ctx, 'staff', cx, cy, b.d * 0.66);   // she strikes with her staff, not with his whip
     else sprite(ctx, b.icon, cx, cy - r * 0.02, b.d * b.def.iconK, b.d * b.def.iconK);
     ctx.globalAlpha = 1;
@@ -217,6 +222,7 @@ export function createPad(game, opts = {}) {
       ctx.beginPath(); ctx.arc(cx, cy, r - ctx.lineWidth * 0.5, -TAU / 4, -TAU / 4 + TAU * clamp(b.charge, 0, 1)); ctx.stroke(); ctx.lineCap = 'butt';
     }
     if (b.id === 'skill' && b.icon === 'call' && b.who !== null) bust(ctx, b, cx, cy, r);
+    if (several(b) && C2.other !== null) { const q = r * 0.3, x = cx - r * 0.72, y = cy - r * 0.66; ctx.globalAlpha = b.disabled ? 0.45 : 1; faceOf(ctx, C2.other, IM[C2.other] ?? null, x, y, q, C2.able ? 'rgba(226,234,255,0.9)' : 'rgba(150,160,190,0.7)', !C2.able); restFan(ctx, x, y, q, C2.cd); ctx.globalAlpha = 1; }   // PIECE 4: there is another, and how far his rest is
     plate(ctx, b.label, cx, b.pad + b.d + L.labelPx * 0.12, L.labelPx, moon && b.full ? GOLD_PLATE : { alpha: b.disabled || b.none ? 0.5 : moon ? 0.72 : 1 });
     b.dirty = false; S.repaints++;
   }
@@ -239,9 +245,10 @@ export function createPad(game, opts = {}) {
     const q = r * 0.41, x = cx + r * 0.6, y = cy - r * 0.6, im = b.im, dim = b.disabled ? 0.45 : 1;
     ctx.globalAlpha = dim; ctx.beginPath(); ctx.arc(x, y, q + 1.6, 0, TAU); ctx.fillStyle = 'rgba(4,5,16,0.86)'; ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, q, 0, TAU); ctx.clip(); ctx.fillStyle = '#1b2142'; ctx.fillRect(x - q, y - q, q * 2, q * 2);
+    if (b.who === 'bran' && !(im && im.complete && im.naturalWidth)) halfSun(ctx, x, y, q);
     if (im && im.complete && im.naturalWidth) { const s = im.naturalWidth * FACE.w, k = q * 2 / s; ctx.drawImage(im, im.naturalWidth * FACE.x - s / 2, im.naturalHeight * FACE.y - s / 2, s, s, x - q, y - q, s * k, s * k); }
     ctx.restore(); ctx.beginPath(); ctx.arc(x, y, q, 0, TAU); ctx.lineWidth = 1.5; ctx.strokeStyle = COL.gold; ctx.stroke();
-    for (let i = 0; i < 3; i++) {   // the pips lie on the rim's lower side: gold = she has it
+    for (let i = 0; i < 3 && b.who !== 'bran'; i++) {   // (the pips are the steps of her light) the pips lie on the rim's lower side: gold = she has it
       const a = Math.PI * 0.5 + (1 - i) * 0.62, px = x + Math.cos(a) * (q + 1), py = y + Math.sin(a) * (q + 1), e = q * 0.27; ctx.beginPath(); ctx.moveTo(px, py - e * 1.3); ctx.lineTo(px + e, py); ctx.lineTo(px, py + e * 1.3); ctx.lineTo(px - e, py); ctx.closePath();
       ctx.fillStyle = i < b.level ? '#ffe08a' : 'rgba(20,24,48,0.95)'; ctx.fill(); ctx.lineWidth = 0.9; ctx.strokeStyle = i < b.level ? 'rgba(50,26,4,0.95)' : 'rgba(214,224,250,0.6)'; ctx.stroke();
     }
@@ -256,7 +263,7 @@ export function createPad(game, opts = {}) {
   };
   function press(b, on, ptr, cancel) {
     if (b.down === on) return;
-    b.down = on; b.ptr = on ? ptr : -1; b.dirty = true; place(b);
+    b.down = on; b.ptr = on ? ptr : -1; b.dirty = true; place(b); if (!on && b.id === 'skill') wheel.up();
     if (b.disabled) { if (on) { try { opts.onDisabledPress?.(b.id); } catch (e) { console.error(e); } } return; }   // a button that cannot be used yet still answers: the scene says why
     if (on) {
       b.t0 = performance.now(); b.n0 = S.tickN; b.sent = acts(b);
@@ -313,7 +320,7 @@ export function createPad(game, opts = {}) {
   function onDown(e) {
     if (!usable(e)) { away(e); return; }
     const x = e.clientX, y = e.clientY, b = hit(x, y);
-    if (b) { claim(e); press(b, true, e.pointerId); paint(); return; }
+    if (b) { claim(e); if (several(b)) wheel.down(x, y); press(b, true, e.pointerId); paint(); return; }
     if (S.cut) { away(e); return; }
     if ((S.stick.ptr < 0 || S.stick.kept) && inZone(x, y)) { claim(e); AW.ptr = -1; stickTo(e.pointerId, midX(x), midY(y), x, y, false); }   // (kept: a finger that was only given the stick back and has not stirred since gives way to a new one)
   }
@@ -326,9 +333,9 @@ export function createPad(game, opts = {}) {
       return;
     }
     for (const b of B) if (b.down && b.ptr === e.pointerId) {
-      claim(e);
+      claim(e); if (several(b)) { wheel.move(e.clientX, e.clientY); return; }   // PIECE 4: this thumb chooses, it does not slide on to another button
       const n = hit(e.clientX, e.clientY);
-      if (n && n !== b && !n.down && n.id !== 'pause' && b.id !== 'pause') { press(b, false, -1, true); press(n, true, e.pointerId); paint(); }
+      if (n && n !== b && !n.down && n.id !== 'pause' && b.id !== 'pause') { press(b, false, -1, true); if (several(n)) wheel.down(e.clientX, e.clientY); press(n, true, e.pointerId); paint(); }
       return;
     }
   }
@@ -363,6 +370,7 @@ export function createPad(game, opts = {}) {
       S.lastAlive = performance.now(); S.idle = 0; S.tickN++;
       const mode = opts.forceShow ? 'touch' : (input.mode ?? 'touch');
       show(S.want && !modal && mode === 'touch');
+      if (pad && pad.skill) this.face(pad.skill.call ?? null, modal, mode);
       if (!S.shown) return;
       if (AW.wait && AW.ptr >= 0 && !S.cut && !S.back) back();
       const st = game.settings;
@@ -387,15 +395,31 @@ export function createPad(game, opts = {}) {
         const dis = !!v.disabled, none = !!v.none;   // PIECE 2: none = the one who is played has nothing for this place (Sera: no bell). Drawn greyed, but the press goes to the rules as ever: her kit answers with noBell (src/v2/play/heroes.js)
         let icon = b.def.icon;
         if (id === 'skill' && v.mode === 'call') icon = 'call'; else if (id === 'bell' && v.mode === 'long') icon = 'bell_long'; else if (id === 'roll' && v.mode === 'guard') icon = 'guard'; else if (id === 'attack' && v.mode === 'staff') icon = 'staff';
-        if (id === 'skill') { const nm = icon === 'hook' ? SKILL_NAME.hook : SKILL_NAME.call; if (nm !== b.label) { b.label = nm; if (S.L) b.lw = plateWidth(b.ctx, nm, S.L.labelPx); b.dirty = true; } }
+        if (id === 'skill') { const nm = icon === 'hook' ? SKILL_NAME.hook : F !== null && F.n > 0 ? NAME[C2.who] ?? SKILL_NAME.call : SKILL_NAME.call; if (nm !== b.label) { b.label = nm; if (S.L) b.lw = plateWidth(b.ctx, nm, S.L.labelPx); b.dirty = true; } }
         if (cd !== b.cd || ch !== b.charge || dis !== b.disabled || none !== b.none || icon !== b.icon) {
           if (dis && !b.disabled && b.down) press(b, false, -1, true);
           b.cd = cd; b.charge = ch; b.disabled = dis; b.none = none; b.icon = icon; b.dirty = true;
         }
       }
     },
+    /** PIECE 4: who can be called, whom a press calls now, how the other one's rest stands (wheel.js: face) - looked at every tick, painted when it changes; and the discs */
+    face(f, modal, mode) {
+      if (f !== null && !(f.n > 0)) f = null; const b = byId.skill; if (F !== f) { F = f; wheel.set(f); b.dirty = true; if (f === null) C2.who = C2.other = null; }
+      if (f !== null) {
+        const w = f.ids[f.who], o = f.other >= 0 ? f.ids[f.other] : null, cd = o === null ? 0 : Math.ceil(clamp(f.rest[f.other], 0, 1) * 20) / 20, able = o !== null && f.able[f.other] === 1;
+        if (w !== C2.who || o !== C2.other || cd !== C2.cd || able !== C2.able) { C2.who = w; C2.other = o; C2.cd = cd; C2.able = able; b.dirty = true; }
+        if (b.who !== w && b.who !== null) { b.who = w; b.im = IM[w] ?? null; b.dirty = true; }
+        if (f.on) { if (!S.L) layout(); wheel.at(b.cx, b.cy, S.bounds, S.L.labelPx, S.L.leftHanded); }
+      }
+      wheel.tick(!modal && !S.cut && !S.back, mode !== 'touch');
+    },
     /** PIECE 2: who answers the call (model.called(): { id, level, portrait } or null) - looked at every tick, painted when it changes */
     caller(c, base) {
+      if (F !== null) {   // PIECE 4: the busts of all of them (a file is called like the one it shows, unless the tables say otherwise); whose is on the button is said by face()
+        const b = byId.skill, lv = c ? c.level : 1;
+        for (let i = 0; i < F.n; i++) { const id = F.ids[i]; if (IM[id] !== undefined) continue; const im = (IM[id] = new Image()); im.decoding = 'async'; im.addEventListener('load', () => { b.dirty = true; if (S.shown && S.L) paint(); wheel.portraits(IM); }, { once: true }); im.src = base + (c?.all?.find((q) => q.id === id)?.portrait ?? id) + '.webp'; }
+        if (b.who === null || b.level !== lv) { b.level = lv; b.who = F.ids[F.who]; b.im = IM[b.who]; b.dirty = true; } return;
+      }
       const b = byId.skill, id = c ? c.id : null, lv = c ? c.level : 1; if (b.who === id && b.level === lv) return;
       if (b.who !== id) { b.im = null; if (c && c.portrait) { const im = (b.im = new Image()); im.decoding = 'async'; im.addEventListener('load', () => { if (b.im === im) { b.dirty = true; if (S.shown && S.L) paint(); } }, { once: true }); im.src = base + c.portrait + '.webp'; } }
       b.who = id; b.level = lv; b.dirty = true;
@@ -443,7 +467,7 @@ export function createPad(game, opts = {}) {
       return {
         k: S.L?.k, labelPx: S.L?.labelPx, bounds: { ...S.bounds }, shown: S.shown, back: !!S.back, cut: !!S.cut, repaints: S.repaints,
         buttons: B.filter((b) => !b.gone).map((b) => ({ id: b.id, ...(b.id === 'burst' ? { k: b.k, full: b.full, halo: HL.on, haloR: HL.R } : null), cx: b.cx, cy: b.cy, d: b.d, label: b.label, labelW: b.lw, labelRect: { x: b.cx - b.lw / 2, y: b.cy + b.d / 2 + (S.L?.labelPx ?? 0) * 0.12 - (S.L?.labelPx ?? 0) * 0.75, w: b.lw, h: (S.L?.labelPx ?? 0) * 1.5 }, down: b.down, cd: b.cd, disabled: b.disabled, none: b.none, icon: b.icon })),
-        stick: S.L ? { ...S.L.stick, live: S.stick.live } : null,
+        stick: S.L ? { ...S.L.stick, live: S.stick.live } : null, wheel: wheel.metrics(), call: F !== null ? { who: C2.who, other: C2.other } : null,
       };
     },
     release() {
@@ -452,7 +476,7 @@ export function createPad(game, opts = {}) {
       window.removeEventListener('pointerup', onUp, LO); window.removeEventListener('pointercancel', onUp, LO);
       window.removeEventListener('blur', onBlur); window.removeEventListener('resize', onResize);
       try { releaseAll(); } catch { /* released before the first layout (the scene was left while loading): nothing was pressed or painted */ }
-      root.remove();   // always: a throw above used to leave #v2pad and its nine canvases in the page (INTEGRATE-VERIFY)
+      wheel.release(); root.remove();   // always: a throw above used to leave #v2pad and its nine canvases in the page (INTEGRATE-VERIFY)
       for (const b of B) { b.cv.width = 1; b.cv.height = 1; }
       if (HL.an) { try { HL.an.cancel(); } catch { /* gone */ } } haloCv.width = haloCv.height = 1;
       baseCv.width = baseCv.height = knobCv.width = knobCv.height = 1;

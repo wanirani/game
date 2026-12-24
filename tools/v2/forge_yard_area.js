@@ -23,20 +23,24 @@ const FORGE = {
     changing: now ? [1, 2].map((i) => ({ id: 'y_jet' + i, mesh: 'stilljet', x: x + 120 + i * 240, z: ZW, w: 40, h: 60, flag: 'p4_yard_a', from: 'still', to: 'gone', move: 'none', secs: 0.8 })) : [] }),
   cooling: (x, now) => ({ w: 1000, parts: [deco('coolrack', x + 330, 0, 600), deco('forgeshop', x + 780, 0, ZW), deco('quenchbucket', x + 600, 0, 520), deco('ingots', x + 80, 0, 440), L(x + 330, 230, 440, 520, now ? WHITE : [0.9, 0.86, 0.8], 0.8), L(x + 780, 200, 480, 420, HONEY, 1.0)],
     anchors: [0, 1, 2].map((i) => ({ id: 'y_steam' + i, kind: 'steam', x: x + 330 + (i - 1) * 140, y: 40, z: 566, size: 1 })) }),
+  hall: (x, now) => ({ w: 1500, h: 640, floors: { t: 'floor', x, z: 0, w: 1500, d: 860, mat: 'stone', kit: { mat: 'ironfloor', cell: 60 } }, zw: 860, cam: { pitch: 24 * D, dist: 1000, minX: x + 620, maxX: x + 880, lookY: 90, tallK: 0.2 }, spawn: [750, 330],
+    parts: [deco('greatfurnace', x + 750, 0, 860), deco('greatbellows', x + 340, 0, 760, { side: 1 }), deco('greatbellows', x + 1160, 0, 760, { side: -1, open: 0.15 }), deco('bellframe', x + 750, 0, 610, { w: 620, h: 430 }), deco('ironround', x + 750, 0, 340, { r: 280 }), deco('forgepillar', x + 170, 0, 560), deco('forgepillar', x + 1330, 0, 560), deco('forgepillar', x + 170, 0, 200, { broken: 70 }),
+      deco('coalheap', x + 1040, 0, 800, { w: 130 }), deco('smithanvil', x + 480, 0, 520, { hot: true }), deco('firecup', x + 90, 0, 760), deco('firecup', x + 1410, 0, 760), L(x + 750, 120, 640, 560, now ? RED : [1, 0.6, 0.26], 1.25), L(x + 750, 420, 560, 900, now ? [0.95, 0.6, 0.5] : HONEY, 0.75), L(x + 750, 300, 200, 700, now ? [0.7, 0.6, 0.62] : HONEY, 0.45)],
+    changing: [{ id: 'y_bell', mesh: 'anchorbell', x: x + 750, z: 610, y: 232, w: 104, h: 172, d: 30, flag: 'p4_yard_c', from: 'still', to: 'still', move: 'ring', secs: 9, pivot: 157, look: { only: 'bell', state: now ? 'dead' : 'rope' } }] }),
 };
 const WEST = {};
 
 function yard(id, name, bays, now) {
   const P = [], anchors = [], changing = [], sections = [], spawns = {}, F = {}; let x = 0; const forge = id.includes('forge'), HT = 380;
   for (const [key, f] of Object.entries(bays)) {
-    const b = f(x, now, F), w = b.w ?? 900, add = (...p) => P.push(...inChunk(key, p.flat())), fl = b.floor ?? (forge ? 'ironfloor' : 'soil'), wall = b.wall ?? (forge ? 'sootstone' : now ? 'fortburnt' : 'fortstone'), h = b.h ?? HT;
+    const b = f(x, now, F), w = b.w ?? 900, add = (...p) => P.push(...inChunk(key, p.flat())), fl = b.floor ?? (forge ? 'ironfloor' : 'soil'), ZB = b.zw ?? ZW, wall = b.wall ?? (forge ? 'sootstone' : now ? 'fortburnt' : 'fortstone'), h = b.h ?? HT;
     if (b.floors) add(b.floors); else add({ t: 'floor', x, z: 0, w, d: ZW, mat: 'stone', kit: { mat: fl, cell: 60 } });
-    add({ t: 'blocker', x, z: -60, w, d: 60, y: -100, h: 1200 }); if (b.wall !== null) add({ t: 'wall', x, z: ZW, w, d: 60, h, mat: 'stone', kit: { style: 'rubble', lower: wall, faces: 'F', plinth: 0, plain: true, cell: 60 } });
+    add({ t: 'blocker', x, z: -60, w, d: 60, y: -100, h: 1200 }); if (b.wall !== null) add({ t: 'wall', x, z: ZB, w, d: 60, h, mat: 'stone', kit: { style: 'rubble', lower: wall, faces: 'F', plinth: 0, plain: true, cell: 60 } });
     add(b.parts); anchors.push(...(b.anchors ?? [])); changing.push(...(b.changing ?? []).map((c) => ({ rot: 0, y: 0, d: 20, sound: null, solid: { from: false, to: false }, secs: 1.2, chunk: key, ...c })));
-    sections.push({ id: key, label: '시험', x0: x, x1: x + w, z0: -60, z1: ZW + 60, cam: { yaw: 0, pitch: 21 * D, dist: 860, lookY: 56, leadX: 0, leadZ: 80, zFollow: 1, tallK: 0.12, minX: x + Math.min(440, w / 2), maxX: x + w - Math.min(440, w / 2), ...b.cam } });
+    sections.push({ id: key, label: '시험', x0: x, x1: x + w, z0: -60, z1: ZB + 60, cam: { yaw: 0, pitch: 21 * D, dist: 860, lookY: 56, leadX: 0, leadZ: 80, zFollow: 1, tallK: 0.12, minX: x + Math.min(440, w / 2), maxX: x + w - Math.min(440, w / 2), ...b.cam } });
     spawns[key] = { x: x + (b.spawn?.[0] ?? w / 2), z: b.spawn?.[1] ?? 260, face: N, section: key }; x += w;
   }
-  P.push(...inChunk(Object.keys(bays)[0], [{ t: 'blocker', x: -60, z: -60, w: 60, d: 800, y: -100, h: 1200 }, { t: 'blocker', x, z: -60, w: 60, d: 800, y: -100, h: 1200 }]));
+  P.push(...inChunk(Object.keys(bays)[0], [{ t: 'blocker', x: -60, z: -60, w: 60, d: 1000, y: -100, h: 1200 }, { t: 'blocker', x, z: -60, w: 60, d: 1000, y: -100, h: 1200 }]));
   const light = forge ? (now ? { ambient: [0.34, 0.29, 0.3], moon: [0.06, 0.06, 0.08], key: [0.5, 0.34, 0.28, 2], rimK: 2.6 } : { ambient: [0.5, 0.42, 0.33], moon: [0.14, 0.12, 0.1], key: [0.56, 0.44, 0.32, 2], rimK: 2.4 })
     : now ? { ambient: [0.34, 0.33, 0.36], moon: [0.5, 0.46, 0.5], key: [0.5, 0.4, 0.4, 1.8], rimK: 2.4 } : { ambient: [0.36, 0.38, 0.46], moon: [0.6, 0.62, 0.72], key: [0.42, 0.42, 0.5, 1.8], rimK: 2.0 };
   return { id, name, era: now ? 'now' : 'past', twin: null, room: 'hall', rooms: Object.fromEntries(Object.keys(bays).map((k) => [k, 'hall'])), music: null,

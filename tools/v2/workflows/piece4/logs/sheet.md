@@ -5,3 +5,5 @@
 12:42 beats (84) and ids block drafted in scratch; writing the prose
 12:43 PIECE4.md stands whole and rough (built by a scratch script from beats + ids + prose); next: check
 12:44 owner page, gen_requests written; first check run, repairs
+12:46 pass 2: holes in the flow closed (bells and doors that would let him skip a deed: shutIf), who stands where, chronicle unlocks, faces; bought bodies taken off the request list
+12:47 DONE: check OK on every line; the sources of the sheet (beats.py ids.py build.py gen.py a/c/d.md) lie in sheet_src/ as a help for the reviser, PIECE4.md itself is the law

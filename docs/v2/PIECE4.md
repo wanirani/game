@@ -42,13 +42,13 @@ A fight is written `@from–to`. The last column is the hand clock in seconds: w
 |---|---|---|---|---|---|---|---|
 | 210–213 | 에슈빌 · tonight | seven far strokes; the book; Hadwin gives the fire-pot; the west gate opens | — | — | `ev6_open` `ev6_open_card` `ev6_pot` | `p4_open` `p4_pot_given` | w24 t40 F0 |
 | 213–218 | 서쪽 들길 · tonight | the road ends in violet fog; Sera opens it; bones stand up in the light, ghosts circle outside it | N1: 안개가 걷힌다 (the lantern parts fog) (@214) | @214–215 `road_bones` 4 skeleton · @216–217 `road_ghosts` 3 grave ghost | `ev6_road` `ev6_fog` `ev6_road_ghosts` | — | w40 t8 F23 |
-| 218–222 | 불탄 목장 → 요새 마당 · tonight | Greta over the embers; the first chain smith; up the slope; the ditch: the bridge has burnt twice | N2: 사슬 갈고리 (guard it, or fly along it) (@219.5) | @219.5–220.5 `ranch_chain` 1 사슬 대장장이 | `ev6_greta` `ev6_chain_first` `ev6_chain_clear` `ev6_ditch` | — | w62 t31 F16 |
+| 218–222 | 불탄 목장 → 요새 마당 · tonight | Greta over the embers; the first chain smith; up the slope; the ditch: the bridge has burnt twice | N2: 사슬 갈고리 (guard it, or fly along it) (@219.5) | @219.5–220.5 `ranch_chain` 1 사슬 대장장이 | `ev6_greta` `ev6_chain_first` `ev6_chain_clear` `ev6_ditch` | — | w62 t30 F16 |
 | 222–228 | 요새 마당 · 목장 · 1697 | **X1**: one lamp in the great yard, Osvin; down to the ranch for the stone; the dead round the cart; back; the slab goes over | N3: 민다 (lean on a marked stone) (@226) | @223.2–225 `cart_corpses` 7 plague dead | `ev6_osvin` `ev6_cart` `ev6_cart_clear` `ev6_slab_ready` `ev6_slab` | `p4_slab_over` | w78 t44 F26 |
 | 228–231 | 요새 마당 · tonight | over the mossy slab; two smiths, one hook in the air at a time; the letter on the wall | — | @228.5–230.5 `yard_smiths` 2 사슬 대장장이 | `ev6_yard_now` `ev6_yard_clear` `ev6_wall_letter` | — | w34 t14 F26 |
 | 231–235 | 당번방 · tonight | the first burnt brother: black iron, glowing iron; he rises and walks back to his post; the roster stone; the still fire in the door | N4: 검은 쇠, 달아오른 쇠 (@232) | @232–233.5 `post_rolf` 1 불씨 기사 | `ev6_forge_enter` `ev6_rolf` `ev6_rolf_up` `ev6_roster` `ev6_still_near` `ev6_thaw` | `p4_hall_thaw` | w40 t26 F14 |
 | 235–239 | 위층 · 샛문 · tonight | the look down on the captain; falling grates; Bran under the gate; a minute with his back to ours | — | @236.5–238.5 `gate_rush` 7 skeleton + 1 mage + 4 bat | `ev6_hub` `ev6_gate` `ev6_gate_clear` | — | w46 t43 F45 |
-| 239–247 | 샛문 · 큰 대장간 · 1697 | **X2**: the stone under the gate; down the great stair; three blows at white heat: the clasp | — | @240–241 `side_corpses` 4 plague dead · @242–243.3 `stair_armor` 1 grave armour · @244–245.5 `forge_corpses` 5 plague dead | `ev6_side_past` `ev6_side_clear` `ev6_seat` `ev6_stair` `ev6_smith` `ev6_heat_1` `ev6_clasp` | `p4_seat_stone` `p4_clasp_set` | w84 t59 F60 |
-| 247–251 | 샛문 · 당번방 · tonight | Bran sits on the stone. He comes when called. Back to 롤프: the first relief, six strokes | N5: 브란을 부른다, 교대 (@247) | @249–250 `rolf_again` 1 불씨 기사 | `ev6_bran_seat` `ev6_rolf_2` `ev6_relief_rolf` | `p4_bran_free` `p4_rolf_sent` | w52 t28 F9 |
+| 239–247 | 샛문 · 큰 대장간 · 1697 | **X2**: the stone under the gate; down the great stair; three blows at white heat: the clasp | — | @240–241 `side_corpses` 4 plague dead · @242–243.3 `stair_armor` 1 grave armour · @244–245.5 `forge_corpses` 5 plague dead | `ev6_side_past` `ev6_side_clear` `ev6_seat` `ev6_stair` `ev6_smith` `ev6_heat_1` `ev6_clasp` `ev6_back_2` | `p4_seat_stone` `p4_clasp_set` | w84 t59 F60 |
+| 247–251 | 샛문 · 당번방 · tonight | Bran sits on the stone. He comes when called. Back to 롤프: the first relief, six strokes | N5: 브란을 부른다, 교대 (@247) | @249–250 `rolf_again` 1 불씨 기사 | `ev6_bran_seat` `ev6_rolf_2` `ev6_relief_rolf` | `p4_bran_free` `p4_rolf_sent` | w52 t31 F9 |
 | 251–257 | 저울방 · tonight | the twins cover one another; two plates: Bran on one, the hunter on the other | N6: 해 무늬 (Bran stands where he is put) (@254.5) | @252–254.5 `post_twins` 2 불씨 기사 | `ev6_scale` `ev6_relief_ian` `ev6_relief_dit` `ev6_scale_clear` `ev6_scale_door` | `p4_ian_sent` `p4_dit_sent` `p4_scale_open` | w44 t14 F28 |
 | 257–260 | 위층 동쪽 · tonight | fire without a pause; the red still chain; 베른 throws coals; the choice whom to call; the drop to the bell | — | @257.5–259 `post_bern` 1 불씨 기사 + 1 사슬 대장장이 | `ev6_rail` `ev6_relief_bern` | `p4_bern_sent` | w38 t15 F26 |
 | 260–268 | 큰 대장간 · 1697 | **X3**: three strokes to guard; the chain; the whip holds him; the open pot | — | @260.8–264.8 `chain_waves` 6 plague dead + 2 사슬 대장장이 | `ev6_chain_talk` `ev6_stroke_1` `ev6_stroke_2` `ev6_chain` `ev6_let_go` | `p4_chain_cut` | w56 t64 F55 |
@@ -57,14 +57,14 @@ A fight is written `@from–to`. The last column is the hand clock in seconds: w
 | 278–288 | 용광로의 닻 · tonight — **Bran** at the end | the seventh stroke does not fall; the clasp opens when a shield takes the charge; the handover; three charges; the bare face | N8: 돌진과 목가리개 (@278.5) · N9: 새벽 서약 (@286) | @278.5–287 `captain` 1 가레스 | `ev6_captain` `ev6_clasp_open` `ev6_captain_2` `ev6_handover` `ev6_dawn` `ev6_gareth_kneel` | `p4_gareth_knelt` | w20 t55 F270 |
 | 288–293 | 용광로의 닻 · 1697 → tonight | **X4**: Osvin alone at the rope; the door; the player answers the oath; tonight Bran answers with the hammer | — | @288.8–290.5 `door_dead` 8 plague dead | `ev6_gareth_sent` `ev6_anchor_cross` `ev6_anchor_past` `ev6_answer` `ev6_oath` `ev6_anchor_back` `ev6_anchor_home` | `p4_gareth_sent` `p4_osvin_rung` `p4_forge_rung` `p4_bran_joined` | w24 t68 F38 |
 | 293–296 | 서쪽 들길 · tonight | both callers, the great blow full, the dead on their way to the village | — | @293.5–295.5 `road_dead` 6 skeleton + 4 plague dead + 1 grave armour | `ev6_road_dead` `ev6_road_clear` | — | w22 t12 F34 |
-| 296–300 | 대장간 · 흑묘 여관 · tonight | the hammer comes home and rings once; five bowls; the player stands on Bran's post; the card | — | — | `ev6_hammer` `ev6_inn_door` `ev6_inn_night` `ev6_post` | `p4_hammer_home` `p4_inn_night_2` | w40 t75 F0 |
+| 296–300 | 대장간 · 흑묘 여관 · tonight | the hammer comes home and rings once; five bowls; the player stands on Bran's post; the card | — | — | `ev6_hammer` `ev6_inn_door` `ev6_inn_night` `ev6_post` | `p4_hammer_home` `p4_inn_night_2` | w40 t76 F0 |
 
-Sum by hand: walking 810 s, talk and film 641 s, fights 716 s = **36 minutes** at best speed; with looking about, falls and the candle about 45; a first visit about 70. (The table is written by adding up lines, films and aims; to be measured in round 5.)
+Sum by hand: walking 810 s, talk and film 644 s, fights 716 s = **36 minutes** at best speed; with looking about, falls and the candle about 45; a first visit about 70. (The table is written by adding up lines, films and aims; to be measured in round 5.)
 
 ### 2.1 How the table passes
 
 - Nine new things in 90 minutes: 안개가 걷힌다 · 사슬 갈고리 · 민다 · 검은 쇠, 달아오른 쇠 · 브란을 부른다, 교대 · 해 무늬 · 브란으로 걷는다 · 돌진과 목가리개 · 새벽 서약. The nearest two lie 5.5 minutes apart and in different places. The beating of hot iron (@244), the letting go (@266), the grates and the still fire are one-time acts with a button the player already knows; none of them comes back as a rule he must keep.
-- The longest stretch without a fight or a danger is 266–268 (the chain is gone, no music): on purpose the only silence of the chapter.
+- The longest stretch without a fight is the last one, 4.5 story minutes (smithy, inn). Inside the fortress the only silence is 266–268, after the chain is gone: on purpose.
 - Every problem is met tonight first: the ditch (221) → the slab (226); the gate that nothing holds (236) → the seat (241); the captain's shut armour (seen 235, told 243) → the clasp (246); the fire that never stops for breath (257) → the chain (265); the mute anchor bell (288) → Osvin's ring (291).
 
 ### 2.2 Sign, answer, trace
@@ -127,7 +127,7 @@ Keeping rules (GDD): iron rusts unless it is oiled · wood burns, and this fortr
 
 - **Walls.** The west and east sides are hedge and stone wall 90 high; the north ends at the keep (backdrop fold). The camera looks north; nothing taller than 120 stands south of a talk spot. The ranch opens to the road in the south at x 600–850 and to the slope in the north at x 620–880. The yard opens to the slope in the south (gate without doors) and to the forge in the north-east (stair).
 - **The ditch** z 2400–2700 is a drop: a fall costs 8 and puts him back on the near edge (hunter's rule for pits). Deep enough to be black (−260). **The only way over is the slab.** The jump must fail by at least 40 px in every state: a line in `reach.js`.
-- **Where foes wake.** `road_bones` in the first bank z 260 · `road_ghosts` z 480 · `ranch_chain` from the burnt barn x 1150 z 1250 · `cart_corpses` round the cart x 720 z 1050 · `yard_smiths` x 420 z 2790 and x 1050 z 2830 · `road_dead` z 200–500 (tonight, after `p4_bran_joined`; the fence gap has the sun mark `road_gate`, x 1010 z 330).
+- **Where foes wake.** `road_bones` in the first bank z 260 · `road_ghosts` z 480 · `ranch_chain` out of the burnt stable x 420 z 1300 · `cart_corpses` round the cart x 720 z 1050 · `yard_smiths` x 420 z 2790 and x 1050 z 2830 · `road_dead` z 200–500 (tonight, after `p4_bran_joined`; the fence gap has the sun mark `road_gate`, x 1010 z 330).
 - **Talk spots** (260 free floor south of each): Greta x 980 z 1180 · carter x 780 z 1080 · Osvin at the ditch x 620 z 2340 · Sera and Bran on the road x 740 z 420.
 - **Candle** ranch x 430 z 860, both nights. **Way bells** ranch x 300 z 900, yard x 300 z 2180: both also travel.
 - **Props, rough triangles.** Tonight: charred stable ribs 6 × 900 · burnt cart 1,400 · trough 220 · wire fence 40 posts × 60 · hayricks as ash heaps 3 × 180 · broken tower 5,200 · palisade 24 × 90 · hoist wreck 1,100 · cobbles and tufts (baked). That night: stable with roof 7,400 · six stalls 6 × 420 · two horses from `beam` and cloth are **not** built: horses are heard behind stall doors · hay cart 1,900 · stone blocks 20 × 60 · scaffold 2,600 · hoist 1,300. Aim 52,000 a view, stop at 60,000.
@@ -135,7 +135,7 @@ Keeping rules (GDD): iron rusts unless it is oiled · wood burns, and this fortr
 ### 4.2 `forge` — 「지하 대장간」 (room `hall`, chunks; 11 screens tonight, 6 that night)
 
 ```
-            x100      800 900        1600 2000   2600 2700  3100
+            x100      800 900        1600 1900   2600 2700  3100
  z 2700                  ┌──────────────────┐     ┌────┐ │  │
                          │  R7 용광로의 닻     │door │ R6 │←┤R5│ z 2400
                          │  floor −300       │◄────┤−300│ │↑ │
@@ -154,26 +154,26 @@ Keeping rules (GDD): iron rusts unless it is oiled · wood burns, and this fortr
 | room | box (x, z), floor | doors, and what opens them | tonight: colour · light · great thing | that night |
 |---|---|---|---|---|
 | **R1** 당번방 `guard` | 100–800 × 750–1400, 0 | S stair from the yard · E to R2: the still fire (short bell) | rust brown · the red still fire · the roster stone, seven silver plates | bunks, a table for forty, one cup |
-| **R2** 위층 서쪽 `hub` | 900–1600 × 900–1400, 0 | W R1 · S passage to R3 · E the hole (whip ring after X3) · N rail, view down into R7 | black iron · red light from below on the ceiling · the captain at the anvil | copper light · the great stair down to R7 (x 900–1100, fallen tonight) |
+| **R2** 위층 서쪽 `hub` | 900–1600 × 900–1400, 0 | W R1 · S passage to R3 · E the hole, 300 wide (a fall costs 8 and puts him back; whip ring over its middle after X3) · N rail, view down into R7 | black iron · red light from below on the ceiling · the captain at the anvil | copper light · the great stair down to R7 (x 900–1100, fallen tonight) |
 | **R3** 샛문 `sidegate` | 900–1550 × 100–500, 0 | N passage to R2 · N-E the falling gate (x 1250–1500, facing the camera) → passage → R4 | cold grey stone · moon through a shaft · the gate on a man's back | whitewashed · one lantern · the new gate, the squared stone |
-| **R4** 저울방 `scale` | 1650–2350 × 100–800, 0 | W from R3 · N the scale door: both sun plates | verdigris · two lamps on the beams · an iron balance as wide as the room | not entered |
-| **R2** 위층 동쪽 `rail` | 2000–2600 × 900–1400, +60 | S from R4 · W down over the hole to `hub` (a drop he can take, never climb) · E mouth of R5 · N stair down to R6 (its door) | soot · the corridor's glare · the red still chain on the bellows | not entered |
+| **R4** 저울방 `scale` | 1650–2350 × 100–800, 0 | W from R3: locked, 롤프's key (`p4_rolf_sent`) · N the scale door: both sun plates | verdigris · two lamps on the beams · an iron balance as wide as the room | not entered |
+| **R2** 위층 동쪽 `rail` | 1900–2600 × 900–1400, +60 | S from R4 · W a fallen floor plate slopes over the hole's south edge (z 920–1040) and ends 90 above `hub`: he runs down and drops, nobody climbs it · E mouth of R5 · N stair down to R6 (its door) | soot · the corridor's glare · the red still chain on the bellows | not entered |
 | **R5** 불길 회랑 `corridor` | 2700–3100 × 700–2400, 0 → −300 | W from the rail · N-W to R6 | orange on black · the fire itself · the end valve, a wheel as high as a man | not entered |
 | **R6** 식힘방 `cooling` | 2200–2650 × 1700–2400, −300 | E from R5 · S fallen door → stair → rail (Bran's sun mark) · W to R7 | blue steam · quench basins that shine from below · forty swords hung to cool | not entered |
 | **R7** 용광로의 닻 `furnace` | 900–2100 × 1500–2700, −300 | E from R6 (shuts behind him until the captain is sent) | black and one red · the furnace mouth · the anchor bell over the anvil in chains | orange and loud · the furnace · the anchor bell, taut with the count's chain |
 
 - **Heights.** Three levels: +60 rail, 0, −300. The view from `hub` over the rail needs R7 drawn from above at 30°: its foreground chunk stands in the same picture. That view gets a list of its own (floor, anvil, bell, captain; no small props) of at most 14,000.
 - **Openings to the camera.** Every room has its south wall cut to 40 px. The falling gate, the scale door, R6's door and the furnace mouth face south.
-- **R2's falling grates** stand in the passage south (`grates` in §9): up 1.6 s, warning 0.8 s (dust, a groan), down 1.2 s; one under the grate takes 12 and is set back. One lane beside each is free: they are a rhythm, never a wall. That night they hang still.
+- **R2's falling grates** stand one behind the other in the passage between hub and R3 (`grates` in §9): up 1.6 s, warning 0.8 s (dust, a groan), down 1.2 s; one under the grate takes 12 and is set back. One lane beside each is free: they are a rhythm, never a wall. That night they hang still.
 - **R7, the arena.** 1000 × 900 free floor round the anvil (150 × 90, breaks a charge like the pillars). Four pillars at x 1080 and 1920, z 1680 and 2480 (r 46). Half suns `arena_n` (1500, 2380) and `arena_s` (1500, 1760). In part II the rim (90 px all round) burns: 6 a second, a gold edge 1 s before.
-- **Where foes wake.** `post_rolf` before the roster x 450 z 1180 · `gate_rush` out of the passage, 2 of 12 always at Bran · `post_twins` x 1900 and 2100 z 430 · `post_bern` at the rail x 2300 z 1330 (smith x 2080 z 960) · `post_loren` corridor z 1500 · `post_markus` niche z 2050 · that night: `side_corpses` round Osvin · `stair_armor` landing x 1000 z 1430 · `forge_corpses` and `chain_waves` doors x 900 z 2300, x 2100 z 2000 · `door_dead` door x 2100 z 2000.
+- **Where foes wake.** `post_rolf` before the roster x 450 z 1180 · `gate_rush` out of the passage, 2 of 12 always at Bran · `post_twins` x 1900 and 2100 z 430 · `post_bern` at the rail x 2300 z 1330 (smith x 2080 z 960) · `post_loren` corridor z 1500 · `post_markus` niche z 1930 · that night: `side_corpses` round Osvin · `stair_armor` landing x 1000 z 1430 · `forge_corpses` and `chain_waves` doors x 900 z 2300, x 2100 z 2000 · `door_dead` door x 2100 z 2000.
 - **Talk spots:** R3 before the gate x 1370 z 230 · rail x 2480 z 1000 · R6 shop x 2320 z 1960 · R7 anvil south x 1500 z 1840, anchor rope x 1700 z 2300.
-- **Candles:** R2 hub (both nights) and R6. **Shop:** Rook in R6, goods and prices as in piece 2, plus nothing. **Bells:** hub bell (crosses), anchor bell.
+- **Candles:** R2 hub (both nights) and R6. **Shop:** Rook in R6, goods and prices as in piece 2, nothing new. **Bells:** hub bell (crosses), anchor bell.
 - **Props, rough triangles.** Roster stone 900 · seven plates 7 × 24 · bunks 8 × 160 · table 300 · grates 3 × 340 · side gate 1,100 · squared stone 60 · balance 2,400 · sun plates 2 × 220 · rail 60 posts × 40 · bellows 1,600 · vents 8 × 180 · valve 700 · basins 3 × 260 · hanging swords 40 × 34 · anvil 420 · furnace 4,800 · anchor bell 1,900 · count's chain (rope kind `chain`) 40 links × 48 · pillars 4 × 380 · niches with half suns 6 × 260. Aim 50,000 a view, R7 at most 46,000 (Gareth 2.4 m, Bran, the hunter and the great blow stand in it).
 
 ### 4.3 Eshville and the inn
 
-`stable_now` / `stable_past` behind the west exit are not used any more: the exit row `to_west` (x −60…−10, z 110…240) leads to `west_now` / `west_past` once `p4_open` stands; without it, it stays as it is (`not_built`, 「성문 밖」). It is shut by `story:westgate` until `p4_pot_given` (notice 「먼저 대장간의 하드윈을 만나야 합니다.」). In 1697 from `p4_open` on Hadwin I is not at his street forge; his son stands there and no hammer is heard. If the errand of the grip (`whip_left`) was never done, the son takes it (`ev6_son_order`), so chapter 4 stays open. Bran stands at the inn door (x 1180, his post box 90 × 60, trigger `bran_post`) once `p4_bran_joined`. The inn gets a fifth bowl and a fifth chair, empty.
+`stable_now` / `stable_past` behind the west exit are not used any more: the exit row `to_west` (x −60…−10, z 110…240) leads to `west_now` / `west_past` once `p4_open` stands; without it, it stays as it is (`not_built`, 「성문 밖」). It is shut until `p4_pot_given` (`shutIf`, notice `pot_first`). In 1697 from `p4_open` on Hadwin I is not at his street forge: his row and the hot spot `smithy_door` stand only while `!p4_open`; his son stands there (talk `smith_son.smithy`) and no hammer is heard. If the errand of the grip (`whip_left`) was never done, the son takes it (`ev6_son_order`), so chapter 4 stays open. The inn gets a fifth bowl and a fifth chair, empty: its man stands inside by the door, and his place is a box 90 × 60 (trigger `bran_post`).
 
 ### 4.4 Bell marks (5 of at most 8)
 
@@ -198,7 +198,7 @@ Keeping rules (GDD): iron rusts unless it is oiled · wood burns, and this fortr
 | **오스빈** `osvin`, 70 | 1.76 m; bald, long white beard, faded blue, keys, one steel knee | yard and forge, that night | 하게체, dry and kind |
 | **하드윈 1세** `hadwin1` | as built; the hammer never leaves his hand | R7, that night | 하오체, 「허,」, bills in advance |
 | **하드윈** `hadwin` | as built | his forge | 하오체, 「…」 first |
-| **그레타** `greta`, 60 | 1.66 m; wide torn hat, silver braid, rust scarf, split skirt; a hay fork as a staff | ranch gate, tonight | brisk 반말 |
+| **그레타** `greta`, 60 | 1.72 m; wide torn hat, silver braid, rust scarf, split skirt; a hay fork as a staff | ranch gate, tonight | brisk 반말 |
 | 수레꾼 / 하드윈의 아들 | the built townsman in two tints | ranch / street forge, that night | polite |
 | 세라, 마르타, 엘리제, 알베르토, 로크 | as built | — | as built |
 
@@ -212,7 +212,7 @@ Roster stone: name, post, and the one line under it.
 |---|---|---|---|---|---|
 | `p4_rolf_sent` · 6 left | **롤프** | halberd `w_watch_halberd` 1.9 m | keeps facing his wall; long straight thrust, turns slowly | 「졸면 노래를 부른다.」 | R1 |
 | `p4_ian_sent` · 5 | **이안** | straight blade `w_scale_blade` | strikes only while 디트 covers | 「동생보다 일각 먼저 온다.」 | R4 |
-| `p4_dit_sent` · 4 | **디트** | tower shield `w_scale_shield` | covers 이안, pushes; alone he goes mad with blows | 「형보다 늦게 간 적이 없다.」 | R4 |
+| `p4_dit_sent` · 4 | **디트** | tower shield `w_scale_shield` | covers 이안, pushes; **cannot be brought to his knees while 이안 stands**; alone he goes mad with blows | 「형보다 늦게 간 적이 없다.」 | R4 |
 | `p4_bern_sent` · 3 | **베른** | coal shovel `w_coal_shovel` | throws coals from the rail (two marks r 60, 0.7 s), then the shovel's edge | 「불을 재우는 법을 안다.」 | rail |
 | `p4_loren_sent` · 2 | **로렌** | long spear `w_long_spear` | charges first, thinks later | 「늘 먼저 뛴다.」 | R5 |
 | `p4_markus_sent` · 1 | **마커스** | flanged mace `w_flanged_mace` | does not move until Bran is near; three slow blows | 「꼬마를 업고 다닌다.」 | R5 |
@@ -220,7 +220,7 @@ Roster stone: name, post, and the one line under it.
 
 The lines under the names are read one by one on the stone (`ev6_roster` reads the names; the seven lines are the page of the stone in the chronicle screen, talk `roster.lines`).
 
-**The relief as a rule.** At 0 health a brother kneels for 8 s (`kneelRelief`). Bran called within 200 of him goes to him, costs a cell but no rest, and says it: 1.6 s, foes near him stand off, he cannot be struck. Missed: the brother rises with a third of his health and will kneel again. Before `p4_bran_free` he rises after 3 s, walks back to his post, faces his wall and lets the hunter pass. Relieved armours stay standing, empty, in every later state.
+**The relief as a rule.** At 0 health a brother kneels for 8 s (`kneelRelief`). Bran called within 200 of him goes to him, costs a cell but no rest, and says it: 1.6 s, foes near him stand off, he cannot be struck. Missed: the brother rises with a third of his health and will kneel again. **A brother counts as beaten for `group.clear` only when he is relieved** (before `p4_bran_free`: when he turns back to his post); `post_bern` is clear when the smith has fallen too. Before `p4_bran_free` he rises after 3 s, walks back to his post, faces his wall and lets the hunter pass. Relieved armours stay standing, empty, in every later state.
 
 ### 5.3 Foe numbers (at 보통; *first guess*, to be measured)
 
@@ -231,7 +231,7 @@ The lines under the names are read one by one on the stone (`ev6_roster` reads t
 | | | | coals (베른) | 0.70 → burst → 0.8 | mark r 60 × 2, to 420 | 8 · no guard | step out; the shield stops them |
 | | | | run (로렌) | 0.70 → 0.5 s at 520 → 0.9 | 380 | 14 · block, Bran breaks it | aside; Bran in the way |
 | | | | also glows 2.0 s from: a parry, a ring of the bell, Bran's landing, a run into a wall | | | | |
-| **사슬 대장장이** | 320 | 70 | hook | 0.80 (red line on the floor) → 0.18 → 1.4 | 300 × 36 | 10 and hauled 160 · block, parry, Bran hauls **him** | §2.2 |
+| **사슬 대장장이** | 320 | 70 | hook (his bought throw, `chain_throw`) | 0.80 (red line on the floor) → 0.18 → 1.4 | 300 × 36 | 10 and hauled 160 · block, parry, Bran hauls **him** | §2.2 |
 | | | | hammer | 0.70 → 0.14 → 0.7 | 90 | 15 · block, parry | parry |
 | | | | stamp (only if he has been empty-handed) | 0.55 → 0.1 → 0.6 | mark r 80 | 8 · jump | jump |
 | skeleton_soldier 110 · plague_corpse 112 · skeleton_mage 42 · grave_ghost 46 · bat · gravekeeper_armor 520 | as built | | | | | | |
@@ -270,20 +270,37 @@ The brothers have no face, only embers behind the nasal. When relieved the light
 
 Aims over the chapter at 보통: beginner falls 3–8 times, usual 0–3, good 0–1. The aims of the groups with 26 s and more are holds or waves (`balance.hold`).
 
+### 5.6 Who stands where, and when
+
+| person | area, place | from → until |
+|---|---|---|
+| 알베르토 with the book | `eshville_now`, inn door | only in `ev6_open` |
+| 그레타 | `west_now`, ranch gate; `eshville_now`, by the west gate | from the start; at the gate from `p4_bran_joined` on |
+| 수레꾼 | `west_past`, by the cart; at the hoist | until `ev6_cart_clear`; then the yard |
+| 오스빈 | `west_past` ditch → `forge_past` gate → `forge_past` anvil → anchor rope | `p4_slab_over` · `p4_seat_stone` · `p4_gareth_sent`; he is seen in one place only |
+| 하드윈 1세 | `forge_past`, anvil (never in the street from `p4_open`) | until `p4_chain_cut` |
+| 하드윈의 아들 | `eshville_past`, street forge | `p4_open` → `p4_chain_cut` |
+| 브란, holding the gate | `forge_now` R3 | until `p4_seat_stone` |
+| 브란, seated | `forge_now` R3 | `p4_seat_stone` → end of `ev6_bran_seat` |
+| 브란, walking with him | not drawn as a person; he waits by the doors: R4 north door, corridor mouth (from `p4_bern_sent`), R6 door to R7 | he is hidden while called or played, and steps back to the nearest of these when his time is over and the hunter is within 500 |
+| 브란 | `west_now` road, `eshville_now` smithy, `inn_now` door | `p4_bran_joined` → `p4_inn_night_2`; afterwards by day-to-day place: before the inn door, `eshville_now` |
+| 세라 | as in piece 2; on the road of `west_now` she steps out of the light when called | — |
+| 로크 | `forge_now` R6 | from `p4_corridor_out` |
+
 ---
 
 ## 6. The boss sheet — 가레스 (`KINDS.gareth`, `AI.gareth`, new file `src/v2/play/gareth.js`; the shape of PLAY_API §7)
 
 GDD chapter 6, dungeon ③: the captain takes three charges on the shield and is relieved. He is not a beast. He counts, he waits, and he is glad.
 
-**Health 5,200 (*first guess*), aim 240–300 s at 보통** (beginner about 330 with falls, good player 230). He wears the captains' armour: **clasp shut: every blow counts 45 %; clasp open: 150 %.** No blow fills his clasp; only a met charge opens it (and the hammer on the stuck axe chips it, below). Kneel and knell as the two queens.
+**Health 5,200 (*first guess*), aim 240–300 s at 보통** (beginner about 330 with falls, good player 230). He wears the captains' armour: **clasp shut: every blow counts 45 %; clasp open: 150 %.** No blow fills his clasp; only a met charge opens it. Kneel and knell as the two queens.
 
 | attack (`atk.id` · label) | clip | wind-up → strike → recover (s) | shape · floor mark | damage · guard | the player's answer |
 |---|---|---|---|---|---|
 | `cut` 큰 베기 | `shield_combo_a`, slowed | 0.65 → 0.16 → 0.60 | arc r 170, 200° | 16 · block, **parry** (reels 0.8) | parry, or step **in** behind the blade |
 | `chop` 내려찍기 | `axe_chop` | 0.95 → 0.16 → **1.0, the axe sticks** | line 70 wide × 420, burns 1.2 s | 22, the fire 10 · breaks a guard | step aside, strike him at the stuck axe |
 | `shoulder` 어깨치기 | `shield_push` | 0.45 → 0.14 → 0.55 | box 90 × 100 | 12, thrown 140 · block | one step back, or guard |
-| `charge` 돌진 | run | **scrapes the axe twice: 1.10** → 760 px/s, to 900 → 0.9 | red lane 120 wide | 26 · breaks the hunter's guard · **parry** | below |
+| `charge` 돌진 | `head_down_charge` (bought with Greta's skeleton) | **scrapes the axe twice: 1.10** → 760 px/s, to 900 → 0.9 | red lane 120 wide | 26 · breaks the hunter's guard · **parry** | below |
 | `chain` 닻사슬 (II) | throw | 0.80 → 0.25 → 0.9 | red line 460 × 40 | 14 and hauled in front of a `cut` · block | guard, jump, or **Bran hauls**: Gareth falls to one knee 1.5 s |
 | `anvil` 모루 치기 (II) | `axe_chop` on the anvil | 1.0 → two rings, 0.5 s apart → 0.7 | rings to r 420, 60 thick | 14 each · no guard | jump, jump; near the anvil there is no ring |
 
@@ -291,10 +308,10 @@ GDD chapter 6, dungeon ③: the captain takes three charges on the shield and is
 - **A part ends only after an opening.** His bar cannot pass 60 % and 25 % while no clasp has opened in that part; it stops there with a dull sound and he charges next.
 - **Part I, 100–60 %:** `cut`, `chop`, `shoulder`, `charge` every fourth attack. Pauses 0.9 s. **Part II, 60–25 %:** first act is always `anvil`, alone; then `chain`; the rim burns; `charge` every third attack; pauses 0.7 s.
 - **The handover, 25 %.** Films nothing away: `chop` begins, the hunter is knocked to a knee by the ring (no damage), the axe comes down, **a shield slides in under it**. 「카엘 공, 물러나 쉬시오. 여긴 내 근무요.」 The player is Bran in the same fight, the same second. The hunter sits against `arena_s`'s pillar and breathes.
-- **Part III, Bran, three charges.** Between charges `cut` and `shoulder` at 0.85 pace; every blocked blow gives a ray. ① **Hold and push back:** 「막기」 held in the lane; both slide 260 px and slow; the stick forward for 0.8 s and he throws him back: open 4 s. ② **Parry** 「맞받기」 or hold again: hammer on the back of the shield, the axe flies up: open 4 s. ③ **The dawn wall** when five rays burn (they do by now: block 1, parry 2; short of five, the third charge comes one round later); a held shield does it as well. A charge that hits him costs 26 and comes again; nothing is lost.
+- **Part III, Bran, three charges.** Between charges `cut` and `shoulder` at 0.85 pace, not more than two; every blocked blow gives a ray. ① **Hold and push back:** 「막기」 held in the lane; both slide 260 px and slow; the stick forward for 0.8 s and he throws him back: open 4 s. ② **Parry** 「맞받기」 or hold again: hammer on the back of the shield, the axe flies up: open 4 s. ③ **The dawn wall** when five rays burn (they do by now: block 1, parry 2; short of five, the third charge comes one round later); a held shield does it as well. A charge that hits him costs 26 and comes again; nothing is lost. Before the third charge is met his bar cannot pass 4 %.
 - **The end.** At 4 % he kneels (`boss.phase kneel`); the film `bare_face`; the player is the hunter again; a long ring within 220 px sends him (`sent`). Left alone 12 s he only bows his head deeper: he does not rise again. Objective `send_captain` stands.
-- **A fall.** In I and II he keeps two thirds of what was taken (as the bride, `keep` 0.67, red 0.5). A fall in III starts III again at 25 % with three rays already on the shield. At the candle in R6 one line of Bran's (`ev6_retry`), the door is open, first blow within 12 s, no film twice.
-- **What a beginner needs:** the red lane on the floor for 1.1 s, always; the button that shows 「방패」 glowing while the lane lies; if two charges were missed, Bran calls 「해 무늬요!」 (bubble, `gareth.sun`), and `arena_n` glows.
+- **A fall.** After the first meeting the fight is not started by a beat: `ch.boss` holds it, and he wakes when the player steps through the door (as the bride). In I and II he keeps two thirds of what was taken (as the bride, `keep` 0.67, red 0.5). A fall in III starts III again at 25 % with three rays already on the shield. At the candle in R6 one line of Bran's (`ev6_retry`), the door is open, first blow within 12 s, no film twice.
+- **What a beginner needs:** the red lane on the floor for 1.1 s, always; the button that shows 「방패」 glowing while the lane lies; if two charges were missed, Bran calls 「해 무늬요!」 (bubble, `talk:bran.sun`), and `arena_n` glows.
 - **HUD.** `bossState()` gains `clasp: 0…1` (time left open), `part`, `rays`. The bar has a small square lock at its left end that opens.
 - **The version without Bran played** (cut version, built first and always kept): at 25 % the same handover film, but the player stays the hunter; three charges, each to be met by Bran called (no cell needed, no rest): open 4 s each; the third time the wall of shields plays as a picture, 2.4 s. Banner `play_bran_boss`, lessons `bran_push` and `dawn_wall`, objective `bran_captain` are not shown.
 - **Bots** (`play_bot`): `captainBot` calls Bran into the lane, wins 5 of 5 seeds inside the aim; `naiveBot` never gets under 60 % in 120 s; `branBot` ends III in 60–90 s.
@@ -367,7 +384,7 @@ The white part may never cover more than a fifth of the picture; no flash over 0
 
 ## 8. The story beats
 
-### 8.1 The sequences (86; ids `ev6_*`)
+### 8.1 The sequences (87; ids `ev6_*`)
 
 Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the rules' events with one plain object. Once each unless the row says "not once". `gotoArea` and `bellCross` are always last. A scene at a bell starts on `section.enter`. "wakes" = the group stands up after the last line. Films and camera wishes: §8.4 and `shots`. Objectives, notices, lessons by id: §9.
 
@@ -388,7 +405,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 | 13 | `ev6_chain_clear` | 220.5 | `group.clear` `{ group: 'ranch_chain' }` | the ranch yard | Greta | the slope is free | — |
 | 14 | `ev6_ditch` | 221.5 | `trigger` `{ event: 'yard.ditch' }` · `era:now`, `!p4_slab_over` | the fort yard, near side | the hunter (inner) | *film* `ditch_gap`; objective `yard_to_past`; save | — |
 | 15 | `ev6_osvin` | 222 | `section.enter` `{ id: 'yard' }` · `era:past`, `!p4_slab_over` | the fort yard, 1697 | Osvin, the hunter | one lamp in a yard built for forty; objective `save_cart` | — |
-| 16 | `ev6_cart` | 223 | `trigger` `{ event: 'cart.near' }` · `era:past`, `!p4_slab_over` | the ranch, 1697 | the carter | honey lamps, horses pull at their ropes; wakes `cart_corpses` | — |
+| 16 | `ev6_cart` | 223 | `trigger` `{ event: 'cart.near' }` · `era:past`, `done:ev6_osvin`, `!p4_slab_over` | the ranch, 1697 | the carter | honey lamps, horses pull at their ropes; wakes `cart_corpses` | — |
 | 17 | `ev6_cart_clear` | 225 | `group.clear` `{ group: 'cart_corpses' }` | the ranch, 1697 | the carter | the cart rolls up the slope behind the cut; objective `back_to_osvin` | — |
 | 18 | `ev6_slab_ready` | 226 | `trigger` `{ event: 'slab.near' }` · `done:ev6_cart_clear`, `!p4_slab_over` | the ditch, 1697 | Osvin | lesson `lean`; objective `lean_slab` | — |
 | 19 | `ev6_slab` | 226.6 | `play.lean` `{ id: 'slab' }` | the ditch, 1697 | Osvin, the hunter | the slab drops home: thud, dust; toast `slab_home`; chronicle `ditch_stone`; objective `yard_back`; save | `p4_slab_over` |
@@ -412,53 +429,54 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 | 37 | `ev6_smith` | 243.5 | `section.enter` `{ id: 'furnace' }` · `era:past`, `p4_seat_stone`, `!p4_clasp_set` | the great forge, 1697 | Hadwin I, Osvin | the forge at full work; *film* `collar_told`; lesson `white_heat`; objective `beat_clasp` | — |
 | 38 | `ev6_heat_1` | 244 | `play.heat` `{ id: 'clasp', n: 1 }` | the anvil, 1697 | Hadwin I | white sparks to the roof; wakes `forge_corpses` | — |
 | 39 | `ev6_clasp` | 246 | `play.heat` `{ id: 'clasp', n: 3 }` | the anvil, 1697 | Hadwin I, Osvin | a square clasp sits in the collar, white, then dark; toast `clasp_home`; chronicle `captain_collar`; objective `hub_back`; save | `p4_clasp_set` |
-| 40 | `ev6_bran_seat` | 247 | `section.enter` `{ id: 'sidegate' }` · `era:now`, `p4_seat_stone`, `!p4_bran_free` | 샛문, tonight | Bran, the hunter | the gate rests on the stone and he SITS on it; shot `bran_sits`; `caller` bran, `callLevel` 1; lesson `bran_call`; objective `relieve_rolf`; save | `p4_bran_free` |
-| 41 | `ev6_rolf_2` | 249 | `trigger` `{ event: 'post.rolf' }` · `p4_bran_free`, `!p4_rolf_sent` | 당번방 | — | lesson `relief`; wakes `rolf_again` | — |
-| 42 | `ev6_relief_rolf` | 250 | `play.relief` `{ id: 'rolf' }` | 당번방 | Bran | a long breath before the word; shot `plate_turns`: the armour stands empty, one silver plate turns; the anvil: SIX strokes; toast `plate_one`; objective `to_scale`; save | `p4_rolf_sent` |
-| 43 | `ev6_scale` | 252 | `section.enter` `{ id: 'scale' }` · `era:now`, `!done:ev6_scale` | 저울방 | Bran's voice | two sun plates, a door on two chains; the brothers stand back to back; wakes `post_twins` | — |
-| 44 | `ev6_relief_ian` | 253.5 | `play.relief` `{ id: 'ian' }` | 저울방 | Bran | plate; five strokes | `p4_ian_sent` |
-| 45 | `ev6_relief_dit` | 254 | `play.relief` `{ id: 'dit' }` | 저울방 | Bran | plate; one stroke less | `p4_dit_sent` |
-| 46 | `ev6_scale_clear` | 254.5 | `group.clear` `{ group: 'post_twins' }` | 저울방 | — | the west plate glows; lesson `sun_mark`; objective `hold_plates` | — |
-| 47 | `ev6_scale_door` | 256 | `play.plates` `{ id: 'scale' }` | 저울방 | Bran | both held one second: the chains run, the door latches open for good; objective `to_rail`; save | `p4_scale_open` |
-| 48 | `ev6_rail` | 257 | `section.enter` `{ id: 'rail' }` · `era:now`, `!p4_chain_cut`, `!done:ev6_rail` | 위층, east | the hunter (inner) | the corridor's mouth: fire without a pause, a red still chain on the bellows; wakes `post_bern` | — |
-| 49 | `ev6_relief_bern` | 259 | `play.relief` `{ id: 'bern' }` | 위층, east | Bran, the hunter (inner) | plate; THREE strokes; lesson `wheel`; objective `chain_to_past`; save | `p4_bern_sent` |
-| 50 | `ev6_chain_talk` | 260.5 | `section.enter` `{ id: 'furnace' }` · `era:past`, `p4_clasp_set`, `!p4_chain_cut` | the great forge, 1697 | Hadwin I, the hunter | the count's chain hangs from the bell to the furnace; the bell covers his warning; objective `guard_smith`; wakes `chain_waves` | — |
-| 51 | `ev6_stroke_1` | 262.5 | `play.stroke` `{ id: 'chain', n: 1 }` | the great forge, 1697 | Hadwin I | the first link opens a hand wide | — |
-| 52 | `ev6_stroke_2` | 263.8 | `play.stroke` `{ id: 'chain', n: 2 }` | the great forge, 1697 | Hadwin I | the furnace behind him draws breath | — |
-| 53 | `ev6_chain` | 265 | `play.stroke` `{ id: 'chain', n: 3 }` | the great forge, 1697 | Hadwin I, the hunter | *film* `chain_takes`: the count's chain falls, a burning one comes out of the furnace and has his waist; `hold` : the player's 「공격」 is the whip round his wrist, both slide, Osvin grips the hunter's belt; the hammer flies; lesson `let_go` | `p4_chain_cut` |
-| 54 | `ev6_let_go` | 266 | `play.letGo` `{ id: 'hadwin1' }` | the great forge, 1697 | Hadwin I, Osvin, the hunter | *film* `ember_shown`: the sound goes out; the lid opens; he sees his own stamp worn smooth and the coals alive; he laughs and is gone; gives `old_hammer`; chronicle `chained_smith`; objective `carry_hammer`; no music until the next bell; save | — |
-| 55 | `ev6_breathes` | 268 | `section.enter` `{ id: 'hub' }` · `era:now`, `p4_chain_cut` | 위층, west | — | banner `fire_changed`; the cut chain's end hangs over the fallen floor: a whip ring; wakes `gap_bats`; objective `swing_gap`; save | — |
-| 56 | `ev6_loan` | 270 | `section.enter` `{ id: 'rail' }` · `era:now`, `p4_chain_cut`, `!p4_hammer_lent` | 위층, east | Bran, the hunter | he lends `old_hammer`; shot `p4_hammer_lent`; `playAs` bran; banner `play_bran`; lesson `bran_guard`; objective `walk_fire`; save | `p4_hammer_lent` |
-| 57 | `ev6_voice_1` | 271 | `trigger` `{ event: 'fire.voice1' }` | 불길 회랑 — Bran | a voice in the fire | that night comes backwards; wakes `corridor_bones` | — |
-| 58 | `ev6_loren` | 272 | `trigger` `{ event: 'post.loren' }` | 불길 회랑 — Bran | Bran | he charges: shield against shield; lesson `bran_ram`; wakes `post_loren` | — |
-| 59 | `ev6_relief_loren` | 273 | `play.relief` `{ id: 'loren' }` | 불길 회랑 — Bran | Bran | plate; two strokes | `p4_loren_sent` |
-| 60 | `ev6_markus` | 274 | `trigger` `{ event: 'post.markus' }` | 불길 회랑 — Bran | voices in the fire | wakes `post_markus` | — |
-| 61 | `ev6_relief_markus` | 275 | `play.relief` `{ id: 'markus' }` | 불길 회랑 — Bran | a voice in the fire, Bran | the fire is quite calm for this one line; plate; ONE stroke | `p4_markus_sent` |
-| 62 | `ev6_corridor_end` | 275.5 | `trigger` `{ event: 'fire.end' }` · `p4_markus_sent` | the end of the corridor | Bran, the hunter | he shuts the valve with the hammer: the corridor goes dark and is only a corridor; `playAs` kael; objective `to_cool`; save | `p4_corridor_out` |
-| 63 | `ev6_cool` | 276 | `section.enter` `{ id: 'cooling' }` · `era:now`, `!done:ev6_cool` | 식힘방 | Rook | candle and shop; objective `to_captain`; save | — |
-| 64 | `ev6_cool_door` | 277 | `play.ally` `{ id: 'cool_door' }` | 식힘방 | — | called onto the half sun he lifts the fallen door; it stays: the way up to 위층; toast `door_up` | `p4_cool_open` |
-| 65 | `ev6_captain` | 278 | `section.enter` `{ id: 'furnace' }` · `era:now`, `p4_corridor_out`, `!p4_gareth_knelt` | 용광로의 닻 | Gareth, Bran, the hunter | *film* `last_stroke` (once): Bran walks in and the hammer stops in the air; plate 「가레스」; lesson `clasp`; objective `open_collar`; wakes `captain`; music `boss_captain` | — |
-| 66 | `ev6_clasp_open` | 279.5 | `play.clasp` `{ id: 'gareth', n: 1 }` | the arena | Bran | the first time only | — |
-| 67 | `ev6_captain_2` | 282 | `boss.phase` `{ boss: 'gareth', phase: 2 }` | the arena | Gareth | the still furnace wakes; the rim of the floor burns | — |
-| 68 | `ev6_handover` | 285 | `boss.phase` `{ boss: 'gareth', phase: 3 }` | the arena | Bran | the hunter lies under the falling axe: a shield is there; shot `shield_under`; `playAs` bran; banner `play_bran_boss`; lesson `bran_push`; objective `bran_captain` | — |
-| 69 | `ev6_dawn` | 286 | `play.rays` `{ n: 5 }` · `done:ev6_handover` | the arena | — | five rays burn on the shield; lesson `dawn_wall` | — |
-| 70 | `ev6_gareth_kneel` | 287 | `boss.phase` `{ boss: 'gareth', phase: 'kneel' }` | the arena | Gareth, Bran | *film* `bare_face`: Bran lifts the horned helm off with both hands; an old scarred face; `playAs` kael; objective `send_captain` | `p4_gareth_knelt` |
-| 71 | `ev6_gareth_sent` | 288 | `boss.phase` `{ boss: 'gareth', phase: 'sent' }` | the arena | Gareth, Bran | *film* `captain_rests`: the fire goes out from the feet up; chronicle `captain_gareth`; objective `anchor_to_past`; save | `p4_gareth_sent` |
-| 72 | `ev6_retry` | any | `hero.respawn` · `done:ev6_captain`, `!p4_gareth_knelt` · not once | 식힘방 | Bran | one line, then he is back in the arena within 12 s | — |
-| 73 | `ev6_anchor_cross` | 288.3 | `interact` `{ event: 'anchor.forge' }` · `era:now`, `p4_gareth_sent`, `!p4_osvin_rung` | the anchor bell, tonight | — | toast `anchor_mute` (exists); `bellCross` | — |
-| 74 | `ev6_anchor_past` | 288.6 | `section.enter` `{ id: 'furnace' }` · `era:past`, `p4_gareth_sent`, `!p4_osvin_rung` | the anchor bell, 1697 | Osvin, the hunter | he stands alone at the rope; objective `hold_door`; wakes `door_dead` | — |
-| 75 | `ev6_answer` | 290.5 | `group.clear` `{ group: 'door_dead' }` | the anchor bell, 1697 | Osvin | he says his half out of habit and waits, his back to us; objective `answer_oath` | — |
-| 76 | `ev6_oath` | 291 | `interact` `{ event: 'oath.answer' }` | the anchor bell, 1697 | the hunter, Osvin | the player's press 「답한다」; *film* `osvin_rings`; objective `anchor_to_now`; save | `p4_osvin_rung` |
-| 77 | `ev6_anchor_back` | 291.5 | `interact` `{ event: 'anchor.forge' }` · `era:past`, `p4_osvin_rung`, `!p4_forge_rung` | the anchor bell, 1697 | — | `bellCross` | — |
-| 78 | `ev6_anchor_home` | 292 | `section.enter` `{ id: 'furnace' }` · `era:now`, `p4_osvin_rung`, `!p4_forge_rung` | the anchor bell, tonight | Bran, the hunter | shot `osvin_stone`: the stone by the rope reads 「오스빈. 교대가 올 때까지.」; *film* `anchor_hammer`: three strokes, the still fire moves, turns gold and goes out; `ring` 3, `moon` 3, `candle` 1, `caller` bran, `callLevel` 2; toast `bran_with`; toast `ring_pass`; chronicle `forge_anchor`; `gotoArea` west_now | `p4_forge_rung` `p4_bran_joined` |
-| 79 | `ev6_osvin_stone` | any | `interact` `{ event: 'sign.osvin' }` | the stone by the anchor bell | the stone | can be read again on any later visit | — |
-| 80 | `ev6_road_dead` | 293.5 | `area.enter` `{ area: 'west_now' }` · `p4_bran_joined` | the road before the village | Sera, Bran | the great blow is full, both callers rest at half time here; objective `clear_road`; wakes `road_dead` | — |
-| 81 | `ev6_road_clear` | 295.5 | `group.clear` `{ group: 'road_dead' }` | the road before the village | Sera, Bran | objective `bring_hammer`; the map opens the way back; save | — |
-| 82 | `ev6_hammer` | 297 | `interact` `{ event: 'shop.smithy' }` · `era:now`, `p4_bran_joined`, `!p4_hammer_home` | the forge, tonight | the hunter, Hadwin | takes `old_hammer`; *film* `hammer_rings`: one stroke of the old hammer, a deeper note than the seven; he hands Bran one of his own; `candle` 1; toast `candle_smith`; objective `to_inn` (exists); save | `p4_hammer_home` |
-| 83 | `ev6_inn_door` | 298 | `area.enter` `{ area: 'inn_now' }` · `p4_hammer_home`, `!p4_inn_night_2` | 흑묘 여관 | — | objective `sit_table` (exists); five bowls; Bran stands at the door | — |
-| 84 | `ev6_inn_night` | 298.2 | `interact` `{ event: 'inn.table' }` · `p4_hammer_home`, `!p4_inn_night_2` | 흑묘 여관 | all five | shot `inn_five`; then six lines at the door between Bran and the hunter; objective `take_post` | — |
-| 85 | `ev6_post` | 299 | `trigger` `{ event: 'inn.post' }` · `done:ev6_inn_night`, `!p4_inn_night_2` | the inn door | the hunter, Bran | the player walks to Bran's post and STANDS on it; *film* `asleep`; `callLevel` 3; toast `shield_grown`; banner `end4`; objective `r4_end`; a gale from the north-west; `end r4`; save | `p4_inn_night_2` |
-| 86 | `ev6_inn_again` | any | `interact` `{ event: 'inn.table' }` · `p4_inn_night_2` · not once | 흑묘 여관 | Marta | — | — |
+| 40 | `ev6_back_2` | 246.8 | `section.enter` `{ id: 'hub' }` · `era:now`, `p4_clasp_set`, `!p4_bran_free` | 위층, west | — | the iron does not groan any more; banner `gate_changed`; objective `see_bran`; save | — |
+| 41 | `ev6_bran_seat` | 247 | `section.enter` `{ id: 'sidegate' }` · `era:now`, `p4_seat_stone`, `p4_clasp_set`, `!p4_bran_free` | 샛문, tonight | Bran, the hunter | the gate rests on the stone and he SITS on it; shot `bran_sits`; `caller` bran, `callLevel` 1; lesson `bran_call`; objective `relieve_rolf`; save | `p4_bran_free` |
+| 42 | `ev6_rolf_2` | 249 | `trigger` `{ event: 'post.rolf' }` · `p4_bran_free`, `!p4_rolf_sent` | 당번방 | — | lesson `relief`; wakes `rolf_again` | — |
+| 43 | `ev6_relief_rolf` | 250 | `play.relief` `{ id: 'rolf' }` | 당번방 | Bran | a long breath before the word; shot `plate_turns`: the armour stands empty, one silver plate turns; the anvil: SIX strokes; he takes the key from its belt: the door of 저울방 is open; toast `plate_one`; objective `to_scale`; save | `p4_rolf_sent` |
+| 44 | `ev6_scale` | 252 | `section.enter` `{ id: 'scale' }` · `era:now`, `!done:ev6_scale` | 저울방 | Bran's voice | two sun plates, a door on two chains; the brothers stand back to back; wakes `post_twins` | — |
+| 45 | `ev6_relief_ian` | 253.5 | `play.relief` `{ id: 'ian' }` | 저울방 | Bran | plate; five strokes | `p4_ian_sent` |
+| 46 | `ev6_relief_dit` | 254 | `play.relief` `{ id: 'dit' }` | 저울방 | Bran | plate; one stroke less | `p4_dit_sent` |
+| 47 | `ev6_scale_clear` | 254.5 | `group.clear` `{ group: 'post_twins' }` | 저울방 | — | the west plate glows; lesson `sun_mark`; objective `hold_plates` | — |
+| 48 | `ev6_scale_door` | 256 | `play.plates` `{ id: 'scale' }` | 저울방 | Bran | both held one second: the chains run, the door latches open for good; objective `to_rail`; save | `p4_scale_open` |
+| 49 | `ev6_rail` | 257 | `section.enter` `{ id: 'rail' }` · `era:now`, `!p4_chain_cut`, `!done:ev6_rail` | 위층, east | the hunter (inner) | the corridor's mouth: fire without a pause, a red still chain on the bellows; wakes `post_bern` | — |
+| 50 | `ev6_relief_bern` | 259 | `play.relief` `{ id: 'bern' }` | 위층, east | Bran, the hunter (inner) | plate; THREE strokes; lesson `wheel`; objective `chain_to_past`; save | `p4_bern_sent` |
+| 51 | `ev6_chain_talk` | 260.5 | `section.enter` `{ id: 'furnace' }` · `era:past`, `p4_clasp_set`, `!p4_chain_cut` | the great forge, 1697 | Hadwin I, the hunter | the count's chain hangs from the bell to the furnace; the bell covers his warning; objective `guard_smith`; wakes `chain_waves` | — |
+| 52 | `ev6_stroke_1` | 262.5 | `play.stroke` `{ id: 'chain', n: 1 }` | the great forge, 1697 | Hadwin I | the first link opens a hand wide | — |
+| 53 | `ev6_stroke_2` | 263.8 | `play.stroke` `{ id: 'chain', n: 2 }` | the great forge, 1697 | Hadwin I | the furnace behind him draws breath | — |
+| 54 | `ev6_chain` | 265 | `play.stroke` `{ id: 'chain', n: 3 }` | the great forge, 1697 | Hadwin I, the hunter | *film* `chain_takes`: the count's chain falls, a burning one comes out of the furnace and has his waist; `hold` : the player's 「공격」 is the whip round his wrist, both slide, Osvin grips the hunter's belt; the hammer flies; lesson `let_go` | `p4_chain_cut` |
+| 55 | `ev6_let_go` | 266 | `play.letGo` `{ id: 'hadwin1' }` | the great forge, 1697 | Hadwin I, Osvin, the hunter | *film* `ember_shown`: the sound goes out; the lid opens; he sees his own stamp worn smooth and the coals alive; he laughs and is gone; gives `old_hammer`; chronicle `chained_smith`; objective `carry_hammer`; no music until the next bell; save | — |
+| 56 | `ev6_breathes` | 268 | `section.enter` `{ id: 'hub' }` · `era:now`, `p4_chain_cut` | 위층, west | — | banner `fire_changed`; the cut chain's end hangs over the fallen floor: a whip ring; wakes `gap_bats`; objective `swing_gap`; save | — |
+| 57 | `ev6_loan` | 270 | `section.enter` `{ id: 'rail' }` · `era:now`, `p4_chain_cut`, `!p4_hammer_lent` | 위층, east | Bran, the hunter | he lends `old_hammer`; shot `hammer_passed`; `playAs` bran; banner `play_bran`; lesson `bran_guard`; objective `walk_fire`; save | `p4_hammer_lent` |
+| 58 | `ev6_voice_1` | 271 | `trigger` `{ event: 'fire.voice1' }` | 불길 회랑 — Bran | a voice in the fire | that night comes backwards; wakes `corridor_bones` | — |
+| 59 | `ev6_loren` | 272 | `trigger` `{ event: 'post.loren' }` | 불길 회랑 — Bran | Bran | he charges: shield against shield; lesson `bran_ram`; wakes `post_loren` | — |
+| 60 | `ev6_relief_loren` | 273 | `play.relief` `{ id: 'loren' }` | 불길 회랑 — Bran | Bran | plate; two strokes | `p4_loren_sent` |
+| 61 | `ev6_markus` | 274 | `trigger` `{ event: 'post.markus' }` | 불길 회랑 — Bran | voices in the fire | wakes `post_markus` | — |
+| 62 | `ev6_relief_markus` | 275 | `play.relief` `{ id: 'markus' }` | 불길 회랑 — Bran | a voice in the fire, Bran | the fire is quite calm for this one line; plate; ONE stroke | `p4_markus_sent` |
+| 63 | `ev6_corridor_end` | 275.5 | `trigger` `{ event: 'fire.end' }` · `p4_markus_sent` | the end of the corridor | Bran, the hunter | he shuts the valve with the hammer: the corridor goes dark and is only a corridor; `playAs` kael; objective `to_cool`; save | `p4_corridor_out` |
+| 64 | `ev6_cool` | 276 | `section.enter` `{ id: 'cooling' }` · `era:now`, `!done:ev6_cool` | 식힘방 | Rook | candle and shop; objective `to_captain`; save | — |
+| 65 | `ev6_cool_door` | 277 | `play.ally` `{ id: 'cool_door' }` | 식힘방 | — | called onto the half sun he lifts the fallen door; it stays: the way up to 위층; toast `door_up` | `p4_cool_open` |
+| 66 | `ev6_captain` | 278 | `section.enter` `{ id: 'furnace' }` · `era:now`, `p4_corridor_out`, `!p4_gareth_knelt` | 용광로의 닻 | Gareth, Bran, the hunter | *film* `last_stroke` (once): Bran walks in and the hammer stops in the air; plate 「가레스」; lesson `clasp`; objective `open_collar`; wakes `captain`; music `boss_captain` | — |
+| 67 | `ev6_clasp_open` | 279.5 | `play.clasp` `{ id: 'gareth', n: 1 }` | the arena | Bran | the first time only | — |
+| 68 | `ev6_captain_2` | 282 | `boss.phase` `{ boss: 'gareth', phase: 2 }` | the arena | Gareth | the still furnace wakes; the rim of the floor burns | — |
+| 69 | `ev6_handover` | 285 | `boss.phase` `{ boss: 'gareth', phase: 3 }` | the arena | Bran | the hunter lies under the falling axe: a shield is there; shot `shield_under`; `playAs` bran; banner `play_bran_boss`; lesson `bran_push`; objective `bran_captain` | — |
+| 70 | `ev6_dawn` | 286 | `play.rays` `{ n: 5 }` · `done:ev6_handover` | the arena | — | five rays burn on the shield; lesson `dawn_wall` | — |
+| 71 | `ev6_gareth_kneel` | 287 | `boss.phase` `{ boss: 'gareth', phase: 'kneel' }` | the arena | Gareth, Bran | *film* `bare_face`: Bran lifts the horned helm off with both hands; an old scarred face; `playAs` kael; objective `send_captain` | `p4_gareth_knelt` |
+| 72 | `ev6_gareth_sent` | 288 | `boss.phase` `{ boss: 'gareth', phase: 'sent' }` | the arena | Gareth, Bran | *film* `captain_rests`: the fire goes out from the feet up; chronicle `captain_gareth`; objective `anchor_to_past`; save | `p4_gareth_sent` |
+| 73 | `ev6_retry` | any | `hero.respawn` · `done:ev6_captain`, `!p4_gareth_knelt` · not once | 식힘방 | Bran | one line, then he is back in the arena within 12 s | — |
+| 74 | `ev6_anchor_cross` | 288.3 | `interact` `{ event: 'anchor.forge' }` · `era:now`, `p4_gareth_sent`, `!p4_osvin_rung` | the anchor bell, tonight | — | toast `anchor_mute` (exists); `bellCross` | — |
+| 75 | `ev6_anchor_past` | 288.6 | `section.enter` `{ id: 'furnace' }` · `era:past`, `p4_gareth_sent`, `!p4_osvin_rung` | the anchor bell, 1697 | Osvin, the hunter | he stands alone at the rope; objective `hold_door`; wakes `door_dead` | — |
+| 76 | `ev6_answer` | 290.5 | `group.clear` `{ group: 'door_dead' }` | the anchor bell, 1697 | Osvin | he says his half out of habit and waits, his back to us; objective `answer_oath` | — |
+| 77 | `ev6_oath` | 291 | `interact` `{ event: 'oath.answer' }` | the anchor bell, 1697 | the hunter, Osvin | the player's press 「답한다」; *film* `osvin_rings`; objective `anchor_to_now`; save | `p4_osvin_rung` |
+| 78 | `ev6_anchor_back` | 291.5 | `interact` `{ event: 'anchor.forge' }` · `era:past`, `p4_osvin_rung`, `!p4_forge_rung` | the anchor bell, 1697 | — | `bellCross` | — |
+| 79 | `ev6_anchor_home` | 292 | `section.enter` `{ id: 'furnace' }` · `era:now`, `p4_osvin_rung`, `!p4_forge_rung` | the anchor bell, tonight | Bran, the hunter | shot `osvin_stone`: the stone by the rope reads 「오스빈. 교대가 올 때까지.」; *film* `anchor_hammer`: three strokes, the still fire moves, turns gold and goes out; `ring` 3, `moon` 3, `candle` 1, `caller` bran, `callLevel` 2; toast `bran_with`; toast `ring_pass`; chronicle `forge_anchor`; `gotoArea` west_now | `p4_forge_rung` `p4_bran_joined` |
+| 80 | `ev6_osvin_stone` | any | `interact` `{ event: 'sign.osvin' }` | the stone by the anchor bell | the stone | can be read again on any later visit | — |
+| 81 | `ev6_road_dead` | 293.5 | `area.enter` `{ area: 'west_now' }` · `p4_bran_joined` | the road before the village | Sera, Bran | the great blow is full, both callers rest half as long here; music `dawn_road`; objective `clear_road`; wakes `road_dead` | — |
+| 82 | `ev6_road_clear` | 295.5 | `group.clear` `{ group: 'road_dead' }` | the road before the village | Sera, Bran | objective `bring_hammer`; the map opens the way back; save | — |
+| 83 | `ev6_hammer` | 297 | `interact` `{ event: 'shop.smithy' }` · `era:now`, `p4_bran_joined`, `!p4_hammer_home` | the forge, tonight | the hunter, Bran, Hadwin | takes `old_hammer`; *film* `hammer_rings`: he lets the old hammer fall once on the old anvil, a deeper note than the seven; without a word he takes one of his own from the wall and lays it in Bran's hand (his from now on); `candle` 1; toast `candle_smith`; objective `to_inn` (exists); save | `p4_hammer_home` |
+| 84 | `ev6_inn_door` | 298 | `area.enter` `{ area: 'inn_now' }` · `p4_hammer_home`, `!p4_inn_night_2` | 흑묘 여관 | — | objective `sit_table` (exists); five bowls; Bran stands at the door | — |
+| 85 | `ev6_inn_night` | 298.2 | `interact` `{ event: 'inn.table' }` · `p4_hammer_home`, `!p4_inn_night_2` | 흑묘 여관 | all five | shot `inn_five`; then six lines at the door between Bran and the hunter; objective `take_post` | — |
+| 86 | `ev6_post` | 299 | `trigger` `{ event: 'inn.post' }` · `done:ev6_inn_night`, `!p4_inn_night_2` | the inn door | the hunter, Bran | the player walks to Bran's post and STANDS on it; *film* `asleep`; `callLevel` 3; toast `shield_grown`; banner `end4`; objective `r4_end`; a gale from the north-west; `end r4`; save | `p4_inn_night_2` |
+| 87 | `ev6_inn_again` | any | `interact` `{ event: 'inn.table' }` · `p4_inn_night_2` · not once | 흑묘 여관 | Marta | — | — |
 
 ### 8.2 The words, whole
 
@@ -508,14 +526,14 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 그레타: 백작네 대장장이야.｜한 놈이면 둘도 온다. 조심해.
 
 [ev6_ditch]
-카엘: (다리가 탔다. 뛰기엔 넓다.)｜(걸 고리도 없다.)
+카엘: (다리가 탔다. 뛰기엔 넓다.｜걸 고리도 없다.)
 
 [ev6_osvin]
 오스빈: 성에서 왔으면 돌아가게.｜벽 쌓는 중일세.
 카엘: 성에서 온 사람이 아닙니다.｜…혼자 쌓으십니까.
 오스빈: 혼자 남았으니까. 오스빈일세.
 오스빈: 십 년 전에 다 탔네.｜사람도, 나무다리도.
-오스빈: 다릿돌 실은 수레가 목장에 섰어.｜죽은 것들이 에워쌌네.
+오스빈: 다릿돌 실은 수레가 목장에 섰네.｜죽은 것들이 에워쌌네.
 
 [ev6_cart]
 수레꾼: 여기요! 말이 겁을 먹었습니다!
@@ -542,7 +560,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 카엘: (안에 아무도 없다.｜불씨만 갑옷을 입고 서 있다.)
 
 [ev6_rolf_up]
-카엘: (다시 일어나 제자리로 간다.)｜(막는 게 아니다. 지키는 거다.)
+카엘: (다시 일어나 제자리로 간다.｜막는 게 아니다. 지키는 거다.)
 
 [ev6_roster]
 해설: 「당번. 당번방에 롤프,｜저울방에 이안과 디트.」
@@ -576,7 +594,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 브란: 받칠 돌 하나만 있으면….｜여긴 맨바닥이오.
 
 [ev6_side_past]
-오스빈: 자네로군. 이 문이 자꾸 내려앉아.｜돌은 다듬어 뒀는데,
+오스빈: 자네로군. 이 문이 자꾸 내려앉네.｜돌은 다듬어 뒀는데,
 오스빈: 오늘 밤은 죽은 것들이｜쉴 틈을 안 주는군.
 
 [ev6_seat]
@@ -585,8 +603,8 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 오스빈: 있으면 좋지. 아래로 가 보세.｜대장장이가 와 있네.
 
 [ev6_smith]
-하드윈 1세: 허, 또 손님이시오?｜열쇠는 아들놈이 마저 식히오.
-오스빈: 단장들이 물려 입는 갑옷일세.｜안에서는 못 여는 물건이야.
+하드윈 1세: 허, 여기까지 오셨소?｜열쇠는 아들놈이 마저 식히오.
+오스빈: 단장들이 물려 입는 갑옷일세.｜안에서는 못 여는 물건이지.
 오스빈: 십 년 전 형제가 그 안에서 탔네.｜나는 밖에서도 못 열었고.
 하드윈 1세: 앞에서 세게 치면 열리게 하겠소.
 하드윈 1세: 쇠는 달았을 때 치는 거요.｜자, 망치를 드시오.
@@ -611,6 +629,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 브란: ….
 브란: 롤프. …교대요.
 브란: …여섯 번. 단장님이 세고 계시오.
+브란: 저울방 열쇠요.｜롤프가 늘 챙겼소.
 
 [ev6_scale]
 브란: 이안과 디트의 자리요.｜둘은 늘 등을 맞대고 섰소.
@@ -750,11 +769,11 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 
 [ev6_hammer]
 카엘: 할아버님의 망치입니다.
+브란: 빌려 썼소. 임자가 있다기에.
+하드윈: …자루가 닳았구려. 잘 쓰셨소.
 카엘: 불 꺼뜨리지 말라고 하셨습니다.
-하드윈: …안 꺼뜨렸소.
-하드윈: 그걸 아셨으면 좋았을 텐데.
+하드윈: …안 꺼뜨렸소.｜그걸 아셨으면 좋았을 텐데.
 카엘: 보고 가셨습니다.
-하드윈: …기사 양반. 이건 그쪽 것이오.｜빌린 것보다 가볍소.
 
 [ev6_inn_night]
 마르타: 수프 다섯 그릇!｜큰 그릇은 저 양반 거야.
@@ -828,44 +847,27 @@ After `ev6_let_go` nobody stands at the street forge of 1697 any more: door shut
 
 | id | s | what is seen | fallback |
 |---|---|---|---|
-| `ditch_gap` | 5 | low over the black ditch: two charred beam ends, his boots at the edge, the fort's broken tooth before the red moon | rig |
+| `ditch_gap` | 5 | `shots.ditch_gap` in §9 | rig |
 | years over `yard_bell` | 3 | the built film: leaves, snow, moss, the bell stays | the old picture |
-| `captain_anvil` | 7 | over the rail and down: red dark, one horned giant at an anvil, his back to us; the hammer falls seven times and waits | rig |
-| `gate_held_up` | 6 | a man under a falling iron gate, arms spread, sparks where it rubs; pull back until he is small | rig |
-| `collar_told` | 4 | the iron collar on the anvil between three pairs of hands, no seam in it | rig |
-| `chain_takes` | 8 | the furnace mouth opens white; a burning chain round the smith's waist; three men in one line, sliding | rig, the hold still works |
-| `ember_shown` | 8 | no sound: the open pot in his hands, coals; his thumb on the worn stamp; he looks up and laughs | one still picture of the open pot |
-| `last_stroke` | 8 | the hammer hangs in the air and does not fall; behind him in the door a half sun of cobalt and gold | rig |
-| `bare_face` | 8 | two hands lift the horned helm; a tired old man looks up at the boy he sent away | rig |
-| `captain_rests` | 7 | the glow goes out from the feet up to the open clasp; ash falls; the helm rocks and is still | rig |
-| `osvin_rings` | 7 | the old man's hands on the rope, his face turned from us, shoulders shaking once; the bell swings | rig |
+| `captain_anvil` | 7 | `shots.captain_anvil` in §9 | rig |
+| `gate_held_up` | 6 | `shots.gate_held_up` in §9 | rig |
+| `collar_told` | 4 | `shots.collar_told` in §9 | rig |
+| `chain_takes` | 8 | `shots.chain_takes` in §9 | rig, the hold still works |
+| `ember_shown` | 8 | `shots.ember_shown` in §9 | one still picture of the open pot |
+| `last_stroke` | 8 | `shots.last_stroke` in §9 | rig |
+| `bare_face` | 8 | `shots.bare_face` in §9 | rig |
+| `captain_rests` | 7 | `shots.captain_rests` in §9 | rig |
+| `osvin_rings` | 7 | `shots.osvin_rings` in §9 | rig |
 | years over `anchor_forge` | 3 | the built film: leaves, snow, moss, the bell stays | the old picture |
-| `anchor_hammer` | 8 | the hammer strikes the anchor bell three times; the red still fire wakes, turns gold, goes out in rings; the camera rises to the pass | rig |
-| `hammer_rings` | 6 | the old hammer falls once on the old anvil; the grandson keeps his back to us | rig |
-| `asleep` | 8 | through the half open door: Bran asleep on the edge of a bed, one boot off; the hunter alone at the post, wind | rig |
+| `anchor_hammer` | 8 | `shots.anchor_hammer` in §9 | rig |
+| `hammer_rings` | 6 | `shots.hammer_rings` in §9 | rig |
+| `asleep` | 8 | `shots.asleep` in §9 | rig |
 
 `years over \`bell\`` stays the same three seconds for every crossing. `chain_takes` and the hold are one shot: the camera stays behind the hunter's shoulder, the player holds 「공격」; it ends when he lets go (6 s: by itself).
 
 ### 8.5 The lessons (one a time, gone with the first success; whole sentences)
 
-| id | title | sentence | gone at |
-|---|---|---|---|
-| `fog_part` | 안개 | 「등불」을 누르면 세라의 빛이 안개를 걷습니다. | `play.light:fog` |
-| `chain_hook` | 사슬 갈고리 | 붉은 줄이 보이면 멈춰 서서 「구르기」로 막으세요. | `play.hookHeld` |
-| `lean` | 밀기 | 종 무늬가 있는 돌에 몸을 대고 밀면 미끄러집니다. | `play.lean` |
-| `iron_glow` | 달아오른 쇠 | 쇠가 붉게 달아올랐을 때 치면 더 크게 다칩니다. | `play.glowHit` |
-| `still_fire` | 멈춘 불 | 멈춘 불 앞에서 「종」을 짧게 누르면 불이 풀립니다. | `play.thaw` |
-| `white_heat` | 벼리기 | 쇠가 하얗게 빛날 때 「공격」을 누르세요. | `play.heat` |
-| `bran_call` | 브란의 방패 | 「방패」를 누르면 브란이 앞으로 뛰어들어 막아 줍니다. | `play.ally` |
-| `relief` | 교대 | 무릎 꿇은 기사 곁에서 「방패」를 누르면 교대합니다. | `play.relief` |
-| `sun_mark` | 해 무늬 | 해 무늬 곁에서 「방패」를 누르면 브란이 버텨 섭니다. | `play.ally` |
-| `wheel` | 누구를 부를까 | 「방패」를 길게 누르면 부를 사람을 고를 수 있습니다. | `play.wheel` |
-| `let_go` | 불씨통 | 「공격」에서 손을 떼면 불씨통의 뚜껑이 열립니다. | `play.letGo` |
-| `bran_guard` | 방패 | 「막기」를 누른 채 걸으면 불길 속을 지나갑니다. | `play.gustHeld` |
-| `bran_ram` | 들이받기 | 「막기」를 누른 채로 치면 앞으로 들이받습니다. | `play.ram` |
-| `clasp` | 목가리개 | 바닥이 붉게 빛나면 「방패」로 돌진을 받으세요. | `play.clasp` |
-| `bran_push` | 되밀기 | 돌진을 「막기」로 받은 채 앞으로 밀어붙이세요. | `play.clasp` |
-| `dawn_wall` | 새벽 서약 | 빛살 다섯이 모이면 「필살기」를 누르세요. | `play.rays` |
+Id, title, sentence, the button they point at and the event that ends them: `prompts` in §9. Sixteen, never two in one minute; `clasp` comes back once in every part of Gareth if no charge was met.
 
 The pad while Bran is played: 공격 · 점프 · 막기 · 버팀 · 교대 · 필살기. As the hunter the skill button is called 「등불」 or 「방패」, whichever face it shows; during the hold the attack button shows the fire-pot and the word 「불씨통」.
 
@@ -881,7 +883,7 @@ All by formula (no file is bought). `wood_crack_far` dry crack, low pass 1.8 kHz
 
 ## 9. The ids
 
-The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece 4`), never typed. Extra keys of this piece: `knights`, `stillFires`, `suns`, `leans`, `plates`, `grates`, `flames` (the world and the rules read them), `changedExits` (rows of piece 1 that get a new goal), `modelsNamed` (new bodies whose names already stand in `char3d/standins.js`), `tables`, `check` (what the two tools need).
+The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece 4`), never typed. Extra keys of this piece: `shutIf` / `says` on exits and hot spots (§10.1), `knights`, `stillFires`, `suns`, `leans`, `plates`, `grates`, `flames` (the world and the rules read them), `changedExits` (rows of piece 1 that get a new goal), `modelsNamed` (new bodies whose names already stand in `char3d/standins.js`), `tables`, `check` (what the two tools need).
 
 ```json ids
 {
@@ -911,22 +913,22 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "forge": {"guard": "당번방", "hub": "위층 서쪽", "sidegate": "샛문", "scale": "저울방", "rail": "위층 동쪽", "corridor": "불길 회랑", "cooling": "식힘방", "furnace": "용광로의 닻"}
   },
   "spawns": {
-    "west_now": ["default", "from_eshville", "ranch", "bell", "from_forge"],
-    "west_past": ["default", "from_eshville", "ranch", "bell", "from_forge"],
+    "west_now": ["default", "from_eshville", "bell", "yard", "from_forge"],
+    "west_past": ["default", "from_eshville", "bell", "yard", "from_forge"],
     "forge_now": ["default", "stair", "bell", "rail", "cooling", "anchor"],
     "forge_past": ["default", "stair", "bell", "anchor"]
   },
   "addToExisting": {},
   "changedExits": ["eshville_now/to_west", "eshville_past/to_west"],
   "exits": [
-    {"area": "eshville_now", "id": "to_west", "to": "west_now", "spawn": "from_eshville", "label": "성문 밖", "locked": "story:westgate", "if": "p4_open"},
-    {"area": "eshville_past", "id": "to_west", "to": "west_past", "spawn": "from_eshville", "label": "성문 밖", "locked": "story:westgate", "if": "p4_open"},
+    {"area": "eshville_now", "id": "to_west", "to": "west_now", "spawn": "from_eshville", "label": "성문 밖", "locked": "story:westgate", "if": "p4_open", "shutIf": [["p4_open", "!p4_pot_given"]], "says": "pot_first"},
+    {"area": "eshville_past", "id": "to_west", "to": "west_past", "spawn": "from_eshville", "label": "성문 밖", "locked": "story:westgate", "if": "p4_open", "shutIf": [["p4_open", "!p4_pot_given"]], "says": "pot_first"},
     {"area": "west_now", "id": "to_eshville", "to": "eshville_now", "spawn": "from_west", "label": "에슈빌", "locked": null},
     {"area": "west_past", "id": "to_eshville", "to": "eshville_past", "spawn": "from_west", "label": "에슈빌", "locked": null},
     {"area": "west_now", "id": "to_forge", "to": "forge_now", "spawn": "stair", "label": "지하 대장간", "locked": null},
     {"area": "west_past", "id": "to_forge", "to": "forge_past", "spawn": "stair", "label": "지하 대장간", "locked": null},
     {"area": "forge_now", "id": "to_yard", "to": "west_now", "spawn": "from_forge", "label": "요새 마당", "locked": null},
-    {"area": "forge_past", "id": "to_yard", "to": "west_past", "spawn": "from_forge", "label": "요새 마당", "locked": null}
+    {"area": "forge_past", "id": "to_yard", "to": "west_past", "spawn": "from_forge", "label": "요새 마당", "locked": null, "shutIf": [["!p4_clasp_set"], ["done:ev6_chain_talk", "!done:ev6_let_go"]], "says": "bell_unfinished"}
   ],
   "sharedEvents": ["bell.ring", "rest", "ring.hook", "shop.rook"],
   "hotspots": [
@@ -937,10 +939,10 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     {"area": "west_past", "id": "yard_bell", "kind": "bell", "event": "bell.ring", "label": "종 치기"},
     {"area": "west_past", "id": "ranch_rest", "kind": "rest", "event": "rest", "label": "촛불"},
     {"area": "west_now", "id": "fort_wall", "kind": "sign", "event": "sign.wall", "label": "벽의 글"},
-    {"area": "forge_now", "id": "hub_bell", "kind": "bell", "event": "bell.ring", "label": "종 치기"},
+    {"area": "forge_now", "id": "hub_bell", "kind": "bell", "event": "bell.ring", "label": "종 치기", "shutIf": [["!done:ev6_gate_clear"]], "says": "hub_bell_wait"},
     {"area": "forge_now", "id": "hub_rest", "kind": "rest", "event": "rest", "label": "촛불"},
     {"area": "forge_now", "id": "anchor_forge", "kind": "bell", "event": "anchor.forge", "label": "닻종"},
-    {"area": "forge_past", "id": "hub_bell", "kind": "bell", "event": "bell.ring", "label": "종 치기"},
+    {"area": "forge_past", "id": "hub_bell", "kind": "bell", "event": "bell.ring", "label": "종 치기", "shutIf": [["!p4_clasp_set"], ["done:ev6_chain_talk", "!done:ev6_let_go"]], "says": "bell_unfinished"},
     {"area": "forge_past", "id": "hub_rest", "kind": "rest", "event": "rest", "label": "촛불"},
     {"area": "forge_past", "id": "anchor_forge", "kind": "bell", "event": "anchor.forge", "label": "닻종"},
     {"area": "forge_now", "id": "roster", "kind": "sign", "event": "sign.roster", "label": "당번 돌"},
@@ -1006,8 +1008,8 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     {"id": "markus", "name": "마커스", "prop": "w_flanged_mace", "flag": "p4_markus_sent", "post": "corridor", "left": 1}
   ],
   "bells": [
-    {"id": "ranch_bell", "area": "west", "place": "ranch", "nights": "both", "event": "bell.ring", "travel": true, "name": "목장 길종"},
-    {"id": "yard_bell", "area": "west", "place": "fort", "nights": "both", "event": "bell.ring", "travel": true, "name": "요새 마당의 종"},
+    {"id": "ranch_bell", "area": "west", "place": "ranch", "nights": "both", "event": "bell.ring", "travel": true, "name": "목장 길종", "spawn": "bell", "awake": ["done:ev6_greta"]},
+    {"id": "yard_bell", "area": "west", "place": "fort", "nights": "both", "event": "bell.ring", "travel": true, "name": "요새 마당의 종", "spawn": "yard", "awake": ["done:ev6_osvin"]},
     {"id": "hub_bell", "area": "forge", "place": "fort", "nights": "both", "event": "bell.ring", "travel": false},
     {"id": "anchor_forge", "area": "forge", "place": "fort", "nights": "both", "event": "anchor.forge", "travel": false}
   ],
@@ -1040,12 +1042,12 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     {"id": "seat", "area": "forge_past", "secs": 0.6, "run": 120, "axis": "x+", "flag": "p4_seat_stone"}
   ],
   "plates": [
-    {"id": "scale", "area": "forge_now", "ids": ["scale_w", "scale_e"], "hold": 1.0, "flag": "p4_scale_open"}
+    {"id": "scale", "area": "forge_now", "ids": ["scale_w", "scale_e"], "hold": 1.0, "when": "done:ev6_scale_clear", "flag": "p4_scale_open"}
   ],
   "grates": [
-    {"id": "g1", "area": "forge_now", "section": "hub", "x": 760, "up": 1.6, "down": 1.2, "warn": 0.8, "dmg": 12},
-    {"id": "g2", "area": "forge_now", "section": "hub", "x": 960, "up": 1.6, "down": 1.2, "warn": 0.8, "dmg": 12},
-    {"id": "g3", "area": "forge_now", "section": "hub", "x": 1160, "up": 1.6, "down": 1.2, "warn": 0.8, "dmg": 12}
+    {"id": "g1", "area": "forge_now", "section": "sidegate", "x": 1020, "z": 590, "w": 180, "up": 1.6, "down": 1.2, "warn": 0.8, "dmg": 12},
+    {"id": "g2", "area": "forge_now", "section": "sidegate", "x": 1020, "z": 710, "w": 180, "up": 1.6, "down": 1.2, "warn": 0.8, "dmg": 12},
+    {"id": "g3", "area": "forge_now", "section": "sidegate", "x": 1020, "z": 830, "w": 180, "up": 1.6, "down": 1.2, "warn": 0.8, "dmg": 12}
   ],
   "flames": [
     {"id": "f1", "area": "forge_now", "section": "corridor", "z": 900, "on": 1.6, "off": 1.4, "warn": 0.5},
@@ -1055,13 +1057,13 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
   ],
   "flags": {
     "p4_open": {"means": "조각 4가 열렸다 (서쪽에서 모루 소리가 나고, 그 밤의 대장간은 아들이 지킨다)", "world": true, "quiet": false, "set": ["ev6_open"], "read": ["area:eshville_now/to_west", "area:eshville_past/to_west", "area:eshville_past/smith_son", "ev6_open_card", "ev6_waits", "ev6_pot", "ev6_talk_elise", "ev6_talk_alberto", "ev6_son_order"]},
-    "p4_pot_given": {"means": "하드윈의 불씨통을 받았다", "world": false, "quiet": false, "set": ["ev6_pot"], "read": ["ev6_pot", "rules:exit to_west (openIf)"]},
+    "p4_pot_given": {"means": "하드윈의 불씨통을 받았다", "world": false, "quiet": false, "set": ["ev6_pot"], "read": ["ev6_pot", "rules:exit to_west (shutIf)"]},
     "p4_slab_over": {"means": "그 밤에 다릿돌을 밀어 도랑에 걸었다", "world": true, "quiet": true, "set": ["ev6_slab"], "read": ["area:west_past/slab", "area:west_now/slab", "ev6_ditch", "ev6_osvin", "ev6_cart", "ev6_slab_ready", "ev6_yard_now", "chronicle:ditch_stone"]},
     "p4_hall_thaw": {"means": "당번방 문에 멈춰 있던 불이 풀렸다", "world": true, "quiet": true, "set": ["ev6_thaw"], "read": ["area:forge_now/still_fire", "ev6_still_near"]},
     "p4_seat_stone": {"means": "그 밤에 샛문 밑에 받침돌을 밀어 넣었다", "world": true, "quiet": true, "set": ["ev6_seat"], "read": ["area:forge_past/seat", "area:forge_now/seat", "ev6_gate", "ev6_side_past", "ev6_stair", "ev6_smith", "ev6_bran_seat", "chronicle:side_gate_stone"]},
-    "p4_clasp_set": {"means": "단장의 목가리개에 밖에서 열리는 조임쇠를 달았다", "world": true, "quiet": true, "set": ["ev6_clasp"], "read": ["area:forge_past/collar", "ev6_smith", "ev6_chain_talk", "rules:gareth clasp", "chronicle:captain_collar"]},
-    "p4_bran_free": {"means": "브란이 샛문에서 풀려났다 (부르면 온다, 1단계)", "world": true, "quiet": true, "set": ["ev6_bran_seat"], "read": ["area:forge_now/bran", "ev6_bran_seat", "ev6_rolf_2", "rules:callers"]},
-    "p4_rolf_sent": {"means": "롤프의 자리를 교대했다 (은패 하나가 뒤집히고 모루가 한 번 덜 친다)", "world": true, "quiet": true, "set": ["ev6_relief_rolf"], "read": ["area:forge_now/roster_plates", "rules:strokes", "ev6_rolf_2"]},
+    "p4_clasp_set": {"means": "단장의 목가리개에 밖에서 열리는 조임쇠를 달았다", "world": true, "quiet": true, "set": ["ev6_clasp"], "read": ["area:forge_past/collar", "ev6_smith", "ev6_chain_talk", "ev6_back_2", "ev6_bran_seat", "rules:shutIf forge_past", "rules:gareth clasp", "chronicle:captain_collar"]},
+    "p4_bran_free": {"means": "브란이 샛문에서 풀려났다 (부르면 온다, 1단계)", "world": true, "quiet": true, "set": ["ev6_bran_seat"], "read": ["area:forge_now/bran", "ev6_back_2", "ev6_bran_seat", "ev6_rolf_2", "rules:callers"]},
+    "p4_rolf_sent": {"means": "롤프의 자리를 교대했다 (은패 하나가 뒤집히고 모루가 한 번 덜 친다)", "world": true, "quiet": true, "set": ["ev6_relief_rolf"], "read": ["area:forge_now/roster_plates", "rules:strokes", "ev6_rolf_2", "area:forge_now/scale_in"]},
     "p4_ian_sent": {"means": "이안의 자리를 교대했다 (은패 하나가 뒤집히고 모루가 한 번 덜 친다)", "world": true, "quiet": true, "set": ["ev6_relief_ian"], "read": ["area:forge_now/roster_plates", "rules:strokes"]},
     "p4_dit_sent": {"means": "디트의 자리를 교대했다 (은패 하나가 뒤집히고 모루가 한 번 덜 친다)", "world": true, "quiet": true, "set": ["ev6_relief_dit"], "read": ["area:forge_now/roster_plates", "rules:strokes"]},
     "p4_bern_sent": {"means": "베른의 자리를 교대했다 (은패 하나가 뒤집히고 모루가 한 번 덜 친다)", "world": true, "quiet": true, "set": ["ev6_relief_bern"], "read": ["area:forge_now/roster_plates", "rules:strokes"]},
@@ -1090,6 +1092,9 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
   },
   "tables": {
     "who": {"bran": {"title": "새벽 서약의 마지막 기사", "eras": ["now"], "model": "bran", "voice": "하오체(~소, ~오). 단장에게만 합쇼체. 짧고 낮다.", "portrait": "bran", "moods": {"grim": "bran__grim", "moved": "bran__moved"}}, "gareth": {"title": "진홍의 갑주군주", "eras": ["now"], "model": "gareth", "voice": "해라체(~느냐, ~구나). 느리고 무겁다.", "portrait": "gareth", "moods": {"bare": "gareth__bare"}}, "osvin": {"title": "요새에 혼자 남은 늙은 기사", "eras": ["past"], "model": "osvin", "voice": "하게체(~네, ~게). 마르고 다정하다.", "portrait": "osvin"}, "greta": {"title": "불탄 목장의 주인", "eras": ["now"], "model": "greta", "voice": "씩씩한 반말(~야, ~어).", "portrait": "greta"}, "carter": {"title": "목장의 수레꾼", "eras": ["past"], "model": "villager_m", "voice": "해요체에 가까운 합쇼체. 숨이 차다."}, "smith_son": {"title": "하드윈 1세의 아들", "eras": ["past"], "model": "villager_m", "voice": "합쇼체(~습니다). 공손하다."}, "fire_voice": {"title": "그 밤에 남은 목소리", "eras": ["now"], "voice": "해라체. 불 너머에서 들린다."}, "bran_young": {"title": "열여섯 살의 종자", "eras": ["now"], "voice": "합쇼체. 울음을 참는다."}},
+    "unlock": {"chained_smith": ["p4_hammer_home"], "ditch_stone": ["done:ev6_yard_now"], "side_gate_stone": ["p4_bran_free"], "captain_collar": ["done:ev6_clasp_open"], "forge_anchor": ["p4_forge_rung"], "last_watch": ["done:ev6_wall_letter"], "dawn_order": ["done:ev6_roster"], "captain_gareth": ["p4_gareth_sent"]},
+    "show": {"chained_smith": ["p4_open"]},
+    "moods": {"ev6_gate": {"0": ["bran", "grim"], "2": ["bran", "grim"]}, "ev6_loren": {"0": ["bran", "grim"]}, "ev6_handover": {"0": ["bran", "grim"]}, "ev6_loan": {"2": ["bran", "moved"]}, "ev6_relief_markus": {"2": ["bran", "moved"]}, "ev6_gareth_kneel": {"0": ["gareth", "bare"], "2": ["gareth", "bare"], "4": ["gareth", "bare"], "3": ["bran", "moved"]}, "ev6_gareth_sent": {"0": ["gareth", "bare"], "2": ["bran", "moved"]}, "ev6_post": {"1": ["bran", "moved"], "2": ["bran", "moved"]}, "ev6_fog": {"0": ["sera", "brave"]}, "ev6_road_dead": {"0": ["sera", "brave"]}},
     "split": {"ev6_inn_night": [7, 4], "ev6_oath": [3, 2]}
   },
   "items": {
@@ -1127,6 +1132,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "to_smith_past": "아래층 대장장이에게 간다",
     "beat_clasp": "하얗게 단 쇠를 세 번 친다",
     "hub_back": "위층의 종에서 오늘 밤으로",
+    "see_bran": "샛문의 기사에게 간다",
     "relieve_rolf": "당번방의 롤프를 교대한다",
     "to_scale": "샛문 너머 저울방으로 간다",
     "hold_plates": "두 저울판을 함께 누른다",
@@ -1177,6 +1183,9 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "seat_home": "받침돌이 샛문 밑에 자리를 잡았습니다.",
     "clasp_home": "목가리개에 새 조임쇠를 달았습니다.",
     "plate_one": "당번 돌의 은패 하나가 뒤집혔습니다.",
+    "hub_bell_wait": "먼저 쇠가 우는 소리를 따라가야 합니다.",
+    "bell_unfinished": "이 밤에 할 일이 아직 남아 있습니다.",
+    "scale_shut": "저울방의 문이 잠겨 있습니다.",
     "plate_shut": "저울판 하나만으로는 문이 열리지 않습니다.",
     "door_up": "위층으로 올라가는 길이 열렸습니다.",
     "clasp_shut": "목가리개가 닫혀 있어 깊이 다치지 않습니다.",
@@ -1191,6 +1200,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "ch5": {"title": "5장 — 새벽의 서약", "sub": "일곱 번 치고, 한 번 쉰다"},
     "end4": {"title": "달이 세 칸 기울었다", "sub": "종소리가 고개까지 닿는다"},
     "slab_changed": {"title": "오늘 밤이 달라졌다", "sub": "도랑에 돌다리가 걸려 있다"},
+    "gate_changed": {"title": "오늘 밤이 달라졌다", "sub": "쇠문이 더는 울지 않는다"},
     "fire_changed": {"title": "오늘 밤이 달라졌다", "sub": "불길이 숨을 쉰다"},
     "play_bran": {"title": "브란 — 불길 회랑", "sub": "이번엔 앞으로"},
     "play_bran_boss": {"title": "브란 — 용광로의 닻", "sub": "여긴 내 근무요"}
@@ -1204,7 +1214,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "r4": {"title": "블러드 녹턴", "sub": "종소리가 고개까지 닿는다", "home": "에슈빌", "far": ["늑대 고개"], "cont": "이야기는 다음 종소리로 이어진다", "rows": ["이 밤에 남아 계속한다", "처음 화면으로 나간다"]}
   },
   "screens": {
-    "map": {"rings": [250, 370, 500], "places": [{"id": "ranch", "name": "불탄 목장", "x": -330, "y": -190, "art": "ranch", "replaces": "ranch"}, {"id": "fort", "name": "요새 터", "x": -150, "y": -420, "art": "fort", "replaces": "fort"}, {"id": "pass", "name": "늑대 고개", "x": -430, "y": -400, "art": "pass", "ring": 3, "far": true}], "areas": {"west": "ranch", "west/slope": "fort", "west/yard": "fort", "forge": "fort"}, "roads": [["fort", "pass"]]},
+    "map": {"rings": [250, 370, 500], "places": [{"id": "ranch", "name": "불탄 목장", "x": -330, "y": -190, "art": "ranch", "replaces": "ranch", "open": ["p4_open"], "seen": {"now": ["done:ev6_greta"], "past": ["done:ev6_cart"]}}, {"id": "fort", "name": "요새 터", "x": -150, "y": -420, "art": "fort", "replaces": "fort", "open": ["p4_open"], "seen": {"now": ["done:ev6_ditch"], "past": ["done:ev6_osvin"]}}, {"id": "pass", "name": "늑대 고개", "x": -430, "y": -400, "art": "pass", "ring": 3, "far": true}], "areas": {"west": "ranch", "west/slope": "fort", "west/yard": "fort", "forge": "fort"}, "roads": [["fort", "pass"]]},
     "callers": {"sera": {"name": "세라", "button": "등불"}, "bran": {"name": "브란", "button": "방패"}},
     "inn": {"night2": "교대"},
     "played": {"bran": {"attack": "공격", "jump": "점프", "dash": "막기", "skill1": "버팀", "ult": "교대", "skill2": "필살기"}},
@@ -1220,7 +1230,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "plate_turns": "seven silver plates in the stone; one turns its blank side out",
     "chain_takes": "the furnace mouth opens white; a burning chain round the smith's waist; three men in one line, sliding",
     "ember_shown": "no sound: the open pot in his hands, coals; his thumb on the worn stamp; he looks up and laughs",
-    "p4_hammer_lent": "the hammer passes from hand to hand before the breathing fire",
+    "hammer_passed": "the hammer passes from hand to hand before the breathing fire",
     "last_stroke": "the hammer hangs in the air and does not fall; behind him in the door a half sun of cobalt and gold",
     "shield_under": "from the floor: the axe comes down, a shield slides in under it, sparks; Bran's back fills the picture",
     "bare_face": "two hands lift the horned helm; a tired old man looks up at the boy he sent away",
@@ -1288,6 +1298,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
   },
   "standIns": {"bran": "edmund", "gareth": "gravekeeper_armor", "p_gareth_helm": "gravekeeper_armor", "osvin": "alberto", "ember_knight": "gravekeeper_armor", "chain_smith": "gravekeeper_armor", "greta": "marta"},
   "parts": [
+    {"id": "scale_in", "areas": ["forge_now"], "flags": {"forge_now": "p4_rolf_sent"}, "from": "locked", "to": "open inward", "move": "swing", "secs": 0.8, "sound": "portcullis", "solid": [true, false]},
     {"id": "slab", "areas": ["west_past", "west_now"], "flags": {"west_past": "p4_slab_over", "west_now": "p4_slab_over"}, "from": "beside the ditch (tonight: nothing)", "to": "across the ditch", "move": "slide", "secs": 0.9, "sound": "slab_slide", "solid": [true, true]},
     {"id": "still_fire", "areas": ["forge_now"], "flags": {"forge_now": "p4_hall_thaw"}, "from": "red, still, solid", "to": "burnt out", "move": "shrink", "secs": 1.4, "sound": "thaw_fire", "solid": [true, false]},
     {"id": "seat", "areas": ["forge_past", "forge_now"], "flags": {"forge_past": "p4_seat_stone", "forge_now": "p4_seat_stone"}, "from": "beside the gate (tonight: nothing)", "to": "under the gate", "move": "slide", "secs": 0.7, "sound": "slab_slide", "solid": [true, true]},
@@ -1321,6 +1332,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "to_smith_past": ["fort", "past"],
     "beat_clasp": ["fort", "past"],
     "hub_back": ["fort", "past"],
+    "see_bran": ["fort", "now"],
     "relieve_rolf": ["fort", "now"],
     "to_scale": ["fort", "now"],
     "hold_plates": ["fort", "now"],
@@ -1369,7 +1381,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "forge_past": {"loops": ["furnace", "bellows"], "once": ["hammer", "quench", "chain"], "note": "loud and alive; after ev6_let_go the hammer never falls again"}
   },
   "newSounds": ["wood_crack_far", "iron_groan", "horse_breath", "furnace", "bellows", "quench", "plates_rattle", "slab_slide", "thaw_fire", "portcullis", "grate_fall", "big_chain", "valve", "plate_turn", "hook_throw", "hook_shield", "iron_dull", "iron_glow", "molten_drop", "heat_rise", "shield_set", "shield_bash", "shield_ram", "ray_light", "gust_warn", "gust", "clasp_open", "clasp_shut", "axe_stick", "charge_scrape", "dawn_line", "dawn_note", "dawn_wall", "dawn_fall", "relief_note"],
-  "sequences": ["ev6_open", "ev6_open_card", "ev6_waits", "ev6_pot", "ev6_talk_elise", "ev6_talk_alberto", "ev6_son_order", "ev6_road", "ev6_fog", "ev6_road_ghosts", "ev6_greta", "ev6_chain_first", "ev6_chain_clear", "ev6_ditch", "ev6_osvin", "ev6_cart", "ev6_cart_clear", "ev6_slab_ready", "ev6_slab", "ev6_yard_now", "ev6_yard_clear", "ev6_wall_letter", "ev6_forge_enter", "ev6_rolf", "ev6_rolf_up", "ev6_roster", "ev6_roster_again", "ev6_still_near", "ev6_thaw", "ev6_hub", "ev6_gate", "ev6_gate_clear", "ev6_side_past", "ev6_side_clear", "ev6_seat", "ev6_stair", "ev6_smith", "ev6_heat_1", "ev6_clasp", "ev6_bran_seat", "ev6_rolf_2", "ev6_relief_rolf", "ev6_scale", "ev6_relief_ian", "ev6_relief_dit", "ev6_scale_clear", "ev6_scale_door", "ev6_rail", "ev6_relief_bern", "ev6_chain_talk", "ev6_stroke_1", "ev6_stroke_2", "ev6_chain", "ev6_let_go", "ev6_breathes", "ev6_loan", "ev6_voice_1", "ev6_loren", "ev6_relief_loren", "ev6_markus", "ev6_relief_markus", "ev6_corridor_end", "ev6_cool", "ev6_cool_door", "ev6_captain", "ev6_clasp_open", "ev6_captain_2", "ev6_handover", "ev6_dawn", "ev6_gareth_kneel", "ev6_gareth_sent", "ev6_retry", "ev6_anchor_cross", "ev6_anchor_past", "ev6_answer", "ev6_oath", "ev6_anchor_back", "ev6_anchor_home", "ev6_osvin_stone", "ev6_road_dead", "ev6_road_clear", "ev6_hammer", "ev6_inn_door", "ev6_inn_night", "ev6_post", "ev6_inn_again"]
+  "sequences": ["ev6_open", "ev6_open_card", "ev6_waits", "ev6_pot", "ev6_talk_elise", "ev6_talk_alberto", "ev6_son_order", "ev6_road", "ev6_fog", "ev6_road_ghosts", "ev6_greta", "ev6_chain_first", "ev6_chain_clear", "ev6_ditch", "ev6_osvin", "ev6_cart", "ev6_cart_clear", "ev6_slab_ready", "ev6_slab", "ev6_yard_now", "ev6_yard_clear", "ev6_wall_letter", "ev6_forge_enter", "ev6_rolf", "ev6_rolf_up", "ev6_roster", "ev6_roster_again", "ev6_still_near", "ev6_thaw", "ev6_hub", "ev6_gate", "ev6_gate_clear", "ev6_side_past", "ev6_side_clear", "ev6_seat", "ev6_stair", "ev6_smith", "ev6_heat_1", "ev6_clasp", "ev6_back_2", "ev6_bran_seat", "ev6_rolf_2", "ev6_relief_rolf", "ev6_scale", "ev6_relief_ian", "ev6_relief_dit", "ev6_scale_clear", "ev6_scale_door", "ev6_rail", "ev6_relief_bern", "ev6_chain_talk", "ev6_stroke_1", "ev6_stroke_2", "ev6_chain", "ev6_let_go", "ev6_breathes", "ev6_loan", "ev6_voice_1", "ev6_loren", "ev6_relief_loren", "ev6_markus", "ev6_relief_markus", "ev6_corridor_end", "ev6_cool", "ev6_cool_door", "ev6_captain", "ev6_clasp_open", "ev6_captain_2", "ev6_handover", "ev6_dawn", "ev6_gareth_kneel", "ev6_gareth_sent", "ev6_retry", "ev6_anchor_cross", "ev6_anchor_past", "ev6_answer", "ev6_oath", "ev6_anchor_back", "ev6_anchor_home", "ev6_osvin_stone", "ev6_road_dead", "ev6_road_clear", "ev6_hammer", "ev6_inn_door", "ev6_inn_night", "ev6_post", "ev6_inn_again"]
 }
 ```
 
@@ -1383,7 +1395,7 @@ Numbers are free on 2026-12-24 (the check fails when one is taken: use the next 
 
 - Five optional lists on an area (absent = `[]`): `leans [{ id, x, z, w, d, axis, run, secs, flag }]` · `suns [{ id, x, z, r, does }]` · `plates [{ id, ids, hold, flag }]` · `grates [{ id, x, z, w, up, warn, down, dmg }]` · `flames [{ id, x0, x1, z0, z1, on, off, warn, when }]`; `stillFires [{ id, x, z, w, d, flag }]` is a changing part with a bell hook (`thaw` when a ring reaches it). Rows in `ids`.
 - **Moving solids.** A lean slides its own box: while it moves the box is solid at its present place, never over the hero (it pushes him along at its own speed), and after the flag it stands in `to` in both nights. The bridge slab is floor, not wall: `floorAt` reads it by flag.
-- **Exits** may carry `openIf: '<flag>'` beside `locked`: the lock is read from the flag at build and when the flag turns. `to_west` in both Eshvilles: `locked: 'story:westgate', openIf: 'p4_pot_given'`; without `p4_open` the old row stays letter for letter.
+- **Exits and hot spots** may carry `shutIf: [[condition, …], …]` and `says: '<toast>'`: shut while every condition of one row holds (flags, `!`, `done:`), read at the moment he touches it, never stored. Four users: the west gate, the hub bell in both nights, the way up from `forge_past`. So nobody can leave 1697 between a deed begun and the deed done, or cross before he has seen the problem. The map's travel obeys the same row. Without `p4_open` the old exit row `to_west` stays letter for letter.
 - **Fog** (`lightables` kind `fog`): solid until lit, now with a picture (§10.6).
 - **Validator:** the ditch cannot be jumped (reach + 40 px short); every sun, plate and lean on reached ground; a flame never lies on a spawn, a candle or a talk spot; no grate over the only lane. States: every flag of `ids.areaFlags`, in the order of play and all at once.
 - **Budgets:** 60,000 a view at the first build, never over 76,000; 42 draws; own prop pack 1024 × 512; an area at most 110 MB. `forge_now` in chunks: R7 is not in the world while he is in R1, R3, R4, R5; the hub's look down uses R7's far list (≤ 14,000).
@@ -1394,6 +1406,7 @@ Numbers are free on 2026-12-24 (the check fails when one is taken: use the next 
 - **New steps:** `hold { who, by, max, until }` (the player's button is a hold; ends with `play.letGo`) · `heldBy { who }` (a person holds the hunter by the belt: he cannot walk) · `reliefTell { id }` (turns the plate, plays the strokes that are left). `playAs`, `caller`, `callLevel` as built; `caller` now **adds** to the list.
 - **Strokes** are derived: `7 − (number of the six *_sent flags set) `, 0 while `done:ev6_captain`. The world's sound reads that, nobody stores it.
 - **Knights table** `ids.knights`: order, prop, flag, post, strokes left. The kind `ember_knight` is one; the row gives name, prop and manner.
+- **Map bells:** a place is not an area here (`ranch` and `fort` are both `west`). `MAP.bells` rows need `area` and their own `place`: `piece2_tables.mjs` writes neither for piece 4 today (it takes the place from the area). First job of the STORY lane: `area: b.area, place: b.place ?? …` in the tool, and `_travel` uses `area` when it stands there; piece 2's rows stay as they are.
 - `GROWTH.candles` lists the flags that give a candle. `flags.world / quiet` as marked.
 - The guard of every `ev6_*` listener that could match earlier is `p4_open` or `inn_night_1`.
 
@@ -1463,7 +1476,7 @@ A player who left chapter 4 unfinished sees nothing of piece 4: no `p4_open`, we
 - **In the chain scene** (between `guard_smith` and `p4_chain_cut`): back to the start of the room, three waves again. **After `p4_chain_cut` without `done:ev6_let_go`:** the hold starts again (never a state in which the smith is lost without the pot). The host starts `ev6_let_go` by itself when the area `forge_past` is entered in that state.
 - **As Bran in the corridor:** he starts again as Bran at the last relieved brother (`playAs` is stored as today). **Bran in the arena:** at 25 %.
 - **At the anchor between X4's two halves:** `p4_osvin_rung` decides.
-- `hammer` and `ember_pot` are items; `gone` texts as in §9.
+- `old_hammer` and `ember_pot` are items; `gone` texts as in §9.
 
 ### 11.4 Frozen from the first owner app on
 
@@ -1477,7 +1490,7 @@ Round 0 (running): SWITCH, BRAN, CALL, BODIES, IRON. Then five rounds; one owner
 
 | round | lane | files | needs | proof |
 |---|---|---|---|---|
-| 1 | **STORY** | `data/p4_*.js`, `data/run.js`, `story_check`, `story_walk4` | §3, 8, 9, 10.2 | `story_check --piece 4` 0 errors; pieces 1 and 2 equal to their fixtures; all 86 sequences walked in Node |
+| 1 | **STORY** | `data/p4_*.js`, `data/run.js`, `story_check`, `story_walk4` | §3, 8, 9, 10.2 | `story_check --piece 4` 0 errors; pieces 1 and 2 equal to their fixtures; all 87 sequences walked in Node |
 | 1 | **WEST** | new `world/west.js`, `world/index.js`, `eshville.js` (one exit), `reach.js`, `env/fort.js` rows | §4.1, 4.3, 10.1 | `world_validate` in every state; ditch line; 60,000 |
 | 1 | **IRON-RULES** (owns **sim.js**) | new `play/iron.js`, `play/movers.js`, `enemies.js` (two kinds), `forge_rules_test`, `balance3d` | §5.2, 5.3, 10.3 | seedrun equal; every rule a line; groups in the meter |
 | 2 | **FORGE-A** | new `world/forge.js` (R1–R4, that night R1–R3, R7), `world/index.js` | §4.2 | all states; the look down ≤ 76,000 |
@@ -1499,7 +1512,7 @@ Round 0 (running): SWITCH, BRAN, CALL, BODIES, IRON. Then five rounds; one owner
 
 **The cut version, in one place** (end of round 3). Bran is called, never played. Corridor: the hunter walks behind Bran called onto a line of three half suns between the vents (temporary suns `cut_1`…`cut_3`, only while `can:playAs` is false); Loren and Markus are relieved by the call. Hammer: lent by the same scene, Bran carries it. Gareth: §6, last bullet but one. Great blow: the picture's fallback in the third charge. Banners `play_*`, lessons `bran_guard`, `bran_ram`, `bran_push`, `dawn_wall`, objective `bran_captain` are not shown; `walk_fire` stays.
 **Stop rule for Bran played:** if after round 4 the hunter's seedrun differs, or a touch tester does not find him quicker than he looks, app 2 ships the cut version of the corridor and keeps him for the boss only.
-**App size:** about 46 MB now; this chapter may weigh 10 MB (eight bodies 5.2, two packs 1.2, busts 0.7, music 2.0, sounds 0.4, clips 0.2).
+**App size:** about 46 MB now; this chapter may weigh 10 MB (seven bodies 4.6, two packs 1.2, busts 0.7, music 2.0, sounds 0.4, clips 0.2).
 **If the box runs short**, in this order: `road_dead` with both callers → `gap_bats` → Greta's own body (the innkeeper's built body tinted, bust as picture) → 디트 (then one stroke falls at 이안 with 5 → 4 told by two plates turning together) → `stair_armor` → rim fire → films `ditch_gap`, `collar_told`, `hammer_rings`. Never left out: the four deeds, the six relieved by name, the open pot, the shield under the axe, both halves of the oath, the post at the inn.
 
 ---
@@ -1536,7 +1549,7 @@ Round 0 (running): SWITCH, BRAN, CALL, BODIES, IRON. Then five rounds; one owner
 | 7 | hub bell and way bells all travel | only ranch and yard | travel into a locked house would skip the gate |
 | 8 | seven plates, seventh = Bran's | his plate is turned by nobody; it is still name side out at the end | he is still on duty until the inn |
 | 9 | Gareth falls dead of his wounds | he bows and is sent by the knell, as the two queens | one law for every boss |
-| 10 | about sixty KB for the sheet | about twice that | the ids block and every spoken line alone are more than sixty |
+| 10 | about sixty KB for the sheet | about 150 KB, a quarter less than piece 2's | the ids block (48) and the beats with every spoken line (39) are more than sixty alone; the prose is about sixty |
 
 ---
 

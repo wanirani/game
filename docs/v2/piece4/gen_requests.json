@@ -2,11 +2,11 @@
  "piece": 4,
  "written": "2026-12-24",
  "cap": 200,
- "sum": 117.75,
- "without_redo": 97.75,
+ "sum": 79.25,
+ "without_redo": 59.25,
  "by_must": {
-  "must": 39.75,
-  "should": 47.75,
+  "must": 20.25,
+  "should": 28.75,
   "nice": 10.25
  },
  "who": "Only the main session generates.",
@@ -17,11 +17,14 @@
   "p_gareth_helm",
   "osvin",
   "ember_knight",
+  "chain_smith",
+  "greta",
   "w_dawn_shield",
   "w_great_axe",
   "w_forge_hammer",
-  "busts of bran (3), gareth (2), osvin",
-  "motions: double combo, two-handed chop, shield push, salute"
+  "busts of bran (3), gareth (2), osvin, greta",
+  "pictures k_iron, k_ironfloor, k_soot, k_fort, banner",
+  "motions: double combo, two-handed chop, shield push, salute, crouched pull and throw, head-down charge"
  ],
  "free": "the six weapons are baked flat from their pictures (tools/v2/flat_bake.py); gates, plates, grates, chains, stable, tower by code",
  "falls_first": [
@@ -41,14 +44,6 @@
    ]
   },
   {
-   "what": "Greta in 3D",
-   "then": "marta tinted, her own bust",
-   "names": [
-    "greta_model",
-    "greta_rig"
-   ]
-  },
-  {
    "what": "furnace model",
    "then": "by code",
    "names": [
@@ -64,87 +59,6 @@
   }
  ],
  "requests": [
-  {
-   "name": "chain_smith_design",
-   "use": "front sheet of the chain smith 사슬 대장장이",
-   "kind": "picture, 2 views",
-   "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a huge, stooped smith from the year 1697 or before, dead for a long time and still chained to his work: heavy rounded back, enormous bare pale arms with old burn marks, short thick legs clearly apart; the whole head is hidden under a plain dented bucket-shaped iron helmet with a narrow slit and no glow. OUTFIT (colour identity: tan leather, pale skin, black iron): a long tan leather apron split in the middle up to the hips, a wide belt with an iron ring, broken shackles with two links on both wrists, wrapped lower legs, iron-capped boots. Bare arms, no sleeves, no cloak. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body from the top of the head to the soles inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy action game; realistic proportions (about seven and a half heads tall); no face is visible; crisp believable hand-crafted materials with stitching, rivets, embroidery, hammer marks and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no weapon, no shield, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes.",
-   "references": [
-    "ember_knight design of this chapter (same finish)"
-   ],
-   "credits": 2,
-   "round": 2,
-   "must": "must"
-  },
-  {
-   "name": "chain_smith_model",
-   "use": "his body, under 15,000 triangles, texture 1024",
-   "kind": "model (standard)",
-   "prompt": "",
-   "references": [],
-   "credits": 9,
-   "round": 2,
-   "must": "must",
-   "after": "chain_smith_design"
-  },
-  {
-   "name": "chain_smith_rig",
-   "use": "his skeleton with one new motion: whirling a chain overhead and throwing it forward, low stance at both ends",
-   "kind": "skeleton + motion",
-   "prompt": "",
-   "references": [],
-   "credits": 8,
-   "round": 2,
-   "must": "must",
-   "after": "chain_smith_model"
-  },
-  {
-   "name": "greta_design",
-   "use": "front sheet of Greta 그레타",
-   "kind": "picture, 2 views",
-   "prompt": "Character model reference sheet for a 3D game character. CHARACTER: a wiry, upright woman of about sixty, the owner of a burnt horse ranch, weathered cheerful face with bright blue eyes and many laughing lines, a thick silver-blond braid over one shoulder. OUTFIT (colour identity: rust red, cream, brown leather, for the year 1797): a wide torn brown felt hat pushed back so that the face is free, a rust-red neck scarf, a cream blouse with rolled sleeves, a laced brown leather bodice, a split brown riding skirt that shows two separate legs in high riding boots, a coil of rope at the belt. Soot on hands and hem. No cloak. POSE AND FRAMING: one single full-body figure seen STRAIGHT FROM THE FRONT, standing upright and symmetrical in a neutral A-POSE for 3D rigging: both arms straight and stretched out to the sides, lowered about 35 degrees below horizontal, far away from the body with clear empty background between the arms and the torso; both hands are closed fists, nothing held; legs straight and clearly apart with a visible gap of background between the legs; feet flat, toes pointing forward; head upright facing the viewer. The whole body from the top of the head to the soles inside the frame with a margin. STYLE: the same art finish as the reference character sheet - semi-realistic, high-fidelity CG character illustration with the polish of character art for a big-budget fantasy action game; realistic proportions (about seven and a half heads tall); the same warm, clear, expressive kind of face as the reference sheet; crisp believable hand-crafted materials with stitching, rivets, embroidery, hammer marks and wear; rich clear colours. Even flat soft front lighting, NO cast shadows, no floor shadow. Plain flat light grey background. No text, no labels, no border, no frame, no extra views, no props, no weapon, no shield, no cape, no cloak. NOT anime, NOT cel-shaded, not a photograph of a real person. Use the reference image ONLY for the art finish, lighting, camera, pose and body scale - do NOT copy that man's face, hair or clothes.",
-   "references": [
-    "marta design (same finish)"
-   ],
-   "credits": 2,
-   "round": 2,
-   "must": "should"
-  },
-  {
-   "name": "greta_model",
-   "use": "her body, under 15,000 triangles",
-   "kind": "model (standard)",
-   "prompt": "",
-   "references": [],
-   "credits": 9,
-   "round": 3,
-   "must": "should",
-   "after": "greta_design",
-   "note": "Until then the stand-in is marta. If credits run short this row and the next go first: bust and tinted stand-in stay."
-  },
-  {
-   "name": "greta_rig",
-   "use": "her skeleton with one motion: leaning on a hay fork, looking up the hill",
-   "kind": "skeleton + motion",
-   "prompt": "",
-   "references": [],
-   "credits": 8,
-   "round": 3,
-   "must": "should",
-   "after": "greta_model"
-  },
-  {
-   "name": "greta_bust",
-   "use": "talk picture of Greta",
-   "kind": "picture",
-   "prompt": "Head-and-shoulders portrait for the talk window of a game, one person alone, turned slightly to the right, looking at the viewer's left, cropped at the chest, the same person as in the reference sheet: the sixty-year-old rancher with the wide torn hat and the silver-blond braid, brisk half smile, soot on one cheek. Semi-realistic, high-fidelity CG character illustration, clear shapes, warm key light from the left and cool rim light, plain dark neutral background without any object, no text.",
-   "references": [
-    "greta_design"
-   ],
-   "credits": 0.5,
-   "round": 2,
-   "must": "must"
-  },
   {
    "name": "hadwin1_bust_laugh",
    "use": "his face at the open fire-pot: the picture the chapter is remembered for",

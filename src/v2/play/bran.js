@@ -135,7 +135,7 @@ function act(S, h, dt, moving) {
     const D = Q.surge[1], v0 = Q.surge[0] / (D * 0.675); let v = v0 * (1 - 0.65 * Math.min(1, (t + S.ldt * 0.5) / D)); R.tap -= dt;
     if (h.bufJ > 0) return out(S, h);
     if (h.queued > 0 && R.ramCd <= 0 && t >= 0.04) { ram(S, h, moving); return true; }
-    if (v * S.ldt > R.left) v = R.left / S.ldt; R.left -= v * S.ldt; S._face(h, R.dx, R.dz); h.vx = R.dx * v; h.vz = R.dz * v * 0.82; shoulder(S, h);
+    if (v * S.ldt > R.left) v = R.left / S.ldt; R.left -= v * S.ldt; S._face(h, R.dx, R.dz); h.vx = R.dx * v; h.vz = R.dz * v * 0.82; if (dt > 0) { shoulder(S, h); steps(S, h, dt); }
     if (R.left <= 1e-6) { if (R.held || R.tap > 0) { h.act = 'shield'; h.actT = 0; R.was = 'shield'; } else return out(S, h); }
     return true;
   }

@@ -273,12 +273,14 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   else { TG.x = h.dirX; TG.z = h.dirZ; turn(ch, S, dt, 90, 40); }   // 걷고 달리고 돌아설 때: 규칙이 몸의 방향을 이미 빠르기를 묶어 돌린다(sim._locomote) — 그림은 그대로 따른다 (속도와 몸이 어긋나지 않게)
   { const a1 = Math.atan2(ch.dz, ch.dx); let da = a1 - S.ang; if (da > Math.PI) da -= Math.PI * 2; else if (da < -Math.PI) da += Math.PI * 2; const w = dt > 0 ? da / dt : 0; S.ang = a1; S.angV += (w - S.angV) * Math.min(1, dt * 14); }   // 도는 빠르기 (rad/초, + = 왼쪽으로)
   // ── 클립 ──
+  const oathMan = ch.asset.id === 'bran'; if (oathMan) branWant(ch, h, st);   // PIECE 4: his shield has stances of its own (char3d/oath.js)
   if (S.wasDead && !h.dead) A.play('idle', PO(0, null, 1, true));   // 다시 시작: 누운 자세에서 섞이지 않고 바로 선다
   S.wasDead = !!h.dead;
   if (st === 'land' && S.prev !== 'land') S.landC = 0;
   if (S.landC >= 0) { S.landC += dt; if ((st !== 'land' && st !== 'idle') || S.landC > 0.3) S.landC = -1; }   // (-1 = not landing)
   S.prev = st;
   if (h.dead) A.play(pick(C, 'knockdown', 'death'), PO(0.08, Math.min((h.deadT ?? h.animT) * 1.3, 2.45)));
+  else if (oathMan && BRAN_ACTS[st] === true) branPose(ch, C, A, h, S, st, dt, T);
   else if (st === 'hurt') A.play(h.heavyHurt && C.hit_heavy ? 'hit_heavy' : 'hit_light', PO(0.04, 0.02 + h.animT * 1.3));
   else if (st === 'parry') A.play('parry', PO(0.03, 0.28 + (T.parryT - h.parryOk) * 1.5));
   else if (st === 'block') A.play('block_hit', PO(0.03, 0.03 + (T.blockT - h.blockT) * 1.3));
@@ -311,7 +313,7 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   S.prev0 = st;
   A.update(dt);
   // 준비 자세(락온한 채 서 있을 때): idle_combat 은 칼끝이 등 뒤를 본다 → 칼 든 팔만 겨눔 자세(guard_walk 의 팔: 칼끝이 앞)로 덮는다. 공격이 시작되면 0.1초에 풀려 준비 동작이 그대로 나온다
-  const rdy = st === 'idle' && h.lock != null && !h.dead && A.cur === C.idle_combat && C.block && !T.legacyTurn ? 1 : 0;
+  const rdy = st === 'idle' && h.lock != null && !h.dead && A.cur === C.idle_combat && C.block && !T.legacyTurn && !oathMan ? 1 : 0;
   S.ready += (rdy - S.ready) * Math.min(1, dt * (rdy ? 9 : 16));
   const readyOn = S.ready > 0.02;
   if (readyOn) layerBones(ch.rig, (ch.asset._readyPose ??= sampleClip(C.block, 0.42, new CPose())), READY_ARM, S.ready);
@@ -325,8 +327,8 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   }
   // 모으기: 모일수록 윗몸을 앞으로 웅크린다(용수철을 감듯이) — 놓으면 0.07초에 풀리며 휘두름이 그 힘을 받아 나간다 (TUNE.chargeCoil 도, 0 이면 끈다)
   const coil = st === 'charge' && !h.dead ? Math.min(1, h.charge ?? 0) : 0;
-  S.coil += (coil - S.coil) * Math.min(1, dt * 14);
-  if (S.coil > 0.02) { const cd = (T.chargeCoil ?? 12) * S.coil; PB.deg = cd * 0.6; pitchBoneS(ch.rig, 'spine', 0); PB.deg = cd * 0.4; pitchBoneS(ch.rig, 'spine2', 0); }
+  if (!oathMan) S.coil += (coil - S.coil) * Math.min(1, dt * 14);
+  if (S.coil > 0.02 && !oathMan) { const cd = (T.chargeCoil ?? 12) * S.coil; PB.deg = cd * 0.6; pitchBoneS(ch.rig, 'spine', 0); PB.deg = cd * 0.4; pitchBoneS(ch.rig, 'spine2', 0); }
   // the bell that will not answer (WHIP2; hero.recoil 1 -> 0 over 0.3 s, written by src/v2/game/crossing.js - the rules do not read it): thrown back from the bell -
   // the upper body rocks back 15 degrees and the ringing arm is jerked back and down, then both ease home. Picture only.
   const rec = h.recoil > 0 && !h.dead ? h.recoil : 0;
@@ -343,6 +345,7 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   }
   S.look += (look - S.look) * Math.min(1, dt * 8);
   if (Math.abs(S.look) > 0.5) { PB.deg = S.look * 0.4; pitchBoneS(ch.rig, 'neck', 1); PB.deg = S.look * 0.45; pitchBoneS(ch.rig, 'head', 1); PB.deg = S.look * 0.15; pitchBoneS(ch.rig, 'spine2', 1); }
+  if (oathMan) branLean(ch, h, S, st, dt, T, world);
   if (st === 'ult' && !h.dead) {   // knees up to the chest while he is in the air; the head goes with the bell
     const t = h.actT ?? 0, a = T.ult.slam - 0.24, u = clamp((t - a) / 0.24, 0, 1), k = u > 0 && u < 1 ? Math.sin(Math.min(1, u / 0.45) * 1.5708) * (u > 0.72 ? 1 - (u - 0.72) / 0.28 : 1) : 0;
     if (k > 0.02) { bendFlush(ch.rig); ch.rig.poseW(); PB.deg = -62 * k; pitchBoneS(ch.rig, 'uplegL', 0); PB.deg = -44 * k; pitchBoneS(ch.rig, 'uplegR', 0); ch.rig.poseW(); PB.deg = 78 * k; pitchBoneS(ch.rig, 'legL', 0); PB.deg = 70 * k; pitchBoneS(ch.rig, 'legR', 0); ch.rig.pose(); }
@@ -382,6 +385,45 @@ FT.sera = {
   idle: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.9992, narrow: 0.95, back: 3.5 }), ready: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.98, narrow: 0.7, back: -9.5, head: -12.5, armL: 20.5 }),
   run: FEET({ max: 28.5, lift: 0.068, low: 0.02 }), walk: FEET({ max: 24.5, reach: 0.6, straight: 0.992, low: 0.012 }), turn: FEET({ max: 26.5, low: 0.02 }), attack: FT.attack, guard: FT.guard, land: FT.land, hurt: FT.hurt, act: FT.act, roll: FT.roll, dead: FT.dead, air: FT.air, sit: FT.sit,
 };
+/** PIECE 4: Bran: broad, low, the knees never locked straight in a fight; he slides back against the captain on both feet (skid), then they hold */
+FT.bran = {
+  ...FT, idle: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.996, back: 3.5 }), ready: FEET({ settle: 1, max: 40.5, reach: 0.9, straight: 0.972, narrow: 1.001, back: -6.5, head: -8.5 }),
+  run: FEET({ max: 28.5, lift: 0.07 }), guard: FEET({ settle: 1, max: 40.5, reach: 0.6, straight: 0.975 }), gwalk: FEET({ max: 28.5, lift: 0.06 }), skid: FEET({ lock: 0 }), act: FEET({ settle: 1, max: 48.5 }), sera: null,
+};
+const BRAN_ACTS = { surge: true, shield: true, riposte: true, ram: true, plant: true, bronze: true, shove: true, heave: true, oath: true };
+/** walking behind the shield? (his act does not say so: the speed does) */
+const BM2 = 45 * 45, stepping = (h) => h.vx * h.vx + h.vz * h.vz > BM2;
+function branFeet(h, st, w) {
+  if (st === 'surge' || st === 'ram') return stepping(h) ? 'gwalk' : 'guard'; if (st === 'shield') return stepping(h) ? 'gwalk' : 'guard'; if (st === 'shove') return w !== null && w.bran !== undefined && !w.bran.rest ? 'skid' : 'act';
+  if (st === 'plant') return h.actT > 0.2 ? 'act' : 'guard'; if (st === 'riposte' || st === 'bronze' || st === 'heave' || st === 'oath') return 'act'; return FT_OF[st] ?? 'act';
+}
+/** the shield's stance over whatever clip runs ('' = the clip decides) */
+function branWant(ch, h, st) {
+  const H = ch.rig.hold; if (H === null || H === undefined) return;
+  H.want = h.dead || st === 'hurt' ? '' : st === 'shield' || st === 'surge' || st === 'ram' || st === 'shove' ? 'guard' : st === 'plant' ? (h.actT > 0.12 ? 'plant' : 'guard') : st === 'attack' && h.move !== null && h.move.kind === 'plunge' ? (h.plungeLand === null ? 'guard' : 'plant') : '';
+}
+/** line of points: at a .. b -> c .. d */
+const span = (t, a, b, c, d) => c + (d - c) * clamp((t - a) / (b - a), 0, 1);
+/** a picture of hero.act and hero.actT only */
+function branPose(ch, C, A, h, S, st, dt, T) {
+  const t = h.actT, Q = T.bran;
+  if (st === 'surge' || st === 'ram' || (st === 'shield' && stepping(h))) { if (stepping(h)) { const c = C.guard_run !== undefined ? 'guard_run' : 'run'; GT.g = h.gait; gaitPO(ch, C[c]); A.play(c, POT(st === 'shield' ? 0.1 : 0.05)); } else A.play('block', PO(0.06)); return; }
+  if (st === 'shield') { A.play('block', PO(0.08)); return; }
+  if (st === 'riposte' && C.shield_push) { A.play('shield_push', PO(0.03, t < 0.1 ? 0.8 + t * 2.1 : span(t, 0.1, Q.riposte, 1.01, 1.5))); return; }
+  if (st === 'plant' && C.shield_plant) { A.play('shield_plant', PO(0.05, Math.min(C.shield_plant.duration - 0.02, t))); return; }
+  if (st === 'bronze' && C.shield_combo_a) { const b = Q.bronze[1]; A.play('shield_combo_a', PO(0.04, t < b ? span(t, 0, b, 0.3, 0.53) : span(t, b, Q.bronze[0], 0.53, 0.72))); return; }
+  if (st === 'shove') { A.play('push', PO(0.05, 0.35 + 0.03 * Math.sin(t * 9))); return; }
+  if (st === 'heave' && C.shield_push) { const M = Q.meet; A.play('shield_push', PO(0.05, t < M.at ? span(t, 0, M.at, 0.66, 0.92) : span(t, M.at, M.heave, 0.92, 1.45))); return; }
+  if (st === 'oath' && C.axe_chop) { const O = Q.oath; A.play('axe_chop', PO(0.1, t < 0.5 ? span(t, 0, 0.5, 0.05, 0.6) : t < O.hammer - 0.16 ? span(t, 0.5, O.hammer - 0.16, 0.6, 0.86) : t < O.hammer ? span(t, O.hammer - 0.16, O.hammer, 0.86, 1.07) : span(t, O.hammer, O.T, 1.07, 1.62))); return; }
+  A.play('block', PO(0.08));
+}
+/** how far he bends behind the shield, and what a blow on it does to him: the trunk gives, the feet do not hear of it */
+function branLean(ch, h, S, st, dt, T, w) {
+  const R = w !== null && w !== undefined && w.bran !== undefined ? w.bran : null, go = stepping(h); let to = 0;
+  if (!h.dead) to = st === 'ram' ? (go ? 26 : 16) : st === 'surge' ? 17 : st === 'shield' ? (go ? (R !== null && R.wind > 0 ? 19 : 7) : 4) : st === 'shove' ? 15 : 0;
+  S.coil += (to - S.coil) * Math.min(1, dt * (to > S.coil ? 24 : 12)); const j = R !== null && R.jolt > 0 && !h.dead ? R.jolt * R.jolt * 11 : 0, a = S.coil - j;
+  if (Math.abs(a) > 0.3) { PB.deg = a * 0.55; pitchBoneS(ch.rig, 'spine', 0); PB.deg = a * 0.45; pitchBoneS(ch.rig, 'spine2', 0); PB.deg = -a * 0.5 + j * 0.3; pitchBoneS(ch.rig, 'head', 0); }
+}
 const STAFF = { idle: { d: [-0.1, 0.99, 0.1], arm: [-8, -40] }, ready: { d: [0.12, 0.72, 0.68], arm: [0, 0] }, run: { d: [0.14, 0.8, 0.57], arm: [-6, -20], out: -20 }, walk: { d: [-0.08, 0.96, 0.26], arm: [-10, -44], out: 0.01 }, air: { d: [0.14, 0.86, 0.46], arm: [0, 0], out: -20 } };
 STAFF.roll = { d: [-0.98, 0.16, 0.1], arm: [0, 0] }; STAFF.call = { d: [-0.04, 0.99, 0.1], arm: [0, 0] }; STAFF.turn = STAFF.run; STAFF.land = STAFF.walk;
 /** her staff: called with the pose laid and the bends flushed, before the feet (body.js carryWeapon turns the forearm and the wrist) */
@@ -402,7 +444,7 @@ const FL = { x: 0.5, z: 0.5, y: 0.5 };
 /** 발밑의 바닥 (FL.x, FL.z → FL.y): 몸이 선 높이에서 한 턱(18–20px) 안쪽만, 아니면 몸의 높이. w = 규칙(Sim — 상자를 만들지 않는 물음) 또는 { ground(x, z, y) } */
 function floorAt(w, h) { let g; if (w._gq) { w.qx = FL.x; w.qz = FL.z; w.qy = h.y + 18; w._gq(); g = w.g; } else g = w.ground(FL.x, FL.z, h.y + 18); FL.y = g > h.y - 20 && g < h.y + 19 ? g : h.y; }
 function heroBody(ch, h, S, st, dt, T, w) {
-  const she = ch.asset.id === 'sera', FT_ = she ? FT.sera : FT, air = (!h.onGround || (st === 'ult' && h.actT > T.ult.slam - 0.24 && h.actT < T.ult.slam)) && st !== 'roll' && !h.dead, F = h.dead ? FT_.dead : air ? FT_.air : st === 'idle' && ch.anim.cur.sit === true ? FT_.sit : FT_[st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? 'ready' : FT_OF[st] ?? 'act'], B = bodyOf(ch), A = ASK;
+  const she = ch.asset.id === 'sera', FT_ = she ? FT.sera : ch.asset.id === 'bran' ? FT.bran : FT, air = (!h.onGround || (st === 'ult' && h.actT > T.ult.slam - 0.24 && h.actT < T.ult.slam)) && st !== 'roll' && !h.dead, F = h.dead ? FT_.dead : air ? FT_.air : st === 'idle' && ch.anim.cur.sit === true ? FT_.sit : FT_[st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? 'ready' : FT_ === FT.bran ? branFeet(h, st, w) : FT_OF[st] ?? 'act'], B = bodyOf(ch), A = ASK;
   if (S.b === null) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, head: F.head, armL: F.armL, lean: 0.001, leanV: 0.001, pv: 0.001, gl: 0.001, gr: 0.001, br: 0.001, v: 0.01, mt: 0.01, move: null, car: 0.001, cx: 0.001, cy: 0.99, cz: 0.1, a1: 0.001, a2: 0.001, a3: 0.001, low: 0.001 };
   const b = S.b, k = Math.min(1, dt * 13);
   b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k; b.head += (F.head - b.head) * k; b.armL += (F.armL - b.armL) * k;
@@ -506,6 +548,7 @@ export function driveActor(ch, e, dt) {
   else if (e.anim === 'buried' || e.state === 'rise') { name = pick(C, K.rise, 'rise'); if (name) o = PO(e.anim === 'buried' ? 0 : 0.1, e.anim === 'buried' ? 0.02 : Math.min(0.02 + e.stateT * (C[name].duration / (D.riseT ?? 1.25)), C[name].duration - 0.02)); }
   else if (e.state === 'stagger') { name = pick(C, e.staggerSide < 0 ? (K._staggerR ??= K.stagger + '_r') : null, K.stagger, K.hurt); if (name && !C[name].loop) o = PO(0.06, Math.min(0.02 + e.animT * 1.15, C[name].duration - 0.02)); }
   else if (e.anim === 'hurt') { if (e.animT < S.hurtT) S.hurtN ^= 1; S.hurtT = e.animT; name = pick(C, (S.hurtN === 1) !== (e.side < 0) ? (S.hurtR ??= K.hurt + '_r') : null, K.hurt); if (name && !C[name].loop) o = PO(0.04, 0.02 + e.animT * 1.3); }   // (MEND 3: a blow in a row begins again, and the other way)
+  else if (e.anim === 'meet') { name = pick(C, K.meet, 'push', K.idle); if (name) o = PO(0.06, 0.35 + 0.03 * Math.sin(e.animT * 9)); }   // PIECE 4: shoulder against a shield (play/bran.js meetTick: one clock for the two of them)
   else if (atk) { name = pick(C, atk.clip); if (name) { if (C[name].loop) o = PO(0.08, null, e.phase === 'strike' ? 1.7 : 1.2); else { WM.t = e.stateT; warpAttackPO(C[name], atk); o = POT(0.07); } } }
   else if (e.anim === 'walk') { name = pick(C, K.walk); if (name && D.stride && !D.floats && !D.fly) { const c = C[name]; if (c._offR == null) footOff(c); walkPhase(ch, e, S, c, dt); o = POT(0.16); } }   // (적의 걸음은 stride 를 뼈대에서 재서 맞춰 두었다 — 표를 쓰지 않는다)
   if (S.up > 0.01 && !(e.kneel > 0)) { S.up -= dt; if (name === null || name === K.walk) { if (K.rise && C[K.rise] && C[K.rise].own && e.state !== 'dead') { name = K.rise; o = PO(0.12, Math.max(0, C[name].duration - 0.02 - Math.max(0, S.up) * (C[name].duration / 1.15))); } } else S.up = 0.001; }

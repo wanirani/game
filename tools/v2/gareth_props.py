@@ -35,16 +35,18 @@ q = turn(p) * SCALE; q[:, 1] += FOOT + 0.5 * SCALE; q[:, 0] += MID[0]; q[:, 2] +
 v = J['bufferViews'][J['images'][0]['bufferView']]; im = Image.open(io.BytesIO(B[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']])).convert('RGB').resize((SIZE, SIZE), Image.LANCZOS); f = io.BytesIO(); im.save(f, 'WEBP', quality=88, method=6)
 write(os.path.join(OUT, 'p_gareth_helm.glb'), q, turn(n), uv, idx, f.getvalue())
 # ── the clasp: a half ring over the front of his collar, a lock plate with a boss in the middle, two rivets
-V, N, T = [], [], []
+V, N, T, UV = [], [], [], []
 def quad(a, b, c, d):
-    m = np.cross(np.subtract(b, a), np.subtract(d, a)); m = m / np.linalg.norm(m); i = len(V); V.extend([a, b, c, d]); N.extend([m] * 4); T.extend([(i, i + 1, i + 2), (i, i + 2, i + 3)])
+    m = np.cross(np.subtract(b, a), np.subtract(d, a)); m = m / np.linalg.norm(m); i = len(V); V.extend([a, b, c, d]); N.extend([m] * 4); T.extend([(i, i + 1, i + 2), (i, i + 2, i + 3)]); o = (i * 0.137) % 0.5; w = min(0.5, np.linalg.norm(np.subtract(b, a)) * 4); g = min(0.5, np.linalg.norm(np.subtract(d, a)) * 4); UV.extend([(o, o), (o + w, o), (o + w, o + g), (o, o + g)])
 def block(c, s, r=0.0, bev=0.25):   # a plate that looks along (sin r, 0, cos r), its front edge bevelled
     X, Y, Z = np.array([np.cos(r), 0, -np.sin(r)]), np.array([0, 1.0, 0]), np.array([np.sin(r), 0, np.cos(r)]); g = min(s[0], s[1]) * bev; P = lambda x, y, z: np.array(c) + X * x + Y * y + Z * z; (a, b, d) = s
     k = [P(-a, -b, 0), P(a, -b, 0), P(a, b, 0), P(-a, b, 0)]; f = [P(-a + g, -b + g, d), P(a - g, -b + g, d), P(a - g, b - g, d), P(-a + g, b - g, d)]; quad(*f)
     for i in range(4): quad(k[i], k[(i + 1) % 4], f[(i + 1) % 4], f[i])
-rx, rz, cy, cz, h, t = 0.232, 0.182, 1.985, -0.02, 0.026, 0.02; S = np.radians(np.linspace(-72, 72, 13)); at = lambda a, y, o: np.array([(rx + o) * np.sin(a), cy + y + 0.05 * (1 - np.cos(a)), cz + (rz + o) * np.cos(a)])
+rx, rz, cy, cz, h, t = 0.157, 0.157, 2.042, -0.02, 0.019, 0.014; S = np.radians(np.linspace(-56, 56, 11)); at = lambda a, y, o: np.array([(rx + o) * np.sin(a), cy + y + 0.03 * (1 - np.cos(a)), cz + (rz + o) * np.cos(a)])
 for a, b in zip(S[:-1], S[1:]):
     quad(at(a, -h, t), at(b, -h, t), at(b, h, t), at(a, h, t)); quad(at(a, h, t), at(b, h, t), at(b, h, 0), at(a, h, 0)); quad(at(b, -h, t), at(a, -h, t), at(a, -h, 0), at(b, -h, 0))
-block((0, cy, cz + rz + t * 0.6), (0.062, 0.058, 0.03)); block((0, cy, cz + rz + t * 0.6 + 0.028), (0.026, 0.026, 0.022))
-for s in (-1, 1): a = s * 0.82; c = at(a, 0, t * 0.8); block(tuple(c), (0.02, 0.034, 0.02), a)
-write(os.path.join(OUT, 'p_gareth_clasp.glb'), np.array(V), np.array(N), None, np.array(T).ravel(), None, (0.3, 0.27, 0.25))
+z0 = cz + rz + 0.004; block((0, cy - 0.004, z0), (0.05, 0.058, 0.026), 0, 0.3); block((0, cy + 0.012, z0 + 0.024), (0.02, 0.02, 0.016), 0, 0.4); block((0, cy - 0.03, z0 + 0.024), (0.007, 0.02, 0.008))
+for s in (-1, 1): a = s * 0.62; c = at(a, 0, t * 0.7); block(tuple(c), (0.014, 0.027, 0.014), a, 0.35)
+rg = np.random.default_rng(4); lay = sum(np.asarray(Image.fromarray((rg.random((k, k)) * 255).astype(np.uint8)).resize((128, 128), Image.BICUBIC)).astype(float) * w for k, w in ((6, 0.45), (18, 0.3), (60, 0.25))) / 255   # old iron: dark, blotched, a little rust in its hollows
+iron = np.stack([52 + 74 * lay + 26 * (lay < 0.42), 46 + 66 * lay + 4 * (lay < 0.42), 44 + 62 * lay], -1); f = io.BytesIO(); Image.fromarray(np.clip(iron, 0, 255).astype(np.uint8)).save(f, 'WEBP', quality=85)
+write(os.path.join(OUT, 'p_gareth_clasp.glb'), np.array(V), np.array(N), np.array(UV), np.array(T).ravel(), f.getvalue())

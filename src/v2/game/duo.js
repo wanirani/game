@@ -6,17 +6,31 @@
 // leave the room by it. She falls: she stands up in the chapel. A save says state.hero, and a load begins with her. Wherever she may not be played, whatever a save says, it is he who stands there.
 import { KITS } from '../play/heroes.js';
 import { groundAt } from '../b/world.js';
-import { driveHero, TUNE, MOVES } from '../play/index.js';
+import { driveHero, TUNE, MOVES, KINDS } from '../play/index.js';
 import { driveWhip } from '../whip/drive.js';
 import { feel } from '../feel/index.js';
+import { pieceOf } from './piece.js';
 
-const HE = 'kael', SHE = 'sera', AREA = 'convent_now', VEIL = 0.4, DARK = 0.16, GRACE = 1.2;   // GRACE: s in which nothing can hurt the one who has just taken over
-/** the west door of the chapel: where he stands, how near she comes, where she stands up after a fall; where he takes over (three steps into the room: whoever comes in by the door has to come to him first) */
-const DOOR = { x: 5752, z: 1150 }, WALL = 5800, RISE = { x: 6420, z: 1130 }, BACK = { x: 5890, z: 1140, face: [-1, 0] };
-/** where she comes in when he is bound: the door of the mirror room, the wall across from it */
-const GATES = [{ x: 10330, z: 1080 }, { x: 11030, z: 1080 }];
-const HIS = { sera_candles: 'kael_candles', sera_last: 'face_bride' };
-const ROW = { id: HE, model: HE, x: DOOR.x, z: DOOR.z, face: [-1, 0], talk: null, solid: false };
+const HE = 'kael', SHE = 'sera', VEIL = 0.4, DARK = 0.16, GRACE = 1.2;   // GRACE: s in which nothing can hurt the one who has just taken over
+/**
+ * PIECE 4: WHERE SOMEBODY ELSE MAY BE PLAYED, a row an area. A new place = a new row; the code below asks only the row.
+ *   who     the one who is played there · piece = from which piece on · until = the flag after which it is the hunter again (a load begins with him)
+ *   room    the section the other one keeps her or him in: door (where the hunter stands meanwhile, his face), wall = [x, side]: the line nobody crosses (side -1: he stays right of it, 1: left of it), line = what is said there
+ *           (without wall and line: no line at all) · watch: the hunter at the door is posed and cracks his whip
+ *   rise    where the one who is played stands up after a fall · back = where the hunter takes over again
+ *   his     the lines of the goal that are the other one's -> the hunter's own
+ *   gates   only the convent: the two doors of the bind (cans['playAs.bride'])
+ */
+export const LANDS = {
+  convent_now: {
+    who: SHE, piece: 2, until: 'candles_lit', room: 'chapel', door: { x: 5752, z: 1150, face: [-1, 0] }, wall: [5800, -1], line: '이 문은 카엘이 지키고 있습니다.', watch: true,   // the west door of the chapel: where he stands, how near she comes, where she stands up after a fall; where he takes over (three steps into the room: whoever comes in by the door has to come to him first)
+    rise: { x: 6420, z: 1130 }, back: { x: 5890, z: 1140, face: [-1, 0] }, his: { sera_candles: 'kael_candles', sera_last: 'face_bride' },
+    gates: [{ x: 10330, z: 1080 }, { x: 11030, z: 1080 }],   // where she comes in when he is bound: the door of the mirror room, the wall across from it
+  },
+};
+const landOf = (area) => (area ? LANDS[area.id] : undefined);
+/** the test yard of the shield (play/bran_yard.js): ?piece=4&hero=bran in any test hall. Nothing of it runs without that address */
+const YARD_HERO = (() => { try { const q = new URLSearchParams(globalThis.location?.search ?? '').get('hero'); return q === 'bran' && pieceOf() >= 4 ? q : null; } catch { return null; } })();
 
 /**
  * MEND 3 (FIGHTS 4): HE GUARDS THE DOOR while she fights in the chapel. He stood there with his arms down, looking out of the picture. The person at the door is posed by the hunter's own drive (play/motion.js) from a state of
@@ -60,28 +74,30 @@ class Watch {
 }
 
 export class Duo {
-  constructor(sc) { this.sc = sc; this.id = HE; this.kit = KITS.kael; this.kael = null; this.sera = null; this.go = null; this.near = false; this.wait = 0.001; this.calm = 0.5; this.calm = 0; this.P = [0.5, 0.5, 0.5]; this.watch = new Watch(); }
+  constructor(sc) { this.sc = sc; this.id = HE; this.kit = KITS.kael; this.kael = null; this.sera = null; this.bran = null; this.L = null; this.go = null; this.near = false; this.wait = 0.001; this.calm = 0.5; this.calm = 0; this.P = [0.5, 0.5, 0.5]; this.watch = new Watch(); }
   // ───────── what has to be loaded ─────────
-  /** the weapons of tonight's convent: her staff (her body is there already: the Sera of the court) */
-  weapons(area) { const H = this.sc.host; return H !== null && H.piece >= 2 && (H.cans.playAs || H.cans['playAs.bride']) && area.id === AREA ? [KITS.sera.weapon] : []; }
+  /** the weapon of the one who is played there: in the convent her staff (her body is there already: the Sera of the court) */
+  weapons(area) { const H = this.sc.host, L = landOf(area); return H !== null && L !== undefined && H.piece >= L.piece && (H.cans.playAs || H.cans['playAs.bride']) ? [KITS[L.who].weapon] : []; }
   /** models have been freed: a body whose model is gone goes too */
-  swept() { const C = this.sc.cast; if (this.sera !== null && (!C.assets.has(SHE) || this.sera.asset !== C.assets.get(SHE) || this.sera.weapon !== C.weapons.get(KITS.sera.weapon)?.gpu)) this.sera = null; if (this.id !== HE && this.sera === null) this._wear(HE); }
-  can(area) { const H = this.sc.host, C = this.sc.cast; return H !== null && H.piece >= 2 && H.cans.playAs === true && area?.id === AREA && C !== null && C.assets.has(SHE) && C.weapons.has(KITS.sera.weapon); }
+  swept() { const C = this.sc.cast; for (const id in KITS) { const b = this[id], K = KITS[id]; if (id !== HE && b !== null && (!C.assets.has(K.model) || b.asset !== C.assets.get(K.model) || b.weapon !== C.weapons.get(K.weapon)?.gpu)) this[id] = null; } if (this.id !== HE && this[this.id] === null) this._wear(HE); }
+  can(area, who = null) { const H = this.sc.host, C = this.sc.cast, L = landOf(area); return H !== null && L !== undefined && H.piece >= L.piece && H.cans.playAs === true && (who === null || who === L.who) && C !== null && C.assets.has(KITS[L.who].model) && C.weapons.has(KITS[L.who].weapon); }
   // ───────── a new Sim ─────────
   /** right after `new Sim`: the one the story says, if she may be played here */
   enter(area) {
-    const sc = this.sc, H = sc.host, g = this.go; this.go = null; this.near = false; let w = HE;
-    if (H !== null && H.piece >= 2) { const s = H.st.state; if (s.hero === SHE && this.can(area) && !H.flag('candles_lit')) w = SHE; if (s.hero !== w) s.hero = w; }
+    const sc = this.sc, H = sc.host, g = this.go; this.go = null; this.near = false; const L = this.L = landOf(area) ?? null; let w = HE;
+    if (H !== null && H.piece >= 2) { const s = H.st.state; if (L !== null && s.hero === L.who && this.can(area) && !H.flag(L.until)) w = L.who; if (s.hero !== w) s.hero = w; }
     if (!this._wear(w) && w !== HE) { this._wear(HE); w = HE; H.st.state.hero = HE; }
     if (w !== HE) sc.sim.setHero(w); else this._goal();
     if (g !== null) { sc.fadeA = sc.fadeTo = 0; g.done?.(); }   // (an area change in the middle of the veil: the story must not wait for ever)
+    if (YARD_HERO !== null && area.test) this._yard(YARD_HERO, sc.sim);
   }
   /** he is the one who stands here: a line of hers over his picture becomes his */
-  _goal() { const H = this.sc.host; if (H === null) return; const s = H.st.state, o = HIS[s.objective]; if (o === undefined) return; s.objective = o; H.objective = H.st.objectiveText?.() ?? H.objective; }
+  _goal() { const H = this.sc.host; if (H === null) return; const s = H.st.state, o = this._his(s.objective); if (o === undefined) return; s.objective = o; H.objective = H.st.objectiveText?.() ?? H.objective; }
+  _his(line) { for (const k in LANDS) { const o = LANDS[k].his?.[line]; if (o !== undefined) return o; } return undefined; }
   /** after chapter.js has said where one stands up after a fall */
-  rest() { if (this.id === SHE) this.sc.sim.respawnAt(RISE.x, RISE.z, 20); }
+  rest() { const L = this.L; if (this.id !== HE && L !== null && L.rise) this.sc.sim.respawnAt(L.rise.x, L.rise.z, 20); }
   /** he waits at the door (people.js build is over) */
-  people(area) { if (this.can(area)) { const p = this.sc.people.join(this.sc, area, ROW, groundAt); if (p) p.duo = true; } }
+  people(area) { const D = landOf(area)?.door; if (D !== undefined && this.can(area)) { const p = this.sc.people.join(this.sc, area, { id: HE, model: HE, x: D.x, z: D.z, face: D.face, talk: null, solid: false }, groundAt); if (p) p.duo = true; } }
   _wear(id) {
     const sc = this.sc, K = KITS[id]; let b = this[id];
     if (b === null) { if (id === HE) { this[id] = b = sc.heroA; } else { b = sc.cast?.actor(K.model, K.weapon, { grip: K.grip }) ?? null; this[id] = b; } }
@@ -95,7 +111,7 @@ export class Duo {
     if (this._held(id) && this.go === null) { this.go = { id, done, t: 0, did: false, bind: true }; return true; }
     const sc = this.sc, h = sc.sim?.hero, no = () => { if (sc.host) sc.host.st.state.hero = this.id; return false; };
     if (id === HE && sc.sim?.duo.away.on) return false;   // (the bind is over: the rules give him his place back on the next tick)
-    if (KITS[id] === undefined || id === this.id || this.go !== null || !sc.ready || !h || h.dead || sc._go || sc.xing || (id === SHE && (!this.can(sc.area) || sc._secId === 'boss'))) return no();   // (in the bride's room only the bind puts her there)
+    if (KITS[id] === undefined || id === this.id || this.go !== null || !sc.ready || !h || h.dead || sc._go || sc.xing || (id !== HE && (!this.can(sc.area, id) || sc._secId === 'boss'))) return no();   // (in the bride's room only the bind puts her there)
     this.go = { id, done, t: 0, did: false }; sc.locked = true; return true;
   }
   /** every tick of the scene while the veil is up */
@@ -109,36 +125,54 @@ export class Duo {
   _change(id) {
     const sc = this.sc, sim = sc.sim, h = sim.hero, was = this.id; sc.host.dir.part();
     // she takes over where her person stands beside him; he beside the door
-    const p = sc.people.byId(id), at = id === HE ? { ...BACK, y: h.y } : p && p.on && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 320 * 320 ? { x: p.x, z: p.z, y: p.y, face: [p.a3.dx, p.a3.dz] } : { x: h.x, z: h.z, y: h.y, face: [h.dirX, h.dirZ] };
+    const p = sc.people.byId(id), at = id === HE && this.L !== null && this.L.back ? { ...this.L.back, y: h.y } : p && p.on && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 320 * 320 ? { x: p.x, z: p.z, y: p.y, face: [p.a3.dx, p.a3.dz] } : { x: h.x, z: h.z, y: h.y, face: [h.dirX, h.dirZ] };
     if (!this._wear(id)) { sc.host.st.state.hero = was; return; }
     sim.setHero(id); sc._enterAt(null, at); h._px = h.x; h._py = h.y; h._pz = h.z; h.ifr = Math.max(h.ifr, GRACE); this.calm = GRACE; sc.visY = sc.visYP = h.y; sc.cam.snap = true;
-    sc._makeFxHandles(); sc.grown(); if (id === SHE) this.rest(); else { sim.rest = null; sc.ch._rest(); }
+    sc._makeFxHandles(); sc.grown(); if (id !== HE) this.rest(); else { sim.rest = null; sc.ch._rest(); }
   }
   // ───────── the bind (the bride's fight; its own switch: cans['playAs.bride']) ─────────
-  binds(area) { const H = this.sc.host; return H !== null && H.cans['playAs.bride'] === true && this.can(area); }
+  binds(area) { const H = this.sc.host; return H !== null && H.cans['playAs.bride'] === true && landOf(area)?.gates !== undefined && this.can(area); }
   _held(id) { const S = this.sc.sim; return id === SHE && this.id === HE && !!S && S.opts.bind === true && S.br.held === 1 && !S.hero.dead && this.can(this.sc.area); }
   /** no veil, no cut: she stands at the door they came by (at the far wall if the bride is in the way), he stays where the thorns hold him, the picture glides to her */
   _bind() {
-    const S = this.sc.sim, b = S.enemies.find((e) => e.def.boss && !e.dead); if (!this._held(SHE)) return; let at = GATES[0]; if (b && (b.x - at.x) ** 2 + (b.z - at.z) ** 2 < 330 * 330) at = GATES[1]; S.swapHero(SHE, at); if (!this.sc.host.st.busy) this.sc.host.remind('bride_bind');   // (after a fall the story does not tell it again)
+    const S = this.sc.sim, b = S.enemies.find((e) => e.def.boss && !e.dead); if (!this._held(SHE)) return; const G = this.L.gates; let at = G[0]; if (b && (b.x - at.x) ** 2 + (b.z - at.z) ** 2 < 330 * 330) at = G[1]; S.swapHero(SHE, at); if (!this.sc.host.st.busy) this.sc.host.remind('bride_bind');   // (after a fall the story does not tell it again)
   }
   /** the rules changed the hero by themselves (sim.swapHero: into the bind; the second light and a fall of hers: out of it) */
   swapped(to) {
     if (to === this.id || !this._wear(to)) return; const sc = this.sc, S = sc.sim, h = S.hero, A = S.duo.away, p = sc.people.byId(HE); sc.host.st.state.hero = to; if (to === HE && sc.host.les.on && sc.host.les.id === 'bride_bind') sc.host.unteach('bride_bind');   /* MEND 3: (she fell; after the second light it is marked as done) */ if (to === HE) this._goal(); else if (A.on && sc.host.st.state.objective === 'face_bride') { sc.host.st.state.objective = 'sera_last'; sc.host.objective = sc.host.st.objectiveText?.() ?? sc.host.objective; } h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc.heroA.dx = h.dirX; sc.heroA.dz = h.dirZ; this.calm = GRACE; sc._makeFxHandles();
-    if (p && p.duo) { const on = to === SHE && A.on, q = on ? A : DOOR; p.x = q.x; p.z = q.z; p.y = on ? A.y : 0; p.put = on; p.turns = !on; const c = p.a3.asset.clips; p.clip = on ? (c.stun ? 'stun' : c.idle_combat ? 'idle_combat' : 'idle') : c.look_around ? 'look_around' : 'idle'; if (on) { p.a3.dx = p.hx = A.dirX; p.a3.dz = p.hz = A.dirZ; } p.a3.anim.play(p.clip, { fade: 0, restart: true }); }
+    if (p && p.duo) { const on = to === SHE && A.on, q = on ? A : this.L.door; p.x = q.x; p.z = q.z; p.y = on ? A.y : 0; p.put = on; p.turns = !on; const c = p.a3.asset.clips; p.clip = on ? (c.stun ? 'stun' : c.idle_combat ? 'idle_combat' : 'idle') : c.look_around ? 'look_around' : 'idle'; if (on) { p.a3.dx = p.hx = A.dirX; p.a3.dz = p.hz = A.dirZ; } p.a3.anim.play(p.clip, { fade: 0, restart: true }); }
   }
   /** he at the door: posed here while she is played and the scene belongs to nobody else */
   _guard() {
-    const sc = this.sc, W = this.watch, S = sc.sim, H = sc.host; let p = null;
-    if (this.id === SHE && !S.duo.away.on && sc._secId === 'chapel' && !sc.locked && !(H !== null && (H.locks() || sc.hud.modal === 'dialog'))) { p = sc.people.byId(HE); if (p !== null && (!p.duo || !p.on || p.act !== null && p.act !== undefined)) p = null; }
+    const sc = this.sc, W = this.watch, S = sc.sim, H = sc.host, L = this.L; let p = null;
+    if (L !== null && L.watch === true && this.id === L.who && !S.duo.away.on && sc._secId === L.room && !sc.locked && !(H !== null && (H.locks() || sc.hud.modal === 'dialog'))) { p = sc.people.byId(HE); if (p !== null && (!p.duo || !p.on || p.act !== null && p.act !== undefined)) p = null; }
     if (p !== null) { W.take(sc, p); W.tick(1 / 60); } else if (W.who !== null) W.off();
   }
   /** after the rules' tick: he holds the door */
   hold() {
+    if (this.id === 'bran') this._weight();
     if (this.calm > 0) this.calm -= 1 / 60;
     this._guard();
     if (this._held(SHE)) { if (this.go === null && !this.sc.host.st.busy && (this.wait += 1 / 60) > 0.4) this._bind(); } else this.wait = 0.001;   // (a second bind after a fall: the story has told it already, the swap comes by itself)
-    if (this.id !== SHE || this.sc.sim.duo.away.on || this.sc._secId !== 'chapel') return; const h = this.sc.sim.hero; if (h.x >= WALL) { if (h.x > WALL + 160) this.near = false; return; }
-    h.x = WALL; if (h.vx < 0) h.vx = 0; if (!this.near && !this.sc.locked) { this.near = true; this.sc._toast('이 문은 카엘이 지키고 있습니다.', 'info'); }
+    const L = this.L; if (L === null || L.wall === undefined || this.id !== L.who || this.sc.sim.duo.away.on || this.sc._secId !== L.room) return; const h = this.sc.sim.hero, W = L.wall[0], s = -L.wall[1]; if ((h.x - W) * s >= 0) { if ((h.x - W) * s > 160) this.near = false; return; }
+    h.x = W; if (h.vx * s < 0) h.vx = 0; if (!this.near && !this.sc.locked) { this.near = true; this.sc._toast(L.line, 'info'); }
+  }
+  /**
+   * PIECE 4: HIS WEIGHT. The rules ask for a stillness and for a push of the picture DOWN (sim.bran.stop, .down: play/bran.js); a kick of the feel table that went sideways on the same tick is turned into the floor.
+   */
+  _weight() {
+    const R = this.sc.sim.bran, F = this.sc.fx?.feel; if (!F || !(R.stop > 0) && !(R.down > 0)) return; const s = R.stop, d = R.down; R.stop = 0; R.down = 0; if (s > 0) F.hitStop(s);
+    if (d > 0) { F.kvx = 0; F.kvz = 0; F.dirX = 0; if (F.kvy > 0) F.kvy = 0; F.kick(0, -1, 0, d); if (d > 8) F.addTrauma(0.16, 0, -1); }
+  }
+  /** the test yard: his body and his things are loaded, then he stands there with a few to fight */
+  async _yard(id, sim) {
+    const sc = this.sc, K = KITS[id]; try {
+      const { yardKinds, YARD } = await import('../play/bran_yard.js'); yardKinds(); const B = [K, ...YARD.map((y) => KINDS[y.kind])];
+      await sc.cast.load([...new Set(B.map((k) => k.model))].map((model) => ({ model, hero: model === K.model })), [...new Set(B.map((k) => k.weapon).filter(Boolean))], { texCap: sc.perf.texCap, libWins: true });
+      if (sc.sim !== sim || !this._wear(id)) return; const h = sim.hero; sim.setHero(id); sc.grown(); sc._caps.bell = true;
+      if (new URLSearchParams(location.search).get('foes') !== '0') for (const y of YARD) sim.addEnemy({ kind: y.kind, x: h.x + y.dx, z: h.z + y.dz });
+      this.yard = true;
+    } catch (e) { console.error('[v2g] the yard:', e); }
   }
   /** her staff burns: the side she carries it on is warm, whatever the room is (the scene's own tick, after the light of the room) */
   light(a) { if (this.id !== SHE) return; const lp = a.opt.lamp, w = 0.5, n = Math.sqrt((lp[0] * (1 - w) + (a.dx * 0.8 - a.dz * 0.5) * w) ** 2 + 0.2 + (lp[2] * (1 - w) + (a.dz * 0.8 + a.dx * 0.5) * w) ** 2) || 1; lp[0] = (lp[0] * (1 - w) + (a.dx * 0.8 - a.dz * 0.5) * w) / n; lp[1] = 0.45 / n; lp[2] = (lp[2] * (1 - w) + (a.dz * 0.8 + a.dx * 0.5) * w) / n; lp[4] = Math.min(0.9, lp[4] + 0.42); lp[5] = Math.min(0.62, lp[5] + 0.25); lp[6] = Math.min(0.4, lp[6] + 0.1); }

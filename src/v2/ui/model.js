@@ -34,10 +34,10 @@ export function createModel(env) {
     T,
   };
   // PIECE 2: who answers the call and how far her light reaches (pad.js draws the bust and the pips), the names of the boss's faces (hud.js); null in a game of chapter 1
-  const two = !!S.GROWTH, CALLER = { id: null, level: 1, portrait: null };
+  const two = !!S.GROWTH, CALLER = { id: null, level: 1, portrait: null, all: [], key: null };   // PIECE 4: all = everybody who can be called, in order [{ id, portrait }] (a state that says 'sera+bran' knows two); id, portrait = the first of them
   function called() {
     const s = st.state; if (!two || !s.caller) return null;
-    if (CALLER.id !== s.caller) { CALLER.id = s.caller; CALLER.portrait = (S.PEOPLE ?? {})[s.caller]?.portrait ?? null; }
+    if (CALLER.key !== s.caller) { CALLER.key = s.caller; const ids = Array.isArray(s.caller) ? s.caller : String(s.caller).split('+'); CALLER.all = ids.map((id) => ({ id, portrait: (S.PEOPLE ?? {})[id]?.portrait ?? null })); CALLER.id = ids[0]; CALLER.portrait = CALLER.all[0].portrait; }
     CALLER.level = s.callLv | 0; return CALLER;
   }
   let bookC = null, bookRev = 0, bagC = null, bagRev = 0, guideC = '', guideRev = -1, guideArea = null;

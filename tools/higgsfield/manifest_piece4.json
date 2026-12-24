@@ -582,7 +582,79 @@
    "ref": null,
    "job_id": "477abaf5-7c79-4641-9cb1-b3d12e23fa91",
    "credits": 0.5
+  },
+  {
+   "char": "firepot",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "standard/standard, face_limit 4000",
+   "ref": "477abaf5",
+   "job_id": "4dafb6bf-01fe-480a-979c-138962ab1bdd",
+   "credits": 9
+  },
+  {
+   "char": "furnace",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "standard/standard, face_limit 12000 (첫 시도는 서버에서 실패, 돌려받음)",
+   "ref": "12d79476",
+   "job_id": "a1b1b75e-45c5-4b8e-8a6c-cdfe700a5af3",
+   "credits": 9
+  },
+  {
+   "char": "watch_halberd",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "gareth_axe",
+   "job_id": "b940a06b-e9cb-4e61-bae5-a82170d6aa7d",
+   "credits": 0.5
+  },
+  {
+   "char": "scale_shield",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "gareth_axe",
+   "job_id": "09e23bc1-f444-48d3-88f4-e053f24fcefb",
+   "credits": 0.5
+  },
+  {
+   "char": "coal_shovel",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "gareth_axe",
+   "job_id": "3c51bd31-63f4-4ddc-b901-52170763ffb5",
+   "credits": 0.5
+  },
+  {
+   "char": "long_spear",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "gareth_axe",
+   "job_id": "0b8e4ed2-0f4b-465d-a0e1-aecec1434712",
+   "credits": 0.5
+  },
+  {
+   "char": "hadwin1",
+   "step": "bust_laugh",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "9cd5de78 + KAEL_BUST",
+   "job_id": "2fd53dc6-bc99-47c1-bc60-f2a3bb180697",
+   "credits": 0.5
+  },
+  {
+   "char": "osvin",
+   "step": "bust_moved",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "f027931f + KAEL_BUST",
+   "job_id": "40badc59-d1e0-4fdf-a62b-ac0082cd0125",
+   "credits": 0.5
   }
  ],
- "credits": 162.0
+ "credits": 183.0
 }

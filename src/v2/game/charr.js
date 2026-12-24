@@ -56,9 +56,10 @@ varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying
 void main() {
   vec4 t = texture2D(uTex, vUV); vec3 fire = vec3(0.0);
   if (uHeat.x > 0.5) {   // the cracks of its own picture (orange, never the red of the plates) go dark or burn; the iron round them takes a dull red
-    float h = uHeat.x - 1.0, k = smoothstep(0.2, 0.44, t.r - t.b) * smoothstep(0.13, 0.3, t.g), in2 = step(uHeat.y, vHt.x) * step(vHt.x, uHeat.z) * step(vHt.y, uHeat.w) * (1.0 - smoothstep(0.1, 0.26, t.g));
+    float h = uHeat.x - 1.0, oath = step(0.001, uHeat.w), q = t.r - t.b, k = mix(smoothstep(0.2, 0.44, q) * smoothstep(0.13, 0.3, t.g), smoothstep(0.09, 0.24, q) * smoothstep(0.3, 0.62, q / max(t.r, 0.02)) * 0.8, oath);   // (a body with a helmet's dark: black iron, only the seams of its plates are rust)
+    float fy = (vHt.x - uHeat.y) / max(uHeat.z - uHeat.y, 0.01) * 2.0 - 1.0, fx = vHt.y / max(uHeat.w, 0.01), fd = fx * fx + fy * fy, in2 = oath * (1.0 - smoothstep(0.45, 1.0, fd)) * (1.0 - smoothstep(0.1, 0.24, t.g)) * (1.15 - 0.5 * fd);
     vec3 hot = mix(vec3(1.0, 0.24, 0.03), vec3(1.15, 0.8, 0.42), h * h);
-    fire = hot * (max(k * 1.5, in2 * 1.15) * h) + vec3(0.85, 0.17, 0.03) * (h * h * (0.09 + 0.55 * dot(t.rgb, vec3(0.34))));
+    fire = hot * (max(k * 1.5, in2 * 1.1) * h) + vec3(0.85, 0.19, 0.03) * (h * h * (0.05 + 0.36 * dot(t.rgb, vec3(0.34))));
     t.rgb = mix(t.rgb, t.rgb * vec3(0.4, 0.33, 0.42) + 0.012, k * (1.0 - 0.6 * h));
   }
   if (uDyA.w > 0.0) {   // DYE: what is grey - neither skin nor leather nor white linen - takes the colour, its folds stay
@@ -91,7 +92,7 @@ void main() {
   vec3 li = uTint * (uAmb + uSun * wrap) + vLit + uLK * (lm * lm * (3.0 - 2.0 * lm)) + uKey.rgb * (kd * kd); li /= 1.0 + uWh.y * 0.8 * max(0.0, dot(li, vec3(0.3, 0.5, 0.2)) - 1.0);   // (a body with folds of its own, Sera's: in her own lantern's light it is the LIGHT that is held back, not the colour after it: skin, hair, cloth and silver stay apart instead of all meeting under the shoulder below)
   vec3 rgb = t.rgb * li + uRim.rgb * (rim * uRim.a * uRimK * (1.0 + uKey.a * clamp(0.25 - nl, 0.0, 1.0)));   // key and rim: the figure is lit, the ground around it stays dark (0, 0, 0, 0 and 1 = as before)
   { float mx = max(max(rgb.r, rgb.g), rgb.b); if (mx > uKnee) rgb *= (uKnee + 0.36 * (1.0 - exp((uKnee - mx) * 2.0))) / mx; }   // LOOK2: a soft shoulder over uKnee (cr.knee: 0.6, the hero 0.92: he has to stay the brightest figure) - white cloth in a dark room or beside a lamp keeps its folds and the lamp's colour (it burned out to flat white)
-  rgb += fire;
+  rgb += fire + vec3(0.46, 0.2, 0.08) * (rim * step(0.001, uHeat.w));   // (the edge of a black armour on black ground)
   rgb = mix(rgb, vec3(1.0, 0.985, 0.95) * (0.4 + 0.36 * max(dot(n, v), 0.0) + 0.34 * smoothstep(0.02, 0.6, dot(t.rgb, vec3(0.34)))), uFx.x);   // (MEND 3: the white of a blow keeps his form: the edge turns away, the dark of a fold stays darker)
   rgb = mix(rgb, uTint, uFx.w);
   rgb = mix(rgb, uFogCol, vFog);
