@@ -470,6 +470,7 @@ export const P4_EVENTS = [
   /* 75 */ { id: 'ev6_gareth_sent', minute: '278-288', on: 'boss.phase', match: { boss: 'gareth', phase: 'sent' }, steps: [
     ['music', 'quiet'],
     ['setFlag', 'p4_gareth_sent'],
+    ['camera', 'captain_bell', 3.9],              // the bell of light over him, three tolls: nobody speaks into them
     ['say', 'p4.gareth_sent.1'],
     ['camera', 'captain_rests', 7],
     ['say', 'p4.gareth_sent.2'],

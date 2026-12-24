@@ -85,6 +85,12 @@ Object.assign(FILMS4B, {
       [2.6, [1892, 106, 1996], [1902, 104, 1998], [2060, 70, 1990], [2060, 72, 1990], { ...hang, ...branDo(d, 'shield_plant') }],
     ];
   },
+  // the great bell of light takes shape over him and tolls three times before anybody says a word (3.4 s of the effect clock: fx/presets.js KNELL_LEN). Seen from afar: from a talk's
+  // picture, two steps before him, its light was a white wall over his last words
+  captain_bell: (d) => {
+    const e = captain(d), P = [[1236, 58, 1892], [1262, 62, 1934], [1500, 142, 2330], [1500, 150, 2330]]; if (!e) return [[3.9, ...P]];
+    return [[3.9, ...P, { on: () => setBran(d, CB[0] - 14, CB[1] - 10, CG[0], CG[1]) }]];
+  },
   // the glow goes out of him from the feet up to the open clasp; ash falls; the helm rocks and is still
   captain_rests: (d) => {
     const e = captain(d); if (!e) return [[3, [1580, 120, 2150], [1570, 116, 2170], [1500, 60, 2330], [1500, 60, 2330]]];

@@ -7,3 +7,5 @@
 19:18 STEP 5 (first half) + STEP 2 by the rules: `branBot` in tools/v2/play_bot.mjs (usual | beginner | lost), tools/v2/bran_walk.mjs plays the REAL corridor and part III in Node.
   corridor, 24 seeds: usual 31.9 s, 0 falls, 16.6 of 200 health · beginner 37.2 s, 0 falls, 66 · lost (no shield at all until the line after the 2nd fall) 73.7 s, 2.0 falls, 24 of 24 through.
   part III, 12 seeds: usual 31.9 s · beginner 38.6 s · lost 46.5 s, no fall; 12 of 12 each; the same in story and red.
+19:23 STEP 4 (rules): blow 2 of Bran 84/50/x1.0/push 420 -> 92/74/x1.4/push 240 (src/v2/play/moves.js). `balance3d.mjs --piece 4 --light 1 --mode fights --seeds 60`: 3 soldiers usual 9 -> 7 s (hunter 7), good 9 -> 8 (8); 5 soldiers 13 -> 11 (hunter 8); width alone gave under 1 s. Limit: the hunter's great blow ends five at once.
+  bran_rules_test +6 cases of part III: 51 passed, 0 failed. Committed.
