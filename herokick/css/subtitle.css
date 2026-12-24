@@ -21,8 +21,10 @@
   word-break: keep-all;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.14s linear;
+  visibility: hidden;                 /* 일시정지는 HUD 바로 아래의 것을 모두 드러낸다(base.css · match_menus.css): 빈 자막 판이 검은 네모로 보이지 않게 아예 감춘다 */
+  transition: opacity 0.14s linear, visibility 0s linear 0.14s;
 }
 .hk-sub b { margin-right: 0.3em; color: #e9cf8f; font-size: 0.86em; font-weight: 700; }
-.hk-sub-on { opacity: 1; }
+.hk-sub-on { opacity: 1; visibility: visible; transition: opacity 0.14s linear; }
 .hk-sub-ball { opacity: 0.12; }
+.k2-pause-on > .hk-sub, .k2-half-on > .hk-sub { visibility: hidden; }

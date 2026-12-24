@@ -80,7 +80,7 @@ function cmapOf(file) {
   return out;
 }
 const FONTS = {};
-for (const [name, stem] of [['HK Title', 'cut-black'], ['HK UI', 'cut-text'], ['HK Body', 'cut-text']]) {
+for (const [name, stem] of [['HK Title', 'cut-black'], ['HK UI', 'cut-text']]) {
   const at = (x) => cmapOf(path.join(ROOT, 'assets/fonts', `${stem}${x}.woff2`));
   FONTS[name] = new Set([...at(''), ...at('-more')]);      // -more = 이름의 드문 음절 (src/ui/rarefont.js)
 }

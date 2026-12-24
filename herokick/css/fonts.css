@@ -1,14 +1,13 @@
-/* 한글 글꼴. 굵은 글자와 숫자(HK Title)와 나머지 모든 글자(HK UI · HK Body)를 Wanted Sans(SIL OFL 1.1)의 부분 글꼴 두 벌이 맡는다.
+/* 한글 글꼴. 굵은 글자와 숫자(HK Title)와 나머지 모든 글자(HK UI)를 Wanted Sans(SIL OFL 1.1)의 부분 글꼴 두 벌이 맡는다.
    두 벌은 게임의 글자 표에 나오는 음절과 한국 이름에 흔한 음절, ASCII 를 가진다. 없는 글자(이름은 사람이 마음대로 짓는다)는 시스템 글꼴로 넘어간다. */
 @font-face { font-family: 'HK Title'; src: url('../assets/fonts/cut-black.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'HK UI'; src: url('../assets/fonts/cut-text.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'HK Body'; src: url('../assets/fonts/cut-text.woff2') format('woff2'); font-display: swap; }
 /* 붓글씨 = East Sea Dokdo 의 부분 글꼴 (SIL OFL 1.1, tools/pipeline/brush_font.mjs). 컷인 · 의성어 · 타이틀의 큰 글자에만 쓴다 —
    쓰는 요소가 그려질 때에야 받는다(경기의 load 가 미리 받는다). 없는 글자는 뒤의 제목 글꼴로 넘어간다. */
 @font-face { font-family: 'HK Brush'; src: url('../assets/fonts/brush.woff2') format('woff2'); font-display: swap; }
 :root {
   --font-title: 'HK Title', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
   --font-ui: 'HK UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
-  --font-body: 'HK Body', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+  --font-body: var(--font-ui);      /* 전광판과 띠 광고(gfx/stage/jumbo.js · boards.js)가 body 의 이 글꼴로 캔버스에 쓴다: 경기 전에 이미 받은 이름이어야 한다 */
   --font-brush: 'HK Brush', 'HK Title', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
 }

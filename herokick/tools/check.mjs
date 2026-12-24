@@ -526,10 +526,24 @@ function checkSheets(sheets) {
   const fail = (file, msg) => report('html', 'FAIL', file, 0, msg);
   const { ORDER, GROUPS } = sheets;
   if (!deepEqual(ORDER.filter((r) => HTML_CSS.includes(r)), HTML_CSS)) fail(F, 'ORDER 의 차례가 index.html 의 CSS 링크와 다름');
-  for (const r of ORDER) if (!HTML_CSS.includes(r) && !GROUPS.match.includes(r)) fail(F, `${r} 이 어느 묶음에도 없음 — 경기에서 입혀지지 않는다`);
+  // 도전 모드의 시트만 경기 묶음 밖에 있다: 영웅만 나오는 경기는 일반 선수의 파일을 받지 않는다(tools/career/generic_shots.mjs 의 hero). 대신 아래에서
+  // 도전 모드가 스스로 먼저 받는지, 그 밖의 파일이 그 시트의 클래스(cr-)를 쓰지 않는지를 본다 — 둘 다 맞아야 경기에서 맨 글자가 나오지 않는다
+  const own = new Set(GROUPS.career || []);
+  for (const r of ORDER) if (!HTML_CSS.includes(r) && !GROUPS.match.includes(r) && !own.has(r)) fail(F, `${r} 이 어느 묶음에도 없음 — 경기에서 입혀지지 않는다`);
   for (const [g, list] of Object.entries(GROUPS)) {
     for (const r of list) if (!ORDER.includes(r)) fail(F, `묶음 ${g} 의 ${r} 이 ORDER 에 없음`);
-    if (g !== 'match') for (const r of list) if (!GROUPS.match.includes(r)) fail(F, `묶음 match 에 ${r} 이 없음 — 경기는 ${g} 의 것도 쓴다`);
+    if (g !== 'match' && g !== 'career') for (const r of list) if (!GROUPS.match.includes(r)) fail(F, `묶음 match 에 ${r} 이 없음 — 경기는 ${g} 의 것도 쓴다`);
+  }
+  for (const r of own) if (GROUPS.match.includes(r)) fail(F, `묶음 match 에 ${r} 이 있음 — 영웅만 나오는 경기가 도전 모드의 시트를 받는다`);
+  if (own.size) {
+    const mine = (r) => /^src\/(data\/career|career)\//.test(r) || /^src\/ui\/(screens\/)?career[a-z_]*\.js$/.test(r) || r === 'src/ui/toast.js';
+    for (const r of ['src/ui/career.js', 'src/ui/screens/career_save.js']) if (!exists(r) || !readText(r).includes("await loadSheets('career')") && !readText(r).includes("loadSheets('career')])")) fail(r, "loadSheets('career') 를 기다리지 않음 — 도전 모드의 화면과 경기에 시트가 없다");
+    for (const r of walkFiles('src')) {
+      if (!r.endsWith('.js') || mine(r)) continue;
+      const s = readText(r), m = s.match(/['"`\s.](cr-[a-z][\w-]*)(?=['"`\s.])/), t = /\/toast\.js['"]/.test(s);
+      if (m) fail(r, `도전 모드 밖에서 클래스 ${m[1]} 을 씀 — css/career.css 는 도전 모드만 받는다`);
+      if (t) fail(r, '도전 모드 밖에서 ui/toast.js 를 씀 — 그 모양은 css/career.css 에 있다');
+    }
   }
   const reached = new Set([...HTML_CSS, ...ORDER]);
   for (const r of walkFiles('src')) if (r.endsWith('.js')) for (const m of readText(r).matchAll(/['"`](css\/[a-z0-9_]+\.css)['"`]/g)) { reached.add(m[1]); if (!exists(m[1])) fail(r, `${m[1]} 파일이 없음`); }

@@ -4,7 +4,7 @@
 // RARE 는 tools/pipeline/menu_fonts.py 가 적는다 (한 음절에 한 비트, 차례는 KS X 1001).
 
 const RARE = 'aGDzvg/i5qUIDw7x9f8euM76iWAVExn/19t3M6LfD7j7WTFSh6Yo1DN5stFtlff/6u198LTkBKPpTwXp84PPSwZYd4NQOvz4hz//k98O6ng/gOtsSMJDcID/e/j/wwsMENKox0MRvkZW//fA+//9QRVCgPVHgftABuT/keH/zy4nuPq+ufXeir/+1io7348ahKzXSfF9zx/J/p1dCSihR5/Ph////R/GsYGD/LPjAYGBggl6oYEeX58PBlm/D1xpvweDoAym/wHQ94Yk//+Hw/oHRwHc83f+z+///7/pQgLfD8hfZ3P/AOz/fCjL+z9L+qZhPO/3+78YCDK+w+3vgf6TXfJRfzCxxTd9eJyDv0ft/8PwkHykRReKSwp9rsf/n9uPebww';
-const FACES = [['HK Title', 'cut-black-more'], ['HK UI', 'cut-text-more'], ['HK Body', 'cut-text-more']];
+const FACES = [['HK Title', 'cut-black-more'], ['HK UI', 'cut-text-more']];
 
 let rare = null;
 function rareSet() {

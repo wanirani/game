@@ -138,7 +138,7 @@ return ui.screen({
 | `css/menu.css` | 메인 메뉴, 팀 고르기, VS |
 | `css/match_menus.css` | 경기장, 경기 설정, 공, 로딩, 일시정지, 하프타임, 결과 |
 | `css/modes.css` | 컵, 드림팀, 수련, 설정, 조작법 |
-| `css/career.css` | 도전 모드 |
+| `css/career.css` | 도전 모드. 이 시트는 도전 모드만 받으므로 `cr-` 클래스와 `toast.js`를 다른 화면이나 HUD에서 쓰지 않습니다. `check.mjs`가 막습니다. |
 | `css/hud.css`, `css/hudhelp.css`, `css/touch.css`, `css/notices.css` | 경기 HUD |
 
 이 시트들은 `src/core/sheets.js`에 이미 등록되어 있습니다. 새 시트를 만들지 말고 여기에 씁니다.
