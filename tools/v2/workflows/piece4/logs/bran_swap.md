@@ -1,0 +1,2 @@
+- 19:00 UTC start. Reading common, round4, brief, logs, sheet.
+- 19:01 read all. PLAN: LANDS.forge_now two rows (conditions may be `done:` or the running row); the ROW says who is played, not the save (a save of app 1, cut version, in the corridor must become Bran, his suns are off when he can be played); `keep` = the rooms he may not leave; the hunter as a person at the rail / at the pillar; rise by stretch; rays 3 after a fall in part III; kind hook onOath for the wall that meets the charge.
