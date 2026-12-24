@@ -1,5 +1,5 @@
 // 「새벽 서약」, Bran's great blow, as large pictures out of the running game (PIECE 4 round 4, lane DAWN; docs/v2/FX.md 21). NOT honest play: he is set down, his rays are given, he cannot die.
-//   TMPDIR=/dev/shm node tools/v2/fx_dawn_look.mjs --out <dir> [--only yard_e,arena_n,...] [--at 0.1,0.3,...] [--film] [--device fold_open|phone2] [--tier low] [--extra "&dawn=0"] [--act bell|ram|parry|plant|heave] [--list] [--bare] [--cost [--hero kael] [--till 3.2]]
+//   TMPDIR=/dev/shm node tools/v2/fx_dawn_look.mjs --out <dir> [--only yard_e,arena_n,...] [--at 0.1,0.3,...] [--film] [--device fold_open|phone2] [--tier low] [--extra "&dawn=0"] [--act oath|bell] [--list] [--bare] [--cost [--hero kael] [--till 3.2]]
 // One sheet a scene <out>/<scene>.jpg, the single pictures <out>/<scene>_<ms>.jpg. A line a scene: draws, triangles, particles, the share of near-white pixels (a pixel counts when all three colours are over 235) - the rule says at most a fifth.
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core'; import { start } from '../serve.mjs'; import { contextOptions } from '../qa/lib/viewports.mjs';
