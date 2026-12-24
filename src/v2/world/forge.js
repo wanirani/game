@@ -17,7 +17,7 @@ import { dressForge, TROD } from './forge_dress.js';
 export const LIFT = 300;
 /** the numbers other files may need (heights as in the sheet: add LIFT for the game's) */
 export const FORGE = {
-  up: 150, down: -300, hole: [1600, 1900], plate: { x0: 1588, x1: 1900, z0: 920, z1: 1040, y0: 140, y1: 150 }, gate: { x: 1375, z: 500, w: 250, lift: 110, held: 71, open: 172 }, stone: { x: 1218, z: 441, w: 74, d: 70, run: 120, h: 110 },
+  up: 150, down: -300, hole: [1600, 1900], plate: { x0: 1588, x1: 1900, z0: 920, z1: 1040, y0: 140, y1: 150 }, gate: { x: 1375, z: 500, w: 250, lift: 110, held: 61, open: 172 }, stone: { x: 1218, z: 441, w: 74, d: 70, run: 120, h: 110 },
   anvil: [1500, 2070], bell: [1700, 2345], furnace: [1500, 2860], stair: { x: 900, z: 1460, w: 130, d: 380 }, plates: [2010, 640], pillars: [[1080, 1680], [1920, 1680], [1080, 2480], [1920, 2480]],
 };
 /** the corridor's way down: [z, height] at every bend; a stair between two heights, flat ground between two equal ones */
@@ -114,21 +114,21 @@ export function forge(era = 'now', flags = {}) {
   const E = (kind, x, z, group, o = {}) => ({ kind, x, z, group, wake: 'trigger', ...o }), B = (id, group, face, o = {}) => E('ember_knight', POSTS[id][0], POSTS[id][1], group, { brother: id, face, ...o }), up = !!flags.p4_seat_stone;
   const enemies = now ? [
     ...(flags.p4_rolf_sent ? [] : [B('rolf', up ? 'rolf_again' : 'post_rolf', N)]),
-    ...[[960, 200], [960, 300], [1010, 250]].map(([x, z], i) => E('skeleton_soldier', x, z, 'gate_rush', { yard: true, face: E_, ...(i === 2 ? { goes: 'bran' } : {}) })),
-    ...[[950, 160], [950, 340]].map(([x, z]) => E('skeleton_soldier', x, z, 'gate_rush', { yard: true, wave: 1, left: 0, face: E_ })), ...[[1000, 200], [1080, 300], [1200, 200], [1300, 300]].map(([x, z]) => E('bat', x, z, 'gate_rush', { yard: true, wave: 1, left: 0, face: E_ })),
-    ...[[1020, 180], [1020, 320]].map(([x, z], i) => E('skeleton_soldier', x, z, 'gate_rush', { yard: true, wave: 2, left: 1, face: E_, ...(i ? { goes: 'bran' } : {}) })), E('skeleton_mage', 940, 250, 'gate_rush', { yard: true, wave: 2, left: 1, face: E_ }),
+    ...[[960, 200], [960, 300], [1010, 250], [1010, 340]].map(([x, z], i) => E('skeleton_soldier', x, z, 'gate_rush', { yard: true, face: E_, ...(i === 2 ? { goes: 'bran' } : {}) })),
+    ...[[950, 160], [950, 340], [1010, 200], [1010, 300]].map(([x, z]) => E('skeleton_soldier', x, z, 'gate_rush', { yard: true, wave: 1, left: 0, face: E_ })), ...[[1000, 200], [1080, 300], [1200, 200], [1300, 300]].map(([x, z]) => E('bat', x, z, 'gate_rush', { yard: true, wave: 1, left: 0, face: E_ })),
+    ...[[1020, 180], [1020, 320], [950, 330]].map(([x, z], i) => E('skeleton_soldier', x, z, 'gate_rush', { yard: true, wave: 2, left: 1, face: E_, ...(i === 1 ? { goes: 'bran' } : {}) })), E('skeleton_mage', 940, 250, 'gate_rush', { yard: true, wave: 2, left: 1, face: E_ }),
     ...[[950, 260], [950, 330], [1010, 280], [1010, 350]].map(([x, z]) => E('skeleton_soldier', x, z, 'coal_bones', { face: E_, close: true })),
     ...(flags.p4_ian_sent ? [] : [B('ian', 'post_twins', W_, { yard: true })]), ...(flags.p4_dit_sent ? [] : [B('dit', 'post_twins', E_, { yard: true })]),
     ...(flags.p4_bern_sent ? [] : [B('bern', 'post_bern', S, { yard: true }), E('chain_smith', 2080, 960, 'post_bern', { yard: true, wave: 1, after: 'ember_knight', face: E_ })]),
-    ...[[1680, 960], [1680, 1240], [1750, 1100], [1820, 980], [1820, 1260]].map(([x, z]) => E('bat', x, z, 'gap_bats', { air: LIFT, face: W_ })),
+    ...[[1680, 960], [1680, 1240], [1750, 1100], [1820, 980], [1820, 1260], [1740, 1000], [1740, 1200]].map(([x, z]) => E('bat', x, z, 'gap_bats', { air: LIFT, face: W_ })),
     ...(flags.p4_corridor_out ? [] : [...[0, 1, 2, 3, 4].map((i) => E('skeleton_soldier', 2760 + i * 70, 1172, 'corridor_bones', { face: S, rise: true })), ...(flags.p4_loren_sent ? [] : [B('loren', 'post_loren', S)]), ...(flags.p4_markus_sent ? [] : [B('markus', 'post_markus', W_)]),
       ...[2130, 2175].flatMap((z) => [2790, 2900, 3010].map((x) => E('skeleton_soldier', x, z, 'fire_bones', { face: S })))]),
     ...(flags.p4_gareth_sent ? [] : [E('gareth', AX, AZ + 110, 'captain', { boss: true, face: S })]),
   ] : [
-    ...[[960, 200], [960, 330], [1050, 260]].map(([x, z]) => E('skeleton_soldier', x, z, 'side_dead', { face: E_ })), ...[[1330, 380], [1430, 380]].map(([x, z]) => E('bat', x, z, 'side_dead', { face: S })),
+    ...[[960, 200], [960, 330], [1050, 260], [1040, 170]].map(([x, z]) => E('skeleton_soldier', x, z, 'side_dead', { face: E_ })), ...[[1330, 380], [1430, 380], [1380, 300]].map(([x, z]) => E('bat', x, z, 'side_dead', { face: S })),
     E('gravekeeper_armor', 1000, 1430, 'stair_armor', { yard: true, face: S }),
     ...[[950, 2260], [950, 2340]].map(([x, z]) => E('plague_corpse', x, z, 'forge_dead', { face: E_ })), E('skeleton_mage', 1240, 2560, 'forge_dead', { wave: 1, face: S }),
-    ...(flags.p4_chain_cut ? [] : [...[[950, 2250], [950, 2350], [2040, 2000]].map(([x, z]) => E('plague_corpse', x, z, 'chain_waves', { yard: true, face: x < 1500 ? E_ : W_ })), ...[[2040, 1960], [2040, 2050], [950, 2300]].map(([x, z]) => E('plague_corpse', x, z, 'chain_waves', { yard: true, wave: 1, left: 1, face: x < 1500 ? E_ : W_ })),
+    ...(flags.p4_chain_cut ? [] : [...[[950, 2250], [950, 2350], [2040, 2000], [2040, 2060]].map(([x, z]) => E('plague_corpse', x, z, 'chain_waves', { yard: true, face: x < 1500 ? E_ : W_ })), ...[[2040, 1960], [2040, 2050], [950, 2300], [950, 2360]].map(([x, z], i) => E('plague_corpse', x, z, 'chain_waves', { yard: true, wave: 1, left: 1, face: x < 1500 ? E_ : W_, ...(i === 1 ? { goes: 'smith' } : {}) })), ...[[2040, 1950], [950, 2300]].map(([x, z], i) => E('plague_corpse', x, z, 'chain_waves', { yard: true, wave: 2, left: 1, face: x < 1500 ? E_ : W_, ...(i ? {} : { goes: 'smith' }) })),
       E('chain_smith', 1000, 2250, 'chain_waves', { yard: true, wave: 1, left: 1, face: E_ }), E('chain_smith', 1990, 2000, 'chain_waves', { yard: true, wave: 2, left: 1, face: W_ })]),
     ...[[950, 2240], [950, 2300], [950, 2360], [2040, 1950], [2040, 2000], [2040, 2050]].map(([x, z]) => E('plague_corpse', x, z, 'door_dead', { yard: true, face: x < 1500 ? E_ : W_ })), E('gravekeeper_armor', 1990, 2100, 'door_dead', { yard: true, wave: 1, left: 2, face: W_ }),
   ];
@@ -210,7 +210,7 @@ export function forge(era = 'now', flags = {}) {
     exits: [{ id: 'to_yard', ...rect(380, 675, 160, 34), to: 'west_' + era, spawn: 'from_forge', label: '요새 마당', locked: null, ...(now ? {} : { shutIf: wait, says: 'bell_unfinished' }) }],
     actors: now ? [
       // he holds the gate on his back; once the stone lies under it he sits on its step (44 high) until he is free. From then on he is no person of the area: `waits` says where he stands by himself
-      ...(flags.p4_bran_free ? [] : [up ? { id: 'bran', model: modelOf('bran'), x: 1375, y: 0, z: 452, face: S, talk: 'bran.gate', pose: 'sit', apart: true, when: 'p4_seat_stone', until: 'p4_bran_free' } : { id: 'bran', model: modelOf('bran'), x: 1375, z: 480, face: S, talk: 'bran.gate', pose: 'hold_gate', when: '!p4_seat_stone' }]),
+      ...(flags.p4_bran_free ? [] : [up ? { id: 'bran', model: modelOf('bran'), x: 1375, y: 0, z: 452, face: S, talk: 'bran.gate', pose: 'sit', apart: true, when: 'p4_seat_stone', until: 'p4_bran_free' } : { id: 'bran', model: modelOf('bran'), x: 1375, z: 522, face: S, talk: 'bran.gate', pose: 'hold_gate', when: '!p4_seat_stone' }]),
       { id: 'rook', model: 'rook', x: 2330, y: DN, z: 2000, face: S, talk: 'rook.forge', pose: 'idle', when: 'p4_corridor_out' },
     ] : [
       { id: 'osvin', model: modelOf('osvin'), x: 1450, z: 300, face: W_, talk: 'osvin.gate', pose: 'idle', when: '!p4_seat_stone' }, { id: 'osvin_forge', model: modelOf('osvin'), x: 1660, z: 2010, face: W_, talk: 'osvin.forge', pose: 'idle', when: 'p4_seat_stone' },
@@ -226,7 +226,7 @@ export function forge(era = 'now', flags = {}) {
       { id: 'anchor_forge', kind: 'bell', x: BX, z: BZ - 45, y: DN, r: 70, label: '닻종', event: 'anchor.forge', until: 'p4_forge_rung' },
       ...(now ? [
         { id: 'roster', kind: 'sign', x: 450, z: 1300, r: 70, label: '당번 돌', event: 'sign.roster' }, { id: 'gap_ring', kind: 'ring', x: 1750, z: 1150, y: UP, h: 170, r: 300, label: '채찍 걸기', event: 'ring.hook', state: 'p4_chain_cut', landing: { x: 1970, y: UP, z: 1150 } },
-        { id: 'cool_rest', kind: 'rest', x: 2260, z: 1810, y: DN, r: 60, label: '촛불', event: 'rest' }, { id: 'rook_forge', kind: 'shop', x: 2330, z: 1960, y: DN, r: 70, label: '로크의 보따리', event: 'shop.rook' }, { id: 'osvin_stone', kind: 'sign', x: 1840, z: 2320, y: DN, r: 70, label: '종 곁의 돌', event: 'sign.osvin', when: 'p4_osvin_rung' },
+        { id: 'cool_rest', kind: 'rest', x: 2260, z: 1810, y: DN, r: 60, cells: 2, label: '촛불', event: 'rest' }, { id: 'rook_forge', kind: 'shop', x: 2330, z: 1960, y: DN, r: 70, label: '로크의 보따리', event: 'shop.rook' }, { id: 'osvin_stone', kind: 'sign', x: 1840, z: 2320, y: DN, r: 70, label: '종 곁의 돌', event: 'sign.osvin', when: 'p4_osvin_rung' },
       ].filter((it) => it.id !== 'gap_ring' || flags.p4_chain_cut) : [{ id: 'oath_answer', kind: 'sign', x: BX, z: BZ - 45, y: DN, r: 90, label: '답한다', event: 'oath.answer', when: 'done:ev6_answer', until: 'p4_osvin_rung' }]),
     ],
     anchors: [...anchors, ...(now ? [{ id: 'hub_embers', kind: 'embers', x: 1400, y: -60, z: 1600, size: 2 }] : [{ id: 'cup_w', kind: 'fire', x: 283, y: 88, z: 1366, size: 0.42 }, { id: 'cup_e', kind: 'fire', x: 617, y: 88, z: 1366, size: 0.42 }, { id: 'furnace_fire', kind: 'fire', x: AX, y: DN + 34, z: 2640, size: 2.4, w: 150 }, { id: 'hall_embers', kind: 'embers', x: AX, y: DN + 60, z: 2450, size: 2 }])],
