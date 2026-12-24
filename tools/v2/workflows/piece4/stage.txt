@@ -50,3 +50,5 @@ What is still open (each: put it right, look at the new picture, strike it out):
 11. Row 93 page 1: a grey pole in the upper left corner beside Sera.
 Rule for every talk picture: the one who speaks shows his face (three quarters at least), nobody stands behind a shield, a pole or a wall edge, behind the people there is a room and not a black field.
 This list is STAGE's: 2, 3, 4, 5, 7, 8, 9, 10, 11 first.
+
+FROM MAIN, 17:47 UTC: I have put verify2's patch V3 (films4.js relief(): Bran turns to the kneeling man and lays his fist on him, new clip give_rest) and V4 (plate_turns, first row higher) and V1 (stagecam.js _bringBran asks for p4_bran_free) into the live tree, and `_seen` is mended in index.js already. Look at the reliefs of Ian, Dit, Bern and Loren once with it (they use the same function); everything else of films4.js stays yours.

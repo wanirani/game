@@ -42,7 +42,7 @@ export const FILMS4 = {
   ]; },
   // seven plates in a stone: one turns its blank side out; then the armour that stands empty, and nobody speaks while the anvil counts (the step reliefTell)
   plate_turns: () => [
-    [2.4, [436, 474, 1216], [434, 474, 1228], [424, 466, 1361], [424, 466, 1361]],
+    [2.4, [436, 500, 1216], [434, 500, 1228], [424, 500, 1361], [424, 500, 1361]],
     [1.6, [590, 408, 936], [582, 404, 950], [462, 366, 1190], [462, 368, 1190]],
   ],
   // over the fallen plate and down: the bell of the gallery below
@@ -65,7 +65,7 @@ export const both = (d, a, b, o = {}) => {
   let best = 900, P = null;
   for (let g = 0; g < 24; g++) for (const k of [1, 0.84, 1.2]) for (const up of [o.up ?? 8, 40, 74]) {
     const t = g * 15 * D2R, sx = Math.sin(t), sz = -Math.cos(t), D = D0 * k, ex = mx + sx * D, ez = mz + sz * D, ey = top + up; let c = (g > 12 ? 24 - g : g) * 15 * (o.side ?? 0.4) + Math.abs(k - 1) * 60 + up * 0.4;
-    const apart = sep < 30 ? 1 : Math.abs(sx * uz - sz * ux); if (apart < 0.5) c += (0.5 - apart) * 500; if (c >= best) continue;
+    const apart = sep < 30 ? 1 : Math.abs(sx * uz - sz * ux); if (apart < 0.5) c += (0.5 - apart) * 500; if (o.not && sx * o.not[0] + sz * o.not[1] > 0.2) c += 90; if (c >= best) continue;
     const gy = groundAt(W, ex, ez, ey + 40); if (Number.isFinite(gy) && ey < gy + 30) continue; if (d._ray(ex, ey, ez, ex + 1, ey - 1, ez)) continue;
     if (d._ray(ex, ey, ez, a.x, a.hy, a.z) || d._ray(ex, ey, ez, b.x, b.hy, b.z)) continue; if (d._ray(ex, ey, ez, a.x, a.hy - 44, a.z)) c += 70; if (d._ray(ex, ey, ez, b.x, b.hy - 44, b.z)) c += 70;
     // what lies near before the glass: eight looks through the picture, each as far as half the way
@@ -81,7 +81,8 @@ const hold = (n, find) => Array.from({ length: n }, (_, i) => (i === 0 ? find : 
 /** Bran lays his fist on the breast of a brother: both from the side, the kneeling man never behind the hunter (the hunter steps back beside Bran when he stands between) */
 const relief = (id) => (d, h) => {
   const k = brother(d, id), b = body(d, 'bran'); if (k === null || b === null) return [];
-  let up = false; const find = () => { if (up) return 'keep'; const P = both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26 }); up = P !== null; return P; };
+  let up = false; const find = () => { if (up) return 'keep'; const w = d.sc.people.byId('bran'), q = body(d, 'bran') ?? b, l = Math.hypot(q.x - k.x, q.z - k.z) || 1, fx = (k.x - q.x) / l, fz = (k.z - q.z) / l; if (w && w.on && l > 54) { d.host._place(w, k.x - fx * 52, k.z - fz * 52); w.put = true; }
+    const P = both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26, not: [-fz, fx] }); up = P !== null; if (w) { w.face = { x: k.x, z: k.z }; w.a3.dx = w.hx = fx; w.a3.dz = w.hz = fz; } if (P) P[4] = { see: [k.x, k.z], act: { bran: 'give_rest' } }; return P; };
   if (b.k !== 'hero' && Math.hypot(h.x - k.x, h.z - k.z) < 150 && !d.sc.sim.enemies.some((e) => e.active && !e.dead && e !== k.e && e.state !== 'dead')) {
     const l = Math.hypot(b.x - k.x, b.z - k.z) || 1, ux = (b.x - k.x) / l, uz = (b.z - k.z) / l;
     for (const [f, s] of [[92, 58], [92, -58], [120, 20], [120, -20], [70, 90], [70, -90]]) { const x = b.x + ux * f - uz * s, z = b.z + uz * f + ux * s; const gy = groundAt(d.sc.W, x, z, h.y + 60); if (d._stand(h, x, z, { y: Number.isFinite(gy) && Math.abs(gy - h.y) < 60 ? gy : h.y, p: b.p })) { d.mark(x, z, k.x, k.z); break; } }   // (in the corridor he steps up a stair)
