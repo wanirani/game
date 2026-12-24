@@ -39,7 +39,10 @@ export function drawDecalSprites(x, ox, oy) {
     for (let k = 0; k < 4; k++) walk(cx + (r() - 0.5) * 10, cy + (r() - 0.5) * 10, k * 1.6 + r(), 9, 2.4);
   });
   cell(4, 'scorch', (cx, cy) => { blob(cx, cy, 46, 26, 'rgba(0,0,0,A)', 31, 0.75, 34); blob(cx, cy, 30, 9, 'rgba(40,20,10,A)', 33, 0.6, 46); });
-  cell(5, 'ash', (cx, cy) => { blob(cx, cy, 44, 18, 'rgba(176,172,168,A)', 41, 0.5); blob(cx, cy, 60, 3, 'rgba(30,28,28,A)', 43, 0.9, 46); blob(cx, cy, 30, 3, 'rgba(236,232,224,A)', 45, 0.8, 44); });
+  cell(5, 'ash', (cx, cy) => {   // DRESS: ash that was blown together: thin grey dabs with gaps, dark crumbs of coal, pale flakes (a soft pale oval lay over boards and rails like a breath on the picture)
+    const r = R(41); for (let i = 0; i < 74; i++) { const a = r() * 6.283, d = Math.pow(r(), 0.62) * 52, w = 1.6 + 5.4 * r() * (1 - d / 74), px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d * 0.9, c = 92 + 44 * r() | 0; x.fillStyle = `rgba(${c},${c - 5},${c - 9},${0.16 + 0.26 * r()})`; x.beginPath(); for (let k = 0; k <= 7; k++) { const b = k / 7 * 6.283, q = w * (0.55 + 0.65 * ((Math.sin(i * 2.7 + k % 7 * 2.1) + 1) / 2)); x[k ? 'lineTo' : 'moveTo'](px + Math.cos(b) * q * 1.5, py + Math.sin(b) * q * 0.7); } x.fill(); }
+    for (let i = 0; i < 130; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 58, dark = i % 5 < 2, c = dark ? 24 : 128 + 60 * r() | 0; x.fillStyle = `rgba(${c},${c - 3},${c - 6},${dark ? 0.75 : 0.3 + 0.4 * r()})`; x.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.9, 0.8 + 1.5 * r(), 0.7 + 0.9 * r()); }
+  });
   cell(6, 'leaves', (cx, cy) => {   // fallen leaves: small, pointed, folded along the rib, each over its own dark edge
     const r = R(51); for (let i = 0; i < 64; i++) { const a = r() * 6.283, d = Math.pow(r(), 0.7) * 56, l = 3.2 + 2.6 * r(), w = l * (0.42 + 0.16 * r()), b = r() * 6.283; x.save(); x.translate(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.9); x.rotate(b);
       for (const [o, col] of [[0.8, 'rgba(14,9,6,0.55)'], [0, ['rgb(150,84,34)', 'rgb(126,100,40)', 'rgb(96,56,30)', 'rgb(170,120,44)', 'rgb(118,46,28)'][i % 5]]]) { x.fillStyle = col; x.beginPath(); x.moveTo(-l, o); x.quadraticCurveTo(0, o - w * 1.5, l, o); x.quadraticCurveTo(0, o + w * 1.5, -l, o); x.fill(); }

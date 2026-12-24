@@ -14,7 +14,7 @@ import { initMarks, clearMarks, tickMarks } from './bosskit.js';   // PIECE 2: c
 import { wayRound } from './nav.js';   // CORNERS: the way round a wall for one who has no free line to him
 import { initBride, glasses } from './bride.js';   // PIECE 2: Elsebeth's record (sim.br)
 import { initUlt, resetUlt, startRing, tickRing, stateUlt, pressUlt, tickUlt, guardUlt, endUlt, stillEnemy } from './ult.js';   // the bell's blow, the great blow (docs/v2/PLAY_API.md 20)
-import { several, clearAlly, setCallLevel, setCallers, callersOf, pressCall, actCall, tickCall } from './ally.js';   // PIECE 4: more than one can be called - Bran, the wheel, the sun marks
+import { several, runs, clearAlly, setCallLevel, setCallers, callersOf, pressCall, actCall, tickCall } from './ally.js';   // PIECE 4: more than one can be called - Bran, the wheel, the sun marks
 import { initHero } from './heroes.js';   // PIECE 2: who is played - the hunter, or Sera for her stretch (docs/v2/PLAY_API.md 19)
 import { initForge, resetForge, relief, toPost } from './forge.js';   // PIECE 4: the brothers and their relief, the smith's chain (docs/v2/PLAY_API.md 21)
 import { initMovers, tickMovers, reviveMovers, setWhen, setHeat, heatHits, ringMovers, smithAnew, strokeCalls } from './movers.js';   // PIECE 4: leans, plates, the still fire, white heat, grates, breathing fire, the smith's strokes
@@ -308,7 +308,8 @@ export class Sim {
       // kept the queued hit against a jump too: the jump then waited its 0.19 s behind that hit and ran out - 19 of 36 jumps pressed behind a queued hit did nothing.)
       const keepQ = !pAttack && !pDash && !pJump && h.queued > 0 && h.move !== null && h.move.kind === 'combo' && h.move.n < 2 && h.dashT <= 0;
       if (!keepQ) h.queued = pAttack ? (h.move !== null && h.move.kind === 'combo' && h.move.n < 2 ? T.queueT : T.bufT) : 0;   // 연타를 잇는 눌림은 예전 그대로 queueT
-      h.bufD = pDash ? T.bufT : 0; h.bufJ = pJump ? T.bufT : 0; h.bufS = pSkill ? T.bufT : 0; h.bufSH = pSkill ? T.bufHold : 0;
+      h.bufD = pDash ? T.bufT : 0; h.bufJ = pJump ? T.bufT : 0;
+      if (pSkill || !(pAttack && !pDash && !pJump && h.bufS > 0 && several(this) && runs(this))) { h.bufS = pSkill ? T.bufT : 0; h.bufSH = pSkill ? T.bufHold : 0; }   // (BALANCE, round 5: somebody comes running and the shield is called: a thumb that goes on striking does not take that press back)
       if (!pDash) { h.bufDX = 0; h.bufDZ = 0; }   // WHIP3 W4: the remembered direction of a roll press goes with the press
       if (pAttack && pJump) h.bufJ = 0;   // WHIP3 W5 (PLAY_API 1.1): ATTACK AND JUMP ON ONE TICK = THE HIT. The jump press of that tick is spent - it is not carried behind the hit (it never fired: a press lives 11 ticks, hit 1 may be cut from its 13th - an accident of two numbers that this line makes a rule)
       if (pSkill && !pAttack && h.dashT > 0) h.sweepQ = false;   // (the newest press wins inside a roll too: a skill pressed after an attack takes the sweep's place)

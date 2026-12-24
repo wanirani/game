@@ -2,6 +2,7 @@
 //   node tools/v2/chapter5_states.mjs --saves <out of chapter5_beats.mjs>/saves [--only beat|fight|lost|shape|<part of a row or group>[,…]] [--from <row>] [--to ev6_rail] [--res 0.3] [--out <dir>] [--max-seconds 540]
 // beat   every row with a `save` step: the app is hidden at the first tick of it, at tick 45 and just before its end; what the game wrote is opened in a new page. The flags of the row must stand, its goal must come, he must be free
 //        (a row of his own touch may need the touch again: "by his act again"), nothing that was told is told twice, nobody is drawn twice, he stands on the floor
+// scene  (AUDIT 5) every row with a film, a swap or the hold and WITHOUT a save step (only when asked for: --only scene): hidden at tick 60 and just before its end, the same questions
 // fight  every fight of these rows: hidden in its middle, opened again: somebody of the group stands (or it is over and the story went on), and won, the story goes on
 // lost   the same fight lost in its middle: he stands up again somewhere, the group stands there, and won, the story goes on
 // shape  the four shapes a finished chapter 4 can have
@@ -23,7 +24,7 @@ const BRAN = String(A.bran ?? '1') !== '0', STEPS = routes4({ playAs: true, armo
 const SV = fs.readdirSync(A.saves).filter((f) => /^ev6_.*\.json$/.test(f)).map((f) => JSON.parse(fs.readFileSync(`${A.saves}/${f}`, 'utf8'))).sort((a, b) => a.step - b.step || a.n - b.n), SVof = (id) => SV.find((q) => q.id === id);
 const last = SVof(String(A.to ?? 'ev6_rail'))?.step ?? 60, first = A.from && A.from !== true ? SVof(String(A.from))?.step ?? 0 : 0;
 const lines = []; let bad = 0, n0 = 0; const ok = (c, m) => { if (!c) bad++; n0++; const t = `${c ? 'ok  ' : 'FAIL'} ${m}`; lines.push(t); console.log(t); if (A.out && A.out !== true) { fs.mkdirSync(String(A.out), { recursive: true }); fs.writeFileSync(`${A.out}/states5.txt`, lines.join('\n') + '\n'); } return c; };
-const want = (kind, n) => !only || only.some((x) => x === kind || (!['beat', 'fight', 'lost', 'shape', 'chain', 'captain', 'end', 'app1'].includes(x) && n.includes(x))), late = () => MAX > 0 && (Date.now() - T0) / 1000 > MAX;
+const want = (kind, n) => !only || only.some((x) => x === kind || (!['beat', 'fight', 'lost', 'shape', 'chain', 'captain', 'end', 'app1', 'scene'].includes(x) && n.includes(x))), late = () => MAX > 0 && (Date.now() - T0) / 1000 > MAX;
 const G = await open5({ res: A.res ?? 0.3, extra: '&v2play=1&branplay=' + (BRAN ? 1 : 0) });
 /** the page of the moment: who he is, where, what stands, who is there twice */
 const look = () => G.ev(() => { const C = window.__c4, sc = window.__v2.scene, h = sc.sim?.hero, F = C.info(), W = sc.W; let gy = -1e9; if (h) for (const b of W.boxes) if (b.walk && h.x >= b.x0 && h.x <= b.x1 && h.z >= b.z0 && h.z <= b.z1 && b.y1 <= h.y + 8 && b.y1 > gy) gy = b.y1; return { ...C.state(), flags: F.flags, warn: F.warn, rows: C.rows.map((r) => r.id), twins: C.twins(), done: sc.host.st.state.done.slice(), floor: h ? Math.round(h.y - gy) : -1, hp: h?.hp ?? 0 }; });
@@ -44,11 +45,12 @@ const told = (save) => new Set((typeof save === 'string' ? JSON.parse(save) : sa
 
 try {
   // ── the beats ──
-  const acts = new Map(); for (const q of SV) if (q.step > first && q.step <= last && ROW.get(q.id)?.steps.some((s) => s[0] === 'save') && want('beat', q.id)) { if (!acts.has(q.step - 1)) acts.set(q.step - 1, []); acts.get(q.step - 1).push(q.id); }
+  const SCENE = !!only?.includes('scene'), film = (id) => { const L = ROW.get(id)?.steps ?? [], has = (Q, k) => Q.some((s) => s[0] === k || (s[0] === 'if' && (has(s[2] ?? [], k) || has(s[3] ?? [], k)))); return !has(L, 'save') && (has(L, 'camera') || has(L, 'playAs') || has(L, 'hold')); };
+  const acts = new Map(); for (const q of SV) if (q.step > first && q.step <= last && (SCENE ? film(q.id) && (only.length === 1 || only.some((x) => x !== 'scene' && q.id.includes(x))) : ROW.get(q.id)?.steps.some((s) => s[0] === 'save') && want('beat', q.id))) { if (!acts.has(q.step - 1)) acts.set(q.step - 1, []); acts.get(q.step - 1).push(q.id); }
   for (const [i, ids] of acts) {
     if (late()) { ok(false, `${ids.join(' ')}: not reached in time (go on with --from)`); break; } if (i < 0) { ids.length = 0; continue; }
     const e0 = G.errors.length; if (!(await before(i))) { ok(false, `${ids.join(' ')}: no save before step ${i}`); continue; }
-    const f0 = await look(); await arm([1, 45]); await actOf(i, ids); const end = await look(), cut = await G.ev(() => window.__c4.cuts), rows = await G.ev(() => window.__c4.rows.map((r) => ({ id: r.id, set: r.set, obj: r.obj, t: (r.t1 ?? 0) - r.t0 })));
+    const f0 = await look(); await arm(SCENE ? [60] : [1, 45]); await actOf(i, ids); const end = await look(), cut = await G.ev(() => window.__c4.cuts), rows = await G.ev(() => window.__c4.rows.map((r) => ({ id: r.id, set: r.set, obj: r.obj, t: (r.t1 ?? 0) - r.t0 })));
     for (const id of ids) {
       const c = cut[id], w = rows.filter((r) => r.id === id).pop(); if (!w) { ok(false, `${id}: did not run after ${STEPS[i]}`); continue; } if (!c) { ok(true, `${id}: over within one tick, it cannot be cut`); continue; }
       const L = [...c.at, ...(c.late ? [c.late] : [])];

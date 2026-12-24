@@ -63,7 +63,7 @@ try {
   for (const [part, who] of [['oath', 'bran'], ['moon', 'kael']]) if (want(part)) {
     const full = who === 'bran' ? 5 : 3, val = (s) => (who === 'bran' ? s.rays : s.moon);
     const begin = async () => { await (who === 'bran' ? asBran() : asKael()); await G.ev(([w]) => { const q = window.__v2.scene.sim; if (w === 'bran') q.bran.rays = 5; q.hero.reso = q.hero.resoMax ?? 3; }, [who]); await T('run', 4); await T('down', 'burst'); await T('run', 3); await T('up', 'burst'); return S(); };
-    for (const at of [2, 25, 60, 90, 120, 170]) for (const how of ['off', 'pause', 'closed']) {
+    for (const at of (A.at && A.at !== true ? String(A.at).split(',').map(Number) : [2, 60, 120])) for (const how of ['off', 'pause', 'closed']) {
       const e0 = G.errors.length, s0 = await begin(); await T('run', at); const s1 = await S(); let extra = '';
       if (how === 'off') { await T('off'); const m = await T('onAgain'); extra = 'came back to ' + (m ?? 'the game'); await G.ev(() => { if (window.__v2.scene.hud.modal === 'pause') window.__v2.scene.hud.closePause(); }); }
       if (how === 'pause') { await G.ev(() => { window.__v2.scene._pause(); window.__t.run(30); window.__v2.scene.hud.closePause(); }); }

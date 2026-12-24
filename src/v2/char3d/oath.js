@@ -22,7 +22,7 @@ const ST = {
   ready: { p: [0.0, -0.4, 0.31], n: [0.34, 0.02, 0.94], u: [0, 1, 0], turn: 0.3, w: 1, f: 1, sway: 0.1, rate: 16, H: [-0.16, -0.33, 0.12], a: [-0.12, 0.72, 0.68], hw: 0.8 },
   guard: { p: [-0.07, 0, 0.31], eye: true, n: [0.06, 0.05, 1], u: [0, 1, -0.05], w: 1, f: 1, sway: 0, rate: 44, H: [-0.2, -0.3, -0.02], a: [-0.2, 0.86, 0.46], hw: 0.95 },
   swing: { p: [0.14, -0.32, 0.27], n: [0.72, 0.05, 0.7], u: [0, 1, 0], turn: 0.85, w: 1, f: 1, sway: 0.15, rate: 18, hw: 0 },
-  blow: { p: [0.12, -0.3, 0.27], n: [0.72, 0.05, 0.7], u: [0, 1, 0], turn: 0.7, w: 1, f: 1, sway: 0.1, rate: 18, hw: 0 },   // HAND: his first blow: the shield stays at his left side, its face to the foe's side of him (it went round with the chest until it stood behind his back, the painted side away from the fight)
+  blow: { p: [0.34, -0.38, 0.05], n: [0.72, 0.05, 0.7], u: [0, 1, 0], turn: 0.5, w: 1, f: 1, sway: 0.1, rate: 18, hw: 0 },   // HAND: his first blow: the shield stays at his left side, its face to the foe's side of him (it went round with the chest until it stood behind his back, the painted side away from the fight)
   ring: { p: [0.0, -0.24, 0.46], n: [-0.55, 0.05, 0.83], u: [0, 1, 0], w: 1, f: 1, sway: 0, rate: 38, hw: 0 },   // ROUND 4: held out before him, its face half toward his right hand: the hammer strikes it (play/branposes.js knell)
   thrust: { p: [-0.02, 0, 0.3], eye: true, n: [0, 0.02, 1], u: [0, 1, 0], w: 1, f: 1, sway: 1, rate: 26, hw: 0 },
   plant: { p: [-0.05, 0, 0.32], floor: true, n: [0.04, 0.12, 1], u: [0, 1, -0.12], w: 1, f: 1, sway: 0, rate: 30, H: [-0.2, -0.3, 0.04], a: [-0.2, 0.8, 0.56], hw: 0.9 },
@@ -38,8 +38,8 @@ const ST = {
 const BY = {
   idle: 'carry', walk: 'carry', run: 'run', sprint: 'run', idle_combat: 'ready', turn: 'carry', land: 'plant', land_heavy: 'plant', air: 'swing', jump: 'swing', fall: 'swing',
   block: 'guard', block_hit: 'guard', parry: 'guard', guard_walk: 'guard', shield_ram: 'guard', guard_run: 'guard', shield_plant: 'plant', roll: 'loose', dash: 'guard',
-  hand_weigh: 'weigh', give_rest: 'lean', stone_palm: 'lean', stone_rest: 'lean', hold_gate: 'gate', gate_out: ['gate', 2.1, 'carry'], lift_helm: 'down', helm_held: 'down', sit_idle: 'lean', sit_asleep: 'lean', sit_down: ['carry', 0.9, 'lean'], sit_up: ['lean', 0.3, 'carry'], dit_push: 'thrust', mad_b: 'thrust', mad_a: 'swing', rattle_hit: 'guard', shield_push: 'thrust', push: 'guard', shield_combo_a: 'blow', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
-  kneel_down: 'kneel', kneel_up: 'kneel', kneel: 'kneel', kneel_idle: 'kneel', death_front: ['loose', 0.7, 'fallen'], death_back: ['loose', 0.7, 'fallen'], death_kneel: ['loose', 0.9, 'fallen'], death: ['loose', 0.7, 'fallen'], relieve: 'kneel', relieved: 'kneel', knockdown: 'loose', getup: 'carry', rise: 'carry', stagger: 'swing',
+  hand_weigh: 'weigh', give_rest: 'lean', stone_palm: 'lean', stone_rest: 'lean', hold_gate: 'gate', gate_out: ['gate', 2.1, 'carry'], lift_helm: 'down', helm_held: 'down', sit_idle: 'lean', sit_asleep: 'lean', sit_down: ['carry', 0.9, 'lean'], sit_up: ['lean', 0.3, 'carry'], dit_push: 'thrust', mad_b: 'thrust', mad_a: 'swing', rattle_hit: 'guard', shield_push: ['thrust', 0.963, 'guard'], push: 'guard', shield_combo_a: 'blow', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
+  kneel_down: 'kneel', kneel_up: 'kneel', kneel: 'kneel', kneel_idle: 'kneel', death_front: ['loose', 0.7, 'fallen'], death_back: ['loose', 0.7, 'fallen'], death_kneel: ['loose', 0.9, 'fallen'], death: ['loose', 0.7, 'fallen'], relieve: 'kneel', relieved: 'kneel', knockdown: 'loose', bran_fall: ['carry', 0.8, 'fallen'], getup: 'carry', rise: 'carry', stagger: 'swing',
 };
 /** the axe: R = the right fist, from the middle between the shoulders in the chest's own turn · a = where the head of the axe points (model space, or the clip's own hand: null) · w = how much */
 const AX = {

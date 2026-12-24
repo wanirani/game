@@ -57,10 +57,10 @@ export const SERA_MOVES = Object.freeze({
  */
 const B = (o) => M({ weapon: 'iron', kbv: 150, own: true, snd: 'bran.hit', reso: 0, ...o });
 export const BRAN_MOVES = Object.freeze({
-  c1: B({ id: 'c1', kind: 'combo', n: 0, clip: 'shield_combo_a', strike: [0.5, 0.62], dur: 0.36, hit: [0.11, 0.19], cancel: 0.21, free: 0.29, lead: 0.24, tail: 0.05,
+  c1: B({ id: 'c1', kind: 'combo', n: 0, clip: 'shield_combo_a', strike: [0.5, 0.585], dur: 0.36, hit: [0.11, 0.19], cancel: 0.21, free: 0.29, lead: 0.24, tail: 0.02,
     box: { f0: -10, f1: 96, side: 46, y0: 0, y1: 122 }, step: [0.016, 0.125, 24], touch: 46, str: 'M', mv: 1.2, kbv: 170, stop: 0.06 }),
   c2: B({ id: 'c2', kind: 'combo', n: 1, clip: 'shield_combo_b', strike: [0.38, 0.52], dur: 0.35, hit: [0.09, 0.17], cancel: 0.21, free: 0.28, lead: 0.2, tail: 0.34,
-    box: { f0: -10, f1: 92, side: 74, y0: 0, y1: 122 }, step: [0.0, 0.1, 22], touch: 36, str: 'H', feel: 'M', mv: 1.4, kbv: 240, stop: 0.05, snd: 'bran.rim' }),
+    box: { f0: -10, f1: 92, side: 74, y0: 0, y1: 122 }, step: [0.0, 0.1, 22], touch: 36, str: 'H', feel: 'M', mv: 1.35, kbv: 240, stop: 0.05, snd: 'bran.rim' }),
   c3: B({ id: 'c3', kind: 'combo', n: 2, clip: 'axe_chop', strike: [1.14, 1.2], dur: 0.62, hit: [0.2, 0.3], cancel: 9, free: 0.48, lead: 0.59, tail: 0.71,
     arc: { r: 125, deg: 360, y0: -10, y1: 120 }, step: [0.031, 0.18, 26], touch: 40, str: 'F', mv: 2.1, kbv: 300, stop: 0.11, snd: 'bran.anvil' }),
   plunge: B({ id: 'plunge', kind: 'plunge', clip: 'plunge', dur: 9, hit: [9, 9], cancel: 9, free: 9, recover: 0.24, fallV: -700, fallG: 2.3,

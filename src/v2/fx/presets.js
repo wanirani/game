@@ -216,9 +216,9 @@ function hitSlashHeavy(fx, x, y, z, dx, dz, pow) {
 function hitBlunt(fx, x, y, z, dx, dz, pow) {
   if (dull(fx, 'hit.blunt', x, y, z, dx, dz)) return;
   const P = fx.particles, gy = fx.groundY, first = lead(fx, 3);
-  back(fx, x, y, z); if (first) P.emit(S.star, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); P.emit(first ? S.flashH : S.flashL, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy);
+  back(fx, x, y, z); if (first) P.emit(S.star, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy); P.emit(first && pow > 0.9 ? S.flashH : S.flashL, BH[0], BH[1], BH[2], 0, 1, 0, 1, gy);
   sparkDir(fx, S.chip, x, y, z, dx, dz, 0.5, 1.2 * pow); P.emit(S.puff, x, gy + 6, z, 0, 1, 0, pow, gy);
-  if (first) { hitRing(fx, 76, 0.24, C.ringHit); if (y - gy < 90) gRing(fx, x, gy, z, 110, 0.35, C.ringDust); LH[1] = fx.light(x, y, z, 220, C.warm, 0.9, 0.15, 0, 0); }
+  if (first) { hitRing(fx, pow > 0.9 ? 76 : 52, 0.24, C.ringHit); if (pow > 0.9 && y - gy < 90) gRing(fx, x, gy, z, 110, 0.35, C.ringDust); LH[1] = fx.light(x, y, z, 220, C.warm, 0.9, 0.15, 0, 0); }
   feel(fx, 0.10, 8, 0.28, dx, dz); fx.sfx('hit.blunt', x, y, z, 1);
 }
 function hitPierce(fx, x, y, z, dx, dz, pow) {

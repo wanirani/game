@@ -111,6 +111,8 @@ export function pressCall(S, h) {
 const aimAt = (S, C) => { C.mark = C.kind === 1 && !(C.near.row?.does === 'charge' && struck(S)) ? C.near : null; C.knight = C.kind === 2 ? C.near : null; };
 /** how far off a foe may be who is struck at: one who comes running (`charge: true`) counts from where he begins to run (BALANCE, round 5: from 420 px on Bran stepped onto the stone of the sun instead, and the charge ran past him into the hunter) */
 const far = (e) => (e.state === 'attack' && e.atk !== null && e.atk.charge === true ? e.atk.range : BRAN.aim);
+/** somebody runs at the hunter, or scrapes for it: then a press for Bran is not forgotten (sim.js, the carried presses) */
+export function runs(S) { const h = S.hero, E = S.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.state !== 'attack' || e.dead || e.atk === null || e.atk.charge !== true || e.phase === 'recover') continue; const dx = e.x - h.x, dz = e.z - h.z, r = e.atk.range; if (dx * dx + dz * dz <= r * r) return true; } return false; }
 function struck(S) { const h = S.hero, E = S.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.state !== 'attack' || e.dead || !e.active || e.hid || Math.abs(e.gy - h.y) > 130) continue; const dx = e.x - h.x, dz = e.z - h.z, r = far(e); if (dx * dx + dz * dz <= r * r) return true; } return false; }
 /** the 'call' act, when there are several (sim._act; h.actT has gone on already, t0 = before) */
 export function actCall(S, h, dt, inp, t0) {

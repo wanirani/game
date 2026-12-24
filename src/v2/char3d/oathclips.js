@@ -46,6 +46,7 @@ function grounded(rig, c) {
 export function oathClips(id, rig, lib) {
   const out = {}, T = TABLE[id]; if (T === undefined) return lib && MORE[id] === 1 ? moreClips(id, rig, lib, out) : out;
   for (const k in T[0]) { const s = T[0][k], c = pose2clip(rig, k, { ...s, keys: s.keys.map((q) => fit(q, T[1])) }); if (c) { c.own = false; if (k !== 'rattle' && k !== 'shield_plant') c.sit = true; out[k] = c; } }
+  if (id === 'bran' && lib?.death_front) out.knockdown = { ...lib.death_front, name: 'bran_fall' };   // HAND: when he falls he goes down behind his shield, forward and heavy (the hunter's fall threw 110 kg of man and oak into the air like a leaf)
   if (id === 'bran' && lib?.run) { out.shield_ram = { ...lib.run, name: 'shield_ram' }; out.guard_run = { ...lib.run, name: 'guard_run' }; }
   if (lib) for (const k of GROUNDED) if (lib[k]) out[k] = grounded(rig, lib[k]);
   const P = new CPose(); P.clear(); applyPose(rig, P); return lib && MORE[id] === 1 ? moreClips(id, rig, { ...lib, ...out }, out) : out;

@@ -206,9 +206,9 @@ export class ForgeFx {
     P[0] = ax - sx * wa; P[1] = ay - sy * wa; P[2] = az - sz * wa; P[3] = ax + sx * wa; P[4] = ay + sy * wa; P[5] = az + sz * wa; P[6] = bx + sx * wb; P[7] = by + sy * wb; P[8] = bz + sz * wb; P[9] = bx - sx * wb; P[10] = by - sy * wb; P[11] = bz - sz * wb;
     UV.u0 = g.u0; UV.u1 = g.u1; UV.v0 = UV.v1 = (g.v0 + g.v1) / 2; C[0] = col[0]; C[1] = col[1]; C[2] = col[2]; C[3] = al; C[4] = 1; b.quadC(P, UV, C, mode, 0, bias);
   }
-  /** DRESS: heat in the joints of the floor from x0 to x1 (it was one ruler line across the way): SEAM pieces, each a little nearer or farther, thicker or thinner; it never breaks off, so the edge reads as before */
+  /** DRESS: heat in the joints of the floor from x0 to x1 (it was one ruler line across the way): SEAM pieces, each a little nearer or farther, thicker or thinner, with an ember where some of them meet; it never breaks off, so the edge reads as before */
   _seam(b, g, x0, x1, z, w, y, col, al, bias, sd) {
-    const l = (x1 - x0) / SEAM; let pz = z + (hsh(sd * 7.3) - 0.5) * 9; for (let i = 0; i < SEAM; i++) { const q = hsh(sd * 7.3 + i + 1), nz = z + (q - 0.5) * 9, k = 0.55 + 0.75 * hsh(sd * 3.1 + i * 1.7); this._band(b, g, x0 + l * (i - 0.12), pz, w * k, x0 + l * (i + 1.12), nz, w * (0.55 + 0.75 * hsh(sd * 3.1 + (i + 1) * 1.7)), y, col, al * (0.62 + 0.4 * q), 0, bias); pz = nz; }
+    const l = (x1 - x0) / SEAM; let pz = z + (hsh(sd * 7.3) - 0.5) * 11; for (let i = 0; i < SEAM; i++) { const q = hsh(sd * 7.3 + i + 1), x = x0 + l * i, nz = z + (q - 0.5) * 11; this._band(b, g, x, pz, w * (0.5 + 0.8 * hsh(sd * 3.1 + i * 1.7)), x + l, nz, w * (0.5 + 0.8 * hsh(sd * 3.1 + (i + 1) * 1.7)), y, col, al * 0.9, 0, bias); if (q > 0.45 && i < SEAM - 1) this._pool(b, g, x + l, y, nz, 14 + 26 * q, 8 + 8 * q, col, al * 0.6 * q, 0, bias); pz = nz; }
   }
   /** a red lane: a dark ground, two bright edges, it fills from the thrower's side, arrows run along it */
   _lane(b, g, gi, x, y, z, dx, dz, len, half, k, al, col) {
