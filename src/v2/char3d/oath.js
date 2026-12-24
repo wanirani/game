@@ -28,6 +28,7 @@ const ST = {
   loose: { p: [0, 0, 0], n: [0, 0, 1], u: [0, 1, 0], w: 0, f: 0, sway: 1, rate: 9, hw: 0 },
   fallen: { p: [0, 0, 0], n: [0.05, 1, 0.05], u: [0.35, 0, 0.94], w: 0, f: 1, sway: 1, rate: 8, hw: 0, lay: 0.06, at: [0.68, 0, 0.1] },
   lean: { p: [0, 0, 0], n: [0.96, 0.24, 0.1], u: [-0.235, 0.97, 0], w: 0, f: 1, sway: 1, rate: 9, hw: 0, at: [0.62, 0.735, -0.1], put: true },
+  gate: { p: [0, 0, 0], n: [0.93, 0.35, 0.12], u: [-0.352, 0.936, 0], w: 0, f: 1, sway: 1, rate: 9, hw: 0, at: [0.46, 0.7, 0.02], put: true },   // under the gate: it leans on his flank (as `lean` it stood free beside him and leaned on nothing)
   knees: { p: [0, 0, 0], n: [0, 1, 0.1], u: [1, 0, 0], w: 0, f: 1, sway: 1, rate: 8, hw: 0, put: true, knees: true },   // BODIES2: he sits, the shield across his thighs, both fists on it, the hammer on its head beside him
   down: { p: [0, 0, 0], n: [0.05, 1, 0.05], u: [0.35, 0, 0.94], w: 0, f: 1, sway: 1, rate: 14, hw: 0, lay: 0.06, at: [0.78, 0, 0.2], put: true },
 };
@@ -35,7 +36,7 @@ const ST = {
 const BY = {
   idle: 'carry', walk: 'carry', run: 'run', sprint: 'run', idle_combat: 'ready', turn: 'carry', land: 'plant', land_heavy: 'plant', air: 'swing', jump: 'swing', fall: 'swing',
   block: 'guard', block_hit: 'guard', parry: 'guard', guard_walk: 'guard', shield_ram: 'guard', guard_run: 'guard', shield_plant: 'plant', roll: 'loose', dash: 'guard',
-  hand_weigh: 'weigh', give_rest: 'lean', stone_palm: 'lean', stone_rest: 'lean', hold_gate: 'lean', gate_out: ['lean', 2.1, 'carry'], lift_helm: 'down', helm_held: 'down', sit_idle: 'lean', sit_asleep: 'lean', sit_down: ['carry', 0.9, 'lean'], sit_up: ['lean', 0.3, 'carry'], dit_push: 'thrust', mad_b: 'thrust', mad_a: 'swing', rattle_hit: 'guard', shield_push: 'thrust', push: 'guard', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
+  hand_weigh: 'weigh', give_rest: 'lean', stone_palm: 'lean', stone_rest: 'lean', hold_gate: 'gate', gate_out: ['gate', 2.1, 'carry'], lift_helm: 'down', helm_held: 'down', sit_idle: 'lean', sit_asleep: 'lean', sit_down: ['carry', 0.9, 'lean'], sit_up: ['lean', 0.3, 'carry'], dit_push: 'thrust', mad_b: 'thrust', mad_a: 'swing', rattle_hit: 'guard', shield_push: 'thrust', push: 'guard', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
   kneel_down: 'kneel', kneel_up: 'kneel', kneel: 'kneel', kneel_idle: 'kneel', death_front: ['loose', 0.7, 'fallen'], death_back: ['loose', 0.7, 'fallen'], death_kneel: ['loose', 0.9, 'fallen'], death: ['loose', 0.7, 'fallen'], relieve: 'kneel', relieved: 'kneel', knockdown: 'loose', getup: 'carry', rise: 'carry', stagger: 'swing',
 };
 /** the axe: R = the right fist, from the middle between the shoulders in the chest's own turn · a = where the head of the axe points (model space, or the clip's own hand: null) · w = how much */
