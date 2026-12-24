@@ -68,6 +68,7 @@ export class StageCam {
     this.held = { e: null, a3: null, x: 0.5, z: 0.5, dx: 0.001, dz: 0.001, up: 0.001, t: 0.5 };      // a boss that has been sent stays until her last word is said
     this.hush = 1.001;      // the beams of her mirrors and what they lay on the floor: turned down while anybody speaks (nightfx.js)
     this.undo = null;      // what a set picture changed in the world (a figure in a glass): put back when the talk lets go
+    this.ham = 0;      // PIECE 4: whose hands the old hammer is in on this page, ahead of the story: 1 Bran's, -1 not his (people.js _hammer)
     this.actT = 0.5; this.nodT = 0.5; this.lines = 0; this.heroClips = null; this.look = 0.5;
   }
   get on() { return this.mode !== ''; }

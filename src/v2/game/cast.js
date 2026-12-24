@@ -129,6 +129,7 @@ export class Actor3D {
     for (const k of ['dx', 'dz', 'kbT', 'kbSp', 'hitAge', 'dieAge', 'dieHold', 'accDt', 'stride']) { const v = this[k]; this[k] = 0.5; this[k] = v; }
     this.head = o.head ?? null; this.helm = true; this._hj = new Float32Array(12); this.claspG = o.clasp ?? null; this.clasp = 0.5; this.clasp = 0; this.headM = this.head || this.claspG ? new Float32Array(16) : null; this.copt = null; this._jh = asset.model.skin ? asset.model.skin.joints.indexOf(this.rig.key.get('head')) : -1; this._jn = asset.model.skin ? asset.model.skin.joints.indexOf(this.rig.key.get('spine2')) : -1; if (this.claspG) { const c = this.copt = drawOpts(); for (const k of ['solid', 'flash', 'alpha', 'dis', 'seed']) { const v = c[k]; c[k] = 0.5; c[k] = v; } }   // PIECE 4: a helm and a clasp of their own
     this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.floor = CARRIES[asset.id]?.floor ?? null; this.keep = CARRIES[asset.id]?.keep ?? 0.001; this.gopt = null; this.faceK = 0.5; this.faceK = 0;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)
+    this.bare = false;   // PIECE 4: he has not got the thing of his right hand (Bran before the hammer is lent to him, and after it has gone home: people.js _hammer)
     this.grasp = 0; if (this.rig.hands !== null) this.rig.hands.a3 = this;   // HANDS: what the hands hold is asked of the body (weapon, off; grasp = 1: something of the scene's own is in the right hand - the whip)
     if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
     if (CY?.heat !== undefined) { for (const p of [this.opt, this.wopt]) { p.heat = 0.5; p.heat = CY.heat; } this.opt.face = CY.face ?? null; }   // PIECE 4
@@ -195,7 +196,7 @@ export class Actor3D {
     // PIECE 4: under the helm the head itself is drawn at 0.7 of its size (the hair and the brow stood through the iron)
     const hat = this.head !== null && this.helm && this._jh >= 0, J = this.rig.jm, a = this._jh * 12; if (hat) { const S = this._hj, c = CARRIES[this.asset.id].skull, k = 0.7, y = c[0] * 0.3, z = c[1] * 0.3 - 0.05; for (let i = 0; i < 12; i++) S[i] = J[a + i]; for (let r = a; r < a + 12; r += 4) { J[r + 3] += J[r + 1] * y + J[r + 2] * z; J[r] *= k; J[r + 1] *= k; J[r + 2] *= k; } }
     cr.draw(this.gpu, this.rig.jm, M, this.opt);
-    if (this.weapon) {
+    if (this.weapon && this.bare !== true) {
       const W = this.weaponMatrix(M);
       if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; b.heat = a.heat; cr.draw(this.weapon, null, W, b); }
     }

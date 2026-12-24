@@ -40,7 +40,7 @@ export class People {
     this.list = []; this.spots = []; this.target = null; this.talking = null; this.calm = true; this.tickN = 0;
     this.prompt = { action: 'confirm', label: '', x: 0, y: 0, z: 0, icon: 'interact', onTap: null };
     this.shown = [this.prompt]; this.none = []; this.waits = null; this.stood = { x: 0.5, y: 0.5, z: 0.5, face: [0.5, 0.5], n: 0 };
-    this.hand = { d: null, id: null, clip: null, hero: null, R: null, L: null, both: null, belt: false, her: null, va: null, bR: null, bL: null, M: new Float32Array(16) };   // MEND 2: what goes from hand to hand on this page of a talk (held.js HANDED)
+    this.hand = { d: null, id: null, clip: null, hero: null, R: null, L: null, both: null, tool: null, lie: false, belt: false, her: null, va: null, bR: null, bL: null, M: new Float32Array(16) };   // MEND 2: what goes from hand to hand on this page of a talk (held.js HANDED)
   }
   /** model ids the area's people need (for Cast.load) */
   static models(area) { const out = []; for (const a of area.actors) { const m = personBody(a); if (m && !out.includes(m)) out.push(m); } if (area.def?.waits?.length > 0 && !out.includes('bran')) out.push('bran'); return out; }
@@ -115,11 +115,21 @@ export class People {
   }
   /** a new page is up: does somebody hand something over on it? */
   _handed(sc, dir) {
-    const H = this.hand, d = dir.d; H.d = d; H.id = H.clip = H.hero = H.R = H.L = H.both = H.her = null; if (d === null || !dir.keyOf) return;
+    const H = this.hand, d = dir.d; H.d = d; H.id = H.clip = H.hero = H.R = H.L = H.both = H.tool = H.her = null; if (d === null || !dir.keyOf) return;
     const q = dir.keyOf.get(d.who + '|' + d.text), G = q ? HANDED[q.k]?.[q.i] : undefined; if (G === undefined || (G.of !== undefined && !q.v?.if?.includes(G.of))) return;
-    if (G.hero) { H.hero = sc.heroA ? (G.seat ? seatOf(sc.heroA, G.seat, G.where) : armsOf(sc.heroA, G.hero) ?? ways(sc.heroA, G.hero)) : null; const q2 = G.also ? this.byId(G.also.id) : null; if (q2 && q2.on) { H.clip = armsOf(q2.a3, G.also.way) ?? ways(q2.a3, G.also.way); if (H.clip !== null) { H.id = q2.id; if (G.also.way === 'whip_take') H.her = q2.a3; if (G.also.free === true) { q2.turns = true; q2.clip = 'idle'; } } /* (free: she lets go of what her pose held and turns to him) */ } if (H.hero !== null) for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]); return; }
+    if (G.hero) { H.hero = sc.heroA ? (G.seat ? seatOf(sc.heroA, G.seat, G.where) : armsOf(sc.heroA, G.hero) ?? ways(sc.heroA, G.hero)) : null; const q2 = G.also ? this.byId(G.also.id) : null; if (q2 && q2.on) { H.clip = armsOf(q2.a3, G.also.way) ?? ways(q2.a3, G.also.way); if (H.clip !== null) { H.id = q2.id; if (G.also.way === 'whip_take') H.her = q2.a3; if (G.also.free === true) { q2.turns = true; q2.clip = 'idle'; } } /* (free: she lets go of what her pose held and turns to him) */ } if (H.hero !== null) { for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]); if (G.tool) { H.tool = sc.cast.props.get(G.tool)?.gpu ?? null; H.lie = G.lie === true; } } return; }
     const p = this.byId(G.id); if (!p || !p.on) return; H.clip = G.seat ? seatOf(p.a3, G.seat, G.where) : G.way === 'own' ? p.clip : ways(p.a3, G.way); if (H.clip === null) return;
-    H.id = G.id; for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]);
+    H.id = G.id; for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]); if (G.tool) { H.tool = sc.cast.props.get(G.tool)?.gpu ?? null; H.lie = G.lie === true; }
+  }
+  /** PIECE 4: Bran comes with his shield alone ("I left my sword") until the hunter lends him the old hammer, and his fist is empty again when it has gone home. dir.ham = 1 | -1: a page of a talk is ahead of the story (he has just taken it · somebody else holds it) */
+  _hammer(sc) {
+    const D = sc.host.dir, has = (sc.host.st.state.items.old_hammer | 0) > 0 && sc.host.flag('p4_hammer_lent'); if (D.ham !== 0 && has === (D.ham > 0)) D.ham = 0;
+    const no = D.ham === 0 ? !has : D.ham < 0, p = this.byId('bran'), q = sc.ally.body.a3; if (p !== null && p.a3) p.a3.bare = no; if (q !== null) q.bare = no;
+  }
+  /** PIECE 4: a weapon in hands that are not made for it (+Y = its head, in cm, the head's long side along X): it stands in the right fist, or lies across both palms */
+  _tool(cr, a3, g, lie, o) {
+    const T = this.hand.M, M = a3.M; let x = HR[0], y = HR[1], z = HR[2]; if (lie) { x = (x + HL[0]) / 2 - 0.12; y = (y + HL[1]) / 2 + 0.05; z = (z + HL[2]) / 2 + 0.02; }
+    for (let c = 0; c < 3; c++) { const X = M[c], Y = M[4 + c], Z = M[8 + c]; T[c] = (lie ? Z : Z * 0.978 - Y * 0.208) * 0.01; T[4 + c] = (lie ? X : Y * 0.978 + Z * 0.208) * 0.01; T[8 + c] = (lie ? Y : -X) * 0.01; T[12 + c] = M[12 + c] + X * x + Y * y + Z * z; } T[15] = 1; cr.draw(g, null, T, o);
   }
   /** the middle of a fist in the body's own space (m) */
   _fist(a3, side, o) { const H = this.hand; if (H.va !== a3) { H.va = a3; H.bR = a3.rig.boneWorld('handR'); H.bL = a3.rig.boneWorld('handL'); } const b = side === 'L' ? H.bL : H.bR, f = fistOf(a3.rig, side); for (let c = 0; c < 3; c++) o[c] = b[12 + c] + b[c] * f[0] + b[4 + c] * f[1] + b[8 + c] * f[2]; }
@@ -128,7 +138,7 @@ export class People {
     const H = this.hand, dy = o.dye; this._fist(a3, 'R', HR); this._fist(a3, 'L', HL); o.dye = null;   // MEND 3: (the dye of his wool is not for the iron he holds: the chisel was brown)
     if (H.both !== null) this._hold(cr, a3, H.both, (HR[0] + HL[0]) / 2, (HR[1] + HL[1]) / 2 + 0.022, (HR[2] + HL[2]) / 2 + 0.02, o);
     if (H.R !== null) this._hold(cr, a3, H.R, HR[0], HR[1], HR[2], o);
-    if (H.L !== null) this._hold(cr, a3, H.L, HL[0], HL[1], HL[2], o); o.dye = dy;
+    if (H.L !== null) this._hold(cr, a3, H.L, HL[0], HL[1], HL[2], o); if (H.tool !== null) this._tool(cr, a3, H.tool, H.lie, o); o.dye = dy;
   }
   /** MEND 3: while he stands in a talk the hunter's whip hangs at his belt and his hands are free (rope.js Belt); it is back in his fist a quarter of a second after the last word, and at once when a fight begins */
   _belt(sc, dir, hero, dt) {
@@ -154,6 +164,7 @@ export class People {
   standAt(p, x, y, z, dx, dz) { const at = this.stood, l = Math.hypot(dx, dz) || 1; at.x = x; at.y = y; at.z = z; at.face[0] = dx / l; at.face[1] = dz / l; at.n = 0; this._waitAt(p, at, y); p.on = true; }
   _waitAt(p, b, y) { p.wait = b; p.x = b.x; p.z = b.z; p.y = y; const f = b.face ?? HOME; p.hx = f[0]; p.hz = f[1]; p.a3.dx = f[0]; p.a3.dz = f[1]; p.pose = 'idle'; p.clip = 'idle'; p.turns = true; p.solid = false; p.fresh = false; }
   tick(sc, dt, hero, enemies, flag, hidden, busy) {
+    if (sc.host !== null && sc.host.piece >= 4) this._hammer(sc);
     const dir = sc.host?.dir; if (dir && dir.d !== this.hand.d) { this.hand.belt = false; this._handed(sc, dir); } this._belt(sc, dir, hero, dt);   // (hand.hero = the hunter's own gesture on this page: stagecam.js _bodies asks for it)
     const L = this.list, tickN = ++this.tickN;
     // is a fight going on near the hero?
@@ -222,7 +233,7 @@ export class People {
       a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++; if (p.sash !== null) { const dy = o.dye, r = o.rim[3]; o.dye = null; if (p.scene !== null) o.rim[3] = r * 0.2; cr.draw(p.sash, a3.rig.jm, a3.M, o); o.dye = dy; o.rim[3] = r; } if (p.train !== null && a3.anim.cur === p.sitC) cr.draw(p.train, null, a3.M, o); if (p.nap !== null && p.nap.cloth !== null) { const c = a3.anim.cur; if (c !== null && (c.name === p.nap.clip || c.name === p.nap.wake)) cr.draw(p.nap.cloth, null, a3.M, o); }
       if (this.hand.id !== null && this.hand.id === p.id && a3.anim.cur?.name === this.hand.clip) this._drawHeld(cr, a3, o);
     }
-    if (this.hand.hero !== null && (this.hand.both !== null || this.hand.R !== null) && sc.heroA.anim.cur?.name === this.hand.hero) this._drawHeld(cr, sc.heroA, sc.heroA.opt);   // (what he himself holds)
+    if (this.hand.hero !== null && (this.hand.both !== null || this.hand.R !== null || this.hand.tool !== null) && sc.heroA.anim.cur?.name === this.hand.hero) this._drawHeld(cr, sc.heroA, sc.heroA.opt);   // (what he himself holds)
     this.drawn = drawn; this.culled = culled;
   }
 }

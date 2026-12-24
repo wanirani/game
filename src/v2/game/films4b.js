@@ -195,7 +195,7 @@ const atSmith = (key, dist) => {   // the hunter's pages have a place of their o
   const T = turns(key, { dist, on: street, pic: calm }); return (d) => { const G = T(d), h = d.sc.sim.hero; if (d.sc.heroId === 'bran') return G; const V = d.host.STORY?.DIALOGS?.[key], p = (Array.isArray(V) ? V : [V]).flatMap((v) => v?.pages ?? []);
     for (let i = 0; i < G.length; i++) if (p[i]?.[0] === 'kael') G[i] = [[2776, h.y + 106, 96], [2770, h.y + 104, 100], [2660, h.y + 86, 172], [2660, h.y + 87, 172], { act: { bran: 'idle', hadwin: 'idle' }, on: () => street(d) }]; return G; };
 };
-PAGES4B['p4.hammer.1'] = atSmith('p4.hammer.1'); PAGES4B['p4.hammer.2'] = atSmith('p4.hammer.2', 146);
+PAGES4B['p4.hammer.1'] = (d, h) => { const G = atSmith('p4.hammer.1')(d, h), g = G[2]; G[2] = () => { d.ham = -1; return typeof g === 'function' ? g(d) : g; }; return G; };   // (on his page the smith has it on his own palms: held.js HANDED) PAGES4B['p4.hammer.2'] = atSmith('p4.hammer.2', 146);
 for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
 PAGES4B['p4.relief_markus'] = relief('markus');
 /** 'I have come to relieve you, captain': Bran says it to him, not to the hunter at his side */

@@ -132,7 +132,9 @@ export const PAGES4 = {
   // the supper of five: he who does not sit stands at the door; whoever speaks at the table is found by the director
   'p4.inn_night.1': (d) => { const door = () => { const b = body(d, 'bran'); return both(d, b, b, { dist: 250, up: 6 }); }; return [undefined, door, undefined, door, undefined, door, undefined, door]; },
   'p4.inn_night.2': with2(4, 'bran', 'kael', { dist: 250 }), 'p4.post': with2(3, 'bran', 'kael', { dist: 220 }),
-  'p4.loan': (d, h) => shieldRight(d, h.x, h.x + 112, h.z, h.y),
+  // the loan: his empty hand and the hunter's words · the hammer held out between them · he has it, and looks at it (dir.ham: people.js _hammer)
+  'p4.loan': (d, h) => { const P = shieldRight(d, h.x, h.x + 112, h.z, h.y); if (d.sc.heroId === 'bran') return P; const xb = h.x, z = h.z, y = h.y, m = xb + 56;
+    P[1] = [[m + 6, y + 100, z - 150], [m + 2, y + 100, z - 144], [m + 2, y + 84, z], [m + 1, y + 84, z]]; P[2] = () => { d.ham = 1; return [[xb + 84, y + 100, z - 104], [xb + 79, y + 100, z - 100], [xb + 6, y + 82, z], [xb + 6, y + 82, z]]; }; return P; },
   // the captain: he and Bran, the anvil never before the glass
   'p4.captain': (d) => [[[1290, 200, 1846], [1296, 197, 1856], [1478, 92, 2130], [1480, 93, 2130]], 'keep',   // (over the anvil, not through it; Bran from his free side: from the south his shield hid him whole)
     () => { const b = d.sc.heroId === 'bran' ? null : body(d, 'bran'); return b ? [[b.x - 158, b.y + 110, b.z + 78], [b.x - 154, b.y + 109, b.z + 76], [b.x, b.y + 86, b.z], [b.x, b.y + 87, b.z]] : undefined; }],
