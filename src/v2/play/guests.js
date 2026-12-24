@@ -1,7 +1,7 @@
 // v2 play - GUESTS (PIECE 4; docs/v2/PLAY_API.md 21, sheet docs/v2/PIECE4.md 10.3): foes who go for somebody else. Rules only, nothing is made per tick.
 //   sim.guests = [{ id, x, z, r?, on? }]   filled by the scene from the people of the area (Bran under the gate 'bran', the smith at the chain 'smith', Osvin at the rope 'osvin'). Empty = nothing happens
 //   a spawn row with `goes: '<id>'` walks to that guest and strikes at him: no damage, no fall, only the event guest { id } (he flinches; the smith's hammer waits). At most GUEST.most at once; the others, and everybody when the guest is
-//   not there, go for the hunter. e.visit = he is at it now. Struck by the hunter he turns to him for good (Sim._hitEnemy). After a fall he goes again
+//   not there, go for the hunter. e.visit = he is at it now. Struck by the hunter, or after three blows at the guest, he turns to the hunter for good. After a fall he goes again. His own blow never carries him into the guest
 export const GUEST = Object.freeze({ most: 2, gap: 24, slow: 14, r: 18, pause: 1.1 });
 
 /** after a fall: what the row said stands again */

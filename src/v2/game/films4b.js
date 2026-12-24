@@ -180,6 +180,8 @@ const turns = (key, o = {}) => (d) => {
   }
   return G;
 };
+/** the same picture, the glance m to the right */
+const aside = (P, m) => { if (!Array.isArray(P)) return P; const E = P[0], T = P[2], l = Math.hypot(T[0] - E[0], T[2] - E[2]) || 1, rx = (T[2] - E[2]) / l * m, rz = (E[0] - T[0]) / l * m; for (const k of [2, 3]) P[k] = [P[k][0] + rx, P[k][1], P[k][2] + rz]; return P; };
 /** he keeps his hammer down while the two speak (a talking hand threw it across the captain's face) */
 const calm = (d) => ({ ...branDo(d, 'idle') });
 /** the captain is relieved, his body stays as long as the story speaks */
@@ -221,7 +223,7 @@ function past(d, b, c) {
 PAGES4B['p4.captain'] = (d, h) => { const G = PAGES4['p4.captain'](d, h); if (d.sc.heroId === 'bran') return G; const b = at(d, 'bran'), e = captain(d); if (!b || !e) return G; G[2] = () => { setBran(d, b.x, b.z, e.x, e.z); const o = { see: [e.x, e.z], act: { bran: 'idle' } }, E = [b.x - 162, b.y + 120, b.z - 50]; return d._ray(E[0], E[1], E[2], b.x, b.hy, b.z) ? [[b.x - 150, b.y + 108, b.z + 96], [b.x - 146, b.y + 107, b.z + 94], [b.x, b.y + 86, b.z], [b.x, b.y + 87, b.z], o] : [E, [b.x - 156, b.y + 118, b.z - 48], [b.x - 6, b.y + 84, b.z + 4], [b.x - 6, b.y + 85, b.z + 4], o]; }; return G; };   // hammer and shield before him, the hunter in the door behind his shoulder
 /** the supper of five: he who does not sit is seen from where he looks (from the south he was a back plate); then the two of them, side by side before the fire, and each his own words */
 TO4B['p4.inn_night.1'] = { 1: 'sera', 3: 'sera', 5: 'sera', 7: 'sera' };
-PAGES4B['p4.inn_night.1'] = (d) => turns('p4.inn_night.1', { dist: 160 })(d).map((g, i) => (i % 2 === 1 ? g : undefined));
+PAGES4B['p4.inn_night.1'] = (d) => turns('p4.inn_night.1', { dist: 160 })(d).map((g, i) => (i % 2 === 1 && typeof g === 'function' ? () => aside(g(), 20) : undefined));   // (a step to the right: at the left edge the wall of the inn ends)
 PAGES4B['p4.inn_night.2'] = (d, h) => { const A = shieldRight(d, 206, 326, 62, h.y), T = turns('p4.inn_night.2', { dist: [160, 158, 146, 140] })(d); return [A[0], T[1], T[2], T[3]]; };
 /** on the road in the mist: Bran a step beside the hunter and turned to Sera, all of it near, or a bank of mist drifts before a face */
 const road = (d) => {

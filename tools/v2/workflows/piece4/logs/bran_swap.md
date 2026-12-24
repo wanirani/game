@@ -11,3 +11,4 @@
   bran_rules_test +6 cases of part III: 51 passed, 0 failed. Committed.
 19:34 STEP 2+3 BY TOUCH: chapter5_play.mjs --bran 1 (branBot on the pad) from the loan to the long ring: every row ran, no page error, no fall, part III met 3 of 3, he kneels, the hunter is back, sent. First run /tmp/claude-0/v4/bran_swap/play1.
   DAWN's two lines in index.js and his wish (small foes carried by the seven) are in. Committed.
+19:41 LOOKED: strips by the new tools/v2/bran_look.mjs (fire, swap1). The walk through the fire is good: it breaks left and right of him. FOUND AND MENDED (duo.js row 1): after the first swap he stood at x 2470 with the leash's edge at 2470 and the wall east of him: the only way led west, out of the leash, and a tester who holds the stick at the fire goes nowhere. Now: leash from 2500, he takes over inside [2510..2570, 780..960] (the mouth is straight before him), the hunter 100 px behind him at (2415, 985).

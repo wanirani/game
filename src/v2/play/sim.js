@@ -135,7 +135,7 @@ export class Sim {
       if (e.def.fade != null) { e.solid = false; e.alpha = e.def.fade; }
       if (e.def.step) { e.solid = true; e.alpha = 1; e.stepN = 0; } e.hid = false; e.flash = 0; e.waveGo = false; e.comeT = 0; if (e.sp.wave > 0) { if (e.wave > 0) this.waveN--; this._park(e); }   // PIECE 2: the waves come in their order again
       if (e.def.again !== undefined) e.def.again(this, e);   // PIECE 4
-      if (e.goes !== undefined) goesHome(e);
+      if (e.sp.goes !== undefined) goesHome(e);   // (also he who had turned to the hunter)
       if (e.sp.air !== undefined) e.gy = e.sp.air;
       if (!e.def.fly && !e.def.floats) { this.qx = e.x; this.qz = e.z; this.qy = e.y + 400; this._gq(); if (this.g > -1e9) e.y = e.gy = this.g; }
     }
