@@ -90,7 +90,7 @@ class Belt {
     }
     const W1 = ox - d1 * 11, W2 = oy - d2 * 11, W3 = oz - d3 * 11, g = wh.grip, e = wh.root;
     G.x = g.x + (W1 - g.x) * k; G.y = g.y + (W2 - g.y) * k; G.z = g.z + (W3 - g.z) * k; let rx = e.dx + (d1 - e.dx) * k, ry = e.dy + (d2 - e.dy) * k, rz = e.dz + (d3 - e.dz) * k; const l = Math.sqrt(rx * rx + ry * ry + rz * rz) || 1; rx /= l; ry /= l; rz /= l; D.dx = rx; D.dy = ry; D.dz = rz; q[0] = G.x; q[1] = G.y; q[2] = G.z; q[3] = rx; q[4] = ry; q[5] = rz;
-    this.glow = her !== null ? 0 : wh.glow; this.spin = wh.spin; wr.tint[0] = o.tint[0]; wr.tint[1] = o.tint[1]; wr.tint[2] = o.tint[2]; wr.flash = o.flash; wr.alpha = o.alpha ?? 1; VP[0] = w; VP[1] = h; sc.env.viewport = VP; wr.draw(this, sc.env, 1);
+    this.glow = her !== null ? 0 : wh.glow * (1 - 0.65 * k); /* (at the belt the shard only smoulders: full, it lit his sash like a fire in the near talks of chapter 2) */ this.spin = wh.spin; wr.tint[0] = o.tint[0]; wr.tint[1] = o.tint[1]; wr.tint[2] = o.tint[2]; wr.flash = o.flash; wr.alpha = o.alpha ?? 1; VP[0] = w; VP[1] = h; sc.env.viewport = VP; wr.draw(this, sc.env, 1);
   }
 }
 const BX = 0.188, BY = -0.02, BZ = 0.05;   // from the hips (m): to his left, up, forward
