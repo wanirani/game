@@ -4510,6 +4510,7 @@ function sharedGeos() {
 ```js 바꿈
 // 도전 모드의 내 선수: 하얀 판에 별을 단 이름표(늘 보인다 — 높이 px)와 발밑의 금빛 바깥 고리(두께 px).
 // 화면 위 topPx(720 기준: 점수판 자리) 안으로 들어가면 발밑으로 옮기고, 거기서 backPx 만큼 더 내려와야 머리 위로 되돌린다 (깜박이지 않게)
+const MARK = Object.freeze({ y: 2.35, px: 21 });      // 받을 동료 표시의 자리와 높이: ui/cuelook_hud.js 의 markY · markStrong 과 같게
 const ME = Object.freeze({ tagPx: 30, ringPx: 3, ringOut: 0.2, lift: 0.34, overBall: 0.25, topPx: 78, backPx: 26 });
 
 function meTexture(text) {
@@ -4549,6 +4550,7 @@ function sharedGeos() {
   constructor(geos, team, name, colorHex, me = false) {
     this.color = new THREE.Color(colorHex);
     this.me = me;
+    this.tagUp = 0;
 ```
 
 ### F-20 `src/gfx/chars/markers.js` `PlayerMarker` 의 이름표 그림
@@ -4644,7 +4646,9 @@ function sharedGeos() {
         m.meRing.visible = on && visible;
         if (on) {
           m.tag.scale.set(s * 4, s, 1);
-          m.tag.position.y = m.arrow.visible ? m.arrow.position.y + (CTRL.arrowPx[1] * px) / S.ppm + s * 0.6 : top + ME.lift + s * 0.5;
+          const low = m.arrow.visible ? m.arrow.position.y + (CTRL.arrowPx[1] * px) / S.ppm + s * 0.6 : top + ME.lift + s * 0.5;
+          m.tagUp += ((U.pass.to === p.id && !m.arrow.visible ? 1 : 0) - m.tagUp) * Math.min(1, frame.dt * 14);      // 받을 동료의 파란 표시(ui/hudhelp.js) 위로 비켜 선다
+          m.tag.position.y = low + Math.max(0, MARK.y + (MARK.px * px) / S.ppm + s * 0.6 - low) * m.tagUp;
           if (cam) {
             const v = (this._v1 || (this._v1 = new THREE.Vector3())).set(at.x, m.tag.position.y + s / 2, at.z).project(cam);
             m.tagLow = (1 - v.y) * 0.5 * S.H < (ME.topPx + (m.tagLow ? ME.backPx : 0)) * px;
