@@ -565,7 +565,7 @@ export const P4_EVENTS = [
   /* 87 */ { id: 'ev6_road_clear', minute: '293-296', on: 'group.clear', match: { group: 'road_dead' }, steps: [
     ['prompt', null],
     ['music', 'west_now'],
-    ['say', 'p4.road_clear'],
+    ['if', ['!p4_inn_night_2'], [['say', 'p4.road_clear']]],   // (who ran past them, supped with both and comes back: they have greeted each other long ago)
     ['if', ['!p4_hammer_home'], [['objective', 'bring_hammer']]],   // (who ran past them and comes back later keeps his goal)
     ['save'],
   ] },

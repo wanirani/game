@@ -12,3 +12,19 @@ START 21:07:10 UTC. PLAY-A, tree 4e93b44
 (21:33) W1 proved in the page of the frozen tree (v3ba_past2.mjs): with Bran chosen a press sets him beside Hadwin I during the chain (1396,1924) and in the door fight of 1697 (1748,2188). With bran taken out of the word where era is past: button Sera alone, nobody comes. MAIN's edit does the same: GONE in the live tree. Rest (NIT): the notice bran_past is still read by nothing.
 (21:33) P3 PASS: fog_3 in the fight before the village, a call from 18 places (x 400/740/1100, z 540/600/660, last choice Sera and last choice Bran): opens 20 ticks after the press at once wherever the bank is in her reach, he is through 46 to 69 ticks later, one try, one cell (none on the middle line, where the lamp pays back). The two that did not get through stood at 1100,717 behind the wall there, 240 px from the bank. On foot the bot opened it 3 of 4 times.
 (21:34) P9 PASS on phone2 from an EMPTY phone, by taps: title (four rows) -> 장면 고르기 -> 5장: only 「모루 소리」 open, eight locked -> 난이도 (three) -> 보통 -> the inn, goal 「여관 밖으로 나간다」 -> outside -> Alberto's first page. Page errors 0. (Going out was asked for by travelTo, not walked.)
+(21:37) tools/v2/piece2_saves_check.mjs: PASS, 90 lines ok, 0 FAIL, page errors 0. The save s8_bride_sent with ?piece=4: opens in the convent, goal 「그 밤의 닻종으로 간다」, he moves, no flag or row of chapter 5 begun, page errors 0.
+
+## REPORT (PLAY-A, 21:07 to 21:39 UTC, frozen tree 4e93b44)
+BLOCKER: none.
+WRONG
+ W1. Bran could be called in 1697 (main road: chain fight, door fight; the first-time lesson 「단추를 길게 누르면 …」 even came up there). index.js 676. GONE in the live tree by MAIN's edit; the same rule tried in the page: only Sera on the button. The live tree itself was read, not run by me.
+UGLY: none found by play.
+NIT
+ N1. (from the code, not played) p4_events.js 568: who runs past the dead, brings the hammer home, sits through the inn night and clears the road afterwards hears 「처음 인사드려요. 세라예요.」 / 「브란이오, 수녀님.」 after they have supped together. Off the main road.
+   old: `    ['say', 'p4.road_clear'],`
+   new: `    ['if', ['!p4_inn_night_2'], [['say', 'p4.road_clear']]],`
+   (fixture story_piece4.json and sheet row 87 go with it; it can wait)
+ N2. toast bran_past (p4_tables.js 471) is read by nothing. Leave it.
+GOOD: PLAY 1a, 1b, P3, P4 (S-a, S-b), P8, P9 (phone2), anchor bell at seven times, saves check: numbers above.
+NOT TESTED: the way from b_dismissed, d_eshville_past and s8_bride_sent up to the pot on foot (all three stand before the end of chapter 4; only their opening was tried with piece 4) · a second journey asked for while one still loads · the way out of the inn on phone2 by the stick (travelTo) · P1 beyond the moment of entering (no whole fight watched) · MAIN's mend of W1 in the live tree in a page · sound by ear, a real thumb, a real device · the bot's falls: 3 (one the captain).
+Tools left in the frozen tree: tools/v2/v3ba_*.mjs. Pictures: /tmp/claude-0/v4/v3b_play_a/past_sheet.jpg, mem2_sheet.jpg, title_sheet.jpg, title2_sheet.jpg.

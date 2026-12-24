@@ -81,11 +81,12 @@ Object.assign(FILMS4B, {
     const e = captain(d), door = [2052, 2000]; if (!e) return [[3, [1700, 120, 1900], [1740, 116, 1920], [2090, 80, 2000], [2090, 80, 2000]]];
     const a = e._a3; setCap(e, 1500, 2169, 1500, 2060); setBran(d, door[0], door[1], 1500, 2060); if (d.sc.heroId !== 'bran') d.mark(2110, 1962, 1500, 2060);
     const hang = { on: () => d.shows('gareth', 'cap_anvil'), per: () => { const A = a.anim; if (A.cur?.name === 'cap_anvil' && A.t > 0.8) A.t = 0.8 + 0.012 * Math.sin(d.filmA * 9); } };
-    return [
+    const G = [
       [2.6, [1478, 148, 1962], [1482, 146, 1972], [1500, 114, 2169], [1500, 118, 2169], { ...hang, on: () => { away(d, 'rook'); d.shows('gareth', 'cap_anvil'); setBran(d, door[0], door[1], 1500, 2060); } }],
       [2.2, [1240, 150, 1996], [1252, 147, 1999], [1640, 92, 2110], [1644, 91, 2108], hang],   // (from the south-west: seen from the north the great anvil had no back)
       [2.6, [1892, 106, 1996], [1902, 104, 1998], [2060, 70, 1990], [2060, 72, 1990], { ...hang, ...branDo(d, 'shield_plant') }],
     ];
+    G.fin = () => { setCap(e, 1500, 2169, 2110, 1962); a.anim.play('idle_combat', { fade: 0, restart: true }); a.anim.update(0.4); }; return G;   // (he has turned to the door before he speaks: his first words were said with his back to them, in the middle of the blow that had not fallen)
   },
   // the axe comes down on the hunter; a shield is there
   shield_under: (d) => {

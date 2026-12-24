@@ -412,7 +412,17 @@ export const P4_FLAGS = {
   p4_inn_night_2: {
     means: '브란이 온 여관의 밤을 보았다 (방패 3단계)',
     set: ['ev6_post'],
-    read: ['ev6_inn_door', 'ev6_inn_night', 'ev6_post', 'ev6_inn_again', 'talk:elise.promise', 'talk:alberto.church', 'rules:callLevel', 'ui:innList'],
+    read: [
+      'ev6_road_clear',
+      'ev6_inn_door',
+      'ev6_inn_night',
+      'ev6_post',
+      'ev6_inn_again',
+      'talk:elise.promise',
+      'talk:alberto.church',
+      'rules:callLevel',
+      'ui:innList',
+    ],
   },
 };
 

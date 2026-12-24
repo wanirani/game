@@ -10,3 +10,15 @@
 - 21:34 captain part II, the charge (S_cap2_0): violet lane over the floor, 6 / 7 / 10 with sparks at each blow, fine; the seven marks are grey there too (LB1 seen from a second start).
 - 21:34 screens (ui_piece4, fold_open and phone2, 24 ok): wheel with both faces and 취소, shield button, held button with ring while Hadwin speaks, 불씨통, seven marks: all whole, nothing cut, nothing under another. Good.
 - 21:38 Bran's skills page on phone2: whole, four cards, sentences whole, good. 장면 고르기 on phone2, page 4장: good; page 5장 see below.
+- 21:39 장면 고르기 page 5장 on phone2 (title with piece=4, save ev6_post): nine cards, tabs 서막~3장 / 4장 / 5장, all whole, good. Its card 「문을 받친 기사」 is the headless picture of LB3: take it again after the edit.
+
+## END OF LOOK-B, 21:40 UTC, ranked
+No BLOCKER.
+1. LB3 WRONG, main road: Bran under the gate looks headless. Edit above (oathclips2.js 125, 129), tried on the loaded clip only, not as a file; then the card p4_gate of scenes4.webp again.
+2. LB4 UGLY, main road: Bran and Sera stand idle in the middle of the fight of ev6_road_dead (west.js 129). OPEN: no place tried; the pages p4.road_dead / p4.road_clear take their camera from these two places, so moving them means looking at both again.
+3. LB1 UGLY, main road: all seven marks grey while the captain still fights. Edit above (index.js 1379), by reading only: my try to lay the edited file over the page did not take hold.
+4. LB2 NIT: goal in the scale room. Edit above (one new line of text).
+5. LB5 NIT, OPEN: the captain south-west behind a south pillar is wholly covered for a moment without an outline (S_captain_2 frame 3, once); _hidden in index.js 1594 asks one foe a tick.
+6. LB6 NIT, OPEN: cart fight 1697, the thatched roof of the stable fills the upper left quarter, the brightest thing in the picture (S_yard_0; env/fort.js 192, k: 1.02 + 0.1 * j). A darker k was written but never seen.
+NOT TESTED: a blow at Bran under the gate (spark `ward`) in a picture (code only); Loren's corridor from behind Bran's shield; captain part I and III as new strips; Rolf, Bern, Markus as strips; the hunter's hands after the chain in one unbroken run; chain fight round the chain, burning chain near the eye; ev6_road_dead page 1; green patch on the young smith's apron; Bran without his hammer in a running scene; the crossing itself at the yard bell (L4); wheel by a real touch in the running game; Bran's skills page on fold_open.
+All strips on fold_open, load 7 to 10: no time was measured.
