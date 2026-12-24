@@ -7,6 +7,7 @@
 //   the wall    six shields of light and a gold line on the floor (Bran's great blow, and the captain's third charge)
 // NightFx owns the one ForgeFx and hands on its calls. With none of these things in an area it does nothing (chapters 1 and 4 stay as they are). Nothing is made per tick or frame.
 import { E, Q as K } from '../fx/engine.js';
+import { BranFx } from './branfx.js';   // DAWN: the ram's wake, the throw, the parry
 import { SPR } from '../fx/sprites.js';
 import { feel } from '../feel/index.js';
 import { pieceOf } from './piece.js';
@@ -47,7 +48,7 @@ export class ForgeFx {
     this.sc = sc; this.p4on = false; this.pot = { x: 0, y: 0, z: 0, r: 120, c: L_FIRE, i: 0 }; this.pot.i = 0.5; this.pot.i = 0;
     this.kneeOn = false; this.scrOn = false; this.on = false; this.foes = []; this.fires = []; this.S = null; this.smith = null;
     this.chain = { on: 0.5, x: 0.5, y: 0.5, z: 0.5, px: 0.5, py: 0.5, pz: 0.5, st: '', fade: 0.5, lane: 0.5, lx: 0.5, lz: 0.5, ldx: 0.5, ldz: 0.5, len: 0.5, gy: 0.5, k: 0.5 }; this.chain.on = this.chain.fade = this.chain.lane = 0;
-    this.wall = { t: -1.5, x: 0.5, y: 0.5, z: 0.5, dx: 0.5, dz: 0.5, life: 0.5, run: 0.5, n: 0, k: 0.5, auto: true }; this.wall.t = -1; this.line = new Float64Array(6); this.line[0] = -1; this.flare = 0.5; this.flare = 0; this.cap = null; this.rimK = 0.5; this.rimK = 0; this.ringR = new Float64Array(2); this.scr = 0.5; this.scr = 0; this.gi = null; this.lim = 0; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.dx = 0.5; this.dz = 0.5; this.ax = new Float64Array(3);
+    this.wall = { t: -1.5, x: 0.5, y: 0.5, z: 0.5, dx: 0.5, dz: 0.5, life: 0.5, run: 0.5, n: 0, k: 0.5, auto: true }; this.wall.t = -1; this.line = new Float64Array(6); this.hand = new BranFx(this.sc); this.line[0] = -1; this.flare = 0.5; this.flare = 0; this.cap = null; this.rimK = 0.5; this.rimK = 0; this.ringR = new Float64Array(2); this.scr = 0.5; this.scr = 0; this.gi = null; this.lim = 0; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.dx = 0.5; this.dz = 0.5; this.ax = new Float64Array(3);
   }
   _s(n, at, v = 1, p = 1) { try { if (feel.has(n)) feel.play(n, at, v, p); } catch { /* no audio */ } }
   _foe(id) { const L = this.foes; for (let i = 0; i < L.length; i++) if (L[i].e.id === id || L[i].e.brother === id || L[i].e.kid === id) return L[i]; const E = this.sc.sim?.enemies ?? NO; for (let i = 0; i < E.length; i++) if (E[i].id === id) { const f = new Foe(E[i]); L.push(f); return f; } return null; }
@@ -65,6 +66,7 @@ export class ForgeFx {
   event(name, a, b) {
     const sc = this.sc, fx = sc.fx; if (!fx || a === null || a === undefined) return;
     switch (name) {
+      case 'ram': case 'shove': case 'parry': this.hand.event(name, a, b); return;
       case 'ironHit': case 'glowHit': this._struck(name === 'glowHit', a, fx); return;
       case 'hook': if (typeof b === 'string' && a === sc.sim.chain) this._hook(a, b, fx); return;
       case 'relief': { const f = this._foe(a.id); if (f !== null) { f.rel = 0; f.kn = 0; } return; }
@@ -126,7 +128,7 @@ export class ForgeFx {
   }
   // ───────── tick ─────────
   tick(dt) {
-    const S = this.sc.sim, fx = this.sc.fx; if (this.S !== S || dt <= 0 || !fx || !S) return; if (this.line[0] >= 0 && (this.line[0] += dt) > 8) this.line[0] = -1; if (this.wall.t >= 0) this._wallTick(dt, S); if (this.p4on) this._potTick(S); if (!this.on) { if (S.enemies.length > this.lim) { for (let i = this.lim; i < S.enemies.length; i++) this._see(S.enemies[i]); this.lim = S.enemies.length; if (this.foes.length > 0) this.on = true; } return; }
+    const S = this.sc.sim, fx = this.sc.fx; if (this.S !== S || dt <= 0 || !fx || !S) return; if (this.line[0] >= 0 && (this.line[0] += dt) > 8) this.line[0] = -1; if (this.wall.t >= 0) this._wallTick(dt, S); if (this.p4on) { this._potTick(S); this.hand.tick(dt, S, fx); } if (!this.on) { if (S.enemies.length > this.lim) { for (let i = this.lim; i < S.enemies.length; i++) this._see(S.enemies[i]); this.lim = S.enemies.length; if (this.foes.length > 0) this.on = true; } return; }
     if (fx.iron === 1) { fx.iron = 0; fx.playAt(PRESET_IDS['iron.dull'], this.bx, this.by, this.bz, -this.dx, -this.dz, 1, this.bx, this.by, this.bz); } else if (fx.iron === 2) fx.iron = 0;
     const F = fx.particles, L = this.foes; for (let i = 0; i < L.length; i++) this._foeTick(L[i], dt, S, F, fx);
     this._chainTick(dt, S); if (this.fires.length > 0) for (let i = 0; i < this.fires.length; i++) this._fireTick(this.fires[i], dt, S, F, fx);
