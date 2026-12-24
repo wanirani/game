@@ -272,4 +272,10 @@ const road = (d) => {
   for (const g of [76, -76, 104, -104, 130, -130]) { const c = Math.cos(g * DEG), n = Math.sin(g * DEG), x = h.x + (ux * c - uz * n) * 72, z = h.z + (ux * n + uz * c) * 72; if (Math.hypot(x - s.x, z - s.z) > 60 && d._stand(h, x, z, { y: h.y, p })) { setBran(d, x, z, s.x, s.z); return; } }
 };
 for (const k of ['road_dead', 'road_clear']) PAGES4B['p4.' + k] = turns('p4.' + k, { dist: 134, on: road, pic: calm });
+/** she calls from her lamp, far down the road: her face from the south, near, the ruins and the moon behind her (found by itself the picture stood half round her, in the mist); he answers with his face to us, the shield at his side */
+{ const T = PAGES4B['p4.road_dead']; PAGES4B['p4.road_dead'] = (d) => { const G = T(d), n = G[1]; if (d.sc.heroId === 'bran') return G;
+  G[0] = () => { const s = at(d, 'sera'); if (!s) return undefined; const E = [s.x - 34, s.hy + 2, s.z - 124]; return d._ray(E[0], E[1], E[2], s.x, s.hy, s.z) ? undefined : [E, [s.x - 30, s.hy + 1, s.z - 116], [s.x, s.hy - 13, s.z], [s.x, s.hy - 12, s.z], { see: [s.x - 60, s.z - 130] }]; };
+  G[1] = () => { const b = at(d, 'bran'); if (!b) return typeof n === 'function' ? n() : n; const E = [b.x - 24, b.hy + 2, b.z - 146]; return d._ray(E[0], E[1], E[2], b.x, b.hy, b.z) ? (typeof n === 'function' ? n() : n) : [E, [b.x - 22, b.hy + 1, b.z - 138], [b.x + 8, b.hy - 18, b.z], [b.x + 8, b.hy - 17, b.z], { see: [b.x - 30, b.z - 150], act: { bran: 'idle' } }]; }; return G; }; }
+/** the oath in 1697: the last dead lies at the east door behind the hunter, so Osvin is seen from there and not towards it */
+PAGES4B['p4.answer'] = (d) => { d.mark(1772, 1922, 1660, 2010); return [() => { const o = at(d, 'osvin'); if (!o || Math.hypot(o.x - 1660, o.z - 2010) > 40) return undefined; const E = [o.x + 70, o.hy + 3, o.z - 124]; return d._ray(E[0], E[1], E[2], o.x, o.hy, o.z) ? undefined : [E, [o.x + 66, o.hy + 2, o.z - 117], [o.x - 6, o.hy - 14, o.z], [o.x - 6, o.hy - 13, o.z]]; }]; };
 TO4B['p4.road_clear'] = { 0: 'bran', 1: 'sera' }; TO4B['p4.road_dead'] = { 1: 'sera' };

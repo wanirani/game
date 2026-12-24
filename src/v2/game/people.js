@@ -49,7 +49,7 @@ export class People {
     this.release(sc);
     for (const d of area.actors) this.join(sc, area, d, groundAt);
     this._spots(area, groundAt); this.waits = area.def?.waits ?? null;
-    if (this.waits !== null && this.waits.length > 0) { this.ground = groundAt; let p = this.byId('bran'); if (p === null && sc.cast.assets?.has('bran')) p = this.join(sc, area, { id: 'bran', model: 'bran', x: this.waits[0].x, z: this.waits[0].z, face: this.waits[0].face, pose: 'idle', solid: false, talk: null, when: 'p4_bran_free' }, groundAt); if (p === null) this.waits = null; else { p.wait = null; p.waits = true; } } else this.waits = null;   // PIECE 4: where Bran waits by himself
+    if (this.waits !== null && this.waits.length > 0) { this.ground = groundAt; let p = this.byId('bran'); if (p === null && sc.cast.assets?.has('bran')) p = this.join(sc, area, { id: 'bran', model: 'bran', x: this.waits[0].x, z: this.waits[0].z, face: this.waits[0].face, pose: 'idle', solid: false, talk: null, when: '-' }, groundAt); if (p === null) this.waits = null; else { p.wait = null; p.waits = true; } } else this.waits = null;   // PIECE 4: where Bran waits by himself
   }
   /** one person more: a row like those of area.actors (build's own; PIECE 2: the hunter at the chapel's door, duo.js) -> her entry | null */
   join(sc, area, d, groundAt) {
@@ -190,6 +190,7 @@ export class People {
         const cur = Math.atan2(a3.dz, a3.dx), ang = cur + wrapPi(Math.atan2(tz, tx) - cur) * (1 - Math.exp(-dt * 5)); a3.dx = Math.cos(ang); a3.dz = Math.sin(ang);
       }
       let want = p.act !== null && p.clip !== 'walk' ? p.act : this.talking === p && a3.asset.clips.talk1 && p.turns ? 'talk1' : p.pose === 'pack' && !packs && p.clip === 'pack' ? 'idle' : p.clip;
+      if (want === 'talk3' && p.act === null && dir && sc.host.piece >= 4 && dir.mode === 'talk' && !(dir.S !== null && dir.S.p === p)) want = 'idle';   // PIECE 4: the landlady's way of standing is a talking hand: while somebody else speaks it is still
       if (p.lamp && want !== p.clip && p.clip !== 'walk') want = want === 'talk1' || want === 'talk2' ? 'lantern_talk' : p.clip;   // PIECE 2: she speaks and listens with the lantern in her hand
       if (p.nap !== null && p.nap.wake !== null && p.act === null && want === p.nap.clip && dist < 170 && flag(p.nap.flag)) want = p.nap.wake;   // MEND 2: she has been woken: the same seat, the head up
       if (this.hand.id !== null && this.hand.id === p.id) want = this.hand.clip;

@@ -178,8 +178,8 @@ function covered(S, e, a) {
   e.hitDone = true; A.taken = true; A.takenT = 0; A.jolt = 1; const d = Math.sqrt(dx * dx + dz * dz) || 1; A.joltX = dx / d; A.joltZ = dz / d; A.hits++; if (A.mark === null) { A.dirX = -dx / d; A.dirZ = -dz / d; }
   S.hooks.spark?.(A.x - (dx / d) * 26, A.y + 62, A.z - (dz / d) * 26, 'guard'); openClasp(S, e, TUNE.bran.meet.open, 'bran'); S.emit('ally', A, 'great', e); S.emit('shake', 9); S.stop = Math.max(S.stop, 0.07); return true;
 }
-/** part III, two charges missed in a row: Bran comes into the third by himself. Nobody is held in this part for ever */
-const D3 = Object.freeze({ help: 2, helpAt: 0.5 });
+/** so many charges missed in a row (part I 4, II 3, III 2): Bran comes into the next by himself. Nobody is held in a part for ever, and who does not find the answer sees it (MEND, 24 Dec: before, only in III; a beginner won 28 of 100 single tries on 보통, now 41, the usual hand 92 as before) */
+const D3 = Object.freeze({ help: Object.freeze([9, 4, 3, 2]), helpAt: 0.5 });
 function comes(S) { const C = S.chooser, A = S.ally; if (C === undefined || C.n === 0 || !C.list.includes('bran') || C.due > 0 || S.kit.id !== 'kael' || (A.on && A.state === 'stand' && !A.taken)) return; C.mark = null; C.knight = null; C.due = 0.13; C.sure = true; }
 function strike(S, e, dt, c) {
   const a = e.atk, t0 = e.stateT;
@@ -187,7 +187,7 @@ function strike(S, e, dt, c) {
   else if (a.burn !== undefined && c.laid === 0 && t0 >= a.windup + a.strike * 0.5) {
     c.laid = 1; let q = c.fires[0]; for (let i = 0; i < 4; i++) if (!c.fires[i].on) { q = c.fires[i]; break; } q.on = true; q.x = e.x + e.dirX * 40; q.z = e.z + e.dirZ * 40; q.dx = e.dirX; q.dz = e.dirZ; q.len = a.burn.len - 40; q.y = e.gy; q.t = 0; q.life = a.burn.life; q.hit = e.hitDone; S.emit('burn', { id: e.kid, x: q.x, z: q.z, dx: q.dx, dz: q.dz, len: q.len, life: q.life });
   }
-  if (a.charge === true && c.part === 3 && c.missed >= D3.help && t0 < D3.helpAt && t0 + dt >= D3.helpAt) comes(S);
+  if (a.charge === true && c.missed >= D3.help[c.part] && t0 < D3.helpAt && t0 + dt >= D3.helpAt) comes(S);
   if (a.charge === true && t0 + dt >= a.windup && t0 < a.windup + a.strike && !e.hitDone && covered(S, e, a)) return;
   S.runAttack(e, dt);
   if (e.state !== 'attack' && a.charge === true && !c.answered) { c.missed++; c.answered = true; if (c.missed === 2 && !c.hint) { c.hint = true; S.emit('sunHint', { id: 'arena_n' }); } }   // nobody met it
