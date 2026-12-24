@@ -148,6 +148,7 @@ export const P4_EVENTS = [
   // ═════════ 231–239 당번방, 위층, 샛문 ═════════
   /* 25 */ { id: 'ev6_forge_enter', minute: '231-235', on: 'area.enter', match: { area: 'forge_now' }, if: ['!done:ev6_forge_enter'], steps: [
     ['banner', 'area', A.forge_now.name, A.forge_now.sub],
+    ['objective', 'find_groan'],                  // (he is down there now)
   ] },
   /* 26 */ { id: 'ev6_rolf', minute: '231-235', on: 'trigger', match: { event: 'post.rolf' }, if: ['!p4_seat_stone'], steps: [
     ['say', 'p4.rolf'],

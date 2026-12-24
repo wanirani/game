@@ -116,7 +116,7 @@ export class StoryHost {
       if (this.piece >= 2) { if (name === 'section.enter' && this.st.state.area && this.sc.area && this.sc.area.id !== this.st.state.area) { this._early = true; return; } if (name === 'area.enter' && this._early) { this._early = false; this.sc._secId = ''; } }
       if (this.held !== null) { if (this.held.length < 200) this.held.push([name, data]); }   // PIECE 2
       else try { this.st.story(name, data, this.api); } catch (e) { console.error('[v2g] story failed on', name, e); }
-      if (name === 'area.enter' && this.piece >= 4) this.sc._whens();   // (the runner knows the new area and its night only now)
+      if (name === 'area.enter' && this.piece >= 4) { this.sc._whens(); this._goalHere(); }   // (the runner knows the new area and its night only now)
       if (trip && trip === this.sc.area?.id && !this.st.busy) this.saveNow('travel');
     };
     this._onHide = () => { if (globalThis.document?.visibilityState === 'hidden') this.saveNow('hidden'); };
@@ -289,6 +289,12 @@ export class StoryHost {
   }
   /** MEND 3: a lesson that has lost its sense: gone at once, shown or waiting behind a talk (the bell of the knell stood on the screen for three more seconds when she had long been sent) */
   unteach(id) { const L = this.les; if (id === undefined || L.id === id) L.on = false; this.sc.hud.lessonDrop?.(id); }
+  /** PIECE 4: a goal that names the way into the other night is done when he stands there: the smith is the goal then, and the bell again when he rings himself home (he was told to do what he had just done) */
+  _goalHere() {
+    const s = this.st.state, o = s.objective, past = this.sc.area?.era === 'past', f = (k) => this.st.flag(k); let n = o;
+    if (past) { if (o === 'chain_to_past' || (o === 'gate_to_past' && f('p4_seat_stone'))) n = 'to_smith_past'; } else if (o === 'to_smith_past') n = f('p4_bern_sent') ? 'chain_to_past' : 'gate_to_past';
+    if (n !== o) { s.objective = n; this.objective = this.st.objectiveText?.() ?? this.objective; }
+  }
   /** MEND 3: she stands again (left alone on her knees too long), or he fell while she knelt: the goal is the fight's once more, the lesson of the knell and the bell's picture go */
   stood() { const id = this.les.id, s = this.st.state; if (id === 'knell' || id === 'bride_knell') { this.unteach(id); this.pillOn = false; } if (s.objective === 'send_bride') { s.objective = 'face_bride'; this.objective = this.st.objectiveText?.() ?? this.objective; } }
   _lessonTick() {

@@ -188,7 +188,7 @@ const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
   for (const [id, A] of Object.entries(ids.areas)) {
     const a = liveAreas[id]; if (!a) { owe(id, 'the whole area'); continue; }
     same(`${id} name, twin, night, music`, [a.name, a.twin ?? null, a.era, a.music ?? null], [A.name, A.twin, A.era, A.music]); same(`${id} room`, a.room, A.room);
-    const S1 = ids.sections[id.replace(/_(now|past)$/, '')] ?? {}; for (const s of a.stage.sections ?? []) if (S1[s.id] === undefined) bad.push(`${id}: section "${s.id}" is not in the sheet`); else same(`${id} section ${s.id}`, s.label, S1[s.id]);
+    const S1 = ids.sections[id.replace(/_(now|past)$/, '')] ?? {}; for (const s of a.stage.sections ?? []) if (S1[s.id] === undefined && s.own === true) seen++; /* a cut of the camera on a stair, named by the world itself */ else if (S1[s.id] === undefined) bad.push(`${id}: section "${s.id}" is not in the sheet`); else same(`${id} section ${s.id}`, s.label, S1[s.id]);
     for (const s of Object.keys(S1)) if (!(a.stage.sections ?? []).some((q) => q.id === s)) owe(id, 'section ' + s);
     for (const s of ids.spawns[id]) if (!a.spawns[s]) owe(id, 'spawn ' + s);
   }

@@ -423,7 +423,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 | 22 | `ev6_yard_now` | 228 | `section.enter` `{ id: 'yard' }` · `era:now`, `p4_slab_over` | the fort yard, tonight | — | banner `slab_changed`; two whistles in the smoke; wakes `yard_smiths`; objective `to_forge` | — |
 | 23 | `ev6_yard_clear` | 230.5 | `group.clear` `{ group: 'yard_smiths' }` | the fort yard, tonight | — | the wall beside the stair lights up under the falling ash (the letter); save | — |
 | 24 | `ev6_wall_letter` | 230.6 | `interact` `{ event: 'sign.wall' }` | the fort wall | the wall | chronicle `last_watch` | — |
-| 25 | `ev6_forge_enter` | 231 | `area.enter` `{ area: 'forge_now' }` · `!done:ev6_forge_enter` | the stair down | — | area banner; the seven strokes are near now: dust jumps from the beams with each | — |
+| 25 | `ev6_forge_enter` | 231 | `area.enter` `{ area: 'forge_now' }` · `!done:ev6_forge_enter` | the stair down | — | area banner; objective `find_groan`; the seven strokes are near now: dust jumps from the beams with each | — |
 | 26 | `ev6_rolf` | 232 | `trigger` `{ event: 'post.rolf' }` · `!p4_seat_stone` | 당번방 | the hunter (inner) | he turns his head first; the iron is black; lesson `iron_glow`; wakes `post_rolf` | — |
 | 27 | `ev6_rolf_up` | 233.5 | `play.backToPost` `{ id: 'rolf' }` | 당번방 | the hunter (inner) | he kneels, rises, goes back to his post, faces the wall again and lets him pass | — |
 | 28 | `ev6_roster` | 234 | `interact` `{ event: 'sign.roster' }` | the roster stone | the stone, the hunter (inner) | seven silver plates; chronicle `dawn_order` | — |
