@@ -7,6 +7,8 @@ import { modelOf } from '../char3d/standins.js';
 /** the numbers other files may need. slab: where it waits, how far it runs, and the top of it once it lies over the ditch (one step over the ground: it is FLOOR then) */
 /** the second ring of the fort is drawn from this z on (half way down the ranch's slope the haze still covers it) */
 const RING = 1500;
+/** the three lantern stands of the road tonight: [id, z of the ring in the middle of the road where her light is free, its radius, x and z of the post beside the road] (the light hung in the air without a post) */
+const LAMPS = [['stand_gate', 130, 150, 632, 150], ['stand_road', 340, 120, 640, 330], ['stand_ranch', 600, 130, 652, 602]];
 export const WEST = { up: 120, near: 2400, far: 2760, stair: [1180, 2850], slab: { x: 700, z: 2050, w: 160, d: 400, run: 330, top: 136 } };
 
 /** flags: p4_slab_over (both nights: the slab lies over the ditch) · p4_bran_joined (tonight: Greta is gone, the dead stand on the road home) */
@@ -25,7 +27,7 @@ export function west(era = 'now', flags = {}) {
     deco('hillroad', 0, 0, 0, { pts: ROAD, w: RW, kerb: false, ruts: now ? 1 : 0.8, seed: 5 }), deco('apron', -1100, -0.15, -700, { w: 3700, d: 712, mat: 'sod', cell: 200, k: 0.92 }),
     deco('milestone', 588, 0, 556), solid(566, 540, 44, 30, 0, 90), L(620, 60, 500, 260, now ? ASH : HONEY, now ? 0.5 : 0.7));
   // near at the side: tonight burnt trees and a scarecrow over the wall, that night a lamp on every bend and the finger post
-  if (now) add('road', deco('deadtree', 262, 0, 400, { h: 250 }), deco('deadtree', 1262, 0, 440, { h: 240, flip: true }), deco('scarecrow', 1246, 0, 250, { h: 150 }));
+  if (now) add('road', ...LAMPS.map(([, , , x, z]) => ({ t: 'prop', mesh: 'lanternstand', x, z, h: 138, solid: 14, solidZ: 12, solidH: 120, state: 0 })), deco('deadtree', 262, 0, 400, { h: 250 }), deco('deadtree', 1262, 0, 440, { h: 240, flip: true }), deco('scarecrow', 1246, 0, 250, { h: 150 }));
   else { for (const [x, z, side] of [[384, 236, 1], [1012, 424, -1], [396, 600, 1]]) add('road', deco('fortlamp', x, 0, z, { side }), solid(x - 10, z - 10, 20, 20, 0, 150), L(x + side * 26, 112, z - 26, 400, HONEY, 0.85)); add('road', deco('scarecrow', 1262, 0, 250, { h: 150 })); }
   // the fence of the field to the east: a strip 90 wide lies behind it, its gap (z 290..370) is where the dead come through and where Bran plants his shield
   for (const [z, d] of [[40, 250], [370, 330]]) add('road', { t: 'blocker', x: 1050, z, w: 14, d, y: 0, h: 700, low: true, fenced: true }, ...Array.from({ length: Math.round(d / 82) }, (_, i) => deco('charposts', 1057, 0, z + 41 + i * 82, { w: 78, n: 3, h: now ? 96 : 104, rot: 90 * D })));
@@ -136,7 +138,7 @@ export function west(era = 'now', flags = {}) {
     anchors: [...anchors, ...(now ? [{ id: 'cart_smoke', kind: 'smoke', x: 690, y: 40, z: 1180, size: 1.4 }, { id: 'stable_fire', kind: 'fire', x: 200, y: 0, z: 1316, size: 1.1, w: 60 }, { id: 'stable_embers', kind: 'embers', x: 380, y: 60, z: 1350, size: 2 }, { id: 'yard_embers', kind: 'embers', x: SX, y: UP + 10, z: SZ + 60, size: 2 }] : [{ id: 'hearth', kind: 'smoke', x: 420, y: 250, z: 1420, size: 1 }])],
     breakables: [],
     lightables: now ? (home ? [fog('fog_3', 480, 'road_home', { when: 'p4_bran_joined' })] : [fog('fog_1', 236, 'road'), fog('fog_2', 480, 'road')]) : [],
-    stands: now ? [{ id: 'stand_gate', x: 740, z: 130, r: 150 }, { id: 'stand_road', x: 740, z: 340, r: 120 }, { id: 'stand_ranch', x: 740, z: 600, r: 130 }] : [],   // her light is free on every side of the banks: who comes with an empty moon (after a fall) is never shut out or in (VERIFY1 P10)
+    stands: now ? LAMPS.map(([id, z, r, x1, z1]) => ({ id, x: 740, z, r, at: [x1, z1] })) : [],   // her light is free on every side of the banks: who comes with an empty moon (after a fall) is never shut out or in (VERIFY1 P10)
     changing: now && !over ? [] : [slabRow],
   };
 }

@@ -329,7 +329,8 @@ export class StoryHost {
   /** PIECE 4: a picture has set the hunter somewhere else in one step (stagecam.js mark): if a stair higher than 30 px over his old feet is there he stood inside it and fell for ever (Markus's relief, in the corridor) */
   _feet() {
     const h = this.sc.sim?.hero, W = this.sc.W; if (!h || !W) return; const dx = h.x - this.feetX, dz = h.z - this.feetZ; this.feetX = h.x; this.feetZ = h.z;
-    if (dx * dx + dz * dz < 1600 || Number.isFinite(groundAt(W, h.x, h.z, h.y + 30))) return;
+    if (dx * dx + dz * dz < 1600) return; const M = this.sc.sim.mv; if (M) for (let i = 0; i < M.flames.length; i++) M.flames[i].t = 0;   // (set down beside or in a fire: it begins with its pause, as after a fall)
+    if (Number.isFinite(groundAt(W, h.x, h.z, h.y + 30))) return;
     const g = groundAt(W, h.x, h.z, h.y + 90); if (!Number.isFinite(g)) return;
     h.y = h._py = g; h.vy = 0; h.onGround = true; if (h.safe) { h.safe.x = h.x; h.safe.y = g; h.safe.z = h.z; } this.sc.visY = this.sc.visYP = g;
   }

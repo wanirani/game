@@ -33,7 +33,7 @@ export function initLights(S) {
     if (o.area) { o.boxes = box(o.id, b.x0, b.x1, b.z0, b.z1, y, 220); for (const k of o.boxes) k.solid = !o.lit; S.passN++; }
     S.lits.push(o);
   }
-  for (const q of arr(W.stands)) S.stands.push({ id: q.id, x: q.x, z: q.z, r: q.r ?? TUNE.standR });
+  for (const q of arr(W.stands)) S.stands.push({ id: q.id, x: q.x, z: q.z, r: q.r ?? TUNE.standR, at: q.at ?? null });   // at: [x, z] of the post, when it does not stand in the middle (a picture's word only: nightfx.js)
   for (const q of arr(W.wind)) {
     const o = { id: q.id, x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1, period: q.period ?? 6, gust: q.gust ?? 1.2, hard: q.hard !== false, from: q.from ?? 0, group: null, on: q.on !== undefined ? !!q.on : !q.when || !W.flags || on(q.when, W.flags), live: false, t: 0.5, phase: 0 }; o.t = 0;
     for (const l of S.lits) if (l.kind === 'candle' && l.x >= o.x0 && l.x <= o.x1 && l.z >= o.z0 && l.z <= o.z1) { o.group = l.group; break; }
