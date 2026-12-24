@@ -749,3 +749,5 @@ G-M6 · G-M7 · F12 와 `possession` 은 씨앗 하나만 보면 값이 크게 �
 - 스타일 상점과 언어유희 이름을 본 게임에 합쳤다(아직 시험판에는 없음). 산 스타일의 **움직임은 아직 없다**: `src/gfx/chars/stylemove.js` 가 빈 파일이다. 움직임이 들어가기 전에는 상점을 올리지 않는다.
 - 다음: 동작 담당(p1/motion)이 끝나면 `.work/p3_moves.js`(환호 · 세리머니 17 · 슛 폼 9 · 드리블 9) → 여섯 갈래 합치기 `.work/merge3.py` → `.work/p7_finish.js`(끊김 없애기 → 검토 둘 → 고치기 → 확인 → 시험판 7).
 - 합치기 연습에서 손으로 볼 곳은 다섯 파일뿐이었다: assets/manifest.json, gfx/chars.js, gfx/fx/ents.js, ui/career_art.js, ui/screens/career_parts.js.
+- (22:50 KST) 동작 담당의 결과를 본 게임에 합쳤다. 나빠진 것(디딘 발 미끄러짐, 잦은 클립 바뀜)은 다음 묶음의 동작 담당이 고친다.
+- 환호 · 세리머니 · 슛 폼 · 드리블 묶음 시작: 워크플로 `wf_290a401e-bc9`, 대본 `.work/p3_moves.js`, 진행 기록은 scratchpad/p3/{cheer,forms} 옆의 PROGRESS 파일.
