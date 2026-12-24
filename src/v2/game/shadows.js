@@ -172,6 +172,7 @@ export class Shadows {
     const c = sc.cam, h = sc.sim.hero, L = sc.actors, PL = sc.people.list; this.nPick = 0; this._bound = false; this._left = PER_FRAME;
     for (let i = 0; i < L.length; i++) { const ac = L[i], e = ac.e; ac.shK = 0; if (!ac.vis || e.hid || ac.kind === 'grave_ghost' || ac.gpu.shadowless || (e.alpha !== undefined && e.alpha < 0.25)) continue; const x = e.x - c.tx, z = e.z - c.tz, d2 = x * x + z * z; if (d2 < 1300 * 1300) this._offer(ac, d2); }
     for (let i = 0; i < PL.length; i++) { const p = PL[i]; p.a3.shK = 0; if (!p.on || !p.vis || p.a3.opt.alpha < 0.5) continue; const x = p.x - c.tx, z = p.z - c.tz, d2 = x * x + z * z; if (d2 < 1300 * 1300) this._offer(p.a3, d2); }
+    { const q = sc.ally?.body; if (q && q.vis && q.a3.opt.alpha > 0.5) { q.a3.shK = 0; this._offer(q.a3, 0); } }   // PIECE 4 (CALL): he who is called
     const ha = sc.heroA, hk = Math.abs(h.x - h._px) > 250 || Math.abs(h.z - h._pz) > 250 ? 1 : a;
     { const x = h._px + (h.x - h._px) * hk, z = h._pz + (h.z - h._pz) * hk, y = hk === 1 && a !== 1 ? h.y : sc.visYP + (sc.visY - sc.visYP) * hk, r = this._share(x, y, z), al = (ha.opt.alpha ?? 1) * (Number.isFinite(h._gy) ? Math.max(0.45, 1 - Math.max(0, y - h._gy) / 260) : 1);   // (in a jump it lets go of the feet and grows faint)
       ha.shK = 0; this._body(ha, 0, x, y, z, MOON, A_MOON * al * (1 - 0.86 * ss(0.4, 0.85, r)), dt, true); if (r > 0.18 || this._has(ha, 1)) { this._share(x, y, z); this._body(ha, 1, x, y, z, this.lb, A_LAMP * al * ss(0.2, 0.62, r), dt, true); } }

@@ -43,6 +43,8 @@ Inputs: skillHeld, callPick (undefined, -1 or index).
 Events: call(hero,who,'start'|'cast'); ally(A,'sign'|'land'|'jolt'|'great'|'shot'|'haul'|'relief'|'go'|'gone',e?); wheel('open'|'pick'|'call'|'cancel'|'cut'|'none',i).
 game/allyshow.js AllyShow; ui/wheel.js createWheel. Test page: ?piece=4&callers=sera,bran. Tools: call_rules_test.mjs, call_look.mjs. Pictures: /tmp/claude-0/v4/call/.
 
+AGAINST PIECE4.md (finished after I built; read now, only its call and wheel parts). It differs from my brief or build in: the button words 「등불」/「방패」 (built: 「세라」/「브란」, as my brief says); the lesson texts and keys bran_call, sun_mark, wheel (built: bran, wheel; none for the mark); foes sought within 260 (built 420, BRAN.aim); levels from callLvs.bran (built: constants); toast bran_past in 1697; event payload ally{who,how,id}. I changed none of these; decide in round 1.
+
 STILL NOT GOOD
 Never played by hand in a real fight or on the device, nor timed at 120 Hz. onHaul and onRelief have no foe that uses them yet. The bust, small, hides part of the half sun on the button.
 

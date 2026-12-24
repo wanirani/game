@@ -93,7 +93,7 @@ const BRIDE = {
 };
 /** a pose of the upper body over this body's own standing legs, made when it is first needed (held.js: what is handed over) -> true when the body has it */
 export function overIdle(a3, name, spec) {
-  const C = a3.asset.clips; if (C[name]) return true; const was = a3.rig.put(), c = under(a3.rig, name, C.idle, spec); a3.rig.back(was); if (!c) return false; C[name] = c; return true;
+  const C = a3.asset.clips; if (C[name]) return true; const rig = a3.rig, held = rig.hold ?? null, was = (rig.hold = null, rig.put()), c = under(rig, name, C.idle, spec); rig.hold = held; rig.back(was); if (!c) return false; C[name] = c; return true;
 }
 // The dead of the convent (1.64 m, shoulders at 1.33): head bowed, hands one in the other. The veil is lifted with both hands, then she reaches.
 const N0 = { spine: [4, 0, 0], spine2: [5, 0, 0], neck: [8, 0, 0], head: [13, 0, 0], L: [0.045, 1.03, 0.25], R: [-0.035, 1.0, 0.27], handL: [0, -30, 0], handR: [0, 30, 0], root: [0, 0, 0] };

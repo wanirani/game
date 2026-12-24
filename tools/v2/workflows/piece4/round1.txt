@@ -8,7 +8,9 @@ LANES AND FILES (nobody else writes them)
  WEST        src/v2/world/** except lab2.js · src/v2/env/{fort,iron}.js · src/v2/env/skins.js (only new rows) · tools/v2/world_*.mjs, chapter_reach.mjs · docs/v2/AREA_FORMAT.md
  IRON-RULES  src/v2/play/** (sim.js too) · new tools/v2/forge_rules_test.mjs · tools/v2/{balance3d,balance3d_players,play_bot,play_rules_test,call_rules_test,bran_rules_test}.mjs · docs/v2/PLAY_API.md
  HOST        src/v2/game/** except cast.js and ambience.js · new src/v2/game/movers.js · src/v2/world/lab2.js · src/v2/ui/{model,mapview,pad}.js at the named places only · new tools/v2/chapter5_play.mjs · docs/v2/ENGINE_API.md
- Still at work from round 0: BODIES2 owns assets/v2/char3d/**, src/v2/char3d/{oath,oathclips,standins,held,hands,cloth,seats}.js and src/v2/game/cast.js until 15:25 UTC. Nobody of round 1 touches them.
+ STATE AT 13:35 UTC (main session): round 0 is done, all of it has REPORT parts: logs/{switch,bodies,bodies2,bran,call,iron}.md. BODIES2 ended at 13:31: the table who carries what stands (cast.load([{ model: 'ember_knight', who: [ids] }]); cast.actor('ember_knight', null, { who }); ids in src/v2/char3d/brothers.js). ALREADY IN THE TREE, do not apply again: logs/call.md edit A (call_requests.patch: motion.js `fell`, shadows.js for the one who is called), logs/bodies2.md's row greta in P_OWN (no row for chain_smith, on purpose) and rig.hold = null in clips2.js and rope.js. STILL OPEN: call.md B (IRON-RULES), C and D (HOST, STORY), iron.md EDITS NEEDED (HOST), bran.md's lines in game/index.js (HOST).
+ VERIFY0 checks round 0 since 13:32 in a frozen copy of the tree and writes exact edits into logs/verify0.md as it finds them. HOST and IRON-RULES read that file at minutes 30, 60 and 90: a finding in your files is yours; write "in" behind it.
+ char3d/** and assets/v2/char3d/** have no owner now: touch them only for a fault that stops you, and say so in your report. game/cast.js: HOST, for rows only.
  Nobody owns in this round: feel/**, fx/**, title/**, the rest of ui/** and env/**.
 
 WHO MAY START BEFORE THE CHECK OF ROUND 0 HAS ENDED
