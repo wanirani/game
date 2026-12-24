@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { openGame, argsOf } from './chapter4_page.mjs';
 
 const args = argsOf(process.argv.slice(2)), ROOT = String(args.root ?? new URL('../..', import.meta.url).pathname), SAVES = String(args.saves ?? '/tmp/claude-0/v3d/chain_rel4/chapter1/saves');
-const DEVS = String(args.devices ?? 'fold_open,phone2').split(','), NEED = String(args.save ?? '008');
+const DEVS = String(args.devices ?? 'fold_open,phone2').split(','), NEED = String(args.save ?? '014');
 let bad = 0, good = 0; const ok = (n, c, d = '') => { console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}`); if (c) good++; else bad++; };
 const f = fs.readdirSync(SAVES).find((x) => x.startsWith(NEED + '_')); if (!f) throw new Error('no save ' + NEED + ' in ' + SAVES);
 const raw = JSON.parse(fs.readFileSync(SAVES + '/' + f, 'utf8')), sv = raw.save ?? raw, SAVE = typeof sv === 'string' ? sv : JSON.stringify(sv);
@@ -15,10 +15,11 @@ for (const dev of DEVS) {
   const G = await openGame({ root: ROOT.replace(/\/$/, ''), res: 0.35, device: dev });
   try {
     await G.boot(SAVE);
-    const vp = await G.ev(() => [innerWidth, innerHeight]); await G.page.touchscreen.tap(vp[0] * 0.5, vp[1] * 0.3); await G.run(12, 'never');
+    const vp = await G.ev(() => [innerWidth, innerHeight]); await G.settle(); await G.page.touchscreen.tap(vp[0] * 0.5, vp[1] * 0.3); await G.run(90, 'never'); await G.settle();   // (what the save opens with - a talk, a lesson, a cut - is over first)
     const r = await G.ev(() => {
       const v = __v2, g = __game, sc = v.scene, h = sc.sim.hero, out = {}; g._pageHidden = true;
       for (const e of sc.sim.enemies) { e.hp = 0; if (!e.dead && e.state !== 'dead') sc.sim._kill(e); }
+      for (let i = 0; i < 600 && (sc.host.st.busy || sc.hud.modal || sc.host.locks() || sc.locked); i++) g.tick(1 / 60); for (let i = 0; i < 90; i++) g.tick(1 / 60);   // (felling them may end a fight of the story: its talk and its cut run first)
       const pad = () => sc.hud.metrics().pad, M = pad(), Z = M.stick, R = Z.r, cx = Math.round(Z.cx), cy = Math.round(Z.cy);
       const fire = (t, id, x, y) => window.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: 'touch', isPrimary: id === 21, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: t === 'pointerup' ? 0 : 1, width: 12, height: 12, pressure: t === 'pointerup' ? 0 : 0.5 }));
       const tick = (n) => { const x0 = h.x, z0 = h.z; for (let i = 0; i < n; i++) g.tick(1 / 60); return Math.round(Math.hypot(h.x - x0, h.z - z0)); };

@@ -84,6 +84,7 @@ if (PIECE > 1) bot('ch2', 'chapter2_play.mjs', arg('--ch2-to', 'ev4_inn_night_1'
 add('states', 'page', 2, 1500, () => { const f = saveAfter(S('chapter1/saves'), 'ev_boss_flee'); return f ? ['node', T + 'chapter_states.mjs', '--save', f, '--out', S('states')] : undefined; }, { needs: ['ch1'] });
 for (const d of ['fold_open', 'phone2']) add('screens_' + d, 'page', 2, 1800, () => ['node', T + 'screens_check.mjs', '--devices', d, '--saves', S('chapter1/saves'), '--out', S('screens')], { needs: ['ch1'] });
 add('screens_cross', 'page', 2, 900, () => ['node', T + 'screens_verify.mjs', '--only', 'cross', '--saves', S('chapter1/saves'), '--out', S('screens_verify')], { needs: ['ch1'] });
+add('thumb', 'page', 1, 400, () => ['node', T + 'thumb_check.mjs', '--saves', S('chapter1/saves')], { needs: ['ch1'] });   // 12-24: a thumb that stays on the glass through a talk, a panel, a cut
 add('whip_bell', 'page', 2, 900, () => ['node', T + 'whip_bell.mjs', '--devices', 'fold_open', '--saves', S('chapter1/saves'), '--out', S('whip_bell')], { needs: ['ch1'] });
 // chapter 2 as AUDIT proves it (every row of the story in the page, apps closed in the middle of a scene, the fights' balance), and the pictures of every talk and film of it (three heads may be outside: temper_home 2 to 4 show the smith's chest)
 if (PIECE > 1) add('chapter4', 'page', 4, 3000, () => ['bash', T + 'chapter4_chain.sh', S('chapter4')]);
