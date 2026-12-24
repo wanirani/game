@@ -16,8 +16,10 @@ export const DIFFICULTY_IDS = Object.freeze(['story', 'normal', 'red']);
  * WHAT A BLOW WEIGHS IN CHAPTER 5 (BALANCE, round 5), by the group of the foe: damage times this, after the difficulty. The common dead were made for a hunter of 100 health; he comes to the ranch with 200, and the usual hand lost 3 to 12 % of it
  * in most fights there. A group that is not named here (all of chapters 1 and 4) strikes as its row says, with the row itself. Never health, never a wind-up. Measured: tools/v2/workflows/piece4/logs/tune.md, "BALANCE 5"
  */
-export const WEIGHT = Object.freeze({ road_bones: 1.7, road_ghosts: 1.8, ranch_chain: 1.2, cart_corpses: 1.2, yard_smiths: 1.2, post_rolf: 2.2, gate_rush: 1.4, side_dead: 2, forge_dead: 1.5, coal_bones: 1.9, rolf_again: 2.2, post_twins: 2.2, post_bern: 1.7, chain_waves: 1.1,
-  gap_bats: 1.5, corridor_bones: 2, post_loren: 2.2, post_markus: 1.8, fire_bones: 2, captain: 1.2, road_dead: 1.1 });
+export const WEIGHT = Object.freeze({ road_bones: 1.9, road_ghosts: 1.8, ranch_chain: 1.3, cart_corpses: 1.2, yard_smiths: 1.2, post_rolf: 2.2, gate_rush: 1.4, side_dead: 2, forge_dead: 1.5, coal_bones: 1.9, rolf_again: 2.2, post_twins: 2.2, post_bern: 1.7, chain_waves: 1.2,
+  gap_bats: 1.5, corridor_bones: 1.8, post_loren: 2, post_markus: 1.6, fire_bones: 1.7, captain: 1.35, road_dead: 1.2, door_dead: 1.15 });
+/** and once more on these groups under the red moon: with its own 1.2 alone the good hand fell 0.7 times in the chapter (BALANCE, round 5) */
+export const WEIGHT_RED = 1.35;
 let cur = DIFFICULTY.normal;
 const made = { story: new Map(), red: new Map() };   // attack of the table -> the same blow in this difficulty (made once, the first time it is struck)
 export function setDifficulty(id) { cur = Object.hasOwn(DIFFICULTY, id) ? DIFFICULTY[id] : DIFFICULTY.normal; return cur.id; }
@@ -25,7 +27,7 @@ export function difficulty() { return cur; }
 const heavy = new Map();   // factor -> { normal, story, red }: row -> the same blow, heavier (made once, the first time it is struck)
 function heavier(a, k) {
   let T = heavy.get(k); if (T === undefined) { T = { normal: new Map(), story: new Map(), red: new Map() }; heavy.set(k, T); }
-  const M = T[cur.id]; let b = M.get(a); if (b === undefined) { b = atkOf(a); b = Object.freeze({ ...b, diff: cur.id, dmg: a.dmg > 0 ? Math.max(1, Math.round(a.dmg * k * cur.dmg * (cur.id === 'red' && a.redK !== undefined ? a.redK : 1))) : a.dmg }); M.set(a, b); }
+  const M = T[cur.id]; let b = M.get(a); if (b === undefined) { b = atkOf(a); b = Object.freeze({ ...b, diff: cur.id, dmg: a.dmg > 0 ? Math.max(1, Math.round(a.dmg * k * (cur.id === 'red' ? WEIGHT_RED : 1) * cur.dmg * (cur.id === 'red' && a.redK !== undefined ? a.redK : 1))) : a.dmg }); M.set(a, b); }
   return b;
 }
 /** the blow `a` (a row of enemies.js) as it is struck in the difficulty in force. normal = the row itself */

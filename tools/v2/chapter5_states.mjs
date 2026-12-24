@@ -57,7 +57,7 @@ try {
       for (const q of L) {
         const was = told(q.save); let s = (await G.boot(q.save), await look()), again = ''; const twice = s.rows.filter((r) => was.has(r) && ROW.get(r)?.once !== false);
         if (!s.done.includes(id)) { const r = await actOf(i, [id]); again = ` · by his act again (${STEPS[i]}${r.fail ? ': ' + r.fail : ''})`; s = await look(); }
-        const miss = end.flags.filter((x) => !f0.flags.includes(x) && !s.flags.includes(x)), F = [fault(s), s.done.includes(id) ? '' : 'the row was never told', miss.length ? 'flags missing ' + miss.join(' ') : '', s.obj === end.obj || s.obj === w.obj ? '' : `goal ${s.obj}, not ${end.obj}`, twice.length ? 'told twice: ' + twice.join(' ') : ''].filter(Boolean).join(' · ');
+        const miss = end.flags.filter((x) => !f0.flags.includes(x) && !s.flags.includes(x)), F = [fault(s), s.done.includes(id) || ROW.get(id)?.once === false /* (a row that may run again is never written down) */ ? '' : 'the row was never told', miss.length ? 'flags missing ' + miss.join(' ') : '', s.obj === end.obj || s.obj === w.obj ? '' : `goal ${s.obj}, not ${end.obj}`, twice.length ? 'told twice: ' + twice.join(' ') : ''].filter(Boolean).join(' · ');
         ok(!F, `${id} hidden at tick ${q.n} of ${w.t}: ${s.area} ${s.x},${s.z},${s.y} · ${s.obj}${again}${F ? ' · ' + F : ''}`);
       }
     }
