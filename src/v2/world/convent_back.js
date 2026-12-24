@@ -3,7 +3,7 @@
 // What the films and the stage look at stands in docs/v2/AREA_FORMAT.md 17.3.
 
 /** the places at the table, from its middle (x 8350, z 1110): [along, side (-1 = towards the camera), 'own' = his bowl]. The seven others are the seven's; in this order their cups stand in a row when the wood has gone */
-export const SUPPER = { places: [[-290, -1], [-200, -1, 'own'], [-120, -1], [-100, 1], [70, -1], [110, 1], [250, -1], [290, 1]], rowAt: [-258, -172, -86, 0, 86, 172, 258], cups: true };
+export const SUPPER = { places: [[-290, -1], [-200, -1, 'own'], [-120, -1], [-100, 1], [70, -1], [110, 1], [250, -1], [290, 1]], rowAt: [-258, -172, -86, 0, 86, 172, 258], cups: true, cloth: true };
 /** 1697: the bowl at the near corner stands before the youngest (films2.js supper: x 8136, the far bench): she sat before bare boards */
 export const SUPPER_1697 = { ...SUPPER, places: SUPPER.places.map((p) => (p[0] === -290 ? [-214, 1] : p)) };
 

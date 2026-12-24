@@ -38,18 +38,19 @@ function loaf(G, x, y, z, T) {
 
 /** a flat stuffed cushion on a bench: what one sits on is seen from every side (12-24: table, bench and floor are one dark wood; whoever sat there seemed to hang in the air) */
 function cushion(G, x, y, z, T) {
-  const a = 23, b = 11.5, i = 3.6, h = 3.4, O = [[-a, -b], [a, -b], [a, b], [-a, b]], I = [[-a + i, -b + i], [a - i, -b + i], [a - i, b - i], [-a + i, b - i]], N = [[0, 0.5, -0.86], [0.86, 0.5, 0], [0, 0.5, 0.86], [-0.86, 0.5, 0]], lo = (p) => [x + p[0], y, z + p[1]], hi = (p) => [x + p[0], y + h, z + p[1]], t = { tint: T, vary: 0.06, keep: true };
-  const S = [[-a + 8, 0], [a - 8, 0]], up = (p) => [x + p[0], y + h + 1.1, z + p[1]], R = { tint: T.map((v) => v * 0.52), vary: 0, keep: true };   // (a ridge along its middle; a dark seam round its rim)
-  G.quad4('cloth', hi(I[0]), hi(I[1]), up(S[1]), up(S[0]), [0, 0.99, -0.12], { ...t, k: 1.0 }); G.quad4('cloth', hi(I[3]), hi(I[2]), up(S[1]), up(S[0]), [0, 0.99, 0.12], { ...t, k: 1.14 }); for (const [e, f, g] of [[0, 3, 0], [1, 2, 1]]) G.tri('cloth', hi(I[e]), hi(I[f]), up(S[g]), [g ? 0.14 : -0.14, 0.99, 0], { ...t, k: 1.06 });
-  for (let k = 0; k < 4; k++) { const m = (k + 1) % 4, c = (p, q) => [(p[0] * 2 + q[0]) / 3, (p[1] * 2 + q[1]) / 3], A = c(O[k], I[k]), B = c(O[m], I[m]), md = (p) => [x + p[0], y + h * 0.42, z + p[1]]; G.quad4('cloth', lo(O[k]), lo(O[m]), md(B), md(A), N[k], R); G.quad4('cloth', md(A), md(B), hi(I[m]), hi(I[k]), N[k], { ...t, k: 0.8 }); }
+  const C = [[1, -1], [1, 1], [-1, 1], [-1, -1]], P = []; for (let q = 0; q < 4; q++) for (let k = 0; k < 4; k++) P.push([C[q], (q - 1) * 1.5708 + k * 0.5236]);   // (a rounded oblong: four points to a corner)
+  const ring = (a, b, r, h, up) => P.map(([c, t]) => { const n = [Math.cos(t) * (1 - up), up, Math.sin(t) * (1 - up)], l = Math.hypot(...n); return [[x + c[0] * (a - r) + Math.cos(t) * r, y + h, z + c[1] * (b - r) + Math.sin(t) * r], [n[0] / l, n[1] / l, n[2] / l]]; });
+  const R = [ring(21.4, 10.4, 5, 0, 0.05), ring(23, 12, 5.6, 1.7, 0.2), ring(21.6, 10.6, 5.4, 3.2, 0.62), ring(16, 5.6, 4, 4.4, 0.93)], n = P.length, t = { tint: T, vary: 0, keep: true };
+  for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) { const m = (i + 1) % n, [a, na] = R[k][i], [b, nb] = R[k][m], [c, nc] = R[k + 1][m], [d, nd] = R[k + 1][i]; G.quad4('cloth', a, b, c, d, na, { ...t, ua: SX, va: k === 2 ? SZ : UP, ns: [na, nb, nc, nd], k: k === 0 ? 0.6 : k === 1 ? 0.84 : 1.04 }); }
+  for (let i = 0; i < n; i++) G.tri('cloth', R[3][i][0], R[3][(i + 1) % n][0], [x, y + 4.6, z], UP, { ...t, ua: SX, va: SZ, k: 1.1 });
 }
-/** a linen runner along a table, three red threads at each end, its ends hanging down: the bread and the candle stand on it */
+/** a linen runner along a table, three red threads at each end, its ends hanging down: the bread and the candles stand on it, and the board is told from the benches and the floor. top(x) = the height of the board there, T(colour) = the colour of that hour */
 function runner(G, x0, x1, y, top, z, T) {
-  const n = 12, L = T === true ? [0.94, 0.88, 0.76] : T, R = [0.66, 0.2, 0.16], q = 11.6, Y = top + 0.75, at = (i) => x0 + (x1 - x0) * i / n, u = (i, k) => ({ tint: L, vary: 0, keep: true, k: 0.94 + 0.1 * hash(i, 7) + k });
-  for (let i = 0; i < n; i++) G.quad4('cloth', [at(i), Y, z - q], [at(i + 1), Y, z - q], [at(i + 1), Y, z + q], [at(i), Y, z + q], UP, u(i, 0));
+  const n = Math.max(10, Math.round((x1 - x0) / 26)), q = 11.6, at = (i) => x0 + (x1 - x0) * i / n, Y = (px) => top(px) + 0.75, L = T([0.94, 0.88, 0.76]), R = T([0.66, 0.2, 0.16]), strip = (a, b, c, k, up = 0) => G.quad4('cloth', [a, Y(a) + up, z - q], [b, Y(b) + up, z - q], [b, Y(b) + up, z + q], [a, Y(a) + up, z + q], UP, { ua: SX, va: SZ, tint: c, vary: 0, keep: true, k });
+  for (let i = 0; i < n; i++) strip(at(i), at(i + 1), L, 0.94 + 0.1 * hash(i, 7));
   for (const [e, d] of [[x0, 1], [x1, -1]]) {
-    for (const s of [10, 14, 21]) G.quad4('cloth', [e + d * s - 0.9, Y + 0.12, z - q], [e + d * s + 0.9, Y + 0.12, z - q], [e + d * s + 0.9, Y + 0.12, z + q], [e + d * s - 0.9, Y + 0.12, z + q], UP, { tint: R, vary: 0, keep: true });
-    const f = d > 0 ? WEST : EAST, x = e - d * 0.7; G.quad4('cloth', [x, Y - 15, z - q + 0.8], [x, Y - 15, z + q - 0.8], [x, Y, z + q], [x, Y, z - q], f, { tint: L, vary: 0, keep: true, k: 0.8 }); for (const s of [9.4, 12]) G.quad4('cloth', [x - d * 0.15, Y - s - 1, z - q + 0.6], [x - d * 0.15, Y - s - 1, z + q - 0.6], [x - d * 0.15, Y - s, z + q - 0.6], [x - d * 0.15, Y - s, z - q + 0.6], f, { tint: R, vary: 0, keep: true, k: 0.8 });
+    for (const s of [10, 14, 21]) strip(e + d * s - 0.9, e + d * s + 0.9, R, 1, 0.12);
+    const f = d > 0 ? WEST : EAST, x = e - d * 0.7, t = Y(e), hang = (a, b, o, c) => G.quad4('cloth', [x - d * o, Math.max(y + 0.4, t - b), z - q + 0.7], [x - d * o, Math.max(y + 0.4, t - b), z + q - 0.7], [x - d * o, Math.max(y + 0.4, t - a), z + q - 0.4], [x - d * o, Math.max(y + 0.4, t - a), z - q + 0.4], f, { tint: c, vary: 0, keep: true, k: 0.8 }); hang(0, 15, 0, L); for (const s of [9.4, 12]) hang(s, s + 1, 0.15, R);
   }
 }
 
@@ -121,8 +122,8 @@ Object.assign(PROPS, {
       for (let i = 0; i < Math.max(2, Math.round(w / 180)); i++) { const m = Math.max(2, Math.round(w / 180)), px = x0 + 22 + (w - 54) * i / (m - 1); B(px, y, z - d / 2 + 8, px + 10, y + h - 6, z - d / 2 + 18, 0.72); B(px, y, z + d / 2 - 18, px + 10, y + h - 6, z + d / 2 - 8, 0.6); B(px - 2, y, z - d / 2 + 5, px + 12, y + 5, z + d / 2 - 5, 0.7); }
       B(x0 + 24, y + 15, z - 3, x1 - 24, y + 21, z + 3, 0.6);
       if (!old) G.quad4('wood', [x0 + 2, y + h - 3, z - d / 2 + 2], [x1 - 2, y + h - 3, z - d / 2 + 2], [x1 - 2, y + h - 3, z + d / 2 - 2], [x0 + 2, y + h - 3, z + d / 2 - 2], UP, { tint: W, vary: 0, keep: true, k: 0.3 });   // (his knees were seen through the seams of the board)
-      for (const [u, s] of o.pads ?? []) cushion(G, x + u, y + 29.2, z + s * (d / 2 + 17), o.padTint ?? [0.8, 0.58, 0.34]);
-      if (o.cloth && !old) runner(G, x0, x1, y, y + h, z, o.cloth);
+      for (const [u, s] of o.pads ?? []) cushion(G, x + u, y + 29.2, z + s * (d / 2 + 17), o.padTint ?? [0.72, 0.24, 0.2]);
+      if (o.cloth) runner(G, x0, x1, y, (px) => sag(px, y + h), z, (c) => (old ? mix(T(c), [0.4, 0.37, 0.36], age) : c));
       for (const s of o.benches ?? [-1, 1]) { const bz = z + s * (d / 2 + 17), m = Math.max(1, Math.round((w - 40) / 220)); for (let j = 0; j < m; j++) { const a = x0 + 20 + (w - 40) * j / m, b = a + (w - 40) / m; B(a + 1, y + 24, bz - 10, b - 1, y + 29, bz + 10, 0.95, old ? 1.12 : 2.1); for (const px of [a + 16, b - 22]) B(px, y, bz - 8, px + 6, y + 24, bz + 8, 0.7); } }
     }
     let nc = 0; const row = o.rowAt ?? [];
