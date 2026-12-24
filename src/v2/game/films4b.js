@@ -160,12 +160,14 @@ const close = (d, S, L, o = {}) => {
   }
   return P;
 };
+/** to whom a page is said when it is not the nearest one (films2.js TO) */
+export const TO4B = { 'p4.hammer.1': { 0: 'hadwin', 1: 'hadwin', 2: 'kael' }, 'p4.hammer.2': { 0: 'hadwin', 1: 'kael', 2: 'hadwin' } };
 /** every page of this talk: he who speaks, before him the one he speaks to. o = { dist: [per page] | number, on(d), pic(d, who, i): what the bodies do } */
 const turns = (key, o = {}) => (d) => {
   const V = d.host.STORY?.DIALOGS?.[key], p = (Array.isArray(V) ? V : [V]).flatMap((v) => v?.pages ?? []), G = []; o.on?.(d);
   for (let i = 0; i < p.length; i++) {
     const who = p[i][0], dist = Array.isArray(o.dist) ? o.dist[i] : o.dist; if (i > 0 && p[i - 1][0] === who && !Array.isArray(o.dist)) { G.push('keep'); continue; }
-    G.push(() => { const S = at(d, who) ?? at(d, LEAD(d)); if (!S) return undefined; let L = null, m = 1e9; for (const q of [...p.map((r) => r[0]), LEAD(d)]) { if (q === who) continue; const b = at(d, q); if (!b || (b.x === S.x && b.z === S.z)) continue; const l = Math.hypot(b.x - S.x, b.z - S.z); if (l < m) { m = l; L = b; } } const P = close(d, S, L, { dist }); if (P && o.pic) P.push(o.pic(d, who, i)); return P; });
+    G.push(() => { const S = at(d, who) ?? at(d, LEAD(d)); if (!S) return undefined; const to = TO4B[key]?.[i]; let L = to !== undefined ? at(d, to) : null, m = L ? -1 : 1e9; for (const q of [...p.map((r) => r[0]), LEAD(d)]) { if (q === who) continue; const b = at(d, q); if (!b || (b.x === S.x && b.z === S.z)) continue; const l = Math.hypot(b.x - S.x, b.z - S.z); if (l < m) { m = l; L = b; } } const P = close(d, S, L, { dist }); if (P && o.pic) P.push(o.pic(d, who, i)); return P; });
   }
   return G;
 };

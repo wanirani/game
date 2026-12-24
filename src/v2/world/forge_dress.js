@@ -73,7 +73,7 @@ export function dressForge(k) {
 
     // ═════════ R2 east, the rail ═════════ soot, the glare out of the corridor; great thing: the red still chain that holds the bellows open
     grate('rail', 2200, UP, 1180, 170, 100, 360, 1.7); add('rail', deco('floorgrate', 2470, UP, 1010, { w: 130, d: 84, hot: 0.8 }), deco('tornedge', 1900, UP, 1220, { l: 350, side: -1 }), deco('tunnelrib', 2690, UP, 812, { rot: W, w: 172, h: 200, lamp: false }), deco('wallpipes', 2599, UP, 1180, { rot: E, w: 400, y0: 150 }), deco('floorcracks', 2060, UP, 1090, { l: 260, a: -0.4, n: 2 }), deco('coalspill', 2330, UP, 1300, { w: 260, d: 110, n: 34, hot: 0.2 }),
-      L(2680, UP + 80, 800, 620, EM, 2.6), L(2560, UP + 60, 900, 380, EM, 1.4), L(2330, UP + 60, 1330, 300, RED, 1.3), L(1960, UP + 120, 1150, 320, RED, 1.2));
+      ...(flags.p4_corridor_out ? [L(2680, UP + 80, 800, 420, [0.5, 0.52, 0.66], 0.8)] : [L(2680, UP + 80, 800, 620, EM, 2.6), L(2560, UP + 60, 900, 380, EM, 1.4)]), L(2330, UP + 60, 1330, 300, RED, 1.3), L(1960, UP + 120, 1150, 320, RED, 1.2));
     thing('rail', 'coalheap', 2420, UP, 1352, { w: 130, d: 66, hot: 0.12 }, 124, 60, 34); thing('rail', 'fortrubble', 2016, UP, 1328, { flip: true, tint: [0.44, 0.36, 0.36] }, 190, 96, 60); thing('rail', 'greatbellows', 2530, UP, 1130, { rot: E, open: 1 }, 104, 190, 120); mark('scorch', 2540, 840, 110, 70, UP); mark('ash', 2140, 960, 130, 60, UP); mark('ash', 2300, 1100, 110, 70, UP); mark('scorch', 2010, 1250, 90, 90, UP);
   }
 

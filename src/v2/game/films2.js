@@ -7,7 +7,7 @@
 
 import { TAVERN_PAGES } from './tavern.js';
 import { PAGES4 } from './films4.js';   // PIECE 4
-import { PAGES4B } from './films4b.js';   // PIECE 4, second half
+import { PAGES4B, TO4B } from './films4b.js';   // PIECE 4, second half
 import { drop } from './feather.js';   // MEND 3 (PEOPLE): Edmund's table
 /** v held between a and b */
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -79,6 +79,7 @@ const atGlass = (d, m, on) => [[m + 150, 106, 1000], [m + 143, 105, 1008], [m - 
 /** whom a line is said to, where the director could not know it: set -> { page from 0: id } */
 export const TO = {
   'elise.asleep': { 1: 'elise' }, 'church.meet': { 4: 'elise' }, 'tower.top': { 1: 'elise' }, 'bell.first': { 2: 'lotte' },
+  ...TO4B,
 };
 
 export const FILMS2 = {
