@@ -2,7 +2,7 @@
 // The heights of the forge: the hall of the anvil 0, the rail 450. Everything looks north. Nothing the story needs may live in here: a film whose people are missing falls back to its places and never throws.
 import { ThreeLine, MOUTH, emptyHand } from './threeline.js';
 import { helmOf, turned, lay } from './helm4.js';
-import { relief, shieldRight, PAGES4 } from './films4.js';
+import { relief, shieldRight, both, PAGES4 } from './films4.js';
 import { E } from '../fx/engine.js';
 import { groundAt } from '../b/world.js';
 import { SPR } from '../fx/sprites.js';
@@ -198,6 +198,8 @@ const atSmith = (key, dist) => {   // the hunter's pages have a place of their o
 PAGES4B['p4.hammer.1'] = (d, h) => { const G = atSmith('p4.hammer.1')(d, h), g = G[2]; G[2] = () => { d.ham = -1; return typeof g === 'function' ? g(d) : g; }; return G; };   // (on his page the smith has it on his own palms: held.js HANDED) PAGES4B['p4.hammer.2'] = atSmith('p4.hammer.2', 146);
 for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);
 PAGES4B['p4.relief_markus'] = relief('markus');
+/** a call in the middle of the fight: the captain with what is meant (the open collar, his next charge) and Bran in one picture */
+PAGES4B['p4.clasp_open'] = PAGES4B['p4.handover_cut'] = (d) => [() => { const b = at(d, 'bran'), c = captain(d) && d._body('gareth'); return b && c ? both(d, c, b, { dist: 280, up: 6, at: 26 }) ?? undefined : undefined; }];
 /** 'I have come to relieve you, captain': Bran says it to him, not to the hunter at his side */
 PAGES4B['p4.captain'] = (d, h) => { const G = PAGES4['p4.captain'](d, h); if (d.sc.heroId === 'bran') return G; const b = at(d, 'bran'), e = captain(d); if (!b || !e) return G; G[2] = () => { setBran(d, b.x, b.z, e.x, e.z); const o = { see: [e.x, e.z], act: { bran: 'idle' } }, E = [b.x - 162, b.y + 120, b.z - 50]; return d._ray(E[0], E[1], E[2], b.x, b.hy, b.z) ? [[b.x - 150, b.y + 108, b.z + 96], [b.x - 146, b.y + 107, b.z + 94], [b.x, b.y + 86, b.z], [b.x, b.y + 87, b.z], o] : [E, [b.x - 156, b.y + 118, b.z - 48], [b.x - 6, b.y + 84, b.z + 4], [b.x - 6, b.y + 85, b.z + 4], o]; }; return G; };   // hammer and shield before him, the hunter in the door behind his shoulder
 /** the supper of five: he who does not sit is seen from where he looks (from the south he was a back plate); then the two of them, side by side before the fire, and each his own words */

@@ -62,7 +62,7 @@ const body = (d, id) => { const b = d._body(id); if (b !== null || id !== 'bran'
 export const both = (d, a, b, o = {}) => {
   if (!a || !b) return null; const sep = Math.hypot(b.x - a.x, b.z - a.z); if (sep > 460) return null;
   const sc = d.sc, W = sc.W, h = sc.sim.hero, D0 = Math.max(o.dist ?? 240, sep * 1.25 + 90) + Math.max(0, Math.abs(a.hy - b.hy) - 40) * 1.2, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, top = Math.max(a.hy, b.hy), my = Math.max((a.hy + b.hy) / 2 - (o.at ?? 34), top - 50), ux = (b.x - a.x) / (sep || 1), uz = (b.z - a.z) / (sep || 1), mine = (q) => (q === h && (a.k === 'hero' || b.k === 'hero')) || q === a.p || q === b.p || q === a.e || q === b.e;
-  let best = 900, P = null; const fire = sc.sim.mv ? sc.sim.mv.flames : null;
+  let best = 900, P = null; const fire = sc.sim.mv ? sc.sim.mv.flames : null, GL = W.env?.fx?.glows ?? [];
   for (let g = 0; g < 24; g++) for (const k of [1, 0.84, 1.2]) for (const up of [o.up ?? 8, 40, 74]) {
     const t = g * 15 * D2R, sx = Math.sin(t), sz = -Math.cos(t), D = D0 * k, ex = mx + sx * D, ez = mz + sz * D, ey = top + up; let c = (g > 12 ? 24 - g : g) * 15 * (o.side ?? 0.4) + Math.abs(k - 1) * 60 + up * 0.4;
     const apart = sep < 30 ? 1 : Math.abs(sx * uz - sz * ux); if (apart < 0.5) c += (0.5 - apart) * 500; if (o.not && sx * o.not[0] + sz * o.not[1] > 0.2) c += 90; if (c >= best) continue;
@@ -71,6 +71,7 @@ export const both = (d, a, b, o = {}) => {
     // what lies near before the glass: eight looks through the picture, each as far as half the way
     for (const u of [-0.36, -0.12, 0.12, 0.36]) for (const v of [-0.3, -0.12]) if (d._ray(ex, ey, ez, ex + (-sx - sz * u) * D * 0.55, ey + (v - (ey - my) / D) * D * 0.55, ez + (-sz + sx * u) * D * 0.55)) c += 55;
     if (fire) for (let i = 0; i < fire.length; i++) { const q = fire[i]; if (!q.on || q.state === 'out') continue; const w = (q.d ?? 120) / 2 + 34, z0 = q.z - w, z1 = q.z + w; if (ex < q.x0 - 60 || ex > q.x1 + 60) continue; if (ez > z0 && ez < z1) c += 420; else if ((ez - q.z) * (mz - q.z) < 0) c += 300; }   // (a wall of fire round the glass, or between it and them)
+    for (let i = 0; i < GL.length; i++) for (const q of [a, b]) { const g = GL[i], hx = q.x - ex, hy = q.hy - ey, hz = q.z - ez, lx = g.x - ex, ly = g.y + 14 - ey, lz = g.z - ez, s = (hx * lx + hy * ly + hz * lz) / (hx * hx + hy * hy + hz * hz); if (s < 1.03) continue; const px = lx / s - hx, py = ly / s - hy, pz = lz / s - hz, p2 = px * px + py * py + pz * pz; if (p2 < 1300) c += 170 * (1 - p2 / 2600); }   // (VERIFY 3 U5: a torch on the wall stood right on the hunter's head: his hair burned)
     const who = (q) => { if (mine(q) || Math.abs(q.y - a.y) > 110) return; const n = Math.min(d._near2(ex, ez, a.x, a.z, q.x, q.z), d._near2(ex, ez, b.x, b.z, q.x, q.z)), l = Math.hypot(q.x - ex, q.z - ez); if (n < 34) c += 260; else if (n < 60) c += 40; if (l < 142) c += 300; };
     who(h); for (const q of sc.people.list) if (q.on) who(q); for (const q of sc.sim.enemies) if (!q.dead && q.state !== 'dead') who(q);
     if (c < best) { best = c; P = [[ex, ey, ez], [ex - sx * 12, ey - 1, ez - sz * 12], [mx, my, mz], [mx, my, mz]]; }
