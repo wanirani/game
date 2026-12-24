@@ -24,3 +24,18 @@
 - stagecam.js mark(): a stair up to 90 px over his old feet is found (Markus's relief: he stood inside the stair and fell).
 - sim.js: a short tap on the bell in a roll or a jump is kept and rings when he is on his feet (test added; seedrun 180 equal).
 - Looked at: captain page 3 good, west yard good (V10, V11), all rows ev6_answer to ev6_road_clear, ev6_loren to ev6_captain.
+
+## 18:52 - 19:50 UTC (main session; live tree, after the frozen tree aecfc96 of VERIFY 3 part A)
+- a foe's name goes when a talk begins; a rest place before the captain (`auto: 'cooling'`); a kneeling brother: the button is Bran's at once (play/ally.js look); reliefs of Loren and Markus (films4.js relief); `close()` weighs shields and fires.
+- W1 the hammer: empty hand until the loan, the hunter holds it out, Bran weighs it, at the end it goes back to Hadwin (cast.js bare, people.js _hammer/_tool, stagecam.js ham, held.js p4.loan + p4.hammer.1, oath.js weigh, rope.js hammer_give, films4.js p4.loan). It lies aslant on the palms.
+- U1 a new speaker who is not in the picture gets his cut after 0.8 s. W6 `_bringBran` leaves alone whom a film has just set beside the hunter.
+- W3 the open collar on the anvil is a half ring of bronze with a lock plate (env/iron.js). U5 a flame behind a head costs a picture up to 170 (films4.js both). U2 the two calls in the fight: caller and captain in one picture (films4b.js `past`).
+- the white wall over Gareth's last words: the great bell of light has a film of its own, `captain_bell` 3.9 s (p4_events.js ev6_gareth_sent, PIECE4.md row 75), seen from afar, three tolls, then he speaks. (E1 of the checker: solved this way, the great knell stays.)
+- W7 a picture may begin nearer than 60 (index.js `dir.near`), U8 last_stroke seen from the south-west, U9 banner and notices wait while a film runs (ui/hud.js), U6 Alberto reads from his book, W4 the shield leans beside the seat, W5 hewn stones on the cart, U4 two sentences of the carter.
+- U7 the fire out of the open collar is small when the eye is near (forgefx.js glows, q). U10 asleep: he sits with his head down, the shield leans at the bed, the second picture is the hunter before the hearth (films4b.js, oath.js sit_asleep 'lean'). Inn night: Bran's pages looked past the end of the wall (films4b.js aside).
+- P1 (play/guests.js, sim.js): a foe's blow at a guest no longer carries him into the guest; after three blows he takes the hunter; after a fall he goes to the guest again (he did not: `e.goes` was already undefined). forge_rules_test 178 (three new rows, the smith stands where he really stands).
+- P2 (play/lightables.js): Sera's light opens a bank of fog along its whole width. fog_free_test: 66 paid calls along the three banks, open 5.0 s at least.
+- W8 the chain of the smith reaches the furnace (threeline.js, 39 links).
+- Run after all this: seedrun 180/180, play_rules 351, call_rules 53, bran_rules 45, forge_rules 178, fog_free 90, story_check 4 0/0, story_walk4 OK, world_folds up to date, marks OK, tables ok, ui_check 4098/0; rows ev6_stair to ev6_post in pieces ALL OK, missing 0, page errors 0 (fold_open).
+- Not run: world_validate whole (timed out under load), phone2 pictures, ui_same, ui_alloc.
+

@@ -12,7 +12,7 @@ import { SPR } from '../fx/sprites.js';
 
 /** where the chain comes from: the furnace's mouth (world/forge.js: the furnace stands at 1500, 2860 and is 420 wide) */
 export const MOUTH = [1500, 58, 2592];
-const LINK = 13, SET = 13, WAIST = 13, FULL = 26;   // px from link to link · links of one mesh · links twice round his waist · links to the furnace at most
+const LINK = 13, SET = 13, WAIST = 13, FULL = 39;   // px from link to link · links of one mesh · links twice round his waist · links to the furnace at most
 /** SET links in one mesh, each with a bone of its own: a flat ring of round iron, 18 long and 9 wide */
 function links() {
   const N = 14, K = 5, pos = [], nrm = [], idx = [], joints = [], weights = [];
@@ -39,7 +39,7 @@ const EMB = E({ sprite: SPR.EMBER, n: 2, shape: 3, rad: 9, h: [0, 8], speed: [14
 const A = [0, 0, 0], B = [0, 0, 0], C = [0, 0, 0];
 
 export class ThreeLine {
-  constructor(sc) { this.sc = sc; this.p = null; this.was = null; this.belt = null; this.w = new Line(34, 8, 2); this.J = [new Float32Array(SET * 12), new Float32Array(SET * 12), new Float32Array(SET * 12)]; this.mesh = null; this.of = null; this.hot = null; this.wr = null; this.slack = 0.5; this.slack = 0; this.heat = 1.5; this.heat = 1; this.vp = [0, 0]; this.t = 0.5; this.dust = 0.5; }
+  constructor(sc) { this.sc = sc; this.p = null; this.was = null; this.belt = null; this.w = new Line(34, 8, 2); this.J = [new Float32Array(SET * 12), new Float32Array(SET * 12), new Float32Array(SET * 12), new Float32Array(SET * 12)]; this.mesh = null; this.of = null; this.hot = null; this.wr = null; this.slack = 0.5; this.slack = 0; this.heat = 1.5; this.heat = 1; this.vp = [0, 0]; this.t = 0.5; this.dust = 0.5; }
   get live() { const d = this.sc.host?.dir; return this.p !== null && this.p.on && d !== undefined && d.stays === true && this.sc.people.list.indexOf(this.p) >= 0; }
   get who() { return this.live ? this.p : null; }
   get lent() { return this.live; }
@@ -78,7 +78,7 @@ export class ThreeLine {
     for (let i = 0; i < WAIST; i++) { const t = i / WAIST, an = -t * 12.566, c = Math.cos(an), s = Math.sin(an); set(J[0], i, M[12] + (ux * c - uz * s) * r, y0 + 5 - t * 9, M[14] + (uz * c + ux * s) * r, ux * s + uz * c, 0, uz * s - ux * c, (i & 1) === 1); }
     const from = r + 2, N = Math.min(FULL, Math.max(1, Math.floor((l - from) / LINK))), st = (l - from) / N;
     for (let i = 0; i < FULL; i++) { const q = i < N ? i : N - 1, w = from + (q + 0.5) * st, u = q / N, sag = 7 * 4 * u * (1 - u), sl = -(28 - 56 * u) / l, y = dy + sl, n = Math.sqrt(dx * dx + y * y + dz * dz); set(J[1 + (i / SET | 0)], i % SET, M[12] + dx * w, y0 + dy * w - sag, M[14] + dz * w, dx / n, y / n, dz / n, (q & 1) === 1); }
-    const o = this.hot, b = this.heat * (1 + 0.08 * Math.sin(this.t * 23)); o.solid = 0.16; o.alpha = 1; o.flash = 0; o.dis = 0; o.heat = -1; o.tint[0] = 1.5 * b; o.tint[1] = 0.34 * b; o.tint[2] = 0.06 * b; o.lamp = 0; for (let i = 0; i < 3; i++) cr.draw(this.mesh, J[i], ONE, o);
+    const o = this.hot, b = this.heat * (1 + 0.08 * Math.sin(this.t * 23)); o.solid = 0.16; o.alpha = 1; o.flash = 0; o.dis = 0; o.heat = -1; o.tint[0] = 1.5 * b; o.tint[1] = 0.34 * b; o.tint[2] = 0.06 * b; o.lamp = 0; for (let i = 0; i < J.length; i++) cr.draw(this.mesh, J[i], ONE, o);
   }
 }
 

@@ -144,7 +144,7 @@ export function tickLights(S, dt) {
   for (let i = 0; i < A.length; i++) {
     const L = A[i]; if (L.flinch > 0) L.flinch = L.flinch > dt ? L.flinch - dt : 0;
     if (!L.lit) continue; L.t += dt; let un = false;
-    for (let j = 0; j < Ls.length; j++) { const q = Ls[j], dx = q.x - L.x, dz = q.z - L.z; if (dx * dx + dz * dz <= q.r * q.r) un = true; }
+    for (let j = 0; j < Ls.length; j++) { const q = Ls[j]; let dx = q.x - L.x, dz = q.z - L.z; if (L.kind === 'fog' && L.area !== null) { S.qx = q.x; S.qz = q.z; reach(S, L); dx = S._ld; dz = 0; } if (dx * dx + dz * dz <= q.r * q.r) un = true; }
     if (L.kind === 'fog') { if (!un && L.under) { L.lit = false; L.t = 0; for (let j = 0; j < L.boxes.length; j++) L.boxes[j].solid = true; } L.under = un; continue; }   // fog closes behind her light
     L.under = un; if (L.kind !== 'candle') continue;
     let soft = false, blow = false, out = false;
