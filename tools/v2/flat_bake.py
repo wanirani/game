@@ -32,7 +32,8 @@ def pad(a, m, inset=2.5):
 class Field:
     """a picture's values asked for in centimetres"""
     def __init__(s, v, sc, x0, y0): s.v, s.sc, s.x0, s.y0 = v, sc, x0, y0      # x = (px - x0) * sc, y = (y0 - py) * sc
-    def __call__(s, x, y): return ndi.map_coordinates(s.v, [s.y0 - np.asarray(y, float) / s.sc, np.asarray(x, float) / s.sc + s.x0], order=1, mode='nearest')
+    def __call__(s, x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float); r = ndi.map_coordinates(s.v, [np.atleast_1d(s.y0 - y / s.sc), np.atleast_1d(x / s.sc + s.x0)], order=1, mode='nearest'); return r if x.ndim or y.ndim else float(r[0])
 
 
 def march(sd, xs, ys):
@@ -162,7 +163,7 @@ def shield(src, name, S, outdir):
             for q in range(K): r0, r1 = i * K + q, i * K + (q + 1) % K; vi += [(r0, r1, r1 + K), (r0, r1 + K, r0 + K)]
         vp, vi = np.array(vp), np.array(vi); g = np.cross(vp[vi[:, 1]] - vp[vi[:, 0]], vp[vi[:, 2]] - vp[vi[:, 0]]); mid = np.repeat(np.array([vp[i * K:(i + 1) * K].mean(0) for i in range(seg)]), 2 * K, axis=0)[:len(vi)]; flip = np.einsum('ij,ij->i', g, vp[vi].mean(1) - mid) < 0; vi[flip] = vi[flip][:, ::-1]
         P.append(vp); NN.append(np.array(vn)); UU.append(np.array(vu)); I.append(vi + at); at += len(vp)
-    P = np.concatenate(P); P[:, 2] -= S['reach'] * -1 if False else 0; hold = np.array([0, 0, S['fist']]); glb(os.path.join(outdir, f'w_{name}.glb'), P - hold, np.concatenate(NN), np.concatenate(UU), np.concatenate(I).reshape(-1), io_.getvalue(), f'w_{name}')
+    P = np.concatenate(P); hold = np.array([0, 0, S['fist']]); glb(os.path.join(outdir, f'w_{name}.glb'), P - hold, np.concatenate(NN), np.concatenate(UU), np.concatenate(I).reshape(-1), io_.getvalue(), f'w_{name}')
 
 
 def bar(r): return lambda d: r * np.sqrt(max(0.0, 1 - (1 - min(d / r, 1)) ** 2))
@@ -190,8 +191,8 @@ SPEC = {
     'forge_hammer': dict(kind=solid, pic='hammer.png', height=62.0, grip=0.30, gx=None, half=hammer_half, edge=lambda x, y: 0.0, round=lambda x, y: y < 29.5, tex=(256, 512),
                          xs=[(-3.2, 1.4), (3.2, 0.9), (99, 1.4)], ys=[(-12, 0.8), (28, 4.5), (999, 1.25)]),
     # Bran's shield, 1.36 m (with the spikes), 0.6 m wide, curved round the man
-    'dawn_shield': dict(kind=shield, pic='shield_b.png', back='shield_b_back.png', height=136.0, grip=0.545, bow=9.0, boss=(0.5005, 0.3815, 9.2, 5.0), rim=0.9, band=7.0, fist=0.0, reach=0, tex=(768, 1024),
-                        xs=[(-24, 2.6), (24, 5.2), (99, 2.6)], ys=[(-58, 2.0), (44, 8.0), (999, 2.4)], holds=[((0.7515, 0.3570), (0.7515, 0.5570), 4.2, 5.2, 3.0, 8), ((0.665, 0.3060), (0.840, 0.2960), 8.0, 4.6, 1.2, 8)]),
+    'dawn_shield': dict(kind=shield, pic='shield_b.png', back='shield_b_back.png', height=136.0, grip=0.545, bow=9.0, boss=(0.5005, 0.3815, 9.2, 5.0), rim=0.9, band=7.0, fist=2.6, tex=(768, 1024),
+                        xs=[(-24, 2.6), (24, 5.2), (99, 2.6)], ys=[(-58, 2.0), (44, 8.0), (999, 2.4)], holds=[((0.5025, 0.3660), (0.5025, 0.5600), 4.0, 5.2, 3.2, 8), ((0.325, 0.3110), (0.685, 0.3040), 7.6, 4.8, 1.2, 8)]),
 }
 
 if __name__ == '__main__':

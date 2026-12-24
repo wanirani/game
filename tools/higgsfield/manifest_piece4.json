@@ -253,7 +253,55 @@
    "ref": "0fb8694b",
    "job_id": "b9b20867-b168-450d-a483-acd8dbb67634",
    "credits": 0.5
+  },
+  {
+   "char": "ember_knight",
+   "step": "design_left",
+   "model": "gpt_image_2_5",
+   "ref": "f1350f24",
+   "job_id": "26dd6d5e-09ad-448e-8af2-822f1fa04059",
+   "credits": 0.75
+  },
+  {
+   "char": "ember_knight",
+   "step": "design_back",
+   "model": "gpt_image_2_5",
+   "ref": "f1350f24",
+   "job_id": "83d5152e-79c2-471f-a82b-5b44b5155422",
+   "credits": 0.75
+  },
+  {
+   "char": "osvin",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 15000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "texture_alignment": "original_image"
+   },
+   "ref": "fb321123",
+   "job_id": "f17e072b-fff6-4f3a-ae03-b4697f9ca27a",
+   "credits": 9
+  },
+  {
+   "char": "ember_knight",
+   "step": "model",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "params": {
+    "face_limit": 13000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "texture_alignment": "original_image"
+   },
+   "ref": "f1350f24, 26dd6d5e, 83d5152e",
+   "job_id": "ec299af5-8f30-4bd9-bb90-27492f21f52d",
+   "credits": 9
   }
  ],
- "credits": 64.0
+ "credits": 83.5
 }
