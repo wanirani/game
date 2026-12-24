@@ -117,7 +117,7 @@ export const PAGES4 = {
   'p4.scale_door': with2(1, 'bran', 'kael'),
   'p4.rail': (d, h) => { const b = body(d, LEAD(d)); return hold(1, () => both(d, b, b, { dist: 250, up: 8 })); },
   // the great wheel stands at z 2398: both step back from it, or its spokes stand before their faces
-  'p4.corridor_end': (d, h) => shieldRight(d, 2850, 2962, 2300, h.y),
+  'p4.corridor_end': (d, h) => shieldRight(d, 2738, 2850, 2318, h.y),
   'p4.loren': (d) => [() => alone(d, 'bran')],
   'p4.cool': (d) => [() => both(d, body(d, 'rook'), body(d, LEAD(d))), () => both(d, body(d, LEAD(d)), body(d, 'bran')), () => both(d, body(d, LEAD(d)), body(d, 'bran')) ?? alone(d, 'bran')],
   // the supper of five: he who does not sit stands at the door; whoever speaks at the table is found by the director

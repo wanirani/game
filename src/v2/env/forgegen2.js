@@ -17,6 +17,21 @@ function cloth(G, P, nu, nv, f, tint, shade = () => 1, o = {}) {
 }
 
 define({
+  /** THE SIDE AND THE BACK OF A STAIR that goes down into the picture: its brick back under the top step, and a sloped stone string along its open side, flush with the noses (no row of teeth). x, z = the stairs' own
+   *  corner, y = its foot. { w 130, d 380, h 300, n 20 } [about 40 triangles] */
+  stairstring(G, x, y, z, o = {}) {
+    const old = night(o), w = o.w ?? 130, d = o.d ?? 380, h = o.h ?? 300, n = o.n ?? 20, mat = o.mat ?? (old ? 'sootstone' : 'oldbrick'), S = { keep: true, vary: 0.06 }, T = { keep: true, vary: 0.1, tint: old ? [0.5, 0.48, 0.58] : [0.8, 0.66, 0.54] }, xa = x + w - 0.5, xb = x + w + 12, st = h / n, m = 5;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const a = x + (xb - x) * i / 2, b = x + (xb - x) * (i + 1) / 2, y0 = y + (h - 16) * j / 3, y1 = y + (h - 16) * (j + 1) / 3; G.quad4(mat, [a, y0, z - 0.5], [b, y0, z - 0.5], [b, y1, z - 0.5], [a, y1, z - 0.5], FWD, S); }
+    G.box('trimstone', x - 2, y + h - 16, z - 5, xb + 2, y + h + 0.6, z + 3, { ...T, faces: 'FLRT', cell: 60 });
+    const Y = (t) => y + h * (1 - t) + st * (1 - t) + 1.2, sl = unit([0, d, h + st]);
+    for (let i = 0; i < m; i++) { const a = i / m, b = (i + 1) / m, za = z + d * a, zb = z + d * b, ya = Y(a), yb = Y(b); G.quad4('trimstone', [xa, ya, za], [xb, ya, za], [xb, yb, zb], [xa, yb, zb], sl, T);
+      G.quad4('trimstone', [xb, Math.max(y, ya - 26), za], [xb, Math.max(y, yb - 26), zb], [xb, yb, zb], [xb, ya, za], [1, 0, 0], { ...T, k: 0.86 }); }
+  },
+  /** The cut edge of the dark earth beside a cellar: only a shape, nearly black, a little lighter where the lamps of the room reach it. { w, h } [16 triangles] */
+  darkfront(G, x, y, z, o = {}) {
+    const w = o.w ?? 560, h = o.h ?? 400, n = 4, q = (i, j) => { const k = 0.05 + 0.1 * (i / n) ** 3 * (0.4 + 0.6 * j); return [k * 1.1, k * 0.95, k * 0.85]; };
+    for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) G.quad4('sootstone', [x + w * i / n, y + h * j / 2, z], [x + w * (i + 1) / n, y + h * j / 2, z], [x + w * (i + 1) / n, y + h * (j + 1) / 2, z], [x + w * i / n, y + h * (j + 1) / 2, z], FWD, { keep: true, emis: 1, fog: 0.4, tint: [2, 2, 2], mul: [q(i, j / 2), q(i + 1, j / 2), q(i + 1, (j + 1) / 2), q(i, (j + 1) / 2)] });
+  },
   /** A BED OF FIRE on the floor: what a row of flames burns on. A low heap of live coals, bright in its middle, soot at its uneven rim, dead coals and slag round it. { w 440, d 90, h 14, hot 1 } no collision [132 triangles and the stones] */
   firebed(G, x, y, z, o = {}) {
     const w = (o.w ?? 440) / 2, d = (o.d ?? 90) / 2, H = o.h ?? 14, hot = o.hot ?? 1, m = 22, R = [0.02, 0.42, 0.76, 1], sd = o.seed ?? 3, U = [0, 1, 0];

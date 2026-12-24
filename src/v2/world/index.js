@@ -217,7 +217,7 @@ export function validateArea(a, twin = null) {
       if (twin.twin !== a.id) E(`twin ${a.twin} does not point back (${twin.twin})`);
       if (twin.era === a.era) E('twin has the same era');
       const same = (p, q) => JSON.stringify(p) === JSON.stringify(q);
-      const part = !!(a.twinPart && twin.twinPart), has = new Set(twin.stage.sections.map((s) => s.id)), had = new Set(a.stage.sections.map((s) => s.id));   // PIECE 4, twinPart: one night has fewer rooms than the other (the forge of 1697): what both have must be the same, and one of them must have nothing of its own
+      const part = !!(a.twinPart && twin.twinPart), ids = (t) => new Set(t.stage.sections.filter((s) => !s.own).map((s) => s.id)), has = ids(twin), had = ids(a);   // PIECE 4, twinPart: one night has fewer rooms than the other (the forge of 1697): what both have must be the same, and one of them must have nothing of its own (a section with `own` is a camera's place inside a room both have: the stair of 1697)
       if (part) { const own = (p, q) => Object.keys(p).filter((n) => !q[n]); if (own(a.spawns, twin.spawns).length && own(twin.spawns, a.spawns).length) E('twin: each night has a spawn of its own'); if ([...had].some((s) => !has.has(s)) && [...has].some((s) => !had.has(s))) E('twin: each night has a section of its own'); }
       else if (!same(Object.keys(a.spawns).sort(), Object.keys(twin.spawns).sort())) E('twin: spawn names differ');
       for (const n of Object.keys(a.spawns)) if (twin.spawns[n]) if (a.spawns[n].x !== twin.spawns[n].x || a.spawns[n].z !== twin.spawns[n].z) E(`twin: spawn ${n} stands elsewhere`);
