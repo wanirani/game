@@ -35,7 +35,7 @@ const ST = {
 const BY = {
   idle: 'carry', walk: 'carry', run: 'run', sprint: 'run', idle_combat: 'ready', turn: 'carry', land: 'plant', land_heavy: 'plant', air: 'swing', jump: 'swing', fall: 'swing',
   block: 'guard', block_hit: 'guard', parry: 'guard', guard_walk: 'guard', shield_ram: 'guard', guard_run: 'guard', shield_plant: 'plant', roll: 'loose', dash: 'guard',
-  hand_weigh: 'weigh', give_rest: 'lean', hold_gate: 'lean', gate_out: ['lean', 2.1, 'carry'], lift_helm: 'down', helm_held: 'down', sit_idle: 'knees', sit_asleep: 'knees', sit_down: ['carry', 0.9, 'knees'], sit_up: ['knees', 0.3, 'carry'], dit_push: 'thrust', mad_b: 'thrust', mad_a: 'swing', rattle_hit: 'guard', shield_push: 'thrust', push: 'guard', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
+  hand_weigh: 'weigh', give_rest: 'lean', hold_gate: 'lean', gate_out: ['lean', 2.1, 'carry'], lift_helm: 'down', helm_held: 'down', sit_idle: 'lean', sit_asleep: 'knees', sit_down: ['carry', 0.9, 'lean'], sit_up: ['lean', 0.3, 'carry'], dit_push: 'thrust', mad_b: 'thrust', mad_a: 'swing', rattle_hit: 'guard', shield_push: 'thrust', push: 'guard', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
   kneel_down: 'kneel', kneel_up: 'kneel', kneel: 'kneel', kneel_idle: 'kneel', death_front: ['loose', 0.7, 'fallen'], death_back: ['loose', 0.7, 'fallen'], death_kneel: ['loose', 0.9, 'fallen'], death: ['loose', 0.7, 'fallen'], relieve: 'kneel', relieved: 'kneel', knockdown: 'loose', getup: 'carry', rise: 'carry', stagger: 'swing',
 };
 /** the axe: R = the right fist, from the middle between the shoulders in the chest's own turn · a = where the head of the axe points (model space, or the clip's own hand: null) · w = how much */

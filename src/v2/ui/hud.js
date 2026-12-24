@@ -571,7 +571,8 @@ export function createCanvasHud(game, opts = {}) {
     else if (!hero.dead && banner.on && banner.kind === 'dead') banner.on = false;
     // POLISH (11-19): while the pause panel or one of its screens is up (T.veil, set by the glue) no banner is drawn and its clock stands - it does not run out unseen
     const held = T.talk && banner.on && (banner.kind === 'night' || banner.kind === 'area');   // (VERIFY1: the name of the night lay over the first page of talk after a bell: it waits, clock stopped, until the talk is over)
-    BP[3] = clamp(BP[3] + (T.hush || held || (T.crowd && banner.on) ? -dt / 0.15 : dt / 0.3), 0, 1);
+    const film = s.film === true, drop = film && banner.on && (banner.kind === 'area' || banner.kind === 'section'); T.film = film;   // PIECE 4 (VERIFY 3, U9): a film has the picture for itself: the name of the place goes, the notices wait
+    BP[3] = clamp(BP[3] + (T.hush || held || drop || (T.crowd && banner.on) ? -dt / 0.15 : dt / 0.3), 0, 1); if (drop && BP[3] <= 0) banner.on = false;
     // behind a long pause; when the panel closes the banner comes back over a third of a second and goes on for the rest of its time
     if (T.veil) T.bv = 0; else if (T.bv < 1) T.bv = Math.min(1, T.bv + dt / 0.32);
     if (banner.on && !T.veil && !held) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
@@ -579,7 +580,7 @@ export function createCanvasHud(game, opts = {}) {
     if (LS.on && (!LS.hold || (s.great && LS.out > 0)) && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt, s.left > 0);   // (s.great: while the great blow lasts no lesson lies over it, its clock stands; one that was going away goes)
     if (BW.on && !T.veil && (BW.t += dt) >= BLOW_T) BW.on = false;
     { const f = s.pad?.burst?.full === true; T.moonK = f ? Math.min(1, T.moonK + dt * 5) : Math.max(0, T.moonK - dt * 4); }   // ULT
-    for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
+    if (!film) for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
     for (let i = 0; i < CALL_SLOTS; i++) { const o = calls[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
   }
 
@@ -763,7 +764,7 @@ export function createCanvasHud(game, opts = {}) {
       ctx.globalAlpha = k; blit(ctx, cp, cx, ty); ctx.globalAlpha = 1; T.coinR = T.coinR ?? { x: 0, y: 0, w: 0, h: 0, a: 0, n: 0 }; T.coinR.x = cx; T.coinR.y = ty; T.coinR.w = cp.w; T.coinR.h = cp.h; T.coinR.a = k; T.coinR.n = Math.floor(CN.shown + 1e-6); keepOff(cx, ty, cp.w, cp.h);
       ty += cp.h + px(2);
     } else if (T.coinR) T.coinR.a = 0;
-    for (let i = 0; i < TOAST_SLOTS; i++) {
+    if (T.film !== true) for (let i = 0; i < TOAST_SLOTS; i++) {
       const o = toasts[i]; if (!o.on) continue;
       if (o.dirty || o.ep !== L.epoch) { bakeToast(o); o.dirty = false; o.ep = L.epoch; }
       const a = clamp(Math.min(o.t / 0.22, (o.dur - o.t) / 0.4), 0, 1), slide = (1 - clamp(o.t / 0.22, 0, 1)) * -px(26);

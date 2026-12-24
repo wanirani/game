@@ -473,7 +473,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 | 72 | `ev6_handover` | 285 | `boss.phase` `{ boss: 'gareth', phase: 3 }` · `can:playAs.bran` | the arena | Bran | the hunter lies under the falling axe: a shield is there; shot `shield_under`; `playAs` bran; banner `play_bran_boss`; lesson `bran_push`; objective `bran_captain` | — |
 | 73 | `ev6_handover_cut` | any | `boss.phase` `{ boss: 'gareth', phase: 3 }` · `!can:playAs.bran` | the arena | Bran | the cut version only (§12): the same shot `shield_under`; the player stays the hunter; objective `open_collar` stays | — |
 | 74 | `ev6_gareth_kneel` | 287 | `boss.phase` `{ boss: 'gareth', phase: 'kneel' }` | the arena | Gareth, Bran | *film* `bare_face`: Bran lifts the horned helm off with both hands; an old scarred face; `playAs` kael; objective `send_captain` | `p4_gareth_knelt` |
-| 75 | `ev6_gareth_sent` | 288 | `boss.phase` `{ boss: 'gareth', phase: 'sent' }` | the arena | Gareth, Bran | *film* `captain_rests`: the fire goes out from the feet up; chronicle `captain_gareth`; objective `anchor_to_past`; save | `p4_gareth_sent` |
+| 75 | `ev6_gareth_sent` | 288 | `boss.phase` `{ boss: 'gareth', phase: 'sent' }` | the arena | Gareth, Bran | *film* `captain_bell`: the bell of light tolls three times over him, nobody speaks into it; *film* `captain_rests`: the fire goes out from the feet up; chronicle `captain_gareth`; objective `anchor_to_past`; save | `p4_gareth_sent` |
 | 76 | `ev6_retry` | any | `hero.respawn` · `done:ev6_captain`, `!p4_gareth_knelt` · not once | 식힘방 | Bran | one line, then he is back in the arena within 12 s | — |
 | 77 | `ev6_anchor_dull` | any | `interact` `{ event: 'anchor.forge' }` · `!p4_gareth_sent` · not once | the anchor bell, both nights | — | a dull stroke that does not ring; toast `anchor_mute` (exists) | — |
 | 78 | `ev6_anchor_wait` | any | `interact` `{ event: 'anchor.forge' }` · `era:past`, `p4_gareth_sent`, `!p4_osvin_rung`, `!done:ev6_answer` · not once | the anchor bell, 1697 | — | toast `bell_unfinished` | — |
@@ -561,7 +561,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 오스빈: 다릿돌 실은 수레가 목장에 섰네.｜죽은 것들이 에워쌌네.
 
 [ev6_cart]
-수레꾼: 여기요! 말이 겁을 먹었습니다!
+수레꾼: 여기요! 수레를 두고는 못 갑니다!
 
 [ev6_cart_clear]
 수레꾼: 살았습니다. 돌은 올려다 두지요.｜영감님이 기다리십니다.
@@ -839,7 +839,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 그레타: 불씨 조심해. 울타리는 새로 치면 돼.
 
 [talk:carter.ranch]
-수레꾼: 말이 겨우 가라앉았습니다.｜고맙습니다, 나리.
+수레꾼: 이제야 숨을 돌립니다.｜고맙습니다, 나리.
 
 [talk:osvin.yard]
 오스빈: 돌은 서두르면 깨지네.｜사람도 그렇고.
@@ -913,6 +913,7 @@ After `ev6_let_go` the son still stands at the street forge of 1697. No hammer s
 | `ember_shown` | 8 | `shots.ember_shown` in §9 | one still picture of the open pot |
 | `last_stroke` | 8 | `shots.last_stroke` in §9 | rig |
 | `bare_face` | 8 | `shots.bare_face` in §9 | rig |
+| `captain_bell` | 3.9 | `shots.captain_bell` in §9 | rig |
 | `captain_rests` | 7 | `shots.captain_rests` in §9 | rig |
 | `osvin_rings` | 7 | `shots.osvin_rings` in §9 | rig |
 | years over `anchor_forge` | 3 | the built film: leaves, snow, moss, the bell stays | the old picture |
@@ -1305,6 +1306,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "last_stroke": "the hammer hangs in the air and does not fall; behind him in the door a half sun of cobalt and gold",
     "shield_under": "from the floor: the axe comes down, a shield slides in under it, sparks; Bran's back fills the picture",
     "bare_face": "two hands lift the horned helm; a tired old man looks up at the boy he sent away",
+    "captain_bell": "the bell of light takes shape over the kneeling captain and tolls three times; the hall is gold and falls dark again",
     "captain_rests": "the glow goes out from the feet up to the open clasp; ash falls; the helm rocks and is still",
     "osvin_rings": "the old man's hands on the rope, his face turned from us, shoulders shaking once; the bell swings",
     "osvin_stone": "moss, letters: 「오스빈. 교대가 올 때까지.」; Bran's palm covers them",
@@ -1457,6 +1459,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     {"id": "ember_shown", "secs": 8, "on": "ev6_let_go", "falls": "one still picture of the open pot"},
     {"id": "last_stroke", "secs": 8, "on": "ev6_captain", "falls": "rig"},
     {"id": "bare_face", "secs": 8, "on": "ev6_gareth_kneel", "falls": "rig"},
+    {"id": "captain_bell", "secs": 3.9, "on": "ev6_gareth_sent", "falls": "rig"},
     {"id": "captain_rests", "secs": 7, "on": "ev6_gareth_sent", "falls": "rig"},
     {"id": "osvin_rings", "secs": 7, "on": "ev6_oath", "falls": "rig"},
     {"id": "years@anchor_forge", "secs": 3, "on": "ev6_anchor_back", "falls": "the old picture"},

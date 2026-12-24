@@ -521,6 +521,7 @@ export const P4_TEXT = {
     last_stroke: 'the hammer hangs in the air and does not fall; behind him in the door a half sun of cobalt and gold',
     shield_under: 'from the floor: the axe comes down, a shield slides in under it, sparks; Bran\'s back fills the picture',
     bare_face: 'two hands lift the horned helm; a tired old man looks up at the boy he sent away',
+    captain_bell: 'the bell of light takes shape over the kneeling captain and tolls three times; the hall is gold and falls dark again',
     captain_rests: 'the glow goes out from the feet up to the open clasp; ash falls; the helm rocks and is still',
     osvin_rings: 'the old man\'s hands on the rope, his face turned from us, shoulders shaking once; the bell swings',
     osvin_stone: 'moss, letters: 「오스빈. 교대가 올 때까지.」; Bran\'s palm covers them',

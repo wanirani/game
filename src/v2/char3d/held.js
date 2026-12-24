@@ -123,6 +123,7 @@ export const HANDED = {
   'return.first': { 3: { id: 'alberto', way: 'book', both: 'book' } },
   'sera.square.now': { 0: { id: 'sera', way: 'own', both: 'linen', of: '!fell' } },
   'tower.crack': { 1: { hero: 'reach', also: { id: 'elise', way: 'catch', free: true } }, 3: { hero: 'reach' } },
+  'p4.open': { 2: { id: 'alberto', way: 'book', both: 'book' }, 3: { id: 'alberto', way: 'book', both: 'book' }, 5: { id: 'alberto', way: 'book', both: 'book' } },   // (he reads the line out of the chronicle)
   'p4.loan': { 1: { hero: 'hammer_give', tool: 'w_forge_hammer' }, 2: { id: 'bran', way: 'weigh' } },   // PIECE 4: "use this": the old hammer stands in the hunter's fist, held out; on the next page it is Bran's
   'p4.hammer.1': { 2: { id: 'hadwin', way: 'give', tool: 'w_forge_hammer', lie: true } },   // and at home it lies on the palms of the man it belongs to
   'p2.table_past': { 3: { id: 'sister_young', seat: 'knot', both: 'cord' }, 4: { hero: 'seat', seat: 'knot', both: 'cord' } },   // "this knot keeps coming undone" - "give it here": there was nothing in anybody's hands

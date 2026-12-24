@@ -128,8 +128,8 @@ export class People {
   }
   /** PIECE 4: a weapon in hands that are not made for it (+Y = its head, in cm, the head's long side along X): it stands in the right fist, or lies across both palms */
   _tool(cr, a3, g, lie, o) {
-    const T = this.hand.M, M = a3.M; let x = HR[0], y = HR[1], z = HR[2]; if (lie) { x = (x + HL[0]) / 2 - 0.12; y = (y + HL[1]) / 2 + 0.05; z = (z + HL[2]) / 2 + 0.02; }
-    for (let c = 0; c < 3; c++) { const X = M[c], Y = M[4 + c], Z = M[8 + c]; T[c] = (lie ? Z : Z * 0.978 - Y * 0.208) * 0.01; T[4 + c] = (lie ? X : Y * 0.978 + Z * 0.208) * 0.01; T[8 + c] = (lie ? Y : -X) * 0.01; T[12 + c] = M[12 + c] + X * x + Y * y + Z * z; } T[15] = 1; cr.draw(g, null, T, o);
+    const T = this.hand.M, M = a3.M; let x = HR[0], y = HR[1], z = HR[2]; if (lie) { x = (x + HL[0]) / 2 - 0.085; y = (y + HL[1]) / 2 + 0.05; z = (z + HL[2]) / 2 - 0.05; }   // (across both palms, aslant: shaft and head are both seen)
+    for (let c = 0; c < 3; c++) { const X = M[c], Y = M[4 + c], Z = M[8 + c]; T[c] = (lie ? (Z - X) * 0.7071 : Z * 0.978 - Y * 0.208) * 0.01; T[4 + c] = (lie ? (X + Z) * 0.7071 : Y * 0.978 + Z * 0.208) * 0.01; T[8 + c] = (lie ? Y : -X) * 0.01; T[12 + c] = M[12 + c] + X * x + Y * y + Z * z; } T[15] = 1; cr.draw(g, null, T, o);
   }
   /** the middle of a fist in the body's own space (m) */
   _fist(a3, side, o) { const H = this.hand; if (H.va !== a3) { H.va = a3; H.bR = a3.rig.boneWorld('handR'); H.bL = a3.rig.boneWorld('handL'); } const b = side === 'L' ? H.bL : H.bR, f = fistOf(a3.rig, side); for (let c = 0; c < 3; c++) o[c] = b[12 + c] + b[c] * f[0] + b[4 + c] * f[1] + b[8 + c] * f[2]; }
