@@ -1,5 +1,5 @@
 // WORLD: the forge under the fort, dressed (PIECE 4 round 2, lane FORGE-A; sheet 4.2). forge.js holds the plan: floors, walls, doors, lists, people. This file puts the things of the rooms and their light on it: both nights of
-// R1 guard, R2 hub and rail, R3 side gate, R4 scales, and R7 in 1697 (tonight only what the hub sees of it: chunk `deep`). FORGE-B: R5, R6, R7 tonight and the inn have their own calls.
+// R1 guard, R2 hub and rail, R3 side gate, R4 scales, and R7 in 1697 (tonight only what the hub sees of it: chunk `deep`). R5, R6 and R7 tonight: forge_lower.js.
 // Heights are the sheet's (forge.js lifts everything at its end). One colour, one light, ONE great thing a room.
 import { D } from './gen.js';
 
@@ -13,7 +13,7 @@ export const TROD = (now, UP, DN) => [
 
 /** k = what forge.js hands over: now, UP, DN, F (its numbers), add(chunk, ...parts), deco(mesh, x, y, z, o), L(x, y, z, r, c, i), solid(x, z, w, d, y, h), anchors, decals */
 export function dressForge(k) {
-  const { now, UP, DN, F, add, deco, L, solid, anchors, decals } = k, past = !now, E = -90 * D, W = 90 * D, [AX, AZ] = F.anvil;
+  const { now, UP, DN, F, add, deco, L, solid, anchors, decals, flags = {} } = k, past = !now, dead = past && !!flags.p4_chain_cut, E = -90 * D, W = 90 * D, [AX, AZ] = F.anvil;
   const RED = [1, 0.17, 0.07], EM = [1, 0.42, 0.16], HONEY = [1, 0.68, 0.36], COPPER = [1, 0.56, 0.27], MOON = [0.6, 0.76, 1.15], GREEN = [0.5, 0.86, 0.66];
   const thing = (chunk, mesh, x, y, z, o, sw = 0, sd = 0, sh = 60) => add(chunk, deco(mesh, x, y, z, o), ...(sw ? [solid(x - sw / 2, z - sd / 2, sw, sd, y, sh)] : [])), mark = (kind, x, z, rx, rz, y, a) => decals.push({ k: kind, x, z, rx, rz, y, ...(a ? { a } : {}) });
 
@@ -53,12 +53,12 @@ export function dressForge(k) {
   // ═════════ R3 the side gate ═════════ great thing: the gate on a man's back. Tonight the moon lies on the floor before him
   add('sidegate', deco('coalmouth', 901, 0, 250, { rot: W, w: 170, h: 158 }), deco('tramrail', 1010, 0, 250, { l: 220 }));
   if (now) {
-    add('grounds', deco('lightpatch', 1335, 0, 330, { mat: 'slabs', w: 300, d: 170, lean: 70, k: 0.7, c: [0.6, 0.86, 1.35] })); add('sidegate', deco('moonshaft', 901, 0, 425, { rot: W, w: 74, h: 104, y0: 178 }), L(1360, 170, 330, 380, MOON, 1.7), L(1050, 210, 420, 300, MOON, 0.9), L(930, 60, 250, 240, RED, 1.2),
+    add('grounds', deco('lightpatch', 1335, 0, 330, { mat: 'slabs', w: 300, d: 170, lean: 70, k: 0.7, c: [0.6, 0.86, 1.35] })); add('sidegate', deco('moonshaft', 901, 0, 425, { rot: W, w: 74, h: 104, y0: 178 }), L(1360, 170, 330, 380, MOON, 1.7), L(1050, 210, 420, 300, MOON, 0.9), L(930, 60, 250, 240, RED, 1.2), L(985, 150, 262, 280, MOON, 1.25),
       deco('coalspill', 975, 0, 270, { w: 150, d: 180, n: 24, hot: 0.1 }), deco('burntboards', 1130, 0, 150, { w: 160, d: 60, n: 4 }), deco('greatchain', 1190, 0, 485, { len: 300, hook: false }), deco('coalspill', 1480, 0, 440, { w: 90, d: 60, n: 9 }));
     thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 2 }, 110, 46, 46); mark('puddle', 1230, 210, 95, 44, 0); mark('puddle', 1440, 235, 60, 26, 0); mark('crack', 1370, 400, 120, 50, 0); mark('ash', 1020, 380, 110, 60, 0);
   } else {
     thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 3 }, 110, 46, 60); thing('sidegate', 'fortlamp', 1160, 0, 440, { h: 158 }, 14, 14, 120); thing('sidegate', 'mortartrough', 1010, 0, 420, {}, 96, 54, 24);
-    add('sidegate', deco('sunbanner', 1549, 0, 330, { rot: E }), L(1200, 120, 360, 460, [1, 0.8, 0.56], 1.05), L(1400, 210, 280, 460, [1, 0.94, 0.86], 0.95)); mark('straw', 1080, 200, 90, 50, 0); mark('stain', 1010, 370, 70, 34, 0);
+    add('sidegate', deco('sunbanner', 1549, 0, 330, { rot: E }), L(1200, 120, 360, 460, [1, 0.8, 0.56], 1.05), L(1000, 150, 250, 300, [1, 0.82, 0.58], 0.8), L(1400, 210, 280, 460, [1, 0.94, 0.86], 0.95)); mark('straw', 1080, 200, 90, 50, 0); mark('stain', 1010, 370, 70, 34, 0);
   }
 
   // behind the gate: the way to the scales. Tonight three swords nobody came back for, a lamp that is out; green light falls in from the next room
@@ -78,16 +78,16 @@ export function dressForge(k) {
   }
 
   // ═════════ R7 as the hub sees it ═════════ the furnace's mouth, the anvil dark before it, the anchor bell; tonight red and dead still, and the floor of the arena is cold grey iron: the captain is the one crimson thing on it
-  const z7 = F.furnace[1]; add('deep', deco('greatfurnace', AX, DN, z7, { h: 520, coals: now ? 0.4 : 1 }), deco('ironround', AX, DN, AZ, { r: 300 }), L(AX, DN + 100, 2600, now ? 560 : 900, now ? RED : COPPER, now ? 2.8 : 2.3), L(AX, DN + 60, now ? 2440 : 2330, now ? 340 : 480, now ? RED : COPPER, 1.2), L(AX, DN + 90, 2215, 340, now ? [0.8, 0.84, 1] : HONEY, now ? 1.3 : 0.8), ...(now ? [L(AX, DN + 40, 2430, 260, [1, 0.32, 0.14], 2)] : []));
-  if (now) add('deep', deco('coalspill', 1500, DN, 2500, { w: 420, d: 130, n: 22, hot: 0.4, s: 1.2 }), deco('floorcracks', 1500, DN, 2380, { l: 520, a: 0.05, n: 3, k: 0.5 }), L(1080, DN + 190, 2060, 560, [0.5, 0.58, 0.82], 1.5), L(1930, DN + 190, 2060, 560, [0.5, 0.58, 0.82], 1.5));
+  const z7 = F.furnace[1]; add('deep', deco('greatfurnace', AX, DN, z7, { h: 520, coals: now ? 0 : dead ? 0.22 : 1 }), deco('ironround', AX, DN, AZ, { r: 300, ...(now ? { seams: 0 } : {}) }), L(AX, DN + 100, 2600, now ? 560 : 900, now ? RED : COPPER, now ? (flags.p4_forge_rung ? 0.3 : 2.8) : dead ? 0.7 : 2.3), L(AX, DN + 60, now ? 2440 : 2330, now ? 340 : 480, now ? RED : COPPER, dead || flags.p4_forge_rung ? 0.3 : 1.2), L(AX, DN + 90, 2215, 340, now ? [0.8, 0.84, 1] : HONEY, now ? 1.3 : 0.8), ...(now && !flags.p4_forge_rung ? [L(AX, DN + 40, 2430, 260, [1, 0.32, 0.14], 2)] : []));
+  if (now) add('deep', deco('coalspill', 1500, DN, 2500, { w: 420, d: 130, n: 22, hot: 0.4, s: 1.2 }), deco('floorcracks', 1500, DN, 2470, { l: 420, a: 0.05, n: 3, k: 0.4 }), L(1080, DN + 190, 2060, 560, [0.5, 0.58, 0.82], 1.5), L(1930, DN + 190, 2060, 560, [0.5, 0.58, 0.82], 1.5));
   else {
     // ═════════ R7 that night ═════════ orange and loud: copper on the walls, lamps in rows, steam, metal that runs
-    add('deep', deco('slagchannel', 1215, DN, 2520, { l: 330, run: true }), L(1215, DN + 40, 2500, 300, COPPER, 1.2), ...[960, 2040].flatMap((x) => [1700, 1960, 2220, 2480].map((z) => L(x, DN + 170, z, 330, HONEY, 1.15))));
+    add('deep', deco('slagchannel', 1215, DN, 2520, { l: 330, run: !dead }), L(1215, DN + 40, 2500, 300, COPPER, dead ? 0.15 : 1.2), ...[960, 2040].flatMap((x) => [1700, 1960, 2220, 2480].map((z) => L(x, DN + 170, z, 330, HONEY, dead ? 0.62 : 1.15))));
     thing('furnace', 'greatbellows', 1120, DN, 2640, { side: 1, open: 0.6 }, 190, 90, 120); thing('furnace', 'coalheap', 1792, DN, 2636, { w: 150, d: 96, h: 60, shovel: true }, 140, 80, 50); thing('furnace', 'smithbench', 1980, DN, 2620, {}, 190, 96, 90); thing('furnace', 'copperboiler', 958, DN, 2600, { side: -1, r: 52, h: 180 }, 104, 96, 180);
-    thing('furnace', 'greatgrind', 1010, DN, 2040, {}, 90, 50, 70); thing('furnace', 'smithanvil', 1290, DN, 2360, { hot: true }, 70, 46, 60); thing('furnace', 'quenchbucket', 1370, DN, 2390, { dip: true }, 34, 30, 40); thing('furnace', 'ingots', 1930, DN, 1580, { n: 9, mat: 'copper' }, 90, 56, 44); thing('furnace', 'mugbench', 1180, DN, 1560, {}, 130, 26, 40); thing('furnace', 'hearthpot', 1330, DN, 2098, {}, 84, 50, 44);
-    add('furnace', ...[960, 2040].flatMap((x) => [1700, 1960, 2220, 2480].map((z) => deco('cagelamp', x, DN, z, { h: 176, l: 420 }))), deco('wallpipes', 901, DN, 2180, { rot: W, w: 420, y0: 150 }), deco('wallpipes', 2099, DN, 2330, { rot: E, w: 420, y0: 150 }), deco('coatpegs', 901, DN, 1900, { rot: W, w: 130, n: 4 }), deco('smithtools', 1200, DN, 2699, { w: 170 }),
-      deco('copperband', 901, DN, 2100, { rot: W, w: 1180, h: 64 }), deco('copperband', 2099, DN, 2380, { rot: E, w: 600, h: 64 }), deco('copperband', 1090, DN, 2699, { w: 380, h: 64 }), deco('copperband', 1910, DN, 2699, { w: 380, h: 64 }), deco('irontruss', AX, DN + 440, 2400, { w: 1180 }));
-    anchors.push({ id: 'boil_w', kind: 'steam', x: 958, y: DN + 308, z: 2600, size: 1.2 }, { id: 'quench_steam', kind: 'steam', x: 1370, y: DN + 44, z: 2386, size: 0.8 }, { id: 'channel_sparks', kind: 'embers', x: 1215, y: DN + 10, z: 2510, size: 1.2 });
+    thing('furnace', 'greatgrind', 1010, DN, 2040, {}, 90, 50, 70); thing('furnace', 'smithanvil', 1290, DN, 2360, { hot: !dead }, 70, 46, 60); thing('furnace', 'quenchbucket', 1370, DN, 2390, { dip: true }, 34, 30, 40); thing('furnace', 'ingots', 1930, DN, 1580, { n: 9, mat: 'copper' }, 90, 56, 44); thing('furnace', 'mugbench', 1180, DN, 1560, {}, 130, 26, 40); thing('furnace', 'hearthpot', 1330, DN, 2098, {}, 84, 50, 44);
+    add('furnace', ...[960, 2040].flatMap((x) => [1700, 1960, 2220, 2480].map((z) => deco('cagelamp', x, DN, z, { h: 176, l: 420 }))), deco('wallpipes', 901, DN, 2050, { rot: W, w: 290, y0: 150 }), deco('wallpipes', 2099, DN, 2330, { rot: E, w: 420, y0: 150 }), deco('coatpegs', 901, DN, 1900, { rot: W, w: 130, n: 4 }), deco('smithtools', 1200, DN, 2699, { w: 170 }),
+      deco('copperband', 901, DN, 1855, { rot: W, w: 700, h: 64 }), deco('copperband', 901, DN, 2546, { rot: W, w: 290, h: 64 }), deco('copperband', 2099, DN, 2380, { rot: E, w: 600, h: 64 }), deco('copperband', 1090, DN, 2699, { w: 380, h: 64 }), deco('copperband', 1910, DN, 2699, { w: 380, h: 64 }), deco('irontruss', AX, DN + 440, 2400, { w: 1180 }));
+    anchors.push({ id: 'boil_w', kind: 'steam', x: 958, y: DN + 308, z: 2600, size: 1.2 }, { id: 'quench_steam', kind: 'steam', x: 1370, y: DN + 44, z: 2386, size: 0.8, until: 'p4_chain_cut' }, { id: 'channel_sparks', kind: 'embers', x: 1215, y: DN + 10, z: 2510, size: 1.2, until: 'p4_chain_cut' });
     mark('scorch', 1500, 2480, 220, 80, DN); mark('stain', 1370, 2350, 80, 40, DN); mark('ash', 1800, 2540, 130, 50, DN);
   }
 }

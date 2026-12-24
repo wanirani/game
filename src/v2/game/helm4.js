@@ -10,6 +10,8 @@ import { qmul } from '../char3d/skel.js';
 const C = [0.004, 1.952, -0.018], MID = [0.004, 2.277, -0.018], A = [0, 0, 0], B = [0, 0, 0];   // the foot and the middle of the model (metres, as it sits on his head)
 const ALL = new WeakMap();
 
+/** the light that falls on him falls on his things too */
+const lit = (a3) => { const a = a3.opt, b = a3.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = 0; b.alpha = a.alpha; b.dis = 0; b.seed = a.seed; b.heat = -1; return b; };
 class Helm {
   constructor(a3, gpu) {
     this.a3 = a3; this.gpu = gpu; this.b3 = null; this.on = false; this.x = this.y = this.z = 0.5; this.t = 9.5; this.M = new Float32Array(16);
@@ -24,7 +26,7 @@ class Helm {
     else { r = 0.1 + 0.4 * Math.exp(-1.3 * this.t) * Math.cos(5.2 * this.t); }
     const cs = Math.cos(r), sn = Math.sin(r); for (let i = 0; i < 3; i++) { M[i] = G[i] * cs + G[4 + i] * sn; M[4 + i] = G[4 + i] * cs - G[i] * sn; M[8 + i] = G[8 + i]; }
     M[3] = M[7] = M[11] = 0; M[15] = 1; M[12] = px - (M[0] * c[0] + M[4] * c[1] + M[8] * c[2]); M[13] = py - (M[1] * c[0] + M[5] * c[1] + M[9] * c[2]); M[14] = pz - (M[2] * c[0] + M[6] * c[1] + M[10] * c[2]);
-    const o = this.a3.wopt; o.heat = -1; cr.draw(this.gpu, null, M, o);
+    const o = lit(this.a3); cr.draw(this.gpu, null, M, o);
   }
 }
 export function helmOf(sc, e) {
@@ -40,7 +42,8 @@ export function turned(a3, clip, at, up = null) {
 const LAID = new WeakMap(), D2R = Math.PI / 180;
 export function lay(a3, gpu, x = 0, y = 0, z = 0, o = {}) {
   if (!a3) return; let L = LAID.get(a3); if (gpu === null) { if (L) L.length = 0; return; } if (!gpu) return;
-  if (!L) { LAID.set(a3, L = []); const was = a3.draw; a3.draw = (cr, M) => { if (M === undefined) was.call(a3, cr); else was.call(a3, cr, M); if (L.length === 0) return; const w = a3.wopt, h = w.heat; w.heat = -1; for (let i = 0; i < L.length; i++) cr.draw(L[i].gpu, null, L[i].M, w); w.heat = h; }; }
+  if (!L) { LAID.set(a3, L = []); const was = a3.draw; a3.draw = (cr, M) => { if (M === undefined) was.call(a3, cr); else was.call(a3, cr, M); if (L.length === 0) return; const w = lit(a3); for (let i = 0; i < L.length; i++) cr.draw(L[i].gpu, null, L[i].M, w); }; }
+  // (the world is left-handed: x east, y up, z north - the third axis is turned round, or the inside of the thing is seen)
   const s = o.s ?? 0.58, t = (o.turn ?? 0) * D2R, r = (o.roll ?? 0) * D2R, ct = Math.cos(t), st = Math.sin(t), cr = Math.cos(r), sr = Math.sin(r);
-  L.push({ gpu, M: new Float32Array([ct * cr * s, sr * s, -st * cr * s, 0, -ct * sr * s, cr * s, st * sr * s, 0, st * s, 0, ct * s, 0, x, y, z, 1]) });
+  L.push({ gpu, M: new Float32Array([ct * cr * s, sr * s, -st * cr * s, 0, -ct * sr * s, cr * s, st * sr * s, 0, -st * s, 0, -ct * s, 0, x, y, z, 1]) });
 }

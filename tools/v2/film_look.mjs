@@ -4,12 +4,13 @@
 //   --js "<code>"       is run in the page before the film, with sc (the scene) and h (the hunter): wake a group, move a man, set a pose
 //   --say "<expression>" is printed after every picture (sc, h, d = the director)
 //   --busy              as in the story: the people stand where the film puts them, the buttons are away · --as bran: he is played · --skip 0.6: one touch then; the pictures show what is left standing
+//   --talk p4.chain,p4.let_go   the pages of these talks, one picture each: after the film, or alone (without --film)
 //   --dpr 2             pictures for a person to look at (twice as large)
 // Prints page errors and where everybody stands; writes <out>/f_00.jpg … and <out>/sheet.jpg. A film touches no save.
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), A = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) { const v = process.argv[i + 1]; A[process.argv[i].slice(2)] = v === undefined || (v.startsWith('--') && v.length > 2) ? '1' : (i++, v); }
-if (!A.area || !(A.film || A.shots)) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).join('\n')); process.exit(1); }
-const DEV = A.device ?? 'fold_open', name = A.film ?? 'trial', OUT = path.resolve(A.out ?? `/tmp/claude-0/v4/film/${name}_${DEV}`), every = +(A.every ?? 0.5), nums = (s) => String(s).split(',').map(Number);
+if (!A.area || !(A.film || A.shots || A.talk)) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).join('\n')); process.exit(1); }
+const DEV = A.device ?? 'fold_open', name = A.film ?? (A.shots ? 'trial' : A.talk ? 'talk' : 'trial'), OUT = path.resolve(A.out ?? `/tmp/claude-0/v4/film/${name}_${DEV}`), every = +(A.every ?? 0.5), nums = (s) => String(s).split(',').map(Number);
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const { chromium } = await import(path.join(ROOT, 'node_modules/playwright-core/index.mjs')), { start } = await import(path.join(ROOT, 'tools/serve.mjs')), { contextOptions } = await import(path.join(ROOT, 'tools/qa/lib/viewports.mjs'));
 let srv = null, port = 0; for (let i = 0; i < 10 && !srv; i++) { port = 9800 + Math.floor(Math.random() * 900); try { srv = await start(port); } catch { srv = null; } }
@@ -27,8 +28,11 @@ try {
   const shots = []; const shot = async (n) => { await page.evaluate(() => window.__game.render()); const f = path.join(OUT, `f_${String(n).padStart(2, '0')}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); shots.push(f); };
   const secs = await page.evaluate(({ film, src }) => { const sc = window.__v2.scene, D = Object.values(sc).find((v) => v && v.dir && typeof v.dir.play === 'function')?.dir; if (!D) return -1; window.__dir = D; if (!src) return D.play.length > 1 && window.__films ? D.play(film, window.__films[film]) : import('/src/v2/game/films.js').then(({ FILMS }) => (FILMS[film] ? D.play(film, FILMS[film]) : -2)); const f = new Function('return (' + src + ')')(); return D.play(film, typeof f === 'function' ? f : () => f); }, { film: name, src: A.shots ?? null });
   if (A.skip) { await go(+A.skip); await page.evaluate(() => { window.__dir.skipT = 0; }); await go(0.1); console.log('skipped at ' + A.skip + ' s: ' + await page.evaluate(() => { const d = window.__dir, sc = d.sc; return JSON.stringify({ mode: d.mode, seg: d.seg, held: d.film?.held ?? null, stays: d.stays ?? false }); })); }
-  if (!(secs > 0)) { console.log(secs === -1 ? 'no director in this scene' : secs === -2 ? `there is no film ${name} in FILMS` : `the film did not start (${secs})`); bad++; } else {
+  if (!A.film && A.talk) { /* no film before it */ } else if (!(secs > 0)) { console.log(secs === -1 ? 'no director in this scene' : secs === -2 ? `there is no film ${name} in FILMS` : `the film did not start (${secs})`); bad++; } else {
     console.log(`film ${name}: ${secs} s`); let t = 0; await go(0.1); t += 0.1; for (let n = 0; t < secs + 0.4 && n < 40; n++) { await shot(n); await go(every); t += every; if (A.say) console.log(t.toFixed(1), await page.evaluate((c) => { const sc = window.__v2.scene; try { return JSON.stringify(new Function('sc', 'h', 'd', 'return (' + c + ')')(sc, sc.sim.hero, window.__dir)); } catch (e) { return String(e.message); } }, A.say)); }
+  }
+  if (A.talk) { let n = shots.length; if (!A.film) { shots.length = 0; n = 0; } for (const k of String(A.talk).split(',')) { const P = await page.evaluate((q) => { const D = window.__v2.scene.host.STORY.DIALOGS[q]; return (Array.isArray(D) ? D : [D]).flatMap((v) => v?.pages ?? []); }, k); for (const p of P) { await page.evaluate((q) => { const sc = window.__v2.scene; if (!window.__dir) window.__dir = sc.host.dir; sc._say({ who: q[0], speaker: q[0], text: q[1], portrait: q[0] }); }, p); await go(+(A.page ?? 1.7)); await shot(n++); console.log(k, p[0], await page.evaluate(() => { const L = window.__dir.log, d = window.__dir; return JSON.stringify([d.kind, d.sh?.[0]?.map(Math.round) ?? null, L[L.length - 1]?.slice(3, 5)]); })); } } }
+  if (shots.length > 0) {
     execFileSync('python3', ['-I', '-c', `
 import sys
 from PIL import Image, ImageDraw

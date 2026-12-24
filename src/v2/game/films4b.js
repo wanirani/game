@@ -3,6 +3,7 @@
 import { ThreeLine, MOUTH, emptyHand } from './threeline.js';
 import { helmOf, turned, lay } from './helm4.js';
 import { E } from '../fx/engine.js';
+import { groundAt } from '../b/world.js';
 import { SPR } from '../fx/sprites.js';
 
 const snd = (d, n, v) => { try { d.host.api.sound(n, v); } catch { /* no audio */ } }, shake = (d, k) => d.sc.fx?.feel.addTrauma(k);
@@ -130,7 +131,7 @@ Object.assign(FILMS4B, {
     const per = (q, u, dt) => { K.t += dt; if (!K.hit && K.t > 1.15) { K.hit = true; snd(d, 'bell.toll', 0.5); shake(d, 0.25); try { d.sc.mg?.p4?.('blow', { x: AN[0], y: AN[2], z: AN[1] }); } catch { /* no sparks */ } } };
     return [
       [2.8, [2716, 104, 118], [2722, 102, 126], [2806, 74, 262], [2806, 74, 262], { act: { hadwin: 'axe_chop' }, on: () => { stand(d, p, W[0], W[1], AN[0], AN[1]); const g = gpu('w_forge_hammer'), old = a.weapon; if (g) a.weapon = g; d.undo = () => { a.weapon = old; lay(a, null); }; }, per }],
-      [3.2, [2790, 108, 196], [2793, 105, 202], [2824, 72, 280], [2824, 72, 280], { on: () => { stand(d, p, 2760, 262, 2700, 290); const g = gpu('w_forge_hammer'); a.weapon = null; if (g) lay(a, g, AN[0] - 20, AN[2] + 3, AN[1] - 4, { turn: 20, roll: 90 }); const P = gpu('p_ember_pot'); if (P) lay(a, P, AN[0] + 12, AN[2] + 13, AN[1] - 2); } }],
+      [3.2, [2790, 108, 196], [2793, 105, 202], [2824, 72, 280], [2824, 72, 280], { on: () => { stand(d, p, 2760, 262, 2700, 290); const g = gpu('w_forge_hammer'); a.weapon = null; if (g) lay(a, g, AN[0] - 2, AN[2] + 1, AN[1] - 8, { turn: 12, roll: 90, s: 0.34 }); const P = gpu('p_ember_pot'); if (P) lay(a, P, AN[0] + 14, AN[2] + 6, AN[1] + 6); } }],
     ];
   },
   // the oldest door-keeper of the Order sleeps; the hunter on his mark looks out (tried in logs/main_inn.md, taken as it stands)
@@ -140,4 +141,49 @@ Object.assign(FILMS4B, {
   ],
 });
 
-export const PAGES4B = {};
+// ───────── the talks ─────────
+/** whoever speaks and has a body here; Bran while he is still the called one: his place in the rules */
+const at = (d, id) => { const b = d._body(id); if (b !== null || id !== 'bran') return b; const A = d.sc.sim.ally; return A && A.who === 'bran' && Number.isFinite(A.x) ? { k: '', x: A.x, y: A.y, z: A.z, hy: A.y + 104, a3: d.sc.people.byId('bran')?.a3 ?? null } : null; };
+const LEAD = (d) => d.sc.heroId ?? 'kael', DEG = Math.PI / 180, SIDES = [34, -34, 24, -24, 46, -46, 12, -12, 60, -60, 76, -76];
+/** head and shoulders of him who speaks, from three quarters of where he looks (to L, or straight on), nothing and nobody before him; o = { dist, up } -> a picture | undefined = the director looks for one */
+const close = (d, S, L, o = {}) => {
+  let fx = S.a3?.dx ?? 0, fz = S.a3?.dz ?? -1; if (L && !o.own) { const l = Math.hypot(L.x - S.x, L.z - S.z); if (l > 8) { fx = (L.x - S.x) / l; fz = (L.z - S.z) / l; } }
+  const D0 = o.dist ?? 168, sc = d.sc, h = sc.sim.hero, up = o.up ?? 2; let best = 400, P;
+  for (const k of [1, 1.22, 0.84, 1.5]) for (const g of SIDES) for (const v of [up, up + 26]) {
+    const t = g * DEG, sx = fx * Math.cos(t) - fz * Math.sin(t), sz = fx * Math.sin(t) + fz * Math.cos(t), D = D0 * k, ex = S.x + sx * D, ez = S.z + sz * D, ey = S.hy + v;
+    let c = Math.abs(Math.abs(g) - 32) * 0.8 + Math.abs(k - 1) * 90 + (v - up) * 1.2 + (sz > 0 ? sz * 26 : 0); if (c >= best) continue;
+    const gy = groundAt(sc.W, ex, ez, ey + 40); if (Number.isFinite(gy) && ey < gy + 24) continue; if (d._ray(ex, ey, ez, ex + 1, ey - 1, ez) || d._ray(ex, ey, ez, S.x, S.hy, S.z)) continue;
+    for (const q of [-0.3, 0.3]) if (d._ray(ex, ey, ez, S.x - sz * q * D, S.hy - 8, S.z + sx * q * D)) c += 34; if (d._ray(ex, ey, ez, S.x, S.hy - 30, S.z)) c += 60;
+    const who = (q) => { if (q === S.p || q === S.e || (q === h && S.k === 'hero') || Math.abs(q.y - S.y) > 110) return; const n = d._near2(ex, ez, S.x, S.z, q.x, q.z), l = Math.hypot(q.x - ex, q.z - ez); if (n < 26) c += 220; else if (n < 44) c += 44; if (l < 62) c += 200; };
+    who(h); for (const q of sc.people.list) if (q.on) who(q); for (const q of sc.sim.enemies) if (!q.dead && q.state !== 'dead') who(q);
+    if (c < best) { best = c; P = [[ex, ey, ez], [ex - sx * D * 0.05, ey - 1, ez - sz * D * 0.05], [S.x + fx * 6, S.hy - 17 * D / 168, S.z + fz * 6], [S.x + fx * 6, S.hy - 16 * D / 168, S.z + fz * 6]]; }
+  }
+  return P;
+};
+/** every page of this talk: he who speaks, before him the one he speaks to. o = { dist: [per page] | number, own: [ids] who keep looking where they look, on(d) } */
+const turns = (key, o = {}) => (d) => {
+  const V = d.host.STORY?.DIALOGS?.[key], p = (Array.isArray(V) ? V : [V]).flatMap((v) => v?.pages ?? []), G = []; o.on?.(d);
+  for (let i = 0; i < p.length; i++) {
+    const who = p[i][0], dist = Array.isArray(o.dist) ? o.dist[i] : o.dist; if (i > 0 && p[i - 1][0] === who && !Array.isArray(o.dist)) { G.push('keep'); continue; }
+    G.push(() => { const S = at(d, who) ?? at(d, LEAD(d)); if (!S) return undefined; let L = null, m = 1e9; for (const q of [...p.map((r) => r[0]), LEAD(d)]) { if (q === who) continue; const b = at(d, q); if (!b || (b.x === S.x && b.z === S.z)) continue; const l = Math.hypot(b.x - S.x, b.z - S.z); if (l < m) { m = l; L = b; } } const P = close(d, S, L, { dist, own: o.own?.includes(who) }); if (P && o.pic) P.push(o.pic(d, who, i)); return P; });
+  }
+  return G;
+};
+/** he keeps his hammer down while the two speak (a talking hand threw it across the captain's face) */
+const calm = (d) => ({ ...branDo(d, 'idle') });
+/** the captain is relieved, his body stays as long as the story speaks */
+const rests = (d) => { const e = captain(d); if (e && (e.state === 'dead' || e.dying > 0) && d.held.e !== e) d.hold(e); if (e) e.kneelT = -90; };
+export const PAGES4B = {
+  // while he holds: the last picture of chain_takes, for all three words
+  'p4.chain': (d) => { if (d.line3 === undefined || d.line3 === null || !d.stays) { const p = man(d, 'hadwin1'); if (!p) return []; const T = d.line3 ??= new ThreeLine(d.sc); d.mark(LH[0], LH[1], LS[0], LS[1]); stand(d, p, LS[0], LS[1], LH[0], LH[1]); d.stays = true; T.on(p); d.undo = unline; } return [[...HOLD, { hero: 'hauled_line', act: { hadwin1: 'push' } }], 'keep', 'keep']; },
+  // he laughs once more (the last picture of ember_shown), then the old man, then the promise
+  'p4.let_go': (d) => { const G = turns('p4.let_go', { dist: [150, 168, 128] })(d); if (man(d, 'hadwin1')) G[0] = [[1340, 102, 1914], [1343, 101, 1920], [1400, 85, 2012], [1400, 85, 2012], { act: { hadwin1: 'laugh_on' } }]; return G; },
+  // the captain and the boy he sent away
+  'p4.captain': turns('p4.captain', { dist: 190, pic: calm }),
+  'p4.gareth_kneel': turns('p4.gareth_kneel', { dist: [150, 150, 132, 126, 140, 126], on: rests, pic: calm }),
+  'p4.gareth_sent.1': turns('p4.gareth_sent.1', { dist: [150, 126], on: rests, pic: calm }), 'p4.gareth_sent.2': turns('p4.gareth_sent.2', { dist: [150, 128], on: rests, pic: calm }),
+  // the oath: the face is large when it is said again
+  'p4.answer': turns('p4.answer', { dist: 140 }), 'p4.oath.1': turns('p4.oath.1', { dist: [130, 150, 136] }), 'p4.oath.2': turns('p4.oath.2', { dist: [130, 160, 150] }),
+  'p4.osvin_stone': () => [[[1786, 84, 2196], [1792, 80, 2206], [1840, 42, 2320], [1840, 42, 2320]]],
+};
+for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1', 'loren', 'markus', 'relief_markus', 'clasp_open', 'handover', 'handover_cut', 'retry', 'anchor_past', 'anchor_home.1', 'anchor_home.2', 'road_dead', 'road_clear', 'hammer.1', 'hammer.2', 'inn_again']) PAGES4B['p4.' + k] = turns('p4.' + k);

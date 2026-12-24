@@ -49,6 +49,12 @@ export const SHOTS = {
   // PIECE 4: the films of films4.js; when a film cannot be made these are its picture
   ditch_gap: { pitch: 0.2, dist: 700, lookY: 60 }, captain_anvil: { pitch: 0.5, dist: 900, lookY: 80, groundY: 0, at: [1500, 2100], yaw: 0, tallK: 0 }, gate_held_up: { pitch: 0.12, dist: 420, lookY: 90, at: [1375, 480], yaw: 0, tallK: 0 }, bran_sits: { pitch: 0.12, dist: 400, lookY: 80, at: [1366, 452], yaw: 0, tallK: 0 },
   collar_told: { pitch: 0.26, dist: 420, lookY: 70, at: [1500, 2070], yaw: 0, tallK: 0 }, plate_turns: { pitch: 0.1, dist: 300, lookY: 160, at: [450, 1361], yaw: 0, tallK: 0 }, bell_below: { pitch: 0.4, dist: 700, lookY: 40, groundY: 300, at: [1236, 1318], yaw: 0, tallK: 0 },
+  // PIECE 4, rows 51 to 93 (films4b.js has the films; these are the rigs behind them)
+  chain_takes: { pitch: 0.2, dist: 420, lookY: 80, at: [1430, 2300], yaw: 0, tallK: 0 }, ember_shown: { pitch: 0.12, dist: 300, lookY: 90, at: [1400, 2150], yaw: 0, tallK: 0 },
+  hammer_passed: { pitch: 0.12, dist: 320, lookY: 90, yaw: 0, tallK: 0 }, last_stroke: { pitch: 0.12, dist: 420, lookY: 100, at: [1500, 2120], yaw: 0, tallK: 0 },
+  shield_under: { pitch: 0.12, dist: 420, lookY: 100, yaw: 0, tallK: 0 }, bare_face: { pitch: 0.1, dist: 300, lookY: 80, yaw: 0, tallK: 0 }, captain_rests: { pitch: 0.12, dist: 320, lookY: 70, yaw: 0, tallK: 0 },
+  osvin_rings: { pitch: 0.1, dist: 420, lookY: 110, at: [1700, 2320], yaw: 0, tallK: 0 }, osvin_stone: { pitch: 0.2, dist: 320, lookY: 50, at: [1840, 2320], yaw: 0, tallK: 0 },
+  anchor_hammer: { pitch: 0.1, dist: 480, lookY: 120, at: [1700, 2330], yaw: 0, tallK: 0 }, hammer_rings: { pitch: 0.12, dist: 320, lookY: 80, yaw: 0, tallK: 0 }, inn_five: { pitch: 0.2, dist: 420, lookY: 70, yaw: 0, tallK: 0 }, asleep: { pitch: 0.12, dist: 360, lookY: 70, yaw: 0, tallK: 0 },
 };
 
 /** the saved game of the place being played (saveslots.js: three places; place 1 is SAVE_KEY as always), or null (nothing saved, another version, broken data) */

@@ -13,6 +13,7 @@
 import { D, inChunk, rect } from './gen.js';
 import { modelOf } from '../char3d/standins.js';
 import { dressForge, TROD } from './forge_dress.js';
+import { dressLower } from './forge_lower.js';
 
 export const LIFT = 300;
 /** the numbers other files may need (heights as in the sheet: add LIFT for the game's) */
@@ -100,15 +101,17 @@ export function forge(era = 'now', flags = {}) {
       floor(2200, 1700, 450, 700, DN), floor(2100, 1930, 100, 140, DN), low(2160, 1664, 80, 36, DN), low(2240, 1690, 240, 10, DN), low(2600, 1664, 100, 36, DN), wall(2160, 1700, 40, 230, 'R', { y: DN, mat: G7 }), wall(2160, 2070, 40, 330, 'R', { y: DN, mat: G7 }), wall(2160, 2400, 540, 40, 'F', { y: DN, mat: G7 }), wall(2650, 1700, 14, 590, 'L', { y: DN, mat: G7 }),
       floor(2650, 2295, 50, 105, DN), deco('candles', 2260, DN, 1770, { light: { r: 190, i: 1.15, y: 24 } }), L(2430, DN + 90, 2200, 460, [0.45, 0.75, 1], 1.1), L(2400, DN + 220, 1850, 520, WHITE, 0.8), L(2330, DN + 110, 2060, 300, HONEY, 0.9), L(2540, DN + 120, 1620, 300, WHITE, 0.6));
     // ── R5 the corridor of fire: level where a vent or a post is, steps between ──
+    const dark = (q) => ({ ...q, kit: { ...q.kit, tint: [0.5, 0.43, 0.46] } }), ch = flags.p4_corridor_out ? 0.12 : 0.9;   // black iron: only the fire colours it
     for (let i = 1; i < DESCENT.length; i++) {
       const [z0, y0, n0] = DESCENT[i - 1], [z1, y1, n1] = DESCENT[i], d = z1 - z0;
       add('corridor', n0 === n1 ? floor(2700, z0, 400, d, y0, 'ironfloor', { thick: 60 }) : stairs(2700, z0, 400, d, 'z-', y1, y0 - y1, n1 - n0));
-      if (n0 === n1) { const a = i === 1 ? z0 : (DESCENT[i - 2][0] + z0) / 2, b = i === DESCENT.length - 1 ? z1 : (z1 + DESCENT[i + 1][0]) / 2; add('corridor', wall(3100, a, 40, b - a, 'L', { y: y0 - 40, h: 300 })); const a2 = Math.max(a, 900), b2 = Math.min(b, 2295); if (b2 > a2) add('corridor', wall(2664, a2, 36, b2 - a2, 'R', { y: y0 - 40, h: 300 })); }
+      if (n0 === n1) { const a = i === 1 ? z0 : (DESCENT[i - 2][0] + z0) / 2, b = i === DESCENT.length - 1 ? z1 : (z1 + DESCENT[i + 1][0]) / 2; add('corridor', dark(wall(3100, a, 40, b - a, 'L', { y: y0 - 40, h: 300 }))); const a2 = Math.max(a, 900), b2 = Math.min(b, 2295); if (b2 > a2) add('corridor', dark(wall(2664, a2, 36, b2 - a2, 'R', { y: y0 - 40, h: 300 }))); }
     }
-    add('corridor', low(2700, 664, 440, 36, UP), wall(2700, 2400, 440, 40, 'F', { y: DN }), ...[1000, 1330, 1720, 2150].flatMap((z) => [deco('firevent', 2800, corridorY(z), z), deco('firevent', 3000, corridorY(z), z), L(2900, corridorY(z) + 90, z, 460, z === 2150 ? RED : EM, 1.1)]), L(2900, DN + 200, 2360, 420, [0.6, 0.5, 0.5], 0.8));
+    add('corridor', low(2700, 664, 440, 36, UP), dark(wall(2700, 2400, 440, 40, 'F', { y: DN })), ...[1000, 1330, 1720, 2150].flatMap((z) => [deco('firevent', 2800, corridorY(z), z, { hot: ch }), deco('firevent', 3000, corridorY(z), z, { hot: ch })]), L(2900, DN + 200, 2360, 420, [0.6, 0.5, 0.5], 0.6));
   }
 
-  dressForge({ now, UP, DN, F, add, deco, L, solid, anchors, decals });
+  dressForge({ now, UP, DN, F, add, deco, L, solid, anchors, decals, flags });
+  dressLower({ now, UP, DN, F, add, deco, L, solid, anchors, decals, flags, corridorY });
 
   // ── who wakes where ──
   const E = (kind, x, z, group, o = {}) => ({ kind, x, z, group, wake: 'trigger', ...o }), B = (id, group, face, o = {}) => E('ember_knight', POSTS[id][0], POSTS[id][1], group, { brother: id, face, ...o }), up = !!flags.p4_seat_stone;
@@ -151,7 +154,8 @@ export function forge(era = 'now', flags = {}) {
     row('corridor_fire', 'stillfire', 2900, corridorY(2150), 2150, 'p4_corridor_out', 'breathing fire', 'dark', 'shrink', 1.6, 'valve', NO, { w: 380, h: 120, look: { n: 14 }, keys: [0, 1], chunk: 'corridor' }),
     row('valve', 'valvewheel', 2900, DN, 2398, 'p4_corridor_out', 'open', 'shut', 'shrink', 1.6, null, NO, { w: 160, h: 200, chunk: 'corridor' }),
     row('cool_door', 'fallgate', 2540, DN, 1682, 'p4_cool_open', 'fallen', 'up', 'slide', 1, 'portcullis', [true, false], { w: 120, h: 150, d: 20, collideH: 900, slide: [0, 130, 0], look: { chain: 40, light: true }, chunk: 'cooling' }),
-    row('arena_fire', 'stillfire', AX, DN, 2540, 'p4_gareth_sent', 'the rim burns', 'embers', 'shrink', 2.4, 'quench', NO, { w: 1080, h: 60, look: { n: 20 }, keys: [0, 1], chunk: 'furnace' }),
+    row('arena_fire', 'stillfire', AX, DN, 2548, 'p4_gareth_sent', 'it lies before the furnace', 'embers', 'shrink', 2.4, 'quench', NO, { w: 400, h: 84, look: { n: 14 }, keys: [0, 1], chunk: 'furnace' }),
+    ...(flags.p4_gareth_sent ? [] : [row('furnace_bed', 'furnacebed', AX, DN, F.furnace[1], 'p4_furnace_awake', 'dead and black', 'its coals are awake', 'none', 0, null, NO, { chunk: 'furnace' })]),   // the captain's second part: ev6_captain_2 sets the flag
     row('still_red', 'stillfire', AX, DN + 30, 2620, 'p4_forge_rung', 'red and still', 'burnt out', 'shrink', 2, 'thaw_fire', NO, { w: 200, h: 170, look: { n: 11 }, keys: [0, 1], chunk: 'deep' }),
     ...BROTHERS.map((id, i) => { const [x, y] = plateAt(i); return row('plate_' + id, 'watchplate', x, y, 1361.5, `p4_${id}_sent`, 'his name', 'its blank side', 'swing', 0.6, 'plate_turn', NO, { w: pw, h: ph, look: { i }, chunk: 'guard' }); }),
     ...BROTHERS.map((id) => { const [x, z, y] = POSTS[id]; return row('empty_' + id, 'emptyarmour', x, y, z, `p4_${id}_sent`, 'nothing', 'his armour stands empty at his post', 'none', 0, null, [false, true], { w: 34, h: 104, d: 30, collideH: 110, chunk: { rolf: 'guard', ian: 'scale', dit: 'scale', bern: 'rail', loren: 'corridor', markus: 'corridor' }[id] }); }),
@@ -229,7 +233,7 @@ export function forge(era = 'now', flags = {}) {
         { id: 'cool_rest', kind: 'rest', x: 2260, z: 1810, y: DN, r: 60, cells: 2, label: '촛불', event: 'rest' }, { id: 'rook_forge', kind: 'shop', x: 2330, z: 1960, y: DN, r: 70, label: '로크의 보따리', event: 'shop.rook' }, { id: 'osvin_stone', kind: 'sign', x: 1840, z: 2320, y: DN, r: 70, label: '종 곁의 돌', event: 'sign.osvin', when: 'p4_osvin_rung' },
       ].filter((it) => it.id !== 'gap_ring' || flags.p4_chain_cut) : [{ id: 'oath_answer', kind: 'sign', x: BX, z: BZ - 45, y: DN, r: 90, label: '답한다', event: 'oath.answer', when: 'done:ev6_answer', until: 'p4_osvin_rung' }]),
     ],
-    anchors: [...anchors, ...(now ? [{ id: 'hub_embers', kind: 'embers', x: 1400, y: -60, z: 1600, size: 2 }] : [{ id: 'cup_w', kind: 'fire', x: 283, y: 88, z: 1366, size: 0.42 }, { id: 'cup_e', kind: 'fire', x: 617, y: 88, z: 1366, size: 0.42 }, { id: 'furnace_fire', kind: 'fire', x: AX, y: DN + 34, z: 2640, size: 2.4, w: 150 }, { id: 'hall_embers', kind: 'embers', x: AX, y: DN + 60, z: 2450, size: 2 }])],
+    anchors: [...anchors, ...(now ? [{ id: 'hub_embers', kind: 'embers', x: 1400, y: -60, z: 1600, size: 2 }, { id: 'furnace_wake', kind: 'fire', x: AX, y: DN + 34, z: 2636, size: 1.7, w: 120, light: true, when: 'p4_furnace_awake', until: 'p4_gareth_sent' }] : [{ id: 'cup_w', kind: 'fire', x: 283, y: 88, z: 1366, size: 0.42 }, { id: 'cup_e', kind: 'fire', x: 617, y: 88, z: 1366, size: 0.42 }, { id: 'furnace_fire', kind: 'fire', x: AX, y: DN + 34, z: 2640, size: 2.4, w: 150, until: 'p4_chain_cut' }, { id: 'hall_embers', kind: 'embers', x: AX, y: DN + 60, z: 2450, size: 2, until: 'p4_chain_cut' }])],
     breakables: [], lightables: [], stands: [], changing,
     // where Bran waits when his time is over and the hunter is near (tonight, from p4_bran_free on): the nearest row whose flag stands
     waits: now ? [{ x: 1460, z: 420, face: S, when: 'p4_bran_free' }, { x: 2150, z: 590, face: S, when: 'p4_rolf_sent' }, { x: 2580, z: 960, face: S, when: 'p4_bern_sent' }, { x: 2250, z: 1900, face: S, when: 'p4_corridor_out', talk: 'bran.cooling' }] : [],
