@@ -93,10 +93,36 @@ function knight(rig, lib, out) {
   { const A = new CPose(), D = new CPose(), C = new CPose(), bend = (P) => { const q = P.q('spine2'), o = [...q]; qmul(o, [0.1, 0, 0, 0.995], q); }; out.spear_charge = bake('spear_charge', 2.3, false, (t, P) => { const u = ease(0.66, 0.8, t); if (u < 1) { sampleClip(br, Math.min(t, 0.8), A); } else A.clear(); if (u > 0) { sampleClip(run, (t - 0.7 + run.duration * 4) % run.duration, D); bend(D); mixPose(A, D, u, C); } else mixPose(A, A, 0, C); const v = ease(1.18, 1.36, t); if (v > 0) { sampleClip(br, 0.3, A); mixPose(C, A, v, D); mixPose(D, D, 0, C); } const w = ease(1.7, 2.3, t); if (w > 0) { sampleClip(id, t, A); mixPose(C, A, w, P); } else mixPose(C, C, 0, P); }, { strike: [0.7, 1.2] }); }
 }
 
+// ───────────────────────── the captain (2.40 m; the places are written for 1.80 m)
+const fitK = (q, k) => { const w = { ...q, root: q.root.map((x) => x * k) }; for (const s of ['L', 'R', 'FL', 'FR']) if (w[s]) w[s] = w[s].map((x) => x * k); return w; };
+const G0 = { root: [0, -0.05, 0], hips: [0, 0, 0], spine: [5, 0, 0], spine2: [4, 0, 0], head: [-4, 0, 0], FL: [0.16, 0.154, 0.14], FR: [-0.18, 0.154, -0.16], toeL: 8, toeR: 30, L: [0.34, 0.98, 0.18], R: [-0.36, 0.92, 0.02] }, G = key(G0);
+const BULL = { root: [0, -0.2, -0.06], hips: [22, 0, 0], spine: [12, 0, 0], spine2: [8, 0, 0], neck: [6, 0, 0], head: [4, 0, 0], FL: [0.17, 0.154, 0.34], FR: [-0.2, 0.17, -0.4], toeL: 4, toeR: 40, L: [0.4, 0.86, 0.36], R: [-0.4, 0.8, -0.1] };
+const twist = (t, y, o = {}) => G(t, { ...BULL, hips: [22, y * 0.4, 0], spine: [12, y * 0.35, 0], spine2: [8, y * 0.35, 0], neck: [6, -y * 0.4, 0], head: [2, -y * 0.5, 0], ...o });
+const GARETH = {
+  // he lowers the horns and draws the axe over the stones twice: 0.18-0.42 and 0.62-0.86; at 1.10 he runs
+  charge_scrape: { dur: 1.1, keys: [G(0), twist(0.18, 26, { root: [0, -0.12, 0] }), twist(0.42, -34, { root: [0, -0.17, -0.08], FR: [-0.2, 0.154, -0.34] }), twist(0.62, 26, { root: [0, -0.19, 0], FR: [-0.2, 0.2, -0.26] }), twist(0.86, -34, { root: [0, -0.23, -0.12] }), twist(1.1, -6, { root: [0, -0.23, 0.06], hips: [32, -4, 0] })] },
+  // past the lane: he brakes on both heels, straightens, the axe comes up
+  charge_stop: { dur: 1.2, keys: [twist(0, -6, { root: [0, -0.22, 0], hips: [26, -4, 0], FL: [0.17, 0.2, 0.42], FR: [-0.2, 0.2, -0.3] }), twist(0.18, 20, { root: [0, -0.26, -0.16], hips: [-4, 10, 0], spine: [6, 6, 0], spine2: [4, 6, 0], FL: [0.18, 0.154, 0.44], FR: [-0.2, 0.154, 0.02], L: [0.5, 1.12, 0.24] }), twist(0.42, 14, { root: [0, -0.22, -0.08], hips: [8, 6, 0], FL: [0.18, 0.154, 0.36], FR: [-0.2, 0.154, -0.06], L: [0.46, 0.98, 0.26] }), G(0.8, { root: [0, -0.1, 0] }), G(1.2)] },
+};
+function captain(rig, lib, out) {
+  const k = (rig.maxY - rig.minY) / 1.8, id = lib.idle_combat, P2 = (n, s) => { const c = pose2clip(rig, n, { ...s, keys: s.keys.map((q) => fitK(q, k)) }); c.own = false; return c; };
+  if (!id) return; for (const n of ['charge_scrape', 'charge_stop']) out[n] = P2(n, GARETH[n]);
+  out.charge_stop = settle('charge_stop', out.charge_stop, id, 0.7, 1.2); const run = lib.head_down_charge; if (run) out.charge_run = { ...run, name: 'charge_run' };
+  const S = (n, base, T, from, dur, strike, to = id) => { if (lib[base]) out[n] = settle(n, lib[base], to, from, dur, { strike }, T); };
+  S('cap_cut', 'shield_combo_a', [[0, 0], [0.45, 0.28], [0.65, 0.44], [0.81, 0.6], [1.1, 0.83]], 0.95, 1.5, [0.65, 0.81]);
+  S('cap_chop', 'axe_chop', [[0, 0], [0.95, 0.9], [1.11, 1.12], [2.05, 1.2], [2.4, 1.5]], 2.05, 2.5, [0.95, 1.11]);
+  S('cap_shoulder', 'shield_push', [[0, 0.3], [0.3, 0.62], [0.45, 0.82], [0.59, 1.0], [0.9, 1.3]], 0.8, 1.25, [0.45, 0.59]);
+  S('cap_anvil', 'axe_chop', [[0, 0], [1, 0.96], [1.1, 1.12], [1.18, 1.14], [1.36, 0.88], [1.5, 0.98], [1.6, 1.12], [1.8, 1.16], [2.3, 1.5]], 1.8, 2.4, [1, 1.1]);
+  const raw = lib.chain_throw; if (raw) { const legs = P2('legs', { ...THROW, dur: 2.2 }), pull = P2('pull', { dur: 0.6, keys: [G(0, { root: [0, -0.11, 0.02], hips: [4, 10, 0], L: [0.2, 1.24, 0.5], FL: [0.2, 0.154, -0.2], FR: [-0.19, 0.154, 0.3], toeL: 30, toeR: 4 }), G(0.6, { root: [0, -0.13, -0.1], hips: [-6, 34, 0], spine: [2, 10, 0], spine2: [2, 10, 0], head: [-2, -30, 0], L: [0.36, 1.1, -0.1], FL: [0.2, 0.154, -0.2], FR: [-0.19, 0.154, 0.3], toeL: 30, toeR: 4 }, true)] }), A = new CPose(), Q = new CPose(), C = new CPose(), D = new CPose(), T = [[0, 0.28], [0.34, 0.86], [0.55, 1.2], [0.8, 1.86], [1.0, 2.3], [1.15, 2.45], [2.6, 2.6]];
+    out.cap_chain = bake('cap_chain', 2.2, false, (t, P) => { sampleClip(legs, t, A); sampleClip(raw, warp(T, t), Q); C.clear(); mixPose(A, A, 0, C); trunk(C, Q); const w = ease(1.02, 1.2, t); if (w > 0) { sampleClip(pull, Math.max(0, t - 1.1), D); mixPose(C, D, w, A); mixPose(A, A, 0, C); } const u = 1 - ease(0, 0.3, t), v = Math.max(u, ease(1.75, 2.2, t)); if (v > 0) { sampleClip(id, t, D); mixPose(C, D, v, P); } else mixPose(C, C, 0, P); }, { strike: [0.8, 1.05] }, { hands: [1, 1] }); }
+  // the film: he is on one knee, the axe beside him; from 1.5 s on somebody else's hands are at the helm (Actor3D.helm = false at 2.1); then he lifts his face
+  if (lib.relieved) { const A = new CPose(), lift = (P, a) => { for (const [b, x] of [['neck', -22], ['head', -34], ['spine2', -8], ['spine1', -4]]) { const q = P.q(b), o = [...q], h = x * a * 0.00873; qmul(o, [Math.sin(h), 0, 0, Math.cos(h)], q); } }; out.bare_face = bake('bare_face', 6, false, (t, P) => { sampleClip(lib.relieved, t % lib.relieved.duration, A); mixPose(A, A, 0, P); lift(P, 0.35 * ease(1.5, 2.2, t) + 0.65 * ease(2.9, 4.4, t)); }, {}, { sit: true }); }
+}
+
 /** laid over what oathClips() has made (oathclips.js): { name: clip } */
 export function moreClips(id, rig, lib, out) {
-  if (id === 'chain_smith') smith(rig, lib, out); else if (id === 'ember_knight') knight(rig, lib, out); else return out;
+  if (id === 'chain_smith') smith(rig, lib, out); else if (id === 'ember_knight') knight(rig, lib, out); else if (id === 'gareth') captain(rig, lib, out); else return out;
   const P = new CPose(); P.clear(); applyPose(rig, P); return out;
 }
 /** the bodies that have some here */
-export const MORE = { chain_smith: 1, ember_knight: 1 };
+export const MORE = { chain_smith: 1, ember_knight: 1, gareth: 1 };

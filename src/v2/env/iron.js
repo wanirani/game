@@ -1,5 +1,5 @@
 // env kit - pieces of PIECE 4, first half (2026-12-24, lane IRON; docs/v2/ENV_KIT.md 28): the forge under the fort. Same shape as props8.js: PROPS[name](G, x, y, z, o); x, z = the middle of the foot, +z = away from the camera;
-// a piece that belongs on a wall takes z = the wall's face and stands in front of it. The number behind a name = its triangles with the default options (tools/v2/forge_yard.mjs --count).
+// a piece that belongs on a wall takes z = the wall's face and stands in front of it. The number in [ ] behind each description = its triangles with the default options (tools/v2/forge_yard.mjs --count).
 // Tonight (o.old, default: the night of the stage): black iron, rust, soot, a fire that stands RED AND STILL like glass. 1697: clean iron, copper, brass, a white-orange heart in every fire.
 // A piece that changes reads o.phase (0 = the row's `from`, 1 = its `to`) and always writes the same number of vertices (parts.js lerps between the phases).
 import { hash, sm, vnoise } from './geo.js';
@@ -147,9 +147,9 @@ function anvilBody(G, P, s, C, o = {}) {
 define({
   /**
    * GREAT CHAIN, links as thick as an arm. { mode: 'hang' (default: from y + len down to y) | 'taut' (from the foot to foot + to) | 'sag' (the same, with sag) | 'cut' (hangs, its last link broken open) | 'lie' (on the ground, len long, along x),
-   * len 300, to [dx, dy, dz], sag, r 3.2, hook: true, hot 0..1 (red to white hot), stub (cut: how much of it lies below) } about 33 triangles a link; 14 links to 300
+   * len 300, to [dx, dy, dz], sag, r 3.2, hook: true, hot 0..1 (red to white hot), stub (cut: how much of it lies below) } about 33 triangles a link; 14 links to 300 [768 triangles]
    */
-  greatchain(G, x, y, z, o = {}) {                                                              // 830 (len 300)
+  greatchain(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), len = o.len ?? 300, m = o.mode ?? 'hang', q = { r: o.r, C, hot: o.hot };
     if (m === 'taut' || m === 'sag') { const T = o.to ?? [len, 0, 0], g = m === 'sag' ? o.sag ?? len * 0.16 : 0, l = Math.hypot(...T) * (1 + 2.6 * (g / Math.max(1, Math.hypot(...T))) ** 2); chainAlong(G, (t) => [x + T[0] * t, y + T[1] * t - 4 * g * t * (1 - t), z + T[2] * t], l, q); return; }
     if (m === 'lie') { const sd = o.seed ?? 2, f = (t) => [x + (t - 0.5) * len * 0.86, y + 3.2, z + Math.sin(t * 7 + sd) * len * 0.06 + Math.sin(t * 17 + sd) * 4]; chainAlong(G, f, len, { ...q, flat: 1.05, twist: 1.35 }); shadow(G, x, y, z, len * 0.44, len * 0.09, 0.4); return; }
@@ -157,17 +157,17 @@ define({
     if (cut) { const r = o.r ?? 3.2; for (let i = 0; i < 4; i++) { const a = 2.6 - i * 0.62, b = a - 0.62, p = (e) => [x + Math.cos(e) * r * 3, y - r * 2.4 + Math.sin(e) * r * 3.4, z]; G.tube('metal', p(a), p(b), r, i === 3 ? r * 0.55 : r, 5, o.hot ? { emis: 1, tint: mix(C.dark, [1.9, 1.1, 0.5], o.hot), fog: 0.6 } : { tint: C.edge, vary: 0 }); } }
     if (o.hook) hookAt(G, x, y + 2, z, 46, C);
   },
-  /** a hook on its eye. { s 46 } */
-  ironhook(G, x, y, z, o = {}) { hookAt(G, x, y + (o.s ?? 46), z, o.s ?? 46, pal(night(o))); },                                     // 130
-  /** COAL HEAP { w 120, d 70, h 34, hot 0 } a shovel stands in it when o.shovel */
-  coalheap(G, x, y, z, o = {}) {                                                              // 150
+  /** a hook on its eye. { s 46 } [116 triangles] */
+  ironhook(G, x, y, z, o = {}) { hookAt(G, x, y + (o.s ?? 46), z, o.s ?? 46, pal(night(o))); },
+  /** COAL HEAP { w 120, d 70, h 34, hot 0 } a shovel stands in it when o.shovel [305 triangles] */
+  coalheap(G, x, y, z, o = {}) {
     const w = o.w ?? 120, d = o.d ?? 70, h = o.h ?? 34, C = pal(night(o)), sd = Math.round(Math.abs(x) * 0.3) % 50 + 5; coals(G, x, y, z, w, d, h, o.hot ?? 0, sd, o.n ?? 44);
     for (let i = 0; i < 7; i++) { const a = -0.3 - i * 0.42, e = w * (0.52 + 0.1 * hash(i, sd)), s = 2.4 + 2.6 * hash(sd, i); lump(G, x + Math.cos(a) * e, y + s * 0.5, z + Math.sin(a) * e * d / w, s, i, { tint: [0.15, 0.14, 0.15], vary: 0.2 }); }
     if (o.shovel) { const a = [x + w * 0.1, y + h * 0.5, z - d * 0.2], b = [x + w * 0.34, y + h + 58, z + 4]; G.tube('timber', a, b, 1.7, 1.7, 6, { tint: C.wood }); G.quad4('metal', add(a, [-8, -9, 0]), add(a, [6, -13, -3]), add(a, [9, 4, -1]), add(a, [-5, 8, 0]), unit([0.1, 0.3, -1]), { tint: C.iron, keep: true }); }
     shadow(G, x, y, z, w * 0.58, d * 0.6, 0.5);
   },
-  /** TONGS AND TOOLS on a wall: a board of iron with pegs. { w 150, h 84, y0 86 } four tongs, three hammers, a rasp, two punches */
-  smithtools(G, x, y, z, o = {}) {                                                             // 470
+  /** TONGS AND TOOLS on a wall: a board of iron with pegs. { w 150, h 84, y0 86 } four tongs, three hammers, a rasp, two punches [242 triangles tonight, 258 in 1697] */
+  smithtools(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = o.w ?? 150, y1 = y + (o.y0 ?? 86) + (o.h ?? 84), P = at(x, 0, z), n = Math.max(4, Math.round(w / 17)), I = { tint: C.iron, vary: 0.12 };
     box8(G, 'timber', P, -w / 2, w / 2, y1 - 8, y1, 0, 3.4, { tint: C.wood, vary: 0.2 }); box8(G, 'metal', P, -w / 2 - 3, -w / 2 + 3, y1 - 11, y1 + 3, 0, 4.4, I); box8(G, 'metal', P, w / 2 - 3, w / 2 + 3, y1 - 11, y1 + 3, 0, 4.4, I);
     for (let i = 0; i < n; i++) {
@@ -179,8 +179,8 @@ define({
       else { G.tube('metal', [X, yy - l * 0.7, Z], [X, yy + 2, Z], 1.1, 2, 5, I); }
     }
   },
-  /** ARMOUR STAND { kind 'watch' (breastplate, helmet with nasal, a round shield at its foot) | 'bare', cape: true } 1.8 m */
-  armourstand(G, x, y, z, o = {}) {                                                            // 620
+  /** ARMOUR STAND { kind 'watch' (breastplate, helmet with nasal, a round shield at its foot) | 'bare', cape: true } 1.8 m [524 triangles] */
+  armourstand(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), W = { tint: C.wood, vary: 0.2 }, S = { tint: old ? [0.5, 0.47, 0.48] : [0.98, 0.99, 1.06], vary: 0.16, sq: 0.62 };
     G.lathe('timber', x, z, [[15, y], [15, y + 3], [4, y + 5]], 8, W); G.tube('timber', [x, y + 4, z], [x, y + 88, z], 2.6, 2.4, 6, W); G.tube('timber', [x - 18, y + 78, z], [x + 18, y + 78, z], 2.4, 2.4, 6, W); shadow(G, x, y, z, 24, 15, 0.5); if (o.kind === 'bare') return;
     G.lathe('metal', x, z, [[14.5, y + 42], [13.4, y + 50], [17.5, y + 66], [18.6, y + 74], [15, y + 82], [7, y + 86]], 12, S); G.lathe('metal', x, z, [[17.5, y + 30], [15, y + 43]], 12, { ...S, k: 0.8 }); G.lathe('metal', x, z, [[15.2, y + 41], [15.8, y + 44], [14.4, y + 46]], 12, { ...S, tint: C.brass });
@@ -190,30 +190,30 @@ define({
     if (o.cape !== false) { const B = old ? [0.36, 0.4, 0.46] : [1, 1, 1]; for (let i = 0; i < 4; i++) { const a = -20 + i * 10, k = i % 2 ? 0.7 : 1; G.quad4('forgeart', [x + a, y + (old ? 34 - 12 * hash(i, 3) : 12), z + 6 + (i % 2) * 3], [x + a + 10, y + (old ? 34 - 12 * hash(i, 3) : 12), z + 6 + ((i + 1) % 2) * 3], [x + a * 0.8 + 8, y + 82, z + 4], [x + a * 0.8, y + 82, z + 4], FWD, { tint: B, k, keep: true, uv: [[ART.cloth[0] + i * 0.11, ART.cloth[3]], [ART.cloth[0] + 0.11 + i * 0.11, ART.cloth[3]], [ART.cloth[0] + 0.11 + i * 0.11, ART.cloth[1]], [ART.cloth[0] + i * 0.11, ART.cloth[1]]] }); } }
     if (o.shield !== false) { const cx = x + 26, cz = z - 10, r = 21, t = 0.28; const p = (a, q, d) => [cx + Math.cos(a) * q, y + 21 + Math.sin(a) * q * Math.cos(t), cz + Math.sin(a) * q * Math.sin(t) - d]; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832, b = (i + 1) / 14 * 6.2832; G.tri('forgeart', p(a, r - 2, 1), p(b, r - 2, 1), p(0, 0, 4.4), unit([Math.cos(a) * 0.3, 0.3, -1]), { tint: old ? [0.44, 0.48, 0.54] : [1, 1, 1], keep: true, uv: [a, b, null].map((e) => e === null ? [0.76, 0.84] : [0.76 + Math.cos(e) * 0.2, 0.84 - Math.sin(e) * 0.1]) }); G.quad4('metal', p(a, r, 0), p(b, r, 0), p(b, r - 2.6, 2), p(a, r - 2.6, 2), unit([Math.cos(a) * 0.5, 0.4 + Math.sin(a) * 0.4, -1]), { tint: C.edge, k: 0.8 + 0.4 * Math.sin(a), keep: true }); } G.lathe('metal', cx, cz - 6, [[4.6, y + 18], [4, y + 23], [0, y + 25]], 8, { tint: C.brass }); }
   },
-  /** INGOTS stacked crosswise. { n 9, mat 'iron' | 'copper' | 'silver', hot 0..1 } */
-  ingots(G, x, y, z, o = {}) {                                                              // 90
+  /** INGOTS stacked crosswise. { n 9, mat 'iron' | 'copper' | 'silver', hot 0..1 } [72 triangles] */
+  ingots(G, x, y, z, o = {}) {
     const C = pal(night(o)), n = o.n ?? 9, t = o.mat === 'copper' ? C.copper : o.mat === 'silver' ? [1.2, 1.24, 1.34] : C.iron, per = 3; let i = 0;
     for (let l = 0; i < n; l++) for (let j = 0; j < Math.max(1, per - (l > 1 ? 1 : 0)) && i < n; j++, i++) { const a = l % 2 ? 1.45 : 0.06, e = (j - 1 + (l > 1 ? 0.5 : 0)) * 12.5, P = at(x + (l % 2 ? 0 : e * Math.sin(0.06)), y + l * 8.4, z - (l % 2 ? 0 : 0), a), h = o.hot ? o.hot * (0.6 + 0.5 * hash(i, 3)) : 0, q = h ? { emis: 1, tint: mix(C.dark, [1.8, 0.62, 0.16], h), fog: 0.6 } : { tint: t, vary: 0.22, k: 0.85 + 0.3 * hash(i, l) };
       const c = P(l % 2 ? 0 : 0, 4, e), v = (u, hh, w) => P(u, hh, e + w), A = 18, B = 5.6, T = 16.4, U = 4; face(G, 'metal', v(-A, 0, B), v(A, 0, B), v(T, 8, U), v(-T, 8, U), c, q); face(G, 'metal', v(-T, 8, U), v(T, 8, U), v(T, 8, -U), v(-T, 8, -U), c, { ...q, k: (q.k ?? 1) * 1.6 }); face(G, 'metal', v(A, 0, B), v(A, 0, -B), v(T, 8, -U), v(T, 8, U), c, q); face(G, 'metal', v(-A, 0, -B), v(-A, 0, B), v(-T, 8, U), v(-T, 8, -U), c, q); face(G, 'metal', v(-A, 0, -B), v(A, 0, -B), v(T, 8, -U), v(-T, 8, -U), c, { ...q, k: 0.6 }); }
     shadow(G, x, y, z, 26, 20, 0.5);
   },
-  /** WATER BUCKET of staves with two hoops { water: true, dip: true = a pair of tongs stands in it } */
-  quenchbucket(G, x, y, z, o = {}) {                                                           // 210
+  /** WATER BUCKET of staves with two hoops { water: true, dip: true = a pair of tongs stands in it } [144 triangles] */
+  quenchbucket(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old); G.lathe('timber', x, z, [[10.5, y], [12.6, y + 24]], 12, { tint: C.wood, vary: 0.3 }); for (const h of [4, 18]) G.lathe('metal', x, z, [[11 + h * 0.09, y + h], [11.6 + h * 0.09, y + h + 1.6], [11.1 + h * 0.09, y + h + 3.2]], 12, { tint: C.iron });
     const pts = []; for (let i = 0; i < 12; i++) pts.push([x + Math.cos(i / 12 * 6.2832) * 11.6, y + 20, z + Math.sin(i / 12 * 6.2832) * 11.6]); G.poly('white', pts, UP, { tint: o.water === false ? [0.06, 0.05, 0.06] : old ? [0.1, 0.13, 0.17] : [0.16, 0.21, 0.26], vary: 0 });
     for (let i = 0; i < 6; i++) { const a = i / 6 * 3.1416, b = (i + 1) / 6 * 3.1416, p = (e) => [x + Math.cos(e) * 12.8, y + 22 + Math.sin(e) * 13 * (o.down ? -0.2 : 1), z + (o.down ? -Math.sin(e) * 13 : 0)]; G.tube('metal', p(a), p(b), 0.9, 0.9, 4, { tint: C.iron }); }
     if (o.dip) for (const s of [-1, 1]) G.tube('metal', [x + s * 1.5, y + 14, z], [x + 9 + s * 2.6, y + 52, z + 3], 1.2, 1, 4, { tint: C.edge }); shadow(G, x, y, z, 15, 11, 0.5);
   },
-  /** THE SEVEN BOWLS of the smiths on a long board: six stand full or empty in a row, the seventh is turned over. { w 190, h 44 } */
-  sevenbowls(G, x, y, z, o = {}) {                                                             // 760
+  /** THE SEVEN BOWLS of the smiths on a long board: six stand full or empty in a row, the seventh is turned over. { w 190, h 44 } [733 triangles tonight, 769 in 1697] */
+  sevenbowls(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = o.w ?? 190, h = o.h ?? 44, P = at(x, y, z), W = { tint: C.wood, vary: 0.24 };
     box8(G, 'timber', P, -w / 2, w / 2, h - 5, h, -17, 0, W); box8(G, 'timber', P, -w / 2, w / 2, h - 5, h, 0.8, 17, { ...W, k: 0.92 }); for (const s of [-1, 1]) { for (const e of [-11, 11]) bar(G, 'timber', P(s * (w / 2 - 16) + s * 5, 0, e), P(s * (w / 2 - 22), h - 5, e * 0.8), 5, 5, W); box8(G, 'timber', P, s * (w / 2 - 19) - 2.4, s * (w / 2 - 19) + 2.4, 12, 17, -11, 11, W); }
     for (let i = 0; i < 7; i++) { const u = (i - 3) * (w - 34) / 6, bx = x + u, bz = z - 4 + (hash(i, 4) - 0.5) * 6, by = y + h, t = old ? [0.42, 0.34, 0.32] : [0.86, 0.6, 0.44], last = i === 6; if (last) G.lathe('white', bx, bz, [[8.4, by], [7.6, by + 4], [4.4, by + 7], [3.4, by + 7.4], [3.4, by + 8.6], [0, by + 8.6]], 12, { tint: t, vary: 0.24 });
       else { G.lathe('white', bx, bz, [[3.6, by], [3.6, by + 1.4], [7.2, by + 4.4], [8.6, by + 8.6], [7.8, by + 8.6], [6.4, by + 5.4]], 12, { tint: t, vary: 0.24, keep: false }); const pts = []; for (let k = 0; k < 10; k++) pts.push([bx + Math.cos(k / 10 * 6.2832) * 7, by + 6.4, bz + Math.sin(k / 10 * 6.2832) * 7]); G.poly('white', pts, UP, { tint: old ? [0.12, 0.1, 0.1] : [0.62, 0.4, 0.2], vary: 0.2 }); if (!old) G.tube('timber', [bx + 2, by + 6, bz], [bx + 12, by + 14, bz - 2], 0.9, 1.3, 5, { tint: [1.2, 0.95, 0.7] }); } }
     shadow(G, x, y, z, w * 0.52, 22, 0.5);
   },
-  /** ANVIL on its oak block, the smith's hammer over it. { s 1, hammer: true, hot: a glowing bar lies on it } */
-  smithanvil(G, x, y, z, o = {}) {                                                             // 260
+  /** ANVIL on its oak block, the smith's hammer over it. { s 1, hammer: true, hot: a glowing bar lies on it } [172 triangles] */
+  smithanvil(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), s = o.s ?? 1; G.lathe('timber', x, z, [[23 * s, y], [21 * s, y + 6 * s], [21 * s, y + 26 * s]], 12, { tint: C.wood, vary: 0.3, cap: true }); G.lathe('metal', x, z, [[21.6 * s, y + 19 * s], [22.4 * s, y + 21 * s], [21.6 * s, y + 24 * s]], 12, { tint: C.iron }); anvilBody(G, at(x, y + 26 * s, z, o.a ?? 0.12), s, C);
     const top = y + 58 * s; if (o.hot) { bar(G, 'metal', [x - 14 * s, top + 2, z - 2], [x + 24 * s, top + 2, z - 5], 5 * s, 3.4 * s, { emis: 1, tint: old ? [1.5, 0.24, 0.08] : [2, 1.05, 0.36], fog: 0.5 }); glow(G, x + 2, top + 8, z - 12, 24 * s, old ? [0.8, 0.12, 0.05] : [0.9, 0.42, 0.12], old ? EMBER : {}); }
     if (o.hammer !== false && !o.hot) { G.tube('timber', [x - 6 * s, top + 3, z - 3], [x + 34 * s, top + 4, z - 10 * s], 1.8 * s, 1.5 * s, 6, { tint: C.wood }); box8(G, 'metal', at(x - 6 * s, top, z - 2, 0.15), -5 * s, 5 * s, 0, 8.5 * s, -10 * s, 10 * s, { tint: C.edge }); }
@@ -236,7 +236,7 @@ function pierced(G, mat, P, u0, u1, h0, h1, aw, hf, hs, inside, q = {}) {
 define({
   /**
    * R1 당번방 - THE ROSTER STONE: a standing stone in an iron frame, seven silver plates with the names of the watch, the last 브란; tonight the still fire stands in two iron cups beside it.
-   * { w 210, h 236, fires: true, missing: [i] (plates that hang by one nail) }. Stands on the ground, z = its back. The plates are read from the front at 300 px away
+   * { w 210, h 236, fires: true, missing: [i] (plates that hang by one nail) }. Stands on the ground, z = its back. The plates are read from the front at 300 px away [1579 triangles]
    */
   rosterstone(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = o.w ?? 210, h = o.h ?? 236, P = at(x, y, z), S = { tint: old ? [0.86, 0.84, 0.9] : [1.25, 1.18, 1.1], vary: 0.22 }, I = { tint: C.iron, vary: 0.18 }, d = 30;
@@ -256,19 +256,19 @@ define({
     if (o.fires !== false) for (const s of [-1, 1]) PROPS.firecup(G, x + s * (w / 2 + 62), y, z - 30, { ...o, phase: undefined });
     shadow(G, x, y, z - 26, w * 0.72, 44, 0.55);
   },
-  /** AN IRON CUP ON A STEM with the still fire in it. { h 92, r 17, flame: true (false = the cup only: a changing `stillfire` or an anchor stands in it at y + h) } */
+  /** AN IRON CUP ON A STEM with the still fire in it. { h 92, r 17, flame: true (false = the cup only: a changing `stillfire` or an anchor stands in it at y + h) } [574 triangles] */
   firecup(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), h = o.h ?? 92, r = o.r ?? 17, I = { tint: C.iron, vary: 0.16 }; G.lathe('metal', x, z, [[r * 0.95, y], [r * 0.9, y + 4], [r * 0.32, y + 9], [r * 0.2, y + 16], [r * 0.17, y + h * 0.44], [r * 0.3, y + h * 0.47], [r * 0.17, y + h * 0.5], [r * 0.2, y + h - 24], [r * 0.5, y + h - 17], [r * 0.92, y + h - 8], [r, y + h - 1], [r * 1.12, y + h], [r * 1.12, y + h + 3], [r * 0.9, y + h + 3]], 12, I);
     for (let i = 0; i < 6; i++) { const a = -0.35 - i / 5 * 2.45, X = x + Math.cos(a) * r * 1.02, Z = z + Math.sin(a) * r * 1.02; G.tube('metal', [X, y + h, Z], [X + Math.cos(a) * 3, y + h + 11, Z + Math.sin(a) * 3], 1.5, 0.3, 4, { tint: C.edge }); }
     coals(G, x, y + h - 2, z, r * 1.8, r * 1.8, 5, 0.8, 3, 9); if (o.flame !== false) { stillFlames(G, x, y + h + 1, z, r * 1.7, o.fh ?? 46, 5, x * 0.1, { glass: old }); glow(G, x, y + h + 18, z - r - 4, 30, old ? [0.62, 0.1, 0.05] : [0.85, 0.46, 0.16], old ? STILL : {}); pool(G, x, y, z - 8, 74, old ? [0.5, 0.09, 0.04] : [0.6, 0.32, 0.12], 0.32); }
     shadow(G, x, y, z, r * 1.3, r * 0.9, 0.5);
   },
-  /** STILL FIRE by itself. { w 60, h 64, n 7, sides 5 }. As a row of `changing` (move 'none', flag = the first bell): phase 0 = it stands like red glass, phase 1 = a low bed; an anchor of kind 'fire' with the same flag then burns there. phase given -> all faces are written */
+  /** STILL FIRE by itself. { w 60, h 64, n 7, sides 5 }. As a row of `changing` (move 'none', flag = the first bell): phase 0 = it stands like red glass, phase 1 = a low bed; an anchor of kind 'fire' with the same flag then burns there. phase given -> all faces are written [161 triangles] */
   stillfire(G, x, y, z, o = {}) { stillFlames(G, x, y, z, o.w ?? 60, o.h ?? 64, o.n ?? 7, o.seed ?? 3, { glass: o.glass ?? night(o), phase: o.phase, sides: o.sides }); if (o.phase === undefined && o.halo !== false) glow(G, x, y + (o.h ?? 64) * 0.4, z - 12, Math.min(44, (o.w ?? 60) * 0.7), night(o) ? [0.6, 0.1, 0.05] : [0.85, 0.44, 0.15], night(o) ? STILL : {}); },
   /**
    * R2 위층 - THE GALLERY over the deep smithy: a pit w x d with an iron rail round it, its walls go down to a red-lit floor dep below, where an anvil stands before a furnace mouth. x = the middle, z = the pit's near edge.
    * { w 620, d 420, dep 230, rail: 'near' | 'round' (default), anvil: true }. The floor of the area must be left out there (a blocker over the pit); the section's camera looks down: pitch 38..42 degrees.
-   * The anvil stands at (x + o.ax, y - dep, z + d * 0.76): Gareth's place is beside it, at x + 70.
+   * The anvil stands at (x + o.ax, y - dep, z + d * 0.76): Gareth's place is beside it, at x + 70. [2414 triangles]
    */
   deepgallery(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = o.w ?? 620, d = o.d ?? 420, dep = o.dep ?? 230, x0 = x - w / 2, x1 = x + w / 2, z1 = z + d, yb = y - dep, ax = x + (o.ax ?? 0), az = z + d * 0.76, H = old ? [1.0, 0.3, 0.14] : [1.1, 0.62, 0.28];
@@ -287,7 +287,7 @@ define({
     const K = (a, b, c, e) => { G.box('ironwall', a, y - 16, c, b, y + 5, e, { faces: 'FLRTK', tint: [1.1, 1.05, 1.08], cell: 80 }); }; K(x0 - 14, x1 + 14, z - 14, z); if (o.rail !== 'near') { K(x0 - 14, x0, z, z1); K(x1, x1 + 14, z, z1); }
     PROPS.ironrail(G, x, y + 5, z - 7, { ...o, w: w + 14, h: o.rh ?? 52, a: 0 }); if (o.rail !== 'near') for (const s of [-1, 1]) PROPS.ironrail(G, x + s * (w / 2 + 7), y + 5, z + d / 2, { ...o, w: d, h: o.rh ?? 52, a: 1.5708 }); pool(G, x, y, z - 30, 150, old ? [0.4, 0.07, 0.03] : [0.45, 0.24, 0.09], 0.3);
   },
-  /** IRON RAIL w long, h high, turned by a: posts with balls, a round hand rail, thin bars, one flat rail low. { w 300, h 52, a 0, step 14, gap: [u0, u1] } */
+  /** IRON RAIL w long, h high, turned by a: posts with balls, a round hand rail, thin bars, one flat rail low. { w 300, h 52, a 0, step 14, gap: [u0, u1] } [252 triangles] */
   ironrail(G, x, y, z, o = {}) {
     const C = pal(night(o)), w = o.w ?? 300, h = o.h ?? 52, P = at(x, y, z, o.a ?? 0), n = Math.max(1, Math.round(w / 105)), I = { tint: C.iron, vary: 0.14 }, D = { tint: C.dark, vary: 0.1 }, gp = o.gap, inn = (u) => gp && u > gp[0] && u < gp[1];
     for (let i = 0; i <= n; i++) { const u = -w / 2 + w * i / n; if (inn(u)) continue; box8(G, 'metal', P, u - 3, u + 3, 0, h + 3, -3, 3, I); const p = P(u, h + 3, 0); G.lathe('metal', p[0], p[2], [[2.4, p[1]], [4.4, p[1] + 3], [4, p[1] + 6], [0, p[1] + 8]], 8, { tint: C.edge, vary: 0.1 }); }
@@ -315,7 +315,7 @@ function gear(G, P, cu, ch, r, n, w0, w1, q, turnA = 0) {
 define({
   /**
    * R3 샛문 - THE FALLING GATE, its house: two piers of soot stone with iron grooves, a lintel, the winch over it (two gears, a drum, chains to the gate). { w 170 (opening), h 176, d 46, winch: true }
-   * The gate itself = `fallgate` (a row of `changing`, move 'slide'); what holds it up that night = `stoneseat`. Stands across the way: its front looks at the camera; a = 1.5708 turns it across a corridor
+   * The gate itself = `fallgate` (a row of `changing`, move 'slide'); what holds it up that night = `stoneseat`. Stands across the way: its front looks at the camera; a = 1.5708 turns it across a corridor [1086 triangles]
    */
   gatehouse(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = o.w ?? 170, h = o.h ?? 176, d = (o.d ?? 46) / 2, P = at(x, y, z, o.a ?? 0), S = { tint: [1.05 * C.stone[0], 1.03 * C.stone[1], 1.04 * C.stone[2]], vary: 0.2 }, I = { tint: C.iron, vary: 0.16 }, pw = 56;
@@ -326,14 +326,14 @@ define({
     if (o.winch !== false) { const yy = t + 46; for (const s of [-1, 1]) { bar(G, 'metal', P(s * 96, t, d - 4), P(s * 84, yy + 14, 0), 9, 11, I); bar(G, 'metal', P(s * 96, t, -d + 4), P(s * 84, yy + 14, 0), 9, 11, I); } { const a = P(-104, yy, 0), b = P(104, yy, 0); G.tube('metal', a, b, 5.5, 5.5, 8, I); const c1 = P(-62, yy, 0), c2 = P(62, yy, 0); G.tube('timber', c1, c2, 15, 15, 12, { tint: C.wood, vary: 0.2 }); for (let i = 0; i < 7; i++) { const u = -54 + i * 18; chainRing(G, P, u, yy, 17.5, C); } } gear(G, P, 88, yy, 40, 13, 6, 14, I, 0.1); gear(G, P, 138, yy - 22, 19, 7, 6, 14, { ...I, tint: C.rust }, 0.3); }
     shadow(G, x, y, z, (o.a ? d : w / 2 + pw) + 20, (o.a ? w / 2 + pw : d) + 14, 0.5);
   },
-  /** THE FALLING GATE's leaf: thick bars that end in points, four flat bands, two chains going up. { w 160, h 176, chain 110 }. A row of `changing`: move 'slide', slide [0, -h + 6, 0] or [0, -120, 0], with y = how high it hangs at phase 0. R2's grates = { w: 120, h: 150, light: true } one after the other */
+  /** THE FALLING GATE's leaf: thick bars that end in points, four flat bands, two chains going up. { w 160, h 176, chain 110 }. A row of `changing`: move 'slide', slide [0, -h + 6, 0] or [0, -120, 0], with y = how high it hangs at phase 0. R2's grates = { w: 120, h: 150, light: true } one after the other [1328 triangles] */
   fallgate(G, x, y, z, o = {}) {
     const C = pal(night(o)), w = o.w ?? 160, h = o.h ?? 176, P = at(x, y, z, o.a ?? 0), n = Math.max(4, Math.round(w / (o.light ? 24 : 27))), r = o.light ? 3 : 4.2, I = { tint: C.iron, vary: 0.2, keep: true }, B = { tint: C.dark.map((e) => e * 1.3), vary: 0.14, faces: 'FKLRT', keep: true };
     for (let i = 0; i < n; i++) { const u = -w / 2 + r + 2 + (w - 2 * r - 4) * i / (n - 1), t = hash(i, 3) > 0.7 ? C.rust : C.iron; box8(G, 'metal', P, u - r, u + r, 14, h, -r, r, { ...I, tint: t }); const tip = P(u, 0, 0); for (const [a, b, m] of [[[-r, r], [r, r], [0, 0.3, 1]], [[r, r], [r, -r], [1, 0.3, 0]], [[-r, -r], [-r, r], [-1, 0.3, 0]], [[r, -r], [-r, -r], [0, 0.3, -1]]]) { const p0 = P(u, 0, 0), p1 = P(u + m[0], m[1], m[2]); G.tri('metal', P(u + a[0], 14, a[1]), P(u + b[0], 14, b[1]), tip, unit(sub(p1, p0)), { ...I, tint: C.edge, k: 0.9 }); } }
     for (const f of o.light ? [0.2, 0.86] : [0.17, 0.42, 0.68, 0.93]) { const hh = 14 + (h - 14) * f; box8(G, 'metal', P, -w / 2, w / 2, hh - 5.5, hh + 5.5, -r - 2, r + 2, B); for (let i = 0; i < n; i++) { const u = -w / 2 + r + 2 + (w - 2 * r - 4) * i / (n - 1); for (const s of [1, -1]) { const N = unit(sub(P(0, 0, s), P(0, 0, 0))), U = unit(sub(P(s, 0, 0), P(0, 0, 0))); rivet(G, P(u, hh, s * (r + 2.2)), U, UP, [N[0] * 0.4, 0, N[2] * 0.4], 2.3, C.edge); } } }
     const cl = o.chain ?? 110; if (cl > 0) for (const s of [-1, 1]) { const a = P(s * w * 0.32, h - 4, 0); chainAlong(G, (t) => [a[0], a[1] + cl * t, a[2]], cl, { C, r: 2.4, live: true }); }
   },
-  /** THE STONE SEAT that holds the gate up (1697): a block of the fort's pale stone, worn hollow where men sat, a half sun cut in its front. { w 74, h 42, d 44 } */
+  /** THE STONE SEAT that holds the gate up (1697): a block of the fort's pale stone, worn hollow where men sat, a half sun cut in its front. { w 74, h 42, d 44 } [53 triangles] */
   stoneseat(G, x, y, z, o = {}) {
     const old = night(o), w = o.w ?? 74, h = o.h ?? 42, d = (o.d ?? 44) / 2, P = at(x, y, z, o.a ?? 0), mat = old ? 'fortburnt' : 'fortstone', T = old ? { tint: [0.78, 0.74, 0.76], vary: 0.2 } : { vary: 0.14, tint: [1.02, 1.0, 1.0] }, n = 6, in0 = P(0, h * 0.4, 0), top = (u) => h - 4 * (1 - (2 * u / w) ** 2) - 0.6;
     for (let i = 0; i < n; i++) { const a = -w / 2 + w * i / n, b = a + w / n; face(G, mat, P(a, 0, d), P(b, 0, d), P(b, top(b) - 3, d), P(a, top(a) - 3, d), in0, T); face(G, mat, P(a, top(a) - 3, d), P(b, top(b) - 3, d), P(b, top(b), d - 4), P(a, top(a), d - 4), in0, { ...T, k: 1.35 }); face(G, mat, P(a, top(a), d - 4), P(b, top(b), d - 4), P(b, top(b), -d), P(a, top(a), -d), in0, { ...T, k: 1.2 }); }
@@ -342,7 +342,7 @@ define({
     shadow(G, x, y, z, w * 0.62, d * 1.4, 0.55);
   },
   /**
-   * R4 저울방 - ONE SUN PLATE of the scales: a round brass-inlaid plate in an iron collar. { r 62 }. A row of `changing`: move 'none' (the mesh sinks by itself): phase 0 = it stands a hand's breadth (9) proud, phase 1 = level, its half sun and rim lit. `plate: false` = the collar only
+   * R4 저울방 - ONE SUN PLATE of the scales: a round brass-inlaid plate in an iron collar. { r 62 }. A row of `changing`: move 'none' (the mesh sinks by itself): phase 0 = it stands a hand's breadth (9) proud, phase 1 = level, its half sun and rim lit. `plate: false` = the collar only [301 triangles]
    */
   sunplate(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), r = o.r ?? 62, ph = o.phase ?? 0, live = o.phase !== undefined, yy = y + 1.2 + 9 * (1 - ph), I = { tint: C.iron, vary: 0.18, keep: true };
@@ -351,7 +351,7 @@ define({
     const n = 28, p = (a, rr, hh) => [x + Math.cos(a) * rr, hh, z + Math.sin(a) * rr]; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; G.quad4('metal', p(a, r, y - 2), p(b, r, y - 2), p(b, r, yy), p(a, r, yy), [Math.cos(a), 0, Math.sin(a)], { ...I, k: 0.8 }); }
     plateDisc(G, x, yy, z, r * 0.88, n, { tint: old ? [0.8, 0.76, 0.78] : [1.05, 1.02, 1.0], vary: live ? 0 : 0.14 }); floorRing(G, 'white', x, z, yy + 0.2, r * 0.88, r, n, { ...e([0.92, 0.6, 0.2], 0.9) }); groundSun(G, x, yy + 0.9, z - r * 0.24, r * 0.78, e([1.25, 0.9, 0.36], 1.05), { mat: 'white' }); if (!live) shadow(G, x, y, z, r * 1.2, r * 1.05, 0.35);
   },
-  /** R4's great thing: THE SCALES over the two plates: an iron column on the wall with a beam w long that leans to the heavier side, a chain from each end down to a ring in the floor behind its plate. { w 560, h 320, lean -1..1 (default 0.35 tonight) }. phase = lean from +0.35 to 0 (a row with move 'none') */
+  /** R4's great thing: THE SCALES over the two plates: an iron column on the wall with a beam w long that leans to the heavier side, a chain from each end down to a ring in the floor behind its plate. { w 560, h 320, lean -1..1 (default 0.35 tonight) }. phase = lean from +0.35 to 0 (a row with move 'none') [1796 triangles] */
   greatscales(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 560) / 2, h = o.h ?? 320, lean = (o.lean ?? 0.35) * (1 - (o.phase ?? 0)), live = o.phase !== undefined, P = at(x, y, z), I = { tint: C.iron, vary: 0.18, keep: live }, B = { tint: C.brass, vary: 0.12, keep: live }, a = lean * 0.16, cs = Math.cos(a), sn = Math.sin(a), hb = h - 34, Q = (u, v, d) => P(u * cs - v * sn, hb + u * sn + v * cs, d);
     if (o.only !== 'beam') { box8(G, 'sootstone', P, -46, 46, 0, 26, 0, 58, { tint: C.stone, vary: 0.2, tk: 1.4 }); box8(G, 'sootstone', P, -34, 34, 26, 44, 0, 46, { tint: C.stone, vary: 0.2, tk: 1.4 }); for (const s of [-1, 1]) box8(G, 'metal', P, s * 17 - 6, s * 17 + 6, 44, hb + 10, 16, 32, I); for (let i = 0; i < 5; i++) { const a0 = 50 + i * (hb - 60) / 5, b0 = a0 + (hb - 60) / 5; bar(G, 'metal', P(-14, a0, 25), P(14, b0, 25), 5, 7, { ...I, ends: false }); bar(G, 'metal', P(14, a0, 21), P(-14, b0, 21), 5, 7, { ...I, ends: false, k: 0.7 }); box8(G, 'metal', P, -23, 23, b0 - 4, b0 + 4, 14, 34, I); } box8(G, 'metal', P, -28, 28, hb + 8, hb + 20, 12, 36, I);
@@ -370,7 +370,7 @@ function pipe(G, pts, r, q, C, o = {}) { for (let i = 0; i + 1 < pts.length; i++
 define({
   /**
    * R5 불길 회랑 - THE FIRE TUNNEL: ribs of iron every `step` along x, a back wall of riveted plates between them, in every bay one nozzle, over it the fan of soot it has burnt, a lamp above; a slot of glowing grate in the floor before the wall.
-   * { w 960, h 300, step 240, d 330 (how far the ribs reach over the way), nozzles: true, lamps: true, low 34 (height of a nozzle's mouth) }. z = the wall's face. Returns nothing; nozzle i stands at x - w/2 + step * (i + 0.5): its mouth at y + low + 14, z - 34.
+   * { w 960, h 300, step 240, d 330 (how far the ribs reach over the way), nozzles: true, lamps: true, low 34 (height of a nozzle's mouth) }. z = the wall's face. Returns nothing; nozzle i stands at x - w/2 + step * (i + 0.5): its mouth at y + low + 14, z - 34. [3016 triangles]
    */
   firetunnel(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = o.w ?? 960, h = o.h ?? 300, st = o.step ?? 240, n = Math.max(1, Math.round(w / st)), d = o.d ?? 330, P = at(x, y, z), I = { tint: C.iron, vary: 0.2 }, W = { tint: old ? [1.05, 1.0, 1.02] : [1.2, 1.12, 1.05], vary: 0.2 };
@@ -391,27 +391,27 @@ define({
       for (const e of [g0, g1]) G.quad4('metal', P(u - gw - 4, 1.4, e + 3), P(u + gw + 4, 1.4, e + 3), P(u + gw + 4, 1.4, e - 3), P(u - gw - 4, 1.4, e - 3), UP, { tint: C.edge, k: 0.8, keep: true });
     }
   },
-  /** ONE NOZZLE of the fire tunnel on a wall: a flared iron mouth on a bent pipe, a grille, ember light deep in it. { low 34, s 1 } its mouth looks at the way (-z), its middle at y + low + 14, z - 34 */
+  /** ONE NOZZLE of the fire tunnel on a wall: a flared iron mouth on a bent pipe, a grille, ember light deep in it. { low 34, s 1 } its mouth looks at the way (-z), its middle at y + low + 14, z - 34 [246 triangles] */
   firenozzle(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), s = o.s ?? 1, hh = (o.low ?? 34) + 14, P = at(x, y, z), I = { tint: C.iron, vary: 0.16 }, n = 14, ring = (r, w) => (a) => P(Math.cos(a) * r * s, hh + Math.sin(a) * r * s, w), L = [[22, 2], [13, 6], [12, 16], [15, 24], [22, 34], [24, 36], [20, 36], [12, 22]];
     for (let j = 0; j + 1 < L.length; j++) { const A = ring(...L[j]), B = ring(...L[j + 1]), inner = j >= 6; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, m = (a + b) / 2, c = inner ? P(Math.cos(m) * 40, hh + Math.sin(m) * 40, L[j][1]) : P(0, hh, L[j][1] - 6); if (inner) { const v = [A(a), A(b), B(b), B(a)]; face(G, 'white', ...v, c, { emis: 1, tint: old ? [1.1, 0.16, 0.05] : [1.5, 0.6, 0.16], mul: [0.22, 0.22, 1, 1].map((k) => [k, k, k]), fog: 0.4, keep: true }); } else face(G, 'metal', A(a), A(b), B(b), B(a), c, { ...I, tint: j === 5 ? C.edge : C.iron, k: 0.8 + 0.4 * Math.sin(m) }); } }
     { const v = []; for (let i = 0; i < n; i++) v.push(ring(12, 22)(i / n * 6.2832)); G.poly('white', v, FWD, { emis: 1, tint: old ? [1.5, 0.26, 0.07] : [2, 1.0, 0.3], fog: 0.4, keep: true }); } for (let i = -1; i <= 1; i++) { box8(G, 'metal', P, i * 8 * s - 1.5, i * 8 * s + 1.5, hh - 17 * s, hh + 17 * s, 31, 33.5, { tint: C.dark, faces: 'F' }); }
     G.lathe('metal', x, z - 6, [[26, y], [26, y + 5], [9, y + 9], [9, y + hh - 16]], 10, { ...I, sq: 0.6 }); glow(G, x, y + hh, z - 38, 22, old ? [0.5, 0.08, 0.03] : [0.7, 0.32, 0.1], EMBER); pool(G, x, y, z - 74, 84, old ? [0.5, 0.09, 0.03] : [0.62, 0.32, 0.1], 0.3);
   },
-  /** A PIPE LAMP whose small flame lies flat before the gust (the players of the tunnel read it). { y0 176, lit true }. Its flame stands at (x, y + y0 + 12, z - 22). phase 0 = upright, 1 = pressed flat to the right */
+  /** A PIPE LAMP whose small flame lies flat before the gust (the players of the tunnel read it). { y0 176, lit true }. Its flame stands at (x, y + y0 + 12, z - 22). phase 0 = upright, 1 = pressed flat to the right [185 triangles] */
   pipelamp(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), h = o.y0 ?? 176, I = { tint: C.copper, vary: 0.2 }, ph = o.phase ?? 0, live = o.phase !== undefined;
     if (o.only !== 'flame') { G.tube('metal', [x, y + h - 26, z - 2], [x, y + h - 6, z - 20], 3, 3, 6, I); G.lathe('metal', x, z - 22, [[3, y + h - 8], [7, y + h - 3], [9, y + h + 4], [9.6, y + h + 5], [7, y + h + 5]], 10, I); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.2832 + 0.78; G.tube('metal', [x + Math.cos(a) * 8, y + h + 4, z - 22 + Math.sin(a) * 8], [x + Math.cos(a) * 7, y + h + 32, z - 22 + Math.sin(a) * 7], 0.8, 0.8, 4, { tint: C.iron }); } G.lathe('metal', x, z - 22, [[11, y + h + 31], [8, y + h + 36], [2, y + h + 40], [2, y + h + 45], [0, y + h + 46]], 10, I); }
     if (o.lit === false || o.only === 'frame') return; for (let i = 0; i < 2; i++) { const k = i ? 0.55 : 1; for (let j = 0; j < 5; j++) { const a = j / 5 * 6.2832, b = (j + 1) / 5 * 6.2832, r = 4.2 * k, tip = [x + 24 * ph * k, y + h + 7 + lerp(20, 5, ph) * k, z - 22 - i]; G.tri('white', [x + Math.cos(a) * r, y + h + 6, z - 22 - i + Math.sin(a) * r], [x + Math.cos(b) * r, y + h + 6, z - 22 - i + Math.sin(b) * r], tip, unit([Math.cos((a + b) / 2), 0.2, Math.sin((a + b) / 2)]), { emis: (p) => flameCol((p[1] - y - h - 6) / 24 + (i ? -0.2 : 0.1), false, 0.9), fog: 0.4, keep: true }); } }
     if (!live) glow(G, x, y + h + 14, z - 34, 26, [0.8, 0.42, 0.14]);
   },
-  /** one jet of fire standing still in the air, as tonight's stopped flame at a nozzle: { w 190 (how far it reaches over the way), r 24 }, a row of glass tongues thrown from the mouth towards the camera and coming down to the floor; phase 1 = low, dying */
+  /** one jet of fire standing still in the air, as tonight's stopped flame at a nozzle: { w 190 (how far it reaches over the way), r 24 }, a row of glass tongues thrown from the mouth towards the camera and coming down to the floor; phase 1 = low, dying [223 triangles] */
   stilljet(G, x, y, z, o = {}) {
     const len = o.w ?? 190, r = o.r ?? 24, n = 9; for (let i = 0; i < n; i++) { const t = i / (n - 1), a = Math.sin(t * 2.7) * 0.75 + 0.5; glassLeaf(G, x + Math.sin(i * 2.4) * r * a, y + 40 * (1 - t) ** 2, z - 42 - len * t, r * (0.42 + 0.35 * a) * lerp(1, 0.22, o.phase ?? 0), lerp(1, 0.05, o.phase ?? 0) * (34 + 44 * a * (0.7 + 0.5 * hash(4, i))), i * 2.3 + 1, { glass: o.glass ?? night(o), live: o.phase !== undefined, lean: Math.sin(i * 2.4) * 0.45, dim: 0.94 }); }
   },
   /**
    * R6 식힘방 - THE COOLING RACK: three long water troughs of soot stone in a row, over them an iron beam on posts with a pipe and three spouts; blades and a breastplate hang in the drip. { w 420, water: true, blades 9 }. Steam = anchors of kind 'steam' over the troughs
-   * at (x + (i - 1) * w / 3, y + 40, z - 34). z = the back
+   * at (x + (i - 1) * w / 3, y + 40, z - 34). z = the back [683 triangles]
    */
   coolrack(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = o.w ?? 420, P = at(x, y, z), S = { tint: C.stone.map((e) => e * 1.05), vary: 0.22 }, I = { tint: C.iron, vary: 0.16 }, tw = w / 3;
@@ -422,7 +422,7 @@ define({
     const nb = o.blades ?? 9; for (let i = 0; i < nb; i++) { const u = -w / 2 + 26 + (w - 52) * i / (nb - 1), l = 42 + 26 * hash(i, 5); if (Math.abs(((u + w / 2) / tw) % 1 - 0.5) < 0.12) continue; const b = ph - 6; G.tube('metal', P(u, ph, 34), P(u, b - 6, 36), 0.9, 0.9, 4, I); const heat = !old && i % 4 === 1; const T = heat ? { emis: 1, tint: [1.6, 0.42, 0.1], fog: 0.5 } : { tint: C.edge }; box8(G, 'metal', P, u - 5.5, u + 5.5, b - 14, b - 11, 34, 38, { tint: C.brass }); const t = P(u, b - 14 - l - 9, 36); for (const e of [-1, 1]) { G.quad4('metal', P(u, b - 14 - l, 38), P(u + e * 3.6, b - 14 - l, 36), P(u + e * 4.2, b - 14, 36), P(u, b - 14, 38), unit([e * 0.6, 0, -1]), { ...T, k: e < 0 ? 1.25 : 0.7, keep: true }); G.tri('metal', P(u, b - 14 - l, 38), P(u + e * 3.6, b - 14 - l, 36), t, unit([e * 0.6, 0, -1]), { ...T, k: e < 0 ? 1.25 : 0.7, keep: true }); } }
     shadow(G, x, y, z - 34, w * 0.54, 50, 0.5);
   },
-  /** THE FORGE'S SHOP CORNER: a counter of old planks on two barrels, a shelf behind with bottles, helmets and a lantern, a cloth of the brotherhood. { w 210 } the keeper stands at z - 24, the counter's front at z - 78 */
+  /** THE FORGE'S SHOP CORNER: a counter of old planks on two barrels, a shelf behind with bottles, helmets and a lantern, a cloth of the brotherhood. { w 210 } the keeper stands at z - 24, the counter's front at z - 78 [1532 triangles] */
   forgeshop(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = o.w ?? 210, P = at(x, y, z), W = { tint: C.wood, vary: 0.26 }, I = { tint: C.iron, vary: 0.14 };
     for (const h of [84, 132]) { box8(G, 'timber', P, -w / 2, w / 2, h, h + 5, 0, 24, W); for (const s of [-1, 0, 1]) bar(G, 'timber', P(s * (w / 2 - 14), h - 18, 1), P(s * (w / 2 - 14), h, 19), 5, 5, W); } box8(G, 'timber', P, -w / 2 - 6, -w / 2, 0, 170, 0, 26, W); box8(G, 'timber', P, w / 2, w / 2 + 6, 0, 170, 0, 26, W); box8(G, 'timber', P, -w / 2 - 12, w / 2 + 12, 170, 178, 0, 32, W);
@@ -440,7 +440,7 @@ const tower = (P, wb, wt, db, dt, h) => { const c = (v) => { const w = lerp(wb, 
 define({
   /**
    * R7 용광로의 닻 - THE GREAT FURNACE: a tower of soot stone bound with iron, leaning in as it goes up, a mouth 120 wide in its front with coals and the fire in it, two small stoke holes, the half sun over the arch, pipes of copper, a hood, a chimney; embers glow in its cracks.
-   * { w 520, h 520, d 150, fire: true (false = the mouth without flames: an anchor or a changing `stillfire` stands at x, y + 40, z - d + 26), cracks: true }. z = the wall's face; its mouth's front = z - d. Glows are small; the light of the room = `light` rows at (x, 110, z - d - 60) and (x, 380, z - 200)
+   * { w 520, h 520, d 150, fire: true (false = the mouth without flames: an anchor or a changing `stillfire` stands at x, y + 40, z - d + 26), cracks: true }. z = the wall's face; its mouth's front = z - d. Glows are small; the light of the room = `light` rows at (x, 110, z - d - 60) and (x, 380, z - 200) [2081 triangles]
    */
   greatfurnace(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = o.w ?? 520, h = o.h ?? 520, d = o.d ?? 150, P = at(x, y, z), S = { tint: C.stone.map((e) => e * (old ? 1.02 : 1)), vary: 0.24 }, I = { tint: C.iron, vary: 0.18 }, F = tower(P, w, w * 0.62, d, d * 0.62, h), inside = P(0, h / 2, 0), hot = old ? [1.55, 0.26, 0.08] : [1.9, 0.8, 0.2];
@@ -472,7 +472,7 @@ define({
   },
   /**
    * THE GREAT BELLOWS: two pear-shaped boards of oak with a lung of leather between them, 190 long, on an iron trestle, its nozzle to the furnace, its lever over it with a chain. { side 1 (the nozzle looks to +x) | -1, open 0..1 (default 0.7) }.
-   * As a row of `changing` (move 'none') phase 0 = open, 1 = pressed; `only: 'lung'` = the moving half, `only: 'frame'` = the rest
+   * As a row of `changing` (move 'none') phase 0 = open, 1 = pressed; `only: 'lung'` = the moving half, `only: 'frame'` = the rest [491 triangles]
    */
   greatbellows(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), s = o.side ?? 1, op = o.phase !== undefined ? 1 - o.phase : o.open ?? 0.7, W = { tint: C.wood, vary: 0.26, keep: true }, I = { tint: C.iron, vary: 0.16, keep: true }, H = 62, P = (u, h, w) => [x + s * u, y + h, z - w], L = 190, m = 12;
@@ -491,7 +491,7 @@ define({
   },
   /**
    * THE BELL FRAME above the fire: two iron lattice towers w apart, a riveted beam between them, braces, the yoke in its middle with its hanger. { w 560, h 430 }. The bell itself = the kit's `anchorbell` { only: 'bell' } as a changing part (move 'ring'), at
-   * y = o.h - 172 - 26, pivot 157; half-molten slag drips from the yoke tonight
+   * y = o.h - 172 - 26, pivot 157; half-molten slag drips from the yoke tonight [1542 triangles tonight, 1482 in 1697]
    */
   bellframe(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 560) / 2, h = o.h ?? 430, P = at(x, y, z), I = { tint: C.iron, vary: 0.2 }, D = { tint: C.dark.map((e) => e * 1.25), vary: 0.16, ends: false }, t = 17;
@@ -505,7 +505,7 @@ define({
     if (old) for (let i = 0; i < 5; i++) { const u = -26 + i * 13, l = 8 + 16 * hash(i, 9); G.lathe('white', P(u, 0, 8)[0], z - 8, [[0, y + h - 46 - l], [1.7, y + h - 44 - l], [1.2, y + h - 46]], 6, { emis: (p) => [1.3 * sm(h - 40, h - 70, p[1] - y) + 0.1, 0.2 * sm(h - 40, h - 70, p[1] - y) + 0.05, 0.06], fog: 0.5 }); }
   },
   /**
-   * THE ROUND IRON FLOOR of the great hall (it lies flat, walk over it): plates in three rings, seams, rivets, the half sun inlaid in its middle; tonight a dull ember light stands in the seams (never bright: red on the ground is the language of blows). { r 330, sun: true, seams 0..1 (default 1 tonight, 0.25 in 1697) }. x, z = its middle
+   * THE ROUND IRON FLOOR of the great hall (it lies flat, walk over it): plates in three rings, seams, rivets, the half sun inlaid in its middle; tonight a dull ember light stands in the seams (never bright: red on the ground is the language of blows). { r 330, sun: true, seams 0..1 (default 1 tonight, 0.25 in 1697) }. x, z = its middle [413 triangles]
    */
   ironround(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), r = o.r ?? 330, k = o.seams ?? (old ? 1 : 0.25), yy = y + 0.7, base = old ? [0.84, 0.79, 0.8] : [0.74, 0.71, 0.68], rings = [[0.185, 0.425, 8, 4], [0.435, 0.685, 16, 2], [0.695, 0.94, 24, 2]], hot = old ? [0.5, 0.075, 0.03] : [0.8, 0.32, 0.09];
@@ -517,7 +517,7 @@ define({
     plateDisc(G, x, yy + 0.6, z, r * 0.18, 24, { tint: base, vary: 0.1 });
     floorRing(G, 'metal', x, z, yy + 0.8, r * 0.94, r, 48, { tint: C.iron, vary: 0.24 }); if (o.sun !== false) groundSun(G, x, yy + 1.1, z - r * 0.05, r * 0.165, { tint: C.brass, vary: 0.2, k: old ? 1.5 : 1.8 });
   },
-  /** A PILLAR of the hall (Gareth's charge ends against it): an iron-bound column of soot stone. { r 30, h 380, broken: false | height at which it is broken } solid 34 */
+  /** A PILLAR of the hall (Gareth's charge ends against it): an iron-bound column of soot stone. { r 30, h 380, broken: false | height at which it is broken } solid 34 [756 triangles] */
   forgepillar(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), r = o.r ?? 30, h = o.broken || (o.h ?? 380), P = at(x, y, z), S = { tint: C.stone.map((e) => e * 1.05), vary: 0.22 }, I = { tint: C.iron, vary: 0.18 }; box8(G, 'sootstone', P, -r - 14, r + 14, 0, 18, -r - 14, r + 14, { ...S, tk: 1.5 }); const pr = []; for (let i = 0; i <= 7; i++) pr.push([r * (1 + 0.06 * Math.sin(i / 7 * 3.14)), y + 18 + (h - 18) * i / 7]); G.lathe('sootstone', x, z, pr, 12, S);
     for (const f of o.broken ? [0.2, 0.62] : [0.12, 0.42, 0.72]) { const hh = y + 18 + (h - 18) * f; G.lathe('metal', x, z, [[r * 1.06, hh], [r * 1.12, hh + 1], [r * 1.12, hh + 15], [r * 1.04, hh + 16]], 12, I); for (let i = 0; i < 7; i++) { const a = -0.2 - i * 0.46, c = [x + Math.cos(a) * r * 1.13, hh + 8, z + Math.sin(a) * r * 1.13]; rivet(G, c, [-Math.sin(a), 0, Math.cos(a)], UP, [Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4], 2.6, C.edge); } }
@@ -531,7 +531,7 @@ function sootFan(G, P, u, h0, r, len, sd) { const n = 9, w = 2.7, pt = (i, f) =>
 // ---------- the rooms' own things (docs/v2/PIECE4.md 4.2) ----------
 const ring3 = (G, c, U, V, r, t, n, q) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, p = (e) => [c[0] + (U[0] * Math.cos(e) + V[0] * Math.sin(e)) * r, c[1] + (U[1] * Math.cos(e) + V[1] * Math.sin(e)) * r, c[2] + (U[2] * Math.cos(e) + V[2] * Math.sin(e)) * r]; G.tube('metal', p(a), p(b), t, t, 5, q); } };
 define({
-  /** ONE GRATE of the passage that falls again and again: { w 150, h 130, only: 'grate' | 'frame' }. The frame (two guide rails, a head beam with two wheels) is a deco; the grate alone is what moves: phase 0 = up under the head beam (its points 96 over the floor), 1 = down on the floor */
+  /** ONE GRATE of the passage that falls again and again: { w 150, h 130, only: 'grate' | 'frame' }. The frame (two guide rails, a head beam with two wheels) is a deco; the grate alone is what moves: phase 0 = up under the head beam (its points 96 over the floor), 1 = down on the floor [292 triangles] */
   fallgrate(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 150) / 2, h = o.h ?? 130, up = 96, P = at(x, y, z), I = { tint: C.iron, vary: 0.16 };
     if (o.only !== 'grate') { for (const s of [-1, 1]) { box8(G, 'metal', P, s * (w + 7) - 6, s * (w + 7) + 6, 0, up + h + 14, -5, 5, { ...I, tint: C.dark }); box8(G, 'metal', P, s * (w + 7) - 9, s * (w + 7) + 9, 0, 9, -9, 9, { ...I, tk: 1.6 }); ring3(G, P(s * w * 0.6, up + h + 30, 0), SX, SY, 10, 2.6, 8, { tint: C.iron }); box8(G, 'metal', P, s * w * 0.6 - 3, s * w * 0.6 + 3, up + h + 14, up + h + 32, -3, 3, I); } box8(G, 'metal', P, -w - 16, w + 16, up + h + 6, up + h + 20, -8, 8, { ...I, tk: 1.6 }); rivets(G, P, -w - 6, up + h + 13, w + 6, up + h + 13, 8.4, 7, 2.6, C.edge); shadow(G, x, y, z, w + 14, 12, 0.35); }
@@ -539,7 +539,7 @@ define({
     for (let i = 0; i < n; i++) { const u = -w + 8 + (2 * w - 16) * i / (n - 1); box8(G, 'metal', Q, u - 3.4, u + 3.4, 14, h, -2.4, 2.4, { ...q, faces: 'FLR' }); G.quad4('metal', Q(u - 3.4, 14, 2.4), Q(u + 3.4, 14, 2.4), Q(u, 0, 0), Q(u, 0, 0), FWD, { ...q, tint: C.edge, k: 1.4 }); }
     for (const hh of [26, h * 0.5, h - 12]) { box8(G, 'metal', Q, -w, w, hh, hh + 8, 2, 5, { ...q, faces: 'FT', tk: 1.7 }); for (let i = 0; i < n; i += 2) rivet(G, Q(-w + 8 + (2 * w - 16) * i / (n - 1), hh + 4, 5.2), SX, SY, [0, 0, -0.4], 2.4, C.edge); }
   },
-  /** THE SCALE DOOR: a wall of iron with the half sun across both leaves. { w 220, h 210, side: -1 | 1 = one leaf (a row of `changing`, move 'slide', slide [side * w / 2, 0, 0]), without side = the frame } */
+  /** THE SCALE DOOR: a wall of iron with the half sun across both leaves. { w 220, h 210, side: -1 | 1 = one leaf (a row of `changing`, move 'slide', slide [side * w / 2, 0, 0]), without side = the frame } [128 triangles] */
   scaledoor(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 220) / 2, h = o.h ?? 210, P = at(x, y, z), I = { tint: C.iron, vary: 0.14 };
     if (!o.side) { for (const s of [-1, 1]) for (let j = 0; j < 4; j++) box8(G, 'sootstone', P, s > 0 ? w : -w - 34, s > 0 ? w + 34 : -w, h * j / 4, h * (j + 1) / 4 - 1.4, 0, 26 + 3 * hash(j, s), { tint: C.stone.map((e) => e * (1 + 0.16 * hash(j, s + 2))), vary: 0.2 }); box8(G, 'sootstone', P, -w - 40, w + 40, h, h + 34, 0, 32, { tint: C.stone, vary: 0.2, tk: 1.5 }); box8(G, 'metal', P, -w - 34, w + 34, h + 11, h + 22, 32, 35, I); rivets(G, P, -w - 26, h + 16.5, w + 26, h + 16.5, 35.4, 11, 2.7, C.edge); G.quad4('white', P(-w, 0, 1), P(w, 0, 1), P(w, h, 1), P(-w, h, 1), FWD, { emis: 1, tint: [0.02, 0.018, 0.02], fog: 0.5, keep: true }); G.quad4('metal', P(-w, 1, 30), P(w, 1, 30), P(w, 1, 0), P(-w, 1, 0), UP, { tint: C.dark, keep: true }); shadow(G, x, y, z - 20, w + 44, 22, 0.4); return; }
@@ -547,7 +547,7 @@ define({
     box8(G, 'metal', P, a, b, 0, 12, 12, 16, q); box8(G, 'metal', P, a, b, h - 12, h, 12, 16, q); box8(G, 'metal', P, s > 0 ? b - 9 : a, s > 0 ? b : a + 9, 12, h - 12, 12, 16, q);
     const B = { tint: C.brass.map((e) => e * (old ? 1.9 : 1.35)), vary: 0, keep: true }, p = (t, rr) => P(-Math.cos(t) * rr, cy + Math.sin(t) * rr, 14.5), t0 = s > 0 ? 1.5708 : 0; for (let i = 0; i < 6; i++) { const t = t0 + i / 6 * 1.5708, u = t0 + (i + 1) / 6 * 1.5708; face(G, 'metal', p(t, r * 0.42), p(u, r * 0.42), P(0, cy, 14.5), P(0, cy, 14.5), P(0, cy, 0), B); } for (let i = 0; i < 4; i++) { const t = t0 + (i + 0.5) / 4 * 1.5708; face(G, 'metal', p(t - 0.1, r * 0.5), p(t + 0.1, r * 0.5), p(t, r * (i % 2 ? 1 : 0.8)), p(t, r * (i % 2 ? 1 : 0.8)), P(0, cy, 0), B); } box8(G, 'metal', P, a, b, cy - 9, cy - 3, 12, 15.4, { ...B, faces: 'FT' }); { const c = P(s * 16, cy - 34, 17); ring3(G, c, SX, SY, 9, 2, 8, { ...q, tint: C.edge }); }
   },
-  /** THE END VALVE of the corridor: a wheel as high as a man on the great pipe. { r 78 } phase 0 -> 1 = turned once and a quarter round, the ember light behind its spokes gone out. z = the wall */
+  /** THE END VALVE of the corridor: a wheel as high as a man on the great pipe. { r 78 } phase 0 -> 1 = turned once and a quarter round, the ember light behind its spokes gone out. z = the wall [476 triangles] */
   valvewheel(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), r = o.r ?? 78, ph = o.phase ?? 0, live = o.phase !== undefined, P = at(x, y, z), cy = r + 26, I = { tint: C.iron, vary: live ? 0 : 0.18, keep: live }, a0 = -ph * 7.85, hot = old ? [1.4, 0.22, 0.07] : [1.7, 0.75, 0.22];
     for (const s of [-1, 1]) pipe(G, [P(s * (r + 150), cy, 16), P(s * 34, cy, 16)], 15, { tint: C.copper, vary: 0.2 }, C, { bare: true }); for (const u of [-r - 60, r + 60]) { G.tube('metal', P(u - 5, cy, 16), P(u + 5, cy, 16), 21, 21, 10, I); box8(G, 'metal', P, u - 5, u + 5, 0, cy - 14, 6, 26, I); }
@@ -555,85 +555,85 @@ define({
     disc(40, 30, (a, b, t) => face(G, 'metal', a, b, P(0, cy, 34), P(0, cy, 34), P(0, cy, 0), { ...I, tint: C.dark, k: 0.8 + 0.3 * Math.sin(t) })); disc(40, 30, (a, b) => face(G, 'metal', a, b, [b[0], b[1], z], [a[0], a[1], z], P(0, cy, 16), I)); disc(31, 34.6, (a, b, t) => { const k = (0.4 + 0.6 * vnoise(t * 3, 2)) * lerp(1, 0.04, ph); G.quad4('white', a, b, P(0, cy, 35), P(0, cy, 35), FWD, { emis: 1, tint: hot, mul: [[k, k, k], [k, k, k], [0.3 * k, 0.2 * k, 0.2 * k], [0.3 * k, 0.2 * k, 0.2 * k]], fog: 0.4, keep: true }); });
     ring3(G, P(0, cy, 52), SX, SY, r, 7.4, 22, { ...I, tint: C.edge }); G.tube('metal', P(0, cy, 30), P(0, cy, 58), 9, 8, 8, { ...I, tint: C.iron }); for (let i = 0; i < 6; i++) { const a = a0 + i / 6 * 6.2832, e = (q, d) => P(Math.cos(a) * q, cy + Math.sin(a) * q, d); G.tube('metal', e(6, 54), e(r, 52), 4, 3.4, 5, { ...I, tint: i ? C.iron : C.edge }); G.tube('metal', e(r * 0.99, 52), e(r * 0.99, 74), 3.4, 3, 6, { ...I, tint: i ? C.wood : C.brass }); } disc(9, 58.4, (a, b) => face(G, 'metal', a, b, P(0, cy, 61), P(0, cy, 61), P(0, cy, 0), { ...I, tint: C.edge })); if (!live) shadow(G, x, y, z - 40, r, 30, 0.45);
   },
-  /** A FIRE VENT in the floor of the corridor: a round iron grate let into a square plate. { r 44, hot 0..1 } the fire over it is not part of it (`flames`); in 1697 it is a grate over running heat */
+  /** A FIRE VENT in the floor of the corridor: a round iron grate let into a square plate. { r 44, hot 0..1 } the fire over it is not part of it (`flames`); in 1697 it is a grate over running heat [102 triangles] */
   firevent(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), r = o.r ?? 44, k = o.hot ?? 0.75, n = 18, yy = y + 1, hot = old ? [1.2, 0.17, 0.05] : [1.4, 0.56, 0.15], I = { tint: C.iron, vary: 0.14, keep: true, ua: SX, va: SZ }; floorRing(G, 'white', x, z, yy, 0, r, n, { emis: (p) => { const e = k * (1.1 - 0.8 * Math.hypot(p[0] - x, p[2] - z) / r) * (0.7 + 0.5 * vnoise(p[0] / 15, p[2] / 15)); return hot.map((h) => h * e + 0.012); }, fog: 0.5 });
     for (let i = -3; i <= 3; i++) { const u = i * r / 3.6, e = Math.sqrt(Math.max(0, r * r - u * u)); G.quad4('metal', [x + u - 3, yy + 1, z - e], [x + u + 3, yy + 1, z - e], [x + u + 3, yy + 1, z + e], [x + u - 3, yy + 1, z + e], UP, { ...I, k: 0.8 }); } G.quad4('metal', [x - r, yy + 1.4, z - 3], [x + r, yy + 1.4, z - 3], [x + r, yy + 1.4, z + 3], [x - r, yy + 1.4, z + 3], UP, I); floorRing(G, 'metal', x, z, yy + 1.6, r - 2, r + 11, n, { tint: C.dark, k: 1.3, vary: 0.2 }); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + 0.2; rivet(G, [x + Math.cos(a) * (r + 5), yy + 2, z + Math.sin(a) * (r + 5)], SX, SZ, [0, 0.2, 0], 2.6, C.edge); }
   },
-  /** A QUENCH BASIN sunk in the floor, its water lit from below. { w 170, d 90, glow [r, g, b] } the rim 9 high; it is no hole (walk round it: blocker w x d) */
+  /** A QUENCH BASIN sunk in the floor, its water lit from below. { w 170, d 90, glow [r, g, b] } the rim 9 high; it is no hole (walk round it: blocker w x d) [126 triangles] */
   quenchbasin(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 170) / 2, d = (o.d ?? 90) / 2, P = at(x, y, z), S = { tint: C.stone.map((e) => e * 1.1), vary: 0.2 }, c = o.glow ?? (old ? [0.2, 0.52, 0.74] : [0.24, 0.5, 0.56]), nu = 6, nv = 4; for (const s of [-1, 1]) { box8(G, 'sootstone', P, -w - 13, w + 13, 0, 9, s > 0 ? d : -d - 13, s > 0 ? d + 13 : -d, { ...S, tk: 1.5 }); box8(G, 'sootstone', P, s > 0 ? w : -w - 13, s > 0 ? w + 13 : -w, 0, 9, -d, d, { ...S, tk: 1.5 }); }
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const e = (a, b) => { const u = a / nu * 2 - 1, v = b / nv * 2 - 1, k = (1 - 0.62 * Math.max(Math.abs(u), Math.abs(v)) ** 2) * (0.72 + 0.5 * vnoise(a * 1.9 + x, b * 1.7)); return c.map((q) => q * k); }, p = (a, b) => P(lerp(-w, w, a / nu), 4.6, lerp(d, -d, b / nv)); G.quad4('white', p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), UP, { emis: 1, tint: [1, 1, 1], mul: [e(i, j), e(i + 1, j), e(i + 1, j + 1), e(i, j + 1)], fog: 0.5, keep: true }); }
     for (let i = 0; i < 5; i++) { const u = lerp(-w * 0.8, w * 0.7, hash(i, 3)), v = lerp(-d * 0.7, d * 0.7, hash(3, i)), l = 9 + 14 * hash(i, 5); G.quad4('white', P(u, 5, v), P(u + l, 5, v - 1), P(u + l * 0.9, 5, v - 2.4), P(u + 2, 5, v - 1.6), UP, { emis: 1, tint: c.map((q) => q * 1.9 + 0.1), fog: 0.5, keep: true }); } for (const s of [-1, 1]) { box8(G, 'metal', P, s * w * 0.5 - 4, s * w * 0.5 + 4, 9, 11, d - 2, d + 15, { tint: C.iron, tk: 1.6 }); G.tube('metal', P(s * w * 0.5 + 12, 10, d + 8), P(s * w * 0.5 + 22, 46, -4), 2, 1.6, 5, { tint: C.iron }); } glow(G, x, y + 20, z - 6, 52, c.map((q) => q * 0.42), { flicker: false }); pool(G, x, y, z - d - 34, w * 1.5, c.map((q) => q * 0.7), 0.3);
   },
-  /** SWORDS hung to cool from an iron rail. { w 320, n 12, y0 196 (the rail over the floor), hot: how many still glow } 34 each. z = the row's plane; free over a basin or before a wall */
+  /** SWORDS hung to cool from an iron rail. { w 320, n 12, y0 196 (the rail over the floor), hot: how many still glow } 34 each. z = the row's plane; free over a basin or before a wall [228 triangles] */
   swordrow(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 320) / 2, n = o.n ?? 12, yr = y + (o.y0 ?? 196), hot = o.hot ?? (old ? 1 : 3), I = { tint: C.iron, vary: 0.14 }; G.tube('metal', [x - w - 12, yr, z], [x + w + 12, yr, z], 3.4, 3.4, 6, I); for (const s of [-1, 1]) G.tube('metal', [x + s * w * 0.8, yr, z], [x + s * w * 0.8, yr + (o.up ?? 70), z], 1.8, 1.8, 5, { ...I, tint: C.dark });
     for (let i = 0; i < n; i++) { const u = x - w + 8 + (2 * w - 16) * i / (n - 1), a = (hash(i, 5) - 0.5) * 0.05, l = 70 + 14 * hash(i, 2), y0 = yr - 14, H = i % Math.ceil(n / Math.max(1, hot)) === 2 && hot > 0, q = H ? { emis: 1, tint: old ? [1.3, 0.2, 0.06] : [1.7, 0.62, 0.16], fog: 0.4 } : { tint: C.edge.map((e) => e * (0.86 + 0.3 * hash(i, 7))) }, p = (dx, dy, dz) => [u + dx - dy * a, y0 - dy, z + dz]; G.quad4('metal', p(-3.6, l, 0), p(0, l, -1.4), p(0, 14, -1.4), p(-3.6, 14, 0), unit([-0.5, 0, -1]), { ...q, k: 1.12, keep: true, vary: 0 }); G.quad4('metal', p(0, l, -1.4), p(3.6, l, 0), p(3.6, 14, 0), p(0, 14, -1.4), unit([0.5, 0, -1]), { ...q, k: 0.74, keep: true, vary: 0 }); G.tri('metal', p(-3.6, l, 0), p(3.6, l, 0), p(0, l + 11, 0), FWD, { ...q, keep: true, vary: 0 }); box8(G, 'metal', at(...p(0, 14, 0)), -10, 10, 0, 3.4, -2, 2, { tint: old ? C.rust : C.brass, faces: 'FT', tk: 1.5 }); G.tube('cloth', p(0, 11, 0), p(0, -3, 0), 1.8, 1.8, 4, { tint: C.leather }); G.tube('metal', p(0, -3, 0), [u, yr, z], 0.8, 0.8, 3, I); }
   },
-  /** A NICHE of soot stone with the half sun in it, a small shelf below. { w 92, h 132, y0 52 } phase 1 = the sun lit (gold, still). z = the wall */
+  /** A NICHE of soot stone with the half sun in it, a small shelf below. { w 92, h 132, y0 52 } phase 1 = the sun lit (gold, still). z = the wall [183 triangles] */
   sunniche(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 92) / 2, y0 = o.y0 ?? 52, h = o.h ?? 132, P = at(x, y, z), S = { tint: C.stone, vary: 0.2 }, ph = o.phase ?? 0, hs = y0 + h - w - 6, live = o.phase !== undefined, F = (u, hh, d) => P(u, hh, d);
     if (o.only !== 'sun') { voussoirs(G, 'sootstone', F, w * 2, hs, w + 17, -2, 12, 9, { ...S, tint: S.tint.map((e) => e * 1.14) }); for (const s of [-1, 1]) for (let j = 0; j < 3; j++) box8(G, 'sootstone', P, s > 0 ? w : -w - 17, s > 0 ? w + 17 : -w, lerp(y0, hs, j / 3) + 0.6, lerp(y0, hs, (j + 1) / 3) - 0.6, 0, 11, { ...S, tint: S.tint.map((e) => e * (1.04 + 0.16 * hash(j, s))) }); box8(G, 'sootstone', P, -w - 24, w + 24, y0 - 13, y0, 0, 22, { ...S, tk: 1.6 }); const m = 9, c = P(0, hs, 1); for (let i = 0; i < m; i++) { const a = i / m * 3.1416, b = (i + 1) / m * 3.1416, p = (t) => P(-Math.cos(t) * w, hs + Math.sin(t) * w, 1); G.tri('white', p(a), p(b), c, FWD, { tint: C.stone.map((e) => e * 0.1), keep: true, vary: 0 }); } G.quad4('white', P(-w, y0, 1), P(w, y0, 1), P(w, hs, 1), P(-w, hs, 1), FWD, { tint: C.stone.map((e) => e * 0.1), keep: true, vary: 0 }); for (const s of [-1, 1]) G.lathe('white', x + s * w * 0.7, z - 12, [[2.6, y + y0], [2.6, y + y0 + 7 + 5 * hash(s, x)], [0, y + y0 + 9 + 5 * hash(s, x)]], 6, { tint: [0.8, 0.74, 0.6] }); }
     const q = { emis: (p) => { const L = G.litAt(p[0], p[1], p[2]); return [0, 1, 2].map((i) => lerp(L[i] * C.brass[i] * (old ? 1.2 : 0.62), [1.6, 1.06, 0.4][i], ph)); }, fog: 0.7, keep: true }, r = w * 0.84, cy = y0 + 20, pp = (t, rr) => P(-Math.cos(t) * rr, cy + Math.sin(t) * rr, 4); for (let i = 0; i < 9; i++) G.tri('white', pp(i / 9 * 3.1416, r * 0.44), pp((i + 1) / 9 * 3.1416, r * 0.44), P(0, cy, 6), FWD, q); for (let i = 0; i < 9; i++) { const t = 0.17 + i / 8 * 2.8; G.tri('white', pp(t - 0.085, r * 0.52), pp(t + 0.085, r * 0.52), pp(t, r * (i % 2 ? 0.8 : 1.02)), FWD, q); } G.quad4('white', P(-r, cy - 6, 4), P(r, cy - 6, 4), P(r, cy - 2.6, 4), P(-r, cy - 2.6, 4), FWD, q); if (!live && o.phase) glow(G, x, y + cy + 14, z - 16, 40, [0.5, 0.34, 0.13], { flicker: false });
   },
-  /** A BUNK of the brothers, two berths over one another, head to the wall. { w 88, l 176 } tonight charred, the straw gone, one blanket left; 1697 made up with blue blankets. z = the wall */
+  /** A BUNK of the brothers, two berths over one another, head to the wall. { w 88, l 176 } tonight charred, the straw gone, one blanket left; 1697 made up with blue blankets. z = the wall [114 triangles tonight, 124 in 1697] */
   forgebunk(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 88) / 2, l = o.l ?? 176, P = at(x, y, z), q = { tint: C.wood, vary: 0.2 }, blue = old ? [0.2, 0.24, 0.3] : [0.3, 0.46, 0.66]; for (const s of [-1, 1]) for (const v of [6, l]) box8(G, 'timber', P, s * w - 4, s * w + 4, 0, 126, v - 4, v + 4, { ...q, tk: 1.4 });
     for (const hh of [26, 86]) { for (const s of [-1, 1]) box8(G, 'timber', P, s * w - 3, s * w + 3, hh, hh + 11, 8, l, { ...q, faces: 'LRT', tk: 1.3 }); box8(G, 'timber', P, -w, w, hh, hh + 14, l - 3, l + 3, { ...q, tk: 1.4 }); if (old && hh > 50) { for (let i = 0; i < 4; i++) box8(G, 'timber', P, -w + 4, w - 4 - 30 * hash(i, 2), hh + 6, hh + 9, 20 + i * 38, 32 + i * 38, { ...q, faces: 'FT', tk: 1.2 }); continue; } const T = (a, b, h2, c, k = 1.25) => { box8(G, 'cloth', P, -w + 3, w - 3, hh + 8, hh + h2, a, b, { tint: c, vary: 0.2, tk: k }); }; T(12, l - 5, 17, old ? [0.3, 0.27, 0.25] : [0.8, 0.74, 0.62]); T(54, l - 4, 20, blue, 1.4); G.quad4('cloth', P(-w + 4, hh - 8 - 6 * hash(hh, 1), l + 3.6), P(w - 4, hh - 4, l + 3.6), P(w - 4, hh + 19, l + 3.4), P(-w + 4, hh + 19, l + 3.4), FWD, { tint: blue, keep: true }); box8(G, 'cloth', P, -w + 12, w - 12, hh + 17, hh + 25, 16, 42, { tint: old ? [0.34, 0.31, 0.3] : [1.2, 1.14, 1.02], tk: 1.4 }); } shadow(G, x, y, z - l / 2, w + 10, l * 0.52, 0.5);
   },
-  /** THE LONG TABLE of the guard room. { w 420, d 74, cups: 7 (1697) | 1 } two benches; tonight one cup stands on it */
+  /** THE LONG TABLE of the guard room. { w 420, d 74, cups: 7 (1697) | 1 } two benches; tonight one cup stands on it [160 triangles tonight, 767 in 1697] */
   guardtable(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 420) / 2, d = (o.d ?? 74) / 2, P = at(x, y, z), q = { tint: C.wood, vary: 0.22 }, n = 4; for (let i = 0; i < n; i++) box8(G, 'timber', P, -w - 4 * hash(i, 1), w + 4 * hash(1, i), 52, 58, lerp(-d, d, i / n) + 0.5, lerp(-d, d, (i + 1) / n) - 0.5, { ...q, faces: i === n - 1 ? 'FLRT' : 'LRT', tk: 1.35 + 0.2 * hash(i, 4), uo: hash(i, 2) }); for (const u of [-w * 0.78, 0, w * 0.78]) { for (const s of [-1, 1]) bar(G, 'timber', P(u, 0, s * (d - 6)), P(u, 52, s * (d - 20)), 9, 8, q); bar(G, 'timber', P(u, 20, -d + 14), P(u, 20, d - 14), 7, 7, q); } bar(G, 'timber', P(-w * 0.78, 20, 0), P(w * 0.78, 20, 0), 6, 7, q);
     for (const s of [-1, 1]) { const v = s * (d + 26), f = old && s < 0; if (f) continue; box8(G, 'timber', P, -w + 10, w - 10, 28, 33, v - 11, v + 11, { ...q, tk: 1.4 }); for (const u of [-w * 0.7, w * 0.7]) box8(G, 'timber', P, u - 4, u + 4, 0, 28, v - 9, v + 9, q); } const cups = o.cups ?? (old ? 1 : 7); for (let i = 0; i < cups; i++) { const u = cups === 1 ? w * 0.3 : lerp(-w + 24, w - 24, i / (cups - 1)) + 8 * (hash(i, 9) - 0.5), v = (i % 2 ? 1 : -1) * d * 0.5, c = P(u, 58, v); G.lathe('metal', c[0], c[2], [[4.4, c[1]], [5, c[1] + 9], [4.4, c[1] + 9.4], [3.6, c[1] + 4]], 8, { tint: C.edge }); if (!old) { const e = P(u - 17, 58, v * 0.9); G.lathe('timber', e[0], e[2], [[5, e[1]], [9.6, e[1] + 2.4], [8.4, e[1] + 2.6], [0, e[1] + 1.4]], 10, { tint: C.wood, k: 1.2 }); } } if (!old) G.lathe('metal', x - 12, z, [[8, y + 58], [11, y + 66], [10, y + 80], [6, y + 84], [6.6, y + 88]], 10, { tint: C.copper }); shadow(G, x, y, z, w + 8, d + 34, 0.5);
   },
-  /** THE FALLEN FLOOR PLATE from the rail down into the hole: a slab of the iron floor on two bent beams, sloping along x. { w 300 (from its high end at x + w / 2), d 120, y0 60, y1 -90 (low end) } its walkable slope is a part of the stage, this is what is seen: rivets, torn edges, a hand rail */
+  /** THE FALLEN FLOOR PLATE from the rail down into the hole: a slab of the iron floor on two bent beams, sloping along x. { w 300 (from its high end at x + w / 2), d 120, y0 60, y1 -90 (low end) } its walkable slope is a part of the stage, this is what is seen: rivets, torn edges, a hand rail [158 triangles] */
   fallenplate(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = o.w ?? 300, d = (o.d ?? 120) / 2, a = o.y1 ?? -90, b = o.y0 ?? 60, m = 5, P = (t, dy, v) => [x + (t - 0.5) * w, y + lerp(a, b, t) + dy, z - v], I = { tint: C.iron, vary: 0.2 }, jag = (j, e) => (e ? 1 : -1) * 14 * hash(j, e + 2) * (e ? 0.4 : 1); for (let i = 0; i < m; i++) for (let j = 0; j < 2; j++) { const t0 = i / m + (i ? 0 : jag(j, 0) / w), t1 = (i + 1) / m, v0 = lerp(d, -d, j / 2), v1 = lerp(d, -d, (j + 1) / 2); G.quad4('ironfloor', P(t0, 0, v0), P(t1, 0, v0), P(t1, 0, v1), P(t0, 0, v1), unit([-(b - a) / w, 1, 0]), { ua: SX, va: SZ, keep: true, vary: 0.2, tint: C.iron.map((e) => e * 1.35) }); } G.quad4('metal', P(0, -9, d), P(1, -9, d), P(1, 0, d), P(0, 0, d), FWD, { ...I, k: 0.8 }); for (const v of [d - 16, -d + 16]) bar(G, 'metal', P(-0.08, -12, v), P(1, -12, v), 10, 12, { ...I, tint: C.dark }); for (let i = 0; i < 9; i++) for (const v of [d - 7, -d + 7]) rivet(G, P((i + 0.5) / 9, 0.6, v), SX, SZ, [0, 0.4, 0], 3, C.edge);
     for (let i = 0; i < 4; i++) { const t = 0.16 + i * 0.27, l = i === 1 ? 26 : 58; G.tube('metal', P(t, 0, -d + 4), P(t + (i === 1 ? 0.05 : 0.01), l, -d + 4), 2.4, 2.2, 6, I); } G.tube('metal', P(0.43, 30, -d + 4), P(0.98, 58, -d + 4), 2.4, 2.4, 6, { ...I, tint: C.edge }); G.tube('metal', P(0.43, 30, -d + 4), P(0.2, 8, -d - 8), 2.4, 2, 6, I);
   },
-  /** ONE RIB of the corridor across the way: two posts of iron plates, a flat arch of two bows between them, a lamp under its middle. { w 400 (clear), h 270, lamp true } z = its plane. Stand one every 240 to 300 */
+  /** ONE RIB of the corridor across the way: two posts of iron plates, a flat arch of two bows between them, a lamp under its middle. { w 400 (clear), h 270, lamp true } z = its plane. Stand one every 240 to 300 [418 triangles] */
   tunnelrib(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 400) / 2, h = o.h ?? 270, P = at(x, y, z), I = { tint: C.iron, vary: 0.18 }, W = { tint: old ? [1.0, 0.95, 0.97] : [1.2, 1.12, 1.05], vary: 0.18 }, hs = h - 84, m = 10, arc = (i, r = 0) => { const a = i / m * 3.1416; return [-Math.cos(a) * (w + r), hs + Math.sin(a) * (84 + r)]; };
     for (const s of [-1, 1]) { for (let j = 0; j < 3; j++) box8(G, 'ironwall', P, s > 0 ? w : -w - 26, s > 0 ? w + 26 : -w, hs * j / 3, hs * (j + 1) / 3, -15, 15, { ...W, faces: 'FLR', ua: undefined }); box8(G, 'metal', P, s > 0 ? w - 5 : -w - 31, s > 0 ? w + 31 : -w + 5, 0, 15, -20, 20, { ...I, tk: 1.6 }); box8(G, 'metal', P, s > 0 ? w - 3 : -w - 29, s > 0 ? w + 29 : -w + 3, hs - 9, hs + 3, -18, 18, { ...I, tk: 1.5 }); rivets(G, P, s * (w + 6), 26, s * (w + 6), hs - 20, 15.4, 6, 2.7, C.edge); rivets(G, P, s * (w + 20), 26, s * (w + 20), hs - 20, 15.4, 6, 2.7, C.edge); }
     for (let i = 0; i < m; i++) { const [a, b] = arc(i), [c, d] = arc(i + 1), [e, f] = arc(i, 24), [g, k] = arc(i + 1, 24), q0 = P(0, hs, 0); face(G, 'ironwall', P(a, b, 14), P(c, d, 14), P(g, k, 14), P(e, f, 14), P((a + c) / 2, (b + d) / 2 + 12, 0), { ...W, ua: SX, va: SY }); G.quad4('metal', P(a, b, 14), P(c, d, 14), P(c, d, -14), P(a, b, -14), unit(sub(q0, P((a + c) / 2, (b + d) / 2, 0))), { ...I, k: 0.7, keep: true }); face(G, 'metal', P(e, f, 17), P(g, k, 17), P(g * 1.02, k + 5, 17), P(e * 1.02, f + 5, 17), P(0, hs, 0), I); const n = [(a + g) / 2, (b + k) / 2]; rivet(G, P(n[0], n[1], 14.4), SX, SY, [0, 0, -0.4], 2.7, C.edge); }
     if (o.lamp !== false) { const ly = y + h - 46; G.tube('metal', P(0, h, 0), P(0, h - 26, 0), 1.6, 1.6, 5, I); G.lathe('metal', x, z, [[13, ly + 12], [5, ly + 18], [2, ly + 21]], 10, { tint: C.copper }); G.lathe('white', x, z, [[3, ly - 4], [6.4, ly + 3], [5, ly + 12]], 8, { emis: 1, tint: old ? [1.5, 0.5, 0.16] : [2, 1.3, 0.55], fog: 0.4 }); ring3(G, [x, ly + 1, z], SX, SZ, 8.4, 0.9, 8, I); glow(G, x, ly + 3, z - 10, 30, old ? [0.6, 0.17, 0.06] : [0.8, 0.46, 0.16]); }
   },
-  /** AN IRON TRUSS under the roof of a hall: { w 700, h 58, trolley: true } y = its lower edge, z = its plane; a hook on a chain runs on it. Its lower side takes the red light of the pit (`under` [r, g, b]) */
+  /** AN IRON TRUSS under the roof of a hall: { w 700, h 58, trolley: true } y = its lower edge, z = its plane; a hook on a chain runs on it. Its lower side takes the red light of the pit (`under` [r, g, b]) [616 triangles] */
   irontruss(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 700) / 2, h = o.h ?? 58, P = at(x, y, z), I = { tint: C.iron, vary: 0.18 }, n = Math.round(w / 38), un = o.under ?? (old ? [0.4, 0.06, 0.03] : [0.4, 0.2, 0.07]); for (const hh of [0, h - 10]) { box8(G, 'metal', P, -w, w, hh, hh + 10, -6, 6, { ...I, tk: 1.6 }); G.quad4('metal', P(-w, hh - 0.2, 6), P(w, hh - 0.2, 6), P(w, hh - 0.2, -6), P(-w, hh - 0.2, -6), [0, -1, 0], { emis: 1, tint: un, keep: true, fog: 0.6 }); } for (let i = 0; i < n; i++) { const a = -w + 2 * w * i / n, b = a + 2 * w / n; bar(G, 'metal', P(i % 2 ? a : b, 9, 1), P(i % 2 ? b : a, h - 10, 1), 6, 6, { ...I, ends: false }); box8(G, 'metal', P, a - 7, a + 7, i % 2 ? h - 16 : -2, i % 2 ? h + 2 : 16, 6, 8, I); rivet(G, P(a, i % 2 ? h - 5 : 5, 8.4), SX, SY, [0, 0, -0.4], 2.8, C.edge); }
     if (o.trolley !== false) { const u = w * (o.at ?? 0.3); box8(G, 'metal', P, u - 18, u + 18, -12, 0, -9, 11, { ...I, tint: C.dark }); for (const s of [-1, 1]) ring3(G, P(u + s * 11, 12, 9), SX, SY, 6, 2.2, 8, { tint: C.edge }); const l = o.drop ?? 70; chainAlong(G, (t) => P(u, -12 - l * t, 0), l, { C, r: 2.4 }); hookAt(G, x + u, y - 14 - l, z, 24, C); }
   },
-  /** PIPES ALONG A WALL: two of copper, one of iron, a valve wheel, a gauge, brackets. { w 420, y0 150, drop: a pipe that goes down to the floor at its left end } z = the wall */
+  /** PIPES ALONG A WALL: two of copper, one of iron, a valve wheel, a gauge, brackets. { w 420, y0 150, drop: a pipe that goes down to the floor at its left end } z = the wall [388 triangles tonight, 372 in 1697] */
   wallpipes(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 420) / 2, h = o.y0 ?? 150, P = at(x, y, z), q = { tint: C.copper, vary: 0.22 }, I = { tint: C.iron, vary: 0.2 }; pipe(G, o.drop === false ? [P(-w, h, 14), P(w, h, 14)] : [P(-w, 0, 14), P(-w, h, 14), P(w, h, 14)], 8, q, C); pipe(G, [P(-w + 34, h + 24, 11), P(w, h + 24, 11)], 5.4, I, C, { bare: true }); pipe(G, o.drop === false ? [P(-w, h - 21, 11), P(w, h - 21, 11)] : [P(-w + 24, 0, 11), P(-w + 24, h - 21, 11), P(w, h - 21, 11)], 4.4, q, C); for (let i = 0; i < Math.round(w / 90) + 1; i++) { const u = lerp(-w + 60, w - 24, i / Math.round(w / 90)); box8(G, 'metal', P, u - 5, u + 5, h - 30, h + 34, 0, 4, { ...I, tint: C.dark }); for (const e of [0, 24, -21]) box8(G, 'metal', P, u - 5, u + 5, h + e - 2, h + e + 2, 4, 23, I); }
     { const c = P(w * 0.18, h, 30); G.tube('metal', P(w * 0.18, h, 14), c, 3, 3, 6, I); ring3(G, c, SX, SY, 15, 2.4, 12, { tint: C.rust }); for (const a of [0.4, 1.97]) G.tube('metal', [c[0] - Math.cos(a) * 14, c[1] - Math.sin(a) * 14, c[2]], [c[0] + Math.cos(a) * 14, c[1] + Math.sin(a) * 14, c[2]], 1.6, 1.6, 4, { tint: C.rust }); } { const c = P(-w * 0.34, h + 6, 25), n = 12; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, p = (e, r) => [c[0] + Math.cos(e) * r, c[1] + Math.sin(e) * r, c[2]]; G.tri('white', p(a, 11), p(b, 11), c, FWD, { tint: old ? [0.42, 0.38, 0.34] : [1.1, 1.04, 0.9], vary: 0, keep: true }); G.quad4('metal', p(a, 11), p(b, 11), p(b, 14), p(a, 14), FWD, { tint: C.brass, keep: true }); } const a = old ? -0.5 : 1.9; G.tube('white', [c[0], c[1], c[2] - 1], [c[0] + Math.cos(a) * 9, c[1] + Math.sin(a) * 9, c[2] - 1], 1, 0.4, 4, { tint: [0.3, 0.05, 0.04] }); }
     if (old) vein(G, P, crooked(w * 0.5, h + 5, -0.1, 4, 7, 3), 1.2, 22.4, { k: 0.8 });
   },
-  /** A CHANNEL in the floor where the iron ran: { l 300, w 34, run: metal still flows (1697) } along x; tonight black slag with a dull seam. z = its middle */
+  /** A CHANNEL in the floor where the iron ran: { l 300, w 34, run: metal still flows (1697) } along x; tonight black slag with a dull seam. z = its middle [104 triangles tonight, 64 in 1697] */
   slagchannel(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), l = (o.l ?? 300) / 2, w = (o.w ?? 34) / 2, run = o.run ?? !old, n = Math.round(l / 18), I = { tint: C.dark, vary: 0.2, keep: true }, hot = run ? [2, 1.0, 0.3] : [0.7, 0.1, 0.04]; for (const s of [-1, 1]) { box8(G, 'metal', at(x, y, z), -l, l, 0, 4, s > 0 ? w : -w - 7, s > 0 ? w + 7 : -w, { tint: C.iron, vary: 0.2, tk: 1.5 }); }
     for (let i = 0; i < n; i++) { const a = -l + 2 * l * i / n, b = a + 2 * l / n, e = (k) => run ? 0.8 + 0.4 * vnoise(k * 1.3, 4) : 0.25 + 0.8 * vnoise(k * 0.9 + x, 2) ** 2, m = (k) => (hash(k, 6) - 0.5) * w * 0.7, W2 = run ? w * 0.86 : w * 0.16; for (const s of [-1, 1]) { G.quad4('white', [x + a, y + 1, z + m(i)], [x + b, y + 1, z + m(i + 1)], [x + b, y + 1, z + s * W2 + m(i + 1) * (run ? 0 : 1)], [x + a, y + 1, z + s * W2 + m(i) * (run ? 0 : 1)], UP, { emis: 1, tint: hot, mul: [[e(i), e(i), e(i)], [e(i + 1), e(i + 1), e(i + 1)], [0.5 * e(i + 1), 0.24 * e(i + 1), 0.1], [0.5 * e(i), 0.24 * e(i), 0.1]], fog: 0.5, keep: true }); } G.quad4('white', [x + a, y + 0.7, z - w], [x + b, y + 0.7, z - w], [x + b, y + 0.7, z + w], [x + a, y + 0.7, z + w], UP, { tint: [0.09, 0.08, 0.09].map((q) => q * (0.7 + 0.8 * hash(i, 3))), vary: 0, keep: true }); if (!run) lump(G, x + (a + b) / 2, y + 2, z + (hash(i, 9) - 0.5) * w, 4 + 4 * hash(i, 4), i + 40, { tint: [0.16, 0.15, 0.16], vary: 0.2 }); }
     if (run) { glow(G, x - l * 0.4, y + 8, z - 6, 34, [0.7, 0.32, 0.09]); glow(G, x + l * 0.4, y + 8, z - 6, 34, [0.7, 0.32, 0.09]); pool(G, x, y, z - 16, l, [0.7, 0.34, 0.1], 0.3); }
   },
-  /** THE GREAT ANVIL of the hall (150 x 90, breaks a charge): { hot: the collar's iron lies on it, collar: true = an open iron collar } on a drum of three oak rings and iron, chains at its foot */
+  /** THE GREAT ANVIL of the hall (150 x 90, breaks a charge): { hot: the collar's iron lies on it, collar: true = an open iron collar } on a drum of three oak rings and iron, chains at its foot [872 triangles] */
   greatanvil(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), s = o.s ?? 1.55; G.lathe('sootstone', x, z, [[74, y], [72, y + 9], [60, y + 11]], 18, { tint: C.stone, vary: 0.2, cap: true }); G.lathe('timber', x, z, [[50, y + 10], [47, y + 18], [47, y + 40]], 16, { tint: C.wood, vary: 0.3, cap: true }); for (const hh of [17, 33]) G.lathe('metal', x, z, [[48, y + hh], [49.6, y + hh + 1], [49.6, y + hh + 6], [48, y + hh + 7]], 16, { tint: C.iron, vary: 0.2 }); for (let i = 0; i < 9; i++) { const a = -0.15 - i * 0.355; rivet(G, [x + Math.cos(a) * 50, y + 20.5, z + Math.sin(a) * 50], [-Math.sin(a), 0, Math.cos(a)], UP, [Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4], 2.6, C.edge); } const A = at(x, y + 40, z, o.a ?? 0.1); anvilBody(G, A, s, C); const top = 32 * s; box8(G, 'metal', A, -17 * s, 17 * s, top - 0.1, top + 0.7, -9 * s, 9 * s, { tint: C.edge, k: 1.2, faces: 'T', tk: 2 });
     { const b = at(x, y + 40, z, o.a ?? 0.1), f = b(0, 14 * s, 6.2 * s), r = 5.6 * s; for (let i = 0; i < 6; i++) { const p = (t, rr) => b(-Math.cos(t) * rr, 12 * s + Math.sin(t) * rr, 6.3 * s); face(G, 'metal', p(i / 6 * 3.1416, r * 0.5), p((i + 1) / 6 * 3.1416, r * 0.5), b(0, 12 * s, 6.4 * s), b(0, 12 * s, 6.4 * s), b(0, 12 * s, 0), { tint: C.brass, k: 1.3 }); const t = (i + 0.5) / 6 * 3.1416; face(G, 'metal', p(t - 0.12, r * 0.62), p(t + 0.12, r * 0.62), p(t, r), p(t, r), b(0, 12 * s, 0), { tint: C.brass, k: 1.3 }); } }
     if (o.collar) { const c = A(0, top + 6, 0), q = o.hot ? { emis: 1, tint: old ? [1.6, 0.26, 0.08] : [2, 1.0, 0.32], fog: 0.4 } : { tint: C.edge }; for (let i = 0; i < 10; i++) { const a = 0.35 + i / 10 * 5.6, b = 0.35 + (i + 1) / 10 * 5.6, p = (t) => [c[0] + Math.cos(t) * 16, c[1], c[2] + Math.sin(t) * 13]; G.tube('metal', p(a), p(b), 4.6, 4.6, 6, q); } if (o.hot) glow(G, c[0], c[1] + 6, c[2] - 14, 34, old ? [0.8, 0.13, 0.05] : [0.9, 0.42, 0.12], EMBER); }
     for (const u of [-1, 1]) chainAlong(G, (t) => [x + u * lerp(52, 118, t), y + 3 + 8 * (1 - t) ** 2, z - lerp(30, 52, t) - 9 * Math.sin(t * 5 + u)], 70, { C, r: 2.8, flat: true }); shadow(G, x, y, z, 82, 58, 0.6);
   },
-  /** A GREAT GRINDSTONE on its frame with a treadle and a drip can. { r 40 } a wheel of pale stone, side on: its rim runs along x */
+  /** A GREAT GRINDSTONE on its frame with a treadle and a drip can. { r 40 } a wheel of pale stone, side on: its rim runs along x [248 triangles] */
   greatgrind(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), r = o.r ?? 40, P = at(x, y, z), q = { tint: C.wood, vary: 0.2 }, cy = r + 22, n = 20, t = 8, S = old ? [0.62, 0.6, 0.6] : [1.02, 0.96, 0.86]; for (const s of [-1, 1]) for (const e of [-1, 1]) bar(G, 'timber', P(e * (r + 14), 0, s * 18), P(e * 13, cy - 2, s * 14), 7, 7, q); for (const s of [-1, 1]) { box8(G, 'timber', P, -r - 16, r + 16, 14, 21, s * 17 - 3.4, s * 17 + 3.4, { ...q, tk: 1.4 }); box8(G, 'metal', P, -7, 7, cy - 7, cy + 7, s * 14 - 3, s * 14 + 3, { tint: C.iron, tk: 1.6 }); }
     for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, p = (e, rr, d) => P(Math.cos(e) * rr, cy + Math.sin(e) * rr, d); face(G, 'plaster', p(a, r, t), p(b, r, t), P(0, cy, t), P(0, cy, t), P(0, cy, 0), { tint: S.map((c) => c * (0.9 + 0.14 * hash(i, 3))), vary: 0.1, ua: SX, va: SY }); G.quad4('plaster', p(a, r, t), p(b, r, t), p(b, r, -t), p(a, r, -t), [Math.cos((a + b) / 2), Math.sin((a + b) / 2), 0], { tint: S, k: 1.1, vary: 0.1 }); } ring3(G, P(0, cy, t + 1), SX, SY, 9, 2, 8, { tint: C.iron }); G.tube('metal', P(0, cy, 24), P(0, cy, -18), 3, 3, 6, { tint: C.iron }); G.tube('metal', P(0, cy, 24), P(10, cy - 12, 24), 2.4, 2.4, 5, { tint: C.iron }); G.tube('metal', P(10, cy - 12, 24), P(16, 9, 24), 1.4, 1.4, 4, { tint: C.iron }); bar(G, 'timber', P(-r - 6, 5, 25), P(26, 10, 25), 9, 4, q); bar(G, 'timber', P(-r - 14, cy + r * 0.2, 0), P(-r - 12, cy + r + 26, 0), 5, 5, q); G.lathe('metal', x - r * 0.4, z, [[7, y + cy + r + 12], [8.4, y + cy + r + 26]], 10, { tint: C.copper }); G.tube('metal', P(-r - 12, cy + r + 20, 0), P(-r * 0.4 - 7, cy + r + 20, 0), 1.4, 1.4, 4, { tint: C.iron }); shadow(G, x, y, z, r + 22, 26, 0.5);
   },
-  /** THE GREAT CHAIN between two points (the red chain on the bellows, the count's chain in 1697): { to: [dx, dy, dz], r 5.4, C 27 long links, hot 0..1, sag 0 } 48 a link; it starts at (x, y, z) */
+  /** THE GREAT CHAIN between two points (the red chain on the bellows, the count's chain in 1697): { to: [dx, dy, dz], r 5.4, C 27 long links, hot 0..1, sag 0 } 48 a link; it starts at (x, y, z) [1192 triangles] */
   chainline(G, x, y, z, o = {}) {
     const C = pal(night(o)), T = o.to ?? [320, 0, 0], l = Math.hypot(...T), sag = o.sag ?? 0; chainAlong(G, (t) => [x + T[0] * t, y + T[1] * t - sag * 4 * t * (1 - t), z + T[2] * t], l, { C, r: o.r ?? 5.4, hot: o.hot ?? 0, live: false }); if (o.eyes !== false) for (const e of [[x, y, z], [x + T[0], y + T[1], z + T[2]]]) ring3(G, e, SX, SY, 13, 4.4, 8, { tint: C.iron });
   },
   /**
-   * A COPPER BOILER: { r 46, h 150, gauge true, side 1 | -1 (where its pipe goes up) } a riveted vessel with a dome on an iron fire box of its own, a gauge, a steam cock. 1697: bright copper, its box glowing (an anchor of kind 'steam' fits at (x + side * r * 0.5, y + h + 96, z)). Tonight black and green, burst open at one seam
+   * A COPPER BOILER: { r 46, h 150, gauge true, side 1 | -1 (where its pipe goes up) } a riveted vessel with a dome on an iron fire box of its own, a gauge, a steam cock. 1697: bright copper, its box glowing (an anchor of kind 'steam' fits at (x + side * r * 0.5, y + h + 96, z)). Tonight black and green, burst open at one seam [922 triangles tonight, 914 in 1697]
    */
   copperboiler(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), r = o.r ?? 46, h = o.h ?? 150, sd = o.side ?? 1, y0 = y + 40, cu = old ? [0.5, 0.42, 0.4] : C.copper, M = { tint: cu, vary: 0.26 }, I = { tint: C.iron, vary: 0.18 }, m = 14, P = at(x, y, z);

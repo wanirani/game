@@ -11,7 +11,7 @@ export const TRIM = {
 /** 키트가 새로 받는 텍스처 (파일 = assets/v2/env/<이름>.webp). repeat = 반복 + 밉맵 */
 export const KIT_TEX = { k_cobble2: { repeat: true }, k_cobworn: { repeat: true }, k_rubble: { repeat: true }, k_thatch: { repeat: true }, k_soil: { repeat: true }, k_cellar: { repeat: true }, k_planks: { repeat: true }, k_bone: { repeat: true },
   k_ashlar: { repeat: true }, k_plaster: { repeat: true }, k_slate: { repeat: true }, k_cobble: { repeat: true }, k_flag: { repeat: true }, k_trim: { repeat: false },
-  k_iron: { repeat: true }, k_ironfloor: { repeat: true }, k_soot: { repeat: true }, k_fort: { repeat: true }, k_forgeart: { repeat: false },   // PIECE 4 (lane IRON, tools/v2/envkit_iron_tex.py): forge and fort; forgeart = the chapter's one pack (iron.js ART)
+  k_iron: { repeat: true }, k_ironfloor: { repeat: true }, k_soot: { repeat: true }, k_fort: { repeat: true }, k_forgeart: { repeat: false }, k_coals: { repeat: true },   // PIECE 4 (lane IRON, tools/v2/envkit_iron_tex.py): forge and fort; forgeart = the chapter's one pack (iron.js ART)
   k_art: { repeat: false },   // PIECE 2: the convent's pictures (props9.js)
   '../props4/props_atlas': { repeat: false },   // PIECE 4: the fort and its forge = assets/v2/props4/props_atlas.webp
   '../props2/props_atlas': { repeat: false },   // PIECE 2 (DRESS): the convent's furniture = assets/v2/props2/props_atlas.webp, 1024 x 512
@@ -57,6 +57,7 @@ export const KMATS = {
   oldbrick: { tex: 'k_oldbrick', tile: 146, tint: [1.0, 0.97, 0.96] },
   // PIECE 4 (ENV_KIT 28): the forge under the fort and the fort itself. No row of FOLDS names them: they are drawn with their own pictures
   ironwall: { tex: 'k_iron', tile: 236, tint: [1.0, 1.0, 1.04] },              // riveted plates, rust run down from the bolts (a course is 59 high)
+  coalbed: { tex: 'k_coals', tile: 150, tint: [1, 1, 1] },                    // living coals (forgegen.js; drawn as light)
   ironfloor: { tex: 'k_ironfloor', tile: 216, tint: [1.0, 1.0, 1.02] },        // worn floor plates, 72 square
   sootstone: { tex: 'k_soot', tile: 232, tint: [1.0, 1.0, 1.03] },             // big soot-black blocks (a course is 46 high)
   fortstone: { tex: 'k_fort', tile: 260, tint: [0.7, 0.68, 0.68] },            // 1697: pale new dressed stone (a course is 43 high)
@@ -85,7 +86,7 @@ export const TEX_AVG = {
   wood: [0.238, 0.22, 0.219], dirt: [0.278, 0.258, 0.24], flag: [0.498, 0.471, 0.418], block: [0.386, 0.394, 0.393], k_block: [0.386, 0.394, 0.393], brick: [0.237, 0.25, 0.262],
   k_planks: [0.341, 0.282, 0.249], k_soil: [0.274, 0.24, 0.198], k_flag: [0.462, 0.455, 0.44], k_ashlar: [0.436, 0.438, 0.45], k_rubble: [0.442, 0.422, 0.395], k_cobworn: [0.307, 0.27, 0.225], k_slate: [0.3, 0.331, 0.395],
   timber: [0.329, 0.235, 0.162], k_sod: [0.38, 0.34, 0.23], k_lime: [0.75, 0.72, 0.66], k_tile: [0.43, 0.28, 0.22], k_chess: [0.42, 0.41, 0.39], k_quarry: [0.5, 0.35, 0.28],
-  k_iron: [0.33, 0.306, 0.298], k_ironfloor: [0.376, 0.357, 0.345], k_soot: [0.314, 0.306, 0.314], k_fort: [0.737, 0.706, 0.643],
+  k_coals: [0.426, 0.185, 0.145], k_iron: [0.33, 0.306, 0.298], k_ironfloor: [0.376, 0.357, 0.345], k_soot: [0.314, 0.306, 0.314], k_fort: [0.737, 0.706, 0.643],
   k_art: [0.31, 0.25, 0.21], k_wall97: [0.77, 0.75, 0.7], k_rosetile: [0.43, 0.33, 0.26], k_oldbrick: [0.43, 0.36, 0.31],
 };
 /**

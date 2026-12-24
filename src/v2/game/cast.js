@@ -14,7 +14,7 @@ import { drawOpts } from './charr.js';
 import { bodyClips } from '../char3d/clips2.js';
 import { fistOf } from '../char3d/hands.js';
 import { Hold } from '../char3d/oath.js';
-import { HookHold, PoleHold, OneHold } from '../char3d/holds.js';
+import { HookHold, PoleHold, OneHold, StaffHold, PotHold } from '../char3d/holds.js';
 import { BROTHERS } from '../char3d/brothers.js';
 import { oathClips } from '../char3d/oathclips.js';
 import { pieceOf } from './piece.js';
@@ -54,7 +54,7 @@ GRIPS.w_forge_hammer = { pos: [0, 7.8, 0], rotX: 86, rotY: 0, rotZ: 0, base: 12,
 GRIPS.w_great_axe = { pos: [0, 8.6, 0], rotX: 90, rotY: 0, rotZ: 0, base: 62, tip: 112 };
 Object.assign(CARRIES, {
   bran: { R: 'w_forge_hammer', L: 'w_dawn_shield', hold: { kind: 'shield', top: 0.619, foot: 0.739 } },
-  gareth: { R: 'w_great_axe', head: 'p_gareth_helm', clasp: 'p_gareth_clasp', skull: [2.13, -0.03], hold: { kind: 'two', butt: -62, head: 44 }, heat: 0.35 },
+  gareth: { R: 'w_great_axe', head: 'p_gareth_helm', clasp: 'p_gareth_clasp', skull: [2.13, -0.03], hold: { kind: 'two', butt: -62, head: 44, drag: 104 }, heat: 0.35 },
   ember_knight: { R: 'w_rusty_sword', grip: { w_rusty_sword: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 18, tip: 76 },
     w_watch_halberd: { pos: [0, 7.8, 0], rotX: -84, rotY: 180, rotZ: 0, base: 70, tip: 113 }, w_scale_blade: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 12, tip: 87 }, w_coal_shovel: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 72, tip: 102 },
     w_long_spear: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 92, tip: 126 }, w_flanged_mace: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 44, tip: 64 } }, heat: 0, face: [1.5, 1.73, 0.1] },   // the six brothers: one body, a weapon each (tools/v2/flat_bake.py; +Y = the head, the origin lies in the fist)
@@ -63,9 +63,10 @@ Object.assign(CARRIES, {
 // chain asks hookPoint() and fistPoint()). slit = the light behind the slit of his bucket: [y, z, half width, half height] (m, at rest), drawn over it: faceK (motion.js: bright at a wind-up), opt.heat 0..1, never less than `keep`
 Object.assign(CARRIES, {
   chain_smith: { R: 'w_forge_hammer', L: 'w_chain_hook', grip: { w_forge_hammer: { pos: [-2.2, 13.3, -1.4], rotX: 86, rotY: 0, rotZ: 0, base: 12, tip: 38 } }, hold: { kind: 'hook', scale: 1.25 }, slit: [1.926, 0.105, 0.052, 0.0085], keep: 0.3 },
+  greta: { R: 'w_hay_fork', grip: { w_hay_fork: { pos: [-2.1, 11.8, -0.6], rotX: 84, rotY: 0, rotZ: 0, base: 40, tip: 81 } }, hold: { kind: 'staff', foot: 91, hand: 0.2 } },   // the hay fork as a staff: it stands on the floor beside her (she sits or lies: hold.on = false and no weapon)
 });
 /** a layer for what the body holds */
-const holdOf = (rig, h) => (h.kind === 'hook' ? new HookHold(rig, h) : h.kind === 'pole' ? new PoleHold(rig, h) : h.kind === 'one' ? new OneHold(rig, h) : new Hold(rig, h.kind, h));
+const holdOf = (rig, h) => (h.kind === 'hook' ? new HookHold(rig, h) : h.kind === 'pole' ? new PoleHold(rig, h) : h.kind === 'one' ? new OneHold(rig, h) : h.kind === 'staff' ? new StaffHold(rig, h) : h.kind === 'pot' ? new PotHold(rig, h) : new Hold(rig, h.kind, h));
 /** BODIES2: how a thing is held whoever holds it: butt, head = the part of the shaft a hand may take, foot = its lower end (cm) · tip = its point or its head (cm) · top, foot of a shield (m from the handle) */
 const HOLDS = { w_watch_halberd: { kind: 'pole', butt: -66, head: 62, foot: -75.8 }, w_coal_shovel: { kind: 'pole', butt: -50, head: 62, foot: -57.5 }, w_long_spear: { kind: 'pole', butt: -74, head: 86, foot: -83.9 }, w_scale_shield: { kind: 'shield', top: 0.575, foot: 0.575 }, w_scale_blade: { kind: 'one', tip: 87.1 }, w_flanged_mace: { kind: 'one', tip: 63.9 }, w_rusty_sword: { kind: 'one', tip: 76 } };
 const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };
