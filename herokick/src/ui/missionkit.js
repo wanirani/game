@@ -37,12 +37,10 @@ export function howText(ctx, info) {
   return whole ? s : '';
 }
 
-/** 해낸 순간의 소리 (name = 'mission.done' | 'mission.special'). 소리 담당의 새 소리가 아직 없는 나무에서는 있던 소리로 낸다: 다 합친 뒤에는 CUE 를 지워도 된다 */
-const CUE = { 'mission.done': 'ui_stamp', 'mission.special': 'ui_levelup' };
+/** 해낸 순간의 소리 (name = 'mission.done' | 'mission.special') */
 export function missionCue(ctx, name) {
   const A = ctx.audio;
-  if (A && typeof A.play === 'function' && A.play(name, { ui: true })) return;
-  if (ctx.bus) ctx.bus.emit('ui:sfx', { name: CUE[name] });
+  if (A && typeof A.play === 'function') A.play(name, { ui: true });
 }
 
 /** 스페셜의 상 → 글 조각들. 앞의 것이 가장 자랑할 만한 것 */

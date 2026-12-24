@@ -734,8 +734,8 @@ const BUDGET_DATA = 0.35 * 1024 * 1024;  // 17.4절: 데이터 세 파일
 /** 보통 실행(메뉴 · 경기)에서는 받지 않는 파일: dev=1 · mock=1 의 받침과 주소로만 여는 실험실 장면 */
 function isDevOnly(r) { return r.startsWith('src/dev/') || LAB_SCENES.has(r); }
 
-/** 동적 import 도 타이틀 전에 받는 파일: boot.js 는 모듈 여섯을, 타이틀 화면은 등장 연출(ui/intro.js)을 바로 받는다 */
-const EAGER_DYNAMIC = new Set(['src/scenes/boot.js', 'src/ui/screens/title.js']);
+/** 동적 import 도 그 묶음의 것으로 치는 파일: boot.js 는 모듈 넷을, 타이틀 화면은 등장 연출(ui/intro.js)을 바로 받는다. late.js 는 경기 앞의 이펙트 · 카메라 · HUD 를 받는다 (타이틀 뒤 — scene() 이 타이틀 묶음에서 막는다) */
+const EAGER_DYNAMIC = new Set(['src/scenes/boot.js', 'src/ui/screens/title.js', 'src/scenes/late.js']);
 
 /**
  * 그 파일의 정적 import · export from · 글자 그대로의 동적 import 가 가리키는 src 파일.
@@ -751,7 +751,7 @@ function importTargets(r, staticOnly = false) {
     if (t.startsWith('src/') && exists(t)) out.push(t);
   }
   if (r === 'src/scenes/boot.js') {
-    // boot.js 는 렌더 · UI · 소리 모듈 여섯을 SLOTS 표의 글자 경로로 받는다(import(path)) — 그 경로도 따라간다
+    // boot.js 는 렌더 · UI · 소리 모듈 넷을 SLOTS 표의 글자 경로로 받는다(import(path)) — 그 경로도 따라간다
     const re = /\[\s*'[\w]+'\s*,\s*'(\.\.?\/[^']+\.js)'/g;
     let m;
     const text = readText(r);
@@ -775,8 +775,8 @@ function reachable(starts, stop, staticOnly = false) {
 
 /**
  * 받는 때에 따라 src 파일을 가른다 (브라우저로 잰 받기와 맞는다 — tools/static_check.mjs 가 같은 묶음을 네트워크 기록과 견준다):
- *   title  타이틀이 누름을 받기 전까지: main.js · boot.js 와 그 모듈 여섯 · 첫 장면 menu.js · 타이틀 화면의 정적 import 길
- *   match  타이틀 뒤, 경기 장면(scenes/match.js)과 시뮬레이션(sim/index.js — menu.js 의 loadSim)의 정적 import 길
+ *   title  타이틀이 누름을 받기 전까지: main.js · boot.js 와 그 모듈 넷 · 첫 장면 menu.js · 타이틀 화면의 정적 import 길
+ *   match  타이틀 뒤, 경기 장면(scenes/match.js · late.js 의 이펙트 · 카메라 · HUD)과 시뮬레이션(sim/index.js — menu.js 의 loadSim)의 정적 import 길
  *   lazy   나머지 가운데 글자 그대로의 import() 로 닿는 것: 메뉴 화면 · 모드 화면 · 경기장 쇼 …
  */
 export function codeGroups() {
@@ -784,7 +784,7 @@ export function codeGroups() {
   const T = ['src/main.js', 'src/scenes/boot.js', 'src/scenes/menu.js'];
   const title = reachable(T, (r) => scene(r) || isDevOnly(r), true);
   const all = reachable([...T, 'src/scenes/match.js'], (r) => isDevOnly(r));
-  const match = new Set([...reachable(['src/scenes/match.js', 'src/sim/index.js'], (r) => isDevOnly(r), true)].filter((r) => !title.has(r)));
+  const match = new Set([...reachable(['src/scenes/match.js', 'src/scenes/late.js', 'src/ui/matchhud.js', 'src/sim/index.js'], (r) => isDevOnly(r), true)].filter((r) => !title.has(r)));
   return { title, match, lazy: new Set([...all].filter((r) => !title.has(r) && !match.has(r))) };
 }
 

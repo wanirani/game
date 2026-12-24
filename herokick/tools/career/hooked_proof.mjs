@@ -5,6 +5,7 @@
 // play      메뉴 → 도전 모드 → 빠른 시작 → 로딩 · HUD → 진짜 경기(끝까지 빨리 돌린다) → 기록
 // quit      경기에서 일시정지 → 기권하기 → 기록 → 허브 · 탭 · 선택지(Q · E · Tab) → 메뉴
 // settings  설정의 '저장' 탭: 칸 셋, 칸의 창, 돌아오는 자리
+// shop      스타일 상점: 미리 보기의 선수가 무대에 크게 서 있고, 물건마다 새로 움직이고, 하나 사서 쓰면 저장에 남는다 (소유자의 화면, 손가락, 글자 1.3배)
 // sound     새 소리 다섯을 귀 없이 잰다 (길이 · 꼭대기 값)
 // easier    권역에서 세 판 내리 지면 '한 칸 낮춰도 괜찮아' 가 뜨고, 설정에서 따르면 다음 경기의 상대가 약해진다 (소유자의 화면 1000×609, 손가락)
 // harder    동네에서 두 골 넘는 차로 세 판 내리 이기면 '한 칸 올려 보자' 가 뜨고, 따르면 다음 경기의 AI 와 상대가 세진다 (1280×720, 자판)
@@ -22,7 +23,7 @@ const ROOT = path.resolve(opt('--root', HERE));
 const OUT = path.resolve(ROOT, opt('--out', '.work/hooked'));
 const SIZE = opt('--size', '');
 const EARLY = Number(opt('--early', 0));
-const parts = args.length ? args : ['play', 'quit', 'settings', 'sound', 'easier', 'harder'];
+const parts = args.length ? args : ['play', 'quit', 'settings', 'shop', 'sound', 'easier', 'harder'];
 const has = (file, text) => fs.readFileSync(path.join(ROOT, file), 'utf8').includes(text);
 const need = [['src/ui/flow.js', "next === 'career'"], ['src/data/index.js', 'export function whoOf'], ['src/core/input.js', 'NAV_DIRS'], ['src/ui/screens/settings.js', 'career_save.js'], ['src/ui/hud.js', 'clubArt'], ['src/audio/index.js', 'sfx_career.js']];
 const miss = need.filter(([f, x]) => !has(f, x));
@@ -76,7 +77,7 @@ const matchReady = async () => {
 
 const mod = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
 /** 그 단계의 시즌 첫 경기 앞에 선 선수를 만들어 1번 칸에 넣고 도전 모드를 연다 (위 단계는 결과 모델 봇이 올려 준다) */
-async function seat(tier) {
+async function seat(tier, change = (x) => x, query = '') {
   await (await mod('src/data/index.js')).loadData();
   const [S, T, R, L] = await Promise.all(['src/career/state.js', 'src/career/transfer.js', 'src/career/rng.js', 'src/data/career/leagues.js'].map(mod));
   const { playSeason } = await import('./bot.mjs');
@@ -90,9 +91,9 @@ async function seat(tier) {
     await store.read('career.1');
     const w = await store.writeSeason('career.1', doc); await store.idle();
     return w.ok;
-  }, s);
+  }, change(s));
   if (!put) throw new Error('선수를 칸에 넣지 못했다');
-  await boot('screen=career&seed=7'); await until('career_slots');
+  await boot('screen=career&seed=7' + query); await until('career_slots');
 }
 
 /** want = -1 | 1, tier = 뛸 단계, score = 정해 둘 점수, touch = 손가락 */
@@ -260,13 +261,36 @@ const RUN = {
     });
     ok('새 소리 다섯: 소리가 나고 찌그러지지 않는다', Object.values(r).every(([end, peak]) => end > 0.03 && end < 1 && peak > 0.02 && peak < 1), JSON.stringify(r));
   },
+  /** 미리 보기의 캔버스에서 그려진 자리를 잰다: 무대의 크기 정하기가 빠지면 64 px 로 남는다 (2026-12-24 에 합치다가 그랬다) */
+  async shop() {
+    await seat(0, (d) => { d.wallet.coin = 5000; return d; }, '&textzoom=1.3');
+    const tap = async (k, rest) => { if ((await focus(k)) < 0) throw new Error('누를 것이 없다: ' + k); await key('Enter', rest); };
+    await key('Enter'); await until('career_hub', 600); await tap('style', 0); await until('career_style', 2500);
+    const figure = () => page.evaluate(() => {
+      const c = document.querySelector('.cr-st-view canvas'); if (!c || !c.width) return null;
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let y0 = 1e9, y1 = -1, sum = 0;
+      for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (d[(y * c.width + x) * 4 + 3] > 200) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); sum = (sum * 31 + x * 7 + y) % 1e9; }
+      return { w: c.clientWidth, h: c.clientHeight, tall: Math.round(((y1 - y0) / c.height) * c.clientHeight), sum };
+    });
+    const a = await figure(); await page.waitForTimeout(400); const b = await figure();
+    ok('shop: 미리 보기의 선수가 크다 (화면 높이의 3분의 1 넘게)', !!a && a.tall > 200 && a.w > 300, JSON.stringify(a));
+    ok('shop: 선수가 움직인다', !!a && !!b && a.sum !== b.sum);
+    await shot('shop');
+    const id = await page.evaluate(async () => { const ST = await import('/src/career/style.js'), st = (await import('/src/ui/career.js')).careerState(window.__hk.ctx); const it = window.__hk.ctx.ui.cur.items.find((i) => i.key.startsWith('i.') && ST.canBuy(st, i.key.slice(2)).ok); return it && it.key; });
+    const coin = (await state()).wallet.coin;
+    await focus(id); await page.waitForTimeout(700); await tap('act', 700); await shot('shop_buy'); await key('Enter', 1600);
+    const st = await state();
+    ok('shop: 하나 사면 돈이 줄고 가진 것에 든다', st.wallet.coin < coin && st.style.own.includes(id.slice(2)), `${id.slice(2)} · ${coin} → ${st.wallet.coin}`);
+    ok('shop: 산 뒤에도 선수가 그대로 크다', ((await figure()) || {}).tall > 150, JSON.stringify(await figure()));
+    await shot('shop_after');
+  },
   easier: () => advice(-1, { tier: 1, score: [0, 2], touch: true }),
   harder: () => advice(1, { tier: 0, score: [3, 0], touch: false }),
 };
 
 for (const p of parts) {
   const n = bad.length;
-  await fresh(p === 'easier' ? { size: '1000x609', touch: true } : {});
+  await fresh(p === 'easier' || p === 'shop' ? { size: '1000x609', touch: true } : {});
   try { await RUN[p](); } catch (e) { ok(`${p}: 끝까지 돌았다`, false, String((e && e.message) || e).slice(0, 300)); await shot('fail_' + p).catch(() => {}); }
   ok(`${p}: 콘솔 오류 · 예외 · 못 찾은 파일 0`, bad.length === n, [...new Set(bad.slice(n))].slice(0, 6).join(' | '));
 }

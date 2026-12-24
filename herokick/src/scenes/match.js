@@ -151,7 +151,7 @@ function createSession(ctx, driver) {
   const ring = [];
   const s = {
     loop: null, begun: false, done: false, firstFrame: false, pausing: false, menuPaused: false,
-    reloading: null, reloadAgain: false, pending: [], offs: [], resolve: null,
+    reloading: null, reloadAgain: false, pending: [], offs: [], resolve: null, cmds: null,
   };
 
   const promise = new Promise((resolve) => { s.resolve = resolve; });
@@ -219,14 +219,33 @@ function createSession(ctx, driver) {
   function sampleInputs(match) {
     const humans = match.cfg.humans || [];
     const yaw = stickYaw();
-    return humans.map((h) => {
+    return (s.cmds = humans.map((h) => {
       const cmd = ctx.input.sample(h.device);
       return yaw && h.device !== 'script' ? rotateStick(cmd, yaw) : cmd;
-    });
+    }));
+  }
+
+  // ── 이긴 경기의 끝 (gfx/endview.js) ──
+  // 종료 단계에 들어서면 우리 편의 한 사람 곁으로 간다. 그 그림이 종료 단계보다 길어서, 경기가 끝난 뒤 end.left 틱을 더 기다렸다 닫는다.
+  // 넘기기는 골 장면과 같다: 새로 누른 단추 하나. 아직 종료 단계면 남은 틱을 이 자리에서 다 돌린다 (사건은 모두 전한다)
+  const end = { on: false, left: 0, was: true };
+  const SKIP_KEYS = ['a', 'b', 'c', 's', 'ult', 'lob', 'through'];
+  function skipEnd() {
+    const down = driver.kind === 'sim' && (s.cmds || []).some((c) => c && SKIP_KEYS.some((k) => c[k])), hit = down && !end.was;
+    end.was = down;
+    return hit;
+  }
+
+  function endTick(match) {
+    const can = ctx.fx.endTick(match), hit = skipEnd();
+    if (can && hit) { while (!driver.ended()) { driver.step([]); deliver(driver.match.events, driver.match); } end.left = 0; }
+    else if (driver.ended()) end.left -= 1;
+    if (driver.ended() && end.left <= 0) finish(driver.summary());
   }
 
   function tick() {
     if (s.done) return;
+    if (end.on && driver.ended()) { sampleInputs(driver.match); endTick(driver.match); return; }
     const t0 = perfNow();
     const before = driver.match;
     const changed = driver.step(driver.kind === 'sim' ? sampleInputs(before) : []);
@@ -240,6 +259,8 @@ function createSession(ctx, driver) {
     }
     if (ctx.fx.replayTick) ctx.fx.replayTick(match);   // 다시 보기 버퍼 (FEEL F-12 — gfx/replay.js: 읽기만 한다)
     ctx.debug.sampleTick((perfNow() - t0) * 1000, 1);
+    if (!changed && match.phase === 'fulltime' && !end.on && ctx.fx.endHold) { end.left = ctx.fx.endHold(match); end.on = end.left > 0; end.was = true; }
+    if (end.on) { endTick(match); return; }
     if (driver.ended()) finish(driver.summary());
   }
 
@@ -327,6 +348,7 @@ function createSession(ctx, driver) {
     endAll();
     driver.reset();
     ring.length = 0;
+    end.on = false; end.left = 0; end.was = true;
     s.pending = [];
     ctx.bus.emit('match', { phase: 'load', match: driver.match });
     await loadAll();

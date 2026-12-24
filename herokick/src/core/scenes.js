@@ -3,6 +3,9 @@
 
 export const SCENE_IDS = Object.freeze(['boot', 'menu', 'match', 'viewer', 'fxlab', 'stagelab', 'camlab', 'uilab', 'audiolab', 'simview']);
 
+/** 이펙트 · 카메라 · HUD 없이 여는 장면. 나머지는 scenes/late.js 가 그 셋을 만든 뒤에 연다 */
+const LIGHT = ['boot', 'menu'];
+
 /** → { go(id, params) → Promise<result>, current } */
 export function createScenes(ctx) {
   let current = null;        // { id, mod }
@@ -18,7 +21,7 @@ export function createScenes(ctx) {
   async function go(id, params) {
     if (!SCENE_IDS.includes(id)) throw new Error('scenes: unknown scene ' + id);
     const my = ++seq;
-    const scene = await load(id);
+    const [scene] = await Promise.all([load(id), LIGHT.includes(id) || !ctx.loadLate ? null : ctx.loadLate()]);
     if (current) {
       const prev = current;
       current = null;

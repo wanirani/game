@@ -98,7 +98,7 @@ export default function teamselect(ui, params = {}) {
   let draw = null;
   return ui.screen({
     k2: 'picture', name: 'teamselect', cls: 'k2-team' + (side ? '' : ' k2-team-own'), back: '',
-    shown: (how, kit) => { if (how !== 'cut') draw.clash.enter(); kit.after(260, () => warm(at + 1).then(() => warm(at - 1)).then(() => warm(at + 2)).then(() => warmRest(() => kit.alive()))); },
+    shown: (how, kit) => { if (how !== 'cut') draw.clash.enter(); kit.after(260, () => warm(at + 1).then(() => warm(at - 1)).then(() => warm(at + 2)).then(() => warmRest(() => kit.alive())).then(() => ui.warmMatch({}))); },
     // 좌우: 이미 고른 팀은 건너뛴다
     onNav: (dir, kit) => {
       if ((dir !== 'left' && dir !== 'right') || taken < 0 || kit.at?.g !== draw.strip) return false;

@@ -57,8 +57,8 @@ function stage(ui, kit, parent, st) {
       if (shut) { if (r) r.close(); return; }
       if (!r) { flat(); return; }
       room = r;
+      r.el.className = 'cr-room3d';
       box.prepend(r.el);
-      if (typeof r.play !== 'function') kick.textContent = t('career.style.still');
       face(); play();
     }, flat);
     let x = 0, on = false, v = 0, at = 0;
@@ -129,14 +129,15 @@ export default function careerStyle(ui, { state, save }) {
       const keep = (x) => { st = x; save(x); };
 
       function dress(x) {
-        const { state: a, sub: b, line, row } = rows[x.id];
+        const { state: a, sub: b, line, row, mark } = rows[x.id];
         const own = ownsStyle(st, x.id), at = wornAt(st, x.id), c = canBuy(st, x.id), n = needOf(st, x.id), locked = c.code === 'need';
         const pr = priceOf(st, x.id), price = !x.price ? t('career.style.free') : pr.price ? t('career.style.price', { n: num(pr.price) }) : t('career.style.zero');      // 이용권이 있으면 깎인 값
         a.textContent = at >= 0 ? t('career.style.using') : own ? t('career.style.own') : locked ? t('career.style.short.' + n.kind, { n: n.n }) : price;
         b.textContent = at >= 0 ? (x.shelf === 'cele' ? t('career.style.slot', { n: at + 1 }) : '') : own ? '' : locked ? price : pr.cut ? t('career.special.was', { n: num(pr.full) }) : st.style.want === x.id ? t('career.style.wanted') : '';
         const fresh = st.style.fresh.includes(x.id), seen = !own && st.style.seen.includes(x.id);
-        line.textContent = fresh ? t('career.style.new') : seen ? t('career.style.seen') : starLine(x);
-        line.classList.toggle('cr-hot', fresh);
+        line.textContent = starLine(x) || (fresh ? t('career.style.new') : seen ? t('career.style.seen') : '');      // 누구의 스타일인지가 늘 먼저다. 새로 열린 것은 이름 옆의 노란 표시로 안다
+        line.classList.toggle('cr-hot', fresh && !x.star);
+        mark.hidden = !fresh;
         row.classList.toggle('cr-st-on', at >= 0);
         row.classList.toggle('cr-st-can', c.ok);
         row.classList.toggle('cr-st-shut', locked);
@@ -147,7 +148,7 @@ export default function careerStyle(ui, { state, save }) {
         dots.forEach((d, i) => { d.hidden = !st.style.fresh.some((k) => { const y = styleOf(k); return y && y.shelf === SHELVES[i]; }); });
         st.style.wear.cele.forEach((k, i) => { names[i].textContent = styleOf(k).name; });
         title.textContent = x.name;
-        star.textContent = starLine(x);
+        star.textContent = [starLine(x), !own && st.style.seen.includes(id) ? t('career.style.seen') : ''].filter(Boolean).join(', ');
         desc.textContent = x.desc;
         need.textContent = told || needLine(st, x) || (kit.phone && cele ? gk : '');
         need.classList.toggle('cr-hot', !!told);
@@ -175,8 +176,8 @@ export default function careerStyle(ui, { state, save }) {
           it.el.classList.add('cr-st-row');
           it.el.dataset.label = x.name;
           const l = el('span', 'cr-st-l', it.el), r = el('span', 'cr-st-s', it.el);
-          el('b', null, l, x.name);
-          rows[x.id] = { row: it.el, line: el('i', null, l), state: el('b', null, r), sub: el('i', null, r) };
+          const mark = el('u', 'cr-st-new', el('b', null, l, x.name), t('career.style.newTag'));
+          rows[x.id] = { mark, row: it.el, line: el('i', null, l), state: el('b', null, r), sub: el('i', null, r) };
           if (x.star) rareFont(kit.ctx, wpStar(x.star).name);
         }
         sbox.hidden = shelf !== 'cele';
@@ -207,7 +208,7 @@ export default function careerStyle(ui, { state, save }) {
       }
       async function buy(x) {
         const pr = priceOf(st, x.id), left = num(st.wallet.coin - pr.price);
-        const yes = await kit.ask(pr.cut && !pr.price ? { title: t('career.style.ask.take'), body: t('career.style.ask.take.body'), yes: t('career.style.ask.take.yes'), no: t('career.style.ask.no') } : { title: t('career.style.ask', { n: num(pr.price) }), body: pr.cut ? t('career.style.ask.coupon', { n: num(pr.cut), m: left }) : t('career.style.ask.body', { m: left }), yes: t('career.style.ask.yes'), no: t('career.style.ask.no') });
+        const yes = await kit.ask(pr.cut && !pr.price ? { title: t('career.style.ask.take'), body: t('career.style.ask.take.body'), yes: t('career.style.ask.take.yes'), no: t('career.style.ask.no'), at: 1 } : { title: t('career.style.ask', { n: num(pr.price) }), body: pr.cut ? t('career.style.ask.coupon', { n: num(pr.cut), m: left }) : t('career.style.ask.body', { m: left }), yes: t('career.style.ask.yes'), no: t('career.style.ask.no'), at: 1 });
         if (yes !== true || !kit.alive()) return;
         const from = st.wallet.coin, r = buyStyle(st, x.id, slot);              // 규칙이 다시 본다: 두 번 눌러도 한 번만 산다
         if (!r.ok) { kit.refuse(act.el); return; }

@@ -50,3 +50,10 @@ lighting with no cast shadows, plain flat light grey background, no text, no bor
 
 - `/opt/hk-venv/bin/python herokick/tools/blender/<script>.py` (bpy 5.3.1 모듈, 헤드리스). 로우폴리, 버텍스 컬러 또는 단색 머티리얼, +Y 위/-Z 앞 주의(glTF 내보내기 `export_yup=True`), 단위 m.
 - 결과는 `assets/props/<id>.glb`, 스크립트는 `tools/blender/` 에 남긴다. 검수는 `preview_glb.py`.
+
+## 소환물 · 무기 (2026-12)
+
+- 소환물 열하나와 무기 38개는 그린 그림에서 도형을 만든다: 그림 → 물건 오리기 → 두께 주기(`relief.py`) 또는 그림에서 만든 3D 모델 다듬기 → `tools/pipeline/props/build_a.py` `build_b.py` `build_c.py`(소환물) · `build_w.py`(무기) → `assets/props/<id>.glb`. 쓰는 법은 저마다의 머리말에 있다. 바탕 그림은 저장소에 없다.
+- 소환물: 원점은 바닥 가운데, 앞은 +Z, 단위 m. 움직일 조각은 이름 붙은 노드로 둔다. `src/gfx/fx/summonskin.js` 가 재질마다 한 몸으로 묶고 노드를 뼈로 바꾼다. 연출은 `src/gfx/fx/summonstage.js` 의 표 한 줄이다.
+- 무기: 영웅마다 파일 하나(`weapon_<heroId>.glb`)에 앞쪽 반만 넣는다. 뒤쪽과 법선은 게임이 만든다. 자리는 `tools/pipeline/weapons.json` 에 적고 `validate_weapons.mjs` 로 검사한다.
+- 파일을 바꿀 때는 새 이름으로 다 쓴 뒤 이름을 바꿔 넣는다(`os.replace`). 살아 있는 에셋은 다른 사본과 하드 링크로 이어져 있을 수 있어서, 그 자리에 쓰면 사본까지 바뀐다. `menu_fonts.py` 도 그렇게 한다.

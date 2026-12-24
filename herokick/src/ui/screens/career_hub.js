@@ -57,6 +57,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
       kit.bg(groundOf(st.club.tier)).classList.add('cr-hub-bg');
       tint(s, me);
       careerBar(kit, st, { tab: 'home', memory });
+      if (pre) kit.after(1200, () => ui.warmMatch({ tier: st.club.tier }));      // 여기서 쉬는 동안 다음 경기의 것을
 
       // 다음 상대
       const L = el('div', 'cr-foe', s);

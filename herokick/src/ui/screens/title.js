@@ -5,7 +5,7 @@
 // 다 보인 타이틀만 뜬다. intro=0|1|force 로 고른다.
 
 import { t, keyDevice } from '../text.js';
-import { el } from '../hud.js';
+import { el } from '../dom.js';
 
 const S = { seen: false, n: 0, run: 0 };       // 이 세션: 타이틀을 봤는가 · 다음에 틀 영상 번호 · 지금 살아 있는 호출
 const AUTO = ['auto', 'scene', 'demo', 'screen', 'mock', 'dev'];

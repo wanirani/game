@@ -34,7 +34,14 @@
 - 새로 씀: U-04 → `src/audio/index.js` 의 `import('./sfx_career.js')`
 - 새로 씀: U-05 → `src/ui/screens/career_parts.js` 의 `pen: 'ui_pen', stamp: 'ui_stamp', paper: 'ui_paper'`
 - 새로 씀: V-01 V-02 V-03 V-04 V-05 V-06 V-07 → `src/ui/screens/settings.js` 의 `await saves.open(v)` `await openSaves(ui)` `if (!saves) {`
-- 새로 씀: G3-25 G3-26 G3-27 G3-28 G3-29 G3-31 G3-32 G3-33 G3-35 G3-36 G3-37 G3-38 G3-39 G3-40 G3-41 G3-42 G3-43 G3-44 G3-45 G3-46 G3-47 G3-48 G3-49 G3-50 G3-51 G3-53 G3-54 G3-57 G3-64 G3-66 G3-67 G3-68 G3-69 G3-70 G3-72 → `src/ui/career_art.js` 의 `P.stillNow(def, what)` `P.still(def, what`
+- 새로 씀: G-06 → `src/gfx/chars.js` 의 `function portraitDoor(ctx)`
+- 새로 씀: U-02 → `src/ui/hud.js` 의 `this.ctx.portraits.paint(c, heroId, team)`
+- 새로 씀: G3-21 G3-22 G3-23 G3-24 G3-25 G3-26 G3-27 G3-28 G3-29 G3-31 G3-32 G3-33 G3-35 G3-36 G3-37 G3-38 G3-39 G3-40 G3-41 G3-42 G3-43 G3-44 G3-45 G3-46 G3-47 G3-48 G3-49 G3-50 G3-51 G3-53 G3-54 G3-57 G3-64 G3-66 G3-67 G3-68 G3-69 G3-70 G3-72 → `src/ui/screens/career_parts.js` 의 `ctx.portraits` `lookRoom`
+- 새로 씀: G3-34 → `src/ui/screens/career_hub.js` 의 `ui.warmMatch({ tier: st.club.tier })`
+- 새로 씀: G-12 → `src/gfx/chars.js` 의 `(e.actor.generic ? 1 : POOL_KEEP_LOADS)`
+- 새로 씀: G5-03 → `src/gfx/replay.js` 의 `arena ? arena.goalCam : null`
+- 새로 씀: G2-16 → `src/audio/crowd.js` 의 `setPitch(pitch, sound = null)`
+- 새로 씀: G2-19 → `src/audio/index.js` 의 `import('./crowd_few.js')).soundFor(info.context)`
 - 새로 씀: G3-58 G3-59 G3-60 G3-61 → `src/ui/screens/career_parts.js` 의 `row('hair', n(CB.create.look.hair)`
 - 새로 씀: G3-62 G3-63 → `src/ui/screens/career_parts.js` 의 `el('span', 'cr-tag', n, o.tag)`
 - 새로 씀: F-44 → `src/ui/screens/menu.js` 의 `strike:`

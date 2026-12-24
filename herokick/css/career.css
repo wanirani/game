@@ -617,6 +617,7 @@
 .cr-st-row b, .cr-st-row i { display: block; font-style: normal; line-height: 1.18; }
 .cr-st-l > b { font-size: max(15px, calc(20 * var(--u))); color: #fff; } .cr-st-l > i, .cr-st-s > i { font-size: 13px; color: var(--dim); }
 .cr-st-l > .cr-hot { color: var(--gold); }
+.cr-st-new { display: inline-block; margin-left: calc(8 * var(--u)); padding: 1px 6px; background: var(--gold); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.3; text-decoration: none; vertical-align: 2px; } .cr-st-new[hidden] { display: none; }
 .cr-st-s > b { font-size: max(13px, calc(16 * var(--u))); color: var(--soft); }
 .cr-st-can .cr-st-s > b { color: var(--gold); } .cr-st-shut :is(.cr-st-l, .cr-st-s) > b { color: var(--dim); }
 .cr-st-on .cr-st-s > b { color: #fff; }

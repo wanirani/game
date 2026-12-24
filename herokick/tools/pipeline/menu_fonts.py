@@ -45,7 +45,7 @@ def bake(src, out, name, sx, chars):
         f['hmtx'][g] = (round(adv[g][0] * sx) if adv[g][0] else 0, getattr(gl, 'xMin', 0) or 0)
     for n in f['name'].names:
         if n.nameID in (1, 3, 4, 6, 16): n.string = name
-    f.flavor = 'woff2'; f.save(out)
+    f.flavor = 'woff2'; f.save(out + '.new'); os.replace(out + '.new', out)       # 게임 자산은 다른 사본과 이어진 파일(하드 링크)일 수 있다: 이름을 바꿔 갈아 끼운다
     print(os.path.basename(out), len(order), 'glyphs', os.path.getsize(out) // 1024, 'KB')
 
 

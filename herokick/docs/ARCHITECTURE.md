@@ -46,7 +46,11 @@
 | `src/core/assets.js` | 목록(manifest)·캐시·받기. three 를 모른다 (11.7절) |
 | `src/core/scenes.js` | 장면 관리자 (11.8절) |
 | `src/core/debug.js` | `window.__hk`, 디버그 덮개, 오류 모으기 (16.3절) |
+| `src/core/textzoom.js` | 기기의 글자 크기 설정(안드로이드 앱 안 브라우저)을 재서 시트의 글자를 나누어 되돌린다. 스크립트가 글자 크기를 적는 곳은 모두 `fz(px)` 를 거친다 (20.21절). 시험은 `?textzoom=1.3` |
+| `src/core/sheets.js` | 스타일시트 묶음 `menu` · `match` · `career` 를 타이틀 뒤에 붙인다 |
+| `src/core/store.js` · `store_wire.js` · `store_migrate.js` · `store_code.js` | 저장소와 뒷단 셋, 게임에 잇는 줄, 옛 문서 고치기, 내보내기 코드 (CAREER_SPEC 13장). 타이틀 뒤에 받는다 |
 | `src/scenes/boot.js` `menu.js` `match.js` | 부팅 장면, 메뉴 장면(ui 의 흐름을 부른다), 경기 장면(12.8절의 배선) |
+| `src/scenes/late.js` · `warm.js` | 이펙트 · 카메라 · HUD 를 타이틀 뒤에 만든다 · 메뉴에서 쉬는 동안 다음 경기의 것을 받아 둔다 (20.21절). ui 는 장면을 들여오지 않으므로 `ctx.loadLate` · `ctx.warmMatch` 로만 부른다 |
 | `src/dev/mockmatch.js` | **계약 견본**: 이 문서의 상태 모양을 지키는 가짜 경기와 모든 사건을 차례로 내는 회전목마 (18.3절) |
 | `src/dev/nullmods.js` | 렌더 모듈의 빈 구현 여섯 개 (18.3절) |
 
@@ -122,6 +126,13 @@
 | `src/gfx/chars/outline.js` | 외곽선·림라이트·번쩍임·색조 |
 | `src/gfx/chars/markers.js` | 발밑 고리, 머리 위 화살표·갈매기 표시, 이름표, 충전 막대 |
 | `src/gfx/chars/ball.js` | 공 모델·회전·찌그러짐, 그림자 점 |
+| `src/gfx/chars/motion.js` · `football.js` · `procparty.js` | 몸에 얹는 동작, 축구 동작의 표(공 보기 · 뛰어넘기 · 꺾는 발 · 공 달라는 손), 절차 축하 |
+| `src/gfx/chars/party.js` | 누가 어떻게 기뻐하고 아쉬워하는가 (`PARTY` · `POOL` · `MATE` · `SAD`) |
+| `src/gfx/chars/stylemove.js` · `stylecele.js` · `styleform.js` | 스타일 상점의 세리머니 · 슛 폼 · 드리블 (CAREER_SPEC 22장) |
+| `src/gfx/chars/generic.js` · `dolls.js` · `lite.js` | 도전 모드의 일반 선수, 대역, 가장 낮은 화질의 영웅 |
+| `src/gfx/chars/weapons.js` · `weapon_data.js` · `weapon_fit.js` | 등과 허리에 멘 무기 (영웅마다 파일 하나) |
+| `src/gfx/lookroom.js` | 외형 고르기와 스타일 상점에 서는 진짜 선수. ui 는 `ctx.portraits.lookRoom()` 으로 부르고, 캔버스가 든 칸에 `cr-room3d` 를 붙여야 크기가 잡힌다 |
+| `src/gfx/replay.js` · `goalplan.js` · `goalview.js` · `endview.js` | 다시 보기, 골 장면의 자리와 보기 전용 경기, 이긴 경기의 끝 (20.21절) |
 | `src/gfx/animlib.js` | **담당 `anim`. 읽기만.** 정규 클립 → `THREE.AnimationClip` (15장). 다시 구현하지 않고 이것을 쓴다 |
 | `src/scenes/viewer.js` | `?scene=viewer` 캐릭터 보기 |
 
@@ -132,6 +143,8 @@
 | `src/gfx/fx/index.js` | `Fx` (12.4절) |
 | `src/gfx/fx/particles.js` `trails.js` `shock.js` `decals.js` | 입자 풀, 꼬리, 충격파·고리, 바닥 자국 |
 | `src/gfx/fx/elements.js` `archetypes.js` `impacts.js` `summons.js` | 원소 10종, 원형별 모습, 임팩트 5종, 소환물 |
+| `src/gfx/fx/summonstage.js` · `summonskin.js` | 무대에 서는 소환물 열하나의 표 `STAGE[id]`(prop · sweep · mount · run, 바닥 표시, 빛줄기, 칼끝, 그늘, 단단함, 공 쫓기, 속 빔), 소환물 GLB 를 재질마다 한 `SkinnedMesh` 로 (이름 붙은 노드가 뼈가 된다) |
+| `src/gfx/fx/wake.js` · `walls.js` · `ship.js` | 맞은 뒤의 몇 걸음(발자국 · 먼지 · 뺏은 공의 꼬리), 방벽, 거북선 |
 | `src/gfx/fx/summonrig.js` · `src/gfx/ride.js` | 소환물 모델의 움직임, 말에 앉아 타는 자세의 수와 곡선 (20.19절) |
 | `src/gfx/fx/feel.js` | **타격감 다리**: `cls` 가 붙은 사건 → 불꽃·번쩍임·흔들림·의성어·진동 |
 | `src/gfx/fx/ents.js` `ballfx.js` `hazardfx.js` | 시뮬레이션 개체의 모습, 공 꼬리·낙하지점 고리, 해저드의 **순간** 이펙트 |
@@ -152,7 +165,9 @@
 
 | 파일 | 내용 |
 |---|---|
-| `src/ui/index.js` | `UI` — 화면 하나를 띄우고 닫는다, 로딩 · 오류 · 하프타임과 과제 판, `hud` `cutin` `touch` (12.6절) |
+| `src/ui/index.js` | `UI` — 화면 하나를 띄우고 닫는다, 로딩 · 오류 · 하프타임과 과제 판 (12.6절). HUD 는 들여오지 않는다: `loadHud()` 가 타이틀 뒤에 받는다 |
+| `src/ui/matchhud.js` · `dom.js` | `MatchHud`(HUD 와 경기 위의 판을 잇는다: `hud` `cutin` `touch`, 미션 줄, 세리머니 단추) · 칸 하나를 만드는 `el()` (타이틀도 쓴다) |
+| `src/ui/misline.js` · `missionkit.js` · `celepick.js` · `rarefont.js` | 도전 모드의 미션 줄, 미션의 글자, 골 뒤의 세리머니 단추 셋, 드문 음절의 글꼴 |
 | `src/ui/flow.js` | 메뉴 흐름: 타이틀 → 모드 → 팀 → 경기장 → 옵션 → VS → (경기) → 결과. 화면 모듈은 처음 쓸 때 받는다 |
 | `src/ui/stagekit.js` · `blades.js` · `menupics.js` · `css/k2.css` | 메뉴의 한 벌: 틀 셋(`picture` `dense` `dialog`) · 부품 · 화면 바꾸기 · 그림. 타이틀 뒤에 받는다 |
 | `src/ui/clash.js` | 두 팀의 충돌 화면(팀 고르기 · VS)과 팀의 색을 정하는 `faceOf` `facesOf` `markOf` |
@@ -177,6 +192,7 @@
 |---|---|
 | `src/audio/index.js` | `AudioSys` (12.7절) |
 | `src/audio/synth.js` `sfx.js` `music.js` `crowd.js` `voice.js` `mixer.js` | 합성기, 효과음 조리법, 음악(파일 + 합성 순서기), 관중, 음성, 버스·음량 |
+| `src/audio/files.js` `stands.js` `stands_table.js` `calls.js` `layers.js` `matchfx.js` | 소리 파일(묶음 `assets/audio/packs.json` + `pack/*.mp3`), 리그마다의 응원석(13.7절), 사람의 부름, 겹치는 층, 경기 소리 |
 | `src/scenes/audiolab.js` | `?scene=audiolab` 소리 듣기 |
 
 ### 1.12 tools — 담당 `tools`
@@ -1889,9 +1905,9 @@ export default {
 | 궁극기 컷인 | `cutins/<heroId>_ult.webp` | 1920×1080, 화면 전체 | `cutins/<heroId>.webp` → 위와 같음 | ui |
 | 필살기 컷인 (새, 선택) | `cutins/<specialId>.webp` — `roster.json` 의 `specials[].id` | 1280×720, 투명 배경 인물 + 기술 자세, 150 KB 이하 (FABLE_PLAN 3.2 선택 항목). `img_finish.py key` 는 `cutins/<heroId>` 가 아닌 이름을 필살기 id 로 맞춰 본다 | `cutins/<heroId>.webp` → 위와 같음 (읽는 코드 아직 없음 — 5.1-7 컷인 겹 단계가 `portrait.js` 에서 `cutins/<heroId>.webp` 보다 먼저 찾게 한다, HUD · 컷인 쪽) | ui |
 | 소품 | `props/<id>.glb`, 목록 `props/index.*.json` | 13.5절 | 도형 대역 (13.5절) | gfx-stage |
-| 소환물 | `props/<summonId>.glb` | `roster.json` 의 `summons[].modelDesc` 치수, 원점 = 바닥 가운데, 앞 = +Z | 도형 대역 (13.5절) | gfx-fx |
+| 소환물 | `props/<summonId>.glb` — 열네 가지. 움직이는 조각은 이름 붙은 노드로 나눈다(20.19 · 20.21절) | `roster.json` 의 `summons[].modelDesc` 치수, 원점 = 바닥 가운데, 앞 = +Z | 도형 대역 (13.5절) | gfx-fx |
 | 공 | `props/ball_classic.glb` `ball_fire.glb` `ball_ice.glb` `ball_thunder.glb` `ball_spirit.glb` | 지름 0.22 m, 원점 = 중심 | 무늬를 그린 공 | gfx-chars |
-| 무기 · 상징 소품 | `props/weapon_<kind>.glb` — `sword` `spear` `bow` `fan` `staff` `brush` `axe` `shield` | 삼각형 800 이하, 긴 축 +Y · 넓은 면 +Z · 원점 = 메는 점 · 몸에 닿는 면 z = 0, 재질 `wpn_base` `wpn_metal` `wpn_tint`(팀 색을 곱한다). 영웅마다의 종류 · 뼈 · 자리 · 크기 · 색은 `src/data/weapons.json`(아직 `tools/pipeline/weapons.json` 에 대기 — 검사 `tools/pipeline/validate_weapons.mjs`, 붙이는 계산 `tools/pipeline/lib/weapon_attach.js`) | 무기 없음 (대역 인형의 `atkStyle` 표시만 — 붙이는 코드 아직 없음, 5.1-12 의 `actor.js` 단계, chars 쪽) | gfx-chars |
+| 무기 · 상징 소품 | `props/weapon_<heroId>.glb` — 영웅마다 하나(38개, 모두 0.44 MB). 노드 `half`(앞쪽 반, 뒤쪽은 읽을 때 거울로 만든다)와 `tie`(팀 색 술) | 파일의 삼각형 400 이하, 긴 축 +Y · 넓은 면 +Z · 원점 = 가운데 · 몸에 닿는 면 z = 0, 재질 `wpn_base` · `wpn_tint`(팀 색을 곱한다). 자리 · 뼈 · 색은 `chars/weapon_data.js`(`tools/pipeline/weapons.json` 에서 뽑는다), 만드는 길은 `docs/PIPELINE.md` '소환물 · 무기' | 무기 없음 | gfx-chars (`chars/weapons.js`) |
 | 클립 | `clips/index.json`, `clips/<묶음>.glb` | `tools/animlib/README.md` | 다른 클립 → 절차 자세 (14.6 · 14.7절) | gfx-chars (`animlib.js`) |
 | 바닥 질감 | `tex/pitch/<pitchId>.webp` | 1024×1024, 이어 붙는 무늬, sRGB | `pitch.look.ground` 로 그린 캔버스 질감 | gfx-stage |
 | 하늘 | `tex/sky/<pitchId>.webp` | 21:9 띠 2048×878, sRGB, 알파 선택 (알파 자리는 셰이더 하늘). 가로 = 앞쪽 180°(뒤쪽은 거울로 이어 이음매 없음), 지평선은 아래에서 32%(`look.skyBand.horizonV`), 위 18% 는 그라데이션으로 녹는다. 읽는 코드 `stage/sky.js` `loadBand` (예전의 2048×1024 등장방형은 쓰지 않는다 — FABLE_PLAN 3장의 21:9 원통 띠) | `pitch.look.sky` 의 그라데이션 셰이더 | gfx-stage |
@@ -3506,7 +3522,7 @@ PerfReport {
 | 묶음 | 예산 | 지금 (2026-12-18) |
 |---|---|---|
 | three (`three.module.js` + `three.core.js` + 2.2절의 애드온과 그것이 부르는 파일) | ≤ 2.5 MB | 2.13 MB + 애드온 약 0.25 MB |
-| `src/**` + `css/**` | ≤ 1.2 MB | — (아직 없음) |
+| 타이틀까지의 `src/**` + `css/**` | ≤ 1.2 MB | 0.94 MB, 64개 (시험판 7. 합친 직후에는 1.28 MB 였다: 20.21절). `check.mjs` 가 정적으로, `static_check.mjs` 가 진짜 받은 것으로 잰다 |
 | 데이터 (`roster.json` · `balance.js` · `pitches.js`) | ≤ 0.35 MB | 0.26 MB |
 | 글꼴 (`assets/fonts`, 한글 세 벌) | ≤ 1.0 MB | 0.83 MB |
 | **타이틀까지의 합** | **≤ 5.0 MB** | |
@@ -4368,3 +4384,25 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 자막 | `subtitle.js` · `css/subtitle.css` · 저장 열쇠 `voiceSubtitle` | 영웅의 외침을 글로 보인다. 설정의 '소리' 에서 끈다. 이름표와 겹치면 자막이 위로 비킨다 |
 | 그대로 둔 것 | 타이틀의 그림과 로고 · 컷인의 붓과 금박 틀 | 소유자가 승인했고, 필살기의 박력이 여기서 나온다. 컷인 안의 격돌 막대와 글쇠만 점수판의 곧은 판으로 바꿨다 |
 | 검사 | `tools/check.mjs`(클래스 머리말 · 타이틀 예산) · `tools/static_check.mjs` · `tools/shot.mjs --preset ui`, `menus` · `tools/career/flow_proof.mjs` | 화면마다 넘친 글자 0 · 콘솔 오류 0 |
+
+### 20.21 시험판 7: 카메라 · 타격감 · 동작 · 상점 · 미션 · 소리 · 받기를 한 나무로 (2026-12-25)
+
+소유자의 여덟 가지 말(환호하는 관절 · 끊김 · 포인트로 사는 세리머니와 폼 · 말장난 이름 · 저장 · 바뀌는 미션 · 소리 · 출시 수준)에 답한 판이다. 상점 · 이름 · 미션 · 저장의 규칙은 `docs/CAREER_SPEC.md`(6.5 · 10.2 · 13 · 22장), 소리는 13.6 · 13.7절, 잰 값은 `docs/NEXT.md` '시험판 7' 에 있다. 여기는 코드의 자리와 약속이다.
+
+| 무엇 | 자리 | 계약 |
+|---|---|---|
+| 타이틀까지의 받기 | `core/scenes.js` `LIGHT` · `scenes/late.js` · `ui/matchhud.js` · `ui/dom.js` | 타이틀과 메뉴는 이펙트 · 카메라 · HUD 없이 돈다: 그동안 `ctx.fx` · `ctx.camera` · `ctx.ui.hud` 는 `null` 이고, 쓰는 쪽은 있는지 보고 쓴다. 메뉴가 쉬는 동안 `ctx.loadLate()` 로 받고, 메뉴가 아닌 장면은 `scenes.go()` 가 기다린 뒤에 연다. 타이틀이 닿는 파일에서 HUD 를 정적으로 들여오면 예산(17.4절)이 바로 넘친다: 칸을 만들 때는 `hud.js` 말고 `dom.js` 를 쓴다 |
+| 쉬는 동안 받기 | `scenes/warm.js` ← `ctx.warmMatch({ tier })` ← `ui.warmMatch()` | 팀 고르기 · 경기장 고르기 · 도전 모드의 허브와 경기 전 화면이 잠깐 쉬면 부른다. 경기가 스스로도 받는 것만 두 줄로 하나씩 받고, 경기가 시작되면 멈춘다. 부르지 않아도, 실패해도 경기는 그대로다. 받는 양은 줄지 않고 기다리는 때가 옮겨 간다 |
+| 셰이더 · 메모리 | `stage/util.js` `whiteDot` · `gltf.js` `forgetGLB` `sweepGLB` · `chars.js` `_evict` · `stage.js` `_arenas` | 그림이 없는 재질은 1×1 흰 그림을 나눠 써서 셰이더의 가짓수를 늘리지 않는다. 앞 경기의 영웅과 구장은 놓아준다. 궁극기 컷인은 쓸 수 있게 되기 한 칸 앞에서 받는다. 메뉴의 그림은 다 풀린 뒤에만 보인다 |
+| 글자 크기 | `core/textzoom.js` `fz()` | 기기의 글자 크기 설정이 px 글자에 곱해지는 브라우저가 있다. 시트는 저절로 고쳐진다. **스크립트가 `style.fontSize` 를 적는 곳은 모두 `fz(px)`** 를 거친다(캔버스의 글꼴은 상관없다) |
+| 시점의 짜임 | `BALANCE.camera.views.<시점>.fit` · `.frame` · `camera/follow.js` | 공 · 공이 갈 자리(`leadSec`) · 조종 선수(`fit.ctrlRange` 22 m 안) · 가까운 골문이 다 담기는 가장 가까운 거리에 선다. 고른 동료와 둘레의 동료는 `capPass` · `capLong` · `capMate` · `capHeld` 까지만 더 물러나 담는다. 다가갈 때는 천천히, 물러날 때는 빨리. 눈은 골문 뒤 관중석 안으로 들어가지 않는다 |
+| 소환물의 무대 | `gfx/fx/summonstage.js` `STAGE[id]` · `summonskin.js` | 소환물 열하나는 다가감 → 소환(앞에서) → 자름 → 돌기 또는 낮은 자리 → 비행으로 잡는다. 공을 쫓는 소환물(`sweep`)은 제 상자(0.5 m 넓힌 것)가 카메라와 공 사이에 들면 0.3 으로 비친다. 나는 몸이 서 있는 몸과 다르면 `chase` 상자를 준다 |
+| 맞은 뒤 | `gfx/fx/wake.js` · `BALANCE.feel.wake` | 밀려나는 몸의 먼지와 자국(`knock`), 뺏은 공의 팀 색 줄(`thread`), 때린 끝마디의 획(`limb`), 골키퍼의 되밀림(`recoil`). sim 이 정한 움직임을 땅에 적기만 한다 |
+| 느린 화면 | `sim/time.js` · `feel.slowRamp` | 느려짐 한 줄은 길이 · 들어가고 나오는 틱 · 시작 빠르기를 함께 갖는다. 한꺼번에 느려지거나 풀리지 않는다 |
+| 태클 · 몸싸움 | `sim/combat.js` · `physics.js` · `act.hitAt` `near` `wonAt` `from` `loose` | 슬라이딩은 몸에 걸리면 느려지고(`bodyBrake`), 흘린 공은 미는 쪽으로 구르고(`looseKnock`), 걸어 넘기기와 뺏기가 갈린다. 서서 뺏기와 어깨치기도 맞은 틱에 제 몸이 멎는다(`hitBrake`) |
+| 축구 동작 | `chars/football.js` `FOOT` · `motion.js` | 달리며 공을 본다, 쓰러진 사람을 뛰어넘는다, 방향을 꺾는 발을 딛는다, 공을 달라고 손을 든다, 던질 곳을 본다 |
+| 환호 | `chars/party.js` · `stylemove.js` `styleMove(id, 'cele' · 'shot' · 'drib', has)` | 넣은 사람의 환호는 영웅이 정하고, 도전 모드의 내 선수는 산 세리머니다. 클립은 `clips/party.glb`(경기가 시작된 뒤에 받는다). 경기 밖에서 쓰면 먼저 `chars.loadParty()` 를 기다린다. 스타일은 그림만 바꾼다: sim 의 해시가 같아야 한다 |
+| 이긴 경기의 끝 | `gfx/endview.js` · `camera/goalseq.js` `onWin()` · `fx/index.js` `endHold` `endTick` · `scenes/match.js` `skipEnd()` | 우리 편이 이기면 휘슬 56 틱 뒤에 한 번 겹쳐 넘어가 160 틱(2.7초) 동안 우리 선수와 동료의 환호를 본다. 도전 모드는 내 선수(산 세리머니), 영웅들의 경기는 골 · 도움이 가장 많은 사람. 진짜 경기 위에 골 단계인 척하는 껍데기를 씌운 것이라 sim 의 값과 틱은 그대로다. 넘어간 뒤 40 틱부터 단추나 화면을 새로 누르면 넘긴다. 진 경기 · 비긴 경기 · 관전 · 수련에는 없다 |
+| 미션 줄 | `ui/misline.js` · `career/counter.js` | 매 틱의 사건을 읽어 세기만 한다. 같은 경기면 화면이 있든 없든 같은 수다. 해낸 순간의 소리는 `mission.done` · `mission.special` |
+| 슛 막대 | `ui/cuelook_hud.js` `releaseHold` 8 · `releaseFade` 4 | 뗀 자리를 8 틱 보이고 4 틱에 걷는다(예전 18 + 8). 가까워진 카메라에서는 막대가 날아가는 공의 길에 남아 있었다 |
+| 검사 | `tools/simtest/win_scene_proof.mjs` · `touch_start_proof.mjs` · `tools/career/style_proof.mjs` · `compat_proof.mjs` · `hooked_proof.mjs shop` · `tools/career/mission_sim.mjs` | 이긴 경기의 끝(여덟 구장 · 넘기기 · 이른 누름 · 진 경기 · 비긴 경기 · 관전), 첫 손가락의 소리와 멈춤, 상점의 규칙, 옛 저장, 상점 무대의 크기와 사기, 미션이 바뀌는 빈도 |

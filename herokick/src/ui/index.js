@@ -4,36 +4,12 @@
 // 타이틀 하나만 제 그림을 스스로 그린다(k2 없는 screen — 타이틀까지 받는 양에 한 벌이 들지 않게).
 // 고르기 이동은 키보드 · 게임패드가 bus 'menu:nav', 마우스 · 터치가 포인터로 온다. 단추 소리는 bus 'ui:sfx' { name } 로 audio 에 맡긴다.
 // 컷인 · 격돌 막대 · 타이밍 고리는 cutin.js, 초상은 portrait.js (13.4절), 터치 패드는 touch.js (12.6 · 20.12절).
-// 경기 중의 하프타임 판 · 수련 과제 판은 HUD 의 생명 주기(begin · sync · end)를 따라 #hk-hud 에 붙는다 (아래 MatchHud).
+// 경기 중의 하프타임 판 · 수련 과제 판은 HUD 의 생명 주기(begin · sync · end)를 따라 #hk-hud 에 붙는다 (matchhud.js 의 MatchHud).
 
 import { t as text } from './text.js';
-import { Hud, el } from './hud.js';
+import { el } from './dom.js';
 import { Cutin } from './cutin.js';
 import { runFlow, afterMatch, screenFn, modeModule } from './flow.js';
-
-/** HUD + 경기 위의 판(하프타임 · 수련 과제). 판은 ui 가 그리고, 생명 주기는 HUD 를 따른다 */
-class MatchHud extends Hud {
-  async load(info) {
-    const ui = this.ui;
-    if (!ui.touch) {
-      try {
-        const { Touch } = await import('./touch.js');
-        if (!ui.touch) ui.touch = new Touch(ui.ctx, ui);
-      } catch (err) { console.warn('[hk:ui] touch:', err); }
-    }
-    if (!ui.ht) ui.ht = await import('./screens/halftime.js').catch(() => null);
-    if (ui.cp) ui.cp.end();
-    ui.cp = info && info.context && info.context.mode === 'career' ? await import('./celepick.js').then((m) => m.createPick(ui), () => null) : null;      // 골 장면에서 고르는 세리머니: 도전 모드의 경기에서만
-    if (ui.ml) ui.ml.end();
-    ui.ml = info && info.context && info.context.mode === 'career' && ui.mission ? await import('./misline.js').then((m) => m.createLine(ui), () => null) : null;      // 고른 미션과 스페셜 미션의 작은 칸
-    return super.load(info);
-  }
-  begin(match) { super.begin(match); this.ui._overlaySync(match); }
-  resync(match) { super.resync(match); this.ui._overlaySync(match); }
-  sync(match, alpha, frame) { super.sync(match, alpha, frame); this.ui._overlaySync(match); }
-  onEvent(ev, match) { super.onEvent(ev, match); if (ev.type === 'skip' && this.ui.cp) this.ui.cp.skip(match); }
-  end() { this.ui._overlayEnd(); super.end(); }
-}
 
 export class UI {
   constructor(ctx) {
@@ -41,7 +17,8 @@ export class UI {
     this.cur = null;                 // 지금 떠 있는 화면 { name, el, items, focus, done, silent, back, overlay, k2, nav }
     this.pending = null;             // 흐름이 막 돌려준 경기 Intent (로딩 화면이 두 팀 · 경기장을 보여 준다)
     this.drill = null;               // 수련 경기의 세션 (screens/practice.js 의 drillSession) — 판을 그린다
-    this.hud = new MatchHud(ctx, this);
+    this.hud = null;                 // HUD (matchhud.js) — 경기나 실험실에 들어갈 때 loadHud() 가 만든다 (타이틀 예산)
+    this._hud = null;
     this.cutin = new Cutin(ctx, this);
     this.touch = null;               // 터치 패드 (touch.js) — 경기에 들어갈 때 MatchHud.load 가 받는다 (타이틀 예산)
     this.errorEl = null;
@@ -78,6 +55,15 @@ export class UI {
 
   t(key, vars) { return text(key, vars); }
 
+  /** HUD 를 받아 만든다 → Promise<Hud> (한 번. scenes/late.js 가 타이틀 뒤에 부른다) */
+  loadHud() {
+    if (!this._hud) {
+      this._hud = import('./matchhud.js').then((m) => (this.hud = new m.MatchHud(this.ctx, this)));
+      this._hud.catch(() => { this._hud = null; });
+    }
+    return this._hud;
+  }
+
   // ── 흐름 (flow.js) ──
 
   async flow(start = 'title') { return this._remember(await runFlow(this, start)); }
@@ -107,6 +93,9 @@ export class UI {
     }
     return this._sk;
   }
+
+  /** 이 화면에서 쉬는 동안 다음 경기에 쓸 것을 하나씩 미리 받는다 (장면 쪽이 ctx 에 둔 일, scenes/warm.js). tier = 도전 모드의 리그 단계 */
+  warmMatch(opts) { if (this.ctx.warmMatch) this.ctx.warmMatch(opts); }
 
   hide(screen) {
     if (this.cur && (!screen || this.cur.name === screen)) this._close(null);
@@ -159,7 +148,7 @@ export class UI {
   /** → 'resume' | 'restart' | 'quit'. 단추 소리를 내지 않는다 (20.8절) */
   pauseMenu() { return this.show('pause', { drill: this.drill }); }
 
-  banner(textValue, opts = {}) { this.hud.banner(textValue, { color: opts.color, ticks: opts.ticks, rank: opts.rank || 'normal', sub: opts.sub }); }
+  banner(textValue, opts = {}) { if (this.hud) this.hud.banner(textValue, { color: opts.color, ticks: opts.ticks, rank: opts.rank || 'normal', sub: opts.sub }); }
 
   /**
    * 경기 장면의 고리 (src/scenes/match.js 가 경기를 만들 때 부른다) → { begin(match), step(match), ended(match), dispose() } | null.

@@ -8,6 +8,7 @@ import { BALANCE } from '../data/index.js';
 import { t, keyDevice, KEY_NAMES } from './text.js';
 import { heroLook, drawPortrait } from './portrait.js';
 import { fz } from '../core/textzoom.js';
+import { el } from './dom.js';
 
 const HUD = BALANCE.hud;
 const TICK = 1 / BALANCE.tickRate;
@@ -22,13 +23,7 @@ const FACE_CROP = { small: { size: 0.72, y: 0.04 }, big: { size: 0.86, y: 0 } };
 
 // ── 작은 도우미 ──────────────────────────────────────────────────────────────
 
-export function el(tag, cls, parent, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined && text !== null) e.textContent = text;
-  if (parent) parent.appendChild(e);
-  return e;
-}
+export { el };
 
 /** 값이 바뀔 때만 글자를 고친다 */
 function setText(e, v) {
@@ -244,7 +239,7 @@ export class Hud {
     if (cam && cam.updateMatrixWorld) cam.updateMatrixWorld();      // _toScreen 이 이번 프레임의 카메라를 쓴다
     // 하프타임 판(ui 의 덮개)이 떠 있는 동안 HUD 의 알림 띠 · 판은 숨긴다 (두 판이 겹쳐 비치지 않게)
     toggle(this.root, 'hud-in-half', match.phase === 'halftime' && !!this.ui);
-    toggle(this.root, 'hud-in-goal', match.phase === 'goal');      // 세리머니 · 다시보기: 왼쪽 아래 판과 작은 지도가 득점자를 가리지 않게
+    toggle(this.root, 'hud-in-goal', match.phase === 'goal' || match.phase === 'fulltime' || match.phase === 'ended');      // 세리머니 · 다시보기: 왼쪽 아래 판과 작은 지도가 득점자를 가리지 않게
     this._score(match);
     this._teams(match);
     this._card(match);

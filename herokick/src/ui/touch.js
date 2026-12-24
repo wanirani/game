@@ -7,7 +7,7 @@
 //
 // 손가락: 포인터 넷까지(스틱 하나 + 단추 셋), 다섯째부터 버린다. 단추 구역은 한 판이 받아 손가락 자리로 단추를 고르므로,
 // 한 손가락이 단추에서 단추로 미끄러지면 앞 단추는 뗌 · 새 단추는 누름이다 (20.12절).
-// 연출 단계(intro · goal · halftime)에서 단추 밖을 누르면 그 틱의 a 누름으로 넣는다 (20.12절의 건너뛰기).
+// 연출 단계(intro · goal · halftime · 경기 끝)에서 단추 밖을 누르면 그 틱의 a 누름으로 넣는다 (20.12절의 건너뛰기).
 // 단추의 뜻은 누른 순간의 상황이 정한다 (touchContext — sim/input.js contextOf 와 같은 차례. PLAY3 2.9):
 //   공을 가졌거나 내게 오는 공   A 톡 = 패스(a) · 누르고 있기(BALANCE.input.touch.lobHoldTicks 경기 틱) = 로빙, 측면이면 크로스(lob) · 위로 밀기 = 스루
 //                              B = 슛 (누른 채 위로 밀기 = 칩슛 · 옆 = 감아차기)
@@ -36,7 +36,8 @@ const MAX_POINTERS = 4;
 const SCALE_FLOOR = 0.72;
 const HIT_SLOP = 1.18;                 // 단추의 둥근 판정은 그림보다 18% 넓다
 const RUMBLE_MS = 12;
-const SKIP_PHASES = new Set(['intro', 'goal', 'halftime']);
+const SKIP_PHASES = new Set(['intro', 'goal', 'halftime', 'fulltime', 'ended']);      // 뒤의 둘은 이긴 경기의 끝 (scenes/match.js 의 skipEnd). sim 은 그때 단추를 듣지 않는다
+const VIEW_PHASES = new Set(['goal', 'fulltime', 'ended']);                           // 단추를 걷은 채 보는 장면: 스틱 자리를 톡 눌러도 넘긴다
 const TAP_MS = 260, TAP_PX = 14;               // 골 장면에서 스틱 자리를 '톡' 친 것: 이보다 짧고 덜 움직인 손가락
 // 손가락이 없을 때 흐린 스틱을 보여 줄 자리 (720 기준 px, 가운데). 아래는 HUD 의 조종 선수 카드(왼쪽 아래) 위로 — 140 이면
 // 가로 폰(844 × 390 · 932 × 430)에서 고리 아래쪽이 카드 윗변을 덮었다.
@@ -435,7 +436,7 @@ export class Touch {
     }
     // 연출 단계: 단추 밖 아무 곳이나 누르면 a 누름 (20.12절). 골 장면의 스틱 자리는 다르다: 다음 플레이를 기다리며 엄지를 다시 얹는
     // 것은 넘기려는 뜻이 아니다 → 짧게 톡 친 것만 (_up)
-    if (rec.kind === 'stick' && this._phase() === 'goal') { rec.tap = true; rec.x0 = ev.clientX; rec.y0 = ev.clientY; rec.t0 = nowMs(); } else if (rec.kind !== 'btn' && this._skippable()) { rec.skip = true; this.skipA += 1; }
+    if (rec.kind === 'stick' && VIEW_PHASES.has(this._phase())) { rec.tap = true; rec.x0 = ev.clientX; rec.y0 = ev.clientY; rec.t0 = nowMs(); } else if (rec.kind !== 'btn' && this._skippable()) { rec.skip = true; this.skipA += 1; }
     this._push();
   }
 
@@ -464,7 +465,7 @@ export class Touch {
     this.pointers.delete(ev.pointerId);
     if (rec.kind === 'stick') {
       this._stickEnd();
-      if (rec.tap && nowMs() - rec.t0 <= TAP_MS && this._phase() === 'goal') this.pulse.a = true;
+      if (rec.tap && nowMs() - rec.t0 <= TAP_MS && VIEW_PHASES.has(this._phase())) this.pulse.a = true;
     }
     if (rec.key) this._release(rec);
     if (rec.skip) this.skipA = Math.max(0, this.skipA - 1);
@@ -676,9 +677,10 @@ export class Touch {
     const mash = !!(hint && (hint.a === 'mash' || hint.s === 'mash'));
     const play = m.phase === 'play';
     const plain = ti >= 0 && !!this.ctx.cueHud && this.ctx.cueHud.plainTeam(m, ti);      // 필살기를 배운 선수가 없는 팀 (도전 모드)
-    toggle(this.root, 'tp-scene', m.phase === 'goal');
+    toggle(this.root, 'tp-scene', VIEW_PHASES.has(m.phase));
     const wait = m.phase === 'intro' || m.phase === 'kickoff';      // 시작을 기다리는 동안: 아직 듣지 않아도 흐리게 하지 않고 공을 가진 이름을 보인다 (첫 순간부터 또렷하게)
     const at = touchContext(m, ti);
+    this.counterKey = '';
     const act = hint ? this._acts(m, at, hint, ctrl) : null;
     for (const B of TOUCH_BUTTONS) {
       const e = this.btn[B.key];
@@ -726,6 +728,8 @@ export class Touch {
     else if (at === 'mate' && this._football(m)) { o.a = 'switch'; o.b = h.a; }
     else if (at === 'def' && this._football(m)) { o.a = h.b === 'none' ? 'none' : 'slide'; o.b = h.a; }
     else if ((at === 'raw' || at === 'air') && h.b === 'tackle' && this._football(m)) { o.a = 'slide'; o.b = h.a; }   // 넘어졌거나 공중에 뜬 동안에도 A 는 슬라이딩, B 는 타격이다
+    if (p && p.counter > 0 && !p.hasBall) for (const k of ['a', 'b']) if (o[k] === 'strike') o[k] = 'counter';      // 절묘한 회피 뒤의 짧은 때: 타격 단추가 반격이 된다
+    this.counterKey = o.a === 'counter' ? 'a' : o.b === 'counter' ? 'b' : '';
     return o;
   }
 
@@ -765,6 +769,7 @@ export class Touch {
       const key = (h.tkBy === 'slide') === this._football(m) ? 'a' : 'b';
       if (h.tk === 2) on = key; else soon = key;
     }
+    if (this.counterKey) { on = this.counterKey; soon = ''; }
     for (const key of ['a', 'b']) {
       const e = this.btn[key];
       if (!e) continue;

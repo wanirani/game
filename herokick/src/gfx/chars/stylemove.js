@@ -30,4 +30,4 @@ export function styleClips(style) {
 }
 
 export const hasMove = (id) => !!(at(CELE, id) || at(FORMS, id));
-export const endScene = false;
+export const endScene = true;

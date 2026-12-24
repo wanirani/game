@@ -58,7 +58,7 @@ export default function pitchselect(ui, params = {}) {
 
   return ui.screen({
     k2: 'picture', name: 'pitchselect', cls: 'k2-pitch', back: '', tint: pick.home ? facesOf(ctx.data, [teamOfPick(pick.home, params.dreams), null])[0].pair[0] : 'kor',
-    shown: (how, kit) => kit.after(300, () => [1, -1, 2].reduce((q, d) => q.then(() => fetchPic(ctx, pathOf(list[(at + d + list.length) % list.length]))), Promise.resolve())),
+    shown: (how, kit) => kit.after(300, () => [1, -1, 2].reduce((q, d) => q.then(() => fetchPic(ctx, pathOf(list[(at + d + list.length) % list.length]))), Promise.resolve()).then(() => ui.warmMatch({}))),
     build: (s, kit) => {
       const bg = kit.bg(null), layers = [el('i', null, bg), el('i', null, bg)];
       const bar = kit.bar(t('pitch.title'), { note: params.n ? t('pick.step', { n: params.n, total: params.total || params.n }) : '' });

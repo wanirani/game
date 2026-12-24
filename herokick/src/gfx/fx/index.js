@@ -316,6 +316,12 @@ export class Fx {
   /** 장면의 frame 앞: 이번 프레임에 chars · fx · camera 가 볼 '보기 전용 경기' → { match, alpha } 또는 null (진짜 경기 그대로) */
   replayView(match, frame) { return this.replay ? this.replay.view(match, frame) : null; }
 
+  /** 이긴 경기의 끝 (gfx/endview.js): 종료 단계 뒤에 장면이 더 기다릴 틱 (0 이면 바로 닫는다) */
+  endHold(match) { return this.replay ? this.replay.endView.hold(match) : 0; }
+
+  /** 기다리는 동안의 한 틱. 넘길 수 있는 때면 참 */
+  endTick(match) { const E = this.replay && this.replay.endView; if (!E) return true; if (match.phase === 'ended') E.wait += 1; return E.canSkip(match); }
+
   resync(match) {
     this.match = match;
     this.ballFx.reset();

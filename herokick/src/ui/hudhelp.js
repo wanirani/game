@@ -531,8 +531,8 @@ export class HudHelp {
     const pad = device === 'pad';
     const K = this._capSet(device, scheme);
     const h = team.hint;
-    const lab = (act) => (act && act !== 'none' ? t('hint.' + act) : '');
-    const ball = !!(p && p.hasBall);
+    const ball = !!(p && p.hasBall), hit = !ball && !!p && p.counter > 0;                                     // 절묘한 회피 뒤의 짧은 때: 타격이 반격이 된다
+    const lab = (act) => (act && act !== 'none' ? t(hit && act === 'strike' ? 'hint.counter' : 'hint.' + act) : '');
     const all = m.tick < this.capsUntil || (m.phase === 'kickoff' && (m.period || 1) !== this.capsPeriod) || !!(m.cfg && m.cfg.mode === 'practice');
     const raw = h.a === 'mash' || h.a === 'headerPass' || h.a === 'gkThrow' || h.s === 'mash';
     const wait = m.phase === 'kickoff';                    // 킥오프를 기다리는 동안은 공을 가진 이름을 또렷하게
@@ -541,13 +541,14 @@ export class HudHelp {
     let any = false;
     const slot = (...a) => { if (this._slot(...a)) any = true; };
     if (own) {
-      slot('a', K.a, lab(h.a) || t('hint.pass'), pad, all || gk || h.a === 'mash', h.a === 'none' && !wait, false, h.a === 'mash');
+      const hot = hit && h.a === 'strike';
+      slot('a', K.a, lab(h.a) || t('hint.pass'), pad, all || gk || hot || h.a === 'mash', h.a === 'none' && !wait, hot, h.a === 'mash');
       slot('b', K.b, lab(h.b) || t('hint.shoot'), pad, all || gk, h.b === 'none' && !wait, false, false);
       slot('lob', K.lob, '', pad, false);
       slot('c', K.c, lab(h.c) || t('hint.dodge'), pad, all, h.c === 'none' && !wait, false, false);
     } else {
       slot('a', K.defSwitch.slice(0, 1), t('hint.switch'), pad, all, !h.sw, false, false);
-      slot('b', K.b, lab(h.a) || t('hint.strike'), pad, all, h.a === 'none', false, false);
+      slot('b', K.b, lab(h.a) || t('hint.strike'), pad, all || hit, h.a === 'none', hit && h.a === 'strike', false);
       slot('lob', K.lob, t('hint.slide'), pad, all, h.b !== 'tackle', false, false);
       slot('c', K.c, '', pad, false);
     }

@@ -110,6 +110,21 @@ export function onGoal(cam, ev, match) {
   cam._queueShot('goalCeleb', GOAL_FNS.goalCeleb, cs, CELEB * TICK, plan.far ? { blend: 0, fovKeep: true, endless: true } : { blend: (CHANGE.moveTicks ?? 38) * TICK, lead: CHANGE.lookLead ?? 1.15, endless: true });
 }
 
+/** 이긴 경기의 끝 (gfx/endview.js): 골 없이 넣은 선수 토막만. match 는 골 단계인 척하는 껍데기다 → 자리 | null. 늘 겹쳐 넘긴다 */
+export function onWin(cam, match) {
+  const p = cam._pose, g = match.goal, aspect = cam.camera ? cam.camera.aspect : 16 / 9;
+  const dx = p.look.x - p.pos.x, dz = p.look.z - p.pos.z, h = Math.hypot(dx, dz) || 1;
+  const plan = goalPlan(match, g, { x: dx / h, z: dz / h }, null, { half: Math.tan(((GSEQ.celebFov ?? 35) * DEG) / 2) * aspect });
+  cam.goalPlan = plan;
+  if (!plan) return null;
+  plan.tick = g.tick;
+  const start = { ctx: cam.ctx, _queueShot: (name, fn, s, dur, opts) => cam._start(name, fn, s, dur, opts) }, arena = cam.ctx.stage && cam.ctx.stage.active;
+  if (arena && arena.goalCam && arena.goalCam.shoot(start, match, GOAL_FNS, plan)) return plan;
+  const f = new THREE.Vector3(Math.sin(plan.yaw), 0, Math.cos(plan.yaw));
+  cam._start('goalCeleb', GOAL_FNS.goalCeleb, { C: new THREE.Vector3(plan.x, 0, plan.z), who: null, f, l: new THREE.Vector3(f.z, 0, -f.x) }, CELEB * TICK, { blend: 0, fovKeep: true, endless: true });
+  return plan;
+}
+
 /** 골문과 카메라 사이의 소품을 1부 동안 감춘다. 겹쳐 넘기는 골은 넘어가는 틱에, 옮겨 가는 골은 다시 보기나 킥오프로 넘어갈 때 되돌린다 (되돌아오는 것이 보이지 않게) */
 function veil(cam, w, end, aspect, plan, match) {
   const arena = cam.ctx.stage && cam.ctx.stage.active;

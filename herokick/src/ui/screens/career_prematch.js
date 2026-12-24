@@ -41,6 +41,7 @@ export default function careerPrematch(ui, { state: st, swap = null }) {
     build(s, kit) {
       kit.bg(groundOf(st.club.tier)).classList.add('cr-prem-bg');
       tint(s, me);
+      kit.after(700, () => ui.warmMatch({ tier: st.club.tier }));
       careerBar(kit, st, { note: `${t('career.hub.round', { n: p.round + 1 })}, ${p.venue || t('career.pre.venue', { city: (p.home ? me : opp).city })}` });
 
       // 상대와 두 팀의 힘

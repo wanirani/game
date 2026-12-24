@@ -117,7 +117,7 @@ export const TEXT = Object.freeze({
   'hud.halftime': '하프타임',
 
   'hint.pass': '패스',
-  'hint.strike': '타격',
+  'hint.strike': '타격', 'hint.counter': '반격!',
   'hint.barge': '어깨치기',
   'hint.headerPass': '헤딩 패스',
   'hint.gkThrow': '던지기',

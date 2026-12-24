@@ -48,13 +48,13 @@ export async function screenFn(name, ui) {
 let warmed = null;
 /**
  * 메뉴 · 경기에서 쓸 화면과 스타일시트를 미리 받는다 (한 번). 타이틀이 누름을 받기 시작할 때 부른다 — 못 받은 것은 그 화면을 열 때 다시 받는다.
- * 차례: 메뉴의 스타일시트 · 한 벌 · 메인 메뉴와 그 그림(menupics.js 의 warmMain) → 나머지 화면 → 경기의 스타일시트. 모드 화면과 다른 그림은 메인 메뉴가 뜬 뒤에 (warmMode · menupics.js 의 warmIdle)
+ * 차례: 메뉴의 스타일시트 · 한 벌 · 메인 메뉴와 그 그림(menupics.js 의 warmMain) → 나머지 화면 → 경기의 스타일시트와 이펙트 · 카메라 · HUD(scenes/late.js). 모드 화면과 다른 그림은 메인 메뉴가 뜬 뒤에 (warmMode · menupics.js 의 warmIdle)
  */
 export function warmScreens(ui) {
   if (warmed || typeof document === 'undefined') return;
   warmed = Promise.all([loadSheets('menu'), LAZY.menu(), LAZY.loading(), ui ? ui.k2() : null, ui ? import('./menupics.js').then((m) => { m.warmMain(ui.ctx); }) : null])
     .then(([, , load]) => { if (ui) ui.ld = load; return Promise.all(['teamselect', 'pitchselect', 'matchoptions', 'vs', 'settings', 'help', 'pause', 'result', 'halftime'].map((n) => LAZY[n]())); })
-    .then(() => loadSheets('match'))
+    .then(() => Promise.all([loadSheets('match'), ui && ui.ctx.loadLate ? ui.ctx.loadLate() : null]))
     .catch(() => { warmed = null; });
 }
 

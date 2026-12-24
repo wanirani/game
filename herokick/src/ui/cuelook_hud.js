@@ -20,7 +20,7 @@ export const CUE_HUD = Object.freeze({
   // 필살기: 켜지는 순간 부푸는 틱 · 거부 까닭을 보이는 틱 · '더 가까이' 를 말해 줄 가장 먼 거리(m) · 깜빡이지 않게 늦추는 틱
   special: Object.freeze({ popTicks: 6, deniedTicks: 90, farMax: 22, farDelay: 20, line: 0.7 }),
   // 슛 게이지: 폭 · 높이 · 발밑에서 떨어지는 거리(u, 새 화면 단위) · 뗀 자리를 보이는 틱 · 사라지는 틱 · 뗀 뒤 의성어 위로 비켜서는 높이(px)와 걸리는 틱 · 금색 칸과 막대의 폭(px)
-  gauge: Object.freeze({ width: 140, widthMin: 120, height: 13, heightMin: 12, under: 7, releaseHold: 18, releaseFade: 8, releaseLift: 48, releaseMove: 3, zoneMin: 24, widthMax: 216 }),
+  gauge: Object.freeze({ width: 140, widthMin: 120, height: 13, heightMin: 12, under: 7, releaseHold: 8, releaseFade: 4, releaseLift: 48, releaseMove: 3, zoneMin: 24, widthMax: 216 }),
   tips: Object.freeze({ order: Object.freeze(['move', 'pass', 'shoot', 'cross', 'header', 'tackle', 'special', 'sprint', 'switch']) }),
   // 한 화면의 글자 수 (점수판 · 카드 · 단추 안내처럼 늘 있는 판은 빼고)
   texts: Object.freeze({ max: 2 }),

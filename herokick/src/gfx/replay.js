@@ -15,6 +15,7 @@
 import { BALANCE } from '../data/index.js';
 import { Trail } from './fx/trails.js';
 import { GoalView } from './goalview.js';
+import { EndView } from './endview.js';
 import { Dissolve } from './dissolve.js';
 import { zoomSheet } from '../core/textzoom.js';
 
@@ -147,6 +148,7 @@ export class Replay {
     this.so = { sx: 0, sz: 0, ex: 0, ez: 0, fx: 1, fz: 0, lx: 0, lz: 1, D: 1, wKick: 0, side: 2.4, h: 2.7, end: NaN, h2: NaN, back: O.back, endBack: O.endBack };   // 골의 각도 하나
     this.warp = new Float64Array(400);                                     // 재생 틱 → 세계 시간 (골의 다시 보기)
     this.goalView = new GoalView(ctx);
+    this.endView = new EndView(ctx, fx);                                   // 이긴 경기의 끝
     this.fade = new Dissolve(ctx);
     this.part = '';               // 골 장면의 지금 토막: '' | 'net' | 'celeb' | 'replay'
     this.tag = { from: -1, until: -1, shown: false };
@@ -217,7 +219,7 @@ export class Replay {
 
   begin(match) {
     this._leave(match, true);
-    this.part = ''; this.fade.stop(); this.goalView.reset(); this._pad(false);
+    this.part = ''; this.fade.stop(); this.goalView.reset(); this.endView.reset(); this._pad(false);
     this.abs = 0; this.lastSim = -1; this.lastTick = -1; this.segAbs = 0; this.wt = 0;
     this._clearMarks();
     this.tag.from = -1; this.tag.until = -1; this.tag.shown = false;
@@ -238,7 +240,7 @@ export class Replay {
 
   end() {
     this._leave(null, true);
-    this.part = ''; this.fade.stop(); this.goalView.reset(); this._pad(false);
+    this.part = ''; this.fade.stop(); this.goalView.reset(); this.endView.reset(); this._pad(false);
     this.frames = null;
   }
 
@@ -393,15 +395,18 @@ export class Replay {
         this.goalView.reset();
         if (this.ctx.chars && this.ctx.chars.resync) this.ctx.chars.resync(match);
       } else if (this.mode) this._leave(match, true);
-      this._pad(match.phase === 'fulltime' || match.phase === 'ended');      // 경기가 끝났다: 단추는 쓸 데가 없다
-      this.fade.step(now);
-      return null;
+      const over = match.phase === 'fulltime' || match.phase === 'ended', E = this.endView, at = now + E.wait;
+      this._pad(over);                                                     // 경기가 끝났다: 단추는 쓸 데가 없다
+      const out = over ? E.frame(match, frame, () => { this.goalView.reset(); this.fade.start(at, DISSOLVE); }) : null;
+      this.fade.step(at);
+      return out;
     }
     const pt = match.phaseTick;
     const rt = g.replayTicks | 0;
     const t0 = NET + CELEB;
     const inReplay = rt > 0 && pt >= t0 && pt < t0 + rt + 2;
     const plan = this.ctx.camera && this.ctx.camera.goalPlan;
+    this.endView.saw(match, plan ? plan.star : g.scorer);
     const play = inReplay && (this.mode === 'replay' || this.part !== 'replay') && (this.mode === 'replay' || this._plan(match, rt));
     if (play && this.part !== 'replay') this.fade.start(now, DISSOLVE);      // 틀 기록이 없으면 넣은 선수의 그림이 그대로 이어진다
     else if (this.part === 'net' && pt >= NET && plan && plan.far) this.fade.start(now, DISSOLVE);

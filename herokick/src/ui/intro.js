@@ -8,7 +8,7 @@
 // 소리는 여기서 만든 WebAudio 스팅어(믹서의 효과음 버스로, 읽기만). 녹음한 소리가 생기면 sting() 만 바꾸면 된다.
 
 import { t, keyDevice } from './text.js';
-import { el } from './hud.js';
+import { el } from './dom.js';
 
 const FONT = 'HK Brush';
 const FACE = '"' + FONT + '", "HK Title", "Malgun Gothic", sans-serif';

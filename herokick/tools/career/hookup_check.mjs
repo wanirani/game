@@ -9,6 +9,7 @@
 //
 // 뒤의 토막이 앞의 토막이 넣은 글을 다시 고치기도 한다(S1-25 를 G 가 고친다). 그래서 '이미 들어감' 은 토막 하나의 글만 보고 정하지 않는다:
 // 파일마다 문서의 마지막 토막부터 거꾸로 되돌려 보고, 되돌려진 것을 들어간 것으로 센다. 그렇게 얻은 넣기 전의 글에 앞에서부터 다시 넣은 것이 새 글이다.
+// --ready 를 붙이면 아직 넣지 않은 토막의 이름을 적는다.
 // 화면을 새로 써서 고칠 자리가 없어진 토막은 문서의 '- 새로 씀: <이름 …> → `<파일>` 의 `<글>` …' 줄이 맡는다: 그 글이 모두 그 파일에 있어야 하고, 없으면 어긋남이다.
 // 다 들어간 나무에서 다시 돌리면 모두 '이미 들어감' 이고, 어긋난 토막이 하나라도 있으면 아무 파일도 쓰지 않는다.
 
@@ -99,6 +100,7 @@ function main() {
     const { out, rows } = weave(src || '', all.filter((b) => b.file === file && !moved.has(b.id)), pick);
     for (const [b, state, n] of rows) {
       tally[state] += 1;
+      if (state === 'ready' && process.argv.includes('--ready')) console.log('빠짐  ' + b.id + ' ' + file);
       if (state === 'off') console.log(`어긋남  ${b.id} ${file} — ${src === null ? '파일이 없음' : `'지금' 의 글이 ${n}번 나옴`}`);
     }
     if (src !== null && out !== src) write.push([at, out]);
