@@ -30,7 +30,7 @@ export const P4_DIALOGS = {
   'p4.talk_alberto': [{ pages: [['alberto', '십 년 전 그들이 무너졌을 때,\n나는… 아무것도 하지 못했네.']] }],
   'p4.son_order': [{ pages: [['smith_son', '아버지는 요새에 불려 가셨습니다.'], ['smith_son', '채찍 손잡이에 감을 쇠라고요?\n기름에 재워 두겠습니다.']] }],
   'p4.road': [{ pages: [['kael', '(안개가 길을 먹었다.\n등불 없이는 못 지나간다.)']] }],
-  'p4.fog': [{ pages: [['sera', '제 뒤로 오세요.\n빛이 닿는 데까지는 길이에요!', 'brave']] }],
+  'p4.fog': [{ pages: [['sera', '안개는 제가 걷을게요.\n빛이 닿는 데까지는 길이에요!', 'brave']] }],
   'p4.greta': [
     {
       pages: [

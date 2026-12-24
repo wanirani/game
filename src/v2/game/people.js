@@ -162,7 +162,7 @@ export class People {
     this.calm = calm;
     let best = null, bd = 1e9, bestSpot = null;
     for (let i = 0; i < L.length; i++) {
-      const p = L[i], ov = hidden ? hidden.get(p.id) : undefined; let on = p.scene !== null ? !!dir && dir.mode === 'talk' && p.scene.includes(dir.setKey) : p.duo ? sc.heroId !== p.id : p.id === sc.heroId || (p.id === 'bran' && sc.ally.st !== '') ? false : ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not) && (p.until === null || !flag(p.until));   // a story override (hide / show) wins over `when`
+      const p = L[i], ov = hidden ? hidden.get(p.id) : undefined; let on = p.visit === true ? !!dir && (dir.mode === 'talk' || (busy && dir.mode === '')) : p.scene !== null ? !!dir && dir.mode === 'talk' && p.scene.includes(dir.setKey) : p.duo ? sc.heroId !== p.id : p.id === sc.heroId || (p.id === 'bran' && sc.ally.st !== '') ? false : ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not) && (p.until === null || !flag(p.until));   // a story override (hide / show) wins over `when`
       if (p.waits === true && !on && ov !== 'hide') { if (this._wait(sc, p, hero, flag, busy)) { on = true; p.on = true; } } else if (p.waits === true && on) p.wait = null;
       if (on !== p.on || p.fresh) { const came = on && (!p.on || p.fresh); p.on = on; p.fresh = false; if (came && !p.put) this._stand(sc, p, hero); }   // WORLD-LOOK: where a person stands when shown (STORY2: not one the story has just set down somewhere - storyhost.js putActor)
       if (p.box) p.box.solid = on && p.solid;

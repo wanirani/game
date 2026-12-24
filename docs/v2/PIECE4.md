@@ -538,7 +538,7 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 카엘: (안개가 길을 먹었다.｜등불 없이는 못 지나간다.)
 
 [ev6_fog]
-세라: 제 뒤로 오세요.｜빛이 닿는 데까지는 길이에요!
+세라: 안개는 제가 걷을게요.｜빛이 닿는 데까지는 길이에요!
 
 [ev6_greta]
 그레타: 거기 서. 산 사람이야?

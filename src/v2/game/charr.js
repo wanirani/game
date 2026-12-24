@@ -237,7 +237,8 @@ export class CharRenderer {
     gl.uniform3fv(u.uEye, env.eye);
     gl.uniform4fv(u.uKey, env.key ?? KEY0); gl.uniform1f(u.uRimK, env.rimK ?? 1);   // env.key [r, g, b, a] / env.rimK: the area's character light (stage.light.key / .rimK), absent = as before
     if (lp !== this._lp) { this._lp = lp; this._lpv = lp ? lp.subarray(0, NL * 4) : ZERO16; this._lcv = lc ? lc.subarray(0, NL * 4) : ZERO16; }   // views are made once per light list, not per frame
-    gl.uniform4fv(u.uLP, this._lpv); gl.uniform4fv(u.uLC, this._lcv);
+    gl.uniform4fv(u.uLP, this._lpv);
+    const fk = env.fxK ?? 1; if (fk < 1) { const s = this._lcs ??= new Float32Array(NL * 4), v = this._lcv; for (let i = 0; i < s.length; i++) s[i] = (i & 3) === 3 ? v[i] : v[i] * fk; gl.uniform4fv(u.uLC, s); } else gl.uniform4fv(u.uLC, this._lcv);   // fxK: how much of the effects' lights falls on bodies (less while somebody speaks)
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noiseTex ?? this.white); gl.activeTexture(gl.TEXTURE0);
     this.knee = 0.6; this.hasNoise = !!noiseTex; this._dye = null; gl.uniform4f(u.uDyA, 0, 0, 0, 0); this._heat = -1; this._face = null; gl.uniform4f(u.uHeat, 0, 9, 0, 0);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);

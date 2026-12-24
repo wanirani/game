@@ -1081,7 +1081,7 @@ export default class V2Game extends Scene {
         if (name === 'heroSwap') sc.duo.swapped(a.to); if (name === 'ally' || name === 'wheel') sc.ally.event(name, a, b); if (name === 'plateShut') { const t = sc.host?.STORY.TEXT?.toasts?.plate_shut; if (t) sc._toast(t, 'warn'); } else if (name === 'backToPost' && a) sc.homes.add(a.id);
         if (name === 'stilled') { sc.still.free(a.id); sc.amb.meal(); } if (sc.lights.n > 0) sc.lights.on(name, a, b); sc.night.event(name, a, b); if (sc.host?.piece >= 4) sc.amb.event(name, a, b); if (sc.mov.on) sc.mov.event(name, a);   // PIECE 2: a flame catches, a flame dies, the wind
         if (sc.story && name === 'ally') { if (typeof b === 'string') sc.emit('play.ally', { who: a?.who ?? 'bran', how: b, id: b === 'relief' ? c?.brother ?? null : a?.mark ?? null }); }   // PIECE 4: the rules' loose words as one plain object (the sheet's play.ally)
-        else if (sc.story) { sc.emit('play.' + name, playData(name, a, b, c, d));   // (PIECE 2: the events of PLAY_API 16 carry one plain object)
+        else if (sc.story) { if (name === 'light' && a.kind === 'fog' && sc.host?.piece >= 4) sc.host.seraComes(); sc.emit('play.' + name, playData(name, a, b, c, d));   // (PIECE 2: the events of PLAY_API 16 carry one plain object)
           if (name === 'shove' && b === 'thrown') sc.emit('play.throwBack', { id: c?.brother ?? c?.kind ?? null });   // PIECE 4: Bran's shield has thrown him back (the lesson bran_push ends by it)
           if (name === 'boss.phase') sc.emit('boss.phase', a);   // PIECE 4: the captain's second and third part, raised by his own rules (ev6_captain_2, ev6_handover | ev6_handover_cut)
           const ph = name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown' ? sc.ch.phase(name, a, b) : null;   // STORY HOOK (DATA_FORMAT 6). CHAPTER: the flight and the return are staged in chapter.js, which raises flee / driven itself when the tear is over
@@ -1544,6 +1544,7 @@ export default class V2Game extends Scene {
     if (this.shd) { this.shd.draw(vp, W.fog, this.A); glr.stats.draws += this.shd.draws; glr.stats.tris += this.shd.tris; }   // LIGHT: one draw lays every shadow
     if (this.ult.on) glr.stats.draws += this.ult.under(a, vp, this.eye);   // ULT: the dark, the moon, the dial - before the bodies
     // characters
+    if (this.host !== null) { const D = this.host.dir, m = D.mode; this.env.fxK = m === 'talk' || m === 'back' ? 1 - 0.62 * D.k : 1; }   // (under Sera's lantern a speaker's shirt and hair burnt out to flat yellow)
     cr.begin(this.env, fx ? fx.tex.noise : null, fx ? fx.lights.pos : null, fx ? fx.lights.col : null);
     this._chars(a, vp);
     if (warm) { const ha = this.heroA, Mx = ha.place(sim.hero.x, sim.hero.y, sim.hero.z); for (const as of this.cast.assets.values()) { ha.opt.dis = 0.3; cr.draw(as.gpu, null, Mx, ha.opt); } for (const wp of this.cast.weapons.values()) cr.draw(wp.gpu, null, Mx, ha.opt); ha.opt.dis = 0; ha.opt.alpha = 0.5; cr.draw(ha.gpu, ha.rig.jm, Mx, ha.opt); ha.opt.alpha = 1; }

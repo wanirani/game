@@ -317,6 +317,15 @@ export class StoryHost {
   remind(id) { const p = this.STORY.TEXT?.prompts?.[id]; if (p) this.teach(p.tip, { id, action: p.action ?? null, label: p.label ?? '', until: p.until ?? null }); }
   /** ULT: he has used it: the lesson goes at once, it does not lie over the blow; a player who found it by himself needs none */
   ultUsed() { this.model.burst = true; if (this.les.on && this.les.id === 'burst') this.les.on = false; this.sc.hud.lessonDone?.('burst', true); }
+  /** PIECE 4 (sheet: 'she steps out of the light when called'): the first fog has opened and Sera speaks: for these words she stands in her light, a step before the hunter (people.js: p.visit = there only while the talk is open) */
+  seraComes() {
+    const sc = this.sc, h = sc.sim?.hero, p = sc.people?.byId('sera'); if (!p || p.on || !h || h.dead || sc.area?.id !== 'west_now' || this.st.busy || this.st.isDone('ev6_fog')) return;
+    const L = sc.sim.lights, q = L.length > 0 ? L[L.length - 1] : null, l = q ? Math.hypot(q.x - h.x, q.z - h.z) : 0, a0 = l > 1 ? Math.atan2(q.z - h.z, q.x - h.x) : Math.atan2(h.dirZ, h.dirX);
+    for (const r of [96, 80, 116]) for (const a of [0.6, -0.6, 0.2, -0.2, 1.1, -1.1, 1.6, -1.6]) {
+      const x = h.x + Math.cos(a0 + a) * r, z = h.z + Math.sin(a0 + a) * r; if (!this.dir._stand(h, x, z, { y: h.y, p })) continue;
+      p.y = h.y; this._place(p, x, z); p.a3.dx = p.hx = (h.x - x) / r; p.a3.dz = p.hz = (h.z - z) / r; p.look = null; p.put = p.visit = p.on = true; p.fresh = false; return;
+    }
+  }
   /** PIECE 4: a picture has set the hunter somewhere else in one step (stagecam.js mark): if a stair higher than 30 px over his old feet is there he stood inside it and fell for ever (Markus's relief, in the corridor) */
   _feet() {
     const h = this.sc.sim?.hero, W = this.sc.W; if (!h || !W) return; const dx = h.x - this.feetX, dz = h.z - this.feetZ; this.feetX = h.x; this.feetZ = h.z;
