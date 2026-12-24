@@ -22,3 +22,4 @@ EVERY ROOM IN ONE SENTENCE (one colour, one light, one great thing) and the grey
 - corridor: black iron, the fire, the wheel. Grey: fire brightest; hunter's white sleeves read before it. ok
 - cooling room: blue, the water, three troughs. Grey: water brightest. ok
 - hall tonight: cold iron, the furnace fire, the anvil. Captain stands on the pale ring: reads. kept as it is
+23:42 (c) cards: assets/v2/portraits/title/scenes4.webp of this tree shows Bran under the gate and the hunter before the fire: two different pictures already. EDGES OF A SCENE: 151 talk pictures of today's app tree looked at (chain_rel8/stage4): suspects side_past (black wall and black floor behind Osvin), scale (nothing but black), corridor_end (wheel hub over a face), scale_door (bag of the scale before the hunter); stage.md says stage_check puts the hunter elsewhere: asking chapter5_beats for the true pictures.

@@ -6,3 +6,4 @@
 - 23:27 item 6: ult_alloc.mjs runs again (stand-in moon, moonK, state): great blow 39 bytes, bell 219 bytes a frame
 - 23:30 docs PLAY_API 21.8, UI_API end. bran_rules 57/0, play_rules 356/0, motion 53/0, oath_check, body3d all aims, blow_check 25/0, seedrun 180/180, hand_clock OK. Load 25: page tools wait in a queue (c.log)
 - 23:38 after-strips c: guard walk, plant, riposte, combo good. Oath in arena_n with Loren (d0 before, d1 after): pad fades to .12, back at 2.24; dawnshow eye 0.2 rad off his back: Loren seen beside him all through (before: hidden 1.1..1.97 s). Side view: row further into the picture (side 215->285)
+- 23:42 fall mended again (kneel behind the shield, then down: oath.js bran_fall kneel to 1.36 s). The bump into a heavy one was a white ball that hid both (8th fault): branfx.js bump light/sparks lower and over the rim, fxbridge pow .8 for all iron but F. Sheets in /tmp/claude-0/v4/hand5/sheets
