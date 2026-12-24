@@ -150,7 +150,7 @@ export function createDialog(env) {   // env: { game, input, hud (canvas HUD: la
       }
       if (revealed()) {
         if (D.d.choices && lastPage()) { if (cards.open) { cards.draw(ctx, s, box.y, dy, a); ctx.globalAlpha = a; } }
-        else {   // "next" marker: a small diamond that bobs
+        else if (held === 0) {   // "next" marker: a small diamond that bobs
           const mx = box.x + 8 + box.pw - px(24), my = box.y + box.top + box.ph - px(18) + Math.sin(D.t * 5) * px(2.5), q = px(5.5);
           ctx.fillStyle = COL.gold; ctx.beginPath(); ctx.moveTo(mx, my + q * 1.25); ctx.lineTo(mx + q, my); ctx.lineTo(mx, my - q * 0.8); ctx.lineTo(mx - q, my); ctx.closePath(); ctx.fill();
           ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,250,235,0.9)'; ctx.stroke();

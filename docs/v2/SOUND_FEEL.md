@@ -535,7 +535,7 @@ Nothing of this sounds before chapter 5: `host.piece >= 4` and its places (or th
 **The anvil** (`src/v2/feel/anvil.js`, `sc.amb.anvil`). One stroke every 1.1 s, as many as brothers still stand, then 3 s of silence. The strokes lie on the audio clock.
 - `strokesLeft(sc)`: `host.strokes()` first; without it 7 less the `p4_*_sent` flags, 0 once `ev6_captain` is done. Asked again before every stroke, so a relief takes one away in that very round.
 - Under each stroke lies the soft note of one brother (rolf ian dit bern loren markus = the first six); who has gone takes his note with him.
-- `anvilPlace(area, h)`: Eshville's west gate -16.5 dB / 1000 Hz, falling to -22.5 at the far end (the sheet's -18 / 900 lay in the wind, 0.3 dB over it) · inn -25 / 620 · road and yard -16 to -9 / 1000 to 2200 · forge -3 dB less 2.6 a thousand px, a wall between 1.2 dB less and darker. Behind a wall it is quieter, not gone.
+- `anvilPlace(area, h)`: Eshville's west gate -16.5 dB / 1000 Hz, falling to -22.5 at the far end (the sheet's -18 / 900 was lost in the wind) · inn -25 / 620 · road and yard -16 to -9 / 1000 to 2200 · forge -3 dB less 2.6 a thousand px, a wall between 1.2 dB less and darker. Behind a wall it is quieter, not gone.
 - `sc.amb.tell()`: the plate has turned, a new round begins two beats after the last stroke; returns the seconds until its last stroke has rung (for the story's step `reliefTell`).
 - `sc.amb.anvil.onStroke = (who 0..6, n, level) => {}` is called on the frame a stroke sounds: dust from the beams.
 - When n falls to 0: two seconds of `deep` alone, no tune. In 1697 a hammer of the common sort strikes at the anvil until `p4_chain_cut`; from then on forge_past has no hammer and no tune for the rest of the game.

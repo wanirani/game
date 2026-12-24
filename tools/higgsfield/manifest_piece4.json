@@ -834,7 +834,61 @@
    "ref": "c0c00b65-40a7-43bc-a9de-195d9d5895cc",
    "job_id": "f5fffdf6-5e4e-42aa-b449-3c155c2e12c0",
    "credits": 9
+  },
+  {
+   "char": "f_wall",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "4:3 1k medium",
+   "ref": "f_tower",
+   "job_id": "5d916a3f-1b9d-4eeb-87b8-7e38d985a1a9",
+   "credits": 0.5
+  },
+  {
+   "char": "f_rubble",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "4:3 1k medium",
+   "ref": "f_tower",
+   "job_id": "3a1604a6-0ddf-443d-9af1-096944bdcb71",
+   "credits": 0.5
+  },
+  {
+   "char": "f_bench",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "4:3 1k medium",
+   "ref": "",
+   "job_id": "5a2017e8-c06a-43b5-92f4-1c2c7649f663",
+   "credits": 0.5
+  },
+  {
+   "char": "f_boiler",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "",
+   "job_id": "45ec6c11-e928-423f-b27c-b182db6f61c3",
+   "credits": 0.5
+  },
+  {
+   "char": "f_tub",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "4:3 1k medium",
+   "ref": "",
+   "job_id": "dd9df956-bad5-4fec-8f85-a216170dc0c9",
+   "credits": 0.5
+  },
+  {
+   "char": "f_arms",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "1:1 1k medium",
+   "ref": "",
+   "job_id": "9ffecb69-89bd-4940-934f-5d21736f5463",
+   "credits": 0.5
   }
  ],
- "credits": 236.25
+ "credits": 230.25
 }

@@ -9,9 +9,10 @@
 //   cooling R6 식힘방       x 2200..2650 z 1700..2400, -300, and the stair of two flights up to the rail (z 1400..1700)
 //   furnace R7 용광로의 닻  x 900..2100  z 1500..2700, -300
 // 1697 has R1, R2, R3 and R7 only (`twinPart`), and the great stair hub -> R7 (x 900..1030) that has fallen tonight.
-// BARE: floors, walls, doors, lists, people. The dressing is another file's work.
+// The plan: floors, walls, doors, lists, people. The things of the rooms and their light: forge_dress.js.
 import { D, inChunk, rect } from './gen.js';
 import { modelOf } from '../char3d/standins.js';
+import { dressForge, TROD } from './forge_dress.js';
 
 export const LIFT = 300;
 /** the numbers other files may need (heights as in the sheet: add LIFT for the game's) */
@@ -29,7 +30,7 @@ const BROTHERS = ['rolf', 'ian', 'dit', 'bern', 'loren', 'markus'];
 const POSTS = { rolf: [450, 1180, 0], ian: [1900, 400, 0], dit: [2100, 400, 0], bern: [2300, 1330, 150], loren: [2900, 1520, corridorY(1520)], markus: [3040, 1930, corridorY(1930)] };
 
 export function forge(era = 'now', flags = {}) {
-  const now = era === 'now', F = FORGE, UP = F.up, DN = F.down, P = [], anchors = [], add = (chunk, ...parts) => P.push(...inChunk(chunk, parts.flat()));
+  const now = era === 'now', F = FORGE, UP = F.up, DN = F.down, P = [], anchors = [], decals = [], add = (chunk, ...parts) => P.push(...inChunk(chunk, parts.flat()));
   const S = [0, -1], N = [0, 1], E_ = [1, 0], W_ = [-1, 0], EM = [1, 0.42, 0.16], RED = [1, 0.2, 0.09], HONEY = [0.9, 0.62, 0.34], COLD = [0.55, 0.62, 0.9], WHITE = [0.8, 0.9, 1];
   const L = (x, y, z, r, c, i) => ({ t: 'light', x, y, z, r, c, i }), deco = (mesh, x, y, z, o = {}) => ({ t: 'deco', mesh, x, y, z, ...o });
   const floor = (x, z, w, d, y = 0, mat = 'ironfloor', o = {}) => ({ t: 'floor', x, z, w, d, y, mat: 'stone', ...o, kit: { mat, cell: 100, ends: false, ...o.kit } });
@@ -39,51 +40,51 @@ export function forge(era = 'now', flags = {}) {
   const stairs = (x, z, w, d, dir, y, h, steps, mat = 'ironfloor') => ({ t: 'stairs', x, z, w, d, h, y, dir, steps, mat: 'stone', kit: { mat, tread: mat } });
 
   // ── R1 the guard room: from the yard's stair in the south to the still fire in the east door ──
-  const [G1, G2] = now ? ['sootstone', 'fortburnt'] : ['fortstone', 'lime'];
-  add('guard', floor(100, 750, 700, 650), floor(800, 1080, 100, 150), stairs(380, 675, 160, 75, 'z-', 0, 60, 5, 'sootstone'), low(64, 714, 316, 36), low(540, 714, 336, 36), low(344, 636, 36, 78), low(540, 636, 36, 78), shut(344, 636, 232, 39),
+  const G1 = now ? 'sootstone' : 'fieldstone', iron = (o = {}) => ({ kit: { cell: 50, ...o } });   // (a light grid of 50: the ways in the soot are drawn on it, env/skins.js GROUNDS.forge_*)
+  add('guard', floor(100, 750, 700, 650, 0, now ? 'slabs' : 'planks', iron()), floor(800, 1080, 100, 150, 0, 'ironfloor', iron()), stairs(380, 675, 160, 75, 'z-', 0, 60, 5, 'sootstone'), low(64, 714, 316, 36), low(540, 714, 336, 36), low(344, 636, 36, 78), low(540, 636, 36, 78), shut(344, 636, 232, 39),
     wall(60, 750, 40, 650, 'R', { mat: G1 }), wall(60, 1400, 840, 40, 'F', { mat: G1 }), wall(800, 750, 100, 330, 'LRF', { mat: G1 }), wall(800, 1230, 100, 170, 'LRF', { mat: G1 }),
-    deco('rosterstone', 450, 0, 1396), solid(330, 1330, 240, 70, 0, 280), L(450, 170, 1240, 520, now ? RED : HONEY, 1.1), L(250, 220, 960, 520, now ? EM : HONEY, 0.7), L(760, 90, 1155, 380, now ? RED : HONEY, now ? 1.2 : 0.8));
+    deco('rosterstone', 450, 0, 1396), solid(330, 1330, 240, 70, 0, 280));
 
   // ── R2 west: the passage with the three grates, the hall over the anvil ──
-  add('hub', floor(870, 500, 300, 400), floor(900, 900, 700, 500), wall(834, 500, 36, 400, 'R'), low(1206, 864, 694, 36), wall(860, 900, 40, 180, 'R', { cell: 200 }),
+  const G2 = now ? 'ironwall' : 'oldbrick', G2F = now ? 'ironfloor' : 'oldbrick', walk = now ? {} : { strips: [{ z0: 180, z1: 330, mat: 'ironfloor' }] };
+  add('hub', floor(870, 500, 300, 400, 0, now ? 'slabs' : 'oldbrick', iron({ strips: now ? [90, 210, 330].map((z) => ({ z0: z - 26, z1: z + 26, mat: 'ironfloor' })) : [{ x0: 90, x1: 210, mat: 'ironfloor' }] })), floor(900, 900, 700, 500, 0, G2F, iron(walk)), wall(834, 500, 36, 400, 'R', { mat: G2 }), low(1206, 864, 694, 36), wall(860, 900, 40, 180, 'R', { cell: 200, mat: G2 }),
     ...[[960, 590], [1080, 710], [960, 830]].map(([x, z]) => deco('fallgrate', x, 0, z, { w: 170, only: 'frame' })),
-    L(1020, 200, 640, 420, now ? EM : HONEY, 0.8), L(1250, 40, 1420, 620, now ? RED : EM, 1.2), L(1080, 240, 1080, 560, now ? [0.75, 0.6, 0.62] : HONEY, 0.7),
-    deco('bellframe', 1230, 0, 1352, { w: 130, h: 190 }), solid(1160, 1340, 18, 24, 0, 200), solid(1282, 1340, 18, 24, 0, 200), deco('candles', 1290, 0, 960, { light: { r: 190, i: 1.15, y: 24 } }));
+    L(1080, 240, 1080, 560, now ? [0.75, 0.5, 0.46] : HONEY, 0.8), deco('candles', 1290, 0, 960, { light: { r: 190, i: 1.15, y: 24 } }));
   // its north edge looks down into the hall of the anchor: a rail, and nobody over it. Tonight it runs on over the hole; that night the great stair goes down at its west end
   if (now) add('hub', deco('ironrail', 1250, 0, 1394, { w: 700 }), shut(860, 1400, 1040, 30, { y: -100, h: 1200 }), L(1750, 60, 1150, 420, RED, 0.6));
-  else add('hub', floor(900, 1400, 200, 60), deco('ironrail', 1350, 0, 1394, { w: 500 }), shut(1100, 1400, 540, 30, { y: -100, h: 1200 }), deco('ironrail', 1094, 0, 1430, { w: 60, rot: -90 * D }), shut(1100, 1400, 20, 90, { y: -100, h: 1200 }), wall(860, 1400, 40, 60, 'R'), shut(1030, 1460, 90, 20, { y: -100, h: 1200 }),
-    wall(1600, 900, 40, 500, 'L', { h: 300 }), L(990, 120, 1560, 520, EM, 1));
+  else add('hub', floor(900, 1400, 200, 60, 0, G2F, iron()), deco('ironrail', 1350, 0, 1394, { w: 500 }), shut(1100, 1400, 540, 30, { y: -100, h: 1200 }), deco('ironrail', 1094, 0, 1430, { w: 60, rot: -90 * D }), shut(1100, 1400, 20, 90, { y: -100, h: 1200 }), wall(860, 1400, 40, 60, 'R', { mat: G2 }), shut(1030, 1460, 90, 20, { y: -100, h: 1200 }),
+    wall(1600, 900, 40, 500, 'L', { h: 300, mat: G2 }), L(990, 120, 1560, 520, HONEY, 1.2));
   // the way behind the falling gate
-  const G3 = now ? 'fortburnt' : 'lime';
-  add('gateway', wall(1170, 540, 36, 360, 'LR'), floor(1206, 500, now ? 444 : 404, 200), wall(1206, 700, 444, 40, 'F', { mat: G3 }), L(1420, 130, 610, 380, now ? COLD : HONEY, 0.7)); if (!now) add('gateway', wall(1610, 500, 40, 200, 'L', { mat: G3 }));
+  const G3 = now ? 'sootstone' : 'fieldstone', white = now ? {} : { tint: [1.5, 1.42, 1.26] };   // that night: whitewashed
+  const w3 = (x, z, w, d, f) => { const q = wall(x, z, w, d, f, { mat: G3 }); return { ...q, kit: { ...q.kit, ...white } }; };
+  add('gateway', w3(1170, 540, 36, 360, 'LR'), floor(1206, 500, now ? 444 : 404, 200, 0, 'slabs', iron()), w3(1206, 700, 444, 40, 'F'), L(1420, 130, 610, 380, now ? COLD : HONEY, 0.8)); if (!now) add('gateway', w3(1610, 500, 40, 200, 'L'));
 
   // ── R3 the side gate ──
-  add('sidegate', floor(900, 100, 650, 400, 0, now ? 'fortburnt' : 'fortstone'), low(864, 64, 726, 36), wall(864, 100, 36, 400, 'R', { mat: G3 }), wall(1550, 64, now ? 100 : 40, 436, now ? 'LR' : 'L', { mat: G3 }),
-    L(1375, 200, 300, 520, now ? COLD : HONEY, now ? 1.1 : 1), L(960, 80, 300, 300, now ? RED : HONEY, 0.5));
-  add('gatewall', wall(1170, 500, 24, 40, 'F', { mat: G3 }), wall(1556, 500, 54, 40, 'F', { mat: G3 }), deco('gatehouse', F.gate.x, 0, 524, { w: F.gate.w, d: 20 }), solid(1194, 514, 56, 26, 0, 700), solid(1500, 514, 56, 26, 0, 700));
+  add('sidegate', floor(900, 100, 650, 400, 0, 'slabs', iron()), low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LR' : 'L'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.8));
+  add('gatewall', w3(1170, 500, 24, 40, 'F'), w3(1556, 500, 54, 40, 'F'), deco('gatehouse', F.gate.x, 0, 524, { w: F.gate.w, d: 20 }), solid(1194, 514, 56, 26, 0, 700), solid(1500, 514, 56, 26, 0, 700));
   add('sidegate', deco('fallgate', F.gate.x, F.gate.lift - 3, 508, { w: F.gate.w - 8, chain: 60, light: true }));
 
   // ── R7 the hall of the anchor: `deep` is what the hub and the rail see of it from above, `furnace` the rest ──
-  const [AX, AZ] = F.anvil, G7 = 'sootstone';
-  add('deep', floor(900, 1500, 1200, 1200, DN, 'ironfloor', { kit: { cell: 150 } }), wall(860, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1290, 2860, 420, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1250, 2700, 40, 200, 'R', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 40, 200, 'L', { y: DN, h: 700, mat: G7, cell: 200 }), floor(1290, 2700, 420, 160, DN),
-    deco('greatanvil', AX, DN, AZ), solid(AX - 75, AZ - 45, 150, 90, DN, 60), solid(1290, 2560, 420, 300, DN, 700), L(AX, DN + 120, 2480, 760, now ? RED : EM, 1.5), L(AX, DN + 260, 2000, 760, now ? [0.8, 0.5, 0.45] : HONEY, 0.8));
-  add('furnace', wall(860, 1500, 40, 1200, 'R', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 1500, 40, 430, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 2070, 40, 630, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), low(now ? 860 : 1030, 1464, now ? 1280 : 1110, 36, DN),
-    ...F.pillars.flatMap(([x, z]) => now || x !== 1080 || z !== 1680 ? [deco('forgepillar', x, DN, z, { r: 40 }), solid(x - 37, z - 37, 74, 74, DN, 400)] : []),
-    L(1000, DN + 160, 2300, 420, now ? RED : HONEY, 0.7), L(2020, DN + 160, 2000, 420, now ? COLD : HONEY, 0.7), L(AX, DN + 160, 1640, 560, now ? [0.7, 0.45, 0.4] : HONEY, 0.7));
+  const pillar = ([x, z]) => [deco('forgepillar', x, DN, z, { r: 30 }), solid(x - 37, z - 37, 74, 74, DN, 400)];   // thinner than its body (r 40 hid a whole man at the east door)
+  const [AX, AZ] = F.anvil, G7 = now ? 'sootstone' : 'oldbrick', G7F = now ? 'ironfloor' : 'oldbrick';
+  add('deep', floor(900, 1500, 1200, 1200, DN, G7F, { kit: { cell: 60, ...(now ? {} : { strips: [{ x0: 530, x1: 670, z0: 0, z1: 200, mat: 'ironfloor' }, { x0: 900, z0: 430, z1: 570, mat: 'ironfloor' }] }) } }), wall(860, 1500, 40, 1200, 'R', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 1500, 40, 430, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 2070, 40, 630, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), wall(860, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1290, 2860, 420, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1250, 2700, 40, 200, 'R', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 40, 200, 'L', { y: DN, h: 700, mat: G7, cell: 200 }), floor(1290, 2700, 420, 160, DN, now ? 'slabs' : 'oldbrick'),
+    deco('greatanvil', AX, DN, AZ), solid(AX - 75, AZ - 45, 150, 90, DN, 60), solid(1290, 2560, 420, 300, DN, 700), L(AX, DN + 260, 2000, 760, now ? [0.8, 0.45, 0.38] : HONEY, 0.9), ...F.pillars.filter(([, z]) => z > 2000).flatMap(pillar));
+  add('furnace', low(now ? 860 : 1030, 1464, now ? 1280 : 1110, 36, DN),
+    ...F.pillars.filter(([x, z]) => z < 2000 && (now || x !== 1080)).flatMap(pillar), L(AX, DN + 160, 1640, 560, now ? [0.7, 0.45, 0.4] : HONEY, 0.8));
   if (!now) add('furnace', stairs(F.stair.x, F.stair.z, F.stair.w, F.stair.d, 'z-', DN, 300, 20), solid(1030, 1460, 12, 300, DN, 360), wall(2140, 1890, 40, 220, 'L', { y: DN, h: 300, mat: G7 }), floor(2100, 1930, 40, 140, DN), shut(860, 1460, 40, 40, { y: -100, h: 1200 }));   // (its last 80 px are low enough to step off sideways)
 
   if (now) {
     // ── R4 the scale room and its stair ──
     const PX = F.plates[0];
-    add('scale', floor(1650, 100, 700, 540), low(1614, 64, 772, 36), wall(2350, 100, 36, 540, 'L'), wall(1610, 500, 40, 5, 'L'), wall(1610, 635, 40, 65, 'LR'), deco('sunplate', 1780, 0, 330, { plate: false }), deco('sunplate', 2240, 0, 330, { plate: false }),
-      L(1780, 160, 330, 420, [0.55, 0.85, 0.6], 0.8), L(2240, 160, 330, 420, [0.55, 0.85, 0.6], 0.8), L(2000, 260, 420, 620, [0.75, 0.8, 0.66], 0.8));
+    add('scale', floor(1650, 100, 700, 540, 0, 'ironfloor', iron({ strips: [{ x0: 260, x1: 460, z0: 330, mat: 'slabs' }, { x0: 0, x1: 260, z0: 400, z1: 540, mat: 'slabs' }] })), low(1614, 64, 772, 36), wall(2350, 100, 36, 540, 'L'), wall(1610, 500, 40, 5, 'L'), wall(1610, 635, 40, 65, 'LR'), deco('sunplate', 1780, 0, 330, { plate: false }), deco('sunplate', 2240, 0, 330, { plate: false }),
+      L(2000, 260, 360, 620, [0.6, 0.72, 0.6], 0.6));
     add('scalewall', wall(1650, 640, PX - 110 - 1650, 40, 'F'), wall(PX + 110, 640, 2386 - PX - 110, 40, 'F'), deco('scaledoor', PX, 0, 676));
     add('rail', stairs(1900, 680, 220, 220, 'z+', 0, UP, 14), floor(1900, 640, 220, 40), low(1864, 680, 36, 220, 0, 'FR'), low(2120, 680, 36, 184, 0, 'FL'));
     // ── R2 east: the rail over the hole, the foot of the corridor, the fallen plate ──
-    add('rail', floor(1900, 900, 700, 500, UP, 'ironfloor', { thick: 190 }), floor(2480, 720, 220, 180, UP, 'ironfloor', { thick: 190 }), floor(2600, 900, 64, 0.5, UP), low(2156, 864, 324, 36, UP), low(2444, 720, 36, 144, UP, 'FR'), low(2444, 684, 256, 36, UP), wall(2600, 900, 40, 500, 'L', { y: UP }),
+    add('rail', floor(1900, 900, 700, 500, UP, 'ironfloor', { thick: 190, ...iron() }), floor(2480, 720, 220, 180, UP, 'ironfloor', { thick: 190, ...iron() }), floor(2600, 900, 64, 0.5, UP), low(2156, 864, 324, 36, UP), low(2444, 720, 36, 144, UP, 'FR'), low(2444, 684, 256, 36, UP), wall(2600, 900, 40, 500, 'L', { y: UP }),
       deco('ironrail', 2190, UP, 1394, { w: 580 }), shut(1900, 1400, 580, 20, { y: -100, h: 1200 }), deco('ironrail', 1906, UP, 1330, { w: 140, rot: 90 * D }), shut(1888, 1260, 12, 140, { y: 0, h: 900 }), shut(1888, 900, 12, 20, { y: 0, h: 900 }),
       ...[0, 1, 2, 3].map((i) => floor(1588 + i * 78, 920, 78, 120, [140, 143, 146, 149][i], 'ironfloor', { thick: 12, kit: { cell: 80, skirt: false } })), deco('fallenplate', 1744, UP - 8, 980, { w: 312, d: 120, y0: -1, y1: -11 }),
-      L(2640, UP + 90, 810, 480, EM, 1.3), L(2200, UP + 200, 1100, 620, [0.85, 0.5, 0.4], 0.8), L(1960, UP + 90, 1000, 360, RED, 0.7));
+      L(2200, UP + 220, 1100, 620, [0.85, 0.5, 0.4], 0.7));
     // ── the stair rail -> R6: down to the west, a landing, back to the east ──
     add('stairhi', floor(2480, 1400, 120, 145, UP, 'ironfloor', { thick: 460 }), stairs(2240, 1425, 240, 120, 'x+', -75, 225, 15), shut(2600, 1400, 20, 160, { y: -100 }), low(2240, 1400, 240, 25, -75), low(2480, 1545, 120, 12, UP, 'F'), shut(2240, 1545, 240, 25, { y: DN, h: 1200 }));
     add('cooling', floor(2150, 1400, 90, 290, -75, 'ironfloor', { thick: 240 }), stairs(2240, 1570, 240, 120, 'x-', DN, 225, 15), floor(2480, 1570, 120, 130, DN), wall(2110, 1400, 40, 290, 'R', { y: DN, h: 460, mat: G7 }), shut(2150, 1380, 90, 20), wall(2240, 1690, 240, 10, '', { y: DN, h: 40, mat: G7 }), shut(2600, 1557, 20, 143),
@@ -98,6 +99,8 @@ export function forge(era = 'now', flags = {}) {
     }
     add('corridor', low(2700, 664, 440, 36, UP), wall(2700, 2400, 440, 40, 'F', { y: DN }), ...[1000, 1330, 1720, 2150].flatMap((z) => [deco('firevent', 2800, corridorY(z), z), deco('firevent', 3000, corridorY(z), z), L(2900, corridorY(z) + 90, z, 460, z === 2150 ? RED : EM, 1.1)]), L(2900, DN + 200, 2360, 420, [0.6, 0.5, 0.5], 0.8));
   }
+
+  dressForge({ now, UP, DN, F, add, deco, L, solid, anchors, decals });
 
   // ── who wakes where ──
   const E = (kind, x, z, group, o = {}) => ({ kind, x, z, group, wake: 'trigger', ...o }), B = (id, group, face, o = {}) => E('ember_knight', POSTS[id][0], POSTS[id][1], group, { brother: id, face, ...o }), up = !!flags.p4_seat_stone;
@@ -185,7 +188,7 @@ export function forge(era = 'now', flags = {}) {
       id: 'forge_' + era, name: '지하 대장간', wear: era, sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -7 * D, top: [0.02, 0.018, 0.024] },
       fog: now ? { color: [0.075, 0.045, 0.042], near: 1000, far: 3200, max: 0.9 } : { color: [0.12, 0.085, 0.055], near: 1000, far: 3200, max: 0.9 },
       light: now ? { ambient: [0.34, 0.29, 0.3], moon: [0.06, 0.06, 0.08], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.5, 0.34, 0.28, 2], rimK: 2.6 } : { ambient: [0.42, 0.355, 0.285], moon: [0.14, 0.12, 0.1], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.56, 0.44, 0.32, 2], rimK: 2.4 },
-      sections, hide, parts: P, decals: [],
+      ground: 'forge_' + era, trod: TROD(now, UP, DN).map((t) => ({ ...t, y: t.y + LIFT })), sections, hide, parts: P, decals: decals.map((d) => ({ ...d, y: d.y + LIFT })),
       leans: now ? [] : [{ id: 'seat', x: ST.x, z: ST.z, w: ST.w, d: ST.d, y: 0, h: ST.h, axis: 'x+', run: ST.run, secs: 0.6, when: 'done:ev6_side_clear', flag: 'p4_seat_stone', part: 'seat', top: ST.h }],
       suns: now ? [{ id: 'scale_w', x: 1780, z: 330, r: 70, does: 'plate' }, { id: 'cool_door', x: 2540, z: 1770, r: 70, does: 'door' }, { id: 'arena_n', x: 1500, z: 2380, r: 70, does: 'charge' }, { id: 'arena_s', x: 1500, z: 1760, r: 70, does: 'charge' }, ...[1000, 1330, 1720, 2150].map((z, i) => ({ id: 'cut_' + (i + 1), x: 2900, z, r: 70, does: 'flame', flame: 'f' + (i + 1), off: 'can:playAs.bran' }))] : [],
       plates: now ? [{ id: 'scale', ids: ['scale_w', 'scale_e'], pads: [{ id: 'scale_e', x: 2240, z: 330, r: 70, by: 'hero' }], hold: 1, when: 'done:ev6_scale_clear', flag: 'p4_scale_open' }] : [],

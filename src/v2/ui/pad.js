@@ -211,7 +211,8 @@ export function createPad(game, opts = {}) {
     gem(ctx, cx, cy, r, { pressed: b.down && !b.disabled, disabled: b.disabled || b.none, tint: pot ? null : b.def.tint, held: b.charge > 0 });
     if (moon) moonFace(ctx, b, cx, cy, r); if (warm) goldFace(ctx, cx, cy, r); if (hd && !pot) heat(ctx, cx, cy, r, H.k);
     ctx.globalAlpha = b.disabled || b.none ? 0.34 : moon && !b.full ? 0.4 : 1;
-    if (pot) icon(ctx, 'firepot', cx, cy, b.d * 0.74);
+    if (pot) icon(ctx, 'firepot', cx, cy + r * 0.12, b.d * 0.7);   // (its word stands on the upper rim: the thumb that holds it lies over the lower one)
+   
     else if (relief) halfSun(ctx, cx, cy + r * 0.12, r * 0.84, false);   // PIECE 4: the relief: the sign of the order, large
     else if (sun) icon(ctx, 'shield_sun', cx - r * 0.1, cy + r * 0.05, b.d * 0.66);   // PIECE 4: what he brings is his shield, as hers is the lantern
     else if (b.id === 'skill' && b.icon === 'call' && b.who === 'sera') { const g = b.d * 0.62; icon(ctx, 'lantern', cx - r * 0.1, cy + r * 0.06, g); }   // PIECE 2: what he calls is her lantern
@@ -234,7 +235,7 @@ export function createPad(game, opts = {}) {
     if (b.id === 'skill' && b.icon === 'call' && b.who !== null && !relief) bust(ctx, b, cx, cy, r);
     if (several(b) && C2.other !== null) { const q = r * 0.3, x = cx - r * 0.72, y = cy - r * 0.66; ctx.globalAlpha = b.disabled ? 0.45 : 1; faceOf(ctx, C2.other, IM[C2.other] ?? null, x, y, q, C2.able ? 'rgba(226,234,255,0.9)' : 'rgba(150,160,190,0.7)', !C2.able); restFan(ctx, x, y, q, C2.cd); ctx.globalAlpha = 1; }   // PIECE 4: there is another, and how far his rest is
     if (hd && !pot && H.k > 0) { const lw = Math.max(3, r * 0.12), a0 = -TAU / 4; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.strokeStyle = H.slip ? '#ff8a72' : COL.gold; ctx.beginPath(); ctx.arc(cx, cy, r - lw * 0.5, a0, a0 + TAU * H.k); ctx.stroke(); ctx.lineCap = 'butt'; }   // PIECE 4: how far the hold has come
-    plate(ctx, pot ? H.word : relief ? RELIEF : b.label, cx, b.pad + b.d + L.labelPx * 0.12, pot ? L.labelPx * 1.15 : L.labelPx, (moon && b.full) || warm ? GOLD_PLATE : { alpha: b.disabled || b.none ? 0.5 : moon ? 0.72 : 1 });
+    plate(ctx, pot ? H.word : relief ? RELIEF : b.label, cx, pot ? b.pad + L.labelPx * 0.3 : b.pad + b.d + L.labelPx * 0.12, pot ? L.labelPx * 1.15 : L.labelPx, (moon && b.full) || warm ? GOLD_PLATE : { alpha: b.disabled || b.none ? 0.5 : moon ? 0.72 : 1 });
     b.dirty = false; S.repaints++;
   }
   /** PIECE 4: a button that is worth more just now (the relief, the free call at a half sun, the fire-pot): the glass is warm from inside and the rim is gold - the same two as the full moon's */

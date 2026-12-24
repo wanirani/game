@@ -1,1 +1,3 @@
 # VERIFY 1, LOOK. Log (frozen copy 4f07106; start 14:44 UTC). Exact edits come below as they are tried, worst first within each batch.
+- 14:50 NOTE for all who take pictures: tools/v2/world2_shot.mjs (scene v2c) does NOT load the west's own sky: it shows the graveyard of chapter 1 with a cathedral and TWO moons. In the game (v2g) the sky is right. Judge the west only in v2g: node /tmp/claude-0/v4/verify1/look/shot.mjs <tree> <out> '[["name","west_now",x,z,"flags"]]' [device].
+- 14:50 22 pictures of the west seen in the game's scene. 1697 is good (warm, clear, full). Tonight: road and ranch good behind the fog; the YARD is the poor one. Edits for it are being tried now.

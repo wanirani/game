@@ -163,12 +163,21 @@ function begin(S, e, c, id) {
 /** the sun of the hall he stands by, or a cell: only then the first charge comes */
 function ready(S, h) { if (h.reso >= 1) return true; const M = S.sunMarks; if (M) for (let i = 0; i < M.length; i++) { const m = M[i]; if (m.off) continue; const dx = m.x - h.x, dz = m.z - h.z; if (dx * dx + dz * dz < 52900) return true; } return false; }
 function due(S, c, h) { if (c.must || c.first === 'charge') return true; if (c.part === 1) return c.since === c.count ? c.count >= 5 || (c.count >= 3 && ready(S, h)) : c.since >= 3; return c.part === 2 ? c.since >= 2 : c.since >= (c.missed > 0 ? 1 : 2); }
+/** Bran stands in the lane, before or close behind the hunter: whoever of the two the charge reaches first, it is the shield it runs into (ally.js alone covers nobody who stands nearer to the foe than he does) */
+function covered(S, e, a) {
+  const A = S.ally; if (A === undefined || !A.on || A.state !== 'stand' || A.taken) return false;
+  const dx = A.x - e.x, dz = A.z - e.z, f = dx * e.dirX + dz * e.dirZ, l = dz * e.dirX - dx * e.dirZ; if (f < -30 || f > 210 || l > 85 || l < -85 || Math.abs(A.y - e.y) > 90) return false;
+  if (f > e.r + A.r + 28) { const h = S.hero, hx = h.x - e.x, hz = h.z - e.z, g = hx * e.dirX + hz * e.dirZ; if (h.dead || g < -20 || g > a.box.f1 + h.r + 16 || Math.abs(hz * e.dirX - hx * e.dirZ) > a.box.side + h.r) return false; }   // (a tick ahead of the blow)
+  e.hitDone = true; A.taken = true; A.takenT = 0; A.jolt = 1; const d = Math.sqrt(dx * dx + dz * dz) || 1; A.joltX = dx / d; A.joltZ = dz / d; A.hits++; if (A.mark === null) { A.dirX = -dx / d; A.dirZ = -dz / d; }
+  S.hooks.spark?.(A.x - (dx / d) * 26, A.y + 62, A.z - (dz / d) * 26, 'guard'); openClasp(S, e, TUNE.bran.meet.open, 'bran'); S.emit('ally', A, 'great', e); S.emit('shake', 9); S.stop = Math.max(S.stop, 0.07); return true;
+}
 function strike(S, e, dt, c) {
   const a = e.atk, t0 = e.stateT;
   if (a.rings === true) { e.hitDone = true; while (c.laid < 2 && t0 >= a.windup + c.laid * a.strike) { const q = c.rings[c.laid]; q.on = true; q.r = RING.r0; q.y = e.gy; q.hit = false; c.laid++; S.emit('ring', { id: e.kid, n: c.laid }); S.emit('shake', 9); S.hooks.spark?.(c.ax, e.gy + 60, c.az, 'slam'); } }
   else if (a.burn !== undefined && c.laid === 0 && t0 >= a.windup + a.strike * 0.5) {
     c.laid = 1; let q = c.fires[0]; for (let i = 0; i < 4; i++) if (!c.fires[i].on) { q = c.fires[i]; break; } q.on = true; q.x = e.x + e.dirX * 40; q.z = e.z + e.dirZ * 40; q.dx = e.dirX; q.dz = e.dirZ; q.len = a.burn.len - 40; q.y = e.gy; q.t = 0; q.life = a.burn.life; q.hit = e.hitDone; S.emit('burn', { id: e.kid, x: q.x, z: q.z, dx: q.dx, dz: q.dz, len: q.len, life: q.life });
   }
+  if (a.charge === true && t0 + dt >= a.windup && t0 < a.windup + a.strike && !e.hitDone && covered(S, e, a)) return;
   S.runAttack(e, dt);
   if (e.state !== 'attack' && a.charge === true && !c.answered) { c.missed++; c.answered = true; if (c.missed === 2 && !c.hint) { c.hint = true; S.emit('sunHint', { id: 'arena_n' }); } }   // nobody met it
 }

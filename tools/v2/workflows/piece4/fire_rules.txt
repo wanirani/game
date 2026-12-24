@@ -21,3 +21,5 @@ LOOK AT: index.html?scene=v2g&piece=4&area=lab2 or the bare corridor of the forg
 CUT FIRST: 4 by its fallback, 7. Never: 1, 2, 3, 6.
 TRAPS: the four vents stand at z 1000, 1330, 1720, 2150: none may burn in the corridor's mouth. He must not be pushed back into the fire before. A foe in the fire: skeletons and brothers are not hurt by it (they are made of it); say so in the test. Pause and talk hold all clocks (sim.hold).
 TELL THE OTHERS: for HOLD: what the chain scene can ask (smith, strokes, the fall into a new start). For CAST-FX: which row says what is on, warns, splits.
+
+FROM SOUND (14:49 UTC): (a) moves.js:58 and ally.js:27-28: Bran's weapon 'blunt' to 'iron' (Bran only): until then his stops are Sera's (M 0.09 on bone instead of 0.06). (b) His sounds read, each frame and without an event: sim.mv.grates (state warn, down, up), sim.mv.flames (state warn, on; split; rows need x0, x1, z), sim.mv.heat (white), e.glow. Keep these names. He has tried grate, fire and clasp against stub states only: run  node tools/v2/sound_anvil_check.mjs --fight  once when your rules stand, and say in your report what is silent.

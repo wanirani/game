@@ -1,3 +1,4 @@
 # LANE UI (piece 4), started 14:41 UTC; box ends about 16:41
 - 14:44 briefs, sheet 1/2.2/6/7/8.5/9/10.5, reports of call, bran, switch, story, host read
 - 14:42 icons firepot, hammer, shield_sun drawn in code in icons.js (story_check finds them)
+- 14:52 Step 1 in code (pad.js, wheel.js, index.js, dialog.js): 등불/방패/교대, gold rim when free, state.hold (fills, trembles, closing ring, fire-pot). Steps 2 and 3 in code (hud.js: lock, clasp line, stop pins, red mark, seven shields). New tool tools/v2/ui_piece4.mjs (made-up states, thumb drawn, touch checks): 57 ok, 1 failed (phone2, a touch beside the held button), looked at buttons large: good. Decided: the talk box shrinks to leave the held button free and its pages turn by themselves while state.hold is there; the word 「불씨통」 stands on the UPPER rim (a thumb lies over the lower one).

@@ -215,7 +215,7 @@ function shove(S, h, x, z, step) {
 }
 /** FIRE-RULES: on a half sun he stands in the middle of the way for as long as he is needed: who walks straight against his back is led round him, close by, on the side he is on already (so a thumb that only pushes forward passes the fire in his lee) */
 function roundHim(S, A, h, dt) {
-  if (h.dead || S.hold || !h.onGround || h.act !== null || h.move !== null || h.dashT > 0 || h.hurtT > 0 || !(h.m > 0.3)) return; const dx = A.x - h.x, dz = A.z - h.z, d = Math.sqrt(dx * dx + dz * dz); if (d > 50 || d < 1e-3) return;
+  if (h.dead || S.hold || !h.onGround || h.act !== null || h.move !== null || h.dashT > 0 || h.hurtT > 0 || !(h.m > 0.3)) return; const dx = A.x - h.x, dz = A.z - h.z, d = Math.sqrt(dx * dx + dz * dz); if (d > 58 || d < 1e-3) return;
   const f = (dx * h.ux + dz * h.uz) / d; if (f < 0.35) return; const c = h.ux * dz - h.uz * dx, s = c < 0 ? 1 : c > 0 ? -1 : 1, v = 200 * h.m * dt * f; S.qx = (dz / d) * -s * v; S.qz = (dx / d) * s * v; S._mq(h);
 }
 function land(S, C, A, h) {

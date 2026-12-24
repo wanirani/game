@@ -118,3 +118,34 @@ export function seraBot(sim, inp, st) {
   if (b.stagger > 0.3) { if (d > b.r + 56) { inp.mx = ux; inp.mz = uz; } else if (st.cd <= 0) { inp.attack = true; st.cd = 0.28; } return; }
   if (d < 260 && h.callCd > 1.2) { inp.mx = -ux; inp.mz = -uz; }
 }
+/**
+ * PIECE 4: the captain in the crimson armour (play/gareth.js). Calls Bran into the lane of every charge (his own cell, or free by a half sun and in the third part), parries the cut, guards the shoulder and the chain, steps
+ * aside of the axe and strikes while it sticks, jumps the rings of the anvil, keeps out of the fire, rings long when he kneels. st = { cd, g, late } kept between ticks. opts.miss (0..1): how many charges he answers too late
+ * (the beginner of the proof: 0.67); opts.rng for that
+ */
+export function captainBot(sim, inp, st, opts = {}) {
+  const h = sim.hero, dt = 1 / 60, c = sim.cap; st.cd = (st.cd ?? 0) - dt; st.g = (st.g ?? 0) - dt;
+  inp.mx = 0; inp.mz = 0; inp.attack = false; inp.dash = false; inp.guard = false; inp.skill = false; inp.skillHeld = false; inp.bell = false; inp.bellHeld = false; inp.jump = false; inp.attackHeld = false; inp.ult = false;
+  const e = sim.enemies.find((q) => q.def.boss && !q.dead && q.state !== 'dead'); if (!e || h.dead) return;
+  if (h.act === 'ring' && !h.actDone) { inp.bellHeld = true; return; }
+  if (h.act || h.hurtT > 0) return;
+  const dx = e.x - h.x, dz = e.z - h.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, a = e.state === 'attack' ? e.atk : null, to = (x, z, k = 1) => { const q = Math.hypot(x, z) || 1; inp.mx = (x / q) * k; inp.mz = (z / q) * k; };
+  if (e.kneel > 0) { if (d > 150) to(dx, dz); else if (h.bellOk) { inp.bell = true; inp.bellHeld = true; } return; }
+  for (const q of c.rings) if (q.on && !q.hit) { const r = Math.hypot(h.x - c.ax, h.z - c.az); if (r - q.r > 10 && r - q.r < 85 && h.onGround) { inp.jump = true; inp.jumpHeld = true; return; } }
+  inp.jumpHeld = true;
+  const inFire = c.fires.find((q) => { if (!q.on) return false; const x = h.x - q.x, z = h.z - q.z, f = x * q.dx + z * q.dz, l = z * q.dx - x * q.dz; return f > -20 && f < q.len + 20 && Math.abs(l) < q.half + 22; });
+  if (a && a.charge && e.phase !== 'recover') {
+    if (st.atk !== e.stateT && e.stateT < (st.t0 ?? 0)) st.late = (opts.rng ?? Math.random)() < (opts.miss ?? 0); st.t0 = e.stateT;
+    const A = sim.ally, stands = A && A.on && A.state === 'stand' && !A.taken, can = sim.chooser && (h.reso >= 1 || sim.chooser.free) && h.callCd <= 0;
+    if (stands || (A && A.sign)) { const vx = h.x - A.x, vz = h.z - A.z; if (vx * -e.dirX + vz * -e.dirZ > -20) to(e.dirX * 80 + (A.x - h.x), e.dirZ * 80 + (A.z - h.z), 0.6); return; }   // behind him
+    if (can && e.phase === 'windup' && e.stateT > (st.late ? 1.0 : 0.3)) { if (d > 130 || e.stateT > 0.55) { inp.skill = true; return; } }
+    if (e.phase === 'windup' && can) { if (d < 170) to(-dx, -dz); return; }
+    const l = dz * e.dirX - dx * e.dirZ; to(e.dirZ * (l > 0 ? 1 : -1), -e.dirX * (l > 0 ? 1 : -1)); if (e.phase === 'strike' && d < 260 && h.rollCd <= 0) inp.dash = true; return;   // nobody comes: out of the lane
+  }
+  if (a && a.id === 'chop' && e.phase !== 'recover') { const l = -dz * e.dirX + dx * e.dirZ; if (Math.abs(l) < 74) { to(-e.dirZ * (l > 0 ? 1 : -1) + ux * 0.4, e.dirX * (l > 0 ? 1 : -1) + uz * 0.4); return; } }
+  else if (a && e.phase !== 'recover' && (a.id === 'cut' || a.id === 'shoulder' || a.id === 'chain')) { const left = a.windup - e.stateT; if (left < 0.13 && left > -0.2) { if (!st.up) { inp.dash = true; st.up = true; } inp.guard = true; st.g = 0.16; return; } }
+  if (st.g > 0) { inp.guard = true; return; } st.up = false;
+  if (inFire) { const x = h.x - inFire.x, z = h.z - inFire.z, l = z * inFire.dx - x * inFire.dz, s = l < 0 ? -1 : 1; to(-inFire.dz * s, inFire.dx * s); return; }
+  if (c.rim.state > 0) { const m = 120; if (h.x < c.x0 + m) { to(1, uz * 0.5); return; } if (h.x > c.x1 - m) { to(-1, uz * 0.5); return; } if (h.z < c.z0 + m) { to(ux * 0.5, 1); return; } if (h.z > c.z1 - m) { to(ux * 0.5, -1); return; } }
+  if (d > e.r + 78) to(dx, dz); else if (st.cd <= 0) { inp.attack = true; st.cd = 0.28; }
+}

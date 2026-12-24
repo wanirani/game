@@ -105,11 +105,11 @@ async function staged() {
       hud.callout(vw() * 0.55, 0, vh() * 0.47, '튕겨냄', 'parry'); hud.callout(vw() * 0.27, 0, vh() * 0.42, '막음', 'guard');
     }
   }
+  if (freeze) for (let i = 0; i < 260; i++) hud.update(1 / 60, S);    // a frozen capture starts after the place-name banner has gone
+  setup();
   // PIECE 4: ?st=<json>: laid over the scripted state (hold, reliefNear, strokes, boss, objective ...) · ?call=bran,sera[,free][,rest]: who can be called, the first is on the button · ?teach=<id of TEXT.prompts>
   if (Q.get('st')) { const o = JSON.parse(Q.get('st')); if (o.pad) { S.pad = { ...S.pad, ...o.pad }; delete o.pad; } Object.assign(S, o); }
   if (Q.get('call')) { const w = Q.get('call').split(','), ids = w.filter((q) => q === 'bran' || q === 'sera'), n = ids.length, up = Math.max(0, ids.indexOf('sera')); S.pad.skill = { mode: 'call', cd: 0, call: { n, ids, who: 0, other: n > 1 ? 1 : -1, up, left: n > 1 ? 1 - up : up, rest: new Float64Array([0, w.includes('rest') ? 0.6 : 0, 0, 0]), able: new Uint8Array([1, w.includes('rest') ? 0 : 1, 0, 0]), free: w.includes('free'), on: w.includes('open'), moved: false, choice: 0, pick: undefined, mirror: false } }; }
-  if (freeze) for (let i = 0; i < 260; i++) hud.update(1 / 60, S);    // a frozen capture starts after the place-name banner has gone
-  setup();
   if (Q.get('teach')) { const pr = (await import('/src/v2/data/p4_tables.js')).P4_TEXT.prompts, id = Q.get('teach'), q = pr[id]; hud.lesson(q.tip, { id, label: q.label, action: q.action }); }
   for (let i = 0; i < (freeze ? 30 : 2); i++) hud.update(1 / 60, S);   // let banners and toasts fade in
   if (freeze && hud.dialogOpen) { hud.advanceDialog(); hud.update(1 / 60, S); }   // a frozen capture shows the whole page

@@ -6,3 +6,4 @@ Form: number · UTC time · exact place · old line · new line · why · "off" 
    a) old: `(C.list[i] === 'bran' ? C.kind > 0 : S.stand !== null)` · new: `(C.list[i] === 'bran' ? C.kind > 0 || S.callFree === true : S.stand !== null)`
    b) show(): old: `C.free = C.list[C.who] === 'bran' && C.kind > 0;` · new: `C.free = C.list[C.who] === 'bran' && (C.kind > 0 || S.callFree === true);`
    c) look(): old: `  const w = kind > 0 && (si < 0 || bd <= C.ld) ? bi` · new: `  const w = bi >= 0 && S.callFree === true ? bi : kind > 0 && (si < 0 || bd <= C.ld) ? bi`
+- 14:53 UTC (GARETH, no line asked) gareth.js: part I plays; so do II and III (cut version).

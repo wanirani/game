@@ -21,3 +21,13 @@ LOOK AT, large: Bran under the gate; the hand; Bran on the stone; the first reli
 CUT FIRST: 7 (then a still camera), 8, the shortening of later reliefs. Never: 2, 3, 4, 5.
 TRAPS: dispatch() starts every sequence that matches. gotoArea and bellCross are the last step of a sequence. A group whose brother went home may not wake again on a return (_stirred, storyhost.js:152). index.js: _keepNight :663, groupLeft :377, group.clear :976. A repair of a condition in src/v2/data is yours, but the words are not. Change a condition in the sheet's table too, and run piece2_sheet_check --piece 4.
 TELL THE OTHERS: the list of "hand" at the end; how a scene inside a fight is held; where saves are missing; what HOLD must know.
+
+FROM SOUND (his REPORT, 14:49 UTC; he is finished, src/v2/feel/** and game/ambience.js belong to nobody now). Put these in FIRST, five minutes, each checked against the code as it stands:
+ 1. index.js, the hook `event`, beside sc.night.event(name, a, b):  if (sc.host?.piece >= 4) sc.amb.event(name, a, b);   (without it hook, kneel, relief, plate shut, heat and clasp are silent)
+ 2. index.js, skinOf, before the final null:  e.kind === 'ember_knight' || e.kind === 'gareth' ? (e.glow >= 0.5 ? 'ember' : 'iron') :   (take IRON.bright of play/iron.js for 0.5; without it black and glowing iron sound alike)
+ 3. the api of storyhost.js:  reliefTell(arg, done): const s = sc.amb.tell(); then done after s seconds ON THE SCENE'S OWN CLOCK (not setTimeout: pause and a load must hold and drop it); return true.   (without it the plate turns and the story goes on at once)
+ 4. parts.js:150:  const e = PART_SOUND[p.c.sound]?.[end ? 1 : 0] ?? (!end && feel.has(p.c.sound) ? [p.c.sound, 1, 1] : null);
+ (4 of his list, weapon 'blunt' -> 'iron' for Bran in moves.js:58 and ally.js:27-28, is FIRE-RULES' and stands in his brief.)
+ Test: node tools/v2/sound_anvil_check.mjs and --rest; chapter5_play over the yard: page errors 0.
+FROM STORY (his REPORT): after a crossing two banners 「오늘 밤이 달라졌다」 came in one tick (HOST was mending it at 14:40, look at his REPORT); api hold(opts, done) and heldBy(opts|null) are HOLD's in round 3: until then the steps pass at once.
+HOST's bot walks e_card_r2_open -> ev6_forge_enter with 32 beats, 0 helps, 194 s (14:43): rows 1 to 25 are in good shape, do not spend more than 20 minutes there.
