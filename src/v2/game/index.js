@@ -1694,7 +1694,7 @@ export default class V2Game extends Scene {
   /** things that lie on the ground: stains, light pools, prop shadows, character shadows, attack warnings */
   _decals(b, a) {
     const W = this.W, E = W.env, S = this.spr, c = this.cam, sim = this.sim, t = sim.time ?? 0, g = S.glow, bl = S.blob, tx = c.tx, tz = c.tz;
-    const D = E.decals;
+    const D = E.decals, HD = this._hide;   // PIECE 4: HD = the rooms the picture must not show now (AREA_FORMAT 18.9): their stains, pools and lamp halos stay out with them
     for (let i = 0; i < D.length; i++) {
       const d = D[i]; if (Math.abs(d.x - tx) > 1500 || d.z - tz < -700 || d.z - tz > 2600) continue; if (HD !== null && d.chunk !== undefined && HD.includes(d.chunk)) continue;
       const uv = S[d.k]; if (!uv) continue;
@@ -1741,7 +1741,7 @@ export default class V2Game extends Scene {
   }
   /** lamp halos (camera facing, additive); without effects (WebGL1) the shots are drawn here too */
   _glows(b) {
-    const E = this.W.env, R = this.camR, U = this.camU, g = this.spr.glow, c = this.cam, t = this.sim.time ?? 0, P = this.P12, G = E.fx.glows, ex = this.eye[0];
+    const E = this.W.env, R = this.camR, U = this.camU, g = this.spr.glow, c = this.cam, t = this.sim.time ?? 0, P = this.P12, G = E.fx.glows, ex = this.eye[0], HD = this._hide;
     if (this.wins) writeWindows(b, this.wins.air, c.tx, c.tz);   // LIGHT: the shafts
     for (let n = 0; n < G.length; n++) {
       const s = G[n]; if (Math.abs(s.x - c.tx) > 1700 || s.z - c.tz < -700 || s.z - c.tz > 2600) continue; if (HD !== null && s.chunk !== undefined && HD.includes(s.chunk)) continue;
