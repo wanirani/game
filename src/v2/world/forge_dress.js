@@ -34,7 +34,7 @@ export function dressForge(k) {
 
   // ═════════ R2 west, the hub ═════════ great thing: the look down, over the rail to the anvil before the furnace. Nothing tall stands in it
   const grate = (chunk, x, y, z, w = 150, d = 92, r = 330, i = 1.5) => add(chunk, deco('floorgrate', x, y, z, { w, d }), L(x, y + 34, z, r, now ? RED : COPPER, i));
-  add('hub', { t: 'prop', mesh: 'roadbell', x: 1230, z: 1352, h: 168, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: { r: 210, i: 0.9, y: 120, c: now ? [0.6, 0.86, 0.9] : [1, 0.82, 0.5] } });
+  add('hub', { t: 'prop', mesh: 'roadbell', x: 1230, z: 1352, h: 168, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: { r: now ? 330 : 210, i: now ? 2.1 : 0.9, y: 120, c: now ? [0.6, 0.86, 0.9] : [1, 0.82, 0.5] } });
   grate('hub', 1420, 0, 1080, 170, 104, 360, now ? 1.9 : 1.1); grate('hub', 1080, 0, 1290, 130, 84, 300, now ? 1.6 : 0.8); grate('hub', 1020, 0, 770, 130, 60, 280, now ? 1.3 : 0.8);
   add('hub', deco('tramrail', now ? 1262 : 1250, 0, 1215, { l: now ? 700 : 690 }), deco('wallpipes', 901, 0, 990, { rot: W, w: 170, y0: 130, drop: false }), deco('wallpipes', 901, 0, 725, { rot: W, w: 290, y0: 150 }));
   if (now) {
@@ -72,8 +72,8 @@ export function dressForge(k) {
     add('scale', L(2010, 210, 470, 420, [0.7, 0.95, 0.76], 0.9));
 
     // ═════════ R2 east, the rail ═════════ soot, the glare out of the corridor; great thing: the red still chain that holds the bellows open
-    grate('rail', 2200, UP, 1180, 170, 100, 360, 1.7); add('rail', deco('floorgrate', 2470, UP, 1010, { w: 130, d: 84, hot: 0.8 }), deco('tornedge', 1900, UP, 1220, { l: 350, side: -1 }), deco('tunnelrib', 2690, UP, 812, { rot: W, w: 172, h: 200, lamp: false }), deco('wallpipes', 2599, UP, 1180, { rot: E, w: 400, y0: 150 }), deco('floorcracks', 2060, UP, 1090, { l: 260, a: -0.4, n: 2 }), deco('coalspill', 2330, UP, 1300, { w: 260, d: 110, n: 34, hot: 0.2 }),
-      ...(flags.p4_corridor_out ? [L(2680, UP + 80, 800, 420, [0.5, 0.52, 0.66], 0.8)] : [L(2680, UP + 80, 800, 620, EM, 2.6), L(2560, UP + 60, 900, 380, EM, 1.4)]), L(2330, UP + 60, 1330, 300, RED, 1.3), L(1960, UP + 120, 1150, 320, RED, 1.2));
+    grate('rail', 2200, UP, 1180, 170, 100, 290, 3.4); add('rail', deco('floorgrate', 2470, UP, 1010, { w: 130, d: 84, hot: 0.8 }), deco('tornedge', 1900, UP, 1220, { l: 350, side: -1 }), deco('tunnelrib', 2690, UP, 812, { rot: W, w: 172, h: 200, lamp: false }), deco('wallpipes', 2599, UP, 1180, { rot: E, w: 400, y0: 150 }), deco('floorcracks', 2060, UP, 1090, { l: 260, a: -0.4, n: 2 }), deco('coalspill', 2330, UP, 1300, { w: 260, d: 110, n: 34, hot: 0.2 }),
+      ...(flags.p4_corridor_out ? [L(2680, UP + 80, 800, 420, [0.5, 0.52, 0.66], 0.8)] : [L(2680, UP + 80, 800, 620, EM, 2.6), L(2560, UP + 60, 900, 380, EM, 1.4)]), L(2330, UP + 60, 1330, 260, RED, 0.6), L(1960, UP + 120, 1150, 300, RED, 0.5));
     thing('rail', 'coalheap', 2420, UP, 1352, { w: 130, d: 66, hot: 0.12 }, 124, 60, 34); thing('rail', 'fortrubble', 2016, UP, 1328, { flip: true, tint: [0.44, 0.36, 0.36] }, 190, 96, 60); thing('rail', 'greatbellows', 2530, UP, 1130, { rot: E, open: 1 }, 104, 190, 120); mark('scorch', 2540, 840, 110, 70, UP); mark('ash', 2140, 960, 130, 60, UP); mark('ash', 2300, 1100, 110, 70, UP); mark('scorch', 2010, 1250, 90, 90, UP);
   }
 

@@ -55,7 +55,7 @@ export const KMATS = {
   wall97: { tex: 'k_wall97', tile: 300, tint: [1, 0.97, 0.93] },
   rosetile: { tex: 'k_rosetile', tile: 240, tint: [1.05, 1.0, 1.0] },
   oldbrick: { tex: 'k_oldbrick', tile: 146, tint: [1.0, 0.97, 0.96] },
-  // PIECE 4 (ENV_KIT 28): the forge under the fort and the fort itself. No row of FOLDS names them: they are drawn with their own pictures
+  // PIECE 4 (ENV_KIT 28): the forge under the fort and the fort itself. FOLDS names one alone, k_soot, for its smallest strips: else they are drawn with their own pictures
   ironwall: { tex: 'k_iron', tile: 236, tint: [1.0, 1.0, 1.04] },              // riveted plates, rust run down from the bolts (a course is 59 high)
   livecoals: { tex: 'k_coals', tile: 150, tint: [1, 1, 1] },                  // living coals (forgegen.js; drawn as light)
   ironfloor: { tex: 'k_ironfloor', tile: 216, tint: [1.0, 1.0, 1.02] },        // worn floor plates, 72 square
@@ -102,6 +102,7 @@ export const FOLDS = [
   ['brick', 120, ['fieldstone', 'stone']],
   ['k_flag', 100, ['slabs', 'stone']],          // a short strip of flagstones beside mossy slabs
   ['k_slate', 12, ['stone', 'fieldstone']],     // a sliver of slate (a prop's little roof): a whole house roof stays slate
+  ['k_soot', 20, ['stone']],                  // PIECE 4: a strip of soot stone (12 triangles in the hub, 6 on the stair) cost a draw each at the rail
 ];
 /** counts = Map('chunk|texture' -> triangles) from a counting pass -> { chunk: { texture: look-alike material name } } */
 export function foldPlan(counts) {

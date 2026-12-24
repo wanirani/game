@@ -16,7 +16,14 @@ function spill(G, x, y, z, o = {}) {
   const w = (o.w ?? 160) / 2, d = (o.d ?? 90) / 2, n = Math.round((o.n ?? 22) * 0.62), H = o.h ?? 0, S = o.s ?? 1, y0 = y, sd = o.seed ?? x * 0.13 + z * 0.07, hot = o.hot ?? 0;
   for (let i = 0; i < n; i++) { const a = i * 2.39996 + sd, r = Math.sqrt((i + 0.3) / n), cx = x + Math.cos(a) * w * r, cz = z + Math.sin(a) * d * r, s = S * lerp(8.4, 3.4, r) * (0.7 + 0.6 * hash(i, sd)), y = y0 + H * Math.max(0, 1 - r * r) - (H ? s * 0.5 : 0), h = hash(i + 5, sd) < hot, q = 0.72 + 0.5 * hash(i, 9);
     const foot = (p) => { const k = Math.max(0, 1 - (p[1] - y) / (s * 0.6)); return [0.05 + 0.75 * k, 0.045 + 0.085 * k, 0.05 + 0.02 * k]; };   // a coal that still lives: black above, red where it lies on the others
-    G.lathe('white', cx, cz, [[s, y + 0.2], [s * 0.78, y + s * 0.62], [0, y + s * 0.9]], 5, { sq: q, keep: true, ...(h ? { emis: foot, fog: 0.5 } : { tint: hash(i, 3) > 0.6 ? [0.2, 0.19, 0.215] : [0.12, 0.115, 0.135], vary: 0.3 }) }); }
+    if (h) G.lathe('white', cx, cz, [[s, y + 0.2], [s * 0.78, y + s * 0.62], [0, y + s * 0.9]], 5, { sq: q, keep: true, emis: foot, fog: 0.5 }); else broken(G, cx, y, cz, s, q, i + sd, hash(i, 3) > 0.6 ? [0.14, 0.134, 0.155] : [0.095, 0.092, 0.11]); }
+}
+/** one dead coal: a broken stone of flat faces, each lit by the way it looks (a face towards the light shines like glass, the one away from it is black): 16 triangles */
+function broken(G, x, y, z, s, q, sd, T) {
+  const m = 5, ring = (r, h, k) => Array.from({ length: m }, (_, i) => { const a = (i + 0.5 * hash(k, sd)) / m * 6.2832 + sd * 1.7, e = r * (0.8 + 0.4 * hash(i + k * 7, sd)); return [x + Math.cos(a) * e, y + h * (0.8 + 0.4 * hash(i * 3 + k, sd + 2)), z + Math.sin(a) * e * q]; }), A = ring(s, 0.2, 1), B = ring(s * 0.86, s * 0.52, 2), C = [x + s * 0.2 * (hash(sd, 4) - 0.5), y + s * (0.78 + 0.2 * hash(sd, 5)), z], mid = [x, y + s * 0.2, z];
+  const t = (a, b, c, i) => { let n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])]; const l = Math.hypot(...n) || 1, g = [(a[0] + b[0] + c[0]) / 3 - mid[0], (a[1] + b[1] + c[1]) / 3 - mid[1], (a[2] + b[2] + c[2]) / 3 - mid[2]], f = (n[0] * g[0] + n[1] * g[1] + n[2] * g[2] < 0 ? -1 : 1) / l; n = [n[0] * f, n[1] * f, n[2] * f];
+    const k = 0.42 + 1.15 * Math.max(0, n[0] * -0.42 + n[1] * 0.78 + n[2] * -0.46) ** 2 + (hash(i, sd + 7) > 0.86 ? 0.7 : 0), M = [k, k, k * 1.05]; G.tri('white', a, b, c, n, { tint: T, vary: 0, keep: true, mul: [M, M, M] }); };
+  for (let i = 0; i < m; i++) { const j = (i + 1) % m; t(A[i], A[j], B[j], i); t(A[i], B[j], B[i], i); t(B[i], B[j], C, i + 5); }
 }
 
 define({
