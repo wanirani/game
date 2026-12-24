@@ -367,6 +367,7 @@ export const P4_EVENTS = [
     ['setFlag', 'p4_hammer_lent'],
     ['if', ['can:playAs.bran'], [
       ['playAs', 'bran'],
+      ['candle', 0],                              // (whole when he takes over: four fights in the corridor and no candle before its end)
       ['banner', 'section', B.play_bran.title, B.play_bran.sub],
       ['prompt', 'bran_guard'],
       ['objective', 'walk_fire'],

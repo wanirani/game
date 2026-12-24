@@ -89,7 +89,7 @@ export const STEPS4 = [
   R4('post_bern', 'HOLD Bern and a smith', undefined, [2060, 1000], undefined, 26, real('forge_now', 'post_bern', { ...F2, p4_ian_sent: true, p4_dit_sent: true }, { ...CALL, rest: 1 })),
   R4('chain_waves', 'HOLD chain 1697: 10 c. 2 smiths', [1100, 600], [500, 300], [...by(PC, 0, 0, [240, 240], [240, 360], [800, 300], [800, 200]), ...by(PC, 1, { left: 1 }, [820, 240], [820, 360], [220, 300], [220, 400]), ...by(PC, 2, { left: 1 }, [820, 180], [220, 240]), [SM, 260, 300, 1, undefined, { left: 1 }], [SM, 860, 300, 2, undefined, { left: 1 }]], 55, { call: 1 }),
   R4('gap_bats', 'the gap: 7 bats', undefined, [1480, 1150], undefined, 8, real('forge_now', 'gap_bats', F3, CALL)),
-  R4('corridor_bones', 'BRAN: 5 soldiers in a row', [1100, 400], [240, 200], by(SK, 0, 0, [560, 80], [560, 140], [560, 200], [560, 260], [560, 320]), 10, { hero: 'bran' }),
+  R4('corridor_bones', 'BRAN: 5 soldiers in a row', [1100, 400], [240, 200], by(SK, 0, 0, [560, 80], [560, 140], [560, 200], [560, 260], [560, 320]), 10, { hero: 'bran', fresh: 1 }),
   R4('post_loren', 'BRAN: Loren runs', [1000, 400], [260, 200], [bro('loren', 620, 200)], 14, { hero: 'bran' }),
   R4('post_markus', 'BRAN: Markus', [1000, 400], [260, 200], [bro('markus', 480, 200)], 14, { hero: 'bran' }),
   R4('fire_bones', 'BRAN: 6 in the last fire', [1000, 400], [260, 200], by(SK, 0, 0, [560, 90], [560, 200], [560, 310], [620, 90], [620, 200], [620, 310]), 12, { hero: 'bran', rest: 1 }),
@@ -210,6 +210,7 @@ async function lab() {
     for (let i = 0; i < LIST.length; i++) {
       const S = LIST[i]; if (PIECE >= 2 && (CUT ? S.id === 'chapel_sera' || S.id === 'bride_bind' || S.id === 'chapel_door' : S.id === 'chapel_weep' || S.id === 'bride')) continue;   // (one chapel, one bride: hers, or with --cut 1 the ones where she is only called)
       if (S.breath) st.hp = Math.min(st.hpMax, st.hp + st.hpMax * (CHECK ? S.breath : 0));   // (chapter.js TEAR_HEAL; before this lane: nothing)
+      if (S.fresh) st.hp = st.hpMax;   // (candle 0: the story heals him there)
       const before = i;
       if (i && LIST[i - 1].area !== S.area) area0 = i;
       const m = await fight(S, who, seed * 53 + i, st, haveRest || !!CHECK || i > 4); out.t += m.t; out.dr += m.dr; out.deaths += m.deaths; if (m.deaths) out.at[S.id] = (out.at[S.id] ?? 0) + m.deaths; coins += m.coins; out.by[S.id] = m.deaths;
