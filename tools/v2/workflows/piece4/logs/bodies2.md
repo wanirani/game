@@ -20,3 +20,11 @@
     hauled by Bran: `kneel_down`/`relieve`; met charge: `press` (BRAN's branposes.js) · kneel -> `relieve` 1.6 then `relieved`; film bare_face -> clip `bare_face` 6 s: helm off with `actor.helm = false` at 2.1, he lifts his face 2.9-4.4.
   The axe has two new holds: 'trail' (drawn along the floor, its head on the ground whatever the pose) and 'low' (struck: out to his right, clear of the horns: stagger, hit_light, hit_heavy, stun). hold.want = 'trail' | 'low' works too.
   Shoulder plates of Gareth and Bran: tools/v2/body4_stiff.py (run ONCE on each; the files keep their size, only weights).
+- 13:26 (clock) STEPS 4-7 built (looked at near and in strips).
+  GRETA: hold 'staff': the fork's butt stands on the floor on her right while she stands, nods, talks; goes with her step in walk, run, limp. Away with it (she sits, she ladles soup): `actor.wield(null, null)`; back: `actor.wield(cast.props.get('w_hay_fork'), null)`.
+  POT: `await cast.pot(actor)` (loads pot + lid for that body), then `actor.pot('side' | 'breast' | 'stamp' | '')`; `actor.lid = 0..1` any frame. side = from the left fist by its grip, always upright, swings; breast = both hands, front ahead; stamp = right hand and thumb over its front (ember_shown). The coals lie about 13 cm under the origin of actor.offM. For kael, hadwin1 and any body without a shield.
+  CLIPS: bran `hold_gate` (loop 2.0, trembles, fists at 1.9 m, shield and hammer stand beside him) · `gate_out` 2.4 (push at 0.6, back from under it 0.85, ends 24 cm behind his place: move him by -14 px and fade to idle) · `lift_helm` 3.4 (hands at the helm 1.2, off 2.1, before his breast 3.0; Gareth's hips 0.75 m before his) then loop `helm_held` 4.0; the helm model between fistPoint('L') and fistPoint('R') · `sit_asleep` loop 5.0
+         hadwin1 `laugh` 4.4 (down 0-0.5, still until 1.5, head back 2.2-3.2) then loop `laugh_on` 3.6 (ebbing) · kael `hauled_line` loop 1.2 (move him 0.62 m = 36 px a round, 30 px/s, forward)
+         These clips exist only while the piece is 4.
+  SHIELD ON HIS KNEES: whenever Bran plays sit_idle, sit_down (from 0.9 s), sit_asleep; any other seat: `actor.rig.hold.want = 'knees'`. 'down' = shield flat on the ground, hammer on its head.
+  CLASP: rides on the chest now (it hung off the collar when he bowed), glows orange with its edges to be seen instead of one flat bright shape.

@@ -135,6 +135,8 @@ const BRAN2 = {
 };
 function bran(rig, lib, out) {
   for (const k in BRAN2) { const c = pose2clip(rig, k, BRAN2[k]); c.own = false; c.sit = true; out[k] = c; }
+  // he sits asleep: the head on the breast, one slow breath in five seconds
+  if (lib.sit_idle) { const S = new CPose(); out.sit_asleep = bake('sit_asleep', 5, true, (t, P) => { sampleClip(lib.sit_idle, 0.5, S); mixPose(S, S, 0, P); const b = 0.5 - 0.5 * Math.cos(Math.PI * 2 * t / 5); tilt(P, 'hips', -13); tilt(P, 'uplegL', 13); tilt(P, 'uplegR', 13); tilt(P, 'spine1', -3 - 2 * b); tilt(P, 'spine2', -1 - 3 * b); tilt(P, 'neck', 13 - 3 * b); tilt(P, 'head', 21 - 2 * b, 4, 8); tilt(P, 'shoulderL', 0, 0, 2.5 * b); tilt(P, 'shoulderR', 0, 0, -2.5 * b); }, {}, { sit: true, hands: [0.5, 0.5] }); }
   const A = new CPose(), g = out.hold_gate, TAU = Math.PI * 2; out.hold_gate = bake('hold_gate', 2, true, (t, P) => { sampleClip(g, t, A); mixPose(A, A, 0, P); const s = (n, p) => Math.sin(TAU * n * t / 2 + p), b = 0.6 + 0.4 * s(1, 0.4); P.root[1] += 0.0035 * b * s(17, 0) + 0.002 * s(23, 1); P.root[0] += 0.002 * b * s(19, 2); tilt(P, 'spine', 0.35 * b * s(18, 0.5), 0, 0.3 * b * s(21, 1)); tilt(P, 'head', 0.7 * b * s(20, 1.7), 0.5 * b * s(16, 0.2), 0); tilt(P, 'forearmL', 0.8 * b * s(19, 0.8), 0, 0.6 * b * s(22, 2)); tilt(P, 'forearmR', 0.8 * b * s(17, 2.1), 0, 0.6 * b * s(21, 0.3)); }, {}, { hands: g.hands, sit: true });
 }
 // ───────────────────────── the first Hadwin laughs (laid over his way of standing: whatever his arms hold stays there)

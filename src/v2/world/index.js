@@ -13,8 +13,9 @@ import { ossuary } from './ossuary.js';
 import { rosehill } from './rosehill.js';               // PIECE 2: the convent's hill, the convent (stub), the inn (stub)
 import { convent } from './convent.js';
 import { inn } from './inn.js';
+import { west } from './west.js';                       // PIECE 4: the west of Eshville, both nights
 import { lab2 } from './lab2.js';                      // PIECE 2: the test hall of the lantern's rules (only by address)
-import { reachGrid } from './reach.js';
+import { reachGrid, openFog } from './reach.js';
 export { nearestFreeSpot } from './reach.js';   // WORLD-3: nearestFreeSpot(area, W, x, z) -> { x, z, y, moved } - where a crossing that would land inside something puts the hero (AREA_FORMAT 14)
 import { AREA_FOLDS } from './folds.js';
 import { STAND_INS } from '../char3d/standins.js';
@@ -23,14 +24,14 @@ import { checkLists } from './lists_check.js';
 import { flameSpots } from '../env/props2.js';
 import { BREAK_KINDS } from '../play/breakables.js';   // BREAK: kinds and sizes of what the hero can break (AREA_FORMAT 15)
 
-export const ENEMY_KINDS = ['melee', 'ranged', 'skeleton_soldier', 'skeleton_mage', 'plague_corpse', 'grave_ghost', 'gravekeeper_armor', 'bat', 'banshee_queen', 'ghost_nun', 'mirror_maid', 'elsebeth'];
+export const ENEMY_KINDS = ['melee', 'ranged', 'skeleton_soldier', 'skeleton_mage', 'plague_corpse', 'grave_ghost', 'gravekeeper_armor', 'bat', 'banshee_queen', 'ghost_nun', 'mirror_maid', 'elsebeth', 'ember_knight', 'chain_smith', 'gareth'];
 export const ACTOR_MODELS = ['alberto', 'edmund', 'elise', 'hadwin', 'hadwin1', 'lotte', 'marta', 'rook', 'sera', 'villager_f', 'villager_m', 'kael', ...new Set(Object.entries(STAND_INS).flat())];   // (PIECE 2: the new bodies and whatever stands in for them)
 export const INTERACT_KINDS = ['bell', 'door', 'sign', 'chest', 'lever', 'grave', 'rest', 'shop', 'pull', 'ring'];   // ring = a whip ring (AREA_FORMAT 13): { x, z, y (ground under the ring), h (ring height above y), landing: {x, y, z} }
 export const ANCHOR_KINDS = ['fire', 'embers', 'smoke', 'mist', 'candle', 'glow_red', 'fog_bank', 'leaves', 'steam'];
 export const ROOMS = ['street', 'alley', 'courtyard', 'hall', 'crypt', 'tower', 'field'];
 export const DEFAULT_AREA = 'eshville_now';
 /** kinds of the prototype rules (scene v2c walks areas with them) */
-export const PROTO_KIND = { melee: 'melee', ranged: 'ranged', skeleton_soldier: 'melee', skeleton_mage: 'ranged', plague_corpse: 'melee', grave_ghost: 'ranged', gravekeeper_armor: 'melee', bat: 'melee', banshee_queen: 'melee', ghost_nun: 'ranged', mirror_maid: 'melee', elsebeth: 'melee' };
+export const PROTO_KIND = { melee: 'melee', ranged: 'ranged', skeleton_soldier: 'melee', skeleton_mage: 'ranged', plague_corpse: 'melee', grave_ghost: 'ranged', gravekeeper_armor: 'melee', bat: 'melee', banshee_queen: 'melee', ghost_nun: 'ranged', mirror_maid: 'melee', elsebeth: 'melee', ember_knight: 'melee', chain_smith: 'melee', gareth: 'melee' };
 
 /** the baked prop pack must be in memory before compileEnv (statues, gargoyles, trees are baked meshes). four = with the third pack, the fort and its forge (PIECE 4: the areas made with make(f, true)) */
 export async function ensureWorldAssets(four = false) {
@@ -44,7 +45,7 @@ export function finishArea(a, flags = {}) {
   const st = a.stage, d = a.spawns.default;
   finishLists(a, flags);   // PIECE 2: the six lists, [] when absent; changing parts are baked while PARTS_LIVE is false
   st.start = { x: d.x, z: d.z };
-  st.spawns = a.enemies.map((e) => ({ kind: e.kind, x: e.x, z: e.z, yard: !!e.yard, active: !!e.active, group: e.group ?? null, face: e.face ?? null, rise: !!e.rise, ...(e.wake ? { wake: e.wake } : {}), ...(e.phase ? { phase: e.phase } : {}), ...(e.wave ? { wave: e.wave } : {}), ...(e.den ? { den: e.den } : {}), ...(e.from ? { from: e.from } : {}), ...(e.well ? { well: e.well } : {}), ...(e.left !== undefined ? { left: e.left } : {}), ...(e.after ? { after: e.after } : {}), ...(e.behind ? { behind: e.behind } : {}), ...(e.daze ? { daze: e.daze } : {}) }));   // rise: lies in the ground until the hero is near (PLAY_API)
+  st.spawns = a.enemies.map((e) => ({ kind: e.kind, x: e.x, z: e.z, yard: !!e.yard, active: !!e.active, group: e.group ?? null, face: e.face ?? null, rise: !!e.rise, ...(e.wake ? { wake: e.wake } : {}), ...(e.phase ? { phase: e.phase } : {}), ...(e.wave ? { wave: e.wave } : {}), ...(e.den ? { den: e.den } : {}), ...(e.from ? { from: e.from } : {}), ...(e.well ? { well: e.well } : {}), ...(e.left !== undefined ? { left: e.left } : {}), ...(e.after ? { after: e.after } : {}), ...(e.behind ? { behind: e.behind } : {}), ...(e.daze ? { daze: e.daze } : {}), ...(e.brother ? { brother: e.brother } : {}), ...(e.goes ? { goes: e.goes } : {}), ...(e.when ? { when: e.when } : {}) }));   // rise: lies in the ground until the hero is near (PLAY_API)
   st.decals = st.decals ?? [];
   if (st.folds == null) st.folds = AREA_FOLDS[a.id] ?? null;   // small materials drawn with a look-alike texture of their chunk (fewer draw calls; ENV_KIT 18)
   // whip rings -> the rules' hook points (src/v2/play/sim.js reads W.hookPoints: { id, x, z, y, h, to: [x, z] })
@@ -81,6 +82,8 @@ export const AREAS = {
   convent_now: make((f) => convent('now', f)),
   convent_past: make((f) => convent('past', f)),
   inn_now: make(inn),
+  west_now: make((f) => west('now', f), true),   // PIECE 4: with the third pack (the keep, the hay wagon)
+  west_past: make((f) => west('past', f), true),
   lab2: make(lab2),
   slice0: make(slice0),
 };
@@ -98,6 +101,8 @@ export const AREA_FLAGS = {
   convent_now: ['thorn_court', 'shutter_n', 'shutter_s', 'lantern_left', 'lantern_found', 'candles_lit', 'stilled_freed', 'prop_stone', 'prop_wood', 'elsebeth_sent', 'anchor_now', 'sera_convent'],
   convent_past: ['shutter_n', 'shutter_s', 'lantern_left', 'prop_stone', 'prop_wood', 'anchor_past', 'anchor_rung'],
   inn_now: [],
+  west_now: ['p4_slab_over', 'p4_bran_joined'],
+  west_past: ['p4_slab_over'],
   lab2: ['lab_door', 'lab_thorn'],
   slice0: [],
 };
@@ -123,7 +128,7 @@ export function validateArea(a, twin = null) {
   for (const [s, r] of Object.entries(a.rooms ?? {})) if (!ROOMS.includes(r)) Wn(`rooms.${s}: unknown tag ${r}`);
   const ground = { ...a.stage, spawns: [] };   // the prototype's own flood knows no whip rings, bells or hops: enemies are checked below against this lane's reach grid (same rule: standable + reachable)
   let W = null;
-  try { const r = validateEnv(ground); for (const e of r.errors) if (!e.includes('닿을 수 있는 바닥')) E('stage: ' + e); /* the prototype's flood knows no hops, rings or bells: sections are checked below with this lane's reach grid */ W = compileEnv(a.stage); if (PARTS_LIVE) W.boxes.push(...changingBoxes(a)); } catch (e) { E('compile failed: ' + String(e?.message ?? e)); }
+  try { const r = validateEnv(ground); for (const e of r.errors) if (!e.includes('닿을 수 있는 바닥')) E('stage: ' + e); /* the prototype's flood knows no hops, rings or bells: sections are checked below with this lane's reach grid */ W = openFog(a, compileEnv(a.stage)); if (PARTS_LIVE) W.boxes.push(...changingBoxes(a)); } catch (e) { E('compile failed: ' + String(e?.message ?? e)); }
   if (!W || !a.spawns.default) return { errors, warnings, stats: {} };
   if (W.sprites.some((s) => s.kind === 'prop')) E('flat prop cards left: ' + W.sprites.filter((s) => s.kind === 'prop').map((s) => s.img).join(', '));
   W.hookPoints = a.stage.hookPoints ?? [];
@@ -138,7 +143,7 @@ export function validateArea(a, twin = null) {
   const entry = (a.entry ?? []).map((n) => a.spawns[n]).filter(Boolean).map((s) => [s.x, s.z]);
   let G = reachGrid(W, d.x, d.z, 14, { hooks: W.hookPoints, seeds: entry });
   if (twin && twin.twin === a.id) {
-    let W2 = null; try { W2 = compileEnv(twin.stage); if (PARTS_LIVE) W2.boxes.push(...changingBoxes(twin)); W2.hookPoints = twin.stage.hookPoints ?? []; for (const b of twin.breakables ?? []) brkBox(W2, b); } catch { W2 = null; }
+    let W2 = null; try { W2 = openFog(twin, compileEnv(twin.stage)); if (PARTS_LIVE) W2.boxes.push(...changingBoxes(twin)); W2.hookPoints = twin.stage.hookPoints ?? []; for (const b of twin.breakables ?? []) brkBox(W2, b); } catch { W2 = null; }
     if (W2) {
       const bells = (ar) => ar.interact.filter((it) => it.kind === 'bell' && it.event === 'bell.ring'), seedsA = [], seedsB = [], td = twin.spawns.default;
       for (let pass = 0, grew = true; pass < 6 && grew; pass++) {

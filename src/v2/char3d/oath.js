@@ -27,12 +27,14 @@ const ST = {
   loose: { p: [0, 0, 0], n: [0, 0, 1], u: [0, 1, 0], w: 0, f: 0, sway: 1, rate: 9, hw: 0 },
   fallen: { p: [0, 0, 0], n: [0.05, 1, 0.05], u: [0.35, 0, 0.94], w: 0, f: 1, sway: 1, rate: 8, hw: 0, lay: 0.06, at: [0.68, 0, 0.1] },
   lean: { p: [0, 0, 0], n: [0.96, 0.24, 0.1], u: [-0.235, 0.97, 0], w: 0, f: 1, sway: 1, rate: 9, hw: 0, at: [0.62, 0.735, -0.1], put: true },
+  knees: { p: [0, 0, 0], n: [0, 1, 0.1], u: [1, 0, 0], w: 0, f: 1, sway: 1, rate: 8, hw: 0, put: true, knees: true },   // BODIES2: he sits, the shield across his thighs, both fists on it, the hammer on its head beside him
+  down: { p: [0, 0, 0], n: [0.05, 1, 0.05], u: [0.35, 0, 0.94], w: 0, f: 1, sway: 1, rate: 14, hw: 0, lay: 0.06, at: [0.78, 0, 0.2], put: true },
 };
 /** clip -> stance, or [stance, seconds of the clip, the stance from there on]; a name that is not here: `carry` for what loops, `swing` for what does not */
 const BY = {
   idle: 'carry', walk: 'carry', run: 'run', sprint: 'run', idle_combat: 'ready', turn: 'carry', land: 'plant', land_heavy: 'plant', air: 'swing', jump: 'swing', fall: 'swing',
   block: 'guard', block_hit: 'guard', parry: 'guard', guard_walk: 'guard', shield_ram: 'guard', guard_run: 'guard', shield_plant: 'plant', roll: 'loose', dash: 'guard',
-  hold_gate: 'lean', gate_out: ['lean', 2.1, 'carry'], lift_helm: 'lean', helm_held: 'lean', dit_push: 'thrust', mad_b: 'thrust', mad_a: 'swing', rattle_hit: 'guard', shield_push: 'thrust', push: 'guard', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
+  hold_gate: 'lean', gate_out: ['lean', 2.1, 'carry'], lift_helm: 'down', helm_held: 'down', sit_idle: 'knees', sit_asleep: 'knees', sit_down: ['carry', 0.9, 'knees'], sit_up: ['knees', 0.3, 'carry'], dit_push: 'thrust', mad_b: 'thrust', mad_a: 'swing', rattle_hit: 'guard', shield_push: 'thrust', push: 'guard', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
   kneel_down: 'kneel', kneel_up: 'kneel', kneel: 'kneel', kneel_idle: 'kneel', death_front: ['loose', 0.7, 'fallen'], death_back: ['loose', 0.7, 'fallen'], death_kneel: ['loose', 0.9, 'fallen'], death: ['loose', 0.7, 'fallen'], relieve: 'kneel', relieved: 'kneel', knockdown: 'loose', getup: 'carry', rise: 'carry', stagger: 'swing',
 };
 /** the axe: R = the right fist, from the middle between the shoulders in the chest's own turn · a = where the head of the axe points (model space, or the clip's own hand: null) · w = how much */
@@ -87,7 +89,7 @@ export class Hold {
     const K = (k) => (rig.key.get(k) ?? 0) * 16, y = rig.maxY - rig.minY; this.kind = kind; this.rig = rig; this.o = o; this.size = kind === 'two' ? y / 2.4 : y / 1.88;
     this.aL = K('armL'); this.fL = K('forearmL'); this.hL = K('handL'); this.aR = K('armR'); this.fR = K('forearmR'); this.hR = K('handR'); this.ch = K('spine2'); this.hd = K('head'); this.hp = K('hips');
     this.want = ''; this.on = true; this.first = true; this.st = kind === 'two' ? AX.stand : ST.carry; this.g = null;
-    this.c = new Float64Array(26);   // what holds now, eased: 0-2 p, 3-5 n, 6-8 u, 9 w, 10 f, 11 sway, 12 eye, 13 floor, 14-16 the hammer's fist, 17-19 where it points, 20 how much the hand, 21 how much the fist, 22 lying, 23 leaning, 24 turning with the chest
+    this.lap = 0.5; this.lap = 0; this.grip = 0.5; this.grip = 1; this.gripTo = 0.5; this.gripTo = 1; this.tL = K('uplegL'); this.sL = K('legL'); this.tR = K('uplegR'); this.sR = K('legR'); this.c = new Float64Array(26);   // what holds now, eased: 0-2 p, 3-5 n, 6-8 u, 9 w, 10 f, 11 sway, 12 eye, 13 floor, 14-16 the hammer's fist, 17-19 where it points, 20 how much the hand, 21 how much the fist, 22 lying, 23 leaning, 24 turning with the chest
     this.S = new Float32Array(16); this.A = new Float32Array(16); this.B = new Float32Array(16); this.X = new Float32Array(16); this.S[15] = this.A[15] = this.B[15] = this.X[15] = 1; this.put = 0; this.P = new Float32Array(16); this.P[15] = 1; this.off = 0.01; this.off = 0; this.slide = 0.5; this.slide = -34; this.gap = -0.42;
   }
   /** once a tick, before the pose (game/anim.js) */
@@ -95,9 +97,10 @@ export class Hold {
     const c = anim.cur, two = this.kind === 'two'; if (!c) return; const T = two ? AX : ST; let s = this.want !== '' ? T[this.want] : undefined;
     if (s === undefined) { const n = c.name, by = two ? AX_BY[n] : BY[n], w = by === undefined ? '' : typeof by === 'string' ? by : anim.t < by[1] ? by[0] : by[2]; s = T[w]; if (s === undefined && two) s = T.free; if (s === undefined) s = c.sit === true || n === 'sit_idle' || n === 'sit_down' || n === 'sit_up' ? T.lean : c.loop ? T.carry : T.swing; }
     this.st = s; this.put = s.put === true ? 1 : 0; const k = this.first ? 1 : dt <= 0 ? 0 : 1 - Math.exp(-dt * s.rate), C = this.c; this.first = false; if (k === 0) return;
-    if (two) { for (let i = 0; i < 3; i++) { if (s.w > 0) { C[i] += (s.R[i] - C[i]) * (C[9] < 0.02 ? 1 : k); C[3 + i] += (s.a[i] - C[3 + i]) * (C[9] < 0.02 ? 1 : k); } } C[9] += (s.w - C[9]) * k; C[10] += ((s.single ? 0 : 1) - C[10]) * k; C[11] += ((s.drag ? 1 : 0) - C[11]) * k; return; }
+    if (two) { { const d = this.gripTo - this.grip, m = k === 1 ? 1 : dt * 8; this.grip += d > m ? m : d < -m ? -m : d; }   // the left hand lets go of the shaft and takes it again in an eighth of a second, never in one tick
+      for (let i = 0; i < 3; i++) { if (s.w > 0) { C[i] += (s.R[i] - C[i]) * (C[9] < 0.02 ? 1 : k); C[3 + i] += (s.a[i] - C[3 + i]) * (C[9] < 0.02 ? 1 : k); } } C[9] += (s.w - C[9]) * k; C[10] += ((s.single ? 0 : 1) - C[10]) * k; C[11] += ((s.drag ? 1 : 0) - C[11]) * k; return; }
     const arm = s.w > 0, F = s.f > 0; for (let i = 0; i < 3; i++) { if (arm) C[i] += (s.p[i] - C[i]) * (C[9] < 0.02 ? 1 : k); if (F) { C[3 + i] += (s.n[i] - C[3 + i]) * (C[10] < 0.02 ? 1 : k); C[6 + i] += (s.u[i] - C[6 + i]) * (C[10] < 0.02 ? 1 : k); } if (s.H) C[14 + i] += (s.H[i] - C[14 + i]) * (C[21] < 0.02 ? 1 : k); if (s.a) C[17 + i] += (s.a[i] - C[17 + i]) * (C[20] < 0.02 ? 1 : k); }
-    C[9] += (s.w - C[9]) * k; C[10] += (s.f - C[10]) * k; C[11] += (s.sway - C[11]) * k; C[12] += ((s.eye ? 1 : 0) - C[12]) * k; C[13] += ((s.floor ? 1 : 0) - C[13]) * k; C[20] += (s.hw - C[20]) * k; C[21] += ((s.H ? s.hw : 0) - C[21]) * k; C[22] += ((s.lay ? 1 : 0) - C[22]) * k; C[23] += ((s.at ? 1 : 0) - C[23]) * k; C[24] += ((s.turn ?? 0) - C[24]) * k;
+    this.lap += ((s.knees === true ? 1 : 0) - this.lap) * k; C[9] += (s.w - C[9]) * k; C[10] += (s.f - C[10]) * k; C[11] += (s.sway - C[11]) * k; C[12] += ((s.eye ? 1 : 0) - C[12]) * k; C[13] += ((s.floor ? 1 : 0) - C[13]) * k; C[20] += (s.hw - C[20]) * k; C[21] += ((s.H ? s.hw : 0) - C[21]) * k; C[22] += ((s.lay ? 1 : 0) - C[22]) * k; C[23] += ((s.at ? 1 : 0) - C[23]) * k; C[24] += ((s.turn ?? 0) - C[24]) * k;
   }
   /** inside Rig.poseJ(): the clip's pose is in rig.world */
   pose() { if (!this.on) return; if (this.kind === 'two') this._two(); else this._shield(); }
@@ -126,8 +129,14 @@ export class Hold {
     if (C[13] > 0.004 && V[34] > 0.5) { const d = (floor * V[34] + 0.012 - y) / V[34] * C[13]; x += V[33] * d; y += V[34] * d; z += V[35] * d; }   // planted: its spikes stand in the ground and the fist holds it by the strap above the handle (his arm does not reach down to that)
     if (C[23] > 0.004) { const r = C[23], a = this.st.at ?? ST.lean.at; x += (W[this.hp + 12] + a[0] * k - x) * r; y += (floor * V[34] + 0.004 - y) * r; z += (W[this.hp + 14] + a[2] * k - z) * r; }
     if (C[22] > 0.004) y += (0.06 - y) * C[22];
-    if (this.put === 1) { const P = this.P, a = 0.16, c = Math.cos(a) * 0.01, d = Math.sin(a) * 0.01; P[0] = 0; P[1] = 0; P[2] = -0.01; P[4] = d; P[5] = -c; P[6] = 0; P[8] = -c; P[9] = -d; P[10] = 0; P[12] = W[this.hp + 12] + 0.5 * k; P[13] = 0.445; P[14] = W[this.hp + 14] + 0.3 * k; }   // he sits: the hammer stands on its head against the shield
-    { const sy = V[35] * V[30] - V[33] * V[32], low = (V[34] > 0 ? floor * V[34] : -o.top * V[34]) + (sy > 0 ? sy : -sy) * 0.2 + (V[31] < 0 ? -V[31] * 0.09 : 0) + 0.004; if (y < low) y = low; }   // whatever the pose: no corner of it in the floor
+    if (this.lap > 0.004) {   // across the thighs: on them, tilted as they are, its middle over his own
+      const r = this.lap * this.lap * (3 - 2 * this.lap), tL = this.tL, tR = this.tR, sL = this.sL, sR = this.sR, q = 0.7; let dy = (W[sL + 13] + W[sR + 13] - W[tL + 13] - W[tR + 13]) * 0.5, dz = (W[sL + 14] + W[sR + 14] - W[tL + 14] - W[tR + 14]) * 0.5; const l = 1 / (sqrt(dy * dy + dz * dz) || 1); dy *= l; dz *= l;
+      const ny = dz, nz = -dy, mx = (W[tL + 12] + W[tR + 12]) * 0.5, my = (W[tL + 13] + W[tR + 13]) * 0.5 * (1 - q) + (W[sL + 13] + W[sR + 13]) * 0.5 * q, mz = (W[tL + 14] + W[tR + 14]) * 0.5 * (1 - q) + (W[sL + 14] + W[sR + 14]) * 0.5 * q, h = (o.lap ?? 0.085) * k;
+      V[30] += (0 - V[30]) * r; V[31] += (ny - V[31]) * r; V[32] += (nz - V[32]) * r; unit3(30); V[33] += (1 - V[33]) * r; V[34] -= V[34] * r; V[35] -= V[35] * r; { const d = V[30] * V[33] + V[31] * V[34] + V[32] * V[35]; V[33] -= V[30] * d; V[34] -= V[31] * d; V[35] -= V[32] * d; } unit3(33); const X = mx + 0.06 * k, Y = my + ny * h, Z = mz + nz * h; x += (X - x) * r; y += (Y - y) * r; z += (Z - z) * r;
+      for (let i = 0; i < 2; i++) { const m = i ? -1 : 1, a = i ? this.aR : aL, f2 = i ? this.fR : fL, hh = i ? this.hR : hL, up = 0.075 * k, bz = i ? -0.02 : 0.05, tx = mx + m * 0.2 * k, ty = Y + ny * up + dy * bz, tz = Z + nz * up + dz * bz - 0.06 * k; V[0] = W[hh + 12] + (tx - W[hh + 12]) * r; V[1] = W[hh + 13] + (ty - W[hh + 13]) * r; V[2] = W[hh + 14] + (tz - W[hh + 14]) * r; V[3] = m * 0.8; V[4] = -0.6; V[5] = -0.7; reach(W, a, f2, hh); const zl = 1 / sqrt(W[hh + 8] ** 2 + W[hh + 9] ** 2 + W[hh + 10] ** 2); V[20] = W[hh + 8] * zl * (1 - r) - m * 0.75 * r; V[21] = W[hh + 9] * zl * (1 - r) + 0.3 * r; V[22] = W[hh + 10] * zl * (1 - r) + 0.45 * r; unit3(20); V[23] = -m * 0.45; V[24] = dy * 0.8 - 0.1; V[25] = 0.85; clasp(W, f2, hh); }
+    }
+    if (this.put === 1) { const P = this.P, a = this.st.knees === true || this.st === ST.down ? 0.02 : 0.16, c = Math.cos(a) * 0.01, d = Math.sin(a) * 0.01; P[0] = 0; P[1] = 0; P[2] = -0.01; P[4] = d; P[5] = -c; P[6] = 0; P[8] = -c; P[9] = -d; P[10] = 0; P[12] = W[this.hp + 12] + 0.5 * k; P[13] = 0.445; P[14] = W[this.hp + 14] + 0.3 * k; }   // he sits: the hammer stands on its head against the shield
+    { const sy = V[35] * V[30] - V[33] * V[32], low = (V[34] > 0 ? floor * V[34] : -o.top * V[34]) + (sy > 0 ? sy : -sy) * 0.2 + (V[31] < 0 ? -V[31] * 0.09 : 0) + 0.004; if (y < low && this.lap < 0.5) y = low; }   // whatever the pose: no corner of it in the floor
     const s = 0.01; S[4] = V[33] * s; S[5] = V[34] * s; S[6] = V[35] * s; S[8] = V[30] * s; S[9] = V[31] * s; S[10] = V[32] * s; S[0] = (V[34] * V[32] - V[35] * V[31]) * s; S[1] = (V[35] * V[30] - V[33] * V[32]) * s; S[2] = (V[33] * V[31] - V[34] * V[30]) * s; S[12] = x; S[13] = y; S[14] = z; this.X.set(S);
   }
   _two() {
@@ -148,7 +157,7 @@ export class Hold {
       t = this._shaft(w); miss = V[47];
     }
     const px = V[44] + V[40] * t, py = V[45] + V[41] * t, pz = V[46] + V[42] * t; let hx = px - W[aL + 12], hy = py - W[aL + 13], hz = pz - W[aL + 14]; { const d = hx * V[40] + hy * V[41] + hz * V[42]; hx -= V[40] * d; hy -= V[41] * d; hz -= V[42] * d; const l = 1 / (sqrt(hx * hx + hy * hy + hz * hz) || 1); hx *= l; hy *= l; hz *= l; }
-    let e = C[10]; if (miss > 0.03) { const u = 1 - (miss - 0.03) / 0.14; e *= u > 0 ? u * u * (3 - 2 * u) : 0; }   // still out of reach: the left hand lets go and swings as the clip has it
+    let e = C[10]; { const u = 1 - (miss - 0.03) / 0.14, h = this.grip; this.gripTo = u < 0 ? 0 : u > 1 ? 1 : u; e *= h * h * (3 - 2 * h); }   // still out of reach: the left hand lets go and swings as the clip has it
     const q = FIST * k * 1.1; V[0] = W[hL + 12] + (px - hx * q - W[hL + 12]) * e; V[1] = W[hL + 13] + (py - hy * q - W[hL + 13]) * e; V[2] = W[hL + 14] + (pz - hz * q - W[hL + 14]) * e; V[3] = 0.8; V[4] = -0.8; V[5] = -0.3; reach(W, aL, this.fL, hL);
     const zl = 1 / sqrt(W[hL + 8] ** 2 + W[hL + 9] ** 2 + W[hL + 10] ** 2); for (let i = 0; i < 3; i++) V[20 + i] = W[hL + 8 + i] * zl * (1 - e) + V[40 + i] * e; unit3(20); V[23] = hx; V[24] = hy; V[25] = hz; clasp(W, this.fL, hL);
     { const yl = q / sqrt(W[hL + 4] ** 2 + W[hL + 5] ** 2 + W[hL + 6] ** 2); this.off = sqrt((W[hL + 12] + W[hL + 4] * yl - px) ** 2 + (W[hL + 13] + W[hL + 5] * yl - py) ** 2 + (W[hL + 14] + W[hL + 6] * yl - pz) ** 2); }   // how far the left palm is from the shaft (m): the checks read it

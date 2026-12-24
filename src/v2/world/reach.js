@@ -1,6 +1,9 @@
 // WORLD: walk reachability on the kit's own collision (W.boxes from compileEnv). Pure JS. docs/v2/AREA_FORMAT.md 10
 import { groundAt, STEP_UP, JUMP_UP } from '../b/world.js';
 
+/** PIECE 4: a fog bank (lightables kind 'fog') has no flag: it opens to her lantern whenever she stands before it. Every flood walks through it: its box is let go in the compiled world W */
+export function openFog(area, W) { for (const L of area.lightables ?? []) if (L.kind === 'fog') for (const b of W.boxes) if (b.solid && (b.part?.part ?? b.part) === L.id) b.solid = false; return W; }
+
 /**
  * Breadth-first flood from (sx, sz) on a 20-unit grid. A cell is standable when there is ground under it and no solid
  * non-walkable box within R of its centre (same rule as the prototype's validateStage). Steps up to JUMP_UP are allowed (walk + jump).
