@@ -7,3 +7,4 @@
 04:24 item 8 bell ring no longer broken on the coffins: looked, good; now item 5 (well)
 04:27 item 5: foes and hero show through the well's roof, ring whole; the roof itself does not fade (glr.js, not mine). Now pairs + checks
 04:29 nine before/after pairs written; thumb_check 24/0, fx_link ok; alloc + screens running
+04:50 alloc on fold_open: ok but fight 31433 of 32768 (rel6: 14560) with the machine at load 19; comparing with the tree before the round

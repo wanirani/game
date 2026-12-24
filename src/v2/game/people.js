@@ -39,7 +39,7 @@ export class People {
     this.list = []; this.spots = []; this.target = null; this.talking = null; this.calm = true; this.tickN = 0;
     this.prompt = { action: 'confirm', label: '', x: 0, y: 0, z: 0, icon: 'interact', onTap: null };
     this.shown = [this.prompt]; this.none = [];
-    this.hand = { d: null, id: null, clip: null, hero: null, R: null, L: null, both: null, belt: false, her: null, M: new Float32Array(16) };   // MEND 2: what goes from hand to hand on this page of a talk (held.js HANDED)
+    this.hand = { d: null, id: null, clip: null, hero: null, R: null, L: null, both: null, belt: false, her: null, va: null, bR: null, bL: null, M: new Float32Array(16) };   // MEND 2: what goes from hand to hand on this page of a talk (held.js HANDED)
   }
   /** model ids the area's people need (for Cast.load) */
   static models(area) { const out = []; for (const a of area.actors) { const m = personBody(a); if (m && !out.includes(m)) out.push(m); } return out; }
@@ -120,7 +120,7 @@ export class People {
     H.id = G.id; for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]);
   }
   /** the middle of a fist in the body's own space (m) */
-  _fist(a3, side, o) { const b = a3.rig.boneWorld('hand' + side), f = fistOf(a3.rig, side); for (let c = 0; c < 3; c++) o[c] = b[12 + c] + b[c] * f[0] + b[4 + c] * f[1] + b[8 + c] * f[2]; }
+  _fist(a3, side, o) { const H = this.hand; if (H.va !== a3) { H.va = a3; H.bR = a3.rig.boneWorld('handR'); H.bL = a3.rig.boneWorld('handL'); } const b = side === 'L' ? H.bL : H.bR, f = fistOf(a3.rig, side); for (let c = 0; c < 3; c++) o[c] = b[12 + c] + b[c] * f[0] + b[4 + c] * f[1] + b[8 + c] * f[2]; }
   _hold(cr, a3, g, x, y, z, o) { const T = this.hand.M, M = a3.M; for (let c = 0; c < 12; c++) T[c] = M[c]; for (let c = 0; c < 3; c++) T[12 + c] = M[12 + c] + M[c] * x + M[4 + c] * y + M[8 + c] * z; T[15] = 1; cr.draw(g, null, T, o); }
   _drawHeld(cr, a3, o) {
     const H = this.hand; this._fist(a3, 'R', HR); this._fist(a3, 'L', HL);

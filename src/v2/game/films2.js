@@ -215,11 +215,11 @@ export const PAGES = {
     return [[[566, 184, 1628], [563, 186, 1640], [554, 231, 1890], [554, 231, 1890]], null, [[508, 190, 1676], [512, 191, 1688], [570, 232, 1880], [571, 232, 1880]]]; },
   // home: Marta has run to her child, he stands by; nobody calls to somebody who is not in the picture
   'ending.town': (d) => { if (d.sc.area?.id !== 'eshville_now') return []; return [
-    [[4270, 194, 1160], [4268, 193, 1172], [4246, 156, 1420], [4246, 156, 1420], { on: () => { d.mark(4176, 1382, 4296, 1436); d.put('marta', 4244, 1410, 4296, 1436); d.put('elise', 4296, 1436, 4244, 1410); } }],
+    [[4262, 188, 1262], [4262, 187, 1268], [4238, 154, 1420], [4238, 154, 1420], { on: () => { d.mark(4188, 1392, 4296, 1436); d.put('marta', 4244, 1410, 4296, 1436); d.put('elise', 4296, 1436, 4244, 1410); } }],
     [[4204, 184, 1284], [4208, 183, 1290], [4284, 152, 1436], [4284, 152, 1436]],
     [[4334, 190, 1250], [4330, 189, 1258], [4224, 160, 1404], [4224, 160, 1404]]]; },
   // the feather: his boots, it comes down beside them and lies still; then he looks up to where it came from
-  'lia.warn': (d, h) => { const y = h.y, X = h.x, Z = h.z; return [null, null, [[X + 58, y + 50, Z - 98], [X + 54, y + 47, Z - 90], [X + 13, y + 7, Z - 6], [X + 13, y + 3, Z - 6], { near: 20, on: () => drop(d, X + 24, y, Z + 2), then: [3.7, [[X + 54, y + 66, Z - 118], [X + 50, y + 66, Z - 108], [X + 6, y + 98, Z], [X + 6, y + 101, Z], { hero: 'look_around' }]] }]]; },
+  'lia.warn': (d, h) => { const y = h.y, X = h.x, Z = h.z; return [null, null, [[X + 58, y + 50, Z - 98], [X + 54, y + 47, Z - 90], [X + 13, y + 7, Z - 6], [X + 13, y + 3, Z - 6], { near: 20, on: () => drop(d, X + 24, y, Z + 2), then: [3.3, [[X + 54, y + 66, Z - 118], [X + 50, y + 66, Z - 108], [X + 6, y + 98, Z], [X + 6, y + 101, Z], { hero: 'look_around' }]] }]]; },
   // chapter 1: Edmund comes out of the inn - the two stand near each other, not across the street
   'edmund.appears': (d, h) => { const p = d.sc.people.byId('edmund'); if (p && Math.hypot(p.x - h.x, p.z - h.z) > 150) for (const [x, z] of [[116, -14], [112, 24], [104, -48], [-112, -10], [90, -76]]) if (d._stand(h, p.x + x, p.z + z, { y: p.y, p })) { d.mark(p.x + x, p.z + z, p.x, p.z); break; } return []; },
   // Rook in his corner: from the side on which his crate does not stand before him

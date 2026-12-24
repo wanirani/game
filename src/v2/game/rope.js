@@ -67,18 +67,19 @@ const smooth = (u) => u * u * (3 - 2 * u);
 /** the coil at his left hip: two and a half loops under the handle that is stuck through the belt. k = 1 it hangs there .. 0 it is in his hand (between: it goes there). Drawn by the scene's own whip renderer, with that whip's own look */
 class Belt {
   constructor(w) {
-    this.k = 0.5; this.k = 0; this.her = null; this.n = w.n; this.sub = w.sub; this.sides = w.sides; this.p = new Float32Array(w.n * 3); this.mode = 'rest'; this.flash = 0; this.glow = 0; this.glowCol = w.glowCol; this.taut = 0; this.time = 0; this.spin = 0; this.trailW = 0; this.trailLive = 0; this._arc = false;
+    this.k = 0.5; this.k = 0; this.her = null; this.ha = null; this.hb = null; this.hh = null; this.sa = null; this.sb = null; this.n = w.n; this.sub = w.sub; this.sides = w.sides; this.p = new Float32Array(w.n * 3); this.mode = 'rest'; this.flash = 0; this.glow = 0; this.glowCol = w.glowCol; this.taut = 0; this.time = 0; this.spin = 0; this.trailW = 0; this.trailLive = 0; this._arc = false;
     this.hist = w.hist; this.grip = { x: 0.5, y: 0.5, z: 0.5 }; this.root = { dx: 0.5, dy: 0.5, dz: 0.5 }; this.pg = new Float64Array(6); this.vx = 0.5; this.vx = 0; this.a = 0.5; this.a = 0; this.lx = 0.5; this.lz = 0.5;
   }
   drawn(a, tmp) { tmp.set(this.p); return tmp; }
   draw(sc, w, h) {
-    const ha = sc.heroA, M = ha.M, b = ha.rig.boneWorld('hips'), wh = sc.whip, wr = sc.wr; if (!b || !wh || !wr) return; const P = this.p, n = this.n, G = this.grip, D = this.root, q = this.pg, o = ha.opt, k = smooth(this.k);
+    const ha = sc.heroA; if (ha !== this.ha) { this.ha = ha; this.hb = ha.rig.boneWorld('hips'); this.hh = ha.rig.boneWorld('handR'); }   // (a view of the bone is made once)
+    const M = ha.M, b = this.hb, wh = sc.whip, wr = sc.wr; if (!b || !wh || !wr) return; const P = this.p, n = this.n, G = this.grip, D = this.root, q = this.pg, o = ha.opt, k = smooth(this.k);
     // it swings a little after his steps
     this.time += 1 / 60; const sp = (M[12] - this.lx) * M[8] / ha.scale + (M[14] - this.lz) * M[10] / ha.scale; this.lx = M[12]; this.lz = M[14]; this.vx += (-this.a * 60 - this.vx * 4 - Math.max(-6, Math.min(6, sp)) * 0.8) / 60; this.a += this.vx / 60; const sw = Math.max(-0.35, Math.min(0.35, this.a)) + 0.03 * Math.sin(this.time * 1.9);
     if (k < 1) wh.drawn(1, P);   // (where the lash in his hand is)
     const u1 = 1 / ha.scale, her = this.her; let ox, oy, oz, d1, d2, d3;   // the end of the handle where the lash leaves it, and the way the handle points there (world)
     if (her !== null && her.M) {   // from his fist to hers
-      const HB = ha.rig.boneWorld('handR'), SB = her.rig.boneWorld('handR'); fist(HB, fistOf(ha.rig, 'R'), M, FA); fist(SB, fistOf(her.rig, 'R'), her.M, FB); d1 = FA[0] - FB[0]; d2 = FA[1] - FB[1]; d3 = FA[2] - FB[2]; const l = Math.sqrt(d1 * d1 + d2 * d2 + d3 * d3) || 1; d1 /= l; d2 /= l; d3 /= l; ox = FA[0] + d1 * 5; oy = FA[1] + d2 * 5; oz = FA[2] + d3 * 5;
+      if (her !== this.sa) { this.sa = her; this.sb = her.rig.boneWorld('handR'); } fist(this.hh, fistOf(ha.rig, 'R'), M, FA); fist(this.sb, fistOf(her.rig, 'R'), her.M, FB); d1 = FA[0] - FB[0]; d2 = FA[1] - FB[1]; d3 = FA[2] - FB[2]; const l = Math.sqrt(d1 * d1 + d2 * d2 + d3 * d3) || 1; d1 /= l; d2 /= l; d3 /= l; ox = FA[0] + d1 * 5; oy = FA[1] + d2 * 5; oz = FA[2] + d3 * 5;
     } else {   // through the belt, slanted, the butt up and forward
       const x0 = b[12] + BX, y0 = b[13] + BY, z0 = b[14] + BZ, hx = -0.1, hy = -0.93, hz = -0.36; ox = M[0] * x0 + M[4] * y0 + M[8] * z0 + M[12]; oy = M[1] * x0 + M[5] * y0 + M[9] * z0 + M[13]; oz = M[2] * x0 + M[6] * y0 + M[10] * z0 + M[14];
       d1 = (M[0] * hx + M[4] * hy + M[8] * hz) * u1; d2 = (M[1] * hx + M[5] * hy + M[9] * hz) * u1; d3 = (M[2] * hx + M[6] * hy + M[10] * hz) * u1;
