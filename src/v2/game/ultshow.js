@@ -155,6 +155,7 @@ export class UltShow {
   // ───────── a tick ─────────
   /** how far the buttons step out of the picture (state.thin 0..1, ui/pad.js thin): down in 0.14 s, back 0.25 s before the stick has him again; a blow that was cut short gives them back at once */
   _thin(h) {
+    const g = this.sc.duo?.go; if (g && g.bind !== true && !g.did) { this.sc.state.thin = 1; return; }   // (HAND: the veil of a change closes: the buttons of the one who goes do not light up once more for ten ticks and then turn into the other's)
     const o = h.act === 'oath', G = o ? TUNE.bran.oath : TUNE.ult, w = this.sc.state; if (!o && h.act !== 'ult') { if (w.thin > 0) w.thin = Math.max(0, w.thin - 0.12); return; }
     const t = h.actT, free = (o ? G.hammer : G.slam) + G.free; w.thin = clamp(Math.min(t / 0.14, (free - t) / 0.25), 0, 1);
   }

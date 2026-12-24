@@ -828,3 +828,12 @@ Before: the box of a blow was open from the first tick of `strike`, so a thrust 
 - The heroes' own blows: `hit[0]` (rules) is the tick that counts, `strike[0]` (picture, clip seconds) is what the clip shows then. Sera's third blow came three ticks late and has a `strike` of its own now.
 - `BRAN_MOVES.c2`: reach 92, half width 74.
 - Tests: `tools/v2/bran_rules_test.mjs` (section 11), `tools/v2/bran_walk.mjs` (both stretches in Node), `tools/v2/bran_swap_states.mjs` and `tools/v2/bran_look.mjs` (the page).
+
+### 21.10 What a blow weighs in chapter 5, and three small rules (BALANCE, round 5)
+
+- **`WEIGHT` in `difficulty.js`**: damage by the group of the foe, times this, after the difficulty; `atkOf(a, group)` gives the heavier copy (made once). Groups that are not named count 1, so chapters 1 and 4 are untouched (play_seedrun). `WEIGHT_RED` once more under the red moon. A shot (`bolt`) keeps its own damage. A new group of chapter 5 gets its row there, never a new health.
+- **Bran in the lane** (`ally.js`): against a foe whose running blow has `charge: true` he lands in the lane, before the foe (`lane`), and looks for him over the whole `range` of the run (`far`); only if there is no room anywhere in it, elsewhere. `runs(S)`: while somebody runs at the hunter a strike does not take the carried press for a call back.
+- **`clasp`** says who opened it: `{ id, n, by: 'bran' | 'hero' | 'wall' }`. Open for 4 s by Bran, 2.6 s by a stone, 2.2 s by the hunter's parry.
+- **`TUNE.bran.hide`** 0.75: what goes past his shield costs him a quarter less than the hunter.
+- The meter: `balance3d.mjs --piece 4 --cut 0` plays Bran in the corridor and in the captain's third part; `--only stone|parry|bran` = one answer to the captain's charge; `--solo 1 --fights solo_rolf,...` = the six brothers one by one; `rest: 1` in STEPS4 only where a candle really stands.
+
