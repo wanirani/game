@@ -27,6 +27,7 @@ export function createModel(env) {
   const M = {
     rev: 1,            // changes whenever something a screen shows may have changed (the screens bake again)
     dr: 0,             // draughts carried
+    burst: false,      // ULT: the lesson of the great blow has been shown (in the save only once it has: an older app does not look at it)
     guide: null,       // the place (both nights) the guide candle burns in, or null
     chip: false,       // something was written and the book has not been opened since
     T,
@@ -213,10 +214,10 @@ export function createModel(env) {
     /** the hero arrived somewhere: the guide candle goes out when he has left the place it was lit in */
     enterArea(id) { if (M.guide && place(id) !== M.guide) { M.guide = null; } touch(); },
     // ───── the save (save.scr) ─────
-    out() { return { read: Array.from(read), chip: M.chip, dr: M.dr, guide: M.guide }; },
+    out() { const o = { read: Array.from(read), chip: M.chip, dr: M.dr, guide: M.guide }; if (M.burst) o.burst = true; return o; },
     /** o = save.scr; a save of an earlier build has none: the chip is up when anything was ever written (the book has never been opened) */
     load(o) {
-      read.clear(); M.dr = 0; M.guide = null; M.chip = false;
+      read.clear(); M.dr = 0; M.guide = null; M.chip = false; M.burst = !!o && typeof o === 'object' && o.burst === true;
       if (o && typeof o === 'object' && !Array.isArray(o)) {
         if (Array.isArray(o.read)) for (const k of o.read) if (typeof k === 'string' && read.size < 400) read.add(k);
         M.dr = Number.isFinite(o.dr) && o.dr > 0 ? Math.min(9, Math.floor(o.dr)) : 0;
@@ -225,6 +226,6 @@ export function createModel(env) {
       } else M.chip = (st.state.chronicle ?? []).length > 0;
       touch();
     },
-    reset() { read.clear(); M.dr = 0; M.guide = null; M.chip = false; touch(); },
+    reset() { read.clear(); M.dr = 0; M.guide = null; M.chip = false; M.burst = false; touch(); },
   });
 }

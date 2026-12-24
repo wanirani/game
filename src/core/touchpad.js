@@ -931,7 +931,7 @@ function tickBody(t) {
 }
 
 /** 다시 그릴 필요가 있나: 그리는 값들을 숫자 배열로 모아 지난번과 비교 (할당 없음) */
-const SIG_N = 48;
+const SIG_N = 52;
 const SIG = { i: 0, ch: false };
 /** 서명 칸 하나 비교·기록 (매 프레임 새 함수를 만들지 않게 모듈 함수) */
 function sput(x) {
@@ -948,6 +948,7 @@ function stateChanged(L, w) {
   for (const id of PAD_IDS) { if (isPressed(id)) mask |= bit; bit <<= 1; if (shownBtn(id)) mask |= bit; bit <<= 1; }
   for (const id of SYS_IDS) { if (isPressed(id)) mask |= bit; bit <<= 1; }
   sput(mask);
+  { const F = faceOf('skill2'); sput(F ? num(F.k, 0) : -1); sput(F && F.full ? 1 : 0); }
   const s = S.stick;
   sput(s.active ? 1 : 0); sput(Math.round(s.ax)); sput(Math.round(s.ay)); sput(Math.round(s.fx)); sput(Math.round(s.fy)); sput(s.sprint ? 1 : 0);
   sput(s.active ? 0 : Math.round(fadeK(s) * 10));
@@ -1484,8 +1485,8 @@ function drawButton(c, L, id, b, pressed, alpha, p, run, w, tsec) {
   c.globalAlpha = locked ? alpha * 0.4 : alpha;
   if (pressed) { c.translate(cx, cy); c.scale(0.94, 0.94); c.translate(-cx, -cy); }
   if (!blit(c, id, cx, cy, b.d, pressed)) drawDisc(c, id, cx, cy, r, pressed);
-  const art = artOn();
-  switch (id) {
+  const art = artOn(), F = faceOf(id);
+  if (F) drawFace(c, F, cx, cy, r, pressed); else switch (id) {
     case 'attack': // 그린 테: 지금 무기 그림 (없으면 글자)
       if (art) { const ic = weaponIcon(w); if (!(ic && iconFn && drawIconSafe(c, ic, cx, cy, r * 1.15))) label(c, LABEL.attack, cx, cy + 1, Math.max(13, r * 0.42), pressed); }
       break;
@@ -1517,6 +1518,15 @@ function drawButton(c, L, id, b, pressed, alpha, p, run, w, tsec) {
   }
   if (locked) { c.globalAlpha = Math.min(1, alpha); padlock(c, cx + r * 0.62, cy - r * 0.62, Math.max(8, r * 0.3)); }   // [playb] P04 (오른쪽 위: 아래쪽 이름표를 가리지 않게)
   c.restore();
+}
+/** a scene may name its buttons itself: top.padFaces = { id: { label, k (0..1 a gauge round the rim), full } } (the 3D game: its bell and its great blow lie in these places). None in the 2D game: null */
+const faceOf = (id) => game()?.top?.padFaces?.[id] ?? null;
+function drawFace(c, F, cx, cy, r, pressed) {
+  if (F.k !== undefined) {
+    ring(c, cx, cy, r * 0.84, 1, 'rgba(0,0,0,0.5)', Math.max(3, r * 0.13));
+    ring(c, cx, cy, r * 0.84, F.full ? 1 : F.k, F.full ? '#ffd870' : '#e6edff', Math.max(3, r * 0.13));
+  }
+  label(c, F.label, cx, cy + 1, Math.max(13, r * 0.5), pressed, F.k === undefined ? null : F.full ? '#ffe9a8' : 'rgba(243,226,184,0.6)');
 }
 function ring(c, cx, cy, r, f, color, lw) {
   if (f <= 0) return;

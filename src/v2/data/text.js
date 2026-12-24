@@ -40,6 +40,9 @@ export const TEXT = {
     gravekeeper_armor: { name: '무덤지기 갑주', sub: '문을 지키는 빈 갑옷' },
   },
 
+  // ULT: the great blow - its name in the picture as it begins, the notice when the moon is not full yet
+  ult: { name: '만월의 종', need: '달이 가득 차야 쓸 수 있습니다.' },
+
   // death and retry (banner kind 'dead'); the spoken retry lines are DIALOGS['retry.*']
   death: { title: '촛불이 꺼졌다', sub: '종이 울린다. 다시 일어선다', retry: '화면을 누르면 촛불 앞에서 다시 일어선다' },
 
@@ -138,7 +141,8 @@ export const TEXT = {
     cross: { action: 'ult', label: '건넘', tip: '종 앞에서 「종」을 길게 — 다른 밤으로 건넌다' },
     wide: { action: 'attack', label: '공격', tip: '셋째 공격은 넓다. 떼를 한 번에 친다' },
     parry: { action: 'dash', label: '튕겨내기', tip: '서서, 맞는 순간 「구르기」 — 튕겨낸다' },
-    echo: { action: 'ult', label: '메아리', tip: '「종」을 짧게 — 메아리가 숨은 것을 드러낸다' },
+    echo: { action: 'ult', label: '메아리', tip: '「종」을 짧게 누르면 종소리가 적을 밀어내고 숨은 것을 드러냅니다.' },
+    burst: { action: 'skill2', label: '필살기', tip: '달이 가득 찼습니다. 「필살기」를 누르면 주위의 적을 모두 칩니다.' },   // ULT: once in a game, the first time the moon is full in a fight (storyhost.js _burstTick)
     carve: { action: 'confirm', label: '새긴다', tip: '종 무늬가 있는 비석에 이름을 새긴다' },
     hook: { action: 'skill1', label: '채찍 걸기', tip: '빛나는 고리 가까이에서 「솜씨」 — 채찍 걸기' },
     roomcross: { action: 'ult', label: '건넘', tip: '방 안의 종 앞에서도 건널 수 있다' },

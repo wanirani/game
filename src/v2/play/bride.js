@@ -120,7 +120,7 @@ function begin(S, e, a) {
 function strike(S, e, dt) {
   const a = e.atk, h = S.hero, b = S.br, was = e.hitDone;
   if (a.dance) danceOn(S, e, a, dt); else if (a.bloom) bloomOn(S, e, a);
-  else if (a.pull && e.stateT < a.windup) { const dx = e.x - h.x, dz = e.z - h.z, d = Math.sqrt(dx * dx + dz * dz); if (d < a.pull.r && d > e.r + h.r + 12 && h.act !== 'hook') { S.qx = (dx / d) * a.pull.v * dt; S.qz = (dz / d) * a.pull.v * dt; S._mq(h); } }
+  else if (a.pull && e.stateT < a.windup) { const dx = e.x - h.x, dz = e.z - h.z, d = Math.sqrt(dx * dx + dz * dz); if (d < a.pull.r && d > e.r + h.r + 12 && h.act !== 'hook' && h.act !== 'ult') { S.qx = (dx / d) * a.pull.v * dt; S.qz = (dz / d) * a.pull.v * dt; S._mq(h); } }
   S.runAttack(e, dt);
   if (a.bind && e.phase === 'strike' && b.held === 0 && b.bindOff === 0) { b.held = 1; b.bindOff = 1; b.bindN = 0; b.bindK = 1; h.vx = h.vz = 0; h.move = null; h.dashT = 0; h.act = null; h.guard = false; S.dropPresses(); S.emit('bossBind', { id: e.kid }); }
   if (a.id === 'lash' && !was && e.hitDone && h.parryOk >= TUNE.parryT - 1e-6 && e.stagger <= 0 && e.atk === a) {   // the parry: whip in whip

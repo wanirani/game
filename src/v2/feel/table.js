@@ -89,6 +89,7 @@ export const HAPTIC = Object.freeze({
   dash: { pad: [0, 0.2, 35], phone: 0 }, land: { pad: [0.15, 0.1, 40], phone: 0 }, landHeavy: { pad: [0.45, 0.2, 100], phone: 14 },
   cast: { pad: [0.1, 0.45, 70], phone: 10 }, magicHit: { pad: [0.7, 0.6, 180], phone: [24, 20, 36] }, zap: { pad: [0.2, 0.9, 90], phone: [8, 12, 8, 12, 16] },
   chime: { pad: [0, 0.3, 50], phone: 8 }, toll: { pad: [0.9, 0.35, 480], phone: [60, 50, 120] }, ui: { pad: [0, 0, 0], phone: 0 },
+  bellBlow: { pad: [0.5, 0.4, 130], phone: 22 }, ultToll: { pad: [0.75, 0.3, 190], phone: [38, 30, 22] }, ultSlam: { pad: [1, 0.9, 420], phone: [70, 30, 110, 40, 40] },   // ULT
   breakL: { pad: [0.05, 0.3, 45], phone: 6 },   // BREAK: a jar, crate or barrel breaking — lighter than the lightest blow that lands on an enemy (hitM: 8 ms)
   // CROSSING (the bell crossing): one heartbeat of the passage, the second toll on the far side, the dull toll of a refusal
   crossBeat: { pad: [0.22, 0.1, 60], phone: 8 }, crossArrive: { pad: [0.8, 0.5, 320], phone: [40, 40, 90] }, dull: { pad: [0.8, 0, 120], phone: 36 },   // (WHIP2: one low thud - the low motor only, one 36 ms pulse on a phone. It was a light double tick that read as a notification)
@@ -244,6 +245,7 @@ export const EVENT = Object.freeze({
   'cross.dull': ev('f3_big', [n('bell_dull', 0, 1, 0.8, 0, { pv: 0.01 }), s('thud', 0, 0.7, 0.62), s('sub', 0.005, 0.55, 0.9), s('knock', 0.03, 0.22, 0.6, 1)], { haptic: 'dull', flat: true, roomK: 0 }),
   // 화면들 (SCREENS — docs/v2/UI_API.md 10): small, flat, never over a fight's sounds. book.chime = an entry was written (the book chip comes up)
   'book.chime': ev('f3_ui', [n('bell_high', 0, 0.34, 1, 0, { pv: 0, gv: 0.03 }), n('bell_high', 0.16, 0.2, 1.498, 1, { pv: 0, gv: 0.03 })], { flat: true, gain: 0.5 }),
+  'moon.full': ev('f3_bell', [n('bell_high', 0, 0.42, 0.75, 0, { pv: 0, gv: 0.03 }), n('bell_high', 0.09, 0.26, 1.123, 1, { pv: 0, gv: 0.03 }), s('shimmer', 0.03, 0.2, 1.5, 1)], { flat: true, gain: 0.62, haptic: 'chime' }),   // ULT: the moon of the gauge is full - one short bell and one light tap (game/index.js _moonTick)
   'card.rise': ev('f3_ui', [n('ui_open', 0, 0.42, 1.18), n('cloth', 0.01, 0.2, 1.3, 1)], { flat: true, gain: 0.5 }),   // a card 「얻었다 — …」 rises
   'shop.buy': ev('f3_ui', [n('coin_clink', 0, 0.6, 1, 0, { pv: 0.06 }), n('coin_clink', 0.08, 0.42, 1.18, 0, { pv: 0.06 }), n('ui_ok', 0.03, 0.34)], { flat: true, gain: 0.65 }),   // a purchase: silver changes hands
   'shop.deny': ev('f3_ui', [n('ui_deny', 0, 0.55), n('coin_clink', 0.02, 0.18, 0.7, 1)], { flat: true, gain: 0.6 }),   // a refusal: not enough silver, no room, no use for it now
@@ -276,6 +278,15 @@ for (const b of BELLS) {
 // queen.scream -15.7 / -7.2 · queen.sweep -19.8 / -12.5 · queen.shatter -20.4 / -9.1 (before its last 0.8 dB down) · knell.breath -26.8 / -21.3 · knell.toll unchanged -13.1 / -3.2.
 const MGX = {
   'echo.ring': ev('f3_bell', [n('bell_high', 0, 0.37, 1.0, 0, { pv: 0, gv: 0.03 }), s('wisp', 0.01, 0.62, 1.4), s('shimmer', 0.05, 0.27, 1.5, 1)], { gain: 1.0 }),
+  // THE BELL STRIKES, THE GREAT BLOW (ULT, 2026-12-24 - docs/v2/FX.md 19; the show asks for them: src/v2/game/ultshow.js). bell.blow = the hand bell struck to hit: the clear bell, a mid bell under it and a push of air ·
+  // bell.strike = it reaches a body · ult.rise = the night draws its breath: the swell that runs into the first toll · ult.toll = one of the three (the show raises them by a tone each time) · ult.lance = one lance (it climbs) · ult.slam = the whole weight of it
+  'bell.blow': ev('f3_bell', [n('bell_mid', 0, 0.62, 1.335, 0, { pv: 0, gv: 0.02 }), n('bell_high', 0, 0.34, 1.0, 0, { pv: 0, gv: 0.03 }), s('sub', 0.004, 0.62, 1.1), s('air', 0.01, 0.55, 0.75), s('wisp', 0.02, 0.4, 1.1, 1)], { gain: 1.0, haptic: 'bellBlow', duck: [0.7, 0.5] }),
+  'bell.strike': ev('f3_hit', [s('thud', 0, 0.75, 0.9), s('knock', 0, 0.35, 0.8), n('ring', 0.004, 0.42, 0.9, 0), n('bell_high', 0, 0.12, 1.498, 1, { pv: 0 })], { gain: 0.95 }),
+  'ult.rise': ev('f3_big', [s('riser', 0, 0.42, 0.62, 0, { el: 'holy' }), s('air', 0.02, 0.8, 0.4), s('wisp', 0.05, 0.6, 0.6), n('cross_swell', 0.0, 0.5, 0.94, 1, { pv: 0, gv: 0 }), s('shimmer', 0.2, 0.3, 0.75, 1)], { gain: 1.0, flat: true, haptic: 'cast', duck: [0.35, 2.6] }),
+  'ult.toll': ev('f3_bell', [n('bell_toll', 0, 0.86, 1, 0, { pv: 0, gv: 0 }), n('bell_mid', 0, 0.3, 1, 0, { pv: 0, gv: 0 }), s('drop', 0, 0.5, 1.1), s('sub', 0.004, 0.6, 1), s('air', 0.02, 0.4, 0.6, 1)], { gain: 1.0, flat: true, haptic: 'ultToll' }),
+  'ult.lance': ev('f3_magic', [n('glass_ring', 0, 0.42, 1.1, 0, { pv: 0.01 }), s('zap', 0, 0.2, 0.7), s('snap', 0, 0.3, 1.2), s('thud', 0.004, 0.4, 1.2, 1)], { gain: 0.9, haptic: 'hitL' }),
+  'ult.leap': ev('f3_big', [s('air', 0, 0.9, 0.9), s('air', 0.06, 0.7, 1.5, 1)], { gain: 0.9, flat: true }),
+  'ult.slam': ev('f3_big', [n('bell_toll', 0, 0.8, 0.63, 0, { pv: 0, gv: 0 }), s('drop', 0, 0.95, 0.8), s('sub', 0, 1.0, 0.8), o('explode', 0.002, 0.42, 0.8), n('debris', 0.05, 0.4, 0.85), n('glass_ring', 0.03, 0.3, 0.7, 1), s('shimmer', 0.12, 0.35, 1.2, 1), n('cross_tail_now', 0.1, 0.35, 0.84, 1, { pv: 0 })], { gain: 1.0, flat: true, haptic: 'ultSlam', duck: [0.25, 1.6] }),
   'echo.none': ev('f3_bell', [n('bell_high', 0, 0.21, 0.749, 0, { pv: 0, gv: 0.03 }), s('wisp', 0.01, 0.35, 0.8), s('air', 0.03, 0.16, 0.6, 1)], { gain: 1.0 }),
   'echo.ping': ev('f3_magic', [n('bell_high', 0, 0.4, 1.498, 0, { pv: 0, gv: 0.02 }), n('ring', 0.008, 0.16, 1.7, 1)], { gain: 1.0 }),
   'knell.toll': ev('f3_bell', [n('bell_toll', 0, 0.78, 0.84, 0, { pv: 0 }), s('drop', 0, 0.55, 0.8), s('sub', 0.004, 0.45, 0.8), o('bell', 0.004, 0.3, 0.42, 1), n('cross_tail_past', 0.06, 0.3, 0.84, 1, { pv: 0 })], { duck: [0.5, 2.6], haptic: 'toll' }),

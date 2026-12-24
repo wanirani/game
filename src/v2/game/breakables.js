@@ -34,7 +34,7 @@ export class Breakables {
     H.break = (b, by, dx, dz) => me._onBreak(b, by, dx, dz);
     H.pickup = (what, n, p) => me._onPickup(what, n, p);
     H.pickupLand = (p, v) => me._onLand(p, v);
-    H.event = (name, a, b, c, d) => { if (name !== 'pickupLand' && ev) ev.call(H, name, a, b, c, d); };   // (a coin's bounce is not a story event)
+    H.event = (name, a, b, c, d, x, y, z) => { if (name !== 'pickupLand' && ev) ev.call(H, name, a, b, c, d, x, y, z); };   // (a coin's bounce is not a story event)
     return H;
   }
   key(b) { return b.kind + '@' + Math.round(b.x) + ',' + Math.round(b.z); }

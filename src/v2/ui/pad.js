@@ -2,6 +2,8 @@
 // plus "next target" above attack and a small pause button. The v1 pad (src/core/touchpad.js) is not used and not
 // changed: this module draws its own DOM layer (#v2pad) and feeds the v1 input layer through input.touch.set / axis.
 //
+// (12-23: an eighth button, 'burst' = the great blow, action skill2: there only while the rules have it and Kael is played.)
+//
 // Cost: each button is one small canvas that is redrawn only when its state changes (press, cooldown step, icon).
 // Presses and the stick move with CSS transforms only. No backdrop-filter, no CSS filters, no per-frame work.
 import { gem, plate, plateWidth, sprite, makeCanvas, onAtlas, clamp, TAU, COL, FONTS } from './draw.js';
@@ -14,11 +16,13 @@ export const BUTTONS = [
   { id: 'roll', act: 'dash,guard', d: 66, icon: 'roll', label: '구르기', ox: 72, oy: 70, tier: 1, iconK: 0.76 },
   { id: 'skill', act: 'skill1', d: 62, icon: 'hook', label: '솜씨', ox: 44, oy: 152, tier: 2, iconK: 0.74 },
   { id: 'bell', act: 'ult', d: 62, icon: 'bell', label: '종', ox: 162, oy: 54, tier: 1, iconK: 0.72 },
+  { id: 'burst', act: 'skill2', d: 64, icon: 'burst', label: '필살기', ox: 130, oy: 134, tier: 2, iconK: 0.8 },   // ULT: over the bell, left of the skill (docs/v2/UI_API.md 11.4)
   { id: 'lock', act: 'lock', d: 46, icon: 'next', label: '다음 적', ox: -10, oy: 82, tier: 1, iconK: 0.74 },
   { id: 'pause', act: '', d: 46, icon: 'pause', label: '멈춤', corner: true, iconK: 0.62 },
 ];
-const MIN_D = 44, MARGIN = 20, HIT_PAD = 8, DEAD = 10, CD_STEPS = 40;
+const MIN_D = 44, MARGIN = 20, HIT_PAD = 8, DEAD = 10, CD_STEPS = 40, MOON_STEPS = 30, HALO = 1.52;   // MOON_STEPS: the moon's arc (about one step a blow); HALO: the halo's reach in radii of the button
 const FACE = { x: 0.6, y: 0.255, w: 0.44 };   // where a bust's face lies in its picture (shares of the picture)
+const GOLD_PLATE = { rim: '#f6d88c', color: '#ffe9ae' };   // ULT: the name plate of a full moon
 const LABEL_PX = { normal: 10.5, large: 12, xlarge: 13.5 };
 
 /**
@@ -60,12 +64,15 @@ export function createPad(game, opts = {}) {
   mount.appendChild(root);
 
   const dpr = () => Math.min(window.devicePixelRatio || 1, 3);
+  // ULT: the halo of the full moon, under the buttons: its own small canvas, painted once per layout; it breathes by the compositor (transform and opacity), nothing is painted while it does
+  const haloBox = document.createElement('div'), haloCv = document.createElement('canvas'), HL = { on: false, an: null, R: 0 };
+  haloBox.className = 'v2halo'; haloBox.style.cssText = 'position:absolute;left:0;top:0;display:none;will-change:opacity;'; haloCv.style.cssText = 'display:block;will-change:transform,opacity;'; haloBox.appendChild(haloCv); root.appendChild(haloBox);
   const B = BUTTONS.map((def) => {
     const cv = document.createElement('canvas');
     cv.className = 'v2b'; cv.dataset.id = def.id;
     cv.style.cssText = 'position:absolute;left:0;top:0;will-change:transform;transform-origin:50% 42%;transition:transform 70ms ease-out;';
     root.appendChild(cv);
-    return { id: def.id, def, sent: '', cv, ctx: cv.getContext('2d'), cx: 0, cy: 0, d: 0, pad: 0, cw: 0, ch: 0, lw: 0, down: false, ptr: -1, t0: 0, n0: 0, cd: 0, charge: 0, disabled: false, none: false, icon: def.icon, label: def.label, who: null, level: 1, im: null, dirty: true };
+    return { id: def.id, def, sent: '', cv, ctx: cv.getContext('2d'), cx: 0, cy: 0, d: 0, pad: 0, cw: 0, ch: 0, lw: 0, down: false, ptr: -1, t0: 0, n0: 0, cd: 0, charge: 0, disabled: false, none: false, gone: def.id === 'burst', k: 0, full: false, icon: def.icon, label: def.label, who: null, level: 1, im: null, dirty: true };
   });
   const byId = Object.fromEntries(B.map((b) => [b.id, b]));
   const mk = (cls) => { const c = document.createElement('canvas'); c.className = cls; c.style.cssText = 'position:absolute;left:0;top:0;will-change:transform,opacity;'; root.appendChild(c); return c; };
@@ -108,10 +115,31 @@ export function createPad(game, opts = {}) {
     S.op = clamp(Number(st.touchOpacity ?? 0.95) + 0.05, 0.4, 1);
     for (const b of B) b.cv.style.opacity = S.back ? '0' : String(S.op * (1 - (S.veil ?? 0)));
     baseCv.style.opacity = ''; moveStick();
+    halo(true);
     S.layoutN++;
     paint();
   }
   function place(b) { b.cv.style.transform = `translate3d(${(b.cx - b.cw / 2).toFixed(1)}px,${(b.cy - b.d / 2 - b.pad).toFixed(1)}px,0) scale(${b.down ? 0.94 : 1})`; }
+  // ───── ULT: the button of the great blow ─────
+  /** who is on the screen: a cut leaves only the pause button; a button that is gone (Sera is played, the switch is off) is not there at all */
+  function visible(b) { const d = b.gone || (S.cut && b.id !== 'pause') ? 'none' : ''; if (b.cv.style.display !== d) b.cv.style.display = d; }
+  /** the halo stands behind the button while the moon is full. redo = a new layout: painted again at its size */
+  function halo(redo) {
+    const b = byId.burst, on = !!S.L && b.full && !b.gone && !S.cut;
+    if (redo && S.L) {
+      const s = dpr(), r = b.d / 2, R = r * HALO, w = R * 2, c = haloCv.getContext('2d'); HL.R = R;
+      haloCv.width = haloCv.height = Math.ceil(w * s); haloCv.style.width = haloCv.style.height = haloBox.style.width = haloBox.style.height = w + 'px';
+      haloBox.style.transform = `translate3d(${(b.cx - R).toFixed(1)}px,${(b.cy - R).toFixed(1)}px,0)`;
+      c.setTransform(s, 0, 0, s, 0, 0); c.clearRect(0, 0, w, w);
+      const g = c.createRadialGradient(R, R, r * 0.8, R, R, R); g.addColorStop(0, 'rgba(255,226,150,0)'); g.addColorStop(0.24, 'rgba(255,232,172,0.95)'); g.addColorStop(0.42, 'rgba(255,214,130,0.5)'); g.addColorStop(0.7, 'rgba(206,222,255,0.2)'); g.addColorStop(1, 'rgba(190,212,255,0)');
+      c.fillStyle = g; c.fillRect(0, 0, w, w);
+      c.strokeStyle = 'rgba(255,244,214,0.75)'; c.lineCap = 'round';   // short rays between the rim and the edge of the light: twelve, as the marks of a dial
+      for (let i = 0; i < 12; i++) { const a = i * TAU / 12, q = i % 3 === 0 ? 1.36 : 1.24, x = Math.cos(a), y = Math.sin(a); c.lineWidth = i % 3 === 0 ? 1.6 : 1.1; c.beginPath(); c.moveTo(R + x * r * 1.1, R + y * r * 1.1); c.lineTo(R + x * r * q, R + y * r * q); c.stroke(); }
+      haloBox.style.opacity = b.cv.style.opacity;
+    }
+    if (on === HL.on) return; HL.on = on; haloBox.style.display = on ? '' : 'none';
+    if (on) { if (HL.an) HL.an.play(); else if (haloCv.animate) { try { HL.an = haloCv.animate([{ transform: 'scale(0.93)', opacity: 0.55 }, { transform: 'scale(1.07)', opacity: 1 }], { duration: 1150, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }); } catch { HL.an = null; } } } else if (HL.an) HL.an.pause();
+  }
   function moveStick() {
     const st = S.stick, L = S.L, bw = L.stick.r * 2 + 16, kw = L.stick.r * 0.92 + 12;
     const tr = S.veil > 0 ? 'none' : st.live ? 'opacity 240ms ease-out' : 'transform 120ms ease-out, opacity 240ms ease-out';   // the knob eases home, but follows the finger without lag (opacity: the controls stepping back for a bell crossing)
@@ -161,8 +189,10 @@ export function createPad(game, opts = {}) {
     const s = dpr(), ctx = b.ctx, L = S.L;
     ctx.setTransform(s, 0, 0, s, 0, 0); ctx.clearRect(0, 0, b.cw, b.ch);
     const cx = b.cw / 2, cy = b.pad + b.d / 2, r = b.d / 2;
+    const moon = b.id === 'burst';
     gem(ctx, cx, cy, r, { pressed: b.down && !b.disabled, disabled: b.disabled || b.none, tint: b.def.tint, held: b.charge > 0 });
-    ctx.globalAlpha = b.disabled || b.none ? 0.34 : 1;
+    if (moon) moonFace(ctx, b, cx, cy, r);
+    ctx.globalAlpha = b.disabled || b.none ? 0.34 : moon && !b.full ? 0.4 : 1;
     if (b.id === 'skill' && b.icon === 'call' && b.who === 'sera') { const g = b.d * 0.62; icon(ctx, 'lantern', cx - r * 0.1, cy + r * 0.06, g); }   // PIECE 2: what he calls is her lantern
     else if (b.icon === 'staff') icon(ctx, 'staff', cx, cy, b.d * 0.66);   // she strikes with her staff, not with his whip
     else sprite(ctx, b.icon, cx, cy - r * 0.02, b.d * b.def.iconK, b.d * b.def.iconK);
@@ -180,8 +210,22 @@ export function createPad(game, opts = {}) {
       ctx.beginPath(); ctx.arc(cx, cy, r - ctx.lineWidth * 0.5, -TAU / 4, -TAU / 4 + TAU * clamp(b.charge, 0, 1)); ctx.stroke(); ctx.lineCap = 'butt';
     }
     if (b.id === 'skill' && b.icon === 'call' && b.who !== null) bust(ctx, b, cx, cy, r);
-    plate(ctx, b.label, cx, b.pad + b.d + L.labelPx * 0.12, L.labelPx, { alpha: b.disabled || b.none ? 0.5 : 1 });
+    plate(ctx, b.label, cx, b.pad + b.d + L.labelPx * 0.12, L.labelPx, moon && b.full ? GOLD_PLATE : { alpha: b.disabled || b.none ? 0.5 : moon ? 0.72 : 1 });
     b.dirty = false; S.repaints++;
+  }
+  /** ULT: under the emblem - full: a warm light from inside; around it the rim: a silver arc that grows with the moon from the bottom up both sides, or a ring of gold */
+  function moonFace(ctx, b, cx, cy, r) {
+    const lw = Math.max(2.6, r * 0.115), q = r - lw * 0.5;
+    if (b.full) {
+      const g = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r); g.addColorStop(0, 'rgba(255,240,196,0.5)'); g.addColorStop(0.62, 'rgba(238,190,96,0.3)'); g.addColorStop(1, 'rgba(120,70,16,0.42)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, TAU); ctx.fill();
+      const e = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r); e.addColorStop(0, '#fffbe8'); e.addColorStop(0.35, '#f3cf78'); e.addColorStop(0.6, '#fff0bd'); e.addColorStop(1, '#c08a32');
+      ctx.lineWidth = lw * 1.1; ctx.strokeStyle = e; ctx.beginPath(); ctx.arc(cx, cy, q, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(60,32,4,0.7)'; ctx.beginPath(); ctx.arc(cx, cy, r - lw * 1.2, 0, TAU); ctx.stroke();
+      return;
+    }
+    ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(6,8,22,0.62)'; ctx.beginPath(); ctx.arc(cx, cy, q, 0, TAU); ctx.stroke();   // the way still to go
+    if (b.k > 0) { const a = Math.PI * b.k; ctx.lineCap = 'round'; ctx.lineWidth = lw * 0.86; const e = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r); e.addColorStop(0, '#ffffff'); e.addColorStop(0.38, '#b9c8ee'); e.addColorStop(0.56, '#f6f9ff'); e.addColorStop(1, '#8fa2d6'); ctx.strokeStyle = e; ctx.beginPath(); ctx.arc(cx, cy, q, TAU / 4 - a, TAU / 4 + a); ctx.stroke(); ctx.lineCap = 'butt'; }
   }
   /** PIECE 2: who answers - her round bust at the button's upper right with one pip for each step of her light, all of it inside the button's own circle of touch */
   function bust(ctx, b, cx, cy, r) {
@@ -222,7 +266,7 @@ export function createPad(game, opts = {}) {
   }
   function hit(x, y) {
     let best = null, bd = 1e9;
-    for (const b of B) { if (S.cut && b.id !== 'pause') continue; const d = Math.hypot(x - b.cx, y - b.cy) - b.d / 2; if (d <= HIT_PAD && d < bd) { bd = d; best = b; } }   // (STORY: during a cut only the pause button is there)
+    for (const b of B) { if (b.gone || (S.cut && b.id !== 'pause')) continue; const d = Math.hypot(x - b.cx, y - b.cy) - b.d / 2; if (d <= HIT_PAD && d < bd) { bd = d; best = b; } }   // (STORY: during a cut only the pause button is there)
     return best;
   }
   function stickSet(dx, dy) {
@@ -311,6 +355,13 @@ export function createPad(game, opts = {}) {
     setState(p) {
       for (const id in p) {
         const b = byId[id], v = p[id]; if (!b || !v) continue;
+        if (id === 'burst') {   // ULT: v = { gone, k 0..1, full }
+          const gone = !!v.gone, full = !gone && !!v.full, q = full ? 1 : Math.floor(clamp(v.k || 0, 0, 1) * MOON_STEPS + 1e-6) / MOON_STEPS;
+          if (gone !== b.gone) { if (gone && b.down) press(b, false, -1, true); b.gone = gone; visible(b); b.dirty = true; }
+          if (q !== b.k || full !== b.full) { b.k = q; b.full = full; b.dirty = true; }
+          if (HL.on !== (full && !S.cut)) halo(false);
+          continue;
+        }
         const cd = v.cd > 0 ? Math.ceil(clamp(v.cd, 0, 1) * CD_STEPS) / CD_STEPS : 0;
         const ch = v.charge > 0 ? Math.ceil(clamp(v.charge, 0, 1) * CD_STEPS) / CD_STEPS : 0;
         const dis = !!v.disabled, none = !!v.none;   // PIECE 2: none = the one who is played has nothing for this place (Sera: no bell). Drawn greyed, but the press goes to the rules as ever: her kit answers with noBell (src/v2/play/heroes.js)
@@ -335,7 +386,8 @@ export function createPad(game, opts = {}) {
       v = !!v; if (!!S.cut === v) return; S.cut = v;
       if (v) { for (const b of B) if (b.id !== 'pause') press(b, false, -1, true); stickEnd(); }
       const d = v ? 'none' : '';
-      for (const b of B) if (b.id !== 'pause') b.cv.style.display = d;
+      for (const b of B) visible(b);
+      halo(false);
       baseCv.style.display = d; knobCv.style.display = d;
       if (S.shown) paint();
     },
@@ -346,6 +398,7 @@ export function createPad(game, opts = {}) {
       if (!S.L) return;
       if (v) { for (const b of B) press(b, false, -1, true); paint(); }
       for (const b of B) { b.cv.style.transition = 'opacity 240ms ease-out'; b.cv.style.opacity = v ? '0' : String(S.op); }
+      haloBox.style.transition = 'opacity 240ms ease-out'; haloBox.style.opacity = v ? '0' : String(S.op);
       // SCREENS (11-19): the pause button is gone at once, not faded - the scene takes no pause while a crossing runs, and a button that cannot answer is not drawn
       // (a crossing inside a story cut used to leave it on screen, alone and deaf, while it faded). It comes back with the others, fading in, when it works again.
       if (v) { const pb = byId.pause; pb.cv.style.transition = 'none'; pb.cv.style.opacity = '0'; }
@@ -357,17 +410,18 @@ export function createPad(game, opts = {}) {
       k = !(k > 0.01) ? 0 : k > 0.99 ? 1 : Math.round(k * 50) / 50; if ((S.veil ?? 0) === k) return; S.veil = k; if (!S.L) return;
       root.style.visibility = k === 1 ? 'hidden' : ''; if (S.back) return;
       const o = String(S.op * (1 - k)); for (const b of B) { b.cv.style.transition = 'none'; b.cv.style.opacity = o; }
+      haloBox.style.transition = 'none'; haloBox.style.opacity = o;
       moveStick();
     },
     /** SCREENS: where button i stands (CSS px), written into `out` - nothing is made (the cards and the book chip place themselves by it every tick) */
-    at(i, out) { const b = B[i]; if (!S.L || !b) return false; out[0] = b.cx; out[1] = b.cy; out[2] = b.d; return true; },   // out = a Float64Array(3): cx, cy, d
+    at(i, out) { const b = B[i]; if (!S.L || !b || b.gone) return false; out[0] = b.cx; out[1] = b.cy; out[2] = b.d; return true; },   // out = a Float64Array(3): cx, cy, d
     idAt(i) { return B[i] ? B[i].id : ''; },
     get count() { return B.length; }, get cut() { return !!S.cut; }, get back() { return !!S.back; },
     /** QA: geometry in CSS px. */
     metrics() {
       return {
         k: S.L?.k, labelPx: S.L?.labelPx, bounds: { ...S.bounds }, shown: S.shown, back: !!S.back, cut: !!S.cut, repaints: S.repaints,
-        buttons: B.map((b) => ({ id: b.id, cx: b.cx, cy: b.cy, d: b.d, label: b.label, labelW: b.lw, labelRect: { x: b.cx - b.lw / 2, y: b.cy + b.d / 2 + (S.L?.labelPx ?? 0) * 0.12 - (S.L?.labelPx ?? 0) * 0.75, w: b.lw, h: (S.L?.labelPx ?? 0) * 1.5 }, down: b.down, cd: b.cd, disabled: b.disabled, none: b.none, icon: b.icon })),
+        buttons: B.filter((b) => !b.gone).map((b) => ({ id: b.id, ...(b.id === 'burst' ? { k: b.k, full: b.full, halo: HL.on, haloR: HL.R } : null), cx: b.cx, cy: b.cy, d: b.d, label: b.label, labelW: b.lw, labelRect: { x: b.cx - b.lw / 2, y: b.cy + b.d / 2 + (S.L?.labelPx ?? 0) * 0.12 - (S.L?.labelPx ?? 0) * 0.75, w: b.lw, h: (S.L?.labelPx ?? 0) * 1.5 }, down: b.down, cd: b.cd, disabled: b.disabled, none: b.none, icon: b.icon })),
         stick: S.L ? { ...S.L.stick, live: S.stick.live } : null,
       };
     },
@@ -379,6 +433,7 @@ export function createPad(game, opts = {}) {
       try { releaseAll(); } catch { /* released before the first layout (the scene was left while loading): nothing was pressed or painted */ }
       root.remove();   // always: a throw above used to leave #v2pad and its nine canvases in the page (INTEGRATE-VERIFY)
       for (const b of B) { b.cv.width = 1; b.cv.height = 1; }
+      if (HL.an) { try { HL.an.cancel(); } catch { /* gone */ } } haloCv.width = haloCv.height = 1;
       baseCv.width = baseCv.height = knobCv.width = knobCv.height = 1;
     },
   };

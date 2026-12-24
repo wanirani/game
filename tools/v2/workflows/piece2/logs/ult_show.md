@@ -1,0 +1,14 @@
+21:57 SHOW starts: all sources read (engine, index, whip, motion, feel); now writing fx/ult.js + game/ultshow.js with a stub on the times of the brief
+22:07 first whole version runs on the REAL events of RULES (square): moon, dial, bell, tolls, crack, shards, camera, pose, lift, sounds. Wrong: white picture during the lances (NaN), halo cut by the floor, lash sheet not seen
+22:18 round 2 looked at: white lances fixed (breakables.js dropped the last arguments of the event), moon and bell readable, lash silver, lamps low; now: rings only on the floor, no black hole behind the broken moon, fires and people behind the moon hidden, old shots go out silver. Next: all the places
+22:24 round 3: queen, vault, graveyard looked at (r4). Moon and dial hold indoors; flash lower, moon stands before clutter; silver dissolve. Waiting for hill, corridor, bride; then the bell's blow
+22:37 hill, corridor, graveyard looked at. Lash thicker and white-blue against the moon, no red crystal under the blow, crouch at the very slam, less white on the ground at the slam. Now the bell's blow
+22:45 the bell's blow: a small bell of light swings over his hand, silver + gold ring on the floor and one in the air, all at TUNE.bellV; the flat gold circle of the whip's ring event is out. Films next, then bride, phone2, tier low, measuring
+22:52 film of the square looked at: the lash hung in a loop in the leap. New whip shape 'ult' (straight over him, down on the slam), leap sound, FX.md 19 written, garbage measured (212 B a frame). Bride, low, phone2 running
+22:55 bride, tier low, phone2 looked at: all hit, no page errors. Out: red light of a hanging enemy shot on Kael's legs in the held night. Next: cost at the press, last films, moon top on the phone
+22:59 press and slam measured: nothing compiled or made, 3 to 5 more draws. Found and mended: a fight WON by the great blow began its story scene on the tick of the slam (camera cut + a search of 80 ms or more): group.clear now waits until a second after the slam
+23:05 seen in the film: when the blow won the square, the story cut in on the slam and the moon never broke. run.js looks at groupLeft() on enemy.kill, so index.js groupLeft now says 1 for a group won by the blow until slam + 1 s (ult.won). The red halo of a hanging shot is out too. Filming again
+23:17 phone2 with the picture lifted: moon and bell whole. Strips of graveyard, vault, queen, hill, corridor running once more, then the last film
+23:19 graveyard, vault, queen looked at: whole, a fight won by the blow now plays to the last shard
+23:29 last film of the great blow f3/square.mp4 (105 pictures), of the bell f2b/square_bell.mp4. A won fight: the story begins 1.03 s after the slam (measured). 55 draws before, 59 at most in the blow, nothing made at the press. Hill and corridor once more, then done
+23:33 hill and corridor looked at: whole, no page errors. SHOW ends here

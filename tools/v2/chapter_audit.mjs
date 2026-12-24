@@ -76,7 +76,7 @@ function installCa() {
   A.draw = () => { g.alpha = 1; g.render(); };
   const pad = () => v.scene.hud.metrics?.().pad?.buttons ?? [];
   const btn = (id) => pad().find((q) => q.id === id) ?? null;
-  A.relJump = () => { if (A.jumpHold > 0) { const b = btn('jump'); if (b) fire('pointerup', 13, b.cx, b.cy); A.jumpHold = 0; } if (A.echoHold > 0) { const b = btn('bell'); if (b) fire('pointerup', 15, b.cx, b.cy); A.echoHold = 0; } };
+  A.relJump = () => { if (A.jumpHold > 0) { const b = btn('jump'); if (b) fire('pointerup', 13, b.cx, b.cy); A.jumpHold = 0; } if (A.ultHold > 0) { const b = btn('burst') ?? A.ultB; fire('pointerup', 17, b.cx, b.cy); A.ultHold = 0; A.ultCd = 45; } if (A.echoHold > 0) { const b = btn('bell'); if (b) fire('pointerup', 15, b.cx, b.cy); A.echoHold = 0; } };
   // the bot's brain plus: long jump presses where the way goes up a ledge or over a gap, a short ring of the bell at hidden ghosts and at the queen's scream / song
   const dec0 = B.decide;
   B.decide = () => {
@@ -127,6 +127,7 @@ function installCa() {
       for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead' || !e.active) continue; const dd = Math.hypot(e.x - h.x, e.z - h.z);
         if (e.def?.fade != null && !e.solid && dd < 230) want = true;
         else if (e.def?.boss && dd < 420 && e.atk && (e.atk.id === 'scream' || e.atk.id === 'song') && e.state === 'attack') want = true; }
+      if (window.__near3?.(sim, h)) want = true;   // 2026-12-24: the bell is a blow: with three round him he rings
       if (want) A.wantEcho = true;
     }
     A.lastO = (o.mx || o.mz ? 'stick ' + o.mx.toFixed(2) + ',' + o.mz.toFixed(2) : 'no stick') + (o.attack ? ' attack' : '') + (o.guard ? ' guard' : '') + (o.dash ? ' roll' : '') + (A.wantJump ? ' jump' : '');
@@ -135,7 +136,20 @@ function installCa() {
   /** what the bot was doing when a walk ran out of its budget (main session, 11-19: 'budget used' alone never said why) */
   A.why = () => { try { const sc = v.scene, sim = sc.sim, h = sim.hero, P = A.path, tg = sim.enemies.find((e) => e.id === B.tgId && !e.dead && e.state !== 'dead'); let nb = null, nd = 1e9; for (const e of sim.enemies) { if (e.dead || e.state === 'dead') continue; const d = Math.hypot(e.x - h.x, e.z - h.z); if (d < nd) { nd = d; nb = e; } }
     return 'bot: ' + (P ? 'way point ' + A.wi + '/' + P.length + ' (' + Math.round(P[A.wi][0]) + ',' + Math.round(P[A.wi][1]) + ')' : 'flat route') + '; last decision ' + (A.lastO ?? '-') + '; target ' + (tg ? tg.kind + '@' + Math.round(tg.x) + ',' + Math.round(tg.z) + ',y' + Math.round(tg.y) + ' ' + tg.state + (tg.active ? ' awake' : ' asleep') : 'none') + '; nearest enemy ' + (nb ? nb.kind + ' ' + Math.round(nd) + ' px y' + Math.round(nb.y) + ' ' + nb.state + (nb.active ? ' awake' : ' asleep') : 'none') + '; hero ' + (h.onGround ? 'on the ground' : 'in the air') + (h.move ? ' in ' + h.move.id : '') + (h.act ? ' act ' + h.act : '') + (h.guard ? ' guarding' : '') + '; off-wall starts ' + (A.offWall ?? 0) + ', door turns ' + (A.doorTurns ?? 0); } catch (e) { return 'bot: (state not readable: ' + (e?.message ?? e) + ')'; } };
+  // 2026-12-24: THE GREAT BLOW: the moon is full and two enemies or a boss are near: he presses it. Counted: how often, whom it reached, how many fell, how often it was cut (A.ultLog)
+  const awake = (e) => !e.dead && e.state !== 'dead' && e.active && !e.hid && !e.buried && !e.fled && !(e.kneel > 0);
+  window.__near3 = (sim, h) => { let n = 0; for (const e of sim.enemies) if (awake(e) && Math.hypot(e.x - h.x, e.z - h.z) < 210 && Math.abs(e.y - h.y) < 120) n++; return n >= 3; };
+  A.ultStep = () => {
+    const sc = v.scene, sim = sc.sim, h = sim?.hero; if (!h || !sim.U) return; const U = sim.U;
+    if (A.ultHold > 0) { if (--A.ultHold === 0) { const b = btn('burst') ?? A.ultB; fire('pointerup', 17, b.cx, b.cy); A.ultCd = 45; } return; } if (A.ultCd > 0) A.ultCd--;
+    if (A.passive || A.noUlt || !h.ultOk || sc.hud.modal || H.st.busy || A.ultCd > 0) return; let n = 0, boss = false; for (const e of sim.enemies) if (awake(e)) { const d = Math.hypot(e.x - h.x, e.z - h.z); if (d < 380) n++; if (e.def?.boss && d < 330) boss = true; }
+    if (n < 2 && !boss) return; const b = btn('burst'); if (!b || b.disabled) return; A.ultB = b; fire('pointerdown', 17, b.cx, b.cy); A.ultHold = 4;
+  };
+  A.ultWatch = () => { const sim = v.scene.sim, U = sim?.U; if (!U) return; const L = (A.ultLog ??= []); let c = A.ultC;
+    if (U.on && (!c || c.sim !== sim)) { c = A.ultC = { sim, r: { area: v.area, at: A.ticks, n: U.n, kinds: U.E.map((e) => e.kind + ' ' + Math.round(e.hp)).join(', ') }, E: U.E.slice(), slam: false }; L.push(c.r); }
+    if (c) { if (c.sim === sim && U.on) c.slam = U.slam; if (c.sim !== sim || !U.on) { c.r.cut = !c.slam; c.r.fell = c.E.filter((e) => e.dead || e.state === 'dead').length; c.r.s = +((A.ticks - c.r.at) / 60).toFixed(2); c.r.reso = +(sim.hero.reso ?? 0).toFixed(1); A.ultC = null; } } };
   A.assist = () => {
+    A.ultStep();
     const sc = v.scene, h = sc.sim?.hero; if (!h) return;
     if (A.jumpCd > 0) A.jumpCd--; if (A.echoCd > 0) A.echoCd--;
     if (A.jumpHold > 0) { if (--A.jumpHold === 0) { const b = btn('jump'); if (b) fire('pointerup', 13, b.cx, b.cy); A.jumpCd = 10; } }
@@ -144,6 +158,7 @@ function installCa() {
     else if (A.wantEcho && A.echoCd <= 0 && A.jumpHold <= 0) { const b = btn('bell'); if (b && !b.disabled) { fire('pointerdown', 15, b.cx, b.cy); A.echoHold = 5; A.echoes++; } }
   };
   A.after = () => {
+    A.ultWatch();
     const sc = v.scene, h = sc.sim?.hero, dead = !!h?.dead; if (dead && !A._dead) A.deaths++; A._dead = dead;
     if (A.open.length && !H.st.busy && !sc.hud.modal) { for (const o of A.open) { o.t1 = A.ticks; o.seen1 = H.seen.length; A.completed.push(o); } A.open.length = 0; }
   };
@@ -395,7 +410,7 @@ const fmtSeen = (e) => (e[0] === 'line' ? `${e[1]}: ${String(e[2]).replace(/\n/g
 const SEEN = [];
 if (resume && fs.existsSync(`${OUT}/seen.txt`)) { for (const l of fs.readFileSync(`${OUT}/seen.txt`, 'utf8').split('\n')) if (l) SEEN.push(l); SEEN.push(`══ resumed from ${resume.file.split('/').pop()}`); }
 async function collect(beat, result, still) {
-  const c = await ev((from) => { const A = window.__ca, H = window.__v2.scene.host; return { completed: A.completed.splice(0), raised: A.raised.splice(0), done: H.st.state.done.slice(), lost: A.lost.splice(0), warnings: H.warnings.slice(), seen: A.seen(from), ticks: A.ticks, deaths: A.deaths, status: A.status(0), save: A.save() }; }, seenAt);
+  const c = await ev((from) => { const A = window.__ca, H = window.__v2.scene.host; return { completed: A.completed.splice(0), raised: A.raised.splice(0), done: H.st.state.done.slice(), lost: A.lost.splice(0), warnings: H.warnings.slice(), seen: A.seen(from), ults: A.ultC ? [] : A.ultLog?.splice(0) ?? [], echoes: A.echoes, ticks: A.ticks, deaths: A.deaths, status: A.status(0), save: A.save() }; }, seenAt);
   c.ticks += T_BASE; c.deaths += D_BASE; for (const o of c.completed) { o.t0 += T_BASE; o.t1 += T_BASE; }
   const base = seenAt; seenAt += c.seen.length; SEEN.push(`── ${beat.id} — ${beat.label}`); for (const e of c.seen) SEEN.push('   ' + fmtSeen(e));
   const newErr = errs.splice(0); for (const e of newErr) ST.errors.push(e); for (const l of c.lost) ST.lost.push({ beat: beat.id, ...l });
@@ -404,6 +419,7 @@ async function collect(beat, result, still) {
   const row = (id, o) => { const first = !ST.rows[id]; if (first || ST.rows[id].status === 'not reached') { ST.rows[id] = { id, status: helpTxt ? 'helped' : 'honest', help: helpTxt, beat: beat.id, dt: Math.max(0, (o.t1 ?? c.ticks) - lastEvT), ticks: o.t1 ?? c.ticks, seen: (o.seen ?? []).map(fmtSeen), on: o.on ?? null, area: o.area ?? c.status.area, errors: newErr.map((e) => e.text), warnings: warnNew, still, times: 1 }; lastEvT = o.t1 ?? c.ticks; evs.push(id); } else { ST.rows[id].times = (ST.rows[id].times ?? 1) + 1; (ST.rows[id].all ??= [ST.rows[id].ticks]).push(o.t1 ?? c.ticks); } };   // all = every tick the sequence finished at (the report measures the stretches between save steps)
   for (const o of c.completed) row(o.id, { ...o, seen: c.seen.slice(Math.max(0, o.seen0 - base), Math.max(0, o.seen1 - base)) });
   for (const id of c.done) if (!ST.rows[id]) row(id, { on: '(run from another sequence, or before this run)', seen: [] });
+  if (c.ults.length) { (ST.num.ults ??= []).push(...c.ults.map((u) => ({ beat: beat.id, ...u }))); log('  the great blow x' + c.ults.length + ': ' + c.ults.map((u) => `${u.kinds || 'nobody'} -> ${u.fell} fell${u.cut ? ' CUT, moon ' + u.reso : ''}`).join(' | ')); } ST.num.echoes = c.echoes;
   ST.num.ticks = c.ticks; ST.num.deaths = c.deaths; ST.num.storySaves = c.status.saves; ST.lastT = lastEvT;
   // saves: one file per story event that completed in this beat (the game's own save object, composed now) + the beat to continue after
   if (c.save && !c.save.err && c.status.ready && !c.status.busy) for (const id of evs.length ? evs : []) { const f = `${SAVES}/${String(++saveN).padStart(3, '0')}_${id}.json`; fs.writeFileSync(f, JSON.stringify({ event: id, beat: beat.n, beatId: beat.id, ticks: c.ticks, at: new Date().toISOString(), save: c.save })); ST.num.saves++; }

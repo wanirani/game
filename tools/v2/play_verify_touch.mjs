@@ -187,13 +187,16 @@ async function run(dev) {
       // bell: tap = echo · hold = long ring
       { await home(); let n0 = await now(); await tap('bell', 4); let S = await step(50); let E = (await evs(n0)).filter((e) => /^(act|bell|ringLong)$/.test(e[1])).map((e) => e[1] + ':' + e[2]).join(' '); M.bellTap = E; (/act:.*echo/.test(E) && /bell/.test(E) ? ok : fail)(`${dev} bell tap: ${E} · clips ${[...new Set(S.map((s) => s.clip))].join('>')}`); await quiet('bell tap');
         await home(); n0 = await now(); await down('bell'); S = await step(90); await up('bell'); await step(40); E = (await evs(n0)).filter((e) => /^(act|bell|ringLong)$/.test(e[1])).map((e) => e[1] + ':' + e[2]).join(' '); M.bellHold = E; (/act:.*ring/.test(E) && /ringLong/.test(E) ? ok : fail)(`${dev} bell held 1.5 s: ${E} · charge peak ${Math.max(...S.map((s) => s.bc))} · clips ${[...new Set(S.map((s) => s.clip))].join('>')}`); await quiet('bell hold'); }
+      // burst: denied (the moon is not full) · the great blow (full): it begins, spends the moon and ends at rest
+      { await home(); await ev(() => { window.__v2.scene.sim.hero.reso = 1; }); let n0 = await now(); await tap('burst', 3); await step(20); let E = (await evs(n0)).filter((e) => /^(ult|deny)$/.test(e[1])).map((e) => e[1] + ':' + e[2]).join(' '); (/deny/.test(E) && !/ult:/.test(E.replace(/deny:ult/g, '')) ? ok : fail)(`${dev} burst with one cell: ${E}`); await quiet('burst deny');
+        await home(); await ev(() => { const h = window.__v2.scene.sim.hero; h.reso = Math.floor(h.resoMax + 1e-6); }); n0 = await now(); await tap('burst', 3); const S = await step(190), r = await ev(() => window.__v2.scene.sim.hero.reso); E = (await evs(n0)).filter((e) => /^ult$/.test(e[1])).map((e) => e[2]).join(' '); M.burst = E; (S.some((s) => s.act === 'ult') && S[189].act !== 'ult' && r < 1 ? ok : fail)(`${dev} burst with a full moon: ${E} · moon after it ${r.toFixed(2)}`); await quiet('burst'); }
       // lock-on switching
       { await home(); await ev((b) => { window.__pv.put('melee', b[0] + 150, b[1] + 40, true); window.__pv.put('ranged', b[0] + 170, b[1] - 60, true); window.__pv.dm.melee.cd = 9; window.__pv.dm.ranged.cd = 9; }, BASE); const a = (await step(6))[5].lock; await tap('lock', 3); const b = (await step(4))[3].lock; await tap('lock', 3); const c = (await step(4))[3].lock; M.lock = [a, b, c]; (a != null && b != null && a !== b && c === a ? ok : fail)(`${dev} lock-on: auto ${a} → tap ${b} → tap ${c}`); await home(); }
     }
 
     if (want('break')) {
       const B = (D.break = {}); const rest = (s) => !s.mv && !s.act && !s.charging && s.dashT <= 0 && !s.guard && s.hurtT <= 0 && s.og;
-      const combos = [['attack', 'roll'], ['attack', 'jump'], ['skill', 'bell'], ['roll', 'jump'], ['attack', 'bell'], ['attack', 'skill'], ['roll', 'bell'], ['attack', 'jump', 'roll', 'skill', 'bell', 'lock']];
+      const combos = [['attack', 'roll'], ['attack', 'jump'], ['skill', 'bell'], ['roll', 'jump'], ['attack', 'bell'], ['attack', 'skill'], ['roll', 'bell'], ['attack', 'jump', 'roll', 'skill', 'bell', 'burst', 'lock']];
       for (const st of ['stand', 'run', 'air']) for (const c of combos) {
         await home(); await ev(() => { window.__v2.scene.sim.hero.reso = 2; }); if (st !== 'stand') await stick('UR'); if (st === 'air') { await tap('jump', 3); await step(6); } else await step(10);
         for (const b of c) await down(b); await step(2); for (const b of c) await up(b); const S = await step(30); const okq = await quiet(`${st} + ${c.join('+')}`); const e = (await step(1))[0];
@@ -201,7 +204,7 @@ async function run(dev) {
       }
       ok(`${dev} button pairs on the same tick (stand / run / air): ` + Object.entries(B).map(([k, v]) => `${k} → ${v}`).join(' · '));
       // during hurt and during death: he is hit (sim.hurtHero) while the buttons are mashed
-      { await home(); const mash = async (n) => { for (let i = 0; i < n; i++) { const b = ['attack', 'roll', 'jump', 'skill', 'bell', 'lock'][i % 6]; await down(b); await step(3); await up(b); } };
+      { await home(); const mash = async (n) => { for (let i = 0; i < n; i++) { const b = ['attack', 'roll', 'jump', 'skill', 'bell', 'burst', 'lock'][i % 7]; await down(b); await step(3); await up(b); } };
         await down('attack'); await down('bell'); await step(2); await ev(() => { window.__v2.scene.sim.hurtHero(7, -1, 0, {}); }); const h1 = (await step(2))[1]; await mash(8); await T.upAll(); const a1 = (await step(60))[59];
         await ev(() => { const s = window.__v2.scene.sim; s.hero.ifr = 0; s.hurtHero(500, -1, 0, {}); }); const d1 = (await step(2))[1]; await mash(40); await T.upAll(); const S = await step(200); const e = S[S.length - 1];
         B.hurtDeath = { hurtAnim: h1.anim, afterHurt: a1.anim, deadAnim: d1.anim, dead: d1.dead, end: e.anim, hp: e.hp, endDead: e.dead }; (h1.hurtT > 0 && d1.dead && !e.dead && e.hp > 0 && rest(e) ? ok : fail)(`${dev} buttons mashed through hurt and through death: hurt → ${h1.anim} then ${a1.anim} · death → ${d1.anim} · afterwards ${e.anim} hp ${e.hp} dead ${e.dead}`); await ev(() => window.__pv.clear()); }

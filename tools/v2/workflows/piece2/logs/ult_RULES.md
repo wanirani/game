@@ -1,0 +1,21 @@
+# ult RULES
+22:01  THE EVENTS AND THE NUMBERS ARE IN: src/v2/play/ult.js (new), sim.js, tune.js, heroes.js, enemies.js, moves.js, index.js. play_seedrun with both flags off: 180 of 180 equal.
+ For SHOW
+  - event ult (hero, kind, i, e, x, y, z), hooks.ult gets all seven (hooks.event of the scene passes only the first four on: use hooks.ult). 'start' 'toll' 0..2 'lance' i e|null 'slam' 'end' (1 = cut). hero.act / hero.anim = 'ult', hero.actT = s since the press.
+  - sim.U = { on, freeze (press -> slam: nobody moves, no timer of theirs runs, their animT stands), slam, n + E[] = the reached ones, nearest first, lances = how many will fall (12 to 24) }. In the picture their clips should stand still while sim.U.freeze.
+  - the blows are ordinary 'hit' events right AFTER the ult event of the beat: mv.id 'ult.toll' | 'ult.lance' | 'ult.slam', mv.great === true, weapon 'light', strength M / L / F. info.far === true. game/index.js hit() sends them through _strike: a stop for each lance would stretch the time, so
+    give the rows their own way there (the rules ask for 0.05 / 0 / 0.12 s: mv.hitstop). The number passed is what the blow was worth even when it leaves 1 health.
+  - lances: with three or more enemies they go round in turn, at most four each; with one or two every other one falls on an empty place (e null, x y z on his floor).
+  - the short bell: sim.rb = { on, x, y, z, r } is the ring that strikes, r = t * TUNE.bellV (1180) from event bell on, up to 260. Its blows: hit with mv.id 'bell', weapon 'bell', strength M, mv.hitstop 0.03. A struck bat falls and tumbles 0.7 s (state 'stagger', hover sinks).
+  - slam: 'ult' 'slam' first, then hits and kills. sim.breakAt breaks with by = 'ult'. After slam + 0.3 s the stick ends it early ('end', 0). new area: sim.cutUlt() is called before the old Sim goes ('end', 1).
+ For BUTTON
+  - inp.ult = the press (latched like inp.skill; clear it where inp.skill is cleared, and in _dropPresses). hero.ultK 0..1, hero.ultOk = full and nothing forbids it (steady: no flicker while he rolls or jumps, a press is kept up to 0.5 s). event deny (h, 'ult', 'reso') = not full; (h, 'ult', 'busy') = could not go.
+  - sim.caps.ult = false while Sera is played (and when the flag is off).
+22:06  play_rules_test 343 of 343 (39 new for the bell and the great blow), seedrun 180 of 180 with the flags off. NEW for SHOW: the slam also puts out every hostile shot within 460 px (event shot 'cut' + spark, as a cut shot). bellPush 590 (thrown 70 px). Next: garbage, the bots, the balance.
+22:22  the last cell of the moon fills slower by blows (TUNE.ult.last 0.6): 28 blows to fill it. Boss times with the moon always kept for it: queen 149 -> 119 s (three parts together), bride with the bind 122 -> 99 s. The chapter bots know the great blow (button 'burst') and ring when three are near; first full run of chapter 1 is going.
+22:30  docs PLAY_API 20 written. New tool tools/v2/ult_places.mjs: 1004 places beside every enemy of every real area (great blow, bell): it ends by itself each time, nobody dies before the slam, nobody rests in a solid. Chapter 1 with the bot is in the bell tower, no help so far.
+22:37  whole chapter 1 by the model players, without / with (he keeps the moon three times in five): beginner 3.0 / 0.4 falls, usual 1.3 / 0.1, good 0 / 0; fighting 5.7 / 4.2 min (usual). The bride's pull no longer drags him while he stands in it (bride.js). ult_places OK 1004 of 1004. Bot: chapter 1 at the crossing back, 4 great blows, none cut, no help.
+22:59  chapter 1 with the bot is at the ending (90 of 95 beats): 14 great blows, none cut, no help, no page error; the queen's flight, the crossing back, her kneeling and the knell all came. Next: chapter 2 from that save.
+23:20  chapter 1 whole: reached the end, 84 events (as before), no help, no page error, 14 great blows, none cut, 3 falls. Chapter 2 is running (cut 2), no help so far.
+23:26  chapter 2 at the ward door (87 events), 7 great blows, none cut, no help, no fall. The machine is at load 40: the run needs until about 23:45; everything else of mine is finished.
+23:41  DONE. Chapter 2 whole: reached the table (132 events, as before), no help, no page error, no fall, 12 great blows, none cut.

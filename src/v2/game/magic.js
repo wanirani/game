@@ -131,10 +131,11 @@ export class Magic {
       const e = E[i]; if (e.dead || e.state === 'dead' || e.def.fade == null) continue;
       const d = hyp2(e.x - x, e.z - z); if (d >= r) continue;
       n++;   // (MAGICFIX: every ghost in reach gets its beat on the tick the ring is there - eight at most at once, the pool below; only the ping SOUND stays capped at three, in the preset)
-      for (let j = 0; j < this.pend.length; j++) { const p = this.pend[j]; if (p.on) continue; p.on = true; p.e = e; p.n = n; this.pendAt[j] = fx.fr[0] + 0.35 * (1 - Math.sqrt(1 - d / r)); (e._mk ?? (e._mk = newMark())).wait = true; break; }
+      for (let j = 0; j < this.pend.length; j++) { const p = this.pend[j]; if (p.on) continue; p.on = true; p.e = e; p.n = n; this.pendAt[j] = fx.fr[0] + (TUNE.bellHit ? d / TUNE.bellV : 0.35 * (1 - Math.sqrt(1 - d / r)));   // (ULT: the ring that strikes runs at an even speed)
+      (e._mk ?? (e._mk = newMark())).wait = true; break; }
     }
     this.stats.echoes++; this.stats.found += n;
-    this.play('bell.echo', x, y, z, dx, dz, (n ? 1 : -1) * r / 260);
+    if (TUNE.bellHit) sc.ult.bell(x, y, z, dx, dz); else this.play('bell.echo', x, y, z, dx, dz, (n ? 1 : -1) * r / 260);   // ULT: the ring of the bell is a blow (ultshow.js)
   }
   /** SERA'S LANTERN: the light the rules have just put down (sim.lights) swells from her lantern - or, when she is not in this hall, from above the spot */
   lantern(x, y, z, dx, dz) {
@@ -164,7 +165,7 @@ export class Magic {
     const sc = this.sc, fx = sc.fx, E = sc.sim.enemies, Qd = fx.quads, mote = fx.tier !== 'low' && (this.castT -= fdt) <= 0; if (mote) this.castT = 0.09;
     fx.source(4);   // (what this loop lays by hand counts as magic in fx.measureView; play() below sets the preset's own and leaves 0, so it is set again after each)
     for (let i = 0; i < E.length; i++) {
-      const e = E[i], A = e.atk, casting = A != null && A.shot != null && A.kind === 'cast' && e.state === 'attack' && e.phase === 'windup' && !e.dead && !e.def.boss;
+      const e = E[i], A = e.atk, casting = sc.sim.U?.freeze !== true /* ULT: under the held night the circle is put out; it is laid again with the time that is left when the night breathes on */ && A != null && A.shot != null && A.kind === 'cast' && e.state === 'attack' && e.phase === 'windup' && !e.dead && !e.def.boss;
       if (e._cs !== 1) {
         if (!casting) continue;
         const P = this._staff(e), el = elementOf(A.shot, e.def.element), T = Math.max(0.15, A.windup * (1 - Math.min(1, Math.max(0, e.tele)))), L = T / 0.7;   // (a quad fades over the last 28 % of its life: the release comes before that)
@@ -177,7 +178,7 @@ export class Magic {
       const P = this._staff(e);
       if (casting) { Qd.move(e._c0, P[0], P[1], P[2]); Qd.move(e._c1, P[0], P[1], P[2]); Qd.move(e._c2, e.x, (e.gy ?? e.y) + 0.8, e.z); fx.lights.move(e._cl, P[0], P[1], P[2]); if (mote) fx.particles.emit(CAST_MOTE, P[0], P[1], P[2], 0, 1, 0, 1, e.y); continue; }
       Qd.kill(e._c0); Qd.kill(e._c1); Qd.kill(e._c2); fx.lights.kill(e._cl); e._cs = 0; e._c0 = -1; e._c1 = -1; e._c2 = -1; e._cl = -1;
-      if (e.dead || e.state === 'dead') continue;   // he died in the middle of it: nothing is left behind (his crystal bursts with the death)
+      if (e.dead || e.state === 'dead' || sc.sim.U?.freeze === true) continue;   // he died in the middle of it: nothing is left behind (his crystal bursts with the death)
       if (e.state === 'attack' && e.phase === 'strike') this.play('mage.cast', P[0], P[1], P[2], e.dirX ?? 1, e.dirZ ?? 0, 1);
       else this.play('mage.cast.break', P[0], P[1], P[2], e.dirX ?? 1, e.dirZ ?? 0, 0.8, e.x, e.gy ?? e.y, e.z);
       fx.source(4);
@@ -190,7 +191,7 @@ export class Magic {
     if (!this.sc.fx) return false;
     const k = e.kind, gy = e.gy ?? e.y;
     if (beat === 0) {
-      if (k === 'skeleton_mage') { const P = this._staff(e); this.play('death.mage.crystal', P[0], P[1], P[2], dx, dz, 1, e.x, gy, e.z); }
+      if (k === 'skeleton_mage' && !this.sc.ult.on) { /* (under the great blow nothing bursts red) */ const P = this._staff(e); this.play('death.mage.crystal', P[0], P[1], P[2], dx, dz, 1, e.x, gy, e.z); }
       else if (k === 'gravekeeper_armor') this.play('death.armor.flame', e.x, gy, e.z, dx, dz, 1);
       return false;   // (the bone burst of the blow itself stays the scene's)
     }

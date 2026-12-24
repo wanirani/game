@@ -219,6 +219,7 @@ export class StoryHost {
       const ok = h.onGround && !h.dead, p = ok ? h : h.safe ?? h;
       if (Number.isFinite(p.x) && Number.isFinite(p.z)) o.pos = { x: Math.round(p.x), z: Math.round(p.z), y: Math.round(p.y ?? 0), face: [h.dirX ?? 1, h.dirZ ?? 0] };
       o.hp = h.dead || !(h.hp > 0) ? null : Math.round(h.hp); o.reso = (sc.heroId !== 'kael' ? sc.sim.duo.reso : h.reso) ?? 0;
+      const U = sc.sim.U; if (U && U.on && !U.slam && sc.heroId === 'kael') o.reso = Math.min(h.resoMax ?? 3, o.reso + U.paid);   // ULT: written in the middle of a great blow that has not fallen yet: the enemies of this save stand, so the moon is in it too
     }
     return o;
   }
@@ -252,6 +253,13 @@ export class StoryHost {
     if (!h || this.locks() || sc.hud.modal) return;
     if (L.a ? (LONG[L.id] ? sc.game.input.heldFor(L.a) > 0.3 : sc.game.input.pressed(L.a)) : L.id === 'move' && Math.hypot(h.x - L.x, h.z - L.z) > 140) { L.on = false; sc.hud.lessonDone?.(L.id); }
   }
+  /** ULT: the first time in a game that the moon is full while an enemy is awake: the lesson of the great blow, once (model.burst, kept in save.scr). It waits for a quiet moment: no talk, no cut, no other lesson. An old save has never seen it */
+  _burstTick() {
+    const sc = this.sc, s = sc.state, M = this.model, h = sc.sim?.hero; if (M.burst || !s.pad.burst.full || !(s.left > 0 || s.boss !== null) || !h || h.dead || h.act === 'ult' || this.les.on || this.st.busy || this.locks() || sc.hud.modal || s.cross || !sc.ready) return;
+    const p = this.STORY.TEXT?.prompts?.burst; M.burst = true; if (p) this.teach(p.tip, { id: 'burst', label: p.label, action: p.action, until: 'ult' });
+  }
+  /** ULT: he has used it: the lesson goes at once, it does not lie over the blow; a player who found it by himself needs none */
+  ultUsed() { this.model.burst = true; if (this.les.on && this.les.id === 'burst') this.les.on = false; this.sc.hud.lessonDone?.('burst', true); }
   tick(dt) {
     if (this.piece >= 2 && this.st.busy) this._where();
     if (this.pt !== null) this.pt += dt;   // TITLE: play time (the scene does not call this while it is paused or loading)
@@ -261,7 +269,7 @@ export class StoryHost {
     for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; if ((w.t -= dt) > 0) continue; W.splice(i, 1); try { w.fn(); } catch (e) { console.error('[v2g] story wait', e); } }
     if (this.shot && this.shotT > 0 && (this.shotT -= dt) <= 0) this._shotEnd();
     if (this.pillOn && (this.pillT -= dt) <= 0) this.pillOn = false;
-    if (this.les.on) this._lessonTick();
+    if (this.les.on) this._lessonTick(); if (!this.model.burst) this._burstTick();
     if (this.dirty && !this.ended && !this.st.busy && !this.sc._go && !this.sc.xing && !this.sc.hud.modal && this.sc.ready) { this.dirty = false; this.sc.rebuildArea(); }   // a flag this area is built from changed: show it once the scene is over (STORY2: never between the story's end step and its card - the next load shows it)
     const M = this.moves, sc = this.sc;
     this.dir.tick(dt);   // STAGE

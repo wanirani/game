@@ -68,7 +68,7 @@ void main() {
     float nz = texture2D(uNoise, vWP.xy * uDis.z + vec2(vWP.z * uDis.z, uDis.w)).r * 0.75 + texture2D(uNoise, vWP.xy * uDis.z * 3.1).b * 0.25;
     float th = uDis.x * 1.08 - (vWP.y * 0.0025);
     if (nz < th) discard;
-    edge = 1.0 - smoothstep(th, th + uDis.y, nz);
+    edge = 1.0 - smoothstep(th, th + abs(uDis.y), nz);
   }
   vec3 n = normalize(vN);
   float nl = dot(n, uSunDir), wrap = clamp(nl * 0.62 + 0.38, 0.0, 1.0), kd = max(nl, 0.0);
@@ -87,7 +87,7 @@ void main() {
   rgb = mix(rgb, vec3(1.0), uFx.x);
   rgb = mix(rgb, uTint, uFx.w);
   rgb = mix(rgb, uFogCol, vFog);
-  rgb += vec3(2.4, 1.1, 0.35) * edge * edge;
+  rgb += (uDis.y < 0.0 ? vec3(1.15, 1.6, 2.7) : vec3(2.4, 1.1, 0.35)) * edge * edge;   // ULT: whom the moonlight took goes in silver
   float a = uFx.y;
   gl_FragColor = vec4(rgb * a, a * (1.0 - uFx.z));
 }`;
@@ -95,7 +95,7 @@ void main() {
 const UNI = ['uVP', 'uM', 'uJ', 'uFog', 'uTex', 'uNoise', 'uFogCol', 'uSunDir', 'uSun', 'uAmb', 'uTint', 'uEye', 'uRim', 'uFx', 'uDis', 'uKnee', 'uWh', 'uLP', 'uLC', 'uKey', 'uRimK', 'uLD', 'uLK', 'uDyA', 'uDyB'];
 const WHITE3 = [1, 1, 1], RIM0 = [0.55, 0.65, 0.9, 0.35], ZERO16 = new Float32Array(NL * 4), LAMP0 = new Float32Array(8), KEY0 = new Float32Array(4);
 /** Reusable draw options (callers keep one and mutate it). */
-export const drawOpts = () => ({ tint: [1, 1, 1], flash: 0, alpha: 1, add: false, solid: 0, rim: [0.55, 0.65, 0.9, 0.35], dis: 0, seed: 0, cull: 1, wh: 0.3, fold: 0, dye: null, lamp: new Float32Array(8) });   // lamp = [direction x y z, 0, colour r g b, 0]: filled by the scene (index.js _bodyTint)
+export const drawOpts = () => ({ tint: [1, 1, 1], flash: 0, alpha: 1, add: false, solid: 0, rim: [0.55, 0.65, 0.9, 0.35], dis: 0, seed: 0, cull: 1, wh: 0.3, fold: 0, dye: null, pale: 0, lamp: new Float32Array(8) });   // lamp = [direction x y z, 0, colour r g b, 0]: filled by the scene (index.js _bodyTint)
 
 /**
  * LIGHT: the index list a shadow is drawn with (game/shadows.js): the same vertices, but every vertex stands for all of its little cube (1/30 of the body)
@@ -245,7 +245,7 @@ export class CharRenderer {
     { const l = o && o.lamp ? o.lamp : LAMP0; gl.uniform4f(u.uLD, l[0], l[1], l[2], 0); gl.uniform3f(u.uLK, l[4], l[5], l[6]); }
     gl.uniform1f(u.uKnee, this.knee ?? 0.6); gl.uniform2f(u.uWh, o ? o.wh : 0.3, o ? o.fold : 0);
     const dye = o ? o.dye : null; if (dye !== this._dye) { this._dye = dye; if (dye === null) gl.uniform4f(u.uDyA, 0, 0, 0, 0); else { gl.uniform4f(u.uDyA, dye[0], dye[1], dye[2], dye[3]); gl.uniform4f(u.uDyB, dye[4], dye[5], dye[6], dye[7]); } }
-    gl.uniform4f(u.uDis, o && this.hasNoise ? o.dis : 0, 0.12, 0.012, o ? o.seed : 0);
+    gl.uniform4f(u.uDis, o && this.hasNoise ? o.dis : 0, o && o.pale ? -0.16 : 0.12, 0.012, o ? o.seed : 0);
     if (blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
     gl.depthMask(!blend);
     const cull = o ? o.cull : 1;

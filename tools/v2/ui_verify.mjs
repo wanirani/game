@@ -47,8 +47,8 @@ function toucher(client) {
 const M = (page) => page.evaluate(() => { const sc = window.__v2.scene, g = window.__game, m = sc.hud.metrics(); return { ...m, win: { w: innerWidth, h: innerHeight }, rect: g.canvasRect, css: g.cssScale, safeCss: g.safeCss, mode: g.input.mode, hudKind: sc.hudKind, padShown: m.pad?.shown, v2pads: document.querySelectorAll('#v2pad').length }; });
 const logOf = (page) => page.evaluate(() => window.__vl.splice(0));
 const downs = (page, list) => page.evaluate((l) => l.map((a) => !!window.__game.input.down(a)), list);
-const ACT = { attack: ['attack'], jump: ['jump'], roll: ['dash', 'guard'], skill: ['skill1'], bell: ['ult'], lock: ['lock'] };
-const ALL_ACTS = ['attack', 'jump', 'dash', 'guard', 'skill1', 'ult', 'lock', 'left', 'right', 'up', 'down'];
+const ACT = { attack: ['attack'], jump: ['jump'], roll: ['dash', 'guard'], skill: ['skill1'], bell: ['ult'], burst: ['skill2'], lock: ['lock'] };
+const ALL_ACTS = ['attack', 'jump', 'dash', 'guard', 'skill1', 'skill2', 'ult', 'lock', 'left', 'right', 'up', 'down'];
 
 function geometry(tag, m) {
   const P = m.pad, B = P.buttons, W = m.win; let minGap = 1e9, minD = 1e9;

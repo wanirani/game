@@ -45,6 +45,7 @@ import { Parts, planParts } from './parts.js';   // PIECE 2: gates, shutters, he
 import { PARTS_LIVE } from '../world/live.js';
 import { Stilled } from './stilled.js';   // PIECE 2: the stopped figures (docs/v2/ENGINE_API.md 15)
 import { Mirrors } from './mirrors.js';   // PIECE 2: what the glasses show (the plain pictures)
+import { UltShow } from './ultshow.js';   // ULT: the show of the great blow and of the bell's blow (docs/v2/FX.md 19)
 import { LightsLayer } from './lights.js';   // PIECE 2: flames, lit mirrors, the amber rim, the wind; what a night remembers of them (docs/v2/ENGINE_API.md 15)
 import { NightFx } from './nightfx.js';   // PIECE 2 (MAGIC): the bride, the maid, the nun, the beams, the stands
 import { Breakables } from './breakables.js';   // BREAK: jars, crates, barrels, their pieces and what drops out of them (docs/v2/ENGINE_API.md 13)
@@ -67,6 +68,7 @@ const RIM_LOCKED = [0.75, 1.05, 1.6, 1.15];   // MEND2: ... and with a clear col
 const SEEN = 0.58;   // MEND2: the least a locked-on ghost is drawn with (TUNE.lockSeen in the rules asks the same of a new target)
 const WORD = 'word';   // MEND2: a number that is a word (「거울이 지킨다」): ui/hud.js bakeNumber
 const HIDE_BTNS = ['sub', 'skill2', 'swap', 'mount', 'guard', 'lock', 'auto', 'maptog', 'bag'];   // v1 pad buttons with no meaning here (pause = leave, fullscreen stay). skill1 = the whip skill and ult = the bell stay: without them the old pad cannot ring the bell or use a whip ring (INTEGRATE-VERIFY)
+const HIDE_ULT = HIDE_BTNS.filter((q) => q !== 'skill2');   // ULT: the old pad shows the great blow in the place of the second skill (named by padFaces)
 const DASH_TRAIL = RB({ mode: 1, life: 0.24, width: 58, col: [0.45, 0.8, 2.2, 0.5] });
 const WARN_COL = [1.5, 0.3, 0.14, 0.5], WARN_BREAK = [1.2, 0.24, 1.4, 0.5], WARN_AIR = [1.5, 0.6, 1.7, 0.7];   // attack warnings on the ground: red = can be guarded, violet = cannot; the ring in the air of a scream
 const CRACK_K = { L: 0.7, M: 1, H: 1.3, F: 1.6 };   // strength of the lash's crack by the move's strength (docs/v2/WHIP.md 7-3)
@@ -103,14 +105,15 @@ export default class V2Game extends Scene {
     this.area = null; this.W = null; this.sim = null; this.fx = null; this.cr = null; this.cast = null; this.hud = createBuiltinHud();
     this.parts = new Parts(this); this.lights = new LightsLayer(this); this.still = new Stilled(this); this.night = new NightFx(this); this.glass = new Mirrors(this); this.brk = new Breakables(this); this._graceT = 0;   // BREAK: breakables + the coin count; _graceT = untouchable seconds after a save is restored
     this.people = new People(); this.anchors = new Anchors(); this.flags = new Set(); this.hidden = new Map(); this.lockOv = new Map(); this.storyFlag = null; this.worldFlags = {};
-    this._use = false; this._ringTap = false; this._heroHid = false; this._sil = new Float32Array(2); this._silM = null; this._silPale = false; this._silA = 0.34; this._parryT = -9.5; this._occ = new Float32Array(0); this._occN = 0; this._caps = { skill: false, bell: false }; this._offT = 0; this._go = null; this.fadeA = 0; this.fadeTo = 0; this._flagFn = (n) => this.flag(n); this._useFn = () => { this._use = true; }; this._skyKey = ''; this._peopleN = 0;
+    this._use = false; this._ringTap = false; this._heroHid = false; this._sil = new Float32Array(2); this._silM = null; this._silPale = false; this._silA = 0.34; this._parryT = -9.5; this._occ = new Float32Array(0); this._occN = 0; this._caps = { skill: false, bell: false, ult: false }; this._moon = -1; this.padFaces = { skill1: { label: '솜씨' }, skill2: { label: '필살', k: 0, full: false }, ult: { label: '종' } }; /* ULT: what the old pad writes on its buttons (core/touchpad.js faceOf) */ this._offT = 0; this._go = null; this.fadeA = 0; this.fadeTo = 0; this._flagFn = (n) => this.flag(n); this._useFn = () => { this._use = true; }; this._skyKey = ''; this._peopleN = 0;
     this.heroA = null; this.actors = []; this.pool = new Map(); this._ERef = null;
     // STORY HOOK (storyhost.js): the plugged-in story, what each night remembers (fallen enemies, fired triggers), the crossing in progress and its veil
-    this.host = null; this.nights = new Map(); this.xing = null; this.veil = '#000'; this._veilUnder = false; this._carry = null; this._armT = 0; this._holdT = 0; this._quiet = false; this._lastArea = ''; this._refused = false; this._reraise = false; this._hostErr = false;
+    this.host = null; this.nights = new Map(); this.xing = null; this.veil = '#000'; this._veilUnder = false; this._carry = null; this._armT = 0; this._holdT = 0; this._quiet = false; this._lastArea = ''; this._refused = false; this._reraise = false; this._owe = ''; this._hostErr = false;
     this.amb = new Ambience(this);   // AMBIENCE
     this.cx = new Crossing(this);   // CROSSING: the staged bell crossing (crossing.js); state.cross is what the HUD reads while it runs
     this.ch = new Chapter(this);    // CHAPTER: what the scene remembers and stages for chapter 1 (chapter.js)
     this.duo = new Duo(this);       // PIECE 2 (SERA-SWAP)
+    this.ult = new UltShow(this);   // ULT
     this.mg = new Magic(this);      // MAGIC: the scene's side of the chapter's magic - the echo's finds, the marks of revealed and held ghosts, Sera's lantern, the knell's flares and lights (magic.js)
     this.bridge = bindFxSound(feel); this.feelN = 0; this.lastFeel = null; this._actE = null; this._simSteps = false;
     this.shotL = new Array(32).fill(null); this.shotN = 0;
@@ -120,7 +123,7 @@ export default class V2Game extends Scene {
     this.whipHand = { x: 0, y: 0, z: 0, dx: 0, dy: 1, dz: 0, bx: 0, by: 0, bz: 0, br: 12, bh: 104, fx: 1, fz: 0, ground: 0 };
     this.whipPullE = null; this.whipPull = { x: 0, y: 0, z: 0, r: 12 }; this.whipCrack = { x: 0, y: 0, z: 0, strength: 1 };
     this._aimPts = new Float32Array(12);   // WHIP3: who the rules expect the running strike to reach (sim.strikePreview -> whip.aim, once a tick in _sync)
-    this._whipEv = (n, e) => { const L = this.whipLink; if (!L) return; if (n === 'ring') { const s = L.sound; L.sound = false; L.onEvent(n, e); L.sound = s; } else L.onEvent(n, e); };   // the bell's sound comes from the rules (holy.bell / bell.toll): only the picture of the whip's ring here
+    this._whipEv = (n, e) => { const L = this.whipLink; if (!L) return; if (n === 'ring') { if (TUNE.bellHit && this.sim.hero.act === 'echo') return; /* ULT: the bell of light says it (ultshow.js bell) */ const s = L.sound; L.sound = false; L.onEvent(n, e); L.sound = s; } else L.onEvent(n, e); };   // the bell's sound comes from the rules (holy.bell / bell.toll): only the picture of the whip's ring here
     this.cam = { yaw: 0, pitch: 0.35, dist: 800, lookY: 60, leadX: 0, leadZ: 0, face: 1, tx: 0, ty: 0, tz: 0, px: 0, py: 300, pz: -700, snap: true, fx: 0, fy: -0.3, fz: 0.95, zf: null, ck: 0, tallK: 0.4, minX: -1e5, maxX: 1e5, lastCenter: null };
     this.camP = { px: 0, py: 300, pz: -700, fx: 0, fy: -0.3, fz: 0.95 };
     this.vp = new Float32Array(16); this.eye = new Float32Array(3); this.eye0 = new Float32Array(3); this.camR = new Float32Array(3); this.camU = new Float32Array(3); this.camF = new Float32Array(3);
@@ -128,7 +131,7 @@ export default class V2Game extends Scene {
     this.env = { vp: this.vp, eye: this.eye, fog: null, sunDir: new Float32Array(3), sun: SUN, amb: AMB };
     this.A = 1; this.focal = FOCAL;
     this.samples = new Float32Array(300); this.sampleN = 0; this.sorted = new Float32Array(300); this.updMs = 0;
-    this.inp = { mx: 0, mz: 0, jump: false, jumpHeld: false, attack: false, attackHeld: false, dash: false, guard: false, lockNext: false, jumpUsed: false, skill: false, skillHeld: false, bell: false, bellHeld: false };
+    this.inp = { mx: 0, mz: 0, jump: false, jumpHeld: false, attack: false, attackHeld: false, dash: false, guard: false, lockNext: false, jumpUsed: false, skill: false, skillHeld: false, bell: false, bellHeld: false, ult: false };
     this.people.prompt.onTap = this._useFn; this._talkT = 0;
     this.numbers = []; for (let i = 0; i < 16; i++) this.numbers.push(frac({ on: false, x: 0, y: 0, z: 0, str: '', color: '#fff', t: 0, big: false, e: null, side: 1, up: 0, lift: 0.5 }));
     this.P12 = new Float32Array(12); this.tmpA = new Float32Array(3); this.tmpB = new Float32Array(3); this.tint = new Float32Array(3); this.pos = { x: 0, y: 0, z: 0 }; this.pr = { x: 0, y: 0, w: 0 };
@@ -144,7 +147,7 @@ export default class V2Game extends Scene {
       project: (x, y, z, out) => sc.project(x, y, z, out), done: false, doneT: 0, loading: true, message: '', message2: '', debug: this.perf.debug,
       debugLine: () => sc._debugLine(), stats: () => sc.stats(), dialog: null,
       candles: { lit: 5, max: 5 }, resonance: { value: 0, cells: 3 }, left: 0, prompts: this.people.none, boss: null, objective: '', coins: 0, cross: null,
-      pad: { skill: { mode: 'hook', cd: 0, disabled: true }, bell: { mode: 'short', charge: 0, cd: 0, disabled: true, none: false }, roll: { cd: 0, disabled: false }, attack: { mode: 'whip', disabled: false }, jump: { disabled: false }, lock: { disabled: false } },
+      pad: { skill: { mode: 'hook', cd: 0, disabled: true }, bell: { mode: 'short', charge: 0, cd: 0, disabled: true, none: false }, roll: { cd: 0, disabled: false }, attack: { mode: 'whip', disabled: false }, jump: { disabled: false }, lock: { disabled: false }, burst: { gone: true, k: 0, full: false } },
     };
     try { this.glr = new GLR({ forceGL1: /[?&]v2gl=1(&|$)/.test(globalThis.location?.search ?? ''), antialias: this.res.aa }); } catch (e) { this.glError = String(e?.message ?? e); console.warn('[v2g]', this.glError); }
     if (this.glr) {
@@ -230,6 +233,7 @@ export default class V2Game extends Scene {
   /** the rules refused the skill or the bell (PLAY: event deny): one short notice */
   _deny(what, why) {
     if (this._offT > 0 || why === 'busy') return; this._offT = 1.5;
+    if (what === 'ult') { this._toast(this.host?.STORY.TEXT?.ult?.need ?? '달이 가득 차야 쓸 수 있습니다.', 'info'); return; }   // ULT
     const dark = why === 'reso' && !!this.sim.stands?.length && this.sim.lits.some((l) => !l.lit);   // (a room with something to light and a lantern stand: say where the fire is)
     this._toast(dark ? '울림이 모자라다. 등불대 곁에서는 울림 없이도 켠다' : why === 'reso' ? '울림이 모자라다' : why === 'cd' ? '아직 쓸 수 없다' : '지금은 쓸 수 없다', 'info');
   }
@@ -365,10 +369,12 @@ export default class V2Game extends Scene {
   /** whose body the pad moves: 'kael' | 'sera' (duo.js) */
   get heroId() { return this.duo.id; }
   /** living enemies of a spawn group */
-  groupLeft(group) { const E = this.sim?.enemies ?? []; let n = 0; for (let i = 0; i < E.length; i++) if (E[i].group === group && !E[i].dead && E[i].state !== 'dead') n++; return n; }
+  groupLeft(group) { const E = this.sim?.enemies ?? []; let n = 0; for (let i = 0; i < E.length; i++) if (E[i].group === group && !E[i].dead && E[i].state !== 'dead') n++; return n === 0 && this.ult?.won.indexOf(group) >= 0 ? 1 : n; }   // ULT: won by the great blow: open until the moon has fallen
   /** leave this area for another one (resources of the old area are released). opts.keepPosition: stand at the same x, z (twin areas — the bell crossing) */
   async gotoArea(id, spawn, opts) {
     if (!this.glr) return false;
+    if (this.ult.won.length > 0) { this.ult.won.length = 0; this._owe = this.area?.id ?? ''; }   // ULT: a fight won by the blow whose word has not been given yet does not speak in the next place: its fallen are remembered with this night, and its end is raised when he stands here again
+    this.sim?.cutUlt?.();   // ULT: a great blow under way is broken off first: before the slam the moon is given back, and what is carried over the border is read after that
     const h = this.sim?.hero, keep = opts?.keepPosition && h ? { x: h.x, z: h.z, face: [h.dirX ?? 1, h.dirZ ?? 0] } : null;
     // STORY HOOK — the bell crossing: the twin is built first, behind the veil; when there is nowhere to stand over there nothing is released
     let pre = null;
@@ -559,6 +565,7 @@ export default class V2Game extends Scene {
     this.area = area; this.W = W; this.env.fog = W.fog;
     { const d = W.light.moonDir, l = hyp(d[0], d[1], d[2]) || 1; this.env.sunDir[0] = d[0] / l; this.env.sunDir[1] = d[1] / l; this.env.sunDir[2] = d[2] / l; }
     this.env.key = W.light.key ?? null; this.env.rimK = W.light.rimK ?? 1;   // WORLD-LOOK (light values only): the area's moon key and rim strength on characters (stage.light.key [r, g, b, darkSideRim] / .rimK; charr.js)
+    if (this.sim) this.sim.cutUlt?.();   // (a great blow under way ends with the place: event ult 'end', 1)
     this.sim = new Sim(W, this.brk.hook(this._hooks()), { bind: this.duo.binds(area) }); this.duo.enter(area); this.grown();
     this.lights.enter(); this.night.enter(); this.glass.build(area);   // (paints when the other night's data is there: nothing waits for it)
     this._enterAt(spawn, keep);
@@ -578,6 +585,7 @@ export default class V2Game extends Scene {
     { const c = this._caps, sim = this.sim, hh = sim.hero;   // what the rules can do today (PLAY lane lands skill and bell later): the pad shows the rest as not usable yet
       c.skill = !!(sim.caps?.skill ?? (hh.callCd !== undefined || hh.skillMode !== undefined || TUNE.callCd !== undefined));   // PLAY: skill = whip hook / call (hero.callCd, skillMode)
       c.bell = this.heroId !== HERO_MODEL || !!(sim.caps?.bell ?? (hh.bellCd !== undefined || TUNE.bellCd !== undefined)); }                                 //       bell = echo (tap) / long ring (hold), hero.bellCd, bellCharge
+    this._caps.ult = !!TUNE.ult?.on; this._moon = -1;   // ULT: the great blow (action skill2 -> inp.ult); _moon -1 = this place has just begun: a moon that is full already says nothing
     this._deaths = this.sim.deaths ?? 0; this._secId = ''; this.cam.snap = true; this.doneT = 0; this.fired.clear();
     this._applyNight();   // STORY HOOK: what this night remembers (the fallen stay fallen, fired triggers stay fired), candles and carried health
     this.ch.enter(); this.duo.rest();      // CHAPTER: the last rest spot and the queen's stretch are put back into the new rules object
@@ -599,7 +607,7 @@ export default class V2Game extends Scene {
     const quiet = this._quiet; this._quiet = false;
     if (!quiet) this.emit('area.enter', { area: area.id, era: area.era });   // (the same area rebuilt in another state is not a new arrival)
     if (!quiet) this.lights.again();   // PIECE 2: a group that is all lit / all freed while its flag does not stand is told again (a save, a fall or a journey cut its sequence off)
-    if (this._reraise) { this._reraise = false; this._raiseCleared(); }   // STORY HOOK: first load of a saved game
+    if (this._reraise || (this._owe !== '' && this._owe === this.area.id)) { this._reraise = false; this._owe = ''; this._raiseCleared(); }   // STORY HOOK: first load of a saved game
     this.cx.prepare();   // CROSSING: its two shader programs are compiled behind the first loading screen
   }
   // ───────────────────────── STORY HOOKS: boot with the story and the save, nights, candles, the crossing (storyhost.js) ─────────────────────────
@@ -748,6 +756,7 @@ export default class V2Game extends Scene {
     const p = this.perf;
     try { this.fx = createFx(this.glr.gl, { tier: p.tier, post: p.post, groundY: 0, lightPools: true, onEvent: this.bridge.onEvent }); }
     catch (e) { console.warn('[v2g] effects are off:', String(e?.message ?? e)); this.fx = null; }
+    this.ult.make();   // ULT
     this._applySettings();   // TITLE
     this._dashRb = -1;
     for (let i = 0; i < this.shotN; i++) this.shotL[i]._rb = undefined;   // handles of a lost context are dead
@@ -774,11 +783,11 @@ export default class V2Game extends Scene {
       for (const n of ['hit.slash.light', 'hit.slash.heavy', 'hit.crit', 'hit.finisher', 'hit.guard', 'move.dash', 'move.land', 'move.step', 'move.jump', 'enemy.hurt', 'enemy.death.bone', 'enemy.death.ash', 'bell.found', 'sera.lantern', 'mage.cast', 'death.skeleton', 'death.corpse', 'death.armor', 'death.ghost', 'death.bat', 'death.mage.crystal', 'bell.echo']) if (P[n] !== undefined) fx.playAt(P[n], x, y + 50, z, 1, 0, 1, x + 200, y, z);
       const el = elementOf(this.pos, null); shotImpact(fx, el, x, y + 50, z, y);
       const rb = fx.ribbons.start(DASH_TRAIL); fx.ribbons.push(rb, x, y + 50, z, 0, 0, 0); fx.update(0.02); fx.ribbons.push(rb, x + 30, y + 50, z, 0, 0, 0); fx.ribbons.end(rb);
-      fx.feel.flash(1, 1, 1, 0.2); fx.update(0.03);
+      fx.feel.flash(1, 1, 1, 0.2); this.ult.warm(false); fx.update(0.03);   // ULT: its looks are drawn once here
       fx.onEvent = ev; fx.feelOn = true;
     }
     this._gl(g.viewW, g.viewH, 1, true);
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, PX);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, PX); this.ult.warm(true);
     if (part !== 1 && fx) { fx.clear(); this._gl(g.viewW, g.viewH, 1, false); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, PX); }
   }
   // ───────────────────────── characters ─────────────────────────
@@ -836,7 +845,7 @@ export default class V2Game extends Scene {
    * taken away when the wind-up ends or is broken. A song (atk.pulse) keeps its circle for as long as it is sung.
    */
   _warn(a, e, fx) {
-    const A = e.atk, on = !!A && !e.dead && e.state !== 'dead' && (e.tele > 0 || (!!A.pulse && e.state === 'attack' && a.warnAtk === A));
+    const A = e.atk, on = !!A && this.sim.U?.freeze !== true /* ULT: under the held night the mark is put out (its life would run away while the enemy stands still); when the night breathes on it is laid again and fills in the time that is left */ && !e.dead && e.state !== 'dead' && (e.tele > 0 || (!!A.pulse && e.state === 'attack' && a.warnAtk === A));
     if (!on) { if (a.warnN) { for (let i = 0; i < a.warnN; i++) fx.quads.kill(a.warnH[i]); a.warnN = 0; } a.warnAtk = null; return; }
     if (a.warnAtk === A) return;
     a.warnAtk = A;
@@ -934,10 +943,12 @@ export default class V2Game extends Scene {
         const wpn = mv?.weapon ?? 'whip';
         if (sc.whip && wpn === 'whip') { const C = sc.whipCrack; C.x = x; C.y = y; C.z = z; C.strength = CRACK_K[st] ?? 1; sc.whip.set('crack', C); }   // the tip lands on the hit point in this tick; the hit-stop freezes it there
         sc._hitSnap = true;   // WHIP: the frames of this tick show the tick itself (no interpolation lag) - lash on the enemy, spark, number and flinch share one frame and the freeze starts on it (tools/v2/whip_feel.mjs)
-        const r = sc._strike(wpn, ward ? 'armor' : skinOf(e) ?? info?.material ?? K?.material ?? 'bone', st, flags, x, y, z, dx, dz);
+        const light = mv !== undefined && mv !== null && (mv.great === true || mv.id === 'bell');   // ULT: a blow of the bell or of the great blow has its own light, sound and push (ultshow.js), once for all of them
+        if (light) sc._hitSnap = false;
+        const r = light ? (sc.ult.hit(e, mv, x, y, z, dx, dz, kill), null) : sc._strike(wpn, ward ? 'armor' : skinOf(e) ?? info?.material ?? K?.material ?? 'bone', st, flags, x, y, z, dx, dz);
         if (sc.sim.temper > 1 && wpn === 'whip' && !blocked) snd('whip.temper', e); if (e.kind === 'mirror_maid' && !blocked && (e._blows = (e._blows | 0) + 1) % 3 === 0) snd('maid.ring', e);   // PIECE 2: the iron that lay a hundred years rings lower under the crack
         if (ward) { number(e.x, e.y + (e.h ?? 80) + 26, e.z, e.bphase === 1 ? '거울이 지킨다' : '가시가 지킨다', WORD, false, e); if (e.bphase === 1) { try { sc.night.warded(x, y, z); } catch { /* effect */ } } }
-        if (!blocked && !ward) sc._fxp('enemy.hurt', x, y, z, dx, dz, 1, true);
+        if (!blocked && !ward && !light) sc._fxp('enemy.hurt', x, y, z, dx, dz, 1, true);
         if (e._a3 && !ward) e._a3.hitAge = 0;
         if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 26, e.z, String(dmg), blocked ? '#9fb4d8' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit), e);
         try { input.rumble?.(0.3, 0.5, 40); } catch { /* no pad */ }
@@ -949,6 +960,7 @@ export default class V2Game extends Scene {
         const bone = (K?.death ?? (K?.material === 'bone' ? 'bone' : 'ash')) === 'bone';
         if (bone) sc._fxp('enemy.death.bone', e.x, e.y, e.z, dx, dz, 1, true);   // the kill layer of the hit sound already carries the collapse
         sc.mg.death(e, 0, dx, dz);   // FX3: each kind dies its own death - the beat of the killing blow (magic.js death: the mage's crystal bursts, a blue flame leaves the keeper's helmet)
+        if (sc.ult.on && sc.sim.hero.act === 'ult' && e.group && sc.groupLeft(e.group) === 0) sc.ult.won.push(e.group);   // ULT: a fight won by the great blow - the story speaks when the moon has fallen (update below)
         sc.emit('enemy.kill', { enemy: e });
         if (e.group && sc.groupLeft(e.group) === 0) sc.emit('group.clear', { group: e.group });
       },
@@ -971,6 +983,7 @@ export default class V2Game extends Scene {
         else { const mv = h.move; try { feel.swing(mv?.weapon ?? 'whip', mv?.strength ?? mv?.str ?? (h.combo >= 2 ? 'H' : 'M'), h); } catch { /* no audio */ } }   // the picture is the lash itself (_sync)
       },
       spark(x, y, z, kind) {
+        if (kind === 'shot' && sc.ult.quench(x, y, z)) return;   // ULT: an old shot goes out in the moonlight, not in its own red
         if (kind === 'shot') { const el = shotElement(sc.sim, x, y, z); if (sc.fx) { const gy = groundAt(sc.W, x, z, y + 20); shotImpact(sc.fx, el, x, y, z, Number.isFinite(gy) ? gy : y - 50); } sc.pos.x = x; sc.pos.y = y; sc.pos.z = z; try { feel.magic(el.sound, 'impact', sc.pos); } catch { /* no audio */ } }
         else if (kind === 'hit' || kind === 'wisp') sc._fxp('enemy.hurt', x, y, z, 1, 0, kind === 'wisp' ? 0.6 : 1, true);
         else if (kind === 'slam') { sc._fxp('move.land', x, y, z, 1, 0, 1.5, true); sc.fx?.feel.addTrauma(0.12); }
@@ -985,10 +998,12 @@ export default class V2Game extends Scene {
       cast(e, phase) { if (phase === 'charge') { try { feel.magic(elementOf(sc.pos, KINDS[e.kind]?.element).sound, 'charge', e); } catch { /* no audio */ } } },
       // a full effect preset by name (magic, shield, pickup ...): the preset brings its own sound events and screen feel
       fx(name, x, y, z, dx = 1, dz = 0, pow = 1, tx = x + dx * 320, ty = y, tz = z + dz * 320) { if (name === 'holy.bell' && sc.cx.shutNow()) return; if (sc.mg.fx(name, x, y, z, dx, dz, pow, tx, ty, tz)) return; const id = PRESET_IDS[name]; if (sc.fx && id !== undefined) sc.fx.playAt(id, x, y, z, dx, dz, pow, tx, ty, tz); },   // (WHIP2: no golden light from a bell that has just stayed shut)
-      event(name, a, b, c, d) {
+      event(name, a, b, c, d, x, y, z) {
+        if (name === 'ult') sc.ult.event(a, b, c, d, x, y, z);   // ULT
         if (name === 'bell') sc.emit('bell.echo', { r: c });                       // short ring (echo)
         else if (name === 'ringLong') sc._ringLong(b ?? null);                     // long ring: b = the kneeling boss to be sent off, or null = the scene decides (crossing)
         else if (name === 'deny') sc._deny(b, c);                                  // a tool could not be used: say why
+        else if (name === 'ult') { if (b === 'start') { sc.hud.blow?.(sc.host?.STORY.TEXT?.ult?.name ?? '만월의 종'); sc.host?.ultUsed(); } }   // ULT: its name in the picture for 1.1 s; the lesson is over
         else if (name === 'act') { if (b === 'ring' && a === sc.sim?.hero) sc.cx.prebuild(); }   // CROSSING: the long ring is being wound up in front of a bell - the other night is built now, so its answer is there when the bell sounds
         else if (!sc.story && (name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown')) sc._bossNote(name, a, b);
         if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter
@@ -1007,6 +1022,7 @@ export default class V2Game extends Scene {
   update(dt) {
     const t0 = performance.now(), g = this.game;
     this.amb.tick(dt);   // AMBIENCE
+    if (this.ult.won.length > 0 && (!this.ult.on || this.ult.t > TUNE.ult.slam + 1)) { const w = this.ult.won; this.ult.won = []; if (this.ready && this.sim) for (const q of w) if (this.groupLeft(q) === 0) this.emit('group.clear', { group: q }); }   // ULT
     if (this._offT > 0) this._offT -= dt;
     if (this._armT > 0) this._armT -= dt;
     if (this.cx.on) this.cx.tick(dt);   // CROSSING: gather -> ring -> passage (starts the load) -> reveal -> glow (crossing.js)
@@ -1048,6 +1064,7 @@ export default class V2Game extends Scene {
       if (input.pressed('skill1')) { if (this._caps.skill) inp.skill = true; else this._padOff('skill'); }
       if (this._ringTap) { this._ringTap = false; inp.skill = true; }
       if (input.pressed('ult')) { if (this._caps.bell) inp.bell = true; else this._padOff('bell'); }
+      if (this._caps.ult && this.duo.kit.bell && input.pressed('skill2')) inp.ult = true;   // ULT: the moon of the gauge is spent (play/ult.js); not Sera's
       if (this.people.target && (this._use || input.pressed('confirm'))) { inp.attack = false; this._useTarget(); }   // the prompt: a tap on it, or the confirm key
     }
     this._use = false;
@@ -1063,10 +1080,10 @@ export default class V2Game extends Scene {
       sim.update(pdt, inp); this.duo.hold();
       if (host !== null && host.piece >= 2) host.dir.pin();   // PIECE 2: the bride waits in her own picture
       if (inp.jumpUsed) input.consume('jump');
-      inp.attack = false; inp.dash = false; inp.lockNext = false; inp.skill = false; inp.bell = false; inp.jump = false;
+      inp.attack = false; inp.dash = false; inp.lockNext = false; inp.skill = false; inp.bell = false; inp.jump = false; inp.ult = false;
       if (sim.stop > 0) sim.stop = 0;   // hit-stop is owned by the feel table (ENGINE_API 1)
     }
-    if (fx) fx.advance();   // MAGIC 1b: what the rules asked for in this tick (hit sparks, magic, lights) is one tick old in the frame of this tick - it used to be drawn at age 0 = invisible, first seen a tick later
+    if (fx) fx.advance(); this.ult.tick(sim.hero, pdt);   // MAGIC 1b: what the rules asked for in this tick (hit sparks, magic, lights) is one tick old in the frame of this tick - it used to be drawn at age 0 = invisible, first seen a tick later
     this.parts.tick(pdt);   // PIECE 2: a part whose flag has turned moves
     this.brk.tick(pdt);   // BREAK: pieces fly, pickups are followed, the coin count goes to the HUD state
     this._sync(pdt, dt);
@@ -1078,9 +1095,9 @@ export default class V2Game extends Scene {
     try { feel.setListener(c.px, c.py, c.pz, c.fx, c.fy, c.fz, c.dist, (g.viewW / 2) / this.focal); feel.update(); } catch { /* no audio */ }
     this.updMs += performance.now() - t0;
   }
-  _makeFxHandles() { this._dashRb = -1; this.shotN = 0; this._whipReset = true; this.mg?.cleared(); }
+  _makeFxHandles() { this._dashRb = -1; this.shotN = 0; this._whipReset = true; this.mg?.cleared(); this.ult?.stop(); }
   /** WHIP: forget every press still waiting - the scene's latches and the rules' input buffer (docs/v2/PLAY_API.md 1.1) */
-  _dropPresses() { const i = this.inp, s = this.sim; i.attack = false; i.dash = false; i.lockNext = false; i.skill = false; i.bell = false; i.jump = false; if (s && s.dropPresses) s.dropPresses(); }
+  _dropPresses() { const i = this.inp, s = this.sim; i.attack = false; i.dash = false; i.lockNext = false; i.skill = false; i.bell = false; i.jump = false; i.ult = false; if (s && s.dropPresses) s.dropPresses(); }
   _savePrev() {
     const sim = this.sim, h = sim.hero, c = this.cam, q = this.camP;
     h._px = h.x; h._py = h.y; h._pz = h.z; this.visYP = this.visY;
@@ -1146,16 +1163,16 @@ export default class V2Game extends Scene {
     if (this.fx) this.fx.feel.low = !h.dead && h.hp > 0 && h.hp < (h.hpMax ?? 100) * 0.3 && !this.state.dialog ? 1 : 0;   // LIGHT: little health left: a slow faint pulse at the very edge of the picture
     if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; ha.grasp = this.whip && this.duo.kit.whip && !(this.host !== null && this.host.dir.seat.k > 0) && !(this.rope !== null && this.rope.lent) ? 1 : 0; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
     ha.rig.keep(ha.dx, ha.dz);   // BODY: the pose of this tick and of the one before - drawn between the two like the place (_chars)
-    if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); this.duo.light(ha); ha.opt.flash = h.flash > 0 ? h.flash * 0.6 : 0; RIM_SAFE[4] = h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && this.duo.calm <= 0 ? Math.min(1, h.ifr * 3) * (0.5 + 0.35 * Math.cos(h.t * 18)) : 0; }   // MEND2: while nothing can hurt him he keeps his colours; a cold edge beats round him three times a second and goes out towards the end (he turned into a grey statue eleven times a second)
+    if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); this.duo.light(ha); ha.opt.flash = h.flash > 0 ? h.flash * 0.6 : 0; RIM_SAFE[4] = h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && h.act !== 'ult' && this.duo.calm <= 0 ? Math.min(1, h.ifr * 3) * (0.5 + 0.35 * Math.cos(h.t * 18)) : 0; }   // MEND2: while nothing can hurt him he keeps his colours; a cold edge beats round him three times a second and goes out towards the end (he turned into a grey statue eleven times a second)
       // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
     // the whip: hand from the posed skeleton, rule state -> mode, one step with the play dt (0 in hit-stop: the lash freezes with the world)
-    if (this.whip && this.duo.kit.whip && ha.weaponMatrix(ha.place(h.x, this.visY, h.z))) {
+    if (this.whip && this.duo.kit.whip && ha.weaponMatrix(ha.place(h.x, this.visY + this.ult.lift(), h.z))) {
       const wp = this.whip, H = this.whipHand, P = this.whipPull, pe = this.whipPullE; let pull = null;
       wp.handFromMatrix(ha.WM, H);
       H.bx = h.x; H.by = this.visY; H.bz = h.z; H.fx = h.dirX ?? ha.dx; H.fz = h.dirZ ?? ha.dz;
       if (h.onGround) H.ground = h.y; else { const gy = groundAt(W, h.x, h.z, h.y + 30); H.ground = Number.isFinite(gy) ? gy : h.y; }
       if (pe) { if (pe.pullT > 0 || h.pullT > 0) { P.x = pe.x; P.y = (pe.y ?? pe.gy) + (pe.h ?? 80) * 0.55; P.z = pe.z;   /* WHIP: the body's own foot height (ground + hover): winding at the ground height put the coil 96 px under a caught bat */ P.r = Math.max(8, (pe.r ?? 15) * 0.55); pull = P; } else this.whipPullE = null; }
-      wp.resonance = h.resoMax ? h.reso / h.resoMax : 0;
+      wp.resonance = h.act === 'ult' ? 1.6 : h.resoMax ? h.reso / h.resoMax : 0;
       if (this._whipReset) { this._whipReset = false; this.whipPullE = null; pull = null; wp.reset(H); }   // new area / respawn / new chain: hang from the hand, no speed
       wp.aim(this._aimPts, sim.strikePreview(this._aimPts));   // WHIP3: the lash turns toward an enemy beside the hero while the strike winds up - it is on him on the tick he is struck (docs/v2/WHIP.md)
       driveWhip(wp, h, TUNE, pull); wp.update(pdt, H, dt);   // (dt = the real tick: it only runs the drawn swing-over of a side hit while the hit-stop holds the world - WHIP.md 3. WHIP 2026-11-19: the whip module no longer calls Math.hypot; tools/v2/whip_bits.mjs)
@@ -1224,7 +1241,7 @@ export default class V2Game extends Scene {
       for (let i = this.shotN - 1; i >= 0; i--) {
         const s = this.shotL[i];
         if (s.dead || S.indexOf(s) < 0) { shotDetach(fx, s); this.shotL[i] = this.shotL[--this.shotN]; this.shotL[this.shotN] = null; continue; }
-        if (pdt > 0) { const gy = groundAt(W, s.x, s.z, s.y + 20); shotMove(fx, s, elementOf(s, null), Number.isFinite(gy) ? gy : s.y - 50, pdt); }
+        if (pdt > 0 && !(this.ult.on && sim.U.freeze)) { /* ULT: a shot that stands still in the air drips nothing */ const gy = groundAt(W, s.x, s.z, s.y + 20); shotMove(fx, s, elementOf(s, null), Number.isFinite(gy) ? gy : s.y - 50, pdt); }
       }
     }
     // people and usable spots: who is here, who looks at the hero, the one prompt on offer (none while a fight is near)
@@ -1277,12 +1294,21 @@ export default class V2Game extends Scene {
       sk.mode = hh.skillMode === 'call' ? 'call' : 'hook'; sk.cd = hh.callCdMax > 0 ? clamp(hh.callCd / hh.callCdMax, 0, 1) : 0;
       bl.charge = hh.bellCharge > 0 ? hh.bellCharge : 0; bl.mode = hh.bellCharge > 0 || hh.knellId != null ? 'long' : 'short'; bl.cd = hh.bellCdMax > 0 ? clamp(hh.bellCd / hh.bellCdMax, 0, 1) : 0;
       if (hh.reso !== undefined) { s.resonance.value = hh.reso; s.resonance.cells = clamp(Math.floor((hh.resoMax ?? 3) + 1e-6), 3, 5); }
+      this._moonTick(hh, pd.burst); this.state.great = this.ult.on;
       if (pd.attack && hh.charge !== undefined) pd.attack.charge = hh.charge > 0 ? hh.charge : 0;                       // PLAY-2: the held attack charges the whip
       if (pd.roll && hh.rollCd !== undefined && TUNE.rollCd > 0) pd.roll.cd = hh.rollCd > 0 ? clamp(hh.rollCd / TUNE.rollCd, 0, 1) : 0; }
   }
+  /** ULT: how full the moon is, for the button and the status block; the moment it fills has one short bell and one light tap. Whole cells only: that is what he can fill (sim.addReso) */
+  _moonTick(hh, B) {
+    const gone = !this._caps.ult || !this.duo.kit.bell; B.gone = gone; { const F = this.padFaces.skill2; F.k = gone ? 0 : Math.floor(clamp(hh.reso / Math.floor((hh.resoMax ?? 3) + 1e-6), 0, 1) * 30 + 1e-6) / 30; F.full = !gone && F.k >= 1; } if (this.hudKind === 'builtin' && this.padHideButtons !== true) this.padHideButtons = gone ? HIDE_BTNS : HIDE_ULT;
+    if (gone) { B.k = 0; B.full = false; return; }
+    const top = Math.floor((hh.resoMax ?? 3) + 1e-6), k = hh.ultK ?? clamp((hh.reso ?? 0) / top, 0, 1), full = k >= 1 - 1e-6; B.k = k; B.full = full;
+    if (full && this._moon === 0) { try { feel.play('moon.full'); } catch { /* no audio */ } }
+    this._moon = full ? 1 : 0;
+  }
   // ───────────────────────── camera (section rigs, as in prototype B) ─────────────────────────
   _camera(dt) {
-    const c = this.cam, h = this.sim.hero, W = this.W; if (this.host !== null) this.host.dir.give(c);   // STAGE: the play camera goes on where it was; the director's picture is laid over it below
+    const c = this.cam, h = this.sim.hero, W = this.W; this.ult.give(c); if (this.host !== null) this.host.dir.give(c);   // STAGE: the play camera goes on where it was; the director's picture is laid over it below
     const sec = sectionAt(W, h.x, h.z) ?? this._sec ?? W.sections[0]; this._sec = sec;
     const R = sec.cam, snap = c.snap, SH = this.host !== null ? this.host.shot : null;   // STORY HOOK: SH = a camera shot of the story (storyhost.js SHOTS) bends pitch, distance and height of the section rig
     const k = snap ? 1 : 1 - Math.exp(-dt * 2.3), kt = snap ? 1 : 1 - Math.exp(-dt * 8.5), kf = snap ? 1 : 1 - Math.exp(-dt * 2);   // kt 5.5 → 8.5: 달리는 영웅(410 px/초) 뒤로 처지는 거리 75 → 48 px(예전 275 px/초 때의 50 px 와 같게; 화면에서 82 → 54 px, 흔들림 0.1 px/틱) · kf 1.5 → 2: 앞쪽 여백이 방향을 조금 더 빨리 따른다
@@ -1315,6 +1341,7 @@ export default class V2Game extends Scene {
     c.fx = fx / fl; c.fy = fy / fl; c.fz = fz / fl;
     if (snap) { const q = this.camP; q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; }
     c.snap = false; if (this.host !== null) this.host.dir.take(c, this.camP, dt);   // STAGE (stagecam.js)
+    this.ult.take(c);   // ULT: nearer and lower while the moon rises, back with every toll
   }
   /** view-projection for a moment `a` (0..1) between the last two ticks */
   _matrix(Wv, Hv, a) {
@@ -1411,6 +1438,7 @@ export default class V2Game extends Scene {
     if (artT !== null) glr.drawDyn(artT, nSky + nDecal + nGlow + nGlass, nArt, true);
     glr.drawDyn(this.sprTex, nSky, nDecal, true);
     if (this.shd) { this.shd.draw(vp, W.fog, this.A); glr.stats.draws += this.shd.draws; glr.stats.tris += this.shd.tris; }   // LIGHT: one draw lays every shadow
+    if (this.ult.on) glr.stats.draws += this.ult.under(a, vp, this.eye);   // ULT: the dark, the moon, the dial - before the bodies
     // characters
     cr.begin(this.env, fx ? fx.tex.noise : null, fx ? fx.lights.pos : null, fx ? fx.lights.col : null);
     this._chars(a, vp);
@@ -1420,12 +1448,15 @@ export default class V2Game extends Scene {
       const wr = this.wr, o = this.heroA.opt, h = sim.hero, V = this._whipVp;
       wr.tint[0] = o.tint[0]; wr.tint[1] = o.tint[1]; wr.tint[2] = o.tint[2]; wr.flash = o.flash; wr.alpha = o.alpha ?? 1;
       this.env.lightPos = fx ? fx.lights.pos : null; this.env.lightCol = fx ? fx.lights.col : null; V[0] = w; V[1] = hgt; this.env.viewport = V;
-      wr.draw(this.whip, this.env, Math.abs(h.x - h._px) > 250 || Math.abs(h.z - h._pz) > 250 ? 1 : a);
+      this.ult.whip(wr, this.whip); if (this.ult.on) this.env.vp = this.ult.vp; wr.draw(this.whip, this.env, Math.abs(h.x - h._px) > 250 || Math.abs(h.z - h._pz) > 250 ? 1 : a); this.env.vp = this.vp; this.ult.unwhip(wr, this.whip);
     }
     if (this.rope !== null && this.rope.who !== null) { this.env.lightPos = fx ? fx.lights.pos : null; this.env.lightCol = fx ? fx.lights.col : null; this.rope.draw(w, hgt); }
     this.c3.draws = cr.stats.draws; this.c3.tris = cr.stats.tris;
+    if (this.ult.on || this.ult.bt >= 0) glr.stats.draws += this.ult.over(a, vp, this.eye);   // ULT: the bell of light, the lash, the lances
     gl.useProgram(glr.prog); gl.bindBuffer(gl.ARRAY_BUFFER, glr.dyn.buf); glr._attribs();
+    const LK = this.ult.lamps; if (LK < 0.999) { gl.blendColor(LK, LK, LK, LK); gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE_MINUS_SRC_ALPHA); }   // ULT: the lamps go low under the dark
     glr.drawDyn(this.sprTex, nSky + nDecal, nGlow, true);
+    if (LK < 0.999) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     glr.stats.draws += cr.stats.draws; glr.stats.tris += cr.stats.tris;
     if (fx) { fx.draw(this.fxCam); fx.post.end(fx.feel.screen); }
     if (cxT) this.cx.compose(w, hgt);   // CROSSING: one pass composes the screen from the copy (crossing.js)
@@ -1495,12 +1526,12 @@ export default class V2Game extends Scene {
       gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;
     }
     const dk = this.host !== null ? this.host.dir.k : 0; if (dk > 0) { const t = ha.opt.tint, l = Math.max(t[0], t[1], t[2]) || 1; for (let i = 0; i < 3; i++) RIM_NEAR[i] = RIM_HERO[i] + (0.86 * t[i] / l - RIM_HERO[i]) * 0.65 * dk; RIM_NEAR[3] = RIM_HERO[3] * (1 - 0.56 * dk); }   // (seen from near in a warm room the cold bright edge that makes him readable in play stood round his face like a cut-out)
-    ha.opt.rim = dk > 0 ? RIM_NEAR : this.duo.kit.whip ? RIM_HERO : RIM_SERA; if (RIM_SAFE[4] > 0.01 && dk <= 0) { const R = ha.opt.rim, k = RIM_SAFE[4]; for (let i = 0; i < 4; i++) RIM_SAFE[i] = R[i] + (SAFE_COL[i] - R[i]) * k; ha.opt.rim = RIM_SAFE; } cr.knee = this.duo.kit.whip ? 0.92 : 0.7; ha.draw(cr, HM); cr.knee = 0.6;
+    ha.opt.rim = dk > 0 ? RIM_NEAR : this.duo.kit.whip ? RIM_HERO : RIM_SERA; if (RIM_SAFE[4] > 0.01 && dk <= 0) { const R = ha.opt.rim, k = RIM_SAFE[4]; for (let i = 0; i < 4; i++) RIM_SAFE[i] = R[i] + (SAFE_COL[i] - R[i]) * k; ha.opt.rim = RIM_SAFE; } const U = this.ult.on; if (U) { ha.opt.rim = this.ult.rimH; this.ult.tint(ha.opt); this.ult.fore(cr, null); } cr.knee = this.duo.kit.whip ? 0.92 : 0.7; ha.draw(cr, HM); cr.knee = 0.6; if (U) { this.ult.untint(ha.opt); this.ult.back(cr); }
   }
   _chars(a, m) {
     const sim = this.sim, h = sim.hero, cr = this.cr, ha = this.heroA, L = this.actors; let drawn = 0, culled = 0;
     // hero (no afterimage copies: the dash is a ribbon)
-    { const snap = Math.abs(h.x - h._px) > 250 || Math.abs(h.z - h._pz) > 250, k = snap ? 1 : a; const y = this.visYP + (this.visY - this.visYP) * k, bl = ha.rig.blend(k), K = ha.rig._k;   // BODY: pose and facing drawn between the two ticks like the place
+    { const snap = Math.abs(h.x - h._px) > 250 || Math.abs(h.z - h._pz) > 250, k = snap ? 1 : a; const y = this.visYP + (this.visY - this.visYP) * k + this.ult.liftAt(k), bl = ha.rig.blend(k), K = ha.rig._k;   // BODY: pose and facing drawn between the two ticks like the place
       const ST = this.host !== null ? this.host.dir.seat : null; let HM;   // STAGE: he sits at a table (stagecam.js sit): his body is drawn on the bench, the rules keep him where he stood
       if (ST !== null && ST.k > 0) { const q = ST.k * ST.k * (3 - 2 * ST.k); HM = ha.place(h.x + (ST.x - h.x) * q, y + (ST.y - y) * q, h.z + (ST.z - h.z) * q, ha.dx, ha.dz); }
       else HM = ha.place(h._px + (h.x - h._px) * k, snap ? h.y : y, h._pz + (h.z - h._pz) * k, bl ? K.x : ha.dx, bl ? K.z : ha.dz);
@@ -1508,17 +1539,18 @@ export default class V2Game extends Scene {
     // opaque bodies first, then the townspeople, then what is see-through (ghosts do not write depth: they must come last)
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < L.length; i++) {
-        const ac = L[i], e = ac.e, thin = e.alpha !== undefined && e.alpha < 0.995 && ac.dieAge < 0;
+        const ac = L[i], e = ac.e, fr = this.ult.on ? this.ult.front(e, ac.height, a) : 1, thin = (e.alpha !== undefined && e.alpha < 0.995 && ac.dieAge < 0) || fr < 0.995;   // fr: ULT, who stands between the eye and him steps back
         if (thin !== (pass === 1)) continue;
         const k = e._px === undefined || Math.abs(e.x - e._px) > 250 ? 1 : a;
         const x = e._px === undefined ? e.x : e._px + (e.x - e._px) * k, y = e._py === undefined ? e.y : e._py + (e.y - e._py) * k, z = e._pz === undefined ? e.z : e._pz + (e.z - e._pz) * k;
         ac.vis = !e.hid && this._seen(m, x, y, z, ac.height) && !(!e.active && this.host !== null && this.host.dir.aside(e)); ac.floatY = KINDS[ac.kind]?.float ?? 0;
         if (!ac.vis) { culled++; continue; }
-        const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * 0.85; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed;
-        o.alpha = thin ? Math.max(clamp(e.alpha, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1), ac.seen) : 1;   // ghosts fade in and out by the rules (PIECE 2: e.hid, one line above = he is not there yet, nor his shadow)
+        const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * 0.85; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed; o.pale = e._ulk === true ? 1 : 0;
+        o.alpha = thin ? Math.max(clamp(e.alpha ?? 1, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1), ac.seen) : 1;   // ghosts fade in and out by the rules (PIECE 2: e.hid, one line above = he is not there yet, nor his shadow)
         o.rim = e.state === 'attack' || e.state === 'cast' || e.tele > 0 ? warnRim(e) : ac.hitAge < HURT_RIM_T ? RIM_HIT /* FX: a struck body wears a warm bright edge through the hit-stop, its surface stays readable (fx/feel.js) */ : e._mk !== undefined && e._mk.rim[4] > 0 ? e._mk.rim : ac.seen > 0.1 ? RIM_LOCKED : ac.kind === 'banshee_queen' ? RIM_QUEEN : RIM_ENEMY;   // MAGIC: a ghost the echo has revealed (silver) or the lantern holds (amber) wears its mark; a wind-up always wins
+        const U = this.ult.on; if (U) { if (fr < 1) o.alpha *= fr; this.ult.fore(cr, e); o.rim = this.ult.rimOf(e, o.rim, o.rim === RIM_HIT); this.ult.tint(o); if (!e.active) o.alpha *= this.ult.behind(x, z); }   // ULT
         const bl = ac.rig.blend(k), K = ac.rig._k;
-        ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz)); drawn++;
+        ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz)); drawn++; if (U) { this.ult.untint(o); this.ult.back(cr); }
       }
       if (pass === 0) { if (this._sil[1] > 0.004 && this.perf.tier !== 'low') this._heroDraw(this._silM, this._sil[1]); if (this.still.list.length > 0) this.still.draw(cr, m); this.people.draw(this, cr, m, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }
     }

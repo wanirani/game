@@ -18,6 +18,10 @@ export function driveWhip(whip, h, T, pull) {
     const rt = (T && T.ringT) || 0.8; HIT[0] = rt - 0.19; HIT[1] = rt + 0.19; P.hit = HIT; P.dur = rt + 0.5; P.kind = 'long';
     P.t = h.actDone ? rt + h.actT : Math.min(h.actT, rt - 0.2); whip.set('ring', P); return;
   }
+  if (a === 'ult') {   // the great blow (ULT): the lash turns over him, faster with every toll; then one long blow straight over his head that lands on the slam
+    const sl = (T && T.ult && T.ult.slam) || 2.14, t = h.actT; if (t < sl - 0.3) { P.level = t < 0.5 ? 0.12 : Math.min(1, 0.4 + (t - 0.5) * 0.5); whip.set('spin', P); return; }
+    HIT[0] = 0.36; HIT[1] = 0.46; P.move = 'ult'; P.t = t - sl + 0.36; P.hit = HIT; P.dur = 0.8; whip.set('swing', P); return;
+  }
   if (h.charging) { P.level = h.charge ?? 0.5; whip.set('spin', P); return; }
   const mv = h.move;
   if (mv) { P.move = mv.id; P.t = h.moveT; P.hit = mv.hit; P.dur = mv.dur; P.landT = h.plungeLand ?? null; whip.set('swing', P); return; }

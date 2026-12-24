@@ -1,6 +1,6 @@
 // BALANCE: three model players on touch - BEGINNER · USUAL · GOOD. Pure (no imports, no globals): used by tools/v2/balance3d.mjs (Node) and injected into the real page (balance3d_page.mjs).
 //   const pl = makePlayer('usual', rng, { bell, call });   each rule tick (also during hit-stop: a thumb does not stop):   pl.think(sim, inp, seen)
-//   seen(o) -> is the thing (enemy or shot: x, y, z) inside the picture. inp gets { mx, mz, attack, attackHeld, dash, guard, skill, bell, bellHeld, jump }
+//   seen(o) -> is the thing (enemy or shot: x, y, z) inside the picture. inp gets { mx, mz, attack, attackHeld, dash, guard, skill, bell, bellHeld, jump, ult }
 // How a player answers a wound-up blow: he notices it with probability `p`, `rt` seconds after the tell began (never if the enemy is outside the picture). With `wait` he holds his
 // answer for the right moment (spread `sd`), else he answers at once - a roll that is too early ends before the blow. What he does: guard (parry when it falls in the window), roll, bell.
 export const SKILL = {
@@ -17,7 +17,7 @@ export function makePlayer(name, R, can = {}) {
   me.blockedHit = () => { blocked++; };
   me.think = (sim, inp, seen) => {
     const h = sim.hero, E = sim.enemies; t += dt; me.ticks++;
-    inp.mx = inp.mz = 0; inp.attack = inp.dash = inp.guard = inp.skill = inp.bell = inp.bellHeld = inp.jump = false; inp.attackHeld = false; me.intent = '';
+    inp.mx = inp.mz = 0; inp.attack = inp.dash = inp.guard = inp.skill = inp.bell = inp.bellHeld = inp.jump = inp.ult = false; inp.attackHeld = false; me.intent = '';
     if (h.dead) { P.clear(); act = null; knT = -1; return; }
     if (h.hp < lastHp - 0.5 && C.breather && R() < C.breather && h.hp < h.hpMax * 0.35) shy = u(0.6, 1.4);
     lastHp = h.hp; shy -= dt; tapT -= dt; dirT -= dt; if (dirT <= 0) { dirT = u(0.3, 0.7); dirA = g() * C.aim; }
@@ -91,6 +91,12 @@ export function makePlayer(name, R, can = {}) {
       if (q.back) { x = -dx * 0.75 - dz * q.side * 0.66; z = -dz * 0.75 + dx * q.side * 0.66; } else { const s = q.side * u(0.2, 0.9); x = dx - dz * s; z = dz + dx * s; }
       const l = Math.hypot(x, z) || 1; act = { what: 'roll', x: x / l, z: z / l }; actT = 0.1; inp.mx = act.x; inp.mz = act.z; inp.dash = true; me.intent = 'roll'; return;
     }
+    // ── 2026-12-24: THE GREAT BLOW (can.ult = how often he keeps the moon for it, 0..1: 1 = always) when it is full and a boss, an elite or two others are near - THE BELL AS A BLOW (can.ring) when three stand round him. How soon he thinks of either = `call`, `bellGhost` ──
+    let keep = false;
+    if (can.ult || can.ring) { let n = 0, n3 = 0, big = 0; for (const e of E) { if (e.dead || e.state === 'dead' || !e.active || e.buried || e.hid || e.fled || e.kneel > 0) continue; const d = Math.hypot(e.x - h.x, e.z - h.z); if (d < 380) { n++; if (e.def.boss || e.def.elite || e.def.hp > 400) big = 1; } if (d < 210) n3++; }
+      if (can.ult && h.ultOk !== undefined) { if (me.save === undefined || (h.reso < 0.5 && me.last >= 1)) me.save = R() < can.ult; me.last = h.reso; keep = me.save && !(can.glass && sim.lits.some((q) => !q.lit));   // (the dark mirrors of the bride come first)
+        if (h.ultOk && (big || n >= 2) && R() < (1 + C.call * 5) * dt) { inp.ult = true; me.ults = (me.ults ?? 0) + 1; me.intent = 'ult'; return; } }
+      if (can.ring && can.bell && h.bellOk && n3 >= 3 && R() < (0.5 + C.bellGhost * 2.5) * dt) { inp.bell = true; me.rings = (me.rings ?? 0) + 1; me.intent = 'bell'; return; } }
     // ── the fight: the nearest enemy that can be struck, else the nearest at all ──
     let hold = false; for (const [, q] of P) if (!q.done && q.calm && q.what !== 'none' && q.e.stateT > q.from - 0.32) hold = true;   // he does not begin a blow he could not get out of in time
     let tg = null, bd = 1e9, faint = null, fd = 1e9;
@@ -102,7 +108,7 @@ export function makePlayer(name, R, can = {}) {
     if (h.act || h.hurtT > 0) { if (C.mash && tapT <= 0) { inp.attack = true; tapT = u(C.tap[0], C.tap[1]); } return; }
     if (faint && can.bell && h.bellOk && fd < 240) { ghostT -= dt; if (ghostT <= 0) { ghostT = 1.2; if (R() < (faint.def.veilT ? C.bellGhost * (1 - C.back) : C.bellGhost)) {   // (a ghost nun: who has understood her keeps the ring for the lifted veil)
       inp.bell = true; me.intent = 'bell'; return; } } }
-    if (can.call && h.reso >= 1 && h.callCd <= 0 && h.skillMode === 'call' && (faint || (tg && (tg.def.boss || tg.def.elite))) && Math.min(fd, bd) < 230 && R() < C.call * dt * 1.5) { inp.skill = true; me.intent = 'call'; return; }
+    if (can.call && !keep && h.reso >= 1 && h.callCd <= 0 && h.skillMode === 'call' && (faint || (tg && (tg.def.boss || tg.def.elite))) && Math.min(fd, bd) < 230 && R() < C.call * dt * 1.5) { inp.skill = true; me.intent = 'call'; return; }
     if (can.glass && boss && sim.lits.some((q) => !q.lit)) {   // the bride is young: a dark mirror that wears its rim is lit (how soon = `call`); with a cell in hand he goes and stands before one
       if (sim.callTarget() !== null && h.callCd <= 0) { if (R() < (0.5 + C.call * 3) * dt * 1.6) { inp.skill = true; me.intent = 'light'; return; } }
       else if (h.reso >= 1 && h.callCd <= 0.6 && shy <= 0 && !hold) { goal -= dt; if (goal <= 0) { goal = u(0.8, 1.6); me.seek = R() < 0.35 + C.call * 0.6; }

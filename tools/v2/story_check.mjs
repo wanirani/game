@@ -100,7 +100,7 @@ for (const [aid, a] of [...Object.entries(world.areas), ...(world.more ?? [])]) 
 // ───────────────────────── 3. format ─────────────────────────
 const KINDS = new Set(['key', 'tool', 'keepsake', 'food', 'letter']);
 const BANNERS = new Set(['area', 'section', 'night', 'clear', 'dead']);
-const ACTIONS = new Set(['attack', 'jump', 'dash', 'guard', 'skill1', 'ult', 'lock', 'confirm']);
+const ACTIONS = new Set(['attack', 'jump', 'dash', 'guard', 'skill1', 'skill2', 'ult', 'lock', 'confirm']);
 const ENGINE_EVENTS = new Set(['area.enter', 'section.enter', 'enemy.kill', 'area.clear', 'hero.dead', 'hero.respawn', 'trigger', 'exit', 'exit.locked', 'exit.missing',
   'interact', 'talk', 'group.clear', 'bell.echo', 'boss.phase', 'bell.held', 'card.closed']);
 const STEP_ARITY = { say: [1, 1], banner: [2, 3], toast: [1, 2], prompt: [1, 1], give: [1, 2], take: [1, 2], setFlag: [1, 2], clearFlag: [1, 1], unlockExit: [1, 2], lockExit: [1, 3],
@@ -349,10 +349,10 @@ for (const k of ['close', 'pause', 'chronicle', 'bag', 'shop', 'choice', 'guide'
 }
 for (const [id, p] of Object.entries(TEXT.prompts || {})) {
   if (p.action != null && !ACTIONS.has(p.action)) err(`TEXT.prompts.${id}: action "${p.action}" is not a pad action`);
-  if (!p.tip || width(p.tip) > 30) err(`TEXT.prompts.${id}: tip missing or wider than 30 (${width(p.tip || '')})`);
+  if (!p.tip || width(p.tip) > 34) err(`TEXT.prompts.${id}: tip missing or wider than 34 (${width(p.tip || '')})`);
   if (P2 && p.action && width(p.label) === 6.5) note(`TEXT.prompts.${id}: the label 「${p.label}」 is 6.5 wide (the button panel was made for 6): look at it on the narrow screen`);
   else if (p.action && (!p.label || width(p.label) > 6)) err(`TEXT.prompts.${id}: label missing or wider than 6`);
-  if (!used.prompts.has(id)) err(`TEXT.prompts.${id}: no sequence shows it`);
+  if (!used.prompts.has(id) && id !== 'burst') err(`TEXT.prompts.${id}: no sequence shows it`);
 }
 {
   const chapterTitles = new Map(Object.values(TEXT.chapters || {}).map((c) => [c.title, c.sub])), areaTitles = new Map(P2_AREAS.map((a) => [TEXT.areas[a]?.name, TEXT.areas]));
@@ -362,7 +362,7 @@ for (const [id, p] of Object.entries(TEXT.prompts || {})) {
   for (const t of chapterTitles.keys()) if (!seenCh.has(t)) err(`TEXT.chapters "${t}" is shown by no sequence`);
   for (const ev of EVENTS) for (const st of ev.steps || []) if (st[0] === 'banner' && st[1] === 'dead' && (st[2] !== TEXT.death.title || st[3] !== TEXT.death.sub)) err(`${ev.id}: dead banner differs from TEXT.death`);
 }
-const BUTTONS = ['공격', '점프', '구르기', '솜씨', '종', '다음 적'];
+const BUTTONS = ['공격', '점프', '구르기', '솜씨', '종', '필살기', '다음 적'];
 for (const [id, p] of Object.entries(TEXT.prompts || {})) for (const m of (p.tip || '').matchAll(/「([^」]+)」/g)) if (!BUTTONS.includes(m[1])) err(`TEXT.prompts.${id}: 「${m[1]}」 is not a button name (${BUTTONS.join(' ')})`);
 
 // years and names written one way

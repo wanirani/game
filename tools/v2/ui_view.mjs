@@ -6,7 +6,7 @@
 //      it into the scene's HUD seam exactly as seams.js UI_LOADER would (scene.hud = hud; scene.hidePad = true).
 const Q = new URLSearchParams(location.search);
 const view = Q.get('view') || 'play', textSize = Q.get('text') || 'normal', mode = Q.get('mode') || (view === 'kb' ? 'kb' : 'touch');
-const freeze = Q.get('freeze') === '1';
+const freeze = Q.get('freeze') === '1', BURST = Math.max(0, Math.min(1, Number(Q.get('burst') ?? 0.5) || 0));   // ?burst=0..1|gone: how full the moon of the great blow is (the button 'burst')
 
 if (Q.get('live')) await live(Q.get('live')); else await staged();
 
@@ -38,7 +38,7 @@ async function staged() {
   const log = [], held = new Set(), queue = new Set();
   const input = {
     mode, _touchVec: { x: 0, y: 0, mag: 0 },
-    bindings: { key: { attack: ['KeyZ'], jump: ['Space'], dash: ['ShiftLeft'], guard: ['ShiftLeft'], skill1: ['KeyX'], ult: ['KeyC'], lock: ['Tab'], interact: ['KeyE'], confirm: ['Enter'], menu: ['Escape'] }, pad: { attack: [2], jump: [0], dash: [1], skill1: [3], ult: [5], lock: [4], interact: [3], confirm: [0], menu: [9] } },
+    bindings: { key: { attack: ['KeyZ'], jump: ['Space'], dash: ['ShiftLeft'], guard: ['ShiftLeft'], skill1: ['KeyX'], skill2: ['KeyD'], ult: ['KeyC'], lock: ['Tab'], interact: ['KeyE'], confirm: ['Enter'], menu: ['Escape'] }, pad: { attack: [2], jump: [0], dash: [1], skill1: [3], skill2: [5], ult: [7], lock: [4], interact: [3], confirm: [0], menu: [9] } },
     touch: {
       set(a, on) { for (const k of String(a).split(',')) { if (on) held.add(k); else held.delete(k); } log.push([on ? 'down' : 'up', String(a)]); if (log.length > 400) log.shift(); },
       tap(a) { log.push(['tap', String(a)]); },
@@ -70,7 +70,7 @@ async function staged() {
     viewW: 960, viewH: 540, safe, scale: 1, time: 0, hero, heroHpMax: 100,
     candles: { lit: 3.6, max: 5 }, resonance: { value: 1.6, cells: 3 }, night: 'now', moon: { phase: 0.35 },
     area: { id: 'eshville', name: '에슈빌', era: 'now' }, section: { id: 'street', label: '큰길' },
-    enemies: [], boss: null, numbers, numberN: 0, prompts: null, pad: null, dialog: null,
+    enemies: [], boss: null, numbers, numberN: 0, prompts: null, pad: { burst: { gone: Q.get('burst') === 'gone', k: BURST, full: BURST >= 1 } }, dialog: null,
     project(x, y, z, out) { out.x = x; out.y = z - y; out.w = 880; return out; },
     done: false, doneT: 0, loading: false, message: '', message2: '', debug: false,
   };
@@ -91,7 +91,7 @@ async function staged() {
     if (view === 'empty') { S.candles = { lit: 3, max: 3 }; S.resonance = { value: 0, cells: 3 }; S.moon = null; return; }
     S.enemies = [E(1, 0.62, 0.66, 100), E(2, 0.47, 0.5, 46), E(3, 0.74, 0.55, 72)]; hero.lock = 1;
     if (view === 'boss' || view === 'states') { S.boss = { name: '밴시 여왕', sub: '배웅의 납골당', hp: 640, hpMax: 1000, stagger: 0.45 }; S.candles = { lit: 5.4, max: 8 }; S.resonance = { value: 4, cells: 4 }; }
-    if (view === 'states') S.pad = { skill: { mode: 'call', cd: 0.62 }, bell: { mode: 'long', charge: 0.7 }, roll: { disabled: true }, attack: {} };
+    if (view === 'states') S.pad = { burst: S.pad.burst, skill: { mode: 'call', cd: 0.62 }, bell: { mode: 'long', charge: 0.7 }, roll: { disabled: true }, attack: {} };
     if (view === 'many' || view === 'night') { S.candles = { lit: 11.5, max: 16 }; S.resonance = { value: 5, cells: 5 }; S.night = 'past'; S.area = { id: 'eshville_past', name: '에슈빌', era: 'past' }; S.moon = { phase: 1 }; }
     if (view === 'kb' || view === 'padk' || view === 'play') S.prompts = [{ action: 'interact', label: '종을 살핀다' }, { action: 'skill1', label: '채찍 걸기' }, { action: 'interact', label: '문을 연다', x: vw() * 0.5, y: 0, z: vh() * 0.44 }];
     if (view === 'dialog') hud.showDialog({ speaker: '엘리제', portrait: 'elise', text: '종이 울리면 그 밤으로 건너가요. 돌아올 길은 종소리가 닿는 데까지예요.\n촛불을 아끼세요, 사냥꾼. 밤은 길고 우리는 아직 첫 종도 울리지 못했어요.', onDone() { log.push(['dialog', 'done']); } });

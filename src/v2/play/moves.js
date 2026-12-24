@@ -30,7 +30,7 @@ export const MOVES = Object.freeze({
 export const COMBO = Object.freeze([MOVES.c1, MOVES.c2, MOVES.c3]);
 
 /** 영웅 상태 이름 (hero.anim) */
-export const HERO_ANIMS = Object.freeze(['idle', 'walk', 'run', 'turn', 'jump', 'fall', 'land', 'roll', 'attack', 'guard', 'parry', 'block', 'hurt', 'death', 'charge', 'echo', 'ring', 'call', 'hook']);
+export const HERO_ANIMS = Object.freeze(['idle', 'walk', 'run', 'turn', 'jump', 'fall', 'land', 'roll', 'attack', 'guard', 'parry', 'block', 'hurt', 'death', 'charge', 'echo', 'ring', 'call', 'hook', 'ult']);
 
 /**
  * PIECE 2 (sheet 7.3): SERA'S STAFF - the same places in the chain as his (kind, n), so every rule of the buttons is his too. Damage 0.85 of his blow of the same number, reach 0.7 of it, never the

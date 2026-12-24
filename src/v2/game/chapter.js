@@ -214,7 +214,7 @@ export class Chapter {
     const e = this._queen(); if (!e) return;
     if (e.fleeHold) { if (e.active && e.alpha <= 0) { e.active = false; e.state = 'idle'; } return; }   // gone: a trigger or a struck neighbour does not bring her back
     const st = this._stage(), now = sc.area.era === 'now';
-    if (st === 1 && !now) { if (!e.fled && !(e.kneel > 0) && e.hp <= e.def.hp * DRIVE_K) this._tear(e, true); else this.q.cur = e.hp; }
+    if (st === 1 && !now) { if (!e.fled && !(e.kneel > 0) && !sim.U.freeze && e.hp <= e.def.hp * DRIVE_K) this._tear(e, true); else this.q.cur = e.hp; }
     else if (st === 2 && now && !e.fled) this.q.cur = e.hp;
   }
   // ───────── the ending ─────────

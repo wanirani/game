@@ -218,7 +218,7 @@ export const AI = {
       e.hover = e.stateT < a.windup ? D.hover + 18 * (e.stateT / a.windup) : u < 1 ? D.hover + 18 - (D.hover - 30) * Math.sin(Math.PI * Math.min(1, u)) : D.hover;
       return sim.runAttack(e, dt);
     }
-    e.hover = D.hover + 9 * Math.sin(e.t * 3.1 + e.id * 1.7);
+    { const y = D.hover + 9 * Math.sin(e.t * 3.1 + e.id * 1.7); e.hover = TUNE.bellHit && e.hover < y - 12 ? Math.min(y, e.hover + 210 * dt) : y; }   // (it climbs back up after a fall)
     e.orb += e.orbW * dt;
     const tx = h.x + Math.cos(e.orb) * e.orbR - e.x, tz = h.z + Math.sin(e.orb) * e.orbR * 0.8 - e.z, td = hyp(tx, tz) || 1;
     sim.steer(e, tx / td, tz / td, Math.min(D.speed, td * 4), dt, true);

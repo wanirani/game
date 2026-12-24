@@ -67,7 +67,7 @@ export function createCards(env) {
     R[CB] = Math.ceil(Math.max(56 / css, px(48)));
     if (pad && rect) {   // by the pad's layout whether or not it is on screen now (a dialogue or a cut hides buttons that are back a moment later: a card must not be found on one)
       for (let i = 0, nb = pad.count; i < nb; i++) {
-        if (!pad.at(i, BT)) break;
+        if (!pad.at(i, BT)) continue;   // (a button that is not there: the great blow while Sera is played)
         const cx = (BT[0] - rect.x) / css, cy = (BT[1] - rect.y) / css, rr = BT[2] / 2 / css;
         if (pad.idAt(i) === 'pause') { R[TOP] = rd(cy + rr + px(12)); R[PX] = Math.floor(cx - rr - (8 + 2) / css - R[CB] / 2); R[PY] = rd(cy); }
         else if (cx > s.viewW * 0.5 && cy - rr - 10 / css < R[BOT]) R[BOT] = cy - rr - 10 / css;   // the highest button on that side: the cards end above it

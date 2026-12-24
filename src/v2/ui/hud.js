@@ -24,12 +24,12 @@ const NUM_SLOTS = 40, CALL_SLOTS = 10, TOAST_SLOTS = 3, PROMPT_SLOTS = 4;
 const KEY_NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', Enter: 'Enter', Escape: 'Esc', Tab: 'Tab' };
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start'];
 const LESSON_ICON = { sera_staff: 'staff', sera_light: 'lantern' };
-const PROMPT_ICON = { attack: 'attack', jump: 'jump', dash: 'roll', guard: 'guard', skill1: 'hook', ult: 'bell', lock: 'next', interact: 'interact', confirm: 'interact', menu: 'pause' };
+const PROMPT_ICON = { attack: 'attack', jump: 'jump', dash: 'roll', guard: 'guard', skill1: 'hook', ult: 'bell', lock: 'next', interact: 'interact', confirm: 'interact', menu: 'pause', skill2: 'burst' };
 
 export function createCanvasHud(game, opts = {}) {
   const input = opts.input ?? game.input;
   const L = { s: 0, hs: 1, css: 1, tk: 1, tmin: 9.5, textSize: 'normal', epoch: 1, vw: 0, vh: 0 };   // layout numbers shared by every piece
-  const T = { t: 0, hurt: 0, lit: -1, litShown: 0, max: 5, res: 0, bossShown: 1, bossId: '', lockId: null, lockPulse: 0, secId: null, areaId: null, areaName: null, areaWait: 0, flashLow: 0, veil: false, talk: false, crowd: false, bv: 1, bright: 0, brWant: 0, brA: null, brS: null, dimB: 0 };
+  const T = { t: 0, hurt: 0, lit: -1, litShown: 0, max: 5, res: 0, bossShown: 1, bossId: '', lockId: null, lockPulse: 0, secId: null, areaId: null, areaName: null, areaWait: 0, flashLow: 0, veil: false, talk: false, crowd: false, bv: 1, moonK: 0, bright: 0, brWant: 0, brA: null, brS: null, dimB: 0 };
   const phase = new Float32Array(16), smoke = new Float32Array(16);
   for (let i = 0; i < 16; i++) phase[i] = (i * 2.399) % TAU;
 
@@ -132,6 +132,8 @@ export function createCanvasHud(game, opts = {}) {
     glassPanel(c, 2, 2, w, h, { cut: px(3.5), shadow: false, top: 'rgba(40,46,80,0.50)', bot: 'rgba(8,9,22,0.62)' });
     return shelf;
   }
+  /** ULT: the lesson says 「the moon is full」, so the one moon on the screen shows just that: it grows with the gauge while he has the great blow. Without it (Sera, an older build of the rules) the story's phase, as before */
+  const moonPhase = (s) => { const b = s.pad?.burst; return b && !b.gone ? b.k : s.moon?.phase ?? 0; };
   function bakeMoon(ph) {
     const q = Math.round(clamp(ph, 0, 1) * 24);
     if (!stale(moonP, q)) return moonP;
@@ -145,6 +147,12 @@ export function createCanvasHud(game, opts = {}) {
     c.lineWidth = 1.1; c.strokeStyle = 'rgba(230,236,255,0.7)'; c.beginPath(); c.arc(cx, cx, r, 0, TAU); c.stroke();
     c.lineWidth = 0.8; c.strokeStyle = 'rgba(2,3,10,0.55)'; c.beginPath(); c.arc(cx, cx, r + 1, 0, TAU); c.stroke();
     return moonP;
+  }
+  /** ULT: the moon of the status block breathes with the button while the moon of the gauge is full: one baked glow behind it, larger and smaller, brighter and dimmer (the period of pad.js halo) */
+  const glowP = mkPiece();
+  function drawGlow(ctx, cx, cy) {
+    if (stale(glowP, 1)) { const r = px(27), c = ctxOf(glowP, r * 2, r * 2), g = c.createRadialGradient(r, r, r * 0.36, r, r, r); g.addColorStop(0, 'rgba(255,240,196,0.95)'); g.addColorStop(0.3, 'rgba(255,218,136,0.55)'); g.addColorStop(0.62, 'rgba(206,220,255,0.2)'); g.addColorStop(1, 'rgba(200,216,255,0)'); c.fillStyle = g; c.fillRect(0, 0, r * 2, r * 2); }
+    const b = 0.5 + 0.5 * Math.sin(T.t * 2.732), k = 0.86 + 0.22 * b, w = glowP.w * k; ctx.globalAlpha = T.moonK * (0.55 + 0.45 * b); ctx.drawImage(glowP.c, cx - w / 2, cy - w / 2, w, w); ctx.globalAlpha = 1;
   }
   function bossW() { return Math.max(px(150), Math.min(px(400), L.vw * 0.44, 2 * (L.vw / 2 - (T.statusR || 0) - px(14)))); }
   function bakeBoss(b) {
@@ -381,7 +389,8 @@ export function createCanvasHud(game, opts = {}) {
     LS.on = true; LS.n++; LS.met = false; LS.t = 0; LS.out = 0; LS.done = false; LS.next = null; LS.id = o.id ?? ''; LS.label = o.label ?? ''; LS.text = String(text); { const q = `「${LS.label}」 — `; if (LS.label && LS.text.startsWith(q)) LS.text = LS.text.slice(q.length); }   // (the name stands above the line already)
     LS.action = o.action ?? null; LS.min = 2.4 + LS.text.length * 0.07; LS.max = LS.action !== null || LS.id === 'move' ? LESSON_MAX : LS.min + 4;   // (a line with nothing to do is only read)
   }
-  function lessonDone(id) { if (LS.next) { if (LS.next.o.id === id) LS.next.done = true; } else if (LS.on && LS.id === id) LS.done = true; }
+  /** now = it goes at once, read or not (ULT: the great blow has begun, nothing lies over it) */
+  function lessonDone(id, now) { if (LS.next) { if (LS.next.o.id === id) { if (now) LS.next = null; else LS.next.done = true; } } else if (LS.on && LS.id === id) { LS.done = true; if (now && !LS.out) LS.out = 1e-6; } }
   function lessonTick(dt) {
     LS.t += dt;
     if (!LS.out) { if (LS.t > LS.max || (LS.t > LS.min && (LS.done || LS.next !== null))) LS.out = 1e-6; return; }
@@ -392,6 +401,7 @@ export function createCanvasHud(game, opts = {}) {
     if (!stale(lessonP, LS.n * 2 + (LS.done ? 1 : 0), mode, Math.round(room))) return lessonP;
     const ls = tsz(14.5, L.tmin + 2), ih = px(38), tx = 3 + px(11) + ih + px(11), maxW = room - tx - px(16); let ts = tsz(15, L.tmin + 2.5), lines = wrapLines(LS.text, maxW, ts, 600);
     for (let i = 0; i < 6 && lines.length > 2; i++) { ts *= 0.94; lines = wrapLines(LS.text, maxW, ts, 600); }
+    if (lines.length === 2) for (let k = 0.94; k > 0.5 && measure(lines[1], ts, 600) < measure(lines[0], ts, 600) * 0.6; k -= 0.06) { const q = wrapLines(LS.text, maxW * k, ts, 600); if (q.length > 2) break; lines = q; }   // ULT: no single word left alone on the second line
     let tw = LS.label ? measure(LS.label, ls, 800, FONTS.title) + px(30) : 0; for (const q of lines) tw = Math.max(tw, measure(q, ts, 600));
     const lh = ts * 1.42, top = LS.label ? ls * 1.5 : 0, w = tx + tw + px(16), h = Math.max(ih + px(14), px(8) + top + lines.length * lh + px(8)), c = ctxOf(lessonP, w + 6, h + 8), iy = 3 + h / 2, ix = 3 + px(11) + ih / 2;
     glassPanel(c, 3, 3, w, h, { cut: px(9), dense: 0.86, accent: 'gold' });
@@ -415,6 +425,23 @@ export function createCanvasHud(game, opts = {}) {
     c.textBaseline = 'alphabetic'; return lessonP;
   }
 
+  // ULT: the name of the great blow, 1.1 s in the lettering of the names of places, low in the left third (pad.js button 'burst', docs/v2/UI_API.md 11.4). Baked once at the start of the blow, then one drawImage a frame
+  const BLOW_T = 1.1, blowP = mkPiece(), BW = { on: false, t: 0, str: '', x: 0, y: 0, k: 1, set: false }, WARM = '만월의 종';
+  function blow(str) { BW.on = true; BW.t = 0; BW.str = String(str ?? ''); BW.set = false; }
+  function bakeBlow(str) {
+    const ts = tsz(L.vh < 600 ? 40 : 48, L.tmin + 10); if (!stale(blowP, str, Math.round(ts * 4))) return blowP;
+    const t = bakeText(str, L.s, { size: ts, family: FONTS.title, weight: 800, fill: ['#ffffff', '#c3d2fb'], lw: 5, stroke: 'rgba(6,8,24,0.86)', glow: 'rgba(158,186,255,0.6)', glowBlur: 11 }), dw = t.w * 0.94, dh = dw * (64 / 480), w = t.w + 8, h = t.h * 0.86 + dh, c = ctxOf(blowP, w, h);
+    c.drawImage(t.c, 4, 0, t.w, t.h); c.save(); c.translate(w / 2, t.h * 0.8 + dh / 2); c.scale(1, -1); sprite(c, 'orn_div', 0, 0, dw, dh); c.restore(); return blowP;
+  }
+  function drawBlow(ctx, vw, vh, sf) {
+    const p = bakeBlow(BW.str), t = BW.t; if (!p.c) return;
+    if (!BW.set) {   // where it stands is said once, at its beginning: left of him with room for the camera that goes in to him; a hero at the left side of the picture gets it on his other hand
+      BW.set = true; const x0 = sf.l + px(26), hero = HB[2] > HB[0], third = vw * 0.36, k = Math.min(1, (third - x0) / p.w); BW.k = k; BW.x = x0; BW.y = vh * (vh < 600 ? 0.545 : 0.64) - p.h * k / 2;
+      if (hero && HB[0] < x0 + p.w * k + px(8)) BW.x = Math.min(vw - sf.r - p.w * k - px(40), Math.max(HB[2] + px(60), vw * 0.52)), BW.y = vh * 0.3;
+    }
+    const a = clamp(Math.min(t / 0.12, (BLOW_T - t) / 0.3), 0, 1), e = 1 - (1 - clamp(t / 0.22, 0, 1)) ** 3, k = BW.k * (1 + 0.1 * (1 - e)), dx = (e - 1) * px(34) + t * px(9);
+    ctx.globalAlpha = a; ctx.drawImage(p.c, BW.x + dx, BW.y - p.h * (k - BW.k) / 2, p.w * k, p.h * k); ctx.globalAlpha = 1;
+  }
   // ───── events ─────
   function setBanner(kind, title, sub, auto) {   // auto = the test area's own 'done' banner (update below); a 'clear' banner asked through the API is the story's closing banner (MAGIC 6b, UI_API 10.10)
     banner.on = true; banner.kind = kind; banner.t = 0; banner.sub = sub ?? ''; banner.auto = auto === true;
@@ -492,7 +519,9 @@ export function createCanvasHud(game, opts = {}) {
     if (T.veil) T.bv = 0; else if (T.bv < 1) T.bv = Math.min(1, T.bv + dt / 0.32);
     if (banner.on && !T.veil && !held) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
     if (LS.on && LS.action === 'lock' && !LS.done) { if (s.left > 0) LS.met = true; else if (LS.met) { LS.done = true; LS.met = false; } }   // the lesson 「다음 적」 is over when the fight is
-    if (LS.on && !LS.hold && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt);
+    if (LS.on && (!LS.hold || (s.great && LS.out > 0)) && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt);   // (s.great: while the great blow lasts no lesson lies over it, its clock stands; one that was going away goes)
+    if (BW.on && !T.veil && (BW.t += dt) >= BLOW_T) BW.on = false;
+    { const f = s.pad?.burst?.full === true; T.moonK = f ? Math.min(1, T.moonK + dt * 5) : Math.max(0, T.moonK - dt * 4); }   // ULT
     for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
     for (let i = 0; i < CALL_SLOTS; i++) { const o = calls[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
   }
@@ -537,7 +566,7 @@ export function createCanvasHud(game, opts = {}) {
       if (s.message2) { if (stale(msg2P, s.message2)) { const t = bakeText(String(s.message2), L.s, { size: tsz(13.5), weight: 500, fill: '#b3adc6' }, msg2P.t); msg2P.t = t; msg2P.c = t.c; msg2P.w = t.w; msg2P.h = t.h; } blit(ctx, msg2P, vw / 2 - msg2P.w / 2, vh / 2 + 12); }
       }
       // behind the loading screen: bake the static pieces now, so the first frame of play does not pay for them
-      if (atlas.ready && T.warm !== L.epoch) { T.warm = L.epoch; bakeBadge('now'); bakeBadge('past'); bakeShelf(T.max > 8 ? Math.ceil(T.max / 2) : T.max, px(25)); bakeMoon(s.moon?.phase ?? 0); }
+      if (atlas.ready && T.warm !== L.epoch) { T.warm = L.epoch; bakeBadge('now'); bakeBadge('past'); bakeShelf(T.max > 8 ? Math.ceil(T.max / 2) : T.max, px(25)); bakeMoon(moonPhase(s)); if (s.pad?.burst && !s.pad.burst.gone) bakeBlow(WARM); }
       return;
     }
     const mode = opts.forceMode ?? input?.mode ?? 'touch';
@@ -605,12 +634,12 @@ export function createCanvasHud(game, opts = {}) {
     // (the button prompts stand on top of the banner's dark band, and the banner keeps off them: placeBanner)
     OBN = 0; HB[0] = HB[2] = 0; if (hero.x != null) { s.project(hero.x, (hero.y ?? 0) + 92, hero.z, P); if (P.w > 1) { const hw = 26 * clamp(880 / P.w, 0.5, 1.6); HB[0] = P.x - hw; HB[2] = P.x + hw; HB[1] = P.y - px(7); s.project(hero.x, hero.y ?? 0, hero.z, P); HB[3] = P.y; } }
     const PR = s.prompts;
-    if (PR && !T.veil) { let j = 0; for (let i = 0; i < PR.length && j < PROMPT_SLOTS; i++) { const p = PR[i]; if (p.x == null) continue; const slot = wprompts[j++]; bakeWorldPrompt(slot, p, mode); s.project(p.x, p.y ?? 0, p.z ?? 0, P); if (P.w > 1) { const wx = clamp(P.x - slot.w / 2, sf.l + 4, vw - sf.r - slot.w - 4), wy = P.y - slot.h - 8; blit(ctx, slot, wx, wy + Math.sin(T.t * 3) * 2); keepOff(wx, wy - 2, slot.w, slot.h + 4); tapAdd(p, wx, wy, slot.w, slot.h); } } }
+    if (PR && !T.veil && !s.great) { let j = 0; for (let i = 0; i < PR.length && j < PROMPT_SLOTS; i++) { const p = PR[i]; if (p.x == null) continue; const slot = wprompts[j++]; bakeWorldPrompt(slot, p, mode); s.project(p.x, p.y ?? 0, p.z ?? 0, P); if (P.w > 1) { const wx = clamp(P.x - slot.w / 2, sf.l + 4, vw - sf.r - slot.w - 4), wy = P.y - slot.h - 8; blit(ctx, slot, wx, wy + Math.sin(T.t * 3) * 2); keepOff(wx, wy - 2, slot.w, slot.h + 4); tapAdd(p, wx, wy, slot.w, slot.h); } } }
     // 2) top left: night badge, candles on their ledge, resonance cells, moon cell, place name
     const x0 = sf.l + px(10), y0 = sf.t + px(8);
     const which = (s.night ?? s.area?.era) === 'past' ? 'past' : 'now';
     if (!T.veil && T.dimB > 0) { const dp = bakeDim(); ctx.globalAlpha = 0.52 + 0.48 * T.bright;   // MEND2: always there, soft; full in the bright rooms
-      ctx.drawImage(dp.c, 0, 0, dp.w * L.s, dp.h * L.s, 0, 0, Math.min(vw * 0.5, sf.l + T.dimW), T.dimB); ctx.globalAlpha = 1; }
+      if (dp.c) ctx.drawImage(dp.c, 0, 0, dp.w * L.s, dp.h * L.s, 0, 0, Math.min(vw * 0.5, sf.l + T.dimW), T.dimB); ctx.globalAlpha = 1; }
     const bd = bakeBadge(which); if (!s.cross) blit(ctx, bd, x0, y0);   // (CROSSING: drawCross draws the badge while a crossing runs)
     // candles: one row up to eight; more stand on two altar tiers (the back tier is drawn first, half a step aside)
     const max = T.max, per = max > 8 ? Math.ceil(max / 2) : max, two = max > per, step = px(25), ch = px(43);
@@ -634,7 +663,7 @@ export function createCanvasHud(game, opts = {}) {
     }
     if (part > 0.02) { const gp = bakeGrow(part, cellH); blit(ctx, gp, cx0 + px(2) + cells * cstep - gp.w / 2, gy - cellH - 2); }   // PIECE 2: the rim of one more
     let rx = cx0 + (part > 0.02 ? cells + 1 : cells) * cstep + px(4);
-    if (s.moon) { const mp = bakeMoon(s.moon.phase ?? 0); blit(ctx, mp, rx, gy - cellH / 2 - mp.h / 2); rx += mp.w + px(4); }
+    if (s.moon) { const mp = bakeMoon(moonPhase(s)); if (T.moonK > 0) drawGlow(ctx, rx + mp.w / 2, gy - cellH / 2); blit(ctx, mp, rx, gy - cellH / 2 - mp.h / 2); rx += mp.w + px(4); }
     if (s.section?.label && !T.veil) {   // the place name stays left of the boss bar (or of the screen centre) however long it is
       const secMax = (s.boss ? vw / 2 - bossW() / 2 + px(60) : vw * 0.5) - rx;   // (MEND2: it stands under the boss's bar, so its end may go a little way below it: no cut words)
       const sp = bakeSection(s.section.label, s.boss ? 0 : s.left ?? (s.section.id === 'yard' && !s.done ? (s.yardLeft | 0) : 0), secMax); blit(ctx, sp, rx - Math.round(px(9)), gy - cellH / 2 - sp.h / 2); keepOff(rx, gy - cellH / 2 - sp.h / 2, sp.t.w, sp.h);
@@ -687,7 +716,7 @@ export function createCanvasHud(game, opts = {}) {
     // 5) bottom centre: button prompts
     bakePrompts(s, mode);
     const taught = LS.on && !LS.hold && LS.out === 0 && promptRow.n === 1 && LS.action !== null && LS.action !== 'confirm' && promptSig[0] === LS.action;   // the lesson shows the same button already
-    if (promptRow.n > 0 && promptRow.c && !T.veil && !taught) {
+    if (promptRow.n > 0 && promptRow.c && !T.veil && !taught && !s.great) {   // (s.great: nothing lies over the great blow)
       // a row wider than the free middle (between the stick and the buttons on touch) is drawn smaller, never under them
       const room = mode === 'touch' ? vw * 0.46 : vw - sf.l - sf.r - px(24), pk = promptRow.w > room ? room / promptRow.w : 1;
       const bx = vw / 2 - promptRow.w * pk / 2, by = vh - sf.b - promptRow.h * pk - px(mode === 'touch' ? 8 : 14);
@@ -700,6 +729,7 @@ export function createCanvasHud(game, opts = {}) {
       LS.w = lp.w * k; LS.h = lp.h * k; LS.x = vw / 2 - LS.w / 2; LS.y = vh - sf.b - low - LS.h + (LS.out ? 0 : (1 - a) * px(12));
       ctx.globalAlpha = a; ctx.drawImage(lp.c, LS.x, LS.y, LS.w, LS.h); ctx.globalAlpha = 1; keepOff(LS.x, LS.y, LS.w, LS.h);
     }
+    if (BW.on && !T.veil) drawBlow(ctx, vw, vh, sf);
     if (s.debug && s.debugLine) {
       if ((T.dbgN = (T.dbgN ?? 0) - 1) <= 0) { T.dbgN = 30; const t = bakeText(String(s.debugLine()), L.s, { size: 11, weight: 500, fill: 'rgba(225,228,245,0.7)', lw: 2 }, dbgP.t); dbgP.t = t; dbgP.c = t.c; dbgP.w = t.w; dbgP.h = t.h; }
       blit(ctx, dbgP, vw / 2 - dbgP.w / 2, vh - sf.b - dbgP.h + 2);
@@ -732,7 +762,7 @@ export function createCanvasHud(game, opts = {}) {
   }
 
   return {
-    update, banner: setBanner, toast: addToast, callout: addCallout, lesson, lessonDone, wait(on) { LS.hold = on; },
+    update, banner: setBanner, toast: addToast, callout: addCallout, lesson, lessonDone, blow, wait(on) { LS.hold = on; },
     draw,
     /** POLISH: the pause panel or one of its screens is up (index.js says so before every update and draw) - the banner is not drawn and its clock stands */
     veil(on) { T.veil = !!on; },
@@ -752,8 +782,8 @@ export function createCanvasHud(game, opts = {}) {
     },
     promptRects() { const o = []; for (let k = 0; k < taps.n; k++) o.push({ action: taps.ref[k]?.action, x: taps.rect[k * 4], y: taps.rect[k * 4 + 1], w: taps.rect[k * 4 + 2], h: taps.rect[k * 4 + 3] }); return o; },
     layout: L, px, tsz,
-    info() { return { lesson: LS.on ? { id: LS.id, text: LS.text, label: LS.label, t: LS.t, min: LS.min, done: LS.done, shown: !LS.hold && !T.veil, box: { x: LS.x, y: LS.y, w: LS.w, h: LS.h } } : null, scale: L.s, hs: L.hs, textSize: L.textSize, epoch: L.epoch, banner: banner.on ? banner.kind : null, bannerTitle: banner.on ? banner.title : '', bannerShown: banner.on && !T.veil, bannerT: banner.on ? banner.t : 0, bannerBox: banner.on && !T.veil ? { x: BR.x, y: BR.y, w: BR.w, h: BR.h, a: BP[3], k: BP[2], to: BP[4] } : null, boxes: Array.from({ length: OBN }, (_, i) => ({ x: OB[i * 4], y: OB[i * 4 + 1], w: OB[i * 4 + 2] - OB[i * 4], h: OB[i * 4 + 3] - OB[i * 4 + 1] })), toasts: toasts.filter((q) => q.on).length, lit: T.lit, max: T.max, coins: T.coinR && T.coinR.a > 0 ? { ...T.coinR } : null, bannerRect: banner.on ? { ...BR } : null, toastRects: toasts.filter((q) => q.on).map((q) => ({ x: q.rx, y: q.ry, w: q.w, h: q.h })), objective: T.objOn && T.objR ? { ...T.objR } : null, guide: T.guideOn && T.guideR ? { ...T.guideR } : null, draughts: T.drR && T.drR.n > 0 ? { ...T.drR } : null, statusR: T.statusR }; },
-    release() { for (const p of [badge.now, badge.past, yearP, ...Object.values(shelves), moonP, bossP, bossFill, bannerP, bandP, promptRow, msgP, msg2P, loadP, dbgP, drP, guideP, lessonP, ...glassP, growP, dimP, ...nums, ...calls, ...toasts, ...wprompts]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } icons.clear(); },
+    info() { return { blow: BW.on && !T.veil ? { str: BW.str, t: BW.t, x: BW.x, y: BW.y, w: blowP.w * BW.k, h: blowP.h * BW.k, hero: [HB[0], HB[1], HB[2], HB[3]] } : null, lesson: LS.on ? { id: LS.id, text: LS.text, label: LS.label, t: LS.t, min: LS.min, done: LS.done, shown: !LS.hold && !T.veil, box: { x: LS.x, y: LS.y, w: LS.w, h: LS.h } } : null, scale: L.s, hs: L.hs, textSize: L.textSize, epoch: L.epoch, banner: banner.on ? banner.kind : null, bannerTitle: banner.on ? banner.title : '', bannerShown: banner.on && !T.veil, bannerT: banner.on ? banner.t : 0, bannerBox: banner.on && !T.veil ? { x: BR.x, y: BR.y, w: BR.w, h: BR.h, a: BP[3], k: BP[2], to: BP[4] } : null, boxes: Array.from({ length: OBN }, (_, i) => ({ x: OB[i * 4], y: OB[i * 4 + 1], w: OB[i * 4 + 2] - OB[i * 4], h: OB[i * 4 + 3] - OB[i * 4 + 1] })), toasts: toasts.filter((q) => q.on).length, lit: T.lit, max: T.max, coins: T.coinR && T.coinR.a > 0 ? { ...T.coinR } : null, bannerRect: banner.on ? { ...BR } : null, toastRects: toasts.filter((q) => q.on).map((q) => ({ x: q.rx, y: q.ry, w: q.w, h: q.h })), objective: T.objOn && T.objR ? { ...T.objR } : null, guide: T.guideOn && T.guideR ? { ...T.guideR } : null, draughts: T.drR && T.drR.n > 0 ? { ...T.drR } : null, statusR: T.statusR }; },
+    release() { for (const p of [badge.now, badge.past, yearP, ...Object.values(shelves), moonP, bossP, bossFill, bannerP, bandP, promptRow, msgP, msg2P, loadP, dbgP, drP, guideP, lessonP, blowP, glowP, ...glassP, growP, dimP, ...nums, ...calls, ...toasts, ...wprompts]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } icons.clear(); },
   };
 }
 const ZERO = { l: 0, t: 0, r: 0, b: 0 };

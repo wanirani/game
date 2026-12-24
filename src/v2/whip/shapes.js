@@ -129,6 +129,19 @@ export const WHIP_SHAPES = {
     [1.5, 70, -10, 3, 0.1, -1, 0, 0.3],
     [2.0, 30, -8, 3, 0.0, 0, 0, -1],
   ]) },
+  // the great blow (ULT): off the ground with him, back, straight up over his head like a line of light, and down before him on the tick of the slam
+  ult: { peak: PEAK, ev: 'crack', len: [0.9, 1.5], nominal: { dur: 0.8, hit: [0.3, 0.42], box: { f0: -10, f1: 152, side: 42, y0: 0, y1: 150 } }, keys: S(0.55, [
+    [-1.0, -56, 16, 70, 0.6, -1, 0, -0.4],
+    [-0.62, -96, 6, 170, 0.9, -1, 0, 0.2],
+    [-0.25, -46, 2, 300, 1.0, -1, 0, 0.3],
+    [0.12, 26, 0, 322, 1.0, -1, 0, 0.4],
+    [0.38, 116, 0, 226, 1.0, -1, 0, 0.6],
+    [0.55, 150, 0, 14, 1.0, -0.5, 0, 1],
+    [0.8, 152, -4, 4, 0.97, -1, 0, 0.6],
+    [1.0, 140, -8, 3, 0.8, -1, 0, 0.6],
+    [1.5, 78, -10, 3, 0.15, -1, 0, 0.3],
+    [2.0, 30, -8, 3, 0.0, 0, 0, -1],
+  ]) },
   // far bell strike: thrown at a distant point (frame 'aim': f = fraction of the way from the chest to the target)
   far: { peak: PEAK, ev: 'crack', frame: 'aim', trail: false, len: [0.6, 4.2], nominal: { dur: 0.6, hit: [0.2, 0.34], reach: 380 }, keys: S(0.6, [
     [-1.0, -0.1, 24, -30, 0.4, -1, 0, -1],

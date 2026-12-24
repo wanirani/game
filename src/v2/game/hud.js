@@ -19,11 +19,12 @@ const O_NUM = { size: 24, weight: 900, align: 'center', color: '#fff', family: F
 const P = { x: 0, y: 0, w: 0 };
 const O_ROW = { size: 19, weight: 700, align: 'center', color: '#efe4cf' }, O_ROWS = { size: 19, weight: 800, align: 'center', color: '#ffe9b0' };
 const O_PR = { size: 16, weight: 700, align: 'center', color: '#fff3d4', ow: 4 }, O_WHO = { size: 17, weight: 800, color: '#e8c872' }, O_SAY = { size: 17, weight: 500, color: '#f2ead8' };
+const O_BLOW = { size: 46, weight: 800, color: '#e9efff', ow: 7 };   // ULT: the name of the great blow
 
 export function createBuiltinHud() {
   let secId = '', banner = 0, hpShown = 1, dbg = '', dbgN = 0, secLeft = -2, secLab = '', secStr = '', coinN = -1, coinStr = '';
   // the small things the scene needs from any HUD (docs/v2/ENGINE_API.md 4): a pause panel, one dialogue box, one prompt, short notices
-  let pause = null, psel = 0, pt = 0, dlg = null, dlgT = 0, dlgState = null, note = '', noteT = 0, prT = 0;
+  let pause = null, psel = 0, pt = 0, dlg = null, dlgT = 0, dlgState = null, note = '', noteT = 0, prT = 0, blow = '', blowT = 0;
   const PR = { x: 0, y: 0, w: 0, h: 0, p: null }, PB = { x: 0, y: 0, w: 300, rh: 50 };
   const closeDlg = () => { const d = dlg; dlg = null; try { d?.onDone?.(); } catch (e) { console.error('[v2g] dialogue callback', e); } };
   return {
@@ -34,12 +35,14 @@ export function createBuiltinHud() {
     closePause() { pause = null; },
     showDialog(d) { dlg = d ?? null; dlgT = 0; },
     closeDialog() { dlg = null; },
-    toast(t) { note = String(t ?? ''); noteT = 2.6; },
+    toast(t) { note = String(t ?? ''); noteT = Math.max(2.6, 1 + note.length * 0.1); },   // (a long one stays until it can be read)
+    /** ULT: the name of the great blow, 1.1 s, low in the left third; a notice does not lie over the blow */
+    blow(str) { blow = String(str ?? ''); blowT = 1.1; noteT = 0; },
     banner() {}, callout() {},
     /** QA: where the pause rows are (logical px) */
     metrics() { return { pad: null, modal: pause ? 'pause' : dlg ? 'dialog' : null, pause: pause ? { rows: pause.map((r, i) => ({ x: PB.x, y: PB.y + i * PB.rh, w: PB.w, h: PB.rh, label: r[0] })) } : null, prompts: PR.p ? [{ action: PR.p.action, x: PR.x, y: PR.y, w: PR.w, h: PR.h }] : [] }; },
     update(dt, s) {
-      if (noteT > 0) noteT -= dt;
+      if (noteT > 0) noteT -= dt; if (blowT > 0) blowT -= dt;
       if (s.dialog !== dlgState) { dlgState = s.dialog; dlg = s.dialog ?? null; dlgT = 0; }
       if (pause) {
         pt += dt; if (pt < 0.15) return;
@@ -139,6 +142,7 @@ export function createBuiltinHud() {
           PR.p = pr; PR.x = x0; PR.y = y0; PR.w = w; PR.h = hh;
         }
       }
+      if (blowT > 0) { ctx.globalAlpha = clamp(Math.min((1.1 - blowT) / 0.12, blowT / 0.3), 0, 1); text(ctx, blow, sf.l + 34, Hv * 0.62, O_BLOW); ctx.globalAlpha = 1; }
       if (noteT > 0 && note) { ctx.globalAlpha = clamp(noteT / 0.4, 0, 1); ctx.fillStyle = 'rgba(8,6,12,0.66)'; ctx.fillRect(Wv / 2 - 260, Hv * 0.27 + sf.t - 24, 520, 36); text(ctx, note, Wv / 2, Hv * 0.27 + sf.t, O_TIP); ctx.globalAlpha = 1; }
       if (dlg) {
         const w = Math.min(Wv - sf.l - sf.r - 40, 700), x0 = (Wv - w) / 2, hh = 112, y0 = Hv - sf.b - hh - 16;

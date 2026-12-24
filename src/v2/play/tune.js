@@ -50,6 +50,7 @@ export const TUNE = {
   hookRange: 330, hookRise: 280, hookThrow: 0.16, hookSpeed: 760,      // 채찍 걸기: 고리가 이 거리 안 · 이 높이 차 안이면 · 던지는 시간 · 날아가는 빠르기
   keepCall: true,      // a call (Sera called; her lantern) pressed while the rest has less left than a press is kept in mind (bufT) waits and goes, it is not refused (2026-12-23; play_seedrun.mjs asks with it off)
   lockSeen: 0.4,       // MEND2 (2026-12-23): the lock never jumps by itself, nor by the button, onto a ghost thinner than this (0 = as before: play_seedrun.mjs asks with it off)
+  apart: 12,   // MEND 2 (2026-12-24): two foes keep this much more ground between them (px on top of both bodies + 18), and are parted faster. Measured with balance3d: the share of a fight in which two stand closer than 46 px fell from 15-44 % to 0-4 % (bats 21 %), the fights last 0-1 s longer and cost him the same. 0 = as before (play_seedrun.mjs)
   corners: true,   // CORNERS (nav.js): an enemy that something stands between it and him goes the way round, and does not strike through a wall. false = as before 2026-12-23 (only play_seedrun.mjs turns it off: with it off chapter 1 is the old game bit for bit)
   callCd: 6, callAt: 0.32, callT: 0.7, callR: 190, callDur: 5, callAim: 260, callNear: 110,   // 부름(세라의 등불): 쉼 · 빛이 놓이는 때 · 동작 길이 · 빛의 반지름 · 머무는 시간 · 락온 대상이 이 거리 안이면 그 발밑에
   // ── the lantern (PIECE 2, PLAY_API 16, lightables.js): [radius, stays, rests] by level (level 1 = callR, callDur, callCd above) · a lantern stand: reach, rest · how far the light looks for a thing = callAim (before him), callNear (all round)
@@ -60,6 +61,12 @@ export const TUNE = {
     st_deep: { left: 1 }, hill_ghosts: { left: 1, behind: 170 }, hill_bend: { after: 'skeleton_mage' }, hill_corpses: { left: 1 }, gate_corpses: { left: 2, daze: 2 }, court_well: { left: 2 }, cloister: { left: 2 }, ward_dead: { left: 0 }, corridor_maids: { left: 0 }, chapel_bats_n: { left: 0 }, chapel_bats_s: { left: 0 },
   },
   bellTap: 0.3, bellCd: 2.2, echoAt: 0.2, echoT: 0.52, echoR: 260, echoReveal: 3.5,   // 종: 이보다 짧게 누르면 메아리 · 쉼 · 울리는 때 · 동작 길이 · 닿는 반지름 · 드러나 있는 시간
+  // ── the bell strikes (2026-12-24, ult.js, PLAY_API 20) ── the ring of the short bell runs out at bellV px a second (the picture draws the same ring) and strikes whom it reaches: bellMv x dmgBase, small ones are thrown about 70 px back
+  //   (bellPush = the speed they start with) and reel bellStun s, a flyer falls and tumbles bellFall s, a heavy one flinches. false = the game of before (play_seedrun.mjs)
+  bellHit: true, bellV: 1180, bellMv: 0.8, bellPush: 590, bellStun: 0.35, bellFall: 0.7,
+  // ── the great blow 「만월의 종」 (ult.js, PLAY_API 20) ── times in seconds from the press; it spends the whole moon. r on the floor plan, up / down = how much higher / lower they may stand · tolls, lances [first, last], slam: when · push = the speed they are
+  //   thrown back with · stun s · free = so long after the slam the stick moves him · after = untouchable so long after the end · brk = what breaks. on: false = the game of before
+  ult: { on: true, T: 2.5, r: 460, up: 200, down: 120, tolls: [0.56, 0.92, 1.28], tollMv: 1.6, lances: [1.5, 1.98], lanceMv: 1.0, slam: 2.14, slamMv: 13, push: 620, stun: 1.3, free: 0.3, after: 0.6, last: 0.6, brk: 260 },
   ringT: 0.8, knellRange: 200,     // 길게: bellTap 뒤 이만큼 더 누르면 다 찬다(= hooks.ringLong) · 무릎 꿇은 보스가 이 거리 안이면 조종
   // ── 적 ──
   enemyPace: 1.2,                  // 적의 걷기 · 다가오기 빠르기 배수 (enemies.js 의 speed 에 곱한다). 예고(windup) 길이는 그대로 — 읽을 수 있어야 공정하다

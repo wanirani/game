@@ -292,6 +292,7 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   else if (st === 'charge') A.play(C.charged ? 'charged' : 'atk1', PO(0.1, 0.5 + Math.min(1, h.charge ?? 0) * 0.34 + (h.charge >= 1 ? 0.012 * Math.sin((h.t ?? 0) * 34) : 0)));   // 모으기: 칼을 뒤로 감아 올린 채 버틴다 (다 모이면 가늘게 떤다)
   else if (st === 'echo') A.play('cast_raise', PO(0.06, 0.3 + (h.actT ?? 0) * 1.5));                                   // 메아리: 종 조각을 치켜든다 (울리는 때 = 클립의 0.6초)
   else if (st === 'ring') A.play(C.cast_big ? 'cast_big' : 'cast_raise', PO(0.1, h.actDone ? Math.min(2.3, 1.7 + (h.actT ?? 0) * 1.1) : 0.4 + (h.bellCharge ?? 0) * 1.25));   // 길게: 웅크려 모았다가 다 차면 두 손을 하늘로
+  else if (st === 'ult') ultPose(C, A, h, T);                                                                          // the great blow (ULT): below
   else if (st === 'call' && ch.asset.id === 'sera') A.play('cast_raise', PO(0.07, 0.28 + (h.actT ?? 0)));                // Sera (SERA-KIT): the staff goes up over her; the light falls as it is highest (the clip's 0.6 s, TUNE.callAt)
   else if (st === 'call') A.play(C.point ? 'point' : 'cast_raise', PO(0.07, 0.2 + (h.actT ?? 0) * 1.5));               // 부름: 팔을 뻗어 자리를 가리킨다
   else if (st === 'hook') { if ((h.actT ?? 0) < (T.hookThrow ?? 0.16)) A.play('thrust', PO(0.04, 0.3 + (h.actT ?? 0) * 2.2)); else A.play('air', PO(0.1)); }   // 채찍 걸기: 내지르고 → 날아간다
@@ -342,7 +343,26 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   }
   S.look += (look - S.look) * Math.min(1, dt * 8);
   if (Math.abs(S.look) > 0.5) { PB.deg = S.look * 0.4; pitchBoneS(ch.rig, 'neck', 1); PB.deg = S.look * 0.45; pitchBoneS(ch.rig, 'head', 1); PB.deg = S.look * 0.15; pitchBoneS(ch.rig, 'spine2', 1); }
+  if (st === 'ult' && !h.dead) {   // knees up to the chest while he is in the air; the head goes with the bell
+    const t = h.actT ?? 0, a = T.ult.slam - 0.24, u = clamp((t - a) / 0.24, 0, 1), k = u > 0 && u < 1 ? Math.sin(Math.min(1, u / 0.45) * 1.5708) * (u > 0.72 ? 1 - (u - 0.72) / 0.28 : 1) : 0;
+    if (k > 0.02) { bendFlush(ch.rig); ch.rig.poseW(); PB.deg = -62 * k; pitchBoneS(ch.rig, 'uplegL', 0); PB.deg = -44 * k; pitchBoneS(ch.rig, 'uplegR', 0); ch.rig.poseW(); PB.deg = 78 * k; pitchBoneS(ch.rig, 'legL', 0); PB.deg = 70 * k; pitchBoneS(ch.rig, 'legR', 0); ch.rig.pose(); }
+  }
   heroBody(ch, h, S, st, dt, T, world);
+}
+
+/**
+ * THE GREAT BLOW (ULT), a picture of hero.actT only: he bends low and gathers (cast_big), throws the bell up over his head and holds it there - each toll goes through his arms -, sinks for the leap, goes up with
+ * his knees drawn in and both hands over his head (jump, plunge) and is down with the blow on the tick of the slam; then he stays low a moment and stands. How high he is is drawn by the scene (game/ultshow.js lift)
+ */
+function ultPose(C, A, h, T) {
+  const U = T.ult, t = h.actT ?? 0, S = U.slam, big = C.cast_big ? 'cast_big' : 'cast_raise';
+  if (t < S - 0.34) {
+    let k = t < 0.14 ? 0.3 + t * 2.2 : t < 0.46 ? 0.61 + (t - 0.14) * 3.4 : 1.7; for (let i = 0; i < 3; i++) { const u = t - U.tolls[i]; if (u > -0.12 && u < 0.3) k = 1.7 - 0.10 * clamp((u + 0.12) / 0.12, 0, 1) + 0.16 * (u > 0 ? Math.exp(-u * 9) * Math.sin(Math.min(1, u * 22) * 1.57) : 0) + 0.10 * clamp(u / 0.3, 0, 1); }
+    A.play(big, PO(0.08, k)); return;
+  }
+  if (t < S - 0.24) { A.play('jump', PO(0.06, 0.02 + (t - S + 0.34) * 0.9)); return; }   // he sinks
+  if (t < S - 0.15) { A.play('jump', PO(0.05, 0.12 + (t - S + 0.24) * 1.6)); return; }   // off the ground
+  A.play('plunge', PO(0.05, t < S - 0.05 ? 0.10 + (t - S + 0.15) * 0.4 : t < S ? 0.14 + (t - S + 0.05) * 3.2 : Math.min(C.plunge ? C.plunge.duration - 0.03 : 0.9, 0.36 + (t - S) * 0.9)));
 }
 
 /** 상태마다 몸이 땅에 어떻게 서는가 (char3d/body.js 에 묻는 값). reach · straight = 무릎을 펴는 정도, narrow = 두 발 사이, max = 발이 이만큼 처지면 한 발 옮긴다 */
@@ -382,7 +402,7 @@ const FL = { x: 0.5, z: 0.5, y: 0.5 };
 /** 발밑의 바닥 (FL.x, FL.z → FL.y): 몸이 선 높이에서 한 턱(18–20px) 안쪽만, 아니면 몸의 높이. w = 규칙(Sim — 상자를 만들지 않는 물음) 또는 { ground(x, z, y) } */
 function floorAt(w, h) { let g; if (w._gq) { w.qx = FL.x; w.qz = FL.z; w.qy = h.y + 18; w._gq(); g = w.g; } else g = w.ground(FL.x, FL.z, h.y + 18); FL.y = g > h.y - 20 && g < h.y + 19 ? g : h.y; }
 function heroBody(ch, h, S, st, dt, T, w) {
-  const she = ch.asset.id === 'sera', FT_ = she ? FT.sera : FT, air = !h.onGround && st !== 'roll' && !h.dead, F = h.dead ? FT_.dead : air ? FT_.air : st === 'idle' && ch.anim.cur.sit === true ? FT_.sit : FT_[st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? 'ready' : FT_OF[st] ?? 'act'], B = bodyOf(ch), A = ASK;
+  const she = ch.asset.id === 'sera', FT_ = she ? FT.sera : FT, air = (!h.onGround || (st === 'ult' && h.actT > T.ult.slam - 0.24 && h.actT < T.ult.slam)) && st !== 'roll' && !h.dead, F = h.dead ? FT_.dead : air ? FT_.air : st === 'idle' && ch.anim.cur.sit === true ? FT_.sit : FT_[st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? 'ready' : FT_OF[st] ?? 'act'], B = bodyOf(ch), A = ASK;
   if (S.b === null) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, head: F.head, armL: F.armL, lean: 0.001, leanV: 0.001, pv: 0.001, gl: 0.001, gr: 0.001, br: 0.001, v: 0.01, mt: 0.01, move: null, car: 0.001, cx: 0.001, cy: 0.99, cz: 0.1, a1: 0.001, a2: 0.001, a3: 0.001, low: 0.001 };
   const b = S.b, k = Math.min(1, dt * 13);
   b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k; b.head += (F.head - b.head) * k; b.armL += (F.armL - b.armL) * k;
@@ -446,8 +466,9 @@ export function driveActor(ch, e, dt) {
   else if (e.anim === 'walk') { name = pick(C, K.walk); if (name && D.stride && !D.floats && !D.fly) { const c = C[name]; if (c._offR == null) footOff(c); walkPhase(ch, e, S, c, dt); o = POT(0.16); } }   // (적의 걸음은 stride 를 뼈대에서 재서 맞춰 두었다 — 표를 쓰지 않는다)
   if (S.up > 0.01 && !(e.kneel > 0)) { S.up -= dt; if (name === null || name === K.walk) { if (K.rise && C[K.rise] && C[K.rise].own && e.state !== 'dead') { name = K.rise; o = PO(0.12, Math.max(0, C[name].duration - 0.02 - Math.max(0, S.up) * (C[name].duration / 1.15))); } } else S.up = 0.001; }
   if (!name) name = pick(C, K.idle, 'idle', 'run') ?? Object.keys(C)[0];
-  A.play(name, o);
-  if (!S.init) { S.init = true; if (!A.ext) A.t = (e.id * 0.37) % (C[name].duration || 1); }   // 떼로 나올 때 같은 박자로 움직이지 않게
+  const was = A.cur; A.play(name, o); const own = (e.id * 0.618) % 1;
+  if ((!S.init || A.cur !== was) && !A.ext && A.cur !== null && A.cur.loop) A.t = own * (A.cur.duration || 1); S.init = true;   // 떼로 나올 때 같은 박자로 움직이지 않게 (MEND 2: every time a loop begins, not only the first: five that woke together went on in step)
+  if (!A.ext && !atk && A.cur !== null && A.cur.loop) A.speed *= 0.93 + 0.14 * own;
   A.update(dt);
   // 숙임: 나는 것(박쥐)은 몸을 앞으로 숙여 날고 내리꽂을 때 더 숙인다. 떠다니는 것은 움직이는 만큼 숙여 자락이 뒤로 흐른다. (골반 뼈를 돌린다 → 장면은 ch.place 그대로)
   const strike = atk && e.phase === 'strike', want = D.pitch ? D.pitch + (strike ? 24 : 0) : D.floats ? (e.kneel > 0 ? (S.up > 1 ? 0 : 52) : strike ? (atk.pulse ? 6 : 20) : 12 * clamp((e.moved ?? 0) / (D.speed || 60), 0, 1)) : 0;

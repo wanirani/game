@@ -1,0 +1,20 @@
+# ult BUTTON
+- 21:55 read the order, pad.js, hud.js, text.js, the hooks in game/index.js. Next: inp.ult + the button.
+- 21:57 IN: inp.ult (game/index.js, action skill2, cleared with the others and by _dropPresses), state.pad.burst {gone,k,full}, deny('ult','reso') notice, the button 'burst' in ui/pad.js, feel event 'moon.full'. All of it is there only when TUNE.ult.on is true. Next: pictures, the moon of the status block, the lesson, the name, the old pad.
+- 21:59 IN (node --check only so far): the name of the blow (hud.blow, ui/hud.js), the moon of the status block breathes, the lesson (storyhost._burstTick, model.burst in save.scr), echo tip, old pad names (padFaces, core/touchpad.js faceOf). SHOW: the name stands low in the left third for 1.1 s from 'ult start', left of HB. Next: pictures.
+- 22:03 pictures of the button in its four states, the lesson and the name (test page, fold_open, phone2, xlarge): good after one round (name higher on a low screen, silver of the arc). TUNE.ult has landed: next the real game (touch, key D, gamepad 5), then the old pad.
+- 22:10 docs (UI_API 11.4, GDD 7) and the tools (ui_view, ui_check, ui_verify, play_verify_touch, game_iverify) follow. The machine is at load 31: the real-game run is slow.
+- 22:16 real game: touch, key D and gamepad 5 begin the blow; the notice, the lesson (once), the name on fold_open and phone2 seen in pictures (/tmp/claude-0/v3d/ultpics/BUTTON/g_*). Next: old pad picture, ui_check, screens_check.
+- 22:20 old pad: 「솜씨」 「필살」 「종」 with the arc, picture good; the built-in HUD shows the name too. ui_check: geometry and touches of 'burst' pass on fold_open (three sizes); one old failure (HUD drawn after release, also in the live tree) guarded.
+- 22:22 story_check: the two lines of text entered in the fixture and in the lists of button names and actions
+- 22:25 lessons: no lone word on the second line. Running: old pad again, then screens_check fold_open and phone2 (node,node2,pause,cards,cut,persist,p2) at load 30.
+- 22:37 screens_check fold_open under way (load 40), no failure so far; screens_check has a new line: the lesson's memory in the save
+- 22:46 screens_check fold_open near its end, no failure so far; phone2 follows; story_check --piece 2 running
+- 22:52 phone2 many/toast 'pixels outside the safe area': the same numbers in the live tree (2860, 2244), so not from this work. story_check --piece 2 OK 0/0. screens_check fold_open 126 passed, 1 failed, looking at it
+- 22:54 looked at the lesson again: the words say the moon is full, but the moon of the status block was a black disc (the story's phase). It now shows the gauge (grows with it, full with it). A cut of the story hides button and halo: looked at
+- 23:03 screens_check phone2 nearly through, no failure; then the new moon and Sera in the chapel are looked at
+- 23:06 screens_check phone2: 130 passed, 0 failed (all groups touching pad, HUD, pause). fold_open: 126 passed, cut by my own time limit at the last of seven chapter 2 saves
+- 23:07 the status moon now half at half, full at full, beside the lesson: looked at, reads well
+- 23:11 Sera in the chapel: the button is gone, key D does nothing, moon not spent: looked at. Last: ui_check fold_open and the chapter 2 saves of screens_check again
+- 23:14 ui_check fold_open normal 683 passed, 0 failed (the drawing after release is mended); fonts pass (474.5 of 500 KB); every changed js file passes node --check
+- 23:21 LAST: all of part B is in. fold_open chapter 2 saves: no failure, but the slow machine and my time limit stopped the last save (e_card_r2_open) both times; it passes on phone2. Nothing of mine is running

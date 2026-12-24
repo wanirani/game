@@ -9,6 +9,7 @@
 //   Three places in sim.js, no more: the constructor (initHero) · update (hands, once a tick, before the hero moves) · _startMove (her row for his). The hunter's path through them is one comparison each.
 import { TUNE } from './tune.js';
 import { castLight } from './lightables.js';
+import { endUlt } from './ult.js';
 import { SERA_MOVES } from './moves.js';
 
 /** dome { stay, rest }: her lantern at her own feet: s it stays, s of rest after it. Its radius is that of the call at her level (TUNE.callLevels) */
@@ -32,7 +33,7 @@ function swapHero(id, at = null) { return change(this, id, at, true); }
 function change(S, id, at, fight) {
   const K = KITS[id], R = S.duo, h = S.hero; if (K === undefined || (h.dead && fight)) return false;
   const from = S.kit.id; if (from === id) return true;
-  still(S, h);
+  if (S.U.on) endUlt(S, true); still(S, h);   // (cut before the slam: the moon is his again)
   if (K.moves !== null) {
     R.reso = h.reso; R.callCd = h.callCd; R.callCdMax = h.callCdMax; h.callCd = 0; h.callCdMax = K.dome.stay + K.dome.rest; R.bind = fight && S.br.held === 1; S.kit = K; R.hero = h; hide(S);
     if (at !== null) { const A = R.away; A.on = true; A.x = h.x; A.y = h.y; A.z = h.z; A.dirX = h.dirX; A.dirZ = h.dirZ; if (!stand(S, h, at.x, at.z)) A.on = false; }
@@ -47,8 +48,8 @@ function still(S, h) {
 function put(h, x, y, z) { h.x = x; h.y = y; h.z = z; h.vx = 0; h.vz = 0; h.vy = 0; h.onGround = true; h.safe.x = x; h.safe.y = y; h.safe.z = z; }
 function stand(S, h, x, z) { S.qx = x; S.qz = z; S.qy = h.y + 60; S._gq(); if (!(S.g > h.y - 200)) return false; put(h, x, S.g, z); const e = S.enemies.find((q) => q.def.boss && !q.dead) ?? null; if (e !== null) S._face(h, e.x - x, e.z - z); return true; }
 /** whip rings and lantern stands are his: there are none while she plays (a Sim that begins again lays them out again) */
-function hide(S) { const R = S.duo; if (S.hookPoints.length > 0) { R.hooks = S.hookPoints; S.hookPoints = NONE; } if (S.stands.length > 0) { R.stands = S.stands; S.stands = NONE; S.stand = null; } S.caps.bell = false; S.caps.charge = false; }
-function back(S) { const R = S.duo; if (R.hooks.length > 0) { S.hookPoints = R.hooks; R.hooks = NONE; } if (R.stands.length > 0) { S.stands = R.stands; R.stands = NONE; } S.caps.bell = true; S.caps.charge = true; R.bind = false; }
+function hide(S) { const R = S.duo; if (S.hookPoints.length > 0) { R.hooks = S.hookPoints; S.hookPoints = NONE; } if (S.stands.length > 0) { R.stands = S.stands; S.stands = NONE; S.stand = null; } S.caps.bell = false; S.caps.charge = false; S.caps.ult = false; }
+function back(S) { const R = S.duo; if (R.hooks.length > 0) { S.hookPoints = R.hooks; R.hooks = NONE; } if (R.stands.length > 0) { S.stands = R.stands; R.stands = NONE; } S.caps.bell = true; S.caps.charge = true; S.caps.ult = TUNE.ult.on; R.bind = false; }
 
 /**
  * HER HANDS, once a tick before the hero moves (Sim.update). What the player pressed -> what this body can do with it: the attack, the jump and the roll are the hunter's own rules; a roll pressed with the stick at rest

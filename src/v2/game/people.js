@@ -188,7 +188,7 @@ export class People {
         const h = sc.sim.hero, ex = h.x - p.x, ez = h.z - p.z, e2 = ex * ex + ez * ez; if (e2 < 90000) { const k = 1 - e2 / 90000, q = 0.55 * k, l = Math.sqrt(e2) + 1, L2 = o.lamp; L2[0] += (ex / l * 0.86 - L2[0]) * q; L2[1] += (0.2 - L2[1]) * q; L2[2] += (ez / l * 0.86 + 0.3 - L2[2]) * q; L2[4] += 0.46 * k; L2[5] += 0.24 * k; L2[6] += 0.08 * k; }
       }
       if (sc.host) sc.host.dir.light(p, o);   // STAGE
-      o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1; if (p.comes) o.alpha *= sc.host.dir.comp.k;   // STAGE: she who came along for a talk (stagecam.js _bring)
+      o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1; if (p.comes) o.alpha *= sc.host.dir.comp.k; if (sc.ult.on) { o.alpha *= sc.ult.behind(p.x, p.z); if (o.alpha < 0.02) continue; }   // STAGE: she who came along for a talk (stagecam.js _bring)
       a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++; if (p.sash !== null) cr.draw(p.sash, a3.rig.jm, a3.M, o); if (p.nap !== null && p.nap.cloth !== null) { const c = a3.anim.cur; if (c !== null && (c.name === p.nap.clip || c.name === p.nap.wake)) cr.draw(p.nap.cloth, null, a3.M, o); }
       if (this.hand.id !== null && this.hand.id === p.id && a3.anim.cur?.name === this.hand.clip) this._drawHeld(cr, a3, o);
     }

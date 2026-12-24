@@ -86,7 +86,7 @@ try {
       const client = await ctx.newCDPSession(page);
       // 2) touches become actions
       const m0 = await metrics(page), bt = Object.fromEntries(m0.pad.buttons.map((b) => [b.id, b]));
-      const EXPECT = { attack: 'attack', jump: 'jump', roll: 'dash,guard', skill: 'skill1', bell: 'ult', lock: 'lock' };
+      const EXPECT = { attack: 'attack', jump: 'jump', roll: 'dash,guard', skill: 'skill1', bell: 'ult', burst: 'skill2', lock: 'lock' };
       await logOf(page);
       for (const id in EXPECT) {
         await touch(client, 'touchStart', [[bt[id].cx, bt[id].cy]]); await page.waitForTimeout(70);

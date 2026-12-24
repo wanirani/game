@@ -102,7 +102,7 @@ export class Anchors {
     for (let i = 0; i < L.length; i++) {
       const a = L[i], dx = a.x - cx, dz = a.z - cz; a.d2 = dx * dx + dz * dz;
       const was = a.vis; a.vis = a.d2 < RANGE2 && sc._seen(m, a.x, a.y, a.z, a.rad);
-      if (!a.vis || dt <= 0 || (a.until && sc.worldFlags?.[a.until])) continue;   // (until: a flag that ends it)
+      if (!a.vis || dt <= 0 || (sc.ult.on && sc.ult.behind(a.x, a.z) < 0.6) || (a.until && sc.worldFlags?.[a.until])) continue;   // (until: a flag that ends it)
       live++;
       const s = a.size, k = dt * (a.d2 > 1200 * 1200 ? 0.55 : 1);   // far fires burn with fewer particles
       if (a.kind === 'fire') {

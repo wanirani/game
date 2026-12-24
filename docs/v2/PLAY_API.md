@@ -77,6 +77,7 @@ for (const e of sim.enemies) if (!e.dead) driveActor(charOf(e), e, dt);   // 적
 | `attackHeld` (누르고 있음) | **길게 = 모아 휘감기**: 0.3초 넘게 누르고 있으면(연타의 판정이 끝난 뒤부터) 모으기 시작, 놓으면 채찍이 250 px 뻗는다 — §10 |
 | `skill` (눌린 틱) | **솜씨** (패드의 `skill1`): 빛나는 고리가 가까우면 채찍 걸기, 아니면 고른 사냥꾼 부름(울림 한 칸) — §10. `skillHeld` 는 규칙이 읽지 않는다(길게 = 고르는 판은 장면 · UI 의 일; 고른 사람은 `sim.setCaller(id)`) |
 | `bell` (눌린 틱) · `bellHeld` (누르고 있음) | **종** (패드의 `ult`): 0.3초 안에 떼면 메아리, 더 누르고 있으면 종 조각을 들고 서서 차오르고(`hero.bellCharge`) 0.8초 뒤 다 차면 `ringLong` — 무릎 꿇은 보스가 앞에 있으면 조종, 없으면 장면이 건넘을 정한다. 장면이 `bellHeld` 를 아예 주지 않으면(undefined) 눌린 틱에 바로 메아리 — §10 |
+| `ult` (the tick of the press) | **the great blow** 「만월의 종」 (action `skill2`, the pad's button `burst`): goes when the moon (all whole cells of `reso`) is full. A press is kept like `skill`'s (0.17 s, up to 0.5 s) - §20 |
 | `dash` (눌린 틱) | 스틱을 민 채 = **구르기**(0.46초 · 150 px · 처음 0.3초 무적). 스틱이 없으면 구르지 않고 막기를 든다(짧게 누르면 0.3초 막기 = 튕겨내기 시도) |
 | `guard` (누르고 있음) | 스틱 없이 누르고 있으면 **막기**. 막기 시작 뒤 `TUNE.parryWin`(0.2초) 안에 공격이 닿으면 **튕겨내기**. 막는 중에(= 단추를 누른 채) 스틱을 밀면 그쪽으로 구른다. 단추를 뗀 뒤에는 구르지 않는다 |
 | `lockNext` (눌린 틱) | 락온 대상을 다음 적으로 (4초 동안 저절로 바뀌지 않는다) |
@@ -285,6 +286,8 @@ Shots (`bolt`, `wail`) are instant bodies and the queen's `song` pulses once eve
 | `silence` | `(e, atk?)` | 종에 주문 · 노래가 끊김 |
 | `reso` | `(hero, 찬 칸 수)` | 울림 눈금의 칸이 바뀜 |
 | `deny` | `(hero, 'skill', 'reso'｜'cd'｜'busy')` | 솜씨를 쓸 수 없음 |
+| `deny` | `(hero, 'ult', 'reso'｜'busy')` | the great blow: the moon is not full · a kept press ran out |
+| `ult` | `(hero, kind, i, e, x, y, z)` | the beats of the great blow: `'start'` · `'toll'` 0..2 · `'lance'` i, e or null, its place · `'slam'` · `'end'` (1 = cut) - §20 |
 | `heal` · `respawn` | `(hero, 찬 양)` · `(hero, 쉼터)` | 체력 채움 · 쉼터에서 일어남 |
 | `kneel` · `knell` | `(e, 'down'｜'rise')` · `(e, hero)` | 보스가 무릎 꿇음 / 다시 일어남 · 조종으로 보냄 |
 | `bossFlee` · `bossReturn` · `bossStagger` · `bossDown` | `(e)` · `(e)` · `(e)` · `(e, knelled)` | 보스가 그 밤으로 달아남 · 돌아옴 · 크게 비틀거림 · 쓰러짐 |
@@ -667,3 +670,52 @@ The rules and the body are there; **the game does not play her yet** (`can:playA
 - **Whoever swaps** changes the body at `heroSwap`, draws the hunter at `duo.away` while `away.on`, hides the whip and, while `kit.gauge === false`, the call's aim ring.
 - **Bots and measures**: `seraBot(sim, inp, st)` in `tools/v2/play_bot.mjs` (the bind); `node tools/v2/balance3d.mjs --piece 2 --fights chapel_sera [--slv 1|2] [--wind 1]` (the real chapel). 100 seeds, normal, level 1: usual player 60 s, beginner 93 s, no falls. The bind: 60 of 60 done in 11 to 14 s.
 - **Tests**: 18 lines "Sera" at the end of `play_rules_test.mjs`.
+
+## 20. The bell strikes, and the great blow 「만월의 종」 (2026-12-24) — `src/v2/play/ult.js` (new), `tune.js`, `sim.js`, `heroes.js`
+
+**The short bell is a blow** (`TUNE.bellHit`; off = the game before, bit for bit). At `echoAt` (0.2 s, event `bell`) a ring begins to run over the ground: `sim.rb { on, t, x, y, z, r }`, `r = t × TUNE.bellV` (1180 px/s) up to `echoR` 260. Whoever it reaches is struck on that tick: row `BELL_ROW` (`mv.id 'bell'`, weapon `'bell'`), about 9.
+
+| who | what the ring does |
+|---|---|
+| a small one | thrown straight away from him about 70 px (`bellPush`), 0.35 s without a will: a wind-up is broken |
+| a hidden ghost | shown and struck on the same tick |
+| one that flies | falls and tumbles 0.7 s |
+| one with balance (`poise`) | flinches, loses `poiseBell` |
+| a boss | takes the damage; only her own `onBell` answers |
+| behind a solid wall · asleep for the story · in the ground · kneeling | nothing |
+
+A press while he is being thrown back is kept (`sim.rb.keep`, 0.5 s) and rings when he is free. It fills no gauge and no push goes over an edge or into a thing. The long press is as before. Sera has no bell.
+
+**The great blow** (`TUNE.ult`; `on: false` = the game before, bit for bit). `inp.ult` with every whole cell full, on the ground, whenever a call could go - and out of guard, of the end of a blow, of a held charge, of being hurt. The moon is spent at the press.
+
+| s after the press | beat | worth × `dmgBase` |
+|---|---|---|
+| 0 | `start`: `hero.act 'ult'`, `sim.U.freeze` | |
+| 0.56 · 0.92 · 1.28 | `toll` | 1.6 each, on everyone reached |
+| 1.5 to 1.98 | `lance` × 12 to 24, faster and faster; at most 4 for one body, the others fall round him | 1.0 each |
+| 2.14 | `slam`: the night goes on, breakables within 260 break, hostile shots within 460 go out | 13 |
+| 2.44 | the stick or a press ends it early | |
+| 2.5 | `end` | |
+
+- **Whom it reaches** is settled at the press: living, awake (or free to wake), within 460 px, 120 below to 200 above, not behind a wall, a floor, a closed door or gate or a small house. What merely stands about (a well, a statue, a brazier, a lamp, a fence, a breakable) shelters nobody (`bars` in ult.js; the same for the ring of the bell). `sim.U.E`, the nearest first.
+- **`sim.U.freeze`**: enemies, shots, lights, waves, wind and marks stand still from the press to the slam. Their pictures must stand still too. The hero cannot be touched until 0.6 s after the end.
+- **Nobody dies before the slam**: tolls and lances leave 1 of health (the number passed is what they were worth). What a boss does at a threshold - the flight, the kneel, the bride's steps - happens after the slam.
+- **Cut** (a talk or a cut scene holds him, `swapHero`, `sim.reset()`, the scene leaves the place: `sim.cutUlt()`): before the slam the moon comes back. Event `end` 1. A save written before the slam holds the moon too (storyhost.js `compose`); `gotoArea` cuts first and reads what is carried after that. A fight won by the slam whose end was not told yet (`ult.won`) is told when he stands in that area again (`_owe`).
+- **The blows** come as the event `hit` after the event `ult` of the same beat: rows `ULT_ROWS` (`mv.great === true`, ids `ult.toll` `ult.lance` `ult.slam`).
+- **For the button**: `hero.ultK` 0..1, `hero.ultOk` (does not flicker while he rolls or jumps), `sim.caps.ult`.
+- **The moon**: a blow fills it by about 0.13; the last cell fills at `TUNE.ult.last` 0.6 of that, so 28 blows in all. Gifts and parries count in full. The great blow fills nothing.
+
+**Measured** (`balance3d.mjs`, normal, 50 seeds in chapter 1 and 25 in chapter 2, player "usual"; `--ult 0` = never, `--ult 1` = the moon is always kept for it):
+
+| fight | without | with |
+|---|---|---|
+| square, 5 enemies | 15 s | 12 s |
+| grave-keeper armour | 30 s, won 42 % | 22 s, won 90 % |
+| queen, three parts | 71 + 40 + 38 = 149 s | 56 + 31 + 32 = 119 s |
+| bride with the bind | 122 s | 99 s |
+
+One great blow: soldier, corpse, nun, ghost, bat, mage, maid fall; the armour loses 253 of 520; the queen 231 of 4500; the bride 240 of 4900.
+
+**The bell against the whip** (damage in a second of his time, enemies packed at 85 px): one 18 to 53 · three 49 to 94 · five 82 to 142. By damage alone the whip stays ahead of it; the bell is for what the whip cannot do: it reaches all of them at once at 260 px, breaks what they wind up and throws them off him.
+
+**Tests**: 39 lines "BELL" and "GREAT BLOW" at the end of `play_rules_test.mjs`. `play_seedrun.mjs` turns both flags off. The model players and both chapter bots use both.
