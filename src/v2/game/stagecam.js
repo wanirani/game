@@ -338,12 +338,20 @@ export class StageCam {
     }
     const up = this.sh; this.sh = null;
     if (open && this.S !== null && this.S.k === 'hero' && this.L === null && this.kindOf === 'say' && !this.host.walk && !this.seat.on && sc.sim.hero.dirZ > 0.2) this.turnHero(sc.sim.hero.dirX < 0 ? -0.9 : 0.9, -0.42);   // (she calls to somebody who is not in the picture: with her face to the room, not to the wall)
+    if (open && this.kindOf === 'thought' && this.S !== null && this.S.k === 'hero' && this.cast.length === 1 && !this.host.walk && !this.seat.on) this._heeds();
     if (open) { this._faces(true); if (!(hold && this._holds())) this._cut(this._first()); }
     else if (up !== null) { this.pend = false; const n = this.nCut; if (this.kindOf !== 'narrator') this._cut(this._want()); if (this.nCut === n) this.sh = up; }   // MEND 3: a set picture has no free place to go on from (E holds an old one: the page was black): a page without a row of its own gets a cut at once, or the picture stays
     else if (this.kindOf === 'narrator' && (!newOne || this.kind === 'two')) { /* the picture stays */ }
     else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
     else this.pend = newOne ? this.len > 6 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : false;   // (over his shoulder he who answers would be seen from behind: a short word has its picture too)
     if (open && this.S && this.L && this.len > 22) this.pend = true;
+  }
+  /** MEND 3: alone with a thought while one of them is about (first sight of the dead in the street): he looks at the nearest one, not at the wall behind his way */
+  _heeds() {
+    const h = this.sc.sim.hero, Y = this.sc.sim.enemies ?? []; let b = null, bd = 640 * 640;
+    for (let i = 0; i < Y.length; i++) { const e = Y[i]; if (e.dead || e.state === 'dead' || !e.active || e.hid || e.buried || e.def?.fly || Math.abs(e.y - h.y) > 60) continue; const d = (e.x - h.x) ** 2 + (e.z - h.z) ** 2; if (d < bd && d > 3600 && !this._ray(h.x, h.y + 90, h.z, e.x, e.y + 80, e.z)) { bd = d; b = e; } }
+    if (b === null) return; const l = Math.sqrt(bd), dx = (b.x - h.x) / l, dz = (b.z - h.z) / l; this.turnHero(dx, dz);
+    if (l < 400 && b._a3) { const q = new Body(); q.k = 'boss'; q.e = b; q.a3 = b._a3; q.r = 26; q.id = 'foe'; this._pos(q); this.cast.push(q); this.L = q; }   // near enough: both stand in the picture
   }
   /** a picture that is set: under a cut (MEND 3: `then: [seconds, picture]` in its options = a second picture on the same page) */
   _pic(st) { this._geom(); const E = this.E, a = st[0], l = st[2]; this.sh = st; E[7] = l[0]; E[8] = l[1]; E[9] = l[2]; E[10] = Math.hypot(l[0] - a[0], l[1] - a[1], l[2] - a[2]); if (st[4]?.on) st[4].on(this); if (st[4]?.see) this._faces(true); this.kind = 'set'; this.free = true; this.cut = true; this.cutT = 0; this.shotT = 0; this.nCut++; this.drift[0] = this.drift[1] = 0; this.at = null; this._halos(this.S ?? { x: l[0], z: l[2] }, 0.42); }
