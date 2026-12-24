@@ -1,0 +1,63 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>body4 view</title></head><body style="margin:0;background:#111"><canvas id="cv"></canvas>
+<script type="module">
+// BODIES (piece 4): strips of any body with what it holds, by the game's own Actor3D, clips, feet and cloth. Driven by tools/v2/body4_shot.mjs (the tiles are described there).
+import { loadGLB } from '../../src/v2/char3d/glb.js';
+import { Rig } from '../../src/v2/char3d/skel.js';
+import { buildClips } from '../../src/v2/char3d/clips.js';
+import { bodyClips } from '../../src/v2/char3d/clips2.js';
+import { boxModel } from '../../src/v2/char3d/render.js';
+import { CharRenderer } from '../../src/v2/game/charr.js';
+import * as K from '../../src/v2/game/cast.js';
+import { loadAnimLib } from '../../src/v2/game/animlib.js';
+import { drivePerson } from '../../src/v2/play/motion.js';
+const api = (window.__b = { ready: false }), cv = document.getElementById('cv'), gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
+const q = new URLSearchParams(location.search), D = '/assets/v2/char3d/', X = q.get('x') ? '/__x/' : null, NEW = new Set((q.get('new') ?? '').split(',').filter(Boolean)), cap = +(q.get('tex') ?? 1024);
+const cr = new CharRenderer(gl, { maxJoints: 40 }), lib = await loadAnimLib((X && NEW.has('clips') ? X + 'clips/' : D + 'clips/') + 'index.json'), dir = (id) => (X && NEW.has(id) ? X : D);
+const boxes = []; for (let i = -14; i <= 14; i++) { boxes.push({ min: [i * 58 - 0.4, -0.3, -820], max: [i * 58 + 0.4, 0, 820], color: [0.34, 0.37, 0.44] }, { min: [-820, -0.3, i * 58 - 0.4], max: [820, 0, i * 58 + 0.4], color: [0.34, 0.37, 0.44] }); }
+const grid = cr.add(boxModel(boxes), { mip: false }), floor = cr.add(boxModel([{ min: [-4000, -2, -4000], max: [4000, -0.8, 4000], color: [0.2, 0.22, 0.27] }]), { mip: false }), ID = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+const assets = new Map(), props = new Map();
+async function prop(id) { if (!id) return null; if (props.has(id)) return props.get(id); const p = { id, gpu: cr.add(await loadGLB(dir(id) + id + '.glb'), { maxTex: 512 }), grip: K.GRIPS[id] ?? K.GRIPS.blade }; props.set(id, p); return p; }
+async function asset(id) {
+  if (assets.has(id)) return assets.get(id); const model = await loadGLB(dir(id) + id + '.glb'), rig = new Rig(model), hand = buildClips(rig, model.anims), clips = { ...hand, ...lib.clips }; Object.assign(clips, bodyClips(id, rig, model, clips)); clips.bind = { name: 'bind', duration: 1, loop: true, fn: () => {} };
+  const a = { id, model, clips, gpu: cr.add(model, { maxTex: cap }), height: rig.maxY - rig.minY }; assets.set(id, a); return a;
+}
+const vp = new Float32Array(16), eye = [0, 0, 0];
+function camera(yaw, pitch, tx, ty, tz, w, h, ppu, far) {
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), fx = Math.sin(yaw) * cp, fy = -sp, fz = Math.cos(yaw) * cp, rl = Math.hypot(fz, fx), rx = fz / rl, rz = -fx / rl, ux = fy * rz, uy = fz * rx - fx * rz, uz = -fy * rx, E = far, px = tx - fx * E, py = ty - fy * E, pz = tz - fz * E;
+  eye[0] = px; eye[1] = py; eye[2] = pz; const F = ppu * E, sx = F / (w / 2), sy = F / (h / 2), N = 20, Z = 9000, A = (Z + N) / (Z - N), B = -2 * Z * N / (Z - N), rd = -(rx * px + rz * pz), ud = -(ux * px + uy * py + uz * pz), fd = -(fx * px + fy * py + fz * pz), m = vp;
+  m[0] = sx * rx; m[4] = 0; m[8] = sx * rz; m[12] = sx * rd; m[1] = sy * ux; m[5] = sy * uy; m[9] = sy * uz; m[13] = sy * ud; m[2] = A * fx; m[6] = A * fy; m[10] = A * fz; m[14] = A * fd + B; m[3] = fx; m[7] = fy; m[11] = fz; m[15] = fd;
+}
+const LIGHT = {
+  studio: { bg: [0.24, 0.26, 0.31], sunDir: [-0.35, 0.8, -0.5], sun: [0.75, 0.73, 0.7], amb: [0.62, 0.64, 0.7], tint: [1, 1, 1] },
+  night: { bg: [0.05, 0.06, 0.09], sunDir: [-0.45, 0.75, -0.5], sun: [0.42, 0.46, 0.62], amb: [0.3, 0.33, 0.45], tint: [0.86, 0.9, 1] },
+  copper: { bg: [0.09, 0.055, 0.035], sunDir: [0.6, 0.35, -0.6], sun: [1.05, 0.62, 0.32], amb: [0.36, 0.27, 0.24], tint: [1, 0.92, 0.84] },
+};
+const sheet = document.createElement('canvas'), g = sheet.getContext('2d');
+const DT = 1 / 60;
+/** one tile = { who, clip, t, v (px/s), yaw (degrees: 0 = he looks to the right, 90 = at us, -90 = away), pitch, ppm (picture px a metre), ty (m), light, heat, weapon, off, helm, label, pre (seconds of the clip before t that are really played), from: [clip, seconds] } */
+api.sheet = async (tiles, o) => {
+  const { cw, ch, cols } = o; cv.width = cw; cv.height = ch; sheet.width = Math.min(cols, tiles.length) * cw; sheet.height = Math.ceil(tiles.length / cols) * ch; const out = [];
+  for (let i = 0; i < tiles.length; i++) {
+    const s = { ...o.all, ...tiles[i] }, L = LIGHT[s.light ?? 'studio'], list = s.group ?? [s]; const acts = [];
+    for (const m of list) {
+      const as = await asset(m.who), a = new K.Actor3D(as, null, {}); if (!m.bare) { const C = K.CARRIES[m.who] ?? {}, w = m.weapon ?? C.R; if (w) { const p = await prop(w); a.weapon = p.gpu; if (a.setGrip) a.setGrip(w); else { a.grip = p.grip; const b = new K.Actor3D(as, p, {}); a._g = b._g; } }
+        const l = m.off ?? C.L; if (l) { a.off = (await prop(l)).gpu; } const h = m.helm === 0 ? null : C.head; if (h && 'head' in a) a.head = (await prop(h)).gpu; }
+      if (m.held && 'offPose' in a) a.offPose = m.held; if (m.heat != null && 'heat' in a.opt) a.opt.heat = m.heat; if (m.clasp != null && 'clasp' in a) a.clasp = m.clasp;
+      a.dx = 1; a.dz = 0; const clip = as.clips[m.clip ?? 'idle']; if (!clip) throw new Error('no clip ' + m.clip); const p = { x: m.x ?? 0, y: 0, z: m.z ?? 0 }, t1 = m.t ?? 0, pre = Math.min(clip.loop ? 1.2 : t1, m.pre ?? 0.6), n = Math.round(pre / DT), v = m.v ?? 0;
+      if (m.from) { a.anim.play(m.from[0], { fade: 0, time: m.from[1] }); a.anim.update(0); }
+      for (let k = 0; k <= n; k++) { p.x = (m.x ?? 0) - v * (n - k) * DT; let t = t1 - (n - k) * DT; a.anim.play(m.clip ?? 'idle', { fade: 0, time: clip.loop ? ((t % clip.duration) + clip.duration) % clip.duration : t }); a.anim.update(k ? DT : 0); drivePerson(a, p, DT); a.pose4?.(); }
+      acts.push([a, p, m]);
+    }
+    const P = acts[0][1], yaw = -(s.yaw ?? 45) * Math.PI / 180, ppm = s.ppm ?? 200; camera(yaw, (s.pitch ?? 8) * Math.PI / 180, P.x + (s.tx ?? 0) * 58, (s.ty ?? 0.95) * 58, P.z, cw, ch, ppm / 58, s.far ?? 700);
+    gl.viewport(0, 0, cw, ch); gl.depthMask(true); gl.clearColor(...L.bg, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    // the sun turns with the camera so that every side is seen in the same light
+    const c = Math.cos(yaw), sn = Math.sin(yaw), d = L.sunDir; cr.begin({ vp, eye, fog: { near: 5000, far: 9000, max: 0, color: L.bg }, sunDir: [d[0] * c + d[2] * sn, d[1], -d[0] * sn + d[2] * c], sun: L.sun, amb: L.amb });
+    if (!s.nofloor) { cr.draw(floor, null, ID, null); cr.draw(grid, null, ID, null); }
+    for (const [a, p] of acts) { a.opt.tint[0] = L.tint[0]; a.opt.tint[1] = L.tint[1]; a.opt.tint[2] = L.tint[2]; a.draw(cr, a.place(p.x, p.y, p.z)); }
+    cr.end?.(); const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch; g.drawImage(cv, cx, cy); g.fillStyle = '#ffe8c0'; g.font = '12px sans-serif'; g.fillText(s.label ?? `${s.who ?? ''} ${s.clip ?? ''} ${(s.t ?? 0).toFixed(2)} y${s.yaw ?? 45}`, cx + 4, cy + 13);
+    if (s.probe) out.push(acts.map(([a]) => a.probe4?.() ?? null));
+  }
+  return { url: sheet.toDataURL('image/png'), out, tex: cr.stats.texBytes };
+};
+api.ready = true;
+</script></body></html>

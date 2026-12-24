@@ -9,7 +9,7 @@
 //   node tools/v2/story_check.mjs --piece 2       # chapter 2 too (docs/v2/PIECE2.md): the same checks on makeStory(2), then chapter 2 walked in Node (story_walk2.mjs) with and
 //                                                 # without Sera played, the ways off the route and the flag walk. What the areas do not have yet is a list of its own ("the world owes"),
 //                                                 # with --strict an error. --stray = only name the ways off the route one by one. --walks n = how many wanderers (300)
-// Without --piece the story is chapter 1's, and must be equal to tools/v2/fixtures/story_piece1.json, letter by letter.
+// Without --piece the story is chapter 1's. Every run compares makeStory(1) and makeStory(2) with tools/v2/fixtures/story_piece1.json and story_piece2.json, letter by letter.
 // Writes /tmp/claude-0/v2/story/transcript.txt · transcript_bridge.txt · script_owner.md · font_new_chars.txt · report.json
 
 import fs from 'node:fs';
@@ -67,7 +67,10 @@ for (const f of files) {
 
 const mod = await import(pathToFileURL(path.join(DIR, 'index.js')).href);
 const S = mod.makeStory(PIECE), createStory = mod.createStory, P2_AREAS = Object.keys(mod.makeStory(2).TEXT.areas).filter((a) => !mod.makeStory(1).TEXT.areas[a]);
-if (!P2) { const F = path.join(ROOT, 'tools/v2/fixtures/story_piece1.json'); if (fs.existsSync(F) && JSON.stringify(S, null, 1) + '\n' !== fs.readFileSync(F, 'utf8')) err('the story of piece 1 is not the one of tools/v2/fixtures/story_piece1.json any more (chapter 1 stays letter for letter; a wanted change: node tools/v2/fixtures/story_piece1_dump.mjs > that file)'); if (mod.PIECE === 1 && mod.STORY !== S) err('STORY is not makeStory(PIECE)'); }
+{ // the chapters that are out stay letter for letter: compared on every run, whatever --piece is asked for
+  for (const n of [1, 2]) { const F = path.join(ROOT, `tools/v2/fixtures/story_piece${n}.json`); if (!fs.existsSync(F)) err(`tools/v2/fixtures/story_piece${n}.json is gone`); else if (JSON.stringify(mod.makeStory(n), null, 1) + '\n' !== fs.readFileSync(F, 'utf8')) err(`the story of piece ${n} is not the one of tools/v2/fixtures/story_piece${n}.json any more (it stays letter for letter; a wanted change: node tools/v2/fixtures/story_piece1_dump.mjs --piece ${n} > that file)`); }
+  if (mod.PIECE === PIECE && JSON.stringify(mod.STORY) !== JSON.stringify(S)) err('STORY is not makeStory(PIECE)');
+}
 if (!S || typeof createStory !== 'function') { console.error('index.js must export STORY and createStory'); process.exit(1); }
 const { PEOPLE, DIALOGS, EVENTS, ITEMS, OBJECTIVES, CHRONICLE, FLAGS, TEXT } = S;
 const SHOP = S.SHOP || {};   // SCREENS (11-19): keepers' goods (DATA_FORMAT 7b)

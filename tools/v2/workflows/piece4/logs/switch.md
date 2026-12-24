@@ -1,0 +1,1 @@
+- 12:33 SWITCH starts. Step 1 DONE: fixtures/story_piece2.json frozen from the untouched data (tree a24925c, story_check 1 and 2 clean before); story_piece1_dump.mjs takes --piece n; story_check compares BOTH fixtures on every run.
