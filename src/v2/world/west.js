@@ -63,7 +63,7 @@ export function west(era = 'now', flags = {}) {
     shut(SX - 85, SZ, 170, 3000 - SZ), shut(-60, 3000, 1620, 60), low(-36, ZF, 36, 240, 'FR', { h: 90, y: UP }), low(1500, ZF, 36, 240, 'FL', { h: 90, y: UP }),
     deco('forgestair', SX, UP, SZ, { w: 170, d: 3000 - SZ }), solid(SX - 107, SZ, 22, 3000 - SZ, UP, 700), solid(SX + 85, SZ, 22, 3000 - SZ, UP, 700),
     deco('forttower', 470, UP, 3010, { h: 760 }), deco('fortwall', 960, UP, 3002, { w: 440, h: 260, steps: -1 }), deco('fortwall', 1350, UP, 3002, { w: 340, h: 230, steps: 1 }), deco('fortwall', 90, UP, 3006, { w: 260, h: 190, steps: -1 }),
-    L(SX, UP + 40, SZ - 30, 420, now ? RED : EM, now ? 1.2 : 1), L(860, UP + 120, 2900, 420, now ? [0.55, 0.62, 0.95] : HONEY, now ? 0.5 : 0.9));
+    ...(now ? [deco('wallwords', 900, UP + 58, 3001)] : []), L(SX, UP + 40, SZ - 30, 420, now ? RED : EM, now ? 1.2 : 1), L(860, UP + 120, 2900, 420, now ? [0.55, 0.62, 0.95] : HONEY, now ? 0.5 : 0.9));
   P.push(...beyond(now));
 
   const E = (kind, x, z, group, o = {}) => ({ kind, x, z, group, wake: 'trigger', ...o }), W_ = [-1, 0], EA = [1, 0];

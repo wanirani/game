@@ -149,7 +149,7 @@ function act(S, h, dt, moving) {
     if ((R.bufB > 0 && h.bellCd <= 0) || (R.bufS > 0 && h.callCd <= 0) || R.bufU > 0) return out(S, h);
     if (!R.held && R.tap <= 0) return out(S, h);
     if (moving) {   // he walks behind it: the speed goes the way he looks, he turns freely
-      S._tr = Q.turn * dt; turnStick(S, h); const c = Math.max(0, h.dirX * h.ux + h.dirZ * h.uz), v = Math.min(Q.walk, R.wind > 0 ? Q.gust : Q.walk) * h.m * c, k = Math.min(1, T.accel * dt);
+      S._tr = Q.turn * dt; turnStick(S, h); const c = Math.max(0, h.dirX * h.ux + h.dirZ * h.uz), v = (R.wind > 0 ? Q.gust : Q.walk + 15 * Math.floor(R.rays)) * h.m * c, k = Math.min(1, T.accel * dt);
       h.vx += (h.dirX * v - h.vx) * k; h.vz += (h.dirZ * v * DEPTH - h.vz) * k; if (dt > 0) lean(S, h, dt); steps(S, h, dt);
     } else brake(h, dt, 14);
     return true;

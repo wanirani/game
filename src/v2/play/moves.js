@@ -66,7 +66,7 @@ export const BRAN_MOVES = Object.freeze({
   plunge: B({ id: 'plunge', kind: 'plunge', clip: 'plunge', dur: 9, hit: [9, 9], cancel: 9, free: 9, recover: 0.24, fallV: -700, fallG: 2.3,
     box: { f0: -24, f1: 40, side: 40, y0: -50, y1: 110 }, land: { r: 130, fwd: 0, y0: -10, y1: 90 }, str: 'F', feel: 'H', mv: 1.7, kbv: 330, stop: 0.09, snd: 'bran.land' }),
   // what the shield does (they are struck by bran.js itself, no clip of the chain): the ram's catch · against a wall · on a heavy one · the thrown captain · the bronze ring
-  ram: B({ id: 'ram', kind: 'ram', clip: 'shield_push', dur: 0, hit: [0, 0], str: 'H', mv: 1.1, kbv: 0, stop: 0.05, snd: 'bran.ram' }),
+  ram: B({ id: 'ram', kind: 'ram', clip: 'shield_push', dur: 0, hit: [0, 0], str: 'H', mv: 1.6, kbv: 0, stop: 0.05, snd: 'bran.ram' }),
   crush: B({ id: 'crush', kind: 'ram', clip: 'shield_push', dur: 0, hit: [0, 0], str: 'F', mv: 2.4, kbv: 60, stop: 0.1, snd: 'bran.crush' }),
   bump: B({ id: 'bump', kind: 'ram', clip: 'shield_push', dur: 0, hit: [0, 0], str: 'F', feel: 'H', mv: 1.6, kbv: 260, stop: 0.1, snd: 'bran.crush' }),
   heave: B({ id: 'heave', kind: 'ram', clip: 'shield_push', dur: 0, hit: [0, 0], str: 'F', mv: 2.4, kbv: 0, stop: 0.12, snd: 'bran.crush' }),

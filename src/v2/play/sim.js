@@ -882,7 +882,7 @@ export class Sim {
     if (ad > 1) { ax /= ad; az /= ad; } else { ax = src.dirX ?? 1; az = src.dirZ ?? 0; }
     const front = -(ax * e.dirX + az * e.dirZ);   // 1 = 때린 쪽이 적의 정면에 있다
     const byHero = src === this.hero, whip = mv.kind === 'whip' && byHero;
-    let dmg = Math.round(T.dmgBase * mv.mv * rnd(0.9, 1.12) * (whip ? 0.7 + 0.6 * src.whipLv : 1)), blocked = false;
+    let dmg = Math.round(T.dmgBase * mv.mv * rnd(0.9, 1.12) * (whip ? 0.7 + 0.6 * src.whipLv : mv.kind === 'ram' ? 1 + 0.06 * Math.floor(this.bran.rays) : 1)), blocked = false;
     if (D.armorFront && e.stagger <= 0 && front > Math.cos(D.armorFront.arc * RAD)) { blocked = true; if (D.armor === undefined) dmg = Math.max(1, Math.round(dmg * D.armorFront.k)); }
     const back = front < -0.3;
     if (D.armor !== undefined) dmg = Math.max(1, Math.round(dmg * D.armor(this, e, mv, blocked ? D.armorFront.k : back || e.stagger > 0 ? 1.3 : 1)));   // PIECE 4: a kind that says itself what a blow is worth (iron.js; factor = what the common rules say)

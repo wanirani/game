@@ -185,7 +185,7 @@ function warpAttackPO(clip, a) {   // WM.t → _oT.time
   const SK = a.cut ?? clip.meta?.strike;   // (a.strike 는 판정 길이(초)다 — 클립 구간은 a.cut)
   if (SK) { s0 = SK[0]; s1 = SK[1]; }
   else { const r = clip.events?.find((e) => e[1] === 'release'); if (r) { s0 = r[0]; s1 = Math.min(dur, r[0] + 0.16); } else { s0 = dur * 0.4; s1 = dur * 0.62; } }
-  const w = a.windup, st = a.strike;
+  const w = a.windup - (a.snap ?? 0), st = a.strike;   // snap: the picture's stroke begins so many seconds before the rule's, so the iron is AT him when the blow counts (PIECE 4)
   if (t < w) { const u = 1 - t / w, lead = Math.min(s0, w * 1.5); _oT.time = s0 - lead * u * u; }
   else if (t < w + st) _oT.time = s0 + (s1 - s0) * ((t - w) / st);
   else _oT.time = Math.min(dur - 0.01, s1 + (t - w - st) * 1.1);
