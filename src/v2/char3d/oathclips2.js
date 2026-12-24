@@ -85,8 +85,9 @@ function knight(rig, lib, out) {
   for (const k in KNIGHT) { const c = pose2clip(rig, k, KNIGHT[k]); c.own = false; out[k] = c; }
   const id = lib.idle_combat, S = (n, base, T, from, dur, strike) => { if (lib[base] && id) out[n] = settle(n, lib[base], id, from, dur, { strike }, T); };
   if (!id) return; for (const k of ['pole_thrust', 'pole_chop', 'coal_fling', 'mad_a']) { const c = out[k]; out[k] = settle(k, c, id, c.duration - 0.5, c.duration, { strike: c.meta.strike }); }
-  S('blade_a', 'combo_a1', [[0, 0], [0.34, 0.14], [0.6, 0.35], [0.72, 0.5], [1.05, 0.83]], 0.95, 1.75, [0.6, 0.72]); S('blade_b', 'combo_a2', [[0, 0.02], [0.34, 0.3], [0.46, 0.5], [0.75, 0.76]], 0.75, 1.5, [0.34, 0.46]);
-  S('mace_a', 'shield_combo_a', [[0, 0], [0.42, 0.3], [0.6, 0.44], [0.74, 0.6], [1, 0.83]], 0.9, 1.8, [0.6, 0.74]); S('mace_b', 'combo_a2', [[0, 0.02], [0.45, 0.2], [0.6, 0.31], [0.74, 0.52], [1.05, 0.76]], 1, 1.8, [0.6, 0.74]); S('mace_c', 'heavy', [[0, 0.3], [0.4, 0.66], [0.8, 1.0], [0.96, 1.3], [1.2, 1.5]], 1.25, 2, [0.8, 0.96]);
+  S('blade_a', 'atk2_fore', [[0, 0.02], [0.3, 0.2], [0.56, 0.29], [0.62, 0.35], [0.68, 0.47], [0.78, 0.59], [1.05, 0.8]], 0.95, 1.75, [0.6, 0.72]);   // (12-24: a whip's stroke before; held like a sword it went over his own head)
+  S('blade_b', 'combo_a2', [[0, 0.02], [0.34, 0.3], [0.46, 0.5], [0.75, 0.76]], 0.75, 1.5, [0.34, 0.46]);
+  S('mace_a', 'shield_combo_a', [[0, 0], [0.42, 0.3], [0.6, 0.44], [0.74, 0.6], [1, 0.83]], 0.9, 1.8, [0.6, 0.74]); S('mace_b', 'combo_a2', [[0, 0.02], [0.45, 0.2], [0.6, 0.31], [0.74, 0.52], [1.05, 0.76]], 1, 1.8, [0.6, 0.74]); S('mace_c', 'heavy', [[0, 0.3], [0.4, 0.66], [0.78, 0.98], [0.88, 1.27], [1.0, 1.36], [1.2, 1.5]], 1.25, 2, [0.8, 0.96]);
   S('dit_push', 'shield_push', [[0, 0.3], [0.3, 0.62], [0.45, 0.8], [0.57, 0.98], [0.9, 1.3]], 0.85, 1.35, [0.45, 0.57]); S('mad_b', 'shield_combo_b', [[0, 0], [0.4, 0.24], [0.52, 0.46], [0.9, 0.95]], 0.75, 1.5, [0.4, 0.52]);
   out.rattle_hit = rattleHit(id);
   const run = lib.sprint ?? lib.run, br = out.brace; delete out.brace; out.spear_run = { ...run, name: 'spear_run' };

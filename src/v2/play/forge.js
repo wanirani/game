@@ -25,7 +25,7 @@ const row = (who, k, o = {}) => {   // a blow of the table BROTHERS (clip, secon
 const POLE = { f0: 0, f1: 150, side: 24, y0: 8, y1: 108 };
 const ROLF = [row('rolf', 'blow', { range: [92, 176], box: POLE }), row('rolf', 'chop', { range: 128, box: { f0: -6, f1: 130, side: 30, y0: 0, y1: 124 } })];
 const LATER = { range: 0 };   // (a blow that only follows another: no mind begins with it)
-const IAN = [row('ian', 'blow', { snap: 0.04 }), row('ian', 'blow2', LATER)], PUSH = row('dit', 'push', { dmg: 6, parry: true, range: 84, knock: 620, str: 'H', box: { f0: -6, f1: 70, side: 38, y0: 0, y1: 112 }, cd: [1.3, 2] }), MAD = [row('dit', 'blow'), row('dit', 'blow2', LATER), row('dit', 'blow', LATER)];
+const IAN = [row('ian', 'blow'), row('ian', 'blow2', LATER)], PUSH = row('dit', 'push', { dmg: 6, parry: true, range: 84, knock: 620, str: 'H', box: { f0: -6, f1: 70, side: 38, y0: 0, y1: 112 }, cd: [1.3, 2] }), MAD = [row('dit', 'blow'), row('dit', 'blow2', LATER), row('dit', 'blow', LATER)];
 const COALS = row('bern', 'coals', { dmg: 8, guard: 'break', parry: false, track: 6, cd: [1.3, 2.1], weapon: 'magic', coals: true, box: null, radius: { r: 1, fwd: 0, y0: -999, y1: -998 } }), SHOVEL = row('bern', 'blow');
 const RUN = row('loren', 'run', { label: '창 돌진', dmg: 14, range: [128, 372], charge: true, spear: true, lunge: 260, track: 4, str: 'H', knock: 380, staggerT: 1.6, cd: [1, 1.7], box: { f0: -6, f1: 92, side: 26, y0: 0, y1: 112 } }), SPEAR = row('loren', 'blow', { range: 166, box: POLE });
 const MACE = [row('markus', 'blow'), row('markus', 'blow2', LATER), row('markus', 'blow3', { str: 'H', dmg: 14, range: 0 })];
