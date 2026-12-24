@@ -1,0 +1,20 @@
+YOUR LANE: FORGE-A - the upper forge becomes a place: guard room, hub, side gate, scale room, rail tonight; guard room, hub, side gate and the great forge that night. Time box 120 minutes. Log: logs/forge_a.md.
+READ: build_common.txt, round2.txt; logs/verify1_worst.md; logs/west.md (REPORT: the bare plan, MOVED, the parts); logs/iron.md (the kit); sheet 2.2, 4.2, 4.3, 5.5, 5.6, 8.4 (what the films want to see), 10.1; docs/v2/AREA_FORMAT.md 18, ENV_KIT.md. Model: src/v2/world/convent.js with convent_walls.js.
+
+FIRST: what logs/verify1_worst.md says about the west and Eshville (25 minutes at most; blockers before beauty).
+IN THIS ORDER
+1. TWO PICTURES BEFORE ANYTHING ELSE: the hub tonight with the look down over the rail to the captain at the anvil, and Bran under the gate. They carry the chapter. The look down has a list of its own (floor, anvil, bell, captain, furnace mouth; at most 14,000 triangles) and the view of the hub with it stays under 76,000.
+2. R3 the side gate, both nights: tonight cold grey stone, moon through a shaft, the gate on a man's back; that night whitewashed, one lantern, the new gate, the squared stone beside it (the lean `seat`, 120 along x+). The gate rests at three heights by its flags: on Bran's back, on the stone, new. Its lower edge while he holds it: about 1.9 m (his clip `hold_gate`, logs/bodies2.md).
+3. R1 the guard room: tonight rust brown, the still fire, the roster stone with seven plates (each its own part, plate_<id>); that night the bunks, a table for forty, one cup.
+4. R4 the scale room and its door on two chains, both sun plates; the stair up to the rail. R2 east, the rail (+150): the red still chain on the bellows, the glare out of the corridor's mouth, the fallen plate that leads down to the hub.
+5. THAT NIGHT, R7 from the stair and at the anvil: orange and loud, the furnace, Hadwin I's place, the count's chain from the bell to the furnace, his own new pot on the hearth. R7 at most 46,000 triangles in both nights.
+6. Light: one colour, one light, one great thing per room as sheet 4.2 says; the hero lighter than his ground everywhere (look_read 1.6 or more); foes readable against black iron: a warm rim, never fog over them.
+STOP at 60,000 in every view. What is left goes to DRESS.
+
+PROOF
+ node tools/v2/world_validate.mjs ; world_folds.mjs, then --check ; world_gorge_test.mjs (hub to rail must still fail before the chain is cut, the hook must land after it) ; chapter_reach.mjs ; world_verify_node.mjs ; world_check.mjs ; look_read.mjs --areas forge_now,forge_past
+ every state in the order of the flags on the main road (logs/story.md), and all flags at once
+LOOK AT, large, on fold_open: node tools/v2/world2_shot.mjs --out /tmp/claude-0/v4/forge_a --spots '[["hub","forge_now",1250,1100,"p4_hall_thaw"],["gate","forge_now",1370,260,"p4_hall_thaw"],["scale","forge_now",2000,300,"p4_rolf_sent"],["anvil_past","forge_past",1500,1840,"p4_seat_stone"]]'. Look for: is it a forge of men, or a cellar with iron in it; does the look down make one stop; does one see the grates before they fall; is the room of tonight clearly the same room a hundred years later; edges, holes, things that float; a wall that hides the hero.
+CUT FIRST: bunks, tools, the undersides, R1 of 1697. Never: the look down, the three heights of the gate, the states of the plates.
+TRAPS: every south wall is 40 px low, or it hides the room. R7 is not in the world while he is in R1, R3, R4, R5: a door between chunks must not open onto nothing. A foe may not spawn inside a prop you add: run world_validate after every room. Two other lanes stage scenes on your coordinates today.
+TELL THE OTHERS: MOVED, at once; triangles and draws by room; which part shows which flag; where a camera may stand low (STAGE).

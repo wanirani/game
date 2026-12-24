@@ -1,0 +1,22 @@
+YOUR LANE: FIRE-RULES - what falls, burns, strikes and walks to somebody else: grates, breathing fire, the smith's three strokes, guests. You are the only one who writes src/v2/play/sim.js. Time box 120 minutes. Log: logs/fire_rules.md.
+READ: build_common.txt, round2.txt (GARETH hands you lines: minutes 30, 60, 90); logs/verify1_worst.md; logs/iron_rules.md (REPORT); sheet 2.2, 4.2 (grates, vents), 5.5, 7.3 (the corridor), 8.1 rows 33, 53 to 57, 80, 9 (grates, flames, suns, spawns with goes), 10.1, 10.3, 12 (the cut corridor); docs/v2/PLAY_API.md 21.
+
+FIRST MINUTE: the import line of gareth.js in play/index.js with a file that only exports (round2.txt). Then the findings of verify1 in the rules (25 minutes at most).
+IN THIS ORDER
+1. THE BREATHING FIRE (play/movers.js). It hits in the box x0 to x1 by z +- d/2: 1.6 s on, 1.4 s off, a warning of 0.5 s; 14 damage and 60 back, AWAY from the vent he has not passed yet. Behind a planted shield (Bran called, on a sun) a box 110 wide and 200 long is free: that is the whole cut corridor, so it must be generous: a hunter who walks in a line behind the shield is never touched. Bran called on cut_1 to cut_4 costs no cell and no rest, and is within reach (230) from the free floor before and behind the fire. For Bran played (round 4): a held guard calls gustPassed() (bran.js has it), `gustHeld { id, n }`; `last` holds him in place, one ray a second, out for good after `oath`.
+   Prove by numbers that the four fires can be crossed: a bot that knows the trick loses nothing; one that runs through without it loses 14 to 28 a fire and comes through alive at 보통, so nobody is locked out.
+2. THE GRATES: up 1.6 s, warning 0.8 s, down 1.2 s; one under it takes 12 and is set back; 120 free beside each; still when their condition is gone (state 'still', open). A rhythm, never a wall: a run started at the right moment passes all three.
+3. THE SMITH'S THREE STROKES (Hadwin I at the chain; sim.mv.smith): he strikes when the room has been clear for 1.0 s, or 22 s after his last stroke with a foe held at arm's length; nobody can hurt him, a foe that reaches him makes him wait; `stroke { id: 'chain', n }`. His count begins at 0 with each new start of the room.
+4. GUESTS: a spawn with `goes` walks to that guest and strikes without damage (`guest { id }`: he flinches, the smith waits); struck by the hunter it turns to him for good. At most two at once. If it costs you more than 40 minutes, take the fallback of 10.3: everybody goes for the hunter, and the smith waits while one is within 120 of him.
+5. AFTER A FALL: the candle row may carry `cells: 2` (sim.js _revive :116). chain_waves is left out of the night's memory until its flag stands.
+6. GARETH'S LINES from logs/sim_lines.md, each with one line in the test and the seeded run after it.
+7. HAUL AND CHARGE in one pass over all kinds: Bran in the lane of a `charge: true` row breaks it; a chain on him hauls the thrower; a run into a wall makes iron glow. One table in the test: each kind against each answer.
+8. PLAY_API.md section 21: the events, sim.mv, guests.
+
+PROOF
+ node tools/v2/play_seedrun.mjs --against tools/v2/fixtures/seedrun_ch1.json (after every change of sim.js) ; forge_rules_test.mjs (a line a rule; 2,000 random runs in which nobody gets stuck, in a grate, a fire or a stone) ; play_rules_test.mjs ; call_rules_test.mjs ; bran_rules_test.mjs ; whip_check.mjs ; play_motion_check.mjs
+ garbage: a tick with four fires, three grates and two guests makes no more than a tick without (the allocation line of call_rules_test shows how)
+LOOK AT: index.html?scene=v2g&piece=4&area=lab2 or the bare corridor of the forge, in the running game with real touches: is the fire's rhythm felt after two breaths; does one understand where to stand behind Bran; strips of a fire that splits at the shield.
+CUT FIRST: 4 by its fallback, 7. Never: 1, 2, 3, 6.
+TRAPS: the four vents stand at z 1000, 1330, 1720, 2150: none may burn in the corridor's mouth. He must not be pushed back into the fire before. A foe in the fire: skeletons and brothers are not hurt by it (they are made of it); say so in the test. Pause and talk hold all clocks (sim.hold).
+TELL THE OTHERS: for HOLD: what the chain scene can ask (smith, strokes, the fall into a new start). For CAST-FX: which row says what is on, warns, splits.

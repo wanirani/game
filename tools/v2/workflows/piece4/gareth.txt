@@ -1,0 +1,22 @@
+YOUR LANE: GARETH - the captain in the crimson armour, whole in his cut version: three parts, the clasp, three charges, the kneel; and the bots that measure him. Time box 120 minutes. Log: logs/gareth.md.
+READ: build_common.txt, round2.txt (you write NO line in sim.js; logs/sim_lines.md); sheet 6 whole, 5.3, 7.1, 7.3, 8.1 rows 69 to 76, 12 (the cut version); docs/v2/PLAY_API.md 7, 16 to 21; logs/iron_rules.md (the hooks armor, floor, onGuard, onHaul, onWall, onFall); logs/bran.md (meetCharge, the charge row of bran_yard.js, bran_fit.mjs); logs/bodies.md and bodies2.md (his clips, seconds and speeds; a3.clasp, a3.opt.heat, a3.helm). Models: src/v2/play/bride.js, bosskit.js (attackRow, kneels, slips, MARK_FLOOR 0.45, layMark), tools/v2/bride_states.mjs.
+
+IN THIS ORDER
+1. GARETH.JS stands (25 min): registerKind, 5,200 health, all six attacks as rows with their floor marks, part I. Write "gareth.js stands" into sim_lines.md.
+2. THE ARMOUR AND THE CLASP: shut 45 %, open 150 %, stuck axe and knee 100 %. Every blow answers: dull clang and sparks, each third in a row half a step back. A charge met by Bran (called into the lane, or on arena_n / arena_s) opens it for 4 s, a pillar or the anvil for 2 s, the hunter's parry of the charge for 1.5 s: clasp { id, n }. It shuts by itself.
+3. A PART ENDS ONLY AFTER AN OPENING: the bar cannot pass 60 % and 25 %; there the blows crack the lock, and at the sixth he charges at once.
+4. THE FIRST CHARGE comes as the fourth attack, but not before the hunter has a cell or stands within 230 of a half sun; at the latest as the sixth.
+5. PART II: anvil rings, the chain (Bran hauls: a knee, 1.5 s at 100 %), the burning rim (6 a second, a gold edge 1 s before), a charge every third attack. PART III IN THE CUT VERSION: at 25 % the event for the shield under the axe, the hunter stays the player, three charges each met by Bran called (no cell, no rest); before the third is met the bar cannot pass 4 %. Leave a marked place for part III with Bran played (round 4).
+6. THE END: at 4 % he kneels and never rises again; one long ring within 220 sends him; boss.phase as the queens. A fall: in I and II he keeps two thirds of what was taken (keep 0.67, red 0.5); in III it starts at 25 %.
+7. THE BOTS in play_bot.mjs: captainBot wins 5 of 5 seeds inside the aim; naiveBot never gets under 60 % in 120 s and every blow of his is answered; a beginner bot that calls too late and meets one charge of three: 270 s with falls, and he wins. Row `captain` in STEPS4.
+8. A hall for him by address, as bran_yard.js has one, with four pillars, the anvil and two half suns, so that CAST-FX, UI and the verifiers see him without the story.
+9. MOTION: his feet stand (motion.js, his row of P_OWN stands already); the axe trails, does not float; between two attacks he WALKS toward you like a man who has time. Brisk in the strike, heavy before it.
+
+PROOF
+ node tools/v2/balance3d.mjs --piece 4 --mode fights --fights captain --seeds 20 --diff normal (then story, red): 170 to 210 s; beginner about 270; good about 160
+ node tools/v2/marks_check.mjs (no mark under 0.45 s in any difficulty) ; play_motion_check.mjs ; play_seedrun.mjs --against ...
+ a file of your own, tools/v2/gareth_states.mjs: fall, save and load in each part and at the kneel, after the pattern of bride_states.mjs
+LOOK AT, in the hall, on fold_open: strips of each attack, 0.2 s apart, at 80 px and large: can one tell the six wind-ups apart by the BODY alone, without the marks? Does the charge look like a ton of iron? Is the clasp seen when it opens, from the game's camera? Does the picture stay readable with Bran, the lane and the fire in it?
+CUT FIRST: the chain's haul by Bran, the pause before the first charge, 9's walk. Never: 2, 3, 5's three charges, 6.
+TRAPS: his health may never be raised to make the fight longer. bossState() is asked every frame: one object, filled anew. The lane of the charge is 120 wide and 900 long: in a hall of 1000 x 900 it meets a pillar often; that is wanted, and it must not be the only way. The numbers of difficulty.js shorten wind-ups.
+TELL THE OTHERS: the field list of bossState(); which event opens what; which lines stand in sim_lines.md still without "in"; what BRAN-SWAP must fill in.

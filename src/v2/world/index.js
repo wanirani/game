@@ -3,7 +3,7 @@
 //   validateArea(area, twin) -> { errors, warnings, stats }      validateAll() -> { id: result }
 import { ASSET_ROOT } from '../../core/assets.js';
 import { compileEnv, validateEnv } from '../env/build.js';
-import { ensureProps, ensureProps2, propPack, propPack2 } from '../env/baked.js';
+import { ensureProps, ensureProps2, ensureProps4, propPack, propPack2, propPack4 } from '../env/baked.js';
 import { sectionAt } from '../b/world.js';
 import SLICE0 from '../env/stage_slice0_env.js';
 import { eshville } from './eshville.js';
@@ -32,11 +32,12 @@ export const DEFAULT_AREA = 'eshville_now';
 /** kinds of the prototype rules (scene v2c walks areas with them) */
 export const PROTO_KIND = { melee: 'melee', ranged: 'ranged', skeleton_soldier: 'melee', skeleton_mage: 'ranged', plague_corpse: 'melee', grave_ghost: 'ranged', gravekeeper_armor: 'melee', bat: 'melee', banshee_queen: 'melee', ghost_nun: 'ranged', mirror_maid: 'melee', elsebeth: 'melee' };
 
-/** the baked prop pack must be in memory before compileEnv (statues, gargoyles, trees are baked meshes) */
-export async function ensureWorldAssets() {
-  if (propPack() && propPack2()) return true;
+/** the baked prop pack must be in memory before compileEnv (statues, gargoyles, trees are baked meshes). four = with the third pack, the fort and its forge (PIECE 4: the areas made with make(f, true)) */
+export async function ensureWorldAssets(four = false) {
+  if (propPack() && propPack2() && (!four || propPack4())) return true;
+  const three = four ? ensureProps4(`${ASSET_ROOT}v2/props4/props.bin`).catch((e) => console.warn('[world] third prop pack not loaded, hand-built things instead:', String(e?.message ?? e))) : null;
   const two = ensureProps2(`${ASSET_ROOT}v2/props2/props.bin`).catch((e) => console.warn('[world] second prop pack not loaded, hand-built furniture instead:', String(e?.message ?? e)));   // DRESS: side by side with the first
-  try { await ensureProps(`${ASSET_ROOT}v2/props/props.bin`); await two; return true; } catch (e) { console.warn('[world] baked props not loaded, using low-poly stand-ins:', String(e?.message ?? e)); return false; }
+  try { await ensureProps(`${ASSET_ROOT}v2/props/props.bin`); await two; await three; return true; } catch (e) { console.warn('[world] baked props not loaded, using low-poly stand-ins:', String(e?.message ?? e)); return false; }
 }
 /** fill the stage fields that come from area fields (docs/v2/AREA_FORMAT.md 2) */
 export function finishArea(a, flags = {}) {
@@ -65,7 +66,7 @@ const slice0 = () => finishArea({
   stage: { ...SLICE0 }, spawns: { default: { x: SLICE0.start.x, z: SLICE0.start.z, face: [1, 0], section: 'street' } }, exits: [], actors: [],
   enemies: SLICE0.spawns.map((s) => ({ kind: s.kind, x: s.x, z: s.z, yard: !!s.yard, group: s.yard ? 'yard' : 'route' })), triggers: [], interact: [], anchors: [],
 });
-const make = (f) => async (flags = {}) => { await ensureWorldAssets(); const a = finishArea(f(flags ?? {}), flags ?? {}); a.flags = { ...(flags ?? {}) }; return a; };
+const make = (f, four = false) => async (flags = {}) => { await ensureWorldAssets(four); const a = finishArea(f(flags ?? {}), flags ?? {}); a.flags = { ...(flags ?? {}) }; return a; };
 /** AREAS[id](flags) builds the area for the given story flags (docs/v2/AREA_FORMAT.md 13). No argument = the base state (nothing done yet). */
 export const AREAS = {
   eshville_now: make((f) => eshville('now', f)),

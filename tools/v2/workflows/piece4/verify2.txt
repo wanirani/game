@@ -1,0 +1,23 @@
+VERIFY 2 - two independent eyes on round 2 (FORGE-A, ENGINE, FIRE-RULES, GARETH, SOUND). Read build_common.txt, round2.txt and verify1.txt (the way of working, the RANKING and the form of the findings are the same). You trust no report. Time box 70 minutes each. One browser each. You mend nothing.
+
+PLAY - log logs/verify2_play.md
+1. THE OLD GAME IS UNHURT: point 1 of verify1.txt, and chapter4_beats --sera 1 over the chapel (duo.js was changed), and the findings of logs/verify1_worst.md: which are gone?
+2. ON FOOT from tools/v2/fixtures/saves_p2/e_card_r2_open.json to ev6_rail (minute 257) with chapter5_play.mjs, helps 0 and page errors 0 wanted. Write down the minutes by the game's clock: which stretch is longer than the sheet's table by a third?
+3. EVERY SAVE: chapter5_states.mjs; then by hand five saves cut where it hurts: in gate_rush; between the seat stone and the clasp; between two white heats; while a brother kneels; with one plate held. And lose each fight once.
+4. THE WRONG WAY ON PURPOSE: relieve in another order than told; go home with Rolf kneeling; leave the scale room between the twins; call Bran in 1697; stand under a grate and wait; stand in the still fire's door; ring at every bell at the wrong time; the map while Bran holds the gate. Nothing may lock, nobody may be there twice.
+5. THE CAPTAIN in his hall: the three bots (balance3d --fights captain, 20 seeds, three difficulties), then with real touches: strike only, never call: is every blow answered, does the bar stop, do the cracks come, does he charge at the sixth? Call too late, call too early, call behind him. Fall in each part.
+6. FIRE and GRATES by real touches in the bare corridor: the trick known and not known.
+7. THE BEGINNER: play Rolf, the smith at the ranch and gate_rush as a slow thumb (one action a second): falls, seconds.
+
+LOOK - log logs/verify2_look.md
+1. EVERY ROOM of R1 to R4, the rail, and 1697's four rooms, large, on fold_open; six on phone2; both nights of one room side by side. One colour, one light, one great thing? A forge of men, or a cellar with iron in it? The look down from the hub: does it make one stop?
+2. BRAN: under the gate, his hand, seated, called, on a sun, beside the kneeling man: strips of 12 frames. Proportions, feet, seat, shield, what floats. Is he a man one likes?
+3. THE RELIEF, all of the three one can play: does it move one, the first time? Is it too long the third time?
+4. GARETH's six attacks as strips at 80 px: told apart by the body alone? The clasp seen? The charge heavy?
+5. READABLE? Where is one lost between 232 and 257? What does a player not understand about black iron, the plates, the grates?
+6. SOUND by the tool and by the count of strokes; is every sign of sheet 2.2 also heard?
+7. TALKS of rows 26 to 51: stage_check with PLAY's saves; every Korean sentence read once on the glass.
+8. The owner's own words in build_common.txt, one by one.
+
+JOIN as in verify1.txt into logs/verify2_worst.md (TEN WORST THINGS with the LANE OF ROUND 3 that owns the file; VERDICT YES / YES WITH THE LIST / NO). Beside it one line each: is the chapter fun so far, and where does it sag?
+Final answer, at most 4,000 characters: the verdict, the ten, what you did not test, three plain Korean sentences for the owner.

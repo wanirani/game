@@ -1,0 +1,30 @@
+VERIFY 3 - two independent eyes on the whole chapter in its cut version. Part A after round 3 (75 minutes each), then mend.txt, then part B (45 minutes each). Read build_common.txt, round3.txt, sheet 12 (the cut-version table), verify1.txt (way of working, RANKING, form of a finding). You trust no report. One browser each. You mend nothing.
+
+PART A
+
+PLAY - log logs/verify3_play.md
+1. THE OLD GAME IS UNHURT: point 1 of verify1.txt; the old saves of tools/v2/fixtures/saves_apk11 to saves_apk15, three of each, with ?piece=4.
+2. THE WHOLE CHAPTER ON FOOT: chapter5_play.mjs from saves_p2/e_card_r2_open.json to the card end4, helps 0 and page errors 0 wanted, in pieces with --from last. If you have not reached the rail after 25 minutes, start a second run from the save at ev6_rail and say so. Then the same end from b_dismissed, d_eshville_past and s8_bride_sent up to the pot.
+3. THE HOLD, five thumbs: down all the time; up at once; slips three times; hammers; never touches. And the app closed during it, during the pot, right after it. Can one, by any way, come out with the chain cut and the pot not shown?
+4. EVERY FIGHT OF SHEET 5.5 SAVED, LOADED AND LOST IN ITS MIDDLE (chapter5_states.mjs, then five by hand; the captain in every part and at the kneel).
+5. THE FOUR FIRES by the trick, without it, backwards; Bran called on the wrong sun; dying in the fire; the way back up after it.
+6. THE WRONG WAY ON PURPOSE from row 51 on: the anchor bell at every wrong time, the map before the captain, away from the door fight, home without the smith, to the inn without the hammer, the post before the table.
+7. THE CLOCK: minutes by the game's clock from the card to the card, by stretch, and the falls of the three bots in every group (balance3d --piece 4 --mode fights). The aim is about 90 minutes; what is played in half of its time or in twice?
+8. THE PHONE: triangles, draws, garbage and texture memory in Gareth's fight with everything lit; the first use of each effect: does it hitch?
+
+LOOK - log logs/verify3_look.md
+1. TWELVE PICTURES of the chapter in its order, large, chosen by you as an owner would remember them. A stranger's judgement: rank them from the best to the worst and say why for the worst three. MEND mends these three.
+2. EVERY SCENE of rows 51 to 93 as film strips: the chain and the hold, the pot, the captain's first look, the shield under the axe, the bare face, the oath, the hammer at home, five at the table, the man asleep. What is not understood without the words? Where does somebody float, look away, stand in somebody?
+3. MOTION of all bodies in fights, on the Fold, at 80 px and near: feet, hands, elbows, weapons, plates.
+4. EFFECTS: is every blow answered on the screen; does any light hide a small foe; are the lanes read in the fire; is one picture more than a fifth white?
+5. SCREENS on fold_open and phone2 with a thumb: the held button, 「교대」, the bar with its lock, the seven marks, the map, the card, 장면 고르기.
+6. WORDS: every Korean sentence of the chapter on the glass: whole, natural, nothing cut off, notices in 합니다체.
+7. IS IT ONE CHAPTER? Read section 1 of the sheet again and say honestly which of its promises is felt and which is only told. Name the moment you would show the owner first.
+
+JOIN into logs/verify3_worst.md: ALL findings by rank, each with its MEND lane (PLACES, STORY, RULES, LOOK) and a number. The first ten are the ones that must go before the owner sees it. VERDICT: YES / YES WITH THE LIST / NO.
+
+PART B, after mend.txt (the same two, fresh)
+ PLAY: the whole chapter on foot once more from the clean save, helps 0 and page errors 0; every BLOCKER and WRONG of the list tried again; the old game unhurt; five saves in the middle.
+ LOOK: the twelve pictures again beside the first ones; what became worse; the three worst now.
+ logs/verify3b.md: the list with gone / there / new. VERDICT for owner app 1: YES or NO, with what must be told to the owner. A NO names at most three things.
+Final answer of each part, at most 4,000 characters: the verdict, the ten (part B: what is left), what you did not test, and in plain Korean for the owner: five whole sentences about what is new and what he should try first.

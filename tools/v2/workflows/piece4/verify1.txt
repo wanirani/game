@@ -1,0 +1,23 @@
+VERIFY 1 - two independent eyes on round 1 (STORY, WEST, IRON-RULES, HOST). Read build_common.txt and round1.txt. You trust no report. Time box 60 minutes each. You work in the live tree; no lane builds while you do. One browser each. You mend nothing, except a page error that stops the other verifier (one line, in the log).
+You are told which one you are: PLAY or LOOK.
+
+PLAY - log logs/verify1_play.md
+1. THE OLD GAME IS UNHURT (15 min): node tools/v2/play_seedrun.mjs --against tools/v2/fixtures/seedrun_ch1.json ; story_check --piece 1 and --piece 2 ; play_rules_test ; bran_rules_test ; call_rules_test ; world_validate ; world_folds --check ; TMPDIR=/dev/shm piece_open --pieces 1,2,4 ; game_check --only alloc --devices fold_open ; piece2_saves_check. With ?piece=2 and the save e_card_r2_open: is the west gate exactly as before, no anvil, no new word?
+2. ON FOOT: TMPDIR=/dev/shm node tools/v2/chapter5_play.mjs --from tools/v2/fixtures/saves_p2/e_card_r2_open.json --to ev6_forge_enter --out /tmp/claude-0/v4/verify1/walk --max-seconds 540 ; go on with --from last. Then from the other shapes of sheet 11.1 (b_dismissed, d_* and s8_bride_sent in the same folder) as far as the pot. Every help is a finding, with its place and why.
+3. THE WRONG WAY ON PURPOSE: into 1697 before Greta; home by the other bell; down the stair of 1697 first; the map at every moment; jump, roll and run at the ditch for three minutes; die in the ditch, in the cart fight, beside the slab while it slides; close the app in the middle of the lean, of the fog, of the cart fight. Nothing may lock.
+4. THE BARE FORGE walked in both nights: every room entered, every stair both ways, every door by its flag, the hub's hole, the fall down the plate. Can one reach the rail too early?
+5. THE RULES by hand in the yard: strike black iron twenty times, glowing iron five times; is there always an answer? Kneel, rise, walk home; relieve with Bran; haul the smith; two smiths at once.
+6. Run story_walk4 and forge_rules_test yourself. Break one condition in a copy of the tree: do they notice?
+
+LOOK - log logs/verify1_look.md
+1. TWENTY PICTURES of west_now and west_past at the game's camera on fold_open, five on phone2, large, one after another: node tools/v2/world2_shot.mjs. For each one word for its colour, its light, its one great thing. If two sections have the same three words, that is a finding.
+2. MOTION: the slab, the fog, a knight's wind-up, the hook, the kneel, as strips of frames 0.2 s apart. Weight, feet, hands, things through each other.
+3. READABLE? As one who knows nothing: where do I go, why can I not jump the ditch, what does the stone want, where do I ring? Name the places where you would be lost.
+4. TALKS: Alberto at the door, Hadwin, Greta, Osvin, the carter: speaker at least a third of the picture, nobody covered (stage_check --piece 4 --saves <PLAY's saves>). Every Korean sentence read once: whole, natural, nothing cut off.
+5. Against the owner's own words in build_common.txt, one by one.
+6. The bare plan of the forge, as a plan: is the arena large enough, does the look down work, is any way too long to walk twice? This is the last cheap moment to say so.
+
+RANKING, for both. BLOCKER: he cannot go on, a crash, an old save or an old chapter hurt. WRONG: a rule, a word or a scene does not do what the sheet says, or he does not understand it. UGLY: it works, and the owner would point at it. Within a class first what most players meet and what comes earliest.
+Each finding: what, where (area, x, z, sequence), a picture or the command that shows it, the cause if you know it with file and line, which LANE OF ROUND 2 owns the file. What you could not reproduce twice is marked "once".
+Then LOOK joins both lists into logs/verify1_worst.md: TEN WORST THINGS, then the rest in short, then VERDICT: YES / YES WITH THE LIST / NO (may round 2 begin). LOOK starts the joining at minute 50 with what PLAY has written by then; PLAY therefore writes findings into its log as they come.
+Final answer, at most 4,000 characters: the verdict, the ten, what you did not test, three plain Korean sentences for the owner.

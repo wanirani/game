@@ -6,6 +6,7 @@
 // The places are given for a body of a known height and fitted to this one. Shield and axe find their arm by themselves (oath.js).
 import { CPose, applyPose, sampleClip } from './skel.js';
 import { pose2clip } from './clips2.js';
+import { moreClips, MORE } from './oathclips2.js';
 
 const key = (base) => (t, o = {}, stop = false) => ({ ...base, ...o, t, stop });
 // ── Bran (1.88 m; hip joint 0.995, ankle 0.157, shoulder 1.51)
@@ -43,9 +44,9 @@ function grounded(rig, c) {
 }
 /** the motions of this one body: { name: clip } (empty for a body that has none); lib = the clips it already has */
 export function oathClips(id, rig, lib) {
-  const out = {}, T = TABLE[id]; if (T === undefined) return out;
+  const out = {}, T = TABLE[id]; if (T === undefined) return lib && MORE[id] === 1 ? moreClips(id, rig, lib, out) : out;
   for (const k in T[0]) { const s = T[0][k], c = pose2clip(rig, k, { ...s, keys: s.keys.map((q) => fit(q, T[1])) }); if (c) { c.own = false; if (k !== 'rattle' && k !== 'shield_plant') c.sit = true; out[k] = c; } }
   if (id === 'bran' && lib?.run) { out.shield_ram = { ...lib.run, name: 'shield_ram' }; out.guard_run = { ...lib.run, name: 'guard_run' }; }
   if (lib) for (const k of GROUNDED) if (lib[k]) out[k] = grounded(rig, lib[k]);
-  const P = new CPose(); P.clear(); applyPose(rig, P); return out;
+  const P = new CPose(); P.clear(); applyPose(rig, P); return lib && MORE[id] === 1 ? moreClips(id, rig, { ...lib, ...out }, out) : out;
 }

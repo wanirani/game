@@ -1,0 +1,15 @@
+ROUND 3 AND A HALF of piece 4 - MEND. Repairs only: nothing new is begun. Four lanes, 75 minutes each. Then verify3.txt part B, then the main session builds owner app 1.
+READ: build_common.txt; round3.txt (files); logs/verify3_worst.md (your list, in its order); logs/tune.md.
+LANES BY FILE GROUP
+ MEND-PLACES   the files of FORGE-B
+ MEND-STORY    the files of HOLD without src/v2/play/
+ MEND-RULES    src/v2/play/** without motion.js · tools/v2/{balance3d,balance3d_players,play_bot,forge_rules_test,play_rules_test,gareth_states}.mjs
+ MEND-LOOK     the files of CAST-FX and of UI
+RULES OF MENDING
+ 1. Take the findings of your files in the order of the list. BLOCKER, then WRONG, then UGLY. Reproduce each by hand before you touch it. If the tool was wrong, mend the tool and say so.
+ 2. One finding, one small edit, its proof, one line in the log: number, cause, what changed, how you saw that it is gone. A finding you cannot reproduce: say so with what you did.
+ 3. A cause in another lane's file: the exact edit goes into logs/mend_lines.md, with that lane's name; every lane reads that file at minutes 25 and 50.
+ 4. Never raise Gareth's health. Never change a word of the story. Never freeze a place that is wrong: this is the last moment before the ids freeze (sheet 11.4).
+ 5. If the list is done early: MEND-RULES measures every group of 5.5 and the captain in three difficulties and moves numbers toward their aims (at most two passes); MEND-PLACES mends the three worst pictures; MEND-STORY saves, loads and loses every fight in its middle; MEND-LOOK looks at the hands and feet of whoever speaks.
+ 6. The last 15 minutes: nothing but proofs: play_seedrun --against, forge_rules_test, story_check --piece 1, 2, 4, world_validate, world_folds --check, piece_open --pieces 1,2,4, chapter5_beats from the last row you touched.
+REPORT: a table: number of the finding | mended, partly, not | proof. Log: logs/mend_<places|story|rules|look>.md.

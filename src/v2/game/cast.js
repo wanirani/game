@@ -14,6 +14,7 @@ import { drawOpts } from './charr.js';
 import { bodyClips } from '../char3d/clips2.js';
 import { fistOf } from '../char3d/hands.js';
 import { Hold } from '../char3d/oath.js';
+import { HookHold } from '../char3d/holds.js';
 import { oathClips } from '../char3d/oathclips.js';
 import { pieceOf } from './piece.js';
 
@@ -57,8 +58,22 @@ Object.assign(CARRIES, {
     w_watch_halberd: { pos: [0, 7.8, 0], rotX: -84, rotY: 180, rotZ: 0, base: 70, tip: 113 }, w_scale_blade: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 12, tip: 87 }, w_coal_shovel: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 72, tip: 102 },
     w_long_spear: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 92, tip: 126 }, w_flanged_mace: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 44, tip: 64 } }, heat: 0, face: [1.5, 1.73, 0.1] },   // the six brothers: one body, a weapon each (tools/v2/flat_bake.py; +Y = the head, the origin lies in the fist)
 });
+// BODIES2: the chain smith: the hammer in the right fist (his bought throw is used mirrored: the LEFT hand throws the hook), the hook hanging by its ring from the left. Actor3D.hook = false: it has left the hand (whoever draws the
+// chain asks hookPoint() and fistPoint()). slit = the light behind the slit of his bucket: [y, z, half width, half height] (m, at rest), drawn over it: faceK (motion.js: bright at a wind-up), opt.heat 0..1, never less than `keep`
+Object.assign(CARRIES, {
+  chain_smith: { R: 'w_forge_hammer', L: 'w_chain_hook', grip: { w_forge_hammer: { pos: [-2.2, 13.3, -1.4], rotX: 86, rotY: 0, rotZ: 0, base: 12, tip: 38 } }, hold: { kind: 'hook', scale: 1.25 }, slit: [1.926, 0.105, 0.052, 0.0085], keep: 0.3 },
+});
+/** a layer for what the body holds */
+const holdOf = (rig, h) => (h.kind === 'hook' ? new HookHold(rig, h) : new Hold(rig, h.kind, h));
 const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };
-const FACE_TINT = [0.62, 0.9, 1];
+const FACE_TINT = [0.62, 0.9, 1], SLIT_TINT = [1.5, 0.34, 0.06];
+/** the light in the slit of the smith's bucket: a thin bent band and two brighter spots in it, on the head bone */
+export function slitModel(model, s) {
+  const pos = [], nrm = [], idx = [], band = (x0, x1, h, dz) => { const n = 8, b = pos.length / 3; for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, x = (x0 + x1) / 2 + (x1 - x0) / 2 * u, t = Math.sqrt(Math.max(0.02, 1 - u * u)), z = s[1] + dz - x * x * 5.2; pos.push(x, s[0] + h * t, z, x, s[0] - h * t, z); nrm.push(0, 0, 1, 0, 0, 1); if (i < n) { const k = b + i * 2; idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } } };
+  band(-s[2], s[2], s[3], 0); band(-0.04, -0.018, s[3] * 0.8, 0.002); band(0.018, 0.04, s[3] * 0.8, 0.002);
+  const n = pos.length / 3, j = model.skin.joints.findIndex((q) => /^(mixamorig:?)?head$/i.test(model.nodes[q].name)), joints = new Uint8Array(n * 4), weights = new Float32Array(n * 4); for (let i = 0; i < n; i++) { joints[i * 4] = j; weights[i * 4] = 1; }
+  return { prims: [{ pos: Float32Array.from(pos), nrm: Float32Array.from(nrm), uv: null, joints, weights, idx: Uint16Array.from(idx), image: -1, color: [1, 1, 1] }], bitmaps: [] };
+}
 /** the triangles of a face as a small model of their own (same bones), lit from within when it flashes */
 function faceModel(model, f) {
   const P = model.prims[0], ok = (i) => Math.abs(P.pos[i * 3] - f[0]) < f[3] && Math.abs(P.pos[i * 3 + 1] - f[1]) < f[4] && P.pos[i * 3 + 2] > f[2] - 0.05 && P.nrm[i * 3 + 2] > 0.1, idx = [];
@@ -112,7 +127,8 @@ export class Actor3D {
     this.grasp = 0; if (this.rig.hands !== null) this.rig.hands.a3 = this;   // HANDS: what the hands hold is asked of the body (weapon, off; grasp = 1: something of the scene's own is in the right hand - the whip)
     if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
     if (CY?.heat !== undefined) { for (const p of [this.opt, this.wopt]) { p.heat = 0.5; p.heat = CY.heat; } this.opt.face = CY.face ?? null; }   // PIECE 4
-    if (CY?.hold) { const H = this.rig.hold = new Hold(this.rig, CY.hold.kind, CY.hold); if (H.kind === 'two') H.g = this._g; }
+    if (CY?.hold) { const H = this.rig.hold = holdOf(this.rig, CY.hold); if (H.kind !== 'shield') H.g = this._g; }
+    this.hook = true; this.slit = CY?.slit !== undefined;   // BODIES2
     this.anim.play(asset.clips.idle ? 'idle' : Object.keys(asset.clips)[0], { fade: 0 }); this.anim.update(0);
   }
   /** world matrix for the play world (x right, y up, z into the screen); the model's +Z looks along (dx,dz) */
@@ -134,7 +150,7 @@ export class Actor3D {
   }
   /** the left hand's thing: at the fist, upright in the body's own space, turned over by the clips of TIP (after place()) -> its world matrix */
   offMatrix(M = this.M) {
-    const H = this.rig.hold; if (H !== null && H.kind === 'shield') return mul4(M, H.X, this.offM);   // PIECE 4: the shield has its place from the arm that carries it (oath.js)
+    const H = this.rig.hold; if (H !== null && H.kind !== 'two') return mul4(M, H.X, this.offM);   // PIECE 4: the shield has its place from the arm that carries it (oath.js)
     if (this._handL === undefined) this._handL = this.rig.boneWorld('handL') ?? null; const b = this._handL; if (!b) return null;
     const f = fistOf(this.rig, 'L'), t = this._t, cl = this.anim.cur, T = cl ? TIP[cl.name] : undefined; let a = 0;
     if (T !== undefined) { const u = this.anim.t; for (let i = 0; i < T.length; i += 2) { if (u < T[i]) { const p = i ? T[i - 1] : 0, w = i ? (u - T[i - 2]) / (T[i] - T[i - 2]) : 0; a = p + (T[i + 1] - p) * w; break; } } a *= 0.0174533; }
@@ -144,6 +160,10 @@ export class Actor3D {
   }
   /** world position of a point `cm` along the weapon's +Y axis (after weaponMatrix()) -> out[0..2] */
   weaponPoint(cm, out) { const W = this.WM; out[0] = W[4] * cm + W[12]; out[1] = W[5] * cm + W[13]; out[2] = W[6] * cm + W[14]; return out; }
+  /** BODIES2: the middle of a fist in the world ('L' | 'R'), after place() -> out[0..2]: where a chain or a line ends */
+  fistPoint(side, out, M = this.M) { const W = this.rig.world, o = (this.rig.key.get(side === 'L' ? 'handL' : 'handR') ?? 0) * 16, f = fistOf(this.rig, side), x = W[o + 12] + W[o] * f[0] + W[o + 4] * f[1] + W[o + 8] * f[2], y = W[o + 13] + W[o + 1] * f[0] + W[o + 5] * f[1] + W[o + 9] * f[2], z = W[o + 14] + W[o + 2] * f[0] + W[o + 6] * f[1] + W[o + 10] * f[2]; out[0] = M[0] * x + M[4] * y + M[8] * z + M[12]; out[1] = M[1] * x + M[5] * y + M[9] * z + M[13]; out[2] = M[2] * x + M[6] * y + M[10] * z + M[14]; return out; }
+  /** BODIES2: the ring of the smith's hook in the world while it hangs from his fist (its point, 26 cm lower, with cm = -21) -> out[0..2] */
+  hookPoint(out, cm = 15) { const W = this.offMatrix(); out[0] = W[4] * cm + W[12]; out[1] = W[5] * cm + W[13]; out[2] = W[6] * cm + W[14]; return out; }
   /** what is modelled as it sits on the body at rest (metres): the place joint j has given it now -> this.headM (turn = the clasp swings open about its left end) */
   _worn(M, j, open = 0) {
     const J = this.rig.jm, a = j * 12, t = this._t; t[0] = J[a]; t[1] = J[a + 4]; t[2] = J[a + 8]; t[3] = 0; t[4] = J[a + 1]; t[5] = J[a + 5]; t[6] = J[a + 9]; t[7] = 0; t[8] = J[a + 2]; t[9] = J[a + 6]; t[10] = J[a + 10]; t[11] = 0; t[12] = J[a + 3]; t[13] = J[a + 7]; t[14] = J[a + 11]; t[15] = 1;
@@ -151,6 +171,7 @@ export class Actor3D {
     return mul4(M, t, this.headM);
   }
   draw(cr, M = this.M) {
+    const was = this.opt.heat; let lit = this.faceK; if (this.slit) { if (was > lit) lit = was; if (lit < this.keep) lit = this.keep; this.opt.heat = -1; }   // BODIES2: the smith's slit: no iron of his burns but the light behind it
     if (this.floor !== null) { const t = this.opt.tint, f = this.floor; if (t[0] < f[0]) t[0] = f[0]; if (t[1] < f[1]) t[1] = f[1]; if (t[2] < f[2]) t[2] = f[2]; if (this.faceK < this.keep) this.faceK = this.keep; }
     // PIECE 4: under the helm the head itself is drawn at 0.7 of its size (the hair and the brow stood through the iron)
     const hat = this.head !== null && this.helm && this._jh >= 0, J = this.rig.jm, a = this._jh * 12; if (hat) { const S = this._hj, c = CARRIES[this.asset.id].skull, k = 0.7, y = c[0] * 0.3, z = c[1] * 0.3 - 0.05; for (let i = 0; i < 12; i++) S[i] = J[a + i]; for (let r = a; r < a + 12; r += 4) { J[r + 3] += J[r + 1] * y + J[r + 2] * z; J[r] *= k; J[r + 1] *= k; J[r + 2] *= k; } }
@@ -161,8 +182,9 @@ export class Actor3D {
     }
     if (hat) { for (let i = 0; i < 12; i++) J[a + i] = this._hj[i]; cr.draw(this.head, null, this._worn(M, this._jh), this.opt); }
     if (this.claspG !== null && this._jn >= 0) { const a = this.opt, b = this.copt, h = this.clasp > 1 ? 1 : this.clasp, q = h * h; b.tint[0] = a.tint[0] * (1 - q) + 1.25 * q; b.tint[1] = a.tint[1] * (1 - q) + 0.86 * q; b.tint[2] = a.tint[2] * (1 - q) + 0.46 * q; b.solid = q * 0.74; b.rim = a.rim; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.claspG, null, this._worn(M, this._jn, h), b); }
-    if (this.off) { const W = this.offMatrix(M); if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.off, null, W, b); } }
-    if (this.glow && this.faceK > 0.02 && this.opt.dis === 0) { const g = this.gopt, k = this.faceK * this.opt.alpha; g.tint[0] = FACE_TINT[0]; g.tint[1] = FACE_TINT[1]; g.tint[2] = FACE_TINT[2]; g.alpha = k > 1 ? 1 : k; cr.draw(this.glow, this.rig.jm, M, g); }
+    if (this.off && this.hook) { const W = this.offMatrix(M); if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.off, null, W, b); } }
+    if (this.slit) this.opt.heat = was;
+    if (this.glow && lit > 0.02 && this.opt.dis === 0) { const g = this.gopt, k = lit * this.opt.alpha, C = this.slit ? SLIT_TINT : FACE_TINT; g.tint[0] = C[0]; g.tint[1] = C[1]; g.tint[2] = C[2]; g.alpha = k > 1 ? 1 : k; cr.draw(this.glow, this.rig.jm, M, g); }
   }
 }
 
@@ -196,7 +218,7 @@ export class Cast {
       if (!m.hero) Object.assign(clips, bodyClips(m.model, rig, model, clips));   // PIECE 2: the motions that belong to this body alone
       if (CARRIES[m.model]?.hold || CARRIES[m.model]?.heat !== undefined) Object.assign(clips, oathClips(m.model, rig, clips));   // PIECE 4: Bran is played: his are laid on for a hero too
       for (const a of Object.keys(ALIAS)) if (!clips[a] && clips[ALIAS[a]]) clips[a] = clips[ALIAS[a]];
-      const CY = CARRIES[m.model], fm = CY?.face ? faceModel(model, CY.face) : null;
+      const CY = CARRIES[m.model], fm = CY?.slit ? slitModel(model, CY.slit) : CY?.face?.length === 5 ? faceModel(model, CY.face) : null;
       const gpu = this.cr.add(model, { maxTex: m.tex ? Math.min(m.tex, texCap) : texCap }), glow = fm ? this.cr.add(fm, { mip: false }) : null; if (glow) this.glows.set(m.model, glow);
       this.assets.set(m.model, { glow, id: m.model, model, clips, gpu, height: rig.maxY - rig.minY, joints: model.stats?.joints ?? 0, tris: gpu.tris });
     });

@@ -812,11 +812,29 @@
    "char": "f_bell",
    "step": "model",
    "model": "tripo_h3_1_image_to_3d",
-   "params": "5000",
+   "params": "5000, failed, refunded",
    "ref": "c0c00b65-40a7-43bc-a9de-195d9d5895cc",
    "job_id": "e29de7a1-dc78-4190-907a-004135e80153",
+   "credits": 0
+  },
+  {
+   "char": "f_bell",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "6000, failed, refunded",
+   "ref": "c0c00b65-40a7-43bc-a9de-195d9d5895cc",
+   "job_id": "5d605e48-8dba-40a7-98d3-77d6af2edae2",
+   "credits": 0
+  },
+  {
+   "char": "f_bell",
+   "step": "model",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": "10000, no texture_alignment",
+   "ref": "c0c00b65-40a7-43bc-a9de-195d9d5895cc",
+   "job_id": "f5fffdf6-5e4e-42aa-b449-3c155c2e12c0",
    "credits": 9
   }
  ],
- "credits": 227.25
+ "credits": 236.25
 }

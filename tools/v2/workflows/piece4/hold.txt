@@ -1,0 +1,24 @@
+YOUR LANE: HOLD - from the rail to the card: the smith's chain, the hand that lets go, the four fires, the captain, the oath, the hammer brought home, the post at the inn. You own index.js, storyhost.js, sim.js. Time box 120 minutes. Log: logs/hold.md.
+READ: build_common.txt, round3.txt (hooks for CAST-FX and UI); logs/verify2_worst.md; logs/engine.md, fire_rules.md, gareth.md (REPORT), logs/sim_lines.md (what is still not "in"); sheet 3 (X3, X4), 5.6, 6, 8.1 rows 51 to 93, 8.2 for these rows, 8.4, 8.5, 9, 10.2, 10.4 (the hold, step by step), 11.3, 12 (THE CUT-VERSION TABLE: your law for this round); docs/v2/ENGINE_API.md 16, PLAY_API.md 21.
+
+FIRST: the blockers of verify2_worst.md in your files (25 minutes at most).
+IN THIS ORDER
+1. EVERY ROW TO THE CARD, PLAIN, by minute 75: rows 51 to 93 in the cut version, with the camera rig instead of films, `hold` as a simple held button. chapter5_beats.mjs reaches end4 without "hand". A plain chapter that ends is worth more than one splendid scene.
+2. THE CUT CORRIDOR: the suns cut_1 to cut_4, free every time; Bran stays on his sun until he is called to the next; lesson sun_mark once more, objective walk_fire_cut. The hunter carries the hammer. Loren and Markus wake by the same triggers and are relieved by the called Bran.
+3. THE HOLD, as 10.4 says in seven points, to the letter: presses from before are dropped; pressed = the whip taut to the smith's wrist; nothing touched for 1.5 s counts as taken; the three pages turn by themselves and no press hurries them; letting go too early = the whip slips a hand's breadth, sparks, press again, nothing ends; only after 「그 불은….」 and the bell does the button turn into the fire-pot with its word; from there a release is letGo, and without one it comes by itself after 6 s. Then the pot is shown. Test it with a thumb that is down, up, slips off, hammers, never touches.
+   This is the scene the owner will remember. The camera stays behind the hunter's shoulder. Silence after it: no music, no hammer.
+4. THE SAVE RULE OF THE CHAIN: until done:ev6_let_go a load or a fall goes back to the start of the room and to three waves; the state "chain cut, pot not shown" must not exist.
+5. THE CAPTAIN: he stands at the anvil (one look before the words), the fight is held by ch.boss, he wakes at the door after a fall, ev6_retry says one line, first blow within 12 s; ev6_handover_cut with the shield under the axe; three charges; the kneel; the helm lies on the floor; the long ring; no way out by the map while he is awake.
+6. X4: the anchor bell in both nights (dull, waiting, crossing), six dead and an armour at the door, Osvin's half, 「답한다」, the ring, the way back, the stone.
+7. THE WAY HOME AND THE INN: road_dead with both callers, the hammer on the old anvil, five at the table, the player walks to Bran's post and STANDS there, Bran asleep, level 3, the card end4. Mind the table scene: nobody sits without a chair.
+8. THE FILMS of these rows by the rig (films.js): chain_takes, ember_shown (fallback: one still picture of the open pot), last_stroke, bare_face, captain_rests, osvin_rings, anchor_hammer, asleep: each with its fallback and a touch that skips.
+9. chapter5_play.mjs learns the rest of the way; chapter5_states.mjs the rest of the saves.
+
+PROOF
+ TMPDIR=/dev/shm node tools/v2/chapter5_beats.mjs --out /tmp/claude-0/v4/hold/a (all rows of the cut version, 0 errors, no "hand") ; chapter5_states.mjs ; chapter5_play.mjs --from <ENGINE's save at ev6_rail> --to ev6_post ... helps 0 (the time box may cut it: say how far)
+ play_seedrun.mjs --against ... ; forge_rules_test.mjs ; gareth_states.mjs ; story_check.mjs --piece 1, 2, 4 ; piece_open.mjs --pieces 1,2,4 ; game_check.mjs --only alloc --devices fold_open
+ the card r4 closed, the app closed and opened: he stands in the inn, the chapter list shows it
+LOOK AT, large and as strips: the hold (his fists on the whip, the smith's face, the pot), the shield under the axe, the bare face, the man asleep at his post. A face, a hand, a thing: is each seen when the words speak of it?
+CUT FIRST: 8 (then the plain rig for all), the fallback-lines in 5, both callers in road_dead. NEVER: 1, 3, 4, both halves of the oath, the post at the inn.
+TRAPS: words are turned by a PRESS of attack, and here attack is held: the scene owns the button from its first frame. `ev6_chain_talk` speaks once; if the flag is missing, stepping into `furnace` wakes chain_waves without words. Group memory: chain_waves is left out until the flag stands. callers after a load. `caller` replaces, it never adds. can:playAs.bran stays FALSE.
+TELL THE OTHERS: how BRAN-SWAP hangs in at ev6_loan, ev6_corridor_end, ev6_handover, ev6_gareth_kneel; what STAGE finds for each film; tune.md.

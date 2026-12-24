@@ -43,6 +43,8 @@ api.sheet = async (tiles, o) => {
     for (const m of list) {
       const as = await asset(m.who), W4 = K.CARRIES[m.who] ?? {}, a = new K.Actor3D(as, null, m.bare ? {} : { head: W4.head ? (await prop(W4.head)).gpu : null, clasp: W4.clasp ? (await prop(W4.clasp)).gpu : null }); if (m.helm === 0) a.helm = false; if (m.want && a.rig.hold) a.rig.hold.want = m.want; if (m.bare && a.rig.hold) a.rig.hold.on = false; if (!m.bare) { const C = K.CARRIES[m.who] ?? {}, w = m.weapon ?? C.R; if (w) { const p = await prop(w); a.weapon = p.gpu; { const b = new K.Actor3D(as, m.grip ? { ...p, grip: { ...p.grip, ...m.grip } } : p, {}); a.grip = b.grip; a._g = b._g; if (a.rig.hold) a.rig.hold.g = b._g; } }
         const l = m.off ?? C.L; if (l && l !== 'none') { a.off = (await prop(l)).gpu; }}
+      if (as.slit === undefined) as.slit = W4.slit ? cr.add(K.slitModel(as.model, W4.slit), { mip: false }) : null; if (as.slit && !a.glow) { a.glow = as.slit; a.gopt = { ...a.opt, tint: [1, 1, 1], rim: [0, 0, 0, 0], add: true, solid: 1, heat: -1 }; a.keep = W4.keep; }
+      if (m.hook === 0) a.hook = false; if (m.faceK != null) a.faceK = m.faceK;
       if (m.held && 'offPose' in a) a.offPose = m.held; if (m.heat != null) a.opt.heat = m.heat; if (m.clasp != null && 'clasp' in a) a.clasp = m.clasp;
       a.dx = 1; a.dz = 0; const clip = as.clips[m.clip ?? 'idle']; if (!clip) throw new Error('no clip ' + m.clip); const p = { x: m.x ?? 0, y: 0, z: m.z ?? 0 }, t1 = m.t ?? 0, pre = Math.min(clip.loop ? 1.2 : t1, m.pre ?? 0.6), n = Math.round(pre / DT), v = m.v ?? 0;
       if (m.from) { a.anim.play(m.from[0], { fade: 0, time: m.from[1] }); a.anim.update(0); }

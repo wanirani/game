@@ -13,9 +13,11 @@ export const KIT_TEX = { k_cobble2: { repeat: true }, k_cobworn: { repeat: true 
   k_ashlar: { repeat: true }, k_plaster: { repeat: true }, k_slate: { repeat: true }, k_cobble: { repeat: true }, k_flag: { repeat: true }, k_trim: { repeat: false },
   k_iron: { repeat: true }, k_ironfloor: { repeat: true }, k_soot: { repeat: true }, k_fort: { repeat: true }, k_forgeart: { repeat: false },   // PIECE 4 (lane IRON, tools/v2/envkit_iron_tex.py): forge and fort; forgeart = the chapter's one pack (iron.js ART)
   k_art: { repeat: false },   // PIECE 2: the convent's pictures (props9.js)
+  '../props4/props_atlas': { repeat: false },   // PIECE 4: the fort and its forge = assets/v2/props4/props_atlas.webp
   '../props2/props_atlas': { repeat: false },   // PIECE 2 (DRESS): the convent's furniture = assets/v2/props2/props_atlas.webp, 1024 x 512
   '../props/props_atlas': { repeat: false } };   // 구운 소품 아틀라스 = assets/v2/props/props_atlas.webp (이름이 env 폴더 기준 상대 경로다)
 export const KMATS = {
+  props4: { tex: '../props4/props_atlas', tile: 1, tint: [1, 1, 1] },
   props2: { tex: '../props2/props_atlas', tile: 1, tint: [1, 1, 1] },
   props: { tex: '../props/props_atlas', tile: 1, tint: [1, 1, 1] },          // 구운 소품 아틀라스 (baked.js — uv 는 묶음에 들어 있다)
 

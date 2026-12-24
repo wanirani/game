@@ -1,0 +1,17 @@
+YOUR LANE: SOUND - iron and fire: one hears the forge long before one sees it, and one hears each brother leave. Time box 100 minutes. Log: logs/sound.md.
+READ: build_common.txt, round2.txt; sheet 2.2, 7.4 (the sound column), 8.7, 9 (music, beds, newSounds, reusedMusic), 10.7; docs/v2/SOUND_FEEL.md 15 to 21; logs/bran.md (17 rows bran.*), logs/iron_rules.md and logs/fire_rules.md (event names); src/v2/feel/table.js, src/v2/game/ambience.js.
+
+IN THIS ORDER
+1. THE ANVIL, one voice for the whole chapter: a stroke every 1.1 s, n strokes, a pause of 3 s; n = host.strokes() (7 down to 0). Far at the west gate (-18 dB, low pass 900 Hz), nearer with every place, close in the forge. A relief takes one stroke away in that very round. When Gareth stops, only the bed `deep` for 2 s. After ev6_let_go no hammer in forge_past for the rest of the game. This carries the chapter: make it first and listen to it as pictures of the wave and by the tool.
+2. BLOWS: black iron dull and short (stop 0.03), glowing iron bright with a sizzle (stop 0.06), so that one hears whether it was worth it, without looking. Hook, haul, shield, grate, plates, relief. Rows for ember_knight, chain_smith, gareth in feel/table.js; Bran's stops as 10.7 says. The clasp: 0.14 s, everything else silent for 0.1 s, one high bell note.
+3. BEDS AND MUSIC: src/v2/game/ambience.js :49 rows for west_* and forge_*, :52 `gareth: ['boss_gareth', 'p4_gareth_sent']`, BEDS (fire, chains, wind in the burnt beams; that night horses behind stall doors, bellows, men). The music is chosen from tracks that exist (storyhost.js:23 to :25, ENGINE's file); if ids.music names boss_captain and dawn_road and the table there says boss_gareth, send ENGINE the exact line. After ev6_let_go no music in forge_past.
+4. THE REST OF 8.7, all by formula, no bought file. Those of the breathing fire (warning, gust, split at the shield), the lean, the still fire, the gate, the relief first; those of the great blow (dawn_*) last: they are heard in round 4. The seven notes of the dawn and the seven strokes use one scale.
+5. The first use of a sound is warmed behind the loading screen. The phone's speaker carries nothing under about 150 Hz: every low sound needs an upper part, or it is not there.
+
+PROOF
+ node tools/v2/sound_check.mjs --quick (hits within 6 dB of strength M) ; node tools/v2/sound_bed_check.mjs --piece 4 --files, then --areas west_now,west_past,forge_now,forge_past ; node tools/v2/fx_sound_link.mjs
+ a count in the running game: with 0, 1, 3 and 6 *_sent flags one hears 7, 6, 4 and 1 strokes, and 0 after the captain (game_probe.mjs with flags set)
+ the size: the whole new sound at most 0.4 MB, no new music; ship_add.txt
+CUT FIRST: horses, carters, the dawn notes (then round 4 owes them), the second bed of each place. Never: 1, 2, the warnings of 4.
+TRAPS: hits come in bursts: three voices at most of one kind at a time. A sound behind a wall is quieter, not gone (the captain below the rail). ambience.js is yours, index.js is not: if a hook is missing write the line into your report and use what the scene gives you (host, flags) with `?.`.
+TELL THE OTHERS: the names of all new rows; what each event must carry; what CAST-FX must fire so that picture and sound meet.

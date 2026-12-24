@@ -1,0 +1,23 @@
+YOUR LANE: ENGINE - the story plays: from the fort yard to the rail, on foot, in the running game, and every save goes on. You own src/v2/game/ (index.js and storyhost.js), but not ambience.js. Time box 120 minutes. Log: logs/engine.md.
+READ: build_common.txt, round2.txt; logs/verify1_worst.md; logs/host.md and logs/story.md (REPORT); sheet 2, 3, 5.6, 8.1 rows 1 to 51, 8.2 for these rows, 8.4, 8.5, 9, 10.3, 10.4, 11; docs/v2/ENGINE_API.md 15 and 16. Models: chapter4_beats.mjs, chapter4_page.mjs, chapter4_states.mjs, chapter2_play.mjs, tools/v2/story_walk4.mjs.
+
+FIRST: the blockers of logs/verify1_worst.md in your files (25 minutes at most).
+IN THIS ORDER
+1. THE BEATS IN THE PAGE (30 min): tools/v2/chapter5_beats.mjs after chapter4_beats.mjs, on the routes of story_walk4.mjs: every one of the 93 rows once in the real page, a save after every row, and "hand" where the world or a rule still owes something. Run it at minutes 30, 75 and 110: the list of "hand" is your work list, and for the other lanes the list of what they owe.
+2. ROWS 1 TO 25 clean: the strokes before a word; the pot; the fog; Greta; the ditch; the cart; the slab from both sides; both bells; the map to the ranch and the yard and back.
+3. ROWS 26 TO 43: Rolf goes back to his post and lets him pass; the still fire; the hub; Bran under the gate (person with the clip hold_gate, as a guest for FIRE-RULES in sim.guests); that night Osvin and the stone; the stair; Hadwin I at the anvil and the three white heats; Bran SITS on the stone, seat height 46, his shield across his knees; the hand between them; `caller` sera+bran and his level.
+4. ROWS 44 TO 51: the relief as a scene: a breath, the name, the plate turns (reliefTell: strokes that are left, shot plate_turns), the empty armour stands; the key; the twins; both plates; the door that stays open.
+   A relief is the heart of this chapter. Six times the same handful of seconds must not bore: the first is long, the others at most 2.5 s, and never a stop of the game when another foe still fights.
+5. SAVES CUT IN THE MIDDLE (11.3): tools/v2/chapter5_states.mjs after chapter4_states.mjs. Every beat with "save", every fight of these rows saved, loaded and lost in its middle: he stands somewhere sensible, the group is right, no scene twice, nobody drawn twice. The four shapes of 11.1.
+6. duo.js: an area may have a LIST of rows with `from` and `until` (LANDS :24); the first row whose `from` stands and whose `until` does not is the one. One row as today must behave as today (Sera in the chapel).
+7. Films as plain camera shots (the rig) for ditch_gap, captain_anvil, gate_held_up, collar_told: place, who stands where, seconds. STAGE makes them beautiful in round 4. Lessons appear one at a time and go with the first success.
+8. FOR ROUND 3: leave one place in storyhost.js for the three steps hold, heldBy and the film inside a sequence, and write down in the log how HOLD must hang in.
+9. The touch bot chapter5_play.mjs learns the beats up to row 51 (guard Bran, heats at the anvil, call Bran beside a kneeling man, stand on a plate).
+
+PROOF
+ TMPDIR=/dev/shm node tools/v2/chapter5_play.mjs --from tools/v2/fixtures/saves_p2/e_card_r2_open.json --to ev6_rail --out /tmp/claude-0/v4/engine/walk --max-seconds 540 (go on with --from last): helps 0, page errors 0
+ chapter5_beats.mjs ; chapter5_states.mjs ; piece_open.mjs --pieces 1,2,4 ; story_check.mjs --piece 1, 2, 4 ; game_check.mjs --only alloc --devices fold_open ; chapter4_beats.mjs --sera 1 --from ev4_chapel (or its nearest row) after your change in duo.js
+LOOK AT, large: Bran under the gate; the hand; Bran on the stone; the first relief as a strip of 12 frames; a talk at the anvil. Does he TOUCH the seat, the gate, the breast of the kneeling man? Is a face seen? Do the words stand still long enough?
+CUT FIRST: 7 (then a still camera), 8, the shortening of later reliefs. Never: 2, 3, 4, 5.
+TRAPS: dispatch() starts every sequence that matches. gotoArea and bellCross are the last step of a sequence. A group whose brother went home may not wake again on a return (_stirred, storyhost.js:152). index.js: _keepNight :663, groupLeft :377, group.clear :976. A repair of a condition in src/v2/data is yours, but the words are not. Change a condition in the sheet's table too, and run piece2_sheet_check --piece 4.
+TELL THE OTHERS: the list of "hand" at the end; how a scene inside a fight is held; where saves are missing; what HOLD must know.

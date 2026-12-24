@@ -44,3 +44,5 @@ assets/v2/env/sky_west_past.webp   # main session
 assets/v2/env/k_coals.webp   # main session
 assets/v2/char3d/w_chain_hook.glb   # in the hands (main session)
 assets/v2/char3d/w_hay_fork.glb   # in the hands (main session)
+assets/v2/char3d/chain_smith.glb   # BODIES2
+assets/v2/char3d/greta.glb   # BODIES2

@@ -1,0 +1,19 @@
+ROUND 3 of piece 4 - "the whole chapter, cut version". Four lanes, 120 minutes each. Read build_common.txt first, then this, then your brief, then logs/verify2.md and verify2_worst.md: a finding that names your files is your first work (25 minutes at most).
+
+MUST BE REACHED AT THE END (decision of the main session: it is why this round exists)
+ With ?piece=4, `can:playAs.bran` = false, ON FOOT, helps 0, page errors 0: from the card of chapter 4 to the card end4 (all rows of sheet 8.1 that the cut version has). Bran is called; the four fires are walked behind his shield; Gareth's three charges are met by the call. Then MEND (mend.txt), a second look, and owner app 1.
+ Left for rounds 4 and 5, on purpose: Bran played, his great blow as a picture, the wall of shields in full, films with bodies in motion, the second dressing.
+
+LANES AND FILES (nobody else writes them)
+ FORGE-B   src/v2/world/** · src/v2/env/** · assets/v2/env/** · tools/v2/world_*.mjs, chapter_reach.mjs · docs/v2/AREA_FORMAT.md
+ HOLD      src/v2/game/{index,storyhost,area,chapter,parts,movers,people,duo,films,films2,stagecam,crossing,tavern,lights,anchors,allyshow,piece,saveslots,ambience}.js · src/v2/play/** except motion.js · src/v2/data/** (repairs; never the words) · tools/v2/{chapter5_*,story_check,story_walk4,forge_rules_test,play_rules_test,balance3d,play_bot,gareth_states}.mjs · docs/v2/ENGINE_API.md, PLAY_API.md
+ CAST-FX   src/v2/fx/** · src/v2/game/{cast,magic,nightfx,bossmarks,ultshow,anim,animlib,rope,shadows,feather,stilled}.js · src/v2/play/motion.js · src/v2/char3d/** · assets/v2/char3d/** · src/v2/feel/** (one row for an event of his, no more) · tools/v2/{animlib_*,castenemy_*,body3d_*,body4_*,oath_*,magic_*,fx_*}.mjs · docs/v2/FX.md, ANIM_LIBRARY.md
+ UI        src/v2/ui/** · src/v2/title/** · src/v2/game/hud.js · tools/v2/{ui_*,screens_check,thumb_check,title_*}.mjs · docs/v2/UI_API.md
+ The balance of numbers is NOT this round's: write what you find into logs/tune.md. MEND and BALANCE read it.
+
+THE CONTRACT OF THIS ROUND
+ HOLD lays, for CAST-FX, one hook per moment: `sc.mg?.p4?.(name, obj)` with name = 'fog' | 'thaw' | 'gust' | 'relief' | 'clasp' | 'handover' | 'wall' | 'hold' | 'letGo' | 'forge_out' and one plain object { x, y, z, id, n, k }. CAST-FX writes the method p4 in game/magic.js. Each side works without the other: HOLD plays the plain picture that stands, CAST-FX tries its pictures in the yard (forge_yard.mjs) and in Gareth's hall.
+ HOLD lays, for UI, on the state the HUD reads: st.strokes (seven marks: 1 = he still stands), st.hold = null | { k, word } (the button is held; word = 「불씨통」), st.boss.{ clasp, part, lock }, st.reliefNear (true beside a kneeling man). UI draws them when they are there and tests them with made-up states.
+ FORGE-B keeps all ids and places of the bare plan; MOVED at once in the log.
+ORDER. HOLD has every beat to end4 running, however plain, by minute 75. Then it deepens the hold itself. The touch bot walks from minute 90 on.
+AT THE END: verify3.txt, part A. Then mend.txt. Then verify3.txt, part B.

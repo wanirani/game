@@ -3,15 +3,18 @@
 //   await ensureProps(url)          브라우저: 묶음을 한 번 받는다 (compileEnv 전에)      setPropPack(arrayBuffer)   node 도구: 읽은 파일을 넣는다
 //   bakedDef(name)                  { h, foot:[rx,rz], footH, light, tris } | null        bakedProp(G, name, x, y, z, o)   o = { h, flip, rot, tint, k, lit, c, flicker, tip, tipX, sink }
 // 묶음이 없으면(받기 전·실패) bakedDef 가 null 이라 build.js 가 손으로 짠 저폴리 소품으로 대신한다.
-let PACK = null, LOADING = null, PACK2 = null, LOADING2 = null;
+let PACK = null, LOADING = null, PACK2 = null, LOADING2 = null, PACK4 = null, LOADING4 = null;
 /** 아틀라스의 텍스처 이름. 키트 텍스처는 assets/v2/env/<이름>.webp 로 받으므로 이 이름은 assets/v2/props/props_atlas.webp 를 가리킨다 */
 export const PROP_ATLAS = '../props/props_atlas';
 /** PIECE 2 (DRESS): the second pack, assets/v2/props2/ (the convent's furniture, names r_*, material `props2`). Its geometry comes with the first pack, its picture only with an area that uses one of its things */
 export const PROP_ATLAS2 = '../props2/props_atlas';
-const packOf = (name) => (PACK?.head.props[name] ? PACK : PACK2?.head.props[name] ? PACK2 : null);
+/** PIECE 4: the third pack, assets/v2/props4/ (the fort and its forge: furnace, great anvil, bell, keep, hay wagon; names f_*, material `props4`). Only the areas of chapter 5 ask for it (world/index.js: make(f, true)) */
+export const PROP_ATLAS4 = '../props4/props_atlas';
+const packOf = (name) => (PACK?.head.props[name] ? PACK : PACK2?.head.props[name] ? PACK2 : PACK4?.head.props[name] ? PACK4 : null);
 
 export function setPropPack(buf) { return (PACK = read(buf, 'props')); }
 export function setPropPack2(buf) { return (PACK2 = read(buf, 'props2')); }
+export function setPropPack4(buf) { return (PACK4 = read(buf, 'props4')); }
 function read(buf, mat) {
   const ab = buf instanceof ArrayBuffer ? buf : buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), dv = new DataView(ab);
   if (dv.getUint32(0, true) !== 0x31504e42) throw new Error('props.bin: bad magic');
@@ -29,8 +32,15 @@ export function ensureProps2(url) {
   if (!LOADING2) LOADING2 = fetch(url).then((r) => { if (!r.ok) throw new Error('props2 ' + r.status); return r.arrayBuffer(); }).then(setPropPack2).catch((e) => { LOADING2 = null; throw e; });
   return LOADING2;
 }
+/** the third pack: a missing file is no fault either (every f_* thing has its hand-built shape) */
+export function ensureProps4(url) {
+  if (PACK4) return Promise.resolve(PACK4);
+  if (!LOADING4) LOADING4 = fetch(url).then((r) => { if (!r.ok) throw new Error('props4 ' + r.status); return r.arrayBuffer(); }).then(setPropPack4).catch((e) => { LOADING4 = null; throw e; });
+  return LOADING4;
+}
 export const propPack = () => PACK;
 export const propPack2 = () => PACK2;
+export const propPack4 = () => PACK4;
 export const bakedDef = (name) => packOf(name)?.head.props[name] ?? null;
 export const bakedNames = () => (PACK ? Object.keys(PACK.head.props) : []);
 

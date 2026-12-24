@@ -1,0 +1,21 @@
+YOUR LANE: CAST-FX - iron, fire, fog and relief as pictures, and every body of the chapter seen in a real fight. Time box 120 minutes. Log: logs/cast_fx.md.
+READ: build_common.txt, round3.txt (the hook p4); logs/verify2_worst.md; logs/bodies.md, bodies2.md, bran.md, gareth.md, host.md, iron_rules.md, fire_rules.md (REPORT); sheet 2.2, 5.1 to 5.4, 6, 8.4 (what bodies must do in the films), 10.6; docs/v2/FX.md 7 and 15 to 19; docs/v2/ANIM_LIBRARY.md 18. Models: src/v2/game/magic.js, src/v2/fx/presets.js, game/nightfx.js.
+
+FIRST: findings about people and light in verify2_worst.md (25 minutes at most).
+IN THIS ORDER
+1. EVERY BLOW ANSWERED, SEEN (the owner's first complaint): iron_dull (6 grey sparks, a shake), iron_glow (drops of iron that lie 4 s), seam (the red line along the plates 0.6 s before a strike). A strip of each brother, the smith and Gareth being struck, black and glowing. One must know from the picture alone whether the blow was worth it.
+2. THE RED LANES: hook_line, charge_lane, the anvil's rings, the coals. Readable on black iron floor, on ash, under the fire; never under a body only.
+3. THE BREATHING FIRE: gust (four sheets of flame, at most 90 particles) that splits left and right of the shield; the lamps go thin before; the floor glows after. In it one always sees the hero, Bran and the small foes.
+4. RELIEF: embers go out from the feet up, the armour settles 2 cm, a breath. 0.9 s, quiet. CLASP: a flare out of the collar, seen from the game's camera. ALLY_LAND: half a sun under Bran.
+5. FOG AND THE STILL FIRE: HOST's plain pictures become true ones: fog_wall, fog_part (her light opens a room), still_flame (no motion, one flat colour with a white edge), thaw (red to gold from the ring's side).
+6. THE LITTLE LIGHT: ember_pot, one warm light r 120, the only moving light in that picture; forge_out: when the pot opens, the great forge goes silent and dark round it.
+7. BODIES IN A FIGHT, on the Fold, in motion: six brothers by their weapon and stance, the smith's throw, the captain's walk, charge, stagger and kneel, Greta, Osvin, Hadwin I with the pot. What logs/bodies.md and bodies2.md call "not good yet": the axe near the helm, bending shoulder plates, the shield across Bran's knees, feet of the four with the enemy driver. Hands and feet first.
+8. The wall of shields as a PICTURE for the third charge (2.4 s, sheet 6 and 12): six shields of light, a gold line on the floor, no part white over a fifth of the picture. DAWN makes the great one in round 4; build this so that it can grow.
+
+PROOF
+ node tools/v2/magic_cost.mjs ; node tools/v2/fx_check.mjs ; node tools/v2/fx_sound_link.mjs ; node tools/v2/body3d_check.mjs ; node tools/v2/oath_check.mjs ; node tools/v2/castenemy_check.mjs <each glb you touched> ; node tools/v2/play_motion_check.mjs ; node tools/v2/people_ground.mjs ; node tools/v2/game_check.mjs --only alloc --devices fold_open
+ the older bodies and clips byte-equal
+LOOK AT: strips from the running game (tools/v2/fight_strips.mjs, bran_strips.mjs; oath_look.mjs) at 80 px and large, on fold_open, in copper light and in the dark. The owner's question is yours: 「인물의 비율과 움직임이 왜 이렇게 이상하게 느껴지지?」
+CUT FIRST: 8 (then the plant and one amber ring), 6's dark, the drops' time on the floor. Never: 1, 2, 3.
+TRAPS: a big light hides small foes: owner's complaint. Everything new is warmed behind the loading screen. The room of Gareth has a budget like the bride's: measure with him, Bran, the lane and the fire at once, at most 290,000 triangles. Nothing new per frame.
+TELL THE OTHERS: for DAWN and STAGE: what can be used again; which body must not be seen near.
