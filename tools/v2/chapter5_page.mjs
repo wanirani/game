@@ -34,6 +34,8 @@ export function install5() {
     if (b) { D._geom(); const fl = Math.hypot(c.fx, c.fz) || 1, dx = b.x - c.px, dy = b.hy - 8 - c.py, dz = b.z - c.pz, w = dx * c.fx + dy * c.fy + dz * c.fz, u = (dx * c.fz - dz * c.fx) / fl / w * D.F / D.Vw, v = (dy * fl - (dx * c.fx + dz * c.fz) * c.fy / fl) / w * D.F / D.Vh; o.at = [Math.round((u + 0.5) * 100), Math.round((0.5 - v) * 100), Math.round(w)]; o.in = w > 20 && Math.abs(u) < 0.46 && 0.5 - v > 0.05 && 0.5 - v < D.boxTop; try { D.S = D.S ?? b; const q = D.seen(); o.head = q ? q.S[0] : null; o.clut = q ? q.clut : null; } catch { /* a set picture without a speaker */ } }
     C.pages.push(o); return true;
   };
+  /** the captain at the end of his third part, by his own rules: he kneels before the hunter; then the long ring */
+  C.captain = (what) => { const S = sc.sim, e = S.enemies.find((q) => q.kind === 'gareth' && !q.dead && q.state !== 'dead'), c = S.cap; if (!e || !c || c.e !== e) return false; if (what === 'knell') return S.knell(e); e.active = true; e.hid = false; e.hp = Math.round(e.def.kneelAt * e.def.hp); c.part = 3; c.met = 3; C.put(e.x, e.z, 110, 190); return true; };
   C.putAway = () => { for (const e of sc.sim.enemies) if (e.kind === 'gareth' && !e.dead) { e.dead = true; e.state = 'dead'; e.active = false; } };
   C.twins = () => { const L = [], P = sc.people.list.filter((p) => p.on).map((p) => p.def.model ?? p.id); for (const m of new Set(P)) { const Q = sc.people.list.filter((p) => p.on && (p.def.model ?? p.id) === m); if (Q.length > 1 && !/villager|smith|carter/.test(m) && Q.some((a, i) => Q.some((b, j) => j > i && Math.hypot(a.x - b.x, a.z - b.z) < 900))) L.push(m); }   // (twice within one picture: Osvin at the gate and Osvin at the anvil are never seen together)
     if (sc.ally?.st && P.includes('bran')) L.push('bran (the called one as well)'); return L; };
@@ -92,7 +94,8 @@ const act = async ({ G, ev, name, k, id, s, until, hand }) => {
     for (let n = 0; n < 60; n++) { await ev((g) => window.__c4.fell(g, false), 'chain_waves'); if (n === 0) await ev(() => window.__c4.put(1500, 1900, 0, 120)); await wait(60, 'play.stroke'); if (await heard('play.stroke')) return { how: 'real' }; }
     return { how: 'real', fail: 'he did not strike: ' + JSON.stringify(await ev(() => { const q = window.__v2.scene.sim.mv.smith; return { n: q.n, state: q.state, wait: q.wait, left: window.__c4.group('chain_waves') }; })) };
   }
-  if (k === 'boss' && BOSS[id]) { if (id === 'kneel') await ev(() => window.__c4.putAway()); return hand(BOSS[id][0], BOSS[id][1], 'the fight with the captain is not played by this tool'); }
+  if (k === 'boss' && BOSS[id]) { if (id === 'kneel' || id === 'knell') { const row = id === 'kneel' ? 'ev6_gareth_kneel' : 'ev6_gareth_sent'; if (await ev((w) => window.__c4.captain(w), id)) for (let n = 0; n < 40; n++) { await wait(30); if (await ev((q) => window.__v2.scene.host.st.isDone(q), row)) return { how: 'real', why: 'his health was set, he kneels by his own rules' }; } await ev(() => window.__c4.putAway()); }
+    return hand(BOSS[id][0], BOSS[id][1], 'the fight with the captain is not played by this tool'); }
   return null;
 };
 /** a page with the game of piece 4 open. o as openGame */

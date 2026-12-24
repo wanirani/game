@@ -91,7 +91,9 @@ function compileEnv0(S, { cull = true, fold, flames = false } = {}) {
   // 2) 올린 보도의 밟는 상자를 먼저 (소품·적의 발밑 높이, 바닥 그늘이 이것을 본다)
   for (const P of S.parts) if (P.t === 'pave') W.boxes.push({ x0: P.x, x1: P.x + P.w, z0: P.z, z1: P.z + P.d, y0: (P.y ?? 0) - 2, y1: (P.y ?? 0) + (P.h ?? 7), solid: true, walk: true, kit: true, part: P });
   // 3) 기하 (WORLD-2: first a counting pass - nothing lit, nothing written - to plan which small materials fold into a texture their chunk uses anyway)
+  const FX = G.fx, tagged = !!S.trod, tag = (id) => { for (const k of ['glows', 'pools', 'shadows']) for (let L = FX[k], i = L.length - 1; i >= 0 && L[i].chunk === undefined; i--) L[i].chunk = id; };   // PIECE 4: rooms over one another: a light on the floor knows its chunk, so that it goes when its room is hidden (game/index.js)
   const emit = (G, extra, propTris) => { for (const P of S.parts) {
+    if (tagged && G.fx === FX) tag(G.chunk);
     G.chunk = chunkOf(S, P);
     const y = P.y ?? 0;
     switch (P.t) {
@@ -123,7 +125,7 @@ function compileEnv0(S, { cull = true, fold, flames = false } = {}) {
   let folds = fold === false ? null : fold && typeof fold === 'object' ? fold : S.folds && typeof S.folds === 'object' ? S.folds : null;
   if (fold === 'auto' || (fold !== false && S.folds === 'auto')) { const G0 = new Geo(W, { cull }); G0.cnt = new Map(); G0.fx = { glows: [], pools: [], shadows: [] }; G0.flames = !!flames; G0.round = !!S.wear; emit(G0, [], {}); folds = foldPlan(G0.cnt); }
   G.fold = folds; G.matWash = S.ground ? GROUNDS[S.ground](S) : null;
-  emit(G, extra, propTris);
+  emit(G, extra, propTris); if (tagged) tag(G.chunk);
   W.boxes.push(...extra);
   for (const sp of W.spawns) { const g = groundAt(W, sp.x, sp.z); sp.y = Number.isFinite(g) ? g : 0; }
   W.start.y = groundAt(W, W.start.x, W.start.z);

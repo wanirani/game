@@ -1604,7 +1604,7 @@ export default class V2Game extends Scene {
   /** is a character at (x,y,z) with height hgt inside the view (with a margin)? */
   _seen(m, x, y, z, hgt) {
     const cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw < 30 || cw > (this.W.fog.far ?? 3300)) return false;
-    const cx = m[0] * x + m[4] * y + m[8] * z + m[12], mg = 130 * m[0] + 60;   // margin: about 130 units sideways
+    const cx = m[0] * x + m[4] * y + m[8] * z + m[12], mg = 130 * Math.sqrt(m[0] * m[0] + m[8] * m[8]) + 60;   // margin: about 130 units sideways
     if (cx < -cw - mg || cx > cw + mg) return false;
     const cy0 = m[1] * x + m[5] * y + m[9] * z + m[13], cy1 = cy0 + m[5] * (hgt + 40);
     return !(cy1 < -cw - 20 || cy0 > cw + 60);

@@ -201,7 +201,7 @@ export function forge(era = 'now', flags = {}) {
       id: 'forge_' + era, name: '지하 대장간', wear: era, sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -7 * D, top: [0.02, 0.018, 0.024] },
       fog: now ? { color: [0.075, 0.045, 0.042], near: 1000, far: 3200, max: 0.9 } : { color: [0.12, 0.085, 0.055], near: 1000, far: 3200, max: 0.9 },
       light: now ? { calm: 0.44, ambient: [0.34, 0.29, 0.3], moon: [0.06, 0.06, 0.08], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.5, 0.34, 0.28, 2], rimK: 2.6 } : { ambient: [0.42, 0.355, 0.285], moon: [0.14, 0.12, 0.1], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.56, 0.44, 0.32, 2], rimK: 2.4 },
-      ground: 'forge_' + era, trod: TROD(now, UP, DN).map((t) => ({ ...t, y: t.y + LIFT })), sections, hide, parts: P, decals: decals.map((d) => ({ ...d, y: d.y + LIFT })),
+      ground: 'forge_' + era, trod: TROD(now, UP, DN).map((t) => ({ ...t, y: t.y + LIFT })), sections, hide, parts: P, decals: decals.map((d) => ({ ...d, y: d.y + LIFT, chunk: floorChunk(d) })),
       leans: now ? [] : [{ id: 'seat', x: ST.x, z: ST.z, w: ST.w, d: ST.d, y: 0, h: ST.h, axis: 'x+', run: ST.run, secs: 0.6, when: 'done:ev6_side_clear', flag: 'p4_seat_stone', part: 'seat', top: ST.h }],
       suns: now ? [{ id: 'scale_w', x: 1780, z: 330, r: 70, does: 'plate' }, { id: 'cool_door', x: 2540, z: 1770, r: 70, does: 'door' }, { id: 'arena_n', x: 1500, z: 2380, r: 70, does: 'charge' }, { id: 'arena_s', x: 1500, z: 1760, r: 70, does: 'charge' }, ...[1000, 1330, 1720, 2150].map((z, i) => ({ id: 'cut_' + (i + 1), x: 2900, z, r: 70, does: 'flame', flame: 'f' + (i + 1), off: 'can:playAs.bran' }))] : [],
       plates: now ? [{ id: 'scale', ids: ['scale_w', 'scale_e'], pads: [{ id: 'scale_e', x: 2240, z: 330, r: 70, by: 'hero' }], hold: 1, when: 'done:ev6_scale_clear', flag: 'p4_scale_open' }] : [],
@@ -239,6 +239,9 @@ export function forge(era = 'now', flags = {}) {
     waits: now ? [{ x: 1460, z: 420, face: S, when: 'p4_bran_free' }, { x: 2150, z: 590, face: S, when: 'p4_rolf_sent' }, { x: 2580, z: 960, face: S, when: 'p4_bern_sent' }, { x: 2250, z: 1900, face: S, when: 'p4_corridor_out', talk: 'bran.cooling' }] : [],
   });
 }
+
+/** the chunk a mark on the floor belongs to: the hall lies under the hub, and a stain of the hub must not hang in the air over the captain (game/index.js _decals leaves out what is hidden) */
+const floorChunk = ({ x, z, y }) => (y === FORGE.up ? 'rail' : x > 2690 ? 'corridor' : y === FORGE.down ? (x > 2140 ? 'cooling' : 'deep') : x < 880 ? 'guard' : z < 500 || x > 1640 ? 'grounds' : 'hub');
 
 /** the finished area, every height LIFT higher */
 function lifted(a) {

@@ -32,3 +32,4 @@ FROM THE MAIN SESSION (16:48 UTC, looked at your films of 16:45: the bare face, 
 - the burning chain in chain_takes reads as a row of orange lumps; if a real link shape costs little (flat rings, every second one turned by 90 degrees), do it; if not, leave it.
 - last_stroke: the black behind the two in the door is right for the moment, keep it.
 - the 13 rows for SHOTS are in storyhost.js since 16:46.
+- your finding 3 (_seen) is in index.js since 16:55 (margin by the length of the first row, so sideways cameras are right too): men in front of a camera that looks south or east are drawn.
