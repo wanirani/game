@@ -148,7 +148,7 @@ export class ForgeFx {
   // the breathing fire: four sheets across the way. Bodies in it are left free: before them only low flames stand; before a shield the fire goes to both sides
   _fireTick(f, dt, S, F, fx) {
     const q = f.q, h = S.hero, dz = q.z - h.z; const on = q.k > 0.05, warn = q.state === 'warn', to = warn ? 0.4 : on ? 0.62 : 1; f.dim += (to - f.dim) * Math.min(1, dt * 9); for (let i = 0; i < f.lamps.length; i++) f.lamps[i].r = f.r0[i] * f.dim;
-    f.hot = on ? Math.min(1, f.hot + dt * 3) : Math.max(0, f.hot - dt / 2.6); f.row.i = (q.k * 1.7 + 0.35 * f.hot) * (0.92 + 0.08 * Math.sin(S.time * 23)); if (dz > 1100 || dz < -420 || h.x < q.x0 - 700 || h.x > q.x1 + 700) return;
+    f.hot = on ? Math.min(1, f.hot + dt * 3) : Math.max(0, f.hot - dt / 2.6); f.row.i = (q.k * 1.7 + 0.35 * f.hot) * (0.92 + 0.08 * Math.sin(S.time * 23)); if (dz > 1100 || dz < -420 || h.x < q.x0 - (q.whole === true && S.hold ? 1200 : 700) || h.x > q.x1 + 700) return;   // (a talk may show it from the far end of the rail)
     const w = q.x1 - q.x0, g = q.gy ?? 0, p = q.split; if (warn && rnd() < dt * 26) F.emit(ASHES, q.x0 + w * rnd(), g, q.z, 0, 1, 0, 1, g); if (!on) return;
     f.a += dt * q.k * (dz > 420 ? 70 : dz < -60 ? 90 : 190); let n = f.a | 0; if (n > 6) n = 6; f.a -= n; if (f.a > 2) f.a = 2; fx.source(4);
     for (let i = 0; i < n; i++) {

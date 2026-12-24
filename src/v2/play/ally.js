@@ -101,7 +101,7 @@ export function pressCall(S, h) {
     pay(S, C, i); C.open = false; C.held = true; S._aimL = null;
     if (bran) aimAt(S, C); C.due = bran ? BRAN.at + S.ldt : -1; C.sure = false;
     if (!bran && S.lits.length > 0) S._aimL = aimLight(S);
-    S._startAct(h, 'call'); S.emit('call', h, C.list[i], 'start'); return true;
+    C.pick = i; S._startAct(h, 'call'); S.emit('call', h, C.list[i], 'start'); return true;   // (the last one called stays on the button, sheet 8)
   }
   if ((freeFor(S, C, i) || h.reso >= 1) && h.callCd <= h.bufS) return false;   // (his rest is as good as over: the press waits for it)
   for (let j = 0; j < C.n; j++) if (j !== i && able(S, C, j)) { C.open = true; C.held = true; C.due = -1; S._aimL = null; S._startAct(h, 'call'); return true; }
@@ -161,12 +161,14 @@ function look(S, C, A, h, dt) {
   let kind = 0, near = null, bd = BRAN.reach * BRAN.reach, bi = -1, si = -1; for (let i = 0; i < C.n; i++) if (C.list[i] === 'bran') bi = i; else if (C.list[i] === 'sera') si = i;
   if (bi >= 0) {
     const M = S.sunMarks; for (let i = 0; i < M.length; i++) { const m = M[i]; if (m.off || (A.on && A.mark === m.id)) continue; if (m.y !== undefined && Math.abs(m.y - h.y) > 90) continue; const dx = m.x - h.x, dz = m.z - h.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; near = m; kind = 1; } }
-    const E = S.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (!(e.kneelRelief > 0) || e.dead || e.state === 'dead' || e.id === C.served || Math.abs(e.y - h.y) > 90) continue; const dx = e.x - h.x, dz = e.z - h.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; near = e; kind = 2; } }
+    let kd = BRAN.reach * BRAN.reach;   // (a brother who kneels goes before any mark: he gets up again, a plate does not walk away)
+    const E = S.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (!(e.kneelRelief > 0) || e.dead || e.state === 'dead' || e.id === C.served || Math.abs(e.y - h.y) > 90) continue; const dx = e.x - h.x, dz = e.z - h.z, d = dx * dx + dz * dz; if (d < kd) { kd = bd = d; near = e; kind = 2; } }
     if (near !== null && !S.clearLine(h.x, h.z, near.x, near.z, h.y + 70)) { near = null; kind = 0; bd = 1e12; }
   }
   C.near = near; C.kind = kind;
   if (si >= 0 && --C.look <= 0) { C.look = 4; C.ld = 1e12; if (S.stand !== null) C.ld = 0; else if (S.lits.length > 0 && aimLight(S) !== null) C.ld = S._ld * S._ld; }
-  const w = bi >= 0 && S.callFree === true ? bi : kind > 0 && (si < 0 || bd <= C.ld) ? bi : si >= 0 && C.ld < 1e11 ? si : C.pick;
+  const g = S.cap ? S.cap.e : null, cap = g !== null && g !== undefined && g.active && !g.dead && g.state !== 'dead';   // (while the captain is awake the button is Bran's: his shield is the only answer to the charge)
+  const w = bi >= 0 && (S.callFree === true || cap) ? bi : kind > 0 && (si < 0 || bd <= C.ld) ? bi : si >= 0 && C.ld < 1e11 ? si : C.pick;
   if (w === C.who) { C.wish = w; C.wishT = 0; } else if (w !== C.wish) { C.wish = w; C.wishT = 0; } else { C.wishT += dt; if (C.wishT > 0.12) { C.who = w; C.wishT = 0; } }
 }
 /** the hero carries what the button and the rest of the rules read: the rest of the one a press calls */

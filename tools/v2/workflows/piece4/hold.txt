@@ -67,3 +67,9 @@ Mended by MAIN after 17:00 (do not undo): the seat stone and coal (env/forgegen2
 
 FROM MAIN, 17:57 UTC. Read logs/main_fixes.md and logs/verify2_look.md (V1 to V9) and logs/verify2_play.md now. In already, do not do them again: V1, V2, V3, V4, V5, V6, V8, V9. Yours: V7 (src/v2/play/ally.js `round()`: his own solid box hides the two nearest foes from him; the tried edit stands there; bran_rules, call_rules, forge_rules after it).
 When your acts run through and there is time left, the captain's numbers (gareth.js is yours): 보통, usual player, one try without --revive: 80 % won in 152 s, he loses 129 % of his health; aim at least 95 % (with the draughts and the call he has) and 170 to 210 s; a beginner wins within four tries (now 5 % a try). V7 comes first: Bran's wave then reaches more. Longer by what he DOES (a breath, a walk, a third charge asked for), never by health; softer by what one blow takes, not by slower wind-ups. If you have no time for it, say so in your REPORT: the MEND lane takes it.
+
+
+MAIN SESSION, 18:27 UTC (read this before you touch the pages of ev6_rail and ev6_fog):
+- `p4.rail` (its picture) and the corridor's fire BEFORE the chain is cut are mine, I am at them now: the sheet says "fire without a pause" until p4_chain_cut, and the code let it breathe from the first minute on. New: a flame row may carry `whole: true` (play/movers.js flame(), world/forge.js row `flames`), and forgefx draws it. Leave both alone. "Kael outside" on that page is wanted: what he thinks is shown, not he.
+- `ev6_fog` page Sera ("not there") is yours.
+- The mist now thins while somebody speaks (movers.js), the sky closes behind the camera (index.js _sky), `p4.captain` page 3 has a new picture (films4b.js).

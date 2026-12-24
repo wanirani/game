@@ -108,6 +108,7 @@ export function forge(era = 'now', flags = {}) {
       add('corridor', n0 === n1 ? floor(2700, z0, 400, d, y0, 'ironfloor', { thick: 60 }) : stairs(2700, z0, 400, d, 'z-', y1, y0 - y1, n1 - n0));
       if (n0 === n1) { const a = i === 1 ? z0 : (DESCENT[i - 2][0] + z0) / 2, b = i === DESCENT.length - 1 ? z1 : (z1 + DESCENT[i + 1][0]) / 2; add('corridor', dark(wall(3100, a, 40, b - a, 'L', { y: y0 - 40, h: 300 }))); const a2 = Math.max(a, 900), b2 = Math.min(b, 2295); if (b2 > a2) add('corridor', dark(wall(2664, a2, 36, b2 - a2, 'R', { y: y0 - 40, h: 300 }))); }
     }
+    if (!flags.p4_chain_cut) add('corridor', solid(2700, 975, 400, 50, UP, 420));   // the first fire stands without a pause: whoever rolls into it is stopped in it and thrown back (nobody is in the corridor before the chain is cut)
     add('corridor', low(2700, 664, 440, 36, UP), dark(wall(2700, 2400, 440, 40, 'F', { y: DN })), ...[1000, 1330, 1720, 2150].flatMap((z) => [deco('firevent', 2800, corridorY(z), z, { hot: ch }), deco('firevent', 3000, corridorY(z), z, { hot: ch })]), L(2900, DN + 200, 2360, 420, [0.6, 0.5, 0.5], 0.6));
   }
 
@@ -209,7 +210,7 @@ export function forge(era = 'now', flags = {}) {
       suns: now ? [{ id: 'scale_w', x: 1780, z: 330, r: 70, does: 'plate' }, { id: 'cool_door', x: 2540, z: 1770, r: 70, does: 'door' }, { id: 'arena_n', x: 1500, z: 2380, r: 70, does: 'charge' }, { id: 'arena_s', x: 1500, z: 1760, r: 70, does: 'charge' }, ...[1000, 1330, 1720, 2150].map((z, i) => ({ id: 'cut_' + (i + 1), x: 2900, z, r: 70, does: 'flame', flame: 'f' + (i + 1), off: 'can:playAs.bran' }))] : [],
       plates: now ? [{ id: 'scale', ids: ['scale_w', 'scale_e'], pads: [{ id: 'scale_e', x: 2240, z: 330, r: 70, by: 'hero' }], hold: 1, when: 'done:ev6_scale_clear', flag: 'p4_scale_open' }] : [],
       grates: now ? [[960, 590], [1095, 710], [960, 830]].map(([x, z], i) => ({ id: 'g' + (i + 1), x, z, w: i === 1 ? 150 : 180, d: 24, up: 1.6, down: 1.2, warn: 0.8, dmg: 12, when: '!p4_seat_stone', ...(i > 0 ? { chunk: 'gateway' } : {}) })) : [],
-      flames: now ? [1000, 1330, 1720, 2150].map((z, i) => ({ id: 'f' + (i + 1), x0: 2700, x1: 3100, z, d: 120, y: corridorY(z), on: 1.6, off: 1.4, warn: 0.5, dmg: 14, push: 60, when: '!p4_corridor_out', ...(i === 3 ? { last: true } : {}) })) : [],
+      flames: now ? [1000, 1330, 1720, 2150].map((z, i) => ({ id: 'f' + (i + 1), x0: 2700, x1: 3100, z, d: 120, y: corridorY(z), on: 1.6, off: 1.4, warn: 0.5, dmg: 14, push: 60, when: '!p4_corridor_out', ...(i === 3 ? { last: true } : {}), ...(flags.p4_chain_cut ? {} : { whole: true }) })) : [],
       stillFires: now ? [{ id: 'r1', x: 826, z: 1080, w: 48, d: 150, y: 0, h: 150, flag: 'p4_hall_thaw', part: 'still_fire' }] : [],
       heats: now ? [] : [{ id: 'clasp', x: AX - 75, z: AZ - 45, w: 150, d: 90, y: DN, when: 'done:ev6_smith', flag: 'p4_clasp_set' }],   // the white heat on the great anvil (PLAY_API 21); y = the floor of the hall
     },

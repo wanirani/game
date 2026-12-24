@@ -157,8 +157,9 @@ function parted(S, q) {
 function flame(S, q, dt) {
   const h = S.hero; if (q.state === 'out') { q.k = Math.max(0, q.k - dt / FIRE.down); q.split = null; return; }
   if (!q.on) { q.state = 'off'; q.t = 0; q.wk = 0; q.n = 0; q.split = null; q.k = Math.max(0, q.k - dt / FIRE.down); return; }
-  q.split = parted(S, q); if (S.hold) return;
-  const own = S.kit.id === 'bran', last = q.last === true && own, a = q.off - q.warn, c = q.off, was = q.state; q.t += dt; if (last) q.t = c; else if (q.t >= c + q.secsOn) q.t -= c + q.secsOn;   // (the last fire has no pause for him who can hold it; for the hunter it breathes like the others)
+  q.split = parted(S, q); if (q.whole === true && q.state !== 'on') { q.state = 'on'; q.wk = 0; q.k = 1; q.held = 0; q.told = false; }   // (whole: a fire without a pause, until the count's chain is cut: nobody passes; it stands from the first moment on, in a talk too)
+  if (S.hold) return;
+  const own = S.kit.id === 'bran', last = q.last === true && own, a = q.off - q.warn, c = q.off, was = q.state; q.t += dt; if (last || q.whole === true) q.t = c; else if (q.t >= c + q.secsOn) q.t -= c + q.secsOn;   // (the last fire has no pause for him who can hold it; for the hunter it breathes like the others)
   q.state = q.t < a ? 'off' : q.t < c ? 'warn' : 'on'; q.wk = q.state === 'warn' ? (q.t - a) / q.warn : 0;
   if (q.state !== 'on') { q.k = Math.max(0, q.k - dt / FIRE.down); return; }
   if (was !== 'on') { q.held = 0; q.told = false; } q.k = Math.min(1, q.k + dt / FIRE.up);
