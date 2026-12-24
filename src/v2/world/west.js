@@ -60,7 +60,7 @@ export function west(era = 'now', flags = {}) {
     L(780, UP + 160, 2150, 520, now ? [0.55, 0.62, 0.95] : HONEY, now ? 0.45 : 0.7));
   if (!now) add('yard', deco('fortlamp', 560, UP, 2370, { side: 1 }), solid(550, 2360, 20, 20, UP), L(586, UP + 118, 2350, 420, HONEY, 1.1));
   // ── the ditch and what lies over it ──
-  add('ditch', deco('ditch', 750, UP, ZN, { w: 3300, d: ZF - ZN, dep: 260 }));
+  add('ditch', deco('ditch', 750, UP, ZN, { w: 3300, d: ZF - ZN, dep: 260 }), deco('brokenedge', 750, UP, ZF, { w: 1980, dir: -1, seed: 7, mat: 'soil' }));   // DRESS: the far lip hangs over, torn, roots in it (it was cut with a ruler from one side of the picture to the other)
   if (now && !over) add('ditch', shut(-60, ZF - 4, 1620, 8));   // a jump with two rolls in the air carries 365 of 360: the far lip is shut until the slab lies
   if (over) add('ditch', { t: 'floor', x: SL.x, z: SL.z + SL.run, w: SL.w, d: SL.d, y: SL.top, thick: 34, mat: 'stone', state: 'p4_slab_over', lean: 'slab', kit: { mat: now ? 'fortburnt' : 'fortstone', cell: 80, ends: false, skirt: false } });
   // ── the yard, far side: the fort's face, the letter on it, the stair down ──

@@ -207,8 +207,8 @@ export class ForgeFx {
     UV.u0 = g.u0; UV.u1 = g.u1; UV.v0 = UV.v1 = (g.v0 + g.v1) / 2; C[0] = col[0]; C[1] = col[1]; C[2] = col[2]; C[3] = al; C[4] = 1; b.quadC(P, UV, C, mode, 0, bias);
   }
   /** DRESS: heat in the joints of the floor from x0 to x1 (it was one ruler line across the way): SEAM pieces, each a little nearer or farther, thicker or thinner, with an ember where some of them meet; it never breaks off, so the edge reads as before */
-  _seam(b, g, x0, x1, z, w, y, col, al, bias, sd) {
-    const l = (x1 - x0) / SEAM; let pz = z + (hsh(sd * 7.3) - 0.5) * 11; for (let i = 0; i < SEAM; i++) { const q = hsh(sd * 7.3 + i + 1), x = x0 + l * i, nz = z + (q - 0.5) * 11; this._band(b, g, x, pz, w * (0.5 + 0.8 * hsh(sd * 3.1 + i * 1.7)), x + l, nz, w * (0.5 + 0.8 * hsh(sd * 3.1 + (i + 1) * 1.7)), y, col, al * 0.9, 0, bias); if (q > 0.45 && i < SEAM - 1) this._pool(b, g, x + l, y, nz, 14 + 26 * q, 8 + 8 * q, col, al * 0.6 * q, 0, bias); pz = nz; }
+  _seam(b, g, x0, x1, z, w, y, col, al, bias, sd, lo = 0.5) {   // lo: how thin it may get between two embers (1 = an even line)
+    const l = (x1 - x0) / SEAM, up = 1.45 - lo; let pz = z + (hsh(sd * 7.3) - 0.5) * 11, pw = w * (lo + up * hsh(sd * 3.1)); for (let i = 0; i < SEAM; i++) { const q = hsh(sd * 7.3 + i + 1), x = x0 + l * i, nz = z + (q - 0.5) * 11, e = hsh(sd * 3.1 + (i + 1) * 1.7), nw = w * (lo + up * e * e); this._band(b, g, x, pz, pw, x + l, nz, nw, y, col, al * 0.9, 0, bias); if (e > 0.5 && i < SEAM - 1) this._pool(b, g, x + l, y, nz, 12 + 26 * e, 7 + 8 * e, col, al * 0.6 * e, 0, bias); pz = nz; pw = nw; }
   }
   /** a red lane: a dark ground, two bright edges, it fills from the thrower's side, arrows run along it */
   _lane(b, g, gi, x, y, z, dx, dz, len, half, k, al, col) {
@@ -225,7 +225,7 @@ export class ForgeFx {
     const c = this.chain; if (c.lane > 0.02 && this._seen(c.lx, c.lz, tx, tz)) this._lane(b, g, gi, c.lx, c.gy + 1.3, c.lz, c.ldx, c.ldz, c.len, 18, c.k, c.lane, LANE);
     for (let i = 0; i < this.fires.length; i++) {   // the floor glows where the fire was; before it comes a red breath runs in the grating
       const f = this.fires[i], q = f.q; if (!this._seen((q.x0 + q.x1) / 2, q.z, tx, tz)) continue; const y = (q.gy ?? 0) + 1.2, wk = q.state === 'warn' ? q.wk : 0, al = Math.max(f.hot * 0.34, wk * (0.5 + 0.2 * Math.sin(t * 22))); if (al < 0.02) continue; const h = q.d / 2;
-      this._band(b, g, q.x0, q.z, h * 1.5, q.x1, q.z, h * 1.5, y, EMBER_D, al * 0.8, 0, 5); for (let j = 0; j < 4; j++) this._seam(b, g, q.x0 + 6, q.x1 - 6, q.z + (j - 1.5) * q.d * 0.27, 9, y, EMBER, al, 6, i * 4 + j); if (wk > 0) for (let s = -1; s < 2; s += 2) this._seam(b, g, q.x0, q.x1, q.z + s * h, 6, y, LANE, wk, 7, i * 2 + s + 40);
+      this._band(b, g, q.x0, q.z, h * 1.5, q.x1, q.z, h * 1.5, y, EMBER_D, al * 0.8, 0, 5); for (let j = 0; j < 4; j++) this._seam(b, g, q.x0 + 6, q.x1 - 6, q.z + (j - 1.5) * q.d * 0.27, 9, y, EMBER, j % 3 === 0 ? al : al * 0.7, 6, i * 4 + j, j % 3 === 0 ? 0.5 : 0.12); if (wk > 0) for (let s = -1; s < 2; s += 2) this._seam(b, g, q.x0, q.x1, q.z + s * h, 6, y, LANE, wk, 7, i * 2 + s + 40);
     }
     const p = this.cap; if (p !== null && p.e) {
       for (let i = 0; i < 2; i++) { const r = this.ringR[i]; if (r > 0) this._ring(b, g, p.ax, p.rings[i].y + 1.3, p.az, r); }

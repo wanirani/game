@@ -175,7 +175,7 @@ function begin(S, e, c, id) {
 }
 /** the sun of the hall he stands by, or a cell: only then the first charge comes */
 function ready(S, h) { if (h.reso >= 1) return true; const M = S.sunMarks; if (M) for (let i = 0; i < M.length; i++) { const m = M[i]; if (m.off) continue; const dx = m.x - h.x, dz = m.z - h.z; if (dx * dx + dz * dz < 52900) return true; } return false; }
-function due(S, c, h) { if (c.must || c.first === 'charge') return true; if (c.part === 1) return c.since === c.count ? c.count >= 5 || (c.count >= 3 && ready(S, h)) : c.since >= 3; return c.part === 2 ? c.since >= 2 : c.since >= (c.missed > 0 ? 1 : c.met === 2 && S.kit.id === 'bran' && S.bran.rays < TUNE.bran.rays ? 4 : 2); }
+function due(S, c, h) { if (c.must || c.first === 'charge') return true; if (c.part === 1) return c.since === c.count ? c.count >= 5 || (c.count >= 3 && ready(S, h)) : c.since >= 3; return c.part === 2 ? c.since >= 2 : c.since >= (c.missed > 0 ? 1 : c.met === 2 && S.kit.id === 'bran' && S.bran.rays < TUNE.bran.rays ? 4 : 3); }   // (III: three blows between two charges; it was two and the last quarter was over in half a minute - BALANCE, round 5)
 /** Bran stands in the lane, before or close behind the hunter: whoever of the two the charge reaches first, it is the shield it runs into (ally.js alone covers nobody who stands nearer to the foe than he does) */
 function covered(S, e, a) {
   const A = S.ally; if (A === undefined || !A.on || A.state !== 'stand' || A.taken) return false;
@@ -238,6 +238,6 @@ function bar(S, e, o) {
 }
 
 registerKind('gareth', { name: '가레스', model: 'gareth', weapon: 'w_great_axe', height: 2.4, material: 'armor', boss: true, hp: 3800, r: 26, speed: 74, stride: 88, turn: 3.4, weight: 1, stun: 0, poise: true, standoff: 100, steps: true, dieT: 2.4, attacks: Object.values(P2), meetGap: 62, openT: 4, hover: 0,
-  shut: 0.45, open: 1.65, stuck: 1, back3: 14, locks: Object.freeze([0.6, 0.25]), cracks: 6, wallOpen: 2, parryOpen: 1.5, kneeT: 1.8, wallT: 2.4, inner: 115, hem: 140, atAnvil: 112, runUp: 230, breath: 0.75, keep: 0.67, keepRed: 0.5, kneelAt: 0.04, kneelWait: 12, rises: false, sway: Object.freeze([0.95, 1.55]), trails: true, arena: Object.freeze([-600, 600, -680, 380]),
+  shut: 0.45, open: 1.65, stuck: 1, back3: 14, locks: Object.freeze([0.6, 0.25]), cracks: 6, wallOpen: 2.6, parryOpen: 2.2, kneeT: 1.8, wallT: 2.4, inner: 115, hem: 140, atAnvil: 112, runUp: 230, breath: 0.75, keep: 0.67, keepRed: 0.5, kneelAt: 0.04, kneelWait: 12, rises: false, sway: Object.freeze([0.95, 1.55]), trails: true, arena: Object.freeze([-600, 600, -680, 380]),
   top, tick, armor, floor, onGuard, onOath, onHurt, onHaul, onWall, onFall, bar,
   clips: { idle: 'idle_combat', walk: 'brute_walk', hurt: 'block_hit', stagger: 'stagger', death: 'relieved', kneel: 'relieve', hauled: 'relieve', meet: 'press' } }, ai);

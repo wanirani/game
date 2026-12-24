@@ -71,22 +71,23 @@ const R4 = (id, label, room, start, sp, aim, o = {}) => ({ id, label: label.padE
 // (MEND, 24 Dec) real(area, group, flags): the row is played in its real room with the rows of world/west.js or forge.js, from the place where the story wakes them. The others stay on a plain floor
 const F0 = { p2_open: true, p4_open: true, p4_pot_given: true, whip_left: true, whip_tempered: true, p4_slab_over: true }, F1 = { ...F0, p4_seat_stone: true }, F2 = { ...F1, p4_clasp_set: true, p4_rolf_sent: true, p4_bran_free: true, p4_scale_open: true }, F3 = { ...F2, p4_ian_sent: true, p4_dit_sent: true, p4_bern_sent: true, p4_chain_cut: true }, F4 = { ...F3, p4_loren_sent: true, p4_markus_sent: true, p4_corridor_out: true, p4_gareth_sent: true };
 const real = (area, g, flags, o = {}) => ({ area, g: [g], flags, ...o });
+// (BALANCE, round 5) rest: 1 = a candle or a full heal really stands between this fight and the next: ranch_rest, hub_rest (both years), cool_rest, the two candles of the end. None after the yard, the forge of 1697 and its chain
 export const STEPS4 = [
   R4('road_bones', 'fog road: 2 + 2 soldiers', [1200, 420], [260, 210], [...by(SK, 0, 0, [560, 150], [600, 280]), ...by(SK, 1, 0, [720, 150], [740, 290])], 12),
   R4('road_ghosts', 'fog road: 1 + 2 + 2 ghosts', [1200, 420], [260, 210], [...by('grave_ghost', 0, 0, [560, 210]), ...by('grave_ghost', 1, { left: 1 }, [640, 100], [700, 300]), ...by('grave_ghost', 2, { left: 1 }, [640, 330], [720, 130])], 11, { call: 1, rest: 1 }),
-  R4('ranch_chain', 'ranch: the first chain smith', [900, 520], [240, 260], [[SM, 560, 260, 0, undefined, { face: [-1, 0] }]], 16, { call: 1 }),
+  R4('ranch_chain', 'ranch: the first chain smith', [900, 520], [240, 260], [[SM, 560, 260, 0, undefined, { face: [-1, 0] }]], 16, { call: 1, rest: 1 }),
   R4('cart_corpses', 'HOLD cart 1697: 5 + 5 corpses', [1000, 560], [300, 280], [...by(PC, 0, 0, [560, 160], [600, 260], [600, 360], [560, 440], [520, 300]), ...by(PC, 1, { left: 2 }, [820, 200], [840, 300], [820, 400], [900, 240], [900, 360])], 26, { rest: 1 }),
-  R4('yard_smiths', 'HOLD yard: 2 chain smiths', undefined, [750, 2740], undefined, 26, real('west_now', 'yard_smiths', F0, { call: 1, rest: 1 })),
+  R4('yard_smiths', 'HOLD yard: 2 chain smiths', undefined, [750, 2740], undefined, 26, real('west_now', 'yard_smiths', F0, { call: 1 })),
   R4('post_rolf', 'ROLF kneels and goes home', undefined, [450, 980], undefined, 14, real('forge_now', 'post_rolf', F0, { call: 1, goal: 'home', rest: 1 })),
   R4('gate_rush', 'HOLD gate: 4 + 4 + 4 bats + 4', undefined, [1290, 240], undefined, 45, real('forge_now', 'gate_rush', F0, { call: 1, rest: 1, guests: [['bran', 1375, 522]] })),
   R4('side_dead', '1697: 4 soldiers 3 bats', undefined, [1200, 440], undefined, 14, real('forge_past', 'side_dead', F0)),
   R4('stair_armor', 'ELITE landing: grave armour', undefined, [1000, 1345], undefined, 28, real('forge_past', 'stair_armor', F1, { rest: 1 })),
-  R4('forge_dead', '1697 anvil: 2 corpses 1 mage', undefined, [1500, 1990], undefined, 16, real('forge_past', 'forge_dead', F1, { rest: 1 })),
+  R4('forge_dead', '1697 anvil: 2 corpses 1 mage', undefined, [1500, 1990], undefined, 16, real('forge_past', 'forge_dead', F1, { })),
   R4('coal_bones', 'he falls among them: 4 soldiers', [900, 460], [260, 230], by(SK, 0, 0, [430, 200], [430, 270], [490, 210], [490, 280]), 8, { ...CALL, full: 1 }),
   R4('rolf_again', 'ROLF is relieved', [900, 460], [260, 230], [bro('rolf', 540, 230)], 9, { ...CALL, rest: 1 }),
   R4('post_twins', 'HOLD the twins', [1000, 560], [280, 280], [bro('ian', 640, 320), bro('dit', 570, 260)], 28, { ...CALL, rest: 1 }),
   R4('post_bern', 'HOLD Bern and a smith', undefined, [2060, 1000], undefined, 26, real('forge_now', 'post_bern', { ...F2, p4_ian_sent: true, p4_dit_sent: true }, { ...CALL, rest: 1 })),
-  R4('chain_waves', 'HOLD chain 1697: 10 c. 2 smiths', [1100, 600], [500, 300], [...by(PC, 0, 0, [240, 240], [240, 360], [800, 300], [800, 200]), ...by(PC, 1, { left: 1 }, [820, 240], [820, 360], [220, 300], [220, 400]), ...by(PC, 2, { left: 1 }, [820, 180], [220, 240]), [SM, 260, 300, 1, undefined, { left: 1 }], [SM, 860, 300, 2, undefined, { left: 1 }]], 55, { call: 1, rest: 1 }),
+  R4('chain_waves', 'HOLD chain 1697: 10 c. 2 smiths', [1100, 600], [500, 300], [...by(PC, 0, 0, [240, 240], [240, 360], [800, 300], [800, 200]), ...by(PC, 1, { left: 1 }, [820, 240], [820, 360], [220, 300], [220, 400]), ...by(PC, 2, { left: 1 }, [820, 180], [220, 240]), [SM, 260, 300, 1, undefined, { left: 1 }], [SM, 860, 300, 2, undefined, { left: 1 }]], 55, { call: 1 }),
   R4('gap_bats', 'the gap: 7 bats', undefined, [1480, 1150], undefined, 8, real('forge_now', 'gap_bats', F3, CALL)),
   R4('corridor_bones', 'BRAN: 5 soldiers in a row', [1100, 400], [240, 200], by(SK, 0, 0, [560, 80], [560, 140], [560, 200], [560, 260], [560, 320]), 10, { hero: 'bran' }),
   R4('post_loren', 'BRAN: Loren runs', [1000, 400], [260, 200], [bro('loren', 620, 200)], 14, { hero: 'bran' }),

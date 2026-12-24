@@ -74,11 +74,12 @@ export class DawnShow {
       if (Math.abs(dz) < 1e-4) { if (a > 20 || q < -20) continue; } else { a /= dz; q /= dz; if (a > q) { const s = a; a = q; q = s; } if (a > t0) t0 = a; if (q < t1) t1 = q; } if (t0 <= t1 && t0 > 8 && t0 < d) d = t0;
     } return d;
   }
-  /** which way the low eye looks: behind him when he looks into the picture; from his shoulder when he looks along it; when he looks toward us the wall comes to us, and the sun stands behind it. The first place with a free sight is taken */
+  /** which way the low eye looks: behind him when he looks into the picture; from his shoulder when he looks along it; when he looks toward us the wall comes to us, and the sun stands behind it. The first place with a free sight is taken.
+   *  HAND: never exactly behind him but 0.2 rad short of it, on the side the player's own eye comes from: exactly behind, his back hid the one he charges */
   _view(c) {
     const l = Math.hypot(c.fx, c.fz) || 1, fx = c.fx / l, fz = c.fz / l, cr = this.dx * fz - this.dz * fx, dot = this.dx * fx + this.dz * fz, th = Math.atan2(cr, dot), a = Math.abs(th), sg = th < 0 ? -1 : 1; this.jump = false;   // (always behind him; when that is another side of the room than the player's own, the eye does not fly round: it is there when the lamps have died)
     let bx = fx, bz = fz, bd = 0.62, bu = 0; for (let i = 0; i < CAND.length / 3; i++) {
-      const p = sg * a * CAND[i * 3], d = CAND[i * 3 + 1], up = CAND[i * 3 + 2], cs = Math.cos(p), sn = Math.sin(p), vx = fx * cs + fz * sn, vz = fz * cs - fx * sn; if (this._sight(vx, vz, 540 * d, 122 + up)) { bx = vx; bz = vz; bd = d; bu = up; break; }
+      const p = sg * (a * CAND[i * 3] - (CAND[i * 3] >= 0.85 ? 0.2 : 0)), d = CAND[i * 3 + 1], up = CAND[i * 3 + 2], cs = Math.cos(p), sn = Math.sin(p), vx = fx * cs + fz * sn, vz = fz * cs - fx * sn; if (this._sight(vx, vz, 540 * d, 122 + up)) { bx = vx; bz = vz; bd = d; bu = up; break; }
     } this.vx = bx; this.vz = bz; this.cd = bd; this.up = bu; this.jump = bx * fx + bz * fz < 0.5; { const c2 = bx * this.dx + bz * this.dz; this.side = clamp((0.86 - c2) / 0.6, 0, 1) * Math.min(215, this.far * 0.38); }
     // stairs and ledges behind him: how high the eye must be to see his knees over them
     let e = 0; const B = this.sc.W.boxes; for (let s = 60; s <= 510 * bd; s += 30) { const x = this.x - bx * s, z = this.z - bz * s; for (let i = 0; i < B.length; i++) { const b = B[i], g = b.y1 - this.y; if (!b.walk || g < 6 || g > 330 || b.y0 > this.y + 50 || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; const q = (g - 14) / s; if (q > e) e = q; } } this.rise = e;   // (a wall that begins over the floor is one the room is cut open at: it is not drawn)

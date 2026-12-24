@@ -813,6 +813,8 @@ A row with `when` is off until `sim.setWhen(id, true)`. A row whose `flag` stand
 - The shield standing in the floor (act `plant`) holds a charge by itself: `R.set`; the finger need not stay down as it must for the held shield (`R.held`).
 - The great blow turns to the foe he has in mind (`h.lock`), else to the nearest, as far as the seven run (`TUNE.bran.oath.far`). If it reaches nobody and puts out no fire (`R.won` false) the rays come back.
 - The captain's hot rim does not burn while the two stand shield against axe (`S.meet`) or while he is thrown.
+- ROUND 5 (HAND): `c1` .36 s, `c2` .35 s, the next blow is taken 0.21 s after each (13 ticks, as the hunter; before: 16). A press while his hands are full (plant before `plant[0]`, the bell before `bronze[1]`, a guard tap in the air) is kept (`keep()` in bran.js) instead of lost. The table of every press, Bran beside the hunter: `node tools/v2/hand_clock.mjs`.
+- `knockdown` of `bran` is `death_front` (oathclips.js): he goes down forward. Stances in oath.js: `blow` (first blow), `plant` and `guard` keep the hammer behind the shield, the riposte ends in `guard`.
 
 ### 21.9 A blow counts when the iron is there (CONTACT, 24 December)
 

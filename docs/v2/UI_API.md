@@ -383,3 +383,7 @@ A number (7 … 0; negative or missing = not drawn) or seven values (1 = he stil
 - The captain's bar: `boss.sub` is the stroke's name while he strikes; between strokes the HUD shows his own line from `model.bossText.gareth.sub`. The name stands still while the line changes. Where the line has no room to stand whole it is left away.
 - The map's place: `model.js` asks `env.section()` (the part of the area the hero stands in) for a row `'west/yard'` of `MAP.areas` before the row `'west'`.
 - Tools: `ui_piece4.mjs` (the test page: bar, buttons, lessons; `--left 1`, `--text large`, `--checks 1`), `ui_book4.mjs --save <file>` (the running game: map, letters, bag, buttons' page, card, title; `--only live` = the bar and the held button through the scene's own path), `ui_same.mjs --old <tree>` (pieces 1 and 2 dot for dot).
+
+### The pad while a great blow plays (ROUND 5, HAND, 2026-12-24)
+
+`state.thin` (0..1, written by `game/ultshow.js` `_thin`): 1 = the touch controls are drawn at 0.12 of themselves (`pad.thin(k)`, `THIN` in ui/pad.js). It goes down in 0.14 s, is back when the hands are free (it takes the last 0.25 s for it), for Bran's and the hunter's great blow. Unlike `setBack` and `veil` it changes the picture only: held fingers stay held, touches work.

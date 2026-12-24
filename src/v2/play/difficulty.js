@@ -16,8 +16,8 @@ export const DIFFICULTY_IDS = Object.freeze(['story', 'normal', 'red']);
  * WHAT A BLOW WEIGHS IN CHAPTER 5 (BALANCE, round 5), by the group of the foe: damage times this, after the difficulty. The common dead were made for a hunter of 100 health; he comes to the ranch with 200, and the usual hand lost 3 to 12 % of it
  * in most fights there. A group that is not named here (all of chapters 1 and 4) strikes as its row says, with the row itself. Never health, never a wind-up. Measured: tools/v2/workflows/piece4/logs/tune.md, "BALANCE 5"
  */
-export const WEIGHT = Object.freeze({ road_bones: 1.6, road_ghosts: 1.6, ranch_chain: 1.2, cart_corpses: 1.2, yard_smiths: 1.2, post_rolf: 1.6, gate_rush: 1.4, side_dead: 1.6, forge_dead: 1.4, coal_bones: 1.5, rolf_again: 1.6, post_twins: 1.7, post_bern: 1.4,
-  gap_bats: 1.5, corridor_bones: 1.4, post_loren: 1.6, post_markus: 1.7, fire_bones: 1.4 });
+export const WEIGHT = Object.freeze({ road_bones: 1.7, road_ghosts: 1.8, ranch_chain: 1.2, cart_corpses: 1.2, yard_smiths: 1.2, post_rolf: 2.2, gate_rush: 1.4, side_dead: 2, forge_dead: 1.5, coal_bones: 1.9, rolf_again: 2.2, post_twins: 2.2, post_bern: 1.7, chain_waves: 1.1,
+  gap_bats: 1.5, corridor_bones: 2, post_loren: 2.2, post_markus: 1.8, fire_bones: 2, captain: 1.2, road_dead: 1.1 });
 let cur = DIFFICULTY.normal;
 const made = { story: new Map(), red: new Map() };   // attack of the table -> the same blow in this difficulty (made once, the first time it is struck)
 export function setDifficulty(id) { cur = Object.hasOwn(DIFFICULTY, id) ? DIFFICULTY[id] : DIFFICULTY.normal; return cur.id; }

@@ -15,6 +15,7 @@ const SCENES = [
 ].filter((s) => !only || only.includes(s[0]));
 if (A.list) { console.log(SCENES.map((s) => s[0]).join(' ')); process.exit(0); }
 const FOES = [['skeleton_soldier', 170, -60], ['skeleton_soldier', 230, 50], ['skeleton_soldier', 330, -20], ['gravekeeper_armor', 420, 90], ['skeleton_soldier', 260, 150], ['skeleton_soldier', 200, -170]];
+if (A.boss) FOES.splice(0, FOES.length, [{ kind: 'ember_knight', brother: String(A.boss) }, 380, 0], ['skeleton_soldier', 240, 70], ['skeleton_soldier', 260, -80]);   // --boss loren: a brother straight ahead of him (does his back hide him?)
 const srv = await start(9700 + Math.floor(Math.random() * 250)), port = srv.address().port, br = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const AT = A.film ? Array.from({ length: Math.round(+(A.len ?? 3.6) * 30) }, (_, i) => i / 30) : String(A.at ?? '0.1,0.25,0.4,0.55,0.75,0.95,1.18,1.35,1.5,1.7,1.85,1.97,2.05,2.2,2.5,3.0').split(',').map(Number);
 try {
@@ -28,7 +29,7 @@ try {
       const D = (window.D = { t: 0, tick(k) { for (let i = 0; i < k; i++) { const q = h(); q.hp = q.hpMax; g.tick(1 / 60); } } });
       for (const e of S().enemies) { e.x = -9999; e.z = -9999; e.dead = true; e.active = false; }
       const q = h(); if (at) { let y = -1e9; for (const b of sc.W.boxes) if (b.walk && at[0] >= b.x0 && at[0] <= b.x1 && at[1] >= b.z0 && at[1] <= b.z1 && b.y1 > y) y = b.y1; q.x = at[0]; q.z = at[1]; q.y = y + 1; q.vx = q.vy = q.vz = 0; q.safe = { x: q.x, z: q.z, y }; } sc.cam.snap = true;
-      const face = () => { q.dirX = dir[0]; q.dirZ = dir[1]; q.facing = dir[0] || 1; }; face(); D.tick(20); face(); const put = (k, f, r) => { const e = S().addEnemy({ kind: k, x: q.x + dir[0] * f + dir[1] * r, z: q.z + dir[1] * f - dir[0] * r }); if (e) { e.active = true; e.hid = false; } return !!e; };
+      const face = () => { q.dirX = dir[0]; q.dirZ = dir[1]; q.facing = dir[0] || 1; }; face(); D.tick(20); face(); const put = (k, f, r) => { const e = S().addEnemy({ ...(typeof k === 'string' ? { kind: k } : k), x: q.x + dir[0] * f + dir[1] * r, z: q.z + dir[1] * f - dir[0] * r }); if (e) { e.active = true; e.hid = false; } return !!e; };
       let n = 0; for (const [k, f, r] of FOES) { try { if (put(k, f, r)) n++; } catch (e) { D.err = String(e); } } D.tick(6); for (const e of S().enemies) e.cd = 9; face(); if (A2) { const n0 = S()._face.bind(S()); S()._face = function (o, x, z) { if (o === q) { face(); return; } return n0(o, x, z); }; }
       if (S().bran) S().bran.rays = 5; q.reso = q.resoMax ?? 3; const inp = g.input, p0 = inp.pressed, K = { oath: 'skill2', bell: 'ult' }[act]; let left = 2; inp.pressed = function (nm) { if (nm === K && left > 0) { left--; return true; } return p0.call(this, nm); };
       let i = 0; while (h().act === null && i++ < 12) D.tick(1); inp.pressed = p0; const c = sc.cam; return { act: h().act, foes: n, err: D.err, at: [q.x | 0, q.y | 0, q.z | 0], dir: [q.dirX, q.dirZ], cam: [c.px - q.x, c.py - q.y, c.pz - q.z].map(Math.round), f: [c.fx, c.fy, c.fz].map((v) => +v.toFixed(2)), focal: Math.round(sc.focal), view: [g.viewW, g.viewH] };
