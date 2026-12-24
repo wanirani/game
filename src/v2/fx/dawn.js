@@ -40,21 +40,21 @@ const MEN_VS = H + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aN
 // aP = x to his right, y up, z ahead (px) · aN = normal, which of the six · aQ = part (0 cloth, 1 iron, 2 shield, 3 what he carries), edge distance or height, u, v · uP = his place, alpha · uQ = how far his shield still has to fall, how much of him is there (0..1), lean, how much has gone again
 out vec3 n,e; out vec4 q; out vec3 w; flat out float al; flat out vec2 g;
 void main(){ int i=int(aN.w+.5); vec4 P=uP[i], Q=uQ[i]; vec3 p=aP, m=aN.xyz; if(aQ.x<.5){ float h=1.-clamp(p.y/88.,0.,1.); p.z-=h*h*(5.+13.*Q.z)+h*2.2*sin(uT*5.+p.x*.13+aN.w*1.7); p.x+=h*1.6*sin(uT*3.7+aN.w*2.1); }
- float cl=cos(Q.z*.42), sl=sin(Q.z*.42); p.yz=vec2(p.y*cl-p.z*sl,p.z*cl+p.y*sl); m.yz=vec2(m.y*cl-m.z*sl,m.z*cl+m.y*sl); if(aQ.x>1.5&&aQ.x<2.5) p.y+=Q.x; p*=uG; vec3 R=vec3(uD.y,0.,-uD.x), F=vec3(uD.x,0.,uD.y); vec3 W=P.xyz+R*p.x+vec3(0.,p.y,0.)+F*p.z; n=R*m.x+vec3(0.,m.y,0.)+F*m.z; e=uE-W; q=aQ; w=vec3(aP.xy,(W.y-P.y)/uG); if(aQ.x>1.5&&aQ.x<2.5) W+=normalize(e)*52.;   // (his shield is of light: it is seen before him from every side, though he holds it on the far side)
+ float cl=cos(Q.z*.42), sl=sin(Q.z*.42); p.yz=vec2(p.y*cl-p.z*sl,p.z*cl+p.y*sl); m.yz=vec2(m.y*cl-m.z*sl,m.z*cl+m.y*sl); if(aQ.x>1.5&&aQ.x<2.5) p.y+=Q.x; p*=uG; vec3 R=vec3(uD.y,0.,-uD.x), F=vec3(uD.x,0.,uD.y); vec3 W=P.xyz+R*p.x+vec3(0.,p.y,0.)+F*p.z; n=R*m.x+vec3(0.,m.y,0.)+F*m.z; e=uE-W; q=aQ; w=vec3(aP.xy,(W.y-P.y)/uG); if(aQ.x>1.5&&aQ.x<2.5) W+=normalize(e)*96.*uG;   // (his shield is of light: it is seen before him from every side, though he holds it on the far side)
   al=P.w; g=vec2(aQ.x>1.5&&aQ.x<2.5?999.:Q.y*210.,Q.w*210.-1.); gl_Position=uVP*vec4(W,1.); if(P.w<.004) gl_Position=vec4(2.,2.,2.,1.); }`;
 const MEN_FS = H + `in vec3 n,e; in vec4 q; in vec3 w; flat in float al; flat in vec2 g; out vec4 o; uniform vec4 uK; uniform sampler2D uN;   // uK = the sun behind them (0..1), warmth, time, - · g = he is there up to this height, gone up to this one
 float ln(float d,float w){ return exp(-sq(d/w)); }
 void main(){ vec3 N=normalize(n), V=normalize(e); if(dot(N,V)<0.) N=-N; float f=1.-abs(dot(N,V)), rim=pow(max(0.,f),2.1), a; vec3 c; float nz=texture(uN,vec2(w.x*.004+w.y*.0011,w.y*.0035)+uK.z*.02).r;
+ // he is there from the feet up, a bright seam runs up him; he goes from the feet up
+ float y=w.y+7.*(nz-.5)*2., hi=g.x-y, lo=y-g.y; if(hi<0.||lo<0.) discard; float sm=(exp(-hi/3.5)*step(g.x,205.)+exp(-lo/4.)*step(1.,g.y));
  vec3 gold=vec3(1.,.70,.30), deep=vec3(.36,.17,.05);
  if(q.x>1.5&&q.x<2.5){   // the shield: a clear rim, a clear sign, its face like horn with a lamp behind it
   float ed=q.y, aa=max(fwidth(ed),.4), rm=1.-smoothstep(4.,4.+aa,ed), in2=ln(ed-7.6,.8+aa*.5)*.7; vec2 u=q.zw; float d=length(u), an=atan(u.x,u.y); float a2=max(fwidth(d),.3);
   float sun=ln(d-9.,1.5+a2*.6)*smoothstep(-1.5,.4,u.y)+ln(u.y+.6,1.3+a2*.6)*step(abs(u.x),17.); for(int i=0;i<5;i++){ float t=(float(i)-2.)*.62; sun+=(1.-smoothstep(1.4,1.4+a2,abs(an-t)*d))*smoothstep(12.5,13.5,d)*(1.-smoothstep(21.,22.5,d)); } sun=min(1.,sun);
-  float body=.13+.14*nz+.20*exp(-ed*.16); c=gold*vec3(.86,.72,.6)*body*(1.-.6*uK.x); c=mix(c,gold*vec3(1.04,1.12,1.35),rm)+gold*in2*.7*(1.-rm); c+=vec3(1.,.82,.5)*sun*.95; a=max(.24+.30*uK.x,max(rm,sun*.9)); o=vec4(min(c,vec3(1.)),a)*al; return; }
+  float body=.13+.14*nz+.20*exp(-ed*.16); c=gold*vec3(.86,.72,.6)*body*(1.-.6*uK.x); c+=gold*.10*ln(u.x,1.6)*step(8.,ed)*(1.-uK.x); float bev=(.80+.24*smoothstep(-52.,48.,u.y)-.05*u.x*.04)*(.88+.14*smoothstep(.0,2.2,ed)); c=mix(c,gold*vec3(1.05,1.14,1.38)*bev,rm)+gold*in2*.7*(1.-rm); c+=vec3(1.,.82,.5)*sun*.95; a=max(.24+.30*uK.x,max(rm,sun*.9)); c+=gold*sm; o=vec4(min(c,vec3(1.)),a)*al; return; }
  else {   // the man: dark inside, his edge is light; what he carries is all light
-  float th=.55+.6*nz; vec3 body=mix(deep*.30,deep*1.05,clamp(w.z/110.,0.,1.))*th; if(q.x>2.5) body=gold*.42; else if(q.x>.5) body*=1.35; c=body*(1.-.80*uK.x)+gold*rim*(q.x>.5?1.1:.85)*(1.+.25*uK.x); if(q.x<.5) c+=gold*.10*pow(abs(sin(q.z*7.+q.w)),5.)*(1.-.5*uK.x); a=(q.x>2.5?.92:.74+.25*rim)+.26*uK.x; }
- // he is there from the feet up, a bright seam runs up him; he goes from the feet up
- float y=w.y+7.*(nz-.5)*2., hi=g.x-y, lo=y-g.y; if(hi<0.||lo<0.) discard; c+=gold*(exp(-hi/3.5)*step(g.x,205.)+exp(-lo/4.)*step(1.,g.y))*1.1;
- o=vec4(c,1.)*min(1.,a)*al; }`;
+  float th=.55+.6*nz; vec3 body=mix(deep*.30,deep*1.05,clamp(w.z/110.,0.,1.))*th; if(q.x>2.5) body=gold*(.62+.3*max(0.,N.y)); else if(q.x>.5) body*=1.35; c=body*(1.-.80*uK.x)+gold*rim*(q.x>.5?1.1:.85)*(1.+.25*uK.x); if(q.x<.5) c+=gold*.10*pow(abs(sin(q.z*7.+q.w)),5.)*(1.-.5*uK.x); a=(q.x>2.5?.92:.74+.25*rim)+.26*uK.x; }
+ c+=gold*sm*1.1; o=vec4(c,1.)*min(1.,a)*al; }`;
 const BEAM_VS = H + 'layout(location=0) in vec4 aB; uniform mat4 uVP; uniform vec4 uP[6],uB[6]; uniform vec3 uRt; out vec2 v; out float k; void main(){ int i=int(aB.z+.5); vec4 B=uB[i]; k=B.x; v=aB.xy; vec3 W=uP[i].xyz+uRt*(aB.x*B.y)+vec3(0.,aB.y*B.z,0.); gl_Position=k<.004?vec4(2.,2.,2.,1.):uVP*vec4(W,1.); }';
 const BEAM_FS = H + 'in vec2 v; in float k; out vec4 o; void main(){ float x=abs(v.x), y=v.y; float core=exp(-sq(x/.10)), halo=exp(-x*4.)*(1.-x), fade=(1.-smoothstep(.25,1.,y)); vec3 c=vec3(1.,.82,.50)*core*.85+vec3(1.,.50,.16)*halo*.50; o=vec4(c*fade*k,core*.35*fade*k); }';
 

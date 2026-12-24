@@ -33,7 +33,7 @@ export class DawnShow {
   constructor(ult) {
     this.u = ult; this.sc = ult.sc; this.look = null; this.on = false; this.off = false; try { this.off = new URLSearchParams(globalThis.location?.search ?? '').get('dawn') === '0'; } catch { /* no page */ }
     this.t = 0.001; this.tp = 0.001; this.cut = 0.001; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.dx = 0.5; this.dz = 0.5; this.vx = 0.5; this.vz = 0.5; this.far = 0.5; this.sd = 0.5; this.sr = 0.5; this.cd = 0.5; this.dk = 0.001; this.sun = 0.001; this.mo = 0.5; this.wk = 0.5; this.step = 0; this.gone = 0; this.hx = 0.5; this.hz = 0.5; this.n = 0;
-    this.gy = new Float32Array(7); this.rm = [1, 1, 1, 0]; this.rh = [1, 1, 1, 0]; this.r0 = ult.rim; this.r1 = ult.rimH; this.pos = { x: 0.5, y: 0.5, z: 0.5 };
+    this.gy = new Float32Array(7); this.jump = false; this.side = 0.5; this.rise = 0.5; this.up = 0.5; this.by = 0.5; this.rm = [1, 1, 1, 0]; this.rh = [1, 1, 1, 0]; this.r0 = ult.rim; this.r1 = ult.rimH; this.pos = { x: 0.5, y: 0.5, z: 0.5 };
   }
   get ok() { return this.look !== null; }
   make() { const fx = this.sc.fx; if (this.look) { try { if (fx && fx.gl === this.look.gl && !fx.gl.isContextLost()) this.look.dispose(); } catch { /* the old context is gone */ } } this.look = null; this.on = false; if (!fx || !fx.gl || !this._his()) return; try { this.look = new DawnLook(fx.gl, fx.tex); } catch (e) { this.off = true; console.warn('[v2g] the oath is drawn plainly:', String(e?.message ?? e)); } }
@@ -55,12 +55,12 @@ export class DawnShow {
   }
   _start(h) {
     const u = this.u, sc = this.sc, fx = sc.fx, c = sc.cam, L = this.look; u.stop(); this.on = true; u.on = true; u.rim = this.rm; u.rimH = this.rh; this.n++; this.cut = 0; this.t = this.tp = h.actT ?? 0; this.x = h.x; this.y = h.y; this.z = h.z; const dl = Math.hypot(h.dirX, h.dirZ) || 1; this.dx = h.dirX / dl; this.dz = h.dirZ / dl; this.mo = 0; this.wk = 0; this.step = 0; this.gone = 0; u.idN = 0;
-    this._view(c); this.far = Math.min(TUNE.bran.oath.far, this._free(this.dx, this.dz, 700) - 34); this.sd = clamp(this._free(this.vx, this.vz, 1200) - 80, 240, 1000); this.sr = 0.245 * (500 + this.sd); u.vx = this.vx; u.vz = this.vz; u.x = this.x; u.y = this.y; u.z = this.z; u.mD = 1e5;
+    this.far = Math.min(TUNE.bran.oath.far, this._free(this.dx, this.dz, 700) - 34); this._view(c); this.sd = clamp(this._free(this.vx, this.vz, 1200) - 80, 240, 1000); this.sr = 0.245 * (500 + this.sd); this.by = Math.min(this.y, this._g(this.x + this.dx * this.side + this.vx * this.sd, this.z + this.dz * this.side + this.vz * this.sd)); u.vx = this.vx; u.vz = this.vz; u.x = this.x; u.y = this.y; u.z = this.z; u.mD = 1e5;
     for (let i = 0; i < 6; i++) this.gy[i] = this._g(this.x + this.dz * SLOT[i], this.z - this.dx * SLOT[i]); this.gy[6] = this.y; const W = sc.W;
     L.clear(); L.low = fx.tier === 'low'; L.S.dir[0] = this.dx; L.S.dir[1] = this.dz; L.ground(this.x, this.z, this.y, 760, (x, z) => groundAt(W, x, z, this.y + 60)); fx.rings.ready();
     fx.particles.emit(LK.set, this.x + this.dx * 26, this.y, this.z + this.dz * 26, 0, 1, 0, 1, this.y); this._s('shield_set');
   }
-  _g(x, z) { const g = groundAt(this.sc.W, x, z, this.y + 60); return g > this.y - 140 && g < this.y + 60 ? g : this.y; }
+  _g(x, z) { const g = groundAt(this.sc.W, x, z, this.y + 60); return g > this.y - 700 && g < this.y + 60 ? g : this.y; }
   /** how far one can see from him along (dx, dz) before a wall stands there (a wall: from the floor to over his head) */
   _free(dx, dz, max) {
     const B = this.sc.W.boxes, x = this.x, y = this.y, z = this.z; let d = max;
@@ -72,14 +72,16 @@ export class DawnShow {
   }
   /** which way the low eye looks: behind him when he looks into the picture; from his shoulder when he looks along it; when he looks toward us the wall comes to us, and the sun stands behind it. The first place with a free sight is taken */
   _view(c) {
-    const l = Math.hypot(c.fx, c.fz) || 1, fx = c.fx / l, fz = c.fz / l, cr = this.dx * fz - this.dz * fx, dot = this.dx * fx + this.dz * fz, th = Math.atan2(cr, dot), a = Math.abs(th), sg = th < 0 ? -1 : 1; const full = a < 1.05 ? a : a < 1.9 ? 1.05 : 1.05 - 0.55 * Math.min(1, (a - 1.9) / 1.0);
-    let bx = fx, bz = fz, bd = 0.62; for (let i = 0; i < 12; i++) {
-      const p = sg * full * CAND[i * 2], d = CAND[i * 2 + 1], cs = Math.cos(p), sn = Math.sin(p), vx = fx * cs + fz * sn, vz = fz * cs - fx * sn; if (this._sight(vx, vz, 540 * d)) { bx = vx; bz = vz; bd = d; break; }
-    } this.vx = bx; this.vz = bz; this.cd = bd;
+    const l = Math.hypot(c.fx, c.fz) || 1, fx = c.fx / l, fz = c.fz / l, cr = this.dx * fz - this.dz * fx, dot = this.dx * fx + this.dz * fz, th = Math.atan2(cr, dot), a = Math.abs(th), sg = th < 0 ? -1 : 1; this.jump = false;   // (always behind him; when that is another side of the room than the player's own, the eye does not fly round: it is there when the lamps have died)
+    let bx = fx, bz = fz, bd = 0.62, bu = 0; for (let i = 0; i < CAND.length / 3; i++) {
+      const p = sg * a * CAND[i * 3], d = CAND[i * 3 + 1], up = CAND[i * 3 + 2], cs = Math.cos(p), sn = Math.sin(p), vx = fx * cs + fz * sn, vz = fz * cs - fx * sn; if (this._sight(vx, vz, 540 * d, 122 + up)) { bx = vx; bz = vz; bd = d; bu = up; break; }
+    } this.vx = bx; this.vz = bz; this.cd = bd; this.up = bu; this.jump = bx * fx + bz * fz < 0.5; { const c2 = bx * this.dx + bz * this.dz; this.side = clamp((0.86 - c2) / 0.6, 0, 1) * Math.min(150, this.far * 0.3); }
+    // stairs and ledges behind him: how high the eye must be to see his knees over them
+    let e = 0; for (let s = 60; s <= 540; s += 30) { const g = groundAt(this.sc.W, this.x - bx * s, this.z - bz * s, this.y + 330) - this.y; if (g > 6 && g < 340) { const q = (g + 16 - 30) / s; if (q > e) e = q; } } this.rise = e;
   }
-  _sight(vx, vz, d) {
+  _sight(vx, vz, d, h) {
     const O = this.sc._occ, n = this.sc._occN, x = this.x, y = this.y, z = this.z; for (let s = -1; s < 2; s++) {   // (three lines side by side: his body and what stands next to him)
-      const x0 = x + vz * 70 * s, z0 = z - vx * 70 * s, wx = x - vx * d + vz * 14 * s - x0, wy = 40, wz = z - vz * d - vx * 14 * s - z0; for (let i = 0; i < n; i += 6) { if (O[i + 3] < y + 40) continue; let t0 = 0.03, t1 = 1; for (let k = 0; k < 3; k++) { const o = k === 0 ? x0 : k === 1 ? y + 82 : z0, v = k === 0 ? wx : k === 1 ? wy : wz, a = O[i + k * 2] - 14, b = O[i + k * 2 + 1] + 14; if (Math.abs(v) < 1e-5) { if (o < a || o > b) t0 = 2; continue; } let p = (a - o) / v, q = (b - o) / v; if (p > q) { const w = p; p = q; q = w; } if (p > t0) t0 = p; if (q < t1) t1 = q; } if (t0 <= t1) return false; }
+      const x0 = x + vz * 70 * s, z0 = z - vx * 70 * s, wx = x - vx * d + vz * 14 * s - x0, wy = h - 82, wz = z - vz * d - vx * 14 * s - z0; for (let i = 0; i < n; i += 6) { if (O[i + 3] < y + 40) continue; let t0 = 0.03, t1 = 1; for (let k = 0; k < 3; k++) { const o = k === 0 ? x0 : k === 1 ? y + 82 : z0, v = k === 0 ? wx : k === 1 ? wy : wz, a = O[i + k * 2] - 14, b = O[i + k * 2 + 1] + 14; if (Math.abs(v) < 1e-5) { if (o < a || o > b) t0 = 2; continue; } let p = (a - o) / v, q = (b - o) / v; if (p > q) { const w = p; p = q; q = w; } if (p > t0) t0 = p; if (q < t1) t1 = q; } if (t0 <= t1) return false; }
     } return true;
   }
   _hammer(h, fx, P) {
@@ -106,20 +108,20 @@ export class DawnShow {
   liftAt(a) { return this.lift(this.tp + (this.t - this.tp) * a); }
   // ───────── the eye ─────────
   take(c) {
-    const t = this.t, O = TUNE.bran.oath, S = O.hammer, aft = t - S; let k = ss(0.02, 0.3, t) * (1 - ss(0.1, 0.62, aft)); if (this.cut > 0) k *= this.cut; if (k <= 0.0005) return;
+    const t = this.t, O = TUNE.bran.oath, S = O.hammer, aft = t - S; let k = this.jump ? (t >= 0.12 && aft < 0.6 ? 1 : 0) : ss(0.02, 0.3, t) * (1 - ss(0.1, 0.62, aft)); if (this.cut > 0) k *= this.cut; if (k <= 0.0005) return;
     const u = this.u, N = u.N; N.px = c.px; N.py = c.py; N.pz = c.pz; N.fx = c.fx; N.fy = c.fy; N.fz = c.fz; u.camOn = true;
-    const wide = ss(0.42, 1.12, t), go = ss(1.2, 1.85, t), d = (300 + 218 * wide - 26 * go + 14 * ss(S, S + 0.06, t)) * this.cd, hy = 70 + 40 * wide + 34 * go, ty = 62 + 34 * wide - 6 * go, ah = 40 + 90 * go;
-    const ex = this.x - this.vx * d, ez = this.z - this.vz * d, ey = Math.max(this.y + hy, this._g(ex, ez) + 44), gx = this.x + this.vx * ah - ex, gy = this.y + ty - ey, gz = this.z + this.vz * ah - ez, gl = Math.hypot(gx, gy, gz) || 1;
+    const wide = ss(0.42, 1.12, t), go = ss(1.2, 1.85, t), d = (300 + 218 * wide - 26 * go + 14 * ss(S, S + 0.06, t)) * this.cd, hy = 70 + 40 * wide + 34 * go, ty = 62 + 34 * wide - 6 * go, ah = 40 + 90 * go, sf = this.side * go, sx = this.dx * sf, sz = this.dz * sf;
+    const ex = this.x + sx * 0.8 - this.vx * (d + sf * 0.5), ez = this.z + sz * 0.8 - this.vz * (d + sf * 0.5), ey = Math.max(this.y + hy + this.up, this.y + 30 + this.rise * (d + 40), this._g(ex, ez) + 44), gx = this.x + sx + this.vx * ah - ex, gy = this.y + ty - ey, gz = this.z + sz + this.vz * ah - ez, gl = Math.hypot(gx, gy, gz) || 1;
     // on an arc round him, not through him: the way and the distance are mixed, not the two places
     const ax = c.px - this.x, ay = c.py - this.y, az = c.pz - this.z, bx = ex - this.x, by = ey - this.y, bz = ez - this.z, la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz), mx = ax / la + (bx / lb - ax / la) * k, my = ay / la + (by / lb - ay / la) * k, mz = az / la + (bz / lb - az / la) * k, ml = Math.hypot(mx, my, mz) || 1, D = (la + (lb - la) * k) / ml;
     c.px = this.x + mx * D; c.py = this.y + my * D; c.pz = this.z + mz * D; const qx = N.fx + (gx / gl - N.fx) * k, qy = N.fy + (gy / gl - N.fy) * k, qz = N.fz + (gz / gl - N.fz) * k, ql = Math.hypot(qx, qy, qz) || 1; c.fx = qx / ql; c.fy = qy / ql; c.fz = qz / ql;
   }
   // ───────── inside the picture ─────────
   _state(a, vp) {
-    const S = this.look.S, O = TUNE.bran.oath, t = this.tp + (this.t - this.tp) * a, H = O.hammer, aft = t - H, c = this.cut > 0 ? this.cut : 1, u = this.u, E0 = this.sc.eye, m = vp, done = ss(0.14, 1.05, aft), sun = ss(1.38, 1.8, t) * (1 - ss(0.35, 1.0, aft)) * c; this.sun = sun; this.dk = 0.95 * ss(0, 0.13, t) * (1 - done) * c;
+    const S = this.look.S, O = TUNE.bran.oath, t = this.tp + (this.t - this.tp) * a, H = O.hammer, aft = t - H, c = this.cut > 0 ? this.cut : 1, u = this.u, E0 = this.sc.eye, m = vp, done = ss(0.14, 1.05, aft), sun = ss(1.38, 1.8, t) * (1 - ss(0.35, 1.0, aft)) * c; this.sun = sun; const dip = this.jump ? ss(0.5, 0.57, aft) * (1 - ss(0.63, 0.8, aft)) : 0; this.dk = Math.max(0.95 * ss(0, 0.13, t) * (1 - done) * c, 0.985 * dip, this.jump && t < 0.22 ? 0.99 * ss(0, 0.11, t) * (1 - ss(0.13, 0.22, t)) : 0);
     const D = S.dark; D[0] = 0.115; D[1] = 0.095; D[2] = 0.12; D[3] = this.dk; { const x = this.x, y = this.y + 60, z = this.z, w = Math.max(1, m[3] * x + m[7] * y + m[11] * z + m[15]), P = S.pool, R = this.sc.camR; P[0] = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w; P[1] = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w; P[2] = w / Math.max(1e-3, Math.abs(m[0] * R[0] + m[8] * R[2])) / 260; P[3] = w / Math.abs(m[5] || 1) / 190; }
     // the sun: straight behind them as the eye sees it
-    const B = S.sun, sx = this.x + this.vx * this.sd, sz = this.z + this.vz * this.sd, K = S.sunK, up = out3((t - 1.36) / 0.62); B[0] = sx; B[1] = this.y; B[2] = sz; B[3] = this.sr * (1 + 0.05 * ss(H, H + 0.25, t)); K[0] = -1.16 + 1.22 * up; K[1] = ss(1.36, 1.5, t) * (1 - ss(0.4, 1.05, aft)) * c; K[2] = ss(1.62, 1.95, t) * (1 + 0.35 * Math.exp(-Math.max(0, aft) * 5) * (aft > 0 ? 1 : 0)); K[3] = t;
+    const B = S.sun, sx = this.x + this.dx * this.side + this.vx * this.sd, sz = this.z + this.dz * this.side + this.vz * this.sd, K = S.sunK, up = out3((t - 1.36) / 0.62); B[0] = sx; B[1] = this.by; B[2] = sz; B[3] = this.sr * (1 + 0.05 * ss(H, H + 0.25, t)); K[0] = -1.16 + 1.22 * up; K[1] = ss(1.36, 1.5, t) * (1 - ss(0.4, this.jump ? 0.58 : 1.05, aft)) * c; K[2] = ss(1.62, 1.95, t) * (1 + 0.35 * Math.exp(-Math.max(0, aft) * 5) * (aft > 0 ? 1 : 0)); K[3] = t;
     { const y = this.y + 60, w = m[3] * sx + m[7] * y + m[11] * sz + m[15], P = S.sunP; P[0] = w > 1 ? (m[0] * sx + m[4] * y + m[8] * sz + m[12]) / w : 0; P[1] = w > 1 ? (m[1] * sx + m[5] * y + m[9] * sz + m[13]) / w : 0; P[2] = sun; P[3] = 0.55; const W = S.warm; W[0] = 0.95; W[1] = 0.46; W[2] = 0.17; } S.sunO[0] = sx - this.x; S.sunO[1] = sz - this.z;
     // the floor
     const L = S.line, run = ss(O.line - 0.04, O.line + 0.26, t); L[0] = 246 * run; L[1] = (t > O.line - 0.04 ? 1 : 0) * (0.86 + 0.14 * Math.sin(t * 21)) * c * (1 - ss(0.7, END, aft)); L[2] = 0; L[3] = t > O.line - 0.04 ? (1 - ss(O.line + 0.22, O.line + 0.5, t)) * 1.2 : 0;
@@ -127,7 +129,7 @@ export class DawnShow {
     // the six
     let any = false, bm = false; const M = S.men, G = S.menQ, V = S.seven, BM = S.beam, fr = this._front(t), lean = ss(1.12, 1.27, t) * (1 - 0.55 * ss(O.run[1], O.run[1] + 0.2, t)), stp = gr * 0.9 * (t > O.run[0] && t < O.run[1] ? Math.abs(Math.sin((t - O.run[0]) / 0.125 * Math.PI)) * 6 : 0);
     for (let i = 0; i < 6; i++) {
-      const o = i * 4, at = this._at(i), x = this.x + this.dz * SLOT[i] * sp + this.dx * fr, z = this.z - this.dx * SLOT[i] * sp + this.dz * fr, dt = t - at, gn = ss(0.1 + 0.06 * i, 0.72 + 0.06 * i, aft), nx = x - E0[0], nz = z - E0[2], near = ss(120, 230, Math.sqrt(nx * nx + nz * nz)), on = dt > -0.11 && gn < 1 ? c * near : 0;
+      const o = i * 4, at = this._at(i), x = this.x + this.dz * SLOT[i] * sp + this.dx * fr, z = this.z - this.dx * SLOT[i] * sp + this.dz * fr, dt = t - at, gn = ss(0.1 + 0.05 * i, 0.5 + 0.05 * i, aft), nx = x - E0[0], nz = z - E0[2], near = ss(120, 230, Math.sqrt(nx * nx + nz * nz)), on = dt > -0.11 && gn < 1 ? c * near : 0;
       M[o] = x; M[o + 1] = this.gy[i] + stp; M[o + 2] = z; M[o + 3] = on; if (on > 0) any = true; { const f = clamp((dt + 0.11) / 0.11, 0, 1); G[o] = 300 * (1 - f * f); } G[o + 1] = clamp((dt - 0.02) / 0.3, 0, 1); if (G[o + 1] < 0.01) G[o + 1] = -0.2; G[o + 2] = lean; G[o + 3] = gn;
       V[o] = x - this.x; V[o + 1] = z - this.z; V[o + 2] = on * clamp(dt * 8, 0, 1) * (1 - gn); V[o + 3] = dt > 0 ? Math.max(0, 1 - dt / 0.36) : 0; BM[o] = dt > -0.11 && dt < 0.4 ? c * near * (dt < 0 ? 0.8 : Math.exp(-dt * 8)) : 0; BM[o + 1] = 30 - 12 * clamp(dt * 3, 0, 1); BM[o + 2] = 420; if (BM[o] > 0.004) bm = true;
     }
@@ -143,8 +145,8 @@ export class DawnShow {
   over(a, vp, eye) { return this.look.over(vp, eye, this.sc.camR); }
   /** every program and buffer of it is drawn once while the area loads */
   warm(end) {
-    this.need(); if (this.look === null) return; if (end) { this.stop(); return; } const sc = this.sc, h = sc.sim.hero, c = sc.cam, fx = sc.fx, L = this.look; if (sc.sim.kit.id !== 'bran') return; this.on = true; this.u.on = true; this.x = h.x; this.y = h.y; this.z = h.z; this.dx = 0; this.dz = 1; this._view(c); this.far = 200; this.sd = 500; this.sr = 260; this.cut = 0; this.gy.fill(h.y); L.S.dir[0] = 0; L.S.dir[1] = 1; L.ground(h.x, h.z, h.y, 760, () => h.y); this.t = this.tp = TUNE.bran.oath.hammer + 0.02;
+    this.need(); if (this.look === null) return; if (end) { this.stop(); return; } const sc = this.sc, h = sc.sim.hero, c = sc.cam, fx = sc.fx, L = this.look; if (sc.sim.kit.id !== 'bran') return; this.on = true; this.u.on = true; this.x = h.x; this.y = h.y; this.z = h.z; this.dx = 0; this.dz = 1; this.far = 200; this._view(c); this.sd = 500; this.sr = 260; this.cut = 0; this.gy.fill(h.y); L.S.dir[0] = 0; L.S.dir[1] = 1; L.ground(h.x, h.z, h.y, 760, () => h.y); this.t = this.tp = TUNE.bran.oath.hammer + 0.02;
     for (const k in LK) if (LK[k].sprite !== undefined) fx.particles.emit(LK[k], h.x + 50, h.y + 40, h.z, 0, 1, 0, 0.4, h.y);
   }
 }
-const CAND = new Float64Array([1, 1, 0.75, 1, 1, 0.84, 0.5, 1, 0.6, 0.84, 0.25, 1, 0.3, 0.84, 0, 1, 0.8, 0.7, 0, 0.84, 0.3, 0.7, 0, 0.7]);
+const CAND = new Float64Array([1, 1, 0, 0.85, 1, 0, 1, 1, 130, 1, 0.8, 60, 0.7, 1, 0, 0.8, 1, 130, 1, 0.7, 170, 1, 1, 260, 0.6, 0.84, 60, 0.45, 1, 0, 0.5, 1, 130, 0.3, 1, 0, 0.3, 0.84, 130, 0, 1, 0, 0, 0.84, 130, 0, 0.7, 170]);   // how far round toward his back · how far away · how much higher
