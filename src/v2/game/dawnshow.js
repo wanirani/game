@@ -132,7 +132,7 @@ export class DawnShow {
     // the six
     let any = false, bm = false; const M = S.men, G = S.menQ, V = S.seven, BM = S.beam, fr = this._front(t), lean = ss(1.12, 1.27, t) * (1 - 0.55 * ss(O.run[1], O.run[1] + 0.2, t)), stp = gr * 0.9 * (t > O.run[0] && t < O.run[1] ? Math.abs(Math.sin((t - O.run[0]) / 0.125 * Math.PI)) * 6 : 0);
     for (let i = 0; i < 6; i++) {
-      const o = i * 4, at = this._at(i), x = this.x + this.dz * SLOT[i] * sp + this.dx * fr, z = this.z - this.dx * SLOT[i] * sp + this.dz * fr, dt = t - at, gn = ss(0.1 + 0.05 * i, 0.5 + 0.05 * i, aft), nx = x - E0[0], nz = z - E0[2], near = ss(120, 230, Math.sqrt(nx * nx + nz * nz)), on = dt > -0.11 && gn < 1 ? c * near : 0;
+      const o = i * 4, at = this._at(i), x = this.x + this.dz * SLOT[i] * sp + this.dx * fr, z = this.z - this.dx * SLOT[i] * sp + this.dz * fr, dt = t - at, gn = ss(0.1 + 0.05 * i, 0.5 + 0.05 * i, aft), nx = x - E0[0], nz = z - E0[2], near = ss(120, 230, Math.sqrt(nx * nx + nz * nz)), on = dt > -0.11 && gn < 1 ? c * near * (1 - ss(0.08, 0.66, gn)) : 0;
       M[o] = x; M[o + 1] = this.gy[i] + stp; M[o + 2] = z; M[o + 3] = on; if (on > 0) any = true; { const f = clamp((dt + 0.11) / 0.11, 0, 1); G[o] = 300 * (1 - f * f); } G[o + 1] = clamp((dt - 0.02) / 0.3, 0, 1); if (G[o + 1] < 0.01) G[o + 1] = -0.2; G[o + 2] = lean; G[o + 3] = gn;
       V[o] = x - this.x; V[o + 1] = z - this.z; V[o + 2] = on * clamp(dt * 8, 0, 1) * (1 - gn); V[o + 3] = dt > 0 ? Math.max(0, 1 - dt / 0.36) : 0; BM[o] = dt > -0.11 && dt < 0.4 ? c * near * (dt < 0 ? 0.8 : Math.exp(-dt * 8)) : 0; BM[o + 1] = 30 - 12 * clamp(dt * 3, 0, 1); BM[o + 2] = 420; if (BM[o] > 0.004) bm = true;
     }
