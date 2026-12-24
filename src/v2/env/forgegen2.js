@@ -193,3 +193,17 @@ define({
     cutbell(G, mat, P, 0, h * 0.77, d - 0.2, 32, 34, T, old ? 0.7 : 0, (u, hh) => [(px[0] + (u + w) * px[2]) / 512, (px[1] - (hh - 40) * px[2]) / 512]); shadow(G, x, y, z - 14, w * 1.5, d * 3, 0.55);
   },
 });
+define({
+  /** THE WALL BEHIND THE PLAYER'S EYE: the south wall of a room that the game shows cut open. It has only faces that look into the room (+z), so the play camera, which stands south of it, sees nothing of it; a film
+   *  that looks back at a man (from the north to the south) has a wall behind him and not a black hole. No glow, no tube, nothing that sticks out: such a thing would hang before the player's eye.
+   *  x = its left end, z = its face. { w 1200, h 520, mat, posts 240, lamps [x …] } [about 260 triangles] */
+  nearwall(G, x, y, z, o = {}) {
+    const old = night(o), w = o.w ?? 1200, h = o.h ?? 520, mat = o.mat ?? (old ? 'sootstone' : 'oldbrick'), N = [0, 0, 1], C = pal(old), post = o.posts ?? 240, n = Math.max(1, Math.round(w / post)), S = { keep: true, vary: 0.08 };
+    const q = (m, a, b, y0, y1, out, t = {}) => G.quad(m, [x + b, y + y0, z + out], [a - b, 0, 0], [0, y1 - y0, 0], N, { ...S, cell: 110, ...t });
+    q(mat, 0, w, 0, h, 0, { cell: 100 }); q(mat, 0, w, 0, 22, 1.2, { k: 0.72 });
+    for (let i = 0; i < n; i++) { const a = w * i / n + 14, b = w * (i + 1) / n - 14, m = 3; for (let j = 0; j < m; j++) { const c = lerp(a, b, j / m) + 2, d = lerp(a, b, (j + 1) / m) - 2; q(old ? 'ironwall' : 'copper', c, d, 26, 112, 1.6, { tint: old ? [0.8, 0.7, 0.66] : [0.62, 0.6, 0.6], k: 0.86 + 0.22 * hash(i, j) }); } }
+    for (let i = 0; i <= n; i++) { const u = Math.max(9, Math.min(w - 9, w * i / n)); q(old ? 'ironwall' : 'timber', u - 9, u + 9, 0, h, 3, { tint: old ? C.dark : [0.8, 0.62, 0.46], cell: 70 }); }
+    for (const [a, b] of [[112, 122], [292, 314]]) q(old ? 'ironwall' : 'timber', 0, w, a, b, 3.6, { tint: old ? [0.62, 0.56, 0.56] : [0.86, 0.66, 0.48] });
+    for (const u of o.lamps ?? []) { q('ironwall', u - 8, u + 8, 150, 186, 4, { tint: C.dark, vary: 0, cell: 0 }); if (!old) { q('white', u - 5.6, u + 5.6, 153, 180, 4.6, { emis: 1, tint: [1.5, 1.02, 0.46], vary: 0, cell: 0, fog: 0.4 }); q('white', u - 2.4, u + 2.4, 156, 172, 5, { emis: 1, tint: [1.9, 1.6, 1.0], vary: 0, cell: 0, fog: 0.4 }); } }
+  },
+});

@@ -22,7 +22,7 @@ const DIR = String(args.saves ?? '/tmp/claude-0/v3d/verify1/chapter/saves').spli
 fs.mkdirSync(OUT, { recursive: true });
 const CAMS = args.cams ? JSON.parse(fs.readFileSync(String(args.cams), 'utf8')) : {};
 const FILES = fs.readdirSync(DIR).filter((f) => /^\d+_.*\.json$/.test(f)).sort(), idOf = (f) => f.replace(/^\d+_/, '').replace(/\.json$/, '');
-const read = (f) => { const o = JSON.parse(fs.readFileSync(`${DIR}/${f}`, 'utf8')); return JSON.stringify(o.save ?? o); };
+const read = (f) => { const o = JSON.parse(fs.readFileSync(`${DIR}/${f}`, 'utf8')); const q = o.save ?? o; return typeof q === 'string' ? q : JSON.stringify(q); };
 const after = (id) => read(FILES.filter((x) => idOf(x) === id).pop()), before = (id) => read(FILES[FILES.findIndex((x) => idOf(x) === id) - 1]);
 const port = 9100 + Math.floor(Math.random() * 600), srv = await start(port);
 const HANG = []; let WEIGHED = 0;
@@ -146,7 +146,10 @@ if (PIECE2) {   // chapter 2: every row of its table that shows a picture or say
   for (const e of E) {
     if (!says(e.steps) || !e.on) continue; const id = e.id.replace(/^ev[46]_/, ''), base = ALT[e.id] && have(ALT[e.id]) ? () => after(ALT[e.id]) : e.id === 'ev4_open' ? () => { const o = JSON.parse(fs.readFileSync('tools/v2/fixtures/saves_p2/b_dismissed.json', 'utf8')), s = o.save ?? o; return typeof s === 'string' ? s : JSON.stringify(s); } : have(e.id) ? () => before(e.id) : null; if (!base) { console.log('     no save for ' + e.id); continue; }
     const era = [...(e.if ?? [])].find((c) => c.startsWith('era:'))?.slice(4);
-    S[id] = [base, async () => { if (e.on === 'area.enter') { await P('travel', e.match.area, null); return ''; } if (era) { const a = await P('area'); if (!a.endsWith('_' + era)) { await P('travel', a.replace(/_(now|past)$/, '_' + era), null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')).endsWith('_' + era)) break; } } if (e.on === 'section.enter' && have(e.id)) { const o = JSON.parse(after(e.id)), to = o.area ?? o.areaId; if (to && to !== (await P('area')) && !e.steps.some((s) => s[0] === 'gotoArea')) { await P('travel', to, null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')) === to) break; } } return P('go2', e.on, e.match ?? null); }];
+    S[id] = [base, async () => { if (e.on === 'area.enter') { await P('travel', e.match.area, null); return ''; } if (era) { const a = await P('area'); if (!a.endsWith('_' + era)) { await P('travel', a.replace(/_(now|past)$/, '_' + era), null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')).endsWith('_' + era)) break; } } if (e.on === 'section.enter' && have(e.id)) { const o = JSON.parse(after(e.id)), to = o.area ?? o.areaId; if (to && to !== (await P('area')) && !e.steps.some((s) => s[0] === 'gotoArea')) { await P('travel', to, null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')) === to) break; } } if (PIECE === 4 && have(e.id)) {   // chapter 5: where the walk stood when it saved this row (a save wakes at its last bell, which may be another area)
+        const o = JSON.parse(after(e.id)), at = o.pos; if (o.area && o.area !== (await P('area'))) { await P('travel', o.area, null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')) === o.area) break; } if (at && e.on !== 'group.clear' && !(e.on === 'section.enter')) await P('putY', at.x, at.z, at.y ?? 0);
+        if (e.on === 'trigger') { const r = await P('go2', e.on, e.match); if (r) await P('emit', 'trigger', e.match); return ''; }
+      } return P('go2', e.on, e.match ?? null); }];
   }
 }
 // ───────── --talks: every variant of every line of the story, said at its place (signs, doors, villagers, thoughts at a gate, the words after a fall): the scenes above show the great scenes only ─────────
