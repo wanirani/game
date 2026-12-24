@@ -7,7 +7,7 @@ import { feel } from './index.js';
 const L = { x: 0, y: 0, z: 0 }, R = { x: 0, y: 0, z: 0 }, AT = { x: 0, y: 0, z: 0 }, last = new Map(), GAP = 0.07, NONE = Object.freeze([]);
 const far = (p, h, r) => { const dx = p.x - h.x, dz = p.z - h.z; return dx * dx + dz * dz > r * r; };
 function play(name, at, vol = 1, pitch = 1, gap = GAP) { const t = feel.sound.eng?.ctx.currentTime ?? 0, l = last.get(name); if (l !== undefined && t >= l && t - l < gap) return null; last.set(name, t); try { return feel.play(name, at, vol, pitch); } catch { return null; } }
-const foe = (sc, id) => { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) if (E[i].id === id || (E[i].brother !== undefined && E[i].brother === id)) return E[i]; return null; };
+const foe = (sc, id) => { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) if (E[i].id === id || E[i].kind === id || (E[i].brother !== undefined && E[i].brother === id)) return E[i]; return null; };
 
 /** the rows of the smith's chain by the state it goes into (sim.chain.state) */
 const CHAIN = { tell: 'hook_throw', out: 'hook.out', held: 'hook_shield', haul: 'hook.haul', reel: 'hook.reel', back: 'hook.back' };

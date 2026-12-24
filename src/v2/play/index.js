@@ -23,6 +23,7 @@ export { IRON, heatUp, ironK } from './iron.js';   // PIECE 4 (docs/v2/PLAY_API.
 export { RELIEF, SMITH, HOOK } from './forge.js';
 export { MOVE, HEAT } from './movers.js';
 export { BRAN_LEVELS } from './ally.js';
+import './gareth.js';   // PIECE 4: the captain registers himself (his whole fight stands in that file)
 export { flatArena, bindWorld } from './collide.js';
 export { BREAK_KINDS, DROP_TABLE, PICK, WHAT, seedBreak, breakOne, breakSilent, spawnPickup } from './breakables.js';   // BREAK (docs/v2/PLAY_API.md 13)
 export { litCount, lightUp, putOut } from './lightables.js';   // PIECE 2 (docs/v2/PLAY_API.md 16): how many of a group are lit · light / put out one thing from outside (the story, a tool)

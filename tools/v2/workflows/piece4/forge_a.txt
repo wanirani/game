@@ -24,3 +24,9 @@ FROM VERIFY 0 (24 pictures of the kit in the yard, 14:00 UTC; he will look again
 - 1697 IS TONIGHT WITH ORANGE LAMPS. It must be another place at the first glance: copper on walls and floor edges (copperboiler, wallpipes, the material copper), steam that rises (steam anchors), things that run (wheels, chain, bellows), men's things (jackets, mugs, a bench), lamps in rows; pale new stone (fortstone).
 - Bellows, trestles and pipes are flat colour beside the generated furnace: give them the painted metal and wood, seams, straps, wear.
 - Fires that stand still are flat paper flames: never at the size of a man, always with `stilljet` and sparks before them.
+
+LEFT OVER FROM ROUND 1 (main session, 14:40 UTC), small, in your files:
+- STORY (data/p4_events.js) has a sequence for the trigger `inn.post`, and talks for people `bran.cooling`, `bran.village`, `bran.inn`; no area has that trigger or these people yet (inn_now, eshville_now, the cooling room of forge_now). Read the sequences, then add the rows with their conditions (the dressing of inn_now's bran_post is FORGE-B's).
+- FIRE-RULES may ask for one or two light foes more in a wave of a group: you own the rows.
+- MY LOOK AT THE WEST (pictures /tmp/claude-0/v4/west/g4a.jpg, g6a.jpg): (a) two pale, see-through domes stand at the burnt fence of ranch_now (ash heaps?): they look like glass bubbles; (b) the bell post of the ranch can stand right in front of the hunter; (c) the middle distance of the fort yard is a rather empty dark plain; (d) the slab over the ditch showed blotches like camouflage in one picture and not in the next: look at it while it slides.
+- WEST's own list "still not good" (logs/west.md, REPORT): a pillar hides him wholly at the east door of the hall of 1697 (2060, 2000): thin the pillar, move the door's walk or fade it (stage.hide) while he is there; a black void west of the hall seen from the hub; a band of haze behind the yard wall.

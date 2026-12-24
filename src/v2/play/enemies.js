@@ -303,8 +303,5 @@ export function registerKind(id, def, ai) {
   if (ai) { AI[id] = ai; KINDS[id].ai = id; }
   return KINDS[id];
 }
-/** PIECE 4: the captain as a body and nothing else: he stands and takes blows. play/gareth.js puts his own row over this one (round 2) */
-registerKind('gareth', { name: '가레스', model: 'gareth', weapon: 'w_great_axe', height: 2.4, material: 'armor', boss: true, hp: 5200, r: 26, speed: 0, stride: 88, turn: 2.6, weight: 1, stun: 0, poise: true, standoff: 120, poiseMax: 100, poiseHit: 0.3, poiseParry: 40, poiseBell: 12, staggerT: 2, steps: true, dieT: 2.4, attacks: [],
-  clips: { idle: 'idle_combat', walk: 'brute_walk', hurt: 'block_hit', stagger: 'stagger', death: 'relieve' } }, (sim, e, dt) => { sim.faceHero(e, dt); sim.setAnim(e, 'idle', dt); });
 export const ATTACKS = Object.freeze({ SLASH, STAB, BOLT, GRAB, SWOOP, SLAM, THRUST, DIVE, Q_WAIL, Q_SWEEP, Q_SCREAM, Q_SUMMON, Q_SONG, VEIL, SNUFF, FAN, LUNGE, GLASS, ...BRIDE_ATTACKS });
 export { A as attackDef, rnd };
