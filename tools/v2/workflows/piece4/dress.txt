@@ -7,3 +7,8 @@ READ: logs/verify3_worst.md, logs/verify3b.md, loose_ends.md, the "still not goo
 5. THE EDGES OF A SCENE: what lies behind the speaking man in every film and talk (tools/v2/film_look.mjs, stage_check.mjs)?
 PROOF: world_validate.mjs, world_folds.mjs --check, world_check of the areas you touched; triangles, draws and texture memory before and after (nothing grows by more than 3 %); before/after pictures of each of the eight.
 CUT FIRST: 4, then the last three of 3. NEVER: 1, 2.
+
+SEEN BY THE MAIN SESSION (24 December, 23:10 UTC), to be tried first, each only if you see it too from the game's camera:
+ a. The fire of the corridor (forge_now, Markus' fight, about x 2900, z 2150): the rows of flames end at the floor in a dead straight line (two of them, one behind the other) and the edges of the lanes on the floor are thin straight lines like neon. Picture: /tmp/claude-0/v4/for_dress/corridor_fire_edges.jpg. A flame begins soft and dark at its foot and comes out of a grate or a crack: fade the lowest tenth of the cards, break the line of the lane with embers or a glow that is uneven; the lane must stay as easy to read as now.
+ b. The burning chain in the film chain_takes reads as orange lumps, not links (loose_ends.md 3).
+ c. The two cards 「문을 받친 기사」 and 「불길 회랑」 of 장면 고르기 show almost the same picture (loose_ends.md 2): say which better moment the second should show; the main session takes the picture.
