@@ -62,7 +62,7 @@ const body = (d, id) => { const b = d._body(id); if (b !== null || id !== 'bran'
 export const both = (d, a, b, o = {}) => {
   if (!a || !b) return null; const sep = Math.hypot(b.x - a.x, b.z - a.z); if (sep > 460) return null;
   const sc = d.sc, W = sc.W, h = sc.sim.hero, D0 = Math.max(o.dist ?? 240, sep * 1.25 + 90) + Math.max(0, Math.abs(a.hy - b.hy) - 40) * 1.2, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, top = Math.max(a.hy, b.hy), my = Math.max((a.hy + b.hy) / 2 - (o.at ?? 34), top - 50), ux = (b.x - a.x) / (sep || 1), uz = (b.z - a.z) / (sep || 1), mine = (q) => (q === h && (a.k === 'hero' || b.k === 'hero')) || q === a.p || q === b.p || q === a.e || q === b.e;
-  let best = 900, P = null;
+  let best = 900, P = null; const fire = sc.sim.mv ? sc.sim.mv.flames : null;
   for (let g = 0; g < 24; g++) for (const k of [1, 0.84, 1.2]) for (const up of [o.up ?? 8, 40, 74]) {
     const t = g * 15 * D2R, sx = Math.sin(t), sz = -Math.cos(t), D = D0 * k, ex = mx + sx * D, ez = mz + sz * D, ey = top + up; let c = (g > 12 ? 24 - g : g) * 15 * (o.side ?? 0.4) + Math.abs(k - 1) * 60 + up * 0.4;
     const apart = sep < 30 ? 1 : Math.abs(sx * uz - sz * ux); if (apart < 0.5) c += (0.5 - apart) * 500; if (o.not && sx * o.not[0] + sz * o.not[1] > 0.2) c += 90; if (c >= best) continue;
@@ -70,6 +70,7 @@ export const both = (d, a, b, o = {}) => {
     if (d._ray(ex, ey, ez, a.x, a.hy, a.z) || d._ray(ex, ey, ez, b.x, b.hy, b.z)) continue; if (d._ray(ex, ey, ez, a.x, a.hy - 44, a.z)) c += 70; if (d._ray(ex, ey, ez, b.x, b.hy - 44, b.z)) c += 70;
     // what lies near before the glass: eight looks through the picture, each as far as half the way
     for (const u of [-0.36, -0.12, 0.12, 0.36]) for (const v of [-0.3, -0.12]) if (d._ray(ex, ey, ez, ex + (-sx - sz * u) * D * 0.55, ey + (v - (ey - my) / D) * D * 0.55, ez + (-sz + sx * u) * D * 0.55)) c += 55;
+    if (fire) for (let i = 0; i < fire.length; i++) { const q = fire[i]; if (!q.on || q.state === 'out') continue; const w = (q.d ?? 120) / 2 + 34, z0 = q.z - w, z1 = q.z + w; if (ex < q.x0 - 60 || ex > q.x1 + 60) continue; if (ez > z0 && ez < z1) c += 420; else if ((ez - q.z) * (mz - q.z) < 0) c += 300; }   // (a wall of fire round the glass, or between it and them)
     const who = (q) => { if (mine(q) || Math.abs(q.y - a.y) > 110) return; const n = Math.min(d._near2(ex, ez, a.x, a.z, q.x, q.z), d._near2(ex, ez, b.x, b.z, q.x, q.z)), l = Math.hypot(q.x - ex, q.z - ez); if (n < 34) c += 260; else if (n < 60) c += 40; if (l < 142) c += 300; };
     who(h); for (const q of sc.people.list) if (q.on) who(q); for (const q of sc.sim.enemies) if (!q.dead && q.state !== 'dead') who(q);
     if (c < best) { best = c; P = [[ex, ey, ez], [ex - sx * 12, ey - 1, ez - sz * 12], [mx, my, mz], [mx, my, mz]]; }
@@ -81,11 +82,15 @@ const hold = (n, find) => Array.from({ length: n }, (_, i) => (i === 0 ? find : 
 /** Bran lays his fist on the breast of a brother: both from the side, the kneeling man never behind the hunter (the hunter steps back beside Bran when he stands between) */
 export const relief = (id) => (d, h) => {
   const k = brother(d, id), b = body(d, 'bran'); if (k === null || b === null) return [];
-  let up = false; const find = () => { if (up) return 'keep'; const w = d.sc.people.byId('bran'), q = body(d, 'bran') ?? b, l = Math.hypot(q.x - k.x, q.z - k.z) || 1; let fx = (k.x - q.x) / l, fz = (k.z - q.z) / l; if (w && w.on && l > 54) { d.host._place(w, k.x - fx * 52, k.z - fz * 52); w.put = true; }
-    let P = both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26, not: [-fz, fx] });
-    // (only his shield side is free for the eye, as at the end of the corridor: his shield would hide the kneeling man. Then he goes round to the other side of him, and the same eye sees his bare hand)
-    const left = (Q, gx, gz) => (Q[0][0] - k.x) * -gz + (Q[0][2] - k.z) * gx > 0; if (P && w && w.on && left(P, fx, fz)) { const x = k.x + fx * 52, z = k.z + fz * 52, ox = q.x, oz = q.z; if (d._stand(h, x, z, { y: k.y, p: w })) { d.host._place(w, x, z); w.put = true; const Q = both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26, not: [fz, -fx] }); if (Q && !left(Q, -fx, -fz)) { P = Q; fx = -fx; fz = -fz; } else d.host._place(w, l > 54 ? k.x - fx * 52 : ox, l > 54 ? k.z - fz * 52 : oz); } }
-    up = P !== null; if (w) { w.face = { x: k.x, z: k.z }; w.a3.dx = w.hx = fx; w.a3.dz = w.hz = fz; } if (P) P[4] = { see: [k.x, k.z], act: { bran: 'give_rest' } }; return P; };
+  let up = false; const find = () => {
+    if (up) return 'keep'; const w = d.sc.people.byId('bran'), q = body(d, 'bran') ?? b, A = d.sc.sim.ally, on = !!w && w.on, called = !on && !!A && A.on && A.who === 'bran', l = Math.hypot(q.x - k.x, q.z - k.z) || 1, ox = q.x, oz = q.z; let fx = (k.x - q.x) / l, fz = (k.z - q.z) / l;
+    const put = (x, z) => { if (on) { d.host._place(w, x, z); w.put = true; } else if (called) { const gy = groundAt(d.sc.W, x, z, k.y + 60); A.x = x; A.z = z; if (Number.isFinite(gy)) A.y = gy; const T = d.sc.people.stood; T.x = x; T.y = A.y; T.z = z; T.n = 1; } };   // (the called one stands where the stairs let him, now and then two steps off: under the cut he comes up to the man)
+    const free = (x, z) => { const gy = groundAt(d.sc.W, x, z, k.y + 60); return Number.isFinite(gy) && Math.abs(gy - k.y) < 44 && d._stand(h, x, z, { y: gy, p: w }); }, look = (gx, gz) => both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26, not: [-gz, gx] }), left = (Q, gx, gz) => (Q[0][0] - k.x) * -gz + (Q[0][2] - k.z) * gx > 0;
+    if (l > 54) put(k.x - fx * 52, k.z - fz * 52); let P = look(fx, fz);
+    // only his shield side is free for the eye, as at the end of the corridor: the shield would hide the kneeling man. Then he goes round to the man's other side, and the same eye sees his bare hand
+    if (P && (on || called) && left(P, fx, fz) && free(k.x + fx * 52, k.z + fz * 52)) { put(k.x + fx * 52, k.z + fz * 52); const Q = look(-fx, -fz); if (Q && !left(Q, -fx, -fz)) { P = Q; fx = -fx; fz = -fz; } else put(l > 54 ? k.x - fx * 52 : ox, l > 54 ? k.z - fz * 52 : oz); }
+    up = P !== null; if (w) { w.face = { x: k.x, z: k.z }; w.a3.dx = w.hx = fx; w.a3.dz = w.hz = fz; } if (called) { A.dirX = fx; A.dirZ = fz; const T = d.sc.people.stood; T.face[0] = fx; T.face[1] = fz; const a3 = d.sc.ally?.body.a3; if (a3) { a3.dx = fx; a3.dz = fz; } } if (P) P[4] = { see: [k.x, k.z], act: { bran: 'give_rest' } }; return P;
+  };
   if (b.k !== 'hero' && Math.hypot(h.x - k.x, h.z - k.z) < 150 && !d.sc.sim.enemies.some((e) => e.active && !e.dead && e !== k.e && e.state !== 'dead')) {
     const l = Math.hypot(b.x - k.x, b.z - k.z) || 1, ux = (b.x - k.x) / l, uz = (b.z - k.z) / l;
     for (const [f, s] of [[92, 58], [92, -58], [120, 20], [120, -20], [70, 90], [70, -90]]) { const x = b.x + ux * f - uz * s, z = b.z + uz * f + ux * s; const gy = groundAt(d.sc.W, x, z, h.y + 60); if (d._stand(h, x, z, { y: Number.isFinite(gy) && Math.abs(gy - h.y) < 60 ? gy : h.y, p: b.p })) { d.mark(x, z, k.x, k.z); break; } }   // (in the corridor he steps up a stair)

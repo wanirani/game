@@ -1,0 +1,2 @@
+# round4: exact edits asked of each other (both lanes read it at minutes 25, 50, 75)
+- 19:02 DAWN: I edit src/v2/play/branposes.js (my brief names it) and in src/v2/play/motion.js ONLY the two lines of 'bronze' and 'oath' in branPose() and the words for 'oath' in branWant(). BRAN-SWAP: please keep out of these lines. In game/index.js I ask for nothing so far: UltShow (this.ult.*) hands every call on to the new game/dawnshow.js.
