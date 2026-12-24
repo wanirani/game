@@ -91,7 +91,7 @@ Object.assign(PROPS, {
   /** The cloth on the front of an altar. (x = its middle, y = the altar's top, z = its front) { w = 150, h, white: true = the linen on top of it } */
   altarcloth(G, x, y, z, o = {}) {
     const w = o.w ?? 150, h = o.h ?? w / ASPECT.altar * 1.35, old = night(o), W = wallPlane(x, y, z);
-    pic(G, 'altar', (s, t) => W.P(-w / 2 + w * s, 0.6 - h * (1 - t), 1.6 + Math.sin(s * 22) * 1.3 * (1 - t)), FWD, { nu: 12, nv: 2, tint: old ? [0.66, 0.66, 0.68] : [1.3, 1.24, 1.12], shade: (s, t) => (1 + 0.14 * Math.cos(s * 22) * (1 - t)) * (0.86 + 0.14 * t) });
+    pic(G, 'altar', (s, t) => W.P(-w / 2 + w * s, 0.6 - h * (1 - t), 1 + 1.5 * (1 - t) + Math.sin(s * 22) * (0.4 + 1.8 * (1 - t))), FWD, { nu: 28, nv: 2, tint: old ? [0.66, 0.66, 0.68] : [1.3, 1.24, 1.12], shade: (s, t) => (1 + 0.17 * Math.cos(s * 22 + 0.7) * (1.15 - 0.6 * t)) * (0.84 + 0.16 * t) });   // MEND 3: free of the stone, its folds drawn by their light
     if (o.white !== false) { const L = { tint: old ? [0.6, 0.58, 0.56] : [0.98, 0.95, 0.88], vary: 0.06, keep: true }, d = o.d ?? 40; G.quad4('white', [x - w / 2 - 2, y + 1, z - 2.4], [x + w / 2 + 2, y + 1, z - 2.4], [x + w / 2 + 2, y + 1, z + d], [x - w / 2 - 2, y + 1, z + d], UP, L); for (let i = 0; i < 10; i++) { const a = x - w / 2 - 2 + (w + 4) * i / 10, b = a + (w + 4) / 10; G.tri('white', [a, y + 1, z - 2.6], [b, y + 1, z - 2.6], [(a + b) / 2, y - 7, z - 3.4], FWD, { ...L, k: 0.94 }); } }
   },
   /** The cupboard of the sick room: jars, flasks, linen, herbs, behind a deep oak frame. (x = its middle, z = the wall) { w = 132, y0 = 78 } */

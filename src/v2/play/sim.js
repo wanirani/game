@@ -129,7 +129,7 @@ export class Sim {
     const e = {
       id, kind: s.kind, kid: kindId(s.kind), def: D, yard: !!s.yard, group: s.group, x: s.x, z: s.z, y: gy, gy, vx: 0, vz: 0, r: D.r, h: D.hpx,
       hp: D.hp, hpMax: D.hp, facing: -1, dirX: -1, dirZ: 0, state: 'idle', stateT: 0, phase: null, tele: 0, atk: null, cd: rnd(0.3, 1.2),
-      flashT: 0, stun: 0, stagger: 0, dying: 0, dead: false, pullT: 0, pullX: 0, pullZ: 0, kneel: 0, knelled: false, bphase: 0, poiseHp: 0, poiseMax: 0, name: D.name,
+      flashT: 0, jk: 0.5, jx: 0.5, jz: 0.5, stun: 0, stagger: 0, dying: 0, dead: false, pullT: 0, pullX: 0, pullZ: 0, kneel: 0, knelled: false, bphase: 0, poiseHp: 0, poiseMax: 0, name: D.name,
       // (모든 칸을 여기서 한 번에 만든다: 적마다 칸 차림이 같아야 엔진이 숫자를 상자에 담지 않고 읽는다 — 틱마다 쓰레기를 만들지 않는 조건. 새 칸을 더할 때도 여기에)
       homeX: s.x, homeZ: s.z, buried: false, sight: D.sight, wakeBy: null, staggerSide: 1, staggerK: 0, kneelT: 0, fled: false, fleeT: 0, fleeHold: false, heat: 0, gritT: 0, lastAtk: null, sumCd: 3, songCd: 6, pulseT: 0, summoned: false, active: !!s.active, solid: true, alpha: 1, hover: D.hover ?? 0, solidT: 0, revealT: 0,
       anim: 'idle', animT: 0, t: rnd(0, 5), hitDone: false, swung: false, kx: 0, kz: 0, gait: rnd(0, 1), moved: 0,
@@ -862,6 +862,7 @@ export class Sim {
     const full = dmg; if (D.floor !== undefined) dmg = D.floor(this, e, dmg);   // PIECE 2: what her borrowed years give back (the gauge still fills by the whole blow)
     if (D.kneelAt != null && e.hp - dmg <= D.kneelAt * D.hp && !e.knelled) dmg = Math.max(0, e.hp - Math.ceil(D.kneelAt * D.hp));   // 조종으로만 보낼 수 있는 것: 체력이 바닥에서 멈춘다 (무릎 꿇음은 행동 함수가 건다)
     e.hp -= dmg; e.flashT = 0.13; if (!e.active) this.wake(e);
+    e.jx = ax; e.jz = az; e.jk = blocked ? 0.8 : whip || mv.str === 'F' ? 2.2 : mv.str === 'H' ? 1.6 : 1.01;   // MEND 3: how hard and which way, for the picture alone (motion.js jolt takes it; no rule reads it)
     const kill = e.hp <= 0;
     if (D.slip > 0) e.heat += D.floor !== undefined ? full : dmg;   // BALANCE: what the queen took in a row (enemies.js AI.boss: she slips away)
     if (D.poiseMax) this.addPoise(e, blocked ? (D.poiseBlock ?? 0) * mv.mv : (D.floor !== undefined ? full : dmg) * (D.poiseHit ?? 0.4) * (whip ? 2.2 : mv.str === 'F' ? 1.5 : 1));

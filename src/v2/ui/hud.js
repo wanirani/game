@@ -20,6 +20,17 @@ function clear(i, n, x, y, w, h) {
   for (let pass = 0; pass < 3; pass++) for (let j = 0; j < NUM_SLOTS; j++) { const o = j * 5; if (NB[o + 4] === 0 || Math.abs(NB[o] - x) >= NB[o + 2] + w || Math.abs(NB[o + 1] - y) >= NB[o + 3] + h || n.lift > 160) continue; const d = y - (NB[o + 1] - NB[o + 3] - h) + 1; n.lift += d; y -= d; }
   const o = i * 5; NB[o] = x; NB[o + 1] = y; NB[o + 2] = w; NB[o + 3] = h; NB[o + 4] = 1; return y;
 }
+/** MEND3: what the HUD keeps of a foe (e._hd, made once a foe): 0-2 the top of his drawn head seen from his feet (x, y, z of the world) · 3 the clock of the last picture · 4 the life the small bar still shows pale, 5 how long it waits · 6-9 his body in the picture (x0, y0, x1, y1) */
+const HD = 10;
+/** the top of his head as he is drawn in this picture (he bends, he floats): e.h is a box of the rules and stood a third of a body over him. bx, by, bz = his place in this picture */
+function headOf(e, bx, by, bz, t) {
+  let H = e._hd; if (H === undefined) { H = e._hd = new Float32Array(HD); H[4] = 1; H[3] = -9; }
+  const a = e._a3, dt = t - H[3]; let ox = 0, oy = (e.h ?? 80) * 1.04, oz = 0;
+  if (a && a.vis && a.rig) { const j = a.rig.key.get('head'), M = a.M, w = a.rig.world; if (j !== undefined && M[15] === 1) { const o = j * 16 + 12, x = w[o], y = w[o + 1], z = w[o + 2]; ox = M[0] * x + M[4] * y + M[8] * z; oy = M[1] * x + M[5] * y + M[9] * z + (M[13] - by) + a.height * 0.14; oz = M[2] * x + M[6] * y + M[10] * z; } }
+  const k = dt > 0.2 || dt < 0 ? 1 : 1 - Math.exp(-dt * 14); H[0] += (ox - H[0]) * k; H[1] += (oy - H[1]) * k; H[2] += (oz - H[2]) * k; H[3] = t; return H;
+}
+/** how much of the box (middle x, y, halves w, h) lies over the body whose box in the picture is H[6..9] */
+const over = (H, x, y, w, h) => { const a = Math.min(x + w, H[8]) - Math.max(x - w, H[6]), b = Math.min(y + h, H[9]) - Math.max(y - h, H[7]); return a > 0 && b > 0 ? a * b : 0; };
 const NUM_SLOTS = 40, CALL_SLOTS = 10, TOAST_SLOTS = 3, PROMPT_SLOTS = 4;
 const KEY_NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', Enter: 'Enter', Escape: 'Esc', Tab: 'Tab' };
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start'];
@@ -29,7 +40,7 @@ const PROMPT_ICON = { attack: 'attack', jump: 'jump', dash: 'roll', guard: 'guar
 export function createCanvasHud(game, opts = {}) {
   const input = opts.input ?? game.input;
   const L = { s: 0, hs: 1, css: 1, tk: 1, tmin: 9.5, textSize: 'normal', epoch: 1, vw: 0, vh: 0 };   // layout numbers shared by every piece
-  const T = { t: 0, hurt: 0, lit: -1, litShown: 0, max: 5, res: 0, bossShown: 1, bossId: '', lockId: null, lockPulse: 0, secId: null, areaId: null, areaName: null, areaWait: 0, flashLow: 0, veil: false, talk: false, crowd: false, bv: 1, moonK: 0, bright: 0, brWant: 0, brA: null, brS: null, dimB: 0 };
+  const T = { t: 0, hurt: 0, lit: -1, litShown: 0, max: 5, res: 0, bossShown: 1, bossK: 1.5, bossHold: 0.5, bossHit: 0.5, bossId: '', lockId: null, lockPulse: 0, secId: null, areaId: null, areaName: null, areaWait: 0, flashLow: 0, veil: false, talk: false, crowd: false, bv: 1, moonK: 0, bright: 0, brWant: 0, brA: null, brS: null, dimB: 0 };
   const phase = new Float32Array(16), smoke = new Float32Array(16);
   for (let i = 0; i < 16; i++) phase[i] = (i * 2.399) % TAU;
 
@@ -487,7 +498,9 @@ export function createCanvasHud(game, opts = {}) {
       if (CN.shown < n) CN.shown = Math.min(n, CN.shown + Math.max(dt * 24, (n - CN.shown) * dt * 9));
       CN.t += dt; const want = CN.t < 3.6 ? 1 : 0; CN.a += (want - CN.a) * Math.min(1, dt * (want ? 14 : 2.6)); if (CN.a < 0.004) CN.a = 0; }
     const b = s.boss;
-    if (b) { const k = clamp(b.hp / (b.hpMax || 1), 0, 1); if (T.bossId !== b.name) { T.bossId = b.name; T.bossShown = k; } T.bossShown = k > T.bossShown ? k : T.bossShown + (k - T.bossShown) * Math.min(1, dt * 2.2); } else T.bossId = '';
+    if (b) { const k = clamp(b.hp / (b.hpMax || 1), 0, 1); if (T.bossId !== b.name) { T.bossId = b.name; T.bossShown = k; } if (k < T.bossK - 1e-5) { T.bossHold = 0.45; T.bossHit = 1; } T.bossK = k; T.bossHit = Math.max(0, T.bossHit - dt * 4);   // MEND3: the lost piece stands pale for half a second, then it drains (it was going from the first moment: a blow of two in a hundred was a hair for a few pictures, nobody saw it)
+      if (k > T.bossShown) T.bossShown = k; else if ((T.bossHold -= dt) <= 0) T.bossShown = Math.max(k, T.bossShown - Math.max(0.05, (T.bossShown - k) * 3) * dt); } else T.bossId = '';
+    { const E = s.enemies; if (E) for (let i = 0; i < E.length; i++) { const H = E[i]._hd; if (H === undefined) continue; const f = clamp(E[i].hp / E[i].hpMax, 0, 1); if (H[4] > f + 0.001) { if ((H[5] += dt) > 0.3) H[4] = Math.max(f, H[4] - dt * 1.2); } else { H[4] = f; H[5] = 0; } } }
     const lk = hero.lock ?? null; if (lk !== T.lockId) { T.lockId = lk; T.lockPulse = 0.28; } T.lockPulse = Math.max(0, T.lockPulse - dt);
     // names appear by themselves when the place changes
     const aid = s.area?.id ?? null, sid = s.section?.id ?? null;
@@ -574,16 +587,20 @@ export function createCanvasHud(game, opts = {}) {
     if (s.cross && s.cross.k <= 0.004) { if (atlas.ready) drawCross(ctx, s); return; }   // CROSSING: only the night badge is left on the picture
     // 1) world-anchored: enemy bars, lock ring, numbers, callouts, prompts
     const E = s.enemies, A = s.alpha ?? 1; let target = null;   // A: how far the picture stands between two ticks: bars and the lock ring move in every picture, with the body they belong to
-    if (E) for (let i = 0; i < E.length; i++) {
+    if (E) for (let i = 0; i < E.length; i++) {   // MEND3: the bar sits just over his head as he is drawn; a boss has the big one at the top and no small one
       const e = E[i]; if (e.dead || e.state === 'dead') continue;
       if (hero.lock != null && e.id === hero.lock) target = e;
-      if (e.hp >= e.hpMax || (e._a3 && !e._a3.vis)) continue;
-      s.project(mid(e._px, e.x, A), mid(e._py, e.y, A) + (e.h ?? 80) + 26, mid(e._pz, e.z, A), P); if (P.w <= 1) continue;
-      const k = clamp(880 / P.w, 0.5, 1.4), w = 44 * k, hg = 4.5 * k, x = P.x - w / 2;
-      ctx.fillStyle = 'rgba(4,5,14,0.72)'; ctx.fillRect(x - 1.5, P.y - 1.5, w + 3, hg + 3);
-      ctx.fillStyle = '#e2364e'; ctx.fillRect(x, P.y, w * clamp(e.hp / e.hpMax, 0, 1), hg);
-      ctx.fillStyle = 'rgba(255,255,255,0.32)'; ctx.fillRect(x, P.y, w * clamp(e.hp / e.hpMax, 0, 1), hg * 0.34);
-      ctx.fillStyle = 'rgba(232,238,255,0.8)'; ctx.fillRect(x - 1.5, P.y - 1.5, w + 3, 0.8);
+      if (e.hid || !e.active || (e._a3 && !e._a3.vis)) { if (e._hd !== undefined) e._hd[8] = e._hd[6] = -9999; continue; }
+      const bx = mid(e._px, e.x, A), by = mid(e._py, e.y, A), bz = mid(e._pz, e.z, A), H = headOf(e, bx, by, bz, T.t);
+      s.project(bx, by, bz, P); if (P.w <= 1) { H[8] = H[6] = -9999; continue; } const fy = P.y;
+      s.project(bx + H[0], by + H[1], bz + H[2], P); const k = clamp(880 / P.w, 0.5, 1.4), hw = Math.max(11 * k, (fy - P.y) * 0.2); H[6] = P.x - hw; H[8] = P.x + hw; H[7] = P.y; H[9] = Math.max(fy, P.y + 20);
+      const f = clamp(e.hp / e.hpMax, 0, 1); if (f > H[4]) H[4] = f; if (e.hp >= e.hpMax || e.def?.boss) continue;
+      const w = 44 * k, hg = 4.5 * k, x = P.x - w / 2, y = P.y - 7 * k - hg;
+      ctx.fillStyle = 'rgba(4,5,14,0.72)'; ctx.fillRect(x - 1.5, y - 1.5, w + 3, hg + 3);
+      if (H[4] > f) { ctx.fillStyle = '#ffe9c4'; ctx.fillRect(x, y, w * H[4], hg); }
+      ctx.fillStyle = '#e2364e'; ctx.fillRect(x, y, w * f, hg);
+      ctx.fillStyle = 'rgba(255,255,255,0.32)'; ctx.fillRect(x, y, w * f, hg * 0.34);
+      ctx.fillStyle = 'rgba(232,238,255,0.8)'; ctx.fillRect(x - 1.5, y - 1.5, w + 3, 0.8);
     }
     if (target && atlas.img) {
       const tx = mid(target._px, target.x, A), ty = mid(target._py, target.y, A), tz = mid(target._pz, target.z, A);
@@ -592,8 +609,8 @@ export function createCanvasHud(game, opts = {}) {
         const k = clamp(880 / P.w, 0.5, 1.5), pulse = 1 + (T.lockPulse / 0.28) * 0.7, d = Math.max(48, (target.h ?? 80) * 0.95) * k * pulse;
         ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(T.t * 0.7); ctx.globalAlpha = 0.92 - (T.lockPulse / 0.28) * 0.4;
         sprite(ctx, 'lock', 0, 0, d, d); ctx.restore(); ctx.globalAlpha = 1;
-        s.project(tx, ty + (target.h ?? 80) + 40, tz, P);
-        if (P.w > 1) { const q = 5 * k, by = P.y + Math.sin(T.t * 5) * 2; ctx.fillStyle = '#ff5a72'; ctx.beginPath(); ctx.moveTo(P.x, by + q * 1.5); ctx.lineTo(P.x + q, by); ctx.lineTo(P.x, by - q * 1.1); ctx.lineTo(P.x - q, by); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,240,244,0.9)'; ctx.lineWidth = 1; ctx.stroke(); }
+        const TH = target._hd; if (TH !== undefined) s.project(tx + TH[0], ty + TH[1], tz + TH[2], P); else s.project(tx, ty + (target.h ?? 80), tz, P);
+        if (P.w > 1) { const q = 5 * k, by = P.y - (target.hp < target.hpMax && !target.def?.boss ? 21 : 13) * k + Math.sin(T.t * 5) * 1.5; ctx.fillStyle = '#ff5a72'; ctx.beginPath(); ctx.moveTo(P.x, by + q * 1.5); ctx.lineTo(P.x + q, by); ctx.lineTo(P.x, by - q * 1.1); ctx.lineTo(P.x - q, by); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,240,244,0.9)'; ctx.lineWidth = 1; ctx.stroke(); }
       }
     }
     const N = s.numbers;
@@ -603,15 +620,19 @@ export function createCanvasHud(game, opts = {}) {
       const n = N[i], e = n.e ?? null, dur = n.color === 'word' ? 1.1 : 0.8; if (n.on === false || n.str == null || n.t >= dur) continue;
       const slot = nums[i];
       if (slot.str !== n.str || slot.color !== n.color || slot.big !== !!n.big || slot.ep !== L.epoch) bakeNumber(slot, n);
-      const live = e !== null && !e.dead && e.state !== 'dead';
-      if (live) s.project(mid(e._px, e.x, A), mid(e._py, e.y, A) + (e.h ?? 80) + 26, mid(e._pz, e.z, A), P); else s.project(n.x, n.y + (e !== null ? 0 : n.t * 70), n.z, P); if (P.w <= 1) continue;
-      const nk = clamp(880 / P.w, 0.6, 1.5);
-      if (e !== null) {   // MEND2: beside his bar, on the side away from the hero, rising and going outward: neither the bar nor a face lies under it; the number before it stands a line higher
-        if (n.color !== 'word') { if (live) { n.x = e.x; n.y = e.y + (e.h ?? 80) + 26; n.z = e.z; } const q = 1 - (1 - n.t / dur) * (1 - n.t / dur), hw = slot.w * nk * 0.46 + 4, nx = clamp(P.x + n.side * (26 * nk + slot.w * nk * 0.42 + 16 * nk * q), hw, vw - hw); let ny = P.y - slot.h * nk * 0.42 - 16 * nk * q; if (n.up) ny -= slot.h * nk * 0.36; ny = clear(i, n, nx, ny, slot.w * nk * 0.4, slot.h * nk * 0.29); drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), n.up ? nk * 0.86 : nk, n.t, dur, i); }
-        else { const nx = P.x, ny = P.y - slot.h * nk * 0.75; drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), nk, n.t, dur, 3); }
+      const live = e !== null && !e.dead && e.state !== 'dead', H = e !== null ? e._hd : undefined;
+      if (live && H !== undefined) { n.x = mid(e._px, e.x, A) + H[0]; n.y = mid(e._py, e.y, A) + H[1]; n.z = mid(e._pz, e.z, A) + H[2]; }   // (the top of the struck head; when he falls it stays where the head was)
+      s.project(n.x, n.y + (e !== null ? 0 : n.t * 70), n.z, P); if (P.w <= 1) continue;
+      const nk = clamp(880 / P.w, 0.6, 1.5), w2 = slot.w * nk * 0.4, h2 = slot.h * nk * 0.29;
+      if (e !== null) {   // MEND3: at the struck body: beside his head on the side away from the hero, rising a little; where another foe, the hero or a word is in the way, over the head, on the other side, at last on his own breast. The place is chosen once and kept
+        const word = n.color === 'word', up = P.y - (e.def?.boss ? 22 : 30) * nk, bh = H !== undefined ? clamp(H[9] - H[7], 40, 260) : 90 * nk, bw = H !== undefined ? clamp((H[8] - H[6]) / 2, 9, 60) : 18 * nk, q = 1 - (1 - n.t / dur) * (1 - n.t / dur), hw = w2 + 4;
+        if (word) { const ny = clear(i, n, clamp(P.x, hw, vw - hw), up - h2, w2, h2); drawPop(ctx, slot, clamp(P.x, hw, vw - hw), offBanner(P.x, ny, slot.w * nk, slot.h * nk), nk, n.t, dur, 3); continue; }
+        if (n.at < 0) { let best = 1e9; for (let c = 0; c < 4; c++) { const x = c === 1 ? P.x : c === 3 ? P.x + n.side * bw * 0.4 : P.x + (c === 2 ? -n.side : n.side) * (bw + w2 + 2), y = c === 1 ? up - h2 : c === 3 ? P.y + bh * 0.42 : P.y + bh * 0.1; let v = c * 30; for (let g = 0; g < N.length; g++) if (N[g].on !== false && N[g].e === e && N[g].color === 'word' && c === 1) v += 1e4; for (let g = 0; g < E.length; g++) { const o = E[g]; if (o !== e && !o.dead && o.state !== 'dead' && o._hd !== undefined && o._hd[3] === T.t) v += over(o._hd, x, y - 8 * nk, w2, h2 + 8 * nk) * (o.def?.boss ? 3 : 1); } if (HB[2] > HB[0]) { const a = Math.min(x + w2, HB[2]) - Math.max(x - w2, HB[0]), b = Math.min(y + h2, HB[3]) - Math.max(y - h2, HB[1]); if (a > 0 && b > 0) v += a * b; } if (x < hw || x > vw - hw) v += 1e4; if (v < best) { best = v; n.at = c; } } }
+        const c = n.at, nx = clamp(c === 1 ? P.x : c === 3 ? P.x + n.side * bw * 0.4 : P.x + (c === 2 ? -n.side : n.side) * (bw + w2 + 2 + 6 * nk * q), hw, vw - hw), ny = clear(i, n, nx, (c === 1 ? up - h2 : c === 3 ? P.y + bh * 0.42 : P.y + bh * 0.1) - 15 * nk * q, w2, h2); if (n.lift > h2 * 3.2 && n.t < dur - 0.16) n.t = dur - 0.16;   // (pushed up by two later ones it goes: they climbed the wall in a column)
+        drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), n.up ? nk * 0.86 : nk, n.t, dur, i);
         continue;
       }
-      { const nx = P.x + (((i * 53) % 5) - 2) * 11 * nk; drawPop(ctx, slot, nx, offBanner(nx, P.y, slot.w * nk, slot.h * nk), nk, n.t, 0.8, i); }   // quick hits on one enemy fan out sideways instead of stacking on one spot
+      { const nx = P.x + (((i * 53) % 5) - 2) * 5 * nk, ny = clear(i, n, nx, P.y, w2, h2); drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), nk, n.t, 0.8, i); }
     }
     for (let i = 0; i < CALL_SLOTS; i++) {
       const o = calls[i]; if (!o.on) continue;
@@ -704,6 +725,7 @@ export function createCanvasHud(game, opts = {}) {
       const k = clamp(b.hp / (b.hpMax || 1), 0, 1), fx = bx + bp.barX + 1.5, fy = by + bp.barY + 1.5, fw = bp.barW - 3, fh = bp.barH - 3, S = L.s;
       if (T.bossShown > k) ctx.drawImage(bossFill.c, 0, bp.barH * S, fw * T.bossShown * S, fh * S, fx, fy, fw * T.bossShown, fh);
       if (k > 0) ctx.drawImage(bossFill.c, 0, 0, fw * k * S, fh * S, fx, fy, fw * k, fh);
+      if (T.bossHit > 0.01) { ctx.globalAlpha = 0.55 * T.bossHit; ctx.fillStyle = '#fff4de'; ctx.fillRect(fx, fy, fw * k, fh); ctx.globalAlpha = 1; }
       if (b.stagger > 0) { ctx.fillStyle = COL.gold; ctx.fillRect(fx, fy + fh + 2.5, fw * clamp(b.stagger, 0, 1), px(2.2)); }
       if (b.mirrors) {   // PIECE 2: her four mirrors, the lit ones first
         const n = b.mirrors[1], lit = b.mirrors[0], q0 = bakeGlass(0), q1 = bakeGlass(1), st = px(15), k = Math.min(1, (bp.nameL - 14) / (n * st)), gx = bx + bp.nameL - n * st * k - px(2), gy3 = by + bp.nameY;

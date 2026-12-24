@@ -325,6 +325,10 @@ export function candleSpots(parts) {
       out.push({ x: P.x, y: P.y ?? 0, z: P.z, ground: P.y == null, pts, part: P, stand: true });
       continue;
     }
+    if (P.mesh === 'chandelier' && P.code && P.lit !== false) {   // MEND3: the forged ring of props3.js: the same eight candles, a flame on each
+      const s = (P.h ?? 90) / 90, pts = new Float32Array(24); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; pts[i * 3] = Math.cos(a) * 44 * s; pts[i * 3 + 1] = (12 + 10 + 6 * hash(i, P.x)) * s + 0.5; pts[i * 3 + 2] = Math.sin(a) * 30.8 * s - 1.5; }
+      out.push({ x: P.x, y: P.y ?? 0, z: P.z, ground: P.y == null, pts, part: P, stand: true }); continue;
+    }
     if (P.mesh !== 'candles') continue;
     const n = P.n ?? 5, pts = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { const a = i * 2.4, r = 4 + 9 * hash(i, P.x); pts[i * 3] = Math.cos(a) * r; pts[i * 3 + 1] = 8 + 14 * hash(P.x, i) + 0.5; pts[i * 3 + 2] = Math.sin(a) * r * 0.6 - 1.5; }

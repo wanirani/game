@@ -1,6 +1,6 @@
 // v2 char3d - CLOTH THAT LIES ON SOMEBODY, AND THE SMALL THINGS THAT GO FROM HAND TO HAND (MEND 2, PEOPLE). docs/v2/ANIM_LIBRARY.md 16
-//   blanket(cr, a3, clip, where)   a wool blanket over the lap and legs of who sits there: a real sheet of cloth is let fall once over the body as this clip holds it (over her own skinned points, the bench, the
-//                                  floor) and what comes to rest is the mesh. Under a load, about 15 ms; one mesh a clip and place, kept. It lies still: the clip under it may only breathe.
+//   blanket(cr, a3, clip, where)   a wool blanket over the lap and legs of who sits there, laid out by her own skinned points as this clip holds her: flat over the thighs, round the edge of the lap, down in folds
+//                                  to the ankle (MEND 3). Under a load, a few ms; one mesh a clip and place, kept. It lies still: the clip under it may only breathe.
 //   thing(cr, name)                'bread' | 'key' | 'slip': a small mesh (m, upright, its middle where the hand holds it) for a page of a talk on which it goes from hand to hand
 //   HANDED                         which page of which talk: { talk: { page: { id, way, L?, R?, both? } } }; ways(a3, way) makes the clip of that gesture (upper body only, the legs stand as they stood)
 // Drawn with the body's own light (people.js). Nothing is allocated per frame.
@@ -15,46 +15,49 @@ export function skinned(a3) {
 }
 
 /**
- * where (m): bench = top of the seat, front = where the seat ends before her (z), chin = where the upper edge lies (y), wide, long, side = how far it is pulled to her left
- * -> { pos (n*3), nu, nv }: the sheet at rest
+ * MEND 3: a lap that can be read. The sheet (it was let fall over her and stood before her like a board) is laid out by the body it lies on: from the waist flat over both thighs, a soft hollow between them, round
+ * the edge of the lap, then straight down in folds - before the knees and at their sides to the ankle, beside the hips to the bench, where its border lies. Two shoes look out under it. `where` (m): bench = the top of the seat,
+ * front = where the seat ends before her (z), hem = the lower edge over the floor, belly = where the upper edge lies before the hip (z)
+ * pts = the body's points without arms, hands and head -> { pos (n*3), uv (n*2), nu, nv }: rows from the upper edge to the hem
  */
-export function drape(pts, where) {
-  const C = 0.02, NX = 80, NY = 90, NZ = 80, X0 = -0.8, Z0 = -0.6, E = 0.021, top = where.chin + 0.03;
-  const D = new Float32Array(NX * NY).fill(-9), H = new Float32Array(NX * NZ).fill(-9), SL = new Float32Array(NY * NZ).fill(-9), SR = new Float32Array(NY * NZ).fill(9);
-  for (const A of pts) for (let i = 0; i < A.length; i += 3) {   // three shadows of the body: from before, from above, from the sides, each a cell wider than the points
-    const x = A[i], y = A[i + 1], z = A[i + 2]; if (y > top) continue; const a = Math.floor((x - X0) / C), b = Math.floor(y / C), c = Math.floor((z - Z0) / C); if (a < 1 || a > NX - 2 || b < 0 || b > NY - 2 || c < 1 || c > NZ - 2) continue;
-    for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) { const bb = b + v < 0 ? 0 : b + v; let q = (a + u) * NY + bb; if (z > D[q]) D[q] = z; q = (a + u) * NZ + c + v; if (y > H[q]) H[q] = y; q = bb * NZ + c + u; if (x > SL[q]) SL[q] = x; if (x < SR[q]) SR[q] = x; }
-  }
-  const nu = 27, nv = 27, n = nu * nv, W = where.wide, L = where.long, du = W / (nu - 1), dv = L / (nv - 1), P = new Float32Array(n * 3), Q = new Float32Array(n * 3), pin = new Uint8Array(n), id = (u, v) => v * nu + u;
-  const front = (x, y) => { const a = Math.floor((x - X0) / C), b = Math.floor(y / C); return D[Math.max(0, Math.min(NX - 1, a)) * NY + b]; }, zc = Math.max(front(0, where.chin), front(0.06, where.chin), front(-0.06, where.chin)) + E;
-  for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const i = id(u, v) * 3, x = (u / (nu - 1) - 0.5) * W * 0.76, s = v * dv; P[i] = x * (v === 0 ? 0.86 : 1) + (where.side ?? 0) * (s / L); P[i + 1] = where.chin - 0.05 * s + 0.02 * Math.sin(u * 1.15 + v * 0.12) * Math.min(1, v / 6); P[i + 2] = zc + 0.02 + 0.97 * s - Math.max(0, Math.abs(x) - 0.13) * 0.55; if (v === 0 && Math.abs(x) < 0.15) { pin[id(u, v)] = 1; P[i] = x * 0.9; P[i + 1] = where.chin - 1.2 * x * x; P[i + 2] = Math.max(front(x * 0.9, where.chin), zc - 0.05) + E; } }
-  Q.set(P); const links = [], add = (a, b, k) => { links.push(a, b, k); };
-  for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { if (u + 1 < nu) add(id(u, v), id(u + 1, v), du); if (v + 1 < nv) add(id(u, v), id(u, v + 1), dv); if (u + 1 < nu && v + 1 < nv) { const d = Math.hypot(du, dv); add(id(u, v), id(u + 1, v + 1), d); add(id(u + 1, v), id(u, v + 1), d); } if (u + 2 < nu) add(id(u, v), id(u + 2, v), -2 * du); if (v + 2 < nv) add(id(u, v), id(u, v + 2), -2 * dv); }
-  const bench = where.bench + E, zf = where.front + E;
-  for (let t = 0; t < 230; t++) {
-    const damp = t < 170 ? 0.965 : 0.8; for (let i = 0; i < n; i++) { if (pin[i]) continue; for (let c = 0; c < 3; c++) { const k = i * 3 + c, d = Math.max(-0.02, Math.min(0.02, P[k] - Q[k])) * damp; Q[k] = P[k]; P[k] += d - (c === 1 ? 0.0011 : 0); } }
-    for (let it = 0; it < 7; it++) {
-      for (let l = 0; l < links.length; l += 3) { const a = links[l], b = links[l + 1], i = a * 3, j = b * 3; let r = links[l + 2], s = 1; if (r < 0) { r = -r * 0.985; s = 0.16; } const x = P[j] - P[i], y = P[j + 1] - P[i + 1], z = P[j + 2] - P[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6; if (s < 1 && d > r) continue; const pa = pin[a], pb = pin[b]; if (pa && pb) continue; const e = (d - r) / d * s, wa = pa ? 0 : pb ? 1 : 0.5, wb = pb ? 0 : pa ? 1 : 0.5; P[i] += x * e * wa; P[i + 1] += y * e * wa; P[i + 2] += z * e * wa; P[j] -= x * e * wb; P[j + 1] -= y * e * wb; P[j + 2] -= z * e * wb; }
-      for (let i = 0; i < n; i++) {
-        if (pin[i]) continue; const k = i * 3, x = P[k], y = P[k + 1], z = P[k + 2]; let hit = false;
-        if (z < zf && y < bench) { if (bench - y < zf - z) P[k + 1] = bench; else P[k + 2] = zf; hit = true; }
-        if (P[k + 1] < E) { P[k + 1] = E; hit = true; }
-        const a = Math.floor((x - X0) / C), b = Math.floor(y / C), c = Math.floor((z - Z0) / C); if (a >= 0 && a < NX && b >= 0 && b < NY && c >= 0 && c < NZ) { const f = D[a * NY + b] + E - z, h = H[a * NZ + c] + E - y, l = SL[b * NZ + c] + E - x, r = x - SR[b * NZ + c] + E; if (f > 0 && h > 0 && l > 0 && r > 0) { hit = true; const m = Math.min(f, h, l, r); if (m === h) P[k + 1] += h; else if (m === f) P[k + 2] += f; else if (m === l) P[k] += l; else P[k] -= r; } }
-        if (hit) for (let c = 0; c < 3; c++) Q[k + c] += (P[k + c] - Q[k + c]) * 0.7;   // wool on wool: it does not slide
-      }
+export function lap(pts, where) {
+  const E = 0.012, RO = 0.045, C = 0.025, NX = 40, NZ = 56, X0 = -0.5, Z0 = -0.8, z0 = where.belly, bench = where.bench + E, zf = where.front + 0.02, hem = where.hem;
+  // how high the lap is (a shadow from above, each point three cells wide, then smoothed) and how far it reaches round its middle (32 rays)
+  let H = new Float32Array(NX * NZ); let zk = -9; const M = 48, TAU = 6.283185, top0 = where.top;
+  for (let i = 0; i < pts.length; i += 3) { const x = pts[i], y = pts[i + 1], z = pts[i + 2]; if (y > top0 || y < hem) continue; if (y > where.bench - 0.06 && z > zk) zk = z; if (z < z0 - 0.06) continue; const a = Math.floor((x - X0) / C), c = Math.floor((z - Z0) / C); for (let u = -2; u < 3; u++) for (let v = -2; v < 3; v++) { const p = a + u, q = c + v; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const k = q * NX + p; if (y > H[k]) H[k] = y; } }
+  let hi = 0; for (let i = 0; i < H.length; i++) if (H[i] > hi) hi = H[i]; const edge = hi - 0.05; for (let i = 0; i < H.length; i++) if (H[i] < edge) H[i] = edge;
+  for (let t = 0; t < 2; t++) { const G = new Float32Array(H); for (let q = 1; q < NZ - 1; q++) for (let p = 1; p < NX - 1; p++) { let s = 0; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) s += G[(q + v) * NX + p + u]; H[q * NX + p] = s / 9; } }
+  const high = (x, z) => { const a = Math.max(0, Math.min(NX - 2.001, (x - X0) / C - 0.5)), c = Math.max(0, Math.min(NZ - 2.001, (z - Z0) / C - 0.5)), p = Math.floor(a), q = Math.floor(c), u = a - p, v = c - q; return (H[q * NX + p] * (1 - u) + H[q * NX + p + 1] * u) * (1 - v) + (H[(q + 1) * NX + p] * (1 - u) + H[(q + 1) * NX + p + 1] * u) * v + E - 0.014 * Math.exp(-x * x / 0.0016); };
+  const zm = (z0 + zk) / 2; let R = new Float32Array(M); for (let i = 0; i < pts.length; i += 3) { const x = pts[i], y = pts[i + 1], z = pts[i + 2] - zm; if (y > hi - 0.03 || y < hem + 0.02 || pts[i + 2] < z0 - 0.08) continue; const r = Math.sqrt(x * x + z * z), k = Math.floor((Math.atan2(x, z) / TAU + 1.5) * M) % M; for (let d = -1; d < 2; d++) { const q = (k + d + M) % M; if (r > R[q]) R[q] = r; } }
+  for (let t = 0; t < 2; t++) { const G = new Float32Array(R); for (let i = 0; i < M; i++) R[i] = Math.max(G[i] * 0.985, (G[(i + 1) % M] + G[i] * 2 + G[(i + M - 1) % M]) / 4); }
+  const far = (a) => { const f = (a / TAU + 0.5) * M - 0.5, i = Math.floor(f), u = f - i; return R[(i + M) % M] * (1 - u) + R[(i + 1 + M) % M] * u + E + 0.012; };
+  // the edge of the lap, from behind her right hip round the knees to behind her left hip: equal steps along it
+  const A0 = 1.92, S = 240, L = [0], Q = []; for (let i = 0; i <= S; i++) { const a = -A0 + 2 * A0 * i / S, r = far(a); Q.push([Math.sin(a) * r, zm + Math.cos(a) * r]); if (i) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1])); }
+  const nu = 59, TOP = 7, ARC = 3, DROP = 12, nv = TOP + ARC + DROP, P = new Float32Array(nu * nv * 3), UV = new Float32Array(nu * nv * 2), len = L[S];
+  for (let u = 0, i = 0; u < nu; u++) {
+    const f = u / (nu - 1), l = f * len; while (i < S - 1 && L[i + 1] < l) i++; const k = (l - L[i]) / (L[i + 1] - L[i] || 1), ex = Q[i][0] + (Q[i + 1][0] - Q[i][0]) * k, ez = Q[i][1] + (Q[i + 1][1] - Q[i][1]) * k;
+    const i0 = Math.max(0, i - 5), i1 = Math.min(S, i + 6); let nx = Q[i0][1] - Q[i1][1], nz = Q[i1][0] - Q[i0][0]; { const d = -Math.hypot(nx, nz) || 1; nx /= d; nz /= d; if (nx * ex + nz * (ez - zm) < 0) { nx = -nx; nz = -nz; } }
+    const sx = (f - 0.5) * 2, bx = 0.135 * Math.sin(sx * 1.5), bz = z0 - 0.02 * Math.abs(sx), ix = ex - nx * RO, iz = ez - nz * RO, yk = high(ix, iz), hang = Math.max(0, Math.min(1, (ez - zf + 0.11) / 0.05)), lies = 1 - hang;   // (from the bench to the air within a hand's breadth)
+    const hemy = hem + 0.012 * Math.sin(l * 9 + 1), fall = yk - RO - hemy, side = yk - RO - bench + 0.055, D = side + (fall - side) * hang, ph = l * 44 + 1.1 * Math.sin(l * 13 + 0.6), deep = (0.55 + 0.75 * Math.min(1, Math.abs(nx * nz) * 2)) * (0.8 + 0.3 * Math.sin(l * 17)), put = (v, x, y, z, d) => { const o = (v * nu + u) * 3; P[o] = x; P[o + 1] = y; P[o + 2] = z; UV[(v * nu + u) * 2] = 0.03 + 0.94 * f; UV[(v * nu + u) * 2 + 1] = 0.996 - Math.min(0.72, d / 1.2); };   // (its border runs along the hem all round)
+    const run = Math.hypot(ix - bx, iz - bz), whole = run + RO * 1.57 + D;
+    for (let v = 0; v < TOP; v++) { const t = v / (TOP - 1), x = bx + (ix - bx) * t, z = bz + (iz - bz) * t, wave = 0.005 * Math.sin(x * 41 + z * 23 + 0.8) * Math.min(1, t * 4) * (1 - t * 0.5) + 0.004 * Math.sin(z * 58 - x * 17), up = v === 0 ? 0.014 : v === 1 ? 0.006 : 0; put(v, x, high(x, z) + wave + up, z, whole - run * t); }
+    for (let v = 1; v <= ARC; v++) { const a = v / ARC * 1.5708, o = RO * Math.sin(a) + 0.004 * Math.sin(ph) * v / ARC * deep; put(TOP - 1 + v, ix + nx * o, yk - RO * (1 - Math.cos(a)), iz + nz * o, whole - run - RO * a); }
+    for (let v = 1; v <= DROP; v++) {
+      const d = D * v / DROP, g = Math.min(1, d / 0.2), w = 0.004 + 0.019 * g, fold = w * deep * (0.55 + Math.sin(ph + d * 1.4)), out = fold + 0.012 * g; let y = yk - RO - d, o = RO + out;
+      if (lies > 0) { const b = yk - RO - bench; if (d > b) { const e = Math.min(0.055, d - b), yl = bench + 0.004 + 0.007 * (1 + Math.sin(ph)) * Math.min(1, e / 0.03); y = y * hang + yl * lies; o += e * 0.8 * lies * lies; } }
+      const x = ix + nx * o; let z = iz + nz * o; if (y < bench + 0.01 && z < zf + 0.03) z = zf + 0.03 - Math.min(0.03, (zf + 0.03 - z) * 0.25); put(TOP + ARC - 1 + v, x, y, z, D - d);
     }
   }
-  for (let t = 0; t < 3; t++) { Q.set(P); for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) for (let c = 0; c < 3; c++) { const k = id(u, v) * 3 + c; let s = 0, m = 0; if (u > 0 && u < nu - 1) { s += Q[k - 3] + Q[k + 3]; m += 2; } if (v > 0 && v < nv - 1) { s += Q[k - nu * 3] + Q[k + nu * 3]; m += 2; } if (m > 0) P[k] += (s / m - Q[k]) * 0.5; } }   // the steps of the three shadows are ironed out
-  return { pos: P, nu, nv };
+  return { pos: P, uv: UV, nu, nv };
 }
 
 /** the sheet as a mesh with two sides and an edge (the picture has a border and stripes) */
 function sheetModel(S, bitmap, thick = 0.009) {
-  const { pos: P, nu, nv } = S, n = nu * nv, N = new Float32Array(n * 3), V = [], M = [], U = [], I = [], at = (u, v) => (v * nu + u) * 3;
+  const { pos: P, uv: T, nu, nv } = S, n = nu * nv, N = new Float32Array(n * 3), V = [], M = [], U = [], I = [], at = (u, v) => (v * nu + u) * 3;
   for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const a = at(Math.min(nu - 1, u + 1), v), b = at(Math.max(0, u - 1), v), c = at(u, Math.min(nv - 1, v + 1)), d = at(u, Math.max(0, v - 1)), x = P[a] - P[b], y = P[a + 1] - P[b + 1], z = P[a + 2] - P[b + 2], X = P[c] - P[d], Y = P[c + 1] - P[d + 1], Z = P[c + 2] - P[d + 2], nx = Y * z - Z * y, ny = Z * x - X * z, nz = X * y - Y * x, l = Math.hypot(nx, ny, nz) || 1, i = at(u, v); N[i] = nx / l; N[i + 1] = ny / l; N[i + 2] = nz / l; }
-  for (const s of [1, -1]) { const o = V.length / 3; for (let i = 0; i < n; i++) { const k = i * 3, h = s === 1 ? 0 : -thick; for (let c = 0; c < 3; c++) V.push(P[k + c] + N[k + c] * h); for (let c = 0; c < 3; c++) M.push(N[k + c] * s); U.push((i % nu) / (nu - 1), Math.floor(i / nu) / (nv - 1)); }
+  for (const s of [1, -1]) { const o = V.length / 3; for (let i = 0; i < n; i++) { const k = i * 3, h = s === 1 ? 0 : -thick; for (let c = 0; c < 3; c++) V.push(P[k + c] + N[k + c] * h); for (let c = 0; c < 3; c++) M.push(N[k + c] * s); U.push(T[i * 2], T[i * 2 + 1]); }
     for (let v = 0; v < nv - 1; v++) for (let u = 0; u < nu - 1; u++) { const a = o + v * nu + u, b = a + 1, c = a + nu, d = c + 1; if (s === 1) I.push(a, c, b, b, c, d); else I.push(a, b, c, b, d, c); } }
-  const rim = (L, inv) => { for (let q = 0; q < L.length - 1; q++) { const [a, b] = inv ? [L[q + 1], L[q]] : [L[q], L[q + 1]], o = V.length / 3; for (const [i, h] of [[a, 0], [b, 0], [b, -thick], [a, -thick]]) { const k = i * 3; for (let c = 0; c < 3; c++) V.push(P[k + c] + N[k + c] * h); const m = L.in; M.push(m[0], m[1], m[2]); U.push((i % nu) / (nu - 1), Math.floor(i / nu) / (nv - 1)); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); } };
+  const rim = (L, inv) => { for (let q = 0; q < L.length - 1; q++) { const [a, b] = inv ? [L[q + 1], L[q]] : [L[q], L[q + 1]], o = V.length / 3; for (const [i, h] of [[a, 0], [b, 0], [b, -thick], [a, -thick]]) { const k = i * 3; for (let c = 0; c < 3; c++) V.push(P[k + c] + N[k + c] * h); const m = L.in; M.push(m[0], m[1], m[2]); U.push(T[i * 2], T[i * 2 + 1]); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); } };
   const R = (f, m, dir) => { const L = []; for (let q = 0; q < m; q++) L.push(f(q)); L.in = dir; return L; };
   rim(R((q) => q, nu, [0, 0.8, 0.6]), true); rim(R((q) => (nv - 1) * nu + q, nu, [0, -0.4, 0.9]), false); rim(R((q) => q * nu, nv, [-0.9, 0.1, 0.3]), false); rim(R((q) => q * nu + nu - 1, nv, [0.9, 0.1, 0.3]), true);
   return { nodes: [], order: [], skin: null, prims: [{ pos: new Float32Array(V), nrm: new Float32Array(M), uv: new Float32Array(U), joints: null, weights: null, idx: new Uint16Array(I), image: 0, color: [1, 1, 1] }], images: [], bitmaps: [bitmap], anims: [], stats: {} };
@@ -66,10 +69,14 @@ function woolPicture() {
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const q = Math.min(y, S - 1 - y), e = Math.min(x, y, S - 1 - x, S - 1 - y), C = (q > 26 && q < 33) || (q > 44 && q < 51) ? OC : q > 34 && q < 43 ? DK : G0, hem = e < 6 ? (e === 5 ? 0.55 : 0.84) : 1, big = 0.94 + 0.12 * soft[(y >> 4) * S + (x >> 4)], k = hem * big * (0.86 + 0.2 * soft[y * S + x] + ((x + (y >> 1)) & 3) * 0.035), i = (y * S + x) * 4; for (let b = 0; b < 3; b++) d[i + b] = Math.min(255, C[b] * k); d[i + 3] = 255; }
   g.putImageData(im, 0, 0); return c;
 }
-/** the blanket over who sits there as `clip` holds her (a3 is posed by it at t = 0 for a moment) -> a model of the renderer */
+/** the blanket over who sits there as `clip` holds her (a3 is posed by it at t = 0 for a moment; only arms and head move in it) -> a model of the renderer. where (m) = { bench, front } */
 export function blanket(cr, a3, clip, where) {
   const K = of(cr), key = a3.asset.id + ':' + clip; let g = K.get(key); if (g !== undefined) return g;
-  try { a3.anim.play(clip, { fade: 0, restart: true }); a3.anim.update(0); a3.rig.pose(); g = cr.add(sheetModel(drape(skinned(a3), where), woolPicture())); } catch (e) { console.warn('[v2g] no blanket:', String(e?.message ?? e)); g = null; }
+  try {
+    a3.anim.play(clip, { fade: 0, restart: true }); a3.anim.update(0); a3.rig.pose(); const S = skinned(a3), W = a3.rig.world, y = (k) => W[a3.rig.key.get(k) * 16 + 13], hz = W[a3.rig.key.get('uplegL') * 16 + 14], away = a3.asset.model.skin.names.map((n) => /arm|hand|finger|thumb|shoulder|head|neck/i.test(n)), pts = [];
+    a3.asset.model.prims.forEach((p, k) => { const A = S[k]; for (let i = 0; i < A.length / 3; i++) { let h = 0; for (let c = 0; c < 4; c++) if (away[p.joints[i * 4 + c]]) h += p.weights[i * 4 + c]; if (h < 0.3) pts.push(A[i * 3], A[i * 3 + 1], A[i * 3 + 2]); } });
+    g = cr.add(sheetModel(lap(pts, { bench: where.bench, front: where.front, belly: hz + 0.095, top: y('uplegL') + 0.115, hem: y('footL') + 0.005 }), woolPicture()));
+  } catch (e) { console.warn('[v2g] no blanket:', String(e?.message ?? e)); g = null; }
   K.set(key, g); return g;
 }
 

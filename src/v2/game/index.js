@@ -134,7 +134,7 @@ export default class V2Game extends Scene {
     this.samples = new Float32Array(300); this.sampleN = 0; this.sorted = new Float32Array(300); this.updMs = 0;
     this.inp = { mx: 0, mz: 0, jump: false, jumpHeld: false, attack: false, attackHeld: false, dash: false, guard: false, lockNext: false, jumpUsed: false, skill: false, skillHeld: false, bell: false, bellHeld: false, ult: false };
     this.people.prompt.onTap = this._useFn; this._talkT = 0;
-    this.numbers = []; for (let i = 0; i < 16; i++) this.numbers.push(frac({ on: false, x: 0, y: 0, z: 0, str: '', color: '#fff', t: 0, big: false, e: null, side: 1, up: 0, lift: 0.5 }));
+    this.numbers = []; for (let i = 0; i < 16; i++) this.numbers.push(frac({ on: false, x: 0, y: 0, z: 0, str: '', color: '#fff', t: 0, big: false, e: null, side: 1, up: 0, lift: 0.5, at: -1 }));
     this.P12 = new Float32Array(12); this.tmpA = new Float32Array(3); this.tmpB = new Float32Array(3); this.tint = new Float32Array(3); this.pos = { x: 0, y: 0, z: 0 }; this.pr = { x: 0, y: 0, w: 0 };
     this.visY = 0; this.visYP = 0; this.stride = 0; this._mv = null; this._rb = -1; this._swung = false; this._turnDir = 0; this._turnHold = 0; this.tickN = 0; this._dashRb = -1; this._secId = ''; this._deaths = 0; this._ts = 1; this.doneT = 0; this._restored = 0;
     this.c3 = { draws: 0, tris: 0, drawn: 0, culled: 0 }; this.envStat = { chunks: 0, tris: 0, draws: 0 };
@@ -927,11 +927,12 @@ export default class V2Game extends Scene {
     const snd = (name, pos) => { try { return feel.play(name, pos); } catch { return null; } };
     // MEND2: e = whose number it is (null: a number of the hero). It stands beside his bar on the side away from the hero and goes with him; two at most a body: a new one pushes the last one up and takes the place of the one before
     const number = (x, y, z, str, color, big, e = null) => {
+      if (e !== null && e._hd !== undefined) { x = e.x + e._hd[0]; y = e.y + e._hd[1]; z = e.z + e._hd[2]; }   // MEND3: the top of his head as it is drawn (ui/hud.js headOf)
       const N = sc.numbers; let n = null, last = null;
       if (e !== null) for (let i = 0; i < N.length; i++) { const q = N[i]; if (!q.on || q.e !== e) continue; if (color === WORD) { if (q.color === WORD) { if (q.t > 0.12) q.t = 0.12; return; } continue; } if (last === null) last = q; else if (q.t > last.t) { n = q; } else { n = last; last = q; } }   // (a word is said once and stays while the blows go on)
       if (last !== null) last.up = 1;
       if (n === null) { n = N[0]; for (let i = 0; i < N.length; i++) { if (!N[i].on) { n = N[i]; break; } if (N[i].t > n.t) n = N[i]; } }
-      n.on = true; n.x = x; n.y = y; n.z = z; n.str = str; n.color = color; n.t = 0; n.big = !!big; n.e = e; n.up = 0; n.lift = 0; n.side = e !== null && e.x < sc.sim.hero.x - 6 ? -1 : 1;
+      n.on = true; n.x = x; n.y = y; n.z = z; n.str = str; n.color = color; n.t = 0; n.big = !!big; n.e = e; n.up = 0; n.lift = 0; n.at = -1; n.side = e !== null && e.x < sc.sim.hero.x - 6 ? -1 : 1;
     };
     return {
       hit(e, dmg, mv, x, y, z, info) {

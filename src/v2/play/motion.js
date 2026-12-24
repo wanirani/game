@@ -249,7 +249,7 @@ const pick = (C, a, b, c, d) => (a && C[a] ? a : b && C[b] ? b : c && C[c] ? c :
 // layout for good. Fields that came into being one by one as the fight needed them gave four layouts at once; the engine then threw the fast code away and boxed every number it read.
 const settle = (o) => { for (const k in o) if (typeof o[k] === 'number') { const v = o[k]; o[k] = 0.5; o[k] = v; } return o; };
 const heroPm = (ch) => settle({ turnDir: 0, landC: -1, wasDead: false, prev: '', prev0: '', ang: Math.atan2(ch.dz, ch.dx), angV: 0, ready: 0, lean: 0, coil: 0, look: 0, b: null });
-const actorPm = (e) => settle({ kn: 0.001, up: 0.001, face: 0.001, gw: null, turnDir: 0, init: false, pitch: NaN, bow: 0, gx: NaN, gz: 0, gp: 0, g0: 0, rev: 0, b: null });
+const actorPm = (e) => settle({ jf: 0, jfv: 0, jl: 0, jlv: 0, jy: 0, jyv: 0, hf: 0, hfv: 0, hl: 0, hlv: 0, js: 1, fl: 0, sk: 0, skv: 0, kn: 0.001, up: 0.001, face: 0.001, gw: null, turnDir: 0, init: false, pitch: NaN, bow: 0, gx: NaN, gz: 0, gp: 0, g0: 0, rev: 0, b: null });
 /** PERF: the tables of the walk and the run (measured on the skeleton, 5 to 14 ms each the first time) are made while the area loads, not with the first step. ch = the hero, foes = the area's enemies, bodies = model name -> loaded body */
 export function warmMotion(ch, foes, bodies) {
   if (ch && attach(ch.asset, true)) for (const k of ['run', 'walk']) { const c = ch.asset.clips[k]; if (c) gaitWarp(ch, c); }
@@ -437,6 +437,50 @@ function walkPhase(ch, e, S, c, dt) {
   _oT.time = ((S.gp + c._offR) % 1) * c.duration;
 }
 /**
+ * MEND 3: THE BLOW IS SEEN ON THE BODY. A spring on top of whatever clip runs: the trunk is thrown away from the side the blow came from, there in 0.05 s, back in 0.25 s with a small swing over; the head comes a moment
+ * later (a second spring that hangs on the first), the arms open, the pelvis gives a few pixels (the feet stay), the skirt swings after it. e.jk, jx, jz = how hard and which way (sim._hitEnemy); a blow from afar (ult.js)
+ * has none and is known by its flash. The rules know nothing of it: a boss in her attack goes on with it, and her warning is still her warning (0.75 of it while she winds up)
+ */
+const J = { f: 0.5, l: 0.5 };
+function joltTake(ch, e, S, atk, dt) {
+  const far = e.flashT > S.fl + 0.06; S.fl = e.flashT; let k = e.jk; e.jk = 0; if (k === 0.5) k = 0;   // (0.5 = as it was born)
+  const quiet = e.state === 'dead' || e.dead || e.kneel > 0 || e.state === 'age' || e.anim === 'buried' || e.state === 'rise' || e.hid || e.fled;
+  if (quiet) k = 0;
+  else if (k > 0) { J.f = e.jx * ch.dx + e.jz * ch.dz; J.l = e.jz * ch.dx - e.jx * ch.dz; }
+  else if (far) { k = 3; const n = Math.sqrt(e.kx * e.kx + e.kz * e.kz); if (n > 1) { J.f = (e.kx * ch.dx + e.kz * ch.dz) / n; J.l = (e.kz * ch.dx - e.kx * ch.dz) / n; } else { J.f = -1; J.l = 0.2; } }
+  if (k > 0) {
+    const a = (9 + 12.5 * k) * (e.anim === 'hurt' || e.state === 'stagger' ? 0.55 : atk && e.phase === 'windup' ? 0.75 : 1); S.js = -S.js;
+    S.jf = S.jf * 0.3 + a * J.f * 0.5; S.jfv = a * J.f * 15; S.jl = S.jl * 0.3 + a * J.l * 0.5; S.jlv = a * J.l * 15; S.jy = S.jy * 0.3 + a * S.js * 0.25; S.jyv = a * S.js * 8; S.skv += a * J.f * 9;
+    if (S.gw !== null) { S.gw.pv += a * J.f * 9; S.gw.sv += a * J.l * 6; }
+  }
+  if (dt > 0) {
+    const h = dt > 0.034 ? 0.034 : dt, W = 196, C = 12.6;
+    S.jfv += (-S.jf * W - S.jfv * C) * h; S.jf += S.jfv * h; S.jlv += (-S.jl * W - S.jlv * C) * h; S.jl += S.jlv * h; S.jyv += (-S.jy * W - S.jyv * C) * h; S.jy += S.jyv * h;
+    S.hfv += ((S.jf - S.hf) * 520 - S.hfv * 24) * h; S.hf += S.hfv * h; S.hlv += ((S.jl - S.hl) * 520 - S.hlv * 24) * h; S.hl += S.hlv * h; S.skv += (-S.sk * 60 - S.skv * 7) * h; S.sk += S.skv * h;
+    if (quiet) { S.jf *= 0.8; S.jl *= 0.8; S.jy *= 0.8; S.sk *= 0.9; }
+  }
+}
+const joltOn = (S) => S.jf * S.jf + S.jl * S.jl + S.jy * S.jy + S.hf * S.hf + S.hl * S.hl > 0.3;
+function joltPose(ch, S, D) {
+  const rig = ch.rig, fl = D.floats === true;
+  PB.deg = S.jf * 0.35; pitchBoneS(rig, 'hips', 0); PB.deg = -S.jl * 0.35; pitchBoneS(rig, 'hips', 2);
+  if (fl) { SH.z = S.hf * 0.006; SH.x = S.hl * 0.006; shiftHips(rig); }
+  rig.poseW();
+  PB.deg = S.jf * 0.35; pitchBoneS(rig, 'spine', 0); PB.deg = -S.jl * 0.35; pitchBoneS(rig, 'spine', 2); PB.deg = S.jy * 0.5; pitchBoneS(rig, 'spine', 1);
+  PB.deg = S.jf * 0.35; pitchBoneS(rig, 'spine2', 0); PB.deg = -S.jl * 0.35; pitchBoneS(rig, 'spine2', 2); PB.deg = S.jy * 0.5; pitchBoneS(rig, 'spine2', 1);
+  PB.deg = S.hf * 0.3; pitchBoneS(rig, 'neck', 0); PB.deg = -S.hl * 0.3; pitchBoneS(rig, 'neck', 2);
+  PB.deg = S.hf * 0.6; pitchBoneS(rig, 'head', 0); PB.deg = -S.hl * 0.6; pitchBoneS(rig, 'head', 2); PB.deg = S.jy * 0.6; pitchBoneS(rig, 'head', 1);
+  const o = Math.sqrt(S.hf * S.hf + S.hl * S.hl);   // the arms open and trail behind the trunk
+  PB.deg = S.hf * 0.9; pitchBoneS(rig, 'armL', 0); PB.deg = o * 0.9; pitchBoneS(rig, 'armL', 2);
+  PB.deg = S.hf * 0.6; pitchBoneS(rig, 'armR', 0); PB.deg = -o * 0.6; pitchBoneS(rig, 'armR', 2);
+}
+/** the pelvis moved in the picture: z ahead, x to its left (model units), whatever way the armature lies */
+const SH = { z: 0.5, x: 0.5 };
+function shiftHips(rig) {
+  const h = rig.key.get('hips'); if (h == null) return; const k = 1 / (rig.restWS[h] || 1), P = rig.parWR, T = rig.T, o = h * 4, x = -P[o], y = -P[o + 1], z = -P[o + 2], w = P[o + 3], vx = SH.x * k, vz = SH.z * k;
+  const tx = 2 * y * vz, ty = 2 * (z * vx - x * vz), tz = -2 * y * vx; T[h * 3] += vx + w * tx + y * tz - z * ty; T[h * 3 + 1] += w * ty + z * tx - x * tz; T[h * 3 + 2] += vz + w * tz + x * ty - y * tx;
+}
+/**
  * 적 · 인물 상태 → 방향 · 클립. e 가 sim 의 적(e.def 또는 KINDS 에 있는 e.kind)이면 종류표의 클립 이름을 쓴다.
  * 그 밖의 것(말하는 인물 등)은 e.dirX/dirZ 를 보고, e.clip 또는 e.anim 과 같은 이름의 클립을 튼다(없으면 idle).
  */
@@ -470,14 +514,17 @@ export function driveActor(ch, e, dt) {
   if ((!S.init || A.cur !== was) && !A.ext && A.cur !== null && A.cur.loop) A.t = own * (A.cur.duration || 1); S.init = true;   // 떼로 나올 때 같은 박자로 움직이지 않게 (MEND 2: every time a loop begins, not only the first: five that woke together went on in step)
   if (!A.ext && !atk && A.cur !== null && A.cur.loop) A.speed *= 0.93 + 0.14 * own;
   A.update(dt);
+  // MEND 3: a boss is drawn where the rules have her: some of her clips walk (the wave of the queen carried her two thirds of a metre aside, out of the ring of the lock and past the whip)
+  if (D.boss && D.floats) { const h = ch.rig.key.get('hips') * 16, W = ch.rig.world, x = W[h + 12], z = W[h + 14] - 0.08, n = Math.sqrt(x * x + z * z); if (n > 0.12) { const q = 0.12 / n - 1; SH.x = x * q; SH.z = z * q; shiftHips(ch.rig); } }
   // 숙임: 나는 것(박쥐)은 몸을 앞으로 숙여 날고 내리꽂을 때 더 숙인다. 떠다니는 것은 움직이는 만큼 숙여 자락이 뒤로 흐른다. (골반 뼈를 돌린다 → 장면은 ch.place 그대로)
   const strike = atk && e.phase === 'strike', want = D.pitch ? D.pitch + (strike ? 24 : 0) : D.floats ? (e.kneel > 0 ? (S.up > 1 ? 0 : 52) : strike ? (atk.pulse ? 6 : 20) : 12 * clamp((e.moved ?? 0) / (D.speed || 60), 0, 1)) : 0;
   if (S.pitch !== S.pitch) S.pitch = want; S.pitch += (want - S.pitch) * Math.min(1, dt * 7);
   if (S.pitch > 0.5 && e.state !== 'dead') { PB.deg = S.pitch; pitchBoneS(ch.rig, 'hips', 0); }
   S.bow += ((e.kneel > 0 && S.up < 1 && e.state !== 'dead' ? 1 : 0) - S.bow) * Math.min(1, dt * 5);   // 무릎 꿇음: 윗몸을 깊이 숙인다 (자락은 그대로 드리운 채)
   if (S.bow > 0.02) { pitchBone(ch.rig, 'spine', 24 * S.bow); pitchBone(ch.rig, 'spine2', 20 * S.bow); pitchBone(ch.rig, 'neck', 12 * S.bow); }
+  if (!D.fly) { joltTake(ch, e, S, atk, dt); if (joltOn(S)) joltPose(ch, S, D); }
   if (D.floats || D.fly) bendFlush(ch.rig);
-  if (D.floats) { const G = GOWN[D.model]; if (G !== undefined) gown(ch, e, S, G, D, dt); else pinLegs(ch.rig); } else if (D.fly) { if (S.pitch > 0.5 && e.state !== 'dead') ch.rig.pose(); } else actorBody(ch, e, S, D, atk, dt);
+  if (D.floats) { const G = GOWN[D.model]; if (G !== undefined) gown(ch, e, S, G, D, dt); else { pinLegs(ch.rig); if (Math.abs(S.sk) > 0.3) { PB.deg = S.sk; pitchBoneS(ch.rig, 'uplegL', 0); PB.deg = S.sk; pitchBoneS(ch.rig, 'uplegR', 0); ch.rig.pose(); } } } else if (D.fly) { if (S.pitch > 0.5 && e.state !== 'dead') ch.rig.pose(); } else actorBody(ch, e, S, D, atk, dt);
   // PIECE 2: the face that flashes at a wind-up (the maid of glass): full for 0.15 s, then a glow that rises to the strike (cast.js draws it)
   if (ch.glow) { const w = atk && e.phase === 'windup' ? (e.stateT < 0.15 ? 1 : 0.22 + 0.5 * clamp((e.stateT - 0.15) / Math.max(0.05, atk.windup - 0.15), 0, 1)) : 0; S.face += (w - S.face) * Math.min(1, dt * (w > S.face ? 40 : 12)); ch.faceK = S.face > 0.01 ? S.face : 0; }
   // 비침: 유령의 흐림 · 또렷함을 장면의 그리기 옵션에 바로 적는다 (장면이 e.alpha 를 스스로 읽으면 그 값이 이긴다 — 같은 값이다)
@@ -518,7 +565,7 @@ function actorBody(ch, e, S, D, atk, dt) {
   { const on = atk && (atk.clip === 'stab' || atk.clip === 'thrust') && (e.phase === 'strike' || (e.phase === 'windup' && e.stateT > atk.windup - 0.1) || e.phase === 'recover') ? 1 : 0; b.aim += (on - b.aim) * Math.min(1, dt * (on ? 20 : 9));
     const cw = b.car > b.aim ? b.car : b.aim;
     if (cw > 0.02) { const q = V.carry && b.car > 0.02 ? b.aim / (b.aim + b.car) : 1, r = 1 - q; CARRY.x = 0.02 * q + (r > 0 ? V.carry[0] * r : 0); CARRY.y = -0.06 * q + (r > 0 ? V.carry[1] * r : 0); CARRY.z = 0.99 * q + (r > 0 ? V.carry[2] * r : 0); CARRY.w = cw; CARRY.wrist = 0.9 + 0.55 * q; CARRY.rate = dt * (on ? 30 : 11); carryWeapon(ch); } else if (ch._cr) ch._cr = ch._cx = ch._cy = ch._cz = 0; }
-  const s = ch.scale / 58; A.stretch = 1; A.drag = V.drag ? 1 : 0; A.lock = F.lock; A.max = F.max * s; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; A.pitch = 0; A.yaw = b.yaw; A.shiftZ = 0; A.shiftY = b.drop; A.swing = walk ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0; A.even = atk || down || F === W_HIT ? 0 : 11;
+  const s = ch.scale / 58; A.stretch = 1; A.drag = V.drag ? 1 : 0; A.lock = F.lock; A.max = F.max * s; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; A.pitch = 0; A.yaw = b.yaw; A.shiftZ = down ? 0 : S.hf * 0.006; A.shiftY = b.drop; A.swing = walk ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0; A.even = atk || down || F === W_HIT ? 0 : 11;
   if (atk && atk.lunge > 6 && e.phase === 'strike' && b.atk !== e.atk) { b.atk = e.atk; stepFoot(ch, 0, atk.strike + 0.06); } else if (!atk || e.phase === 'windup') b.atk = null;
   B.soft = 18.5; BP.x = e.x; BP.y = e.y; BP.z = e.z; BP.dt = dt; bodyStep(ch);
 }

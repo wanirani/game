@@ -45,7 +45,8 @@ const hill = (g, k) => { if (!g || !g.picture) return; if (!hillIm) { hillIm = n
 const glassBack = (g) => { if (g && g.held === true) { g.held = false; g.clear(); } };   // her four faces again
 
 // ───────── the inn: the two across the table ─────────
-const INN_TWO = [[316, 94, 262], [322, 92, 262], [502, 46, 262], [502, 46, 262]];
+// MEND 3 (a table must read as a table): from the free corner of the room, so that bench, knees, shoes and the end of the board are seen; from the board's end one looked along the planks and both were cut off at the hip
+const INN_TWO = [[656, 79, 18], [650, 78, 28], [534, 46, 262], [534, 46, 262]], INN_FIRE = [[700, 70, 200], [694, 69, 202], [500, 45, 238], [500, 45, 238]];
 const inn = (d) => { if (d.sc.area?.id !== 'inn_now') return; d.mark(502, 160, 502, 262); d.sit(502, 212, 0, 1); d.seatFor('sera', 500, 312, 0, -1, 'bowl'); d.put('marta', 604, 330, 566, 150); const m = d.sc.people.byId('marta'); if (m) m.turns = false; };   // (she stays with her face to the table; she used to turn her back on her last line)
 
 export const FILMS2 = {
@@ -204,11 +205,11 @@ export const PAGES = {
   'p2.anchor_home.1': (d) => { atAnchor(d, 'sera'); return [[[10690, 92, 1180], [10694, 92, 1188], [10769, 88, 1312], [10769, 90, 1312], { act: { sera: 'look_around' } }], [[10706, 118, 1010], [10706, 114, 1030], [10706, 88, 1320], [10706, 88, 1320], { hero: 'carry' }], [[10725, 97, 1216], [10726, 96, 1226], [10730, 79, 1388], [10730, 79, 1388], { on: () => atBell(d, 'sera', 'whip') }] /* (from 10716 his swinging hand came in at the left edge) */]; },
   'p2.anchor_home.2': (d) => { d.getUp(); atAnchor(d, 'sera'); glassBack(d.sc.glass); return [[[10690, 92, 1170], [10696, 92, 1182], [10766, 86, 1312], [10766, 88, 1312], { act: { sera: 'look_around' } }]]; },
   'p2.anchor_home.3': (d) => { atAnchor(d, 'sera'); return [[[10706, 114, 1040], [10706, 112, 1060], [10706, 84, 1320], [10706, 84, 1320], { act: { sera: 'talk1' } }]]; },
-  'p2.inn.night1': (d) => { inn(d); const her = [[444, 90, 214], [447, 89, 218], [500, 57, 318], [500, 57, 318]] /* past the candle: from [418, 82, 212] the lens cut it open */, he = [[455, 94, 303], [458, 92, 300], [503, 57, 212], [503, 57, 212]] /* (12-24: from [424, 116, 300] one looked down on his hair) */, two = INN_TWO; return [
-    [[566, 96, 156], [570, 95, 164], [604, 68, 330], [604, 68, 330], { act: { marta: 'talk1' } }], her, 'keep', he, two, her, he, her, he, two, he, her, [[424, 96, 262], [426, 92, 280], [432, 46, 426], [432, 46, 426]], [[566, 96, 156], [570, 95, 164], [604, 68, 330], [604, 68, 330], { act: { marta: 'talk1' } }],
+  'p2.inn.night1': (d) => { inn(d); const her = [[474, 71, 204], [475, 70, 208], [500, 60, 318], [500, 60, 318]], he = [[446, 69, 306], [449, 68, 303], [503, 60, 212], [503, 60, 212]] /* (both low over the board: its edge is the lower edge of the picture, the bowl whole, the wall behind them and not the floor) */, two = INN_TWO; return [
+    [[566, 96, 156], [570, 95, 164], [604, 68, 330], [604, 68, 330], { act: { marta: 'talk1' } }], her, 'keep', he, INN_FIRE, her, he, her, he, two, he, her, [[424, 96, 262], [426, 92, 280], [432, 46, 426], [432, 46, 426]], [[566, 96, 156], [570, 95, 164], [604, 68, 330], [604, 68, 330], { act: { marta: 'talk1' } }],
   ]; },
-  'p2.table_past': (d) => { supper(d); const two = [[7984, 84, 1096], [7990, 82, 1097], [8180, 48, 1112], [8180, 48, 1112]], her = [[8068, 78, 1052], [8073, 77, 1058], [8142, 52, 1164], [8142, 52, 1164]], he = [[8124, 94, 1172], [8126, 92, 1168], [8148, 58, 1056], [8148, 58, 1056]]; return [
-    [[8176, 78, 1062], [8182, 77, 1068], [8246, 56, 1166], [8246, 56, 1166]], her, two, [[8096, 78, 1082], [8099, 77, 1086], [8139, 55, 1150], [8139, 55, 1150]] /* her hands and the cord in them */, he, 'keep', her,
+  'p2.table_past': (d) => { supper(d); const two = [[7924, 63, 1038], [7932, 62, 1042], [8170, 44, 1108], [8170, 44, 1108]] /* (past the end of the board: bench, knees and boots are seen) */, her = [[8070, 67, 1050], [8074, 66, 1056], [8142, 56, 1164], [8142, 56, 1164]], he = [[8098, 73, 1163], [8101, 72, 1159], [8148, 60, 1056], [8148, 60, 1056]]; return [
+    [[8170, 69, 1060], [8174, 68, 1064], [8246, 58, 1166], [8246, 58, 1166], { near: 34 }], her, two, [[8093, 85, 1058], [8095, 84, 1062], [8139, 60, 1155], [8139, 60, 1155]] /* her hands and the cord in them, the bowl whole */, he, 'keep', her,
   ]; },
   'p2.bride_sent.1': (d) => { lastMarks(d); return [
     WINDOW,
