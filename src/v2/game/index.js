@@ -1490,7 +1490,7 @@ export default class V2Game extends Scene {
   /** is most of the hero (two of feet, chest, head) hidden from the camera by a wall or prop box of the world? Once per tick.
    *  The boxes are a flat number array made at load (this._occ: x0 x1 y0 y1 z0 z1 per box) — plain arithmetic, nothing allocated. */
   _hidden(h, was, grow = 0) {   // MEND3: six points, both sides of his body at three heights: a thin post covers his middle and leaves his sides, it hides nobody. grow = a foe is asked: wide boxes, two points are enough (only what is truly behind something is drawn)
-    const O = this._occ, n = this._occN, c = this.cam, ex = c.px, ey = c.py, ez = c.pz, top = h.y + 30, need = grow > 0 ? 2 : was ? 4 : 5, wx = h.x - ex, wz = h.z - ez, wl = Math.sqrt(wx * wx + wz * wz) || 1, sx = wz / wl * 9, sz = -wx / wl * 9; let hid = 0;
+    const O = this._occ, n = this._occN, c = this.cam, ex = c.px, ey = c.py, ez = c.pz, top = h.y + 30, need = grow > 0 ? 2 : was ? 3 : 4, wx = h.x - ex, wz = h.z - ez, wl = Math.sqrt(wx * wx + wz * wz) || 1, sx = wz / wl * 9, sz = -wx / wl * 9; let hid = 0;
     for (let k = 0; k < 6; k++) {
       if (hid + 6 - k < need) return false;
       const q0 = k & 1 ? 1 : -1, dx = wx + sx * q0, dy = h.y + (k < 2 ? 14 : k < 4 ? 56 : 98) - ey, dz = wz + sz * q0;
@@ -1539,7 +1539,7 @@ export default class V2Game extends Scene {
     const ha = this.heroA, cr = this.cr;
     if (sil > 0) {   // the hero behind a wall, a gate post or a tall grave: the hidden part shows through as a faint cool silhouette (only on such frames: _hidden())
       const gl = this.glr.gl, o = ha.opt, t0 = o.tint[0], t1 = o.tint[1], t2 = o.tint[2], fl = o.flash;   // (reversed depth test against the world only: drawn before the hero's own body)
-      gl.depthFunc(gl.GREATER); const see = !this._silPale; o.solid = see ? 0 : 1; o.alpha = (see ? this._silA * 2.3 : this._silA) * sil; o.flash = 0; o.tint[0] = t0 * 0.4; o.tint[1] = t1 * 0.47; o.tint[2] = t2 * 0.62; /* MEND3: his own body, darkened, with a thin cold edge - not a flat blue ghost */ if (this._silPale) { o.tint[0] = 0.1; o.tint[1] = 0.17; o.tint[2] = 0.4; }   // (before the pale queen he is dark: pale blue on pale blue was not to be seen)
+      gl.depthFunc(gl.GREATER); const see = !this._silPale; o.solid = see ? 0 : 1; o.alpha = (see ? this._silA * 1.7 : this._silA) * sil; o.flash = 0; o.tint[0] = t0 * 0.4; o.tint[1] = t1 * 0.47; o.tint[2] = t2 * 0.62; /* MEND3: his own body, darkened, with a thin cold edge - not a flat blue ghost */ if (this._silPale) { o.tint[0] = 0.1; o.tint[1] = 0.17; o.tint[2] = 0.4; }   // (before the pale queen he is dark: pale blue on pale blue was not to be seen)
       o.rim = see ? RIM_SIL : RIM_NONE;
       cr.draw(ha.gpu, ha.rig.jm, HM, o);
       gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;

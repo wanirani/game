@@ -407,7 +407,7 @@ export class StageCam {
   }
   /** PIECE 2 (S4): somebody's close picture is up and this person is far behind it, with no part in the talk: not drawn (they stood like grey statues over his shoulder in the smith's street; there it was the dead who still sleep: index.js asks for them too) */
   aside(p) {
-    const S = this.S; if (this.mode !== 'talk' || !this.free || S === null || this.kind === 'wide') return false; const dx = p.x - S.x, dz = p.z - S.z; if (dx * dx + dz * dz < (this.kind === 'close' || this.kind === 'over' ? 48000 : 260000)) return false;
+    const S = this.S; if (this.mode !== 'talk' || !this.free || S === null || this.kind === 'wide') return false; if (p.def?.fly && p.active === false && this.sc.area?.id === 'convent_now') return true;   /* MEND 3: the bats of the cloister wake after her words: they do not hang asleep over her head */ const dx = p.x - S.x, dz = p.z - S.z; if (dx * dx + dz * dz < (this.kind === 'close' || this.kind === 'over' ? 48000 : 260000)) return false;
     for (let i = 0; i < this.cast.length; i++) if (this.cast[i].p === p || this.cast[i].e === p) return false; return true;
   }
   // ───────── bodies: who looks where, hands, a nod ─────────
