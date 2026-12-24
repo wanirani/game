@@ -80,6 +80,7 @@ export const HANDED = {
   'p2.door_rest': { 0: { id: 'sera', way: 'give', both: 'bread' } },
   'hadwin.smithy.now': { 2: { id: 'hadwin', way: 'show', R: 'key', L: 'slip' } },
   'tower.crack': { 1: { hero: 'reach' }, 3: { hero: 'reach' } },
+  'p2.table_past': { 3: { id: 'sister_young', seat: 'knot', both: 'cord' }, 4: { hero: 'seat', seat: 'knot', both: 'cord' } },   // "this knot keeps coming undone" - "give it here": there was nothing in anybody's hands
 };
 const WAYS = {
   // the loaf on both palms, held out at the height of the belt; she looks from it up to him
@@ -115,6 +116,13 @@ const THINGS = {
   key: ({ box, quad }) => {
     const T = 0.006, R = 0.024, r = 0.014, cy = -0.012; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, b = (i + 1) / 12 * 6.2832, p = (q, d, z) => [Math.cos(q) * d, cy + Math.sin(q) * d, z]; quad(p(a, r, T), p(a, R, T), p(b, R, T), p(b, r, T), 'silver', [0.5, 0.1, 0.1, 0.5]); quad(p(b, r, -T), p(b, R, -T), p(a, R, -T), p(a, r, -T), 'silver', [0.5, 0.1, 0.1, 0.5]); quad(p(a, R, T), p(a, R, -T), p(b, R, -T), p(b, R, T), 'silver'); quad(p(b, r, T), p(b, r, -T), p(a, r, -T), p(a, r, T), 'silver', [0.8, 0.8, 0.8, 0.8]); }
     box(-0.0055, -0.155, -0.0055, 0.0055, -0.034, 0.0055, 'silver'); box(-0.010, -0.048, -0.008, 0.010, -0.040, 0.008, 'silver'); box(0.005, -0.152, -0.004, 0.034, -0.141, 0.004, 'silver'); box(0.005, -0.132, -0.004, 0.028, -0.121, 0.004, 'silver'); box(0.026, -0.152, -0.004, 0.034, -0.134, 0.004, 'silver');
+  },
+  // a hempen cord held between two fists 13 cm apart: it sags to the knot in its middle, both ends hang out of the fists
+  cord: ({ quad }) => {
+    const tube = (P, r, dark) => { const m = 6, ring = (i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...t) || 1, T = t.map((v) => v / l), u = Math.abs(T[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0], n = [T[1] * u[2] - T[2] * u[1], T[2] * u[0] - T[0] * u[2], T[0] * u[1] - T[1] * u[0]], k = Math.hypot(...n) || 1, N = n.map((v) => v / k), B = [T[1] * N[2] - T[2] * N[1], T[2] * N[0] - T[0] * N[2], T[0] * N[1] - T[1] * N[0]]; return Array.from({ length: m }, (_, q) => { const w = q / m * 6.2832, d = [0, 1, 2].map((c) => N[c] * Math.cos(w) + B[c] * Math.sin(w)), p = [0, 1, 2].map((c) => P[i][c] + d[c] * r); p.n = d; return p; }); }; const R = P.map((_, i) => ring(i)); for (let i = 0; i + 1 < P.length; i++) for (let q = 0; q < m; q++) { const s = (i + dark) & 1 ? 0.34 : 0.12; quad(R[i][q], R[i][(q + 1) % m], R[i + 1][(q + 1) % m], R[i + 1][q], 'paper', [s, s, s, s]); } };
+    const sag = Array.from({ length: 13 }, (_, i) => { const x = -0.072 + i * 0.012; return [x, -0.022 - 0.011 * (1 - (x / 0.072) ** 2), 0]; }); tube(sag, 0.0042, 0);
+    tube(Array.from({ length: 17 }, (_, i) => { const a = i / 16 * 9.8, k = 0.0125 + 0.003 * Math.sin(a * 1.5); return [Math.cos(a) * k, -0.033 + Math.sin(a) * k, 0.006 * Math.cos(a * 1.5) - 0.002]; }), 0.0046, 1);
+    for (const s of [-1, 1]) tube(Array.from({ length: 10 }, (_, i) => { const f = i / 9; return [s * (0.072 + 0.024 * Math.sin(f * 2.4)), -0.022 - 0.125 * f, 0.012 * Math.sin(f * 4 + s)]; }), 0.004, 0);
   },
   // the order of 1697: a slip of parchment that curls at both ends, five lines of ink
   slip: ({ quad }) => {

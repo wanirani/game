@@ -1,4 +1,4 @@
-# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 23:35 UTC   (git apply --3way on the base; new files are in it)
+# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-24 00:05 UTC   (git apply --3way on the base; new files are in it)
 diff --git a/docs/v2/FX.md b/docs/v2/FX.md
 index 910b3d4..5d61f29 100644
 --- a/docs/v2/FX.md
@@ -574,7 +574,7 @@ index 5cfaa68..626ffb2 100644
        if (dlg) {
          const w = Math.min(Wv - sf.l - sf.r - 40, 700), x0 = (Wv - w) / 2, hh = 112, y0 = Hv - sf.b - hh - 16;
 diff --git a/src/v2/game/index.js b/src/v2/game/index.js
-index c46af95..6b7e5d3 100644
+index c46af95..f829415 100644
 --- a/src/v2/game/index.js
 +++ b/src/v2/game/index.js
 @@ -45,6 +45,7 @@ import { Parts, planParts } from './parts.js';   // PIECE 2: gates, shutters, he
@@ -645,7 +645,7 @@ index c46af95..6b7e5d3 100644
      const dark = why === 'reso' && !!this.sim.stands?.length && this.sim.lits.some((l) => !l.lit);   // (a room with something to light and a lantern stand: say where the fire is)
      this._toast(dark ? '울림이 모자라다. 등불대 곁에서는 울림 없이도 켠다' : why === 'reso' ? '울림이 모자라다' : why === 'cd' ? '아직 쓸 수 없다' : '지금은 쓸 수 없다', 'info');
    }
-@@ -365,7 +369,7 @@ export default class V2Game extends Scene {
+@@ -365,10 +369,11 @@ export default class V2Game extends Scene {
    /** whose body the pad moves: 'kael' | 'sera' (duo.js) */
    get heroId() { return this.duo.id; }
    /** living enemies of a spawn group */
@@ -654,7 +654,11 @@ index c46af95..6b7e5d3 100644
    /** leave this area for another one (resources of the old area are released). opts.keepPosition: stand at the same x, z (twin areas — the bell crossing) */
    async gotoArea(id, spawn, opts) {
      if (!this.glr) return false;
-@@ -559,6 +563,7 @@ export default class V2Game extends Scene {
++    this.sim?.cutUlt?.();   // ULT: a great blow under way is broken off first: before the slam the moon is given back, and what is carried over the border is read after that
+     const h = this.sim?.hero, keep = opts?.keepPosition && h ? { x: h.x, z: h.z, face: [h.dirX ?? 1, h.dirZ ?? 0] } : null;
+     // STORY HOOK — the bell crossing: the twin is built first, behind the veil; when there is nowhere to stand over there nothing is released
+     let pre = null;
+@@ -559,6 +564,7 @@ export default class V2Game extends Scene {
      this.area = area; this.W = W; this.env.fog = W.fog;
      { const d = W.light.moonDir, l = hyp(d[0], d[1], d[2]) || 1; this.env.sunDir[0] = d[0] / l; this.env.sunDir[1] = d[1] / l; this.env.sunDir[2] = d[2] / l; }
      this.env.key = W.light.key ?? null; this.env.rimK = W.light.rimK ?? 1;   // WORLD-LOOK (light values only): the area's moon key and rim strength on characters (stage.light.key [r, g, b, darkSideRim] / .rimK; charr.js)
@@ -662,7 +666,7 @@ index c46af95..6b7e5d3 100644
      this.sim = new Sim(W, this.brk.hook(this._hooks()), { bind: this.duo.binds(area) }); this.duo.enter(area); this.grown();
      this.lights.enter(); this.night.enter(); this.glass.build(area);   // (paints when the other night's data is there: nothing waits for it)
      this._enterAt(spawn, keep);
-@@ -578,6 +583,7 @@ export default class V2Game extends Scene {
+@@ -578,6 +584,7 @@ export default class V2Game extends Scene {
      { const c = this._caps, sim = this.sim, hh = sim.hero;   // what the rules can do today (PLAY lane lands skill and bell later): the pad shows the rest as not usable yet
        c.skill = !!(sim.caps?.skill ?? (hh.callCd !== undefined || hh.skillMode !== undefined || TUNE.callCd !== undefined));   // PLAY: skill = whip hook / call (hero.callCd, skillMode)
        c.bell = this.heroId !== HERO_MODEL || !!(sim.caps?.bell ?? (hh.bellCd !== undefined || TUNE.bellCd !== undefined)); }                                 //       bell = echo (tap) / long ring (hold), hero.bellCd, bellCharge
@@ -670,7 +674,7 @@ index c46af95..6b7e5d3 100644
      this._deaths = this.sim.deaths ?? 0; this._secId = ''; this.cam.snap = true; this.doneT = 0; this.fired.clear();
      this._applyNight();   // STORY HOOK: what this night remembers (the fallen stay fallen, fired triggers stay fired), candles and carried health
      this.ch.enter(); this.duo.rest();      // CHAPTER: the last rest spot and the queen's stretch are put back into the new rules object
-@@ -748,6 +754,7 @@ export default class V2Game extends Scene {
+@@ -748,6 +755,7 @@ export default class V2Game extends Scene {
      const p = this.perf;
      try { this.fx = createFx(this.glr.gl, { tier: p.tier, post: p.post, groundY: 0, lightPools: true, onEvent: this.bridge.onEvent }); }
      catch (e) { console.warn('[v2g] effects are off:', String(e?.message ?? e)); this.fx = null; }
@@ -678,7 +682,7 @@ index c46af95..6b7e5d3 100644
      this._applySettings();   // TITLE
      this._dashRb = -1;
      for (let i = 0; i < this.shotN; i++) this.shotL[i]._rb = undefined;   // handles of a lost context are dead
-@@ -774,11 +781,11 @@ export default class V2Game extends Scene {
+@@ -774,11 +782,11 @@ export default class V2Game extends Scene {
        for (const n of ['hit.slash.light', 'hit.slash.heavy', 'hit.crit', 'hit.finisher', 'hit.guard', 'move.dash', 'move.land', 'move.step', 'move.jump', 'enemy.hurt', 'enemy.death.bone', 'enemy.death.ash', 'bell.found', 'sera.lantern', 'mage.cast', 'death.skeleton', 'death.corpse', 'death.armor', 'death.ghost', 'death.bat', 'death.mage.crystal', 'bell.echo']) if (P[n] !== undefined) fx.playAt(P[n], x, y + 50, z, 1, 0, 1, x + 200, y, z);
        const el = elementOf(this.pos, null); shotImpact(fx, el, x, y + 50, z, y);
        const rb = fx.ribbons.start(DASH_TRAIL); fx.ribbons.push(rb, x, y + 50, z, 0, 0, 0); fx.update(0.02); fx.ribbons.push(rb, x + 30, y + 50, z, 0, 0, 0); fx.ribbons.end(rb);
@@ -692,7 +696,16 @@ index c46af95..6b7e5d3 100644
      if (part !== 1 && fx) { fx.clear(); this._gl(g.viewW, g.viewH, 1, false); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, PX); }
    }
    // ───────────────────────── characters ─────────────────────────
-@@ -934,10 +941,12 @@ export default class V2Game extends Scene {
+@@ -836,7 +844,7 @@ export default class V2Game extends Scene {
+    * taken away when the wind-up ends or is broken. A song (atk.pulse) keeps its circle for as long as it is sung.
+    */
+   _warn(a, e, fx) {
+-    const A = e.atk, on = !!A && !e.dead && e.state !== 'dead' && (e.tele > 0 || (!!A.pulse && e.state === 'attack' && a.warnAtk === A));
++    const A = e.atk, on = !!A && this.sim.U?.freeze !== true /* ULT: under the held night the mark is put out (its life would run away while the enemy stands still); when the night breathes on it is laid again and fills in the time that is left */ && !e.dead && e.state !== 'dead' && (e.tele > 0 || (!!A.pulse && e.state === 'attack' && a.warnAtk === A));
+     if (!on) { if (a.warnN) { for (let i = 0; i < a.warnN; i++) fx.quads.kill(a.warnH[i]); a.warnN = 0; } a.warnAtk = null; return; }
+     if (a.warnAtk === A) return;
+     a.warnAtk = A;
+@@ -934,10 +942,12 @@ export default class V2Game extends Scene {
          const wpn = mv?.weapon ?? 'whip';
          if (sc.whip && wpn === 'whip') { const C = sc.whipCrack; C.x = x; C.y = y; C.z = z; C.strength = CRACK_K[st] ?? 1; sc.whip.set('crack', C); }   // the tip lands on the hit point in this tick; the hit-stop freezes it there
          sc._hitSnap = true;   // WHIP: the frames of this tick show the tick itself (no interpolation lag) - lash on the enemy, spark, number and flinch share one frame and the freeze starts on it (tools/v2/whip_feel.mjs)
@@ -707,7 +720,7 @@ index c46af95..6b7e5d3 100644
          if (e._a3 && !ward) e._a3.hitAge = 0;
          if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 26, e.z, String(dmg), blocked ? '#9fb4d8' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit), e);
          try { input.rumble?.(0.3, 0.5, 40); } catch { /* no pad */ }
-@@ -949,6 +958,7 @@ export default class V2Game extends Scene {
+@@ -949,6 +959,7 @@ export default class V2Game extends Scene {
          const bone = (K?.death ?? (K?.material === 'bone' ? 'bone' : 'ash')) === 'bone';
          if (bone) sc._fxp('enemy.death.bone', e.x, e.y, e.z, dx, dz, 1, true);   // the kill layer of the hit sound already carries the collapse
          sc.mg.death(e, 0, dx, dz);   // FX3: each kind dies its own death - the beat of the killing blow (magic.js death: the mage's crystal bursts, a blue flame leaves the keeper's helmet)
@@ -715,7 +728,7 @@ index c46af95..6b7e5d3 100644
          sc.emit('enemy.kill', { enemy: e });
          if (e.group && sc.groupLeft(e.group) === 0) sc.emit('group.clear', { group: e.group });
        },
-@@ -971,6 +981,7 @@ export default class V2Game extends Scene {
+@@ -971,6 +982,7 @@ export default class V2Game extends Scene {
          else { const mv = h.move; try { feel.swing(mv?.weapon ?? 'whip', mv?.strength ?? mv?.str ?? (h.combo >= 2 ? 'H' : 'M'), h); } catch { /* no audio */ } }   // the picture is the lash itself (_sync)
        },
        spark(x, y, z, kind) {
@@ -723,7 +736,7 @@ index c46af95..6b7e5d3 100644
          if (kind === 'shot') { const el = shotElement(sc.sim, x, y, z); if (sc.fx) { const gy = groundAt(sc.W, x, z, y + 20); shotImpact(sc.fx, el, x, y, z, Number.isFinite(gy) ? gy : y - 50); } sc.pos.x = x; sc.pos.y = y; sc.pos.z = z; try { feel.magic(el.sound, 'impact', sc.pos); } catch { /* no audio */ } }
          else if (kind === 'hit' || kind === 'wisp') sc._fxp('enemy.hurt', x, y, z, 1, 0, kind === 'wisp' ? 0.6 : 1, true);
          else if (kind === 'slam') { sc._fxp('move.land', x, y, z, 1, 0, 1.5, true); sc.fx?.feel.addTrauma(0.12); }
-@@ -985,10 +996,12 @@ export default class V2Game extends Scene {
+@@ -985,10 +997,12 @@ export default class V2Game extends Scene {
        cast(e, phase) { if (phase === 'charge') { try { feel.magic(elementOf(sc.pos, KINDS[e.kind]?.element).sound, 'charge', e); } catch { /* no audio */ } } },
        // a full effect preset by name (magic, shield, pickup ...): the preset brings its own sound events and screen feel
        fx(name, x, y, z, dx = 1, dz = 0, pow = 1, tx = x + dx * 320, ty = y, tz = z + dz * 320) { if (name === 'holy.bell' && sc.cx.shutNow()) return; if (sc.mg.fx(name, x, y, z, dx, dz, pow, tx, ty, tz)) return; const id = PRESET_IDS[name]; if (sc.fx && id !== undefined) sc.fx.playAt(id, x, y, z, dx, dz, pow, tx, ty, tz); },   // (WHIP2: no golden light from a bell that has just stayed shut)
@@ -737,7 +750,7 @@ index c46af95..6b7e5d3 100644
          else if (name === 'act') { if (b === 'ring' && a === sc.sim?.hero) sc.cx.prebuild(); }   // CROSSING: the long ring is being wound up in front of a bell - the other night is built now, so its answer is there when the bell sounds
          else if (!sc.story && (name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown')) sc._bossNote(name, a, b);
          if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter
-@@ -1007,6 +1020,7 @@ export default class V2Game extends Scene {
+@@ -1007,6 +1021,7 @@ export default class V2Game extends Scene {
    update(dt) {
      const t0 = performance.now(), g = this.game;
      this.amb.tick(dt);   // AMBIENCE
@@ -745,7 +758,7 @@ index c46af95..6b7e5d3 100644
      if (this._offT > 0) this._offT -= dt;
      if (this._armT > 0) this._armT -= dt;
      if (this.cx.on) this.cx.tick(dt);   // CROSSING: gather -> ring -> passage (starts the load) -> reveal -> glow (crossing.js)
-@@ -1048,6 +1062,7 @@ export default class V2Game extends Scene {
+@@ -1048,6 +1063,7 @@ export default class V2Game extends Scene {
        if (input.pressed('skill1')) { if (this._caps.skill) inp.skill = true; else this._padOff('skill'); }
        if (this._ringTap) { this._ringTap = false; inp.skill = true; }
        if (input.pressed('ult')) { if (this._caps.bell) inp.bell = true; else this._padOff('bell'); }
@@ -753,7 +766,7 @@ index c46af95..6b7e5d3 100644
        if (this.people.target && (this._use || input.pressed('confirm'))) { inp.attack = false; this._useTarget(); }   // the prompt: a tap on it, or the confirm key
      }
      this._use = false;
-@@ -1063,10 +1078,10 @@ export default class V2Game extends Scene {
+@@ -1063,10 +1079,10 @@ export default class V2Game extends Scene {
        sim.update(pdt, inp); this.duo.hold();
        if (host !== null && host.piece >= 2) host.dir.pin();   // PIECE 2: the bride waits in her own picture
        if (inp.jumpUsed) input.consume('jump');
@@ -766,7 +779,7 @@ index c46af95..6b7e5d3 100644
      this.parts.tick(pdt);   // PIECE 2: a part whose flag has turned moves
      this.brk.tick(pdt);   // BREAK: pieces fly, pickups are followed, the coin count goes to the HUD state
      this._sync(pdt, dt);
-@@ -1078,9 +1093,9 @@ export default class V2Game extends Scene {
+@@ -1078,9 +1094,9 @@ export default class V2Game extends Scene {
      try { feel.setListener(c.px, c.py, c.pz, c.fx, c.fy, c.fz, c.dist, (g.viewW / 2) / this.focal); feel.update(); } catch { /* no audio */ }
      this.updMs += performance.now() - t0;
    }
@@ -778,7 +791,7 @@ index c46af95..6b7e5d3 100644
    _savePrev() {
      const sim = this.sim, h = sim.hero, c = this.cam, q = this.camP;
      h._px = h.x; h._py = h.y; h._pz = h.z; this.visYP = this.visY;
-@@ -1146,16 +1161,16 @@ export default class V2Game extends Scene {
+@@ -1146,16 +1162,16 @@ export default class V2Game extends Scene {
      if (this.fx) this.fx.feel.low = !h.dead && h.hp > 0 && h.hp < (h.hpMax ?? 100) * 0.3 && !this.state.dialog ? 1 : 0;   // LIGHT: little health left: a slow faint pulse at the very edge of the picture
      if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; ha.grasp = this.whip && this.duo.kit.whip && !(this.host !== null && this.host.dir.seat.k > 0) && !(this.rope !== null && this.rope.lent) ? 1 : 0; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
      ha.rig.keep(ha.dx, ha.dz);   // BODY: the pose of this tick and of the one before - drawn between the two like the place (_chars)
@@ -798,7 +811,7 @@ index c46af95..6b7e5d3 100644
        if (this._whipReset) { this._whipReset = false; this.whipPullE = null; pull = null; wp.reset(H); }   // new area / respawn / new chain: hang from the hand, no speed
        wp.aim(this._aimPts, sim.strikePreview(this._aimPts));   // WHIP3: the lash turns toward an enemy beside the hero while the strike winds up - it is on him on the tick he is struck (docs/v2/WHIP.md)
        driveWhip(wp, h, TUNE, pull); wp.update(pdt, H, dt);   // (dt = the real tick: it only runs the drawn swing-over of a side hit while the hit-stop holds the world - WHIP.md 3. WHIP 2026-11-19: the whip module no longer calls Math.hypot; tools/v2/whip_bits.mjs)
-@@ -1224,7 +1239,7 @@ export default class V2Game extends Scene {
+@@ -1224,7 +1240,7 @@ export default class V2Game extends Scene {
        for (let i = this.shotN - 1; i >= 0; i--) {
          const s = this.shotL[i];
          if (s.dead || S.indexOf(s) < 0) { shotDetach(fx, s); this.shotL[i] = this.shotL[--this.shotN]; this.shotL[this.shotN] = null; continue; }
@@ -807,7 +820,7 @@ index c46af95..6b7e5d3 100644
        }
      }
      // people and usable spots: who is here, who looks at the hero, the one prompt on offer (none while a fight is near)
-@@ -1277,12 +1292,21 @@ export default class V2Game extends Scene {
+@@ -1277,12 +1293,21 @@ export default class V2Game extends Scene {
        sk.mode = hh.skillMode === 'call' ? 'call' : 'hook'; sk.cd = hh.callCdMax > 0 ? clamp(hh.callCd / hh.callCdMax, 0, 1) : 0;
        bl.charge = hh.bellCharge > 0 ? hh.bellCharge : 0; bl.mode = hh.bellCharge > 0 || hh.knellId != null ? 'long' : 'short'; bl.cd = hh.bellCdMax > 0 ? clamp(hh.bellCd / hh.bellCdMax, 0, 1) : 0;
        if (hh.reso !== undefined) { s.resonance.value = hh.reso; s.resonance.cells = clamp(Math.floor((hh.resoMax ?? 3) + 1e-6), 3, 5); }
@@ -830,7 +843,7 @@ index c46af95..6b7e5d3 100644
      const sec = sectionAt(W, h.x, h.z) ?? this._sec ?? W.sections[0]; this._sec = sec;
      const R = sec.cam, snap = c.snap, SH = this.host !== null ? this.host.shot : null;   // STORY HOOK: SH = a camera shot of the story (storyhost.js SHOTS) bends pitch, distance and height of the section rig
      const k = snap ? 1 : 1 - Math.exp(-dt * 2.3), kt = snap ? 1 : 1 - Math.exp(-dt * 8.5), kf = snap ? 1 : 1 - Math.exp(-dt * 2);   // kt 5.5 → 8.5: 달리는 영웅(410 px/초) 뒤로 처지는 거리 75 → 48 px(예전 275 px/초 때의 50 px 와 같게; 화면에서 82 → 54 px, 흔들림 0.1 px/틱) · kf 1.5 → 2: 앞쪽 여백이 방향을 조금 더 빨리 따른다
-@@ -1315,6 +1339,7 @@ export default class V2Game extends Scene {
+@@ -1315,6 +1340,7 @@ export default class V2Game extends Scene {
      c.fx = fx / fl; c.fy = fy / fl; c.fz = fz / fl;
      if (snap) { const q = this.camP; q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; }
      c.snap = false; if (this.host !== null) this.host.dir.take(c, this.camP, dt);   // STAGE (stagecam.js)
@@ -838,7 +851,7 @@ index c46af95..6b7e5d3 100644
    }
    /** view-projection for a moment `a` (0..1) between the last two ticks */
    _matrix(Wv, Hv, a) {
-@@ -1411,6 +1436,7 @@ export default class V2Game extends Scene {
+@@ -1411,6 +1437,7 @@ export default class V2Game extends Scene {
      if (artT !== null) glr.drawDyn(artT, nSky + nDecal + nGlow + nGlass, nArt, true);
      glr.drawDyn(this.sprTex, nSky, nDecal, true);
      if (this.shd) { this.shd.draw(vp, W.fog, this.A); glr.stats.draws += this.shd.draws; glr.stats.tris += this.shd.tris; }   // LIGHT: one draw lays every shadow
@@ -846,12 +859,12 @@ index c46af95..6b7e5d3 100644
      // characters
      cr.begin(this.env, fx ? fx.tex.noise : null, fx ? fx.lights.pos : null, fx ? fx.lights.col : null);
      this._chars(a, vp);
-@@ -1420,12 +1446,15 @@ export default class V2Game extends Scene {
+@@ -1420,12 +1447,15 @@ export default class V2Game extends Scene {
        const wr = this.wr, o = this.heroA.opt, h = sim.hero, V = this._whipVp;
        wr.tint[0] = o.tint[0]; wr.tint[1] = o.tint[1]; wr.tint[2] = o.tint[2]; wr.flash = o.flash; wr.alpha = o.alpha ?? 1;
        this.env.lightPos = fx ? fx.lights.pos : null; this.env.lightCol = fx ? fx.lights.col : null; V[0] = w; V[1] = hgt; this.env.viewport = V;
 -      wr.draw(this.whip, this.env, Math.abs(h.x - h._px) > 250 || Math.abs(h.z - h._pz) > 250 ? 1 : a);
-+      this.ult.whip(wr, this.whip); wr.draw(this.whip, this.env, Math.abs(h.x - h._px) > 250 || Math.abs(h.z - h._pz) > 250 ? 1 : a); this.ult.unwhip(wr, this.whip);
++      this.ult.whip(wr, this.whip); if (this.ult.on) this.env.vp = this.ult.vp; wr.draw(this.whip, this.env, Math.abs(h.x - h._px) > 250 || Math.abs(h.z - h._pz) > 250 ? 1 : a); this.env.vp = this.vp; this.ult.unwhip(wr, this.whip);
      }
      if (this.rope !== null && this.rope.who !== null) { this.env.lightPos = fx ? fx.lights.pos : null; this.env.lightCol = fx ? fx.lights.col : null; this.rope.draw(w, hgt); }
      this.c3.draws = cr.stats.draws; this.c3.tris = cr.stats.tris;
@@ -863,12 +876,12 @@ index c46af95..6b7e5d3 100644
      glr.stats.draws += cr.stats.draws; glr.stats.tris += cr.stats.tris;
      if (fx) { fx.draw(this.fxCam); fx.post.end(fx.feel.screen); }
      if (cxT) this.cx.compose(w, hgt);   // CROSSING: one pass composes the screen from the copy (crossing.js)
-@@ -1495,12 +1524,12 @@ export default class V2Game extends Scene {
+@@ -1495,12 +1525,12 @@ export default class V2Game extends Scene {
        gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;
      }
      const dk = this.host !== null ? this.host.dir.k : 0; if (dk > 0) { const t = ha.opt.tint, l = Math.max(t[0], t[1], t[2]) || 1; for (let i = 0; i < 3; i++) RIM_NEAR[i] = RIM_HERO[i] + (0.86 * t[i] / l - RIM_HERO[i]) * 0.65 * dk; RIM_NEAR[3] = RIM_HERO[3] * (1 - 0.56 * dk); }   // (seen from near in a warm room the cold bright edge that makes him readable in play stood round his face like a cut-out)
 -    ha.opt.rim = dk > 0 ? RIM_NEAR : this.duo.kit.whip ? RIM_HERO : RIM_SERA; if (RIM_SAFE[4] > 0.01 && dk <= 0) { const R = ha.opt.rim, k = RIM_SAFE[4]; for (let i = 0; i < 4; i++) RIM_SAFE[i] = R[i] + (SAFE_COL[i] - R[i]) * k; ha.opt.rim = RIM_SAFE; } cr.knee = this.duo.kit.whip ? 0.92 : 0.7; ha.draw(cr, HM); cr.knee = 0.6;
-+    ha.opt.rim = dk > 0 ? RIM_NEAR : this.duo.kit.whip ? RIM_HERO : RIM_SERA; if (RIM_SAFE[4] > 0.01 && dk <= 0) { const R = ha.opt.rim, k = RIM_SAFE[4]; for (let i = 0; i < 4; i++) RIM_SAFE[i] = R[i] + (SAFE_COL[i] - R[i]) * k; ha.opt.rim = RIM_SAFE; } const U = this.ult.on; if (U) { ha.opt.rim = this.ult.rimH; this.ult.tint(ha.opt); } cr.knee = this.duo.kit.whip ? 0.92 : 0.7; ha.draw(cr, HM); cr.knee = 0.6; if (U) this.ult.untint(ha.opt);
++    ha.opt.rim = dk > 0 ? RIM_NEAR : this.duo.kit.whip ? RIM_HERO : RIM_SERA; if (RIM_SAFE[4] > 0.01 && dk <= 0) { const R = ha.opt.rim, k = RIM_SAFE[4]; for (let i = 0; i < 4; i++) RIM_SAFE[i] = R[i] + (SAFE_COL[i] - R[i]) * k; ha.opt.rim = RIM_SAFE; } const U = this.ult.on; if (U) { ha.opt.rim = this.ult.rimH; this.ult.tint(ha.opt); this.ult.fore(cr, null); } cr.knee = this.duo.kit.whip ? 0.92 : 0.7; ha.draw(cr, HM); cr.knee = 0.6; if (U) { this.ult.untint(ha.opt); this.ult.back(cr); }
    }
    _chars(a, m) {
      const sim = this.sim, h = sim.hero, cr = this.cr, ha = this.heroA, L = this.actors; let drawn = 0, culled = 0;
@@ -878,23 +891,31 @@ index c46af95..6b7e5d3 100644
        const ST = this.host !== null ? this.host.dir.seat : null; let HM;   // STAGE: he sits at a table (stagecam.js sit): his body is drawn on the bench, the rules keep him where he stood
        if (ST !== null && ST.k > 0) { const q = ST.k * ST.k * (3 - 2 * ST.k); HM = ha.place(h.x + (ST.x - h.x) * q, y + (ST.y - y) * q, h.z + (ST.z - h.z) * q, ha.dx, ha.dz); }
        else HM = ha.place(h._px + (h.x - h._px) * k, snap ? h.y : y, h._pz + (h.z - h._pz) * k, bl ? K.x : ha.dx, bl ? K.z : ha.dz);
-@@ -1514,11 +1543,12 @@ export default class V2Game extends Scene {
+@@ -1508,17 +1538,18 @@ export default class V2Game extends Scene {
+     // opaque bodies first, then the townspeople, then what is see-through (ghosts do not write depth: they must come last)
+     for (let pass = 0; pass < 2; pass++) {
+       for (let i = 0; i < L.length; i++) {
+-        const ac = L[i], e = ac.e, thin = e.alpha !== undefined && e.alpha < 0.995 && ac.dieAge < 0;
++        const ac = L[i], e = ac.e, fr = this.ult.on ? this.ult.front(e, ac.height, a) : 1, thin = (e.alpha !== undefined && e.alpha < 0.995 && ac.dieAge < 0) || fr < 0.995;   // fr: ULT, who stands between the eye and him steps back
+         if (thin !== (pass === 1)) continue;
+         const k = e._px === undefined || Math.abs(e.x - e._px) > 250 ? 1 : a;
          const x = e._px === undefined ? e.x : e._px + (e.x - e._px) * k, y = e._py === undefined ? e.y : e._py + (e.y - e._py) * k, z = e._pz === undefined ? e.z : e._pz + (e.z - e._pz) * k;
          ac.vis = !e.hid && this._seen(m, x, y, z, ac.height) && !(!e.active && this.host !== null && this.host.dir.aside(e)); ac.floatY = KINDS[ac.kind]?.float ?? 0;
          if (!ac.vis) { culled++; continue; }
 -        const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * 0.85; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed;
+-        o.alpha = thin ? Math.max(clamp(e.alpha, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1), ac.seen) : 1;   // ghosts fade in and out by the rules (PIECE 2: e.hid, one line above = he is not there yet, nor his shadow)
 +        const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * 0.85; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed; o.pale = e._ulk === true ? 1 : 0;
-         o.alpha = thin ? Math.max(clamp(e.alpha, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1), ac.seen) : 1;   // ghosts fade in and out by the rules (PIECE 2: e.hid, one line above = he is not there yet, nor his shadow)
++        o.alpha = thin ? Math.max(clamp(e.alpha ?? 1, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1), ac.seen) : 1;   // ghosts fade in and out by the rules (PIECE 2: e.hid, one line above = he is not there yet, nor his shadow)
          o.rim = e.state === 'attack' || e.state === 'cast' || e.tele > 0 ? warnRim(e) : ac.hitAge < HURT_RIM_T ? RIM_HIT /* FX: a struck body wears a warm bright edge through the hit-stop, its surface stays readable (fx/feel.js) */ : e._mk !== undefined && e._mk.rim[4] > 0 ? e._mk.rim : ac.seen > 0.1 ? RIM_LOCKED : ac.kind === 'banshee_queen' ? RIM_QUEEN : RIM_ENEMY;   // MAGIC: a ghost the echo has revealed (silver) or the lantern holds (amber) wears its mark; a wind-up always wins
-+        const U = this.ult.on; if (U) { o.rim = this.ult.rimOf(e, o.rim, o.rim === RIM_HIT); this.ult.tint(o); if (!e.active) o.alpha *= this.ult.behind(x, z); }   // ULT
++        const U = this.ult.on; if (U) { if (fr < 1) o.alpha *= fr; this.ult.fore(cr, e); o.rim = this.ult.rimOf(e, o.rim, o.rim === RIM_HIT); this.ult.tint(o); if (!e.active) o.alpha *= this.ult.behind(x, z); }   // ULT
          const bl = ac.rig.blend(k), K = ac.rig._k;
 -        ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz)); drawn++;
-+        ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz)); drawn++; if (U) this.ult.untint(o);
++        ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz)); drawn++; if (U) { this.ult.untint(o); this.ult.back(cr); }
        }
        if (pass === 0) { if (this._sil[1] > 0.004 && this.perf.tier !== 'low') this._heroDraw(this._silM, this._sil[1]); if (this.still.list.length > 0) this.still.draw(cr, m); this.people.draw(this, cr, m, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }
      }
 diff --git a/src/v2/game/magic.js b/src/v2/game/magic.js
-index 16334c1..e957e2d 100644
+index 16334c1..75034ac 100644
 --- a/src/v2/game/magic.js
 +++ b/src/v2/game/magic.js
 @@ -131,10 +131,11 @@ export class Magic {
@@ -911,6 +932,24 @@ index 16334c1..e957e2d 100644
    }
    /** SERA'S LANTERN: the light the rules have just put down (sim.lights) swells from her lantern - or, when she is not in this hall, from above the spot */
    lantern(x, y, z, dx, dz) {
+@@ -164,7 +165,7 @@ export class Magic {
+     const sc = this.sc, fx = sc.fx, E = sc.sim.enemies, Qd = fx.quads, mote = fx.tier !== 'low' && (this.castT -= fdt) <= 0; if (mote) this.castT = 0.09;
+     fx.source(4);   // (what this loop lays by hand counts as magic in fx.measureView; play() below sets the preset's own and leaves 0, so it is set again after each)
+     for (let i = 0; i < E.length; i++) {
+-      const e = E[i], A = e.atk, casting = A != null && A.shot != null && A.kind === 'cast' && e.state === 'attack' && e.phase === 'windup' && !e.dead && !e.def.boss;
++      const e = E[i], A = e.atk, casting = sc.sim.U?.freeze !== true /* ULT: under the held night the circle is put out; it is laid again with the time that is left when the night breathes on */ && A != null && A.shot != null && A.kind === 'cast' && e.state === 'attack' && e.phase === 'windup' && !e.dead && !e.def.boss;
+       if (e._cs !== 1) {
+         if (!casting) continue;
+         const P = this._staff(e), el = elementOf(A.shot, e.def.element), T = Math.max(0.15, A.windup * (1 - Math.min(1, Math.max(0, e.tele)))), L = T / 0.7;   // (a quad fades over the last 28 % of its life: the release comes before that)
+@@ -177,7 +178,7 @@ export class Magic {
+       const P = this._staff(e);
+       if (casting) { Qd.move(e._c0, P[0], P[1], P[2]); Qd.move(e._c1, P[0], P[1], P[2]); Qd.move(e._c2, e.x, (e.gy ?? e.y) + 0.8, e.z); fx.lights.move(e._cl, P[0], P[1], P[2]); if (mote) fx.particles.emit(CAST_MOTE, P[0], P[1], P[2], 0, 1, 0, 1, e.y); continue; }
+       Qd.kill(e._c0); Qd.kill(e._c1); Qd.kill(e._c2); fx.lights.kill(e._cl); e._cs = 0; e._c0 = -1; e._c1 = -1; e._c2 = -1; e._cl = -1;
+-      if (e.dead || e.state === 'dead') continue;   // he died in the middle of it: nothing is left behind (his crystal bursts with the death)
++      if (e.dead || e.state === 'dead' || sc.sim.U?.freeze === true) continue;   // he died in the middle of it: nothing is left behind (his crystal bursts with the death)
+       if (e.state === 'attack' && e.phase === 'strike') this.play('mage.cast', P[0], P[1], P[2], e.dirX ?? 1, e.dirZ ?? 0, 1);
+       else this.play('mage.cast.break', P[0], P[1], P[2], e.dirX ?? 1, e.dirZ ?? 0, 0.8, e.x, e.gy ?? e.y, e.z);
+       fx.source(4);
 @@ -190,7 +191,7 @@ export class Magic {
      if (!this.sc.fx) return false;
      const k = e.kind, gy = e.gy ?? e.y;
@@ -934,10 +973,18 @@ index 99b531b..6c89c71 100644
        if (this.hand.id !== null && this.hand.id === p.id && a3.anim.cur?.name === this.hand.clip) this._drawHeld(cr, a3, o);
      }
 diff --git a/src/v2/game/storyhost.js b/src/v2/game/storyhost.js
-index cc1da2f..d07f93e 100644
+index cc1da2f..e1e8f2f 100644
 --- a/src/v2/game/storyhost.js
 +++ b/src/v2/game/storyhost.js
-@@ -252,6 +252,13 @@ export class StoryHost {
+@@ -219,6 +219,7 @@ export class StoryHost {
+       const ok = h.onGround && !h.dead, p = ok ? h : h.safe ?? h;
+       if (Number.isFinite(p.x) && Number.isFinite(p.z)) o.pos = { x: Math.round(p.x), z: Math.round(p.z), y: Math.round(p.y ?? 0), face: [h.dirX ?? 1, h.dirZ ?? 0] };
+       o.hp = h.dead || !(h.hp > 0) ? null : Math.round(h.hp); o.reso = (sc.heroId !== 'kael' ? sc.sim.duo.reso : h.reso) ?? 0;
++      const U = sc.sim.U; if (U && U.on && !U.slam && sc.heroId === 'kael') o.reso = Math.min(h.resoMax ?? 3, o.reso + U.paid);   // ULT: written in the middle of a great blow that has not fallen yet: the enemies of this save stand, so the moon is in it too
+     }
+     return o;
+   }
+@@ -252,6 +253,13 @@ export class StoryHost {
      if (!h || this.locks() || sc.hud.modal) return;
      if (L.a ? (LONG[L.id] ? sc.game.input.heldFor(L.a) > 0.3 : sc.game.input.pressed(L.a)) : L.id === 'move' && Math.hypot(h.x - L.x, h.z - L.z) > 140) { L.on = false; sc.hud.lessonDone?.(L.id); }
    }
@@ -951,7 +998,7 @@ index cc1da2f..d07f93e 100644
    tick(dt) {
      if (this.piece >= 2 && this.st.busy) this._where();
      if (this.pt !== null) this.pt += dt;   // TITLE: play time (the scene does not call this while it is paused or loading)
-@@ -261,7 +268,7 @@ export class StoryHost {
+@@ -261,7 +269,7 @@ export class StoryHost {
      for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; if ((w.t -= dt) > 0) continue; W.splice(i, 1); try { w.fn(); } catch (e) { console.error('[v2g] story wait', e); } }
      if (this.shot && this.shotT > 0 && (this.shotT -= dt) <= 0) this._shotEnd();
      if (this.pillOn && (this.pillT -= dt) <= 0) this.pillOn = false;
@@ -1320,7 +1367,7 @@ index ccdba70..28f4522 100644
  /**
   * PIECE 2 (sheet 7.3): SERA'S STAFF - the same places in the chain as his (kind, n), so every rule of the buttons is his too. Damage 0.85 of his blow of the same number, reach 0.7 of it, never the
 diff --git a/src/v2/play/sim.js b/src/v2/play/sim.js
-index 6e1783c..4384f8e 100644
+index 6e1783c..e7b8147 100644
 --- a/src/v2/play/sim.js
 +++ b/src/v2/play/sim.js
 @@ -13,6 +13,7 @@ import { initLights, tickLights, tickStand, aimLight, castLight, ringStill, pass
@@ -1402,18 +1449,22 @@ index 6e1783c..4384f8e 100644
      if (this.lights.length) this._lights(dt);
      if (this.lightN > 0) tickLights(this, dt);   // PIECE 2: candles, wind, the stopped
      if (this.waveN > 0 || this.wv.t > 0) this._waves(dt);
-@@ -259,8 +269,8 @@ export class Sim {
+@@ -259,8 +269,12 @@ export class Sim {
    // ───────────────────────── 영웅 ─────────────────────────
    _hero(dt, inp) {
      const h = this.hero, T = TUNE, w = this.w, B = this._buf;
 -    const pAttack = !!inp.attack || B.attack, pDash = !!inp.dash || B.dash, pJump = !!inp.jump || B.jump, pLock = !!inp.lockNext || B.lockNext, pSkill = !!inp.skill || B.skill, pBell = !!inp.bell || B.bell;
 -    B.attack = B.dash = B.jump = B.lockNext = B.skill = B.bell = false;
-+    const pAttack = !!inp.attack || B.attack, pDash = !!inp.dash || B.dash, pJump = !!inp.jump || B.jump, pLock = !!inp.lockNext || B.lockNext, pSkill = !!inp.skill || B.skill, pBell = !!inp.bell || B.bell, pUlt = !!inp.ult || B.ult;
++    const pAttack = !!inp.attack || B.attack, pDash = !!inp.dash || B.dash, pJump = !!inp.jump || B.jump, pLock = !!inp.lockNext || B.lockNext, pSkill = !!inp.skill || B.skill, pUlt = !!inp.ult || B.ult;
++    let pBell = !!inp.bell || B.bell;
 +    B.attack = B.dash = B.jump = B.lockNext = B.skill = B.bell = B.ult = false;
++    if (T.bellHit && this.kit.moves === null) {   // ULT: a press of the bell while he is being thrown back is kept like the great blow's and rings on the first tick he is free (it used to be lost without a word)
++      const R = this.rb; if (pBell && h.hurtT > 0) R.keep = T.bufT + T.bufHold; else if (R.keep > 0) { R.keep -= dt; if (h.hurtT <= 0) { R.keep = 0; pBell = true; } }
++    }
      // 입력 기억 (input buffer — PLAY_API §1.1): 공격 · 구르기 · 점프 · 솜씨의 눌림은 T.bufT 초 동안 들고 있다가 영웅이 그 일을 할 수 있는 첫 틱에 쓴다.
      // 가장 새 눌림이 이긴다(새로 누르면 다른 단추의 묵은 눌림은 잊는다; 같은 틱의 눌림은 솜씨 > 구르기 > 공격 > 점프 순서로 본다) · 쓴 눌림은 그 자리에서 지운다(두 번 나가지 않는다). 종은 예전 그대로다
      if (h.queued > 0) h.queued -= dt; if (h.bufD > 0) { h.bufD -= dt; if (h.bufD <= 0) { h.bufDX = 0; h.bufDZ = 0; } } if (h.bufJ > 0) h.bufJ -= dt;
-@@ -299,7 +309,8 @@ export class Sim {
+@@ -299,7 +313,8 @@ export class Sim {
      this._lock(h, pLock, dt);
      let loco = false;
      if (moving) { h.wishX = ux; h.wishZ = uz; }
@@ -1423,7 +1474,7 @@ index 6e1783c..4384f8e 100644
        h.hurtT -= dt; h.vx *= 1 - Math.min(1, 6 * dt); h.vz *= 1 - Math.min(1, 6 * dt); h.guard = false;   // (밀리는 동안의 눌림도 bufT 동안은 들고 있다 — 풀리는 첫 틱에 나간다)
      } else if (this._tools(h, dt, inp, pSkill, pBell, pDash, moving)) { /* 도구(모아 휘감기 · 채찍 걸기 · 부름 · 종)가 이 틱의 영웅을 쥔다 */
      } else {
-@@ -514,7 +525,7 @@ export class Sim {
+@@ -514,7 +529,7 @@ export class Sim {
    /** 메아리(짧은 종): 숨은 것을 드러내고, 주문 · 노래를 끊는다. 보스는 종류표의 onBell 이 답한다 */
    _echo(h) {
      const T = TUNE, r = T.echoR, E = this.enemies; h.bellCd = h.bellCdMax = T.bellCd;
@@ -1432,7 +1483,7 @@ index 6e1783c..4384f8e 100644
      for (let i = 0; i < E.length; i++) {
        const e = E[i]; if (e.dead || e.state === 'dead' || !e.active) continue;
        const dx = e.x - h.x, dz = e.z - h.z; if (dx * dx + dz * dz > r * r) continue;
-@@ -697,7 +708,7 @@ export class Sim {
+@@ -697,7 +712,7 @@ export class Sim {
      return 1;
    }
    /** 들고 있는 눌림을 모두 버린다. 장면이 영웅을 붙드는 동안(대화 · 건넘 · 일시정지 · 쓰러짐) 틱마다 부른다 — 그 전에 누른 것이 뒤늦게 나가면 안 된다 (ENGINE_API §12.3) */
@@ -1441,7 +1492,7 @@ index 6e1783c..4384f8e 100644
    _startRoll(h, ux, uz) {
      const T = TUNE, both = h.queued > 0 && h.bufD > 0 && h.onGround; h.bufD = 0; h.bufDX = 0; h.bufDZ = 0;   // both (MASH): the attack pressed on the SAME tick as this roll is still carried (a later press of either forgets the other): the roll had to wait for a hit's window - the attack comes out of it like one pressed in it. It used to be lost
      { const R = h.roll; R.t = 0; R.dur = T.rollT; R.dx = ux; R.dz = uz; R.v0 = T.rollDist / (T.rollT * 0.675); }   // (한 객체를 다시 쓴다)
-@@ -850,7 +861,7 @@ export class Sim {
+@@ -850,7 +865,7 @@ export class Sim {
      const kill = e.hp <= 0;
      if (D.slip > 0) e.heat += D.floor !== undefined ? full : dmg;   // BALANCE: what the queen took in a row (enemies.js AI.boss: she slips away)
      if (D.poiseMax) this.addPoise(e, blocked ? (D.poiseBlock ?? 0) * mv.mv : (D.floor !== undefined ? full : dmg) * (D.poiseHit ?? 0.4) * (whip ? 2.2 : mv.str === 'F' ? 1.5 : 1));
@@ -1450,7 +1501,7 @@ index 6e1783c..4384f8e 100644
      if (!blocked || kill) {
        const kb = mv.kb[0] * (1 - D.weight);
        e.kx = ax * kb * 1.1; e.kz = az * kb * 0.9;
-@@ -1009,7 +1020,7 @@ export class Sim {
+@@ -1009,7 +1024,7 @@ export class Sim {
        if (Math.abs(e.kx) + Math.abs(e.kz) < 4) e.kx = e.kz = 0; else { this.ex = e.kx * dt; this.ez = e.kz * dt; this._emq(e); }
      }
      if (e.stagger > 0) {   // 튕겨져 비틀거림: 이 동안은 어디서 쳐도 다 들어간다
@@ -1478,10 +1529,10 @@ index c35ad2f..48a2240 100644
    enemyPace: 1.2,                  // 적의 걷기 · 다가오기 빠르기 배수 (enemies.js 의 speed 에 곱한다). 예고(windup) 길이는 그대로 — 읽을 수 있어야 공정하다
 diff --git a/src/v2/play/ult.js b/src/v2/play/ult.js
 new file mode 100644
-index 0000000..50e8c2c
+index 0000000..a3da382
 --- /dev/null
 +++ b/src/v2/play/ult.js
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,189 @@
 +// v2 play - THE BELL STRIKES, AND THE GREAT BLOW 「만월의 종」 (2026-12-24; docs/v2/PLAY_API.md 20). Rules only: it draws nothing and makes no sound.
 +//
 +//  A. THE BLOW OF THE BELL (TUNE.bellHit). The short ring is a ring that runs over the ground: sim.rb = { on, t, x, y, z, r } - r = its radius now = t x TUNE.bellV, up to TUNE.echoR. Whoever it reaches is struck on that tick.
@@ -1506,18 +1557,37 @@ index 0000000..50e8c2c
 +
 +/** the two records of a Sim, made once */
 +export function initUlt(S) {
-+  S.rb = { on: false, t: 0.5, x: 0.5, y: 0.5, z: 0.5, r: 0.5, n: 0, ids: new Int32Array(SEEN) };
++  S.rb = { on: false, keep: 0.5, t: 0.5, x: 0.5, y: 0.5, z: 0.5, r: 0.5, n: 0, ids: new Int32Array(SEEN) };
 +  S.U = { on: false, fresh: false, freeze: false, slam: false, n: 0, E: [], h: null, toll: 0, lance: 0, lances: 0, paid: 0.5, buf: 0.5, hold: 0.5 };
 +  clean(S);
 +}
-+function clean(S) { const U = S.U, R = S.rb; R.on = false; R.t = 0; R.r = 0; R.n = 0; U.on = false; U.freeze = false; U.slam = false; U.n = 0; U.E.length = 0; U.h = null; U.toll = 0; U.lance = 0; U.lances = 0; U.paid = 0; U.buf = 0; U.hold = 0; }
++function clean(S) { const U = S.U, R = S.rb; R.on = false; R.t = 0; R.r = 0; R.n = 0; R.keep = 0; U.on = false; U.freeze = false; U.slam = false; U.n = 0; U.E.length = 0; U.h = null; U.toll = 0; U.lance = 0; U.lances = 0; U.paid = 0; U.buf = 0; U.hold = 0; }
 +/** the Sim begins again, or he stands up after a fall */
 +export function resetUlt(S) { if (S.U.on) endUlt(S, true); clean(S); }
 +
-+/** is there a free line of light from him to it? Asked a hand's breadth over the head of a grave stone (a crate, a tomb, a fence hide nobody), to its middle and to both sides of it: only a wall, a house, a closed door say no */
++/** what keeps the blow away from somebody: the built walls of a place (walls, floors, stairs, blocks, roofs), a closed door or gate, a small house (chapel, mausoleum, the crypt's door). What merely stands about - a well, a brazier, a statue, a lamp, a tree, a
++ *  fence whatever its collision, a breakable, the small unseen box under a thing - keeps nobody: he sees them, so they are struck (12-24: whoever stood across the town's well felt neither blow) */
++const HOUSE = { chapel: 1, mausoleum: 1, cryptdoor: 1 };
++function bars(b) {
++  if (b.brk !== undefined || b.actor) return false; const P = b.part; if (!P || b.gate) return true;
++  if (P.t === 'prop' || P.t === 'deco') return HOUSE[P.mesh] === 1; if (P.t === 'fence' || P.t === 'pillar') return false;
++  return P.t !== 'blocker' || P.part !== undefined || b.x1 - b.x0 > 100 || b.z1 - b.z0 > 100;
++}
++/** Sim.clearLine, but only what bars the blow counts */
++function free1(S, x0, z0, x1, z1, y) {
++  const B = S.W.boxes; if (!B) return true; const dx = x1 - x0, dz = z1 - z0;
++  for (let i = 0; i < B.length; i++) {
++    const b = B[i]; if (!b.solid || b.y1 <= y || b.y0 >= y) continue; let t0 = 0, t1 = 1;
++    if (dx > -1e-9 && dx < 1e-9) { if (x0 <= b.x0 || x0 >= b.x1) continue; } else { let a = (b.x0 - x0) / dx, c = (b.x1 - x0) / dx; if (a > c) { const q = a; a = c; c = q; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 >= t1) continue; }
++    if (dz > -1e-9 && dz < 1e-9) { if (z0 <= b.z0 || z0 >= b.z1) continue; } else { let a = (b.z0 - z0) / dz, c = (b.z1 - z0) / dz; if (a > c) { const q = a; a = c; c = q; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 >= t1) continue; }
++    if (bars(b)) return false;
++  }
++  return true;
++}
++/** is there a free line of light from him to it? Asked a hand's breadth over the head of a grave stone, to its middle and to both sides of it: only a wall, a house, a closed door say no */
 +function lit(S, x, z, y, e) {
-+  const top = Math.max(y, e.gy) + 104; if (S.clearLine(x, z, e.x, e.z, top)) return true;
-+  const dx = e.x - x, dz = e.z - z, d = Math.sqrt(dx * dx + dz * dz) || 1, w = e.r + 8; return S.clearLine(x, z, e.x - (dz / d) * w, e.z + (dx / d) * w, top) || S.clearLine(x, z, e.x + (dz / d) * w, e.z - (dx / d) * w, top);
++  const top = Math.max(y, e.gy) + 104; if (free1(S, x, z, e.x, e.z, top)) return true;
++  const dx = e.x - x, dz = e.z - z, d = Math.sqrt(dx * dx + dz * dz) || 1, w = e.r + 8; return free1(S, x, z, e.x - (dz / d) * w, e.z + (dx / d) * w, top) || free1(S, x, z, e.x + (dz / d) * w, e.z - (dx / d) * w, top);
 +}
 +/** may a blow from afar touch it at all? One who sleeps for the story's sake (a trigger wakes him, a boss before her scene), who lies in the ground, who is not there, who kneels: no */
 +function there(S, e) {
@@ -1589,7 +1659,7 @@ index 0000000..50e8c2c
 +  h.vx *= 0.3; h.vz *= 0.3;   // (a blow that was throwing him lets go of him)
 +  U.paid = h.reso; h.reso = 0; S.emit('reso', h, 0);
 +  if (h.charging) { h.charging = false; h.charge = 0; S.emit('charge', h, 'cancel', 0); }
-+  h.bufD = 0; h.bufDX = 0; h.bufDZ = 0; h.bufJ = 0; h.bufS = 0; h.bufSH = 0; h.sweepQ = false; h.sweepWin = 0; h.hurtT = 0; h.pullT = 0; h.parryOk = 0; h.blockT = 0; h.plungeLand = null; h.bellDown = false; h.bellWait = false; h.bellOk = false; h.atkHold = 0; h.landT = 0; h.hitIds.clear();
++  h.bufD = 0; h.bufDX = 0; h.bufDZ = 0; h.bufJ = 0; h.bufS = 0; h.bufSH = 0; h.sweepQ = false; h.sweepWin = 0; h.hurtT = 0; h.pullT = 0; h.parryOk = 0; h.blockT = 0; h.plungeLand = null; h.bellDown = false; h.bellWait = false; h.bellOk = false; S.rb.keep = 0; h.atkHold = 0; h.landT = 0; h.hitIds.clear();
 +  // whom it reaches: the nearest first
 +  for (let i = 0; i < E.length; i++) {
 +    const e = E[i]; if (!there(S, e)) continue; const dx = e.x - h.x, dz = e.z - h.z, d2 = dx * dx + dz * dz; if (d2 > T.r * T.r || e.gy - h.y > T.up || h.y - e.gy > T.down || !lit(S, h.x, h.z, h.y, e)) continue;
@@ -1666,7 +1736,7 @@ index 95a483b..fd5a409 100644
          if (pad.idAt(i) === 'pause') { R[TOP] = rd(cy + rr + px(12)); R[PX] = Math.floor(cx - rr - (8 + 2) / css - R[CB] / 2); R[PY] = rd(cy); }
          else if (cx > s.viewW * 0.5 && cy - rr - 10 / css < R[BOT]) R[BOT] = cy - rr - 10 / css;   // the highest button on that side: the cards end above it
 diff --git a/src/v2/ui/hud.js b/src/v2/ui/hud.js
-index 8663e4c..a6e37e3 100644
+index 8663e4c..d5c02f1 100644
 --- a/src/v2/ui/hud.js
 +++ b/src/v2/ui/hud.js
 @@ -24,12 +24,12 @@ const NUM_SLOTS = 40, CALL_SLOTS = 10, TOAST_SLOTS = 3, PROMPT_SLOTS = 4;
@@ -1748,10 +1818,12 @@ index 8663e4c..a6e37e3 100644
    // ───── events ─────
    function setBanner(kind, title, sub, auto) {   // auto = the test area's own 'done' banner (update below); a 'clear' banner asked through the API is the story's closing banner (MAGIC 6b, UI_API 10.10)
      banner.on = true; banner.kind = kind; banner.t = 0; banner.sub = sub ?? ''; banner.auto = auto === true;
-@@ -493,6 +520,8 @@ export function createCanvasHud(game, opts = {}) {
+@@ -492,7 +519,9 @@ export function createCanvasHud(game, opts = {}) {
+     if (T.veil) T.bv = 0; else if (T.bv < 1) T.bv = Math.min(1, T.bv + dt / 0.32);
      if (banner.on && !T.veil && !held) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
      if (LS.on && LS.action === 'lock' && !LS.done) { if (s.left > 0) LS.met = true; else if (LS.met) { LS.done = true; LS.met = false; } }   // the lesson 「다음 적」 is over when the fight is
-     if (LS.on && !LS.hold && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt);
+-    if (LS.on && !LS.hold && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt);
++    if (LS.on && (!LS.hold || (s.great && LS.out > 0)) && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt);   // (s.great: while the great blow lasts no lesson lies over it, its clock stands; one that was going away goes)
 +    if (BW.on && !T.veil && (BW.t += dt) >= BLOW_T) BW.on = false;
 +    { const f = s.pad?.burst?.full === true; T.moonK = f ? Math.min(1, T.moonK + dt * 5) : Math.max(0, T.moonK - dt * 4); }   // ULT
      for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
@@ -1813,9 +1885,18 @@ index 8663e4c..a6e37e3 100644
  }
  const ZERO = { l: 0, t: 0, r: 0, b: 0 };
 diff --git a/src/v2/ui/index.js b/src/v2/ui/index.js
-index cd1cfc4..7b8875e 100644
+index cd1cfc4..79943bd 100644
 --- a/src/v2/ui/index.js
 +++ b/src/v2/ui/index.js
+@@ -63,7 +63,7 @@ export function createHud(game, opts = {}) {
+       const scr = !!screens.open; screens.update(dt, s);   // (a screen that closes in this tick hands nothing on: the key that closed it is not read by the panel under it)
+       if (!scr) { if (pause.open) pause.update(dt, s); else if (dialog.open) dialog.update(dt, s); else if (end.open) end.update(dt); }
+       canvas.veil(pause.open || !!screens.open);   // POLISH: no banner through the pause panel or a screen - it waits with its clock stopped (hud.js veil)
+-      canvas.hush(dialog.asking); canvas.talk(dialog.open); canvas.wait(dialog.open || end.open || !!s.cut || !!s.cross); canvas.update(dt, s); falls(dt, s); cards.update(dt, s, hud.modal, pad);
++      canvas.hush(dialog.asking); canvas.talk(dialog.open); canvas.wait(dialog.open || end.open || !!s.cut || !!s.cross || !!s.great); canvas.update(dt, s); falls(dt, s); cards.update(dt, s, hud.modal, pad);
+       const cross = s.cross ?? null;   // CROSSING: while the bell crossing runs the pad stays in place, faded out and deaf (it does not pop off for the load)
+       pad?.setBack(!!(cross && cross.back));
+       pad?.setCut(!!s.cut);   // STORY2 (11-19): state.cut = a camera cut or a lockInput step of the story holds the hero - the stick and the action buttons step aside, the pause button stays and works (pad.js setCut); everything is back the tick the story lets go
 @@ -81,7 +81,7 @@ export function createHud(game, opts = {}) {
      },
      resize() { canvas.resize(); pad?.layout(); },

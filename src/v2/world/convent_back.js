@@ -4,6 +4,8 @@
 
 /** the places at the table, from its middle (x 8350, z 1110): [along, side (-1 = towards the camera), 'own' = his bowl]. The seven others are the seven's; in this order their cups stand in a row when the wood has gone */
 export const SUPPER = { places: [[-290, -1], [-200, -1, 'own'], [-120, -1], [-100, 1], [70, -1], [110, 1], [250, -1], [290, 1]], rowAt: [-258, -172, -86, 0, 86, 172, 258], cups: true };
+/** 1697: the bowl at the near corner stands before the youngest (films2.js supper: x 8136, the far bench): she sat before bare boards */
+export const SUPPER_1697 = { ...SUPPER, places: SUPPER.places.map((p) => (p[0] === -290 ? [-214, 1] : p)) };
 
 const HONEY = [1, 0.74, 0.42], MOON = [0.6, 0.76, 1], REDM = [1, 0.2, 0.15];
 
@@ -23,7 +25,7 @@ export function dressBack({ push, now, past, F, add, deco, L, room, candleW, bea
     if (!F.stilled_freed) anchors.push({ id: 'steam_own', kind: 'steam', x: 8150, y: 53, z: 1093, size: 1, until: 'stilled_freed' });
   } else {
     room('hall', [8000, 8700], 260, 1050, 800, 0.4, HONEY); for (const x of [7700, 7985, 8650, 8980]) candleW('hall', x, { y0: 164 }); for (const x of [8150, 8350, 8560]) add('hall', L(x, 110, 1060, 260, HONEY, 0.5)); add('hall', L(8800, 50, 1200, 420, [1, 0.6, 0.3], 1.1));
-    anchors.push({ id: 'hearth_hall', kind: 'fire', x: 8800, y: 10, z: ZF - 14, size: 0.62, w: 66, light: true }); for (const [u, s] of SUPPER.places.filter((_, i) => i % 2 === 0)) anchors.push({ id: 'steam_' + (8350 + u), kind: 'steam', x: 8350 + u, y: 53, z: 1110 + s * 17, size: 1 });
+    anchors.push({ id: 'hearth_hall', kind: 'fire', x: 8800, y: 10, z: ZF - 14, size: 0.62, w: 66, light: true }); for (const [u, s] of SUPPER_1697.places.filter((_, i) => i % 2 === 0)) anchors.push({ id: 'steam_' + (8350 + u), kind: 'steam', x: 8350 + u, y: 53, z: 1110 + s * 17, size: 1 });
     add('hall', deco('bundle', 7680, 0, 1258, { n: 3 }), deco('bundle', 8955, 0, 1256, { n: 3 })); decal('straw', 7720, 1180, 70, 36);
   }
 
