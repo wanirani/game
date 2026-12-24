@@ -949,6 +949,7 @@ function stateChanged(L, w) {
   for (const id of SYS_IDS) { if (isPressed(id)) mask |= bit; bit <<= 1; }
   sput(mask);
   { const F = faceOf('skill2'); sput(F ? num(F.k, 0) : -1); sput(F && F.full ? 1 : 0); }
+  { const F = faceOf('skill1'); sput(F && F.label ? hashStr(F.label) : 0); }
   const s = S.stick;
   sput(s.active ? 1 : 0); sput(Math.round(s.ax)); sput(Math.round(s.ay)); sput(Math.round(s.fx)); sput(Math.round(s.fy)); sput(s.sprint ? 1 : 0);
   sput(s.active ? 0 : Math.round(fadeK(s) * 10));

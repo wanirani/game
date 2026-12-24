@@ -349,7 +349,7 @@ export class StageCam {
   /** MEND 3: alone with a thought while one of them is about (first sight of the dead in the street): he looks at the nearest one, not at the wall behind his way */
   _heeds() {
     const h = this.sc.sim.hero, Y = this.sc.sim.enemies ?? []; let b = null, bd = 640 * 640;
-    for (let i = 0; i < Y.length; i++) { const e = Y[i]; if (e.dead || e.state === 'dead' || !e.active || e.hid || e.buried || e.def?.fly || Math.abs(e.y - h.y) > 60) continue; const d = (e.x - h.x) ** 2 + (e.z - h.z) ** 2; if (d < bd && d > 3600 && !this._ray(h.x, h.y + 90, h.z, e.x, e.y + 80, e.z)) { bd = d; b = e; } }
+    for (let i = 0; i < Y.length; i++) { const e = Y[i]; if (e.dead || e.state === 'dead' || !e.active || e.hid || e.buried || e.def?.fly || (e.alpha ?? 1) < 0.5 /* (a ghost he cannot see: the thought before the echo says so) */ || Math.abs(e.y - h.y) > 60) continue; const d = (e.x - h.x) ** 2 + (e.z - h.z) ** 2; if (d < bd && d > 3600 && !this._ray(h.x, h.y + 90, h.z, e.x, e.y + 80, e.z)) { bd = d; b = e; } }
     if (b === null) return; const l = Math.sqrt(bd), dx = (b.x - h.x) / l, dz = (b.z - h.z) / l; this.turnHero(dx, dz);
     if (l < 400 && b._a3) { const q = new Body(); q.k = 'boss'; q.e = b; q.a3 = b._a3; q.r = 26; q.id = 'foe'; this._pos(q); this.cast.push(q); this.L = q; }   // near enough: both stand in the picture
   }
