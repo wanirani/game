@@ -64,7 +64,7 @@ export function forge(era = 'now', flags = {}) {
   // ── R3 the side gate ──
   add('grounds', floor(900, 100, 650, 400, 0, now ? 'slabs' : 'fortstone', iron()), floor(1206, 500, now ? 444 : 404, 200, 0, now ? 'slabs' : 'fortstone', iron()));   // (the floors of R3 and R4 stay where the rooms' walls are taken away: a man sits on the edge of one)
   add('grounds', { t: 'floor', x: -500, z: -460, w: 1364, d: 1174, y: -110, walk: false, mat: 'stone', kit: { mat: 'slabs', cell: 230, ends: false, tint: now ? [0.27, 0.24, 0.28] : [0.24, 0.2, 0.17] } });   // the hill before the guard room: rock, not a black hole beside the gate room
-  add('sidegate', low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LR' : 'L'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.6));
+  add('sidegate', low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LRF' : 'LF'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.6));
   add('sidegate', deco('rockface', 1240, -60, 1490, { w: 920, h: 300, warm: !now }));   // seen only from R3, through the gateway and over the hub: without it a black hole stands there (R7 is not in the world then)
   add('gatewall', w3(1170, 500, 24, 40, 'F'), w3(1556, 500, 54, 40, 'F'), deco('gatehouse', F.gate.x, 0, 524, { w: F.gate.w, d: 20 }), solid(1194, 514, 56, 26, 0, 700), solid(1500, 514, 56, 26, 0, 700));
   // three heights: on his back (its lowest band lies in his fists at 110, the points beside his head), on the stone (points at 107), new and drawn up (172)
@@ -84,8 +84,8 @@ export function forge(era = 'now', flags = {}) {
   if (now) {
     // ── R4 the scale room and its stair ──
     const PX = F.plates[0];
-    add('grounds', floor(1650, 100, 700, 540, 0, 'ironfloor', iron({ strips: [{ x0: 260, x1: 460, z0: 330, mat: 'slabs' }, { x0: 0, x1: 260, z0: 400, z1: 540, mat: 'slabs' }] })));
-    add('scale', low(1614, 64, 772, 36), wall(2350, 100, 36, 540, 'L'), wall(1610, 500, 40, 5, 'L'), wall(1610, 635, 40, 65, 'LR'), deco('sunplate', 1780, 0, 330, { plate: false }), deco('sunplate', 2240, 0, 330, { plate: false }),
+    add('grounds', floor(1650, 100, 700, 540, 0, 'ironfloor', iron({ strips: [{ x0: 260, x1: 460, z0: 400, mat: 'slabs' }, { x0: 0, x1: 260, z0: 400, z1: 540, mat: 'slabs' }] })));
+    add('scale', low(1614, 64, 772, 36), wall(2350, 100, 36, 540, 'L'), wall(1610, 500, 40, 5, 'L'), wall(1610, 635, 40, 65, 'LRF'), deco('sunplate', 1780, 0, 330, { plate: false }), deco('sunplate', 2240, 0, 330, { plate: false }),
       L(2000, 260, 360, 620, [0.6, 0.72, 0.6], 0.6));
     add('scalewall', wall(1650, 640, PX - 110 - 1650, 40, 'F'), wall(PX + 110, 640, 2386 - PX - 110, 40, 'F'), deco('scaledoor', PX, 0, 676, { through: true }), L(PX, 170, 800, 300, RED, 1.2));
     add('rail', stairs(1900, 680, 220, 220, 'z+', 0, UP, 14), floor(1900, 640, 220, 40), low(1864, 680, 36, 220, 0, 'FR'), low(2120, 680, 36, 184, 0, 'FL'));

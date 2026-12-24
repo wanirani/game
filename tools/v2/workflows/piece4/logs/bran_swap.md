@@ -17,3 +17,10 @@ Strips ram, loren, last looked at. THE THROW was weak on a brother (75 px furthe
 19:56 bran_swap_states: corridor 17/17, captain 13/13, cut 3/3. chapter5_beats both versions reach the last row, page errors 0, failed 0, BUT my own people.js fix of 19:10 had hidden Bran on the stone step (ev6_bran_seat): mended (only the Bran that people.js joins gets when '-'). Beats run again. ENGINE_API 15.10 and PLAY_API 21.8 written.
 20:01 The same fix hid him on three pages of the CUT version too (p.put, set down by the story): mended in people.js _wait; ev6_corridor_end and ev6_cool seen again. Now running: beats full, beats cut, chapter5_play --bran 0.
 20:09 beats full + cut ALL OK, 0 page errors; chapter5_play --bran 0 14/14, helps 0; gareth_states 28/28; story_check 0 errors. Two faults seen in the strips of the second swap and mended in duo.js: Bran took over with his back to the captain (charge a second later) -> he faces him; the hunter sat hidden behind the pillar -> on its near side (1146,1696). Committed. The last full round of proofs is running.
+20:21 Found by the touch run: his great blow beside Markus or Loren put the last fire out from 220 / 670 px away, the corridor's last lesson was skipped. movers.js oathMovers: only once his shield has held it (q.n > 0), test in forge_rules_test (177/0). Touch run again: fire_end 15.5 s with two great blows, falls 0, helps 0. seedrun 180/180. Last commit 5371c1a.
+
+REPORT
+Tree /tmp/claude-0/v4/round4_tree, commits befafef a09f79c cf0a93a 095832f 0425ed0 5ff014b a539fd4 3d0bb9b 5371c1a. Steps 1, 2, 3, 5 DONE, 4 PART (bots only, no human hand). Numbers, departures, exact edits asked of others and what is not good: the final answer of this lane; all of it is in the lines above, plus:
+- not good: against five soldiers he needs 11 s, the hunter 8 (3 soldiers 7 and 7). Played time without talks: corridor 60 to 71 s, part III 32 to 43 s: shorter than the sheet's minutes.
+- asked of p4_events.js: ev6_retry if: ['done:ev6_captain', '!p4_gareth_knelt', '!done:ev6_handover'].
+- strips: /tmp/claude-0/v4/bran_swap/look_*.jpg, full_*.jpg, two.jpg.

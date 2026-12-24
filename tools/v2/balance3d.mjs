@@ -64,7 +64,7 @@ export const STEPS2 = [
 ];
 const MORE = args.more ? JSON.parse(args.more) : null;   // --more '{"side_gate":[["skeleton_soldier",1010,1500,0]]}': try a group with more bodies than its area has
 /** chapter 5 (--piece 4), the fights of docs/v2/PIECE4.md 5.5 in the order he meets them, rows as in STEPS2, on plain floors of the room's size (room, sp: [kind, x, z, wave, group, more of the spawn row]).
- *  bran 1 = Bran can be called (and a kneeling brother relieved) · hero 'bran' = he is the one played · goal 'home' = won when the brother has knelt and goes back to his post */
+ *  bran 1 = Bran can be called (and a kneeling brother relieved) · hero 'bran' = he is the one played (only with --cut 0; else the hunter, who calls him) · goal 'home' = won when the brother has knelt and goes back to his post */
 const G4 = { temper: 1.15, resoMax: 4 }, BK = 'ember_knight', SM = 'chain_smith', SK = 'skeleton_soldier', PC = 'plague_corpse', AR = 'gravekeeper_armor', by = (kind, wave, more, ...L) => L.map(([x, z]) => [kind, x, z, wave, undefined, more]), bro = (brother, x, z, more = {}) => [BK, x, z, 0, undefined, { brother, face: [-1, 0], ...more }];
 const R4 = (id, label, room, start, sp, aim, o = {}) => ({ id, label: label.padEnd(33) + "aim " + String(aim).padEnd(4), room, start, sp, aim, now: 1, bell: 1, grow: G4, ...o }), CALL = { call: 1, bran: 1 };
 // (MEND, 24 Dec) real(area, group, flags): the row is played in its real room with the rows of world/west.js or forge.js, from the place where the story wakes them. The others stay on a plain floor
@@ -77,7 +77,7 @@ export const STEPS4 = [
   R4('cart_corpses', 'HOLD cart 1697: 5 + 5 corpses', [1000, 560], [300, 280], [...by(PC, 0, 0, [560, 160], [600, 260], [600, 360], [560, 440], [520, 300]), ...by(PC, 1, { left: 2 }, [820, 200], [840, 300], [820, 400], [900, 240], [900, 360])], 26, { rest: 1 }),
   R4('yard_smiths', 'HOLD yard: 2 chain smiths', undefined, [750, 2740], undefined, 26, real('west_now', 'yard_smiths', F0, { call: 1, rest: 1 })),
   R4('post_rolf', 'ROLF kneels and goes home', undefined, [450, 980], undefined, 14, real('forge_now', 'post_rolf', F0, { call: 1, goal: 'home', rest: 1 })),
-  R4('gate_rush', 'HOLD gate: 4 + 4 + 4 bats + 4', undefined, [1290, 240], undefined, 45, real('forge_now', 'gate_rush', F0, { call: 1, rest: 1 })),
+  R4('gate_rush', 'HOLD gate: 4 + 4 + 4 bats + 4', undefined, [1290, 240], undefined, 45, real('forge_now', 'gate_rush', F0, { call: 1, rest: 1, guests: [['bran', 1375, 522]] })),
   R4('side_dead', '1697: 4 soldiers 3 bats', undefined, [1200, 440], undefined, 14, real('forge_past', 'side_dead', F0)),
   R4('stair_armor', 'ELITE landing: grave armour', undefined, [1000, 1345], undefined, 28, real('forge_past', 'stair_armor', F1, { rest: 1 })),
   R4('forge_dead', '1697 anvil: 2 corpses 1 mage', undefined, [1500, 1990], undefined, 16, real('forge_past', 'forge_dead', F1, { rest: 1 })),
@@ -91,7 +91,7 @@ export const STEPS4 = [
   R4('post_loren', 'BRAN: Loren runs', [1000, 400], [260, 200], [bro('loren', 620, 200)], 14, { hero: 'bran' }),
   R4('post_markus', 'BRAN: Markus', [1000, 400], [260, 200], [bro('markus', 480, 200)], 14, { hero: 'bran' }),
   R4('fire_bones', 'BRAN: 6 in the last fire', [1000, 400], [260, 200], by(SK, 0, 0, [560, 90], [560, 200], [560, 310], [620, 90], [620, 200], [620, 310]), 12, { hero: 'bran', rest: 1 }),
-  R4('door_dead', 'HOLD door 1697: 3 + 3 + armour', undefined, [1700, 2250], undefined, 46, real('forge_past', 'door_dead', F4, { rest: 1 })),
+  R4('door_dead', 'HOLD door 1697: 3 + 3 + armour', undefined, [1700, 2250], undefined, 46, real('forge_past', 'door_dead', F4, { rest: 1, guests: [['osvin', 1660, 2010]] })),
   R4('captain', 'THE CAPTAIN, cut version (gareth.js)', [1200, 1060], [1050, 330], [['gareth', 600, 680, 0, undefined, { face: [0, -1] }]], '170-210', { ...CALL, boss: 'captain', rest: 1, blocks: [[525, 675, 525, 615, 60], ...[[180, 180], [1020, 180], [180, 980], [1020, 980]].map(([x, z]) => [x - 37, x + 37, z - 37, z + 37, 400])], suns: [['arena_n', 600, 880], ['arena_s', 600, 260]] }),   // his hall as world/forge.js R7 has it: the anvil, four pillars, two half suns
   R4('road_dead', 'HOLD road: 6 + 4 + armour', [1300, 480], [300, 240], [...by(SK, 0, 0, [560, 120], [580, 240], [560, 360]), ...by(SK, 1, { left: 1 }, [720, 120], [740, 240], [720, 360]), ...by(PC, 2, { left: 2 }, [800, 80], [820, 200], [820, 300], [800, 400]), ...by(AR, 3, { left: 2 }, [900, 240])], 34, { ...CALL, rest: 1 }),
 ];
@@ -99,6 +99,7 @@ const PIECE = askPiece(args.piece), HP = +(args.hp ?? (PIECE === 4 ? 200 : PIECE
 if (isMainThread && PIECE === 4 && !STEPS4.length && process.argv[1]?.endsWith('balance3d.mjs')) { nothingYet('balance3d', 'no fight in the table', 'STEPS4 in tools/v2/balance3d.mjs'); process.exit(0); }
 const SOUTH = [10680, 800];   // the south door of the mirror room: where Sera stands when the thorns hold him
 const ULTK = +(args.ult ?? 0.6);   // 2026-12-24: --ult 0 = the great blow and the bell as a blow are never used (the game before) · 1 = the moon is always kept for the great blow · 0.6 (default) = he keeps it three times in five, else calls
+const HUNTER = PIECE === 4 && +(args.cut ?? 1) === 1;   // piece 4: the app without the played Bran (can:playAs.bran false): the hunter fights Bran's rows and calls him; --cut 0 = he is played
 const CUT = +(args.cut ?? 0), SLV = +(args.slv ?? 1);   // SERA-KIT: her light's level in the chapel (it grows to 2 only with the anchor bell, after the bride)
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -153,7 +154,7 @@ async function lab() {
   async function fight(S, who, seed, st, revive) {
     const { W } = await world(S), R = mulb(seed * 7919 + S.id.length * 131 + S.start[0]), R2 = mulb(seed * 104729 + 17), keep = Math.random; Math.random = R;
     const M = { t: 0, lost: 0, blow: 0, deaths: 0, dr: 0, off: 0, off1: 0, noctl: 0, walk: 0, wait: 0, quiet: 0, hits: 0, coins: 0, win: false, by: {} };
-    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell && args.bell !== '0', call: !!S.call, ult: S.sera ? 0 : ULTK, ring: ULTK > 0 || args.ring !== undefined, light: !!S.chapel && !S.sera, sera: S.sera ? TUNE.callLevels[SLV - 1][0] : 0, glass: !!S.glass, bran: !!S.bran, path: PIECE >= 2 && (S.area || S.blocks) ? (S.way ??= path(W)) : null });
+    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell && args.bell !== '0', call: !!S.call || (HUNTER && !!S.hero), ult: S.sera ? 0 : ULTK, ring: ULTK > 0 || args.ring !== undefined, light: !!S.chapel && !S.sera, sera: S.sera ? TUNE.callLevels[SLV - 1][0] : 0, glass: !!S.glass, bran: !!S.bran || (HUNTER && !!S.hero), path: PIECE >= 2 && (S.area || S.blocks) ? (S.way ??= path(W)) : null });
     const boss = () => sim.enemies.find((e) => e.def.boss);
     const place = () => { if (S.boss > 1) { const e = boss(), K = e.def; e.hp = Math.round(K.hp * (S.boss === 2 ? K.phaseAt : 0.25)); e.bphase = 2; e.fled = false; e.solid = true; e.alpha = 1; e.kneel = 0; e.sumCd = 0.5; e.songCd = 5; e.cd = 1.2; } };
     const wakeAll = (g) => { for (const e of sim.enemies) if (e.group === g) { sim.wake(e); } }; let gust = -1;
@@ -169,7 +170,7 @@ async function lab() {
       else if (n === 'respawn') { place(); pl.reset(); fell = M.t; }
     } };
     const d2 = (v) => typeof v === 'number' && v > 0;
-    sim = new Sim(W, hooks, S.sera ? { hero: 'sera' } : S.hero ? { hero: S.hero } : S.bind ? { bind: true } : undefined); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(args.temper === undefined ? S.grow : { ...S.grow, temper: +args.temper }); if (PIECE >= 2) sim.setCaller('sera', SLV); if (S.bran || S.hero === 'bran') sim.setReliefs(true); if (S.bran) { sim.setCallers(['sera', 'bran']); sim.chooser.who = sim.chooser.pick = 1; } sim.respawnAt(S.start[0], S.start[1], W.start.y);
+    sim = new Sim(W, hooks, S.sera ? { hero: 'sera' } : S.hero && !HUNTER ? { hero: S.hero } : S.bind ? { bind: true } : undefined); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(args.temper === undefined ? S.grow : { ...S.grow, temper: +args.temper }); if (PIECE >= 2) sim.setCaller('sera', SLV); if (S.bran || S.hero === 'bran') sim.setReliefs(true); if (S.bran || (HUNTER && S.hero)) { sim.setCallers(['sera', 'bran']); sim.chooser.who = sim.chooser.pick = 1; } sim.respawnAt(S.start[0], S.start[1], W.start.y); if (S.guests) for (const [id, x, z] of S.guests) sim.guests.push({ id, x, z, r: 18, on: true });
     const h0 = sim.hero; h0.hpMax = st.hpMax; h0.hp = Math.min(st.hpMax, st.hp); h0.draughts = st.dr; h0.reso = st.reso ?? 0; { const f = W.spawns[0], dx = f.x - h0.x, dz = f.z - h0.z, l = Math.hypot(dx, dz) || 1; h0.dirX = dx / l; h0.dirZ = dz / l; } place();
     const inp = PIECE >= 2 ? { jumpHeld: true } : {}, T = S.trig, tgG = S.tg ?? (S.g ? S.g[0] : S.id), first = [...W.spawns].sort((a, b) => Math.hypot(a.x - h0.x, a.z - h0.z) - Math.hypot(b.x - h0.x, b.z - h0.z));
     const lim = S.boss ? (args.revive ? 1200 : 420) : 200; let n = 0;

@@ -62,6 +62,24 @@ export class PoleHold extends Hold {
   }
 }
 
+// ───────────────────────── Bran's shield while his right hand has no hammer yet (own.bare): his fist is a fist of iron and does not open, so it takes the shield's right edge in ready, guard and plant
+const EDGE = [-26.5, 9, -2.5];   // where, in the shield's own cm (x to his left, y up, z = its face)
+export class ShieldHold extends Hold {
+  constructor(rig, o) { super(rig, 'shield', o); this.own = null; this.edge = 0.5; this.edge = 0; }
+  step(anim, dt) {
+    const f = this.first; super.step(anim, dt); const c = this.st, on = this.own !== null && this.own.bare === true && c.H !== undefined && c.w > 0 && (c.eye === true || c.floor === true || c.turn !== undefined) ? 1 : 0;
+    this.edge += (on - this.edge) * (f ? 1 : dt <= 0 ? 0 : 1 - Math.exp(-dt * 11));
+  }
+  pose() {
+    if (!this.on) return; const e = this.edge; if (e < 0.004) { this._shield(); return; }
+    const C = this.c, a = C[20], b = C[21]; C[20] = a * (1 - e); C[21] = b * (1 - e); this._shield(); C[20] = a; C[21] = b;
+    const W = this.rig.world, X = this.X, h = this.hR, s = this.aR, k = this.size, w = e * e * (3 - 2 * e), px = X[12] + X[0] * EDGE[0] + X[4] * EDGE[1] + X[8] * EDGE[2], py = X[13] + X[1] * EDGE[0] + X[5] * EDGE[1] + X[9] * EDGE[2], pz = X[14] + X[2] * EDGE[0] + X[6] * EDGE[1] + X[10] * EDGE[2];
+    let hx = px - W[s + 12], hy = (py - W[s + 13]) * 0.6, hz = pz - W[s + 14]; const l = 1 / (sqrt(hx * hx + hy * hy + hz * hz) || 1), q = 0.078 * k; hx *= l; hy *= l; hz *= l;
+    V[0] = W[h + 12] + (px - hx * q - W[h + 12]) * w; V[1] = W[h + 13] + (py - hy * q - W[h + 13]) * w; V[2] = W[h + 14] + (pz - hz * q - W[h + 14]) * w; V[3] = -0.7; V[4] = -0.75; V[5] = -0.3; reach(W, s, this.fR, h);
+    const zl = 1 / sqrt(W[h + 8] ** 2 + W[h + 9] ** 2 + W[h + 10] ** 2); for (let i = 0; i < 3; i++) V[20 + i] = W[h + 8 + i] * zl * (1 - w) + X[4 + i] * 100 * w; unit3(20); V[23] = hx; V[24] = hy; V[25] = hz; clasp(W, this.fR, h);
+  }
+}
+
 // ───────────────────────── a thing in one hand; on his knees it stands on its point before him
 const DOWN = { relieve: [0.75, 99], relieved: [0, 99], rise_again: [0, 0.4] };
 export class OneHold extends Layer {

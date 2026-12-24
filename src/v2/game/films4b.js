@@ -122,9 +122,9 @@ const BELL = [1700, 2345], RIM = 200;   // the anchor bell of the forge: its pla
 const ringAt = (d, r) => { try { d.sc.cx?.ringAt?.(BELL[0], RIM + 40, BELL[1], r); } catch { /* no effects */ } };
 const OE = [1700, 2318], OH = [1820, 2196];   // Osvin at the rope, the hunter a step behind him
 // Bran before Osvin's stone: one knee goes down, the shield leans beside him, his palm lies on the letters (1.88 m; made for his body when it is first asked for)
-const SB = { x: 1838, z: 2303 }, SK0 = { root: [0, -0.03, 0], FL: [0.13, 0.157, 0.06], FR: [-0.14, 0.157, -0.05], toeL: 10, toeR: 14, L: [0.33, 0.96, 0.08], R: [-0.34, 0.96, 0.1], head: [14, 0, 0] };
+const SB = { x: 1834, z: 2313 }, SK0 = { root: [0, -0.03, 0], FL: [0.13, 0.157, 0.06], FR: [-0.14, 0.157, -0.05], toeL: 10, toeR: 14, L: [0.33, 0.96, 0.08], R: [-0.34, 0.96, 0.1], head: [14, 0, 0] };
 const SK1 = { root: [0, -0.452, 0], spine: [10, 0, 0], spine1: [5, 0, 0], spine2: [6, -8, 0], neck: [10, 0, 0], head: [16, 0, 0], FL: [0.14, 0.157, 0.34], FR: [-0.13, 0.115, -0.42], kneeL: [0.12, 0.8, 1], kneeR: [-0.12, -0.5, 1], toeL: 6, toeR: -2, L: [0.13, 0.74, 0.34], aimL: [[-0.6, -0.2, 0.75], [0, -1, 0.1]], R: [-0.24, 0.62, 0.3] };
-const SK2 = { ...SK1, R: [-0.06, 0.86, 0.6], aimR: [[0.12, 0.96, 0.2], [0.1, -0.2, 0.97]], poleR: [-0.9, -0.7, -0.2] };
+const SK2 = { ...SK1, R: [-0.07, 0.69, 0.62], aimR: [[0.12, 0.96, 0.2], [0.1, -0.2, 0.97]], poleR: [-0.9, -0.7, -0.2] };
 const kneels = (a3) => {
   const C = a3?.asset.clips; if (!C || C.stone_palm) return; const rig = a3.rig, held = rig.hold ?? null, was = (rig.hold = null, rig.put()), at = (t, P, o = {}, stop = false) => ({ ...P, ...o, t, stop });
   try { for (const [n, s] of [['stone_palm', { dur: 2.6, hands: [0.5, 0.06], keys: [at(0, SK0), at(0.35, SK0, { root: [0, -0.1, -0.02], spine: [8, 0, 0] }), at(1, SK1, {}, true), at(1.35, SK1), at(1.95, SK2, {}, true), at(2.6, SK2, {}, true)] }], ['stone_rest', { dur: 4.6, loop: true, hands: [0.5, 0.06], keys: [at(0, SK2), at(2.2, SK2, { spine2: [4, -8, 0], head: [19, 0, 1] }), at(4.6, SK2)] }]]) { const c = pose2clip(rig, n, s); if (c) { c.own = false; c.sit = true; C[n] = c; } } } finally { rig.hold = held; rig.back(was); }
@@ -143,7 +143,7 @@ Object.assign(FILMS4B, {
   // the stone by the rope and its letters; then he goes down on one knee before it and lays his palm on them
   osvin_stone: (d) => {
     const P = [[1790, 76, 2210], [1796, 70, 2226], [1840, 40, 2340], [1840, 40, 2340]]; d.mark(1716, 2236, 1840, 2350); if (d.sc.heroId === 'bran' || !setBran(d, 1700, 2170, 1840, 2350)) return [[3, ...P]]; kneels(man(d, 'bran')?.a3);
-    return [[1.7, ...P], [3.2, [1962, 88, 2216], [1956, 84, 2224], [1836, 50, 2318], [1836, 50, 2318], { act: { bran: 'stone_palm' }, on: () => setBran(d, SB.x, SB.z, SB.x, 2350) }]];
+    return [[1.7, ...P], [3.2, [1962, 88, 2216], [1956, 84, 2224], [1836, 60, 2318], [1836, 50, 2318], { act: { bran: 'stone_palm' }, on: () => setBran(d, SB.x, SB.z, SB.x, 2350) }]];
   },
   // Bran's hammer strikes the anchor bell three times; the red still fire wakes, turns gold and goes out in rings
   anchor_hammer: (d) => {
@@ -244,8 +244,8 @@ for (const k of ['relief_bern.2', 'chain_talk', 'stroke_1', 'stroke_2', 'voice_1
 PAGES4B['p4.relief_markus'] = relief('markus');
 /** the two words at Osvin's stone: the first on his knee, the hand on the letters; the second standing, his face to us, the stone beside him */
 { const T = PAGES4B['p4.anchor_home.1']; PAGES4B['p4.anchor_home.1'] = (d) => { if (d.sc.heroId === 'bran' || !man(d, 'bran')) return T(d); return [
-  () => { setBran(d, SB.x, SB.z, SB.x, 2350); kneels(man(d, 'bran').a3); return [[1916, 74, 2222], [1912, 73, 2226], [1836, 58, 2310], [1836, 58, 2310], { act: { bran: 'stone_rest' } }]; },
-  () => { setBran(d, 1806, 2290, 1740, 2140); return [[1772, 98, 2140], [1774, 98, 2144], [1812, 84, 2290], [1812, 85, 2290], { act: { bran: 'idle' } }]; }]; }; }
+  () => { setBran(d, SB.x, SB.z, SB.x, 2350); kneels(man(d, 'bran').a3); return [[1916, 74, 2222], [1912, 73, 2226], [1836, 58, 2310], [1836, 58, 2310], { see: [SB.x, 2350], act: { bran: 'stone_rest' } }]; },
+  () => { setBran(d, 1904, 2292, 1880, 2140); return [[1858, 100, 2132], [1860, 100, 2136], [1888, 82, 2290], [1888, 83, 2290], { see: [1872, 2140], act: { bran: 'idle' } }]; }]; }; }
 /** a call in the middle of the fight: the captain with what is meant (the open collar, his next charge) and Bran in one picture */
 PAGES4B['p4.clasp_open'] = PAGES4B['p4.handover_cut'] = (d) => [() => { const b = at(d, 'bran'), c = captain(d) && d._body('gareth'); if (!b || !c) return undefined; return (Math.hypot(b.x - c.x, b.z - c.z) < 330 ? both(d, c, b, { dist: 280, up: 6, at: 26 }) : null) ?? past(d, b, c) ?? undefined; }];
 /** too far apart for one picture from the side: past the shoulder of him who calls at the one he means. Nothing between the eye and either of them */

@@ -17,7 +17,7 @@ export function createScreens(env) {
   const L = env.hud.layout, px = env.hud.px, tsz = env.hud.tsz;
   const S = { kind: null, o: null, t: 0, outT: 0, outKind: null, epoch: -1, rev: -1, vw: 0, vh: 0, scroll: 0, max: 0, v: 0, sel: -1, armT: 0, say: '', sayT: 0, shakeI: -1, shakeT: 0, coinN: -1, keyT: 0, still: 0 };
   // the frame's measures are whole logical px (rounded at layout): a whole number handed to a canvas call is not boxed, a fraction is - a still frame then makes nothing (UI_API 7)
-  const G = { x0: 0, y0: 0, x1: 0, y1: 0, B: 56, hh: 0, lx: 0, ly: 0, lw: 0, lh: 0, colW: 0, sp: 0, cx: 0, cy: 0, cw: 0, sideW: 0, rs: 2, maxH: 0, fh: 0, aq: 0, ry: 0, cut: 16, in4: 4, in6: 6, in10: 10, cm: 6, cellW: 0 };
+  const G = { x0: 0, y0: 0, x1: 0, y1: 0, B: 56, hh: 0, lx: 0, ly: 0, lw: 0, lh: 0, colW: 0, sp: 0, cx: 0, cy: 0, cw: 0, sideW: 0, rs: 2, maxH: 0, fh: 0, aq: 0, ry: 0, cut: 16, in4: 4, in6: 6, in10: 10, cm: 6, cellW: 0, big: 1 };
   const D = { on: false, id: -1, y0: 0, s0: 0, ly: 0, acc: 0, moved: false, x: 0, y: 0 };
   const head = { c: null, w: 0, h: 0 }, closeP = { c: null, w: 0, h: 0 }, coinP = { c: null, w: 0, h: 0 }, sideP = { c: null, w: 0, h: 0 }, fadeP = { c: null, w: 0, h: 0 }, restP = { c: null, w: 0, h: 0, on: false };   // MEND2: fadeP = the dark that lies over the edge where the list goes on; restP = the bag's second page when nothing is on it
   let rows = [], N = 0, total = 0, shopD = null, movD = null, portrait = null;
@@ -45,7 +45,7 @@ export function createScreens(env) {
   };
 
   // ───────────────────────── layout ─────────────────────────
-  function sizes() { return { tT: tsz(15.5, L.tmin + 3), tB: tsz(13.5, L.tmin + 2.2), cp: px(10), cm: G.cm }; }
+  function sizes() { return { tT: tsz(15.5, L.tmin + 3) * G.big, tB: tsz(13.5, L.tmin + 2.2) * G.big, cp: px(10), cm: G.cm }; }
   function layout(s) {
     const sf = s.safe ?? ZERO, vw = s.viewW, vh = s.viewH, m = px(12), M = model();
     S.epoch = L.epoch; S.rev = M ? M.rev : 0; S.vw = vw; S.vh = vh;
@@ -56,7 +56,7 @@ export function createScreens(env) {
     G.hh = Math.max(G.B, rd(px(54))); G.rs = Math.min(L.s, 2);
     G.cut = rd(px(16)); G.in4 = rd(px(4)); G.in6 = rd(px(6)); G.in10 = rd(px(10)); G.cm = rd(px(6));
     G.cw = G.B; G.cx = G.x1 - G.B - G.in4; G.cy = G.y0 + ((G.hh - G.B) >> 1) + rd(px(2));
-    const two = S.kind !== 'shop', Z = sizes(), ph = two ? Math.ceil(Z.tT * 2.1) : 0;
+    G.big = 1; const two = S.kind !== 'shop', Z = sizes(), ph = two ? Math.ceil(Z.tT * 2.1) : 0;
     G.sp = two ? rd(px(15)) * 2 : 0; G.sideW = two ? 0 : rd(clamp((G.x1 - G.x0) * 0.34, px(190), px(330)));
     G.lx = G.x0 + G.in10 + G.sideW; G.lw = G.x1 - G.in10 - G.lx; if (two && (G.lw - G.sp) % 2) G.lw--; G.ly = G.y0 + G.hh + ph + rd(px(8)); G.lh = G.y1 - G.in10 - G.ly;
     G.colW = two ? (G.lw - G.sp) / 2 : G.lw; G.cellW = G.colW - G.cm * 2;
@@ -66,9 +66,9 @@ export function createScreens(env) {
     else if (S.kind === 'bag') { const b = M ? M.bag() : { story: [], use: [] }; rows = []; const n = Math.max(b.story.length, b.use.length, 1); for (let i = 0; i < n; i++) rows.push({ L: b.story[i] ?? null, R: b.use[i] ?? null, empty: !b.story.length && !b.use.length }); restP.on = !b.use.length && b.story.length > 0; }
     else { shopD = M ? M.shop(S.o?.shop ?? 'rook') : null; rows = shopD ? shopD.goods : []; }
     N = rows.length; grow(N); LAY.length = 0;
-    let y = G.in4, maxH = 0;
+    let y = G.in4, maxH = 0; const few = S.kind === 'moves' && N > 0 && N <= 3; if (few) G.big = 1.2; const ZR = few ? sizes() : Z, tall = few ? rd(Math.min((G.lh - G.in4 - G.in6) / N, px(230))) : 0;   // MEND K2: a page of few buttons (Bran's) fills its height: larger pictures and letters, no new word
     for (let i = 0; i < N; i++) {
-      const lay = S.kind === 'chronicle' ? layBook(rows[i], Z) : S.kind === 'bag' || S.kind === 'moves' ? layBag(rows[i], Z) : layShop(rows[i], Z);
+      const lay = S.kind === 'chronicle' ? layBook(rows[i], Z) : S.kind === 'bag' || S.kind === 'moves' ? layBag(rows[i], ZR, tall) : layShop(rows[i], Z);
       lay.h = Math.ceil(lay.h); LAY.push(lay); rowY[i] = y; rowH[i] = lay.h; y += lay.h; if (lay.h > maxH) maxH = lay.h;   // (whole px: see G)
     }
     total = y + G.in6; G.maxH = maxH; S.max = Math.max(0, total - G.lh); S.scroll = clamp(S.scroll, 0, S.max);
@@ -88,12 +88,13 @@ export function createScreens(env) {
     lay.h = Z.cm + Z.cp * 2 + Z.tT * 1.4 + n * lh;
     return lay;
   }
-  function layBag(r, Z) {
-    const ib = Math.max(px(46), Z.tT * 2.6), w = cellW() - Z.cp * 2 - ib - px(10), lh = Z.tB * 1.5, lay = { h: 0, Ll: null, Rl: null, ib };
+  function layBag(r, Z, tall = 0) {
+    const ib = Math.max(px(46), Z.tT * 2.6, Math.min(tall * 0.62, cellW() * 0.27)), w = cellW() - Z.cp * 2 - ib - px(10), lh = Z.tB * 1.5, lay = { h: 0, Ll: null, Rl: null, ib, dy: 0, dyR: 0 };
     if (r.L) lay.Ll = wrapLines(r.L.desc ?? '', w, Z.tB, 500);
     if (r.R) lay.Rl = wrapLines(r.R.desc ?? '', w, Z.tB, 500);
     const n = Math.max(lay.Ll ? lay.Ll.length : 0, lay.Rl ? lay.Rl.length : 0, 1);
     lay.h = Z.cm + Math.max(Z.cp * 2 + Z.tT * 1.4 + n * lh, ib + Z.cp * 1.4);
+    if (tall > lay.h) lay.h = tall; if (tall > 0) { const f = lay.h - Z.cm - Z.cp * 2 - Z.tT * 1.4; lay.dy = Math.max(0, (f - (lay.Ll ? lay.Ll.length : 0) * lh) / 2); lay.dyR = Math.max(0, (f - (lay.Rl ? lay.Rl.length : 0) * lh) / 2); }   // (the words stand in the middle of a tall row)
     return lay;
   }
   function layShop(g, Z) {
@@ -212,9 +213,9 @@ export function createScreens(env) {
         const x = k ? xR : xL, ib = lay.ib;
         plateCell(c, x, y, cw, ch, NOW, true); thing(c, it.icon, x + Z.cp + ib / 2, y + ch / 2, ib, k && S.kind === 'bag' ? 'gold' : null);
         const tx = x + Z.cp + ib + px(10), f = fitText(it.name, Z.tT, cw - Z.cp * 2 - ib - px(10) - (it.n > 1 ? Z.tT * 2.6 : 0), 800, FONTS.title, 0.8);
-        text(c, f.str, tx, y + Z.cp + Z.tT * 0.6, f.size, '#fff3d4', 800, FONTS.title);
+        const dy = k ? lay.dyR : lay.dy; text(c, f.str, tx, y + dy + Z.cp + Z.tT * 0.6, f.size, '#fff3d4', 800, FONTS.title);
         if (it.n > 1) text(c, '×' + it.n, x + cw - Z.cp, y + Z.cp + Z.tT * 0.6, Z.tT, COL.gold, 800, FONTS.body, 'right');
-        linesAt(c, k ? lay.Rl : lay.Ll, tx, y + Z.cp + Z.tT * 1.4, Z, S.kind === 'moves' ? TXT : DIM);
+        linesAt(c, k ? lay.Rl : lay.Ll, tx, y + dy + Z.cp + Z.tT * 1.4, Z, S.kind === 'moves' ? TXT : DIM);
       }
     } else {   // a good of the shop
       const sel = i === S.sel, st = r.state, ok = st === 'ok', ib = lay.ib, x = G.cm, cwS = G.colW - G.cm * 2;

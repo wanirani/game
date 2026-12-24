@@ -1,3 +1,6 @@
 # MEND PLACES, log
 - 20:12 UTC started (box ends 21:01). Read: build_common, mend, worst, main_fixes, loose_ends, forge_a/b.
 - 20:16 24 spots of the four areas photographed in the game scene (before pictures: /tmp/claude-0/v4/mend_places/a). Ugliest: the black rectangle under the fallen plate (forge_now 1700,980), the glowing bar as long as a room that runs into the pillar (forge_past 1290,2360), the straight cut in the broken slabs of the scale room (forge_now ~1960,480).
+- 20:19 L1 DONE env/forgeroom.js hearthpot: the pot on the hearth is now built after the one in his hands (squat bowl, copper hoop, glowing vents under the rim, round bail with wooden grip, stamp on the lid), 24 wide, 30 high. Seen: b/hearth.png.
+- 20:19 L5 a) black field under the rail's floor closed (a wall at x 1900 down in the hole, forge_dress.js) b) the strip of light behind the smith's anvil is a shut mould with grips and straps (iron.js slagchannel `mould`, forge_dress.js) c) broken slabs of the scale room without the straight notch (forge.js 87). Seen: b/fn_rail2, fp_mould, fn_scale.
+- 20:19 L2 looked at (ev6_captain p1, own run): captain at 1500,2169, anvil's middle 1500,2070, top 104, horn to x 1400; camera 1294,198,1852. The top no longer lies across his middle; only the horn crosses one thigh. Nothing moved.
