@@ -51,3 +51,19 @@ LOOK, in this order.
  4. The screens touched today: the call button and its wheel, the held button with its ring, the skills page with Bran, the page 장면 고르기, on both phones.
 RULES FOR BOTH. Findings only with a cause and an exact edit, or marked OPEN. Rank them: BLOCKER (he cannot go on, a crash, a lost save), WRONG (he will ask "why is that so odd?"), UGLY, NIT. The verdict for the app is YES unless there is a BLOCKER or a WRONG on the main road that cannot be mended in 20 minutes; name those first. The old complaints of the owner are the measure: "인물의 비율과 움직임이 왜 이렇게 이상하게 느껴지지?", "왜 사람이 이상하게 의자도 없고 붕떠있니?", "빛이 커서 작은 적을 가립니다", "적이 전혀 타격을 안받는데".
 Machine: 4 processors for you two (and nothing else beside you if I can help it): one browser each, end every browser you start, remove your big scratch folders at the end.
+
+==== FROM MAIN, 21:00 UTC: what the four mending lanes themselves ask you to look at ====
+(They ended 20:56 UTC. Each of these was mended or touched in the last hour and seen by nobody but its author. Divide: P = PLAY, L = LOOK.)
+ P1. The door of the cooling room, run straight on into the hall of the captain: Bran must stand beside the hunter (one body, not two), for his line and through the whole fight.
+ P2. Ian relieved while Dit still fights; and the reverse.
+ P3. The road before the village in the dead's part: the fog of Sera, foes behind it: can one get past in one try?
+ P4. S-a: the hammer brought home first, the road cleared later: the goal on the screen must stay right. S-b: back into the inn while ev6_open still runs.
+ P5. L-a: the attack button HELD through the whole scene of the chain until the six seconds run out: the gold ring must be gone. L-b: leave a place while the hook of the chain smith flies. L-c: lose the graphics context between two films of the chain. L-d: fall in the third wave at the side gate, walk back: they must wake.
+ P6. The captain, part II: his chain hauls the hunter into the cut: is there time to roll? A charge met in part III is remembered after a fall (not after closing the app: that is meant so).
+ P7. Are the fights at the gate (29 s) and with the chain (37 s) too short for their place in the tale? The wave at the door of 1697; the bats' gap (the model player falls there about three times).
+ P8. Graphics memory: index.js _load now gives back the pictures of places he has left (glr.js freeTexture), keeping those of the twin night. Walk eshville, forge, 1697, forge, west, west 1697, eshville and back: nothing black, white or untextured anywhere, also after a lost graphics context and when he leaves during a load.
+ P9. Title, page of scenes: the first card of chapter 5 ("moru sori") is always open, the others when reached. From an EMPTY phone: card, difficulty, inn, out of the door, Alberto's talk (main tried fold_open only; try phone2).
+ L1. The talks whose pictures main changed from 20:57 to 21:00 (films4b.js: p4.cart, p4.scale, p4.captain page 3, p4.clasp_open, p4.inn_night.1): on both phones.
+ L2. The fight round the chain and Osvin's talk in the hall of 1697; ev6_road_dead page 1; a burning chain near the eye; the hunter's hands after the chain scene.
+ L3. ward: a blow at Bran under the gate must spark and sound. The corridor with its burning vents. Bran's page of the skills on phone2. Bran without his hammer in a running scene. A small green patch on the apron of the young smith.
+ L4. The western field when the bell is rung: for half a second the whole ground turns pale cream while the grass stays dark (main saw it; say how bad).
