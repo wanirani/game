@@ -39,6 +39,9 @@ export function createHud(game, opts = {}) {
   const dialog = createDialog(env), pause = createPause(env), end = createEndCard(env), screens = (env.screens = joinScreens(createScreens(env), createMapView(env))), cards = createCards(env);
   const perf = { draw: new Float32Array(240), n: 0, i: 0, upd: 0, updN: 0 };
   let last = null, released = false, resting = false;
+  // PIECE 4 (state.hold, UI_API 12.2): a button is held in the middle of a talk: the box stays, but it is not modal for the pad, and it keeps clear of the button
+  const HP = new Float64Array(3), holding = () => !!last && !!last.hold && !pause.open && !screens.open && !end.open;
+  function holdRight() { if (!pad || !pad.at(0, HP) || (opts.forceMode ?? input?.mode ?? 'touch') !== 'touch' || !last || HP[0] < window.innerWidth / 2) return 1e6; const r = game.canvasRect ?? { x: 0, w: window.innerWidth }; return Math.round((HP[0] - HP[2] * 0.5 - 22 - r.x) / (r.w || 1) * last.viewW); }
   // after the second fall in one room (not on 「이야기」) one quiet line, once a room, when he stands again and nobody speaks: the difficulty can be lowered
   const F = { dead: false, area: '', sec: '', n: 0, wait: 0, area2: '', sec2: '' };
   function falls(dt, s) {
@@ -60,15 +63,16 @@ export function createHud(game, opts = {}) {
       const t0 = performance.now();
       last = s; resting = false;
       if (s.dialog !== undefined) dialog.sync(s.dialog);
+      dialog.hold(holding() ? holdRight() : 0);
       const scr = !!screens.open; screens.update(dt, s);   // (a screen that closes in this tick hands nothing on: the key that closed it is not read by the panel under it)
       if (!scr) { if (pause.open) pause.update(dt, s); else if (dialog.open) dialog.update(dt, s); else if (end.open) end.update(dt); }
       canvas.veil(pause.open || !!screens.open);   // POLISH: no banner through the pause panel or a screen - it waits with its clock stopped (hud.js veil)
-      canvas.hush(dialog.asking); canvas.talk(dialog.open); canvas.wait(dialog.open || end.open || !!s.cut || !!s.cross || !!s.great); canvas.update(dt, s); falls(dt, s); cards.update(dt, s, hud.modal, pad);
+      canvas.hush(dialog.asking); canvas.talk(dialog.open); canvas.wait(dialog.open || end.open || (!!s.cut && !s.hold) || !!s.cross || !!s.great); canvas.update(dt, s); falls(dt, s); cards.update(dt, s, hud.modal, pad);
       const cross = s.cross ?? null;   // CROSSING: while the bell crossing runs the pad stays in place, faded out and deaf (it does not pop off for the load)
       pad?.setBack(!!(cross && cross.back));
       pad?.setCut(!!s.cut);   // STORY2 (11-19): state.cut = a camera cut or a lockInput step of the story holds the hero - the stick and the action buttons step aside, the pause button stays and works (pad.js setCut); everything is back the tick the story lets go
       pad?.caller(opts.model ? opts.model()?.called() ?? null : null, env.portraitBase);   // PIECE 2: the caller's bust on the skill button
-      pad?.tick(pause.open || !!screens.open || dialog.open || end.open || !!s.message || (!!s.loading && !cross), s.pad);   // a dialogue, the pause panel, the ending card, a message: the whole pad is off
+      pad?.tick(pause.open || !!screens.open || (dialog.open && !holding()) || end.open || !!s.message || (!!s.loading && !cross), s.pad, s);   // a dialogue, the pause panel, the ending card, a message: the whole pad is off
       perf.upd += performance.now() - t0; perf.updN++;
     },
     draw(ctx, s) {
@@ -108,7 +112,7 @@ export function createHud(game, opts = {}) {
   };
   hud.dispose = hud.release;
 
-  const pad = opts.pad === false ? null : createPad(game, { ...opts, input, isModal: () => pause.open || !!screens.open || dialog.open || end.open, claims: (e) => !!promptHit(e) || !!cardHit(e), onPause: () => { if (opts.onPause) opts.onPause(); else hud.openPause(); } });
+  const pad = opts.pad === false ? null : createPad(game, { ...opts, input, isModal: () => pause.open || !!screens.open || (dialog.open && !holding()) || end.open, claims: (e) => !!promptHit(e) || !!cardHit(e), onPause: () => { if (opts.onPause) opts.onPause(); else hud.openPause(); } });
 
   // taps while a dialogue or the pause menu is open are taken here (the canvas under it gets nothing);
   // in play, a tap on a prompt chip (touch mode) presses that prompt's action for one step
@@ -119,11 +123,11 @@ export function createHud(game, opts = {}) {
     return LP;
   }
   function promptHit(e) {
-    if (!last || hud.modal || e.pointerType === 'mouse' || (opts.forceMode ?? input?.mode ?? 'touch') !== 'touch') return null;
+    if (!last || last.hold || hud.modal || e.pointerType === 'mouse' || (opts.forceMode ?? input?.mode ?? 'touch') !== 'touch') return null;
     const q = toLogical(e); return canvas.promptAt(q.x, q.y);
   }
   /** SCREENS: the book chip or a card that can be pressed, under this touch (play only: never while anything modal is up or a crossing runs) */
-  function cardHit(e) { if (!last || hud.modal) return null; const q = toLogical(e); return cards.hit(q.x, q.y, last, null); }
+  function cardHit(e) { if (!last || last.hold || hud.modal) return null; const q = toLogical(e); return cards.hit(q.x, q.y, last, null); }
   function onDown(e) {
     if (!last) return;
     const m = hud.modal;

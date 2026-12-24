@@ -10,6 +10,7 @@ const CPS = 38, MAX_LINES = 4;
 
 export function createDialog(env) {   // env: { game, input, hud (canvas HUD: layout L, px, tsz), portraitBase }
   const L = env.hud.layout, px = env.hud.px, tsz = env.hud.tsz;
+  let held = 0;   // PIECE 4 (state.hold): 0 = as ever, else the right edge (logical px) the box must keep free of: the pages turn by themselves and no press hurries them
   const D = { d: null, src: null, open: false, pages: [], page: 0, shown: 0, total: 0, sel: 0, t: 0, epoch: -1, portrait: null, pid: '', done: false };
   const box = { c: null, w: 0, h: 0, x: 0, y: 0, tx: 0, ty: 0, tw: 0, lineH: 0, ts: 0 }, pageC = { c: null, w: 0, h: 0, cum: [], starts: [] };
   const cards = createChoiceCards({ px, tsz, L, text: () => env.model?.()?.T ?? {}, sound: (n) => { try { env.model?.()?.sound?.(n); } catch { /* no audio */ } } });
@@ -29,10 +30,10 @@ export function createDialog(env) {   // env: { game, input, hud (canvas HUD: la
   }
   function geometry() {
     const d = D.d, ts = tsz(17.5, L.tmin + 3.5) * talkK(), lineH = ts * 1.52;
-    const pw = Math.min(vw - sf.l - sf.r - px(28), px(800)), ph = Math.max(px(112), lineH * MAX_LINES + px(34));
+    const pw = Math.min(vw - sf.l - sf.r - px(28), px(800), held > 0 ? held - sf.l - px(14) : 1e9), ph = Math.max(px(112), lineH * MAX_LINES + px(34));
     const hasP = !!d.portrait, pz = hasP ? ph + px(30) : 0, right = d.side === 'right';
     box.ts = ts; box.lineH = lineH; box.pw = pw; box.ph = ph; box.pz = pz; box.top = pz ? pz - ph + px(6) : px(18);
-    box.x = (vw - pw) / 2 - 8; box.y = vh - sf.b - ph - px(14) - box.top;
+    box.x = held > 0 ? Math.min((vw - pw) / 2, held - pw) - 8 : (vw - pw) / 2 - 8; box.y = vh - sf.b - ph - px(14) - box.top;
     box.tw = pw - px(40) - (hasP ? pz * 0.86 + px(6) : 0);
     box.tx = 8 + px(22) + (hasP && !right ? pz * 0.86 + px(6) : 0); box.ty = box.top + px(24);
   }
@@ -94,6 +95,8 @@ export function createDialog(env) {   // env: { game, input, hud (canvas HUD: la
 
   return {
     get open() { return D.open; },
+    /** PIECE 4: while a button is held in a scene (state.hold): right = where the box must end, 0 = over */
+    hold(right) { if (right !== held) { held = right; D.epoch = -1; } },
     get asking() { return D.open && asking(); },   // MAP: the choice cards are up - the banner steps aside (hud.js hush)
     show(d, fromState = false) { D.d = d; D.fromState = fromState; D.open = true; D.page = 0; D.shown = 0; D.sel = 0; D.t = 0; D.epoch = -1; D.done = false; cards.close(); },
     close() { D.open = false; D.d = null; cards.close(); },
@@ -114,7 +117,7 @@ export function createDialog(env) {   // env: { game, input, hud (canvas HUD: la
     },
     /** tap in logical px */
     tap(x, y) {
-      if (!D.open) return;
+      if (!D.open || held > 0) return;
       if (asking()) { if (cards.open) cards.tap(x, y); return; }
       this.advance();
     },
@@ -127,10 +130,10 @@ export function createDialog(env) {   // env: { game, input, hud (canvas HUD: la
       if (asking()) {   // the cards come up when the question has been read out; from then on every press belongs to them
         if (!cards.open) { const d = D.d; cards.show(d.choices, d.choiceMeta ?? null, (i) => { if (D.d === d) { D.sel = i; finish(i); } }); }
         cards.update(dt, s, box.y); cards.keys(inp);
-      } else if (inp?.pressed) {
+      } else if (held === 0 && inp?.pressed) {
         if (inp.pressed('confirm') || inp.pressed('attack') || inp.pressed('jump')) this.advance();
       }
-      if (D.open && D.d.auto && revealed() && D.t > D.total / CPS + 1.6) { D.t = 0; this.advance(); }
+      if (D.open && (D.d.auto || held > 0) && revealed() && D.t > D.total / CPS + 1.6) { D.t = 0; this.advance(); }
     },
     draw(ctx, s) {
       if (!D.open) return;

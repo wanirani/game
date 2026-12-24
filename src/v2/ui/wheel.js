@@ -9,6 +9,8 @@ import { icon } from './icons.js';
 /** px (CSS): the free middle, the outer edge (a half disc is 78 deep), where the thumb begins to choose · degrees each disc is open, from the line between the two */
 export const DISC = { hole: 34, r: 112, dead: 24, open: 97, gap: 2.5 };
 export const NAME = { sera: '세라', bran: '브란' };
+/** what the button of a call is called: what the one on it brings (screens.callers of the sheet; the lessons say 「등불」 and 「방패」) */
+export const BUTTON = { sera: '등불', bran: '방패' };
 const FACE = { x: 0.6, y: 0.255, w: 0.44 }, RAD = Math.PI / 180, PAD = 14;
 
 /** Bran's sign until his bust is there: a pale gold half sun, risen over a line, on cobalt. It fills a circle of radius q round (x, y) */
