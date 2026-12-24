@@ -72,7 +72,7 @@ const HIDE_ULT = HIDE_BTNS.filter((q) => q !== 'skill2');   // ULT: the old pad 
 const DASH_TRAIL = RB({ mode: 1, life: 0.24, width: 58, col: [0.45, 0.8, 2.2, 0.5] });
 const WARN_COL = [1.5, 0.3, 0.14, 0.5], WARN_BREAK = [1.2, 0.24, 1.4, 0.5], WARN_AIR = [1.5, 0.6, 1.7, 0.7];   // attack warnings on the ground: red = can be guarded, violet = cannot; the ring in the air of a scream
 const CRACK_K = { L: 0.7, M: 1, H: 1.3, F: 1.6 };   // strength of the lash's crack by the move's strength (docs/v2/WHIP.md 7-3)
-const SUN = [0.56, 0.56, 0.62], AMB = [0.76, 0.77, 0.84], RIM_HERO = [0.6, 0.7, 1, 0.5], RIM_NEAR = [0.6, 0.7, 1, 0.5], RIM_SERA = [0.95, 0.74, 0.5, 0.34], RIM_WARN = [1.7, 0.35, 0.2, 0.85], RIM_ENEMY = [0.55, 0.65, 0.9, 0.35], RIM_HIT = [1.6, 1.3, 0.9, 0.42], RIM_PEOPLE = [0.6, 0.66, 0.85, 0.3], RIM_NONE = [0, 0, 0, 0], RIM_QUEEN = [0.8, 1.1, 1.35, 0.5];   // LOOK2: the queen's pale dress had exactly the brightness of her blue floor: she wears a cold bright edge of her own
+const SUN = [0.56, 0.56, 0.62], AMB = [0.76, 0.77, 0.84], RIM_HERO = [0.6, 0.7, 1, 0.5], RIM_NEAR = [0.6, 0.7, 1, 0.5], RIM_SERA = [0.95, 0.74, 0.5, 0.34], RIM_WARN = [1.7, 0.35, 0.2, 0.85], RIM_ENEMY = [0.55, 0.65, 0.9, 0.35], RIM_HIT = [1.6, 1.3, 0.9, 0.42], RIM_PEOPLE = [0.6, 0.66, 0.85, 0.3], RIM_NONE = [0, 0, 0, 0], RIM_QUEEN = [0.6, 1.15, 1.5, 1.1];   // LOOK2: the queen's pale dress had exactly the brightness of her blue floor: she wears a cold bright edge of her own
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);   // Math.hypot makes a temporary array per call in V8
 const wrapPi = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -1230,7 +1230,7 @@ export default class V2Game extends Scene {
       this._bodyTint(e.x, e.y + 50, e.z, a.opt); if (a.kind === 'plague_corpse') { const T = a.opt.tint; T[0] *= 0.8; T[1] *= 0.84; T[2] *= 0.56; }   // LOOK2: dead flesh, not a plaster statue (the 1697 night's commonest enemy was flat white)
       if (a.kind === 'skeleton_mage') { const T = a.opt.tint, c = e.state === 'cast' || e.state === 'attack' ? 0.5 : 1; T[0] *= 1 - 0.2 * c; T[1] *= 1 - 0.1 * c; T[2] *= 1 - 0.34 * c; }   // MEND2: his violet is dull while he does nothing; it comes up when he casts
       if (a.kind === 'ghost_nun' && (e.state === 'attack' || e.tele > 0) && e.phase !== 'recover') { const T = a.opt.tint, c = e.atk && e.atk.windup > 0 && e.phase === 'windup' ? clamp(e.stateT / e.atk.windup, 0, 1) : 1; T[0] *= 1 + 0.75 * c; T[1] *= 1 - 0.38 * c; T[2] *= 1 - 0.42 * c; }   // MEND2: her warning is an even red over the whole figure (warnRim: a weak edge only - on the large flat folds of her robe the edge light stood in hard blotches)
-      if (a.kind === 'banshee_queen') { const T = a.opt.tint; T[0] *= 1.16; T[1] *= 1.18; T[2] *= 1.16; }   // LOOK2: her own light: brighter than the floor behind her
+      if (a.kind === 'banshee_queen') { const T = a.opt.tint; T[0] *= 1.25; T[1] *= 1.45; T[2] *= 1.5; }   // LOOK2: her own light: brighter than the floor behind her (12-24: and icy: as grey as the stones she could not be told from them in her second act; _characters gives her a later shoulder, 0.9)
       e._gy = e.gy !== undefined ? e.gy : groundAt(W, e.x, e.z, e.y - (e.hover ?? 0) + 20);   // ground under it, once per pose (shadow and warnings read it every drawn frame)
     }
     for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.vis || a.dieAge >= 0) a.rig.keep(a.dx, a.dz); else a.rig.cut(); }   // BODY: as for the hero
@@ -1550,7 +1550,7 @@ export default class V2Game extends Scene {
         o.rim = e.state === 'attack' || e.state === 'cast' || e.tele > 0 ? warnRim(e) : ac.hitAge < HURT_RIM_T ? RIM_HIT /* FX: a struck body wears a warm bright edge through the hit-stop, its surface stays readable (fx/feel.js) */ : e._mk !== undefined && e._mk.rim[4] > 0 ? e._mk.rim : ac.seen > 0.1 ? RIM_LOCKED : ac.kind === 'banshee_queen' ? RIM_QUEEN : RIM_ENEMY;   // MAGIC: a ghost the echo has revealed (silver) or the lantern holds (amber) wears its mark; a wind-up always wins
         const U = this.ult.on; if (U) { if (fr < 1) o.alpha *= fr; this.ult.fore(cr, e); o.rim = this.ult.rimOf(e, o.rim, o.rim === RIM_HIT); this.ult.tint(o); if (!e.active) o.alpha *= this.ult.behind(x, z); }   // ULT
         const bl = ac.rig.blend(k), K = ac.rig._k;
-        ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz)); drawn++; if (U) { this.ult.untint(o); this.ult.back(cr); }
+        const qn = ac.kind === 'banshee_queen'; if (qn) cr.knee = 0.9; ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz)); if (qn) cr.knee = 0.6; drawn++; if (U) { this.ult.untint(o); this.ult.back(cr); }
       }
       if (pass === 0) { if (this._sil[1] > 0.004 && this.perf.tier !== 'low') this._heroDraw(this._silM, this._sil[1]); if (this.still.list.length > 0) this.still.draw(cr, m); this.people.draw(this, cr, m, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }
     }
