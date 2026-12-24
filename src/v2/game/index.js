@@ -1631,17 +1631,18 @@ export default class V2Game extends Scene {
   }
   /** lamp halos (camera facing, additive); without effects (WebGL1) the shots are drawn here too */
   _glows(b) {
-    const E = this.W.env, R = this.camR, U = this.camU, g = this.spr.glow, c = this.cam, t = this.sim.time ?? 0, P = this.P12, G = E.fx.glows;
+    const E = this.W.env, R = this.camR, U = this.camU, g = this.spr.glow, c = this.cam, t = this.sim.time ?? 0, P = this.P12, G = E.fx.glows, ex = this.eye[0];
     if (this.wins) writeWindows(b, this.wins.air, c.tx, c.tz);   // LIGHT: the shafts
     for (let n = 0; n < G.length; n++) {
       const s = G[n]; if (Math.abs(s.x - c.tx) > 1700 || s.z - c.tz < -700 || s.z - c.tz > 2600) continue;
       const k = s.flicker ? 0.9 + 0.12 * Math.sin(t * 13 + s.x) + 0.06 * Math.sin(t * 31 + s.z) : 1, hd = this.ult.on ? this.ult.hid(s.x, s.y, s.z) : 1; if (hd < 0.02) continue;   // (a fire behind the moon of the great blow is not painted over it)
       const el = R[0] > 0.3 && s.x0 > -1e8 ? (s.x - s.x0) / R[0] : 1e9, er = R[0] > 0.3 && s.x1 < 1e8 ? (s.x1 - s.x) / R[0] : 1e9;   // it ends at the far face of a wall beside it (build.js haloEnds)
+      const past = ex > s.x1 ? ex - s.x1 : ex < s.x0 ? s.x0 - ex : 0, bias = past > 150 ? 4 : 14 - past / 15 | 0;   // seen from beyond that wall: pulled 27 units instead of 90, the wall hides it
       for (let j = 0; j < 2; j++) {
         const rr = s.r * k * (j ? 2.6 : 1), ra = rr < el ? rr : el, rb = rr < er ? rr : er, cut = ra < rr || rb < rr;
         for (let i = 0; i < 4; i++) { const su = i === 0 || i === 3 ? -ra : rb, sv = i < 2 ? -rr : rr; P[i * 3] = s.x + R[0] * su + U[0] * sv; P[i * 3 + 1] = s.y + R[1] * su + U[1] * sv; P[i * 3 + 2] = s.z + R[2] * su + U[2] * sv; }
         if (cut) { const um = (g.u0 + g.u1) / 2, ud = (g.u1 - g.u0) / 2; HU.u0 = um - ud * ra / rr; HU.u1 = um + ud * rb / rr; HU.v0 = g.v0; HU.v1 = g.v1; }
-        QC[0] = s.c[0]; QC[1] = s.c[1]; QC[2] = s.c[2]; QC[3] = (j ? 0.2 : 0.8) * hd; QC[4] = 0.6; b.quadC(P, cut ? HU : g, QC, 0, 0, 14);
+        QC[0] = s.c[0]; QC[1] = s.c[1]; QC[2] = s.c[2]; QC[3] = (j ? 0.2 : 0.8) * hd; QC[4] = 0.6; b.quadC(P, cut ? HU : g, QC, 0, 0, bias);
       }
     }
     if (!this.fx) {

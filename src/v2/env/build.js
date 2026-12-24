@@ -130,8 +130,9 @@ function compileEnv0(S, { cull = true, fold, flames = false } = {}) {
   return W;
 }
 /**
- * The wide halo of a lamp (2.6 x its radius, index.js _glows) is a flat picture that faces the camera: beside a wall that runs away from the camera it went through the wall and
- * a strip of light stood in the room behind it with a hard edge. x0 / x1 = where the halo has to end: the far face of the nearest wall on each side (nothing changes on the lamp's own side).
+ * The wide halo of a lamp (2.6 x its radius, index.js _glows) is a flat picture that faces the camera and is pulled some 90 units toward it (so that the wall the lamp hangs on does not cut it).
+ * Beside a wall that runs away from the camera it therefore stood in the room behind that wall, with a hard edge. x0 / x1 = the far face of the nearest wall on each side: the halo ends
+ * there, and seen from beyond it is hardly pulled at all (nothing changes on the lamp's own side).
  */
 export function haloEnds(W) {
   const walls = W.boxes.filter((b) => !b.inv && b.part?.t === 'wall' && b.z1 - b.z0 >= 60);
@@ -139,8 +140,8 @@ export function haloEnds(W) {
     const R = g.r * 2.6 * 1.08; let x0 = -1e9, x1 = 1e9;
     for (const b of walls) {
       if (g.z < b.z0 || g.z > b.z1 || b.y0 > g.y || (b.part.y ?? 0) + b.part.h < g.y + 0.35 * R) continue;   // (a low wall: the halo stands over it, no cut)
-      if (b.x0 >= g.x - 2 && b.x1 < g.x + R && b.x1 < x1) x1 = b.x1;
-      if (b.x1 <= g.x + 2 && b.x0 > g.x - R && b.x0 > x0) x0 = b.x0;
+      if (b.x0 >= g.x - 2 && b.x0 < g.x + R && b.x1 < x1) x1 = b.x1;
+      if (b.x1 <= g.x + 2 && b.x1 > g.x - R && b.x0 > x0) x0 = b.x0;
     }
     g.x0 = x0; g.x1 = x1;
   }
