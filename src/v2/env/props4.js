@@ -77,10 +77,10 @@ const TREE = {
 };
 
 Object.assign(PROPS, {
-  /** MEND2 The foot of a post that is let into the earth: a low mound and a square collar of dressed stone, chamfered and a little askew (~45 triangles; x, z = the post's middle). { r = 13: half the collar's width, h = 11: its height, bare: no mound of earth (a post in a paved street) } */
+  /** MEND2 The foot of a post that is let into the earth: a low mound and a square collar of dressed stone, chamfered and a little askew (~45 triangles; x, z = the post's middle). { r = 13: half the collar's width, h = 11: its height } */
   postfoot(G, x, y, z, o = {}) {
     const R = (o.r ?? 13) * 1.414, H = o.h ?? 11, a0 = Math.PI / 4 + (Math.sin(x + z) * 0.12);
-    if (!o.bare) G.lathe('soil', x, z, [[R * 1.5, y + 0.4], [R * 1.15, y + H * 0.22], [R * 0.5, y + H * 0.3]], 9, { flat: true, sq: 0.8, tint: [0.62, 0.58, 0.54], vary: 0.1 });
+    G.lathe('soil', x, z, [[R * 1.5, y + 0.4], [R * 1.15, y + H * 0.22], [R * 0.5, y + H * 0.3]], 9, { flat: true, sq: 0.8, tint: [0.62, 0.58, 0.54], vary: 0.1 });
     G.lathe('stone', x, z, [[R, y], [R * 0.96, y + H * 0.72]], 4, { flat: true, a0, vary: 0.08 }); G.lathe('trimstone', x, z, [[R * 0.96, y + H * 0.72], [R * 0.78, y + H], [R * 0.3, y + H]], 4, { flat: true, a0, k: 1.1, vary: 0.08 });
   },
   /**

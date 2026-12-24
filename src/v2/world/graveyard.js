@@ -16,7 +16,7 @@ const SIDE_GATE = (now) => {
 /** flags (docs/v2/AREA_FORMAT.md 13): bell_hung · ossuary_open · carved_a · carved_b */
 export function graveyard(era = 'now', flags = {}) {
   const now = era === 'now', TY = 140, hung = !!flags.bell_hung, p2 = !!flags.p2_open, P = [], anchors = [], r = rnd(7741), add = (chunk, ...parts) => P.push(...inChunk(chunk, parts.flat()));
-  const COLD = now ? [0.7, 0.85, 1] : [1, 0.74, 0.4], LP = (x, z, o = {}) => [{ t: 'prop', mesh: 'lanternpost', x: x + (o.flip ? 20 : -20), z, h: 180, sink: 9, solid: 9, solidZ: 9, light: { r: 300, i: 1.3, y: 120, c: COLD }, c: COLD, flicker: true, ...o }, { t: 'deco', mesh: 'postfoot', x: x + (o.flip ? 29 : -29), z }];   // MEND2: the post stands in a collar of stones (its foot hung over the earth)
+  const COLD = now ? [0.7, 0.85, 1] : [1, 0.74, 0.4], LP = (x, z, o = {}) => [{ t: 'prop', mesh: 'lanternpost', code: true, x: x + (o.flip ? 20 : -20), z, h: 180, solid: 9, solidZ: 9, light: { r: 300, i: 1.3, y: 120, c: COLD }, c: COLD, flicker: true, ...o }];   // MEND3: the hand-built post (the generated one was a bundle of splinters from close by, its foot an iron spike)
   // ground
   add('road', { t: 'floor', x: 490, z: 0, w: 220, d: 900, mat: 'dirt', kit: { mat: 'cobworn', rag: 34, strips: [{ x0: 0, x1: 46, mat: 'soil' }, { x0: 174, x1: 220, mat: 'soil' }] } },
     { t: 'floor', x: 100, z: 0, w: 346, d: 900, mat: 'dirt', walk: false, kit: { mat: 'soil', rag: 40, sides: true, strips: [{ x0: 120, x1: 346, z0: 200, z1: 520, mat: 'moss' }] } },

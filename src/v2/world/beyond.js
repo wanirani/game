@@ -84,7 +84,7 @@ export function beyondEshville(now, cold = false) {
     { t: 'deco', chunk: 'east', mesh: 'hayrick', x: 3610, y: LOW, z: -84, h: 104, old: now, weeds: false }, { t: 'deco', chunk: 'east', mesh: 'hayrick', x: 4010, y: LOW, z: -108, h: 114, old: now, weeds: false, flip: true },
     { t: 'deco', chunk: 'east', mesh: 'hayrick', x: 4400, y: LOW, z: -90, h: 100, old: now, weeds: false },
     { t: 'deco', chunk: 'east', mesh: 'scarecrow', x: 4190, y: LOW, z: -200, h: 170, old: now, weeds: false },
-    { t: 'deco', chunk: 'east', mesh: 'lanternpost', x: 3800, y: LOW, z: -168, h: 170, c: lamp, flicker: !now, light: { y: 112, r: 340, i: now ? 1.0 : 1.5, c: lamp } },
+    { t: 'deco', chunk: 'east', mesh: 'lanternpost', code: true, x: 3800, y: LOW, z: -168, h: 170, c: lamp, flicker: !now, light: { y: 112, r: 340, i: now ? 1.0 : 1.5, c: lamp } },
   ];
   return [...out, ...east, ...things];   // (wooden fences along the west road were tried in the outskirts chunk: its 'wood' then no longer folded into the oak texture - one more texture loaded, +1.4 MB; the road runs between two hedges instead)
 }

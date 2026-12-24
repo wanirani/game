@@ -852,6 +852,7 @@ export default class V2Game extends Scene {
     if (!on) { if (a.warnN) { for (let i = 0; i < a.warnN; i++) fx.quads.kill(a.warnH[i]); a.warnN = 0; } a.warnAtk = null; return; }
     if (a.warnAtk === A) return;
     a.warnAtk = A;
+    if (A.guard === 'break' && !A.pulse && !A.bind && this.host && !this.host.model.first.violet) { const h = this.sim.hero, ex = e.x - h.x, ez = e.z - h.z; if (ex * ex + ez * ez < 160000) this.host.firstUse('violet'); }   // (the first violet mark near him - the plain disc of _decals, a mark laid here, or a circle of the bride's: what the colour means)
     const M = A.mark ?? null; if (!A.arc && !M && !A.air) return;
     const Qd = fx.quads, H = a.warnH, gy = e._gy ?? e.gy ?? e.y, dx = e.dirX ?? a.dx, dz = e.dirZ ?? a.dz, yaw = Math.atan2(dz, dx);
     const T = Math.max(0.15, (A.windup ?? 0.8) * (1 - clamp(e.tele, 0, 1))), life = T + 0.14 + (A.pulse ? A.strike ?? 0 : 0), col = A.guard === 'break' ? WARN_BREAK : WARN_COL;
@@ -866,7 +867,6 @@ export default class V2Game extends Scene {
     if (A.radius && !(M && M.radius) && n < 7) H[n++] = Qd.ground(Q.CIRCLE, e.x + dx * (A.radius.fwd ?? 0), gy, e.z + dz * (A.radius.fwd ?? 0), A.radius.r, A.radius.r, 0, life, col, 1, 1, T, 0, 1, 0, 0, 0.08);   // MAGIC: an attack that strikes in a circle and had no mark of its own (the queen's scream) shows its reach on the floor (FX.md 7 rule 4), in the colour that says whether it can be guarded: it lay there red under a violet ring
     if (A.air && n < 8) { const r = A.radius?.r ?? M?.radius?.r ?? 200; H[n++] = Qd.ground(Q.RING, e.x, gy + 78, e.z, r, r, 0, life, WARN_AIR, 0.12, 1, 0, 0, 1, 0, 0, 0.06); }
     a.warnN = n;
-    if (col === WARN_BREAK && !A.pulse && !A.bind && this.host && !this.host.model.first.violet) { const h = this.sim.hero, ex = e.x - h.x, ez = e.z - h.z; if (ex * ex + ez * ez < 160000) this.host.firstUse('violet'); }   // (the first violet mark near him: what the colour means)
   }
   /** baked light of the stage at a point -> out[0..2] (same formula as world.js lightAt without a normal; allocation-free) */
   _tintAt(W, x, y, z, k0, max, out) {

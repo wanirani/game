@@ -3,8 +3,8 @@
 //   They get up under the cut that gives the picture back (the step ['camera', null] of ev_table and ev_knot -> stagecam.js getUp); he stands then beside the chair, where he can walk on.
 // The table: src/v2/env/props6.js huntertable at (1932, 258): board 45 high, x 1894 .. 1970, z 242 .. 274 · bench at the wall z 277 .. 286, top 25.4 · the chair (1952, 227), a little turned, top 26.
 import { seatOf } from '../char3d/seats.js';
+import { BENCH, CHAIR } from '../char3d/held.js';
 
-const BENCH = { bench: 25.4, board: 45, edge: 15 }, CHAIR = { bench: 26, board: 45, edge: 24 };
 /** where the hips are (world px): Edmund, Kael, and the place he stands at before and after */
 export const TAVERN = { edmund: [1906, 289], chair: [1953.8, 218.2], turn: [-0.199, 0.98], stand: [1988, 204], wolfram: [1846, 262], agnes: [1951, 289] };
 
@@ -17,19 +17,18 @@ function seat(d, sits) {
 function sit(d) { d.sit(TAVERN.chair[0], TAVERN.chair[1], TAVERN.turn[0], TAVERN.turn[1], 'board', CHAIR); }
 const talks = (d) => { const p = d.sc.people.byId('edmund'); return p ? seatOf(p.a3, 'talk', BENCH) : 'idle'; }, says = (d) => seatOf(d.sc.heroA, 'talk', CHAIR);
 
-const LOW = { near: 22 };   // (the eye stands close to somebody)
 const ALL = [[1842, 112, 84], [1848, 106, 96], [1914, 56, 262], [1916, 58, 262]];          // the table, the wall, the street's light: everybody whole
-const ED = [[1944, 84, 176], [1941, 83, 183], [1903, 70, 284], [1903, 70, 284]];           // Edmund across the board
-const KA = [[1897, 88, 262], [1899, 87, 261], [1953, 71, 224], [1953, 71, 224]];            // Kael, past Edmund's shoulder
+const ED = [[1927, 82, 172], [1925, 81, 178], [1912, 70, 284], [1912, 70, 284]];           // Edmund across the board
+const KA = [[1864, 95, 238], [1867, 94, 238], [1950, 68, 234], [1950, 68, 234]];            // Kael over the end of the board
 const WO = [[1944, 96, 178], [1940, 95, 183], [1864, 86, 266], [1864, 86, 266]];            // Wolfram, Edmund before him
 const AG = [[1930, 86, 184], [1931, 85, 190], [1951, 70, 284], [1951, 70, 284]];            // Agnes over the candle
 
 export const TAVERN_PAGES = {
   'table.scene': (d) => { if (!here(d)) return []; seat(d, false); const E = { act: { edmund: talks(d) } }; return [
-    ALL, [...ED, { ...E, on: () => sit(d) }], [...WO, { act: { wolfram: 'talk2' } }], [...ED, E], [...KA, LOW], [...KA, { ...LOW, hero: says(d) }],
+    ALL, [...ED, { ...E, on: () => sit(d) }], [...WO, { act: { wolfram: 'talk2' } }], [...ED, E], KA, [...KA, { hero: says(d) }],
   ]; },
-  'table.bell': (d) => { if (!here(d)) return []; seat(d, true); return [[...ED, { act: { edmund: talks(d) } }], [...KA, { ...LOW, hero: says(d) }]]; },
-  'table.knot': (d) => { if (!here(d)) return []; seat(d, true); const E = { act: { edmund: talks(d) } }; return [
-    [...ALL, E], [...KA, { ...LOW, hero: says(d) }], [...ED, E], [...WO, { act: { wolfram: 'talk2' } }], 'keep', [...ED, E], AG,
+  'table.bell': (d) => { if (!here(d)) return []; seat(d, true); return [[...ED, { act: { edmund: talks(d) } }], [...KA, { hero: says(d) }]]; },
+  'table.knot': (d) => { if (!here(d)) return []; seat(d, true); return [   // (what they hold: held.js HANDED 'table.knot')
+    ALL, KA, ED, [...WO, { act: { wolfram: 'talk2' } }], 'keep', ED, AG,
   ]; },
 };

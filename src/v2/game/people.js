@@ -114,8 +114,8 @@ export class People {
   _handed(sc, dir) {
     const H = this.hand, d = dir.d; H.d = d; H.id = H.clip = H.hero = H.R = H.L = H.both = null; if (d === null || !dir.keyOf) return;
     const q = dir.keyOf.get(d.who + '|' + d.text), G = q ? HANDED[q.k]?.[q.i] : undefined; if (G === undefined || (G.of !== undefined && !q.v?.if?.includes(G.of))) return;
-    if (G.hero) { H.hero = sc.heroA ? (G.seat ? seatOf(sc.heroA, G.seat) : ways(sc.heroA, G.hero)) : null; if (H.hero !== null && G.both) H.both = thing(sc.cr ?? sc.cast.cr, G.both); return; }
-    const p = this.byId(G.id); if (!p || !p.on) return; H.clip = G.seat ? seatOf(p.a3, G.seat) : ways(p.a3, G.way); if (H.clip === null) return;
+    if (G.hero) { H.hero = sc.heroA ? (G.seat ? seatOf(sc.heroA, G.seat, G.where) : ways(sc.heroA, G.hero)) : null; if (H.hero !== null) for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]); return; }
+    const p = this.byId(G.id); if (!p || !p.on) return; H.clip = G.seat ? seatOf(p.a3, G.seat, G.where) : ways(p.a3, G.way); if (H.clip === null) return;
     H.id = G.id; for (const k of ['R', 'L', 'both']) if (G[k]) H[k] = thing(sc.cr ?? sc.cast.cr, G[k]);
   }
   /** the middle of a fist in the body's own space (m) */
@@ -193,7 +193,7 @@ export class People {
       a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++; if (p.sash !== null) { const dy = o.dye; o.dye = null; cr.draw(p.sash, a3.rig.jm, a3.M, o); o.dye = dy; } if (p.train !== null && a3.anim.cur === p.sitC) cr.draw(p.train, null, a3.M, o); if (p.nap !== null && p.nap.cloth !== null) { const c = a3.anim.cur; if (c !== null && (c.name === p.nap.clip || c.name === p.nap.wake)) cr.draw(p.nap.cloth, null, a3.M, o); }
       if (this.hand.id !== null && this.hand.id === p.id && a3.anim.cur?.name === this.hand.clip) this._drawHeld(cr, a3, o);
     }
-    if (this.hand.both !== null && this.hand.hero !== null && sc.heroA.anim.cur?.name === this.hand.hero) this._drawHeld(cr, sc.heroA, sc.heroA.opt);   // (what he himself holds)
+    if (this.hand.hero !== null && (this.hand.both !== null || this.hand.R !== null) && sc.heroA.anim.cur?.name === this.hand.hero) this._drawHeld(cr, sc.heroA, sc.heroA.opt);   // (what he himself holds)
     this.drawn = drawn; this.culled = culled;
   }
 }

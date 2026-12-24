@@ -108,11 +108,17 @@ export function train(cr, a3, clip, rear, bench) {
 }
 
 // ───────────────────────── what goes from hand to hand ─────────────────────────
+/** the seats of Edmund's table of 1697 (env/props6.js huntertable, game/tavern.js) */
+export const BENCH = { bench: 25.4, board: 45, edge: 15 }, CHAIR = { bench: 26, board: 45, edge: 24 };
 /** the pages on which somebody hands something over (story/DIALOGS: name of the talk -> number of the page from 0): both = the thing on both palms, R / L = in that fist */
 export const HANDED = {
   'bell.first': { 1: { id: 'lotte', way: 'give', both: 'bread' } },
   'p2.door_rest': { 0: { id: 'sera', way: 'give', both: 'bread' } },
   'hadwin.smithy.now': { 2: { id: 'hadwin', way: 'show', R: 'key', L: 'slip', of: 'key_order_silver' }, 4: { id: 'hadwin', way: 'show', R: 'key', L: 'slip', of: 'key_order_iron' } },   // of = the variant of the talk (one of its conditions): with the iron order page 2 is the rusted lump, the silver key lies under it (page 4)
+  // MEND 3: what a line names is in the hand while it is said. `where` = the seat's own bench and board (seats.js); way 'own' = she goes on with what she does
+  'table.knot': { 0: { hero: 'seat', seat: 'holdup', where: CHAIR, R: 'shard' }, 1: { hero: 'seat', seat: 'holdup', where: CHAIR, R: 'shard' }, 2: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' }, 3: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' }, 4: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' }, 5: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' } },
+  'keeper.greets': { 3: { id: 'keeper', way: 'offer', R: 'chisel', of: '!saw' }, 4: { id: 'keeper', way: 'offer', R: 'chisel' } },
+  'sera.square.now': { 0: { id: 'sera', way: 'own', both: 'linen', of: '!fell' } },
   'tower.crack': { 1: { hero: 'reach' }, 3: { hero: 'reach' } },
   'p2.table_past': { 3: { id: 'sister_young', seat: 'knot', both: 'cord' }, 4: { hero: 'seat', seat: 'knot', both: 'cord' } },   // "this knot keeps coming undone" - "give it here": there was nothing in anybody's hands
 };
@@ -121,6 +127,10 @@ const WAYS = {
   give: (k) => { const H = { L: [0.085, 1.1 * k, 0.37 * k], R: [-0.085, 1.09 * k, 0.37 * k], aimL: [[-0.42, 0.1, 0.9], [-0.25, 0.96, 0.05]], aimR: [[0.42, 0.1, 0.9], [0.25, 0.96, 0.05]], poleL: [0.7, -1, -0.5], poleR: [-0.7, -1, -0.5], spine: [5, 0, 0], spine2: [3, 0, 0] }; return { hands: [0.25, 0.25], dur: 5, keys: [{ t: 0, ...H, head: [9, 0, 0] }, { t: 1, ...H, head: [11, 0, 2] }, { t: 2, ...H, L: [0.085, 1.115 * k, 0.39 * k], R: [-0.085, 1.105 * k, 0.39 * k], head: [-3, 0, 3], spine: [7, 0, 0] }, { t: 3.8, ...H, L: [0.085, 1.11 * k, 0.385 * k], R: [-0.085, 1.1 * k, 0.385 * k], head: [-2, 2, 1] }, { t: 5, ...H, head: [9, 0, 0] }] }; },
   // the key hangs from the right hand, the slip lies in the left
   show: (k) => { const H = { R: [-0.13, 1.27 * k, 0.4 * k], L: [0.17, 1.1 * k, 0.33 * k], aimR: [[0.25, 0.45, 0.86], [0.8, -0.5, 0.1]], aimL: [[-0.45, 0.15, 0.88], [-0.2, 0.95, -0.1]], poleL: [0.8, -1, -0.4], poleR: [-0.8, -1, -0.3], spine: [4, 0, 0] }; return { hands: [0.85, 0.3], dur: 5.4, keys: [{ t: 0, ...H, head: [10, -8, 0] }, { t: 1.4, ...H, head: [14, 6, 0] }, { t: 2.6, ...H, R: [-0.13, 1.29 * k, 0.42 * k], head: [2, -2, 0] }, { t: 4.2, ...H, head: [4, -3, 1] }, { t: 5.4, ...H, head: [10, -8, 0] }] }; },
+  // a tool on the open right palm, held out; the other hand hangs
+  offer: (k) => { const H = { R: [-0.17, 1.08 * k, 0.4 * k], aimR: [[0.3, 0.08, 0.95], [0.12, 0.98, -0.08]], poleR: [-0.6, -1, -0.5], spine: [5, 4, 0], spine2: [3, 2, 0] }; return { hands: [0.38, 0.4], dur: 4.8, keys: [{ t: 0, ...H, head: [12, -8, 0] }, { t: 1.3, ...H, head: [15, -9, 1] }, { t: 2.4, ...H, R: [-0.17, 1.1 * k, 0.42 * k], head: [-2, 0, 0] }, { t: 3.9, ...H, head: [2, 1, -1] }, { t: 4.8, ...H, head: [12, -8, 0] }] }; },
+  // an open book on both hands before the breast: he reads, looks up at who is to fill it
+  book: (k) => { const H = { L: [0.1, 1.12 * k, 0.3 * k], R: [-0.1, 1.12 * k, 0.3 * k], aimL: [[-0.3, 0.2, 0.93], [-0.2, 0.95, -0.2]], aimR: [[0.3, 0.2, 0.93], [0.2, 0.95, -0.2]], poleL: [0.8, -1, -0.4], poleR: [-0.8, -1, -0.4], spine: [4, 0, 0], spine2: [3, 0, 0] }; return { hands: [0.3, 0.3], dur: 5.6, keys: [{ t: 0, ...H, head: [17, 0, 0], neck: [5, 0, 0] }, { t: 1.6, ...H, head: [18, 5, 0], neck: [5, 0, 0] }, { t: 2.7, ...H, L: [0.1, 1.13 * k, 0.33 * k], R: [-0.1, 1.13 * k, 0.33 * k], head: [0, 0, 1] }, { t: 4.3, ...H, L: [0.1, 1.13 * k, 0.33 * k], R: [-0.1, 1.13 * k, 0.33 * k], head: [2, -2, 0] }, { t: 5.6, ...H, head: [17, 0, 0], neck: [5, 0, 0] }] }; },
   // his free hand as far out as it goes, the body thrown after it
   reach: (k) => { const H = { L: [0.14, 1.36 * k, 0.72 * k], aimL: [[-0.1, 0.12, 0.99], [-0.35, 0.93, -0.1]], poleL: [0.8, -0.9, -0.1], R: [-0.36, 1.0 * k, -0.18 * k], poleR: [-0.8, -0.2, -1], spine: [15, -10, 0], spine2: [9, -12, 0], neck: [-6, 8, 0], head: [-9, 10, 0] }; return { hands: [0.9, 0.02], dur: 2.4, keys: [{ t: 0, ...H }, { t: 0.8, ...H, L: [0.13, 1.38 * k, 0.75 * k], spine: [17, -11, 0] }, { t: 1.6, ...H, L: [0.15, 1.35 * k, 0.73 * k], spine: [14, -9, 0] }, { t: 2.4, ...H }] }; },
 };
@@ -139,6 +149,11 @@ function mesh(build) {
   build({ tri, quad, box });
   return { nodes: [], order: [], skin: null, prims: [{ pos: new Float32Array(V), nrm: new Float32Array(N), uv: new Float32Array(U), joints: null, weights: null, idx: new Uint16Array(I), image: 0, color: [1, 1, 1] }], images: [], bitmaps: [swatches()], anims: [], stats: {} };
 }
+/** the piece of the bell (m): a bent plate with five broken corners, two sides and its edge */
+const SHARD = (quad, x, y, z, k) => {
+  const C = [[-0.03, 0.03], [0.012, 0.045], [0.04, 0.012], [0.026, -0.036], [-0.02, -0.044], [-0.042, -0.008]], q = (i, e) => { const [a, b] = C[i % 6], t = b < 0 ? 0.0075 : 0.005; return [x + a * k, y + b * k, z + (-(a * a) * 9 + e * t) * k]; }, m = (e) => [x, y, z + (0.004 + e * 0.006) * k];
+  for (let i = 0; i < 6; i++) { const v = 0.55 + 0.3 * ((i * 7) % 5) / 5; quad(m(1), q(i + 1, 1), q(i, 1), m(1), 'bronze', [0.75, v, v, 0.75]); quad(m(-1), q(i, -1), q(i + 1, -1), m(-1), 'bronze', [0.3, 0.45, 0.45, 0.3]); quad(q(i, 1), q(i + 1, 1), q(i + 1, -1), q(i, -1), 'gilt', [0.9, 0.9, 0.6, 0.6]); }
+};
 const THINGS = {
   // a country loaf, flat below, three cuts across its back
   bread: ({ quad }) => {
@@ -157,6 +172,38 @@ const THINGS = {
     const sag = Array.from({ length: 13 }, (_, i) => { const x = -0.072 + i * 0.012; return [x, -0.022 - 0.011 * (1 - (x / 0.072) ** 2), 0]; }); tube(sag, 0.0042, 0);
     tube(Array.from({ length: 17 }, (_, i) => { const a = i / 16 * 9.8, k = 0.0125 + 0.003 * Math.sin(a * 1.5); return [Math.cos(a) * k, -0.033 + Math.sin(a) * k, 0.006 * Math.cos(a * 1.5) - 0.002]; }), 0.0046, 1);
     for (const s of [-1, 1]) tube(Array.from({ length: 10 }, (_, i) => { const f = i / 9; return [s * (0.072 + 0.016 * Math.sin(f * 2.4)), -0.022 - 0.09 * f, 0.01 * Math.sin(f * 4 + s) - 0.012 * f]; }), 0.004, 0);
+  },
+  // the whip's end in Edmund's hands: a braided thong between the fists, the piece of the bell tied to its middle, the long end over his knee
+  whipend: ({ quad }) => {
+    const Z = (i, w) => 0.0085 + 0.0014 * Math.sin(i * 1.7 + w * 2), tube = (P, col) => { const m = 7, R = P.map((c, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...t) || 1, T = t.map((v) => v / l), u = Math.abs(T[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0], n = [T[1] * u[2] - T[2] * u[1], T[2] * u[0] - T[0] * u[2], T[0] * u[1] - T[1] * u[0]], k = Math.hypot(...n) || 1, N = n.map((v) => v / k), B = [T[1] * N[2] - T[2] * N[1], T[2] * N[0] - T[0] * N[2], T[0] * N[1] - T[1] * N[0]]; return Array.from({ length: m }, (_, q) => { const w = q / m * 6.2832, d = [0, 1, 2].map((e) => N[e] * Math.cos(w) + B[e] * Math.sin(w)), p = [0, 1, 2].map((e) => c[e] + d[e] * Z(i, w)); p.n = d; return p; }); }); for (let i = 0; i + 1 < P.length; i++) for (let q = 0; q < m; q++) { const s = (i + q) % 3 === 0 ? 0.35 : 0.8; quad(R[i][q], R[i][(q + 1) % m], R[i + 1][(q + 1) % m], R[i + 1][q], col, [s, s, s, s]); } };
+    tube(Array.from({ length: 19 }, (_, i) => { const x = -0.13 + i * 0.0145; return [x, -0.02 - 0.02 * (1 - (x / 0.13) ** 2), 0.004 * Math.sin(i)]; }), 'leather');
+    tube(Array.from({ length: 26 }, (_, i) => { const f = i / 25; return [-0.13 - 0.05 * Math.sin(f * 2.6), -0.02 - 0.27 * f, 0.03 * Math.sin(f * 3) - 0.02]; }), 'leather');
+    tube(Array.from({ length: 15 }, (_, i) => { const a = i / 14 * 9.4; return [Math.cos(a) * 0.017, -0.04 + Math.sin(a) * 0.017, 0.012 * Math.cos(a * 1.4)]; }), 'crumb'); SHARD(quad, 0, -0.075, 0.004, 0.8);
+  },
+  // a piece of the bell between his fingers: a curved, broken plate of bronze, thicker at the lip
+  shard: ({ quad }) => SHARD(quad, 0.02, 0.055, 0.02, 1.15),
+  // a mason's flat chisel, lying along the palm: steel, a collar, a struck wooden handle
+  chisel: ({ quad }) => {
+    const m = 8, rows = [[-0.135, 0.017, 0.017, 'crust', 0.9], [-0.13, 0.02, 0.02, 'crust', 0.75], [-0.06, 0.0165, 0.0165, 'crust', 0.6], [-0.03, 0.0175, 0.0175, 'crust', 0.5], [-0.028, 0.0185, 0.0185, 'iron', 0.5], [-0.01, 0.0175, 0.0175, 'iron', 0.8], [0.0, 0.009, 0.009, 'iron', 0.6], [0.1, 0.0085, 0.0085, 'iron', 0.7], [0.13, 0.02, 0.0065, 'iron', 0.85], [0.172, 0.024, 0.0014, 'silver', 0.9]];
+    const R = rows.map(([z, a, b]) => Array.from({ length: m }, (_, q) => { const w = (q + 0.5) / m * 6.2832, p = [Math.cos(w) * a, 0.018 + Math.sin(w) * b, z + 0.02]; p.n = [Math.cos(w), Math.sin(w), 0]; return p; }));
+    for (let i = 0; i + 1 < rows.length; i++) for (let q = 0; q < m; q++) { const n = (q + 1) % m; quad(R[i][q], R[i][n], R[i + 1][n], R[i + 1][q], rows[i + 1][3], [rows[i][4], rows[i][4], rows[i + 1][4], rows[i + 1][4]]); }
+    for (let q = 1; q + 1 < m; q++) quad(R[0][0], R[0][q + 1], R[0][q], R[0][0], 'crust', [0.9, 0.9, 0.9, 0.9]);
+  },
+  // the chronicle, open: two leaves of parchment that arch from the back, lines of ink, every page with an empty part; boards of brown leather
+  book: ({ quad }) => {
+    const n = 7, W = 0.145, D = 0.1, up = (t) => 0.03 + 0.021 * Math.sin(Math.min(1, t * 1.25) * 2.6) - 0.012 * t, tilt = (z) => -0.16 * z, P = (s, t, z, e = 0) => { const p = [s * W * t, up(t) + tilt(z) + e, z]; const q = (up(t + 0.02) - up(t - 0.02)) / 0.04 / W; const l = Math.hypot(q, 1); p.n = [-s * q / l, 1 / l, 0.16]; return p; };
+    for (const s of [-1, 1]) { for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, v = (t) => 0.35 + 0.55 * Math.min(1, t * 3); const A = [P(s, a, -D), P(s, a, D), P(s, b, D), P(s, b, -D)], q = [v(a), v(a), v(b), v(b)]; if (s > 0) quad(...A, 'linen', q); else quad(A[3], A[2], A[1], A[0], 'linen', [q[3], q[2], q[1], q[0]]); }
+      for (let k = 0; k < (s < 0 ? 9 : 4); k++) { const z = -D * 0.74 + k * 0.0185, t0 = 0.16, t1 = k === (s < 0 ? 8 : 3) ? 0.5 : 0.86; for (let i = 0; i < 4; i++) { const a = t0 + (t1 - t0) * i / 4, b = t0 + (t1 - t0) * (i + 0.86) / 4, A = [P(s, a, z, 0.0012), P(s, a, z + 0.005, 0.0012), P(s, b, z + 0.005, 0.0012), P(s, b, z, 0.0012)]; if (s > 0) quad(...A, 'ink'); else quad(A[3], A[2], A[1], A[0], 'ink'); } }
+      const E = (x, y, z) => [s * x, y + tilt(z), z], X = W + 0.008, Z = D + 0.007, q4 = (a, b, c, d, col, vs) => (s > 0 ? quad(a, b, c, d, col, vs) : quad(d, c, b, a, col, vs)), dark = [0.6, 0.6, 0.6, 0.6], leaf = [0.3, 0.3, 0.1, 0.1];
+      q4(E(0, -0.004, Z), E(0, -0.004, -Z), E(X, 0.006, -Z), E(X, 0.006, Z), 'leather', dark); q4(E(X, 0.006, Z), E(X, 0.006, -Z), E(X, 0.013, -Z), E(X, 0.013, Z), 'leather', dark);
+      q4(E(W, 0.013, D), E(W, 0.013, -D), E(W, up(1), -D), E(W, up(1), D), 'linen', leaf);
+      for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; q4(E(W * a, 0.002, D), E(W * b, 0.012, D), E(W * b, up(b), D), E(W * a, up(a), D), 'linen', leaf); q4(E(W * b, 0.002, -D), E(W * a, 0.002, -D), E(W * a, up(a), -D), E(W * b, up(b), -D), 'linen', leaf); }
+      for (const z of [-Z, Z]) { const A = [E(0, -0.004, z), E(X, 0.006, z), E(X, 0.013, z), E(0, 0.004, z)]; if ((z > 0) === (s > 0)) quad(...A, 'leather', dark); else quad(A[3], A[2], A[1], A[0], 'leather', dark); } }
+  },
+  // a strip of linen between her two hands, wound once, its end hanging down
+  linen: ({ quad }) => {
+    const band = (P, w) => { for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], A = [[a[0], a[1], a[2] - w], [a[0], a[1], a[2] + w], [b[0], b[1], b[2] + w], [b[0], b[1], b[2] - w]], v = 0.5 + 0.35 * Math.sin(i * 1.3), q = [v, v, v, v]; quad(...A, 'linen', q); quad(A[3], A[2], A[1], A[0], 'linen', q); } };
+    band(Array.from({ length: 22 }, (_, i) => { const a = i / 21 * 12.6 + 1.2, k = 0.041 + 0.0012 * i * 0.3; return [Math.cos(a) * k, Math.sin(a) * k - 0.02, 0.03 - i * 0.0022]; }), 0.021); band(Array.from({ length: 10 }, (_, i) => { const f = i / 9; return [0.045 + 0.012 * Math.sin(f * 5), -0.02 - 0.2 * f, -0.01 + 0.015 * Math.sin(f * 4)]; }), 0.02);
   },
   // the order of 1697: a slip of parchment that curls at both ends, five lines of ink
   slip: ({ quad }) => {
@@ -205,9 +252,9 @@ export function gear(cr, a3) {
     // the hat: brim (its sides turned up a little, dipped before and behind), band, crown with a dent
     const cy = top - 0.09, cz = 0.018, m = 28, ring = (rx, rz, y, up, col, v, ny, out) => { const o = V.length / 3; for (let i = 0; i <= m; i++) { const a = i / m * TAU, s = Math.sin(a), c = Math.cos(a); put(s * rx, cy + y + up * (s * s - 0.45 * c * c), cz + c * rz, s * out, ny, c * out, col, v + 0.1 * s, head); } return o; }, band = (a, b, flip) => { for (let i = 0; i < m; i++) { if (flip) I.push(a + i, a + i + 1, b + i, a + i + 1, b + i + 1, b + i); else I.push(a + i, b + i, a + i + 1, a + i + 1, b + i, b + i + 1); } };
     const skin = (L, flip) => { let p = -1; for (const q of L) { const o = ring(...q); if (p >= 0) band(p, o, flip); p = o; } };
-    skin([[0.106, 0.118, 0.004, 0, 'felt', 0.35, 1, 0.3], [0.15, 0.165, 0, 0.008, 'felt', 0.6, 1, -0.1], [0.2, 0.215, 0.004, 0.028, 'felt', 0.75, 1, -0.3], [0.206, 0.221, 0, 0.028, 'felt', 0.5, 0, 1]], true);
+    skin([[0.106, 0.118, 0.004, 0, 'felt', 0.35, 0.5, 1], [0.15, 0.165, 0, 0.008, 'felt', 0.5, 0.45, 1], [0.2, 0.215, 0.004, 0.028, 'felt', 0.55, 0.4, 1], [0.206, 0.221, 0, 0.028, 'felt', 0.5, 0, 1]], true);
     skin([[0.206, 0.221, 0, 0.028, 'felt', 0.3, -0.3, 1], [0.15, 0.165, -0.008, 0.008, 'felt', 0.1, -1, 0], [0.1, 0.112, -0.004, 0, 'felt', 0.05, -1, 0]], true);
-    skin([[0.108, 0.12, 0.002, 0, 'leather', 0.4, 0, 1], [0.106, 0.118, 0.03, 0, 'leather', 0.6, 0, 1]], false); skin([[0.105, 0.117, 0.03, 0, 'felt', 0.45, 0, 1], [0.1, 0.112, 0.075, 0, 'felt', 0.6, 0.1, 1], [0.088, 0.1, 0.112, 0, 'felt', 0.8, 0.8, 1], [0.05, 0.06, 0.108, 0, 'felt', 0.6, 1, -0.2], [0, 0, 0.1, 0, 'felt', 0.4, 1, 0]], false);
+    skin([[0.108, 0.12, 0.002, 0, 'leather', 0.4, 0, 1], [0.106, 0.118, 0.03, 0, 'leather', 0.6, 0, 1]], false); skin([[0.105, 0.117, 0.03, 0, 'felt', 0.45, 0, 1], [0.1, 0.112, 0.075, 0, 'felt', 0.5, 0, 1], [0.088, 0.1, 0.112, 0, 'felt', 0.6, 0.4, 1], [0.05, 0.06, 0.108, 0, 'felt', 0.5, 0.6, 1], [0, 0, 0.1, 0, 'felt', 0.4, 1, 0]], false);
     // the gun: from his right hip to over the left shoulder, a hand's breadth behind him
     let zb = 0; for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i]) < 0.16 && P[i + 1] > 1.05 && P[i + 1] < 1.45 && P[i + 2] < zb) zb = P[i + 2]; zb -= 0.03;
     const E0 = [-0.2, 0.92], E1 = [0.25, 1.78], L = Math.hypot(E1[0] - E0[0], E1[1] - E0[1]), dx = (E1[0] - E0[0]) / L, dy = (E1[1] - E0[1]) / L, at = (t, o, z) => [E0[0] + dx * t - dy * o, E0[1] + dy * t + dx * o, zb + z];

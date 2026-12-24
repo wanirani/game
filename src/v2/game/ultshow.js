@@ -15,9 +15,9 @@ const END = 1.75;   // seconds after the slam until nothing of it is left
 const SILVER = [0.72, 0.86, 1.2], GOLD = [1.0, 0.74, 0.38];
 const LK = {   // rings that run over the world (fx/worldrings.js) and particles; made once
   toll: RG({ r0: 18, r1: 470, dur: 0.34, hold: 0.12, fade: 0.22, col: [0.86, 0.98, 1.25], str: 1.05, width: 2.8, ky: 0.42, gap: 34, gapStr: 0.26, ease: 0, dim: 0, spare: 0.8, base: 40 }),
-  slam1: RG({ r0: 20, r1: 500, dur: 0.36, hold: 0.1, fade: 0.3, col: [1.2, 1.22, 1.3], str: 1.3, width: 4.6, ky: 0.55, gap: 40, gapStr: 0.5, ease: 0, spare: 0.8, base: 30 }),
-  slam2: RG({ r0: 10, r1: 430, dur: 0.46, hold: 0.1, fade: 0.3, col: [0.62, 0.84, 1.45], str: 1.05, width: 3.0, ky: 0.35, ease: 0, spare: 0.8, base: 20 }),
-  slam3: RG({ r0: 0, r1: 330, dur: 0.55, hold: 0.15, fade: 0.35, col: [1.45, 1.05, 0.5], str: 0.8, width: 2.2, ky: 0.3, ease: 0, spare: 0.8, base: 14 }),
+  slam1: RG({ r0: 84, r1: 500, dur: 0.36, hold: 0.1, fade: 0.3, col: [1.2, 1.22, 1.3], str: 1.3, width: 4.6, ky: 0.55, gap: 40, gapStr: 0.5, ease: 0, spare: 0.8, base: 30 }),
+  slam2: RG({ r0: 52, r1: 430, dur: 0.46, hold: 0.1, fade: 0.3, col: [0.62, 0.84, 1.45], str: 1.05, width: 3.0, ky: 0.35, ease: 0, spare: 0.8, base: 20 }),
+  slam3: RG({ r0: 26, r1: 330, dur: 0.55, hold: 0.15, fade: 0.35, col: [1.45, 1.05, 0.5], str: 0.8, width: 2.2, ky: 0.3, ease: 0, spare: 0.8, base: 14 }),
   foot: RG({ r0: 4, r1: 52, dur: 0.2, hold: 0.05, fade: 0.14, col: [0.8, 0.94, 1.3], str: 0.75, width: 1.8, ky: 0.5, spare: 0.8, base: 14 }),
   gather: E({ sprite: SPR.CORE, n: 5, shape: 4, rad: 190, life: [0.35, 0.6], size: [3, 7], c0: [0.8, 1.1, 1.8, 0], c1: [2.2, 2.5, 3.0, 1] }),
   rise: E({ sprite: SPR.CORE, n: 3, shape: 3, rad: 210, h: [0, 30], speed: [2, 12], vy: [50, 150], drag: 0.4, life: [0.6, 1.1], size: [2.5, 5], c0: [1.2, 1.6, 2.5, 0.8], c1: [0.6, 0.9, 1.8, 0], fadeIn: 0.15 }),
@@ -28,7 +28,7 @@ const LK = {   // rings that run over the world (fx/worldrings.js) and particles
   splash: E({ sprite: SPR.STREAK, stretch: 2.2, n: 6, shape: 2, rad: 5, speed: [60, 190], vy: [90, 230], grav: 620, drag: 0.8, life: [0.22, 0.42], size: [3.5, 6.5], c0: [2.2, 2.6, 3.2, 1], c1: [0.6, 0.9, 1.9, 0], floor: 1, min: 2 }),
   dust: E({ sprite: SPR.SMOKE, add: 0.22, n: 26, shape: 2, rad: 34, speed: [190, 560], vy: [10, 70], drag: 3.4, life: [0.7, 1.25], size: [42, 84], grow: 1.9, spin: [-0.6, 0.6], c0: [0.62, 0.72, 0.95, 0.34], c1: [0.32, 0.38, 0.55, 0], fadeIn: 0.05, floor: 1, min: 8 }),
   stones: E({ sprite: SPR.SHARD, add: 0.15, n: 18, shape: 2, rad: 20, speed: [90, 330], vy: [190, 520], grav: 1150, drag: 0.4, life: [0.55, 1.0], size: [5, 11], spin: [-12, 12], c0: [0.62, 0.7, 0.9, 1], c1: [0.3, 0.34, 0.45, 0], floor: 2, min: 6 }),
-  burst: E({ sprite: SPR.STREAK, stretch: 3.6, n: 30, shape: 2, rad: 12, speed: [520, 1250], vy: [40, 420], grav: 520, drag: 3.2, life: [0.22, 0.5], size: [6, 13], grow: 0.5, c0: [3.0, 3.1, 3.3, 1], c1: [0.6, 0.9, 2.0, 0], min: 12 }),
+  burst: E({ sprite: SPR.STREAK, stretch: 3.6, n: 24, shape: 2, rad: 44, /* MEND3: from a ring, not from one point: a white patch lay at his feet as long as the blow stood still */ speed: [520, 1250], vy: [40, 420], grav: 520, drag: 3.2, life: [0.22, 0.5], size: [6, 13], grow: 0.5, c0: [1.9, 2.2, 2.9, 0.9], c1: [0.6, 0.9, 2.0, 0], min: 10 }),
   shard: E({ sprite: SPR.SHARD, add: 0.55, n: 30, shape: 1, jit: 95, speed: [90, 420], vy: [40, 260], grav: 420, drag: 1.0, life: [0.8, 1.6], size: [6, 15], spin: [-9, 9], c0: [1.7, 1.9, 2.2, 1], c1: [0.7, 0.9, 1.4, 0], floor: 2, min: 10 }),
   petal: E({ sprite: SPR.DROP, add: 0.3, n: 3, shape: 3, rad: 250, h: [120, 300], speed: [6, 34], vy: [-52, -20], drag: 0.3, life: [1.2, 1.9], size: [6, 12], spin: [-3.5, 3.5], c0: [0.95, 1.02, 1.2, 0.95], c1: [0.8, 0.88, 1.05, 0], fadeIn: 0.12, min: 1 }),
   petal0: E({ sprite: SPR.DROP, add: 0.3, n: 26, shape: 1, jit: 60, speed: [120, 420], vy: [80, 260], grav: 110, drag: 2.2, life: [1.1, 1.8], size: [6, 13], spin: [-6, 6], c0: [0.98, 1.05, 1.22, 1], c1: [0.8, 0.88, 1.05, 0], min: 8 }),
@@ -122,7 +122,7 @@ export class UltShow {
       fx.groundY = this.sy; fx.rings.play(LK.slam1, x, y + 30, z, 1, 1); fx.rings.play(LK.slam2, x, y + 20, z, 1, 1); fx.rings.play(LK.slam3, x, y + 14, z, 1, 1);
       P.emit(LK.burst, x, this.sy + 6, z, 0, 1, 0, 1, this.sy); P.emit(LK.dust, x, this.sy + 10, z, 0, 1, 0, 1, this.sy); P.emit(LK.stones, x, this.sy + 6, z, 0, 1, 0, 1, this.sy); P.emit(LK.petal0, x, this.sy + 60, z, 0, 1, 0, 1, this.sy); P.emit(LK.blood, x, this.sy + 40, z, 0, 1, 0, 1, this.sy);
       P.emit(LK.shard, this.x + this.vx * this.mD * 0.8, y + this.mR * 1.05, this.z + this.vz * this.mD * 0.8, 0, 1, 0, 1, y);
-      fx.lights.add(x, this.sy + 70, z, 620, HOT, 1.7, 0.45, 0, 0); fx.quads.ground(Q.GLOW, x, this.sy + 2, z, 190, 190, 0, 0.6, POOL2, 0.8, 1.2, 0, 0, 1, 0, 0, 0.01); fx.groundY = 0;
+      fx.lights.add(x, this.sy + 70, z, 620, HOT, 1.15, 0.45, 0, 0); fx.quads.ground(Q.GLOW, x, this.sy + 2, z, 190, 190, 0, 0.6, POOL2, 0.4, 1.2, 0, 0, 1, 0, 0, 0.01); fx.groundY = 0;
       const F = fx.feel; F.hitStop(0.12, true); F.flash(0.80, 0.90, 1, 0.2, 9); fx.trauma(0.95, 0, -1, 0); F.kick(0, -1, 0, 16); F.zoomPunch(0.05, 0.08);
     }
     this.play('ult.slam', null);
