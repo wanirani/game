@@ -6,6 +6,9 @@
 //   node tools/v2/piece2_sheet_check.mjs            # exit 0 = every line holds, exit 1 = a line failed
 //   node tools/v2/piece2_sheet_check.mjs --verbose  # also what was read and what was skipped
 //   node tools/v2/piece2_sheet_check.mjs --sheet /tmp/x.md   # check a copy of the sheet (to see that a broken sheet fails)
+//   node tools/v2/piece2_sheet_check.mjs --piece 4 [--sheet docs/v2/PIECE4.md] [--verbose]   # the sheet of piece 4 (row 4 of sheet_pieces.mjs) with the same lines, against makeStory(2) as "what is there already".
+//     Different for piece 4: the clock runs from the table's first row to its last · what is not built yet is a note, not a fault · section 14 may be empty · the numbers that only piece 2's rooms had (three bells, seven candles) are not asked for ·
+//     "check" in the ids block names the exceptions: { "bossGroups": [], "freeGroups": [] (any aim), "wokenElsewhere": [] (groups no beat wakes), "shownBy": [] (quiet world flags no part owns), "buttons": [] (new button names a tip may quote) } · docs/v2/piece4/gen_requests.json has rows { name, use, kind, prompt, credits, round, must }, sum at most 200
 // SINCE 2026-12-23 THE SHEET IS BEING BUILT: an id of the sheet found in the code is right when it is the sheet's own thing (line "built things mean what the sheet says")
 // and wrong when chapter 1 had the name first (tools/v2/fixtures/piece1_ids.json, frozen that day). A contract that already stands in its note (same number and "PIECE 2" in its title) is right.
 //
@@ -16,11 +19,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { pieceRow } from './sheet_pieces.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const VERBOSE = process.argv.includes('--verbose');
-const sheetArg = process.argv.indexOf('--sheet');
-const SHEET = sheetArg > 0 && process.argv[sheetArg + 1] ? path.resolve(process.argv[sheetArg + 1]) : path.join(ROOT, 'docs/v2/PIECE2.md');   // --sheet <copy>: try the check on a changed copy
+const ROW = pieceRow(), TWO = ROW.n === 2, EV = ROW.ev, SHEET = path.resolve(TWO && !process.argv.includes('--sheet') ? ROOT : process.cwd(), process.argv.includes('--sheet') ? ROW.sheet : path.join(ROOT, ROW.sheet));   // --sheet <copy>: try the check on a changed copy
 const imp = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
 const lines = [], notes = [];
 let failed = 0;
@@ -29,24 +32,32 @@ const note = (t) => notes.push(t);
 /** the page rule's width (tools/v2/story_check.mjs): Hangul and other wide characters 1, everything else 0.5 */
 const width = (s) => { let w = 0; for (const ch of s) { const c = ch.codePointAt(0); w += (c >= 0x1100 && c <= 0x11ff) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3) || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xff00 && c <= 0xff60) ? 1 : 0.5; } return w; };
 const ticks = (s) => [...s.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
-const BUTTONS = ['공격', '점프', '구르기', '등불', '걸기', '종', '다음 적'];
+const BUTTONS = ['공격', '점프', '구르기', '등불', '걸기', '종', '다음 적'];   // (piece 4: "check": { "buttons": [] } adds the new names)
 
 // ───────────────────────── the sheet ─────────────────────────
 if (!fs.existsSync(SHEET)) { console.log('FAIL: ' + SHEET + ' does not exist'); process.exit(1); }
 const md = fs.readFileSync(SHEET, 'utf8');
 const idsM = md.match(/```json ids\n([\s\S]*?)\n```/);
-if (!idsM) { console.log('FAIL: no fenced block "json ids" in docs/v2/PIECE2.md'); process.exit(1); }
+if (!idsM) { console.log('FAIL: no fenced block "json ids" in ' + ROW.sheet); process.exit(1); }
 let ids;
 try { ids = JSON.parse(idsM[1]); } catch (e) { console.log('FAIL: the ids block is not JSON: ' + e.message); process.exit(1); }
 const section = (from, to) => { const a = md.indexOf('\n## ' + from), b = md.indexOf('\n## ' + to); return a < 0 ? '' : md.slice(a, b < 0 ? md.length : b); };
+if (!TWO) {   // a sheet in the making may lack a key: named once, then read as empty
+  const lack = []; for (const [k, v] of Object.entries({ areas: {}, areaFlags: {}, sections: {}, spawns: {}, addToExisting: {}, exits: [], sharedEvents: [], hotspots: [], triggers: [], enemyGroups: [], kinds: {}, models: [], handProps: [], people: {}, bells: [], bellMarks: [], lightables: [], mirrors: [], stilled: { ids: [] }, flags: {}, items: {}, choices: {}, chronicle: {}, objectives: {}, prompts: {}, toasts: {}, banners: {}, boss: {}, endings: {}, screens: {}, shots: {}, music: {}, playEvents: {}, balance: {}, goals: {}, films: [], beds: {}, newSounds: [], sequences: [], parts: [], check: {} })) if (ids[k] === undefined) { ids[k] = v; if (!['stilled', 'mirrors', 'choices', 'handProps', 'addToExisting', 'sharedEvents', 'check', 'lightables'].includes(k)) lack.push(k); }
+  for (const [k, v] of [['letters', []], ['scenes', []], ['map', { places: [], roads: [], areas: {} }]]) if (ids.screens[k] === undefined) { ids.screens[k] = v; lack.push('screens.' + k); }
+  for (const a of Object.keys(ids.areas)) if (!ids.spawns[a]) { ids.spawns[a] = []; lack.push('spawns.' + a); }
+  ids.dialogPrefix ??= ROW.dialog; ids.balance = { hold: [], holdSeconds: [22, 30], commonSeconds: [8, 16], bossSeconds: [0, 600], markFloor: 0.45, ...ids.balance };
+  line(!lack.length, `the ids block has every key of the shape (PIECE2.md section 9)`, lack.map((k) => `"${k}" is missing`));
+}
+const CHECK = ids.check ?? {}; if (!TWO) BUTTONS.push(...(CHECK.buttons ?? []));
 const cellsOf = (l) => l.split('|').slice(1, -1).map((c) => c.trim());
 
 // ───────────────────────── the live tables ─────────────────────────
-const DATA = await imp('src/v2/data/index.js'), S = DATA.makeStory ? DATA.makeStory(1) : DATA.STORY, S2 = DATA.makeStory ? DATA.makeStory(2) : S;   // chapter 1 alone · with chapter 2
+const DATA = await imp('src/v2/data/index.js'), S = DATA.makeStory ? DATA.makeStory(ROW.base) : DATA.STORY, S2 = DATA.makeStory ? DATA.makeStory(ROW.n) : S;   // chapter 1 alone · with chapter 2
 const liveEvents = new Set((Array.isArray(S.EVENTS) ? S.EVENTS : Object.values(S.EVENTS)).map((e) => e.id));
 const liveEnds = new Set(); for (const e of (Array.isArray(S.EVENTS) ? S.EVENTS : Object.values(S.EVENTS))) JSON.stringify(e.steps ?? []).replace(/\["end","([^"]+)"\]/g, (_, id) => (liveEnds.add(id), ''));
 const liveChron = Array.isArray(S.CHRONICLE) ? S.CHRONICLE : Object.values(S.CHRONICLE);
-const P2_FLAGS = { p2_open: true, sera_joined: true };   // things of the sheet that exist only with these flags are looked at with them (chapter 1's areas change by nothing else)
+const P2_FLAGS = ROW.flags, BUILT = TWO || S2.EVENTS.length > S.EVENTS.length, TABLED = TWO || Object.keys(S2.TEXT.areas).length > Object.keys(S.TEXT.areas).length;   // things of the sheet that exist only with these flags are looked at with them (chapter 1's areas change by nothing else)
 let world = null, liveAreas = {}, worldHow = 'src/v2/world/index.js, every area built with p2_open and sera_joined';
 try {
   const { loadPropsNode } = await imp('tools/v2/world_node.mjs'); loadPropsNode();
@@ -82,18 +93,18 @@ for (const [id, a] of Object.entries(liveAreas)) {
 // ───────────────────────── what chapter 1 owned before chapter 2 was built (2026-12-23) ─────────────────────────
 // The chapter is being built now, so an id of the sheet that stands in the code is RIGHT when it is the sheet's own thing, and wrong only when chapter 1
 // had that name before (tools/v2/fixtures/piece1_ids.json, written once with --write-piece1) or when what stands there is not what the sheet says (1b below).
-const P1F = path.join(ROOT, 'tools/v2/fixtures/piece1_ids.json');
+const P1F = path.join(ROOT, `tools/v2/fixtures/piece${ROW.base}_ids.json`);
 const liveLists = () => ({ AREAS: Object.keys(liveAreas), FLAGS: Object.keys(S.FLAGS), ITEMS: Object.keys(S.ITEMS), CHRONICLE: liveChron.map((c) => [c.id, c.order]), OBJECTIVES: Object.keys(S.OBJECTIVES), EVENTS: [...liveEvents], prompts: Object.keys(S.TEXT.prompts ?? {}), PEOPLE: Object.keys(S.PEOPLE), KINDS: [...liveKinds],
   models: [...(world?.ACTOR_MODELS ?? [])], shots: [...liveShots], music: [...liveMusic], chapters: Object.keys(S.TEXT.chapters ?? {}), boss: Object.keys(S.TEXT.boss ?? {}), endings: [...liveEnds], dialogs: Object.keys(S.DIALOGS), worldEvents: [...liveWorldEvents],
   hooks: Object.fromEntries(Object.entries(liveHooks).map(([id, h]) => [id, { spawns: [...h.spawns], exits: [...h.exits], groups: [...h.groups].filter(Boolean) }])) });
-if (process.argv.includes('--write-piece1')) { if (fs.existsSync(P1F)) { console.log('FAIL: ' + P1F + ' exists: it is written once, from the tree before chapter 2'); process.exit(1); } fs.writeFileSync(P1F, JSON.stringify(liveLists(), null, 1) + '\n'); console.log('written: ' + P1F); process.exit(0); }
+if (process.argv.includes(TWO ? '--write-piece1' : '--write-base')) { if (fs.existsSync(P1F)) { console.log('FAIL: ' + P1F + ' exists: it is written once, from the tree before chapter ' + ROW.chapter); process.exit(1); } fs.writeFileSync(P1F, JSON.stringify(liveLists(), null, 1) + '\n'); console.log('written: ' + P1F); process.exit(0); }
 const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
 
 // ───────────────────────── 1. ids against the live tables ─────────────────────────
 {
   const hit = [], count = { n: 0 };
   const inIt = (live, k) => (live instanceof Set ? live.has(k) : Object.prototype.hasOwnProperty.call(live, k));
-  const versus = (what, mine, live, one) => { const own = new Set(one); for (const k of mine) { count.n++; if (own.has(k)) hit.push(`${what}: "${k}" belongs to chapter 1`); else if (inIt(live, k)) count.built = (count.built ?? 0) + 1; } };   // `one` = chapter 1's own names of that list (piece1_ids.json)
+  const versus = (what, mine, live, one) => { const own = new Set(one); for (const k of mine) { count.n++; if (own.has(k)) hit.push(`${what}: "${k}" belongs to ${TWO ? 'chapter 1' : 'the pieces before'}`); else if (inIt(live, k)) count.built = (count.built ?? 0) + 1; } };   // `one` = chapter 1's own names of that list (piece1_ids.json)
   const must = (what, mine, live, has = (k) => (live instanceof Set ? live.has(k) : Object.prototype.hasOwnProperty.call(live, k))) => { for (const k of mine ?? []) if (!has(k)) hit.push(`${what}: "${k}" is named as existing but is not in the live table`); };
   versus('AREAS', Object.keys(ids.areas), liveAreas, P1.AREAS);
   versus('FLAGS', Object.keys(ids.flags), S2.FLAGS, P1.FLAGS); must('FLAGS', ids.reusedFlags, S.FLAGS);
@@ -111,14 +122,14 @@ const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
   for (const m of [...ids.models, ...ids.handProps]) if (modelFiles.has(m)) note(`assets/v2/char3d/${m}.glb exists already (a stand-in or the generated file)`);
   versus('shots', Object.keys(ids.shots), liveShots, P1.shots); must('shots', ids.reusedShots, liveShots);
   versus('music', Object.keys(ids.music), liveMusic, P1.music); must('music', ids.reusedMusic, liveMusic);
-  versus('chapter strips', ['ch4', 'end2'].filter((k) => ids.banners[k]), S2.TEXT.chapters ?? {}, P1.chapters);
+  versus('chapter strips', [ROW.strip, ROW.card].filter((k) => ids.banners[k]), S2.TEXT.chapters ?? {}, P1.chapters);
   versus('boss plates', Object.keys(ids.boss).filter((k) => k !== 'attacks'), S2.TEXT.boss ?? {}, P1.boss);
   versus('endings', Object.keys(ids.endings), S2.TEXT.endings ?? {}, P1.endings);
-  count.n++; for (const k of P1.dialogs) if (k.startsWith(ids.dialogPrefix)) hit.push(`DIALOGS: "${k}" of chapter 1 starts with ${ids.dialogPrefix}`); for (const k of Object.keys(S2.DIALOGS)) if (!md.includes(`\n[talk:${k}]\n`) && !P1.dialogs.includes(k) && !k.startsWith(ids.dialogPrefix)) hit.push(`DIALOGS: "${k}" is new and does not start with ${ids.dialogPrefix}`);
+  count.n++; for (const k of P1.dialogs) if (k.startsWith(ids.dialogPrefix)) hit.push(`DIALOGS: "${k}" of ${TWO ? 'chapter 1' : 'the pieces before'} starts with ${ids.dialogPrefix}`); for (const k of Object.keys(S2.DIALOGS)) if (!md.includes(`\n[talk:${k}]\n`) && !P1.dialogs.includes(k) && !k.startsWith(ids.dialogPrefix)) hit.push(`DIALOGS: "${k}" is new and does not start with ${ids.dialogPrefix}`);
   for (const [area, add] of Object.entries(ids.addToExisting ?? {})) {
     if (!(area in liveAreas)) { hit.push(`addToExisting: area "${area}" is not a live area`); continue; }
     const L = liveHooks[area]; if (!L) continue;
-    const O = P1.hooks[area]; versus(`${area} spawns`, add.spawns ?? [], L.spawns, O.spawns); versus(`${area} exits`, add.exits ?? [], L.exits, O.exits); versus(`${area} enemy groups`, add.enemyGroups ?? [], L.groups, O.groups);
+    const O = P1.hooks[area] ?? { spawns: [], exits: [], groups: [] }; versus(`${area} spawns`, add.spawns ?? [], L.spawns, O.spawns); versus(`${area} exits`, add.exits ?? [], L.exits, O.exits); versus(`${area} enemy groups`, add.enemyGroups ?? [], L.groups, O.groups);
   }
   const shared = new Set(ids.sharedEvents ?? []), newEvents = new Set([...ids.hotspots, ...ids.triggers].map((h) => h.event.split(',')[0].trim()).filter((e) => !shared.has(e)));
   versus('world hook events', newEvents, liveWorldEvents, P1.worldEvents);
@@ -139,7 +150,7 @@ const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
   for (const [a, L] of Object.entries(ids.areaFlags)) { if (!anyArea(a)) hit.push(`areaFlags: area "${a}" unknown`); for (const f of L) if (!ids.flags[f] && !S.FLAGS[f]) hit.push(`areaFlags.${a}: flag "${f}" unknown`); else if (ids.flags[f] && !ids.flags[f].world) hit.push(`areaFlags.${a}: flag "${f}" is not marked world`); }
   for (const m of ids.bellMarks) if (!ids.flags[m.flag]) hit.push(`bell mark ${m.id}: flag "${m.flag}" unknown`);
   for (const base of Object.keys(ids.sections)) if (![...newAreas].some((a) => a === base || a.startsWith(base + '_'))) hit.push(`sections.${base}: no new area of that name`);
-  line(!hit.length, `ids: ${count.n} of the sheet, ${count.built ?? 0} of them built so far, ${hit.length} collide with chapter 1's AREAS / FLAGS / ITEMS / CHRONICLE / OBJECTIVES / EVENTS / prompts (and people, kinds, models, shots, music, strips, plates, endings, the dialogue prefix, hooks of existing areas)`, hit);
+  line(!hit.length, `ids: ${count.n} of the sheet, ${count.built ?? 0} of them built so far, ${hit.length} collide with ${TWO ? "chapter 1's" : "the other pieces'"} AREAS / FLAGS / ITEMS / CHRONICLE / OBJECTIVES / EVENTS / prompts (and people, kinds, models, shots, music, strips, plates, endings, the dialogue prefix, hooks of existing areas)`, hit);
   note(`live: ${Object.keys(liveAreas).length} areas (${worldHow}) · ${Object.keys(S.FLAGS).length} flags · ${Object.keys(S.ITEMS).length} items · ${liveChron.length} chronicle · ${Object.keys(S.OBJECTIVES).length} objectives · ${liveEvents.size} sequences · ${Object.keys(S.TEXT.prompts).length} prompts · ${liveKinds.size} kinds · ${liveShots.size} shots · ${liveMusic.size} music ids`);
 }
 
@@ -149,8 +160,9 @@ const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
   const same = (what, a, b) => { seen++; const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) bad.push(`${what}: the code has ${x}, the sheet ${y}`); };
   const owe = (area, what) => { (owed[area] ??= []).push(what); };
   // the story's tables
-  if (S2 !== S) {
-    const text = (what, mine, T, f) => { for (const [k, v] of Object.entries(mine)) if (T?.[k] === undefined) bad.push(`${what} "${k}" is missing in makeStory(2)`); else f(k, v, T[k]); };
+  if (S2 !== S && !TABLED) note(`the tables of piece ${ROW.n} are still empty (piece2_tables.mjs --piece ${ROW.n} writes them): nothing to compare`);
+  if (S2 !== S && TABLED) {
+    const text = (what, mine, T, f) => { for (const [k, v] of Object.entries(mine)) if (T?.[k] === undefined) bad.push(`${what} "${k}" is missing in makeStory(${ROW.n})`); else f(k, v, T[k]); };
     text('objective', ids.objectives, S2.OBJECTIVES, (k, v, t) => same(`objective ${k}`, t.text, v));
     text('goal', ids.goals, S2.MAP.goals, (k, v, t) => same(`goal ${k}`, t, v));
     text('item', ids.items, S2.ITEMS, (k, v, t) => { for (const f of ['name', 'kind', 'icon', 'desc']) same(`item ${k}.${f}`, t[f], v[f]); });
@@ -162,8 +174,8 @@ const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
     text('flag', ids.flags, S2.FLAGS, (k, v, t) => same(`flag ${k}`, [t.means, !!t.world, !!t.quiet], [v.means, !!v.world, !!v.quiet]));
     text('ending', ids.endings, S2.TEXT.endings, (k, v, t) => same(`ending ${k}`, [t.title, t.sub, t.home, t.far, t.cont], [v.title, v.sub, v.home, v.far, v.cont]));
     for (const l of ids.screens.letters) same(`letter ${l.id}`, S2.LETTERS.find((q) => q.id === l.id)?.text, l.text);
-    same('GROWTH', S2.GROWTH, ids.growth); same('map rings', S2.MAP.rings, ids.screens.map.rings);
-    const have = new Set(S2.EVENTS.map((e) => e.id)); for (const q of ids.sequences) if (!have.has(q)) bad.push(`sequence ${q} is missing in makeStory(2)`); for (const q of have) if (q.startsWith('ev4_') && !ids.sequences.includes(q)) bad.push(`sequence ${q} is not in the sheet`);
+    if (TWO || ids.growth) same('GROWTH', S2.GROWTH, ids.growth); if (TWO || ids.screens.map.rings) same('map rings', S2.MAP.rings, ids.screens.map.rings);
+    const have = new Set(S2.EVENTS.map((e) => e.id)); if (BUILT) for (const q of ids.sequences) if (!have.has(q)) bad.push(`sequence ${q} is missing in makeStory(${ROW.n})`); for (const q of have) if (q.startsWith(EV) && !ids.sequences.includes(q)) bad.push(`sequence ${q} is not in the sheet`);
   }
   // the places: what stands there is the sheet's thing; what does not stand there yet is owed, not wrong
   for (const [id, A] of Object.entries(ids.areas)) {
@@ -174,24 +186,25 @@ const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
     for (const s of ids.spawns[id]) if (!a.spawns[s]) owe(id, 'spawn ' + s);
   }
   const find = (area, list, id) => (liveAreas[area]?.[list] ?? []).find((q) => q.id === id);
-  for (const e of ids.exits) { if (!liveAreas[e.area]) continue; const x = find(e.area, 'exits', e.id); if (!x) { owe(e.area, 'exit ' + e.id); continue; } same(`${e.area} exit ${e.id}`, [x.to, x.spawn, x.label], [e.to, e.spawn, e.label]); if (x.locked && x.locked !== e.locked) bad.push(`${e.area} exit ${e.id}: locked "${x.locked}", the sheet says ${e.locked}`); }
+  for (const e of ids.exits) { if (!liveAreas[e.area]) continue; const x = find(e.area, 'exits', e.id); if (!x) { owe(e.area, 'exit ' + e.id); continue; } if (!TWO && !BUILT && P1.hooks[e.area]?.exits.includes(e.id)) { if (x.to !== e.to || x.locked !== e.locked) owe(e.area, `exit ${e.id} leads to ${e.to} (it stands there already, shut)`); continue; } same(`${e.area} exit ${e.id}`, [x.to, x.spawn, x.label], [e.to, e.spawn, e.label]); if (x.locked && x.locked !== e.locked) bad.push(`${e.area} exit ${e.id}: locked "${x.locked}", the sheet says ${e.locked}`); }
   for (const h of ids.hotspots) { if (!liveAreas[h.area]) continue; const x = find(h.area, 'interact', h.id); if (!x) { if (h.state) continue; owe(h.area, 'hot spot ' + h.id); continue; } same(`${h.area} hot spot ${h.id}`, [x.kind, x.event], [h.kind, h.event]); }
   for (const t of ids.triggers) { if (!liveAreas[t.area]) continue; const x = find(t.area, 'triggers', t.id); if (!x) { owe(t.area, 'trigger ' + t.id); continue; } same(`${t.area} trigger ${t.id}`, [x.event, x.once, x.wake ?? null], [t.event, false, null]); }
   for (const g of ids.enemyGroups) { const a = liveAreas[g.area]; if (!a) continue; const L = a.enemies.filter((e) => e.group === g.id); if (!L.length) { if (g.state && g.state !== 'p2_open') continue; owe(g.area, 'group ' + g.id); continue; } const n = {}; for (const e of L) n[e.kind] = (n[e.kind] ?? 0) + 1; for (const k of new Set([...Object.keys(n), ...Object.keys(g.kinds)])) if ((n[k] ?? 0) !== (g.kinds[k] ?? 0)) bad.push(`${g.area} group ${g.id}: ${n[k] ?? 0} ${k}, the sheet says ${g.kinds[k] ?? 0}`); }
   for (const l of ids.lightables) { if (!liveAreas[l.area]) continue; const x = find(l.area, 'lightables', l.id); if (!x) { owe(l.area, 'lightable ' + l.id); continue; } same(`${l.area} lightable ${l.id}`, [x.kind, x.group], [l.kind, l.group]); }
   const n = Object.values(owed).reduce((a, L) => a + L.length, 0);
-  line(!bad.length, `built things mean what the sheet says: ${seen} compared${S2 === S ? " (the story has no makeStory yet)" : ''} · the world still owes ${n} (story_check --piece 2 lists them)`, bad);
+  line(!bad.length, `built things mean what the sheet says: ${seen} compared${S2 === S ? " (the story has no makeStory yet)" : ''} · the world still owes ${n} (story_check --piece ${ROW.n} lists them)`, bad);
   for (const [a, L] of Object.entries(owed)) note(`owed ${a}: ${L.join(', ')}`);
 }
 
 // ───────────────────────── 1c. the sequences as they are written against the rows of 8.1 ─────────────────────────
-if (S2 !== S) {
+if (S2 !== S && !BUILT) note(`no sequence of piece ${ROW.n} is written yet (src/v2/data/p${ROW.n}_events.js): the rows of 8.1 are not compared`);
+if (S2 !== S && BUILT) {
   const bad = []; let n = 0;
   const cell = (t) => { const conds = [], any = []; const at = t.indexOf('`ifAny`'); const take = (x, L) => { for (const m of x.matchAll(/`([^`]+)`/g)) if (!m[1].startsWith('{') && m[1] !== 'ifAny') L.push(m[1]); }; take(at < 0 ? t : t.slice(0, at), conds); if (at >= 0) take(t.slice(at + 7), any); return { conds, any }; };
   const sec = /### 8\.1[\s\S]*?(?=\n### 8\.2)/.exec(md)?.[0] ?? '';
-  const ev = new Map(S2.EVENTS.map((e) => [e.id, e]));
+  const ev = new Map(S2.EVENTS.map((e) => [e.id, e])), BEAT = new RegExp('^`(' + EV + '[a-z0-9_]+)`$');
   for (const ln of sec.split('\n')) {
-    const c = ln.split('|').map((x) => x.trim()); const id = /^`(ev4_[a-z0-9_]+)`$/.exec(c[2] ?? '')?.[1]; if (!id || !/^\d+$/.test(c[1])) continue;
+    const c = ln.split('|').map((x) => x.trim()); const id = BEAT.exec(c[2] ?? '')?.[1]; if (!id || !/^\d+$/.test(c[1])) continue;
     const e = ev.get(id); if (!e) { bad.push(`${id}: not written yet`); continue; } n++;
     const [on, ...rest] = c[4].split(' · '), name = /^`([a-z.A-Z]+)`/.exec(on)?.[1] ?? null, mt = /\{([^}]*)\}/.exec(on)?.[1], want = cell(rest.join(' · '));
     if ((e.on ?? null) !== name) bad.push(`${id}: listens to ${e.on}, the row says ${name}`);
@@ -201,7 +214,7 @@ if (S2 !== S) {
     const again = /not once/.test(c[4]); if ((e.once === false) !== again) bad.push(`${id}: once is ${e.once !== false}, the row says ${!again}`);
     const flat = (L) => (L ?? []).flatMap((s) => (s[0] === 'if' ? [...flat(s[2]), ...flat(s[3])] : s[0] === 'say' && typeof s[1] === 'string' ? [s, ...(S2.DIALOGS[s[1]] ?? []).flatMap((v) => [...flat(v.then), ...(v.choice?.options ?? []).flatMap((o) => flat(o.then))])] : [s]));
     const F = flat(e.steps), sets = new Set(F.filter((s) => s[0] === 'setFlag').map((s) => s[1])), rowSets = [...(c[8] ?? '').matchAll(/`([a-z0-9_]+)`/g)].map((q) => q[1]);
-    if (id !== 'ev4_open_card' && JSON.stringify([...sets].sort()) !== JSON.stringify([...new Set(rowSets)].sort())) bad.push(`${id}: sets ${[...sets]}, the row says ${rowSets}`);
+    if (id !== EV + 'open_card' && JSON.stringify([...sets].sort()) !== JSON.stringify([...new Set(rowSets)].sort())) bad.push(`${id}: sets ${[...sets]}, the row says ${rowSets}`);
     if (/; save\b|· save\b/.test(c[7]) !== (e.steps[e.steps.length - 1][0] === 'save')) bad.push(`${id}: save ${e.steps[e.steps.length - 1][0] === 'save' ? 'is there, the row has none' : 'is missing at the end'}`);
     const says = new Set(F.map((s) => String(s[1]))); for (const o of c[7].matchAll(/objective `([a-z0-9_]+)`/g)) if (!F.some((s) => s[0] === 'objective' && s[1] === o[1])) bad.push(`${id}: objective ${o[1]} is not set`);
     for (const o of c[7].matchAll(/(wakes|lesson|chronicle|\*film\*|shot) `([a-z0-9_]+)`/g)) if (!says.has(o[2])) bad.push(`${id}: ${o[1]} ${o[2]} is not in its steps`);
@@ -245,11 +258,12 @@ const seqSet = new Set(ids.sequences);
   if (!rows.length) bad.push('no rows found in section 2');
   for (let i = 0; i < rows.length - 1; i++) if (rows[i].to !== rows[i + 1].from) bad.push(`rows ${rows[i].from}–${rows[i].to} and ${rows[i + 1].from}–${rows[i + 1].to} do not join`);
   const first = rows[0]?.from, last = rows[rows.length - 1]?.to;
-  if (first !== 120 || last !== 210) bad.push(`the table runs ${first}–${last}, not 120–210`);
+  const [T0, T1] = ROW.clock ?? [first ?? 0, last ?? 0];
+  if (first !== T0 || last !== T1) bad.push(`the table runs ${first}–${last}, not ${T0}–${T1}`);
   const F = rows.flatMap((r) => r.fights).sort((a, b) => a[0] - b[0]);
-  let longest = 0, where = '', t = 120;
+  let longest = 0, where = '', t = T0;
   for (const [a, b] of F) { if (a - t > longest) { longest = a - t; where = `${t} → ${a}`; } t = Math.max(t, b); }
-  if (210 - t > longest) { longest = 210 - t; where = `${t} → 210`; }
+  if (T1 - t > longest) { longest = T1 - t; where = `${t} → ${T1}`; }
   longest = Math.round(longest * 100) / 100;
   if (longest > 5) bad.push(`the stretch ${where} has no fight for ${longest} minutes`);
   line(!bad.length, `minute rows: ${rows.length}, ${first}-${last}, longest stretch without a fight ${longest} min at ${where} (must be <= 5); ${F.length} fights`, bad);
@@ -257,10 +271,10 @@ const seqSet = new Set(ids.sequences);
   const news = rows.flatMap((r) => r.news), bad2 = [];
   const seq = news.slice().sort((a, b) => a - b);
   if (seq.some((n, i) => n !== i + 1)) bad2.push(`the new things are not numbered N1 … N${news.length} once each: ${news.join(', ')}`);
-  if (news.length > 9) bad2.push(`${news.length} new things in 90 minutes — the GDD's rule (one in ten minutes) allows 9`);
+  const mins = T1 - T0, room = Math.max(1, Math.round(mins / 10)); if (news.length > room) bad2.push(`${news.length} new things in ${mins} minutes — the GDD's rule (one in ten minutes) allows ${room}`);
   const perRow = Math.max(0, ...rows.map((r) => r.news.length));
   if (perRow > 2) bad2.push(`a row teaches ${perRow} things`);
-  line(!bad2.length, `new things: ${news.length} in 90 minutes (must be <= 9; at most ${perRow} in one row)`, bad2);
+  line(!bad2.length, `new things: ${news.length} in ${mins} minutes (must be <= ${room}; at most ${perRow} in one row)`, bad2);
 
   const bad3 = [], groupIds = new Set(ids.enemyGroups.map((g) => g.id));
   const beatsNamed = new Set();
@@ -280,12 +294,12 @@ const seqSet = new Set(ids.sequences);
   const roomBells = ids.bells.filter((b) => b.area === 'convent' && b.event === 'bell.ring').length;
   const perSection = {}; for (const m of ids.mirrors) if (m.shows === 'twin') perSection[m.section] = (perSection[m.section] ?? 0) + 1;
   const bad = [];
-  if (n > 8) bad.push(`${n} bell marks`); if (roomBells !== 3) bad.push(`${roomBells} room bells in the convent, the sheet says three`);
+  if (n > 8) bad.push(`${n} bell marks`); if (TWO && roomBells !== 3) bad.push(`${roomBells} room bells in the convent, the sheet says three`);
   for (const [s, k] of Object.entries(perSection)) if (k > 4) bad.push(`${k} mirrors with a picture of the other night in section ${s} (at most 4)`);
-  if (ids.stilled.ids.length !== 7) bad.push(`${ids.stilled.ids.length} stopped figures, the sheet says seven`);
-  if (ids.lightables.filter((l) => l.group === 'chapel').length !== 7) bad.push('the chapel does not have seven candles');
-  if (ids.lightables.filter((l) => l.group === 'bride').length !== 4) bad.push('the mirror room does not have four mirrors');
-  line(!bad.length, `bell marks: ${n} of 8 (${conv} in the convent) · room bells in the convent: ${roomBells} · mirrors with a picture: at most ${Math.max(0, ...Object.values(perSection))} a section · candles 7 · stopped figures 7`, bad);
+  if (TWO && ids.stilled.ids.length !== 7) bad.push(`${ids.stilled.ids.length} stopped figures, the sheet says seven`);
+  if (TWO && ids.lightables.filter((l) => l.group === 'chapel').length !== 7) bad.push('the chapel does not have seven candles');
+  if (TWO && ids.lightables.filter((l) => l.group === 'bride').length !== 4) bad.push('the mirror room does not have four mirrors');
+  line(!bad.length, !TWO ? `bell marks: ${n} of 8 · bells: ${ids.bells.length}` : `bell marks: ${n} of 8 (${conv} in the convent) · room bells in the convent: ${roomBells} · mirrors with a picture: at most ${Math.max(0, ...Object.values(perSection))} a section · candles 7 · stopped figures 7`, bad);
 }
 
 // ───────────────────────── 5. flags and beats ─────────────────────────
@@ -299,10 +313,10 @@ const seqSet = new Set(ids.sequences);
     if (!Array.isArray(d.read) || !d.read.length) bad.push(`flag ${f}: no reader`);
     for (const s of d.set ?? []) { if (!seqSet.has(s)) bad.push(`flag ${f}: setter "${s}" is not a sequence`); else if (beatRows.has(s) && !beatRows.get(s).flags.includes(f)) bad.push(`flag ${f}: the row of ${s} in 8.1 does not list it`); }
     for (const r of d.read ?? []) {
-      if (r.startsWith('ev4_')) { if (!seqSet.has(r)) bad.push(`flag ${f}: reader "${r}" is not a sequence`); }
+      if (r.startsWith(EV)) { if (!seqSet.has(r)) bad.push(`flag ${f}: reader "${r}" is not a sequence`); }
       else if (r.startsWith('chronicle:')) { if (!ids.chronicle[r.slice(10)]) bad.push(`flag ${f}: reader "${r}" is not a chronicle entry of the sheet`); }
       else if (r.startsWith('area:')) { const a = r.slice(5).split('/')[0]; if (!ids.areas[a] && !(a in liveAreas)) bad.push(`flag ${f}: reader "${r}" names an unknown area`); else if (d.world && !(ids.areaFlags[a] ?? []).includes(f)) bad.push(`flag ${f}: area ${a} reads it but ids.areaFlags.${a} does not list it`); }
-      else if (!/^(rules|ui|talk):/.test(r)) bad.push(`flag ${f}: reader "${r}" has no known form (ev4_… · chronicle:… · area:… · rules:… · ui:… · talk:…)`);
+      else if (!/^(rules|ui|talk):/.test(r)) bad.push(`flag ${f}: reader "${r}" has no known form (${EV}… · chronicle:… · area:… · rules:… · ui:… · talk:…)`);
     }
     if (d.world && !Object.values(ids.areaFlags).some((L) => L.includes(f))) bad.push(`flag ${f}: marked world but no area is built from it`);
   }
@@ -311,7 +325,7 @@ const seqSet = new Set(ids.sequences);
   for (const k of Object.keys(ids.prompts)) if (!sec.includes('`' + k + '`')) bad.push(`tip "${k}" is used by no beat of 8.1`);
   for (const k of Object.keys(ids.chronicle)) if (ids.chronicle[k].open !== 'never' && !sec.includes('`' + k + '`')) bad.push(`chronicle entry "${k}" is written by no beat of 8.1`);
   for (const k of Object.keys(ids.shots)) if (!sec.includes('`' + k + '`')) bad.push(`shot "${k}" is used by no beat of 8.1`);
-  for (const g of ids.enemyGroups) if (!sec.includes('`' + g.id + '`') && g.id !== 'ward_ghost' && g.id !== 'bride' && g.id !== 'hill_bend') bad.push(`enemy group "${g.id}" is woken by no beat of 8.1`);
+  for (const g of ids.enemyGroups) if (!sec.includes('`' + g.id + '`') && (TWO ? g.id !== 'ward_ghost' && g.id !== 'bride' && g.id !== 'hill_bend' : ![...(CHECK.wokenElsewhere ?? []), ...(CHECK.bossGroups ?? [])].includes(g.id))) bad.push(`enemy group "${g.id}" is woken by no beat of 8.1`);
   line(!bad.length, `every flag has a setter beat and a reader (${Object.keys(ids.flags).length} flags, ${ids.sequences.length} sequences; objectives, tips, chronicle entries, shots and groups are all used by a beat)`, bad);
 }
 
@@ -321,16 +335,17 @@ const EVENT_FIELDS = {
   'area.enter': ['area', 'era'], 'section.enter': ['id', 'from'], 'group.clear': ['group'], 'enemy.kill': ['enemy'], 'area.clear': ['area'], 'hero.dead': [], 'hero.respawn': [],
   trigger: ['id', 'event', 'data'], interact: ['id', 'kind', 'event', 'data'], talk: ['id', 'talk'], 'boss.phase': ['boss', 'phase'], 'bell.echo': ['r'], 'card.closed': ['id'],
 };
+const OLD_PLAY = TWO ? {} : JSON.parse(/```json ids\n([\s\S]*?)\n```/.exec(fs.readFileSync(path.join(ROOT, 'docs/v2/PIECE2.md'), 'utf8'))[1]).playEvents;   // the rules' events the piece before brought
 const beat81 = new Map();
 for (const l of section('8.', '9.').split('\n')) { const c = cellsOf(l); if (c.length >= 8 && /^\d+$/.test(c[0])) { const id = ticks(c[1])[0]; if (id) beat81.set(id, { n: +c[0], min: c[2], on: c[3], where: c[4], what: c[6] }); } }
 {
   const bad = [], fields = { ...EVENT_FIELDS };
-  for (const [k, f] of Object.entries(ids.playEvents ?? {})) fields['play.' + k] = f;
-  if (!Object.keys(ids.playEvents ?? {}).length || Array.isArray(ids.playEvents)) bad.push('ids.playEvents does not say which fields each rule event carries');
+  for (const [k, f] of Object.entries({ ...OLD_PLAY, ...ids.playEvents })) fields['play.' + k] = f;
+  if ((TWO && !Object.keys(ids.playEvents ?? {}).length) || Array.isArray(ids.playEvents)) bad.push('ids.playEvents does not say which fields each rule event carries');
   const hooks = new Set([...ids.hotspots, ...ids.triggers].map((h) => h.event)), groups = new Set(ids.enemyGroups.map((g) => g.id)), litGroups = new Set([...ids.lightables.map((l) => l.group), ids.stilled.group]);
   const sectionIds = new Set(Object.values(ids.sections).flatMap((s) => Object.keys(s)));
   for (const a of Object.values(liveAreas)) for (const s of a?.stage?.sections ?? []) sectionIds.add(s.id);
-  const kinds = new Set(ids.lightables.map((l) => l.kind)), sets = Object.keys(S.DIALOGS), numbers = [];
+  const kinds = new Set(ids.lightables.map((l) => l.kind)), sets = [...Object.keys(S.DIALOGS), ...(TWO ? [] : [...md.matchAll(/^\[talk:([a-z0-9_.]+)\]$/gm)].map((q) => q[1]))], numbers = [];
   let matched = 0;
   for (const [id, r] of beat81) {
     numbers.push(r.n);
@@ -348,7 +363,7 @@ for (const l of section('8.', '9.').split('\n')) { const c = cellsOf(l); if (c.l
       if (k === 'kind' && on === 'play.light' && !kinds.has(val)) bad.push(`${id}: no lightable of kind "${val}"`);
       if (k === 'area' && !ids.areas[val] && !(val in liveAreas)) bad.push(`${id}: area "${val}" unknown`);
       if (k === 'id' && on === 'section.enter' && !sectionIds.has(val)) bad.push(`${id}: section "${val}" unknown`);
-      if (k === 'boss' && !ids.kinds[val]) bad.push(`${id}: boss "${val}" unknown`);
+      if (k === 'boss' && !ids.kinds[val] && !liveKinds.has(val)) bad.push(`${id}: boss "${val}" unknown`);
       if (k === 'talk' && !sets.some((s) => s === val || s.startsWith(val + '.'))) bad.push(`${id}: no talk "${val}" in DIALOGS`);
     } else if (['trigger', 'interact', 'talk', 'group.clear', 'section.enter', 'boss.phase', 'play.light', 'play.lightCount', 'play.lightClear', 'play.stilledClear', 'card.closed'].includes(on)) bad.push(`${id}: ${on} without a match would answer to every one of them`);
     for (const c of ticks(r.on)) { const f = c.replace(/^!/, ''); if (/^done:/.test(f) && !seqSet.has(f.slice(5)) && !liveEvents.has(f.slice(5))) bad.push(`${id}: condition "${c}" names an unknown sequence`); if (/^area:/.test(f) && !ids.areas[f.slice(5)] && !(f.slice(5) in liveAreas)) bad.push(`${id}: condition "${c}" names an unknown area`); }
@@ -363,7 +378,7 @@ for (const l of section('8.', '9.').split('\n')) { const c = cellsOf(l); if (c.l
 }
 
 // ───────────────────────── 5c. the tables that live screens read ─────────────────────────
-const MAPX = await imp('src/v2/data/map.js');
+const MAPX = TWO ? await imp('src/v2/data/map.js') : { MAP: S.MAP, LETTERS: S.LETTERS };
 {
   const bad = [], liveBells = new Set((MAPX.MAP?.bells ?? []).map((b) => b.id)), places = new Set([...(MAPX.MAP?.places ?? []).map((p) => p.id), ...ids.screens.map.places.map((p) => p.id)]);
   const icons = new Set([...fs.readFileSync(path.join(ROOT, 'src/v2/ui/icons.js'), 'utf8').matchAll(/^  (\w+)\(c\b/gm)].map((m) => m[1]).concat(ids.newIcons ?? []));   // read as text: the module draws, it needs a page
@@ -373,9 +388,9 @@ const MAPX = await imp('src/v2/data/map.js');
     if (!places.has(g[0]) || !['now', 'past'].includes(g[1])) bad.push(`goals.${o}: ${JSON.stringify(g)} names no place and night`);
     if (g[2] && !ids.bells.some((b) => b.id === g[2] && b.area === g[0]) && !liveBells.has(g[2])) bad.push(`goals.${o}: bell "${g[2]}" unknown`);
   }
-  const rings = ids.screens.map.rings; if (rings.length !== 3 || rings.some((r, i) => i && r <= rings[i - 1])) bad.push('screens.map.rings: three growing numbers are needed');
+  const rings = ids.screens.map.rings ?? (TWO ? [] : S.MAP.rings); if ((TWO ? rings.length !== 3 : rings.length < 3) || rings.some((r, i) => i && r <= rings[i - 1])) bad.push('screens.map.rings: three growing numbers are needed');
   for (const p of ids.screens.map.places) { if (![p.x, p.y].every(Number.isFinite) || !p.art) bad.push(`map place ${p.id}: x, y or art missing`); if ((MAPX.MAP?.places ?? []).some((q) => q.id === p.id) && p.replaces !== p.id) bad.push(`map place ${p.id} exists already and does not say that it replaces it`); }
-  for (const b of ids.bells) if (typeof b.travel !== 'boolean' || (b.travel && (!places.has(b.area) || !b.name))) bad.push(`bell ${b.id}: travel yes or no, and a travel bell has a name and a place equal to its area's base name`);
+  for (const b of ids.bells) if (typeof b.travel !== 'boolean' || (b.travel && (!places.has(TWO ? b.area : ids.screens.map.areas?.[b.area] ?? b.area) || !b.name))) bad.push(`bell ${b.id}: travel yes or no, and a travel bell has a name and a place equal to its area's base name${TWO ? '' : ' (or to the one screens.map.areas gives it)'}`);
   const liveLetters = new Set((Array.isArray(MAPX.LETTERS) ? MAPX.LETTERS : Object.values(MAPX.LETTERS ?? {})).map((l) => l.id));   // (map.js itself stays chapter 1's table)
   for (const l of ids.screens.letters) if (liveLetters.has(l.id)) bad.push(`letter "${l.id}" exists already`);
   for (const [k, c] of Object.entries(ids.chronicle)) {
@@ -386,11 +401,11 @@ const MAPX = await imp('src/v2/data/map.js');
   for (const [k, it] of Object.entries(ids.items)) { if (!it.icon || !icons.has(it.icon)) bad.push(`item ${k}: icon "${it.icon}" is neither drawn nor in newIcons`); if ([...beat81.values()].some((r) => r.what.includes('takes `' + k + '`')) && !it.gone) bad.push(`item ${k} is taken away but says no "gone"`); }
   for (const [k, c] of Object.entries(ids.choices)) if (!icons.has(c.icon)) bad.push(`choice ${k}: icon "${c.icon}" unknown`);
   for (const c of Object.values(ids.choices)) if (/백 년|삭|남는다|그대로/.test(c.line)) bad.push(`choice ${c.name}: the card prints the answer (「${c.line}」)`);
-  const actions = new Set(Object.values(S.TEXT.prompts).map((p) => p.action).filter(Boolean));
+  const actions = new Set([...Object.values(S.TEXT.prompts).map((p) => p.action).filter(Boolean), ...(TWO ? [] : ['attack', 'jump', 'dash', 'guard', 'skill1', 'skill2', 'ult', 'lock'])]);
   for (const [k, p] of Object.entries(ids.prompts)) {
     if (!('action' in p) || !('until' in p)) bad.push(`lesson ${k}: action and until must be written (null = by time)`);
-    if (p.action && !actions.has(p.action)) bad.push(`lesson ${k}: action "${p.action}" is not one of chapter 1's (${[...actions].join(', ')})`);
-    if (p.until) { const [ev, kind] = p.until.split(':'); if (!ids.playEvents[ev.replace('play.', '')]) bad.push(`lesson ${k}: until "${p.until}" is no rule event`); if (kind && !ids.lightables.some((l) => l.kind === kind)) bad.push(`lesson ${k}: nothing of kind "${kind}" can be lit`); }
+    if (p.action && !actions.has(p.action)) bad.push(`lesson ${k}: action "${p.action}" is not one of ${TWO ? "chapter 1's" : "the pad's"} (${[...actions].join(', ')})`);
+    if (p.until) { const [ev, kind] = p.until.split(':'); if (!ids.playEvents[ev.replace('play.', '')] && !OLD_PLAY[ev.replace('play.', '')]) bad.push(`lesson ${k}: until "${p.until}" is no rule event`); if (kind && !ids.lightables.some((l) => l.kind === kind)) bad.push(`lesson ${k}: nothing of kind "${kind}" can be lit`); }
     if ((p.tip.match(/「/g) ?? []).length > 1) bad.push(`lesson ${k}: one panel follows one button`);
   }
   line(!bad.length, `screens: ${Object.keys(ids.goals ?? {}).length} map goals for ${Object.keys(ids.objectives).length} objectives · chronicle rows with did / place / titles · items and choices with a drawn icon · ${Object.keys(ids.prompts).length} lessons with action and end`, bad);
@@ -412,10 +427,10 @@ const MAPX = await imp('src/v2/data/map.js');
   for (const g of ids.enemyGroups) {
     if (!(g.aim > 0) || !g.arrive) bad.push(`group ${g.id}: an aim in seconds and a way of arriving are needed`);
     const hold = b.hold.includes(g.id), [lo, hi] = hold ? b.holdSeconds : b.commonSeconds;
-    if (!['bride', 'door_guard', 'chapel_weep_1', 'chapel_weep_2', 'ward_ghost', 'chapel_bats_n', 'chapel_bats_s'].includes(g.id) && (g.aim < lo || g.aim > hi)) bad.push(`group ${g.id}: ${g.aim} s is outside ${lo}–${hi} s`);
+    if (!(TWO ? ['bride', 'door_guard', 'chapel_weep_1', 'chapel_weep_2', 'ward_ghost', 'chapel_bats_n', 'chapel_bats_s'] : [...(CHECK.bossGroups ?? []), ...(CHECK.freeGroups ?? [])]).includes(g.id) && (g.aim < lo || g.aim > hi)) bad.push(`group ${g.id}: ${g.aim} s is outside ${lo}–${hi} s`);
     if (!b5.includes('`' + g.id + '`')) bad.push(`group ${g.id} has no row in the table of 5.5`);
   }
-  const boss = ids.enemyGroups.find((g) => g.id === 'bride').aim; if (boss < b.bossSeconds[0] || boss > b.bossSeconds[1]) bad.push(`the bride's aim ${boss} s is outside ${b.bossSeconds.join('–')} s`);
+  for (const id of TWO ? ['bride'] : CHECK.bossGroups ?? []) { const boss = ids.enemyGroups.find((g) => g.id === id)?.aim; if (!(boss >= b.bossSeconds[0] && boss <= b.bossSeconds[1])) bad.push(`${TWO ? "the bride's" : id + "'s"} aim ${boss} s is outside ${b.bossSeconds.join('–')} s`); }
   for (const m of section('6.', '7.').matchAll(/mark (\d\.\d+)/g)) if (+m[1] < b.markFloor) bad.push(`a floor mark of ${m[1]} s is under the floor of ${b.markFloor} s`);
   for (const [k, K] of Object.entries(ids.kinds)) if (!(K.hp > 0)) bad.push(`kind ${k}: no health`);
   const mm = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -446,7 +461,7 @@ const MAPX = await imp('src/v2/data/map.js');
   if (ids.screens.scenes.length > 9) bad.push(`${ids.screens.scenes.length} scenes: a page of the Fold holds nine`);
   const owned = new Set([ids.stilled.group && 'stilled_freed']);
   for (const p of ids.parts ?? []) for (const [a, fl] of Object.entries(p.flags)) for (const f of fl.split('|')) { owned.add(f); if (!ids.flags[f]) bad.push(`part ${p.id}: flag "${f}" unknown`); else if (!ids.flags[f].quiet) bad.push(`part ${p.id}: flag "${f}" is not quiet`); else if (!(ids.areaFlags[a] ?? []).includes(f)) bad.push(`part ${p.id}: ${a} is not built from "${f}"`); }
-  for (const [f, d] of Object.entries(ids.flags)) if (d.quiet && d.world && !owned.has(f)) if (!['anchor_past', 'elsebeth_knelt'].includes(f)) /* (elsebeth_knelt brings a person, and a person's own row - when / until - shows and hides her) */ bad.push(`flag ${f} changes the picture while he stands there, and no part owns it`);
+  for (const [f, d] of Object.entries(ids.flags)) if (d.quiet && d.world && !owned.has(f)) if (!(TWO ? ['anchor_past', 'elsebeth_knelt'] : CHECK.shownBy ?? []).includes(f)) /* (elsebeth_knelt brings a person, and a person's own row - when / until - shows and hides her) */ bad.push(`flag ${f} changes the picture while he stands there, and no part owns it`);
   for (const m of ids.models) { const s = ids.standIns?.[m]; if (!s) bad.push(`model ${m}: no stand-in`); else if (modelFiles.size && !modelFiles.has(s)) bad.push(`model ${m}: stand-in "${s}" is not on disk`); }
   line(!bad.length, `films: ${films.length}, each with a beat, a length and a fallback · beds for ${Object.keys(ids.beds ?? {}).length} areas · ${ids.screens.scenes.length} scenes for 장면 고르기 · ${(ids.parts ?? []).length} changing parts own every quiet flag · stand-ins on disk`, bad);
 }
@@ -457,17 +472,26 @@ const MAPX = await imp('src/v2/data/map.js');
   for (const m of md.matchAll(/^### 10\.\d+ → `(docs\/v2\/[\w]+\.md)` §(\d+)/gm)) {
     const f = path.join(ROOT, m[1]); if (!fs.existsSync(f)) { bad.push(`${m[1]} does not exist`); continue; }
     const nums = [...fs.readFileSync(f, 'utf8').matchAll(/^## (\d+)\./gm)].map((x) => +x[1]); seen.push(path.basename(m[1], '.md') + ' ' + m[2]);
-    if (nums.includes(+m[2]) && !/PIECE 2/.test(fs.readFileSync(f, 'utf8').match(new RegExp(`^## ${m[2]}\\..*$`, 'm'))[0])) bad.push(`${m[1]} §${m[2]} is taken by something else (the last one is ${Math.max(...nums)})`); else if (nums.includes(+m[2])) seen[seen.length - 1] += ' (copied)';
+    if (nums.includes(+m[2]) && !new RegExp(ROW.contracts).test(fs.readFileSync(f, 'utf8').match(new RegExp(`^## ${m[2]}\\..*$`, 'm'))[0])) bad.push(`${m[1]} §${m[2]} is taken by something else (the last one is ${Math.max(...nums)})`); else if (nums.includes(+m[2])) seen[seen.length - 1] += ' (copied)';
   }
-  if (seen.length < 8) bad.push(`${seen.length} contracts found in section 10, eight are expected`);
-  line(!bad.length, `contracts: every section number is free or already holds its own PIECE 2 block — ${seen.join(' · ')}`, bad);
+  if (seen.length < (TWO ? 8 : 7)) bad.push(`${seen.length} contracts found in section 10, ${TWO ? 'eight' : 'seven'} are expected`);
+  line(!bad.length, `contracts: every section number is free or already holds its own ${ROW.contracts} block — ${seen.join(' · ')}`, bad);
 }
 
 // ───────────────────────── 5g. what has to be generated ─────────────────────────
 {
-  const bad = [], f = path.join(ROOT, 'docs/v2/piece2/gen_requests.json'); let sum = 0, n = 0, cap = 360;
-  if (!fs.existsSync(f)) bad.push('docs/v2/piece2/gen_requests.json does not exist');
-  else {
+  const bad = [], f = path.join(ROOT, ROW.gen); let sum = 0, n = 0, cap = ROW.genCap;
+  if (!fs.existsSync(f)) bad.push(ROW.gen + ' does not exist');
+  else if (!TWO) {   // a list, or { requests: [] }, of rows { name, use, kind, prompt, credits, round, must }
+    const G = JSON.parse(fs.readFileSync(f, 'utf8')), seen = new Set();
+    for (const r of Array.isArray(G) ? G : G.requests ?? []) {
+      const id = r.name ?? r.id; n++; sum += +r.credits || 0; if (!id) bad.push(`row ${n}: no name`); else if (seen.has(id)) bad.push(`request ${id} twice`); seen.add(id);
+      if (!(r.credits >= 0)) bad.push(`request ${id}: no credits`); if (r.round === undefined) bad.push(`request ${id}: "round" missing`);
+      if (/[가-힣]/.test(r.prompt ?? '')) bad.push(`request ${id}: the prompt is not English`);
+      if (/\b(castlevania|bloodborne|dark souls|elden|diablo|nintendo|konami|disney|pixar|ghibli|blizzard|capcom|sega|marvel|netflix|unreal|in the style of)\b/i.test(r.prompt ?? '')) bad.push(`request ${id}: the prompt names a game, a studio or a brand`);
+    }
+    if (!n) bad.push('no rows'); if (sum > cap) bad.push(`${sum} credits are over the cap of ${cap}`);
+  } else {
     const G = JSON.parse(fs.readFileSync(f, 'utf8')), all = G.requests ?? []; cap = G.cap;
     if (cap !== 360) bad.push(`the cap is ${cap}, the owner said 360`);
     const idsSeen = new Set();
@@ -486,35 +510,35 @@ const MAPX = await imp('src/v2/data/map.js');
     if (!Array.isArray(G.falls_first) || !G.falls_first.length) bad.push('falls_first is missing');
     else for (const x of G.falls_first) for (const i of x.ids ?? []) if (!idsSeen.has(i)) bad.push(`falls_first names "${i}", which is no request`);
   }
-  line(!bad.length, `generation: ${n} requests, ${sum} credits with the redo allowance (cap ${cap}); every new model is asked for; no game, studio or brand in a prompt`, bad);
+  line(!bad.length, `generation: ${n} requests, ${sum} credits ${TWO ? 'with the redo allowance ' : ''}(cap ${cap}); ${TWO ? 'every new model is asked for; ' : ''}no game, studio or brand in a prompt`, bad);
 }
 
 // ───────────────────────── 5h. the owner's page ─────────────────────────
 {
-  const bad = [], t = fs.readFileSync(path.join(ROOT, 'docs/v2/PIECE2_OWNER.md'), 'utf8'), plain = t.replace(/`[^`]*`/g, '');
+  const bad = [], O = path.join(ROOT, ROW.owner), t = fs.existsSync(O) ? fs.readFileSync(O, 'utf8') : (bad.push(ROW.owner + ' does not exist'), ''), plain = t.replace(/`[^`]*`/g, '');
   const latin = [...plain.matchAll(/[A-Za-z]{2,}/g)].map((m) => m[0]).filter((w) => !['PIECE'].includes(w)); if (latin.length) bad.push('Latin words: ' + [...new Set(latin)].join(', '));
   const hangul = (plain.match(/[가-힣]/g) ?? []).length; if (hangul > 2400) bad.push(`${hangul} syllables: more than three minutes`);
-  if (/약 ?90분/.test(plain)) bad.push('it still promises 90 minutes');
+  if (TWO && /약 ?90분/.test(plain)) bad.push('it still promises 90 minutes');
   line(!bad.length, `owner page: ${hangul} syllables (three minutes = 2,400), no English`, bad);
 }
 
 // ───────────────────────── 5i. every finding of the readers has an answer ─────────────────────────
 {
   const bad = [], logs = path.join(ROOT, 'tools/v2/workflows/piece2/logs'), s14 = md.slice(md.search(/^## 14\./m)), rows = new Map(), tally = { yes: 0, part: 0, no: 0 };
-  for (const l of s14.split('\n')) { const c = cellsOf(l); if (c.length !== 3 || !/^(S-[A-F]|B|P)\d*$/.test(c[0])) continue; const v = c[2].match(/^(yes|part|no)\b/)?.[1]; if (rows.has(c[0])) bad.push(`${c[0]} twice`); rows.set(c[0], v); if (!v) bad.push(`${c[0]}: the answer starts with yes, part or no`); else tally[v]++; if (v && v !== 'yes' && c[2].length < 12) bad.push(`${c[0]}: "${v}" without a reason`); }
+  for (const l of s14.split('\n')) { const c = cellsOf(l); if (c.length !== 3 || !(TWO ? /^(S-[A-F]|B|P)\d*$/ : /^[A-Z][A-Za-z-]*\d+$/).test(c[0])) continue; const v = c[2].match(/^(yes|part|no)\b/)?.[1]; if (rows.has(c[0])) bad.push(`${c[0]} twice`); rows.set(c[0], v); if (!v) bad.push(`${c[0]}: the answer starts with yes, part or no`); else tally[v]++; if (v && v !== 'yes' && c[2].length < 12) bad.push(`${c[0]}: "${v}" without a reason`); }
   const want = [];
   const read = (f) => fs.existsSync(path.join(logs, f)) ? fs.readFileSync(path.join(logs, f), 'utf8') : '';
   let sec = ''; for (const l of read('read_story.md').split('\n')) { const h = l.match(/^## ([A-G])\./); if (h) { sec = h[1]; if ('DEF'.includes(sec)) want.push('S-' + sec); } const n = l.match(/^(\d+)\. /); if (n && 'ABC'.includes(sec) && sec) want.push(`S-${sec}${n[1]}`); }
   const plain = (f, k, from, to) => { const t = read(f); const cut = t.slice(Math.max(0, t.indexOf(from)), to ? t.indexOf(to) : undefined); for (const m of cut.matchAll(/^(\d+)\. (?:\*\*|O, )/gm)) want.push(k + m[1]); };
   plain('read_build.md', 'B', '## Findings', '## The 35 corrections'); plain('read_play.md', 'P', '## FINDINGS', '## IS THERE');
-  for (const w of new Set(want)) if (!rows.has(w)) bad.push(`finding ${w} has no answer in section 14`);
-  line(!bad.length, `readers: ${rows.size} answers (${tally.yes} taken in, ${tally.part} in part, ${tally.no} refused) for ${new Set(want).size} findings counted in the logs`, bad);
+  if (TWO) for (const w of new Set(want)) if (!rows.has(w)) bad.push(`finding ${w} has no answer in section 14`);
+  line(!bad.length, !TWO ? `readers: ${rows.size} answers in section 14 (${tally.yes} taken in, ${tally.part} in part, ${tally.no} refused); no list of findings to count against` : `readers: ${rows.size} answers (${tally.yes} taken in, ${tally.part} in part, ${tally.no} refused) for ${new Set(want).size} findings counted in the logs`, bad);
 }
 
 // ───────────────────────── 6. the Korean pages ─────────────────────────
 const koBlocks = [...md.matchAll(/```ko\n([\s\S]*?)\n```/g)].map((m) => m[1]);
 {
-  const names = new Set(['해설', ...Object.values(S.PEOPLE).map((p) => p.name).filter(Boolean), ...Object.values(ids.people)]);
+  const names = new Set([...Object.keys(ids.tables?.names ?? {}), '해설', ...Object.values(S.PEOPLE).map((p) => p.name).filter(Boolean), ...Object.values(ids.people)]);
   const bad = []; let pages = 0, widest = ['', 0], heads = 0;
   for (const block of koBlocks) for (const raw of block.split('\n')) {
     const l = raw.trimEnd(); if (!l) continue;
@@ -557,7 +581,7 @@ const koBlocks = [...md.matchAll(/```ko\n([\s\S]*?)\n```/g)].map((m) => m[1]);
   note('fonts: ' + how);
 }
 
-console.log('piece 2 sheet check — ' + path.relative(ROOT, SHEET));
+console.log(`piece ${ROW.n} sheet check — ` + path.relative(ROOT, SHEET));
 for (const l of lines) console.log(l);
 if (VERBOSE) for (const n of notes) console.log('  note ' + n);
 console.log(failed ? `FAIL: ${failed} line(s)` : 'OK: every line holds');

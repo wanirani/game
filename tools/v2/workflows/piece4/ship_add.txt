@@ -1,0 +1,8 @@
+assets/v2/char3d/bran.glb   # BODIES
+assets/v2/char3d/gareth.glb   # BODIES
+assets/v2/char3d/osvin.glb   # BODIES
+assets/v2/char3d/ember_knight.glb   # BODIES
+assets/v2/char3d/w_dawn_shield.glb   # BODIES
+assets/v2/char3d/w_forge_hammer.glb   # BODIES
+assets/v2/char3d/w_great_axe.glb   # BODIES
+assets/v2/char3d/clips/oath.glb   # BODIES (listed in clips/index.json, asked for only by piece 4)

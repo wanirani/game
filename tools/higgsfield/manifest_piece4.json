@@ -357,7 +357,151 @@
    "ref": "ember_or.glb",
    "job_id": "6cfc5253-e2d3-48ea-9fb0-703c9afea5f9",
    "credits": 8
+  },
+  {
+   "char": "chain_smith",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 2k medium",
+   "ref": "KAEL_APOSE",
+   "job_id": "7af78276-d10f-4c7f-9f8a-c186c3164e24",
+   "credits": 0.75
+  },
+  {
+   "char": "greta",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 2k medium",
+   "ref": "KAEL_APOSE",
+   "job_id": "ff482ee6-a13d-4d16-9cc5-6b3c2b37ff6b",
+   "credits": 0.75
+  },
+  {
+   "char": "tex",
+   "step": "k_iron",
+   "model": "gpt_image_2_5",
+   "params": "1:1 1k medium",
+   "ref": null,
+   "job_id": "310c4b86-21c9-4b19-84b3-c529bf1961e7",
+   "credits": 0.5
+  },
+  {
+   "char": "tex",
+   "step": "k_ironfloor",
+   "model": "gpt_image_2_5",
+   "params": "1:1 1k medium",
+   "ref": null,
+   "job_id": "a80a7b7d-0f61-4960-962b-58924fbea353",
+   "credits": 0.5
+  },
+  {
+   "char": "tex",
+   "step": "k_soot",
+   "model": "gpt_image_2_5",
+   "params": "1:1 1k medium",
+   "ref": null,
+   "job_id": "61ad8da3-ee36-4571-a926-867151893521",
+   "credits": 0.5
+  },
+  {
+   "char": "tex",
+   "step": "k_fort",
+   "model": "gpt_image_2_5",
+   "params": "1:1 1k medium",
+   "ref": null,
+   "job_id": "1016ddda-75ac-4481-86e7-b7c06c00ddb5",
+   "credits": 0.5
+  },
+  {
+   "char": "tex",
+   "step": "banner_sun",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": null,
+   "job_id": "706e5b53-aa92-4bbf-913e-9ec9d4104433",
+   "credits": 0.5
+  },
+  {
+   "char": "bran",
+   "step": "bust_calm",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "bran_a3 + KAEL_BUST",
+   "job_id": "e4d9ad83-1e40-406e-9484-4a786a94f84f",
+   "credits": 0.5
+  },
+  {
+   "char": "bran",
+   "step": "bust_grim",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "bran_a3 + KAEL_BUST",
+   "job_id": "0cfc4452-4a53-4586-a55c-9e1cffe2d5ff",
+   "credits": 0.5
+  },
+  {
+   "char": "bran",
+   "step": "bust_moved",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "bran_a3 + KAEL_BUST",
+   "job_id": "32f4ed4e-8723-47d5-943c-f70c4ccd372e",
+   "credits": 0.5
+  },
+  {
+   "char": "gareth",
+   "step": "bust_bare",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "gareth_bare2 + KAEL_BUST",
+   "job_id": "23210bf2-9985-46d3-984a-1344a56bfbb6",
+   "credits": 0.5
+  },
+  {
+   "char": "osvin",
+   "step": "bust",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "osvin + KAEL_BUST",
+   "job_id": "f027931f-0473-471f-aacc-4fdc995af7ef",
+   "credits": 0.5
+  },
+  {
+   "char": "gareth",
+   "step": "bust_helm",
+   "model": "gpt_image_2_5",
+   "params": "3:4 1k medium",
+   "ref": "gareth_helm + KAEL_BUST",
+   "job_id": "a31efe19-44d9-4f26-a93e-577f3c454847",
+   "credits": 0.5
+  },
+  {
+   "char": "greta",
+   "step": "design_2 (나이, 살빛)",
+   "model": "gpt_image_2_5",
+   "params": "3:4 2k medium",
+   "ref": "edit of ff482ee6",
+   "job_id": "008e2680-d597-4acc-a564-0372934ae566",
+   "credits": 0.75
+  },
+  {
+   "char": "chain_smith",
+   "step": "design_left",
+   "model": "gpt_image_2_5",
+   "params": "3:4 2k medium",
+   "ref": "7af78276",
+   "job_id": "98064dca-c58e-4faf-8636-d7e76068e236",
+   "credits": 0.75
+  },
+  {
+   "char": "chain_smith",
+   "step": "design_back",
+   "model": "gpt_image_2_5",
+   "params": "3:4 2k medium",
+   "ref": "7af78276",
+   "job_id": "57da869f-16bf-4920-9d6d-8e3a5dbe83cd",
+   "credits": 0.75
   }
  ],
- "credits": 115.5
+ "credits": 124.75
 }

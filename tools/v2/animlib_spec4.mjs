@@ -4,8 +4,10 @@
 export const RAW_DIR = process.env.OATH_RAW ?? '/tmp/claude-0/v4/raw', OWN_DIR = RAW_DIR;
 export const GROUPS = ['oath'];
 export const CLIPS = [
-  { n: 'axe_chop', g: 'oath', id: 0, src: 'gareth_rig', xz: 'keep', kind: 'attack', hand: 'both', use: '' },
-  { n: 'shield_combo', g: 'oath', id: 0, src: 'bran_rig', xz: 'keep', kind: 'attack', hits: 2, use: '' },
-  { n: 'shield_push', g: 'oath', id: 0, src: 'osvin_rig', xz: 'keep', kind: 'attack', hand: 'L', use: '' },
-  { n: 'salute', g: 'oath', id: 0, src: 'ember_rig', xz: 'keep', kind: 'story', use: '' },
+  { n: 'axe_chop', g: 'oath', id: 4, src: 'gareth_rig', cut: [0, 2.6], xz: 'auto', fps: 30, speed: 1, kind: 'attack', hand: 'both', man: { strike: [0.9, 1.12], hit: 1.07 }, ev: [[0.33, 'charge']], use: '내려찍기 — 두 손으로 머리 위로 올렸다가 바닥까지 (낮은 자세에서 시작해 그 자세로 돌아온다; 1.13–1.7초는 바닥에 박힌 채)' },
+  { n: 'shield_combo', g: 'oath', id: 0, src: 'bran_rig', cut: [0, 2.4], xz: 'auto', fps: 30, speed: 1.3, kind: 'attack', man: { strike: [0.57, 0.73], hit: 0.66 }, ev: [[1.07, 'swing'], [1.23, 'hit']], use: '두 번 치기 — 오른손을 위에서 내려치고, 이어 오른손을 되올리며 왼팔의 방패가 앞으로 나온다' },
+  { n: 'shield_combo_a', g: 'oath', id: 0, src: 'bran_rig', cut: [0.13, 0.95], xz: 'auto', fps: 30, speed: 1.4, kind: 'attack', man: { strike: [0.44, 0.6], hit: 0.53 }, use: '두 번 치기의 첫 타만 — 망치를 위에서 비스듬히 내려친다' },
+  { n: 'shield_combo_b', g: 'oath', id: 0, src: 'bran_rig', cut: [0.85, 1.85], xz: 'auto', fps: 30, speed: 1.4, kind: 'attack', man: { strike: [0.24, 0.5], hit: 0.38 }, use: '두 번 치기의 둘째 타만 — 한 발 나아가며 되올려 치고 방패가 앞으로 나온다' },
+  { n: 'shield_push', g: 'oath', id: 220, src: 'osvin_rig', cut: [0.2, 2.1], xz: 'auto', fps: 30, speed: 1.2, kind: 'attack', hand: 'L', man: { strike: [0.82, 1.0], hit: 0.92 }, ev: [[0.5, 'charge']], use: '방패 밀치기 — 몸을 낮춰 감았다가 왼팔을 앞으로 밀어 올린다' },
+  { n: 'salute', g: 'oath', id: 0, src: 'ember_rig', cut: [1.6, 3.5], xz: 'auto', fps: 24, speed: 1, kind: 'story', ev: [[0.66, 'pound'], [0.94, 'pound']], use: '가슴에 주먹 — 곧게 서서 오른 주먹을 가슴에 댄다 (0.66–1.3초 동안 가슴에 있다; 오래 붙들려면 1.05초에서 멈춘다)' },
 ];

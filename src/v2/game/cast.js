@@ -13,9 +13,11 @@ import { loadAnimLib } from './animlib.js';
 import { drawOpts } from './charr.js';
 import { bodyClips } from '../char3d/clips2.js';
 import { fistOf } from '../char3d/hands.js';
+import { pieceOf } from './piece.js';
 
 export const CHAR_DIR = ASSET_ROOT + 'v2/char3d/';
 export const LIB_GROUPS = ['locomotion', 'combat', 'reactions', 'magic', 'enemy', 'story'];   // story = the townspeople's poses (talk, kneel, sit ...)
+const OATH_GROUPS = [...LIB_GROUPS, 'oath'];   // PIECE 4: the four motions of the Dawn Oath (tools/v2/animlib_spec4.mjs): an app that ends before that chapter does not fetch them
 /** hero's sword (hand-bone space, cm; +Y = towards the tip) — the pilot blade until a modelled one exists */
 const BLADE = [
   { min: [-1.6, -9, -1.6], max: [1.6, 9, 1.6], color: [0.32, 0.2, 0.12] },
@@ -153,7 +155,7 @@ export class Cast {
    */
   async load(models, weapons, opts = {}) {
     const texCap = opts.texCap ?? 1024;
-    const libP = this.lib ? Promise.resolve(this.lib) : loadAnimLib(CHAR_DIR + 'clips/index.json', { groups: LIB_GROUPS }).then((l) => { this.urls.push(CHAR_DIR + 'clips/index.json', ...l.files); return l; }, (e) => { this.libError = String(e?.message ?? e); console.warn('[v2g] clip library failed to load; falling back to built-in clips:', this.libError); return null; });
+    const libP = this.lib ? Promise.resolve(this.lib) : loadAnimLib(CHAR_DIR + 'clips/index.json', { groups: pieceOf() >= 4 ? OATH_GROUPS : LIB_GROUPS }).then((l) => { this.urls.push(CHAR_DIR + 'clips/index.json', ...l.files); return l; }, (e) => { this.libError = String(e?.message ?? e); console.warn('[v2g] clip library failed to load; falling back to built-in clips:', this.libError); return null; });
     this._sweep(); const need = models.filter((m) => !this.assets.has(m.model)); await Promise.all(need.flatMap((m) => [CARRIES[m.model]?.R, CARRIES[m.model]?.L, CARRIES[m.model]?.lamp]).filter(Boolean).map((w) => this._prop(w, texCap)));
     const [lib, loaded] = await Promise.all([libP, Promise.all(need.map((m) => loadGLB(CHAR_DIR + m.model + '.glb')))]);
     this.lib = lib;

@@ -1,2 +1,13 @@
 # BODIES lane log
-- 12:33 UTC start; read round0, brief, frame, ground_art 1
+- 12:32 UTC start; read round0, brief, frame, ground_art 1
+- 12:35 STEP 1 DONE. Library has a 7th group `oath` (assets/v2/char3d/clips/oath.glb, 89 KB, 6 clips; built by tools/v2/animlib_oath.mjs from animlib_spec4.mjs; the six older group files md5-equal, older index rows equal letter for letter). cast.js fetches it when pieceOf() >= 4; tools that read all groups of index.json have it always.
+  FOR LANE BRAN (seconds of the clip at 1x; `strike` is in the clip's meta, so warpToHit works as with every other clip):
+  | clip | dur | speed | strike | hit | what else |
+  |-|-|-|-|-|-|
+  | axe_chop | 2.60 | 1.0 | 0.90-1.12 | 1.07 | hands together over the head 0.55-0.85; stuck in the floor 1.13-1.70; low stance at both ends |
+  | shield_combo | 2.40 | 1.3 | 0.57-0.73 (hammer hand down), second 1.09-1.35 | 0.66, 1.23 | walks 1.43 m forward (taken out: travel) |
+  | shield_combo_a | 0.83 | 1.4 | 0.44-0.60 | 0.53 | the first blow alone = attack 1; travel 0.35 m |
+  | shield_combo_b | 1.00 | 1.4 | 0.24-0.50 | 0.38 | the second alone: hammer hand up, the shield arm comes forward (its rim leads at 0.40-0.50) = attack 2; travel 0.94 m, step falls at 0.40 |
+  | shield_push | 1.90 | 1.2 | 0.82-1.00 | 0.92 | winds down 0.5-0.75, the left arm goes out and up; back in the stance at 1.6 |
+  | salute | 1.90 | 1.0 | - | - | fist on the breast 0.66-1.30 (`pound` 0.66, 0.94); hold at 1.05 for long |
+- 12:35 the four bodies and the three things in assets/v2/char3d (as packed), names READY, stand-ins for greta (marta) and chain_smith (gravekeeper_armor).
