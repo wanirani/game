@@ -1,9 +1,9 @@
-# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-24 00:15 UTC   (git apply --3way on the base; new files are in it)
+# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-24 00:25 UTC   (git apply --3way on the base; new files are in it)
 diff --git a/docs/v2/FX.md b/docs/v2/FX.md
-index 910b3d4..5d61f29 100644
+index 910b3d4..d265302 100644
 --- a/docs/v2/FX.md
 +++ b/docs/v2/FX.md
-@@ -702,3 +702,16 @@ Files: `src/v2/game/nightfx.js` (new: the bride, the maid, the nun, the stands'
+@@ -702,3 +702,19 @@ Files: `src/v2/game/nightfx.js` (new: the bride, the maid, the nun, the stands'
  - No object is made in a frame; things that stand in the area (stands, beams, cloths, glasses) are listed once in `enter()`.
  
  Corrections against the sheet (PIECE2.md 10.6): the glass turning to plain silver is not built; the cloth tears but does not swing (it is baked into the area); the rust on the bell is the area's next state, not a change under the light.
@@ -20,6 +20,9 @@ index 910b3d4..5d61f29 100644
 +- **The lash** has its own shape for the leap (`ult` in whip/shapes.js). A shot that hangs in the held night loses its red halo and light, its small core stays.
 +- **A cut** (story, swap, another place) takes everything away within a quarter of a second; a new effect engine makes the look anew (`make`).
 +- **Tools**: `tools/v2/ult_strips.mjs` (strips and films of eight places, `--bell`, `--tier low`, `--device phone2`), `tools/v2/ult_alloc.mjs` (garbage: 212 bytes a frame for the great blow, 322 for the bell). Trap: a hook wrapped by another file must pass ALL arguments on (breakables.js cut the place of a lance off: NaN in a ring = a white picture).
++- **What stands before the moon is whole** (12-24): the moon is painted over the things that reach into it, but their depth stays. So the hero, everybody reached, the lash, the bell and the lances are drawn with `UltShow.vp`: the picture's matrix with one constant step in its depth row (`_step`, `fore` / `back`), as if the place stood the moon's distance further off. Who was not reached or still lies in the ground keeps the plain matrix. The dial is drawn before the moon.
++- **He is seen at every moment**: `front()` gives how much of a body between the eye and him is drawn (down to 0.36). `state.great` = the show is on: lessons and prompts wait (ui/index.js, hud.js).
++- **Marks under the held night**: ground warnings (`_warn`) and the mage's circle (magic.js `_casts`) are put out at the press and laid again at the slam with the time that is left. A mark lives on the effects' clock, the enemy does not.
 diff --git a/docs/v2/GDD.md b/docs/v2/GDD.md
 index 8498800..0d0d44b 100644
 --- a/docs/v2/GDD.md
@@ -44,7 +47,7 @@ index 8498800..0d0d44b 100644
  - **락온**은 가장 가까운 적에게 저절로 걸린다. 대상 바꾸기는 공격 단추 위의 작은 "다음 적" 단추(게임패드는 어깨 단추). 화면 속 적을 손가락으로 누르는 것은 덤일 뿐, 없어도 된다.
  - **싸움의 박자:** 채찍으로 「울림」 눈금(세 칸)을 채우고 → 사냥꾼을 불러 틈을 만들고 → 크게 친다 → 무릎 꿇은 보스를 조종으로 보낸다.
 diff --git a/docs/v2/PLAY_API.md b/docs/v2/PLAY_API.md
-index 8ee81ab..8388b60 100644
+index 8ee81ab..fbdf64a 100644
 --- a/docs/v2/PLAY_API.md
 +++ b/docs/v2/PLAY_API.md
 @@ -77,6 +77,7 @@ for (const e of sim.enemies) if (!e.dead) driveActor(charOf(e), e, dt);   // 적
@@ -82,7 +85,7 @@ index 8ee81ab..8388b60 100644
 +| a boss | takes the damage; only her own `onBell` answers |
 +| behind a solid wall · asleep for the story · in the ground · kneeling | nothing |
 +
-+It fills no gauge and no push goes over an edge or into a thing. The long press is as before. Sera has no bell.
++A press while he is being thrown back is kept (`sim.rb.keep`, 0.5 s) and rings when he is free. It fills no gauge and no push goes over an edge or into a thing. The long press is as before. Sera has no bell.
 +
 +**The great blow** (`TUNE.ult`; `on: false` = the game before, bit for bit). `inp.ult` with every whole cell full, on the ground, whenever a call could go - and out of guard, of the end of a blow, of a held charge, of being hurt. The moon is spent at the press.
 +
@@ -95,10 +98,10 @@ index 8ee81ab..8388b60 100644
 +| 2.44 | the stick or a press ends it early | |
 +| 2.5 | `end` | |
 +
-+- **Whom it reaches** is settled at the press: living, awake (or free to wake), within 460 px, 120 below to 200 above, not behind a solid wall (graves and fences hide nobody). `sim.U.E`, the nearest first.
++- **Whom it reaches** is settled at the press: living, awake (or free to wake), within 460 px, 120 below to 200 above, not behind a wall, a floor, a closed door or gate or a small house. What merely stands about (a well, a statue, a brazier, a lamp, a fence, a breakable) shelters nobody (`bars` in ult.js; the same for the ring of the bell). `sim.U.E`, the nearest first.
 +- **`sim.U.freeze`**: enemies, shots, lights, waves, wind and marks stand still from the press to the slam. Their pictures must stand still too. The hero cannot be touched until 0.6 s after the end.
 +- **Nobody dies before the slam**: tolls and lances leave 1 of health (the number passed is what they were worth). What a boss does at a threshold - the flight, the kneel, the bride's steps - happens after the slam.
-+- **Cut** (a talk or a cut scene holds him, `swapHero`, `sim.reset()`, the scene leaves the place: `sim.cutUlt()`): before the slam the moon comes back. Event `end` 1.
++- **Cut** (a talk or a cut scene holds him, `swapHero`, `sim.reset()`, the scene leaves the place: `sim.cutUlt()`): before the slam the moon comes back. Event `end` 1. A save written before the slam holds the moon too (storyhost.js `compose`); `gotoArea` cuts first and reads what is carried after that. A fight won by the slam whose end was not told yet (`ult.won`) is told when he stands in that area again (`_owe`).
 +- **The blows** come as the event `hit` after the event `ult` of the same beat: rows `ULT_ROWS` (`mv.great === true`, ids `ult.toll` `ult.lance` `ult.slam`).
 +- **For the button**: `hero.ultK` 0..1, `hero.ultOk` (does not flicker while he rolls or jumps), `sim.caps.ult`.
 +- **The moon**: a blow fills it by about 0.13; the last cell fills at `TUNE.ult.last` 0.6 of that, so 28 blows in all. Gifts and parries count in full. The great blow fills nothing.
@@ -2473,7 +2476,7 @@ index c0ce2e3..c93e7a2 100644
      for (const id of ['auto', 'maptog', 'bag']) { const b = B.occ.find((q) => q.id === id) ?? B.shown.find((q) => q.id === id); if (!b) { info(`2D button ${id}: not on screen`); continue; } const e0 = errs.length, h0 = await st(); await T.tap(b.x, b.y, 90); await page.waitForTimeout(1500); const tn = await topName(), q = await st().catch(() => null); const auto = await ev(() => { const g = window.__game; return { autoOn: !!(g.auto?.on ?? g.autoOn ?? g.input?.autoOn), src: JSON.stringify(g.input?.sources?.auto ?? {}) }; }).catch(() => null);
        await page.screenshot({ path: `${OUT}/oldpad_${DEV}_3_${id}.png` });
 diff --git a/tools/v2/play_rules_test.mjs b/tools/v2/play_rules_test.mjs
-index 09cc148..3975042 100644
+index 09cc148..75b2599 100644
 --- a/tools/v2/play_rules_test.mjs
 +++ b/tools/v2/play_rules_test.mjs
 @@ -792,7 +792,7 @@ try {
@@ -2485,7 +2488,7 @@ index 09cc148..3975042 100644
    { const s = nun(1, 150); run(s, 0.05); s.startAttack(s.enemies[0], KINDS.ghost_nun.attacks[0]); const hp = s.hero.hp; run(s, 1.4, (i) => ({ mx: i < 36 ? 0 : 1, mz: 0, dash: i === 38 })); const s2 = nun(1, 150); run(s2, 0.05); s2.startAttack(s2.enemies[0], KINDS.ghost_nun.attacks[0]); run(s2, 1.4); ok('P2 nun: a roll through her at the right moment works too; standing still does not', s.hero.hp === hp && s2.hero.hp < hp, `rolled ${s.hero.hp} · stood ${s2.hero.hp}`); }
    { const s = flat([{ kind: 'ghost_nun', x: 500, z: 0, active: true, group: 'n' }], { lightables: [can('a', 700, 0, { lit: true }), can('b', 100, 300, { lit: true }), can('c', -800, 0)] }); s.hero.x = -500; run(s, 6); const L = by(s, 'a'); const first = ev(s, 'blown')[0]; const tellN = s.log.filter((l) => l[0] === 'tell').length;
      ok('P2 nun: where candles burn she goes for the nearest and snuffs it with her tell (blown, counted as going out)', first && first.id === 'a' && !L.lit && L.outs === 1 && tellN >= 1, `blown ${ev(s, 'blown').map((q) => q.id).join(' ')}`);
-@@ -946,6 +946,66 @@ try {
+@@ -946,6 +946,72 @@ try {
    }
  }
  
@@ -2500,6 +2503,12 @@ index 09cc148..3975042 100644
 +    const T = s.enemies.map((e) => at.get(e.id)), d = hits(s, 'bell').map((l) => l[2]);
 +    ok('BELL: the blow falls on each when the drawn ring gets there (80, 150, 250 px), 340 px stays out of it', [80, 250, 150].every((r, i) => T[i] > 0 && T[i] <= r / TUNE.bellV + 0.02 && T[i] > r / TUNE.bellV - 0.05) && T[3] === undefined, `${T.map((v) => (v === undefined ? '-' : v.toFixed(3))).join(' ')} s (ring ${TUNE.bellV} px/s)`);
 +    ok('BELL: about 9 a blow, thrown straight away about 70 px, 0.35 s without a will; the moon does not fill by it', d.length === 3 && d.every((v) => v >= 7 && v <= 11) && px.slice(0, 3).every((v) => v > 52 && v < 90) && px[3] === 0 && Math.abs(brokeAt - 0.35) < 0.03 && s.hero.reso === r0, `dmg ${d.join(' ')} · ${px.map((v) => v.toFixed(0)).join(' ')} px · ${brokeAt.toFixed(2)} s`); }
++  { // what merely stands about shelters nobody (the well of the town square, 132 high); a wall, a closed leaf and a small house do
++    const box = (part, h = 132) => ({ x0: 30, x1: 90, z0: -60, z1: 60, y0: 0, y1: h, solid: true, walk: false, part }), hit = (b, inp, sec) => { const s = full(flat([S1(130)])); noKill(s); s.W.boxes.push(b); run(s, sec, inp); return ev(s, 'hit').length > 0; };
++    const P = [{ t: 'prop', mesh: 'well' }, { t: 'prop', mesh: 'angel' }, { t: 'fence', kind: 'iron' }], B = [{ t: 'wall' }, { t: 'blocker', part: 'gate' }, { t: 'prop', mesh: 'mausoleum' }];
++    ok('BELL AND GREAT BLOW: a well, a statue, a fence between them shelters nobody; a wall, a closed gate, a small house does', P.every((p) => hit(box(p), bell, 0.6) && hit(box(p), ult, 2.6)) && B.every((p) => !hit(box(p, 400), bell, 0.6) && !hit(box(p, 400), ult, 2.6))); }
++  { const s = flat([S1(80)]); noKill(s); run(s, 0.1); s.hero.hurtT = 0.3; run(s, 0.9, bell); const n = hits(s, 'bell').length, s2 = flat([S1(80)]); noKill(s2); run(s2, 0.1); s2.hero.hurtT = 1.2; run(s2, 2, bell);
++    ok('BELL: a press while he is thrown back is kept and rings when he is free; one that is too old is forgotten', n === 1 && ev(s, 'bell').length === 1 && hits(s2, 'bell').length === 0, `${n} / ${hits(s2, 'bell').length}`); }
 +  { const s = flat([S1(90)]); run(s, 0.1); const e = s.enemies[0]; s.startAttack(e, e.def.attacks[0]); const hp = s.hero.hp; run(s, 1, bell); ok('BELL: a blow being wound up is broken by it', e.hp < e.def.hp && s.hero.hp === hp && ev(s, 'stagger').length === 1, ev(s, 'stagger').length + ' stagger'); }
 +  { const s = flat([S1(100)]); s.W.boxes.push({ x0: 140, x1: 180, z0: -200, z1: 200, y0: 0, y1: 300, solid: true, walk: false }); run(s, 1.2, bell); const s2 = flat([S1(100)]); s2.W.boxes[0] = { x0: -900, x1: 135, z0: -700, z1: 700, y0: -40, y1: 0, solid: false, walk: true }; run(s2, 1.2, bell); const a = s.enemies[0], b = s2.enemies[0];
 +    ok('BELL: the push goes into no wall and over no edge', a.x + a.r <= 140.5 && hits(s, 'bell').length === 1 && b.x <= 136 && b.y > -1 && hits(s2, 'bell').length === 1, `wall at 140: ${(a.x + a.r).toFixed(1)} · edge at 135: ${b.x.toFixed(1)}, y ${b.y.toFixed(1)}`); }
@@ -2721,7 +2730,7 @@ index c59ba20..a9aa58f 100644
      if (view === 'dialog') hud.showDialog({ speaker: '엘리제', portrait: 'elise', text: '종이 울리면 그 밤으로 건너가요. 돌아올 길은 종소리가 닿는 데까지예요.\n촛불을 아끼세요, 사냥꾼. 밤은 길고 우리는 아직 첫 종도 울리지 못했어요.', onDone() { log.push(['dialog', 'done']); } });
 diff --git a/tools/v2/ult_alloc.mjs b/tools/v2/ult_alloc.mjs
 new file mode 100644
-index 0000000..aeeb7aa
+index 0000000..66f3732
 --- /dev/null
 +++ b/tools/v2/ult_alloc.mjs
 @@ -0,0 +1,19 @@
@@ -2737,7 +2746,7 @@ index 0000000..aeeb7aa
 +for (const k of ['useProgram', 'uniformMatrix4fv', 'uniform1i', 'uniform1f', 'uniform2f', 'uniform3f', 'uniform4f', 'bindVertexArray', 'drawArrays', 'drawElements', 'activeTexture', 'bindTexture', 'enable', 'disable', 'blendFunc', 'depthMask', 'bindBuffer', 'bufferSubData', 'uniform4fv', 'uniform3fv', 'uniform2fv']) gl[k] = nil;
 +const particles = { emit: nil }, F = { hitStop: nil, zoomPunch: nil, flash: nil, kick: nil }, fx = { gl, tex: { noise: one }, tier: 'high', particles, feel: F, rings: { play: nil, ready: nil }, lights: { add: nil }, quads: { ground: nil }, trauma: nil, groundY: 0 };
 +const m = new Float32Array(16); m[0] = 1.4; m[5] = 1.9; m[11] = 1; m[15] = 900; const h = { x: 0, y: 0, z: 0, dirX: 1, dirZ: 0, act: null, actT: 0 }, cam = { px: 0, py: 420, pz: -700, fx: 0, fy: -0.4, fz: 0.9 };
-+const sc = { fx, cam, W: { boxes: [{ x0: -400, x1: 400, z0: 300, z1: 340, y0: 0, y1: 500 }], floors: [], ground: [] }, _sec: null, _occ: new Float32Array(6), _occN: 0, sim: { hero: h, time: 0, shots: [] }, camR: new Float32Array([1, 0, 0]), camU: new Float32Array([0, 1, 0]), camF: new Float32Array([0, 0, 1]) };
++const sc = { fx, cam, W: { boxes: [{ x0: -400, x1: 400, z0: 300, z1: 340, y0: 0, y1: 500 }], floors: [], ground: [] }, _sec: null, _occ: new Float32Array(6), _occN: 0, sim: { hero: h, time: 0, shots: [], U: { n: 0, E: [] } }, A: 1.01, eye: new Float32Array([0, 420, -700]), vp: new Float32Array(16), camR: new Float32Array([1, 0, 0]), camU: new Float32Array([0, 1, 0]), camF: new Float32Array([0, 0, 1]) };
 +const U = new UltShow(sc); U.play = () => null; try { U.look = new UltLook(gl, fx.tex); } catch (e) { console.log('look:', e.message); } const E = { x: 60, y: 0, z: 80, r: 18, h: 90 }, T = TUNE.ult, eye = new Float32Array([0, 420, -700]); let frames = 0;
 +{ const g = { ...gl }; for (const k of ['BLEND', 'ONE', 'ONE_MINUS_SRC_ALPHA', 'DEPTH_TEST', 'CULL_FACE', 'DST_COLOR', 'ZERO', 'TRIANGLES', 'UNSIGNED_SHORT', 'TEXTURE0', 'TEXTURE_2D', 'ARRAY_BUFFER']) g[k] = 1; if (U.look) U.look.gl = g; }   // (a plain object: the stand-in above answers through a Proxy, which makes garbage of its own)
 +if (U.look) U.look.ground = nil;   // (asked once at the press: measured apart)
