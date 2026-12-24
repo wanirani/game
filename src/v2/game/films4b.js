@@ -86,6 +86,17 @@ Object.assign(FILMS4B, {
       [2.6, [1892, 106, 1996], [1902, 104, 1998], [2060, 70, 1990], [2060, 72, 1990], { ...hang, ...branDo(d, 'shield_plant') }],
     ];
   },
+  // the axe comes down on the hunter; a shield is there
+  shield_under: (d) => {
+    const e = captain(d); if (!e || d.sc.heroId === 'bran') return []; const A = e._a3.anim, C = [1440, 2323], B = [1540, 2330], H = [1606, 2344], K = { t: 0, hit: false };
+    const chop = (q, u, dt) => { K.t += dt; if (A.cur?.name === 'cap_chop') A.t = K.t < 1.3 ? Math.min(0.88, 0.45 + K.t * 0.5) : Math.min(1.064, 0.88 + (K.t - 1.3) * 1.3) + (K.t > 1.5 ? 0.0012 * Math.sin(K.t * 40) : 0);
+      if (!K.hit && K.t > 1.44) { K.hit = true; shake(d, 1); for (let i = 0; i < 8; i++) d.sc.fx?.particles.emit(FLY, B[0] - 27, 70 + i * 2, B[1] - 6, i & 1 ? -0.5 : -0.9, 0.12, -0.6, 1.5, 0); } };
+    setCap(e, C[0], C[1], H[0], H[1]); d.mark(H[0], H[1], C[0], C[1]);
+    return [
+      [1.3, [1652, 58, 2268], [1650, 58, 2268], [1430, 118, 2322], [1430, 120, 2322], { near: 20, act: { bran: 'shield_plant' }, on: () => { d.shows('gareth', 'cap_chop'); setBran(d, B[0] + 3000, B[1], C[0] + 3000, C[1]); }, per: chop }],   // (Bran is behind his planted shield before the picture finds him)
+      [2.6, [1540, 44, 2110], [1540, 46, 2116], [1518, 92, 2330], [1518, 92, 2330], { act: { bran: 'shield_plant' }, hero: 'idle_combat', near: 20, on: () => setBran(d, B[0], B[1], C[0], C[1]), per: chop }],
+    ];
+  },
   // the great bell of light takes shape over him and tolls three times before anybody says a word (3.4 s of the effect clock: fx/presets.js KNELL_LEN). Seen from afar: from a talk's
   // picture, two steps before him, its light was a white wall over his last words
   captain_bell: (d) => {

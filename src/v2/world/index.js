@@ -191,6 +191,7 @@ export function validateArea(a, twin = null) {
     if (!e.group) Wn(`enemies[${i}]: no group`);
   });
   const groups = new Set(a.enemies.map((e) => e.group));
+  { const K = new Map(); for (const e of a.enemies) { const k = `${e.kind}@${Math.round(e.x)},${Math.round(e.z)}`, g = K.get(k); if (g !== undefined && g !== e.group) (/^(west|forge)_/.test(a.id) ? E : Wn)(`two groups on one spot: ${k} (${g}, ${e.group}): the night remembers its dead by kind and place, whoever fell in the one lies dead in the other`); K.set(k, e.group); } }
   for (const t of a.triggers) {
     uniq(t.id, 'trigger');
     if (!t.event) E(`trigger ${t.id}: no event`);

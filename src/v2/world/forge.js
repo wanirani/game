@@ -122,7 +122,7 @@ export function forge(era = 'now', flags = {}) {
     ...[[960, 200], [960, 300], [1010, 250], [1010, 340]].map(([x, z], i) => E('skeleton_soldier', x, z, 'gate_rush', { yard: true, face: E_, ...(i === 2 ? { goes: 'bran' } : {}) })),
     ...[[950, 160], [950, 340], [1010, 200], [1010, 300]].map(([x, z]) => E('skeleton_soldier', x, z, 'gate_rush', { yard: true, wave: 1, left: 0, face: E_ })), ...[[1000, 200], [1080, 300], [1200, 200], [1300, 300]].map(([x, z]) => E('bat', x, z, 'gate_rush', { yard: true, wave: 1, left: 0, face: E_ })),
     ...[[1020, 180], [1020, 320], [950, 330]].map(([x, z], i) => E('skeleton_soldier', x, z, 'gate_rush', { yard: true, wave: 2, left: 1, face: E_, ...(i === 1 ? { goes: 'bran' } : {}) })), E('skeleton_mage', 940, 250, 'gate_rush', { yard: true, wave: 2, left: 1, face: E_ }),
-    ...[[950, 260], [950, 330], [1010, 280], [1010, 350]].map(([x, z]) => E('skeleton_soldier', x, z, 'coal_bones', { face: E_, close: true })),
+    ...[[950, 260], [956, 330], [1010, 280], [1010, 350]].map(([x, z]) => E('skeleton_soldier', x, z, 'coal_bones', { face: E_, close: true })),
     ...(flags.p4_ian_sent ? [] : [B('ian', 'post_twins', W_, { yard: true })]), ...(flags.p4_dit_sent ? [] : [B('dit', 'post_twins', E_, { yard: true })]),
     ...(flags.p4_bern_sent ? [] : [B('bern', 'post_bern', S, { yard: true }), E('chain_smith', 2080, 960, 'post_bern', { yard: true, wave: 1, after: 'ember_knight', face: E_ })]),
     ...[[1680, 960], [1680, 1240], [1750, 1100], [1820, 980], [1820, 1260], [1740, 1000], [1740, 1200]].map(([x, z]) => E('bat', x, z, 'gap_bats', { air: LIFT, face: W_ })),
@@ -135,7 +135,8 @@ export function forge(era = 'now', flags = {}) {
     ...[[950, 2260], [950, 2340]].map(([x, z]) => E('plague_corpse', x, z, 'forge_dead', { wave: 1, face: E_ })), E('skeleton_mage', 1240, 2560, 'forge_dead', { wave: 2, face: S }),   // (all of them wait unseen: nobody dead stands in the arch while the smith jokes)
     ...(flags.p4_chain_cut ? [] : [...[[950, 2250], [950, 2350], [2040, 2000], [2040, 2060]].map(([x, z]) => E('plague_corpse', x, z, 'chain_waves', { yard: true, face: x < 1500 ? E_ : W_ })), ...[[2040, 1960], [2040, 2050], [950, 2300], [950, 2360]].map(([x, z], i) => E('plague_corpse', x, z, 'chain_waves', { yard: true, wave: 1, left: 1, face: x < 1500 ? E_ : W_, ...(i === 1 ? { goes: 'smith' } : {}) })), ...[[2040, 1950], [950, 2300]].map(([x, z], i) => E('plague_corpse', x, z, 'chain_waves', { yard: true, wave: 2, left: 1, face: x < 1500 ? E_ : W_, ...(i ? {} : { goes: 'smith' }) })),
       E('chain_smith', 1000, 2250, 'chain_waves', { yard: true, wave: 1, left: 1, face: E_ }), E('chain_smith', 1990, 2000, 'chain_waves', { yard: true, wave: 2, left: 1, face: W_ })]),
-    ...[[950, 2240], [950, 2300], [950, 2360], [2040, 1950], [2040, 2000], [2040, 2050]].map(([x, z]) => E('plague_corpse', x, z, 'door_dead', { yard: true, face: x < 1500 ? E_ : W_ })), E('gravekeeper_armor', 1990, 2100, 'door_dead', { yard: true, wave: 1, left: 2, face: W_ }),
+    // (never on a spot of the chain's three waves: the night remembers its dead by kind and place, and five of the six lay dead before anybody had come to the door)
+    ...[[2034, 1950], [2034, 2000], [2034, 2050]].map(([x, z]) => E('plague_corpse', x, z, 'door_dead', { yard: true, face: W_ })), ...[[956, 2240], [956, 2300], [956, 2360]].map(([x, z]) => E('plague_corpse', x, z, 'door_dead', { yard: true, wave: 1, left: 1, face: E_ })), E('gravekeeper_armor', 1990, 2100, 'door_dead', { yard: true, wave: 2, left: 2, face: W_ }),
   ];
 
   // ── the parts that a flag moves ──

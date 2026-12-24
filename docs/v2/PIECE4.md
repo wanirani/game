@@ -475,8 +475,8 @@ Forms as in PIECE2 §8.1. `on` uses the names of DATA_FORMAT; `play.<x>` are the
 | 74 | `ev6_gareth_kneel` | 287 | `boss.phase` `{ boss: 'gareth', phase: 'kneel' }` | the arena | Gareth, Bran | *film* `bare_face`: Bran lifts the horned helm off with both hands; an old scarred face; `playAs` kael; objective `send_captain` | `p4_gareth_knelt` |
 | 75 | `ev6_gareth_sent` | 288 | `boss.phase` `{ boss: 'gareth', phase: 'sent' }` | the arena | Gareth, Bran | *film* `captain_bell`: the bell of light tolls three times over him, nobody speaks into it; *film* `captain_rests`: the fire goes out from the feet up; chronicle `captain_gareth`; objective `anchor_to_past`; save | `p4_gareth_sent` |
 | 76 | `ev6_retry` | any | `hero.respawn` · `done:ev6_captain`, `!p4_gareth_knelt` · not once | 식힘방 | Bran | one line, then he is back in the arena within 12 s | — |
-| 77 | `ev6_anchor_dull` | any | `interact` `{ event: 'anchor.forge' }` · `!p4_gareth_sent` · not once | the anchor bell, both nights | — | a dull stroke that does not ring; toast `anchor_mute` (exists) | — |
-| 78 | `ev6_anchor_wait` | any | `interact` `{ event: 'anchor.forge' }` · `era:past`, `p4_gareth_sent`, `!p4_osvin_rung`, `!done:ev6_answer` · not once | the anchor bell, 1697 | — | toast `bell_unfinished` | — |
+| 77 | `ev6_anchor_dull` | any | `interact` `{ event: 'anchor.forge' }` · `era:now`, `!p4_gareth_sent` · not once | the anchor bell, tonight | — | a dull stroke that does not ring; toast `anchor_mute` (exists) | — |
+| 78 | `ev6_anchor_wait` | any | `interact` `{ event: 'anchor.forge' }` · `era:past`, `!p4_osvin_rung`, `!done:ev6_answer` · not once | the anchor bell, 1697 | — | toast `bell_unfinished` | — |
 | 79 | `ev6_anchor_cross` | 288.3 | `interact` `{ event: 'anchor.forge' }` · `era:now`, `p4_gareth_sent`, `!p4_osvin_rung` · not once | the anchor bell, tonight | — | toast `anchor_mute` (exists); `bellCross` | — |
 | 80 | `ev6_anchor_past` | 288.6 | `section.enter` `{ id: 'furnace' }` · `era:past`, `p4_gareth_sent`, `!p4_osvin_rung` | the anchor bell, 1697 | Osvin, the hunter | he stands alone at the rope; objective `hold_door`; wakes `door_dead` | — |
 | 81 | `ev6_answer` | 290.5 | `group.clear` `{ group: 'door_dead' }` | the anchor bell, 1697 | Osvin | he says his half out of habit and waits, his back to us; `hideActor` anchor_forge and `showActor` oath_answer (the hot spot 「답한다」 takes the place of the bell's: they lie on one spot); objective `answer_oath` | — |
@@ -1199,7 +1199,7 @@ The tables are written from this block (`node tools/v2/piece2_tables.mjs --piece
     "gate_to_past": "위층의 종에서 그 밤으로 건넌다",
     "lean_seat": "받침돌을 문 밑에 민다",
     "to_smith_past": "아래층 대장장이에게 간다",
-    "beat_clasp": "하얗게 단 쇠를 세 번 친다",
+    "beat_clasp": "하얗게 달아오른 쇠를 세 번 친다",
     "hub_back": "위층의 종에서 오늘 밤으로 간다",
     "see_bran": "샛문의 기사에게 간다",
     "relieve_rolf": "당번방의 롤프를 교대한다",

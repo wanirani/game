@@ -73,7 +73,7 @@ export const P4_OBJECTIVES = {
   gate_to_past: { id: 'gate_to_past', text: '위층의 종에서 그 밤으로 건넌다' },
   lean_seat: { id: 'lean_seat', text: '받침돌을 문 밑에 민다' },
   to_smith_past: { id: 'to_smith_past', text: '아래층 대장장이에게 간다' },
-  beat_clasp: { id: 'beat_clasp', text: '하얗게 단 쇠를 세 번 친다' },
+  beat_clasp: { id: 'beat_clasp', text: '하얗게 달아오른 쇠를 세 번 친다' },
   hub_back: { id: 'hub_back', text: '위층의 종에서 오늘 밤으로 간다' },
   see_bran: { id: 'see_bran', text: '샛문의 기사에게 간다' },
   relieve_rolf: { id: 'relieve_rolf', text: '당번방의 롤프를 교대한다' },

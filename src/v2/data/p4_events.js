@@ -485,10 +485,10 @@ export const P4_EVENTS = [
   ] },
 
   // ═════════ 288–293 용광로의 닻 ═════════
-  /* 77 */ { id: 'ev6_anchor_dull', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['!p4_gareth_sent'], once: false, steps: [
+  /* 77 */ { id: 'ev6_anchor_dull', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:now', '!p4_gareth_sent'], once: false, steps: [
     ['toast', O.anchor_mute, 'warn'],
   ] },
-  /* 78 */ { id: 'ev6_anchor_wait', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:past', 'p4_gareth_sent', '!p4_osvin_rung', '!done:ev6_answer'], once: false, steps: [
+  /* 78 */ { id: 'ev6_anchor_wait', minute: 'any', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:past', '!p4_osvin_rung', '!done:ev6_answer'], once: false, steps: [
     ['toast', T.bell_unfinished, 'warn'],
   ] },
   /* 79 */ { id: 'ev6_anchor_cross', minute: '288-293', on: 'interact', match: { event: 'anchor.forge' }, if: ['era:now', 'p4_gareth_sent', '!p4_osvin_rung'], once: false, steps: [

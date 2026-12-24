@@ -364,7 +364,8 @@ export class StoryHost {
   }
   /** PIECE 4 (sheet 10.4): the chain is cut in one go or not at all. Until p4_chain_cut stands a load or a fall leads back to the beginning of the room and its three waves: he steps into the furnace again and they come, without a word */
   _chainAnew() {
-    const sc = this.sc, q = sc.sim?.mv?.smith; if (!q || q.state !== 'off' || sc._secId !== 'furnace' || this.st.busy || sc.sim.hero.dead || !sc.ready || sc.hud.modal || !this.st.isDone('ev6_chain_talk') || this.flag('p4_chain_cut')) return;
+    const sc = this.sc, q = sc.sim?.mv?.smith; if (sc._secId === 'furnace' && !this.st.busy && sc.ready && !sc.hud.modal && !sc.sim.hero.dead && sc.area?.era === 'past' && this.st.isDone('ev6_anchor_past') && !this.st.isDone('ev6_answer')) { let up = false; for (const e of sc.sim.enemies) if (e.group === 'door_dead' && e.active && !e.dead) { up = true; break; } if (!up) sc.wakeGroup('door_dead'); }   // (the same at the door: opened again in the middle of that fight, the dead stood idle in the arch until he walked up to them)
+    if (!q || q.state !== 'off' || sc._secId !== 'furnace' || this.st.busy || sc.sim.hero.dead || !sc.ready || sc.hud.modal || !this.st.isDone('ev6_chain_talk') || this.flag('p4_chain_cut')) return;
     sc.wakeGroup(q.group);
   }
   _place(p, x, z) {
