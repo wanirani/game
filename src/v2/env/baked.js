@@ -72,7 +72,7 @@ export function bakedProp(G, name, x, y, z, o = {}) {
   }
   if (o.whole && name === 'bell') {   // the great bell before it cracked: the crack is painted on the left half of its front, so that half wears the mirrored right one
     const u0 = (d.cell[0] + 60) / 2048, uc = (d.cell[0] + 133) / 2048, v0 = (d.cell[1] + 57) / 2048, v1 = (d.cell[1] + 215) / 2048;
-    for (let i = 0; i < n; i++) { const q = i * 8; if (V[q + 1] < 157 && V[q + 6] > u0 && V[q + 6] < uc && V[q + 7] > v0 && V[q + 7] < v1) W[q + 6] = 2 * uc - V[q + 6]; }
+    for (let i = 0; i < n; i++) { const q = i * 8; if (V[q + 1] > 78 && V[q + 1] < 144 && Math.abs(V[q]) < 23 + (150 - V[q + 1]) * 0.25 && V[q + 6] > u0 && V[q + 6] < uc && V[q + 7] > v0 && V[q + 7] < v1) W[q + 6] = 2 * uc - V[q + 6]; }   // (its body only: not the crown, the clapper, the posts of the frame)
   }
   let J = I;
   if (o.drop) {   // o.drop(x, y, z) in the model's own units: triangles whose middle it accepts are left out (the cart's melted shafts - props3.js builds real ones)
