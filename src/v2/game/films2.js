@@ -255,7 +255,7 @@ export const PAGES = {
   'p2.grille_look': (d, h) => (Math.hypot(h.x - 4060, h.z - 1130) > 260 ? [] : [[[4040, 110, 958], [4036, 109, 968], [3954, 92, 1250], [3954, 92, 1250]]]),   // the glass and he before the door that is not in it
   'p2.corridor_east': (d) => { if (d.sc.area?.id !== 'convent_now') return []; return [atGlass(d, 4560, () => inGlass(d))]; },
   'p2.maid_refused': (d, h) => { if (d.sc.area?.id !== 'convent_now') return []; const m = Math.abs(h.x - 4560) < Math.abs(h.x - 5000) ? 4560 : 5000; return [atGlass(d, m)]; },
-  'p2.chapel_wind': () => [null, [[7180, 120, 900], [7196, 118, 912], [7540, 96, 1120], [7540, 96, 1120]]],   // the door in its thorns
+  'p2.chapel_wind': (d) => [null, [[7180, 120, 900], [7196, 118, 912], [7540, 96, 1120], [7540, 96, 1120], { see: [7640, 1270], on: () => { if (d.sc.area?.id === 'convent_now') d.beside(7400, 984); } }]],   // the door in its thorns
   'p2.stilled_enter': (d) => [null, [[7700, 120, 960], [7708, 119, 966], [7930, 74, 1130], [7930, 74, 1130], { see: [8060, 1100] }], null, null],
   'p2.bride_sent.1': (d) => { lastMarks(d); return [
     WINDOW,
