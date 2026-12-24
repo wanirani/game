@@ -3,3 +3,22 @@
 
 (17:24) So far no finding. PASS: play_seedrun 180 of 180 equal · story_check 1, 2 and 4: 0 errors, 0 warnings. The walk on foot runs (road, fog and first fight done, 0 helps).
 verify1_worst, read in the frozen tree: in = P0 (cart_near 60,940,1380,520) · P8 all three parts (ui/model.js placeOf, storyhost section) · P9 both lines · L8 「나무다리가 탔다」 · L9 (area 「서쪽 들판」) · L12 (the pot on Hadwin's breast, films4.js:91) · P-G1. In the page still to be seen by me: P0, P8, P9.
+
+(17:36) **POINT 2, THE WALK ON FOOT: PASS.** e_card_r2_open -> ev6_rail (minute 257), 70 beats, **0 helps, 0 page errors, 2 falls** (stair_armor / rail), 23 min of game clock, 170 saves. Folder /tmp/claude-0/v4/verify2/walk (table.md, state.json, saves).
+Seconds by the game's clock (bot; talk is skipped at once, so only WALK and FIGHT can be judged) against the sheet's table:
+| stretch | walk is / sheet | fight is / sheet | |
+|---|---|---|---|
+| 210-213 | 280 / 24 | - | 236 s of it are the bot's own test of the shut gate |
+| 213-218 | 19 / 40 | 48 / 23 | second fog: the bot waits with ghosts awake |
+| 218-222 | 34 / 62 | 16 / 16 | |
+| 222-228 | 21 / 78 | 39 / 26 | over by half: 10 corpses |
+| 228-231 | 9 / 34 | 40 / 26 | over by half: two smiths, he lost 116 of 200 there |
+| 231-235 | 118 / 40 | 18 / 14 | bot's way at the still fire and the stair, to be looked at by hand |
+| 235-239 | 22 / 46 | 21 / 45 | |
+| 239-247 | 168 / 84 | 59 / 58 | the anvil: 31 + 31 + 62 s for three blows, to be looked at by hand |
+| 247-251 | 20 / 52 | 24 / 17 | |
+| 251-257 | 38 / 44 | 136 / 28 | Bern and the smith on the rail: 102 s with one fall; to be repeated |
+Health: 186 at the yard, 70 after its two smiths, 58 after Rolf, 22 after gate_rush, 2 before the stair armour. The bot rests nowhere (hub_rest exists); a bad player comes to the gate with a third.
+PASS in Node (frozen tree): story_walk4 · play_rules 350 · bran_rules 45 · call_rules 52 · forge_rules 173 · world_folds --check · world_gorge · marks_check · fog_free_test 24 ways with an empty moon (P10 of verify1).
+world_validate: 4 errors in the frozen tree, all two foes: west_now ghost (840,640) in the wall of z 664, west_past corpse (1070,1300) in the blocker of z 1284. **In the LIVE tree both are already moved** (826,590 and 1080,1220): nothing to do.
+POINT 5, Node, captain, 20 seeds: story 70 / 95 / 100 % won, 225 / 179 / 170 s · normal 5 / 80 / 80 %, 163 / 152 / 157 s · red 0 / 50 / 75 %. Same numbers as GARETH's. Aim 170-210 s and usual <= 95 %: he is 20 s short and hard for the beginner at normal (5 % a try, 129 % health lost). HOLD / tune.md.

@@ -39,7 +39,7 @@ export function install5() {
   /** the three parts of him by his own rules (HOLD): a charge that Bran's shield meets, the first lock, the second lock. His health is set by hand, the words come from the rules' own events */
   C.part = (what) => {
     const S = sc.sim, e = S.enemies.find((q) => q.kind === 'gareth' && !q.dead && q.state !== 'dead'), c = S.cap; if (!e || !c) return 'gone'; if (!e.active) { C.put(e.x, e.z, 150, 240); return 'asleep'; }
-    if (what === 'clasp') { if (e.state === 'attack') S._cancelAttack(e, 0.1); e.def.onGuard(S, e, { charge: true }, 'ally', 'block'); } else { c.opened = true; e.hp = Math.round(e.def.hp * (what === 'two' ? 0.6 : 0.25)); } return 'set';
+    if (what === 'clasp') { if (e.state === 'attack') S._cancelAttack(e, 0.1); e.def.onGuard(S, e, { charge: true }, 'ally', 'block'); } else { c.opened = true; e.hp = Math.floor(e.def.hp * (what === 'two' ? 0.6 : 0.25)); } return 'set';
   };
   C.putAway = () => { for (const e of sc.sim.enemies) if (e.kind === 'gareth' && !e.dead) { e.dead = true; e.state = 'dead'; e.active = false; } };
   C.twins = () => { const L = [], P = sc.people.list.filter((p) => p.on).map((p) => p.def.model ?? p.id); for (const m of new Set(P)) { const Q = sc.people.list.filter((p) => p.on && (p.def.model ?? p.id) === m); if (Q.length > 1 && !/villager|smith|carter/.test(m) && Q.some((a, i) => Q.some((b, j) => j > i && Math.hypot(a.x - b.x, a.z - b.z) < 900))) L.push(m); }   // (twice within one picture: Osvin at the gate and Osvin at the anvil are never seen together)

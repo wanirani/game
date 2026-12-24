@@ -692,7 +692,7 @@ export default class V2Game extends Scene {
   /** PIECE 4: whom a foe may go for besides the hunter: the people of this place the rules may ask for (play/guests.js, the smith's clock in play/movers.js). Made once a Sim; _guestTick keeps their place */
   _guests() {
     const S = this.sim, H = this.host; if (!S || !H || !(H.piece >= 4) || !S.guests || !this.people) return; S.guests.length = 0;
-    for (const p of this.people.list) { const id = p.id === 'bran' && p.waits !== true ? 'bran' : p.id === 'hadwin1' ? 'smith' : p.id === 'osvin' || p.id === 'osvin_forge' ? 'osvin' : null; if (id !== null && this.area.id.startsWith('forge_')) S.guests.push({ id, x: p.x, z: p.z, r: 18, on: false, p }); }
+    for (const p of this.people.list) { const id = p.id === 'bran' && (p.waits !== true || !H.flag('p4_bran_free')) ? 'bran' : p.id === 'hadwin1' ? 'smith' : p.id === 'osvin' || p.id === 'osvin_forge' ? 'osvin' : null; if (id !== null && this.area.id.startsWith('forge_')) S.guests.push({ id, x: p.x, z: p.z, r: 18, on: false, p }); }
   }
   _guestTick() { const G = this.sim.guests; for (let i = 0; i < G.length; i++) { const g = G[i], p = g.p; g.on = p.on; g.x = p.x; g.z = p.z; } }
   /** what fills the cells of the one who is played, carried over a load: the hunter's resonance, Sera's (sim.duo), PIECE 4: Bran's rays (sim.bran) */
