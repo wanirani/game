@@ -295,7 +295,7 @@ GDD §4 ②, line 164: that night the mirror room's shutters are propped with a 
 
 | attack (`atk.id` · label) | clip | wind-up → strike → recover (s) | shape · floor mark | damage · guard | the player's answer |
 |---|---|---|---|---|---|
-| `lash` 가시 채찍 | a lash | 0.6 → 0.2 → 0.6 | a box 320 long × 70 wide along her facing (`mark.box`) | 14 · can be guarded · **can be parried** | step aside — or parry: **the two whips tie** (0.12 s, the line between them taut and lit); 「공격」 held in the next 0.6 s pulls her into reach, gauge +40 (`tie`) |
+| `lash` 가시 채찍 | a lash | 0.6 → 0.2 → 0.6 | a box 320 long × 70 wide along her facing (`mark.box`) | 14 · can be guarded · **can be parried** | step aside — or parry: **the two whips tie** (0.12 s, the line between them taut and lit); 「공격」 held in the next 1.2 s (12-24: 0.6 was over before anybody had read what to press; the words stand over the whips at every tie) pulls her into reach, gauge +40 (`tie`) |
 | `bloom` 핏빛 장미 | raising the cup | 0.8 → burst → 0.5 | three circles r 60, 0.25 s apart: under his feet, then where he is heading | 12 each · cannot be guarded | keep moving; roll out |
 | `waltz` 피의 왈츠 | a waltz turn | **the whole dance is drawn first as a chain of small rose footprints**; then three steps, each full circle blooming one step ahead: mark 0.5 → r 120; curtsey 0.6 = **the opening** | three circles | 16 · can be guarded | walk her dance backwards, strike in the curtsey |
 | `step` 거울 걸음 | — | 0.5 untouchable into the nearest **dark** mirror → 1.2 s gone → out of another behind a floor mark (r 90, shown 0.6) with a `lash` | the mark before the mirror she will leave | as `lash` | stand off that mirror — or **light it: a lit mirror refuses her, 1.4 s stagger** |

@@ -610,7 +610,7 @@ Falls over all of them, candles and all (the bride not counted): normal 2.1 · 1
 
 **ONE LIGHT, ONE MIRROR.** `castLight` lights only the nearest dark mirror (candles as before: all in reach). In her room they hang 170 apart and a light is 220 wide: without this two calls lit all four.
 
-**States** (`e.state`) beside the usual: `sink` (0.5 s into the glass, `e.alpha` 1 to 0) · `gone` (1.2 s) · `tied` (0.6 s) · `age` (1.2 s). `e.hid`: nobody can see or strike her.
+**States** (`e.state`) beside the usual: `sink` (0.5 s into the glass, `e.alpha` 1 to 0) · `gone` (1.2 s) · `tied` (1.2 s: with 0.6 nobody could read what to press; the scene writes it over the whips at every event `tie`) · `age` (1.2 s). `e.hid`: nobody can see or strike her.
 **Clips asked for**: `float_idle hit_light stun bride_lash bride_cup bride_waltz bride_drain bride_bind bride_kneel bride_rise bride_age`.
 
 **Events** (each once; the plain object is `{ id: 'elsebeth' }`): `bossClamp {id}` health stopped at half (at most every 4 s) · `bossAge e` · `refused (e, lit)` a mirror lit near her or a lit mirror threw her back · `glassIn / glassOut (e, x, z)` · `tie {id}` · `pull (e, 'in', hero)` · `bossBind {id}` · `bindBurn (e, thornsLeft 1..0)` · `bossUnbind {id}` · `mark (m, 'print' | 'on' | 'burst' | 'off')` · and `kneel`, `bossStagger`, `knell`, `bossDown` as the queen's.
@@ -686,7 +686,7 @@ The rules and the body are there; **the game does not play her yet** (`can:playA
 
 A press while he is being thrown back is kept (`sim.rb.keep`, 0.5 s) and rings when he is free. It fills no gauge and no push goes over an edge or into a thing. The long press is as before. Sera has no bell.
 
-**The great blow** (`TUNE.ult`; `on: false` = the game before, bit for bit). `inp.ult` with every whole cell full, on the ground, whenever a call could go - and out of guard, of the end of a blow, of a held charge, of being hurt. The moon is spent at the press.
+**The great blow** (`TUNE.ult`; `on: false` = the game before, bit for bit). `inp.ult` with three cells full (`TUNE.ult.cells`; the moon stays three cells wide when the second road bell gives him a fourth: that one is one light of Sera's that does not put the moon out), on the ground, whenever a call could go - and out of guard, of the end of a blow, of a held charge, of being hurt. Three cells are spent at the press.
 
 | s after the press | beat | worth × `dmgBase` |
 |---|---|---|

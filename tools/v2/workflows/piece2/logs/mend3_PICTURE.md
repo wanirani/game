@@ -3,3 +3,5 @@
 04:15 numbers at the head, small bars at the head, no small bar for bosses, pale lost piece, plate word + sparks, silhouette = own body, foes behind roofs, turned shots blue/gold: in, looked at queen_low past_street elite arena square
 04:18 item 4 turned bolt flies back as a streak, tail thins out; item 6 portraits dim, bride's edge: in
 04:19 item 7 lesson goes 1.5 s after readable in a fight / at once when done; locked ghost looked at: readable
+04:23 item 8 slam: rings start apart, no white patch: looked, good
+04:24 item 8 bell ring no longer broken on the coffins: looked, good; now item 5 (well)

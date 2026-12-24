@@ -244,7 +244,7 @@ Existing (ENGINE_API §6): `area.enter {area}` · `section.enter {id, from}` · 
 
 A line with a blank says which particle follows it: `{name}{을}`, `{title}{이}`, `{x}{은}`, `{x}{과}`; `fill()` writes the one that the word asks for (을/를, 이/가, 은/는, 과/와; a digit at the end counts as it is read). `story_check.mjs` refuses a `toast`, a `tip` or a `gone` that is not a whole polite sentence.
 
-**`TEXT.first`** (12-24): `{ echo, call: { action, label, tip } }` — what the short bell and the light do, told once each, the first time he uses them before the story has taught them (`storyhost.js firstUse`; kept in `save.scr.first`). One or two whole sentences in 합니다체, two lines of the lesson panel at most.
+**`TEXT.first`** (12-24): `{ id: { action, label, tip } }` — what a player has to know the moment it happens, told once each in a game (`storyhost.js firstUse`; kept in `save.scr.first`; the id at most 11 letters). `echo`, `call`: the first short bell, the first light, before the story has taught them. `violet`: the first blow no guard stops, wound up within 400 px of him. `hurt`: his first wound. `jars`: hurt at 45 % of his health or less with a whole jar within 520 px, when he has never taken a red piece. `heal`, `mote`: his first red piece, his first blue drop. One or two whole sentences in 합니다체, 48 wide at most (two lines of the lesson panel); `action: null` = nothing to press, `label` = the thing's name, its picture in `ui/hud.js LESSON_SPRITE`.
 
 ## 7. Items · objectives
 

@@ -2,8 +2,10 @@
 //   FILMS2[name] = (dir, hero) -> pictures of a film.
 //   PAGES[set of the dialogue] = (dir, hero) -> [picture of page 1, …] = [eye from, eye to, look from, look to, { hero, act, secs, on }] · 'keep' = the picture before stays ·
 //   null = the director looks for a place himself (stagecam.js). The function runs once, under the cut to the first page: marks and seats are taken in it.
+//   MEND 3: TO[set] = { number of the page (from 0): who is spoken to } where the director could not know it; an option { see: [x, z] } turns the speaker to the thing he names.
 // Everything looks north. Nothing the story needs may live in here.
 
+import { TAVERN_PAGES } from './tavern.js';   // MEND 3 (PEOPLE): Edmund's table
 /** v held between a and b */
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 const snd = (d, n, v) => { try { d.host.api.sound(n, v); } catch { /* no audio */ } };
@@ -48,6 +50,32 @@ const glassBack = (g) => { if (g && g.held === true) { g.held = false; g.clear()
 // MEND 3 (a table must read as a table): from the free corner of the room, so that bench, knees, shoes and the end of the board are seen; from the board's end one looked along the planks and both were cut off at the hip
 const INN_TWO = [[656, 79, 18], [650, 78, 28], [534, 46, 262], [534, 46, 262]], INN_FIRE = [[700, 70, 200], [694, 69, 202], [500, 45, 238], [500, 45, 238]];
 const inn = (d) => { if (d.sc.area?.id !== 'inn_now') return; d.mark(502, 160, 502, 262); d.sit(502, 212, 0, 1); d.seatFor('sera', 500, 312, 0, -1, 'bowl'); d.put('marta', 604, 330, 566, 150); const m = d.sc.people.byId('marta'); if (m) m.turns = false; };   // (she stays with her face to the table; she used to turn her back on her last line)
+
+// ───────── MEND 3: somebody stands in the glass of the corridor ─────────
+/** the photograph of that night with a dim shape in it: a veil, a pale face, two eyes that look out. All the corridor's glasses move to the one canvas (one texture of glasses is drawn in a frame); when the talk is over they are photographs again */
+const FIGURE = 'm3';
+const inGlass = (d) => {
+  const g = d.sc.glass, f = g && g.list.find((q) => q.id === FIGURE), im = f && f.src && f.src.im; if (!im || d.sc.area?.id !== 'convent_now') return;
+  const W = 192, H = 336, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  ['m1', 'm2', 'm3', 'm4'].forEach((id, i) => {
+    x.drawImage(im, i * W, 0, W, H, 0, 0, W, H);
+    if (id === FIGURE) {
+      const X = 100, Y = 128, soft = (r, a, b) => { const q = x.createRadialGradient(X, Y, 2, X, Y, r); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
+      x.filter = 'blur(1.6px)'; x.fillStyle = 'rgba(16,14,22,.94)'; x.beginPath(); x.moveTo(X, Y - 44); x.bezierCurveTo(X + 34, Y - 42, X + 30, Y + 6, X + 40, Y + 46); x.bezierCurveTo(X + 54, Y + 84, X + 52, Y + 150, X + 58, H); x.lineTo(X - 58, H); x.bezierCurveTo(X - 52, Y + 150, X - 54, Y + 84, X - 40, Y + 46); x.bezierCurveTo(X - 30, Y + 6, X - 34, Y - 42, X, Y - 44); x.fill();
+      x.fillStyle = soft(30, 'rgba(214,226,240,.95)', 'rgba(120,140,170,.55)'); x.beginPath(); x.ellipse(X, Y, 16.5, 23, 0, 0, 7); x.fill();
+      x.fillStyle = 'rgba(196,204,216,.5)'; x.beginPath(); x.moveTo(X - 19, Y + 24); x.quadraticCurveTo(X, Y + 44, X + 19, Y + 24); x.lineTo(X + 25, Y + 60); x.quadraticCurveTo(X, Y + 74, X - 25, Y + 60); x.fill();
+      x.filter = 'blur(.7px)'; x.fillStyle = 'rgba(18,16,26,.9)'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(X + s * 7, Y - 2, 4.4, 2.9, 0, 0, 7); x.fill(); } x.fillRect(X - 5, Y + 12, 10, 1.6); x.fillRect(X - 1, Y + 1, 2, 6);
+      x.fillStyle = 'rgba(190,225,255,1)'; for (const s of [-1, 1]) { x.beginPath(); x.arc(X + s * 7, Y - 2, 1.5, 0, 7); x.fill(); } x.filter = 'none';
+    }
+    g.picture(id, c);
+  });
+  d.undo = () => { g.clear(); };
+};
+
+/** whom a line is said to, where the director could not know it: set -> { page from 0: id } */
+export const TO = {
+  'elise.asleep': { 1: 'elise' }, 'church.meet': { 4: 'elise' }, 'tower.top': { 1: 'elise' },
+};
 
 export const FILMS2 = {
   // the broken bridge: fog and wind, low behind him, and up to the post that waits without a bell
@@ -211,9 +239,17 @@ export const PAGES = {
   'p2.table_past': (d) => { supper(d); const two = [[7924, 63, 1038], [7932, 62, 1042], [8170, 44, 1108], [8170, 44, 1108]] /* (past the end of the board: bench, knees and boots are seen) */, her = [[8070, 67, 1050], [8074, 66, 1056], [8142, 56, 1164], [8142, 56, 1164]], he = [[8098, 73, 1163], [8101, 72, 1159], [8148, 60, 1056], [8148, 60, 1056]]; return [
     [[8170, 69, 1060], [8174, 68, 1064], [8246, 58, 1166], [8246, 58, 1166], { near: 34 }], her, two, [[8093, 85, 1058], [8095, 84, 1062], [8139, 60, 1155], [8139, 60, 1155]] /* her hands and the cord in them, the bowl whole */, he, 'keep', her,
   ]; },
+  // MEND 3: what a line names stands in its picture
+  'p2.gate_held': (d) => { if (d.sc.area?.id !== 'rosehill_past') return []; return [[[694, 108, 1722], [692, 106, 1732], [650, 86, 1970], [650, 86, 1970]]]; },   // under the arch, the watch on the wall not over its tiles
+  'p2.grille_look': (d, h) => (Math.hypot(h.x - 4060, h.z - 1130) > 260 ? [] : [[[4040, 110, 958], [4036, 109, 968], [3954, 92, 1250], [3954, 92, 1250]]]),   // the glass and he before the door that is not in it
+  'p2.corridor_east': (d) => { if (d.sc.area?.id !== 'convent_now') return []; d.mark(4400, 1112, 4560, 1262); d.beside(4482, 1166); return [[[4716, 108, 1022], [4708, 107, 1030], [4506, 92, 1216], [4506, 92, 1216], { see: [4560, 1262], on: () => inGlass(d) }]]; },
+  'p2.maid_refused': (d, h) => { if (d.sc.area?.id !== 'convent_now') return []; const m = Math.abs(h.x - 4560) < Math.abs(h.x - 5000) ? 4560 : 5000; d.mark(m - 160, 1112, m, 1262); d.beside(m - 78, 1166); return [[[m + 156, 108, 1022], [m + 148, 107, 1030], [m - 54, 92, 1216], [m - 54, 92, 1216], { see: [m, 1262] }]]; },
+  'p2.chapel_wind': () => [null, [[7180, 120, 900], [7196, 118, 912], [7540, 96, 1120], [7540, 96, 1120]]],   // the door in its thorns
+  'p2.stilled_enter': (d) => [null, [[7950, 112, 830], [7950, 110, 842], [7945, 72, 1120], [7945, 72, 1120], { see: [8060, 1100] }], null, null],
   'p2.bride_sent.1': (d) => { lastMarks(d); return [
     WINDOW,
     [[10654, 108, 832], [10660, 102, 858], [10668, 79, 1070], [10670, 79, 1070]],
     [[10646, 130, 796], [10648, 126, 812], [10656, 80, 1050], [10656, 79, 1050]],
   ]; },
+  ...TAVERN_PAGES,
 };

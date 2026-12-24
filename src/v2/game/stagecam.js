@@ -12,7 +12,7 @@ import { groundAt, sectionAt } from '../b/world.js';
 import { shake as shakeSetting } from '../title/settings.js';
 import { input } from '../../core/input.js';
 import { FILMS } from './films.js';
-import { PAGES, lastPlace } from './films2.js';   // PIECE 2: talks whose pictures are set by hand, page by page
+import { PAGES, TO, lastPlace } from './films2.js';   // PIECE 2: talks whose pictures are set by hand, page by page
 import { FONTS } from '../ui/draw.js';
 import { activeSlot } from './saveslots.js';
 import { sampleClip } from './anim.js';
@@ -66,6 +66,7 @@ export class StageCam {
     this.pn = { e: null, x: 0.5, z: 0.5, dx: 0.001, dz: 0.001 };
     this.held = { e: null, a3: null, x: 0.5, z: 0.5, dx: 0.001, dz: 0.001, up: 0.001, t: 0.5 };      // a boss that has been sent stays until her last word is said
     this.hush = 1.001;      // the beams of her mirrors and what they lay on the floor: turned down while anybody speaks (nightfx.js)
+    this.undo = null;      // what a set picture changed in the world (a figure in a glass): put back when the talk lets go
     this.actT = 0.5; this.nodT = 0.5; this.lines = 0; this.heroClips = null; this.look = 0.5;
   }
   get on() { return this.mode !== ''; }
@@ -211,7 +212,7 @@ export class StageCam {
     if (this.dimN) this._halos(null, 1);
     const L = this.sc.people?.list ?? []; for (let i = 0; i < L.length; i++) { const p = L[i]; p.act = null; p.face = null; p.eye = null; }
     const ha = this.sc.heroA; if (ha && ha.anim.clips !== ha.asset.clips) ha.anim.clips = ha.asset.clips;
-    this.S = null; this.L = null; this.cast.length = 0; this.free = false; this.d = null; this.sh = null; this.set = null; this.setKey = '';
+    this.S = null; this.L = null; this.cast.length = 0; this.free = false; this.d = null; this.sh = null; this.set = null; this.setKey = ''; const U = this.undo; if (U !== null) { this.undo = null; try { U(this); } catch { /* a picture in a glass */ } }
   }
   // ───────── who speaks to whom ─────────
   _body(id) {
@@ -239,6 +240,8 @@ export class StageCam {
     if (this.setKey !== q.k || this.set === null) { this.setKey = q.k; try { this.set = M(this, this.sc.sim.hero); } catch (e) { this.set = null; console.warn('[v2g] pictures of ' + q.k + ':', String(e?.message ?? e)); } }
     const P = this.set?.[q.i] ?? undefined; return typeof P === 'function' ? P() ?? undefined : P;   // (a function: worked out when its page comes, from where the two stand by then)
   }
+  /** MEND 3: to whom this line is said when the director could not know it (films2.js TO: set of the dialogue -> { number of the page: id }) */
+  _toOf(d) { this._keys(); const q = this.keyOf.get(d.who + '|' + d.text); return (q === undefined ? undefined : TO[q.k]?.[q.i]) ?? ''; }
   /** he stands there now, looking at (fx, fz): under a cut only */
   mark(x, z, fx, fz) {
     const sc = this.sc, h = sc.sim.hero; h.x = x; h.z = z; h.vx = 0; h.vz = 0; const gy = groundAt(sc.W, x, z, h.y + 30); if (Number.isFinite(gy)) h.y = gy; h._px = x; h._py = h.y; h._pz = z; sc.visY = sc.visYP = h.y; sc._whipReset = true;
@@ -317,7 +320,8 @@ export class StageCam {
     let S = this.cast.find((b) => b.id === d.who) ?? null; if (!S && d.who && this.kindOf === 'say') { S = this._body(d.who); if (S) this.cast.push(S); }
     const was = this.S; let L = null;
     if (S && this.kindOf === 'say') {
-      if (was && was !== S && this._dist(was, S) < 340) L = was; else if (was === S && this.L) L = this.L;
+      const to = this._toOf(d); this.toOn = to !== ''; if (to !== '') { L = this.cast.find((b) => b.id === to) ?? null; if (L === null) { L = this._body(to); if (L !== null) this.cast.push(L); } if (L === S || (L !== null && this._dist(L, S) > 430)) L = null; }   // MEND 3: the line names whom it is spoken to
+      if (L !== null) { /* the one it is said to */ } else if (was && was !== S && this._dist(was, S) < 340) L = was; else if (was === S && this.L) L = this.L;
       if (!L) { let bd = 340; for (const b of this.cast) if (b !== S) { const q = this._dist(b, S); if (q < bd) { bd = q; L = b; } } }
     }
     if (!S && this.kindOf === 'say') this.kindOf = 'voice';   // (a voice without a body: both who hear it)
@@ -326,7 +330,7 @@ export class StageCam {
     if (st !== undefined && st !== null) {   // PIECE 2: the picture of this page is set
       this.pend = false; this.kindOf = this.kindOf === 'voice' && d.who !== 'narrator' ? 'say' : this.kindOf; if (open) this._faces(true);
       if (st === 'keep' && this.sh !== null) { this._did(d, 'keep'); return; }
-      if (st !== 'keep' && st !== this.sh) { this._geom(); const E = this.E, a = st[0], l = st[2]; this.sh = st; E[7] = l[0]; E[8] = l[1]; E[9] = l[2]; E[10] = Math.hypot(l[0] - a[0], l[1] - a[1], l[2] - a[2]); if (st[4]?.on) st[4].on(this); this.kind = 'set'; this.free = true; this.cut = true; this.cutT = 0; this.shotT = 0; this.nCut++; this.drift[0] = this.drift[1] = 0; this.at = null; this._halos(this.S ?? { x: l[0], z: l[2] }, 0.42); }
+      if (st !== 'keep' && st !== this.sh) { this._geom(); const E = this.E, a = st[0], l = st[2]; this.sh = st; E[7] = l[0]; E[8] = l[1]; E[9] = l[2]; E[10] = Math.hypot(l[0] - a[0], l[1] - a[1], l[2] - a[2]); if (st[4]?.on) st[4].on(this); if (st[4]?.see) this._faces(true); this.kind = 'set'; this.free = true; this.cut = true; this.cutT = 0; this.shotT = 0; this.nCut++; this.drift[0] = this.drift[1] = 0; this.at = null; this._halos(this.S ?? { x: l[0], z: l[2] }, 0.42); }
       this._did(d, 'set'); return;
     }
     this.sh = null;
@@ -408,12 +412,13 @@ export class StageCam {
     const S = this.S, L = this.L, h = this.sc.sim.hero;
     for (const b of this.cast) {
       let o = b === S ? L : S; if (o === null && b.k === 'person') for (const q of this.cast) if (q.k === 'hero') o = q;   // (he calls across the yard: he looks at whom he calls)
+      const see = b === S && this.sh !== null ? this.sh[4]?.see : undefined; if (see !== undefined) { if (this.see === undefined) this.see = { x: 0, y: 0, z: 0, k: '' }; this.see.x = see[0]; this.see.z = see[1]; o = this.see; }   // MEND 3: he speaks of a thing: he is turned to it
       if (!o || o === b) continue;
       let dx = o.x - b.x, dz = o.z - b.z, l = Math.sqrt(dx * dx + dz * dz); if (l < 6 || l > 900) continue;
       let veil = false; if (b.k === 'person' && b.p.id === 'sera' && dx > 0 && dz / l > -0.7) { dx = dx / l + 0.12; dz = dz / l - 0.66; veil = true; l = Math.sqrt(dx * dx + dz * dz); }   // PIECE 2 (S5): from the left of him her veil stood between her face and the picture: a quarter turn towards the room (her eyes stay on him)
       if (b.k === 'hero') { if (this.host.walk) continue; const c = h.dirX * dx / l + h.dirZ * dz / l; if (now || c < 0.86) { h.dirX = dx / l; h.dirZ = dz / l; if (h.facing !== undefined && Math.abs(h.dirX) > 0.25) h.facing = h.dirX < 0 ? -1 : 1; if (now) { b.a3.dx = h.dirX; b.a3.dz = h.dirZ; } } }
       else if (b.k === 'person') {
-        const p = b.p; p.eye = o.k === 'hero' ? h : o.k === 'person' ? o.p : o.e; if (!p.turns) continue;
+        const p = b.p; p.eye = o.k === 'hero' ? h : o.k === 'person' ? o.p : o.k === '' ? o : o.e; if (!p.turns) continue;
         const c = p.a3.dx * dx / l + p.a3.dz * dz / l; if (now || c < 0.86 || !p.face) { p.face = p.face ?? { x: 0, z: 0 }; p.face.x = veil ? b.x + dx * 200 : o.x; p.face.z = veil ? b.z + dz * 200 : o.z; } if (now) { p.a3.dx = dx / l; p.a3.dz = dz / l; }
       }
     }
@@ -460,7 +465,7 @@ export class StageCam {
   _want() {
     if (this.kindOf === 'thought') return 'side'; if (this.kindOf === 'narrator' || this.kindOf === 'sign' || this.kindOf === 'voice') return this.S && this.L ? 'two' : 'side';
     if (!this.L) return this.kind === 'close' ? 'near' : 'close'; if (this.S.hy - this.S.y < 78) return 'two';   // (she kneels: he would stand in every near picture without a head)
-    if (this.sinceTwo >= 5) return 'two';
+    if (this.sinceTwo >= 5 || this.toOn === true) return 'two';
     return this.kind === 'over' ? 'close' : this.kind === 'close' ? 'over' : this.nCut % 4 === 3 ? 'close' : 'over';
   }
   /** search a place for the picture `kind`; when there is none, the next best kind; when there is none at all the picture that is up stays */
