@@ -136,3 +136,9 @@ in, 15:21, engine: L4 (movers.js as written; strip in the game to follow)
 - 「세 번째 공격은 빛이 커서 작은 적을 가립니다」: nothing in the strips hides a small foe.
 - 「움직임 자체가 스피디함이 없어 느린 느낌」: ways 3 to 8 s, the stone 0.6 s to lean and 0.9 s to fall, no wait for a scene. Good.
 in, 15:34, engine: L13 (the four lines)
+
+## BATCH 7 (15:36 UTC): A COPY OF THE LIVE TREE OF 15:28, seven still pictures (look/h.jpg, fold_open)
+- Good now: yard tonight (torn walls, gate and second ring behind, red stair: one great thing), bell mark on the lying stone and on the seat stone (L5, L5b), Hadwin I beside his anvil (L10), hub, hall. No page error.
+- **L14 (UGLY, weight, once) main session / FORGE-A:** ranch tonight from 560,1500: env 69,243 triangles (stop 60,000, limit 76,000; my measurement of the frozen copy with my own L1 was 54,467). The torn walls of the fort are seen from there at full detail. Proposal: far form of the walls for road, ranch and slope, or a check with world_folds at this place.
+- MY SET-UP, no finding: the picture `yo` (1000,2420 with the slab) is a point in the ditch without floor.
+- Both logs joined in verify1_worst.md (15:34). My waiting scripts are ended, scratch copy `live/` removed.

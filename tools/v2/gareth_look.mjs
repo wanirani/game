@@ -15,7 +15,7 @@ const ACTS = [
   ['back', 8, 9, (G) => { G.set(1500, 1950, 130, 0, 1); G.S().cap.must = true; G.e.cd = 0; G.tick(4); }],
   ['cut', 9, 12, at('cut', 1420, 1900, 120, 0)], ['cut_s', 9, 12, at('cut', 1500, 1800, 0, 120)], ['chop', 13, 12, at('chop', 1350, 1900, 240, 0)], ['chop_s', 13, 12, at('chop', 1500, 1700, 0, 210)], ['shoulder', 7, 12, at('shoulder', 1420, 1900, 80, 0)],
   ['charge', 16, 10, at('charge', 1150, 2300, 420, 0)], ['charge_s', 14, 12, at('charge', 1300, 1650, 0, 420)], ['chain', 10, 12, at('chain', 1300, 2300, 340, 0, 2)], ['anvil', 12, 12, (G) => { G.set(1500, 2182, 0, 190, 2); G.e.dirX = 0; G.e.dirZ = -1; G.go('anvil'); }],
-  ['bran', 20, 10, (G) => { G.set(1150, 2300, 330, 0, 1); G.h().reso = 3; G.go('charge'); G.tick(20); G.key('skill'); }], ['bran_s', 20, 10, (G) => { G.set(1300, 1620, 0, 360, 1); G.h().reso = 3; G.go('charge'); G.tick(20); G.key('skill'); }],
+  ['bran', 20, 10, (G) => { G.set(1150, 2300, 330, 0, 1); G.h().reso = 3; G.go('charge'); G.tick(20); G.key('skill1'); }], ['bran_s', 20, 10, (G) => { G.set(1300, 1620, 0, 360, 1); G.h().reso = 3; G.go('charge'); G.tick(20); G.key('skill1'); }],
   ['parry', 14, 12, (G) => { G.set(1150, 2300, 300, 0, 1); G.go('charge'); G.until(() => G.e.phase === 'strike', 120); G.e.def.onGuard(G.S(), G.e, G.e.atk, 'hero', 'parry'); }],
   ['pillar', 12, 10, (G) => { G.set(1200, 1690, 300, 0, 1); G.go('charge'); G.e.dirX = 1; G.h().z += 140; G.tick(66); }],
   ['open', 14, 12, (G) => { G.set(1350, 1900, 84, 0, 1); G.go('charge'); G.until(() => G.e.phase === 'strike', 120); G.e.def.onGuard(G.S(), G.e, G.e.atk, 'ally', ''); G.hit = 22; }],

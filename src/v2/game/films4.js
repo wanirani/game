@@ -81,6 +81,7 @@ const relief = (id) => (d, h) => {
 /** he looks at a brother from two steps away, not from inside his armour */
 const apart = (d, h, id) => { const k = brother(d, id); if (k === null || Math.hypot(h.x - k.x, h.z - k.z) > 96) return; for (const [x, z] of [[-118, -24], [118, -24], [-100, -70], [100, -70], [-120, 30], [120, 30]]) if (d._stand(h, k.x + x, k.z + z, { y: h.y })) { d.mark(k.x + x, k.z + z, k.x, k.z); return; } };
 const with2 = (n, a, b, o) => (d) => hold(n, () => both(d, body(d, a), b.startsWith('=') ? brother(d, b.slice(1)) : body(d, b), o));
+const smith = (d) => both(d, body(d, 'hadwin1'), body(d, LEAD(d)), { dist: 230, up: 4 }), osvin = (d) => both(d, body(d, 'osvin'), body(d, 'hadwin1'), { dist: 260, up: 4 });
 const LEAD = (d) => (d.sc.heroId ?? 'kael');
 
 export const PAGES4 = {
@@ -89,7 +90,8 @@ export const PAGES4 = {
   'p4.rolf': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'))); }, 'p4.rolf_up': (d, h) => { apart(d, h, 'rolf'); return hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'), { dist: 270 })); },
   'p4.relief_rolf.1': relief('rolf'), 'p4.relief_ian': relief('ian'), 'p4.relief_dit': relief('dit'), 'p4.relief_bern.1': relief('bern'), 'p4.relief_loren': relief('loren'),
   // at the anvil that night: the smith at its west end, the hunter before him, Osvin behind the hunter's shoulder
-  'p4.smith': (d) => { d.mark(1306, 1990, 1388, 2092); const smith = () => both(d, body(d, 'hadwin1'), body(d, LEAD(d)), { dist: 230, up: 4 }); return [smith, () => both(d, body(d, 'osvin') ?? body(d, 'osvin_forge'), body(d, 'hadwin1'), { dist: 260, up: 4 }), 'keep', smith, 'keep']; },
+  'p4.smith': (d) => { d.mark(1306, 1990, 1388, 2092); return [() => smith(d), () => osvin(d), 'keep', () => smith(d), 'keep']; },
+  'p4.clasp': (d) => [() => smith(d), () => osvin(d), () => smith(d)],
   'p4.bran_seat': with2(7, 'bran', 'kael', { dist: 250, up: 4 }),
   'p4.scale_door': with2(1, 'bran', 'kael'),
   'p4.rail': (d, h) => { const b = body(d, LEAD(d)); return hold(1, () => both(d, b, b, { dist: 250, up: 8 })); },

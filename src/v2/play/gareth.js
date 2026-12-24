@@ -120,12 +120,16 @@ function tick(S, e, dt) {
   }
   if (S.hold !== true) clocks(S, e, dt, c, D, h); else if (c.open > 0) e.stagger = Math.max(e.stagger, c.open);
   const a = e.atk, op = c.open > 0 || c.broken, g = op ? 1 : c.knee > 0 || (a !== null && a.id === 'chop' && e.phase === 'recover') ? 0.8 : a !== null && e.phase === 'windup' ? 0.35 + 0.4 * e.tele : 0.18;
-  e.glow += (g - e.glow) * Math.min(1, 9 * dt); e.glowT += ((op ? 1 : 0) - e.glowT) * Math.min(1, (op ? 16 : 9) * dt); return false;
+  e.glow += (g - e.glow) * Math.min(1, 9 * dt); const w = !op ? 0 : c.broken ? 0.55 : c.open > c.openMax - 0.45 ? 1 : c.open < 0.7 ? 0.2 + 0.2 * Math.sin(c.open * 40) : 0.55;   // the fire leaps out of his collar, then burns lower (his head is seen), and flickers before it shuts
+  e.glowT += (w - e.glowT) * Math.min(1, (op ? 16 : 9) * dt); return false;
 }
 function clocks(S, e, dt, c, D, h) {
   if (S.meet === e) c.shoved = true; else if (c.shoved) { c.shoved = false; if (e.state === 'stagger') openClasp(S, e, TUNE.bran.meet.open, 'bran'); }
   if (c.open > 0) { c.open -= dt; if (e.stagger < c.open) { e.stagger = c.open; e.state = 'stagger'; } if (c.open <= 0) shut(S, e, c); }
   if (c.knee > 0) { c.knee -= dt; e.hauled = Math.max(0, c.knee); }
+  const A = S.ally; if (A !== undefined && A.on && A.mark !== null && A.state === 'stand') {   // on his sun he turns the shield to the captain, whoever called him from where
+    let x = e.x - A.x, z = e.z - A.z; const d = Math.sqrt(x * x + z * z) || 1; x /= d; z /= d; const k = A.dirX * x + A.dirZ * z, w = Math.min(1, 9 * dt); if (k < -0.9) { A.dirX = A.dirX - A.dirZ * w; A.dirZ = A.dirZ + A.dirX * w; } else { A.dirX += (x - A.dirX) * w; A.dirZ += (z - A.dirZ) * w; } const n = Math.sqrt(A.dirX * A.dirX + A.dirZ * A.dirZ) || 1; A.dirX /= n; A.dirZ /= n;
+  }
   if (c.rowT > 0) { c.rowT -= dt; if (c.rowT <= 0) c.row = 0; } if (c.wall > 0) c.wall -= dt;
   if (c.pt > 0) { const k = Math.min(dt, c.pt); c.pt -= dt; S.ex = c.px * k; S.ez = c.pz * k; S._emq(e); }
   if (c.part === 1 && c.opened && e.hp <= D.locks[0] * D.hp) on(S, e, c, 2); else if (c.part === 2 && c.opened && e.hp <= Math.round(D.locks[1] * D.hp) + 0.5) on(S, e, c, 3);
