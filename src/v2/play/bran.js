@@ -28,7 +28,7 @@ export function initBran(S) {
   S.meet = null;   // the foe that stands against his shield
   S.bran = {
     inp: { mx: 0.5, mz: 0.5, jump: false, jumpHeld: false, attack: false, attackHeld: false, dash: false, guard: false, lockNext: false, skill: false, bell: false, bellHeld: false, ult: false, src: null, set jumpUsed(v) { if (this.src !== null && this.src.jumpUsed === false) this.src.jumpUsed = v; } },
-    hero: null, was: null, rays: 0.5, held: false, bufG: 0.5, bufS: 0.5, bufB: 0.5, bufU: 0.5, tap: 0.5, cd: 0.5, ramCd: 0.5, dx: 0.5, dz: 0.5, px: 0.5, pz: 0.5, left: 0.5, wind: 0.5, blow: false,
+    hero: null, was: null, rays: 0.5, up: 0.5 /* what he has when he stands up after a fall (gareth.js) */, held: false, bufG: 0.5, bufS: 0.5, bufB: 0.5, bufU: 0.5, tap: 0.5, cd: 0.5, ramCd: 0.5, dx: 0.5, dz: 0.5, px: 0.5, pz: 0.5, left: 0.5, wind: 0.5, blow: false,
     ride: [null, null, null, null, null], rideN: 0, floor: false, touched: null, jolt: 0.5, joltX: 0.5, joltZ: 0.5, stop: 0.5, down: 0.5, anvil: 0, snd: -1,
     ringT: 0.5, ringR: 0.5, ringX: 0.5, ringY: 0.5, ringZ: 0.5, ringOn: false, ids: new Int32Array(SEEN), idN: 0,
     ux: 0.5, uz: 0.5, d0: 0.5, gap: 0.5, clock: 0.5, thrown: false, rest: false, heaveAt: 0.5, v: 0.5,
@@ -53,7 +53,7 @@ export function gustPassed(S) { if (S.kit.id === 'bran' && S.hero.guard) addRays
  */
 export function branHands(S, dt, inp) {
   const R = S.bran, h = S.hero, I = R.inp, B = S._buf, T = TUNE;
-  if (h !== R.hero) { if (R.hero !== null) R.rays = 0; R.hero = h; clearBran(S); }
+  if (h !== R.hero) { if (R.hero !== null) R.rays = R.up; R.hero = h; clearBran(S); }
   hideHis(S);
   const pG = !!inp.dash || B.dash, pS = !!inp.skill || B.skill, pB = !!inp.bell || B.bell, pU = !!inp.ult || B.ult, pA = !!inp.attack || B.attack, pJ = !!inp.jump || B.jump; B.dash = B.skill = B.bell = B.ult = false;
   I.src = inp; I.mx = inp.mx || 0; I.mz = inp.mz || 0; I.jump = !!inp.jump; I.jumpHeld = !!inp.jumpHeld; I.attack = !!inp.attack; I.lockNext = !!inp.lockNext;
@@ -343,7 +343,7 @@ function oathTick(S, h, dt, t0, t, moving) {
   if (!R.run && t >= O.run[0]) { R.run = true; S.emit('oath', h, 'run', 0, h.x, h.y, h.z); }
   if (R.run && !R.hammer) {
     R.front = O.far * Math.min(1, (t - O.run[0]) / (O.run[1] - O.run[0]));
-    for (let i = 0; i < E.length; i++) { const e = E[i]; if (h.hitIds.has(e.id) || !there(S, e) || !ahead(S, e, h, R.front)) continue; h.hitIds.add(e.id); if (e.def.fade != null) { e.revealT = Math.max(e.revealT, 2); e.solid = true; } farHit(S, e, WALL, O.wallMv, h.dirX, h.dirZ); }
+    for (let i = 0; i < E.length; i++) { const e = E[i]; if (h.hitIds.has(e.id) || !there(S, e) || !ahead(S, e, h, R.front)) continue; h.hitIds.add(e.id); if (e.def.fade != null) { e.revealT = Math.max(e.revealT, 2); e.solid = true; } if (e.def.onOath !== undefined) e.def.onOath(S, e); farHit(S, e, WALL, O.wallMv, h.dirX, h.dirZ); }
   }
   if (!R.hammer && t >= O.hammer) {
     R.hammer = true; S.U.freeze = false; S.emit('oath', h, 'hammer', 0, h.x, h.y, h.z); R.stop = Math.max(R.stop, O.still); S.stop = Math.max(S.stop, O.still); R.down = Math.max(R.down, 14);

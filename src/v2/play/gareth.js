@@ -24,9 +24,11 @@ const ANVIL = A({ id: 'anvil', label: '모루 치기', clip: 'cap_anvil', range:
 const BURN = A({ id: 'burn', dmg: 10, guard: 'break', parry: false, windup: 0, strike: 0, recover: 0, str: 'L', knock: 60, weapon: 'blunt' }), RIM = A({ id: 'rim', dmg: 6, guard: 'break', parry: false, windup: 0, strike: 0, recover: 0, str: 'L', knock: 190, weapon: 'blunt' });
 const II = (a) => A({ ...a, cd: [0.7, 0.7] }), SLOW = 1 / 0.85, III = (a) => A({ ...a, windup: a.windup * SLOW, strike: a.strike * SLOW, recover: a.recover * SLOW, cd: [0.7, 0.7] });
 const P1 = Object.freeze({ cut: CUT, chop: CHOP, shoulder: SHOULDER, charge: CHARGE }), P2 = Object.freeze({ cut: II(CUT), chop: II(CHOP), shoulder: II(SHOULDER), charge: II(CHARGE), chain: CHAIN, anvil: ANVIL });
-/** ─── ROUND 4, BRAN-SWAP: part III with Bran PLAYED goes in here (his rows, his count of the three charges). What stands is the cut version: the hunter stays the player and Bran is called. */
+/** ─── PART III WITH BRAN PLAYED (sim.kit.id 'bran'; ROUND 4, BRAN-SWAP). The rows are the same; what differs, each at its place below: he has RAYS rays at least when it begins and after a fall (mine) · a charge is met by the shield held and
+ *  thrown back, by the parry, or by the great blow, whose light opens the collar if the charge runs at him or two are met (onOath) · short of five rays the third charge comes a round later, once (due) · nobody comes by himself, no sun
+ *  is called out: the lesson of the shield is said again (event braced). Without it (the hunter stays the player and Bran is called) nothing of this is read. */
 const P3 = Object.freeze({ cut: III(CUT), shoulder: III(SHOULDER), charge: II(CHARGE) });
-const ROWS = Object.freeze([null, P1, P2, P3]);
+const ROWS = Object.freeze([null, P1, P2, P3]), RAYS = 3;
 export const GARETH_ATTACKS = Object.freeze({ G_CUT: CUT, G_CHOP: CHOP, G_SHOULDER: SHOULDER, G_CHARGE: CHARGE, G_CHAIN: CHAIN, G_ANVIL: ANVIL, G_CUT3: P3.cut, G_SHOULDER3: P3.shoulder });
 
 export const RING = Object.freeze({ r0: 130, r1: 420, v: 480, half: 30, up: 26 }), RIM_W = 90;
@@ -34,19 +36,19 @@ const ASIDE = 135, RIM_WARN = 1, ROW_T = 1.6, SHOVE_T = 0.13;
 
 // ───────── his record ─────────
 function made(S) {
-  const c = S.cap = { e: null, part: 1, fresh: true, open: 0.5, openMax: 0.5, n: 0, opened: false, broken: false, cracks: 0, must: false, knee: 0.5, met: 0, missed: 0, hint: false, dull: false, last: 0.5, stood: 0.5, count: 0, since: 0, cur: '', was: '', first: '', follow: '', laid: 0, answered: false, walkT: 0.5, backT: 0.5, goT: 0.5, homeT: 0.5, homeX: false, aside: 0.5,
+  const c = S.cap = { e: null, part: 1, fresh: true, open: 0.5, openMax: 0.5, n: 0, opened: false, broken: false, cracks: 0, must: false, knee: 0.5, met: 0, missed: 0, hint: false, dull: false, last: 0.5, stood: 0.5, count: 0, since: 0, cur: '', was: '', first: '', follow: '', laid: 0, answered: false, walkT: 0.5, backT: 0.5, goT: 0.5, homeT: 0.5, homeX: false, aside: 0.5, mine: false,
     row: 0, rowT: 0.5, px: 0.5, pz: 0.5, pt: 0.5, wall: 0.5, rimT: 0.5, shoved: false, ax: 0.5, az: 0.5, x0: 0.5, x1: 0.5, z0: 0.5, z1: 0.5,
     rings: [{ on: false, r: 0.5, y: 0.5, hit: false }, { on: false, r: 0.5, y: 0.5, hit: false }], fires: [], rim: { state: 0, t: 0.5, w: RIM_W } };
   for (let i = 0; i < 4; i++) c.fires.push({ on: false, x: 0.5, z: 0.5, dx: 0.5, dz: 0.5, len: 0.5, half: 35, y: 0.5, t: 0.5, life: 0.5, hit: false }); c.last = 0; c.stood = 0; return c;
 }
-function clean(S, c) { c.aside = 0; c.open = 0; c.openMax = 1; c.opened = c.broken = false; c.cracks = 0; c.must = false; c.knee = 0; c.met = 0; c.missed = 0; c.hint = false; c.count = 0; c.since = 0; c.cur = c.was = c.first = c.follow = ''; c.laid = 0; c.walkT = c.backT = c.goT = c.homeT = 0; c.row = 0; c.rowT = 0; c.pt = 0; c.wall = 0; c.shoved = false; c.rings[0].on = c.rings[1].on = false; for (let i = 0; i < 4; i++) c.fires[i].on = false; c.rim.state = 0; c.rim.t = 0; S.callFree = false; }
+function clean(S, c) { c.aside = 0; c.mine = false; S.bran.up = 0; c.open = 0; c.openMax = 1; c.opened = c.broken = false; c.cracks = 0; c.must = false; c.knee = 0; c.met = 0; c.missed = 0; c.hint = false; c.count = 0; c.since = 0; c.cur = c.was = c.first = c.follow = ''; c.laid = 0; c.walkT = c.backT = c.goT = c.homeT = 0; c.row = 0; c.rowT = 0; c.pt = 0; c.wall = 0; c.shoved = false; c.rings[0].on = c.rings[1].on = false; for (let i = 0; i < 4; i++) c.fires[i].on = false; c.rim.state = 0; c.rim.t = 0; S.callFree = false; }
 /** when he is made, and when the hunter stands up after a fall: in I and II he keeps D.keep (red moon D.keepRed) of what was taken since the hunter last stood up, and the part they had come to; III begins again at its top (25 %), but a charge that was met stays met: nothing is lost; and a man who knelt kneels */
 function top(S, e) {
   const D = e.def, c = S.cap ?? made(S), again = c.e === e && c.last > 0, met = again && c.part === 3 ? Math.min(2, c.met) : 0; let hp = D.hp;
   if (again) hp = c.part === 3 ? (c.last <= D.kneelAt * D.hp + 1.5 ? D.kneelAt : D.locks[1]) * D.hp : Math.min(c.part === 2 ? D.locks[0] * D.hp : D.hp, c.last + Math.max(0, c.stood - c.last) * (1 - (difficulty().id === 'red' ? D.keepRed : D.keep)));
   c.e = e; clean(S, c); c.fresh = true; c.part = 1; c.met = met; e.hp = Math.round(hp); e.bphase = 1; e.glow = 0; e.glowT = 0; e.hauled = 0; e.lastAtk = null;
   const H = e.sp?.arena ?? D.arena, a = e.sp?.anvil; if (e.sp?.arena) { c.x0 = H[0]; c.x1 = H[1]; c.z0 = H[2]; c.z1 = H[3]; } else { c.x0 = e.homeX + H[0]; c.x1 = e.homeX + H[1]; c.z0 = e.homeZ + H[2]; c.z1 = e.homeZ + H[3]; }
-  c.ax = a ? a[0] : e.homeX; c.az = a ? a[1] : e.homeZ - 110;
+  c.ax = a ? a[0] : e.homeX; c.az = a ? a[1] : e.homeZ - 110; if (again && S.kit.id === 'bran') S.bran.up = RAYS;
 }
 /** the first tick he is awake: his part by his health (a loaded fight goes on where it was; a third part begins again at its top; a man who knelt kneels) */
 function adopt(S, e, c) {
@@ -126,7 +128,10 @@ function tick(S, e, dt) {
   e.glow += (g - e.glow) * Math.min(1, 9 * dt); const w = !op ? 0 : c.broken ? 0.55 : c.open > c.openMax - 0.45 ? 1 : c.open < 0.7 ? 0.2 + 0.2 * Math.sin(c.open * 40) : 0.55;   // the fire leaps out of his collar, then burns lower (his head is seen), and flickers before it shuts
   e.glowT += (w - e.glowT) * Math.min(1, (op ? 16 : 9) * dt); return false;
 }
+/** the great blow of Bran has reached him (bran.js: the light of the seven shields, then the hammer) */
+function onOath(S, e) { const c = S.cap, a = e.atk; if (c === undefined || c.part !== 3 || c.met >= 3 || c.open > 0 || !(c.met === 2 || (a !== null && a.charge === true))) return; if (e.state === 'attack') S._cancelAttack(e, 1); openClasp(S, e, TUNE.bran.meet.open, 'bran'); }
 function clocks(S, e, dt, c, D, h) {
+  if (c.part === 3 && !c.mine && S.kit.id === 'bran') { c.mine = true; S.bran.rays = Math.max(S.bran.rays, RAYS); }
   if (S.meet === e) c.shoved = true; else if (c.shoved) { c.shoved = false; if (e.state === 'stagger') { const x = e.kx, z = e.kz; openClasp(S, e, TUNE.bran.meet.open, 'bran'); e.kx = x; e.kz = z; } }   // (he reels as far as the shield threw him: staggerEnemy would stop him)
   if (c.open > 0) { c.open -= dt; if (e.stagger < c.open) { e.stagger = c.open; e.state = 'stagger'; } if (c.open <= 0) shut(S, e, c); }
   if (c.knee > 0) { c.knee -= dt; e.hauled = Math.max(0, c.knee); }
@@ -169,7 +174,7 @@ function begin(S, e, c, id) {
 }
 /** the sun of the hall he stands by, or a cell: only then the first charge comes */
 function ready(S, h) { if (h.reso >= 1) return true; const M = S.sunMarks; if (M) for (let i = 0; i < M.length; i++) { const m = M[i]; if (m.off) continue; const dx = m.x - h.x, dz = m.z - h.z; if (dx * dx + dz * dz < 52900) return true; } return false; }
-function due(S, c, h) { if (c.must || c.first === 'charge') return true; if (c.part === 1) return c.since === c.count ? c.count >= 5 || (c.count >= 3 && ready(S, h)) : c.since >= 3; return c.part === 2 ? c.since >= 2 : c.since >= (c.missed > 0 ? 1 : 2); }
+function due(S, c, h) { if (c.must || c.first === 'charge') return true; if (c.part === 1) return c.since === c.count ? c.count >= 5 || (c.count >= 3 && ready(S, h)) : c.since >= 3; return c.part === 2 ? c.since >= 2 : c.since >= (c.missed > 0 ? 1 : c.met === 2 && S.kit.id === 'bran' && S.bran.rays < TUNE.bran.rays ? 4 : 2); }
 /** Bran stands in the lane, before or close behind the hunter: whoever of the two the charge reaches first, it is the shield it runs into (ally.js alone covers nobody who stands nearer to the foe than he does) */
 function covered(S, e, a) {
   const A = S.ally; if (A === undefined || !A.on || A.state !== 'stand' || A.taken) return false;
@@ -190,7 +195,7 @@ function strike(S, e, dt, c) {
   if (a.charge === true && c.part === 3 && c.missed >= D3.help && t0 < D3.helpAt && t0 + dt >= D3.helpAt) comes(S);
   if (a.charge === true && t0 + dt >= a.windup && t0 < a.windup + a.strike && !e.hitDone && covered(S, e, a)) return;
   S.runAttack(e, dt);
-  if (e.state !== 'attack' && a.charge === true && !c.answered) { c.missed++; c.answered = true; if (c.missed === 2 && !c.hint) { c.hint = true; S.emit('sunHint', { id: 'arena_n' }); } }   // nobody met it
+  if (e.state !== 'attack' && a.charge === true && !c.answered) { c.missed++; c.answered = true; if (S.kit.id === 'bran') { if (c.missed >= 2) S.emit('braced', { id: e.kid }); } else if (c.missed === 2 && !c.hint) { c.hint = true; S.emit('sunHint', { id: 'arena_n' }); } }   // nobody met it
 }
 /** out of the hem of the hall: it burns. In a corner a pillar stands before him: there he goes along the wall first, on the side where the hunter is. -> true: he is on his way */
 function home(S, e, dt, c, D, dx, dz) {
@@ -233,5 +238,5 @@ function bar(S, e, o) {
 
 registerKind('gareth', { name: '가레스', model: 'gareth', weapon: 'w_great_axe', height: 2.4, material: 'armor', boss: true, hp: 3800, r: 26, speed: 74, stride: 88, turn: 3.4, weight: 1, stun: 0, poise: true, standoff: 100, steps: true, dieT: 2.4, attacks: Object.values(P2), meetGap: 62, openT: 4, hover: 0,
   shut: 0.45, open: 1.65, stuck: 1, back3: 14, locks: Object.freeze([0.6, 0.25]), cracks: 6, wallOpen: 2, parryOpen: 1.5, kneeT: 1.8, wallT: 2.4, inner: 115, hem: 140, atAnvil: 112, runUp: 230, breath: 0.75, keep: 0.67, keepRed: 0.5, kneelAt: 0.04, kneelWait: 12, rises: false, sway: Object.freeze([0.95, 1.55]), trails: true, arena: Object.freeze([-600, 600, -680, 380]),
-  top, tick, armor, floor, onGuard, onHurt, onHaul, onWall, onFall, bar,
+  top, tick, armor, floor, onGuard, onOath, onHurt, onHaul, onWall, onFall, bar,
   clips: { idle: 'idle_combat', walk: 'brute_walk', hurt: 'block_hit', stagger: 'stagger', death: 'relieved', kneel: 'relieve', hauled: 'relieve', meet: 'press' } }, ai);
