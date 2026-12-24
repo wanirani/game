@@ -14,6 +14,7 @@ import { defaultDraft, presetIds, presetDraft, suggestName, randomDraft, checkDr
 import { ATTRS, ROLES, weightRange, weightBase, bodyId, buildOf, attrSources, startAttrs, roomFor, attrOrder, isLocked, checkPoints, draftAttrs, recommendPoints, ovrOf, zeros } from '../../career/attrs.js';
 import { checkName, checkBackName, backName, familyBack } from '../../career/names.js';
 import { rareFont } from '../rarefont.js';
+import { fz } from '../../core/textzoom.js';
 
 export { lookRows };
 
@@ -331,7 +332,7 @@ function pitchOf(role) {
   for (const r of ROLES) SPOT[r].forEach(([x, y], i) => {
     const on = r === role && !i;
     svg('circle', { cx: x, cy: y, r: on ? 9 : 5, class: on ? 'cr-pitch-on' : 'cr-pitch-d' }, g);
-    if (on) { const n = svg('text', { x, y: y + 3, 'text-anchor': 'middle', 'font-size': 8, class: 'cr-pitch-t' }, g); n.textContent = r; }
+    if (on) { const n = svg('text', { x, y: y + 3, 'text-anchor': 'middle', 'font-size': fz(8), class: 'cr-pitch-t' }, g); n.textContent = r; }
   });
   return g;
 }

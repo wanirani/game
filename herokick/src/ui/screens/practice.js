@@ -10,6 +10,7 @@ import { t, addText, keyDevice, clean } from '../text.js';
 import * as P from '../practice.js';
 import * as D from '../dreamteam.js';
 import { el, anim, pairOf, crest } from '../stagekit.js';
+import { fz } from '../../core/textzoom.js';
 import { humanDevice, dreamSlotOf, runFlow } from '../flow.js';
 import { sideOf } from '../sides.js';
 import { capTable } from './help_body.js';
@@ -213,7 +214,7 @@ function listScreen(ui, params) {
       function fit() {
         name.style.fontSize = '';
         const k = right.clientWidth / name.scrollWidth;
-        if (k < 1) name.style.fontSize = `${(parseFloat(getComputedStyle(name).fontSize) * k).toFixed(2)}px`;
+        if (k < 1) name.style.fontSize = `${fz(parseFloat(getComputedStyle(name).fontSize) * k).toFixed(2)}px`;
       }
       kit.onLay(fit);
       kit.enter(right, 'right', 0);

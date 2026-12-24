@@ -7,6 +7,7 @@
 
 import { el, px, anim, TAN, SLAB, onColor, crest, nightPath, duoPath, fetchPic, hasPic, calmMode } from './stagekit.js';
 import { src } from './menupics.js';
+import { fz } from '../core/textzoom.js';
 
 const luma = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return v[0] * 0.3 + v[1] * 0.59 + v[2] * 0.11; };
 const hex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
@@ -64,7 +65,7 @@ export function dreamMark(node, face) { node.style.setProperty('--dm', face.pair
 export function fitText(node, max, min = 13) {
   node.style.fontSize = '';
   const w = node.scrollWidth, f = parseFloat(getComputedStyle(node).fontSize);
-  if (w > max && w > 0) node.style.fontSize = px(Math.max(min, (f * max) / w * 0.995));
+  if (w > max && w > 0) node.style.fontSize = px(fz(Math.max(min, (f * max) / w * 0.995)));
 }
 
 export class Clash {

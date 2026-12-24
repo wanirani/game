@@ -5,6 +5,7 @@
 import { SKIN_DRAWN as SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../data/career/look_paint.js';
 import { getClub } from '../data/career/leagues.js';
 import { buildOf } from '../career/attrs.js';
+import { fz } from '../core/textzoom.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 let serial = 0;                                    // 오려 내기(clipPath) id — 한 문서 안에서 겹치지 않게
@@ -246,9 +247,9 @@ export function shirt(kit, { name = '', no = '', back = true, hands = 0 } = {}) 
     if (kit.pattern) path('M62 48H138V160H62Z', c1, f);
     const ink = inkOn(c1, luma(c2) > 0.5 === luma(c1) > 0.5 ? PAINT.white : c2);
     const size = Math.min(19, 118 / Math.max(4, name.length) * 1.5);
-    const t1 = s('text', { x: 100, y: 62, 'text-anchor': 'middle', 'font-size': size, fill: ink, class: 'cr-art-back', ...(name.length > 7 ? { textLength: 96, lengthAdjust: 'spacingAndGlyphs' } : null) }, svg);      // 긴 이름은 소매 솔기 사이에 맞춘다
+    const t1 = s('text', { x: 100, y: 62, 'text-anchor': 'middle', 'font-size': fz(size), fill: ink, class: 'cr-art-back', ...(name.length > 7 ? { textLength: 96, lengthAdjust: 'spacingAndGlyphs' } : null) }, svg);      // 긴 이름은 소매 솔기 사이에 맞춘다
     t1.textContent = name;
-    const t2 = s('text', { x: 100, y: 142, 'text-anchor': 'middle', 'font-size': 78, fill: ink, class: 'cr-art-no' }, svg);
+    const t2 = s('text', { x: 100, y: 142, 'text-anchor': 'middle', 'font-size': fz(78), fill: ink, class: 'cr-art-no' }, svg);
     t2.textContent = String(no);
   } else if (kit.crest) {
     crestInto(s('g', { transform: 'translate(112 54) scale(.26)' }, svg), { colors: [c2, c1], pattern: 0, crest: kit.crest }, id + 'm');
@@ -490,7 +491,7 @@ export function signature(name) {
       x += 38;
     });
   } else {
-    const t = s('text', { x: 6, y: 38, 'font-size': Math.min(40, 330 / Math.max(6, chars.length)), fill: PAINT.ink, class: 'cr-sign-latin', textLength: undefined }, svg);
+    const t = s('text', { x: 6, y: 38, 'font-size': fz(Math.min(40, 330 / Math.max(6, chars.length))), fill: PAINT.ink, class: 'cr-sign-latin', textLength: undefined }, svg);
     t.textContent = chars.join('');
     strokes.push(t);
   }

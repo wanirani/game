@@ -7,6 +7,7 @@
 import { BALANCE } from '../data/index.js';
 import { t, keyDevice, KEY_NAMES } from './text.js';
 import { heroLook, drawPortrait } from './portrait.js';
+import { fz } from '../core/textzoom.js';
 
 const HUD = BALANCE.hud;
 const TICK = 1 / BALANCE.tickRate;
@@ -564,10 +565,11 @@ export class Hud {
   /** 긴 구단 이름은 얼굴 줄에 닿지 않을 만큼만 글자를 줄인다 (13px 아래로는 줄이지 않는다) */
   _fitNames() {
     if (!this.nameHome || !this.W) return;
-    const u = this.u, half = (this.W / u) / 2 - 73 - 236;
+    // 두 칸은 너비가 같으므로 좁은 쪽(멈춤 단추가 있는 오른쪽)이 정한다. 세로 화면의 얼굴 줄은 점수판 아래라 닿지 않는다
+    const u = this.u, half = (this.W / u) / 2 - 73 - (this.W / this.H < 0.8 ? 8 : 213 + 18 + Math.max(44 / u, 48) + 6);
     for (const e of [this.nameHome, this.nameAway]) {
       const room = Math.min(half, 210) - 20 - (e.parentNode.querySelector('.hud-crest') ? 39 : 0);
-      setStyle(e, 'fontSize', Math.max(13, Math.min(19, room / Math.max(1, emOf(e.textContent))) * u).toFixed(2) + 'px');
+      setStyle(e, 'fontSize', fz(Math.max(13, Math.min(19, room / Math.max(1, emOf(e.textContent) * 0.8)) * u)).toFixed(2) + 'px');
     }
   }
 

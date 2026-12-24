@@ -67,6 +67,7 @@ export const PARAM_SPEC = Object.freeze({
   quality: e(QUALITIES.slice(), null),
   mute: { type: 'bool', def: false },
   touch: { type: 'bool', def: null },
+  textzoom: { type: 'num', min: 0.5, max: 3, def: null },     // 시험용: 기기의 글자 크기 배율을 이 값으로 친다 (core/textzoom.js)
   hud: { type: 'bool', def: true },
   assets: { type: 'bool', def: true },
   ph: { type: 'bool', def: false },

@@ -10,6 +10,7 @@ import { t as text, keyDevice } from './text.js';
 import { el } from './hud.js';
 import { stillMode, calmMode } from './blades.js';
 import { rareFont } from './rarefont.js';
+import { fz } from '../core/textzoom.js';
 import * as P from './menupics.js';
 
 export { el, stillMode, calmMode };
@@ -846,8 +847,8 @@ export class Kit {
       const W = st.w * this.U;
       b.style.width = px(W);
       n1.textContent = st.name; n2.textContent = String(st.no);
-      n1.style.fontSize = px(W * Math.min(0.095, 0.62 / Math.max(4, [...st.name].length)));      // 긴 이름은 어깨 솔기 안에 든다
-      n2.style.fontSize = px(W * 0.47);
+      n1.style.fontSize = px(fz(W * Math.min(0.095, 0.62 / Math.max(4, [...st.name].length))));      // 긴 이름은 어깨 솔기 안에 든다
+      n2.style.fontSize = px(fz(W * 0.47));
       const c1 = st.kit.colors[0];
       n1.style.color = n2.style.color = luma(c1) > 170 ? '#0b0c10' : '#fff';
       b.style.setProperty('--edge', st.kit.pattern === 1 || st.kit.pattern === 3 ? c1 : 'transparent');

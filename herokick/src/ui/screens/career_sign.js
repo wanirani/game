@@ -5,6 +5,7 @@
 import { t } from '../text.js';
 import { el, num, clubName, crest, tint, pf, shirtOf, reel, gate, holdOn, strike, cue, anim, stillMode, calmMode } from './career_parts.js';
 import { signature, s as svg } from '../career_art.js';
+import { fz } from '../../core/textzoom.js';
 import { getClub, leagueOfTier } from '../../data/career/leagues.js';
 import { CB } from '../../data/career/career_balance.js';
 
@@ -27,7 +28,7 @@ export function seal(text) {
   svg('circle', { cx: 60, cy: 60, r: 45, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }, g);
   const w = [...text];
   const lines = w.length > 3 ? [w.slice(0, 2).join(''), w.slice(2).join('')] : [text];
-  lines.forEach((x, i) => { const n = svg('text', { x: 60, y: lines.length > 1 ? 55 + i * 30 : 71, 'text-anchor': 'middle', 'font-size': lines.length > 1 ? 27 : 32, fill: 'currentColor', class: 'cr-art-back' }, g); n.textContent = x; });
+  lines.forEach((x, i) => { const n = svg('text', { x: 60, y: lines.length > 1 ? 55 + i * 30 : 71, 'text-anchor': 'middle', 'font-size': fz(lines.length > 1 ? 27 : 32), fill: 'currentColor', class: 'cr-art-back' }, g); n.textContent = x; });
   return g;
 }
 

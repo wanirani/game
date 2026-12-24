@@ -3,6 +3,7 @@
 // 시간은 실제 시간(frame.dt). 값이 바뀔 때만 style 을 고친다. DOM 이 없으면(노드) 모두 빈 동작이다.
 
 import { BALANCE } from '../../data/index.js';
+import { fz } from '../../core/textzoom.js';
 import { TICK, OVER_PLAYERS, clamp, rnd } from './elements.js';
 
 // 의성어는 한 번에 하나 (F-27): 높은 등급이 떠 있으면 낮은 것은 버리고, 같거나 높으면 갈아 끼운다.
@@ -319,7 +320,7 @@ export class Screen2D {
       const pop = u < 0.12 ? 0.4 + (u / 0.12) * 0.85 : u < 0.22 ? 1.25 - ((u - 0.12) / 0.1) * 0.25 : 1;
       // 글자 크기는 화면 높이에 비례 (등급별 — B 5.4% · A 7.4% · S 10.4%, 하한 4 · 6 · 10%)
       const font = Math.round((o.frac * H) / ONO_GLYPH);
-      set(o.el, 'fontSize', font + 'px');
+      set(o.el, 'fontSize', fz(font) + 'px');
       const w = Math.max(2, o.text.length) * font * 0.95 * o.scale, h = font * 1.1 * o.scale;
       let x = scr.x, y = scr.y - u * 30;
       for (let pass = 0; pass < 2; pass++) {

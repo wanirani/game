@@ -6,6 +6,7 @@ import { el } from '../hud.js';
 import { anim, stillMode, calmMode, menuPath, fetchPic, onColor } from '../stagekit.js';
 import { src } from '../menupics.js';
 import { rareFont } from '../rarefont.js';
+import { fz } from '../../core/textzoom.js';
 import { s as svg, crest, kitOf, dressShirt, shirtInk, swatch, person, face } from '../career_art.js';
 import { CB } from '../../data/career/career_balance.js';
 import { getClub } from '../../data/career/leagues.js';
@@ -69,7 +70,7 @@ export function shirtOf(kit, parent, o) {
     const W = st.w * kit.U, name = String(st.name || '');
     b.style.width = W.toFixed(2) + 'px';
     n1.textContent = name; n2.textContent = String(st.no ?? '');
-    n1.style.fontSize = (616 * Math.min(0.095, (kitOf(st.club).pattern === 1 ? 0.44 : 0.56) / Math.max(4, [...name].length * (/^[ -~]*$/.test(name) ? 0.72 : 1)))).toFixed(1) + 'px';      // 긴 이름은 어깨 솔기 안에, 세로 줄 옷에서는 두 줄 사이에 든다
+    n1.style.fontSize = fz(616 * Math.min(0.095, (kitOf(st.club).pattern === 1 ? 0.44 : 0.56) / Math.max(4, [...name].length * (/^[ -~]*$/.test(name) ? 0.72 : 1)))).toFixed(1) + 'px';      // 긴 이름은 어깨 솔기 안에, 세로 줄 옷에서는 두 줄 사이에 든다
     if (name) rareFont(kit.ctx, name);
   };
   kit.waitFor(fetchPic(kit.ctx, menuPath('shirt.webp')));

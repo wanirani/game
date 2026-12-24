@@ -10,6 +10,7 @@ import { createSave } from './core/save.js';
 import { createAssets } from './core/assets.js';
 import { createInput } from './core/input.js';
 import { createScenes } from './core/scenes.js';
+import { installTextZoom } from './core/textzoom.js';
 
 const RESIZE_DEBOUNCE_MS = 100;
 const CONTEXT_TIMEOUT_MS = 5000;
@@ -282,6 +283,7 @@ async function firstScene(ctx) {
 
 async function start() {
   const params = parseParams(location.search);
+  hk.textZoom = installTextZoom(params.textzoom);
   let ctx = { params, dom: findDom(), bus: null, debug: null };
   try {
     await data.loadData();

@@ -8830,6 +8830,34 @@
    "hero": null,
    "job_id": "607a6c96,a0cabde6",
    "note": "menu redesign (look/final)"
+  },
+  {
+   "id": "L0597",
+   "date": "2026-12-24",
+   "phase": "4",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "p1 props: 8 summon design pictures + 3 texture sheets, 2k opaque x11",
+   "quoted": 16.5,
+   "charged": 16.5,
+   "keys": [],
+   "hero": null,
+   "job_id": "2f981904,843ebd8d,f5f056d4,1bb0a507,5cac267a,2fa103ef,a8bd302b,81324ec9,89bb11f0,dd11d902,d4ea728d",
+   "note": "stage4/props"
+  },
+  {
+   "id": "L0598",
+   "date": "2026-12-24",
+   "phase": "4",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_image_to_3d",
+   "args": "p1 props: image to 3D x8 (dragon blade, rock, eagle, knot, colossus, wooden horse, chariot, flying machine), face_limit 14000, texture standard, pbr false",
+   "quoted": 72,
+   "charged": 72,
+   "keys": [],
+   "hero": null,
+   "job_id": "c6e95cc8,1d4f2aa5,f103c24f,64d39054,fa12a437,a2a7f316,99b669c8,7c3d0132",
+   "note": "stage4/props"
   }
  ]
 }

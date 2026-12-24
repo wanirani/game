@@ -16,6 +16,7 @@ import { BALANCE } from '../data/index.js';
 import { Trail } from './fx/trails.js';
 import { GoalView } from './goalview.js';
 import { Dissolve } from './dissolve.js';
+import { zoomSheet } from '../core/textzoom.js';
 
 const TICK = 1 / (BALANCE.tickRate || 60);
 const MG = (BALANCE.match && BALANCE.match.goal) || {};
@@ -106,7 +107,7 @@ function adoptSheet() {
     if (typeof CSSStyleSheet === 'function' && typeof document !== 'undefined' && 'adoptedStyleSheets' in document) {
       const sh = new CSSStyleSheet();
       sh.replaceSync(CSS);
-      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sh];
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, zoomSheet(sh)];
       sheetOn = true;
     }
   } catch { sheetOn = false; }
