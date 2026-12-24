@@ -147,7 +147,7 @@ export class Parts {
     }
   }
   _sound(p, end) {
-    const e = PART_SOUND[p.c.sound]?.[end ? 1 : 0]; if (!e) return;
+    const e = PART_SOUND[p.c.sound]?.[end ? 1 : 0] ?? (!end && feel.has(p.c.sound) ? [p.c.sound, 1, 1] : null); if (!e) return;
     try { if (feel.has(e[0])) feel.play(e[0], p.c, e[1], e[2]); else { const q = SOUND_ALT[e[0]]; if (q && feel.has(q[0])) feel.play(q[0], p.c, q[1], q[2]); } } catch { /* no audio */ }
   }
   /** once per tick; dt = the time of the world (0 while a hit-stop holds it) */

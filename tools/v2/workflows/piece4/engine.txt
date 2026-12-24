@@ -31,3 +31,9 @@ FROM SOUND (his REPORT, 14:49 UTC; he is finished, src/v2/feel/** and game/ambie
  Test: node tools/v2/sound_anvil_check.mjs and --rest; chapter5_play over the yard: page errors 0.
 FROM STORY (his REPORT): after a crossing two banners 「오늘 밤이 달라졌다」 came in one tick (HOST was mending it at 14:40, look at his REPORT); api hold(opts, done) and heldBy(opts|null) are HOLD's in round 3: until then the steps pass at once.
 HOST's bot walks e_card_r2_open -> ev6_forge_enter with 32 beats, 0 helps, 194 s (14:43): rows 1 to 25 are in good shape, do not spend more than 20 minutes there.
+
+YOU START BESIDE HOST (main session, 15:05 UTC). HOST has all his edits in and only waits for the machine to look at two of them in the page: the white heat on the anvil (src/v2/game/movers.js) and the one banner at the landing after a crossing (storyhost.js, crossing.js, index.js). He closes with his REPORT by 15:32. Until his REPORT stands in logs/host.md: read, put in SOUND's four edits, write chapter5_beats.mjs, and change nothing in those two places. If his REPORT says "not seen", you look at them in your own first run.
+FROM VERIFY 1 / LOOK (exact edits, tried by him in a copy; the finished list will stand in logs/verify1_look.md, the first part stands in /tmp/claude-0/v4/verify1/look/batch1.md):
+ - L4, src/v2/game/movers.js: the fog is a flat wall and lies over the hunter from behind. Put his edit in as it stands there (after HOST's REPORT, movers.js is still his until then), then look at one strip of six pictures of the hunter walking through.
+ - L1, L2, L3 (yard, hayrick, bell of the ranch) are done: main session, 15:02. MOVED: the bell of the ranch, spot (300, 900) -> (120, 900). If a beat of yours or a bot walks to it, take the place from the area's own row.
+CAMERA of the yard: pitch 14.5 instead of 18.5, lookY 92 (L1). Judge your film shots of the ditch with it.

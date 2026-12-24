@@ -5,6 +5,8 @@ import { D, inChunk, rect } from './gen.js';
 import { modelOf } from '../char3d/standins.js';
 
 /** the numbers other files may need. slab: where it waits, how far it runs, and the top of it once it lies over the ditch (one step over the ground: it is FLOOR then) */
+/** the second ring of the fort is drawn from this z on (half way down the ranch's slope the haze still covers it) */
+const RING = 1500;
 export const WEST = { up: 120, near: 2400, far: 2760, stair: [1180, 2850], slab: { x: 700, z: 2050, w: 160, d: 400, run: 330, top: 136 } };
 
 /** flags: p4_slab_over (both nights: the slab lies over the ditch) · p4_bran_joined (tonight: Greta is gone, the dead stand on the road home) */
@@ -66,11 +68,15 @@ export function west(era = 'now', flags = {}) {
     deco('forttower', 470, UP, 3010, { h: 760 }),
     // tonight: torn walls that touch the keep and fall towards the stair, a second ring and the fort's own gate behind them with the fire of the deep in their gaps (VERIFY 1, L1; the generated wall is best at w : h = 1.5)
     ...(now ? [deco('fortwall', 922, UP, 3002, { w: 480, h: 286, steps: 1 }), deco('fortwall', 1408, UP, 3002, { w: 440, h: 300, steps: -1 }), deco('fortwall', 112, UP, 3006, { w: 340, h: 236, steps: -1 }), solid(688, 2962, 390, 38, UP, 24), solid(1290, 2962, 210, 38, UP, 24), solid(0, 2966, 270, 34, UP, 24),
-      deco('fortgate', 860, UP, 3420, { w: 200, tall: 400, h: 220, tower: 170, banners: false }), deco('fortwall', 1290, UP, 3440, { w: 520, h: 336, steps: 1, ember: false }), deco('fortwall', 1790, UP, 3470, { w: 480, h: 300, steps: 1, ember: false }), deco('fortwall', 330, UP, 3440, { w: 500, h: 330, steps: -1, ember: false }), deco('fortwall', -190, UP, 3470, { w: 520, h: 310, steps: 1, ember: false }),
+      deco('fortrubble', 1424, UP, 2918, { h: 58, flip: true, ember: true }), solid(1350, 2884, 150, 68, UP, 40), deco('fortrubble', 96, UP, 2912, { h: 66 }), solid(10, 2874, 172, 76, UP, 46),
       L(860, UP + 150, 3330, 620, RED, 1.1), L(1330, UP + 120, 3330, 560, RED, 0.8), L(80, UP + 120, 3330, 560, RED, 0.8)]
       : [deco('fortwall', 940, UP, 3002, { w: 560, h: 260, steps: 1 }), deco('fortwall', 1390, UP, 3002, { w: 360, h: 230, steps: 1 }), deco('fortwall', 110, UP, 3006, { w: 330, h: 190, steps: -1 }),
-      deco('fortwall', 1360, UP, 3440, { w: 560, h: 330, steps: 0 }), deco('fortwall', 40, UP, 3440, { w: 700, h: 300, steps: 1 }), deco('fortgate', 860, UP, 3420, { w: 200, tall: 400, h: 220, tower: 170 }), L(860, UP + 150, 3330, 620, HONEY, 0.9), L(1330, UP + 120, 3330, 560, HONEY, 0.6), L(80, UP + 120, 3330, 560, HONEY, 0.6)]),
+      deco('blockstack', 1424, UP, 2950, { nx: 3 }), solid(1366, 2924, 116, 52, UP, 70), deco('scaffold', 118, UP, 2990, { w: 210, h: 250 }),
+      L(860, UP + 150, 3330, 620, HONEY, 0.9), L(1330, UP + 120, 3330, 560, HONEY, 0.6), L(80, UP + 120, 3330, 560, HONEY, 0.6)]),
     ...(now ? [deco('wallwords', 900, UP + 58, 3001)] : []), L(SX, UP + 40, SZ - 30, 420, now ? RED : EM, now ? 1.2 : 1), L(860, UP + 120, 2900, 420, now ? [0.55, 0.62, 0.95] : HONEY, now ? 0.5 : 0.9));
+  // the second ring and the fort's own gate, behind the haze: a chunk of its own, drawn from the slope on (stage.hide)
+  add('ring', deco('fortgate', 860, UP, 3420, { w: 200, tall: 400, h: 220, tower: 170, ...(now ? { banners: false } : {}) }), ...(now ? [deco('fortwall', 1290, UP, 3440, { w: 520, h: 336, steps: 1, ember: false }), deco('fortwall', 1790, UP, 3470, { w: 480, h: 300, steps: 1, ember: false }), deco('fortwall', 330, UP, 3440, { w: 500, h: 330, steps: -1, ember: false }), deco('fortwall', -190, UP, 3470, { w: 520, h: 310, steps: 1, ember: false })]
+    : [deco('fortwall', 1360, UP, 3440, { w: 560, h: 330, steps: 0 }), deco('fortwall', 40, UP, 3440, { w: 700, h: 300, steps: 1 })]));
   P.push(...beyond(now));
 
   const E = (kind, x, z, group, o = {}) => ({ kind, x, z, group, wake: 'trigger', ...o }), W_ = [-1, 0], EA = [1, 0];
@@ -96,6 +102,7 @@ export function west(era = 'now', flags = {}) {
     room: 'field', rooms: { road: 'field', ranch: 'field', slope: 'field', yard: 'field' }, music: 'west_' + era,
     stage: {
       id: 'west_' + era, name: now ? '불탄 목장' : '서쪽 목장', wear: era, ground: 'west_' + era, grow: { seed: 17, field: now ? 5200 : 3000, k: now ? 0.9 : 1.2, roads: [{ pts: ROAD, w: RW }] },
+      hide: [{ x0: -400, x1: 1900, z0: -400, z1: RING, chunks: ['ring'] }],
       sky: { file: 'sky_west_' + era, img: 'bg/s02_graveyard', crop: 1, span: 70 * D, bottom: -13 * D, top: now ? [0.04, 0.012, 0.018] : [0.008, 0.02, 0.07] },
       fog: now ? { color: [0.15, 0.135, 0.14], near: 1000, far: 3400, max: 0.9 } : { color: [0.13, 0.14, 0.18], near: 1000, far: 3400, max: 0.9 },
       light: now ? { ambient: [0.34, 0.33, 0.36], moon: [0.5, 0.46, 0.5], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.5, 0.4, 0.4, 1.8], rimK: 2.4 } : { ambient: [0.37, 0.335, 0.31], moon: [0.61, 0.575, 0.54], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.42, 0.42, 0.5, 1.8], rimK: 2.0 },

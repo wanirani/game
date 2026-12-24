@@ -90,7 +90,7 @@ const HU = { u0: 0.5, v0: 0.5, u1: 0.5, v1: 0.5 };   // the part of the glow's p
 // plain square-root version (same result for the 2 and 3 finite arguments the module passes) and puts the built-in back right after.
 
 /** PIECE 2 (MAGIC): who sounds and sparks otherwise than the rules' material says: the maid of the glass, the bride young and old */
-const skinOf = (e) => (e.kind === 'mirror_maid' ? 'glass' : e.kind === 'elsebeth' ? (e.bphase === 2 ? 'husk' : 'gown') : null);
+const skinOf = (e) => (e.kind === 'mirror_maid' ? 'glass' : e.kind === 'elsebeth' ? (e.bphase === 2 ? 'husk' : 'gown') : e.kind === 'ember_knight' || e.kind === 'gareth' ? (e.glow >= 0.5 ? 'ember' : 'iron') : null);
 // the red of a wind-up begins at the outline and floods the body only in its last third: what the arm and the weapon do stays readable (left_ch1, MAGIC)
 const RIM_W = [1.8, 0.32, 0.18, 0.5];
 function warnRim(e) { const A = e.atk, k = A && A.windup > 0 && e.phase === 'windup' ? clamp(e.tele > 0 ? e.tele : e.stateT / A.windup, 0, 1) : 1; RIM_W[3] = A && e.phase === 'recover' ? 0.3 : k < 1 ? 0.4 + 0.45 * k * k * k : RIM_WARN[3]; if (e.kind === 'ghost_nun') RIM_W[3] *= 0.32; return RIM_W; }
@@ -328,7 +328,7 @@ export default class V2Game extends Scene {
       if (!this.story || (this.host && !this.host.hears('interact', d))) {   // no story, or no sequence listens to this spot: name the spot, and remember what it would change
         if (d.event === 'door.pull' && !this.story) this.flags.add('door_pulled');
         if (d.kind === 'rest' && !d.locked && this.sim?.heal) {   // a rest spot: full health, and the hero stands up here after a fall (PLAY-2: sim.heal / sim.respawnAt)
-          const got = this.sim.heal('full'); this.sim.respawnAt?.(d.x, d.z, d.y);
+          const got = this.sim.heal('full'); this.sim.respawnAt?.(d.x, d.z, d.y, d.cells);
           this._toast(got > 0 ? '촛불 곁에서 쉬었습니다. 기운이 돌아왔습니다.' : '촛불 곁에서 쉬었습니다.', 'info');
         } else
         this._toast(d.locked ? d.label + ': 지금은 열리지 않습니다.' : d.label, d.locked ? 'warn' : 'info');
@@ -589,7 +589,7 @@ export default class V2Game extends Scene {
     if (this.shd) { for (const _ of this.shd.build(W, area.stage.parts, area.stage)) { await this.cx.breath(8); if (!this.glr) return; } }   // LIGHT: what takes a shadow here, the lamps, the things' own shadows
     this.parts.enter(plan); this.mov.enter();   // PIECE 2: the changing parts stand as their flags say
     this.brk.enter(area, this._quiet);   // BREAK: what was broken in this visit stays broken; the whole ones are baked into one buffer
-    this.still.build(); this.people.build(this, area, groundAt); this.duo.people(area); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
+    this.still.build(); this.people.build(this, area, groundAt); this._guests(); this.duo.people(area); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
     { const B = W.boxes, V = [], VC = []; for (let i = 0; i < B.length; i++) {   // what can hide the hero: walls and props (not floors, not the scene's own gate / person boxes)
         const b = B[i], P = b.part, m = P?.mesh; if (!b.solid || b.walk || b.gate || b.actor || b.brk !== undefined) continue;
         if (P ? P.t === 'blocker' || P.t === 'fence' && P.kind !== 'screen' || m === 'candles' || (m === 'cemgate' && b.x1 - b.x0 !== 46) /* (its two pillars do hide him) */ : b.y1 - b.y0 > 700 && b.x1 - b.x0 < 100) continue;   // LOOK2: an unseen blocker, a railing, the bars of the cemetery gate hide nobody (his legs turned flat blue behind the thin rail at the great bell)
@@ -689,6 +689,12 @@ export default class V2Game extends Scene {
     if (!W.leans || !S.setWhen) return;
     for (let k = 0; k < WHENS.length; k++) { const L = W[WHENS[k]]; for (let i = 0; i < L.length; i++) if (L[i].when) S.setWhen(L[i].id, this.conds(L[i].when)); }
   }
+  /** PIECE 4: whom a foe may go for besides the hunter: the people of this place the rules may ask for (play/guests.js, the smith's clock in play/movers.js). Made once a Sim; _guestTick keeps their place */
+  _guests() {
+    const S = this.sim, H = this.host; if (!S || !H || !(H.piece >= 4) || !S.guests || !this.people) return; S.guests.length = 0;
+    for (const p of this.people.list) { const id = p.id === 'bran' && p.waits !== true ? 'bran' : p.id === 'hadwin1' ? 'smith' : p.id === 'osvin' || p.id === 'osvin_forge' ? 'osvin' : null; if (id !== null && this.area.id.startsWith('forge_')) S.guests.push({ id, x: p.x, z: p.z, r: 18, on: false, p }); }
+  }
+  _guestTick() { const G = this.sim.guests; for (let i = 0; i < G.length; i++) { const g = G[i], p = g.p; g.on = p.on; g.x = p.x; g.z = p.z; } }
   /** what fills the cells of the one who is played, carried over a load: the hunter's resonance, Sera's (sim.duo), PIECE 4: Bran's rays (sim.bran) */
   _gauge(h) { const S = this.sim; return this.duo.kit.gauge === 'rays' && S.bran ? S.bran.rays : this.heroId !== HERO_MODEL ? S.duo.reso : h.reso; }
   _gaugeIn(h, v) { const S = this.sim; if (this.duo.kit.gauge === 'rays') { if (S.bran) S.bran.rays = Math.min(5, v); return; } h.reso = v; if (this.heroId !== HERO_MODEL) S.duo.reso = v; }
@@ -696,7 +702,8 @@ export default class V2Game extends Scene {
   /** remember what happened in the area the hero is leaving */
   _keepNight() {
     const id = this.area.id, n = this.nights.get(id) ?? { dead: new Set(), done: false, fired: new Set() };
-    for (const e of this.sim.enemies) if (e.dead || e.state === 'dead') n.dead.add(this._nightKey(e));
+    const open = this.host !== null && this.host.piece >= 4 && !this.host.flag('p4_chain_cut');   // PIECE 4: the three waves at the chain are fought from the start again until it is cut (sheet 11.3)
+    for (const e of this.sim.enemies) if ((e.dead || e.state === 'dead') && !(open && e.group === 'chain_waves')) n.dead.add(this._nightKey(e));
     if (this.sim.done) n.done = true;
     for (const t of this.fired) n.fired.add(t);
     this.lights.keep(n);   // PIECE 2
@@ -1065,7 +1072,7 @@ export default class V2Game extends Scene {
         if (name === 'tie') { const h = sc.sim.hero; sc.hud.callout?.(h.x + (h.dirX ?? 1) * 60, h.y + 172, h.z + (h.dirZ ?? 0) * 60, '「공격」을 길게 누르세요!', 'parry'); }   // at every tie, over the two whips (the lesson at the bottom comes once)
         if (name === 'summon') sc.mg.summon(a, b);   // FX3: a ghost the queen calls is seen rising out of its circle on the floor (magic.js summon)
         if (name === 'heroSwap') sc.duo.swapped(a.to); if (name === 'ally' || name === 'wheel') sc.ally.event(name, a, b); if (name === 'plateShut') { const t = sc.host?.STORY.TEXT?.toasts?.plate_shut; if (t) sc._toast(t, 'warn'); } else if (name === 'backToPost' && a) sc.homes.add(a.id);
-        if (name === 'stilled') { sc.still.free(a.id); sc.amb.meal(); } if (sc.lights.n > 0) sc.lights.on(name, a, b); sc.night.event(name, a, b); if (sc.mov.on) sc.mov.event(name, a);   // PIECE 2: a flame catches, a flame dies, the wind
+        if (name === 'stilled') { sc.still.free(a.id); sc.amb.meal(); } if (sc.lights.n > 0) sc.lights.on(name, a, b); sc.night.event(name, a, b); if (sc.host?.piece >= 4) sc.amb.event(name, a, b); if (sc.mov.on) sc.mov.event(name, a);   // PIECE 2: a flame catches, a flame dies, the wind
         if (sc.story && name === 'ally') { if (typeof b === 'string') sc.emit('play.ally', { who: a?.who ?? 'bran', how: b, id: b === 'relief' ? c?.brother ?? null : a?.mark ?? null }); }   // PIECE 4: the rules' loose words as one plain object (the sheet's play.ally)
         else if (sc.story) { sc.emit('play.' + name, playData(name, a, b, c, d));   // (PIECE 2: the events of PLAY_API 16 carry one plain object)
          
@@ -1315,6 +1322,7 @@ export default class V2Game extends Scene {
     }
     // people and usable spots: who is here, who looks at the hero, the one prompt on offer (none while a fight is near)
     const modal = this.hud.modal ?? null;
+    if (sim.guests.length > 0) this._guestTick();   // PIECE 4
     this.state.prompts = this.people.tick(this, pdt > 0 ? pdt : 0, h, E, this._flagFn, this.hidden, this.locked || !!modal || h.dead || !!this._go || (this.host !== null && this.host.locks()));   // STORY HOOK: no prompt while a cut holds the hero
     for (let i = 0, PL = this.people.list; i < PL.length; i++) { const p = PL[i]; if (p.on && p.vis) { drivePerson(p.a3, p, pdt > 0 ? pdt : 0, p.eye ?? (p.turns && !h.dead ? h : null)); } }   // BODY: straight knees, feet that stay, a look at the hero
     if (this.people.talking) { if (modal === 'dialog' || this.ui.dialog) this._talkT = 0; else if ((this._talkT += dt) > 0.5) this.people.talking = null; }
@@ -1347,15 +1355,16 @@ export default class V2Game extends Scene {
     s.enemies = sim.enemies; s.done = !!sim.done && this.area.test; s.cleared = !!sim.done; s.doneT = this.doneT; s.dialog = this.ui.dialog; s.message = ''; s.message2 = '';
     const cur = this.area.test ? sim.section : this._secId, id = cur === 'done' ? s.section.id || 'yard' : cur;
     if (id !== s.section.id) { s.section.id = id; let lab = ''; for (let i = 0; i < W.sections.length; i++) if (W.sections[i].id === id) lab = W.sections[i].label ?? ''; s.section.label = lab; }
-    let left = 0, yard = 0, awake = 0; const E = sim.enemies;
-    for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead') continue; left++; if (e.yard) yard++; if ((e.active && !e.buried) || (e.wave > 0 && e.waveGo)) awake++; }   // PIECE 2: those of the group who are still to come count too ("남은 적" used to fall to three and jump up again)
+    let left = 0, yard = 0, awake = 0, near = false; const E = sim.enemies;
+    for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead') continue; if (e.kneelRelief > 0) { const dx = e.x - sim.hero.x, dz = e.z - sim.hero.z; if (dx * dx + dz * dz < 52900 && Math.abs(e.y - sim.hero.y) < 90) near = true; } left++; if (e.yard) yard++; if ((e.active && !e.buried) || (e.wave > 0 && e.waveGo)) awake++; }   // PIECE 2: those of the group who are still to come count too ("남은 적" used to fall to three and jump up again)
     s.enemiesLeft = left; s.yardLeft = yard;
     // what the cut-glass HUD shows (docs/v2/UI_API.md 1): candles from health, enemies of the fight at hand, which pad buttons work
     { const hp = sim.hero.hp > 0 ? sim.hero.hp : 0, c = s.candles; c.lit = hp / (s.heroHpMax || 1) * c.max; }
     s.left = this.area.test ? 0 : awake;
-    { const H = this.host; if (H !== null) { s.objective = H.objective; s.cut = H.locks() || !!this.ch?.tear; s.story = H.st.busy; if (H.placeT > 0) s.prompts = this.people.none; else if (H.pillOn && !s.cut && !this.hud.modal && s.prompts === this.people.none) s.prompts = H.pills; } }   // STORY HOOK: the objective under the section name, the tutorial pill; state.cut = a camera cut or a lockInput step holds the hero (no pill here, no pad in the HUD)
+    { const H = this.host; if (H !== null) { if (H.piece >= 4) { s.strokes = this.area.id === 'forge_now' ? H.strokes() : -1; s.reliefNear = near; }   // PIECE 4 (UI_API 12): seven small shields while he is in the forge · a brother kneels beside him
+      s.objective = H.objective; s.cut = H.locks() || !!this.ch?.tear; s.story = H.st.busy; if (H.placeT > 0) s.prompts = this.people.none; else if (H.pillOn && !s.cut && !this.hud.modal && s.prompts === this.people.none) s.prompts = H.pills; } }   // STORY HOOK: the objective under the section name, the tutorial pill; state.cut = a camera cut or a lockInput step holds the hero (no pill here, no pad in the HUD)
     { const bs = sim.bossState ? sim.bossState() : null, B = this._bossS;   // the boss bar: name, health, stagger and act straight from the rules (PLAY_API 7)
-      if (bs) { B.id = bs.id; B.name = bs.name; B.hp = bs.hp; B.hpMax = bs.hpMax; B.stagger = bs.stagger; B.phase = bs.phase; B.kneel = bs.kneel; B.fled = bs.fled; B.staggered = bs.staggered; B.mirrors = bs.mirrors ?? null; B.look = bs.mirrors ? bs.look : 0; B.bound = !!bs.bound;
+      if (bs) { B.id = bs.id; B.name = bs.name; B.hp = bs.hp; B.hpMax = bs.hpMax; B.stagger = bs.stagger; B.phase = bs.phase; B.kneel = bs.kneel; B.fled = bs.fled; B.staggered = bs.staggered; B.mirrors = bs.mirrors ?? null; B.look = bs.mirrors ? bs.look : 0; B.bound = !!bs.bound; B.part = bs.part ?? 0; B.clasp = bs.clasp ?? 0; B.lock = bs.lock ?? null;
         B.sub = bs.kneel ? '종을 길게 울리세요' : bs.fled ? (this.area.era === 'past' ? '오늘 밤으로 쫓겨났습니다' : '그 밤으로 달아났습니다') : bs.staggered ? '비틀거립니다' : bs.sub || (bs.phase === 2 ? '둘째 막' : ''); s.boss = B; }
       else s.boss = null; }
     { const hh = sim.hero, pd = s.pad, sk = pd.skill, bl = pd.bell;

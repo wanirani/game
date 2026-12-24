@@ -189,7 +189,7 @@ function strike(S, e, dt, c) {
 function home(S, e, dt, c, D, dx, dz) {
   const m = D.hem, x = e.x < c.x0 + m ? 1 : e.x > c.x1 - m ? -1 : 0, z = e.z < c.z0 + m ? 1 : e.z > c.z1 - m ? -1 : 0; let wx = x, wz = z;
   const X = Math.min(e.x - c.x0, c.x1 - e.x), Z = Math.min(e.z - c.z0, c.z1 - e.z);
-  if (X < 250 && Z < 250 && (x !== 0 || z !== 0)) { const sx = e.x - c.x0 < c.x1 - e.x ? 1 : -1, sz = e.z - c.z0 < c.z1 - e.z ? 1 : -1; if (c.homeT === 0) c.homeX = dx * sx > dz * sz; if (c.homeX) { wx = Z > 92 ? 0 : sx; wz = Z > 92 ? -sz : 0; } else { wz = X > 92 ? 0 : sz; wx = X > 92 ? -sx : 0; } }
+  if (X < 242 && Z < 242 && (x !== 0 || z !== 0)) { const sx = e.x - c.x0 < c.x1 - e.x ? 1 : -1, sz = e.z - c.z0 < c.z1 - e.z ? 1 : -1; if (c.homeT === 0) c.homeX = dx * sx > dz * sz; if (c.homeX) { wx = Z > 92 ? 0 : sx; wz = Z > 92 ? -sz : 0; } else { wz = X > 92 ? 0 : sz; wx = X > 92 ? -sx : 0; } }
   if (wx === 0 && wz === 0) { c.homeT = 0; return false; } if (c.homeT > 6) return false; c.homeT += dt; const q = wx !== 0 && wz !== 0 ? 0.7071 : 1; S.faceHero(e, dt);
   if (S.steer(e, wx * q, wz * q, D.speed * 1.7, dt, true) > 0.2) { S.setAnim(e, 'walk', dt); return true; } return false;
 }

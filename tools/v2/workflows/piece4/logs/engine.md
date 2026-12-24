@@ -1,0 +1,2 @@
+- 15:03 ENGINE start; briefs, sheet, logs of round 1, verify1 lists read
+- 15:04 in: SOUND 1 (event hook), 2 (skinOf), 4 (parts.js sound by name); FIRE-RULES' three (chain_waves not remembered until p4_chain_cut; cells of a rest spot at respawnAt; sim.guests from the people: bran, smith, osvin); UI's fields st.strokes, st.reliefNear, st.boss.{part, clasp, lock}. Not run yet.

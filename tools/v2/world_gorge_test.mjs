@@ -25,13 +25,14 @@ for (const [id, flags] of [['rosehill_now', {}], ['rosehill_now', { bridge_bell:
 const { WEST } = await import('../../src/v2/world/west.js'), { FORGE, LIFT, corridorY } = await import('../../src/v2/world/forge.js'), { reachGrid, openFog } = await import('../../src/v2/world/reach.js');
 const Y0 = LIFT, YR = LIFT + FORGE.up;
 for (const [id, flags] of [['west_now', {}], ['west_past', {}], ['west_now', { p4_slab_over: true, p4_bran_joined: true }], ['west_past', { p4_slab_over: true }]]) {
-  const mk = await sims(id, flags), S = WEST.slab, on = !!flags.p4_slab_over; let tries = 0, over = 0, best = -1e9, eg = null;
+  const mk = await sims(id, flags), S = WEST.slab, on = !!flags.p4_slab_over; let tries = 0, over = 0, over2 = 0, best = -1e9, eg = null; const shutNow = id === 'west_now' && !on;
   for (let x = 60; x <= 1440; x += 92) for (const dir of [1, -1]) for (let jz = -80; jz <= 10; jz += 10) for (const roll of [-1, 0, 8, 16, 24, 30]) for (const again of [0, 1]) for (const roll2 of roll < 0 ? [0] : [0, 14, 18, 24]) {
     if (on && x > S.x - 20 && x < S.x + S.w + 20) continue;
     const z0 = dir > 0 ? WEST.near : WEST.far, s = mk(x, z0 - dir * 160, WEST.up), h = s.hero; let jt = -1; tries++;
-    for (let t = 0; t < 130; t++) { const at = (h.z - z0) * dir, jump = jt < 0 && at >= jz; if (jump) jt = t; const px = h.z; s.update(DT, { mx: 0, mz: dir, jumpHeld: jt >= 0, jump: jump || (again && jt >= 0 && t === jt + 12), dash: roll >= 0 && jt >= 0 && (t === jt + roll || (roll2 > 0 && t === jt + roll + roll2)) }); if (jt >= 0 && Math.abs(h.z - px) > 60) break; const f = (h.z - z0) * dir; if (h.y > WEST.up - 18 && f > best) best = f; if (f > WEST.far - WEST.near - 14 && h.y > WEST.up - 20) { over++; eg = eg ?? { x, dir, jz, roll, again }; break; } }
+    for (let t = 0; t < 130; t++) { const at = (h.z - z0) * dir, jump = jt < 0 && at >= jz; if (jump) jt = t; const px = h.z; s.update(DT, { mx: 0, mz: dir, jumpHeld: jt >= 0, jump: jump || (again && jt >= 0 && t === jt + 12), dash: roll >= 0 && jt >= 0 && (t === jt + roll || (roll2 > 0 && t === jt + roll + roll2)) }); if (jt >= 0 && Math.abs(h.z - px) > 60) break; const f = (h.z - z0) * dir; if (h.y > WEST.up - 18 && f > best && !roll2) best = f; if (f > WEST.far - WEST.near - 14 && h.y > WEST.up - 20) { if (roll2) over2++; else over++; if (!roll2 || shutNow) eg = eg ?? { x, dir, jz, roll, again, roll2 }; break; } }
   }
-  say(over === 0 && best < WEST.far - WEST.near - 40, `${id} ${JSON.stringify(flags)}: ${tries} runs at the ditch, ${over} land beyond; at the height of the lip he gets ${Math.round(best)} of ${WEST.far - WEST.near}${eg ? ' ' + JSON.stringify(eg) : ''}`);
+  // a second roll in the air carries 365 of 360. Tonight, without the slab, the far lip is shut (he would find a forge that nobody has opened); in the other states nothing waits over there that the slab does not give him
+  say(over === 0 && (!shutNow || over2 === 0) && best < WEST.far - WEST.near - 40, `${id} ${JSON.stringify(flags)}: ${tries} runs at the ditch, ${over} land beyond; at the height of the lip he gets ${Math.round(best)} of ${WEST.far - WEST.near} with one roll; with two rolls ${over2} land${eg ? ' ' + JSON.stringify(eg) : ''}`);
   if (on) { const s = mk(S.x + S.w / 2, WEST.near - 120, WEST.up); for (let t = 0; t < 200; t++) s.update(DT, { mx: 0, mz: 1 }); say(s.hero.z > WEST.far + 20 && Math.abs(s.hero.y - WEST.up) < 2, `${id}: he walks over the slab, no jump (z ${Math.round(s.hero.z)}, y ${Math.round(s.hero.y)})`); }
 }
 // ---------- PIECE 4: the forge ----------

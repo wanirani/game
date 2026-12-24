@@ -136,7 +136,7 @@ export function captainBot(sim, inp, st, opts = {}) {
   const inFire = c.fires.find((q) => { if (!q.on) return false; const x = h.x - q.x, z = h.z - q.z, f = x * q.dx + z * q.dz, l = z * q.dx - x * q.dz; return f > -20 && f < q.len + 20 && Math.abs(l) < q.half + 22; });
   if (a && a.charge && e.phase !== 'recover') {
     if (st.atk !== e.stateT && e.stateT < (st.t0 ?? 0)) st.late = (opts.rng ?? Math.random)() < (opts.miss ?? 0); st.t0 = e.stateT;
-    const A = sim.ally, stands = A && A.on && A.state === 'stand' && !A.taken, can = sim.chooser && (h.reso >= 1 || sim.chooser.free) && h.callCd <= 0;
+    const A = sim.ally, stands = A && A.on && A.state === 'stand' && !A.taken && Math.hypot(A.x - h.x, A.z - h.z) < 220, can = sim.chooser && (h.reso >= 1 || sim.chooser.free) && h.callCd <= 0;
     if (stands || (A && A.sign)) { const vx = h.x - A.x, vz = h.z - A.z; if (vx * -e.dirX + vz * -e.dirZ > -20) to(e.dirX * 80 + (A.x - h.x), e.dirZ * 80 + (A.z - h.z), 0.6); return; }   // behind him
     if (can && e.phase === 'windup' && e.stateT > (st.late ? 1.0 : 0.3)) { if (d > 130 || e.stateT > 0.55) { inp.skill = true; return; } }
     if (e.phase === 'windup' && can) { if (d < 170) to(-dx, -dz); return; }
