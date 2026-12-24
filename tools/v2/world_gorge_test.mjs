@@ -59,6 +59,7 @@ for (const flags of [{}, { p4_hall_thaw: true, p4_seat_stone: true, p4_scale_ope
   const run = (mk, name, x, z, y, legs) => { const s = mk(x, z, y); let ok = true, t = 0; for (const [dx, dz, until] of legs) { const n = go(s, dx, dz, 700, until); if (n < 0) { ok = false; break; } t += n; } say(ok && s.hero.hp === s.hero.hpMax, `${name}: ${ok ? (t / 60).toFixed(1) + ' s' : 'HANGS'} (x ${Math.round(s.hero.x)}, z ${Math.round(s.hero.z)}, y ${Math.round(s.hero.y)}, health ${s.hero.hp})`); };
   run(now, 'guard -> hub through the thawed door', 460, 820, Y0, [[0, 1, (h) => h.z > 1150], [1, 0, (h) => h.x > 950]]);
   run(now, 'hub -> side gate -> behind the gate -> scale room', 1100, 940, Y0, [[0, -1, (h) => h.z < 440], [1, 0, (h) => h.x > 1295], [0, 1, (h) => h.z > 570], [1, 0, (h) => h.x > 1700]]);
+  for (const x of [902, 908, 914, 920, 940, 1000]) run(now, `hub -> side gate straight south along the west wall from x ${x}`, x, 1000, Y0, [[0, -1, (h) => h.z < 480]]);
   run(now, 'scale room -> rail', 2010, 560, Y0, [[0, 1, (h) => h.z > 960 && Math.abs(h.y - YR) < 2]]);
   run(now, 'rail -> corridor -> cooling room', 2560, 1100, YR, [[0, -1, (h) => h.z < 810], [1, 0, (h) => h.x > 2880], [0, 1, (h) => h.z > 2345], [-1, 0, (h) => h.x < 2500 && h.y < 2]]);
   run(now, 'cooling room -> rail, the short way', 2540, 1760, 0, [[0, -1, (h) => h.z < 1640], [-1, 0, (h) => h.x < 2205], [0, -1, (h) => h.z < 1490], [1, 0, (h) => h.x > 2530], [0, -1, (h) => h.z < 1300 && Math.abs(h.y - YR) < 2]]);
