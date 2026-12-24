@@ -17,3 +17,5 @@
 - 20:38 S3 ev6_open: the landlady stands with her hands at rest through all six pages (w3 looked at). First picture of ev6_captain taken from the door side, past the end of the anvil (films4.js): his front, his axe, the fire. story_check --piece 4 OK.
 - 20:38 seen in w3: the hunter still held the fire-pot at p4.captain and p4.post: that is the fault MAIN mended at 20:29 (undo pair); the last whole run must show empty hands.
 - 20:40 from RULES: the words `arrive` of six enemy groups in the sheet (table and ids block); --check ok, sheet check OK.
+- 20:43 S4 captain, parts I, II, III each: played into the middle, app closed and opened (same part, same goal open_collar, he stands awake, his health at the start of the lock at the most), lost (the hunter stands in the cooling room, he waits at the anvil, his health kept), fought on: part I -> II, part II -> III, part III -> three charges, he kneels, goal send_captain. All good.
+- 20:43 S4 chain: after the fall all four wait at the doors with the full waves, goal guard_smith, all three waves won; the strokes after it are in run s4d. Road: the way to the first three goes through Sera's fog gate (740,480): run s4d.
