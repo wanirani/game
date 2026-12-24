@@ -48,6 +48,14 @@ for (const w of WEAPONS) for (const s of STRENGTHS) for (const fl of [0, FLAG.cr
   if (!r || !(r.stop >= 0)) fail(`strike(${w},${s},${fl}): 레시피를 돌려주지 않음`);
 }
 ok(`strike() ${n}가지 조합: 프리셋이 있고 소리는 넘긴 무기·재질·세기로 한 번씩`);
+// ⑤ sc.rope 자리에는 둘 중 하나가 선다: 밧줄·채찍(rope.js Rope) 또는 문을 지키는 카엘(duo.js Watch). 장면이 그 자리에 묻는 이름이 Watch 에도 모두 있어야 한다 (2026-12-24: hang, belt 가 빠져 예배당에서 두 번 멈췄다)
+{
+  const src = (f) => fs.readFileSync(path.join(root, 'src/v2/game', f), 'utf8'), asked = new Set();
+  for (const f of fs.readdirSync(path.join(root, 'src/v2/game'))) if (f.endsWith('.js') && f !== 'rope.js' && f !== 'duo.js') for (const m of src(f).matchAll(/\b(?:sc|this)\.rope\.([A-Za-z_]\w*)/g)) asked.add(m[1]);
+  const duo = src('duo.js'), i = duo.indexOf('class Watch'), body = i < 0 ? '' : duo.slice(i, duo.indexOf('\n}\n', i));
+  const miss = [...asked].filter((k) => !new RegExp(`this\\.${k}\\s*=|(?:^|\\n)\\s*(?:get\\s+)?${k}\\s*\\(`).test(body));
+  if (!body || asked.size < 5) fail('duo.js 의 Watch 또는 sc.rope 를 쓰는 자리를 찾지 못했다'); else if (miss.length) fail('duo.js Watch 에 없는 이름: ' + miss.join(' ')); else ok(`sc.rope 에 묻는 이름 ${asked.size}개가 Watch 에도 있다`);
+}
 // sync: 느린 화면 값이 바뀔 때만
 const c0 = calls.length; const f2 = { feel: { slowT: 0, slowScale: 1 } }; B.sync(f2); B.sync(f2); f2.feel.slowT = 0.2; f2.feel.slowScale = 0.25; B.sync(f2); B.sync(f2); f2.feel.slowT = 0; B.sync(f2); B.sync(null);
 const ts = calls.slice(c0).map((c) => c[1]).join(','); ts === '0.25,1' ? ok('sync: 느린 화면이 걸릴 때와 풀릴 때만 소리 배속을 바꾼다 (0.25 → 1)') : fail('sync 호출이 ' + ts);

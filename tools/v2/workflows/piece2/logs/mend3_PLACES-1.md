@@ -5,3 +5,4 @@ FOR PLACES-2: rosehill.js line 68, the two (three) `mesh: 'lanternpost'`: add `c
 04:32 ossuary: skull shelves of the far hall stand clear of the wall's buttress (it showed inside a niche), altar slab clean with made candles + clasped book (wicks unchanged), mourners smooth with a shaded hood
 04:47 arched doors and windows: a ceiling in the hole (kit.js); hay in the street of Eshville beside the post, not round it; flames seen on all eight chandelier candles; six pairs ba_*.jpg
 04:51 talk pictures hang_01, queen_05, asleep_01 looked at (pairs ba_talk_*): skull shelves, door, gargoyles clean
+04:59 door rings forged, hood of the mourner without a bright sliver; chapter_reach ALL OK, world_validate ALL OK; grain for near talks tried in a copied tree: logs/mend3_fine.patch
