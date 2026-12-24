@@ -172,13 +172,14 @@ export class Movers {
       for (let j = 0; j < 3; j++) Q[j] = LOOK.heart[j] + (LOOK.gold[j] - LOOK.heart[j]) * c;
       for (let j = 0; j < f.n; j += 2) { const o = j * 5, h = R[o + 2] * up * 0.62; if (h < 2) continue; this._stand(R[o] + 7, f.y - 1, R[o + 1] - 8, R[o + 2] * 0.27 * Math.min(1, 0.25 + up), h); Q[3] = 0.5 * al; Q[4] = 0.6; b.quadC(P, FU[(R[o + 3] + 3 + fr | 0) % NF], Q, 0, 0, 4); }   // the heart, light in light
     }
+    const dr = this.sc.host ? this.sc.host.dir : null, thin = dr !== null && dr.mode === 'talk' ? 1 - 0.78 * Math.max(0, Math.min(1, dr.k)) : 1;   // while somebody speaks the bank thins out: it stood before Sera's face
     for (let i = 0; i < this.fogs.length; i++) {
       const f = this.fogs[i], a = f.a, R = f.R; if (this._far(Math.max(a.x0, Math.min(a.x1, tx)), (a.z0 + a.z1) / 2, tx, tz)) continue; const r = f.r * (1 - (1 - f.k) * (1 - f.k)), hx = this.sc.sim.hero.x, V = LOOK.fog, D = LOOK.dark, A = LOOK.rim;
       for (let j = 0; j < f.n; j++) {
         const o = j * 7, low = R[o + 5] === 0, u = R[o + 6], x = R[o] + 13 * Math.sin(t * 0.23 + u * 6.28), z = R[o + 2] + 8 * Math.sin(t * 0.31 + u * 11), dx = x - f.x, dz = z - f.z, d = Math.sqrt(dx * dx + dz * dz), sh = f.k > 0 ? sm((d - r) / LOOK.soft + 0.5) : 1, pv = f.v + (1 - f.v) * sm((Math.abs(x - hx) - 90) / 170), al = (low ? LOOK.low + (1 - LOOK.low) * sh : sh) * (low ? 0.2 + 0.8 * pv : LOOK.past + (1 - LOOK.past) * pv) * (0.62 + 0.38 * (u * 13 % 1)); if (al < 0.01) continue;
         const e = f.k > 0 ? Math.max(0, 1 - Math.abs(d - r - 20) / 70) * f.k : 0, m = f.m * Math.max(0, 1 - Math.abs(x - hx) / 260) * (0.75 + 0.25 * Math.sin(t * 5)) * 0.55, w = Math.min(1, e * 0.42 + m), l = R[o + 5] === 0 ? 0.1 : R[o + 5] === 1 ? 0.25 + 0.4 * u : 0.8 + 0.5 * u;   // light on its edge: where the room ends, and where the lantern would open it now
         for (let q = 0; q < 3; q++) { const v = D[q] + (V[q] - D[q]) * l; Q[q] = v + (A[q] - v) * w; }
-        Q[3] = LOOK.fogA * al * (low ? 1.1 : 1); Q[4] = 0.55; const s = R[o + 4] * (1 + 0.05 * Math.sin(t * 0.4 + u * 9)); this._face(x, R[o + 1] + R[o + 3] + 4 * Math.sin(t * 0.5 + u * 7), z, s, low ? s * 0.62 : s); b.quadC(P, PU[j & 3], Q, 1, 0, 2);
+        Q[3] = LOOK.fogA * al * (low ? 1.1 : 1) * thin; Q[4] = 0.55; const s = R[o + 4] * (1 + 0.05 * Math.sin(t * 0.4 + u * 9)); this._face(x, R[o + 1] + R[o + 3] + 4 * Math.sin(t * 0.5 + u * 7), z, s, low ? s * 0.62 : s); b.quadC(P, PU[j & 3], Q, 1, 0, 2);
       }
     }
     this.stat.quads = (b.n - n0) / 6; return b.n - n0;

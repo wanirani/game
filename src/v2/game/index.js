@@ -943,9 +943,11 @@ export default class V2Game extends Scene {
     if (L.calm > 0) {   // PIECE 4: `calm` of the stage's light: in a room of red fire a body keeps a part of its own colours (black iron stood there in red lacquer, a pale man was one salmon-pink shape). The walls stay red
       const m = lr > lg ? (lr > lb ? lr : lb) : lg > lb ? lg : lb, lo = m * L.calm, lb0 = lo * 0.8, up = (lg < lo ? lo - lg : 0) + (lb < lb0 ? lb0 - lb : 0);
       if (up > 0) { if (lr === m) lr -= up * 0.42; if (lg < lo) lg = lo; if (lb < lb0) lb = lb0; }
+      if (lr > lg * 1.12 && lb > lg * 0.8) lb = lg * 0.8;   // red fire and the cold lamp of the hall together made pink steel and pink faces: beside fire a body is lit orange
     }
     const len = Math.sqrt(dx0 * dx0 + dy0 * dy0 + dz0 * dz0), dir = sum > 1e-5 ? Math.min(1, len / sum) : 0, away = 0.72 * dir, bk = len > 1e-6 && dz0 > 0 ? dz0 / len : 0, f = 0.7 * (1 - away * (1 - 0.85 * bk)) + 0.16 * bk * dir, g = 2.2 * 0.7 * away, r = 0.55;   // bk: a fire BEHIND him (deeper in the picture) must not leave the side we see in the dark: there he keeps the light from all around
     out[0] = clamp(0.5 + 0.7 * (L.ambient[0] + L.moon[0] * r) + f * lr, 0, 1.6); out[1] = clamp(0.5 + 0.7 * (L.ambient[1] + L.moon[1] * r) + f * lg, 0, 1.6); out[2] = clamp(0.5 + 0.7 * (L.ambient[2] + L.moon[2] * r) + f * lb, 0, 1.6);
+    if (L.calm > 0 && out[0] > out[1] * 1.06 && out[2] > out[1] * 0.92) out[2] = out[1] * 0.92;
     if (L.calm > 0) { const m = out[0] > out[1] ? (out[0] > out[2] ? out[0] : out[2]) : out[1] > out[2] ? out[1] : out[2]; if (m > 1) { const q = (1 + (m - 1) * 0.4) / m; out[0] *= q; out[1] *= q; out[2] *= q; } }   // (between six fires a dark red breastplate became a strawberry: over 1 only two fifths of it count)
     if (len > 1e-6) { lp[0] = dx0 / len; lp[1] = dy0 / len; lp[2] = dz0 / len; } lp[4] = Math.min(1.5, g * lr); lp[5] = Math.min(1.5, g * lg); lp[6] = Math.min(1.5, g * lb);
   }
@@ -1677,9 +1679,14 @@ export default class V2Game extends Scene {
       b.quad(P, i ? 1 : 0, 0.002, i ? 0 : 1, 0.998, 1, 1, 1, 1, 1, 0, 0, 0);
     }
     for (let i = -1; i <= 1; i += 2) {   // (VERIFY1) a talk's camera that looks along the road saw the end of the three pictures: a black block with a ruler-straight edge. The picture turns the corner and goes on (R 9000 -> 4000: the corner stood behind the far plane; round the eye the size makes no other difference)
-      const x = e[0] + i * 3 * hw, z0 = e[2] + R, z1 = z0 - 3.2 * hw;
+      const x = e[0] + i * 3 * hw, z0 = e[2] + R, z1 = e[2] - R;
       P[0] = x; P[1] = yb; P[2] = z0; P[3] = x; P[4] = yb; P[5] = z1; P[6] = x; P[7] = yb + hh; P[8] = z1; P[9] = x; P[10] = yb + hh; P[11] = z0;
       b.quad(P, i > 0 ? 0 : 1, 0.002, i > 0 ? 1 : 0, 0.998, 1, 1, 1, 1, 1, 0, 0, 0);
+    }
+    if (this.cam.fz < 0.7) for (let i = -1; i <= 1; i++) {   // and behind us as well: a picture of a talk that looks south-east showed a black block over the wall (the ring was open from 31 degrees south of east on)
+      const x0 = e[0] + (i * 2 - 1) * hw, x1 = x0 + 2 * hw, z = e[2] - R;
+      P[0] = x0; P[1] = yb; P[2] = z; P[3] = x1; P[4] = yb; P[5] = z; P[6] = x1; P[7] = yb + hh; P[8] = z; P[9] = x0; P[10] = yb + hh; P[11] = z;
+      b.quad(P, i ? 0 : 1, 0.002, i ? 1 : 0, 0.998, 1, 1, 1, 1, 1, 0, 0, 0);
     }
   }
   _flat(x, y, z, rx, rz) { const P = this.P12; P[0] = x - rx; P[1] = y; P[2] = z - rz; P[3] = x + rx; P[4] = y; P[5] = z - rz; P[6] = x + rx; P[7] = y; P[8] = z + rz; P[9] = x - rx; P[10] = y; P[11] = z + rz; return P; }
