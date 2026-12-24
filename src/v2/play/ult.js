@@ -31,12 +31,13 @@ function clean(S) { const U = S.U, R = S.rb; R.on = false; R.t = 0; R.r = 0; R.n
 export function resetUlt(S) { if (S.U.on) endUlt(S, true); clean(S); }
 
 /** what keeps the blow away from somebody: the built walls of a place (walls, floors, stairs, blocks, roofs), a closed door or gate, a small house (chapel, mausoleum, the crypt's door). What merely stands about - a well, a brazier, a statue, a lamp, a tree, a
- *  fence whatever its collision, a breakable, the small unseen box under a thing - keeps nobody: he sees them, so they are struck (12-24: whoever stood across the town's well felt neither blow) */
+ *  fence whatever its collision, a breakable, the small unseen box under a thing - keeps nobody: he sees them, so they are struck (12-24: whoever stood across the town's well felt neither blow).
+ *  A long unseen box that only keeps the feet from something low - the cloister's parapets, the garden hedges - says so itself: `low` */
 const HOUSE = { chapel: 1, mausoleum: 1, cryptdoor: 1 };
 function bars(b) {
   if (b.brk !== undefined || b.actor) return false; const P = b.part; if (!P || b.gate) return true;
   if (P.t === 'prop' || P.t === 'deco') return HOUSE[P.mesh] === 1; if (P.t === 'fence' || P.t === 'pillar') return false;
-  return P.t !== 'blocker' || P.part !== undefined || b.x1 - b.x0 > 100 || b.z1 - b.z0 > 100;
+  return P.t !== 'blocker' || (P.low !== true && (P.part !== undefined || b.x1 - b.x0 > 100 || b.z1 - b.z0 > 100));
 }
 /** Sim.clearLine, but only what bars the blow counts */
 function free1(S, x0, z0, x1, z1, y) {

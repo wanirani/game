@@ -108,7 +108,7 @@ export function ossuary(era = 'now', flags = {}) {
       BP = (chunk, x, z, h = 56, o = {}) => add(chunk, { t: o.deco ? 'deco' : 'prop', mesh: 'bonepile', code: true, x, z, h, ...(o.deco ? {} : { solid: h * 1.1, solidZ: h * 0.8, solidH: h * 0.7 }), ...o });
     // the corridor is walled up: three stacks across the walk + stacks on both banks
     for (const [x, z, h, f] of [[450, 712, 78, 0], [600, 716, 78, 1], [750, 712, 78, 0], [525, 666, 60, 1], [675, 666, 60, 0]]) add('c1', { t: 'deco', mesh: 'coffinstack', code: true, x, z, h, flip: !!f });   // two low rows (MEND2: 78 and 60, were 110 and 96: the hero behind them showed only his head. WORLD-3: three stacks 150-170 high hid 73-80 cells right behind the wall, where a crossing at the corridor bell lands)
-    add('c1', { t: 'blocker', x: 380, z: 640, w: 440, d: 130, h: 800 });
+    add('c1', { t: 'blocker', x: 380, z: 640, w: 440, d: 130, h: 800, low: true });
     for (const [x, z, f, hh] of [[230, 520, 0], [260, 700, 1], [215, 850, 0, 100], [960, 500, 1], [950, 670, 0], [970, 830, 1, 100]]) add('c1', { t: 'deco', mesh: 'coffinstack', code: true, x, y: 62, z, h: hh ?? 140, flip: !!f });   // the last one on each bank is low and stands back from the bank's end (it hid the hero in the next room)
     BP('c1', 170, 240); BP('c1', 1020, 250, 50); BP('c1', 440, 590, 44); BP('c1', 760, 830, 44, { deco: true });
     ST('c2', 190, 1050, { h: 130 }); ST('c2', 1010, 1460, { h: 130, flip: true }); BP('c2', 170, 1460); BP('c2', 1030, 1040, 50);

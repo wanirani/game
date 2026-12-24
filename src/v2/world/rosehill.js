@@ -52,7 +52,7 @@ export function rosehill(era = 'now', flags = {}) {
   if (now) add('lane', { t: 'prop', mesh: 'fingerpost', x: 572, z: 1012, h: 150, solid: 14, solidZ: 12, solidH: 140, old: true });
   add('wall', { t: 'prop', mesh: 'roadbell', fine: true, x: 930, z: 1424, h: 176, solid: 16, solidZ: 14, solidH: 150, state: hung ? (now ? 'rusty' : 'hung') : 'empty', old: now, light: !hung ? null : now ? { r: 170, i: 0.7, y: 120, c: [0.6, 0.86, 0.9] } : { r: 170, i: 0.3, y: 60, c: [1, 0.78, 0.5] } });
   // the two garden hedges the dead come out of: a strip 80 wide lies behind each, with a gap in the middle
-  for (const [hx, sd] of [[272, 3], [968, 8]]) for (const [hz, len] of [[1560, 150], [1840, 170]]) add('wall', { t: 'deco', mesh: 'gardenhedge', x: hx, y: 0, z: hz, len, w: 38, h: 70, seed: sd + hz }, { t: 'blocker', x: hx - 18, z: hz, w: 36, d: len, y: 0, h: 700 });
+  for (const [hx, sd] of [[272, 3], [968, 8]]) for (const [hz, len] of [[1560, 150], [1840, 170]]) add('wall', { t: 'deco', mesh: 'gardenhedge', x: hx, y: 0, z: hz, len, w: 38, h: 70, seed: sd + hz }, { t: 'blocker', x: hx - 18, z: hz, w: 36, d: len, y: 0, h: 700, low: true });
   if (now) add('wall', { t: 'deco', mesh: 'thorncrown', x: GX, y: 0, z: GZ, x0: 168, x1: 1074, h: 150, open, seed: 5 },
     { t: 'deco', mesh: 'limeworn', x: (160 + GX - 116) / 2, y: 22, z: GZ, w: GX - 116 - 160, h: 116, n: 9, r: 30, seed: 3 }, { t: 'deco', mesh: 'limeworn', x: (1080 + GX + 116) / 2, y: 22, z: GZ, w: 1080 - GX - 116, h: 116, n: 9, r: 30, seed: 9 },
     { t: 'deco', mesh: 'tilebits', x: 330, y: 0, z: GZ - 34, w: 300, d: 44, n: 13 }, { t: 'deco', mesh: 'tilebits', x: 880, y: 0, z: GZ - 34, w: 340, d: 44, n: 13 });
