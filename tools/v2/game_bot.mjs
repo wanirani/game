@@ -103,12 +103,15 @@ export function installBot(ROUTE0) {
   const fire = (type, id, x, y) => window.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 21, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 12, height: 12, pressure: type === 'pointerup' ? 0 : 0.5 }));
   const COOL = { attack: 5, dash: 24, jump: 12, skill: 8 }, FINGER = { attack: 11, dash: 12, jump: 13, skill: 14 };
   B.touchSetup = (x0, y0, R, btn) => { B.ts = { x0, y0, R, btn, stick: false, held: { attack: 0, dash: 0, jump: 0, skill: 0 }, presses: { attack: 0, dash: 0, jump: 0, guard: 0, skill: 0 }, moves: 0, skillAt: [] }; input.setAutoSource(null); B.act = {}; };
+  const padThere = () => { const p = v.scene.hud?.metrics?.()?.pad; return !p || (p.shown !== false && !p.back && !p.cut); };   // asked only while no finger is on the stick
   B.touchStep = () => {
     const S = B.ts; if (!ruleTick()) return;
     const w = B.decide(); watch();
     { const h = v.scene.sim?.hero; w.skill = !!(B.opt.ring && !B.ringDone && h && h.hookId != null && h.act !== 'hook' && !h.dead); if (w.skill && S.held.skill === 0 && S.skillAt.length < 40) S.skillAt.push(h.hurtT > 0 ? 'stunned' : h.move ? h.move.id : h.dashT > 0 ? 'roll' : h.charging ? 'charging' : h.onGround ? 'free' : 'air'); }   // WHIP: under a whip ring a player taps the skill button, whatever he is doing - the rules carry the press (input buffer)
-    if (!S.stick) { fire('pointerdown', 21, S.x0, S.y0); S.stick = true; }
-    fire('pointermove', 21, S.x0 + w.mx * S.R, S.y0 - w.mz * S.R); S.moves++;
+    // 12-24: a player puts a finger on a stick he can see. After a pause of the tool (a picture, a slow machine) the pad has hidden itself (its watchdog, about a second without a
+    // frame) and only the next tick shows it again: the finger put down before that was refused, and he stood still for a whole stretch - or jumped off the wrong way into a door (first15)
+    if (!S.stick && padThere()) { fire('pointerdown', 21, S.x0, S.y0); S.stick = true; }
+    if (S.stick) { fire('pointermove', 21, S.x0 + w.mx * S.R, S.y0 - w.mz * S.R); S.moves++; }
     for (const k of ['attack', 'dash', 'jump', 'skill']) {
       const b = S.btn[k]; let st = S.held[k]; if (!b) continue;
       if (k === 'dash' && st === 999) { if (!w.guard) { fire('pointerup', FINGER[k], b.cx, b.cy); st = -3; } }          // guarding: the roll button stays down
