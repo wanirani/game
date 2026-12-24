@@ -267,6 +267,8 @@ PAGES4B['p4.inn_night.2'] = (d, h) => { const A = shieldRight(d, 206, 326, 62, h
 /** the carter by himself (the hunter comes from behind the cart: over the stones there was only his head) · the scale room: the two back to back under the painted sun, Bran at the left looking at them */
 PAGES4B['p4.cart'] = (d) => [() => { const c = at(d, 'carter'); return c ? [[c.x + 205, c.y + 104, c.z - 88], [c.x + 197, c.y + 103, c.z - 86], [c.x - 27, c.y + 78, c.z - 26], [c.x - 27, c.y + 78, c.z - 26], { see: [c.x + 160, c.z + 60] }] : undefined; }];
 PAGES4B['p4.scale'] = (d, h) => { if (d.sc.heroId === 'bran') return []; return [() => { if ((h.x - 1900) ** 2 + (h.z - 400) ** 2 < 220 * 220) d.mark(1672, 572, 2000, 400); setBran(d, 1745, 470, 2000, 400); return [[1690, h.y + 146, 60], [1698, h.y + 144, 72], [1884, h.y + 56, 410], [1884, h.y + 56, 410], { see: [2000, 400], act: { bran: 'idle' } }]; }]; };
+/** under the gate he holds, all four words in one quiet picture (at the last one the director went over to the hunter, and he who spoke was a hand at the edge) */
+PAGES4B['p4.gate_clear'] = () => [undefined, 'keep', 'keep', 'keep'];
 /** on the road in the mist: Bran a step beside the hunter and turned to Sera, all of it near, or a bank of mist drifts before a face */
 const road = (d) => {
   const h = d.sc.sim.hero, s = at(d, 'sera'), p = d.sc.people.byId('bran'); if (!s || !p || d.sc.heroId === 'bran') return; const l = Math.hypot(s.x - h.x, s.z - h.z) || 1, ux = (s.x - h.x) / l, uz = (s.z - h.z) / l;
