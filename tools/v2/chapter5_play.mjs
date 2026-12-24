@@ -539,8 +539,8 @@ done('road', '서쪽 들길 (ev6_road)', 'ev6_road');
 add('fog_1', '첫 안개', async () => { const r = await light('fog_1', { d: 80 }); await settle(); return { ok: r.ok && await has('ev6_fog'), why: r.why ?? 'ev6_fog did not run' }; });
 groupBeat('road_bones', '길의 해골', 'road_bones', { budget: 7200 });
 trigBeat('road_ghosts', '안개 속의 유령', 'road.ghosts', { budget: 3600 });
+add('fog_2', '둘째 안개', async () => light('fog_2', { d: 80 }));   // (the ghosts circle behind the bank: her light first, then they come in one by one)
 groupBeat('road_ghosts_fight', '유령 셋', 'road_ghosts', { budget: 7200 });
-add('fog_2', '둘째 안개', async () => light('fog_2', { d: 80 }));
 add('greta', '불탄 목장의 그레타 (ev6_greta)', async () => { const w = await walk(740, 760, { r: 40, budget: 4800 }); await settle(6000); return { ok: await has('ev6_greta'), why: 'ev6_greta did not run; ' + (w.why ?? '') }; });
 spotBeat('ranch_rest', '목장의 촛불', 'ranch_rest');
 trigBeat('chain_first', '사슬 대장장이가 온다', 'ranch.chain', { budget: 3600 });
@@ -552,7 +552,7 @@ done('osvin', '오스빈 (ev6_osvin)', 'ev6_osvin', 9000);
 trigBeat('cart', '수레 앞 (ev6_cart)', 'cart.near', { budget: 9000 });
 groupBeat('cart_corpses', '수레를 지킨다', 'cart_corpses', { budget: 9000 });
 done('cart_done', '수레 뒤의 말 (ev6_cart_clear)', 'ev6_cart_clear');
-trigBeat('slab_near', '돌판 앞 (ev6_slab_ready)', 'slab.near', { budget: 9000 });
+trigBeat('slab_near', '돌판 앞 (ev6_slab_ready)', 'slab.near', { budget: 9000, planR: 150 });
 leanBeat('slab', '돌판을 밀어 놓는다', 'slab');
 done('slab_done', '돌판이 건너편에 닿는다 (ev6_slab)', 'ev6_slab', 9000);
 crossBeat('bell_yard_2', '마당의 종 → 오늘 밤', 'yard_bell', 'west_now', { budget: 5400 });

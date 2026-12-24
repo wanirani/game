@@ -445,7 +445,7 @@ Chapter 5 of the game, `docs/v2/PIECE4.md` (what stands there is the sheet; this
 - `gotoArea` and `bellCross` are always the last step of a row.
 
 ### 16.3 What the host tells the story
-- `play.relief { id }` = the seat of a relief is done; the row says the words, sets the flag and turns the plate. **After a load every brother who is down and whose `p4_<id>_sent` does not stand must be told again** (`_raiseCleared`): without it a load in the middle of a relief is a dead end.
+- `play.relief { id }` = the seat of a relief is done; the row says the words, sets the flag and turns the plate. **After a load every brother who is down and whose `p4_<id>_sent` does not stand must be told again** (`_reliefs()` in game/index.js does it): without it a load in the middle of a relief is a dead end.
 - **The strokes** are derived: `7 -` the number of the six `*_sent` flags; 0 once `ev6_captain` is done. The world's sound reads that, nobody stores it.
 - **The knights** stand in the sheet's ids only (`knights`: id, name, prop, flag, post, strokes left); no table in `src/v2/data` repeats them. The kind is `ember_knight`; the row gives name, prop and manner. Loren and Markus may be relieved in either order, so may Ian and Dit.
 - **`hideActor` / `showActor` must reach hot spots** as well as people: `oath_answer` (「답한다」) and `anchor_forge` lie on one spot. The row `ev6_oath_rope` keeps the way open when they do not.
