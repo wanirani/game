@@ -76,6 +76,8 @@ Object.assign(FILMS4B, {
       [4.2, [1494, 74, 2212], [1495, 74, 2220], [1488, 72, 2324], [1488, 74, 2324], { ...branDo(d, 'idle'), near: 30, on: () => setBran(d, 1436, 2292, CG[0], CG[1]), per: run }],
     ]; G.fin = down; return G;
   },
+  // before the loan: what he must walk through, breathing since the chain is cut; the hammer itself goes from hand to hand on the pages of the talk (films4.js p4.loan)
+  hammer_passed: () => [[2.6, [2900, 606, 690], [2900, 584, 730], [2900, 474, 1030], [2900, 482, 1060]]],
   // the hammer hangs in the air and does not fall: in the door stands the half sun of the Order
   last_stroke: (d) => {
     const e = captain(d), door = [2052, 2000]; if (!e) return [[3, [1700, 120, 1900], [1740, 116, 1920], [2090, 80, 2000], [2090, 80, 2000]]];

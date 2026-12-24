@@ -5,3 +5,6 @@
 - 20:17 K4 first step: hands.js LOOSE: an empty right hand (`bare`) is never closed above 0.38 (body4_view.html: tile option `empty`).
 - 20:19 K1 seen on the game's own body (body4_shot, three clips, helm off): short grey beard as in his bust, scar kept, no seam.
 - 20:19 K4: Bran's fists are fists of iron without finger joints (bran.glb has none), so "open" is not possible; new layer char3d/holds.js ShieldHold: while `bare` his right fist takes the shield's right edge in ready, guard and plant (eased 0.1 s; weigh, carry, run untouched; with the hammer nothing changes). cast.js: two marked places. Seen from 6 sides.
+- 20:20 K2: Bran's page fills its height: pictures twice as large, letters 1.2 (screens.js, only a page of at most 3 rows: Kael's and Sera's pages untouched), seen on both devices.
+- 20:23 K3: the links are real rings already; what made them a ribbon is a light that is the same everywhere (solid 0.16, tint 1.5, a broad yellow rim). Exact edits for threeline.js in mend_lines.md, tried in a copy and seen.
+- 20:23 K6: 52 names of literals looked up in the table of 264: one name of this chapter did not exist: `hit.guard` in allyshow.js (Bran called, his shield takes a blow; his great blow) = silence. Now `bran.block`. `bell.crack` (data/events.js 108, chapter 1) does not exist either: chapter 1 stays as it is, told in the report.
