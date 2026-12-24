@@ -5,6 +5,7 @@
 //             is raised, its spikes never in the floor; the right hand keeps the hammer clear of it
 //   'two'     the right hand leads the axe, the left hand is brought to the shaft (it slides along it to the place the arm can reach best)
 // A body has one Hold (rig.hold; null for everybody else: nothing changes for them). Actor3D makes it from CARRIES (game/cast.js). Nothing is allocated after the constructor.
+// hold.put = 1: the thing of the right hand stands or lies beside him at hold.P (he sits, he is relieved).
 // For the rules: hold.want = 'guard' | 'plant' | 'lean' | ... lays a stance over whatever clip runs ('' = the clip decides). hold.X (the shield's matrix as it is drawn, model space; +Y its upper edge, +Z its face, cm).
 const sqrt = Math.sqrt, FIST = 0.078;   // m: from the wrist to the middle of the closed fist (hands.js FIST)
 
@@ -24,15 +25,15 @@ const ST = {
   plant: { p: [-0.05, 0, 0.32], floor: true, n: [0.04, 0.12, 1], u: [0, 1, -0.12], w: 1, f: 1, sway: 0, rate: 30, H: [-0.2, -0.3, 0.04], a: [-0.2, 0.8, 0.56], hw: 0.9 },
   kneel: { p: [0.14, 0, 0.3], floor: true, n: [0.5, 0.1, 0.86], u: [0, 1, -0.1], w: 1, f: 1, sway: 0, rate: 9, a: [-0.1, -0.3, 0.95], hw: 0.6 },
   loose: { p: [0, 0, 0], n: [0, 0, 1], u: [0, 1, 0], w: 0, f: 0, sway: 1, rate: 9, hw: 0 },
-  fallen: { p: [0, 0, 0], n: [0.05, 1, 0.05], u: [0.35, 0, 0.94], w: 0, f: 1, sway: 1, rate: 7, hw: 0, lay: 0.06 },
-  lean: { p: [0, 0, 0], n: [0.96, 0.24, 0.1], u: [-0.235, 0.97, 0], w: 0, f: 1, sway: 1, rate: 9, hw: 0, at: [0.62, 0.735, -0.1], bare: true },
+  fallen: { p: [0, 0, 0], n: [0.05, 1, 0.05], u: [0.35, 0, 0.94], w: 0, f: 1, sway: 1, rate: 8, hw: 0, lay: 0.06, at: [0.68, 0, 0.1] },
+  lean: { p: [0, 0, 0], n: [0.96, 0.24, 0.1], u: [-0.235, 0.97, 0], w: 0, f: 1, sway: 1, rate: 9, hw: 0, at: [0.62, 0.735, -0.1], put: true },
 };
-/** clip -> stance; a name that is not here: `carry` for what loops, `swing` for what does not */
+/** clip -> stance, or [stance, seconds of the clip, the stance from there on]; a name that is not here: `carry` for what loops, `swing` for what does not */
 const BY = {
   idle: 'carry', walk: 'carry', run: 'run', sprint: 'run', idle_combat: 'ready', turn: 'carry', land: 'plant', land_heavy: 'plant', air: 'swing', jump: 'swing', fall: 'swing',
-  block: 'guard', block_hit: 'guard', parry: 'guard', guard_walk: 'guard', shield_ram: 'guard', shield_plant: 'plant', roll: 'loose', dash: 'guard',
+  block: 'guard', block_hit: 'guard', parry: 'guard', guard_walk: 'guard', shield_ram: 'guard', guard_run: 'guard', shield_plant: 'plant', roll: 'loose', dash: 'guard',
   shield_push: 'thrust', push: 'guard', shield_combo_b: 'thrust', ground_slam: 'swing', axe_chop: 'swing',
-  kneel_down: 'kneel', kneel_up: 'kneel', kneel: 'kneel', kneel_idle: 'kneel', death_front: 'fallen', death_back: 'fallen', death_kneel: 'fallen', death: 'fallen', knockdown: 'loose', getup: 'carry', rise: 'carry', stagger: 'swing',
+  kneel_down: 'kneel', kneel_up: 'kneel', kneel: 'kneel', kneel_idle: 'kneel', death_front: ['loose', 0.7, 'fallen'], death_back: ['loose', 0.7, 'fallen'], death_kneel: ['loose', 0.9, 'fallen'], death: ['loose', 0.7, 'fallen'], relieve: 'kneel', relieved: 'kneel', knockdown: 'loose', getup: 'carry', rise: 'carry', stagger: 'swing',
 };
 /** the axe: R = the right fist, from the middle between the shoulders in the chest's own turn · a = where the head of the axe points (model space, or the clip's own hand: null) · w = how much */
 const AX = {
@@ -40,8 +41,9 @@ const AX = {
   walk: { R: [-0.23, -0.3, 0.45], a: [-0.8, 0.58, 0.16], w: 1, rate: 8 },
   free: { R: [0, 0, 0], a: [0, 0, 1], w: 0, rate: 14 },
   one: { R: [0, 0, 0], a: [0, 0, 1], w: 0, rate: 9, single: true },
+  laid: { R: [0, 0, 0], a: [0, 0, 1], w: 0, rate: 30, single: true, put: true },
 };
-const AX_BY = { idle: 'stand', idle_combat: 'stand', walk: 'walk', brute_walk: 'walk', run: 'walk', guard_walk: 'walk', talk1: 'stand', talk2: 'stand', talk3: 'stand', death_front: 'one', death_back: 'one', knockdown: 'one', kneel_down: 'one', kneel_idle: 'one', kneel_up: 'one', salute: 'one', sit_idle: 'one', sit_down: 'one' };
+const AX_BY = { relieve: ['one', 0.95, 'laid'], relieved: 'laid', rise_again: ['laid', 0.35, 'one'], idle: 'stand', idle_combat: 'stand', walk: 'walk', brute_walk: 'walk', run: 'walk', guard_walk: 'walk', talk1: 'stand', talk2: 'stand', talk3: 'stand', death_front: 'one', death_back: 'one', knockdown: 'one', kneel_down: 'one', kneel_idle: 'one', kneel_up: 'one', salute: 'one', sit_idle: 'one', sit_down: 'one' };
 
 const V = new Float64Array(64), Q = new Float64Array(4);   // scratch (numbers in fields, not in arguments' boxes)
 /** the bone at o (and with it nothing else) turned by Q about its own joint */
@@ -84,13 +86,13 @@ export class Hold {
     this.aL = K('armL'); this.fL = K('forearmL'); this.hL = K('handL'); this.aR = K('armR'); this.fR = K('forearmR'); this.hR = K('handR'); this.ch = K('spine2'); this.hd = K('head'); this.hp = K('hips');
     this.want = ''; this.on = true; this.first = true; this.st = kind === 'two' ? AX.stand : ST.carry; this.g = null;
     this.c = new Float64Array(26);   // what holds now, eased: 0-2 p, 3-5 n, 6-8 u, 9 w, 10 f, 11 sway, 12 eye, 13 floor, 14-16 the hammer's fist, 17-19 where it points, 20 how much the hand, 21 how much the fist, 22 lying, 23 leaning, 24 turning with the chest
-    this.S = new Float32Array(16); this.A = new Float32Array(16); this.B = new Float32Array(16); this.X = new Float32Array(16); this.S[15] = this.A[15] = this.B[15] = this.X[15] = 1; this.n = -1; this.off = 0.01; this.off = 0; this.slide = 0.5; this.slide = -34;
+    this.S = new Float32Array(16); this.A = new Float32Array(16); this.B = new Float32Array(16); this.X = new Float32Array(16); this.S[15] = this.A[15] = this.B[15] = this.X[15] = 1; this.put = 0; this.P = new Float32Array(16); this.P[15] = 1; this.off = 0.01; this.off = 0; this.slide = 0.5; this.slide = -34;
   }
   /** once a tick, before the pose (game/anim.js) */
   step(anim, dt) {
     const c = anim.cur, two = this.kind === 'two'; if (!c) return; const T = two ? AX : ST; let s = this.want !== '' ? T[this.want] : undefined;
-    if (s === undefined) { const n = c.name; s = two ? T[AX_BY[n]] ?? T.free : T[BY[n]]; if (s === undefined) s = c.sit === true || n === 'sit_idle' || n === 'sit_down' || n === 'sit_up' ? T.lean : c.loop ? T.carry : T.swing; }
-    this.st = s; const k = this.first ? 1 : dt <= 0 ? 0 : 1 - Math.exp(-dt * s.rate), C = this.c; this.first = false; if (k === 0) return;
+    if (s === undefined) { const n = c.name, by = two ? AX_BY[n] : BY[n], w = by === undefined ? '' : typeof by === 'string' ? by : anim.t < by[1] ? by[0] : by[2]; s = T[w]; if (s === undefined && two) s = T.free; if (s === undefined) s = c.sit === true || n === 'sit_idle' || n === 'sit_down' || n === 'sit_up' ? T.lean : c.loop ? T.carry : T.swing; }
+    this.st = s; this.put = s.put === true ? 1 : 0; const k = this.first ? 1 : dt <= 0 ? 0 : 1 - Math.exp(-dt * s.rate), C = this.c; this.first = false; if (k === 0) return;
     if (two) { for (let i = 0; i < 3; i++) { if (s.w > 0) { C[i] += (s.R[i] - C[i]) * (C[9] < 0.02 ? 1 : k); C[3 + i] += (s.a[i] - C[3 + i]) * (C[9] < 0.02 ? 1 : k); } } C[9] += (s.w - C[9]) * k; C[10] += ((s.single ? 0 : 1) - C[10]) * k; return; }
     const arm = s.w > 0, F = s.f > 0; for (let i = 0; i < 3; i++) { if (arm) C[i] += (s.p[i] - C[i]) * (C[9] < 0.02 ? 1 : k); if (F) { C[3 + i] += (s.n[i] - C[3 + i]) * (C[10] < 0.02 ? 1 : k); C[6 + i] += (s.u[i] - C[6 + i]) * (C[10] < 0.02 ? 1 : k); } if (s.H) C[14 + i] += (s.H[i] - C[14 + i]) * (C[21] < 0.02 ? 1 : k); if (s.a) C[17 + i] += (s.a[i] - C[17 + i]) * (C[20] < 0.02 ? 1 : k); }
     C[9] += (s.w - C[9]) * k; C[10] += (s.f - C[10]) * k; C[11] += (s.sway - C[11]) * k; C[12] += ((s.eye ? 1 : 0) - C[12]) * k; C[13] += ((s.floor ? 1 : 0) - C[13]) * k; C[20] += (s.hw - C[20]) * k; C[21] += ((s.H ? s.hw : 0) - C[21]) * k; C[22] += ((s.lay ? 1 : 0) - C[22]) * k; C[23] += ((s.at ? 1 : 0) - C[23]) * k; C[24] += ((s.turn ?? 0) - C[24]) * k;
@@ -119,12 +121,14 @@ export class Hold {
     // the shield at the fist: turned with the hand (f = 0) or as the stance has it (f = 1)
     const yl = 1 / sqrt(W[hL + 4] ** 2 + W[hL + 5] ** 2 + W[hL + 6] ** 2), f = C[10], q = FIST * k * yl; let x = W[hL + 12] + W[hL + 4] * q, y = W[hL + 13] + W[hL + 5] * q, z = W[hL + 14] + W[hL + 6] * q;
     if (f < 0.999) { const xl = 1 / sqrt(W[hL] ** 2 + W[hL + 1] ** 2 + W[hL + 2] ** 2), zl = 1 / sqrt(W[hL + 8] ** 2 + W[hL + 9] ** 2 + W[hL + 10] ** 2); for (let i = 0; i < 3; i++) { V[30 + i] = -W[hL + i] * xl * (1 - f) + V[30 + i] * f; V[33 + i] = W[hL + 8 + i] * zl * (1 - f) + V[33 + i] * f; } unit3(30); const d = V[30] * V[33] + V[31] * V[34] + V[32] * V[35]; for (let i = 0; i < 3; i++) V[33 + i] -= V[30 + i] * d; unit3(33); }
-    if (C[22] > 0.004) y += (0.06 - y) * C[22]; if (C[23] > 0.004) { const r = C[23], a = ST.lean.at; x += (W[this.hp + 12] + a[0] * k - x) * r; y += (floor * V[34] + 0.004 - y) * r; z += (W[this.hp + 14] + a[2] * k - z) * r; }
+    if (C[23] > 0.004) { const r = C[23], a = this.st.at ?? ST.lean.at; x += (W[this.hp + 12] + a[0] * k - x) * r; y += (floor * V[34] + 0.004 - y) * r; z += (W[this.hp + 14] + a[2] * k - z) * r; }
+    if (C[22] > 0.004) y += (0.06 - y) * C[22];
+    if (this.put === 1) { const P = this.P, a = 0.16, c = Math.cos(a) * 0.01, d = Math.sin(a) * 0.01; P[0] = 0; P[1] = 0; P[2] = -0.01; P[4] = d; P[5] = -c; P[6] = 0; P[8] = -c; P[9] = -d; P[10] = 0; P[12] = W[this.hp + 12] + 0.5 * k; P[13] = 0.445; P[14] = W[this.hp + 14] + 0.3 * k; }   // he sits: the hammer stands on its head against the shield
     { const low = (V[34] > 0 ? floor * V[34] : -o.top * V[34]) + 0.004; if (y < low) y = low; }   // whatever the pose: no corner of it in the floor
     const s = 0.01; S[4] = V[33] * s; S[5] = V[34] * s; S[6] = V[35] * s; S[8] = V[30] * s; S[9] = V[31] * s; S[10] = V[32] * s; S[0] = (V[34] * V[32] - V[35] * V[31]) * s; S[1] = (V[35] * V[30] - V[33] * V[32]) * s; S[2] = (V[33] * V[31] - V[34] * V[30]) * s; S[12] = x; S[13] = y; S[14] = z; this.X.set(S);
   }
   _two() {
-    const W = this.rig.world, C = this.c, k = this.size, g = this.g, hR = this.hR, hL = this.hL, aL = this.aL, aR = this.aR, w = C[9]; if (g === null) return;
+    const W = this.rig.world, C = this.c, k = this.size, g = this.g, P = this.P, hR = this.hR, hL = this.hL, aL = this.aL, aR = this.aR, w = C[9]; if (g === null) return; if (this.put === 1) { P[0] = 0.00966; P[1] = 0; P[2] = 0.00259; P[4] = -0.00259; P[5] = 0; P[6] = 0.00966; P[8] = 0; P[9] = -0.01; P[10] = 0; P[12] = W[this.hp + 12] - 0.62 * k; P[13] = 0.05; P[14] = W[this.hp + 14] + 0.1 * k; }   // the axe lies on the floor beside him
     if (w > 0.004) {   // the right fist and the way the axe points, by the chest
       const mx = (W[aL + 12] + W[aR + 12]) * 0.5, my = (W[aL + 13] + W[aR + 13]) * 0.5, mz = (W[aL + 14] + W[aR + 14]) * 0.5; let lx = W[aL + 12] - W[aR + 12], lz = W[aL + 14] - W[aR + 14]; { const l = 1 / (sqrt(lx * lx + lz * lz) || 1); lx *= l; lz *= l; }
       const fx = mx + (lx * C[0] - lz * C[2]) * k, fy = my + C[1] * k, fz = mz + (lz * C[0] + lx * C[2]) * k; V[40] = lx * C[3] - lz * C[5]; V[41] = C[4]; V[42] = lz * C[3] + lx * C[5]; unit3(40);

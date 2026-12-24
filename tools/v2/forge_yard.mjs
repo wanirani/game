@@ -1,6 +1,6 @@
 // Pictures of the yard (tools/v2/forge_yard.html) at the game's camera, and the price of every piece.
 //   node tools/v2/forge_yard.mjs --count [name,name]                          triangles by texture of every piece of iron.js / fort.js, both nights (no browser)
-//   TMPDIR=/dev/shm node tools/v2/forge_yard.mjs --out <dir> [--yard yard_forge_now] [--only roster,gallery] [--device fold_open] [--at x,z] [--js "code"] [--raw]
+//   TMPDIR=/dev/shm node tools/v2/forge_yard.mjs --out <dir> [--yard yard_forge_now] [--only roster,gallery] [--device fold_open] [--at x,z] [--flags p4_yard_a,p4_yard_b] [--js "code"] [--raw]
 // Prints per bay: static triangles seen, draws, texture memory. --at: the hunter's place in the bay (from its left end); --js runs in the page before the picture (scene = window.__v2.scene).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +28,7 @@ try {
     await page.waitForFunction(() => window.__v2 && ((window.__v2.ready && window.__v2.scene?.sim) || window.__v2.error), null, { timeout: 120000 }).catch((e) => { console.log(errs.join('\n')); throw e; });
     await page.addStyleTag({ content: 'body * { visibility: hidden !important; } #v2g-gl { visibility: visible !important; } body { background: #000; }' });
     await page.evaluate(() => { window.__game._pageHidden = true; window.__v2.scene.sim.update = function () {}; });
+    if (args.flags) { await page.evaluate((f) => { const sc = window.__v2.scene, o = { ...(sc.worldFlags || {}) }; for (const k of f) o[k] = true; sc.setWorldFlags(o); }, String(args.flags).split(',')); await page.evaluate(() => { for (let i = 0; i < 400; i++) window.__game.tick(1 / 60); }); await page.waitForTimeout(1500); }
     const sp = Y.YARDS[y]().spawns;
     for (const key of Object.keys(sp)) {
       if (key === 'default' || (only && !only.includes(key))) continue;

@@ -555,7 +555,34 @@
    "ref": "ad850df8",
    "job_id": "f31fdcee-fc86-4a65-8987-6e9e858ec05e",
    "credits": 8
+  },
+  {
+   "char": "greta",
+   "step": "rig",
+   "model": "meshy_rigging",
+   "params": "1.72 m, motion 512 Male_Head_Down_Charge (가레스의 돌진에 쓴다)",
+   "ref": "27a49451",
+   "job_id": "65e7bd91-e5d8-4eb0-afbe-8b31974403cf",
+   "credits": 8
+  },
+  {
+   "char": "furnace",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "3:4 2k medium",
+   "ref": null,
+   "job_id": "12d79476-0987-4e80-9c74-13a5cd42871c",
+   "credits": 0.75
+  },
+  {
+   "char": "firepot",
+   "step": "design",
+   "model": "gpt_image_2_5",
+   "params": "1:1 1k medium",
+   "ref": null,
+   "job_id": "477abaf5-7c79-4641-9cb1-b3d12e23fa91",
+   "credits": 0.5
   }
  ],
- "credits": 152.75
+ "credits": 162.0
 }

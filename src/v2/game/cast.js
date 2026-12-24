@@ -47,12 +47,12 @@ export const CARRIES = {
 };
 // PIECE 4 (BODIES): the Dawn Oath. Their hands lie the other way round than the older bodies' (the thumb is on the hand bone's +Z side), so a thing they share with an enemy of chapter 1 has a grip of their own here (`grip`).
 // hold = the layer that gives an arm to a shield or both to an axe (char3d/oath.js) · head = a model of its own on the head bone (Actor3D.helm = false takes it off) · heat = iron with fire in it: opt.heat 0 black .. 1 glowing,
-// `face` = the dark inside of the helmet that lights with it · clasp = the ring at Gareth's throat [its middle from the neck joint, m; radius]: Actor3D.clasp 0 shut and dark .. 1 open and white-hot
+// `face` = the dark inside of the helmet that lights with it · clasp = the band at Gareth's throat: Actor3D.clasp 0 shut and dark .. 1 open and white-hot (both are modelled as they sit on him: tools/v2/gareth_props.py)
 GRIPS.w_forge_hammer = { pos: [0, 7.8, 0], rotX: 86, rotY: 0, rotZ: 0, base: 12, tip: 38 };
 GRIPS.w_great_axe = { pos: [0, 8.6, 0], rotX: 90, rotY: 0, rotZ: 0, base: 62, tip: 112 };
 Object.assign(CARRIES, {
   bran: { R: 'w_forge_hammer', L: 'w_dawn_shield', hold: { kind: 'shield', top: 0.619, foot: 0.739 } },
-  gareth: { R: 'w_great_axe', hold: { kind: 'two', butt: -62, head: 44 }, heat: 0.35 },
+  gareth: { R: 'w_great_axe', head: 'p_gareth_helm', clasp: 'p_gareth_clasp', hold: { kind: 'two', butt: -62, head: 44 }, heat: 0.35 },
   ember_knight: { R: 'w_rusty_sword', grip: { w_rusty_sword: { pos: [0, 7.8, 0], rotX: 84, rotY: 0, rotZ: 0, base: 18, tip: 76 } }, heat: 0, face: [1.5, 1.72, 0.095] },
 });
 const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };
@@ -105,6 +105,7 @@ export class Actor3D {
     const cl = CLOTH[asset.id]; if (cl !== undefined) { this.opt.wh = cl[0]; this.opt.fold = cl[1]; }
     for (const o of [this.opt, this.wopt]) for (const k in o) if (typeof o[k] === 'number' && k !== 'cull') { const v = o[k]; o[k] = 0.5; o[k] = v; }
     for (const k of ['dx', 'dz', 'kbT', 'kbSp', 'hitAge', 'dieAge', 'dieHold', 'accDt', 'stride']) { const v = this[k]; this[k] = 0.5; this[k] = v; }
+    this.head = o.head ?? null; this.helm = true; this.claspG = o.clasp ?? null; this.clasp = 0.5; this.clasp = 0; this.headM = this.head || this.claspG ? new Float32Array(16) : null; this.copt = null; this._jh = asset.model.skin ? asset.model.skin.joints.indexOf(this.rig.key.get('head')) : -1; this._jn = asset.model.skin ? asset.model.skin.joints.indexOf(this.rig.key.get('neck')) : -1; if (this.claspG) { const c = this.copt = drawOpts(); for (const k of ['solid', 'flash', 'alpha', 'dis', 'seed']) { const v = c[k]; c[k] = 0.5; c[k] = v; } }   // PIECE 4: a helm and a clasp of their own
     this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.floor = CARRIES[asset.id]?.floor ?? null; this.keep = CARRIES[asset.id]?.keep ?? 0.001; this.gopt = null; this.faceK = 0.5; this.faceK = 0;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)
     this.grasp = 0; if (this.rig.hands !== null) this.rig.hands.a3 = this;   // HANDS: what the hands hold is asked of the body (weapon, off; grasp = 1: something of the scene's own is in the right hand - the whip)
     if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
@@ -123,6 +124,7 @@ export class Actor3D {
   }
   /** hand bone -> weapon world matrix (after place()) */
   weaponMatrix(M = this.M) {
+    const H = this.rig.hold; if (H !== null && H.put === 1) return mul4(M, H.P, this.WM);   // PIECE 4: laid down beside him
     if (this._hand === undefined) this._hand = this.rig.boneWorld('handR') ?? null;   // a view into rig.world, made once (boneWorld() makes a new view per call)
     const b = this._hand; if (!b) return null;
     mul4(b, this._g, this._t);
@@ -140,6 +142,12 @@ export class Actor3D {
   }
   /** world position of a point `cm` along the weapon's +Y axis (after weaponMatrix()) -> out[0..2] */
   weaponPoint(cm, out) { const W = this.WM; out[0] = W[4] * cm + W[12]; out[1] = W[5] * cm + W[13]; out[2] = W[6] * cm + W[14]; return out; }
+  /** what is modelled as it sits on the body at rest (metres): the place joint j has given it now -> this.headM (turn = the clasp swings open about its left end) */
+  _worn(M, j, open = 0) {
+    const J = this.rig.jm, a = j * 12, t = this._t; t[0] = J[a]; t[1] = J[a + 4]; t[2] = J[a + 8]; t[3] = 0; t[4] = J[a + 1]; t[5] = J[a + 5]; t[6] = J[a + 9]; t[7] = 0; t[8] = J[a + 2]; t[9] = J[a + 6]; t[10] = J[a + 10]; t[11] = 0; t[12] = J[a + 3]; t[13] = J[a + 7]; t[14] = J[a + 11]; t[15] = 1;
+    if (open > 0.01) { const c = Math.cos(open * 0.95), s = Math.sin(open * 0.95), hx = 0.221, hz = 0.036, dx = hx - (c * hx + s * hz), dz = hz - (c * hz - s * hx); for (let r = 0; r < 3; r++) { const x = t[r], z = t[8 + r]; t[12 + r] += x * dx + z * dz; t[r] = x * c - z * s; t[8 + r] = x * s + z * c; } }
+    return mul4(M, t, this.headM);
+  }
   draw(cr, M = this.M) {
     if (this.floor !== null) { const t = this.opt.tint, f = this.floor; if (t[0] < f[0]) t[0] = f[0]; if (t[1] < f[1]) t[1] = f[1]; if (t[2] < f[2]) t[2] = f[2]; if (this.faceK < this.keep) this.faceK = this.keep; }
     cr.draw(this.gpu, this.rig.jm, M, this.opt);
@@ -147,6 +155,8 @@ export class Actor3D {
       const W = this.weaponMatrix(M);
       if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; b.heat = a.heat; cr.draw(this.weapon, null, W, b); }
     }
+    if (this.head !== null && this.helm && this._jh >= 0) cr.draw(this.head, null, this._worn(M, this._jh), this.opt);
+    if (this.claspG !== null && this._jn >= 0) { const a = this.opt, b = this.copt, h = this.clasp > 1 ? 1 : this.clasp, q = h * h; b.tint[0] = a.tint[0] * (1 - q) + 1.25 * q; b.tint[1] = a.tint[1] * (1 - q) + 0.86 * q; b.tint[2] = a.tint[2] * (1 - q) + 0.5 * q; b.solid = q * 0.92; b.rim = a.rim; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.claspG, null, this._worn(M, this._jn, h), b); }
     if (this.off) { const W = this.offMatrix(M); if (W) { const a = this.opt, b = this.wopt; b.tint[0] = a.tint[0]; b.tint[1] = a.tint[1]; b.tint[2] = a.tint[2]; b.lamp = a.lamp; b.flash = a.flash; b.alpha = a.alpha; b.dis = a.dis; b.seed = a.seed; cr.draw(this.off, null, W, b); } }
     if (this.glow && this.faceK > 0.02 && this.opt.dis === 0) { const g = this.gopt, k = this.faceK * this.opt.alpha; g.tint[0] = FACE_TINT[0]; g.tint[1] = FACE_TINT[1]; g.tint[2] = FACE_TINT[2]; g.alpha = k > 1 ? 1 : k; cr.draw(this.glow, this.rig.jm, M, g); }
   }
@@ -158,7 +168,7 @@ export class Cast {
   /** PIECE 2: what the bodies of CARRIES hold and their lit faces belong to the bodies, not to the area's list of weapons: they come with a body and go when the scene has dropped it (looked after at every load) */
   _sweep() {
     for (const [id, g] of [...this.glows]) if (!this.assets.has(id)) { this.cr.remove(g); this.glows.delete(id); }
-    for (const [w, p] of [...this.props]) { let used = p.wait > 0; for (const id of this.assets.keys()) if (CARRIES[id]?.R === w || CARRIES[id]?.L === w || CARRIES[id]?.lamp === w) used = true; if (!used) { if (p.gpu) this.cr.remove(p.gpu); this.props.delete(w); } }
+    for (const [w, p] of [...this.props]) { let used = p.wait > 0; for (const id of this.assets.keys()) if (CARRIES[id]?.R === w || CARRIES[id]?.L === w || CARRIES[id]?.lamp === w || CARRIES[id]?.head === w || CARRIES[id]?.clasp === w) used = true; if (!used) { if (p.gpu) this.cr.remove(p.gpu); this.props.delete(w); } }
   }
   async _prop(w, texCap) {
     let p = this.props.get(w); if (!p) { this.props.set(w, p = { id: w, gpu: null, grip: GRIPS[w] ?? GRIPS.blade, wait: 0, job: null }); p.job = loadGLB(CHAR_DIR + w + '.glb').then((m) => { this.urls.push(CHAR_DIR + w + '.glb'); p.gpu = this.cr.add(m, { maxTex: Math.min(512, texCap) }); }, (e) => console.warn('[v2g] a thing in the hand failed to load:', w, String(e?.message ?? e))); }
@@ -171,7 +181,7 @@ export class Cast {
   async load(models, weapons, opts = {}) {
     const texCap = opts.texCap ?? 1024;
     const libP = this.lib ? Promise.resolve(this.lib) : loadAnimLib(CHAR_DIR + 'clips/index.json', { groups: pieceOf() >= 4 ? OATH_GROUPS : LIB_GROUPS }).then((l) => { this.urls.push(CHAR_DIR + 'clips/index.json', ...l.files); return l; }, (e) => { this.libError = String(e?.message ?? e); console.warn('[v2g] clip library failed to load; falling back to built-in clips:', this.libError); return null; });
-    this._sweep(); const need = models.filter((m) => !this.assets.has(m.model)); await Promise.all(need.flatMap((m) => [CARRIES[m.model]?.R, CARRIES[m.model]?.L, CARRIES[m.model]?.lamp]).filter(Boolean).map((w) => this._prop(w, texCap)));
+    this._sweep(); const need = models.filter((m) => !this.assets.has(m.model)); await Promise.all(need.flatMap((m) => [CARRIES[m.model]?.R, CARRIES[m.model]?.L, CARRIES[m.model]?.lamp, CARRIES[m.model]?.head, CARRIES[m.model]?.clasp]).filter(Boolean).map((w) => this._prop(w, texCap)));
     const [lib, loaded] = await Promise.all([libP, Promise.all(need.map((m) => loadGLB(CHAR_DIR + m.model + '.glb')))]);
     this.lib = lib;
     need.forEach((m, i) => {
@@ -199,6 +209,7 @@ export class Cast {
   held(modelId, pose) { const C = CARRIES[modelId]; return C === undefined ? null : C.L ? this.props.get(C.L)?.gpu ?? null : C.lamp && pose === 'lantern' ? this.props.get(C.lamp)?.gpu ?? null : null; }
   actor(modelId, weaponId, o) {
     const a = this.assets.get(modelId); if (!a) return null; const C = CARRIES[modelId], R = weaponId ? this.weapons.get(weaponId) : C?.R ? this.props.get(C.R) : null;
+    if (C?.head || C?.clasp) o = { ...o, head: this.props.get(C.head)?.gpu ?? null, clasp: this.props.get(C.clasp)?.gpu ?? null };   // PIECE 4
     return new Actor3D(a, R?.gpu ? R : null, C?.L ? { ...o, off: this.props.get(C.L)?.gpu ?? null, grip: weaponId ? o?.grip : undefined } : o);
   }
 }

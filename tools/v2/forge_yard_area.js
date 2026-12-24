@@ -13,8 +13,16 @@ const FORGE = {
     deco('coalheap', x + 720, 0, 540, { shovel: true }), deco('coalheap', x + 860, 0, 550, { hot: 0.8, w: 100 }), deco('sevenbowls', x + 640, 0, 440), deco('smithanvil', x + 470, 0, 400, { hot: true }), deco('smithanvil', x + 800, 0, 400),
     L(x + 200, 220, 420, 520, now ? RED : HONEY, 0.9), L(x + 600, 240, 380, 560, now ? EM : HONEY, 0.9), L(x + 860, 80, 480, 320, EM, 1.1)] }),
   roster: (x, now) => ({ w: 900, parts: [deco('rosterstone', x + 450, 0, 560), deco('armourstand', x + 120, 0, 560), deco('smithtools', x + 760, 0, ZW, { w: 130 }), L(x + 450, 150, 380, 460, now ? RED : HONEY, 1.0), L(x + 450, 330, 260, 620, now ? [1, 0.75, 0.68] : HONEY, 0.8)] }),
-  gallery: (x, now) => ({ w: 1000, floors: [[0, 0, 1000, 176], [0, 176, 176, 444], [824, 176, 176, 444]].map(([a, z, w, d]) => ({ t: 'floor', x: x + a, z, w, d, mat: 'stone', kit: { mat: 'ironfloor', cell: 60 } })), wall: 'ironwall', cam: { pitch: 36 * D, dist: 860, leadZ: 150, lookY: 20 },
+  gallery: (x, now) => ({ w: 1000, floors: [[0, 0, 1000, 176], [0, 176, 176, 444], [824, 176, 176, 444]].map(([a, z, w, d]) => ({ t: 'floor', x: x + a, z, w, d, mat: 'stone', kit: { mat: 'ironfloor', cell: 60 } })), wall: 'ironwall', cam: { pitch: 40 * D, dist: 860, leadZ: 170, lookY: 0 },
     parts: [deco('deepgallery', x + 500, 0, 190, { w: 620, d: 416 }), { t: 'blocker', x: x + 176, z: 176, w: 648, d: 444, y: -400, h: 900 }, L(x + 160, 200, 140, 460, now ? EM : HONEY, 0.9), L(x + 840, 200, 140, 460, now ? EM : HONEY, 0.9), L(x + 500, 150, 60, 480, now ? [0.9, 0.7, 0.66] : HONEY, 0.8)], spawn: [500, 110] }),
+  gate: (x, now) => ({ w: 900, parts: [deco('gatehouse', x + 450, 0, 470), ...(now ? [] : [deco('stoneseat', x + 450, 0, 470)]), deco('stoneseat', x + 200, 0, 420), deco('coalheap', x + 740, 0, 560), deco('fallgate', x + 740, 20, 420, { w: 120, h: 150, light: true, chain: 200 }), L(x + 450, 230, 300, 560, now ? EM : HONEY, 1.0), L(x + 450, 90, 590, 300, now ? RED : HONEY, 0.9)],
+    changing: [{ id: 'y_gate', mesh: 'fallgate', x: x + 450, z: 470, y: 40, w: 160, h: 176, flag: 'p4_yard_a', from: 'up', to: 'down', move: 'slide', slide: [0, now ? -39 : -1, 0], secs: 0.5, sound: 'slide', look: { chain: 60 } }] }),
+  scales: (x, now) => ({ w: 1000, wall: 'ironwall', parts: [deco('greatscales', x + 500, 0, ZW, { only: 'frame' }), deco('sunplate', x + 220, 0, 400, { plate: false }), deco('sunplate', x + 780, 0, 400, { plate: false }), L(x + 500, 260, 420, 640, now ? EM : HONEY, 1.0), L(x + 220, 120, 380, 260, now ? RED : HONEY, 0.7), L(x + 780, 120, 380, 260, now ? RED : HONEY, 0.7)],
+    changing: [{ id: 'y_beam', mesh: 'greatscales', x: x + 500, z: ZW, w: 560, h: 320, flag: 'p4_yard_a', from: 'lean', to: 'level', move: 'none', secs: 1.6, look: { only: 'beam' } }, ...[220, 780].map((u, i) => ({ id: 'y_plate' + i, mesh: 'sunplate', x: x + u, z: 400, w: 124, h: 12, d: 124, flag: i ? 'p4_yard_b' : 'p4_yard_a', from: 'up', to: 'down', move: 'none', secs: 0.5, look: { collar: false } }))] }),
+  tunnel: (x, now) => ({ w: 960, wall: null, parts: [deco('firetunnel', x + 480, 0, ZW), ...[0, 1, 2, 3].map((i) => L(x + 120 + i * 240, 60, 520, 260, now ? RED : EM, 0.8)), L(x + 480, 220, 300, 760, now ? [0.9, 0.55, 0.45] : HONEY, 0.8)],
+    changing: now ? [1, 2].map((i) => ({ id: 'y_jet' + i, mesh: 'stilljet', x: x + 120 + i * 240, z: ZW, w: 40, h: 60, flag: 'p4_yard_a', from: 'still', to: 'gone', move: 'none', secs: 0.8 })) : [] }),
+  cooling: (x, now) => ({ w: 1000, parts: [deco('coolrack', x + 330, 0, 600), deco('forgeshop', x + 780, 0, ZW), deco('quenchbucket', x + 600, 0, 520), deco('ingots', x + 80, 0, 440), L(x + 330, 230, 440, 520, now ? WHITE : [0.9, 0.86, 0.8], 0.8), L(x + 780, 200, 480, 420, HONEY, 1.0)],
+    anchors: [0, 1, 2].map((i) => ({ id: 'y_steam' + i, kind: 'steam', x: x + 330 + (i - 1) * 140, y: 40, z: 566, size: 1 })) }),
 };
 const WEST = {};
 
@@ -37,5 +45,5 @@ function yard(id, name, bays, now) {
       light: { ...light, moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78] }, sections, parts: P, decals: [] },
     spawns: { ...spawns, default: spawns[Object.keys(bays)[0]] }, exits: [], actors: [], enemies: [], triggers: [], interact: [{ id: 'yard_rest', kind: 'rest', x: 60, z: 160, r: 60, label: '촛불', event: 'rest' }], anchors, breakables: [], changing };
 }
-export const YARDS = { yard_forge_now: () => yard('yard_forge_now', '대장간 마당', FORGE, true), yard_forge_past: () => yard('yard_forge_past', '대장간 마당', FORGE, false) };
+export const YARDS = Object.fromEntries([['forge', '대장간 마당', FORGE], ['west', '요새 마당', WEST]].filter((r) => Object.keys(r[2]).length).flatMap(([k, n, B]) => [[`yard_${k}_now`, () => yard(`yard_${k}_now`, n, B, true)], [`yard_${k}_past`, () => yard(`yard_${k}_past`, n, B, false)]]));
 export const BAYS = { forge: Object.keys(FORGE), west: Object.keys(WEST) };

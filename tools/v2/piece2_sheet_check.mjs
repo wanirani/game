@@ -386,7 +386,7 @@ const MAPX = TWO ? await imp('src/v2/data/map.js') : { MAP: S.MAP, LETTERS: S.LE
   for (const [o, g] of Object.entries(ids.goals ?? {})) {
     if (!ids.objectives[o] && !S.OBJECTIVES[o]) bad.push(`goals.${o}: no such objective`);
     if (!places.has(g[0]) || !['now', 'past'].includes(g[1])) bad.push(`goals.${o}: ${JSON.stringify(g)} names no place and night`);
-    if (g[2] && !ids.bells.some((b) => b.id === g[2] && b.area === g[0]) && !liveBells.has(g[2])) bad.push(`goals.${o}: bell "${g[2]}" unknown`);
+    if (g[2] && !ids.bells.some((b) => b.id === g[2] && (b.area === g[0] || b.place === g[0])) && !liveBells.has(g[2])) bad.push(`goals.${o}: bell "${g[2]}" unknown`);
   }
   const rings = ids.screens.map.rings ?? (TWO ? [] : S.MAP.rings); if ((TWO ? rings.length !== 3 : rings.length < 3) || rings.some((r, i) => i && r <= rings[i - 1])) bad.push('screens.map.rings: three growing numbers are needed');
   for (const p of ids.screens.map.places) { if (![p.x, p.y].every(Number.isFinite) || !p.art) bad.push(`map place ${p.id}: x, y or art missing`); if ((MAPX.MAP?.places ?? []).some((q) => q.id === p.id) && p.replaces !== p.id) bad.push(`map place ${p.id} exists already and does not say that it replaces it`); }

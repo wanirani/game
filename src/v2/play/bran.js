@@ -117,12 +117,13 @@ function raise(S, h, moving, press) {
   if (press) { R.bufG = 0; R.tap = Q.tap; if (h.parryCd <= 0) { h.parryT = T.parryWin; h.parryCd = 0.5; } }
   if (moving) S._face(h, h.ux, h.uz); else if (press) near(S, h);
   if (press && both && R.ramCd <= 0) { ram(S, h, moving); return true; }
-  if (press && moving && R.cd <= 0) { begin(S, h, 'surge'); R.cd = Q.surge[2]; R.dx = h.ux; R.dz = h.uz; S.emit('surge', h); sound(S, 'bran.surge', h); S.hooks.spark?.(h.x, h.y + 6, h.z, 'dust'); }
+  if (press && moving && R.cd <= 0) { begin(S, h, 'surge'); R.cd = Q.surge[2]; R.dx = h.ux; R.dz = h.uz; R.left = Q.surge[0]; S.emit('surge', h); sound(S, 'bran.surge', h); S.hooks.spark?.(h.x, h.y + 6, h.z, 'dust'); }
   else { begin(S, h, 'shield'); if (press) sound(S, 'bran.raise', h); }
   S.emit('guardUp', h); return true;
 }
 function brake(h, dt, r) { const k = Math.min(1, r * dt); h.vx -= h.vx * k; h.vz -= h.vz * k; }
-function turnTo(S, h, ux, uz, step) { const cr = h.dirX * uz - h.dirZ * ux, ad = Math.atan2(Math.abs(cr), h.dirX * ux + h.dirZ * uz); S._ra = (cr < 0 ? -1 : 1) * Math.min(ad, step); S._rotS(h); }
+/** he turns toward the stick, S._tr rad at most (numbers through fields: an argument that is a fraction makes a box) */
+function turnStick(S, h) { const ux = h.ux, uz = h.uz, cr = h.dirX * uz - h.dirZ * ux, ad = Math.atan2(Math.abs(cr), h.dirX * ux + h.dirZ * uz); S._ra = (cr < 0 ? -1 : 1) * Math.min(ad, S._tr); S._rotS(h); }
 /** out of the act he is in, back to the common rules on this very tick (a jump, a blow that is waiting, the stick) */
 function out(S, h) { leaveTo(S, h, null); return false; }
 function leaveTo(S, h, to) { const was = S.bran.was; h.act = to; if (to === null) h.guard = false; leave(S, h, was); S.bran.was = to; }
@@ -131,11 +132,11 @@ function leaveTo(S, h, to) { const was = S.bran.was; h.act = to; if (to === null
 function act(S, h, dt, moving) {
   const R = S.bran, T = TUNE, Q = T.bran, a = h.act, t0 = h.actT, t = (h.actT += dt);
   if (a === 'surge') {
-    const D = Q.surge[1], v0 = Q.surge[0] / (D * 0.675), v = v0 * (1 - 0.65 * Math.min(1, t / D)); R.tap -= dt;
+    const D = Q.surge[1], v0 = Q.surge[0] / (D * 0.675); let v = v0 * (1 - 0.65 * Math.min(1, (t + S.ldt * 0.5) / D)); R.tap -= dt;
     if (h.bufJ > 0) return out(S, h);
     if (h.queued > 0 && R.ramCd <= 0 && t >= 0.04) { ram(S, h, moving); return true; }
-    S._face(h, R.dx, R.dz); h.vx = R.dx * v; h.vz = R.dz * v * 0.82; shoulder(S, h);
-    if (t >= D - 1e-6) { if (R.held || R.tap > 0) { h.act = 'shield'; h.actT = 0; R.was = 'shield'; } else return out(S, h); }
+    if (v * S.ldt > R.left) v = R.left / S.ldt; R.left -= v * S.ldt; S._face(h, R.dx, R.dz); h.vx = R.dx * v; h.vz = R.dz * v * 0.82; shoulder(S, h);
+    if (R.left <= 1e-6) { if (R.held || R.tap > 0) { h.act = 'shield'; h.actT = 0; R.was = 'shield'; } else return out(S, h); }
     return true;
   }
   if (a === 'shield') {
@@ -146,8 +147,8 @@ function act(S, h, dt, moving) {
     if ((R.bufB > 0 && h.bellCd <= 0) || (R.bufS > 0 && h.callCd <= 0) || R.bufU > 0) return out(S, h);
     if (!R.held && R.tap <= 0) return out(S, h);
     if (moving) {   // he walks behind it: the speed goes the way he looks, he turns freely
-      turnTo(S, h, h.ux, h.uz, Q.turn * dt); const c = Math.max(0, h.dirX * h.ux + h.dirZ * h.uz), v = Math.min(Q.walk, R.wind > 0 ? Q.gust : Q.walk) * h.m * c, k = Math.min(1, T.accel * dt);
-      h.vx += (h.dirX * v - h.vx) * k; h.vz += (h.dirZ * v * DEPTH - h.vz) * k; steps(S, h, dt);
+      S._tr = Q.turn * dt; turnStick(S, h); const c = Math.max(0, h.dirX * h.ux + h.dirZ * h.uz), v = Math.min(Q.walk, R.wind > 0 ? Q.gust : Q.walk) * h.m * c, k = Math.min(1, T.accel * dt);
+      h.vx += (h.dirX * v - h.vx) * k; h.vz += (h.dirZ * v * DEPTH - h.vz) * k; if (dt > 0) lean(S, h, dt); steps(S, h, dt);
     } else brake(h, dt, 14);
     return true;
   }
@@ -185,6 +186,15 @@ function shoulder(S, h) {
   const E = S.enemies; for (let i = 0; i < E.length; i++) {
     const e = E[i], D = e.def; if (e.dead || e.state === 'dead' || !e.active || !e.solid || e.hid || e.buried || D.fly || Math.abs(e.y - h.y) > 60) continue; const dx = e.x - h.x, dz = e.z - h.z, f = dx * h.dirX + dz * h.dirZ, l = Math.abs(dz * h.dirX - dx * h.dirZ), R = e.r + h.r + 12; if (f < 0 || f > R + 8 || l > R * 0.9) continue;
     if (small(D)) { e.kx = h.dirX * 420; e.kz = h.dirZ * 360; if (e.stun < 0.12) e.stun = 0.12; if (e.state === 'attack') S._cancelAttack(e, 0.4); } else { h.vx = 0; h.vz = 0; }
+  }
+}
+/** walking behind the shield he goes through nobody: a small one is driven along before it, against a heavy one he stands */
+function lean(S, h, dt) {
+  const E = S.enemies; for (let i = 0; i < E.length; i++) {
+    const e = E[i], D = e.def; if (e.dead || e.state === 'dead' || !e.active || !e.solid || e.hid || e.buried || D.fly || Math.abs(e.y - h.y) > 60) continue; const dx = e.x - h.x, dz = e.z - h.z, f = dx * h.dirX + dz * h.dirZ, l = Math.abs(dz * h.dirX - dx * h.dirZ), R = e.r + h.r + 12; if (f <= 0 || f > R + 6 || l > R * 0.8) continue;
+    let pen = R - f + (h.vx * h.dirX + h.vz * h.dirZ) * dt; if (pen <= 0) continue;
+    if (small(D)) { const x = e.x, z = e.z; S.ex = h.dirX * Math.min(pen, 4); S.ez = h.dirZ * Math.min(pen, 4); S._emq(e); pen -= (e.x - x) * h.dirX + (e.z - z) * h.dirZ; }
+    if (pen > 0) { const v = Math.max(0, h.vx * h.dirX + h.vz * h.dirZ), c = Math.min(v, pen / dt); h.vx -= h.dirX * c; h.vz -= h.dirZ * c; }
   }
 }
 const small = (D) => D.weight < 0.5 && !D.boss && !D.elite && !D.poise;
@@ -227,7 +237,7 @@ function ramTick(S, h, dt, t, moving) {
     R.left -= dt; h.dashT = 0; brake(h, dt, 18); if (R.left <= 0 || h.bufJ > 0) { if (R.held && h.bufJ <= 0) { leaveTo(S, h, 'shield'); h.guard = true; h.actT = 0; return true; } return out(S, h); } return true;
   }
   if (dt > 0 && t > dt * 1.5) { const gx = h.x - R.px, gz = h.z - R.pz; if (gx * gx + gz * gz < V * V * dt * dt * 0.16) { wall(S, h); return true; } }   // he himself ran against something
-  R.px = h.x; R.pz = h.z; if (moving) turnTo(S, h, h.ux, h.uz, Q.ram[2] * dt);
+  R.px = h.x; R.pz = h.z; if (moving) { S._tr = Q.ram[2] * dt; turnStick(S, h); }
   h.vx = h.dirX * V; h.vz = h.dirZ * V * 0.82; h.dashT = 0.05; steps(S, h, dt);
   // whom the shield meets
   for (let i = 0; i < E.length; i++) {

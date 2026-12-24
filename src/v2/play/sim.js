@@ -14,9 +14,10 @@ import { initMarks, clearMarks, tickMarks } from './bosskit.js';   // PIECE 2: c
 import { wayRound } from './nav.js';   // CORNERS: the way round a wall for one who has no free line to him
 import { initBride, glasses } from './bride.js';   // PIECE 2: Elsebeth's record (sim.br)
 import { initUlt, resetUlt, startRing, tickRing, stateUlt, pressUlt, tickUlt, guardUlt, endUlt, stillEnemy } from './ult.js';   // the bell's blow, the great blow (docs/v2/PLAY_API.md 20)
+import { several, setCallers, callersOf, pressCall, actCall, tickCall } from './ally.js';   // PIECE 4: more than one can be called - Bran, the wheel, the sun marks
 import { initHero } from './heroes.js';   // PIECE 2: who is played - the hunter, or Sera for her stretch (docs/v2/PLAY_API.md 19)
 import { meetTick, lockPair, struck } from './bran.js';   // PIECE 4: the shield (only the three places where a foe and a blow of his meet the common rules; the rest goes through the kit)
-const NO_OPTS = Object.freeze({});
+const NO_OPTS = Object.freeze({}), NO_MARKS = Object.freeze([]);
 
 export { TUNE };
 const sgn = (v) => (v < 0 ? -1 : 1);
@@ -499,6 +500,7 @@ export class Sim {
       h.ifr = Math.max(h.ifr, T.hookThrow + h.hookDur);
       this._face(h, hk.x - h.x, hk.z - h.z); this._startAct(h, 'hook'); this.emit('hook', h, hk, 'throw'); this.hooks.sfx?.('slash'); return true;
     }
+    if (!hk && free && several(this)) return pressCall(this, h);   // PIECE 4 (ally.js); with Sera alone: the lines below, as ever
     if (!hk && free && (h.reso >= 1 || this.stand !== null) && h.callCd <= 0 && this.caller) {
       if (this.stand === null) h.reso -= 1;   // (at a lantern stand the call is free and rests TUNE.standCd: lightables.js tickStand)
       h.callCd = h.callCdMax = this.callLv > 1 ? T.callLevels[this.callLv - 1][2] : T.callCd; this._aimL = this.lits.length > 0 ? aimLight(this) : null; this._startAct(h, 'call'); this.emit('call', h, this.caller, 'start'); return true;
@@ -510,6 +512,7 @@ export class Sim {
     const T = TUNE, t0 = h.actT, t = (h.actT += dt), a = h.act;
     if (a !== 'hook') { const k = Math.min(1, 14 * dt); h.vx -= h.vx * k; h.vz -= h.vz * k; }
     if (a === 'echo') { if (t0 < T.echoAt && t >= T.echoAt) this._echo(h); if (t >= T.echoT) h.act = null; }
+    else if (a === 'call' && several(this)) actCall(this, h, dt, inp, t0);   // PIECE 4
     else if (a === 'call') { if (t0 < T.callAt && t >= T.callAt) this._call(h); if (t >= T.callT) h.act = null; }
     else if (a === 'ring') {
       h.bellCharge = Math.min(1, t / T.ringT);
@@ -564,7 +567,7 @@ export class Sim {
   _lights(dt) {
     const Ls = this.lights, E = this.enemies; let n = 0;
     for (let j = 0; j < Ls.length; j++) {
-      const L = Ls[j]; L.t -= dt;
+      const L = Ls[j]; if (L.watch === true) { tickCall(this, dt); if (this.lights !== Ls || Ls[j] !== L) return; Ls[n++] = L; continue; } L.t -= dt;   // PIECE 4: the call's own clock
       for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.def.fade == null || e.state === 'dead') continue; const dx = e.x - L.x, dz = e.z - L.z; if (dx * dx + dz * dz < L.r * L.r) { e.revealT = Math.max(e.revealT, 0.3); e.stun = Math.max(e.stun, 0.12); } }   // 빛 안의 유령은 굳는다
       if (L.t > 0) Ls[n++] = L; else this.emit('call', this.hero, L.who, 'end', L);
     }
@@ -580,13 +583,19 @@ export class Sim {
   seedDrops(seed) { seedBreak(this, seed); }
   breakAt(x, z, r, by = 'area') { return this.brkLive > 0 ? breakCircle(this, x, z, r, -1e9, 1e9, by) : 0; }
   /** 부를 사냥꾼을 정한다 (null = 부를 수 없다). 첫 출시는 'sera'(등불) 하나 */
-  setCaller(id, level = this.callLv) { this.caller = id; this.callLv = clamp(level | 0, 1, TUNE.callLevels.length); }
+  setCaller(id, level = this.callLv) { if (this.chooser !== undefined || Array.isArray(id) || id === 'bran' || (typeof id === 'string' && id.includes('+'))) { setCallers(this, Array.isArray(id) ? id : id ? id.split('+') : [], level); return; } this.caller = id; this.callLv = clamp(level | 0, 1, TUNE.callLevels.length); }
+  /** PIECE 4 (ally.js): several can be called (['sera', 'bran']) · the list · whom the next press calls · the places in the floor where Bran stands for good */
+  setCallers(list, level = this.callLv) { this.setCaller(list, level); }
+  get callers() { return callersOf(this); }
+  get callWho() { return this.caller; }
+  get sunMarks() { return this.W.sunMarks ?? NO_MARKS; }
+  set sunMarks(v) { this.W.sunMarks = v; }
   /**
    * PIECE 2: what his own call would light if he pressed now -> the record of sim.lits (the amber rim is drawn on it) | null: nothing dark in reach, a whip ring is nearer, nobody to call, no cell,
    * or Sera still rests. While the call is under way it stays on what it is meant for. Asked once a frame: makes no object
    */
   callTarget() {
-    if (this.lits.length === 0) return null; const h = this.hero; if (h.dead || !this.caller) return null;
+    if (this.lits.length === 0) return null; const h = this.hero; if (h.dead || !this.caller || (this.caller === 'bran' && h.act !== 'call')) return null;
     if (h.act === 'call') return h.actT < TUNE.callAt && this._aimL !== null && !this._aimL.lit ? this._aimL : null;
     if (h.skillMode === 'hook' || h.callCd > 0 || (h.reso < 1 && this.stand === null)) return null;
     return aimLight(this);

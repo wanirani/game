@@ -14,7 +14,8 @@
 //  loadPlayClips  (asset) → 공용 클립 라이브러리를 받아 붙인다 (장면이 이미 붙였으면 아무것도 하지 않는다)
 export { Sim, TUNE } from './sim.js';
 export { UNIT } from './tune.js';
-export { MOVES, COMBO, HERO_ANIMS, SERA_MOVES } from './moves.js';
+export { MOVES, COMBO, HERO_ANIMS, SERA_MOVES, BRAN_MOVES } from './moves.js';
+export { meetCharge, gustPassed, addRays } from './bran.js';   // PIECE 4: the charge met by a shield (a kind row's onGuard) · a gust walked through · his gauge
 export { KITS } from './heroes.js';   // PIECE 2 (docs/v2/PLAY_API.md 19): who can be played, and what each of them can do
 export { KINDS, AI, ATTACKS, kindOf, kindId, registerKind, attackDef } from './enemies.js';
 export { BELL_ROW, ULT_ROWS } from './ult.js';   // the bell's blow and the great blow (docs/v2/PLAY_API.md 20): the rows of their hits
