@@ -73,12 +73,13 @@ if (has('areas') || all) {
   const SPOTS = { eshville_now: [[380, 200], [1500, 200], [2760, 200], [4200, 700]], eshville_past: [[600, 200], [2400, 200], [4200, 1400]], graveyard_now: [[600, 700], [600, 1900]], graveyard_past: [[600, 700], [600, 1900]], belltower_now: [[360, 200]], ossuary_now: [[600, 200], [600, 1700], [600, 2700], [600, 3150]], ossuary_past: [[600, 200], [600, 2700]] };
   const PC = askPiece(opt('piece', ''));
   if (PC >= 2) Object.assign(SPOTS, { rosehill_now: [[420, 300], [780, 960], [620, 1700]], rosehill_past: [[420, 300], [620, 1700]], convent_now: [[620, 200], [1900, 900], [4400, 1100], [6550, 1080], [8350, 900], [10680, 1000]], convent_past: [[620, 200], [2900, 1100], [6550, 1080], [8350, 900], [10680, 1000]], inn_now: [[450, 300]] });   // PIECE 2: --piece 2 --areas convent_now,...
-  if (PC === 4) { const S4 = {}; /* PIECE 4: area -> places to stand, from the area files once they stand */ Object.assign(SPOTS, S4); if (!Object.keys(S4).length) nothingYet('sound_bed_check --areas', 'no place of west or forge to stand on; the areas before are measured', 'S4 in tools/v2/sound_bed_check.mjs'); }
+  if (PC === 4) { const S4 = { west_now: [[750, 120], [500, 1300], [750, 1900], [1000, 2800]], west_past: [[750, 120], [330, 1316], [620, 2300]], forge_now: [[1300, 900, 300], [400, 1000, 300], [2300, 1000, 450], [2300, 2000], [1500, 2300]], forge_past: [[1300, 900, 300], [2300, 1000, 450], [1500, 2300]] }; Object.assign(SPOTS, S4); if (!Object.keys(S4).length) nothingYet('sound_bed_check --areas', 'no place of west or forge to stand on; the areas before are measured', 'S4 in tools/v2/sound_bed_check.mjs'); }
   const pick = opt('areas', ''), list = pick ? pick.split(',') : Object.keys(SPOTS);
   for (const id of list) {
+    if (PC === 4) await ev(() => { const H = window.__am.sc.host; if (!H?.st) return; H.st.state.flags.p2_open = H.st.state.flags.p4_open = true; window.__am.sc.setWorldFlags(H.worldFlags(), { reload: false }); });   // chapter 5 has begun: the anvil is part of every place
     await ev((i) => window.__am.go(i), id); await settle(id); await ev(() => window.__am.calm());
-    for (const [x, z] of SPOTS[id]) {
-      const at = await ev((p) => window.__am.put(...p), [x, z]); await wait(2600); const m = await ev(() => window.__am.meters(5)), s = await info(); table.push({ id, at, ...m, s });
+    for (const [x, z, y = 0] of SPOTS[id]) {
+      const at = await ev((p) => window.__am.put(...p), [x, z, y]); await wait(2600); const m = await ev(() => window.__am.meters(5)), s = await info(); table.push({ id, at, ...m, s });
       const D = BEDS?.[id]; ok(s.area === id && s.bed.length === (D ? D.loops.length : s.bed.length) && s.placed.length <= 6 && s.voices <= 10, `${id} ${at}: bed ${s.bed.map((b) => b.join(' ')).join(', ')} | places ${s.placed.map((p) => p.join(' ')).join(', ') || '-'} | singles ${s.singles}`);
       console.log(`       LUFS bed ${m.bed.lufs} (phone ${m.bed.phone}), music ${m.music.lufs} (phone ${m.music.phone}), all ${m.all.lufs} pk ${m.all.peak} | ${(s.bytes / 1048576).toFixed(1)} MB, ${s.ms} ms a pass (max ${s.max} ${s.maxAt})`);
       ok(m.out < -0.3, `no clipping (${m.out} dBFS at the loudspeaker)`); ok(s.bytes < 12 * 1048576, `decoded ${(s.bytes / 1048576).toFixed(1)} MB < 12`);

@@ -31,7 +31,7 @@ export function west(era = 'now', flags = {}) {
   add('ranch', turf(0, 700, 1500, 800, { kit: { skirt: false } }), low(0, 664, 600, 36, 'F', { h: 44 }), low(850, 664, 650, 36, 'F', { h: 44 }), low(-36, 664, 36, 836, 'FR', { h: 90 }), low(1500, 664, 36, 836, 'FL', { h: 90 }),
     low(0, 1470, 620, 36, 'F', { h: 90 }), low(880, 1470, 620, 36, 'F', { h: 90 }),
     deco('longstable', 300, 0, 1330, { w: 560, h: 250, d: 130, bays: 5 }), solid(16, 1326, 260, 144, 0, 300), solid(276, 1366, 304, 104, 0, 300), solid(552, 1326, 30, 144, 0, 300),
-    L(160, 90, 1270, 380, now ? RED : HONEY, now ? 0.9 : 1), L(430, 90, 1260, 380, now ? EM : HONEY, now ? 0.8 : 1));
+    L(160, 90, 1270, 380, now ? RED : HONEY, now ? 0.9 : 0.72), L(430, 90, 1260, 380, now ? EM : HONEY, now ? 0.8 : 0.72));
   // the hay cart: in 1697 the dead come for its horses; tonight it lies burnt where it stood. Once the slab lies, the carter has it at the hoist
   if (now || !over) add('ranch', deco('farmcart', 700, 0, 1164, { load: 'hay' }), solid(590, 1118, 220, 92), L(700, 90, 1070, 340, now ? RED : HONEY, now ? 0.7 : 1));
   else add('yard', deco('farmcart', 1180, UP, 2300, { load: 'none', l: 190 }), solid(1080, 2258, 200, 84, UP));
