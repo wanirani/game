@@ -1,14 +1,15 @@
 // src/ui/screens/career_hub.js — 도전 모드 허브의 '운동장' 탭과 도전 모드 설정 (docs/CAREER_SPEC.md 14장). 담당 ui.
 // 뒤 그림이 우리 동네 운동장이고 리그가 오르면 자란다. 왼쪽에 다음 상대가 가장 크고, 가운데 내 유니폼, 오른쪽에 순위표. 들어오자마자 결정 한 번이면 경기 전 화면이다.
-// params = { state, memory(저장되지 않는 곳) } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'options' | 'news' | 'back'
+// params = { state, memory(저장되지 않는 곳) } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'style' | 'options' | 'news' | 'back'
 
 import { t } from '../text.js';
-import { el, careerBar, leagueTable, shirtOf, groundOf, tint, crest, clubName } from './career_parts.js';
-import { getClub } from '../../data/career/leagues.js';
+import { el, num, careerBar, leagueTable, shirtOf, groundOf, tint, crest, clubName } from './career_parts.js';
+import { getClub, clubLines } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
 import { fixtureAt, roundCount, seasonOver, rankOf, standings } from '../../career/season.js';
 import { CB } from '../../data/career/career_balance.js';
 import { scoutReport } from '../../career/transfer.js';
+import { wantOf } from '../../career/style.js';
 import { cardOf, rankText, goalText, scoutLine } from '../career_view.js';
 
 /** 내 이번 시즌 한 줄: 포지션마다 세는 것이 다르다 */
@@ -36,7 +37,8 @@ export function calendarStrip(parent, st) {
 /** 두 줄로 크게 적는 이름 */
 function twoLines(kit, parent, a, b) {
   const n = kit.enter(el('b', 'k2-cut cr-big', parent), 'left');
-  n.append(a, document.createElement('br'), b);
+  n.append(a);
+  if (b) n.append(document.createElement('br'), b);
   return n;
 }
 
@@ -62,7 +64,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
         const eye = el('div', 'cr-foe-eye', L);
         el('span', null, eye, `${last ? `${t('career.hub.season', { n: st.season.n })} ${t('career.hub.last')}` : t('career.hub.season.now', { season: st.season.n, round: pre.round + 1 })}, ${t(pre.home ? 'career.look.homeGame' : 'career.look.awayGame')}`);
         if (pre.rival) el('b', 'cr-hot', eye, t('career.pre.rival'));
-        twoLines(kit, L, opp.city, opp.nick);
+        twoLines(kit, L, ...clubLines(opp));
         const r = el('div', 'cr-foe-row', L);
         r.appendChild(crest(opp, 'cr-foe-crest'));
         const tx = el('div', null, r);
@@ -103,8 +105,12 @@ export default function careerHub(ui, { state: st, memory = false }) {
       el('b', null, ld, recordLine(st));
 
       kit.act(over ? t('career.hub.toEnd') : t('career.hub.go'), { key: 'go', value: over ? 'end' : 'play' }).el.classList.add('cr-next');
-      const g = kit.subs([...(st.news.length ? [{ label: t('career.look.news'), key: 'news', value: 'news' }] : []), { label: t('career.look.opts'), key: 'opt', value: 'options' }]);
+      const g = kit.subs([{ label: t('career.style.title'), key: 'style', value: 'style' }, ...(st.news.length ? [{ label: t('career.look.news'), key: 'news', value: 'news' }] : []), { label: t('career.look.opts'), key: 'opt', value: 'options' }]);
       g.items[g.items.length - 1].el.classList.add('cr-hub-opt');
+      const want = wantOf(st), fresh = st.style.fresh.length;      // 살 수 있는 목표가 먼저, 그다음 새로 열린 것, 없으면 목표까지 남은 코인
+      const shop = g.items[0].el, tell = want && want.ready ? t('career.style.ready') : fresh ? t('career.style.newN', { n: fresh }) : want && want.left ? t('career.style.toGo', { n: num(want.left) }) : '';
+      shop.classList.add('cr-sub', 'cr-hub-shop');
+      if (tell) el('i', fresh || (want && want.ready) ? 'cr-hot' : null, shop, tell);
     },
   });
 }

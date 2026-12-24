@@ -250,7 +250,7 @@ export function defSpecials(def) {
 // ── 검사 ──────────────────────────────────────────────────────────────────────
 
 const REQUIRED = ['id', 'kind', 'heroId', 'name', 'role', 'stats', 'height', 'build', 'atkStyle', 'specials'];
-const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult', 'grade', 'club', 'ovr'];     // club · ovr 는 화면이 쓰는 꼬리표 (gen.js)
+const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult', 'grade', 'club', 'ovr', 'style'];     // club · ovr 는 화면이 쓰는 꼬리표 (gen.js), style 은 동작의 이름표 (career/style.js). sim 은 셋 다 읽지 않는다
 /** 외형 칸과 [최소, 최대] (8.1). acc 는 장식(0 이면 없음). cele 는 세리머니(8.6), voice 는 만들기에서 고른 목소리(커리어 문서가 외형과 함께 담는다) */
 export const LOOK_RANGE = Object.freeze({
   skin: Object.freeze([1, 5]), hair: Object.freeze([0, 11]), hairCol: Object.freeze([0, 10]), face: Object.freeze([0, 5]),
@@ -343,6 +343,7 @@ export function validateDef(def) {
   if (def.ult && !(isObj(def.specials) && def.specials.ultimate)) bad('ult', '궁극기가 없는 선수의 완장');
   if (def.club != null && typeof def.club !== 'string') bad('club', '글자여야 함');
   if (def.ovr != null && !num(def.ovr, 0, 99)) bad('ovr', '0–99 여야 함');
+  if (def.style != null && !(isObj(def.style) && Array.isArray(def.style.cele))) bad('style', '{ cele: [], shot, drib, turn } 이어야 함');
   if (def.grade != null && (!hero || !GRADES.includes(def.grade))) bad('grade', hero ? '모르는 등급' : '영웅만 등급이 있음');
   return { ok: errors.length === 0, errors };
 }

@@ -39,5 +39,11 @@ const CLUB_BY = new Map(CLUBS.map((x) => [x.id, x]));
 export const getLeague = (id) => LEAGUE_BY.get(id) || null;
 export const getClub = (id) => CLUB_BY.get(id) || null;
 export const leagueOfTier = (tier) => LEAGUES.filter((l) => l.tier === tier);
+/** 온 이름. 뒤의 리그(leagues_later.js)의 구단은 이름이 한 덩이라 name 이 있다 */
+export const clubName = (c) => (c ? c.name || `${c.city} ${c.nick}` : '');
+/** 두 줄로 크게 쓸 때 [윗줄, 아랫줄]. 한 낱말이면 아랫줄은 빈 글 */
+export const clubLines = (c) => { if (!c.name) return [c.city, c.nick]; const i = c.name.indexOf(' '); return i < 0 ? [c.name, ''] : [c.name.slice(0, i), c.name.slice(i + 1)]; };
+/** 좁은 칸의 이름 */
+export const clubShort = (c) => c.label || c.nick;
 /** 처음 데이터의 구단 id 목록 (시즌이 지나면 저장의 leagues[id].clubs 가 정본) */
 export const clubsOf = (leagueId) => CLUBS.filter((x) => x.league === leagueId).map((x) => x.id);

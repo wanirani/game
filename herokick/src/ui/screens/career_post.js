@@ -10,9 +10,12 @@ import { CB } from '../../data/career/career_balance.js';
 import { need } from '../../career/growth.js';
 import { missionInfo } from '../../career/missions.js';
 import { roundCount } from '../../career/season.js';
+import { wantOf } from '../../career/style.js';
+import { styleOf } from '../../data/career/styles.js';
+import { rareFont } from '../rarefont.js';
 import { attrName, popText } from '../career_view.js';
 
-// 레벨과 능력치는 화면에 크게 보인다. 그 밖의 쪽지는 이 넷만, 아래 줄의 왼쪽 빈자리에 하나를 처음부터 보인다
+// 레벨과 능력치는 화면에 크게 보인다. 그 밖의 쪽지는 이 넷만, 아래 줄의 왼쪽 빈자리에 하나를 처음부터 보인다 (footLine)
 const SAY = ['career.note.easier', 'career.note.harder', 'career.note.first', 'career.note.cap'];
 /** 쓰지 않은 포인트가 이만큼 쌓였는데 레벨이 또 오르면 '포인트 쓰기' 에 초점을 둔다 */
 const HEAP = CB.xp.ap * 2;
@@ -21,6 +24,18 @@ const REC = { GK: [['sv', 'sv'], ['p', 'p'], ['a', 'a']], DF: [['g', 'g'], ['a',
 const gaugeMax = (v) => { for (const [lt, n] of CB.train.need) if (v < lt) return n; return CB.train.need[CB.train.need.length - 1][1]; };
 /** 막대 하나가 차는 시간과 다음 막대까지의 틈 (SPEC 5장) */
 const FILL = 300, STEP = 390;
+
+/** 아래 한 줄 → [글, 눈에 띄게]. 받은 스타일 → 감독님의 말씀 → 목표를 살 수 있음 → 모아 둔 경험치 → 새로 열린 것 → 오늘 본 것 → 목표까지 (남은 포인트는 옆 단추에 적혀 있다) */
+function footLine(st, r, said) {
+  const S = r.style || { gift: [], open: [], seen: [] }, want = wantOf(st), name = (id) => styleOf(id).name;
+  if (S.gift.length) return [t('career.style.post.gift', { name: name(S.gift[0]) }), true];
+  if (said) return [said, true];
+  if (want && want.ready) return [t('career.style.post.ready', { name: name(want.id) }), true];
+  if (r.xp.capped) return [t('career.post.bank'), false];
+  if (S.open.length) return [t('career.style.post.open', { name: name(S.open[0]) }), false];
+  if (S.seen.length) return [S.seen.length > 1 ? t('career.style.post.seen2', { a: name(S.seen[0]), b: name(S.seen[1]) }) : t('career.style.post.seen', { name: name(S.seen[0]) }), false];
+  return [want && want.left ? t('career.style.post.toGo', { name: name(want.id), n: num(want.left) }) : '', false];
+}
 
 export default function careerPost(ui, { state: st, report: r }) {
   const me = getClub(st.club.id), opp = getClub(r.opp);
@@ -125,10 +140,11 @@ export default function careerPost(ui, { state: st, report: r }) {
       if (mvp) rl.at(480, (fast) => { mvp.classList.remove('cr-wait'); if (!fast) { cue(kit, 'reveal'); pop(mvp, 2); } });
       s.addEventListener('pointerdown', (ev) => { if (!ev.target.closest('button')) rl.skip(); });
 
-      // 아래: 감독님의 말씀이나 남은 포인트, 그리고 갈 곳
+      // 아래: 감독님의 말씀이나 스타일 상점의 소식 한 줄, 그리고 갈 곳
       const said = SAY.find((k) => r.notes.some((n) => n.key === k));
-      const note = said ? t(said) : X.capped ? t('career.post.bank') : ap > 0 ? t('career.post.apLeft', { n: ap }) : '';
-      if (note) el('p', 'cr-foot-l' + (said ? ' cr-foot-said' : ''), s, note);
+      const [note, hot] = footLine(st, r, said ? t(said) : '');
+      if (note) rareFont(ui.ctx, note);
+      if (note) el('p', 'cr-foot-l' + (hot ? ' cr-foot-said' : ''), s, note);
       const go = (v) => () => (open() ? v : undefined);
       const list = [];
       if (!r.ended) list.push({ label: t('career.post.hub'), key: 'hub', press: go('hub') });

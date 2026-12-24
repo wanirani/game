@@ -4,7 +4,8 @@
 
 import { CB } from '../data/career/career_balance.js';
 import { HEADLINES, BODIES, JOSA, PAPERS, SIDES, STATS, POS, CALL } from '../data/career/news_text.js';
-import { getClub, getLeague } from '../data/career/leagues.js';
+import { getClub, getLeague, clubName } from '../data/career/leagues.js';
+import { WP_LEAGUES, WP_CLUBS, WP_STARS } from '../data/career/wordplay.js';
 import { getNation } from '../data/career/nations.js';
 import { draw, rand } from './rng.js';
 import { lastRank, myLeague } from './season.js';
@@ -91,6 +92,9 @@ export function okArticle(a) {
     && !!getClub(club) && !!getLeague(league) && (from == null || !!getClub(from)) && typeof name === 'string' && !!POS[pos] && (stat == null || (Array.isArray(stat) && !!STATS[stat[0]]));
 }
 
+/** 옆 칸 소식에 나오는 먼 리그 · 구단 · 별의 이름 (wordplay.js): {id} 자리에 들어간다 */
+const FAR = Object.fromEntries([...WP_LEAGUES, ...WP_CLUBS, ...WP_STARS].map((x) => [x.id, x.name]));
+
 export const statText = (stat) => (stat ? fill(STATS[stat[0]], { m: stat[1], n: stat[2] }) : '');
 
 /** 기사 → 화면 글자 { fmt, paper, head, body, side: [둘], club: 구단 id, season } */
@@ -98,13 +102,13 @@ export function renderArticle(a) {
   const c = getClub(a.slots.club);
   const f = a.slots.from ? getClub(a.slots.from) : null;
   const vars = {
-    name: a.slots.name, club: `${c.city} ${c.nick}`, city: c.city, nick: c.nick, dong: c.dong, pos: POS[a.slots.pos], age: a.slots.age,
-    nation: (getNation(a.slots.nation) || { ko: '' }).ko, league: getLeague(a.slots.league).ko, from: f ? `${f.city} ${f.nick}` : '', stat: statText(a.slots.stat),
+    name: a.slots.name, club: clubName(c), city: c.city, nick: c.nick, dong: c.dong, pos: POS[a.slots.pos], age: a.slots.age,
+    nation: (getNation(a.slots.nation) || { ko: '' }).ko, league: getLeague(a.slots.league).ko, from: clubName(f), stat: statText(a.slots.stat),
     no: a.slots.no, wage: a.slots.wage, rank: a.slots.rank,
   };
   const S = SIDES[a.fmt];
   return {
     fmt: a.fmt, paper: fill(PAPERS[a.fmt][a.paper], vars), head: fill(HEADLINES[a.fmt][a.tpl].t, vars), body: fill(BODIES[a.fmt][a.body].t, vars),
-    side: [S[a.side], S[(a.side + 1) % S.length]], club: a.slots.club, season: a.s,
+    side: [S[a.side], S[(a.side + 1) % S.length]].map((x) => fill(x, FAR)), club: a.slots.club, season: a.s,
   };
 }

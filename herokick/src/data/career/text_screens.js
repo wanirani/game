@@ -26,7 +26,7 @@ export const TEXT_SCREENS = {
   // 경기 전 · 뒤
   'career.pre.hard': '도전', 'career.pre.coin': '{n} 코인', 'career.pre.rewardHead': '성공하면',
   'career.pre.key': '내 선수. 잘 자라면 동료들도 힘을 냅니다', 'career.pre.key.up': '내 선수가 더 강해졌습니다. 동료들도 힘을 냅니다',
-  'career.post.grow': '성장', 'career.post.train': '훈련', 'career.post.train.bar': '막대가 차면 +1', 'career.post.first': '첫 순위', 'career.post.apLeft': '쓰지 않은 포인트가 {n}개 있습니다',
+  'career.post.grow': '성장', 'career.post.train': '훈련', 'career.post.train.bar': '막대가 차면 +1', 'career.post.first': '첫 순위',
 
   // 순위표
   'career.table.rank': '순위', 'career.table.club': '팀', 'career.table.p': '경기', 'career.table.w': '승', 'career.table.d': '무', 'career.table.l': '패', 'career.table.gd': '득실', 'career.table.pts': '승점',
@@ -46,7 +46,7 @@ export const TEXT_SCREENS = {
   // 서명 · 기사
   'career.sign.hold': '꾹 눌러 서명', 'career.sign.hold.tip': '서명이 끝날 때까지 떼지 말고 눌러 주세요', 'career.sign.toNews': '기사 보기',
   'career.news.next': '첫 경기 준비하러 가기', 'career.news.notice': '알림', 'career.news.from': '{club} 총무 드림',
-  'career.news.issue': '제{n}호', 'career.news.town': '동네 소식',
+  'career.news.issue': '제{n}호', 'career.news.town': '동네 소식', 'career.news.short': '짧은 소식',
   'career.news.by': '글과 사진, 동네 기자단',
   'career.news.facts': '선수 한눈에 보기', 'career.news.f.role': '포지션', 'career.news.f.foot': '주발', 'career.news.f.body': '키와 몸무게', 'career.news.f.no': '등 번호',
   'career.news.come': '{nick} 홈 경기, 구경은 공짜',
@@ -69,4 +69,23 @@ export const TEXT_SCREENS = {
   'set.tab.save': '저장', 'set.desc.saveAt': '도전 모드의 선수가 저장되는 곳입니다',
   'set.desc.save.1': '코드로 내보내기, 가져오기, 칸 비우기', 'set.desc.save.2': '코드로 내보내기, 가져오기, 칸 비우기', 'set.desc.save.3': '코드로 내보내기, 가져오기, 칸 비우기',
   'career.save.code': '코드로 내보내기', 'career.save.code.note': '아래 글을 모두 복사해 두면 다른 기기에서 이어 할 수 있습니다', 'career.save.copy': '복사하기', 'career.save.copied': '복사했습니다',
+
+  // 스타일 상점 (물건의 이름과 설명은 styles.js, 별의 이름은 wordplay.js)
+  'career.style.title': '스타일 상점', 'career.style.entry': '스타일', 'career.style.tab.cele': '세리머니', 'career.style.tab.shot': '슛 폼', 'career.style.tab.drib': '드리블', 'career.style.star': '{name} 스타일',
+  'career.style.buy': '사기 {n} 코인', 'career.style.use': '쓰기', 'career.style.using': '쓰는 중', 'career.style.own': '가지고 있음', 'career.style.want': '목표로 삼기', 'career.style.wanted': '목표',
+  'career.style.price': '{n} 코인', 'career.style.free': '기본', 'career.style.new': '새로 열림', 'career.style.newN': '새로 열림 {n}', 'career.style.seen': '경기에서 봤습니다', 'career.style.slot': '{n}번',
+  'career.style.ask': '이 스타일을 {n} 코인에 살까요?', 'career.style.ask.body': '사고 나면 {m} 코인이 남습니다. 한번 산 스타일은 계속 쓸 수 있습니다.', 'career.style.ask.yes': '사기', 'career.style.ask.no': '그만두기',
+  'career.style.short': '{n} 코인이 모자랍니다. 앞으로 {m}경기쯤이면 모입니다.', 'career.style.short.far': '{n} 코인이 모자랍니다.', 'career.style.toGo': '목표까지 {n} 코인', 'career.style.ready': '목표를 살 수 있습니다',
+  'career.style.set': '목표로 삼았습니다. 얼마나 남았는지 운동장에서 볼 수 있습니다.', 'career.style.honest': '스타일은 보이는 동작만 바꿉니다. 능력치와 골이 들어갈 확률은 그대로입니다.',
+  'career.style.gk': '이긴 경기의 끝에 1번 세리머니를 합니다.', 'career.style.gkPlain': '골키퍼의 세리머니는 골을 넣었을 때만 나옵니다.', 'career.style.still': '움직임은 경기에서 볼 수 있습니다.',
+  'career.style.kick.firm': '보통 슛', 'career.style.kick.curl': '감아차기', 'career.style.kick.knuckle': '무회전', 'career.style.kick.first': '논스톱',
+  'career.style.need.lv': '레벨 {n}부터 살 수 있습니다.', 'career.style.need.pop': '인기도 {n}부터 살 수 있습니다.', 'career.style.need.m': '{n}경기를 뛰면 살 수 있습니다.',
+  'career.style.need.deed.FW': '골과 도움을 합쳐 {n}개를 하면 살 수 있습니다. 지금 {v}개입니다.', 'career.style.need.deed.MF': '골과 도움을 합쳐 {n}개를 하면 살 수 있습니다. 지금 {v}개입니다.',
+  'career.style.need.deed.DF': '골, 도움, 공 뺏기를 합쳐 {n}개를 하면 살 수 있습니다. 지금 {v}개입니다.', 'career.style.need.deed.GK': '골, 도움, 선방을 합쳐 {n}개를 하면 살 수 있습니다. 지금 {v}개입니다.',
+  'career.style.short.lv': '레벨 {n}', 'career.style.short.pop': '인기도 {n}', 'career.style.short.m': '{n}경기', 'career.style.short.deed': '활약 {n}',
+  'career.style.gift.champ': '시즌에서 우승하면 무료로 받습니다.', 'career.style.gift.hat': '한 경기에서 3골을 넣으면 무료로 받습니다.',
+  'career.style.gift.air': '머리나 발리로 3골을 넣으면 무료로 받습니다. 지금 {v}골입니다.', 'career.style.gift.mis': '경기 미션을 10번 해내면 무료로 받습니다. 지금 {v}번입니다.',
+  'career.style.post.gift': '새 스타일을 받았습니다: {name}', 'career.style.post.open': '새 스타일이 열렸습니다: {name}', 'career.style.post.ready': '목표로 삼은 스타일을 살 수 있습니다: {name}',
+  'career.style.post.toGo': '{name}까지 {n} 코인', 'career.style.post.seen': '오늘 본 스타일: {name}', 'career.style.post.seen2': '오늘 본 스타일: {a}, {b}',
+  'career.style.fixed': '스타일 기록의 일부를 읽지 못해 기본 스타일로 되돌렸습니다. 코인은 그대로입니다.',
 };

@@ -2,7 +2,7 @@
 // 포인트는 여기서 임시로 나누고 [이대로 올리기] 에서 한꺼번에 정한다. 문서를 바꾸는 것은 컨트롤러다.
 // 올리거나 훈련하고 나면 이 화면에 머물며 무엇이 얼마나 올랐는지 하나씩 세어 보인다(told). 나눌 포인트가 없으면 결정 판이 앞으로 가는 길이다.
 // params = { state, focus, told: null | { was, bars } | { train }, next: 앞으로 가는 단추를 늘 보일까, onDrill(id): 훈련 종목은 화면을 닫지 않고 바로 저장한다 }
-// → 'back' | 'tab.*' | { act: 'spend', pts } | { act: 'train' } | { act: 'reset' } | { act: 'look' } | { act: 'name' } | { act: 'onward' }
+// → 'back' | 'tab.*' | { act: 'spend', pts } | { act: 'train' } | { act: 'reset' } | { act: 'look' } | { act: 'style' } | { act: 'name' } | { act: 'onward' }
 
 import { t } from '../text.js';
 import { el, cue, num, tint, shirtOf, careerBar, fig, pf, attrRow, lookRows, bodyOf, reel, pop } from './career_parts.js';
@@ -95,6 +95,7 @@ export default function careerPlayer(ui, { state: st, focus = null, told = null,
         can && { label: t('career.look.auto'), key: 'auto', cls: 'cr-soft', press: () => auto(), sfx: '' },
         { label: t('career.look.train'), key: 'train', d: st.train.paid ? t('career.look.done') : t('career.look.coin', { n: price }), disabled: st.train.paid || poor, value: { act: 'train' }, say: st.train.paid ? 'career.me.extra.done' : poor ? 'career.me.poor' : 'career.me.extra.note', sfx: 'ui_start' },
         { label: t('career.make.s5'), key: 'look', value: { act: 'look' }, say: 'career.me.look.note' },
+        { label: t('career.style.entry'), key: 'style', value: { act: 'style' }, say: 'career.style.honest' },
         { label: t('career.look.tag'), key: 'name', value: { act: 'name' }, say: nameOpen(st) ? 'career.me.name.open' : 'career.me.name.no' },
         { label: t('career.look.reset'), key: 'reset', d: used && m.freeReset ? t('career.look.free') : t('career.look.coin', { n: resetCost(st) }), disabled: !used, value: { act: 'reset' }, say: used ? '' : 'career.me.empty', cls: used && m.freeReset ? 'cr-free' : '' },
         can && go && onward,

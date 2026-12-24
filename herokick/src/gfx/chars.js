@@ -14,6 +14,7 @@ import { liftOf, GUARD_ANIM } from './chars/animmap.js';
 import { Markers } from './chars/markers.js';
 import { BallView } from './chars/ball.js';
 import { BALL_LOOK } from './flightlook.js';
+import { endScene } from './chars/stylemove.js';
 
 const HERO_H = 1.8;
 const ALIGN_MAX = 0.6;                 // 14.5절: 공에 발을 맞추는 이동의 한도 (m)
@@ -90,6 +91,9 @@ function portraitDoor(ctx) {
     faceNow: (def, team) => (P ? P.faceNow(def, team) : null),
     still: (def, what, wanted) => open().then((p) => p && p.still(def, what, wanted)),     // 커리어 화면의 큰 사진 → { href, box } | null
     stillNow: (def, what) => (P ? P.stillNow(def, what) : null),
+    lookRoom: () => import('./lookroom.js').then((m) => m.openLookRoom(ctx)),     // 외형을 고르는 화면과 스타일 상점의 선수 → { el, show, turn, fling, close } (lookroom.js)
+    warmLookRoom: () => import('./lookroom.js').then((m) => m.warmLookRoom(ctx)),
+    endScene,                                                     // 이긴 경기의 끝에 산 세리머니를 하는가 (chars/stylemove.js). 상점의 골키퍼 안내가 읽는다
   };
 }
 

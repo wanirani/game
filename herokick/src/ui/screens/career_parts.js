@@ -9,7 +9,7 @@ import { rareFont } from '../rarefont.js';
 import { fz } from '../../core/textzoom.js';
 import { s as svg, crest, kitOf, dressShirt, shirtInk, swatch, person, face } from '../career_art.js';
 import { CB } from '../../data/career/career_balance.js';
-import { getClub } from '../../data/career/leagues.js';
+import { getClub, clubShort } from '../../data/career/leagues.js';
 import { num, clubName, signed } from '../career_view.js';
 
 export { el, num, clubName };
@@ -112,7 +112,7 @@ export function leagueTable(kit, parent, st, rows, full) {
   return kit.table(parent, cols, rows.map((r) => {
     const c = getClub(r.club), n = el('span', 'cr-tc', null);
     n.appendChild(crest(c, 'cr-tc-crest'));
-    el('span', null, n, c.nick);
+    el('span', null, n, clubShort(c));
     return { me: r.club === st.club.id, cells: [begun ? r.rank : '-', n, r.p, ...(full ? [r.w, r.d, r.l] : []), signed(r.gd), r.pts] };
   }), 'cr-table' + (full ? ' cr-table-full' : ''));
 }
@@ -125,11 +125,11 @@ export function pf(parent, label, value, cls = '') { const r = el('div', 'cr-pf 
 export function game(parent, f, mine) {
   const a = getClub(f.home), b = getClub(f.away);
   const l = el('div', 'cr-game' + (f.mine ? ' cr-game-me' : ''), parent);
-  el('span', 'cr-game-a', l, a.nick);
+  el('span', 'cr-game-a', l, clubShort(a));
   l.appendChild(crest(a, 'cr-game-crest'));
   el('b', 'k2-num', l, f.score ? `${f.score[0]} : ${f.score[1]}` : mine || 'VS');
   l.appendChild(crest(b, 'cr-game-crest'));
-  el('span', 'cr-game-b', l, b.nick);
+  el('span', 'cr-game-b', l, clubShort(b));
   return l;
 }
 

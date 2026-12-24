@@ -10,6 +10,7 @@ import {
 } from './season.js';
 import { contribOf } from './rating.js';
 import { _makeArticle, statOf } from './news.js';
+import { noteSeason } from './style.js';
 
 const R = CB.rep;
 
@@ -130,6 +131,7 @@ export function _closeSeason(state) {
   state.me.pop = Math.min(CB.pop.max, Math.round((state.me.pop + (champ ? CB.pop.title : 0) + (mvp ? CB.pop.seasonMvp : 0)) * 100) / 100);
   state.me.freeReset = true;
   const raw = state.season.my.raw;
+  noteSeason(state, champ, raw);
   state.history.push({ s: state.season.n, club: state.club.id, tier, rank, m: raw.m, g: raw.g, a: raw.a, rate: Math.round(avgRate(state) * 100) / 100 });
   if (champ && myLeague(state).up === null) _makeArticle(state, 'champ', { stat: statOf(state.me.role, raw) });      // 더 올라갈 곳이 없는 우승은 기사로 남긴다 (승격은 재계약 기사가 있다)
   const offers = _drawOffers(state, rep, mvp);

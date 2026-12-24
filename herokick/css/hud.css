@@ -158,5 +158,17 @@
 /* 수련: 경기 점수판(시간 · 전후반)은 과제와 상관없다 — 과제 판(k2-drill-box)이 남은 시간을 보인다 */
 .hud-practice .hud-score { display: none; }
 
+/* 골 장면에서 세리머니 고르기 (ui/celepick.js): 터치 패드(40)보다 위의 층. 오른쪽 달리기 · 피하기 단추의 누르는 자리(771부터)에 닿지 않는다 */
+.hud-cp { position: absolute; inset: 0; z-index: 45; pointer-events: none; }
+.hud-cp-row { position: absolute; left: 50%; bottom: calc(40 * var(--u)); width: calc(534 * var(--u)); margin-left: calc(-267 * var(--u)); height: calc(60 * var(--u)); display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(12 * var(--u)); }
+.hud-cp-name { position: absolute; left: 50%; bottom: calc(106 * var(--u)); transform: translateX(-50%); font-size: max(13px, calc(15 * var(--u))); color: #fff; text-shadow: 0 1px 5px var(--ink), 0 0 2px var(--ink); }
+.hud-cp-btn { position: relative; min-width: 0; margin: 0; border: 0; border-radius: 0; padding: 0 calc(6 * var(--u)); font-family: var(--txt); text-align: center; pointer-events: auto; touch-action: none; background: rgba(11, 12, 16, .82); color: #fff; font-size: max(14px, calc(19 * var(--u))); white-space: nowrap; }
+.hud-cp-btn > b { font-weight: inherit; }
+.hud-cp-btn.hud-cp-on { background: #fff; color: var(--ink); }
+.hud-cp-picked .hud-cp-btn:not(.hud-cp-on) { opacity: .6; }
+.hud-cp-key { position: absolute; left: calc(7 * var(--u)); top: calc(5 * var(--u)); font: 400 13px/1 var(--cut); opacity: .8; }
+.hud-cp-dir { width: 11px; height: 11px; background: currentColor; clip-path: polygon(0 50%, 100% 0, 100% 100%); } .hud-cp-u { clip-path: polygon(50% 0, 100% 100%, 0 100%); } .hud-cp-r { clip-path: polygon(100% 50%, 0 0, 0 100%); }
+@media (max-height: 480px) { .hud-cp-row { bottom: 26px; width: 424px; margin-left: -212px; height: 48px; gap: 8px; } .hud-cp-name { bottom: 78px; } .hud-cp-btn { font-size: 15px; } }
+
 /* 세로로 긴 화면: 위 줄이 겹치지 않게 전체를 줄인다 */
 @media (max-aspect-ratio: 4/5) { .hud-root { --u: calc(100vw / 620); } .hud-panel { top: calc(56 * var(--u)); } .hud-panel-r { right: calc(12 * var(--u)); } }

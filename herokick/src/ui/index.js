@@ -22,11 +22,14 @@ class MatchHud extends Hud {
       } catch (err) { console.warn('[hk:ui] touch:', err); }
     }
     if (!ui.ht) ui.ht = await import('./screens/halftime.js').catch(() => null);
+    if (ui.cp) ui.cp.end();
+    ui.cp = info && info.context && info.context.mode === 'career' ? await import('./celepick.js').then((m) => m.createPick(ui), () => null) : null;      // 골 장면에서 고르는 세리머니: 도전 모드의 경기에서만
     return super.load(info);
   }
   begin(match) { super.begin(match); this.ui._overlaySync(match); }
   resync(match) { super.resync(match); this.ui._overlaySync(match); }
   sync(match, alpha, frame) { super.sync(match, alpha, frame); this.ui._overlaySync(match); }
+  onEvent(ev, match) { super.onEvent(ev, match); if (ev.type === 'skip' && this.ui.cp) this.ui.cp.skip(match); }
   end() { this.ui._overlayEnd(); super.end(); }
 }
 
@@ -43,6 +46,7 @@ export class UI {
     this._load = null;
     this._late = null;               // 한 벌이 오기 전에 눌린 타이틀: 메뉴가 뜰 때까지 남는다
     this._half = null;
+    this.cp = null;                  // 골 장면에서 세리머니를 고르는 단추 (celepick.js) — 도전 모드의 경기에서만 MatchHud.load 가 받는다
     this.sk = null;                  // 새 화면의 한 벌 (stagekit.js) · 화면 바꾸기 (blades.js) — k2() 가 받는다
     this.bl = null;
     this._sk = null;
@@ -176,11 +180,13 @@ export class UI {
       if (!this._half && this.ht) this._half = this.ht.mountHalftime(this, host, match);
       if (this._half) this._half.update(match);
     } else if (this._half) { this._half.remove(); this._half = null; }
+    if (this.cp) this.cp.sync(match);
     if (this.drill && this.drill.paint) this.drill.paint(match, host);
   }
 
   _overlayEnd() {
     if (this._half) { this._half.remove(); this._half = null; }
+    if (this.cp) this.cp.end();
     if (this.drill && this.drill.unpaint) this.drill.unpaint();
   }
 

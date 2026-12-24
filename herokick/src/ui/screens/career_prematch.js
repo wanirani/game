@@ -4,7 +4,7 @@
 
 import { t } from '../text.js';
 import { el, careerBar, shirtOf, tint, crest, num, reel, groundOf } from './career_parts.js';
-import { getClub } from '../../data/career/leagues.js';
+import { getClub, clubLines } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
 import { SLOT_ROLES } from '../../career/gen.js';
 import { cardOf, rankText } from '../career_view.js';
@@ -32,7 +32,7 @@ export default function careerPrematch(ui, { state: st }) {
       const o = el('div', 'cr-pre-foe', L);
       o.appendChild(crest(opp, 'cr-pre-crest'));
       const nm = el('div', null, o);
-      for (const x of [opp.city, opp.nick]) el('b', 'k2-cut', nm, x);
+      for (const x of clubLines(opp)) if (x) el('b', 'k2-cut', nm, x);
       el('p', 'cr-pre-sub', L, `${rankText(st, p.ranks[1])}, ${p.crowd ? t('career.pre.crowd', { n: num(p.crowd) }) : t('career.pre.crowd0')}`);
       const cmp = el('div', 'cr-cmp', L), rl = reel(kit);
       const row = (name, a, b, mine, up) => {

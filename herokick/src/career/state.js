@@ -17,6 +17,7 @@ import { genLook } from './gen.js';
 import { initLeagues, roundCount, seasonOver } from './season.js';
 import { offerMissions, okMissions } from './missions.js';
 import { okArticle } from './news.js';
+import { freshStyle, repairStyle } from './style.js';
 
 export const FORMAT = 'herokick-career';
 export const VERSION = 1;
@@ -104,7 +105,7 @@ export function createCareer(draft, seed) {
     },
     club: null, season: null, leagues: initLeagues(sd), train: { chances: 0, last: CB.train.first[draft.role], paid: false },
     wallet: { coin: 0, ticket: 0, stamp: 0, token: 0, scroll: 0 }, scout: { count: 0, sinceHero: 0 }, heroes: [], mats: 0, masters: [], story: [],
-    nt: { qual: [], called: false }, news: [], history: [], playMin: 0,
+    nt: { qual: [], called: false }, news: [], history: [], playMin: 0, style: freshStyle(),
   };
 }
 
@@ -124,7 +125,7 @@ export function migrate(doc) {
   return { ok: chk.ok, doc: d, from: doc.v, code: chk.ok ? null : 'broken', errors: chk.errors, fixed };
 }
 
-/** 곁가지 칸이 이상하면 저장을 물리치지 않고 처음 값으로 되돌린다: 훈련 종목 · 이번 라운드의 미션 · 기사. 닫힌 능력치에 쓴 포인트는 돌려준다. → 고친 칸의 이름들 (제자리에서 고친다) */
+/** 곁가지 칸이 이상하면 저장을 물리치지 않고 처음 값으로 되돌린다: 훈련 종목 · 이번 라운드의 미션 · 기사 · 스타일. 닫힌 능력치에 쓴 포인트는 돌려준다. → 고친 칸의 이름들 (제자리에서 고친다) */
 function repair(d) {
   const fixed = [];
   if (isObj(d.me) && ROLES.includes(d.me.role)) {
@@ -152,6 +153,7 @@ function repair(d) {
     }
   }
   if (Array.isArray(d.news) && !d.news.every(okArticle)) { d.news = d.news.filter(okArticle); fixed.push('news'); }
+  if (repairStyle(d)) fixed.push('style');
   return fixed;
 }
 

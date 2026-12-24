@@ -30,6 +30,7 @@ import careerPrematch from './screens/career_prematch.js';
 import careerPost from './screens/career_post.js';
 import careerPlayer, { careerLook } from './screens/career_player.js';
 import careerLeague from './screens/career_league.js';
+import careerStyle from './screens/career_style.js';
 import careerSeasonEnd from './screens/career_season_end.js';
 import careerSign from './screens/career_sign.js';
 import careerNews from './screens/career_news.js';
@@ -126,6 +127,7 @@ async function load(ui, env, slot) {
   if (!m.ok) { await ask(ui, { title: t('career.save.broken'), body: '', rows: [['ok', 'common.ok']], back: 'ok' }); return null; }
   if (r.recovered) toast(ui, t('career.save.from.' + r.recovered), 'warn');
   env.state = m.doc;
+  if ((m.fixed || []).includes('style')) { toast(ui, t('career.style.fixed'), 'warn'); saveSoft(ui, env, m.doc); }      // 고친 것을 바로 써 두어 다음에는 알리지 않는다
   return env.state;
 }
 
@@ -164,6 +166,7 @@ async function create(ui, env, slot, fixed) {
 
 // ── 한 바퀴 ───────────────────────────────────────────────────────────────────
 
+const style = (ui, env) => careerStyle(ui, { state: env.state, save: (x) => saveSoft(ui, env, x) });
 const options = (ui, env) => careerOptions(ui, { state: env.state, set: (k, x) => saveSoft(ui, env, setOption(env.state, k, x)) });
 
 /** 허브에서 경기까지. at = 'hub' | 'pre' | 'end' | 'player' | 'league', then = 포인트를 쓰고 나서 갈 곳(경기 기록에서 왔을 때) → Intent | null(칸 고르기로) */
@@ -181,6 +184,7 @@ async function play(ui, env, at, then = null) {
       if (v === 'play') at = 'pre';
       else if (v === 'end') at = 'end';
       else if (v === 'options') await options(ui, env);
+      else if (v === 'style') await style(ui, env);
       else if (v === 'news') await careerNews(ui, { article: st.news[st.news.length - 1], me: st.me, view: true });      // 가장 새 기사 (지난 것은 리그 탭에 모여 있다)
       else if (tab(v)) at = tab(v);
       else return null;
@@ -222,7 +226,8 @@ async function play(ui, env, at, then = null) {
           const b = nameOpen(st) ? setName(a.state, x.name, x.nameEn) : a;
           if (b.ok) { saveSoft(ui, env, b.state); toast(ui, t('career.me.name.done'), 'good'); }
         }
-      } else if (v.act === 'look') {
+      } else if (v.act === 'style') { focus = 'style'; await style(ui, env); }
+      else if (v.act === 'look') {
         const x = await careerLook(ui, { state: st });
         focus = 'look';
         if (x) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tools/career/econ_sim.mjs — 16장의 표를 career_balance.js 와 규칙 모듈의 식으로 다시 계산한다 (CAREER_SPEC 15.5 · G8).
-//   node tools/career/econ_sim.mjs [--part a|b|c|e|m] [--base measured.jsonl] [--model]
+//   node tools/career/econ_sim.mjs [--part a|b|c|e|m|s] [--base measured.jsonl] [--model]
 // 바탕: docs/career/econ_sim.draft.mjs. 그 초안의 식을 여기서는 src/career/{rating,growth,quicksim}.js 가 한다 — 게임과 같은 코드를 잰다.
 // --base: measure_matches.mjs --json 을 포지션마다 한 줄씩 모은 파일. 지금 sim 의 기록으로 포지션 균형을 다시 본다(통과 판정은 하지 않고 보여 주기만).
 // 재어 둔 단계(T0 · T1)의 기록은 measured.json 에서 온다(bot.mjs 의 baseAt). m 부분은 G8 과 미션 달성률을 진짜 시뮬레이션에서 잰 값에 댄다: 범위 밖이면 실패한다. --model 은 이 부분을 뺀다.
@@ -15,6 +15,7 @@ const { CB } = await load('src/data/career/career_balance.js');
 const { ratingOf, contribOf } = await load('src/career/rating.js');
 const { rankScore } = await load('src/career/transfer.js');
 const { need, apFor } = await load('src/career/growth.js');
+const { STYLES } = await load('src/data/career/styles.js');
 const Q = await load('src/career/quicksim.js');
 const { rand, poisson } = await load('src/career/rng.js');
 const r = { s: 20261220 };
@@ -166,6 +167,47 @@ if (!part || part === 'e') {
     });
     console.log(`${key.padEnd(10)} ${line.join('   ')}`);
   }
+}
+
+if (!part || part === 's') {
+  // 스타일 상점(data/career/styles.js): 살 수 있는 가장 싼 것부터 사는 사람. 훈련 = 특별 훈련에 돈을 쓰는 빈도 (0 안 함 · 2 두 경기에 한 번 · 1 경기마다)
+  console.log('== S. style shop: cheapest open style first; special training never / every second match / every match');
+  const paid = STYLES.filter((x) => x.price > 0);
+  const total = paid.reduce((a, x) => a + x.price, 0);
+  const tiersA = [0, 1, 2, 3, 4, 5, 6, 7, 8, 8];
+  const life = (sk, train, tiers) => {
+    const S = SK[sk]; const left = paid.slice().sort((a, b) => a.price - b.price);
+    let coin = 0; let L = 1; let xp = 0; let P = 0; let played = 0; let deed = 0; let first = 0; let spentTrain = 0; const by = [];
+    const open = (x) => !x.need || ({ lv: L, pop: P, m: played, deed })[x.need[0]] >= x.need[1];
+    for (const t of tiers) {
+      const n = T[t].n + T[t].cup; let got = 0;
+      const shop = () => { for (;;) { const i = left.findIndex((x) => x.price <= coin && open(x)); if (i < 0) return; coin -= left.splice(i, 1)[0].price; got += 1; if (!first) first = played; } };
+      for (let k = 1; k <= n; k++) {
+        const m = match('FW', sk, t);
+        played += 1; coin += Math.round(m.coin); xp += m.xp; P += m.pop * T[t].g * (P >= T[t].pcap ? CB.pop.over : 1); deed += Math.round((m.c.g + m.c.a) * (T[t].half / 60));
+        while (xp >= need(L)) { if (L >= T[t].lvCap) { xp = Math.min(xp, need(L)); break; } xp -= need(L); L += 1; }
+        shop();
+        const drill = Math.round(CB.train.paid * T[t].W);
+        if (train && k < n && k % train === 0 && coin >= drill) { coin -= drill; spentTrain += drill; }
+      }
+      coin += Math.round(CB.pay.rank.reduce((a, v, k) => a + v * S.rank[k], 0) * T[t].W + (t ? CB.pay.sign * T[t].W : 0));
+      shop(); by.push(got);
+    }
+    return { first, by, left: left.length, coin, spentTrain };
+  };
+  const mid = (a) => pct(a, 0.5);
+  for (const [who, tiers] of [['one league up per season', tiersA], ['stays in the two leagues of today', [0, ...Array(11).fill(1)]]]) {
+    console.log('  ' + who);
+    for (const sk of ['normal', 'good']) for (const train of [0, 2, 1]) {
+      const runs = Array.from({ length: 300 }, () => life(sk, train, tiers));
+      const first = mid(runs.map((x) => x.first || 99)); const by = tiers.map((_, i) => mid(runs.map((x) => x.by[i])));
+      const own = paid.length - mid(runs.map((x) => x.left));
+      console.log(`    ${sk.padEnd(6)} training ${train === 0 ? 'never ' : train === 2 ? 'half  ' : 'always'} first buy after match ${first} (9 of 10 by ${pct(runs.map((x) => x.first || 99), 0.9)}), per season ${by.join(' ')}, ${own} of ${paid.length} in the end, ${Math.round(mid(runs.map((x) => x.coin)))} coins left`);
+      if (train !== 1) check(first >= 2 && first <= 5, `style: first buy after match ${first} (${sk}, training ${train})`);
+      if (train !== 1 && tiers === tiersA) check(by.slice(1, 5).every((v) => v >= 2), `style: two or more per season from the second to the fifth (${sk}, training ${train}): ${by}`);
+    }
+  }
+  check(total === 33330, `style prices add up to ${total}`);
 }
 
 if ((!part && !process.argv.includes('--model')) || part === 'm') {

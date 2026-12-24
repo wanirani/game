@@ -10,7 +10,7 @@
 // 요약은 지금의 summarize(match)(8.7절)를 그대로 받는다. S-14 의 goals[] 와 rec.spWins 는 있으면 쓰고 없으면 0 으로 센다.
 
 import { CB } from '../data/career/career_balance.js';
-import { getClub } from '../data/career/leagues.js';
+import { getClub, clubName, clubShort } from '../data/career/leagues.js';
 import { venueName } from '../data/career/venues.js';
 import '../data/playerdef.js';                    // 공용 필살기 표와 골키퍼의 색을 data/index.js 에 건다 (경기 앞의 화면도 같은 색을 쓴다)
 import { DIFFICULTIES } from '../data/enums.js';
@@ -22,6 +22,7 @@ import { SLOT_ROLES, MY_SLOT, mySquad, squadOf, teamOvr } from './gen.js';
 import { currentFixture, rankOf, crowdAt, lastRank, _playRound, seasonOver } from './season.js';
 import { offerMissions, missionInfo, judgeMission, isHard } from './missions.js';
 import { _closeSeason } from './transfer.js';
+import { dressSquads, noteMatch, giveGifts } from './style.js';
 
 export const MODE = 'career';
 
@@ -67,7 +68,7 @@ export function setOption(state, key, value) {
 
 function sideOf(clubId, lineup) {
   const c = getClub(clubId);
-  return { id: clubId, name: `${c.city} ${c.nick}`, short: c.nick, colors: { primary: c.colors[0], secondary: c.colors[1], accent: c.colors[1] }, lineup, captain: null };
+  return { id: clubId, name: clubName(c), short: clubShort(c), colors: { primary: c.colors[0], secondary: c.colors[1], accent: c.colors[1] }, lineup, captain: null };
 }
 
 /** 경기 전 화면의 값. 시즌이 끝났으면 null */
@@ -109,8 +110,9 @@ export function kickoff(state, opts = {}) {
   const options = { hazards: false, golden: false, intro: opts.intro !== false, mySlot: p.mySlot };
   if (opts.cutin) options.cutin = opts.cutin;
   if (opts.autoSwitch) options.autoSwitch = opts.autoSwitch;
+  const [mine, opp] = dressSquads(s, p.squads[0], p.squads[1], f.opp);      // 스타일은 보이는 동작의 이름표일 뿐이다. 씨앗 · 능력치는 그대로
   const config = {
-    home: sideOf(s.club.id, p.squads[0]), away: sideOf(f.opp, p.squads[1]), pitch: p.pitch, halfSeconds: p.half, difficulty: [p.ai, p.ai],
+    home: sideOf(s.club.id, mine), away: sideOf(f.opp, opp), pitch: p.pitch, halfSeconds: p.half, difficulty: [p.ai, p.ai],
     seed: hash(s.seed, s.season.n, f.round, s.season.tries), humans: [{ team: 0, device: opts.device || 'kb' }], mode: MODE, options,
   };
   if (opts.ball) config.ball = opts.ball;
@@ -226,7 +228,7 @@ export function applySummary(state, summary, ctx) {
     players: rated.list.map(({ id, rate: v }) => ({ id, rate: v })), rec: raw, mission, xp, train, coin, pop, rank: { from: rankFrom, to: rankOf(s, s.club.id) }, others,
     goals: myGoals(summary, myId), notes: [], ended: false,
   };
-  return finish(s, report, { firstWin, hadCap });
+  return finish(s, report, { firstWin, hadCap, summary });
 }
 
 /** 경기 포기: 0 대 3. 경험치 · 수당 · 인기도 · 훈련 기회가 없고 평점은 바닥이다 (13.4 의 9) */
@@ -256,7 +258,7 @@ export function applyForfeit(state, ctx) {
 }
 
 /** 알림 띠에 쓸 쪽지(코드)를 모으고, 마지막 라운드였으면 시즌을 닫는다 */
-function finish(s, report, { firstWin = false, hadCap = false }) {
+function finish(s, report, { firstWin = false, hadCap = false, summary = null }) {
   const note = (key, vars) => report.notes.push({ key: `career.note.${key}`, vars: vars || {} });
   if (firstWin) note('first');
   delete s.season.tip;                                        // 난이도 조언은 다음 경기를 뛸 때까지 허브와 경기 전 화면에 남는다: 'easier' | 'harder'
@@ -270,5 +272,7 @@ function finish(s, report, { firstWin = false, hadCap = false }) {
   if (!s.season.advisedUp && s.opts.difficulty < 1 && good.length === W.run && good.every((x) => { const [a, b] = x.slice(1).split('-').map(Number); return x[0] === 'W' && a - b >= W.by; })) { s.season.advisedUp = true; s.season.tip = 'harder'; note('harder'); }
   if (seasonOver(s)) { _closeSeason(s); report.ended = true; }
   s.season.missions.match = offerMissions(s.season.round, s.me.role);
+  if (report.forfeit) report.style = { gift: giveGifts(s), open: [], seen: [] };      // 기권으로 시즌이 끝나도 우승 선물은 받는다
+  else noteMatch(s, report, summary);
   return { ok: true, state: s, report };
 }

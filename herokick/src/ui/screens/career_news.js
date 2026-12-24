@@ -27,8 +27,9 @@ export default function careerNews(ui, { article, me, view = false, next = 'care
 
       // 동네 소식, 그리고 선수 한눈에 보기
       const L = kit.enter(el('div', 'cr-news-side', s), 'fade');
-      el('h3', 'cr-lg-h', L, t('career.news.town'));
+      el('h3', 'cr-lg-h', L, t(weekly ? 'career.news.short' : 'career.news.town'));
       for (const x of a.side) el('p', null, L, clean(x));
+      rareFont(ui.ctx, a.side.join(''));
       const c = el('p', 'cr-news-club', L);
       c.appendChild(crest(club, 'cr-game-crest'));
       el('span', null, c, weekly ? t('career.news.come', { nick: club.nick }) : t('career.news.from', { club: clubName(club) }));

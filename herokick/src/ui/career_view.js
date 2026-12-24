@@ -3,6 +3,7 @@
 
 import { t } from './text.js';
 import { getClub } from '../data/career/leagues.js';
+export { clubName } from '../data/career/leagues.js';
 import { CB } from '../data/career/career_balance.js';
 import { ATTRS, ovrOf } from '../career/attrs.js';
 import { need, levelCap } from '../career/growth.js';
@@ -11,7 +12,6 @@ import { scoutReport } from '../career/transfer.js';
 
 /** 1234 → '1,234' */
 export const num = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-export const clubName = (c) => (c ? `${c.city} ${c.nick}` : '');
 export const roundCountOf = (tier) => (CB.tiers[tier] || CB.tiers[0]).n;
 export const myClub = (st) => getClub(st.club.id);
 export const attrName = (id) => t('career.attr.' + id);
