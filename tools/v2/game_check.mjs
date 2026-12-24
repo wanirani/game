@@ -294,7 +294,7 @@ for (const dev of DEVICES) {
     R.cycle = await page.evaluate(async () => {
       const g = window.__game, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = []; g._pageHidden = false;
       const gc = () => { if (window.gc) { window.gc(); window.gc(); } };
-      const snap = () => { const s = window.__v2.stats; return { tex: s.gl.texBytes, buf: s.gl.bufBytes, canvases: s.canvases, dom: document.querySelectorAll('canvas').length, pad: document.querySelectorAll('#v2pad canvas').length }; };   // pad = the canvases of the new touch layer (they leave with the scene)
+      const snap = () => { const s = window.__v2.stats; return { tex: s.gl.texBytes, buf: s.gl.bufBytes, canvases: s.canvases, dom: document.querySelectorAll('canvas').length, pad: document.querySelectorAll('#v2pad canvas, canvas.v2wheel').length }; };   // pad = the canvases of the new touch layer and the one of the wheel of the called (ui/wheel.js): they leave with the scene
       const first = snap(); gc(); const heap0 = performance.memory.usedJSHeapSize;
       for (let i = 0; i < 3; i++) {
         g.go('title', {}, { fade: false }); await wait(500);
