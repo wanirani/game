@@ -84,9 +84,9 @@ export function graveyard(era = 'now', flags = {}) {
     add('field', { t: 'prop', mesh: 'grave', kind: KINDS[(row * 3 + col) % KINDS.length], x: Math.round(x), z: Math.round(z), h: Math.round(72 + r() * 44), solid: 22, solidZ: 9, solidH: 60 });
   }
   add('field', { t: 'prop', mesh: 'mausoleum', x: 600, z: 2040, w: 200, h: 150, d: 110, solid: 104, solidZ: 60, solidH: 200 },
-    { t: 'prop', mesh: 'niche', x: 330, z: 2078, w: 170, h: 160, solid: 86, solidZ: 20 }, { t: 'prop', mesh: 'niche', x: 870, z: 2078, w: 170, h: 160, solid: 86, solidZ: 20 },
-    { t: 'prop', mesh: 'gargoyle', x: 450, z: 2010, h: 150 }, { t: 'prop', mesh: 'gargoyle', x: 750, z: 2010, h: 150, flip: true },
-    { t: 'prop', mesh: 'angel', x: 190, z: 1520, h: 196 }, { t: 'prop', mesh: 'angel', x: p2 ? 1040 : 1010, z: p2 ? 1668 : 1520, h: 196, flip: true },
+    { t: 'prop', mesh: 'skullwall', code: true, x: 330, z: 2078, w: 206, h: 160, solid: 86, solidZ: 20 }, { t: 'prop', mesh: 'skullwall', code: true, x: 870, z: 2078, w: 206, h: 160, solid: 86, solidZ: 20, flip: true },
+    { t: 'prop', mesh: 'gargoyle', code: true, fine: true, x: 450, z: 2010, h: 150, solid: 30, solidZ: 24, solidH: 120 }, { t: 'prop', mesh: 'gargoyle', code: true, fine: true, x: 750, z: 2010, h: 150, flip: true, solid: 30, solidZ: 24, solidH: 120 },   // MEND3: the smooth figures (props3.js sculpt)
+    { t: 'prop', mesh: 'angel', code: true, fine: true, x: 190, z: 1520, h: 196, solid: 29.4, solidZ: 23.52, solidH: 156.8 }, { t: 'prop', mesh: 'angel', code: true, fine: true, x: p2 ? 1040 : 1010, z: p2 ? 1668 : 1520, h: 196, flip: true, solid: 29.4, solidZ: 23.52, solidH: 156.8 },
     { t: 'deco', mesh: 'deadtree', x: -46, y: 0, z: 1090, h: 420 }, { t: 'deco', mesh: 'deadtree', x: 1250, y: 0, z: 1820, h: 400, flip: true }, { t: 'deco', mesh: 'deadtree', x: 1246, y: 0, z: 1130, h: 380 },   // the field's dead trees now stand OUTSIDE the side walls (crowns over the battlements): the generated tree has a wide root flare and hid the hero behind it
     { t: 'prop', mesh: 'cross', x: 400, z: 1700, h: 180, solid: 26, solidZ: 18 }, { t: 'prop', mesh: 'cross', x: 800, z: 1250, h: 170, solid: 26, solidZ: 18 },
     { t: 'prop', mesh: 'coffin', x: 800, z: 1716, solid: 60, solidZ: 22, h: 62, solidH: 50 },   /* (770, 1730 left 26 px between its end and the fallen stair: a slot that looks open to a body of 28 - the story bot pushed into it for 3000 ticks, 11-19; now 56) */ { t: 'prop', mesh: 'coffin', x: 300, z: 1300, solid: 56, solidZ: 20, h: 58, solidH: 46, flip: true },

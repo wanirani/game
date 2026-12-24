@@ -114,6 +114,7 @@ const ALIAS = { melee: 'skeleton_soldier', soldier: 'skeleton_soldier', skeleton
 // 스테이지가 쓰는 옛 이름도 표에서 바로 찾을 수 있게 같은 줄을 가리킨다 (KINDS.melee.model …)
 for (const k in ALIAS) KINDS[k] = KINDS[ALIAS[k]];
 // 옛 장면 코드용: TUNE[kind] = { windup, reachZ } — 바닥 예고 표시가 이 값을 읽는다. 새 코드는 e.atk(box｜radius) · e.tele 를 읽는다 (PLAY_API §3)
+TUNE.batOff ??= true;   // MEND 3: a bat veers off after its bite (AI.bat). false = as before 2026-12-24 (play_seedrun.mjs)
 for (const k in KINDS) { const a0 = KINDS[k].attacks[0]; if (a0 && !a0.shot && !KINDS[k].fly) TUNE[k] = { windup: a0.windup, reachZ: a0.box ? a0.box.side : a0.radius ? a0.radius.r * 0.5 : 40 }; }
 /** 종류 이름(다른 이름 포함) → 종류 한 줄. 모르는 이름은 해골 병사 */
 export function kindOf(kind) { return KINDS[kind] ?? KINDS.skeleton_soldier; }
@@ -216,7 +217,13 @@ export const AI = {
     if (e.state === 'attack') {
       const a = e.atk, u = (e.stateT - a.windup) / a.strike;
       e.hover = e.stateT < a.windup ? D.hover + 18 * (e.stateT / a.windup) : u < 1 ? D.hover + 18 - (D.hover - 30) * Math.sin(Math.PI * Math.min(1, u)) : D.hover;
-      return sim.runAttack(e, dt);
+      const was = e.hitDone, r = sim.runAttack(e, dt);
+      if (TUNE.batOff && e.state === 'attack' && (dist < 66 || (e.hitDone && !was))) {   // MEND 3 (FIGHTS 8): it does not end inside his breast: with the bite it veers off, and while it gathers itself it keeps a shoulder's width
+        const q = e.orbW < 0 ? -1 : 1, ax = -dx / dist, az = -dz / dist;
+        if (e.hitDone && !was) { e.dirX = ax * 0.72 - az * q * 0.69; e.dirZ = az * 0.72 + ax * q * 0.69; }
+        else if (e.phase === 'recover') sim.steer(e, ax, az, D.speed, dt, true);
+      }
+      return r;
     }
     { const y = D.hover + 9 * Math.sin(e.t * 3.1 + e.id * 1.7); e.hover = TUNE.bellHit && e.hover < y - 12 ? Math.min(y, e.hover + 210 * dt) : y; }   // (it climbs back up after a fall)
     e.orb += e.orbW * dt;

@@ -273,10 +273,10 @@ Object.assign(PROPS, {
   /**
    * MEND3: the charnel shelf on a clean shape (the parts say code: true): the generated one was decimated until its arches ended in thin torn shards, and it stands behind the queen's and Elise's talks.
    * The painting of its front is the same (PX = pixels of the prop atlas), laid on a plinth, a body with three pointed niches in raised frames, a cornice and a slab; behind the arches the painted wall
-   * of skulls. Same box: 1.4 h wide, 0.4 h deep, flat on top at y + h (candles stand there); x z = its middle. ~340 triangles. { h = 170, rot, flip }
+   * of skulls. Same box: 1.4 h wide (or o.w), 0.4 h deep, flat on top at y + h (candles stand there); x z = its middle. ~470 triangles. { h = 170, w, rot, flip }
    */
   skullwall(G, x, y, z, o = {}) {
-    const h = o.h ?? 170, s = h / 170, rot = o.rot ?? 0, F = new Frame(x, z, -Math.sin(rot), -Math.cos(rot)), N = F.n, W0 = -34 * s, W1 = 25 * s, CX = 853, SX = 1.735 / s, SY = 252 / h, X = (px) => (px - CX) / SX, Y = (py) => y + (312 - py) / SY, uv = (px, py) => PX(o.flip ? 2 * CX - px : px, py);
+    const h = o.h ?? 170, s = h / 170, rot = o.rot ?? 0, F = new Frame(x, z, -Math.sin(rot), -Math.cos(rot)), N = F.n, W0 = -34 * s, W1 = 25 * s, CX = 853, SX = 410 / (o.w ?? 236 * s), SY = 252 / h, X = (px) => (px - CX) / SX, Y = (py) => y + (312 - py) / SY, uv = (px, py) => PX(o.flip ? 2 * CX - px : px, py);
     const Q = { keep: true, vary: 0.06 }, face = (a, b, c, d, w, q) => G.quad4('props', F.pt(X(a), Y(d), w), F.pt(X(b), Y(d), w), F.pt(X(b), Y(c), w), F.pt(X(a), Y(c), w), N, { ...Q, uv: [uv(a, d), uv(b, d), uv(b, c), uv(a, c)], ...q });   // px a..b x c..d (top, bottom) of the painting, upright
     const flat = (a, b, py, w0, w1, r, q) => G.quad4('props', F.pt(X(a), Y(py), w1), F.pt(X(b), Y(py), w1), F.pt(X(b), Y(py), w0), F.pt(X(a), Y(py), w0), [0, 1, 0], { ...Q, uv: [uv(a, r[1]), uv(b, r[1]), uv(b, r[0]), uv(a, r[0])], ...q });
     const flank = (px, c, d, w, q) => { for (const e of [-1, 1]) { const u = X(CX + e * px), f = e < 0 ? W0 : w, b = e < 0 ? w : W0; G.quad4('props', F.pt(u, Y(d), f), F.pt(u, Y(d), b), F.pt(u, Y(c), b), F.pt(u, Y(c), f), F.vec(e, 0, 0), { ...Q, uv: [PX(1067, 145), PX(1098, 145), PX(1098, 86), PX(1067, 86)], ...q }); } };
@@ -301,7 +301,7 @@ Object.assign(PROPS, {
       flat(cx - a, cx + a, SILL, WB, W1 + 6 * s, [254, 265]); face(cx - a - 8, cx + a + 8, SILL, SILL + 8, W1 + 6 * s, { uv: [uv(cx - 50, 289), uv(cx + 50, 289), uv(cx + 50, 270), uv(cx - 50, 270)] }); });
     face(655, 1051, 74, 88, W1 + 5 * s); flank(198, 74, 88, W1 + 5 * s); G.quad4('props', F.pt(X(655), Y(88), W1), F.pt(X(1051), Y(88), W1), F.pt(X(1051), Y(88), W1 + 5 * s), F.pt(X(655), Y(88), W1 + 5 * s), [0, -1, 0], { ...Q, k: 0.5, uv: [uv(655, 88), uv(1051, 88), uv(1051, 80), uv(655, 80)] });
     face(653, 1053, 60, 75, 35 * s, { k: 1.1 }); flank(200, 60, 75, 35 * s); flat(653, 1053, 60, W0, 35 * s, [8, 56]);
-    const side = Math.abs(N[0]) > 0.5; shadow(G, x, y, z, side ? 44 * s : 132 * s, side ? 126 * s : 40 * s, 0.5);
+    const side = Math.abs(N[0]) > 0.5; shadow(G, x, y, z, side ? 44 * s : 222 / SX, side ? 222 / SX : 40 * s, 0.5);
   },
   candelabrum(G, x, y, z, o = {}) {
     const h = o.h ?? 150, s = h / 150, lit = o.lit !== false, I = { tint: IRON, vary: 0.1 };
@@ -403,6 +403,35 @@ BAKED_EXTRA.bell = (G, x, y, z, o, s) => {
   for (const e of [-1, 1]) for (const [p, a, q, b, k] of [[20, 41.6, 78, 42, 0.62], [78, 42, 134, 39.6, 0.7]]) { const P = (v, u, d) => [x + e * u * s, y + v * s, z + d * s]; G.quad4('timber', P(p, a, -17), P(p, a, 25), P(q, b, 25), P(q, b, -17), [-e, 0, 0], { ...T, k }); }
   G.lathe('metal', x, z, [[1.5 * s, y + 54 * s], [6 * s, y + 60 * s], [2.6 * s, y + 71 * s], [1.8 * s, y + 92 * s]], 6, { tint: [0.95, 0.9, 0.86], vary: 0.06, flat: true });
 };
+
+// MEND3 Statues from close by: the generated figures were decimated to 640 .. 760 triangles, and in the talks beside them their shoulders, chins and wings are splinters. Here the same mesh is relaxed (its
+// splinters are drawn back among their neighbours without losing volume), its normals are made anew and, with `fine`, every triangle becomes four on a smooth surface (Loop). What stands under the figure
+// (its plinth: below `keep` of the model's height) keeps its edges. The parts say code: true with the solid of the pack written out.
+const V3 = (p, i) => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
+function sculpt(V, I, y0, h, keep, fine, relax) {
+  const nv = V.length / 8, W = new Int32Array(nv), M = new Map(), P = []; for (let i = 0; i < nv; i++) { const q = i * 8, k = Math.round(V[q] * 50) + ',' + Math.round(V[q + 1] * 50) + ',' + Math.round(V[q + 2] * 50); let w = M.get(k); if (w === undefined) { M.set(k, w = P.length / 3); P.push(V[q], V[q + 1], V[q + 2]); } W[i] = w; }
+  let p = Float64Array.from(P); const n = p.length / 3, B = Array.from({ length: n }, () => new Set()), free = new Float32Array(n); for (let t = 0; t < I.length; t += 3) for (let j = 0; j < 3; j++) { const a = W[I[t + j]], b = W[I[t + (j + 1) % 3]]; if (a !== b) { B[a].add(b); B[b].add(a); } }
+  for (let i = 0; i < n; i++) { const f = ((p[i * 3 + 1] - y0) / h - keep) / 0.06; free[i] = f < 0 ? 0 : f > 1 ? 1 : f; }
+  for (const lam of relax) { const q = Float64Array.from(p); for (let i = 0; i < n; i++) { if (!free[i] || !B[i].size) continue; for (let k = 0; k < 3; k++) { let m = 0; for (const b of B[i]) m += p[b * 3 + k]; q[i * 3 + k] += lam * free[i] * (m / B[i].size - p[i * 3 + k]); } } p = q; }
+  let U = [], T = I, WW = W, vn = []; for (let i = 0; i < nv; i++) { U.push(V[i * 8 + 6], V[i * 8 + 7]); vn.push(V[i * 8 + 3], V[i * 8 + 4], V[i * 8 + 5]); }
+  if (fine) {
+    const ek = (a, b) => (a < b ? a * n + b : b * n + a), op = new Map(); for (let t = 0; t < I.length; t += 3) for (let j = 0; j < 3; j++) { const a = W[I[t + j]], b = W[I[t + (j + 1) % 3]], c = W[I[t + (j + 2) % 3]], k = ek(a, b); let o = op.get(k); if (!o) op.set(k, o = []); o.push(c); }
+    const N = [], em = new Map(); for (let i = 0; i < n; i++) { const m = B[i].size, be = m === 3 ? 3 / 16 : m ? 3 / (8 * m) : 0, f = free[i]; for (let k = 0; k < 3; k++) { let u = 0; for (const b of B[i]) u += p[b * 3 + k]; N.push(p[i * 3 + k] * (1 - f) + f * (p[i * 3 + k] * (1 - m * be) + u * be)); } }
+    const mid = (a, b) => { const k = ek(a, b); let e = em.get(k); if (e === undefined) { e = N.length / 3; em.set(k, e); const o = op.get(k), f = Math.min(free[a], free[b]); for (let c = 0; c < 3; c++) { const l = (p[a * 3 + c] + p[b * 3 + c]) / 2, q = o.length === 2 ? l * 0.75 + (p[o[0] * 3 + c] + p[o[1] * 3 + c]) / 8 : l; N.push(l + f * (q - l)); } } return e; };
+    const vm = new Map(), T2 = []; WW = Array.from(W); const vmid = (i, j) => { const k = i < j ? i * nv + j : j * nv + i; let e = vm.get(k); if (e === undefined) { e = WW.length; vm.set(k, e); WW.push(mid(W[i], W[j])); U.push((U[i * 2] + U[j * 2]) / 2, (U[i * 2 + 1] + U[j * 2 + 1]) / 2); for (let c = 0; c < 3; c++) vn.push((vn[i * 3 + c] + vn[j * 3 + c]) / 2); } return e; };
+    for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]]; if (W[a] === W[b] || W[b] === W[c] || W[a] === W[c]) continue; const x = vmid(a, b), y = vmid(b, c), z = vmid(c, a); T2.push(a, x, z, x, b, y, z, y, c, x, y, z); }
+    p = Float64Array.from(N); T = T2;
+  }
+  const nn = new Float64Array(p.length); for (let t = 0; t < T.length; t += 3) { const a = V3(p, WW[T[t]]), b = V3(p, WW[T[t + 1]]), c = V3(p, WW[T[t + 2]]), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], x = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) nn[WW[T[t + j]] * 3 + k] += x[k]; }
+  const O = new Float32Array(WW.length * 8); for (let i = 0; i < WW.length; i++) { const w = WW[i], f = Math.max(0, Math.min(1, ((p[w * 3 + 1] - y0) / h - keep) / 0.06)), l = Math.hypot(nn[w * 3], nn[w * 3 + 1], nn[w * 3 + 2]) || 1; for (let k = 0; k < 3; k++) { O[i * 8 + k] = p[w * 3 + k]; O[i * 8 + 3 + k] = vn[i * 3 + k] * (1 - f) + f * nn[w * 3 + k] / l; } O[i * 8 + 6] = U[i * 2]; O[i * 8 + 7] = U[i * 2 + 1]; }
+  return [O, T.length > 65535 * 3 ? T : Uint16Array.from(T)];
+}
+const FIGURE = (name, keep, relax = [0.4, -0.3, 0.36, -0.3]) => (G, x, y, z, o = {}) => {
+  const d = bakedDef(name); if (!d) return PROPS.statue(G, x, y, z, o);
+  const h = o.h ?? d.h, g = Object.create(G); g.mesh = (mat, V, I, q) => { const [A, B] = sculpt(V, I, y - (o.sink ?? 0), h, keep, o.fine, relax); G.mesh(mat, A, B, q); };
+  bakedProp(g, name, x, y, z, o);
+};
+Object.assign(PROPS, { gargoyle: FIGURE('gargoyle', 0.4), angel: FIGURE('angel', 0.22, []), mourner: FIGURE('mourner', 0.2) });
 
 // The generated cart: the decimated model joins its two thin shafts into one flat wedge (ENV_KIT 17 "still weak"). The wedge's 13 triangles are left out
 // (model units: beyond x 27, under y 56) and two tapered shafts are built in their place.

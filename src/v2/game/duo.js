@@ -43,7 +43,7 @@ class Watch {
     if (foe !== null) { const dx = foe.x - p.x, dz = foe.z - p.z, l = Math.sqrt(dx * dx + dz * dz) || 1; if (h.move === null || h.moveT < h.move.hit[0]) { h.dirX = dx / l; h.dirZ = dz / l; } h.lock = foe.id; h.lockX = foe.x; h.lockZ = foe.z; a.near = null; }
     else { h.lock = null; h.dirX = 0.62; h.dirZ = -0.78; const w = Math.sin(this.t * 0.55); lk.x = p.x + 200 * (w > 0.25 ? 1 : 0.2); lk.z = p.z + (w < -0.3 ? 160 : -120); a.near = lk; }
     if (h.move !== null) { h.moveT += dt; if (h.moveT >= h.move.dur) { h.move = null; h.anim = 'idle'; h.animT = 0; } }
-    else if (foe !== null) { const dx = foe.x - p.x, dz = foe.z - p.z, d2 = dx * dx + dz * dz; if (d2 < NEAR * NEAR) this.cd -= dt; else if (this.cd < 0.5) this.cd = 0.5; if (this.cd <= 0) { const k = this.n++ % 3; this.cd = GAP[k === 1 ? 1 : 0]; h.move = d2 > 125 * 125 ? MOVES.whip : k === 1 ? MOVES.c2 : MOVES.c1; h.moveT = 0; h.anim = 'attack'; } }
+    else if (foe !== null) { const dx = foe.x - p.x, dz = foe.z - p.z, d2 = dx * dx + dz * dz; if (d2 < NEAR * NEAR) this.cd -= dt; else if (this.cd < 0.5) this.cd = 0.5; if (this.cd <= 0) { const k = this.n++ % 3; this.cd = GAP[k === 1 ? 1 : 0]; h.move = d2 > 160 * 160 ? MOVES.whip : k === 1 ? MOVES.c2 : MOVES.c1; h.moveT = 0; h.anim = 'attack'; } }
     a.grasp = wp ? 1 : 0; a.footY = p.y; driveHero(a, h, dt, TUNE, null); p.clip = a.anim.cur?.name ?? 'idle'; p.hx = a.dx; p.hz = a.dz;
     if (!wp || !a.weaponMatrix(a.place(p.x, p.y, p.z))) return;
     const H = this.hand; wp.handFromMatrix(a.WM, H); H.bx = p.x; H.by = p.y; H.bz = p.z; H.fx = h.dirX; H.fz = h.dirZ; H.ground = p.y; wp.resonance = 0; if (this.cut) { this.cut = false; wp.reset(H); }

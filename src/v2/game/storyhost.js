@@ -265,7 +265,7 @@ export class StoryHost {
    *  Once each (model.first, kept in save.scr; an old save is told once as well). Not over another lesson: then at the next use */
   firstUse(id) {
     const M = this.model, hud = this.sc.hud, p = this.STORY.TEXT?.first?.[id]; if (!p || M.first[id] || this.sc.heroId !== 'kael' || !hud.lesson || this.les.on || this.st.busy || this.locks() || hud.modal || hud.lessonOn?.()) return;
-    M.first[id] = true; if (id === 'heal') M.first.jars = true; this.note('notice', p.tip); hud.lesson(p.tip, { id: 'first.' + id, label: p.label, action: p.action }); hud.lessonDone('first.' + id);
+    M.first[id] = true; if (id === 'heal') M.first.jars = true; this.note('notice', p.tip); const did = id === 'echo' || id === 'call'; hud.lesson(p.tip, { id: 'first.' + id, label: p.label, action: p.action, told: !did }); if (did) hud.lessonDone('first.' + id);   // (the mark of a thing done only for what he has just done)
   }
   /** he has been struck: the first wound of a game says what the candles are; later, when he is low and has never taken a red piece, the whole jars near him are named */
   wounded() {

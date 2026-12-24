@@ -190,7 +190,7 @@ export class People {
       }
       if (sc.host) sc.host.dir.light(p, o);   // STAGE
       o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1; if (p.comes) o.alpha *= sc.host.dir.comp.k; if (sc.ult.on) { o.alpha *= sc.ult.behind(p.x, p.z); if (o.alpha < 0.02) continue; }   // STAGE: she who came along for a talk (stagecam.js _bring)
-      a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++; if (p.sash !== null) cr.draw(p.sash, a3.rig.jm, a3.M, o); if (p.train !== null && a3.anim.cur === p.sitC) cr.draw(p.train, null, a3.M, o); if (p.nap !== null && p.nap.cloth !== null) { const c = a3.anim.cur; if (c !== null && (c.name === p.nap.clip || c.name === p.nap.wake)) cr.draw(p.nap.cloth, null, a3.M, o); }
+      a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++; if (p.sash !== null) { const dy = o.dye; o.dye = null; cr.draw(p.sash, a3.rig.jm, a3.M, o); o.dye = dy; } if (p.train !== null && a3.anim.cur === p.sitC) cr.draw(p.train, null, a3.M, o); if (p.nap !== null && p.nap.cloth !== null) { const c = a3.anim.cur; if (c !== null && (c.name === p.nap.clip || c.name === p.nap.wake)) cr.draw(p.nap.cloth, null, a3.M, o); }
       if (this.hand.id !== null && this.hand.id === p.id && a3.anim.cur?.name === this.hand.clip) this._drawHeld(cr, a3, o);
     }
     if (this.hand.both !== null && this.hand.hero !== null && sc.heroA.anim.cur?.name === this.hand.hero) this._drawHeld(cr, sc.heroA, sc.heroA.opt);   // (what he himself holds)

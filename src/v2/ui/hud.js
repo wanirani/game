@@ -399,14 +399,14 @@ export function createCanvasHud(game, opts = {}) {
   function lesson(text, o = {}) {
     if (LS.on && !LS.out && LS.t < LS.min && LS.id !== o.id) { LS.next = { text, o, done: false }; return; }   // the one before it is read first
     LS.on = true; LS.n++; LS.met = false; LS.t = 0; LS.out = 0; LS.done = false; LS.next = null; LS.id = o.id ?? ''; LS.label = o.label ?? ''; LS.text = String(text); { const q = `「${LS.label}」 — `; if (LS.label && LS.text.startsWith(q)) LS.text = LS.text.slice(q.length); }   // (the name stands above the line already)
-    LS.action = o.action ?? null; LS.min = 2.4 + LS.text.length * 0.07; LS.max = LS.action !== null || LS.id === 'move' ? LESSON_MAX : LS.min + 4;   // (a line with nothing to do is only read)
+    LS.action = o.action ?? null; LS.min = 2.4 + LS.text.length * 0.07; LS.max = o.told === true ? LS.min + 1 : LS.action !== null || LS.id === 'move' ? LESSON_MAX : LS.min + 4;   // (a line with nothing to do is only read; told = said once at the moment it matters: it goes when it could be read, without the mark of a thing done)
   }
   /** now = it goes at once, read or not (ULT: the great blow has begun, nothing lies over it) */
   function lessonDone(id, now) { if (LS.next) { if (LS.next.o.id === id) { if (now) LS.next = null; else LS.next.done = true; } } else if (LS.on && LS.id === id) { LS.done = true; if (now && !LS.out) LS.out = 1e-6; } }
-  function lessonTick(dt) {
+  function lessonTick(dt, war) {
     LS.t += dt;
     // MEND3: in a fight a lesson does not stand through a whole exchange: it goes 1.5 s after it could be read, that of the deflect as soon as he has done it once
-    const war = T.left > 0, blow = LS.id === 'parry' || LS.id === 'guard'; if (!LS.out && war && LS.action !== null && (LS.t > LS.min + (blow ? 1.5 : 5) || (blow && LS.done && LS.t > 2.2))) { LS.out = 1e-6; return; }
+    const blow = LS.id === 'parry' || LS.id === 'guard'; if (!LS.out && war && LS.action !== null && (LS.t > LS.min + (blow ? 1.5 : 5) || (blow && LS.done && LS.t > 2.2))) { LS.out = 1e-6; return; }
     if (!LS.out) { if (LS.t > LS.max || (LS.t > LS.min && (LS.done || LS.next !== null))) LS.out = 1e-6; return; }
     if ((LS.out += dt) < 0.45) return;
     const q = LS.next; LS.on = false; LS.next = null; if (q !== null) { lesson(q.text, q.o); LS.done = q.done; }
@@ -535,7 +535,7 @@ export function createCanvasHud(game, opts = {}) {
     if (T.veil) T.bv = 0; else if (T.bv < 1) T.bv = Math.min(1, T.bv + dt / 0.32);
     if (banner.on && !T.veil && !held) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
     if (LS.on && LS.action === 'lock' && !LS.done) { if (s.left > 0) LS.met = true; else if (LS.met) { LS.done = true; LS.met = false; } }   // the lesson 「다음 적」 is over when the fight is
-    if (LS.on && (!LS.hold || (s.great && LS.out > 0)) && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt);   // (s.great: while the great blow lasts no lesson lies over it, its clock stands; one that was going away goes)
+    if (LS.on && (!LS.hold || (s.great && LS.out > 0)) && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt, s.left > 0);   // (s.great: while the great blow lasts no lesson lies over it, its clock stands; one that was going away goes)
     if (BW.on && !T.veil && (BW.t += dt) >= BLOW_T) BW.on = false;
     { const f = s.pad?.burst?.full === true; T.moonK = f ? Math.min(1, T.moonK + dt * 5) : Math.max(0, T.moonK - dt * 4); }   // ULT
     for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }

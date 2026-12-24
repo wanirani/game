@@ -388,7 +388,7 @@ STAFF.roll = { d: [-0.98, 0.16, 0.1], arm: [0, 0] }; STAFF.call = { d: [-0.04, 0
 function staffHold(ch, h, st, b, air, dt) {
   const mv = st === 'attack' ? h.move : null, arc = mv !== null && mv !== undefined && mv.arc !== undefined && h.moveT > mv.hit[0] - 0.13 && h.moveT < mv.hit[1] + 0.12;
   if (arc) {   // her third blow (and the one out of a roll): the lantern goes round the arc of the rule, from her right to her left, in the ticks in which it strikes
-    const u = clamp((h.moveT - mv.hit[0]) / (mv.hit[1] - mv.hit[0]), 0, 1), a = (u - 0.5) * mv.arc.deg * 0.01745; b.car += (1 - b.car) * Math.min(1, dt * 26); b.cx = Math.sin(a); b.cy = 0.12; b.cz = Math.cos(a); b.a1 += -b.a1 * Math.min(1, dt * 20); b.a2 += -b.a2 * Math.min(1, dt * 20);
+    const u = clamp((h.moveT - mv.hit[0]) / (mv.hit[1] - mv.hit[0]), 0, 1), a = (u - 0.5) * mv.arc.deg * 0.01745; b.car += (1 - b.car) * Math.min(1, dt * 26); b.cx = Math.sin(a); b.cy = 0.18; b.cz = Math.cos(a); b.a1 += -b.a1 * Math.min(1, dt * 20); b.a2 += -b.a2 * Math.min(1, dt * 20);
     const l = 1 / hyp3(b.cx, b.cy, b.cz); CARRY.x = b.cx * l; CARRY.y = b.cy * l; CARRY.z = b.cz * l; CARRY.w = b.car; CARRY.wrist = 1.7; CARRY.rate = dt * 40; carryWeapon(ch); return;
   }
   const V = air ? STAFF.air : st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? STAFF.ready : STAFF[st], on = V !== undefined ? 1 : 0, k = Math.min(1, dt * (on ? 9 : 20)); b.car += (on - b.car) * k;
