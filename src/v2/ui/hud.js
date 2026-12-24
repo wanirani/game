@@ -13,11 +13,11 @@ const P = { x: 0, y: 0, w: 0 };
 const BRIGHT = { convent_now: ['chapel', 'boss'], convent_past: ['chapel', 'boss'] };
 const TEXT_K = { normal: 1, large: 1.15, xlarge: 1.3 }, TEXT_MIN = { normal: 9.5, large: 12, xlarge: 13.5 };
 const NO = new Int8Array(40);   // the numbers' order, the newest first: the newest stands beside the bar, the older ones give way upward
-const NB = new Float32Array(40 * 5);   // MEND2: where this picture's numbers stand (x, y, half width, half height, on): two foes in one place said "23" on top of "23"
+const NB = new Float32Array(50 * 5);   // MEND2: where this picture's numbers stand (x, y, half width, half height, on): two foes in one place said "23" on top of "23"
 /** a number that would lie on another one goes a line higher, and stays there (n.lift) */
 function clear(i, n, x, y, w, h) {
   if (!(n.lift >= 0)) n.lift = 0; y -= n.lift;
-  for (let pass = 0; pass < 3; pass++) for (let j = 0; j < NUM_SLOTS; j++) { const o = j * 5; if (NB[o + 4] === 0 || Math.abs(NB[o] - x) >= NB[o + 2] + w || Math.abs(NB[o + 1] - y) >= NB[o + 3] + h || n.lift > 160) continue; const d = y - (NB[o + 1] - NB[o + 3] - h) + 1; n.lift += d; y -= d; }
+  for (let pass = 0; pass < 3; pass++) for (let j = 0; j < NUM_SLOTS + CALL_SLOTS; j++) { const o = j * 5; if (NB[o + 4] === 0 || Math.abs(NB[o] - x) >= NB[o + 2] + w || Math.abs(NB[o + 1] - y) >= NB[o + 3] + h || n.lift > 160) continue; const d = y - (NB[o + 1] - NB[o + 3] - h) + 1; n.lift += d; y -= d; }
   const o = i * 5; NB[o] = x; NB[o + 1] = y; NB[o + 2] = w; NB[o + 3] = h; NB[o + 4] = 1; return y;
 }
 /** MEND3: what the HUD keeps of a foe (e._hd, made once a foe): 0-2 the top of his drawn head seen from his feet (x, y, z of the world) · 3 the clock of the last picture · 4 the life the small bar still shows pale, 5 how long it waits · 6-9 his body in the picture (x0, y0, x1, y1) */
@@ -617,6 +617,7 @@ export function createCanvasHud(game, opts = {}) {
       }
     }
     const N = s.numbers;
+    for (let i = 0; i < CALL_SLOTS; i++) { const o = calls[i], q = (NUM_SLOTS + i) * 5; NB[q + 4] = 0; if (!o.on) continue; s.project(o.x, o.y + o.t * 46, o.z, P); if (P.w <= 1) continue; const ck = clamp(880 / P.w, 0.7, 1.4); NB[q] = P.x; NB[q + 1] = P.y; NB[q + 2] = o.w * ck * 0.42; NB[q + 3] = o.h * ck * 0.3; NB[q + 4] = 1; }   // (a word over the hero keeps its place, a number steps over it: 「튕겨냄」 had a 2 stuck to its end)
     let nc = 0; if (N) for (let i = 0; i < N.length && i < NUM_SLOTS; i++) { NB[i * 5 + 4] = 0; if (N[i].on === false) continue; let k = nc++; while (k > 0 && N[NO[k - 1]].t > N[i].t) { NO[k] = NO[k - 1]; k--; } NO[k] = i; }
     for (let oi = 0; oi < nc; oi++) {
       const i = NO[oi];

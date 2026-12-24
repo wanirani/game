@@ -21,7 +21,7 @@ const build = () => {
 /** the body the pass of the stopped figures draws (a3): its place comes from the clock of the line */
 const body = () => {
   const M = new Float32Array(16); M[15] = 1;
-  return { d: null, height: LEN * 4, asset: { id: 'crow_feather' }, dx: 0, dz: 1, opt: { tint: [1, 1, 1], lamp: new Float32Array(8), rim: [0.5, 0.66, 0.95, 0.25], flash: 0, dis: 0, alpha: 1, solid: 0, seed: 0 }, M,
+  return { d: null, height: LEN * 4, asset: { id: 'crow_feather' }, dx: 0, dz: 1, opt: { tint: [1, 1, 1], lamp: new Float32Array(8), rim: [0.5, 0.66, 0.95, 0.25], flash: 0, dis: 0, alpha: 1, solid: 0, seed: 0, dye: null, wh: 0.3, fold: 0, pale: false, add: false, cull: 1 }, M,
     place(x, y, z) {
       const t = this.d === null || this.d.mode !== 'talk' ? REST : Math.min(REST, this.d.lineT), u = t / REST, k = 1 - u, w = t * 3.5, sw = Math.sin(w) * k, c = Math.cos(w) * k;
       const yaw = 0.5 + 1.1 * k * k + 0.5 * sw, roll = -0.75 * c * Math.min(1, k * 3), pitch = 0.35 * sw, cy = Math.cos(yaw), sy = Math.sin(yaw), cr = Math.cos(roll), sr = Math.sin(roll), cp = Math.cos(pitch), sp = Math.sin(pitch);

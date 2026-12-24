@@ -238,8 +238,8 @@ Existing (ENGINE_API §6): `area.enter {area}` · `section.enter {id, from}` · 
 ## 6b. The voice of the lines on the screen (2026-12-24, `src/v2/data/say.js`)
 | Who speaks | How | Where |
 |---|---|---|
-| **The game to the player** | whole sentences in 합니다체, with particles and endings, no dash standing for a verb: 「낡은 은 열쇠를 얻었습니다.」, 「가까이에 적이 있어 갈 수 없습니다.」 | `toast` steps, `TEXT.prompts.*.tip` (at most 34 wide), `TEXT.system`, the lines of the shop, the bag, the map, a choice, the letters, a refusal, `ITEMS.*.gone` (at most 24 wide), a good's `line` |
-| **The tale** | the plain book voice (「…다」, 「…다.」) | talks, chronicle entries, what an item is (`desc`), titles, the big banners (「오늘 밤이 달라졌다」, 「촛불이 꺼졌다」), the ending's `cont`, `OBJECTIVES` (the goal line), the words that float over the fight (「거울이 지킨다」) |
+| **The game to the player** | whole sentences in 합니다체, with particles and endings, no dash standing for a verb: 「낡은 은 열쇠를 얻었습니다.」, 「가까이에 적이 있어 갈 수 없습니다.」 | `toast` steps, `TEXT.prompts.*.tip` (at most 34 wide), `TEXT.system`, the lines of the shop, the bag, the map, a choice, the letters, a refusal, the words that float over a fight (「앞은 단단합니다」, 「거울이 막습니다」), `ITEMS.*.gone` (at most 24 wide), a good's `line` |
+| **The tale** | the plain book voice (「…다」, 「…다.」) | talks, chronicle entries, what an item is (`desc`), titles, the big banners (「오늘 밤이 달라졌다」, 「촛불이 꺼졌다」), the ending's `cont`, `OBJECTIVES` (the goal line) |
 | **A button** | the bare verb | 「쉰다」, 「맡긴다」, 「새긴다」, 「살핀다」, 「말을 건다」, 「그만둔다」 |
 
 A line with a blank says which particle follows it: `{name}{을}`, `{title}{이}`, `{x}{은}`, `{x}{과}`; `fill()` writes the one that the word asks for (을/를, 이/가, 은/는, 과/와; a digit at the end counts as it is read). `story_check.mjs` refuses a `toast`, a `tip` or a `gone` that is not a whole polite sentence.

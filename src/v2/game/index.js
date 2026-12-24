@@ -67,7 +67,7 @@ const RIM_SAFE = new Float32Array(5), SAFE_COL = [0.62, 0.98, 1.6, 1.2];   // ME
 const RIM_BRIDE = [1.45, 1.1, 0.85, 0.55], RIM_SIL = [0.5, 0.75, 1.15, 0.62], RIM_SILF = [1.35, 0.7, 0.55, 0.9];   // MEND3: the thin edge of a hidden hero, of a hidden foe
 const RIM_LOCKED = [0.85, 1.2, 1.8, 1.5];   // MEND2: ... and with a clear cold edge
 const SEEN = 0.86;   // MEND2: the least a locked-on ghost is drawn with (TUNE.lockSeen in the rules asks the same of a new target)
-const WORD = 'word';   // MEND2: a number that is a word (「거울이 지킨다」): ui/hud.js bakeNumber
+const WORD = 'word';   // MEND2: a number that is a word (「거울이 막습니다」): ui/hud.js bakeNumber
 const HIDE_BTNS = ['sub', 'skill2', 'swap', 'mount', 'guard', 'lock', 'auto', 'maptog', 'bag'];   // v1 pad buttons with no meaning here (pause = leave, fullscreen stay). skill1 = the whip skill and ult = the bell stay: without them the old pad cannot ring the bell or use a whip ring (INTEGRATE-VERIFY)
 const HIDE_ULT = HIDE_BTNS.filter((q) => q !== 'skill2');   // ULT: the old pad shows the great blow in the place of the second skill (named by padFaces)
 const DASH_TRAIL = RB({ mode: 1, life: 0.24, width: 58, col: [0.45, 0.8, 2.2, 0.5] });
@@ -953,7 +953,7 @@ export default class V2Game extends Scene {
         const r = light ? (sc.ult.hit(e, mv, x, y, z, dx, dz, kill), null) : sc._strike(wpn, ward ? 'armor' : skinOf(e) ?? info?.material ?? K?.material ?? 'bone', st, flags, x, y, z, dx, dz);
         if (sc.sim.temper > 1 && wpn === 'whip' && !blocked) snd('whip.temper', e); if (e.kind === 'mirror_maid' && !blocked && (e._blows = (e._blows | 0) + 1) % 3 === 0) snd('maid.ring', e);   // PIECE 2: the iron that lay a hundred years rings lower under the crack
         if (blocked && e.kind === 'gravekeeper_armor') { sc.mg.plate(e, x, y, z, dx, dz); if (e._backHit !== true && !(sc.sim.time - (e._plateT ?? -9) < 2.5 && sc.sim.time >= e._plateT)) { e._plateT = sc.sim.time; number(e.x, e.y + (e.h ?? 80), e.z, '앞은 단단합니다', WORD, false, e); } } else if (info?.back === true) e._backHit = true;   // MEND3: a blow on the plate is seen to stop, and a word says why until his back has been struck once
-        if (ward) { number(e.x, e.y + (e.h ?? 80) + 26, e.z, e.bphase === 1 ? '거울이 지킨다' : '가시가 지킨다', WORD, false, e); if (e.bphase === 1) { try { sc.night.warded(x, y, z); } catch { /* effect */ } } }
+        if (ward) { number(e.x, e.y + (e.h ?? 80) + 26, e.z, e.bphase === 1 ? '거울이 막습니다' : '가시가 막습니다', WORD, false, e); if (e.bphase === 1) { try { sc.night.warded(x, y, z); } catch { /* effect */ } } }
         if (!blocked && !ward && !light) sc._fxp('enemy.hurt', x, y, z, dx, dz, 1, true);
         e._blk = blocked; if (e._a3 && !ward) e._a3.hitAge = 0;
         if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 26, e.z, String(dmg), blocked ? '#9fb4d8' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit), e);
