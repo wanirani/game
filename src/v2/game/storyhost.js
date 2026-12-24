@@ -91,7 +91,7 @@ export class StoryHost {
       if (name === 'area.enter' && !(data && data.refused)) { this.dirty = false; if (this.piece >= 2 && this.st.flag('p2_open')) this.placeT = 2.6; }   // STORY2 (11-19): this area has just been built from the flags as they are. (A flag set in the area he left - elise_found under the altar - stayed "to be shown" through the journey, and the village was built a second time right after the two keepers' scene: 「불러오는 중…」)
       if (name === 'area.enter') { const id = this.sc.area?.music; if (id && MUSIC[id] && id !== this.musicId) this.api.music(id); }   // each night has its own tune (GDD 2.4 rule 1); a track the build does not ship is skipped by the audio module
       const trip = name === 'area.enter' && this.pendTravel; if (trip) this.pendTravel = null;   // MAP: set down by the other bell
-      if (this.piece >= 2 && (name === 'area.enter' || name === 'hero.respawn')) this._stirred();
+      if (this.piece >= 2 && (name === 'area.enter' || name === 'hero.respawn')) this._stirred(); if (name === 'hero.respawn') this.stood();
       if (trip && trip === this.sc.area?.id && !(data && data.refused)) { try { this.sc.ch.arrived(); } catch { /* the chapter's rest place */ } this.api.sound('cross.arrive.' + this.sc.area.era); this.api.fx('bell.long'); }
       // PIECE 2: at a crossing the scene feels the section under the hero before the story has heard of the new night (section.enter came first, with the old night's conditions, and never again:
       // the section has the same name in both). The early one is dropped, and the scene says it again on its next tick after area.enter.
@@ -246,10 +246,14 @@ export class StoryHost {
   _rise(p, x, z) { if (p.pose !== 'kneel' || Math.abs(x - p.def.x) + Math.abs(z - p.def.z) < 40 || !p.a3.asset.clips.idle) return false; p.pose = 'idle'; p.turns = true; if (!p.vis) { p.a3.anim.play('idle', { fade: 0, restart: true }); p.a3.anim.update(0.001); } return true; }
   /** the lesson of a control (12-23): what a button does stays on the screen until it could be read and was done once; a display without lessons shows the old short notice */
   teach(text, o) {
-    const sc = this.sc, h = sc.sim?.hero, L = this.les; if (!sc.hud.lesson) { sc._toast(text, 'info'); return; }
+    const sc = this.sc, h = sc.sim?.hero, L = this.les; if (!sc.hud.lesson) { if (o.id !== 'lock') sc._toast(text, 'info'); return; }   // (the old pad has no button for the next foe)
     if (o.id === 'echo' || o.id === 'call') this.model.first[o.id] = true;   // (the story has told him: nothing more at the first use)
     this.note('notice', text); sc.hud.lesson(text, o); L.id = o.id; L.a = o.action; L.until = o.until ?? null; L.on = !!o.action || o.id === 'move' || L.until !== null;   /* (a line that is only read waits for nothing: it held the lesson of the great blow back until the story's next prompt) */ L.x = h?.x ?? 0; L.z = h?.z ?? 0;
   }
+  /** MEND 3: a lesson that has lost its sense: gone at once, shown or waiting behind a talk (the bell of the knell stood on the screen for three more seconds when she had long been sent) */
+  unteach(id) { const L = this.les; if (id === undefined || L.id === id) L.on = false; this.sc.hud.lessonDrop?.(id); }
+  /** MEND 3: she stands again (left alone on her knees too long), or he fell while she knelt: the goal is the fight's once more, the lesson of the knell and the bell's picture go */
+  stood() { const id = this.les.id, s = this.st.state; if (id === 'knell' || id === 'bride_knell') { this.unteach(id); this.pillOn = false; } if (s.objective === 'send_bride') { s.objective = 'face_bride'; this.objective = this.st.objectiveText?.() ?? this.objective; } }
   _lessonTick() {
     const sc = this.sc, L = this.les, h = sc.sim?.hero; if (L.until !== null) return;   // (PIECE 2: the press alone does not teach it - see _until)
     if (!h || this.locks() || sc.hud.modal) return;
@@ -257,19 +261,19 @@ export class StoryHost {
   }
   /** ULT: the first time in a game that the moon is full while an enemy is awake: the lesson of the great blow, once (model.burst, kept in save.scr). It waits for a quiet moment: no talk, no cut, no other lesson. An old save has never seen it */
   _burstTick() {
-    const sc = this.sc, s = sc.state, M = this.model, h = sc.sim?.hero; if (M.burst || !s.pad.burst.full || !(s.left > 0 || s.boss !== null) || !h || h.dead || h.act === 'ult' || this.les.on || this.st.busy || this.locks() || sc.hud.modal || s.cross || !sc.ready) return;
+    const sc = this.sc, s = sc.state, M = this.model, h = sc.sim?.hero; if (M.burst || !s.pad.burst.full || !(s.left > 0 || s.boss !== null) || !h || h.dead || h.act === 'ult' || sc.hud.lessonOn?.() || this.st.busy || this.locks() || sc.hud.modal || s.cross || !sc.ready) return;
     const p = this.STORY.TEXT?.prompts?.burst; M.burst = true; if (p) this.teach(p.tip, { id: 'burst', label: p.label, action: p.action, until: 'ult' });
   }
   /** 12-24: what a player has to know the moment it happens, one or two short sentences: he rings the short bell or calls her light for the first time in a game, long before the story comes to teach it (the bell 36 minutes in); a blow that no guard
    *  stops is wound up beside him; he loses his first health; he is low, whole jars stand near and he has never taken a red piece (jars); he takes his first red piece, his first blue drop.
    *  Once each (model.first, kept in save.scr; an old save is told once as well). Not over another lesson: then at the next use */
   firstUse(id) {
-    const M = this.model, hud = this.sc.hud, p = this.STORY.TEXT?.first?.[id]; if (!p || M.first[id] || this.sc.heroId !== 'kael' || !hud.lesson || this.les.on || this.st.busy || this.locks() || hud.modal || hud.lessonOn?.()) return;
+    const M = this.model, hud = this.sc.hud, p = this.STORY.TEXT?.first?.[id]; if (!p || M.first[id] || this.sc.heroId !== 'kael' || !hud.lesson || this.st.busy || this.locks() || hud.modal || hud.lessonOn?.()) return;
     M.first[id] = true; if (id === 'heal') M.first.jars = true; this.note('notice', p.tip); const did = id === 'echo' || id === 'call'; hud.lesson(p.tip, { id: 'first.' + id, label: p.label, action: p.action, told: !did }); if (did) hud.lessonDone('first.' + id);   // (the mark of a thing done only for what he has just done)
   }
   /** he has been struck: the first wound of a game says what the candles are; later, when he is low and has never taken a red piece, the whole jars near him are named */
   wounded() {
-    const F = this.model.first, S = this.sc.sim, h = S?.hero; if (!h || h.dead) return; if (!F.hurt) { this.firstUse('hurt'); return; }
+    const F = this.model.first, S = this.sc.sim, h = S?.hero; if (!h || h.dead) return; if (!F.hurt) { for (let i = 0; i < S.enemies.length; i++) { const e = S.enemies[i]; if (e.active && !e.dead && e.def?.boss) return; } this.firstUse('hurt'); return; }   // (not in the middle of a boss)
     if (F.jars || F.heal || h.hp > h.hpMax * 0.45) return; const L = S.breakables ?? []; for (let i = 0; i < L.length; i++) { const b = L[i], dx = b.x - h.x, dz = b.z - h.z; if (!b.broken && dx * dx + dz * dz < 270400) { this.firstUse('jars'); return; } }
   }
   /** a lesson of the story once more (the second bind of the bride's fight, after a fall: the sequence plays once) */

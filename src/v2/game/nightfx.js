@@ -72,7 +72,7 @@ export class NightFx {
     const fx = this.sc.fx, F = fx ? fx.particles : null, q = fx ? fx.quads : null, e = this.b, T = this.T, y = e ? e._gy ?? e.y : 0;
     if (name === 'mark') this._mark(a, b, F, q);
     else if (name === 'glassIn' || name === 'glassOut') {
-      const boss = a === e; if (F) { F.emit(SILVER, a.x, a._gy ?? a.y, a.z + 10, 0, 1, 0, 1, a._gy ?? a.y); if (boss) F.emit(PETALS, a.x, y, a.z, 0, 1, 0, 1, y); q.billboard(K.RING, b ?? a.x, (a._gy ?? a.y) + 84, a.z + 26, 74, 0.55, RIPPLE, 0.25, 1.15, 0.02); q.billboard(K.RING, b ?? a.x, (a._gy ?? a.y) + 84, a.z + 26, 60, 0.75, RIPPLE, 0.1, 0.95, 0.12); }
+      const boss = a === e, gz = (name === 'glassIn' && a.gz ? a.gz : a.z) + 26; if (F) { F.emit(SILVER, a.x, a._gy ?? a.y, a.z + 10, 0, 1, 0, 1, a._gy ?? a.y); if (boss) F.emit(PETALS, a.x, y, a.z, 0, 1, 0, 1, y); q.billboard(K.RING, b ?? a.x, (a._gy ?? a.y) + 84, gz, 74, 0.55, RIPPLE, 0.25, 1.15, 0.02); q.billboard(K.RING, b ?? a.x, (a._gy ?? a.y) + 84, gz, 60, 0.75, RIPPLE, 0.1, 0.95, 0.12); }
       this._s(boss ? (name === 'glassIn' ? 'bride.glassin' : 'bride.glassout') : 'maid.step', a);
     } else if (name === 'refused') { if (F) { F.emit(SILVER, a.x, a._gy ?? a.y, a.z, 0, 1, 0, 1.6, a._gy ?? a.y); q.billboard(K.GLOW, a.x, (a._gy ?? a.y) + 80, a.z + 8, 62, 0.24, SHEEN, 0.7, 1.4, 0.01); fx.light(a.x, (a._gy ?? a.y) + 90, a.z - 30, 360, LIGHT_S, 0.8, 0.5, 0, 0); } this._s('bride.refused', a); }
     else if (name === 'bossAge' && e) { T[9] = 1; if (F) { F.emit(YEARS, e.x, y, e.z, 0, 1, 0, 3, y); fx.light(e.x, y + 90, e.z - 40, 620, LIGHT_A, 1.5, 1.3, 0, 0); q.ground(K.RING, e.x, y + 1, e.z, 190, 160, 0, 1.0, YEAR, 1.25, 0.2, 0, 0, 1, 0, 0, 0.05); } this._s('bride.age', e); }

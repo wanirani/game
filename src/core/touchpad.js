@@ -1122,7 +1122,9 @@ function paintNow(L) {
  * 캔버스는 버튼 id × (보통, 눌림) 26개를 처음 한 번만 만들고, 다시 구울 때(회전·크기 조절·touchScale·글꼴)는 같은 캔버스에
  * 크기만 바꿔 그린다 → 스테이지 도중 새 캔버스 0개 (MASTER_PLAN §5.2). 매 그리기마다 부르므로 바뀌었는지는 숫자로만 본다
  */
-const BAKE = { lver: -1, dpr: 0, epoch: -1, dk: '', art: false };
+const BAKE = { lver: -1, dpr: 0, epoch: -1, dk: '', art: false, w: '' };
+/** a scene may give a fixed word of its own: top.padWords = { dash } (the 3D game rolls). None in the 2D game: the table's own */
+const wordOf = (id) => game()?.top?.padWords?.[id] ?? LABEL[id];
 /** 버튼 그림 캔버스의 둘레 여백 (그린 테의 모서리 장식이 원 밖으로 0.16r 나온다) */
 const spritePad = (d) => Math.ceil(d * 0.1) + 5;
 function bakeSprites(L) {
@@ -1130,8 +1132,8 @@ function bakeSprites(L) {
   if (S.editor) for (const id of PAD_IDS) dk += S.editor.pos[id].d.toFixed(1) + ','; // 편집기에서 크기를 바꾸는 중
   const B = BAKE;
   const art = artOn();
-  if (S.spriteKey === 'ok' && B.lver === S.lver && B.dpr === S.dpr && B.epoch === S.fontEpoch && B.dk === dk && B.art === art) return;
-  S.spriteKey = 'ok'; B.lver = S.lver; B.dpr = S.dpr; B.epoch = S.fontEpoch; B.dk = dk; B.art = art;
+  if (S.spriteKey === 'ok' && B.lver === S.lver && B.dpr === S.dpr && B.epoch === S.fontEpoch && B.dk === dk && B.art === art && B.w === wordOf('dash')) return;
+  S.spriteKey = 'ok'; B.lver = S.lver; B.dpr = S.dpr; B.epoch = S.fontEpoch; B.dk = dk; B.art = art; B.w = wordOf('dash');
   const make = (id, d, pressed, sys) => {
     const pair = (S.spr[id] ??= [null, null]), k = pressed ? 1 : 0;
     let c = pair[k];
@@ -1207,7 +1209,7 @@ function drawDisc(g, id, cx, cy, r, pressed) {
     g.translate(cx, cy - r * 0.08);
     emblem(g, id, r * 0.62);
     g.restore();
-    label(g, LABEL[id], cx, cy + r * 0.02, Math.max(12, r * 0.5), pressed);
+    label(g, wordOf(id), cx, cy + r * 0.02, Math.max(12, r * 0.5), pressed);
   }
   g.restore();
 }
@@ -1228,7 +1230,7 @@ function paintedDisc(g, id, cx, cy, r, pressed) {
   if (id === 'dash') { // 대시: 그림 아이콘이 없다 → 금빛 쐐기 문양 + 글자
     g.save(); g.globalAlpha = 0.85; g.fillStyle = COL.gold; g.strokeStyle = COL.gold;
     g.translate(cx, cy - r * 0.12); emblem(g, id, r * 0.5); g.restore();
-    label(g, LABEL.dash, cx, cy + r * 0.48, Math.max(11, r * 0.34), pressed);
+    label(g, wordOf('dash'), cx, cy + r * 0.48, Math.max(11, r * 0.34), pressed);
   }
   g.restore();
 }

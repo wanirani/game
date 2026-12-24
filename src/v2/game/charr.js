@@ -84,7 +84,7 @@ void main() {
   vec3 li = uTint * (uAmb + uSun * wrap) + vLit + uLK * (lm * lm * (3.0 - 2.0 * lm)) + uKey.rgb * (kd * kd); li /= 1.0 + uWh.y * 0.8 * max(0.0, dot(li, vec3(0.3, 0.5, 0.2)) - 1.0);   // (a body with folds of its own, Sera's: in her own lantern's light it is the LIGHT that is held back, not the colour after it: skin, hair, cloth and silver stay apart instead of all meeting under the shoulder below)
   vec3 rgb = t.rgb * li + uRim.rgb * (rim * uRim.a * uRimK * (1.0 + uKey.a * clamp(0.25 - nl, 0.0, 1.0)));   // key and rim: the figure is lit, the ground around it stays dark (0, 0, 0, 0 and 1 = as before)
   { float mx = max(max(rgb.r, rgb.g), rgb.b); if (mx > uKnee) rgb *= (uKnee + 0.36 * (1.0 - exp((uKnee - mx) * 2.0))) / mx; }   // LOOK2: a soft shoulder over uKnee (cr.knee: 0.6, the hero 0.92: he has to stay the brightest figure) - white cloth in a dark room or beside a lamp keeps its folds and the lamp's colour (it burned out to flat white)
-  rgb = mix(rgb, vec3(1.0), uFx.x);
+  rgb = mix(rgb, vec3(1.0, 0.985, 0.95) * (0.4 + 0.36 * max(dot(n, v), 0.0) + 0.34 * smoothstep(0.02, 0.6, dot(t.rgb, vec3(0.34)))), uFx.x);   // (MEND 3: the white of a blow keeps his form: the edge turns away, the dark of a fold stays darker)
   rgb = mix(rgb, uTint, uFx.w);
   rgb = mix(rgb, uFogCol, vFog);
   rgb += (uDis.y < 0.0 ? vec3(1.15, 1.6, 2.7) : vec3(2.4, 1.1, 0.35)) * edge * edge;   // ULT: whom the moonlight took goes in silver

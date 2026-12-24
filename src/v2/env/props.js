@@ -29,8 +29,9 @@ function wheel(G, cx, cy, z, r, th, n = 12) {
 }
 /** One lit pane of a lantern: a -> b -> c -> d = lower left, lower right, upper right, upper left as seen from outside. The heart of the flame (a little under the middle) is pale and the
  *  glass darkens to the colour of the light at its corners - a pane of ONE colour was a yellow card in every near picture (12-23). col = the light's colour. */
-export function litPane(G, a, b, c, d, n, col, fog = 0.5) {
-  const m = [0, 1, 2].map((i) => (a[i] + b[i]) * 0.31 + (c[i] + d[i]) * 0.19), hot = col.map((v) => 0.45 + 1.15 * v), low = col.map((v) => 1.02 * v ** 1.6), top = col.map((v) => 0.66 * v ** 1.9), o = { emis: 1, tint: [1, 1, 1], vary: 0, fog };
+export function litPane(G, a, b, c, d, n, col0, fog = 0.5) {
+  const cold = Math.min(col0[0], col0[1], col0[2]) > 0.55, col = cold ? col0.map((v) => 0.86 * v ** 3) : col0;   // (MEND 3: a cold light has no channel that falls: its pane burned out to a white card)
+  const m = [0, 1, 2].map((i) => (a[i] + b[i]) * 0.31 + (c[i] + d[i]) * 0.19), hot = col.map((v) => (cold ? 0.26 + 0.92 * v : 0.45 + 1.15 * v)), low = col.map((v) => 1.02 * v ** 1.6), top = col.map((v) => 0.66 * v ** 1.9), o = { emis: 1, tint: [1, 1, 1], vary: 0, fog };
   for (const [p, q, x, y] of [[a, b, low, low], [b, c, low, top], [c, d, top, top], [d, a, top, low]]) G.tri('white', p, q, m, n, { ...o, mul: [x, y, hot] });
 }
 /** the three seen panes (front, left, right) of a square lantern: middle x, z, half width s, from y to y + hh */
@@ -38,14 +39,17 @@ export function litBox(G, x, y, z, s, hh, col, fog) {
   const P = (dx, dz, up) => [x + dx * s, y + (up ? hh : 0), z + dz * s];
   litPane(G, P(-1, -1, 0), P(1, -1, 0), P(1, -1, 1), P(-1, -1, 1), [0, 0, -1], col, fog); litPane(G, P(-1, 1, 0), P(-1, -1, 0), P(-1, -1, 1), P(-1, 1, 1), [-1, 0, 0], col, fog); litPane(G, P(1, -1, 0), P(1, 1, 0), P(1, 1, 1), P(1, -1, 1), [1, 0, 0], col, fog);
 }
+/** MEND 3: the leads of the front pane: one upright, one across above the flame. And the bright spot laid over a cold lamp: weaker, or everything under it is white */
+export function leads(G, x, y, z, s, hh) { const O = { faces: 'F', vary: 0, k: 0.5, keep: true }; G.box('metal', x - 0.65, y, z - s - 1.2, x + 0.65, y + hh, z - s - 0.5, O); G.box('metal', x - s, y + hh * 0.64, z - s - 1.2, x + s, y + hh * 0.64 + 1.3, z - s - 0.5, O); }
+export const spot = (c) => (Math.min(c[0], c[1], c[2]) > 0.55 ? [c[0] * 0.3, c[1] * 0.42, c[2] * 0.6] : c);
 /** 등불 상자: 스스로 빛나는 유리 네 면 + 쇠 모서리 + 뾰족 갓 */
 function lantern(G, x, y, z, s, hh, glow) {
   const c = glow?.c ?? [1, 0.72, 0.36];
-  litBox(G, x, y, z, s, hh, c);
+  litBox(G, x, y, z, s, hh, c); leads(G, x, y, z, s, hh);
   for (const [dx, dz] of [[-1, -1], [1, -1]]) G.box('metal', x + dx * s - 1.2, y - 2, z + dz * s - 1.2, x + dx * s + 1.2, y + hh + 1, z + dz * s + 1.2, { faces: 'FLR', vary: 0, k: 0.7 });
   G.box('metal', x - s - 1.5, y - 3, z - s - 1.5, x + s + 1.5, y, z + s + 1.5, { faces: 'FLRT', vary: 0, k: 0.7 });
   G.lathe('metal', x, z, [[s * 1.75, y + hh], [s * 0.5, y + hh + s * 1.1], [1.2, y + hh + s * 1.5], [0, y + hh + s * 2.1]], 4, { a0: Math.PI / 4, vary: 0, k: 0.75, flat: true });
-  if (glow) fx(G).glows.push({ x, y: y + hh * 0.5, z: z - s - 1, r: glow.r ?? 70, c, flicker: !!glow.flicker });
+  if (glow) fx(G).glows.push({ x, y: y + hh * 0.5, z: z - s - 1, r: glow.r ?? 70, c: spot(c), flicker: !!glow.flicker });
 }
 
 export const PROPS = {

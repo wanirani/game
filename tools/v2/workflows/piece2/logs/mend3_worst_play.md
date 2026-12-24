@@ -21,3 +21,5 @@ Not a picture but on the list: the memory made in each picture of a fight has gr
 2. The grave-keeper: bright sparks at the armour and the word that tells where he is hard: /tmp/claude-0/v3d/mend3/PICTURE/ba_plate.jpg
 3. The chapel: Kael guards the door, Sera strikes upright: /tmp/claude-0/v3d/mend3/BODIES/ba_chapel.jpg
 4. The bride before her dim portraits: /tmp/claude-0/v3d/mend3/PICTURE/ba_bride_portraits.jpg
+
+Correction to the last line of the list: the median of the fight figure is higher than in the last release (29,702 bytes over the shell against 14,560), but the last of the five repeats is the same (10,026 against 10,066). The control run of the released tree on the same loaded machine did not finish, so the cause is not proved. Measure on a quiet machine.

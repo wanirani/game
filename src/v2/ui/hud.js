@@ -403,6 +403,8 @@ export function createCanvasHud(game, opts = {}) {
   }
   /** now = it goes at once, read or not (ULT: the great blow has begun, nothing lies over it) */
   function lessonDone(id, now) { if (LS.next) { if (LS.next.o.id === id) { if (now) LS.next = null; else LS.next.done = true; } } else if (LS.on && LS.id === id) { LS.done = true; if (now && !LS.out) LS.out = 1e-6; } }
+  /** MEND 3: gone in this very moment, shown or waiting (it has lost its sense: she is sent, the one it spoke to is no longer played). No id = whatever is there */
+  function lessonDrop(id) { const q = LS.next; if (q !== null && (id === undefined || q.o.id === id)) LS.next = null; if (LS.on && (id === undefined || LS.id === id)) { const n = LS.next; LS.on = false; LS.next = null; if (n !== null) { lesson(n.text, n.o); LS.done = n.done; } } }
   function lessonTick(dt, war) {
     LS.t += dt;
     // MEND3: in a fight a lesson does not stand through a whole exchange: it goes 1.5 s after it could be read, that of the deflect as soon as he has done it once
@@ -790,7 +792,7 @@ export function createCanvasHud(game, opts = {}) {
   }
 
   return {
-    update, banner: setBanner, toast: addToast, callout: addCallout, lesson, lessonDone, lessonOn: () => LS.on, blow, wait(on) { LS.hold = on; },
+    update, banner: setBanner, toast: addToast, callout: addCallout, lesson, lessonDone, lessonDrop, lessonOn: () => LS.on, blow, wait(on) { LS.hold = on; },
     draw,
     /** POLISH: the pause panel or one of its screens is up (index.js says so before every update and draw) - the banner is not drawn and its clock stands */
     veil(on) { T.veil = !!on; },

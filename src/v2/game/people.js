@@ -123,10 +123,10 @@ export class People {
   _fist(a3, side, o) { const H = this.hand; if (H.va !== a3) { H.va = a3; H.bR = a3.rig.boneWorld('handR'); H.bL = a3.rig.boneWorld('handL'); } const b = side === 'L' ? H.bL : H.bR, f = fistOf(a3.rig, side); for (let c = 0; c < 3; c++) o[c] = b[12 + c] + b[c] * f[0] + b[4 + c] * f[1] + b[8 + c] * f[2]; }
   _hold(cr, a3, g, x, y, z, o) { const T = this.hand.M, M = a3.M; for (let c = 0; c < 12; c++) T[c] = M[c]; for (let c = 0; c < 3; c++) T[12 + c] = M[12 + c] + M[c] * x + M[4 + c] * y + M[8 + c] * z; T[15] = 1; cr.draw(g, null, T, o); }
   _drawHeld(cr, a3, o) {
-    const H = this.hand; this._fist(a3, 'R', HR); this._fist(a3, 'L', HL);
+    const H = this.hand, dy = o.dye; this._fist(a3, 'R', HR); this._fist(a3, 'L', HL); o.dye = null;   // MEND 3: (the dye of his wool is not for the iron he holds: the chisel was brown)
     if (H.both !== null) this._hold(cr, a3, H.both, (HR[0] + HL[0]) / 2, (HR[1] + HL[1]) / 2 + 0.022, (HR[2] + HL[2]) / 2 + 0.02, o);
     if (H.R !== null) this._hold(cr, a3, H.R, HR[0], HR[1], HR[2], o);
-    if (H.L !== null) this._hold(cr, a3, H.L, HL[0], HL[1], HL[2], o);
+    if (H.L !== null) this._hold(cr, a3, H.L, HL[0], HL[1], HL[2], o); o.dye = dy;
   }
   /** MEND 3: while he stands in a talk the hunter's whip hangs at his belt and his hands are free (rope.js Belt); it is back in his fist a quarter of a second after the last word, and at once when a fight begins */
   _belt(sc, dir, hero, dt) {

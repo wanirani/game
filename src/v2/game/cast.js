@@ -72,7 +72,7 @@ function trs(g, o) {   // R = Ry * Rx * Rz (degrees), then translate
 }
 
 /** PIECE 2 (SERA-SWAP): bodies in white cloth: [how much darker than its picture, how deep the folds] (charr.js uWh). Everybody else: 0.3, 0 */
-const CLOTH = { sera: [0.34, 0.8] };
+const CLOTH = { sera: [0.34, 0.8], elise: [0.32, 0.7] };   /* MEND 3: the child in white linen beside a brazier burned out to one flat yellow */
 
 export class Actor3D {
   constructor(asset, weapon, o = {}) {

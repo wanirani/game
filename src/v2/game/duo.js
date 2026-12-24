@@ -123,13 +123,13 @@ export class Duo {
   }
   /** the rules changed the hero by themselves (sim.swapHero: into the bind; the second light and a fall of hers: out of it) */
   swapped(to) {
-    if (to === this.id || !this._wear(to)) return; const sc = this.sc, S = sc.sim, h = S.hero, A = S.duo.away, p = sc.people.byId(HE); sc.host.st.state.hero = to; if (to === HE) this._goal(); else if (A.on && sc.host.st.state.objective === 'face_bride') { sc.host.st.state.objective = 'sera_last'; sc.host.objective = sc.host.st.objectiveText?.() ?? sc.host.objective; } h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc.heroA.dx = h.dirX; sc.heroA.dz = h.dirZ; this.calm = GRACE; sc._makeFxHandles();
+    if (to === this.id || !this._wear(to)) return; const sc = this.sc, S = sc.sim, h = S.hero, A = S.duo.away, p = sc.people.byId(HE); sc.host.st.state.hero = to; if (to === HE && sc.host.les.on && sc.host.les.id === 'bride_bind') sc.host.unteach('bride_bind');   /* MEND 3: (she fell; after the second light it is marked as done) */ if (to === HE) this._goal(); else if (A.on && sc.host.st.state.objective === 'face_bride') { sc.host.st.state.objective = 'sera_last'; sc.host.objective = sc.host.st.objectiveText?.() ?? sc.host.objective; } h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc.heroA.dx = h.dirX; sc.heroA.dz = h.dirZ; this.calm = GRACE; sc._makeFxHandles();
     if (p && p.duo) { const on = to === SHE && A.on, q = on ? A : DOOR; p.x = q.x; p.z = q.z; p.y = on ? A.y : 0; p.put = on; p.turns = !on; const c = p.a3.asset.clips; p.clip = on ? (c.stun ? 'stun' : c.idle_combat ? 'idle_combat' : 'idle') : c.look_around ? 'look_around' : 'idle'; if (on) { p.a3.dx = p.hx = A.dirX; p.a3.dz = p.hz = A.dirZ; } p.a3.anim.play(p.clip, { fade: 0, restart: true }); }
   }
   /** he at the door: posed here while she is played and the scene belongs to nobody else */
   _guard() {
     const sc = this.sc, W = this.watch, S = sc.sim, H = sc.host; let p = null;
-    if (this.id === SHE && !S.duo.away.on && sc._secId === 'chapel' && !sc.locked && !(H !== null && (H.st.busy || H.locks()))) { p = sc.people.byId(HE); if (p !== null && (!p.duo || !p.on || p.act !== null && p.act !== undefined)) p = null; }
+    if (this.id === SHE && !S.duo.away.on && sc._secId === 'chapel' && !sc.locked && !(H !== null && (H.locks() || sc.hud.modal === 'dialog'))) { p = sc.people.byId(HE); if (p !== null && (!p.duo || !p.on || p.act !== null && p.act !== undefined)) p = null; }
     if (p !== null) { W.take(sc, p); W.tick(1 / 60); } else if (W.who !== null) W.off();
   }
   /** after the rules' tick: he holds the door */

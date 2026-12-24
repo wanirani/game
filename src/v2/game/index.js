@@ -108,7 +108,7 @@ export default class V2Game extends Scene {
     this.area = null; this.W = null; this.sim = null; this.fx = null; this.cr = null; this.cast = null; this.hud = createBuiltinHud();
     this.parts = new Parts(this); this.lights = new LightsLayer(this); this.still = new Stilled(this); this.night = new NightFx(this); this.glass = new Mirrors(this); this.brk = new Breakables(this); this._graceT = 0;   // BREAK: breakables + the coin count; _graceT = untouchable seconds after a save is restored
     this.people = new People(); this.anchors = new Anchors(); this.flags = new Set(); this.hidden = new Map(); this.lockOv = new Map(); this.storyFlag = null; this.worldFlags = {};
-    this._use = false; this._ringTap = false; this._heroHid = false; this._sil = new Float32Array(2); this._silM = null; this._silPale = false; this._silA = 0.34; this._parryT = -9.5; this._occ = new Float32Array(0); this._occN = 0; this._caps = { skill: false, bell: false, ult: false }; this._moon = -1; this.padFaces = { skill1: { label: '등불' }, skill2: { label: '필살', k: 0, full: false }, ult: { label: '종' } }; /* ULT: what the old pad writes on its buttons (core/touchpad.js faceOf) */ this._offT = 0; this._go = null; this.fadeA = 0; this.fadeTo = 0; this._flagFn = (n) => this.flag(n); this._useFn = () => { this._use = true; }; this._skyKey = ''; this._peopleN = 0;
+    this._use = false; this._ringTap = false; this._heroHid = false; this._sil = new Float32Array(2); this._silM = null; this._silPale = false; this._silA = 0.34; this._parryT = -9.5; this._occ = new Float32Array(0); this._occN = 0; this._caps = { skill: false, bell: false, ult: false }; this._moon = -1; this.padFaces = { skill1: { label: '등불' }, skill2: { label: '필살', k: 0, full: false }, ult: { label: '종' } }; this.padWords = { dash: '구르기' }; /* ULT: what the old pad writes on its buttons (core/touchpad.js faceOf, wordOf) */ this._offT = 0; this._go = null; this.fadeA = 0; this.fadeTo = 0; this._flagFn = (n) => this.flag(n); this._useFn = () => { this._use = true; }; this._skyKey = ''; this._peopleN = 0;
     this.heroA = null; this.actors = []; this.pool = new Map(); this._ERef = null;
     // STORY HOOK (storyhost.js): the plugged-in story, what each night remembers (fallen enemies, fired triggers), the crossing in progress and its veil
     this.host = null; this.nights = new Map(); this.xing = null; this.veil = '#000'; this._veilUnder = false; this._carry = null; this._armT = 0; this._holdT = 0; this._quiet = false; this._lastArea = ''; this._refused = false; this._reraise = false; this._owe = ''; this._hostErr = false;
@@ -238,7 +238,7 @@ export default class V2Game extends Scene {
     if (this._offT > 0 || why === 'busy') return; this._offT = 1.5;
     if (what === 'ult') { this._toast(this.host?.STORY.TEXT?.ult?.need ?? '달이 가득 차야 쓸 수 있습니다.', 'info'); return; }   // ULT
     const dark = why === 'reso' && !!this.sim.stands?.length && this.sim.lits.some((l) => !l.lit);   // (a room with something to light and a lantern stand: say where the fire is)
-    this._toast(dark ? '울림이 모자랍니다. 등불대 곁에서는 울림이 들지 않습니다.' : why === 'reso' ? '울림이 모자랍니다. 적을 때리면 다시 쌓입니다.' : why === 'cd' ? '아직 쓸 수 없습니다.' : '지금은 쓸 수 없습니다.', 'info');
+    this._toast(dark ? '울림이 모자랍니다. 등불대 곁에서는 울림이 줄지 않습니다.' : why === 'reso' ? '울림이 모자랍니다. 적을 때리면 다시 쌓입니다.' : why === 'cd' ? '아직 쓸 수 없습니다.' : '지금은 쓸 수 없습니다.', 'info');
   }
   /** the bell was rung long. Next to a bell of the area (interact kind bell) this is the crossing to the twin area — the same spot in the other night */
   _ringLong(boss) {
@@ -1023,6 +1023,7 @@ export default class V2Game extends Scene {
         if (sc.story) { sc.emit('play.' + name, playData(name, a, b, c, d));   // (PIECE 2: the events of PLAY_API 16 carry one plain object)
          
           const ph = name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown' ? sc.ch.phase(name, a, b) : null;   // STORY HOOK (DATA_FORMAT 6). CHAPTER: the flight and the return are staged in chapter.js, which raises flee / driven itself when the tear is over
+          if (sc.host !== null) { if (ph === 'sent') sc.host.unteach(); else if (name === 'kneel' && b === 'rise') sc.host.stood(); }   // MEND 3
           if (ph) sc.emit('boss.phase', { boss: a?.kind ?? null, phase: ph }); if (name === 'bossDown') sc.emit('boss.down', { boss: a, knelled: !!b }); }
       },
       sound(name, pos) { if (name === 'bell.toll' && (sc.cx.shutNow() || sc.mg.tollHeld())) return; snd(name, pos ?? null); },   // (WHIP2: the long ring's toll is kept back when the bell has just stayed shut - the dull toll is the whole answer, with no tail)
@@ -1402,7 +1403,7 @@ export default class V2Game extends Scene {
     }
     if (this.mode === 'layer') this._show(g.top === this);
     const glr = this.glr;
-    if (this._restored !== glr.restored) { this._restored = glr.restored; this.cx.lost(); this.cr.restore(); try { this.shd?.restore(); } catch { /* still lost */ } try { this.fx?.dispose(); } catch { /* dead objects */ } this._makeFx(); try { this.wr?.restore(); } catch { /* still lost */ } try { this.rope?.wr?.restore(); } catch { /* still lost */ } this._warm(); }   // context came back (the rope of the anchor bell and the lent whip have a lash of their own: without this it wrote into the last body's buffer)
+    if (this._restored !== glr.restored) { this._restored = glr.restored; const ult = this.ult.keep(); this.cx.lost(); this.cr.restore(); try { this.shd?.restore(); } catch { /* still lost */ } try { this.fx?.dispose(); } catch { /* dead objects */ } this._makeFx(); try { this.wr?.restore(); } catch { /* still lost */ } try { this.rope?.wr?.restore(); } catch { /* still lost */ } this._warm(); this.ult.resume(ult); }   // context came back (the rope of the anchor bell and the lent whip have a lash of their own: without this it wrote into the last body's buffer)
     if (this._lastDraw > 0 && !this.hud.modal && this.res.frame(t0 - this._lastDraw)) L.force = true;   // render size governor (res.js): measured on real frame intervals
     this._lastDraw = t0;
     this._place();
@@ -1638,7 +1639,7 @@ export default class V2Game extends Scene {
       if (k > 0) {
         const cx = ex + ac.dx * reach, cz = ez + ac.dz * reach, rr = rad > 0 ? rad * (0.7 + 0.5 * k) : 34 + 26 * k;
         const brk = A && A.guard === 'break';   // cannot be guarded: violet instead of red
-        LQ[0] = cx; LQ[1] = (e._gy ?? e.y - (e.hover ?? 0)) + 0.6; LQ[2] = cz; LQ[3] = rr; LQ[4] = rad > 0 ? rr * 0.9 : Math.max(rr * 0.6, wide * 0.9); QC[0] = brk ? 1.25 : 1.5; QC[1] = brk ? 0.2 : 0.25; QC[2] = brk ? 1.35 : 0.12; QC[3] = 0.2 + 0.5 * k; QC[4] = 1; this._lay(b, g, 0, 5);
+        LQ[0] = cx; LQ[1] = (e._gy ?? e.y - (e.hover ?? 0)) + 0.6; LQ[2] = cz; LQ[3] = rr; LQ[4] = rad > 0 ? rr * 0.9 : Math.max(rr * 0.6, wide * 0.9); QC[0] = brk ? 1.25 : 1.5; QC[1] = brk ? 0.2 : 0.25; QC[2] = brk ? 1.35 : 0.12; QC[3] = (0.2 + 0.5 * k) * (e.def?.fly === true ? 0.3 : 1); /* (a bat bites in the air: under it only a hint) */ QC[4] = 1; this._lay(b, g, 0, 5);
       }
     }
     const PP = this.people.list;

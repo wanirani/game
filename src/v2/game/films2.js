@@ -234,7 +234,7 @@ export const PAGES = {
     [[4178, 176, 1280], [4176, 175, 1286], [4104, 158, 1390], [4104, 158, 1390]],
     [[4118, 172, 1262], [4122, 171, 1268], [4192, 146, 1391], [4192, 146, 1391], { hero: 'talk2' }],
   ]; },
-  'p2.chapel_bats': (d) => (d.sc.area?.id === 'convent_past' ? [[[6122, 118, 916], [6128, 117, 926], [6326, 106, 1150], [6326, 106, 1150], { on: () => { d.mark(6222, 1146, 6440, 1170); d.put('agnes', 6440, 1170, 6222, 1146); } }]] : []),   // (he before her, the bats over the bell and the candles)
+  'p2.chapel_bats': (d) => (d.sc.area?.id === 'convent_past' ? [[[6112, 176, 902], [6118, 174, 912], [6326, 100, 1150], [6326, 100, 1150], { on: () => { d.mark(6222, 1146, 6440, 1170); d.put('agnes', 6440, 1170, 6222, 1146); } }]] : []),   // (he before her, the bats over the bell and the candles)
   'p2.maid_past_clear': (d, h) => { const n = near(d, h, 'agnes', h.x > 10700 ? -1 : 1); return [n.two, n.her]; },
   'p2.bride_face': (d) => { const e = d.boss(); return e ? [[[e.x + 44, 106, e.z - 126], [e.x + 36, 105, e.z - 112], [e.x, 98, e.z], [e.x, 99, e.z]]] : []; },
   'p2.case_now.1': (d) => { atCase(d); return [CASE_TWO, CASE_HIM, CASE_HER]; },

@@ -81,7 +81,7 @@ export function createHud(game, opts = {}) {
     },
     resize() { canvas.resize(); pad?.layout(); },
 
-    banner: canvas.banner, toast: canvas.toast, lesson: canvas.lesson, lessonDone: canvas.lessonDone, lessonOn: canvas.lessonOn, blow: canvas.blow, callout: canvas.callout, number: canvas.number,
+    banner: canvas.banner, toast: canvas.toast, lesson: canvas.lesson, lessonDone: canvas.lessonDone, lessonDrop: canvas.lessonDrop, lessonOn: canvas.lessonOn, blow: canvas.blow, callout: canvas.callout, number: canvas.number,
     showDialog(d) { dialog.show(d); }, advanceDialog() { dialog.advance(); }, closeDialog() { dialog.close(); },
     preloadPortraits(ids) { return dialog.preload(ids); }, get portraitsReady() { return dialog.preloaded; },   // STORY2: the speakers' busts ahead of the first line (UI_API 2) -> a promise { n, ms }
     openPause(o) { pause.show(o); }, closePause() { pause.close(); },
