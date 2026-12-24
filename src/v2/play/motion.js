@@ -178,6 +178,7 @@ function warpMovePO(clip, mv) {   // WM.t → _oT.time
   else if (t < h1) _oT.time = S[0] + (S[1] - S[0]) * ((t - h0) / (h1 - h0));
   else _oT.time = Math.min(clip.duration - 0.01, S[1] + tail * ((t - h1) / Math.max(0.01, mv.dur - h1)));
 }
+const RUN_PX = 176;   // px a body of 1.80 m makes in one round of charge_run
 /** 적 공격: 예고(windup) 동안 준비 동작을 천천히 올려 붙들고, 판정(strike) 동안 strike 구간을, 그 뒤는 마무리 */
 export function warpAttack(clip, t, a) { WM.t = t; warpAttackPO(clip, a); return _oT.time; }
 function warpAttackPO(clip, a) {   // WM.t → _oT.time
@@ -558,9 +559,11 @@ export function driveActor(ch, e, dt) {
   else if (e.kneel > 0) { name = pick(C, K.kneel, K.stagger, K.hurt); if (name && !C[name].loop) o = PO(0.3, Math.min(C[name].duration - 0.05, 1.15 + 0.18 * Math.sin((e.t ?? 0) * 1.4))); }   // 무릎 꿇음: 머리를 감싼 자세로 숨만 쉰다
   else if (e.anim === 'buried' || e.state === 'rise') { name = pick(C, K.rise, 'rise'); if (name) o = PO(e.anim === 'buried' ? 0 : 0.1, e.anim === 'buried' ? 0.02 : Math.min(0.02 + e.stateT * (C[name].duration / (D.riseT ?? 1.25)), C[name].duration - 0.02)); }
   else if (e.state === 'stagger' && e.fell > 0 && C.knockdown !== undefined && C.getup !== undefined) { const u = e.animT, r = e.fell - 0.62; name = u < r ? 'knockdown' : 'getup'; o = u < r ? PO(0.05, Math.min(1.75, 0.05 + u * 4.2)) : PO(0.14, Math.min(C.getup.duration - 0.05, 0.25 + (u - r) * 2.5)); }   // PIECE 4 (CALL): Bran has landed before a small foe: thrown on its back, and up again
-  else if (e.state === 'stagger') { name = pick(C, e.staggerSide < 0 ? (K._staggerR ??= K.stagger + '_r') : null, K.stagger, K.hurt); if (name && !C[name].loop) o = PO(0.06, Math.min(0.02 + e.animT * 1.15, C[name].duration - 0.02)); }
+  else if (e.state === 'stagger') { name = pick(C, e.staggerSide < 0 ? (K._staggerR ??= K.stagger + '_r') : null, K.stagger, K.hurt); if (name && !C[name].loop) o = PO(0.06, D.sway !== undefined && e.animT * 1.15 > D.sway[1] ? (D.sway[0] + D.sway[1]) / 2 + (D.sway[1] - D.sway[0]) / 2 * Math.cos((e.animT * 1.15 - D.sway[1]) * 3.4) : Math.min(0.02 + e.animT * 1.15, C[name].duration - 0.02)); }   // (sway: the captain reels for four seconds: he sways where he stands, he does not freeze)
   else if (e.anim === 'hurt') { if (e.animT < S.hurtT) S.hurtN ^= 1; S.hurtT = e.animT; name = pick(C, (S.hurtN === 1) !== (e.side < 0) ? (S.hurtR ??= K.hurt + '_r') : null, K.hurt); if (name && !C[name].loop) o = PO(0.04, 0.02 + e.animT * 1.3); }   // (MEND 3: a blow in a row begins again, and the other way)
   else if (e.anim === 'meet') { name = pick(C, 'press', K.meet, K.idle); if (name) o = PO(0.04, Math.min(1.68, e.animT) + (e.animT > 0.5 && e.animT < 1.6 ? 0.012 * Math.sin(e.animT * 41) : 0)); }   // PIECE 4: shoulder against a shield (play/bran.js meetTick: one clock for the two of them)
+  else if (atk && atk.charge === true && atk.spear !== true && C.charge_scrape !== undefined && C.charge_run !== undefined) {   // GARETH: the horns low, the axe drawn over the stones twice; he runs (one round of the clip = 235 px of him at 2.40 m); he brakes on both heels
+    if (e.phase === 'strike') { GT.g = ((e.stateT - atk.windup) * atk.lunge / atk.strike / (RUN_PX * ch.scale / 58 * (ch.rig.restHipY / 1.05)) + 0.02) % 1; name = 'charge_run'; o = PO(0.07, GT.g * C[name].duration); } else if (e.phase === 'windup') { name = 'charge_scrape'; o = PO(0.12, Math.min(1.09, e.stateT / atk.windup * 1.1)); } else { name = 'charge_stop'; o = PO(0.06, Math.min(1.19, (e.stateT - atk.windup - atk.strike) * 1.25)); } }
   else if (atk && atk.charge === true && atk.spear !== true && C.shoulder !== undefined && C.run !== undefined) {   // the captain's charge: he sinks back, then runs with the shoulder ahead (his legs by the way he makes)
     if (e.phase === 'strike') { GT.g = ((e.stateT - atk.windup) * atk.lunge / atk.strike / (222 * ch.scale / 58 * (ch.rig.restHipY / 1.05)) + 0.86) % 1; gaitPO(ch, C.run); name = 'run'; o = POT(0.08); } else { name = 'shoulder'; o = PO(0.14, e.phase === 'windup' ? Math.min(1.18, e.stateT / atk.windup * 1.0) : 1.18); } }
   else if (atk) { name = pick(C, atk.clip); if (name) { if (C[name].loop) o = PO(0.08, null, e.phase === 'strike' ? 1.7 : 1.2); else { WM.t = e.stateT; warpAttackPO(C[name], atk); o = POT(0.07); } } }
@@ -572,7 +575,7 @@ export function driveActor(ch, e, dt) {
   if (!A.ext && !atk && A.cur !== null && A.cur.loop) A.speed *= 0.93 + 0.14 * own;
   A.update(dt);
   if (name === 'run' && atk && atk.charge === true) layerBones(ch.rig, (ch.asset._shPose ??= sampleClip(C.shoulder, 1.19, new CPose())), UPPER, 1);
-  if (ch.rig.hold !== null && ch.rig.hold !== undefined && ch.rig.hold.kind === 'two') ch.rig.hold.want = e.anim === 'meet' || (atk && atk.charge === true && atk.spear !== true) ? 'one' : '';
+  if (ch.rig.hold !== null && ch.rig.hold !== undefined && ch.rig.hold.kind === 'two') ch.rig.hold.want = e.anim === 'meet' || (atk && atk.charge === true && atk.spear !== true && name !== 'charge_scrape' && name !== 'charge_run' && name !== 'charge_stop') ? 'one' : name === K.walk && D.trails === true ? 'trail' : '';
   // MEND 3: a boss is drawn where the rules have her: some of her clips walk (the wave of the queen carried her two thirds of a metre aside, out of the ring of the lock and past the whip)
   if (D.boss && D.floats) { const h = ch.rig.key.get('hips') * 16, W = ch.rig.world, x = W[h + 12], z = W[h + 14] - 0.08, n = Math.sqrt(x * x + z * z); if (n > 0.12) { const q = 0.12 / n - 1; SH.x = x * q; SH.z = z * q; shiftHips(ch.rig); } }
   // 숙임: 나는 것(박쥐)은 몸을 앞으로 숙여 날고 내리꽂을 때 더 숙인다. 떠다니는 것은 움직이는 만큼 숙여 자락이 뒤로 흐른다. (골반 뼈를 돌린다 → 장면은 ch.place 그대로)
@@ -580,6 +583,7 @@ export function driveActor(ch, e, dt) {
   if (S.pitch !== S.pitch) S.pitch = want; S.pitch += (want - S.pitch) * Math.min(1, dt * 7);
   if (S.pitch > 0.5 && e.state !== 'dead') { PB.deg = S.pitch; pitchBoneS(ch.rig, 'hips', 0); }
   S.bow += ((e.kneel > 0 && S.up < 1 && e.state !== 'dead' ? 1 : 0) - S.bow) * Math.min(1, dt * 5);   // 무릎 꿇음: 윗몸을 깊이 숙인다 (자락은 그대로 드리운 채)
+  if (D.rises === false && e.kneel > 0 && e.kneelT > D.kneelWait && e.state !== 'dead') { const w = Math.min(1, (e.kneelT - D.kneelWait) / 2.4), q = w * w * (3 - 2 * w); pitchBone(ch.rig, 'spine2', 9 * q); pitchBone(ch.rig, 'neck', 16 * q); pitchBone(ch.rig, 'head', 14 * q); }   // GARETH: left alone he only bows his head deeper
   if (S.bow > 0.02) { pitchBone(ch.rig, 'spine', 24 * S.bow); pitchBone(ch.rig, 'spine2', 20 * S.bow); pitchBone(ch.rig, 'neck', 12 * S.bow); }
   if (!D.fly) { joltTake(ch, e, S, atk, dt); if (joltOn(S)) joltPose(ch, S, D); }
   if (D.floats || D.fly) bendFlush(ch.rig);

@@ -135,3 +135,4 @@ in, 15:21, engine: L4 (movers.js as written; strip in the game to follow)
 - 「왜 사람이 이상하게 의자도 없고 붕떠있니?」: nobody floats in what I saw. Bran on the seat stone sat in the air (ENGINE saw it 15:25, y 44 -> 0 asked of FORGE-A).
 - 「세 번째 공격은 빛이 커서 작은 적을 가립니다」: nothing in the strips hides a small foe.
 - 「움직임 자체가 스피디함이 없어 느린 느낌」: ways 3 to 8 s, the stone 0.6 s to lean and 0.9 s to fall, no wait for a scene. Good.
+in, 15:34, engine: L13 (the four lines)

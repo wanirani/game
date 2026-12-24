@@ -29,7 +29,7 @@ async function walk(title, R, tag) {
   };
   // every page of every talk: a picture of it (--shots) and whether the one who speaks stands in it
   const unseen = []; let nPic = 0; G.onPage = async () => { const o = await G.ev(() => window.__c4.pages.pop()); if (!o) return; const f = `${String(i0 + acts.length).padStart(3, '0')}_${o.row || 'free'}_${String(nPic++).padStart(3, '0')}.png`; if (A.shots) await G.page.screenshot({ path: `${OUT}/${f}` }).catch(() => {});
-    const why = !o.who || o.who === 'narrator' || /voice|young/.test(o.who) ? '' : !o.body ? 'is not there' : !o.in ? `stands outside the picture (${o.at})` : o.head > 60 ? `his head is behind something (${o.head} %)` : o.clut > 30 ? `something lies over ${o.clut} % of the picture` : ''; if (why) { unseen.push(`${o.row}: ${o.who} 「${o.text}」 ${why} · ${f}`); say('  NOT SEEN ' + unseen[unseen.length - 1]); } };
+    const why = !o.who || o.who === 'narrator' || o.who === 'sign' || /voice|young/.test(o.who) ? '' : !o.body ? 'is not there' : !o.in ? `stands outside the picture (${o.at})` : o.head > 60 ? `his head is behind something (${o.head} %)` : o.clut > 30 ? `something lies over ${o.clut} % of the picture` : ''; if (why) { unseen.push(`${o.row}: ${o.who} 「${o.text}」 ${why} · ${f}`); say('  NOT SEEN ' + unseen[unseen.length - 1]); } };
   let err = null;
   try {
     let s = await G.boot(save); if (s.modal === 'end') { await G.ev(() => { window.__c4.tapCard = true; }); s = await G.settle(); }
