@@ -480,7 +480,7 @@ export const P4_EVENTS = [
     ['objective', 'anchor_to_past'],
     ['save'],
   ] },
-  /* 76 */ { id: 'ev6_retry', minute: 'any', on: 'hero.respawn', if: ['done:ev6_captain', '!p4_gareth_knelt'], once: false, steps: [
+  /* 76 */ { id: 'ev6_retry', minute: 'any', on: 'hero.respawn', if: ['done:ev6_captain', '!p4_gareth_knelt', '!done:ev6_handover'], once: false, steps: [
     ['say', 'p4.retry'],
   ] },
 
