@@ -26,7 +26,7 @@ export function dressLower(k) {
     add('furnace', L(1150, DN + 250, 1700, 520, STEEL, 0.8), L(1850, DN + 250, 1700, 520, STEEL, 0.8), L(2080, DN + 110, 2000, 260, BLUE, 1));
     if (rung) add('deep', L(BX, DN + 150, BZ - 110, 620, HONEY, 1.9), L(1300, DN + 170, 1950, 620, HONEY, 1.1));   // the anchor bell has rung: warm light for the first time in this place
     if (flags.p4_osvin_rung) add('furnace', deco('smithstone', 1840, DN, 2362), solid(1802, 2360, 76, 34, DN, 74), L(1840, DN + 60, 2300, 230, HONEY, 1.5));
-    mark('ash', 1010, 2560, 130, 80, DN); mark('ash', 1990, 1620, 130, 70, DN); mark('scorch', 1500, 2500, 230, 70, DN); mark('stain', 1230, 1690, 100, 60, DN);
+    mark('ash', 1010, 2560, 130, 80, DN); mark('ash', 1990, 1620, 130, 70, DN); mark('scorch', 1500, 2500, 230, 70, DN);
   } else {
     // the doors the dead come through: the west one is a low mouth in the bricks, the east one leads to the cooling room
     add('furnace', deco('coalmouth', 901, DN, 2300, { rot: W, w: 170, h: 190 }), deco('farroom', 2100, DN, 1930, { w: 300, d: 139, h: 300, side: 1, c: [0.2, 0.17, 0.12] }), deco('rockface', 2900, DN - 40, 2790, { w: 1560, h: 900, warm: true }), L(960, DN + 90, 2290, 300, HONEY, 1), L(2060, DN + 90, 2000, 300, HONEY, 0.7));
@@ -43,15 +43,16 @@ export function dressLower(k) {
   for (const z of NICHES) for (const [x, r] of [[2701, W], [3099, E]]) add('corridor', deco('sunniche', x, corridorY(z), z, { rot: r, w: 72, h: 116, y0: 46, dim: 0.42 }));
   add('corridor', deco('coalspill', 2745, corridorY(1520), 1540, { w: 70, d: 90, n: 12, hot: out ? 0 : 0.3 }), deco('coalspill', 3056, DN, 2350, { w: 80, d: 70, n: 14, hot: out ? 0 : 0.4 }), deco('rockface', 3500, DN - 260, 960, { w: 720, h: 1000, red: 0.15 }), deco('rockface', 3520, DN - 260, 1700, { w: 720, h: 800, red: 0.15 }));
 
+  // (chunk `coolrock`: only while he stands in R6 or on its stair; from the rail it would lie over the hall)
   // the rock round R6, seen from its stair and over its east wall: as high as the room's walls, and the ground under the stair
   const rock = (x, z, w, d, y, k = 1.6) => deco('rockground', x + w / 2, y, z + d / 2, { w, d, k });   // (only seen: a `floor` would stand in the corridor's way)
-  add('cooling', rock(2702, 1100, 1300, 1700, -8, 2.3), rock(1500, 900, 1202, 495, DN - 40), rock(1500, 2440, 1202, 360, -8));
+  add('coolrock', rock(2702, 500, 1400, 2300, -8, 1.6), rock(1500, 500, 1202, 895, DN - 40), rock(1500, 2440, 1202, 360, -8));
 
   // ═════════ R6 the cooling room ═════════ a breath: blue, and the light comes from the water
-  add('cooling', deco('rockface', 2700, DN - 60, 2790, { w: 2300, h: 860, red: 0 }), deco('farroom', 2200, DN, 1930, { w: 480, d: 139, h: 300, side: -1, c: [0.24, 0.13, 0.12] }));
+  add('coolrock', deco('rockface', 2700, DN - 60, 2790, { w: 2300, h: 860, red: 0 })); add('cooling', deco('farroom', 2200, DN, 1930, { w: 120, d: 139, h: 300, side: -1, c: [0.24, 0.13, 0.12] }));
   add('cooling', deco('coolrack', 2366, DN, 2398, { w: 300, blades: 9 }), solid(2214, 2328, 304, 72, DN, 200));
   for (const [x, z, n] of [[2275, 2226, 8], [2577, 2140, 8]]) { add('cooling', deco('quenchbasin', x, DN, z, { w: 118, d: 84, glow: [0.26, 0.72, 1.05] }), solid(x - 72, z - 55, 144, 110, DN, 30), deco('swordrow', x, DN, z + 34, { w: 116, n, y0: 246, up: 110, hot: 0 }), L(x, DN + 34, z - 20, 270, BLUE, 2.3)); anchors.push({ id: 'basin_' + (x < 2400 ? 'w' : 'e'), kind: 'steam', x, y: DN + 12, z, size: 1.1 }); }
   add('cooling', deco('rookwares', 2424, DN, 2010, { w: 116 }), solid(2370, 1984, 108, 52, DN, 34), L(2400, DN + 60, 1985, 230, HONEY, 1.3), deco('wallpipes', 2649, DN, 1960, { rot: E, w: 420, y0: 150 }), deco('sunmark', 2540, DN, 1770, { r: 40 }), deco('swordrow', 2210, DN, 1712, { w: 60, n: 4, y0: 190, hot: 0 }), L(2420, DN + 40, 2330, 260, BLUE, 1.6));
   anchors.push({ id: 'cool_mist', kind: 'mist', x: 2420, y: DN + 14, z: 2260, size: 1 }, { id: 'rack_steam', kind: 'steam', x: 2366, y: DN + 42, z: 2360, size: 0.8 });
-  mark('puddle', 2400, 2120, 80, 40, DN); mark('puddle', 2540, 2300, 60, 30, DN); mark('stain', 2300, 1880, 100, 60, DN);
+  mark('puddle', 2400, 2120, 80, 40, DN); mark('puddle', 2540, 2300, 60, 30, DN);
 }

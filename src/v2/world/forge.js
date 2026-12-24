@@ -189,6 +189,7 @@ export function forge(era = 'now', flags = {}) {
     H(2150, 2470, 1415, 1557, 'grounds', 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'furnace'),   // on the upper flight: the rail's floor would hide him
     H(1900, 2700, 680, 1557, 'guard', 'grounds', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'furnace'),
   ];
+  for (const h of hide) if (!(h.x0 === 2150 && h.x1 <= 2700)) h.chunks.push('coolrock');   // the rock round the cooling room belongs to that room's view alone
   const wait = [['!p4_clasp_set'], ['done:ev6_chain_talk', '!done:ev6_let_go']], spawnAll = {
     default: { x: 460, z: 820, face: N, section: 'guard' }, stair: { x: 460, z: 820, face: N, section: 'guard' }, bell: { x: 1200, z: 1250, face: S, section: 'hub' }, anchor: { x: 1640, z: 2240, face: N, section: 'furnace' },
     ...(now ? { rail: { x: 2010, z: 960, face: N, section: 'rail' }, cooling: { x: 2300, z: 1850, face: N, section: 'cooling' } } : {}),
