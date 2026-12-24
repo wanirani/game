@@ -118,12 +118,11 @@ export const HANDED = {
   // MEND 3: what a line names is in the hand while it is said. `where` = the seat's own bench and board (seats.js); way 'own' = she goes on with what she does
   'table.knot': { 0: { hero: 'seat', seat: 'holdup', where: CHAIR, R: 'shard' }, 1: { hero: 'seat', seat: 'holdup', where: CHAIR, R: 'shard' }, 2: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' }, 3: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' }, 4: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' }, 5: { id: 'edmund', seat: 'knot', where: BENCH, both: 'whipend' } },
   'p2.anchor_home.1': { 1: { hero: 'whip_give', also: { id: 'sera', way: 'whip_take' } } },   // his whip, the handle in her hand (game/rope.js Belt draws it from fist to fist)
-  'tower.crack': { 1: { id: 'elise', way: 'catch', free: true } },   // she lets go of the rope, turns to him and stretches out her hand
   'p2.hill_past': { 0: { id: 'sister_watch', way: 'watch', R: 'roadbell' }, 1: { id: 'sister_watch', way: 'watch', R: 'roadbell' }, 2: { id: 'sister_watch', way: 'watch_give', R: 'roadbell' } },   // (the same words in 'sister.watch' count as this page) the bell she asks him to hang up; the lantern in her other fist is her own
   'keeper.greets': { 4: { id: 'keeper', way: 'offer', R: 'chisel' } },   // (the same words stand in both variants of the talk: the first one's number counts)
   'return.first': { 3: { id: 'alberto', way: 'book', both: 'book' } },
   'sera.square.now': { 0: { id: 'sera', way: 'own', both: 'linen', of: '!fell' } },
-  'tower.crack': { 1: { hero: 'reach' }, 3: { hero: 'reach' } },
+  'tower.crack': { 1: { hero: 'reach', also: { id: 'elise', way: 'catch', free: true } }, 3: { hero: 'reach' } },
   'p2.table_past': { 3: { id: 'sister_young', seat: 'knot', both: 'cord' }, 4: { hero: 'seat', seat: 'knot', both: 'cord' } },   // "this knot keeps coming undone" - "give it here": there was nothing in anybody's hands
 };
 const LAMP = (k) => ({ L: [0.31, 1.32 * k, 0.33 * k], aimL: [[-0.12, 0.02, 0.99], [0, -1, 0]], poleL: [1, -0.75, 0] });
