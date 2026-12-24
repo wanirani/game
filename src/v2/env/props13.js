@@ -178,7 +178,8 @@ Object.assign(PROPS, {
    * three sacks tied with cord, a basket of turnips, straw. { h (default 104, the size of all), seed }. About 640 triangles.
    */
   cart(G, x, y, z, o = {}) {
-    const f = (o.h ?? 104) / 104, sd = o.seed ?? Math.round(x) % 83, H = (i, j = 0) => hash(sd + i * 1.7, j * 2.9 + 4), K = (v) => [v, v, v], R = 28 * f, ax = x - 22 * f, ay = y + R + 1.4, th = -0.115, cs = Math.cos(th), sn = Math.sin(th);
+    const sd = o.seed ?? Math.round(x) % 83; x -= 18 * (o.h ?? 104) / 104;   // (12-24: with its shafts it reached 64 to the left and 100 to the right of its place, while what stops the hero lies evenly about it)
+    const f = (o.h ?? 104) / 104, H = (i, j = 0) => hash(sd + i * 1.7, j * 2.9 + 4), K = (v) => [v, v, v], R = 28 * f, ax = x - 22 * f, ay = y + R + 1.4, th = -0.115, cs = Math.cos(th), sn = Math.sin(th);
     const P = (px, py, pz) => { const a = px * f + (x - ax), b = py * f - R; return [ax + a * cs - b * sn, ay + a * sn + b * cs, z + pz * f]; }, V = (a, b, c) => [a * cs - b * sn, a * sn + b * cs, c], W = { tint: [0.92, 0.75, 0.58], vary: 0.2 }, D = { tint: [0.72, 0.57, 0.45], vary: 0.2 };   // P: a place on the cart (origin: the ground under its middle), leaning
     const L0 = -64, L1 = 38, zf = -25, zb = 25, by = 37;
     // the bed: what is seen of its floor, the inner sides, then the boards of the near side between their stakes
