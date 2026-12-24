@@ -1,2 +1,16 @@
 - 16:21 UTC started; reading (time box 100 min: to 18:00)
 - 16:25 films4b.js (new, taken in by films.js and films2.js), threeline.js (new: the whip from fists to wrist + the burning chain); first trial of chain_takes
+
+## FOR HOLD (written 16:32; new lines are added below, never changed silently)
+1. **storyhost.js `SHOTS`: a film plays only if its name has a row there** (api.camera: `H.shot = SHOTS[shot] ?? null`, no row = `dir.shot(null)`). None of the 13 names of rows 51 to 93 has one. Please add behind `gate_held_up` (the rig is only the fallback when a film cannot be made):
+```js
+  // PIECE 4, rows 51 to 93 (films4b.js has the films; these are the rigs behind them)
+  chain_takes: { pitch: 0.2, dist: 420, lookY: 80, at: [1430, 2300], yaw: 0, tallK: 0 }, ember_shown: { pitch: 0.12, dist: 300, lookY: 90, at: [1400, 2150], yaw: 0, tallK: 0 },
+  hammer_passed: { pitch: 0.12, dist: 320, lookY: 90, yaw: 0, tallK: 0 }, last_stroke: { pitch: 0.12, dist: 420, lookY: 100, at: [1500, 2120], yaw: 0, tallK: 0 },
+  shield_under: { pitch: 0.12, dist: 420, lookY: 100, yaw: 0, tallK: 0 }, bare_face: { pitch: 0.1, dist: 300, lookY: 80, yaw: 0, tallK: 0 }, captain_rests: { pitch: 0.12, dist: 320, lookY: 70, yaw: 0, tallK: 0 },
+  osvin_rings: { pitch: 0.1, dist: 420, lookY: 110, at: [1700, 2320], yaw: 0, tallK: 0 }, osvin_stone: { pitch: 0.2, dist: 320, lookY: 50, at: [1840, 2320], yaw: 0, tallK: 0 },
+  anchor_hammer: { pitch: 0.1, dist: 480, lookY: 120, at: [1700, 2330], yaw: 0, tallK: 0 }, hammer_rings: { pitch: 0.12, dist: 320, lookY: 80, yaw: 0, tallK: 0 }, inn_five: { pitch: 0.2, dist: 420, lookY: 70, yaw: 0, tallK: 0 }, asleep: { pitch: 0.12, dist: 360, lookY: 70, yaw: 0, tallK: 0 },
+```
+2. **The picture of the hold.** `chain_takes` sets `H.dir.stays = true`: its last picture then stays through p4.chain and through your hold until you call the camera away (`camera null`, `api.camera(null)` or `H.dir.shot(null, 0)`). Do not call the camera while the button is held.
+   The three men in one line are one object, `H.dir.line3` (threeline.js, null when the film could not be made: always ask `H.dir.line3?.live`):
+   `line3.slide(px)` moves smith AND hunter together towards the furnace (the film uses about 25 px of the 40; the hold has 15 left); `line3.slack = 0..1` 0 the whip is taut, 1 it has slipped and hangs; `line3.heat = 0..1` how white the chain burns (1 at the start). `line3.tick(dt)` runs by itself. You write numbers, it draws. Nothing of it needs a call when the hold ends: taking the camera away clears it.

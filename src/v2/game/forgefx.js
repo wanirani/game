@@ -9,6 +9,7 @@
 import { E, Q as K } from '../fx/engine.js';
 import { SPR } from '../fx/sprites.js';
 import { feel } from '../feel/index.js';
+import { pieceOf } from './piece.js';
 import { HURT_RIM_T } from '../fx/feel.js';
 import { PRESET_IDS } from '../fx/presets.js';
 
@@ -43,7 +44,7 @@ class Fire { constructor(q, W) { this.q = q; this.a = 0.5; this.a = 0; this.hot 
 
 export class ForgeFx {
   constructor(sc) {
-    this.sc = sc; this.pot = { x: 0, y: 0, z: 0, r: 120, c: L_FIRE, i: 0 }; this.pot.i = 0.5; this.pot.i = 0;
+    this.sc = sc; this.p4on = false; this.pot = { x: 0, y: 0, z: 0, r: 120, c: L_FIRE, i: 0 }; this.pot.i = 0.5; this.pot.i = 0;
     this.kneeOn = false; this.scrOn = false; this.on = false; this.foes = []; this.fires = []; this.S = null; this.smith = null;
     this.chain = { on: 0.5, x: 0.5, y: 0.5, z: 0.5, px: 0.5, py: 0.5, pz: 0.5, st: '', fade: 0.5, lane: 0.5, lx: 0.5, lz: 0.5, ldx: 0.5, ldz: 0.5, len: 0.5, gy: 0.5, k: 0.5 }; this.chain.on = this.chain.fade = this.chain.lane = 0;
     this.wall = { t: -1.5, x: 0.5, y: 0.5, z: 0.5, dx: 0.5, dz: 0.5, life: 0.5, run: 0.5, n: 0, k: 0.5, auto: true }; this.wall.t = -1; this.flare = 0.5; this.flare = 0; this.cap = null; this.rimK = 0.5; this.rimK = 0; this.ringR = new Float64Array(2); this.scr = 0.5; this.scr = 0; this.gi = null; this.lim = 0; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.dx = 0.5; this.dz = 0.5; this.ax = new Float64Array(3);
@@ -55,7 +56,7 @@ export class ForgeFx {
     const sc = this.sc, S = sc.sim; this.release(); if (!S) return; this.S = S; for (const e of S.enemies ?? NO) this._see(e);
     for (const q of S.mv?.flames ?? NO) { const f = new Fire(q, sc.W); this.fires.push(f); sc.W.lights?.push(f.row); }
     this.cap = S.cap ?? null; this.on = this.foes.length > 0 || this.fires.length > 0 || this.cap !== null || S.bran !== undefined && S.kit?.id === 'bran';
-    if (sc.host?.piece >= 4 && sc.W.lights) { sc.W.lights.push(this.pot); }
+    this.p4on = pieceOf() >= 4; if (this.p4on && sc.W.lights) sc.W.lights.push(this.pot);   // (by the page's piece, not by the story's host: a test page has no host)
     if (sc.amb?.anvil) sc.amb.anvil.onStroke = this.stroke ??= (who, n, level) => this._stroke(level);
   }
   _see(e) { if (e.kind === 'ember_knight' || e.kind === 'chain_smith' || e.kind === 'gareth') this.foes.push(new Foe(e)); }
@@ -124,7 +125,7 @@ export class ForgeFx {
   }
   // ───────── tick ─────────
   tick(dt) {
-    const S = this.sc.sim, fx = this.sc.fx; if (this.S !== S || dt <= 0 || !fx || !S) return; if (this.wall.t >= 0) this._wallTick(dt, S); if (this.pot.i > 0 || this.sc.host?.piece >= 4) this._potTick(S); if (!this.on) { if (S.enemies.length > this.lim) { for (let i = this.lim; i < S.enemies.length; i++) this._see(S.enemies[i]); this.lim = S.enemies.length; if (this.foes.length > 0) this.on = true; } return; }
+    const S = this.sc.sim, fx = this.sc.fx; if (this.S !== S || dt <= 0 || !fx || !S) return; if (this.wall.t >= 0) this._wallTick(dt, S); if (this.p4on) this._potTick(S); if (!this.on) { if (S.enemies.length > this.lim) { for (let i = this.lim; i < S.enemies.length; i++) this._see(S.enemies[i]); this.lim = S.enemies.length; if (this.foes.length > 0) this.on = true; } return; }
     if (fx.iron === 1) { fx.iron = 0; fx.playAt(PRESET_IDS['iron.dull'], this.bx, this.by, this.bz, -this.dx, -this.dz, 1, this.bx, this.by, this.bz); } else if (fx.iron === 2) fx.iron = 0;
     const F = fx.particles, L = this.foes; for (let i = 0; i < L.length; i++) this._foeTick(L[i], dt, S, F, fx);
     this._chainTick(dt, S); if (this.fires.length > 0) for (let i = 0; i < this.fires.length; i++) this._fireTick(this.fires[i], dt, S, F, fx);

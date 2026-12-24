@@ -7,6 +7,8 @@
 // It lives as long as the director keeps the picture (dir.stays, stagecam.js). Nothing is allocated per frame.
 import { WhipRenderer } from '../whip/render.js';
 import { TRAIL_N } from '../whip/sim.js';
+import { E } from '../fx/engine.js';
+import { SPR } from '../fx/sprites.js';
 
 /** where the chain comes from: the furnace's mouth (world/forge.js: the furnace stands at 1500, 2860 and is 420 wide) */
 export const MOUTH = [1500, 58, 2592];
@@ -20,6 +22,7 @@ class Line {
   constructor(n, sides, sub) { this.n = n; this.sub = sub; this.sides = sides; this.mode = 'rope'; this.flash = 0; this.glow = 0; this.glowCol = [0, 0, 0]; this.taut = 0; this.time = 0; this.spin = 0.6; this.trailW = 0; this.trailLive = 0; this._arc = false; this.p = new Float32Array(n * 3); this.hist = new Float32Array(TRAIL_N * 4); this.grip = { x: 0.5, y: 0.5, z: 0.5 }; this.root = { dx: 0.5, dy: 0.5, dz: 0.5 }; this.pg = new Float64Array(6); }
   drawn(a, tmp) { tmp.set(this.p); return tmp; }
 }
+const EMB = E({ sprite: SPR.EMBER, n: 2, shape: 3, rad: 9, h: [0, 8], speed: [14, 60], drag: 0.8, grav: -50, life: [0.4, 0.9], size: [2.6, 4.8], c0: [3.4, 1.5, 0.35, 1], c1: [1.6, 0.25, 0.04, 0], min: 1 });   // embers off the chain
 const A = [0, 0, 0], B = [0, 0, 0], C = [0, 0, 0];
 
 export class ThreeLine {
@@ -29,7 +32,7 @@ export class ThreeLine {
   get lent() { return this.live; }
   on(p) {
     const sc = this.sc; if (sc.rope !== this) { this.was = sc.rope; sc.rope = this; } this.p = p; this.slack = 0; this.heat = 1; const gl = sc.glr?.webgl2 ? sc.glr.gl : null;
-    if (this.wr === null && gl) { try { this.wr = new WhipRenderer(gl, { glow: false, trail: false, minPx: 2 }); this.cr = new WhipRenderer(gl, { glow: false, trail: false, minPx: 2, tone: [1, 0.42, 0.1], rim: 0 }); } catch (e) { console.warn('[v2g] the line of three is not drawn:', String(e?.message ?? e)); } }
+    if (this.wr === null && gl) { try { this.wr = new WhipRenderer(gl, { glow: false, trail: false, minPx: 2 }); this.cr = new WhipRenderer(gl, { glow: false, trail: false, minPx: 2, tone: [1, 0.2, 0.035], rim: 0 }); } catch (e) { console.warn('[v2g] the line of three is not drawn:', String(e?.message ?? e)); } }
   }
   hang() {}
   off() { const sc = this.sc; if (sc.rope === this) { sc.rope = this.was; sc._whipReset = true; } this.was = null; this.p = null; }
@@ -40,8 +43,9 @@ export class ThreeLine {
   }
   /** sparks at the soles, embers off the chain (the film's and the hold's tick) */
   tick(dt) {
-    this.t += dt; const fx = this.sc.fx, p = this.p; if (!fx || p === null || (this.dust -= dt) > 0) return; this.dust = 0.11; const k = Math.random();
-    try { this.sc.host.api.fx('iron.dull', { x: p.x + (MOUTH[0] - p.x) * k, y: p.y + 40, z: p.z + (MOUTH[2] - p.z) * k, dx: 0, dz: -1, pow: 0.4 }); } catch { /* no effect */ }
+    this.t += dt; const F = this.sc.fx?.particles, p = this.p; if (p === null) return; const a = p.a3;
+    if (a.asset.clips.push && a.anim.cur?.name === 'push') a.anim.t = 0.42 + 0.1 * Math.sin(this.t * 5) + 0.03 * Math.sin(this.t * 31);   // he holds against it: the lean of a push, trembling
+    if (!F || (this.dust -= dt) > 0) return; this.dust = 0.07; const k = 0.1 + 0.9 * Math.random(); F.emit(EMB, p.x + (MOUTH[0] - p.x) * k, p.y + 50, p.z + (MOUTH[2] - p.z) * k, 0, 1, 0, 1, p.y);
   }
   draw(w, hgt) {
     const sc = this.sc; if (!this.live) { this.off(); return; } const p = this.p, a = p.a3, h = sc.heroA; if (this.wr === null || !a || !h) return; this.vp[0] = w; this.vp[1] = hgt; sc.env.viewport = this.vp;
@@ -58,6 +62,12 @@ export class ThreeLine {
       for (let i = 0; i < RING; i++) { const t = i / (RING - 1), an = -t * 12.566, c = Math.cos(an), s = Math.sin(an), o = i * 3; P[o] = M[12] + (ux * c - uz * s) * r * 1.12; P[o + 1] = y0 + 4 - t * 7 + 1.4 * Math.sin(i * 2.9); P[o + 2] = M[14] + (uz * c + ux * s) * r * 1.12; }
       const from = r * 1.05, N = Math.min(FULL, Math.max(1, Math.floor((l - from) / LINK))), st = (l - from) / N; let o = RING * 3; for (let i = 0; i < FULL; i++) { const j = Math.min(i, N - 1), v = j & 1, w0 = from + j * st, u0 = j / N, sag = 7 * 4 * u0 * (1 - u0), x = M[12] + dx * w0, y = y0 + dy * w0 - sag, z = M[14] + dz * w0;
         for (let q = 0; q < PER; q++) { const s = i < N ? PU[q] * st : st, c = i < N ? PV[q] * 4.6 : 0; P[o++] = x + dx * s + (v ? 0 : -uz * c); P[o++] = y + dy * s + (v ? c : 0); P[o++] = z + dz * s + (v ? 0 : ux * c); } }
-      L.time += 1 / 60; const cr = this.cr, b = this.heat * (1 + 0.08 * Math.sin(this.t * 23)); cr.tint[0] = 3.4 * b; cr.tint[1] = 2.6 * b; cr.tint[2] = 1.7 * b; cr.draw(L, sc.env, 1); }
+      L.time += 1 / 60; const cr = this.cr, b = this.heat * (1 + 0.08 * Math.sin(this.t * 23)); cr.tint[0] = 3.6 * b; cr.tint[1] = 1.7 * b; cr.tint[2] = 1.1 * b; cr.draw(L, sc.env, 1); }
   }
+}
+
+/** nothing in the hunter's hand: while it stands in the scene's place for a rope his whip is not drawn (a film in which he holds something else). emptyHand(sc) -> a function that gives the place back */
+export function emptyHand(sc) {
+  const was = sc.rope, N = { who: null, lent: true, belt: null, on() {}, off() {}, hang() {}, draw() {}, release() { was?.release(); } }; sc.rope = N;
+  return () => { if (sc.rope === N) { sc.rope = was; sc._whipReset = true; } };
 }
