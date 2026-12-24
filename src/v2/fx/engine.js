@@ -52,7 +52,7 @@ const PF = 22, PB = PF * 4;   // 인스턴스당 float 22개 = 88바이트
 const P_VS = `#version 300 es
 layout(location=0) in vec4 aP; layout(location=1) in vec4 aV; layout(location=2) in vec4 aS; layout(location=3) in vec4 aM;
 layout(location=4) in vec4 aF; layout(location=5) in vec4 aC0; layout(location=6) in vec4 aC1; layout(location=7) in vec2 aCorner;
-uniform mat4 uVP; uniform vec3 uRight; uniform vec3 uUp; uniform vec3 uFwd; uniform vec4 uTG; uniform vec4 uProt[4];
+uniform mat4 uVP; uniform vec3 uRight; uniform vec3 uUp; uniform vec3 uFwd; uniform vec4 uTG; uniform vec4 uProt[4]; uniform vec4 uMoon; uniform vec2 uMK;   // the moon of the great blow (centre, radius · how far it stands, how far toward the eye it covers the place): a flame it covers is not painted over it
 out vec2 vUV; out vec4 vCol; out float vAdd; out float vTone; out float vH;
 void main() {
   float age = uTG.x - aP.w; float k = age / aV.w;
@@ -99,6 +99,7 @@ void main() {
     }
   }
   a *= mix(1.0, dim, smoothstep(10.0, 34.0, size));
+  if (si > 15.5 && uMK.x > 0.01) { vec4 pc = uVP * vec4(p, 1.0), mc = uVP * vec4(uMoon.xyz, 1.0); vec2 rr = uMoon.w * vec2(length(vec3(uVP[0].x, uVP[1].x, uVP[2].x)), length(vec3(uVP[0].y, uVP[1].y, uVP[2].y))) / mc.w; a *= 1.0 - uMK.x * step(mc.w - uMK.y + 6.0, pc.w) * (1.0 - smoothstep(0.96, 1.12, length((pc.xy / pc.w - mc.xy / mc.w) / rr))); }
   vAdd = aF.x; vCol = vec4(col.rgb * mix(1.0, uTG.y, aF.x), a);
   if (si > 15.5) {   // frame: aS.z (this particle's random angle) picks the first frame and whether it is mirrored; aS.w = frames per second
     float rr = aS.z * 0.159155; float fr = si < 16.5 ? mod(floor(rr * 16.0) + floor(age * aS.w), 16.0) : 16.0 + min(floor(k * 8.0), 7.0);
@@ -141,7 +142,7 @@ export class Particles {
     this.data = new Float32Array(maxCap * PF); this.u8 = new Uint8Array(this.data.buffer);
     this.death = new Float32Array(maxCap); this.area = new Float32Array(maxCap);
     this.head = 0; this.tail = 0; this.count = 0; this.dirtyA = 0; this.dirtyN = 0;
-    this.liveArea = 0; this.scale = 1; this.gov = 1; this.angle = 0; this.fr = new Float64Array([0, 1, 0.4, 0]); this._u = new Float32Array(4);   // fr = 프레임 값 [시간, 밝기, 가림 최소 알파, 효과 dt] — 엔진이 같은 배열을 나눠 쓴다 (객체 필드에 실수를 쓰지 않으려고)
+    this.liveArea = 0; this.scale = 1; this.gov = 1; this.angle = 0; this.fr = new Float64Array([0, 1, 0.4, 0]); this._u = new Float32Array(4); this.moon = new Float32Array(4); this.moonK = new Float32Array(2);   // moon, moonK = the moon of the great blow (game/ultshow.js _veiled) · fr = 프레임 값 [시간, 밝기, 가림 최소 알파, 효과 dt] — 엔진이 같은 배열을 나눠 쓴다 (객체 필드에 실수를 쓰지 않으려고)
     this.spawned = 0; this.dropped = 0; this.drawn = 0; this.draws = 0;
     this.src = new Uint8Array(maxCap); this.tag = 0;   // FX3: who asked for each particle (SRC below; the engine's door sets `tag` around a preset) - read only by measureView()
     this.pr = program(gl, P_VS, P_FS, 'particles');
@@ -243,7 +244,7 @@ export class Particles {
     gl.useProgram(this.pr.p); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uRight, cam.right); gl.uniform3fv(u.uUp, cam.up); gl.uniform3fv(u.uFwd, cam.fwd);
     const U = this._u, fr = this.fr; U[0] = fr[0]; U[1] = fr[1]; U[2] = fr[2]; U[3] = 0;   // uniform4f 에 실수를 넘기면 숫자 상자가 생긴다 → 배열로
-    gl.uniform4fv(u.uTG, U); gl.uniform4fv(u.uProt, protect);
+    gl.uniform4fv(u.uTG, U); gl.uniform4fv(u.uProt, protect); gl.uniform4fv(u.uMoon, this.moon); gl.uniform2fv(u.uMK, this.moonK);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.atlas);
     const n1 = Math.min(this.count, this.cap - this.tail);
     this._point(this.tail); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n1); this.draws++;

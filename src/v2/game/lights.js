@@ -162,8 +162,8 @@ export class LightsLayer {
   glows(b, tx, tz) {
     if (this.n === 0) return; const sc = this.sc, g = sc.spr.glow, L = this.lits, K = this.K, t = sc.sim.time, bare = !sc.fx;
     for (let i = 0; i < this.n; i++) {
-      const q = L[i], k = K[i]; if (k <= 0.004 || q.kind !== 'candle' || this._far(q, tx, tz)) continue; const C = LOOK.halo, f = (0.92 + 0.08 * Math.sin(t * 11 + i * 1.7)) * (1 - 0.35 * q.bend);
-      this._face(q.x + 3 * q.bend, q.y + 7, q.z - 4, LOOK.haloR * k * f, LOOK.haloR * k * f); Q[0] = C[0]; Q[1] = C[1]; Q[2] = C[2]; Q[3] = C[3] * k * f; Q[4] = 0.7; b.quadC(P, g, Q, 0, 0, 12);
+      const q = L[i], k = K[i]; if (k <= 0.004 || q.kind !== 'candle' || this._far(q, tx, tz)) continue; const C = LOOK.halo, f = (0.92 + 0.08 * Math.sin(t * 11 + i * 1.7)) * (1 - 0.35 * q.bend), hd = sc.ult.on ? sc.ult.hid(q.x, q.y, q.z) : 1;
+      this._face(q.x + 3 * q.bend, q.y + 7, q.z - 4, LOOK.haloR * k * f, LOOK.haloR * k * f); Q[0] = C[0]; Q[1] = C[1]; Q[2] = C[2]; Q[3] = C[3] * k * f * hd; Q[4] = 0.7; b.quadC(P, g, Q, 0, 0, 12);
       if (bare) { this._face(q.x + 5 * q.bend, q.y + 6, q.z - 5, 4.2, 9 * f); Q[0] = 1.9; Q[1] = 1.5; Q[2] = 0.9; Q[3] = 0.95 * k; b.quadC(P, g, Q, 0, 0, 13); }   // (no effect engine: WebGL1)
     }
     this.rose.glows(b, tx, tz, g);

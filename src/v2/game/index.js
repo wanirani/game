@@ -1634,11 +1634,11 @@ export default class V2Game extends Scene {
     if (this.wins) writeWindows(b, this.wins.air, c.tx, c.tz);   // LIGHT: the shafts
     for (let n = 0; n < G.length; n++) {
       const s = G[n]; if (Math.abs(s.x - c.tx) > 1700 || s.z - c.tz < -700 || s.z - c.tz > 2600) continue;
-      const k = s.flicker ? 0.9 + 0.12 * Math.sin(t * 13 + s.x) + 0.06 * Math.sin(t * 31 + s.z) : 1;
+      const k = s.flicker ? 0.9 + 0.12 * Math.sin(t * 13 + s.x) + 0.06 * Math.sin(t * 31 + s.z) : 1, hd = this.ult.on ? this.ult.hid(s.x, s.y, s.z) : 1; if (hd < 0.02) continue;   // (a fire behind the moon of the great blow is not painted over it)
       for (let j = 0; j < 2; j++) {
         const rr = s.r * k * (j ? 2.6 : 1);
         for (let i = 0; i < 4; i++) { const su = i === 0 || i === 3 ? -rr : rr, sv = i < 2 ? -rr : rr; P[i * 3] = s.x + R[0] * su + U[0] * sv; P[i * 3 + 1] = s.y + R[1] * su + U[1] * sv; P[i * 3 + 2] = s.z + R[2] * su + U[2] * sv; }
-        QC[0] = s.c[0]; QC[1] = s.c[1]; QC[2] = s.c[2]; QC[3] = j ? 0.2 : 0.8; QC[4] = 0.6; b.quadC(P, g, QC, 0, 0, 14);
+        QC[0] = s.c[0]; QC[1] = s.c[1]; QC[2] = s.c[2]; QC[3] = (j ? 0.2 : 0.8) * hd; QC[4] = 0.6; b.quadC(P, g, QC, 0, 0, 14);
       }
     }
     if (!this.fx) {

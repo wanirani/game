@@ -53,7 +53,15 @@ export class UltShow {
   }
   /** with a new effect engine (an area, a tier, a context that came back) */
   make() { const fx = this.sc.fx; if (this.look) { try { if (fx && fx.gl === this.look.gl && !fx.gl.isContextLost()) this.look.dispose(); } catch { /* the old context is gone */ } } this.look = null; this.stop(); if (!fx || !fx.gl) return; try { this.look = new UltLook(fx.gl, fx.tex); } catch (e) { console.warn('[v2g] the great blow is not drawn:', String(e?.message ?? e)); } }
-  stop() { this.on = false; this.bt = -1; this.camOn = false; this.cut = 0; if (this.look) this.look.clear(); }
+  stop() { this.on = false; this.bt = -1; this.camOn = false; this.cut = 0; if (this.look) this.look.clear(); this._veiled(); }
+  /** the flames are told where the moon stands (fx/engine.js uMoon): those behind it are not painted over it */
+  _veiled() { const P = this.sc.fx?.particles; if (!P) return; if (!this.on || this.look === null) { P.moonK[0] = 0; return; } const S = this.look.S; P.moon.set(S.moon); P.moonK[0] = S.moonK[1] * (1 - ss(0.05, 0.45, S.brk)); P.moonK[1] = S.depth; }
+  /** the same for a lamp's halo at (x, y, z), which is laid down by the CPU -> how much of it is seen (1 = all) */
+  hid(x, y, z) {
+    if (!this.on || this.look === null) return 1; const S = this.look.S, M = S.moon, k = S.moonK[1] * (1 - ss(0.05, 0.45, S.brk)); if (k < 0.01) return 1;
+    const E0 = this.sc.eye, F = this.sc.camF, ax = x - E0[0], ay = y - E0[1], az = z - E0[2], bx = M[0] - E0[0], by = M[1] - E0[1], bz = M[2] - E0[2], w = ax * F[0] + ay * F[1] + az * F[2], m = bx * F[0] + by * F[1] + bz * F[2]; if (w < m - S.depth + 6) return 1;
+    const q = m / w, dx = ax * q - bx, dy = ay * q - by, dz = az * q - bz; return 1 - k * (1 - ss(0.96, 1.2, Math.sqrt(dx * dx + dy * dy + dz * dz) / M[3]));
+  }
   play(name, pos, vol = 1, rate = 1) { try { return feel.play(name, pos, vol, rate); } catch { return null; } }
   // ───────── the rules' event ─────────
   event(h, kind, i, e, x, y, z) {
@@ -222,7 +230,7 @@ export class UltShow {
   behind(x, z) { return this.on && (x - this.x) * this.vx + (z - this.z) * this.vz > this.mD - 10 ? 1 - ss(0.2, 0.7, this.dk) : 1; }
   /** the edge of light of one body (index.js _chars): R = what it would have worn */
   rimOf(e, R, warn) { if (!this.on || !(this.dk > 0.02) || warn) return R; return this.rim; }
-  under(a, vp, eye) { if (!this.on) return 0; if (!this.look) { this.dk = 0; this._step(vp); return 0; } const sc = this.sc; this._state(a, vp); this._step(vp); return this.look.under(vp, eye, sc.camR, sc.camU, sc.camF); }
+  under(a, vp, eye) { if (!this.on) return 0; if (!this.look) { this.dk = 0; this._step(vp); return 0; } const sc = this.sc; this._state(a, vp); this._step(vp); this._veiled(); return this.look.under(vp, eye, sc.camR, sc.camU, sc.camF); }
   over(a, vp, eye) { if (!this.look) return 0; if (!this.on) { if (this.bt < 0) return 0; this._small(a); } return this.look.over(this.on ? this.vp : vp, eye, this.sc.camR); }
   /** every program, buffer and texture of it is drawn once while the area loads: the first press costs nothing */
   warm(end) {
