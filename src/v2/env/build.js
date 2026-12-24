@@ -125,8 +125,25 @@ function compileEnv0(S, { cull = true, fold, flames = false } = {}) {
   for (const m of out.meshes) { const c = per[m.chunk] ?? (per[m.chunk] = { tris: 0, bytes: 0, draws: 0 }); c.tris += m.count / 3; c.bytes += m.data.byteLength; c.draws++; }
   W.env = { meshes: out.meshes, bounds: out.bounds, fx: G.fx, decals: (S.decals ?? []).map((d) => (S.wear && d.k === 'puddle' && ((d.x + d.z) & 32) ? { ...d, rx: -d.rx } : d)), stats: { tris: out.tris, bytes: out.meshes.reduce((a, m) => a + m.data.byteLength, 0), chunks: per, textures: [...new Set(out.meshes.map((m) => m.tex))], props: propTris, folds } };
   W.stats = { ...W.stats, bTris: W.stats.tris, tris: out.tris, boxes: W.boxes.length };
+  haloEnds(W);
   uniformBoxes(W);
   return W;
+}
+/**
+ * The wide halo of a lamp (2.6 x its radius, index.js _glows) is a flat picture that faces the camera: beside a wall that runs away from the camera it went through the wall and
+ * a strip of light stood in the room behind it with a hard edge. x0 / x1 = where the halo has to end: the far face of the nearest wall on each side (nothing changes on the lamp's own side).
+ */
+export function haloEnds(W) {
+  const walls = W.boxes.filter((b) => !b.inv && b.part?.t === 'wall' && b.z1 - b.z0 >= 60);
+  for (const g of W.env.fx.glows) {
+    const R = g.r * 2.6 * 1.08; let x0 = -1e9, x1 = 1e9;
+    for (const b of walls) {
+      if (g.z < b.z0 || g.z > b.z1 || b.y0 > g.y || (b.part.y ?? 0) + b.part.h < g.y + 0.35 * R) continue;   // (a low wall: the halo stands over it, no cut)
+      if (b.x0 >= g.x - 2 && b.x1 < g.x + R && b.x1 < x1) x1 = b.x1;
+      if (b.x1 <= g.x + 2 && b.x0 > g.x - R && b.x0 > x0) x0 = b.x0;
+    }
+    g.x0 = x0; g.x1 = x1;
+  }
 }
 /**
  * Every collision box gets the same keys in the same order (requests.md, core-verify): the boxes came in five shapes, so groundAt / moveXZ read

@@ -78,6 +78,7 @@ const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);   // Math.hypot m
 const wrapPi = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 const PX = new Uint8Array(4);
 const LQ = new Float64Array(5), QC = new Float64Array(5), SQ = new Float64Array(6);   // PERF: what _lay, quadC and _shadow are given
+const HU = { u0: 0.5, v0: 0.5, u1: 0.5, v1: 0.5 };   // the part of the glow's picture that is left when a wall cuts the halo (_glows)
 // The whip module (src/v2/whip, another lane's folder) calls Math.hypot about 40 times per tick and per drawn frame; V8's built-in makes a
 // temporary array per call (measured in the page: 25-45 KB of garbage per frame). While the whip's own code runs, the scene lends it a
 // plain square-root version (same result for the 2 and 3 finite arguments the module passes) and puts the built-in back right after.
@@ -1635,10 +1636,12 @@ export default class V2Game extends Scene {
     for (let n = 0; n < G.length; n++) {
       const s = G[n]; if (Math.abs(s.x - c.tx) > 1700 || s.z - c.tz < -700 || s.z - c.tz > 2600) continue;
       const k = s.flicker ? 0.9 + 0.12 * Math.sin(t * 13 + s.x) + 0.06 * Math.sin(t * 31 + s.z) : 1, hd = this.ult.on ? this.ult.hid(s.x, s.y, s.z) : 1; if (hd < 0.02) continue;   // (a fire behind the moon of the great blow is not painted over it)
+      const el = R[0] > 0.3 && s.x0 > -1e8 ? (s.x - s.x0) / R[0] : 1e9, er = R[0] > 0.3 && s.x1 < 1e8 ? (s.x1 - s.x) / R[0] : 1e9;   // it ends at the far face of a wall beside it (build.js haloEnds)
       for (let j = 0; j < 2; j++) {
-        const rr = s.r * k * (j ? 2.6 : 1);
-        for (let i = 0; i < 4; i++) { const su = i === 0 || i === 3 ? -rr : rr, sv = i < 2 ? -rr : rr; P[i * 3] = s.x + R[0] * su + U[0] * sv; P[i * 3 + 1] = s.y + R[1] * su + U[1] * sv; P[i * 3 + 2] = s.z + R[2] * su + U[2] * sv; }
-        QC[0] = s.c[0]; QC[1] = s.c[1]; QC[2] = s.c[2]; QC[3] = (j ? 0.2 : 0.8) * hd; QC[4] = 0.6; b.quadC(P, g, QC, 0, 0, 14);
+        const rr = s.r * k * (j ? 2.6 : 1), ra = rr < el ? rr : el, rb = rr < er ? rr : er, cut = ra < rr || rb < rr;
+        for (let i = 0; i < 4; i++) { const su = i === 0 || i === 3 ? -ra : rb, sv = i < 2 ? -rr : rr; P[i * 3] = s.x + R[0] * su + U[0] * sv; P[i * 3 + 1] = s.y + R[1] * su + U[1] * sv; P[i * 3 + 2] = s.z + R[2] * su + U[2] * sv; }
+        if (cut) { const um = (g.u0 + g.u1) / 2, ud = (g.u1 - g.u0) / 2; HU.u0 = um - ud * ra / rr; HU.u1 = um + ud * rb / rr; HU.v0 = g.v0; HU.v1 = g.v1; }
+        QC[0] = s.c[0]; QC[1] = s.c[1]; QC[2] = s.c[2]; QC[3] = (j ? 0.2 : 0.8) * hd; QC[4] = 0.6; b.quadC(P, cut ? HU : g, QC, 0, 0, 14);
       }
     }
     if (!this.fx) {
