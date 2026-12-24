@@ -1038,6 +1038,10 @@ export default class V2Game extends Scene {
         if (kind === 'shot') { const el = shotElement(sc.sim, x, y, z); if (sc.fx) { const gy = groundAt(sc.W, x, z, y + 20); shotImpact(sc.fx, el, x, y, z, Number.isFinite(gy) ? gy : y - 50); } sc.pos.x = x; sc.pos.y = y; sc.pos.z = z; try { feel.magic(el.sound, 'impact', sc.pos); } catch { /* no audio */ } }
         else if (kind === 'hit' || kind === 'wisp') sc._fxp('enemy.hurt', x, y, z, 1, 0, kind === 'wisp' ? 0.6 : 1, true);
         else if (kind === 'slam') { sc._fxp('move.land', x, y, z, 1, 0, 1.5, true); sc.fx?.feel.addTrauma(0.12); }
+        else if ((kind === 'parry' || kind === 'guard') && sc.sim.kit.id === 'bran') {   // PIECE 4: the played Bran's shield answers (his rules bring their own sounds, so sfx('parry' | 'guard') never comes)
+          const h = sc.sim.hero, P = kind === 'parry'; sc._fxp('hit.guard', x + h.dirX * 10, y, z + h.dirZ * 10, h.dirX, h.dirZ, P ? 1.4 : 1, true);
+          if (!P || !(sc.sim.time - sc._parryT < 0.9 && sc.sim.time >= sc._parryT)) { if (P) sc._parryT = sc.sim.time; sc.hud.callout?.(h.x + h.dirX * 30, h.y + 118, h.z + h.dirZ * 30, P ? '튕겨냄' : '막음', kind); }
+        }
       },
       number(x, y, z, str, color) { const hh = sc.sim.hero, q = color === '#ff7060' ? (hh.dirX < 0 ? 34 : -34) : 0; number(x + q, y - (q !== 0 ? 6 : 0), z, str, color, false); },   // (MEND2: what he loses stands behind his shoulder, not between him and the mark over the foe before him)
       pull(e) { sc.whipPullE = e; },   // the charged whip caught something: the lash wraps it while it is pulled (WHIP.md 5)

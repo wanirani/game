@@ -45,7 +45,7 @@ export function forge(era = 'now', flags = {}) {
     deco('rosterstone', 450, 0, 1396), solid(330, 1330, 240, 70, 0, 280), L(450, 170, 1240, 520, now ? RED : HONEY, 1.1), L(250, 220, 960, 520, now ? EM : HONEY, 0.7), L(760, 90, 1155, 380, now ? RED : HONEY, now ? 1.2 : 0.8));
 
   // ── R2 west: the passage with the three grates, the hall over the anvil ──
-  add('hub', floor(870, 500, 300, 400), floor(900, 900, 700, 500), wall(834, 500, 36, 400, 'R'), wall(1170, 540, 36, 360, 'LR'), low(1206, 864, 694, 36), wall(860, 900, 40, 180, 'R', { cell: 200 }),
+  add('hub', floor(870, 500, 300, 400), floor(900, 900, 700, 500), wall(834, 500, 36, 400, 'R'), low(1206, 864, 694, 36), wall(860, 900, 40, 180, 'R', { cell: 200 }),
     ...[[960, 590], [1080, 710], [960, 830]].map(([x, z]) => deco('fallgrate', x, 0, z, { w: 170, only: 'frame' })),
     L(1020, 200, 640, 420, now ? EM : HONEY, 0.8), L(1250, 40, 1420, 620, now ? RED : EM, 1.2), L(1080, 240, 1080, 560, now ? [0.75, 0.6, 0.62] : HONEY, 0.7),
     deco('bellframe', 1230, 0, 1352, { w: 130, h: 190 }), solid(1160, 1340, 18, 24, 0, 200), solid(1282, 1340, 18, 24, 0, 200), deco('candles', 1290, 0, 960, { light: { r: 190, i: 1.15, y: 24 } }));
@@ -55,7 +55,7 @@ export function forge(era = 'now', flags = {}) {
     wall(1600, 900, 40, 500, 'L', { h: 300 }), L(990, 120, 1560, 520, EM, 1));
   // the way behind the falling gate
   const G3 = now ? 'fortburnt' : 'lime';
-  add('gateway', floor(1206, 500, now ? 444 : 404, 200), wall(1206, 700, 444, 40, 'F', { mat: G3 }), L(1420, 130, 610, 380, now ? COLD : HONEY, 0.7)); if (!now) add('gateway', wall(1610, 500, 40, 200, 'L', { mat: G3 }));
+  add('gateway', wall(1170, 540, 36, 360, 'LR'), floor(1206, 500, now ? 444 : 404, 200), wall(1206, 700, 444, 40, 'F', { mat: G3 }), L(1420, 130, 610, 380, now ? COLD : HONEY, 0.7)); if (!now) add('gateway', wall(1610, 500, 40, 200, 'L', { mat: G3 }));
 
   // ── R3 the side gate ──
   add('sidegate', floor(900, 100, 650, 400, 0, now ? 'fortburnt' : 'fortstone'), low(864, 64, 726, 36), wall(864, 100, 36, 400, 'R', { mat: G3 }), wall(1550, 64, now ? 100 : 40, 436, now ? 'LR' : 'L', { mat: G3 }),
@@ -156,7 +156,7 @@ export function forge(era = 'now', flags = {}) {
     sec('sidegate', '샛문', 860, 1560, 40, 500, { pitch: 21 * D, dist: 800, minX: 1140, maxX: 1310 }),
     ...(now ? [sec('scale', '저울방', 1640, 2400, 40, 900, { pitch: 23 * D, dist: 860, minX: 1960, maxX: 2040 })] : []),
     sec('hub', '위층 서쪽', 860, 1900, 500, 1460, { pitch: 31 * D, dist: 860, lookY: 20, leadZ: 170, minX: 1020, maxX: 1500 }),
-    sec('furnace', '용광로의 닻', 860, 2150, 1460, 2780, { pitch: 25 * D, dist: 1000, lookY: 80, minX: 1300, maxX: 1700, tallK: 0.2 }),
+    sec('furnace', '용광로의 닻', 860, 2150, 1460, 2780, { pitch: 25 * D, dist: 1000, lookY: 80, minX: 1200, maxX: 1860, tallK: 0.2 }),
     ...(now ? [sec('rail', '위층 동쪽', 1900, 2664, 680, 1552, { pitch: 28 * D, dist: 860, leadZ: 140, minX: 2100, maxX: 2420 }), sec('corridor', '불길 회랑', 2664, 3140, 660, 2440, { dist: 820, minX: 2880, maxX: 2920 }), sec('cooling', '식힘방', 2150, 2664, 1552, 2440, { pitch: 25 * D, dist: 800, minX: 2400, maxX: 2450 })] : []),
   ];
   const H = (x0, x1, z0, z1, ...chunks) => ({ x0, x1, z0, z1, chunks });
@@ -165,6 +165,7 @@ export function forge(era = 'now', flags = {}) {
     H(860, 1600, 40, 500, 'guard', 'rail', 'stairhi', 'corridor', 'cooling', 'furnace', 'deep'),
     H(1600, 2400, 40, 660, 'guard', 'hub', 'rail', 'stairhi', 'corridor', 'cooling', 'furnace', 'deep', 'gatewall'),
     H(1880, 2140, 660, 900, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'cooling', 'furnace'),
+    H(860, 1880, 860, 1460, 'gateway', 'gatewall', 'sidegate', 'scale', 'scalewall', 'stairhi', 'corridor', 'cooling', 'furnace'),   // in the hub itself: the wall of the gateway stands between him and the eye
     H(860, 1900, 500, 1460, 'gatewall', 'sidegate', 'scale', 'scalewall', 'stairhi', 'corridor', 'cooling', 'furnace'),
     H(860, 2150, 1460, 2780, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'cooling'),
     H(2150, 2700, 1557, 2440, 'guard', 'hub', 'sidegate', 'gatewall', 'gateway', 'scale', 'scalewall', 'rail', 'stairhi', 'corridor', 'furnace', 'deep'),

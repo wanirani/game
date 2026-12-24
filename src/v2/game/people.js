@@ -47,7 +47,8 @@ export class People {
   build(sc, area, groundAt) {
     this.release(sc);
     for (const d of area.actors) this.join(sc, area, d, groundAt);
-    this._spots(area, groundAt);
+    this._spots(area, groundAt); this.waits = area.def?.waits ?? null;
+    if (this.waits !== null && this.waits.length > 0) { this.ground = groundAt; let p = this.byId('bran'); if (p === null && sc.cast.assets?.has('bran')) p = this.join(sc, area, { id: 'bran', model: 'bran', x: this.waits[0].x, z: this.waits[0].z, face: this.waits[0].face, pose: 'idle', solid: false, talk: null, when: 'p4_bran_free' }, groundAt); if (p === null) this.waits = null; else { p.wait = null; p.waits = true; } } else this.waits = null;   // PIECE 4: where Bran waits by himself
   }
   /** one person more: a row like those of area.actors (build's own; PIECE 2: the hunter at the chapel's door, duo.js) -> her entry | null */
   join(sc, area, d, groundAt) {
@@ -82,7 +83,7 @@ export class People {
     const W = area.W;
     for (const s of area.interact) {
       const gy = s.y ?? groundAt(W, s.x, s.z, Infinity);
-      this.spots.push({ def: s, id: s.id, x: s.x, y: Number.isFinite(gy) ? gy : 0, z: s.z, r: s.r ?? 60, label: s.label ?? '살핀다', on: true, when: s.when ? String(s.when).replace(/^!/, '') : null, not: String(s.when ?? '')[0] === '!', until: s.until ?? null });
+      this.spots.push({ def: s, id: s.id, x: s.x, y: Number.isFinite(gy) ? gy : 0, z: s.z, r: s.r ?? 60, label: s.label ?? '살핀다', on: true, ok: true, cn: -1, when: s.when ? [s.when] : null, until: s.until ? [s.until] : null });
     }
   }
   release(sc) {
@@ -134,6 +135,15 @@ export class People {
     sc.rope.hang(talk, talk ? dir.cut === true : !has || hero.dead || !hero.onGround || !!hero.act || !!hero.move || !!hero.guard || !!hero.charging || hero.dashT > 0 || hero.hurtT > 0, dt); if (sc.rope.belt) sc.rope.belt.her = H.her;
     if (!talk || (H.hero !== null && !H.belt)) return; const mine = dir.S !== null && dir.S.k === 'hero', n = mine && dir.kindOf === 'say' && dir.actT < 0.7 + dir.len / 24 ? 'belt_talk' : dir.nodT < 0 && dir.nodT > -2.4 && dir.L !== null && dir.L.k === 'hero' ? 'belt_nod' : 'belt_idle'; H.belt = true; H.hero = armsOf(sc.heroA, n);
   }
+  /** PIECE 4: free, not called, not played: Bran stands at the nearest of the area's `waits` whose flag stands; he changes the place only when the hunter is far from it. -> does he wait now? */
+  _wait(sc, p, hero, flag, busy) {
+    const W = this.waits; if (sc.heroId === 'bran' || sc.ally.st !== '' || p.put) return false; let b = null, bd = 1e12;
+    for (let i = 0; i < W.length; i++) { const q = W[i]; if (q.when && !flag(q.when)) continue; const dx = q.x - hero.x, dz = q.z - hero.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = q; } } if (b === null) return false;
+    if (p.wait === null || (p.wait !== b && !busy && (!p.on || (p.x - hero.x) ** 2 + (p.z - hero.z) ** 2 > 250000))) {
+      p.wait = b; p.x = b.x; p.z = b.z; const g = this.ground(sc.W, b.x, b.z, Infinity); p.y = Number.isFinite(g) ? g : hero.y; const f = b.face ?? [0, -1]; p.hx = f[0]; p.hz = f[1]; p.a3.dx = f[0]; p.a3.dz = f[1]; p.pose = 'idle'; p.clip = 'idle'; p.turns = true; p.solid = false; p.fresh = false;
+    }
+    return true;
+  }
   tick(sc, dt, hero, enemies, flag, hidden, busy) {
     const dir = sc.host?.dir; if (dir && dir.d !== this.hand.d) { this.hand.belt = false; this._handed(sc, dir); } this._belt(sc, dir, hero, dt);   // (hand.hero = the hunter's own gesture on this page: stagecam.js _bodies asks for it)
     const L = this.list, tickN = ++this.tickN;
@@ -143,7 +153,8 @@ export class People {
     this.calm = calm;
     let best = null, bd = 1e9, bestSpot = null;
     for (let i = 0; i < L.length; i++) {
-      const p = L[i], ov = hidden ? hidden.get(p.id) : undefined, on = p.scene !== null ? !!dir && dir.mode === 'talk' && p.scene.includes(dir.setKey) : p.duo ? sc.heroId !== p.id : p.id === sc.heroId || (p.id === 'bran' && sc.ally.st !== '') ? false : ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not) && (p.until === null || !flag(p.until));   // a story override (hide / show) wins over `when`
+      const p = L[i], ov = hidden ? hidden.get(p.id) : undefined; let on = p.scene !== null ? !!dir && dir.mode === 'talk' && p.scene.includes(dir.setKey) : p.duo ? sc.heroId !== p.id : p.id === sc.heroId || (p.id === 'bran' && sc.ally.st !== '') ? false : ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not) && (p.until === null || !flag(p.until));   // a story override (hide / show) wins over `when`
+      if (p.waits === true && !on && ov !== 'hide') { if (this._wait(sc, p, hero, flag, busy)) { on = true; p.on = true; } } else if (p.waits === true && on) p.wait = null;
       if (on !== p.on || p.fresh) { const came = on && (!p.on || p.fresh); p.on = on; p.fresh = false; if (came && !p.put) this._stand(sc, p, hero); }   // WORLD-LOOK: where a person stands when shown (STORY2: not one the story has just set down somewhere - storyhost.js putActor)
       if (p.box) p.box.solid = on && p.solid;
       if (!on) continue;
@@ -168,11 +179,11 @@ export class People {
       // pose: visible people every tick when near, every 3rd tick further away, never when off screen
       p.acc += dt;
       if (p.vis && (dist < 700 || (tickN + i) % 3 === 0)) { a3.anim.update(p.acc * p.tempo); p.acc = 0; } else if (!p.vis) p.acc = 0;
-      if (calm && !busy && p.def.talk !== null && !p.comes && dist < REACH + p.r && Math.abs(hero.y - p.y) < 60 && dist < bd) { bd = dist; best = p; bestSpot = null; }
+      if (calm && !busy && p.def.talk !== null && !p.comes && !p.wait && dist < REACH + p.r && Math.abs(hero.y - p.y) < 60 && dist < bd) { bd = dist; best = p; bestSpot = null; }
     }
     const S = this.spots, p4 = sc.host !== null && sc.host.piece >= 4;
     for (let i = 0; i < S.length; i++) {
-      const s = S[i]; if (p4) { const ov = hidden ? hidden.get(s.id) : undefined; s.on = ov ? ov === 'show' : (s.when === null || !!flag(s.when) !== s.not) && (s.until === null || !flag(s.until)); }   // PIECE 4: a hot spot too can be hidden or shown by the story, stand from a flag on, end with one
+      const s = S[i]; if (p4) { const ov = hidden ? hidden.get(s.id) : undefined; if (s.cn !== sc._condN) { s.cn = sc._condN; s.ok = (s.when === null || sc.conds(s.when)) && (s.until === null || !sc.conds(s.until)); } s.on = ov ? ov === 'show' : s.ok; }   // PIECE 4: a hot spot too can be hidden or shown by the story, stand from a condition on, end with one (asked again only when a flag or a finished sequence has changed something)
       if (!s.on || (sc.host?.piece >= 2 && s.def.kind === 'ring' && !ringServes(s.def, hero))) continue;
       const dx = hero.x - s.x, dz = hero.z - s.z, dist = Math.sqrt(dx * dx + dz * dz);
       if (calm && !busy && dist < s.r && Math.abs(hero.y - s.y) < 110 && dist < bd) { bd = dist; best = null; bestSpot = s; }

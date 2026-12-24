@@ -6,3 +6,5 @@
 - 13:54 step 7 first form: tools/v2/chapter5_play.mjs (beats table between two lines BEATS; hands lean/bran/plate/light/ring); --lab 1 plays lab2 with 6 of 6 beats, no help, no page error
 - 14:01 PASS chapter5_play from e_card_r2_open.json through Eshville, the pot, the west, the slab, the yard to ev6_forge_enter: rows 1-25 reached, 0 beats failed, 2 helps (ghosts behind the second fog bank; no route from (135,1164) in west_past), 0 page errors, 397 s
 - 14:04 PASS chapter5_play again from ev6_fog to ev6_slab: 0 helps (order fog_2 before the ghosts; the slab's trigger centre lies in the stone, the bot aims wider)
+- 14:08 PASS piece_open 1,2,4 (0 console errors) · story_check piece 2 and 4 (0 errors, 0 warnings) · 14:14 piece2_saves_check b_dismissed PASS, page errors 0 · call_look check all ok. game_check alloc was cut off by my own 280 s limit (load 12), runs again
+- 14:06 fog: once he is through, the bank between him and the camera goes thin (it hid him); brief read again at 14:04

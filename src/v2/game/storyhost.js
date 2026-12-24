@@ -22,6 +22,7 @@ export const SAVE_KEY = SAVE_KEYS[0];   // place 1
 // story / area music ids -> v1 tracks (assets/audio/music/<id>.m4a)
 const MUSIC = { village_burning: 's01', village_past: 'hub', graveyard_mist: 's02', table_warm: 'inn', ossuary_now: 's03', ossuary_past: 'church', boss_banshee: 'boss', dawn_bell: 'ending',
   hill_now: 's02', hill_past: 'hub', convent_now: 's11', convent_past: 'story', boss_bride: 'boss2' };   // PIECE 2 (s11, story, boss2 join the build with it: tools/v2/workflows/piece2/ship_add.txt)
+const SENT4 = ['rolf', 'ian', 'dit', 'bern', 'loren', 'markus'].map((b) => 'p4_' + b + '_sent');
 Object.assign(MUSIC, { west_now: 'sad', fort_now: 's05', west_past: 'prologue', forge_now: 's15', forge_past: 'smith', boss_gareth: 'boss4' });   // PIECE 4 (chosen from their scores, not heard yet; a track is fetched when an area or a scene names its row, and joins the build with piece 4: tools/v2/workflows/piece4/ship_add.txt)
 // camera shots of the `camera` step (TEXT.shots): what the section rig is bent to while the shot runs - pitch, distance and height; and, for a cut that is a picture of
 // a place (STORY, 11-19): `at: [x, z]` = what the camera looks at instead of the hero (the section's side limits do not hold then), `yaw` = from which side (0 = from
@@ -167,6 +168,8 @@ export class StoryHost {
   locks() { return this.shotLock || this.inputLock; }
   note(kind, a, b) { const S = this.seen; if (S.length < 4000) S.push([kind, a ?? '', b ?? '']); }
   flag(name) { return this.st.flag(name); }
+  /** PIECE 4: how many strokes the hammer in the deep makes: 7 less one for each brother who has gone, 0 once the captain has laid it down (SOUND: feel/anvil.js asks) */
+  strokes() { if (this.piece < 4 || this.st.isDone('ev6_captain')) return 0; let n = 7; for (let i = 0; i < SENT4.length; i++) if (this.st.flag(SENT4[i])) n--; return n; }
   /** every world flag as the story has it now -> the scene's area flags (no rebuild here) */
   worldFlags() { const o = {}, f = this.st.state.flags; for (const n of this.world) o[n] = !!f[n]; return o; }
   /** does this talk key say anything (a dialogue set or a sequence listening to it)? Otherwise the person keeps the neutral line. */
