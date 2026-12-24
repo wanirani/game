@@ -68,7 +68,7 @@ function geometry(tag, m, inset) {
 const outside = (page, inset) => page.evaluate((ins) => {
   const cv = document.getElementById('screen'), c = cv.getContext('2d'), W = cv.width, H = cv.height, k = W / innerWidth;
   const d = c.getImageData(0, 0, W, H).data, l = ins[0] * k, t = ins[1] * k, r = W - ins[2] * k, b = H - ins[3] * k; let n = 0;
-  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { if (x >= l - 1 && x <= r + 1 && y >= t - 1 && y <= b + 1) continue; if (d[(y * W + x) * 4 + 3] > 150) n++; }
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { if (x >= l - 1 && x <= r + 1 && y >= t - 1 && y <= b + 1) continue; const i = (y * W + x) * 4; if (d[i + 3] > 150 && d[i] + d[i + 1] + d[i + 2] > 70) n++; }   // (the banner's dark band spans the whole screen on purpose: a panel or a letter outside would show its light edge)
   return n;
 }, inset);
 
