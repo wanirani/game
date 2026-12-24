@@ -211,7 +211,7 @@ export function shieldAnswer(S, h, dmg, src) {
     if (src.e && !src.shot) { S.staggerEnemy(src.e, (atk && atk.staggerT) ?? T.bran.riposteT); }
     S.stop = Math.max(S.stop, 0.12); R.stop = Math.max(R.stop, 0.12); R.down = Math.max(R.down, 5); S.emit('parry', px, py, pz, src); sound(S, 'bran.parry', h); S.hooks.spark?.(px, py, pz, 'parry'); return 'parry';
   }
-  if (atk !== undefined && atk !== null && atk.guard === 'break') { S.emit('guardBreak', h, src); sound(S, 'bran.break', h); return null; }
+  if (atk !== undefined && atk !== null && atk.guard === 'break' && atk.charge !== true) { S.emit('guardBreak', h, src); sound(S, 'bran.break', h); return null; }
   const chip = atk && atk.guard === 'chip' ? Math.round(dmg * (atk.chip ?? 0.3) * T.bran.chip) : 0;
   R.jolt = 1; R.joltX = -ax; R.joltZ = -az; addRays(S, T.bran.rayBlock, 'block');   // (his feet do not hear of it)
   if (chip > 0) { h.hp -= chip; h.flash = 0.6; S.hooks.number?.(h.x, h.y + 100, h.z, '-' + chip, '#ffb060'); }

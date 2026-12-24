@@ -9,6 +9,8 @@ const ZW = 620;   // the back wall's face in every bay
 const FORGE = {
   // the baked things of assets/v2/props4 (main session): furnace, great anvil, bell
   gen4f: (x, now) => ({ w: 1300, h: 640, zw: 760, cam: { dist: 940, lookY: 96 }, spawn: [620, 250], parts: [deco('greatfurnace', x + 640, 0, 760), deco('smithanvil', x + 270, 0, 330, { hot: true }), deco('greatanvil', x + 420, 0, 520, { collar: true, hot: true }), deco('forgebell', x + 950, 24, 360), L(x + 640, 120, 420, 520, EM, 1.2), L(x + 300, 260, 260, 620, now ? RED : HONEY, 0.8), L(x + 980, 260, 260, 620, now ? [1, 0.75, 0.6] : HONEY, 0.8)] }),
+  gen4b: (x, now) => ({ w: 1300, spawn: [650, 250], parts: [deco('smithbench', x + 200, 0, 520), deco('armsrack', x + 420, 0, 560), deco('copperboiler', x + 620, 0, 520, { side: 1 }), deco('coalcart', x + 800, 0, 440), deco('coalcart', x + 960, 0, 520, { flip: true }), deco('fortrubble', x + 1140, 0, 480),
+    L(x + 260, 200, 380, 520, now ? RED : HONEY, 1.0), L(x + 700, 220, 360, 560, now ? EM : HONEY, 1.0), L(x + 1100, 200, 360, 480, now ? RED : HONEY, 0.9)] }),
   things: (x, now) => ({ w: 1000, parts: [
     deco('greatchain', x + 120, 60, 560, { len: 330, hook: true }), deco('greatchain', x + 190, 30, 590, { len: 360, mode: 'cut', hot: now ? 0 : 0.8 }), deco('greatchain', x + 160, 0, 420, { mode: 'lie', len: 200 }), deco('greatchain', x + 230, 300, 600, { mode: 'sag', to: [330, 0, 0], sag: 70 }),
     deco('smithtools', x + 400, 0, ZW, { w: 170 }), deco('armourstand', x + 560, 0, 575), deco('armourstand', x + 630, 0, 585, { kind: 'bare' }), deco('ingots', x + 330, 0, 500), deco('ingots', x + 400, 0, 480, { mat: 'silver', n: 5 }), deco('quenchbucket', x + 480, 0, 500, { dip: true }), deco('quenchbucket', x + 520, 0, 520),

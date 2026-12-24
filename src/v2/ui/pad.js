@@ -209,7 +209,7 @@ export function createPad(game, opts = {}) {
     const cx = b.cw / 2, cy = b.pad + b.d / 2, r = b.d / 2;
     const moon = b.id === 'burst', hd = held(b), pot = hd && H.word !== '', relief = REL && b.id === 'skill' && (BR || (several(b) && C2.who === 'bran')), sun = several(b) && C2.who === 'bran', warm = pot || relief || (sun && C2.free && !b.disabled);
     gem(ctx, cx, cy, r, { pressed: b.down && !b.disabled, disabled: b.disabled || b.none, tint: pot ? null : b.def.tint, held: b.charge > 0 });
-    if (moon) moonFace(ctx, b, cx, cy, r); if (warm) goldFace(ctx, cx, cy, r); if (hd && !pot) heat(ctx, cx, cy, r, H.k);
+    if (moon) { if (BR) sunFace(ctx, b, cx, cy, r); else moonFace(ctx, b, cx, cy, r); } if (warm) goldFace(ctx, cx, cy, r); if (hd && !pot) heat(ctx, cx, cy, r, H.k);
     ctx.globalAlpha = b.disabled || b.none ? 0.34 : moon && !b.full ? 0.4 : 1;
     if (pot) icon(ctx, 'firepot', cx, cy + r * 0.12, b.d * 0.7);   // (its word stands on the upper rim: the thumb that holds it lies over the lower one)
    
@@ -218,7 +218,7 @@ export function createPad(game, opts = {}) {
     else if (b.id === 'skill' && b.icon === 'call' && b.who === 'sera') { const g = b.d * 0.62; icon(ctx, 'lantern', cx - r * 0.1, cy + r * 0.06, g); }   // PIECE 2: what he calls is her lantern
     else if (b.icon === 'hammer') icon(ctx, 'hammer', cx, cy, b.d * 0.7); else if (b.icon === 'plant') icon(ctx, 'shield_sun', cx, cy, b.d * 0.7);   // PIECE 4: Bran's
     else if (b.icon === 'staff') icon(ctx, 'staff', cx, cy, b.d * 0.66);   // she strikes with her staff, not with his whip
-    else sprite(ctx, b.icon, cx, cy - r * 0.02, b.d * b.def.iconK, b.d * b.def.iconK);
+    else if (!(moon && BR)) sprite(ctx, b.icon, cx, cy - r * 0.02, b.d * b.def.iconK, b.d * b.def.iconK);
     ctx.globalAlpha = 1;
     if (b.cd > 0) {   // cooldown: a dark fan that sweeps away clockwise, with a bright leading edge
       const a0 = -TAU / 4, a1 = a0 + TAU * (1 - b.cd);
@@ -264,6 +264,18 @@ export function createPad(game, opts = {}) {
     }
     ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(6,8,22,0.62)'; ctx.beginPath(); ctx.arc(cx, cy, q, 0, TAU); ctx.stroke();   // the way still to go
     if (b.k > 0) { const a = Math.PI * b.k; ctx.lineCap = 'round'; ctx.lineWidth = lw * 0.86; const e = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r); e.addColorStop(0, '#ffffff'); e.addColorStop(0.38, '#b9c8ee'); e.addColorStop(0.56, '#f6f9ff'); e.addColorStop(1, '#8fa2d6'); ctx.strokeStyle = e; ctx.beginPath(); ctx.arc(cx, cy, q, TAU / 4 - a, TAU / 4 + a); ctx.stroke(); ctx.lineCap = 'butt'; }
+  }
+  /** PIECE 4: Bran's great blow: the half sun and five rays in the glass, one lit for each charge he has met; five = full */
+  function sunFace(ctx, b, cx, cy, r) {
+    const n = b.full ? 5 : Math.floor(b.k * 5 + 1e-3), y = cy + r * 0.3, lw = Math.max(2, r * 0.13);
+    if (b.full) goldFace(ctx, cx, cy, r);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const a = Math.PI + (i + 0.5) * Math.PI / 5, c = Math.cos(a), q = Math.sin(a), x0 = cx + c * r * 0.44, y0 = y + q * r * 0.44, x1 = cx + c * r * 0.8, y1 = y + q * r * (0.8 + 0.12 * Math.abs(q)), on = i < n;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineWidth = lw + 2.4; ctx.strokeStyle = 'rgba(5,6,18,0.85)'; ctx.stroke(); ctx.lineWidth = lw; ctx.strokeStyle = on ? '#ffd676' : 'rgba(140,152,190,0.55)'; ctx.stroke(); if (on) { ctx.lineWidth = lw * 0.36; ctx.strokeStyle = '#fffbe6'; ctx.stroke(); }
+    }
+    ctx.beginPath(); ctx.arc(cx, y, r * 0.3, Math.PI, TAU); ctx.closePath(); const g = ctx.createLinearGradient(0, y - r * 0.3, 0, y); if (n > 0) { g.addColorStop(0, '#fffbe6'); g.addColorStop(1, '#ecb860'); } else { g.addColorStop(0, '#aeb8d8'); g.addColorStop(1, '#6b7698'); } ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(1.6, r * 0.08); ctx.strokeStyle = n > 0 ? '#ecc775' : '#8d97b8'; ctx.beginPath(); ctx.moveTo(cx - r * 0.52, y + r * 0.14); ctx.lineTo(cx + r * 0.52, y + r * 0.14); ctx.moveTo(cx - r * 0.28, y + r * 0.32); ctx.lineTo(cx + r * 0.28, y + r * 0.32); ctx.stroke(); ctx.lineCap = 'butt';
   }
   /** PIECE 2: who answers - her round bust at the button's upper right with one pip for each step of her light, all of it inside the button's own circle of touch */
   function bust(ctx, b, cx, cy, r) {
@@ -434,7 +446,7 @@ export function createPad(game, opts = {}) {
     alive() { S.lastAlive = performance.now(); S.idle = 0; },
     /** partial: { skill: {mode, cd, disabled, label}, bell: {mode, charge, disabled}, roll: {...}, attack, jump, lock } */
     setState(p) {
-      const bran = p.attack ? p.attack.mode === 'hammer' : BR; if (bran !== BR) { BR = bran; for (const id in BRAN_NAME) { const b = byId[id], nm = bran ? BRAN_NAME[id] : b.def.label; if (nm !== b.label) { b.label = nm; if (S.L) b.lw = plateWidth(b.ctx, nm, S.L.labelPx); } b.dirty = true; } }   // PIECE 4: another man, other names
+      const bran = p.attack ? p.attack.mode === 'hammer' : BR; if (bran !== BR) { BR = bran; byId.burst.dirty = true; for (const id in BRAN_NAME) { const b = byId[id], nm = bran ? BRAN_NAME[id] : b.def.label; if (nm !== b.label) { b.label = nm; if (S.L) b.lw = plateWidth(b.ctx, nm, S.L.labelPx); } b.dirty = true; } }   // PIECE 4: another man, other names
       for (const id in p) {
         const b = byId[id], v = p[id]; if (!b || !v) continue;
         if (id === 'burst') {   // ULT: v = { gone, k 0..1, full }

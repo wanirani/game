@@ -1239,7 +1239,8 @@ export class Sim {
         this._hx = e.dirX; this._hz = e.dirZ; const r = this._hurt(a.dmg, SR);
         if (r) e.hitDone = true;
         if (r === 'hurt' && e.def.onHurt !== undefined) { e.def.onHurt(this, e, a); if (e.state !== 'attack') return; }   // PIECE 4: what follows when his blow has struck the hero (the smith's hook)
-        if (e.def.onGuard !== undefined && (r === 'guard' || r === 'parry')) { e.def.onGuard(this, e, a, 'hero', r); if (e.state !== 'attack') return; }   // PIECE 4: what this kind does when its blow meets a guard (bran.js meetCharge)
+        if (a.chain === true && e.def.onHaul !== undefined && this.kit.guard === 'shield' && (r === 'guard' || r === 'parry')) { e.def.onHaul(this, e, a, this.hero); if (e.state !== 'attack') return; }   // PIECE 4: Bran himself has the chain on his shield: he pulls the thrower in, as when he is called
+        else if (e.def.onGuard !== undefined && (r === 'guard' || r === 'parry')) { e.def.onGuard(this, e, a, 'hero', r); if (e.state !== 'attack') return; }   // PIECE 4: what this kind does when its blow meets a guard (bran.js meetCharge)
         if (r === 'parry') return;   // 비틀거림으로 넘어갔다
       }
     } else if (t < end) { e.phase = 'recover'; e.tele = 0; }

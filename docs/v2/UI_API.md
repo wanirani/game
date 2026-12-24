@@ -4,6 +4,7 @@
 다른 구역은 **이 문서만 보고** 맞춘다. 바꾸면 "바뀐 것"에 한 줄.
 
 ## 바뀐 것
+- 12-24 **PIECE 4 — 붙드는 단추 · 교대 · 단장의 막대 · 일곱 표시 · 브란의 단추판** (영어; 새 절 **§12**). `HudState.hold`, `.strokes`, `.reliefNear`, `.boss.{part, clasp, lock}`; 이 칸들이 없는 게임의 화면은 그대로다.
 - 12-24 **ULT — 단추 「필살기」 · 이름 「만월의 종」 · 배움 한 번** (영어; 새 절 **§11.4**). `HudState.pad.burst`, `hud.blow(text)`, `hud.lessonDone(id, now)`, 옛 단추의 이름은 장면의 `padFaces`.
 - 12-23 13:10 **PIECE 2 — 자라는 울림 칸 · 부르는 이의 얼굴 · 수녀원의 지도 · 장면 고르기 두 장** (영어; 새 절 **§11**). `HudState.boss.mirrors/look`, `pad.bell.none`, `hud.metrics()` 의 `none`; 1장만 있는 게임의 화면은 그대로다.
 - 11-19 13:00 **SCREENS — 연대기 · 가방 · 로크의 가게 · 카드 · 갈래 카드** (영어; 새 절 **§10** 에 화면마다 한 절). ① Three full screens drawn on the canvas with the kit (`src/v2/ui/screens.js`): **`hud.openScreen('chronicle' | 'bag' | 'shop', { at, shop, onClose })`** → `true` / `false`, `hud.closeScreen()`, `hud.screen`. While one is open **`hud.modal === 'pause'`** - no new value: the scene stops the rules exactly as for the pause panel, the pad is off, no touch reaches the game, `cancel` / `menu` (ESC, the device's back button) closes it. ② The pause panel has two more rows, **「연대기」 and 「가방」**, between 「이어 하기」 and 「설정」 whenever a story model exists (`metrics().pause.ids` = `resume chronicle bag settings extra… leave`); **every row is a 56 CSS px target** (it was 46) and the rows stand in two columns when they do not fit the height (phone2). ③ Cards that do not stop the game (`src/v2/ui/cards.js`): **`hud.card('chronicle' | 'item' | 'note', o)`**, and the **book chip** left of the pause button. ④ **A choice is two large cards, confirmed by a second tap** (`src/v2/ui/choice.js`, the dialogue's `choiceMeta`): the press that turns the last page never chooses any more; the old pad's built-in HUD asks on the same cards (`attachChoiceCards`). ⑤ **`createHud(game, { model })`**: `opts.model()` → the screens' model (`src/v2/ui/model.js`, owned by the story host) or `null` (no story: no screens, no cards, no chip, no new pause rows). ⑥ HUD marks: the draughts carried stand right of the candles, the guide candle's line under the objective. `metrics().hud` gained `bannerRect, toastRects, objective, guide, draughts, statusR`; `metrics()` gained `screen` and `cards`; `metrics().dialog` gained `cards` (the choice cards) and `choiceRects` are the cards' boxes. ⑦ `pad.setBack(true)` (a bell crossing) takes the **pause button** off at once instead of fading it: the scene takes no pause while a crossing runs, and a button that cannot answer is not drawn (a crossing inside a story cut used to leave it on screen alone and deaf); it fades back in with the others. New pad readers for the cards' placing: `pad.at(i, out)`, `pad.idAt(i)`, `pad.count`, `pad.cut`, `pad.back`. ⑧ Five feel-table entries at the end of `src/v2/feel/table.js`: `book.chime`, `card.rise`, `shop.buy`, `shop.deny`, `draught.use`. Check: `node tools/v2/screens_check.mjs` (§10.9).
@@ -333,3 +334,42 @@ Everything here appears only in a game of piece 2 (`pieceOf() >= 2`; the model k
 - **`hud.lesson({ …, told: true })`**: said once at the moment itself (the first violet blow, the first wound). It stays only as long as it takes to read (2.4 s + 0.07 s a letter) and at most one second more, even when it names an action; without `told` a lesson with an action waits until the player has done it (at most `LESSON_MAX`).
 - **Old pad:** the scene names the buttons itself: `scene.padFaces = { skill1, skill2, ult: { label, k?, full? } }` (`core/touchpad.js` `faceOf`): 「등불」 「필살」 「종」, `k` = the arc round the rim. A scene without `padFaces` (the 2D game) is painted as before.
 - **Test page:** `ui_view.html?burst=0..1|gone`.
+
+---
+
+## 12. PIECE 4: the held button, the relief, the captain's bar, the strokes, Bran's pad (UI, 2026-12-24; English)
+
+Everything here is drawn only when its field is in the state. A scene that never sets them shows what it showed. Test page: `ui_view.html?st=<json laid over the state>&call=bran,sera[,free][,rest][,open]&teach=<prompt id>`; proof `node tools/v2/ui_piece4.mjs --checks 1 --lessons 1`.
+
+### 12.1 The skill button
+
+- Its word is what the caller BRINGS: 「등불」 (Sera), 「방패」 (Bran) (`wheel.js` `BUTTON`; the fans of the wheel keep the names 「세라」 「브란」).
+- `pad.skill.call.free === true` (a half sun is near: the call costs nothing): gold rim, warm glass.
+- **`state.reliefNear`** (boolean): a brother kneels beside him. While Bran is on the button (or is played) it says 「교대」, shows the half sun large and has the gold rim. With Sera on it nothing changes: the scene puts Bran on the button when it sets the field.
+
+### 12.2 `state.hold = null | { k: 0..1, word: '' | '불씨통' }`: a button is held in the middle of a scene
+
+- One object may be used again and again (it is read, not kept). `null` = over, the whole pad comes back.
+- While it is there: of the whole pad only the attack button and the pause are left, larger by an eighth. **It is visible and takes touches also with `state.cut` and with a dialogue open.** The rules read it as ever: `input.held('attack')`, `pressed`, `released`.
+- `word === ''`: the glass fills with heat up to `k`, a gold arc runs round it. He lets go too early = the button trembles and a ring closes on it until he presses again (`UI` sees the finger itself: the scene only lowers `k`). A thumb that already lay there when the field appears has the button at once; one that slides off keeps it until it is lifted.
+- `word === '불씨통'`: the fire-pot, gold rim, the word on the UPPER rim (the thumb lies over the lower one), and while it is held a ring that opens away = let go. The release is `input.released('attack')`.
+- A dialogue that is open meanwhile makes room for the button, turns its pages by itself (reading time + 1.6 s, also the last one: `onDone` comes without a press) and no press hurries it. Choices are not meant for this moment.
+
+### 12.3 The captain's bar: `state.boss.lock = { at, cracks }`, `.clasp` 0..1, `.part` 1..3
+
+- `lock` present = the square lock stands before the left end and the bar gives it 48 px. `cracks` 0..6 cuts one more line into it, each with a shake. `at` (0.6, 0.25; 0 = none) is the pin in the bar he cannot be brought past; it turns gold when his health stands there.
+- `clasp > 0` = the lock is open, and a thin bright line under the bar runs out with it. What is won while it is open stays in the bar as a dark red field with an orange edge until the next opening.
+- `part` lights that many of THREE marks at the right end. The stagger line is not drawn while there is a lock.
+
+### 12.4 `state.strokes`: how many of the seven still strike
+
+A number (7 … 0; negative or missing = not drawn) or seven values (1 = he still stands). Seven small shields under the objective, the captain's last and larger; the one just relieved goes grey in a short light. Give it only while he is in `forge_now`. No number, no word.
+
+### 12.5 Bran's pad
+
+`pad.attack.mode === 'hammer'` names the man: 공격 (hammer) · 점프 · 막기 · 버팀 (shield; 「교대」 with `reliefNear`) · 교대 (the bell's place) · 필살기. The great blow shows the half sun with five rays, one lit for each fifth of `pad.burst.k`, instead of the moon.
+
+### 12.6 Lessons, title
+
+- `LESSON_ICON` in `hud.js` has a row for each of the sixteen prompts of the chapter.
+- The title: the last game has begun chapter 5 (`ev6_open` in `done`, piece 4) = its painting (`still5_tall.webp`, `still5_wide.webp`) in place of the square of Eshville; the living picture does not start.

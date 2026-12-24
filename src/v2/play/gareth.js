@@ -171,8 +171,8 @@ function covered(S, e, a) {
   e.hitDone = true; A.taken = true; A.takenT = 0; A.jolt = 1; const d = Math.sqrt(dx * dx + dz * dz) || 1; A.joltX = dx / d; A.joltZ = dz / d; A.hits++; if (A.mark === null) { A.dirX = -dx / d; A.dirZ = -dz / d; }
   S.hooks.spark?.(A.x - (dx / d) * 26, A.y + 62, A.z - (dz / d) * 26, 'guard'); openClasp(S, e, TUNE.bran.meet.open, 'bran'); S.emit('ally', A, 'great', e); S.emit('shake', 9); S.stop = Math.max(S.stop, 0.07); return true;
 }
-/** part III, three charges missed in a row: Bran comes into the fourth by himself. Nobody is held in this part for ever */
-const D3 = Object.freeze({ help: 3, helpAt: 0.5 });
+/** part III, two charges missed in a row: Bran comes into the third by himself. Nobody is held in this part for ever */
+const D3 = Object.freeze({ help: 2, helpAt: 0.5 });
 function comes(S) { const C = S.chooser, A = S.ally; if (C === undefined || C.n === 0 || !C.list.includes('bran') || C.due > 0 || S.kit.id !== 'kael' || (A.on && A.state === 'stand' && !A.taken)) return; C.mark = null; C.knight = null; C.due = 0.13; C.sure = true; }
 function strike(S, e, dt, c) {
   const a = e.atk, t0 = e.stateT;
@@ -197,7 +197,7 @@ function ai(S, e, dt, D) {
   const c = S.cap, h = S.hero; if (e.state === 'attack') return strike(S, e, dt, c);
   const dx = h.x - e.x, dz = h.z - e.z, d = Math.sqrt(dx * dx + dz * dz);
   if (S.hold === true) { S.faceHero(e, dt); S.setAnim(e, 'idle', dt); return; }
-  if (c.follow !== '') { if (c.part === 1) c.follow = ''; else { S.faceHero(e, dt); S.setAnim(e, 'idle', dt); if (h.pullT > 0) return; const q = c.follow; c.follow = ''; return begin(S, e, c, q); } }   // the chain has brought him: the blade
+  if (c.follow !== '') { if (c.part === 1) c.follow = ''; else { S.faceHero(e, dt); S.setAnim(e, 'idle', dt); c.goT += dt; if (h.pullT > 0 && c.goT < 0.5) return; c.goT = 0; const q = c.follow; c.follow = ''; return begin(S, e, c, q); } }   // the chain has brought him: the blade
   if (c.first === 'anvil') {   // he goes back to his anvil, brisk
     const x = c.ax, z = c.az + D.atAnvil, ex = x - e.x, ez = z - e.z, q = Math.sqrt(ex * ex + ez * ez); c.goT += dt;
     if (q > 14 && c.goT < 9) { S.steer(e, ex / q, ez / q, D.speed * 2.1, dt, false); S.turnTo(e, ex, ez, D.turn, dt); S.setAnim(e, 'walk', dt); return; }

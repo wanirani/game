@@ -75,7 +75,7 @@ export function makePlayer(name, R, can = {}) {
     if (sim.cap && boss && h.hurtT <= 0 && !h.act) { const c = sim.cap;
       for (const q of c.rings) if (q.on && !q.hit) { if (q.seen !== c.count) { q.seen = c.count; q.ok = R() < C.p + 0.15; q.lead = 45 + g() * 90 * C.sd * 4; } const r = Math.hypot(h.x - c.ax, h.z - c.az); if (q.ok && r - q.r > 8 && r - q.r < q.lead && h.onGround) { inp.jump = true; me.intent = 'ring'; return; } }
       for (const q of c.fires) if (q.on && q.t > C.rt[0]) { const x = h.x - q.x, z = h.z - q.z, f = x * q.dx + z * q.dz, l = z * q.dx - x * q.dz; if (f > -10 && f < q.len + 10 && Math.abs(l) < q.half + 24) { const k = l < 0 ? -1 : 1; inp.mx = -q.dz * k; inp.mz = q.dx * k; me.intent = 'floor'; return; } }
-      if (c.rim.state > 0) { const m = 90 + 20 + 40 * C.back, ax = h.x < c.x0 + m ? 1 : h.x > c.x1 - m ? -1 : 0, az = h.z < c.z0 + m ? 1 : h.z > c.z1 - m ? -1 : 0; me.edge = ax || az ? (me.edge ?? 0) + dt : 0; if (me.edge > C.rt[0] * 0.6 && (ax || az) && !(act && act.what === 'guard')) { inp.mx = ax; inp.mz = az; me.intent = 'floor'; return; } }
+      if (c.rim.state > 0) { const m = 90 + 20 + 40 * C.back, ax = h.x < c.x0 + m ? 1 : h.x > c.x1 - m ? -1 : 0, az = h.z < c.z0 + m ? 1 : h.z > c.z1 - m ? -1 : 0; me.edge = ax || az ? (me.edge ?? 0) + dt : 0; if (me.edge > C.rt[0] * 0.6 && (ax || az) && !(act && act.what === 'guard')) { const w = can.path ? can.path(h, { x: h.x + ax * 260, z: h.z + az * 260 }) : null, x = w ? w[0] - h.x : ax, z = w ? w[1] - h.z : az, l = Math.hypot(x, z) || 1; inp.mx = x / l; inp.mz = z / l; me.intent = 'floor'; return; } }
     }
     // ── the answer whose time has come ──
     if (act) {

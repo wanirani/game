@@ -28,6 +28,7 @@ import './iron.js';   // PIECE 4: the forge under the fort (ENV_KIT 28)
 import './fort.js';   // PIECE 4: the fort over the forge
 import './forgegen.js';   // PIECE 4: the generated furnace, anvil, bell, keep and hay wagon behind the names of the two kits above
 import './forgeroom.js';   // PIECE 4: grates, rails, coal, coats, lamps: what breaks the forge's floor and tells of its men
+import './forgegen2.js';   // PIECE 4: six more generated things (the torn wall, rubble, the smith's bench, the arms rack, the boiler, the coal cart)
 import './props4.js';                                     // WORLD-LOOK: what lies beyond an area's edge (apron, ridge, treeline, farhouse, farwall, gravefield) + wall dressing (boards, crack, ivy, drape)
 import { GEN_ALIAS } from './props3.js';                  // WORLD-2: whip ring, road bell, bridges, crypt furniture stand-ins + names of generated second tries   // WORLD 구역의 소품을 PROPS 에 더한다 + 구운 소품에 덧붙이는 것
 

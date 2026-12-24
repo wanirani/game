@@ -1,2 +1,3 @@
 FORGE-A log. 14:39 UTC start (round 2). Pictures: /tmp/claude-0/v4/forge_a/
 14:51 step 1 first build: new env/forgeroom.js (18 floor and room pieces, 4-320 tris), world/forge_dress.js (dressing of R1 R2 R3 R4 rail, R7 of 1697, what the hub sees of R7), GROUNDS forge_now/past in skins.js (ways worn in the soot, 0 triangles); forge.js floors and walls per night. All places standing, being looked at.
+14:57 steps 1-5 stand and were looked at once (v2/): hub with captain, gate, guard, scale, rail, 1697 all rooms. Now second round: gate at three heights 71/107/172, chunk 'grounds' (floors of R3+R4 stay behind the gate), count's chain 1040 long, rock beside the hall, lime walls in R3 1697.

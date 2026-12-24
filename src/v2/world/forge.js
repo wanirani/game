@@ -17,7 +17,7 @@ import { dressForge, TROD } from './forge_dress.js';
 export const LIFT = 300;
 /** the numbers other files may need (heights as in the sheet: add LIFT for the game's) */
 export const FORGE = {
-  up: 150, down: -300, hole: [1600, 1900], plate: { x0: 1588, x1: 1900, z0: 920, z1: 1040, y0: 140, y1: 150 }, gate: { x: 1375, z: 500, w: 250, lift: 110 }, stone: { x: 1218, z: 441, w: 74, d: 70, run: 120, h: 110 },
+  up: 150, down: -300, hole: [1600, 1900], plate: { x0: 1588, x1: 1900, z0: 920, z1: 1040, y0: 140, y1: 150 }, gate: { x: 1375, z: 500, w: 250, lift: 110, held: 71, open: 172 }, stone: { x: 1218, z: 441, w: 74, d: 70, run: 120, h: 110 },
   anvil: [1500, 2070], bell: [1700, 2345], furnace: [1500, 2860], stair: { x: 900, z: 1460, w: 130, d: 380 }, plates: [2010, 640], pillars: [[1080, 1680], [1920, 1680], [1080, 2480], [1920, 2480]],
 };
 /** the corridor's way down: [z, height] at every bend; a stair between two heights, flat ground between two equal ones */
@@ -63,7 +63,8 @@ export function forge(era = 'now', flags = {}) {
   add('grounds', floor(900, 100, 650, 400, 0, now ? 'slabs' : 'fortstone', iron()));   // (the floors of R3 and R4 stay where the rooms' walls are taken away: a man sits on the edge of one)
   add('sidegate', low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LR' : 'L'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.8));
   add('gatewall', w3(1170, 500, 24, 40, 'F'), w3(1556, 500, 54, 40, 'F'), deco('gatehouse', F.gate.x, 0, 524, { w: F.gate.w, d: 20 }), solid(1194, 514, 56, 26, 0, 700), solid(1500, 514, 56, 26, 0, 700));
-  add('sidegate', deco('fallgate', F.gate.x, F.gate.lift - 3, 508, { w: F.gate.w - 8, chain: 60, light: true }));
+  // three heights: on his back (its lowest band lies in his fists at 110, the points beside his head), on the stone (points at 107), new and drawn up (172)
+  add('sidegate', deco('fallgate', F.gate.x, now ? (flags.p4_seat_stone ? F.gate.lift - 3 : F.gate.held) : F.gate.open, 508, { w: F.gate.w - 8, chain: 60, light: true }));
 
   // ── R7 the hall of the anchor: `deep` is what the hub and the rail see of it from above, `furnace` the rest ──
   const pillar = ([x, z]) => [deco('forgepillar', x, DN, z, { r: 30 }), solid(x - 37, z - 37, 74, 74, DN, 400)];   // thinner than its body (r 40 hid a whole man at the east door)

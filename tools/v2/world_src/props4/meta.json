@@ -1,10 +1,10 @@
 {
- "about": "PIECE 4 (the forge under the fort): the THIRD prop pack. Same fields as ../props/meta.json. The sources are turned by tools/v2/gen_thing.py (front = +z, so rotY 0). Bake: node tools/v2/world_props_bake.mjs --glb tools/v2/world_src/props4 --out assets/v2/props4 --atlas 2048 --maxh 1024 --nosculpt 1 --tmp <scratch>. Only the areas of the chapter load it (src/v2/env/baked.js).",
+ "about": "PIECE 4 (the forge under the fort): the THIRD prop pack. Same fields as ../props/meta.json. The sources are turned by tools/v2/gen_thing.py (front = +z, so rotY 0). Bake: node tools/v2/world_props_bake.mjs --glb tools/v2/world_src/props4 --out assets/v2/props4 --atlas 2048 --maxh 2048 --nosculpt 1 --tmp <scratch>. Only the areas of the chapter load it (src/v2/env/baked.js).",
  "pitch": 20,
  "yaw": 62,
  "sideScale": 0.42,
  "topScale": 0.3,
- "texels": 1450000,
+ "texels": 3380000,
  "props": {
   "f_furnace": {
    "h": 460,
@@ -65,6 +65,79 @@
    "lum": 70,
    "tris": 2400,
    "sat": 1.0
+  },
+  "f_wall": {
+   "h": 260,
+   "rotY": 0,
+   "foot": [
+    176,
+    56
+   ],
+   "px": 1.4,
+   "lum": 104,
+   "tris": 2800,
+   "sat": 0.9
+  },
+  "f_rubble": {
+   "h": 84,
+   "rotY": 0,
+   "foot": [
+    104,
+    56
+   ],
+   "px": 2.1,
+   "lum": 100,
+   "tris": 2000,
+   "sat": 0.9
+  },
+  "f_bench": {
+   "h": 132,
+   "rotY": 0,
+   "foot": [
+    98,
+    50
+   ],
+   "px": 2.5,
+   "lum": 78,
+   "tris": 2800,
+   "sat": 0.92
+  },
+  "f_boiler": {
+   "h": 270,
+   "rotY": 0,
+   "foot": [
+    50,
+    50
+   ],
+   "px": 1.9,
+   "lum": 70,
+   "tris": 2200,
+   "sat": 0.72,
+   "metal": 1
+  },
+  "f_tub": {
+   "h": 88,
+   "rotY": 0,
+   "foot": [
+    56,
+    28
+   ],
+   "px": 2.9,
+   "lum": 74,
+   "tris": 2200,
+   "sat": 0.95
+  },
+  "f_arms": {
+   "h": 150,
+   "rotY": 0,
+   "foot": [
+    62,
+    24
+   ],
+   "px": 2.7,
+   "lum": 84,
+   "tris": 2600,
+   "sat": 0.95
   }
  }
 }

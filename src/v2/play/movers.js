@@ -188,7 +188,7 @@ export function smithAnew(S) {
 function smith(S, q, dt) {
   const T = q.T, G = S.guests, E = S.enemies; for (let i = 0; i < G.length; i++) if (G[i].id === T.guest) { q.x = G[i].x; q.z = G[i].z; }
   if (q.state === 'done') return; let up = 0, near = false, awake = false;
-  for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead' || !e.active || e.wave > 0) continue; if (e.group === q.group) awake = true; up++; const dx = e.x - q.x, dz = e.z - q.z, r = T.near + e.r; if (dx * dx + dz * dz < r * r) near = true; }
+  for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead') continue; if (e.group === q.group && (e.active || (e.wave > 0 && e.waveGo))) awake = true; if (!e.active || e.wave > 0) continue; up++; const dx = e.x - q.x, dz = e.z - q.z, r = T.near + e.r; if (dx * dx + dz * dz < r * r) near = true; }
   if (q.state === 'off') { if (!awake) return; q.state = 'work'; q.t = 0; q.clear = 0; q.n = 0; }
   q.wait = near; if (S.hold || S.hero.dead) return; q.t += dt; q.clear = up === 0 ? q.clear + dt : 0; if (q.flinch > 0) q.flinch -= dt;
   const late = q.t >= T.late - T.lift && q.n < T.times - 1, go = !near && q.flinch <= 0 && (q.clear >= T.clear - T.lift || late);

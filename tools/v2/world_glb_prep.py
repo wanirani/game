@@ -22,9 +22,9 @@ def view(yaw, pitch):
     return np.array([right, np.cross(right, toward), toward])
 
 
-def raster(Q, UV, T, tex, x0, y1, sc, w, h):
+def raster(Q, UV, T, tex, x0, y1, sc, w, h, NV=None):
     """Q = view-space verts (right, up, toward). picture w x h, texel = 1/sc units. nearest surface wins."""
-    img = np.zeros((h, w, 3), np.float32); zb = np.full((h, w), -1e9); hit = np.zeros((h, w), bool)
+    img = np.zeros((h, w, 3), np.float32); zb = np.full((h, w), -1e9); hit = np.zeros((h, w), bool); nim = np.zeros((h, w, 3), np.float32) if NV is not None else None
     sx = (Q[:, 0] - x0) * sc; sy = (y1 - Q[:, 1]) * sc; sz = Q[:, 2]; th, tw = tex.shape[:2]
     for a, b, c in T:
         ax, ay, bx, by, cx, cy = sx[a], sy[a], sx[b], sy[b], sx[c], sy[c]
@@ -42,7 +42,27 @@ def raster(Q, UV, T, tex, x0, y1, sc, w, h):
         u = w0 * UV[a, 0] + w1 * UV[b, 0] + w2 * UV[c, 0]; v = w0 * UV[a, 1] + w1 * UV[b, 1] + w2 * UV[c, 1]
         tx = np.clip((u * tw).astype(np.int64), 0, tw - 1); ty = np.clip((v * th).astype(np.int64), 0, th - 1)
         zr[m] = z[m]; img[ya:yb + 1, xa:xb + 1][m] = tex[ty, tx][m]; hit[ya:yb + 1, xa:xb + 1][m] = True
-    return img, hit
+        if nim is not None: nim[ya:yb + 1, xa:xb + 1][m] = (w0[..., None] * NV[a] + w1[..., None] * NV[b] + w2[..., None] * NV[c])[m]
+    return (img, hit) if nim is None else (img * gleam(img, nim), hit)
+
+
+def gleam(img, n):
+    """metal (meta `metal`): what a photograph of polished copper shows and a flat colour does not: a bright band where the light falls, a second one near the far edge, dark flanks, a hammered face.
+    Only on texels of a warm metal colour (copper, brass); soot, verdigris, iron and stone keep theirs. n = view-space normals (right, up, toward)"""
+    h, w = img.shape[:2]; l = np.maximum(1e-6, np.linalg.norm(n, axis=2)); nx, ny, nz = n[..., 0] / l, n[..., 1] / l, n[..., 2] / l
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); per = max(9.0, h / 26.0)                      # dents about a twenty-sixth of its height
+    dent = np.sin(xx / per * 5.1 + 2.1 * np.sin(yy / per * 1.7)) * np.sin(yy / per * 4.3 + 1.7 * np.sin(xx / per * 2.3)); nx = nx + 0.055 * dent; ny = ny + 0.05 * np.roll(dent, int(per), 0)
+    band = lambda c, s: np.exp(-((nx - c) / s) ** 2)
+    m = 0.36 + 0.34 * np.clip(nz, 0, 1) + 1.05 * band(-0.38, 0.17) * np.clip(0.75 + 0.6 * ny, 0.2, 1.25) + 0.34 * band(0.66, 0.12) + 0.5 * np.clip(ny - 0.45, 0, 1)
+    sat = (img[..., 0] - img[..., 2]) / np.maximum(1.0, img[..., 0]); k = np.clip((sat - 0.38) / 0.22, 0, 1) * (img[..., 0] > 60)
+    return (1 + (m - 1) * k)[..., None]
+
+
+def smooth(P, T):
+    """smooth normals of the full model: corners that lie on each other share one"""
+    _, w = np.unique(np.round(P * 50).astype(np.int64), axis=0, return_inverse=True); w = w.reshape(-1); f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); N = np.zeros((w.max() + 1, 3))
+    for k in range(3): np.add.at(N, w[T[:, k]], f)
+    N = N[w]; return N / np.maximum(1e-9, np.linalg.norm(N, axis=1))[:, None]
 
 
 def fill(img, hit, passes=24):
@@ -109,7 +129,7 @@ def main():
         pic = np.zeros((H, W, 3), np.float32); mask = np.zeros((H, W), bool)
         for vi, R in enumerate(V):
             w, h, sc = sizes[vi]; x0, x1, y0, y1 = I['boxes'][vi]; xo, yo = offs[vi]
-            img, hit = raster(I['fp'] @ R.T, I['fuv'], I['ft'], tex, x0 - PADV / sc, y1 + PADV / sc, sc * SS, w * SS, h * SS)
+            img, hit = raster(I['fp'] @ R.T, I['fuv'], I['ft'], tex, x0 - PADV / sc, y1 + PADV / sc, sc * SS, w * SS, h * SS, smooth(I['fp'], I['ft']) @ R.T if it.get('metal') else None)
             cnt = hit.reshape(h, SS, w, SS).sum((1, 3)); col = (img * hit[..., None]).reshape(h, SS, w, SS, 3).sum((1, 3)) / np.maximum(1, cnt)[..., None]
             pic[yo:yo + h, xo:xo + w] = col; mask[yo:yo + h, xo:xo + w] = cnt > 0
         raw = fill(pic, mask)

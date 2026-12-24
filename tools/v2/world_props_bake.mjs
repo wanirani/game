@@ -222,7 +222,7 @@ function bakeGlbs(dir, only) {
   const job = { pitch: META.pitch ?? 24, yaw: META.yaw ?? 65, sideScale: META.sideScale ?? 0.5, budget: Number(opt.texels ?? META.texels ?? 1.7e6), items: [] };
   for (const p of parts) {
     const base = path.join(TMP, p.name); fs.writeFileSync(base + '.in.json', JSON.stringify({ full: p.full, low: p.low }));
-    job.items.push({ id: p.name, in: base + '.in.json', tex: p.texFile, png: base + '.cell.png', out: base + '.out.json', px: p.meta.px ?? 2.2, lum: p.meta.lum ?? 90, sat: p.meta.sat ?? 1, gainMax: p.meta.gainMax ?? 3.4, emis: !!p.meta.emis, emisFrac: p.meta.emisFrac ?? 0.5 });
+    job.items.push({ id: p.name, in: base + '.in.json', tex: p.texFile, png: base + '.cell.png', out: base + '.out.json', px: p.meta.px ?? 2.2, lum: p.meta.lum ?? 90, sat: p.meta.sat ?? 1, metal: !!p.meta.metal, gainMax: p.meta.gainMax ?? 3.4, emis: !!p.meta.emis, emisFrac: p.meta.emisFrac ?? 0.5 });
   }
   fs.writeFileSync(path.join(TMP, 'glb_job.json'), JSON.stringify(job));
   execFileSync('python3', ['-I', path.join(path.dirname(new URL(import.meta.url).pathname), 'world_glb_prep.py'), path.join(TMP, 'glb_job.json')], { stdio: 'inherit' });
