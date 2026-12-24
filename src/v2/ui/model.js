@@ -108,11 +108,17 @@ export function createModel(env) {
     return bagC;
   }
   /** the page of the buttons: { left, right, rows: [{ L, R }] } for the one who is played now (TEXT.screens.moves) - a cell = { id, name, desc, icon } */
-  function moves() {
-    const K = T.moves ?? {}, who = (env.who ? env.who() : null) ?? 'kael', k = K[who] ?? K.kael; if (!k) return null;
+  function moves(of) {
+    const K = T.moves ?? {}, who = of ?? (env.who ? env.who() : null) ?? 'kael', k = K[who] ?? (who === 'bran' ? branMoves() : null) ?? K.kael; if (!k) return null;
     const cell = (m, i, s) => (m ? { id: s + i, name: m.name, desc: m.say, icon: m.icon } : null), rows = [];
     for (let i = 0; i < Math.max(k.L.length, k.R.length); i++) rows.push({ L: cell(k.L[i], i, 'L'), R: cell(k.R[i], i, 'R') });
     return { left: k.left, right: k.right, rows };
+  }
+  /** PIECE 4: Bran's page as long as TEXT.screens.moves has none for him: the names of his buttons and the sentences of his own lessons, nothing new written (Kael's page would teach him a whip) */
+  function branMoves() {
+    const P = S.TEXT?.prompts ?? {}, N = T.played?.bran, C4 = T.callers?.bran; if (!N || !P.bran_guard || !P.dawn_wall) return null;
+    const m = (icon, name, id) => (P[id] ? { icon, name, say: P[id].tip } : null);
+    return { left: C4?.button ?? '', right: P.dawn_wall.label, L: [m('guard', N.dash, 'bran_guard'), m('guard', P.bran_ram?.label, 'bran_ram')].filter(Boolean), R: [m('i_hammer', N.attack, 'bran_push'), m('i_shield_sun', N.skill2, 'dawn_wall')].filter(Boolean) };
   }
   function good(use) { for (const k in SH) for (const g of SH[k].goods ?? []) if (g.use === use) return g; return null; }
   /** the blank the guide candle names: shown, its deed not done, and it can be done now - in this area first, then in its twin, then the first in order */

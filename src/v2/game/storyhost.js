@@ -448,6 +448,7 @@ export class StoryHost {
       // SCREENS: the bag. A thing given -> the card 「<name>을 얻었습니다.」 with its picture (true = shown here: the runner adds no notice of its own); a thing taken ->
       // 「<gone> — <name>」 where ITEMS[id].gone says the player should notice (the bread eaten, the shard tied into the knot)
       onItem(id, count, change) {
+        if (id === 'ember_pot' && change > 0) { const p = sc.people.byId('hadwin'); if (p !== null && p.potOn) { p.potOn = false; p.a3?.pot?.(''); } }   // PIECE 4: he held it out while he spoke (films4.js)
         H.model.touch(); const it = H.STORY.ITEMS?.[id]; if (!it || !change) return false;
         if (change > 0) { H._card('item', { id, name: it.name, icon: it.icon ?? 'pouch', n: change }); return true; }
         if (it.gone) H._card('note', { text: it.gone, icon: it.icon ?? 'pouch', kind: 'plain' });

@@ -27,6 +27,9 @@ async function walk(title, R, tag) {
     if (q.save) for (const id of fresh) if (NAME.has(id)) fs.writeFileSync(`${OUT}/saves/${tag ? tag + '_' : ''}${id}.json`, JSON.stringify({ id, step, n: ++nSave, act, save: q.save, rows: [...got.values()] }));
     return { fresh, ...q };
   };
+  // every page of every talk: a picture of it (--shots) and whether the one who speaks stands in it
+  const unseen = []; let nPic = 0; G.onPage = async () => { const o = await G.ev(() => window.__c4.pages.pop()); if (!o) return; const f = `${String(i0 + acts.length).padStart(3, '0')}_${o.row || 'free'}_${String(nPic++).padStart(3, '0')}.png`; if (A.shots) await G.page.screenshot({ path: `${OUT}/${f}` }).catch(() => {});
+    const why = !o.who || o.who === 'narrator' || /voice|young/.test(o.who) ? '' : !o.body ? 'is not there' : !o.in ? `stands outside the picture (${o.at})` : o.head > 60 ? `his head is behind something (${o.head} %)` : o.clut > 30 ? `something lies over ${o.clut} % of the picture` : ''; if (why) { unseen.push(`${o.row}: ${o.who} 「${o.text}」 ${why} · ${f}`); say('  NOT SEEN ' + unseen[unseen.length - 1]); } };
   let err = null;
   try {
     let s = await G.boot(save); if (s.modal === 'end') { await G.ev(() => { window.__c4.tapCard = true; }); s = await G.settle(); }
@@ -36,7 +39,7 @@ async function walk(title, R, tag) {
       const e0 = G.errors.length, t0 = Date.now(); let r; try { r = await G.doAct(steps[i]); } catch (e) { r = { how: 'real', fail: 'tool: ' + String(e?.message ?? e).slice(0, 200) }; }
       acts.push(steps[i]); k = await take(steps[i], r, i + 1); s = k.s; const bad = G.errors.slice(e0); if (r.fail) fails.push(`${steps[i]}: ${r.fail}`);
       say(`${r.fail ? 'FAIL' : r.how === 'hand' ? 'hand' : 'ok  '} ${String(i).padStart(3)} ${steps[i].padEnd(24)} ${s.area} ${s.x},${s.z},${s.y} ${s.sec ?? ''} · ${k.fresh.join(' ') || '-'} · ${s.obj}${r.why ? ' · ' + r.why : ''}${r.fail ? ' · ' + r.fail : ''}${r.soft ? ' · ' + r.soft : ''}${bad.length ? ' · ERR ' + bad[0].text : ''} [${((Date.now() - t0) / 1000).toFixed(1)}s]`);
-      if (A.shots && k.fresh.length) await G.page.screenshot({ path: `${OUT}/${String(i).padStart(3, '0')}_${k.fresh[0]}.png` }).catch(() => {});
+      if (A.shots === 'rows' && k.fresh.length) await G.page.screenshot({ path: `${OUT}/${String(i).padStart(3, '0')}_${k.fresh[0]}.png` }).catch(() => {});
       if (A.to && got.has(String(A.to))) break; if (MAX && (Date.now() - T0) / 1000 > MAX) { say('stopped by --max-seconds; go on with --from last'); break; }
       if (r.fail && /tool: .*(closed|crash)/.test(r.fail)) break;
     }
@@ -47,9 +50,9 @@ async function walk(title, R, tag) {
   const miss = [...upto].filter((q) => NAME.has(q) && !got.has(q)), hands = [...new Set(G.hands.map((h) => `${h.act}: ${h.why}`))];
   const T = [`# ${title}`, '', '| # | row | ran | s | flags set | next objective | at | place |', '|---|---|---|---|---|---|---|---|'];
   for (const e of ROWS) { const r = got.get(e.id); T.push(`| ${NAME.get(e.id)} | ${e.id} | ${r ? 'yes' : upto.has(e.id) ? 'MISSING' : '-'} | ${r ? r.sec : ''} | ${r ? [...(r.set ?? []), ...(r.cleared ?? []).map((q) => '-' + q)].join(' ') : ''} | ${r?.obj ?? ''} | ${r?.act ?? ''} | ${r ? (r.how === 'hand' ? 'by hand' : 'real') : ''} |`); }
-  T.push('', `rows run ${[...got.keys()].filter((q) => NAME.has(q)).length} of ${ROWS.length} · asked for by the route ${[...upto].filter((q) => NAME.has(q)).length} · missing ${miss.length}${miss.length ? ' (' + miss.join(' ') + ')' : ''} · failed actions ${fails.length} · by hand ${G.hands.length} · page errors ${G.errors.length}`, ...fails.map((f) => '- FAIL ' + f), ...[...new Set(odd)].slice(0, 12).map((f) => '- ODD ' + f), ...[...new Set(G.errors.map((e) => `${e.act}: ${e.text}`))].slice(0, 20).map((e) => '- ERR ' + e), ...hands.map((h) => '- owed: ' + h));
+  T.push('', `pages whose speaker is not seen: ${unseen.length}`, ...unseen.map((q) => '- ' + q), '', `rows run ${[...got.keys()].filter((q) => NAME.has(q)).length} of ${ROWS.length} · asked for by the route ${[...upto].filter((q) => NAME.has(q)).length} · missing ${miss.length}${miss.length ? ' (' + miss.join(' ') + ')' : ''} · failed actions ${fails.length} · by hand ${G.hands.length} · page errors ${G.errors.length}`, ...fails.map((f) => '- FAIL ' + f), ...[...new Set(odd)].slice(0, 12).map((f) => '- ODD ' + f), ...[...new Set(G.errors.map((e) => `${e.act}: ${e.text}`))].slice(0, 20).map((e) => '- ERR ' + e), ...hands.map((h) => '- owed: ' + h));
   fs.writeFileSync(`${OUT}/${tag || 'beats'}.md`, T.join('\n') + '\n'); fs.appendFileSync(`${OUT}/${tag || 'beats'}.log`, log.join('\n') + '\n'); fs.writeFileSync(`${OUT}/${tag || 'beats'}.json`, JSON.stringify({ title, rows: [...got.keys()].filter((q) => NAME.has(q)), miss, fails, hands, errors: G.errors.length, stopped: err }));
-  console.log(T.slice(T.indexOf('', 3) + 1).join('\n')); return miss.length + fails.length + G.errors.length + (err ? 1 : 0);
+  console.log(T.slice(T.indexOf('', 3) + 1).join('\n')); return miss.length + fails.length + G.errors.length + unseen.length + (err ? 1 : 0);
 }
 let bad = 0;
 if (A.stray) { const Q = strays4(can), L = Object.entries(Q).filter(([n]) => A.stray === true || A.stray === 'all' || n.includes(String(A.stray))); for (const [n, R] of L) bad += await walk(n, R, 'stray' + (Object.keys(Q).indexOf(n) + 1)) ? 1 : 0; console.log(`strays: ${L.length}, with faults ${bad}`); }

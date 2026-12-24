@@ -48,20 +48,22 @@ export function forge(era = 'now', flags = {}) {
   // ── R2 west: the passage with the three grates, the hall over the anvil ──
   const G2 = now ? 'ironwall' : 'oldbrick', G2F = now ? 'ironfloor' : 'oldbrick', walk = now ? {} : { strips: [{ z0: 180, z1: 330, mat: 'ironfloor' }] };
   add('hub', floor(870, 500, 300, 400, 0, now ? 'slabs' : 'oldbrick', iron({ strips: now ? [90, 210, 330].map((z) => ({ z0: z - 26, z1: z + 26, mat: 'ironfloor' })) : [{ x0: 90, x1: 210, mat: 'ironfloor' }] })), floor(900, 900, 700, 500, 0, G2F, iron(walk)), wall(834, 500, 36, 400, 'R', { mat: G2 }), low(1206, 864, 694, 36), wall(860, 900, 40, 180, 'R', { cell: 200, mat: G2 }),
-    ...[[960, 590], [1080, 710], [960, 830]].map(([x, z]) => deco('fallgrate', x, 0, z, { w: 170, only: 'frame' })),
+    ...[[960, 590], [1080, 710]].map(([x, z]) => deco('fallgrate', x, 0, z, { w: 170, only: 'frame' })),
     L(1080, 240, 1080, 560, now ? [0.75, 0.5, 0.46] : HONEY, 0.8), deco('candles', 1290, 0, 960, { light: { r: 190, i: 1.15, y: 24 } }));
   // its north edge looks down into the hall of the anchor: a rail, and nobody over it. Tonight it runs on over the hole; that night the great stair goes down at its west end
   if (now) add('hub', deco('ironrail', 1250, 0, 1394, { w: 700 }), shut(860, 1400, 1040, 30, { y: -100, h: 1200 }), L(1750, 60, 1150, 420, RED, 0.6));
   else add('hub', floor(900, 1400, 200, 60, 0, G2F, iron()), deco('ironrail', 1350, 0, 1394, { w: 500 }), shut(1100, 1400, 540, 30, { y: -100, h: 1200 }), deco('ironrail', 1094, 0, 1430, { w: 60, rot: -90 * D }), shut(1100, 1400, 20, 90, { y: -100, h: 1200 }), wall(860, 1400, 40, 60, 'R', { mat: G2 }), shut(1030, 1460, 90, 20, { y: -100, h: 1200 }),
     wall(1600, 900, 40, 500, 'L', { h: 300, mat: G2 }), L(990, 120, 1560, 520, HONEY, 1.2));
   // the way behind the falling gate
-  const G3 = now ? 'sootstone' : 'lime', white = now ? {} : { tint: [1.16, 1.12, 1.04] };   // that night: whitewashed
+  const G3 = now ? 'sootstone' : 'fortstone', white = now ? {} : { tint: [0.84, 0.82, 0.83] };   // that night: new pale ashlar, finished a week ago
   const w3 = (x, z, w, d, f) => { const q = wall(x, z, w, d, f, { mat: G3 }); return { ...q, kit: { ...q.kit, ...white } }; };
+  add('gateway', deco('fallgrate', 960, 0, 830, { w: 170, only: 'frame' }));   // the southmost frame goes with the gateway: in the hub it would stand before the eye
   add('gateway', w3(1170, 540, 36, 360, 'LR'), w3(1206, 700, 444, 40, 'F'), L(1420, 130, 610, 380, now ? COLD : HONEY, 0.8)); if (!now) add('gateway', w3(1610, 500, 40, 200, 'L'));
 
   // ── R3 the side gate ──
   add('grounds', floor(900, 100, 650, 400, 0, now ? 'slabs' : 'fortstone', iron()), floor(1206, 500, now ? 444 : 404, 200, 0, now ? 'slabs' : 'fortstone', iron()));   // (the floors of R3 and R4 stay where the rooms' walls are taken away: a man sits on the edge of one)
-  add('sidegate', low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LR' : 'L'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.8));
+  add('sidegate', low(864, 64, 726, 36), w3(864, 100, 36, 400, 'R'), w3(1550, 64, now ? 100 : 40, 436, now ? 'LR' : 'L'), L(1300, 240, 300, 620, now ? COLD : HONEY, now ? 0.7 : 0.6));
+  add('sidegate', deco('rockface', 1240, -60, 1490, { w: 920, h: 400, warm: !now }));   // seen only from R3, through the gateway and over the hub: without it a black hole stands there (R7 is not in the world then)
   add('gatewall', w3(1170, 500, 24, 40, 'F'), w3(1556, 500, 54, 40, 'F'), deco('gatehouse', F.gate.x, 0, 524, { w: F.gate.w, d: 20 }), solid(1194, 514, 56, 26, 0, 700), solid(1500, 514, 56, 26, 0, 700));
   // three heights: on his back (its lowest band lies in his fists at 110, the points beside his head), on the stone (points at 107), new and drawn up (172)
   add('sidegate', deco('fallgate', F.gate.x, now ? (flags.p4_seat_stone ? F.gate.lift - 3 : F.gate.held) : F.gate.open, 508, { w: F.gate.w - 8, chain: 60, light: true }));
@@ -85,7 +87,8 @@ export function forge(era = 'now', flags = {}) {
     add('scalewall', wall(1650, 640, PX - 110 - 1650, 40, 'F'), wall(PX + 110, 640, 2386 - PX - 110, 40, 'F'), deco('scaledoor', PX, 0, 676));
     add('rail', stairs(1900, 680, 220, 220, 'z+', 0, UP, 14), floor(1900, 640, 220, 40), low(1864, 680, 36, 220, 0, 'FR'), low(2120, 680, 36, 184, 0, 'FL'));
     // ── R2 east: the rail over the hole, the foot of the corridor, the fallen plate ──
-    add('rail', floor(1900, 900, 700, 500, UP, 'ironfloor', { thick: 190, ...iron() }), floor(2480, 720, 220, 180, UP, 'ironfloor', { thick: 190, ...iron() }), floor(2600, 900, 64, 0.5, UP), low(2156, 864, 324, 36, UP), low(2444, 720, 36, 144, UP, 'FR'), low(2444, 684, 256, 36, UP), wall(2600, 900, 40, 500, 'L', { y: UP }), wall(2600, 896, 100, 6, 'F', { y: UP }), { t: 'floor', x: 2140, z: 2476, w: 1000, d: 600, y: 40, walk: false, mat: 'stone', kit: { mat: 'sootstone', cell: 210, ends: false, tint: [0.6, 0.56, 0.56] } },
+    add('corridor', deco('rockface', 2800, 30, 2700, { w: 1500, h: 520, red: 0.8 }));   // behind the rail and the corridor: rock, not a black field
+    add('rail', floor(1900, 900, 700, 500, UP, 'ironfloor', { thick: 190, ...iron() }), floor(2480, 720, 220, 180, UP, 'ironfloor', { thick: 190, ...iron() }), floor(2600, 900, 64, 0.5, UP), low(2156, 864, 324, 36, UP), low(2444, 720, 36, 144, UP, 'FR'), low(2444, 684, 256, 36, UP), wall(2600, 900, 40, 500, 'L', { y: UP }), wall(2600, 896, 100, 6, 'F', { y: UP }), { t: 'floor', x: 2140, z: 2476, w: 1000, d: 600, y: 40, walk: false, mat: 'stone', kit: { mat: 'sootstone', cell: 210, ends: false, tint: [0.6, 0.56, 0.56] } }, wall(2140, 2476, 1000, 16, 'F', { y: DN, h: 338, mat: 'sootstone', cell: 210 }),
       deco('ironrail', 2190, UP, 1394, { w: 580 }), shut(1900, 1400, 580, 20, { y: -100, h: 1200 }), deco('ironrail', 1906, UP, 1330, { w: 140, rot: 90 * D }), shut(1888, 1260, 12, 140, { y: 0, h: 900 }), shut(1888, 900, 12, 20, { y: 0, h: 900 }),
       ...[0, 1, 2, 3].map((i) => floor(1588 + i * 78, 920, 78, 120, [140, 143, 146, 149][i], 'ironfloor', { thick: 12, kit: { cell: 80, skirt: false } })), deco('fallenplate', 1744, UP - 8, 980, { w: 312, d: 120, y0: -1, y1: -11 }),
       L(2200, UP + 220, 1100, 620, [0.85, 0.5, 0.4], 0.7));

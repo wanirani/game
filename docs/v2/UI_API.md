@@ -373,3 +373,10 @@ A number (7 … 0; negative or missing = not drawn) or seven values (1 = he stil
 
 - `LESSON_ICON` in `hud.js` has a row for each of the sixteen prompts of the chapter.
 - The title: the last game has begun chapter 5 (`ev6_open` in `done`, piece 4) = its painting (`still5_tall.webp`, `still5_wide.webp`) in place of the square of Eshville; the living picture does not start.
+
+### 12.7 The second sheet of icons, the map with the west on it, Bran's page of 「기술」
+
+- `assets/v2/ui/gem/atlas4.webp` + `src/v2/ui/atlas_map4.js` (`python3 tools/v2/ui_atlas.py --raw /nonexistent` writes both sheets): `i_hammer`, `i_shield_sun`, `i_firepot`, rendered from the game's own models by `tools/v2/ui_render3d.py`. Loaded only when `pieceOf() >= 4`; the first sheet is the same file as before. Without the second sheet the drawings of `icons.js` stand in.
+- `model.map().west` (the pass is in the tables and the second ring has been heard): the title's ribbon stands in the middle, every name is drawn after every drawing, the words along the ring look for a free stretch (or stay away), six bells on a low screen stand in rows of at least 56 px and the letters' button stands beside the title, letters that do not fit lie in pages (`metrics().screen.next`). After the third ring one more ring is drawn just past the pass.
+- While Bran is played the status block shows no cells and no moon.
+- `model.moves()`: as long as `TEXT.screens.moves.bran` is missing, his page is put together from the names of his buttons and the sentences of his own lessons.

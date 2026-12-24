@@ -181,12 +181,13 @@ export function createCanvasHud(game, opts = {}) {
     // a long name is shrunk, then cut, to the bar width; the sub line sits right of the name only where it fits
     const fn = fitText(name, ts, bw - ts * 0.9, 800, FONTS.title), nameStr = fn.str, nameTs = fn.size;
     const nm = bakeText(nameStr, L.s, { size: nameTs, family: FONTS.title, weight: 800, fill: ['#ffffff', '#cfd6f2'], lw: 3, stroke: 'rgba(8,6,18,0.86)' });
-    c.drawImage(nm.c, w / 2 - nm.w / 2, crestH - px(4) + (ts - nameTs) * 0.75, nm.w, nm.h);
-    const subRoom = w / 2 - nm.w / 2 + 4 - 16;
-    if (sub && subRoom >= px(44)) { const fs = fitText(sub, tsz(11), subRoom, 600), sb = bakeText(fs.str, L.s, { size: fs.size, weight: 600, fill: COL.silverDim, lw: 2.4 }); c.drawImage(sb.c, w / 2 + nm.w / 2 - 4, crestH - px(4) + (ts - nameTs) * 0.75 + (nm.h - sb.h) / 2 + 2, sb.w, sb.h); }
+    const need = b.lock && sub ? measure(sub, tsz(11), 600) + 10 : 0, off = need > w / 2 - nm.w / 2 - 12 ? Math.min(need / 2, w / 2 - nm.w / 2 - 12) : 0;   // PIECE 4: the captain's line is long: name and line stand in the middle together, no word is cut
+    c.drawImage(nm.c, w / 2 - nm.w / 2 - off, crestH - px(4) + (ts - nameTs) * 0.75, nm.w, nm.h);
+    const subRoom = w / 2 - nm.w / 2 + 4 - 16 + off;
+    if (sub && subRoom >= px(44)) { const fs = fitText(sub, tsz(11), subRoom, 600), sb = bakeText(fs.str, L.s, { size: fs.size, weight: 600, fill: COL.silverDim, lw: 2.4 }); c.drawImage(sb.c, w / 2 + nm.w / 2 - 4 - off, crestH - px(4) + (ts - nameTs) * 0.75 + (nm.h - sb.h) / 2 + 2, sb.w, sb.h); }
     const by = crestH + ts * 1.5 - px(2);
     glassPanel(c, 12, by, bw, barH, { cut: px(4), top: 'rgba(30,10,20,0.62)', bot: 'rgba(8,4,12,0.74)' });
-    bossP.barX = 12; bossP.barY = by; bossP.barW = bw; bossP.barH = barH; bossP.nameL = w / 2 - nm.w / 2 + 4; bossP.nameY = crestH - px(4) + nm.h / 2 + (ts - nameTs) * 0.75;
+    bossP.barX = 12; bossP.barY = by; bossP.barW = bw; bossP.barH = barH; bossP.nameL = w / 2 - nm.w / 2 + 4 - off; bossP.nameY = crestH - px(4) + nm.h / 2 + (ts - nameTs) * 0.75;
     // the fill strip (ruby with a bright upper edge) and the pale chip strip, drawn once
     const f = ctxOf(bossFill, bw, barH * 2);
     let g = f.createLinearGradient(0, 0, 0, barH);

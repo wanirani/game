@@ -54,6 +54,7 @@ if (PIECE > 3) {
   add('bran_rules', 'node', 1, 300, ['node', T + 'bran_rules_test.mjs']);
   add('call_rules', 'node', 1, 300, ['node', T + 'call_rules_test.mjs']);
   add('holds', 'node', 1, 300, ['node', T + 'oath_check.mjs']);
+  add('forge_rules', 'node', 1, 300, ['node', T + 'forge_rules_test.mjs']);
   add('open4', 'page', 2, 900, () => ['node', T + 'piece_open.mjs', '--pieces', '1,2,4', '--out', S('open4')]);
 }
 add('fx_link', 'node', 1, 120, ['node', T + 'fx_sound_link.mjs']);
@@ -102,6 +103,14 @@ add('whip_bell', 'page', 2, 900, () => ['node', T + 'whip_bell.mjs', '--devices'
 if (PIECE > 1) add('chapter4', 'page', 4, 3000, () => ['bash', T + 'chapter4_chain.sh', S('chapter4')]);
 if (PIECE > 1) for (const d of ['fold_open', 'phone2']) add('stage2_' + d, 'page', 2, 2400, () => ['node', T + 'stage_check.mjs', '--piece', '2', '--saves', S('chapter2/saves'), '--devices', d, '--ground', '1', '--out', S('stage2')], { needs: ['ch2'],
   log: (s) => { const m = /(\d+) pages, .*?(\d+) heads outside, (\d+) under the box, (\d+) covered/.exec(s); return !m ? 'no last line' : Number(m[1]) < 60 ? 'only ' + m[0] : Number(m[2]) + Number(m[3]) > 3 ? m[0] : true; } });
+// chapter 5 (Bran): every beat in the page, apps closed in the middle of a scene and of a fight, the pictures of its talks and films, the held button and the captain's bar, and the honest bot from the end of chapter 4 to the last card
+if (PIECE > 3) {
+  add('beats5', 'page', 2, 3000, () => ['node', T + 'chapter5_beats.mjs', '--out', S('beats5')]);
+  add('states5', 'page', 2, 3600, () => ['node', T + 'chapter5_states.mjs', '--saves', S('beats5/saves'), '--to', arg('--ch5-to', 'ev6_post'), '--max-seconds', '3000', '--out', S('states5')], { needs: ['beats5'] });
+  for (const d of ['fold_open', 'phone2']) add('stage4_' + d, 'page', 2, 2400, () => ['node', T + 'stage_check.mjs', '--piece', '4', '--saves', S('beats5/saves'), '--devices', d, '--ground', '1', '--out', S('stage4')], { needs: ['beats5'] });
+  add('ui4', 'page', 2, 900, () => ['node', T + 'ui_piece4.mjs', '--checks', '1', '--lessons', '1', '--out', S('ui4')]);
+  bot('ch5', 'chapter5_play.mjs', arg('--ch5-to', 'ev6_post'), 'chapter5', T + 'fixtures/saves_p2/e_card_r2_open.json', { cuts: 16 });
+}
 const OLD = 'apk11:074 apk12:038 apk12:080 apk13:021 apk13:066 apk14:046 apk14:082 apk15:021 apk15:046 apk15:066 apk15:082'.split(' ');
 add('old_a', 'bot', 2, 1800, () => ['bash', T + 'release/old_saves.sh', S('old_a'), ...OLD.slice(0, 6)], { log: () => oldOk('old_a') });
 add('old_b', 'bot', 2, 1800, () => ['bash', T + 'release/old_saves.sh', S('old_b'), ...OLD.slice(6)], { log: () => oldOk('old_b') });

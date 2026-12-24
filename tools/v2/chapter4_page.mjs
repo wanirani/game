@@ -38,7 +38,7 @@ function install(pick) {
   C.run = (n, until) => {
     g._pageHidden = true;
     for (let i = 0; i < n; i++) {
-      const m = sc.hud?.modal;
+      const m = sc.hud?.modal; if (C.onPage && m === 'dialog' && C.d === (C.pageT ?? 6) - 1 && C.onPage()) { try { g.alpha = 1; g.render(); } catch { /* - */ } return { ...C.state(), rest: n - i }; }   // (chapter5_beats --shots: a picture of every page)
       if (m === 'dialog' && ++C.d >= (C.pageT ?? 6)) { C.d = 0; const q = sc.hud.metrics?.().dialog, d = C.last; if (q?.choices && d?.choices && q.page >= q.pages - 1) { sc.hud.closeDialog(); C.picked = d.choices[C.pick]; d.onChoice(C.pick); } else sc.hud.advanceDialog(); }
       else if (C.tapCard && sc.ch?.card) { if (sc.ch.endT > 3 && ++C.d >= 6) { C.d = 0; C.card = true; sc.hud.tapEnd(); if (sc.hud.modal && sc.ch.endT > 6) sc.hud.closeScreen(); } }   // the card, then the book it opens
       else if (m === 'end' && ++C.d >= 60) { C.d = 0; C.card = true; if (C.tapCard) sc.hud.tapEnd(); else break; }
@@ -100,7 +100,7 @@ export async function openGame(o = {}) {
     await G.page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 180000 });
     await ev(install, pick); if (o.install) await ev(o.install); return G.settle();
   };
-  G.run = (n, u) => ev(([a, b]) => window.__c4.run(a, b), [n, u ?? null]);
+  G.run = async (n, u) => { for (;;) { const s = await ev(([a, b]) => window.__c4.run(a, b), [n, u ?? null]); if (!(s.rest > 0)) return s; n = s.rest; if (G.onPage) await G.onPage(); } };
   /** until the hero is free (pages turned, films run out, areas loaded) */
   G.settle = async (max = 14400) => { let s = await ev(() => window.__c4.state()), n = 0, w = 0; while (n < max) { s = await G.run(120, 'idle'); if (s.idle || (s.ended && !(await ev(() => window.__c4.tapCard))) || s.left || (s.modal === 'end' && !(await ev(() => window.__c4.tapCard)))) break; if (!s.ready) { await G.page.waitForTimeout(150); if (++w > 260 || await ev(() => !!window.__v2?.error)) { G.errors.push({ act: G.act, text: 'the area did not load: ' + (await ev(() => String(window.__v2?.error ?? 'too long')))  }); break; } } else n += 120; } return s; };
   const until = async (pred, max = 3600) => { let s = await G.run(6), n = 0, w = 0; while (n < max && !pred(s)) { s = await G.run(30); if (!s.ready) { await G.page.waitForTimeout(150); if (++w > 400) break; } else n += 30; } return s; };

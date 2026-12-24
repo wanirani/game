@@ -124,3 +124,14 @@ in, 15:21, engine: L4 (movers.js as written; strip in the game to follow)
   3. ev6_seat, new first step: `    ['showActor', 'osvin', 'forge_past'],`
   4. ev6_smith, new first step: `    ['hideActor', 'osvin', 'forge_past'],`
   The picture of the mended page follows below (it waits for load < 8).
+- **L13 SEEN MENDED (15:28, scratch tree with the four lines):** stage_check `slab`: Osvin 0.78, 0.79, 0.78 of the picture, face free, covered 0; picture look/talks2/fold_open/slab_01.jpg (he stands between his lamp and the stone: the best talk picture of the chapter). The seat (lines 3, 4) is proved by story_check only.
+- L4 looked at a second time while he runs WITH the lantern (look/fog2.jpg, 7 frames, 15:24): the fog opens round him, stays low and ragged in the distance, nobody covered. In the live tree now (movers.js).
+- Searched all 95 events for the same fault (a flag set before the talk that hides the speaker): only ev6_slab and ev6_seat (ev6_anchor_home shows Bran just before he speaks: right).
+
+## THE OWNER'S OWN WORDS, one by one
+- 「적이 전혀 타격을 안받는데」: the dead and the smiths flinch and lose numbers. Black iron answers too (number, flash, its own event), but the grey sparks that say "not like this" are CAST-FX's and not yet there: the hunter's first blows on Rolf will look as if nothing happens but a small number. CAST-FX first, before the captain.
+- 「화려한 필살기는 나중에 습득하는거야?」: 「만월의 종」 is on the pad from the chapter's first step (gold ring when full).
+- 「인물의 비율과 움직임이 왜 이렇게 이상하게 느껴지지?」: Osvin, Greta, Hadwin, the carter, the knight: heads, hands and feet right, soles on the floor. The chain smith is the one ugly body (L7, one flat pink).
+- 「왜 사람이 이상하게 의자도 없고 붕떠있니?」: nobody floats in what I saw. Bran on the seat stone sat in the air (ENGINE saw it 15:25, y 44 -> 0 asked of FORGE-A).
+- 「세 번째 공격은 빛이 커서 작은 적을 가립니다」: nothing in the strips hides a small foe.
+- 「움직임 자체가 스피디함이 없어 느린 느낌」: ways 3 to 8 s, the stone 0.6 s to lean and 0.9 s to fall, no wait for a scene. Good.

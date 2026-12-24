@@ -11,11 +11,12 @@ function coat(G, P, u, h, w, l, c, sd) {
   for (const s of [-1, 1]) { G.quad4('cloth', P(u, h - l, 9 + 3 * hash(sd, 2)), P(u + s * w * 0.55 + j, h - l - 3 * hash(sd, s + 4), 4), P(u + s * w * 0.42, h - 7, 4), P(u, h, 7), FWD, q(s < 0 ? 1.12 : 0.72)); G.quad4('cloth', P(u + s * w * 0.4, h - 8, 5), P(u + s * w * 0.62 + j, h - l * 0.68, 3), P(u + s * w * 0.4 + j, h - l * 0.7, 7), P(u + s * w * 0.22, h - 7, 8), FWD, q(s < 0 ? 0.92 : 0.58)); }
 }
 
-/** COAL AND SLAG spilled on the floor: { w 160, d 90, n 22, hot 0..1 (how many still glow) } single lumps, thinner to the rim: 3 triangles each */
+/** COAL AND SLAG spilled on the floor: { w 160, d 90, n 22, hot 0..1 (how many still glow) } single round lumps, thinner to the rim: about 14 triangles each, n * 0.62 of them */
 function spill(G, x, y, z, o = {}) {
-  const w = (o.w ?? 160) / 2, d = (o.d ?? 90) / 2, n = o.n ?? 22, H = o.h ?? 0, S = o.s ?? 1, y0 = y, sd = o.seed ?? x * 0.13 + z * 0.07, hot = o.hot ?? 0;
-  for (let i = 0; i < n; i++) { const a = i * 2.39996 + sd, r = Math.sqrt((i + 0.3) / n), cx = x + Math.cos(a) * w * r, cz = z + Math.sin(a) * d * r, s = S * lerp(9, 3.6, r) * (0.7 + 0.7 * hash(i, sd)), b = hash(sd, i) * 1.6, y = y0 + H * Math.max(0, 1 - r * r), p = (k, q) => [cx + Math.cos(b + k * 2.094) * s * q, y - (H ? s * 0.6 : 0) + 0.3, cz + Math.sin(b + k * 2.094) * s * q], t = [cx + s * 0.2, y + s * (0.75 + 0.4 * hash(i, 7)), cz], h = hash(i + 5, sd) < hot, c = h ? { emis: 1, tint: [0.95, 0.15, 0.05] } : { tint: hash(i, 3) > 0.6 ? [0.2, 0.19, 0.215] : [0.12, 0.115, 0.135] };
-    for (let k = 0; k < 3; k++) { const m = b + (k + 0.5) * 2.094, nn = [Math.cos(m), 0.5, Math.sin(m)]; if (nn[2] > 0.7) continue; G.tri('white', p(k, 1), p(k + 1, 1), t, nn, { ...c, vary: 0, keep: true, k: h ? [1, 0.35, 0.6][k] : 0.7 + 0.5 * Math.max(0, -nn[0] * 0.6 - nn[2] * 0.7) }); } }
+  const w = (o.w ?? 160) / 2, d = (o.d ?? 90) / 2, n = Math.round((o.n ?? 22) * 0.62), H = o.h ?? 0, S = o.s ?? 1, y0 = y, sd = o.seed ?? x * 0.13 + z * 0.07, hot = o.hot ?? 0;
+  for (let i = 0; i < n; i++) { const a = i * 2.39996 + sd, r = Math.sqrt((i + 0.3) / n), cx = x + Math.cos(a) * w * r, cz = z + Math.sin(a) * d * r, s = S * lerp(8.4, 3.4, r) * (0.7 + 0.6 * hash(i, sd)), y = y0 + H * Math.max(0, 1 - r * r) - (H ? s * 0.5 : 0), h = hash(i + 5, sd) < hot, q = 0.72 + 0.5 * hash(i, 9);
+    const foot = (p) => { const k = Math.max(0, 1 - (p[1] - y) / (s * 0.6)); return [0.05 + 0.75 * k, 0.045 + 0.085 * k, 0.05 + 0.02 * k]; };   // a coal that still lives: black above, red where it lies on the others
+    G.lathe('white', cx, cz, [[s, y + 0.2], [s * 0.78, y + s * 0.62], [0, y + s * 0.9]], 5, { sq: q, keep: true, ...(h ? { emis: foot, fog: 0.5 } : { tint: hash(i, 3) > 0.6 ? [0.2, 0.19, 0.215] : [0.12, 0.115, 0.135], vary: 0.3 }) }); }
 }
 
 define({
@@ -80,6 +81,13 @@ define({
   tornedge(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), l = o.l ?? 500, s = o.side ?? 1, n = Math.round(l / 46); box8(G, 'metal', at(x, y, z), s > 0 ? -14 : -2, s > 0 ? 2 : 14, -34, -3, -l / 2, l / 2, { tint: C.rust, vary: 0.3, faces: s > 0 ? 'RF' : 'LF', cell: 60 });
     for (let i = 0; i < n; i++) { const z0 = z - l / 2 + i * 46 + 2, a = 8 + 44 * hash(i, z), b = 8 + 44 * hash(i + 1, z + 0.3), h0 = -a * (0.3 + 0.6 * hash(3, i)), h1 = -b * (0.3 + 0.6 * hash(3, i + 1)); G.quad4('ironfloor', [x, y + 0.4, z0], [x, y + 0.4, z0 + 42], [x + s * b, y + h1, z0 + 40], [x + s * a, y + h0, z0 + 3], [s * 0.5, 0.86, 0], { tint: [0.95, 0.8, 0.74], keep: true, vary: 0.3, ua: SZ, va: SX }); if (hash(i, 8) > 0.6) G.tube('metal', [x - s * 6, y - 14, z0 + 20], [x + s * (30 + 40 * hash(i, 5)), y - 30 - 40 * hash(5, i), z0 + 24], 2.2, 1.6, 5, { tint: C.rust, keep: true }); }
+  },
+  /** THE ROCK FAR BACK: a cave is dark, not empty. { w 900, h 420, red 1 (how much of the fire's last light lies on its foot), warm: of 1697, k 1, sd } it carries its own light (no lamp needed), no collision; z = its face, y = its foot [about 2 triangles for each 110 x 80] */
+  rockface(G, x, y, z, o = {}) {
+    const w = o.w ?? 900, h = o.h ?? 420, nx = Math.max(3, Math.round(w / 112)), ny = Math.max(2, Math.round(h / 82)), P = at(x, y, z, o.rot ?? 0), sd = o.sd ?? x * 0.01, red = o.red ?? 1, K = o.k ?? 1, F = o.warm ? [0.34, 0.15, 0.05] : [0.3, 0.05, 0.028];
+    const v = (i, j) => { const e = i === 0 || i === nx ? 0 : 1; return P(-w / 2 + w * i / nx + e * 62 * (hash(i + sd, j) - 0.5), h * j / ny + (j === 0 ? 0 : 46 * (hash(j, i + sd) - 0.5)), 90 * (vnoise(i * 0.7 + sd, j * 0.8) - 0.5) + 26 * hash(i, j + sd) - j * 9); };
+    const c = (i, j) => { const t = j / ny, m = Math.max(0, 1 - Math.abs(i / nx - 0.5) * 1.5), g = (0.55 + 0.9 * hash(i + sd, j + 2)) * K, f = red * m * (1 - t) ** 1.6 * g, b = g * lerp(1, 0.3, t); return [0.11 * b + F[0] * f, 0.095 * b + F[1] * f, 0.105 * b + F[2] * f]; };
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) G.quad4('slag', v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j + 1), FWD, { emis: 1, tint: [2.2, 2.2, 2.2], keep: true, mul: [c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1)], fog: 0, uo: hash(i, j), vo: hash(j, i) });
   },
   /** THE MOUTH of the coal passage in a wall: a low black arch with a worn iron rim. { w 150, h 150 } z = the wall [about 40 triangles] */
   coalmouth(G, x, y, z, o = {}) {

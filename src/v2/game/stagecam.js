@@ -421,6 +421,7 @@ export class StageCam {
   }
   /** PIECE 2 (S4): somebody's close picture is up and this person is far behind it, with no part in the talk: not drawn (they stood like grey statues over his shoulder in the smith's street; there it was the dead who still sleep: index.js asks for them too) */
   aside(p) {
+    if (this.host.piece >= 4 && this.mode === 'talk' && this.free && p.active === false && p.sp !== undefined && !p.brother && p.def?.boss !== true) return true;   // PIECE 4: foes whose fight has not begun do not stand round people who talk (a brother at his post does)
     const S = this.S; if (this.mode !== 'talk' || !this.free || S === null || this.kind === 'wide') return false; if (p.def?.fly && p.active === false && this.sc.area?.id === 'convent_now') return true;   /* MEND 3: the bats of the cloister wake after her words: they do not hang asleep over her head */ const dx = p.x - S.x, dz = p.z - S.z; if (dx * dx + dz * dz < (this.kind === 'close' || this.kind === 'over' ? 48000 : 260000)) return false;
     for (let i = 0; i < this.cast.length; i++) if (this.cast[i].p === p || this.cast[i].e === p) return false; return true;
   }
@@ -639,6 +640,8 @@ export class StageCam {
     for (const p of this.sc.area?.stage?.parts ?? []) if (p.t === 'prop' && !p.solid && (p.h ?? 0) > 70 && Number.isFinite(p.x) && Number.isFinite(p.z)) { const r = Math.min(18, p.h * 0.1), y = p.y ?? 0; V.push(p.x - r, p.x + r, y, y + p.h, p.z - r, p.z + r); }
     for (const p of this.sc.area?.stage?.parts ?? []) if ((p.t === 'prop' || p.t === 'deco') && p.mesh === 'grave' && Number.isFinite(p.x) && Number.isFinite(p.z)) { const r = Math.max(p.solid ?? 0, (p.h ?? 80) * 0.27), q = (p.solidZ ?? 9) + 4, y = p.y ?? 0; V.push(p.x - r, p.x + r, y, y + (p.h ?? 80), p.z - q, p.z + q); }   // (a gravestone is taller and wider than what one bumps into)
     for (const p of this.sc.area?.stage?.parts ?? []) if (p.t === 'fence' && Number.isFinite(p.x0)) { const y = Number.isFinite(p.y) ? p.y : groundAt(W, (p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2 + 12, 1e5), y0 = Number.isFinite(y) ? y : 0; V.push(Math.min(p.x0, p.x1) - 3, Math.max(p.x0, p.x1) + 3, y0, y0 + (p.h ?? 50) + 6, Math.min(p.z0, p.z1) - 3, Math.max(p.z0, p.z1) + 3); }   // (no place is behind the bars of a fence)
+    for (const p of this.sc.area?.stage?.parts ?? []) if (p.t === 'deco' && p.mesh === 'greatanvil') { const y = p.y ?? 0; V.push(p.x - 104, p.x + 84, y + 40, y + 94, p.z - 36, p.z + 36); }   // PIECE 4: (its face is higher and longer than the box he stands on, and the great wheel has no box at all)
+    for (const p of W.changing ?? []) if (p.mesh === 'valvewheel') V.push(p.x - 84, p.x + 84, p.y ?? 0, (p.y ?? 0) + 186, p.z - 22, p.z + 22);
     this._halos(null, 1); const GL = W.env?.fx?.glows ?? []; this.GL = GL; this.dimN = 0; this.glow = new Float32Array(GL.length * 4); GL.forEach((g, i) => { this.glow[i * 4] = g.x; this.glow[i * 4 + 1] = g.y; this.glow[i * 4 + 2] = g.z; this.glow[i * 4 + 3] = g.r ?? 60; });
     for (const g of GL) V.push(g.x - 15, g.x + 15, g.y - 24, g.y + 26, g.z - 15, g.z + 15);   // every lit lantern: one that hangs before a face washes it out
     this.box = new Float32Array(V); this.boxN = V.length;

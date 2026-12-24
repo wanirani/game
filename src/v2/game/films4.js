@@ -1,5 +1,7 @@
 // v2g films of chapter 5 (PIECE 4; docs/v2/PIECE4.md 8.4, 9 `shots`). Same form as films2.js; films.js takes this list in. Plain moving pictures: a place, who stands where, seconds.
 // The heights of the fort: the road and the yard 120, the hall of the anvil 0, the rooms above it 300, the rail 450 (world/west.js, world/forge.js). Everything looks north. Nothing the story needs may live in here.
+import { groundAt } from '../b/world.js';
+
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export const FILMS4 = {
@@ -35,4 +37,61 @@ export const FILMS4 = {
   ],
   // over the fallen plate and down: the bell of the gallery below
   bell_below: () => [[4, [1560, 640, 880], [1510, 590, 950], [1240, 330, 1318], [1236, 340, 1318]]],
+};
+
+// ───────── the talks of chapter 5 whose pictures are set (films2.js takes the list into PAGES) ─────────
+const D2R = Math.PI / 180;
+/** a brother in black iron, awake, asleep or given back, by his name */
+const brother = (d, id) => { const E = d.sc.sim.enemies, h = d.sc.sim.hero; let k = null, bd = 1e9; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.brother === id || (id === 'gareth' && e.kid === 'gareth')) { const m = Math.hypot(e.x - h.x, e.z - h.z); if (m < bd) { bd = m; k = e; } } } return k === null ? null : { x: k.x, y: k.y, z: k.z, hy: k.y + (k.low || k.state === 'given' ? 74 : id === 'gareth' ? 118 : 100), e: k }; };
+const body = (d, id) => d._body(id);
+/**
+ * The place from which two people (a, b: { x, y, z, hy }) are both free: beside one another, nobody before them, no anvil and no post over the glass. From the south when it can be.
+ * o = { dist: least distance (240), up: over their heads (8), at: how far under the heads the middle of the picture lies (34), side: how much a place off the south costs (0.4) } -> a picture | null = the director looks for one
+ */
+export const both = (d, a, b, o = {}) => {
+  if (!a || !b) return null; const sep = Math.hypot(b.x - a.x, b.z - a.z); if (sep > 460) return null;
+  const sc = d.sc, W = sc.W, h = sc.sim.hero, D0 = Math.max(o.dist ?? 240, sep * 1.25 + 90), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, top = Math.max(a.hy, b.hy), my = (a.hy + b.hy) / 2 - (o.at ?? 34), ux = (b.x - a.x) / (sep || 1), uz = (b.z - a.z) / (sep || 1), mine = (q) => (q === h && (a.k === 'hero' || b.k === 'hero')) || q === a.p || q === b.p || q === a.e || q === b.e;
+  let best = 900, P = null;
+  for (let g = 0; g < 24; g++) for (const k of [1, 0.84, 1.2]) for (const up of [o.up ?? 8, 40, 74]) {
+    const t = g * 15 * D2R, sx = Math.sin(t), sz = -Math.cos(t), D = D0 * k, ex = mx + sx * D, ez = mz + sz * D, ey = top + up; let c = (g > 12 ? 24 - g : g) * 15 * (o.side ?? 0.4) + Math.abs(k - 1) * 60 + up * 0.4;
+    const apart = sep < 30 ? 1 : Math.abs(sx * uz - sz * ux); if (apart < 0.5) c += (0.5 - apart) * 500; if (c >= best) continue;
+    const gy = groundAt(W, ex, ez, ey + 40); if (Number.isFinite(gy) && ey < gy + 30) continue; if (d._ray(ex, ey, ez, ex + 1, ey - 1, ez)) continue;
+    if (d._ray(ex, ey, ez, a.x, a.hy, a.z) || d._ray(ex, ey, ez, b.x, b.hy, b.z)) continue; if (d._ray(ex, ey, ez, a.x, a.hy - 44, a.z)) c += 70; if (d._ray(ex, ey, ez, b.x, b.hy - 44, b.z)) c += 70;
+    // what lies near before the glass: eight looks through the picture, each as far as half the way
+    for (const u of [-0.36, -0.12, 0.12, 0.36]) for (const v of [-0.3, -0.12]) if (d._ray(ex, ey, ez, ex + (-sx - sz * u) * D * 0.55, ey + (v - (ey - my) / D) * D * 0.55, ez + (-sz + sx * u) * D * 0.55)) c += 55;
+    const who = (q) => { if (mine(q) || Math.abs(q.y - a.y) > 110) return; const n = Math.min(d._near2(ex, ez, a.x, a.z, q.x, q.z), d._near2(ex, ez, b.x, b.z, q.x, q.z)), l = Math.hypot(q.x - ex, q.z - ez); if (n < 34) c += 260; else if (n < 60) c += 40; if (l < 110) c += 300; };
+    who(h); for (const q of sc.people.list) if (q.on) who(q); for (const q of sc.sim.enemies) if (!q.dead && q.state !== 'dead') who(q);
+    if (c < best) { best = c; P = [[ex, ey, ez], [ex - sx * 12, ey - 1, ez - sz * 12], [mx, my, mz], [mx, my, mz]]; }
+  }
+  return P;
+};
+/** all pages of a talk between these two, one quiet picture; found when its first page comes */
+const hold = (n, find) => Array.from({ length: n }, (_, i) => (i === 0 ? find : 'keep'));
+/** Bran lays his fist on the breast of a brother: both from the side, the kneeling man never behind the hunter (the hunter steps back beside Bran when he stands between) */
+const relief = (id) => (d, h) => {
+  const k = brother(d, id), b = body(d, 'bran'); if (k === null || b === null) return [];
+  if (b.k !== 'hero' && Math.hypot(h.x - k.x, h.z - k.z) < 150 && !d.sc.sim.enemies.some((e) => e.active && !e.dead && e !== k.e && e.state !== 'dead')) {
+    const l = Math.hypot(b.x - k.x, b.z - k.z) || 1, ux = (b.x - k.x) / l, uz = (b.z - k.z) / l;
+    for (const [f, s] of [[92, 58], [92, -58], [120, 20], [120, -20], [70, 90], [70, -90]]) { const x = b.x + ux * f - uz * s, z = b.z + uz * f + ux * s; if (d._stand(h, x, z, { y: h.y, p: b.p })) { d.mark(x, z, k.x, k.z); break; } }
+  }
+  return hold(3, () => both(d, b, k, { dist: 215, up: 2, at: 26 }));
+};
+const with2 = (n, a, b, o) => (d) => hold(n, () => both(d, body(d, a), b.startsWith('=') ? brother(d, b.slice(1)) : body(d, b), o));
+const LEAD = (d) => (d.sc.heroId ?? 'kael');
+
+export const PAGES4 = {
+  // the fire-pot: from the page on which he gives it Hadwin holds it before his breast, until it is given (storyhost.js `give` puts it away)
+  'p4.pot': (d) => { const p = d.sc.people.byId('hadwin'), key = 'p4.pot', show = () => { const a = p?.a3; if (a?.potG && d.setKey === key) a.pot('breast'); }; if (p?.a3 && d.sc.cast.pot) d.sc.cast.pot(p.a3).then(() => { if (p.potOn) show(); }).catch(() => {}); return [undefined, undefined, () => { if (p) { p.potOn = true; show(); } return undefined; }]; },
+  'p4.rolf': (d) => hold(1, () => both(d, body(d, LEAD(d)), brother(d, 'rolf'))),
+  'p4.relief_rolf.1': relief('rolf'), 'p4.relief_ian': relief('ian'), 'p4.relief_dit': relief('dit'), 'p4.relief_bern.1': relief('bern'), 'p4.relief_loren': relief('loren'),
+  // at the anvil that night: the smith at its west end, the hunter before him, Osvin behind the hunter's shoulder
+  'p4.smith': (d) => { d.mark(1306, 1990, 1388, 2092); const smith = () => both(d, body(d, 'hadwin1'), body(d, LEAD(d)), { dist: 230, up: 4 }); return [smith, () => both(d, body(d, 'osvin') ?? body(d, 'osvin_forge'), body(d, 'hadwin1'), { dist: 260, up: 4 }), 'keep', smith, 'keep']; },
+  'p4.bran_seat': with2(7, 'bran', 'kael', { dist: 250, up: 4 }),
+  'p4.scale_door': with2(1, 'bran', 'kael'),
+  'p4.corridor_end': with2(4, 'kael', 'bran'),
+  'p4.cool': (d) => [() => both(d, body(d, 'rook'), body(d, LEAD(d))), () => both(d, body(d, LEAD(d)), body(d, 'bran')), 'keep'],
+  // the captain: he and Bran, the anvil never before the glass
+  'p4.captain': (d) => hold(3, () => both(d, brother(d, 'gareth'), body(d, 'bran') ?? body(d, LEAD(d)), { dist: 300, up: 6 })),
+  'p4.captain_2': (d) => hold(1, () => both(d, brother(d, 'gareth'), body(d, LEAD(d)), { dist: 300, up: 6 })),
+  'p4.gareth_kneel': (d) => hold(6, () => both(d, brother(d, 'gareth'), body(d, 'bran') ?? body(d, LEAD(d)), { dist: 220, up: 2 })),
 };

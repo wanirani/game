@@ -38,7 +38,7 @@ export function dressForge(k) {
   grate('hub', 1420, 0, 1080, 170, 104, 360, now ? 1.9 : 1.1); grate('hub', 1080, 0, 1290, 130, 84, 300, now ? 1.6 : 0.8); grate('hub', 1020, 0, 770, 130, 60, 280, now ? 1.3 : 0.8);
   add('hub', deco('tramrail', now ? 1262 : 1250, 0, 1215, { l: now ? 700 : 690 }), deco('wallpipes', 901, 0, 990, { rot: W, w: 170, y0: 130, drop: false }), deco('wallpipes', 871, 0, 725, { rot: W, w: 290, y0: 150 }));
   if (now) {
-    thing('hub', 'coalcart', 1532, 0, 1215, { load: 1 }, 92, 50, 56); thing('hub', 'fortrubble', 1486, 0, 956, {}, 190, 96, 60);
+    thing('hub', 'coalcart', 1532, 0, 1215, { load: 1 }, 92, 50, 56); thing('hub', 'fortrubble', 1506, 0, 950, { h: 66, tint: [0.4, 0.33, 0.33] }, 150, 76, 50);
     add('hub', deco('coalspill', 1500, 0, 1290, { w: 200, d: 110, n: 30, hot: 0.12, s: 0.9 }), deco('coalspill', 940, 0, 1010, { w: 110, d: 130, n: 14 }), deco('floorcracks', 1170, 0, 985, { l: 200, a: 0.3, n: 2 }), deco('burntboards', 1280, 0, 930, { w: 130, d: 40, n: 3 }), deco('tornedge', 1600, 0, 1150, { l: 500, side: 1 }),
       deco('greatchain', 1560, -60, 930, { len: 420, hook: true }), deco('cagelamp', 950, 0, 1330, { h: 170 }), deco('coalspill', 1100, 0, 600, { w: 100, d: 130, n: 12 }),
       { t: 'floor', x: 1600, z: 900, w: 300, d: 560, y: DN, walk: false, mat: 'stone', kit: { mat: 'slabs', cell: 60, ends: false } }, deco('coalspill', 1750, DN, 1200, { w: 280, d: 420, n: 60, hot: 0.4, seed: 5 }), L(1750, DN + 90, 1180, 520, RED, 2.2));   // the bottom of the hole: glowing rubble, three men deep
@@ -58,7 +58,7 @@ export function dressForge(k) {
     thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 2 }, 110, 46, 46); mark('puddle', 1230, 210, 95, 44, 0); mark('puddle', 1440, 235, 60, 26, 0); mark('crack', 1370, 400, 120, 50, 0); mark('ash', 1020, 380, 110, 60, 0);
   } else {
     thing('sidegate', 'blockstack', 1500, 0, 150, { nx: 3, ny: 3 }, 110, 46, 60); thing('sidegate', 'fortlamp', 1160, 0, 440, { h: 158 }, 14, 14, 120); thing('sidegate', 'mortartrough', 1010, 0, 420, {}, 96, 54, 24);
-    add('sidegate', deco('sunbanner', 1549, 0, 330, { rot: E }), L(1190, 130, 420, 460, [1, 0.76, 0.48], 1.7), L(1400, 210, 280, 460, [1, 0.92, 0.8], 1.3)); mark('straw', 1080, 200, 90, 50, 0); mark('stain', 1010, 370, 70, 34, 0);
+    add('sidegate', deco('sunbanner', 1549, 0, 330, { rot: E }), L(1200, 120, 360, 460, [1, 0.8, 0.56], 1.05), L(1400, 210, 280, 460, [1, 0.94, 0.86], 0.95)); mark('straw', 1080, 200, 90, 50, 0); mark('stain', 1010, 370, 70, 34, 0);
   }
 
   // behind the gate: the way to the scales. Tonight three swords nobody came back for, a lamp that is out; green light falls in from the next room
@@ -74,12 +74,12 @@ export function dressForge(k) {
     // ═════════ R2 east, the rail ═════════ soot, the glare out of the corridor; great thing: the red still chain that holds the bellows open
     grate('rail', 2200, UP, 1180, 170, 100, 360, 1.7); add('rail', deco('floorgrate', 2470, UP, 1010, { w: 130, d: 84, hot: 0.8 }), deco('tornedge', 1900, UP, 1220, { l: 350, side: -1 }), deco('tunnelrib', 2690, UP, 812, { rot: W, w: 172, h: 200, lamp: false }), deco('wallpipes', 2599, UP, 1180, { rot: E, w: 400, y0: 150 }), deco('floorcracks', 2060, UP, 1090, { l: 260, a: -0.4, n: 2 }), deco('coalspill', 2330, UP, 1300, { w: 260, d: 110, n: 34, hot: 0.2 }),
       L(2680, UP + 80, 800, 620, EM, 2.6), L(2560, UP + 60, 900, 380, EM, 1.4), L(2330, UP + 60, 1330, 300, RED, 1.3), L(1960, UP + 120, 1150, 320, RED, 1.2));
-    thing('rail', 'coalheap', 2420, UP, 1352, { w: 130, d: 66, hot: 0.4 }, 124, 60, 34); thing('rail', 'fortrubble', 2016, UP, 1328, { flip: true, ember: true }, 190, 96, 60); thing('rail', 'greatbellows', 2530, UP, 1130, { rot: E, open: 1 }, 104, 190, 120); mark('scorch', 2540, 840, 110, 70, UP); mark('ash', 2140, 960, 130, 60, UP); mark('ash', 2300, 1100, 110, 70, UP); mark('scorch', 2010, 1250, 90, 90, UP);
+    thing('rail', 'coalheap', 2420, UP, 1352, { w: 130, d: 66, hot: 0.12 }, 124, 60, 34); thing('rail', 'fortrubble', 2016, UP, 1328, { flip: true, tint: [0.44, 0.36, 0.36] }, 190, 96, 60); thing('rail', 'greatbellows', 2530, UP, 1130, { rot: E, open: 1 }, 104, 190, 120); mark('scorch', 2540, 840, 110, 70, UP); mark('ash', 2140, 960, 130, 60, UP); mark('ash', 2300, 1100, 110, 70, UP); mark('scorch', 2010, 1250, 90, 90, UP);
   }
 
   // ═════════ R7 as the hub sees it ═════════ the furnace's mouth, the anvil dark before it, the anchor bell; tonight red and dead still
   const z7 = F.furnace[1]; add('deep', deco('greatfurnace', AX, DN, z7, { h: 520, coals: now ? 0.4 : 1 }), deco('ironround', AX, DN, AZ, { r: 300 }), L(AX, DN + 100, 2600, 900, now ? RED : COPPER, now ? 2.6 : 2.3), L(AX, DN + 60, 2330, 480, now ? RED : COPPER, 1.2), L(AX, DN + 80, 2215, 300, now ? EM : HONEY, now ? 1.9 : 0.8));
-  if (now) add('deep', deco('coalspill', 1500, DN, 2500, { w: 520, d: 160, n: 40, hot: 0.3 }), deco('floorcracks', 1500, DN, 2380, { l: 520, a: 0.05, n: 3, k: 0.5 }), L(1130, DN + 160, 1900, 560, [0.7, 0.24, 0.14], 0.8), L(1900, DN + 160, 1900, 560, [0.6, 0.22, 0.16], 0.8));
+  if (now) add('deep', deco('coalspill', 1500, DN, 2500, { w: 420, d: 130, n: 22, hot: 0.4, s: 1.2 }), deco('floorcracks', 1500, DN, 2380, { l: 520, a: 0.05, n: 3, k: 0.5 }), L(1130, DN + 160, 1900, 560, [0.7, 0.24, 0.14], 0.8), L(1900, DN + 160, 1900, 560, [0.6, 0.22, 0.16], 0.8));
   else {
     // ═════════ R7 that night ═════════ orange and loud: copper on the walls, lamps in rows, steam, metal that runs
     add('deep', deco('slagchannel', 1215, DN, 2520, { l: 330, run: true }), L(1215, DN + 40, 2500, 300, COPPER, 1.2), ...[960, 2040].flatMap((x) => [1700, 1960, 2220, 2480].map((z) => L(x, DN + 170, z, 330, HONEY, 1.15))));
