@@ -29,6 +29,25 @@ define({
     cloth(G, P, 10, 8, (s, t) => { const a = s * 2 - 1, v = lerp(60 + 46 * s, l + 1, t), u = a * (w + 3.6), hang = Math.max(0, Math.abs(a) - 0.86) / 0.14; return [u, top(s, v) + 3.4 + 2.6 * vnoise(s * 6 + 3, t * 5) + 3.4 * Math.exp(-((t * 6) ** 2)) - hang * (9 + 5 * vnoise(t * 6, 2.4)), v]; }, wool, (s, t) => 0.74 + 0.4 * vnoise(s * 7 + 1.2, t * 6 + 0.5) + 0.12 * (1 - (s * 2 - 1) ** 2));
     shadow(G, x, y, z - l / 2, w + 14, l / 2 + 8, 0.6);
   },
+  /** A small window in a wall that runs along z and looks to +x (the chamber of the inn): a stone frame, a sill, a cross of lead, tonight's red sky, dark hills, a slip of the moon. x = the wall's face. { w 46, h 58, y0 86, moon: true } [about 90 triangles] */
+  sidepane(G, x, y, z, o = {}) {
+    const w = (o.w ?? 46) / 2, h = o.h ?? 58, y0 = y + (o.y0 ?? 86), y1 = y0 + h, X = [1, 0, 0], xx = x + 0.6, e = (yy, zz) => { const f = (yy - y0) / h, r = 0.5 + 0.5 * Math.exp(-(((zz - z) / w - 0.3) ** 2 + (f - 0.66) ** 2 * 3) * 1.6); return [lerp(0.07, 0.34, f) * r * 1.5, lerp(0.05, 0.12, f) * r * 1.4, lerp(0.09, 0.17, f) * r * 1.3]; }, q = (a, b, c, d, C) => G.quad4('white', [xx, a, b], [xx, a, d], [xx, c, d], [xx, c, b], X, { emis: 1, tint: [1, 1, 1], mul: C ? [C, C, C, C] : [e(a, b), e(a, d), e(c, d), e(c, b)], keep: true, vary: 0, fog: 0.2 });
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) q(y0 + h * j / 4, z - w + w * i / 2, y0 + h * (j + 1) / 4, z - w + w * (i + 1) / 2);
+    const hill = (zz) => y0 + h * (0.2 + 0.07 * Math.sin(zz * 0.16 + 1) + 0.04 * Math.sin(zz * 0.41)), D = [0.03, 0.018, 0.03]; for (let i = 0; i < 8; i++) { const a = z - w + w * i / 4, b = a + w / 4; G.quad4('white', [xx + 0.3, y0, a], [xx + 0.3, y0, b], [xx + 0.3, hill(b), b], [xx + 0.3, hill(a), a], X, { emis: 1, tint: D, keep: true, vary: 0, fog: 0.2 }); }
+    if (o.moon !== false) for (let i = 0; i < 14; i++) { const p = (k) => { const a = k / 14 * 6.2832; return [xx + 0.2, y0 + h * 0.68 + Math.sin(a) * 6.6, z + w * 0.36 + Math.cos(a) * 6.6]; }; G.tri('white', [xx + 0.2, y0 + h * 0.68, z + w * 0.36], p(i), p(i + 1), X, { emis: 1, tint: [1, 0.36, 0.3], keep: true, vary: 0, fog: 0.2 }); }
+    const S = { tint: [0.82, 0.78, 0.74], vary: 0.14, keep: true }, B = (a, b, c, d, t = 5, m = 'trimstone', k = S) => G.box(m, x, a, b, x + t, c, d, { faces: 'FLRTB', ...k }); B(y0 - 7, z - w - 9, y0, z + w + 9, 9); B(y1, z - w - 7, y1 + 9, z + w + 7, 5.5); B(y0, z - w - 7, y1, z - w); B(y0, z + w, y1, z + w + 7); const L = { tint: [0.16, 0.14, 0.15], vary: 0, keep: true }; B(y0, z - 0.8, y1, z + 0.8, 1.8, 'metal', L); B(y0 + h * 0.5 - 0.8, z - w, y0 + h * 0.5 + 0.8, z + w, 1.8, 'metal', L);
+  },
+  /** The oak frame of a door in a wall that runs along z, seen from both rooms: two posts, a lintel, a worn sill. x = the wall's middle, z = the door's. { w 84, h 146, d 40 } [about 60 triangles] */
+  oakframe(G, x, y, z, o = {}) {
+    const w = (o.w ?? 84) / 2, h = o.h ?? 146, d = (o.d ?? 40) / 2 + 3, W = { tint: o.tint ?? [0.7, 0.47, 0.28], vary: 0.14, keep: true, faces: 'FKLRT', cell: 40 };
+    for (const s of [-1, 1]) G.box('timber', x - d, y, z + (s < 0 ? -w - 9 : w - 1), x + d, y + h, z + (s < 0 ? -w + 1 : w + 9), W); G.box('timber', x - d - 1.5, y + h, z - w - 14, x + d + 1.5, y + h + 13, z + w + 14, { ...W, faces: 'FKLRTB' }); G.box('timber', x - d + 2, y - 2, z - w, x + d - 2, y + 1.6, z + w, { ...W, faces: 'LRT', k: 0.8 });
+  },
+  /** The near wall of a small room that the house is not cut open for: plaster towards the room (+z), black towards the viewer, so nobody looks into it from outside. x = its left end. { w 300, h 330 } [about 60 triangles] */
+  innerwall(G, x, y, z, o = {}) {
+    const w = o.w ?? 300, h = o.h ?? 330, n = Math.max(1, Math.round(w / 60)), m = 5, S = { keep: true, vary: 0.06, tint: o.tint ?? [0.98, 0.9, 0.8] };
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) G.quad4('plaster', [x + w * (i + 1) / n, y + h * j / m, z], [x + w * i / n, y + h * j / m, z], [x + w * i / n, y + h * (j + 1) / m, z], [x + w * (i + 1) / n, y + h * (j + 1) / m, z], [0, 0, 1], S);
+    G.quad4('white', [x, y - 40, z - 4], [x + w, y - 40, z - 4], [x + w, y + h + 60, z - 4], [x, y + h + 60, z - 4], FWD, { emis: 1, tint: [0.012, 0.01, 0.012], keep: true, vary: 0, fog: 0 });
+  },
   /** A three-legged stool. { h 26, r 11 } [about 150 triangles] */
   stool3(G, x, y, z, o = {}) {
     const h = o.h ?? 26, r = o.r ?? 11, W = { tint: o.tint ?? [0.84, 0.57, 0.34], vary: 0.1, keep: true }; G.lathe('timber', x, z, [[r - 1.6, y + h - 3.4], [r, y + h - 2.6], [r, y + h - 0.6], [r - 1, y + h], [0, y + h]], 16, W);

@@ -11,7 +11,7 @@ import { blanket, HANDED, ways, thing, sash, train, CLOTH, gear } from '../char3
 import { fistOf } from '../char3d/hands.js';
 import { dyeOf } from '../char3d/dyes.js';
 import { Rope, armsOf, holdRope } from './rope.js';
-const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack', table: 'seat_bowl', rope: 'idle', hold_gate: 'hold_gate' };   // table: at a table with a bowl before her (char3d/seats.js, made for this body when she is placed)
+const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack', table: 'seat_bowl', rope: 'idle', hold_gate: 'hold_gate', asleep: 'sit_asleep' };   // table: at a table with a bowl before her (char3d/seats.js, made for this body when she is placed)
 /** PIECE 2: a whip ring is offered only where the whip reaches it and it carries him somewhere else: not to a man who stands on the bank it leads to (one who stands below or above it is let through) */
 const ringServes = (d, h) => { if (h.hookId == null) return false; const L = d.landing; if (!L) return true; const x = L.x - h.x, z = L.z - h.z; return x * x + z * z > 25600 || Math.abs((L.y ?? 0) - h.y) > 40; };
 const TURNS = { idle: 1, talk: 1, lantern: 1, work: 1, pack: 1 };   // poses that may turn to look at the hero (kneeling / sitting people only turn the head by staying put)
