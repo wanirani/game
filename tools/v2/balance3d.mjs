@@ -150,7 +150,7 @@ async function lab() {
   async function fight(S, who, seed, st, revive) {
     const { W } = await world(S), R = mulb(seed * 7919 + S.id.length * 131 + S.start[0]), R2 = mulb(seed * 104729 + 17), keep = Math.random; Math.random = R;
     const M = { t: 0, lost: 0, blow: 0, deaths: 0, dr: 0, off: 0, off1: 0, noctl: 0, walk: 0, wait: 0, quiet: 0, hits: 0, coins: 0, win: false, by: {} };
-    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell && args.bell !== '0', call: !!S.call, ult: S.sera ? 0 : ULTK, ring: ULTK > 0 || args.ring !== undefined, light: !!S.chapel && !S.sera, sera: S.sera ? TUNE.callLevels[SLV - 1][0] : 0, glass: !!S.glass, bran: !!S.bran, path: PIECE >= 2 && S.area ? (S.way ??= path(W)) : null });
+    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell && args.bell !== '0', call: !!S.call, ult: S.sera ? 0 : ULTK, ring: ULTK > 0 || args.ring !== undefined, light: !!S.chapel && !S.sera, sera: S.sera ? TUNE.callLevels[SLV - 1][0] : 0, glass: !!S.glass, bran: !!S.bran, path: PIECE >= 2 && (S.area || S.blocks) ? (S.way ??= path(W)) : null });
     const boss = () => sim.enemies.find((e) => e.def.boss);
     const place = () => { if (S.boss > 1) { const e = boss(), K = e.def; e.hp = Math.round(K.hp * (S.boss === 2 ? K.phaseAt : 0.25)); e.bphase = 2; e.fled = false; e.solid = true; e.alpha = 1; e.kneel = 0; e.sumCd = 0.5; e.songCd = 5; e.cd = 1.2; } };
     const wakeAll = (g) => { for (const e of sim.enemies) if (e.group === g) { sim.wake(e); } }; let gust = -1;

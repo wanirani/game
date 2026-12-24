@@ -11,20 +11,27 @@ function coat(G, P, u, h, w, l, c, sd) {
   for (const s of [-1, 1]) { G.quad4('cloth', P(u, h - l, 9 + 3 * hash(sd, 2)), P(u + s * w * 0.55 + j, h - l - 3 * hash(sd, s + 4), 4), P(u + s * w * 0.42, h - 7, 4), P(u, h, 7), FWD, q(s < 0 ? 1.12 : 0.72)); G.quad4('cloth', P(u + s * w * 0.4, h - 8, 5), P(u + s * w * 0.62 + j, h - l * 0.68, 3), P(u + s * w * 0.4 + j, h - l * 0.7, 7), P(u + s * w * 0.22, h - 7, 8), FWD, q(s < 0 ? 0.92 : 0.58)); }
 }
 
+/** COAL AND SLAG spilled on the floor: { w 160, d 90, n 22, hot 0..1 (how many still glow) } single lumps, thinner to the rim: 3 triangles each */
+function spill(G, x, y, z, o = {}) {
+  const w = (o.w ?? 160) / 2, d = (o.d ?? 90) / 2, n = o.n ?? 22, H = o.h ?? 0, S = o.s ?? 1, y0 = y, sd = o.seed ?? x * 0.13 + z * 0.07, hot = o.hot ?? 0;
+  for (let i = 0; i < n; i++) { const a = i * 2.39996 + sd, r = Math.sqrt((i + 0.3) / n), cx = x + Math.cos(a) * w * r, cz = z + Math.sin(a) * d * r, s = S * lerp(9, 3.6, r) * (0.7 + 0.7 * hash(i, sd)), b = hash(sd, i) * 1.6, y = y0 + H * Math.max(0, 1 - r * r), p = (k, q) => [cx + Math.cos(b + k * 2.094) * s * q, y - (H ? s * 0.6 : 0) + 0.3, cz + Math.sin(b + k * 2.094) * s * q], t = [cx + s * 0.2, y + s * (0.75 + 0.4 * hash(i, 7)), cz], h = hash(i + 5, sd) < hot, c = h ? { emis: 1, tint: [1.2, 0.2, 0.06] } : { tint: hash(i, 3) > 0.6 ? [0.2, 0.19, 0.215] : [0.12, 0.115, 0.135] };
+    for (let k = 0; k < 3; k++) { const m = b + (k + 0.5) * 2.094, nn = [Math.cos(m), 0.5, Math.sin(m)]; if (nn[2] > 0.7) continue; G.tri('white', p(k, 1), p(k + 1, 1), t, nn, { ...c, vary: 0, keep: true, k: 0.7 + 0.5 * Math.max(0, -nn[0] * 0.6 - nn[2] * 0.7) }); } }
+}
+
 define({
   /** A GRATE let into the floor with the fire's light under it. { w 130, d 84, hot 0..1 (1), white: 1697's white-orange } bars run along z. The area adds the `light` over it [about 110 triangles] */
   floorgrate(G, x, y, z, o = {}) {
-    const old = night(o), C = pal(old), w = (o.w ?? 130) / 2, d = (o.d ?? 84) / 2, k = o.hot ?? 1, P = at(x, y, z), I = { tint: C.dark, vary: 0.2 }, m = 5, T = old ? [1.75, 0.27, 0.07] : [2, 1.06, 0.34];
-    for (let i = 0; i < m; i++) for (let j = 0; j < 2; j++) { const u = (a) => lerp(-w, w, a / m), v = (b) => lerp(-d, d, b / 2), e = (a, b) => { const r = Math.hypot((a / m - 0.5) * 1.9, (b / 2 - 0.42) * 1.5), q = k * Math.max(0.1, (1 - 0.8 * r) * (0.72 + 0.5 * hash(a + x, b + z))); return [q, q * (0.55 + 0.45 * q), q * q]; }; G.quad4('white', P(u(i), 0.5, v(j)), P(u(i + 1), 0.5, v(j)), P(u(i + 1), 0.5, v(j + 1)), P(u(i), 0.5, v(j + 1)), UP, { emis: 1, tint: T, mul: [e(i, j), e(i + 1, j), e(i + 1, j + 1), e(i, j + 1)], fog: 0.4, keep: true }); }
+    const old = night(o), C = pal(old), w = (o.w ?? 130) / 2, d = (o.d ?? 84) / 2, k = o.hot ?? 1, P = at(x, y, z), I = { tint: C.dark, vary: 0.2 }, m = 5, T = old ? [1.3, 0.2, 0.06] : [1.9, 0.86, 0.24];
+    for (let i = 0; i < m; i++) for (let j = 0; j < 2; j++) { const u = (a) => lerp(-w, w, a / m), v = (b) => lerp(-d, d, b / 2), e = (a, b) => { const r = Math.hypot((a / m - 0.5) * 1.9, (b / 2 - 0.42) * 1.5), q = k * Math.max(0.06, (1 - 0.95 * r) * (0.55 + 0.7 * hash(a + x, b + z))); return [q, q * (0.55 + 0.45 * q), q * q]; }; G.quad4('white', P(u(i), 0.5, v(j)), P(u(i + 1), 0.5, v(j)), P(u(i + 1), 0.5, v(j + 1)), P(u(i), 0.5, v(j + 1)), UP, { emis: 1, tint: T, mul: [e(i, j), e(i + 1, j), e(i + 1, j + 1), e(i, j + 1)], fog: 0.4, keep: true }); }
     for (const s of [-1, 1]) { box8(G, 'metal', P, s * w - 5, s * w + 5, 0, 3, -d - 5, d + 5, { ...I, tint: C.iron, faces: 'LRT', tk: 1.5 }); box8(G, 'metal', P, -w, w, 0, 3, s * d - 5, s * d + 5, { ...I, tint: C.iron, faces: 'FT', tk: 1.5 }); }
-    const n = Math.round(w * 2 / 14); for (let i = 1; i < n; i++) { const u = lerp(-w, w, i / n); box8(G, 'metal', P, u - 2.4, u + 2.4, 0.8, 2.6, -d + 5, d - 5, { ...I, faces: 'T', tk: 1.2 }); } box8(G, 'metal', P, -w + 5, w - 5, 1, 3, -2.6, 2.6, { ...I, faces: 'FT', tk: 1.4 });
+    const n = Math.round(w * 2 / 12); for (let i = 1; i < n; i++) { const u = lerp(-w, w, i / n); box8(G, 'metal', P, u - 2.7, u + 2.7, 0.8, 2.6, -d + 5, d - 5, { ...I, faces: 'T', tk: 1.2 }); } box8(G, 'metal', P, -w + 5, w - 5, 1, 3, -2.6, 2.6, { ...I, faces: 'FT', tk: 1.4 });
     if (k > 0) pool(G, x, y, z - 6, Math.max(w, d) * 1.9, (old ? [0.8, 0.12, 0.05] : [0.95, 0.48, 0.17]).map((c) => c * k), 0.4, old ? EMBER : {});
   },
   /** RAILS of the coal cart: { l 400, gauge 46, gap: [u0, u1] torn out } along x (rot 1.5708: along z). Two worn rails on flat sleepers [about 16 a hundred] */
   tramrail(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), l = (o.l ?? 400) / 2, g = (o.gauge ?? 46) / 2, P = at(x, y, z), n = Math.round(l * 2 / 100), [a, b] = o.gap ?? [1e9, 1e9];
     for (let i = 0; i < Math.round(l * 2 / 42); i++) { const u = -l + 21 + i * 42, j = 5 * (hash(i, x) - 0.5); if (u > a && u < b) continue; box8(G, old ? 'charred' : 'timber', P, u - 6, u + 6, 0, 1.4, -g - 13 + j, g + 13 + j, { faces: 'FT', tint: old ? [0.5, 0.45, 0.45] : C.wood, vary: 0.3, tk: 1.1 }); }
-    for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const u0 = lerp(-l, l, i / n), u1 = lerp(-l, l, (i + 1) / n); if (u1 > a + 8 && u0 < b - 8) continue; box8(G, 'metal', P, u0, u1, 1, 5, s * g - 2.4, s * g + 2.4, { tint: C.edge, k: 1.1, faces: 'FT', tk: 1.5, vary: 0.3 }); }
+    for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const u0 = lerp(-l, l, i / n), u1 = lerp(-l, l, (i + 1) / n); if (u1 > a + 8 && u0 < b - 8) continue; box8(G, 'metal', P, u0, u1, 1, 5, s * g - 2.4, s * g + 2.4, { tint: C.iron, k: 1.15, faces: 'FT', tk: 1.5, vary: 0.3 }); }
   },
   /** THE COAL CART on its four wheels: { l 84, load 0..1, tip: true (thrown over, tonight) } along x [about 250 triangles] */
   coalcart(G, x, y, z, o = {}) {
@@ -34,20 +41,15 @@ define({
     if (tip) f(P(-l + 9, H0, -W), P(l - 9, H0, -W), P(l - 9, H0, W), P(-l + 9, H0, W), 0.6, UP);
     for (const [a, b] of [[P(-l, H1, T), P(l, H1, T)], [P(-l, H1, -T), P(-l, H1, T)], [P(l, H1, T), P(l, H1, -T)], [P(-l, H1, -T), P(l, H1, -T)]]) G.tube('metal', a, b, 2.4, 2.4, 5, { ...I, tint: C.edge });
     for (const u of [-l * 0.52, l * 0.52]) for (const s of [-1, 1]) { const c = P(u, 11, s * 23), e = P(u, 11, s * 27), n = 9; for (let i = 0; i < n; i++) { const p = (k, h) => { const A = k / n * 6.2832, r = P(u + Math.cos(A) * 10, 11 + Math.sin(A) * 10, s * h); return r; }; G.tri('metal', p(i, 27), p(i + 1, 27), e, FWD, { ...I, tint: C.dark, k: 0.8 + 0.4 * Math.sin(i) }); if (!tip) G.quad4('metal', p(i, 23), p(i + 1, 23), p(i + 1, 27), p(i, 27), UP, { ...I, k: 0.7 }); } void c; }
-    if (!tip && (o.load ?? 1) > 0) coals(G, x, y + H1 - 12, z, l * 1.8, T * 1.8, 22 * (o.load ?? 1), 0, 3, 16);
-    if (tip) coals(G, x + 8, y, z - 48, 92, 54, 15, 0, 5, 16);
+    if (!tip && (o.load ?? 1) > 0) spill(G, x, y + H1 - 10, z, { w: l * 1.8, d: T * 1.8, n: 34, h: 20 * (o.load ?? 1), s: 1.35 });
+    if (tip) spill(G, x + 8, y, z - 46, { w: 104, d: 60, n: 30, h: 13, s: 1.2 });
     shadow(G, x, y, z, l + 12, 32, 0.6);
   },
-  /** COAL AND SLAG spilled on the floor: { w 160, d 90, n 22, hot 0..1 (how many still glow) } single lumps, thinner to the rim: 3 triangles each */
-  coalspill(G, x, y, z, o = {}) {
-    const w = (o.w ?? 160) / 2, d = (o.d ?? 90) / 2, n = o.n ?? 22, sd = o.seed ?? x * 0.13 + z * 0.07, hot = o.hot ?? 0;
-    for (let i = 0; i < n; i++) { const a = i * 2.39996 + sd, r = Math.sqrt((i + 0.3) / n), cx = x + Math.cos(a) * w * r, cz = z + Math.sin(a) * d * r, s = lerp(9, 3.6, r) * (0.7 + 0.7 * hash(i, sd)), b = hash(sd, i) * 1.6, p = (k, q) => [cx + Math.cos(b + k * 2.094) * s * q, y + 0.3, cz + Math.sin(b + k * 2.094) * s * q], t = [cx + s * 0.2, y + s * (0.75 + 0.4 * hash(i, 7)), cz], h = hash(i + 5, sd) < hot, c = h ? { emis: 1, tint: [1.2, 0.2, 0.06] } : { tint: hash(i, 3) > 0.6 ? [0.42, 0.4, 0.44] : [0.24, 0.23, 0.26] };
-      for (let k = 0; k < 3; k++) { const m = b + (k + 0.5) * 2.094, nn = [Math.cos(m), 0.5, Math.sin(m)]; if (nn[2] > 0.7) continue; G.tri('white', p(k, 1), p(k + 1, 1), t, nn, { ...c, vary: 0, keep: true, k: 0.7 + 0.5 * Math.max(0, -nn[0] * 0.6 - nn[2] * 0.7) }); } }
-  },
+  coalspill: spill,
   /** CRACKS in the floor with a dull ember in them (tonight; never bright: bright red on the ground is a blow that comes). { l 180, a 0, n 3 } 32 a crack */
   floorcracks(G, x, y, z, o = {}) { const P = ground(x, y, z, o.a ?? 0), l = o.l ?? 180; for (let i = 0; i < (o.n ?? 3); i++) vein(G, P, crooked(-l / 2 + 40 * i, 24 * (i % 2 ? 1 : -1), (i - 1) * 0.5, 8, l / 9, x + i * 3), 1.7, 0.6, { k: o.k ?? 0.42, hot: [1.3, 0.24, 0.06], cold: [0.05, 0.03, 0.035] }); },
   /** BOARDS left of a burnt floor or a burnt bed: { w 200, d 110, n 6 } flat, crossed by chance: 8 each */
-  burntboards(G, x, y, z, o = {}) { const w = o.w ?? 200, d = o.d ?? 110, n = o.n ?? 6; for (let i = 0; i < n; i++) { const a = (hash(i, x) - 0.5) * 1.1 + (o.a ?? 0), P = at(x + (hash(i, 2 + z) - 0.5) * w * 0.5, y + (i % 3) * 2.4, z + (hash(z, i) - 0.5) * d, a), l = w * (0.22 + 0.2 * hash(i, 9)); box8(G, 'charred', P, -l, l, 0, 4, -7, 7, { faces: 'FLRT', tint: [0.62, 0.55, 0.54], vary: 0.4, tk: 1.35, uo: hash(i, 4) }); } },
+  burntboards(G, x, y, z, o = {}) { const w = o.w ?? 200, d = o.d ?? 110, n = o.n ?? 6; for (let i = 0; i < n; i++) { const a = (hash(i, x) - 0.5) * 1.1 + (o.a ?? 0), P = at(x + (hash(i, 2 + z) - 0.5) * w * 0.5, y + (i % 3) * 2.4, z + (hash(z, i) - 0.5) * d, a), l = w * (0.22 + 0.2 * hash(i, 9)); box8(G, 'charred', P, -l, l, 0, 4, -7, 7, { faces: 'FLRT', tint: o.tint ?? [0.4, 0.35, 0.36], vary: 0.4, tk: 1.35, uo: hash(i, 4) }); } },
   /** A BAND of riveted copper along a wall or on the edge of a floor (1697; tonight the same band, black and green): { w 300, h 34, y0 0, flat: true (it lies on the floor, h deep) } z = the wall [about 12 a hundred] */
   copperband(G, x, y, z, o = {}) {
     const old = night(o), C = pal(old), w = (o.w ?? 300) / 2, h = o.h ?? 34, h0 = o.y0 ?? 0, P = o.flat ? ((A) => (u, a, b) => A(u, b * 0.5, -a + h / 2))(at(x, y, z)) : at(x, y, z), n = Math.max(1, Math.round(w / 40)), N = o.flat ? UP : FWD, q = { tint: C.copper.map((e) => e * (old ? 0.8 : 0.95)), vary: 0.3, keep: !!o.flat };

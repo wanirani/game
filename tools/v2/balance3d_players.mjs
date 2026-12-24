@@ -27,7 +27,7 @@ export function makePlayer(name, R, can = {}) {
       if (knT < 0) knT = t + u(C.kneel[0], C.kneel[1]);
       if (h.act === 'ring') { inp.bell = false; inp.bellHeld = true; me.intent = 'ring'; return; }
       const d = Math.hypot(boss.x - h.x, boss.z - h.z);
-      if (d > 140) { inp.mx = (boss.x - h.x) / d; inp.mz = (boss.z - h.z) / d; me.walk++; } else if (t > knT) { inp.bell = true; inp.bellHeld = true; }
+      if (d > 140) { const w = can.path ? can.path(h, boss) : null, x = (w ? w[0] : boss.x) - h.x, z = (w ? w[1] : boss.z) - h.z, l = Math.hypot(x, z) || 1; inp.mx = x / l; inp.mz = z / l; if (w && w[2] && h.onGround) inp.jump = true; me.walk++; } else if (t > knT) { inp.bell = true; inp.bellHeld = true; }
       me.intent = 'ring'; return;
     }
     knT = -1;

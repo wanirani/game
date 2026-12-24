@@ -41,7 +41,7 @@ export function forge(era = 'now', flags = {}) {
 
   // ── R1 the guard room: from the yard's stair in the south to the still fire in the east door ──
   const G1 = now ? 'sootstone' : 'fieldstone', iron = (o = {}) => ({ kit: { cell: 50, ...o } });   // (a light grid of 50: the ways in the soot are drawn on it, env/skins.js GROUNDS.forge_*)
-  add('guard', floor(100, 750, 700, 650, 0, now ? 'slabs' : 'planks', iron()), floor(800, 1080, 100, 150, 0, 'ironfloor', iron()), stairs(380, 675, 160, 75, 'z-', 0, 60, 5, 'sootstone'), low(64, 714, 316, 36), low(540, 714, 336, 36), low(344, 636, 36, 78), low(540, 636, 36, 78), shut(344, 636, 232, 39),
+  add('guard', floor(100, 750, 700, 650, 0, now ? 'cellar' : 'planks', iron()), floor(800, 1080, 100, 150, 0, 'ironfloor', iron()), stairs(380, 675, 160, 75, 'z-', 0, 60, 5, 'sootstone'), low(64, 714, 316, 36), low(540, 714, 336, 36), low(344, 636, 36, 78), low(540, 636, 36, 78), shut(344, 636, 232, 39),
     wall(60, 750, 40, 650, 'R', { mat: G1 }), wall(60, 1400, 840, 40, 'F', { mat: G1 }), wall(800, 750, 100, 330, 'LRF', { mat: G1 }), wall(800, 1230, 100, 170, 'LRF', { mat: G1 }),
     deco('rosterstone', 450, 0, 1396), solid(330, 1330, 240, 70, 0, 280));
 
@@ -66,6 +66,7 @@ export function forge(era = 'now', flags = {}) {
 
   // ── R7 the hall of the anchor: `deep` is what the hub and the rail see of it from above, `furnace` the rest ──
   const pillar = ([x, z]) => [deco('forgepillar', x, DN, z, { r: 30 }), solid(x - 37, z - 37, 74, 74, DN, 400)];   // thinner than its body (r 40 hid a whole man at the east door)
+  add('deep', { t: 'floor', x: 300, z: 1440, w: 560, d: 1260, y: 112, walk: false, mat: 'stone', kit: { mat: 'sootstone', cell: 210, ends: false, tint: [0.6, 0.56, 0.56] } });   // the hill beside the hall: rock, not a black hole
   const [AX, AZ] = F.anvil, G7 = now ? 'sootstone' : 'oldbrick', G7F = now ? 'ironfloor' : 'oldbrick';
   add('deep', floor(900, 1500, 1200, 1200, DN, G7F, { kit: { cell: 60, ...(now ? {} : { strips: [{ x0: 530, x1: 670, z0: 0, z1: 200, mat: 'ironfloor' }, { x0: 900, z0: 430, z1: 570, mat: 'ironfloor' }] }) } }), wall(860, 1500, 40, 1200, 'R', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 1500, 40, 430, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), wall(2100, 2070, 40, 630, 'L', { y: DN, h: 420, mat: G7, cell: 200 }), wall(860, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 430, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1290, 2860, 420, 40, 'F', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1250, 2700, 40, 200, 'R', { y: DN, h: 700, mat: G7, cell: 200 }), wall(1710, 2700, 40, 200, 'L', { y: DN, h: 700, mat: G7, cell: 200 }), floor(1290, 2700, 420, 160, DN, now ? 'slabs' : 'oldbrick'),
     deco('greatanvil', AX, DN, AZ), solid(AX - 75, AZ - 45, 150, 90, DN, 60), solid(1290, 2560, 420, 300, DN, 700), L(AX, DN + 260, 2000, 760, now ? [0.8, 0.45, 0.38] : HONEY, 0.9), ...F.pillars.filter(([, z]) => z > 2000).flatMap(pillar));
@@ -148,7 +149,7 @@ export function forge(era = 'now', flags = {}) {
     ...BROTHERS.map((id, i) => { const [x, y] = plateAt(i); return row('plate_' + id, 'watchplate', x, y, 1361.5, `p4_${id}_sent`, 'his name', 'its blank side', 'swing', 0.6, 'plate_turn', NO, { w: pw, h: ph, look: { i }, chunk: 'guard' }); }),
     ...BROTHERS.map((id) => { const [x, z, y] = POSTS[id]; return row('empty_' + id, 'emptyarmour', x, y, z, `p4_${id}_sent`, 'nothing', 'his armour stands empty at his post', 'none', 0, null, [false, true], { w: 34, h: 104, d: 30, collideH: 110, chunk: { rolf: 'guard', ian: 'scale', dit: 'scale', bern: 'rail', loren: 'corridor', markus: 'corridor' }[id] }); }),
   ] : [...both,
-    row('count_chain', 'chainline', BX, DN + 330, BZ, 'p4_chain_cut', 'taut from bell to furnace', 'cut', 'slide', 0.8, 'big_chain', NO, { w: 260, h: 60, slide: [60, -300, 0], look: { to: [-130, -30, 260], hot: 0.2 }, chunk: 'deep' }),
+    row('count_chain', 'chainline', BX, DN + 330, BZ, 'p4_chain_cut', 'taut from bell to furnace', 'cut', 'slide', 0.8, 'big_chain', NO, { w: 260, h: 60, slide: [60, -300, 0], look: { to: [-150, 150, 300], hot: 0.1, C: 30 }, chunk: 'deep' }),
     row('collar', 'ironcollar', AX, DN + 58, AZ, 'p4_clasp_set', 'no seam', 'the square clasp', 'none', 0, null, NO, { w: 50, h: 16, chunk: 'deep' }),
   ];
 

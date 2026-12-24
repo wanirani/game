@@ -42,7 +42,7 @@ try {
     }
     if (A.checks) {
       const S = (o) => page.evaluate((o) => { const u = window.__ui; for (const k in o) u.state[k] = o[k]; }, o), P = () => page.evaluate(() => ({ h: window.__ui.hud.metrics().pad.hold, log: window.__ui.log.splice(0), dlg: window.__ui.hud.dialogOpen, vis: [...document.querySelectorAll('#v2pad canvas')].filter((c) => c.style.display !== 'none' && c.offsetParent !== null).map((c) => c.dataset.id ?? c.className) })), w = (ms) => page.waitForTimeout(ms);
-      await open(page, 'view=empty', null, dev); const b = await at(page, 'attack'), H0 = { hold: { k: 0, word: '' }, cut: true, dialog: say };
+      await open(page, 'view=empty', null, dev); const b = await at(page, 'attack'), H0 = { hold: { k: 0, word: '' }, cut: true, dialog: { ...say, text: say.text.repeat(12) } };
       await S({ cut: true }); await w(120); await tch(cl, 'touchStart', [[b.cx, b.cy]]); await w(120); let p = await P(); ok(!p.log.some((l) => l[1] === 'attack'), `${dev}: in a cut the attack button is deaf`);
       await S(H0); await w(250); p = await P(); ok(p.h?.down === true && p.log.some((l) => l[0] === 'down' && l[1] === 'attack'), `${dev}: a thumb that lay there before the scene has it (${JSON.stringify(p.h)})`); ok(p.vis.filter((v) => v !== 'v2wheel').sort().join() === 'attack,pause', `${dev}: only the held button and the pause are there: ${p.vis}`);
       await tch(cl, 'touchMove', [[b.cx - 90, b.cy - 80]]); await w(120); p = await P(); ok(p.h.down && !p.log.length, `${dev}: a thumb that slides off keeps it`);

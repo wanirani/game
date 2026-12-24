@@ -1,1 +1,2 @@
 FORGE-A log. 14:39 UTC start (round 2). Pictures: /tmp/claude-0/v4/forge_a/
+14:51 step 1 first build: new env/forgeroom.js (18 floor and room pieces, 4-320 tris), world/forge_dress.js (dressing of R1 R2 R3 R4 rail, R7 of 1697, what the hub sees of R7), GROUNDS forge_now/past in skins.js (ways worn in the soot, 0 triangles); forge.js floors and walls per night. All places standing, being looked at.

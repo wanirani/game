@@ -76,7 +76,7 @@ export function clearAlly(S) { const C = S.chooser; if (C === undefined) return;
 function drop(S) { const A = S.ally; if (A === undefined) return; if (A.on && A.mark !== null) S.onMark?.(A.mark, false); A.on = false; A.sign = false; A.state = ''; A.mark = null; A.t = 0; if (A.box !== null) { A.box.solid = false; A.box.x0 = FAR; A.box.x1 = FAR + 1; } }
 
 // ───────── the price ─────────
-const freeFor = (S, C, i) => (C.list[i] === 'bran' ? C.kind > 0 : S.stand !== null);
+const freeFor = (S, C, i) => (C.list[i] === 'bran' ? C.kind > 0 || S.callFree === true : S.stand !== null);
 function able(S, C, i) { return freeFor(S, C, i) ? C.list[i] === 'bran' || rested(S, C, i) : S.hero.reso >= 1 && rested(S, C, i); }
 const rested = (S, C, i) => (i === C.who && !C.free ? S.hero.callCd : C.rest[i]) <= 0;
 function pay(S, C, i) {
@@ -164,12 +164,12 @@ function look(S, C, A, h, dt) {
   }
   C.near = near; C.kind = kind;
   if (si >= 0 && --C.look <= 0) { C.look = 4; C.ld = 1e12; if (S.stand !== null) C.ld = 0; else if (S.lits.length > 0 && aimLight(S) !== null) C.ld = S._ld * S._ld; }
-  const w = kind > 0 && (si < 0 || bd <= C.ld) ? bi : si >= 0 && C.ld < 1e11 ? si : C.pick;
+  const w = bi >= 0 && S.callFree === true ? bi : kind > 0 && (si < 0 || bd <= C.ld) ? bi : si >= 0 && C.ld < 1e11 ? si : C.pick;
   if (w === C.who) { C.wish = w; C.wishT = 0; } else if (w !== C.wish) { C.wish = w; C.wishT = 0; } else { C.wishT += dt; if (C.wishT > 0.12) { C.who = w; C.wishT = 0; } }
 }
 /** the hero carries what the button and the rest of the rules read: the rest of the one a press calls */
 function show(S, C, h) {
-  C.free = C.list[C.who] === 'bran' && C.kind > 0; S.caller = C.list[C.who];
+  C.free = C.list[C.who] === 'bran' && (C.kind > 0 || S.callFree === true); S.caller = C.list[C.who];
   h.callCd = C.free ? 0 : C.rest[C.who]; h.callCdMax = C.max[C.who];
 }
 

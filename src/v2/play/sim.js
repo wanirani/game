@@ -1040,6 +1040,7 @@ export class Sim {
     const o = (this._boss ??= { id: 0, name: '', hp: 0, hpMax: 1, stagger: 0, phase: 1, kneel: false, fled: false, staggered: false, sub: '', mirrors: null, look: 1, bound: false });
     o.id = b.id; o.name = b.def.name; o.hp = Math.max(0, b.hp); o.hpMax = b.hpMax; o.stagger = b.kneel > 0 || b.stagger > 0 ? 1 : b.staggerK; o.phase = b.bphase; o.kneel = b.kneel > 0; o.fled = !!b.fled; o.staggered = b.stagger > 0; o.sub = b.atk && b.atk.label ? b.atk.label : '';
     if (b.def.mirrors !== undefined) { const m = (this._bossM ??= [0, 0]); m[0] = glasses(this, b.def); m[1] = this._gn; o.mirrors = m; o.look = b.bphase; o.bound = this.br.held === 1; if (b.state === 'sink' || b.state === 'gone') o.sub = b.def.glass.label; } else { o.mirrors = null; o.look = 1; o.bound = false; }   // PIECE 2: her mirrors [lit, all] · which of her two faces · the hunter is bound
+    if (b.def.bar !== undefined) b.def.bar(this, b, o);   // PIECE 4: part, clasp, rays, lock (play/gareth.js)
     return o;
   }
   countKind(kid) { const E = this.enemies; let n = 0; for (let i = 0; i < E.length; i++) if (!E[i].dead && E[i].state !== 'dead' && E[i].kid === kid) n++; return n; }
