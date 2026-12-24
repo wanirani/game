@@ -809,5 +809,6 @@ A row with `when` is off until `sim.setWhen(id, true)`. A row whose `flag` stand
 - A kind's row may answer `onOath(sim, e)` (the great blow has reached him). The captain: the light opens the collar when his charge runs at Bran or when two charges are met.
 - The captain's part III with Bran played: three charges (held and thrown back, parried, the great blow); a miss costs health and the charge comes again; `cut` and `shoulder` at 0.85 of their pace; the bar stops at 4 % until the third is met; a fall begins the part again.
 - The great blow carries small foes (weight under 0.5, no boss, no elite) 30 px ahead of the wall until the hammer.
+- The last fire of the corridor (`flames` row `last: true`) goes out by his great blow only after his shield has held it for one ray (`q.n` > 0).
 - `BRAN_MOVES.c2`: reach 92, half width 74.
 - Tests: `tools/v2/bran_rules_test.mjs` (section 11), `tools/v2/bran_walk.mjs` (both stretches in Node), `tools/v2/bran_swap_states.mjs` and `tools/v2/bran_look.mjs` (the page).
