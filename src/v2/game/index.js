@@ -72,10 +72,11 @@ const WORD = 'word';   // MEND2: a number that is a word (「거울이 막습니
 const HIDE_BTNS = ['sub', 'skill2', 'swap', 'mount', 'guard', 'lock', 'auto', 'maptog', 'bag'];   // v1 pad buttons with no meaning here (pause = leave, fullscreen stay). skill1 = the whip skill and ult = the bell stay: without them the old pad cannot ring the bell or use a whip ring (INTEGRATE-VERIFY)
 const HIDE_ULT = HIDE_BTNS.filter((q) => q !== 'skill2');   // ULT: the old pad shows the great blow in the place of the second skill (named by padFaces)
 const DASH_TRAIL = RB({ mode: 1, life: 0.24, width: 58, col: [0.45, 0.8, 2.2, 0.5] });
+const WHENS = ['leans', 'plates', 'grates', 'flames', 'stillFires'];   // PIECE 4: the lists whose rows may have a `when`
 const FIGHT_SHUT = new Set(['story:sidegate']);   // ways that a fight has shut (p2_events.js lockExit): pushing against one says what opens it
 const WARN_COL = [1.5, 0.3, 0.14, 0.5], WARN_BREAK = [1.2, 0.24, 1.4, 0.5], WARN_AIR = [1.5, 0.6, 1.7, 0.7];   // attack warnings on the ground: red = can be guarded, violet = cannot; the ring in the air of a scream
 const CRACK_K = { L: 0.7, M: 1, H: 1.3, F: 1.6 };   // strength of the lash's crack by the move's strength (docs/v2/WHIP.md 7-3)
-const SUN = [0.56, 0.56, 0.62], AMB = [0.76, 0.77, 0.84], RIM_HERO = [0.6, 0.7, 1, 0.5], RIM_NEAR = [0.6, 0.7, 1, 0.5], RIM_SERA = [0.95, 0.74, 0.5, 0.34], RIM_WARN = [1.7, 0.35, 0.2, 0.85], RIM_ENEMY = [0.55, 0.65, 0.9, 0.35], RIM_HIT = [1.6, 1.3, 0.9, 0.42], RIM_PEOPLE = [0.6, 0.66, 0.85, 0.3], RIM_NONE = [0, 0, 0, 0], RIM_QUEEN = [0.6, 1.15, 1.5, 1.1];   // LOOK2: the queen's pale dress had exactly the brightness of her blue floor: she wears a cold bright edge of her own
+const SUN = [0.56, 0.56, 0.62], AMB = [0.76, 0.77, 0.84], RIM_HERO = [0.6, 0.7, 1, 0.5], RIM_NEAR = [0.6, 0.7, 1, 0.5], RIM_SERA = [0.95, 0.74, 0.5, 0.34], RIM_BRAN = [1.0, 0.66, 0.36, 0.44], RIM_WARN = [1.7, 0.35, 0.2, 0.85], RIM_ENEMY = [0.55, 0.65, 0.9, 0.35], RIM_HIT = [1.6, 1.3, 0.9, 0.42], RIM_PEOPLE = [0.6, 0.66, 0.85, 0.3], RIM_NONE = [0, 0, 0, 0], RIM_QUEEN = [0.6, 1.15, 1.5, 1.1];   // LOOK2: the queen's pale dress had exactly the brightness of her blue floor: she wears a cold bright edge of her own
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);   // Math.hypot makes a temporary array per call in V8
 const wrapPi = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -151,7 +152,7 @@ export default class V2Game extends Scene {
       area: { id: '', name: '', era: 'now' }, night: 'now', section: { id: '', label: '' }, enemies: [], enemiesLeft: 0, yardLeft: 0, numbers: this.numbers, numberN: 0,
       project: (x, y, z, out) => sc.project(x, y, z, out), done: false, doneT: 0, loading: true, message: '', message2: '', debug: this.perf.debug,
       debugLine: () => sc._debugLine(), stats: () => sc.stats(), dialog: null,
-      candles: { lit: 5, max: 5 }, resonance: { value: 0, cells: 3 }, left: 0, prompts: this.people.none, boss: null, objective: '', coins: 0, cross: null,
+      candles: { lit: 5, max: 5 }, resonance: { value: 0, cells: 3, max: undefined }, left: 0, prompts: this.people.none, boss: null, objective: '', coins: 0, cross: null,
       pad: { skill: { mode: 'hook', cd: 0, disabled: true }, bell: { mode: 'short', charge: 0, cd: 0, disabled: true, none: false }, roll: { cd: 0, disabled: false }, attack: { mode: 'whip', disabled: false }, jump: { disabled: false }, lock: { disabled: false }, burst: { gone: true, k: 0, full: false } },
     };
     try { this.glr = new GLR({ forceGL1: /[?&]v2gl=1(&|$)/.test(globalThis.location?.search ?? ''), antialias: this.res.aa, aniso: this.perf.aniso || (this.res.aa ? (this.perf.tier === 'high' ? 8 : 4) : 1) }); } catch (e) { this.glError = String(e?.message ?? e); console.warn('[v2g]', this.glError); }
@@ -178,7 +179,7 @@ export default class V2Game extends Scene {
     if (this.glr) { this.glr.destroy(); this.glr = null; }
     for (const c of this._canvases ?? []) { c.width = 1; c.height = 1; }
     this.people?.release(null); this._skyC = null; this.skyTex = null; this.tex = null;
-    this._canvases = null; this.ready = false; this.actors.length = 0; this.pool.clear(); this.heroA = null; this.duo.kael = this.duo.sera = null; this.cast = null; this.sim = null; this.W = null;
+    this._canvases = null; this.ready = false; this.actors.length = 0; this.pool.clear(); this.heroA = null; this.duo.kael = this.duo.sera = this.duo.bran = null; this.cast = null; this.sim = null; this.W = null;
     this.host = null; this.xing = null;
     if (globalThis.__v2?.scene === this) delete globalThis.__v2;
   }
@@ -239,6 +240,7 @@ export default class V2Game extends Scene {
   _deny(what, why) {
     if (this._offT > 0 || why === 'busy') return; this._offT = 1.5;
     if (what === 'ult') { this._toast(this.host?.STORY.TEXT?.ult?.need ?? '달이 가득 차야 쓸 수 있습니다.', 'info'); return; }   // ULT
+    if (why === 'room') { this._toast('브란이 설 자리가 없습니다.', 'info'); return; }   // PIECE 4: the called one finds no floor to land on
     const dark = why === 'reso' && !!this.sim.stands?.length && this.sim.lits.some((l) => !l.lit);   // (a room with something to light and a lantern stand: say where the fire is)
     this._toast(dark ? '울림이 모자랍니다. 등불대 곁에서는 울림이 줄지 않습니다.' : why === 'reso' ? '울림이 모자랍니다. 적을 때리면 다시 쌓입니다.' : why === 'cd' ? '아직 쓸 수 없습니다.' : '지금은 쓸 수 없습니다.', 'info');
   }
@@ -246,6 +248,7 @@ export default class V2Game extends Scene {
   _ringLong(boss) {
     const h = this.sim.hero, S = this.people.spots; let spot = null;
     for (let i = 0; i < S.length; i++) { const q = S[i]; if (q.def.kind !== 'bell') continue; const dx = q.x - h.x, dz = q.z - h.z; if (dx * dx + dz * dz < (q.r + 60) * (q.r + 60)) spot = q; }
+    if (spot && !boss && spot.def.shutIf !== undefined && this.shut(spot.def)) { this.cx.refuse(true); this._says(spot.def); return; }   // PIECE 4: this bell stays shut for now
     this.emit('bell.long', { boss, spot: spot ? spot.id : null, twin: this.area.twin ?? null });
     if (this.story && spot && !boss) { const d = spot.def; this.emit('interact', { id: d.id, kind: d.kind, event: d.event ?? null, data: d.data ?? null, locked: d.locked ?? null, spot: d, ring: true }); }   // STORY HOOK (DATA_FORMAT 6)
     if (this.story && spot && !boss && spot.def.event === 'bell.sealed') this.cx.refuse(true);   // WHIP2: a long ring at a sealed bell is felt as the bell that stays shut (crossing.js refuse) - the story's line and notice follow; the held bell is cued by the story's own dull toll
@@ -310,6 +313,7 @@ export default class V2Game extends Scene {
   _useTarget() {
     const t = this.people.target; if (!t) return;
     const d = t.def;
+    if (!t.a3 && d.shutIf !== undefined && this.shut(d)) { if (d.kind === 'bell') this.cx.refuse(true); this._says(d); return; }   // PIECE 4: a place that a condition shuts
     if (t.a3) {
       this.people.talking = t;
       const real = this.host ? this.host.hasTalk(d.talk) : !!this.story;   // STORY HOOK: the real talk key when the story has one, otherwise the person's neutral line
@@ -392,10 +396,10 @@ export default class V2Game extends Scene {
       if (!pre) { this._refused = true; return false; }
     }
     let was = null;   // the same area rebuilt in another state (opts.same): who had fallen, the hero's health, whether the arena was done
-    if (opts?.same && this.sim && id === this.area?.id) { was = { dead: new Set(), hp: h.hp, reso: this.heroId !== HERO_MODEL ? this.sim.duo.reso : h.reso, done: !!this.sim.done }; for (const e of this.sim.enemies) if (e.dead || e.state === 'dead') was.dead.add(e.kind + '@' + Math.round(e.homeX ?? e.x) + ',' + Math.round(e.homeZ ?? e.z)); }
+    if (opts?.same && this.sim && id === this.area?.id) { was = { dead: new Set(), hp: h.hp, reso: this._gauge(h), done: !!this.sim.done }; for (const e of this.sim.enemies) if (e.dead || e.state === 'dead') was.dead.add(e.kind + '@' + Math.round(e.homeX ?? e.x) + ',' + Math.round(e.homeZ ?? e.z)); }
     // STORY HOOK — each night keeps its own state; with a story plugged in the hero's health travels with him
     if (opts?.fresh) { this.nights.clear(); this._carry = null; }
-    else if (this.sim && this.area && !this.area.test && this.ready) { this._keepNight(); if (this.host && !was && h) this._carry = { hp: h.dead ? null : h.hp, reso: this.heroId !== HERO_MODEL ? this.sim.duo.reso : h.reso }; }
+    else if (this.sim && this.area && !this.area.test && this.ready) { this._keepNight(); if (this.host && !was && h) this._carry = { hp: h.dead ? null : h.hp, reso: this._gauge(h) }; }
     this._quiet = !!was;
     this.ready = false; this.state.loading = true;
     this._releaseArea();
@@ -405,7 +409,7 @@ export default class V2Game extends Scene {
       const sim = this.sim, hh = sim.hero;
       for (const e of sim.enemies) if (was.dead.has(e.kind + '@' + Math.round(e.homeX ?? e.x) + ',' + Math.round(e.homeZ ?? e.z))) { e.dead = true; e.hp = 0; e.active = false; }
       if (was.hp > 0 && !hh.dead) hh.hp = Math.min(hh.hpMax ?? was.hp, was.hp);
-      if (was.reso !== undefined && hh.reso !== undefined) { hh.reso = was.reso; if (this.heroId !== HERO_MODEL) sim.duo.reso = was.reso; }
+      if (was.reso !== undefined && hh.reso !== undefined) this._gaugeIn(hh, was.reso);
       if (was.done) sim.done = true;   // the arena stays cleared: no second bell, no second "area.clear"
     }
     return this.ready;
@@ -474,8 +478,9 @@ export default class V2Game extends Scene {
       if (TEX_SRC[n]) jobs.push(assets.load(TEX_SRC[n].src).then((im) => { imgs[n] = im && im.width > 1 ? im : null; }, () => { imgs[n] = null; }));
       else jobs.push(new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { imgs[n] = null; console.warn('[v2g] texture failed to load:', n); res(); }; im.src = ASSET_ROOT + kitTexPath(n); this.urls.add('assets/' + kitTexPath(n)); }));
     }
-    const skyKey = (W.sky.dark ? 'dark|' : '') + W.sky.img + '|' + W.sky.crop + '|' + (W.sky.tint ?? '') + '|' + W.fog.color.join(','), newSky = skyKey !== this._skyKey;   // sky picture and its fog colour belong to the area and its night
-    if (newSky) jobs.push(assets.load(W.sky.img).then((im) => { imgs.__sky = im && im.width > 1 ? im : null; }, () => { imgs.__sky = null; }));
+    const skyKey = (W.sky.dark ? 'dark|' : '') + (W.sky.file ? W.sky.file + '|' : '') + W.sky.img + '|' + W.sky.crop + '|' + (W.sky.tint ?? '') + '|' + W.fog.color.join(','), newSky = skyKey !== this._skyKey;   // sky picture and its fog colour belong to the area and its night
+    if (newSky && W.sky.file) jobs.push(new Promise((res) => { const im = new Image(), src = ASSET_ROOT + 'v2/env/' + W.sky.file + '.webp'; im.onload = () => { imgs.__sky = im; imgs.__own = true; res(); }; im.onerror = () => { console.warn('[v2g] sky failed to load:', W.sky.file); assets.load(W.sky.img).then((o) => { imgs.__sky = o && o.width > 1 ? o : null; res(); }, () => { imgs.__sky = null; res(); }); }; im.src = src; this.urls.add('assets/v2/env/' + W.sky.file + '.webp'); }));   // PIECE 4: a sky of the area's own (stage.sky.file); a file that does not come leaves the older picture
+    else if (newSky) jobs.push(assets.load(W.sky.img).then((im) => { imgs.__sky = im && im.width > 1 ? im : null; }, () => { imgs.__sky = null; }));
     await Promise.all(jobs);
     if (!this.glr) return;
     this.tex = this.tex ?? {};
@@ -490,7 +495,7 @@ export default class V2Game extends Scene {
       const c = this._skyC ?? (this._skyC = mk(2048, 512)), x = c.getContext('2d'), im = imgs.__sky, f = W.fog.color, fr = Math.round(f[0] * 255), fg = Math.round(f[1] * 255), fb = Math.round(f[2] * 255);
       x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, 2048, 512);
       if (W.sky.dark) { const t = W.sky.top; x.fillStyle = `rgb(${Math.round(t[0] * 255)},${Math.round(t[1] * 255)},${Math.round(t[2] * 255)})`; x.fillRect(0, 0, 2048, 512); }   // under the ground there is no sky: over the walls of the ossuary stands the dark
-      else if (im) x.drawImage(im, 0, 0, im.width, im.height * W.sky.crop, 0, SKY_CAP, 2048, 512 - SKY_CAP);
+      else if (im) x.drawImage(im, 0, 0, im.width, im.height * (imgs.__own ? 1 : W.sky.crop), 0, SKY_CAP, 2048, 512 - SKY_CAP);
       if (im && W.sky.tint && !W.sky.dark) { const t = W.sky.tint; x.globalCompositeOperation = 'color'; x.fillStyle = `rgba(${t[0]},${t[1]},${t[2]},${t[3]})`; x.fillRect(0, SKY_CAP, 2048, 512 - SKY_CAP); x.globalCompositeOperation = 'source-over'; }   // LIGHT: sky.tint [r, g, b, share]: the painted sky takes the hue of this night's fog and light (its light and dark stay)
       if (!im && !W.sky.dark) { const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#0a1018'); g.addColorStop(1, '#2a1a26'); x.fillStyle = g; x.fillRect(0, 0, 2048, 512); }
       {   // the cap above the picture: its top row drawn upward and melted into sky.top (= the clear colour), so a camera that looks above the picture (the opening's moon shot) never sees an edge
@@ -571,7 +576,7 @@ export default class V2Game extends Scene {
     { const d = W.light.moonDir, l = hyp(d[0], d[1], d[2]) || 1; this.env.sunDir[0] = d[0] / l; this.env.sunDir[1] = d[1] / l; this.env.sunDir[2] = d[2] / l; }
     this.env.key = W.light.key ?? null; this.env.rimK = W.light.rimK ?? 1;   // WORLD-LOOK (light values only): the area's moon key and rim strength on characters (stage.light.key [r, g, b, darkSideRim] / .rimK; charr.js)
     if (this.sim) this.sim.cutUlt?.();   // (a great blow under way ends with the place: event ult 'end', 1)
-    this.sim = new Sim(W, this.brk.hook(this._hooks()), { bind: this.duo.binds(area) }); this.duo.enter(area); this.grown();
+    this.sim = new Sim(W, this.brk.hook(this._hooks()), { bind: this.duo.binds(area) }); this.duo.enter(area); this.grown(); this._whens();
     this.lights.enter(); this.night.enter(); this.glass.build(area);   // (paints when the other night's data is there: nothing waits for it)
     this._enterAt(spawn, keep);
     await this.cx.breath(8); if (!this.glr) return;
@@ -594,7 +599,7 @@ export default class V2Game extends Scene {
     this._deaths = this.sim.deaths ?? 0; this._secId = ''; this.cam.snap = true; this.doneT = 0; this.fired.clear();
     this._applyNight();   // STORY HOOK: what this night remembers (the fallen stay fallen, fired triggers stay fired), candles and carried health
     this.ch.enter(); this.duo.rest();      // CHAPTER: the last rest spot and the queen's stretch are put back into the new rules object
-    if (this.host) { this.applyCandles(); const c = this._carry, hh = this.sim.hero; this._carry = null; if (c) { if (c.hp > 0) hh.hp = Math.min(hh.hpMax, c.hp); if (c.reso !== undefined && hh.reso !== undefined) { hh.reso = c.reso; if (this.heroId !== HERO_MODEL) this.sim.duo.reso = c.reso; } } }
+    if (this.host) { this.applyCandles(); const c = this._carry, hh = this.sim.hero; this._carry = null; if (c) { if (c.hp > 0) hh.hp = Math.min(hh.hpMax, c.hp); if (c.reso !== undefined && hh.reso !== undefined) this._gaugeIn(hh, c.reso); } }
     this.state.area.id = area.id; this.state.area.name = area.name; this.state.area.era = area.era; this.state.night = area.era;
     // 6) warm everything behind the loading screen, then wait for the GPU
     for (const k of kinds) for (let i = this._poolOf(KINDS[k].model).length; i < Math.min(4, W.spawns.length); i++) { const a = this._newActor(k); if (a) this._free(a); }
@@ -657,7 +662,29 @@ export default class V2Game extends Scene {
     for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.def?.boss && (e.dead || e.state === 'dead')) this.emit('boss.phase', { boss: e.kind, phase: 'sent', again: true }); }
   }
   /** PIECE 2: what the hunter has grown to and who answers his call -> the rules: after every new Sim and whenever a flag, the caller or the level changes. A game of chapter 1 has neither */
-  grown() { const H = this.host, S = this.sim; if (!S || !H || !(H.piece >= 2)) return; const c = H.called(); S.setGrowth(H.growth()); S.setCaller(c.caller, c.level); }
+  grown() { const H = this.host, S = this.sim; if (!S || !H || !(H.piece >= 2)) return; const c = H.called(); S.setGrowth(H.growth()); S.setCaller(c.caller, c.level); if (H.piece >= 4) { const L = H.st.state.callLvs; if (L && S.setCallLevel) for (const w in L) S.setCallLevel(w, L[w]); S.setReliefs?.(H.flag('p4_bran_free')); } }
+  // ───────── PIECE 4: what depends on a condition (AREA_FORMAT 18). One reader for the rows of an area and the tables: the story runner's own (`flag`, `!flag`, `done:`, `era:`, `area:`, `has:`, `seen:`, `can:` words) ─────────
+  /** do all the conditions of the list hold now? Without a story: the area flags, nothing else */
+  conds(L) {
+    if (L == null || L.length === 0) return true; if (typeof L === 'string') L = [L];
+    if (this.host !== null && this.story) { try { return this.host.st.test(L); } catch (e) { console.warn('[v2g] condition:', L, String(e?.message ?? e)); return false; } }
+    for (const c of L) { const no = c[0] === '!', w = no ? c.slice(1) : c, i = w.indexOf(':'), k = w.slice(i + 1), v = i < 0 ? !!this.worldFlags[w] : w.startsWith('flag:') ? !!this.worldFlags[k] : w.startsWith('era:') ? this.area?.era === k : w.startsWith('area:') ? this.area?.id === k : false; if (v === no) return false; }
+    return true;
+  }
+  /** is this way, bell or place shut now? row.shutIf = [[cond, ...], ...]: while every condition of one of the lists holds. Asked at the touch, never kept */
+  shut(row) { const R = row?.shutIf; if (!R) return false; for (let i = 0; i < R.length; i++) if (this.conds(R[i])) return true; return false; }
+  /** what a shut one says: row.says = a word of TEXT.toasts */
+  _says(row) { const t = this.host?.STORY.TEXT?.toasts?.[row.says]; this._toast(t ?? '지금은 열리지 않습니다.', 'warn'); this.emit('way.shut', { id: row.id ?? null, says: row.says ?? null }); }
+  /** after a new Sim, a flag, a finished sequence: the rows with `when` are told to the rules (sim.setWhen), the sun marks know whether they are off. Nothing of it runs in an area without such rows */
+  _whens() {
+    const S = this.sim, W = this.W, H = this.host; this._doneN = H !== null ? H.st.state.done.length : 0; if (!S || !W || S.W !== W) return; this._condN = (this._condN ?? 0) + 1;
+    const M = W.sunMarks; if (M) for (let i = 0; i < M.length; i++) { const q = M[i].row; if (q) M[i].off = (q.off ? this.conds(q.off) : false) || (q.when ? !this.conds(q.when) : false); }
+    if (!W.leans || !S.setWhen) return;
+    for (let k = 0; k < WHENS.length; k++) { const L = W[WHENS[k]]; for (let i = 0; i < L.length; i++) if (L[i].when) S.setWhen(L[i].id, this.conds(L[i].when)); }
+  }
+  /** what fills the cells of the one who is played, carried over a load: the hunter's resonance, Sera's (sim.duo), PIECE 4: Bran's rays (sim.bran) */
+  _gauge(h) { const S = this.sim; return this.duo.kit.gauge === 'rays' && S.bran ? S.bran.rays : this.heroId !== HERO_MODEL ? S.duo.reso : h.reso; }
+  _gaugeIn(h, v) { const S = this.sim; if (this.duo.kit.gauge === 'rays') { if (S.bran) S.bran.rays = Math.min(5, v); return; } h.reso = v; if (this.heroId !== HERO_MODEL) S.duo.reso = v; }
   _nightKey(e) { return e.kind + '@' + Math.round(e.homeX ?? e.x) + ',' + Math.round(e.homeZ ?? e.z); }
   /** remember what happened in the area the hero is leaving */
   _keepNight() {
@@ -1098,6 +1125,7 @@ export default class V2Game extends Scene {
       if (sim.stop > 0) sim.stop = 0;   // hit-stop is owned by the feel table (ENGINE_API 1)
     }
     if (fx) fx.advance(); this.ult.tick(sim.hero, pdt);   // MAGIC 1b: what the rules asked for in this tick (hit sparks, magic, lights) is one tick old in the frame of this tick - it used to be drawn at age 0 = invisible, first seen a tick later
+    if (host !== null && host.st.state.done.length !== this._doneN) this._whens();   // PIECE 4: a sequence has ended: `done:` conditions
     this.parts.tick(pdt);   // PIECE 2: a part whose flag has turned moves
     this.brk.tick(pdt);   // BREAK: pieces fly, pickups are followed, the coin count goes to the HUD state
     this._sync(pdt, dt);
@@ -1165,6 +1193,11 @@ export default class V2Game extends Scene {
         if (near && !x._near && !h.dead) this._lockedMsg(x);
         x._near = near;
         continue;
+      }
+      if (x.shutIf !== undefined) {   // PIECE 4: a way that a condition shuts: asked when he comes near (and again when something has changed while he stands there); shut = the wall of the exit box stands, and he is told why once an approach
+        const m = x._near ? 96 : 36, near = h.x >= x.x0 - m && h.x < x.x1 + m && h.z >= x.z0 - m && h.z < x.z1 + m;
+        if (near && (!x._near || x._cn !== this._condN)) { x._cn = this._condN; const was = x._shut; x._shut = this.shut(x); if (x._box) x._box.solid = x._shut; if (x._shut && !(x._near && was) && !h.dead) this._says(x); }
+        x._near = near; if (near && x._shut) continue;
       }
       const inside = h.x >= x.x0 && h.x < x.x1 && h.z >= x.z0 && h.z < x.z1;
       if (!inside) { if (this._exitIn === x) this._exitIn = null; continue; }
@@ -1305,10 +1338,10 @@ export default class V2Game extends Scene {
         B.sub = bs.kneel ? '종을 길게 울리세요' : bs.fled ? (this.area.era === 'past' ? '오늘 밤으로 쫓겨났습니다' : '그 밤으로 달아났습니다') : bs.staggered ? '비틀거립니다' : bs.sub || (bs.phase === 2 ? '둘째 막' : ''); s.boss = B; }
       else s.boss = null; }
     { const hh = sim.hero, pd = s.pad, sk = pd.skill, bl = pd.bell;
-      sk.disabled = !this._caps.skill; bl.disabled = !this._caps.bell; bl.none = !this.duo.kit.bell; pd.attack.mode = this.duo.kit.whip ? 'whip' : 'staff';
+      sk.disabled = !this._caps.skill; bl.disabled = !this._caps.bell; bl.none = !this.duo.kit.bell; pd.attack.mode = this.duo.kit.whip ? 'whip' : this.heroId === 'bran' ? 'hammer' : 'staff';
       sk.mode = hh.skillMode === 'call' ? 'call' : 'hook'; this.padFaces.skill1.label = sk.mode === 'call' ? '등불' : '걸기'; sk.cd = hh.callCdMax > 0 ? clamp(hh.callCd / hh.callCdMax, 0, 1) : 0;
       bl.charge = hh.bellCharge > 0 ? hh.bellCharge : 0; bl.mode = hh.bellCharge > 0 || hh.knellId != null ? 'long' : 'short'; bl.cd = hh.bellCdMax > 0 ? clamp(hh.bellCd / hh.bellCdMax, 0, 1) : 0;
-      if (hh.reso !== undefined) { s.resonance.value = hh.reso; s.resonance.cells = clamp(Math.floor((hh.resoMax ?? 3) + 1e-6), 3, 5); }
+      if (hh.reso !== undefined) { s.resonance.value = hh.reso; s.resonance.cells = clamp(Math.floor((hh.resoMax ?? 3) + 1e-6), 3, 5); if (this.duo.kit.gauge === 'rays' && sim.bran) { s.resonance.value = sim.bran.rays; s.resonance.cells = s.resonance.max = 5; } else if (s.resonance.max !== undefined) s.resonance.max = undefined; }   // PIECE 4: five rays of his
       this._moonTick(hh, pd.burst); this.state.great = this.ult.on;
       if (pd.attack && hh.charge !== undefined) pd.attack.charge = hh.charge > 0 ? hh.charge : 0;                       // PLAY-2: the held attack charges the whip
       if (pd.roll && hh.rollCd !== undefined && TUNE.rollCd > 0) pd.roll.cd = hh.rollCd > 0 ? clamp(hh.rollCd / TUNE.rollCd, 0, 1) : 0; }
@@ -1549,7 +1582,7 @@ export default class V2Game extends Scene {
       gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;
     }
     const dk = this.host !== null ? this.host.dir.k : 0; if (dk > 0) { const t = ha.opt.tint, l = Math.max(t[0], t[1], t[2]) || 1; for (let i = 0; i < 3; i++) RIM_NEAR[i] = RIM_HERO[i] + (0.86 * t[i] / l - RIM_HERO[i]) * 0.65 * dk; RIM_NEAR[3] = RIM_HERO[3] * (1 - 0.56 * dk); }   // (seen from near in a warm room the cold bright edge that makes him readable in play stood round his face like a cut-out)
-    ha.opt.rim = dk > 0 ? RIM_NEAR : this.duo.kit.whip ? RIM_HERO : RIM_SERA; if (RIM_SAFE[4] > 0.01 && dk <= 0) { const R = ha.opt.rim, k = RIM_SAFE[4]; for (let i = 0; i < 4; i++) RIM_SAFE[i] = R[i] + (SAFE_COL[i] - R[i]) * k; ha.opt.rim = RIM_SAFE; } const U = this.ult.on; if (U) { ha.opt.rim = this.ult.rimH; this.ult.tint(ha.opt); this.ult.fore(cr, null); } cr.knee = this.duo.kit.whip ? 0.92 : 0.7; ha.draw(cr, HM); cr.knee = 0.6; if (U) { this.ult.untint(ha.opt); this.ult.back(cr); }
+    ha.opt.rim = dk > 0 ? RIM_NEAR : this.duo.kit.whip ? RIM_HERO : this.heroId === 'bran' ? RIM_BRAN : RIM_SERA; if (RIM_SAFE[4] > 0.01 && dk <= 0) { const R = ha.opt.rim, k = RIM_SAFE[4]; for (let i = 0; i < 4; i++) RIM_SAFE[i] = R[i] + (SAFE_COL[i] - R[i]) * k; ha.opt.rim = RIM_SAFE; } const U = this.ult.on; if (U) { ha.opt.rim = this.ult.rimH; this.ult.tint(ha.opt); this.ult.fore(cr, null); } cr.knee = this.duo.kit.whip ? 0.92 : 0.7; ha.draw(cr, HM); cr.knee = 0.6; if (U) { this.ult.untint(ha.opt); this.ult.back(cr); }
   }
   _chars(a, m) {
     const sim = this.sim, h = sim.hero, cr = this.cr, ha = this.heroA, L = this.actors; let drawn = 0, culled = 0;
@@ -1619,7 +1652,7 @@ export default class V2Game extends Scene {
     const PL = E.fx.pools;
     for (let i = 0; i < PL.length; i++) {
       const p = PL[i]; if (Math.abs(p.x - tx) > 1500 || p.z - tz < -700 || p.z - tz > 2600) continue;
-      const f = p.flicker ? 0.86 + 0.14 * Math.sin(t * 11 + p.x) : 1, r = p.r * (p.flicker ? 0.96 + 0.05 * Math.sin(t * 7 + p.z) : 1);
+      const f = p.breath ? 0.8 + 0.2 * Math.sin(t * p.breath + p.x * 0.02) : p.flicker ? 0.86 + 0.14 * Math.sin(t * 11 + p.x) : 1, r = p.r * (p.flicker ? 0.96 + 0.05 * Math.sin(t * 7 + p.z) : 1);
       LQ[0] = p.x; LQ[1] = p.y + 0.8; LQ[2] = p.z; LQ[3] = r; LQ[4] = r * 0.8; QC[0] = p.c[0]; QC[1] = p.c[1]; QC[2] = p.c[2]; QC[3] = p.a * f; QC[4] = 0.8; this._lay(b, g, 0, 4);
     }
     const SH = E.fx.shadows;
@@ -1658,7 +1691,7 @@ export default class V2Game extends Scene {
     if (this.wins) writeWindows(b, this.wins.air, c.tx, c.tz);   // LIGHT: the shafts
     for (let n = 0; n < G.length; n++) {
       const s = G[n]; if (Math.abs(s.x - c.tx) > 1700 || s.z - c.tz < -700 || s.z - c.tz > 2600) continue;
-      const k = s.flicker ? 0.9 + 0.12 * Math.sin(t * 13 + s.x) + 0.06 * Math.sin(t * 31 + s.z) : 1, hd = this.ult.on ? this.ult.hid(s.x, s.y, s.z) : 1; if (hd < 0.02) continue;   // (a fire behind the moon of the great blow is not painted over it)
+      const k = s.breath ? 0.74 + 0.26 * Math.sin(t * s.breath + s.x * 0.02) : s.flicker ? 0.9 + 0.12 * Math.sin(t * 13 + s.x) + 0.06 * Math.sin(t * 31 + s.z) : 1, hd = this.ult.on ? this.ult.hid(s.x, s.y, s.z) : 1; if (hd < 0.02) continue;   // (a fire behind the moon of the great blow is not painted over it)
       const el = R[0] > 0.3 && s.x0 > -1e8 ? (s.x - s.x0) / R[0] : 1e9, er = R[0] > 0.3 && s.x1 < 1e8 ? (s.x1 - s.x) / R[0] : 1e9;   // it ends at the far face of a wall beside it (build.js haloEnds)
       const past = ex > s.x1 ? ex - s.x1 : ex < s.x0 ? s.x0 - ex : 0, bias = past > 150 ? 4 : 14 - past / 15 | 0;   // seen from beyond that wall: pulled 27 units instead of 90, the wall hides it
       for (let j = 0; j < 2; j++) {

@@ -13,9 +13,10 @@ import { ossuary } from './ossuary.js';
 import { rosehill } from './rosehill.js';               // PIECE 2: the convent's hill, the convent (stub), the inn (stub)
 import { convent } from './convent.js';
 import { inn } from './inn.js';
-import { west } from './west.js';                       // PIECE 4: the west of Eshville, both nights
+import { west } from './west.js';                       // PIECE 4: the west of Eshville, both nights; the forge under the fort
+import { forge } from './forge.js';
 import { lab2 } from './lab2.js';                      // PIECE 2: the test hall of the lantern's rules (only by address)
-import { reachGrid, openFog } from './reach.js';
+import { reachGrid, openFog, openWays } from './reach.js';
 export { nearestFreeSpot } from './reach.js';   // WORLD-3: nearestFreeSpot(area, W, x, z) -> { x, z, y, moved } - where a crossing that would land inside something puts the hero (AREA_FORMAT 14)
 import { AREA_FOLDS } from './folds.js';
 import { STAND_INS } from '../char3d/standins.js';
@@ -84,6 +85,8 @@ export const AREAS = {
   inn_now: make(inn),
   west_now: make((f) => west('now', f), true),   // PIECE 4: with the third pack (the keep, the hay wagon)
   west_past: make((f) => west('past', f), true),
+  forge_now: make((f) => forge('now', f), true),
+  forge_past: make((f) => forge('past', f), true),
   lab2: make(lab2),
   slice0: make(slice0),
 };
@@ -103,6 +106,8 @@ export const AREA_FLAGS = {
   inn_now: [],
   west_now: ['p4_slab_over', 'p4_bran_joined'],
   west_past: ['p4_slab_over'],
+  forge_now: ['p4_hall_thaw', 'p4_seat_stone', 'p4_bran_free', 'p4_rolf_sent', 'p4_ian_sent', 'p4_dit_sent', 'p4_bern_sent', 'p4_loren_sent', 'p4_markus_sent', 'p4_scale_open', 'p4_chain_cut', 'p4_corridor_out', 'p4_cool_open', 'p4_gareth_sent', 'p4_osvin_rung', 'p4_forge_rung', 'p4_bran_joined'],
+  forge_past: ['p4_seat_stone', 'p4_clasp_set', 'p4_chain_cut', 'p4_gareth_sent', 'p4_osvin_rung'],
   lab2: ['lab_door', 'lab_thorn'],
   slice0: [],
 };
@@ -128,7 +133,7 @@ export function validateArea(a, twin = null) {
   for (const [s, r] of Object.entries(a.rooms ?? {})) if (!ROOMS.includes(r)) Wn(`rooms.${s}: unknown tag ${r}`);
   const ground = { ...a.stage, spawns: [] };   // the prototype's own flood knows no whip rings, bells or hops: enemies are checked below against this lane's reach grid (same rule: standable + reachable)
   let W = null;
-  try { const r = validateEnv(ground); for (const e of r.errors) if (!e.includes('닿을 수 있는 바닥')) E('stage: ' + e); /* the prototype's flood knows no hops, rings or bells: sections are checked below with this lane's reach grid */ W = openFog(a, compileEnv(a.stage)); if (PARTS_LIVE) W.boxes.push(...changingBoxes(a)); } catch (e) { E('compile failed: ' + String(e?.message ?? e)); }
+  try { const r = validateEnv(ground); for (const e of r.errors) if (!e.includes('닿을 수 있는 바닥')) E('stage: ' + e); /* the prototype's flood knows no hops, rings or bells: sections are checked below with this lane's reach grid */ W = openFog(a, compileEnv(a.stage)); if (PARTS_LIVE) W.boxes.push(...changingBoxes(a)); openWays(a, W); } catch (e) { E('compile failed: ' + String(e?.message ?? e)); }
   if (!W || !a.spawns.default) return { errors, warnings, stats: {} };
   if (W.sprites.some((s) => s.kind === 'prop')) E('flat prop cards left: ' + W.sprites.filter((s) => s.kind === 'prop').map((s) => s.img).join(', '));
   W.hookPoints = a.stage.hookPoints ?? [];
@@ -143,7 +148,7 @@ export function validateArea(a, twin = null) {
   const entry = (a.entry ?? []).map((n) => a.spawns[n]).filter(Boolean).map((s) => [s.x, s.z]);
   let G = reachGrid(W, d.x, d.z, 14, { hooks: W.hookPoints, seeds: entry });
   if (twin && twin.twin === a.id) {
-    let W2 = null; try { W2 = openFog(twin, compileEnv(twin.stage)); if (PARTS_LIVE) W2.boxes.push(...changingBoxes(twin)); W2.hookPoints = twin.stage.hookPoints ?? []; for (const b of twin.breakables ?? []) brkBox(W2, b); } catch { W2 = null; }
+    let W2 = null; try { W2 = openFog(twin, compileEnv(twin.stage)); if (PARTS_LIVE) W2.boxes.push(...changingBoxes(twin)); openWays(twin, W2); W2.hookPoints = twin.stage.hookPoints ?? []; for (const b of twin.breakables ?? []) brkBox(W2, b); } catch { W2 = null; }
     if (W2) {
       const bells = (ar) => ar.interact.filter((it) => it.kind === 'bell' && it.event === 'bell.ring'), seedsA = [], seedsB = [], td = twin.spawns.default;
       for (let pass = 0, grew = true; pass < 6 && grew; pass++) {
@@ -212,12 +217,15 @@ export function validateArea(a, twin = null) {
       if (twin.twin !== a.id) E(`twin ${a.twin} does not point back (${twin.twin})`);
       if (twin.era === a.era) E('twin has the same era');
       const same = (p, q) => JSON.stringify(p) === JSON.stringify(q);
-      if (!same(Object.keys(a.spawns).sort(), Object.keys(twin.spawns).sort())) E('twin: spawn names differ');
-      else for (const n of Object.keys(a.spawns)) if (a.spawns[n].x !== twin.spawns[n].x || a.spawns[n].z !== twin.spawns[n].z) E(`twin: spawn ${n} stands elsewhere`);
+      const part = !!(a.twinPart && twin.twinPart), has = new Set(twin.stage.sections.map((s) => s.id)), had = new Set(a.stage.sections.map((s) => s.id));   // PIECE 4, twinPart: one night has fewer rooms than the other (the forge of 1697): what both have must be the same, and one of them must have nothing of its own
+      if (part) { const own = (p, q) => Object.keys(p).filter((n) => !q[n]); if (own(a.spawns, twin.spawns).length && own(twin.spawns, a.spawns).length) E('twin: each night has a spawn of its own'); if ([...had].some((s) => !has.has(s)) && [...has].some((s) => !had.has(s))) E('twin: each night has a section of its own'); }
+      else if (!same(Object.keys(a.spawns).sort(), Object.keys(twin.spawns).sort())) E('twin: spawn names differ');
+      for (const n of Object.keys(a.spawns)) if (twin.spawns[n]) if (a.spawns[n].x !== twin.spawns[n].x || a.spawns[n].z !== twin.spawns[n].z) E(`twin: spawn ${n} stands elsewhere`);
       if (!same(a.exits.filter((x) => !x.oneNight).map((x) => [x.id, x.x0, x.x1, x.z0, x.z1]), twin.exits.filter((x) => !x.oneNight).map((x) => [x.id, x.x0, x.x1, x.z0, x.z1]))) E('twin: exits differ');
-      if (!same(a.stage.sections.map((s) => [s.id, s.x0, s.x1, s.z0, s.z1]), twin.stage.sections.map((s) => [s.id, s.x0, s.x1, s.z0, s.z1]))) E('twin: sections differ');
+      const boxes = (ar, other) => ar.stage.sections.filter((s) => !part || other.has(s.id)).map((s) => [s.id, s.x0, s.x1, s.z0, s.z1]);
+      if (!same(boxes(a, has), boxes(twin, had))) E('twin: sections differ');
       const fp = (st) => st.parts.filter((p) => ['floor', 'wall', 'stairs', 'pave', 'block'].includes(p.t) && !p.state).map((p) => [p.t, p.x, p.z, p.w, p.d, p.y ?? 0]);   // a part with state: '<flag>' exists only in that story state of one night (a rebuilt stair): not part of the shared footprint
-      if (!same(fp(a.stage), fp(twin.stage))) E('twin: floors / building footprints differ');
+      if (!part && !same(fp(a.stage), fp(twin.stage))) E('twin: floors / building footprints differ');
     }
   }
   // BREAK: a breakable stands on flat reachable ground beside the way, never in it: clear of exits, triggers, people, hot spots, spawns and enemies

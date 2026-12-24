@@ -20,6 +20,9 @@ export const changingBoxes = (area, flags = area.flags) => (area.changing ?? [])
 /** what a changing part is as a static stage part in one state: PROPS[mesh] gets every field of the row and `phase` (0 = `from`, 1 = `to`; the live drawer may ask for anything between) */
 export const partMesh = (c, phase) => ({ ...c.look, t: 'deco', mesh: c.mesh, x: c.x, y: c.y ?? 0, z: c.z, w: c.w, h: c.h, d: c.d, rot: c.rot ?? 0, phase, changing: c.id, ...(c.chunk ? { chunk: c.chunk } : {}) });
 
+/** PIECE 4: stage.hide = [{ x0, x1, z0, z1, chunks: [ids] }]: what is not drawn while the hero stands in the first row that holds him (rooms over one another: the hub's floor lies between the camera and the hall under it) -> the chunk ids | null */
+export function hiddenAt(stage, x, z) { const L = stage.hide; if (L) for (let i = 0; i < L.length; i++) { const r = L[i]; if (x >= r.x0 && x < r.x1 && z >= r.z0 && z < r.z1) return r.chunks; } return null; }
+
 /** finishArea calls this: fill the six lists; while the parts are not live, bake them */
 export function finishLists(a, flags = {}) {
   for (const k of LISTS) if (!Array.isArray(a[k])) a[k] = [];

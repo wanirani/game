@@ -9,3 +9,5 @@ CONTRACT (for IRON-RULES, HOST, STORY):
 - Fog banks bring a stage blocker with part = their id, as thorns do.
 - to_west with p4_open: locked is null (not 'story:westgate'): shutIf alone shuts it.
 - Lists stand in area.stage: leans, suns, plates, grates, flames, stillFires (all six always, [] when empty).
+- 13:35 FORGE: plan fixed, being written (src/v2/world/forge.js). REQUEST to HOST (game/index.js `_cull`, `_hidden`): AREA_FORMAT 18 brings `stage.hide: [{ x0, x1, z0, z1, chunks: ['furnace', ...] }]`: while the hero (x, z) stands in the first row that holds him, the chunks with these ids are not drawn (c.on = false) and their boxes hide nobody. src/v2/world/live.js exports `hiddenAt(stage, x, z) -> Set | null` for it. Without it R7 cannot be seen: the hub's floor stands between the camera and the arena.
+- New pieces in env/iron.js: watchplate, emptyarmour, ironcollar, gatestone, scaleleaves.

@@ -23,6 +23,25 @@ export const BUTTONS = [
 ];
 /** the skill button is named for what a press does right now, like its picture: Sera's light, or the whip thrown at a ring in reach (12-24: it read 「솜씨」 for both, which told nobody anything). Both names are two letters wide */
 export const SKILL_NAME = { call: '등불', hook: '걸기' };
+/** PIECE 4: what the buttons are called while Bran is played (state.pad.attack.mode 'hammer'); the others keep their names */
+const BRAN_NAME = { roll: '막기', skill: '버팀', bell: '교대' };
+const INK2 = 'rgba(10,8,18,0.92)';
+/** his hammer: a long shaft across the button, a heavy square head · his shield driven into the floor: a tall shield, the half sun on it, the line of the ground and two dents beside its foot. r = half the picture */
+function hammerIcon(c, x, y, r) {
+  c.save(); c.translate(x, y); c.scale(r / 50, r / 50); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(-34, 38); c.lineTo(12, -12); c.lineWidth = 15; c.strokeStyle = INK2; c.stroke(); c.lineWidth = 8.5; c.strokeStyle = '#a4714a'; c.stroke(); c.lineWidth = 2.6; c.strokeStyle = '#f0c79a'; c.stroke();
+  c.save(); c.translate(17, -17); c.rotate(-Math.PI / 4); c.beginPath(); c.moveTo(-17, -29); c.lineTo(17, -29); c.lineTo(20, -23); c.lineTo(20, 23); c.lineTo(17, 29); c.lineTo(-17, 29); c.lineTo(-14, 10); c.lineTo(-14, -10); c.closePath();
+  c.lineWidth = 8; c.strokeStyle = INK2; c.stroke(); const g = c.createLinearGradient(-18, 0, 20, 0); g.addColorStop(0, '#f2f6ff'); g.addColorStop(0.45, '#8b98c6'); g.addColorStop(1, '#3d466e'); c.fillStyle = g; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(244,248,255,0.85)'; c.stroke();
+  c.beginPath(); c.moveTo(-14, -9); c.lineTo(20, -9); c.moveTo(-14, 9); c.lineTo(20, 9); c.lineWidth = 3; c.strokeStyle = '#e2b45c'; c.stroke(); c.restore(); c.restore();
+}
+function plantIcon(c, x, y, r) {
+  c.save(); c.translate(x, y); c.scale(r / 50, r / 50); c.lineCap = 'round'; c.lineJoin = 'round';
+  const sh = () => { c.beginPath(); c.moveTo(-25, -36); c.quadraticCurveTo(0, -46, 25, -36); c.lineTo(25, 8); c.quadraticCurveTo(20, 26, 0, 38); c.quadraticCurveTo(-20, 26, -25, 8); c.closePath(); };
+  c.beginPath(); c.moveTo(-42, 30); c.lineTo(42, 30); c.lineWidth = 9; c.strokeStyle = INK2; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#e2b45c'; c.stroke();
+  sh(); c.lineWidth = 9; c.strokeStyle = INK2; c.stroke(); const g = c.createLinearGradient(-24, -40, 24, 34); g.addColorStop(0, '#dfe8ff'); g.addColorStop(0.5, '#6f86cc'); g.addColorStop(1, '#2b3870'); c.fillStyle = g; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(244,248,255,0.9)'; c.stroke();
+  c.fillStyle = '#ffdf95'; c.beginPath(); c.arc(0, 4, 11, Math.PI, TAU); c.closePath(); c.fill(); c.lineWidth = 3; c.strokeStyle = '#ffdf95'; for (let i = 0; i < 5; i++) { const a = Math.PI + (i + 0.5) * Math.PI / 5; c.beginPath(); c.moveTo(Math.cos(a) * 14.5, 4 + Math.sin(a) * 14.5); c.lineTo(Math.cos(a) * 21, 4 + Math.sin(a) * 21); c.stroke(); }
+  c.lineWidth = 4; c.strokeStyle = '#e2b45c'; c.beginPath(); c.moveTo(-37, 40); c.lineTo(-31, 34); c.moveTo(37, 40); c.lineTo(31, 34); c.stroke(); c.restore();
+}
 const MIN_D = 44, MARGIN = 20, HIT_PAD = 8, DEAD = 10, CD_STEPS = 40, MOON_STEPS = 30, HALO = 1.52;   // MOON_STEPS: the moon's arc (about one step a blow); HALO: the halo's reach in radii of the button
 const FACE = { x: 0.6, y: 0.255, w: 0.44 };   // where a bust's face lies in its picture (shares of the picture)
 const GOLD_PLATE = { rim: '#f6d88c', color: '#ffe9ae' };   // ULT: the name plate of a full moon
@@ -88,7 +107,7 @@ export function createPad(game, opts = {}) {
   //   he stands, and the stick is its own once it moves. Every lift is seen while the pad is away as well, so nobody walks by himself.
   const AW = { ptr: -1, x: 0, y: 0, ox: 0, oy: 0, held: false, wait: false };
   // PIECE 4 (docs: wheel.js): F = what the scene says of those who can be called (state.pad.skill.call; n > 1 or Bran alone), IM = their busts, C2 = what of it is painted on the button now
-  const wheel = createWheel({ mount, dpr }), IM = {}, C2 = { who: null, other: null, cd: 0, able: false }; let F = null, HID = false;
+  const wheel = createWheel({ mount, dpr }), IM = {}, C2 = { who: null, other: null, cd: 0, able: false }; let F = null, HID = false, BR = false;
   const several = (b) => b.id === 'skill' && b.icon === 'call' && F !== null && F.n > 0;
 
   function readBounds() {
@@ -206,6 +225,7 @@ export function createPad(game, opts = {}) {
     ctx.globalAlpha = b.disabled || b.none ? 0.34 : moon && !b.full ? 0.4 : 1;
     if (several(b) && C2.who === 'bran') halfSun(ctx, cx - r * 0.06, cy + r * 0.04, r * 0.7, false);   // PIECE 4: Bran's sign on the button's own glass
     else if (b.id === 'skill' && b.icon === 'call' && b.who === 'sera') { const g = b.d * 0.62; icon(ctx, 'lantern', cx - r * 0.1, cy + r * 0.06, g); }   // PIECE 2: what he calls is her lantern
+    else if (b.icon === 'hammer') hammerIcon(ctx, cx, cy, b.d * 0.33); else if (b.icon === 'plant') plantIcon(ctx, cx, cy, b.d * 0.33);   // PIECE 4: Bran's
     else if (b.icon === 'staff') icon(ctx, 'staff', cx, cy, b.d * 0.66);   // she strikes with her staff, not with his whip
     else sprite(ctx, b.icon, cx, cy - r * 0.02, b.d * b.def.iconK, b.d * b.def.iconK);
     ctx.globalAlpha = 1;
@@ -381,6 +401,7 @@ export function createPad(game, opts = {}) {
     alive() { S.lastAlive = performance.now(); S.idle = 0; },
     /** partial: { skill: {mode, cd, disabled, label}, bell: {mode, charge, disabled}, roll: {...}, attack, jump, lock } */
     setState(p) {
+      const bran = p.attack ? p.attack.mode === 'hammer' : BR; if (bran !== BR) { BR = bran; for (const id in BRAN_NAME) { const b = byId[id], nm = bran ? BRAN_NAME[id] : b.def.label; if (nm !== b.label) { b.label = nm; if (S.L) b.lw = plateWidth(b.ctx, nm, S.L.labelPx); } b.dirty = true; } }   // PIECE 4: another man, other names
       for (const id in p) {
         const b = byId[id], v = p[id]; if (!b || !v) continue;
         if (id === 'burst') {   // ULT: v = { gone, k 0..1, full }
@@ -394,8 +415,8 @@ export function createPad(game, opts = {}) {
         const ch = v.charge > 0 ? Math.ceil(clamp(v.charge, 0, 1) * CD_STEPS) / CD_STEPS : 0;
         const dis = !!v.disabled, none = !!v.none;   // PIECE 2: none = the one who is played has nothing for this place (Sera: no bell). Drawn greyed, but the press goes to the rules as ever: her kit answers with noBell (src/v2/play/heroes.js)
         let icon = b.def.icon;
-        if (id === 'skill' && v.mode === 'call') icon = 'call'; else if (id === 'bell' && v.mode === 'long') icon = 'bell_long'; else if (id === 'roll' && v.mode === 'guard') icon = 'guard'; else if (id === 'attack' && v.mode === 'staff') icon = 'staff';
-        if (id === 'skill') { const nm = icon === 'hook' ? SKILL_NAME.hook : F !== null && F.n > 0 ? NAME[C2.who] ?? SKILL_NAME.call : SKILL_NAME.call; if (nm !== b.label) { b.label = nm; if (S.L) b.lw = plateWidth(b.ctx, nm, S.L.labelPx); b.dirty = true; } }
+        if (id === 'skill' && v.mode === 'call') icon = 'call'; else if (id === 'bell' && v.mode === 'long') icon = 'bell_long'; else if (id === 'roll' && v.mode === 'guard') icon = 'guard'; else if (id === 'attack' && v.mode === 'staff') icon = 'staff'; else if (id === 'attack' && v.mode === 'hammer') icon = 'hammer'; if (BR) { if (id === 'skill') icon = 'plant'; else if (id === 'roll') icon = 'guard'; }
+        if (id === 'skill' && !BR) { const nm = icon === 'hook' ? SKILL_NAME.hook : F !== null && F.n > 0 ? NAME[C2.who] ?? SKILL_NAME.call : SKILL_NAME.call; if (nm !== b.label) { b.label = nm; if (S.L) b.lw = plateWidth(b.ctx, nm, S.L.labelPx); b.dirty = true; } }
         if (cd !== b.cd || ch !== b.charge || dis !== b.disabled || none !== b.none || icon !== b.icon) {
           if (dis && !b.disabled && b.down) press(b, false, -1, true);
           b.cd = cd; b.charge = ch; b.disabled = dis; b.none = none; b.icon = icon; b.dirty = true;

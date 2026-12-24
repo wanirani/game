@@ -21,6 +21,15 @@ export const HOUSE = {
   doors: [[1220, 1300], [2460, 2220], [3770, 2620], [5500, 2100], [7580, 2100], [9120, 2100], [10160, 2100], [610, 0]],
   goal: { part_thorns: 'court', meet_agnes: 'court', to_convent: 'court', through_cloister: 'cloister', read_mirrors: 'cloister', corridor_bell: 'mirrors', light_glass: 'mirrors', past_table: 'boss', prop_shutters: 'boss', prop_again: 'boss', to_chapel: 'chapel', try_candle: 'chapel', close_shutters: 'chapel', leave_lantern: 'chapel', to_chapel_bell: 'chapel', open_case: 'chapel', sera_candles: 'chapel', kael_candles: 'chapel', wake_stilled: 'stilled', to_door: 'rest', face_bride: 'boss', light_mirrors: 'boss', sera_last: 'boss', send_bride: 'boss', to_anchor_past: 'boss', ring_anchor_now: 'boss' },
 };
+/** PIECE 4: the plan of the forge (docs/v2/PIECE4.md 4.2), in HOUSE's shape: x as it is, y = how far from the camera, the far side up. The anchor's room is `anchor`'s own */
+export const FORGE = {
+  w: 3100, h: 2700, rooms: [['guard', 100, 1300, 700, 650], ['hub', 900, 1300, 700, 500], ['sidegate', 900, 2200, 650, 400], ['scale', 1650, 2060, 700, 540], ['rail', 1900, 1300, 700, 500], ['corridor', 2700, 300, 400, 1700], ['cooling', 2200, 300, 450, 700], ['furnace', 900, 0, 1200, 1200]],
+  bells: [['hub', 1000, 1660]], anchor: [1500, 860],
+  doors: [[350, 1950], [800, 1550], [900, 1550], [1020, 1800], [1020, 2200], [1550, 2400], [1650, 2400], [2000, 2060], [2000, 1800], [2600, 1700], [2700, 1700], [2700, 560], [2650, 560], [2420, 1000], [2420, 1300], [2200, 700], [2100, 700]],
+  goal: { find_groan: 'sidegate', guard_bran: 'sidegate', gate_to_past: 'hub', lean_seat: 'sidegate', to_smith_past: 'furnace', beat_clasp: 'furnace', hub_back: 'hub', see_bran: 'sidegate', relieve_rolf: 'guard', to_scale: 'scale', hold_plates: 'scale', to_rail: 'rail', chain_to_past: 'hub', guard_smith: 'furnace', carry_hammer: 'hub', swing_gap: 'hub', walk_fire: 'corridor', walk_fire_cut: 'corridor', to_cool: 'cooling', to_captain: 'furnace', open_collar: 'furnace', bran_captain: 'furnace', send_captain: 'furnace', anchor_to_past: 'furnace', hold_door: 'furnace', answer_oath: 'furnace', anchor_to_now: 'furnace' },
+};
+/** which places have a plan of their own (the map lays it on the sheet while he is in one of them) */
+export const PLANS = { convent: HOUSE, forge: FORGE };
 export function createModel(env) {
   const S = env.STORY ?? {}, C = S.CHRONICLE ?? {}, I = S.ITEMS ?? {}, SH = S.SHOP ?? {}, T = (S.TEXT && S.TEXT.screens) || {}, st = env.st;
   const read = new Set();
@@ -170,12 +179,12 @@ export function createModel(env) {
   /** what the map shows (made when it opens and when something changed, never per frame) */
   function map() {
     if (!MP) return null;
-    const a = env.area ? env.area() : null, at = bellAt(), over = st.state.objective === 'r2_end', O = (S.OBJECTIVES ?? {})[st.state.objective], G = over ? null : MP.goals[st.state.objective] ?? null;   // over: the last chapter of this edition is told, nowhere to send him
+    const a = env.area ? env.area() : null, at = bellAt(), over = /^r[24]_end$/.test(st.state.objective), O = (S.OBJECTIVES ?? {})[st.state.objective], G = over ? null : MP.goals[st.state.objective] ?? null;   // over: the last chapter of this edition is told, nowhere to send him
     const bells = []; for (const b of MP.bells) { const s = bellState(b), at0 = MP.places.find((p) => p.id === b.place); if (!s || !at0 || (at0.open && !test(at0.open))) continue;   // (a bell whose place is not on the sheet yet has nowhere to stand)
       bells.push({ id: b.id, name: b.name, place: b.place, mine: !!b.mine && s === 'awake', state: s, go: bellGo(b, at) }); }
     const reach = st.state.ring | 0, here = a ? MP.areas[place(a.id)] ?? null : null, X = S.TEXT ?? {};
     return {
-      wide: MP.rings.length > 2 && reach >= 2, room: !at && inRoom() ? X.toasts?.room_bell ?? '' : '', house: two && here === 'convent' ? X.sections?.convent ?? null : null, objective: G ? st.state.objective : null,   // PIECE 2 (mapview.js)
+      wide: MP.rings.length > 2 && reach >= 2, room: !at && inRoom() ? X.toasts?.room_bell ?? '' : '', house: two && a && PLANS[place(a.id)] ? X.sections?.[place(a.id)] ?? null : null, plan: a ? PLANS[place(a.id)] ?? null : null, objective: G ? st.state.objective : null,   // PIECE 2 (mapview.js)
       era: eraNow(), here: a ? MP.areas[place(a.id)] ?? null : null, at, rings: MP.rings.slice(0, Math.min(MP.rings.length, Math.max(0, st.state.ring | 0) + 1)), roads: MP.roads,
       places: MP.places.filter((p) => (!p.open || test(p.open)) && !(p.ring === 2 && reach < 2)).map((p) => ({ id: p.id, name: p.name, x: p.x, y: p.y, art: p.art, far: !!p.far, now: !!p.seen && test(p.seen.now), past: !!p.seen && test(p.seen.past) })),
       bells, awake: bells.filter((b) => b.state === 'awake').length, night: test(['done:ev_past_wake']),   // night: he has been in the other one

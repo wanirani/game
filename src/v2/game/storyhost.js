@@ -61,7 +61,7 @@ export class StoryHost {
     mod = { ...mod, STORY: storyOf() }; this.piece = pieceOf();   // PIECE 2: the tables of this page's piece (1 = mod.STORY as it always was)
     this.sc = sc; this.STORY = mod.STORY; this.areaFlags = info?.AREA_FLAGS ?? {};
     this.warnings = []; this.seen = [];   // seen: what the player was shown, in order (tools read it: banners, lines, notices, objectives, prompts)
-    this.cans = { playAs: playSera('chapel', PLAY_SERA), 'playAs.bride': playSera('bride', PLAY_BRIDE), armour: false };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
+    this.cans = { playAs: playSera('chapel', PLAY_SERA), 'playAs.bride': playSera('bride', PLAY_BRIDE), armour: false, 'playAs.bran': false };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
     this.tellT = 0; this.placeT = 0;             // STAGE: seconds until the next notice may come (_turn) · seconds the name of a place keeps the prompt away
     this._early = false; this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
     this.st = mod.createStory(mod.STORY, { can: (w) => this.cans[w] === true, warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
@@ -134,7 +134,9 @@ export class StoryHost {
   }
   /** the bell is rung and he is on his way: the scene's own short fade, the area at that bell's spawn. -> false = refused, nothing changed */
   _travel(b) {
-    const sc = this.sc, to = b.place + '_' + sc.area.era; if (!sc.travelTo(to, b.spawn)) return false;
+    const at = this._bellAt(), from = at === null ? null : this.sc.people.spots.find((q) => q.def.id === at)?.def ?? null;   // PIECE 4: a shut bell carries nobody away, a shut place takes nobody in (rows as at the exits)
+    for (const r of [from, b]) if (r !== null && r.shutIf !== undefined && this.sc.shut(r)) { this.sc._says(r); return false; }
+    const sc = this.sc, to = (b.area ?? b.place) + '_' + sc.area.era; if (!sc.travelTo(to, b.spawn)) return false;
     this.pendTravel = to; this.note('travel', b.id, to);
     this.api.sound('bell.toll'); this.api.fx('bell.long'); return true;
   }
@@ -430,7 +432,7 @@ export class StoryHost {
       hideActor(id, area) { sc.setActor(id, area ?? sc.area?.id, 'hide'); }, showActor(id, area) { sc.setActor(id, area ?? sc.area?.id, 'show'); },
       prompt(p) { if (!p) { H.les.on = false; sc.hud.lessonDone?.(H.les.id); } if (!p || !p.action) { H.pillOn = false; return; } H.pill.action = p.action; H.pill.label = p.label ?? ''; H.pill.icon = p.action === 'skill1' && p !== H.STORY.TEXT?.prompts?.hook ? 'call' : undefined; H.pillOn = true; H.pillT = 20; H.note('prompt', p.label, p.action); },
       objective(text, id) { H.objective = text || ''; if (text) H.note('objective', text); },
-      onFlag(name) { H.model.touch(); if (H.world.has(name)) H._worldChanged(name); sc.grown(); },   // (SCREENS: a flag may list a blank or write the half of one)
+      onFlag(name) { H.model.touch(); if (H.world.has(name)) H._worldChanged(name); sc.grown(); sc._whens(); },   // (SCREENS: a flag may list a blank or write the half of one)
       // SCREENS: the bag. A thing given -> the card 「<name>을 얻었습니다.」 with its picture (true = shown here: the runner adds no notice of its own); a thing taken ->
       // 「<gone> — <name>」 where ITEMS[id].gone says the player should notice (the bread eaten, the shard tied into the knot)
       onItem(id, count, change) {

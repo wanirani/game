@@ -62,11 +62,11 @@ const frac = (v) => v - Math.floor(v);
 export class Anchors {
   constructor() { this.list = []; this.lightMax = 2; this.fireK = 1; this.softK = 1; this.smokeK = 1; this.live = 0; this.lit = 0; this._round = 1; }
   build(area, tier, gAt = null) {   // gAt(x, z) = floor height there: an anchor with ground: true stands on the floor (world/index.js finishArea - a brazier on a raised terrace)
-    this.list.length = 0; this.two = /^(rosehill|convent|inn)/.test(area.id);
+    this.list.length = 0; this.two = /^(rosehill|convent|inn|west|forge)/.test(area.id);
     const parts = (area.def?.stage ?? area.stage)?.parts ?? [];   // the game's area object keeps the world's area as .def (game/area.js loadArea)
     for (const a of area.anchors) {
       const gy = a.ground && gAt ? gAt(a.x, a.z) : 0, y0 = (a.y ?? 0) + (Number.isFinite(gy) ? gy : 0);
-      const size = a.size ?? 1, fire = a.kind === 'fire', o = { kind: a.kind, x: a.x, y: y0, z: a.z, size, light: !!a.light && fire, h: -1, vis: false, d2: 0, _pick: 0, rad: 160, until: a.until ?? null };
+      const size = a.size ?? 1, fire = a.kind === 'fire', o = { kind: a.kind, x: a.x, y: y0, z: a.z, size, light: !!a.light && fire, h: -1, vis: false, d2: 0, _pick: 0, rad: 160, until: a.until ?? null, when: a.when ?? null };
       if (fire) {   // a fire burns a little in front of what it sits on (the camera looks along +z) so the wall top does not swallow the foot of the flames
         let cold = false;   // the fire part under this anchor says what light it gives: a cold (blue) light = the pale fire
         for (const P of parts) if (P.mesh === 'fire' && P.light?.c && Math.abs(P.x - a.x) < 60 && Math.abs(P.z - a.z) < 60 && P.light.c[2] > P.light.c[0]) cold = true;
@@ -102,7 +102,7 @@ export class Anchors {
     for (let i = 0; i < L.length; i++) {
       const a = L[i], dx = a.x - cx, dz = a.z - cz; a.d2 = dx * dx + dz * dz;
       const was = a.vis; a.vis = a.d2 < RANGE2 && sc._seen(m, a.x, a.y, a.z, a.rad);
-      if (!a.vis || dt <= 0 || (sc.ult.on && sc.ult.behind(a.x, a.z) < 0.6) || (a.until && sc.worldFlags?.[a.until])) continue;   // (until: a flag that ends it)
+      if (!a.vis || dt <= 0 || (sc.ult.on && sc.ult.behind(a.x, a.z) < 0.6) || (a.until && sc.worldFlags?.[a.until]) || (a.when && !sc.worldFlags?.[a.when])) continue;   // (until: a flag that ends it)
       live++;
       const s = a.size, k = dt * (a.d2 > 1200 * 1200 ? 0.55 : 1);   // far fires burn with fewer particles
       if (a.kind === 'fire') {
@@ -143,7 +143,7 @@ export class Anchors {
     let lit = 0;
     for (let n = 0; n < this.lightMax; n++) {
       let best = null;
-      for (let i = 0; i < L.length; i++) { const a = L[i]; if (!a.light || !a.vis || a._pick === this._round) continue; if (!best || a.d2 < best.d2) best = a; }
+      for (let i = 0; i < L.length; i++) { const a = L[i]; if (!a.light || !a.vis || (a.when && !sc.worldFlags?.[a.when]) || a._pick === this._round) continue; if (!best || a.d2 < best.d2) best = a; }
       if (!best) break;
       best._pick = this._round; lit++;
       if (fx.lights._ok(best.h) < 0) best.h = fx.lights.add(best.x, best.y + 40 * best.size, best.z, 200 + 180 * best.size, best.set.light, 1.1, 1e7, 0.45, 1);   // (was 300 x size: a brazier's light reached only 150 px)

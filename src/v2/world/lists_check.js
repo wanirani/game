@@ -1,4 +1,4 @@
-// PIECE 2 (AREA_FORMAT 17): the validator's rules for the six lists. validateArea (index.js) calls checkLists once the walk of the area is known.
+// PIECE 2 (AREA_FORMAT 17): the validator's rules for the six lists (AREA_FORMAT 17) and the six of the west and the forge (18). validateArea (index.js) calls checkLists once the walk of the area is known.
 import { LIGHT_KINDS, POSES, MOVES } from './live.js';
 
 const num = Number.isFinite;
@@ -49,4 +49,30 @@ export function checkLists(a, W, G, sec, E, Wn) {
     if (!(c.w > 0 && c.h > 0)) E(`changing ${c.id}: w, h missing`); if (c.move !== 'none' && !(c.secs > 0)) E(`changing ${c.id}: secs missing`);
     if (!c.solid || typeof c.solid !== 'object') E(`changing ${c.id}: solid { from, to } missing`); if (!c.from || !c.to) Wn(`changing ${c.id}: from, to missing`);
   }
+  // PIECE 4 (AREA_FORMAT 18): what lies in area.stage for the rules of the west and the forge
+  const st = a.stage, LQ = (k) => Array.isArray(st[k]) ? st[k] : [], part = (list, id, p) => { if (p && !a.changing.some((c) => c.id === p) ) E(`${list} ${id}: no changing part ${p}`); };
+  const spots = [...Object.entries(a.spawns).map(([n, s]) => ['spawn ' + n, s.x, s.z]), ...a.interact.map((it) => [`${it.kind} ${it.id}`, it.x, it.z]), ...a.actors.filter((p) => p.talk && !p.apart).map((p) => ['actor ' + p.id, p.x, p.z])];
+  const inBox = (x, z, x0, x1, z0, z1, m) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m;
+  for (const l of LQ('leans')) {
+    uniq('leans', l.id); if (!okXZ('leans', l)) continue; part('leans', l.id, l.part);
+    if (!(l.w > 0 && l.d > 0 && l.h > 0 && l.run > 0 && l.secs > 0) || !/^[xz][+-]$/.test(l.axis ?? '') || !l.flag) { E(`leans ${l.id}: w, d, h, run, secs, axis 'x+ x- z+ z-' and flag are needed`); continue; }
+    const s = l.axis[1] === '+' ? 1 : -1, X = l.axis[0] === 'x', cx = X ? (s > 0 ? l.x - 20 : l.x + l.w + 20) : l.x + l.w / 2, cz = X ? l.z + l.d / 2 : (s > 0 ? l.z - 20 : l.z + l.d + 20);
+    if (!G.near(cx, cz, 30)) E(`leans ${l.id}: nobody can stand behind it to push (${cx},${cz})`);
+  }
+  for (const s of LQ('suns')) { uniq('suns', s.id); if (!okXZ('suns', s)) continue; if (!(s.r > 0)) E(`suns ${s.id}: r missing`); if (!G.reachable(s.x, s.z)) E(`suns ${s.id} (${s.x},${s.z}): not on reached ground`); }
+  for (const p of LQ('plates')) { uniq('plates', p.id); if (!(p.hold > 0) || !p.flag) E(`plates ${p.id}: hold and flag`); for (const q of p.pads ?? []) if (!G.reachable(q.x, q.z)) E(`plates ${p.id}: pad ${q.id} (${q.x},${q.z}) is not on reached ground`); for (const id of p.ids ?? []) if (![...LQ('suns'), ...(p.pads ?? [])].some((q) => q.id === id)) E(`plates ${p.id}: ${id} is neither a sun nor a pad`); }
+  for (const g of LQ('grates')) {   // a grate is a rhythm, never a wall: beside it 80 px and more of the same ground stay free
+    uniq('grates', g.id); if (!okXZ('grates', g)) continue; if (!G.reachable(g.x, g.z)) E(`grates ${g.id}: not over reached ground`);
+    let run = 0, best = 0; for (let x = g.x - 700; x <= g.x + 700; x += 10) { if (G.reachable(x, g.z) && Math.abs(x - g.x) > g.w / 2) { run += 10; best = Math.max(best, run); } else run = 0; } if (best < 80) E(`grates ${g.id}: it falls over the only lane (${best} free beside it)`);
+    for (const [n, x, z] of spots) if (inBox(x, z, g.x - g.w / 2, g.x + g.w / 2, g.z - 12, g.z + 12, 30)) E(`grates ${g.id}: ${n} stands under it`);
+  }
+  for (const f of LQ('flames')) {
+    uniq('flames', f.id); if (!(f.x1 > f.x0 && f.d > 0 && f.on > 0 && f.off > 0 && f.warn >= 0.45)) { E(`flames ${f.id}: x0, x1, d, on, off, warn (0.45 at least)`); continue; }
+    if (!G.anyIn(f.x0, f.x1, f.z - f.d / 2, f.z + f.d / 2)) E(`flames ${f.id}: not over reached ground`);
+    for (const [n, x, z] of spots) if (inBox(x, z, f.x0, f.x1, f.z - f.d / 2, f.z + f.d / 2, 40)) E(`flames ${f.id}: ${n} stands in it or within 40`);
+  }
+  for (const f of LQ('stillFires')) { uniq('stillFires', f.id); if (!okXZ('stillFires', f)) continue; part('stillFires', f.id, f.part); if (!f.flag) E(`stillFires ${f.id}: no flag`); if (!G.anyIn(f.x - 40, f.x + f.w + 40, f.z - 40, f.z + f.d + 40)) E(`stillFires ${f.id}: no reached ground beside it`); for (const [n, x, z] of spots) if (inBox(x, z, f.x, f.x + f.w, f.z, f.z + f.d, 30)) E(`stillFires ${f.id}: ${n} stands in it`); }
+  for (const id of a.ways ?? []) part('ways', id, id);
+  const chunks = new Set(st.parts.map((p) => p.chunk)); for (const r of LQ('hide')) for (const c of r.chunks) if (!chunks.has(c) && !a.twinPart) E(`hide: no chunk ${c}`);
+  for (const r of LQ('hide')) for (const p of st.sections) if (r.x0 <= p.x0 && r.x1 >= p.x1 && r.z0 <= p.z0 && r.z1 >= p.z1 && r.chunks.includes(p.id)) E(`hide: section ${p.id} hides its own chunk`);
 }

@@ -23,6 +23,10 @@ try {
     page.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) errs.push(`[http ${r.status()}] ${r.url().replace(/^.*localhost:\d+\//, '')}`); });
     await page.goto(`http://localhost:${port}/index.html?scene=v2c&area=${area}&peace=1&areanav=0&nosw${fl ? '&flags=' + fl : ''}${args.hud === '0' ? '&hud=0' : ''}`);
     await page.waitForFunction(() => window.__v2 && (window.__v2.ready || window.__v2.error), null, { timeout: 120000 });
+    await page.evaluate(async () => {   // PIECE 4: stage.hide (AREA_FORMAT 18) as the game scene has it: chunks that are not drawn from where he stands
+      const sc = window.__v2.scene, st = sc.area?.stage; if (!st?.hide) return; const { hiddenAt } = await import('./src/v2/world/live.js'), old = sc._cull;
+      sc._cull = function () { old.call(this); const H = hiddenAt(st, this.sim.hero.x, this.sim.hero.z); if (!H) return; const L = this.meshes; let n = 0, t = 0; for (const e of L) if (!H.includes(e.chunk)) { L[n++] = e; t += e.tris; } L.length = n; this.envStat.tris = t; this.envStat.draws = n; };
+    });
     await page.waitForTimeout(600); await freeze(page);
     for (const [name, , x, z] of list) {
       const r = await page.evaluate(([x, z]) => {

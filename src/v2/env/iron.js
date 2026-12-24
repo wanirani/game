@@ -651,3 +651,30 @@ define({
     else { glow(G, x, y + 20, z - r - 6, 26, [0.75, 0.34, 0.1]); pool(G, x, y, z - r - 24, 84, [0.7, 0.34, 0.11], 0.34); } shadow(G, x, y, z, r * 1.35, r * 1.1, 0.6);
   },
 });
+
+// ---------- the forge's own changing parts (rows of `changing` in world/forge.js) ----------
+define({
+  /** ONE NAME PLATE of the roster stone as a part of its own: { i 0..6 (which name), w 84 }. phase 0 = the name, 1 = turned: its blank side. It covers the plate of `rosterstone` [30 triangles] */
+  watchplate(G, x, y, z, o = {}) {
+    const old = night(o), C = pal(old), w = (o.w ?? 84) + 5, h = (w - 5) * 88 / 240 + 5, k = Math.cos((o.phase ?? 0) * Math.PI), P = at(x, y, z), W2 = w / 2 * Math.max(0.06, Math.abs(k)), Q = (s, t, d) => P((s - 0.5) * 2 * W2, t * h, d);
+    face(G, 'metal', Q(0, 0, 0.6), Q(1, 0, 0.6), Q(1, 1, 0.6), Q(0, 1, 0.6), P(0, h / 2, -9), { tint: C.dark, vary: 0, keep: true });
+    if (k > 0) art(G, ART.name[o.i ?? 0], (s, t) => Q(0.03 + s * 0.94, 0.06 + t * 0.88, 2.4), FWD, { nu: 3, nv: 1, keep: true, tint: old ? [0.86, 0.88, 0.95] : [0.95, 0.97, 1.03] });
+    else for (let i = 0; i < 3; i++) face(G, 'metal', Q(0.03 + i * 0.3133, 0.06, 2.4), Q(0.03 + (i + 1) * 0.3133, 0.06, 2.4), Q(0.03 + (i + 1) * 0.3133, 0.94, 2.4), Q(0.03 + i * 0.3133, 0.94, 2.4), P(0, h / 2, -9), { tint: i === 1 ? [2.5, 2.5, 2.7] : [2.1, 2.1, 2.3], vary: 0, keep: true });
+  },
+  /** THE ARMOUR A RELIEVED BROTHER LEAVES at his post: nothing at phase 0, his armour on its feet at 1. { kind 'watch' } [524 triangles] */
+  emptyarmour(G, x, y, z, o = {}) { if ((o.phase ?? 1) >= 0.5) PROPS.armourstand(G, x, y, z, { kind: 'watch', ...o, phase: undefined }); },
+  /** THE COLLAR on the great anvil: an open iron ring; phase 1 = the square clasp sits in it. { r 24, hot } y = the anvil's face [about 90 triangles] */
+  ironcollar(G, x, y, z, o = {}) {
+    const C = pal(night(o)), r = o.r ?? 24, n = 12, P = at(x, y, z); for (let i = 0; i < n; i++) { const a = -1.2 + i / n * 5.54, b = -1.2 + (i + 1) / n * 5.54, p = (t, e, h) => P(Math.cos(t) * e, h, Math.sin(t) * e), c = p((a + b) / 2, r - 3, 5); face(G, 'metal', p(a, r, 0), p(b, r, 0), p(b, r - 2, 13), p(a, r - 2, 13), P(0, 5, 0), { tint: C.iron, keep: true, vary: 0.1 }); face(G, 'metal', p(a, r - 2, 13), p(b, r - 2, 13), p(b, r - 7, 13), p(a, r - 7, 13), c, { tint: C.edge, k: 1.4, keep: true, vary: 0 }); face(G, 'metal', p(a, r - 7, 0), p(b, r - 7, 0), p(b, r - 7, 13), p(a, r - 7, 13), P(0, 5, r * 9), { tint: C.dark, keep: true, vary: 0 }); }
+    if ((o.phase ?? 0) >= 0.5) { box8(G, 'metal', P, -9, 9, -1, 16, r - 5, r + 4, { tint: [2.1, 1.75, 1.2], keep: true, vary: 0 }); box8(G, 'metal', P, -4, 4, 4, 11, r + 4, r + 7, { tint: C.edge, k: 1.4, keep: true, vary: 0 }); }
+  },
+  /** THE SQUARED STONE UNDER THE FALLING GATE: as high as the gate must hang for a man (h 110), with a step in front that a tired man sits on (44). { w 74, h 110, d 40 } z = the middle of the high part [about 40 triangles] */
+  gatestone(G, x, y, z, o = {}) {
+    const old = night(o), w = (o.w ?? 74) / 2, h = o.h ?? 110, d = (o.d ?? 40) / 2, P = at(x, y, z, o.a ?? 0), mat = old ? 'fortburnt' : 'fortstone', T = { tint: old ? [0.84, 0.8, 0.82] : [1.04, 1.02, 1], vary: 0.14, tk: 1.45, keep: true };
+    for (let j = 0; j < 2; j++) box8(G, mat, P, -w, w, h * j / 2, h * (j + 1) / 2, -d, d, { ...T, faces: j ? 'FLRT' : 'FLR', k: j ? 1 : 0.9 }); box8(G, mat, P, -w - 5, w + 5, 0, 44, d, d + 30, T);
+    const r = 15, q = (a, e) => P(-Math.cos(a) * e, h * 0.62 + Math.sin(a) * e, d + 0.7), K = { tint: old ? [0.22, 0.19, 0.2] : [0.6, 0.5, 0.4], vary: 0, keep: true }; for (let i = 0; i < 6; i++) G.tri('white', q(i / 6 * 3.1416, r * 0.42), q((i + 1) / 6 * 3.1416, r * 0.42), P(0, h * 0.62, d + 0.7), FWD, K); for (let i = 0; i < 7; i++) { const a = 0.22 + i / 6 * 2.7; G.tri('white', q(a - 0.1, r * 0.52), q(a + 0.1, r * 0.52), q(a, r * (i % 2 ? 0.82 : 1.1)), FWD, K); }
+    shadow(G, x, y, z - 14, w * 1.5, d * 3, 0.55);
+  },
+  /** both leaves of `scaledoor` as one part (they go up on their chains together): { w 220, h 210 } [128 triangles] */
+  scaleleaves(G, x, y, z, o = {}) { for (const s of [-1, 1]) PROPS.scaledoor(G, x, y, z, { ...o, side: s, phase: undefined }); },
+});

@@ -57,7 +57,7 @@ export const KMATS = {
   oldbrick: { tex: 'k_oldbrick', tile: 146, tint: [1.0, 0.97, 0.96] },
   // PIECE 4 (ENV_KIT 28): the forge under the fort and the fort itself. No row of FOLDS names them: they are drawn with their own pictures
   ironwall: { tex: 'k_iron', tile: 236, tint: [1.0, 1.0, 1.04] },              // riveted plates, rust run down from the bolts (a course is 59 high)
-  coalbed: { tex: 'k_coals', tile: 150, tint: [1, 1, 1] },                    // living coals (forgegen.js; drawn as light)
+  livecoals: { tex: 'k_coals', tile: 150, tint: [1, 1, 1] },                  // living coals (forgegen.js; drawn as light)
   ironfloor: { tex: 'k_ironfloor', tile: 216, tint: [1.0, 1.0, 1.02] },        // worn floor plates, 72 square
   sootstone: { tex: 'k_soot', tile: 232, tint: [1.0, 1.0, 1.03] },             // big soot-black blocks (a course is 46 high)
   fortstone: { tex: 'k_fort', tile: 260, tint: [0.7, 0.68, 0.68] },            // 1697: pale new dressed stone (a course is 43 high)

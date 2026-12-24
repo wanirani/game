@@ -3,6 +3,8 @@ import { groundAt, STEP_UP, JUMP_UP } from '../b/world.js';
 
 /** PIECE 4: a fog bank (lightables kind 'fog') has no flag: it opens to her lantern whenever she stands before it. Every flood walks through it: its box is let go in the compiled world W */
 export function openFog(area, W) { for (const L of area.lightables ?? []) if (L.kind === 'fog') for (const b of W.boxes) if (b.solid && (b.part?.part ?? b.part) === L.id) b.solid = false; return W; }
+/** area.ways = ids of changing parts that open in the course of the story (doors, a still fire): the validator's flood walks through them, so that what lies behind is checked in every state. That they ARE shut is tested by tools/v2/world_gorge_test.mjs */
+export function openWays(area, W) { const L = area.ways ?? []; if (L.length) for (const b of W.boxes) if (b.solid && L.includes(b.part?.part ?? b.part)) b.solid = false; return W; }
 
 /**
  * Breadth-first flood from (sx, sz) on a 20-unit grid. A cell is standable when there is ground under it and no solid

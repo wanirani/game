@@ -4,7 +4,6 @@
 //   hud.openScreen('map', { onClose })      like every screen it rides on hud.modal 'pause' (the rules stand still); index.js sends the kind here
 // The sheet's two sides, the table and the column are baked (the second side one tick after the first); a still frame is a veil, four drawImages and the
 // few live marks. Nothing is allocated per frame (UI_API 7). What it shows comes from model.map(); the journey is model.travel(id).
-import { HOUSE } from './model.js';   // PIECE 2: the plan of the convent
 import { glassPanel, chamfer, sprite, bakeText, fitText, measure, wrapLines, makeCanvas, clamp, COL, FONTS, gem, TAU } from './draw.js';
 import { bakeIcon } from './icons.js';
 
@@ -240,14 +239,14 @@ function diamond2(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r * 1.25); c.line
 function slipAt(w, h, o) { const x = o.m * 1.5, sw = w - x * 2, sh = Math.min(h * 0.33, Math.max(sw * 0.27, o.tS * 7.4)), y = h - o.m * (h < w * 0.7 ? 0.8 : 1.4) - sh; return [x, y, x + sw, y + sh]; }
 /** PIECE 2: while he is in the convent a slip with the plan of the house lies on the lower end of the sheet: its rooms in a row, the bells of the rooms, where he stands, where the errand is */
 function house2(c, w, h, era, m, o, K, line, label, mark) {
-  const now = era === 'now', [x0, y0, x1, y1] = slipAt(w, h, o), sw = x1 - x0, sh = y1 - y0, pad = o.tS * 0.9, tz = o.tS;
+  const HOUSE = m.plan, convent = HOUSE.rooms[0][0] === 'court', now = era === 'now', [x0, y0, x1, y1] = slipAt(w, h, o), sw = x1 - x0, sh = y1 - y0, pad = o.tS * 0.9, tz = o.tS;
   c.save(); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 10 * o.s; c.shadowOffsetY = 4 * o.s; c.beginPath(); c.moveTo(x0, y0 + 3); c.lineTo(x0 + sw * 0.4, y0); c.lineTo(x0 + sw, y0 + 4); c.lineTo(x0 + sw - 2, y0 + sh); c.lineTo(x0 + 3, y0 + sh - 2); c.closePath(); c.fillStyle = now ? '#d9bd86' : '#f6eeda'; c.fill(); c.restore(); c.lineWidth = 1; c.strokeStyle = K.soft; c.stroke();
   const pl = m.places.find((p) => p.id === m.here), room = m.era === era ? m.section : null, goal = m.goal && m.goal.era === era && m.objective ? HOUSE.goal[m.objective] ?? null : null, top = y0 + tz * 1.75, kx = (sw - pad * 2) / HOUSE.w, ky = (y0 + sh - pad * 0.8 - top) / HOUSE.h, X = (v) => x0 + pad + v * kx, Y = (v) => top + v * ky;
   if (pl) { c.font = `800 ${tz}px ${FONTS.title}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = K.ink; c.fillText(pl.name, x0 + pad, y0 + tz * 1.05); }
   for (const [id, x, y, rw, rh] of HOUSE.rooms) line([[X(x), Y(y)], [X(x + rw), Y(y)], [X(x + rw), Y(y + rh)], [X(x), Y(y + rh)]], 1.05, K.ink, true, id === room ? (now ? 'rgba(178,48,36,0.42)' : 'rgba(206,92,104,0.36)') : now ? 'rgba(120,84,44,0.22)' : 'rgba(150,146,180,0.16)');
   for (const [x, y] of HOUSE.doors) { const v = HOUSE.rooms.some((r) => y === r[2] || y === r[2] + r[4]), a = X(x), b = Y(y), g = tz * 0.42; c.beginPath(); if (v) { c.moveTo(a - g, b); c.lineTo(a + g, b); } else { c.moveTo(a, b - g); c.lineTo(a, b + g); } c.lineWidth = 4.2 * o.s; c.strokeStyle = now ? '#d9bd86' : '#f6eeda'; c.stroke(); }
-  c.fillStyle = K.ink; for (let i = 0; i < 2; i++) for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(X(1500 + k * 170), Y(i ? 2280 : 1080), 1.3 * o.s, 0, TAU); c.fill(); }   // the pillars of the cloister, the mirrors of the corridor and of her room
-  for (const x of [2900, 3250, 4480, 4860]) line([[X(x), Y(1860)], [X(x + 170), Y(1860)]], 1.8, K.goal); for (const x of [10290, 10540, 10790, 11040]) line([[X(x - 50), Y(2960)], [X(x + 90), Y(2960)]], 1.8, K.goal);
+  if (convent) { c.fillStyle = K.ink; for (let i = 0; i < 2; i++) for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(X(1500 + k * 170), Y(i ? 2280 : 1080), 1.3 * o.s, 0, TAU); c.fill(); } }   // the pillars of the cloister, the mirrors of the corridor and of her room
+  if (convent) for (const x of [2900, 3250, 4480, 4860]) line([[X(x), Y(1860)], [X(x + 170), Y(1860)]], 1.8, K.goal); if (convent) for (const x of [10290, 10540, 10790, 11040]) line([[X(x - 50), Y(2960)], [X(x + 90), Y(2960)]], 1.8, K.goal);
   for (const [, x, y] of HOUSE.bells) { const r = tz * 0.36; bellMark(c, X(x), Y(y), r, K.goal); } bellMark(c, X(HOUSE.anchor[0]), Y(HOUSE.anchor[1]), tz * 0.5, K.here);
   for (const [id, x, y, rw, rh] of HOUSE.rooms) {
     const str = m.house[id] ?? '', box = rw * kx - 4, two = str.indexOf(' ') > 0 && measure(str, tz * 0.94, 800, FONTS.title) > box, ls = two ? [str.slice(0, str.lastIndexOf(' ')), str.slice(str.lastIndexOf(' ') + 1)] : [str], cx = X(x + rw * (id === 'mirrors' ? 0.58 : 0.5)), cy = Y(y + rh * (id === 'boss' || id === 'cloister' ? 0.4 : id === 'mirrors' || id === 'chapel' ? 0.42 : 0.5)), z = Math.min(tz * 0.94, tz * 0.94 * box / Math.max(...ls.map((q) => measure(q, tz * 0.94, 800, FONTS.title))));
