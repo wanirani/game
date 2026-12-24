@@ -10,3 +10,15 @@
 - **U4 (UGLY, STORY) ev6_cart: TWO SENTENCES SPEAK OF A HORSE THAT IS NOT THERE** (「말이 겁을 먹었습니다」, 「말이 겨우 가라앉았습니다」): the shafts of the cart lie empty.
 - **U5 (UGLY, STORY) ev6_rolf, ev6_rolf_up: THE RED WALL TORCH STANDS EXACTLY ON THE HUNTER'S HEAD**: his hair burns. b/024_036, b/025_037.
 - **U6 (UGLY, STORY) ev6_open: 「여기 한 줄이 있네.」 WITHOUT A BOOK**: Alberto's hands are empty, no book on the table before him.
+- 19:10 **EDITS PROVEN in a scratch tree (/tmp/claude-0/v4/verify3a/tree; pictures a1, a2):**
+  - **W1 hammer, tried, good** (gate, stone, relief of Rolf without a hammer, his free hand on the brother's shoulder reads better than before; the hunter's words hold):
+    1. src/v2/game/cast.js: `if (this.weapon) {` (in the update of the matrices, ~198) -> `if (this.weapon && this.bare !== true) {`
+    2. src/v2/game/shadows.js 204: `if (ac.weapon && ac.WM[15] === 1)` -> `if (ac.weapon && ac.bare !== true && ac.WM[15] === 1)`
+    3. src/v2/char3d/hands.js 59: `(i === 0 ? a.weapon !== null || a.grasp === 1 :` -> `(i === 0 ? (a.weapon !== null && a.bare !== true) || a.grasp === 1 :`
+    4. src/v2/game/index.js, a line before `this.state.prompts = this.people.tick(this,` (1336): `if (this.host !== null && this.host.piece >= 4) { const no = !this.host.flag('p4_hammer_lent') && this.host.dir?.lent !== true, p = this.people.byId('bran'), q = this.ally.body.a3; if (p?.a3) p.a3.bare = no; if (q !== null) q.bare = no; }`
+    5. src/v2/game/films4.js 'p4.loan': `'p4.loan': (d, h) => { const P = shieldRight(d, h.x, h.x + 112, h.z, h.y); P[1] = () => { d.lent = true; return 'keep'; }; return P; },` (with 「이걸 쓰십시오」 it lies in his hand; the flag comes a moment later)
+  - **U1 speaker, tried: 5 pages not seen -> 1.** src/v2/game/stagecam.js 360: `else if (this.cutT >= MIN_CUT && (newOne ?` -> `else if ((this.cutT >= MIN_CUT || (this.host.piece >= 4 && newOne && S !== null && this.cutT > 0.8 && !this._sees(S))) && (newOne ?`
+- **W4 (WRONG, STORY; first meeting with Bran) `p4.bran_seat`: BRAN SITS LIKE A MAN AT A TABLE.** The shield lies flat across his knees and is seen from its edge on all seven pages: a white-blue board cuts him in two, he never looks up at the man he greets (「누구시오. …처음 뵙겠소. 브란이오.」). a2/047_*. Edit under test: src/v2/char3d/oath.js 37 `sit_idle: 'lean'`, `sit_down: ['carry', 0.9, 'lean']`, `sit_up: ['lean', 0.3, 'carry']` (the shield leans beside him; only `sit_asleep` keeps it on the knees).
+- **W5 (WRONG, PLACES) THE CART WITH THE STONES IS A HAY WAGON.** Osvin 「다릿돌 실은 수레가 목장에 섰네」, objective 「목장의 돌 수레를 지킨다」, the carter 「돌은 올려다 두지요」; in the picture stands a mountain of hay (014_025, 015_026). The hand-built cart knows `load: 'stone'`. Edit: src/v2/world/west.js 40 `{ load: 'hay' }` -> `{ load: now ? 'hay' : 'stone' }`. Under test.
+- U4 words (STORY, sheet 564 and 842): 「여기요! 수레를 두고는 못 갑니다!」 · 「이제야 숨을 돌립니다. 고맙습니다, 나리.」
+- U6 edit (tested next): src/v2/char3d/held.js, table of the talks: `'p4.open': { 2: { id: 'alberto', way: 'book', both: 'book' }, 3: { … the same }, 5: { … the same } },` (the hold is built for chapter 1's `return.first`).
