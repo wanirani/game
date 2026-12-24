@@ -34,7 +34,7 @@ export const REACH = 0.25;
 export function holdRope(a3) {
   const C = a3.asset.clips, name = 'rope_hold'; if (C[name] === undefined) {
     const rig = a3.rig, was = rig.put(), P = new CPose(); P.clear(); applyPose(rig, P); const S = at(rig, 'armL'), hip = at(rig, 'uplegL'), foot = at(rig, 'footL'), k = S[1] / 1.42, H = rig.restHipY, x = Math.abs(hip[0]) + 0.015, fR = fistOf(rig, 'R'), bR = rig.boneWorld('handR'), fl = Math.hypot(fR[0], fR[1], fR[2]) * Math.hypot(bR[0], bR[1], bR[2]), Z = REACH * (a3.asset.height / 1.7) - fl * 0.94;
-    const base = { FL: [x, foot[1], 0.09 * k], FR: [-x - 0.02, foot[1], -0.13 * k], toeL: 6, toeR: 24, kneeL: [0.1, 0.1, 1], kneeR: [-0.2, 0.1, 1], poleL: [0.8, -0.9, -0.3], poleR: [-0.8, -0.9, -0.3], aimL: [[-0.32, 0.08, 0.94], [-0.94, 0, -0.32]], aimR: [[0.32, 0.08, 0.94], [0.94, 0, -0.32]] };
+    const base = { FL: [x, foot[1], -0.12 * k], FR: [-x - 0.01, foot[1], 0.07 * k], toeL: 20, toeR: 8, kneeL: [0.1, 0.1, 1], kneeR: [-0.2, 0.1, 1], poleL: [0.8, -0.9, -0.3], poleR: [-0.8, -0.9, -0.3], aimL: [[-0.32, 0.08, 0.94], [-0.94, 0, -0.32]], aimR: [[0.32, 0.08, 0.94], [0.94, 0, -0.32]] };
     const K = (t, u, o = {}) => ({ t, ...base, root: [0, -0.012 * k * (1 + u) / H, (-0.012 - 0.03 * u) * k / H], spine: [2 - 5 * u, 0, 0], spine2: [2 - 3 * u, 0, 0], neck: [0, 0, 0], L: [fl * 0.32, 1.1 * k, Z], R: [-fl * 0.32, 1.245 * k, Z], head: [2, 0, 0], ...o });
     const c = pose2clip(rig, name, { dur: 6.4, loop: true, hands: [1, 1], keys: [K(0, 0), K(1.3, 1, { head: [-5, 6, 1] }), K(2.4, 0.3, { head: [-22, 4, 0], neck: [-7, 0, 0] }), K(3.5, 0.9, { head: [-24, 2, 0], neck: [-7, 0, 0] }), K(4.5, 0.2, { head: [3, -5, -1] }), K(5.5, 0.7), K(6.4, 0)] });
     C[name] = c; rig.back(was);

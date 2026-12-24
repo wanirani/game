@@ -11,3 +11,5 @@ FOR PLACES-1 (props3.js rope(), the line with G.tube('cloth', …, r, r, 5 …))
     const n = Math.ceil(L / 10), at = (i, s) => { const f = i / n, a = i * 0.9 + s * 2.0944; return [x + 3 * (1 - f) + Math.cos(a) * r * 0.5, y + L * f, z - 2 * (1 - f) + Math.sin(a) * r * 0.5]; };   // three strands, twisted
     for (let s = 0; s < 3; s++) for (let i = 0; i < n; i++) G.tube('cloth', at(i, s), at(i + 1, s), r * 0.62, r * 0.62, 5, { tint: [0.95 - s * 0.06, 0.82 - s * 0.06, 0.6 - s * 0.05], keep: true, vary: 0.2 });
   and in belltower.js the rope's r 3.6 -> 2.4 (her fists close round it). About 800 triangles.
+04:45 4 tower: Elise at the rope, both fists on it (rope.js holdRope, people.js pose 'rope', belltower.js actor row x 260.6); bats beat their wings; rope itself = edit for PLACES-1 above
+04:45 7 anchor: Kael hands the whip over handle first, her fist on it, then tied round the iron ring with a hanging end; hill: lantern in her closed fist, a road bell by its grip, held out on the third page

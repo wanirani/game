@@ -38,7 +38,7 @@ Object.assign(PROPS, {
    */
   wallhead(G, x, y, z, o = {}) {
     const w = o.w ?? 40, h = o.h ?? 300, y0 = y + (o.foot ?? 22), n = Math.round((h - (o.foot ?? 22)) / 27), sd = Math.round(x * 0.13 + z), S = { vary: 0.1, cell: 60 };
-    for (let i = 0; i < n; i++) { const a = y0 + (y + h - y0) * i / n, b = y0 + (y + h - y0) * (i + 1) / n, e = hash(i, sd) * 1.4, dp = b <= y + (o.door ?? 0) ? 28 : (i % 2 ? 26 : 14) + 3 * hash(sd, i); G.box('trimstone', x - 2.2 - e, a, z - 2.4 - e, x + w + 2.2 + e, b, z + dp, { faces: 'FLR', ...S, k: 0.84 + 0.3 * hash(i * 1.7, sd) }); }
+    for (let i = 0; i < n; i++) { const a = y0 + (y + h - y0) * i / n, b = y0 + (y + h - y0) * (i + 1) / n, e = hash(i, sd) * 1.4, dp = b <= y + (o.door ?? 0) ? 28 : (i % 2 ? 26 : 14) + 3 * hash(sd, i); G.box('trimstone', x - 2.2 - e, a - 0.5, z - 2.4 - e, x + w + 2.2 + e, b, z + dp, { faces: 'FLR', ...S, k: 0.84 + 0.3 * hash(i * 1.7, sd) }); }
     const m = Math.max(1, Math.round((o.to - z) / 64)), L = (i) => z - 7 + (o.to - z + 7) * i / m; G.box('trimstone', x - 3, y + h - 5, z - 4, x + w + 3, y + h, o.to, { faces: 'FLR', ...S, k: 0.62 });
     for (let i = 0; i < m; i++) G.box('trimstone', x - 7 + hash(i, sd), y + h, L(i) + 0.5, x + w + 7 - hash(sd, i), y + h + 9 + 1.6 * hash(i, 4 + sd), L(i + 1) - 0.8, { faces: 'FLRT', ...S, k: 0.9 + 0.24 * hash(i, sd + 2) });
   },
