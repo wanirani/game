@@ -43,7 +43,7 @@ class Fire { constructor(q, W) { this.q = q; this.a = 0.5; this.a = 0; this.hot 
 export class ForgeFx {
   constructor(sc) {
     this.sc = sc; this.pot = { x: 0, y: 0, z: 0, r: 120, c: L_FIRE, i: 0 }; this.pot.i = 0.5; this.pot.i = 0; this.dark = 0.5; this.dark = 0; this.dk = { on: false, x: 0.5, z: 0.5, k: 0.5 }; this.glow = []; this.glow0 = [];
-    this.on = false; this.foes = []; this.fires = []; this.S = null; this.smith = null;
+    this.kneeOn = false; this.scrOn = false; this.on = false; this.foes = []; this.fires = []; this.S = null; this.smith = null;
     this.chain = { on: 0.5, x: 0.5, y: 0.5, z: 0.5, px: 0.5, py: 0.5, pz: 0.5, st: '', fade: 0.5, lane: 0.5, lx: 0.5, lz: 0.5, ldx: 0.5, ldz: 0.5, len: 0.5, gy: 0.5, k: 0.5 }; this.chain.on = this.chain.fade = this.chain.lane = 0;
     this.wall = { t: -1.5, x: 0.5, y: 0.5, z: 0.5, dx: 0.5, dz: 0.5, life: 0.5, run: 0.5, n: 0, k: 0.5, auto: true }; this.wall.t = -1; this.flare = 0.5; this.flare = 0; this.cap = null; this.rimK = 0.5; this.rimK = 0; this.ringR = new Float64Array(2); this.scr = 0.5; this.scr = 0; this.gi = null; this.lim = 0; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.dx = 0.5; this.dz = 0.5; this.ax = new Float64Array(3);
   }
@@ -58,7 +58,7 @@ export class ForgeFx {
     if (sc.amb?.anvil) sc.amb.anvil.onStroke = this.stroke ??= (who, n, level) => this._stroke(level);
   }
   _see(e) { if (e.kind === 'ember_knight' || e.kind === 'chain_smith' || e.kind === 'gareth') this.foes.push(new Foe(e)); }
-  release() { for (let i = 0; i < this.glow.length; i++) this.glow[i].r = this.glow0[i]; this.glow.length = this.glow0.length = 0; this.dk.on = false; this.pot.i = 0; for (const f of this.fires) for (let i = 0; i < f.lamps.length; i++) f.lamps[i].r = f.r0[i]; this.foes.length = 0; this.fires.length = 0; this.on = false; this.S = null; this.cap = null; const c = this.chain; c.on = c.fade = c.lane = 0; c.st = ''; this.wall.t = -1; this.flare = 0; this.rimK = 0; }
+  release() { for (let i = 0; i < this.glow.length; i++) this.glow[i].r = this.glow0[i]; this.glow.length = this.glow0.length = 0; this.dk.on = false; this.pot.i = 0; for (const f of this.fires) for (let i = 0; i < f.lamps.length; i++) f.lamps[i].r = f.r0[i]; this.foes.length = 0; this.fires.length = 0; this.on = false; this.S = null; this.cap = null; this.kneeOn = this.scrOn = false; const c = this.chain; c.on = c.fade = c.lane = 0; c.st = ''; this.wall.t = -1; this.flare = 0; this.rimK = 0; }
   // ───────── the rules' events ─────────
   event(name, a, b) {
     const sc = this.sc, fx = sc.fx; if (!fx || a === null || a === undefined) return;
@@ -68,6 +68,8 @@ export class ForgeFx {
       case 'relief': { const f = this._foe(a.id); if (f !== null) { f.rel = 0; f.kn = 0; } return; }
       case 'kneels': { const f = this._foe(a.by ?? a.id); if (f !== null) { f.kn = 1; f.rel = -1; fx.particles.emit(SETTLE, f.e.x, f.e._gy ?? f.e.y, f.e.z, 0, 1, 0, 1, f.e._gy ?? f.e.y); } return; }
       case 'risesAgain': { const f = this._foe(a.by ?? a.id); if (f !== null) { f.kn = 0; f.rel = -1; const q = f.e, g = q._gy ?? q.y; fx.particles.emit(RISE, q.x, g, q.z, 0, 1, 0, 16, g); fx.light(q.x, g + 50, q.z - 30, 260, L_FIRE, 1.1, 0.5, 0, 0); } return; }
+      case 'enemySwing': if (a.kind === 'gareth' && b !== null && b !== undefined && b.charge !== true) this._s('gareth.swing', a, 0.85); return;   // (over the common heavy swing: plates and the long axe)
+      case 'burn': if (this.cap !== null && this.cap.e) this._s('axe_stick', this.cap.e); return;   // the axe stands in the floor, the line of fire starts
       case 'clasp': if (a.shut !== true) this._clasp(a, fx); return;
       case 'claspShut': { const f = this._foe(a.id); if (f !== null) { this._collar(f.e, V3); this._s('clasp_shut', f.e);   // (feel/iron.js waits for 'clasp' with `shut`, the rules say 'claspShut': nobody sounded the end of his opening)
         fx.playAt(PRESET_IDS['iron.dull'], V3[0], V3[1], V3[2] - 8, 0, -1, 1, V3[0], V3[1], V3[2]); } return; }
@@ -162,6 +164,8 @@ export class ForgeFx {
     for (let i = 0; i < 2; i++) { const q = c.rings[i]; if (!q.on || rnd() > dt * 60) continue; const an = rnd() * 6.283; F.emit(TONGUE_S, c.ax + Math.cos(an) * q.r, q.y, c.az + Math.sin(an) * q.r, 0, 1, 0, 1, q.y); }
     for (let i = 0; i < 4; i++) { const q = c.fires[i]; if (!q.on) continue; const k = 1 - q.t / q.life; if (rnd() < dt * 42 * (0.4 + k)) { const u = rnd() * Math.min(1, q.t / 0.12) * q.len; F.emit(TONGUE_S, q.x + q.dx * u, q.y, q.z + q.dz * u, 0, 1, 0, 1, q.y); } }
     const R = c.rim, to = R.state === 2 ? 1 : R.state === 1 ? 0.35 : 0; this.rimK += (to - this.rimK) * Math.min(1, dt * 6); if (R.state === 2) for (let i = 0; i < 2; i++) { if (rnd() > dt * 34) continue; const s = rnd() * 4 | 0, u = rnd(), w = 45 * rnd(); F.emit(s === 2 ? TONGUE_S : TONGUE, s < 2 ? (s === 0 ? c.x0 + w : c.x1 - w) : c.x0 + (c.x1 - c.x0) * u, g, s < 2 ? c.z0 + (c.z1 - c.z0) * u : s === 2 ? c.z0 + w : c.z1 - w, 0, 1, 0, 1, g); }
+    const kn = e.kneel > 0; if (kn !== this.kneeOn) { this.kneeOn = kn; if (kn) this._s('gareth.kneel', e); }
+    const sc = a !== null && a !== undefined && a.id === 'charge' && e.phase === 'windup' && e.stateT > 0.18; if (sc !== this.scrOn) { this.scrOn = sc; if (sc) this._s('charge_scrape', e); }   // (its row holds both strokes of the axe)
     if (a !== null && a !== undefined && a.id === 'charge' && e.phase === 'windup' && A3 && A3.weapon) { const t = e.stateT; if ((t > 0.18 && t < 0.42) || (t > 0.62 && t < 0.86)) { this.scr += dt; if (this.scr > 0.03) { this.scr = 0; A3.place(e.x, e.y, e.z); if (A3.weaponMatrix()) { A3.weaponPoint(108, this.ax); F.emit(SCRAPE, this.ax[0], g + 4, this.ax[2] - 6, -e.dirX, 0.4, -e.dirZ, 1, g); } } } }
   }
   /** THE LITTLE LIGHT: whoever carries the fire-pot (Actor3D.pot) carries the one warm light; it breathes with its coals and brightens with the lid */

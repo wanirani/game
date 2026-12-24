@@ -86,7 +86,7 @@ define({
   rockface(G, x, y, z, o = {}) {
     const w = o.w ?? 900, h = o.h ?? 420, nx = Math.max(3, Math.round(w / 112)), ny = Math.max(2, Math.round(h / 82)), P = at(x, y, z, o.rot ?? 0), sd = o.sd ?? x * 0.01, red = o.red ?? 1, K = o.k ?? 1, F = o.warm ? [0.3, 0.15, 0.06] : [0.24, 0.045, 0.03];
     const v = (i, j) => { const e = i === 0 || i === nx ? 0 : 1; return P(-w / 2 + w * i / nx + e * 62 * (hash(i + sd, j) - 0.5), h * j / ny + (j === 0 ? 0 : 46 * (hash(j, i + sd) - 0.5)), 90 * (vnoise(i * 0.7 + sd, j * 0.8) - 0.5) + 26 * hash(i, j + sd) - j * 9); };
-    const c = (i, j) => { const t = j / ny, m = Math.max(0, 1 - Math.abs(i / nx - 0.5) * 1.5), g = (0.55 + 0.9 * hash(i + sd, j + 2)) * K, f = red * m * (1 - t) ** 1.6 * g, b = g * lerp(1, 0.3, t); return [0.11 * b + F[0] * f, 0.095 * b + F[1] * f, 0.105 * b + F[2] * f]; };
+    const c = (i, j) => { const t = j / ny, m = Math.max(0, 1 - Math.abs(i / nx - 0.5) * 1.5), g = (0.55 + 0.9 * hash(i + sd, j + 2)) * K, f = red * m * Math.max(0, 1 - t * 2.6) ** 1.4 * g, b = g * lerp(1, 0.3, t); return [0.11 * b + F[0] * f, 0.095 * b + F[1] * f, 0.105 * b + F[2] * f]; };
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) G.quad4('slabs', v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j + 1), FWD, { emis: 1, tint: [1.5, 1.45, 1.5], keep: true, tile: 520, mul: [c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1)], fog: 0 });
   },
   /** THE MOUTH of the coal passage in a wall: a low black arch with a worn iron rim. { w 150, h 150 } z = the wall [about 40 triangles] */

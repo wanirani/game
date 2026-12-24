@@ -97,6 +97,10 @@ export const PAGES4 = {
   'p4.rail': (d, h) => { const b = body(d, LEAD(d)); return hold(1, () => both(d, b, b, { dist: 250, up: 8 })); },
   'p4.corridor_end': with2(4, 'kael', 'bran'),
   'p4.cool': (d) => [() => both(d, body(d, 'rook'), body(d, LEAD(d))), () => both(d, body(d, LEAD(d)), body(d, 'bran')), 'keep'],
+  // the supper of five: he who does not sit stands at the door; whoever speaks at the table is found by the director
+  'p4.inn_night.1': (d) => { const door = () => { const b = body(d, 'bran'); return both(d, b, b, { dist: 250, up: 6 }); }; return [undefined, door, undefined, door, undefined, door, undefined, door]; },
+  'p4.inn_night.2': with2(4, 'bran', 'kael', { dist: 250 }), 'p4.post': with2(3, 'bran', 'kael', { dist: 220 }),
+  'p4.loan': with2(4, 'bran', 'kael', { dist: 230, up: 4 }),
   // the captain: he and Bran, the anvil never before the glass
   'p4.captain': (d) => hold(3, () => both(d, brother(d, 'gareth'), body(d, 'bran') ?? body(d, LEAD(d)), { dist: 300, up: 6 })),
   'p4.captain_2': (d) => hold(1, () => both(d, brother(d, 'gareth'), body(d, LEAD(d)), { dist: 300, up: 6 })),
