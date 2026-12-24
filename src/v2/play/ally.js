@@ -169,7 +169,7 @@ function look(S, C, A, h, dt) {
   if (si >= 0 && --C.look <= 0) { C.look = 4; C.ld = 1e12; if (S.stand !== null) C.ld = 0; else if (S.lits.length > 0 && aimLight(S) !== null) C.ld = S._ld * S._ld; }
   const g = S.cap ? S.cap.e : null, cap = g !== null && g !== undefined && g.active && !g.dead && g.state !== 'dead';   // (while the captain is awake the button is Bran's: his shield is the only answer to the charge)
   const w = bi >= 0 && (S.callFree === true || cap) ? bi : kind > 0 && (si < 0 || bd <= C.ld) ? bi : si >= 0 && C.ld < 1e11 ? si : C.pick;
-  if (w === C.who) { C.wish = w; C.wishT = 0; } else if (w !== C.wish) { C.wish = w; C.wishT = 0; } else { C.wishT += dt; if (C.wishT > 0.12) { C.who = w; C.wishT = 0; } }
+  if (w === C.who) { C.wish = w; C.wishT = 0; } else if (w !== C.wish) { C.wish = w; C.wishT = 0; } else { C.wishT += dt; if (C.wishT > (kind === 2 && w === bi ? 0.01 : 0.12)) { C.who = w; C.wishT = 0; } }   // (a brother is on his knee: at once, a press in the same breath means Bran)
 }
 /** the hero carries what the button and the rest of the rules read: the rest of the one a press calls */
 function show(S, C, h) {

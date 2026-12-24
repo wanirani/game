@@ -72,6 +72,8 @@ export class Chapter {
     const sc = this.sc, a = sc.area; if (!a || a.test || !d || !Number.isFinite(d.x) || !Number.isFinite(d.z)) return;
     this.rest = { area: a.id, x: d.x, z: d.z, y: num(d.y) }; if (Number.isFinite(a.banks) || Number.isFinite(a.banksX)) this.bell = null; this._water(); sc.sim?.respawnAt?.(d.x, d.z, d.y, d.cells);
   }
+  /** PIECE 4: a candle before a boss's door (`auto`: the section it stands in) is where he stands up from the moment he walks in, also when he walks past it: a fall before the captain sent him up to the hub's bell, a long walk away. It heals only who rests there */
+  entered(sec) { const a = this.sc.area; if (!a || !a.interact) return; for (let i = 0; i < a.interact.length; i++) { const d = a.interact[i], r = this.rest; if (d.kind === 'rest' && d.auto === sec && d.auto !== undefined && !(r && r.area === a.id && r.x === d.x && r.z === d.z)) { this.restAt(d); return; } } }
   /** the far side of a crossing: until a rest is taken in this area or its twin, the hero stands up where the bell set him down */
   arrived() {
     const sc = this.sc, a = sc.area, h = sc.sim?.hero; if (!a || a.test || !h || !sc.host) return;

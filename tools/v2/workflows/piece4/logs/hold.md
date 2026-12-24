@@ -24,7 +24,55 @@
 - 18:36 chapter5_states from ev6_rail: one FAIL is the test's own (it asked the done list for ev6_stroke_1, a row that may run again): mended. The rest runs.
 - 18:41 BLOCKER found by chapter5_states (post_markus): the relief's picture moves the hunter 144 px up the corridor's stairs with his old height; he stands 36 px inside the steps and falls through them for ever (y 195 -> -168, again and again). Tracing who moves him.
 - 18:48 MENDED in storyhost.js `_feet()` (piece 4 only; runs only when he has moved more than 40 px in one tick and no floor lies under feet + 30): he is lifted on to the stair. Cause: stagecam.js mark() looks for the floor 30 px above his old feet, relief('markus') in films4.js sends him to a stair 36 px higher. Before it a player would have lost health with every fall until he died, right after Markus. Probe: 195 -> 231, stands. Exact edit for STAGE in the REPORT.
-- 18:44 WALK BY TOUCH with the mended code, one go from ev6_scale (verify2's save) to ev6_post at the inn (/tmp/claude-0/v4/hold/z): 48 rows, beats failed 0, helps 0, page errors 0, saves 200. post_markus fall/load: ok.
+- 18:44 WALK BY TOUCH with the mended code, one go from ev6_scale (verify2's save) to ev6_post at the inn (/tmp/claude-0/v4/hold/z): 39 beats, failed 0, helps 0, page errors 0, saves 200. post_markus fall/load: ok.
 - 18:45 ev6_fog (MAIN's order): Sera steps out of her light for her words: storyhost.js seraComes(), people.js p.visit, index.js event 'light'. Pictures next. piece_open and alloc run.
 - in that walk he fell once (the bot came to the captain with 12 of 200 health, no draught taken): stood up at the lift, second try won in 135 s, 0 falls.
 - 18:55 ev6_fog: Sera stands in her light, face towards us (looked at large, /tmp/claude-0/v4/hold/f.jpg). `_feet()` also lets the corridor's fires begin with their pause after a picture has set him down. piece_open 1, 2, 4 ALL OK. alloc fold_open: standing 3678 bytes, fight 22362 (limit 32768). Brief read once more. Last full beats run on the final code: /tmp/claude-0/v4/hold/a2.
+
+REPORT, lane HOLD, round 3. Rows 51-93 run to card end4. Two faults that stopped players were found late and are mended: read "FOUND".
+
+STEPS
+1 DONE. chapter5_beats on the final code (/tmp/claude-0/v4/hold/a2): 98 actions, rows missing 0, by hand 0, page errors 0, every speaker seen, ALL OK.
+2 DONE. Cut corridor on foot: Bran stands on all four suns after 1-3 presses.
+3 DONE. The hold (new game/grip.js). chapter5_hold.mjs, seven thumbs OK: held (pot after 6.4 s), let go, slipped off, ten presses a second, never pressed, late, pause.
+4 DONE. chapter5_states --only chain: fall and load after stroke 1 and 2, all 12 foes stand again.
+5 DONE. Blows softer: cut 16>14, shoulder 12>10, charge 23>20. balance3d, 40 seeds, 200 health, normal: usual 95 % won, 157 s, loses 103 %; good 93 %; beginner 20 % a try. Aim was 170-210 s: PART.
+6, 7 DONE by touch: bell, oath both halves, way back, road, hammer, inn, post.
+8 NOT (still picture for ember_shown: cut, as allowed).
+9 DONE. chapter5_play and chapter5_states know the rest of the way.
+
+FOUND
+- Rows ev6_captain_2 and ev6_handover_cut never ran for a player: the rules' `boss.phase` reached the story only as `play.boss.phase`. The beats tool had called them "by hand" and I first took that for a tool gap; my log line of 17:50 "every row by touch" was wrong for these two. Mended (index.js), seen in play. "By hand" on the main road now fails the tool.
+- After Markus's relief the picture put the hunter inside a stair 36 px higher; he fell through the floor again and again. Mended by host._feet() (storyhost.js).
+- verify2 V2, V7, F2, F3 are in. F2: while the captain is awake the button is Bran's. F3: a kneeling brother goes before a plate.
+- ev6_fog: Sera now stands in her light while she speaks.
+
+NUMBERS
+On foot from ev6_scale to ev6_post in one go: 39 beats, helps 0, failed 0, page errors 0. The bot came to the captain with 12 of 200 health, fell once, won the second try in 135 s (161 s in another run without a fall). call_rules 53/0, bran 45/0, forge 176/0, play 351/0, gareth_states 28 OK, seedrun 180/180, story_check 1, 2, 4: 0 errors, piece_open 1, 2, 4 OK, alloc fight 22.4 KB of 32.8. States from ev6_rail: 43 checks, 4 FAIL (2 Markus, 2 the test's own); those four pass now, the whole set was not run again. Captain states 7/7; the card open or closed, app reopened: he stands in the inn.
+
+LOOKED AT: hold, sent, bare face, oath, road, hammer, inn, post, Sera in the fog. The bare face is good after a real kneel.
+
+DEPARTURES
+- The last one called stays on the button after a short press too (sheet 7.2); one old line of call_rules_test was turned for it.
+- The captain's blows are below the sheet's table.
+- No words changed.
+
+EDITS NEEDED FROM OTHERS
+- STAGE, stagecam.js mark(): `const gy = groundAt(sc.W, x, z, h.y + 30)` > `let gy = groundAt(sc.W, x, z, h.y + 30); if (!Number.isFinite(gy)) gy = groundAt(sc.W, x, z, h.y + 90);`. My guard then rests.
+- STAGE, films4.js relief(): it may set him down in a fire of the corridor (3055,1696). The fire begins with its pause now; a place outside is better.
+- STAGE: p4.captain_2, the anvil can stand before the captain.
+
+FOR THE NEXT LANES
+ENGINE_API 16.3 (hold, chain save rule, where BRAN-SWAP hangs in: can:playAs.bran is still false), 16.7b, 16.8; PLAY_API 21.7. tune.md has the captain's numbers.
+
+NOT GOOD YET
+- Captain 10-15 s short; most of his health goes by the great blow.
+- He can be reached with almost no health.
+- Bran shows his back on some pages at the inn.
+- verify2: a short tap on the bell during a roll is lost (sim.js 472). Left alone: chapter 1's rules.
+
+NOT MEASURED: a real phone, frame times, sound by ear, one unbroken walk from the chapter 4 card (verify2 walked to the rail, I from the scale room on), the walk again after the Sera edit. My browser leftovers in /dev/shm cannot be told from other lanes', so I deleted none.
+
+5장은 이제 사슬 장면부터 여관에서 보초를 서는 마지막 장면까지 실제 조작만으로 끝까지 이어집니다.
+가레스와 싸울 때 나와야 할 대화 두 개가 빠지던 문제와, 마르쿠스를 쉬게 한 뒤 바닥 아래로 계속 떨어지던 문제를 찾아 고쳤습니다.
+가레스와의 싸움은 목표보다 10초 남짓 짧고 처음 하는 사람에게는 아직 어려우며, 실제 휴대폰에서는 확인하지 못했습니다.

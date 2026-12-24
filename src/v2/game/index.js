@@ -1191,7 +1191,7 @@ export default class V2Game extends Scene {
     // section -> room reverb + story
     // real areas: the rules freeze their section at 'done' once the arena is cleared — the scene keeps reading the section under the hero's feet
     const secNow = this.area.test ? sim.section : (sectionAt(W, h.x, h.z)?.id ?? this._secId);
-    if (secNow !== this._secId) { const from = this._secId; this._secId = secNow; if (secNow !== 'done') { try { feel.setRoom(roomOf(this.area, secNow)); } catch { /* no audio */ } this.emit('section.enter', { id: secNow, from }); } }
+    if (secNow !== this._secId) { const from = this._secId; this._secId = secNow; if (secNow !== 'done') { try { feel.setRoom(roomOf(this.area, secNow)); } catch { /* no audio */ } this.ch.entered(secNow); this.emit('section.enter', { id: secNow, from }); } }
     const TR = this.area.triggers;
     for (let i = 0; i < TR.length; i++) {
       const t = TR[i], inside = h.x >= t.x0 && h.x < t.x1 && h.z >= t.z0 && h.z < t.z1;
