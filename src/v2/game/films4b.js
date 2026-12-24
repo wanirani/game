@@ -143,8 +143,9 @@ Object.assign(FILMS4B, {
   },
   // the oldest door-keeper of the Order sleeps; the hunter on his mark looks out (tried in logs/main_inn.md, taken as it stands)
   asleep: () => [
-    [4.4, [150, 92, 268], [70, 78, 282], [-224, 62, 306], [-222, 56, 311], { on: (d) => { const p = d.sc.people.byId('bran'); if (!p) return; d.host._place(p, -216, 318); p.y = 0; p.a3.dx = 0.96; p.a3.dz = -0.28; p.hx = 0.96; p.hz = -0.28; p.act = 'sit_asleep'; } }],
-    [3.6, [60, 128, 330], [96, 118, 300], [262, 66, 74], [268, 70, 72]],
+    [4.4, [150, 92, 268], [70, 78, 282], [-224, 62, 306], [-222, 56, 311], { on: (d) => { const p = d.sc.people.byId('bran'); if (!p) return; d.host._place(p, -216, 318); p.y = 0; p.a3.dx = 0.96; p.a3.dz = -0.28; p.hx = 0.96; p.hz = -0.28; p.act = 'sit_asleep'; try { p.a3.anim.play('sit_asleep', { fade: 0 }); } catch { /* he sits down as he does */ } } }],
+    // he who took the post: from the door, his face to the night, the fire behind him; the others have gone to bed
+    [3.6, [318, 84, -132], [310, 86, -116], [272, 82, 66], [274, 84, 66], { on: (d) => { for (const id of ['marta', 'sera', 'elise', 'rook', 'edmund']) away(d, id); d.mark(279, 66, 296, -200); } }],
   ],
 });
 
