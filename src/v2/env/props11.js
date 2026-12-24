@@ -1,5 +1,5 @@
 // env kit - pieces of PIECE 2, fifth part (ROOMS, 2026-12-23): the one large thing on each wall of tonight's convent. Same shape as props8.js. Loaded by build.js after props10.js. What only changes a wall's colour is in skins.js.
-import { hash, vnoise } from './geo.js';
+import { hash, sm, vnoise } from './geo.js';
 import { PROPS } from './props.js';
 import { KMATS } from './mats.js';
 import { SKINS, skinTint } from './skins.js';
@@ -11,7 +11,54 @@ const FWD = [0, 0, -1], SX = [1, 0, 0], SY = [0, 1, 0], SZ = [0, 0, 1], v3 = (k)
 /** the colour of the wall `skin` at a place (null = plain lime) */
 const wallCol = (skin, x, y, z) => skin ? skinTint(skin, KMATS[SKINS[skin].mat].tint, x, y, z) : KMATS.lime.tint;
 
+/**
+ * MEND 3: the walls of 1697 are kept clean, but lived in: the smoke of every lamp stands over it as a tongue of soot, hands and cleaning have worn the lime at the foot, the rain has found its way in under the roof.
+ * Same means as tonight's skins (a colour for every corner of the light grid: no triangle, no draw call). lamps = [[place along the wall, height of the flame], ...]
+ */
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], lived = (sd, lamps = [], o = {}) => ({ mat: 'wall97', at(a, y) {
+  let c = mix3(o.light ?? [1.08, 1.06, 1.03], o.dark ?? [0.88, 0.85, 0.8], sm(0.25, 0.75, vnoise(a / 150 + sd, y / 105 + sd * 2.1))); const ft = 74 * (0.5 + 0.9 * vnoise(a / 74 + sd, 4.4)), n = vnoise(a / 62 + sd, 3.1), top = o.top ?? 400;
+  c = mix3(c, [0.68, 0.63, 0.55], 0.62 * (1 - sm(ft * 0.55, ft * 1.15, y))); c = mix3(c, [0.74, 0.71, 0.66], 0.6 * Math.max(0, n - 0.38) * 1.9 * sm(top - 230 * n, top, y)); c = mix3(c, [0.72, 0.66, 0.58], 0.5 * sm(0.63, 0.78, vnoise(a / 58 + sd * 3, y / 52 + 7)));
+  for (const [x, f] of lamps) { const d = y - f; if (d < -6 || d > 170) continue; const w = 15 + d * 0.14, e = (a - x - 7 * Math.sin(d / 40)) / w; c = mix3(c, [0.27, 0.23, 0.21], 0.8 * Math.exp(-e * e) * sm(-6, 16, d) * (1 - sm(40, 170, d))); }
+  return c; } });
+Object.assign(SKINS, {
+  cloister97: lived(3, [[1560, 138], [2060, 138]], { top: 300, light: [1.06, 1.06, 0.98] }), mirrors97: lived(8, [2560, 2810, 2990, 3270, 3420, 4030, 4210, 4440, 4680, 4880, 5120, 5424].map((x) => [x, 138])), ward97: lived(5, [], { light: [1.02, 1.07, 1.1], dark: [0.86, 0.88, 0.88] }),
+  chapel97: lived(12, [[5716, 138], [7515, 138]], { light: [1.12, 1.09, 1.03], dark: [0.93, 0.89, 0.82] }), stilled97: lived(6, [[7700, 178], [7985, 178], [8650, 178], [8980, 178], [8800, 215]], { light: [1.04, 0.98, 0.88], dark: [0.82, 0.74, 0.63] }),
+  rest97: lived(17, [[9260, 154], [9660, 154], [9860, 154]], { light: [1.03, 0.99, 0.92], dark: [0.84, 0.78, 0.7] }), boss97: lived(21, [[10425, 148], [10935, 148]], { light: [1.1, 1.02, 0.96], dark: [0.9, 0.82, 0.77] }),
+});
+
 Object.assign(PROPS, {
+  /**
+   * MEND 3: the free end of a wall that is cut open for the camera and runs along z: dressed stones bind its edge, each goes through the whole wall, long and short in turn; slabs of stone lie on its top and stand a hand
+   * over its faces. (x, z) = the wall's west face and its free end; { w = 40, h, to (z where the cap ends), foot = 22 }
+   */
+  wallhead(G, x, y, z, o = {}) {
+    const w = o.w ?? 40, h = o.h ?? 300, y0 = y + (o.foot ?? 22), n = Math.round((h - (o.foot ?? 22)) / 27), sd = Math.round(x * 0.13 + z), S = { vary: 0.1, cell: 60 };
+    for (let i = 0; i < n; i++) { const a = y0 + (y + h - y0) * i / n, b = y0 + (y + h - y0) * (i + 1) / n, e = hash(i, sd) * 1.4, dp = (i % 2 ? 23 : 12) + 3 * hash(sd, i); G.box('trimstone', x - 2.2 - e, a + 0.5, z - 2.4 - e, x + w + 2.2 + e, b - 0.7, z + dp, { faces: 'FLR', ...S, k: 0.84 + 0.3 * hash(i * 1.7, sd) }); }
+    const m = Math.max(1, Math.round((o.to - z) / 64)), L = (i) => z - 7 + (o.to - z + 7) * i / m; G.box('trimstone', x - 3, y + h - 5, z - 4, x + w + 3, y + h, o.to, { faces: 'FLR', ...S, k: 0.62 });
+    for (let i = 0; i < m; i++) G.box('trimstone', x - 7 + hash(i, sd), y + h, L(i) + 0.5, x + w + 7 - hash(sd, i), y + h + 9 + 1.6 * hash(i, 4 + sd), L(i + 1) - 0.8, { faces: 'FLRT', ...S, k: 0.9 + 0.24 * hash(i, sd + 2) });
+  },
+  /**
+   * MEND 3: the cloth on the walls of the mirror room: a woven pattern of pomegranates in rows, a shade lighter than its ground, and places where the cloth has torn from the nails, lies open on the grey lime behind it and
+   * hangs down in a strip with its pale back outwards. (x, y, z) = the lower left corner on the wall; { w, h, side, skin = 'boss', off: [[u0, u1, v0, v1], ...] (nothing there), tears: [[u, v (the top), width, length], ...], seed }
+   */
+  damask(G, x, y, z, o = {}) {
+    const w = o.w, h = o.h, W = wallPlane(x, y, z, o.side), skin = o.skin ?? 'boss', mat = SKINS[skin].mat, side = (o.side ?? 'F') !== 'F', sd = o.seed ?? 3, l0 = G.lift, dx = 54, dy = 92, q = { ua: W.ua, va: SY, keep: true, vary: 0 }, col = (p, k) => wallCol(skin, side ? p[2] : p[0], p[1], p[2]).map((v) => v * k); G.lift = false;
+    const T = o.tears ?? [], hit = (u, v) => u < 16 || u > w - 16 || v < 26 || v > h - 26 || (o.off ?? []).some(([a, b, c, d]) => u > a - 16 && u < b + 16 && v > c - 26 && v < d + 26) || T.some(([a, t, b, l]) => Math.abs(u - a) < b / 2 + 10 && v < t + 22 && v > t - l * 1.5 - 14);
+    const nx = Math.floor(w / dx), ox = (w - nx * dx) / 2;
+    for (let i = 0; i <= nx * 2; i++) for (let j = 0; j * dy < h; j++) {
+      const u = ox + i * dx / 2, v = j * dy + (i % 2 ? dy / 2 : 0) + 20; if (hit(u, v)) continue;
+      const c = W.P(u, v, 0), hi = col(c, 1.3), lo = col(c, 1.1), dk = col(c, 0.74), F = (L, t) => { const p = L.map(([a, b]) => W.P(u + a, v + b, 0.6)); if (p.length === 4) G.quad4(mat, ...p, W.N, { ...q, tint: t }); else G.tri(mat, ...p, W.N, { ...q, tint: t }); };
+      F([[0, -15], [8.5, -2], [0, 19], [-8.5, -2]], hi); F([[0, -9], [4, -1], [0, 9], [-4, -1]].map(([a, b]) => [a, b]), dk); for (const s of [-1, 1]) { F([[0, -17], [s * 9, -14], [s * 15, 3], [s * 5.5, -8]], lo); F([[s * 15, 5], [s * 20, 17], [s * 14, 27], [s * 11, 14]], lo); } F([[0, 24], [3.4, 29], [0, 36], [-3.4, 29]], hi);
+    }
+    T.forEach(([u, t, b, l], k) => {   // a tear: its nailed upper edge is straight, its sides run down ragged to a point; the strip that came off hangs from its lower end
+      const n = 6, E = (i, s) => { const f = i / n, r = b / 2 * (1 - 0.72 * f * f) + (i && i < n ? (hash(i * 3 + (s > 0 ? 1 : 0), sd + k) - 0.5) * b * 0.34 : 0); return [u + s * r + (hash(k, sd) - 0.5) * 16 * f, t - l * f]; }, P = (p, d) => W.P(p[0], p[1], d);
+      for (let i = 0; i < n; i++) { const A = E(i, -1), B = E(i, 1), C = E(i + 1, 1), D = E(i + 1, -1), g = (f) => { const m = (i ? 0.92 : 0.5) + 0.12 * hash(i, k + f); return [m, m, m]; }; G.quad4('lime', P(D, 0.8), P(C, 0.8), P(B, 0.8), P(A, 0.8), W.N, { ...q, tint: [0.66, 0.6, 0.6], mul: [[0.95, 0.95, 0.95], [0.9, 0.9, 0.9], g(1), g(2)] });
+        for (const [a, c, s] of [[A, D, -1], [B, C, 1]]) { const wd = 2.2 + 2.4 * hash(i, k * 3 + s), m = P(a, 0); G.quad4(mat, P(c, 1.4), P([c[0] + s * wd, c[1]], 1.1), P([a[0] + s * wd, a[1]], 1.1), P(a, 1.4), W.N, { ...q, tint: col(m, s < 0 ? 0.62 : 1.34) }); } }
+      const e = E(n, 0), bw = b * 0.4, len = Math.min(l * 0.62, e[1] - 12), S = (f) => [[e[0] + (hash(k, 5) - 0.5) * 24 * f, e[1] + 5 - len * f], bw * (1 - 0.35 * f), 2 + 13 * Math.sin(f * 2.4)];   // its pale back, folded over
+      for (let i = 0; i < 4; i++) { const [p, w0, d0] = S(i / 4), [r, w1, d1] = S((i + 1) / 4), k0 = 0.86 + 0.2 * (i % 2), k1 = 1.06 - 0.2 * (i % 2); G.quad4('lime', P([r[0] - w1, r[1] - 4 * hash(i, k)], d1), P([r[0] + w1, r[1]], d1 + 1), P([p[0] + w0, p[1]], d0 + 1), P([p[0] - w0, p[1]], d0), W.N, { ...q, tint: [0.92, 0.72, 0.68], mul: [[k1, k1, k1], [k1 * 0.8, k1 * 0.8, k1 * 0.8], [k0 * 0.8, k0 * 0.8, k0 * 0.8], [k0, k0, k0]] }); }
+    });
+    G.lift = l0;
+  },
   /**
    * The wall at the camera's back. Every face of it looks north: play never draws it (back faces are culled), only a story's picture that looks south sees it - there was black nothing behind the hunter at the supper.
    * (x = its west end, z = its face) { w, h = 330, panel = 112: oak to that height, win: [x of each window], mat, tint, gone, seed }. side: 'L' = the same for the east end of a room, which stands open towards the camera of play: it looks west, (x, z) = its north end; play sees it only from inside the room

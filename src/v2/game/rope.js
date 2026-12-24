@@ -5,7 +5,7 @@
 // Who pulls, when: stagecam.js ring(), only under a cut. Nothing is allocated per frame; without a scene of this kind the renderer is never made.
 import { WhipRenderer } from '../whip/render.js';
 import { TRAIL_N } from '../whip/sim.js';
-import { pose2clip } from '../char3d/clips2.js';
+import { pose2clip, overIdle } from '../char3d/clips2.js';
 import { CPose, applyPose } from '../char3d/skel.js';
 import { BEAT } from './parts.js';
 import { fistOf } from '../char3d/hands.js';
@@ -26,25 +26,64 @@ export function pullOf(a3) {
   return name;
 }
 
+// ───────── MEND 3: in a talk the hunter's whip hangs coiled at his belt (it stood in his raised fist like a hoop) ─────────
+/** his arms while it hangs there: both down, a breath in them; `talk` = the right hand opens towards the other; `nod` */
+const ARMS = (k) => { const H = { R: [-0.262, 0.845 * k, 0.075 * k], L: [0.268, 0.85 * k, 0.045 * k], aimR: [[0.1, -0.97, 0.22], [0.92, 0.05, -0.38]], aimL: [[-0.1, -0.97, 0.2], [-0.92, 0.05, -0.38]], poleR: [-0.7, 0, -1], poleL: [0.7, 0, -1] }, O = { ...H, R: [-0.24, 1.09 * k, 0.33 * k], aimR: [[0.12, 0.12, 0.98], [0.45, 0.88, -0.05]], poleR: [-0.7, -1, -0.5] }; return {
+  belt_idle: { hands: [0.34, 0.34], dur: 6.4, keys: [{ t: 0, ...H }, { t: 2.1, ...H, R: [-0.265, 0.85 * k, 0.08 * k], L: [0.27, 0.853 * k, 0.05 * k], head: [1, 2, 0] }, { t: 4.2, ...H, head: [0, -2, 0] }, { t: 6.4, ...H }] },
+  belt_talk: { hands: [0.2, 0.34], dur: 5.2, keys: [{ t: 0, ...H }, { t: 0.7, ...O }, { t: 1.5, ...O, R: [-0.26, 1.06 * k, 0.35 * k], head: [4, -2, 0] }, { t: 2.3, ...O, R: [-0.22, 1.12 * k, 0.32 * k], head: [-1, 2, 0] }, { t: 3.3, ...H, head: [3, 0, 0] }, { t: 5.2, ...H }] },
+  belt_nod: { hands: [0.34, 0.34], dur: 2.4, keys: [{ t: 0, ...H }, { t: 0.4, ...H, head: [11, 0, 0], neck: [3, 0, 0] }, { t: 0.85, ...H, head: [-1, 0, 0] }, { t: 1.25, ...H, head: [6, 0, 0] }, { t: 1.8, ...H }, { t: 2.4, ...H }] },
+}; };
+/** the clip of that name on this body -> its name, or null */
+export function armsOf(a3, name) { try { return overIdle(a3, name, ARMS(a3.asset.height / 1.76)[name]) ? name : null; } catch (e) { console.warn('[v2g] no arms ' + name + ':', String(e?.message ?? e)); return null; } }
+
+const HOOK = { on: true };   // (stands in Rope.who while only the belt has something to draw)
+const smooth = (u) => u * u * (3 - 2 * u);
+/** the coil at his left hip: two and a half loops under the handle that is stuck through the belt. k = 1 it hangs there .. 0 it is in his hand (between: it goes there). Drawn by the scene's own whip renderer, with that whip's own look */
+class Belt {
+  constructor(w) {
+    this.k = 0.5; this.k = 0; this.n = w.n; this.sub = w.sub; this.sides = w.sides; this.p = new Float32Array(w.n * 3); this.mode = 'rest'; this.flash = 0; this.glow = 0; this.glowCol = w.glowCol; this.taut = 0; this.time = 0; this.spin = 0; this.trailW = 0; this.trailLive = 0; this._arc = false;
+    this.hist = w.hist; this.grip = { x: 0.5, y: 0.5, z: 0.5 }; this.root = { dx: 0.5, dy: 0.5, dz: 0.5 }; this.pg = new Float64Array(6); this.vx = 0.5; this.vx = 0; this.a = 0.5; this.a = 0; this.lx = 0.5; this.lz = 0.5;
+  }
+  drawn(a, tmp) { tmp.set(this.p); return tmp; }
+  draw(sc, w, h) {
+    const ha = sc.heroA, M = ha.M, b = ha.rig.boneWorld('hips'), wh = sc.whip, wr = sc.wr; if (!b || !wh || !wr) return; const P = this.p, n = this.n, G = this.grip, D = this.root, q = this.pg, o = ha.opt, k = smooth(this.k), S = ha.scale / 58;
+    // it swings a little after his steps
+    this.time += 1 / 60; const sp = (M[12] - this.lx) * M[8] / ha.scale + (M[14] - this.lz) * M[10] / ha.scale; this.lx = M[12]; this.lz = M[14]; this.vx += (-this.a * 60 - this.vx * 4 - Math.max(-6, Math.min(6, sp)) * 0.8) / 60; this.a += this.vx / 60; const sw = Math.max(-0.35, Math.min(0.35, this.a)) + 0.03 * Math.sin(this.time * 1.9);
+    if (k < 1) wh.drawn(1, P);   // (where the lash in his hand is)
+    const X = BX, Y0 = BY, Z = BZ, set = (i, x, y, z) => { const c = i * 3, X1 = M[0] * x + M[4] * y + M[8] * z + M[12], Y1 = M[1] * x + M[5] * y + M[9] * z + M[13], Z1 = M[2] * x + M[6] * y + M[10] * z + M[14]; if (k >= 1) { P[c] = X1; P[c + 1] = Y1; P[c + 2] = Z1; } else { P[c] += (X1 - P[c]) * k; P[c + 1] += (Y1 - P[c + 1]) * k; P[c + 2] += (Z1 - P[c + 2]) * k; } };
+    const x0 = b[12] + X, y0 = b[13] + Y0, z0 = b[14] + Z;
+    for (let i = 0; i < n; i++) { const u = i / (n - 1), a = u * 14.6 + 0.35, rz = 0.088 - 0.012 * u, ry = 0.15 - 0.02 * u, dy = -ry * (1 - Math.cos(a)); set(i, x0 + 0.012 + 0.034 * Math.sin(u * 9 + 0.6) * u + (dy < -0.15 ? (-0.15 - dy) * 0.12 : 0), y0 + dy, z0 + Math.sin(a) * rz - dy * sw); }
+    // the handle: slanted through the belt, the pommel up and forward
+    const hx = -0.1, hy = -0.93, hz = -0.36, gx = x0 - hx * 0.19, gy = y0 - hy * 0.19, gz = z0 - hz * 0.19, W1 = M[0] * gx + M[4] * gy + M[8] * gz + M[12], W2 = M[1] * gx + M[5] * gy + M[9] * gz + M[13], W3 = M[2] * gx + M[6] * gy + M[10] * gz + M[14], s = 1 / ha.scale, d1 = (M[0] * hx + M[4] * hy + M[8] * hz) * s, d2 = (M[1] * hx + M[5] * hy + M[9] * hz) * s, d3 = (M[2] * hx + M[6] * hy + M[10] * hz) * s, g = wh.grip, e = wh.root;
+    G.x = g.x + (W1 - g.x) * k; G.y = g.y + (W2 - g.y) * k; G.z = g.z + (W3 - g.z) * k; let rx = e.dx + (d1 - e.dx) * k, ry = e.dy + (d2 - e.dy) * k, rz = e.dz + (d3 - e.dz) * k; const l = Math.sqrt(rx * rx + ry * ry + rz * rz) || 1; rx /= l; ry /= l; rz /= l; D.dx = rx; D.dy = ry; D.dz = rz; q[0] = G.x; q[1] = G.y; q[2] = G.z; q[3] = rx; q[4] = ry; q[5] = rz;
+    this.glow = wh.glow; this.spin = wh.spin; wr.tint[0] = o.tint[0]; wr.tint[1] = o.tint[1]; wr.tint[2] = o.tint[2]; wr.flash = o.flash; wr.alpha = o.alpha ?? 1; VP[0] = w; VP[1] = h; sc.env.viewport = VP; wr.draw(this, sc.env, 1);
+  }
+}
+const BX = 0.175, BY = -0.02, BZ = 0.05;   // from the hips (m): to his left, up, forward
+
 const N = 16, L = new Float32Array(3), R = new Float32Array(3), Y = new Float32Array(3), VP = [0, 0];
 const FACE = { rope: { tone: [0.7, 0.6, 0.43], rim: 0.1, sides: 0 }, whip: { tone: [0.5, 0.3, 0.17], rim: 0.5, sides: 8 } };
 
 export class Rope {
   constructor(sc) {
-    this.sc = sc; this.who = null; this.part = null; this.kind = 'rope'; this.wr = null; this.len = 0.5; this.p = new Float32Array(N * 3); this.hl = this.hr = null;
+    this.sc = sc; this._who = null; this.belt = null; this.part = null; this.kind = 'rope'; this.wr = null; this.len = 0.5; this.p = new Float32Array(N * 3); this.hl = this.hr = null;
     // what whip/mesh.js and render.js read of a whip
     this.n = N; this.sub = 3; this.sides = 0; this.mode = 'rope'; this.flash = 0; this.glow = 0; this.glowCol = [0, 0, 0]; this.taut = 0; this.time = 0; this.spin = 0.6; this.trailW = 0; this.trailLive = 0; this._arc = false;
     this.hist = new Float32Array(TRAIL_N * 4); this.grip = { x: 0.5, y: 0.5, z: 0.5 }; this.root = { dx: 0.5, dy: 0.5, dz: 0.5 }; this.pg = new Float64Array(6);
   }
   on(p, part, kind) {
-    this.who = p; this.part = part; this.kind = kind; this.len = 0.5; this.sides = FACE[kind].sides; this.hl = p.a3.rig.boneWorld('handL'); this.hr = p.a3.rig.boneWorld('handR'); const gl = this.sc.glr?.webgl2 ? this.sc.glr.gl : null;
+    this._who = p; this.part = part; this.kind = kind; this.len = 0.5; this.sides = FACE[kind].sides; this.hl = p.a3.rig.boneWorld('handL'); this.hr = p.a3.rig.boneWorld('handR'); const gl = this.sc.glr?.webgl2 ? this.sc.glr.gl : null;
     if (this.wr === null && gl) { try { this.wr = new WhipRenderer(gl, { glow: false, trail: false, minPx: 2 }); } catch (e) { console.warn('[v2g] the rope is not drawn:', String(e?.message ?? e)); } }
     if (this.wr !== null) { this.wr.tone.set(FACE[kind].tone); this.wr.rim = FACE[kind].rim; }
   }
-  off() { this.who = null; this.part = null; }
+  off() { this._who = null; this.part = null; }
   release() { this.off(); if (this.wr !== null) { this.wr.destroy(); this.wr = null; } }
-  /** the hunter's own whip is in her hands */
-  get lent() { return this.who !== null && this.kind === 'whip'; }
+  /** somebody or something of this file is to be drawn */
+  get who() { return this._who !== null ? this._who : this.belt !== null && this.belt.k > 0 ? HOOK : null; }
+  /** the hunter's own whip is not in his fist: it is in her hands, or it hangs at his belt */
+  get lent() { return (this._who !== null && this.kind === 'whip') || (this.belt !== null && this.belt.k > 0); }
+  /** every tick (people.js): talk = he stands in a talk · now = under a cut, or a fight begins: at once */
+  hang(talk, now, dt) { let B = this.belt; const w = this.sc.whip; if (!w || (!talk && B === null)) return; if (B === null || B.n !== w.n || B.sides !== w.sides || B.sub !== w.sub) B = this.belt = new Belt(w); B.k = now ? (talk ? 1 : 0) : Math.max(0, Math.min(1, B.k + (talk ? dt : -dt) / 0.26)); }
   drawn(a, tmp) { tmp.set(this.p); return tmp; }
   _fist(b, f, M, out) {   // the middle of a fist in the world
     const x = b[12] + b[0] * f[0] + b[4] * f[1] + b[8] * f[2], y = b[13] + b[1] * f[0] + b[5] * f[1] + b[9] * f[2], z = b[14] + b[2] * f[0] + b[6] * f[1] + b[10] * f[2];
@@ -52,7 +91,8 @@ export class Rope {
   }
   /** after the bodies (their places are those of this frame) */
   draw(w, h) {
-    const p = this.who, sc = this.sc; if (p === null || this.wr === null) return; if (!p.on || sc.people.list.indexOf(p) < 0 || sc.parts.list.indexOf(this.part) < 0) { this.off(); return; }
+    if (this.belt !== null && this.belt.k > 0 && !(this._who !== null && this.kind === 'whip')) this.belt.draw(this.sc, w, h); if (this._who === null) return;
+    const p = this._who, sc = this.sc; if (p === null || this.wr === null) return; if (!p.on || sc.people.list.indexOf(p) < 0 || sc.parts.list.indexOf(this.part) < 0) { this.off(); return; }
     const M = p.a3.M, P = this.p, G = this.grip, D = this.root, o = p.a3.opt, wr = this.wr; this._fist(this.hl, fistOf(p.a3.rig, 'L'), M, L); this._fist(this.hr, fistOf(p.a3.rig, 'R'), M, R); sc.parts.eye(this.part, Y);
     let dx = L[0] - R[0], dy = L[1] - R[1], dz = L[2] - R[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= l; dy /= l; dz /= l;
     let i0 = 0, ax = L[0], ay = L[1], az = L[2];

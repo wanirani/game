@@ -282,7 +282,7 @@ Object.assign(PROPS, {
     const flank = (px, c, d, w, q) => { for (const e of [-1, 1]) { const u = X(CX + e * px), f = e < 0 ? W0 : w, b = e < 0 ? w : W0; G.quad4('props', F.pt(u, Y(d), f), F.pt(u, Y(d), b), F.pt(u, Y(c), b), F.pt(u, Y(c), f), F.vec(e, 0, 0), { ...Q, uv: [PX(1067, 145), PX(1098, 145), PX(1098, 86), PX(1067, 86)], ...q }); } };
     face(655, 1051, 268, 312, 34 * s); flat(655, 1051, 268, W1, 34 * s, [255, 265]); flank(198, 268, 312, 34 * s);
     flank(193, 88, 268, W1);
-    const a = 46, SP = 137, AP = 97, SILL = 256, R = (a * a + (SP - AP) ** 2) / (2 * a), am = Math.asin((SP - AP) / R), n = 6, arch = (e) => { const L = [[a + e, SILL], [a + e, SP]]; for (let i = 1; i <= n; i++) { const t = am * i / n; L.push([a - R + Math.cos(t) * (R + e), SP - Math.sin(t) * (R + e)]); } L[n + 1][0] = 0; return L; }, I = arch(0), O = arch(8), MX = [733, 855, 974], ED = [660, 794, 914, 1046], WF = W1 + 4 * s, WB = 7 * s;
+    const a = 46, SP = 137, AP = 97, SILL = 256, R = (a * a + (SP - AP) ** 2) / (2 * a), am = Math.asin((SP - AP) / R), n = 6, arch = (e) => { const L = [[a + e, SILL], [a + e, SP]]; for (let i = 1; i <= n; i++) { const t = am * i / n; L.push([a - R + Math.cos(t) * (R + e), SP - Math.sin(t) * (R + e)]); } L[n + 1][0] = 0; return L; }, I = arch(0), O = arch(8), MX = [733, 855, 974], ED = [660, 794, 914, 1046], WF = W1 + 4 * s, WB = o.back ?? (7 * s);
     face(660, 1046, SILL, 268, W1, { uv: [uv(660, 291), uv(1046, 291), uv(1046, 282), uv(660, 282)] });
     MX.forEach((cx, b) => { for (const e of [-1, 1]) {
       const ed = e < 0 ? ED[b] : ED[b + 1], at = (p, w) => F.pt(X(cx + e * p[0]), Y(p[1]), w), mid = (py, w) => F.pt(X(cx), Y(py), w), edge = (py) => F.pt(X(ed), Y(py), W1), us = (p, i) => uv(ed + (cx + e * p[0] - ed) * 0.7, Math.max(90, p[1] - (i ? 5 : 0)));   // the wall's picture is drawn a little away from the arch: the painted opening is not as regular as this one
@@ -430,8 +430,9 @@ function sculpt(V, I, y0, h, keep, fine, relax) {
 const HANDALTAR = PROPS.altar;
 function cleanAltar(G, x, y, z, o = {}) {
   const d = bakedDef('altar'); if (!d) return HANDALTAR(G, x, y, z, o);
-  bakedProp(G, 'altar', x, y, z, { ...o, drop: (a, b) => b > 81.1 });
+  bakedProp(G, 'altar', x, y, z, { ...o, drop: (a, b) => b > 81.6 });
   const s = (o.h ?? d.h) / d.h, T = y + 80.4 * s, lit = o.lit !== false, WX = { tint: [0.92, 0.85, 0.68], vary: 0, k: lit ? 1.25 : 0.95 };
+  G.quad4('props', [x - 60 * s, T - 0.7 * s, z - 27 * s], [x + 60 * s, T - 0.7 * s, z - 27 * s], [x + 60 * s, T - 0.7 * s, z + 32 * s], [x - 60 * s, T - 0.7 * s, z + 32 * s], [0, 1, 0], { keep: true, vary: 0, uv: [PX(1829, 1258), PX(1919, 1258), PX(1919, 1215), PX(1829, 1215)] });   // under the slab: closes what the splinters leave open
   for (const m of [-1, 1]) {
     const cx = x + m * 47 * s, e = m < 0 ? 0 : 0.7;
     G.lathe('metal', cx, z, [[10.5 * s, T - 0.4], [12.5 * s, T + 2.6 * s], [6 * s, T + 1.6 * s]], 10, { tint: [0.5, 0.48, 0.48], vary: 0.1, k: 1.1 });
@@ -445,12 +446,15 @@ function cleanAltar(G, x, y, z, o = {}) {
   slab('wood', 17.4, -13.6, 14.8, 0, 1.6, L); slab('white', 16.2, -12.6, 14, 1.6, 6.8, { tint: [0.6, 0.53, 0.4], vary: 0 }); slab('wood', 17.4, -13.6, 14.8, 6.8, 8.4, L);
   for (const u of [-9, 9]) { G.quad4('metal', B(u - 1.6, 0, -14), B(u + 1.6, 0, -14), B(u + 1.6, 8.6, -14), B(u - 1.6, 8.6, -14), [-n, 0, -c], M); G.quad4('metal', B(u - 1.6, 8.65, -14), B(u + 1.6, 8.65, -14), B(u + 1.6, 8.65, -7), B(u - 1.6, 8.65, -7), [0, 1, 0], M); }
 }
-const FIGURE = (name, keep, relax = [0.4, -0.3, 0.36, -0.3]) => (G, x, y, z, o = {}) => {
+// `shade`: triangles it accepts (middle, in the model's units) lie in deep shade: the mourner's face came out of the machine as a handful of splinters, so its hood is dark inside, as such weepers are often carved
+const FIGURE = (name, keep, relax = [0.4, -0.3, 0.36, -0.3], shade = null) => (G, x, y, z, o = {}) => {
   const d = bakedDef(name); if (!d) return PROPS.statue(G, x, y, z, o);
-  const h = o.h ?? d.h, g = Object.create(G); g.mesh = (mat, V, I, q) => { const [A, B] = sculpt(V, I, y - (o.sink ?? 0), h, keep, o.fine, relax); G.mesh(mat, A, B, q); };
+  const h = o.h ?? d.h, g = Object.create(G); g.mesh = (mat, V, I, q) => { const [A, B] = sculpt(V, I, y - (o.sink ?? 0), h, keep, o.fine, relax); if (!shade) return void G.mesh(mat, A, B, q);
+    const s = h / d.h, f = o.flip ? -1 : 1, c = Math.cos(o.rot ?? 0), n = Math.sin(o.rot ?? 0), J = [[], []]; for (let t = 0; t < B.length; t += 3) { let u = 0, v = 0, w = 0; for (let k = 0; k < 3; k++) { const p = B[t + k] * 8; u += A[p] - x; v += A[p + 1] - y; w += A[p + 2] - z; } J[shade((c * u - n * w) * f / s / 3, v / s / 3, (n * u + c * w) / s / 3) ? 1 : 0].push(B[t], B[t + 1], B[t + 2]); }
+    G.mesh(mat, A, Uint16Array.from(J[0]), q); G.mesh(mat, A, Uint16Array.from(J[1]), { ...q, k: (q.k ?? 1) * 0.2 }); };
   bakedProp(g, name, x, y, z, o);
 };
-Object.assign(PROPS, { gargoyle: FIGURE('gargoyle', 0.4), angel: FIGURE('angel', 0.22, []), mourner: FIGURE('mourner', 0.2), altar: cleanAltar });
+Object.assign(PROPS, { gargoyle: FIGURE('gargoyle', 0.4), angel: FIGURE('angel', 0.22, []), mourner: FIGURE('mourner', 0.2, undefined, (a, b, e) => Math.abs(a - 1) < 11.5 - Math.max(0, b - 179) * 0.7 && b > 172.5 && b < 191 && e > -21 && e < 4), altar: cleanAltar });
 
 // The generated cart: the decimated model joins its two thin shafts into one flat wedge (ENV_KIT 17 "still weak"). The wedge's 13 triangles are left out
 // (model units: beyond x 27, under y 56) and two tapered shafts are built in their place.

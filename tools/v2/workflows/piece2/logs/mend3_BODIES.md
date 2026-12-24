@@ -6,3 +6,4 @@
 04:17 5: Sera's three blows of her own (clips2.js STAVES: atk1, atk2, atk2_fore): she stands, both hands on the shaft, the lantern through the height of a breast
 04:19 2: duo.js Watch: Kael at the chapel door posed by driveHero from a state of his own, scene's whip in his hand, cracks at who comes near (picture only)
 04:20 6: bats veer off after the bite (enemies.js, TUNE.batOff; off in play_seedrun): nearer than 30 px 10.5 % -> 2.0 % of the time, bites 258 -> 263; seedrun 180/180, rules 348/0, motion 53/0
+04:29 1: bride and queen strips every 2 ticks (a8): thrown away from the blow and back, wind-ups readable; warded bride (mirrors) does not flinch: right

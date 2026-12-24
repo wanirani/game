@@ -68,7 +68,7 @@ export function ossuary(era = 'now', flags = {}) {
     { t: 'prop', mesh: 'sarcophagus', x: 190, z: 2620, h: 92, rot: Math.PI / 2, solid: 44, solidZ: 96, solidH: 84 }, { t: 'prop', mesh: 'sarcophagus', x: 1010, z: 2620, h: 92, rot: -Math.PI / 2, solid: 44, solidZ: 96, solidH: 84 },
     { t: 'prop', mesh: 'candelabrum', x: 780, z: 2280, h: 150, solid: 22, solidZ: 22, lit: true, light: { r: 360, i: 1.5, y: 142, c: now ? [0.9, 0.8, 0.6] : WARM } },   // the lantern stand (Sera stands here tonight)
     { t: 'block', x: 730, z: 2240, w: 100, d: 80, h: 10, kit: { mat: 'trimstone', top: 'flags' } });
-  add('c4', { t: 'prop', mesh: 'cryptdoor', code: true, x: 600, z: 3884, h: 250, solid: 96, solidZ: 16 }, { t: 'deco', mesh: 'skullwall', code: true, x: 365, z: 3889, w: 192, h: 170 }, { t: 'deco', mesh: 'skullwall', code: true, x: 835, z: 3889, w: 192, h: 170, flip: true },
+  add('c4', { t: 'prop', mesh: 'cryptdoor', code: true, x: 600, z: 3884, h: 250, solid: 96, solidZ: 16 }, { t: 'deco', mesh: 'skullwall', code: true, x: 365, z: 3880, w: 192, h: 170, back: 8 }, { t: 'deco', mesh: 'skullwall', code: true, x: 835, z: 3880, w: 192, h: 170, back: 8, flip: true },
     { t: 'prop', mesh: 'mourner', code: true, fine: true, x: 130, z: 3860, h: 210, solid: 28, solidZ: 24 }, { t: 'prop', mesh: 'mourner', code: true, fine: true, x: 1070, z: 3860, h: 210, solid: 28, solidZ: 24, flip: true },
     ...KP.map(([x, z], i) => ({ t: 'prop', mesh: 'roadbell', x, z, h: 168, solid: 14, solidZ: 12, solidH: 140, state: (now ? flags.knells_hung : flags['knell_' + (i + 1)]) ? (now ? 'rusty' : 'hung') : 'empty', old: now })));
   // two chandeliers over the bell-post corridor, the same in both nights (lit in 1697, dead iron tonight). Only here: the camera is never closer than 650 to
@@ -128,9 +128,9 @@ export function ossuary(era = 'now', flags = {}) {
     CD('c2', 346, 30, 1112, 3, 230); CD('c2', 862, 0, 1452, 4); CD('c2', 540, 104, 2036, 4, 330, 1.35); CD('c2', 664, 104, 2040, 3, 260, 1); CD('c2', 122, 0, 1732, 5, 280); CD('c2', 1078, 0, 1744, 5, 280);
     CD('c3', 700, 0, 2596, 4, 240); CD('c3', 246, 0, 2742, 4); CD('c3', 1000, 0, 2740, 3, 220);
     for (const [x, z, n] of [[112, 3160, 6], [1088, 3160, 6], [112, 3340, 5], [1088, 3340, 5], [112, 3560, 6], [1088, 3560, 6]]) CD('c4', x, 0, z, n, 300, 1.3);
-    CD('c4', 304, 170, 3878, 4, 300, 1.2); CD('c4', 896, 170, 3878, 4, 300, 1.2);
+    CD('c4', 304, 170, 3868, 4, 300, 1.2); CD('c4', 896, 170, 3868, 4, 300, 1.2);
     // her hall is the chapel the dead were sung out of: the far wall stands in candle light - along the shelves of skulls, at the feet of the mourners and in two rows up to the sealed door
-    CD('c4', 352, 170, 3876, 3, 260, 1); CD('c4', 848, 170, 3876, 3, 260, 1); CD('c4', 424, 170, 3878, 5, 280, 1.2); CD('c4', 776, 170, 3878, 5, 280, 1.2); CD('c4', 186, 44, 3868, 4, 240, 1.1); CD('c4', 1014, 44, 3868, 4, 240, 1.1);
+    CD('c4', 352, 170, 3864, 3, 260, 1); CD('c4', 848, 170, 3864, 3, 260, 1); CD('c4', 424, 170, 3868, 5, 280, 1.2); CD('c4', 776, 170, 3868, 5, 280, 1.2); CD('c4', 186, 44, 3868, 4, 240, 1.1); CD('c4', 1014, 44, 3868, 4, 240, 1.1);
   }
   // DETAIL: the rest spot before the last hall is a place someone keeps (GDD: Lotte's bread) - a folded blanket and a kneeling board at the foot of the rail wall,
   // the bread basket, a jug and a bowl on its top. Flat things inside the wall's own collision skin: nothing to catch on (ENV_KIT 24)

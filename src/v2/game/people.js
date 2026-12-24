@@ -10,6 +10,7 @@ import { sisterTint, personBody } from '../char3d/standins.js';
 import { blanket, HANDED, ways, thing, sash, train, CLOTH, gear } from '../char3d/held.js';
 import { fistOf } from '../char3d/hands.js';
 import { dyeOf } from '../char3d/dyes.js';
+import { Rope, armsOf } from './rope.js';
 const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack', table: 'seat_bowl' };   // table: at a table with a bowl before her (char3d/seats.js, made for this body when she is placed)
 /** PIECE 2: a whip ring is offered only where the whip reaches it and it carries him somewhere else: not to a man who stands on the bank it leads to (one who stands below or above it is let through) */
 const ringServes = (d, h) => { if (h.hookId == null) return false; const L = d.landing; if (!L) return true; const x = L.x - h.x, z = L.z - h.z; return x * x + z * z > 25600 || Math.abs((L.y ?? 0) - h.y) > 40; };
@@ -38,7 +39,7 @@ export class People {
     this.list = []; this.spots = []; this.target = null; this.talking = null; this.calm = true; this.tickN = 0;
     this.prompt = { action: 'confirm', label: '', x: 0, y: 0, z: 0, icon: 'interact', onTap: null };
     this.shown = [this.prompt]; this.none = [];
-    this.hand = { d: null, id: null, clip: null, hero: null, R: null, L: null, both: null, M: new Float32Array(16) };   // MEND 2: what goes from hand to hand on this page of a talk (held.js HANDED)
+    this.hand = { d: null, id: null, clip: null, hero: null, R: null, L: null, both: null, belt: false, M: new Float32Array(16) };   // MEND 2: what goes from hand to hand on this page of a talk (held.js HANDED)
   }
   /** model ids the area's people need (for Cast.load) */
   static models(area) { const out = []; for (const a of area.actors) { const m = personBody(a); if (m && !out.includes(m)) out.push(m); } return out; }
@@ -127,8 +128,14 @@ export class People {
     if (H.R !== null) this._hold(cr, a3, H.R, HR[0], HR[1], HR[2], o);
     if (H.L !== null) this._hold(cr, a3, H.L, HL[0], HL[1], HL[2], o);
   }
+  /** MEND 3: while he stands in a talk the hunter's whip hangs at his belt and his hands are free (rope.js Belt); it is back in his fist a quarter of a second after the last word, and at once when a fight begins */
+  _belt(sc, dir, hero, dt) {
+    const has = !!sc.whip && !!sc.wr && !!sc.duo && !!sc.duo.kit.whip, talk = has && !!dir && dir.mode === 'talk' && !(dir.seat.k > 0) && hero.onGround === true && !hero.dead, H = this.hand; if (sc.rope === null) { if (!talk) return; sc.rope = new Rope(sc); }
+    sc.rope.hang(talk, talk ? dir.cut === true : !has || hero.dead || !hero.onGround || !!hero.act || !!hero.move || !!hero.guard || !!hero.charging || hero.dashT > 0 || hero.hurtT > 0, dt);
+    if (!talk || (H.hero !== null && !H.belt)) return; const mine = dir.S !== null && dir.S.k === 'hero', n = mine && dir.kindOf === 'say' && dir.actT < 0.7 + dir.len / 24 ? 'belt_talk' : dir.nodT < 0 && dir.nodT > -2.4 && dir.L !== null && dir.L.k === 'hero' ? 'belt_nod' : 'belt_idle'; H.belt = true; H.hero = armsOf(sc.heroA, n);
+  }
   tick(sc, dt, hero, enemies, flag, hidden, busy) {
-    const dir = sc.host?.dir; if (dir && dir.d !== this.hand.d) this._handed(sc, dir);   // (hand.hero = the hunter's own gesture on this page: stagecam.js _bodies asks for it)
+    const dir = sc.host?.dir; if (dir && dir.d !== this.hand.d) { this.hand.belt = false; this._handed(sc, dir); } this._belt(sc, dir, hero, dt);   // (hand.hero = the hunter's own gesture on this page: stagecam.js _bodies asks for it)
     const L = this.list, tickN = ++this.tickN;
     // is a fight going on near the hero?
     let calm = true;

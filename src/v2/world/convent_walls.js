@@ -21,6 +21,19 @@ export function conventWalls({ now, add, deco, ZF, WZ1, AX }) {
   // ── long-table hall ──
   oak('hall', 112, [[7604, 9096]], ZF, { gone: 0.16 });
   add('hall', deco('tapestry', 8128, 0, ZF, { w: 122, y1: 305 }), deco('tapestry', 8534, 0, ZF, { w: 122, y1: 305, seed: 8 }), deco('runner', 8350, 0, 978, { l: 1240, w: 108 }));
+  // ── MEND 3: the walls between the rooms ── (they are cut open for the camera: their free ends and tops are the piece `wallhead` in convent.js). What a room has on its far wall goes on round the corner, over the door
+  const turn = (chunk, x, side, z0, z1, y, h) => add(chunk, deco('frieze', x, y, side === 'R' ? z0 : z1, { w: z1 - z0, h, side }));
+  turn('cloister', 2440, 'L', 1104, ZF - 1, 216, 36); turn('chapel', 5520, 'R', 1104, ZF - 1, 238, 40); turn('chapel', 7560, 'L', 1104, ZF - 1, 238, 40);
+  add('west', deco('brickfall', 2480, 262, 1180, { side: 'R', size: 30, seed: 4, skin: now ? 'mirrors' : 'mirrors97' })); add('east', deco('brickfall', 5480, 286, 1160, { side: 'L', size: 27, seed: 9, skin: now ? 'mirrors' : 'mirrors97' }));
+  add('rest', deco('icon', 9140, 0, 1200, { h: 74, y0: 222, side: 'R', lit: false }));
+  if (!now) {
+    turn('hall', 7600, 'R', 1104, ZF - 1, 246, 40); band('hall', 246, [[7604, 8042], [8620, 8704], [8896, 9096]]); turn('hall', 9099, 'L', 800, ZF - 1, 246, 40);
+    turn('boss', 10180, 'R', 984, 1389, 256, 40); band('boss', 256, [[10182, 10214], [10266, 10400], [10450, 10558], [10802, 10910], [10960, 11096], [11144, 11178]], 1390);
+  } else {
+    add('boss', deco('damask', 10180, 24, 966, { side: 'R', w: 424, h: 372, seed: 5, off: [[20, 210, 0, 184], [0, 24, 0, 376], [200, 424, 160, 186]], tears: [[300, 344, 62, 128], [116, 330, 34, 84]] }),
+      deco('damask', 10180, 24, 1390, { w: 380, h: 372, seed: 7, off: [[34, 86, 0, 376], [96, 392, 0, 194], [218, 272, 0, 376], [0, 60, 0, 290], [120, 200, 170, 376]], tears: [[322, 330, 44, 96]] }), deco('damask', 10800, 24, 1390, { w: 380, h: 372, seed: 11, off: [[108, 162, 0, 376], [0, 290, 0, 194], [293, 347, 0, 376], [320, 380, 0, 260], [200, 262, 170, 376]], tears: [[60, 336, 48, 104]] }),
+      deco('damask', 11180, 24, 1388, { side: 'L', w: 680, h: 300, seed: 13, off: [[195, 247, 0, 376], [398, 450, 0, 376], [600, 652, 0, 376], [262, 354, 0, 250], [470, 582, 0, 190]], tears: [[120, 250, 70, 130], [534, 268, 46, 40]] }));
+  }
   // ── tonight: ONE large thing on each wall that no mason laid (ROOMS, round 4; the colours of the walls themselves: env/skins.js). Nothing here lies behind a mirror, a window or a picture ──
   if (now) {
     const bare = (chunk, x, y, w, h, o = {}) => add(chunk, deco('barefield', x, y, o.z ?? ZF, { w, h, ...o }));

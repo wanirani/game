@@ -218,9 +218,9 @@ export const AI = {
       const a = e.atk, u = (e.stateT - a.windup) / a.strike;
       e.hover = e.stateT < a.windup ? D.hover + 18 * (e.stateT / a.windup) : u < 1 ? D.hover + 18 - (D.hover - 30) * Math.sin(Math.PI * Math.min(1, u)) : D.hover;
       const was = e.hitDone, r = sim.runAttack(e, dt);
-      if (TUNE.batOff && e.state === 'attack' && (dist < 66 || (e.hitDone && !was))) {   // MEND 3 (FIGHTS 8): it does not end inside his breast: with the bite it veers off, and while it gathers itself it keeps a shoulder's width
+      if (TUNE.batOff && e.state === 'attack' && (dist < 66 || (e.hitDone && !was))) {   // MEND 3 (FIGHTS 8): it does not end inside his breast: with the bite (or where its bite glances off him) it veers off, and while it gathers itself it keeps a shoulder's width
         const q = e.orbW < 0 ? -1 : 1, ax = -dx / dist, az = -dz / dist;
-        if (e.hitDone && !was) { e.dirX = ax * 0.72 - az * q * 0.69; e.dirZ = az * 0.72 + ax * q * 0.69; }
+        if (e.phase === 'strike' && (e.hitDone && !was || dist < 40)) { e.dirX = ax * 0.72 - az * q * 0.69; e.dirZ = az * 0.72 + ax * q * 0.69; }
         else if (e.phase === 'recover') sim.steer(e, ax, az, D.speed, dt, true);
       }
       return r;
