@@ -37,7 +37,7 @@ async function pathTo(id, flags, x, z, tx, tz, tr = 60, people = []) {
   const { W } = await areaOf(id, flags);
   const far = people.filter(([px, pz, , ph = 18]) => Math.hypot(px - x, pz - z) > ph + 46);   // someone (or something) the hero already stands next to does not close the start
   const W2 = far.length ? { ...W, boxes: [...W.boxes, ...far.map(([px, pz, py, ph = 18]) => ({ x0: px - ph, x1: px + ph, z0: pz - ph, z1: pz + ph, y0: py - 20, y1: py + 110, solid: true, walk: false }))] } : W;
-  for (const Wq of W2 === W ? [W] : [W2, W]) for (const R of [26, 14]) { const g = reachGrid(Wq, x, z, R), p = g.near(tx, tz, tr) ?? g.near(tx, tz, tr * 2.5); if (p) { const path = g.path(p[0], p[1]); if (path && path.length) return path; } }
+  for (const Wq of W2 === W ? [W] : [W2, W]) for (const R of [26, 14]) for (const [ox, oz] of [[0, 0], [0, -30], [0, 30], [-30, 0], [30, 0]]) { const g = reachGrid(Wq, x + ox, z + oz, R), p = g.near(tx, tz, tr) ?? g.near(tx, tz, tr * 2.5); if (p) { const path = g.path(p[0], p[1]); if (path && path.length) return path; } }   // (he may stand close against a thing, in a square the grid calls shut: 2026-12-24, at the well after the fight in the square, every way was "no route")
   return null;
 }
 
