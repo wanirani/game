@@ -3,6 +3,7 @@
 2026-11-18 (3차) · 담당 PLAY · 공개 면은 `src/v2/play/index.js` 하나 · 검사 `node tools/v2/play_rules_test.mjs` · `node tools/v2/play_motion_check.mjs` · `node tools/v2/play_alloc.mjs` · 보기 `tools/v2/play_view.html`
 
 **바뀐 것**
+- 2026-12-24 (IRON-RULES · 브란 편) **검은 쇠와 달아오른 쇠 · 여섯 형제와 보내 주기 · 사슬 대장장이 · 움직이는 것들 — §21.** 새 파일 `iron.js` · `forge.js` · `movers.js`, 종류표의 새 응답 `armor` · `onWall` · `onFall` · `onHurt` · `tick`, `sim.setReliefs` · `setCallLevel` · `setWhen` · `toPost` · `setHeat`. 새 종류와 목록이 없는 지역의 규칙은 예전과 비트까지 같다.
 - 2026-12-23 (LANTERN · 2장) **등불의 규칙이 들어왔다 — §16.** 부른 등불이 초 · 거울 · 가시를 켜고, 바람이 초를 끄고, 멈춘 사람들이 짧은 종소리에 풀린다. 새 적 둘(유령 수녀 · 거울 시녀)과 세워만 둔 엘제베트, 한 무리가 나뉘어 오는 규칙, `sim.setGrowth` · `sim.callTarget` · `setCaller(id, 단계)`. 새 목록이 없는 지역에서는 규칙이 예전과 비트까지 같다(`play_seedrun.mjs`).
 - 2026-12-22 (MASH) **구르기와 공격을 함께 연타하면 훑기의 연속이 아니라 연타가 이어진다 — §1.1.** 첫 「구르며 공격」은 예전 그대로 구르기 끝의 훑기, 그 뒤 `TUNE.rollChain` 1.2초 안의 다음 것은 적이 닿는 거리에 있으면 연타의 둘째 · 셋째 타다: 두 단추를 같이 눌렀으면 `rollIn` 0.05초에(몸을 숙이며 들어가 친다), 구르다 눌렀으면 `rollUp` 80 % 에서(다시 일어선 때 — 구르는 몸이 거꾸로인 동안에는 나오지 않고, 그때까지는 구르기의 무적이 그대로다). 남은 무적은 타가 나오는 때 끝난다. 판정 구간 안에서 두 단추를 같이 누르면 구르기만 나가고 공격은 버려지던 것도 고쳤다(구르기가 시작될 때 공격을 이어받는다). 새 도구 `node tools/v2/play_presses.mjs`: 「하는 중 × 누름」 표(0.15초 이내로 이른 눌림을 잃은 칸 0) · 연타의 피해(10초, 보통 연타의 68–73 % → **86–105 %**, 훑기 14번 → 5번, 맞지 않는 시간 53 → 21–37 %). 기술 하나하나의 숫자는 그대로다. 규칙 검사 +4.
 - 2026-12-22 (WHIP3 · H1, APK 15 의 남은 흠 「공중에서 되돌려 놓기」) **두 물건 사이 모서리 위를 지나던 영웅을 뛴 자리로 되돌리지 않는다 — §14.** 곧게 나갈 네 자리가 모두 막혔을 때 `collide.js wayOutS`(새 함수)가 둘째 물건 너머의 가장 가까운 설 자리(120 px 안)를 찾고, `sim.js _wayOut` 이 여느 밀어내기와 같은 걸음(틱에 6 px)으로 그리 옮긴다. 새 도구 `node tools/v2/play_putback.mjs`: 157,193번의 뜀에서 공중 되돌림 40 → **0**. 규칙 검사 +2.
@@ -724,3 +725,51 @@ One great blow: soldier, corpse, nun, ghost, bat, mage, maid fall; the armour lo
 **The bell against the whip** (damage in a second of his time, enemies packed at 85 px): one 18 to 53 · three 49 to 94 · five 82 to 142. By damage alone the whip stays ahead of it; the bell is for what the whip cannot do: it reaches all of them at once at 260 px, breaks what they wind up and throws them off him.
 
 **Tests**: 39 lines "BELL" and "GREAT BLOW" at the end of `play_rules_test.mjs`. `play_seedrun.mjs` turns both flags off. The model players and both chapter bots use both.
+
+## 21. PIECE 4: iron, the brothers, the relief, the chain smith, things that move (IRON-RULES, 2026-12-24) — `src/v2/play/iron.js`, `forge.js`, `movers.js` (new), `sim.js`, `ally.js`, `enemies.js`, `motion.js`, `ult.js`
+
+Proof: `node tools/v2/forge_rules_test.mjs` (a line for each rule, 1,000 blows on each foe in each state) · groups of the sheet: `node tools/v2/balance3d.mjs --piece 4 --mode fights --seeds 20`. A place without these kinds and lists plays bit for bit as before (`play_seedrun.mjs --against`).
+
+### 21.1 Black and glowing iron (`iron.js`)
+
+- `e.glow` 0..1. A blow is worth `0.4 + 0.9 * glow` of itself on him (black 0.4, glowing 1.3). It glows by itself (the seam rises over the last 0.6 s before his strike, stays 1 through strike and recover) and for 2 s after a parry, a ring of the bell, Bran's landing or his great answer, a run into a wall (`heatUp(sim, e, secs)`). It fades in 0.9 s. `e.heat` is another thing (blows in a row). Every foe has `e.glow` (0 for all others); the game lays it on `actor.opt.heat`.
+- Every blow is answered: `glowHit { id, glow, low }` from 0.5 up, else `ironHit { id, glow, low }` (id = `e.id`; low = he kneels, sleeps or is being relieved: nothing was taken). Both beside the common `hit`.
+
+### 21.2 The six brothers (`forge.js`, kind `ember_knight`, spawn row `brother: 'rolf' | 'ian' | 'dit' | 'bern' | 'loren' | 'markus'`, `face: [x, z]`)
+
+`e.brother` (undefined on everybody else), `e.def` = the row of that one (`KINDS.ember_knight.forms[brother]`; `mad` = Dit when Ian is down). `e.low` = he is out of the fight: no lock, no aim, no blow takes anything, nothing pushes him. `e.state` then says which: `down` (on his knee) · `given` (Bran's fist on his breast, 1.6 s) · `up` (rises, 1.3 s) · `home` (walks to his post) · `post` (sleeps standing, `e.active` false).
+
+- **At the end of his health** he kneels. `sim.setReliefs(false)` (before Bran is free): he rises after 3 s, walks home, sleeps: `backToPost { id }`, no kill, and neither sight nor `sim.wake` nor the scene's `active = true` wakes him. `sim.setReliefs(true)`: `e.kneelRelief` runs from 8 s down; Bran called within 230 goes to him, no cell, no rest; Bran himself: bell or skill within 110 (`sim.relief(sim, hero)` -> true = the press was for that). Then state `dead`, `e.empty = true`, `kill`, and `relief { id, n }`. Missed: he rises with a third.
+- `sim.toPost(id)` puts him to sleep at his post at once, without an event (after a load). `sim.reliefs`, `sim.relieved` are first read from `W.flags` (`p4_bran_free`, `p4_*_sent`).
+- A fall: he who slept sleeps on; he who knelt stands at his post with a third; a relief that has begun is finished.
+- Bern's helpers (a later `wave` of his group) come at the first blow he takes.
+- More events: `kneels { id, by, relief }`, `risesAgain { id, by, home }` (id = brother, by = `e.id`), `shieldTurned { id }` (the ring has turned Dit's shield). None of them is `kneel`: that is the queens'.
+
+### 21.3 The chain smith (kind `chain_smith`)
+
+`sim.chain` is the one hook that can be in the air, one object for ever: `{ id (smith, -1 = none), state, x0 y0 z0 (his hand), x y z (the hook), dirX dirZ, k 0..1 (in this state), t, reach }`. Event `hook(sim.chain, state)`: `tell` (0.8 s: draw the red line from x0,z0 along dir, `reach` long, 36 wide) · `out` · `haul` (the hunter comes in 160 px) · `held` (slack on a guard) · `reel` (he is torn forward himself) · `back` (drawn in over the floor) · `off`. The hunter's own hook event is `hook(hero, hk, 'throw' | 'latch' | 'land')`: tell them apart by the type of the second argument. `hookHeld { id, by: 'guard' | 'parry' | 'blow' | 'bran' }`. `e.bare > 0` = empty-handed (2 s; blows count 1.3; only now he stamps).
+
+### 21.4 Things that move (`movers.js`)
+
+`sim.mv` = null without lists, else `{ leans, plates, grates, flames, still, heat }`; rows = the area's rows plus `k` 0..1, `on`, `done`, `state`.
+
+| list | from | state | k | more | event |
+|---|---|---|---|---|---|
+| leans | `W.leans` | rest · push · slide · home | way slid | `p` how long he has leaned, `boxes`, `floor` | `leanGo { id }` it starts · `lean { id }` home |
+| plates | `W.plates` | idle · half · open | of the common second | `lit[i]` for `ids[i]` | `plates { id }` · `plateShut { id }` one alone for 3 s |
+| still | `W.stillFires` | still · thaw · out | burnt down (1.4 s) | | `thaw { id }` at the start |
+| heat | `W.heats` or `sim.setHeat(row)` | cold · white · wait · done | how white | `n` blows, `t` | `heat { id, n }` · `heatDull { id }` |
+| grates, flames | `W.grates`, `W.flames` | rest | 0 | round 2 gives them rules | |
+
+A row with `when` is off until `sim.setWhen(id, true)`. A row whose `flag` stands is done. The rules own the boxes of the slab, the seat and the still fire (found by `box.part === row.part`); a stone that is home is a floor at its `top`. A stone pushes the hero along and waits when he cannot give way. `heats` row: `{ id, x, z, w, d, y?, when?, flag?, times? }`, x and z the least corner of the anvil.
+
+### 21.5 Bran's levels
+
+`sim.setCallLevel('bran', 1 | 2 | 3)`: stands 4 / 4.5 / 5 s, rests 5 / 4.5 / 4 s, his answer reaches 180 / 200 / 220. `sim.reset()` and a new life clear the ally that stood there.
+
+### 21.6 What a kind's row may answer (for a captain; `registerKind(id, row, mind)`)
+
+- `armor(sim, e, mv, factor)` -> the share of the blow he takes. factor = what the common rules would say (1; 1.3 from behind or reeling; `armorFront.k` on a shield). The common factor is then not laid on. Called for each blow, the great blow's too: emit the answer here.
+- `floor(sim, e, dmg)` -> what may be taken (a bar that stops) · `onGuard(sim, e, atk, who, r)` who `'hero' | 'ally'`, r `'guard' | 'parry'` for the hero; true = answered · `onHurt(sim, e, atk)` his blow has struck the hero
+- `onHaul(sim, e, atk, ally)` an attack with `chain: true` met Bran · `onWall(sim, e, what)` an attack with `charge: true` ran into something: `what` = part or name of the box, `'wall'` without one · `onFall(sim, e)` the hero falls
+- `tick(sim, e, dt)` before everything else of his turn, true = the turn is over (call `tickIron` here if he is of iron) · `again(sim, e)` after a fall · `give` = how far a blow moves him (0..1), when that is not `1 - weight`.

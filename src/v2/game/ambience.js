@@ -78,7 +78,7 @@ export class Ambience {
     this.bed = []; this.old = []; this.places = []; this.near = []; this.once = []; this.hist = ''; this.ground = new Ground(); this.gW = null;
     this.mode = ''; this.modeT = 0; this.bellT = 0; this.bossT = 0; this.idleT = 0; this.lastMusic = ''; this.gait = new Float64Array(96); this.gaitE = new Array(96).fill(null); this.walkers = new Map(); this.bad = 0;
     this.F = {}; this.stir = 1; this.hush = false; this.mK = 1; this.gorge = 0; this.mealT = 0; this.did = ''; this.stat = { ms: 0, max: 0, n: 0, voices: 0, peak: 0, once: 0 }; this.told = new WeakSet(); this.annT = 0;
-    this.anvil = new Anvil(); this.iron = new IronWatch(); this.p4 = false; this.w4 = true; this.hushT = 0;   // PIECE 4
+    this.anvil = new Anvil(); this.iron = new IronWatch(); this.p4 = false; this.w4 = true;   // PIECE 4
   }
   // ── engine side ──
   _ready() {
@@ -167,7 +167,7 @@ export class Ambience {
     if (this.dead || this.sc.owner) return;   // (owner = the picture behind the title screen: silent, its tune and its bell are its own)
     try {
       const h = this.sc.sim?.hero; if (h && this.eng && this.sc.ready && dt > 0) this._others(dt, h);
-      if (this.bellT > 0) this.bellT -= dt; if (h && this.eng && this.p4 && this.sc.ready && dt > 0) { this.iron.tick(this.sc, h, dt); this.anvil.frame(this.eng.ctx.currentTime); }
+      if (this.bellT > 0) this.bellT -= dt; if (h && this.eng && this.p4 && this.sc.ready && dt > 0) { const ct = this.eng.ctx.currentTime; this.iron.tick(this.sc, h, dt); if (this.out) this.anvil.tick(this, this.sc, h, ct); this.anvil.frame(ct); }
       if ((this.t += dt) < STEP && !(this.bellT > 0.9)) return;
       const a = performance.now(), d = this.t; this.t = 0; this._work(d); const ms = performance.now() - a; const S = this.stat; S.ms += ms; S.n++; if (ms > S.max) { S.max = ms; S.at = this.did; } this.did = '';
     } catch (e) { if (this.bad++ < 3) console.warn('[v2g] ambience:', String(e?.message ?? e)); }
@@ -187,7 +187,7 @@ export class Ambience {
       this.out.gain.cancelScheduledValues(t); this.out.gain.setTargetAtTime(L.b, t, up);
       for (const g of [this.eng.musicIn, this.eng.musicRev]) if (g) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(L.m * this.mK, t, up); }
     }
-    if (this.area && h) this._night2(sc, h, d, t); if (this.p4 && h && sc.ready) { if (!this.w4 && (this.def?.p4 || this.area?.test || this.anvil.begun(sc))) this.w4 = feel.warm4(); this.anvil.tick(this, sc, h, t, d); }
+    if (this.area && h) this._night2(sc, h, d, t); if (this.p4 && h && sc.ready) { if (!this.w4 && (this.def?.p4 || this.area?.test || this.anvil.begun(sc))) this.w4 = feel.warm4(); }
     this.sung = !!sc._flagFn?.('queen_sent'); this.awake = !!queen && queen.active && !queen.fleeHold;
     this._music(sc, d, mode, queen, ph);
     if (!this.area || !this.def || !h || !sc.ready) { this._sweep(t); return; }
