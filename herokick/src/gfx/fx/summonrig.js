@@ -68,7 +68,13 @@ function makeReins(n, own, oneHand) {
     }
   };
 }
-const _v = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1);
+const _v = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _white = new THREE.Color('#FFFFFF');
+let blank = null;
+/** 흰 그림 하나: 그림이 없는 재질도 몸과 같은 셰이더를 쓰게 한다 (프로그램 수를 늘리지 않는다) */
+function plain() {
+  if (!blank) { blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true; }
+  return blank;
+}
 
 /** 노 젓기. u = 젓기 바퀴, time = 초(깃발) */
 export function row(n, u, time, k = 1) {
@@ -115,6 +121,9 @@ export function roll(n, a, time, k = 1) {
   n.root.position.set(0, 0.035 * k * Math.abs(Math.sin(time * 17)), 0);
 }
 
+/** 해를 등지고 서면 새까맣게 보이므로 제 그림의 색으로 조금 밝힌다 (세기). 연출표를 따르는 열한 가지가 같은 셰이더를 쓴다 */
+const FILL = Object.freeze({ oar_sword: 0.18, dragon_blade: 1.15, sword_in_stone: 0.4, legion_eagle: 0.42, gordian_knot: 0.12, ramesses_colossus: 0.12, great_wall: 0.38, great_pyramid: 0.2, trojan_horse: 0.2, war_chariot: 0.22, ornithopter: 0.2 });
+
 /** clone 하나를 이 소환물만의 재질로 바꾸고 움직일 노드를 찾는다. { root, mats, nodes, tick, glow(k) } */
 export function rigSummon(id, clone, { glow = '#FF6A1F', team = '#C8102E', coat = '#FFFFFF', oneHand = false } = {}) {
   const own = new Map(), nodes = { rest: {} };
@@ -126,10 +135,14 @@ export function rigSummon(id, clone, { glow = '#FF6A1F', team = '#C8102E', coat 
       const nm = o.material.name;
       if (nm === 'glow') m = new THREE.MeshBasicMaterial({ name: nm, color: new THREE.Color(glow).multiplyScalar(GLOW_K), toneMapped: false });
       else if (nm === 'foam') m = new THREE.MeshBasicMaterial({ name: nm, color: '#BFE6F5', transparent: true, opacity: 0.45, depthWrite: false, vertexColors: true });   // 꼭짓점 투명도: 선체 쪽 1 → 바깥 0 (잔디로 스며든다)
-      else {
+      else if (nm === 'spirit') {                    // 빛으로 된 말: 명암이 읽히게 빛을 받고, 스스로도 빛난다
+        const c = new THREE.Color(glow);
+        m = new THREE.MeshStandardMaterial({ name: nm, color: c.clone().lerp(_white, 0.35), emissive: c, emissiveIntensity: 0.55, roughness: 0.6, metalness: 0, map: plain(), emissiveMap: plain(), transparent: true, opacity: 0.86 });
+      } else {
         m = o.material.clone();
         if (nm === 'team') m.color.set(team);
         if (nm === 'coat') m.color.set(coat);
+        if (FILL[id] && m.map && m.emissive) { m.emissiveMap = m.map; m.emissive.set('#FFF1D8'); m.emissiveIntensity = FILL[id]; }
       }
       // 처음부터 '비치는 재질' 줄에 둔다 (그대로 불투명하게 그려진다): 비칠 때 · 사라질 때 바꾸면 경기 도중에 셰이더를 새로 짠다
       if (!m.transparent) { m.transparent = true; m.depthWrite = true; }

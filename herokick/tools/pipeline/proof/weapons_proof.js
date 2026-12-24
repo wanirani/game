@@ -1,6 +1,6 @@
 // tools/pipeline/proof/weapons_proof.js — 무기 소품을 영웅에 붙여 경기 카메라 크기로 보는 검수 페이지 (게임에는 들어가지 않는다).
 //   node tools/serve.mjs 를 띄우고  /tools/pipeline/proof/weapons.html?<인자>
-//   mode=lineup                 8종을 한 줄로 (team=<팀> 색으로 물들임)
+//   mode=lineup&team=kor        그 팀 영웅들의 무기를 한 줄로 (팀 색 술)
 //   mode=team&team=kor          그 팀 5명: 뒷모습 · 옆모습 · 앞모습 세 줄. cam=diagonal|broadcast|close|near
 //   mode=rig&heroes=a,b,c       이순신 GLB(실제 Meshy 뼈대) 에 그 영웅들의 무기를 붙여 본다 + 같은 것을 대역 인형에
 //   pose=1                      척추를 굽히고 허리를 돌려 무기가 뼈를 따라가는지 본다
@@ -12,6 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { buildPlaceholder, loadLooks } from '../../../src/gfx/chars/placeholder.js';
 import { attachWeapon, tintWeapon, tintColor } from '../lib/weapon_attach.js';
+import { weaponFile } from '../../../src/gfx/chars/weapon_data.js';
 
 const Q = new URLSearchParams(location.search);
 const MODE = Q.get('mode') || 'team';
@@ -42,10 +43,31 @@ function loadGlb(url) {
   return glbCache.get(url);
 }
 
+/** 영웅의 무기 한 벌: 파일에는 앞쪽 반(half)만 있으므로 뒤쪽은 거울로 붙인다 (src/gfx/chars/weapons.js merge 와 같은 약속) */
+async function loadWeapon(id) {
+  const g = await loadGlb('../../../assets/' + weaponFile(id));
+  if (!g) return null;
+  const root = g.scene.clone(true), add = [];
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
+    if (!geo.attributes.normal) geo.computeVertexNormals();
+    add.push(new THREE.Mesh(geo, o.material));
+    if (o.name !== 'half') return;
+    geo.computeBoundingBox();
+    const rim = geo.boundingBox.min.z, m = o.material.clone(), back = new THREE.Mesh(geo, m);
+    m.side = THREE.BackSide; back.scale.z = -0.5; back.position.z = rim * 1.5; add.push(back);
+  });
+  const out = new THREE.Group();
+  out.add(...add);
+  return out;
+}
+
 function hexToTeamColors(team) { return { primary: team.colors.primary, secondary: team.colors.secondary, accent: team.colors.accent }; }
 
 /** 영웅 몸 하나 (+무기). real=true 면 heroes/<id>.glb 를 먼저 찾는다 */
-async function buildHero(hero, team, spec, { real = true, kinds, specOverride } = {}) {
+async function buildHero(hero, team, spec, { real = true, weaponId = hero.id, specOverride } = {}) {
   let model = null, body = null, findBone = null, placeholder = false;
   if (real && HAVE.has('heroes/' + hero.id + '.glb')) {
     const g = await loadGlb('../../../assets/heroes/' + hero.id + '.glb');
@@ -71,13 +93,12 @@ async function buildHero(hero, team, spec, { real = true, kinds, specOverride } 
   root.add(model);
   const s = specOverride || spec;
   if (s && s.kind) {
-    const kind = kinds[s.kind];
-    const g = await loadGlb('../../../assets/' + kind.file);
+    const g = await loadWeapon(weaponId);
     const bone = findBone(s.bone);
-    if (!g) warn('무기 GLB 없음 ' + kind.file);
+    if (!g) warn('무기 GLB 없음 ' + weaponId);
     else if (!bone) warn(hero.id + ': 뼈 없음 ' + s.bone);
     else {
-      const weapon = g.scene.clone(true);
+      const weapon = g;
       tintWeapon(THREE, weapon, tintColor(s.tint, team.colors));
       const r = attachWeapon(THREE, { model, bone, body, weapon, spec: s });
       info.sockets[(placeholder ? 'ph:' : 'glb:') + hero.id + ':' + s.kind + ':' + s.slot] = r.socket.map((v) => +v.toFixed(3));
@@ -141,19 +162,18 @@ async function main() {
 
   if (MODE === 'lineup') {
     const team = teamOf(Q.get('team') || 'kor');
-    const ks = Object.keys(kinds);
+    const ks = roster.heroes.filter((h) => h.team === team.id && W8.heroes[h.id].kind);
     for (let i = 0; i < ks.length; i++) {
-      const g = await loadGlb('../../../assets/' + kinds[ks[i]].file);
-      if (!g) continue;
-      const w = g.scene.clone(true);
+      const w = await loadWeapon(ks[i].id);
+      if (!w) continue;
       tintWeapon(THREE, w, team.colors.primary);
       w.position.set((i - (ks.length - 1) / 2) * 0.95, 1.2, 0);
       w.rotation.y = 0.35;
       scene.add(w);
-      labels.push([ks[i] + ' ' + kinds[ks[i]].name, new THREE.Vector3(w.position.x, 0.02, 0)]);
+      labels.push([ks[i].name + ' ' + kinds[W8.heroes[ks[i].id].kind].name, new THREE.Vector3(w.position.x, 0.02, 0)]);
     }
     camera.fov = 30; camera.position.set(0, 1.4, 11.5); target.set(0, 1.05, 0);
-    caption = `무기 8종 — ${team.name} 색(primary ${team.colors.primary})으로 물들인 모습`;
+    caption = `${team.name} 영웅들의 무기 (술은 팀 색 ${team.colors.primary})`;
   } else if (MODE === 'team') {
     const team = teamOf(Q.get('team') || 'kor');
     const ids = roster.heroes.filter((h) => h.team === team.id).map((h) => h.id);
@@ -162,7 +182,7 @@ async function main() {
       for (let i = 0; i < ids.length; i++) {
         const hero = heroById.get(ids[i]);
         const spec = W8.heroes[hero.id];
-        const r = await buildHero(hero, team, spec, { real: Q.get('real') !== '0', kinds });
+        const r = await buildHero(hero, team, spec, { real: Q.get('real') !== '0' });
         r.position.set((i - 2) * 2.3, 0, z);
         r.rotation.y = yawDeg * Math.PI / 180;
         if (Q.get('pose') === '1') pose(r);
@@ -179,11 +199,11 @@ async function main() {
       const src = heroById.get(list[i]);
       const spec = W8.heroes[list[i]];
       const x = (i - (list.length - 1) / 2) * 1.35;
-      const a = await buildHero(yi, kor, spec, { real: true, kinds });
+      const a = await buildHero(yi, kor, spec, { real: true, weaponId: src.id });
       a.position.set(x, 0, -1.6); a.rotation.y = Math.PI + 0.45;
       if (Q.get('pose') === '1') pose(a);
       scene.add(a);
-      const b = await buildHero({ ...src, height: 1.8 }, teamOf(src.team), spec, { real: false, kinds });
+      const b = await buildHero({ ...src, height: 1.8 }, teamOf(src.team), spec, { real: false });
       b.position.set(x + 0.4, 0, 1.4); b.rotation.y = Math.PI + 0.45;
       if (Q.get('pose') === '1') pose(b);
       scene.add(b);

@@ -7,28 +7,28 @@
 
 ## 무기 · 상징 소품 (FABLE_PLAN 5.1 의 12번 — 모델 + 데이터)
 
-8종: sword(칼집 든 칼) · spear(언월도형 창) · bow(활 + 화살통) · fan(쥘부채) · staff(고리 지팡이) · brush(큰 붓) · axe(큰 도끼) · shield(둥근 방패).
-영웅 40명의 배정(종류 · 자리 · 크기 · 물들이기 · 고른 까닭)은 `tools/pipeline/weapons.json` (게임에 넣을 때 `src/data/weapons.json`).
+영웅 38명이 저마다의 무기 · 상징 하나를 멘다(나폴레옹과 헤라클레스는 없음). 갈래 · 자리 · 기울기 · 고른 까닭은 `tools/pipeline/weapons.json`, 게임은 거기서 뽑은 `src/gfx/chars/weapon_data.js` 를 읽는다.
 
 ```sh
-# 굽기 (Blender 모듈, 0 크레딧) → assets/props/weapon_<kind>.glb, 종류마다 삼각형 · 재질 · 가장 어두운 색 검사
-/opt/hk-venv/bin/python herokick/tools/blender/props_weapons.py            # 전부
-/opt/hk-venv/bin/python herokick/tools/blender/props_weapons.py fan shield # 몇 개만
-/opt/hk-venv/bin/python herokick/tools/blender/preview_glb.py herokick/assets/props/weapon_fan.glb /tmp/fan.png --views 4
+# 굽기: 그린 시트(wsheet1..5.png, .work/inbox/stage4/props, git 에 없음)에서 물건 하나를 오려 두께를 준다 → assets/props/weapon_<heroId>.glb (7 ~ 15 KB)
+/opt/hk-venv/bin/python -I tools/pipeline/props/build_w.py                       # 전부
+/opt/hk-venv/bin/python -I tools/pipeline/props/build_w.py gwanggaeto khufu      # 몇 개만 (HK_PROPS_OUT=<폴더> 로 다른 곳에)
 
-# 데이터 + GLB 검사 (40명 · 값 범위 · GLB 규칙 · 이순신 GLB 에 실제로 붙여 본 높이와 파고듦)
-node tools/pipeline/validate_weapons.mjs [--file <json>] [--quiet]
-node tools/pipeline/validate_weapons.mjs --install   # check.mjs DATA_FILES 에 src/data/weapons.json 을 넣은 뒤에만 복사
+# 데이터 + GLB 검사 (40명 · 값 범위 · GLB 규칙 · 이순신 GLB 에 실제로 붙여 본 높이와 파고듦), --install 은 weapon_data.js 까지 쓴다
+node tools/pipeline/validate_weapons.mjs [--file <json>] [--quiet] [--install]
 
 # 경기 카메라 크기로 보기 (검수 페이지 → PNG)
 node tools/pipeline/proof_shot.mjs --page weapons.html --q 'mode=lineup&team=jpn' --out /tmp/lineup.png
 node tools/pipeline/proof_shot.mjs --page weapons.html --q 'mode=team&team=kor' --q 'mode=team&team=kor&cam=near' --out /tmp/kor.png
-node tools/pipeline/proof_shot.mjs --page weapons.html --q 'mode=rig&heroes=guan_yu,zhuge_liang&pose=1&cam=near' --out /tmp/rig.png
 ```
 
-- GLB 약속: 긴 축 +Y, 넓은 면 +Z, 원점 = 메는 점, 몸에 닿는 면 z = 0(소품은 z ≥ 0), 삼각형 800 이하, 재질 `wpn_base` · `wpn_metal` · `wpn_tint`(팀 색을 곱하는 밝은 중성색). 질감 그림 없음(꼭짓점 색).
-- 붙이는 계산은 `lib/weapon_attach.js` (three 를 인자로 받는 순수 함수: `attachWeapon` · `tintWeapon` · `tintColor` · `sampleSurface`). 게임에 넣을 때 그대로 `src/gfx/chars/` 로 옮긴다.
-- 일요일(프리미엄)에 바꾸기: 같은 이름 `assets/props/weapon_<kind>.glb` 로 덮어쓰고(위 약속만 지키면 데이터는 그대로) `validate_weapons.mjs` → 검수 페이지.
+- GLB 약속: 긴 축 +Y, 넓은 면 +Z, 원점 = 가운데, 몸에 닿는 면 z = 0(소품은 z ≥ 0), 실제 크기 m(데이터의 scale 은 1). 노드 `half`(앞쪽 반, 재질 `wpn_base`)와 `tie`(팀 색 술 · 끈, 재질 `wpn_tint`), 그림 한 장(WebP, 아래 8줄은 흰 띠). 법선은 없다: 뒤쪽 반과 법선은 게임이 만든다(`src/gfx/chars/weapons.js` merge). 뒤쪽까지 세어 삼각형 800 이하.
+- 색을 고르는 약속: 가장 어두운 색도 외곽선의 먹색보다 밝게(`lift`), 골키퍼의 방패는 공처럼 보이지 않게 바탕보다 어둡게.
+- 옛 `tools/blender/props_weapons.py`(꼭짓점 색 8종)는 더 쓰지 않는다.
+
+## 소환물 (assets/props/<summonId>.glb)
+
+거북선 · 대포 · 말은 앞 단계의 것이고, 나머지 11종은 `tools/pipeline/props/` 에서 만든다: `build_a.py`(그림에서 두께를 준 것: 바위에 꽂힌 검 · 독수리 군기 · 매듭 · 용 칼), `build_b.py`(3D 로 받은 것을 줄이고 움직이는 조각으로 나눈 것: 석상 · 목마 · 전차 · 날틀), `build_c.py`(손으로 쌓은 것: 노 검 · 성벽 · 피라미드). 움직임과 자리는 `src/gfx/fx/summonstage.js` 의 표가 정한다: GLB 의 노드 이름이 곧 움직이는 조각의 이름이다.
 
 ## 붓글씨 글꼴 (FABLE_PLAN 5.1 의 10번 — 글꼴 파일)
 

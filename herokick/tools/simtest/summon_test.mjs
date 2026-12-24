@@ -1,4 +1,4 @@
-// tools/simtest/summon_test.mjs — 소환물 모델(거북선 · 대포 · 군마)과 말 타기의 약속 (ARCHITECTURE 20.19). 브라우저 없이 돈다.
+// tools/simtest/summon_test.mjs — 소환물 모델(거북선 · 대포 · 군마와 연출표를 따르는 11종)과 말 타기의 약속 (ARCHITECTURE 20.19). 브라우저 없이 돈다.
 // 진짜 GLB 의 노드 · 재질 이름으로 원본을 짓고 EntViews 를 돌린다. 그림은 그리지 않는다.
 // node tools/simtest/summon_test.mjs [herokick 폴더] [GLB 폴더]
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
@@ -28,4 +28,50 @@ const view = (e) => E.views.get(e.id); const node = (v, n) => { let r; v.obj.tra
   R.rideIn(W, W, i); ok('달려온 말이 선수 밑에 든다', i.back === 0 && Math.abs(i.side) < 1e-6 && i.k === 1);
   ok('걸음의 위상 0 = 앉는 틱, 보폭 = 달린 거리', R.rideGait(W, W) === 0 && Math.abs(R.rideGait(W + 60, W) * R.RIDE.stride - R.RIDE.speed) < 1e-9);
   const g = load('turtle_ship'); const box = new THREE.Box3().setFromObject(g); ok('거북선의 용머리가 sim 의 뱃머리(+2 m)를 앞지르지 않음', box.max.z - SHIP_BACK <= 2, (box.max.z - SHIP_BACK).toFixed(2) + ' m'); }
+// 연출표(summonstage.js)를 따르는 소환물 11종: 모델의 크기와 재질 수, 움직이는 조각의 이름, 나타나고 떠나는 자리가 튀지 않는지
+{ const { STAGE } = await imp('gfx/fx/summonstage.js'), { skinTemplate } = await imp('gfx/fx/summonskin.js'), roster = JSON.parse(fs.readFileSync(path.join(root, 'src/data/roster.json'), 'utf8'));
+  const info = (id) => { const b = fs.readFileSync(path.join(props, id + '.glb')), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); let tris = 0; for (const q of j.meshes) for (const r of q.primitives) tris += j.accessors[r.indices ?? r.attributes.POSITION].count / 3; return { kb: b.length / 1024, tris, tex: (j.textures || []).length }; };
+  let sum = 0; const ids = Object.keys(STAGE); ok('연출표의 소환물 11종', ids.length === 11, ids.join());
+  const HOW = { great_wall: ['saveWall'], great_pyramid: ['summonProp'], war_chariot: ['summonProp', 'mount'], ornithopter: ['mount'], gordian_knot: ['summonProp'], ramesses_colossus: ['summonProp'], trojan_horse: ['summonProp'] };
+  E.templates = new Map(ids.map((k) => { const g = load(k); skinTemplate(k, g); return [k, g]; }));
+  const fin = (o) => [o.position, o.rotation, o.scale].every((q) => [q.x, q.y, q.z].every(Number.isFinite)), at = (v) => { const p = new THREE.Vector3(); v.obj.updateWorldMatrix(true, true); let b = null; for (const n of ['sword', 'eagle', 'body', 'blade', 'root']) if (!b) b = node(v, n); (b || v.obj).getWorldPosition(p); return p; };
+  for (const id of ids) {
+    const q = info(id), sp = roster.summons.find((x) => x.id === id).usedBy[0]; sum += q.kb;
+    ok(id + ': 삼각형 8천 이하, 그림 한 장, 180 KB 이하', q.tris <= 8000 && q.tex === 1 && q.kb <= 180, `${Math.round(q.tris)} · ${q.kb.toFixed(0)} KB`);
+    for (const type of HOW[id] || ['summonProp']) {
+      m.ents = []; run(3); let good = true, step = 0, last = null;
+      const e = ent(type, id, sp, type === 'mount' ? { data: { rider: 3 } } : {}); m.ents = [e];
+      run(0.75, () => { const v = view(e); if (!v) return; if (!fin(v.obj)) good = false; });
+      const v = view(e), skins = []; v.obj.traverse((o) => { if (o.isMesh) skins.push(o); });
+      ok(`${id} ${type}: 재질마다 한 번에 그린다 (3번 이하), 자리는 늘 유한한 수`, good && fin(v.obj) && skins.length <= 3, `${skins.length}번`);
+      if (!HOW[id]) {                                                      // 날아가는 것: 서 있던 자리에서 이어서 떠난다
+        last = at(v); const w = ent('sweeper', id, sp, { data: { vx: 24, vz: 0 } }); m.ents = [w]; E.sync(m, 1); step = at(view(w)).distanceTo(last); m.ents = [w];
+        ok(`${id}: 나아가기 시작할 때 자리가 튀지 않음 (1.5 m 안)`, step < 1.5, step.toFixed(2) + ' m'); run(0.4, () => { w.px = w.x; w.x += 0.4; if (!fin(view(w).obj)) good = false; }); ok(`${id}: 나아가는 동안 자리는 늘 유한한 수`, good);
+      }
+      m.ents = []; run(2.5); ok(`${id} ${type}: 떠난 뒤 남는 것이 없음`, E.count === 0, String(E.count));
+    } }
+  ok('새 소환물 11종의 크기 합 1.35 MB 이하', sum <= 1382, (sum / 1024).toFixed(2) + ' MB');
+  E.templates = new Map(); const e = ent('summonProp', 'oar_sword', 'ganryu_cleave'); m.ents = [e]; run(0.3); ok('모델을 받지 못하면 도형 대역이 선다', !!view(e) && !view(e).rig && view(e).inner.children.length > 1, `${view(e).inner.children.length}조각`); m.ents = []; run(2); }
+// 미리 짜기: 경기 첫 프레임에만 땅속에 그리고 치운다. 낮은 화질은 연출표의 소환물만. 속이 빈 피라미드에 카메라가 들면 그리지 않는다
+{ const seg = () => {}, fx = { _cam: new THREE.Vector3(0, 3, -20), streak: { segment: seg }, rings: { ring: seg }, glow: {}, dust: {}, dustHex: '#C8B48A', spawn: seg, defense: null, ctx: { camera: null } };
+  for (const [name, size, want] of [['낮은 화질', 512, ['great_pyramid']], ['높은 화질', 2048, ['great_pyramid', 'turtle_ship']]]) {
+    const V = new EntViews(); V.templates = new Map(['great_pyramid', 'turtle_ship'].map((k) => [k, load(k)])); let n = 0;
+    V.warm({ renderer: { initTexture() {} }, precompile() { n++; } }, { textureMaxSize: size, shadows: size > 512 });
+    const deep = V.warmed.every((o) => o.obj.parent === V.group && o.obj.position.y < -20), k0 = V.group.children.length; V.draw(fx, m, 1, 0); const k1 = V.group.children.length; V.draw(fx, m, 1, 0.02);
+    ok(`미리 짜기 (${name}): 땅속에 한 프레임만`, n === want.length && deep && k0 === n && k1 === n && V.group.children.length === 0, `${n}가지 · ${k0} → ${k1} → ${V.group.children.length}`); }
+  E.templates = new Map([['great_pyramid', load('great_pyramid')]]); const e = ent('summonProp', 'great_pyramid', 'eternal_pyramid'); m.ents = [e]; run(0.8); const v = view(e), see = (x, y, z) => { fx._cam.set(x, y, z); for (let i = 0; i < 60; i++) { E.tick(1 / 60); E.draw(fx, m, 1, 10); } return v.obj.visible; };
+  v.cues.length = 0; v.puffT = 99; const out = see(0, 2, -9), inside = see(0, 1.2, 0), again = see(0, 2, -9); ok('피라미드: 밖에서는 보이고 카메라가 속에 들면 비킨다', out && !inside && again, [out, inside, again].join()); m.ents = []; run(2); E.templates = new Map(); }
+// 그리기까지 도는 한살이: 나타나고 · 나아가고 · 떠나는 동안 draw() 가 멈추지 않고, 휘두른 날의 빛줄기가 각지지 않는다 (한 조각 0.8 m 밑)
+{ const { STAGE } = await imp('gfx/fx/summonstage.js'), { skinTemplate } = await imp('gfx/fx/summonskin.js'), roster = JSON.parse(fs.readFileSync(path.join(root, 'src/data/roster.json'), 'utf8'));
+  const none = () => {}, pool = () => ({ brush: { color: none }, emit: none, segment: none, ring: none }), fx = { _cam: new THREE.Vector3(0, 3, -20), streak: pool(), rings: pool(), glow: pool(), dust: pool(), dustHex: '#C8B48A', decals: { addCrack: none }, shake: none, defense: null, ctx: { camera: null }, n: (q) => Math.max(1, Math.round(q)), opts: () => ({ dx: 0, dy: 0, dz: 0, scale: 1, world: false }) };
+  m.ball = { x: 6, y: 1, z: 0, hidden: false }; let now = 100;
+  for (const id of Object.keys(STAGE)) {
+    const g = load(id), sp = roster.summons.find((x) => x.id === id).usedBy[0], type = id === 'great_wall' ? 'saveWall' : id === 'ornithopter' ? 'mount' : 'summonProp'; skinTemplate(id, g); E.templates = new Map([[id, g]]);
+    let long = 0, n = 0, err = ''; const go = (sec) => run(sec, () => { now += 1 / 60; for (const v of E.views.values()) if (v.tq) fx.streak.segment = (x, y, z, X, Y, Z) => { n++; long = Math.max(long, Math.hypot(X - x, Y - y, Z - z)); }; try { E.draw(fx, m, 1, now); } catch (q) { err = err || q.message; } fx.streak.segment = none; });
+    const e = ent(type, id, sp, type === 'mount' ? { data: { rider: 3 } } : {}); m.ents = [e]; go(0.7);
+    if (type === 'summonProp' && id !== 'great_pyramid' && id !== 'war_chariot' && id !== 'trojan_horse') { const w = ent('sweeper', id, sp, { data: { vx: 24, vz: 0 } }); m.ents = [w]; for (let i = 0; i < 24; i++) { go(1 / 60); w.t = i + 1; w.px = w.x; w.x += 0.4; } }
+    m.ents = []; go(2.5);
+    const arc = id === 'oar_sword' || id === 'dragon_blade'; ok(`${id}: 그리기까지 한살이${arc ? ', 날의 빛줄기 한 조각 0.8 m 밑' : ''}`, !err && E.count === 0 && (!arc || (n > 40 && long < 0.8)), err || (arc ? `${n}조각 · ${long.toFixed(2)} m` : ''));
+  }
+  delete m.ball; E.templates = new Map(); }
 console.log(bad ? `실패 ${bad}` : '모두 통과'); process.exit(bad ? 1 : 0);

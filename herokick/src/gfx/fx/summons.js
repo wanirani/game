@@ -8,6 +8,7 @@ import * as THREE from '../three.js';
 import { loadGLB } from '../gltf.js';
 import { col } from './elements.js';
 import { rigSummon, HORSE_COAT } from './summonrig.js';
+import { skinTemplate, cloneSkin } from './summonskin.js';
 import { RIDE_POINT } from '../ride.js';
 import { fitMap } from '../chars/lite.js';
 import { whiteMap } from './walls.js';
@@ -174,7 +175,10 @@ export function buildSummon(summonId, c1, c2, templates, { team, specialId } = {
   const tpl = templates && templates.get(summonId);
   if (tpl) {
     // 노드 이름이 있는 모델은 색(팀 · 말 털)과 움직임을 얻는다 (summonrig.js). 재질은 이 개체만의 것 — 비치기 · 치우기가 듣는다
-    const rig = rigSummon(summonId, tpl.clone(true), { glow: c1, team, coat: HORSE_COAT[specialId], oneHand: RIDE_POINT.has(specialId) });
+    // 받을 때 엮어 둔 모델은 재질마다 한 번에 그린다 (summonskin.js)
+    const sk = tpl.userData.skin ? cloneSkin(tpl.userData.skin) : null;
+    const rig = rigSummon(summonId, sk ? sk.root : tpl.clone(true), { glow: c1, team, coat: HORSE_COAT[specialId], oneHand: RIDE_POINT.has(specialId) });
+    if (sk) rig.free = sk.free;
     obj.add(rig.root);
     return { obj, mats: rig.mats, rig, fromGlb: true };
   }
@@ -200,6 +204,7 @@ export async function loadSummonTemplates(ids) {
   await Promise.all((ids || []).map(async (id) => {
     let g = null;
     try { g = await loadGLB('props/' + id + '.glb'); } catch { g = null; }
+    if (g && g.scene) { try { skinTemplate(id, g.scene); } catch { /* 엮지 못하면 조각마다 그린다 */ } }
     out.set(id, g && g.scene ? g.scene : null);
   }));
   return out;

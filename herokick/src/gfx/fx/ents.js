@@ -16,6 +16,8 @@ import { Trail } from './trails.js';
 import { buildWall, WALL_MOTION, whiteMap } from './walls.js';
 import { buildShip, SHIP_BOX, SHIP_BOXES } from './ship.js';
 import { SHIP_BACK } from '../camera/shots.js';
+import { STAGE, RUN_OUT, EYES, emitCue, emitPlough } from './summonstage.js';
+import { makeBlobShadow } from '../chars/outline.js';
 
 const BALL_R = BALANCE.ball.radius;
 
@@ -66,6 +68,7 @@ const _c = new THREE.Vector3();
 const _l = new THREE.Vector3();
 const _p = new THREE.Vector3();
 const _dir = { x: 0, y: 0, z: 0 };
+const _tip = new THREE.Vector3(), _tb = new THREE.Vector3(), _tq = new THREE.Quaternion();
 const BLAST = { dir: _dir };
 const HOOF = Object.freeze({ scale: 1.2, time: 'world' });
 const _in = { back: 0, side: 0, k: 1 };
@@ -81,11 +84,22 @@ export const WALL_CLEAR = Object.freeze({ near: 8, screen: 0.13, behind: 0.4, to
 /** 쏘고 나면 제자리에서 반동하는 소환물: 날아가는 sweeper 는 포격 빛으로 그리고, 서 있던 것은 'fire' 로 붙잡는다 */
 const FIRES = new Set(['grand_cannon']);
 /** 모델이 있는 큰 소환물의 실제 몸 (개체 자리 기준 상자들) */
-const SOLID = Object.freeze({
+const SOLID = {
   turtle_ship: SHIP_BOXES,
   grand_cannon: [[-0.7, 0, -0.5, 0.7, 1.2, 1.0], [-0.26, 1.2, -1.2, 0.26, 1.75, 1.95]].map((b) => new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5]))),
-});
+};
+/** 공을 뒤쫓는 동안의 몸 (서 있을 때와 모양이 다른 것: 깃대를 떠난 독수리 · 바위에서 뽑힌 검) */
+const CHASE = {};
+for (const id in STAGE) if (STAGE[id].chase) CHASE[id] = STAGE[id].chase.map((b) => new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5])));
+/** 속이 빈 큰 물건: 격돌 카메라가 속에 들면 그동안 그리지 않는다 (겹겹의 옅은 면이 화면을 뿌옇게 덮는다) */
+const HOLLOW = {};
+for (const id in STAGE) if (STAGE[id].hollow) HOLLOW[id] = STAGE[id].hollow.map(([r, y0, y1]) => new THREE.Box3(new THREE.Vector3(-r, y0, -r), new THREE.Vector3(r, y1, r)));
+for (const id in STAGE) if (STAGE[id].solid) SOLID[id] = STAGE[id].solid.map((b) => new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5])));
 const HIDE_SUMMON = new Set(['ramesses_colossus']);     // 수비 필살기의 그림이 대신하는 소환물
+/** 수비 필살기의 그림(defensefx.js)이 놓고 움직이는 도형을 진짜 모델의 조각으로 바꾼다: 기술 → [도형 이름, 소환물, 노드, 배율] */
+const REAL_PART = Object.freeze({ colossus_step: ['foot', 'ramesses_colossus', 'foot', 1.75], queens_chariot: ['wheel', 'war_chariot', 'wheel_l', 1.9] });
+/** 진짜 소환물이 같은 자리에 서므로 뺄 대역 도형: 기술 → [도형 이름, 소환물]. 모델을 받지 못했으면 대역이 그대로 남는다 */
+const REAL_OVER = Object.freeze({ great_wall_save: ['rampart', 'great_wall'], eternal_pyramid: ['pyramid', 'great_pyramid'] });
 
 /**
  * 개체(중심 c, 반지름 r)가 카메라 cam 에서 보는 점 look 까지를 가리는가.
@@ -143,6 +157,22 @@ function boxDist(o, lb, p) {
 /** 등장 물보라 · 먼지의 자리: 몸의 반너비 · 반길이 · 뒤로 물린 만큼 (m). color null = 그 바닥의 먼지 색 */
 const HULL_PUFF = { turtle_ship: { wide: 1.7, long: 3.6, back: SHIP_BACK, color: '#DDF1FA' }, grand_cannon: { wide: 1.1, long: 1.7, back: 0, color: null } };
 
+const castShadow = (o) => { if (o.isMesh && !(o.material.isMeshBasicMaterial)) o.castShadow = true; };
+
+/** 원본의 노드 하나를 그 원점(축)에 놓인 모습으로 떼어 낸다 → { obj, mats } | null. 재질은 이 조각만의 것 */
+function realPart(tpl, [, , name, k]) {
+  const node = tpl.getObjectByName(name);
+  if (!node) return null;
+  const obj = node.clone(true), mats = [];
+  obj.position.set(0, 0, 0); obj.scale.setScalar(k);
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone(); o.material.transparent = true; o.material.depthWrite = true;
+    mats.push(o.material);
+  });
+  return { obj, mats };
+}
+
 export class EntViews {
   constructor() {
     this.group = new THREE.Group();
@@ -155,24 +185,34 @@ export class EntViews {
     this.dt = 0;
     this.players = null;
     this.cam = new THREE.Vector3();   // 지난 프레임의 카메라
-    this.warmed = [];                 // 셰이더를 미리 짜 둔 소환물 (그리지 않는다)
+    this.warmed = [];                 // 셰이더를 미리 짜 둔 소환물 (첫 프레임에만 땅속에 그린다)
+    this.warmShow = 0;
+    this.shadows = false;             // 이 화질이 그림자를 그리는가. 아니면 바닥에 옅은 그늘을 깐다
+    this.alpha = 1;
   }
 
   /**
    * 경기 첫 프레임: 이 경기에 나올 소환물의 그림을 화질에 맞춰 줄여 GPU 에 올리고 셰이더를 짜 둔다 (컷인 도중에 끊기지 않게 — 17.3절).
-   * 낮은 화질은 셰이더를 미리 짜지 않는다: 프로그램 수의 몫(17.2절)이 빠듯하고 그 셰이더는 짧다
+   * 낮은 화질은 거북선 · 대포 · 군마의 셰이더를 미리 짜지 않는다: 프로그램 수의 몫(17.2절)이 빠듯하고 그 셰이더는 짧다
    */
   warm(stage, quality) {
     if (!this.templates || !this.templates.size || !stage) return;
     const max = (quality && quality.textureMaxSize) || 2048, r = stage.renderer;
+    this.shadows = !!(quality && quality.shadows);
     for (const t of fitSummons(this.templates, max)) { try { r.initTexture(t); } catch { /* 처음 그릴 때 올린다 */ } }
-    for (const o of this.warmed) for (const mat of o.mats) mat.dispose();
+    for (const o of this.warmed) { this.group.remove(o.obj); if (o.rig && o.rig.free) o.rig.free(); for (const mat of o.mats) mat.dispose(); }
     this.warmed.length = 0;
-    if (max < 1024 || typeof stage.precompile !== 'function') return;
+    if (typeof stage.precompile !== 'function') return;
     for (const [id, tpl] of this.templates) {
-      if (!tpl) continue;
+      if (!tpl || (max < 1024 && !STAGE[id])) continue;      // 연출표의 열한 가지는 셰이더를 같이 쓴다: 낮은 화질에서도 미리 짠다
       const o = buildSummon(id, '#FFFFFF', '#FFFFFF', this.templates);
+      if (this.shadows) o.obj.traverse(castShadow);
       stage.precompile(o.obj);
+      // 경기 첫 프레임에 한 번, 땅속에 아주 작게 진짜로 그린다: 그림 칩은 처음 그릴 때에야 셰이더를 마저 짜고 꼭짓점을 받는다
+      o.obj.position.y = -40; o.obj.scale.setScalar(0.01);
+      o.obj.traverse((q) => { q.frustumCulled = false; });
+      this.group.add(o.obj);
+      this.warmShow = 2;
       this.warmed.push(o);                 // 재질을 치우면 짠 프로그램도 같이 사라진다: 다음 경기까지 들고 있는다
     }
   }
@@ -202,7 +242,13 @@ export class EntViews {
     if (!look.mesh) return v;
     let obj;
     let kind = look.mesh;
+    const real = !!(e.summon && this.templates && this.templates.get(e.summon)), stg = real ? STAGE[e.summon] || null : null;
     if (kind.startsWith('summonOr:')) kind = e.summon && !(e.type === 'sweeper' && this._fires(e.summon)) ? 'summon' : kind.slice(9);
+    if (stg && e.type === 'sweeper' && !stg.sweep) {      // 서 있는 소환물이 보내는 힘 (햇살 · 칼빛): 모델 없이 빛줄기로만 그린다
+      v.kind = 'strike'; v.stg = stg; v.role = 'sweep'; v.trail = null;
+      this._start(v, e);
+      return v;
+    }
     if ((e.type === 'wall' || e.type === 'saveWall') && e.summon) kind = 'summon';
     switch (kind) {
       case 'wall': {
@@ -237,6 +283,12 @@ export class EntViews {
         v.inner = s.obj;
         if (v.rig && e.summon === 'turtle_ship') s.obj.position.z = -SHIP_BACK;      // 대역의 배와 같은 자리: 공이 늘 용의 입 앞에 (ship.js)
         for (const mat of s.mats) v.mats.push(mat);
+        if (this.shadows) s.obj.traverse(castShadow);
+        if (stg && v.rig) {
+          v.stg = stg;
+          v.role = e.type === 'sweeper' ? 'sweep' : e.type === 'mount' && stg.mount ? 'mount' : 'prop';
+          this._start(v, e);
+        }
         break;
       }
       case 'mount': obj = new THREE.Mesh(geo('box'), lambert(v.c1, 1)); break;
@@ -259,6 +311,7 @@ export class EntViews {
       obj.updateMatrixWorld(true);
       _box.setFromObject(obj).getBoundingSphere(_sph);
       v.bs = { y: _sph.center.y, r: Math.max(0.5, _sph.radius) };
+      if (v.rig && !v.stg) v.foot = [(_box.max.x - _box.min.x) * 0.4, (_box.max.z - _box.min.z) * 0.42, (_box.max.z + _box.min.z) / 2];      // 그늘의 반지름과 가운데
       if (v.wall) { _box.min.set(-(e.sx || 7) / 2, 0, -0.5); _box.max.set((e.sx || 7) / 2, e.sy || 3.2, 0.5); v.wall.grow = 0; }
       v.lbox = WALL_TYPES.includes(e.type) ? _box.clone().applyMatrix4(_inv.copy(obj.matrixWorld).invert()) : null;
     }
@@ -266,8 +319,27 @@ export class EntViews {
     return v;
   }
 
+  /** 연출표(summonstage.js)를 따르는 소환물의 첫 준비: 시계 · 놓기 · 달린 거리의 시작점 */
+  _start(v, e) {
+    v.c = { u: 0, s: 0, W: 1, h: -1, q: 0, d: 0, out: 0, time: this.time, dt: 0, speed: 0, run: 0 };
+    v.o = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, s: 1, a: 1, glow: -1, shade: null, tip: null, lead: null, plough: null, ray: null, side: 0, gust: false };
+    v.age = 0; v.hT = 0; v.saw = false; v.done = new Set(); v.cues = []; v.fresh = true; v.ma = 1;
+    v.cue = (name, x, y, z, k = 1) => {
+      if (v.done.has(name)) return;
+      v.done.add(name);
+      if (!v.fresh && v.cues.length < 16) v.cues.push([name, x, y, z, k]);        // 도중부터 보는 다시보기에서는 지난 일을 한꺼번에 터뜨리지 않는다
+    };
+    if (e.type !== 'sweeper') return;
+    const vx = (e.data && e.data.vx) || 0, vz = (e.data && e.data.vz) || 0, V = Math.hypot(vx, vz);
+    v.V = V || 24;
+    v.ox = e.x - (vx * (e.t || 0)) / 60; v.oz = e.z - (vz * (e.t || 0)) / 60;
+  }
+
   /** 모델이 있는 포격 소환물인가 (대역 도형은 예전대로 함께 날아간다) */
   _fires(summon) { return FIRES.has(summon) && !!(this.templates && this.templates.get(summon)); }
+
+  /** 공을 보낸 뒤에도 제자리에 남는 소환물인가 (대포 · 바위 · 깃대 · 매듭 · 거상) */
+  _stays(summon) { return this._fires(summon) || !!(STAGE[summon] && STAGE[summon].hold && this.templates && this.templates.get(summon)); }
 
   /** 같은 주인 · 같은 소환물의 sweeper 가 떠났다: 서 있던 것을 갈아 낸다 */
   _swept(v, ents) { return v.type === 'summonProp' && ents.some((q) => q.type === 'sweeper' && q.summon === v.e.summon && q.owner === v.e.owner); }
@@ -276,6 +348,12 @@ export class EntViews {
   startOf(ev, m, cam, out) {
     out.x = ev.x; out.z = ev.z;
     const e = m && m.ents ? m.ents.find((q) => q.id === ev.ent) : null, p = e && e.type === 'mount' && e.data ? m.players[e.data.rider] : null;
+    const spot = this.templates && this.templates.get(ev.summon) && STAGE[ev.summon] ? STAGE[ev.summon].spot : null;
+    if (spot) {                                   // 연출이 있는 소환물: 영웅 둘레에 정해 둔 자리
+      const s = Math.sin(ev.yaw || 0), c = Math.cos(ev.yaw || 0), f = spot[1] + STAGE[ev.summon].back;
+      out.x += s * f + c * spot[0]; out.z += c * f - s * spot[0];
+      return out;
+    }
     if (!p || !p.act || !(this.templates && this.templates.get(e.summon)) || e.summon !== 'war_horse') return out;
     rideIn(0, p.act.windup || 1, _in);
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), l = _in.side * rideSide(cam, p.x, p.z, p.yaw);
@@ -329,9 +407,61 @@ export class EntViews {
     v.alpha = 1 - clamp((t - R.fade[0]) / (R.fade[1] - R.fade[0]), 0, 1);
   }
 
+  /** 연출표의 시계: 부른 선수의 상태 시계에서 (히트스톱 · 슬로 · 다시보기에서 함께 멈춘다). 그의 상태를 모르면 나타난 뒤 흐른 시간으로 */
+  _clock(v, alpha) {
+    const c = v.c, e = v.e, p = this.players ? this.players[e.owner] : null, a = p && p.act;
+    c.time = this.time; c.dt = this.dt; c.speed = v.spd || 0;
+    if (v.role === 'sweep') { c.d = (v.x - v.ox) * Math.sin(v.yaw) + (v.z - v.oz) * Math.cos(v.yaw); c.q = Math.max(0, c.d / v.V); c.u = 1; c.h = c.q; c.out = v.stage === 'leave' ? clamp(v.st / this._leaveSec(v), 0, 1) : 0; return c; }
+    if (v.stage === 'fire') { c.u = 1; c.h = v.st; return c; }
+    if (v.dying >= 0) { c.out = v.run >= 0 ? clamp(v.run / RUN_OUT, 0, 1) : clamp(v.st / this._leaveSec(v), 0, 1); return c; }
+    if (p && p.state === 'special' && a && a.id === e.specialId) {
+      v.saw = true;
+      c.W = Math.max(1, a.windup || 1) / 60; c.s = Math.max(0, p.stateTick - (1 - alpha) * (p.ts ?? 1)) / 60;
+    } else if (v.saw) c.s = Math.max(c.s, c.W);
+    else { c.W = 0.6; c.s = v.age; }
+    c.u = clamp(c.s / c.W, 0, 1);
+    c.h = c.u >= 1 ? v.hT : -1;
+    c.run = (c.s - c.W) * (v.role === 'mount' ? RIDE.speed : BALANCE.special.defense.rush.speed);
+    return c;
+  }
+
+  _leaveSec(v) { return (v.stg && v.stg.leave) || SUMMON_MOTION.leave.sec; }
+
+  /** 연출표대로 놓는다: 영웅의 자리(H)를 기준으로 */
+  _staged(v, alpha) {
+    const c = this._clock(v, alpha), o = v.o, g = v.stg, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+    o.x = o.y = o.z = o.yaw = o.pitch = o.roll = 0; o.s = o.a = 1; o.glow = -1; o.tip = o.lead = o.plough = o.ray = null; o.side = 0; o.gust = false;
+    if (v.kind === 'strike') { v.hx = v.ox + fx * g.back; v.hz = v.oz + fz * g.back; return; }
+    const n = v.rig.nodes, back = v.run >= 0 || v.role === 'mount' ? 0 : g.back;
+    if (v.run >= 0) g.run(n, c, o, v.cue); else g[v.role](n, c, o, v.cue);
+    v.fresh = false;
+    const bx = v.role === 'sweep' ? v.ox : v.x, bz = v.role === 'sweep' ? v.oz : v.z;
+    v.hx = bx + fx * back; v.hz = bz + fz * back;
+    v.obj.position.set(v.hx + fx * o.z + fz * o.x, (v.y || 0) + o.y, v.hz + fz * o.z - fx * o.x);
+    v.obj.rotation.set(o.pitch, v.yaw + o.yaw, o.roll, 'YXZ');
+    v.obj.scale.setScalar(Math.max(1e-3, o.s));
+    if (o.glow >= 0) v.rig.glow(o.glow);
+  }
+
+  /** 탄 선수의 자리 (타고 있는 동안) → 알 수 있었는가 */
+  _under(v, alpha) {
+    const e = v.e, p = this.players && e.data && e.data.rider >= 0 ? this.players[e.data.rider] : null;
+    if (!p || p.state !== 'special' || !p.act || p.act.archetype !== 'ride') return false;
+    v.x = p.tp ? p.x : p.px + (p.x - p.px) * alpha; v.z = p.tp ? p.z : p.pz + (p.z - p.pz) * alpha; v.y = 0; v.yaw = p.yaw;
+    return true;
+  }
+
   _place(v, alpha) {
     const o = v.obj;
     const e = v.e;
+    if (v.stg) {
+      if (v.dying < 0 && !(v.role === 'mount' && this._under(v, alpha))) {
+        const px = e.px ?? e.x, pz = e.pz ?? e.z;
+        v.x = px + (e.x - px) * alpha; v.y = v.type === 'saveWall' ? 0 : e.y || 0; v.z = pz + (e.z - pz) * alpha; v.yaw = e.yaw || 0;
+      }
+      this._staged(v, alpha);
+      return;
+    }
     if (v.rig && v.type === 'mount' && (v.dying >= 0 ? v.run >= 0 : this._ridden(v, alpha))) {
       o.position.set(v.x, 0, v.z);
       o.rotation.y = v.dying >= 0 ? v.rotY : v.yaw;
@@ -382,21 +512,22 @@ export class EntViews {
     for (const [id, v] of this.views) {
       if (v.mark === mark) continue;
       // 소환물은 퇴장 곡선을 마저 보인다
-      if (v.kind === 'summon' && v.dying < 0) {
+      if ((v.kind === 'summon' || v.kind === 'strike') && v.dying < 0) {
         const swept = this._swept(v, ents);
-        if (swept && !this._fires(v.e.summon)) { this._drop(v); this.views.delete(id); continue; }      // 거북선: 같은 배가 돌격한다 — 두 척이 보이지 않게
+        if (swept && !this._stays(v.e.summon)) { this._drop(v); this.views.delete(id); continue; }      // 거북선: 같은 배가 돌격한다 — 두 척이 보이지 않게
         v.dying = 0;
         if (v.ridden) { v.run = 0; v.rotY = v.yaw; v.u = v.u || 0; }                                                    // 탔던 말: 주인을 내려 주고 달려 나간다
-        if (swept) { v.stage = 'fire'; v.st = 0; v.blast = true; }                                                      // 대포: 쏘고 제자리에서 반동한 뒤 퇴장
+        if (v.stg && v.stg.runs) v.run = 0;                                                                            // 전차 · 날틀: 앞으로 달려(날아) 나간다
+        if (swept) { v.stage = 'fire'; v.st = 0; v.blast = this._fires(v.e.summon); }                                                      // 대포: 쏘고 제자리에서 반동한 뒤 퇴장
         else if (v.stage !== 'leave') { v.stage = 'leave'; v.st = 0; }
       }
       if (v.stage === 'fire') {
-        if (v.st >= (v.act && v.act.hold ? v.act.hold : 0.85)) { v.stage = 'leave'; v.st = 0; }
+        if (v.st >= (v.stg ? v.stg.hold : v.act && v.act.hold ? v.act.hold : 0.85)) { v.stage = 'leave'; v.st = 0; }
         this._place(v, alpha); continue;
       }
       if (v.wall && v.dying < 0) v.dying = 0;                       // 방벽: 조각이 흩어지는 동안
       if (v.wall && v.dying < WALL_MOTION.shatter) { this._place(v, alpha); continue; }
-      if (!v.wall && v.dying >= 0 && (v.run >= 0 ? v.run < RIDE.run.sec : v.st < SUMMON_MOTION.leave.sec)) { this._place(v, alpha); continue; }
+      if (!v.wall && v.dying >= 0 && (v.run >= 0 ? v.run < (v.stg ? RUN_OUT : RIDE.run.sec) : v.st < this._leaveSec(v))) { this._place(v, alpha); continue; }
       this._drop(v);
       this.views.delete(id);
     }
@@ -408,6 +539,14 @@ export class EntViews {
     this.dt = rdt;
     for (const v of this.views.values()) {
       if (v.stage) v.st += rdt;
+      if (v.stg) {
+        v.age += wdt;
+        if (v.c.u >= 1) v.hT += rdt;
+        const go = v.role === 'mount' ? RIDE.speed : v.role === 'sweep' ? 0.6 * v.V : BALANCE.special.defense.rush.speed;
+        if (v.run >= 0) { v.run += wdt; v.c.run += go * wdt; }
+        if (v.dying >= 0 && (v.run >= 0 || v.role === 'sweep')) { v.x += Math.sin(v.yaw) * go * wdt; v.z += Math.cos(v.yaw) * go * wdt; }      // 떠나는 동안에도 가던 길을 간다
+        continue;
+      }
       if (v.rig) {
         // 바닥을 가는 빠르기 (m/s): 이번 틱에 옮겨진 거리. 사라지는 중이면 서 있다
         const e = v.e, go = v.dying < 0 ? Math.hypot(e.x - (e.px ?? e.x), e.z - (e.pz ?? e.z)) * 60 : 0;
@@ -425,13 +564,17 @@ export class EntViews {
   /** 고리 · 줄기로 바로 그리는 개체와 꼬리 (update 안, 풀을 비운 뒤) */
   draw(fx, m, alpha, wtime) {
     const cam = this.cam.copy(fx._cam);
+    if (this.warmShow > 0 && --this.warmShow === 0) for (const o of this.warmed) this.group.remove(o.obj);
     const director = fx.ctx && fx.ctx.camera;
     const look = director && director.target && director.target.isVector3 ? director.target : null;
     const k = Math.min(1, this.dt * OCCLUDE.speed);
+    if (fx.defense) this._realParts(fx.defense);
     for (const v of this.views.values()) {
       const e = v.e;
+      if (v.stg) { this._drawStaged(v, fx, m, cam, k, wtime, director && director.shot === 'flight', look); continue; }
       // 거상 전체를 세우면 원 안의 상대가 다 가린다 (7 m). 내려찍는 발은 defensefx.js 가 상대 위에 그린다
       if (v.obj && v.obj.visible && HIDE_SUMMON.has(e.summon) && fx.defense && fx.defense.owns(e)) v.obj.visible = false;
+      if (!this.shadows && v.foot) this._blob(v, v.obj, v.obj.visible && v.fade > 0.3 && v.obj.position.y > -1, v.foot[2], v.foot, v.obj.rotation.y);
       if (v.blast) {                                  // 대포가 쏜 순간: 포구의 불 · 앞으로 뿜는 연기 · 바퀴가 밀린 흙먼지
         v.blast = false;
         _dir.x = Math.sin(v.yaw); _dir.z = Math.cos(v.yaw);
@@ -487,6 +630,134 @@ export class EntViews {
     }
   }
 
+  /** 연출표를 따르는 소환물의 한 프레임: 진하기 · 바닥의 일 · 꼬리 · 그늘 · 햇살 */
+  _drawStaged(v, fx, m, cam, k, wtime, flight, look) {
+    const o = v.o, g = v.stg, sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
+    if (v.kind === 'strike') { if (g.beam) this._beam(v, fx, m, cam, wtime); else this._slash(v, fx, cam); return; }
+    const obj = v.obj, own = HIDE_SUMMON.has(v.e.summon) && fx.defense && fx.defense.owns(v.e);
+    if (own) { obj.visible = false; v.cues.length = 0; return; }        // 거상 전체를 세우면 원 안의 상대가 다 가린다: 내려찍는 발만 (_realParts)
+    // 비치기: 벽은 벽의 자로, 나머지는 몸 상자로. 탈것은 주인공이라 비치지 않는다
+    const want = v.role === 'mount' || v.run >= 0 ? 1 : v.lbox ? this._wallWant(v, cam, look, m, flight) : SOLID[v.e.summon] ? this._shipWant(v, cam, m) : HOLLOW[v.e.summon] && HOLLOW[v.e.summon].some((x) => boxDist(obj, x, cam) < 0.35) ? 0 : 1;
+    v.fade += (want - v.fade) * k;
+    if (Math.abs(v.fade - want) < 0.01) v.fade = want;
+    const a = clamp(o.a, 0, 1) * v.fade * (g.ghost || 1);
+    if (Math.abs(a - v.ma) > 1e-3) {
+      if (!v.base) v.base = v.mats.map((mat) => ({ mat, opacity: mat.opacity }));
+      for (const b of v.base) b.mat.opacity = b.opacity * a;
+      v.ma = a;
+    }
+    obj.visible = a > 0.01;
+    for (let i = 0; i < v.cues.length; i++) { const q = v.cues[i]; emitCue(fx, q[0], v.hx + sy * q[3] + cy * q[1], q[2], v.hz + cy * q[3] - sy * q[1], q[4], v.c1, v.c2); }
+    v.cues.length = 0;
+    if (v.dying < 0 && wtime > v.puffT) {
+      v.puffT = wtime + 1 / 60;
+      if (o.plough !== null) emitPlough(fx, v.hx + sy * o.plough + cy * o.side, v.hz + cy * o.plough - sy * o.side, sy, cy, v.c1);
+      if (v.role !== 'sweep' && g.runs && !o.gust && v.c.u > 0.1) emitPlough(fx, obj.position.x - sy * 0.8, obj.position.z - cy * 0.8, sy * 0.5, cy * 0.5, v.c1);
+      if (o.gust && Math.random() < 0.5) { brush(fx.dust, fx.dustHex, 1, 0.5, 0.3, 1.1, SHAPE.dot, 2, 0.4, true, true, 0.4); const t = Math.random() * 7; fx.dust.emit(obj.position.x + Math.cos(t), 0.1, obj.position.z + Math.sin(t), Math.cos(t) * 4, 0.4, Math.sin(t) * 4); }
+    }
+    if (o.tip !== null && !v.tq) {                                 // 휘두르는 날 끝의 빛줄기. 흰빛에 가까운 원소는 눌러서 판자처럼 보이지 않게
+      const c = v.c1.clone(); c.multiplyScalar(Math.min(1, 0.42 / Math.max(0.01, 0.3 * c.r + 0.59 * c.g + 0.11 * c.b)));
+      v.trail = new Trail(96); v.trail.style(0.24, 0.4, c, c); v.tq = new THREE.Quaternion(); v.tp = new THREE.Vector3(); v.tt = -1;
+    }
+    if (v.trail) {
+      const tip = o.tip !== null || o.lead !== null;
+      if (o.tip !== null) {
+        _p.set(0, o.tip, 0).applyQuaternion(obj.quaternion).add(obj.position);
+        if (v.dying < 0) this._sweepTip(v, o.tip, wtime);
+      } else if (o.lead !== null) _p.copy(obj.position); else { v.trail.reset(); v.tt = -1; }
+      if (tip && v.dying < 0) { v.trail.push(_p.x, _p.y, _p.z, wtime); if (o.tip !== null) this._arc(v.trail, fx.streak, cam, wtime, v.fade); else v.trail.draw(fx.streak, cam, wtime, _p.x, _p.y, _p.z); }
+    }
+    if (o.ray && v.dying < 0) {                                       // 물건 뒤(카메라 반대쪽)에 선 빛기둥
+      const [y0, y1, w, q] = o.ray, dx = obj.position.x - cam.x, dz = obj.position.z - cam.z, l = 0.5 / (Math.hypot(dx, dz) || 1), x = obj.position.x + dx * l, z = obj.position.z + dz * l, f = q * (0.9 + 0.1 * Math.sin(this.time * 31)), c = v.c1;
+      fx.streak.segment(x, y0, z, x, y1, z, w * 1.9, c.r * 0.22 * f, c.g * 0.22 * f, c.b * 0.22 * f, cam);
+      fx.streak.segment(x, y0, z, x, y1, z, w * 0.8, c.r * 0.5 * f, c.g * 0.5 * f, c.b * 0.5 * f, cam);
+    }
+    // 그림자를 그리지 않는 화질: 바닥에 붙은 옅은 그늘 (영웅의 발밑 그늘과 같은 모양)
+    if (!this.shadows && o.shade) this._blob(v, obj, obj.visible && a > 0.3 && o.y > -3, o.pitch > 1 ? o.shade[1] : 0, o.shade, v.yaw + o.yaw);      // 누워 나는 긴 물건은 몸의 가운데가 앞에 있다
+  }
+
+  /** 한 프레임에 크게 도는 날: 지난 자세에서 지금까지를 잘게 나누어 꼬리에 넣는다 (빛줄기가 각지지 않게) */
+  _sweepTip(v, tip, t) {
+    const o = v.obj, far = 2 * tip * Math.sin(v.tq.angleTo(o.quaternion) / 2) + v.tp.distanceTo(o.position), n = v.tt >= 0 && t - v.tt < 0.1 ? Math.min(18, Math.ceil(far / 0.32)) : 0;
+    for (let i = 1; i < n; i++) {
+      const k = i / n;
+      _tip.set(0, tip, 0).applyQuaternion(_tq.slerpQuaternions(v.tq, o.quaternion, k)); _tb.lerpVectors(v.tp, o.position, k);
+      v.trail.push(_tip.x + _tb.x, _tip.y + _tb.y, _tip.z + _tb.z, v.tt + (t - v.tt) * k);
+    }
+    v.tq.copy(o.quaternion); v.tp.copy(o.position); v.tt = t;
+  }
+
+  /** 날의 빛줄기: 마디 하나는 꼬리가 어둡고 머리가 밝으므로(particles.js) 양쪽에서 한 번씩 그려 이음매 없이 잇는다 */
+  _arc(t, streak, cam, now, f) {
+    let j = -1, bj = 0;
+    for (let k = 0; k < t.count; k++) {
+      const i = (t.head - 1 - k + t.n) % t.n, u = 1 - (now - t.t[i]) / t.len, b = u * u * f, c = t.c1;
+      if (u <= 0) break;
+      if (j >= 0) {
+        streak.segment(t.x[i], t.y[i], t.z[i], t.x[j], t.y[j], t.z[j], t.w * u, c.r * bj, c.g * bj, c.b * bj, cam);
+        streak.segment(t.x[j], t.y[j], t.z[j], t.x[i], t.y[i], t.z[i], t.w * u, c.r * b, c.g * b, c.b * b, cam);
+      }
+      j = i; bj = b;
+    }
+  }
+
+  /** 바닥에 붙은 옅은 그늘: 보이는가 · 가운데가 앞으로 치우친 거리 · [반너비, 반길이] · 도는 각 */
+  _blob(v, obj, on, mid, r, yaw) {
+    if (!v.blob) { v.blob = makeBlobShadow(); this.group.add(v.blob); }
+    const q = 1 / 0.42, b = v.blob;
+    b.visible = on;
+    b.position.set(obj.position.x + Math.sin(v.yaw) * mid, 0.035, obj.position.z + Math.cos(v.yaw) * mid);
+    b.rotation.y = yaw; b.scale.set(r[0] * q, 1, r[1] * q);
+  }
+
+  /** 거상의 눈에서 뻗은 햇살이 공의 뒤 바닥을 쓸고 간다 (sweeper 의 자리 = 햇살이 닿은 자리) */
+  _beam(v, fx, m, cam, wtime) {
+    let st = null;
+    for (const w of this.views.values()) if (w.role === 'prop' && w.obj && w.e.summon === v.e.summon && w.e.owner === v.e.owner) st = w;
+    const c = this._clock(v, 1), f = (1 - c.out) * clamp(c.q / 0.05, 0, 1);
+    if (!st || f <= 0) return;
+    st.obj.updateWorldMatrix(true, false);
+    _p.set(EYES.x, EYES.y, EYES.z).applyMatrix4(st.obj.matrixWorld);
+    const s = Math.sin(v.yaw), k = Math.cos(v.yaw), x = v.x + s * 1.5, z = v.z + k * 1.5, a = v.c1, fl = 0.85 + 0.15 * Math.sin(this.time * 47);
+    fx.streak.segment(_p.x, _p.y, _p.z, x, 0.1, z, 0.95, a.r * 0.22 * f, a.g * 0.22 * f, a.b * 0.22 * f, cam);
+    fx.streak.segment(_p.x, _p.y, _p.z, x, 0.1, z, 0.34, a.r * 0.8 * f * fl, a.g * 0.8 * f * fl, a.b * 0.8 * f * fl, cam);
+    fx.rings.ring(x, 0.05, z, 0.8 + 0.15 * fl, a.r * f, a.g * f, a.b * f);
+    if (wtime > v.puffT) { v.puffT = wtime + 1 / 60; emitPlough(fx, x, z, s, k, v.c1); brush(fx.glow, v.c1, 1.4, 0.35, 0.5, 0.08, SHAPE.dot, 1, 3, true, false); scatter(fx.glow, 2, x, 0.2, z, 0.6, 2.6, null, 1, 1.5); }
+  }
+
+  /** 매듭을 벤 칼빛: 초승달 하나가 공의 길을 따라 나아간다 */
+  _slash(v, fx, cam) {
+    const c = this._clock(v, 1), f = (1 - c.out) * clamp(c.q / 0.04, 0, 1), s = Math.sin(v.yaw), k = Math.cos(v.yaw), a = v.c1;
+    if (f <= 0) return;
+    let px = 0, py = 0, pz = 0;
+    for (let i = 0; i <= 10; i++) {
+      const t = (i / 10) * 2 - 1, y = 1.75 + 1.7 * t, b = 3.4 + 1.1 * (1 - t * t), lean = 0.35 * t, x = v.x + s * b + k * lean, z = v.z + k * b - s * lean;
+      if (i) {
+        const w = 0.34 * (1 - Math.abs(t - 0.1)) + 0.03;
+        fx.streak.segment(px, py, pz, x, y, z, w * 2.2, a.r * 0.35 * f, a.g * 0.35 * f, a.b * 0.35 * f, cam);
+        fx.streak.segment(px, py, pz, x, y, z, w, 1.3 * f, 1.3 * f, 1.2 * f, cam);
+      }
+      px = x; py = y; pz = z;
+    }
+  }
+
+  /** 수비 필살기의 도형 가운데 진짜 모델이 있는 것은 그 조각으로 바꿔 끼운다 (자리 · 움직임 · 진하기는 defensefx.js 그대로) */
+  _realParts(def) {
+    for (const a of def.acts) {
+      const over = REAL_OVER[a.id], R = over || REAL_PART[a.id], tpl = R && this.templates && this.templates.get(R[1]);
+      if (a.real || !tpl) continue;
+      a.real = true;
+      const s = a.props.find((q) => q.s.k === R[0]), part = s && !over && realPart(tpl, R);
+      if (over && s) { s.prop.obj.clear(); for (const mat of s.prop.mats) mat.dispose(); s.prop.mats = []; s.prop.base = []; s.prop.hull = null; }
+      if (!part) continue;
+      s.prop.obj.clear();
+      for (const mat of s.prop.mats) mat.dispose();
+      s.prop.mats = part.mats; s.prop.base = part.mats.map((q) => q.opacity); s.prop.hull = null; s.prop._a = 1;
+      if (this.shadows) part.obj.traverse(castShadow);
+      s.prop.obj.add(part.obj);
+    }
+  }
+
   /** 거북선 · 대포(그 궁극기의 주인공): 카메라가 바짝 붙었거나 공이 정말 그 뒤로 숨을 때만 비친다. 그 밖에는 온전한 모습으로 남는다 */
   _shipWant(v, cam, m) {
     const o = v.obj, b = m.ball;
@@ -494,16 +765,18 @@ export class EntViews {
       if (boxDist(o, SHIP_BOX, cam) < 1.4) return OCCLUDE.alpha;
       return v.type === 'sweeper' && b && !b.hidden && segHitsBox(o, SHIP_BOX, cam, _p.set(b.x, b.y, b.z), 0.1) ? 0.35 : 1;
     }
-    const boxes = SOLID[v.e.summon];
+    const chase = v.role === 'sweep', boxes = (chase && CHASE[v.e.summon]) || SOLID[v.e.summon];
     if (boxes.some((x) => boxDist(o, x, cam) < 0.8)) return OCCLUDE.alpha;
-    if (!b || b.hidden || v.dying >= 0) return 1;
+    // 공을 뒤쫓는 큰 날 · 배: 공의 길이 먼저다. 다시 보기의 가까운 카메라에서 골문을 덮지 않게 떠날 때도 비친다
+    if (!b || b.hidden || (v.dying >= 0 && !chase)) return 1;
     _p.set(b.x, b.y, b.z);
-    return boxes.some((x) => segHitsBox(o, x, cam, _p, 0)) ? 0.5 : 1;
+    return boxes.some((x) => segHitsBox(o, x, cam, _p, chase ? 0.5 : 0)) ? (chase ? 0.3 : 0.5) : 1;
   }
 
   /** 벽이 지금 얼마나 비쳐야 하는가 (1 = 그대로) */
   _wallWant(v, cam, look, m, flight) {
     const o = v.obj, b = m.ball;
+    if (boxDist(o, v.lbox, cam) <= 0) return 0;                      // 카메라가 벽 속에 들었다: 겹겹의 옅은 면이 화면을 뿌옇게 덮지 않게
     const base = segHitsBox(o, v.lbox, cam, look, WALL_MARGIN[v.type] ?? 1) ? WALL_ALPHA[v.type] : 1;
     const ball = b && !b.hidden ? _p.set(b.x, b.y, b.z) : null;
     if (ball && boxDist(o, v.lbox, ball) < WALL_CLEAR.touch) return base;
@@ -550,6 +823,8 @@ export class EntViews {
   _drop(v) {
     this.spare.push(...v.mats); v.mats = [];                     // 치우는 것은 다음 sync
     if (v.obj) this.group.remove(v.obj);
+    if (v.blob) this.group.remove(v.blob);
+    if (v.rig && v.rig.free) v.rig.free();
     for (const mat of v.mats) mat.dispose();
     if (v.wall) v.wall.dispose();
     if (v.prop) v.prop.dispose();

@@ -5,50 +5,42 @@
     "space": "모든 수는 모델 공간: 쉬는 자세(A 자세), 키 1.8 m(root.scale 을 걸기 전), +Y 위, +Z 앞, +X 영웅의 왼쪽, 미터. 영웅 GLB 와 대역 인형이 같은 수를 쓴다.",
     "socket": "socket = (쉬는 자세 bone 의 모델 공간 위치) + offset. snap 이 back 이면 socket.z = 그 둘레 몸 표면의 가장 뒤 z − gap, hipL 이면 socket.x = 가장 왼쪽 x + gap, hipR 이면 가장 오른쪽 x − gap.",
     "place": "M_model = T(socket) · R(rotation: 도, 오일러 XYZ = three 기본 순서) · S(scale: 수 또는 [x,y,z]) · T(−pivot). M_local = inverse(bone 의 쉬는 자세 모델 공간 행렬) · M_model 로 bone 의 자식에 넣는다. 계산은 tools/pipeline/lib/weapon_attach.js.",
-    "prop": "무기 GLB: 긴 축 +Y, 넓은 면 +Z, 원점 = 메는 점, 몸에 닿는 면 z = 0 (소품은 z ≥ 0), 삼각형 800 이하, 재질 wpn_base · wpn_metal · wpn_tint.",
-    "tint": "tint 는 wpn_tint 재질에 곱하는 색: team = 팀 primary, team2 = secondary, gold = #E8C36A, metal = #C9CED6, none = 물들이지 않음(상아색)."
+    "prop": "무기 GLB: 긴 축 +Y, 넓은 면 +Z, 원점 = 가운데, 몸에 닿는 면 z = 0 (소품은 z ≥ 0). 영웅마다 파일 하나(props/weapon_<heroId>.glb, 굽기 tools/pipeline/props/build_w.py). 노드 half = 앞쪽 반(뒤쪽은 게임이 거울로 만든다), 재질 wpn_base(그림) · wpn_tint(팀 색 술 · 끈), 뒤쪽까지 삼각형 800 이하. 크기는 파일 안에서 실제 m 라 scale 은 1.",
+    "tint": "tint 는 wpn_tint 재질(술 · 끈)에 곱하는 색: team = 팀 primary, team2 = secondary, gold = #E8C36A, metal = #C9CED6, none = 물들이지 않음(상아색)."
   },
   "bones": ["Hips", "Spine02", "Spine01", "Spine", "neck", "Head", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase", "head_end", "headfront"],
   "kinds": {
     "sword": {
-      "file": "props/weapon_sword.glb",
       "name": "칼",
-      "desc": "칼집에 든 곧은 칼 (십자 코등이, 팀 색 손잡이 감개와 끈)"
+      "desc": "칼집에 든 칼. 나라와 시대마다 모양이 다르고, 코등이 곁에 팀 색 술이 달린다"
     },
     "spear": {
-      "file": "props/weapon_spear.glb",
       "name": "창",
-      "desc": "언월도·나기나타형 넓은 날 창 (팀 색 깃발 끈과 술)"
+      "desc": "날이 위인 긴 창과 언월도. 날 아래에 팀 색 끈을 묶는다"
     },
     "bow": {
-      "file": "props/weapon_bow.glb",
       "name": "활",
-      "desc": "활과 화살통 (팀 색 깃과 멜빵)"
+      "desc": "활과 화살통. 줌통에 팀 색 끈을 묶는다"
     },
     "fan": {
-      "file": "props/weapon_fan.glb",
       "name": "부채",
-      "desc": "펼친 쥘부채 (주름이 팀 색과 상아색으로 번갈아 들고, 바깥이 물결진다)"
+      "desc": "펼친 부채. 자루 끝에 팀 색 술이 달린다"
     },
     "staff": {
-      "file": "props/weapon_staff.glb",
       "name": "지팡이",
-      "desc": "고리와 구슬이 달린 지팡이·홀 (구슬이 물들이는 곳)"
+      "desc": "머리 장식이 있는 지팡이와 홀. 머리 아래에 팀 색 끈을 묶는다"
     },
     "brush": {
-      "file": "props/weapon_brush.glb",
       "name": "붓",
-      "desc": "대나무 자루의 큰 붓 (먹 묻은 붓털이 위, 팀 색 술)"
+      "desc": "사람만 한 붓. 붓털이 위이고 자루 끝에 팀 색 술이 달린다"
     },
     "axe": {
-      "file": "props/weapon_axe.glb",
       "name": "도끼",
-      "desc": "초승달 날 큰 도끼 (팀 색 손잡이 감개)"
+      "desc": "그림이 새겨진 큰 도끼. 머리 아래에 팀 색 끈을 묶는다"
     },
     "shield": {
-      "file": "props/weapon_shield.glb",
       "name": "방패",
-      "desc": "금속 테의 둥근 방패 (면이 팀 색과 상아색 쐐기, 금 손잡이 돌기). 게임은 공으로 보이지 않게 길쭉하게 메고 면을 어두운 한 색으로 칠한다"
+      "desc": "세로로 긴 방패(레오니다스만 둥근 청동 방패). 가장자리에 팀 색 술이 달린다"
     }
   },
   "heroes": {
@@ -58,10 +50,10 @@
       "bone": "Spine01",
       "offset": [0, 0.04, 0],
       "snap": "back",
-      "gap": 0.06,
+      "gap": 0.012,
       "pivot": [0, 0, 0],
       "rotation": [0, 180, -10],
-      "scale": 0.72,
+      "scale": 1,
       "tint": "team",
       "why": "귀주대첩의 지휘관. 바람(귀주의 돌개바람)을 부르는 지휘 부채"
     },
@@ -71,10 +63,10 @@
       "bone": "Spine01",
       "offset": [0, -0.04, 0],
       "snap": "back",
-      "gap": 0.012,
+      "gap": 0.007,
       "pivot": [0, 0, 0],
-      "rotation": [0, 180, -47],
-      "scale": 1.05,
+      "rotation": [-3, 180, -47],
+      "scale": 1,
       "tint": "team",
       "why": "쌍룡검으로 알려진 긴 칼을 등에 대각으로 멘다"
     },
@@ -97,10 +89,10 @@
       "bone": "Spine01",
       "offset": [0, 0.03, 0],
       "snap": "back",
-      "gap": 0.03,
-      "pivot": [0, 0, 0],
+      "gap": 0.007,
+      "pivot": [0, 0.17, 0],
       "rotation": [0, 180, -34],
-      "scale": 1.1,
+      "scale": 1,
       "tint": "team",
       "why": "정복왕. 대지 가르기 · 호태왕비 내려찍기의 무거운 도끼"
     },
@@ -110,11 +102,11 @@
       "bone": "Spine01",
       "offset": [0, 0.03, 0],
       "snap": "back",
-      "gap": 0.02,
-      "pivot": [0, -0.12, 0],
+      "gap": 0.016,
+      "pivot": [0, -0.1, 0],
       "rotation": [0, 180, -24],
-      "scale": 0.95,
-      "tint": "gold",
+      "scale": 1,
+      "tint": "team",
       "why": "첨성대에서 별을 읽는 여왕 — 별 구슬 지팡이"
     },
     "kintaro": {
@@ -123,10 +115,10 @@
       "bone": "Spine01",
       "offset": [0, 0.03, 0],
       "snap": "back",
-      "gap": 0.03,
-      "pivot": [0, 0, 0],
+      "gap": 0.004,
+      "pivot": [0, 0.16, 0],
       "rotation": [0, 180, -34],
-      "scale": 1.1,
+      "scale": 1,
       "tint": "team",
       "why": "금태랑 이야기의 상징인 큰 도끼(마사카리)"
     },
@@ -136,10 +128,10 @@
       "bone": "Spine01",
       "offset": [0, 0, 0],
       "snap": "back",
-      "gap": 0.012,
-      "pivot": [0, -0.22, 0],
+      "gap": 0.002,
+      "pivot": [0, -0.18, 0],
       "rotation": [0, 180, 33],
-      "scale": 0.88,
+      "scale": 1,
       "tint": "team",
       "why": "나기나타 대회전 — 긴 날 창"
     },
@@ -149,10 +141,10 @@
       "bone": "Spine01",
       "offset": [0, 0.03, 0],
       "snap": "back",
-      "gap": 0.012,
+      "gap": 0.011,
       "pivot": [0, 0, 0],
       "rotation": [0, 180, 34],
-      "scale": 0.95,
+      "scale": 1,
       "tint": "team",
       "why": "큰 파도를 그린 화가 — 큰 붓"
     },
@@ -163,7 +155,7 @@
       "offset": [0, -0.07, 0],
       "snap": "hipL",
       "gap": 0.01,
-      "pivot": [0, 0.18, 0],
+      "pivot": [0, 0.2, 0],
       "rotation": [55, 90, 0],
       "scale": 1,
       "tint": "team",
@@ -176,10 +168,10 @@
       "offset": [0, -0.08, 0],
       "snap": "hipL",
       "gap": 0.01,
-      "pivot": [0, -0.1, 0],
+      "pivot": [0, -0.08, 0],
       "rotation": [15, 90, 0],
-      "scale": 0.6,
-      "tint": "none",
+      "scale": 1,
+      "tint": "team",
       "why": "고조 다리에서 벤케이를 부채로 상대했다는 이야기 — 허리의 작은 부채 (발차기 영웅이라 작게). 팀 색 줄무늬는 햇살처럼 보여서 물들이지 않는다"
     },
     "qin_shi_huang": {
@@ -188,11 +180,11 @@
       "bone": "Spine01",
       "offset": [0, 0.01, 0],
       "snap": "back",
-      "gap": 0.055,
+      "gap": 0.013,
       "pivot": [0, 0, 0],
       "rotation": [0, 180, 0],
-      "scale": [0.5, 0.72, 0.62],
-      "tint": "gold",
+      "scale": 1,
+      "tint": "team",
       "why": "만리장성처럼 막아서는 골키퍼 — 방패"
     },
     "xiang_yu": {
@@ -201,10 +193,10 @@
       "bone": "Spine01",
       "offset": [0, 0.03, 0],
       "snap": "back",
-      "gap": 0.03,
-      "pivot": [0, 0, 0],
+      "gap": 0.015,
+      "pivot": [0, 0.14, 0],
       "rotation": [0, 180, -34],
-      "scale": 1.15,
+      "scale": 1,
       "tint": "team",
       "why": "산을 뽑는 서초패왕 — 큰 도끼"
     },
@@ -217,15 +209,15 @@
       "gap": 0,
       "pivot": [0, -0.3, 0.02],
       "rotation": [0, 0, 20],
-      "scale": 0.64,
-      "tint": "none",
+      "scale": 1,
+      "tint": "team",
       "why": "깃털 부채를 늘 손에 든 지략가 (대기 때 손에, 그 밖에는 등에)",
       "stow": {
         "slot": "back",
         "bone": "Spine01",
         "offset": [0, 0.04, 0],
         "snap": "back",
-        "gap": 0.06,
+        "gap": 0.017,
         "pivot": [0, 0, 0],
         "rotation": [0, 180, -10]
       }
@@ -236,10 +228,10 @@
       "bone": "Spine01",
       "offset": [0, 0, 0],
       "snap": "back",
-      "gap": 0.012,
-      "pivot": [0, -0.22, 0],
+      "gap": 0.016,
+      "pivot": [0, -0.18, 0],
       "rotation": [0, 180, 33],
-      "scale": 0.95,
+      "scale": 1,
       "tint": "team",
       "why": "청룡언월도"
     },
@@ -250,9 +242,9 @@
       "offset": [0, -0.07, 0],
       "snap": "hipL",
       "gap": 0.01,
-      "pivot": [0, 0.18, 0],
+      "pivot": [0, 0.2, 0],
       "rotation": [55, 90, 0],
-      "scale": 0.8,
+      "scale": 1,
       "tint": "team",
       "why": "아버지를 대신해 싸운 용사 — 허리의 칼 (발차기 영웅이라 작게)"
     },
@@ -262,10 +254,10 @@
       "bone": "Spine01",
       "offset": [0, 0.01, 0],
       "snap": "back",
-      "gap": 0.055,
+      "gap": 0.035,
       "pivot": [0, 0, 0],
       "rotation": [0, 180, 0],
-      "scale": [0.5, 0.72, 0.62],
+      "scale": 1,
       "tint": "team",
       "why": "열두 기사의 방패"
     },
@@ -275,9 +267,9 @@
       "bone": "Spine01",
       "offset": [0, -0.04, 0],
       "snap": "back",
-      "gap": 0.012,
+      "gap": 0.02,
       "pivot": [0, 0, 0],
-      "rotation": [0, 180, -47],
+      "rotation": [-2, 180, -47],
       "scale": 1,
       "tint": "team",
       "why": "명검 뒤랑달"
@@ -288,10 +280,10 @@
       "bone": "Spine01",
       "offset": [0, 0, 0],
       "snap": "back",
-      "gap": 0.012,
-      "pivot": [0, -0.22, 0],
+      "gap": 0.028,
+      "pivot": [0, -0.18, 0],
       "rotation": [0, 180, 33],
-      "scale": 0.85,
+      "scale": 1,
       "tint": "team",
       "why": "깃발 돌진 — 깃발 끈이 달린 창(깃대)"
     },
@@ -307,9 +299,9 @@
       "offset": [0, -0.07, 0],
       "snap": "hipL",
       "gap": 0.01,
-      "pivot": [0, 0.18, 0],
+      "pivot": [0, 0.22, 0],
       "rotation": [55, 90, 0],
-      "scale": [0.8, 1.05, 0.8],
+      "scale": 1,
       "tint": "team",
       "why": "총사의 가는 칼(레이피어)을 허리에"
     },
@@ -320,10 +312,10 @@
       "offset": [0, -0.07, 0],
       "snap": "hipL",
       "gap": 0.01,
-      "pivot": [0, 0.18, 0],
+      "pivot": [0, 0.2, 0],
       "rotation": [55, 90, 0],
-      "scale": 0.85,
-      "tint": "gold",
+      "scale": 1,
+      "tint": "team",
       "why": "해군 제독의 칼을 허리에"
     },
     "boudica": {
@@ -332,10 +324,10 @@
       "bone": "Spine01",
       "offset": [0, 0, 0],
       "snap": "back",
-      "gap": 0.012,
-      "pivot": [0, -0.22, 0],
+      "gap": 0.027,
+      "pivot": [0, -0.18, 0],
       "rotation": [0, 180, 33],
-      "scale": 0.88,
+      "scale": 1,
       "tint": "team",
       "why": "이케니 여왕의 창"
     },
@@ -348,7 +340,7 @@
       "gap": 0,
       "pivot": [0, -0.3, 0.02],
       "rotation": [0, 0, 20],
-      "scale": 0.56,
+      "scale": 1,
       "tint": "team",
       "why": "황금시대 궁정의 부채 (대기 때 손에, 그 밖에는 등에)",
       "stow": {
@@ -356,9 +348,9 @@
         "bone": "Spine01",
         "offset": [0, 0.04, 0],
         "snap": "back",
-        "gap": 0.06,
+        "gap": 0.013,
         "pivot": [0, 0, 0],
-        "rotation": [0, 180, -10]
+        "rotation": [-1, 180, -10]
       }
     },
     "king_arthur": {
@@ -370,7 +362,7 @@
       "gap": 0.012,
       "pivot": [0, 0, 0],
       "rotation": [0, 180, -47],
-      "scale": 1.05,
+      "scale": 1,
       "tint": "team",
       "why": "엑스칼리버"
     },
@@ -380,7 +372,7 @@
       "bone": "Spine01",
       "offset": [0, -0.07, 0],
       "snap": "back",
-      "gap": 0.012,
+      "gap": 0.075,
       "pivot": [0, 0, 0],
       "rotation": [0, 180, -38],
       "scale": 1,
@@ -393,11 +385,11 @@
       "bone": "Spine01",
       "offset": [0, 0.03, 0],
       "snap": "back",
-      "gap": 0.02,
-      "pivot": [0, -0.12, 0],
+      "gap": 0.002,
+      "pivot": [0, -0.1, 0],
       "rotation": [0, 180, -24],
       "scale": 1,
-      "tint": "gold",
+      "tint": "team",
       "why": "철학자 황제의 홀"
     },
     "spartacus": {
@@ -406,10 +398,10 @@
       "bone": "Spine01",
       "offset": [0, 0.01, 0],
       "snap": "back",
-      "gap": 0.055,
+      "gap": 0.017,
       "pivot": [0, 0, 0],
       "rotation": [0, 180, 0],
-      "scale": [0.48, 0.66, 0.6],
+      "scale": 1,
       "tint": "team",
       "why": "검투사의 작은 둥근 방패"
     },
@@ -419,10 +411,10 @@
       "bone": "Spine01",
       "offset": [0, 0.03, 0],
       "snap": "back",
-      "gap": 0.012,
+      "gap": 0.038,
       "pivot": [0, 0, 0],
       "rotation": [0, 180, 34],
-      "scale": 0.95,
+      "scale": 1,
       "tint": "team",
       "why": "화가이자 발명가 — 큰 붓"
     },
@@ -433,10 +425,10 @@
       "offset": [0, -0.07, 0],
       "snap": "hipL",
       "gap": 0.01,
-      "pivot": [0, 0.18, 0],
+      "pivot": [0, 0.08, 0],
       "rotation": [55, 90, 0],
-      "scale": 0.9,
-      "tint": "gold",
+      "scale": 1,
+      "tint": "team",
       "why": "로마 군단의 짧은 칼(글라디우스)을 허리에"
     },
     "romulus": {
@@ -445,10 +437,10 @@
       "bone": "Spine01",
       "offset": [0, 0, 0],
       "snap": "back",
-      "gap": 0.012,
-      "pivot": [0, -0.22, 0],
+      "gap": 0.031,
+      "pivot": [0, -0.18, 0],
       "rotation": [0, 180, 33],
-      "scale": 0.88,
+      "scale": 1,
       "tint": "team",
       "why": "로마를 세운 군신의 아들 — 창"
     },
@@ -458,10 +450,10 @@
       "bone": "Spine01",
       "offset": [0, 0.01, 0],
       "snap": "back",
-      "gap": 0.055,
+      "gap": 0.03,
       "pivot": [0, 0, 0],
       "rotation": [0, 180, 0],
-      "scale": [0.5, 0.72, 0.62],
+      "scale": 1,
       "tint": "team",
       "why": "\"와서 가져가라\" — 스파르타의 둥근 방패(호플론)"
     },
@@ -476,7 +468,7 @@
       "bone": "Spine01",
       "offset": [0, -0.07, 0],
       "snap": "back",
-      "gap": 0.012,
+      "gap": 0.028,
       "pivot": [0, 0, 0],
       "rotation": [0, 180, -38],
       "scale": 1,
@@ -491,7 +483,7 @@
       "snap": "back",
       "gap": 0.012,
       "pivot": [0, 0, 0],
-      "rotation": [0, 180, -47],
+      "rotation": [-7, 180, -47],
       "scale": 1,
       "tint": "team",
       "why": "고르디우스의 매듭을 칼로 끊은 왕"
@@ -502,10 +494,10 @@
       "bone": "Spine01",
       "offset": [0, 0, 0],
       "snap": "back",
-      "gap": 0.012,
-      "pivot": [0, -0.22, 0],
+      "gap": 0.028,
+      "pivot": [0, -0.18, 0],
       "rotation": [0, 180, 33],
-      "scale": 0.82,
+      "scale": 1,
       "tint": "team",
       "why": "펠리온의 창 (발차기 영웅이라 조금 작게)"
     },
@@ -515,11 +507,11 @@
       "bone": "Spine01",
       "offset": [0, 0.01, 0],
       "snap": "back",
-      "gap": 0.055,
+      "gap": 0.011,
       "pivot": [0, 0, 0],
       "rotation": [0, 180, 0],
-      "scale": [0.5, 0.72, 0.62],
-      "tint": "gold",
+      "scale": 1,
+      "tint": "team",
       "why": "영원의 피라미드처럼 막아서는 파라오 — 방패"
     },
     "hatshepsut": {
@@ -528,11 +520,11 @@
       "bone": "Spine01",
       "offset": [0, 0.04, 0],
       "snap": "back",
-      "gap": 0.06,
+      "gap": 0.041,
       "pivot": [0, 0, 0],
-      "rotation": [0, 180, -10],
-      "scale": 0.72,
-      "tint": "gold",
+      "rotation": [-1, 180, -10],
+      "scale": 1,
+      "tint": "team",
       "why": "푼트의 향기 — 파라오의 깃 부채"
     },
     "cleopatra": {
@@ -541,11 +533,11 @@
       "bone": "Spine01",
       "offset": [0, 0.03, 0],
       "snap": "back",
-      "gap": 0.02,
-      "pivot": [0, -0.12, 0],
+      "gap": 0.028,
+      "pivot": [0, -0.1, 0],
       "rotation": [0, 180, -24],
-      "scale": 0.95,
-      "tint": "gold",
+      "scale": 1,
+      "tint": "team",
       "why": "파로스 등대의 빛 — 빛나는 구슬 홀"
     },
     "ramesses_ii": {
@@ -554,10 +546,10 @@
       "bone": "Spine01",
       "offset": [0, -0.07, 0],
       "snap": "back",
-      "gap": 0.012,
+      "gap": 0.045,
       "pivot": [0, 0, 0],
       "rotation": [0, 180, -38],
-      "scale": 1.1,
+      "scale": 1,
       "tint": "team",
       "why": "카데시 전투의 전차 궁수 — 카데시의 화살비"
     },
@@ -568,10 +560,10 @@
       "offset": [0, -0.07, 0],
       "snap": "hipL",
       "gap": 0.01,
-      "pivot": [0, 0.18, 0],
+      "pivot": [0, 0, 0],
       "rotation": [55, 90, 0],
-      "scale": 0.55,
-      "tint": "gold",
+      "scale": 1,
+      "tint": "team",
       "why": "무덤에서 나온 운석 철 단검 — 허리의 작은 칼 (발차기 영웅이라 작게)"
     }
   }
