@@ -264,7 +264,8 @@ async function goals() {
   for (const [name, tier, n, sx, sz, cheer] of list.filter((c) => !only || only.split(',').includes(c[0]))) {
     const page = await open(`scene=uilab&quality=${opt('--quality', 'mid')}&seed=1`, { width: 800, height: 487 });
     await careerIntent(page, tier, n);
-    await page.waitForFunction(() => window.__err || (window.__hk.match && window.__hk.ctx.stage.active && window.__hk.ctx.stage.active.venue), null, { timeout: 120000 });
+    // 경기는 불러오는 동안에도 있다(그림 미리 만들기). 장면이 준비됐다고 말해야 ffwd · step 이 붙는다
+    await page.waitForFunction(() => window.__err || (window.__hk.scene === 'match' && window.__hk.match && window.__hk.ctx.stage.active && window.__hk.ctx.stage.active.venue && window.__hk.ready.then(() => true)), null, { timeout: 120000 });
     for (let i = 0; i < 80; i++) { if (await page.evaluate(() => window.__hk.match.phase) === 'play') break; await page.evaluate(() => window.__hk.ffwd(0.5)); }
     const made = await page.evaluate(async ([x, z, kind]) => {
       const hk = window.__hk, m = hk.match, s = x >= 0 ? 1 : -1; hk.ctx.loop.setPaused(true);

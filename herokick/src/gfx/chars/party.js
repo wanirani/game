@@ -27,10 +27,10 @@ export const PARTY = table({
   qin_shi_huang: ['proc:st_wide', 'hold'], xiang_yu: ['roar', 'cheer'], zhuge_liang: ['party_shrug', 'party_applaud'], hua_mulan: ['proc:greet', 'party_wave'],
   // 프랑스 · 잉글랜드
   charlemagne: 'party_clap', roland: ['roar', 'cheer'], jeanne_darc: 'proc:st_hop', dartagnan: ['proc:st_leap', 'proc:mt_arms'],
-  nelson: ['proc:salute', 'hold'], boudica: ['party_pose', 'hold'], elizabeth_i: ['party_walk', 'party_wave'], robin_hood: ['party_archery', 'hold'],
+  nelson: ['proc:salute', 'hold'], boudica: ['party_pose', 'hold'], elizabeth_i: ['party_walk', 'party_wave'], robin_hood: ['proc:st_archer', 'proc:st_point'],     // party_archery 는 당기는 손이 얼굴을 가린다
   // 이탈리아 · 그리스 · 이집트
   marcus_aurelius: 'party_applaud', spartacus: ['proc:st_punch', 'proc:mt_arms', 2], leonardo_da_vinci: 'party_skip', romulus: ['party_leap', 'cheer'],
-  leonidas: ['roar', 'flex'], heracles: 'flex', odysseus: ['party_archery', 'cheer'], achilles: ['celebrate_slide', 'hold'],
+  leonidas: ['roar', 'flex'], heracles: 'flex', odysseus: ['proc:st_archer', 'cheer'], achilles: ['proc:st_yell', 'hold'],
   khufu: ['proc:st_point', 'hold'], hatshepsut: 'party_clap', cleopatra: ['party_walk', 'party_wave'], tutankhamun: 'party_skip',
 });
 

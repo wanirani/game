@@ -102,19 +102,19 @@ export const STAGE = Object.freeze({
   dragon_blade: {
     back: 3.5, spot: [2.5, 3.6], solid: [[-0.2, 0, -0.35, 0.2, 5.4, 0.35], [-0.35, 5.2, -0.9, 0.35, 8, 0.9]],
     prop(n, c, o, cue) {
-      const r = out3(span(c.u, 0.02, 0.3)), w = smooth(span(c.u, 0.32, 0.48)), t = span(c.u, 0.32, 1), L = 4.8;
-      o.s = 0.6; n.body.rotation.y = (1 - r) * 7 + 1.35 * w;
+      const r = out3(span(c.u, 0.02, 0.3)), w = smooth(span(c.u, 0.32, 0.48)), t = span(c.u, 0.32, 1), L = 4.16;
+      o.s = 0.52; n.body.rotation.y = (1 - r) * 7 + 1.35 * w;
       o.roll = -2 * TAU * (0.3 * t + 0.7 * t * t);                                                            // 차는 순간 꼭 두 바퀴: 곧게 선 채로 이어 달린다
-      hang(o, mix(2.5, 1.2, w), mix(L * (0.5 - 1.06 * (1 - r)), 2.55, w), mix(3.6, 4.4, w), L * 0.5);
+      hang(o, mix(2.5, 1.2, w), mix(L * (0.5 - 1.06 * (1 - r)), 2.23, w), mix(3.6, 4.4, w), L * 0.5);
       o.shade = [0.6 + 0.9 * w, 0.6]; if (w > 0) o.tip = L * 0.95;
       if (c.u > 0.03) cue('burst', 2.5, 0, 3.6, 1.1);
       if (c.u > 0.34) cue('wind', 1.2, 0, 4.4, 1.2);
       if (c.u > 0.7) cue('wind2', 1.2, 0, 4.4, 1.4);
     },
     sweep(n, c, o) {
-      const k = smooth(span(c.q, 0, 0.22)), far = c.d - 3.5, L = 4.8;
-      o.s = 0.6; o.yaw = -c.q * 17; o.pitch = mix(8, 84, k) * D;
-      hang(o, 1.2 * (1 - k), mix(2.55, 1.5, k), mix(4.4, Math.max(4.4, far + 1.6), k), L * 0.5);
+      const k = smooth(span(c.q, 0, 0.22)), far = c.d - 3.5, L = 4.16;
+      o.s = 0.52; o.yaw = -c.q * 17; o.pitch = mix(8, 84, k) * D;
+      hang(o, 1.2 * (1 - k), mix(2.23, 1.5, k), mix(4.4, Math.max(4.4, far + 1.6), k), L * 0.5);
       o.shade = [1.6, 1.6]; o.tip = L * 0.95; o.a = 1 - in2(c.out); o.plough = k >= 1 ? far + 1.6 : null;
     },
   },
@@ -124,7 +124,7 @@ export const STAGE = Object.freeze({
     back: 3.5, spot: [2.6, 3.4], hold: 0.8, solid: [[-1.1, 0, -0.95, 1.1, 1.9, 0.95]], chase: [[-0.45, 0, -0.45, 0.45, 3.05, 0.45]],
     prop(n, c, o, cue) {
       const r = out3(span(c.u, 0.03, 0.24)), up = smooth(span(c.u, 0.5, 0.86)), gone = c.h >= 0;
-      o.s = 0.85; o.x = 2.6; o.z = 3.4; o.yaw = -0.35;
+      o.s = 0.72; o.x = 2.6; o.z = 3.4; o.yaw = -0.35;
       o.y = -2.4 * (1 - r) + bounce(span(c.u, 0.24, 0.36), 0.12) - 2.6 * in2(c.out); o.a = 1 - in2(span(c.out, 0.5, 1));
       const shake = c.u > 0.34 && c.u < 0.56 ? 0.03 * Math.sin(c.time * 61) : 0;
       n.rock.rotation.z = shake;
@@ -133,17 +133,17 @@ export const STAGE = Object.freeze({
       o.glow = gone ? 1.6 * Math.exp(-c.h * 4) : 0.5 + 1.6 * span(c.u, 0.3, 0.6) + (up > 0 ? 0.5 * Math.sin(c.time * 20) : 0);
       o.shade = [1.25, 1.1];
       if (c.u > 0.05) cue('slam', 2.6, 0, 3.4, 1);
-      if (!gone && c.u > 0.4) o.ray = [1.5, 4.9, 0.55 + 0.25 * up, 0.8 * span(c.u, 0.4, 0.6)];      // 검 뒤의 빛기둥: 관중석 앞에서도 검의 모양이 읽힌다
-      if (c.u > 0.5) cue('gleam', 2.6, 1.5, 2.7, 0.7);
-      if (c.u > 0.86) cue('gleam2', 2.6, 3.7, 3.2, 0.7);
+      if (!gone && c.u > 0.4) o.ray = [1.3, 4.2, 0.55 + 0.25 * up, 0.8 * span(c.u, 0.4, 0.6)];      // 검 뒤의 빛기둥: 관중석 앞에서도 검의 모양이 읽힌다
+      if (c.u > 0.5) cue('gleam', 2.6, 1.3, 2.7, 0.7);
+      if (c.u > 0.86) cue('gleam2', 2.6, 3.1, 3.2, 0.7);
       if (c.out > 0.02) cue('sink', 2.6, 0, 3.4, 0.8);
     },
     sweep(n, c, o) {
       const k = smooth(span(c.q, 0, 0.24)), far = c.d - 3.5;
       HIDE(n.rock); HIDE(n.glow); SHOW(n.sword);
       n.sword.position.set(0, 0, 0); n.sword.rotation.set(0, c.q * 7, 0);       // 원점 = 검 끝
-      o.s = mix(0.85, 1.6, k); o.pitch = mix(0, -90, k) * D; o.yaw = 0;
-      o.x = mix(2.6, 0, k); o.y = mix(2.2, 1.25, k); o.z = mix(3.4, Math.max(3.4, far + 3.5), k);
+      o.s = mix(0.72, 1.6, k); o.pitch = mix(0, -90, k) * D; o.yaw = 0;
+      o.x = mix(2.6, 0, k); o.y = mix(1.86, 1.25, k); o.z = mix(3.4, Math.max(3.4, far + 3.5), k);
       o.shade = [0.4, 2.0]; o.tip = 0.4; o.a = 1 - in2(c.out); o.plough = k >= 1 ? far + 2.5 : null;
     },
   },
@@ -153,7 +153,7 @@ export const STAGE = Object.freeze({
     back: 3.5, spot: [2.6, 4.2], hold: 0.7, solid: [[-0.5, 1.2, -0.12, 0.5, 2.5, 0.16]], chase: [[-0.85, -0.75, -0.55, 0.85, 0.5, 0.55]],
     prop(n, c, o, cue) {
       const f = in2(span(c.u, 0, 0.17)), hit = c.u >= 0.17, t = Math.max(0, c.s - 0.17 * c.W), q = Math.exp(-t * 7) * Math.sin(t * 38);
-      o.s = 0.86; o.x = 2.6; o.z = 4.2; o.y = 8 * (1 - f) - 0.5 - 4 * in2(c.out); o.a = 1 - in2(span(c.out, 0.6, 1)); o.yaw = 2.5; o.roll = hit ? 5 * q * D : 0;
+      o.s = 0.74; o.x = 2.6; o.z = 4.2; o.y = 8 * (1 - f) - 0.43 - 4 * in2(c.out); o.a = 1 - in2(span(c.out, 0.6, 1)); o.yaw = 2.5; o.roll = hit ? 5 * q * D : 0;
       sway(n, c.time, hit ? 1 : 0.4);
       const open = smooth(span(c.u, 0.36, 0.62)), go = c.h >= 0;
       if (go) HIDE(n.eagle); else SHOW(n.eagle);
@@ -161,8 +161,8 @@ export const STAGE = Object.freeze({
       n.eagle.position.y = n.rest.eagle.y + 0.04 * open * Math.sin(c.s * 17 + 1.6);
       o.shade = [0.45, 0.45];
       if (hit) cue('slam', 2.6, 0, 4.2, 0.9);
-      if (!go && hit) o.ray = [0.1, 3.7, 0.9, 0.55 * span(c.u, 0.17, 0.4)];
-      if (c.u > 0.6) cue('gleam', 2.6, 2.9, 4.0, 0.6);
+      if (!go && hit) o.ray = [0.1, 3.2, 0.8, 0.55 * span(c.u, 0.17, 0.4)];
+      if (c.u > 0.6) cue('gleam', 2.6, 2.5, 4.0, 0.6);
       if (c.out > 0.02) cue('sink', 2.6, 0, 4.2, 0.4);
     },
     sweep(n, c, o) {
@@ -170,7 +170,7 @@ export const STAGE = Object.freeze({
       HIDE(n.standard); SHOW(n.eagle);
       n.eagle.position.set(0, 0, 0); n.eagle.rotation.y = 0;
       beat(n, c.q * 24, mix(0.9, 0.55, k), 0.85);
-      o.s = mix(0.86, 2.3, k); o.x = mix(2.6, 0, k) + 0.5 * k * Math.sin(c.q * 11); o.roll = -0.3 * k * Math.cos(c.q * 11); o.y = mix(2.85, 2.1, k); o.z = mix(4.2, Math.max(4.2, far + 2.2), k); o.pitch = mix(-20, 12, k) * D;
+      o.s = mix(0.74, 2.3, k); o.x = mix(2.6, 0, k) + 0.5 * k * Math.sin(c.q * 11); o.roll = -0.3 * k * Math.cos(c.q * 11); o.y = mix(2.45, 2.1, k); o.z = mix(4.2, Math.max(4.2, far + 2.2), k); o.pitch = mix(-20, 12, k) * D;
       o.shade = [1.6, 0.7]; o.a = 1 - in2(c.out); o.lead = 1.4;
     },
   },
@@ -189,7 +189,7 @@ export const STAGE = Object.freeze({
         p.rotation.z = -s * (58 * fall + 14 * split) * D; p.rotation.y = s * 24 * split * D;
         p.scale.set(1 + pull, 1 - pull, 1 + pull);
       }
-      o.glow = c.h >= 0 ? 0.6 + 2.6 * Math.exp(-c.h * 3.2) : 0.5 + 0.5 * span(c.u, 0.3, 1) * (1 + 0.4 * Math.sin(c.time * 30));
+      o.glow = c.h >= 0 ? 0.22 + 1.2 * Math.exp(-c.h * 6) : 0.5 + 0.5 * span(c.u, 0.3, 1) * (1 + 0.4 * Math.sin(c.time * 30));
       o.shade = [1.35, 0.8];
       if (hit) cue('slam', 0, 0, 6.2, 1.1);
       if (cut > 0) cue('cut', 0, 1.3, 6.2, 1);

@@ -98,6 +98,8 @@ export function createLine(ui) {
       if (!size || size[2] !== s) size = [(tag.offsetWidth || 64) / 2, tag.offsetHeight || 22, s];            // 크기는 화면의 크기가 바뀔 때만 잰다
       const [hw, h] = size;
       for (const n of (M && M.list) || []) if (n && n.group && n.group.visible && n.tag && n.tag.visible) { const v = n.group.position, o = see(v.x, v.y + n.tag.position.y, v.z); if (o) names.push(o); }
+      const W = hud.W || 1280;
+      q.x = Math.min(Math.max(q.x, hw + 8 * s), Math.max(hw + 8 * s, W - hw - 8 * s));                                  // 화면 가장자리의 에이스: 글자가 잘리지 않게 안으로 민다
       const at = [q.y - h, f.y + 14 * s, q.y - h - 34 * s];
       const free = (i, m) => names.every((o) => Math.abs(o.x - q.x) > hw + 54 * s + m || Math.abs(o.y - at[i] - h / 2) > h / 2 + 15 * s + m);
       if (!free(spot, 0)) spot = Math.max(0, [0, 1, 2].findIndex((i) => free(i, 4)));

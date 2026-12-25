@@ -90,7 +90,7 @@ export const WP_CLUBS = [
   c('fr_strasbourg', '스트레스 풀어', '풀어풀어', 'AHH', '속 시원한 팀', '알자스', '#79D2BE', '#1F4B57', 0, 5, 'tree', 0.7, 'fr_lyon', 'talk'),
   c('fr_lille', '릴리리야', '릴리리야', 'LRY', '피리 부는 팀', '플랑드르', '#D24141', '#1E2A4A', 3, 0, 'wind', 0.68, 'fr_bordeaux', 'mime'),
   c('fr_bordeaux', '뭐라꼬', '뭐라꼬', 'WHT', '큰소리 대장', '몬테카를로', '#FFFFFF', '#D0342C', 2, 5, 'bolt', 0.78, 'fr_lille', 'dial'),
-  c('fr_nice', '어찌나 나이스', '나이스', 'OJG', '엄지 척 부대', '코트다쥐르', '#2A2D34', '#E0574F', 2, 1, 'sun', 0.52, 'fr_nantes', 'ab'),
+  c('fr_nice', '어찌나 나이스', '나이스', 'EJN', '엄지 척 부대', '코트다쥐르', '#2A2D34', '#E0574F', 2, 1, 'sun', 0.52, 'fr_nantes', 'ab'),
   c('fr_nantes', '낭만트', '낭만트', 'RMC', '강변의 시인들', '루아르 강변', '#F3D35C', '#355E73', 0, 3, 'boat', 0.4, 'fr_nice', 'mix'),
 
   // 포르투갈

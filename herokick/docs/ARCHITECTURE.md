@@ -173,6 +173,7 @@
 | `src/ui/index.js` | `UI` — 화면 하나를 띄우고 닫는다, 로딩 · 오류 · 하프타임과 과제 판 (12.6절). HUD 는 들여오지 않는다: `loadHud()` 가 타이틀 뒤에 받는다 |
 | `src/ui/matchhud.js` · `dom.js` | `MatchHud`(HUD 와 경기 위의 판을 잇는다: `hud` `cutin` `touch`, 미션 줄, 세리머니 단추) · 칸 하나를 만드는 `el()` (타이틀도 쓴다) |
 | `src/ui/misline.js` · `missionkit.js` · `celepick.js` · `rarefont.js` | 도전 모드의 미션 줄, 미션의 글자, 골 뒤의 세리머니 단추 셋, 드문 음절의 글꼴 |
+| `src/ui/stylename.js` | 산 슛 폼을 쓰거나 공격에서 산 드리블을 처음 쓸 때 내 선수 위에 그 스타일의 이름을 48틱 띄운다. 타격 글자나 알림, 화면 끝에 걸리면 물러난다 |
 | `src/ui/flow.js` | 메뉴 흐름: 타이틀 → 모드 → 팀 → 경기장 → 옵션 → VS → (경기) → 결과. 화면 모듈은 처음 쓸 때 받는다 |
 | `src/ui/stagekit.js` · `blades.js` · `menupics.js` · `css/k2.css` | 메뉴의 한 벌: 틀 셋(`picture` `dense` `dialog`) · 부품 · 화면 바꾸기 · 그림. 타이틀 뒤에 받는다 |
 | `src/ui/clash.js` | 두 팀의 충돌 화면(팀 고르기 · VS)과 팀의 색을 정하는 `faceOf` `facesOf` `markOf` |
@@ -1257,7 +1258,7 @@ Event { type: string, tick: int, simTick: int, …type 별 칸 }
 |---|---|---|
 | `gauge` | `player, team, ki, delta, reason, bar, spent` | 기력이 **정수 칸을 넘어 찼을 때**(`bar` = 1·2·3)와 **썼을 때**(`spent: true`)만. 그 밖의 잔 변화는 `p.ki` 를 읽는다 |
 | `special` | `phase, id, by, team, kind, archetype, element, ultimate, summon, launch, guard, impact, camera, …` | 아래 표 |
-| `specialDenied` | `by, kind, reason: 'ki'\|'state'\|'zone'\|'busy'\|'none'` | S 를 눌렀지만 나가지 못했을 때 |
+| `specialDenied` | `by, kind, reason: 'ki'\|'state'\|'zone'\|'busy'\|'none'` | S 를 눌렀지만 나가지 못했을 때. 궁극기를 눌렀는데 그 선수에게 궁극기가 없으면 `kind: 'ultimate', reason: 'none'` 이고, 화면은 '궁극기는 주장이 공을 잡았을 때 써요' 라고 말한다(`hudhelp.js`) |
 | `summon` | `by, specialId, summon, stage: 'appear'\|'act'\|'leave', x, y, z, yaw, ent` | 소환물이 나타남 · 제 할 일을 하는 순간(쏜다, 돌진한다, 솟는다) · 사라짐. `ent` 는 그 개체 번호(없으면 −1) |
 | `duel` | `stage: 'start'\|'result', atk, def, atkId, defId, winner: 'atk'\|'def'\|null, len, split, x, z` | 필살 돌파와 필살 수비가 부딪친 틱(`start`, 멈춤이 `len` 틱, 그 앞 `split` 틱은 두 영웅의 반반 그림)과 멈춤이 끝나 이긴 쪽이 정해지는 틱(`result`) (GDD 9.6, PLAY3 2.7) |
 | `gkPrompt` | `stage: 'show'\|'press'\|'expire', team, gk, kind, by, ideal, grade` | 타이밍 버튼이 뜸 · 눌림(`grade` 가 정해짐) · 안 누르고 지나감 |
@@ -1701,7 +1702,7 @@ export class Fx {
 | `flash.target` | `'victim'` → `ctx.chars.flash(ev.victim, …)` · `'ball'` → `ctx.chars.flash('ball', …)` · `'screen'` → `fx.flash(…)`. 색: `flash.color` 가 `'team'` 이면 그 팀의 `primary`, 원소가 있는 사건이면 원소의 `primary`, `perfect_dodge` 는 푸른색, 그 밖은 흰색 |
 | `haptic` | `ctx.input.rumble(haptic)` — 사람이 조종하는 선수가 낀 일이거나 전체 등급일 때만 |
 | 불꽃 | 접촉점에 별 섬광(`feel.spark` 의 크기) + 때린 방향의 속도선 + 발밑 먼지 고리 |
-| 의성어 | `feel.popupFrom` 등급부터 `fx.onomatopoeia(ctx.ui.t('ono.' + cls), 접촉점)` |
+| 의성어 | `feel.popupFrom` 등급부터 `fx.onomatopoeia(ctx.ui.t('ono.' + cls), 접촉점)`. 필살 수비는 결과판이 뜻('공 탈취!')을 말하므로 접촉점에는 소리만 적는다(`fx/feel.js` `DEF_SOUND`: 퍽! 쿵! 쾅! 휘청!) |
 | `hitStop` · `slowmo` | **아무것도 하지 않는다** — 시뮬레이션이 이미 걸었다 |
 | `sound` | 아무것도 하지 않는다 — audio 가 같은 사건에서 스스로 낸다 |
 
@@ -2191,7 +2192,7 @@ export function heroLook(data, heroId, team)                     // → { hero, 
 | 0 동네 | 이웃 열 명(관중 수만큼만), 떼 소리, 징 · 장구 · 물병 | 확성기를 든 총무 | 아침 새소리와 바람 (`amb` −36 dB) | 트로트 `town` · `town_b` |
 | 1 지역 | 이웃 아홉 명, 작은 북, 짧은 떼 함성 | 낡은 장내 스피커 | 웅성거림, 그 뒤에 아침의 소리 | 트로트 |
 | 2 직장 | 서포터스의 북 · 구호, 이웃 몇 마디 | 장내 방송 | `crowd_s` | 메뉴 곡 |
-| 3 · 4 · 5 프로 | 구호 여섯 · 응원가 셋 · 원정석의 답 | 장내 방송, 큰 울림 | `crowd_s` → `m` → `l` (관중 수로, `bedSize`) | 메뉴 곡 |
+| 3 · 4 · 5 프로 | 구호 여섯 · 응원가 네 마디(7 ~ 8초)씩, 공격 중에 한 번과 골 뒤에 두 번까지 · 원정석의 답 | 장내 방송, 큰 울림 | `crowd_s` → `m` → `l` (관중 수로, `bedSize`) | 메뉴 곡 |
 | 6 해외 | 낱말 없는 응원가, 따라온 이웃 셋 | 큰 울림 | `crowd_l` | 메뉴 곡 |
 | hero | 서포터스 (울림 1.8초) | 없음 (아나운서가 말한다) | `crowd_l` | 메뉴 곡 |
 

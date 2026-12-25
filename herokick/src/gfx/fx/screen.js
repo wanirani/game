@@ -99,9 +99,10 @@ export class Screen2D {
   stroke(color, at, seconds = 0.6) {
     if (!this.root) return;
     this.st.t = 0; this.st.dur = seconds;
-    set(this.strokeEl, 'background', `linear-gradient(90deg, rgba(0,0,0,0) 0%, ${color} 12%, ${color} 80%, rgba(0,0,0,0) 100%)`);
+    // 가운데의 흰 결 하나와 붓털이 갈라진 가는 줄 위에 색: 판판한 띠가 아니라 획으로 보인다 (모양은 css/fx2d.css 의 clip-path)
+    set(this.strokeEl, 'background', `linear-gradient(180deg, rgba(255,255,255,0) 34%, rgba(255,255,255,0.75) 47%, rgba(255,255,255,0) 58%), repeating-linear-gradient(181deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,0.16) 6px 7px), linear-gradient(90deg, rgba(0,0,0,0) 0%, ${color} 26%, ${color} 62%, rgba(0,0,0,0) 100%)`);
     const h = this.root.clientHeight || 720;
-    set(this.strokeEl, 'top', `${clamp(at ? (at.y / h) * 100 - 7 : 40, 5, 80).toFixed(1)}%`);
+    set(this.strokeEl, 'top', `${clamp(at ? (at.y / h) * 100 - 3 : 40, 5, 80).toFixed(1)}%`);
   }
 
   /** 금박 붓 획 (퍼펙트 슛 — F-03): 화면 자리 at 에서 angle(라디안, 화면 좌표) 쪽으로 한 획을 긋는다. 굵게 눌러 시작해 끝이 갈라지며 빠지고,

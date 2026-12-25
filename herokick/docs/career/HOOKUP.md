@@ -52,6 +52,7 @@
 - 새로 씀: F-05 → `src/ui/hudhelp.js` 의 `T.left = humans.length && plainTeam(m, humans[0].team)`
 - 새로 씀: G-01 → `src/gfx/chars/actor.js` 의 `genericModel(hero, opts)` `if (hero && hero.ext && !opts.placeholder)`
 - 새로 씀: S1-47 → `src/ui/tiers.js` 의 `import { BALANCE, getSpecial, whoOf } from '../data/index.js';`
+- 새로 씀: F-19 F-21 F-23 → `src/gfx/chars/markers.js` 의 `constructor(geos, team, name, colorHex, me = false, meHex = GOLD)` `this.meRing = arcMesh(this.meGeo, meHex, 3, 0.026)` `!!who && who.kind === 'custom', meHex)`
 
 세 토막(S1-54 · G2-03 · G2-19)은 소리와 관중석이 그 줄을 이어 고쳤으므로 '바꿈' 의 글을 지금의 것으로 맞췄다.
 

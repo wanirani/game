@@ -1033,9 +1033,11 @@ export class HudHelp {
       T.left = T.left.filter((id) => id !== 'move');
       if (T.now === 'move') { T.now = ''; T.rest = TP.gapTicks; T.waited = 0; }
     }
-    // 공이 다른 팀으로 넘어가 맞지 않게 된 줄은 거둔다 (거의 다 읽은 것이면 본 것으로 친다)
+    // 공이 다른 팀으로 넘어가 맞지 않게 된 줄은 거둔다. 읽을 만큼 보였으면 본 것으로 치고, 아니면 접어 두었다가 공이 돌아오면 이어서 보인다 (한 줄은 한 경기에 한 번)
     T.off = T.now && !this._tipFits(m, T.now) ? T.off + dt : 0;
-    if (T.off > TIP.off) { if (T.age >= TIP.show * 0.6) T.age = TIP.show; else { T.now = ''; T.rest = TP.gapTicks; T.waited = 0; T.off = 0; } }
+    const away = T.off > TIP.off;
+    if (away && (T.age >= TIP.read || T.off > TIP.wait)) T.age = TIP.show;
+    else if (away) T.held = true;
     if (live && !T.held) { if (T.now) T.age += dt; else if (T.rest > 0) T.rest -= dt; else T.waited += dt; }
     T.held = false;
     if (T.now && T.age >= TIP.show) {
@@ -1051,6 +1053,7 @@ export class HudHelp {
     let fresh = false;
     if (!T.now && T.rest <= 0 && live && play) { T.now = this._tipPick(m); T.age = 0; fresh = !!T.now; }
     let showing = !!T.now && play && live;
+    if (away) showing = false;
     if (showing && !this._grant()) { showing = false; T.held = true; }       // 다른 글자가 둘이면 비켜서고, 그동안 시계를 멈춘다
     if (fresh) {
       setText(this.tipText, this._tipText(T.now));

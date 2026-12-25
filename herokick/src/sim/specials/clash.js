@@ -239,7 +239,7 @@ function forces(match, R, S, C, noise) {
   const parts = { noise, readFail, pos, timing: 0, matchup: 0 };
   if (S) {
     const arch = S.arch;
-    const T = R.data.pressed ? PRESS : PRB;                  // 사람이 누른 세이브는 누른 때가 크게 듣는다 (prompt.js pressPrompt)
+    const T = R.data.pressed && !R.ult ? PRESS : PRB;        // 사람이 누른 세이브는 누른 때가 크게 듣는다 (prompt.js pressPrompt). 궁극기 앞에서는 덤이 없다
     const timing = T[S.grade] == null ? 0 : T[S.grade];
     const mu = matchup(S, sp.archetype);
     parts.timing = timing; parts.matchup = mu;
@@ -407,8 +407,9 @@ function applyOutcome(match, R, S, gk, result) {
       readyGk(match, gk);
       let vel;
       if (S && S.arch === 'wall') {
-        const v = SV.wall.reboundSpeed;
-        vel = { x: dGk * v * 0.94, y: 3, z: (b.z >= 0 ? 1 : -1) * v * 0.34 };
+        // 벽에 맞은 공은 쏜 선수의 머리 위를 넘어 바깥쪽 멀리 튄다. 앞으로 낮게 굴리면 (전 12 m/s) 막고도 셋에 둘은 그 공이 다시 골이 됐다
+        const [x, y, z] = SV.wall.rebound;
+        vel = { x: dGk * x, y, z: (b.z >= 0 ? 1 : -1) * z };
       } else {
         vel = parryVel(match, gk, null, sp.archetype === 'ground' ? SP.shot.ground.parryPopUp : null);
       }

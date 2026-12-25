@@ -361,7 +361,7 @@ export const BALANCE_AI = {
     },
     save: {
       // 격돌에서 골키퍼 방어력 G 에 더해지는 상성(슛 원형별)
-      wall: { matchup: { blast: 8, giant: 8, ground: 8, drop: -8, vanish: -8, curve: -8 }, reboundSpeed: 12, deadDropDist: 2.0, deadDropSpeed: 3 },
+      wall: { matchup: { blast: 8, giant: 8, ground: 8, drop: -8, vanish: -8, curve: -8 }, rebound: [17.6, 7, 13.2], deadDropDist: 2.0, deadDropSpeed: 3 },
       catch: { matchup: { split: 0, giant: -6 }, ignorePosition: true, parryToCatch: 0.5 },
       punch: { powerBonus: 5, reflectSpeed: 26, reflectAngle: 0.4363, reflectHitDist: 10, reflectPoise: 50, perfectDelta: -20, perfectShotPower: 40 },
       time: { stopTicks: 45, goalSpan: 20 }, // Δ > 0 일 때 골 확률 = clamp(Δ / goalSpan, 0, 1)
@@ -414,7 +414,7 @@ export const BALANCE_AI = {
       minWindowTicks: 36, slowScale: 0.5, slowLastTicks: 30,
       perfectTicks: 5, goodTicks: 10, okTicks: 16,
       bonus: { perfect: 14, good: 9, ok: 4, miss: -4 },
-      press: { perfect: 36, good: 24, ok: 10, miss: -4 }, // 사람이 직접 눌러서 건 세이브의 힘 (bonus 는 컴퓨터의 세이브와, 누르지 않아 골키퍼가 스스로 건 세이브)
+      press: { perfect: 28, good: 24, ok: 14, miss: -4 }, // 사람이 직접 눌러서 건 세이브의 힘, 보통 필살 슛만. 궁극기 · 컴퓨터의 세이브 · 누르지 않아 골키퍼가 스스로 건 세이브는 bonus
       // 누를 때 (PLAY3 2.8): 공이 골키퍼 앞 reach m 의 면에 닿는 틱. 필살 슛은 화면에서 공이 커 보이므로 early 틱 앞당긴다.
       // 남은 틱이 lock 이하면 고정한다 (고리가 다시 커지지 않게)
       reach: 1.5, early: 8, lock: 4,

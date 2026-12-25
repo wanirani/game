@@ -165,7 +165,8 @@ class Weapon extends THREE.Mesh {
     const low = m[13] + Math.min(m[1] * lo.x, m[1] * hi.x) + Math.min(m[5] * lo.y, m[5] * hi.y) + Math.min(m[9] * lo.z, m[9] * hi.z);
     if (actor.weaponOff || actor.ghost < 0.99 || up < HIDE.up || sit < HIDE.sit || low < HIDE.low) { this.wait = SHOW.hold; this.visible = false; return; }
     if (this.wait > 0) {
-      if (up > SHOW.up && sit > SHOW.sit && low > SHOW.low) this.wait -= 1;
+      // 골 장면에서는 한 번 감춘 것을 끝까지 감춘다: 무릎을 꿇었다 일어설 때마다 등에서 사라졌다 튀어나오지 않게
+      if (!actor.cheering && up > SHOW.up && sit > SHOW.sit && low > SHOW.low) this.wait -= 1;
       this.visible = this.wait === 0;
     }
   }

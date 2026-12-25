@@ -35,7 +35,7 @@
     var box = add('div', 'hk-error', veil), b;
     add('b', '', box, text[0]);
     add('p', '', box, text[1]);
-    if (detail) add('small', '', box, String(detail));
+    if (detail && window.console) console.warn('[hk:boot] ' + detail);     // 영어 줄과 안쪽 주소는 사람에게 보이지 않는다
     b = add('button', 'hk-overlay-button', box, AGAIN);
     b.type = 'button';
     b.addEventListener('click', function () { location.reload(); });

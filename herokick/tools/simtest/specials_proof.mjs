@@ -633,8 +633,8 @@ console.log('\nF  필살 수비 규칙 (PLAY3 2.8)');
       a.denied.length === 0 && a.res.length === 1 && a.hint && a.hint.s === 'spDefense' && a.hint.dOk === true && a.hint.dCost === COST && a.hint.dWhy === null && near(a.hint.dDist, 5, 0.6),
       `거부 ${a.denied.join() || '없음'}, 결과 ${a.res.map((e) => e.result).join()}, 안내 ${a.hint && `${a.hint.s} ${a.hint.dOk} ${a.hint.dCost} ${a.hint.dWhy} ${f3(a.hint.dDist)}`}`);
     check(`${arch}: 비용 ${COST} 만 쓴다`, near(a.ki0 - a.ki1, COST, 0.02), `${f3(a.ki0)} → ${f3(a.ki1)}`);
-    const poor = scene(id, { ki: 0.65, ticks: 20 });
-    check(`${arch}: 기력 0.65 면 거부 'ki'`, poor.denied.includes('ki') && poor.hint.dOk === false && poor.hint.dWhy === 'ki', `${poor.denied} / ${poor.hint && poor.hint.dWhy}`);
+    const low = COST - 0.05; const poor = scene(id, { ki: low, ticks: 20 });      // 값보다 0.05 모자란 기력 (값이 .7 이던 때의 .65 와 같은 사이)
+    check(`${arch}: 기력 ${low.toFixed(2)} 이면 거부 'ki'`, poor.denied.includes('ki') && poor.hint.dOk === false && poor.hint.dWhy === 'ki', `${poor.denied} / ${poor.hint && poor.hint.dWhy}`);
     const far = scene(id, { dist: DF[arch].range + 3, ki: 1.5, ticks: 20 });
     check(`${arch}: ${DF[arch].range + 3} m 밖이면 거부 'range', 기력은 그대로`, far.denied.includes('range') && far.ki1 >= far.ki0 - 1e-9 && far.hint.dWhy === 'range' && far.hint.dDist > DF[arch].range,
       `${far.denied} ki ${f3(far.ki0)} → ${f3(far.ki1)}, dDist ${far.hint && f3(far.hint.dDist)}`);
@@ -771,7 +771,10 @@ console.log('\nI  막대가 곧 결과 (specials/tug.js)');
   check('더 많이 차지한 쪽이 언제나 이긴다: 막대와 결과가 어긋난 만남 0', lie === 0 && n >= 2000, `${lie} / ${n}`);
   check(`결과 앞 ${CLB.settleTicks}틱 동안 막대가 서 있고, 이긴 쪽이 적어도 ${CLB.tug.endMin} 만큼 앞선다`, moved === 0 && thin === 0, `움직임 ${moved} · 얇음 ${thin}`);
   const a = T0.shot06; const b = T0.shot16; const u = T0.ultimate06; const v = T0.ultimate16;
-  check('필살 슛 대 필살 세이브, 같은 빠르기(1초에 6번): 반반에 가깝다 (40 – 62%)', a.p >= 0.4 && a.p <= 0.62 && b.p >= 0.4 && b.p <= 0.62, `쏠 때 ${pc(a)} · 막을 때 ${pc(b)}`);
+  check('필살 슛 대 필살 세이브, 같은 빠르기(1초에 6번): 사람이 쏠 때는 반반에 가깝다 (40 – 62%)', a.p >= 0.4 && a.p <= 0.62, pc(a));
+  // 전에는 막을 때도 40 – 62% 였다. 다섯 자리의 평균이라, 실제로 필살 슛을 쏘는 공격수(힘이 8점쯤 세다) 앞에서는 딱 맞춰 눌러도 10번에 6 – 7번 먹혔다
+  // (humanplay G-K1 75 · 64 · 77%, 한도 45%). 누른 보람이 있게 사람의 세이브에 덤(gkPrompt.press)을 주었고, 그 몫만큼 딱 맞춘 쪽이 앞선다. 그래도 5번에 1번 가까이는 먹힌다
+  check('같은 빠르기로 두드리면 딱 맞춰 누른 사람의 세이브가 앞선다 (60 – 85%)', b.p >= 0.6 && b.p <= 0.85, `막을 때 ${pc(b)}`);
   // 사람이 쏠 때 컴퓨터 골키퍼의 누름은 perfect 30 · good 50 · ok 20%, 사람이 막을 때는 언제나 perfect 로 누른다 (그 몫만큼 덜 밀린다)
   check('궁극기, 같은 빠르기: 쏜 쪽이 70 – 80%, 골키퍼가 딱 맞춰 눌렀으면 60 – 75%', u.p >= 0.7 && u.p <= 0.82 && 1 - v.p >= 0.6 && 1 - v.p <= 0.75, `쏠 때 ${pc(u)} · 딱 맞춰 막을 때 상대가 ${pc({ p: 1 - v.p })}`);
   for (const [k, w] of [['shot0', '쏠 때'], ['shot1', '막을 때'], ['ultimate0', '궁극기를 쏠 때'], ['ultimate1', '궁극기를 막을 때']]) {

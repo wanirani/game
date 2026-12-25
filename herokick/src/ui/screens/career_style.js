@@ -50,7 +50,7 @@ function stage(ui, kit, parent, st) {
   const play = () => {
     if (!room || !now || typeof room.play !== 'function') return;
     kick.textContent = '';
-    room.play({ ...now, kick: null, onKick: (k) => { if (!shut) kick.textContent = k ? t('career.style.kick.' + k) : ''; } });
+    room.play({ ...now, kick: null, onKick: (k) => { if (!shut) kick.textContent = k ? t('career.style.kick', { kind: t('career.style.kick.' + k) }) : ''; } });
   };
   if (P && P.lookRoom) {
     P.lookRoom().then((r) => {

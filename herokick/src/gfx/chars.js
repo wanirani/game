@@ -637,6 +637,7 @@ export class Chars {
     root.position.z += anim.align.z;
     root.visible = !anim.hidden && !this._blocksCamera(a, p, match, x, z);
     this._veil(a, p, match, x, z, frame.dt || 0);
+    a.cheering = match.phase === 'goal' || match.phase === 'fulltime';
     a.setInvBlink(!!p.inv && !(a.generic && (p.state === 'emote' || match.phase === 'goal')), this.time);
     if (mo && root.visible) mo.post();
     root.updateMatrixWorld(true);

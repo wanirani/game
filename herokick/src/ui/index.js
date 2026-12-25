@@ -12,6 +12,9 @@ import { el } from './dom.js';
 import { Cutin } from './cutin.js';
 import { runFlow, afterMatch, screenFn, modeModule } from './flow.js';
 
+/** 파일을 받지 못해서 난 오류인가 (브라우저마다 다른 영어 줄) */
+const isLost = (m) => /failed to fetch|dynamically imported|importing a module|loading (chunk|css)|networkerror|network error|load failed|http [45]\d\d|timed? ?out/i.test(String(m ?? ''));
+
 export class UI {
   constructor(ctx) {
     this.ctx = ctx;
@@ -137,9 +140,10 @@ export class UI {
     if (this.errorEl) this.errorEl.remove();
     const veil = el('div', 'hk-overlay hk-fault', host);
     const box = el('div', 'hk-error', veil);
-    el('b', null, box, text('error.title'));
-    el('p', null, box, text('error.body'));
-    el('small', null, box, String(message ?? ''));
+    // 영어 줄과 안쪽 주소는 사람에게 보이지 않는다: 받지 못한 것이면 인터넷을 살피라고 하고, 자세한 글은 콘솔에만 남는다 (core/debug.js fatal)
+    const lost = isLost(message);
+    el('b', null, box, text(lost ? 'error.lost.title' : 'error.title'));
+    el('p', null, box, text(lost ? 'error.lost.body' : 'error.body'));
     const b = el('button', 'hk-overlay-button', box, text('error.reload'));
     b.type = 'button';
     b.addEventListener('click', () => location.reload());

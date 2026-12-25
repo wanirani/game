@@ -26,7 +26,7 @@ export const TEXT_SCREENS = {
 
   // 경기 전 · 뒤
   'career.pre.hard': '도전', 'career.pre.coin': '{n} 코인', 'career.pre.rewardHead': '성공하면',
-  'career.pre.key': '내 선수. 잘 자라면 동료들도 힘을 냅니다', 'career.pre.key.up': '내 선수가 더 강해졌습니다. 동료들도 힘을 냅니다',
+  'career.pre.key': '내 선수. 잘 자라면 동료들도 힘을 내요', 'career.pre.key.up': '내 선수가 더 강해졌어요. 동료들도 힘을 내요',
   'career.post.grow': '성장', 'career.post.train': '훈련', 'career.post.train.bar': '막대가 차면 +1', 'career.post.first': '첫 순위',
 
   // 순위표
@@ -135,7 +135,7 @@ export const TEXT_SCREENS = {
   'career.style.short': '{n} 코인이 모자랍니다. 앞으로 {m}경기쯤이면 모입니다.', 'career.style.short.far': '{n} 코인이 모자랍니다.', 'career.style.toGo': '목표까지 {n} 코인', 'career.style.ready': '목표를 살 수 있습니다',
   'career.style.set': '목표로 삼았습니다. 얼마나 남았는지 운동장에서 볼 수 있습니다.', 'career.style.honest': '스타일은 보이는 동작만 바꿉니다. 능력치와 골이 들어갈 확률은 그대로입니다.',
   'career.style.gk': '이긴 경기의 끝에 1번 세리머니를 합니다.', 'career.style.gkPlain': '골키퍼의 세리머니는 골을 넣었을 때만 나옵니다.',
-  'career.style.kick.firm': '보통 슛', 'career.style.kick.curl': '감아차기', 'career.style.kick.knuckle': '무회전', 'career.style.kick.first': '논스톱',
+  'career.style.kick': '미리 보기: {kind}', 'career.style.kick.firm': '보통 슛', 'career.style.kick.curl': '감아차기', 'career.style.kick.knuckle': '무회전', 'career.style.kick.first': '논스톱',
   'career.style.need.lv': '레벨 {n}부터 살 수 있습니다.', 'career.style.need.pop': '인기도 {n}부터 살 수 있습니다.', 'career.style.need.m': '{n}경기를 뛰면 살 수 있습니다.',
   'career.style.need.deed.FW': '골과 도움을 합쳐 {n}개를 하면 살 수 있습니다. 지금 {v}개입니다.', 'career.style.need.deed.MF': '골과 도움을 합쳐 {n}개를 하면 살 수 있습니다. 지금 {v}개입니다.',
   'career.style.need.deed.DF': '골, 도움, 공 뺏기를 합쳐 {n}개를 하면 살 수 있습니다. 지금 {v}개입니다.', 'career.style.need.deed.GK': '골, 도움, 선방을 합쳐 {n}개를 하면 살 수 있습니다. 지금 {v}개입니다.',

@@ -19,6 +19,7 @@ const FEEL = BALANCE.feel;
 // shot_through 는 사건의 등급이 아니라 그림만의 줄이다 (사건의 cls 는 body_block — 정지는 sim 이 그 줄로 건다)
 // picture = 그림에만 있는 등급 (서서 뺏기 · 몸에 걸린 슬라이딩 · 수비 필살기의 결과): 정지와 소리는 사건의 cls 를 따르고 여기는 화면 · 진동 · 글자의 크기만
 const CLASSES = { ...FEEL.classes, ...(FEEL.shotThrough ? { shot_through: FEEL.shotThrough } : {}), ...(FEEL.picture || {}) };
+const DEF_SOUND = Object.freeze({ steal: 'ono.medium', block: 'ono.slide_body', down: 'ono.heavy', stun: 'ono.def_stun' });      // 수비 필살기가 맞은 자리의 소리 글자 (묶기는 소리가 없다)
 const WORD_SIZE = FEEL.wordSize || {};
 const SPARK = FEEL.spark;
 const WHITE = '#FFFFFF';
@@ -380,13 +381,13 @@ export function createFeel(fx, ctx) {
     if (cls === 'special_release' && (ev.kind === 'defense' || ev.kind === 'save')) return '';
     if (cls === 'clash') return '';                    // 필살 슛의 판정은 화면 위의 큰 글자 하나가 말한다 (ui/tiers.js verdict)
     if (cls === 'defense_result') {
-      // 우리가 했으면 '뺏었다!', 당했으면 '뺏겼다!' — 누구에게 좋은 일인지 글자와 색으로 갈린다
+      // 우리가 했으면 노랑, 당했으면 붉은빛 — 누구에게 좋은 일인지 색으로 갈린다
       const m = fx.match, mine = !anyHuman(m) || (m.teams[ev.team] && m.teams[ev.team].human >= 0), C = fx.ctx.camera;
       if (ev.result === 'weaken' || (C && C.way)) return '';          // 필살 슛은 화면 위의 결과 글자 하나가 말한다. 약해졌을 뿐 날아가는 공 옆에 '막혔다!'가 뜨면 끝난 줄 안다
-      // 벽은 화면 위의 결과 상자와 같은 말로: '막았다!' (ui/cuelook.js)
+      // 무엇이 됐는지는 점수판 아래의 판이 말한다 ('공 탈취!' · '넘어뜨렸다!' — ui/notices.js). 여기까지 같은 뜻을 쓰면 두 글자가 겹쳐 서므로 부딪힌 자리에는 소리만 적는다
       const r = ev.result === 'weaken' || (ev.archetype === 'wall' && (ev.result === 'steal' || ev.result === 'down')) ? 'block' : ev.result;
       P.onoColor = mine ? '#FFD23C' : '#FF8A6A';
-      return `ono.def_${r}${mine ? '' : '_foe'}`;
+      return DEF_SOUND[r] || '';
     }
     if (SAVE_CLS[cls]) {
       // '선방'은 몸을 던진 선방에만 (PLAY3 2.4): 서서 잡은 공은 불꽃과 소리뿐. 슈퍼세이브의 글자는 옆 띠의 칭찬 팝업(ui/tiers.js)이 낸다

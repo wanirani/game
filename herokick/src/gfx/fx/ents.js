@@ -180,6 +180,9 @@ function realPart(tpl, [, , name, k]) {
   return { obj, mats };
 }
 
+/** 칼빛의 세 겹 [폭 m, 색의 몫, 흰빛의 몫] */
+const SLASH = [[0.5, 0.3, 0], [0.34, 0.35, 0.1], [0.13, 0.2, 0.9]];
+
 export class EntViews {
   constructor() {
     this.group = new THREE.Group();
@@ -772,15 +775,16 @@ export class EntViews {
   _slash(v, fx, cam) {
     const c = this._clock(v, 1), f = (1 - c.out) * clamp(c.q / 0.04, 0, 1), s = Math.sin(v.yaw), k = Math.cos(v.yaw), a = v.c1;
     if (f <= 0) return;
-    let px = 0, py = 0, pz = 0;
-    for (let i = 0; i <= 10; i++) {
-      const t = (i / 10) * 2 - 1, y = 1.75 + 1.7 * t, b = 3.4 + 1.1 * (1 - t * t), lean = 0.35 * t, x = v.x + s * b + k * lean, z = v.z + k * b - s * lean;
-      if (i) {
-        const w = 0.34 * (1 - Math.abs(t - 0.1)) + 0.03;
-        fx.streak.segment(px, py, pz, x, y, z, w * 2.2, a.r * 0.35 * f, a.g * 0.35 * f, a.b * 0.35 * f, cam);
-        fx.streak.segment(px, py, pz, x, y, z, w, 1.3 * f, 1.3 * f, 1.2 * f, cam);
+    // 마디마다 양쪽에서 한 번씩 (_arc 와 같이): 밝기가 끝으로 갈수록 0 이 되는 이음매 없는 띠 세 겹. 폭을 마디마다 바꾸면 타일처럼 끊겨 보인다
+    let px = 0, py = 0, pz = 0, pb = 0;
+    for (let i = 0; i <= 14; i++) {
+      const t = (i / 14) * 2 - 1, y = 1.75 + 1.7 * t, b = 3.4 + 1.1 * (1 - t * t), lean = 0.35 * t, x = v.x + s * b + k * lean, z = v.z + k * b - s * lean, q = f * Math.pow(1 - t * t, 1.3);
+      if (i) for (let n = 0; n < 3; n++) {
+        const w = SLASH[n][0], g = SLASH[n][1], h = SLASH[n][2], R = a.r * g + h, G = a.g * g + h, B = a.b * g + h;
+        fx.streak.segment(px, py, pz, x, y, z, w, R * q, G * q, B * q, cam);
+        fx.streak.segment(x, y, z, px, py, pz, w, R * pb, G * pb, B * pb, cam);
       }
-      px = x; py = y; pz = z;
+      px = x; py = y; pz = z; pb = q;
     }
   }
 
