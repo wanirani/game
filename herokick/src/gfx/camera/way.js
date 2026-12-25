@@ -199,7 +199,7 @@ export function glide(s, p, b, dt) {
   let out = 0;
   if (s.toBall > 0.9 && s.meet < 0 && s.res < 0) for (let i = -1; i < 2; i += 2) { const a = Math.atan2(i * (F.goal.halfWidth + 0.1) - p.pos.z, s.ex - p.pos.x) - yaw; out = Math.max(out, Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))); }
   const need = out > 0 && out < 1.2 ? (2 * Math.atan(Math.tan(out) / (0.97 * s.aspect))) / DEG : 0;
-  s.open = Math.max(Math.min(need, WAY.fov + WAY.spread), s.open - dt * 9);
+  s.open = Math.max(Math.min(need, WAY.fov + WAY.spread), s.open);      // 한 번 열면 만날 때까지 그대로: 좁혔다 넓혔다 하지 않는다
 }
 
 function stepResult(s, b, T) {

@@ -4432,6 +4432,7 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 무엇 | 자리 | 계약 |
 |---|---|---|
 | 카메라 하나 | `gfx/camera/way.js` `makeWay` · `rePick` · `stepWay` · `glide` · `resultWay` | 장면 값 `s.age`(발사 뒤) · `s.meet`(만남 뒤) · `s.res`(결과 뒤, 없으면 −1)는 실제 틱이다. 밖에서는 `ctx.camera.way` 로 읽는다. 경기와 함께 `CameraDirector.load()` 가 받는다(타이틀 예산에 들지 않는다). 차는 순간은 뒤 4.0 m · 옆 4.2 m 에서 본다: 바로 뒤에서 보면 차는 선수의 몸이 공을 가린다. 골문이 놓일 쪽은 컷인이 끝나기 전에 고르고 공이 다시 살 때까지 바꾸지 않는다. 느린 결과의 마지막 30틱에 경기 카메라로 돌아온다. 거대한 공(`WAY.big`)의 만남은 옆(`meetSide` 9.4 m)에서 봐서 공과 골키퍼가 나란히 선다 |
+| 골문이 화면 안에 | `gfx/camera/way.js` `keepGoal` · `keepFoot` · `glide` (`WAY.spread` · `WAY.lean`), `camera.js` `_applyZoom` | 비행 틱의 95% 이상에서 골문 네 모서리가 다 보인다(`feelprobe flight` F6). `keepGoal` 은 좌우, `keepFoot` 은 가까운 기둥의 발치를 맡고, 굽이치는 공을 따라 돌다 기둥을 놓치면 화각을 8도까지 연다. 준비 동작에서 미리 25% 만 골문 쪽으로 돈다. `glide` 의 빠르기 한계는 차는 첫 프레임부터 걸린다: 그때 그림이 튀지 않는다. 찰 때의 줌이 풀리는 동안 화각이 다시 넓어지지 않는다(`_fovHeld`, R7) |
 | 카메라 파일의 받기 | `camera.js` `load()` | `way.js` 는 `goalseq.js` 와 함께 경기가 시작되기 전에 `again()` 으로 받는다(타이틀의 예산에 들지 않는다). 못 받으면 `_wayMod` 가 `null` 이고 필살 슛은 보통 시점으로 보인다. `tools/onefile.mjs` 는 따옴표 안의 경로를 모으므로 한 파일 판에도 들어간다 |
 | 결과와 다시 보기 넘기기 | `sim/input.js` `SKIP_BITS` → `match.spx.show.tap` · `c.data.tap`, `specials/saveview.js` | 조작 방식이 바꾸기 전의 누름을 적는다(축구 방식은 A · B 를 바꾸기와 태클로 풀어 `hold` 가 0 이다). `skipAfter` 틱부터 새로 누른 것만 듣는다. 다시 보기를 넘긴 누름으로 우리 골키퍼가 공을 던지지 않는다 |
 | 누가 카메라를 갖는가 | `camera/director.js` `onSpecial` · `onDuel` | 필살 슛이 나온 뒤에는 다른 필살기가 빼앗지 못한다. 차기 전에 끊기면(`special{end}`) 돌려준다. 필드의 맞대결은 `duel{start}` 에서 다가가고 `spx.show` 가 끝나면 돌려준다 |
