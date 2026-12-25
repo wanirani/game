@@ -29,3 +29,4 @@ EVERY ROOM IN ONE SENTENCE (one colour, one light, one great thing) and the grey
 00:02 point 4: guard room, the two braziers lit only the wall; two warm lights low before the stone, so the bricks catch the fire and Rolf stands dark on lit floor. Draws 27, triangles 61473, env 16900: same as before. Folds up to date. world_validate and world_check phone2 (forge_now, forge_past) started.
 00:08 world_validate ALL OK, world_check phone2 forge_now + forge_past ALL OK (after the last edit). Now phone2 pictures of all places.
 00:11 phone2, all 13 places (z3): 0 page errors, all read. Weakest left: the cooling room's stairs, nearly black. Trying one low light.
+00:12 cooling room: one more light from the water onto the stair, the treads now have edges (17 draws, env 4570, unchanged). Last geometry/light edit; final checks running.

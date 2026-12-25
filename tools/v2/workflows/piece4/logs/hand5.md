@@ -13,3 +13,7 @@
 - 00:00 bump str put back to 'F' (it decides in the rules whether a gritted foe gives way; the picture read feel 'H' already)
 - 00:00 the change seen (sheets/7_change.jpg): the buttons of the one who goes stay a breath under the veil, both ways. ui_check 4098/0. Running: swap_states, then thumb, screens, ult film
 - 00:01 bran_swap_states ALL OK (33). swap3 looked at: clear
+- 00:16 thumb_check 24/0. Baseline tree /dev/shm/hand removed. Queue was stopped by its time limit at 00:09, started again with what was left (ult film, screens, fight strips); load 16-25, waits for < 14
+
+## REPORT (draft 00:16, the browser jobs above still open)
+Six worst moves mended (sheets 1-6), 7 = the change. See the final lines below.
