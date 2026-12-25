@@ -13,6 +13,7 @@ import { el, anim, calmMode, nightPath, stillMode, px, TAN } from '../stagekit.j
 import { fetchPic, picOf } from '../menupics.js';
 import { rareFont } from '../rarefont.js';
 import { pickMatch } from '../flow.js';
+import { breathe } from '../../core/slice.js';
 
 const STATS = ['speed', 'power', 'shot', 'pass', 'defense', 'tech'];
 const KINDS = ['ultimate', 'shot', 'save', 'dribble', 'defense'];      // 앞의 둘만 보인다: 궁극기, 그다음은 슛(골키퍼는 세이브)
@@ -22,6 +23,7 @@ const GOLD = '#ffc93c';
 
 const face = (id) => `portraits/${id}.webp`;
 const FACES = 'ui/menu/faces.webp', FACE_PX = 192;      // 벽과 목록의 작은 얼굴: 마흔 초상을 이름 차례로 8칸씩 모은 한 장 (tools/pipeline/img_slim.py faces)
+let cutting = null;
 /** 작은 얼굴 하나. 모은 그림이 없으면 초상 파일로. wait = 그림이 와야 화면이 들어온다 (빈 칸이 먼저 보이지 않게) */
 function small(kit, data, parent, id, wait = false) {
   const { assets } = kit.ctx, at = data.listHeroes().map((h) => h.id).sort().indexOf(id);
@@ -32,7 +34,7 @@ function small(kit, data, parent, id, wait = false) {
     c.width = c.height = FACE_PX;
     c.getContext('2d').drawImage(img, (at % 8) * FACE_PX, Math.floor(at / 8) * FACE_PX, FACE_PX, FACE_PX, 0, 0, FACE_PX, FACE_PX);
   };
-  const got = fetchPic(kit.ctx, FACES).then(draw);
+  const got = cutting = Promise.all([fetchPic(kit.ctx, FACES), cutting]).then(() => breathe()).then(draw);      // 마흔 장을 한 그림에 오리지 않는다
   if (wait) kit.waitFor(got);
   return c;
 }

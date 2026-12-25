@@ -7,12 +7,14 @@
 import * as THREE from '../three.js';
 import { BufferGeometryUtils } from '../three.js';
 import { canvasTexture, disposeObject, loadGLB } from '../gltf.js';
+import { ownDepth } from '../warmup.js';
 import { BALANCE } from '../../data/index.js';
 import { getClub } from '../../data/career/leagues.js';
 import { CROWD_PALETTE, SHOPS, venueRow } from '../../data/career/venues.js';
 import { hashF } from './crowdmood.js';
 import { buildCatalog, entryMatrix } from './props.js';
 import { PLATE } from './pitch.js';
+import { dressFrame } from './goals.js';
 import { createGoalStage, sightsOf } from './venuecam.js';
 import { col, createStripBuilder, mixHex, seeded, shadeHex } from './util.js';
 import { again } from '../../core/retry.js';
@@ -220,7 +222,7 @@ export async function buildSpectators({ venue, quality, entries, catalog, mood, 
       const mesh = new THREE.InstancedMesh(o.geometry, o.material, onMat.length);
       mesh.name = 'stools';
       onMat.forEach((q, i) => mesh.setMatrixAt(i, m.makeRotationY(q.yaw).setPosition(q.x, q.y, q.z).multiply(o.matrixWorld)));
-      mesh.castShadow = quality.shadowCasters === 'near' || quality.shadowCasters === 'all'; mesh.receiveShadow = true;
+      ownDepth(mesh).castShadow = quality.shadowCasters === 'near' || quality.shadowCasters === 'all'; mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
       group.add(mesh);
       tris += ((o.geometry.index || o.geometry.attributes.position).count / 3) * onMat.length;
@@ -575,7 +577,7 @@ export async function applyVenue({ venue, pitch, catalog, quality, assets = null
           if (!glb) continue;
           let cast = false;
           old.traverse((o) => { if (o.isMesh) cast = cast || o.castShadow; });
-          glb.scene.traverse((o) => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = true; } });
+          dressFrame(glb.scene, cast);
           glb.scene.name = 'goalFrame';
           g.group.remove(old);
           disposeObject(old);

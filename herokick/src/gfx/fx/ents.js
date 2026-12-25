@@ -19,6 +19,7 @@ import { SHIP_BACK } from '../camera/shots.js';
 import { STAGE, RUN_OUT, EYES, emitCue, emitPlough } from './summonstage.js';
 import { makeBlobShadow } from '../chars/outline.js';
 import { breathe } from '../../core/slice.js';
+import { ownDepth } from '../warmup.js';
 
 const BALL_R = BALANCE.ball.radius;
 // 갈라지는 슛의 가짜 공: size 공의 몇 배, a 진하기, trail 꼬리, out 스러지기 시작해서 다 사라지는 비행의 몫. plain = 차는 사람 · 구경, fool = 막는 쪽이 사람
@@ -163,7 +164,7 @@ function boxDist(o, lb, p) {
 /** 등장 물보라 · 먼지의 자리: 몸의 반너비 · 반길이 · 뒤로 물린 만큼 (m). color null = 그 바닥의 먼지 색 */
 const HULL_PUFF = { turtle_ship: { wide: 1.7, long: 3.6, back: SHIP_BACK, color: '#DDF1FA' }, grand_cannon: { wide: 1.1, long: 1.7, back: 0, color: null } };
 
-const castShadow = (o) => { if (o.isMesh && !(o.material.isMeshBasicMaterial)) o.castShadow = true; };
+const castShadow = (o) => { if (o.isMesh && !(o.material.isMeshBasicMaterial)) ownDepth(o).castShadow = true; };
 
 /** 원본의 노드 하나를 그 원점(축)에 놓인 모습으로 떼어 낸다 → { obj, mats } | null. 재질은 이 조각만의 것 */
 function realPart(tpl, [, , name, k]) {

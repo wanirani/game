@@ -220,6 +220,9 @@ const Q = { x: new Float32Array(SCR), y: new Float32Array(SCR), z: new Float32Ar
 const CAP_LUM = 0.78, CAP_SOLID = 0.88;
 const dim = (c) => Math.min(1, CAP_LUM / Math.max(1e-3, 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b));
 
+/** 바뀐 앞쪽 n 칸만 칩으로 보낸다 */
+function send(attr, n) { attr.clearUpdateRanges(); attr.addUpdateRange(0, n); attr.needsUpdate = true; }
+
 class Ribbons {
   constructor() {
     const g = new THREE.BufferGeometry();
@@ -262,12 +265,12 @@ class Ribbons {
       const i0 = i > 0 ? i - 1 : i, i1 = i < n - 1 ? i + 1 : i;
       const tx = P.x[i1] - P.x[i0], ty = P.y[i1] - P.y[i0], tz = P.z[i1] - P.z[i0];
       let vx = this.cx - P.x[i], vy = this.cy - P.y[i], vz = this.cz - P.z[i];
-      const d = Math.hypot(vx, vy, vz) || 1;
+      const d = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
       vx /= d; vy /= d; vz /= d;
       let ax, ay, az;
       if (o.flat) { ax = -tz; ay = 0; az = tx; }
       else { ax = ty * vz - tz * vy; ay = tz * vx - tx * vz; az = tx * vy - ty * vx; }
-      const l = Math.hypot(ax, ay, az);
+      const l = Math.sqrt(ax * ax + ay * ay + az * az);
       if (l > 1e-6) { ax /= l; ay /= l; az /= l; if (ax * sx + ay * sy + az * sz < 0 && prev >= 0) { ax = -ax; ay = -ay; az = -az; } sx = ax; sy = ay; sz = az; }
       const pm = this.k / d;                                             // 이 점에서 1 m 의 px
       const hw = Math.min(this.maxHw / pm, 0.5 * Math.max(o.w * P.w[i], (o.px || 0) * Math.min(1, P.w[i]) / pm));
@@ -298,9 +301,7 @@ class Ribbons {
     g.setDrawRange(0, this.i);
     this.mesh.visible = this.i > 0;
     if (!this.i) return;
-    for (const [a, n] of [[g.attributes.position, this.v * 3], [g.attributes.aColor, this.v * 4], [g.attributes.aAux, this.v * 4], [g.index, this.i]]) {
-      a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true;
-    }
+    send(g.attributes.position, this.v * 3); send(g.attributes.aColor, this.v * 4); send(g.attributes.aAux, this.v * 4); send(g.index, this.i);
   }
 
   dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); if (this.mesh.parent) this.mesh.parent.remove(this.mesh); }
@@ -803,7 +804,7 @@ export class FlightPath {
         const x = last ? this.head.x : p.x[i], z = last ? this.head.z : p.z[i], s = last ? p.s[m - 1] + 0.1 : p.s[i];
         const i0 = Math.max(0, i - 1), i1 = Math.min(m - 1, i + 1);
         let dx = p.x[i1] - p.x[i0], dz = p.z[i1] - p.z[i0];
-        const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+        const l = Math.sqrt(dx * dx + dz * dz) || 1; dx /= l; dz /= l;
         let off = two > 1 ? (j - 0.5) * E.two : 0;
         if (E && E.jag) off += (hash(i, 11) - 0.5) * 2 * E.jag;
         P.x[n] = x - dz * off; P.z[n] = z + dx * off; P.y[n] = MARK_Y; P.m[n] = 0;
@@ -840,7 +841,7 @@ export class FlightPath {
     for (let i = 0; i < n; i++) {
       const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1);
       let dx = Q.x[i0] - Q.x[i1], dz = Q.z[i0] - Q.z[i1];
-      const l = Math.hypot(dx, dz);
+      const l = Math.sqrt(dx * dx + dz * dz);
       if (l > 1e-4) { Q.lx[i] = -dz / l; Q.lz[i] = dx / l; } else { Q.lx[i] = i ? Q.lx[i - 1] : 0; Q.lz[i] = i ? Q.lz[i - 1] : 1; }
     }
     const d0 = Math.hypot(Q.x[0] - this._cam.x, Q.y[0] - this._cam.y, Q.z[0] - this._cam.z);

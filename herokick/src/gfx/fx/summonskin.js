@@ -55,8 +55,10 @@ export function skinTemplate(id, scene) {
 function weld(list, soft, box, mat) {
   let nv = 0, ni = 0;
   for (const { mesh } of list) { const g = mesh.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
-  const uvs = !!mat.map, cols = !!mat.vertexColors;
-  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), T = uvs ? new Float32Array(nv * 2) : null, C = cols ? new Float32Array(nv * 4) : null;
+  const uvs = !!mat.map;
+  const own = !!mat.vertexColors;            // 제 꼭짓점 색(투명도)이 있는가. 없으면 흰색을 준다: 소환물의 모든 조각이 셰이더 하나를 나눠 쓴다 (summonrig.js)
+  const both = mat.side === THREE.DoubleSide; // 두 면이 다 보이는 조각은 뒤집은 면을 먼저 넣는다: three 가 두 번에 나눠 그리며 셰이더를 갈아 끼우지 않는다
+  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), T = uvs ? new Float32Array(nv * 2) : null, C = own ? new Float32Array(nv * 4) : new Uint8Array(nv * 4).fill(255);
   const J = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   let v = 0, f = 0;
   for (const { mesh, bone } of list) {
@@ -69,7 +71,7 @@ function weld(list, soft, box, mat) {
       box.expandByPoint(_v);
       if (n) _n.fromBufferAttribute(n, i).applyMatrix3(_nm).normalize().toArray(N, q * 3); else N[q * 3 + 1] = 1;
       if (T && t) { T[q * 2] = t.getX(i); T[q * 2 + 1] = t.getY(i); }
-      if (C) { C[q * 4] = c ? c.getX(i) : 1; C[q * 4 + 1] = c ? c.getY(i) : 1; C[q * 4 + 2] = c ? c.getZ(i) : 1; C[q * 4 + 3] = c && c.itemSize > 3 ? c.getW(i) : 1; }
+      if (own) { C[q * 4] = c ? c.getX(i) : 1; C[q * 4 + 1] = c ? c.getY(i) : 1; C[q * 4 + 2] = c ? c.getZ(i) : 1; C[q * 4 + 3] = c && c.itemSize > 3 ? c.getW(i) : 1; }
       J[q * 4] = bone; W[q * 4] = 255;
       for (const s of soft) {
         if (bone !== s.A && bone !== s.B) continue;
@@ -89,11 +91,29 @@ function weld(list, soft, box, mat) {
     }
     v += p.count;
   }
+  if (both) return twoFaced(P, N, T, C, J, W, I, nv, own);
+  return build(P, N, T, C, J, W, I, own);
+}
+
+/** 뒤집은 면(법선도 반대) 다음에 앞면: 두 면을 차례로 그린 것과 같은 그림이 한 번에 나온다 */
+function twoFaced(P, N, T, C, J, W, I, nv, own) {
+  const twice = (a, k = 1) => { if (!a) return a; const b = new a.constructor(a.length * 2); b.set(a); for (let i = 0; i < a.length; i++) b[a.length + i] = a[i] * k; return b; };
+  const n = I.length, ix = new (nv * 2 > 65535 ? Uint32Array : Uint16Array)(n * 2);
+  for (let i = 0; i < n; i += 3) {
+    ix[i] = nv + I[i]; ix[i + 1] = nv + I[i + 2]; ix[i + 2] = nv + I[i + 1];
+    ix[n + i] = I[i]; ix[n + i + 1] = I[i + 1]; ix[n + i + 2] = I[i + 2];
+  }
+  const g = build(twice(P), twice(N, -1), twice(T), twice(C), twice(J), twice(W), ix, own);
+  g.userData.both = true;
+  return g;
+}
+
+function build(P, N, T, C, J, W, I, own) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
   if (T) g.setAttribute('uv', new THREE.BufferAttribute(T, 2));
-  if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 4));
+  g.setAttribute('color', new THREE.BufferAttribute(C, 4, !own));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true));
   g.setIndex(new THREE.BufferAttribute(I, 1));

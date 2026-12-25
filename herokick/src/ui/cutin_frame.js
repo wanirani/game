@@ -77,6 +77,12 @@ function setClass(e, v) {
 const U = (n) => `calc(${n.toFixed(1)} * var(--ci-u))`;
 
 /** 띠 하나: 옻칠 창 · 붓 자국 · 금박 테 · 그림 · 글자 */
+const PREFIT = 12;                 // 막 뒤에서 한꺼번에 재는 이름의 수
+const letters = (name) => name.replace(/\s/g, '').length;
+/** 재기 전의 글자 크기 (720 기준): 긴 이름은 처음부터 작게 */
+const nameSize = (name, lk) => { const n = letters(name); return lk.fs * (n <= 5 ? 1 : n <= 7 ? 0.9 : n <= 9 ? 0.8 : 0.7); };
+const titleSize = (name, lk) => { const n = letters(name); return lk.title * (n <= 5 ? 1 : n <= 7 ? 0.86 : n <= 9 ? 0.74 : 0.66); };
+
 class Slot {
   constructor(parent) {
     this.root = mk('div', 'ci-f-slot', parent);
@@ -318,25 +324,34 @@ export class CutinFrame {
     this._measure();
     const fr = this.frame, S = this.slots[0], opt = match.cfg && match.cfg.options ? match.cfg.options.cutin : null;
     if (opt === 'off' || !(this.vp.h > 0)) return;
+    // 갈래(글꼴 · 틀이 같은 것)마다 모아 한꺼번에 놓고 한꺼번에 읽는다: 하나씩 재면 이름마다 배치를 다시 계산해 경기마다 1초 넘게(×4) 걸렸다
+    const groups = new Map(), seen = new Set();
+    for (const p of match.players) for (const id of Object.values((p.d && p.d.sp) || {})) {
+      if (!id) continue;
+      const L = this._look(match, id, p.id), first = L.kind === 'ultimate' ? 'ult' : L.kind === 'shot' || L.kind === 'save' ? 'big' : null;
+      for (const v of opt === 'short' ? ['strip', 'clash'] : [first, 'band', 'clash']) {
+        const key = v === 'ult' ? `${L.name}|title` : `${L.name}|${v}|0`;
+        if (!v || seen.has(key) || this.fitCache.has(key)) continue;
+        seen.add(key);
+        const cls = `ci-f ci-f-v-${v}` + (this.brush && typeof L.heroId === 'string' ? '' : ' ci-f-nobrush');
+        if (!groups.has(cls)) groups.set(cls, []);
+        groups.get(cls).push({ v, L, key });
+      }
+    }
     fr.style.visibility = 'hidden';
     try {
-      for (const p of match.players) for (const id of Object.values((p.d && p.d.sp) || {})) {
-        if (!id) continue;
-        const L = this._look(match, id, p.id), first = L.kind === 'ultimate' ? 'ult' : L.kind === 'shot' || L.kind === 'save' ? 'big' : null;
-        for (const v of opt === 'short' ? ['strip', 'clash'] : [first, 'band', 'clash']) {
-          if (!v || this.fitCache.has(v === 'ult' ? `${L.name}|title` : `${L.name}|${v}|0`)) continue;
-          const lk = LOOK[v];
-          setClass(fr, `ci-f ci-f-v-${v}` + (this.brush && typeof L.heroId === 'string' ? '' : ' ci-f-nobrush'));
-          if (v === 'ult') { setText(this.titleIn, L.name); this.titleIn.dataset.t = L.name; setClass(this.title, 'ci-f-title'); this._fitTitle(L.name, lk); }
-          else {
-            S.fill(L, { i: 0, flip: false, y: lk.y[0], h: lk.h[0], tilt: F.tilt[v] || 0, lk, rec: null, ghost: false, tag: L.kindText, quote: false });
-            this._fit(S, `${L.name}|${v}`, lk);
-            const fs = this.fitCache.get(`${L.name}|${v}|0`);
-            if (fs) this.fitCache.set(`${L.name}|${v}|1`, fs);          // 뒤집힌 칸도 너비는 같다
-          }
-          await breathe();
-          if (this.run.on) return;
+      for (const [cls, list] of groups) for (let i = 0; i < list.length; i += PREFIT) {
+        setClass(fr, cls);
+        const part = list.slice(i, i + PREFIT).map((q) => this._stand(S, q));
+        for (const q of part) fr.appendChild(q.root);
+        this._solve(part);
+        for (const q of part) {
+          q.root.remove();
+          this.fitCache.set(q.key, q.fs);
+          if (q.v !== 'ult') this.fitCache.set(`${q.L.name}|${q.v}|1`, q.fs);          // 뒤집힌 칸도 너비는 같다
         }
+        await breathe();
+        if (this.run.on) return;
       }
     } finally { fr.style.visibility = ''; if (!this.run.on) setClass(fr, 'ci-f ci-off'); }
   }
@@ -540,48 +555,58 @@ export class CutinFrame {
     try { fx.screenFlash(color, alpha, frames); } catch { /* 섬광 없이 간다 */ }
   }
 
+  /** 막 뒤에서 재는 이름 하나의 자리: 글자에 드는 것만 베낀 빈 칸 (그림 · 무늬는 뺀다) */
+  _stand(S, q) {
+    const lk = LOOK[q.v];
+    if (q.v === 'ult') {
+      setText(this.titleIn, q.L.name); this.titleIn.dataset.t = q.L.name; setClass(this.title, 'ci-f-title');
+      const root = this.title.cloneNode(true), name = root.lastElementChild;
+      return { ...q, root, box: root, name, prop: '--ci-f-ts', fs: titleSize(q.L.name, lk), lines: 2.35, px: false };
+    }
+    S.fill(q.L, { i: 0, flip: false, y: lk.y[0], h: lk.h[0], tilt: F.tilt[q.v] || 0, lk, rec: null, ghost: false, tag: q.L.kindText, quote: false });
+    const root = S.root.cloneNode(false), band = root.appendChild(S.band.cloneNode(false)), box = band.appendChild(S.text.cloneNode(true));
+    return { ...q, root, box, name: box.querySelector('.ci-f-name'), prop: '--ci-f-fs', fs: nameSize(q.L.name, lk), lines: lk.lines + 0.35, px: true };
+  }
+
+  /** list = [{ root(크기를 거는 요소), prop, box(칸), name(글자), fs, lines, px }]: 칸에 들 때까지 최대 세 번 줄인다. 쓰기를 모두 한 다음 읽기를 모두 한다 */
+  _solve(list) {
+    const u = this.vp.h / 720 || 1;
+    let open = list;
+    for (let i = 0; i < 3 && open.length; i++) {
+      for (const q of open) q.root.style.setProperty(q.prop, q.fs.toFixed(1));
+      for (const q of open) {
+        q.w = q.name.scrollWidth; q.h = q.name.offsetHeight; q.bw = q.box.clientWidth;
+        q.line = q.px ? (parseFloat(getComputedStyle(q.name).fontSize) || q.fs * u) * 1.04 : q.fs * u;         // 줄 하나의 높이. 작은 화면에서는 css 의 바닥값이 더 클 수 있다
+      }
+      open = open.filter((q) => {
+        if (!(q.bw > 0) || !(q.w > 0)) return false;
+        if (q.w <= q.bw + 1 && q.h / Math.max(1, q.line) <= q.lines) return false;
+        q.fs *= q.w > q.bw + 1 ? Math.max(0.62, (q.bw / q.w) * 0.97) : 0.85;
+        return true;
+      });
+    }
+  }
+
   /** 기술 이름이 글자 칸에 들게 글자 크기를 정한다 (한 번 재고 기억한다) */
   _fit(slot, key, lk) {
-    const n = slot.name.textContent.replace(/\s/g, '').length;
-    const base = lk.fs * (n <= 5 ? 1 : n <= 7 ? 0.9 : n <= 9 ? 0.8 : 0.7);
     const k = `${key}|${slot.flip ? 1 : 0}`;
-    let fs = this.fitCache.get(k);
-    if (!fs) {
-      fs = base;
-      const u = this.vp.h / 720 || 1;
-      for (let i = 0; i < 3; i++) {
-        setVar(slot.root, '--ci-f-fs', fs.toFixed(1));
-        const box = slot.text.clientWidth, w = slot.name.scrollWidth, h = slot.name.offsetHeight;
-        if (!(box > 0) || !(w > 0)) break;
-        const px = parseFloat(getComputedStyle(slot.name).fontSize) || fs * u;   // 작은 화면에서는 css 의 바닥값이 더 클 수 있다
-        const lines = h / Math.max(1, px * 1.04);
-        if (w <= box + 1 && lines <= lk.lines + 0.35) break;
-        fs *= w > box + 1 ? Math.max(0.62, (box / w) * 0.97) : 0.85;
-      }
+    if (!this.fitCache.has(k)) {
+      const q = { root: slot.root, box: slot.text, name: slot.name, prop: '--ci-f-fs', fs: nameSize(slot.name.textContent, lk), lines: lk.lines + 0.35, px: true };
+      this._solve([q]);
       if (this.fitCache.size > 400) this.fitCache.clear();
-      this.fitCache.set(k, fs);
+      this.fitCache.set(k, q.fs);
     }
-    setVar(slot.root, '--ci-f-fs', fs.toFixed(1));
+    slot.root.style.setProperty('--ci-f-fs', this.fitCache.get(k).toFixed(1));
   }
 
   _fitTitle(name, lk) {
-    const n = name.replace(/\s/g, '').length;
     const k = `${name}|title`;
-    let fs = this.fitCache.get(k);
-    if (!fs) {
-      fs = lk.title * (n <= 5 ? 1 : n <= 7 ? 0.86 : n <= 9 ? 0.74 : 0.66);
-      const u = this.vp.h / 720 || 1;
-      for (let i = 0; i < 3; i++) {
-        setVar(this.title, '--ci-f-ts', fs.toFixed(1));
-        const box = this.title.clientWidth, w = this.titleIn.scrollWidth, h = this.titleIn.offsetHeight;
-        if (!(box > 0) || !(w > 0)) break;
-        const lines = h / Math.max(1, fs * u);
-        if (w <= box + 1 && lines <= 2.35) break;
-        fs *= w > box + 1 ? Math.max(0.62, (box / w) * 0.97) : 0.85;
-      }
-      this.fitCache.set(k, fs);
+    if (!this.fitCache.has(k)) {
+      const q = { root: this.title, box: this.title, name: this.titleIn, prop: '--ci-f-ts', fs: titleSize(name, lk), lines: 2.35, px: false };
+      this._solve([q]);
+      this.fitCache.set(k, q.fs);
     }
-    setVar(this.title, '--ci-f-ts', fs.toFixed(1));
+    this.title.style.setProperty('--ci-f-ts', this.fitCache.get(k).toFixed(1));
   }
 
   // ── 진행 ──

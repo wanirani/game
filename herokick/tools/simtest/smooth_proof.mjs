@@ -44,6 +44,8 @@ function ladder() {
     ok(a.settle() && a.tier === 'low' && a.ease === 0, '느린 기기: 다음 경기는 한 단계 아래에서 시작한다'); }
   { const { a, clock } = make(), r = playMatch(a, clock, () => 40, 30, () => false);
     ok(r.first > 0 && r.first <= 5.1, '필살기가 이어져도 첫 계단을 미루지 않는다', r.first.toFixed(1) + '초'); }
+  { const { a, clock } = make(), r = playMatch(a, clock, (t, e) => 60 - 5 * e, 30);
+    ok(r.seen[0] === 2 && r.seen.every((x, i) => !i || x > r.seen[i - 1]), '아주 느린 기기: 두 계단을 한 번에 내린다', r.seen.join(' ')); }
   { const { a, clock } = make(), r = playMatch(a, clock, () => 16.7, 120);
     ok(r.seen.length === 0 && !a.settle() && a.tier === 'mid', '60 fps 가 나오는 태블릿: 아무것도 바꾸지 않는다'); }
   { const { a, clock } = make({ initial: 'low' }), r = playMatch(a, clock, () => 33.3, 120);
@@ -125,6 +127,14 @@ async function ease() {
   const { c, p, errs } = await open('quality=auto');
   const a = await state(p);
   ok(a.tier === 'mid', '태블릿은 mid 에서 시작한다', a.tier);
+  // 컷인이 뜬 동안의 느린 그림은 3D 를 줄이는 까닭이 되지 않는다
+  const card = await p.evaluate(() => {
+    const st = window.__hk.ctx.stage, m = st.match, t = st._matchTime, f = { rawDt: 0.06 };
+    st._matchTime = 99; st.auto.reset(); st.match = Object.create(m, { cine: { value: { kind: 'cutin', len: 60 } } });
+    for (let i = 0; i < 300; i++) st._autoStep(f);
+    const r = !!st.auto.pending; st.match = m; st._matchTime = t; return r;
+  });
+  ok(!card, '컷인이 뜬 동안의 느린 그림은 세지 않는다');
   const way = [];
   const step = (ms, frames) => p.evaluate(([v, n]) => { const q = window.__hk.ctx.stage.auto; for (let i = 0; i < n && !q.pending; i++) q.sample(v); }, [ms, frames]);
   // 느린 그림을 흉내 내어 계단을 하나씩: sample 은 쉬는 시간을 진짜 시계로 재므로 사이를 둔다

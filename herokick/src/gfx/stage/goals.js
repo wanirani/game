@@ -162,6 +162,15 @@ function fallbackFrame() {
   return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.4, metalness: 0.1 }));
 }
 
+/** 골대의 그림자와 차례. '비치는 것' 줄의 맨 앞에 세운다: 그대로 불투명하게 그려지고, 공과 셰이더 하나를 나눠 쓴다 (ball.js late) */
+export function dressFrame(frame, cast) {
+  frame.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = cast; o.receiveShadow = true; o.renderOrder = -1;
+    o.material.transparent = true;
+  });
+}
+
 /**
  * buildGoals(entries, quality) → Promise<Goals>
  * entries: layouts 의 goal 항목 둘(없으면 기본 x = ±22). Goals = { group, goals[], onNet(ev), onGoal(ev), onPost(ev), update(dt), reset(), setNetSegments(seg) }
@@ -182,7 +191,7 @@ export async function buildGoals(entries, quality) {
     g.scale.setScalar(e.scale || 1);
     const glb = await loadGLB('props/goal.glb');
     const frame = glb ? glb.scene : fallbackFrame();
-    frame.traverse((o) => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = true; } });
+    dressFrame(frame, cast);
     frame.name = glb ? 'goalFrame' : 'goalFrameFallback';
     g.add(frame);
     const seg = quality.netSegments || [28, 14];

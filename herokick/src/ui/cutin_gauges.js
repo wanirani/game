@@ -227,11 +227,10 @@ export class Gauges {
   /** 터치: 단추들이 아래 막대의 오른쪽 이름을 덮는다. 막대를 화면 왼쪽 끝과 단추 사이에 맞춘다 → { x 가운데, w 폭 } | null */
   _clashFit() {
     const T = this.ui && this.ui.touch;
-    if (!T || !T.visible || !T.info) return null;
+    if (!T || !T.visible || !T.corner) return null;
     const u = this.vp.h / 720;
     if (!(this.vp.w > 0)) return null;
-    let left = this.vp.w;
-    for (const b of Object.values(T.info().buttons)) if (b.r > 0) left = Math.min(left, b.x - b.r);
+    const c = T.corner(), left = c ? Math.min(this.vp.w, c.x * window.innerWidth) : this.vp.w;      // 재어 둔 자리: 격돌이 뜨는 그림에서 다시 재지 않는다
     const x0 = 14 * u, x1 = left - 12 * u, w = Math.min(980 * u, x1 - x0);
     return { x: Math.min(this.vp.w / 2, x1 - w / 2), w };
   }

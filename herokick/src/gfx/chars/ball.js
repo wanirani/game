@@ -123,7 +123,8 @@ export class BallView {
     this.caster.name = 'ball_caster';
     this.object.add(this.caster);
     // 빛나는 꼬리 앞에서도 공이 또렷하게: 날아가는 슛 · 필살 공에만 두르는 짙은 테 (공 바로 뒤에 그린다)
-    this.ink = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS * 1.2, 2), new THREE.MeshBasicMaterial({ color: '#0B0F1C', side: THREE.BackSide, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+    // 뒷면을 그리는 대신 도형을 뒤집는다(scale -1): 모습은 같고, 바닥 그늘과 같은 셰이더를 쓴다
+    this.ink = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS * 1.2, 2).scale(-1, 1, 1), new THREE.MeshBasicMaterial({ color: '#0B0F1C', transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
     this.ink.name = 'ball_ink';
     this.ink.userData.prewarm = true;
     this.ink.visible = false;

@@ -5,6 +5,7 @@
 import * as THREE from '../three.js';
 import { SkeletonUtils } from '../three.js';
 import { loadGLB, disposeObject } from '../gltf.js';
+import { ownDepth } from '../warmup.js';
 import { buildPlaceholder, loadLooks } from './placeholder.js';
 import { readRig, canonKeyMap, findSkinned } from './procanim.js';
 import { Animator } from './animator.js';
@@ -164,7 +165,7 @@ export class Actor {
   setQuality(q) {
     if (!q) return;
     const shadows = !!q.shadows;
-    this.model.traverse((o) => { if (o.isMesh && !o.name.endsWith('_outline')) o.castShadow = shadows; });
+    this.model.traverse((o) => { if (o.isMesh && !o.name.endsWith('_outline')) ownDepth(o).castShadow = shadows; });
     this.blob.visible = !shadows || !!q.flatShadows;
     if (q.outline && !this.outline && this.skinned) this._addOutline();
     if (this.outline) this.outline.visible = !!q.outline;

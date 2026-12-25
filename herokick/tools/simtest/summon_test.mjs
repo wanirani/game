@@ -52,9 +52,9 @@ const view = (e) => E.views.get(e.id); const node = (v, n) => { let r; v.obj.tra
     } }
   ok('새 소환물 11종의 크기 합 1.35 MB 이하', sum <= 1382, (sum / 1024).toFixed(2) + ' MB');
   E.templates = new Map(); const e = ent('summonProp', 'oar_sword', 'ganryu_cleave'); m.ents = [e]; run(0.3); ok('모델을 받지 못하면 도형 대역이 선다', !!view(e) && !view(e).rig && view(e).inner.children.length > 1, `${view(e).inner.children.length}조각`); m.ents = []; run(2); }
-// 미리 짜기: 경기 첫 프레임에만 땅속에 그리고 치운다. 낮은 화질은 연출표의 소환물만. 속이 빈 피라미드에 카메라가 들면 그리지 않는다
+// 미리 짜기: 경기 첫 프레임에만 땅속에 그리고 치운다. 낮은 화질도 모두 짠다 (전에는 연출표의 소환물만이라 거북선 · 군마가 나올 때마다 셰이더를 짰다). 속이 빈 피라미드에 카메라가 들면 그리지 않는다
 { const seg = () => {}, fx = { _cam: new THREE.Vector3(0, 3, -20), streak: { segment: seg }, rings: { ring: seg }, glow: {}, dust: {}, dustHex: '#C8B48A', spawn: seg, defense: null, ctx: { camera: null } };
-  for (const [name, size, want] of [['낮은 화질', 512, ['great_pyramid']], ['높은 화질', 2048, ['great_pyramid', 'turtle_ship']]]) {
+  for (const [name, size, want] of [['낮은 화질', 512, ['great_pyramid', 'turtle_ship']], ['높은 화질', 2048, ['great_pyramid', 'turtle_ship']]]) {
     const V = new EntViews(); V.templates = new Map(['great_pyramid', 'turtle_ship'].map((k) => [k, load(k)])); let n = 0;
     V.warm({ renderer: { initTexture() {} }, precompile() { n++; } }, { textureMaxSize: size, shadows: size > 512 });
     const deep = V.warmed.every((o) => o.obj.parent === V.group && o.obj.position.y < -20), k0 = V.group.children.length; V.draw(fx, m, 1, 0); const k1 = V.group.children.length; V.draw(fx, m, 1, 0.02);

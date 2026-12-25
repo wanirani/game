@@ -185,19 +185,24 @@ function createSession(ctx, driver) {
     for (let i = 0; i < evs.length; i++) for (const m of eventOrder) m.onEvent(evs[i], match);
   }
 
-  async function loadAll() {
-    const info = driver.info();
+  let early = null;                       // 파일이 오는 동안 prepare 까지 마친 모듈
+  /** first: 경기를 처음 여는 때. HUD 의 준비(얼굴 · 컷인 글자의 크기)는 다른 모듈을 기다리지 않으므로 나머지 파일이 오는 동안 해 둔다 */
+  async function loadAll(first = false) {
+    const info = driver.info(), hud = ctx.ui.hud, match = driver.match;
+    early = null;
     ctx.ui.loading(0, ctx.ui.t('loading.match'));
-    await Promise.all(frameOrder.map((m) => m.load(info)));
+    await Promise.all(frameOrder.map(async (m) => {
+      await m.load(info);
+      if (first && m === hud && m.prepare && !s.done) { await m.prepare(match); early = m; }
+    }));
   }
-
   /** 모듈마다 begin. 사이사이 숨을 쉬어 로딩 화면이 멈추지 않는다. prepare(match) 가 있는 모듈은 begin 이 쓸 것을 먼저, ready(match) 가 있는 모듈은 begin 뒤에 할 일을 토막 내어 한다 */
   async function beginAll(match) {
     ctx.match = match;
     s.begun = 0;
     for (const m of frameOrder) {
       ctx.ui.loading(LOADED + (0.95 - LOADED) * s.begun / frameOrder.length);
-      if (m.prepare) await m.prepare(match);
+      if (m.prepare && m !== early) await m.prepare(match);
       await breathe();
       if (s.done) return;
       m.begin(match);
@@ -486,7 +491,7 @@ function createSession(ctx, driver) {
   async function run() {
     ctx.bus.emit('match', { phase: 'load', match: driver.match });
     ctx.match = driver.match;
-    await Promise.all([loadAll(), driver.warm ? driver.warm(() => s.done) : null]);
+    await Promise.all([loadAll(true), driver.warm ? driver.warm(() => s.done) : null]);
     if (s.done) return promise;
     await beginAll(driver.match);
     if (s.done) return promise;

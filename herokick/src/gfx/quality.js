@@ -169,9 +169,9 @@ export function createAutoQuality({ initial = 'high', ease = 0, fell = '', falls
   const steps = () => easeOf(st.tier).length - 1;
   function target() { return resolveQuality(st.tier, null, { touch }).frameTargetMs; }
 
-  function decide(down) {
-    const t = clock(), to = st.ease + (down ? 1 : -1);
-    if (to < 0 || to > steps()) return;
+  function decide(down, n = 1) {
+    const t = clock(), to = down ? Math.min(steps(), st.ease + n) : st.ease - 1;
+    if (to < 0 || to === st.ease) return;
     let reason = down ? 'down' : 'up';
     if (down) { if (t - st.lastUpAt < LOCK_SEC) { st.locked = true; reason = 'down+lock'; } } else st.lastUpAt = t;
     st.pending = { ease: to, at: t, reason, down };
@@ -181,15 +181,16 @@ export function createAutoQuality({ initial = 'high', ease = 0, fell = '', falls
 
   function clear() { st.frames.length = 0; st.recent.length = 0; st.recentMs = 0; st.under = 0; }
 
-  /** 지난 3초가 다 찼고 그 90% 자리가 문턱을 넘었는가 */
+  /** 지난 3초가 다 찼고 그 90% 자리가 문턱을 넘었는가 → 내릴 계단 수 (문턱의 두 배를 넘게 버거우면 두 계단을 한 번에) */
   function slow(frameMs) {
     st.recent.push(frameMs);
     st.recentMs += frameMs;
     const full = DOWN.windowSec * 1000;
     while (st.recent.length > 1 && st.recentMs - st.recent[0] >= full) st.recentMs -= st.recent.shift();
-    if (st.recentMs < full || ++st.tick % DOWN.every) return false;
-    if (st.ease >= steps()) return false;      // 더 내릴 곳이 없다 → 아래의 규칙이 30 fps 로 묶을지 본다
-    return p90(st.recent) > (st.tier === 'low' ? DOWN.floorMs : DOWN.limitMs);
+    if (st.recentMs < full || ++st.tick % DOWN.every) return 0;
+    if (st.ease >= steps()) return 0;          // 더 내릴 곳이 없다 → 아래의 규칙이 30 fps 로 묶을지 본다
+    const v = p90(st.recent), top = st.tier === 'low' ? DOWN.floorMs : DOWN.limitMs;
+    return v > top * 2 ? 2 : v > top ? 1 : 0;
   }
 
   return {
@@ -205,7 +206,8 @@ export function createAutoQuality({ initial = 'high', ease = 0, fell = '', falls
     sample(frameMs) {
       if (st.pending || !(frameMs > 0) || frameMs > 250) return null;
       if (clock() < st.restUntil) return null;
-      if (slow(frameMs)) { decide(true); return null; }
+      const n = slow(frameMs);
+      if (n) { decide(true, n); return null; }
       st.frames.push(frameMs);
       if (st.frames.length < WINDOW) return null;
       const v = p90(st.frames);

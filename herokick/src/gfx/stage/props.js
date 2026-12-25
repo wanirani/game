@@ -5,6 +5,7 @@
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
 import { loadGLB } from '../gltf.js';
+import { ownDepth } from '../warmup.js';
 import { seeded } from './util.js';
 import { shapeFor, shapeGeometry, palette } from './shapes.js';
 
@@ -228,7 +229,7 @@ export async function buildProps({ pitch, entries, catalog, quality, night = fal
         for (let i = 0; i < mats.length; i++) inst.setMatrixAt(i, _m.multiplyMatrices(mats[i], mesh.matrixWorld));
         inst.instanceMatrix.needsUpdate = true;
         inst.computeBoundingSphere();
-        inst.castShadow = cast;
+        ownDepth(inst).castShadow = cast;
         inst.receiveShadow = receive;
         inst.name = 'prop:' + id;
         group.add(inst);
@@ -257,7 +258,7 @@ export async function buildProps({ pitch, entries, catalog, quality, night = fal
       for (let i = 0; i < mats.length; i++) inst.setMatrixAt(i, _m.multiplyMatrices(mats[i], scaleM));
       inst.instanceMatrix.needsUpdate = true;
       inst.computeBoundingSphere();
-      inst.castShadow = cast;
+      ownDepth(inst).castShadow = cast;
       inst.receiveShadow = receive;
       inst.name = 'shape:' + id;
       group.add(inst);

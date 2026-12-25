@@ -165,7 +165,7 @@ function createRoom(ctx) {
   const cur = { y: 0, h: 0, x: 0, yaw: 0, tall: 1 }, goal = { ...cur };
   // 미리 보기 (play): spin = 달려간 만큼 되돌리고 손가락으로 돌린 각을 거는 손잡이
   const spin = new THREE.Group();
-  let show = null, on = null, live = false, ball = null, ballP = null, ballN = 0, acc = 0, drew = 0, reading = false, slow = 0, cost = 0, seen = 0;      // on = 부탁받은 것 { shelf, id, kick, onKick }, live = 움직이는 중
+  let show = null, on = null, live = false, ball = null, ballP = null, ballN = 0, acc = 0, drew = 0, reading = false, plain = false, slow = 0, cost = 0, seen = 0;      // on = 부탁받은 것 { shelf, id, kick, onKick }, live = 움직이는 중
   scene.add(spin);
 
   const renderer = () => { const r = ctx.stage && ctx.stage.renderer; return r && !r.getContext().isContextLost() ? r : null; };
@@ -175,7 +175,6 @@ function createRoom(ctx) {
     if (!cw) return false;
     // 되풀이해 그리는 동안은 작게 (느린 기계에서는 더 작게). 비율은 그대로라 화면이 알아서 키운다
     const k = on ? Math.min(dpr, PLAY.w / cw, PLAY.h / ch) * (slow > 0 ? PLAY.small : 1) : Math.min(dpr, 900 / cw, 1200 / ch), w = Math.max(64, Math.round(cw * k)), h = Math.max(64, Math.round(ch * k));
-    if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
     if (rt && w === W && h === H) return true;
     if (rt) rt.dispose();
     W = w; H = h;
@@ -212,11 +211,12 @@ function createRoom(ctx) {
     r.setRenderTarget(rt);
     r.clear();
     r.render(scene, cam);
-    const later = live && !!r.readRenderTargetPixelsAsync, t0 = performance.now();
-    if (later) {                                                     // 움직이는 동안은 그림을 기다리지 않고 받는다 (받는 동안 다음 장을 그리지 않는다)
-      const to = face, w = W, h = H;
+    const later = !plain && !!r.readRenderTargetPixelsAsync;
+    if (later) {                                                     // 그림을 기다리지 않고 받는다: 기다리면 칩이 다 그릴 때까지 메뉴가 멈춘다. 받는 동안 다음 장을 그리지 않는다
+      const to = face, w = W, h = H, key = have;
       reading = true;
-      r.readRenderTargetPixelsAsync(rt, 0, 0, W, H, px).then(() => { reading = false; if (face === to && live && rt && w === W && h === H) paint(); }, () => { reading = false; });
+      const got = (ok) => { reading = false; if (ok && face === to && actor && have === key && rt && w === W && h === H) paint(); };
+      r.readRenderTargetPixelsAsync(rt, 0, 0, W, H, px).then(() => got(true), () => { plain = true; got(false); wake(); });
     } else r.readRenderTargetPixels(rt, 0, 0, W, H, px);
     r.setRenderTarget(was);
     r.setClearColor(old.c, a); r.autoClear = auto; r.shadowMap.autoUpdate = sh;
@@ -226,7 +226,8 @@ function createRoom(ctx) {
 
   /** 받은 화소를 화면의 캔버스로 */
   function paint() {
-    const row = W * 4;
+    const row = W * 4, el = face.el;
+    if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }      // 새 그림을 넣는 그 순간에 바꾼다 (크기를 바꾸면 캔버스가 비워진다)
     for (let y = 0; y < H; y++) img.data.set(px.subarray((H - 1 - y) * row, (H - y) * row), y * row);
     const g = face.el.getContext('2d');
     g.putImageData(img, 0, 0);
@@ -274,7 +275,7 @@ function createRoom(ctx) {
   function tick(now) {
     raf = 0;
     if (!face || !actor) return;
-    if (live && (reading || now - drew < 1000 / PLAY.fps[slow > 1 ? 1 : 0] - 6)) { raf = requestAnimationFrame(tick); return; }
+    if (reading || (live && now - drew < 1000 / PLAY.fps[slow > 1 ? 1 : 0] - 6)) { raf = requestAnimationFrame(tick); return; }
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)), k = face.o.calm ? 1 : 1 - Math.exp(-dt * 11);
     last = now;
     let left = 0;

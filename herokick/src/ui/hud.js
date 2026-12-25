@@ -621,9 +621,11 @@ export class Hud {
         toggle(mini.box, 'hud-down', p.state === 'down');
         toggle(mini.box, 'hud-ctrl', ctrl === p.id);
         for (let k = 0; k < 3; k++) {
-          const f = clamp(p.ki + 1e-6 - k, 0, 1);
-          setStyle(mini.dots[k].fill, 'transform', `scaleX(${f.toFixed(2)})`);
-          toggle(mini.dots[k], 'hud-on', f >= 1);
+          const dot = mini.dots[k], f = clamp(p.ki + 1e-6 - k, 0, 1), q = Math.round(f * 100);
+          if (dot.q === q && dot.full === f >= 1) continue;             // 그대로면 글자도 만들지 않는다
+          dot.q = q; dot.full = f >= 1;
+          setStyle(dot.fill, 'transform', `scaleX(${f.toFixed(2)})`);
+          toggle(dot, 'hud-on', f >= 1);
         }
       }
     }

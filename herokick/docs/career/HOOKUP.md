@@ -4725,13 +4725,11 @@ function sharedGeos() {
 시험: 1000×609 의 경기 그림, `shot --preset ui`.
 
 ```js 지금
-    if (!this.root || !match) return;
     for (let ti = 0; ti < 2; ti++) {
       const panel = this.panels[ti];
 ```
 
 ```js 바꿈
-    if (!this.root || !match) return;
     this.meId = -1;
     for (let ti = 0; ti < 2; ti++) {
       const panel = this.panels[ti];

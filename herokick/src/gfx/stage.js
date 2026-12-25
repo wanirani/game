@@ -313,7 +313,9 @@ export class Stage {
     const m = this.match;
     if (!a || !m || f.paused || f.silent || !(f.rawDt > 0)) return;   // silent: __hk.stepUntil 의 그리지 않는 틱
     this._matchTime += f.rawDt;
-    if (this._matchTime >= AUTO_WARMUP_SEC) a.sample(f.rawDt * 1000);
+    // 컷인이 뜬 동안은 세지 않는다: 그때 무거운 것은 화면을 덮은 그림이라 3D 의 해상도를 줄여도 가벼워지지 않고, 경기가 이어질 때 흐리기만 하다
+    const card = m.cine && m.cine.len > 0 && m.cine.kind !== 'replay';
+    if (this._matchTime >= AUTO_WARMUP_SEC && !card) a.sample(f.rawDt * 1000);
     if (a.pending) {
       const quiet = !m.cine && !(m.ball && m.ball.sp);
       a.flush(quiet, this._phaseQuiet);

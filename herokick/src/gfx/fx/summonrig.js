@@ -5,6 +5,7 @@
 
 import * as THREE from '../three.js';
 import { RIDE, rideBody, ridePump } from '../ride.js';
+import { whiteMap } from './walls.js';
 
 const D = Math.PI / 180, TAU = Math.PI * 2;
 const GLOW_K = 2.2;
@@ -50,7 +51,7 @@ export function gallop(n, u, k = 1) {
 
 /** 고삐: 재갈에서 손까지 가는 줄 둘. 부르면 이번 걸음의 자리에 놓는다 (null = 감춘다). 말에 탄 사람이 있을 때만 보인다 */
 function makeReins(n, own, oneHand) {
-  const mat = new THREE.MeshLambertMaterial({ name: 'rein', color: '#4A2C18', transparent: true });
+  const mat = new THREE.MeshLambertMaterial({ name: 'rein', map: whiteMap(), color: '#4A2C18', transparent: true });      // 흰 점 = 공의 줄무늬 껍질과 같은 셰이더
   own.set(mat, mat);
   const geo = new THREE.CylinderGeometry(0.016, 0.016, 1, 5).translate(0, 0.5, 0).rotateX(Math.PI / 2);     // z 로 1 m
   const B = RIDE.bit, H = n.rest.head, R = RIDE.rein;
@@ -133,16 +134,21 @@ export function rigSummon(id, clone, { glow = '#FF6A1F', team = '#C8102E', coat 
     let m = own.get(o.material);
     if (!m) {
       const nm = o.material.name;
-      if (nm === 'glow') m = new THREE.MeshBasicMaterial({ name: nm, color: new THREE.Color(glow).multiplyScalar(GLOW_K), toneMapped: false });
-      else if (nm === 'foam') m = new THREE.MeshBasicMaterial({ name: nm, color: '#BFE6F5', transparent: true, opacity: 0.45, depthWrite: false, vertexColors: true });   // 꼭짓점 투명도: 선체 쪽 1 → 바깥 0 (잔디로 스며든다)
+      if (nm === 'glow') m = new THREE.MeshBasicMaterial({ name: nm, color: new THREE.Color(glow).multiplyScalar(GLOW_K), toneMapped: false, vertexColors: !!o.geometry.attributes.color });      // 꼭짓점 색은 희다(summonskin.js): 물보라와 셰이더 하나를 나눠 쓴다
+      else if (nm === 'foam') m = new THREE.MeshBasicMaterial({ name: nm, color: '#BFE6F5', transparent: true, opacity: 0.45, depthWrite: false, vertexColors: true, toneMapped: false });   // 꼭짓점 투명도: 선체 쪽 1 → 바깥 0 (잔디로 스며든다)
       else if (nm === 'spirit') {                    // 빛으로 된 말: 명암이 읽히게 빛을 받고, 스스로도 빛난다
         const c = new THREE.Color(glow);
-        m = new THREE.MeshStandardMaterial({ name: nm, color: c.clone().lerp(_white, 0.35), emissive: c, emissiveIntensity: 0.55, roughness: 0.6, metalness: 0, map: plain(), emissiveMap: plain(), transparent: true, opacity: 0.86 });
+        m = new THREE.MeshStandardMaterial({ name: nm, color: c.clone().lerp(_white, 0.35), emissive: c, emissiveIntensity: 0.55, roughness: 0.6, metalness: 0, map: plain(), emissiveMap: plain(), vertexColors: !!o.geometry.attributes.color, transparent: true, opacity: 0.86 });
       } else {
         m = o.material.clone();
         if (nm === 'team') m.color.set(team);
         if (nm === 'coat') m.color.set(coat);
-        if (FILL[id] && m.map && m.emissive) { m.emissiveMap = m.map; m.emissive.set('#FFF1D8'); m.emissiveIntensity = FILL[id]; }
+        if (m.map && m.emissive) {                   // 밝히지 않는 것도 같은 칸을 채운다(검은 빛 = 그대로): 밝히는 것과 셰이더 하나를 나눠 쓴다
+          m.emissiveMap = m.map;
+          if (FILL[id]) { m.emissive.set('#FFF1D8'); m.emissiveIntensity = FILL[id]; }
+        }
+        m.vertexColors = !!o.geometry.attributes.color;      // 엮은 조각은 모두 꼭짓점 색을 가졌다 (없던 것은 흰색)
+        if (o.geometry.userData.both) m.side = THREE.FrontSide;
       }
       // 처음부터 '비치는 재질' 줄에 둔다 (그대로 불투명하게 그려진다): 비칠 때 · 사라질 때 바꾸면 경기 도중에 셰이더를 새로 짠다
       if (!m.transparent) { m.transparent = true; m.depthWrite = true; }
