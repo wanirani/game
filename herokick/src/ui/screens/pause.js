@@ -1,5 +1,5 @@
 // src/ui/screens/pause.js — 일시정지 메뉴 (ARCHITECTURE 12.8 · 20.8절). 담당 ui.
-// → 'resume' | 'restart' | 'quit'. 단추 소리를 내지 않는다(20.8절). 시점(대각 · 중계 · 근접)은 여기서도 바꾼다(곧바로 저장).
+// → 'resume' | 'restart' | 'quit'. 단추 소리를 내지 않는다(20.8절). 시점(대각 · 중계 · 근접)과 카메라 거리(가까이 · 기본 · 멀리)는 여기서도 바꾼다(곧바로 저장하고 뒤의 경기에 바로 보인다).
 // 멈춘 경기와 점수판은 오른쪽에 그대로 보인다.
 // 조작법과 설정(소리 묶음부터)은 경기 위의 덮개로 보여 주고 다시 이 메뉴로.
 // 컵 대회의 사람 경기: "처음부터" 는 없고(지는 경기를 다시 하지 않게), "메뉴로" 는 기권패라 한 번 묻는다 (tournament.js 의 규칙).
@@ -12,6 +12,7 @@ import { again } from '../../core/retry.js';
 
 const SOUND = 2;             // 설정의 '소리' 묶음 (settings.js GROUPS 의 차례)
 export const VIEWS = Object.freeze(['diagonal', 'broadcast', 'close']);
+export const SIZES = Object.freeze(['near', 'normal', 'far']);
 
 /** 지금 경기가 사람이 하는 컵 경기인가 */
 function cupMatch(ctx) {
@@ -62,7 +63,7 @@ export default async function pause(ui) {
           const me = cfg.humans && cfg.humans.length ? cfg.humans[0].team : 0;
           kit.tint(facesOf(ctx.data, [cfg.home, cfg.away])[me].pair[0]);
         }
-        const S = ctx.settings || {}, view = VIEWS.includes(S.cameraView) ? S.cameraView : 'diagonal';
+        const S = ctx.settings || {}, view = VIEWS.includes(S.cameraView) ? S.cameraView : 'diagonal', size = SIZES.includes(S.camera) ? S.camera : 'normal';
         el('h1', 'k2-pause-title', root, t('pause.title'));
         const list = kit.list('k2-pause-list', { go: true });
         const go = (label, value) => kit.row(list, { label: t(label), key: value, value });
@@ -71,6 +72,10 @@ export default async function pause(ui) {
         kit.row(list, {
           label: t('pause.view'), key: 'view',
           choice: { options: VIEWS.map((x) => ({ value: x, label: t('set.view.' + x) })), at: VIEWS.indexOf(view), onChange: (x) => { if (ctx.save) ctx.save.setSetting('cameraView', x); } },
+        });
+        kit.row(list, {
+          label: t('set.camera'), key: 'camera',
+          choice: { options: SIZES.map((x) => ({ value: x, label: t('set.camera.' + x) })), at: SIZES.indexOf(size), onChange: (x) => { if (ctx.save) ctx.save.setSetting('camera', x); } },
         });
         go('pause.help', 'help');
         go('set.title', 'settings');

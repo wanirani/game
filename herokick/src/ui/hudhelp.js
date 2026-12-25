@@ -16,7 +16,7 @@
 //   태클 단추   공 가진 상대가 가까우면(hint.tk) 그 머리 위에 권하는 단추, 닿으면 이름까지 진하게.
 //   필살기      켜지는 순간 안내 칸이 금색으로 부푼다 · 못 쓴 까닭을 선수 곁에 90틱 · 수비 때 멀면 거리와 '더 가까이'. hint.dOk · dWhy · dDist 만 읽는다.
 //   체력 막대   조종 선수 발밑. 달리면 줄어드는 것이 보인다 (부록 B.4 '달리기를 찾을 수 있게').
-//   첫 경기 안내 아홉 줄을 한 번만 (차례는 cuelook_hud.js, 설정 tips.intro). 패스 · 슛 · 크로스는 우리 공일 때, 태클 · 전환은 상대 공일 때 꺼낸다. 조작법 화면에서 다시 볼 수 있다.
+//   첫 경기 안내 열 줄을 한 번만 (차례는 cuelook_hud.js, 설정 tips.intro). 벌써 본 사람에게는 나중에 더한 카메라 거리 줄만 한 번(tips.view). 패스 · 슛 · 크로스는 우리 공일 때, 태클 · 전환은 상대 공일 때 꺼낸다. 조작법 화면에서 다시 볼 수 있다.
 //               첫 차지의 '금색에서 떼면 강슛' 한 줄은 tips.gauge.
 // 글자는 한 화면에 둘까지(알림 띠 · 칭찬도 센다): 헤딩 → 필살 거부 → 게이지 안내 → 태클 → 첫 안내 → 패스 종류 → 거리 순으로 준다.
 // 옮길 수 있는 글자는 공 · 골문 · HUD 판 · 터치 단추를 비켜 놓는다. 읽기만 한다 (match · 입력 기록 core.hx). DOM 은 값이 바뀔 때만 고친다.
@@ -952,7 +952,11 @@ export class HudHelp {
     const mode = m.cfg.mode || 'quick';
     if (!real || mode === 'practice' || mode === 'demo') return;
     if (p.tips === true) { T.on = true; return; }
-    if (p.auto || (S.tips && S.tips.intro)) return;
+    if (p.auto) return;
+    if (S.tips && S.tips.intro) {                                          // 안내를 벌써 끝낸 사람: 나중에 더한 카메라 거리 한 줄만 한 번 (거리를 바꿔 본 사람은 안다)
+      if (S.tips.view || (S.camera && S.camera !== 'normal')) return;
+      T.left = ['view'];
+    }
     T.on = true;
   }
 
@@ -991,6 +995,9 @@ export class HudHelp {
     return T.left.find(fits) || '';
   }
 
+  /** 본 안내를 적어 둔다 (설정 tips.<id>) */
+  _tipSeen(id) { const S = this.ctx.settings; if (this.ctx.save && S && S.tips && !S.tips[id]) this.ctx.save.setSetting('tips.' + id, true); }
+
   _tips(m, play) {
     const T = this.tips;
     if (!T.on || T.done) { toggle(this.tipEl, 'hud-hidden', true); return; }
@@ -1000,10 +1007,13 @@ export class HudHelp {
     const live = m.phase === 'play' && !staged(m);
     if (live && !T.held) { if (T.now) T.age += dt; else if (T.rest > 0) T.rest -= dt; else T.waited += dt; }
     T.held = false;
-    if (T.now && T.age >= TIP.show) { T.left = T.left.filter((id) => id !== T.now); T.now = ''; T.rest = TP.gapTicks; T.waited = 0; }
+    if (T.now && T.age >= TIP.show) {
+      if (T.now === 'view') this._tipSeen('view');
+      T.left = T.left.filter((id) => id !== T.now); T.now = ''; T.rest = TP.gapTicks; T.waited = 0;
+    }
     if (!T.left.length) {
       T.done = true;
-      if (this.ctx.save && this.ctx.settings && this.ctx.settings.tips && !this.ctx.settings.tips.intro) this.ctx.save.setSetting('tips.intro', true);
+      this._tipSeen('intro');
       toggle(this.tipEl, 'hud-hidden', true);
       return;
     }

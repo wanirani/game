@@ -279,7 +279,7 @@ PARTS.first = async () => {
   const T = await s.p.evaluate(() => window.__T), fit = { pass: 'us', shoot: 'us', cross: 'us', tackle: 'them', switch: 'them' };
   ok(T.some((x) => x[0] === 'sprint' && x[2] <= 600 + 60), '첫 안내: 달리기는 시작 10초 안에 나온다', T.find((x) => x[0] === 'sprint'));
   const bad = T.filter(([id, w]) => fit[id] && fit[id] !== w);
-  ok(T.length === 9 && new Set(T.map((x) => x[0])).size === 9, '첫 안내: 아홉 줄이 한 경기 안에 한 번씩 나온다', T);
+  ok(T.length === 10 && new Set(T.map((x) => x[0])).size === 10, '첫 안내: 열 줄이 한 경기 안에 한 번씩 나온다', T);
   ok(bad.length === 0, '첫 안내: 패스 · 슛 · 크로스는 우리 공일 때, 태클 · 전환은 상대 공일 때 나온다', bad);
   await s.c.close();
 };

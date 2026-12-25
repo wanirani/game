@@ -233,6 +233,7 @@ export class SpecialDirector {
       const realSec = ((ev.ticks || 30) / Math.max(0.05, ev.slow || 1)) * TICK;
       if (ev.kind === 'dribble' || ev.kind === 'defense') {
         cam._pulled = { caster: by, left: realSec + PULLED_TAIL, tall: TALL[ev.id] || 0 };
+        if (cam._cur) cam._follow.snap(match, cam._followOpts());                            // 컷인의 샷 뒤에서 미리 시전자에게 다가가 있다가 섞여 나온다
         cam._return(BLEND_IN);
         return;
       }

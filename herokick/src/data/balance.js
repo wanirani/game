@@ -611,7 +611,7 @@ export const BALANCE = {
     fovDeg: 38,
     pitchDeg: 52, // 내려다보는 각
     distance: 26, distanceNear: 21, distanceFar: 31,
-    presets: { near: -4, normal: 0, far: 4 }, // 설정의 카메라 거리 보정 (어느 시점이든 그 시점의 거리에 더한다)
+    presets: { near: -4, normal: 0, far: 4 }, // 설정의 카메라 거리 보정 (m). frame 이 있는 추적 시점은 이 값 대신 frame.zoom · least 를 쓴다
     // clamp* 는 골라인 · 터치라인에서 잰 값 (P6: FL − 7, FW − 7 — 48 × 30 에서 17 · 8)
     target: { ballWeight: 0.65, playerWeight: 0.35, leadSec: 0.25, leadMax: 4.0, clampX: FL - 7, clampZ: FW - 7 }, // sim/time.js 도 읽는다 — 고치지 말 것
     // 추적 시점 셋 (설정 열쇠 cameraView, 기본값은 modes.options.cameraView). 위의 fovDeg · pitchDeg · distance* 는 broadcast 와 같다.
@@ -629,40 +629,43 @@ export const BALANCE = {
     // 안에서 담기는 만큼만 물러난다. near 몸싸움 · 드리블, mid 공이 떨어져 있을 때, far 빠른 공, setup 킥오프 자리 (m). capPass 고른 동료,
     // capLong 날아가는 패스, capMate · capHeld 나머지 동료(공을 막 잡았을 때 · 오래 가졌을 때), capDef 수비할 때. mateFar 보다 먼 동료와
     // 공격 반대쪽 동료(back)는 덜 챙긴다. 줌은 천천히 들어가고(inHalf · inMax · holdSec) 빨리 나온다(outHalf · outMax).
+    // 거리(near … capLong, casterDistance, distanceMax)는 16:9 화면의 값이다. 화면이 네모날수록 그만큼 더 물러나(shapeZoom) 같은 너비를 보고, 16:9 보다 긴 화면은 더 넓게 본다. casterDistance(필살 돌파 · 수비)는 거리 설정과 화면 모양의 몫을 제곱근만큼만 받는다: 시전자가 늘 평소보다 뚜렷이 크게.
+    // zoom: 설정의 '카메라 거리'(가까이 · 기본 · 멀리)가 모든 거리에 곱하는 배. least: 거리마다 공이 있는 곳에서 보이는 너비의 아래 끝 (m) — 몸싸움에서도 이보다 다가가지 않는다.
+    // pitchFrom … pitchTo: 이 거리(16:9 값) 사이에서 내려다보는 각이 pitchNear → pitchFar 로 바뀐다.
     views: {
       diagonal: {
         label: '대각 시점',
         pitchDeg: 41, yawDeg: 26, fovDeg: 34.4, // 각과 거리는 frame 이 정한다. 41° · 24/21/28 은 frame 이 없을 때의 값
-        distance: 24, distanceNear: 21, distanceFar: 28, casterDistance: 15.5, distanceMax: 42,
+        distance: 24, distanceNear: 21, distanceFar: 28, casterDistance: 16, distanceMax: 42,
         heightStart: 4, perBallHeight: 0.4,
         clampX: { own: FL - 6.5, attack: FL - 7.5 }, clampZ: { near: FW - 7.5, far: FW - 7.5 },
         lookLift: { from: 2.5, k: 0.5, max: 9, pitchPerM: 1.2, pitchMax: 18 },
         goalPull: { range: 10, x: 0.1, z: 0.3 },
         fit: { leadSec: 0.3, ctrl: true, ctrlRange: 22, goal: 13, soft: { x: 0.8, top: 0.72, bottom: 0.7 }, hard: { x: 0.94, top: 0.8, bottom: 0.88 } },
-        frame: { centre: 1, up: 0.71, ahead: 0.35, flyWeight: 0.64, mateLead: 0.7, wide: { x: 0.8, top: 0.9, bottom: 0.74 }, near: 14.8, mid: 13.5, far: 24, setup: 17, duel: 0.95, duelBall: 3, duelFoe: 2.6, pitchNear: 23.5, pitchFar: 29, lookY: 0.6, presetRef: 24,
-          lead: 0.54, leadMax: 3, fastFrom: 12, fastSpan: 14, capPass: 28.62, mateFar: 21.2, back: 0.52, capMate: 19.5, capHeld: 24.7, capDef: 10, heldFrom: 0.33, heldSpan: 0.5, capLong: 24, posHalf: 0.19, panLead: 0.06, panHalf: 0.12, panMax: 14, aimHalf: 0.2, shiftHalf: 0.2,
+        frame: { centre: 1, up: 0.71, ahead: 0.35, flyWeight: 0.64, mateLead: 0.7, wide: { x: 0.8, top: 0.9, bottom: 0.74 }, near: 17.8, mid: 17.8, far: 28, setup: 21, duel: 0.95, duelBall: 3, duelFoe: 2.6, pitchNear: 23.5, pitchFar: 31, pitchFrom: 15, pitchTo: 30, lookY: 0.6, zoom: { near: 0.78, normal: 1, far: 1.2 }, least: { near: 15, normal: 21.3, far: 27.4 },
+          lead: 0.54, leadMax: 3, fastFrom: 12, fastSpan: 14, capPass: 24.5, mateFar: 21.2, back: 0.52, capMate: 20.5, capHeld: 21.5, capDef: 18.5, heldFrom: 0.33, heldSpan: 0.5, capLong: 26, posHalf: 0.19, panLead: 0.06, panHalf: 0.12, panMax: 14, aimHalf: 0.1, shiftHalf: 0.2,
           bandOut: 0.02, bandIn: 0.07, outHalf: 0.2, outMax: 0.9, inHalf: 0.92, inMax: 0.3, holdSec: 0.52, ease: 0.06 },
       },
       broadcast: {
         label: '중계 시점',
         pitchDeg: 52, yawDeg: 0, fovDeg: 33.52,
-        distance: 26, distanceNear: 21, distanceFar: 31, casterDistance: 21, distanceMax: 60,
+        distance: 26, distanceNear: 21, distanceFar: 31, casterDistance: 20, distanceMax: 60,
         heightStart: 4, perBallHeight: 0.8,
         clampX: { own: FL - 7, attack: FL - 7 }, clampZ: { near: FW - 7, far: FW - 7 },
         lookLift: null,
         fit: { leadSec: 0.15, ctrl: true, ctrlRange: 22, goal: 11, soft: { x: 0.86, top: 0.76, bottom: 0.84 }, hard: { x: 0.94, top: 0.8, bottom: 0.92 } },
-        frame: { centre: 0.85, up: 0.63, ahead: 0.56, flyWeight: 0.83, mateLead: 0.3, wide: { x: 0.88, top: 0.92, bottom: 0.84 }, near: 19.36, mid: 17.97, far: 30, setup: 22, duel: 0.91, duelBall: 3, duelFoe: 2.6, pitchNear: 34, pitchFar: 50, lookY: 0.6, presetRef: 26, lead: 0.4, leadMax: 3, fastFrom: 12, fastSpan: 14, capPass: 44, mateFar: 22.82, back: 0.54, capMate: 27.77, capHeld: 16.83, capDef: 19.34, heldFrom: 0.27, heldSpan: 0.5, capLong: 34, posHalf: 0.16, panLead: 0.18, panHalf: 0.12, panMax: 14, aimHalf: 0.2, shiftHalf: 0.12, bandOut: 0.02, bandIn: 0.07, outHalf: 0.17, outMax: 0.9, inHalf: 0.46, inMax: 0.2, holdSec: 0.16, ease: 0.06 },
+        frame: { centre: 0.85, up: 0.63, ahead: 0.56, flyWeight: 0.83, mateLead: 0.3, wide: { x: 0.88, top: 0.92, bottom: 0.84 }, near: 21.5, mid: 21.5, far: 31, setup: 24, duel: 0.95, duelBall: 3, duelFoe: 2.6, pitchNear: 34, pitchFar: 50, pitchFrom: 19, pitchTo: 33, lookY: 0.6, zoom: { near: 0.78, normal: 1, far: 1.2 }, least: { near: 15.5, normal: 21.5, far: 27.4 }, lead: 0.4, leadMax: 3, fastFrom: 12, fastSpan: 14, capPass: 28, mateFar: 22.82, back: 0.54, capMate: 24.5, capHeld: 25, capDef: 22, heldFrom: 0.27, heldSpan: 0.5, capLong: 34, posHalf: 0.16, panLead: 0.18, panHalf: 0.12, panMax: 14, aimHalf: 0.1, shiftHalf: 0.12, bandOut: 0.02, bandIn: 0.07, outHalf: 0.17, outMax: 0.9, inHalf: 0.46, inMax: 0.2, holdSec: 0.16, ease: 0.06 },
       },
       close: {
         label: '가까이 시점',
-        pitchDeg: 26, yawDeg: 20, fovDeg: 35.52, // 대각보다 더 가깝고 낮게: 드리블할 때 선수 키가 화면 높이의 약 18% (대각 14%)
+        pitchDeg: 26, yawDeg: 20, fovDeg: 35.52, // 대각보다 더 가깝고 낮게: 16:9 · 거리 '기본'에서 선수 키가 화면 높이의 약 15% (대각 12%)
         distance: 13.5, distanceNear: 12.5, distanceFar: 16.5, casterDistance: 12.5, distanceMax: 36,
         heightStart: 3, perBallHeight: 0.4,
         clampX: { own: FL - 6, attack: FL - 7 }, clampZ: { near: FW - 7, far: FW - 8 },
         lookLift: { from: 2, k: 0.5, max: 9, pitchPerM: 1.4, pitchMax: 22 },
         goalPull: { range: 10, x: 0.2, z: 0.45 },
         fit: { leadSec: 0.25, ctrl: true, ctrlRange: 22, goal: 9, soft: { x: 0.86, top: 0.74, bottom: 0.78 }, hard: { x: 0.94, top: 0.8, bottom: 0.88 } },
-        frame: { centre: 1, up: 0.83, ahead: 0.42, flyWeight: 0.72, mateLead: 0.5, wide: { x: 0.84, top: 0.91, bottom: 0.73 }, near: 11.77, mid: 12.72, far: 22, setup: 14, duel: 0.87, duelBall: 3, duelFoe: 2.6, pitchNear: 21.22, pitchFar: 27.28, lookY: 0.6, presetRef: 14, lead: 0.53, leadMax: 3, fastFrom: 12, fastSpan: 14, capPass: 23.07, mateFar: 20.97, back: 0.6, capMate: 14, capHeld: 18, capDef: 11.72, heldFrom: 0.2, heldSpan: 0.5, capLong: 20, posHalf: 0.2, panLead: 0, panHalf: 0.12, panMax: 14, aimHalf: 0.2, shiftHalf: 0.14, bandOut: 0.02, bandIn: 0.07, outHalf: 0.21, outMax: 0.9, inHalf: 0.89, inMax: 0.17, holdSec: 0.6, ease: 0.06 },
+        frame: { centre: 1, up: 0.83, ahead: 0.42, flyWeight: 0.72, mateLead: 0.5, wide: { x: 0.84, top: 0.91, bottom: 0.73 }, near: 14.5, mid: 14.5, far: 23, setup: 17, duel: 0.95, duelBall: 3, duelFoe: 2.6, pitchNear: 21.22, pitchFar: 27.28, pitchFrom: 12, pitchTo: 26, lookY: 0.6, zoom: { near: 0.78, normal: 1, far: 1.2 }, least: { near: 12, normal: 17.3, far: 22.2 }, lead: 0.53, leadMax: 3, fastFrom: 12, fastSpan: 14, capPass: 20.5, mateFar: 20.97, back: 0.6, capMate: 16.5, capHeld: 17.5, capDef: 15, heldFrom: 0.2, heldSpan: 0.5, capLong: 21, posHalf: 0.2, panLead: 0, panHalf: 0.12, panMax: 14, aimHalf: 0.1, shiftHalf: 0.14, bandOut: 0.02, bandIn: 0.07, outHalf: 0.21, outMax: 0.9, inHalf: 0.89, inMax: 0.17, holdSec: 0.6, ease: 0.06 },
       },
     },
     smoothing: { posHalfLifeSec: 0.18, zoomHalfLifeSec: 0.35 },
@@ -672,6 +675,7 @@ export const BALANCE = {
       chaseMinFlightTicks: 20, chaseBehind: 5.0, chaseHeight: 2.0, chaseFovDeg: 55, returnTicks: 17,
       dropLookUpDeg: 35,
       casterDistance: 21, casterWeight: 0.7, // 필살 돌파·수비: 중계 시점에서 당기고 시전자를 목표점에 반영
+      pullHalf: 0.08, pullMax: 1.7, pullOut: 1.4, pullPos: 0.1, pullRoom: 1.15, // 필살 돌파·수비(약 0.5초): 다가가는 반감기 (초) · 1초에 다가가는 몫의 끝 · 끝나고 1초에 물러나는 몫의 끝 · 보는 점의 반감기 (초) · 조종 선수도 담으려고 더 물러나는 배
     },
     perfectDodge: { fovDeg: 34, inTicks: 6 },
     clash: { sideDist: 5.0, height: 1.4, dutchDeg: 20 },

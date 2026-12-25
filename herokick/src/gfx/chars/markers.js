@@ -435,6 +435,7 @@ export class Markers {
     const show = match.phase !== 'ended';
     this.root.visible = show;
     if (this.cross) this.cross.sync((frame.worldDt ?? frame.dt) * 60, frame.dt * 60);
+    const tp = this.ctx.ui && this.ctx.ui.touch, pad = tp && tp.visible && typeof tp.corner === 'function' ? tp.corner() : null;      // 터치 단추 묶음의 왼쪽 위 (화면의 몫)
     const crossTo = this.cross && this.cross.on ? this.cross.to : -1;
     this._syncCues(match, pos);
     const mine = humanTeam(match), U = this.cue, S = this._s;
@@ -512,6 +513,10 @@ export class Markers {
       const nameOn = phaseAll || (!match.goalScene && (this.nameUntil.get(p.id) ?? -1) > match.tick);
       m.tag.visible = nameOn && !out && !m.arrow.visible && S.ppm * m.tag.scale.y * TAG_EM >= TAG_MIN_PX * Math.max(1, S.H / REF_H);
       m.tag.position.set(0, top + (m.arrow.visible ? 0.85 : 0.42), 0);
+      if (m.tag.visible && pad && cam) {
+        const v = (this._v1 || (this._v1 = new THREE.Vector3())).set(at.x, m.tag.position.y, at.z).project(cam), w = (m.tag.scale.x * S.ppm) / S.H / cam.aspect;      // 터치 단추 밑에 걸치는 이름은 읽히지 않고 단추의 글자만 어지럽힌다
+        if ((v.x + 1 + w) / 2 > pad.x && (1 - v.y) / 2 > pad.y - 0.02) m.tag.visible = false;
+      }
       if (m.me) {
         const px = Math.max(1, S.H / REF_H), s = (ME.tagPx * px) / S.ppm, on = !out && match.phase !== 'goal' && match.phase !== 'halftime' && !match.goalScene && !match.cine;
         m.tag.visible = on;

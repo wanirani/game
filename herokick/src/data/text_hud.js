@@ -38,6 +38,7 @@ export const HUD_TEXT = Object.freeze({
   'tip.tackle': '수비할 때 {B} 슬라이딩, {A} 타격. 붉은 반원이 진해지면 닿아요',
   'tip.special': '기력이 차면 {S}로 필살기. 수비할 때는 상대 가까이에서 쓰세요',
   'tip.sprint': '{RUN} 달립니다. 달리면 체력이 줄어요',
+  'tip.view': '일시정지에서 카메라 거리를 바꿀 수 있어요',
   'tip.switch': '수비할 때 {SW}로 선수 바꾸기',
   'tip.switch.football': '수비할 때 {A} 또는 {SW}로 선수 바꾸기',
   'tip.move.touch': '왼쪽 화면을 밀어 움직입니다',
@@ -48,6 +49,7 @@ export const HUD_TEXT = Object.freeze({
   'tip.tackle.touch': '붉은 반원이 진해지면 슬라이딩이나 타격을 누르세요',
   'tip.tackle.touch.classic': '붉은 반원이 진해지면 태클이나 타격을 누르세요',
   'tip.special.touch': '기력이 차면 필살기 단추가 켜집니다',
+  'tip.view.touch': '일시정지에서 카메라 거리를 바꿀 수 있어요',
   'tip.sprint.touch': '달리기 단추를 누르거나 스틱을 끝까지 밀면 달립니다',
   'tip.switch.touch': '전환 단추로 선수 바꾸기',
 });

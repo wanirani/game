@@ -73,9 +73,11 @@ export class CameraDirector {
     this.mode = 'broadcast';
     this.modeArg = null;
     this._preset = 0;
+    this._size = 'normal';
+    this._refit = false;                      // 시점 · 거리를 방금 바꿨다: 멈춘 경기 뒤에서도 새 자리로 옮겨 보여 준다 (sync)
     this.view = DEFAULT_VIEW;                 // 추적 시점 (BALANCE.camera.views 의 id)
     this._follow = createFollow(this.view);
-    this._fopts = { preset: 0, aspect: 16 / 9, caster: -1, casterWeight: CAM.special.casterWeight, casterDistance: CAM.special.casterDistance };
+    this._fopts = { preset: 0, size: 'normal', aspect: 16 / 9, caster: -1, casterWeight: CAM.special.casterWeight, casterDistance: CAM.special.casterDistance };
     this._shake = createShake();
     this._shakeOut = { x: 0, y: 0, roll: 0, amp: 0, px: 0 };
     this._pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: CAM.fovDeg, roll: 0 };
@@ -139,7 +141,13 @@ export class CameraDirector {
     }));
   }
 
-  setPreset(name) { this._preset = (CAM.presets && CAM.presets[name]) || 0; }
+  /** 카메라 거리 (설정 camera): 'near'|'normal'|'far'. 담기 시점은 frame.zoom · frame.least 의 이 이름을 읽고, frame 이 없는 시점은 presets(m)를 더한다 */
+  setPreset(name) {
+    const size = CAM.presets && name in CAM.presets ? name : 'normal', was = this._size;
+    this._size = size;
+    this._preset = (CAM.presets && CAM.presets[size]) || 0;
+    if (size !== was) { this._follow.resize(CAM.viewBlendSec ?? 0.5); this._refit = true; }
+  }
 
   /** 추적 시점을 바꾼다 ('diagonal'|'broadcast'|'close', 모르면 기본). blend 가 참이면 viewBlendSec 에 걸쳐 섞는다 */
   setView(name, blend = true) {
@@ -147,6 +155,7 @@ export class CameraDirector {
     if (id === this.view) return;
     this.view = id;
     this._follow.setView(id, blend ? (CAM.viewBlendSec ?? 0.5) : 0);
+    this._refit = blend;
   }
 
   setMode(mode, arg) {
@@ -281,7 +290,7 @@ export class CameraDirector {
     const st = this.ctx.stage;
     const o = this._fopts;
     o.aspect = st && st.size ? st.size.w / Math.max(1, st.size.h) : this.camera.aspect;
-    o.preset = this._preset;
+    o.preset = this._preset; o.size = this._size;
     o.caster = this._pulled ? this._pulled.caster : -1;
     o.tall = this._pulled ? this._pulled.tall || 0 : 0;
     const tp = this.ctx.ui && this.ctx.ui.touch;
@@ -531,8 +540,14 @@ export class CameraDirector {
     this._match = match;
     const dt = frame && frame.dt >= 0 ? frame.dt : TICK;
     this._time += dt;
-    this._follow.update(match, alpha, dt, this._followOpts());
-    if (this._pulled) { this._pulled.left -= dt; if (this._pulled.left <= 0) this._pulled = null; }
+    // 일시정지 메뉴에서 시점이나 거리를 바꾸면 경기는 멈춘 채(dt 0) 카메라만 실제 시간으로 새 자리까지 간다
+    this._follow.update(match, alpha, this._refit && frame && frame.paused ? frame.rawDt || 0 : dt, this._followOpts());
+    if (this._refit && !this._follow.blending) this._refit = false;
+    if (this._pulled) {
+      const q = match && match.ball && match.ball.pass;
+      this._pulled.left -= dt;
+      if (this._pulled.left <= 0 || (q && q.from === this._pulled.caster)) this._pulled = null;      // 시전자가 패스했으면 바로 물러나 받을 동료를 보여 준다
+    }
     const want = this._want;
     if (this.mode !== 'broadcast') {
       const b = match && match.ball ? match.ball : { x: 0, y: 0, z: 0 };

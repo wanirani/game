@@ -220,9 +220,9 @@ export const BALANCE_FEEL = {
   // 줌은 없다: 슛의 줌이 아직 공을 타고 있다. 넣은 쪽이 사람 팀이면 글자 하나('뚫었다!')
   shotThrough: { tier: 'A', hitStop: 4, scope: 'local', shake: 0.28, shakePx: 16, shakeSec: 0.28, zoom: null, kick: 6, flash: { target: 'victim', alpha: 1.0, frames: 4 }, slowmo: null, sound: 'shot_through', haptic: 55 },
   // 터치: 오른쪽 아래 단추 자리에 공 · 내 선수 · 크로스를 받을 선수가 들어가면 추적 카메라가 보는 점을 옮겨 비켜 준다.
-  // pad = 단추 묶음의 둘레에 더하는 여유(화면의 몫), max = 보는 점을 옮기는 가장 먼 거리(m), range = 공에서 이보다 먼 내 선수는 치지 않는다(m)
+  // pad = 단추 묶음의 둘레에 더하는 여유(화면의 몫), max = 보는 점을 옮기는 가장 먼 거리(m), mate = 고른 동료가 단추 밑일 때 옮기는 가장 먼 거리(m), range = 공에서 이보다 먼 내 선수는 치지 않는다(m)
   // farX · farZ = 크로스를 올리기 전에 비워 둘 먼 쪽 골대 앞자리 (골라인에서 · 가운데에서, m)
-  touchCorner: { padX: 0.02, padY: 0.03, max: 5.5, range: 18, bodyY: 0.9, farX: 1.8, farZ: 3.8 },
+  touchCorner: { padX: 0.02, padY: 0.03, max: 5.5, mate: 3, range: 18, bodyY: 0.9, farX: 1.8, farZ: 3.8 },
   // 알림 · 칭찬 · 해설 · 긴장 · 결과 화면 (F-16–F-19 · F-38) 숫자는 경기 쪽 파일 balance_hud.js 에 있다 (타이틀 예산)
   classes: {
     light: { tier: 'C', hitStop: 3, scope: 'local', shake: 0.06, shakePx: 3, shakeSec: 0.12, zoom: null, kick: 0, flash: { target: 'victim', alpha: 0.9, frames: 2 }, slowmo: null, sound: 'hit_light', haptic: 15 },

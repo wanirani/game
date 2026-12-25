@@ -175,6 +175,7 @@ function watchScene(cam, p, side, ball, match) {
   if (dir.lengthSq() < 1e-6) dir.set(0.35, -0.6, -0.75);
   dir.normalize();
   let yaw = Math.atan2(dir.x, dir.z), pitch = Math.asin(clampN(-dir.y, -1, 1));
+  if (!cam._cur && cam._follow) pitch -= cam._follow.steep;            // 추적 시점은 물러날수록 더 내려다본다: 다가가는 이 카메라는 가까이서 보던 각으로 (그물의 뒤 가로대가 공을 가리지 않게)
   if (WATCH.pitchDeg > 0) pitch = clampN(pitch, Math.min(pitch, WATCH.pitchDeg * DEG), WATCH.pitchDeg * DEG);
   const fov = Math.min(cam._fovBase, WATCH.fovMax ?? 44);
   const focus = watchFocus(ball, side, new THREE.Vector3());

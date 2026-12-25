@@ -1662,7 +1662,7 @@ Actor { id, heroId, root, placeholder: bool, height, lib 의 클립을 트는 pl
 - 자세는 14장의 표대로 `p.state` · `p.sub` · `p.act` · `p.stateTick` 에서 정한다. 발동 동작의 높이 띄우기(`rootLift`)와 공에 발을 맞추는 미세 이동은 **그림에서만** 한다(14.5절) — `p.x/y/z` 는 건드리지 않는다.
 - 외곽선·림·번쩍임(`outline.js`): 외곽선은 뒤집은 껍데기(두께 0.012 m × 키 비율, 색 `#101018`), 림은 `stage.lighting.rimColor`. `p.inv` 인 동안 림이 15 Hz 로 깜박인다. `ctx.quality.outline` 이 거짓이면 껍데기를 만들지 않는다.
 - 그림자: `ctx.quality.shadows` 가 참이면 배우와 공이 그림자를 드리우고, 거짓이면 발밑에 어두운 원판을 깐다.
-- 표시(`markers.js`, GDD 17.1 의 "경기장 위 표시"): 발밑 고리(조종 선수는 굵게, `hud.controlRing`), 머리 위 화살표, 패스 받을 선수의 갈매기 표시(`team.ctrl` 선수의 `aimX/aimZ` 와 `ball.pass`), 슛 충전 막대(`charge:'shot'` 의 `stateTick` 과 `act`), 이름표(전환 뒤 90틱, 그리고 `intro` · `kickoff` 동안 전원), 넉다운의 별 셋, 기력이 찬 순간의 고리 번쩍임(`gauge`). 색은 `team.colors.primary`.
+- 표시(`markers.js`, GDD 17.1 의 "경기장 위 표시"): 발밑 고리(조종 선수는 굵게, `hud.controlRing`), 머리 위 화살표, 패스 받을 선수의 갈매기 표시(`team.ctrl` 선수의 `aimX/aimZ` 와 `ball.pass`), 슛 충전 막대(`charge:'shot'` 의 `stateTick` 과 `act`), 이름표(전환 뒤 90틱, 그리고 `intro` · `kickoff` 동안 전원. 오른쪽 아래 터치 단추 묶음에 걸치는 이름표는 감춘다), 넉다운의 별 셋, 기력이 찬 순간의 고리 번쩍임(`gauge`). 색은 `team.colors.primary`.
 - 공(`ball.js`): `props/ball_classic.glb`(없으면 오각형 무늬를 그린 공). 회전은 `wx, wy, wz` 를 `worldDt` 로 적분. 찌그러짐은 `kick` · `ballBounce` 사건에서(`feel.ballSquash`). `ball.scale` · `ball.hidden` 을 따른다. 필살 슛 동안에는 원소에 맞는 공(`ball_fire` `ball_ice` `ball_thunder` `ball_spirit`, 그 밖의 원소는 `ball_classic` 에 원소 색 발광)으로 바꾼다. 땅의 그림자 점과 높이 선(`hud.ballMarker`)도 여기서 그린다.
 - 공 도감(`src/data/balls.js`, 순수 자료 · 담당 gfx-chars): `BALLS`(기본 `classic` + 시대 공 12, 차례 = 보여 줄 차례) · `getBall(id)`(모르면 기본) · `hasBall` · `listBalls` · `ballIcon(id)`(`balls/<id>_icon.webp`, 128 px) · `BALL_DEFAULT` · `BALL_PHYS_RANGE`(0.12) · `SIM_READS_BALL_PHYS`(지금 `false`). 각 공은 `{ id, name, year, era, desc, look, phys }` — 이름 · 설명은 한국어, 실제 공인구의 이름 · 회사 · 로고 · 무늬는 쓰지 않는다. 그림은 `assets/balls/<id>.webp` · `<id>_h.webp` (`tools/blender/balls.py` 가 굽는다).
 - 고른 공: `ball.js` 의 `load` 가 `?_ball=`(개발) → `params.ball` → 설정 `ball` → `classic` 순으로 정해 `ballskin.js`(늦게 읽음)의 `createDesignBall` 로 입힌다. **설정을 바꾸면 다음 경기의 `load` 부터** — 경기 중(일시정지 화면 포함)에는 그림을 받거나 셰이더를 새로 만들지 않는다(17장). 바로 바꾸는 `Chars.setBallDesign(id)` 는 보기 · 개발용(그 자리에서 받고 컴파일한다). 공 테두리 색은 경기장 바닥 밝기로 고른다(어두운 바닥이면 밝은 테).
@@ -1713,7 +1713,7 @@ export class Fx {
 export class CameraDirector {
   constructor(ctx)                  // ctx.stage.camera 를 몬다
   shake(amp, seconds, at)           // amp: m. at{x,y,z} 가 있으면 카메라 목표점과의 거리로 줄인다 (camera.shake.falloffDist)
-  setPreset(name)                   // 'near'|'normal'|'far' — 설정의 카메라 거리 (camera.presets)
+  setPreset(name)                   // 'near'|'normal'|'far' — 설정의 카메라 거리 (추적 시점은 frame.zoom · least). 바꾸면 0.5초에 걸쳐 옮겨 가고, 일시정지 중에도 뒤의 화면이 바로 따라온다
   setMode(mode, arg)                // 'broadcast'(기본)|'top'|'side'|'goal0'|'goal1'|'free'|'fixed' — 디버그 (?cam=). 'fixed' 의 arg = [x,y,z, tx,ty,tz]
   cut(shot, opts)                   // 연출 샷을 직접 건다 (실험실용)
   shot                              // 지금 샷의 이름
@@ -1724,7 +1724,7 @@ export class CameraDirector {
 
 - 기본은 GDD 12.1 의 중계 추적(`BALANCE.camera`). 목표점은 `lerp` 한 공과 조종 선수의 자리로 계산한다.
 - 샷은 사건으로 갈아탄다: `special{cutin}` → 시전자에게 다가감(`camera.special.dollyTicks`) · `special{windup}` → `ev.camera` 의 다섯 가지(`orbit` 시전자 둘레를 돈다 · `low` 발밑에서 올려다본다 · `top` 머리 위 · `side` 옆에서 수평 · `dolly` 뒤에서 밀고 들어간다 — 자리 · 보는 점 · 시야각은 20.10절) · `special{release}` 뒤 비행이 `chaseMinFlightTicks` 이상 남았으면 공 뒤를 쫓는다 · `clash{start}` → 옆에서 기울여(`camera.clash`) · `goal` → 골망 카메라 → 넣은 선수 둘레(`camera.goal`) · `perfectDodge` → fov 를 좁힌다(`camera.perfectDodge`) · `phase` 가 `intro` 면 경기장을 훑고, `halftime` · `fulltime` 은 넓게. 끝나면 `returnTicks` 에 걸쳐 중계로 돌아온다.
-- 필살 돌파 · 필살 수비(`kind` 가 `dribble` · `defense`)는 `ev.camera` 대신 GDD 12.2 의 당긴 중계 시점(거리 21 m, 시전자를 목표점에 70%)을 쓴다. 준비 동작이 6–16틱(`special.dribble` · `special.defense` 의 `windup`, 0.1–0.27초)이라 다섯 샷이 읽히기 전에 끝나기 때문이다 (19장).
+- 필살 돌파 · 필살 수비(`kind` 가 `dribble` · `defense`)는 `ev.camera` 대신 GDD 12.2 의 다가간 추적 시점을 쓴다: 시전자를 목표점에 70% 넣고 `views.<시점>.casterDistance` 까지 다가간다(거리 설정과 화면 모양의 몫은 제곱근만큼만). 그동안(약 0.5초) `frame.least` · 골문 · 동료는 거리를 밀지 않고, 공과 시전자의 온몸만 꼭 담는다. 기다리지 않고 바로 다가가며(`camera.special.pull…`) 컷인 뒤에서는 미리 다가가 있다가 섞여 나온다. 시전자가 패스하면 곧바로 물러난다. 준비 동작이 6–16틱(`special.dribble` · `special.defense` 의 `windup`, 0.1–0.27초)이라 다섯 샷이 읽히기 전에 끝나기 때문이다 (19장).
 - 연출 샷은 실제 시간(`frame.dt`)으로 흐르므로 연출 정지 중에도 움직인다. 샷의 길이는 `match.cine.len − match.cine.t` 와 사건의 `ticks` 로 맞춘다.
 - 스틱의 방향은 카메라가 어디를 보든 바뀌지 않는다(6.1절).
 
@@ -4335,7 +4335,7 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 골 장면 — 도전 모드의 구장 | `stage/venuecam.js`(`arena.goalCam`) | 차례 · 길이는 같다. 그물을 다 본 뒤 늘 겹쳐 넘기고, 카메라는 사람 · 관중석 · 학교가 뒤에 오는 쪽에 선다. 상대는 화면 밖으로 비킨다. 검사는 `tools/career/venue_check.mjs --pure --goals` |
 | 골 장면 — 검사 | `tools/simtest/goal_scene_proof.mjs` | 화면 바뀜 수 · 공이 보이는 시간 · 그물 속 공이 남는가(여덟 구장) · 골 뒤의 관중석이 사라지지 않는가 · 넣은 선수의 시간 · 건너뛰기(터치 · 키보드 · 패드) · 골든골과 종료 직전 골의 차례 · 자책골 · 먹힌 골 · 필살 골의 다시 보기(카메라가 튀는가) · '골!!' 의 색 24가지와 넣은 선수를 덮는 몫을 틱마다 잰다 |
 | 다시 보기의 이름 | `replay.js` `spBy` · `_dropSpecial()` | 필살기를 낸 선수가 아닌 선수가 차면 필살기 이름을 버린다 |
-| 터치 단추의 자리 | `ui/touch.js` `corner()` · `camera/follow.js` `clearCorner()` · `feel.touchCorner` | 단추 묶음(화면의 몫)에 공 · 조종 선수 · 크로스를 받을 선수가 들면 보는 점을 옆이나 앞으로 5.5 m 까지 옮긴다. 우리가 크로스 자리에 서면 먼 쪽 골대 앞을 미리 비운다. 터치가 아니면 아무 일도 없다 |
+| 터치 단추의 자리 | `ui/touch.js` `corner()` · `camera/follow.js` `clearCorner()` · `feel.touchCorner` | 단추 묶음(화면의 몫)에 공 · 조종 선수 · 크로스를 받을 선수가 들면 보는 점을 옆이나 앞으로 5.5 m 까지 옮긴다. 지금 고른 동료(패스가 떠 있으면 받을 동료)가 들면 `mate` 3 m 까지만. 우리가 크로스 자리에 서면 먼 쪽 골대 앞을 미리 비운다. 터치가 아니면 아무 일도 없다 |
 | 터치 단추의 글자 | `ui/touch.js` `_acts()` · `_offName()` · `.tp-btn-up` | 넘어졌거나 떠 있는 동안에도 A 는 슬라이딩, B 는 타격 · 어깨치기. 공을 가지면 A 위에 '▲ 스루' |
 | 컷인 띠 | `ui/cutin_frame.js` | 터치에서는 좁은 띠를 늘 위에 둔다. 누를 때를 알리는 안내가 뜨면 아래의 띠는 물러난다 |
 | 뚫린 세이브의 알림 | `ui/notices.js` `_yieldGoal()` · `.nt-under` | 골이 나면 작아져 득점자 이름 아래로 내려가고 곧 사라진다 |
@@ -4413,6 +4413,7 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 쉬는 동안 받기 | `scenes/warm.js` ← `ctx.warmMatch({ tier })` ← `ui.warmMatch()` | 팀 고르기 · 경기장 고르기 · 도전 모드의 허브와 경기 전 화면이 잠깐 쉬면 부른다. 경기가 스스로도 받는 것만 두 줄로 하나씩 받고, 경기가 시작되면 멈춘다. 부르지 않아도, 실패해도 경기는 그대로다. 받는 양은 줄지 않고 기다리는 때가 옮겨 간다 |
 | 셰이더 · 메모리 | `stage/util.js` `whiteDot` · `gltf.js` `forgetGLB` `sweepGLB` · `chars.js` `_evict` · `stage.js` `_arenas` | 그림이 없는 재질은 1×1 흰 그림을 나눠 써서 셰이더의 가짓수를 늘리지 않는다. 앞 경기의 영웅과 구장은 놓아준다. 궁극기 컷인은 쓸 수 있게 되기 한 칸 앞에서 받는다. 메뉴의 그림은 다 풀린 뒤에만 보인다 |
 | 글자 크기 | `core/textzoom.js` `fz()` | 기기의 글자 크기 설정이 px 글자에 곱해지는 브라우저가 있다. 시트는 저절로 고쳐진다. **스크립트가 `style.fontSize` 를 적는 곳은 모두 `fz(px)`** 를 거친다(캔버스의 글꼴은 상관없다) |
+| 카메라 거리 셋 | `BALANCE.camera.views.<시점>.frame.zoom` · `.least` · `camera/follow.js` `sizeZoom` · `shapeZoom` | 설정과 일시정지 메뉴의 '카메라 거리'(저장 열쇠 `camera`). `zoom` 이 가까이 0.78 · 기본 1 · 멀리 1.2 배로 거리 전부(near · mid · far · setup · cap… · distanceMax)를 키운다. `least` 는 공이 있는 곳에서 보이는 너비의 아래 끝(m)이라 몸싸움에서도 이보다 다가가지 않는다. 표의 거리는 16:9 화면의 값이고, 16:9 보다 네모난 화면은 (16/9) ÷ 화면비만큼 더 물러나(1 … 1.7) 같은 너비를 보고, 16:9 보다 긴 화면(전화)은 다가가지 않고 그만큼 더 넓게 본다. 대각 시점의 너비 중앙값은 태블릿(1000x755 · 1000x609)에서 약 20 · 25 · 29 m, 전화(844x390)에서 약 24 · 30 · 34 m 다. 멀리 설수록 조금 더 내려다보고(`pitchFrom` … `pitchTo`), 골 장면은 다가가며 그만큼을 되돌린다(`follow.steep` → `goalseq.js`: 그물의 뒤 가로대가 공을 가리지 않게). 멈춘 경기 뒤에서도 실제 시간으로 옮겨 간다(`camera.js` `_refit`) |
 | 시점의 짜임 | `BALANCE.camera.views.<시점>.fit` · `.frame` · `camera/follow.js` | 공 · 공이 갈 자리(`leadSec`) · 조종 선수(`fit.ctrlRange` 22 m 안) · 가까운 골문이 다 담기는 가장 가까운 거리에 선다. 고른 동료와 둘레의 동료는 `capPass` · `capLong` · `capMate` · `capHeld` 까지만 더 물러나 담는다. 다가갈 때는 천천히, 물러날 때는 빨리. 눈은 골문 뒤 관중석 안으로 들어가지 않는다 담는 골문은 하나다: 슛이면 찬 팀이 노리는 쪽, 아니면 공이 있는 쪽이고, 쪽이 바뀌면 옛 골문을 곧 놓는다 (`mem.side`) |
 | 소환물의 무대 | `gfx/fx/summonstage.js` `STAGE[id]` · `summonskin.js` | 소환물 열하나는 다가감 → 소환(앞에서) → 자름 → 돌기 또는 낮은 자리 → 비행으로 잡는다. 공을 쫓는 소환물(`sweep`)은 제 상자(0.5 m 넓힌 것)가 카메라와 공 사이에 들면 0.3 으로 비친다. 나는 몸이 서 있는 몸과 다르면 `chase` 상자를 준다 |
 | 맞은 뒤 | `gfx/fx/wake.js` · `BALANCE.feel.wake` | 밀려나는 몸의 먼지와 자국(`knock`), 뺏은 공의 팀 색 줄(`thread`), 때린 끝마디의 획(`limb`), 골키퍼의 되밀림(`recoil`). sim 이 정한 움직임을 땅에 적기만 한다 |
