@@ -14,3 +14,10 @@ Read: `git diff 18a7402 29f98c9 -- src` (14 files). Three readers (rules · pict
 - SG-2 same line: the notice 「이 밤에 할 일이 아직 남아 있습니다.」 can come a second time when the first of the two is relieved from inside the strip.
 
 What was traced and holds: a stroke with `over` always has at least one tick at every difficulty and in hit-stop; raised shields and parries take every changed blow; `fire_end` fires once and never early in every order; the pause opens in the queen's first act and in no scene; no circular import; the camera search ends; coalburst makes no garbage.
+
+## The honest bot of the release run (`ch5`, 29f98c9): 16 falls, all explained (02:55 UTC)
+
+- 7 at the last fire = P-c again: this frozen tree still has the bot that lifts all fingers every 1.5 s (mended in 9bf8ac4, tool only). The beat is counted as failed, the story goes on by itself in the next one.
+- 3 on the way to Bern = P-b: the bot walks its old straight line into the broken floor. 3 at Bern, 1 at Loren, 1 in the yard of 1697, 1 at the captain (runs before: Bern 1, 2, 1, 1, 1).
+- THUMB (rules, `thumbfire.mjs`): a real player has ONE right thumb, so it must leave 「막기」 to press 「필살기」 before the last fire. With 0.3 s to react and 0.1 to 0.5 s of travel, with and without the six skeletons:
+  the first press always works, one burn of 11 (of 200), no fall. A nicer rule for later: the lee of the shield stays 0.4 s after it is lowered while five rays are full (`src/v2/play/movers.js` `flame`).
