@@ -86,7 +86,7 @@ export function createPost({ renderer, scene, camera, quality, fx2d }) {
     q: quality, composer: null, bloom: null, grade: null, fxaa: null, plate: null,
     w: 1, h: 1, pr: 1,
     from: fullGrade(null), to: fullGrade(null), cur: fullGrade(null), t: 1, dur: 0,
-    bloomScale: 1, bloomFrom: 1, bloomTo: 1, bt: 1, bdur: 0,
+    bloomScale: 1, bloomFrom: 1, bloomTo: 1, bt: 1, bdur: 0, bloomOff: false,
   };
 
   function disposeChain() {
@@ -111,6 +111,7 @@ export function createPost({ renderer, scene, camera, quality, fx2d }) {
     composer.addPass(new RenderPass(scene, camera));
     if (q.post.bloom > 0) {
       state.bloom = new UnrealBloomPass(new THREE.Vector2(state.w, state.h), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
+      state.bloom.enabled = !state.bloomOff;
       composer.addPass(state.bloom);
     }
     state.grade = new ShaderPass(GradeShader);
@@ -164,6 +165,28 @@ export function createPost({ renderer, scene, camera, quality, fx2d }) {
       if (state.composer) renderer.setRenderTarget(state.composer.readBuffer);
       try { renderer.compile(object, camera, scene); } finally { renderer.setRenderTarget(was); }
     },
+    /** 후처리 단계들의 재질도 미리: 그 단계가 그릴 표적에 맞춰 짤 일의 목록 (gfx/warmup.js). OutputPass 는 처음 그릴 때 제 모양을 정하므로 뺀다 */
+    chain() {
+      const c = state.composer, jobs = [];
+      if (!c) return jobs;
+      const live = c.passes.filter((p) => p.enabled), end = live[live.length - 1];
+      // 단계들이 쓰는 판과 같은 도형이어야 같은 프로그램이다 (법선이 있으면 다른 열쇠가 된다)
+      const geo = new THREE.PlaneGeometry(2, 2); geo.deleteAttribute('normal');
+      const quad = new THREE.Mesh(geo), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      for (const p of live) {
+        if (p.isOutputPass) continue;
+        for (const v of Object.values(p)) for (const m of Array.isArray(v) ? v : [v]) {
+          if (!m || !m.isShaderMaterial) continue;
+          jobs.push(() => {
+            const was = renderer.getRenderTarget();
+            quad.material = m;
+            renderer.setRenderTarget(p === end ? null : c.readBuffer);
+            try { renderer.compile(quad, eye); } catch { /* 처음 그릴 때 짠다 */ } finally { renderer.setRenderTarget(was); }
+          });
+        }
+      }
+      return jobs;
+    },
     setSize(w, h, pr) {
       state.w = Math.max(1, w); state.h = Math.max(1, h); state.pr = pr;
       resizeChain();
@@ -180,6 +203,8 @@ export function createPost({ renderer, scene, camera, quality, fx2d }) {
       state.bdur = Math.max(0, seconds || 0); state.bt = state.bdur > 0 ? 0 : 1;
       if (state.bt >= 1) { state.bloomScale = scale; applyGrade(); }
     },
+    /** 빛 번짐 단계를 건너뛴다 (경기 중의 자동 조절). 사슬은 그대로 두므로 새로 짜는 것이 없다 */
+    setBloomOff(off) { state.bloomOff = off; if (state.bloom) state.bloom.enabled = !off; },
     update(dt) {
       let dirty = false;
       if (state.t < 1) {

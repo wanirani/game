@@ -9,6 +9,7 @@
 
 import { t, keyDevice } from './text.js';
 import { el } from './dom.js';
+import { breathe } from '../core/slice.js';
 
 const FONT = 'HK Brush';
 const FACE = '"' + FONT + '", "HK Title", "Malgun Gothic", sans-serif';
@@ -98,10 +99,10 @@ export function preload(ctx) {
   }
   if (!C.art) C.art = (A ? A.image(ART) : Promise.resolve(null)).then((img) => { C.img = img; return img; }, () => null);
   if (!C.warm) {
-    C.font.then(() => { try { logoArt(); } catch { /* 그릴 때 다시 해 본다 */ } });    // 로고는 등장 전에 미리 그려 둔다 (쾅 하는 순간에 끊기지 않게)
-    Promise.all([C.font, C.art]).then(() => { C.warm = true; });
+    if (!C.soon) C.soon = C.font.then(logoSoon).catch(() => {});    // 로고는 등장 전에 미리 그려 둔다 (쾅 하는 순간에 끊기지 않게). 그릴 때 덜 되어 있으면 그 자리에서 마저 그린다
+    Promise.all([C.soon, C.art]).then(() => { C.warm = true; });
   }
-  return { font: C.font, art: C.art, ready: C.warm };
+  return { font: C.font, logo: C.soon, art: C.art, ready: C.warm };
 }
 
 function clipList(ctx) {
@@ -321,6 +322,22 @@ function wordmark(text) {
 /** 로고 세 장(먹 · 금박 글자 · 반짝임)과 낙관 → { ink, logo, glint, seal }. 한 번 그리면 세션 내내 쓴다 */
 function logoArt() {
   if (C.logo) return C.logo;
+  const steps = C.steps || (C.steps = logoSteps());
+  for (;;) { const s = steps.next(); if (s.done) { C.steps = null; C.logo = s.value; return C.logo; } }
+}
+
+/** 같은 그림을 한 토막에 한 겹씩: 큰 캔버스 넷을 한꺼번에 그리면 첫 화면이 멈칫한다 */
+async function logoSoon() {
+  if (!C.steps) C.steps = logoSteps();
+  while (!C.logo) {
+    await breathe(0);
+    if (C.logo || !C.steps) return;
+    const s = C.steps.next();
+    if (s.done) { C.steps = null; C.logo = s.value; }
+  }
+}
+
+function* logoSteps() {
   const draw = wordmark(t('title.name'));
   const r = lcg(20261220);
   const K = 2;
@@ -331,6 +348,7 @@ function logoArt() {
   for (const [o, c] of [[0, '#fff0a0'], [0.22, '#ffc928'], [0.5, '#ea9410'], [0.6, '#8e4406'], [0.7, '#d98c1a'], [1, '#ffd650']]) grad.addColorStop(o, c);
   h.fillStyle = grad;
   draw(h, 0);
+  yield;
   h.globalCompositeOperation = 'source-atop';
   for (let y = 24; y < 350; y += 30) {
     for (let x = 30 + (r() * 20 | 0); x < 880; x += 26 + r() * 14) {
@@ -355,6 +373,7 @@ function logoArt() {
     for (let j = 0; j < 6; j++) { x += r() * 26 - 13; y += 6 + r() * 12; h.lineTo(x, y); }
     h.stroke();
   }
+  yield;
   const [tmp, q] = canvas(BW, BH, K);
   const rim = (dx, dy, color) => {     // 글자에서 (dx, dy) 만큼 민 글자를 뺀 가장자리 — 도드라진 금박의 빛과 그늘
     q.globalCompositeOperation = 'source-over';
@@ -365,23 +384,33 @@ function logoArt() {
     h.drawImage(tmp, 0, 0, BW, BH);
   };
   rim(-2.2, -3.6, 'rgba(64,24,0,0.72)');
+  yield;
   rim(1.8, 2.8, 'rgba(255,253,225,0.95)');
+  yield;
 
   // 테두리: 검은 먹 → 붉은 옻 → 금 → 검은 줄. 맨 밑의 검은 덩어리에 불빛과 그림자를 한 번만 건다
   const [logo, g] = canvas(BW, BH, K);
   q.globalCompositeOperation = 'source-over';
   q.clearRect(0, 0, BW, BH);
   q.strokeStyle = '#090507'; draw(q, 30);
-  g.shadowColor = 'rgba(255,120,24,0.75)'; g.shadowBlur = 24 * K;
+  yield;
+  // 흐린 것은 반 크기에 그린다: 온 크기의 번짐 두 번이 첫 화면에서 가장 긴 멈칫이었다. 또렷한 덩어리는 그 위에 다시 얹는다
+  const [soft, f] = canvas(BW, BH, K / 2);
+  f.shadowColor = 'rgba(255,120,24,0.75)'; f.shadowBlur = 24 * K / 2;
+  f.drawImage(tmp, 0, 0, BW, BH);
+  yield;
+  f.shadowColor = 'rgba(0,0,0,0.8)'; f.shadowBlur = 18 * K / 2; f.shadowOffsetY = 12 * K / 2;
+  f.drawImage(tmp, 0, 0, BW, BH);
+  yield;
+  g.drawImage(soft, 0, 0, BW, BH);
   g.drawImage(tmp, 0, 0, BW, BH);
-  g.shadowColor = 'rgba(0,0,0,0.8)'; g.shadowBlur = 18 * K; g.shadowOffsetY = 12 * K;
-  g.drawImage(tmp, 0, 0, BW, BH);
-  g.shadowColor = 'transparent';
-  for (const [c, w] of [['#8a180a', 20], ['#f6d472', 12], ['#190905', 7]]) { g.strokeStyle = c; draw(g, w); }
+  yield;
+  for (const [c, w] of [['#8a180a', 20], ['#f6d472', 12], ['#190905', 7]]) { g.strokeStyle = c; draw(g, w); yield; }
   g.drawImage(leaf, 0, 0, BW, BH);
 
   const [glint, w] = canvas(BW, BH, 1);
   w.fillStyle = '#fff'; draw(w, 0);
+  yield;
 
   // 먹: 글자 밑을 쓸고 가는 마른 붓 한 획(왼쪽이 굵고 오른쪽으로 갈라진다) + 튄 먹물. 두 영웅의 얼굴은 가리지 않는 너비다
   const [ink, b] = canvas(BW, BH, 1.5);
@@ -410,8 +439,7 @@ function logoArt() {
     b.beginPath(); b.ellipse(x, y, s * (1 + r() * 1.8), s, end ? -0.5 : a, 0, 6.283); b.fill();
   }
 
-  C.logo = { ink, logo, glint, seal: sealArt(t('title.sub'), false) };
-  return C.logo;
+  return { ink, logo, glint, seal: sealArt(t('title.sub'), false) };
 }
 
 /** 낙관. gold 면 시작 문의 금 도장(두 줄 네 글자), 아니면 붉은 바탕에 금 글자의 가로 낙관. → canvas (cv.u = [너비, 높이] 칸) */
@@ -856,7 +884,7 @@ export async function title(ui, p, pre, early, S, stale, onReady = () => {}) {
   const loading = preload(ctx);
   let roll = { from: 'cold', vid: null, free: null, calm: 0 };
   if (pre) roll = await preRoll(ctx, pre, p, S.n, early);
-  else if (!loading.ready) await Promise.race([Promise.all([loading.font, loading.art]), later(p.live ? 500 : 3000)]);
+  else if (!loading.ready) await Promise.race([Promise.all([loading.logo, loading.art]), later(p.live ? 500 : 3000)]);
   // 그사이 다른 화면이 떴으면(타이틀을 다시 불렀거나 장면이 바뀌었다) 이 호출은 끝나지 않은 채로 둔다 — 옛 흐름이 새 화면을 덮지 않게
   if (stale() || (pre && !pre.isConnected)) { if (roll.free) roll.free(); if (pre) pre.remove(); return new Promise(() => {}); }
   if (roll.from !== 'gate' && roll.from !== 'cold') S.n += 1;

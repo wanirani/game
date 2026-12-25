@@ -10,10 +10,11 @@
 // 시간: 예고 · 모습의 움직임은 세계 시간(멈춤 동안 함께 멈춘다), 맞은 자리의 터짐은 실제 시간.
 
 import * as THREE from '../three.js';
+import { breathe } from '../../core/slice.js';
 import { BALANCE, getSpecial } from '../../data/index.js';
 import { SHAPE } from './particles.js';
 import { col, clamp, rnd, brush, star, orb, sparks, lines, puff, bolt, motifParticles, elementExtras, resetOpts, specialColors } from './elements.js';
-import { Prop, WALLS, bake, bakedOf, buildWall, paintTexture } from './walls.js';
+import { Prop, WALLS, bake, bakedOf, buildWall, paintTexture, uploadPaint } from './walls.js';
 import { Trail } from './trails.js';
 
 const PI = Math.PI;
@@ -451,27 +452,42 @@ export class DefenseFx {
   clear() { for (const a of this.acts) this._free(a); this.acts.length = 0; this.log.length = 0; }
   dispose() { this.clear(); }
 
-  /** 경기의 두 팀이 쓸 그림을 미리 그려 둔다 (첫 발동에 끊기지 않게) */
+  /** 경기의 두 팀이 쓸 그림을 미리 그려 둔다 (첫 발동에 끊기지 않게). 하나마다 숨을 쉰다 */
+  async prepare(match) {
+    for (const job of this._jobs(match)) { job(); await breathe(); }
+    const st = this.fx.ctx.stage;
+    if (st && st.renderer && !st._lost) for (const up of uploadPaint(st.renderer)) { void up; await breathe(); }
+    this.made = match;
+  }
+
   begin(match) {
     this.clear();
+    if (this.made !== match) for (const job of this._jobs(match)) job();
+    this.made = null;
+  }
+
+  *_jobs(match) {
     if (!match || !match.players) return;
-    this._warm();
+    yield () => this._warm();
     for (const p of match.players) for (const k of ['defense', 'save']) {
       const id = p.d && p.d.sp && p.d.sp[k];                // d.sp 의 칸은 필살기의 id 다
       if (!id) continue;
       const sp = getSpecial(id), sig = SIGS[id];
       if (WALLS[id]) {
         const c = specialColors(sp.id, sp.element), G = BALANCE.field.goal;
-        (k === 'defense' ? buildWall(sp.id, DF.wall.width, DF.wall.height, c.c1, c.c2) : buildWall(sp.id, 2 * G.halfWidth + 0.7, G.height + 0.6, c.c1, c.c2)).dispose();
+        yield () => (k === 'defense' ? buildWall(sp.id, DF.wall.width, DF.wall.height, c.c1, c.c2) : buildWall(sp.id, 2 * G.halfWidth + 0.7, G.height + 0.6, c.c1, c.c2)).dispose();
       }
       if (!sig) continue;
-      if (sig.tellMap) MAPS[sig.tellMap]();
+      if (sig.tellMap) yield () => MAPS[sig.tellMap]();
       const c = specialColors(sp.id, sp.element);
-      for (const s of sig.props) { bakedOf('sig:' + sp.id + ':' + s.k, () => bake(s.parts(), c.c1, c.c2)); if (s.map) MAPS[s.map](); }
+      for (const s of sig.props) yield () => { bakedOf('sig:' + sp.id + ':' + s.k, () => bake(s.parts(), c.c1, c.c2)); if (s.map) MAPS[s.map](); };
     }
   }
 
-  /** 셰이더를 미리 짜 둔다 (첫 발동에 끊기지 않게). 재질을 버리면 프로그램도 버려지므로 견본 하나를 계속 들고 있는다 */
+  /**
+   * 셰이더를 미리 짜 둔다 (첫 발동에 끊기지 않게). 재질을 버리면 프로그램도 버려지므로 견본 하나를 계속 들고 있는다.
+   * 화질 단계가 바뀌면 프로그램도 달라진다: prewarm 표시를 달아 경기마다 막 뒤에서 다시 본다 (gfx/warmup.js)
+   */
   _warm() {
     const st = this.fx.ctx.stage;
     if (this.warm || !st || typeof st.precompile !== 'function') return;
@@ -480,6 +496,8 @@ export class DefenseFx {
     t.mesh.visible = true;
     this.warm.add(t.mesh, p.obj);
     this.warm.visible = false;
+    this.warm.userData.prewarm = true;
+    this.group.add(this.warm);
     st.precompile(this.warm);
   }
 

@@ -14,7 +14,7 @@ import {
   TICK, col, rnd, clamp, makeOpts, resetOpts, brush, scatter, star, sparks, lines, puff, rays, elementBurst, elementLook, specialColors,
 } from './elements.js';
 import { groundRing, vRing } from './shock.js';
-import { flipBurst } from './flipbook.js';
+import { flipBurst, flipbooksOf } from './flipbook.js';
 // impacts.js(필살 임팩트 다섯) · ents.js(개체 모습)는 경기 장면에서만 쓴다 — load() 가 처음 받는다 (타이틀까지의 받기에 들지 않게)
 const RELEASE_STOP = (BALANCE.feel.classes.special_release.hitStop || 12) * TICK;
 const RELEASE_SCALE = 0.42;                  // 발사의 큰 연출은 이만큼 작게: 뒤이어 날아가는 공이 가려지지 않게 (PLAY3 2.7 '길')
@@ -32,6 +32,8 @@ import { again } from '../../core/retry.js';
 import { calmMode } from '../../core/calm.js';
 
 export { col };
+
+const SHEET_WAIT_MS = 1500;          // 막 뒤에서 그림판을 기다리는 가장 긴 시간 (느린 인터넷에서는 경기가 먼저 시작한다)
 
 const DEFAULT_Q = { particleScale: 1, maxParticles: 3000, maxTrails: 32 };
 const PAPER = (BALANCE.feel.goalSeq || {}).paper || null;   // 축하 색종이 (goalPaper)
@@ -294,6 +296,16 @@ export class Fx {
       for (const [k, v] of got) if (v) all.set(k, v);              // 받지 못한 것은 다음 경기에 다시 받는다
       this.entViews.templates = all;
     }
+  }
+
+  /** 막 뒤에서, begin 앞에 (scenes/match.js): 방벽 · 필살 소품을 굽고 그림판을 올린다 */
+  async prepare(match) {
+    try {
+      if (this.defense) await this.defense.prepare(match);
+      const books = flipbooksOf(this);
+      if (books) await books.prepare(match, SHEET_WAIT_MS);
+      if (this.entViews) await this.entViews.prepare(this.ctx.stage, this._ctx.quality);
+    } catch (err) { this._warnOnce('prepare', err); }
   }
 
   begin(match) {

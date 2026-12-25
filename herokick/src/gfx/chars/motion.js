@@ -552,6 +552,15 @@ export class Motion {
 
   // ───────────────────────── 걸음 섞임 ─────────────────────────
 
+  /**
+   * 막 뒤에서 (chars.ready): 걸음 클립을 배우에게 걸고 그 발을 잰다. 한 토막 = 클립 하나.
+   * 경기에서 처음 걷는 순간에 하면 아홉 클립을 한 그림에 몰아서 잰다 (_calib 은 클립마다 자세 48 개를 읽는다). 키가 정해진 뒤(begin 뒤)에 부른다
+   */
+  * warm() {
+    for (let i = 1; i < N_LOCO; i++) { this._slot(i, LOCO_SLOTS[i]); yield; }
+    if (!this.sl[I_IDLE].action) this._setIdle(this.idleName || 'idle');
+  }
+
   _slot(i, name) {
     const S = this.sl[i], src = this.src;
     if (S.name === name && S.action) return S;

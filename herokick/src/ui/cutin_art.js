@@ -10,6 +10,7 @@
 // 받은 그림은 여기서 디코딩까지 끝낸 <img> 로 들고 있다가 컷인이 뜨는 틱에 그대로 붙인다 (기다리지 않는다).
 
 import { heroLook, faceOf, idOf } from './portrait.js';
+import { breathe } from '../core/slice.js';
 
 /** 그림의 눈길 자리 [x, y] (0…1) — 좁은 띠가 이 둘레를 잘라 보여 준다. 그림마다 다르면 assets/cutins/focus.json { "<경로>": [x, y, 오려 냄, 오른쪽 잘림, 아래 잘림] } — 뒤의 셋은 alphaShape 의 답을 미리 적은 것 (tools/cutin_shape.mjs) */
 const FOCUS = { special: [0.7, 0.27], ult: [0.7, 0.27], hero: [0.7, 0.27], full: [0.5, 0.16], face: [0.5, 0.3], gen: [0.46, 0.26] };
@@ -80,6 +81,20 @@ async function decoded(src, cls) {
   return im;
 }
 
+/** 먹 그림자: 그림의 검은 실루엣을 작은 캔버스에 한 번 구워 둔다 (CSS 필터로 검게 하면 컷인 내내 그림마다 판을 하나 더 그린다) */
+function inkGhost(img) {
+  const w = img.naturalWidth || img.width || 1, h = img.naturalHeight || img.height || 1, k = Math.min(1, 384 / Math.max(w, h));
+  const c = mk('canvas');
+  c.className = 'ci-f-art ci-f-ghost';
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
 function loadPath(ctx, path, src, withGhost) {
   if (byPath.has(path)) return byPath.get(path);
   const A = ctx && ctx.assets;
@@ -90,7 +105,8 @@ function loadPath(ctx, path, src, withGhost) {
     const at = focusMap && Array.isArray(focusMap[path]) ? focusMap[path] : null;
     const sh = at && at.length >= 5 ? { pop: !!at[2], bleedR: !!at[3], bleedB: !!at[4] } : alphaShape(img);
     const el = await decoded(img.src, 'ci-f-art');
-    const ghost = sh.pop && withGhost ? await decoded(img.src, 'ci-f-art ci-f-ghost') : null;
+    await breathe();
+    const ghost = sh.pop && withGhost ? inkGhost(img) : null;
     const f = at || FOCUS[src] || FOCUS.hero;
     return { el, ghost, pop: sh.pop, bleedR: sh.bleedR, bleedB: sh.bleedB, src, path, focus: f, w: img.naturalWidth || img.width || 16, h: img.naturalHeight || img.height || 9 };
   })().then((rec) => { readyPath.set(path, rec); return rec; }, () => { readyPath.set(path, null); return null; });
@@ -502,6 +518,29 @@ function goldFlecks(w, h, seed) {
   }
   g.globalAlpha = 1;
   return c;
+}
+
+/**
+ * 흐르는 속도선 한 장: 금빛 가는 줄과 필살기 색의 굵은 줄이 끊겨 있고, 끊긴 자리가 줄마다 어긋난다. 가로로 되풀이되어 한 마디(span)만큼 옮기면 이어진다.
+ * 작은 캔버스에 그려 CSS 가 늘인다 (판 한 장 = 1 ~ 2 MB). wide = 칸 전체의 폭, span = 한 마디 (둘 다 화면 폭의 배수), tall = 높이(720 기준 px), asp = 화면의 가로세로비
+ */
+export function streaks(c, { color, wide, span, tall, asp }) {
+  const key = [color, tall, asp.toFixed(2)].join();
+  if (c.__key === key) return;
+  c.__key = key;
+  const g = c.getContext('2d'), kx = c.width / wide, ky = c.height / tall;
+  g.clearRect(0, 0, c.width, c.height);
+  const slant = 1.6 / 720 / asp;                      // 높이 1 px 마다 가로로 밀리는 거리 (화면 폭의 배수): 줄마다, 줄의 두 끝도 비스듬하다
+  const dash = (x, y, len, th) => {
+    const d = slant * th * kx, X = x * kx, Y = y * ky;
+    g.beginPath(); g.moveTo(X, Y); g.lineTo(X + len * kx, Y); g.lineTo(X + len * kx - d, Y + th * ky); g.lineTo(X - d, Y + th * ky); g.closePath(); g.fill();
+  };
+  for (const [fill, from, th, gap] of [[color, 41, 5, 109], ['rgba(255, 244, 194, 0.7)', 23, 2, 67]]) {
+    g.fillStyle = fill;
+    for (let y = from; y < tall; y += gap) {
+      for (let x = ((-slant * y) % span); x < wide + span; x += span) { dash(x, y, 0.32 * span, th); dash(x + 0.5 * span, y, 0.1 * span, th); }
+    }
+  }
 }
 
 /** → { ink, fleck } CSS url(…) 글자 (data:). 한 번만 그린다 */

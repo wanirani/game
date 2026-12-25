@@ -200,6 +200,7 @@ export function createMarks(total = 64) {
   });
   const mesh = new THREE.InstancedMesh(geo, mat, MAX);
   mesh.name = 'fx:marks';
+  mesh.userData.prewarm = true;           // 화질 단계가 바뀐 뒤의 경기에서도 막 뒤에서 짠다 (gfx/warmup.js)
   mesh.frustumCulled = false;
   mesh.castShadow = false;
   mesh.receiveShadow = false;

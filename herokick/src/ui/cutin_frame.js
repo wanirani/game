@@ -18,9 +18,10 @@
 
 import { BALANCE } from '../data/index.js';
 import { cutinVariant, cutinPace, onStage } from '../data/cutin_rule.js';
+import { breathe } from '../core/slice.js';
 import { t } from './text.js';
 import { cleanText, drawnKit } from './hud.js';
-import { artNow, preloadArt, warmSilhouette, textures } from './cutin_art.js';
+import { artNow, preloadArt, warmSilhouette, textures, streaks } from './cutin_art.js';
 import { Gauges } from './cutin_gauges.js';
 
 const CUT = BALANCE.special.cutin;
@@ -85,7 +86,8 @@ class Slot {
     mk('div', 'ci-f-lacq', this.winIn);
     this.sweep = mk('div', 'ci-f-sweep', this.winIn);
     this.sweep2 = mk('div', 'ci-f-sweep ci-f-sweep2', this.winIn);
-    mk('div', 'ci-f-lines-in', mk('div', 'ci-f-lines', this.winIn));
+    this.lines = mk('canvas', 'ci-f-lines-in', mk('div', 'ci-f-lines', this.winIn));
+    this.lines.width = 512; this.lines.height = 160;
     mk('div', 'ci-f-fleck-in', mk('div', 'ci-f-fleck', this.winIn));
     this.sheen = mk('div', 'ci-f-sheen', this.winIn);
     this.edgeT = mk('div', 'ci-f-edge ci-f-edge-t', this.band);
@@ -115,6 +117,7 @@ class Slot {
     this.tilt = o.flip ? -o.tilt : o.tilt;         // 뒤집힌 칸에서도 화면에 보이는 기울기는 같다
     this.tdir = o.flip ? 1 : -1;
     this.cy = o.y;
+    this.c1 = L.c1; this.h = o.h;
     setClass(this.root, `ci-f-slot ci-f-s${o.i}` + (o.flip ? ' ci-f-flip' : '') + (rec ? (rec.pop ? '' : ' ci-f-panm') : ' ci-f-noart'));
     const R = this.root;
     setVar(R, '--ci-c1', L.c1);
@@ -267,7 +270,8 @@ export class CutinFrame {
     this.frame = Fr;
     this.dim = mk('div', 'ci-f-dim', Fr);
     this.rays = mk('div', 'ci-f-rays', Fr);
-    mk('div', 'ci-f-rays-in', this.rays);
+    this.raysIn = mk('canvas', 'ci-f-rays-in', this.rays);
+    this.raysIn.width = 704; this.raysIn.height = 576;
     this.slots = [new Slot(Fr), new Slot(Fr)];
     this.seam = mk('div', 'ci-f-seam', Fr);
     this.title = mk('div', 'ci-f-title', Fr);
@@ -279,7 +283,9 @@ export class CutinFrame {
     setVar(Fr, '--ci-f-ink', tex.ink);
     setVar(Fr, '--ci-f-fleck', tex.fleck);
     this._measure();
-    this.gauges = new Gauges(this.ctx, this.ui, R, { off: this.off, vp: this.vp, measure: () => this._measure() });
+    this.stale = false; this.beat = 0;
+    if (!this.onSize) { this.onSize = () => { this.stale = true; }; addEventListener('resize', this.onSize); }
+    this.gauges = new Gauges(this.ctx, this.ui, R, { off: this.off, vp: this.vp, measure: () => { if (this.stale) this._measure(); } });
     return R;
   }
 
@@ -303,8 +309,41 @@ export class CutinFrame {
     this._ensure();
   }
 
+  /**
+   * 막 뒤에서 (scenes/match.js → hud.prepare): 이 경기에 나올 이름이 칸에 드는 글자 크기를 미리 잰다.
+   * 재는 일은 글자를 놓고 읽기를 되풀이한다. 컷인이 뜨는 바로 그 그림에서 하면 필살기마다 한 번씩 멈칫한다
+   */
+  async prepare(match) {
+    if (!this._ensure() || !match || this.run.on) return;
+    this._measure();
+    const fr = this.frame, S = this.slots[0], opt = match.cfg && match.cfg.options ? match.cfg.options.cutin : null;
+    if (opt === 'off' || !(this.vp.h > 0)) return;
+    fr.style.visibility = 'hidden';
+    try {
+      for (const p of match.players) for (const id of Object.values((p.d && p.d.sp) || {})) {
+        if (!id) continue;
+        const L = this._look(match, id, p.id), first = L.kind === 'ultimate' ? 'ult' : L.kind === 'shot' || L.kind === 'save' ? 'big' : null;
+        for (const v of opt === 'short' ? ['strip', 'clash'] : [first, 'band', 'clash']) {
+          if (!v || this.fitCache.has(v === 'ult' ? `${L.name}|title` : `${L.name}|${v}|0`)) continue;
+          const lk = LOOK[v];
+          setClass(fr, `ci-f ci-f-v-${v}` + (this.brush && typeof L.heroId === 'string' ? '' : ' ci-f-nobrush'));
+          if (v === 'ult') { setText(this.titleIn, L.name); this.titleIn.dataset.t = L.name; setClass(this.title, 'ci-f-title'); this._fitTitle(L.name, lk); }
+          else {
+            S.fill(L, { i: 0, flip: false, y: lk.y[0], h: lk.h[0], tilt: F.tilt[v] || 0, lk, rec: null, ghost: false, tag: L.kindText, quote: false });
+            this._fit(S, `${L.name}|${v}`, lk);
+            const fs = this.fitCache.get(`${L.name}|${v}|0`);
+            if (fs) this.fitCache.set(`${L.name}|${v}|1`, fs);          // 뒤집힌 칸도 너비는 같다
+          }
+          await breathe();
+          if (this.run.on) return;
+        }
+      }
+    } finally { fr.style.visibility = ''; if (!this.run.on) setClass(fr, 'ci-f ci-off'); }
+  }
+
   _measure() {
     if (!this.root || !this.ctx.dom) return;
+    this.stale = false;
     const rr = this.ctx.dom.cutin.getBoundingClientRect();
     const cv = this.ctx.dom.canvas ? this.ctx.dom.canvas.getBoundingClientRect() : rr;
     this.off.x = rr.left - cv.left;
@@ -427,8 +466,7 @@ export class CutinFrame {
     } else if (v === 'ult') {
       S[0].fill(L, { i: 0, flip, y: lk.y[0], h: lk.h[0], tilt, lk, rec: this._art(L, true, flip), ghost, tag: '', quote: false });
       // 이름 띠의 글자는 띠의 낮은 끝에 놓인다 — 화면이 넓을수록 더 내려가므로 그만큼 띠를 올린다 (글자가 화면 아래 끝에 걸리지 않게)
-      const asp = this.vp.h > 0 ? this.vp.w / this.vp.h : 16 / 9;
-      const y1 = Math.min(lk.y[1], 0.925 - 0.44 * Math.tan(Math.abs(tilt) * Math.PI / 180) * asp);
+      const y1 = Math.min(lk.y[1], 0.925 - 0.44 * Math.tan(Math.abs(tilt) * Math.PI / 180) * (this.vp.h > 0 ? this.vp.w / this.vp.h : 16 / 9));
       S[1].fill(L, { i: 1, flip: !flip, y: y1, h: lk.h[1], tilt, lk, rec: null, ghost: false, tag: t('cutin.ultimate'), quote: r.quote });
       setText(this.titleIn, L.name);
       this.titleIn.dataset.t = L.name;
@@ -452,6 +490,9 @@ export class CutinFrame {
       setClass(S[1].root, 'ci-f-slot ci-off');
       this._fit(S[0], `${L.name}|${v}`, lk);
     }
+    const asp = this.vp.h > 0 ? this.vp.w / this.vp.h : 16 / 9;
+    for (let i = 0; i < (v === 'clash' || v === 'ult' ? 2 : 1); i++) streaks(S[i].lines, { color: S[i].c1, wide: 2.52, span: 1.12, tall: S[i].h, asp });
+    if (v !== 'band' && v !== 'strip') streaks(this.raysIn, { color: v === 'clash' ? S[0].c1 : L.c1, wide: 2.3, span: 1.1, tall: 936, asp });
     r.cy = S[0].cy;
     this.lastFlip = flip;
     // 뜨는 순간의 섬광 — fx 의 문을 지난다(F-27: 세기 상한 · 초당 횟수 · '번쩍임 줄이기'). 격돌은 맞부딪는 박자에 낸다
@@ -517,7 +558,7 @@ export class CutinFrame {
         if (w <= box + 1 && lines <= lk.lines + 0.35) break;
         fs *= w > box + 1 ? Math.max(0.62, (box / w) * 0.97) : 0.85;
       }
-      if (this.fitCache.size > 64) this.fitCache.clear();
+      if (this.fitCache.size > 400) this.fitCache.clear();
       this.fitCache.set(k, fs);
     }
     setVar(slot.root, '--ci-f-fs', fs.toFixed(1));
@@ -554,7 +595,12 @@ export class CutinFrame {
     const dt = this.lastNow ? clamp(now - this.lastNow, 0, 0.1) : 0;
     this.lastNow = now;
     this.measureAcc += dt;
-    if (this.measureAcc > 0.5) { this.measureAcc = 0; this._measure(); if (this.late.length) this._lateArt(match); }
+    if (this.measureAcc > 0.5) {
+      this.measureAcc = 0;
+      // 자리 읽기는 화면 크기가 바뀐 뒤에만 (그리고 조용한 때에 4초마다 한 번): 컷인이 뜨는 그림에서 읽으면 배치를 두 번 셈한다
+      if (this.stale || (++this.beat % 8 === 0 && !match.cine)) this._measure();
+      if (this.late.length) this._lateArt(match);
+    }
     const r = this.run;
     if (r.on) {
       const c = match.cine;
@@ -779,6 +825,7 @@ export class CutinFrame {
 
   dispose() {
     this._padDim(false);
+    if (this.onSize) { removeEventListener('resize', this.onSize); this.onSize = null; }
     if (this.root) this.root.remove();
     this.root = null;
     this.gauges = null;

@@ -192,10 +192,10 @@ export function buildSummon(summonId, c1, c2, templates, { team, specialId } = {
 }
 
 /** 소환물 그림의 긴 변 px: 높은 화질만 원래의 1024, 그 밑은 512 (GLB 안의 그림은 gltf.js 의 fitImage 를 지나지 않는다) */
-export function fitSummons(templates, textureMaxSize) {
+export function* fitSummons(templates, textureMaxSize) {
   const seen = new Set();
-  for (const g of templates.values()) if (g) g.traverse((o) => { const t = o.isMesh && o.material && o.material.map; if (t && !seen.has(t)) { seen.add(t); fitMap(t, textureMaxSize >= 2048 ? 0 : 512); } });
-  return seen;
+  for (const g of templates.values()) if (g) g.traverse((o) => { const t = o.isMesh && o.material && o.material.map; if (t) seen.add(t); });
+  for (const t of seen) { fitMap(t, textureMaxSize >= 2048 ? 0 : 512); yield t; }          // 한 걸음에 한 장
 }
 
 /** 소환물 GLB 원본들을 받아 둔다 (없으면 null — 대역을 쓴다) */

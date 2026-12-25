@@ -1,17 +1,19 @@
 // src/gfx/stage/scoreboard.js — 전광판 화면 (ARCHITECTURE 12.2 · 13.5절). 담당 gfx-stage.
 // scoreboard 항목의 자리에 8 × 4.5 m 캔버스 판을 붙인다 (scoreboard.glb meta: 화면 가운데 [0, 6.35, 0.3], 법선 +Z).
-// 점수 · 시계 · 단계가 바뀔 때만 다시 그린다. 글자는 숫자와 팀 약칭(라틴)만 — 한글 부분 글꼴에 없는 기호를 쓰지 않는다.
+// 점수 · 단계가 바뀔 때만 다시 그린다. 1초마다 바뀌는 시계는 작은 제 캔버스를 판 앞에 겹친다: 초마다 큰 판을 통째로 올리지 않는다.
+// 글자는 숫자와 팀 약칭(라틴)만 — 한글 부분 글꼴에 없는 기호를 쓰지 않는다.
 
 import * as THREE from '../three.js';
 import { canvasTexture } from '../gltf.js';
 
 const W = 512, H = 288;
 const SCREEN = { centre: [0, 6.35, 0.31], size: [8, 4.5] };
+const CLOCK = { w: 256, h: 64, y: 238 };                    // 시계 칸 (캔버스 px): 가운데가 (W/2, y)
 const FONT = '"HK Title", "HK UI", sans-serif';
 
 /** 경기 상태 → 전광판 글자. 순수 함수 */
 export function boardText(match) {
-  if (!match) return { home: 'HOME', away: 'AWAY', score: '0 - 0', clock: '00:00', c0: '#3A6FD8', c1: '#D84A3A', key: 'idle' };
+  if (!match) return { home: 'HOME', away: 'AWAY', score: '0 - 0', clock: '00:00', c0: '#3A6FD8', c1: '#D84A3A', key: 'idle', board: 'idle' };
   const t = match.teams || [];
   const clock = match.clock || { ticks: 0, limit: 0 };
   const secs = clock.limit > 0 ? Math.max(0, Math.ceil((clock.limit - clock.ticks) / 60)) : Math.floor((clock.ticks || 0) / 60);
@@ -26,7 +28,8 @@ export function boardText(match) {
     c1: (t[1] && t[1].colors && t[1].colors.primary) || '#D84A3A',
     goal: match.phase === 'goal',
   };
-  out.key = [out.home, out.away, out.score, out.clock, out.c0, out.c1, out.goal].join('|');
+  out.board = [out.home, out.away, out.score, out.c0, out.c1, out.goal].join('|');
+  out.key = out.board + '|' + out.clock;
   return out;
 }
 
@@ -54,32 +57,51 @@ function draw(g, b, flash) {
   g.fillStyle = flash ? '#FFE066' : '#FFFFFF';
   g.font = '112px ' + FONT;
   g.fillText(b.score, W / 2, 150);
+}
+
+function drawClock(g, b) {
+  g.fillStyle = '#16233D';
+  g.fillRect(0, 0, CLOCK.w, CLOCK.h);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
   g.fillStyle = '#FFC94A';
   g.font = '56px ' + FONT;
-  g.fillText(b.clock, W / 2, 238);
+  g.fillText(b.clock, CLOCK.w / 2, CLOCK.h / 2);
 }
 
 /** buildScoreboard(anchors: Matrix4[]) → { group, sync(match), dispose } — 화면 판은 자리마다 하나 */
 export function buildScoreboard(anchors) {
   const group = new THREE.Group();
   group.name = 'scoreboardScreens';
-  let last = '', lastQ = -1, lastM = null;
-  let ctx2d = null;
+  let last = '', lastBoard = '', lastQ = -1, lastM = null;
+  let ctx2d = null, clock2d = null;
   const tex = canvasTexture(W, H, (g) => { ctx2d = g; draw(g, boardText(null), false); }, { srgb: true, flipY: true, mips: false, aniso: 2 });
   const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: new THREE.Color(1.15, 1.15, 1.15), fog: false });
   const geo = new THREE.PlaneGeometry(SCREEN.size[0], SCREEN.size[1]);
+  const clockTex = canvasTexture(CLOCK.w, CLOCK.h, (g) => { clock2d = g; drawClock(g, boardText(null)); }, { srgb: true, flipY: true, mips: false, aniso: 2 });
+  const clockMat = new THREE.MeshBasicMaterial({ map: clockTex, toneMapped: false, color: mat.color, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const clockGeo = new THREE.PlaneGeometry(SCREEN.size[0] * CLOCK.w / W, SCREEN.size[1] * CLOCK.h / H).translate(0, (0.5 - CLOCK.y / H) * SCREEN.size[1], 0.01);
+  const clocks = [];
   for (const m of anchors) {
     const plane = new THREE.Mesh(geo, mat);
     plane.position.fromArray(SCREEN.centre);
+    const face = new THREE.Mesh(clockGeo, clockMat);
+    face.name = 'scoreboardClock';
+    plane.add(face);
+    clocks.push(face);
     const holder = new THREE.Group();
     holder.matrixAutoUpdate = false;
     holder.matrix.copy(m);
     holder.add(plane);
     group.add(holder);
   }
-  const redraw = (b) => { if (ctx2d) { draw(ctx2d, b, b.goal); tex.needsUpdate = true; } };
+  const redraw = (b) => {
+    if (ctx2d && b.board !== lastBoard) { lastBoard = b.board; draw(ctx2d, b, b.goal); tex.needsUpdate = true; }
+    if (clock2d) { drawClock(clock2d, b); clockTex.needsUpdate = true; }
+  };
+  const showClock = (on) => { for (let i = 0; i < clocks.length; i++) clocks[i].visible = on; };
   if (anchors.length && typeof document !== 'undefined' && document.fonts && document.fonts.load) {
-    document.fonts.load('56px "HK Title"').then(() => { last = ''; }, () => {});
+    document.fonts.load('56px "HK Title"').then(() => { last = lastBoard = ''; }, () => {});
   }
   const api = {
     group, tex, mat,
@@ -89,10 +111,11 @@ export function buildScoreboard(anchors) {
     /** set by the stadium show: hook(match) → true when it drew this frame's board itself (jumbotron modes) */
     hook: null,
     /** forget the last drawn key so the next sync redraws the score */
-    invalidate() { last = ''; },
+    invalidate() { last = lastBoard = ''; },
     sync(match) {
       if (!anchors.length) return;
-      if (api.hook && api.hook(match)) { last = ''; return; }
+      if (api.hook && api.hook(match)) { last = lastBoard = ''; showClock(false); return; }
+      showClock(true);
       const qk = quickKey(match);                    // numbers only: no string building on frames where nothing changed
       if (last && qk === lastQ && match === lastM) return;
       lastQ = qk; lastM = match;

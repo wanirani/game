@@ -59,10 +59,11 @@ export class Stage {
     this._qualityName = (ctx.settings && ctx.settings.quality) || 'auto';
     ctx.quality = resolveQuality(this._qualityName, r, this.env);
     this.auto = null;
-    this._initAuto();
     this.size = { w: 1280, h: 720, dpr: 1, pr: 1 };
+    this.box = { w: 0, h: 0 };
     this.post = createPost({ renderer: r, scene: this.scene, camera: this.camera, quality: ctx.quality, fx2d: ctx.dom ? ctx.dom.fx2d : null });
     this._applyRendererQuality(ctx.quality);
+    this._initAuto();                       // 후처리가 선 뒤에: 저장된 계단(빛 번짐 끄기 · 해상도)을 바로 입힌다
     if (typeof window !== 'undefined') this.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 
     this._arenas = new Map();               // key → Promise<Arena>
@@ -90,10 +91,30 @@ export class Stage {
 
   _initAuto() {
     const q = this.ctx.quality;
+    const s = this.env.saved, was = s && s.tier === q.name && s.gpu === gpuHash(this.env.gpu) ? s : {};      // 지난 실행이 남긴 것: 버거웠던 단계 · 머문 계단
     this.auto = q.auto ? createAutoQuality({
-      initial: q.name, touch: !!this.env.touch,
-      apply: (tier, renderScale, reason) => this._applyQuality('auto', { tier, renderScale, reason }),
+      initial: q.name, touch: !!this.env.touch, ease: was.ease, fell: was.fell, falls: was.falls, good: was.good,
+      apply: () => this._applyEase(),
     }) : null;
+    this._applyEase();
+  }
+
+  /** 경기 중의 자동 조절 (17.1절의 계단): 아무것도 새로 짓지 않는다 — 입자 수 · 빛 번짐 · 그림자를 발밑 그늘로 · 해상도. 한 그림 안에 끝난다 */
+  _applyEase() {
+    const old = this.ctx.quality, ease = this.auto ? this.auto.ease : 0;
+    if (!this.auto || old.ease === ease) return;
+    const q = resolveQuality('auto', this.renderer, { ...this.env, tier: old.name, ease });
+    this.ctx.quality = q;
+    this._ease(q);
+    if (q.renderScale !== old.renderScale) this.resize(this.size.w, this.size.h, this.size.dpr);
+    if (this.ctx.fx && this.ctx.fx.setQuality) this.ctx.fx.setQuality(q);
+  }
+
+  _ease(q) {
+    this.renderer.shadowMap.autoUpdate = !q.flatShadows;
+    this.rig.setFlat(!!q.flatShadows);
+    this.post.setBloomOff(!!q.bloomOff);
+    if (this.ctx.chars && this.ctx.chars.setFlatShadows) this.ctx.chars.setFlatShadows(!!q.flatShadows);
   }
 
   _applyRendererQuality(q) {
@@ -101,13 +122,14 @@ export class Stage {
     r.shadowMap.enabled = !!q.shadows;
     this.rig.setShadows(q);
     this.post.rebuild(q);
+    this._ease(q);
     this.resize(this.size.w, this.size.h, this.size.dpr);
   }
 
-  /** 단계를 바꾼다 (17.1절): ctx.quality 를 새 객체로 → bus 'quality' → 여섯 모듈의 setQuality */
+  /** 단계를 바꾼다 (17.1절): ctx.quality 를 새 객체로 → bus 'quality' → 여섯 모듈의 setQuality. 자동 조절은 경기를 불러올 때만 여기로 온다 */
   _applyQuality(name, autoState = null) {
     const env = { ...this.env };
-    if (autoState) { env.tier = autoState.tier; env.renderScale = autoState.renderScale; }
+    if (autoState) { env.tier = autoState.tier; env.ease = autoState.ease; }
     const q = resolveQuality(name, this.renderer, env);
     this.ctx.quality = q;
     this._applyRendererQuality(q);
@@ -134,6 +156,8 @@ export class Stage {
   setQuality() { /* Stage 는 _applyQuality 에서 스스로 맞춘다 (12.1절의 빈 메서드) */ }
 
   _rebuildForQuality() {
+    // 경기 사이(불러오는 중)라면 서 있는 경기장은 곧 치워진다: 다시 짓지 않고 모두 내려놓는다
+    if (!this.match && this.active) this._activate(null);
     const keep = this.active;
     for (const [key, p] of this._arenas) {
       if (keep && key === keep.key) continue;
@@ -150,7 +174,7 @@ export class Stage {
         keep.dispose();
         this._teamsTo(a, this.match, true);
         a.sync(this.match);
-        this._precompile = true;           // the new materials compile on the next frame, not on the next goal camera
+        this._precompile = true;           // the new materials compile on the next frame, not on the next goal camera (settings changed in the pause menu)
       }, (err) => warn(this.ctx, 'arena rebuild failed: ' + errText(err)));
     }
   }
@@ -226,6 +250,7 @@ export class Stage {
   // ── 생명 주기 (12.1절) ───────────────────────────────────────────────────
 
   async load(info) {
+    if (this._retier) { this._retier = false; const m = this.auto && this.auto.memory; if (m) this._applyQuality('auto', m); }      // 다음 경기의 단계 (settle): 다른 모듈의 load 보다 먼저
     try {
       const pitch = this._pitchOf(info);
       const venue = info && info.context && info.context.venue ? (await again(() => import('./stage/venue.js'))).resolveVenue(info.context) : null;
@@ -239,6 +264,7 @@ export class Stage {
   begin(match) {
     this.match = match;
     this._matchTime = 0;
+    this._box();
     if (this._loaded) this._activate(this._loaded);
     if (this.active) {
       this.active.reset();
@@ -300,7 +326,10 @@ export class Stage {
   }
 
   end() {
-    if (this.auto && this.ctx.save) this.ctx.save.set('autoTier', { v: 1, tier: this.ctx.quality.name, gpu: gpuHash(this.env.gpu) });
+    if (this.auto && this.match) {
+      if (this.auto.settle()) this._retier = true;
+      if (this.ctx.save) this.ctx.save.set('autoTier', { v: 1, ...this.auto.memory, gpu: gpuHash(this.env.gpu) });
+    }
     if (this.active) this.active.reset();
     this.match = null;
     if (this._proxies) this._proxies.sync(null);
@@ -327,7 +356,11 @@ export class Stage {
     this.camera.updateProjectionMatrix();
     this.post.setSize(this.size.w, this.size.h, pr);
     if (this.active) this.active.setViewport(this.size.h * pr, this.camera.fov);
+    this._box();
   }
+
+  /** 캔버스가 화면에서 차지하는 크기 (CSS px) */
+  _box() { const c = this.renderer.domElement; this.box.w = c.clientWidth || 0; this.box.h = c.clientHeight || 0; }
 
   // ── 그리기 ────────────────────────────────────────────────────────────────
 
@@ -368,8 +401,7 @@ export class Stage {
     p.applyMatrix4(this.camera.matrixWorldInverse);
     const front = p.z < 0;
     p.applyMatrix4(this.camera.projectionMatrix);
-    const canvas = this.renderer.domElement;
-    const w = canvas.clientWidth || this.size.w, h = canvas.clientHeight || this.size.h;
+    const w = this.box.w || this.size.w, h = this.box.h || this.size.h;      // 크기가 바뀔 때 재 둔 값: 그릴 때마다 읽으면 그때마다 화면의 배치를 다시 계산한다
     out.x = (p.x * 0.5 + 0.5) * w;
     out.y = (-p.y * 0.5 + 0.5) * h;
     return front && p.x >= -1 && p.x <= 1 && p.y >= -1 && p.y <= 1;

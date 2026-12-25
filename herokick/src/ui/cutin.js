@@ -32,6 +32,9 @@ export class Cutin {
     return this.job;
   }
 
+  /** 막 뒤에서: 이름들의 글자 크기를 미리 잰다 */
+  async prepare(match) { if (this.impl) { try { await this.impl.prepare(match); } catch { /* 뜰 때 잰다 */ } } }
+
   /** 경기의 load(info): 틀을 받고, 두 팀의 컷인 그림 · 붓 글꼴을 미리 받는다 (13.4절) */
   async load(info) {
     const impl = await this._get();

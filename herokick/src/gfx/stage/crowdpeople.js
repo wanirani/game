@@ -7,6 +7,7 @@
 // per seat: nothing is updated per fan on the CPU and no two people keep the same beat.
 
 import * as THREE from '../three.js';
+import { breathe } from '../../core/slice.js';
 import { ATLAS, FRAME, CELL, FR } from './crowdatlas.js';
 
 export const ATLAS_FILE = 'tex/crowd/fans.webp';
@@ -291,15 +292,19 @@ export function metaTexture() {
   return metaTex;
 }
 
-/** the four grey planes of the file → one RGBA texture (k = 1 or 1/2 size) */
-function unpack(im, k) {
+/** the four grey planes of the file → one RGBA texture (k = 1 or 1/2 size). In strips with a breath between them: in one piece it stops the loading picture */
+const STRIP = 128;
+async function unpack(im, k) {
   const w = ATLAS.w * k, h = ATLAS.h * k, out = new Uint8Array(w * h * 4), all = new Uint32Array(out.buffer);
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = STRIP;
   const g = cv.getContext('2d', { willReadFrequently: true });
-  for (let p = 0; p < 4; p++) {                                               // one plane at a time: a quarter of the memory
-    g.drawImage(im, (p & 1) * ATLAS.w, (p >> 1) * ATLAS.h, ATLAS.w, ATLAS.h, 0, 0, w, h);
-    const a = new Uint32Array(g.getImageData(0, 0, w, h).data.buffer), up = p * 8;   // whole pixels at a time (little-endian, like every device that runs this)
-    for (let i = 0, n = w * h; i < n; i++) all[i] |= (a[i] & 255) << up;
+  for (let p = 0; p < 4; p++) for (let y = 0; y < h; y += STRIP) {
+    const n = Math.min(STRIP, h - y), up = p * 8, at = y * w;
+    g.clearRect(0, 0, w, STRIP);
+    g.drawImage(im, (p & 1) * ATLAS.w, (p >> 1) * ATLAS.h + y / k, ATLAS.w, n / k, 0, 0, w, n);
+    const a = new Uint32Array(g.getImageData(0, 0, w, n).data.buffer);   // whole pixels at a time (little-endian, like every device that runs this)
+    for (let i = 0, m = w * n; i < m; i++) all[at + i] |= (a[i] & 255) << up;
+    await breathe();
   }
   return { out, w, h };
 }
@@ -339,7 +344,7 @@ export function acquireAtlas(assets, half) {
     e = { refs: 0, p: (async () => {
       let im = null;
       try { im = assets && assets.has && assets.has(ATLAS_FILE) === true ? await assets.image(ATLAS_FILE) : null; } catch { im = null; }
-      const art = !!(im && im.width === ATLAS.w * 2), { out, w, h } = art ? unpack(im, half ? 0.5 : 1) : stub();
+      const art = !!(im && im.width === ATLAS.w * 2), { out, w, h } = art ? await unpack(im, half ? 0.5 : 1) : stub();
       const tex = new THREE.DataTexture(out, w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
       tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = 2;
       tex.needsUpdate = true;

@@ -353,6 +353,16 @@ export class HudHelp {
   /** 글자 하나를 내도 되는가 — 되면 자리를 하나 쓴다 */
   _grant() { if (this.room <= 0) return false; this.room--; return true; }
 
+  /**
+   * hud.sync 가 이번 프레임의 첫 글자를 쓰기 앞에: 자리를 다시 잴 때가 됐으면 지금 잰다. 지난 그림의 배치가 그대로라 읽기만 한다
+   * (쓴 뒤에 읽으면 스무 프레임마다 배치를 한 번 더 셈한다)
+   */
+  early() {
+    if (this.zoneAge + 1 < ZONE_EVERY || this.zoneAge > 1e8 || !this.W || !this.ctx.dom) return;
+    this.zoneAge = 0;
+    this._zones(this.ctx.dom.hud);
+  }
+
   _measure(m, alpha) {
     const host = this.ctx.dom && this.ctx.dom.hud;
     // 화면 크기는 hud 가 잰 값(시작 · 크기 바뀜)을 쓴다: 프레임마다 clientWidth 를 읽으면 그때마다 배치를 다시 셈한다

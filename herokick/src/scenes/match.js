@@ -11,8 +11,13 @@ import { BALANCE } from '../data/index.js';
 import { onStage } from '../data/cutin_rule.js';
 import { Subtitle } from '../ui/subtitle.js';
 import { again } from '../core/retry.js';
+import { breathe } from '../core/slice.js';
+import { warmUp, drawn } from '../gfx/warmup.js';
 
 const EVENT_RING = 600;
+const WARM_TICKS = 600;              // 몸풀기 경기의 길이 (10초: 입장 장면 뒤의 첫 공방까지)
+let warmed = false;
+const LOADED = 0.8;                  // 로딩 막대에서 여기까지는 파일 받기, 나머지는 막 뒤의 준비 (ui/screens/loading.js 의 FILES 와 같은 값)
 // 시점 단추가 도는 차례 (설정 cameraView 의 값 — gfx/camera.js 와 같은 BALANCE.camera.viewOrder)와 알림 길이 (실제 틱)
 const VIEW_ORDER = (BALANCE.camera.viewOrder || ['diagonal', 'broadcast', 'close']).slice();
 const VIEW_TOAST_TICKS = BALANCE.input.viewToastTicks;
@@ -81,6 +86,18 @@ function simDriver(ctx, sim, intent, hook = null) {
     info() { return { ...infoOf(match, ctx.data), context: intent.context || null }; },
     step(inputs) { sim.step(match, inputs); if (hook) hook.step(match); return false; },
     skip(n) { for (let i = 0; i < n; i++) { sim.step(match, [], { skipCine: true }); if (hook) hook.step(match); } return false; },
+    /**
+     * 파일을 받는 동안: 같은 두 팀의 다른 경기를 WARM_TICKS 틱 굴려 버린다. 규칙과 컴퓨터의 생각은 처음 도는 몇 초가 훨씬 느려서
+     * (브라우저가 그제야 코드를 짠다) 킥오프 휘슬에서 멈칫했다. 진짜 경기는 건드리지 않는다 (경기 상태는 모두 match 안에 있다)
+     */
+    async warm(stop) {
+      if (warmed) return;                          // 한 번 방문에 한 번이면 된다
+      warmed = true;
+      try {
+        const m = sim.createMatch(withScheme(config, ctx));
+        for (let i = 0; i < WARM_TICKS && !stop(); i++) { sim.step(m, []); await breathe(); }
+      } catch (err) { console.warn('[hk:core] 몸풀기 경기를 건너뜀:', err); }
+    },
     scenario(sc) { return !!sim.debugScenario(match, sc); },
     hash() { return sim.hashMatch(match); },
     summary() { const s = sim.summarize(match); return hook && hook.summary ? hook.summary(s) : s; },
@@ -152,7 +169,7 @@ function createSession(ctx, driver) {
   const eventOrder = [ctx.camera, ctx.stage, ctx.chars, ctx.fx, ctx.ui.hud, ctx.audio];
   const ring = [];
   const s = {
-    loop: null, begun: false, done: false, firstFrame: false, pausing: false, menuPaused: false,
+    loop: null, begun: 0, done: false, firstFrame: false, pausing: false, menuPaused: false,
     reloading: null, reloadAgain: false, pending: [], offs: [], resolve: null, cmds: null,
   };
 
@@ -172,19 +189,53 @@ function createSession(ctx, driver) {
     const info = driver.info();
     ctx.ui.loading(0, ctx.ui.t('loading.match'));
     await Promise.all(frameOrder.map((m) => m.load(info)));
-    ctx.ui.loading(null);
   }
 
-  function beginAll(match) {
+  /** 모듈마다 begin. 사이사이 숨을 쉬어 로딩 화면이 멈추지 않는다. prepare(match) 가 있는 모듈은 begin 이 쓸 것을 먼저, ready(match) 가 있는 모듈은 begin 뒤에 할 일을 토막 내어 한다 */
+  async function beginAll(match) {
     ctx.match = match;
-    for (const m of frameOrder) m.begin(match);
-    s.begun = true;
+    s.begun = 0;
+    for (const m of frameOrder) {
+      ctx.ui.loading(LOADED + (0.95 - LOADED) * s.begun / frameOrder.length);
+      if (m.prepare) await m.prepare(match);
+      await breathe();
+      if (s.done) return;
+      m.begin(match);
+      s.begun += 1;
+      if (m.ready) await m.ready(match);
+      if (s.done) return;
+    }
   }
 
   function endAll() {
-    if (!s.begun) return;
-    s.begun = false;
-    for (const m of frameOrder) m.end();
+    const n = s.begun;
+    s.begun = 0;
+    for (let i = 0; i < n; i++) frameOrder[i].end();
+  }
+
+  /** 막(로딩 화면)을 걷는다. 첫 그림이 할 일 — 셰이더 짜기 · 그림 올리기 · 글자판 짓기 — 을 막 뒤에서 다 하고, 안 보이는 그림 두 장을 그려 본 다음에 (17.3절) */
+  const still = { now: 0, rawDt: 0, dt: 0, worldDt: 0, alpha: 1, steps: 0, paused: false, silent: true };
+  async function lift() {
+    const over = () => s.done, hold = ctx.dom && ctx.dom.hud;
+    if (hold) hold.classList.add('hk-hold');              // HUD 의 등장 동작은 막이 걷힌 뒤에 흐른다
+    try {
+      for (let i = 0; i < 2 && !s.done; i++) {
+        await warmUp(ctx.stage, over);                     // 둘째 번: 첫 그림이 새로 세운 것(소환물 …)까지
+        await breathe(0);
+        if (s.done) break;
+        ctx.ui.loading(0.96 + 0.02 * i);
+        still.now = perfNow();
+        for (const m of frameOrder) { m.sync(driver.match, 1, still); await breathe(); if (s.done) break; }
+        if (s.done) break;
+        for (const m of frameOrder) m.update(0, still);
+        await breathe();
+        if (s.done) break;
+        ctx.stage.render(still);
+      }
+      await drawn(ctx.stage, over);
+    } catch (err) { console.warn('[hk:core] 막 뒤의 준비를 건너뜀:', err); }
+    if (hold) hold.classList.remove('hk-hold');
+    ctx.ui.loading(null);
   }
 
   function resyncAll() { for (const m of frameOrder) m.resync(driver.match); }
@@ -199,8 +250,10 @@ function createSession(ctx, driver) {
         ctx.match = driver.match;
         await loadAll();
         if (s.done) return;
-        beginAll(driver.match);
+        await beginAll(driver.match);
+        if (s.done) return;
       } while (s.reloadAgain);
+      ctx.ui.loading(null);
       const evs = s.pending.filter((e) => e.match === driver.match);
       s.pending = [];
       for (const e of evs) deliver(e.evs, e.match);
@@ -356,8 +409,11 @@ function createSession(ctx, driver) {
     ctx.bus.emit('match', { phase: 'load', match: driver.match });
     await loadAll();
     if (s.done) return;
-    beginAll(driver.match);
+    await beginAll(driver.match);
+    if (s.done) return;
     resyncAll();
+    await lift();
+    if (s.done) return;
     ctx.bus.emit('match', { phase: 'begin', match: driver.match });
   }
 
@@ -430,22 +486,25 @@ function createSession(ctx, driver) {
   async function run() {
     ctx.bus.emit('match', { phase: 'load', match: driver.match });
     ctx.match = driver.match;
-    await loadAll();
+    await Promise.all([loadAll(), driver.warm ? driver.warm(() => s.done) : null]);
     if (s.done) return promise;
-    beginAll(driver.match);
+    await beginAll(driver.match);
+    if (s.done) return promise;
 
     const n = Math.round((p.ffwd ?? 0) * 60);
     if (n > 0 && driver.skip(n)) await reload();
     if (driver.kind === 'sim') for (const d of p.do ?? []) driver.scenario(d);
     else if (p.do && p.do.some((d) => d.type !== 'special')) console.warn('[hk:core] 회전목마(mock)는 do 를 듣지 않는다');
     resyncAll();
+    await lift();
+    if (s.done) return promise;
 
     s.offs.push(ctx.bus.on('menu:nav', (ev) => { if (ev && ev.dir === 'pause') pauseFlow(); }));
     s.offs.push(ctx.bus.on('input:view', () => cycleView()));
     // 설정(일시정지 → 설정)에서 조작 방식을 바꾸면 이 경기의 단추 뜻도 바로 바꾼다 (장치 배치는 core/input.js 가 바꾼다)
     s.offs.push(ctx.bus.on('input:scheme', () => { if (driver.kind === 'sim') driver.match.cfg.controlScheme = ctx.input.scheme; }));
     s.loop = createLoop({
-      tick, frame, fps: p.fps ?? 60,
+      tick, frame, fps: p.fps ?? 60, pace: !!(ctx.stage && ctx.stage.env && ctx.stage.env.touch),
       onError(err) { ctx.debug.fatal('core', err); },
     });
     ctx.loop = s.loop;

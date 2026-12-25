@@ -83,7 +83,13 @@ export class Clash {
   }
 
   /** 흰 선의 왼쪽 아래 끝 (px): 화면 가운데를 조금 아래에서 지난다 */
-  at() { return this.kit.W * 0.5 - TAN * this.el.offsetHeight * 0.56; }
+  at() { return this.kit.W * 0.5 - TAN * this.tall() * 0.56; }
+  /** 판의 높이. 화면의 크기가 그대로면 한 번만 잰다: 고칠 때마다 읽으면 그때마다 배치를 다시 계산한다 */
+  tall() {
+    const { W, H, U } = this.kit, k = `${W} ${H} ${U}`;
+    if (this._k !== k || !this._h) { this._k = k; this._h = this.el.offsetHeight; }
+    return this._h;
+  }
   get capW() { return this.o.mates ? this.o.cap * this.kit.U : this.kit.W * 0.62; }
 
   _mate(i, k) {
@@ -111,7 +117,7 @@ export class Clash {
   side(i, who, quiet = false) {
     this.who[i] = who;
     const { kit } = this, { W, U } = kit, { face } = who;
-    const root = kit.root, sh = this.el.offsetHeight, seam = this.at(), K = TAN;
+    const root = kit.root, sh = this.tall(), seam = this.at(), K = TAN;
     root.style.setProperty('--c' + i, face.pair[0]);
     root.style.setProperty('--on' + i, face.pair[1]);
     this.seam.style.setProperty('--x', px(seam));
@@ -172,7 +178,7 @@ export class Clash {
   /** 화면이 열릴 때: 두 쪽이 양옆에서 들어온다 */
   enter(far) { for (const i of [0, 1]) if (this.who[i]) { this._captIn(i, far); this.mates[i].forEach((m, k) => { if (!m.el.hidden) this._mateIn(i, m, i ? k : this.mates[i].length - 1 - k); }); } }
 
-  lay() { for (const i of [0, 1]) if (this.who[i]) this.side(i, this.who[i], true); }
+  lay() { this._h = 0; for (const i of [0, 1]) if (this.who[i]) this.side(i, this.who[i], true); }
 
   /** 부딪치는 순간: 흰 선에서 번쩍 */
   hit() { if (!calmMode(this.kit.ctx)) anim(this.flash, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out' }); }

@@ -191,6 +191,8 @@ export function createLightRig(scene) {
       }
       sun.shadow.radius = q.shadowType === 'pcfsoft' ? 3 : 1.5;
     },
+    /** 그림자를 그리지 않고 비추기만 (경기 중의 자동 조절): 빛의 수가 그대로라 셰이더를 다시 짜지 않는다 */
+    setFlat(on) { sun.shadow.intensity = on ? 0 : 1; },
     /** 그림자 상자를 카메라가 보는 곳으로 (경기장 밖으로는 조금만) */
     follow(x, z) {
       focus.set(Math.max(-10, Math.min(10, x)), 0, Math.max(-6, Math.min(6, z)));

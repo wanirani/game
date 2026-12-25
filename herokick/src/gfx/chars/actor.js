@@ -9,7 +9,7 @@ import { buildPlaceholder, loadLooks } from './placeholder.js';
 import { readRig, canonKeyMap, findSkinned } from './procanim.js';
 import { Animator } from './animator.js';
 import { again } from '../../core/retry.js';
-import { createCharUniforms, makeCharMaterial, addOutline, applyGhost, makeBlobShadow, albedoLiftGain, ALBEDO_LIFT } from './outline.js';
+import { createCharUniforms, makeCharMaterial, addOutline, applyGhost, makeBlobShadow, albedoLiftGain, ALBEDO_LIFT, restSphere } from './outline.js';
 const _v = new THREE.Vector3();
 
 /** 13.3절의 필수 뼈 (spine2 나 spine1 중 하나는 따로 본다) */
@@ -139,7 +139,7 @@ export class Actor {
       }
       m.material = makeCharMaterial(src, this.uniforms);
       this.materials.push(m.material);
-      if (m.isSkinnedMesh) m.frustumCulled = false;
+      if (m.isSkinnedMesh) { m.frustumCulled = false; m.boundingSphere = restSphere(m.geometry); }
       if (this.placeholder && src && src !== m.material && src.dispose) src.dispose();
     }
     this.outline = null;
@@ -165,7 +165,7 @@ export class Actor {
     if (!q) return;
     const shadows = !!q.shadows;
     this.model.traverse((o) => { if (o.isMesh && !o.name.endsWith('_outline')) o.castShadow = shadows; });
-    this.blob.visible = !shadows;
+    this.blob.visible = !shadows || !!q.flatShadows;
     if (q.outline && !this.outline && this.skinned) this._addOutline();
     if (this.outline) this.outline.visible = !!q.outline;
     this.weaponOff = q.name === 'low';

@@ -262,10 +262,11 @@ export class BallView {
   }
 
   setQuality(q) {
-    this.shadowsOn = !!(q && q.shadows);
+    const cast = !!(q && q.shadows);
+    this.shadowsOn = cast && !q.flatShadows;
     this.object.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     for (const m of this.models.values()) m.traverse((o) => { if (o.isMesh) o.castShadow = false; });
-    this.caster.castShadow = this.shadowsOn;
+    this.caster.castShadow = cast;
   }
 
   /** 그리는 차례: 경기장 안에서는 이펙트 위(OVER), 골문 안에서는 여느 차례 */

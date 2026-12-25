@@ -41,7 +41,9 @@ export class Dissolve {
         const w = Math.max(1, Math.round(src.width * k)), h = Math.max(1, Math.round(src.height * k));
         if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
         const g = c.getContext('2d', { alpha: false });
-        st.render();
+        const sm = st.renderer.shadowMap, auto = sm.autoUpdate;
+        sm.autoUpdate = false;                       // 바로 앞 프레임과 같은 자세라 그림자 지도는 그대로 쓴다: 이 틱은 그림을 두 번 그리므로 한 번 몫을 덜어 준다
+        try { st.render(); } finally { sm.autoUpdate = auto; }
         g.drawImage(src, 0, 0, w, h);
         ok = true;
       }

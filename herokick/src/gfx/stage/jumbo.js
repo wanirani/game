@@ -3,7 +3,7 @@
 // title backdrop (the pitch's Korean name instead of HOME/AWAY). Score mode stays scoreboard.js's own drawing.
 // Text: Korean only through the UI's text function (existing keys); font = the UI's computed family. Portraits portraits/<heroId>.webp
 // only when the asset manifest lists them (assets.has === true, so dev runs make no 404 requests); else a Hangul-initial badge.
-// Redraws: a pop animation at ≤ 10 Hz (low tier 4 Hz) for 1.2 s, then static until the mode changes. No per-frame allocation.
+// Redraws: once per mode (and once more when a portrait arrives). The spring at the start moves only where the texture is read from. No per-frame allocation.
 
 import * as THREE from '../three.js';
 import { getHero, whoOf } from '../../data/index.js';
@@ -22,8 +22,6 @@ function hex(c) { return '#' + c.getHexString(THREE.SRGBColorSpace); }
  */
 export function buildJumbo({ board, pitch, quality, text, assets }) {
   if (!board || !board.active) return null;
-  const lowTier = (quality.maxParticles || 1500) < 1000;
-  const hz = lowTier ? 4 : 10;
   let font = 'sans-serif';
   if (typeof document !== 'undefined' && document.body && typeof getComputedStyle === 'function') {
     try { font = getComputedStyle(document.body).fontFamily || font; } catch { /* keep */ }
@@ -32,7 +30,7 @@ export function buildJumbo({ board, pitch, quality, text, assets }) {
   const c0 = new THREE.Color('#2F62C8'), c1 = new THREE.Color('#C83A32'), gold = new THREE.Color('#FFC040');
   const portraits = new Map();          // heroId → Image | null
   const base = board.mat.color.clone();
-  let mode = '', data = null, t0 = 0, until = 0, lastDraw = -1, realT = 0, match = null, back = false, dirty = false;
+  let mode = '', data = null, t0 = 0, until = 0, lastDraw = -1, realT = 0, calmed = true, match = null, back = false, dirty = false;
 
   let faces = null;                     // portrait.js: 일반 선수의 찍어 둔 초상
   function portrait(id) {
@@ -84,10 +82,15 @@ export function buildJumbo({ board, pitch, quality, text, assets }) {
     if (w > maxW) g.font = weight + Math.max(14, Math.floor(px * maxW / w)) + 'px ' + font;
   }
 
-  function draw(age) {
+  /** the whole picture springs out of the middle: only the place the texture is read from moves, the picture itself is drawn and uploaded once */
+  function spring(age) {
+    const pop = Math.min(1, age / 0.35), z = 1 / (1 + 0.35 * (1 - pop) * (1 - pop));
+    board.tex.repeat.set(z, z); board.tex.offset.set((1 - z) / 2, (1 - z) / 2);
+  }
+
+  function draw() {
     const g = board.ctx2d;
     if (!g) return;
-    const pop = Math.min(1, age / 0.35), sc = 1 + 0.35 * (1 - pop) * (1 - pop);
     const d = data || {};
     const tc = d.team === 1 ? c1 : d.team === 0 ? c0 : gold;
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -98,14 +101,13 @@ export function buildJumbo({ board, pitch, quality, text, assets }) {
     else { grd.addColorStop(0, '#0B1426'); grd.addColorStop(1, hex(tc)); }
     g.fillStyle = grd; g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(255,255,255,0.08)';
-    for (let i = 0; i < 9; i++) g.fillRect(((i * 64 + age * 160) % (W + 64)) - 64, 0, 22, H);
+    for (let i = 0; i < 9; i++) g.fillRect(((i * 64 + POP * 160) % (W + 64)) - 64, 0, 22, H);
     const big = T(d.key, d.vars);
     const portraitMode = mode === 'goal' || mode === 'save';
     const tx = portraitMode ? 336 : W / 2;
     if (portraitMode) badge(g, 92, 112, 70, hex(tc), d.name || '', d.heroId);
     g.save();
     g.translate(tx, portraitMode ? 92 : 104);
-    g.scale(sc, sc);
     g.textAlign = 'center'; g.textBaseline = 'middle';
     fitText(g, big, portraitMode ? 300 : 470, mode === 'goal' ? 92 : 70);
     g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,0.75)'; g.strokeText(big, 0, 0);
@@ -154,7 +156,7 @@ export function buildJumbo({ board, pitch, quality, text, assets }) {
       if (d && d.heroId && !d.name) d.name = heroName(d.heroId);
       mode = m; data = d || null; t0 = realT; until = sec < 0 ? 1e9 : realT + sec; lastDraw = -1;
     },
-    clear() { mode = ''; data = null; board.mat.color.copy(base); board.invalidate(); if (back) drawBackdrop(); },
+    clear() { mode = ''; data = null; board.mat.color.copy(base); spring(1); board.invalidate(); if (back) drawBackdrop(); },
     /** board.hook: true while a mode owns the screen */
     hook(m) {
       if (m) match = m;
@@ -166,11 +168,13 @@ export function buildJumbo({ board, pitch, quality, text, assets }) {
       if (!mode) return;
       if (realT >= until) { api.clear(); return; }
       const age = realT - t0;
+      if (lastDraw < 0 || dirty) { draw(); lastDraw = realT; dirty = false; }
       if (age < POP + 0.1) {
-        if (lastDraw < 0 || realT - lastDraw >= 1 / hz - 1e-4) { draw(age); lastDraw = realT; }
+        spring(age);
         const p = 1 + 0.3 * Math.max(0, 1 - age / POP) * (0.5 + 0.5 * Math.sin(age * 18));
         board.mat.color.copy(base).multiplyScalar(p);
-      } else if (lastDraw < t0 + POP || dirty) { draw(POP); lastDraw = realT; dirty = false; board.mat.color.copy(base); }
+        calmed = false;
+      } else if (!calmed) { calmed = true; board.mat.color.copy(base); }
     },
   };
   return api;

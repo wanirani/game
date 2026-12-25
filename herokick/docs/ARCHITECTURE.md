@@ -50,6 +50,7 @@
 | `src/core/sheets.js` | 스타일시트 묶음 `menu` · `match` · `career` 를 타이틀 뒤에 붙인다 |
 | `src/core/bootguard.js` | 첫 화면이 뜨기 전의 고장을 한국어로 알린다. 모듈이 아니고 다른 파일을 하나도 부르지 않는다 (17.4절) |
 | `src/core/retry.js` | `again(run, waits)`: 뒤에 받는 모듈 · 스타일시트를 끊기면 다시 받는다 (13.1절) |
+| `src/core/slice.js` | `breathe(budget)`: 긴 일을 몇 ms 짜리 토막으로 나누어 그 사이에 그림과 누름이 지나가게 한다 (17.3절) |
 | `src/core/calm.js` | `calmMode(ctx)` · `stillMode()`: 번쩍임과 움직임을 줄이는가 (17.4절) |
 | `src/core/store.js` · `store_wire.js` · `store_migrate.js` · `store_code.js` | 저장소와 뒷단 셋, 게임에 잇는 줄, 옛 문서 고치기, 내보내기 코드 (CAREER_SPEC 13장). 타이틀 뒤에 받는다 |
 | `src/scenes/boot.js` `menu.js` `match.js` | 부팅 장면, 메뉴 장면(ui 의 흐름을 부른다), 경기 장면(12.8절의 배선) |
@@ -111,6 +112,7 @@
 | `src/gfx/three.js` | **three 를 들여오는 유일한 곳** (2.2절) |
 | `src/gfx/gltf.js` | `loadGLB` `loadTexture` — 없으면 `null` 을 주는 받기 (13.2절) |
 | `src/gfx/quality.js` | 품질 단계 표와 자동 조절 (17장) |
+| `src/gfx/warmup.js` | `warmUp(stage)` · `drawn(stage)`: 로딩 화면을 걷기 전에 셰이더와 그림을 칩에 다 올린다 (17.3절) |
 | `src/gfx/stage.js` | `Stage` — 렌더러·장면·카메라 객체·조명·그리기 (12.2절) |
 | `src/gfx/stage/pitch.js` `sky.js` `lights.js` `goals.js` `props.js` `stands.js` `standplans.js` `crowd.js` `crowdpeople.js` `crowdatlas.js` `weather.js` `hazards.js` | 바닥과 선(테마 8종), 하늘, 조명, 골대와 그물, 소품 배치, 관중석(20.18절), 관중(20.18절), 날씨 입자, 해저드의 **붙박이** 모습(분출구·석등·물결) |
 | `src/gfx/post.js` | 후처리: 블룸·색 보정·비네트·FXAA |
@@ -1424,7 +1426,7 @@ frame {
 ### 11.1 루프 (`src/core/loop.js`)
 
 ```js
-export function createLoop({ tick, frame, hz = 60, maxSteps = 5 })
+export function createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, pace = false, onError })
 // tick()   : step 한 번에 해당하는 일 (경기 장면이 sim.step 과 사건 배달을 넣는다)
 // frame(f) : 렌더 프레임마다 한 번. f 는 10.4절의 frame (worldDt 는 장면이 채운다)
 // → { start(), stop(), running, paused, setPaused(bool), speed, setSpeed(k), calm, setCalm(bool), stepOnce(n), renderOnce(), frameNo }
@@ -1433,6 +1435,7 @@ export function createLoop({ tick, frame, hz = 60, maxSteps = 5 })
 - `requestAnimationFrame` 으로 돈다. 누적기에 `rawDt × speed` 를 더하고 `1/hz` 마다 `tick()`. 한 프레임에 `maxSteps` 까지. `alpha = 누적기 × hz`.
 - `setCalm(true)` 인 동안(필살기가 날아가고 만나고 결과가 나는 동안, `data/cutin_rule.js` 의 `onStage`)에는 한 프레임에 2틱까지만 돌고 밀린 시간은 버린다: 기기가 느리면 공이 뛰는 대신 그만큼 천천히 흐른다. sim 의 틱은 그대로다.
 - 탭이 가려졌다 돌아온 첫 프레임은 `rawDt = 0` 으로 친다(밀린 시간을 따라잡지 않는다).
+- `pace: true`(손으로 만지는 기기)면 화면이 초에 몇 번 새로 그려지는지 재서, 90 · 120 · 144 Hz 화면에서 60 아래로 내려가지 않는 가장 느린 박자로 그린다(120 Hz 는 두 번에 한 번). 화면마다 그리면 기기가 따라가지 못해 8 ms 와 25 ms 가 섞이고, 그것이 떨림으로 보인다.
 - `stepOnce(n = 1)` 은 일시정지 중에 `tick()` n 번 + `frame()` 한 번. `renderOnce()` 는 `frame()` 만. 자동화가 쓴다(16.3절의 `__hk.step`).
 - `tick` 이나 `frame` 이 던지면 루프를 세우고 `ctx.ui.error()` 와 `__hk.errors` 로 보낸다.
 
@@ -1496,7 +1499,7 @@ export function createSave()   // → { get(key, fallback), set(key, value), upd
 | `herokick.dream.0` `.1` `.2` | `CustomLineup` | ui |
 | `herokick.records` | 팀별 승·패·우승 수 | ui |
 | `herokick.practice` | 수련 과제 완료 표시 | ui |
-| `herokick.autoTier` | `{ v, tier, gpu }` — 품질 `auto` 가 마지막으로 머문 단계와 그때의 GPU 이름의 해시. 다음 실행의 첫 단계 (17.1절) | gfx-stage |
+| `herokick.autoTier` | `{ v, tier, gpu, ease?, fell?, falls?, good? }` — 품질 `auto` 가 마지막으로 머문 단계와 계단, 그때의 GPU 이름의 해시. 뒤의 넷은 없어도 된다(옛 저장). 다음 실행의 첫 단계 (17.1절) | gfx-stage |
 
 `save.settings` 는 살아 있는 객체다(읽기 전용으로 쓴다). `setSetting` 이 값을 바꾸고 저장하고 bus `'settings'` 를 낸다.
 
@@ -1886,6 +1889,7 @@ export default {
 };
 ```
 
+- **막**: 위의 요지와 달리 로딩 화면은 `begin` 이 끝난 뒤에도 그대로 있다. 차례는 `load`(여섯이 함께) → 모듈마다 `prepare(match)`(있으면) · `begin(match)` · `ready(match)`(있으면) → `resync` → `lift()` 이고, `lift()` 가 셰이더와 그림을 칩에 올리고 안 보이는 그림 두 장을 그려 본 다음에 `ui.loading(null)` 로 걷는다(17.3절). 막이 걷힌 뒤에 루프가 돌기 시작한다. `prepare(match)` 는 약속을 주는 함수이고 `begin` 이 쓸 무거운 것(환호 클립 · 소환물 · 카드의 얼굴 · 컷인 글자의 크기)을 토막 내어 만든다. `ready(match)` 는 `begin` 뒤에 할 일(걸음 클립을 걸고 발을 재기)이다. 로딩 막대는 파일 받기가 80%, 나머지가 20% 다.
 - 일시정지: 경기 장면이 bus `'menu:nav' {dir:'pause'}` 와 HUD 의 단추를 받아 `loop.setPaused(true)` → `ui.pauseMenu()` → 결과에 따라 이어 하기 · 다시 하기(`createMatch` 부터) · 나가기(`resolve(null)`).
 - 경기 장면은 `match` 를 고치지 않는다. 연습 모드의 되돌리기·기력 채우기는 `sim.debugScenario` 로 하고 그 뒤 `resync` 를 부른다.
 
@@ -2046,6 +2050,7 @@ export function heroLook(data, heroId, team)                     // → { hero, 
 - 컷인(일반): `cutins/<heroId>.webp` → 없으면 `portraits/<heroId>.webp` 를 크게(얼굴이 화면 오른쪽 1/3 에 오도록 `object-position`) + 뒤에 원소 색 속도선 → 그것도 없으면 `drawCutin`: 원소 색 방사형 속도선 배경, 오른쪽에 `drawPortrait` 와 같은 실루엣을 크게, 왼쪽에 기술 이름 자리. `generated: true`.
 - 컷인(궁극기): `cutins/<heroId>_ult.webp` → 일반 컷인의 차례를 그대로 따르되 화면 전체로 깐다.
 - 받은 그림은 `heroId` 로 캐시한다. 경기의 `load(info)` 에서 열 명의 초상과 컷인을 미리 받아 둔다(컷인이 뜨는 틱에 디코딩으로 멈칫하지 않게 `image.decode()` 까지).
+- 컷인 뒤로 흐르는 빛줄기(`streaks`)는 704×576, 띠의 줄무늬는 512×160 캔버스 한 장씩이고 색이 바뀔 때만 다시 그린다. 그림의 먹 그림자(`inkGhost`)도 받을 때 한 번 굽는다. CSS 의 그라디언트 · 마스크 · 필터로 되돌리면 컷인이 뜰 때마다 끊긴다(17.3절).
 - 컷인의 글자(기술 이름 · 대사 · 영웅 이름)는 그림이 아니라 DOM 이다(`css/cutin.css`). 그림에는 글자를 넣지 않는다(`asset` 담당에게: 컷인 그림에 글자 금지).
 
 ### 13.5 소품 · 관중석 · 소환물
@@ -3391,13 +3396,15 @@ export const TIERS = ['low', 'mid', 'high', 'ultra'];
 export const QUALITY                                   // { low: {…}, mid: {…}, high: {…}, ultra: {…} } — 아래 표
 export function detectTier(renderer, env)              // → 첫 단계.  env = { touch, dpr, cores, memoryGB, gpu }
 export function resolveQuality(name, renderer, env)    // name = 'low'|'mid'|'high'|'ultra'|'auto' → ctx.quality
-export function createAutoQuality({ initial, touch, apply })   // → { sample(frameMs), tier, locked, history, reset() }
+export function easeOf(tier)                           // 경기 중에 오르내리는 계단 (아래)
+export function createAutoQuality({ initial, ease, fell, falls, good, touch, apply })   // → { sample(frameMs), flush(quiet), settle(), tier, ease, locked, history, memory, reset() }
 ```
 
 ```
 ctx.quality = {
   name: 'low'|'mid'|'high'|'ultra', auto: bool,
-  pixelRatio, renderScale,                     renderScale 는 low 밑으로 더 내릴 때만 1 보다 작다 (아래)
+  ease, bloomOff, flatShadows,                 자동 조절의 계단이 정하는 것 (아래). 손으로 고른 화질에서는 0 · 거짓
+  pixelRatio, renderScale,                     renderScale 는 계단의 뒤쪽에서만 1 보다 작다
   shadows: bool, shadowMapSize, shadowCasters: 'none'|'players'|'near'|'all',
   outline: bool,
   post: { bloom: 0|0.5|1, grade: bool, fxaa: bool, msaa: 0|4 },
@@ -3429,7 +3436,7 @@ ctx.quality = {
 | `frameTargetMs` | 33.3 | 터치 33.3 · 그 밖 16.7 | 16.7 | 16.7 | 자동 조절 |
 
 - **판정을 알리는 그림**(해저드 예고 원, 조준 고리, 타이밍 고리, 낙하지점 고리, 발밑 고리)은 단계와 상관없이 언제나 그린다(GDD 14.4).
-- 단계가 바뀌면 Stage 가 `ctx.quality` 를 새 객체로 갈아 끼우고 bus `'quality'` 를 낸 뒤 여섯 모듈의 `setQuality(q)` 를 부른다. 그림자 지도 · 렌더 타깃을 다시 만드는 일은 100 ms 안쪽의 끊김이 생길 수 있으므로 자동 조절은 아래의 "조용한 때"에만 바꾼다.
+- 단계가 바뀌면 Stage 가 `ctx.quality` 를 새 객체로 갈아 끼우고 bus `'quality'` 를 낸 뒤 여섯 모듈의 `setQuality(q)` 를 부른다. 단계가 바뀌면 경기장 · 재질 · 셰이더를 새로 만들어 수백 ms 가 멈춘다. 그래서 자동 조절은 **경기 중에 단계를 바꾸지 않는다**: 경기 중에는 한 그림 안에 끝나는 계단만 오르내리고, 단계는 경기와 경기 사이에 바꾼다.
 
 **첫 단계** (`detectTier`, 설정이 `auto` 일 때):
 
@@ -3444,14 +3451,14 @@ ctx.quality = {
 | 항목 | 규칙 |
 |---|---|
 | 재는 것 | 경기 장면이 돌고, 멈추지 않았고, 장면에 들어온 지 2초가 지난 프레임의 `rawDt × 1000`. 250 ms 넘는 한 프레임(탭 전환 · 셰이더 컴파일)은 버린다 |
-| 창 | 120 프레임마다 p90 을 낸다 |
-| 목표 `T` | `frameTargetMs` — 데스크톱 16.7, 터치 기기 33.3 (BRIEF 3장) |
-| 내리기 | 두 창 잇달아 `p90 > 1.15 T` → 한 단계 아래로. 이미 `low` 면 `renderScale` 을 0.85 배씩 0.6 까지 |
-| 올리기 | 다섯 창 잇달아 `p90 < 0.6 T` → 한 단계 위로. 위 끝은 데스크톱 `ultra`, 터치 기기 `mid` |
-| 쉬기 | 바꾼 뒤 5초는 재지 않는다 |
-| 굳히기 | 올린 뒤 30초 안에 다시 내렸으면 그 아래 단계에 굳히고(`locked`) 이번 실행에서는 더 바꾸지 않는다 |
-| 조용한 때 | 결정은 바로 하되 적용은 다음 `phase` 사건(골 · 킥오프 · 하프타임) 또는 결정 뒤 10초 중 먼저 오는 때, 그리고 `match.cine` 이 없고 `ball.sp` 가 없을 때 |
-| 기억 | 경기가 끝날 때 지금 단계를 `herokick.autoTier` 에 쓴다 |
+| 계단 (`ease`) | `mid` 위: 그대로 → 입자 0.6 배 · 빛 번짐 끔 → 입자 0.5 배 · 그림자를 발밑 그늘로 → 해상도 0.85 → 0.72 → 0.6. `low`: 그대로 → 해상도 0.85 → 0.72 → 0.6. 셰이더와 질감을 하나도 새로 만들지 않는 것만 있다 |
+| 내리기 | 지난 3초의 p90 이 24 ms(`low` 는 38 ms)를 넘으면 한 계단. 시작한 지 5초 안에 첫 계단이 가능하다 (PLAY3 2.6) |
+| 올리기 | 120 프레임 창 다섯이 잇달아 `p90 < 0.6 T` → 한 계단 위로. `T` 는 `frameTargetMs`(데스크톱 16.7, 터치 기기 33.3) |
+| 쉬기 | 내린 뒤 1초, 올린 뒤 5초는 재지 않는다 |
+| 굳히기 | 올린 뒤 30초 안에 다시 내렸으면 이번 경기에서는 더 올리지 않는다(`locked`) |
+| 조용한 때 | 내리기는 `match.cine` 과 `ball.sp` 가 없을 때 바로, 그런 때가 오지 않으면 0.9초 뒤. 올리기는 다음 `phase` 사건이나 10초 뒤의 조용한 때 |
+| 단계 | 경기가 끝날 때 `settle()` 이 한 번 정한다. 넷째 계단(해상도 0.72)까지 내려간 채 끝났으면 다음 경기는 한 단계 아래에서 시작한다. 내내 가벼웠으면 한 단계 위로 올리되, 한 번 버거웠던 단계는 가벼운 경기가 여섯 번 이어진 뒤에야 다시 해 보고, 또 버거우면 그 수를 두 배로 늘린다. 두 단계 사이를 오가지 않게 하는 규칙이다. 위 끝은 데스크톱 `ultra`, 터치 기기 `mid` |
+| 기억 | `herokick.autoTier` 에 단계 · 계단 · 버거웠던 단계와 그 횟수 · 가벼웠던 경기 수를 쓴다. 다음 실행은 그 계단에서 시작한다 |
 
 ### 17.2 그리기 예산 (GPU)
 
@@ -3517,7 +3524,10 @@ ctx.quality = {
 
 - 나머지는 브라우저 · GPU 몫이다.
 - **할당**: 매 프레임 함수에서 새 객체를 만들지 않는다(2.5절). 몸풀기(첫 30초) 뒤 경기 중의 힙 증가는 분당 1 MB 이하(`__hk.perf` 의 `heapMB`, Chromium 만).
-- **긴 일**: 첫 킥오프 휘슬 뒤로는 50 ms 넘는 일(`PerformanceObserver('longtask')`)이 없어야 한다. 그래서 셰이더는 `load` 에서 미리 만든다 — `begin` 직후 Stage 가 `renderer.compileAsync(scene, camera)` 를 부르고, fx 는 `load` 에서 모든 프리셋의 재질을 보이지 않게 한 번씩 그려 둔다. 처음 쓰는 필살기에서 끊기면 이 규칙을 어긴 것이다.
+- **긴 일**: 첫 킥오프 휘슬 뒤로는 50 ms 넘는 일(`PerformanceObserver('longtask')`)이 없어야 한다. 막이 걷힌 뒤에는 셰이더 0 개, 256×256 보다 넓은 그림 0 장(전광판의 다시 그리기만 빼고)이 목표다. 재는 도구는 `node tools/hitch.mjs --gate` 이고, 처음 쓰는 필살기에서 끊기면 이 규칙을 어긴 것이다.
+- **막 뒤의 준비** (`scenes/match.js` `lift()` · `gfx/warmup.js`): 셰이더를 물체마다 모두 걸어 둔다(드라이버가 따로 짠다) → 다 짜진 것부터 이름표를 읽는다(기다리지 않고 물어본다) → 그림을 하나씩 올린다 → 안 보이는 그림을 그린다. 이것을 두 번 하고 칩이 다 그렸는지 울타리(`fenceSync`)로 확인한 뒤 로딩 화면을 걷는다. 처음부터 장면에 있지만 나중에야 보이는 물체는 `userData.prewarm = true` 를 단다. 늦게 만드는 물체는 이 표시가 있는 견본을 장면에 넣어 두어야 한다.
+- **토막 내기** (`core/slice.js` `breathe()`): 막 뒤와 메뉴에서 긴 일은 6 ms 마다 자리를 내준다. 경기 중에 꼭 해야 하는 만들기(늦게 받은 환호 클립)는 조용한 때에 한 번에 하나씩 하고, 컷인 · 필살기 · 골 장면에서는 하지 않는다.
+- **글자와 그림의 층**: 컷인 · 메뉴의 움직임은 `transform` 과 `opacity` 만 쓴다. 화면보다 훨씬 큰 층(무늬를 흘리는 띠)에 `mask` · `filter` 를 걸지 않는다. 층 하나가 수십 MB 가 되어 뜨는 순간마다 새로 칠한다. 무늬는 작은 캔버스에 한 번 그려 늘인다(`ui/cutin_art.js` `streaks`).
 - **DOM**: HUD 는 값이 바뀐 요소만 쓴다. 매 프레임 레이아웃을 읽지 않는다(`getBoundingClientRect` 는 `resize` 때 한 번 재어 둔다).
 
 ```

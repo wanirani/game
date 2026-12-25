@@ -283,6 +283,11 @@ export function paintTexture(key, w, h, draw) {
   return t;
 }
 
+/** 지금까지 그린 그림을 하나씩 그림 칩에 올린다 (막 뒤에서). 이미 올라간 것은 건너뛴다 */
+export function * uploadPaint(renderer) {
+  for (const t of TEX.values()) { try { renderer.initTexture(t); } catch { /* 처음 그릴 때 올린다 */ } yield; }
+}
+
 // ── 방벽 일곱 (폭 w · 높이 h, 앞이 +z) ────────────────────────────────────────
 
 const hash = (i, k = 1) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };

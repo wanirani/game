@@ -18,6 +18,7 @@ import { buildShip, SHIP_BOX, SHIP_BOXES } from './ship.js';
 import { SHIP_BACK } from '../camera/shots.js';
 import { STAGE, RUN_OUT, EYES, emitCue, emitPlough } from './summonstage.js';
 import { makeBlobShadow } from '../chars/outline.js';
+import { breathe } from '../../core/slice.js';
 
 const BALL_R = BALANCE.ball.radius;
 // 갈라지는 슛의 가짜 공: size 공의 몇 배, a 진하기, trail 꼬리, out 스러지기 시작해서 다 사라지는 비행의 몫. plain = 차는 사람 · 구경, fool = 막는 쪽이 사람
@@ -192,33 +193,52 @@ export class EntViews {
     this.cam = new THREE.Vector3();   // 지난 프레임의 카메라
     this.warmed = [];                 // 셰이더를 미리 짜 둔 소환물 (첫 프레임에만 땅속에 그린다)
     this.warmShow = 0;
+    this.ready = false;               // warm 이 할 일을 막 뒤에서 미리 끝냈다 (prepare)
     this.shadows = false;             // 이 화질이 그림자를 그리는가. 아니면 바닥에 옅은 그늘을 깐다
     this.alpha = 1;
   }
 
   /**
    * 경기 첫 프레임: 이 경기에 나올 소환물의 그림을 화질에 맞춰 줄여 GPU 에 올리고 셰이더를 짜 둔다 (컷인 도중에 끊기지 않게 — 17.3절).
-   * 낮은 화질은 거북선 · 대포 · 군마의 셰이더를 미리 짜지 않는다: 프로그램 수의 몫(17.2절)이 빠듯하고 그 셰이더는 짧다
+   * 낮은 화질도 모두 미리 짠다. 나타날 때마다 새로 짜고 사라질 때 버려서, 같은 소환이 올 때마다 멈칫했다
    */
   warm(stage, quality) {
+    if (!this.ready) for (const job of this._warmJobs(stage, quality)) void job;
+    this.ready = false;
+    if (!this.templates || !this.templates.size || !stage) return;
+    // 한 번, 땅속에 아주 작게 진짜로 그린다: 그림 칩은 처음 그릴 때에야 셰이더를 마저 짜고 꼭짓점을 받는다
+    for (const o of this.warmed) this.group.add(o.obj);
+    if (this.warmed.length) this.warmShow = 2;
+  }
+
+  /** 막 뒤에서: 같은 일을 하나씩, 사이사이 숨을 쉬며 (scenes/match.js 의 prepare) */
+  async prepare(stage, quality) {
+    this.ready = false;
+    for (const job of this._warmJobs(stage, quality)) { void job; await breathe(); }
+    this.ready = true;
+  }
+
+  * _warmJobs(stage, quality) {
     if (!this.templates || !this.templates.size || !stage) return;
     const max = (quality && quality.textureMaxSize) || 2048, r = stage.renderer;
     this.shadows = !!(quality && quality.shadows);
-    for (const t of fitSummons(this.templates, max)) { try { r.initTexture(t); } catch { /* 처음 그릴 때 올린다 */ } }
-    for (const o of this.warmed) { this.group.remove(o.obj); if (o.rig && o.rig.free) o.rig.free(); for (const mat of o.mats) mat.dispose(); }
-    this.warmed.length = 0;
-    if (typeof stage.precompile !== 'function') return;
+    for (const t of fitSummons(this.templates, max)) { try { r.initTexture(t); } catch { /* 처음 그릴 때 올린다 */ } yield; }
+    const old = this.warmed;              // 앞 경기의 것은 새 것을 다 짠 뒤에 치운다: 먼저 치우면 같은 셰이더를 또 짠다
+    this.warmed = [];
+    if (typeof stage.precompile === 'function') yield* this._warmAll(stage, max);
+    for (const o of old) { this.group.remove(o.obj); if (o.rig && o.rig.free) o.rig.free(); for (const mat of o.mats) mat.dispose(); }
+  }
+
+  * _warmAll(stage, max) {
     for (const [id, tpl] of this.templates) {
-      if (!tpl || (max < 1024 && !STAGE[id])) continue;      // 연출표의 열한 가지는 셰이더를 같이 쓴다: 낮은 화질에서도 미리 짠다
+      if (!tpl) continue;
       const o = buildSummon(id, '#FFFFFF', '#FFFFFF', this.templates);
       if (this.shadows) o.obj.traverse(castShadow);
       stage.precompile(o.obj);
-      // 경기 첫 프레임에 한 번, 땅속에 아주 작게 진짜로 그린다: 그림 칩은 처음 그릴 때에야 셰이더를 마저 짜고 꼭짓점을 받는다
       o.obj.position.y = -40; o.obj.scale.setScalar(0.01);
       o.obj.traverse((q) => { q.frustumCulled = false; });
-      this.group.add(o.obj);
-      this.warmShow = 2;
       this.warmed.push(o);                 // 재질을 치우면 짠 프로그램도 같이 사라진다: 다음 경기까지 들고 있는다
+      yield;
     }
   }
 

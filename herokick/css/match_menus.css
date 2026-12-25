@@ -179,6 +179,9 @@
 .k2-load-pct small { font-size: calc(34 * var(--u)); margin-left: calc(6 * var(--u)); }
 .k2-load-bar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(12 * var(--u)); background: rgba(255, 255, 255, .16); overflow: hidden; }
 .k2-load-bar > i { position: absolute; inset: 0; background: #fff; }
+/* 빛이 막대를 훑는다: 받기가 끝나고 준비하는 동안에도 멈춘 것처럼 보이지 않게 (합성기에서만 돈다) */
+.k2-load-bar::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 22%; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)); animation: k2-load-sweep 1.5s linear infinite; will-change: transform; }
+@keyframes k2-load-sweep { from { transform: translateX(-100%); } to { transform: translateX(460%); } }
 .k2-load-bar > i > i { position: absolute; right: 0; top: 0; bottom: 0; width: calc(14 * var(--u)); background: var(--c); }
 @media (max-height: 480px) {
   .k2-load-pair .k2-pair-mark { width: calc(60 * var(--u)); height: calc(60 * var(--u)); }

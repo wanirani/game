@@ -115,7 +115,7 @@ function accessor(g, index) {   // → Float32Array (정규화 정수는 실수�
   return out;
 }
 /** 묶음 GLB → Map(클립 이름 → 정규 클립 {dur, rot: Map(key → {times, q}), root: {times, p} | null}) */
-function canonFromGroup(buf) {
+async function canonFromGroup(buf, breathe) {
   const g = parseGLB(buf), J = g.json, N = J.nodes.length;
   const nodes = J.nodes.map((n) => ({ name: n.name ?? '', parent: -1, children: n.children ?? [], t: n.translation ?? [0, 0, 0], r: n.rotation ?? [0, 0, 0, 1], s: n.scale ?? [1, 1, 1] }));
   nodes.forEach((n, i) => { for (const c of n.children) nodes[c].parent = i; });
@@ -153,6 +153,7 @@ function canonFromGroup(buf) {
       }
     }
     out.set(an.name, clip);
+    if (breathe) await breathe();              // 묶음 하나가 수십 ms 다: 클립마다 그림에 자리를 내준다
   }
   return out;
 }
@@ -210,7 +211,7 @@ export function timeForImpact(meta, tau, tauHit, total, ev) {
  * opt: { base: 'assets/clips/' (index.json 과 묶음 GLB 가 있는 곳, / 로 끝남), fetch: 대신 쓸 fetch (node 검사용) }
  */
 export function createAnimLib(THREE, opt = {}) {
-  const base = opt.base ?? 'assets/clips/', doFetch = opt.fetch ?? ((u) => fetch(u));
+  const base = opt.base ?? 'assets/clips/', doFetch = opt.fetch ?? ((u) => fetch(u)), breathe = opt.breathe ?? null;
   const lib = { index: null };
   const entries = new Map();        // 이름 → index 의 줄
   const groupFile = new Map();      // 묶음 → 파일
@@ -247,7 +248,7 @@ export function createAnimLib(THREE, opt = {}) {
     if (!groupData.has(g)) groupData.set(g, (async () => {
       const file = groupFile.get(g); if (!file) throw new Error('animlib: unknown group ' + g);
       const res = await doFetch(base + file); if (!res.ok) throw new Error('animlib: ' + file + ' -> ' + res.status);
-      const m = canonFromGroup(await res.arrayBuffer());
+      const m = await canonFromGroup(await res.arrayBuffer(), breathe);
       for (const [n, c] of m) if (entries.has(n)) canon.set(n, c);
       return m;
     })().catch((e) => { groupData.delete(g); throw e; }));

@@ -7,6 +7,7 @@
 // 파일이 없으면 아무것도 바뀌지 않는다. 검은 바탕(additive) 그림은 더하기 섞기, 먼지 풀에서는 밝기 = 알파라 검정이 안 보인다.
 
 import * as THREE from '../three.js';
+import { breathe } from '../../core/slice.js';
 import { loadTexture, disposeObject } from '../gltf.js';
 import { BALANCE, getSpecial } from '../../data/index.js';
 
@@ -323,6 +324,7 @@ export class FlipbookPlayer {
     this.group.name = 'flipbooks';
     if (fx.root) fx.root.add(this.group);
     if (fx.glow) fx.glow.flipbooks = this;    // 빛 풀의 update · clear · dispose 를 같이 탄다
+    this.coming = new Set();          // 받아 올리는 중인 그림판의 약속
     this.loading = this._loadIndex();
   }
 
@@ -421,7 +423,8 @@ export class FlipbookPlayer {
   /** lane = 입자 칸. 입자 칸은 밝기를 알파로 쓰므로 그림의 값(감마 그대로)을 읽는다 — 선형으로 풀면 중간 회색이 0.2 로 꺼져 먼지가 안 보인다 */
   _tex(e, lane = false) {
     const max = sheetMax(this.fx.ctx && this.fx.ctx.quality, lane && e.name !== 'hit_spark');
-    return loadTexture(e.file, { srgb: !e.additive && !lane, flipY: true, mips: lane, aniso: 1, max }).then((t) => {
+    return loadTexture(e.file, { srgb: !e.additive && !lane, flipY: true, mips: lane, aniso: 1, max }).then(async (t) => {
+      await breathe();                     // 여러 장이 한꺼번에 들어와도 한 토막에 한 장씩 올린다
       if (t && e.additive) { t.internalFormat = 'RGB565'; t.format = THREE.RGBFormat; }      // 검은 바탕 그림은 알파가 없다
       const r = this.fx.ctx && this.fx.ctx.stage && this.fx.ctx.stage.renderer;
       if (t && r && typeof r.initTexture === 'function') { try { r.initTexture(t); } catch { /* 처음 그릴 때 올린다 */ } }
@@ -467,7 +470,7 @@ export class FlipbookPlayer {
     const e = this.entries && this.entries.get(name);
     if (!e) return null;
     this.sheets.set(name, 'loading');
-    this._tex(e).then((tex) => {
+    const p = this._tex(e).then((tex) => {
       if (this.disposed) return;
       if (!tex) { this.sheets.set(name, 'failed'); return; }
       const sh = new Sheet(e, tex);
@@ -477,13 +480,15 @@ export class FlipbookPlayer {
       this.group.add(sh.mesh);
       this._warm(sh);
       this._trim();
-    });
+    }).finally(() => this.coming.delete(p));
+    this.coming.add(p);
     return null;
   }
 
   /** 셰이더를 처음 쓰기 전에 만든다 (17.3절: 처음 쓰는 필살기에서 끊기지 않게). 모든 판이 한 프로그램을 쓴다 */
   _warm(sh) {
     const st = this.fx.ctx && this.fx.ctx.stage;
+    sh.mesh.userData.prewarm = true;            // 화질 단계가 바뀐 뒤의 경기에서도 막 뒤에서 다시 짠다 (gfx/warmup.js)
     if (this.warmed[0] || !st || typeof st.precompile !== 'function') return;
     this.warmed[0] = true;
     st.precompile(sh.mesh);
@@ -508,8 +513,21 @@ export class FlipbookPlayer {
   /** 새 경기: 그 경기 필살기들의 원소 폭발과 임팩트 그림을 미리 받는다.
    *  계약과 다름: 17.4절은 경기 load 에서 받게 하지만 Fx.load(index.js)를 고치지 않으므로 begin 뒤 첫 프레임(경기 소개 동안)에 받는다 */
   _prefetch(m) {
-    this.need.clear();
     EDGE.value = edgeOf(m);
+    this._want(m);
+  }
+
+  /** 경기의 막 뒤에서 (Fx.prepare): 목록과 그 경기의 그림판을 받아 올린다. 늦는 것은 기다리지 않는다 — 나중에 와도 한 토막에 한 장씩 올라간다 */
+  async prepare(m, ms) {
+    await Promise.race([(async () => {
+      if (!await this.loading) return;
+      this._want(m);
+      while (this.coming.size) await Promise.all([...this.coming]);
+    })(), new Promise((go) => { setTimeout(go, ms); })]);
+  }
+
+  _want(m) {
+    this.need.clear();
     for (const p of m.players || []) {
       for (const id of Object.values((p && p.d && p.d.sp) || {})) {
         let sp = null;

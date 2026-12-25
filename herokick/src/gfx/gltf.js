@@ -4,6 +4,7 @@
 
 import * as THREE from './three.js';
 import { GLTFLoader, SkeletonUtils } from './three.js';
+import { breathe } from '../core/slice.js';
 
 /** three 가 그대로 읽는 확장 (13.2절). 이 밖의 것이 extensionsRequired 에 있으면 null. */
 const SUPPORTED_REQUIRED = new Set(['KHR_mesh_quantization', 'EXT_texture_webp', 'KHR_materials_emissive_strength', 'KHR_texture_transform']);
@@ -42,6 +43,7 @@ export function blockingExtension(buffer) {
     if (dv.byteLength < 20 || dv.getUint32(0, true) !== 0x46546C67) return null;   // 'glTF' 가 아니면 parseAsync 에 맡긴다
     const len = dv.getUint32(12, true);
     const text = new TextDecoder().decode(new Uint8Array(buffer, 20, Math.min(len, dv.byteLength - 20)));
+    if (!text.includes('"extensionsRequired"')) return null;        // 거의 모든 파일이 여기서 끝난다: 큰 JSON 을 두 번 풀지 않는다
     const json = JSON.parse(text);
     for (const ext of json.extensionsRequired || []) if (!SUPPORTED_REQUIRED.has(ext)) return ext;
   } catch { /* 풀기에서 판정 */ }
@@ -56,9 +58,11 @@ async function parseGLB(path) {
   if (ext) { warn('GLB needs unsupported extension ' + ext + ': ' + path); return null; }
   try {
     if (!state.loader) state.loader = new GLTFLoader();
+    await breathe();
     const gltf = await state.loader.parseAsync(buf, '');
     const scene = gltf.scene || (gltf.scenes && gltf.scenes[0]);
     if (!scene) { warn('GLB has no scene: ' + path); return null; }
+    await breathe();
     scene.updateMatrixWorld(true);
     let skinned = false;
     scene.traverse((o) => { if (o.isSkinnedMesh) skinned = true; });

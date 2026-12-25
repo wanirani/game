@@ -12,6 +12,7 @@ import { nameParts } from './teamselect.js';
 import '../text_front.js';
 
 const TIPS = 6, PLAIN = 3;             // 앞의 셋은 누구의 경기에나 맞는다. 나머지는 필살기 · 궁극기 · 달 경기장 이야기라 도전 모드에서는 쓰지 않는다
+const FILES = 0.8;                   // 막대에서 파일 받기의 몫. 나머지는 장면이 알려 주는 준비(짓기 · 그림 칩에 올리기)의 몫이다
 const PIC_MS = 120;                  // 통로 그림을 기다리는 가장 긴 시간. 늦으면 어둠에서 시작해 나중에 들어온다
 let tipTurn = Math.floor(Math.random() * TIPS);
 
@@ -74,7 +75,7 @@ export function mountLoading(ui, host, params = {}) {
     let frac = st.given;
     if (assets) {
       const total = assets.total - st.total0;
-      if (total > 0) frac = Math.max(frac, (assets.done - st.done0) / total);
+      if (total > 0) frac = Math.max(frac, FILES * (assets.done - st.done0) / total);
     }
     st.shown = Math.max(st.shown, Math.min(0.99, st.floor + (1 - st.floor) * Math.min(1, frac)));
     paint();

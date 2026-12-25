@@ -292,8 +292,7 @@ export class Markers {
   /** 그 자리에서 1 m 가 화면의 몇 px 인가, 바닥이 눌려 보이는 몫 (위에서 볼수록 1) */
   _ppm(x, z, out) {
     const st = this.ctx.stage, cam = st && st.camera;
-    const cv = st && st.renderer && st.renderer.domElement;
-    const H = (cv && cv.clientHeight) || (st && st.size && st.size.h) || REF_H;
+    const H = (st && ((st.box && st.box.h) || (st.size && st.size.h))) || REF_H;      // 재 둔 높이: 프레임마다 화면에 묻지 않는다 (gfx/stage.js)
     out.H = H; out.ppm = 34; out.tilt = 0.66;
     if (!cam || !cam.isPerspectiveCamera) return out;
     const dx = this._cam.x - x, dy = this._cam.y, dz = this._cam.z - z;

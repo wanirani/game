@@ -101,6 +101,7 @@ html:not([data-hk="loading"]) #hk-boot, #hk-boot[hidden] { display: none; }
 #hk-hud.hk-paused, #hk-hud.hk-paused *,
 #hk-cutin.hk-paused, #hk-cutin.hk-paused * { animation-play-state: paused !important; }
 /* 일시정지 메뉴 · 조작법이 떠 있는 동안 HUD 를 흐리게 (좁은 화면에서 제목과 점수판이 겹쳐 보이지 않게) */
+#hk-hud.hk-hold, #hk-hud.hk-hold * { animation-play-state: paused !important; transition: none !important; }   /* 로딩 화면 뒤에서 미리 그려 보는 동안 (scenes/match.js) */
 #hk-hud.hk-paused > * { opacity: 0.25; }
 
 /* ── 시스템 덮개: 가로 돌리기 · 컨텍스트 잃음 · 오류 (17.5 · 16.3절) ──────────

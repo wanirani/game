@@ -11,17 +11,43 @@ const caf = (id) => (typeof cancelAnimationFrame === 'function' ? cancelAnimatio
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 /**
- * createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, onError })
+ * 화면이 초에 몇 번 새로 그려지는가를 재서, 몇 번마다 한 번 그릴지 고른다 (손으로 만지는 기기만: pace).
+ * 120 Hz 화면에서 매번 그리면 어떤 장은 8 ms, 어떤 장은 17 ms 걸려 고르지 않게 끊겨 보인다: 둘에 한 번씩 그리면 늘 60 으로 고르다.
+ */
+const PACE_N = 48;
+function createPace(on) {
+  const gaps = new Float32Array(PACE_N);
+  let n = 0, last = 0, every = 1;
+  return {
+    get every() { return every; },
+    tick(now) {
+      if (!on) return;
+      const gap = now - last;
+      last = now;
+      if (!(gap > 2 && gap < 60)) return;
+      gaps[n++] = gap;
+      if (n < PACE_N) return;
+      n = 0;
+      gaps.sort();
+      const hz = 1000 / gaps[PACE_N >> 2];                   // 빠른 쪽 4분의 1 자리: 늦은 장에 속지 않는다
+      every = Math.max(1, Math.floor(hz / 60 + 0.1));
+    },
+  };
+}
+
+/**
+ * createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, pace = false, onError })
  * → { start, stop, running, paused, setPaused, speed, setSpeed, calm, setCalm, stepOnce, renderOnce, frameNo, fps, setFps }
  * onError(err, where) 는 tick · frame 이 던졌을 때(루프를 세운 뒤) 불린다. 없으면 console.error.
  */
-export function createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, onError = null } = {}) {
+export function createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, pace = false, onError = null } = {}) {
   const stepDt = 1 / hz;
   let running = false;
   let paused = false;
   let speed = 1;
   let calm = false;
   let renderEvery = fps === 30 ? 2 : 1;
+  const beat = createPace(pace);
   let rafId = 0;
   let lastNow = null;
   let acc = 0;
@@ -63,7 +89,9 @@ export function createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, onErr
     if (!running) return;
     rafId = raf(onRaf);
     rafCount += 1;
-    if (renderEvery > 1 && rafCount % renderEvery !== 0 && lastNow !== null) return;
+    beat.tick(now);
+    const every = renderEvery * beat.every;
+    if (every > 1 && rafCount % every !== 0 && lastNow !== null) return;
     let rawDt = lastNow === null ? 0 : (now - lastNow) / 1000;
     lastNow = now;
     if (skipDt) { rawDt = 0; skipDt = false; }

@@ -19,17 +19,10 @@
 .ci-f-nobrush { --ci-f-font: var(--font-title); }
 .ci-f-dim { position: absolute; inset: 0; opacity: 0; background: radial-gradient(130% 100% at 50% 50%, #0b0910 0%, #030205 100%); will-change: opacity; }
 
-/* 뒤의 속도선: 띠와 같은 기울기로 흐른다 */
-.ci-f-rays { position: absolute; left: -60%; width: 220%; top: 50%; height: 130%; transform: translateY(-50%) rotate(var(--ci-f-rot, -7deg)) skewX(-58deg); opacity: 0; overflow: hidden; will-change: opacity; }   /* skew: 끊긴 자리가 줄마다 어긋난다 */
-.ci-f-rays-in, .ci-f-lines-in {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 200%;
-  background-image:
-    repeating-linear-gradient(180deg, transparent 0 calc(23 * var(--ci-u)), rgba(255, 244, 194, 0.7) calc(23 * var(--ci-u)) calc(25 * var(--ci-u)), transparent calc(25 * var(--ci-u)) calc(67 * var(--ci-u))),
-    repeating-linear-gradient(180deg, transparent 0 calc(41 * var(--ci-u)), var(--ci-c1) calc(41 * var(--ci-u)) calc(46 * var(--ci-u)), transparent calc(46 * var(--ci-u)) calc(109 * var(--ci-u)));
-  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 8%, transparent 8% 12.5%, #000 12.5% 15%, transparent 15% 25%);
-  mask-image: repeating-linear-gradient(90deg, #000 0 8%, transparent 8% 12.5%, #000 12.5% 15%, transparent 15% 25%);
-  animation: ci-f-run 0.3s linear infinite; will-change: transform;
-}
+/* 뒤의 속도선: 띠와 같은 기울기로 흐른다. 줄은 작은 캔버스 한 장이고(cutin_art.js streaks) 여기서 늘여 놓고 옮기기만 한다 —
+   화면의 네 배쯤 되는 칸에 무늬 둘과 마스크를 걸면 컷인이 뜨는 순간마다 수십 MB 의 판을 새로 칠한다 */
+.ci-f-rays { position: absolute; left: -10%; width: 120%; top: 50%; height: 130%; transform: translateY(-50%) rotate(var(--ci-f-rot, -7deg)); opacity: 0; will-change: opacity; }
+.ci-f-rays-in, .ci-f-lines-in { position: absolute; top: 0; left: 0; height: 100%; width: 191.6667%; animation: ci-f-run 0.3s linear infinite; will-change: transform; }
 
 /* 띠 하나의 칸. 왼쪽에서 들어오는 쪽(팀 0)은 통째로 뒤집는다 — 그림은 왼쪽에서 오른쪽을 보고, 글자는 다시 뒤집어 바로 읽힌다 */
 .ci-f-slot { position: absolute; inset: 0; }
@@ -55,10 +48,10 @@
 }
 .ci-f-sweep2 { right: 8%; width: 64%; top: 60%; bottom: 3%; }
 .ci-f-sweep2::before { background: linear-gradient(90deg, var(--ci-team2) 0%, var(--ci-team2) 70%, transparent 100%); opacity: 0.9; }
-.ci-f-lines { position: absolute; top: 0; bottom: 0; left: -30%; right: -30%; opacity: 0.38; transform: skewX(-58deg); }
-.ci-f-lines-in { animation-duration: 0.36s; }
+.ci-f-lines { position: absolute; inset: 0; opacity: 0.38; }
+.ci-f-lines-in { width: 180%; --ci-run: 44.4444%; animation-duration: 0.36s; }
 .ci-f-fleck { position: absolute; inset: 0; opacity: 0.9; }
-.ci-f-fleck-in { position: absolute; top: 0; bottom: 0; left: 0; width: 220%; background: var(--ci-f-fleck, none) 0 0 / auto 100% repeat-x; animation: ci-f-drift 7s linear infinite; will-change: transform; }
+.ci-f-fleck-in { position: absolute; top: 0; bottom: 0; left: 0; width: 135%; background: var(--ci-f-fleck, none) 0 0 / auto 100% repeat-x; animation: ci-f-drift 7s linear infinite; will-change: transform; }
 .ci-f-sheen { position: absolute; top: -10%; bottom: -10%; left: 0; width: 11%; opacity: 0; background: linear-gradient(100deg, transparent 0%, rgba(255, 244, 194, 0.12) 30%, rgba(255, 251, 232, 0.75) 50%, rgba(255, 244, 194, 0.12) 70%, transparent 100%); will-change: transform, opacity; }
 
 /* 금박 테: 굵은 줄 + 가는 줄. 창이 열리고 닫힐 때 함께 벌어지고 모인다 */
@@ -76,7 +69,7 @@
 .ci-f-pop-up { position: absolute; inset: 0; transform: rotate(calc(-1 * var(--ci-f-tilt, -7deg))); transform-origin: 80% 100%; }
 .ci-f-pop-in { position: absolute; inset: 0; opacity: 0; transform-origin: 80% 70%; will-change: transform, opacity; }
 .ci-f-art { position: absolute; display: block; max-width: none; }
-.ci-f-ghost { filter: brightness(0); opacity: 0.5; will-change: transform; }
+.ci-f-ghost { opacity: 0.5; will-change: transform; }
 .ci-f-panm .ci-f-pop { top: 0; left: auto; right: calc(var(--ci-f-edge) - 1.5%); width: calc(var(--ci-f-h, 300) * 1.5 * var(--ci-u)); }
 .ci-f-panm .ci-f-pop-up { inset: -18% -8%; transform-origin: 50% 50%; }
 /* 안쪽 끝은 옻칠로 스민다 — 그림과 함께 움직이는 칸에 걸어야 미끄러져 들어올 때 모서리가 서지 않는다 */
@@ -138,7 +131,7 @@
 .ci-f-flare::after { content: ''; position: absolute; left: -190%; right: -190%; top: 48.5%; height: 3%; background: linear-gradient(90deg, transparent, #fff4c2 50%, transparent); }
 
 /* 큰 컷인이 떠 있는 동안, 필살 슛이 날고 만나는 동안 터치 패드는 흐리게 (cutin_frame.js 가 html 에 ci-dim 을 건다. 패드의 자기 opacity 와 곱해진다) */
-html.ci-dim #hk-touch { filter: opacity(0.2); }
+html.ci-dim #hk-touch { opacity: 0.2; }
 
 /* ── 갈래 ── */
 .ci-f-title, .ci-f-seam, .ci-f-stamp { display: none; }
@@ -204,7 +197,7 @@ html.ci-dim #hk-touch { filter: opacity(0.2); }
 /* 품질 low: 잔움직임을 세운다.  번쩍임 줄이기: 윤 · 빛은 cutin_frame.js 가 줄인다 */
 .ci-f-low .ci-f-rays-in, .ci-f-low .ci-f-lines-in, .ci-f-low .ci-f-fleck-in { animation: none; }
 
-@keyframes ci-f-run { to { transform: translateX(-25%); } }
+@keyframes ci-f-run { to { transform: translateX(calc(-1 * var(--ci-run, 47.8261%))); } }
 @keyframes ci-f-drift { to { transform: translateX(calc(-4 * var(--ci-f-h, 300) * var(--ci-u))); } }
 
 /* ── 타이밍 고리 (사람 골키퍼) ─────────────────────────────────────────────── */

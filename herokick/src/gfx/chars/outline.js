@@ -178,6 +178,15 @@ function localToModelScale(mesh, model) {
   return rel.getMaxScaleOnAxis() || 1;
 }
 
+/**
+ * 그리는 차례를 정할 때만 쓰는 둘레 (고르기는 frustumCulled = false 로 껐다). 비워 두면 three 가 첫 그림에서 꼭짓점마다
+ * 뼈를 곱해 잰다: 열 사람과 외곽선이면 그 한 장이 200 ms 를 넘는다. 쉬는 자세의 둘레로 충분하다
+ */
+export function restSphere(geometry) {
+  if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+  return geometry.boundingSphere.clone();
+}
+
 /** 외곽선 껍데기: 같은 지오메트리 · 같은 뼈대를 쓰는 SkinnedMesh 를 형제로 붙인다. → mesh */
 export function addOutline(skinned, model, uniforms, byAlpha = false) {
   const s = localToModelScale(skinned, model);
@@ -189,6 +198,7 @@ export function addOutline(skinned, model, uniforms, byAlpha = false) {
   shell.quaternion.copy(skinned.quaternion);
   shell.scale.copy(skinned.scale);
   shell.frustumCulled = false;
+  shell.boundingSphere = restSphere(shell.geometry);
   shell.castShadow = false;
   shell.receiveShadow = false;
   shell.renderOrder = -1;

@@ -13,6 +13,7 @@ import { buildHazards } from './hazards.js';
 import { teamPalette } from './teamcolors.js';
 import { BALANCE } from '../../data/index.js';
 import { again } from '../../core/retry.js';
+import { breathe } from '../../core/slice.js';
 
 const PARTY_AT = (BALANCE.match && BALANCE.match.goal && BALANCE.match.goal.netCamTicks) || 0;   // 골의 축포가 시작되는 골 단계의 틱
 
@@ -44,21 +45,28 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   ]);
   if (stands) Object.assign(props.anchors, stands.anchors, { scoreboard: stands.anchors.screens });
   if (stands) arenaMod[0].paintFences(props, plan);
+  await breathe();
   const sky = buildSky(pitch.look, night);
   const sea = pitch.look.props && pitch.look.props.includes('sea_plane') ? buildSea(pitch.look) : null;
+  await breathe();
   const mood = moodIn || (await again(() => import('./crowdmood.js'))).createCrowdMood(pitch.id.length * 977 + pitch.id.charCodeAt(0));
   const crowd = dress ? await dress.people({ mood }) : (pitch.look.crowd || stands) && props.anchors.stand.length
     ? await (await again(() => import('./crowd.js'))).buildCrowd({ stands: props.anchors.stand, standEnd: props.anchors.standEnd, meta: props.anchors.standMeta, staff: props.anchors.staff, density: quality.crowdDensity ?? 1, pitchId: pitch.id, mood, assets, texMax: quality.textureMaxSize })
     : null;
   // goal confetti · flares · camera flashes (stadium show, crowd part) — literal dynamic import like ambient.js (R11)
+  await breathe();
   let cfx = null;
   if (!dress || dress.show.crowdfx) try { cfx = (await again(() => import('./crowdfx.js'))).buildCrowdFx({ crowd, quality, pitch, mood }); } catch (e) { cfx = null; }
+  await breathe();
   const board = buildScoreboard(props.anchors.scoreboard);
+  await breathe();
   const weather = buildWeather(pitch.look, quality);
   // stadium show (STADIUM_SPEC 5): theme life, light/sky cues, beams, pitch pools — behind one literal dynamic import (R11)
+  await breathe();
   let show = null;
   try { show = (await again(() => import('./ambient.js'))).buildAmbient({ pitch, quality, night, sky, sea, ground, props, weather, hazards, calm }); } catch (e) { show = null; }
   // event spectacle (STADIUM_SPEC 6): fireworks, gerbs, LED ribbon, jumbotron / ticker — same lazy pattern (R11)
+  await breathe();
   let dir = null;
   if (!dress || dress.show.director) try { dir = (await again(() => import('./director.js'))).buildDirector({ pitch, quality, night, show, props, crowd, board, text, assets, calm }); } catch (e) { dir = null; console.warn('[hk:stage] stadium director failed', e && e.message); }
 

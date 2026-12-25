@@ -17,6 +17,7 @@ import { BallView } from './chars/ball.js';
 import { BALL_LOOK } from './flightlook.js';
 import { forgetGLB } from './gltf.js';
 import { again } from '../core/retry.js';
+import { breathe } from '../core/slice.js';
 
 const HERO_H = 1.8;
 const ALIGN_MAX = 0.6;                 // 14.5절: 공에 발을 맞추는 이동의 한도 (m)
@@ -52,7 +53,9 @@ const PREBAKE = ['idle', 'ready', 'gk_ready', 'run', 'sprint', 'walk', 'dribble'
   'gk_catch_high', 'carry', 'cheer', 'power_up', 'block_hit'];
 
 /** 축하 묶음('party')을 받기 시작하는 때(경기 시작 뒤 ms)와 한 사람씩 굽는 틈(ms) */
-const PARTY_LATE = Object.freeze({ ms: 1500, gap: 120 });
+const PARTY_LATE = Object.freeze({ ms: 1500, gap: 60 });
+/** 막(로딩 화면)을 걷기 전에 축하 묶음을 기다리는 시간 (ms). 이 안에 오면 막 뒤에서 모두 굽고, 아니면 경기 중 조용한 때에 하나씩 */
+const PARTY_WAIT = 500;
 /** 스타일 상점의 동작 표 (chars/stylemove.js). 경기와 상점에서만 쓰므로 늦게 읽는다 (_loadMotion) */
 let STYLE = null;
 /** 산 세리머니가 시작하는 골 장면의 틱. 이 뒤에 고른 것은 받지 않는다 */
@@ -171,7 +174,7 @@ export class Chars {
       this._loadMotion();
       this.libPromise = (async () => {
         try {
-          const lib = createAnimLib(THREE, { base: 'assets/clips/', fetch: assetsFetch(this.ctx.assets) });
+          const lib = createAnimLib(THREE, { base: 'assets/clips/', fetch: assetsFetch(this.ctx.assets), breathe });
           await lib.init();
           await lib.load(lib.index.groups.map((g) => g.g).filter((g) => g !== 'party'));   // 축하 묶음은 경기가 시작된 뒤에 (_loadParty)
           return lib;
@@ -197,16 +200,44 @@ export class Chars {
     return this.partyPromise;
   }
 
+  /** 이 경기의 배우가 축하 때 쓸 것을 하나씩 굽는다 (한 걸음에 하나) */
+  * _partyJobs(match, actors) {
+    for (const p of match.players) {
+      const a = actors[p.id], h = habitOf(match, p.id);
+      if (!a) continue;
+      for (const n of [...partyClips(a.heroId, h), ...(STYLE ? STYLE.styleClips(wearOf(match, p.id)) : [])]) yield a.animator._action(this.src.pick(n), 0);
+      yield a.animator._upperAction(h.run);
+      for (const k of ['cup', 'cam']) if (a.rig && a.rig[k] && this.ctx.stage && this.ctx.stage.precompile) yield this.ctx.stage.precompile(a.rig[k]);      // 손에 드는 것(찻잔 · 사진기)의 재질도 미리
+    }
+  }
+
+  /** 막 뒤에서 (scenes/match.js): 축하 묶음이 곧바로 오면 여기서 다 굽는다 */
+  async prepare(match) {
+    this.partyFor = null;
+    const ok = await Promise.race([this.loadParty(), new Promise((r) => { setTimeout(r, PARTY_WAIT, false); })]);
+    if (!ok) return;
+    try { for (const job of this._partyJobs(match, this.prepared)) { void job; await breathe(); } this.partyFor = match; } catch (e) { this.warn('party clips not baked early (' + (e && e.message ? e.message : e) + ')'); }
+  }
+
+  /** 막 뒤에서, begin 뒤에 (scenes/match.js): 열 사람의 걸음을 걸어 둔다 */
+  async ready() {
+    const list = this.actors || [];
+    for (const a of list) {
+      const mo = a && a.animator && a.animator.mo;
+      if (!mo || !mo.warm) continue;
+      for (const job of mo.warm()) { void job; await breathe(); if (this.actors !== list) return; }
+    }
+  }
+
+  /** 늦게 온 축하 묶음: 필살기 · 골 장면이 아닌 때에 하나씩 */
   _partySoon() {
     clearTimeout(this._partyT);
-    let i = 0;
+    if (this.partyFor === this.match) return;
+    const m = this.match, jobs = this._partyJobs(m, this.actors);
     const bake = () => {
-      const a = this.match && this.actors[i++];
-      if (!a) return;
-      const h = habitOf(this.match, a.id);
-      for (const n of [...partyClips(a.heroId, h), ...(STYLE ? STYLE.styleClips(wearOf(this.match, a.id)) : [])]) a.animator._action(this.src.pick(n), 0);
-      a.animator._upperAction(h.run);
-      for (const k of ['cup', 'cam']) if (a.rig && a.rig[k] && this.ctx.stage && this.ctx.stage.precompile) this.ctx.stage.precompile(a.rig[k]);      // 손에 드는 것(찻잔 · 사진기)의 재질도 미리
+      if (this.match !== m) return;
+      const quiet = !m.cine && !(m.ball && m.ball.sp) && (m.phase === 'play' || m.phase === 'kickoff');
+      if (quiet && jobs.next().done) return;
       this._partyT = setTimeout(bake, PARTY_LATE.gap);
     };
     this._partyT = setTimeout(() => { this.loadParty().then((ok) => { if (ok) bake(); }); }, PARTY_LATE.ms);
@@ -283,7 +314,7 @@ export class Chars {
       this._evict(new Set(ids.map((x) => (x && x.id) || x)));      // 새 사람을 들이기 전에 먼저 치운다
       this.prepared = await Promise.all(ids.map((id, i) => this._acquire(heroes[i] || { id }, kits[i < 5 ? 0 : 1], i % 5 === 0 ? 'GK' : 'FIELD', i)));
       await ballP;
-      this._prebake(this.prepared);
+      await this._prebake(this.prepared);
       this._evict();
       const list = this.prepared, men = list.map((actor, i) => ({ actor, def: heroes[i], colors: kits[i < 5 ? 0 : 1], role: i % 5 === 0 ? 'GK' : 'FIELD', team: i < 5 ? 0 : 1 }));
       if (this.ctx.portraits && men.some((m) => m.actor && m.actor.generic)) {
@@ -305,7 +336,9 @@ export class Chars {
     const take = (k) => this.pool.find((e) => !e.busy && !e.lost && e.key === k && e.actor.animator.src === this.src);
     let e = (!ph && take(keyGlb)) || take(keyPh);
     if (!e) {
+      await breathe();
       const built = await buildModel(hero, { placeholder: ph, assets: this.ctx.assets, colors, slotRole: role, warn: (m) => this.warn(m) });
+      await breathe();
       const actor = this._makeActor(built, hero, colors, id);
       // lost = 몸을 받지 못해 인형이 섰다: 다음 경기에는 이 인형을 다시 쓰지 않고 몸을 새로 받는다
       e = { key: built.placeholder ? keyPh : keyGlb, actor, used: this.loads, busy: false, lost: built.reason === 'missing' && this.ctx.assets.mode === 'manifest' && (!!hero.ext || this.ctx.assets.has('heroes/' + hero.id + '.glb')) };
@@ -332,9 +365,9 @@ export class Chars {
     return actor;
   }
 
-  _prebake(actors) {
+  async _prebake(actors) {
     if (!this.lib) return;
-    for (const a of actors) if (a) for (const n of PREBAKE) a.animator._action(this.src.pick(n), 0);
+    for (const a of actors) if (a) for (const n of PREBAKE) { a.animator._action(this.src.pick(n), 0); await breathe(); }
   }
 
   _evict(wanted = null) {
@@ -911,6 +944,13 @@ export class Chars {
     for (const a of this.free) { a.setQuality(q); if (a.animator.mo) a.animator.mo.setQuality(q); }
     this.ballView.setQuality(q);
     if (this.path) this.path.setQuality(q);
+  }
+
+  /** 그림자를 발밑 그늘로 (경기 중의 자동 조절, 17.1절) */
+  setFlatShadows(on) {
+    const plain = !(this.ctx.quality && this.ctx.quality.shadows);
+    for (const e of this.pool) e.actor.blob.visible = on || plain;
+    this.ballView.shadowsOn = !(on || plain);
   }
 
   resize() {}

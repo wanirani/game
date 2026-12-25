@@ -167,12 +167,15 @@ export default function teamselect(ui, params = {}) {
         const U = kit.U, seam = clash.at(), safe = Math.max(0, -s.offsetLeft), cap = clash.capW;
         const all = [...L.mates, ...(L.cap ? [L.cap] : [])];
         for (const n of all) { n.classList.remove('k2-team-tight', 'k2-team-high'); n.style.left = '0px'; }
-        const wide = (n) => n.offsetWidth;
-        const capAt = () => { const w = L.cap ? wide(L.cap) : 0; return i ? seam + 22 * U + TAN * (L.cap ? L.cap.offsetHeight + 10 * U : 0) : seam - 20 * U - w; };      // 선이 위로 갈수록 오른쪽으로 눕는다
-        const room = () => (i ? [capAt() + (L.cap ? wide(L.cap) : 0) + 14 * U, s.clientWidth - 10 * U - safe] : [12 * U + safe, capAt() - 12 * U]);
+        // 너비는 글자 크기가 바뀐 뒤에만 다시 잰다: 자리를 놓으면서 읽으면 이름마다 배치를 다시 계산한다
+        const ws = new Map(), wide = (n) => { let w = ws.get(n); if (w === undefined) ws.set(n, w = n.offsetWidth); return w; };
+        const edge = s.clientWidth;
+        let capH = L.cap ? L.cap.offsetHeight : 0;
+        const capAt = () => { const w = L.cap ? wide(L.cap) : 0; return i ? seam + 22 * U + TAN * (L.cap ? capH + 10 * U : 0) : seam - 20 * U - w; };      // 선이 위로 갈수록 오른쪽으로 눕는다
+        const room = () => (i ? [capAt() + (L.cap ? wide(L.cap) : 0) + 14 * U, edge - 10 * U - safe] : [12 * U + safe, capAt() - 12 * U]);
         const sum = (list) => list.reduce((a, n) => a + wide(n), 0), air = 7 * U;
         const fits = () => { const [a, b] = room(); return sum(L.mates) + air * (L.mates.length - 1) <= b - a; };
-        if (!fits()) for (const n of all) n.classList.add('k2-team-tight');
+        if (!fits()) { ws.clear(); for (const n of all) n.classList.add('k2-team-tight'); capH = L.cap ? L.cap.offsetHeight : 0; }
         const rows = fits() ? [L.mates] : [L.mates.filter((_, k) => !(k % 2)), L.mates.filter((_, k) => k % 2)];
         if (rows[1]) for (const n of rows[1]) n.classList.add('k2-team-high');
         rows.forEach((row, r) => {

@@ -10,6 +10,7 @@ import { heroLook, drawPortrait } from './portrait.js';
 import { fz } from '../core/textzoom.js';
 import { el } from './dom.js';
 import { again } from '../core/retry.js';
+import { breathe } from '../core/slice.js';
 import { gradeKey } from './cuelook.js';
 import { splitCard } from '../data/cutin_rule.js';
 
@@ -125,6 +126,7 @@ export class Hud {
     this.scr = { x: 0, y: 0 };
     this.off = { x: 0, y: 0 };
     this.lastCard = -2;
+    this._made = {};
   }
 
   // ── 생명 주기 ──
@@ -157,9 +159,21 @@ export class Hud {
     }));
   }
 
+  /** begin 앞에 얼굴 열 개를 하나씩 그려 둔다 (한꺼번에 그리면 로딩 화면이 멈칫한다) */
+  async prepare(match) {
+    if (typeof document === 'undefined') return;
+    if (this.ui && this.ui.clubArt) { this.portraitCache.clear(); this.faceCache.clear(); }
+    for (const p of match.players) {
+      const who = this.ctx.data.whoOf(match, p), img = this.faces.get(who);
+      if (img && img.decode) { try { await img.decode(); } catch { /* 그릴 때 푼다 */ } }        // 그림 풀기는 다른 줄기에서: drawImage 가 처음 만나면 그 자리에서 기다린다
+      this._face(who, this._teamLook(match, p.team), 37, 32, FACE_CUT.mini, false);
+      await breathe();
+    }
+    if (this.ui && this.ui.cutin && this.ui.cutin.prepare) await this.ui.cutin.prepare(match);
+  }
+
   begin(match) {
     this.match = match;
-    if (this.ui && this.ui.clubArt) { this.portraitCache.clear(); this.faceCache.clear(); }
     this._build(match);
     this.resync(match);
   }
@@ -242,6 +256,7 @@ export class Hud {
     if (!this.root) return;
     const cam = this.ctx.stage && this.ctx.stage.camera;
     if (cam && cam.updateMatrixWorld) cam.updateMatrixWorld();      // _toScreen 이 이번 프레임의 카메라를 쓴다
+    if (this.help && this.help.early) this.help.early();            // 자리 읽기는 쓰기 앞에
     // 하프타임 판(ui 의 덮개)이 떠 있는 동안 HUD 의 알림 띠 · 판은 숨긴다 (두 판이 겹쳐 비치지 않게)
     toggle(this.root, 'hud-in-half', match.phase === 'halftime' && !!this.ui);
     toggle(this.root, 'hud-in-goal', match.phase === 'goal' || match.phase === 'fulltime' || match.phase === 'ended');      // 세리머니 · 다시보기: 왼쪽 아래 판과 작은 지도가 득점자를 가리지 않게
@@ -488,7 +503,7 @@ export class Hud {
   }
 
   /** HUD 의 얼굴 (w × h u): 초상에서 얼굴만 크게, 테두리 없이. 그림이 없거나 구워 쓰는 얼굴이면 정사각 초상에서 잘라 온다 → 새 canvas */
-  _face(who, look, w, h, crop) {
+  _face(who, look, w, h, crop, copy = true) {
     const id = who.id || who, k = 2.4, key = [id, w, h, look && look.colors ? look.colors.primary : '', this.faces.has(who) ? 'img' : ''].join('|');
     let c = this.faceCache.get(key);
     if (!c) {
@@ -501,6 +516,7 @@ export class Hud {
       if (g) { g.imageSmoothingQuality = 'high'; g.drawImage(src, (sw - pw) / 2, Math.min(sh - ph, sh * cut.y), pw, ph, 0, 0, c.width, c.height); }
       this.faceCache.set(key, c);
     }
+    if (!copy) return c;
     const out = c.cloneNode(false);
     out.getContext('2d').drawImage(c, 0, 0);
     return out;
@@ -518,6 +534,9 @@ export class Hud {
 
   _fillTeams(match) {
     if (!this.root || !match) return;
+    const made = [0, 1].map((ti) => { const l = this._teamLook(match, ti); return match.teams[ti].id + (l && l.colors ? l.colors.primary + l.colors.secondary : ''); }).join('|') + match.players.map((p) => p.heroId || p.id).join();
+    if (this._made.match === match && this._made.root === this.root && this._made.key === made) return;      // 같은 경기의 같은 판: 얼굴을 다시 그리지 않는다
+    this._made = { match, root: this.root, key: made };
     this.meId = -1;
     for (let ti = 0; ti < 2; ti++) {
       const panel = this.panels[ti];
