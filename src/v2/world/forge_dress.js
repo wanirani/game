@@ -22,7 +22,7 @@ export function dressForge(k) {
     thing('guard', 'guardtable', 215, 0, 990, { rot: W, w: 330, cups: 1, tint: [0.27, 0.22, 0.22] }, 100, 330, 50); thing('guard', 'forgebunk', 160, 0, 1398, {}, 92, 170, 110); thing('guard', 'armsrack', 712, 0, 1366, { flip: true }, 126, 44, 110);
     add('guard', deco('burntboards', 660, 0, 900, { w: 220, d: 150, n: 7, a: 0.4 }), deco('burntboards', 700, 0, 1190, { w: 120, d: 60, n: 3 }), deco('coalspill', 640, 0, 960, { w: 260, d: 160, n: 26 }), deco('coalspill', 330, 0, 1290, { w: 120, d: 60, n: 12 }),
       deco('coatpegs', 101, 0, 1130, { rot: W, w: 170 }), deco('sunniche', 799, 0, 890, { rot: E }), deco('cagelamp', 205, 0, 900, { h: 186 }), deco('cagelamp', 690, 0, 1080, { h: 176 }), deco('floorcracks', 600, 0, 1120, { l: 260, a: 0.1, n: 2 }), deco('greatchain', 790, 0, 1290, { len: 210, hook: true }));
-    add('guard', L(300, 130, 1310, 330, RED, 1.5), L(600, 130, 1310, 330, RED, 1.5), L(790, 90, 1155, 440, RED, 1.9), L(460, 260, 900, 480, [0.9, 0.6, 0.45], 0.8));
+    add('guard', L(300, 130, 1310, 330, RED, 1.5), L(600, 130, 1310, 330, RED, 1.5), L(790, 90, 1155, 440, RED, 1.9), L(460, 260, 900, 480, [0.9, 0.6, 0.45], 0.8), L(320, 60, 1215, 260, [1, 0.27, 0.12], 4.4), L(585, 60, 1215, 260, [1, 0.27, 0.12], 4.4));   /* DRESS: the two braziers light the bricks before the stone too: Rolf stood black on black */
     mark('ash', 660, 930, 150, 90, 0); mark('scorch', 215, 860, 90, 70, 0); mark('ash', 200, 1200, 120, 60, 0); mark('stain', 560, 1230, 90, 40, 0);
   } else {
     for (const x of [230, 670]) { thing('guard', 'guardtable', x, 0, 960, { rot: W, w: 340, cups: 9 }, 118, 340, 50); }

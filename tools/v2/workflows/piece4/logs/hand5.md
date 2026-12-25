@@ -10,3 +10,6 @@
 - 23:49 rerun after last edits: bran_rules 57/0, play_rules 356/0, motion 53/0, oath good, blow 25/0, body3d ALL AIMS MET (271), hand_clock OK, seedrun 180/180. Browser queue (runc.sh) waits for load < 14 since 23:40 (load 18-24)
 - 23:50 item 3 (the change), judged on the pictures of round 4 (19:11-20:16, nothing there changed since): who, where, faces of the buttons, first notice: clear in the first second; one Bran, the hunter stands aside. Flaw: the hunter's buttons light up for the 0.16 s of the closing veil after a talk -> ultshow._thin holds them at a breath until the change is done (to be seen in sw/)
 - 23:57 fall seen to its end: clean. bump: its str 'F' -> 'H' (moves.js; its feel was H already), so its light is the small one; c3/bump.jpg to come
+- 00:00 bump str put back to 'F' (it decides in the rules whether a gritted foe gives way; the picture read feel 'H' already)
+- 00:00 the change seen (sheets/7_change.jpg): the buttons of the one who goes stay a breath under the veil, both ways. ui_check 4098/0. Running: swap_states, then thumb, screens, ult film
+- 00:01 bran_swap_states ALL OK (33). swap3 looked at: clear
