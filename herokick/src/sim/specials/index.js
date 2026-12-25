@@ -22,6 +22,7 @@ import { startShotWindup, tickShotWindup, tickFlight } from './shot.js';
 import { gkOnShotWindup, pressPrompt, tickPrompts } from './prompt.js';
 import { startSaveWindup, tickSave } from './save.js';
 import { onClashStart, onClashTick, onClashEnd, onTimestopStart, onTimestopEnd } from './clash.js';
+import { tugRest } from './tug.js';
 import { startDribble, tickDribble, tickCloneEnt } from './dribble.js';
 import { onDuelStart, onDuelEnd } from './duel.js';
 import { tickSaveView, tickSaveCine } from './saveview.js';
@@ -220,6 +221,7 @@ export function updateSpecials(match) {
   if (match.clash && spx.clashClear >= 0 && match.simTick >= spx.clashClear) { match.clash = null; spx.clashClear = -1; }
   tickLock(match);
   tickShow(match);
+  tugRest(match);
   tickSaveView(match);
   if (spx.req.length) commitSpecialRequests(match);
 }

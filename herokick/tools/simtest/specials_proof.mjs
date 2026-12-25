@@ -21,7 +21,7 @@ import { makeSim } from '../../src/sim/core.js';
 import * as ai from '../../src/sim/ai/index.js';
 import * as specials from '../../src/sim/specials/index.js';
 import { checkEvent, checkMatch } from '../schema.mjs';
-import { tugLuck, tugStart, tugNow, tugEnd } from '../../src/sim/specials/tug.js';
+import { tugLuck, tugStart, tugNow, tugEnd, tugWear, tugWorn } from '../../src/sim/specials/tug.js';
 
 await loadData();
 const sim = makeSim({ ai, specials });
@@ -754,6 +754,20 @@ console.log('\nI  막대가 곧 결과 (specials/tug.js)');
   for (const kind of ['shot', 'ultimate']) for (const side of [0, 1]) for (const hz of [0, 4, 6, 8]) T0[`${kind}${side}${hz}`] = sum(run(kind, side, hz, 'normal', kind === 'shot' ? [10, 15] : [10, 12, 15, 17], true, kind === 'shot' ? 2 : 4));
   for (const d of ['easy', 'hard', 'legend']) for (const side of [0, 1]) sum(run('shot', side, 6, d, [12]));
   const dry = sum(run('shot', 0, 0, 'normal', [10, 15], false));
+  {
+    // 지친 골키퍼는 공이 살아 있는 동안에만 쉰다: 골 장면은 화면이 있는 경기가 더 길어, 그동안에도 쉬면 두 경기가 갈라진다
+    let ok = true; let goals = 0; let text = '';
+    for (let seed = 1; seed <= 12; seed++) {
+    const m = sim.createMatch({ home: 'kor', away: 'fra', seed, headless: true, humans: [], halfSeconds: 120, options: { cutin: 'off' } });
+    for (let i = 0; i < 1500 && m.phase !== 'play'; i++) sim.step(m, [N0]);
+    for (const p of m.players) p.d = { ...p.d, sp: {} };                                      // 새 힘겨루기가 끼어들지 않게
+    tugWear(m, 1); tugWear(m, 1); const full = m.spx.worn[1][1]; let play = 0; let off = 0; const g0 = m.score[0] + m.score[1];
+    for (let i = 0; i < 20000 && tugWorn(m, 1) === 2; i++) { const p0 = m.phase; const s0 = m.simTick; const w0 = m.spx.worn[1][1]; sim.step(m, [N0]); if (m.simTick > s0) { if (m.spx.worn[1][1] !== w0) play++; else if (p0 === 'play' && m.phase === 'play') off++; } if (m.phase === 'ended') break; }
+    if (!(full === CLB.tug.wornTicks && tugWorn(m, 1) === 1 && play === CLB.tug.wornTicks && off === 0)) { ok = false; text = ` 시드 ${seed}: ${play}틱`; }
+    if (m.score[0] + m.score[1] > g0) goals++;
+    }
+    check('지친 골키퍼는 공이 살아 있는 틱에만 쉰다', ok && goals >= 2, `12판, 그동안 골이 난 판 ${goals}${text}`);
+  }
   check('더 많이 차지한 쪽이 언제나 이긴다: 막대와 결과가 어긋난 만남 0', lie === 0 && n >= 2000, `${lie} / ${n}`);
   check(`결과 앞 ${CLB.settleTicks}틱 동안 막대가 서 있고, 이긴 쪽이 적어도 ${CLB.tug.endMin} 만큼 앞선다`, moved === 0 && thin === 0, `움직임 ${moved} · 얇음 ${thin}`);
   const a = T0.shot06; const b = T0.shot16; const u = T0.ultimate06; const v = T0.ultimate16;

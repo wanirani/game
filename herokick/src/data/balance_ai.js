@@ -225,7 +225,8 @@ export const BALANCE_AI = {
     // 힘겨루기 막대가 곧 결과가 되면서(specials/tug.js) 사람의 필살 슛이 세이브를 뚫는 몫이 6.6 → 65% 가 되었다. 예전 빠르기로는 보통의 승점률이 93.5% 이므로
     // 필살기를 덜 자주, 대신 한 번마다 값지게 나오게 했다: 보통 사람 .5 · 컴퓨터 .96 으로 63.0% (400판), 골 4.0 대 3.3, 필살 슛 경기당 4.0 대 3.3번 (전 7.1 대 2.5).
     // .87 · 1.15: 93.5%, .55 · 1.15: 69.0% (골 4.2 대 3.4), .5 · 1.15: 56.3%, .45 · 1.15: 57.0%. 어려움 .56 · .85 는 29% (전 29), 전설 .6 · .75 는 2% (전 1), 쉬움은 전과 같이 모두 이긴다 (100판씩)
-    kiGain: { human: { easy: 0.75, normal: 0.5, hard: 0.56, legend: 0.6 }, ai: { easy: 1, normal: 0.96, hard: 0.85, legend: 0.75 } },
+    // watch = 사람 없는 경기(구경 · 자동 경기)의 두 팀: 맞출 난이도가 없으니 장면이 숨 쉴 만큼만. .96 이면 경기 1분에 느린 틱 228, .6 이면 162 (한도 152 · 경고 182), 필살기 팀마다 10.3번
+    kiGain: { human: { easy: 0.75, normal: 0.5, hard: 0.56, legend: 0.6 }, ai: { easy: 1, normal: 0.96, hard: 0.85, legend: 0.75 }, watch: 0.6 },
     // 필살 슛의 비행과 결과 (PLAY3 2.7). cap = 빠르기 상한 m/s, hidden = 사라짐(vanish)이 숨는 틱, riseTicks = 드롭이 오르는 틱, graze = 스친 상대만 멈추는 틱
     //   way[설정 flightSlow] = 발사에서 만남까지의 실제 틱. 거리와 원형에 상관없이 같다
     //   waySpeed = 그동안 세계 빠르기의 모양: 처음 in(비행의 몫) 동안 inK → 1, 마지막 out 동안 1 → outK, 볼 것이 적은 구간은 free 배, 아래 끝 min
@@ -235,7 +236,7 @@ export const BALANCE_AI = {
     //   skipGap = 앞의 누름에서 이 틱 안의 누름은 연타의 이어짐으로 보고 세지 않는다
     flight: { cap: 34, hidden: 12, riseTicks: 40, graze: 6,
       way: { long: 120, normal: 92, short: 60 }, waySpeed: { in: 0.1, inK: 0.5, out: 0.2, outK: 0.35, free: 2.2, min: 0.05 },
-      split: { long: 36, normal: 36, short: 30 }, resultStop: 12, resultShow: { long: 60, normal: 60, short: 36 }, resultBack: 30, skipBack: 20, resultSlow: 0.22, blockSlow: 0.3, goalSlow: 16, skipFrom: 18, skipGap: 20 },
+      split: { long: 34, normal: 34, short: 30 }, resultStop: 12, resultShow: { long: 60, normal: 60, short: 36 }, resultBack: 30, skipBack: 20, resultSlow: 0.22, blockSlow: 0.3, goalSlow: 16, skipFrom: 18, skipGap: 20 },
     slowGap: 300, // 'defense' · 'shot' 느린 화면은 저마다 이 틱에 한 번만 (PLAY3 2.7)
     // 컴퓨터 팀의 필살 수비 간격 (PLAY3 2.8, 상대가 사람 팀일 때): 난이도별 초에 한 번. 사람이 공을 받은 지 freshTicks 틱이 안 되었으면 쓰지 않는다
     // kickoffTicks: 킥오프 뒤 이만큼은 AI 가 필살기를 쓰지 않는다 (골키퍼의 세이브는 빼고, 2.10)
@@ -390,14 +391,14 @@ export const BALANCE_AI = {
       goalFrom: -3, goalSpan: 28, // pGoal  = clamp((Δ - goalFrom) / goalSpan, 0, 1)
       catchFrom: -2, catchSpan: 18, // pCatch = clamp((catchFrom - Δ) / catchSpan, 0, 1);  pParry = 나머지
       struggleTicks: 48, // 필살 슛 대 필살 세이브: 두드리는 시간 (반반 그림은 빼고)
-      settleTicks: 16, // 그 뒤 막대가 멈춘 채 서 있는 틱: 누가 이겼는지 읽고 나서 결과 글자가 뜬다. 반반 그림 36 + 48 + 16 = 예전의 40 + 60 (만남 전체의 길이는 그대로)
+      settleTicks: 16, // 그 뒤 막대가 멈춘 채 서 있는 틱: 누가 이겼는지 읽고 나서 결과 글자가 뜬다. 반반 그림 34 + 48 + 16 (예전에는 40 + 60)
       quickTicks: 24, // 골키퍼가 필살기 없이 버틸 때의 짧은 정지
       trickArchetypes: ['curve', 'split', 'zigzag', 'vanish'], // 골키퍼가 "읽어야" 하는 속임 슛
       mashPerPress: 1, mashMax: 10, // 48틱에 열 번(초에 12번)까지 센다
       // 힘겨루기 막대 (specials/tug.js): 막대가 곧 결과다. 값은 힘의 점수(scale 점 = 막대의 반), tap · startMax · endMin 은 막대의 몫(반이 1)
       //   even = 이만큼 더해 비슷한 힘의 만남을 가운데로 옮긴다 (궁극기는 앞에서 시작), luck = 그날의 운 ±, tap = 한 번 두드릴 때 옮기는 몫,
       //   startMax = 시작의 끝, endMin = 멈춘 막대가 벌어진 최소, toDelta = 막대의 몫 → Δ (잡았는가 쳐냈는가), spread = 컴퓨터의 어림에 쓰는 흩어짐,
-      //   지친 골키퍼: 힘겨루기 하나마다 wornCut 점씩(wornMax 번까지) 뒤에서 시작하고 wornTicks(세계 틱)마다 하나씩 풀린다
+      //   지친 골키퍼: 힘겨루기 하나마다 wornCut 점씩(wornMax 번까지) 뒤에서 시작하고 wornTicks(공이 살아 있는 틱)마다 하나씩 풀린다
       tug: { even: { shot: 13, ultimate: -22 }, scale: 60, luck: 18, tap: 0.1, startMax: 0.6, endMin: 0.12, toDelta: 36, spread: 30, wornCut: 4, wornMax: 3, wornTicks: 2400 },
       readFailPenalty: 8, // 속임 슛(curve·split·zigzag·vanish)을 못 읽었을 때 G 감소
       goalCarryGkSpeed: 6.0, goalBallKeep: 0.6, // 골키퍼째 골문으로

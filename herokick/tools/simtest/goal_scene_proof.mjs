@@ -563,7 +563,7 @@ if (want.includes('stand')) {
     for (let g = 0; g < 4; g++) {
       const r = await page.evaluate(async () => {
         const hk = window.__hk;
-        await hk.stepUntil((m) => m.phase === 'goal', 6000);
+        for (let k = 0; k < 4 && hk.match.phase !== 'goal' && hk.match.phase !== 'ended'; k++) await hk.stepUntil((m) => m.phase === 'goal' || m.phase === 'ended', 6000);      // 첫 골이 늦게 나는 씨앗도 끝까지 본다
         const m = hk.match;
         if (m.phase !== 'goal') return null;
         const side = m.ball.x > 0 ? 'endR' : 'endL', st = hk.ctx.stage.active.stands;

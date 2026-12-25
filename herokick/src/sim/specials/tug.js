@@ -26,14 +26,22 @@ export const tugLuck = (match, rid) => luckOf(match.rng.sim.s, rid, 0x7196) * T.
 /** 지친 골키퍼가 잃는 힘 (점수). worn = 요즘 치른 힘겨루기 (tugWear 가 쌓고 시간이 지운다) */
 export const tugTired = (worn) => T.wornCut * Math.min(T.wornMax, worn);
 
-/** 그 팀 골키퍼가 지금 얼마나 지쳤는가: 힘겨루기 하나에 1, wornTicks 마다 1씩 풀린다. spx.worn 은 첫 힘겨루기 때 생긴다 (필살기가 없는 경기의 상태는 그대로). */
+/**
+ * 그 팀 골키퍼가 지금 얼마나 지쳤는가: 힘겨루기 하나에 1, 공이 살아 있는 wornTicks 마다 1씩 풀린다. spx.worn[team] = [지친 수, 다음에 풀릴 때까지].
+ * 첫 힘겨루기 때 생긴다 (필살기가 없는 경기의 상태는 그대로). simTick 으로 재지 않는다: 골 장면 동안에도 가서, 화면이 있는 경기와 없는 경기가 갈라진다.
+ */
 export function tugWorn(match, team) {
   const w = match.spx.worn ? match.spx.worn[team] : null;
-  return w ? Math.max(0, w[0] - Math.floor((match.simTick - w[1]) / T.wornTicks)) : 0;
+  return w ? w[0] : 0;
 }
 export function tugWear(match, team) {
   if (!match.spx.worn) match.spx.worn = [null, null];
-  match.spx.worn[team] = [Math.min(T.wornMax, tugWorn(match, team) + 1), match.simTick];
+  match.spx.worn[team] = [Math.min(T.wornMax, tugWorn(match, team) + 1), T.wornTicks];
+}
+/** 경기 중인 세계 틱마다 (index.js updateSpecials) */
+export function tugRest(match) {
+  if (!match.spx.worn || match.phase !== 'play') return;
+  for (const w of match.spx.worn) if (w && w[0] > 0 && --w[1] <= 0) { w[0] -= 1; w[1] = T.wornTicks; }
 }
 
 /** 힘의 차이 Δ(점수, 쏜 쪽이 +)를 막대 −1…1 로. 보통 필살 슛은 비슷한 힘에서 한가운데, 궁극기는 앞에서 시작한다. */

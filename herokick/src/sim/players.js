@@ -115,7 +115,8 @@ function kiScale(match, p) {
   const human = match.teams[team].human >= 0;
   const d = human ? diffs[cfg.difficulty[1 - team]].humanKiGainScale : diffs[cfg.difficulty[team]].kiGainScale;
   const deficit = clamp(match.score[1 - team] - match.score[team], 0, 3);
-  let pace = canSpecial(p) ? BALANCE.special.kiGain[human ? 'human' : 'ai'][cfg.difficulty[human ? 1 - team : team]] : 1;
+  const G = BALANCE.special.kiGain;            // 사람 없는 경기(구경)에는 맞출 난이도가 없다: 두 팀이 같은 느긋한 몫
+  let pace = !canSpecial(p) ? 1 : !human && match.teams[1 - team].human < 0 ? G.watch : G[human ? 'human' : 'ai'][cfg.difficulty[human ? 1 - team : team]];
   if (p.isGK && pace > 1) pace = 1;            // 늘려 주는 몫은 필드 영웅만. 골키퍼까지 늘리면 잘 찬 보통 슛을 필살 세이브로 더 자주 막는다
   return cfg.options.kiSpeed * d * pace * KI.comeback.scaleByDeficit[deficit];
 }

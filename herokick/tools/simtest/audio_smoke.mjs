@@ -483,6 +483,28 @@ await guard('발소리의 몫', async () => {
   audio.dispose();
 });
 
+// 필살 슛의 비행 → 고요 → 만남의 한 방 → 결과. 표본 경기에 필살 세이브가 나온다는 보장이 없어(기력 배율을 고치면 사라진다) 차례를 지어 흘린다
+await guard('만남의 한 방', async () => {
+  const audio = new AudioSys(makeCtx());
+  await audio.unlock();
+  const { getSpecial } = await import(pathToFileURL(path.join(ROOT, 'src/data/index.js')).href);
+  const save = getSpecial('eternal_pyramid');
+  const m = { ...matchAI, phase: 'play', tick: 1000, clash: null, ball: { ...matchAI.ball, mode: 'special', sp: { stage: 'fly', element: 'water', id: 'great_wave', by: 1 } } };
+  audio.begin(m);
+  const play = audio.play; const heard = [];
+  audio.play = function (name, o) { heard.push(name); return play.call(this, name, o); };
+  const run = (over) => { Object.assign(m, over); audio.sync(m, 1, {}); audio.ac.advance(1 / 60); };
+  audio.onEvent({ ...baseEvent('flight', EVENT_TYPES.flight, 0), phase: 'start', ticks: 40 }, m);
+  for (let t = 0; t < 40; t++) run({ tick: 1000 + t });
+  if (!heard.includes('sp_rise') || heard.includes('clash')) fail('만남의 한 방: 비행 동안의 소리가 틀림 ' + heard.join(' '));
+  const clash = { stage: 'struggle', shooter: 1, gk: 5, shotId: 'great_wave', saveId: save.id, t: 0, len: 98, split: 34, mash: [0, 0], bar: 0, result: null, delta: null };
+  for (let t = 0; t < 98; t++) run({ tick: 1040 + t, clash: { ...clash, t } });
+  run({ tick: 1138, clash: { ...clash, t: 98, stage: 'result', result: 'catch', delta: -5 } });
+  const n = heard.filter((x) => x === 'clash').length;
+  if (n !== 1) fail(`만남의 한 방: 반반 그림이 걷힐 때 한 번이어야 하는데 ${n}번`);
+  audio.dispose();
+});
+
 // match 없이 (메뉴 · 실험실에서 사건이 올 수는 없지만, 처리기가 match 를 함부로 읽지 않는지)
 await guard('풀림 · match 없음', async () => {
   const audio = new AudioSys(makeCtx());
