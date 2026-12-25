@@ -1,0 +1,16 @@
+--- a/src/v2/game/films4.js
++++ b/src/v2/game/films4.js
+@@ -88,9 +88,11 @@
+     if (up) return 'keep'; const w = d.sc.people.byId('bran'), q = body(d, 'bran') ?? b, A = d.sc.sim.ally, on = !!w && w.on, called = !on && !!A && A.on && A.who === 'bran', l = Math.hypot(q.x - k.x, q.z - k.z) || 1, ox = q.x, oz = q.z; let fx = (k.x - q.x) / l, fz = (k.z - q.z) / l;
+     const put = (x, z) => { if (lead) d.mark(x, z, k.x, k.z); else if (on) { d.host._place(w, x, z); w.put = true; } else if (called) { const gy = groundAt(d.sc.W, x, z, k.y + 60); A.x = x; A.z = z; if (Number.isFinite(gy)) A.y = gy; const T = d.sc.people.stood; T.x = x; T.y = A.y; T.z = z; T.n = 1; } };   // (the called one stands where the stairs let him, now and then two steps off: under the cut he comes up to the man)
+     const free = (x, z) => { const gy = groundAt(d.sc.W, x, z, k.y + 60); return Number.isFinite(gy) && Math.abs(gy - k.y) < 44 && d._stand(h, x, z, { y: gy, p: w }); }, look = (gx, gz) => both(d, body(d, 'bran') ?? b, k, { dist: 215, up: 2, at: 26, not: [-gz, gx] }), left = (Q, gx, gz) => (Q[0][0] - k.x) * -gz + (Q[0][2] - k.z) * gx > 0;
+-    if (l > 54) put(k.x - fx * 52, k.z - fz * 52); let P = look(fx, fz);
++    // on the corridor's stairs he stood one step over the man and his fist hung in the air above the bent head: beside him, on the man's own step, when there is room
++    const even = (x, z) => Math.abs(groundAt(d.sc.W, x, z, k.y + 60) - k.y) < 9; let beside = false; if (!even(k.x - fx * 52, k.z - fz * 52)) for (const gx of fx < 0 ? [-1, 1] : [1, -1]) if (even(k.x - gx * 52, k.z) && free(k.x - gx * 52, k.z)) { fx = gx; fz = 0; beside = true; break; }
++    if (l > 54 || beside) put(k.x - fx * 52, k.z - fz * 52); let P = look(fx, fz);
+     // only his shield side is free for the eye, as at the end of the corridor: the shield would hide the kneeling man. Then he goes round to the man's other side, and the same eye sees his bare hand
+-    if (P && (on || called || lead) && left(P, fx, fz) && free(k.x + fx * 52, k.z + fz * 52)) { put(k.x + fx * 52, k.z + fz * 52); const Q = look(-fx, -fz); if (Q && !left(Q, -fx, -fz)) { P = Q; fx = -fx; fz = -fz; } else put(l > 54 ? k.x - fx * 52 : ox, l > 54 ? k.z - fz * 52 : oz); }
++    if (P && (on || called || lead) && left(P, fx, fz) && free(k.x + fx * 52, k.z + fz * 52)) { put(k.x + fx * 52, k.z + fz * 52); const Q = look(-fx, -fz); if (Q && !left(Q, -fx, -fz)) { P = Q; fx = -fx; fz = -fz; } else put(l > 54 || beside ? k.x - fx * 52 : ox, l > 54 || beside ? k.z - fz * 52 : oz); }
+     up = P !== null; if (w) { w.face = { x: k.x, z: k.z }; w.a3.dx = w.hx = fx; w.a3.dz = w.hz = fz; } if (called) { A.dirX = fx; A.dirZ = fz; const T = d.sc.people.stood; T.face[0] = fx; T.face[1] = fz; const a3 = d.sc.ally?.body.a3; if (a3) { a3.dx = fx; a3.dz = fz; } } if (P) P[4] = lead ? { see: [k.x, k.z], hero: 'give_rest' } : { see: [k.x, k.z], act: { bran: 'give_rest' } }; return P;
+   };
+   if (!lead && Math.hypot(h.x - k.x, h.z - k.z) < 150 && !d.sc.sim.enemies.some((e) => e.active && !e.dead && e !== k.e && e.state !== 'dead')) {

@@ -1,0 +1,11 @@
+--- a/src/v2/game/index.js
++++ b/src/v2/game/index.js
+@@ -1048,7 +1048,7 @@
+         const h = sc.sim.hero, dx = h.dirX ?? h.facing ?? 1, dz = h.dirZ ?? 0;
+         if (name === 'dash') sc._fxp('move.dash', h.x, h.y, h.z, dx, dz, 1, false);
+         else if (name === 'jump') sc._fxp('move.jump', h.x, h.y, h.z, dx, dz, 1, false);
+-        else if (name === 'land') { const hard = sc._fallV < -900; sc._fxp('move.land', h.x, h.y, h.z, dx, dz, hard ? 1.4 : 0.8, hard); if (hard) { snd('move.land_heavy', h); sc.fx?.feel.addTrauma(0.08); } }
++        else if (name === 'land') { const own = h.move?.snd === 'bran.land', hard = own || sc._fallV < -900; sc._fxp('move.land', h.x, h.y, h.z, dx, dz, own ? 2.6 : hard ? 1.4 : 0.8, hard); if (hard) { snd('move.land_heavy', h); sc.fx?.feel.addTrauma(0.08); } }
+         else if (name === 'swing') { try { feel.swing('blunt', 'M', sc._actE ?? null); } catch { /* no audio */ } sc._actE = null; }
+         else if (name === 'cast') { snd('enemy.mage.chant', sc._actE ?? null); sc._actE = null; }
+         else if (name === 'parry') { sc._strike('whip', 'armor', 'H', FLAG.parry, h.x + dx * 46, h.y + 58, h.z + dz * 46, dx, dz); if (!(sc.sim.time - sc._parryT < 0.9 && sc.sim.time >= sc._parryT)) { sc._parryT = sc.sim.time; sc.hud.callout?.(h.x + dx * 30, h.y + 118, h.z + dz * 30, '튕겨냄', 'parry'); } }
