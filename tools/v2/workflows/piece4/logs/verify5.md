@@ -16,8 +16,8 @@ No fault that stops the story, loses a save or leaves two heroes was found. The 
 - TOOL, not game: tools/v2/chapter5_play.mjs should plan its way again after a fall (P-b).
 
 ## PASSED
-LOOK: twelve places beside app 1 (9 better, 3 equal, none worse); all Bran's moves; the change; the great blow in the corridor, in five places of the arena, on phone2, pad fades and is back; blows of chapters 1, 4, 5 round the count; new words whole on fold_open and phone2; stairs, card, road smoke, landing dust, corpse clouds.
-PLAY: honest touch bot from card to card, Bran played, 107 beats, 40.7 min, failed 0, page errors 0; balance equal to app 1; eleven saves of app 1 open rightly; the change, corridor and captain under many thumbs, falls, closed app, dark screen: always one Bran, one hunter.
+LOOK: thirteen pictures beside app 1 (10 better, 3 equal, none worse); all Bran's moves; the change; the great blow in the corridor, in five places of the arena, on phone2, pad fades and is back; blows of chapters 1, 4, 5 round the count; new words whole on fold_open and phone2; stairs, card, road smoke, landing dust, corpse clouds.
+PLAY: honest touch bot from card to card, Bran played, 107 beats, 40.7 min, failed 0, page errors 0; balance equal to app 1; eleven saves of app 1 open rightly; the change, corridor and captain under many thumbs, falls, closed app, dark screen: always one Bran, one hunter; six older apps' saves ok; Bern, Loren, Markus in a copy of the live src of 01:30: won 100 %, same time, Markus costs 21 % of the health instead of 15 on purpose. The one odd row (attack and jump after a fall with the shield held) was played again four times by PLAY (play/h7.log): every press answers.
 
 ## NOT TESTED
 A real phone (heat, speed, sound by ear); Bern's relief on the glass; grave ghost's blow in strips; Kael's whip on plate on the glass (code unchanged); Loren's breath as smoke; whole chapter after the mends of the last hour (only Loren to the captain's kneeling was run); difficulties other than normal.

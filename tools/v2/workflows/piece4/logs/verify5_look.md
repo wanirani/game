@@ -51,3 +51,4 @@
 - 01:20 The mended state on phone2, rows ev6_loren to ev6_gareth_kneel, 24 pictures (look/mk7.jpg): nothing failed, no page error; Loren and Markus with Bran's hand on them; every line whole. Item c, the others (Rolf, Ian, Dit; Bran called): his hand comes down within the page (2.5 s), at 0.8 s he still stands upright, exactly as in app 1 (look/mk9.jpg). Bern's relief not looked at.
 - 01:21 Bern's relief: the row tool passes it without a picture: NOT SEEN with this session's eyes. Chain talk, rail, first voice, Loren's page: whole.
 - 01:21 LOOK done; waits for PLAY's second half, then logs/verify5.md.
+- 01:37 LOOK closed; logs/verify5.md written; scratch tree and beat folders removed, the sheets named above stay in /tmp/claude-0/v4/verify5/look.
