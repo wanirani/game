@@ -218,7 +218,7 @@ export default class V2Game extends Scene {
   /** the screen went dark or the phone was turned upright (src/core/game.js calls it): a fight waits in the pause menu until he is back. Where nobody is near he simply goes on; a talk, a film, a journey and a load are left alone */
   autoPause() {
     const H = this.host; if (H === null || this.hud === null || this.hud.modal || !this.hud.openPause) return;
-    const why = H._travelBlock(); if (why === 'fight' || (why === null && this.state.boss !== null)) this._pause();
+    const why = H._travelBlock(false); if (why === 'fight' || (why === null && this.state.boss !== null)) this._pause();
   }
   /** ESC / START / the pause button: the pause menu (resume, settings, new buttons <-> old pad, leave) */
   _pause() {

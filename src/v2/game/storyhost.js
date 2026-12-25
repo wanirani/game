@@ -149,9 +149,9 @@ export class StoryHost {
     return null;
   }
   /** why he cannot leave now: 'fight' (an enemy is awake close by) | 'busy' (the story, a load, a crossing, a fall) | null */
-  _travelBlock() {
+  _travelBlock(bell = true) {   // bell false = whatever the queen does with the bell of her hall (index.js autoPause)
     const sc = this.sc, h = sc.sim?.hero;
-    if (!sc.ready || !h || h.dead || sc._go || sc.xing || sc.area?.test || this.ended || this.st.busy || this.locks() || sc.ch.bellHeld()) return 'busy';
+    if (!sc.ready || !h || h.dead || sc._go || sc.xing || sc.area?.test || this.ended || this.st.busy || this.locks() || (bell && sc.ch.bellHeld())) return 'busy';
     return sc.people.calm ? null : 'fight';
   }
   /** the bell is rung and he is on his way: the scene's own short fade, the area at that bell's spawn. -> false = refused, nothing changed */

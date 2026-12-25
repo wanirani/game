@@ -26,6 +26,10 @@ try {
     const m = await resume(); await G.run(30); const c = await now(); ok(m === null && c.t > b.t + 0.3, `${id}: 「이어하기」: the fight goes on (${(c.t - b.t).toFixed(2)} s in half a second)`);
     await ev(() => window.__v2.scene._pause()); const e = await dark(); ok(e.before === 'pause' && e.back === 'pause', `${id}: dark while the menu is open: one menu (${JSON.stringify(e)})`); await resume();
   }
+  // the queen's first act: she holds the bell of her hall (chapter.js bellHeld), and the fight waits all the same
+  await G.boot(save('', 'queen')); await G.run(30); await ev(() => { const q = window.__v2.scene.ch._queen(); if (q) window.__c4.put(q.x, q.z, 150, 330); }); await G.run(60); await G.settle();
+  { const held = await ev(() => window.__v2.scene.ch.bellHeld()), d = await dark(), a = await now(); await G.run(60); const b = await now();
+    ok(held && d.off === 'pause' && d.back === 'pause' && a.t === b.t && a.hp === b.hp, `queen, first act (her bell is held: ${held}): dark in the fight: ${JSON.stringify(d)}`); if (OUT) await G.page.screenshot({ path: `${OUT}/queen.jpg`, type: 'jpeg', quality: 85 }); await resume(); }
   // the phone turned upright in a fight, and back: the loop of the game itself (src/core/game.js)
   await G.boot(save('', 'grave')); await G.run(30);
   if (await fight()) {
