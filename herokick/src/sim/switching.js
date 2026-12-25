@@ -296,13 +296,19 @@ export function autoSwitch(match) {
       continue;
     }
     if (mode === 'legacy' || ours || T.ctrl < 0) continue;
+    // 우리 필살 슛이 날아가는 동안에는 찬 선수를 그대로 쥔다: 공이 지나친 동료에게 넘겼더니 결과가 난 뒤 내 선수가 화면 밖 멀리에 있었다.
+    // 결과를 보여 주는 느린 동안(spx.show) 아래의 규칙이 공에 가까운 동료를 고른다
+    if (b.mode === 'special' && b.sp && b.sp.by >= 0 && match.players[b.sp.by].team === team) continue;
     // 우리 패스가 알려진 동료에게 날아가는 중이거나, 사람이 찬 패스 · 크로스를 넘겨받은 선수가 공을 기다리는 중:
     // 받는 틱의 공 주인 규칙에 맡긴다 (빈 곳 패스 · 구역 크로스여도 차는 선수에게 되돌리지 않는다)
     const pass = b.mode === 'free' ? b.pass : null;
     const ourPass = !!pass && pass.from >= 0 && match.players[pass.from].team === team;
     if (ourPass && (pass.to >= 0 || match.simTick <= T.swHoldUntil)) continue;
     const oppStruck = !!pass && !ourPass && pass.from >= 0 && pass.tick === match.simTick;
-    if (!oppStruck && !evalTick) continue;
+    // 필살 슛의 결과가 막 났다 · 카메라가 막 돌아온다: 공에 가장 먼저 닿는 동료를 바로 쥔다 (제 속도로 돌아올 때 내 선수가 공 곁에 있게)
+    const show = match.spx ? match.spx.show : null;
+    const verdict = !!show && (match.simTick - show.from <= 2 || Math.abs(show.until - match.simTick - BALANCE.special.flight.resultBack) <= 1);
+    if (!oppStruck && !verdict && !evalTick) continue;
     const S = mode === 'auto' ? 'auto' : 'semi';
     T.swNext = match.simTick + SW.evalEvery[S];
     const n = claimRank(match, team, RANK);
@@ -312,17 +318,19 @@ export function autoSwitch(match) {
     const curOut = !switchable(cur, team) || spent(cur);
     const curFree = cur.state === 'idle' || cur.state === 'move';
     if (!curFree && !curOut) continue;                  // 행동 중이면 끝날 때까지 기다린다
-    if (!curOut && (cur.cmd.a || cur.cmd.b || cur.cmd.s)) continue;   // 버튼을 누르고 있다
+    if (!curOut && !verdict && (cur.cmd.a || cur.cmd.b || cur.cmd.s)) continue;   // 버튼을 누르고 있다 (결과가 난 틱의 누름은 연타의 남은 손가락이다)
     const best = match.players[RANK[0].id];
     if (best.id === cur.id) continue;
-    if (best.id === T.swPrev && match.simTick - T.swPrevAt < PING_PONG_TICKS) continue;
+    if (!verdict && best.id === T.swPrev && match.simTick - T.swPrevAt < PING_PONG_TICKS) continue;
     const curT = curClaim(RANK, n, cur.id);
     const gainT = curT - RANK[0].t;
     let why; let gain; let cd;
-    if (owner) {
+    if (owner && !verdict) {
       if (!curOut && engaged(match, cur, owner)) continue;
       why = 'defence'; gain = SW.defGain[S]; cd = SW.defCooldown[S];
       if (T.swCd > 0) continue;
+    } else if (verdict) {
+      why = 'loose'; gain = 1; cd = SW.looseCooldown[S];
     } else if (oppStruck) {
       why = 'intercept'; gain = SW.interceptGain[S]; cd = SW.looseCooldown[S];
     } else {
@@ -331,7 +339,7 @@ export function autoSwitch(match) {
       if (T.swCd > 0) continue;
     }
     if (!(gainT >= gain)) continue;
-    if (!curOut && why !== 'intercept' && curT <= SW.keepWithin[why][S]) continue;   // 지금 선수도 곧 닿는다
+    if (!curOut && !verdict && why !== 'intercept' && curT <= SW.keepWithin[why][S]) continue;   // 지금 선수도 곧 닿는다
     if (doSwitch(match, team, best.id, true, why)) T.swCd = cd;
   }
 }

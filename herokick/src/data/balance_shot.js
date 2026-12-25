@@ -247,7 +247,7 @@ export const BALANCE_SHOT = {
     parry: { speedMin: 8, speedMax: 14, upMin: 4, upMax: 7, sideJitter: 0.5236 },
     diveRecoverTicks: 20, // 다이빙 뒤 일어나는 시간(리바운드 기회)
     rush: { carrierDist: 9, gkBallDist: 7, maxOut: 5.5, smotherRange: 1.0 },
-    hold: { minTicks: 30, maxTicks: 90, hardMaxTicks: 180, backPassMaxTicks: 60 },
+    hold: { minTicks: 30, maxTicks: 90, hardMaxTicks: 180, backPassMaxTicks: 60, calmTicks: 30 },   // calmTicks: 필살 슛을 잡은 뒤 이만큼은 사람의 던지기 · 차기를 받지 않는다 (연타의 끝이 공을 흘리지 않게)
     throwBall: { maxDist: 14, speed: 13 },
     punt: { angle: 0.6981, minDist: 18, maxDist: 30, speedMax: 24 }, // 띄우는 킥 공통식으로 속도 계산
     openRadius: 4.0, // 이 안에 상대가 없으면 "비어 있음"

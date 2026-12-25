@@ -466,6 +466,23 @@ for (const [label, match, muted] of [['풀림 · 관전', matchAI, false], ['풀
   });
 }
 
+// 발소리의 몫: 사람이 모는 선수도 한 초에 아홉 걸음까지만 울린다. 표본 경기에 열 걸음이 한 초에 몰린다는 보장이 없어(sim 을 고치면
+// 표본 경기가 바뀐다) 여기서 한자리에 몰아 흘린다
+await guard('발소리의 몫', async () => {
+  const audio = new AudioSys(makeCtx());
+  await audio.unlock();
+  audio.begin(matchHuman);
+  const play = audio.play; let rung = 0;
+  audio.play = function (name, o) { if (name.startsWith('step')) rung++; return play.call(this, name, o); };
+  const step = { ...baseEvent('step', EVENT_TYPES.step, 0), by: matchHuman.teams[0].ctrl, surface: '' };
+  for (let i = 0; i < 14; i++) audio.onEvent({ ...step }, matchHuman);
+  if (rung !== 9) fail(`발소리의 몫: 한 초에 열네 걸음 가운데 ${rung} 걸음이 울림 (아홉이어야 함)`);
+  audio.ac.advance(1.2); pumpTimers();
+  audio.onEvent({ ...step }, matchHuman);
+  if (rung !== 10) fail('발소리의 몫: 한 초가 지난 뒤의 걸음이 울리지 않음');
+  audio.dispose();
+});
+
 // match 없이 (메뉴 · 실험실에서 사건이 올 수는 없지만, 처리기가 match 를 함부로 읽지 않는지)
 await guard('풀림 · match 없음', async () => {
   const audio = new AudioSys(makeCtx());

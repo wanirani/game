@@ -34,6 +34,8 @@ const WALK_SPEED = 1.5;                // 시간 정지의 걷기 (m/s, 그림 �
 // 우연히 카메라 앞에 선 선수가 화면 절반을 덮어 4박자(BRIEF 5.1)가 안 보였다. 주인공(시전자 · 공 가진 선수 · 격돌의 둘 · 연출 중)은 빼고.
 // 중계 카메라는 언제나 이보다 멀다. 샷의 주인공은 2.3 m 넘게 떨어져 있다 (20.10절 low 2.7 m · dolly 3 m).
 const CAM_NEAR = 1.8;
+const WAY_NEAR = 3.2;                  // 필살 슛의 카메라 앞에서는 이 거리까지: 등이나 모자가 차는 선수와 공을 덮지 않게 (한 번 걷으면 0.6 m 더 멀어질 때까지)
+const VEIL = Object.freeze({ alpha: 0.22, body: 0.95, ball: 0.7, keep: 0.25, till: 18, out: 7, back: 4 });      // 준비 동작에서 차는 선수(body) · 발밑의 공(ball)을 이만큼(m) 안에서 가린 선수의 진하기. till = 발사 뒤 이 틱까지, out · back = 1초에 변하는 양
 const CAM_NEAR_TOP = 0.5;              // 카메라가 키 + 이만큼보다 높으면 내려다보는 샷이라 가리지 않는다
 // 낮은 fps 의 판정: 지난 프레임들의 평균(1/8 씩 따라감)이 lowFpsAt 아래로 내려가면 켜고, 이만큼 넘어서야 끈다 (경계에서 껐다 켰다 하지 않게)
 const FPS_OFF = 40;
@@ -389,6 +391,7 @@ export class Chars {
       return a;
     });
     this.prepared = [];
+    this._veilCold = true;
     this.markers.begin(match, names);
     this.ballView.attach(parent, stage && stage.groups ? stage.groups.markers : null);
     this.ballView.setQuality(q);
@@ -600,18 +603,53 @@ export class Chars {
     root.position.y += anim.align.y;
     root.position.z += anim.align.z;
     root.visible = !anim.hidden && !this._blocksCamera(a, p, match, x, z);
+    this._veil(a, p, match, x, z, frame.dt || 0);
     a.setInvBlink(!!p.inv && !(a.generic && (p.state === 'emote' || match.phase === 'goal')), this.time);
     if (mo && root.visible) mo.post();
     root.updateMatrixWorld(true);
     a.topY = this._headTop(a);
   }
 
+  /** 필살 슛의 준비 동작에서 차는 선수나 발밑의 공 앞에 선 선수는 비친다: 붙어 막던 상대의 등이 '누가 어떻게 차나' 를 통째로 가렸다 */
+  _veil(a, p, match, x, z, dt) {
+    const w = this.ctx.camera ? this.ctx.camera.way : null, c = this._camPos;
+    let want = 1;
+    if (w && w.age < VEIL.till && w.res < 0 && this._camOk && p.id !== w.by && !p.isGK && p.state !== 'special') {
+      const k = match.players[w.by], B = this.ball.position, more = a.ghost < 1 ? VEIL.keep : 0;
+      for (let i = 0; i < 2; i++) {
+        const tx = (i ? B.x : k.x) - c.x, tz = (i ? B.z : k.z) - c.z, L = Math.hypot(tx, tz) || 1;
+        const t = ((x - c.x) * tx + (z - c.z) * tz) / L;
+        if (t > 0.3 && t < L - 0.1 && Math.abs((x - c.x) * tz - (z - c.z) * tx) / t < (i ? VEIL.ball : VEIL.body) + more) want = VEIL.alpha;
+      }
+    }
+    if (a.ghost === want) return;
+    a.setGhost(want < 1 ? Math.max(want, a.ghost - dt * VEIL.out) : Math.min(1, a.ghost + dt * VEIL.back));
+  }
+
+  /** 비치는 몸의 셰이더를 첫 그림 때 미리 짠다: 필살기가 처음 나올 때 멈칫하지 않게. 필살기가 없는 경기(도전 모드)는 쓰지 않는다 */
+  _warmVeil(stage) {
+    this._veilCold = false;
+    if (!stage.precompile || this.match.cfg.options.mySlot !== undefined) return;
+    const seen = new Set();
+    for (const a of this.actors) {
+      const kind = a.generic ? 1 : a.placeholder ? 2 : 0;
+      if (seen.has(kind)) continue;
+      seen.add(kind);
+      a.setGhost(0.5); stage.precompile(a.root); a.setGhost(1);
+    }
+  }
+
   /** 지난 프레임의 카메라가 이 선수 몸 바로 앞에 있고 이 선수가 장면의 주인공이 아니면 true (CAM_NEAR) */
   _blocksCamera(a, p, match, x, z) {
     if (!this._camOk) return false;
-    const c = this._camPos;
+    const c = this._camPos, dx = x - c.x, dz = z - c.z;
+    const w = this.ctx.camera ? this.ctx.camera.way : null;
+    if (w && w.res < 0 && p.id !== w.by && !p.isGK && p.state !== 'special') {
+      const r = WAY_NEAR + (a.offWay ? 0.6 : 0);
+      a.offWay = dx * dx + dz * dz < r * r;
+      if (a.offWay) return true;
+    } else if (!w) a.offWay = false;
     if (c.y > a.height + CAM_NEAR_TOP) return false;
-    const dx = x - c.x, dz = z - c.z;
     if (dx * dx + dz * dz > CAM_NEAR * CAM_NEAR) return false;
     if (p.state === 'special' || p.id === match.ball.owner || this.cines.has(p.id)) return false;
     const cl = match.clash;
@@ -751,6 +789,7 @@ export class Chars {
       }
     }
     this._smoothBall(b, pos, frame);
+    this._bigStop(match, pos, frame.dt || 0);
     const element = b.mode === 'special' && b.sp ? b.sp.element : null;
     let elementColor = null;
     if (element) { const info = BALANCE.fx.elements[element]; elementColor = info ? info.glow || info.primary : null; }
@@ -759,11 +798,27 @@ export class Chars {
     this.ball.updateMatrixWorld(true);
   }
 
+  /** 거대한 공의 만남: 공의 가운데가 아니라 겉이 골키퍼의 손에 닿게 그림만 물린다 (그대로 두면 골키퍼가 공 속에 들어가 보이지 않는다) */
+  _bigStop(m, pos, dt) {
+    const C = this.ctx.camera, w = C ? C.way : null, b = m.ball, k = b.scale || 1;
+    let want = 0;
+    if (w && m.clash && m.clash.stage !== 'result' && b.sp && k > 2) {
+      const g = m.players[m.clash.gk];
+      if (g) want = Math.max(0, BALANCE.ball.radius * k + 0.5 - ((g.x - pos.x) * w.fx + (g.z - pos.z) * w.fz));
+    }
+    this._stop = want + ((this._stop || 0) - want) * Math.exp(-dt * 9);
+    if (!w || this._stop < 0.01) { this._stop = 0; return; }
+    pos.x -= w.fx * this._stop; pos.z -= w.fz * this._stop;
+  }
+
   /** 필살 슛의 카메라에서 공을 맨 앞에 그릴 때인가: 나는 동안은 앞을 지나는 선수, 만남 내내, 결과에서는 골문에 들기 전과 카메라를 보고 선 골키퍼의 품 */
   _ballBehind(c) {
     const C = this.ctx.camera, w = C ? C.way : null, m = this.match, b = m.ball;
-    if (!w || w.age < 0 || !b || b.hidden) return false;
-    const B = this.ball.position, dx = B.x - c.x, dz = B.z - c.z, L2 = dx * dx + dz * dz || 1, L = Math.sqrt(L2);
+    if (!w || !b || b.hidden) return false;
+    const B = this.ball.position;
+    if (w.age < 0) { const p = m.players[w.by]; return !!p && !m.cine && B.y < 0.8 && Math.hypot(p.x - B.x, p.z - B.z) < 1.3; }      // 준비 동작: 차는 선수의 다리 뒤에 있는 발밑의 공
+    if (w.age < 18 && !m.clash) return true;                                                  // 막 떠난 공: 찬 선수의 팔다리에 가리지 않는다
+    const dx = B.x - c.x, dz = B.z - c.z, L2 = dx * dx + dz * dz || 1, L = Math.sqrt(L2);
     if (m.clash && m.clash.stage !== 'result') return true;                                  // 만남의 주인공: 벽 · 문 · 방패 같은 세이브의 모습보다 앞에 그린다
     if (w.res >= 0) {
       if (w.res >= 90) return false;
@@ -771,6 +826,7 @@ export class Chars {
       return k ? (Math.sin(k.yaw) * dx + Math.cos(k.yaw) * dz) / L < -0.25 : !!b.sp || Math.abs(b.x) < BALANCE.field.halfLength;
     }
     if (!b.sp || b.sp.stage !== 'fly') return false;
+    for (const e of m.ents) if (e.type === 'sweeper') return true;                            // 뒤쫓는 독수리 · 용 · 검은 비치면서도 깊이를 적는다: 공이 그 모양대로 잘려 사라지지 않게
     for (const p of m.players) {
       if (p.state === 'out') continue;
       const t = ((p.x - c.x) * dx + (p.z - c.z) * dz) / L2;
@@ -800,6 +856,7 @@ export class Chars {
     // 카메라는 sync 에서 자리를 잡았다 (모듈 차례: sync 모두 → update 모두) — 공의 크기와 띠는 그 뒤에 맞춘다
     const st = this.ctx.stage, cam = st && st.camera, H = st && st.size ? st.size.h : 720;
     if (cam && this.match) {
+      if (this._veilCold) this._warmVeil(st);
       this.ballView.fit(cam, H, d);
       this.ballView.ghost(this._ballClear(cam.position), d);
       this.ballView.seeThrough(this.ballView.alpha === 1 && this._ballBehind(cam.position));

@@ -14,8 +14,8 @@ const F = BALANCE.field;
 /** 거리 · 높이 m, 화각 도, 틱 = 실제 틱. back · sides = 차는 모습은 옆에서 (등 뒤에서 보면 공이 몸에 가려 언제 찼는지 모른다), aim = 차기 전에 보는 점 (골문까지의 몫: 차는 선수가 화면의 왼쪽 · 오른쪽 4분의 1 안쪽에 서고 스틱과 단추 뒤로 들어가지 않게), back → endBack = 비행 동안 공 뒤의 거리, meetBack = 만남, sides · ends = 옆으로 비킨 거리의 후보 (+ 는 경기 카메라가 서 있는 쪽).
  *  far = 경기장 건너편에서 찍을 때의 값: 거기서 보면 골문이 왼쪽 · 오른쪽을 바꾼다. 비행의 절반 넘게 공이 가릴 때만 건너간다. cross = 비행 중에 반대쪽으로 넘어가는 값 */
 export const WAY = Object.freeze({
-  back: 2.4, endBack: 7.0, meetBack: 5.6, sides: [5.4, 4.6, 3.6, -5.4, -4.2], aim: 0.09, heights: [2.3, 3.4], ends: [1.7, 3.2, 4.4, -1.7, -3.2, -4.4], far: 7, cross: 6, fov: 42, fovMax: 66,
-  big: { near: 6.2, wide: 18, back: 9.5, endBack: 11, meetBack: 9.5, heights: [3.8, 4.8] },
+  back: 2.4, endBack: 7.0, meetBack: 5.6, sides: [5.4, 4.6, 3.6, -5.4, -4.2], aim: 0.09, aimMax: 0.9, heights: [2.3, 3.4], ends: [1.7, 3.2, 4.4, -1.7, -3.2, -4.4], far: 7, cross: 6, fov: 42, fovMax: 66,
+  big: { near: 6.2, wide: 18, back: 9.5, endBack: 10, meetBack: 2.2, heights: [3.8, 4.8], ends: [6.0, 7.2, 4.8, -6.0, -7.2], meetSide: 9.4 },      // 집채만 한 공: 만남은 옆에서 (공 · 골키퍼가 나란히 서게). 뒤에서 보면 공이 골키퍼를 통째로 덮는다
   settle: 20, join: 16, joinFar: 40,     // 컷인 뒤 · 준비 동작에서 이 자리로 옮겨 오는 틱. joinFar = 소환물을 찍던 먼 자리에서 발사와 함께 올 때 (16 이면 한 틱에 1.1 m 를 날아 눈이 놓친다)
   keep: 8, follow: 34, meetIn: 26,       // 발사 뒤 이만큼 머물렀다가 follow 에 걸쳐 공을 따라나선다 · 만남에 다가서는 틱
   glide: 0.019,                          // 비행 동안 공이 화면에서 한 틱에 움직이는 몫의 한도 (화각에 견준 각. 1000x609 에서 13 px 쯤 = 눈이 따라가는 빠르기). 넘치는 만큼은 카메라가 공과 함께 돈다
@@ -46,16 +46,16 @@ export function makeWay(match, by, ex, ez, { advance = 0, big = false } = {}) {
   const G = big ? WAY.big : WAY;
   const s = {
     way: true, by, team: p.team, aspect: 16 / 9, pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: WAY.fov, fovW: WAY.fov, lift: 0,
-    sx, sz, ex: gx, ez: gz, fx, fz, lx, lz, D: l, near: G.near || G.back, back: G.back, endBack: G.endBack, meetBack: G.meetBack, heights: G.heights,
+    sx, sz, ex: gx, ez: gz, fx, fz, lx, lz, D: l, near: G.near || G.back, back: G.back, endBack: G.endBack, meetBack: G.meetBack, heights: G.heights, ends: G.ends || WAY.ends, meetSide: G.meetSide || 0,
     side: WAY.sides[0], h: G.heights[0], end: NaN, h2: NaN,
     age: -1, meet: -1, res: -1, ox: NaN, oy: NaN, gone: 0, shown: false, up: 0, toBall: 0, hold: new THREE.Vector3(), dirX: 0, dirZ: 0, gk: null,
   };
   pick(s, match, WAY.sides, false, null);
-  pick(s, match, WAY.ends, true, null);
+  pick(s, match, s.ends, true, null);
   return s;
 }
 
-export function rePick(s, match, path) { pick(s, match, WAY.ends, true, path); }
+export function rePick(s, match, path) { pick(s, match, s.ends, true, path); }
 
 /** 결과가 났다: 보는 방향은 그대로 두고 물러나기 시작한다. gk = 공을 막은 선수(없으면 null) */
 export function resultWay(s, gk) {
@@ -121,13 +121,14 @@ function pose(s, bx, by, bz, gate, meet) {
   const k = Math.max(smooth(along / Math.max(2, s.D - 1)) * gate, meet);
   const from = s.near === s.back ? s.back : lerp(s.near, s.back, smooth(s.age / WAY.big.wide));      // 거대한 공: 차는 모습은 가까이, 공이 부푸는 만큼 물러난다
   const back = lerp(lerp(from, s.endBack, k), s.meetBack, meet) + s.up * 0.9;
-  const sd = lerp(s.side, Number.isFinite(s.end) ? s.end : s.side * 0.7, k);
+  const sd0 = lerp(s.side, Number.isFinite(s.end) ? s.end : s.side * 0.7, k), sd = s.meetSide ? lerp(sd0, s.meetSide * (sd0 < 0 ? -1 : 1), meet) : sd0;
   s.pos.x = inX(lerp(s.sx, s.ex, k) - s.fx * back + s.lx * sd);
   s.pos.z = inZ(lerp(s.sz, s.ez, k) - s.fz * back + s.lz * sd);
   s.pos.y = lerp(s.h, Number.isFinite(s.h2) ? s.h2 : s.h, k) - 0.5 * meet + s.up * 0.35;
   const w = lerp(0.35, 0.25, k), e = s.toBall;                                            // 떠나기 전에는 갈 길 쪽, 떠난 뒤에는 공과 골문 사이
-  s.look.x = lerp(lerp(s.sx, s.ex, WAY.aim), lerp(bx, s.ex, w), e);
-  s.look.z = lerp(lerp(s.sz, s.ez, WAY.aim), lerp(bz, s.ez, w), e);
+  const aim = Math.min(WAY.aim, WAY.aimMax / s.D);                                        // 멀리서 차도 차는 선수가 단추 뒤로 밀려나지 않게
+  s.look.x = lerp(lerp(s.sx, s.ex, aim), lerp(bx, s.ex, w), e);
+  s.look.z = lerp(lerp(s.sz, s.ez, aim), lerp(bz, s.ez, w), e);
   s.look.y = lerp(1.0, clamp(lerp(by, 1.1, 0.4), 0.7, 6), e);
   // 높이 뜬 공: 공이 화면 위로 나가지 않게 화각을 넓히고 보는 점을 올린다
   const gd = Math.hypot(s.look.x - s.pos.x, s.look.z - s.pos.z), bd = Math.max(1, Math.hypot(bx - s.pos.x, bz - s.pos.z));

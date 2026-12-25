@@ -252,13 +252,13 @@ function skipPart(list) {
   };
   const shots = list.filter((c) => c.kind === 'shot').slice(0, 14); let n = 0; let same = 0; let kept = 0; let early = 0; let late = 0;
   for (const scheme of ['football', 'classic']) for (const c of shots) {
-    const a = one(c, 0, -1, scheme); const b = one(c, 0, 20, scheme); const d = one(c, 0, 45, scheme);
+    const a = one(c, 0, -1, scheme); const b = one(c, 0, 20, scheme); const d = one(c, 0, 40, scheme);
     if (!a || !b || !d) continue;
     n++; if (a.fly === b.fly && a.clash === b.clash) same++;
-    if (b.slow >= a.slow - 1) early++; if (d.slow < a.slow - 10 && d.slow >= 30) late++; kept = a.slow;
+    if (b.slow >= a.slow - 1) early++; if (d.slow <= 40 + SHOW.skipBack + 1 && d.slow <= b.slow - 10 && d.slow >= 30) late++; kept = a.slow;
   }
   gate('건너뛰기 비행', '두드려도 비행과 만남의 길이가 그대로', `${same}/${n}`, n > 0 && same === n, '100%', n);
-  gate('건너뛰기 결과', `결과 20틱째의 누름은 그대로(${kept}틱), 45틱째의 누름은 끝낸다`, `${early}/${n} · ${late}/${n}`, n > 0 && early === n && late === n, '100%', n);
+  gate('건너뛰기 결과', `결과 20틱째의 누름은 그대로(${kept}틱), 40틱째의 누름은 ${SHOW.skipBack}틱 안에 끝낸다 (그동안 카메라가 돌아온다)`, `${early}/${n} · ${late}/${n}`, n > 0 && early === n && late === n, '100%', n);
 }
 
 // ── 맞대결 ────────────────────────────────────────────────────────────────────

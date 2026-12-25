@@ -1391,7 +1391,7 @@ function clashStart(S, plan) {
   m.prompt = null;
   const saveId = plan.saveSp ? plan.saveSp.id : gkP.d.sp.save;
   plan.saveId = saveId;
-  m.clash = { stage: 'struggle', shooter: plan.by, gk: plan.gk, shotId: plan.sp.id, saveId, t: 0, len: plan.clashLen, mash: [0, 0], bar: 0, result: null, delta: null };
+  m.clash = { stage: 'struggle', shooter: plan.by, gk: plan.gk, shotId: plan.sp.id, saveId, t: 0, len: plan.clashLen, split: 0, mash: [0, 0], bar: 0, result: null, delta: null };
   if (saveId && gkP.state !== 'special') setState(gkP, 'special', 'save', specialAct(getSpecial(saveId), 'active'), 0);
   S.ev('clash', { stage: 'start', shooter: plan.by, gk: plan.gk, shotId: plan.sp.id, saveId, struggle: true, len: plan.clashLen, x: r3(b.x), y: r3(b.y), z: r3(b.z) });
   S.startCine('clash', plan.clashLen, plan.by, teamOf(m, plan.by), plan.sp.id, { struggle: true });
@@ -1406,7 +1406,8 @@ function clashMash(S, plan, t) {
     const side = (k / 7) % 2 === 1 ? 'atk' : 'def';
     const i = side === 'atk' ? 0 : 1;
     c.mash[i] = Math.min(B.special.clash.mashMax, c.mash[i] + 1);
-    c.bar = r3(clamp((c.mash[0] - c.mash[1]) * 0.18 + Math.sin(k * 0.2) * 0.1, -1, 1));
+    const won = (plan.forceResult || CLASH_RESULT_BY_ARCH[plan.sp.archetype]) === 'goal' ? 1 : -1;      // 진짜 경기처럼: 막대가 끝에 이긴 쪽에 서 있다
+    c.bar = r3(clamp((c.mash[0] - c.mash[1]) * 0.12 + won * 0.5 * Math.min(1, k / plan.clashLen), -1, 1));
     S.ev('clashMash', { side, count: c.mash[i], bar: c.bar });
   }
 }

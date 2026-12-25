@@ -687,6 +687,7 @@ export class Fx {
       }
       case 'entSpawn': this._entSpawn(ev, m, o); break;
       case 'entEnd': {
+        if (ev.entType === 'splitBall' && ev.reason !== 'broken') break;      // 가짜 공은 만나기 전에 스러졌다: 진짜 공이 닿는 자리에 연기를 겹치지 않는다
         const ent = m && m.ents ? m.ents.find((e) => e.id === ev.ent) : null;
         this._paint(o, ent ? ent.specialId : null, ent ? ent.element : null);
         o.scale = 0.6;

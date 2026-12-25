@@ -2,7 +2,7 @@
 //   STEAL_NOTICE     공을 따냈다는 알림을 띄우는 steal.how
 //   STEAL_TEXT       따낸 방법 → 글자 열쇠. 없으면 banner.steal
 //   SPECIAL_RESULT   수비 필살기 · 특수 세이브 · 필살 돌파의 결과 → 글자 열쇠
-//   gradeKey(o)      골키퍼 단추를 누른 때 → 글자 열쇠. 헛누름은 일렀는지 늦었는지를 말한다
+//   gradeKey(o)      골키퍼 단추를 누른 때 → 글자 열쇠. 때가 어긋나도 세이브는 나가니 '조금 빨랐다 · 조금 늦었다' 로 말한다 ('늦었다' 는 누르지 않았을 때)
 //   resultLook(ev)   specialResult 사건 → 글자 · 좋은 일인가 | null (공격 필살기는 골 · 선방 알림이 맡는다). 소리는 같은 갈래로 audio/matchfx.js 가 낸다
 //   첫 경기 안내의 차례는 cuelook_hud.js 의 tips.order 다
 
@@ -18,7 +18,7 @@ export const SPECIAL_RESULT = Object.freeze({
 });
 
 /** 골키퍼 단추의 등급 → 글자 열쇠. at = 누른 틱, ideal = 딱 맞는 틱 */
-export function gradeKey(grade, at, ideal) { return 'banner.grade.' + (grade !== 'miss' ? grade : at < ideal ? 'early' : 'late'); }
+export function gradeKey(grade, at, ideal) { return 'banner.grade.' + (grade !== 'miss' ? grade : at < ideal ? 'early' : 'slow'); }
 
 /**
  * specialResult 사건 → { key, ok 필살기가 통했나, good 보는 사람에게 좋은 일인가, foe 상대의 것인가 } | null.

@@ -20,7 +20,7 @@ import { loadData, listTeams, resolveTeam, heroSpecials, getSpecial, BALANCE } f
 import { makeSim } from '../../src/sim/core.js';
 import * as ai from '../../src/sim/ai/index.js';
 import * as specials from '../../src/sim/specials/index.js';
-import { checkEvent } from '../schema.mjs';
+import { checkEvent, checkMatch } from '../schema.mjs';
 import { tugLuck, tugStart, tugNow, tugEnd } from '../../src/sim/specials/tug.js';
 
 await loadData();
@@ -765,6 +765,99 @@ console.log('\nI  막대가 곧 결과 (specials/tug.js)');
     check(`${w}: 빨리 두드릴수록 더 이긴다 (1초에 0 · 4 · 6 · 8번)`, q[0].p < q[1].p && q[1].p < q[2].p && q[2].p < q[3].p && q[3].p - q[1].p >= 0.25, q.map(pc).join(' → '));
   }
   check('두드릴 틈이 없는 실행(화면 없음)도 공평하다: 상대만큼 두드린 것으로 친다', dry.p >= 0.38 && dry.p <= 0.62, pc(dry));
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+console.log('\nJ  내 선수 · 일찍 누른 세이브 · 결과의 이름 (2026-12-25 판정 J2 · J4 · J7)');
+{
+  const { resultLook, verdictLook } = await import('../../src/ui/cuelook.js');
+  const { claimRank } = await import('../../src/sim/switching.js');
+  const N0 = sim.neutralInput(); const R0 = BALANCE.special.flight;
+  // 사람이 찬 필살 슛: 날아가는 동안 찬 선수를 쥐고, 카메라가 돌아올 때 공에 가장 가까운 동료를 쥔다
+  let shots = 0; let kept = 0; let near = 0; const far = [];
+  for (const [ti, team] of TEAMS.entries()) for (const sl of resolveTeam(team).slots) {
+    const sp = heroSpecials(sl.heroId).shot; if (!sp) continue;
+    const m = sim.createMatch({ home: team, away: TEAMS[(ti + 3) % TEAMS.length], seed: 41 + shots * 7919, humans: [{ team: 0, device: 'script' }], options: { cutin: 'full', intro: false, replay: 'off', autoSwitch: 'always' } });
+    for (let i = 0; i < 1500 && m.phase !== 'play'; i++) sim.step(m, [N0]);
+    const by = m.players.find((p) => p.team === 0 && p.heroId === sl.heroId); const gk = m.players.find((p) => p.team === 1 && p.isGK);
+    for (const p of m.players) p.ki = 0;
+    sim.debugScenario(m, { type: 'special', id: sp.id });
+    let mine = -1; let flew = false; let same = true; let end = -1; let goal = false;
+    for (let t = 0; t < 1400 && end < 0; t++) {
+      gk.ki = 3; sim.step(m, [N0]);
+      if (m.ball.mode === 'special' && m.ball.sp && m.ball.sp.by === by.id) { flew = true; mine = mine < 0 ? m.teams[0].ctrl : mine; if (m.teams[0].ctrl !== mine) same = false; }
+      if (m.events.some((e) => e.type === 'goal')) { goal = true; break; }
+      const S = m.spx.show;
+      if (flew && S && Math.round(S.until - m.simTick) === R0.resultBack - 3) end = t;
+    }
+    if (!flew) continue;
+    shots++; if (same) kept++;
+    if (goal || end < 0 || m.ball.owner >= 0 && m.players[m.ball.owner].team === 0) continue;
+    const K = []; const k = claimRank(m, 0, K); const me = K.slice(0, k).find((r) => r.id === m.teams[0].ctrl); near++;
+    if (!me || me.t > K[0].t + 30) far.push(`${sp.id} ${me ? me.t.toFixed(0) : '-'} / ${K[0].t.toFixed(0)}`);
+  }
+  check('내 필살 슛이 나는 동안 내 선수가 바뀌지 않는다', shots >= 30 && kept === shots, `${kept} / ${shots}`);
+  check('결과가 난 뒤 카메라가 돌아올 때 내 선수는 공에 가장 먼저 닿는 동료다 (0.5초 안의 차이)', near >= 8 && far.length <= near * 0.1, `${near - far.length} / ${near} ${far.slice(0, 3).join(', ')}`);
+
+  // 상대가 차기도 전에 S 를 눌렀다: 누름은 살아 있고, 세이브는 공이 떠난 뒤에 건다
+  let early = 0; let ok = 0; let soon = 0;
+  for (const [ti, team] of TEAMS.entries()) for (const sl of resolveTeam(team).slots.slice(0, 3)) {
+    const sp = heroSpecials(sl.heroId).shot; if (!sp) continue;
+    const m = sim.createMatch({ home: team, away: TEAMS[(ti + 3) % TEAMS.length], seed: 91 + ti * 7919, humans: [{ team: 1, device: 'script' }], options: { cutin: 'full', intro: false, replay: 'off' } });
+    for (let i = 0; i < 1500 && m.phase !== 'play'; i++) sim.step(m, [N0]);
+    const gk = m.players.find((p) => p.team === 1 && p.isGK); for (const p of m.players) p.ki = 0;
+    sim.debugScenario(m, { type: 'special', id: sp.id });
+    let pressed = -1; let save = -1; let rel = -1; let cine = false;
+    for (let t = 0; t < 1400 && save < 0; t++) {
+      gk.ki = 3; const pr = m.prompt; const wind = m.spx.live.find((r) => r.team === 0 && r.phase === 'windup');
+      const go = pressed < 0 && !m.cine && wind && pr && pr.kind === 'special' && pr.pressed < 0;
+      sim.step(m, [go ? { ...N0, s: true } : N0]); if (go) pressed = t;
+      for (const e of m.events) {
+        if (e.type === 'flight' && e.phase === 'start') rel = t;
+        if (e.type === 'special' && e.phase === 'cutin' && e.by === gk.id) { save = t; cine = rel < 0; }
+      }
+      if (m.phase !== 'play' && rel >= 0) break;
+    }
+    if (pressed < 0) continue;
+    early++; if (save >= 0) ok++; if (cine) soon++;
+  }
+  check('일찍 누른 세이브: 누름은 버려지지 않고, 골키퍼의 그림은 공이 떠난 뒤에 뜬다', early >= 10 && ok === early && soon === 0, `누름 ${early} · 세이브 ${ok} · 공보다 먼저 ${soon}`);
+
+  // 힘겨루기를 이겨 잡은 공: 연타의 끝이 공을 내던지지 않고, 숨을 고른 뒤의 누름은 그대로 듣는다
+  let held = 0; let lost = 0; let threw = 0; let duels = 0; const shape = new Set();
+  for (const [ti, team] of TEAMS.entries()) for (const sl of resolveTeam(team).slots.slice(0, 4)) {
+    const sp = heroSpecials(sl.heroId).shot; if (!sp) continue;
+    const m = sim.createMatch({ home: team, away: TEAMS[(ti + 3) % TEAMS.length], seed: 17 + ti * 7919, humans: [{ team: 1, device: 'script' }], options: { cutin: 'full', intro: false, replay: 'off' } });
+    for (let i = 0; i < 1500 && m.phase !== 'play'; i++) sim.step(m, [N0]);
+    const gk = m.players.find((p) => p.team === 1 && p.isGK); for (const p of m.players) p.ki = 0;
+    sim.debugScenario(m, { type: 'special', id: sp.id });
+    let pr0 = -1; let c0 = -1; let bad = false; let out = false; let hold = 0; let duel = -1;
+    for (let t = 0; t < 1800; t++) {
+      if (c0 < 0) gk.ki = 3;
+      const pr = m.prompt; let b = false; let s = false;
+      if (pr && pr.kind === 'special' && pr.pressed < 0 && pr0 < 0) { s = true; pr0 = t; }
+      if (m.clash) { b = t % 4 < 2; duel = t; }                                      // 막는 손은 S 로 버틴다: 연타
+      if (c0 >= 0) b = gk.stateTick < 24 ? t % 4 < 2 : gk.stateTick > 40;            // 이긴 뒤에도 잠깐 더 두드리다가, 숨을 고르고 한 번
+      sim.step(m, [{ ...N0, s: s || (b && c0 < 0), a: b && (c0 >= 0 || !!m.clash) }]);
+      if (m.clash && t % 5 === 0) { duels++; for (const x of checkMatch(m)) shape.add(x); }
+      if (m.phase !== 'play' || (c0 < 0 && duel >= 0 && t - duel > 90)) break;                 // 한참 뒤의 여느 공은 여느 때처럼 바로 던진다: 여기서 보지 않는다
+      if (c0 < 0 && gk.state === 'gkHold') { c0 = t; held++; }
+      else if (c0 >= 0 && gk.state !== 'gkHold') { if (gk.sub !== 'gkThrow') bad = true; else out = true; break; }
+      if (c0 >= 0 && gk.state === 'gkHold') hold = gk.stateTick;
+    }
+    if (c0 >= 0) { if (bad || !(hold >= 40)) lost++; if (out && hold >= 40) threw++; }
+  }
+  check('잡아낸 필살 슛: 연타의 끝이 공을 내던지지 않는다', held >= 8 && lost === 0, `잡음 ${held} · 놓침 ${lost}`);
+  check('숨을 고른 뒤의 던지기 단추는 그대로 듣는다', threw === held, `${threw} / ${held}`);
+  check('힘겨루기와 그 결과의 틱마다 경기 상태가 규격대로다 (되살려도 같은 경기)', shape.size === 0 && duels > 0, `${duels}틱 ${[...shape].slice(0, 3).join(' · ')}`);
+
+  // 결과에는 언제나 이름이 있다: 돌파 · 수비 · 세이브
+  const miss = [];
+  for (const kind of ['dribble', 'defense', 'save']) for (const [ok1, result] of [[true, 'down'], [true, 'steal'], [false, 'miss'], [false, 'block']]) for (const mine of [true, false]) {
+    const L1 = resultLook({ kind, ok: ok1, result, team: mine ? 0 : 1, y: 1 }, 0); if (!L1 || !L1.key) miss.push(`${kind}/${result}`);
+  }
+  check('돌파 · 수비 · 세이브의 끝에는 언제나 글자가 있다', miss.length === 0, miss.join(', '));
+  for (const mine of [true, false]) check(`벽에 맞고 앞에 떨어진 공은 '잡았다' 가 아니다 (${mine ? '내' : '상대'} 골키퍼)`, verdictLook({ result: 'deadDrop' }, mine ? 0 : 1, 0).key !== verdictLook({ result: 'catch' }, mine ? 0 : 1, 0).key);
 }
 
 console.log(`\n${fail === 0 ? 'PASS' : 'FAIL'}  ${pass} 통과 / ${fail} 실패`);

@@ -211,7 +211,7 @@ export const BALANCE_AI = {
       dribble: { first: 30, repeat: 0 },
       defense: { first: 30, repeat: 0 },
       save: { first: 0, repeat: 0 },
-      ultimate: { first: 120, repeat: 60 },
+      ultimate: { first: 120, repeat: 48 },
       band: 40, bandMin: 30,
       short: 30,
       off: 6,

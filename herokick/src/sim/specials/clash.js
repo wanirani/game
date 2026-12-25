@@ -290,7 +290,7 @@ export function onClashEnd(match, c) {
   const gk = match.players[C.gk];
   if (C.stage === 'struggle') settle(match, C, R.data.aiMash);
   const out = resolveClash(match, R, S, C);
-  R.data.clash = { S: out.S, G: out.G, delta: out.delta, result: out.result, parts: out.parts };
+  R.data.clash = { S: out.S, G: out.G, delta: out.delta, result: out.result, parts: { ...out.parts } };     // 힘겨루기에서는 data.tug 의 것과 같은 객체다: 베껴 둔다
   C.stage = 'result';
   C.result = out.result;
   C.delta = out.delta;

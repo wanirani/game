@@ -659,7 +659,7 @@ export class EntViews {
     const obj = v.obj, own = HIDE_SUMMON.has(v.e.summon) && fx.defense && fx.defense.owns(v.e);
     if (own) { obj.visible = false; v.cues.length = 0; return; }        // 거상 전체를 세우면 원 안의 상대가 다 가린다: 내려찍는 발만 (_realParts)
     // 비치기: 벽은 벽의 자로, 나머지는 몸 상자로. 탈것은 주인공이라 비치지 않는다
-    const want = v.role === 'mount' || v.run >= 0 ? 1 : v.lbox ? this._wallWant(v, cam, look, m, flight) : SOLID[v.e.summon] ? this._shipWant(v, cam, m) : HOLLOW[v.e.summon] && HOLLOW[v.e.summon].some((x) => boxDist(obj, x, cam) < 0.35) ? 0 : 1;
+    const want = v.role === 'mount' || v.run >= 0 ? 1 : v.lbox ? this._wallWant(v, cam, look, m, flight) : SOLID[v.e.summon] ? this._shipWant(v, cam, m) : HOLLOW[v.e.summon] ? this._hollowWant(v, cam, m) : 1;
     v.fade += (want - v.fade) * k;
     if (Math.abs(v.fade - want) < 0.01) v.fade = want;
     const a = clamp(o.a, 0, 1) * v.fade * (g.ghost || 1);
@@ -798,6 +798,15 @@ export class EntViews {
     return boxes.some((x) => segHitsBox(o, x, cam, _p, chase ? 0.5 : 0)) ? (chase ? 0.3 : 0.5) : 1;
   }
 
+  /** 속이 빈 큰 물건(피라미드): 카메라가 속에 들었거나, 만남과 결과의 주인공(골키퍼 · 공)을 덮고 있으면 물러난다 */
+  _hollowWant(v, cam, m) {
+    const H = HOLLOW[v.e.summon], o = v.obj, b = m.ball;
+    if (H.some((x) => boxDist(o, x, cam) < 0.35)) return 0;
+    if (!m.clash && !(m.spx && m.spx.show)) return 1;
+    const gk = m.players[v.e.owner];
+    return H.some((x) => (gk && segHitsBox(o, x, cam, _g.set(gk.x, 1.2, gk.z), 0.3)) || (!b.hidden && segHitsBox(o, x, cam, _p.set(b.x, b.y, b.z), 0.3))) ? 0 : 1;
+  }
+
   /** 벽이 지금 얼마나 비쳐야 하는가 (1 = 그대로) */
   _wallWant(v, cam, look, m, flight) {
     const o = v.obj, b = m.ball;
@@ -805,8 +814,8 @@ export class EntViews {
     const base = segHitsBox(o, v.lbox, cam, look, WALL_MARGIN[v.type] ?? 1) ? WALL_ALPHA[v.type] : 1;
     const ball = b && !b.hidden ? _p.set(b.x, b.y, b.z) : null;
     if (v.type === 'saveWall') {
-      const gk = m.players[v.e.owner];                               // 세운 골키퍼를 제 벽이 덮지 않는다. 결과가 나면 할 일을 마친 벽은 앞에서 비켜난다: 공을 안은 손이 보이게
-      if (m.spx && m.spx.show && ((gk && segHitsBox(o, v.lbox, cam, _g.set(gk.x, (gk.y || 0) + 1.1, gk.z), 0)) || (ball && segHitsBox(o, v.lbox, cam, ball, 0)))) return 0;
+      const gk = m.players[v.e.owner];                               // 세운 골키퍼를 제 벽이 덮지 않는다. 만남이 시작되면 할 일을 마친 벽은 앞에서 비켜난다: 공을 안은 손이 보이게
+      if (((m.spx && m.spx.show) || m.clash) && ((gk && segHitsBox(o, v.lbox, cam, _g.set(gk.x, (gk.y || 0) + 1.1, gk.z), 0)) || (ball && segHitsBox(o, v.lbox, cam, ball, 0)))) return 0;
       return boxDist(o, v.lbox, cam) < 1.5 || (gk && segHitsBox(o, v.lbox, cam, _g.set(gk.x, (gk.y || 0) + 1.1, gk.z), 0)) ? WALL_CLEAR.screen : ball && segHitsBox(o, v.lbox, cam, ball, 0) ? WALL_CLEAR.behind : 1;
     }
     if (ball && boxDist(o, v.lbox, ball) < WALL_CLEAR.touch) return base;
@@ -842,7 +851,7 @@ export class EntViews {
       const mat = b.mat;
       const transparent = restore ? b.transparent : true;
       if (mat.transparent !== transparent) { mat.transparent = transparent; mat.needsUpdate = true; }
-      mat.depthWrite = restore || v.rig ? b.depthWrite : false;      // 움직이는 모델은 비칠 때도 깊이를 적는다: 속(안쪽 면)이 겹쳐 보이지 않게
+      mat.depthWrite = restore || (v.rig && v.role !== 'sweep') ? b.depthWrite : false;      // 움직이는 모델은 비칠 때도 깊이를 적는다: 속(안쪽 면)이 겹쳐 보이지 않게. 공을 뒤쫓는 것은 적지 않는다: 나중에 그리는 공이 그 모양대로 잘려 사라졌다
       mat.opacity = b.opacity * v.fade;
     }
     if (v.wall) v.wall.alpha = v.fade;

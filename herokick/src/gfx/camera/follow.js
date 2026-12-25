@@ -298,10 +298,11 @@ function solveFrame(R, floor) {
 /** 거리 → 내려다보는 각(라디안): 가까울 때 낮게(영웅이 크고 서 있게 · 관중석이 보이게), 멀 때 높게(경기장이 읽히게) */
 function framePitch(view, d) { const F = view.frame; return lerpN(F.pitchNear, F.pitchFar, smooth01((d - F.near) / (F.far - F.near))) * DEG; }
 
-const _mem0 = () => ({ ix: 0, iz: 0, iw: 0, goal: 0, side: 1, by: -1, held: 0, lost: 0, duel: 0, fly: 0, ahead: 0, base: 0, s: 0, t: 0, ok: false });
+const _mem0 = () => ({ far: 0, ix: 0, iz: 0, iw: 0, goal: 0, side: 1, by: -1, held: 0, lost: 0, duel: 0, fly: 0, ahead: 0, base: 0, s: 0, t: 0, ok: false });
 
 function mounted(match, id) { const E = match.ents; if (E) for (const e of E) if (e.type === 'mount' && e.data && e.data.rider === id) return true; return false; }
 const EYE_X = 28.6;                                               // 눈의 |x| 끝 (끝 관중석의 앞줄은 27)
+const FAR_CTRL = 11;                                              // 필살 슛 뒤에 조종 선수를 담는 거리를 늘리는 만큼 (m)
 const BAND_TOP = 0.3;                                             // 띠 아래 끝 (화면 가운데에서 위로 잰 몫)
 /**
  * view.frame 시점의 목표. out = { x, z, hx, ly, dist, guard, s, t }. mem 은 지난 프레임의 기억(받을 동료 자리 · 섞는 몫), dt 가 0 이면 바로 옮긴다.
@@ -369,7 +370,10 @@ export function frameAim(match, alpha, opts, view, out, mem, dt, now) {
     const ls = view.fit.leadSec;
     if (ls > 0 && (speed > 1 || vy > 1)) framePoint(R, clamp(bx + vx * ls, -GOAL_X - 1.5, GOAL_X + 1.5), vy > 0 ? by + vy * ls : by, bz + vz * ls);      // 골망 너머까지 내다보지는 않는다
     // 조종 선수: 공에서 ctrlRange 안이면 꼭. 끝의 3 m 에서 공 쪽으로 옮겨 가며 놓는다 (경계에서 거리가 툭 바뀌지 않게)
-    if (p) { const k = 1 - smooth01((gap - view.fit.ctrlRange + 3) / 3); if (k > 0) framePoint(R, lerpN(bx, px, k), lerpN(by, py + CTRL_Y, k), lerpN(bz, pz, k)); }
+    // 필살 슛의 결과를 보고 돌아온 뒤, 상대 골키퍼가 공을 쥐고 있는 동안은 더 멀리 있어도 담는다: 돌아온 첫 그림에 내 선수와 공이 함께 있게
+    const far1 = match.spx && (match.spx.show || (mem.far > 0.5 && b.mode === 'held')) ? 1 : 0;
+    mem.far = snap ? far1 : damp(mem.far, far1, 0.3, dt);
+    if (p) { const k = 1 - smooth01((gap - view.fit.ctrlRange - FAR_CTRL * mem.far + 3) / 3); if (k > 0) framePoint(R, lerpN(bx, px, k), lerpN(by, py + CTRL_Y, k), lerpN(bz, pz, k)); }
     if (cp) framePoint(R, cp.x, (cp.y || 0) + (mounted(match, caster) ? 2.9 : 1.8), cp.z);      // 머리까지
     if (cp && opts.tall) framePoint(R, opts.tall > 0 ? bx : cp.x, Math.abs(opts.tall), opts.tall > 0 ? bz : cp.z, 1);      // 키 큰 소환물의 꼭대기까지
     // 골문: 공이 골라인에서 fit.goal m 안이거나 그 골로 가는 슛이면 두 기둥과 가로대를 담는다

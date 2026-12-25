@@ -425,10 +425,14 @@ export function routeInputs(match, inputs) {
     if (core.eatS[i]) {
       if (cmd.s) { cmd.s = false; pressed &= ~BITS.s; } else core.eatS[i] = false;
     }
-    // 4. 우리 골키퍼가 공을 들었을 때: A 던지기 · B 길게 차기 (로빙 단추도 길게 차기)
+    // 4. 우리 골키퍼가 공을 들었을 때: A 던지기 · B 길게 차기 (로빙 단추도 길게 차기).
+    //    필살 슛을 막 잡았으면 결과를 보여 주는 동안과 calmTicks 까지는 받지 않는다: 힘겨루기의 마지막 연타가 '잡아냈다!' 바로 뒤에 공을 내던졌다
     const gk = match.players[team * 5];
     let used = 0;
-    if (gk.state === 'gkHold' && !view) {
+    const calm = gk.state === 'gkHold' && gk.act.calm > 0 && (gk.stateTick < gk.act.calm || !!(match.spx && match.spx.show));
+    if (calm) {
+      if (pressed & BITS.a) { cmd.a = false; used = BITS.a; } else if (pressed & BITS.b) { cmd.b = false; used = BITS.b; }
+    } else if (gk.state === 'gkHold' && !view) {
       if (pressed & BITS.a) { core.gkReq[team] = 'throw'; cmd.a = false; used = BITS.a; }
       else if (pressed & BITS.b) { core.gkReq[team] = 'punt'; cmd.b = false; used = BITS.b; }
       else if (pressed & BITS.lob) { core.gkReq[team] = 'punt'; used = BITS.lob; }

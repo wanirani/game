@@ -674,7 +674,8 @@ export class CutinFrame {
     a.setBandA(1 - seg(o, 0.9, 1));
     a.setSweep(out3(seg(T, 0.5, 9)), out3(seg(T, 3, 13)));
     const artOut = seg(o, 0.03, 0.46);
-    a.setArt((1 - out3(seg(T, 3, 14))) * 46 - hold * 1.6 - in2(artOut) * 30, seg(T, 3, 6) * (1 - artOut), 5 + (1 - out3(seg(T, 3, 20))) * 34 + hold * 4, 1.07 - 0.07 * hold);
+    // 그림이 서 있는 2초 동안 천천히 다가오며 흐른다 (멈춘 그림으로 보이지 않게)
+    a.setArt((1 - out3(seg(T, 3, 14))) * 46 + 1.5 - hold * 5 - in2(artOut) * 30, seg(T, 3, 6) * (1 - artOut), 5 + (1 - out3(seg(T, 3, 20))) * 34 + hold * 9, 1.02 + 0.13 * hold);
     a.setSheen(seg(T, land, land + 9), r.soft ? 0.25 : 0.6);
     // 이름 띠 (반대쪽에서)
     const outB = in2(seg(o, 0.1, 0.8));

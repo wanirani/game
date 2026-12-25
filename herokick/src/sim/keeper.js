@@ -144,6 +144,7 @@ export function gkCatch(match, gk, from) {
   const backPass = !!(b.pass && b.pass.from >= 0 && match.players[b.pass.from].team === gk.team && b.pass.from !== gk.id);
   ballGive(match, gk, 'gk');
   setState(match, gk, 'gkHold', { act: { max: backPass ? GK.hold.backPassMaxTicks : GK.hold.hardMaxTicks, backPass } });
+  if (from === 'special' || (match.spx && match.spx.show)) gk.act.calm = GK.hold.calmTicks;       // 쳐낸 공을 결과 장면 안에서 다시 안은 때도
   gk.vx = 0; gk.vz = 0;
   emit(match, 'catch', { gk: gk.id, from, x: b.x, y: b.y, z: b.z, speed, cls: 'gk_catch', strong: sup, super: sup });
   // 느린 공을 잡은 정지 (fb2 요청 feel 10): BALANCE.feel.classes.gk_catch.soft 에 hitStop 이 있으면 soft.speed[0] 아래의 공에 그 값(기본 국소)을 건다

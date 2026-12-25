@@ -804,7 +804,7 @@ Cine  { kind: 'cutin'|'clash'|'timestop', t: int, len: int, by: int, team: 0|1, 
 | `stun` | `'freeze'` `'dizzy'` `'shock'` `'burn'` | `{ by, mash }` |
 | `special` | `'shot'` `'dribble'` `'defense'` `'save'` `'ultimate'` | `{ id, archetype, element, stage, windup, active, recovery, inv, launch, guard, slow, pre, ultPre, data }` — `windup/active/recovery` 는 길이(틱), `launch` · `guard` 는 `choreo` 의 이름(없으면 `null`), `slow` 는 준비 동작의 슬로 배율(10.2절), `pre` 는 발동 동작 가운데 앞 동작이 차지하는 비율(0…1, `CHOREO.launch[이름].pre`), `ultPre` 는 궁극기의 준비 동작 가운데 소환 준비가 차지하는 비율(궁극기가 아니면 0) — 둘 다 애니메이터가 읽는다(14.5절). `data` 는 원형별 |
 | `gkDive` | `'L'` `'R'` `'C'` | `{ h: 'low'\|'mid'\|'high', ty, tz, result: 'pending'\|'catch'\|'parry'\|'fingertip'\|'miss', punch: bool }` — `L` 은 골키퍼의 왼쪽 |
-| `gkHold` | `null` | `{ max, backPass: bool }` |
+| `gkHold` | `null` | `{ max, backPass: bool, calm?: int }` — `calm` 은 필살 슛을 잡았을 때만: 이만큼은(결과를 보여 주는 동안에도) 사람의 던지기 · 차기를 받지 않는다 (`gk.hold.calmTicks`) |
 | `emote` | `'intro'` `'celebrate1'`…`'celebrate4'` `'defeat1'`…`'defeat3'` `'victory'` `'lose'` `'wait'` | `{ lead: bool }` — `lead` 는 그 장면의 주인공(골 넣은 선수, 주장) |
 | `out` | `null` | `null` |
 
@@ -1766,7 +1766,7 @@ Intent = { type: 'match', config, context: { mode, cup, lesson } } | { type: 'me
 | `goal` | `banner.goal` "골!!" (자책골이면 "자책골…"). 글자는 팀 색 · 먹 테두리 · 크림색 바깥 테의 세 겹이다 (20.17 '골 장면 — 글자') |
 | `golden` | 0 "골든골!" · 1 "기력 폭주!" · 2 "골키퍼가 지쳤다!" · 3 "골문이 비었다!" · 4 "판정으로 결판!" |
 | `clock{buzzer}` | "버저비터!" |
-| `gkPrompt{show}` | "S 막아라!" (타이밍 고리와 함께) · `press` 에 등급 "완벽!" "좋아!" "보통" "헛누름…" |
+| `gkPrompt{show}` | "S 막아라!" (타이밍 고리와 함께) · `press` 에 등급 "완벽!" "좋아!" "보통", 헛누름은 일렀는지 늦었는지를 말한다(`cuelook.js` `gradeKey`) |
 | `hazard{warn}` | `meteor` "운석 주의!" · `vent` "분출 주의!" · `tide` "밀물이 든다!" · `gust` "모래바람!" |
 | `specialDenied` (사람의 선수) | `ki` "기력 부족" · `zone` "여기서는 쓸 수 없다" |
 | `whistle{half}` · `whistle{full}` | "전반 종료" · "경기 종료" |
@@ -4431,15 +4431,15 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 
 | 무엇 | 자리 | 계약 |
 |---|---|---|
-| 카메라 하나 | `gfx/camera/way.js` `makeWay` · `rePick` · `stepWay` · `glide` · `resultWay` | 장면 값 `s.age`(발사 뒤) · `s.meet`(만남 뒤) · `s.res`(결과 뒤, 없으면 −1)는 실제 틱이다. 밖에서는 `ctx.camera.way` 로 읽는다. 경기와 함께 `CameraDirector.load()` 가 받는다(타이틀 예산에 들지 않는다). 차는 순간은 뒤 4.0 m · 옆 4.2 m 에서 본다: 바로 뒤에서 보면 차는 선수의 몸이 공을 가린다 |
+| 카메라 하나 | `gfx/camera/way.js` `makeWay` · `rePick` · `stepWay` · `glide` · `resultWay` | 장면 값 `s.age`(발사 뒤) · `s.meet`(만남 뒤) · `s.res`(결과 뒤, 없으면 −1)는 실제 틱이다. 밖에서는 `ctx.camera.way` 로 읽는다. 경기와 함께 `CameraDirector.load()` 가 받는다(타이틀 예산에 들지 않는다). 차는 순간은 뒤 4.0 m · 옆 4.2 m 에서 본다: 바로 뒤에서 보면 차는 선수의 몸이 공을 가린다. 골문이 놓일 쪽은 컷인이 끝나기 전에 고르고 공이 다시 살 때까지 바꾸지 않는다. 느린 결과의 마지막 30틱에 경기 카메라로 돌아온다. 거대한 공(`WAY.big`)의 만남은 옆(`meetSide` 9.4 m)에서 봐서 공과 골키퍼가 나란히 선다 |
 | 카메라 파일의 받기 | `camera.js` `load()` | `way.js` 는 `goalseq.js` 와 함께 경기가 시작되기 전에 `again()` 으로 받는다(타이틀의 예산에 들지 않는다). 못 받으면 `_wayMod` 가 `null` 이고 필살 슛은 보통 시점으로 보인다. `tools/onefile.mjs` 는 따옴표 안의 경로를 모으므로 한 파일 판에도 들어간다 |
 | 결과와 다시 보기 넘기기 | `sim/input.js` `SKIP_BITS` → `match.spx.show.tap` · `c.data.tap`, `specials/saveview.js` | 조작 방식이 바꾸기 전의 누름을 적는다(축구 방식은 A · B 를 바꾸기와 태클로 풀어 `hold` 가 0 이다). `skipAfter` 틱부터 새로 누른 것만 듣는다. 다시 보기를 넘긴 누름으로 우리 골키퍼가 공을 던지지 않는다 |
 | 누가 카메라를 갖는가 | `camera/director.js` `onSpecial` · `onDuel` | 필살 슛이 나온 뒤에는 다른 필살기가 빼앗지 못한다. 차기 전에 끊기면(`special{end}`) 돌려준다. 필드의 맞대결은 `duel{start}` 에서 다가가고 `spx.show` 가 끝나면 돌려준다 |
-| 카메라가 보는 공 | `camera.js` `_stepWay` | `chars` 가 먼저 sync 한 그려진 공. 8 m 넘게 다르거나 숨은 공이면 sim 의 자리 |
-| 공 | `gfx/chars.js` `_smoothBall`(BALL_SNAP.judged) · `_ballBehind` · `_ballClear`, `chars/ball.js` `seeThrough` · `rim` · `ghost` | 판정 때 0.55초에 걸쳐 미끄러진다. 선수가 가리면 맨 앞에 그린다. 거대한 공이 골키퍼를 덮으면 0.4 로 비친다 |
+| 카메라가 보는 공 | `camera.js` `_stepWay` | `chars` 가 먼저 sync 한 그려진 공. 8 m 넘게 다르거나 숨은 공이면 sim 의 자리. 경기 카메라는 결과가 난 뒤 공을 잡고 있는 동안 11 m 더 물러난다(`camera/follow.js` `FAR_CTRL`): 내 선수가 멀어도 함께 담는다 |
+| 공 | `gfx/chars.js` `_smoothBall`(BALL_SNAP.judged) · `_ballBehind` · `_ballClear`, `chars/ball.js` `seeThrough` · `rim` · `ghost` | 판정 때 0.55초에 걸쳐 미끄러진다. 선수가 가리면 맨 앞에 그린다. 차는 발밑 · 떠난 뒤 18틱 · 공을 뒤쫓는 소환물이 있는 동안도 맨 앞이다. 거대한 공은 만남에서 골키퍼의 손 앞에 서고(`_bigStop`), 그래도 덮으면 0.4 로 비친다. 갈라진 가짜 공은 작고 흐리다(`fx/ents.js` `FAKE_BALL`) |
 | 길 | `gfx/fx/flightpath.js` `HELD` · `TRAIL_OUT` · `STAR_PX` | 만남부터 얇은 줄로 남아 결과까지 간다. 공의 별은 46 px 까지. 만난 뒤에는 알갱이를 새로 떨구지 않는다. 꼬리는 공에 붙지 않고 0.9 m 에 걸쳐 진해진다(`HEAD_GAP`) |
 | 만남과 판정 | `gfx/fx/index.js` `MEET` · `_meetWatch`, 입자 묶음의 `hurry(sec)` | 한 방은 `clash{start}.split` 틱 뒤에 한 번. `hurry` 는 느린 세계와 상관없이 실제 초 안에 끝낸다. 연타로 밀린 골키퍼와 공은 판정 뒤에 천천히 돌아온다(`fx/wake.js` `lean`): 한 프레임에 되돌리면 공이 0.25 m 튄다 |
-| 벽과 소환물 | `gfx/fx/ents.js` `SAVE_WALL_BACK` · `_wallWant` · `_shipWant`, `defensefx.js` `LOOK.clear` | 세이브의 벽은 골키퍼 뒤 1.7 m. 골키퍼나 공을 가리면 0.13, 결과가 나면 0. 공을 뒤쫓는 용과 독수리는 만남부터 사라진다 |
+| 벽과 소환물 | `gfx/fx/ents.js` `SAVE_WALL_BACK` · `_wallWant` · `_shipWant`, `defensefx.js` `LOOK.clear` | 세이브의 벽은 골키퍼 뒤 1.7 m. 골키퍼나 공을 가리면 0.13, 만남과 결과에서 가리면 0. 피라미드처럼 속이 빈 소환물도 같다(`_hollowWant`). 공을 뒤쫓는 용과 독수리는 만남부터 사라진다 |
 | 띠와 반반 그림 | `ui/cutin_frame.js` `_bandEdge` | 띠는 공이 없는 쪽 가장자리. 상대가 차는 동작을 하는 동안은 위쪽 |
 | 글자 | `ui/cuelook.js` · `ui/tiers.js` · `ui/notices.js` · `data/text_notices.js` | 판정 한 마디는 한 자리. `duel{start}.split > 0` 이면 HUD 는 '맞대결!' 을 따로 쓰지 않는다(반반 그림이 '격돌!' 을 쓴다) |
 | 소리 | `audio/matchfx.js` `FLY` · `VERDICT` · `_flightEv` · `_meet` · `_watchFlight`, `sfx_match.js` `sp_rise` | 새 파일은 없다. `sp_rise` 만 새 합성음이고 길이는 `flight{start}.ticks` 에 맞춘다 |

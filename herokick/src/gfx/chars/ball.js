@@ -441,6 +441,7 @@ export class BallView {
       const sp = Math.hypot(b.vx || 0, b.vy || 0, b.vz || 0);
       k = 1 + (SQ.stretchMax - 1) * Math.min(1, sp / SQ.stretchSpeedRef) * (b.mode === 'free' || b.mode === 'special' ? 1 : 0);
       if (sp > 1) { this._axis.set(b.vx, b.vy, b.vz).normalize(); this.squashGroup.quaternion.setFromUnitVectors(UP, this._axis); }
+      if (this.back) k = 0.9 + 0.03 * Math.sin(this.time * 38);                                // 만남: 날던 쪽으로 늘어나 있지 않고 손에 눌려 떨린다
     }
     const side = 1 / Math.sqrt(k);
     this.squashGroup.scale.set(side, k, side);
