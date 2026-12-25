@@ -21,3 +21,38 @@
 - 00:10 PAGE, whole chapter on foot by touch, Bran played, normal: card -> end card, 106 beats, helps 0, failed 0, page errors 0; 38 min of the game's clock with every talk tapped away. The words the events say: 4,005 signs on 188 pages = about 13 min at an easy pace: 51 min before detours, falls, map and shop. Under the 75-95 asked for.
 - 00:10 captain by captainBot in the page: 115 s with the first numbers (he met every charge); after `due` 4 / 3 / 4: 145 s, no fall, from 72 health, after a corridor walked at 57-98 health. Seed: gareth_soak 200 ALL OK, seedrun 180/180, forge 188/0, bran 57/0, call 53/0, play 356/0, blow_check 25/25, story_check 0 errors.
 - 00:10 captain weight back to 1.15 with the new `due`. Final tables running (end_*.txt).
+
+## REPORT
+REPORT, lane BALANCE, round 5 (23:16-00:25 UTC)
+
+DONE (60 seeds, 200 health, Bran played)
+- New WEIGHT in difficulty.js: damage by the foe's group, chapter 5 only; WEIGHT_RED 1.35 on top under the red moon. Usual player, normal: mean loss a fight 16 -> about 22 % (range 7-47), hardest blow 14 -> 17 %, longest time without control 0.62 s.
+- Falls in the chapter, beginner/usual/good: normal 0.7/0.2/0 -> 1.2/0.2/0; red 1.8/0.5/0 -> 7.2/2.6/0.3; story 0.
+- Captain, health untouched (3,800): usual 143 -> 152 s a won try. Beginner wins 48 % of single tries; 40 of 40 within three. More of his blows between charges (parts I/II/III: 4/3/4, was 3/2/2); stone opens 2.6 s (2), parry 2.2 s (1.5).
+- Two real faults mended (ally.js, sim.js): called against the charge, Bran could land behind the captain or on the sun's stone, and a strike pressed after the call cancelled it. Called and struck all the same: 0.57 -> 0.27 a fight.
+- Each answer alone wins (24 seeds): stone 168 s, parry 151, Bran 155.
+- Bran takes a quarter less past his shield (tune.js bran.hide 0.75) and starts the corridor whole (p4_events.js, candle 0).
+- Cells when part III begins: 1.5 on average; the call is free there, so he never stands without one. In I and II 12-17 % of charges find him with no cell and no sun near.
+- Great blow, chapter 1, with/without (20 seeds): grave-keeper 85/40 % won, queen's first part 90/35 %. Proposal: leave slamMv 13.
+- Brothers alone 9-11 s each. Chapter 2 (20 seeds): 0.1 falls, no fight out of line.
+- Meter: candles only where they stand; new --only, --solo.
+
+PROOF: seedrun 180/180, forge 188, bran 57, both on the last numbers. Before the last seven weights: play 356, call 53, blow_check 25/25, gareth_soak 200 seeds, gareth_states 28, marks and story checks, all OK. Page by touch: whole chapter with earlier numbers, corridor to captain with the last ones; 0 helps, 0 errors.
+
+NOT GOOD
+- Usual player falls 0.2 times at normal, not 1-3: against 15-45 % a fight and full candles both aims cannot hold. Good player at red 0.3, not 2-6; beginner at red falls 7 times, half of it at the captain.
+- Captain 18 s short of 170; in the page the bot's counted part of the fight was 145 and 95 s in two runs, begun at 84 and 66 % of his health. Only a harder shut clasp helped (166 s); taken back, it is health by another name.
+- Bran opens the clasp about 3 times in I and II, stone 0.4, parry 0.2: none is needed, but the "twice as often" aim is missed.
+- Bran against 5-6 foes is slower than the hunter (11 to 8 s, 12 to 8 s; aim +20 %) and loses more against Markus (15 to 4 %) and in the last fire (15 to 7 %); less against the five and Loren.
+- Under 15 %: he falls among them 7, corridor 10, Rolf 13, Loren 13, bats 14.
+- Chapter length: bot 38 min with talk tapped away, plus about 13 min reading (estimate) = 51, not 75-95.
+
+Cut version, 30 seeds, normal: falls 1.1/0.1/0.
+NOT TESTED: a human hand; the last weights of the fog road and Rolf in the page.
+
+EDITS NEEDED FROM OTHERS: none. Wish for HAND: Bran's speed against five and more.
+
+FOR THE OWNER
+브란 편의 적들이 전보다 아프게 때려서, 막거나 구르지 않으면 체력이 눈에 띄게 줄어듭니다.
+대장이 달려들 때 브란을 부르면 이제 브란이 대장 앞을 제대로 막아 섭니다.
+브란으로 싸우는 불길 회랑은 체력이 가득 찬 채로 시작하고, 브란은 방패를 뚫고 들어온 공격에 전보다 덜 다칩니다.

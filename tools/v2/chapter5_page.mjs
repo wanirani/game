@@ -43,6 +43,8 @@ export function install5() {
     if (what === 'clasp' && sc.host.dir.mode !== '') return 'asleep';   // (nobody opens his collar in the very tick after his last word: the camera has gone back first, or the next talk is only a page of this one and Bran is not brought to it)
     if (what === 'clasp') { C.put(e.x, e.z, 170, 240); { const B = sc.people.byId('bran'), h = S.hero, D = sc.host.dir, a0 = Math.atan2(h.z - e.z, h.x - e.x); if (B && B.on) for (const [r, a] of [[104, 0], [104, 0.6], [104, -0.6], [120, 1.1], [120, -1.1], [120, 1.7], [120, -1.7], [130, 3.1]]) { const x = e.x + Math.cos(a0 + a) * r, z = e.z + Math.sin(a0 + a) * r; if (Math.hypot(x - h.x, z - h.z) > 54 && D._stand(h, x, z, { y: h.y, p: B }) && !D._ray(x, h.y + 60, z, e.x, h.y + 60, e.z)) { sc.people.standAt(B, x, h.y, z, e.x - x, e.z - z); break; } } } /* (as in play: the shield is before him on free floor, not at the other end of the hall) */ if (e.state === 'attack') S._cancelAttack(e, 0.1); e.def.onGuard(S, e, { charge: true }, 'ally', 'block'); } else { c.opened = true; e.hp = Math.floor(e.def.hp * (what === 'two' ? 0.6 : 0.25)); } return 'set';
   };
+  // (a row of one toast that waits for its turn behind another toast begins and ends in one tick and says nothing then: ev6_fire_waits right after the loan was called missing)
+  { const H = sc.host, turn = H._turn; H._turn = function () { if (H.st.running) H.note('turn', H.st.running); return turn.apply(this, arguments); }; }
   C.putAway = () => { for (const e of sc.sim.enemies) if (e.kind === 'gareth' && !e.dead) { e.dead = true; e.state = 'dead'; e.active = false; } };
   C.twins = () => { const L = [], P = sc.people.list.filter((p) => p.on).map((p) => p.def.model ?? p.id); for (const m of new Set(P)) { const Q = sc.people.list.filter((p) => p.on && (p.def.model ?? p.id) === m); if (Q.length > 1 && !/villager|smith|carter/.test(m) && Q.some((a, i) => Q.some((b, j) => j > i && Math.hypot(a.x - b.x, a.z - b.z) < 900))) L.push(m); }   // (twice within one picture: Osvin at the gate and Osvin at the anvil are never seen together)
     if (sc.ally?.st && P.includes('bran')) L.push('bran (the called one as well)'); return L; };
@@ -61,7 +63,12 @@ const act = async ({ G, ev, name, k, id, s, until, hand }) => {
   }
   if (k === 'do' && HOTS[id]) {
     const t = (await ev((q) => window.__c4.target(q), id)) ?? (await ev((q) => window.__c4.target(q), HOTS[id])); if (!t || !t.on) return hand('interact', { id, kind: 'x', event: HOTS[id], data: null }, `${t ? 'not shown now' : 'no'} "${id}"`);
-    for (const [r0, r1] of [[20, 50], [44, 60], [0, 60], [60, 69]]) { const p = await ev(([x, z, a, b]) => window.__c4.put(x, z, a, b), [t.x, t.z, r0, r1]); if (!p) continue; await wait(16); if ((await ev((q) => window.__c4.use(q), t.id)) === true) return { how: 'real' }; }
+    let fought = []; for (let turn = 0; turn < 2; turn++) {
+      for (const [r0, r1] of [[20, 50], [44, 60], [0, 60], [60, 69]]) { const p = await ev(([x, z, a, b]) => window.__c4.put(x, z, a, b), [t.x, t.z, r0, r1]); if (!p) continue; await wait(16); if ((await ev((q) => window.__c4.use(q), t.id)) === true) return { how: 'real', ...(fought.length ? { why: 'after the foes he had run past: ' + fought.join(' ') } : {}) }; }
+      // (no prompt in a fight: the foes a walk ran past stand by him now; they fall first, as a player would have it - a brother or the captain never does)
+      fought = await ev(() => { const S = window.__v2.scene.sim; return S && !window.__v2.scene.people.calm ? [...new Set(S.enemies.filter((e) => e.active && !e.dead && !e.boss && !/^post_|captain/.test(e.group ?? '')).map((e) => e.group).filter(Boolean))] : []; }); if (!fought.length) break;
+      for (const g of fought) for (let n = 0; n < 8; n++) { if (!(await ev((q) => window.__c4.fell(q, false), g))) break; await wait(40); } await wait(60);
+    }
     return hand('interact', { id, kind: 'x', event: HOTS[id], data: null }, `the prompt of "${id}" was never offered (a fight near, or no floor within its circle)`);
   }
   if (k === 'lean') {
