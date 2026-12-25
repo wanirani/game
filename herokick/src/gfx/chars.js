@@ -610,26 +610,33 @@ export class Chars {
     a.topY = this._headTop(a);
   }
 
-  /** 필살 슛의 준비 동작에서 차는 선수나 발밑의 공 앞에 선 선수는 비친다: 붙어 막던 상대의 등이 '누가 어떻게 차나' 를 통째로 가렸다 */
+  /**
+   * 필살 슛의 준비 동작에서 차는 선수나 발밑의 공 앞에 선 선수는 비친다: 붙어 막던 상대의 등이 '누가 어떻게 차나' 를 통째로 가렸다.
+   * 낮은 화질(테두리 없음)에서는 비치는 대신 그리지 않는다: 비치는 몸은 셰이더가 하나 더 든다 (해변 34개가 한도).
+   */
   _veil(a, p, match, x, z, dt) {
-    const w = this.ctx.camera ? this.ctx.camera.way : null, c = this._camPos;
+    const w = this.ctx.camera ? this.ctx.camera.way : null, c = this._camPos, plain = this._plain();
     let want = 1;
     if (w && w.age < VEIL.till && w.res < 0 && this._camOk && p.id !== w.by && !p.isGK && p.state !== 'special') {
-      const k = match.players[w.by], B = this.ball.position, more = a.ghost < 1 ? VEIL.keep : 0;
+      const k = match.players[w.by], B = this.ball.position, more = a.ghost < 1 || a.veiled ? VEIL.keep : 0;
       for (let i = 0; i < 2; i++) {
         const tx = (i ? B.x : k.x) - c.x, tz = (i ? B.z : k.z) - c.z, L = Math.hypot(tx, tz) || 1;
         const t = ((x - c.x) * tx + (z - c.z) * tz) / L;
         if (t > 0.3 && t < L - 0.1 && Math.abs((x - c.x) * tz - (z - c.z) * tx) / t < (i ? VEIL.ball : VEIL.body) + more) want = VEIL.alpha;
       }
     }
+    a.veiled = plain && want < 1;
+    if (plain) { if (a.veiled) a.root.visible = false; want = 1; if (a.ghost !== 1) a.setGhost(1); }
     if (a.ghost === want) return;
     a.setGhost(want < 1 ? Math.max(want, a.ghost - dt * VEIL.out) : Math.min(1, a.ghost + dt * VEIL.back));
   }
 
+  _plain() { return !!this.ctx.quality && this.ctx.quality.outline === false; }
+
   /** 비치는 몸의 셰이더를 첫 그림 때 미리 짠다: 필살기가 처음 나올 때 멈칫하지 않게. 필살기가 없는 경기(도전 모드)는 쓰지 않는다 */
   _warmVeil(stage) {
     this._veilCold = false;
-    if (!stage.precompile || this.match.cfg.options.mySlot !== undefined) return;
+    if (!stage.precompile || this._plain() || this.match.cfg.options.mySlot !== undefined) return;
     const seen = new Set();
     for (const a of this.actors) {
       const kind = a.generic ? 1 : a.placeholder ? 2 : 0;
@@ -899,6 +906,7 @@ export class Chars {
   }
 
   setQuality(q) {
+    this._veilCold = true;
     for (const e of this.pool) { e.actor.setQuality(q); if (e.actor.animator.mo) e.actor.animator.mo.setQuality(q); }
     for (const a of this.free) { a.setQuality(q); if (a.animator.mo) a.animator.mo.setQuality(q); }
     this.ballView.setQuality(q);

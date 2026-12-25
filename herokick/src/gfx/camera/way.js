@@ -12,9 +12,10 @@ import { BALANCE } from '../../data/index.js';
 
 const F = BALANCE.field;
 /** 거리 · 높이 m, 화각 도, 틱 = 실제 틱. back · sides = 차는 모습은 옆에서 (등 뒤에서 보면 공이 몸에 가려 언제 찼는지 모른다), aim = 차기 전에 보는 점 (골문까지의 몫: 차는 선수가 화면의 왼쪽 · 오른쪽 4분의 1 안쪽에 서고 스틱과 단추 뒤로 들어가지 않게), back → endBack = 비행 동안 공 뒤의 거리, meetBack = 만남, sides · ends = 옆으로 비킨 거리의 후보 (+ 는 경기 카메라가 서 있는 쪽).
- *  far = 경기장 건너편에서 찍을 때의 값: 거기서 보면 골문이 왼쪽 · 오른쪽을 바꾼다. 비행의 절반 넘게 공이 가릴 때만 건너간다. cross = 비행 중에 반대쪽으로 넘어가는 값 */
+ *  far = 경기장 건너편에서 찍을 때의 값: 거기서 보면 골문이 왼쪽 · 오른쪽을 바꾼다. 비행의 절반 넘게 공이 가릴 때만 건너간다. cross = 비행 중에 반대쪽으로 넘어가는 값. spread = 굽이치는 공을 따라 돌다 기둥을 놓칠 때 여는 화각,
+ *  lean = 준비 동작에서 미리 골문 쪽으로 도는 몫: 차는 순간에 그림이 튀지 않고도 골문이 곧 다 들어온다 */
 export const WAY = Object.freeze({
-  back: 2.4, endBack: 7.0, meetBack: 5.6, sides: [5.4, 4.6, 3.6, -5.4, -4.2], aim: 0.09, aimMax: 0.9, heights: [2.3, 3.4], ends: [1.7, 3.2, 4.4, -1.7, -3.2, -4.4], far: 7, cross: 6, fov: 42, fovMax: 66,
+  back: 2.4, endBack: 7.0, meetBack: 5.6, sides: [5.4, 4.6, 3.6, -5.4, -4.2], aim: 0.09, aimMax: 0.9, heights: [2.3, 3.4], ends: [1.7, 3.2, 4.4, -1.7, -3.2, -4.4], far: 7, cross: 6, fov: 42, fovMax: 66, spread: 8, lean: 0.25,
   big: { near: 6.2, wide: 18, back: 9.5, endBack: 10, meetBack: 2.2, heights: [3.8, 4.8], ends: [6.0, 7.2, 4.8, -6.0, -7.2], meetSide: 9.4 },      // 집채만 한 공: 만남은 옆에서 (공 · 골키퍼가 나란히 서게). 뒤에서 보면 공이 골키퍼를 통째로 덮는다
   settle: 20, join: 16, joinFar: 40,     // 컷인 뒤 · 준비 동작에서 이 자리로 옮겨 오는 틱. joinFar = 소환물을 찍던 먼 자리에서 발사와 함께 올 때 (16 이면 한 틱에 1.1 m 를 날아 눈이 놓친다)
   keep: 8, follow: 34, meetIn: 26,       // 발사 뒤 이만큼 머물렀다가 follow 에 걸쳐 공을 따라나선다 · 만남에 다가서는 틱
@@ -48,7 +49,7 @@ export function makeWay(match, by, ex, ez, { advance = 0, big = false } = {}) {
     way: true, by, team: p.team, aspect: 16 / 9, pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: WAY.fov, fovW: WAY.fov, lift: 0,
     sx, sz, ex: gx, ez: gz, fx, fz, lx, lz, D: l, near: G.near || G.back, back: G.back, endBack: G.endBack, meetBack: G.meetBack, heights: G.heights, ends: G.ends || WAY.ends, meetSide: G.meetSide || 0,
     side: WAY.sides[0], h: G.heights[0], end: NaN, h2: NaN,
-    age: -1, meet: -1, res: -1, ox: NaN, oy: NaN, gone: 0, shown: false, up: 0, toBall: 0, hold: new THREE.Vector3(), dirX: 0, dirZ: 0, gk: null,
+    age: -1, meet: -1, res: -1, ox: NaN, oy: NaN, open: 0, pre: 0, run: false, gone: 0, shown: false, up: 0, toBall: 0, hold: new THREE.Vector3(), dirX: 0, dirZ: 0, gk: null,
   };
   pick(s, match, WAY.sides, false, null);
   pick(s, match, s.ends, true, null);
@@ -134,8 +135,19 @@ function pose(s, bx, by, bz, gate, meet) {
   const gd = Math.hypot(s.look.x - s.pos.x, s.look.z - s.pos.z), bd = Math.max(1, Math.hypot(bx - s.pos.x, bz - s.pos.z));
   const elB = Math.atan2(by - s.pos.y, bd), elG = Math.atan2(0.2 - s.pos.y, Math.hypot(s.ex - s.pos.x, s.ez - s.pos.z));
   s.fovW = clamp((elB - elG) / DEG / 0.74, WAY.fov, WAY.fovMax);
-  if (e > 0.01) keepGoal(s, bx, bz, e * (1 - 0.85 * meet));      // 만남의 주인공은 공과 골키퍼: 골문 구석에서 만나면 먼 기둥을 놓아주고 둘을 화면 안쪽에 둔다
+  if (e > 0.01) keepGoal(s, bx, bz, (1 - (1 - e) * (1 - e)) * (1 - 0.85 * meet));      // 만남의 주인공은 공과 골키퍼: 골문 구석에서 만나면 먼 기둥을 놓아주고 둘을 화면 안쪽에 둔다
   if (s.up > 0.05) { const ly = s.pos.y + Math.tan(elB - s.fovW * DEG * 0.32) * gd; if (ly > s.look.y) s.look.y = ly; }
+  if (e > 0.01 && meet < 1) keepFoot(s, bx, by, bz, e * (1 - meet));
+}
+
+/** 위아래로도: 가까운 기둥의 발치가 화면 아래로 빠지지 않게 고개를 숙이고, 그러면 공이 위로 나갈 때는 화각을 넓힌다. 그래도 모자라면 공이 먼저다. w = 얼마나 */
+function keepFoot(s, bx, by, bz, w) {
+  const dx = s.look.x - s.pos.x, dz = s.look.z - s.pos.z, h = Math.hypot(dx, dz) || 1, fx = dx / h, fz = dz / h, X = (s.ex - s.pos.x) * fx, hw = F.goal.halfWidth + 0.1;
+  const near = Math.max(1.5, X + Math.min((hw - s.pos.z) * fz, (-hw - s.pos.z) * fz)), foot = Math.atan2(-s.pos.y, near);
+  const ball = Math.atan2(by + 0.3 - s.pos.y, Math.max(1, (bx - s.pos.x) * fx + (bz - s.pos.z) * fz)), need = Math.min(WAY.fovMax, (ball - foot) / DEG / 0.94);
+  if (need > s.fovW) s.fovW = lerp(s.fovW, need, w);
+  const half = s.fovW * DEG * 0.47, now = Math.atan2(s.look.y - s.pos.y, h), want = Math.max(Math.min(now, foot + half), Math.min(now, ball - half));
+  s.look.y = s.pos.y + Math.tan(now + (want - now) * w) * h;
 }
 
 /** 골문의 두 기둥과 공이 함께 들어오게 보는 쪽을 조금 돌리고, 그래도 모자라면 화각을 넓힌다. w = 얼마나 (발사 때 0 → 1) */
@@ -155,10 +167,12 @@ export function stepWay(s, b, dt) {
   const T = dt * 60;
   if (s.age >= 0) s.age += T;
   if (s.meet >= 0) s.meet += T;
-  s.toBall += ((s.age >= 0 ? 1 : 0) - s.toBall) * ease(T, 6);
+  s.toBall += ((s.age >= 0 ? 1 : s.pre > 8 ? WAY.lean : 0) - s.toBall) * ease(T, s.age >= 0 ? 4 : 10);
+  if (s.age < 0 && s.run) s.pre += T;
   if (s.res >= 0) { s.res += T; stepResult(s, b, T); return; }
   s.up += (clamp((s.meet >= 0 ? 0 : b.y) - 2, 0, 5) * 0.8 - s.up) * ease(T, 7);
   pose(s, b.x, b.y, b.z, s.age < 0 ? 0 : smooth((s.age - WAY.keep) / WAY.follow), s.meet < 0 ? 0 : smooth(s.meet / WAY.meetIn));
+  if (s.meet < 0 && s.open > s.fovW) s.fovW = s.open;
   s.fov += (s.fovW - s.fov) * ease(T, s.fovW > s.fov ? 3 : 8);      // 넓히기는 빨리: 솟는 공을 올려다보느라 골문의 발치를 잃지 않게
 }
 
@@ -167,19 +181,25 @@ export function stepWay(s, b, dt) {
  * 휘는 · 솟는 · 꺾는 공도, 먼 샷에서 옮겨 오는 동안에도, 튕겨 나간 결과에서도 카메라가 공과 함께 돌아 본다
  */
 export function glide(s, p, b, dt) {
-  if (s.age < 0 || s.res > WAY.after) return;
+  if (s.res > WAY.after) return;
   const dx = p.look.x - p.pos.x, dy = p.look.y - p.pos.y, dz = p.look.z - p.pos.z, h = Math.hypot(dx, dz) || 1, r = Math.hypot(h, dy);
   const bx = b.x - p.pos.x, bz = b.z - p.pos.z, yb = Math.atan2(bz, bx), pb = Math.atan2(b.y - p.pos.y, Math.hypot(bx, bz) || 1);
   let ox = yb - Math.atan2(dz, dx), oy = pb - Math.atan2(dy, h);
   ox = Math.atan2(Math.sin(ox), Math.cos(ox));
+  if (s.age < 0) { s.ox = ox; s.oy = oy; return; }                 // 준비 동작: 공이 지금 화면의 어디에 있는지만 적어 둔다. 차는 순간에 그림이 튀지 않게
   if (Number.isFinite(s.ox)) {
     const lim = WAY.glide * p.fov * DEG * dt * 60, mx = ox - s.ox, my = oy - s.oy, d = Math.hypot(mx, my);
     if (d > lim) { ox = s.ox + (mx / d) * lim; oy = s.oy + (my / d) * lim; }
   }
   const half = p.fov * DEG * 0.5, wide = Math.atan(Math.tan(half) * s.aspect);
-  s.ox = ox = clamp(ox, -wide * 0.8, wide * 0.8); s.oy = oy = clamp(oy, -half * 0.76, half * 0.76);
+  s.ox = ox = clamp(ox, -wide * 0.8, wide * 0.8); s.oy = oy = clamp(oy, -half * 0.76, half * 0.88);
   const yaw = yb - ox, pitch = pb - oy, c = Math.cos(pitch) * r;
   p.look.set(p.pos.x + Math.cos(yaw) * c, p.pos.y + Math.sin(pitch) * r, p.pos.z + Math.sin(yaw) * c);
+  // 굽이치는 공을 따라 돌다가 기둥을 놓치면 화각을 그만큼 (spread 도까지) 연다
+  let out = 0;
+  if (s.toBall > 0.9 && s.meet < 0 && s.res < 0) for (let i = -1; i < 2; i += 2) { const a = Math.atan2(i * (F.goal.halfWidth + 0.1) - p.pos.z, s.ex - p.pos.x) - yaw; out = Math.max(out, Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))); }
+  const need = out > 0 && out < 1.2 ? (2 * Math.atan(Math.tan(out) / (0.97 * s.aspect))) / DEG : 0;
+  s.open = Math.max(Math.min(need, WAY.fov + WAY.spread), s.open - dt * 9);
 }
 
 function stepResult(s, b, T) {

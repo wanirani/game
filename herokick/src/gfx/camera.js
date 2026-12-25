@@ -105,6 +105,7 @@ export class CameraDirector {
     this._time = 0;
     this._goalOut = -9;                       // 골 장면이 끝난 시각
     this._fovCut = false;
+    this._fovHeld = false;                    // 줌이 풀리는 동안 시야각이 비행을 기다리는 중 (_applyZoom)
     this.goalPlan = null;                     // 이번 골의 자리 (camera/goalseq.js → gfx/goalview.js)
     this._tmp = new THREE.Vector3();
     this._tmp2 = new THREE.Vector3();
@@ -651,6 +652,7 @@ export class CameraDirector {
     // 그려진 공(chars 가 먼저 sync 한다)을 따른다: 만남의 판정 틱에 sim 의 공은 손 · 골문 쪽으로 한 번에 옮겨지지만 그림은 미끄러진다. sim 자리를 따르면 화면이 한 프레임에 돌아가 버린다
     const D = this.ctx.chars && this.ctx.chars.ball ? this.ctx.chars.ball.position : null, sm = D && !b.hidden && Math.abs(D.x - b.x) + Math.abs(D.y - b.y) + Math.abs(D.z - b.z) < 8;
     s.ball.x = sm ? D.x : lerpN(b.px ?? b.x, b.x, alpha); s.ball.y = sm ? D.y : lerpN(b.py ?? b.y, b.y, alpha); s.ball.z = sm ? D.z : lerpN(b.pz ?? b.z, b.z, alpha);
+    s.run = !match.cine;                                      // 컷인이 걷혔다: 준비 동작이 보인다
     stepWay(s, s.ball, dt);
     return cur;
   }
@@ -767,8 +769,12 @@ export class CameraDirector {
       }
       if (v < neg) neg = v; else if (v > pos) pos = v;
     }
-    const off = Math.max(-ZOOM_CAP, Math.min(ZOOM_CAP, neg + pos));
-    if (off) this._pose.fov = Math.max(10, this._pose.fov + off);
+    const off = Math.max(-ZOOM_CAP, Math.min(ZOOM_CAP, neg + pos)), W = this.way;
+    let fov = off ? Math.max(10, this._pose.fov + off) : this._pose.fov;
+    // 필살 슛의 비행: 발사의 줌이 풀리는 동안 잠깐 넓어졌다가 비행이 다시 좁히지 않게, 비행의 시야각이 내려올 때까지 머문다 (R7)
+    this._fovHeld = !!W && W.res < 0 && (off < 0 || (!off && this._fovHeld)) && this._fovDir < 0 && fov > this._fovPrev && W.fovW <= this._fovPrev;
+    if (this._fovHeld) fov = this._fovPrev;
+    this._pose.fov = fov;
   }
 
   _writeCamera(pos, look, fov, roll, sh, ck) {

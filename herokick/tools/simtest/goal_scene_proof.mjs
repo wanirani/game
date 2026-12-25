@@ -552,25 +552,28 @@ if (want.includes('sights')) {
 if (want.includes('stand')) {
   console.log('\n[stand] 골을 보는 동안 골문 뒤의 관중석이 그대로 서 있다');
   for (const [pitch, seed, least] of [['grass', 2, 3], ['dirt', 2, 3], ['grass', 8, 3], ['ice', 13, 2]]) {
+    let goals = 0, left = 0, gone = 0, swept = null, games = 0;
+    const bad = [];
+    // 골이 적은 경기면 다음 씨앗(+100)의 경기에서 마저 센다: 볼 골의 수는 그대로다
+    for (; games < 4 && (games === 0 || goals < least || left < 1); games++) {
     const context = await browser.newContext({ viewport: { width: W, height: H }, locale: 'ko-KR', bypassCSP: true }), page = await context.newPage();
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push(String(e.message)));
-    await page.goto(`${srv.url.replace(/\/$/, '')}/index.html?scene=match&human=none&home=kor&away=fra&pitch=${pitch}&seed=${seed}&hazards=0&cutin=off&quality=low&replay=off&tips=0&intro=0&mute=1`, { waitUntil: 'load' });
+    await page.goto(`${srv.url.replace(/\/$/, '')}/index.html?scene=match&human=none&home=kor&away=fra&pitch=${pitch}&seed=${seed + games * 100}&hazards=0&cutin=off&quality=low&replay=off&tips=0&intro=0&mute=1`, { waitUntil: 'load' });
     await page.waitForFunction(() => document.documentElement.dataset.hk === 'ready' && window.__hk && window.__hk.match, null, { timeout: 90000 });
     await page.evaluate(() => { window.__hk.loop.setPaused(true); window.__hk.ctx.stage.render = () => {}; });
-    let goals = 0, left = 0, gone = 0;
-    const bad = [];
     for (let g = 0; g < 4; g++) {
       const r = await page.evaluate(async () => {
         const hk = window.__hk;
-        for (let k = 0; k < 4 && hk.match.phase !== 'goal' && hk.match.phase !== 'ended'; k++) await hk.stepUntil((m) => m.phase === 'goal' || m.phase === 'ended', 6000);      // 첫 골이 늦게 나는 씨앗도 끝까지 본다
+        const over = (m) => !m || m.phase === 'ended' || m.phase === 'fulltime';
+        for (let k = 0; k < 4 && !over(hk.match) && hk.match.phase !== 'goal'; k++) await hk.stepUntil((m) => over(m) || m.phase === 'goal', 6000);      // 첫 골이 늦게 나는 씨앗도 끝까지 본다
         const m = hk.match;
-        if (m.phase !== 'goal') return null;
+        if (!m || m.phase !== 'goal') return null;
         const side = m.ball.x > 0 ? 'endR' : 'endL', st = hk.ctx.stage.active.stands;
         let off = 0;
         for (let i = 0; i < 20; i++) { await hk.step(5); if (st.info().hidden.includes(side)) off += 1; }
         const o = { side, off };
-        await hk.stepUntil((x) => x.phase === 'play' || x.phase === 'fulltime', 900);
+        await hk.stepUntil((x) => over(x) || x.phase === 'play', 900);
         return o;
       });
       if (!r) break;
@@ -578,9 +581,10 @@ if (want.includes('stand')) {
       if (r.side === 'endL') left += 1;
       if (r.off) { gone += 1; bad.push(`${g + 1}번째 골 ${r.side} ${r.off}/20`); }
     }
-    const swept = await page.evaluate(sweep, F.halfLength);
+    swept = swept || await page.evaluate(sweep, F.halfLength);
     await context.close();
-    check(goals >= least && left >= 1 && gone === 0, `${pitch} ${seed}: 골마다 처음 1.7초 내내 보인다`, `골 ${goals} (왼쪽 ${left}) · 사라진 골 ${gone}${bad.length ? ' · ' + bad.join(' / ') : ''}`);
+    }
+    check(goals >= least && left >= 1 && gone === 0, `${pitch} ${seed}: 골마다 처음 1.7초 내내 보인다`, `골 ${goals} (왼쪽 ${left}, 경기 ${games}) · 사라진 골 ${gone}${bad.length ? ' · ' + bad.join(' / ') : ''}`);
     check(swept.n > 10000 && swept.gone === 0, `${pitch} ${seed}: 어느 쪽에서 보던 골이든 카메라가 끝 관중석에 들지 않는다`, `훑은 골 ${swept.n} · 사라진 골 ${swept.gone} · 가장 먼 눈 |x| ${swept.far.toFixed(2)} m${swept.ex ? ' · ' + JSON.stringify(swept.ex) : ''}`);
   }
 }
