@@ -225,8 +225,10 @@ export const BALANCE_AI = {
     // 힘겨루기 막대가 곧 결과가 되면서(specials/tug.js) 사람의 필살 슛이 세이브를 뚫는 몫이 6.6 → 65% 가 되었다. 예전 빠르기로는 보통의 승점률이 93.5% 이므로
     // 필살기를 덜 자주, 대신 한 번마다 값지게 나오게 했다: 보통 사람 .5 · 컴퓨터 .96 으로 63.0% (400판), 골 4.0 대 3.3, 필살 슛 경기당 4.0 대 3.3번 (전 7.1 대 2.5).
     // .87 · 1.15: 93.5%, .55 · 1.15: 69.0% (골 4.2 대 3.4), .5 · 1.15: 56.3%, .45 · 1.15: 57.0%. 어려움 .56 · .85 는 29% (전 29), 전설 .6 · .75 는 2% (전 1), 쉬움은 전과 같이 모두 이긴다 (100판씩)
+    // 사람이 직접 누른 세이브에 제 몫(gkPrompt.press)을 주고 수비 필살기를 싸게 하니(ki.cost.defenseSpecial .7 → .65) .5 · .96 으로는 70% 를 넘겼다.
+    // 그래서 보통은 사람 .485 · 컴퓨터 1.12: 63.0% (400판), 골 3.7 대 3.0. 1.15 와 .5: 68.8%, 1.10 과 .47: 59.8%
     // watch = 사람 없는 경기(구경 · 자동 경기)의 두 팀: 맞출 난이도가 없으니 장면이 숨 쉴 만큼만. .96 이면 경기 1분에 느린 틱 228, .6 이면 162 (한도 152 · 경고 182), 필살기 팀마다 10.3번
-    kiGain: { human: { easy: 0.75, normal: 0.5, hard: 0.56, legend: 0.6 }, ai: { easy: 1, normal: 0.96, hard: 0.85, legend: 0.75 }, watch: 0.6 },
+    kiGain: { human: { easy: 0.75, normal: 0.485, hard: 0.56, legend: 0.6 }, ai: { easy: 1, normal: 1.12, hard: 0.85, legend: 0.75 }, watch: 0.6 },
     // 필살 슛의 비행과 결과 (PLAY3 2.7). cap = 빠르기 상한 m/s, hidden = 사라짐(vanish)이 숨는 틱, riseTicks = 드롭이 오르는 틱, graze = 스친 상대만 멈추는 틱
     //   way[설정 flightSlow] = 발사에서 만남까지의 실제 틱. 거리와 원형에 상관없이 같다
     //   waySpeed = 그동안 세계 빠르기의 모양: 처음 in(비행의 몫) 동안 inK → 1, 마지막 out 동안 1 → outK, 볼 것이 적은 구간은 free 배, 아래 끝 min
@@ -412,6 +414,7 @@ export const BALANCE_AI = {
       minWindowTicks: 36, slowScale: 0.5, slowLastTicks: 30,
       perfectTicks: 5, goodTicks: 10, okTicks: 16,
       bonus: { perfect: 14, good: 9, ok: 4, miss: -4 },
+      press: { perfect: 36, good: 24, ok: 10, miss: -4 }, // 사람이 직접 눌러서 건 세이브의 힘 (bonus 는 컴퓨터의 세이브와, 누르지 않아 골키퍼가 스스로 건 세이브)
       // 누를 때 (PLAY3 2.8): 공이 골키퍼 앞 reach m 의 면에 닿는 틱. 필살 슛은 화면에서 공이 커 보이므로 early 틱 앞당긴다.
       // 남은 틱이 lock 이하면 고정한다 (고리가 다시 커지지 않게)
       reach: 1.5, early: 8, lock: 4,

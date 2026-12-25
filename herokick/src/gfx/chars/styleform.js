@@ -11,11 +11,11 @@ export const POSE_BONES = Object.freeze(['hips', 'chest', 'head', 'armL', 'armR'
 // 슛 폼: wind 모으는 자세 · wide 달리면서도 벌리는 다리 · hit · tail 찬 다리가 나가는 동안(다음 14틱) · hop 두 발이 뜨는 높이 · rest 그 뒤에 잠깐 남는 자세(없으면 tail 의 윗몸).
 // 흰 번쩍임이 맞는 순간을 가리므로 폼은 그 앞(wind)과 뒤(tail → rest)의 윤곽으로 읽힌다: 아홉이 서로 다른 팔 모양을 갖는다
 const SHOT = {
-  // 짧은 다리로 콕: 팔꿈치를 옆구리에 붙이고 웅크렸다가, 윗몸을 젖히며 발은 낮게 멈춘다
+  // 짧은 다리로 콕: 팔꿈치를 옆구리에 붙이고 웅크린 채, 발만 짧게 내밀고 멈춘다
   sh_toe: { cad: 1.1, wind: { chest: [30, 0, 0], head: [-16, 0, 0], armL: [58, 0, 10], armR: [26, 0, -12], forearmL: [-80, 0, 0], forearmR: [-70, 0, 0], dy: -0.12, uplegL: [-14, 0, 0], legL: [26, 0, 0], uplegR: [-14, 0, 0], legR: [26, 0, 0] },
     hit: { chest: [2, 0, 0] },
-    tail: { uplegR: [54, 0, 0], legR: [4, 0, 0], chest: [-28, 0, 0], head: [14, 0, 0], armL: [74, 0, 4], armR: [20, 0, 8], forearmL: [-60, 0, 0], forearmR: [-70, 0, 0] },
-    rest: { chest: [-14, 0, 0], armL: [78, 0, 6], armR: [24, 0, -6], forearmL: [-56, 0, 0], forearmR: [-70, 0, 0] } },
+    tail: { uplegR: [54, 0, 0], legR: [34, 0, 0], chest: [30, 0, 0], head: [-18, 0, 0], armL: [74, 0, 4], armR: [20, 0, 8], forearmL: [-70, 0, 0], forearmR: [-80, 0, 0], dy: -0.09 },
+    rest: { dy: -0.15, chest: [32, 0, 0], head: [-20, 0, 0], uplegL: [-20, 0, 0], legL: [34, 0, 0], armL: [70, 0, 6], armR: [24, 0, -6], forearmL: [-76, 0, 0], forearmR: [-80, 0, 0] } },
   // 온몸으로: 오른팔을 뒤로 높이 뺀다
   sh_blast: { cad: 0.92, wind: { chest: [34, 0, 0], head: [-14, 0, 0], armL: [-40, 0, 26], armR: [78, 0, -30], forearmR: [20, 0, 0] },
     hit: { chest: [18, 0, 0], armL: [-30, 0, 30] },
@@ -28,8 +28,8 @@ const SHOT = {
   // 힘을 뺀 채로: 두 손을 늘어뜨리고 윗몸을 세워 걷듯이, 차고 나서도 그대로 걸어간다
   sh_calm: { cad: 0.84, wind: { chest: [-32, 0, 0], head: [12, 0, 0], armL: [64, 0, -2], armR: [18, 0, 2], forearmL: [44, 0, 0], forearmR: [40, 0, 0] },
     hit: { chest: [-12, 0, 0], armL: [40, 0, -30], armR: [10, 0, 26] },
-    tail: { chest: [-24, 0, 0], uplegR: [48, 0, 0], legR: [-8, 0, 0], armL: [40, 0, -40], armR: [18, 0, 36], forearmL: [30, 0, 0], forearmR: [30, 0, 0], head: [2, 0, 0] },
-    rest: { chest: [-14, 0, 0], armL: [60, 0, -8], armR: [16, 0, 10], forearmL: [44, 0, 0], forearmR: [34, 0, 0] } },
+    tail: { chest: [22, 0, 0], uplegR: [56, 0, 0], legR: [-4, 0, 0], armL: [50, 0, -34], armR: [18, 0, 36], forearmL: [40, 0, 0], forearmR: [36, 0, 0], head: [-14, 0, 0] },
+    rest: { chest: [-20, 0, 0], head: [8, 0, 0], armL: [66, 0, -10], armR: [14, 0, 14], forearmL: [50, 0, 0], forearmR: [40, 0, 0], uplegR: [20, 0, 0], legR: [-10, 0, 0] } },
   // 두 팔을 날개처럼
   sh_volley: { cad: 1, wind: { chest: [-10, 0, 20], armL: [16, 0, 84], armR: [10, 0, -84], forearmL: [24, 0, 0], forearmR: [20, 0, 0] },
     hit: { chest: [-10, 0, 12], armL: [-20, 0, 60], armR: [10, 0, -50] },
@@ -49,13 +49,13 @@ const SHOT = {
   sh_stance: { cad: 0.92, wind: { chest: [-22, 0, 0], head: [8, 0, 0], dy: -0.05, armL: [52, 0, 40], armR: [6, 0, -40], forearmL: [40, 0, 0], forearmR: [34, 0, 0] }, wide: { uplegL: [0, 0, 15], uplegR: [0, 0, -15] },
     hit: { chest: [4, 0, 0] },
     tail: { chest: [22, 0, 0], head: [-10, 0, 0], uplegR: [52, 0, -8], legR: [-10, 0, 0], armL: [40, 0, 26], armR: [20, 0, -26], forearmL: [30, 0, 0], forearmR: [30, 0, 0] },
-    rest: { dy: -0.06, chest: [-16, 0, 0], head: [4, 0, 0], uplegL: [0, 0, 15], uplegR: [0, 0, -15], armL: [64, 0, 46], armR: [22, 0, -46], forearmL: [40, 0, 0], forearmR: [34, 0, 0] } },
+    rest: { dy: -0.13, chest: [-24, 0, 0], head: [8, 0, 0], uplegL: [0, 0, 27], uplegR: [0, 0, -27], armL: [50, 0, 72], armR: [14, 0, -72], forearmL: [30, 0, 0], forearmR: [26, 0, 0] } },
 };
 
 // 드리블. act = 속임 동작에서 발이 공에 하는 일: 'over' 공 위로 다리를 안에서 밖으로 돌린다(두 발이 한 번씩) · 'sole' 발바닥으로 끌어당긴다
 //   guard = 가까운 상대 쪽 팔을 옆으로 뻗어 막는다 (그쪽이 바뀌면 자세가 뒤집힌다) · tap = 서서 공을 지킬 때 잔걸음의 높이 m
 const DRIB = {
-  dr_bull: { cad: 0.94, run: { chest: [28, 0, 0], head: [-18, 0, 0], armL: [16, 0, 54], armR: [16, 0, -54], forearmL: [-34, 0, 0], forearmR: [-34, 0, 0], dy: -0.05 },
+  dr_bull: { cad: 0.86, run: { chest: [46, 0, 0], head: [-34, 0, 0], armL: [54, 0, 38], armR: [54, 0, -38], forearmL: [-30, 0, 0], forearmR: [-30, 0, 0], dy: -0.12 },
     sway: { chest: [0, 8, 0] },
     idle: { chest: [32, 0, 0], head: [-20, 0, 0], armL: [44, 0, 22], armR: [44, 0, -22], forearmL: [-34, 0, 0], forearmR: [-34, 0, 0], dy: -0.05 },
     feint: { chest: [24, 34, -20], hips: [0, 10, 0], armR: [-30, 0, -30], dy: -0.06 } },
@@ -63,7 +63,7 @@ const DRIB = {
     sway: { chest: [0, 10, 6] },
     idle: { chest: [-6, 0, 0], dy: -0.07, uplegL: [-20, 0, 22], legL: [36, 0, 0], uplegR: [-20, 0, -22], legR: [36, 0, 0], armL: [0, 0, 50], armR: [0, 0, -50] },
     feint: { chest: [10, -22, -20], hips: [0, -14, -9], head: [0, 10, 6], armL: [0, 0, 34], armR: [0, 0, -30], dy: -0.06 } },
-  dr_shield: { cad: 0.95, guard: true, run: { chest: [20, -30, -12], head: [-6, 24, 6], armL: [6, 0, 54], forearmL: [10, 0, 0], armR: [-6, 0, 4], forearmR: [-20, 0, 0] },
+  dr_shield: { cad: 0.95, guard: true, run: { chest: [-8, -56, -16], head: [0, 48, 8], armL: [24, 0, 70], forearmL: [6, 0, 0], armR: [-6, 0, 4], forearmR: [-44, 0, 0], dy: -0.04 },
     sway: { chest: [0, 0, -28], head: [0, 0, 10] },
     idle: { chest: [14, -36, -8], hips: [0, -14, 0], head: [0, 40, 4], armL: [0, 0, 40], uplegR: [-16, 0, -10], legR: [26, 0, 0], dy: -0.09 },
     feint: { chest: [10, 34, -10], hips: [0, 34, 0], head: [0, -10, 0], armR: [0, 0, -16], dy: -0.04 } },
@@ -71,7 +71,7 @@ const DRIB = {
     sway: { hips: [0, 6, 7], chest: [0, 0, -38], head: [0, 0, 14], armL: [0, 0, 28], armR: [0, 0, 28] },
     idle: { chest: [0, 0, 14], hips: [0, 0, -7], uplegL: [6, 0, 18], uplegR: [-22, 0, 2], legR: [38, 0, 0], armL: [4, 0, 46], armR: [4, 0, -14] },
     feint: { hips: [0, 8, 22], chest: [4, -8, -38], head: [0, 0, 14], uplegR: [0, 0, -26], uplegL: [-10, 0, -16], armR: [24, 0, -34], armL: [24, 0, 14], forearmL: [26, 0, 0], forearmR: [26, 0, 0], dy: -0.05 } },
-  dr_drag: { cad: 0.95, act: 'sole', run: { chest: [4, -10, 0], head: [4, 0, 0], armL: [14, 0, -6], forearmL: [-30, 0, 0], armR: [-10, 0, -66], forearmR: [-14, 0, 0] },
+  dr_drag: { cad: 0.95, act: 'sole', run: { chest: [-26, -22, 0], head: [8, 14, 0], armL: [-22, 0, 4], forearmL: [-20, 0, 0], armR: [34, 0, -66], forearmR: [10, 0, 0], dy: -0.1 },
     sway: { chest: [0, 6, 0] },
     idle: { ball: true, chest: [4, 0, 4], uplegR: [-46, 0, 0], legR: [52, 0, 0], armL: [0, 0, 26], armR: [0, 0, -26], head: [8, 0, 0] },
     feint: { chest: [-12, 24, -8], hips: [0, 28, 0], head: [6, -12, 0], armR: [0, 0, -34], armL: [0, 0, 26], dy: -0.05 } },
@@ -83,7 +83,7 @@ const DRIB = {
     sway: { chest: [0, -40, -42], hips: [0, 20, 10], head: [0, 14, 16], armL: [0, 0, 32], armR: [0, 0, 32] },
     idle: { hips: [0, 0, 8], chest: [0, -8, -14], armL: [-10, 0, 34], armR: [-10, 0, -34], forearmL: [-40, 0, 0], forearmR: [-40, 0, 0], uplegR: [-34, 0, 0], legR: [40, 0, 0] },
     feint: { hips: [0, 24, 22], chest: [4, -44, -38], uplegR: [-40, 0, -24], legR: [30, 0, 0], armL: [26, 0, 40], armR: [26, 0, -34], forearmL: [26, 0, 0], forearmR: [26, 0, 0], head: [0, 20, 14], dy: -0.03 } },
-  dr_close: { cad: 1.25, tap: 0.055, run: { chest: [8, 0, 0], head: [2, 0, 0], armL: [-30, 0, 8], armR: [-30, 0, -8], forearmL: [-54, 0, 0], forearmR: [-54, 0, 0], dy: -0.15 },
+  dr_close: { cad: 1.5, tap: 0.055, run: { chest: [18, 0, 0], head: [-6, 0, 0], armL: [8, 0, 30], armR: [8, 0, -30], forearmL: [-46, 0, 0], forearmR: [-46, 0, 0], dy: -0.25 },
     sway: { chest: [0, 0, 6] },
     idle: { chest: [24, 0, 0], dy: -0.13, uplegL: [-28, 0, 18], uplegR: [-26, 0, -8], legL: [52, 0, 0], legR: [48, 0, 0], armL: [-10, 0, 28], armR: [-10, 0, -28], forearmL: [-50, 0, 0], forearmR: [-50, 0, 0] },
     feint: { chest: [18, -16, -26], hips: [0, 0, -8], armL: [0, 0, 44], dy: -0.08 } },

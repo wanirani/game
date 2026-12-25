@@ -47,7 +47,8 @@
 .hud-charge.hud-over::before { animation: hud-over-blink .125s steps(2, jump-none) infinite; }
 .hud-charge.hud-over .hud-charge-bar { animation: hud-over-shake .125s linear infinite; }
 @keyframes hud-over-blink { 0% { box-shadow: 0 0 0 4px #ff4a3c; } 100% { box-shadow: 0 0 0 2px #fff; } }
-@keyframes hud-over-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(1px); } 75% { transform: translateX(-1px); } }
+/* translate 로 떤다: transform 은 말의 자리(JS)라서, 거기에 걸면 떠는 동안 말이 화면 왼쪽 위로 날아간다 */
+@keyframes hud-over-shake { 0%, 100% { translate: 0 0; } 25% { translate: 1px 0; } 75% { translate: -1px 0; } }
 /* 뗀 순간의 등급 번쩍 */
 .hud-charge.hud-g-perfect .hud-charge-bar, .hud-charge.hud-g-perfect::before { animation: hud-g-perfect .3s ease-out both; }
 .hud-charge.hud-g-perfect::before { box-shadow: 0 0 0 max(3px, calc(4 * var(--u))) var(--gold); }

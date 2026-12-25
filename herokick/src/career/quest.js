@@ -7,7 +7,7 @@
 //     seen     나온 스페셜의 id (뒤가 최근)        coupons  스타일 상점 이용권 [{ off: 50 | 100, max 이 값까지의 물건 }]        tally  [나온 수, 해낸 수]
 //   season.missions = { match, pick, swap, season }     swap = 이번 라운드에 바꾼 칸 | null
 //
-//   freshQuest() · repairQuest(doc) → 고쳤는가
+//   freshQuest() · repairQuest(doc) → 고쳤는가 · renewOffer(doc) 시험판 6 까지의 저장에 새 셋을 바로
 //   _openRound(s)          이번 라운드의 셋과 스페셜을 정한다 (제자리에서). 정한 것은 저장되므로 껐다 켜도 같다
 //   _turnRound(s, special)  방금 끝난 라운드의 셋을 past 에 적고 다음 라운드를 연다
 //   swapMission(st, i)     → { ok, code, state }     한 라운드에 한 번
@@ -20,7 +20,7 @@ import { CB } from '../data/career/career_balance.js';
 import { SPECIALS } from '../data/career/specials.js';
 import { hashRng, rand, weighted } from './rng.js';
 import { fixtureAt, roundCount, seasonOver } from './season.js';
-import { isWide, offerMissions, okMissions, swapFor, goalOf, statusOf, showOf, runOf, knownMission, asksOf, missionAsks } from './missions.js';
+import { isWide, offerMissions, okMissions, swapFor, goalOf, statusOf, showOf, runOf, knownMission, oldMission, asksOf, missionAsks } from './missions.js';
 import { clone } from './growth.js';
 
 const Q = CB.quest;
@@ -227,6 +227,16 @@ export function repairQuest(d) {
   const bad = JSON.stringify(Object.keys(next).map((k) => o[k])) !== JSON.stringify(Object.keys(next).map((k) => next[k]));
   d.quest = next;
   return bad;
+}
+/**
+ * 시험판 6 까지의 저장을 처음 열 때 한 번 (quest 칸이 막 생겼을 때만): 이번 라운드를 아직 한 번도 뛰지 않았으면 옛 셋을 바로 새 셋으로 바꾼다.
+ * 킥오프한 적이 있으면(tries > 0) 고른 미션을 끝까지 둔다. 씨앗이 정하므로 몇 번을 열어도 같은 셋이고, 저장의 다른 칸은 건드리지 않는다. 첫 스페셜은 다음 라운드다.
+ */
+export function renewOffer(d) {
+  const s = d.season;
+  if (!isObj(s) || s.end || s.tries !== 0 || !isObj(s.missions) || !isObj(d.club) || !okMissions(s.missions.match, d.me.role) || !s.missions.match.every(oldMission)) return false;
+  s.missions = { ...s.missions, match: offerMissions(where(d)), pick: 0, swap: null };
+  return true;
 }
 /** 이번 라운드의 셋이 망가졌을 때 다시 뽑는다 */
 export function repairOffer(d) {

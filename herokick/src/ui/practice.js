@@ -416,7 +416,7 @@ const RULES = {
         run.mem.shot = { by: e.by, t: m.tick, curved: false };
         if (e.charge >= 0.5) bump(run, 'charged');
         if (e.perfect) bump(run, 'perfect');
-      } else if (e.type === 'goal' && e.team === 0 && !e.own && run.mem.shot && e.scorer === run.mem.shot.by) bump(run, 'goal');
+      } else if (e.type === 'goal' && e.team === 0 && !e.own && e.scorer === actor) bump(run, 'goal');      // 필살 슛으로 넣은 골도 골이다
     },
     serve(run, m, actor) {
       const z = [0, -3, 3][run.served % 3];

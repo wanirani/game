@@ -593,7 +593,7 @@ export const BALANCE = {
       scaleByDeficit: [1.0, 1.25, 1.5, 1.75], // 0, 1, 2, 3점 이상 뒤질 때 획득 배율
       tricklePerSecAt3: 0.02, // 3점 이상 뒤지면 추가 자연 회복
     },
-    cost: { special: 1, ultimate: 3, saveSpecial: 1, defenseSpecial: 0.7 }, // defenseSpecial: 사람이 조종하는 선수의 필살 수비만 (PLAY3 2.8)
+    cost: { special: 1, ultimate: 3, saveSpecial: 1, defenseSpecial: 0.65 }, // defenseSpecial: 사람이 조종하는 선수의 필살 수비만 (PLAY3 2.8)
     refund: { savedSpecialShot: 0.25, gkClashWin: 0.2 },
   },
 

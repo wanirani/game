@@ -610,7 +610,7 @@ td  = oppReachTime(자리) + 0.3
 | `gk.aiOnly` | {tap .25, half .20, full .35} (두 팀 모두 사람이 없을 때) | 2.4 |
 | `special.flight` | {cap 34, way {long 120, normal 92, short 60}, waySpeed, hidden 12, riseTicks 40, split {34, 34, 30}, resultStop 12, resultShow {60, 60, 36}, resultBack 30, skipBack 20, resultSlow .22, blockSlow .3, goalSlow 16, skipFrom 18} | 2.7 |
 | `special.calm` · `clash.struggleTicks` · `duel` | {human 60, ai 60, aiOwn 180} · 48 (+ `settleTicks` 16, `tug` 표) · {holdTicks 20, slow .3, slowTicks 45} | 2.7 |
-| `special.kiGain` | 사람 {easy .75, normal .5, hard .56, legend .6}, 컴퓨터 {1, .96, .85, .75}, 사람 없는 경기는 두 팀 모두 `watch` .6 (막대가 곧 결과가 되면서 사람의 필살 슛이 세이브를 뚫는 몫이 6.6 → 64% 가 되었으므로 덜 자주, 대신 한 번마다 값지게). 필살기가 있는 선수만, 1 보다 큰 값은 골키퍼를 빼고. 장면이 길어진 만큼 난이도가 움직이지 않게, 시간의 몫이 넘치지 않게 맞춘 값 | 2.7 |
+| `special.kiGain` | 사람 {easy .75, normal .485, hard .56, legend .6}, 컴퓨터 {1, 1.12, .85, .75}, 사람 없는 경기는 두 팀 모두 `watch` .6 (막대가 곧 결과가 되면서 사람의 필살 슛이 세이브를 뚫는 몫이 6.6 → 64% 가 되었으므로 덜 자주, 대신 한 번마다 값지게). 필살기가 있는 선수만, 1 보다 큰 값은 골키퍼를 빼고. 장면이 길어진 만큼 난이도가 움직이지 않게, 시간의 몫이 넘치지 않게 맞춘 값 | 2.7 |
 | AI 의 기다림 (`sim/ai/spuse.js` SPU) | waitTicks 90 · waitRoom 1.8 · waitShot .35: 곧 필살 슛을 쓸 수 있고 여유가 있으면 보통 슛을 조금 참는다 | 2.7 |
 | `special.cutin` | 슛 {48, 30}, 돌파 · 수비 {30, 0 = 띠}, 세이브 {0, 0} = 띠, 궁극기 {120, 60}, band 40, bandMin 30, short 30 | 2.7 |
 | `special.choreo.ultPre` | 48 → 24 (있는 칸) | 2.7 |

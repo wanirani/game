@@ -17,6 +17,7 @@ const F = BALANCE.field;
 export const WAY = Object.freeze({
   back: 2.4, endBack: 7.0, meetBack: 5.6, sides: [5.4, 4.6, 3.6, -5.4, -4.2], aim: 0.09, aimMax: 0.9, heights: [2.3, 3.4], ends: [1.7, 3.2, 4.4, -1.7, -3.2, -4.4], far: 7, cross: 6, fov: 42, fovMax: 66, spread: 8, lean: 0.25,
   big: { near: 6.2, wide: 18, back: 9.5, endBack: 10, meetBack: 2.2, heights: [3.8, 4.8], ends: [6.0, 7.2, 4.8, -6.0, -7.2], meetSide: 9.4 },      // 집채만 한 공: 만남은 옆에서 (공 · 골키퍼가 나란히 서게). 뒤에서 보면 공이 골키퍼를 통째로 덮는다
+  up: [2.4, 0.9],                        // 높이 뜬 공(드롭은 12 m 까지 오른다): 공이 오른 만큼 물러나고 올라선다. [.9, .35] 이던 때는 고개만 들어 화면이 1초 가까이 하늘뿐이었다
   settle: 20, join: 16, joinFar: 40,     // 컷인 뒤 · 준비 동작에서 이 자리로 옮겨 오는 틱. joinFar = 소환물을 찍던 먼 자리에서 발사와 함께 올 때 (16 이면 한 틱에 1.1 m 를 날아 눈이 놓친다)
   keep: 8, follow: 34, meetIn: 26,       // 발사 뒤 이만큼 머물렀다가 follow 에 걸쳐 공을 따라나선다 · 만남에 다가서는 틱
   glide: 0.019,                          // 비행 동안 공이 화면에서 한 틱에 움직이는 몫의 한도 (화각에 견준 각. 1000x609 에서 13 px 쯤 = 눈이 따라가는 빠르기). 넘치는 만큼은 카메라가 공과 함께 돈다
@@ -121,11 +122,11 @@ function pose(s, bx, by, bz, gate, meet) {
   const along = (bx - s.sx) * s.fx + (bz - s.sz) * s.fz;
   const k = Math.max(smooth(along / Math.max(2, s.D - 1)) * gate, meet);
   const from = s.near === s.back ? s.back : lerp(s.near, s.back, smooth(s.age / WAY.big.wide));      // 거대한 공: 차는 모습은 가까이, 공이 부푸는 만큼 물러난다
-  const back = lerp(lerp(from, s.endBack, k), s.meetBack, meet) + s.up * 0.9;
+  const back = lerp(lerp(from, s.endBack, k), s.meetBack, meet) + s.up * WAY.up[0];
   const sd0 = lerp(s.side, Number.isFinite(s.end) ? s.end : s.side * 0.7, k), sd = s.meetSide ? lerp(sd0, s.meetSide * (sd0 < 0 ? -1 : 1), meet) : sd0;
   s.pos.x = inX(lerp(s.sx, s.ex, k) - s.fx * back + s.lx * sd);
   s.pos.z = inZ(lerp(s.sz, s.ez, k) - s.fz * back + s.lz * sd);
-  s.pos.y = lerp(s.h, Number.isFinite(s.h2) ? s.h2 : s.h, k) - 0.5 * meet + s.up * 0.35;
+  s.pos.y = lerp(s.h, Number.isFinite(s.h2) ? s.h2 : s.h, k) - 0.5 * meet + s.up * WAY.up[1];
   const w = lerp(0.35, 0.25, k), e = s.toBall;                                            // 떠나기 전에는 갈 길 쪽, 떠난 뒤에는 공과 골문 사이
   const aim = Math.min(WAY.aim, WAY.aimMax / s.D);                                        // 멀리서 차도 차는 선수가 단추 뒤로 밀려나지 않게
   s.look.x = lerp(lerp(s.sx, s.ex, aim), lerp(bx, s.ex, w), e);

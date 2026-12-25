@@ -146,6 +146,9 @@ export class Gauges {
       this.grade.x = g && g.on ? g.x : this.vp.w * 0.5; this.grade.y = g && g.on ? g.y : this.vp.h * 0.24;      // 골키퍼가 화면 밖이면 위쪽 가운데
       setText(this.gradeEl, t(gradeKey(pr.grade, pr.pressed, pr.ideal)));
       setClass(this.gradeEl, 'ci-grade ci-grade-' + pr.grade);
+      // 골키퍼가 화면 끝에 서 있어도 말이 다 보이게 (1.25배로 커져서 뜨고, 뜨는 동안 30 px 오른다. 위는 점수판 아래)
+      const w = this.gradeEl.offsetWidth * 0.625 + 12, h = this.gradeEl.offsetHeight * 0.625;
+      this.grade.x = clamp(this.grade.x, Math.min(w, this.vp.w / 2), Math.max(this.vp.w - w, this.vp.w / 2)); this.grade.y = clamp(this.grade.y, this.vp.h * 0.1 + h + 30, this.vp.h - h - 12);
     }
     if (this.grade.t > 0) {
       this.grade.t -= dt;

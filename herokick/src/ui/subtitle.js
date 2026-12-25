@@ -11,7 +11,7 @@ const SHORTEST = 1;           // 초 — 아주 짧은 말도 읽을 만큼
 const PLACE_EVERY = 12;       // 프레임 — 자리를 다시 보는 사이
 const STEP = 38;              // 720 기준 px — 겹치면 이만큼씩 위로
 const STEPS = 4;
-const NOTICES = '.hud-banner.hud-on .hud-banner-text, .nt-comm.nt-on, .nt-pop.nt-on, .hud-nametag:not(.hud-hidden)';   // hudhelp 의 zones 에 없는 알림과 이름표 (card · radar · 단추 · nt-sp · nt-alert · nt-chain 은 거기 있다)
+const NOTICES = '.hud-banner.hud-on .hud-banner-text, .nt-comm.nt-on, .nt-pop.nt-on, .hud-nametag:not(.hud-hidden), .hud-tip:not(.hud-hidden)';   // hudhelp 의 zones 에 없는 알림과 이름표 (card · radar · 단추 · nt-sp · nt-alert · nt-chain 은 거기 있다)
 
 const rankOf = (l) => (l.specialId || l.kind === 'goal' ? 2 : l.kind === 'shout' ? 1 : 0);
 const hits = (a, b, pad) => a.x0 < b.x1 + pad && a.x1 > b.x0 - pad && a.y0 < b.y1 + pad && a.y1 > b.y0 - pad;

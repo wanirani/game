@@ -15,6 +15,7 @@ import { nowText, bestText, aceText, missionCue } from './missionkit.js';
 import { newCounter, feed, countsAt, liveOf } from '../career/counter.js';
 import { missionInfo, missionStatus } from '../career/missions.js';
 import { specialLine, specialStatus } from '../career/quest.js';
+import { createStyleName } from './stylename.js';
 
 const SHOW_TICKS = 108;                                  // '미션 성공!' 이 서 있는 동안
 const PAD = 8;
@@ -64,6 +65,7 @@ export function missionSession(ui, intent) {
 
 export function createLine(ui) {
   let box = null, cells = [], of = null, tag = null, face = null, spot = 0, size = null;
+  const move = createStyleName(ui);                               // 산 슛 폼 · 드리블의 이름
 
   function mount(host, S) {
     of = S;
@@ -118,6 +120,7 @@ export function createLine(ui) {
       if (of !== S || !box || box.parentNode !== host) { this.end(); mount(host, S); }
       const ball = hud && hud.help && hud.help.ballBox;
       markAce(match, hud, S.starNow());
+      move.sync(match, hud, host);
       for (const x of cells) {
         const now = x.r.now, run = x.r.run, txt = nowText(now, x.r.info.show, run), top = bestText(now, run);
         if (top !== x.top) { x.top = x.best.textContent = top; x.box = null; }
@@ -138,6 +141,6 @@ export function createLine(ui) {
         x.b.classList.toggle('nt-ball', !!p && p.x0 < x.box[2] && p.x1 > x.box[0] && p.y0 < x.box[3] && p.y1 > x.box[1]);
       }
     },
-    end() { if (box) { if (box.parentNode) box.parentNode.classList.remove('hud-has-mis'); box.remove(); } if (tag) tag.remove(); if (face) face.box.classList.remove('hud-mini-ace'); box = tag = face = null; cells = []; of = null; },
+    end() { move.end(); if (box) { if (box.parentNode) box.parentNode.classList.remove('hud-has-mis'); box.remove(); } if (tag) tag.remove(); if (face) face.box.classList.remove('hud-mini-ace'); box = tag = face = null; cells = []; of = null; },
   };
 }

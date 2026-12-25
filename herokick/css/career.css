@@ -349,7 +349,7 @@
 .cr-grow-xp .k2-meter { height: calc(12 * var(--u)); } .cr-grow-xp .cr-pf > span { font-size: max(15px, calc(22 * var(--u))); color: #fff; }
 .cr-pay { font-size: 13px; line-height: 1.35; color: var(--dim); }
 .cr-grow-coin .cr-pf > b, .cr-mis-done .cr-pf > b { color: var(--gold); }
-.cr-grow-mis .cr-pf > b { font-family: var(--font-ui); font-size: max(14px, calc(19 * var(--u))); white-space: nowrap; } .cr-grow-mis .cr-pf > span { line-height: 1.2; word-break: keep-all; }
+.cr-grow-mis .cr-pf > b { font-family: var(--font-ui); font-size: max(14px, calc(19 * var(--u))); white-space: nowrap; } .cr-grow-mis .cr-pf > span { line-height: 1.2; word-break: keep-all; } .cr-grow-mis .cr-pay { color: var(--soft); }
 .cr-post-snug .cr-grow { padding: calc(3 * var(--u)) 0 calc(7 * var(--u)); } .cr-post-snug .cr-grow .cr-pf { min-height: calc(31 * var(--u)); }
 .cr-post-r > .cr-grow-sp { margin-top: calc(3 * var(--u)); padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)); border-top: 0; border-left: calc(5 * var(--u)) solid var(--gold); background: rgba(74, 56, 12, .55); } .cr-grow-sp .cr-pay { color: var(--soft); }
 .k2-sub > .cr-n { margin-left: calc(8 * var(--u)); color: var(--gold); font-size: max(15px, calc(21 * var(--u))); }

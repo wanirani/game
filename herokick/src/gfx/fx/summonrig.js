@@ -11,7 +11,7 @@ const D = Math.PI / 180, TAU = Math.PI * 2;
 const GLOW_K = 2.2;
 
 /** 말 털색: 흰 회색 바탕(coat)에 곱한다. 기술 id → 색 */
-export const HORSE_COAT = Object.freeze({ gaemamusa_sally: '#6A5648', thousand_li_ride: '#A8402A', alps_crossing: '#FFFFFF', bucephalus: '#3A3532' });
+export const HORSE_COAT = Object.freeze({ gaemamusa_sally: '#6A5648', thousand_li_ride: '#A8402A', alps_crossing: '#FFFFFF', bucephalus: '#3A3532', queens_chariot: '#B4713C', victory_in_thebes: '#EADFC9' });
 /** 걸음: [위상(바퀴), 허벅지 흔들기 °, 접기 °] */
 const LEGS = Object.freeze({ bl: [0, 36, 48], br: [0.12, 36, 48], fl: [0.45, 38, 72], fr: [0.57, 38, 72] });
 const STRIDE = RIDE.stride;                         // 한 걸음 바퀴에 나아가는 거리 (m). 12 m/s 면 초당 2.2 바퀴
@@ -47,6 +47,27 @@ export function gallop(n, u, k = 1) {
   rideBody(u, k, _body);                                                            // u≈0 에서 네 발이 다 뜬다. 탄 사람도 같은 값을 쓴다
   n.root.rotation.x = _body.p;
   n.root.position.y = _body.y;
+}
+
+/** 전차의 두 필 [전차 안의 자리 이름, 노드 앞머리]. 크기 = 끌채와 바퀴에 맞춘 배율, z = 끌채 끝에서 앞으로 */
+const PAIR = Object.freeze([['horse_a', 'ha_'], ['horse_b', 'hb_']]), PAIR_SIZE = 0.84, PAIR_Z = 0.1;
+/** 전차 원본(car)의 말 자리에 군마 원본(horse)을 두 필 매어 둔다: 엮기(skinTemplate) 전에 한 번. 재질과 그림은 군마의 것을 나눠 쓴다 */
+export function harness(car, horse) {
+  for (const [at, pre] of PAIR) {
+    const slot = car.getObjectByName(at);
+    if (!slot) continue;
+    const h = horse.clone(true);
+    h.traverse((o) => { if (o.name) o.name = pre + o.name; });
+    h.scale.setScalar(PAIR_SIZE); h.position.z = PAIR_Z;
+    slot.clear(); slot.position.y = 0; slot.add(h);
+  }
+}
+/** 매인 말 한 필의 노드들 (gallop 이 읽는 이름으로). 없으면 null: 군마를 받지 못한 전차 */
+function pairNodes(nodes, pre) {
+  if (!nodes[pre + 'root']) return null;
+  const n = {};
+  for (const k of ['root', 'head', 'tail', ...Object.keys(LEGS).flatMap((id) => ['leg_' + id, 'shin_' + id])]) n[k] = nodes[pre + k];
+  return n;
 }
 
 /** 고삐: 재갈에서 손까지 가는 줄 둘. 부르면 이번 걸음의 자리에 놓는다 (null = 감춘다). 말에 탄 사람이 있을 때만 보인다 */
@@ -156,6 +177,7 @@ export function rigSummon(id, clone, { glow = '#FF6A1F', team = '#C8102E', coat 
     }
     o.material = m;
   });
+  if (id === 'war_chariot') nodes.pair = PAIR.map(([, pre]) => pairNodes(nodes, pre)).filter(Boolean);
   const reins = id === 'war_horse' ? makeReins(nodes, own, oneHand) : null;
   const lit = [...own.values()].find((m) => m.name === 'glow') || null, base = lit ? lit.color.clone() : null;
   let u = 0, time = 0, wheel = 0, ridden = false;

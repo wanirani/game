@@ -26,6 +26,7 @@ export const HUD_TEXT = Object.freeze({
   'cue.deny.calm': '조금 뒤에 쓸 수 있어요',
   'cue.deny.kickoff': '킥오프 직후에는 못 써요',
   'cue.deny.none': '쓸 필살기가 없어요',
+  'cue.deny.captain': '궁극기는 주장이 공을 잡았을 때 써요',
 
   'tip.move': '움직이기: {MOVE}',
   'tip.pass': '패스 {A}, 로빙 {LOB}, 스루 {THR}. 파란 표시가 공을 받을 동료예요',

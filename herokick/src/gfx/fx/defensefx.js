@@ -265,17 +265,10 @@ export const SIGS = Object.freeze({
     for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.6 + i * 0.13; L.push(['shp', ['feather', 1.2, 0.62, 0.05], [Math.sin(a) * r, 0.4 + i * 0.36, Math.cos(a) * r], [a, a * 0.7, a * 0.4], i % 2 ? '#B8D86A' : '#8AB84A', i / 9]); }
     return L;
   }, { spin: 9, a: 0.85, back: 1.7 })] },
-  eternal_pyramid: { save: 'time', props: [
-    P('stopsand', 'keeper', 'stand', () => clockFace('#F2C94C', '#FFF6DC'), { a: 0.85 }),
-    P('pyramid', 'gk', 'stand', () => {                                    // 골키퍼를 품은 작은 피라미드: 줄눈 네 단과 금빛 꼭대기 (소환된 큰 피라미드는 카메라 앞에서 비쳐 알아보기 어렵다)
-      const L = [];
-      for (let i = 0; i < 4; i++) { const r = 2.7 - i * 0.6; L.push(['box', [r * 1.42, 0.62, r * 1.42], [0, 0.32 + i * 0.66, 0], null, i % 2 ? '#C98F36' : '#E3B04B']); }
-      L.push(['cone', [0.75, 1.0, 4], [0, 3.1, 0], [0, PI / 4, 0], '!#FFC83A']);
-      return L;
-    }, { a: 0.5 })] },
+  eternal_pyramid: { save: 'time', props: [] },          // 그려진 피라미드(summonstage)가 혼자 선다: 그 앞에 상자와 시계판을 겹쳐 세우지 않는다
   meditations_stillness: { save: 'time', props: [
     P('scroll', 'ball', 'stand', () => scrollBand(1.15, 0.72), { map: 'scroll', spin: 0.9 }),
-    P('stoic', 'keeper', 'stand', () => clockFace('#8A5AC8', '#EDE4FF'), { a: 0.7, back: 1.3 })] },
+    P('stoic', 'keeper', 'stand', () => clockFace('#B08CF0', '#F4EEFF'), { a: 0.9, back: 1.3 })] },
   great_wall_save: { save: 'shield', dust: 14, props: [P('rampart', 'keeper', 'stand', rampart, { a: 0.94 })] },     // 골키퍼 뒤로 솟는 성벽: 앞을 가리지 않아 골키퍼와 공이 그대로 보인다
   twelve_paladins: { save: 'shield', props: [] },
 });
@@ -311,11 +304,12 @@ function petalAt(p, a, r, y, up) {
   return [p[0], p[1], [Math.sin(a) * r * 0.5, y, Math.cos(a) * r * 0.5], [e.x, e.y, e.z], p[4], p[5]];
 }
 
-/** 멈춘 시계: 판 · 열두 눈금 · 겹쳐 선 두 바늘 */
-function clockFace(rim, face) {
-  return [['cyl', [1.2, 1.2, 0.12, 28], [0, 1.45, 0], [PI / 2, 0, 0], face], ['tor', [1.2, 0.14, 0, 6, 30], [0, 1.45, 0.03], null, rim],
-    ...ringOf(12, 0.95, (x, z, a, i) => [['box', [0.09, i % 3 ? 0.18 : 0.32, 0.08], [x, 1.45 + z, 0.1], [0, 0, -a], rim]]),
-    ['box', [0.26, 1.0, 0.1], [-0.26, 1.45, 0.14], null, '#2A1C3E'], ['box', [0.26, 1.0, 0.1], [0.26, 1.45, 0.14], null, '#2A1C3E']];
+/** 멈춘 시계: 속이 빈 얇은 테 · 열두 눈금 · 길이가 다른 두 바늘 (열 시 십 분에 멈췄다). 판을 채우지 않는다: 뒤의 골키퍼와 공이 그대로 보인다 */
+function clockFace(rim, hands) {
+  const y = 1.5, hand = (a, len, w) => ['box', [w, len, 0.05], [Math.sin(a) * len * 0.44, y + Math.cos(a) * len * 0.44, 0.06], [0, 0, -a], '!' + hands];
+  return [['tor', [1.42, 0.035, 0, 6, 48], [0, y, 0], null, '!' + rim], ['tor', [1.28, 0.014, 0, 5, 48], [0, y, 0], null, '!' + rim],
+    ...ringOf(12, 1.2, (x, z, a, i) => [['box', [i % 3 ? 0.035 : 0.06, i % 3 ? 0.11 : 0.22, 0.04], [x, y + z, 0.02], [0, 0, -a], '!' + rim]]),
+    hand(-PI / 3, 0.72, 0.075), hand(PI / 3, 1.12, 0.05), ['sph', [0.075, 10, 8], [0, y, 0.07], null, '!' + hands]];
 }
 
 /** 공 둘레를 도는 두루마리 띠: 그림 붙은 판 16장 */

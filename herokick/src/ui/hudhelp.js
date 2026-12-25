@@ -43,6 +43,8 @@ const TP = H5.tips;                    // startTicks · gapTicks. 차례와 보�
 const TIP = CUE_HUD.tips;
 /** 연출이 화면을 가진 동안 (컷인 · 필살 슛의 준비와 비행 · 격돌): 안내 글과 화면 밖 화살표를 걷는다 */
 const staged = (m) => !!(m.cine || m.clash || (m.ball && m.ball.mode === 'special'));
+/** 돌파 · 수비 필살기까지: 어느 쪽이든 필살기를 쓰고 있는 동안 (첫 경기 안내는 그 위에 뜨지 않는다) */
+const special = (m) => staged(m) || !!(m.spx && m.spx.live && m.spx.live.length);
 const REF_H = BALANCE.hud.refHeight;
 const STA_MAX = (BALANCE.player && BALANCE.player.stamina && BALANCE.player.stamina.max) || 100;
 const OVER = SH.overchargeTicks;
@@ -256,7 +258,10 @@ export class HudHelp {
         }
         break;
       case 'passAim': this.pass.by = ev.by; this.pass.to = ev.to; this.pass.kind = ev.kind || 'ground'; this.pass.tick = m.tick; notePassAim(m, ev); break;
-      case 'specialDenied': this.deny.reason = DENY.includes(ev.reason) ? ev.reason : 'state'; this.deny.tick = m.tick; break;
+      case 'specialDenied':
+        this.deny.reason = !DENY.includes(ev.reason) ? 'state' : ev.reason === 'none' && ev.kind === 'ultimate' && !plainTeam(m, p.team) ? 'captain' : ev.reason;      // 궁극기의 고리는 주장의 것이라 금색인데 쓸 필살기가 없다고 하면 거짓말이다
+        this.deny.tick = m.tick;
+        break;
       default: break;
     }
   }
@@ -296,6 +301,7 @@ export class HudHelp {
       const fs = Math.max(13, 14 * H.u), h = fs * 1.3 + 2 * H.u, R = this._pr || (this._pr = {});
       if (this.tagName !== H.nameNow) { this.tagName = H.nameNow; this.tagEm = emOf(H.nameNow); setText(this.tagEl, H.nameNow); }
       const w = this.tagEm * fs + 14 * H.u;
+      at.x = clamp(at.x, w / 2 + 6, Math.max(w / 2 + 6, this.W - w / 2 - 6));      // 화면 옆 끝에 서도 이름이 잘리지 않는다
       R.x0 = at.x - w / 2; R.x1 = at.x + w / 2; R.y0 = at.y - h; R.y1 = at.y;
       show = !(this.ballBox.on && overlap(R, this.ballBox) > 0);
       if (show) for (const z of this.zones) if (overlap(R, z) > 0) { show = false; break; }
@@ -316,8 +322,8 @@ export class HudHelp {
     const c = this._scr(k.group.position.x, k.tag.position.y, k.group.position.z, this._mc || (this._mc = {}));
     if (!c.on) return false;
     const u = this._scr(k.group.position.x, k.tag.position.y + k.tag.scale.y, k.group.position.z, this._mu || (this._mu = {}));
-    const h = Math.abs(c.y - u.y) / 2 + pad, w = h * 3.2, B = this._mb || (this._mb = {});       // 그림의 폭은 높이의 네 배, 글자는 그 가운데에 선다
-    B.x0 = c.x - w; B.x1 = c.x + w; B.y0 = c.y - h; B.y1 = c.y + h;
+    const h = Math.abs(c.y - u.y) / 2 + pad, w = h * 3.2, dx = k.tagX || 0, B = this._mb || (this._mb = {});       // 그림의 폭은 높이의 네 배, 글자는 그 가운데에 선다
+    B.x0 = c.x + dx - w; B.x1 = c.x + dx + w; B.y0 = c.y - h; B.y1 = c.y + h;
     return true;
   }
 
@@ -950,7 +956,7 @@ export class HudHelp {
    *  개발 바로 시작(auto=match — 시험 도구)은 tips=1 일 때만 */
   _tipsBegin() {
     const T = this.tips;
-    T.on = false; T.last = -1; T.now = ''; T.age = 0; T.rest = TP.startTicks; T.waited = 0; T.left = []; T.done = false;
+    T.on = false; T.last = -1; T.now = ''; T.age = 0; T.rest = TP.startTicks; T.waited = 0; T.off = 0; T.moved = 0; T.left = []; T.done = false;
     const m = this.hud.match;
     const p = this.ctx.params || {};
     const S = this.ctx.settings || {};
@@ -997,12 +1003,18 @@ export class HudHelp {
     return tk(key, device);
   }
 
-  /** 지금 꺼낼 줄: 남은 것 가운데 첫 줄. 그 줄이 말하는 단추가 지금 화면에 없으면 맞는 다른 줄을 먼저, 그것도 없으면 '' (다음에 다시 본다). 너무 오래 기다렸으면 그냥 첫 줄 */
+  /** 지금 꺼낼 줄: 남은 것 가운데 첫 줄. 그 줄이 말하는 단추가 지금 화면에 없으면 맞는 다른 줄을 먼저, 그것도 없으면 '' (다음에 다시 본다). 너무 오래 기다렸으면 공과 상관없는 줄 */
   _tipPick(m) {
-    const T = this.tips, first = T.left[0], b = m.ball, own = b && b.owner >= 0 ? m.players[b.owner] : null, us = own && own.team === T.team;
-    const fits = (id) => !!own && (us ? TIP.ours : TIP.theirs).includes(id), bound = (id) => TIP.ours.includes(id) || TIP.theirs.includes(id);
-    if (!bound(first) || fits(first) || T.waited >= TIP.wait) return first;
-    return T.left.find(fits) || '';
+    const T = this.tips, first = T.left[0], b = m.ball, own = !!b && b.owner >= 0;
+    const bound = (id) => TIP.ours.includes(id) || TIP.theirs.includes(id), fits = (id) => own && this._tipFits(m, id);
+    if (!bound(first) || fits(first)) return first;
+    return T.left.find((id) => bound(id) && fits(id)) || (T.waited >= TIP.wait ? T.left.find((id) => !bound(id)) || '' : '');
+  }
+
+  /** 그 줄이 지금 맞는가: 공격의 줄은 우리가, 수비의 줄은 상대가 공을 가진 동안 (공이 비어 있으면 그대로 둔다) */
+  _tipFits(m, id) {
+    const b = m.ball, own = b && b.owner >= 0 ? m.players[b.owner] : null;
+    return !own || !(own.team === this.tips.team ? TIP.theirs : TIP.ours).includes(id);
   }
 
   /** 본 안내를 적어 둔다 (설정 tips.<id>) */
@@ -1014,7 +1026,16 @@ export class HudHelp {
     if (T.last < 0) T.last = m.tick;
     const dt = Math.max(0, m.tick - T.last);
     T.last = m.tick;
-    const live = m.phase === 'play' && !staged(m);
+    const live = m.phase === 'play' && !special(m);
+    // 벌써 스틱을 밀어 달리고 있는 사람에게 '밀어 움직입니다' 라고 하지 않는다
+    const me = humanPlayer(m);
+    if (T.moved < TIP.moved && me && Math.hypot(me.moveX || 0, me.moveZ || 0) > 0.3 && (T.moved += dt) >= TIP.moved) {
+      T.left = T.left.filter((id) => id !== 'move');
+      if (T.now === 'move') { T.now = ''; T.rest = TP.gapTicks; T.waited = 0; }
+    }
+    // 공이 다른 팀으로 넘어가 맞지 않게 된 줄은 거둔다 (거의 다 읽은 것이면 본 것으로 친다)
+    T.off = T.now && !this._tipFits(m, T.now) ? T.off + dt : 0;
+    if (T.off > TIP.off) { if (T.age >= TIP.show * 0.6) T.age = TIP.show; else { T.now = ''; T.rest = TP.gapTicks; T.waited = 0; T.off = 0; } }
     if (live && !T.held) { if (T.now) T.age += dt; else if (T.rest > 0) T.rest -= dt; else T.waited += dt; }
     T.held = false;
     if (T.now && T.age >= TIP.show) {

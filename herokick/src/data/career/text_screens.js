@@ -126,9 +126,9 @@ export const TEXT_SCREENS = {
 
   // 스타일 상점 (물건의 이름과 설명은 styles.js, 별의 이름은 wordplay.js)
   'career.style.title': '스타일 상점', 'career.style.entry': '스타일', 'career.style.tab.cele': '세리머니', 'career.style.tab.shot': '슛 폼', 'career.style.tab.drib': '드리블', 'career.style.star': '{name} 스타일',
-  'career.style.buy': '사기 {n} 코인', 'career.style.use': '쓰기', 'career.style.using': '쓰는 중', 'career.style.own': '가지고 있음', 'career.style.want': '목표로 삼기', 'career.style.wanted': '목표',
+  'career.style.buy': '{n} 코인으로 구입', 'career.style.use': '쓰기', 'career.style.using': '쓰는 중', 'career.style.own': '가지고 있음', 'career.style.want': '목표로 삼기', 'career.style.wanted': '목표',
   'career.style.price': '{n} 코인', 'career.style.free': '기본', 'career.style.new': '새로 열림', 'career.style.newTag': '새로', 'career.style.newN': '새로 열림 {n}', 'career.style.seen': '경기에서 봤습니다', 'career.style.slot': '{n}번',
-  'career.style.ask': '이 스타일을 {n} 코인에 살까요?', 'career.style.ask.body': '사고 나면 {m} 코인이 남습니다. 한번 산 스타일은 계속 쓸 수 있습니다.', 'career.style.ask.yes': '사기', 'career.style.ask.no': '그만두기',
+  'career.style.ask': '이 스타일을 {n} 코인으로 살까요?', 'career.style.ask.body': '사고 나면 {m} 코인이 남습니다. 한번 산 스타일은 계속 쓸 수 있습니다.', 'career.style.ask.yes': '구입하기', 'career.style.ask.no': '그만두기',
   // 스페셜 미션으로 받은 이용권 (CAREER_SPEC 6.5)
   'career.style.zero': '무료', 'career.style.take': '이용권으로 받기', 'career.style.ask.take': '이용권으로 이 스타일을 받을까요?', 'career.style.ask.take.body': '코인은 들지 않습니다. 한번 받은 스타일은 계속 쓸 수 있습니다.', 'career.style.ask.take.yes': '받기',
   'career.style.ask.coupon': '이용권으로 {n} 코인을 아낍니다. 사고 나면 {m} 코인이 남습니다.', 'career.style.coupon50': '반값 이용권 {n}장', 'career.style.coupon100': '무료 이용권 {n}장',

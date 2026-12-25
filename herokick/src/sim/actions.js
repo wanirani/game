@@ -55,7 +55,7 @@ const ONE_TOUCH_SHOT_HOLD = Math.round(SH.chargeMaxTicks * 0.5);
 function specialPress(match, p, wantUlt) {
   const sp = modsOf(match).specials;
   const kind = sp.specialKindFor(match, p, wantUlt);
-  if (!kind) { emit(match, 'specialDenied', { by: p.id, kind: null, reason: 'none' }); return; }
+  if (!kind) { emit(match, 'specialDenied', { by: p.id, kind: wantUlt ? 'ultimate' : null, reason: 'none' }); return; }
   const xr = p.x * dirOf(p.team);
   if (kind === 'shot' && !wantUlt && p.hasBall && xr > BALANCE.special.shotZoneMinX && canAct(match, p)) {
     const can = sp.canUseSpecial(match, p, kind);

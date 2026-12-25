@@ -140,6 +140,7 @@
 }
 .tp-btn-ult.tp-full { --tp-w: 3.6; --tp-ring: #fff; }
 .tp-btn-ult.tp-full::before { display: none; }
+.tp-btn-ult.tp-wait::before { opacity: .45; }        /* 다 찼지만 주장이 공을 잡아야 쓴다 */
 .tp-btn-ult.tp-full .tp-btn-face { background: #ffc93c; color: #0b0c10; animation: tp-beat .6s ease-in-out infinite alternate; }
 
 /* 닿는 태클 · 헤딩 때: 지금 누를 단추가 금색이 된다 (tp-soon = 다가가는 중 — 금빛 테만) */

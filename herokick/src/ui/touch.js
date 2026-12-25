@@ -695,6 +695,7 @@ export class Touch {
         label = t('hud.ult');
         if (!gone) setVar(e.el, '--tp-ult', full ? '1' : ki.toFixed(2));
         toggle(e.el, 'tp-full', full);
+        toggle(e.el, 'tp-wait', !full && ki >= 0.999);      // 기력은 다 찼는데 지금 조종하는 선수로는 쓸 수 없다: 금빛 고리를 어둡게
       } else if (B.key === 's' && plain && !(hint && hint.s === 'gkSave')) {
         gone = true; label = t(B.fallback);
       } else if (B.key === 'switch') {

@@ -15,7 +15,7 @@ import { zeros, clamp, draftAttrs, startAttrs, isLocked, checkPoints, recommendP
 import { checkName, checkBackName, backName, genName, hasPool } from './names.js';
 import { genLook } from './gen.js';
 import { initLeagues, roundCount, seasonOver } from './season.js';
-import { freshQuest, repairQuest, repairOffer } from './quest.js';
+import { freshQuest, repairQuest, repairOffer, renewOffer } from './quest.js';
 import { okArticle } from './news.js';
 import { freshStyle, repairStyle } from './style.js';
 
@@ -144,8 +144,12 @@ function repair(d) {
       if (back) { d.me.ap += back; fixed.push('me.attr'); }
     }
   }
-  if (repairQuest(d)) fixed.push('quest');                       // 시험판 6 까지의 저장에는 이 칸이 없다: 조용히 채운다
-  if (isObj(d.season) && isObj(d.me) && ROLES.includes(d.me.role) && isObj(d.quest) && repairOffer(d)) fixed.push('season.missions');
+  const before7 = d.quest === undefined;                         // 시험판 6 까지의 저장에는 이 칸이 없다: 조용히 채우고, 아직 뛰지 않은 라운드면 새 미션을 바로 준다
+  if (repairQuest(d)) fixed.push('quest');
+  if (isObj(d.season) && isObj(d.me) && ROLES.includes(d.me.role) && isObj(d.quest)) {
+    if (repairOffer(d)) fixed.push('season.missions');
+    else if (before7) renewOffer(d);
+  }
   if (Array.isArray(d.news) && !d.news.every(okArticle)) { d.news = d.news.filter(okArticle); fixed.push('news'); }
   if (repairStyle(d)) fixed.push('style');
   return fixed;

@@ -19,6 +19,7 @@ const ANSWER = 1.0, ROOM = 0.4;  // 주고받는 말의 시작 사이(초) · �
 const CALM = 0.45;               // 급하지 않은 말은 공과 몸이 부딪는 소리가 이만큼(초) 없을 때 꺼낸다
 const CHEER_SEC = 25;            // 떼로 외치는 '힘내라' 사이
 const BOTTLE = 0.14;             // 물병 박수가 차지해도 되는 경기 시간의 몫
+const SING = { scarf: 1, rise: 1, goal: 2 };          // 한 경기에 응원가를 부르는 횟수. 낱말 없는 '오 — ' 는 구호를 대신하므로 세 곱까지
 const ALONE = 3.2;               // 초 — 동네에서 사람의 소리가 이만큼 비면 박수나 장단으로 채운다 (노래가 없으니 사람들이 경기를 채운다)
 const MAX = 8;                   // 한꺼번에 나는 응원석의 소리 (깔개 · 북 · 노래는 빼고)
 const HUMAN = /^(town_|pa_|clap|bottle|janggu|roar|groan|call_|away|jeer|region_go)/;
@@ -90,7 +91,7 @@ export class Stands {
     this.D = [0, 0]; this.d = 0; this._swell = { a: 0, until: 0 };
     this.pass = [0, 0]; this.own = -1; this.ownAt = 0;
     this.late = false; this.over = false; this.period = 0; this.scene = 0;
-    this.song = null;
+    this.song = null; this.sung = {};
     this.callAt = 1e9; this.songAt = 1e9; this.lastCall = ''; this.barAt = 0; this.drumTo = 0; this.drumHi = false;
     this.bed = null;
     this.setAt = 0;
@@ -483,7 +484,7 @@ export class Stands {
   _answer(db) {
     const t = this._barLine(this.ac.currentTime + 0.15);
     if (this.words && !this.T.wordless) this._call(t, 'call_1', 1, db);
-    else if (!this._sing('rise', t, 8)) this.drumTo = t + 4 * BAR;
+    else if (!this._sing('rise', t)) this.drumTo = t + 4 * BAR;
   }
 
   _nextCall(at) {
@@ -498,11 +499,14 @@ export class Stands {
     return id;
   }
 
-  /** 응원가를 at(첫 박)부터 sec 초. part = 120 bpm 노래의 뒤 절반(큰 소리)부터 */
-  _sing(slot, at, sec, part = 0) {
+  /**
+   * 응원가를 at(첫 박)부터 네 마디(7–8초)만. 한 경기에 slot 마다 SING 번까지고, 다 부르면 false: 부른 쪽이 구호 · 북으로 잇는다
+   * (소유자: "노래는 게임 모드 들어가면 안나와야지" — 관중의 구호는 남고, 이어지는 노래로 들리면 안 된다). part = 뒤 절반(큰 소리)부터
+   */
+  _sing(slot, at, part = 0) {
     const id = this._songId(slot);
-    if (!id) return false;
-    const S = SONGS[id], buf = S.loop ? this.sys._songFile(id) : this._buf(id);
+    if (!id || (this.sung[slot] || 0) >= SING[slot] * (id.startsWith('chant_') ? 3 : 1)) return false;
+    const S = SONGS[id], sec = Math.min(8, 960 / S.bpm), buf = S.loop ? this.sys._songFile(id) : this._buf(id);
     if (!buf) return false;
     this._stopSong(0.1);
     const ac = this.ac, src = ac.createBufferSource(), g = ac.createGain();
@@ -513,6 +517,7 @@ export class Stands {
     g.gain.setValueAtTime(v, Math.max(ac.currentTime, t));
     src.connect(g).connect(this.sup);
     src.start(Math.max(ac.currentTime, t), from + part * len / 2);
+    this.sung[slot] = (this.sung[slot] || 0) + 1;
     this.song = { id, src, g, name: id, at, end: at + sec, bpm: S.bpm };
     this.soundAt = at;
     this._nextCall(at + sec);
@@ -534,14 +539,14 @@ export class Stands {
     if (play && !busy && !this.over) {
       if (t >= this.songAt && this.D[1 - this.main] < 0.4 && !this._shut(now)) {
         this.songAt = 1e9;
-        if (this._sing('rise', t, this.late ? 60 : 16, this.late ? 0.5 * 2 : 0)) { this._drum(t); return; }
+        if (this._sing('rise', t, this.late ? 1 : 0)) { this._drum(t); return; }
       }
       if (t >= this.callAt && !this._shut(now)) {
         const w = this.main, us = m.score ? m.score[w] - m.score[1 - w] : 0;
         const set = this.late ? (us < 0 ? ['call_6', 'call_4', 'call_5'] : ['call_6', 'call_3', 'call_1']) : this.own === 1 - w && this.D[1 - w] > 0.3 ? ['call_3'] : this.D[w] > 0.35 ? ['call_4', 'call_2'] : us < 0 ? ['call_1', 'call_5', 'call_2'] : ['call_1', 'call_2', 'call_5'];
         const name = this._pick(set.length > 1 ? set.filter((x) => x !== this.lastCall) : set);
         if (this.words && !this.T.wordless) this._call(t, name, this.late || this.rng() < 0.4 ? 1 : 2);
-        else { this.drumTo = t + 4 * BAR; if (this._buf('chant_oh')) this._sing('rise', t, 8); }
+        else { this.drumTo = t + 4 * BAR; if (this._buf('chant_oh')) this._sing('rise', t); }
         this._nextCall(t + 4);
       }
     }
@@ -600,7 +605,7 @@ export class Stands {
       this._one('horn', { at: now + 0.55, lufs: T.roar[0] - 7, to: this.sup, must: true });
       this.swell(1, T.roar[1] * 0.7);
       this._one('drum_roll', { at: now + 0.5, lufs: T.roar[0] - 5, to: this.sup, sec: 2, tail: 0.15, must: true });
-      this._in(2.45, () => { if (!this._sing('goal', this.ac.currentTime + PRE + 0.02, 14)) this._answer(2); });
+      this._in(2.45, () => { if (!this._sing('goal', this.ac.currentTime + PRE + 0.02)) this._answer(2); });
       this.callAt = 1e9;
     } else {
       this._one(this._vary('groan_' + z, 2), { at: now + 0.12, lufs: T.roar[0] - 3, must: true });
@@ -886,7 +891,7 @@ export class Stands {
     }
     if (this.town && this.plan.key === 0) { this._one('mega_click', { lufs: -40, to: this.horn }); this.cue('PRE', 0.75, 1, 3, 0, { late: 2 }); return; }
     if (this.T.pa && this.plan.career) this.cue('PRE', 0.5, 1, 3, 0, { pa: this._pick([1, 2]), late: 2.5 });
-    if (this.T.songs && this.T.songs.scarf) this._in(0.5, () => this._sing('scarf', this.ac.currentTime + PRE + 0.05, 14));
+    if (this.T.songs && this.T.songs.scarf) this._in(0.5, () => this._sing('scarf', this.ac.currentTime + PRE + 0.05));
   }
 
   /**

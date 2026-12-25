@@ -238,7 +238,7 @@ function groundRow(o, p, match, view) {
   o.loco = 1; o.idleClip = idleClipOf(p, match, view);   // motion.js 는 아래 clip 대신 속도 · 방향으로 섞는다
   const call = p.state === 'charge' || !view.has('call_ball') ? -1 : callTime(p, match);
   if (call >= 0) { o.upper = 'call_ball'; o.upperMode = 'hold'; o.upperAt = call; o.upperW = 0.9; }   // 공 달라고 손을 든다 (다리는 걸음 그대로)
-  if (p.cheer === 'run') { const h = habitOf(match, p.id); o.upper = h.run; o.upperMode = 'loop'; o.upperRate = h.rate; o.upperW = 0.85; }   // 환호: 넣은 선수에게 달려가는 동료 (stage/venuecam.js · gfx/goalview.js)
+  if (p.cheer === 'run') { const h = habitOf(match, p.id); o.upper = h.run; o.upperMode = 'loop'; o.upperAt = h.runAt; o.upperRate = h.rate; o.upperW = 0.93; }   // 환호: 넣은 선수에게 달려가는 동료 (stage/venuecam.js · gfx/goalview.js)
   if (p.state === 'idle' || sp < 0.3) return idleRow(o, p, match, view);
   const c = locoClip(p);
   if (c === 'run_stop' && view.memo.cut === undefined) { o.at = 0.05; o.s = (B.player.turn.cutbackTicks || 10) - p.cutback; return set(o, c, 'state', 'loco'); }

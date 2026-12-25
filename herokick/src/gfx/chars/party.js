@@ -61,7 +61,7 @@ export const CHEERS = Object.freeze(['arms', 'clap', 'fist']);
  * 두 동료의 포옹. ticks 안고 있는 틱(골마다 하나) · gap 안은 두 사람의 사이(m) · open 떨어지기 전에 팔부터 푸는 틱 · step 물러나는 틱 · hop 그때의 뜀(m) · after 물러난 뒤의 사이(m)
  * cheer 팔을 풀기 시작한 뒤 이만큼 지나야 다음 환호로 팔을 든다 (그때 가슴 사이가 0.75 m 를 넘어 팔이 상대의 얼굴을 지나지 않는다) · swap 안지 않는 골에서 저마다 환호를 바꾸는 틱
  */
-export const HUG = Object.freeze({ ticks: Object.freeze([52, 60, 68]), gap: 0.46, open: 11, step: 17, hop: 0.07, after: 1.2, cheer: 21, swap: 72 });
+export const HUG = Object.freeze({ ticks: Object.freeze([52, 60, 68]), gap: 0.42, open: 11, step: 17, hop: 0.07, after: 1.2, cheer: 21, swap: 72 });
 /** 팔을 풀기 시작한 뒤 t 틱: 물러나기의 0 … 1 */
 export const parting = (t) => Math.max(0, Math.min(1, (t - HUG.open) / HUG.step));
 /**
@@ -165,12 +165,12 @@ function habits(match) {
     const amp = ['', '2', '3'][pickOf(who, 3, 23)], side = pickOf(who, 2, 24) ? '_l' : '';
     list.push(Object.freeze({
       rate: 0.90 + pickOf(who, 23, 21) * 0.01, late: gk ? 12 : rank * LATE_STEP + pickOf(who, 2, 26), kind,
-      clips: Object.freeze(CHEERS.map((c) => 'proc:mt_' + c + amp + side)), run: 'proc:mt_run' + side,
+      clips: Object.freeze(CHEERS.map((c) => 'proc:mt_' + c + amp + side)), run: 'proc:mt_run' + side, runAt: (rank % 4) * 0.31,
     }));
   });
   return Object.freeze(list);
 }
-/** 이 경기에서 그 선수의 버릇 { rate, late(틱), kind(처음 환호), clips: [arms, clap, fist], run } — 얼린 줄 하나 */
+/** 이 경기에서 그 선수의 버릇 { rate, late(틱), kind(처음 환호), clips: [arms, clap, fist], run, runAt(달려올 때의 팔이 시작하는 초) } — 얼린 줄 하나 */
 export function habitOf(match, id) {
   let list = castOf.get(match.cfg);
   if (!list) castOf.set(match.cfg, list = habits(match));

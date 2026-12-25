@@ -143,7 +143,7 @@ export const BALANCE_FEEL = {
   },
   // hard = 센 슛(full) · 퍼펙트, glove = 골키퍼의 장갑에 눌린 공. 정지 동안 찌그러진 채 보이게 프레임도 저마다
   ballSquash: { kick: 0.75, bounce: 0.8, frames: 2, hard: 0.62, hardFrames: 5, glove: 0.7, gloveFrames: 5, stretchMax: 1.35, stretchSpeedRef: 34 },
-  spark: { light: 0.6, medium: 0.9, heavy: 1.4, special: 2.2 }, // 타격 불꽃 크기(m)
+  spark: { light: 0.6, medium: 1.15, heavy: 1.5, special: 2.2 }, // 타격 불꽃 크기(m)
   popupFrom: 'heavy', // 이 등급부터 붓글씨 의성어("퍽!", "쾅!")가 뜬다
   sound: { pitchJitter: 0.06, musicDuckDb: -6, musicDuckSec: 0.4, crowdReactFrom: 'heavy' },
   gamepadRumble: { weakScale: 0.6, strongScale: 1.0 },

@@ -85,6 +85,8 @@ export function okMissions(ids, role) {
   return true;
 }
 export const knownMission = (id) => BY.has(id);
+/** 시험판 6 까지의 미션인가 (M..) */
+export const oldMission = (id) => Boolean((BY.get(id) || {}).old);
 export const kindOf = (id) => (BY.get(id) || {}).kind || null;
 /** 1 쉬움 · 2 보통 · 3 도전 */
 export function levelOf(id, role) { const m = BY.get(id); return !m ? 0 : m.old ? (m.hard ? 3 : 1) : m.at[role] ? m.at[role][0] : 0; }

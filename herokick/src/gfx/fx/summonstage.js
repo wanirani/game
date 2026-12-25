@@ -8,6 +8,7 @@
 import { puff, star, sparks, brush, scatter, rnd } from './elements.js';
 import { groundRing } from './shock.js';
 import { SHAPE } from './particles.js';
+import { gallop } from './summonrig.js';
 
 const D = Math.PI / 180, TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -26,7 +27,7 @@ function hang(o, x, y, z, along) {
   o.x = x - (ax * cy + az * sy) * along; o.y = y - ay * along; o.z = z - (-ax * sy + az * cy) * along;
 }
 
-/** 말 한 필의 걸음 (전차를 끄는 빛의 말). f = 걸음 위상 rad, p = 노드 이름 앞머리 */
+/** 말 한 필의 걸음 (군마를 받지 못한 전차의 말). f = 걸음 위상 rad, p = 노드 이름 앞머리 */
 function trot(n, p, f, k) {
   const L = [['bl', 0, 34], ['br', 0.12, 34], ['fl', 0.45, 38], ['fr', 0.57, 38]];
   for (const [id, ph, A] of L) n[p + '_' + id].rotation.x = k * A * Math.cos(f + TAU * ph) * D;
@@ -36,12 +37,13 @@ function trot(n, p, f, k) {
 function drive(n, c, k = 1) {
   n.wheel_l.rotation.x = n.wheel_r.rotation.x = c.run / 0.57;
   const f = TAU * c.run / 4.6;
+  n.pole.rotation.x = k * 0.7 * Math.sin(c.run * 5.1) * D;
+  if (n.pair && n.pair.length) { n.pair.forEach((h, i) => gallop(h, (((f / TAU + i * 0.14) % 1) + 1) % 1, k)); return; }      // 그려진 군마 두 필: 말 탄 필살기와 같은 걸음
   trot(n, 'ha', f, k); trot(n, 'hb', f + 0.9, k);
   for (const [h, a] of [['horse_a', f], ['horse_b', f + 0.9]]) {
     n[h].position.y = n.rest[h].y + k * (0.05 + 0.07 * Math.cos(a - TAU * 0.1));
     n[h].rotation.x = k * 4 * Math.cos(a - TAU * 0.3) * D;
   }
-  n.pole.rotation.x = k * 0.7 * Math.sin(c.run * 5.1) * D;
 }
 
 /** 날틀의 날개: 어깨(wing) · 끝(wing2)이 반 박자 늦게 따라온다. lift + = 위로 */
@@ -272,7 +274,7 @@ export const STAGE = Object.freeze({
     },
   },
 
-  /** 여왕의 전차 (들이받기) · 테베의 전차 (타기): 빛의 말 두 필이 끌고 뒤에서 달려와 함께 달리고, 끝나면 앞으로 달려 나가며 사라진다 */
+  /** 여왕의 전차 (들이받기) · 테베의 전차 (타기): 군마 두 필이 끌고 뒤에서 달려와 함께 달리고, 끝나면 앞으로 달려 나가며 사라진다 */
   war_chariot: {
     back: 0, spot: [0, -7.5], runs: true, solid: null,
     prop(n, c, o) {

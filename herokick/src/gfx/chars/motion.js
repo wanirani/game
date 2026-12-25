@@ -826,7 +826,7 @@ export class Motion {
     let target = 0;
     if (spec.upper && spec.loco && !A.cine) {
       const actual = A.src.pick(spec.upper);
-      if (actual !== U.name) { U.name = actual; U.action = A._upperAction(actual); U.tau = 0; }
+      if (actual !== U.name) { U.name = actual; U.action = A._upperAction(actual); U.tau = spec.upperMode === 'loop' ? spec.upperAt || 0 : 0; }
       const m = A.src.meta(actual), D = (m && m.dur) || 1, r = (m && m.speed) || 1;
       if (actual === this.sl[I_IDLE].actual && spec.loco) U.tau = this.sl[I_IDLE].tau;   // 서기 클립을 윗몸에: 바탕의 서기와 같은 시각
       else if (spec.upperMode === 'loop') U.tau = (((U.tau + dt * (p.ts ?? 1) * r * (spec.upperRate || 1)) % D) + D) % D;

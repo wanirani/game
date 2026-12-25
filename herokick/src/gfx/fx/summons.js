@@ -7,7 +7,7 @@
 import * as THREE from '../three.js';
 import { loadGLB } from '../gltf.js';
 import { col } from './elements.js';
-import { rigSummon, HORSE_COAT } from './summonrig.js';
+import { harness, rigSummon, HORSE_COAT } from './summonrig.js';
 import { skinTemplate, cloneSkin } from './summonskin.js';
 import { RIDE_POINT } from '../ride.js';
 import { fitMap } from '../chars/lite.js';
@@ -198,12 +198,18 @@ export function* fitSummons(templates, textureMaxSize) {
   for (const t of seen) { fitMap(t, textureMaxSize >= 2048 ? 0 : 512); yield t; }          // 한 걸음에 한 장
 }
 
+/** 전차를 끄는 두 필: 그려진 군마를 그대로 맨다 (summonrig.js harness). 전차 GLB 안의 무늬 없는 말은 군마를 받지 못했을 때만 남는다 */
+const PULLED_BY = Object.freeze({ war_chariot: 'war_horse' });
+
 /** 소환물 GLB 원본들을 받아 둔다 (없으면 null — 대역을 쓴다) */
 export async function loadSummonTemplates(ids) {
   const out = new Map();
   await Promise.all((ids || []).map(async (id) => {
     let g = null;
     try { g = await loadGLB('props/' + id + '.glb'); } catch { g = null; }
+    if (g && g.scene && PULLED_BY[id] && !g.scene.userData.skin) {
+      try { const h = await loadGLB('props/' + PULLED_BY[id] + '.glb'); if (h && h.scene) harness(g.scene, h.scene); } catch { /* 전차 안의 말로 달린다 */ }
+    }
     if (g && g.scene) { try { skinTemplate(id, g.scene); } catch { /* 엮지 못하면 조각마다 그린다 */ } }
     out.set(id, g && g.scene ? g.scene : null);
   }));

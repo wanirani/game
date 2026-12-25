@@ -86,6 +86,7 @@ export function pressPrompt(match, team) {
   const gk = match.players[pr.gk];
   if (pr.kind === 'special') {
     const SR = findShot(match, pr);
+    if (SR) SR.data.pressed = true;
     // 아직 차기도 전에 눌렀다: 누름은 받아 두고 세이브는 공이 떠날 때 건다 (차는 모습을 우리 골키퍼의 띠와 벽이 덮지 않게)
     if (SR && SR.phase === 'windup') SR.data.early = grade;
     else requestInternal(match, gk, 'save', { shotRid: SR ? SR.rid : -2, grade, deny: true });

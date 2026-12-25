@@ -139,13 +139,17 @@ function nameTexture(text, color) {
 // 도전 모드의 내 선수: 하얀 판에 별을 단 이름표(늘 보인다 — 높이 px)와 발밑의 금빛 바깥 고리(두께 px).
 // 화면 위 topPx(720 기준: 점수판 자리) 안으로 들어가면 발밑으로 옮기고, 거기서 backPx 만큼 더 내려와야 머리 위로 되돌린다 (깜박이지 않게)
 const MARK = Object.freeze({ y: 2.35, px: 21 });      // 받을 동료 표시의 자리와 높이: ui/cuelook_hud.js 의 markY · markStrong 과 같게
-const ME = Object.freeze({ tagPx: 30, ringPx: 3, ringOut: 0.2, lift: 0.34, overBall: 0.25, topPx: 78, backPx: 26 });
+const ME = Object.freeze({ tagPx: 30, ringPx: 3, ringOut: 0.2, lift: 0.34, overBall: 0.25, topPx: 78, backPx: 26, sidePx: 8 });
+/** 금색 고리와 헷갈리는 유니폼 (노랑 · 주황). 두 팀 가운데 하나라도 이러면 내 선수의 바깥 고리는 흰색이다 */
+const yellowish = (css) => { const h = new THREE.Color(css).getHSL({}); return h.s > 0.5 && h.l > 0.35 && h.h > 0.085 && h.h < 0.18; };
 
 function meTexture(text) {
   const w = 256, h = 64, gold = '#FFC21A', ink = '#0b0c10';
-  return canvasTexture(w, h, (g) => {
+  let half = 0.5;
+  const map = canvasTexture(w, h, (g) => {
     g.font = '400 38px "HK UI", "Noto Sans KR", sans-serif';
     const tw = Math.min(168, g.measureText(text).width), top = 6, box = h - 12, all = box + tw + 24, x0 = (w - all) / 2;
+    half = all / 2 / w;
     g.clearRect(0, 0, w, h);
     g.fillStyle = '#ffffff';
     g.fillRect(x0, top, all, box);
@@ -158,6 +162,8 @@ function meTexture(text) {
     g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = ink;
     g.fillText(text, x0 + box + 12, h / 2 + 2, 168);
   }, { flipY: true, mips: false, aniso: 1 });
+  map.userData = { half };        // 판의 반폭 (그림 폭의 몫)
+  return map;
 }
 
 /** 공용 지오메트리 (모든 선수가 나눠 쓴다) */
@@ -180,10 +186,10 @@ function sharedGeos() {
 
 /** 선수 한 명의 표시 묶음 */
 class PlayerMarker {
-  constructor(geos, team, name, colorHex, me = false) {
+  constructor(geos, team, name, colorHex, me = false, meHex = GOLD) {
     this.color = new THREE.Color(colorHex);
     this.me = me;
-    this.tagUp = 0;
+    this.tagUp = 0; this.tagX = 0;
     this.group = new THREE.Group();
     this.group.name = 'marker';
     this.ring = new THREE.Mesh(geos.ringThin, overlayMat(this.color, THIN.opacity));
@@ -233,7 +239,8 @@ class PlayerMarker {
     this.tag.scale.set(1.1, 0.275, 1);
     this.tag.renderOrder = 10;
     this.group.add(this.tag);
-    if (me) { this.meGeo = arcGeo(FULL, 48); this.meRing = arcMesh(this.meGeo, GOLD, 3, 0.026); this.group.add(this.meRing); }
+    this.tagHalf = me ? this.nameTex.userData.half : 0.5;
+    if (me) { this.meGeo = arcGeo(FULL, 48); this.meRing = arcMesh(this.meGeo, meHex, 3, 0.026); this.group.add(this.meRing); }
     this.stars = [];
     for (let i = 0; i < 3; i++) {
       const s = new THREE.Mesh(geos.star, overlayMat(GOLD, 1));
@@ -399,10 +406,11 @@ export class Markers {
   begin(match, names) {
     this.end();
     if (!this.geos) this.geos = sharedGeos();
+    const meHex = match.teams.some((t) => yellowish((t.colors && t.colors.primary) || '#ffffff')) ? 0xffffff : GOLD;
     for (const p of match.players) {
       const t = match.teams[p.team];
       const who = this.ctx.data && this.ctx.data.whoOf ? this.ctx.data.whoOf(match, p) : null;
-      const m = new PlayerMarker(this.geos, p.team, names[p.id] || p.heroId, (t.colors && t.colors.primary) || '#ffffff', !!who && who.kind === 'custom');
+      const m = new PlayerMarker(this.geos, p.team, names[p.id] || p.heroId, (t.colors && t.colors.primary) || '#ffffff', !!who && who.kind === 'custom', meHex);
       this.list.push(m);
       this.root.add(m.group);
     }
@@ -522,6 +530,7 @@ export class Markers {
         m.meRing.visible = on && visible;
         if (on) {
           m.tag.scale.set(s * 4, s, 1);
+          m.tag.center.x = 0.5;
           const low = m.arrow.visible ? m.arrow.position.y + (CTRL.arrowPx[1] * px) / S.ppm + s * 0.6 : top + ME.lift + s * 0.5;
           m.tagUp += ((U.pass.to === p.id && !m.arrow.visible ? 1 : 0) - m.tagUp) * Math.min(1, frame.dt * 14);      // 받을 동료의 파란 표시(ui/hudhelp.js) 위로 비켜 선다
           m.tag.position.y = low + Math.max(0, MARK.y + (MARK.px * px) / S.ppm + s * 0.6 - low) * m.tagUp;
@@ -529,6 +538,14 @@ export class Markers {
             const v = (this._v1 || (this._v1 = new THREE.Vector3())).set(at.x, m.tag.position.y + s / 2, at.z).project(cam);
             m.tagLow = (1 - v.y) * 0.5 * S.H < (ME.topPx + (m.tagLow ? ME.backPx : 0)) * px;
             if (m.tagLow) m.tag.position.y = -((RING.radius + ME.ringOut) * S.tilt + s * 0.6) / Math.max(0.35, Math.sqrt(1 - S.tilt * S.tilt));
+            // 화면 옆 끝에 선 동안에도 이름이 다 보이게 안쪽으로 민다 (선수가 화면 밖이면 그대로 따라 나간다)
+            const W = S.H * (cam.aspect || 1.6), x = (v.x + 1) * 0.5 * W, half = m.tagHalf * s * 4 * S.ppm, room = half + ME.sidePx * px;
+            const cx = x < -half || x > W + half ? x : Math.min(Math.max(x, room), W - room);
+            m.tag.center.x = 0.5 - (cx - x) / (s * 4 * S.ppm);
+            m.tagX = cx - x;                                    // ui/hudhelp.js 의 _meBox 도 이만큼 옮겨 잰다
+            // 의성어('뻥!')가 이름 위에 뜨는 동안은 비켜 준다
+            const fx = this.ctx.fx && this.ctx.fx.screen, y = (1 - v.set(at.x, m.tag.position.y, at.z).project(cam).y) * 0.5 * S.H, hh = s * S.ppm * 0.5;
+            if (fx && fx.wordTop && fx.wordTop(cx - half, cx + half, y - hh, y + hh) < Infinity) m.tag.visible = false;
           }
           m.tag.material.opacity = cam && ball && !ball.hidden && this._overBall(cam, S, at.x, m.tag.position.y - s / 2, at.z, 110 * px, ME.tagPx * px, ball) ? ME.overBall : 1;
           const r = RING.radius + ME.ringOut;

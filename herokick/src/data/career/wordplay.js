@@ -90,7 +90,7 @@ export const WP_CLUBS = [
   c('fr_strasbourg', '스트레스 풀어', '풀어풀어', 'AHH', '속 시원한 팀', '알자스', '#79D2BE', '#1F4B57', 0, 5, 'tree', 0.7, 'fr_lyon', 'talk'),
   c('fr_lille', '릴리리야', '릴리리야', 'LRY', '피리 부는 팀', '플랑드르', '#D24141', '#1E2A4A', 3, 0, 'wind', 0.68, 'fr_bordeaux', 'mime'),
   c('fr_bordeaux', '뭐라꼬', '뭐라꼬', 'WHT', '큰소리 대장', '몬테카를로', '#FFFFFF', '#D0342C', 2, 5, 'bolt', 0.78, 'fr_lille', 'dial'),
-  c('fr_nice', '오지게 나이스', '나이스', 'OJG', '엄지 척 부대', '코트다쥐르', '#2A2D34', '#E0574F', 2, 1, 'sun', 0.52, 'fr_nantes', 'ab'),
+  c('fr_nice', '어찌나 나이스', '나이스', 'OJG', '엄지 척 부대', '코트다쥐르', '#2A2D34', '#E0574F', 2, 1, 'sun', 0.52, 'fr_nantes', 'ab'),
   c('fr_nantes', '낭만트', '낭만트', 'RMC', '강변의 시인들', '루아르 강변', '#F3D35C', '#355E73', 0, 3, 'boat', 0.4, 'fr_nice', 'mix'),
 
   // 포르투갈
@@ -139,7 +139,7 @@ export const WP_CLUBS = [
   c('jp_fukuoka', '과자사기', '과자사기', 'YUM', '과자 상자', '가나가와', '#5FB9E6', '#1E1F24', 2, 2, 'steam', 0.8, 'jp_tokyo', 'food'),
   c('jp_kobe', '비싼 고백', '비싼고백', 'LVE', '꽃다발 부대', '항구 언덕', '#9B1B3B', '#F5D7DE', 0, 3, 'crown', 0.94, 'jp_osaka', 'word'),
   c('jp_yokohama', '요하마 몇마리노', '요하마', 'HPO', '하마 떼', '항구 다리', '#1F5FBF', '#F7E9D2', 0, 4, 'boat', 0.7, 'jp_nagoya', 'dial'),
-  c('jp_osaka', '감바스 사까', '감바스', 'GBS', '새우 장수들', '나니와', '#1D3C8C', '#FF9B6A', 3, 5, 'pan', 0.72, 'jp_kobe', 'dial'),
+  c('jp_osaka', '감바스 살까', '감바스', 'GBS', '새우 장수들', '나니와', '#1D3C8C', '#FF9B6A', 3, 5, 'pan', 0.72, 'jp_kobe', 'dial'),
   c('jp_tokyo', 'FC 됐고', '됐고', 'NVM', '쿨한 도시 팀', '스미다 강변', '#2D4FA8', '#F78A6E', 2, 2, 'bolt', 0.6, 'jp_fukuoka', 'talk'),
   c('jp_nagoya', '나고양이', '나고양이', 'NYA', '말랑 발바닥', '기소 강변', '#F08A24', '#5A2A1B', 0, 1, 'camellia', 0.46, 'jp_yokohama', 'talk'),
 

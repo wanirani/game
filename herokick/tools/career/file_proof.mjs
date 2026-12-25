@@ -373,8 +373,10 @@ const parts = {
           check(`${tag} profile: 기록 · 드림팀 · 연습 · 설정이 모두 그대로`, !out.length, out.slice(0, 6).join());
           continue;
         }
-        const n = Number(id.slice(-1)), out = lost(d, seen[n].doc);
-        check(`${tag} ${id} (${d.me.name}): 적힌 값 ${JSON.stringify(d).length} 자가 모두 그대로`, !out.length, out.slice(0, 6).join());
+        // 시험판 6 의 저장이 아직 뛰지 않은 라운드에 있으면 미션 셋만 새것으로 바뀐다 (CAREER_SPEC 6.5 저장, compat_proof 가 본다). 그 세 값 말고는 하나도 달라지면 안 된다
+        const turn = d.quest === undefined && d.season && !d.season.end && d.season.tries === 0;
+        const n = Number(id.slice(-1)), all = lost(d, seen[n].doc), out = turn ? all.filter((at) => !/^\.season\.missions\.(match\.[012]|pick)$/.test(at)) : all;
+        check(`${tag} ${id} (${d.me.name}): 적힌 값 ${JSON.stringify(d).length} 자가 ${turn ? '이번 라운드의 미션 셋 말고는 ' : ''}모두 그대로`, !out.length && (!turn || seen[n].doc.season.missions.match.every((x) => /^N/.test(x))), out.slice(0, 6).join());
         check(`${tag} ${id}: 규칙에 맞는 선수다`, ST.validateCareer(seen[n].doc).ok);
       }
     }

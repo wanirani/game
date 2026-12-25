@@ -312,7 +312,7 @@ export function resolveTeam(side) {
 const KIT_MIN_DIST = 0.173;             // 일본(남보라)과 이탈리아(보라)가 0.172 라 원정이 둘째 옷을 입는다. 다음으로 가까운 한국과 이집트는 0.175
 const KIT_LIGHT = '#F2F2F2';
 const KIT_DARK = '#20242C';
-const CLUB_MIN_DIST = 0.21;             // 일반 구단끼리의 윗옷. 영웅 팀이 낀 경기는 위의 값이다
+const CLUB_MIN_DIST = 0.27;             // 일반 구단끼리의 윗옷. 0.21 에서는 연두(신림동)와 풀빛(범어동), 귤빛(둔산동)과 벽돌빛(치평동)이 한눈에 갈리지 않았다. 영웅 팀이 낀 경기는 위의 값이다
 
 function hexRgb01(hex) {
   const n = parseInt(String(hex).slice(1, 7), 16);

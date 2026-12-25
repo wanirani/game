@@ -50,9 +50,9 @@ function popFrame(k, sign) {
   return [`translateX(${(sign * dx).toFixed(1)}%) scale(${sc.toFixed(3)})`, op.toFixed(2)];
 }
 const POP_TABLE = [1, -1].map((sign) => Array.from({ length: POP_STEPS + 1 }, (_, i) => popFrame(i / POP_STEPS, sign)));
-/** 퍼펙트의 도장: 7틱에 1.6배 → 1배로 내리찍고, 끝 12틱에 흐려진다 (틱마다 한 칸) */
+/** 퍼펙트의 도장: 7틱에 1.25배 → 1배로 내리찍고(더 크게 시작하면 맞는 순간의 공을 덮는다), 끝 12틱에 흐려진다 (틱마다 한 칸) */
 const STAMP_IN = 7, STAMP_OUT = 12;
-const STAMP_TABLE = Array.from({ length: STAMP_IN + 1 }, (_, i) => { const u = i / STAMP_IN; return [`scale(${(1.6 - 0.6 * u * u).toFixed(3)})`, (0.4 + 0.6 * u).toFixed(2)]; });
+const STAMP_TABLE = Array.from({ length: STAMP_IN + 1 }, (_, i) => { const u = i / STAMP_IN; return [`scale(${(1.25 - 0.25 * u * u).toFixed(3)})`, (0.4 + 0.6 * u).toFixed(2)]; });
 
 function el(tag, cls, parent, text) {
   const e = document.createElement(tag);

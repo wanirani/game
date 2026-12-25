@@ -28,6 +28,7 @@ import { defGk, startPost, saveExpireFor, decoyZ, setClashHook } from './shot.js
 
 const CL = SP.clash;
 const PRB = SP.gkPrompt.bonus;
+const PRESS = SP.gkPrompt.press;
 const SV = SP.save;
 const GKB = BALANCE.gk;
 const PARRY = GKB.parry;
@@ -238,7 +239,8 @@ function forces(match, R, S, C, noise) {
   const parts = { noise, readFail, pos, timing: 0, matchup: 0 };
   if (S) {
     const arch = S.arch;
-    const timing = PRB[S.grade] == null ? 0 : PRB[S.grade];
+    const T = R.data.pressed ? PRESS : PRB;                  // 사람이 누른 세이브는 누른 때가 크게 듣는다 (prompt.js pressPrompt)
+    const timing = T[S.grade] == null ? 0 : T[S.grade];
     const mu = matchup(S, sp.archetype);
     parts.timing = timing; parts.matchup = mu;
     G = S.power + GKB.saveSpecialPerDef * (def - 5) + timing + mu + noise;
