@@ -6,7 +6,7 @@ import { t } from '../text.js';
 import { el } from '../stagekit.js';
 import '../text_modes.js';
 
-const PARTS = [['names', 2], ['made', 1], ['save', 2], ['flash', 1], ['free', 3]];       // [묶음, 문단 수]
+const PARTS = [['names', 2], ['made', 1], ['save', 3], ['flash', 1], ['free', 3]];       // [묶음, 문단 수]
 
 export default function about(ui, params = {}) {
   let page = null;

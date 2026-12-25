@@ -905,6 +905,8 @@ G-M6 · G-M7 · F12 와 `possession` 은 씨앗 하나만 보면 값이 크게 �
 - `flow_proof` 의 manual: 골키퍼 칸의 글이 '다음 시험판부터' 가 아니라 '준비 중' 인지 본다 (16번이 글을 바꿨다. 고를 수 없는지를 보는 것은 그대로다).
 - `uilab` 의 경기 설정 그림은 쉬움 · 1분으로 나온다 (8번).
 
+**값** (2026-12-25): `release_proof` 열두 부분 83, `touch_start_proof` 16, `check` FAIL 0 · WARN 11, 타이틀 묶음 961,496 바이트(예산까지 289.8 KB, 전에는 943,557), `store_proof` 161, `compat_proof` 210, `career_proof` 8,729, `style_proof` 1,746, `wordplay_check` 실패 0, `real_sim` 230/230, `mission_sim` 1,287/1,287, `hooked_proof` 42, `flow_proof` 255 (252 가 통과한 뒤 manual 의 글 기대값 셋을 고쳐 그 부분만 다시), `goal_scene_proof` 116, `win_scene_proof` 통과, `venue_check` 20 · 4 · 21, `generic_shots` 56, `stadium_check --quick` 실패 0, 미리 정한 그림 여덟 묶음 모두 통과.
+
 **남은 것**
 
 - 진짜 태블릿과 전화에서는 아무도 해 보지 않았다. 올린 뒤 소유자의 태블릿에서 1 · 2 · 3 · 18번을 한 번씩 해 봐야 한다. Safari 와 Firefox 는 돌려 보지 못했다.
