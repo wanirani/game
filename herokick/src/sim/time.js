@@ -21,12 +21,12 @@ const SLOW_TAGS = { heavy: 'heavy', counter: 'counter', clash: 'clash', goal: 'g
  * requestSlow · clearSlow 의 tag 이름 전부 (match.time.slows[i].tag). 같은 tag 의 요청은 하나로 덮인다.
  * 'save' · 'edge' · 'aerial' · 'buzzer' 는 football-2 0단계 C 에서 이름만 만든 것 — S6(FEEL S5)이 건다.
  * FEEL 1.3 · PLAY3 2.6: 한 슛에 예고 슬로 하나(ball.shot.pre) — aerial > save > edge > shot, 먼저 걸린 것이 그 슛의 것이다.
- * PLAY3 2.6 · 2.7: 'flight'(필살 슛이 나는 동안, specials/shot.js) · 'defense'(필살 수비가 닿은 틱, common.defenseSlow) · 'shot'(퍼펙트 슛, shoot.perfectSlow).
+ * PLAY3 2.6 · 2.7: 'flight'(필살 슛이 나는 동안, specials/shot.js) · 'result'(격돌 · 막힌 필살 슛의 결과, specials/common.showResult) · 'defense'(필살 수비가 닿은 틱, common.defenseSlow) · 'shot'(퍼펙트 슛, shoot.perfectSlow).
  * 필살 슛이 나는 동안에는 heavy 를 걸지 않는다 — edge · save · aerial · shot 은 보통 슛에만 걸리므로 겹칠 수 없다.
  */
 export const SLOW_TAG = Object.freeze({
   heavy: 'heavy', counter: 'counter', clash: 'clash', goal: 'goal', launch: 'launch', prompt: 'prompt', dodge: 'dodge',
-  save: 'save', edge: 'edge', aerial: 'aerial', buzzer: 'buzzer', flight: 'flight', defense: 'defense', shot: 'shot',
+  save: 'save', edge: 'edge', aerial: 'aerial', buzzer: 'buzzer', flight: 'flight', defense: 'defense', shot: 'shot', result: 'result',
 });
 
 /** match.core.req 의 빈 모양 (createMatch · resetTime 이 쓴다). */
@@ -62,6 +62,17 @@ export function requestSlow(match, scale, ticks, tag, except = -1) {
   if (R) { slow.len = slow.ticks; slow.in = R[0]; slow.out = R[1]; slow.from = 1; }
   const i = req.slows.findIndex((s) => s.tag === tag);
   if (i >= 0) req.slows[i] = slow; else req.slows.push(slow);
+}
+
+/**
+ * 슬로모션을 이 틱의 3단계부터 건다: 요청은 다음 틱부터이므로, 이미 이 틱의 길이로 세는 것(준비 동작의 첫 틱 · 비행 · 결과의 첫 틱)은 time.slows 에 바로 넣는다.
+ * 다음 12단계에서 requestSlow 가 같은 tag 를 갈아 끼우므로 겹치지 않는다.
+ */
+export function slowSoon(match, scale, tag) {
+  const s = { scale: clamp(scale, 0, 1), ticks: 9999, tag, except: -1, soon: true };
+  const slows = match.time.slows;
+  const i = slows.findIndex((o) => o.tag === tag);
+  if (i >= 0) slows[i] = s; else slows.push(s);
 }
 
 const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -222,8 +233,9 @@ export function finalizeTime(match) {
   }
   if (req.ball > 0) match.ball.hitStop = Math.max(match.ball.hitStop, req.ball);
   for (const s of req.slows) {
-    if (s.len > 0 && time.hitStop > 0) s.from = 0;       // 정지에 이어지는 슬로: 멈춘 세계가 0 에서부터 스르르 움직이기 시작한다
     const i = time.slows.findIndex((o) => o.tag === s.tag);
+    if (s.len > 0 && time.hitStop > 0) s.from = 0;       // 정지에 이어지는 슬로: 멈춘 세계가 0 에서부터 스르르 움직이기 시작한다
+    else if (s.len > 0 && i >= 0 && time.slows[i].soon) s.from = time.slows[i].scale;      // slowSoon 에 이어지는 슬로: 벌써 느리므로 1 로 되돌아가 다시 꺾이지 않는다
     if (i >= 0) time.slows[i] = s; else time.slows.push(s);
   }
   req.hs = 0; req.hold = 0; req.ball = 0; req.slows = [];

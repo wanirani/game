@@ -67,6 +67,7 @@ const _inv = new THREE.Matrix4();
 const _c = new THREE.Vector3();
 const _l = new THREE.Vector3();
 const _p = new THREE.Vector3();
+const _g = new THREE.Vector3();
 const _dir = { x: 0, y: 0, z: 0 };
 const _tip = new THREE.Vector3(), _tb = new THREE.Vector3(), _tq = new THREE.Quaternion();
 const BLAST = { dir: _dir };
@@ -78,6 +79,8 @@ const WALL_TYPES = Object.freeze(['wall', 'saveWall']);
 const WALL_MARGIN = Object.freeze({ wall: 0.1, saveWall: 1.0 });     // m — 선분이 상자에서 이만큼 안을 지나면 가림
 // 수비 벽은 '무엇이 막았나'가 보여야 한다: 정말로 공을 가릴 때만, 절반쯤만 비친다 (PLAY3 2.8). 세이브의 벽은 카메라가 바로 뒤에 서므로 더 비친다 — 그래도 성벽인 줄은 알게
 const WALL_ALPHA = Object.freeze({ wall: 0.6, saveWall: 0.42 });
+// 세이브의 성벽은 그림만 골문 안쪽으로 물러선다 (m): 골키퍼와 공이 벽 앞에서 만나야 둘 다 보인다. 판정은 sim 의 자리 그대로다
+const SAVE_WALL_BACK = 1.7;
 // 화면을 막는 벽: 카메라에서 near m 안에 섰거나, 비행 카메라에서 공보다 앞에 있으면 거의 비친다(그 순간의 주인공은 날아가는 공이다).
 // 공이나 내가 조종하는 선수가 벽 뒤에 있으면 behind 까지 비친다. 공이 벽에 닿는 순간(touch m 안)은 벽이 주인공이라 그대로 둔다
 export const WALL_CLEAR = Object.freeze({ near: 8, screen: 0.13, behind: 0.4, touch: 2.2 });
@@ -458,6 +461,7 @@ export class EntViews {
       if (v.dying < 0 && !(v.role === 'mount' && this._under(v, alpha))) {
         const px = e.px ?? e.x, pz = e.pz ?? e.z;
         v.x = px + (e.x - px) * alpha; v.y = v.type === 'saveWall' ? 0 : e.y || 0; v.z = pz + (e.z - pz) * alpha; v.yaw = e.yaw || 0;
+        if (v.type === 'saveWall') { v.x -= Math.sin(v.yaw) * SAVE_WALL_BACK; v.z -= Math.cos(v.yaw) * SAVE_WALL_BACK; }
       }
       this._staged(v, alpha);
       return;
@@ -766,10 +770,13 @@ export class EntViews {
       return v.type === 'sweeper' && b && !b.hidden && segHitsBox(o, SHIP_BOX, cam, _p.set(b.x, b.y, b.z), 0.1) ? 0.35 : 1;
     }
     const chase = v.role === 'sweep', boxes = (chase && CHASE[v.e.summon]) || SOLID[v.e.summon];
+    if (chase && (m.clash || (m.spx && m.spx.show))) return 0;      // 만남과 결과의 주인공은 공과 골키퍼다: 뒤쫓던 용 · 독수리는 물러난다
     if (boxes.some((x) => boxDist(o, x, cam) < 0.8)) return OCCLUDE.alpha;
     // 공을 뒤쫓는 큰 날 · 배: 공의 길이 먼저다. 다시 보기의 가까운 카메라에서 골문을 덮지 않게 떠날 때도 비친다
     if (!b || b.hidden || (v.dying >= 0 && !chase)) return 1;
     _p.set(b.x, b.y, b.z);
+    const by = chase && b.sp ? m.players[b.sp.by] : null, gk = by ? m.players[(1 - by.team) * 5] : null;
+    if (gk && boxes.some((x) => segHitsBox(o, x, cam, _g.set(gk.x, 1.2, gk.z), 0.3))) return 0.2;                 // 다가오는 공을 보는 골키퍼도 가리지 않는다
     return boxes.some((x) => segHitsBox(o, x, cam, _p, chase ? 0.5 : 0)) ? (chase ? 0.3 : 0.5) : 1;
   }
 
@@ -779,6 +786,11 @@ export class EntViews {
     if (boxDist(o, v.lbox, cam) <= 0) return 0;                      // 카메라가 벽 속에 들었다: 겹겹의 옅은 면이 화면을 뿌옇게 덮지 않게
     const base = segHitsBox(o, v.lbox, cam, look, WALL_MARGIN[v.type] ?? 1) ? WALL_ALPHA[v.type] : 1;
     const ball = b && !b.hidden ? _p.set(b.x, b.y, b.z) : null;
+    if (v.type === 'saveWall') {
+      const gk = m.players[v.e.owner];                               // 세운 골키퍼를 제 벽이 덮지 않는다. 결과가 나면 할 일을 마친 벽은 앞에서 비켜난다: 공을 안은 손이 보이게
+      if (m.spx && m.spx.show && ((gk && segHitsBox(o, v.lbox, cam, _g.set(gk.x, (gk.y || 0) + 1.1, gk.z), 0)) || (ball && segHitsBox(o, v.lbox, cam, ball, 0)))) return 0;
+      return boxDist(o, v.lbox, cam) < 1.5 || (gk && segHitsBox(o, v.lbox, cam, _g.set(gk.x, (gk.y || 0) + 1.1, gk.z), 0)) ? WALL_CLEAR.screen : ball && segHitsBox(o, v.lbox, cam, ball, 0) ? WALL_CLEAR.behind : 1;
+    }
     if (ball && boxDist(o, v.lbox, ball) < WALL_CLEAR.touch) return base;
     const near = boxDist(o, v.lbox, cam);
     if (near < WALL_CLEAR.near || (flight && ball && near < cam.distanceTo(ball) - 1)) return WALL_CLEAR.screen;

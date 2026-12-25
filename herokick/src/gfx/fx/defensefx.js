@@ -30,9 +30,9 @@ export const LOOK = Object.freeze({
   glare: 0.7,                       // 닿은 뒤 화면의 번짐을 낮춰 두는 동안 (초)
   log: 48,
   // 모습이 비치는 정도: 맞고 after 초 뒤에는 뒤로 물러나고(rest — 상대 둘레의 것은 around), 공 · 내 선수 · 맞은 상대를 가리면 hide 까지.
-  // 격돌(연타) 동안 골키퍼 앞의 모습은 골키퍼나 공을 가릴 때 clash, 아니면 clashRest
+  // 필살 세이브의 모습은 골키퍼나 공을 가리면 만남에서 clash, 결과에서 saved 까지 비치고, 뒤에 서 있으면 clashRest 로 또렷하다
   // 통한 틱이 주인공이다: 닿고 6틱 안에 모습이 비켜나 맞은 몸 · 공 · 뺏은 선수가 드러난다
-  clear: { after: 4 / 60, rest: 0.42, around: 0.32, hide: 0.22, clash: 0.3, clashRest: 0.75, speed: 16, freeze: 0.72, freezeHide: 0.45, mark: 0.7, markBack: 0.7 },   // mark: 맞은 자리의 표식은 몸 뒤(카메라에서 markBack m 먼 쪽)에 서서 두 몸이 그 앞에 어둡게 선다 · freeze: 얼음 · 사슬은 묶였다는 설명 그 자체라 덜 비킨다
+  clear: { after: 4 / 60, rest: 0.42, around: 0.32, hide: 0.22, clash: 0.24, clashRest: 0.8, saved: 0.2, speed: 16, freeze: 0.72, freezeHide: 0.45, mark: 0.7, markBack: 0.7 },   // mark: 맞은 자리의 표식은 몸 뒤(카메라에서 markBack m 먼 쪽)에 서서 두 몸이 그 앞에 어둡게 선다 · freeze: 얼음 · 사슬은 묶였다는 설명 그 자체라 덜 비킨다
 });
 
 const EXT = new Map();
@@ -528,7 +528,7 @@ export class DefenseFx {
         else if (ev.phase === 'end' && ev.reason !== 'done') { const a = this._find(ev.id, ev.by); if (a && !a.res) this._end(a, false); }
         return;
       case 'specialResult': if (ev.kind === 'defense' || ev.kind === 'save') this._result(ev, match); return;
-      case 'clash': if (ev.stage === 'result') this._clash(ev, match); return;
+      case 'clash': if (ev.stage === 'result') this._clash(ev, match); else this._meet(match); return;
       case 'gkPrompt': this.prompt(ev, match); return;
       case 'stunEnd': for (const a of this.acts) if (a.arch === 'freeze' && a.vic === ev.victim && a.res && a.out < 0) this._end(a, true); return;
       case 'whistle': case 'goal': for (const a of this.acts) if (a.out < 0 && a.kind === 'defense') this._end(a, !!(a.res && a.res.ok)); return;
@@ -551,10 +551,17 @@ export class DefenseFx {
       const d = Math.hypot(a.tx - a.x, a.tz - a.z);
       if (d > 0.01) { a.dx = (a.tx - a.x) / d; a.dz = (a.tz - a.z) / d; }
     }
-    for (const s of a.sig.props) this._prop(a, s);
+    // 날아오는 필살 슛 앞에서는 벽 · 방패를 만나는 순간에 세운다: 공이 날아오는 길과 골키퍼를 가리지 않게
+    a.late = a.kind === 'save' && !!(match.ball && match.ball.sp);
+    if (!a.late) for (const s of a.sig.props) this._prop(a, s);
     if (a.sig.gates) for (let i = 0; i < a.sig.gates; i++) this._prop(a, { k: 'gate', at: 'path', go: 'gate', parts: GATE, a: 1 }, 1.1 + i * 1.5);
     if (a.sig.rail) for (let i = 0; i < 5; i++) this._prop(a, { k: 'rail', at: 'path', go: 'gate', parts: RAIL, a: 1, keep: true }, 0.2 + i * 1.6);
     this._track(a, match, 1);
+  }
+
+  /** 공과 골키퍼가 만났다: 미뤄 둔 소품을 세운다 */
+  _meet(match) {
+    for (const a of this.acts) if (a.late && a.out < 0) { a.late = false; for (const s of a.sig.props) this._prop(a, s); this._track(a, match, 1); }
   }
 
   _release(ev, match) {
@@ -678,12 +685,14 @@ export class DefenseFx {
     const o = resetOpts(this._o || (this._o = { ...fx._o }));
     o.match = match; o.color = c; o.color2 = '#FFFFFF'; o.dx = dir; o.element = a ? a.el : null; o.specialId = ev.saveId || null;
     if (a) { this.log.push({ id: a.id, by: a.by, tick: match.simTick, x, z, tx: b ? b.x : x, tz: b ? b.z : z, d: b ? Math.hypot(x - b.x, z - b.z) : 0 }); if (this.log.length > LOOK.log) this.log.shift(); }
-    if (a) star(fx, x, y, z, 0.8, c, 0.06);        // 세이브가 없는 격돌의 별은 PRESETS.clash 하나 (둘이 겹치면 하얗게 탄다)
+    // 별은 공과 골키퍼의 뒤에(카메라에서 먼 쪽): 판정이 난 공이 별 앞에 그대로 보인다
+    const cam = fx._cam, cd = Math.hypot(x - cam.x, z - cam.z) || 1, bx = x + ((x - cam.x) / cd) * 1.1, bz = z + ((z - cam.z) / cd) * 1.1;
+    if (a) star(fx, bx, y + 0.1, bz, 0.9, c, 0.08);        // 세이브가 없는 격돌의 별은 PRESETS.clash 하나 (둘이 겹치면 하얗게 탄다)
     if (goal) {
       for (let i = 0; i < 9; i++) fx.streak.emit(x + dir * 0.5, y + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), -dir, rnd(-0.05, 0.08), rnd(-0.08, 0.08), 3.6, 0.14 - i * 0.01, 26, 0.3, i % 3 ? C : col('#FFFFFF'), 1.2);
       sparks(fx, x, y, z, 22, c, 4, 10, o, 1, 0.45, 0.16);
     } else {
-      for (let i = 0; i < 3; i++) fx.later(i * 0.06, () => fx.rings.emit(x + dir * 0.15 * i, y, z, 0.3, (2.4 + i * 0.8) * k, 0.4, C, 1 - i * 0.2, dir, 0, 0));
+      for (let i = 0; i < 3; i++) fx.later(i * 0.06, () => fx.rings.emit(bx + dir * 0.15 * i, y, bz, 0.3, (2.4 + i * 0.8) * k, 0.4, C, 1 - i * 0.2, dir, 0, 0));
       fx.rings.emit(x, 0.06, z, 0.4, 4.2 * k, 0.45, C, 1);
       sparks(fx, x, y, z, perfect ? 40 : 24, c, 4, 9, o, 0.8, 0.5, 0.18, -6, perfect ? SHAPE.star : SHAPE.dot);
       if (a) { motifParticles(fx, x, y, z, 26, this._opts(a, match), 3, 8, 0.7, a.sp); }
@@ -810,8 +819,9 @@ export class DefenseFx {
     const hid = (X, Y, Z) => this._hides(x, z, r, h, X, Y, Z);
     const ball = !!b && !b.hidden && hid(b.x, b.y, b.z);
     if (a.kind === 'save') {
-      if (!m.clash) return 1;
-      return ball || hid(a.x, 1, a.z) ? (S.at === 'gk' ? 0.6 : C.clash) : C.clashRest;
+      const front = ball || hid(a.x, 0.5, a.z) || hid(a.x, 1.3, a.z);
+      if (m.clash && m.clash.stage !== 'result') return front ? C.clash : C.clashRest;
+      return !a.res ? 1 : front ? C.saved : C.clashRest;
     }
     if (a.hitR < 0) return 1;
     const V = this._at(m, a.vic), hs = (m.cfg && m.cfg.humans) || [];

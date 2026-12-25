@@ -17,6 +17,9 @@ import { groundRing, vRing } from './shock.js';
 import { flipBurst } from './flipbook.js';
 // impacts.js(필살 임팩트 다섯) · ents.js(개체 모습)는 경기 장면에서만 쓴다 — load() 가 처음 받는다 (타이틀까지의 받기에 들지 않게)
 const RELEASE_STOP = (BALANCE.feel.classes.special_release.hitStop || 12) * TICK;
+const RELEASE_SCALE = 0.42;                  // 발사의 큰 연출은 이만큼 작게: 뒤이어 날아가는 공이 가려지지 않게 (PLAY3 2.7 '길')
+/** 만남의 한 방 (_meetWatch): 흔들림 px · 초, 카메라 밀림 px, 줌(도), 화면 번쩍임 */
+const MEET = Object.freeze({ clear: 0.18, px: 20, sec: 0.42, kick: 8, zoom: -5, flash: 0.22 });
 let IMPACT_PRESETS = null, impactPoint = null;
 let sprintStreaks = null;                    // 질주 줄기 (shotfx.js — load 에서 받는다)
 import { HAZARD_PRESETS, HazardFx, hazardEvent } from './hazardfx.js';
@@ -134,14 +137,16 @@ const PRESETS = {
     if (b && b.mode === 'held' && Math.hypot(b.x - x, b.z - z) < 3) { x = b.x; y = Math.max(0.6, b.y); z = b.z; }
     // 특수 세이브의 격돌은 defensefx.js 가 결과의 그림을 그린다. 여기서 흰 별과 빛살까지 겹치면 세이브의 모습이 하얗게 묻힌다
     const own = !!(o.ev && o.ev.saveId);
-    // 별은 골키퍼의 경기장 쪽 .55 m 앞 하나만: 멈춘 동안 장갑과 공이 별 옆에 보인다
-    star(fx, x - Math.sign(x) * 0.55, y + 0.1, z, own ? 0.7 : 1.0, own ? o.color : '#FFE9B8', 0.06);      // 짧게: 카메라가 멈춤 안에서 별을 뚫고 지나가도 하얘지지 않는다
+    // 별은 공과 골키퍼의 뒤(카메라에서 먼 쪽)에 하나만: 멈춘 동안 장갑과 공이 별 앞에 보인다
+    const c = fx._cam, d = Math.hypot(x - c.x, z - c.z) || 1;
+    star(fx, x + ((x - c.x) / d) * 1.1, y + 0.1, z + ((z - c.z) / d) * 1.1, own ? 0.7 : 1.0, own ? o.color : '#FFE9B8', 0.08);
     elementBurst(fx, x, y, z, 12, o, 4, 11, 0.4);
     vRing(fx, x, y, z, 0.3, 3, 0.35, o.color, o);
     rays(fx, x, y, z, own ? 5 : 6, o.color, 4, o);
   },
   clash_spark: (fx, x, y, z, o) => {
-    star(fx, x + (o.dx || 0) * 0.4, y + 0.1, z, 0.5, o.color || '#FFFFFF', 0.09);      // 연타 한 번 = 작은 불티: 공과 장갑이 언제나 보인다
+    const c = fx._cam, d = Math.hypot(x - c.x, z - c.z) || 1;
+    star(fx, x + ((x - c.x) / d) * 0.6 + (o.dx || 0) * 0.3, y + 0.1, z + ((z - c.z) / d) * 0.6, 0.5, o.color || '#FFFFFF', 0.09);      // 연타 한 번 = 작은 불티: 공과 장갑이 언제나 보인다
     sparks(fx, x, y, z, 10, o.color || '#FFFFFF', 3, 8, o, 1, 0.25, 0.1, -4, SHAPE.star);
   },
   goal_burst: (fx, x, y, z, o) => {
@@ -333,6 +338,8 @@ export class Fx {
   onEvent(ev, match) {
     try {
       if (ev.type === 'goal') { this.rings.hurry(GOAL_CLEAR); this.glow.hurry(GOAL_CLEAR); this.streak.hurry(GOAL_CLEAR); }      // 느린 화면이 앞의 고리를 1초까지 늘여 공보다 눈에 띄지 않게
+      // 만남의 고리 · 빛은 판정과 함께 걷는다: 결과의 느린 화면이 공이 떠난 빈자리에 그것을 2초 가까이 붙들어 둔다
+      if (ev.type === 'clash' && ev.stage === 'result') { this.rings.hurry(MEET.clear); this.glow.hurry(MEET.clear); this.streak.hurry(MEET.clear); }
       this.feel.onEvent(ev, match);
       this._event(ev, match);
       if (this.defense) this.defense.onEvent(ev, match);
@@ -348,6 +355,7 @@ export class Fx {
     this.alpha = alpha;
     this.feel.flush();                           // 이번 틱의 화면 전체 반응 하나 (카메라 sync 앞)
     if (this.replay) this.replay.record(match);  // 장면의 tick 연결이 없을 때의 대신 담기 (같은 틱은 한 번만)
+    if (this._meet) this._meetWatch(match);
     this.entViews.sync(match, alpha);
     this.ballFx.sync(match, alpha, this.wtime);
   }
@@ -541,10 +549,12 @@ export class Fx {
     this.later(RELEASE_STOP, () => this._camShake(px, seconds, x, y, z, 1, tier));
   }
 
+  /** 설정의 흔들림 배율 0–1.5 (11.4절) */
+  shakeK() { const raw = this.ctx.settings && this.ctx.settings.shakeScale; return typeof raw === 'number' && Number.isFinite(raw) ? Math.min(1.5, Math.max(0, raw)) : 1; }
+
   /** 흔들림을 화면 px(720p 기준)로 건다 (임팩트). 설정의 흔들림 배율을 곱한다. tier = 거리 감쇠 등급 */
   shake(px, seconds, x, y, z, freq, tier = 'A') {
-    const raw = this.ctx.settings && this.ctx.settings.shakeScale;
-    const s = typeof raw === 'number' && Number.isFinite(raw) ? Math.min(1.5, Math.max(0, raw)) : 1;   // 설정의 범위 0–1.5 (11.4절)
+    const s = this.shakeK();
     if (px * s > 0) this._camShake(px * s, seconds, x, y, z, freq || 1, tier);
   }
 
@@ -687,6 +697,7 @@ export class Fx {
       case 'clash': this._clash(ev, m, o); break;
       case 'clashMash': this._clashMash(ev, m, o); break;
       case 'duel': {
+        if (ev.stage !== 'start') break;
         const ta = m && m.teams ? m.teams[0].colors.primary : '#FFFFFF';
         const tb = m && m.teams ? m.teams[1].colors.primary : '#FFFFFF';
         o.color = ta; o.color2 = tb;
@@ -735,7 +746,7 @@ export class Fx {
         else {
           // 멈춘 첫 네 틱은 발과 공만: 작은 별 하나를 공 너머에 두고, 연출은 그 뒤에 터진다
           star(this, P.x + (o.dx || 0) * 0.7, P.y + 0.1, P.z + (o.dz || 0) * 0.7, 0.75, o.color, 0.12);
-          const late = { ...o }, X = P.x, Y = P.y, Z = P.z, name = 'imp_' + ev.impact;
+          const late = { ...o, scale: (o.scale || 1) * RELEASE_SCALE }, X = P.x, Y = P.y, Z = P.z, name = 'imp_' + ev.impact;
           this.later(4 * TICK, () => { if (this.match) this.burst(name, X, Y, Z, late); });
         }
       }
@@ -766,13 +777,44 @@ export class Fx {
   _clash(ev, m, o) {
     if (ev.stage === 'start') {
       this._paint(o, ev.shotId, null);
-      PRESETS.ring_v(this, ev.x, ev.y || 1, ev.z, o);
+      this._meet = { c: m && m.clash, x: ev.x, y: ev.y || 1, z: ev.z, color: o.color, save: ev.saveId || null, el: o.element, id: ev.shotId };
+      this.glow.hurry(MEET.clear); this.dust.hurry(MEET.clear);      // 비행이 남긴 알갱이는 걷는다: 멈춘 세계에 뜬 동그란 빛이 공과 헷갈린다
+      this._meetWatch(m);
       if (ev.struggle) this.speedLines(true, { color: o.color });
       return;
     }
     if (ev.stage !== 'result') return;
     this.speedLines(false);
     // 결과의 그림(막음 · 완벽 · 골)은 defensefx.js 가 같은 사건에서 낸다
+  }
+
+  /** 공과 골키퍼가 만난 한 방. 필살 슛에서 가장 센 순간이다: 비행은 차분하게, 결과는 또렷하게, 여기서 친다.
+   *  반반 그림이 먼저 뜨면 그 그림이 걷히는 틱에 (match.clash.t 가 split 을 넘을 때), 아니면 만난 틱에 바로 */
+  _meetWatch(m) {
+    const q = this._meet, c = q && m ? m.clash : null;
+    if (!q) return;
+    if (!c || c.stage === 'result') { this._meet = null; return; }
+    if (c.split > 0 && c.t < c.split) return;
+    this._meet = null;
+    const b = m.ball || q, cam = this._cam, o = this._o;
+    const x = b.x, y = Math.max(0.5, b.y || q.y), z = b.z, d = Math.hypot(x - cam.x, z - cam.z) || 1, ux = (x - cam.x) / d, uz = (z - cam.z) / d;
+    resetOpts(o); o.match = m; o.color = q.color; o.specialId = q.id; o.element = q.el; o.dx = -Math.sign(x) || 1; o.dz = 0;
+    // 빛은 모두 공과 골키퍼의 뒤에서 퍼진다: 두 몸과 공이 그 앞에 또렷하게 선다
+    star(this, x + ux * 1.3, y + 0.15, z + uz * 1.3, 2.1, q.color, 0.16);
+    rays(this, x + ux * 1.2, y, z + uz * 1.2, 12, q.color, 6.5, o);
+    for (let i = 0; i < 2; i++) this.rings.emit(x + ux * 0.9, y, z + uz * 0.9, 0.4, 3.6 + i * 1.4, 0.4 + i * 0.14, col(i ? '#FFFFFF' : q.color), 0.9 - i * 0.3, ux, 0, uz, false);
+    this.rings.emit(x, 0.06, z, 0.4, 5, 0.5, col(q.color), 1);
+    puff(this, x, z, 18, this.dustHex, 2, 6, 0.4, 1.5, 0.8, o);
+    sparks(this, x, y, z, 26, q.color, 5, 12, o, 1, 0.5, 0.14, -8, SHAPE.star);
+    const C = this.ctx.camera;
+    if (C) {
+      const k = this.shakeK();
+      this.shake(MEET.px, MEET.sec, x, y, z, 1, 'S');
+      if (C.kick && k > 0) C.kick(MEET.kick * k, Math.sign(x) || 1, 0);
+      if (C.fovKick) C.fovKick(MEET.zoom, 0.05, 0.3, { cine: true, free: true });
+    }
+    this.screenFlash('#FFFFFF', MEET.flash, 2);
+    haptic(this.ctx, 60, 'S', 'clash', true);
   }
 
   /** 연타가 세질 때마다 공 자리에 그 쪽 색 불꽃 (쏜 쪽 = 슛 색, 막는 쪽 = 세이브 색 · 없으면 골키퍼 팀 색) */

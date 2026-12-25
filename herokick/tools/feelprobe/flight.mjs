@@ -50,7 +50,7 @@ async function setup(root) {
   const T = await imp('vendor/three/three.module.js');
   return {
     data, THREE: T, B: data.BALANCE, sim: await imp('src/sim/index.js'), cam: await imp('src/gfx/camera.js'), params: await imp('src/core/params.js'),
-    look: await tryImp('src/gfx/flightlook.js'), path: await tryImp('src/gfx/fx/flightpath.js'), ball: await tryImp('src/gfx/chars/ball.js'),
+    look: await tryImp('src/gfx/flightlook.js'), path: await tryImp('src/gfx/fx/flightpath.js'), ball: await tryImp('src/gfx/chars/ball.js'), way: await tryImp('src/gfx/camera/way.js'),
   };
 }
 
@@ -62,6 +62,7 @@ class Eye {
     this.dir = new L.cam.CameraDirector({ params: { camview: 'diagonal' } });
     const c = this.dir.camera;
     c.aspect = W / H; c.updateProjectionMatrix();
+    this.dir._wayMod = L.way;                    // 게임에서는 CameraDirector.load() 가 받는다
     this.dir.begin(match);
     this.dir.resync(match);
     this.pos = new THREE.Vector3(); this.v = new THREE.Vector3(); this.at = null;
@@ -135,7 +136,7 @@ function runSpecial(L, id, seed, before) {
   const spot = [null, [10, 5], [18, -6], [12, -8], [16, 8]][(seed - 1) % 5], who = m.players.find((q) => q.heroId === L.data.getSpecial(id).hero);
   if (spot && who) L.sim.debugScenario(m, { type: 'place', player: who.id, x: (L.B.field.halfLength - spot[0]) * m.teams[who.team].dir, z: spot[1] });
   const eye = new Eye(L, m);
-  const r = { id, seed, move: [], px: [], goal: 0, n: 0, hidden: 0, shots: [], real: 0, archetype: null, element: null, result: null, after: null, camPath: 0, ground: [], goalNear: 0, nNear: 0, clashGoal: 0, clashN: 0, off: 0, cut: [], scale: [] };
+  const r = { id, seed, move: [], px: [], goal: 0, n: 0, hidden: 0, shots: [], real: 0, archetype: null, element: null, result: null, after: null, camPath: 0, jump: 0, ground: [], goalNear: 0, nNear: 0, clashGoal: 0, clashN: 0, off: 0, cut: [], scale: [] };
   let flying = false, clashed = false, done = -1, last = null, sgn = 1, cam0 = null, g0 = null;
   for (let i = 0; i < WAIT; i++) {
     const f = stepOnce(L, m, eye, [], before, null);
@@ -150,7 +151,7 @@ function runSpecial(L, id, seed, before) {
         r.n += 1;
         if (b.hidden) r.hidden += 1; else { r.px.push(f.px); if (!f.in) r.off += 1; }
         const cp = eye.dir.camera.position, gp = eye.project(L.B.field.halfLength * sgn, 0, 0);
-        if (cam0) { r.camPath += Math.hypot(cp.x - cam0.x, cp.y - cam0.y, cp.z - cam0.z); if (g0.front && gp.front) r.ground.push(Math.hypot(gp.x - g0.x, gp.y - g0.y)); }
+        if (cam0) { const go = Math.hypot(cp.x - cam0.x, cp.y - cam0.y, cp.z - cam0.z); r.camPath += go; if (go > 0.6) r.jump += 1; if (g0.front && gp.front) r.ground.push(Math.hypot(gp.x - g0.x, gp.y - g0.y)); }
         cam0 = { x: cp.x, y: cp.y, z: cp.z }; g0 = gp;
         const g = eye.goal(sgn);
         if (g) r.goal += 1;
@@ -425,7 +426,8 @@ export async function runFlight(o = {}) {
     const S = { sample: `${ok.length}번 · 비행 ${n}틱` };
     metrics.push(judge('F5', TH.F5, q(move, 0.5), S));
     metrics.push(judge('F6', TH.F6, sum('goal') / n, S));
-    metrics.push(judge('F7', TH.F7, Math.max(...ok.map((r) => r.cut.length + (r.camPath > 0.5 ? 1 : 0))), S));
+    // 2026-12-25: 카메라 하나가 공을 따라간다(gfx/camera/way.js). 서 있는가가 아니라 끊기는가만 센다: 샷이 바뀐 횟수 + 한 틱에 0.6 m 넘게 뛴 횟수
+    metrics.push(judge('F7', TH.F7, Math.max(...ok.map((r) => r.cut.length + r.jump)), S));
     metrics.push(judge('F8_sp', TH.F8_sp, q(px, 0.5), S));
     metrics.push(judge('F8_min', TH.F8_min, px.reduce((a, v) => Math.min(a, v), Infinity), S));
     metrics.push(judge('F10', TH.F10, Math.min(...ok.map((r) => r.after ?? 0)), S));

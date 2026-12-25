@@ -153,6 +153,7 @@ function stageSpecial(match, sc) {
   const kind = getSpecial(sc.id).kind;
   const core = match.core;
   const dir = match.teams[owner.team].dir;
+  if (match.spx && match.spx.calm) match.spx.calm = { at: -1e6, own: [-1e6, -1e6] };      // 시킨 대로 바로 쓴다: 앞 필살기 뒤의 쉬는 틱을 지운다
   if (kind === 'save') {
     // 상대 공격수가 자기 필살 슛을 쏘고 이 골키퍼가 맞선다. 맞설지는 sim-specials 가 core.dbgSave 를 보고 정한다.
     // 계약과 다름: "반드시 맞서게" 하는 결정은 sim-specials 의 몫이라 sim-core 는 core.dbgSave 로 알리기만 한다.

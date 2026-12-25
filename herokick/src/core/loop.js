@@ -1,7 +1,10 @@
 // src/core/loop.js — 고정 60Hz 시뮬레이션 + rAF 렌더 루프 (ARCHITECTURE 11.1 · 10.4 · 10.5절).
 // 누적기에 rawDt × speed 를 더하고 1/hz 마다 tick(). 한 프레임에 maxSteps 까지, 나머지는 버린다.
+// 느긋하게(setCalm): 필살기가 날아가고 만나는 동안에는 한 그림에 CALM_STEPS 틱까지만 돈다. 그림이 밀리면 공이 뛰는 대신 경기가 그만큼 천천히 흐른다.
+//   sim 의 틱은 하나도 달라지지 않는다. 카메라와 효과(f.dt)도 같은 만큼만 흘러 공과 어긋나지 않는다.
 
 const MAX_RAW_DT = 0.1;
+const CALM_STEPS = 2;          // 1 이면 30 fps 로 그리는 기기에서 경기가 절반 빠르기가 된다
 
 const raf = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(() => fn(nowMs()), 16));
 const caf = (id) => (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : clearTimeout(id));
@@ -9,7 +12,7 @@ const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Da
 
 /**
  * createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, onError })
- * → { start, stop, running, paused, setPaused, speed, setSpeed, stepOnce, renderOnce, frameNo, fps, setFps }
+ * → { start, stop, running, paused, setPaused, speed, setSpeed, calm, setCalm, stepOnce, renderOnce, frameNo, fps, setFps }
  * onError(err, where) 는 tick · frame 이 던졌을 때(루프를 세운 뒤) 불린다. 없으면 console.error.
  */
 export function createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, onError = null } = {}) {
@@ -17,6 +20,7 @@ export function createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, onErr
   let running = false;
   let paused = false;
   let speed = 1;
+  let calm = false;
   let renderEvery = fps === 30 ? 2 : 1;
   let rafId = 0;
   let lastNow = null;
@@ -64,9 +68,10 @@ export function createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, onErr
     lastNow = now;
     if (skipDt) { rawDt = 0; skipDt = false; }
     rawDt = Math.min(Math.max(rawDt, 0), MAX_RAW_DT);
+    const runDt = calm ? Math.min(rawDt, CALM_STEPS * stepDt) : rawDt;      // 밀린 시간은 쌓지 않고 버린다
     let steps = 0;
     if (!paused) {
-      acc += rawDt * speed;
+      acc += runDt * speed;
       // 10.5절: 배속 k 면 실제 1초에 60 × k 번. 한 프레임의 한도(maxSteps)도 k 배로 늘린다 — 보통 속도(k ≤ 1)에서는 그대로 5
       const cap = Math.ceil(maxSteps * Math.max(1, speed));
       while (acc >= stepDt && steps < cap) {
@@ -78,7 +83,7 @@ export function createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, onErr
       if (acc >= stepDt) acc %= stepDt;   // 밀린 step 은 버린다 (10.5절)
       alpha = Math.min(1, acc * hz);
     }
-    try { emitFrame(now, rawDt, paused ? 0 : rawDt, alpha, steps); } catch (err) { fail(err, 'frame'); }
+    try { emitFrame(now, rawDt, paused ? 0 : runDt, alpha, steps); } catch (err) { fail(err, 'frame'); }
   }
 
   function start() {
@@ -128,6 +133,8 @@ export function createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, onErr
 
   return {
     start, stop, setPaused, setSpeed, stepOnce, renderOnce, dispose,
+    setCalm(on) { calm = !!on; },
+    get calm() { return calm; },
     setFps(v) { renderEvery = Number(v) === 30 ? 2 : 1; },
     get running() { return running; },
     get paused() { return paused; },

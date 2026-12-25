@@ -71,7 +71,7 @@ export const ENT_TYPES = freezeList(['wall', 'saveWall', 'shock', 'pull', 'freez
 export const PROMPT_GRADES = freezeList(['perfect', 'good', 'ok', 'miss']);
 export const CLASH_STAGES = freezeList(['struggle', 'quick', 'result']);
 export const CLASH_RESULTS = freezeList(['goal', 'parry', 'catch', 'deadDrop', 'reflect', 'perfectReflect']);
-export const CINE_KINDS = freezeList(['cutin', 'clash', 'timestop', 'replay']);
+export const CINE_KINDS = freezeList(['cutin', 'clash', 'duel', 'timestop', 'replay']);
 // 9.6절: special 사건의 phase
 export const SPECIAL_PHASES = freezeList(['cutin', 'windup', 'release', 'impact', 'end']);
 // 4.2절 Hint
@@ -81,9 +81,9 @@ export const HINT_C = freezeList(['spin', 'dodge', 'tech', 'none']);
 export const HINT_S = freezeList(['spShot', 'spDribble', 'spDefense', 'gkSave', 'mash', 'none']);
 // PLAY3 4.2: hint.tkBy · tackle.how (null = 없음), specialDenied.reason = hint.dWhy, specialResult.result, flight.phase
 export const TACKLE_HOW = freezeList(['slide', 'strike', 'barge']);
-export const DENY_REASONS = freezeList(['ki', 'state', 'zone', 'busy', 'none', 'kickoff', 'range']);
+export const DENY_REASONS = freezeList(['ki', 'state', 'zone', 'busy', 'none', 'kickoff', 'range', 'calm']);
 export const SPECIAL_RESULTS = freezeList(['steal', 'down', 'stun', 'freeze', 'block', 'weaken', 'save', 'catch', 'goal', 'miss', 'expired']);
-export const FLIGHT_PHASES = freezeList(['start', 'fast', 'end']);
+export const FLIGHT_PHASES = freezeList(['start', 'end']);
 // 경기 설정 cfg.options (PLAY3 2.1 · 2.7): 받기 도움 · 필살 슛 비행 길이
 export const RECV_ASSISTS = freezeList(['full', 'soft', 'off']);
 export const FLIGHT_SLOWS = freezeList(['long', 'normal', 'short']);

@@ -464,7 +464,7 @@ function checkBalance(R, pitchIds) {
     if (!num(((sp.ai || {}).defCap || {})[d])) R.err('balance', `BALANCE.special.ai.defCap.${d} 가 없음`);
   }
   for (const a of ARCHETYPES.defense) if (!num(((sp.defense || {})[a] || {}).range)) R.err('balance', `BALANCE.special.defense.${a}.range 가 없음`);
-  for (const s of FLIGHT_SLOWS) if (!num(((sp.flight || {}).scale || {})[s])) R.err('balance', `BALANCE.special.flight.scale.${s} 가 없음`);
+  for (const s of FLIGHT_SLOWS) for (const k of ['way', 'split', 'resultShow']) if (!num(((sp.flight || {})[k] || {})[s])) R.err('balance', `BALANCE.special.flight.${k}.${s} 가 없음`);
   const opt = (BALANCE.modes || {}).options || {};
   if (!RECV_ASSISTS.includes(opt.recvAssist)) R.err('balance', `modes.options.recvAssist 오류: ${opt.recvAssist}`);
   if (!FLIGHT_SLOWS.includes(opt.flightSlow)) R.err('balance', `modes.options.flightSlow 오류: ${opt.flightSlow}`);

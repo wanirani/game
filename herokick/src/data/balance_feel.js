@@ -116,7 +116,7 @@ export const BALANCE_FEEL = {
   globalHitStopMax: 15,
   localHitStopOffscreenScale: 0.5,
   // 느린 화면의 들어감 · 나옴 [틱] (sim/time.js): 한 칸에 꺾이면 화면이 끊긴 것처럼 읽힌다. 없는 tag 는 바로 걸리고 바로 풀린다
-  slowRamp: { heavy: [3, 6], counter: [4, 6], clash: [4, 8], defense: [6, 6], shot: [2, 6], aerial: [3, 6], save: [3, 5], edge: [3, 4], dodge: [2, 8] },
+  slowRamp: { heavy: [3, 6], counter: [4, 6], clash: [4, 8], defense: [6, 6], shot: [2, 6], aerial: [3, 6], save: [3, 5], edge: [3, 4], dodge: [2, 8], result: [4, 8] },
   slowmoCooldownTicks: 120, // 선택적 슬로모션(heavy)끼리의 최소 간격. 격돌·골·절묘한 회피는 항상 나온다
   victimJitter: { amp: 0.13, end: 0.05, hz: 30 }, // 멈춘 동안 맞은 쪽이 떠는 폭(m): 맞은 순간 amp → 풀릴 때 end. 때린 쪽은 떨지 않는다
   // 크기의 사다리: 작은 타격 → 큰 타격이 화면에서 다른 크기로 읽히게 흔들림 · 줌 · 글자를 여섯 단으로 가른다 (720p 기준 px)

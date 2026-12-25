@@ -36,7 +36,7 @@ export const KICK_LOOK = Object.freeze({
   air: { w: 0.18, px: 5, len: 36, a: 0.92, c1: '#7FD4FF', c2: '#FFFFFF', mark: 'line', markKeep: 40, keep: 50 },
   // 쳐낸 공 · 골대나 몸에 맞고 튄 공: 짧은 흰 꼬리만
   bounce: { w: 0.11, px: 5, len: 20, a: 0.6, c1: '#FFFFFF', c2: '#CFE6FF', mark: null, markKeep: 0, keep: 0 },
-  // 필살 슛의 비행: 몸통 띠 0.45 m + 흰 심 0.18 m, 그 위에 원소마다의 모양(FLIGHT_ELEMENT)
+  // 필살 슛의 비행: 몸통 띠 0.45 m + 흰 심 0.18 m, 그 위에 원소마다의 모양(FLIGHT_ELEMENT). 지나온 길은 결과를 보여 주는 동안(12 + 60틱)과 그 뒤 조금까지 남는다
   special: { w: 0.45, core: 0.18, px: 8, len: 75, a: 0.85, c1: null, c2: null, mark: 'element', markKeep: 90, keep: 90, special: true },
 });
 
@@ -54,12 +54,17 @@ const CAP_V = 9000, CAP_I = 26000;     // 띠의 점 · 삼각형 칸 (필살 �
 const NEAR_FADE = [1.2, 3.2];          // 카메라 코앞의 띠는 옅게 (화면을 덮지 않게)
 /** 띠의 가장 굵은 폭 (화면 높이의 비율) — 골 카메라처럼 길 바로 옆에 선 시점에서 화면을 덮지 않게 */
 const MAX_WIDTH = 0.045;
-/** 공이 골키퍼에게 걸려 화면이 다가간 동안: ticks 에 걸쳐 띠를 a 배로 옅게, 폭의 끝은 width, 카메라 앞은 near m 부터 흐리게. 옆을 지나는 띠가 흰 판자로 보이지 않고 공 둘레의 불꽃과 고리가 산다 */
-const HELD = Object.freeze({ ticks: 8, a: 0.3, strand: 0.55, width: 0.018, near: 8 });      // 격돌이 열리면 지나온 줄(_line)과 땅 자국(_mark)도 같은 만큼 물러난다 (Path.held)
+/** 공이 골키퍼에게 걸려 화면이 다가간 동안: ticks 에 걸쳐 굵은 띠는 a 배로 옅게, 폭의 끝은 width, 카메라 앞은 near m 부터 흐리게 (옆을 지나는 띠가 흰 판자로 보이지 않게).
+ *  찬 점에서 온 가는 길(line)은 거의 그대로 남는다: 어디서 와서 어디서 만났는지가 결과까지 읽혀야 한다 */
+const HELD = Object.freeze({ ticks: 8, a: 0.42, line: 0.95, strand: 0.45, width: 0.022, near: 4.2 });
 /** 필살의 결과가 난 뒤 굵은 꼬리가 사라지는 틱. 가는 길(PATH_LINE)은 KICK_LOOK.keep 까지 남는다 */
-const TRAIL_OUT = 30;
+const TRAIL_OUT = 40;
+// 필살 슛의 꼬리는 공에 바로 붙지 않는다: 공 바로 뒤에서는 at 만큼만 진하고 m 미터에 걸쳐 제 진하기가 된다 (흰 공이 흰 꼬리에 녹아 어디까지가 공인지 안 보였다)
+const HEAD_GAP = Object.freeze({ m: 0.9, at: 0.12 });
 /** 필살 비행 중 화면 번짐의 배율 · 낮추기 시작하는 틱(발사 뒤) · 되돌리는 초 */
 const FLY_BLOOM = Object.freeze({ scale: 0.15, after: 2, back: 0.1, defense: 0.3 });   // defense = 수비 필살기 · 특수 세이브가 닿은 순간 (defensefx.js 의 glare)
+/** 빛 공의 별: 가운데에서 끝까지의 가장 긴 길이 (화면 높이 609 의 px) */
+const STAR_PX = 46;
 const MARK_Y = 0.03;
 const STAR_TICKS = 60;                 // 꺾인 자리의 별이 남는 틱
 const STAR_TURN = 0.8;                 // 이보다 크게(rad) 꺾이면 별
@@ -90,7 +95,8 @@ export const FLIGHT_ELEMENT = Object.freeze({
   dark: { strand: 'smoke', solid: 0.95, shed: { shape: SHAPE.dot, life: 1.2, s0: 0.35, s1: 0.95, drag: 2.4, grav: 0.7, up: 0.3, v: 0.4, dust: true, a: 0.42 }, mark: { w: 0.95, c: '#12061E', a: 0.6, solid: 1 } },
   ice: { strand: 'shard', solid: 0.6, shed: { shape: SHAPE.shard, life: 0.8, s0: 0.19, s1: 0.1, drag: 0.9, grav: -7, up: 1.6, v: 1.1, c: '#EAFBFF' }, mark: { w: 0.6, c: '#DDF6FF', a: 0.55, solid: 0.9, jag: 0.1 } },
   steel: { strand: 'scratch', solid: 0.4, shed: { shape: SHAPE.dot, life: 0.5, s0: 0.12, s1: 0.03, drag: 0.6, grav: -14, up: 2.8, v: 2.4, c: '#FFE2A0' }, mark: { w: 0.07, c: '#EEF4FA', a: 0.75, solid: 0.9, two: 0.3 } },
-  spirit: { strand: 'rings', solid: 0.42, shed: { shape: SHAPE.ring, life: 1.1, s0: 0.2, s1: 0.5, drag: 1.4, grav: 0.8, up: 0.5, v: 0.4 }, mark: { w: 0.42, c: 'c1', a: 0.4, solid: 0.35, dash: [0.5, 0.4] } },
+  // spirit 의 고리는 공보다 훨씬 작게: 공만 한 동그라미가 곁에 뜨면 어느 것이 공인지 헷갈린다
+  spirit: { strand: 'rings', solid: 0.42, shed: { shape: SHAPE.ring, life: 1.1, s0: 0.09, s1: 0.2, drag: 1.4, grav: 0.8, up: 0.5, v: 0.4 }, mark: { w: 0.42, c: 'c1', a: 0.4, solid: 0.35, dash: [0.5, 0.4] } },
 });
 /** 필살기의 두 색이 모두 옅을 때 몸통에 쓰는 원소의 색 */
 const TONE = { light: '#FFC94A', ice: '#4FC4F5', wind: '#2FD690', water: '#1E9BFF', steel: '#8FA9C6' };
@@ -324,7 +330,9 @@ function headStar(R, o) {
   const d = Math.hypot(vx, vy, vz) || 1; vx /= d; vy /= d; vz /= d;
   const l = Math.hypot(vx, vz) || 1, rx = vz / l, rz = -vx / l;                    // 화면의 오른쪽 (수평)
   const ux = vy * rz, uy = vz * rx - vx * rz, uz = -vy * rx;                       // 화면의 위 = v × r
-  const spin = o.now * 0.05, big = (1.15 + 0.12 * Math.sin(o.now * 0.5)) * o.sc, gold = col('#FF8F0A'), pale = col('#FFC43A');
+  // 화면에서 STAR_PX 보다 크지 않게: 골키퍼 앞까지 다가간 화면에서 별이 골키퍼와 골문을 덮지 않고 공의 테로 남는다
+  const full = (1.15 + 0.12 * Math.sin(o.now * 0.5)) * o.sc, fit = Math.min(1, (STAR_PX * R.H / 609) / (full * R.k / d));
+  const spin = o.now * 0.05, big = full * fit, gold = col('#FF8F0A'), pale = col('#FFC43A');
   for (let j = 0; j < 4; j++) {
     const a = spin + (j * Math.PI) / 4, len = big * (j % 2 ? 0.6 : 1), c = Math.cos(a) * len, s = Math.sin(a) * len;
     for (let k = 0; k < 5; k++) {
@@ -332,7 +340,7 @@ function headStar(R, o) {
       P.x[k] = x + (rx * c + ux * s) * t; P.y[k] = y + uy * s * t; P.z[k] = z + (rz * c + uz * s) * t;
       P.w[k] = 1 - Math.abs(t) * 0.96; P.a[k] = 1; P.m[k] = 1 - Math.abs(t);
     }
-    R.strip(5, { w: 0.42 * o.sc, px: 6, c1: gold, c2: pale, a: 0.95 * o.k, solid: 1, edge: 0.7, pull: 0.02 });
+    R.strip(5, { w: 0.42 * o.sc * fit, px: 6, c1: gold, c2: pale, a: 0.95 * o.k, solid: 1, edge: 0.7, pull: 0.02 });
   }
 }
 
@@ -461,16 +469,17 @@ const STRANDS = {
       R.strip(Q.n, { w: 0.07 * o.sc, px: 2.6, c1: sv, a: o.k, solid: 0.95, edge: 0 });
     }
   },
-  /** 영혼: 길을 두르는 고리들 (나이 들며 넓어진다) */
+  /** 영혼: 길을 두르는 고리들 (나이 들며 넓어진다). 공 둘레 1 m 안에는 두지 않는다: 고리가 공을 감싸면 공의 테로 보여 공이 묻힌다 */
   rings(R, o) {
     let last = -1;
-    const gap = o.few ? 2.4 : 1.3, SEG = 14;
+    const gap = o.few ? 2.4 : 1.3, SEG = 20;
     for (let i = 1; i < Q.n; i++) {
       const c = Math.floor(Q.s[i] / gap);
       if (c === last || Q.h[i]) continue;
       last = c;
-      const u = Q.u[i], r = (0.26 + 0.62 * u) * o.sc;
-      for (let k = 0; k <= SEG; k++) { const a = (k / SEG) * 6.2832; P.x[k] = Q.x[i] + Q.lx[i] * Math.cos(a) * r; P.z[k] = Q.z[i] + Q.lz[i] * Math.cos(a) * r; P.y[k] = Q.y[i] + Math.sin(a) * r; P.w[k] = 1; P.a[k] = 1 - u; P.m[k] = hash(c, 4); }
+      const u = Q.u[i], r = (0.26 + 0.62 * u) * o.sc, far = Math.min(1, Math.max(0, (Math.abs(Q.s[i] - Q.s[0]) - 0.7) / 0.6));
+      if (far <= 0) continue;
+      for (let k = 0; k <= SEG; k++) { const a = (k / SEG) * 6.2832; P.x[k] = Q.x[i] + Q.lx[i] * Math.cos(a) * r; P.z[k] = Q.z[i] + Q.lz[i] * Math.cos(a) * r; P.y[k] = Q.y[i] + Math.sin(a) * r; P.w[k] = 1; P.a[k] = (1 - u) * far; P.m[k] = hash(c, 4); }
       R.strip(SEG + 1, { w: 0.08 * o.sc, px: 2.2, c1: o.c1, c2: o.c2, a: 0.95 * o.k, solid: 0.6 });
     }
   },
@@ -756,7 +765,7 @@ export class FlightPath {
     while (m > 0 && p.t[m - 1] >= now + (p.live ? 0 : 1)) m -= 1;
     const head = p.live && this.headOk;
     const markOn = this.q !== 'low' && L.mark;
-    const hh = p.held >= 0 ? clamp((now - p.held) / HELD.ticks, 0, 1) : 0, hk = 1 - (1 - HELD.a) * hh;
+    const hh = p.held >= 0 ? clamp((now - p.held) / HELD.ticks, 0, 1) : 0, hk = 1 - (1 - HELD.line) * hh;
     R.held(hh);
     if (markOn && after <= L.markKeep) this._mark(p, R, m, head, hk * fade * (after < 0 ? 1 : clamp((L.markKeep - after) / 16, 0, 1)));
     if (L.keep > 0 && after <= L.keep) {
@@ -841,7 +850,7 @@ export class FlightPath {
         const u = Q.u[i];
         P.x[i] = Q.x[i]; P.y[i] = Q.y[i]; P.z[i] = Q.z[i]; P.m[i] = u;
         P.w[i] = Math.pow(1 - u, pow) * (from > 0 ? Math.min(1, 0.35 + u / from) : 1);
-        P.a[i] = Q.h[i] ? 0 : Math.pow(1 - u, 0.7);
+        P.a[i] = Q.h[i] ? 0 : Math.pow(1 - u, 0.7) * (L.special ? HEAD_GAP.at + (1 - HEAD_GAP.at) * Math.min(1, Math.abs(Q.s[i] - Q.s[0]) / HEAD_GAP.m) : 1);
       }
       R.strip(n, { w: w * wk, px: px * wk, c1, c2, a: a * fade, solid, edge, pull: 0.55 });
     };
@@ -873,7 +882,8 @@ export class FlightPath {
     if (!fx || !fx.glow || !fx.dust || !this.ticks || n < 2) return;
     const S = flightElement(p.element).shed;
     const rate = (SHED_BUDGET[this.q] || SHED_BUDGET.high) / (S.life * 60);
-    p.shed += this.ticks * rate * (p.live && p.clash < 0 ? 1 : 0.35);
+    if (p.clash >= 0) { p.shed = 0; return; }          // 만났다: 멈춘 세계에 뜬 알갱이는 공처럼 보인다
+    p.shed += this.ticks * rate * (p.live ? 1 : 0.35);
     let guard = 24;
     while (p.shed >= 1 && guard-- > 0) {
       p.shed -= 1;

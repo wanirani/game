@@ -15,6 +15,7 @@ import { BALANCE } from '../../data/index.js';
 import { BALL_LOOK, ballScaleFor, easeScale, isShotLook, landingOf, lookKey } from '../flightlook.js';
 import { again } from '../../core/retry.js';
 
+const SHRINK = Object.freeze({ from: 0.4, ticks: 5 });      // 배율이 한 틱에 from 넘게 줄면 이 빠르기(틱)로 따라간다
 const SQ = BALANCE.feel.ballSquash;          // { kick, bounce, frames, stretchMax, stretchSpeedRef }
 const MARK = BALANCE.hud.ballMarker;         // { heightLineFromY }
 const RADIUS = BALANCE.ball.radius;          // 0.11
@@ -129,6 +130,9 @@ export class BallView {
     this.ink.renderOrder = OVER - 1;
     this.squashGroup.add(this.ink);
     this.k = 1;                               // 그림 배율 (fit)
+    this.alpha = 1;
+    this.rim = false;                         // 필살 슛의 만남과 결과에서도 테를 두른다 (chars.js)
+    this.through = false;                     // 필살 공이 다른 선수의 몸에 가렸다: 몸 위에 겹쳐 그린다 (seeThrough)
     this.low = false;                         // 30 fps 이하 (Chars 가 넣는다)
     this.over = true;
     this.center = new THREE.Vector3();        // 진짜 중심 (그림은 커진 만큼 바닥에서 올라온다)
@@ -241,7 +245,8 @@ export class BallView {
   }
 
   setModel(obj) {
-    if (this.current === obj) return;
+    if (obj === this.current) return;
+    this.seeThrough(false); this._ghost(1);
     if (this.current) this.spinGroup.remove(this.current);
     this.current = obj;
     this.spinGroup.add(obj);
@@ -270,8 +275,31 @@ export class BallView {
     const n = over ? OVER : 0;
     if (this.current) this.current.traverse((o) => { if (o.isMesh) o.renderOrder = n; });
     this.streak.renderOrder = n + 1;
-    this.ink.renderOrder = n - 1;
+    this.ink.renderOrder = n + (this.alpha < 1 ? 0.5 : -1);
     this.shimmer.renderOrder = n + 1;
+  }
+
+  /** 필살 공은 앞을 지나는 선수에게 가려도 보인다: 가린 동안만 깊이를 보지 않고 그린다 (셰이더를 다시 짜지 않는다) */
+  seeThrough(on) {
+    if (on === this.through) return;
+    this.through = on;
+    const f = on ? THREE.AlwaysDepth : THREE.LessEqualDepth;
+    if (this.current) this.current.traverse((o) => { if (o.isMesh && o.material) o.material.depthFunc = f; });
+    this.ink.material.depthFunc = f;
+  }
+
+  /** 집채만 한 공이 골키퍼를 덮으면 비쳐 보이게 (want = 바라는 진하기). 공의 재질은 늘 투명한 줄에 있어 셰이더는 그대로다 */
+  ghost(want, dt) {
+    if (want === this.alpha) return;
+    const a = this.alpha + (want - this.alpha) * Math.min(1, dt * 9);
+    this._ghost(Math.abs(want - a) < 0.02 ? want : a);
+  }
+
+  _ghost(a) {
+    if (a === this.alpha) return;
+    this.alpha = a;
+    this.ink.renderOrder = (this.over ? OVER : 0) + (a < 1 ? 0.5 : -1);          // 비치는 공의 테는 공보다 나중에: 공이 덮은 자리에는 안 그려져 둘레만 남는다
+    if (this.current) this.current.traverse((o) => { if (o.isMesh && o.material) o.material.opacity = a; });
   }
 
   /** 원소 발광 (classic 에 원소 색) */
@@ -319,9 +347,9 @@ export class BallView {
   }
 
   /** 크기를 정하는 데 쓰는 공의 상태 (sync 와 flight.mjs 가 부른다) */
-  read(b, pos) {
+  read(b, pos, base = b.scale || 1) {
     this.center.copy(pos);
-    this.base = b.scale || 1;
+    this.base = base;
     this.speed = b.mode === 'free' ? Math.hypot(b.vx || 0, b.vy || 0, b.vz || 0) : 0;
     this.special = b.mode === 'special' && !!b.sp && b.sp.stage === 'fly';
     this.back = b.mode === 'special' && !!b.sp && b.sp.stage === 'clash';
@@ -358,15 +386,18 @@ export class BallView {
    * 프레임마다. pos = 그릴 중심 (세계), b = match.ball, element = 필살 슛의 원소 | null, frame
    */
   sync(pos, b, element, frame, opts = {}) {
-    const scale = b.scale || 1;
-    this.read(b, pos);
+    // 큰 공(거인 슛)은 판정이 나는 틱에 제 크기로 돌아온다: 그림은 몇 틱에 걸쳐 줄어 다른 공으로 바뀐 것처럼 보이지 않는다
+    const real = b.scale || 1;
+    this.shrink = this.base > real + 0.02 && (this.shrink || this.base - real > SHRINK.from);
+    const scale = this.shrink ? real + (this.base - real) * Math.exp((-60 * (frame.dt || 0)) / SHRINK.ticks) : real;
+    this.read(b, pos, scale);
     this._place();
     const hidden = !!b.hidden;
     this._order(Math.abs(pos.x) < BALANCE.field.halfLength + 0.05);
     this.caster.visible = !hidden;
     this.spinGroup.visible = !hidden;
     this.shimmer.visible = hidden;
-    this.ink.visible = !hidden && (this.shot || this.special);
+    this.ink.visible = !hidden && (this.shot || this.special || this.rim);
     // 거인 슛처럼 공 자체가 커지면 테는 그만큼 두꺼워지지 않는다: 지름 2.2 m 공의 테가 0.4 m 가 되어 골문을 가리고 땅에서 벌어져 보였다
     const wide = this.special && INK_WIDE[element] ? INK_WIDE[element] : 1;
     this.ink.scale.setScalar(scale > 1.5 ? (1 + (1.2 * wide - 1) / Math.min(4, scale / 1.5)) / 1.2 : wide);
@@ -451,7 +482,7 @@ export class BallView {
   update(dt) { this.time += dt; }
 
   /** 경기 시작 · 장면 바뀜: 크기와 고리의 기억을 비운다 */
-  reset() { this.k = 1; this._camHas = false; this.loft = false; this.shot = false; this.noLanding = false; this.back = false; }
+  reset() { this.seeThrough(false); this._ghost(1); this.rim = false; this.k = 1; this.shrink = false; this.base = 1; this._camHas = false; this.loft = false; this.shot = false; this.noLanding = false; this.back = false; }
 
   dispose() {
     for (const m of this.models.values()) disposeObject(m);

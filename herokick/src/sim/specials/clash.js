@@ -1,6 +1,6 @@
 // src/sim/specials/clash.js — 격돌: 필살 슛 대 골키퍼 (GDD 9.7 · 9.8, ARCHITECTURE 4.7 Clash · 10.3 · 20.3 · 20.6 · 20.7절).
 //
-//   startClash(match, R)         판정면에 닿은 틱(8단계): 임팩트 · 원형의 고리 · 정지 'clash' (struggle 60 / quick 20)
+//   startClash(match, R)         판정면에 닿은 틱(8단계): 임팩트 · 원형의 고리 · 정지 'clash' (두 필살기가 처음 만나면 반반 그림 + struggle / 맨손이면 quick)
 //   onClashStart / Tick / End    정지의 시작(clash{start}, 세이브의 release, AI 연타 수) · 매 틱(연타 · 막대) · 끝(Δ · 결과)
 //   onTimestopStart / End        세이브 time 의 캐치: 45틱 정지 동안 골키퍼가 걸어가 집는다 → 정지가 끝나는 틱에 gkHold
 //
@@ -12,12 +12,13 @@ import { clamp } from '../../core/math.js';
 import { rand, randRange } from '../../core/rng.js';
 import { emit, modsOf } from '../events.js';
 import { markSuperSave } from './saveview.js';
-import { requestHold, requestSlow, startCine, SLOW_TAG } from '../time.js';
+import { startCine } from '../time.js';
 import { setState, refreshInv, launch, knockdown, addKiRaw } from '../players.js';
 import { ballFree, ballRadius } from '../physics.js';
 import { gkCatch, gkParry } from '../keeper.js';
 import {
   SP, L, KI, dirOf, emitSpecial, impact, finish, specialHit, isOpponent, recById, entById, summonEvent, expirePrompt,
+  showResult, splitTicks, decideAtEnd,
 } from './common.js';
 import { defGk, startPost, saveExpireFor, decoyZ, setClashHook } from './shot.js';
 
@@ -26,9 +27,8 @@ const PRB = SP.gkPrompt.bonus;
 const SV = SP.save;
 const GKB = BALANCE.gk;
 const PARRY = GKB.parry;
-// 결과가 난 뒤 (PLAY3 2.7): resultStop 틱 멈춘 채, 그 뒤 resultShow 틱은 움직이며 조종하면서 본다 — match.clash 는 그동안 남는다
-const RESULT_STOP = SP.flight.resultStop;
-const RESULT_HOLD = SP.flight.resultShow + 12;      // + 막대가 사라지는 틱
+// 결과가 난 뒤 (PLAY3 2.7): 멈췄다가 아주 느리게 흐른다 (common.showResult) — match.clash 는 그동안 남는다
+const RESULT_HOLD = 30;            // 막대가 남는 세계 틱
 const GK_PARRY_DOWN = 20;          // 쳐낸 골키퍼가 누워 있는 틱 (GDD 9.7) — 일어서기는 knockdown.getupTicks 가 더한다
 const DEAD_DROP_UP = 2;
 
@@ -64,6 +64,7 @@ export function startClash(match, R) {
     const pr = match.prompt;
     if (pr && pr.shotId === R.id && pr.by === R.by) expirePrompt(match);
     startPost(match, R, 1);
+    showResult(match, 'open');
     return;
   }
   sp.stage = 'clash';
@@ -82,9 +83,11 @@ export function startClash(match, R) {
   const pr = match.prompt;
   if (pr && pr.shotId === R.id && pr.by === R.by) expirePrompt(match);
   const struggle = !!S;
+  // 만남 (PLAY3 2.7): 두 필살기가 처음 만나면 두 영웅의 반반 그림이 먼저 서고, 그것이 끝난 뒤부터 연타를 센다
+  const split = struggle ? splitTicks(match, S.data.first) : 0;
   startCine(match, {
-    kind: 'clash', len: struggle ? CL.struggleTicks : CL.quickTicks, by: R.by, team: R.team, specialId: R.id,
-    data: { struggle, rid: R.rid, saveRid: S ? S.rid : -1 },
+    kind: 'clash', len: struggle ? split + CL.struggleTicks : CL.quickTicks, by: R.by, team: R.team, specialId: R.id,
+    data: { struggle, split, rid: R.rid, saveRid: S ? S.rid : -1 },
   });
 }
 
@@ -123,7 +126,7 @@ export function onClashStart(match, c) {
   const struggle = !!c.data.struggle && !!S;
   match.clash = {
     stage: struggle ? 'struggle' : 'quick', shooter: R.by, gk: gk.id, shotId: R.id, saveId: S ? S.id : null,
-    t: 0, len: c.len, mash: [0, 0], bar: 0, result: null, delta: null,
+    t: 0, len: c.len, split: c.data.split | 0, mash: [0, 0], bar: 0, result: null, delta: null,
   };
   const ai = modsOf(match).ai;
   R.data.aiMash = [
@@ -131,7 +134,7 @@ export function onClashStart(match, c) {
     struggle && aiTeam(match, gk.team) ? clamp(ai.aiClashMash(match, gk.team) | 0, 0, CL.mashMax) : -1,
   ];
   emit(match, 'clash', {
-    stage: 'start', shooter: R.by, gk: gk.id, shotId: R.id, saveId: S ? S.id : null, struggle, len: c.len, x: b.x, y: b.y, z: b.z,
+    stage: 'start', shooter: R.by, gk: gk.id, shotId: R.id, saveId: S ? S.id : null, struggle, len: c.len, split: c.data.split | 0, x: b.x, y: b.y, z: b.z,
   });
   if (S) {
     // 세이브의 임팩트 박자 = 공이 판정면에 닿은 순간 (14.5절 (라): 준비 동작이 이 틱에 끝나도록 길이를 정했다)
@@ -147,7 +150,7 @@ export function onClashTick(match, c) {
   const C = match.clash;
   if (!C) return;
   C.t = c.t;
-  if (C.stage !== 'struggle') return;
+  if (C.stage !== 'struggle' || c.t <= C.split) return;      // 반반 그림 동안의 누름은 연타가 아니다
   const R = recById(match, c.data.rid);
   if (!R) return;
   const gk = match.players[C.gk];
@@ -156,7 +159,7 @@ export function onClashTick(match, c) {
     const T = match.teams[teams[side]];
     const target = R.data.aiMash[side];
     if (target >= 0) {
-      const want = Math.min(target, Math.floor((target * c.t) / Math.max(1, c.len)));
+      const want = Math.min(target, Math.floor((target * (c.t - C.split)) / Math.max(1, c.len - C.split)));
       while (C.mash[side] < want) bump(match, C, side);
     } else if (T.ctrl >= 0) {
       const p = match.players[T.ctrl];
@@ -272,16 +275,9 @@ export function onClashEnd(match, c) {
   // 시간 정지로 이어지면 결과의 멈춤은 그 정지가 끝날 때 건다 — 이어 붙은 정지 사이의 12단계가 요청을 먼저 적용하면
   // 화면 있는 실행과 없는 실행의 세계 틱이 하나 어긋난다 (16장 equiv)
   const chained = !!S && S.arch === 'time' && out.result === 'catch';
-  if (!chained) resultPause(match, gk, S, out.result);
+  if (!chained) showResult(match, out.result === 'goal' ? 'goal' : 'save');
   match.spx.clashClear = match.simTick + RESULT_HOLD;
   applyOutcome(match, R, S, gk, out.result);
-}
-
-/** 결과를 멈춘 채 보여 준다. 사람 골키퍼의 완벽한 세이브면 그 뒤를 잠깐 느리게 (PLAY3 2.7 '골키퍼 특수 세이브의 답'). */
-function resultPause(match, gk, S, result) {
-  requestHold(match, RESULT_STOP);
-  const P = SP.flight.perfectSave;
-  if (S && S.grade === 'perfect' && result !== 'goal' && match.teams[gk.team].human >= 0) requestSlow(match, P.scale, P.ticks, SLOW_TAG.save, -1);
 }
 
 function clashWin(match, p) {
@@ -474,6 +470,10 @@ function startTimestop(match, R, S, gk) {
   match.cineQ.unshift(c);
   R.phase = 'clash';
   S.phase = 'hold';
+  // 판정은 이 틱에 났다: 결과 글자와 소리가 시간 정지가 끝나기를 기다리지 않게 여기서 알린다
+  saveEvent(match, gk, R, S, 'catch');
+  decideAtEnd(match, R, 'catch', b.x, b.y, b.z);
+  decideAtEnd(match, S, 'done', gk.x, 1, gk.z);
 }
 
 export function onTimestopStart(match, c) {
@@ -493,9 +493,8 @@ export function onTimestopEnd(match, c) {
   gk.px = gk.x; gk.pz = gk.z; gk.tp = true;
   gk.vx = 0; gk.vz = 0;
   b.scale = 1; b.hidden = false;
-  resultPause(match, gk, S, 'catch');
+  showResult(match, 'save');
   readyGk(match, gk);
-  saveEvent(match, gk, R, S, 'catch');
   gkCatch(match, gk, 'special');
   addKiRaw(match, gk, KI.refund.gkClashWin, 'refund');
   addKiRaw(match, shooter, KI.refund.savedSpecialShot, 'refund');

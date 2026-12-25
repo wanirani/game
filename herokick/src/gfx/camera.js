@@ -41,6 +41,8 @@ const ZOOM_CAP = FEEL.zoomCapDeg > 0 ? FEEL.zoomCapDeg : 6;                 // �
 const ZOOM_MIN_SEC = (FEEL.zoomMinFrames > 0 ? FEEL.zoomMinFrames : 10) * TICK;   // 줌 펀치 하나의 가장 짧은 길이
 const FOV_BLEND_MIN = ZOOM_MIN_SEC;                                          // 샷이 바뀔 때 시야각은 적어도 이만큼에 걸쳐 섞는다 (R7)
 const FOV_REV = FEEL.fovReversals || { windowSec: 2, max: 2 };               // 이 시간 안의 FOV 방향 바뀜 상한 (격돌 제외)
+const RESULT_SHAKE = 6;                                                      // 필살 슛의 결과를 보여 주는 동안 흔들림의 상한 (화면 px)
+const FLY_SHAKE = { px: 16, ticks: 9, rest: 2 };                                // 비행: 찬 순간의 떨림은 ticks 틱 안에 rest px 로 가라앉는다 (떨리는 화면에서는 눈이 공을 놓친다)
 const FOV_EPS = 0.01;                                                        // 이보다 작은 한 프레임 변화는 움직임으로 치지 않는다
 const CLASH_SHOTS = Object.freeze({ gkClash: true, clash: true });              // 격돌 샷은 시야각 예산을 남김없이 쓴다 (그 순간이 주인)
 const ZOOM_WAIT_CAP = 0.5;                                                   // 돌아올 예산을 기다리며 머무는 줌(격돌)의 가장 긴 머묾 (초)
@@ -92,6 +94,7 @@ export class CameraDirector {
     this._ck = { on: false, px: 0, sx: 0, sy: -1, t: 0, x: 0, y: 0 };   // 카메라 킥 (화면 px, 화면 방향)
     this._mPerPx = 1 / SHAKE_REF_PX_PER_M;    // 지금 보는 점에서 화면 1px(720p 기준)이 몇 m 인가
     this._goalSeq = null;                     // camera/goalseq.js (load 에서 받는다)
+    this._wayMod = null;                      // camera/way.js — 필살 슛의 카메라 (load 에서 받는다)
     this._fovBase = CAM.fovDeg;               // 줌 펀치 · 회피 좁힘을 얹기 전의 시야각
     this._fb = { from: CAM.fovDeg, t: 1, dur: FOV_BLEND_MIN };   // 시야각만의 섞기 (자리가 끊겨도 10f 이상)
     this._fovPrev = CAM.fovDeg;
@@ -164,12 +167,16 @@ export class CameraDirector {
   shakePx(px, seconds, at, opts) {
     if (!(px > 0)) return;
     const dist = at ? this._tmp.set(at.x || 0, at.y || 0, at.z || 0).distanceTo(this.target) : 0;
-    this._shake.add(px * tierFalloff((opts && opts.tier) || 'B', dist), seconds, opts && opts.freq > 0 ? opts.freq : 1);
+    px *= tierFalloff((opts && opts.tier) || 'B', dist);
+    const W = this.way;
+    if (W && W.res >= 0 && px > RESULT_SHAKE) px = RESULT_SHAKE;      // 한 방은 만남에서 이미 났다: 결과는 또렷하게
+    this._shake.add(px, seconds, opts && opts.freq > 0 ? opts.freq : 1);
   }
 
   /** 카메라 킥 (F-07): 맞은 방향 (dx, dz)(월드 수평)으로 화면 px 만큼 밀었다가 kickReturnSec 에 돌아온다. 겹치면 큰 쪽 */
   kick(px, dx = 0, dz = 0) {
     if (!(px > 0)) return;
+    if (this.way && this.way.res >= 0 && px > RESULT_SHAKE) px = RESULT_SHAKE;
     const k = this._ck;
     if (k.on && px < k.px * kickEnv(k.t)) return;
     // 월드 방향을 화면 방향으로: 오른쪽 r = f × ŷ, 위 u = r × f
@@ -391,6 +398,8 @@ export class CameraDirector {
     switch (ev.type) {
       case 'special': this._onSpecial(ev, match); break;
       case 'clash': this._onClash(ev, match); break;
+      case 'flight': this._dir.onFlight(ev, match); break;
+      case 'duel': this._dir.onDuel(ev, match); break;
       case 'kick': if (ev.cls === 'kick_perfect' && ev.kind === 'shot') this._perfectPull(ev, match); break;
       case 'goal': this._onGoal(ev, match); break;
       case 'perfectDodge': this._startDodge(Math.max(0.6, ((ev.ticks || 36) * TICK) / 0.3)); break;
@@ -475,6 +484,7 @@ export class CameraDirector {
   async load() {
     // 골 연출의 카메라는 경기 장면에서 처음 받는다 (타이틀까지의 받기에 들지 않게)
     if (!this._goalSeq) { try { this._goalSeq = await again(() => import('./camera/goalseq.js')); } catch (e) { this._goalSeq = null; console.error('[camera] goalseq', e); } }
+    if (!this._wayMod) { try { this._wayMod = await again(() => import('./camera/way.js')); } catch (e) { this._wayMod = null; console.error('[camera] way', e); } }
   }
 
   begin(match) {
@@ -535,11 +545,17 @@ export class CameraDirector {
     this._applyBlend(dt);
     this._applyDodge(dt);
     this._applyZoom(dt);
+    const W = this.way;
+    if (W && W.ball) this._wayMod.glide(W, this._pose, W.ball, dt);
     // 보는 점에서 화면 1px(720p 기준)이 몇 m 인가 — 흔들림 · 킥을 화면 px 로 맞추는 잣대 (F-07)
     const p = this._pose;
     const mPerPx = (Math.max(1, p.pos.distanceTo(p.look)) * Math.tan((p.fov * Math.PI) / 360)) / 360;
     this._mPerPx = mPerPx;
     const sh = this._shake.sample(dt, this._shakeOut, mPerPx);
+    if (W && W.age >= 0 && W.meet < 0 && W.res < 0) {
+      const lim = Math.max(FLY_SHAKE.rest, FLY_SHAKE.px * (1 - W.age / FLY_SHAKE.ticks));
+      if (sh.px > lim) { const q = lim / sh.px; sh.x *= q; sh.y *= q; sh.roll *= q; sh.amp *= q; sh.px = lim; }
+    }
     this._stepKick(dt, mPerPx);
     this._writeCamera(p.pos, p.look, p.fov, p.roll, sh, this._ck);
     this._trackFov(p.fov);
@@ -585,7 +601,8 @@ export class CameraDirector {
         if (Math.hypot(b.vx || 0, b.vz || 0) > 1) dirXZ(0, 0, b.vx, b.vz, cur.s.f);
       }
     }
-    if (cur && cur.name === 'flight') cur = this._stepFlight(cur, match, alpha, dt);
+    if (cur && cur.s && cur.s.way) cur = this._stepWay(cur, match, alpha, dt);
+    else if (cur && cur.name === 'flight') cur = this._stepFlight(cur, match, alpha, dt);
     if (cur) {
       const k = Math.min(1, cur.t / cur.dur);
       want.fov = cur.fn(k, cur.s, want.pos, want.look);
@@ -615,7 +632,27 @@ export class CameraDirector {
     } else if (this._pull.on) this._pull.on = false;
   }
 
-  /** 필살 슛의 비행 (PLAY3 2.7): 자리는 그대로. 높이 뜬 공(드롭 · 사라짐)이 화면 위 15% 로 나가면 보는 점만 올린다.
+  /** 필살 슛을 한 카메라로 보여 주는 중이면 그 장면 (age 발사 · meet 만남 · res 결과 뒤의 틱, −1 = 아직), 아니면 null */
+  get way() { const c = this._cur; return c && c.s && c.s.way ? c.s : null; }
+
+  /** 필살 슛의 카메라 하나 (camera/way.js): 결과를 다 보여 주거나(건너뛰거나) 공이 그냥 사라졌으면 경기 카메라로 돌아간다. 골은 골 장면이 이어받는다 */
+  _stepWay(cur, match, alpha, dt) {
+    const s = cur.s, b = match && match.ball, { WAY, stepWay } = this._wayMod;
+    if (!b) return cur;
+    const show = match.spx ? match.spx.show : null;          // 결과를 보여 주는 중인가 (sim 이 건너뛰면 바로 null 이 된다)
+    if (show) s.shown = true;
+    if (!show && !match.cine && match.phase === 'play' && (s.shown || s.res > WAY.after)) { this._return(WAY.returnSec); return null; }
+    if (s.age >= 0 && s.res < 0 && !b.sp && !match.clash) { s.gone += dt * 60; if (s.gone > WAY.lost) { this._return(WAY.returnSec); return null; } }
+    s.aspect = this._fopts.aspect || 16 / 9;
+    s.ball = s.ball || { x: 0, y: 0, z: 0 };
+    // 그려진 공(chars 가 먼저 sync 한다)을 따른다: 만남의 판정 틱에 sim 의 공은 손 · 골문 쪽으로 한 번에 옮겨지지만 그림은 미끄러진다. sim 자리를 따르면 화면이 한 프레임에 돌아가 버린다
+    const D = this.ctx.chars && this.ctx.chars.ball ? this.ctx.chars.ball.position : null, sm = D && !b.hidden && Math.abs(D.x - b.x) + Math.abs(D.y - b.y) + Math.abs(D.z - b.z) < 8;
+    s.ball.x = sm ? D.x : lerpN(b.px ?? b.x, b.x, alpha); s.ball.y = sm ? D.y : lerpN(b.py ?? b.y, b.y, alpha); s.ball.z = sm ? D.z : lerpN(b.pz ?? b.z, b.z, alpha);
+    stepWay(s, s.ball, dt);
+    return cur;
+  }
+
+  /** 고정 비행 카메라 (자동 점검의 샷 'flight' · 옛 자세): 자리는 그대로. 높이 뜬 공(드롭 · 사라짐)이 화면 위 15% 로 나가면 보는 점만 올린다.
    *  공이 막혀 죽으면 그 자리를 linger 틱 더 보여 주고 돌아온다 (격돌 · 골은 그 사건이 다음 샷을 건다) */
   _stepFlight(cur, match, alpha, dt) {
     const s = cur.s, b = match && match.ball;
@@ -656,7 +693,7 @@ export class CameraDirector {
 
   _applyBlend(dt) {
     const p = this._pose, w = this._want, b = this._blend;
-    if (b.t === 0 && b.dur > 0 && this._from.shot && this._from.shot !== 'broadcast' && (!this._cur || TURN_SHOTS[this._cur.name]) && reverses(this._from, w, this._cur ? CHASE_CUT_COS : REVERSE_CUT_COS)) b.t = 1;
+    if (b.t === 0 && b.dur > 0 && !(this._cur && this._cur.s && this._cur.s.way) && this._from.shot && this._from.shot !== 'broadcast' && (!this._cur || TURN_SHOTS[this._cur.name]) && reverses(this._from, w, this._cur ? CHASE_CUT_COS : REVERSE_CUT_COS)) b.t = 1;
     if (b.t < 1) {
       b.t = b.dur > 0 ? Math.min(1, b.t + dt / b.dur) : 1;
       const s = smooth01(b.t);

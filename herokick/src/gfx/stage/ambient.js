@@ -262,7 +262,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
       const a = realT * Math.PI * 0.5;
       beams.add(tower.x, tower.y - 1.6, tower.z, tower.x + Math.cos(a) * 70, tower.y - 6, tower.z + Math.sin(a) * 70, 6, WARM, dark ? 1.2 : 0.3);
     }
-    if (S.spot > 0.01) beams.add(S.spotX, 17, S.spotZ - 5, S.spotX, 0, S.spotZ, 2.6, WHITE, 0.6 * S.spot);
+    // 시전자를 비추는 빛은 바닥에만 (pool): 하늘에서 내려오는 기둥은 필살 슛의 카메라 앞에서 공과 선수를 가렸다 (PLAY3 2.7)
     const sw = realT - S.sweep;
     if (sw >= 0 && sw < 1.8) { const x = -30 + 60 * Math.min(1, sw / 1.4), e = Math.sin(Math.PI * Math.min(1, sw / 1.8)); for (let s = -1; s < 2; s += 2) beams.add(s * 30, 22, -26, x * s, 0, 0, 5, WARM, 0.8 * e); }
     const gt = realT - S.goldenT;

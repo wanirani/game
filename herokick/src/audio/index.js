@@ -259,7 +259,7 @@ export class AudioSys {
     const out = this._voiceOut(opts, world, crowd ? this.mix.input.crowd : small ? this.mix.input.soft : world ? this.mix.input.world : this.mix.input.ui, trim);
     const file = this._file('sfx/' + name);
     const end = file ? this._fileSfx(file, name, t, pitch, out, opts)
-      : renderSfx(ac, out, name, t, { pitch, power: opts.power, body: opts.body, low: opts.low, beat: opts.beat });
+      : renderSfx(ac, out, name, t, { pitch, power: opts.power, body: opts.body, low: opts.low, beat: opts.beat, sec: opts.sec });
     const voice = { name, end, out, rank, file: !!file, stop: () => this._stopVoice(voice) };
     this._voices.push(voice);
     return voice;

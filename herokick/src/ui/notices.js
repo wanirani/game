@@ -84,6 +84,7 @@ export class Notices {
     this.lineSeed = 0;
     this.lineCount = Object.create(null);
     this.practice = { shots: 0, perfect: 0 };
+    this.verdict = false; this.shown = false;            // 필살 슛의 판정이 떠 있는가 · 그동안 결과를 보여 주는 시간을 보았는가
     this.word = { key: '', seq: -1 };                    // 가운데 위에 마지막으로 낸 낱말의 열쇠 (골키퍼 등급을 컷인이 끊을 때 본다)
     this.boxes = [];                                     // 떠 있는 글자의 자리 { el, on(), x0 … y1 } — 뜰 때 한 번만 잰다
   }
@@ -251,12 +252,13 @@ export class Notices {
     if (!this.root) return;
     const S = this.sp;
     let name = '', color = '#FFFFFF', big = false;
-    try { const sp = this.ctx.data.getSpecial(n.special); name = sp.name.replace(' · ', ', '); big = sp.kind === 'save'; color = (sp.fx && sp.fx.color) || color; } catch { name = ''; }
+    if (n.special) { try { const sp = this.ctx.data.getSpecial(n.special); name = sp.name.replace(' · ', ', '); color = (sp.fx && sp.fx.color) || color; } catch { name = ''; } }
+    big = !!n.verdict; this.verdict = big; this.shown = false;
     setText(S.name, n.foe && name ? t('banner.sp.foeName', { name }) : name);
     S.name.style.display = name ? '' : 'none';
     setText(S.text, t(n.key));
     setVar(S.box, '--nt-c', color);
-    S.box.className = 'nt-sp' + (n.good ? '' : n.foe ? ' nt-foe' : ' nt-fail') + (big ? ' nt-big' : '') + (n.small ? ' nt-small' : '') + (match && match.phase === 'goal' ? ' nt-under' : '');      // 필살 슛과 붙은 세이브는 경기에서 가장 큰 순간이라 글자도 크다
+    S.box.className = 'nt-sp' + (n.good ? '' : n.foe ? ' nt-foe' : ' nt-fail') + (big ? ' nt-big' : '') + (n.small ? ' nt-small' : '') + (n.best ? ' nt-gold' : '');      // 필살 슛의 판정은 경기에서 가장 큰 순간이라 글자도 크다
     S.box['__c_nt-on'] = S.box['__c_nt-ball'] = false;
     void S.box.offsetWidth;                                            // 움직임을 처음부터
     toggle(S.box, 'nt-on', true);
@@ -278,8 +280,15 @@ export class Notices {
     if (H.banners && H.banners.life > 0) H.banners.life = Math.min(H.banners.life, H.banners.t + 0.2);
     if (H.combo && H.combo.life > 0) H.combo.life = Math.min(H.combo.life, H.combo.t + 0.2);
     if (!this.sp || !(this.life[5] > 0)) return;
-    this.sp.box.classList.add('nt-under');
-    this.life[5] = Math.min(this.life[5], now + 20);
+    this.life[5] = Math.min(this.life[5], now + RESULT_NOTICE.out);      // 자리를 옮기지 않고 제자리에서 사라진다: 골문의 공을 덮지 않게
+  }
+
+  /** 결과를 보여 주는 시간을 단추로 건너뛰었다: 판정의 글자도 함께 물러난다 */
+  _skipped(match, tick) {
+    if (!this.verdict || !(this.life[5] > 0)) return;
+    const on = !!(match.spx && match.spx.show);
+    if (on) this.shown = true;
+    else if (this.shown) { this.verdict = false; this.life[5] = Math.min(this.life[5], tick + RESULT_NOTICE.out); }
   }
 
   /** 떠 있는 칭찬 팝업을 지금부터 12틱에 걸쳐 거둔다 (popFrame 의 흐려지는 구간, 마지막 4분의 1만 남긴다) */
@@ -308,7 +317,7 @@ export class Notices {
     // 짧은 스팅어 (F-17 · F-32): 내 편의 A 칭찬에만
     const au = this.ctx.audio;
     if (au && slot === 1 && n.cls !== 'B' && typeof au.stinger === 'function') {
-      const kind = n.pk === 'perfect' ? 'perfect' : n.pk === 'superSave' || n.pk === 'clashSave' ? 'save' : n.pk === 'post' ? 'post' : null;
+      const kind = n.pk === 'perfect' ? 'perfect' : n.pk === 'superSave' ? 'save' : n.pk === 'post' ? 'post' : null;
       if (kind) au.stinger(kind, 0.7);
     }
   }
@@ -504,6 +513,7 @@ export class Notices {
     }
     const due = this.gate.due(tick);
     if (due) this._say(due, match);
+    this._skipped(match, tick);
     this._expire(tick);
     for (let i = 1; i <= 2; i++) if (this.life[i] > 0) this._animPop(this.pops[i], i, tick);
     this._clearBall();

@@ -6,7 +6,7 @@
 
 import { BALANCE, getSpecial, whoOf } from '../data/index.js';
 import { BALANCE_HUD } from '../data/balance_hud.js';
-import { cutinVariant, cutinBeat } from '../data/cutin_rule.js';
+import { cutinVariant, cutinBeat, splitCard } from '../data/cutin_rule.js';
 import { ELEMENTS, SURFACES } from './sfx.js';
 import { clamp } from './mixer.js';
 import { Reactions } from './reactions.js';
@@ -37,6 +37,17 @@ const CLOCK = { count: 'count_tick', zero: 'count_zero', buzzer: 'buzzer' };
 const HAZARD_START = { meteor: 'hazard_meteor', vent: 'hazard_vent', tide: 'hazard_tide', gust: 'hazard_gust' };
 const PROMPT = { perfect: 'prompt_perfect', good: 'prompt_good', ok: 'prompt_ok', miss: 'prompt_miss' };
 const CLASH_CALL = { catch: 'catch', parry: 'parry', reflect: 'reflect', perfectReflect: 'perfectReflect' };
+
+/**
+ * 필살 슛의 소리 차례 (_watchFlight · _clash): 한 번에 하나씩 들린다.
+ *   비행   바람이 차오르고(sp_rise) 음악과 관중은 fly dB 물러난다
+ *   고요   만나기 cut 틱 앞에서 바람이 끊기고 still dB 까지 꺼진다
+ *   만남   한 방 (clash + 세이브의 임팩트 + 낮은 울림) — 반반 그림이 먼저면 그림이 걷힌 틱에
+ *   판정   VERDICT 의 소리 → 사람 편의 오름 · 처짐 → 관중 → 해설(.35초 뒤)
+ */
+const FLY = Object.freeze({ fly: -9, cut: 8, still: -18 });
+const VERDICT = Object.freeze({ goal: 'shot_through', catch: 'catch_thump', deadDrop: 'catch_thump', parry: 'parry_slap', reflect: 'parry_slap', perfectReflect: 'parry_slap' });
+const VERDICT_HOLD = 130;   // 틱 — 시간을 멈춘 세이브는 결과 사건이 45틱 늦게 온다: 판정은 이미 들려주었다
 
 /** 음악의 덕킹: 컷인. 등급별 값(A · S · 격돌)은 BALANCE.feel.audio.duck (F-32) */
 const DUCK = { cutin: -9 };
@@ -155,6 +166,47 @@ class MatchFx {
     this._watchCross(match);
     this._watchPrompt(match);
     this._watchHush(match);
+    this._watchFlight(match);
+  }
+
+  /** 필살 슛이 떠났다: 차오르는 바람을 비행의 길이만큼 */
+  _flightEv(ev, m) {
+    if (!m) return;
+    if (ev.phase !== 'start') { if (!m.clash) this._endFlight(); return; }
+    this._endFlight();
+    const len = ev.ticks > 0 ? ev.ticks : 90;
+    this._fly = { m, t0: m.tick, len, still: false, rise: this.play('sp_rise', { ui: true, sec: Math.max(0.4, (len - FLY.cut) / 60) }) };
+    this.mix.hush(FLY.fly, Math.max(0.2, (len - FLY.cut) / 60), 0.12, 0.2);
+  }
+
+  _endFlight() { const F = this._fly; this._fly = null; if (F && F.rise) F.rise.stop(); }
+
+  /** 비행 → 고요 → 만남. 경기의 틱으로 센다: 느린 기기에서 비행이 길어지면 소리도 따라간다 */
+  _watchFlight(m) {
+    const F = this._fly;
+    if (!F) return;
+    const sp = m.ball && m.ball.sp, c = m.clash;
+    if (!this._ready || this.muted || F.m !== m || (!c && !(sp && sp.stage === 'fly' && m.phase === 'play'))) { this._endFlight(); return; }
+    if (c) {
+      if (F.rise) { F.rise.stop(); F.rise = null; }
+      if (c.stage === 'result' || !(c.split > 0) || c.t >= c.split) { this._fly = null; if (c.stage !== 'result') this._meet(m, c); }
+      return;
+    }
+    const left = F.len - (m.tick - F.t0);
+    if (F.still || left > FLY.cut) return;
+    F.still = true;
+    if (F.rise) { F.rise.stop(); F.rise = null; }
+    this.mix.hush(FLY.still, Math.max(1, left) / 60 + 0.04, 0.012, 0.09);
+  }
+
+  /** 공과 골키퍼가 만난 한 방: 필살 슛에서 가장 큰 소리 */
+  _meet(m, c) {
+    const at = { x: m.ball.x, z: m.ball.z }, sp = m.ball.sp, save = specialOf(c.saveId), imp = save && save.choreo ? save.choreo.impact : null;
+    this.play('clash', { ...at, tier: 'S', power: 1, low: 0.4 });
+    this.play(elementName('sp_hit', sp ? sp.element : null), { ...at, tier: 'S', power: 1, gain: 0.85 });
+    if (imp) this.play('sp_imp_' + imp, { ...at, tier: 'S', gain: MINUS_3DB });
+    if (this.voice.dip) this.voice.dip();
+    if (this.mix.give) this.mix.give();
   }
 
   /** 큰 타격 바로 앞의 숨 (BALANCE.feel.audio.hush): 음악 · 관중이 꺼진 자리에 타격이 떨어진다. 한 번의 타격에 한 번 */
@@ -392,6 +444,7 @@ class MatchFx {
     const c = BALANCE.feel.classes[ev.cls];
     if (!c || !c.sound) return;
     let name = c.sound;
+    if (ev.cls === 'clash' && ev.type === 'clash') name = VERDICT[ev.result];      // 한 방은 만남에서 났다: 여기는 판정의 소리
     if (name === 'sp_launch' || name === 'sp_hit') name = elementName(name, specialElement(ev));
     else if (name === 'bounce') {
       if ((ev.mag ?? 1) < 0.05) return;
@@ -441,11 +494,6 @@ class MatchFx {
       this.play('sp_imp_' + ev.impact, { ...at, gain: MINUS_3DB });
     }
     if (ev.cls === 'special_release') this.crowd.react(ev.ultimate ? 'ultimate' : 'special');
-    if (ev.cls === 'clash' && ev.stage === 'result' && ev.saveId) {
-      const sp = specialOf(ev.saveId);
-      const imp = sp && sp.choreo ? sp.choreo.impact : null;
-      if (imp) this.play('sp_imp_' + imp, { ...at, gain: MINUS_3DB });
-    }
     // 음악 덕킹은 등급으로 (F-32): A −6 dB .4초 · 격돌 −8 dB · S −12 dB 1.8초. 골은 _goal 이 건다
     const D = A.duck;
     if (ev.cls === 'clash') this.duck(D.clash[0], D.clash[1]);
@@ -560,10 +608,11 @@ class MatchFx {
       case 'specialResult': this._result(ev); break;
       case 'tackle': if ((ev.result === 'clean' || ev.result === 'ball') && this._humanTeam(this._teamOf(ev.by))) { const over = this._stack('tackle_win'); this.play('tackle_win', { ...at(), delay: over > 1 ? 0.06 : 0.02, gain: [1, 0.6, 0.5][over] }); } break;
       case 'summon': if (ev.stage) this.play('summon_' + ev.stage, at()); break;
-      case 'clash': this._clash(ev); break;
+      case 'clash': this._clash(ev, this.match); break;
+      case 'flight': this._flightEv(ev, this.match); break;
       case 'clashMash': this.play('clash_mash', { gain: 0.7, pitch: 1 + clamp(ev.count || 0, 0, 30) * 0.01 }); break;
       case 'gkPrompt': this._prompt(ev); break;
-      case 'duel': this.play('duel', at()); this.voice.announce('duel', { delay: 0.15 }); break;
+      case 'duel': if (ev.stage === 'start') { const card = splitCard(ev); if (card) this._special(card, this.match); this.play('duel', at()); this.voice.announce('duel', { delay: 0.15 }); } break;
       case 'entSpawn': this._entSpawn(ev); break;
       case 'entEnd': if (ev.reason === 'broken') this.play('ent_break', at()); break;
       case 'hazard': this._hazard(ev); break;
@@ -642,7 +691,7 @@ class MatchFx {
   }
 
   /** 컷인 소리의 '쾅'이 올 때(초) = 화면의 이름이 찍히는 박자. 갈래를 고르는 식 · 되풀이 기억은 ui/cutin_frame.js 와 같다 (data/cutin_rule.js) */
-  _cutinBeat(ev, match, incoming) {
+  _cutinBeat(ev, match) {
     const F = BALANCE.feel.cutin;
     const tick = match ? match.tick | 0 : 0;
     const used = this._cutUsed || (this._cutUsed = new Map());
@@ -654,21 +703,17 @@ class MatchFx {
     const len = ev.len > 0 ? ev.len : (match && match.cine && match.cine.len) || 0;
     const opt = match && match.cfg && match.cfg.options ? match.cfg.options.cutin : null;
     const sp = ev.kind ? null : getSpecial(ev.id);
-    const v = cutinVariant(F, BALANCE.special.cutin, ev, opt, ev.kind || (sp && sp.kind), len, repeat, incoming);
-    return cutinBeat(F, v, len) / 60;
+    const v = cutinVariant(F, BALANCE.special.cutin, ev, opt, ev.kind || (sp && sp.kind), len, repeat);
+    return v ? cutinBeat(F, v, len) / 60 : -1;
   }
 
   _special(ev, match) {
     if (ev.phase === 'cutin') {
-      // 날아오는 상대의 필살 슛을 막는 필살 세이브의 컷인은 격돌 컷인(양쪽 띠 — cutin.js) — 맞부딪치는 소리로
-      const b = match && match.ball;
-      const shooter = b && b.sp && match.players ? match.players[b.sp.by] : null;
-      const caster = match && match.players ? match.players[ev.by] : null;
-      const versus = ev.kind === 'save' && shooter && caster && shooter.team !== caster.team;
-      const beat = this._cutinBeat(ev, match, !!versus);
-      this.play(ev.ultimate ? 'cutin_ult' : versus ? 'cutin_clash' : 'cutin_in', { ui: true, beat });
-      const len = Number.isFinite(ev.len) && ev.len > 0 ? ev.len / 60 : 0.8;
-      this.duck(DUCK.cutin, len + 0.2);
+      const beat = this._cutinBeat(ev, match);
+      if (beat < 0) return;                                                 // 그림 없이 지나가는 필살기 (보통 슛에 쓴 세이브 · 설정 '끔')
+      if (!(ev.len > 0)) { this.play('cutin_in', { ui: true, beat, gain: 0.6 }); return; }      // 띠: 경기가 흐르므로 음악을 낮추지 않고 외치지도 않는다
+      this.play(ev.split > 0 ? 'cutin_clash' : ev.ultimate ? 'cutin_ult' : 'cutin_in', { ui: true, beat });
+      this.duck(DUCK.cutin, ev.len / 60 + 0.2);
       this._voice(ev.by, 'shout', Math.max(0.12, beat + 0.05), ev.id);      // 외침은 '쾅' 바로 뒤에: 겹치면 서로 묻힌다
     } else if (ev.phase === 'windup') {
       this.play(ev.kind === 'defense' ? 'sp_tell' : 'sp_windup', this._pos(ev));
@@ -677,20 +722,28 @@ class MatchFx {
     }
   }
 
-  _clash(ev) {
+  _clash(ev, match) {
     if (ev.stage === 'start') {
-      this.play('clash_start', { ...this._pos(ev), tier: 'A' });
+      const card = splitCard(ev);                                           // 두 영웅의 반반 그림: 맞부딪치는 소리와 막는 이의 외침
+      if (card) this._special(card, match);
+      if (card || !this._fly) this.play('clash_start', { ...this._pos(ev), tier: 'A' });      // 그림이 없으면 만남의 한 방(_meet)이 바로 온다
       this.duck(BALANCE.feel.audio.duck.clash[0], BALANCE.feel.audio.duck.clash[1]);
       this.voice.announce('clash', { delay: 0.1 });
       this.crowd.react('clash');
-    } else if (ev.stage === 'result' && CLASH_CALL[ev.result]) {
-      this.voice.announce(CLASH_CALL[ev.result], { delay: 0.35, force: true });
+    } else if (ev.stage === 'result') {
+      this._fly = null;
+      if (ev.result === 'goal') return;                                     // 뚫은 슛은 골이 이어 말한다
+      const side = this._humanSide(), foe = side >= 0 && this._teamOf(ev.gk) !== side;
+      this._judged = match ? match.tick : 0;
+      this.play(foe ? 'sp_lose' : 'sp_save', { ui: true, delay: 0.1, gain: foe ? 0.7 : 1 });
+      if (CLASH_CALL[ev.result]) this.voice.announce(CLASH_CALL[ev.result], { delay: 0.35, force: true });
     }
   }
 
   /** 수비 필살기 · 특수 세이브의 결과 (PLAY3 2.8): 사람에게 좋은 일이면 오르고 나쁜 일이면 처진다. 알림의 색(ui/cuelook.js resultLook 의 good)과 같은 갈래다 */
   _result(ev) {
     if (ev.kind !== 'defense' && ev.kind !== 'save') return;       // 공격 필살기의 끝은 골 · 선방의 소리가 말한다
+    if (ev.kind === 'save' && this._judged >= 0 && this.match && this.match.tick - this._judged >= 0 && this.match.tick - this._judged < VERDICT_HOLD) return;      // 격돌의 판정에서 이미 들려주었다
     const side = this._humanSide(), foe = side >= 0 && ev.team !== side;
     this.play(foe === !!ev.ok ? 'sp_lose' : ev.kind === 'save' ? 'sp_save' : 'sp_win', { ui: true, gain: foe ? 0.7 : 1 });
     // 수비 필살기가 통한 순간은 관중도 안다: 우리 것이면 "와!", 당했으면 "우"

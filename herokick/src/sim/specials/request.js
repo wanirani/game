@@ -1,7 +1,7 @@
 // src/sim/specials/request.js — 필살기의 요청 · 받아들임 · 줄 (GDD 9.1, ARCHITECTURE 8.6 · 20.4절).
 //
 //   specialKindFor(match, p, wantUlt)    GDD 9.1 의 표 (공 · 진영 · 주장)
-//   canUseSpecial(match, p, kind)        { ok, id, reason, cost, dist } — 순서: none → ki → state → zone → range → busy. 상태를 고치지 않는다.
+//   canUseSpecial(match, p, kind)        { ok, id, reason, cost, dist } — 순서: none → ki → state → zone → range → busy → calm. 상태를 고치지 않는다.
 //                                        cost = 그 선수가 낼 기력(cost.js), dist = 필살 수비가 노리는 것까지의 거리(없으면 −1)
 //   requestSpecial(match, p, kind, ch)   받아들이면 기력을 쓰고 이 틱의 목록에. 아니면 specialDenied
 //   requestInternal(match, p, kind, o)   sim-specials 안에서 거는 요청 (골키퍼의 세이브)
@@ -17,7 +17,9 @@ import { rand } from '../../core/rng.js';
 import { emit } from '../events.js';
 import { startCine } from '../time.js';
 import { canAct, spendKi } from '../players.js';
-import { SP, KI, dirOf, costOf, specialIdOf, makeRec, casterRec, refund, readyCaster } from './common.js';
+import { SP, KI, dirOf, costOf, specialIdOf, makeRec, casterRec, recById, refund, readyCaster, endShow } from './common.js';
+import { planeReal } from './shot.js';
+import { canDuel } from './duel.js';
 import { gkBlocked } from './save.js';
 
 const IN_AIM = 0.3;
@@ -71,6 +73,25 @@ function hasQueued(match, id) {
   return false;
 }
 
+const isShot = (R) => R.kind === 'shot' || R.kind === 'ultimate';
+
+/** 상대의 이 필살기에 필살 수비로 맞설 수 있는가: 달리는 돌파와 필살 슛의 준비 동작. 벽과 끌어당김은 나는 공에도 (defenseDist). */
+const answerable = (R) => R.kind === 'dribble' || (isShot(R) && (R.phase === 'windup' || R.phase === 'fly'));
+
+/**
+ * 앞 필살기를 다 볼 때까지 얼마나 더 기다리는가 (PLAY3 2.7 '한 번에 하나'). 누군가의 필살기가 살아 있으면 새로 쓰지 못하고, 끝난 뒤에도 calm 틱을 쉰다:
+ * 사람은 결과를 보는 동안, 컴퓨터는 그보다 길게, 자기 팀이 방금 썼으면 훨씬 길게. 맞서는 수비와 필살 세이브만 기다리지 않는다.
+ * 같은 틱에 함께 누른 것은 아직 살아 있지 않으므로 둘 다 받아들인다.
+ * → 남은 세계 틱 (0 = 써도 된다, Infinity = 누군가의 필살기가 아직 살아 있다)
+ */
+function calmLeft(match, p, kind) {
+  const spx = match.spx; const C = SP.calm;
+  for (const R of spx.live) if (!(kind === 'defense' && R.team !== p.team && answerable(R))) return Infinity;
+  if (kind === 'defense' && spx.live.some((R) => R.team !== p.team && answerable(R))) return 0;
+  const until = p.ctrl >= 0 ? spx.calm.at + C.human : Math.max(spx.calm.at + C.ai, spx.calm.own[p.team] + C.aiOwn);
+  return Math.max(0, until - match.simTick);
+}
+
 /** 잠금 중에 다른 선수인가 (조용한 거절). */
 function locked(match, p, internal) {
   const lk = match.spx.lock;
@@ -115,6 +136,8 @@ export function canUseSpecial(match, p, kind, internal = false) {
   if ((kind === 'shot' || kind === 'ultimate') && shotBusy(match)) return NO(id, 'busy', cost);
   if (match.cineQ.length + match.spx.req.length >= QUEUE_MAX) return NO(id, 'busy', cost, dist);
   if (locked(match, p, internal)) return NO(id, 'busy', cost, dist);
+  const wait = internal ? 0 : calmLeft(match, p, kind);
+  if (wait > 0) return { ...NO(id, 'calm', cost, dist), wait };                // wait: 컴퓨터가 조금만 더 기다리면 되는지 본다 (ai/field.js)
   return { ok: true, id, reason: 'ok', cost, dist };
 }
 
@@ -192,6 +215,7 @@ export function commitSpecialRequests(match) {
   const list = spx.req;
   spx.req = [];
   if (!match.cine && match.cineQ.length === 0) spx.order = 0;
+  endShow(match);
   for (const q of list) { q.pri = PRIORITY.indexOf(q.kind); q.dist = ballDist(match, q.by); }
   list.sort((a, b) => (a.pri - b.pri) || (a.dist - b.dist) || (a.by - b.by));
   // 같은 종류 · 같은 거리(1e-6 안)의 묶음은 rng.sim 으로 섞는다 (묶음마다 rand 를 크기 − 1 번)
@@ -204,24 +228,46 @@ export function commitSpecialRequests(match) {
     }
     i = j;
   }
-  const opt = match.cfg.options.cutin;
-  for (const q of list) {
+  const made = list.map((q) => {
     const R = makeRec(match, q);
     R.data.eta = q.eta; R.data.z = q.z;
     R.phase = 'cutin';
-    const C = SP.cutin[q.kind];
-    const first = !match.cutinSeen.includes(q.id);
-    const T = match.teams[match.players[q.by].team];
-    let len = first ? C.first : C.own !== undefined && T.human >= 0 && match.teams[1 - match.players[q.by].team].human < 0 ? C.own : C.repeat;
-    if (opt === 'short') len = SP.cutin.short;
-    else if (opt === 'off') len = SP.cutin.off;
-    const p = match.players[q.by];
+    R.data.first = !match.cutinSeen.includes(q.id);        // 이 경기에서 처음 쓰는가: 컷인 · 만남의 반반 그림이 이것으로 갈린다
+    return R;
+  });
+  for (const R of made) {
+    const p = match.players[R.by];
+    const { len, band } = pictureOf(match, R);
+    R.data.unseen = R.data.first && band > 0;              // 처음인데 띠로만 알렸다: 맞붙으면 그때 큰 그림을 보여 준다 (duel.js)
     readyCaster(match, p);
     startCine(match, {
-      kind: 'cutin', len, by: q.by, team: p.team, specialId: q.id, aimX: q.aimX, aimZ: q.aimZ,
-      data: { kind: q.kind, first, full: q.kind === 'ultimate', rid: R.rid },
+      kind: 'cutin', len, by: R.by, team: p.team, specialId: R.id, aimX: R.aimX, aimZ: R.aimZ,
+      data: { kind: R.kind, first: R.data.first, full: R.kind === 'ultimate', rid: R.rid, band },
     });
   }
+}
+
+/**
+ * 이 필살기를 누구의 그림으로 어떻게 알리는가 → { len: 경기를 멈추고 보여 주는 틱, band: 멈추지 않고 가장자리 띠로 보여 주는 틱 }. 둘 다 0 이면 그림이 없다.
+ *   슛 · 궁극기             컷인
+ *   맞서는 것               띠: 날아가는 공이나 달리는 선수를 끊지 않는다. 필살 세이브는 만남까지 남은 틱이 모자라면 띠도 없다 (만남의 그림이 보여 준다)
+ *   보통 슛에 쓴 세이브     없음 (자세와 글자면 충분하다)
+ *   돌파 · 수비             처음은 컷인, 그 뒤로는 띠
+ */
+function pictureOf(match, R) {
+  const C = SP.cutin; const opt = match.cfg.options.cutin; const off = opt === 'off';
+  const band = off ? 0 : C.band;
+  if (R.kind === 'save') {
+    const S = R.shotRid >= 0 ? recById(match, R.shotRid) : null;
+    const left = S ? Math.floor(planeReal(match, S, 1, 0)) : 0;
+    return { len: 0, band: left >= C.bandMin ? Math.min(band, left) : 0 };
+  }
+  if (!isShot(R)) {
+    const answer = match.spx.live.some((o) => o.team !== R.team && (R.kind === 'defense' ? o.kind === 'dribble' || isShot(o) : canDuel(R, o)));
+    if (answer || !R.data.first) return { len: 0, band };
+  }
+  if (off) return { len: C.off, band: 0 };
+  return { len: opt === 'short' ? C.short : R.data.first ? C[R.kind].first : C[R.kind].repeat, band: 0 };
 }
 
 export { KI };

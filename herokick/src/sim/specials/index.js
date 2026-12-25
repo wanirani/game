@@ -7,7 +7,7 @@
 //   commitSpecialRequests   6단계 끝: 목록을 늘어세워 컷인 정지 (20.4절)  ─┘
 //   interruptSpecial        맞음 ① · 단계 이탈 ③ · 골든골 (20.3절)
 //   updateSpecials          8단계: 기록마다 한 틱, 개체, 타이밍 버튼, 내부 요청
-//   onCineStart/Tick/End    연출 정지의 훅 (10.3절): 컷인 · 격돌 · 시간 정지 · 선방 다시 보기(saveview.js)
+//   onCineStart/Tick/End    연출 정지의 훅 (10.3절): 컷인 · 격돌 · 맞대결(duel.js) · 시간 정지 · 선방 다시 보기(saveview.js)
 //   promptPress             사람의 타이밍 버튼 (1단계)
 //
 // 모든 상태는 match 안(match.spx · match.ents · match.prompt · match.clash · ball.sp)에 있고, 결과를 가르는 난수는
@@ -16,13 +16,14 @@
 import { setState } from '../players.js';
 import { ballFree } from '../physics.js';
 import { emit } from '../events.js';
-import { initState, recById, finish, endEnt, endSummon, expirePrompt, readyCaster } from './common.js';
+import { initState, recById, finish, endEnt, endSummon, expirePrompt, readyCaster, clearCalm, tickShow } from './common.js';
 import { specialKindFor, canUseSpecial, requestSpecial, commitSpecialRequests, tickLock } from './request.js';
 import { startShotWindup, tickShotWindup, tickFlight } from './shot.js';
 import { gkOnShotWindup, pressPrompt, tickPrompts } from './prompt.js';
 import { startSaveWindup, tickSave } from './save.js';
 import { onClashStart, onClashTick, onClashEnd, onTimestopStart, onTimestopEnd } from './clash.js';
 import { startDribble, tickDribble, tickCloneEnt } from './dribble.js';
+import { onDuelStart, onDuelEnd } from './duel.js';
 import { tickSaveView, tickSaveCine } from './saveview.js';
 import { startDefense, tickDefense, tickFreezeEnt, tickWallEnt, tickDuty, endDuty } from './defense.js';
 
@@ -63,11 +64,12 @@ export function onCineStart(match, c) {
       emit(match, 'special', {
         phase: 'cutin', id: R.id, by: R.by, team: R.team, kind: R.kind, archetype: R.arch, element: R.element,
         ultimate: R.ult, summon: R.summon, launch: R.launch, guard: R.guard, impact: R.impact, camera: R.camera,
-        len: c.len, first, order: c.order, chainLen: c.chainLen,
+        len: c.len, band: c.data.band | 0, first, order: c.order, chainLen: c.chainLen,
       });
       break;
     }
     case 'clash': onClashStart(match, c); break;
+    case 'duel': onDuelStart(match, c); break;
     case 'timestop': onTimestopStart(match, c); break;
     default: break;
   }
@@ -113,6 +115,7 @@ export function onCineEnd(match, c) {
       break;
     }
     case 'clash': onClashEnd(match, c); break;
+    case 'duel': onDuelEnd(match, c); break;
     case 'timestop': onTimestopEnd(match, c); break;
     default: break;
   }
@@ -181,6 +184,7 @@ function leaveCleanup(match) {
   spx.clashClear = -1;
   spx.launchRid = -1;
   spx.boost = null;
+  spx.show = null;
 }
 
 // ── 8단계 ────────────────────────────────────────────────────────────────────
@@ -189,6 +193,7 @@ export function updateSpecials(match) {
   const spx = match.spx;
   if (match.phase !== 'play') {
     if (spx.live.length || match.ball.mode === 'special' || match.prompt || match.clash || spx.req.length || spx.duty.length) leaveCleanup(match);
+    clearCalm(match);
     if (match.ball.scale !== 1 && match.ball.mode !== 'special') match.ball.scale = 1;
     return;
   }
@@ -214,6 +219,7 @@ export function updateSpecials(match) {
   tickPrompts(match);
   if (match.clash && spx.clashClear >= 0 && match.simTick >= spx.clashClear) { match.clash = null; spx.clashClear = -1; }
   tickLock(match);
+  tickShow(match);
   tickSaveView(match);
   if (spx.req.length) commitSpecialRequests(match);
 }

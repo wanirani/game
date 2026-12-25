@@ -313,6 +313,9 @@ export function judge(c) {
   if (c.untilResult === -1) reasons.push('10 --until 이 maxTicks 안에 참이 되지 않음');
   if (c.context && c.context.reasons && c.context.reasons.length) for (const r of c.context.reasons) reasons.push('12 컨텍스트: ' + r);
   if (c.context && c.context.warnings) for (const w of c.context.warnings) warnings.push('12 컨텍스트: ' + w);
+  // 효과가 던지면 게임은 그 효과만 빼고 돈다: 화면은 멀쩡해 보여도 연출이 통째로 사라진 것이므로 경고가 아니라 실패다
+  const lost = (hk.warnings || []).filter((w) => JSON.stringify(w).includes('effect failed'));
+  if (lost.length) reasons.push(`11 효과가 던짐 ${lost.length}번: ${JSON.stringify(lost[0]).slice(0, 140)}`);
   if (c.strictWarn && hk.warnings && hk.warnings.length) reasons.push(`11 --strict-warn: 경고 ${hk.warnings.length}개`);
   return { reasons, warnings };
 }

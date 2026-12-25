@@ -326,8 +326,8 @@ function tickClock(match) {
   }
   if (left > 0) return false;
   if (liveBall(match) && c.buzzer < M.buzzer.maxExtendTicks) {
-    if (c.buzzer === 0) emit(match, 'clock', { kind: 'buzzer', secondsLeft: 0 });
-    c.buzzer += 1;
+    if (c.buzzer === 0) { emit(match, 'clock', { kind: 'buzzer', secondsLeft: 0 }); c.buzzer = 1; }
+    else if (!match.ball.sp) c.buzzer += 1;             // 필살 슛은 저절로 끝나므로 천천히 보여 주는 틱을 연장 시간에서 빼지 않는다
     return false;
   }
   return true;
@@ -338,6 +338,7 @@ function tickGolden(match) {
   const g = match.golden;
   g.ticks += 1;
   const G = M.golden;
+  if (match.ball.sp) return;                            // 날아가는 필살 슛 앞에서 단계를 바꾸지 않는다 (골키퍼가 사라지거나 기력이 차는 것은 결과가 난 뒤에)
   if (g.stage < 1 && g.ticks >= G.fillKiAtTicks) {
     g.stage = 1;
     emit(match, 'golden', { stage: 1 });

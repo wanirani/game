@@ -40,10 +40,10 @@ export class Cutin {
     this.ownsGauges = true;
     const p = this.pending;
     this.pending = null;
-    if (p && p.match && p.match.cine && p.match.cine.kind === 'cutin' && (!p.match.cine.specialId || p.match.cine.specialId === p.ev.id)) impl.show(p.ev, p.match);
+    if (p && p.match && p.match.cine && p.match.cine.len > 0 && (p.ev.split > 0 ? p.match.cine.kind !== 'cutin' : p.match.cine.kind === 'cutin' && (!p.match.cine.specialId || p.match.cine.specialId === p.ev.id))) impl.show(p.ev, p.match);
   }
 
-  /** 12.6절: hud.onEvent 가 special{cutin} 에 부른다 */
+  /** 12.6절: hud.onEvent 가 special{cutin} 과 두 필살기의 만남(data/cutin_rule.js splitCard)에 부른다 */
   show(ev, match) {
     if (this.impl && this.ownsGauges) { this.impl.show(ev, match); return; }
     this.pending = { ev, match };

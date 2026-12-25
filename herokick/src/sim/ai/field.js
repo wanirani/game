@@ -19,7 +19,7 @@ import { groundPassSpeed } from '../actions.js';
 import { pitchOf } from '../hazards.js';
 import {
   AI, L, W, PR, GOAL_HALF, PLAN, ROLE, dirOf, rnd, roll, rndInt, press, pressing, canSprint, steer, stickDir,
-  dist, openGoal, specialReady, mercyTicks, defSpecialChance, gkReaction, fakeFor, flightPath, FLIGHT,
+  dist, openGoal, specialReady, specialSoon, mercyTicks, defSpecialChance, gkReaction, fakeFor, flightPath, FLIGHT,
 } from './util.js';
 import { ROLE_OF, TX, TZ, ARR, SPR, WALK, NOPP, idleTicks } from './team.js';
 import { SPU, specialGoalOdds, goalCos, carrierDanger, canAfford } from './spuse.js';
@@ -704,6 +704,16 @@ function crossOption(match, p, pressured) {
   return XC;
 }
 
+/** 앞 필살기를 다 볼 때까지 쉬는 중인데(special.calm) 곧 풀리고 필살 슛을 찰 자리인가: 그때는 보통 슛을 서두르지 않고 제 차례를 기다린다. */
+function waitsForSpecial(match, p, dGoal, xr, near) {
+  const sp = p.d.sp;
+  if (!sp || (!sp.shot && !sp.ultimate) || near < SPU.waitRoom || isCarrierBlockedFromSpecials(match, p)) return false;
+  const ult = !!sp.ultimate;
+  if (goalCos(p.team, p.x, p.z) < (ult ? SPU.ultCos : SPU.shotCos) || dGoal > (ult ? SPU.ultDist : SPU.shotMaxDist) || xr <= BALANCE.special.shotZoneMinX) return false;
+  if (!specialSoon(match, p, ult ? 'ultimate' : 'shot', SPU.waitTicks)) return false;
+  return specialGoalOdds(match, p, getSpecial(ult ? sp.ultimate : sp.shot), dGoal, 0) >= (ult ? SPU.ultOdds : giantShot(p) ? SPU.giantOdds : SPU.shotOdds);
+}
+
 function decideCarrier(match, p, C, D, dummy) {
   const ai = p.ai;
   const dir = C.dir;
@@ -751,6 +761,7 @@ function decideCarrier(match, p, C, D, dummy) {
     if (facingGoal(p) > FACING_LIMIT - 0.2) v *= 0.5;
     // 사람이 다가오면 더 몰지 않고 일찍 찬다 (PLAY3 2.10 · G-M6): 문턱을 낮추고 덤
     if (wary && v > 0) { thr -= S.wary; v += S.wary; }
+    if (dGoal > CLOSE_SHOT_DIST && waitsForSpecial(match, p, dGoal, xr, near)) v -= SPU.waitShot;
     if (v >= thr) {
       v += (rnd(match) * 2 - 1) * noise;
       if (v > bestV) { bestV = v; bestPlan = PLAN.SHOOT; }
@@ -1025,6 +1036,8 @@ function tryAerial(match, p, C, D) {
   if (b.mode !== 'free' || b.grounded || b.y < AE.minBallY) return false;
   // 상대가 땅에서 찬 게이지 슛은 머리로 받아 내주지 않는다 (N2) — 막는 것은 몸과 골키퍼다. 뜬 공의 헤딩 걷어내기(크로스 · 로빙 · 칩슛 · 헤딩과 발리로 온 공)는 그대로
   if (b.shot && b.shot.team !== p.team && b.shot.band && b.shot.style !== 'chip') return false;
+  // 골문으로 가고 있는 우리 편의 슛은 건드리지 않는다: 동료가 다시 차면 잘 찬 슛이 딴 데로 간다 (골대에 맞고 나온 공은 된다. 도전 모드는 예전 그대로)
+  if (AI.ownShotLeave > 0 && b.shot && b.shot.team === p.team && b.shot.onTarget && !b.shot.posted && match.cfg.options.mySlot === undefined) return false;
   if (crossHeld(match, p)) return false;
   const dxy = dist(p.x, p.z, b.x, b.z);
   const sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz);

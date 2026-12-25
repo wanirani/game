@@ -19,11 +19,12 @@ const COMMON_PX = BALANCE.feel.classes.special_release.shakePx || 16;
 
 export const IMPACT_SPEC = Object.freeze({
   flash: {
-    core: { r: 1.2, sec: 0.12 },
-    rays: { n: 12, len: 6, sec: 0.25 },
-    sparks: { n: 60, v: [8, 14], sec: 0.5 },
-    screen: { a1: 0.22, f1: 2, a2: 0.14, f2: 4 },   // F-27: 전체 화면 섬광 상한 .6, 흰색은 궁극기만 (전에는 흰 1.0 · 6f)
-    bloom: { scale: 1.3, sec: 0.12 },
+    // 발사 (PLAY3 2.7): 8틱 안에 끝나고 공과 발에만 — 막 떠난 공이 빛에 묻히지 않게 (전에는 반지름 1.2 m · 15틱 · 화면 섬광 .22)
+    core: { r: 0.45, sec: 0.07 },
+    rays: { n: 10, len: 2.6, sec: 0.12 },
+    sparks: { n: 24, v: [6, 10], sec: 0.3 },
+    screen: { a1: 0.12, f1: 2, a2: 0, f2: 1 },   // F-27: 전체 화면 섬광 상한 .6, 흰색은 궁극기만
+    bloom: { scale: 1.05, sec: 0.06 },
   },
   shock: {
     ground: { r: 7, sec: 0.35 },
@@ -47,7 +48,7 @@ export const IMPACT_SPEC = Object.freeze({
     speed: { sec: 0.3 },
   },
   freeze: {
-    stroke: { sec: 0.6 },
+    stroke: { sec: 0.6, way: 0.2 },               // way = 필살 슛의 발사: 정지와 함께 걷힌다 (화면을 가로지른 획이 막 떠난 공을 덮었다)
     sweep: { sec: 0.2 },
     letterbox: { sec: 0.4 },
     lowPlate: 0.6,
@@ -163,10 +164,11 @@ function impFreeze(fx, x, y, z, o) {
     if (o.by >= 0) chars.flash(o.by, c1, 0.75, frames);
     chars.flash('ball', c1, 0.9, frames);
   }
+  const way = !!(fx.ctx.camera && fx.ctx.camera.way);
   const casterAt = o.by >= 0 && o.match && o.match.players && o.match.players[o.by] ? o.match.players[o.by] : null;
-  fx.screen.stroke(c1, fx.toScreen(casterAt ? casterAt.x : x, casterAt ? 1.2 : y, casterAt ? casterAt.z : z));
+  fx.screen.stroke(c1, fx.toScreen(casterAt ? casterAt.x : x, casterAt ? 1.2 : y, casterAt ? casterAt.z : z), way ? S.stroke.way : S.stroke.sec);
   fx.letterbox(true, 0.12);
-  fx.later(S.letterbox.sec, () => fx.letterbox(false, 0.2));
+  fx.later(way ? S.stroke.way : S.letterbox.sec, () => fx.letterbox(false, 0.2));
   const fo = { element: o.element, color: c1, scale: o.scale };   // o 는 다시 쓰이는 묶음이라 플립북 몫은 지금 떠 둔다
   fx.later(RELEASE_STOP, () => {
     if (usePost) stage.setGrade({}, S.sweep.sec);

@@ -137,8 +137,8 @@
 }
 .ci-f-flare::after { content: ''; position: absolute; left: -190%; right: -190%; top: 48.5%; height: 3%; background: linear-gradient(90deg, transparent, #fff4c2 50%, transparent); }
 
-/* 큰 컷인이 떠 있는 동안 터치 패드는 흐리게 (cutin_frame.js 가 html 에 ci-dim 을 건다. 패드의 자기 opacity 와 곱해진다) */
-html.ci-dim #hk-touch { filter: opacity(0.38); }
+/* 큰 컷인이 떠 있는 동안, 필살 슛이 날고 만나는 동안 터치 패드는 흐리게 (cutin_frame.js 가 html 에 ci-dim 을 건다. 패드의 자기 opacity 와 곱해진다) */
+html.ci-dim #hk-touch { filter: opacity(0.2); }
 
 /* ── 갈래 ── */
 .ci-f-title, .ci-f-seam, .ci-f-stamp { display: none; }
@@ -242,7 +242,7 @@ html.ci-dim #hk-touch { filter: opacity(0.38); }
 .ci-clash {
   position: absolute; left: 50%; top: 79%; width: min(94vw, calc(980 * var(--ci-u)));
   transform: translate(-50%, -50%);
-  transition: top 0.2s ease-out;   /* 자리(아래 79% · 위 20%)는 cutin.js 가 골키퍼 · 공을 가리지 않게 고른다 */
+  /* 자리(아래 79% · 위 20%)는 cutin_gauges.js 가 처음에 한 번 고르고, 그 격돌이 끝날 때까지 움직이지 않는다 */
   display: grid; grid-template-columns: calc(300 * var(--ci-u)) 1fr calc(300 * var(--ci-u));   /* 이름 · 필살기 이름 · 두드린 수가 서로 겹치지 않는 폭 */ align-items: center; gap: calc(12 * var(--ci-u));
 }
 .ci-clash-side { display: flex; align-items: center; gap: calc(9 * var(--ci-u)); min-width: 0; height: calc(60 * var(--ci-u)); background: rgba(11, 12, 16, 0.86); }      /* 점수판과 같은 곧은 판 */

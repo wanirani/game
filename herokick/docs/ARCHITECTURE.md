@@ -1255,9 +1255,9 @@ Event { type: string, tick: int, simTick: int, …type 별 칸 }
 | `special` | `phase, id, by, team, kind, archetype, element, ultimate, summon, launch, guard, impact, camera, …` | 아래 표 |
 | `specialDenied` | `by, kind, reason: 'ki'\|'state'\|'zone'\|'busy'\|'none'` | S 를 눌렀지만 나가지 못했을 때 |
 | `summon` | `by, specialId, summon, stage: 'appear'\|'act'\|'leave', x, y, z, yaw, ent` | 소환물이 나타남 · 제 할 일을 하는 순간(쏜다, 돌진한다, 솟는다) · 사라짐. `ent` 는 그 개체 번호(없으면 −1) |
-| `duel` | `atk, def, atkId, defId, winner: 'atk'\|'def', x, z` | 필살 돌파와 필살 수비가 부딪친 틱 (GDD 9.6) |
+| `duel` | `stage: 'start'\|'result', atk, def, atkId, defId, winner: 'atk'\|'def'\|null, len, split, x, z` | 필살 돌파와 필살 수비가 부딪친 틱(`start`, 멈춤이 `len` 틱, 그 앞 `split` 틱은 두 영웅의 반반 그림)과 멈춤이 끝나 이긴 쪽이 정해지는 틱(`result`) (GDD 9.6, PLAY3 2.7) |
 | `gkPrompt` | `stage: 'show'\|'press'\|'expire', team, gk, kind, by, ideal, grade` | 타이밍 버튼이 뜸 · 눌림(`grade` 가 정해짐) · 안 누르고 지나감 |
-| `clash` | `stage: 'start'\|'result', shooter, gk, shotId, saveId, struggle, len, result, delta, mash, x, y, z, cls` | 격돌의 시작과 결과. `struggle` 은 연타 격돌인가. `result` · `delta` · `cls: 'clash'` 는 `stage: 'result'` 에만 |
+| `clash` | `stage: 'start'\|'result', shooter, gk, shotId, saveId, struggle, len, split, result, delta, mash, x, y, z, cls` | 격돌의 시작과 결과. `split` 은 두 영웅의 반반 그림이 먼저 서는 틱(0 이면 없음, 뒤이어 연타가 `len` 까지). `struggle` 은 연타 격돌인가. `result` · `delta` · `cls: 'clash'` 는 `stage: 'result'` 에만 |
 | `clashMash` | `side: 'atk'\|'def', count, bar` | 격돌 중 연타가 한 번 세질 때마다 |
 | `entSpawn` | `ent, type, owner, team, specialId, element, summon, x, y, z, yaw` | 개체가 생긴 틱 |
 | `entEnd` | `ent, type, reason: 'expire'\|'broken'\|'cancel'\|'done', x, y, z` | 개체가 사라진 틱 |
@@ -1266,7 +1266,7 @@ Event { type: string, tick: int, simTick: int, …type 별 칸 }
 
 | `phase` | 언제 | 덧붙는 칸 | 타격감 |
 |---|---|---|---|
-| `'cutin'` | 요청이 받아들여져 컷인 정지가 **시작된** 틱 (줄을 섰다면 자기 차례가 온 틱) | `len` (정지 틱), `first` (이 경기에서 처음인가), `order`, `chainLen` (연달아 뜨는 컷인 중 몇 번째 / 모두 몇), `quote` 는 싣지 않는다(데이터에서 찾는다) | — |
+| `'cutin'` | 요청이 받아들여져 컷인 정지가 **시작된** 틱 (줄을 섰다면 자기 차례가 온 틱) | `len` (정지 틱, 0 이면 멈추지 않는다), `band` (멈추지 않고 가장자리 띠로 알리는 틱, 0 이면 없음. PLAY3 2.7), `first` (이 경기에서 처음인가), `order`, `chainLen` (연달아 뜨는 컷인 중 몇 번째 / 모두 몇), `quote` 는 싣지 않는다(데이터에서 찾는다) | — |
 | `'windup'` | 정지가 끝나 준비 동작이 시작된 틱 | `ticks` (준비 동작의 길이, 개체 시간), `slow` (슬로 배율), `tx, ty, tz` (목표점. 없으면 시전자 앞 5 m) | — |
 | `'release'` | **임팩트 박자**: 발이 공에 닿는 순간, 또는 돌파·수비·세이브가 발동하는 순간 | `x, y, z` (접촉점 또는 시전자 자리), `dx, dz`, `power` (슛이면 위력 S, 아니면 데이터의 `power`) | `cls: 'special_release'` |
 | `'impact'` | 발동한 필살기가 **무언가에 닿을 때마다**: 선수, 방벽, 땅, 골키퍼, 공 | `what: 'player'\|'wall'\|'ground'\|'gk'\|'ball'`, `victims: int[]`, `x, y, z`, `powerLeft` | `cls` 없음 — 선수가 맞은 것은 같은 틱의 `hit` (`cls: 'special_hit'`) 이 맡는다. `victims` 가 비었을 때만 타격감 다리가 `special_hit` 의 모습을 낸다 |
@@ -1425,10 +1425,11 @@ frame {
 export function createLoop({ tick, frame, hz = 60, maxSteps = 5 })
 // tick()   : step 한 번에 해당하는 일 (경기 장면이 sim.step 과 사건 배달을 넣는다)
 // frame(f) : 렌더 프레임마다 한 번. f 는 10.4절의 frame (worldDt 는 장면이 채운다)
-// → { start(), stop(), running, paused, setPaused(bool), speed, setSpeed(k), stepOnce(n), renderOnce(), frameNo }
+// → { start(), stop(), running, paused, setPaused(bool), speed, setSpeed(k), calm, setCalm(bool), stepOnce(n), renderOnce(), frameNo }
 ```
 
 - `requestAnimationFrame` 으로 돈다. 누적기에 `rawDt × speed` 를 더하고 `1/hz` 마다 `tick()`. 한 프레임에 `maxSteps` 까지. `alpha = 누적기 × hz`.
+- `setCalm(true)` 인 동안(필살기가 날아가고 만나고 결과가 나는 동안, `data/cutin_rule.js` 의 `onStage`)에는 한 프레임에 2틱까지만 돌고 밀린 시간은 버린다: 기기가 느리면 공이 뛰는 대신 그만큼 천천히 흐른다. sim 의 틱은 그대로다.
 - 탭이 가려졌다 돌아온 첫 프레임은 `rawDt = 0` 으로 친다(밀린 시간을 따라잡지 않는다).
 - `stepOnce(n = 1)` 은 일시정지 중에 `tick()` n 번 + `frame()` 한 번. `renderOnce()` 는 `frame()` 만. 자동화가 쓴다(16.3절의 `__hk.step`).
 - `tick` 이나 `frame` 이 던지면 루프를 세우고 `ctx.ui.error()` 와 `__hk.errors` 로 보낸다.
@@ -4421,3 +4422,24 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 미션 줄 | `ui/misline.js` · `career/counter.js` | 매 틱의 사건을 읽어 세기만 한다. 같은 경기면 화면이 있든 없든 같은 수다. 해낸 순간의 소리는 `mission.done` · `mission.special` |
 | 슛 막대 | `ui/cuelook_hud.js` `releaseHold` 8 · `releaseFade` 4 | 뗀 자리를 8 틱 보이고 4 틱에 걷는다(예전 18 + 8). 가까워진 카메라에서는 막대가 날아가는 공의 길에 남아 있었다 |
 | 검사 | `tools/simtest/win_scene_proof.mjs` · `touch_start_proof.mjs` · `tools/career/style_proof.mjs` · `compat_proof.mjs` · `hooked_proof.mjs shop` · `tools/career/mission_sim.mjs` | 이긴 경기의 끝(여덟 구장 · 넘기기 · 이른 누름 · 진 경기 · 비긴 경기 · 관전), 첫 손가락의 소리와 멈춤, 상점의 규칙, 옛 저장, 상점 무대의 크기와 사기, 미션이 바뀌는 빈도 |
+
+### 20.22 필살기를 읽히게: 그림과 소리 (2026-12-25)
+
+규칙과 까닭은 `tools/simtest/PLAY3_SPEC.md` 2.7 에 있다. 여기는 코드의 자리와 계약만 적는다. 모두 보기 전용이고 `src/sim` 은 읽기만 한다(결과 건너뛰기의 누름만 sim 이 적는다: `input.js` 의 `match.spx.show.tap`).
+
+| 무엇 | 자리 | 계약 |
+|---|---|---|
+| 카메라 하나 | `gfx/camera/way.js` `makeWay` · `rePick` · `stepWay` · `glide` · `resultWay` | 장면 값 `s.age`(발사 뒤) · `s.meet`(만남 뒤) · `s.res`(결과 뒤, 없으면 −1)는 실제 틱이다. 밖에서는 `ctx.camera.way` 로 읽는다. 경기와 함께 `CameraDirector.load()` 가 받는다(타이틀 예산에 들지 않는다). 차는 순간은 뒤 4.0 m · 옆 4.2 m 에서 본다: 바로 뒤에서 보면 차는 선수의 몸이 공을 가린다 |
+| 카메라 파일의 받기 | `camera.js` `load()` | `way.js` 는 `goalseq.js` 와 함께 경기가 시작되기 전에 `again()` 으로 받는다(타이틀의 예산에 들지 않는다). 못 받으면 `_wayMod` 가 `null` 이고 필살 슛은 보통 시점으로 보인다. `tools/onefile.mjs` 는 따옴표 안의 경로를 모으므로 한 파일 판에도 들어간다 |
+| 결과와 다시 보기 넘기기 | `sim/input.js` `SKIP_BITS` → `match.spx.show.tap` · `c.data.tap`, `specials/saveview.js` | 조작 방식이 바꾸기 전의 누름을 적는다(축구 방식은 A · B 를 바꾸기와 태클로 풀어 `hold` 가 0 이다). `skipAfter` 틱부터 새로 누른 것만 듣는다. 다시 보기를 넘긴 누름으로 우리 골키퍼가 공을 던지지 않는다 |
+| 누가 카메라를 갖는가 | `camera/director.js` `onSpecial` · `onDuel` | 필살 슛이 나온 뒤에는 다른 필살기가 빼앗지 못한다. 차기 전에 끊기면(`special{end}`) 돌려준다. 필드의 맞대결은 `duel{start}` 에서 다가가고 `spx.show` 가 끝나면 돌려준다 |
+| 카메라가 보는 공 | `camera.js` `_stepWay` | `chars` 가 먼저 sync 한 그려진 공. 8 m 넘게 다르거나 숨은 공이면 sim 의 자리 |
+| 공 | `gfx/chars.js` `_smoothBall`(BALL_SNAP.judged) · `_ballBehind` · `_ballClear`, `chars/ball.js` `seeThrough` · `rim` · `ghost` | 판정 때 0.55초에 걸쳐 미끄러진다. 선수가 가리면 맨 앞에 그린다. 거대한 공이 골키퍼를 덮으면 0.4 로 비친다 |
+| 길 | `gfx/fx/flightpath.js` `HELD` · `TRAIL_OUT` · `STAR_PX` | 만남부터 얇은 줄로 남아 결과까지 간다. 공의 별은 46 px 까지. 만난 뒤에는 알갱이를 새로 떨구지 않는다. 꼬리는 공에 붙지 않고 0.9 m 에 걸쳐 진해진다(`HEAD_GAP`) |
+| 만남과 판정 | `gfx/fx/index.js` `MEET` · `_meetWatch`, 입자 묶음의 `hurry(sec)` | 한 방은 `clash{start}.split` 틱 뒤에 한 번. `hurry` 는 느린 세계와 상관없이 실제 초 안에 끝낸다. 연타로 밀린 골키퍼와 공은 판정 뒤에 천천히 돌아온다(`fx/wake.js` `lean`): 한 프레임에 되돌리면 공이 0.25 m 튄다 |
+| 벽과 소환물 | `gfx/fx/ents.js` `SAVE_WALL_BACK` · `_wallWant` · `_shipWant`, `defensefx.js` `LOOK.clear` | 세이브의 벽은 골키퍼 뒤 1.7 m. 골키퍼나 공을 가리면 0.13, 결과가 나면 0. 공을 뒤쫓는 용과 독수리는 만남부터 사라진다 |
+| 띠와 반반 그림 | `ui/cutin_frame.js` `_bandEdge` | 띠는 공이 없는 쪽 가장자리. 상대가 차는 동작을 하는 동안은 위쪽 |
+| 글자 | `ui/cuelook.js` · `ui/tiers.js` · `ui/notices.js` · `data/text_notices.js` | 판정 한 마디는 한 자리. `duel{start}.split > 0` 이면 HUD 는 '맞대결!' 을 따로 쓰지 않는다(반반 그림이 '격돌!' 을 쓴다) |
+| 소리 | `audio/matchfx.js` `FLY` · `VERDICT` · `_flightEv` · `_meet` · `_watchFlight`, `sfx_match.js` `sp_rise` | 새 파일은 없다. `sp_rise` 만 새 합성음이고 길이는 `flight{start}.ticks` 에 맞춘다 |
+
+확인하는 법: `node tools/feelprobe.mjs --only flight`(실제 카메라로 투영), `node tools/simtest/flight_ticks.mjs`(틱).

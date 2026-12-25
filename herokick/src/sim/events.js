@@ -20,11 +20,14 @@
 //
 // PLAY3 사건 계약 (tools/simtest/PLAY3_SPEC.md 4.2). 최소 발신은 C0, 괄호 안 단계가 정확한 값을 채운다.
 //   specialResult{by, team, kind, id, archetype, element, ok, result, victim, x, y, z}   필살기 하나에 정확히 한 번 (specials/common.finish → SIM-3)
-//   flight{phase, by, id, archetype, element, ultimate, x, y, z, tx, ty, tz, scale}   필살 슛의 비행: start 발사 틱 · fast 골라인 5 m (SIM-3) ·
-//                      end 격돌 · 죽음. scale = 그때부터의 세계 빠르기 (specials/common.emitFlight)
+//   flight{phase, by, id, archetype, element, ultimate, x, y, z, tx, ty, tz, scale, ticks}   필살 슛의 비행: start 발사 틱 · end 격돌 · 죽음.
+//                      scale = 비행 가운데의 세계 빠르기, ticks = 만남까지의 실제 틱(start 에만) (specials/common.emitFlight)
+//   special{cutin}.len · band   경기를 멈추고 보여 주는 틱 · 멈추지 않고 가장자리 띠로 보여 주는 틱. 둘 다 0 이면 그림이 없다 (specials/request.pictureOf)
+//   clash{start}.split   len 의 앞쪽 가운데 두 영웅의 반반 그림이 서는 틱 (0 = 없음). match.clash.split 도 같다
+//   duel{stage, atk, def, atkId, defId, winner, len, split, x, z}   필살 돌파와 필살 수비의 맞대결: start 맞붙은 틱(winner null, split 은 clash 와 같은 뜻) · result 승부 (specials/duel.js)
 //   crossAim{by, to, x, z, ticks}   크로스를 찬 틱: 받을 선수(−1 = 빈 자리) · 떨어질 자리 · 닿기까지의 세계 틱 (actions.releaseCross → SIM-2)
 //   선택 칸(없어도 된다): tackle.how · deliberate · ang, steal.deliberate (+ how 'strike' · 'barge'), gkPrompt.lock, special{windup}.radius · range,
-//                      specialDenied.reason 'range'
+//                      specialDenied.reason 'range' · 'calm'(앞 필살기를 다 보기 전)
 //
 // 연결은 경기 객체를 열쇠로 하는 WeakMap 이다 — 경기 상태가 아니고(직렬화되지 않는다) 경기마다 갈라지므로
 // 한 프로세스에서 여러 경기를 번갈아 돌려도 섞이지 않는다 (8.3절 7번).

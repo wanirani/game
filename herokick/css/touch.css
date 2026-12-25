@@ -113,6 +113,7 @@
 .tp-btn.tp-off { --tp-ring: rgba(255, 255, 255, .3); --tp-word: #c8ccd8; --tp-on: #c8ccd8; }
 .tp-btn-b.tp-off .tp-btn-face { background: var(--tp-pane); }
 .tp-btn.tp-dim { opacity: .3; }
+.tp-root.tp-mashing .tp-stick { opacity: .2; }                             /* 격돌의 연타: 누를 단추 하나만 또렷하게 */
 .tp-btn.tp-gone { display: none; }
 
 /* 필살기: 기력 칸 셋. 쓸 수 있으면 금빛 테와 금빛 글자, 켜지는 순간 한 번 커진다 */

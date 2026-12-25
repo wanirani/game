@@ -131,9 +131,9 @@ const EVENT_SPEC = {
   special: `phase:e:${en(SPECIAL_PHASES)} id:str by:pid+ team:team kind:e:${en(KINDS)} archetype:str element:e:${en(ELEMENTS)} ultimate:bool summon:str? launch:e:${en(LAUNCHES)}? guard:e:${en(GUARDS)}? impact:e:${en(IMPACTS)}? camera:e:${en(CAMERAS)}?`,
   specialDenied: `by:pid+ kind:e:${en(KINDS)}? reason:e:${en(DENY_REASONS)}`,
   summon: `by:pid+ specialId:str summon:str stage:e:appear|act|leave ${XYZ} yaw:num ent:int`,
-  duel: 'atk:pid+ def:pid+ atkId:str defId:str winner:e:atk|def x:num z:num',
+  duel: 'stage:e:start|result atk:pid+ def:pid+ atkId:str defId:str winner:e:atk|def? len:int+ split:int+ x:num z:num',
   gkPrompt: `stage:e:show|press|expire team:team gk:pid+ kind:e:special|normal by:pid ideal:int grade:e:${en(PROMPT_GRADES)}? lock:bool?`,
-  clash: `stage:e:start|result shooter:pid+ gk:pid+ shotId:str saveId:str? struggle:bool len:int+ result:e:${en(CLASH_RESULTS)}? delta:num? mash:pair? ${XYZ} cls:cls`,
+  clash: `stage:e:start|result shooter:pid+ gk:pid+ shotId:str saveId:str? struggle:bool len:int+ split:int+? result:e:${en(CLASH_RESULTS)}? delta:num? mash:pair? ${XYZ} cls:cls`,
   clashMash: 'side:e:atk|def count:int+ bar:num',
   entSpawn: `ent:int+ type:str owner:pid team:team specialId:str? element:str? summon:str? ${XYZ} yaw:num`,
   entEnd: `ent:int+ type:str reason:e:expire|broken|cancel|done ${XYZ}`,
@@ -153,13 +153,13 @@ const EVENT_SPEC = {
   beat: 'by:pid+ victim:pid+ how:str',
   // PLAY3 4.2
   specialResult: `by:pid+ team:team kind:e:${en(KINDS)} id:str archetype:str element:e:${en(ELEMENTS)} ok:bool result:e:${en(SPECIAL_RESULTS)} victim:pid ${XYZ}`,
-  flight: `phase:e:${en(FLIGHT_PHASES)} by:pid+ id:str archetype:str element:e:${en(ELEMENTS)} ultimate:bool ${XYZ} tx:num ty:num tz:num scale:num`,
+  flight: `phase:e:${en(FLIGHT_PHASES)} by:pid+ id:str archetype:str element:e:${en(ELEMENTS)} ultimate:bool ${XYZ} tx:num ty:num tz:num scale:num ticks:int+`,
   crossAim: 'by:pid+ to:pid x:num z:num ticks:int+',
 };
 
 // special 의 phase 별로 덧붙는 칸 (9.6절의 둘째 표)
 const SPECIAL_PHASE_SPEC = {
-  cutin: 'len:int+ first:bool order:int+ chainLen:int+',
+  cutin: 'len:int+ band:int+ first:bool order:int+ chainLen:int+',
   windup: 'ticks:num+ slow:num+ tx:num ty:num tz:num radius:num? range:num?',
   release: `${XYZ} dx:num dz:num power:num cls:cls`,
   impact: `what:e:player|wall|ground|gk|ball victims:ints ${XYZ} powerLeft:num`,
@@ -168,7 +168,7 @@ const SPECIAL_PHASE_SPEC = {
 
 // 빠져도 되는 칸: 그 자리가 아니면 붙지 않는 것 (9.6 clash · 9.8 hazard · 9.8 해저드의 hit)
 const OPTIONAL_FIELDS = {
-  clash: new Set(['result', 'delta', 'cls', 'mash']),
+  clash: new Set(['result', 'delta', 'cls', 'mash', 'split']),
   hazard: new Set(['cls']),
   hit: new Set(['cls']),
   // PLAY3 4.2 의 선택 칸: 아는 자리에서만 붙인다
@@ -824,6 +824,7 @@ function checkPromptClash(K, m) {
     K.strOrNull('clash.saveId', c.saveId);
     K.int('clash.t', c.t, 0);
     K.int('clash.len', c.len, 0);
+    K.int('clash.split', c.split, 0);
     if (K.arr('clash.mash', c.mash, 2)) { K.int('clash.mash[0]', c.mash[0], 0, max); K.int('clash.mash[1]', c.mash[1], 0, max); }
     K.range('clash.bar', c.bar, -1, 1);
     if (c.result !== null) K.oneOf('clash.result', c.result, CLASH_RESULTS);

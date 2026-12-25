@@ -19,7 +19,7 @@ import {
   SP, L, W, PR, dirOf, emitSpecial, finish, spawnEnt, endEnt, entById, specialHit, isOpponent, segDist, setSummonEnt,
   summonEvent, endSummon, clampPlayer, impact,
 } from './common.js';
-import { resolveDuel, dueled, DUEL_DEFENSE } from './duel.js';
+import { startDuel, dueled, DUEL_DEFENSE } from './duel.js';
 
 const DR = SP.dribble;
 const DEF = SP.defense;
@@ -316,7 +316,7 @@ function dismount(match, R, p, how) {
   }
 }
 
-/** 방벽 · 범위 수비와 닿으면 힘겨루기 (GDD 9.6). */
+/** 방벽 · 범위 수비와 닿으면 힘겨루기 (GDD 9.6). 한 틱에 하나만: 승부는 연출 정지가 끝날 때 난다. */
 function wallsAndDuels(match, R, p) {
   for (const e of match.ents) {
     if (e.type !== 'wall' || e.team === R.team || dueled(R, `e${e.id}`)) continue;
@@ -325,15 +325,15 @@ function wallsAndDuels(match, R, p) {
     const dw = (p.x - e.x) * fz - (p.z - e.z) * fx;
     if (Math.abs(dn) > e.sz / 2 + PR + 0.1 || Math.abs(dw) > e.sx / 2 + PR) continue;
     // 방벽은 개체로 겨룬다 (기록이 끝난 뒤에도 서 있다 — 이기면 방벽만 부서지고 시전자는 맞지 않는다)
-    resolveDuel(match, R, null, e);
-    if (R.phase === 'done') return;
+    startDuel(match, R, null, e);
+    return;
   }
   for (const D of match.spx.live.slice()) {
     if (D.kind !== 'defense' || D.team === R.team || D.phase !== 'active' || !DUEL_DEFENSE.includes(D.arch) || D.arch === 'wall') continue;
     if (dueled(R, `r${D.rid}`)) continue;
     if (!defenseTouches(match, D, p)) continue;
-    resolveDuel(match, R, D, null);
-    if (R.phase === 'done') return;
+    startDuel(match, R, D, null);
+    return;
   }
 }
 

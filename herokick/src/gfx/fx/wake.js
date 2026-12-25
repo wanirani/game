@@ -68,13 +68,19 @@ export function createWake(fx) {
     }
   }
 
-  /** 연타 격돌: 앞선 쪽으로 골키퍼와 공이 조금씩 밀린다 (그림만 — 결과는 sim 이 연타 수로 정한다) */
-  let sway = 0;
+  /**
+   * 연타 격돌: 앞선 쪽으로 골키퍼와 공이 조금씩 밀린다 (그림만 — 결과는 sim 이 연타 수로 정한다).
+   * 판정이 나도 밀린 자리를 한 프레임에 되돌리지 않는다: 가장 눈여겨보는 순간에 공이 0.25 m 튀었다. SWAY_OUT 의 빠르기로 천천히 푼다
+   */
+  const SWAY_OUT = 6;
+  let sway = 0, swayGk = -1;
   function lean(rdt, m) {
     const c = m.clash, live = !!(c && c.stage === 'struggle'), chars = fx.ctx.chars;
-    sway += ((live ? c.bar || 0 : 0) - sway) * Math.min(1, rdt * 14);
-    if (!live || !W.struggle || Math.abs(sway) < 0.01) return;
-    const a = chars && chars.actors && chars.actors[c.gk], gk = m.players[c.gk];
+    if (live) swayGk = c.gk;
+    sway += ((live ? c.bar || 0 : 0) - sway) * Math.min(1, rdt * (live ? 14 : SWAY_OUT));
+    if (swayGk < 0 || !W.struggle) return;
+    if (Math.abs(sway) < 0.01) { if (!live) { sway = 0; swayGk = -1; } return; }
+    const a = chars && chars.actors && chars.actors[swayGk], gk = m.players[swayGk];
     if (!a || !a.root || !gk) return;
     const d = -m.teams[gk.team].dir * sway * W.struggle;      // + = 쏜 쪽이 앞선다 → 골문 쪽으로
     a.root.position.x += d;
@@ -119,7 +125,7 @@ export function createWake(fx) {
       if (view && view.hitSquash) view.hitSquash('glove', { vx: bvx, vy: 0, vz: bvz });
       fx.decals.skid(id, ev.x, ev.z, back.dx, back.dz);
     },
-    reset() { for (const r of rows) r.id = -1; line.on = false; for (const q of arcs) q.id = -1; back.id = -1; sway = 0; },
+    reset() { for (const r of rows) r.id = -1; line.on = false; for (const q of arcs) q.id = -1; back.id = -1; sway = 0; swayGk = -1; },
     update(wdt, m, alpha, cam, now, rdt = wdt) {
       if (m) {
         if (m.ball.mode === 'free' || m.ball.mode === 'special') { if (Math.hypot(m.ball.vx, m.ball.vz) > 4) { bvx = m.ball.vx; bvz = m.ball.vz; } }

@@ -179,6 +179,12 @@ export function specialReady(match, p, wantUlt) {
   return can && can.ok ? kind : null;
 }
 
+/** 앞 필살기 때문에 잠깐만(ticks 안에) 더 기다리면 이 필살기를 쓸 수 있는가 (specials/request.js 의 쉬는 틱). */
+export function specialSoon(match, p, kind, ticks) {
+  const can = modsOf(match).specials.canUseSpecial(match, p, kind);
+  return !!can && can.reason === 'calm' && can.wait <= ticks;
+}
+
 // ── 기하 ───────────────────────────────────────────────────────────────────────
 
 export function dist(ax, az, bx, bz) {

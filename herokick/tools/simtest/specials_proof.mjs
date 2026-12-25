@@ -359,13 +359,13 @@ console.log('\nC  「트로이 목마의 선물」 trojan_horse_gift — vanish 
     const Rp = { x: dir * (L - 5.5), z: fake * 0.5 };
     const vB = Math.min(38 + 0.10 * 72, FLT.cap);
     const HID = 10 + FLT.hidden;                          // 흐려짐 10 + 숨음
-    let t = 0; let maxVis = 0; let hidOk = true; let maxFin = 0; let nVis = 0; let nHid = 0; let nFin = 0; let firstFin = null;
+    let t = 0; let maxVis = 0; let hidOk = true; let maxFin = 0; let nVis = 0; let nHid = 0; let wHid = 0; let nFin = 0; let firstFin = null;
     for (let i = rel._row + 1; i < cs._row; i++) {
       const r = T.rows[i];
       t += r.ball.ts;
       const hidExp = t >= tVis + 10 && t < tVis + HID;
       if (r.ball.hidden !== hidExp) hidOk = false;
-      if (hidExp) nHid++;
+      if (hidExp) { nHid++; wHid += r.ball.ts; }
       if (t < tVis) {
         const k = t / tVis;
         maxVis = Math.max(maxVis, Math.hypot(r.ball.x - lerp(p0.x, vEnd.x, k), r.ball.z - lerp(p0.z, vEnd.z, k)));
@@ -381,7 +381,7 @@ console.log('\nC  「트로이 목마의 선물」 trojan_horse_gift — vanish 
       }
     }
     check(`보이는 구간: 가짜 목표 z = ${fake} 쪽으로 max(0.3·d, 4 m) = ${f3(visLen)} m, 속도 30 m/s`, nVis > 0 && maxVis < 1e-6, `${nVis} 틱, 최대 오차 ${maxVis.toExponential(2)} m`);
-    check(`사라짐 10 틱 → 숨음 ${FLT.hidden} 틱: ball.hidden 이 정확히 비행 시간 [tVis + 10, tVis + ${HID}) 에만 켜진다`, hidOk && nHid >= FLT.hidden - 1 && nHid <= FLT.hidden + 1, `숨은 틱 ${nHid}`);
+    check(`사라짐 10 틱 → 숨음 ${FLT.hidden} 틱: ball.hidden 이 정확히 비행 시간 [tVis + 10, tVis + ${HID}) 에만 켜진다`, hidOk && Math.abs(wHid - FLT.hidden) <= 1, `숨은 세계 시간 ${f3(wHid)}틱 (실제 ${nHid}틱)`);      // PLAY3 2.7: 숨은 동안에도 세계가 느려서 실제 틱으로 세면 더 길다
     check(`나타나는 점: 골라인 5.5 m 앞 (x′ ${L - 5.5}), z = 가짜 z × 0.5 = ${fake * 0.5} 에서 T 까지 직선, 속도 38 + 0.1·72 를 상한으로 = ${f3(vB)} m/s`,
       nFin > 0 && maxFin < 1e-6, firstFin ? `처음 보인 틱 (${f3(firstFin.x)}, ${f3(firstFin.z)}), ${nFin} 틱, 최대 오차 ${maxFin.toExponential(2)} m` : '마지막 구간 없음');
     check(`임팩트 사건의 impact = 'freeze' (choreo.impact), 판정면에서 what = gk`, rel.impact === 'freeze' && impGk.impact === 'freeze' && impGk.tick === cs.tick);
@@ -432,9 +432,10 @@ console.log('\nD  「영원한 피라미드」 eternal_pyramid — save:time (cu
     seen[kind] = true;
     console.log(`  · 상대 ${away}: ${cs.shotId} 대 eternal_pyramid`);
     const shotCut = T.find((e) => e.type === 'special' && e.id === cs.shotId && e.phase === 'cutin');
-    check(`양쪽 컷인이 차례로: 슛 컷인 ${CUTIN.shot.first} → (준비 · 비행) → 세이브 컷인 ${CUTIN.save.first} → 연타 격돌 ${BALANCE.special.clash.struggleTicks} (10.3 · PLAY3 2.7)`,
-      !!shotCut && !!cutS && shotCut.len === CUTIN.shot.first && shotCut.tick < cutS.tick && cutS.tick < cs.tick && cutS.len === CUTIN.save.first && cs.struggle === true && cs.len === BALANCE.special.clash.struggleTicks,
-      `컷인 ${shotCut && shotCut.tick} / ${cutS && cutS.tick}, 격돌 ${cs.tick} len ${cs.len}`);
+    // PLAY3 2.7: 세이브는 비행을 끊지 않고 띠로만 알리고, 두 영웅의 그림은 만나는 순간에 선다 (전에는 비행 중에 세이브 컷인 24)
+    check(`비행을 끊지 않는다: 슛 컷인 ${CUTIN.shot.first} → 준비 · 비행(세이브는 띠) → 반반 그림 ${FLT.split.normal} + 연타 격돌 ${BALANCE.special.clash.struggleTicks} (10.3 · PLAY3 2.7)`,
+      !!shotCut && !!cutS && shotCut.len === CUTIN.shot.first && shotCut.tick < cutS.tick && cutS.tick < cs.tick && cutS.len === 0 && cutS.band >= CUTIN.bandMin && cs.struggle === true && cs.split === FLT.split.normal && cs.len === FLT.split.normal + BALANCE.special.clash.struggleTicks,
+      `컷인 ${shotCut && shotCut.tick} / 띠 ${cutS && cutS.tick} (${cutS && cutS.band}틱), 격돌 ${cs.tick} len ${cs.len}`);
     const gk = T.m.players[cs.gk];
     const G = 72 + 2 * (gk.stats.defense - 5) + TIMING[S.grade] + P.mash[1] + P.noise;   // 위치 · 역동작 · 읽기 무시, 상성 없음 (9.8)
     const Sc = R.data.clash.S;
@@ -453,8 +454,11 @@ console.log('\nD  「영원한 피라미드」 eternal_pyramid — save:time (cu
         !!r0.cine && r0.cine.kind === 'timestop' && r0.cine.len === 45 && stops.length === 45 && stops.every((r) => r.simTick === r0.simTick),
         `정지 ${stops.length} 틱`);
       const er = T.rows[endRow];
-      check('정지가 끝나는 틱: save{kind:special} · catch{from:special}, 슛 end = catch, 세이브 end = done, 골키퍼가 공을 든다 (gkHold)',
-        !!endEvs.find((e) => e.type === 'save' && e.gk === cs.gk && e.kind === 'special') && !!endEvs.find((e) => e.type === 'catch' && e.gk === cs.gk)
+      // PLAY3 2.7: '막아냈다' 는 판정이 난 틱에 말한다 (전에는 45틱의 시간 정지가 끝난 뒤라 결과 글자가 늦었다)
+      check('판정이 난 틱: save{kind:special} 과 두 필살기의 specialResult 가 바로 나온다',
+        r0.evs.some((e) => e.type === 'save' && e.gk === cs.gk && e.kind === 'special') && r0.evs.filter((e) => e.type === 'specialResult').length === 2 && !endEvs.some((e) => e.type === 'save' || e.type === 'specialResult'));
+      check('정지가 끝나는 틱: catch{from:special}, 슛 end = catch, 세이브 end = done, 골키퍼가 공을 든다 (gkHold)',
+        !!endEvs.find((e) => e.type === 'catch' && e.gk === cs.gk)
         && shotEnd && shotEnd.reason === 'catch' && saveEnd && saveEnd.reason === 'done' && er.ball.owner === cs.gk && er.pl[cs.gk].state === 'gkHold');
       check('골키퍼는 정지 속을 걸어 공 앞까지 간다 (공과 0.6 m 안)', Math.hypot(er.pl[cs.gk].x - cs.x, er.pl[cs.gk].z - cs.z) < 0.6,
         `골키퍼 (${f3(er.pl[cs.gk].x)}, ${f3(er.pl[cs.gk].z)}), 공 (${f3(cs.x)}, ${f3(cs.z)})`);
@@ -655,32 +659,59 @@ console.log('\nF  필살 수비 규칙 (PLAY3 2.8)');
 console.log('\nG  슈퍼세이브 뒤의 다시 보기 창 (options.saveReplay, specials/saveview.js)');
 {
   const V = BALANCE.special.saveReplay;
-  const run = (options, pressAt) => {
-    const m = sim.createMatch({ home: 'kor', away: 'fra', seed: 5, debug: true, humans: [{ team: 0, device: 'script' }], options });
+  const run = (options, pressAt, key = 'a', scheme = undefined, side = 5, hold = 1) => {
+    const m = sim.createMatch({ home: 'kor', away: 'fra', seed: 5, debug: true, humans: [{ team: 0, device: 'script' }], options, ...(scheme ? { controlScheme: scheme } : {}) });
     const N = sim.neutralInput();
     for (let i = 0; i < 900 && m.phase !== 'play'; i++) sim.step(m, [{ ...N, a: i % 30 === 0 }]);
     for (let i = 0; i < 5; i++) sim.step(m, [N]);
-    const gk = m.players[5];
+    const gk = m.players[side]; const inward = side === 5 ? m.teams[1].dir : m.teams[0].dir;
     // 골키퍼 앞에 천천히 구르는 공 → 스스로 잡는다
     for (const p of m.players) if (p !== gk) sim.debugScenario(m, { type: 'place', player: p.id, x: (p.team === 0 ? -1 : 1) * (4 + p.id), z: p.id % 2 ? 9 : -9, yaw: 0 });
-    sim.debugScenario(m, { type: 'ball', x: gk.x - 3 * m.teams[1].dir * -1, y: 0.11, z: gk.z, vx: -4 * m.teams[1].dir, vy: 0, vz: 0 });
+    sim.debugScenario(m, { type: 'ball', x: gk.x + 3 * inward, y: 0.11, z: gk.z, vx: -4 * inward, vy: 0, vz: 0 });
     for (let i = 0; i < 200 && gk.state !== 'gkHold'; i++) sim.step(m, [N]);
     const held = gk.state;
     m.core.superSave = { gk: gk.id, tick: m.tick, simTick: m.simTick };
-    let from = -1; let n = 0; let st0 = 0; let st1 = 0; const t0 = m.simTick;
+    let from = -1; let n = 0; let st0 = 0; let st1 = 0; const t0 = m.simTick; let req = null; let left = 0;
     for (let i = 0; i < 400; i++) {
       const open = !!m.cine && m.cine.kind === 'replay';
-      sim.step(m, [{ ...N, a: open && m.cine.t + 1 === pressAt }]);
+      if (open && m.cine.t + 1 === pressAt) left = hold;
+      sim.step(m, [{ ...N, [key]: left > 0 }]); if (left > 0) left--;
+      if (open || (m.cine && m.cine.kind === 'replay')) req = req || m.core.gkReq[0];
       if (m.cine && m.cine.kind === 'replay' && m.cine.t > 0) { if (from < 0) { from = m.simTick - t0; st0 = m.simTick; } n++; st1 = m.simTick; }
     }
-    return { held, from, n, still: st0 === st1 };
+    return { held, from, n, still: st0 === st1, req };
   };
   const on = run({ saveReplay: true }, -1);
-  check(`켬: 골키퍼가 공을 잡고 있으면 ${V.waitTicks}틱 뒤 ${V.ticks}틱의 창, 그동안 세계는 멈춘다`, on.held === 'gkHold' && on.from >= V.waitTicks && on.from <= V.waitTicks + 1 && on.n === V.ticks && on.still, JSON.stringify(on));
+  check(`켬: 골키퍼가 공을 잡고 있으면 ${V.waitTicks}틱 뒤 ${V.ticks}틱의 창, 그동안 세계는 멈춘다`, on.held === 'gkHold' && on.from >= V.waitTicks && on.from <= V.waitTicks + 1 && on.n === V.ticks && on.still, JSON.stringify({ ...on, req: undefined }));
   const sk = run({ saveReplay: true }, V.skipAfter + 5);
   check(`${V.skipAfter}틱 뒤에 버튼을 누르면 끝난다`, sk.n === V.skipAfter + 5, `${sk.n} 틱`);
+  // 날것의 누름으로 센다: 축구게임식은 A · B 를 선수 바꾸기 · 타격 · 골키퍼의 던지기로 풀어 써서 선수의 hold 에 남지 않는다. 그 누름이 우리 골키퍼의 던지기 · 차기로 새지도 않는다
+  for (const scheme of ['football', 'classic']) for (const side of [5, 0]) for (const key of ['a', 'b', 'c', 's']) {
+    const at = V.skipAfter + 5; const r = run({ saveReplay: true }, at, key, scheme, side); const early = run({ saveReplay: true }, V.skipAfter - 10, key, scheme, side, 40);
+    check(`${scheme} · ${side ? '상대' : '우리'} 골키퍼 · ${key.toUpperCase()}: 누르면 끝나고, 일찍 눌러 쥐고 있으면 끝나지 않는다`, r.held === 'gkHold' && r.n === at && !r.req && early.n === V.ticks && !early.req, `${r.n} · ${early.n} 틱${r.req || early.req ? ' · 골키퍼 ' + (r.req || early.req) : ''}`);
+  }
   const off = run({}, -1);
   check('기본(끔): 창이 없다', off.n === 0);
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+console.log('\nH  0:00 뒤의 연장 (rules.tickClock)');
+{
+  // 한 틱이라도 달라지면 필살기가 없는 도전 모드의 경기까지 달라진다 (2026-12-25 에 한 틱 짧아진 것을 여기서 막는다)
+  const X = BALANCE.match.buzzer.maxExtendTicks;
+  const m = sim.createMatch({ home: 'kor', away: 'fra', seed: 5, debug: true, humans: [{ team: 0, device: 'script' }], options: {} });
+  const N = sim.neutralInput();
+  for (let i = 0; i < 900 && m.phase !== 'play'; i++) sim.step(m, [{ ...N, a: i % 30 === 0 }]);
+  sim.debugScenario(m, { type: 'ball', x: 0, y: 6, z: 0, vx: 0, vy: 0, vz: 0 }); sim.step(m, [N]);
+  m.clock.ticks = m.clock.limit - 1; let from = -1;
+  for (let i = 0; i < 1200 && m.phase === 'play'; i++) {
+    Object.assign(m.ball, { x: 0, y: 6, z: 0, vx: 0, vy: 0, vz: 0 });       // 떠 있는 슛: 아무도 닿지 않는다
+    m.ball.shot = { by: 2, team: 0, kind: 'normal', charge: 0, perfect: false, over: false, speed: 10, onTarget: false, tick: m.simTick, after: 0, curved: false, style: null, knuckle: false, wobble: 0 };
+    sim.step(m, [N]);
+    if (from < 0 && m.events.some((e) => e.type === 'clock' && e.kind === 'buzzer')) from = m.tick;
+  }
+  const plain = m.tick - from;
+  check(`날아가는 공이 있으면 ${X}틱까지 잇는다`, plain === X, `${plain} 틱`);
 }
 
 console.log(`\n${fail === 0 ? 'PASS' : 'FAIL'}  ${pass} 통과 / ${fail} 실패`);

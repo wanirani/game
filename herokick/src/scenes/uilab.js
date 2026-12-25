@@ -402,14 +402,15 @@ function createSession(ctx) {
     const pl = m.players.find((x) => x.heroId === c.heroId);
     if (!pl) return false;
     if (c.kind === 'short') m.cfg.options.cutin = 'short';
-    if (c.kind === 'clash') {   // 날아오는 상대의 필살 슛 → 격돌 컷인
+    let meet = null;
+    if (c.kind === 'clash') {   // 상대의 필살 슛과 만났다 → 두 영웅의 반반 그림 (data/cutin_rule.js splitCard)
       const foe = m.players.find((x) => x.team !== pl.team && (data.heroSpecials(x.heroId) || {}).shot);
-      if (foe) m.ball.sp = { id: data.heroSpecials(foe.heroId).shot.id, by: foe.id };
+      if (foe) { m.ball.sp = { id: data.heroSpecials(foe.heroId).shot.id, by: foe.id }; meet = { id: m.ball.sp.id, by: foe.id }; }
     }
-    const len = c.kind === 'short' ? 20 : 90;
+    const len = c.kind === 'short' ? 30 : 90;
     m.cine = { kind: 'cutin', t: Math.max(1, Math.round(len * at)), len, specialId: sp.id, by: pl.id };
     if (typeof ui.cutin.load === 'function') await ui.cutin.load({ heroIds: m.players.map((x) => x.heroId) });   // 틀 · 그림을 받는다 (경기의 load 가 하는 일)
-    ui.cutin.show({ type: 'special', phase: 'cutin', id: sp.id, by: pl.id, kind: sp.kind, ultimate: sp.kind === 'ultimate', len }, m);
+    ui.cutin.show({ type: 'special', phase: 'cutin', id: sp.id, by: pl.id, kind: sp.kind, ultimate: sp.kind === 'ultimate', len, ...(meet ? { split: len, vs: meet } : {}) }, m);
     ui.cutin.sync(m, 1);
     s.cut = { m, cine: m.cine, len, tick0: m.tick };
     await frames(2);

@@ -105,13 +105,19 @@ export function teamX(team, x) {
   return x * dir;
 }
 
-function kiScale(match, team) {
+/** 필살기가 있는 선수인가 (도전 모드의 선수에게는 없다). */
+function canSpecial(p) { const s = p.d.sp; return !!s && !!(s.shot || s.ultimate || s.save || s.dribble || s.defense); }
+
+function kiScale(match, p) {
+  const team = p.team;
   const cfg = match.cfg;
   const diffs = BALANCE.ai.difficulty;
   const human = match.teams[team].human >= 0;
   const d = human ? diffs[cfg.difficulty[1 - team]].humanKiGainScale : diffs[cfg.difficulty[team]].kiGainScale;
   const deficit = clamp(match.score[1 - team] - match.score[team], 0, 3);
-  return cfg.options.kiSpeed * d * KI.comeback.scaleByDeficit[deficit];
+  let pace = canSpecial(p) ? BALANCE.special.kiGain[human ? 'human' : 'ai'][cfg.difficulty[human ? 1 - team : team]] : 1;
+  if (p.isGK && pace > 1) pace = 1;            // 늘려 주는 몫은 필드 영웅만. 골키퍼까지 늘리면 잘 찬 보통 슛을 필살 세이브로 더 자주 막는다
+  return cfg.options.kiSpeed * d * pace * KI.comeback.scaleByDeficit[deficit];
 }
 
 function setKi(match, p, value, delta, reason) {
@@ -125,7 +131,7 @@ function setKi(match, p, value, delta, reason) {
 export function addKi(match, p, amount, reason) {
   if (match.cfg.practice && match.cfg.practice.infiniteKi) { p.ki = KI.max; return; }
   if (!(amount > 0)) return;
-  const d = amount * kiScale(match, p.team);
+  const d = amount * kiScale(match, p);
   setKi(match, p, p.ki + d, d, reason);
 }
 

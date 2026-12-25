@@ -409,6 +409,11 @@ export function routeInputs(match, inputs) {
       const m = Math.hypot(cmd.mx, cmd.mz);
       if (m >= IN.aimNeutral) { c.aimX = cmd.mx / m; c.aimZ = cmd.mz / m; }
     }
+    // 필살기의 결과를 보여 주는 중: 새로 누른 단추를 적어 둔다 (건너뛰기 — specials/common.js 의 tickShow). 단추는 그대로 제 일도 한다
+    if ((pressed & SKIP_BITS) && match.spx && match.spx.show) match.spx.show.tap = true;
+    // 선방 다시 보기의 창(specials/saveview.js)도 날것의 누름으로 센다: 축구게임식의 A · B 는 선수의 hold 에 남지 않는다. 창 동안 우리 골키퍼의 던지기 · 차기로는 쓰지 않는다
+    const view = !!c && c.kind === 'replay';
+    if (view && (pressed & SKIP_BITS)) c.data.tap = true;
     // 3. 타이밍 버튼
     const pr = match.prompt;
     if (pr && pr.team === team && pr.pressed === -1 && (pressed & BITS.s)) {
@@ -423,7 +428,7 @@ export function routeInputs(match, inputs) {
     // 4. 우리 골키퍼가 공을 들었을 때: A 던지기 · B 길게 차기 (로빙 단추도 길게 차기)
     const gk = match.players[team * 5];
     let used = 0;
-    if (gk.state === 'gkHold') {
+    if (gk.state === 'gkHold' && !view) {
       if (pressed & BITS.a) { core.gkReq[team] = 'throw'; cmd.a = false; used = BITS.a; }
       else if (pressed & BITS.b) { core.gkReq[team] = 'punt'; cmd.b = false; used = BITS.b; }
       else if (pressed & BITS.lob) { core.gkReq[team] = 'punt'; used = BITS.lob; }
@@ -471,6 +476,8 @@ export function routeInputs(match, inputs) {
     // 격돌 정지의 연타(쏜 쪽 A · 골키퍼 쪽 S)는 specials 가 hold 로 센다. 선입력으로는 쌓지 않는다 —
     // 쌓으면 격돌이 끝난 틱에 마지막 연타가 조종 선수의 패스 · 필살기로 새어 나간다(기력을 모르는 새 쓴다).
     if (c && c.kind === 'clash') { q.buf.a = 0; q.buf.s = 0; }
+    // 우리 팀의 컷인을 보는 동안 누른 필살기는 맡아 두지 않는다 (컷인이 끝난 틱에 거절 글만 뜬다). 상대의 컷인에 맞서는 누름은 남긴다
+    if (c && c.kind === 'cutin' && c.team === team) { q.buf.s = 0; q.buf.ult = 0; }
     const plq = core.pl[q.id];
     holdRequest(match, q, plq, q.prev & ~before, growQ);
     const charging = q.state === 'charge' && q.sub === 'shot';

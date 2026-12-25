@@ -3,7 +3,10 @@
 // 필살기 하나의 진행은 match.spx.live 의 기록(Rec) 하나다. 모두 수 · 문자열 · 배열 · 평범한 객체라 JSON 그대로 옮겨진다.
 //
 //   match.spx = { req: Req[], live: Rec[], seq: int, order: int, launchRid: int, normalShot: int, clashClear: int, lock: Lock|null,
-//                 nEta: number, nZ: number, boost: { by, scale, until }|null, duty: Duty[], defSlow: [int, int] }
+//                 nEta: number, nZ: number, boost: { by, scale, until }|null, duty: Duty[], defSlow: [int, int],
+//                 calm: { at: int, own: [int, int] }, show: { from: int, until: int, press: int }|null }
+//   calm = 마지막 필살기가 끝난 세계 틱 (아무나 · 팀마다). 다음 것을 쓰기까지 쉰다 (request.js)
+//   show = 결과를 보여 주는 중 (showResult · tickShow)
 //   Req = { by, kind, id, cost, charge, aimX, aimZ, shotRid, grade, internal }
 //   Duty = 서 있는 방벽이 낼 결과 { ent, by, team, kind, id, arch, element, t, data } (defense.js)
 //   Rec = { rid, id, kind, arch, element, ult, summon, by, team, cost, launch, guard, impact, camera,
@@ -15,7 +18,7 @@
 import { BALANCE, getSpecial } from '../../data/index.js';
 import { clamp } from '../../core/math.js';
 import { emit } from '../events.js';
-import { clearSlow, requestSlow, SLOW_TAG } from '../time.js';
+import { clearSlow, requestSlow, requestHold, slowSoon, SLOW_TAG } from '../time.js';
 import { applyHit } from '../combat.js';
 import { setState } from '../players.js';
 import { costOf } from './cost.js';
@@ -41,8 +44,12 @@ export function specialIdOf(p, kind) {
 }
 
 export function initState(match) {
-  match.spx = { req: [], live: [], seq: 1, order: 0, launchRid: -1, normalShot: -1, clashClear: -1, lock: null, nEta: 0, nZ: 0, boost: null, duty: [], defSlow: [-SP.slowGap, -SP.slowGap] };
+  match.spx = { req: [], live: [], seq: 1, order: 0, launchRid: -1, normalShot: -1, clashClear: -1, lock: null, nEta: 0, nZ: 0, boost: null, duty: [], defSlow: [-SP.slowGap, -SP.slowGap], calm: null, show: null };
+  clearCalm(match);
 }
+
+/** 쉬는 시간을 지운다: 경기를 시작할 때와 play 를 떠날 때 (골 장면의 길이는 화면이 있을 때와 없을 때가 다르므로 넘겨서 세지 않는다). */
+export function clearCalm(match) { match.spx.calm = { at: -1e6, own: [-1e6, -1e6] }; }
 
 /** GDD 11.6: 사람 팀은 '보통', AI 팀은 고른 난이도. */
 export function diffOf(match, team) {
@@ -97,10 +104,10 @@ export function impact(match, R, what, victims, x, y, z, powerLeft) {
 }
 
 /**
- * 필살 슛 비행의 구간 (PLAY3 4.2): start = 발사 틱, fast = 골라인 5 m, end = 격돌 · 죽음 (공이 멈추거나 튀는 틱의 자리).
- * (tx, ty, tz) = 겨냥한 점, scale = 그때부터의 세계 빠르기. end 는 start 하나에 한 번 — 늦어도 finish 가 낸다.
+ * 필살 슛 비행의 구간 (PLAY3 4.2): start = 발사 틱, end = 격돌 · 죽음 (공이 멈추거나 튀는 틱의 자리).
+ * (tx, ty, tz) = 겨냥한 점, scale = 비행 가운데의 세계 빠르기, ticks = 만남까지의 실제 틱(start 에만, end 는 0). end 는 start 하나에 한 번 — 늦어도 finish 가 낸다.
  */
-export function emitFlight(match, R, phase, scale) {
+export function emitFlight(match, R, phase, scale, ticks = 0) {
   const b = match.ball;
   if (phase === 'start') { const T = b.sp.target; R.data.fly = [T.x, T.y, T.z]; }
   const T = R.data.fly;
@@ -108,8 +115,55 @@ export function emitFlight(match, R, phase, scale) {
   if (phase === 'end') R.data.fly = null;
   emit(match, 'flight', {
     phase, by: R.by, id: R.id, archetype: R.arch, element: R.element, ultimate: R.ult,
-    x: b.x, y: b.y, z: b.z, tx: T[0], ty: T[1], tz: T[2], scale,
+    x: b.x, y: b.y, z: b.z, tx: T[0], ty: T[1], tz: T[2], scale, ticks,
   });
+}
+
+// ── 결과를 보여 주는 시간 (PLAY3 2.7) ─────────────────────────────────────────
+
+const pickBy = (o, match) => (typeof o === 'number' ? o : o[match.cfg.options.flightSlow] ?? o.normal);
+
+/** 두 영웅의 반반 그림이 서는 틱: 두 필살기가 처음 만날 때만. 설정 '컷인' 끔이면 없고, 짧게이거나 '필살 슛 보여 주기' 짧게이면 짧다. */
+export function splitTicks(match, first) {
+  const o = match.cfg.options;
+  if (!first || o.cutin === 'off') return 0;
+  return o.cutin === 'short' ? SP.flight.split.short : pickBy(SP.flight.split, match);
+}
+
+/**
+ * 결과를 멈췄다가 아주 느리게 흘려 보여 준다. what = 'goal'(그물까지만 — 골 장면이 이어받는다) | 'save' | 'block' | 'open'(막을 사람이 없어 그대로 골: 멈추지 않는다).
+ * 연출 정지가 아니라 세계의 시간이다: 화면 없는 실행도 같은 틱을 지나고, 그동안 선수를 움직일 수 있다.
+ */
+export function showResult(match, what) {
+  const FL = SP.flight; const goal = what === 'goal' || what === 'open';
+  const n = goal ? FL.goalSlow : pickBy(FL.resultShow, match);
+  const k = what === 'block' ? FL.blockSlow : FL.resultSlow;
+  if (what !== 'open') requestHold(match, FL.resultStop);
+  slowSoon(match, k, SLOW_TAG.result);                   // 판정이 난 틱부터: 공이 한 틱만 제 속도로 튀어 나가지 않게
+  requestSlow(match, k, n, SLOW_TAG.result, -1);
+  match.spx.show = goal ? null : { from: match.simTick, until: match.simTick + n, press: -1e6, tap: false };
+}
+
+/** 결과를 보여 주는 시간을 끝낸다 (건너뜀 · 새 필살기). */
+export function endShow(match) {
+  if (!match.spx.show) return;
+  match.spx.show = null;
+  clearSlow(match, SLOW_TAG.result);
+}
+
+/**
+ * 결과는 충분히 보인 뒤(skipFrom)에 새로 누른 단추로 건너뛴다. 격돌의 연타가 이어지는 누름(앞의 누름에서 skipGap 안)은 세지 않는다.
+ * tap = 사람이 이 틱에 새로 누른 단추 (input.js 가 적는다). 선수의 hold 로는 셀 수 없다: 축구게임식은 A · B 를 선수 바꾸기 · 타격으로 풀어 쓴다.
+ */
+export function tickShow(match) {
+  const S = match.spx.show;
+  if (!S) return;
+  if (match.simTick >= S.until) { match.spx.show = null; return; }
+  if (!S.tap) return;
+  S.tap = false;
+  const run = match.simTick - S.press < SP.flight.skipGap;
+  S.press = match.simTick;
+  if (!run && match.simTick - S.from >= SP.flight.skipFrom) endShow(match);
 }
 
 // ── 결과 (PLAY3 4.2 specialResult) ────────────────────────────────────────────
@@ -142,8 +196,8 @@ function fallen(match, id) {
   return s === 'down' || s === 'launched' || s === 'getup';
 }
 
-/** 기록이 끝나는 틱에 아직 정해지지 않은 결과를 정한다. */
-function decideAtEnd(match, R, reason, x, y, z) {
+/** 기록이 끝나는 틱에 아직 정해지지 않은 결과를 정한다. 판정이 끝보다 먼저 난 것(시간을 멈추는 세이브)은 그 틱에 미리 부른다. */
+export function decideAtEnd(match, R, reason, x, y, z) {
   const D = R.data;
   if (D.res || D.duty) return;
   let ok = false; let result = 'expired';
@@ -284,6 +338,7 @@ export function finish(match, R, reason, x, y, z, opts = {}) {
   const i = spx.live.indexOf(R);
   if (i < 0) return;
   spx.live.splice(i, 1);
+  if (R.phase !== 'cutin' && R.phase !== 'queued') { spx.calm.at = match.simTick; if (R.kind !== 'save') spx.calm.own[R.team] = match.simTick; }   // 시작도 못 한 것은 쉬는 까닭이 아니다
   const cut = reason === 'interrupted' || reason === 'expired' || reason === 'duel';
   for (const id of R.ents) {
     const e = entById(match, id);

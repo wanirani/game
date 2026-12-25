@@ -38,6 +38,7 @@
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
+  transition: opacity .2s linear;      /* 물러날 때 (들어올 때는 nt-sp-in 이 맡는다) */
   --nt-k: 1;
 }
 .hud-tagged .nt-sp { top: calc(78 * var(--u)); }
@@ -46,8 +47,7 @@
 .nt-sp.nt-big { --nt-k: 1.36; }
 .nt-sp.nt-small { --nt-k: .64; }
 .nt-sp.nt-big.nt-small { --nt-k: 1; }
-/* 골이 난 뒤: '골!!' 과 넣은 선수 이름 밑에서 작게 */
-.nt-sp.nt-under { --nt-k: .7 !important; top: 48%; }
+.nt-sp.nt-gold .nt-sp-t { color: var(--gold); }
 .nt-sp.nt-foe .nt-sp-t { color: #ff8b7a; }
 .nt-sp.nt-fail { border-top-color: var(--mute); }
 .nt-sp.nt-fail .nt-sp-t { color: var(--dim); }
@@ -77,7 +77,7 @@
 }
 .hud-tagged .nt-alert { top: calc(78 * var(--u)); }
 /* 수련: 위 가운데에 과제 판이 있다 (이름 · 목표 · 할 일 세 줄) → 그 아래에 */
-.hud-practice .nt-alert, .hud-practice .nt-sp:not(.nt-under) { top: calc(126 * var(--u)); }
+.hud-practice .nt-alert, .hud-practice .nt-sp { top: calc(126 * var(--u)); }
 .hud-practice .nt-pop { top: calc(90 * var(--u)); }      /* 오른쪽 위에 그만두는 길 한 줄이 있다 */
 .nt-alert.nt-on { animation: nt-alert .8s linear both; }
 @keyframes nt-alert {

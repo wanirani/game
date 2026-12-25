@@ -8,6 +8,7 @@ import { rotateStick } from '../core/input.js';
 import { cleanSetting } from '../core/save.js';
 import { loadSheets } from '../core/sheets.js';
 import { BALANCE } from '../data/index.js';
+import { onStage } from '../data/cutin_rule.js';
 import { Subtitle } from '../ui/subtitle.js';
 import { again } from '../core/retry.js';
 
@@ -258,6 +259,7 @@ function createSession(ctx, driver) {
     } else {
       deliver(match.events, match);
     }
+    if (s.loop) s.loop.setCalm(onStage(match));        // 필살기가 날고 만나는 동안 그림이 밀리면 공이 뛰는 대신 천천히 흐른다 (core/loop.js)
     if (ctx.fx.replayTick) ctx.fx.replayTick(match);   // 다시 보기 버퍼 (FEEL F-12 — gfx/replay.js: 읽기만 한다)
     ctx.debug.sampleTick((perfNow() - t0) * 1000, 1);
     if (!changed && match.phase === 'fulltime' && !end.on && ctx.fx.endHold) { end.left = ctx.fx.endHold(match); end.on = end.left > 0; end.was = true; }

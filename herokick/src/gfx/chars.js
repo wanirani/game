@@ -25,7 +25,8 @@ const ALIGN_BACK_TICKS = 10;           // release 뒤 되돌리는 틱
 const ROOT_IN = Object.freeze([0.1, 0.8]);
 const TILT_IN = Object.freeze([0.45, 1]);
 const ROOT_BACK_TICKS = 18;
-const BALL_SNAP = Object.freeze({ jump: 0.5, sec: 0.12 });   // 공 그림: 한 틱에 이보다 크게 튀면 이 시간 동안 따라간다 (sim 은 그대로)
+const BALL_SNAP = Object.freeze({ jump: 0.5, sec: 0.12, judged: 0.04, judgedSec: 0.55 });   // 공 그림: 한 틱에 이보다 크게 튀면 이 시간 동안 따라간다 (sim 은 그대로)
+const BALL_GHOST = 0.4;                  // 골키퍼를 덮은 거대한 공의 진하기 (_ballClear)
 const BALL_VIS = BALANCE.ball.visual;                        // 가진 공은 ownedJump · ownedSec (FOOTBALL2 3.7 — sim 의 터치 · 받기가 튐을 없앴으므로 작게)
 const POOL_KEEP_LOADS = 2;             // 이만큼의 load 동안 쓰이지 않은 배우는 치운다: 이 경기와 바로 앞 경기의 사람만 들고 있다
 const WALK_SPEED = 1.5;                // 시간 정지의 걷기 (m/s, 그림 전용)
@@ -720,11 +721,14 @@ export class Chars {
       const held = b.mode === 'owned' || b.mode === 'held' || (S.mode === 'held' && b.mode === 'free');
       // 가진 공은 sim 이 터치마다 굴리므로(틱당 물리가 아닌 이동 ≤ 0.15 m) 그보다 큰 튐만, 더 짧게 메운다
       const owned = b.mode === 'owned';
-      if (L < 4 && L > (owned ? BALL_VIS.ownedJump : BALL_SNAP.jump) + speed * dt && held) { S.off.sub(jump); S.sec = owned ? BALL_VIS.ownedSec : BALL_SNAP.sec; }
+      // 만남의 판정: 붙들려 있던 공이 골키퍼 손 · 골문 쪽으로 옮겨진다. 멈춘 12틱 동안 미끄러지듯 옮겨 어디로 갔는지 눈이 따라간다
+      if (S.clash && !(b.sp && b.sp.stage === 'clash') && L < 4 && L > BALL_SNAP.judged) { S.off.sub(jump); S.sec = BALL_SNAP.judgedSec; }
+      else if (L < 4 && L > (owned ? BALL_VIS.ownedJump : BALL_SNAP.jump) + speed * dt && held) { S.off.sub(jump); S.sec = owned ? BALL_VIS.ownedSec : BALL_SNAP.sec; }
       else if (L >= 4) S.off.set(0, 0, 0);
     } else S.off.set(0, 0, 0);
     S.target.copy(pos);
     S.mode = b.mode;
+    S.clash = !!(b.sp && b.sp.stage === 'clash');
     S.has = true;
     if (S.off.lengthSq() > 1e-8) {
       if (realDt > 0) S.off.multiplyScalar(Math.exp(-realDt / ((S.sec || BALL_SNAP.sec) / 3)));
@@ -755,6 +759,38 @@ export class Chars {
     this.ball.updateMatrixWorld(true);
   }
 
+  /** 필살 슛의 카메라에서 공을 맨 앞에 그릴 때인가: 나는 동안은 앞을 지나는 선수, 만남 내내, 결과에서는 골문에 들기 전과 카메라를 보고 선 골키퍼의 품 */
+  _ballBehind(c) {
+    const C = this.ctx.camera, w = C ? C.way : null, m = this.match, b = m.ball;
+    if (!w || w.age < 0 || !b || b.hidden) return false;
+    const B = this.ball.position, dx = B.x - c.x, dz = B.z - c.z, L2 = dx * dx + dz * dz || 1, L = Math.sqrt(L2);
+    if (m.clash && m.clash.stage !== 'result') return true;                                  // 만남의 주인공: 벽 · 문 · 방패 같은 세이브의 모습보다 앞에 그린다
+    if (w.res >= 0) {
+      if (w.res >= 90) return false;
+      const k = b.mode === 'held' ? m.players[b.owner] : null;
+      return k ? (Math.sin(k.yaw) * dx + Math.cos(k.yaw) * dz) / L < -0.25 : !!b.sp || Math.abs(b.x) < BALANCE.field.halfLength;
+    }
+    if (!b.sp || b.sp.stage !== 'fly') return false;
+    for (const p of m.players) {
+      if (p.state === 'out') continue;
+      const t = ((p.x - c.x) * dx + (p.z - c.z) * dz) / L2;
+      if (t > 0.02 && t < 1 - 0.15 / L && Math.abs((p.x - c.x) * dz - (p.z - c.z) * dx) / L < 0.55 && c.y + (B.y - c.y) * t < (p.y || 0) + 1.95) return true;
+    }
+    return false;
+  }
+
+  /** 거대한 공의 진하기: 골키퍼가 공 바로 뒤에 있으면 비친다 (누가 막고 있는지 보이게). 보통 크기의 공은 늘 1 */
+  _ballClear(c) {
+    const C = this.ctx.camera, w = C ? C.way : null, m = this.match, k = this.ballView.base, b = m.ball;
+    if (!w || w.age < 0 || k < 3 || !b.sp) return 1;
+    const g = this.actors[(1 - m.players[b.sp.by].team) * 5], B = this.ball.position;
+    if (!g) return 1;
+    const G = g.root.position, ax = B.x - c.x, ay = B.y - c.y, az = B.z - c.z, bx = G.x - c.x, by = G.y + 1 - c.y, bz = G.z - c.z;
+    const a = Math.hypot(ax, ay, az) || 1, q = Math.hypot(bx, by, bz) || 1;
+    if (q < a - 0.5) return 1;
+    return Math.acos(Math.min(1, (ax * bx + ay * by + az * bz) / (a * q))) < Math.atan2(BALANCE.ball.radius * k + 0.2, a) ? BALL_GHOST : 1;
+  }
+
   update(dt) {
     const d = dt || 0;
     this.time += d;
@@ -765,6 +801,9 @@ export class Chars {
     const st = this.ctx.stage, cam = st && st.camera, H = st && st.size ? st.size.h : 720;
     if (cam && this.match) {
       this.ballView.fit(cam, H, d);
+      this.ballView.ghost(this._ballClear(cam.position), d);
+      this.ballView.seeThrough(this.ballView.alpha === 1 && this._ballBehind(cam.position));
+      this.ballView.rim = !!(this.ctx.camera && this.ctx.camera.way && this.ctx.camera.way.age >= 0);
       if (this.path) this.path.update(cam, H, this.ballView.low);
     }
     for (const a of this.free) if (!a.manual) a.update(d);

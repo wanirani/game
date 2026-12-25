@@ -1173,6 +1173,7 @@ function specialAct(sp, stage) {
   };
 }
 
+const C_BAND = B.special.cutin.band;
 function cutinLen(m, sp) {
   const C = B.special.cutin;
   const seen = m.cutinSeen.includes(sp.id);
@@ -1191,7 +1192,7 @@ function beginSpecial(S, sp, by, chain = { order: 0, chainLen: 1 }) {
   if (first) m.cutinSeen.push(sp.id);
   setState(p, 'special', sp.kind, specialAct(sp, 'windup'), 0);
   m.teams[p.team].stats.specials += 1;
-  specialEvent(S, 'cutin', sp, by, { len, first, order: chain.order, chainLen: chain.chainLen });
+  specialEvent(S, 'cutin', sp, by, { len, band: len > 0 ? 0 : C_BAND, first, order: chain.order, chainLen: chain.chainLen });
   S.startCine('cutin', len, by, p.team, sp.id, { kind: sp.kind, first, full: sp.kind === 'ultimate' }, chain);
   return len;
 }
@@ -1516,7 +1517,7 @@ function runMovePlan(S, plan, t) {
     const atk = sp.kind === 'dribble' ? by : rival;
     const def = sp.kind === 'dribble' ? rival : by;
     if (plan.rivalSp) {
-      S.ev('duel', { atk, def, atkId: sp.kind === 'dribble' ? sp.id : plan.rivalSp.id, defId: sp.kind === 'dribble' ? plan.rivalSp.id : sp.id, winner: sp.kind === 'dribble' ? 'atk' : 'def', x: r3(q.x), z: r3(q.z) });
+      S.ev('duel', { stage: 'result', len: 0, split: 0, atk, def, atkId: sp.kind === 'dribble' ? sp.id : plan.rivalSp.id, defId: sp.kind === 'dribble' ? plan.rivalSp.id : sp.id, winner: sp.kind === 'dribble' ? 'atk' : 'def', x: r3(q.x), z: r3(q.z) });
     }
     specialEvent(S, 'impact', sp, by, { what: 'player', victims: [rival], x: r3(q.x), y: 1, z: r3(q.z), powerLeft: sp.power });
     const hadBall = S.hit(by, rival, { source: 'special', kind: sp.archetype, cls: 'special_hit', poise: 70, specialId: sp.id, element: sp.element });

@@ -51,6 +51,7 @@
 - 새로 씀: F-06 F-07 → `src/ui/hudhelp.js` 의 `plainTeam(m, humans[0].team) ? TIP.order.filter((id) => id !== 'special')` `setText(this.tipText, this._tipText(T.now))`
 - 새로 씀: F-05 → `src/ui/hudhelp.js` 의 `T.left = humans.length && plainTeam(m, humans[0].team)`
 - 새로 씀: G-01 → `src/gfx/chars/actor.js` 의 `genericModel(hero, opts)` `if (hero && hero.ext && !opts.placeholder)`
+- 새로 씀: S1-47 → `src/ui/tiers.js` 의 `import { BALANCE, getSpecial, whoOf } from '../data/index.js';`
 
 세 토막(S1-54 · G2-03 · G2-19)은 소리와 관중석이 그 줄을 이어 고쳤으므로 '바꿈' 의 글을 지금의 것으로 맞췄다.
 

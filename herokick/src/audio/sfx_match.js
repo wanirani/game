@@ -104,6 +104,14 @@ Object.assign(R, {
   edge_riser: (ac, out, t, k) => Math.max(
     noise(ac, out, t, { filter: 'bandpass', f0: 500, f1: 3200, q: 2.5, attack: 0.18, decay: 0.05, gain: 0.3, pitch: P(k) }),
     tone(ac, out, t, { f0: 300, f1: 900, glide: 0.2, attack: 0.18, decay: 0.05, gain: 0.05, pitch: P(k) })),
+  // 필살 슛의 비행: 만날 때까지 조금씩 차오르는 바람과 낮은 음. 길이(k.sec)는 사건 flight{start} 의 ticks 가 정한다 (matchfx.js _watchFlight 가 만나기 앞에서 끊는다)
+  sp_rise: (ac, out, t, k) => {
+    const S = k && k.sec > 0 ? k.sec : 1.5;
+    return Math.max(
+      noise(ac, out, t, { filter: 'bandpass', f0: 240, f1: 2400, q: 1.5, attack: S * 0.88, decay: 0.12, gain: 0.3, pitch: P(k) }),
+      tone(ac, out, t, { type: 'sawtooth', f0: 82, f1: 330, glide: S, attack: S * 0.7, hold: S * 0.28, decay: 0.08, gain: 0.06, filter: { type: 'lowpass', f: 1200 }, pitch: P(k) }),
+      tone(ac, out, t, { type: 'triangle', f0: 165, f1: 660, glide: S, attack: S * 0.8, hold: S * 0.18, decay: 0.08, gain: 0.07, pitch: P(k) }));
+  },
   // 패스 겨냥 틱 (F-14) · 원투 (F-20) · 제침 (F-21)
   pass_aim: (ac, out, t, k) => tone(ac, out, t, { type: 'triangle', f0: 1760, decay: 0.03, gain: 0.12, pitch: P(k) }),
   one_two: (ac, out, t, k) => arp(ac, out, t, { notes: [990, 1485], gap: 0.07, decay: 0.12, gain: 0.16, pitch: P(k) }),

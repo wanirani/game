@@ -142,6 +142,9 @@ export const BALANCE_AI = {
     fight: { brawlRadius: 6.0 },
     finishOnly: { perfect: 0, corner: 0.5, free: 3.0, range: 26 }, // 사람이 없는 경기의 마무리 (아래 난이도의 finish 대신, 퍼펙트의 비율은 chargeSkill)
     ally: { defSpecialUse: 0.35 }, // 사람 팀의 AI 동료(나머지는 normal 값)
+    // 골문으로 가고 있는 우리 편의 보통 슛을 컴퓨터 동료가 발리 · 헤딩으로 다시 건드리는가: 1 = 그냥 둔다, 0 = 예전처럼 덤빈다 (사람의 퍼펙트 슛 17% 가 이렇게 딴 데로 갔다).
+    // 골대에 맞고 나온 공은 전처럼 달려든다. 도전 모드(options.mySlot)에서는 이 값과 상관없이 예전 그대로다: 하던 시즌의 경기가 틱마다 같아야 한다
+    ownShotLeave: 1,
     // PLAY3: passReact = 상대가 찬 패스를 알아채기까지의 틱 (2.1). tackle.aiWin = 닿은 태클이 확정 탈취가 되는 비율,
     // chargeReact · chargeScale = 슛을 모으는 사람에게 달려들기 전의 반응(틱)과 그때의 태클 확률 배율 (2.3).
     // INT: 보통의 passReact 18 → 22 (명세 4.5 의 1). 슛까지 가는 공격이 늘어 3번 이상 이어진 소유가 simtest possession 의 하한 35% 아래로 내려갔다: 34.5 → 36.0% (여덟 씨앗, 저마다 36경기)
@@ -199,24 +202,38 @@ export const BALANCE_AI = {
 
   // ───────────────────────────────────────────────────────── 필살기
   special: {
-    // 컷인 정지(틱). first = 그 경기에서 처음, repeat = 두 번째부터. 설정 '짧게' = short, '끔' = off.
-    // own = 사람 팀이 컴퓨터를 상대로 두 번째부터 쓸 때: 멈추지 않고 띠가 움직이는 경기 위로 흐른다(누르면 바로 나간다).
-    // 상대가 쓴 것은 멈춤이 곧 "온다" 는 예고이므로 repeat 을 지킨다 (준비 틱만으로는 손가락이 반응하기에 짧다)
+    // 컷인: 경기를 멈추고 보여 주는 틱. first = 그 경기에서 처음, repeat = 두 번째부터. 설정 '짧게' = short, '끔' = off(그림 없이 숨 한 번).
+    // 30틱보다 짧은 그림은 만들지 않는다: 읽기 전에 사라지는 그림은 끊김일 뿐이다.
+    // band = 멈추지 않고 가장자리 띠로만 보여 주는 틱 — 상대의 필살기에 맞설 때(날아가는 공을 끊지 않는다)와 두 번째부터의 돌파 · 수비.
+    // bandMin = 만남까지 이만큼 남지 않았으면 띠도 띄우지 않는다. 필살 세이브는 언제나 멈추지 않는다 (request.pictureOf)
     cutin: {
-      shot: { first: 48, repeat: 20 },
-      dribble: { first: 21, repeat: 12, own: 0 },
-      defense: { first: 21, repeat: 12, own: 0 },
-      save: { first: 24, repeat: 12 },
+      shot: { first: 48, repeat: 30 },
+      dribble: { first: 30, repeat: 0 },
+      defense: { first: 30, repeat: 0 },
+      save: { first: 0, repeat: 0 },
       ultimate: { first: 120, repeat: 60 },
-      short: 20,
+      band: 40, bandMin: 30,
+      short: 30,
       off: 6,
     },
-    // 필살 슛의 비행 (PLAY3 2.7): cap = 빠르기 상한 m/s, scale[설정 flightSlow] = 골라인 fastFrom m 앞까지의 세계 빠르기,
-    // hidden = 사라짐(vanish)이 숨는 틱, riseTicks = 드롭이 오르는 틱,
-    // slowMax = 느리게 나는 구간이 이 실제 틱(보통 설정)을 넘으면 그만큼 빠르게, graze = 스친 상대만 멈추는 틱(전체는 멈추지 않는다),
-    // resultStop · resultShow = 결과를 멈춘 채 · 움직이며 보여 주는 실제 틱
-    flight: { cap: 34, scale: { long: 0.32, normal: 0.4, short: 0.6 }, fastFrom: 5, hidden: 12, riseTicks: 40, slowMax: 56, graze: 6, resultStop: 12, resultShow: 18,
-      perfectSave: { scale: 0.35, ticks: 18 } }, // 완벽한 필살 세이브의 결과 뒤 느린 화면
+    // 앞 필살기가 끝난 뒤 쉬는 틱 (PLAY3 2.7 '한 번에 하나'): human = 사람(결과를 보는 동안), ai = 컴퓨터가 누구의 것이든 그 뒤에, aiOwn = 컴퓨터가 자기 팀이 쓴 뒤에
+    calm: { human: 60, ai: 60, aiOwn: 180 },
+    // 필살기가 있는 선수의 기력이 차는 빠르기에 더 곱하는 값 (사람 팀은 상대의 난이도로). 도전 모드의 선수는 필살기가 없으므로 언제나 1.
+    // 한 번에 하나씩 쓰게 하니(calm) 컴퓨터가 차례를 놓쳐 필살 슛이 경기당 2.8 → 1.8번으로 줄고, 보통에서 사람 봇의 승점률이 60.8 → 72.9% 가 되었다.
+    // 보통만 사람 .87 · 컴퓨터 1.15 로 62.1% (240판), 골 3.17 대 2.65 (전 3.16 대 2.71). 컴퓨터의 늘린 몫은 필드 영웅만 받는다 (sim/players.js kiScale):
+    // 골키퍼까지 받으면 (.9 와 1.15, 61.2%) 잘 찬 보통 슛을 필살 세이브로 더 막아 퍼펙트의 골이 13.1 → 12.1% 로 줄었다. .9 와 필드 1.15: 66.7%, 1.25: 67.5%
+    // 쉬움 .92 · 어려움 .95 · 전설 .85 와 .88 은 장면의 몫 때문이다 (1 이면 플레이 시간의 25.1 · 24.5 · 27.2%, 한도 24%).
+    // 전설은 이 값에서도 26.1% 로 한도를 넘는다 (긴 장면을 넣기 전에도 23.3% 였다). 더 낮추면 가장 어려운 단계에서 사람의 기력이 마른다
+    kiGain: { human: { easy: 0.92, normal: 0.87, hard: 0.95, legend: 0.85 }, ai: { easy: 1, normal: 1.15, hard: 1, legend: 0.88 } },
+    // 필살 슛의 비행과 결과 (PLAY3 2.7). cap = 빠르기 상한 m/s, hidden = 사라짐(vanish)이 숨는 틱, riseTicks = 드롭이 오르는 틱, graze = 스친 상대만 멈추는 틱
+    //   way[설정 flightSlow] = 발사에서 만남까지의 실제 틱. 거리와 원형에 상관없이 같다
+    //   waySpeed = 그동안 세계 빠르기의 모양: 처음 in(비행의 몫) 동안 inK → 1, 마지막 out 동안 1 → outK, 볼 것이 적은 구간은 free 배, 아래 끝 min
+    //   split = 두 필살기가 처음 만날 때 두 영웅의 반반 그림, resultStop = 결과의 멈춤, resultShow = 그 뒤 세계가 resultSlow(막힌 슛은 blockSlow)로 흐르는 틱,
+    //   goalSlow = 골이면 그물까지만(골 장면이 이어받는다), skipFrom = 결과가 이만큼 흐른 뒤에는 새로 누른 단추로 건너뛴다(멈춤 12 + 18 = 30틱 뒤),
+    //   skipGap = 앞의 누름에서 이 틱 안의 누름은 연타의 이어짐으로 보고 세지 않는다
+    flight: { cap: 34, hidden: 12, riseTicks: 40, graze: 6,
+      way: { long: 120, normal: 92, short: 60 }, waySpeed: { in: 0.1, inK: 0.5, out: 0.2, outK: 0.35, free: 2.2, min: 0.05 },
+      split: { long: 40, normal: 40, short: 30 }, resultStop: 12, resultShow: { long: 60, normal: 60, short: 36 }, resultSlow: 0.22, blockSlow: 0.3, goalSlow: 16, skipFrom: 18, skipGap: 20 },
     slowGap: 300, // 'defense' · 'shot' 느린 화면은 저마다 이 틱에 한 번만 (PLAY3 2.7)
     // 컴퓨터 팀의 필살 수비 간격 (PLAY3 2.8, 상대가 사람 팀일 때): 난이도별 초에 한 번. 사람이 공을 받은 지 freshTicks 틱이 안 되었으면 쓰지 않는다
     // kickoffTicks: 킥오프 뒤 이만큼은 AI 가 필살기를 쓰지 않는다 (골키퍼의 세이브는 빼고, 2.10)
@@ -227,7 +244,7 @@ export const BALANCE_AI = {
     aim: { goalHalf: 2.2, autoSide: 1.8, defaultY: 1.2, startY: 0.6 },
     queuePriority: ['save', 'defense', 'shot', 'ultimate', 'dribble'], // 같은 틱에 겹치면 이 순서로 컷인 (같은 종류끼리는 공에 가까운 쪽 → 난수, ARCHITECTURE 20.4)
     hitCancel: true, // 타격이 맞았을 때 그 동작을 끊고 필살기로 이어 갈 수 있다
-    duel: { random: 5, loserStaggerTicks: 30, dashCutTicks: 10 }, // 필살 돌파 대 필살 수비: power 비교(동점은 수비 승)
+    duel: { random: 5, loserStaggerTicks: 30, dashCutTicks: 10, holdTicks: 20, slow: 0.3, slowTicks: 45 }, // 필살 돌파 대 필살 수비: power 비교(동점은 수비 승). holdTicks = 맞붙은 채 멈춤, slow = 승부 뒤의 느린 화면
     // 슛 위력 S = power · f(d) + perShotStat · (슛 - 5) + bonus - 손실 ± random
     power: {
       distRef: 10, distSlope: 0.012, distMin: 0.8, distMax: 1.1, // f = clamp(max - slope·(d - ref), min, max)
@@ -370,10 +387,10 @@ export const BALANCE_AI = {
     clash: {
       goalFrom: -3, goalSpan: 28, // pGoal  = clamp((Δ - goalFrom) / goalSpan, 0, 1)
       catchFrom: -2, catchSpan: 18, // pCatch = clamp((catchFrom - Δ) / catchSpan, 0, 1);  pParry = 나머지
-      struggleTicks: 50, // 필살 슛 대 필살 세이브: 연타 격돌 시간
-      quickTicks: 20, // 골키퍼가 필살기 없이 버틸 때의 짧은 정지
+      struggleTicks: 60, // 필살 슛 대 필살 세이브: 연타 격돌 시간 (반반 그림은 빼고)
+      quickTicks: 24, // 골키퍼가 필살기 없이 버틸 때의 짧은 정지
       trickArchetypes: ['curve', 'split', 'zigzag', 'vanish'], // 골키퍼가 "읽어야" 하는 속임 슛
-      mashPerPress: 1, mashMax: 7, mashWeight: 8 / 7, // 50틱에 일곱 번(초에 8.4번)이 끝까지 — 힘에 더하는 값은 예전(60틱에 여덟 번)과 같은 0–8
+      mashPerPress: 1, mashMax: 7, mashWeight: 8 / 7, // 60틱에 일곱 번(초에 7번)이 끝까지 — 힘에 더하는 값은 0–8
       readFailPenalty: 8, // 속임 슛(curve·split·zigzag·vanish)을 못 읽었을 때 G 감소
       goalCarryGkSpeed: 6.0, goalBallKeep: 0.6, // 골키퍼째 골문으로
       judgeDist: 1.2, // 골라인 앞 이 거리의 면에서 판정
@@ -390,7 +407,7 @@ export const BALANCE_AI = {
       // 남은 틱이 lock 이하면 고정한다 (고리가 다시 커지지 않게)
       reach: 1.5, early: 8, lock: 4,
       // 사람이 누르지 않으면 골키퍼가 판정면 eta 틱 앞에서 'ok' 등급으로 스스로 막는 확률 (기력이 있을 때, 상대 난이도별)
-      auto: { easy: 0.6, normal: 0.35, hard: 0.15, legend: 0, eta: 3 },
+      auto: { easy: 0.6, normal: 0.35, hard: 0.15, legend: 0, eta: 3 },   // eta 는 실제 틱
       splitRead: { perfect: 1.0, good: 0.6 }, // split 에서 진짜를 고를 확률
       dangerIconSpeed: 20, dangerIconTicks: 30, // 일반 슛에도 필살 세이브를 쓸 수 있는 경고 표시
     },

@@ -262,7 +262,7 @@ function release(match, R, p) {
       const w = wallPlace(match, R, p);
       const e = spawnEnt(match, R, 'wall', {
         x: w.x, y: 0, z: w.z, yaw: w.yaw, sx: WL.width, sy: WL.height, sz: WL.thickness, life: WL.ticks,
-        data: { power: R.power, adv: 0, ax: w.ax, az: w.az },
+        data: { power: R.power, adv: 0, ax: w.ax, az: w.az, unseen: !!D.unseen },
       });
       // 방벽은 기록이 끝난 뒤에도 서 있다 — 결과는 여기서부터 tickDuty 의 몫
       D.duty = true;

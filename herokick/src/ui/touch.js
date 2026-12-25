@@ -678,6 +678,7 @@ export class Touch {
     const play = m.phase === 'play';
     const plain = ti >= 0 && !!this.ctx.cueHud && this.ctx.cueHud.plainTeam(m, ti);      // 필살기를 배운 선수가 없는 팀 (도전 모드)
     toggle(this.root, 'tp-scene', VIEW_PHASES.has(m.phase));
+    toggle(this.root, 'tp-mashing', mash);
     const wait = m.phase === 'intro' || m.phase === 'kickoff';      // 시작을 기다리는 동안: 아직 듣지 않아도 흐리게 하지 않고 공을 가진 이름을 보인다 (첫 순간부터 또렷하게)
     const at = touchContext(m, ti);
     this.counterKey = '';

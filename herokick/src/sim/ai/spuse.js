@@ -24,6 +24,8 @@ export const SPU = Object.freeze({
   // shotOdds · giantOdds 는 .40 · .28 이었다: clash.goalFrom 이 −8 에서 −3 이 되어 어림이 5/28 만큼 낮게 나오므로 절반쯤 따라 내렸다 (PLAY3 SIM-3).
   shotMaxDist: 18, shotCos: 0.45, shotOdds: 0.32,
   giantBonus: 0.25, giantOdds: 0.22,   // 거인 슛(위력 덤)은 문턱이 낮고 값에 덤이 있다
+  // 앞 필살기의 결과를 보는 동안(special.calm) 이만큼(틱)만 남았고 waitRoom m 안에 상대가 없으면, 보통 슛의 값을 waitShot 만큼 낮추고 제 차례를 기다린다
+  waitTicks: 90, waitRoom: 1.8, waitShot: 0.35,
   // 궁극기: 3칸 · 자기 골 구역 밖(9.10) · 이 거리 안 · 이 cos 이상 · 골 확률 어림 ultOdds 이상
   ultDist: 21, ultCos: 0.4, ultOdds: 0.6,
   // 필살 돌파: 자기 진영 · 앞 6 m 안의 상대 둘 이상(GDD 11.3), 또는 앞을 막은 수비(markDist m 안)가 있고 좋은 패스(passBelow)가 없을 때

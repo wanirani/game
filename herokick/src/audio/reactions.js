@@ -117,7 +117,7 @@ export class Reactions {
         if (this._saveTick !== t) this.result(m, 'parry');
         break;
       case 'clash':
-        if (ev.stage === 'result') this.result(m, 'parry');
+        if (ev.stage === 'result' && ev.result !== 'goal') this.result(m, 'parry');      // 뚫은 슛의 반응은 골이 낸다
         break;
       case 'ballPost':
         this.result(m, 'post');

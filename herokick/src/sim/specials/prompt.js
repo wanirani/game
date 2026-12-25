@@ -116,8 +116,8 @@ export function tickPrompts(match) {
           pr.ideal = match.simTick + idealFor(match, SR);
           pr.lock = SR.phase === 'fly' && pr.ideal - match.simTick <= PR.lock;
         }
-        if (SR.data.auto && SR.phase === 'fly' && planeEta(match, SR) <= PR.auto.eta) {
-          // 누르지 않았다: 골키퍼가 스스로 막아 본다
+        if (SR.data.auto && SR.phase === 'fly' && pr.ideal + PR.early - match.simTick <= PR.auto.eta) {
+          // 누르지 않았다: 골키퍼가 스스로 막아 본다. 실제 틱으로 센다 — 세계 틱으로 세면 만남 앞이 느려진 만큼 일찍 나서서 사람의 누름을 가로챘다
           expirePrompt(match);
           const gk = match.players[pr.gk];
           if (gkCanSave(match, gk)) requestInternal(match, gk, 'save', { shotRid: SR.rid, grade: 'ok', deny: false });

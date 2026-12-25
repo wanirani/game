@@ -241,7 +241,8 @@ async function goal({ device, scene = 'normal', replay = 'goal', script = {}, ho
   let zero = -1;
   await act.stick();
   const kicks = free || scene === 'special' ? {} : { 3: 'down', [scene === 'near' ? 9 : 34]: 'up', ...(holdAfter ? { 44: 'down' } : {}) };
-  for (let t = 0; t < 240 && zero < 0; t++) {
+  const wait = scene === 'special' ? 420 : 240;                                         // 필살 슛은 컷인 48 + 준비 + 길 92 + 만남을 다 보여 주고 들어간다 (PLAY3 2.7)
+  for (let t = 0; t < wait && zero < 0; t++) {
     if (kicks[t]) await act[kicks[t]]('b');
     for (const r of await step(1)) { r.g = -1; rows.push(r); if (r.evs.includes('goal')) { r.g = 0; zero = r.tick; } }
   }

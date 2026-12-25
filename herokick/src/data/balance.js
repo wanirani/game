@@ -731,7 +731,7 @@ export const BALANCE = {
       camera: 'normal',
       cameraView: 'diagonal', // 'diagonal' | 'broadcast' | 'close' — camera.views
       recvAssist: 'full', // 받기 도움 'full' | 'soft' | 'off' (PLAY3 2.1)
-      flightSlow: 'normal', // 필살 슛 보여 주기 'long' | 'normal' | 'short' (PLAY3 2.7 — special.flight.scale)
+      flightSlow: 'normal', // 필살 슛 보여 주기 'long' | 'normal' | 'short' (PLAY3 2.7 — special.flight.way)
     },
   },
 

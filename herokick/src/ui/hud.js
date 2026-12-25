@@ -10,6 +10,7 @@ import { heroLook, drawPortrait } from './portrait.js';
 import { fz } from '../core/textzoom.js';
 import { el } from './dom.js';
 import { again } from '../core/retry.js';
+import { splitCard } from '../data/cutin_rule.js';
 
 const HUD = BALANCE.hud;
 const TICK = 1 / BALANCE.tickRate;
@@ -178,6 +179,8 @@ export class Hud {
   onEvent(ev, match) {
     if (!this.root) return;
     if (this.help) this.help.onEvent(ev, match);
+    const card = ev.type === 'clash' || ev.type === 'duel' ? splitCard(ev) : null;       // 두 필살기가 처음 만났다: 두 영웅의 반반 그림
+    if (card && this.ui && this.ui.cutin) this.ui.cutin.show(card, match);
     if (this.notices) {                     // 티어 · 빈도 상한을 거친다 (ui/tiers.js · ui/notices.js)
       if (ev.type === 'special' && ev.phase === 'cutin' && this.ui && this.ui.cutin) this.ui.cutin.show(ev, match);
       if (ev.type === 'specialDenied' && this.help) return;      // 필살기를 못 쓴 까닭은 선수 곁에 90틱 (ui/hudhelp.js, PLAY3 2.9) — 위의 알림 줄에 겹쳐 내지 않는다
@@ -225,7 +228,7 @@ export class Hud {
         if (ev.kind === 'half') B('banner.half', { rank: 'big' });
         else if (ev.kind === 'full') B('banner.full', { rank: 'big' });
         break;
-      case 'duel': B('banner.duel', { rank: 'normal', color: '#FFD23C' }); break;
+      case 'duel': if (ev.stage === 'start' && !(ev.split > 0)) B('banner.duel', { rank: 'normal', color: '#FFD23C' }); break;
       case 'special':
         if (ev.phase === 'cutin' && this.ui && this.ui.cutin) this.ui.cutin.show(ev, match);
         break;

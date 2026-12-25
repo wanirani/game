@@ -23,6 +23,7 @@ export const HUD_TEXT = Object.freeze({
   'cue.deny.zone': '상대 진영에서 쓸 수 있어요',
   'cue.deny.state': '지금 자세로는 못 써요',
   'cue.deny.busy': '다른 필살기가 나가는 중',
+  'cue.deny.calm': '조금 뒤에 쓸 수 있어요',
   'cue.deny.kickoff': '킥오프 직후에는 못 써요',
   'cue.deny.none': '쓸 필살기가 없어요',
 

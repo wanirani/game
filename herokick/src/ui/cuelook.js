@@ -29,5 +29,21 @@ export function resultLook(ev, side = -1, perfect = false) {
   return { key: foe ? r.foe : ev.kind === 'save' && ev.ok && perfect ? SPECIAL_RESULT.perfect.mine : r.mine, ok: !!ev.ok, good: foe !== !!ev.ok, foe };
 }
 
-/** 결과 알림의 크기와 길이 (틱). again = 같은 글자가 이 안에 다시 나오면 작게 */
-export const RESULT_NOTICE = Object.freeze({ ticks: 48, clear: 40, again: 1800, small: 0.62 });
+// 필살 슛과 골키퍼의 만남이 갈린 틱(clash{result}) → 위 표의 이름. 이 글자가 그 슛의 결과를 말하는 하나뿐인 큰 글자다
+const VERDICT = Object.freeze({ goal: 'goal', catch: 'catch', deadDrop: 'catch', parry: 'save', reflect: 'save', perfectReflect: 'save' });
+
+/** 필살 슛의 판정 → resultLook 과 같은 모양. team = 골키퍼의 팀. 완벽한 반사는 누른 등급이 없어도 '완벽' 이다 */
+export function verdictLook(ev, team, side = -1, perfect = false) {
+  const name = VERDICT[ev.result];
+  return name ? resultLook({ kind: 'save', team, ok: name !== 'goal', result: name }, side, perfect || ev.result === 'perfectReflect') : null;
+}
+
+/** 필살 슛이 가는 길에서 막혀 죽었다 (벽이면 수비 필살기의 결과가 말한다) → 몸으로 막은 쪽의 말 · 막힌 쪽의 말. team = 찬 팀 */
+export function blockLook(team, side = -1) {
+  const mine = side < 0 || team === side;
+  return { key: mine ? 'banner.sp.foe.block' : 'banner.sp.body', ok: !mine, good: !mine, foe: mine };
+}
+
+/** 결과 알림의 크기와 길이 (틱). again = 같은 글자가 이 안에 다시 나오면 작게.
+ *  verdict = 필살 슛의 판정: 결과를 보여 주는 시간(멈춤 12 + 느림 60) 내내 · 시간이 멈추는 세이브는 그 정지 45틱까지. out = 골 장면이 이어받거나 건너뛰면 제자리에서 사라지는 틱 */
+export const RESULT_NOTICE = Object.freeze({ ticks: 48, clear: 40, again: 1800, small: 0.62, verdict: 74, verdictTime: 118, out: 14 });

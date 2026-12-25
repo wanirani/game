@@ -26,6 +26,7 @@ const MAX_TEXTS = 2;                      // 한 화면의 글자
 const TICK = 1 / BALANCE.tickRate;
 const REF_PX_PER_M = FEEL.shakeRefPxPerM > 0 ? FEEL.shakeRefPxPerM : 45;
 const TIER_RANK = Object.freeze({ C: 0, B: 1, A: 2, S: 3 });
+const GOAL_STAR_BACK = 1.2;             // m
 const FLOOR_PX = FEEL.sizeFloorPx || { C: 16, B: 24, A: 48, S: 96 };
 const MAX_FLOOR_SCALE = 3;                // 크기 하한으로 키우는 배율의 위 끝 (아주 먼 타격이 화면을 덮지 않게)
 
@@ -356,6 +357,8 @@ export function createFeel(fx, ctx) {
     if (colors) { o.color = colors.c1; o.color2 = colors.c2; o.element = colors.element; }
     else if (cls === 'goal' || cls === 'steal' || cls === 'tackle_clean' || cls === 'steal_light') o.color = flashColor({ color: 'team' }, teamOf(ev, match), match, null);
     else if (SAVE_CLS[cls] && (ev.super || ev.strong)) o.color = SAVE_LOOK.superColor || '#FFD23C';
+    // 필살 슛의 골: 별은 공 뒤(그물 쪽)에서 터진다. 그물에 꽂히는 공이 그 순간 안 보이면 골인지 알 수 없다
+    if (cls === 'goal' && fx.ctx.camera && fx.ctx.camera.way) { const c = fx._cam, k = GOAL_STAR_BACK / (Math.hypot(p.x - c.x, p.z - c.z) || 1); fx.burst(name, p.x + (p.x - c.x) * k, p.y, p.z + (p.z - c.z) * k, o); return; }
     fx.burst(name, p.x, p.y, p.z, o);
   }
 
@@ -375,10 +378,11 @@ export function createFeel(fx, ctx) {
     P.onoTier = '';
     // 수비 필살기 · 특수 세이브의 말은 화면 가운데 위의 결과 글자 하나다 (PLAY3 2.8 — ui/notices.js). 시전자 옆에 겹쳐 쓰지 않는다
     if (cls === 'special_release' && (ev.kind === 'defense' || ev.kind === 'save')) return '';
-    if (cls === 'clash' && ev.saveId) return '';
+    if (cls === 'clash') return '';                    // 필살 슛의 판정은 화면 위의 큰 글자 하나가 말한다 (ui/tiers.js verdict)
     if (cls === 'defense_result') {
       // 우리가 했으면 '뺏었다!', 당했으면 '뺏겼다!' — 누구에게 좋은 일인지 글자와 색으로 갈린다
-      const m = fx.match, mine = !anyHuman(m) || (m.teams[ev.team] && m.teams[ev.team].human >= 0);
+      const m = fx.match, mine = !anyHuman(m) || (m.teams[ev.team] && m.teams[ev.team].human >= 0), C = fx.ctx.camera;
+      if (ev.result === 'weaken' || (C && C.way)) return '';          // 필살 슛은 화면 위의 결과 글자 하나가 말한다. 약해졌을 뿐 날아가는 공 옆에 '막혔다!'가 뜨면 끝난 줄 안다
       // 벽은 화면 위의 결과 상자와 같은 말로: '막았다!' (ui/cuelook.js)
       const r = ev.result === 'weaken' || (ev.archetype === 'wall' && (ev.result === 'steal' || ev.result === 'down')) ? 'block' : ev.result;
       P.onoColor = mine ? '#FFD23C' : '#FF8A6A';

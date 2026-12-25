@@ -357,7 +357,7 @@ function specialVariants() {
   const common = EVENT_TYPES.special;
   const out = [];
   const PHASE_TYPES = {
-    cutin: { len: 'int+', first: 'bool', order: 'int+', chainLen: 'int+' },
+    cutin: { len: 'int+', band: 'int+', first: 'bool', order: 'int+', chainLen: 'int+' },
     windup: { ticks: 'num+', slow: 'num+', tx: 'num', ty: 'num', tz: 'num', radius: 'num?', range: 'num?' },      // radius · range = PLAY3 C0 (바닥 예고의 크기)
     release: { x: 'num', y: 'num', z: 'num', dx: 'num', dz: 'num', power: 'num', cls: 'cls' },
     impact: { what: 'e:player|wall|ground|gk|ball', victims: 'ints', x: 'num', y: 'num', z: 'num', powerLeft: 'num' },
@@ -377,6 +377,8 @@ function specialVariants() {
     if (phase === 'release') { const r = baseEvent('special', fields, 0); r.phase = phase; r.cls = 'special_release'; r.impact = 'burst'; out.push(r); }
     if (phase === 'impact') { const r = baseEvent('special', fields, 0); r.phase = phase; r.victims = []; r.what = 'ground'; out.push(r); }
     if (phase === 'cutin') { const r = baseEvent('special', fields, 0); r.phase = phase; r.len = 0; out.push(r); }
+    // 경기가 실제로 내는 길이의 그림들 (PLAY3 2.7): 필살 슛 48 · 궁극기 120. 1틱짜리(기본값)는 '그림 없음' 이라 소리도 없다
+    if (phase === 'cutin') for (const [kind, len] of [['shot', 48], ['ultimate', 120]]) { const r = baseEvent('special', fields, 0); r.phase = phase; r.kind = kind; r.ultimate = kind === 'ultimate'; r.len = len; r.band = 0; out.push(r); }
   }
   return out;
 }

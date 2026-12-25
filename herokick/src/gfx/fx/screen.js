@@ -96,9 +96,9 @@ export class Screen2D {
   }
 
   /** 붓 획: 화면을 가로지르는 c1 의 굵은 먹선 (at = 화면 자리 {x,y} px) */
-  stroke(color, at) {
+  stroke(color, at, seconds = 0.6) {
     if (!this.root) return;
-    this.st.t = 0;
+    this.st.t = 0; this.st.dur = seconds;
     set(this.strokeEl, 'background', `linear-gradient(90deg, rgba(0,0,0,0) 0%, ${color} 12%, ${color} 80%, rgba(0,0,0,0) 100%)`);
     const h = this.root.clientHeight || 720;
     set(this.strokeEl, 'top', `${clamp(at ? (at.y / h) * 100 - 7 : 40, 5, 80).toFixed(1)}%`);

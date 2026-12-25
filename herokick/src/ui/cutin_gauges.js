@@ -19,7 +19,6 @@ export const GAUGE_LAYOUT = Object.freeze({
   clashHalfU: 36,              // 막대 묶음의 반 높이 (기준 px, 초상 60 + 테)
   clashLabelU: 66,             // '연타!' 글자가 막대 위로 솟는 높이 (기준 px)
   clashMarginU: 12,
-  clashHoldSec: 0.3,           // 지금 띠가 이만큼 가려야 옮긴다 (막대가 떨지 않게)
   promptY: 1.0,                // 골키퍼 위 고리의 높이 (m)
   gradeSec: 0.7,               // 누른 뒤 등급 글자가 남는 실제 초
   gradeCut: [0.5, 0.84],       // 컷인이 뜨면 등급 글자가 비키는 자리 (화면의 몫): 가운데의 '격돌!' 과 기술 이름 아래
@@ -67,7 +66,7 @@ export class Gauges {
     this.vp = view.vp;
     this.measure = view.measure;
     this.scr = { x: 0, y: 0 };
-    this.clashSlot = { i: 0, key: '', blocked: 0 };
+    this.clashSlot = { i: 0, key: '' };
     this.clashFit = null;
     this.clock = 0;
     this.mashSeen = [0, 0];
@@ -150,7 +149,7 @@ export class Gauges {
     if (this.grade.t > 0) {
       this.grade.t -= dt;
       const k = clamp(this.grade.t / LAYOUT.gradeSec, 0, 1);
-      const cut = !!(m.cine && m.cine.kind === 'cutin' && this.vp.w > 0);
+      const cut = !!(m.cine && m.cine.kind === 'cutin' && m.cine.len > 0 && this.vp.w > 0);
       const x = cut ? this.vp.w * LAYOUT.gradeCut[0] : this.grade.x, y = cut ? this.vp.h * LAYOUT.gradeCut[1] : this.grade.y - (1 - k) * 30;
       setStyle(this.gradeEl, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${(1 + 0.25 * k).toFixed(3)})`);
       setStyle(this.gradeEl, 'opacity', Math.min(1, k * 2).toFixed(3));
@@ -204,36 +203,24 @@ export class Gauges {
     return false;
   }
 
-  /** 격돌이 서는 첫 그림에서 자리를 고르고(아래가 주인공을 가리고 위가 비면 위), 그 뒤에는 지금 띠가 clashHoldSec 동안
-   *  가리고 다른 띠가 비어 있을 때만 옮긴다 (카메라가 격돌 샷으로 옮겨 가는 동안 막대가 떨지 않게) */
-  _clashPlace(m, c, sh, gk, dt) {
+  /** 격돌이 서는 첫 그림에서 자리를 고르고(아래가 주인공을 가리고 위가 비면 위) 끝날 때까지 옮기지 않는다: 만남을 보는 동안 움직이는 것은 공과 두 선수뿐 */
+  _clashPlace(m, c, sh, gk) {
     const S = this.clashSlot;
     const key = c.shooter + ':' + c.gk + ':' + c.shotId;
-    const fresh = S.key !== key;
-    if (fresh) { S.key = key; S.blocked = 0; this.measure(); this.clashFit = this._clashFit(); }
+    if (S.key === key) return;
+    S.key = key; this.measure(); this.clashFit = this._clashFit();
     const pts = [];
     const add = (x, y, z) => { const q = this._toScreen(x, y, z); if (q && q.on) pts.push({ x: q.x, y: q.y }); };
     if (gk) { add(gk.x, 0, gk.z); add(gk.x, 1.9, gk.z); }
     if (m.ball && !m.ball.hidden) add(m.ball.x, m.ball.y, m.ball.z);
     if (sh) { add(sh.x, 0, sh.z); add(sh.x, 1.8, sh.z); }
     const label = c.stage === 'struggle';
-    if (fresh) {
-      const first = this.clashFit ? 1 : 0;                 // 터치는 위부터: 아래에는 두드릴 단추와 손이 있다
-      S.i = this._clashBlocks(first, pts, label) && !this._clashBlocks(1 - first, pts, label) ? 1 - first : first;
-    } else {
-      const other = 1 - S.i;
-      if (this._clashBlocks(S.i, pts, label) && !this._clashBlocks(other, pts, label)) S.blocked += dt;
-      else S.blocked = 0;
-      if (S.blocked >= LAYOUT.clashHoldSec) { S.i = other; S.blocked = 0; }
-    }
-    const want = String(S.i);
-    if (fresh || this.clash.dataset.slot !== want) {
-      this.clash.dataset.slot = want;
-      setStyle(this.clash, 'top', `${(LAYOUT.clashBarTops[S.i] * 100).toFixed(1)}%`);
-      const F = S.i === 0 ? this.clashFit : null;
-      setStyle(this.clash, 'left', F ? `${F.x.toFixed(1)}px` : '50%');
-      setStyle(this.clash, 'width', F ? `${F.w.toFixed(1)}px` : '');
-    }
+    S.i = this.clashFit || (this._clashBlocks(0, pts, label) && !this._clashBlocks(1, pts, label)) ? 1 : 0;      // 터치는 늘 위: 아래에는 두드릴 단추와 손이 있다
+    this.clash.dataset.slot = String(S.i);
+    setStyle(this.clash, 'top', `${(LAYOUT.clashBarTops[S.i] * 100).toFixed(1)}%`);
+    const F = S.i === 0 ? this.clashFit : null;
+    setStyle(this.clash, 'left', F ? `${F.x.toFixed(1)}px` : '50%');
+    setStyle(this.clash, 'width', F ? `${F.w.toFixed(1)}px` : '');
   }
 
   /** 터치: 단추들이 아래 막대의 오른쪽 이름을 덮는다. 막대를 화면 왼쪽 끝과 단추 사이에 맞춘다 → { x 가운데, w 폭 } | null */
@@ -250,11 +237,11 @@ export class Gauges {
 
   _clash(m, dt) {
     const c = m.clash;
-    const show = !!(c && c.stage !== 'result' && !(m.cine && m.cine.kind === 'cutin'));
+    const show = !!(c && c.stage === 'struggle' && c.t > (c.split || 0));      // 두 영웅의 반반 그림이 걷힌 뒤부터. 연타가 없는 만남에는 띄우지 않는다
     toggle(this.clash, 'ci-off', !show);
     if (!show) { this.mashSeen[0] = this.mashSeen[1] = 0; this.clashSlot.key = ''; return; }
     const sh = m.players[c.shooter], gk = m.players[c.gk];
-    this._clashPlace(m, c, sh, gk, dt);
+    this._clashPlace(m, c, sh, gk);
     const L = this.clashSide[0], R = this.clashSide[1];
     this._clashFace(L, m, c.shooter);
     this._clashFace(R, m, c.gk);

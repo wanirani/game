@@ -7,8 +7,9 @@
 // 갈래:
 //   big    슛 · 세이브 필살기의 큰 컷인
 //   ult    궁극기: 띠 둘(그림 띠 + 이름 띠) + 화면 가득 붓 제목
-//   clash  날아오는 필살 슛을 막는 필살 세이브: 쏜 쪽(위)과 막는 쪽(아래, 반대편에서)이 맞부딪는 갈라진 화면
-//   band   돌파 · 수비 필살기, 30초 안의 되풀이, 셋째로 쌓인 컷인: 좁은 그림 띠가 정지 뒤에도 경기 위로 흘러 나간다
+//   clash  두 필살기가 처음 만나는 순간(슛 대 세이브 · 돌파 대 수비): 먼저 쓴 쪽(위)과 맞선 쪽(아래, 반대편에서)이 맞부딪는 갈라진 화면
+//   band   돌파 · 수비 필살기, 30초 안의 되풀이, 셋째로 쌓인 컷인: 좁은 그림 띠가 정지 뒤에도 경기 위로 흘러 나간다.
+//          상대의 필살기에 맞서는 것과 두 번째부터의 돌파 · 수비는 정지 없이 띠만 흐른다 — 공과 골키퍼가 없는 가장자리에
 //   strip  설정 '짧게': 더 좁은 띠, 정지가 풀리면 바로 빠진다.   설정 '끔' = 아무것도 띄우지 않는다
 // 시간: 정지 길이는 sim 이 준 것(special{cutin}.len · match.cine.len)만 쓴다 — 늘리지 않는다. 정지 동안은 cine.t 로, 정지가
 //   풀린 뒤(넘겨주기 · 흐르는 꼬리)는 match.tick 으로 간다. 일시정지 · 프레임 밀림에도 맞다(20.8절).
@@ -16,7 +17,7 @@
 // 값: 박자 · 세기 = BALANCE.feel.cutin, 자리 · 크기 = 아래 LOOK. 매 프레임 쓰는 것은 transform · opacity 뿐이다.
 
 import { BALANCE } from '../data/index.js';
-import { cutinVariant, cutinPace } from '../data/cutin_rule.js';
+import { cutinVariant, cutinPace, onStage } from '../data/cutin_rule.js';
 import { t } from './text.js';
 import { cleanText, drawnKit } from './hud.js';
 import { artNow, preloadArt, warmSilhouette, textures } from './cutin_art.js';
@@ -362,9 +363,9 @@ export class CutinFrame {
   }
 
   /** 어느 갈래로 띄울까 (F-02). → 'big' | 'ult' | 'clash' | 'band' | 'strip' | null(띄우지 않는다) */
-  _variant(ev, match, L, len, repeat, incoming) {
+  _variant(ev, match, L, len, repeat) {
     const opt = match && match.cfg && match.cfg.options ? match.cfg.options.cutin : null;
-    return cutinVariant(F, CUT, ev, opt, ev.kind || L.kind, len, repeat, incoming);   // 소리(audio/matchfx.js)와 같은 식
+    return cutinVariant(F, CUT, ev, opt, ev.kind || L.kind, len, repeat);   // 소리(audio/matchfx.js)와 같은 식
   }
 
   // ── 12.6절: hud.onEvent 가 special{cutin} 에 부른다 ──
@@ -372,18 +373,15 @@ export class CutinFrame {
   show(ev, match) {
     if (!this._ensure()) return;
     const L = this._look(match, ev.id, ev.by);
-    const len = ev.len || (match && match.cine ? match.cine.len : 0) || 0;
+    const len = ev.len || 0;
     const tick = match ? match.tick | 0 : 0;
     if (this.usedOf !== match || tick < this.usedTick) { this.used.clear(); this.usedOf = match; this.lastEndTick = -1e9; }
     this.usedTick = tick;
     const last = this.used.get(ev.id);
     const repeat = last !== undefined && tick - last < F.repeatSec * TPS;
     this.used.set(ev.id, tick);
-    // 격돌: 날아오는 상대의 필살 슛을 막는 필살 세이브
-    const b = match && match.ball;
-    const incoming = !!(b && b.sp && b.sp.id && b.sp.by !== ev.by && match.players[b.sp.by] && L.p && match.players[b.sp.by].team !== L.p.team);
-    const v = this._variant(ev, match, L, len, repeat, incoming);
-    if (!v) { this._off(); return; }
+    const v = this._variant(ev, match, L, len, repeat);
+    if (!v) { if (ev.len > 0) this._off(); return; }             // 그림 없이 지나가는 필살기는 앞의 그림을 지우지 않는다
     const chained = (ev.chainLen > 1 && (ev.order || 1) >= 2) || (this.lastEndOf === match && tick - this.lastEndTick < 20);
     // 팀 0(오른쪽으로 공격)은 왼쪽에서 들어와 오른쪽을 본다 = 그림을 뒤집는다. 팀 1 은 그림 그대로 오른쪽에서
     let flip = L.teamIdx !== 1;
@@ -393,11 +391,11 @@ export class CutinFrame {
     const low = q === 'low';
     const soft = !!(this.ctx.settings && this.ctx.settings.reduceFlash);
     const r = this.run;
-    r.on = true; r.v = v; r.id = ev.id; r.by = ev.by;
+    r.on = true; r.v = v; r.id = ev.id; r.by = ev.by; r.split = ev.split > 0;
     r.len = r.len0 = Math.max(1, len);
     r.k = cutinPace(F, v, r.len);
     r.lead = Math.min((F.lead[v] || 0) * r.k, r.len * 0.3);
-    r.tail = v === 'band' ? clamp(F.flow.total - r.len, F.flow.minTail, F.flow.maxTail) : (F.handoff[v] || 0);
+    r.tail = v === 'band' && !(len > 0) ? ev.band : v === 'band' ? clamp(F.flow.total - r.len, F.flow.minTail, F.flow.maxTail) : (F.handoff[v] || 0);
     r.total = r.len + r.tail;
     r.outN = v === 'band' ? F.flow.out : F.handoff.strip + 2;
     r.drift = v === 'band' ? F.flow.drift : 0;
@@ -415,7 +413,7 @@ export class CutinFrame {
     const ghost = !low;
     const tilt = F.tilt[v] || 0;
     if (v === 'clash') {
-      const A = this._look(match, b.sp.id, b.sp.by);       // 쏜 쪽
+      const A = this._look(match, ev.vs.id, ev.vs.by);     // 먼저 쓴 쪽
       const aFlip = A.teamIdx !== 1;
       S[0].fill(A, { i: 0, flip: aFlip, y: lk.y[0], h: lk.h[0], tilt, lk, rec: this._art(A, false, aFlip), ghost, tag: A.kindText, quote: false });
       S[1].fill(L, { i: 1, flip: !aFlip, y: lk.y[1], h: lk.h[1], tilt, lk, rec: this._art(L, false, !aFlip), ghost, tag: L.kindText, quote: false });
@@ -442,7 +440,8 @@ export class CutinFrame {
       // 시전자가 위쪽에 있던 때에는 컷인 뒤에 흘러 나가는 시간을 줄여 중계 화면의 그를 덜 가린다. S 를 박자에 맞춰 누르는 동안(타이밍 고리)도 위에 둔다
       let y = lk.y[0];
       r.low = false;
-      if (lk.y.length > 1 && L.p && !this._promptOn(match)) {
+      if (v === 'band' && !(len > 0)) { y = this._bandEdge(match, lk); r.low = y > 0.5; }
+      else if (lk.y.length > 1 && L.p && !this._promptOn(match)) {
         const s = this._toScreen(L.p.x, 1.0, L.p.z);
         if (s && s.on && this.vp.h > 0 && s.y / this.vp.h < 0.42) {
           if (this._touchPad()) { if (v === 'band') { r.tail = F.flow.minTail; r.total = r.len + r.tail; } }
@@ -459,6 +458,30 @@ export class CutinFrame {
     if (v === 'big') this._flash(L.c1, F.flash.big, 4);
     else if (v === 'ult') this._flash('#FFFFFF', F.flash.ult, 5);
     this._pose(0, match);
+  }
+
+  /** 멈추지 않는 띠의 자리: 공도 골키퍼도 없는 위쪽 가장자리, 거기 있으면 아래쪽 가장자리. 높이 솟은 공과 바닥의 골키퍼가 둘 다 차지했으면 그 사이 */
+  _bandEdge(match, lk) {
+    const b = match.ball, gk = b.sp ? match.players[(1 - b.sp.team) * 5] : null, H = this.vp.h, live = match.spx ? match.spx.live : [];
+    if (live.some((R) => (R.kind === 'shot' || R.kind === 'ultimate') && R.phase === 'windup')) return lk.y[0];      // 차는 사람이 화면 아래에 크게 섰다: 막으러 온 영웅은 위로
+    let top = false, low = false;
+    for (const q of [b, gk && { x: gk.x, y: 1.6, z: gk.z }]) {
+      const s = q && H > 0 ? this._toScreen(q.x, q.y, q.z) : null;
+      if (!s) continue;
+      if (!s.on || s.y / H < 0.4) top = true;
+      if (s.on && s.y / H > 0.66) low = true;
+    }
+    return top ? low ? 0.53 : 0.83 : lk.y[0];
+  }
+
+  /** 필살기가 화면을 가진 동안 터치 단추를 흐리게. 막는 사람의 세이브 단추와 연타 단추는 또렷해야 하므로 그때는 그대로 둔다 */
+  _quietPad(match) {
+    if (!match || this._promptOn(match)) return false;
+    // 컷인과 발사 사이의 준비 동작, 골의 첫머리에서 단추가 번쩍 밝아졌다 도로 흐려지지 않게
+    if (!onStage(match)) return (this.padDim && match.phase === 'goal') || !!(match.spx && match.spx.live.some((r) => r.phase === 'windup' && (r.kind === 'shot' || r.kind === 'ultimate')));
+    const c = match.clash;
+    if (c && c.stage === 'struggle' && c.t > c.split) for (const id of [c.shooter, c.gk]) if (match.teams[match.players[id].team].human >= 0) return false;
+    return true;
   }
 
   /** 사람 팀의 타이밍 고리가 떠 있는가 */
@@ -535,7 +558,7 @@ export class CutinFrame {
     const r = this.run;
     if (r.on) {
       const c = match.cine;
-      const active = r.endTick < 0 && !!c && c.kind === 'cutin' && (!c.specialId || c.specialId === r.id);
+      const active = r.endTick < 0 && !!c && (r.split ? (c.kind === 'clash' || c.kind === 'duel') && c.t <= r.len0 : c.kind === 'cutin' && c.len > 0 && (!c.specialId || c.specialId === r.id));
       let tt;
       if (active) {
         if (c.len < r.len0 - 3) r.cancel = true;           // sim 이 일찍 끊었다 (시전자가 쓰러짐 등)
@@ -555,12 +578,14 @@ export class CutinFrame {
       r.tt = tt;
       if (tt >= r.len + (r.cancel ? 4 : r.tail)) this._off(match);
       else this._pose(tt, match);
+    } else if (this.padDim !== this._quietPad(match)) {
+      this._padDim(!this.padDim);
     } else if (this.warmOf !== match) {
       this.warmOf = match; this.warmI = 0;
     } else if (match.players && this.warmI < match.players.length) {
       // 그림이 없는 영웅의 실루엣을 경기 첫머리에 한 프레임에 하나씩 그려 둔다
       const p = match.players[this.warmI++];
-      if (p && !(match.cine && match.cine.kind === 'cutin')) {
+      if (p && !onStage(match)) {
         const tm = match.teams ? match.teams[p.team] : null;
         warmSilhouette(this.ctx, this._data('whoOf', match, p), tm ? (drawnKit(this.ctx, match, p.team) || tm.colors) : null, p.team !== 1);
       }
@@ -600,7 +625,7 @@ export class CutinFrame {
 
   _pose(tt, match) {
     const r = this.run;
-    this._padDim(r.dim > 0 && !r.cancel && tt < r.len - r.lead);
+    this._padDim((r.dim > 0 && !r.cancel && tt < r.len - r.lead) || this._quietPad(match));
     if (r.cancel) setStyle(this.frame, 'opacity', (1 - seg(tt, r.len, r.len + 4)).toFixed(2));
     else setStyle(this.frame, 'opacity', '1');
     if (r.v === 'big') this._big(tt, match);
@@ -736,7 +761,7 @@ export class CutinFrame {
     const r = this.run;
     if (r.on) { this.lastEndTick = match ? match.tick | 0 : this.usedTick; this.lastEndOf = match || this.usedOf; }
     r.on = false;
-    this._padDim(false);
+    this._padDim(!!match && this._quietPad(match));
     if (this.frame) setClass(this.frame, 'ci-f ci-off');
   }
 
