@@ -1,13 +1,13 @@
 {
  "versionName": "1.0.0",
- "versionCode": 515497,
- "sha256": "806646f50a4bad56d2fe86623e1b68ca1f76ff99cf0675d1ad2970e1c609b4b0",
- "bytes": 47888304,
- "url": "downloads/BloodNocturne3DPlus-1.0.0-515497.apk",
- "built": "2026-12-24T23:52:22Z",
+ "versionCode": 515614,
+ "sha256": "d45a812cef1a54a1595fc91dbcaa7ea7e194e2c5c42a732750e5c205e628250d",
+ "bytes": 47908784,
+ "url": "downloads/BloodNocturne3DPlus-1.0.0-515614.apk",
+ "built": "2026-12-25T03:16:27Z",
  "signingCertSha256": "c15e9c825a6b50a0649d86a65baf4e3e682db7a32b59793cfe2b857ca15ae209",
  "appId": "com.bloodnocturne.plus3d",
- "note": "Seventh build of the improved 3D edition; it installs over 514556 and keeps its records. New: the fifth part, 'The oath at dawn', about an hour and a quarter. West of the village lie a burnt road, a fallen fort and the great forge under it, tonight and in the night of 1697. Bran, a knight with a tower shield, is met there and can then be called with the call button: he stands with his shield planted, one walks behind him through the fire, and he stops the charge of an armoured foe. New foes: the burning knights of his order (their armour is hit until it glows, then they are relieved, not killed), the chain smith, the dead of the plague, and their captain Gareth with the great axe. A smith is held on the whip against a burning chain (the attack button is held down). The new part can be begun from the page of scenes: its first card is always open, the other eight open once they are reached. Fixes in the older parts: a short tap on the bell in a roll is kept and rings when the hunter stands, bodies keep the colour of their clothes in firelight, a new speaker always gets his own picture.",
+ "note": "Eighth build of the improved 3D edition; it installs over 515497 and keeps its records. New in the fifth part: Bran is played directly in two places, through the corridor of fire and in the last third of the fight against the captain; he guards with his shield, rams, strikes with the hammer and gathers rays by blocking, and with five rays his great blow 'The oath at dawn' calls six brothers of his order who raise their shields and run beside him. The foes' weapons now touch at the moment that hurts, their steps carry them into the blow, and a stroke that has gone by hurts nobody. The fights of the fifth part cost a little more health than before, Bran stands in front of the captain when he is called against the charge, and the corridor begins with full health. Flames, smoke, stairs and walls of the forge are drawn finer, the reliefs of the brothers show Bran when he is played, and an attack button pressed early is kept. When the screen goes dark or the phone is turned upright in a fight, the game waits in the pause menu.",
  "web": {
   "buildHash": "afee0fcc8374",
   "version": "1.0.0+20261222T2145.eb5c33d2"
