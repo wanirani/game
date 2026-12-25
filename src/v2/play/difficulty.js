@@ -17,7 +17,7 @@ export const DIFFICULTY_IDS = Object.freeze(['story', 'normal', 'red']);
  * in most fights there. A group that is not named here (all of chapters 1 and 4) strikes as its row says, with the row itself. Never health, never a wind-up. Measured: tools/v2/workflows/piece4/logs/tune.md, "BALANCE 5"
  */
 export const WEIGHT = Object.freeze({ road_bones: 1.9, road_ghosts: 1.8, ranch_chain: 1.3, cart_corpses: 1.2, yard_smiths: 1.2, post_rolf: 2.2, gate_rush: 1.5, side_dead: 2, forge_dead: 1.6, coal_bones: 2, rolf_again: 2.2, post_twins: 2.2, post_bern: 1.7, chain_waves: 1.15,
-  gap_bats: 1.5, corridor_bones: 1.8, post_loren: 2, post_markus: 1.6, fire_bones: 1.7, captain: 1.25, road_dead: 1.1, door_dead: 1.05 });
+  gap_bats: 1.5, corridor_bones: 1.8, post_loren: 2, post_markus: 1.6, fire_bones: 1.7, captain: 1.15, road_dead: 1.1, door_dead: 1.05 });
 /** and once more on these groups under the red moon: with its own 1.2 alone the good hand fell 0.7 times in the chapter (BALANCE, round 5) */
 export const WEIGHT_RED = 1.35;
 let cur = DIFFICULTY.normal;

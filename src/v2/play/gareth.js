@@ -175,7 +175,7 @@ function begin(S, e, c, id) {
 }
 /** the sun of the hall he stands by, or a cell: only then the first charge comes */
 function ready(S, h) { if (h.reso >= 1) return true; const M = S.sunMarks; if (M) for (let i = 0; i < M.length; i++) { const m = M[i]; if (m.off) continue; const dx = m.x - h.x, dz = m.z - h.z; if (dx * dx + dz * dz < 52900) return true; } return false; }
-function due(S, c, h) { if (c.must || c.first === 'charge') return true; if (c.part === 1) return c.since === c.count ? c.count >= 5 || (c.count >= 3 && ready(S, h)) : c.since >= 3; return c.part === 2 ? c.since >= 2 : c.since >= (c.missed > 0 ? 1 : c.met === 2 && S.kit.id === 'bran' && S.bran.rays < TUNE.bran.rays ? 5 : 4); }   // (III: four blows between two charges; it was two and the last quarter was over in half a minute - BALANCE, round 5)
+function due(S, c, h) { if (c.must || c.first === 'charge') return true; if (c.part === 1) return c.since === c.count ? c.count >= 5 || (c.count >= 3 && ready(S, h)) : c.since >= 4; return c.part === 2 ? c.since >= 3 : c.since >= (c.missed > 0 ? 1 : c.met === 2 && S.kit.id === 'bran' && S.bran.rays < TUNE.bran.rays ? 5 : 4); }   // (III: four blows between two charges; it was two and the last quarter was over in half a minute - BALANCE, round 5)
 /** Bran stands in the lane, before or close behind the hunter: whoever of the two the charge reaches first, it is the shield it runs into (ally.js alone covers nobody who stands nearer to the foe than he does) */
 function covered(S, e, a) {
   const A = S.ally; if (A === undefined || !A.on || A.state !== 'stand' || A.taken) return false;

@@ -25,9 +25,10 @@
 ## 23:50 UTC, BALANCE 5 (round 5): `balance3d.mjs --piece 4 --cut 0`, 60 seeds, 200 health. before = the tree of 23:15 (after CONTACT)
 | number | before | after | why |
 |---|---|---|---|
-| difficulty.js `WEIGHT` (new: damage by the foe's group, chapter 5 only) | 1 for all | road_bones 1.9 · road_ghosts 1.8 · ranch_chain 1.3 · cart_corpses 1.2 · yard_smiths 1.2 · post_rolf 2.2 · gate_rush 1.5 · side_dead 2 · forge_dead 1.6 · coal_bones 2 · rolf_again 2.2 · post_twins 2.2 · post_bern 1.7 · chain_waves 1.15 · gap_bats 1.5 · corridor_bones 1.8 · post_loren 2 · post_markus 1.6 · fire_bones 1.7 · captain 1.25 · road_dead 1.1 · door_dead 1.05 | the dead of chapter 1 were made for 100 health, he has 200 now: 14 of 21 fights cost the usual hand 3 to 13 % |
+| difficulty.js `WEIGHT` (new: damage by the foe's group, chapter 5 only) | 1 for all | road_bones 1.9 · road_ghosts 1.8 · ranch_chain 1.3 · cart_corpses 1.2 · yard_smiths 1.2 · post_rolf 2.2 · gate_rush 1.5 · side_dead 2 · forge_dead 1.6 · coal_bones 2 · rolf_again 2.2 · post_twins 2.2 · post_bern 1.7 · chain_waves 1.15 · gap_bats 1.5 · corridor_bones 1.8 · post_loren 2 · post_markus 1.6 · fire_bones 1.7 · captain 1.15 · road_dead 1.1 · door_dead 1.05 | the dead of chapter 1 were made for 100 health, he has 200 now: 14 of 21 fights cost the usual hand 3 to 13 % |
 | difficulty.js `WEIGHT_RED` (new: once more on those groups under the red moon) | 1 | 1.35 | the good hand fell 0.0 times in the chapter |
 | gareth.js `due`, part III: blows between two charges | 2 (4 for the third when short of rays) | 4 (5) | the last quarter was over in 31 s, sheet 50-70 |
+| gareth.js `due`, blows between two charges in part I · II | 3 · 2 | 4 · 3 | Bran lands where he should now and opens more often: who meets every charge had him down in 115 s in the page |
 | gareth.js `wallOpen` | 2 s | 2.6 s | a stone takes more setting up than a call and gave half as much |
 | gareth.js `parryOpen` | 1.5 s | 2.2 s | the same |
 | tune.js `bran.hide` (new, sim.js `_hurt`): what goes past his shield | 1 | 0.75 | as the one played he lost more than the hunter in the same fights |
@@ -35,3 +36,4 @@
 | ally.js: where Bran lands against one who runs | nearest free place, also behind the foe; from 420 px off on the sun's stone | in the lane, before him who runs, from the whole length of the run | called in time and struck all the same: usual 0.57 -> 0.27 a fight |
 | sim.js, the carried press: a strike pressed after the press for Bran while somebody runs | the call was forgotten | it is kept | the same |
 - Tried and taken back: captain 1.35 (beginner won 25 % of single tries), corridor_bones 2 / Loren 2.2 (three falls out of four happened in the corridor), a full health after every fight in the meter (the game has candles at the ranch, the hub and the cooling hall only).
+- Tried and taken back on the captain: `shut` 0.38 (166 s, but he only turns into a sponge: that is more health by another name), `open` 1.5 (158 s, no gain). His health is 3,800 as it was.

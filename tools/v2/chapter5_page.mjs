@@ -71,6 +71,11 @@ const act = async ({ G, ev, name, k, id, s, until, hand }) => {
     await ev(([a, b]) => window.__c4.push(a, b), ax ? [sg, 0] : [0, sg]); for (let n = 0; n < 12; n++) { await wait(15); if (/slide|home/.test((await ev((i) => window.__c4.mv('leans', i), id))?.state)) break; } await ev(() => window.__c4.push(0, 0)); await wait(150, 'play.lean:' + id);
     return (await ev((i) => window.__c4.mv('leans', i), id))?.done ? { how: 'real' } : { how: 'real', fail: 'the stone did not move: ' + JSON.stringify(await ev((i) => window.__c4.mv('leans', i), id)) };
   }
+  if (k === 'map') {   // the journey from the bell he stands at, asked for as the map asks it (ui/model.js travel): a refusal says why
+    const bells = await ev(() => window.__v2.scene.people.spots.filter((q) => q.def.kind === 'bell' && q.def.event === 'bell.ring').map((q) => [q.x, q.z])); if (!bells.length) return { how: 'real', fail: 'no bell in ' + s.area };
+    let why = 'nobell'; for (const [x, z] of bells) { await ev(([a, b]) => window.__c4.put(a, b, 40, 130), [x, z]); await wait(16); why = await ev((q) => window.__v2.scene.host.model.travel(q), id); if (why !== 'nobell') break; }
+    if (why !== 'ok') return { how: 'real', fail: `the map refuses "${id}": ${why}` };
+    await wait(30); const z = await until((q) => q.ready && !q.go, 2400); return { how: 'real', why: 'by the map to ' + z.area }; }
   if (k === 'thaw') { const q = await ev((i) => window.__c4.mv('still', i), id); if (!q) return hand('play.thaw', { id }, `no still fire "${id}"`); await ev(([x, z]) => window.__c4.put(x, z, 40, 160), [q.x - 90, q.z + 75]); await wait(8); await ev(() => window.__c4.echo()); await wait(200, 'play.thaw'); return (await heard('play.thaw')) ? { how: 'real' } : { how: 'real', fail: 'the ring did not reach the fire ' + JSON.stringify(await ev((i) => window.__c4.mv('still', i), id)) }; }
   if (k === 'heat') {
     const q0 = await ev((i) => window.__c4.mv('heat', i), id); if (!q0) return hand('play.heat', { id, n: 1 }, `no white heat "${id}"`);
