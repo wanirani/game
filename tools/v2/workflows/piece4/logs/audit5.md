@@ -19,3 +19,4 @@
 - 00:12 read from BALANCE's touch run (fold_open, Bran played, normal): 91 beats, 149 presses with an event, refused 0, helps 0, page errors 0, deaths 4 (side_past 1, bell_hub_3 1, bran_swap 2).
 - 00:14 stray "home by another bell after the stone": 106 acts, missing 0, failed 0, ALL OK. ENGINE_API 16.8: one sentence on the new tool options.
 - 00:19 stray "home by the west after the chain" (out of the forge, through the yard, the ranch and the town, by the great bell and back): see /tmp/claude-0/v4/audit5/stray.txt; result in the REPORT.
+- 00:19 home by the west after the chain: 115 acts ALL OK. 00:21 past every fight: missing 1 (ev6_fire_waits), by hand 3: being looked at.

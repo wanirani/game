@@ -831,7 +831,7 @@ Before: the box of a blow was open from the first tick of `strike`, so a thrust 
 
 ### 21.10 What a blow weighs in chapter 5, and three small rules (BALANCE, round 5)
 
-- **`WEIGHT` in `difficulty.js`**: damage by the group of the foe, times this, after the difficulty; `atkOf(a, group)` gives the heavier copy (made once). Groups that are not named count 1, so chapters 1 and 4 are untouched (play_seedrun). `WEIGHT_RED` once more under the red moon. A shot (`bolt`) keeps its own damage. A new group of chapter 5 gets its row there, never a new health.
+- **`WEIGHT` in `difficulty.js`**: damage by the group of the foe, times this, after the difficulty; `atkOf(a, group)` gives the heavier copy (made once). Groups that are not named count 1, so chapters 1 and 4 are untouched (play_seedrun). `WEIGHT_RED` once more under the red moon. A shot takes the damage of the blow that throws it, so it is weighed too. A new group of chapter 5 gets its row there, never a new health.
 - **Bran in the lane** (`ally.js`): against a foe whose running blow has `charge: true` he lands in the lane, before the foe (`lane`), and looks for him over the whole `range` of the run (`far`); only if there is no room anywhere in it, elsewhere. `runs(S)`: while somebody runs at the hunter a strike does not take the carried press for a call back.
 - **`clasp`** says who opened it: `{ id, n, by: 'bran' | 'hero' | 'wall' }`. Open for 4 s by Bran, 2.6 s by a stone, 2.2 s by the hunter's parry.
 - **`TUNE.bran.hide`** 0.75: what goes past his shield costs him a quarter less than the hunter.

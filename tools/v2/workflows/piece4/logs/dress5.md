@@ -30,3 +30,38 @@ EVERY ROOM IN ONE SENTENCE (one colour, one light, one great thing) and the grey
 00:08 world_validate ALL OK, world_check phone2 forge_now + forge_past ALL OK (after the last edit). Now phone2 pictures of all places.
 00:11 phone2, all 13 places (z3): 0 page errors, all read. Weakest left: the cooling room's stairs, nearly black. Trying one low light.
 00:12 cooling room: one more light from the water onto the stair, the treads now have edges (17 draws, env 4570, unchanged). Last geometry/light edit; final checks running.
+
+00:23 final checks ALL OK; round5_lines read again; scratch cleaned (a0, z1, z2, z3, fb, fc kept).
+
+REPORT, lane DRESS (23:15 to 00:27 UTC)
+
+DONE (own files only)
+1. Corridor fire (fx/engine.js, game/forgefx.js): flames begin soft at the foot; the ruler lines on the grating are uneven glowing seams. The lane still reads.
+2. Rock behind the forge rooms (env/forgeroom.js, env/forgelow.js): hewn sooty rock instead of mossy floor slabs.
+3. Ash on the floor (env/decals.js): flakes instead of a pale oval. Also seen in eshville_now and ossuary_now: good.
+4. Gate (world/forge_dress.js): moonlight without straight edges; the rail tunnel's rib is drawn from both sides.
+5. Two walls without a south end closed (world/forge.js).
+6. Ditch at the ranch (world/west.js, env/fort.js): torn far lip, no square boxes in its wall.
+7. 1697 hall: smooth grindstone, a folded coat instead of a blue block, seven floor marks. Corridor: the valve wheel is round (env/iron.js).
+8. Light: the guard room's braziers now light the floor, so Rolf stands out; the water's light reaches the cooling room's stair.
+Also done: HAND's hitBlunt edit (fx/presets.js). world/folds.js regenerated. One note each in ENV_KIT.md 28 and FX.md 21.
+
+NUMBERS (fold_open, 13 places, before to after)
+Background triangles: at most +1.9 % (corridor 12428 to 12672); road 60959 to 61649, yard 57536 to 58226, rail 40045 to 40301, gate 27302 to 27206. Background draws: the same or one to two fewer, except the yard, 34 to 35. Texture memory: nowhere higher (hall of 1697 110.9 to 109.5 MB).
+
+CHECKS
+After the last edit: world_folds --check, world_validate, forge_rules_test 188 of 188, world_check forge_now on fold_open and phone2: all OK. Before the last two light edits: world_check forge_past, west_now, west_past (fold_open) and fx_check: OK. forge_past also on phone2, before the stair light. 13 places on both devices: 0 page errors. Speakers: 151 talk pictures and four real walks, always a room behind them.
+
+NOT GOOD
+The far ditch lip is still fairly straight from afar. The 1697 floor is one brick over much of the picture. A small dark rectangle stays top left in the corridor.
+
+NOT TESTED
+A real device. Frame times (load 15 to 20). A walk through all of chapter 5 after my edits. Light: only the two rooms above were changed, I did not go through every lamp. Chapters 1 to 4 beyond the two ash places: hitBlunt and the ash are shared with them.
+
+NEEDED FROM OTHERS
+No code. FOR MAIN, optional: retake the card 「불길 회랑」, it shows the old fire (note in round5_lines.md). Pictures: /tmp/claude-0/v4/dress/a0 (before), z1 (after), z3 (phone2, before the stair light).
+
+FOR THE OWNER
+불길 회랑의 불꽃이 바닥에서 자연스럽게 피어오르고, 쇠창살 위의 곧은 줄이 고르지 않은 불씨로 바뀌었습니다.
+대장간 방들 뒤로 그을린 바위가 보이고, 경비실에서는 화로의 불빛이 바닥까지 비쳐 어두운 병사가 더 잘 보입니다.
+1697년 대장간의 숫돌과 외투, 목장 앞 도랑의 가장자리도 더 진짜처럼 다듬었습니다.

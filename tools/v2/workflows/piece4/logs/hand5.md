@@ -17,3 +17,4 @@
 
 ## REPORT (draft 00:16, the browser jobs above still open)
 Six worst moves mended (sheets 1-6), 7 = the change. See the final lines below.
+- 00:23 hunter's great blow filmed (hand5/ult/square.mp4, sheets/8_moon_pad.jpg): pad a breath from 0.2 s, coming back at the slam
