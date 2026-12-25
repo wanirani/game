@@ -12,4 +12,10 @@ LOOK - log logs/verify5_look.md
 3. EVERY FOE'S BLOW in strips round its count (tools/v2/blow_look.mjs): weapon at the body, feet on the floor.
 4. THE EIGHT PLACES DRESS mended: before and after; anything that floats, stands in something, ends in black.
 5. EVERY WORD that is new since app 1 on the glass, fold_open and phone2: whole, natural, not cut off.
+WHAT THE MAIN SESSION ADDED AFTER ROUND 5 (nobody but it has looked at it yet; the first two are PLAY's, the rest LOOK's)
+a. THE SCREEN GOES DARK in a fight, or the phone is turned upright: the game waits in the pause menu and "go on" continues at that moment (game/index.js autoPause; test tools/v2/dark_check.mjs, check `dark` of the release chain). Try it as Bran too, in the captain's fight, in the great blow, in the change, in a talk, in a film, on the map, in the shop, at a bell. A talk, a film and a journey are left alone on purpose.
+b. The same while the rules hold him: the whip through a bell's eye, the line on the smith, the shield planted.
+c. THE RELIEFS WITH BRAN PLAYED (game/films4.js `relief`): Bran bows over the kneeling man and lays his fist on him; on a low, wide screen the picture is lifted until his hair has room. Loren, Markus, on fold_open and phone2; the reliefs of the others with Bran called must be as before.
+d. THE STAIRS OF THE CORRIDOR and of the guard room have risers now (env/kit.js dressStairs, kit.back false for the furnace's stair): no black between the treads when a talk looks back up, nothing flickers on the furnace's stair.
+e. The card of the corridor on the page of scenes: Bran behind his shield between the flames (assets/v2/portraits/title/scenes4.webp).
 Write findings AS THEY COME, worst first, each with file, exact edit and how to see it. LOOK joins both into logs/verify5.md with the VERDICT for owner app 2 (YES, YES WITH THE LIST, NO) in its first line. Final answer, at most 3,500 characters: the verdict, what must go before the owner sees it (at most eight), what was not tested, and three plain Korean sentences for the owner.
