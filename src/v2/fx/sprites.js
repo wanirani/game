@@ -27,6 +27,19 @@ function radial(g, cx, cy, r, stops) {
   g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.fill();
 }
 
+/** smoke, S x S, white + alpha: a body that thins outward, torn by a warped noise so that its rim is ragged and its inside uneven */
+function paintSmoke(D, S) {
+  const N = 16, R = rng(41), T = new Float32Array(N * N); for (let i = 0; i < T.length; i++) T[i] = R();
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const val = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = xi & 15, b = (xi + 1) & 15, c = (yi & 15) * N, d = ((yi + 1) & 15) * N; return (T[c + a] * (1 - u) + T[c + b] * u) * (1 - v) + (T[d + a] * (1 - u) + T[d + b] * u) * v; };
+  const fbm = (x, y) => val(x, y) * 0.58 + val(x * 2.03 + 5, y * 2.03 + 3) * 0.28 + val(x * 4.1 + 1, y * 4.1 + 9) * 0.14;
+  for (let y = 2; y < S - 2; y++) for (let x = 2; x < S - 2; x++) {
+    const u = (x - S / 2) / (S / 2 - 3), v = (y - S / 2) / (S / 2 - 3), r = Math.sqrt(u * u + v * v); if (r >= 1) continue;
+    const wx = fbm(u * 1.3 + 4, v * 1.3 + 1), wy = fbm(u * 1.3 + 9, v * 1.3 + 6), f = fbm(u * 1.7 + wx * 1.5 + 2, v * 1.7 + wy * 1.5 + 7), q = fbm(u * 2.6 + wy * 1.2 + 11, v * 2.6 + wx * 1.2 + 3);
+    const a = sm(0.0, 0.8, (1 - r) * 1.25 - 0.12 + (f - 0.5) * 1.5) * (0.34 + 0.72 * q) * (1 - sm(0.45, 1, r)), o = (y * S + x) * 4; D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = Math.min(255, Math.round(255 * a));
+  }
+}
+
 export function makeParticleAtlas() {
   const S = 128, cv = canvas(S * 8, S * 8), g = cv.getContext('2d');
   const R = rng(7);
@@ -50,7 +63,9 @@ export function makeParticleAtlas() {
   });
   // 4 연기 뭉치 (여러 덩어리)
   const puff = (n, rad, spread, a) => { for (let i = 0; i < n; i++) { const an = R() * 6.283, d = Math.sqrt(R()) * spread; radial(g, Math.cos(an) * d, Math.sin(an) * d, rad * (0.55 + R() * 0.6), [[0, a], [0.55, a * 0.55], [1, 0]]); } };
-  cell(SPR.SMOKE, () => { puff(16, 26, 26, 0.34); radial(g, 0, 0, 40, [[0, 0.5], [0.6, 0.3], [1, 0]]); });
+  // (2026-12-25: sixteen soft blobs over one another made a plain grey ball: a puff that stood alone over the burnt cart or beside a kneeling man looked like a blemish. Now it is a torn, billowing wisp)
+  for (let i = 0; i < 48; i++) R();   // (the sprites after it are painted with the same numbers as before)
+  { const im = g.createImageData(S, S), D = im.data; paintSmoke(D, S); g.putImageData(im, (SPR.SMOKE % 4) * S, ((SPR.SMOKE / 4) | 0) * S); }
   // 5 날 선 조각 (얼음·돌 파편)
   cell(SPR.SHARD, () => {
     const gr = g.createLinearGradient(-30, -30, 30, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.72)'); gr.addColorStop(1, 'rgba(255,255,255,0.4)');

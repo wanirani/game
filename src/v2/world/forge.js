@@ -38,7 +38,7 @@ export function forge(era = 'now', flags = {}) {
   const wall = (x, z, w, d, faces, o = {}) => ({ t: 'wall', x, z, w, d, h: o.h ?? 300, y: o.y ?? 0, mat: 'stone', kit: { style: 'rubble', lower: o.mat ?? 'ironwall', faces, plinth: 0, plain: true, cell: o.cell ?? 150 } });
   const low = (x, z, w, d, y = 0, faces = 'F') => ({ t: 'wall', x, z, w, d, h: 40, y, collideH: 900, mat: 'stone', kit: { style: 'low', lower: 'sootstone', faces, coping: true, cell: 120 } });   // every south wall: 40 high to the eye, shut to the body
   const shut = (x, z, w, d, o = {}) => ({ t: 'blocker', x, z, w, d, y: -400, h: 1600, ...o }), solid = (x, z, w, d, y = 0, h = 200) => ({ t: 'blocker', x, z, w, d, y: y - 20, h: h + 20 });
-  const stairs = (x, z, w, d, dir, y, h, steps, mat = 'ironfloor') => ({ t: 'stairs', x, z, w, d, h, y, dir, steps, mat: 'stone', kit: { mat, tread: mat } });
+  const stairs = (x, z, w, d, dir, y, h, steps, mat = 'ironfloor', o = {}) => ({ t: 'stairs', x, z, w, d, h, y, dir, steps, mat: 'stone', kit: { mat, tread: mat, ...o } });
 
   // ── R1 the guard room: from the yard's stair in the south to the still fire in the east door ──
   const G1 = now ? 'sootstone' : 'fieldstone', iron = (o = {}) => ({ kit: { cell: 50, ...o } });   // (a light grid of 50: the ways in the soot are drawn on it, env/skins.js GROUNDS.forge_*)
@@ -84,7 +84,7 @@ export function forge(era = 'now', flags = {}) {
   add('furnace', low(now ? 860 : 1030, 1464, now ? 1280 : 1110, 36, DN),
     ...F.pillars.filter(([x, z]) => z < 2000 && now).flatMap(pillar), L(AX, DN + 160, 1640, 560, now ? [0.56, 0.66, 0.9] : HONEY, 0.8));
   add('furnace', deco('nearwall', now ? 900 : 1042, DN, 1501, { w: now ? 1200 : 1058, h: 520, lamps: now ? [330, 870] : [190, 530, 870] }), L(1300, DN + 190, 1520, 330, now ? [0.5, 0.56, 0.8] : HONEY, now ? 0.5 : 0.7), L(1800, DN + 190, 1520, 330, now ? [0.5, 0.56, 0.8] : HONEY, now ? 0.5 : 0.7));   // only a film that looks back sees it
-  if (!now) add('furnace', stairs(F.stair.x, F.stair.z, F.stair.w, F.stair.d, 'z-', DN, 300, 20), deco('stairback', F.stair.x, DN, F.stair.z, { w: F.stair.w, d: F.stair.d, h: 300, n: 20 }), deco('stairstring', F.stair.x, DN, F.stair.z, { w: F.stair.w, d: F.stair.d, h: 300, n: 20 }), solid(1030, 1460, 12, 300, DN, 360), wall(2140, 1890, 40, 220, 'L', { y: DN, h: 300, mat: G7 }), floor(2100, 1930, 40, 140, DN), shut(860, 1460, 40, 40, { y: -100, h: 1200 }));   // (its last 80 px are low enough to step off sideways)
+  if (!now) add('furnace', stairs(F.stair.x, F.stair.z, F.stair.w, F.stair.d, 'z-', DN, 300, 20, 'ironfloor', { back: false }), deco('stairback', F.stair.x, DN, F.stair.z, { w: F.stair.w, d: F.stair.d, h: 300, n: 20 }), deco('stairstring', F.stair.x, DN, F.stair.z, { w: F.stair.w, d: F.stair.d, h: 300, n: 20 }), solid(1030, 1460, 12, 300, DN, 360), wall(2140, 1890, 40, 220, 'L', { y: DN, h: 300, mat: G7 }), floor(2100, 1930, 40, 140, DN), shut(860, 1460, 40, 40, { y: -100, h: 1200 }));   // (its last 80 px are low enough to step off sideways)
 
   if (now) {
     // ── R4 the scale room and its stair ──

@@ -160,10 +160,10 @@ export class Magic {
     T.on = !!L; T.L = L; T.ended = false;
     if (L) { try { T.loop = feel.has('loop.lantern') ? feel.loopStart('loop.lantern', L, 1) : 0; } catch { T.loop = 0; } }
   }
-  /** MEND3: a blow on the grave keeper's front plate stops there: white-hot sparks spring back at the striker, a short ring and a gleam stand ON the plate, before his body */
+  /** MEND3: a blow on the grave keeper's front plate stops there: white-hot sparks spring back at the striker, a short ring and a gleam stand ON the plate, before his body. Bran stands breast to breast with him (his hammer, his shield): the gleam stood on Bran himself as a white ball for the whole stop of the blow, so for him there is only a small ring */
   plate(e, x, y, z, dx, dz) {
     const fx = this.sc.fx; if (!fx) return; const gy = e.gy ?? e.y, F = fx.cam.fwd, r = (e.r ?? 20) + 8, px = x - dx * r - F[0] * 22, py = y - F[1] * 22, pz = z - dz * r - F[2] * 22;
-    fx.source(1); fx.particles.emit(PLATE_SPARK, px, py, pz, -dx, 0.45, -dz, 1, gy); fx.quads.billboard(Q.GLOW, px, py, pz, 34, 0.12, PLATE_GLOW, 0.7, 1.3, 0); fx.quads.billboard(Q.RING, px, py, pz, 40, 0.2, PLATE_RING, 0.25, 1, 0.01); fx.light(px, py, pz, 170, PLATE_L, 0.9, 0.12, 0, 0); fx.source(0);
+    fx.source(1); fx.particles.emit(PLATE_SPARK, px, py, pz, -dx, 0.45, -dz, 1, gy); const near = this.sc.sim?.kit?.id === 'bran'; if (!near) fx.quads.billboard(Q.GLOW, px, py, pz, 34, 0.12, PLATE_GLOW, 0.7, 1.3, 0); fx.quads.billboard(Q.RING, px, py, pz, near ? 26 : 40, 0.2, PLATE_RING, 0.25, 1, 0.01); fx.light(px, py, pz, 170, PLATE_L, 0.9, 0.12, 0, 0); fx.source(0);
   }
   /**
    * PIECE 4 - pictures asked for by name (docs/v2/FX.md 20): name = 'fog' | 'thaw' | 'gust' | 'relief' | 'clasp' | 'handover' | 'wall' | 'hold' | 'letGo' | 'forge_out', o = one plain object { x, y, z, id, n, k } that the caller keeps and

@@ -135,7 +135,7 @@ export function west(era = 'now', flags = {}) {
       { id: 'ranch_bell', kind: 'bell', x: 120, z: 900, r: 70, label: '종 치기', event: 'bell.ring' }, { id: 'yard_bell', kind: 'bell', x: 300, z: 2180, r: 70, label: '종 치기', event: 'bell.ring' }, { id: 'ranch_rest', kind: 'rest', x: 430, z: 860, r: 60, label: '촛불', event: 'rest' },
       ...(now ? [{ id: 'fort_wall', kind: 'sign', x: 940, z: 2960, r: 70, label: '벽의 글', event: 'sign.wall' }] : []),
     ],
-    anchors: [...anchors, ...(now ? [{ id: 'cart_smoke', kind: 'smoke', x: 690, y: 40, z: 1180, size: 1.4 }, { id: 'stable_fire', kind: 'fire', x: 200, y: 0, z: 1316, size: 1.1, w: 60 }, { id: 'stable_embers', kind: 'embers', x: 380, y: 60, z: 1350, size: 2 }, { id: 'yard_embers', kind: 'embers', x: SX, y: UP + 10, z: SZ + 60, size: 2 }] : [{ id: 'hearth', kind: 'smoke', x: 420, y: 250, z: 1420, size: 1 }])],
+    anchors: [...anchors, ...(now ? [{ id: 'cart_smoke', kind: 'smoke', soot: true, x: 690, y: 40, z: 1180, size: 1.4 }, { id: 'stable_fire', kind: 'fire', x: 200, y: 0, z: 1316, size: 1.1, w: 60 }, { id: 'stable_embers', kind: 'embers', x: 380, y: 60, z: 1350, size: 2 }, { id: 'yard_embers', kind: 'embers', x: SX, y: UP + 10, z: SZ + 60, size: 2 }] : [{ id: 'hearth', kind: 'smoke', x: 420, y: 250, z: 1420, size: 1 }])],
     breakables: [],
     lightables: now ? (home ? [fog('fog_3', 480, 'road_home', { when: 'p4_bran_joined' })] : [fog('fog_1', 236, 'road'), fog('fog_2', 480, 'road')]) : [],
     stands: now ? LAMPS.map(([id, z, r, x1, z1]) => ({ id, x: 740, z, r, at: [x1, z1] })) : [],   // her light is free on every side of the banks: who comes with an empty moon (after a fall) is never shut out or in (VERIFY1 P10)

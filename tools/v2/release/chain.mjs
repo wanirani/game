@@ -119,6 +119,7 @@ if (PIECE > 3) {
   add('states5', 'page', 2, 3600, () => ['node', T + 'chapter5_states.mjs', '--saves', S('beats5/saves'), '--to', arg('--ch5-to', 'ev6_post'), '--max-seconds', '3000', '--out', S('states5')], { needs: ['beats5'] });
   for (const d of ['fold_open', 'phone2']) add('stage4_' + d, 'page', 2, 2400, () => ['node', T + 'stage_check.mjs', '--piece', '4', '--saves', S('beats5/saves'), '--devices', d, '--ground', '1', '--out', S('stage4')], { needs: ['beats5'] });
   add('captain', 'page', 2, 900, () => ['node', T + 'gareth_states.mjs', '--out', S('captain')]);   // falls, saves and loads in every part of his fight
+add('dark', 'page', 2, 600, () => ['node', T + 'dark_check.mjs', '--out', S('dark')]);   // the screen goes dark, the phone is turned upright in a fight: the pause menu waits
   add('ui4', 'page', 2, 900, () => ['node', T + 'ui_piece4.mjs', '--checks', '1', '--lessons', '1', '--out', S('ui4')]);
   bot('ch5', 'chapter5_play.mjs', arg('--ch5-to', 'ev6_post'), 'chapter5', T + 'fixtures/saves_p2/e_card_r2_open.json', { cuts: 16, more: BRAN });
   if (BRAN.length) add('swap5', 'page', 2, 900, () => ['node', T + 'bran_swap_states.mjs', '--out', S('swap5')]);   // Bran played: who stands there across the change, a save, a load, a fall, a closed app

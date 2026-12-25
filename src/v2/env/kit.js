@@ -538,13 +538,16 @@ export function balustrade(G, P, boxes) {
 /** 계단 (B 의 stairs): 칸마다 디딤판(밝은 돌)·챌판 + 옆 벽(cheeks: 'L','R','K' — 계단 진행 방향 기준이 아니라 세계 기준 변) */
 export function dressStairs(G, P, boxes) {
   const n = P.steps ?? Math.max(2, Math.round(P.h / 12)), y = P.y ?? 0, K = P.kit ?? {};
+  // a flight that goes DOWN into the picture ('z-'): the game's own eye never sees its risers, but a talk looks back up at it, and saw between the treads into the black (the corridor of the furnace, 2026-12-25)
+  // kit.back: false = something else closes it from behind (forgegen2.js `stairback`, the furnace's stair): two faces in one plane flicker
+  const down = P.dir === 'z-' && K.back !== false;
   for (let i = 0; i < n; i++) {
     const a = i / n, c = (i + 1) / n, hh = P.h * c, lo = y + P.h * a;
     let x0 = P.x, x1 = P.x + P.w, z0 = P.z, z1 = P.z + P.d;
     if (P.dir === 'x+') { x0 = P.x + P.w * a; x1 = P.x + P.w * c; } else if (P.dir === 'x-') { x0 = P.x + P.w * (1 - c); x1 = P.x + P.w * (1 - a); } else if (P.dir === 'z+') { z0 = P.z + P.d * a; z1 = P.z + P.d * c; } else { z0 = P.z + P.d * (1 - c); z1 = P.z + P.d * (1 - a); }
     const run = P.dir[0] === 'x' ? 'L' : 'F', sideF = P.dir[0] === 'x' ? 'F' : 'LR';
-    G.box(K.mat ?? 'stone', x0, P.dir[0] === 'x' ? y : lo, z0, x1, y + hh - 3, z1, { faces: (P.dir.endsWith('+') ? run : P.dir[0] === 'x' ? 'R' : '') + sideF, k: 0.82, cell: 70 });   // kit.mat / kit.tread: a wooden flight (darkwood + wood)
-    G.box(K.tread ?? 'trimstone', x0 - (P.dir === 'x+' ? 1.5 : 0), y + hh - 3, z0 - (P.dir === 'z+' ? 1.5 : 0), x1, y + hh, z1, { faces: 'FLRT', cell: 70, vary: 0.12, shade: (px, py, pz, nn) => (nn[1] > 0.5 ? 0.86 + 0.14 * sm(0, 14, P.dir === 'z+' ? z1 - pz : P.dir === 'x+' ? x1 - px : 9) : 1) });
+    G.box(K.mat ?? 'stone', x0, P.dir[0] === 'x' ? y : lo, z0, x1, y + hh - 3, z1, { faces: (P.dir.endsWith('+') ? run : P.dir[0] === 'x' ? 'R' : down ? 'K' : '') + sideF, k: 0.82, cell: 70 });   // kit.mat / kit.tread: a wooden flight (darkwood + wood)
+    G.box(K.tread ?? 'trimstone', x0 - (P.dir === 'x+' ? 1.5 : 0), y + hh - 3, z0 - (P.dir === 'z+' ? 1.5 : 0), x1, y + hh, z1, { faces: down ? 'FLRTK' : 'FLRT', cell: 70, vary: 0.12, shade: (px, py, pz, nn) => (nn[1] > 0.5 ? 0.86 + 0.14 * sm(0, 14, P.dir === 'z+' ? z1 - pz : P.dir === 'x+' ? x1 - px : 9) : 1) });
   }
   stairCheeks(G, P, boxes);
 }

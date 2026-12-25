@@ -27,7 +27,7 @@ const install = new Function('return ' + SRC.slice(i0, i1).replace('function ins
 /** more in-page helpers of this tool */
 function extra() {
   const F = window.__F, g = window.__game, sc = window.__v2.scene;
-  F.hide = (h) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); };
+  F.hide = (h) => { if (h) F._was = sc.hud.modal; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); if (!h && !F._was && sc.hud.modal === 'pause') sc.hud.closePause(); };   // (a fight waits in the pause menu: scene.autoPause)
   F.touch = () => { const c = g.canvasRect; F.tapCss(c.x + c.w * 0.62, c.y + c.h * 0.36, 1, 60); F.tick(6); };
   /** n ticks of play: did the hero do anything by himself (a swing, a roll, a press carried)? is the game going on? */
   F.alive = (n = 30) => { const t0 = sc.sim.time; let swung = 0; for (let i = 0; i < n; i++) { F.tick(1, false); const q = F.hero(); if (q.move !== null || q.buf !== '' || q.dashT > 0) swung++; } F.tick(2); const m = F.M(); return { modal: sc.hud.modal, screen: sc.hud.screen, pad: m.pad?.shown, ran: sc.sim.time > t0, swung, dead: !!sc.sim.hero.dead, busy: !!sc.host?.st.busy }; };

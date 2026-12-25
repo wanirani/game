@@ -55,6 +55,7 @@ const LEAF = E({ sprite: SPR.LEAF, add: 0, shape: 3, rad: 150, h: [150, 260], sp
 const P2MIST = E({ sprite: SPR.SMOKE, add: 0, shape: 3, rad: 210, h: [2, 16], speed: [6, 14], life: [4.5, 6.5], size: [62, 96], grow: 1.6, stretch: 1.2, c0: [0.4, 0.48, 0.6, 0.2], c1: [0.36, 0.44, 0.56, 0], fadeIn: 0.4, amb: 1, min: 0 });
 const P2COLUMN = E({ sprite: SPR.SMOKE, add: 0, shape: 3, rad: 9, h: [0, 12], speed: [34, 60], drag: 0.2, grav: -8, life: [2.6, 4.2], size: [26, 40], grow: 3, c0: [0.5, 0.5, 0.58, 0.4], c1: [0.34, 0.36, 0.44, 0], fadeIn: 0.2, amb: 1, min: 0 });
 const P2PETAL = E({ sprite: SPR.PETAL, add: 0, shape: 3, rad: 230, h: [110, 250], speed: [-64, -34], vy: [0, 0], drag: 0.2, life: [3.2, 4.8], size: [8, 13], spin: [-3, 3], c0: [0.78, 0.1, 0.14, 1], c1: [0.5, 0.06, 0.09, 0], fadeIn: 0.12, floor: 1, amb: 1, min: 0 });
+const SOOT = E({ sprite: SPR.SMOKE, add: 0, shape: 3, rad: 14, h: [0, 16], speed: [40, 72], drag: 0.2, grav: -8, life: [2.6, 4.4], size: [26, 44], grow: 3.2, c0: [0.24, 0.2, 0.2, 0.46], c1: [0.17, 0.14, 0.15, 0], fadeIn: 0.25, amb: 1, min: 0 });   // the smoke of burnt timber (anchor `soot: true`): dark and warm. P2COLUMN is the pale smoke of an incense bowl: over the burnt cart of chapter 5 it stood like a white ball
 const STEAM = E({ sprite: SPR.SMOKE, add: 0, shape: 3, rad: 5, h: [0, 3], speed: [11, 19], drag: 0.25, grav: -4, life: [1.7, 2.5], size: [7, 10], grow: 2.6, c0: [0.86, 0.84, 0.82, 0.2], c1: [0.8, 0.8, 0.8, 0], jit: 2, fadeIn: 0.22, amb: 1, min: 0 });   // a thin wisp that stands over the bowl, not single puffs
 const RANGE2 = 2100 * 2100, GOLD = 0.6180339887, CANDLE_BEAT = 0.65, CANDLE_RANGE2 = 1300 * 1300, WIND = 0.2;   // WIND: sparks, embers and smoke lean this much towards +x
 const frac = (v) => v - Math.floor(v);
@@ -66,7 +67,7 @@ export class Anchors {
     const parts = (area.def?.stage ?? area.stage)?.parts ?? [];   // the game's area object keeps the world's area as .def (game/area.js loadArea)
     for (const a of area.anchors) {
       const gy = a.ground && gAt ? gAt(a.x, a.z) : 0, y0 = (a.y ?? 0) + (Number.isFinite(gy) ? gy : 0);
-      const size = a.size ?? 1, fire = a.kind === 'fire', o = { kind: a.kind, x: a.x, y: y0, z: a.z, size, light: !!a.light && fire, h: -1, vis: false, d2: 0, _pick: 0, rad: 160, until: a.until ?? null, when: a.when ?? null };
+      const size = a.size ?? 1, fire = a.kind === 'fire', o = { kind: a.kind, x: a.x, y: y0, z: a.z, size, light: !!a.light && fire, h: -1, vis: false, d2: 0, _pick: 0, rad: 160, until: a.until ?? null, when: a.when ?? null, soot: a.soot === true };
       if (fire) {   // a fire burns a little in front of what it sits on (the camera looks along +z) so the wall top does not swallow the foot of the flames
         let cold = false;   // the fire part under this anchor says what light it gives: a cold (blue) light = the pale fire
         for (const P of parts) if (P.mesh === 'fire' && P.light?.c && Math.abs(P.x - a.x) < 60 && Math.abs(P.z - a.z) < 60 && P.light.c[2] > P.light.c[0]) cold = true;
@@ -126,7 +127,7 @@ export class Anchors {
         }
       }
       else if (a.kind === 'embers') P.emit(SPARK, a.x, a.y, a.z, 0, 1, 0, 9 * s * k, a.y);
-      else if (a.kind === 'smoke') P.emit(this.two ? P2COLUMN : COLUMN, a.x, a.y, a.z, this.two ? WIND : 0, 1, 0, (this.two ? 5 : 4) * s * k * this.smokeK, a.y);
+      else if (a.kind === 'smoke') P.emit(a.soot ? SOOT : this.two ? P2COLUMN : COLUMN, a.x, a.y, a.z, this.two ? WIND : 0, 1, 0, (this.two ? 5 : 4) * s * k * this.smokeK, a.y);
       else if (a.kind === 'steam') {
         if (!was && sc.host !== null && sc.host.dir.mode !== '') for (let n = 0; n < 9; n++) P.emit(STEAM, a.x + n * 0.4, a.y + n * 3.4, a.z, 0.06, 1, 0, 1, a.y);   // (a cut to the bowl: it steams already)
         P.emit(STEAM, a.x, a.y, a.z, 0.06, 1, 0, 6 * s * k, a.y);
