@@ -64,6 +64,8 @@ export class ForgeFx {
   _see(e) { if (e.kind === 'ember_knight' || e.kind === 'chain_smith' || e.kind === 'gareth') this.foes.push(new Foe(e)); }
   release() { this.pot.i = 0; for (const f of this.fires) for (let i = 0; i < f.lamps.length; i++) f.lamps[i].r = f.r0[i]; this.foes.length = 0; this.fires.length = 0; this.on = false; this.S = null; this.cap = null; this.kneeOn = this.scrOn = false; const c = this.chain; c.on = c.fade = c.lane = 0; c.st = ''; this.wall.t = -1; this.line[0] = -1; this.flare = 0; this.rimK = 0; }
   // ───────── the rules' events ─────────
+  /** the coals that Bern throws, as they burst on their mark (nightfx.js _mark) */
+  coalburst(m) { const fx = this.sc.fx; if (!fx) return; fx.particles.emit(DROPS, m.x, m.y + 8, m.z, 0, 1, 0, 1, m.y); fx.particles.emit(CHIPS, m.x, m.y + 8, m.z, 0, 1, 0, 1, m.y); fx.quads.ground(K.RING, m.x, m.y + 1.2, m.z, m.r, m.r, 0, 0.4, EMBER, 0.55, 1.22, 0, 0, 1, 0, 0, 0.01); fx.light(m.x, m.y + 40, m.z - 10, 260, EMBER, 1.2, 0.3, 0, 0); }
   event(name, a, b) {
     const sc = this.sc, fx = sc.fx; if (!fx || a === null || a === undefined) return;
     switch (name) {

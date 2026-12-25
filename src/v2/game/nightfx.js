@@ -95,6 +95,7 @@ export class NightFx {
         const dx = m.x - this.lx, dz = m.z - this.lz, l = Math.sqrt(dx * dx + dz * dz) || 1, ux = dx / l, uz = dz / l, yaw = Math.atan2(dz, dx), life = Math.max(0.3, m.wait - m.t) + m.tell; for (let i = 0; i < 4; i++) { const s = i & 1 ? 9 : -9, f = i < 2 ? -58 : -8; q.ground(K.GLOW, m.x + ux * (f + (i & 1) * 16) - uz * s, m.y + 1.4, m.z + uz * (f + (i & 1) * 16) + ux * s, 13, 5.5, yaw, life, PRINT, 1, 1, 0, 0, 1, 0, 0, 0.1); }
         this.lx = m.x; this.lz = m.z;
       }
+    } else if (ph === 'burst' && own && m.atk?.coals === true) { this.forge.coalburst(m); this._s('molten_drop', m);   // PIECE 4: Bern's coals: embers and slag, not the bride's petals
     } else if (ph === 'burst' && own) { const R = m.r / 60; if (F) { F.emit(PETALS, m.x, m.y, m.z, 0, 1, 0, m.r > 90 ? 1.2 : 1, m.y); F.emit(THORNS, m.x, m.y, m.z, 0, 1, 0, m.r > 90 ? 0.6 : 1.2, m.y); q.ground(K.RING, m.x, m.y + 1.2, m.z, m.r, m.r, 0, 0.4, ROSE, 0.55, 1.22, 0, 0, 1, 0, 0, 0.01); if (m.n === 0 || R > 1.5) this.sc.fx.light(m.x, m.y + 40, m.z - 10, 260, LIGHT_R, 1.2, 0.3, 0, 0); } this._s('bride.burst', m, 1, 1 - 0.05 * (m.n % 3)); }
   }
   // ───────── tick ─────────

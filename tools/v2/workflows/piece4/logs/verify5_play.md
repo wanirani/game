@@ -11,3 +11,5 @@
 
 ## SECOND START 00:59 (box ends 01:44)
 - 01:01 point 4, the balance runs of 00:43 read (16 seeds, normal, usual hand, new against app 1): every fight wins as often (chapters 1 and 4: 100 % but grave-keeper 88 = 88, queen 94 = 94, bride 92 = 92), seconds within 1, health lost within 9 points and as often less as more. A single soldier's, corpse's and ghost's blow costs 16 instead of 13 % (dmg 12-13 -> 15-16 in enemies.js, on purpose: fewer blows meet him). PASS, no fight harder.
+- 01:14 point 1, first half: the honest bot from the card of chapter 4 to the letting go of the chain (74 beats, 102,000 ticks = 28 min of play): failed 0, helps 0, page errors 0, context lost 0. Second half (corridor, captain, end) runs.
+- 01:14 point 2, by CDP touches: five ways of having thumbs down through the change (attack + stick, shield + bell, great blow + skill, jump, pause button): each time Bran alone in the hand, one hunter at the rail, every button answers afterwards.

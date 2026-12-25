@@ -59,6 +59,7 @@ export class DawnShow {
   _start(h) {
     const u = this.u, sc = this.sc, fx = sc.fx, c = sc.cam, L = this.look; u.stop(); this.on = true; u.on = true; u.rim = this.rm; u.rimH = this.rh; this.n++; this.cut = 0; this.t = this.tp = h.actT ?? 0; this.x = h.x; this.y = h.y; this.z = h.z; const dl = Math.hypot(h.dirX, h.dirZ) || 1; this.dx = h.dirX / dl; this.dz = h.dirZ / dl; this.mo = 0; this.wk = 0; this.step = 0; this.gone = 0; u.idN = 0;
     this.far = Math.min(TUNE.bran.oath.far, this._free(this.dx, this.dz, 700) - 34); this._view(c); this.sd = clamp(this._free(this.vx, this.vz, 1200) - 80, 240, 1000); this.sr = 0.245 * (500 + this.sd); this.by = Math.min(this.y, this._g(this.x + this.dx * this.side + this.vx * this.sd, this.z + this.dz * this.side + this.vz * this.sd)); u.vx = this.vx; u.vz = this.vz; u.x = this.x; u.y = this.y; u.z = this.z; u.mD = 1e5;
+    { const c2 = this.vx * this.dx + this.vz * this.dz, s2 = Math.abs(this.vx * this.dz - this.vz * this.dx); if (c2 > 0.2) this.far = clamp((this.sd - 40 - s2 * 200) / c2 + this.side, 60, this.far); }   // the six halt before the sun, not behind it: near a wall they stood beyond its sheet and only their shields were left
     this.wide = this._row(); for (let i = 0; i < 6; i++) this.gy[i] = this._g(this._px(i, 0), this._pz(i, 0)); this.gy[6] = this.y;   // (between two walls the row stays as narrow as it came)
     const W = sc.W;
     L.clear(); L.low = fx.tier === 'low'; L.S.dir[0] = this.dx; L.S.dir[1] = this.dz; L.ground(this.x, this.z, this.y, 680, (x, z) => groundAt(W, x, z, this.y + 60)); fx.rings.ready();
@@ -78,11 +79,18 @@ export class DawnShow {
    *  HAND: never exactly behind him but 0.2 rad short of it, on the side the player's own eye comes from: exactly behind, his back hid the one he charges */
   _view(c) {
     const l = Math.hypot(c.fx, c.fz) || 1, fx = c.fx / l, fz = c.fz / l, cr = this.dx * fz - this.dz * fx, dot = this.dx * fx + this.dz * fz, th = Math.atan2(cr, dot), a = Math.abs(th), sg = th < 0 ? -1 : 1; this.jump = false;   // (always behind him; when that is another side of the room than the player's own, the eye does not fly round: it is there when the lamps have died)
-    let bx = fx, bz = fz, bd = 0.62, bu = 0; for (let i = 0; i < CAND.length / 3; i++) {
-      const p = sg * (a * CAND[i * 3] - (CAND[i * 3] >= 0.85 ? 0.2 : 0)), d = CAND[i * 3 + 1], up = CAND[i * 3 + 2], cs = Math.cos(p), sn = Math.sin(p), vx = fx * cs + fz * sn, vz = fz * cs - fx * sn; if (this._sight(vx, vz, 540 * d, 122 + up)) { bx = vx; bz = vz; bd = d; bu = up; break; }
+    let bx = fx, bz = fz, bd = 0.62, bu = 0, got = false; for (let w = 0; w < 2 && !got; w++) for (let i = 0; i < CAND.length / 3; i++) {   // first a place with nothing low in the way either (the great anvil filled half the picture); when there is none, as before
+      const p = sg * (a * CAND[i * 3] - (CAND[i * 3] >= 0.85 ? 0.2 : 0)), d = CAND[i * 3 + 1], up = CAND[i * 3 + 2], cs = Math.cos(p), sn = Math.sin(p), vx = fx * cs + fz * sn, vz = fz * cs - fx * sn; if (this._sight(vx, vz, 540 * d, 122 + up) && (w === 1 || this._clear(vx, vz, 540 * d, 70 + up))) { got = true; bx = vx; bz = vz; bd = d; bu = up; break; }
     } this.vx = bx; this.vz = bz; this.cd = bd; this.up = bu; this.jump = bx * fx + bz * fz < 0.5; { const c2 = bx * this.dx + bz * this.dz; this.side = clamp((0.86 - c2) / 0.6, 0, 1) * Math.min(285, this.far * 0.5); }
     // stairs and ledges behind him: how high the eye must be to see his knees over them
     let e = 0; const B = this.sc.W.boxes; for (let s = 60; s <= 510 * bd; s += 30) { const x = this.x - bx * s, z = this.z - bz * s; for (let i = 0; i < B.length; i++) { const b = B[i], g = b.y1 - this.y; if (!b.walk || g < 6 || g > 330 || b.y0 > this.y + 50 || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; const q = (g - 14) / s; if (q > e) e = q; } } this.rise = e;   // (a wall that begins over the floor is one the room is cut open at: it is not drawn)
+  }
+  /** nothing of furniture (an anvil, a bench: from the knee to over his head) stands so high that the eye runs into it on its way back from him: d far, h over his floor */
+  _clear(vx, vz, d, h) {
+    const B = this.sc.W.boxes, x = this.x, y = this.y, z = this.z, wx = -vx * d, wz = -vz * d; for (let i = 0; i < B.length; i++) {
+      const b = B[i], g = b.y1 - y; if (b.walk || g < 30 || g > 330 || b.y0 > y + 60 || h > g + 55) continue; let t0 = 0.1, t1 = 1, p, q; if (Math.abs(wx) < 1e-3) { if (x < b.x0 - 34 || x > b.x1 + 34) continue; } else { p = (b.x0 - 34 - x) / wx; q = (b.x1 + 34 - x) / wx; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
+      if (Math.abs(wz) < 1e-3) { if (z < b.z0 - 34 || z > b.z1 + 34) continue; } else { p = (b.z0 - 34 - z) / wz; q = (b.z1 + 34 - z) / wz; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); } if (t0 <= t1) return false;
+    } return true;
   }
   _sight(vx, vz, d, h) {
     const O = this.sc._occ, n = this.sc._occN, x = this.x, y = this.y, z = this.z; for (let s = -1; s < 2; s++) {   // (three lines side by side: his body and what stands next to him)
