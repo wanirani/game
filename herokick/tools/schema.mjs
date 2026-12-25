@@ -827,6 +827,7 @@ function checkPromptClash(K, m) {
     K.int('clash.split', c.split, 0);
     if (K.arr('clash.mash', c.mash, 2)) { K.int('clash.mash[0]', c.mash[0], 0, max); K.int('clash.mash[1]', c.mash[1], 0, max); }
     K.range('clash.bar', c.bar, -1, 1);
+    if (c.start !== undefined) { K.range('clash.start', c.start, -1, 1); K.int('clash.end', c.end, 0); K.int('clash.worn', c.worn, 0); }   // 힘겨루기의 막대 (specials/tug.js)
     if (c.result !== null) K.oneOf('clash.result', c.result, CLASH_RESULTS);
     if (c.delta !== null) K.num('clash.delta', c.delta);
     if (c.result === null && c.delta !== null) K.fail('clash.delta', c.delta, 'result 가 정해지기 전에는 null (화면이 알면 안 된다)');

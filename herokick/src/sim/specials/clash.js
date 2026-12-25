@@ -1,10 +1,13 @@
 // src/sim/specials/clash.js — 격돌: 필살 슛 대 골키퍼 (GDD 9.7 · 9.8, ARCHITECTURE 4.7 Clash · 10.3 · 20.3 · 20.6 · 20.7절).
 //
 //   startClash(match, R)         판정면에 닿은 틱(8단계): 임팩트 · 원형의 고리 · 정지 'clash' (두 필살기가 처음 만나면 반반 그림 + struggle / 맨손이면 quick)
-//   onClashStart / Tick / End    정지의 시작(clash{start}, 세이브의 release, AI 연타 수) · 매 틱(연타 · 막대) · 끝(Δ · 결과)
+//   onClashStart / Tick / End    정지의 시작(clash{start}, 세이브의 release, 막대의 시작 · AI 연타 수) · 매 틱(연타 · 막대) · 끝(결과)
+//
+// 두 필살기의 만남은 막대가 곧 결과다 (tug.js): 힘의 차이에서 시작해 두드린 만큼 움직이고, struggleTicks 뒤에 멈춰 settleTicks 동안 서 있다가
+// 더 많이 차지한 쪽이 이긴다. 맨손의 만남(quick)에는 막대가 없고 결과를 굴린다.
 //   onTimestopStart / End        세이브 time 의 캐치: 45틱 정지 동안 골키퍼가 걸어가 집는다 → 정지가 끝나는 틱에 gkHold
 //
-// 난수: 결과의 굴림은 모두 정지가 끝나는 틱(세계가 다시 도는 첫 틱의 맨 앞)에 rng.sim 으로 — 정지 길이가 0 이든 60 이든
+// 난수: 결과의 굴림(맨손의 골 · 막대에서 진 쪽이 잡혔는가 쳐냈는가)은 모두 정지가 끝나는 틱(세계가 다시 도는 첫 틱의 맨 앞)에 rng.sim 으로 — 정지 길이가 0 이든 60 이든
 // 같은 순서로 같은 수를 뽑는다 (8.3절 · 20.13절). AI 연타 수는 정지가 시작될 때 ai.aiClashMash 에 묻는다(난수를 쓰지 않는다).
 
 import { BALANCE } from '../../data/index.js';
@@ -20,6 +23,7 @@ import {
   SP, L, KI, dirOf, emitSpecial, impact, finish, specialHit, isOpponent, recById, entById, summonEvent, expirePrompt,
   showResult, splitTicks, decideAtEnd,
 } from './common.js';
+import { tugLuck, tugTired, tugStart, tugNow, tugEnd, tugWorn, tugWear } from './tug.js';
 import { defGk, startPost, saveExpireFor, decoyZ, setClashHook } from './shot.js';
 
 const CL = SP.clash;
@@ -86,7 +90,7 @@ export function startClash(match, R) {
   // 만남 (PLAY3 2.7): 두 필살기가 처음 만나면 두 영웅의 반반 그림이 먼저 서고, 그것이 끝난 뒤부터 연타를 센다
   const split = struggle ? splitTicks(match, S.data.first) : 0;
   startCine(match, {
-    kind: 'clash', len: struggle ? split + CL.struggleTicks : CL.quickTicks, by: R.by, team: R.team, specialId: R.id,
+    kind: 'clash', len: struggle ? split + CL.struggleTicks + CL.settleTicks : CL.quickTicks, by: R.by, team: R.team, specialId: R.id,
     data: { struggle, split, rid: R.rid, saveRid: S ? S.rid : -1 },
   });
 }
@@ -128,6 +132,14 @@ export function onClashStart(match, c) {
     stage: struggle ? 'struggle' : 'quick', shooter: R.by, gk: gk.id, shotId: R.id, saveId: S ? S.id : null,
     t: 0, len: c.len, split: c.data.split | 0, mash: [0, 0], bar: 0, result: null, delta: null,
   };
+  if (struggle) {
+    // 막대의 시작 = 지금의 힘의 차이. 골키퍼가 지쳐 있으면 밀린 채 시작한다. end = 두드리기가 끝나는 틱
+    const C = match.clash; const worn = tugWorn(match, gk.team);
+    R.data.tug = forces(match, R, S, C, tugLuck(match, R.rid) - tugTired(worn));
+    C.start = tugStart(R.data.tug.S - R.data.tug.G, R.ult);
+    C.bar = C.start; C.end = C.split + CL.struggleTicks; C.worn = worn;
+    tugWear(match, gk.team);
+  }
   const ai = modsOf(match).ai;
   R.data.aiMash = [
     struggle && aiTeam(match, R.team) ? clamp(ai.aiClashMash(match, R.team) | 0, 0, CL.mashMax) : -1,
@@ -151,6 +163,10 @@ export function onClashTick(match, c) {
   if (!C) return;
   C.t = c.t;
   if (C.stage !== 'struggle' || c.t <= C.split) return;      // 반반 그림 동안의 누름은 연타가 아니다
+  if (c.t > C.end) {                                         // 막대가 멈췄다: 이긴 쪽이 벌어진 채 서 있다
+    if (c.t === C.end + 1) settle(match, C);
+    return;
+  }
   const R = recById(match, c.data.rid);
   if (!R) return;
   const gk = match.players[C.gk];
@@ -159,11 +175,11 @@ export function onClashTick(match, c) {
     const T = match.teams[teams[side]];
     const target = R.data.aiMash[side];
     if (target >= 0) {
-      const want = Math.min(target, Math.floor((target * (c.t - C.split)) / Math.max(1, c.len - C.split)));
+      const want = Math.min(target, Math.floor((target * (c.t - C.split)) / Math.max(1, C.end - C.split)));
       while (C.mash[side] < want) bump(match, C, side);
     } else if (T.ctrl >= 0) {
       const p = match.players[T.ctrl];
-      const pressed = side === 0 ? p.hold.a === 1 : p.hold.s === 1;
+      const pressed = p.hold.a === 1 || p.hold.s === 1;      // 안내는 쏜 쪽 A · 막는 쪽 S 지만, 급한 순간에 다른 것을 두드려도 센다
       if (pressed && C.mash[side] < CL.mashMax) bump(match, C, side);
     }
   }
@@ -171,8 +187,18 @@ export function onClashTick(match, c) {
 
 function bump(match, C, side) {
   C.mash[side] = Math.min(CL.mashMax, C.mash[side] + CL.mashPerPress);
-  C.bar = clamp((C.mash[0] - C.mash[1]) / CL.mashMax, -1, 1);
+  C.bar = tugNow(C.start, C.mash[0], C.mash[1]);
   emit(match, 'clashMash', { side: side === 0 ? 'atk' : 'def', count: C.mash[side], bar: C.bar });
+}
+
+/** 막대가 멈춘다: 컴퓨터의 남은 두드림을 채우고, 이긴 쪽을 눈에 보이게 벌려 놓는다. 화면 없는 실행(길이 0)에서는 끝나는 틱에 한 번에 한다. */
+function settle(match, C, aiMash = null) {
+  if (aiMash) {
+    for (let side = 0; side < 2; side++) if (aiMash[side] >= 0) C.mash[side] = aiMash[side];
+    if (!(C.len > 0)) for (let side = 0; side < 2; side++) if (aiMash[side] < 0) C.mash[side] = C.mash[1 - side];      // 두드릴 틈이 없던 사람은 상대만큼 두드린 것으로
+    C.bar = tugNow(C.start, C.mash[0], C.mash[1]);
+  }
+  C.bar = tugEnd(C.bar);
 }
 
 // ── 결과 (GDD 9.7 · 9.8) ─────────────────────────────────────────────────────
@@ -199,43 +225,47 @@ function matchup(S, arch) {
   return t && Number.isFinite(t[arch]) ? t[arch] : 0;
 }
 
-/** Δ 와 결과를 정한다. 여기서만 rng.sim 을 쓴다. */
-export function resolveClash(match, R, S, C) {
-  const rng = match.rng.sim;
+/** 두 쪽의 힘 (S = 쏜 쪽, G = 막는 쪽). noise = 막는 쪽에 더하는 운 (힘겨루기에서는 지친 만큼도 뺀 값). */
+function forces(match, R, S, C, noise) {
   const b = match.ball;
   const sp = b.sp;
   const gk = match.players[C.gk];
-  const struggle = C.stage === 'struggle';
-  const atkMash = struggle ? C.mash[0] * CL.mashWeight : 0;
-  const defMash = struggle ? C.mash[1] * CL.mashWeight : 0;
-  const Sv = sp.power + atkMash;
-  const noise = (rand(rng) * 2 - 1) * SP.power.random;
   const rd = gkRead(match, R, sp, gk);
   const readFail = rd.read ? 0 : CL.readFailPenalty;
   const pos = positionBonus(Math.abs(rd.z - b.z));
   const def = gk.stats.defense;
   let G;
-  const parts = { noise, readFail, pos, timing: 0, matchup: 0, mash: [atkMash, defMash] };
+  const parts = { noise, readFail, pos, timing: 0, matchup: 0 };
   if (S) {
     const arch = S.arch;
     const timing = PRB[S.grade] == null ? 0 : PRB[S.grade];
     const mu = matchup(S, sp.archetype);
     parts.timing = timing; parts.matchup = mu;
-    G = S.power + GKB.saveSpecialPerDef * (def - 5) + timing + mu + defMash + noise;
+    G = S.power + GKB.saveSpecialPerDef * (def - 5) + timing + mu + noise;
     if (arch !== 'catch' && arch !== 'time') G += pos;
     if (arch !== 'time') G -= readFail;
     if (arch === 'punch') G += SV.punch.powerBonus;
   } else {
     G = GKB.normalSave.base + GKB.normalSave.perDef * def + pos - readFail + noise;
   }
-  const delta = Sv - G;
+  return { S: sp.power, G, parts };
+}
+
+/**
+ * 결과를 정한다. 여기서만 rng.sim 을 쓴다.
+ * 힘겨루기(두 필살기)는 멈춘 막대가 정한다: 쏜 쪽이 더 많으면 골, 아니면 막는다. 얼마나 밀어냈는지(Δ = 막대 × toDelta)로 잡았는가 쳐냈는가를 가른다.
+ */
+export function resolveClash(match, R, S, C) {
+  const rng = match.rng.sim;
+  const sp = match.ball.sp;
+  const F = S ? R.data.tug : forces(match, R, S, C, (rand(rng) * 2 - 1) * SP.power.random);
+  const delta = S ? C.bar * CL.tug.toDelta : F.S - F.G;
   let result;
   const r = rand(rng);
-  if (S && S.arch === 'time') {
-    if (delta <= 0) result = 'catch';
-    else result = r < clamp(delta / SV.time.goalSpan, 0, 1) ? 'goal' : 'parry';
-  } else {
-    const pGoal = clamp((delta - CL.goalFrom) / CL.goalSpan, 0, 1);
+  if (S && C.bar > 0) result = 'goal';
+  else if (S && S.arch === 'time') result = 'catch';
+  else {
+    const pGoal = S ? 0 : clamp((delta - CL.goalFrom) / CL.goalSpan, 0, 1);
     const pCatch = clamp((CL.catchFrom - delta) / CL.catchSpan, 0, 1);
     result = r < pGoal ? 'goal' : r < pGoal + pCatch ? 'catch' : 'parry';
     if (result === 'parry' && S && S.arch === 'catch' && rand(rng) < SV.catch.parryToCatch) result = 'catch';
@@ -246,7 +276,7 @@ export function resolveClash(match, R, S, C) {
   }
   if (S && S.arch === 'wall' && result === 'catch') result = 'deadDrop';
   if (S && S.arch === 'punch' && result !== 'goal') result = delta <= SV.punch.perfectDelta ? 'perfectReflect' : 'reflect';
-  return { result, delta, S: Sv, G, parts };
+  return { result, delta, S: F.S, G: F.G, parts: F.parts };
 }
 
 export function onClashEnd(match, c) {
@@ -258,10 +288,7 @@ export function onClashEnd(match, c) {
   const sp = b.sp;
   if (!sp || sp.aux.rid !== R.rid) return;
   const gk = match.players[C.gk];
-  if (C.stage === 'struggle') {
-    for (let side = 0; side < 2; side++) if (R.data.aiMash[side] >= 0) C.mash[side] = R.data.aiMash[side];
-    C.bar = clamp((C.mash[0] - C.mash[1]) / CL.mashMax, -1, 1);
-  }
+  if (C.stage === 'struggle') settle(match, C, R.data.aiMash);
   const out = resolveClash(match, R, S, C);
   R.data.clash = { S: out.S, G: out.G, delta: out.delta, result: out.result, parts: out.parts };
   C.stage = 'result';

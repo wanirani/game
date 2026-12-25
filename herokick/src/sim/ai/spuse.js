@@ -9,6 +9,7 @@
 import { BALANCE, getSpecial } from '../../data/index.js';
 import { clamp } from '../../core/math.js';
 import { costOf } from '../specials/cost.js';
+import { tugOdds } from '../specials/tug.js';
 import { L, dirOf, dist, diffOf } from './util.js';
 
 const SP = BALANCE.special;
@@ -79,7 +80,7 @@ export function specialGoalOdds(match, p, sp, d, charge) {
   if (sv.archetype !== 'time') G -= trick;
   if (sv.archetype === 'punch') G += SV.punch.powerBonus;
   const delta = S - G;
-  const pSave = sv.archetype === 'time' ? clamp(delta / SV.time.goalSpan, 0, 1) : pGoalOf(delta);
+  const pSave = tugOdds(delta - GKB.position.nearBonus, ult);      // 두 필살기의 힘겨루기 (specials/tug.js): 골키퍼는 거의 언제나 공 앞에 서 있다
   return use * pSave + (1 - use) * pNo;
 }
 

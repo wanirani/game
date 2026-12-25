@@ -11,9 +11,10 @@ import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
 
 const F = BALANCE.field;
-/** 거리 · 높이 m, 화각 도, 틱 = 실제 틱. back · sides = 차는 모습은 옆에서 (등 뒤에서 보면 공이 몸에 가려 언제 찼는지 모른다), back → endBack = 비행 동안 공 뒤의 거리, meetBack = 만남, sides · ends = 옆으로 비킨 거리의 후보 */
+/** 거리 · 높이 m, 화각 도, 틱 = 실제 틱. back · sides = 차는 모습은 옆에서 (등 뒤에서 보면 공이 몸에 가려 언제 찼는지 모른다), aim = 차기 전에 보는 점 (골문까지의 몫: 차는 선수가 화면의 왼쪽 · 오른쪽 4분의 1 안쪽에 서고 스틱과 단추 뒤로 들어가지 않게), back → endBack = 비행 동안 공 뒤의 거리, meetBack = 만남, sides · ends = 옆으로 비킨 거리의 후보 (+ 는 경기 카메라가 서 있는 쪽).
+ *  far = 경기장 건너편에서 찍을 때의 값: 거기서 보면 골문이 왼쪽 · 오른쪽을 바꾼다. 비행의 절반 넘게 공이 가릴 때만 건너간다. cross = 비행 중에 반대쪽으로 넘어가는 값 */
 export const WAY = Object.freeze({
-  back: 4.0, endBack: 7.0, meetBack: 5.6, sides: [4.2, -4.2, 3.2, -3.2], heights: [2.3, 3.4], ends: [1.7, -1.7, 3.2, -3.2, 4.4, -4.4], fov: 42, fovMax: 66,
+  back: 2.4, endBack: 7.0, meetBack: 5.6, sides: [5.4, 4.6, 3.6, -5.4, -4.2], aim: 0.09, heights: [2.3, 3.4], ends: [1.7, 3.2, 4.4, -1.7, -3.2, -4.4], far: 7, cross: 6, fov: 42, fovMax: 66,
   big: { near: 6.2, wide: 18, back: 9.5, endBack: 11, meetBack: 9.5, heights: [3.8, 4.8] },
   settle: 20, join: 16, joinFar: 40,     // 컷인 뒤 · 준비 동작에서 이 자리로 옮겨 오는 틱. joinFar = 소환물을 찍던 먼 자리에서 발사와 함께 올 때 (16 이면 한 틱에 1.1 m 를 날아 눈이 놓친다)
   keep: 8, follow: 34, meetIn: 26,       // 발사 뒤 이만큼 머물렀다가 follow 에 걸쳐 공을 따라나선다 · 만남에 다가서는 틱
@@ -41,8 +42,7 @@ export function makeWay(match, by, ex, ez, { advance = 0, big = false } = {}) {
   let fx = dx / l, fz = dz / l;
   if (fx * gs < 0.5) { fx = gs * 0.5; fz = (Math.sign(fz) || 1) * Math.sqrt(0.75); }      // 골라인 가까이서 옆으로 차도 골문 쪽을 앞에 둔다
   let lx = fz, lz = -fx;
-  const inside = sz >= 0 ? -1 : 1;                                                        // 옆자리의 + 쪽은 늘 경기장 안쪽
-  if (Math.sign(lz || inside) !== inside) { lx = -lx; lz = -lz; }
+  if (lz < 0) { lx = -lx; lz = -lz; }                                                      // 옆자리의 + 쪽은 늘 경기 카메라의 쪽(+z): 왼쪽으로 차던 팀은 이 그림에서도 왼쪽으로 찬다
   const G = big ? WAY.big : WAY;
   const s = {
     way: true, by, team: p.team, aspect: 16 / 9, pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: WAY.fov, fovW: WAY.fov, lift: 0,
@@ -73,8 +73,8 @@ function pick(s, match, sides, end, path) {
   const gk = match.players[(1 - s.team) * 5], me = match.players[s.by];
   for (let hi = 0; hi < s.heights.length; hi++) for (let si = 0; si < sides.length; si++) {
     let c;
-    if (end) { s.end = sides[si]; s.h2 = s.heights[hi]; c = Math.abs(s.end - clamp(side0, -2.6, 2.6)) * 0.16 + Math.abs(s.h2 - h0) * 0.3; }
-    else { s.side = sides[si]; s.h = s.heights[hi]; c = si * 0.12 + hi * 0.35; }
+    if (end) { s.end = sides[si]; s.h2 = s.heights[hi]; c = Math.abs(s.end - clamp(side0, -2.6, 2.6)) * 0.16 + Math.abs(s.h2 - h0) * 0.3 + (s.end * side0 < 0 ? WAY.cross : 0); }
+    else { s.side = sides[si]; s.h = s.heights[hi]; c = si * 0.12 + hi * 0.35 + (s.side < 0 ? WAY.far : 0); }
     for (let i = 0; i <= n; i++) {
       const u = end ? 0.5 + (0.5 * i) / n : i / n;
       let x = s.sx + s.fx * dist * u, z = s.sz + s.fz * dist * u, y = 1.1;
@@ -126,8 +126,8 @@ function pose(s, bx, by, bz, gate, meet) {
   s.pos.z = inZ(lerp(s.sz, s.ez, k) - s.fz * back + s.lz * sd);
   s.pos.y = lerp(s.h, Number.isFinite(s.h2) ? s.h2 : s.h, k) - 0.5 * meet + s.up * 0.35;
   const w = lerp(0.35, 0.25, k), e = s.toBall;                                            // 떠나기 전에는 갈 길 쪽, 떠난 뒤에는 공과 골문 사이
-  s.look.x = lerp(lerp(s.sx, s.ex, 0.3), lerp(bx, s.ex, w), e);
-  s.look.z = lerp(lerp(s.sz, s.ez, 0.3), lerp(bz, s.ez, w), e);
+  s.look.x = lerp(lerp(s.sx, s.ex, WAY.aim), lerp(bx, s.ex, w), e);
+  s.look.z = lerp(lerp(s.sz, s.ez, WAY.aim), lerp(bz, s.ez, w), e);
   s.look.y = lerp(1.0, clamp(lerp(by, 1.1, 0.4), 0.7, 6), e);
   // 높이 뜬 공: 공이 화면 위로 나가지 않게 화각을 넓히고 보는 점을 올린다
   const gd = Math.hypot(s.look.x - s.pos.x, s.look.z - s.pos.z), bd = Math.max(1, Math.hypot(bx - s.pos.x, bz - s.pos.z));

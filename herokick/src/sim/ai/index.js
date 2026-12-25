@@ -2,14 +2,14 @@
 //
 //   initAI(match)                  createMatch 의 끝에 한 번. teams[t].ai · players[i].ai 를 채운다
 //   thinkAI(match)                 세계 틱마다 한 번 (7장 5단계, play 에서만). ctrl === −1 인 모든 선수의 cmd 를 매 틱 완전히 채운다
-//   aiClashMash(match, team)       격돌이 시작될 때 AI 팀의 연타 수 = round(mashMax × 난이도 연타값)
+//   aiClashMash(match, team)       격돌이 시작될 때 AI 팀의 연타 수 = round(mashMax × 난이도 연타값 ± 0.8)
 //   aiGkSpecial(match, gkId, ctx)  골키퍼 필살 세이브를 쓸지와 타이밍 등급 (GDD 9.9)
 //
 // 결정론: 난수는 match.rng.ai 만, 기억은 teams[t].ai · players[i].ai 만 (JSON 그대로). 틱 세기는 match.tick 이 아니라
 // teams[0].ai.n (thinkAI 가 불린 수) — headless 와 화면 있는 실행이 같은 세계 틱에서 같은 값을 가진다 (8.3절).
 
 import { BALANCE } from '../../data/index.js';
-import { neutral, driveButtons, predictCheap, diffOf, dummyOf, ROLE } from './util.js';
+import { neutral, driveButtons, predictCheap, diffOf, dummyOf, hash01, ROLE } from './util.js';
 import { analyzeTeam, computeEtas, initTeamMemory, prepTeams, ROLE_OF, NOPP } from './team.js';
 import { thinkField } from './field.js';
 import { thinkGK, gkSpecialDecision } from './gk.js';
@@ -89,7 +89,8 @@ function updateCalls(match) {
 
 export function aiClashMash(match, team) {
   const max = BALANCE.special.clash.mashMax;
-  return Math.max(0, Math.min(max, Math.round(max * diffOf(match, team).mash)));
+  const luck = hash01(match.rng.ai.s, match.rng.sim.s, team + 41) - 0.5;      // 판마다 한 번쯤 더 · 덜 두드린다 (난수 줄기는 쓰지 않는다)
+  return Math.max(0, Math.min(max, Math.round(max * diffOf(match, team).mash + 1.6 * luck)));
 }
 
 export function aiGkSpecial(match, gkId, ctx) {

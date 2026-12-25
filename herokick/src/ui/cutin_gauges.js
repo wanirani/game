@@ -8,6 +8,7 @@ import { BALANCE } from '../data/index.js';
 import { t, keyDevice, keyNamesOf } from './text.js';
 import { cleanText, drawnKit, plateOf } from './hud.js';
 import { portraitCanvas } from './portrait.js';
+import { gradeKey } from './cuelook.js';
 
 const GKP = BALANCE.special.gkPrompt;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -142,8 +143,8 @@ export class Gauges {
       this.grade.key = pr.shotId + ':' + pr.pressed;
       this.grade.t = LAYOUT.gradeSec;
       const g = gk ? this._toScreen(gk.x, LAYOUT.promptY + 0.6, gk.z) : null;
-      this.grade.x = g ? g.x : 0; this.grade.y = g ? g.y : 0;
-      setText(this.gradeEl, t('banner.grade.' + pr.grade));
+      this.grade.x = g && g.on ? g.x : this.vp.w * 0.5; this.grade.y = g && g.on ? g.y : this.vp.h * 0.24;      // 골키퍼가 화면 밖이면 위쪽 가운데
+      setText(this.gradeEl, t(gradeKey(pr.grade, pr.pressed, pr.ideal)));
       setClass(this.gradeEl, 'ci-grade ci-grade-' + pr.grade);
     }
     if (this.grade.t > 0) {
@@ -267,11 +268,18 @@ export class Gauges {
       setText(side.mash, mash[i] > 0 ? String(mash[i]) : '');                // 아직 두드리지 않은 쪽의 0 은 적지 않는다
       setStyle(side.mash, 'transform', `scale(${(1 + 0.45 * this.pulse[i]).toFixed(3)})`);
     }
-    const shake = (0.6 + 2.4 * Math.abs(c.bar || 0)) * (c.stage === 'struggle' ? 1 : 0.3);
+    // 두드리기가 끝나 막대가 멈췄다: 떨림이 그치고 진 쪽이 어두워진다. 곧 뜨는 글자와 같은 말을 막대가 먼저 한다
+    const still = !!c.end && c.t > c.end;
+    toggle(this.clash, 'ci-clash-still', still);
+    toggle(L.root, 'ci-clash-lost', still && c.bar < 0);
+    toggle(R.root, 'ci-clash-lost', still && c.bar > 0);
+    toggle(this.clashFillL, 'ci-clash-lost', still && c.bar < 0);
+    toggle(this.clashFillR, 'ci-clash-lost', still && c.bar > 0);
+    const shake = still ? 0 : 0.6 + 2.4 * Math.abs(c.bar || 0);
     const jx = Math.sin(this.clock * 61) * shake, jy = Math.cos(this.clock * 47) * shake * 0.6;
     setStyle(this.clashBar, 'transform', `translate(${jx.toFixed(2)}px, ${jy.toFixed(2)}px)`);
     const humA = !!(sh && m.teams[sh.team].human >= 0), humB = !!(gk && m.teams[gk.team].human >= 0);
-    toggle(this.clashLabel[0], 'ci-off', !(c.stage === 'struggle' && humA));
-    toggle(this.clashLabel[1], 'ci-off', !(c.stage === 'struggle' && humB));
+    toggle(this.clashLabel[0], 'ci-off', still || !humA);
+    toggle(this.clashLabel[1], 'ci-off', still || !humB);
   }
 }

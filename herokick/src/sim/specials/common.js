@@ -144,7 +144,15 @@ export function showResult(match, what) {
   match.spx.show = goal ? null : { from: match.simTick, until: match.simTick + n, press: -1e6, tap: false };
 }
 
-/** 결과를 보여 주는 시간을 끝낸다 (건너뜀 · 새 필살기). */
+/** 결과를 건너뛴다: 바로 제 속도로 돌리지 않고 skipBack 틱은 느린 채 둔다 — 그동안 카메라가 돌아와 내 선수와 공을 보여 준다. */
+function skipShow(match) {
+  const S = match.spx.show; const n = SP.flight.skipBack;
+  if (S.until - match.simTick <= n) return;
+  S.until = match.simTick + n;
+  for (const s of match.time.slows) if (s.tag === SLOW_TAG.result) s.ticks = Math.min(s.ticks, n);
+}
+
+/** 결과를 보여 주는 시간을 바로 끝낸다 (새 필살기). */
 export function endShow(match) {
   if (!match.spx.show) return;
   match.spx.show = null;
@@ -163,7 +171,7 @@ export function tickShow(match) {
   S.tap = false;
   const run = match.simTick - S.press < SP.flight.skipGap;
   S.press = match.simTick;
-  if (!run && match.simTick - S.from >= SP.flight.skipFrom) endShow(match);
+  if (!run && match.simTick - S.from >= SP.flight.skipFrom) skipShow(match);
 }
 
 // ── 결과 (PLAY3 4.2 specialResult) ────────────────────────────────────────────

@@ -20,6 +20,8 @@ import { STAGE, RUN_OUT, EYES, emitCue, emitPlough } from './summonstage.js';
 import { makeBlobShadow } from '../chars/outline.js';
 
 const BALL_R = BALANCE.ball.radius;
+// 갈라지는 슛의 가짜 공: size 공의 몇 배, a 진하기, trail 꼬리, out 스러지기 시작해서 다 사라지는 비행의 몫. plain = 차는 사람 · 구경, fool = 막는 쪽이 사람
+const FAKE_BALL = Object.freeze({ plain: { size: 0.6, a: 0.4, trail: false, out: [0.45, 0.72] }, fool: { size: 1, a: 1, trail: true, out: [0.62, 0.86] } });
 
 /** 개체 종류 → 그리는 법. mesh: 만드는 모양, draw: 프레임마다 고리 · 줄기, trail: 꼬리 { len, w } */
 export const ENT_LOOK = Object.freeze({
@@ -295,7 +297,7 @@ export class EntViews {
         break;
       }
       case 'mount': obj = new THREE.Mesh(geo('box'), lambert(v.c1, 1)); break;
-      case 'ball': obj = new THREE.Mesh(geo('sphere'), lambert('#FFFFFF', 1)); break;
+      case 'ball': obj = new THREE.Mesh(geo('sphere'), lambert('#FFFFFF', 1)); if (e.data && e.data.real) { obj.visible = false; v.trail = null; } break;      // 진짜 자리에는 진짜 공이 날고 있다: 겹쳐 그리지 않는다
       case 'sweeper':
         // 대포가 쏜 것: 붉게 단 쇠공 (불꽃 · 연기는 draw 가 낸다). 그 밖의 쓸고 가는 것은 옅은 빛 덩이
         v.shell = this._fires(e.summon);
@@ -493,17 +495,33 @@ export class EntViews {
         break;
       }
       case 'mount': o.position.set(x, y + 0.45, z); o.scale.set(0.9, 0.9, 1.8); break;
-      case 'ball': o.position.set(x, y, z); o.scale.setScalar(BALL_R); break;
+      case 'ball': o.position.set(x, y, z); this._fakeBall(v); break;
       case 'sweeper': o.position.set(x, y + (v.shell ? 1.0 : 0.7), z); o.scale.setScalar(v.shell ? 0.27 : 0.7); break;
       case 'cone': o.position.set(x, y, z); o.scale.set(sx, sy, sz); break;
       default: o.position.set(x, y + 0.5, z); o.scale.setScalar(clamp(sx, 0.25, 1.2));
     }
   }
 
+  /**
+   * 갈라지는 슛의 가짜 공. 속여야 할 사람이 막는 쪽일 때만 진짜와 같은 크기와 꼬리로 난다.
+   * 차는 쪽이나 구경하는 사람에게는 작고 비치는 그림자 공이다: 눈이 진짜를 따라가야 한다. 어느 쪽이든 골키퍼를 만나기 앞에서 스러진다.
+   */
+  _fakeBall(v) {
+    if (!v.obj || (v.e.data && v.e.data.real)) return;
+    const S = this.fool ? FAKE_BALL.fool : FAKE_BALL.plain, u = clamp((this.splitU - S.out[0]) / (S.out[1] - S.out[0]), 0, 1), a = S.a * (1 - u * u * (3 - 2 * u));
+    v.obj.scale.setScalar(BALL_R * S.size * (1 - 0.4 * u));
+    v.obj.visible = a > 0.03;
+    v.mats[0].opacity = a; v.mats[0].depthWrite = a >= 1;
+    v.faint = !S.trail || a < 0.5;
+  }
+
   sync(m, alpha) {
     this._spent();
     const ents = m.ents || [];
     this.players = m.players;
+    const sp = m.ball && m.ball.sp, foe = sp && m.players[sp.by] ? m.teams[1 - m.players[sp.by].team] : null;
+    this.splitU = sp && sp.dur > 0 ? sp.t / sp.dur : 1;                                     // 갈라진 공이 간 몫
+    this.fool = !!(foe && foe.human >= 0);                                                 // 막는 쪽이 사람이다: 가짜도 진짜처럼
     const mark = ++this.mark;
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i];
@@ -592,7 +610,7 @@ export class EntViews {
       if (v.bs && v.obj && !(v.wall && v.dying >= 0)) this._occlusion(v, cam, look, k, v.lbox ? this._wallWant(v, cam, look, m, director && director.shot === 'flight') : v.prop || (v.rig && SOLID[v.e.summon]) ? this._shipWant(v, cam, m) : -1);
       const x = v.x, z = v.z;
       const c = v.c1;
-      if (v.trail && v.dying < 0) {
+      if (v.trail && v.dying < 0 && !v.faint) {
         const ty = v.kind === 'sweeper' ? v.y + (v.shell ? 1.0 : 0.7) : v.kind === 'ball' ? v.y : v.y + 1.0;
         if (v.shell && wtime > v.puffT) {                   // 세계 시간으로: 히트스톱에는 쌓이지 않는다
           v.puffT = wtime + 1 / 90;

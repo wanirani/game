@@ -271,6 +271,11 @@ html.ci-dim #hk-touch { filter: opacity(0.2); }
 .ci-clash-label-l { left: calc(40 * var(--ci-u)); }
 .ci-clash-label-r { right: calc(40 * var(--ci-u)); }
 
+/* 막대가 멈췄다 (두드리기가 끝난 뒤 settleTicks): 깜빡임이 그치고 진 쪽이 어두워진다. 곧 뜨는 결과 글자와 같은 말 */
+.ci-clash-still .ci-clash-spark { animation: none; }
+.ci-clash-side, .ci-clash-fill { transition: opacity 0.12s linear; }
+.ci-clash-lost { opacity: 0.32; }
+
 @keyframes ci-blink { from { opacity: 1; } to { opacity: 0.55; } }
 
 /* 좁은 화면(세로가 짧은 가로 모바일) */

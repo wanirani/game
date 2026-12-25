@@ -34,7 +34,7 @@ const DENY = { ki: 1, zone: 1, range: 1, calm: 1 };
 /** 골키퍼 타이밍의 낱말인가 ('막아라!' · '완벽!' · '늦었다!' …) */
 export const isGrade = (key) => typeof key === 'string' && (key.startsWith('banner.grade.') || key.startsWith('banner.prompt'));
 /** 이 사건의 컷인이 화면을 덮으므로 골키퍼 타이밍의 낱말을 여기서 끝내야 하는가 (격돌의 시작 · 필살기 컷인) */
-export const endsGrade = (ev) => (ev.type === 'clash' && ev.stage === 'start') || (ev.type === 'special' && ev.phase === 'cutin' && ev.len > 0);
+export const endsGrade = (ev) => (ev.type === 'clash' && ev.stage === 'start') || (ev.type === 'gkPrompt' && ev.stage === 'press') || (ev.type === 'special' && ev.phase === 'cutin' && ev.len > 0);
 
 /** 사람 팀 번호 (없으면 −1). 둘 다 사람이면 앞 팀 */
 export function humanTeamOf(match) {
@@ -60,6 +60,7 @@ export function newNoticeState(humanTeam = -1) {
     wonLast: -1e9,                             // 내가 따냈다는 알림의 틱
     winTick: -1e9,                             // 태클로 따낸 알림을 낸 틱 (같은 틱의 steal 은 같은 일이다)
     resultLast: Object.create(null),
+    through: -1e9, cut: -1e9,                  // 맞대결에서 뚫었다고 · 돌파를 막았다고 말한 틱 (필살 돌파의 결과가 같은 말을 되풀이하지 않게)
     judged: { gk: -1, tick: -1e9 },            // 필살 슛의 판정을 이미 말한 골키퍼와 틱 (뒤따르는 save · specialResult 는 같은 일이다)
     grade: { tick: -1e9, team: -1, perfect: false },     // 골키퍼의 누름 등급
     deniedLast: -1e9,
@@ -196,7 +197,7 @@ function classify(ev, match, st) {
       const T = match.teams && match.teams[ev.team];
       if (!T || T.human < 0) return null;
       if (ev.stage === 'show') return { tier: 2, key: 'banner.prompt', side: 'center', cls: 'A', color: '#FFE27A', ticks: 50, prompt: true };
-      if (ev.stage === 'press' && ev.grade) return { tier: 2, key: 'banner.grade.' + ev.grade, side: 'center', cls: 'A', ticks: 50 };
+      if (ev.stage === 'press') return null;                                             // 누른 등급은 골키퍼 옆의 글자 하나가 말한다 (cutin_gauges.js) — 가운데에 또 띄우면 같은 말이 두 번이다
       // 아무도 누르지 않았다. 골키퍼가 스스로 막으러 나서면(같은 틱의 세이브 컷인) 말하지 않는다 — 결과 글자가 말한다
       if (ev.stage === 'expire' && (match.events || []).some((e) => e.type === 'special' && e.kind === 'save' && e.team === ev.team)) return null;
       if (ev.stage === 'expire') return { tier: 2, key: 'banner.prompt.late', side: 'center', cls: 'A', ticks: 50 };
@@ -210,10 +211,16 @@ function classify(ev, match, st) {
         const B = blockLook(ev.team, hum);
         return { tier: 2, side: 'result', key: B.key, team: 1 - ev.team, ok: B.ok, good: B.good, foe: B.foe, special: null, cls: 'A', verdict: true, ticks: RESULT_NOTICE.verdict };
       }
+      // 필살 돌파의 끝: 맞대결의 결과('뚫었다' · '뚫렸다')나 같은 틱의 수비 필살기가 이미 말했으면 되풀이하지 않는다
+      if (ev.kind === 'dribble') {
+        if (ev.ok ? t - st.through < 150 : (match.events || []).some((e) => e.type === 'specialResult' && e.kind === 'defense' && e.ok)) return null;
+        if (!ev.ok) st.cut = t;
+      } else if (ev.kind === 'defense' && ev.ok && t - st.cut < 60) return null;
       const L = resultLook(ev, hum, G.perfect && G.team === ev.team && t - G.tick < 150);
       if (!L || match.phase === 'goal') return null;                                     // 골이 났다: 큰 글자는 '골!!' 하나다
       // 필살 돌파와 맞붙어 진 수비는 '빗나갔다 · 피했다' 가 아니라 '뚫렸다 · 뚫었다' 다
       const beaten = ev.kind === 'defense' && (match.events || []).some((e) => e.type === 'duel' && e.stage === 'result' && e.winner === 'atk' && e.def === ev.by);
+      if (beaten) st.through = t;
       const last = st.resultLast[ev.id];
       st.resultLast[ev.id] = t;
       return { tier: 2, side: 'result', key: beaten ? L.key.replace(/miss$/, 'goal') : L.key, team: ev.team, ok: L.ok, good: L.good, foe: L.foe, special: ev.id, cls: 'A', small: last !== undefined && t - last < RESULT_NOTICE.again, ticks: RESULT_NOTICE.ticks };

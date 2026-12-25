@@ -10,6 +10,7 @@ import { heroLook, drawPortrait } from './portrait.js';
 import { fz } from '../core/textzoom.js';
 import { el } from './dom.js';
 import { again } from '../core/retry.js';
+import { gradeKey } from './cuelook.js';
 import { splitCard } from '../data/cutin_rule.js';
 
 const HUD = BALANCE.hud;
@@ -213,8 +214,8 @@ export class Hud {
         const team = match.teams[ev.team];
         if (!team || team.human < 0) break;
         if (ev.stage === 'show') B('banner.prompt', { rank: 'normal', color: '#FFE27A', ticks: 50, vars: { key: KEY_NAMES[keyDevice(this.ctx)].S } });
-        else if (ev.stage === 'press' && ev.grade) B('banner.grade.' + ev.grade, { rank: 'normal', ticks: 50 });
-        else if (ev.stage === 'expire') B('banner.grade.miss', { rank: 'normal', ticks: 50 });
+        else if (ev.stage === 'press' && ev.grade) B(gradeKey(ev.grade, match.simTick, ev.ideal), { rank: 'normal', ticks: 50 });
+        else if (ev.stage === 'expire') B('banner.grade.late', { rank: 'normal', ticks: 50 });
         break;
       }
       case 'hazard': if (ev.stage === 'warn' && ['meteor', 'vent', 'tide', 'gust'].includes(ev.kind)) B('banner.hazard.' + ev.kind, { rank: 'normal', color: '#FF9A3C' }); break;

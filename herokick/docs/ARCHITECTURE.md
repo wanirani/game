@@ -732,9 +732,11 @@ Clash {                       격돌 (GDD 9.7)
   shooter: int, gk: int, shotId: specialId, saveId: specialId|null
   t: int, len: int            진행 틱 (실제 틱)
   mash: [int, int]            [쏜 쪽, 막는 쪽] 연타 수 0…BALANCE.special.clash.mashMax
-  bar: number                 −1(막는 쪽 우세)…+1(쏜 쪽 우세). 화면의 막대가 이것을 그린다
+  bar: number                 −1(막는 쪽 우세)…+1(쏜 쪽 우세). 화면의 막대가 이것을 그린다. 힘겨루기에서는 이 값의 부호가 곧 결과다 (specials/tug.js)
+  start?: number, end?: int   힘겨루기만: 만난 순간의 막대 · 두드리기가 끝나 막대가 멈추는 틱(t). 그 뒤 len 까지(settleTicks) 막대는 서 있다
+  worn?: int                  힘겨루기만: 이 골키퍼가 요즘 치른 힘겨루기 수 (지친 만큼 밀린 채 시작한다)
   result: 'goal'|'parry'|'catch'|'deadDrop'|'reflect'|'perfectReflect'|null
-  delta: number|null          Δ = S − G. result 가 정해진 뒤에만 채운다 (그 전에는 화면이 알면 안 된다)
+  delta: number|null          맨손이면 Δ = S − G, 힘겨루기면 bar × clash.tug.toDelta. result 가 정해진 뒤에만 채운다 (그 전에는 화면이 알면 안 된다)
 }
 ```
 

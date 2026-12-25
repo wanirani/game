@@ -86,7 +86,9 @@ export function pressPrompt(match, team) {
   const gk = match.players[pr.gk];
   if (pr.kind === 'special') {
     const SR = findShot(match, pr);
-    requestInternal(match, gk, 'save', { shotRid: SR ? SR.rid : -2, grade, deny: true });
+    // 아직 차기도 전에 눌렀다: 누름은 받아 두고 세이브는 공이 떠날 때 건다 (차는 모습을 우리 골키퍼의 띠와 벽이 덮지 않게)
+    if (SR && SR.phase === 'windup') SR.data.early = grade;
+    else requestInternal(match, gk, 'save', { shotRid: SR ? SR.rid : -2, grade, deny: true });
   } else {
     requestInternal(match, gk, 'save', { shotRid: -1, grade, deny: true, eta: match.spx.nEta, z: match.spx.nZ });
   }
@@ -107,6 +109,11 @@ export function tickPrompts(match) {
     if ((R.kind === 'shot' || R.kind === 'ultimate') && (R.phase === 'windup' || R.phase === 'fly')) { flying = R; break; }
   }
   const pr = match.prompt;
+  if (flying && flying.data.early && flying.phase === 'fly') {
+    const grade = flying.data.early;
+    flying.data.early = null;
+    requestInternal(match, defGk(match, flying.team), 'save', { shotRid: flying.rid, grade, deny: true });
+  }
   if (pr && pr.pressed < 0) {
     if (pr.kind === 'special') {
       const SR = findShot(match, pr);

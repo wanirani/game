@@ -169,7 +169,7 @@ export const BALANCE_AI = {
         name: '쉬움', reactionTicks: 24, decisionTicks: 30, aimError: 1.6, passError: 1.5, noise: 0.25,
         chargeSkill: 0.1, finish: { perfect: 0.1, corner: 0.5, free: 3.0, range: 26 }, tackleChance: 0.25, comboMax: 1, aggressionPerSec: 0.05,
         dodgeChance: 0.05, perfectDodgeShare: 0.1, specialUse: 0.4, defSpecialUse: 0.3,
-        gkReactionAdd: 5, gkRead: 0.2, gkSpecialUse: 0.35, gkTiming: [0.0, 0.2, 0.8], mash: 0.25,
+        gkReactionAdd: 5, gkRead: 0.2, gkSpecialUse: 0.35, gkTiming: [0.0, 0.2, 0.8], mash: 0.3,
         fooled: 0.9, speedScale: 0.95, kiGainScale: 0.85, humanKiGainScale: 1.2, leadMercyTicks: 8,
         markDist: 2.0, pressers: 1, passReact: 26, wary: 0, tackle: { aiWin: 0.35, chargeReact: 36, chargeScale: 0.5 },
       },
@@ -177,7 +177,7 @@ export const BALANCE_AI = {
         name: '보통', reactionTicks: 15, decisionTicks: 14, aimError: 0.75, passError: 0.75, noise: 0.1,
         chargeSkill: 0.5, finish: { perfect: 0.8, corner: 1, free: 1.2, range: 13 }, tackleChance: 0.45, comboMax: 2, aggressionPerSec: 0.15,
         dodgeChance: 0.2, perfectDodgeShare: 0.25, specialUse: 0.9, defSpecialUse: 0.7,
-        gkReactionAdd: 0, gkRead: 0.5, gkSpecialUse: 0.95, gkTiming: [0.3, 0.5, 0.2], mash: 0.7,
+        gkReactionAdd: 0, gkRead: 0.5, gkSpecialUse: 0.95, gkTiming: [0.3, 0.5, 0.2], mash: 0.5,
         fooled: 0.7, speedScale: 1.0, kiGainScale: 1.03, humanKiGainScale: 0.88, leadMercyTicks: 4,
         markDist: 1.5, pressers: 1, passReact: 22, wary: 9, tackle: { aiWin: 0.45, chargeReact: 28, chargeScale: 0.5 },
       },
@@ -185,7 +185,7 @@ export const BALANCE_AI = {
         name: '어려움', reactionTicks: 9, decisionTicks: 10, aimError: 0.7, passError: 0.7, noise: 0.08,
         chargeSkill: 0.55, finish: { perfect: 0.8, corner: 1, free: 1.2, range: 13 }, tackleChance: 0.65, comboMax: 3, aggressionPerSec: 0.3,
         dodgeChance: 0.45, perfectDodgeShare: 0.5, specialUse: 0.9, defSpecialUse: 0.85,
-        gkReactionAdd: -1, gkRead: 0.65, gkSpecialUse: 0.95, gkTiming: [0.3, 0.5, 0.2], mash: 0.75,
+        gkReactionAdd: -1, gkRead: 0.65, gkSpecialUse: 0.95, gkTiming: [0.3, 0.5, 0.2], mash: 0.58,
         fooled: 0.45, speedScale: 1.0, kiGainScale: 1.1, humanKiGainScale: 0.95, leadMercyTicks: 0,
         markDist: 1.1, pressers: 2, passReact: 10, wary: 5, tackle: { aiWin: 0.65, chargeReact: 16, chargeScale: 0.8 },
       },
@@ -193,7 +193,7 @@ export const BALANCE_AI = {
         name: '전설', reactionTicks: 5, decisionTicks: 6, aimError: 0.45, passError: 0.5, noise: 0.04,
         chargeSkill: 0.8, finish: { perfect: 0.85, corner: 1, free: 1.2, range: 13 }, tackleChance: 0.8, comboMax: 3, aggressionPerSec: 0.4,
         dodgeChance: 0.7, perfectDodgeShare: 0.75, specialUse: 1.0, defSpecialUse: 1.0,
-        gkReactionAdd: -2, gkRead: 0.85, gkSpecialUse: 1.0, gkTiming: [0.5, 0.45, 0.05], mash: 0.9,
+        gkReactionAdd: -2, gkRead: 0.85, gkSpecialUse: 1.0, gkTiming: [0.5, 0.45, 0.05], mash: 0.66,
         fooled: 0.25, speedScale: 1.03, kiGainScale: 1.2, humanKiGainScale: 0.9, leadMercyTicks: 0,
         markDist: 0.9, pressers: 2, passReact: 5, wary: 5, tackle: { aiWin: 0.75, chargeReact: 8, chargeScale: 1.0 },
       },
@@ -222,18 +222,20 @@ export const BALANCE_AI = {
     // 한 번에 하나씩 쓰게 하니(calm) 컴퓨터가 차례를 놓쳐 필살 슛이 경기당 2.8 → 1.8번으로 줄고, 보통에서 사람 봇의 승점률이 60.8 → 72.9% 가 되었다.
     // 보통만 사람 .87 · 컴퓨터 1.15 로 62.1% (240판), 골 3.17 대 2.65 (전 3.16 대 2.71). 컴퓨터의 늘린 몫은 필드 영웅만 받는다 (sim/players.js kiScale):
     // 골키퍼까지 받으면 (.9 와 1.15, 61.2%) 잘 찬 보통 슛을 필살 세이브로 더 막아 퍼펙트의 골이 13.1 → 12.1% 로 줄었다. .9 와 필드 1.15: 66.7%, 1.25: 67.5%
-    // 쉬움 .92 · 어려움 .95 · 전설 .85 와 .88 은 장면의 몫 때문이다 (1 이면 플레이 시간의 25.1 · 24.5 · 27.2%, 한도 24%).
-    // 전설은 이 값에서도 26.1% 로 한도를 넘는다 (긴 장면을 넣기 전에도 23.3% 였다). 더 낮추면 가장 어려운 단계에서 사람의 기력이 마른다
-    kiGain: { human: { easy: 0.92, normal: 0.87, hard: 0.95, legend: 0.85 }, ai: { easy: 1, normal: 1.15, hard: 1, legend: 0.88 } },
+    // 힘겨루기 막대가 곧 결과가 되면서(specials/tug.js) 사람의 필살 슛이 세이브를 뚫는 몫이 6.6 → 65% 가 되었다. 예전 빠르기로는 보통의 승점률이 93.5% 이므로
+    // 필살기를 덜 자주, 대신 한 번마다 값지게 나오게 했다: 보통 사람 .5 · 컴퓨터 .96 으로 63.0% (400판), 골 4.0 대 3.3, 필살 슛 경기당 4.0 대 3.3번 (전 7.1 대 2.5).
+    // .87 · 1.15: 93.5%, .55 · 1.15: 69.0% (골 4.2 대 3.4), .5 · 1.15: 56.3%, .45 · 1.15: 57.0%. 어려움 .56 · .85 는 29% (전 29), 전설 .6 · .75 는 2% (전 1), 쉬움은 전과 같이 모두 이긴다 (100판씩)
+    kiGain: { human: { easy: 0.75, normal: 0.5, hard: 0.56, legend: 0.6 }, ai: { easy: 1, normal: 0.96, hard: 0.85, legend: 0.75 } },
     // 필살 슛의 비행과 결과 (PLAY3 2.7). cap = 빠르기 상한 m/s, hidden = 사라짐(vanish)이 숨는 틱, riseTicks = 드롭이 오르는 틱, graze = 스친 상대만 멈추는 틱
     //   way[설정 flightSlow] = 발사에서 만남까지의 실제 틱. 거리와 원형에 상관없이 같다
     //   waySpeed = 그동안 세계 빠르기의 모양: 처음 in(비행의 몫) 동안 inK → 1, 마지막 out 동안 1 → outK, 볼 것이 적은 구간은 free 배, 아래 끝 min
     //   split = 두 필살기가 처음 만날 때 두 영웅의 반반 그림, resultStop = 결과의 멈춤, resultShow = 그 뒤 세계가 resultSlow(막힌 슛은 blockSlow)로 흐르는 틱,
-    //   goalSlow = 골이면 그물까지만(골 장면이 이어받는다), skipFrom = 결과가 이만큼 흐른 뒤에는 새로 누른 단추로 건너뛴다(멈춤 12 + 18 = 30틱 뒤),
+    //   goalSlow = 골이면 그물까지만(골 장면이 이어받는다), resultBack = 그 느린 틱의 마지막 몇 틱 동안 카메라가 경기 그림으로 돌아온다(빠르기가 돌아올 때 내 선수와 공이 벌써 보이게),
+    //   skipFrom = 결과가 이만큼 흐른 뒤에는 새로 누른 단추로 건너뛴다(멈춤 12 + 18 = 30틱 뒤) — 그래도 skipBack 틱은 느린 채로 돌아온다,
     //   skipGap = 앞의 누름에서 이 틱 안의 누름은 연타의 이어짐으로 보고 세지 않는다
     flight: { cap: 34, hidden: 12, riseTicks: 40, graze: 6,
       way: { long: 120, normal: 92, short: 60 }, waySpeed: { in: 0.1, inK: 0.5, out: 0.2, outK: 0.35, free: 2.2, min: 0.05 },
-      split: { long: 40, normal: 40, short: 30 }, resultStop: 12, resultShow: { long: 60, normal: 60, short: 36 }, resultSlow: 0.22, blockSlow: 0.3, goalSlow: 16, skipFrom: 18, skipGap: 20 },
+      split: { long: 36, normal: 36, short: 30 }, resultStop: 12, resultShow: { long: 60, normal: 60, short: 36 }, resultBack: 30, skipBack: 20, resultSlow: 0.22, blockSlow: 0.3, goalSlow: 16, skipFrom: 18, skipGap: 20 },
     slowGap: 300, // 'defense' · 'shot' 느린 화면은 저마다 이 틱에 한 번만 (PLAY3 2.7)
     // 컴퓨터 팀의 필살 수비 간격 (PLAY3 2.8, 상대가 사람 팀일 때): 난이도별 초에 한 번. 사람이 공을 받은 지 freshTicks 틱이 안 되었으면 쓰지 않는다
     // kickoffTicks: 킥오프 뒤 이만큼은 AI 가 필살기를 쓰지 않는다 (골키퍼의 세이브는 빼고, 2.10)
@@ -387,10 +389,16 @@ export const BALANCE_AI = {
     clash: {
       goalFrom: -3, goalSpan: 28, // pGoal  = clamp((Δ - goalFrom) / goalSpan, 0, 1)
       catchFrom: -2, catchSpan: 18, // pCatch = clamp((catchFrom - Δ) / catchSpan, 0, 1);  pParry = 나머지
-      struggleTicks: 60, // 필살 슛 대 필살 세이브: 연타 격돌 시간 (반반 그림은 빼고)
+      struggleTicks: 48, // 필살 슛 대 필살 세이브: 두드리는 시간 (반반 그림은 빼고)
+      settleTicks: 16, // 그 뒤 막대가 멈춘 채 서 있는 틱: 누가 이겼는지 읽고 나서 결과 글자가 뜬다. 반반 그림 36 + 48 + 16 = 예전의 40 + 60 (만남 전체의 길이는 그대로)
       quickTicks: 24, // 골키퍼가 필살기 없이 버틸 때의 짧은 정지
       trickArchetypes: ['curve', 'split', 'zigzag', 'vanish'], // 골키퍼가 "읽어야" 하는 속임 슛
-      mashPerPress: 1, mashMax: 7, mashWeight: 8 / 7, // 60틱에 일곱 번(초에 7번)이 끝까지 — 힘에 더하는 값은 0–8
+      mashPerPress: 1, mashMax: 10, // 48틱에 열 번(초에 12번)까지 센다
+      // 힘겨루기 막대 (specials/tug.js): 막대가 곧 결과다. 값은 힘의 점수(scale 점 = 막대의 반), tap · startMax · endMin 은 막대의 몫(반이 1)
+      //   even = 이만큼 더해 비슷한 힘의 만남을 가운데로 옮긴다 (궁극기는 앞에서 시작), luck = 그날의 운 ±, tap = 한 번 두드릴 때 옮기는 몫,
+      //   startMax = 시작의 끝, endMin = 멈춘 막대가 벌어진 최소, toDelta = 막대의 몫 → Δ (잡았는가 쳐냈는가), spread = 컴퓨터의 어림에 쓰는 흩어짐,
+      //   지친 골키퍼: 힘겨루기 하나마다 wornCut 점씩(wornMax 번까지) 뒤에서 시작하고 wornTicks(세계 틱)마다 하나씩 풀린다
+      tug: { even: { shot: 13, ultimate: -22 }, scale: 60, luck: 18, tap: 0.1, startMax: 0.6, endMin: 0.12, toDelta: 36, spread: 30, wornCut: 4, wornMax: 3, wornTicks: 2400 },
       readFailPenalty: 8, // 속임 슛(curve·split·zigzag·vanish)을 못 읽었을 때 G 감소
       goalCarryGkSpeed: 6.0, goalBallKeep: 0.6, // 골키퍼째 골문으로
       judgeDist: 1.2, // 골라인 앞 이 거리의 면에서 판정

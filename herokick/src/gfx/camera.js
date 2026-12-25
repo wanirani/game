@@ -641,6 +641,9 @@ export class CameraDirector {
     if (!b) return cur;
     const show = match.spx ? match.spx.show : null;          // 결과를 보여 주는 중인가 (sim 이 건너뛰면 바로 null 이 된다)
     if (show) s.shown = true;
+    // 결과의 마지막 토막(resultBack)은 세계가 아직 느리다: 그동안 돌아와서, 제 속도로 흐를 때는 내 선수와 공이 벌써 제자리에 보인다
+    const left = show ? show.until - match.simTick : 0;
+    if (show && !match.cine && match.phase === 'play' && left <= BALANCE.special.flight.resultBack) { this._return(Math.max(0.2, left / 60)); return null; }
     if (!show && !match.cine && match.phase === 'play' && (s.shown || s.res > WAY.after)) { this._return(WAY.returnSec); return null; }
     if (s.age >= 0 && s.res < 0 && !b.sp && !match.clash) { s.gone += dt * 60; if (s.gone > WAY.lost) { this._return(WAY.returnSec); return null; } }
     s.aspect = this._fopts.aspect || 16 / 9;

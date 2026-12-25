@@ -159,7 +159,7 @@ function flightPart(list) {
   if (both.length) {
     const first = both.filter((r) => !r.again);
     gate('E 만남', '필살 대 필살: 처음은 반반 그림 + 연타, 다시는 연타만', `반반 ${span(first.map((r) => r.split))} · 연타 ${span(both.map((r) => r.mash))}`,
-      first.every((r) => r.split === SHOW.split.normal) && both.every((r) => r.mash === BALANCE.special.clash.struggleTicks) && both.filter((r) => r.again).every((r) => r.split === 0), `${SHOW.split.normal} · ${BALANCE.special.clash.struggleTicks} · 다시 0`, both.length);
+      first.every((r) => r.split === SHOW.split.normal) && both.every((r) => r.mash === BALANCE.special.clash.struggleTicks + BALANCE.special.clash.settleTicks) && both.filter((r) => r.again).every((r) => r.split === 0), `${SHOW.split.normal} · ${BALANCE.special.clash.struggleTicks} + 멈춘 막대 ${BALANCE.special.clash.settleTicks} · 다시 0`, both.length);
   }
   return rows;
 }
