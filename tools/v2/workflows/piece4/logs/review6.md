@@ -21,3 +21,8 @@ What was traced and holds: a stroke with `over` always has at least one tick at 
 - 3 on the way to Bern = P-b: the bot walks its old straight line into the broken floor. 3 at Bern, 1 at Loren, 1 in the yard of 1697, 1 at the captain (runs before: Bern 1, 2, 1, 1, 1).
 - THUMB (rules, `thumbfire.mjs`): a real player has ONE right thumb, so it must leave 「막기」 to press 「필살기」 before the last fire. With 0.3 s to react and 0.1 to 0.5 s of travel, with and without the six skeletons:
   the first press always works, one burn of 11 (of 200), no fall. A nicer rule for later: the lee of the shield stays 0.4 s after it is lowered while five rays are full (`src/v2/play/movers.js` `flame`).
+
+## The release checks of app 2 (29f98c9, `/tmp/claude-0/v4/rel9b`, 01:34–03:09 UTC): 82 of 82
+
+- 81 at the first go. `gc_alloc` read 35,884 bytes a frame in the yard fight (limit 35,408; its five windows 71,899 / 35,884 / 37,261 / 19,552 / 15,844) and passed the second time on the same tree with
+  21,929 (35,515 / 31,567 / 21,929 / 19,245 / 13,400); app 1 read 22,437. The windows fall while the engine still warms up, and how fast that goes is chance: read the last two windows before looking for a leak.
