@@ -18,3 +18,6 @@
 - 23:53 final weights: chain_waves 1.15, road_dead 1.1, door_dead 1.05 (they were at 48-50 %). Captain, 60 seeds, normal, until won (`--revive`): beginner falls 0: 26, 1: 24, 2: 9, 3: 1 (all within four tries, 182 s in all); usual 0: 48, 1: 12, 156 s.
 - 23:53 chapter 1 with / without the great blow (20 seeds, usual): keeper elite 22 s and 85 % won / 31 s and 40 %; queen 57+33+33 s, first part 90 % won / 71+40+38 s and 35 %; corpses of the street 45 % lost / 63 %. Proposal: leave it as it is (slamMv 13).
 - 23:53 page walk goes on: west road, ghosts, ranch, yard passed.
+- 00:10 PAGE, whole chapter on foot by touch, Bran played, normal: card -> end card, 106 beats, helps 0, failed 0, page errors 0; 38 min of the game's clock with every talk tapped away. The words the events say: 4,005 signs on 188 pages = about 13 min at an easy pace: 51 min before detours, falls, map and shop. Under the 75-95 asked for.
+- 00:10 captain by captainBot in the page: 115 s with the first numbers (he met every charge); after `due` 4 / 3 / 4: 145 s, no fall, from 72 health, after a corridor walked at 57-98 health. Seed: gareth_soak 200 ALL OK, seedrun 180/180, forge 188/0, bran 57/0, call 53/0, play 356/0, blow_check 25/25, story_check 0 errors.
+- 00:10 captain weight back to 1.15 with the new `due`. Final tables running (end_*.txt).
