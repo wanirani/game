@@ -375,8 +375,11 @@ export function frameAim(match, alpha, opts, view, out, mem, dt, now) {
     // 골문: 공이 골라인에서 fit.goal m 안이거나 그 골로 가는 슛이면 두 기둥과 가로대를 담는다
     const gx = Math.abs(bx) - (GOAL_X - view.fit.goal), shot = b.shot && Math.abs(vx) > 6 ? 1 : 0;
     const want1 = Math.max(smooth01(gx / 2.5), shot);
-    if (want1 > 0.02 && mem.goal < 0.02) mem.side = shot ? Math.sign(vx) : Math.sign(bx) || 1;
-    mem.goal = snap ? want1 : damp(mem.goal, want1, 0.16, dt);
+    // 어느 골문인가: 슛이면 찬 팀이 노리는 쪽(튕겨 나와도 그대로), 아니면 공이 있는 쪽. 반대편 골문을 담고 있었으면 얼른 놓고 바꾼다 — 놓지 않으면 공이 화면 끝에 걸린 채 상대 골문이 잘린다
+    const side = shot ? (b.shot.team === 0 ? 1 : b.shot.team === 1 ? -1 : Math.sign(vx)) : Math.sign(bx) || 1;
+    if (want1 > 0.02 && (snap || mem.goal < 0.02)) mem.side = side;
+    const other = want1 > 0.02 && side !== mem.side;
+    mem.goal = snap ? want1 : damp(mem.goal, other ? 0 : want1, other ? 0.05 : 0.16, dt);
     if (mem.goal > 0.02) {
       const g = mem.goal, X = mem.side * GOAL_X;
       for (const k of GOAL_PTS) framePoint(R, lerpN(bx, X, g), lerpN(by, k[0], g), lerpN(bz, k[1], g), 1);
