@@ -8,6 +8,7 @@ import { loadGLB, disposeObject } from '../gltf.js';
 import { buildPlaceholder, loadLooks } from './placeholder.js';
 import { readRig, canonKeyMap, findSkinned } from './procanim.js';
 import { Animator } from './animator.js';
+import { again } from '../../core/retry.js';
 import { createCharUniforms, makeCharMaterial, addOutline, applyGhost, makeBlobShadow, albedoLiftGain, ALBEDO_LIFT } from './outline.js';
 const _v = new THREE.Vector3();
 
@@ -63,7 +64,7 @@ export async function buildModel(hero, opts = {}) {
   }
   if (hero && hero.ext && !opts.placeholder) {      // 일반 선수의 몸 (generic.js 는 여기서 처음 들어온다). 못 만들면 아래의 대역 인형
     try {
-      const body = await (await import('./generic.js')).genericModel(hero, opts);
+      const body = await (await again(() => import('./generic.js'))).genericModel(hero, opts);
       if (body) return body;
     } catch (e) { warn('generic body failed - using placeholder: ' + (e && e.message ? e.message : e)); }
     reason = 'missing';
@@ -74,12 +75,12 @@ export async function buildModel(hero, opts = {}) {
 }
 
 /** 등 · 허리 무기. 가장 낮은 화질에서는 받지도 않는다. 못 받으면 맨몸으로 뛴다 */
-async function armLate(actor) { try { await (await import('./weapons.js')).arm(actor); } catch { /* 맨몸 */ } }
+async function armLate(actor) { try { await (await again(() => import('./weapons.js'))).arm(actor); } catch { /* 맨몸 */ } }
 
 /** 가장 낮은 화질: 영웅의 삼각형과 질감을 줄인다 (lite.js). 받지 못하면 그대로 그린다. 한 번 받은 뒤에는 그 자리에서 바꾼다 */
 let liteMod = null;
 async function thinLate(actor, q) {
-  if (!liteMod) { try { liteMod = await import('./lite.js'); } catch { return; } }
+  if (!liteMod) { try { liteMod = await again(() => import('./lite.js')); } catch { return; } }
   liteMod.lite(actor, actor.weaponOff, q.textureMaxSize);
 }
 

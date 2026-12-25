@@ -528,7 +528,7 @@
 .cr-art-crest { display: block; flex: none; }
 
 @media (max-height: 480px) {
-  .cr-layer { --u: min(100vh / 440, 100vw / 880); }
+  .cr-layer { --u: min(100vh / 440, 100vw / 960); }
   .cr-toasts { top: 4px; right: calc(170 * var(--u)); }
   .cr-foe { top: 58px; bottom: 6px; }
   .cr-foe-eye { margin-bottom: 2px; }

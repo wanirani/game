@@ -39,7 +39,7 @@ const hz = (a, b, c) => hashF((a | 0) * 7919 + (b | 0), c | 0);
  * buildDirector({ pitch, quality, night, show, props, crowd, board, text, assets }) → Director
  * Director = { group, boards, jumbo, bindRig(rig), setTeams(match), sync(match), onEvent(ev, match), update(dt, worldDt), reset(), info() }
  */
-export function buildDirector({ pitch, quality, night = false, show = null, props, crowd = null, board = null, text = null, assets = null }) {
+export function buildDirector({ pitch, quality, night = false, show = null, props, crowd = null, board = null, text = null, assets = null, calm = () => false }) {
   const tier = tierOf(quality);
   const group = new THREE.Group();
   group.name = 'stageDirector';
@@ -296,10 +296,10 @@ export function buildDirector({ pitch, quality, night = false, show = null, prop
           } else if (ev.phase === 'end' && boards) boards.off('pulse');
           break;
         case 'clash':
-          if (ev.stage === 'start') { S.clash = true; led('strobe', 10, -1, 2.5); if (jumbo) { pendingJumbo(5, { team: -1, key: 'banner.clash' }); later(0, false, C_JUMBO, 5, 10, 0, 0); } }
+          if (ev.stage === 'start') { S.clash = true; led(calm() ? 'pulse' : 'strobe', 10, -1, calm() ? undefined : 2.5); if (jumbo) { pendingJumbo(5, { team: -1, key: 'banner.clash' }); later(0, false, C_JUMBO, 5, 10, 0, 0); } }
           else if (ev.stage === 'result') {
             S.clash = false;
-            if (boards) boards.off('strobe');
+            if (boards) { boards.off('strobe'); boards.off('pulse'); }
             const sh = m && m.players && ev.shooter >= 0 ? m.players[ev.shooter] : null;
             const st = sh ? sh.team : 0;
             const win = ev.result === 'goal' ? st : 1 - st;

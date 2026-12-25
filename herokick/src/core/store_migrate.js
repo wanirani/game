@@ -30,13 +30,13 @@ export function migrateDoc(kind, doc, schema = SCHEMA) {
 
 // ── save.js → 문서 (13.7) ─────────────────────────────────────────────────────
 
-/** 같은 이름의 칸으로 옮기는 열쇠. arcade(개인 최고 기록)는 13.7 의 표에 없지만 지금 게임이 쓰고 있어 같이 옮긴다 */
-export const PROFILE_KEYS = Object.freeze(['last', 'records', 'practice', 'autoTier', 'arcade']);
+/** 같은 이름의 칸으로 옮기는 열쇠. arcade(개인 최고 기록)와 cup(하던 컵)은 13.7 의 표에 없지만 지금 게임이 쓰고 있어 같이 옮긴다 */
+export const PROFILE_KEYS = Object.freeze(['last', 'records', 'practice', 'autoTier', 'arcade', 'cup']);
 export const EMPTY_SLOTS = Object.freeze({ 1: null, 2: null, 3: null });
 
 /** 빈 profile 의 내용 (겉봉은 store.js 가 씌운다) */
 export function emptyProfile() {
-  return { settings: null, last: null, records: null, practice: null, autoTier: null, arcade: null, dream: [null, null, null], slots: { ...EMPTY_SLOTS } };
+  return { settings: null, last: null, records: null, practice: null, autoTier: null, arcade: null, cup: null, dream: [null, null, null], slots: { ...EMPTY_SLOTS } };
 }
 
 /** 지금 저장 → profile 의 내용. 없는 열쇠는 null */
@@ -45,6 +45,7 @@ export function profileFromSave(save) {
   const read = (key) => { const v = save.get(key, null); return isObj(v) ? plain(v) : null; };
   out.settings = isObj(save.settings) ? plain(save.settings) : read('settings');
   for (const k of PROFILE_KEYS) out[k] = read(k);
+  if (out.cup && out.cup.kind !== 'none' && !cupFromSave(save)) out.cup = null;            // 깨진 컵은 보내지 않는다. 그만둔 표시(kind 'none')는 보낸다
   out.dream = [0, 1, 2].map((i) => read('dream.' + i));
   return out;
 }

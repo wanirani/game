@@ -148,7 +148,7 @@ for (const p of css) w(pack(p, text(p)));
 w(pack('src/data/roster.json', text('src/data/roster.json')));
 w(pack('manifest', JSON.stringify(manifest.files)));
 for (const f of files) w(pack('assets/' + f, fs.readFileSync(R('assets/' + f))));
-w(`<script>${loader}</script>\n</body>\n</html>\n`);
+w(`<script>${text('src/core/bootguard.js')}</script>\n<script>${loader}</script>\n</body>\n</html>\n`);
 fs.closeSync(fd);
 const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
 console.log(`모듈 ${mods.size} · 스타일 ${css.length} · 에셋 ${files.length} → ${out} ${mb(fs.statSync(out).size)}`);

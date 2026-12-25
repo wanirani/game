@@ -234,12 +234,13 @@ function fatal(ctx, tag, err) {
   showError(ctx, e.msg);
 }
 
-/** 오류 화면: ui 가 있으면 ctx.ui.error, 없으면 core 가 #hk-system 에 글자로. */
+/** 오류 화면: ui 가 있으면 ctx.ui.error, 없으면 첫 화면 앞의 안내(bootguard.js)가 까닭과 단추를, 그것도 없으면 core 가 #hk-system 에 글자로. */
 export function showError(ctx, message) {
   try {
     if (ctx.ui && typeof ctx.ui.error === 'function') { ctx.ui.error(message); return; }
   } catch { /* 아래로 */ }
   if (!hasDom()) return;
+  if (window.hkBoot) { window.hkBoot.fail(/WebGL/i.test(message) ? 'nogl' : 'lost', message); return; }
   const host = (ctx.dom && ctx.dom.system) || document.getElementById('hk-system');
   if (!host) return;
   let box = host.querySelector('.hk-error');

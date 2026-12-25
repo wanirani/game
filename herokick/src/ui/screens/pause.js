@@ -8,6 +8,7 @@ import { t } from '../text.js';
 import { el } from '../stagekit.js';
 import { facesOf } from '../clash.js';
 import '../text_front.js';
+import { again } from '../../core/retry.js';
 
 const SOUND = 2;             // 설정의 '소리' 묶음 (settings.js GROUPS 의 차례)
 export const VIEWS = Object.freeze(['diagonal', 'broadcast', 'close']);
@@ -31,7 +32,7 @@ function keepScore(shade) {
 async function missionBox(ui, root) {
   const S = ui.mission;
   if (!S) return;
-  const { nowText, bestText, howText, aceText } = await import('../missionkit.js');
+  const { nowText, bestText, howText, aceText } = await again(() => import('../missionkit.js'));
   if (!root.isConnected) return;
   const box = el('div', 'k2-pause-mis', root);
   for (const r of S.rows) {

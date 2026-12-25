@@ -276,7 +276,7 @@ const XML_NS = ['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xhtml', 'h
 function isSimPure(r) { return r.startsWith('src/sim/') || r === 'src/core/rng.js' || r === 'src/core/math.js'; }
 function isRender(r) { return r.startsWith('src/gfx/') || r.startsWith('src/ui/') || r.startsWith('src/audio/'); }
 function textChecked(r) {
-  return !(/^src\/ui\/text(_\w+)?\.js$/.test(r) || r.startsWith('src/data/') || r.startsWith('src/dev/') || LAB_SCENES.has(r));
+  return !(/^src\/ui\/text(_\w+)?\.js$/.test(r) || r === BOOT_GUARD || r.startsWith('src/data/') || r.startsWith('src/dev/') || LAB_SCENES.has(r));
 }
 
 // ── 규칙: JS 파일 하나 ─────────────────────────────────────────────────────────
@@ -452,6 +452,7 @@ const HTML_IMPORT_MAP = { imports: { three: './vendor/three/three.module.js', 't
 const HTML_IDS = ['hk-root', 'hk-canvas', 'hk-fx2d', 'hk-hud', 'hk-cutin', 'hk-touch', 'hk-screens', 'hk-system'];
 // 계약과 다름: 2.6절의 일곱 가운데 타이틀이 쓰는 것만 index.html 에 건다. 나머지(fx2d · ui · hud · touch · cutin …)는 쓰는 화면 앞에서
 // src/core/sheets.js 가 같은 차례(ORDER)로 끼운다. intro = 타이틀 등장 연출.
+const BOOT_GUARD = 'src/core/bootguard.js';      // 모듈보다 먼저 걸리는 보통 스크립트 하나: 다른 파일이 오지 않아도 혼자 안내해야 하므로 글자도 그 안에 있다 (17.5절)
 const HTML_CSS = ['fonts', 'base', 'intro'].map((n) => `css/${n}.css`);
 
 function deepEqual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
@@ -476,8 +477,10 @@ function checkHtml(r, text) {
   }
   const mains = scripts.filter((s) => /\btype\s*=\s*["']module["']/i.test(s.attrs) && /\bsrc\s*=\s*["'](\.\/)?src\/main\.js["']/i.test(s.attrs));
   if (mains.length !== 1) fail(1, `<script type="module" src="src/main.js"> 가 ${mains.length}개 — 1개여야 한다`);
+  const guards = scripts.filter((s) => s.attrs.trim() === `src="${BOOT_GUARD}" defer` && !s.body.trim());
+  if (guards.length !== 1 || (mains[0] && guards[0].off > mains[0].off)) fail(1, `<script src="${BOOT_GUARD}" defer> 가 main.js 앞에 하나 있어야 한다 (17.5절)`);
   for (const s of scripts) {
-    if (maps.includes(s) || mains.includes(s)) continue;
+    if (maps.includes(s) || mains.includes(s) || guards.includes(s)) continue;
     fail(at(s.off), `다른 <script> 가 있음: <script${s.attrs.slice(0, 60)}>`);
   }
   for (const id of HTML_IDS) if (!new RegExp(`\\bid\\s*=\\s*["']${id}["']`).test(clean)) fail(1, `id="${id}" 가 없음`);
@@ -781,7 +784,7 @@ function reachable(starts, stop, staticOnly = false) {
  */
 export function codeGroups() {
   const scene = (r) => r.startsWith('src/scenes/') && r !== 'src/scenes/boot.js' && r !== 'src/scenes/menu.js';
-  const T = ['src/main.js', 'src/scenes/boot.js', 'src/scenes/menu.js'];
+  const T = [BOOT_GUARD, 'src/main.js', 'src/scenes/boot.js', 'src/scenes/menu.js'];
   const title = reachable(T, (r) => scene(r) || isDevOnly(r), true);
   const all = reachable([...T, 'src/scenes/match.js'], (r) => isDevOnly(r));
   const match = new Set([...reachable(['src/scenes/match.js', 'src/scenes/late.js', 'src/ui/matchhud.js', 'src/sim/index.js'], (r) => isDevOnly(r), true)].filter((r) => !title.has(r)));

@@ -11,7 +11,7 @@ import { sidesOf } from '../sides.js';
 import { nameParts } from './teamselect.js';
 import '../text_front.js';
 
-const TIPS = 6;
+const TIPS = 6, PLAIN = 3;             // 앞의 셋은 누구의 경기에나 맞는다. 나머지는 필살기 · 궁극기 · 달 경기장 이야기라 도전 모드에서는 쓰지 않는다
 const PIC_MS = 120;                  // 통로 그림을 기다리는 가장 긴 시간. 늦으면 어둠에서 시작해 나중에 들어온다
 let tipTurn = Math.floor(Math.random() * TIPS);
 
@@ -37,7 +37,8 @@ function build(ui, root, params) {
   }
   const low = el('div', 'k2-load-low', root), words = params.label || t('loading.match');
   const big = el('b', 'k2-cut k2-load-pitch', low, pitch || words);
-  el('p', 'k2-load-tip', low, tk('loading.tip.' + (tipTurn++ % TIPS), keyDevice(ctx)));
+  const plain = params.intent && params.intent.context && params.intent.context.mode === 'career';
+  el('p', 'k2-load-tip', low, tk('loading.tip.' + (tipTurn++ % (plain ? PLAIN : TIPS)), keyDevice(ctx)));
   const right = el('div', 'k2-load-pct', root), label = pitch ? el('span', null, right, words) : big;
   const num = el('b', 'k2-num', right), pct = el('span', null, num);
   el('small', null, num, '%');

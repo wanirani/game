@@ -7,6 +7,7 @@ import { BALANCE } from '../data/index.js';
 import { makeRng, randPick } from '../core/rng.js';
 import { cleanSetting } from '../core/save.js';
 import { loadSheets } from '../core/sheets.js';
+import { again } from '../core/retry.js';
 import title from './screens/title.js';
 
 /** 타이틀 뒤에 받는 화면 (타이틀까지 받는 양을 줄인다 — 17.4절): 모드 화면은 처음 열 때, 나머지는 warmScreens 가 미리 */
@@ -26,12 +27,13 @@ const LAZY = Object.freeze(Object.fromEntries(Object.entries({
   pause: () => import('./screens/pause.js'),
   help: () => import('./screens/help.js'),
   settings: () => import('./screens/settings.js'),
+  about: () => import('./screens/about.js'),
 }).map(([name, load]) => [name, once(load)])));
 
-/** 받은 모듈의 약속을 쥐고 있는다. import() 를 다시 부르면 브라우저가 딸린 모듈을 하나씩 다시 짚어, 바쁜 경기 화면에서는 여는 데 몇 프레임이 더 든다. 실패하면 다음에 다시 받는다 */
+/** 받은 모듈의 약속을 쥐고 있는다. import() 를 다시 부르면 브라우저가 딸린 모듈을 하나씩 다시 짚어, 바쁜 경기 화면에서는 여는 데 몇 프레임이 더 든다. 잠깐 끊긴 것은 두 번 더 해 보고(core/retry.js), 그래도 실패하면 다음에 다시 받는다 */
 function once(load) {
   let job = null;
-  return () => job || (job = load().catch((e) => { job = null; throw e; }));
+  return () => job || (job = again(load).catch((e) => { job = null; throw e; }));
 }
 
 /**
@@ -107,6 +109,9 @@ function withReplay(ui, intent) {
 export function freshSeed() { return (Date.now() % 2147483647) >>> 0; }
 
 /** 지난번에 고른 것(save 'last')을 데이터에 맞게 거른 고르기 */
+/** 아직 고른 적이 없는 사람의 첫 경기: 쉬움, 전후반 1분씩. 한 번 고르면 그 뒤로는 고른 것이 앞선다 (규칙의 기본값은 balance.js 그대로다) */
+export const FIRST = Object.freeze({ diff: 'easy', half: 60 });
+
 export function initialPick(data, last) {
   const teams = data.listTeams().map((x) => x.id);
   const pitches = data.listPitches().map((x) => x.id);
@@ -118,8 +123,8 @@ export function initialPick(data, last) {
     home: teamOk(l.home) ? l.home : (teams.includes('kor') ? 'kor' : teams[0]),
     away: teamOk(l.away) || l.away === 'random' ? l.away : (teams.includes('fra') ? 'fra' : teams[1]),
     pitch: l.pitch === 'random' || pitches.includes(l.pitch) ? l.pitch : (pitches.includes(q.defaultPitch) ? q.defaultPitch : pitches[0]),
-    half: HALF_OPTIONS.includes(l.half) ? l.half : q.defaultHalfSeconds,
-    diff: DIFFICULTIES.includes(l.diff) ? l.diff : q.defaultDifficulty,
+    half: HALF_OPTIONS.includes(l.half) ? l.half : FIRST.half,
+    diff: DIFFICULTIES.includes(l.diff) ? l.diff : FIRST.diff,
     hazards: typeof l.hazards === 'boolean' ? l.hazards : opt.hazards !== false,
     kiSpeed: l.kiSpeed === 'fast' ? 'fast' : 'normal',
     kiFull: typeof l.kiFull === 'boolean' ? l.kiFull : !!opt.kiStartFull,
@@ -190,7 +195,7 @@ export function buildQuickIntent(ctx, pick, seed, dream) {
  */
 export async function pickMatch(ui, watch, startStep = 0, preset = null) {
   const ctx = ui.ctx;
-  const dream = await import('./dreamteam.js');
+  const dream = await again(() => import('./dreamteam.js'));
   const dreams = dream.listDreams(ctx.save);
   const pick = initialPick(ctx.data, ctx.save ? ctx.save.get('last', null) : null);
   pick.watch = !!watch;
@@ -261,7 +266,7 @@ export async function runFlow(ui, start = 'title') {
     } else {
       // 타이틀을 가만히 두면 'attract': 메뉴 장면이 시연 경기를 틀고, 끝나면 타이틀을 다시 연다 (scenes/menu.js)
       const picked = await ui.show('title', { onReady: () => warmScreens(ui) });
-      import('../core/store_wire.js').then((m) => m.gameStore(ui.ctx)).catch(() => {});   // 설정과 기록을 저장소에 잇는다
+      again(() => import('../core/store_wire.js')).then((m) => m.gameStore(ui.ctx)).catch(() => {});   // 설정과 기록을 저장소에 잇는다
       if (picked === 'attract') return { type: 'attract' };
       next = 'menu';
     }

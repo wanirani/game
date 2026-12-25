@@ -8,6 +8,7 @@ import * as THREE from '../three.js';
 import { BufferGeometryUtils } from '../three.js';
 import { canvasTexture } from '../gltf.js';
 import { kitDistance } from '../../data/index.js';
+import { again } from '../../core/retry.js';
 
 /** 내장 관절 표 (13.3절). [이름, 부모, x, y, z] — 왼쪽(+x). 오른쪽은 x 의 부호만 바꿔 만든다 */
 const JOINTS = [
@@ -49,7 +50,7 @@ const BUILD = Object.freeze({ slim: { w: 0.86, sh: 0.96, limb: 0.92 }, normal: {
 let looks = null;
 /** 생김새 묶음(dolls.js)을 받아 둔다. 실패해도 기본 인형으로 돈다 */
 export async function loadLooks() {
-  if (!looks) { try { looks = await import('./dolls.js'); } catch { looks = null; } }
+  if (!looks) { try { looks = await again(() => import('./dolls.js')); } catch { looks = null; } }
 }
 
 // 질감 한 장: 왼쪽 절반은 흰 칸(몸 — 꼭짓점 색만 보인다), 오른쪽 절반은 이름 첫 글자 판

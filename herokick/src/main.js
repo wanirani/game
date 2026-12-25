@@ -11,6 +11,7 @@ import { createAssets } from './core/assets.js';
 import { createInput } from './core/input.js';
 import { createScenes } from './core/scenes.js';
 import { installTextZoom } from './core/textzoom.js';
+import { again } from './core/retry.js';
 
 const RESIZE_DEBOUNCE_MS = 100;
 const CONTEXT_TIMEOUT_MS = 5000;
@@ -60,7 +61,7 @@ function humanMatch(ctx) {
 
 // ── #hk-system 의 덮개 ───────────────────────────────────────────────────────
 
-function showOverlay(ctx, id, textKey, button) {
+function showOverlay(ctx, id, textKey, button, noteKey) {
   const host = ctx.dom.system;
   if (!host) return null;
   let box = host.querySelector('.hk-overlay[data-overlay="' + id + '"]');
@@ -75,6 +76,12 @@ function showOverlay(ctx, id, textKey, button) {
   text.className = 'hk-overlay-text';
   text.textContent = ctx.ui ? ctx.ui.t(textKey) : textKey;
   box.appendChild(text);
+  if (noteKey) {
+    const note = document.createElement('div');
+    note.className = 'hk-overlay-note';
+    note.textContent = ctx.ui ? ctx.ui.t(noteKey) : noteKey;
+    box.appendChild(note);
+  }
   if (button) {
     const btn = document.createElement('button');
     btn.className = 'hk-overlay-button';
@@ -160,8 +167,9 @@ function wireVisibility(ctx, sys, rearmUnlock) {
   window.addEventListener('pointerdown', () => { if (sys.has('blur')) { window.focus(); sys.remove('blur', 'hidden'); } }, true);
 }
 
-function wireResize(ctx, sys) {
+function wireResize(ctx, sys, full) {
   let timer = 0;
+  const askTurn = () => showOverlay(ctx, 'rotate', 'system.rotate', null, full.waiting ? 'system.rotate.tap' : 'system.rotate.lock');
   const apply = () => {
     timer = 0;
     const w = window.innerWidth;
@@ -172,7 +180,7 @@ function wireResize(ctx, sys) {
     ctx.bus.emit('resize', { w, h, dpr, portrait });
     for (const m of lifecycleModules(ctx)) m.resize(w, h, dpr);
     if (isTouchDevice() && portrait) {
-      showOverlay(ctx, 'rotate', 'system.rotate');
+      askTurn();
       sys.add('portrait', 'portrait');
     } else {
       hideOverlay(ctx, 'rotate');
@@ -183,6 +191,7 @@ function wireResize(ctx, sys) {
   window.addEventListener('resize', schedule);
   window.addEventListener('orientationchange', schedule);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', schedule);
+  full.onDone = () => { if (sys.has('portrait')) askTurn(); };            // 거절됐으면 '한 번 눌러 보세요' 는 더 맞지 않는다
   apply();
 }
 
@@ -207,18 +216,46 @@ function wireAudioUnlock(ctx) {
   return arm;
 }
 
-/** 터치 기기의 첫 누름: 전체 화면 → 가로 고정. 거절되면 경고 한 번 (17.5절) */
+/**
+ * 터치 기기의 첫 누름: 전체 화면 → 가로 고정 (17.5절). 손가락은 떼는 순간(pointerup)부터 사용자 동작이다: pointerdown 에 청하면 늘 거절된다.
+ * 스스로는 한 번만 청한다. 거절되면(앱 안의 틀) 그대로 두고, 사람이 나가면 다시 부르지 않는다 — 이 기기에서는 다음에 열 때도 (저장 'fullscreen').
+ * 다시 켜는 곳은 설정의 '전체 화면' 줄이다 (ctx.fullscreen). 사람이 뛰는 경기 중에는 청하지 않는다: 화면이 바뀌며 손가락이 끊긴다.
+ * 답을 기다리는 곳이 없으므로 답이 오지 않아도 게임은 그대로다. → { waiting 아직 스스로 청할 수 있는가, onDone }
+ */
 function wireFullscreen(ctx) {
-  const onFirstTouch = (ev) => {
-    if (ev.pointerType !== 'touch') return;
-    window.removeEventListener('pointerdown', onFirstTouch, true);
-    const el = document.documentElement;
-    const req = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : Promise.reject(new Error('no fullscreen'));
-    Promise.resolve(req)
-      .then(() => (screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : undefined))
-      .catch((err) => console.warn('[hk:core] 전체 화면 · 가로 고정을 쓸 수 없음', String(err && err.message ? err.message : err)));
+  const el = document.documentElement;
+  const full = { waiting: false, onDone: null };
+  if (!isTouchDevice() || !el.requestFullscreen || document.fullscreenEnabled === false) return full;
+  const inside = () => !!document.fullscreenElement;
+  const left = ctx.save.get('fullscreen', null);
+  const ask = () => {
+    let req;
+    try { req = el.requestFullscreen({ navigationUI: 'hide' }); } catch (err) { req = Promise.reject(err); }
+    return Promise.resolve(req).then(() => (screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : undefined)).catch(() => { /* 쓸 수 없는 곳이다: 알릴 일이 아니다 */ });
   };
-  if (isTouchDevice()) window.addEventListener('pointerdown', onFirstTouch, true);
+  ctx.fullscreen = {
+    get on() { return inside(); },
+    set(v) {
+      ctx.save.set('fullscreen', { left: !v });
+      if (v && !inside()) ask(); else if (!v && inside()) Promise.resolve(document.exitFullscreen()).catch(() => {});
+    },
+  };
+  // 화면을 끄거나 앱을 바꿔도 전체 화면이 풀린다: 게임을 보고 있는 채로 풀렸을 때만 사람이 나간 것이다
+  document.addEventListener('fullscreenchange', () => {
+    if (!inside()) setTimeout(() => { if (!document.hidden && !inside()) ctx.save.set('fullscreen', { left: true }); }, 600);
+  });
+  if (inside() || (left && left.left)) return full;
+  full.waiting = true;
+  const onUp = (ev) => {
+    if (ev.pointerType !== 'touch' || !ev.isPrimary || (humanMatch(ctx) && ctx.match.phase !== 'end')) return;
+    window.removeEventListener('pointerup', onUp, true);
+    full.waiting = false;
+    const done = () => { if (full.onDone) full.onDone(); full.onDone = null; };
+    setTimeout(done, 1500);
+    ask().then(done);
+  };
+  window.addEventListener('pointerup', onUp, true);
+  return full;
 }
 
 function wireGestures(ctx) {
@@ -247,11 +284,34 @@ function wireContextLoss(ctx, sys) {
   canvas.addEventListener('webglcontextrestored', () => {
     if (timer) { clearTimeout(timer); timer = 0; }
     hideOverlay(ctx, 'context');
-    hideOverlay(ctx, 'context-failed');
+    if (ctx.dom.system.querySelector('[data-overlay="context-failed"]')) { hideOverlay(ctx, 'context-failed'); document.documentElement.dataset.hk = hk.readyState; }      // 늦게 돌아왔다: 오류 표시도 걷는다
     ctx.bus.emit('context', { lost: false });
     if (ctx.match) for (const m of lifecycleModules(ctx)) m.resync(ctx.match);
     sys.remove('context', 'context');
   });
+}
+
+/** 경기 중의 뒤로 가기(폰 · 태블릿의 밀기와 단추): 사람이 뛰는 경기가 시작되면 방문 기록에 자리를 하나 끼워, 나가는 대신 일시정지 창을 연다. 경기가 끝나면 그 자리를 거둔다.
+ *  방문 기록을 막은 틀에서는 아무 일도 하지 않는다 */
+function wireBack(ctx) {
+  let want = false, have = false, busy = 0;
+  const sync = () => {
+    if (busy || want === have) return;
+    try {
+      if (want) { history.pushState({ hk: 1 }, ''); have = true; return; }
+      have = false;
+      busy = setTimeout(() => { busy = 0; sync(); }, 1500);               // popstate 가 오지 않는 틀
+      history.back();
+    } catch { clearTimeout(busy); busy = 0; want = have = false; }
+  };
+  window.addEventListener('popstate', () => {
+    if (busy) { clearTimeout(busy); busy = 0; sync(); return; }
+    if (!have) return;
+    have = false;
+    sync();
+    if (want && ctx.match) ctx.bus.emit('menu:nav', { dir: 'pause', source: 'back' });
+  });
+  ctx.bus.on('match', (ev) => { if (ev && ev.phase === 'begin') want = humanMatch(ctx); else if (ev && ev.phase === 'end') want = false; sync(); });
 }
 
 function wireSystem(ctx) {
@@ -260,9 +320,9 @@ function wireSystem(ctx) {
   wirePauseEffects(ctx);
   const rearmUnlock = wireAudioUnlock(ctx);
   wireVisibility(ctx, sys, rearmUnlock);
-  wireResize(ctx, sys);
-  wireFullscreen(ctx);
+  wireResize(ctx, sys, wireFullscreen(ctx));
   wireGestures(ctx);
+  wireBack(ctx);
   wireContextLoss(ctx, sys);
 }
 
@@ -287,7 +347,7 @@ async function start() {
   hk.textZoom = installTextZoom(params.textzoom);
   let ctx = { params, dom: findDom(), bus: null, debug: null };
   try {
-    await data.loadData();
+    await again(() => data.loadData());
     hk.timings.data = Math.round(now());
     ctx = makeContext(params, ctx.dom);
     await ctx.assets.init();

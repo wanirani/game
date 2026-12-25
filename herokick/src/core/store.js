@@ -23,7 +23,7 @@
 import { SAVE_PREFIX } from './save.js';
 import { hashSeed } from './rng.js';
 import { DOC_IDS, isDocId, kindOf, isObj, plain, canonical, seal, faultOf, encodeText, decodeText } from './store_code.js';
-import { SCHEMA, EMPTY_SLOTS, migrateDoc, profileFromSave, cupFromSave, slotSummary, goodSummary, briefOf } from './store_migrate.js';
+import { SCHEMA, EMPTY_SLOTS, migrateDoc, profileFromSave, slotSummary, goodSummary, briefOf } from './store_migrate.js';
 
 const READ_MS = 8000;
 const SOON_MS = 400;
@@ -538,11 +538,6 @@ export async function openStore(opts = {}) {
     const body = { ...old };
     for (const k of Object.keys(p.doc || {})) if (p.doc[k] != null) body[k] = p.doc[k];
     const moved = Object.keys(old).filter((k) => k !== 'slots' && old[k] != null && (k !== 'dream' || old.dream.some(Boolean)));
-    const cup = cupFromSave(save);
-    if (cup) {
-      const c = await read('cup');
-      if (c.ok && !c.doc) { const w = await write('cup', cup); if (!w.ok) return { ok: false, err: w.err, moved: [] }; moved.push('cup'); }
-    }
     const w = await write('profile', { ...body, migratedFrom: 1 });              // 표지는 맨 끝에: 가운데서 끊기면 다음에 다시 한다
     return { ok: w.ok, err: w.err, moved: w.ok ? moved : [] };
   }

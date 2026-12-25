@@ -20,8 +20,8 @@
 }
 @supports (height: 1dvh) { .k2, .k2-vars { --u: min(100vw / 1000, 100dvh / 609); } }
 @media (max-height: 480px) {
-  .k2, .k2-vars { --u: min(100vh / 440, 100vw / 880); --edge0: calc(28 * var(--u)); --top: 48px; --row: max(44px, calc(50 * var(--u))); }
-  @supports (height: 1dvh) { .k2, .k2-vars { --u: min(100dvh / 440, 100vw / 880); } }
+  .k2, .k2-vars { --u: min(100vh / 440, 100vw / 960); --edge0: calc(28 * var(--u)); --top: 48px; --row: max(44px, calc(50 * var(--u))); }
+  @supports (height: 1dvh) { .k2, .k2-vars { --u: min(100dvh / 440, 100vw / 960); } }
 }
 
 /* ── 화면 ── 층(#hk-screens)은 안전 영역 안으로 들어와 있다: 그림은 화면 끝까지 되돌리고, 글은 --edge 가 들여 놓는다 */

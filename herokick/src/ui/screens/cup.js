@@ -9,7 +9,7 @@
 import { t, clean } from '../text.js';
 import { BALANCE } from '../../data/index.js';
 import * as T from '../tournament.js';
-import { runFlow, freshSeed, humanDevice, matchPrefs, recordResult, HALF_OPTIONS, DIFFICULTIES } from '../flow.js';
+import { runFlow, freshSeed, humanDevice, matchPrefs, recordResult, HALF_OPTIONS, DIFFICULTIES, FIRST } from '../flow.js';
 import { halfLabel } from './pitchselect.js';
 import { el, anim, crest, dialog, calmMode } from '../stagekit.js';
 import '../text_modes.js';
@@ -358,8 +358,8 @@ export async function runCup(ui) {
   const nations = ctx.data.listTeams().map((x) => x.id);
   const pick = {
     human: nations.includes(last.home) ? last.home : 'kor',
-    difficulty: DIFFICULTIES.includes(last.diff) ? last.diff : BALANCE.modes.quick.defaultDifficulty,
-    halfSeconds: HALF_OPTIONS.includes(last.half) ? last.half : BALANCE.modes.quick.defaultHalfSeconds,
+    difficulty: DIFFICULTIES.includes(last.diff) ? last.diff : FIRST.diff,
+    halfSeconds: HALF_OPTIONS.includes(last.half) ? last.half : FIRST.half,
     hazards: typeof last.hazards === 'boolean' ? last.hazards : true,
   };
   for (let step = 0; ;) {

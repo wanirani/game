@@ -13,6 +13,7 @@ import * as THREE from '../three.js';
 import { loadGLB, canvasTexture, disposeObject } from '../gltf.js';
 import { BALANCE } from '../../data/index.js';
 import { BALL_LOOK, ballScaleFor, easeScale, isShotLook, landingOf, lookKey } from '../flightlook.js';
+import { again } from '../../core/retry.js';
 
 const SQ = BALANCE.feel.ballSquash;          // { kick, bounce, frames, stretchMax, stretchSpeedRef }
 const MARK = BALANCE.hud.ballMarker;         // { heightLineFromY }
@@ -180,7 +181,7 @@ export class BallView {
 
   async _loadSkin() {
     if (!this.skin) {
-      try { this.skin = await import('./ballskin.js'); } catch (err) { this.skin = null; console.warn('[hk:chars] ballskin.js 를 받지 못해 기본 공만 씀', err); }
+      try { this.skin = await again(() => import('./ballskin.js')); } catch (err) { this.skin = null; console.warn('[hk:chars] ballskin.js 를 받지 못해 기본 공만 씀', err); }
     }
     if (this.skin && !this.trail) {
       this.trail = new this.skin.SpinTrail(this.ctx);

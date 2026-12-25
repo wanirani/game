@@ -17,6 +17,7 @@ import { Mixer, readVolumes, clamp } from './mixer.js';
 import { MusicPlayer, isMusic } from './music.js';
 import { Crowd, tensionOf } from './crowd.js';
 import { Voice } from './voice.js';
+import { again } from '../core/retry.js';
 
 const MAX_VOICES = 40;               // 맨 위 상한 (화질 등급별 상한은 BALANCE.feel.audio.voiceCap)
 const TIER_RANK = { C: 0, B: 1, A: 2, S: 3 };
@@ -31,7 +32,7 @@ const heroOf = safe(getHero);
 const specialOf = safe(getSpecial);
 const pitchOf = safe(getPitch);
 
-const filesIn = () => import('./files.js').then((m) => m.installFiles(AudioSys, MusicPlayer, Voice)).catch(() => false);      // 받지 못하면 모두 합성음
+const filesIn = () => again(() => import('./files.js')).then((m) => m.installFiles(AudioSys, MusicPlayer, Voice)).catch(() => false);      // 받지 못하면 모두 합성음
 let fileAudio = null;
 /** 메뉴 곡의 파일을 위해: 타이틀이 뜨고 나서(core/debug.js 가 적는 data-hk) files.js 를 받아 건다 → Promise<bool> */
 function loadFileAudio() {
@@ -46,7 +47,7 @@ let matchAudio = null;
  */
 export function loadMatchAudio() {
   if (!matchAudio) {
-    matchAudio = Promise.all([import('./matchfx.js'), loadMatchSfx(), filesIn(), import('./stands.js'), import('./calls.js')]).then(([fx, , , st, ca]) => { fx.installMatchFx(AudioSys, st.Stands, ca.Calls); return fx; }, (err) => {
+    matchAudio = Promise.all([again(() => Promise.all([import('./matchfx.js'), import('./stands.js'), import('./calls.js')])), loadMatchSfx(), filesIn()]).then(([[fx, st, ca]]) => { fx.installMatchFx(AudioSys, st.Stands, ca.Calls); return fx; }, (err) => {
       console.warn('[hk:audio] 경기의 소리를 받지 못함', err);
       matchAudio = null;
       return null;
@@ -341,7 +342,7 @@ export class AudioSys {
     const own = info && info.context && info.context.mode === 'career' ? import('./sfx_career.js').catch(() => null) : null;   // 미션의 소리: 도전 경기에서만 (다른 곳은 'ui:sfx' 가 그때 받는다)
     await loadMatchAudio(); await own;
     if (this._tailDown) this._tailDown();                  // 지난 경기의 끝이 아직 난다: 새 경기에 자리를 내준다
-    this._want.sound = info && info.context && info.context.venue ? (await import('./crowd_few.js')).soundFor(info.context) : null;
+    this._want.sound = info && info.context && info.context.venue ? (await again(() => import('./crowd_few.js'))).soundFor(info.context) : null;
     if (this._planStands) this._planStands(info);          // 이 경기의 응원석 (stands.js)
     if (this._planFiles) await this._planFiles(info);      // 목록만 세운다: 받기는 뒤에서, 오기 전까지는 합성음 (files.js)
   }

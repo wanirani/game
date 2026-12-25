@@ -34,7 +34,7 @@ function tierOf(q) { const w = q.weatherScale ?? 1; return w >= 0.95 ? 2 : w >= 
  * buildAmbient({ pitch, quality, night, root, sky, sea, ground, props, weather, hazards }) → Ambient
  * Ambient = { group, bursts, bindRig(rig), setTeams(c0, c1), sync(match), onEvent(ev, match), update(dt, worldDt, camera, center), reset(), info(), setViewport(h, fov), dispose() }
  */
-export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, weather, hazards }) {
+export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, weather, hazards, calm = () => false }) {
   const id = pitch.id, look = pitch.look, th = THEME[id] || {};
   const tier = tierOf(quality), bloom = !!(quality.post && quality.post.bloom > 0);
   const dark = night || !!look.sky.stars;
@@ -309,7 +309,8 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
       // team colours come from setTeams (once per match, and after a quality rebuild) — never re-parsed per event (RV-03)
       const r = rig;
       switch (ev.type) {
-        case 'goal': if (r) r.cue('strobe'); goalTheme(ev); break;
+        case 'goal': if (r && !calm()) r.cue('strobe');      // 번쩍임 줄이기: 조명은 그대로 두고 색종이만
+          goalTheme(ev); break;
         case 'special': {
           const ult = !!ev.ultimate, col = elemColor(ev.id, ev.element);
           if (ev.phase === 'cutin') {

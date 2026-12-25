@@ -65,7 +65,6 @@ export default function careerPrematch(ui, { state: st, swap = null }) {
         if (up > 0) { el('i', 'k2-num cr-cmp-up', r, '+' + up); x.classList.add('cr-cmp-rose'); }
         rl.at(120, () => rl.sweep(320, (k) => { ma.set(a / 99 * k); mb.set(b / 99 * k); }));
       };
-      row(t('career.look.ovr'), p.ovr[0], p.ovr[1]);
       for (const k of BARS) if (p.bars[0][k] || p.bars[1][k]) row(t('career.bar.' + k), p.bars[0][k], p.bars[1][k], p.mine[k], p.was ? p.bars[0][k] - p.was.team[k] : 0);
 
       // 스페셜 미션, 그리고 미션 셋

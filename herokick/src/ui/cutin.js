@@ -5,6 +5,7 @@
 //   cutin_gauges.js — 격돌 막대 · 타이밍 고리
 // 모양은 css/cutin.css (머리말 ci-), 박자 · 세기는 BALANCE.feel.cutin.
 // 틀이 오기 전(받는 중 · 받지 못함)에는 ownsGauges 가 거짓이라 hud.js 가 자기의 단순한 고리 · 막대를 그린다.
+import { again } from '../core/retry.js';
 
 export class Cutin {
   constructor(ctx, ui) {
@@ -19,7 +20,7 @@ export class Cutin {
   _get() {
     if (this.impl) return Promise.resolve(this.impl);
     if (!this.job) {
-      this.job = import('./cutin_frame.js').then((M) => {
+      this.job = again(() => import('./cutin_frame.js')).then((M) => {
         if (!this.impl) this.impl = new M.CutinFrame(this.ctx, this.ui);
         return this.impl;
       }).catch((err) => {

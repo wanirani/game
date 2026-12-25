@@ -493,9 +493,9 @@ export function hasCup(save) {
   return loadCup(save) !== null;
 }
 
-/** 컵을 그만둔다 (저장을 지운다) → bool */
+/** 컵을 그만둔다 → bool. 칸을 지우지 않고 '없음' 을 적는다: 계정 저장이 그만둔 컵을 되돌려 놓지 않게 */
 export function abandonCup(save) {
-  return save ? save.remove(SAVE_KEY) : false;
+  return save ? save.set(SAVE_KEY, { v: 1, kind: 'none' }) : false;
 }
 
 /** 팀별 기록 → { [teamId]: { w, l, cups } } (herokick.records 의 teams) */

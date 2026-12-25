@@ -11,6 +11,7 @@ import { createShake, tierFalloff, SHAKE_REF_PX_PER_M } from './camera/shake.js'
 import { SHOTS, CAMERAS, EXTRA_SHOTS, debugPose, clampCamera, smooth01 } from './camera/shots.js';
 import { SpecialDirector, dirXZ } from './camera/director.js';
 import { FLIGHT_CAM, PERFECT_PULL } from './flightlook.js';
+import { again } from '../core/retry.js';
 
 export { SHOTS, CAMERAS };
 /** 고를 수 있는 추적 시점 id (설정 열쇠 cameraView 의 값) */
@@ -473,7 +474,7 @@ export class CameraDirector {
 
   async load() {
     // 골 연출의 카메라는 경기 장면에서 처음 받는다 (타이틀까지의 받기에 들지 않게)
-    if (!this._goalSeq) { try { this._goalSeq = await import('./camera/goalseq.js'); } catch (e) { this._goalSeq = null; console.error('[camera] goalseq', e); } }
+    if (!this._goalSeq) { try { this._goalSeq = await again(() => import('./camera/goalseq.js')); } catch (e) { this._goalSeq = null; console.error('[camera] goalseq', e); } }
   }
 
   begin(match) {

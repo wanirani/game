@@ -1534,7 +1534,7 @@ store.on('status', fn)                    // 'saving' | 'saved' | 'blocked' | 'c
 |---|---|
 | `settings` `last` `records` `practice` `autoTier` | `profile` 문서의 같은 이름 칸. `save.js` 의 키도 그대로 둔다(타이틀이 동기로 읽는다) |
 | `dream.0` `dream.1` `dream.2` | `profile.dream[0..2]` |
-| `cup` | `cup` 문서. 8강 대진을 새 대진 모양(`size: 8, set: 'heroes'`)으로 바꾼다 |
+| `cup` | `profile.cup` (시험판 7 부터 다른 칸처럼 늘 따라간다. 그 앞에는 한 번만 `cup` 문서로 옮겨 다른 기기에서 이어지지 않았다). 그만둔 컵은 지우지 않고 `kind: 'none'` 을 적는다. 새 대진 모양(`size: 8, set: 'heroes'`)으로 바꾸는 일은 CA7 의 몫이다 (`cupFromSave` · `cupToLegacy` 는 남겨 두었다) |
 
 - 새 저장소를 처음 열 때 한 번만 한다(`profile.migratedFrom = 1`). 옛 키는 한 버전 동안 지우지 않는다.
 - 시작 순서: 타이틀은 지금처럼 `save.js` 로 설정을 바로 읽는다 → 타이틀이 뜬 뒤 `openStore()` → `db` 의 `profile` 이 더 새것이면 설정을 다시 적용한다(음량 등이 0.5초 뒤 바뀔 수 있다).

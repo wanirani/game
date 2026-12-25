@@ -9,6 +9,7 @@ import { cleanSetting } from '../core/save.js';
 import { loadSheets } from '../core/sheets.js';
 import { BALANCE } from '../data/index.js';
 import { Subtitle } from '../ui/subtitle.js';
+import { again } from '../core/retry.js';
 
 const EVENT_RING = 600;
 // 시점 단추가 도는 차례 (설정 cameraView 의 값 — gfx/camera.js 와 같은 BALANCE.camera.viewOrder)와 알림 길이 (실제 틱)
@@ -27,12 +28,12 @@ async function loadSim(ctx) {
   if (p.stub && !p.dev) console.warn('[hk:core] stub 은 dev=1 일 때만 듣는다 — 진짜 시뮬레이션을 씀');
   if (p.stub && p.dev) {
     const parts = String(p.stub).split(',');
-    const [core, fb] = await Promise.all([import('../sim/core.js'), import('../sim/fallback.js')]);
-    const ai = parts.includes('ai') ? fb.FallbackAI : await import('../sim/ai/index.js');
-    const specials = parts.includes('specials') ? fb.FallbackSpecials : await import('../sim/specials/index.js');
+    const [core, fb] = await again(() => Promise.all([import('../sim/core.js'), import('../sim/fallback.js')]));
+    const ai = parts.includes('ai') ? fb.FallbackAI : await again(() => import('../sim/ai/index.js'));
+    const specials = parts.includes('specials') ? fb.FallbackSpecials : await again(() => import('../sim/specials/index.js'));
     return core.makeSim({ ai, specials });
   }
-  return import('../sim/index.js');
+  return again(() => import('../sim/index.js'));
 }
 
 function infoOf(match, data) {

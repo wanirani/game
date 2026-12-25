@@ -153,7 +153,7 @@
   .k2-pitch-info > b { font-size: calc(44 * var(--u)); }
   .k2-pitch-info > p { margin-top: calc(3 * var(--u)); line-height: 1.3; }
   .k2-pitch .k2-tile-pic > .k2-pitch-thumb { width: 50px; height: 31px; }
-  .k2-opt-list { top: 50px; width: calc(566 * var(--u)); }
+  .k2-opt-list { top: 50px; bottom: 4px; width: calc(566 * var(--u)); }
   .k2-opt-list > .k2-line { height: 47px; }
   .k2-opt-side { top: calc(54 * var(--u)); width: calc(300 * var(--u)); }
   .k2-opt-pair .k2-pair-mark { width: calc(70 * var(--u)); height: calc(70 * var(--u)); font-size: calc(64 * var(--u)); }

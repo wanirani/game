@@ -12,6 +12,7 @@ import { buildWeather } from './weather.js';
 import { buildHazards } from './hazards.js';
 import { teamPalette } from './teamcolors.js';
 import { BALANCE } from '../../data/index.js';
+import { again } from '../../core/retry.js';
 
 const PARTY_AT = (BALANCE.match && BALANCE.match.goal && BALANCE.match.goal.netCamTicks) || 0;   // 골의 축포가 시작되는 골 단계의 틱
 
@@ -22,15 +23,15 @@ const PARTY_AT = (BALANCE.match && BALANCE.match.goal && BALANCE.match.goal.netC
  * mood: an existing crowd mood to keep (Stage passes the live one when a quality change rebuilds the arena mid-match).
  * The crowd (crowd.js 28 KB + crowdmood.js) loads with literal dynamic imports like the show (R11, RV-10): not title-path bytes.
  */
-export async function buildArena({ pitch, catalog, layouts, quality, night = false, assets = null, text = null, mood: moodIn = null, venue = null }) {
+export async function buildArena({ pitch, catalog, layouts, quality, night = false, assets = null, text = null, mood: moodIn = null, venue = null, calm = () => false }) {
   // 도전 모드의 구장 (CAREER_SPEC 11장): 색 · 배치 · 소품 목록 · 관중을 바꾼다. 영웅 경기는 venue 가 null 이라 받지도 않는다 (R11)
-  const dress = venue ? await (await import('./venue.js')).applyVenue({ venue, pitch, catalog, quality, assets }) : null;
+  const dress = venue ? await (await again(() => import('./venue.js'))).applyVenue({ venue, pitch, catalog, quality, assets }) : null;
   if (dress) { pitch = dress.pitch; catalog = dress.catalog; }
   const root = new THREE.Group();
   root.name = 'arena:' + pitch.id;
   const layout = dress ? { entries: dress.entries, source: 'venue' } : layoutFor(pitch, layouts, catalog);
   // the hero grounds have a real arena (stands.js + standplans.js): seats all round, roofs, people at the boards. Career venues lay out their own
-  const arenaMod = dress ? null : await Promise.all([import('./stands.js'), import('./standplans.js')]).catch(() => null);
+  const arenaMod = dress ? null : await again(() => Promise.all([import('./stands.js'), import('./standplans.js')])).catch(() => null);
   const plan = arenaMod ? arenaMod[1].planOf(pitch) : null;
   const entries = thinEntries(plan ? arenaMod[0].applyPlan(plan, layout.entries) : layout.entries, quality.propDensity ?? 1);
 
@@ -45,21 +46,21 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   if (stands) arenaMod[0].paintFences(props, plan);
   const sky = buildSky(pitch.look, night);
   const sea = pitch.look.props && pitch.look.props.includes('sea_plane') ? buildSea(pitch.look) : null;
-  const mood = moodIn || (await import('./crowdmood.js')).createCrowdMood(pitch.id.length * 977 + pitch.id.charCodeAt(0));
+  const mood = moodIn || (await again(() => import('./crowdmood.js'))).createCrowdMood(pitch.id.length * 977 + pitch.id.charCodeAt(0));
   const crowd = dress ? await dress.people({ mood }) : (pitch.look.crowd || stands) && props.anchors.stand.length
-    ? await (await import('./crowd.js')).buildCrowd({ stands: props.anchors.stand, standEnd: props.anchors.standEnd, meta: props.anchors.standMeta, staff: props.anchors.staff, density: quality.crowdDensity ?? 1, pitchId: pitch.id, mood, assets, texMax: quality.textureMaxSize })
+    ? await (await again(() => import('./crowd.js'))).buildCrowd({ stands: props.anchors.stand, standEnd: props.anchors.standEnd, meta: props.anchors.standMeta, staff: props.anchors.staff, density: quality.crowdDensity ?? 1, pitchId: pitch.id, mood, assets, texMax: quality.textureMaxSize })
     : null;
   // goal confetti · flares · camera flashes (stadium show, crowd part) — literal dynamic import like ambient.js (R11)
   let cfx = null;
-  if (!dress || dress.show.crowdfx) try { cfx = (await import('./crowdfx.js')).buildCrowdFx({ crowd, quality, pitch, mood }); } catch (e) { cfx = null; }
+  if (!dress || dress.show.crowdfx) try { cfx = (await again(() => import('./crowdfx.js'))).buildCrowdFx({ crowd, quality, pitch, mood }); } catch (e) { cfx = null; }
   const board = buildScoreboard(props.anchors.scoreboard);
   const weather = buildWeather(pitch.look, quality);
   // stadium show (STADIUM_SPEC 5): theme life, light/sky cues, beams, pitch pools — behind one literal dynamic import (R11)
   let show = null;
-  try { show = (await import('./ambient.js')).buildAmbient({ pitch, quality, night, sky, sea, ground, props, weather, hazards }); } catch (e) { show = null; }
+  try { show = (await again(() => import('./ambient.js'))).buildAmbient({ pitch, quality, night, sky, sea, ground, props, weather, hazards, calm }); } catch (e) { show = null; }
   // event spectacle (STADIUM_SPEC 6): fireworks, gerbs, LED ribbon, jumbotron / ticker — same lazy pattern (R11)
   let dir = null;
-  if (!dress || dress.show.director) try { dir = (await import('./director.js')).buildDirector({ pitch, quality, night, show, props, crowd, board, text, assets }); } catch (e) { dir = null; console.warn('[hk:stage] stadium director failed', e && e.message); }
+  if (!dress || dress.show.director) try { dir = (await again(() => import('./director.js'))).buildDirector({ pitch, quality, night, show, props, crowd, board, text, assets, calm }); } catch (e) { dir = null; console.warn('[hk:stage] stadium director failed', e && e.message); }
 
   if (dir && dir.boards && dir.boards.ready) await dir.boards.ready;
   root.add(sky.mesh, ground.group, goals.group, props.group, hazards.group, board.group);

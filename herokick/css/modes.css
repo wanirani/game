@@ -1,5 +1,11 @@
 /* css/modes.css — 컵 · 드림팀 · 수련 · 설정 · 조작법의 자리. 주인: ui. 부품의 모양은 css/k2.css 가 가진다 — 여기에는 화면마다의 자리와 크기만. 머리말 k2-<화면>-, 쓰는 쪽은 src/ui/screens/{cup,dream,practice,settings,help}.js (docs/UI_KIT.md) */
 
+/* 게임 정보: 글 한 장을 굴려 읽는다 */
+.k2-about .k2-about-page { position: absolute; left: var(--edge); top: calc(var(--top) + 14 * var(--u)); bottom: calc(24 * var(--u)); width: calc(720 * var(--u)); padding-right: calc(20 * var(--u)); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--mute) transparent; touch-action: pan-y; }
+.k2-about .k2-about-page * { touch-action: pan-y; }
+.k2-about .k2-hd:not(:first-child) { margin-top: calc(14 * var(--u)); padding-top: calc(12 * var(--u)); border-top: 1px solid var(--rule); }
+.k2-about .k2-about-page > p { margin: 0 0 calc(4 * var(--u)); font-size: max(15px, calc(19 * var(--u))); line-height: 1.5; text-wrap: pretty; }
+
 /* ── 설정 ── 왼쪽에 줄, 왼쪽 아래에 고른 줄의 설명, 오른쪽에 묶음의 영웅 */
 .k2-settings .k2-set-list { position: absolute; left: var(--edge); top: calc(var(--top) + 14 * var(--u)); bottom: calc(76 * var(--u)); width: calc(632 * var(--u) - var(--edge)); }
 .k2-settings .k2-set-list > .k2-line { height: max(48px, calc(60 * var(--u))); }
@@ -258,6 +264,7 @@
   .k2-settings .k2-set-list > .k2-line { height: 47px; }
   .k2-settings .k2-hero-foot { display: block; height: 56%; }
   .k2-settings .k2-set-desc { left: auto; right: max(16px, calc(var(--safe-r) + 10px)); bottom: 12px; width: calc(232 * var(--u)); text-align: right; text-wrap: balance; }
+  .k2-about .k2-about-page { top: 54px; bottom: 6px; }
   .k2-help .k2-help-page { top: 48px; bottom: 2px; width: calc(724 * var(--u) - var(--edge)); }
   .k2-help .k2-help-row { max-height: 48px; }
   .k2-help .k2-hero-foot { display: block; height: 74%; }

@@ -15,6 +15,7 @@ import { buildCatalog, entryMatrix } from './props.js';
 import { PLATE } from './pitch.js';
 import { createGoalStage, sightsOf } from './venuecam.js';
 import { col, createStripBuilder, mixHex, seeded, shadeHex } from './util.js';
+import { again } from '../../core/retry.js';
 
 export const VENUE_INDEX = 'props/index.venue.json';
 const STOOL_PATH = 'props/venue_stool.glb';                  // 돗자리의 사람이 앉는 파란 의자 (앉는 높이 0.45 m = 그림 사람의 엉덩이)
@@ -239,7 +240,7 @@ export async function buildSpectators({ venue, quality, entries, catalog, mood, 
       return { M: new THREE.Matrix4().makeRotationY(q.yaw).setPosition(q.x, q.y, q.z), x: 0, y: 0.45, z: 0, row: 1, rk: q.group, col: q.i * 3, src: 5, stands: q.kind === 'stand',
         team: q.fan < 0 ? -1 : q.fan === 0 ? venue.homeTeam : 1 - venue.homeTeam, wear: q.wear, top: pick(CROWD_PALETTE.top, H(q.i, 71)), size: kid ? 0.70 + 0.12 * H(q.i, 41) : 0.93 + 0.10 * H(q.i, 41) };
     });
-    return (await import('./crowd.js')).buildCrowd({ stands: [], given, pitchId: 'dirt', mood, assets, texMax: quality.textureMaxSize }).catch((e) => { console.warn('[hk:venue] people failed', e); return null; });
+    return (await again(() => import('./crowd.js'))).buildCrowd({ stands: [], given, pitchId: 'dirt', mood, assets, texMax: quality.textureMaxSize }).catch((e) => { console.warn('[hk:venue] people failed', e); return null; });
   }
 
   return {

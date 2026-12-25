@@ -2,6 +2,8 @@
 // 경기와 실험실에서만 쓰는 이펙트 · 카메라 · HUD 는 late.js 가 타이틀 뒤에 만든다 (17.4절의 타이틀 예산): ctx.loadLate().
 // 받지 못하면 ?dev=1 에서만 빈 구현(src/dev/nullmods.js)으로 대신하고 __hk.stubs 에 남긴다. 아니면 던져서 오류 화면.
 
+import { again } from '../core/retry.js';
+
 const SLOTS = [
   ['stage', '../gfx/stage.js', 'Stage'],
   ['chars', '../gfx/chars.js', 'Chars'],
@@ -17,7 +19,7 @@ function stubList() {
 /** 모듈의 클래스 하나를 받는다. from = 글자 경로 또는 받는 함수 (scenes/late.js) */
 export async function loadClass(ctx, key, from, name) {
   try {
-    const Cls = (await (typeof from === 'function' ? from() : import(from)))[name];
+    const Cls = (await again(() => (typeof from === 'function' ? from() : import(from))))[name];
     if (!Cls) throw new Error(name + ' not exported');
     return Cls;
   } catch (err) {
@@ -34,7 +36,7 @@ async function initGltf(ctx) {
   const { isStub } = ctx.params.dev ? await import('../dev/nullmods.js') : { isStub: () => false };
   if (isStub(ctx.stage)) return;
   try {
-    const mod = await import('../gfx/gltf.js');
+    const mod = await again(() => import('../gfx/gltf.js'));
     if (typeof mod.initGltf === 'function') await mod.initGltf(ctx);
   } catch (err) {
     if (!ctx.params.dev) throw err;
@@ -50,7 +52,7 @@ export default {
       ctx[key] = new Cls(ctx);
       if (key === 'stage') await initGltf(ctx);
     }
-    ctx.loadLate = () => import('./late.js').then((m) => m.loadLate(ctx));
+    ctx.loadLate = () => again(() => import('./late.js')).then((m) => m.loadLate(ctx));
     ctx.warmMatch = (o) => import('./warm.js').then((m) => m.warmMatch(ctx, o)).catch(() => {});
     return null;
   },

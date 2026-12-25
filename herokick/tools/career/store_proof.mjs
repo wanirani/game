@@ -5,7 +5,7 @@
 
 import { openStore } from '../../src/core/store.js';
 import { canonical, decodeText, encodeText, seal, sumOf, faultOf } from '../../src/core/store_code.js';
-import { SCHEMA, cupToLegacy, migrateDoc, settingsDiff, slotSummary } from '../../src/core/store_migrate.js';
+import { SCHEMA, cupFromSave, cupToLegacy, migrateDoc, settingsDiff, slotSummary } from '../../src/core/store_migrate.js';
 import { gameStore } from '../../src/core/store_wire.js';
 import { createSave } from '../../src/core/save.js';
 import { createBus } from '../../src/core/bus.js';
@@ -531,16 +531,17 @@ const parts = {
     const m = await s.migrateFrom(save);
     const p = (await s.read('profile')).doc;
     check('13.7: 옮긴 칸', m.ok && same(m.moved.slice().sort(), ['arcade', 'autoTier', 'cup', 'dream', 'last', 'practice', 'records', 'settings']), m.moved.join(' '));
-    for (const k of ['last', 'records', 'practice', 'autoTier', 'arcade']) check(`13.7: ${k} 가 그대로`, same(p[k], save.get(k, null)));
+    for (const k of ['last', 'records', 'practice', 'autoTier', 'arcade', 'cup']) check(`13.7: ${k} 가 그대로`, same(p[k], save.get(k, null)));
     check('13.7: settings 가 그대로', same(p.settings, save.settings) && p.settings.volume.music === 0.35 && p.settings.cutin === 'short');
     check('13.7: 드림팀 세 칸이 그대로', p.dream.length === 3 && p.dream.every((d, i) => same(d, dreams[i])) && p.dream[1] === null);
     const again = createSave({ storage: memStorage() });
     p.dream.forEach((d, i) => { if (d) again.set('dream.' + i, d); });
     check('13.7: 옮긴 드림팀을 지금의 loadDream 이 읽는다', same(D.loadDream(again, 0), D.loadDream(save, 0)) && same(D.loadDream(again, 2), D.loadDream(save, 2)) && !!D.loadDream(again, 0));
-    const c = (await s.read('cup')).doc;
-    check('13.7: 컵 → size 8 · set heroes 대진', c.bracket.size === 8 && c.bracket.set === 'heroes' && c.bracket.teams.length === 8 && c.fmt === 'herokick-cup');
+    const c = cupFromSave(save);
+    check('13.7: 컵 → size 8 · set heroes 대진', c.bracket.size === 8 && c.bracket.set === 'heroes' && c.bracket.teams.length === 8);
+    check('13.7: 컵 문서의 대진을 되돌리면 지금의 컵이다', same(cupToLegacy(c), save.get('cup', null)));
     const back = createSave({ storage: memStorage() });
-    back.set('cup', cupToLegacy(c));
+    back.set('cup', p.cup);
     check('13.7: 옮긴 컵을 되돌리면 지금의 loadCup 이 같은 컵으로 읽는다', same(T.loadCup(back), T.loadCup(save)) && T.loadCup(back).rounds[0].fixtures.some((f) => f.result));
     const nowKeys = [...ls.m.entries()].filter(([k]) => !k.startsWith('herokick.doc.') && !k.startsWith('herokick.up.')).map(([k, v]) => k + v).sort().join('|');
     check('13.7: 옛 열쇠를 지우지도 고치지도 않는다', nowKeys === oldKeys);
@@ -565,6 +566,26 @@ const parts = {
     const dst = createSave({ storage: memStorage() });
     for (const [k, v] of settingsDiff(p.settings, dst.settings)) dst.setSetting(k, v);
     check('설정: 저장된 것과 다른 칸만 setSetting 으로 되돌린다', same(dst.settings, p.settings) && settingsDiff(p.settings, dst.settings).length === 0);
+
+    // 하던 컵: 이 기기의 저장이 막혔거나 다른 기기에서 열어도 이어지고, 그만둔 컵은 되살아나지 않는다
+    {
+      const { gameStore } = await import('../../src/core/store_wire.js');
+      const { createBus } = await import('../../src/core/bus.js');
+      const hc = fakeHost();
+      const visit = async (fn) => {
+        const bus = createBus(), sv = createSave({ storage: null, bus });
+        const box = await gameStore({ bus, save: sv }, { now, storage: null, claude: hc.claude });
+        const r = fn(sv);
+        bus.emit('scene', { id: 'menu', phase: 'enter' });
+        await box.store.flush(); await box.store.idle();
+        return r;
+      };
+      const begun = await visit((sv) => { T.startCup(sv, { seed: 5, human: 'kor' }); return T.loadCup(sv); });
+      const later = await visit((sv) => { const g = T.loadCup(sv); T.abandonCup(sv); return [g, T.loadCup(sv)]; });
+      const last = await visit((sv) => T.loadCup(sv));
+      check('컵: 계정 저장으로 다시 열어도 하던 컵이 있다', !!begun && same(later[0], begun));
+      check('컵: 그만둔 컵은 다시 열어도 없다', later[1] === null && last === null);
+    }
 
     // 버전 올리기
     const V3 = { ...SCHEMA, career: { v: 3, steps: { 1: (d) => ({ ...d, me: { ...d.me, foot: 'R' } }), 2: (d) => { const { seed, ...rest } = d; return { ...rest, root: seed }; } } } };

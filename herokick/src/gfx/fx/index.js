@@ -25,6 +25,8 @@ import { BallFx } from './ballfx.js';
 import { Screen2D } from './screen.js';
 import { haptic } from './haptics.js';
 import { Decals } from './decals.js';
+import { again } from '../../core/retry.js';
+import { calmMode } from '../../core/calm.js';
 
 export { col };
 
@@ -249,8 +251,8 @@ export class Fx {
   async load(info) {
     if (this.feel === NO_FEEL) {
       // 타격감 다리와 접촉 그림은 경기 장면에서만 쓴다 — 여기서 처음 받는다 (타이틀까지의 받기에 들지 않게)
-      const [feel, shots, imp, ents, dfx] = await Promise.all([import('./feel.js'), import('./shotfx.js'), import('./impacts.js'), import('./ents.js'), import('./defensefx.js')]);
-      const wk = await import('./wake.js');
+      const [feel, shots, imp, ents, dfx] = await again(() => Promise.all([import('./feel.js'), import('./shotfx.js'), import('./impacts.js'), import('./ents.js'), import('./defensefx.js')]));
+      const wk = await again(() => import('./wake.js'));
       for (const k in shots.SHOT_PRESETS) PRESETS[k] = shots.SHOT_PRESETS[k];
       for (const k in imp.IMPACT_PRESETS) PRESETS[k] = imp.IMPACT_PRESETS[k];
       IMPACT_PRESETS = imp.IMPACT_PRESETS; impactPoint = imp.impactPoint;
@@ -265,7 +267,7 @@ export class Fx {
       this.feel = feel.createFeel(this, this._ctx);
       // 큰 순간 (v2): 다시 보기 · 골 축하의 보기 전용 경기 (gfx/replay.js) + 골대 뒤 높은 그물 (F-09)
       try {
-        const [rp, bn] = await Promise.all([import('../replay.js'), import('./backnet.js')]);
+        const [rp, bn] = await again(() => Promise.all([import('../replay.js'), import('./backnet.js')]));
         this.replay = new rp.Replay(this._ctx, this);
         this.backNet = new bn.BackNet(this._ctx.quality);
         this.root.add(this.backNet.group);
@@ -282,9 +284,9 @@ export class Fx {
     const ids = (info && info.summons) || [];
     const need = ids.filter((id) => !this.entViews.templates || !this.entViews.templates.has(id));
     if (need.length) {
-      const got = await (await import('./summons.js')).loadSummonTemplates(need);   // 소환물(모형 · 말 타기)도 경기에서만 받는다
+      const got = await (await again(() => import('./summons.js'))).loadSummonTemplates(need);   // 소환물(모형 · 말 타기)도 경기에서만 받는다
       const all = this.entViews.templates || new Map();
-      for (const [k, v] of got) all.set(k, v);
+      for (const [k, v] of got) if (v) all.set(k, v);              // 받지 못한 것은 다음 경기에 다시 받는다
       this.entViews.templates = all;
     }
   }
@@ -478,7 +480,7 @@ export class Fx {
     for (let i = 0; i < at.length; i++) { if (t - at[i] < 1) n += 1; if (at[i] < at[old]) old = i; }
     if (n >= FLASH_PER_SEC) return false;
     if (alpha >= FLASH_SEEN) at[old] = t;          // 눈에 겨우 띄는 섬광(센 타격 · 골대 .08)이 뒤따르는 큰 섬광의 자리를 빼앗지 않게
-    const reduce = !!(this.ctx.settings && this.ctx.settings.reduceFlash);
+    const reduce = calmMode(this.ctx);
     let a = Math.min(FLASH_CAP.alpha, alpha);
     if (reduce) a *= FLASH_CAP.reduceScale;
     this.flash(color || '#FFFFFF', a, frames, reduce && WHITE_RE.test(color || '#FFFFFF'));
@@ -488,7 +490,7 @@ export class Fx {
   /** 두 단 섬광 (flash 임팩트): 첫 색을 f1 프레임 들고 있다가 둘째 색으로 잦아든다. 같은 문을 지난다 */
   screenFlashSeq(c1, a1, f1, c2, a2, f2) {
     if (!this.screenFlash(c1, a1, f1)) return false;
-    const reduce = !!(this.ctx.settings && this.ctx.settings.reduceFlash);
+    const reduce = calmMode(this.ctx);
     this.screen.chain(c2, Math.min(FLASH_CAP.alpha, a2) * (reduce ? FLASH_CAP.reduceScale : 1), f2);
     return true;
   }

@@ -24,6 +24,7 @@ const IDS = { 'css/hudhelp.css': 'hudhelp-style', 'css/notices.css': 'nt-style',
 const TIMEOUT_MS = 8000;       // 이만큼 기다려도 오지 않으면 화면을 막지 않고 넘어간다 (오면 그때 입혀진다)
 
 const jobs = new Map();        // 경로 → Promise
+const MORE = [600, 2000];      // 받지 못한 시트는 이만큼 쉬고 다시 건다 (두 번까지)
 
 function rankOf(link) {
   const href = link.getAttribute('href') || '';
@@ -33,23 +34,28 @@ function rankOf(link) {
 
 function add(path) {
   const rank = ORDER.indexOf(path);
-  const links = [...document.head.querySelectorAll('link[rel="stylesheet"]')];
-  if (links.some((l) => rankOf(l) === rank)) return Promise.resolve();
+  const all = () => [...document.head.querySelectorAll('link[rel="stylesheet"]')];
+  if (all().some((l) => rankOf(l) === rank)) return Promise.resolve();
   return new Promise((resolve) => {
-    const link = document.createElement('link');
-    if (IDS[path]) link.id = IDS[path];
-    link.rel = 'stylesheet';
-    link.href = path;
     const timer = setTimeout(resolve, TIMEOUT_MS);
     const end = () => { clearTimeout(timer); resolve(); };
-    link.onload = end;
-    link.onerror = () => {
-      console.warn('[hk:core] 스타일시트를 받지 못함:', path);
-      link.remove();
-      jobs.delete(path);       // 다음 화면에서 다시 받아 본다
-      end();
+    const hang = (i) => {
+      if (i && all().some((l) => rankOf(l) === rank)) { end(); return; }       // 쉬는 사이에 다른 곳이 걸었다
+      const link = document.createElement('link');
+      if (IDS[path]) link.id = IDS[path];
+      link.rel = 'stylesheet';
+      link.href = path;
+      link.onload = end;
+      link.onerror = () => {
+        link.remove();
+        if (i < MORE.length) { setTimeout(hang, MORE[i], i + 1); return; }
+        console.warn('[hk:core] 스타일시트를 받지 못함:', path);
+        jobs.delete(path);       // 다음 화면에서 다시 받아 본다
+        end();
+      };
+      document.head.insertBefore(link, all().find((l) => rankOf(l) > rank) || null);
     };
-    document.head.insertBefore(link, links.find((l) => rankOf(l) > rank) || null);
+    hang(0);
   });
 }
 

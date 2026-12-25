@@ -16,6 +16,7 @@ import { Markers } from './chars/markers.js';
 import { BallView } from './chars/ball.js';
 import { BALL_LOOK } from './flightlook.js';
 import { forgetGLB } from './gltf.js';
+import { again } from '../core/retry.js';
 
 const HERO_H = 1.8;
 const ALIGN_MAX = 0.6;                 // 14.5절: 공에 발을 맞추는 이동의 한도 (m)
@@ -89,7 +90,7 @@ const FACE_WAIT_MS = 6000;             // 읽어 들이는 화면에서 초상 �
  */
 function portraitDoor(ctx) {
   let P = null, wait = null;
-  const open = () => (wait = wait || import('./portrait.js').then((m) => (P = m.createPortraits(ctx)), () => null));
+  const open = () => (wait = wait || again(() => import('./portrait.js')).then((m) => (P = m.createPortraits(ctx)), () => (wait = null)));
   return {
     open,
     paint(canvas, def, team) {
@@ -161,7 +162,7 @@ export class Chars {
     else console.warn('[hk:chars] ' + msg);
   }
 
-  /** 클립 묶음은 앱에 한 번만 받는다. 실패하면 절차 자세만 쓴다 (경고 한 번) */
+  /** 클립 묶음은 앱에 한 번만 받는다. 실패하면 그 경기는 절차 자세만 쓰고(경고 한 번) 다음 경기에 다시 받는다 */
   ensureLib() {
     if (!this.libPromise) {
       this._loadMotion();
@@ -178,7 +179,7 @@ export class Chars {
       })().then(async (lib) => {
         await this._loadMotion();
         this.lib = lib;
-        if (lib) this.src = createClipSource(lib, this.proc);
+        if (lib) this.src = createClipSource(lib, this.proc); else this.libPromise = null;       // 다음 경기에 다시 받아 본다
         return lib;
       });
     }
@@ -189,7 +190,7 @@ export class Chars {
   loadParty() {
     const lib = this.lib;
     if (!lib || !lib.index.groups.some((g) => g.g === 'party')) return Promise.resolve(false);
-    if (!this.partyPromise) this.partyPromise = lib.load(['party']).then(() => true, (e) => { this.warn('party clips unavailable (' + (e && e.message ? e.message : e) + ')'); return false; });
+    if (!this.partyPromise) this.partyPromise = lib.load(['party']).then(() => true, (e) => { this.warn('party clips unavailable (' + (e && e.message ? e.message : e) + ')'); this.partyPromise = null; return false; });
     return this.partyPromise;
   }
 
@@ -211,15 +212,16 @@ export class Chars {
   /** 동작 층 (motion.js, 14.8절)은 경기 그림에서만 — 늦게 읽는다. 실패하면 옛 두 층 섞기 그대로 (경고 한 번) */
   _loadMotion() {
     if (!this.moPromise) {
-      this.moPromise = import('./chars/motion.js').then(
+      const fail = () => { this.moPromise = null; };              // 다음 경기에 다시 받아 본다
+      const motion = again(() => import('./chars/motion.js')).then(
         (m) => { this.Motion = m.Motion; },
-        (e) => { this.warn('motion layer unavailable - old 2-layer blend (' + (e && e.message ? e.message : e) + ')'); },
+        (e) => { fail(); this.warn('motion layer unavailable - old 2-layer blend (' + (e && e.message ? e.message : e) + ')'); },
       );
-      const cheers = Promise.all([import('./chars/stylemove.js'), import('./chars/procparty.js')]).then(          // 세리머니의 표와 자세
+      const cheers = again(() => Promise.all([import('./chars/stylemove.js'), import('./chars/procparty.js')])).then(          // 세리머니의 표와 자세
         ([m]) => { STYLE = m; },
-        (e) => { this.warn('cheers unavailable - old cheer pose (' + (e && e.message ? e.message : e) + ')'); },
+        (e) => { fail(); this.warn('cheers unavailable - old cheer pose (' + (e && e.message ? e.message : e) + ')'); },
       );
-      this.moPromise = Promise.all([this.moPromise, cheers]);
+      this.moPromise = Promise.all([motion, cheers]);
     }
     return this.moPromise;
   }
@@ -227,9 +229,9 @@ export class Chars {
   /** 공이 간 길(꼬리 · 지나간 줄 · 원소 자국)은 경기 그림에서만 — 늦게 읽는다. 실패하면 길 없이 (경고 한 번) */
   _loadPath() {
     if (!this.pathPromise) {
-      this.pathPromise = import('./fx/flightpath.js').then(
+      this.pathPromise = again(() => import('./fx/flightpath.js')).then(
         (m) => { this.path = new m.FlightPath(this.ctx); this.markers.setCross(new m.CrossMark()); this._pathOn(); },
-        (e) => { this.warn('flight paths unavailable (' + (e && e.message ? e.message : e) + ')'); },
+        (e) => { this.pathPromise = null; this.warn('flight paths unavailable (' + (e && e.message ? e.message : e) + ')'); },
       );
     }
     return this.pathPromise;
@@ -297,12 +299,13 @@ export class Chars {
     const ph = this.forcePlaceholder();
     const body = hero && hero.ext && !ph ? '|3d' + JSON.stringify([hero.no, hero.nameEn, hero.club, role === 'GK' ? colors.keeper : 0]) : '';
     const keyPh = this._poolKey(hero, colors, role, true) + body, keyGlb = this._poolKey(hero, colors, role, false);
-    const take = (k) => this.pool.find((e) => !e.busy && e.key === k && e.actor.animator.src === this.src);
+    const take = (k) => this.pool.find((e) => !e.busy && !e.lost && e.key === k && e.actor.animator.src === this.src);
     let e = (!ph && take(keyGlb)) || take(keyPh);
     if (!e) {
       const built = await buildModel(hero, { placeholder: ph, assets: this.ctx.assets, colors, slotRole: role, warn: (m) => this.warn(m) });
       const actor = this._makeActor(built, hero, colors, id);
-      e = { key: built.placeholder ? keyPh : keyGlb, actor, used: this.loads, busy: false };
+      // lost = 몸을 받지 못해 인형이 섰다: 다음 경기에는 이 인형을 다시 쓰지 않고 몸을 새로 받는다
+      e = { key: built.placeholder ? keyPh : keyGlb, actor, used: this.loads, busy: false, lost: built.reason === 'missing' && this.ctx.assets.mode === 'manifest' && (!!hero.ext || this.ctx.assets.has('heroes/' + hero.id + '.glb')) };
       this.pool.push(e);
     }
     e.busy = true;
@@ -334,7 +337,7 @@ export class Chars {
   _evict(wanted = null) {
     const keep = [], gone = new Set();
     for (const e of this.pool) {
-      if (!e.busy && this.loads - e.used >= (e.actor.generic ? 1 : POOL_KEEP_LOADS) && !(wanted && wanted.has(e.actor.heroId))) { e.actor.dispose(); if (!e.actor.placeholder) gone.add(e.actor); }
+      if (!e.busy && this.loads - e.used >= (e.actor.generic || e.lost ? 1 : POOL_KEEP_LOADS) && (e.lost || !(wanted && wanted.has(e.actor.heroId)))) { e.actor.dispose(); if (!e.actor.placeholder) gone.add(e.actor); }
       else keep.push(e);
     }
     this.pool = keep;

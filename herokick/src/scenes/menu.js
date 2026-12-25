@@ -10,6 +10,7 @@
 import { matchIntentFromParams, warnParam } from '../core/params.js';
 import { makeRng, randPick } from '../core/rng.js';
 import { loadSheets } from '../core/sheets.js';
+import { again } from '../core/retry.js';
 
 const NOT_STARTABLE = ['vs', 'loading', 'pause', 'halftime', 'result'];
 const ATTRACT_MS = 40000;  // 시연 경기를 보여 주는 시간 (경기가 실제로 도는 동안만 센다)
@@ -71,7 +72,7 @@ function provideSim(ctx) {
   if (!ctx.loadSim) {
     let p = null;
     ctx.loadSim = () => {
-      if (!p) p = import('../sim/index.js').catch((err) => { p = null; throw err; });
+      if (!p) p = again(() => import('../sim/index.js')).catch((err) => { p = null; throw err; });
       return p;
     };
   }

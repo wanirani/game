@@ -6,6 +6,7 @@
 // 컷인 · 격돌 막대 · 타이밍 고리는 cutin.js, 초상은 portrait.js (13.4절), 터치 패드는 touch.js (12.6 · 20.12절).
 // 경기 중의 하프타임 판 · 수련 과제 판은 HUD 의 생명 주기(begin · sync · end)를 따라 #hk-hud 에 붙는다 (matchhud.js 의 MatchHud).
 
+import { again } from '../core/retry.js';
 import { t as text } from './text.js';
 import { el } from './dom.js';
 import { Cutin } from './cutin.js';
@@ -58,7 +59,7 @@ export class UI {
   /** HUD 를 받아 만든다 → Promise<Hud> (한 번. scenes/late.js 가 타이틀 뒤에 부른다) */
   loadHud() {
     if (!this._hud) {
-      this._hud = import('./matchhud.js').then((m) => (this.hud = new m.MatchHud(this.ctx, this)));
+      this._hud = again(() => import('./matchhud.js')).then((m) => (this.hud = new m.MatchHud(this.ctx, this)));
       this._hud.catch(() => { this._hud = null; });
     }
     return this._hud;
@@ -84,7 +85,7 @@ export class UI {
   /** 새 화면의 한 벌을 받는다: 모듈 · 스타일시트 · 얼굴 자리 표 → Promise<stagekit> (한 번) */
   k2() {
     if (!this._sk) {
-      this._sk = Promise.all([import('./stagekit.js'), import('./blades.js')]).then(async ([sk, b]) => {
+      this._sk = again(() => Promise.all([import('./stagekit.js'), import('./blades.js')])).then(async ([sk, b]) => {
         await sk.ready(this.ctx);
         this.bl = new b.Blades(this);
         return (this.sk = sk);
@@ -125,7 +126,7 @@ export class UI {
   /** 로딩 화면의 모듈이 아직 없다 (메뉴를 거치지 않고 바로 경기로 들어왔다): 받는 동안의 값은 마지막 것만 남긴다 */
   _loadLater(host) {
     let last = null, dead = false, v = null;
-    import('./screens/loading.js').then((m) => { this.ld = m; if (!dead) { v = this._loadUp(host, last && last[1]); if (last) v.set(...last); } }).catch(() => {});
+    again(() => import('./screens/loading.js')).then((m) => { this.ld = m; if (!dead) { v = this._loadUp(host, last && last[1]); if (last) v.set(...last); } }).catch(() => {});
     return { set(p, l) { last = [p, l || (last && last[1])]; if (v) v.set(p, l); }, finish() { dead = true; if (v) v.finish(); }, get progress() { return v ? v.progress : 0; } };
   }
 
@@ -158,7 +159,7 @@ export class UI {
   async matchHook(intent, sim) {
     const mode = intent && intent.context && intent.context.mode;
     this.mission = null;
-    if (mode === 'career') return import('./misline.js').then((m) => m.missionSession(this, intent), (err) => { console.warn('[hk:ui] missions:', err); return null; });
+    if (mode === 'career') return again(() => import('./misline.js')).then((m) => m.missionSession(this, intent), (err) => { console.warn('[hk:ui] missions:', err); return null; });
     if (mode !== 'practice') return null;
     const mod = await modeModule('practice');
     return mod.drillSession(this, intent, sim);

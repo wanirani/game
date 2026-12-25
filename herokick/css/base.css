@@ -55,6 +55,20 @@ html, body {
   outline: none;
 }
 
+/* 첫 화면이 오기 전의 한 줄 (index.html). 자리와 크기는 시작 문의 안내(intro.css 의 .ti-gline)와 같아 그 글로 이어진다. 빨리 뜨면 보이지 않는다 */
+#hk-boot {
+  position: absolute;
+  inset: 61% 0 auto;
+  z-index: 5;
+  text-align: center;
+  font: 400 max(15px, calc(30 * min(100vw / 1280, 100vh / 720)))/1.3 var(--font-body);
+  letter-spacing: 0.14em;
+  color: #ffe9a8;
+  animation: hk-boot-in 0.4s 0.5s both;
+}
+html:not([data-hk="loading"]) #hk-boot, #hk-boot[hidden] { display: none; }
+@keyframes hk-boot-in { from { opacity: 0; } }
+
 #hk-fx2d, #hk-hud, #hk-cutin, #hk-touch, #hk-screens, #hk-system {
   position: absolute;
   inset: 0;
@@ -110,6 +124,8 @@ html, body {
   overflow-wrap: anywhere;
 }
 .hk-overlay-text { font: 400 max(22px, calc(38 * var(--hu)))/1.25 var(--font-title); letter-spacing: -0.02em; }
+
+.hk-overlay-note { margin-top: calc(-12 * var(--hu)); font: 400 max(16px, calc(21 * var(--hu)))/1.5 var(--font-ui); color: #c3c8d4; text-wrap: balance; }
 
 /* 가로 돌리기: 뒤의 그림이 비치지 않게 거의 불투명하게, 세로 폰이 가로로 눕는 그림 */
 .hk-overlay[data-overlay="rotate"] { background: #0b0c10; }

@@ -71,6 +71,7 @@ class FileSys {
   async _planFiles(info) {
     const assets = this.ctx.assets;
     if (!assets || !info) return;
+    for (const [p, b] of this._files) if (b === null) this._files.delete(p);       // 지난번에 받지 못한 것은 경기마다 한 번 더 받아 본다
     const pitch = info.pitch, st = this._stand, town = !!st.career && st.key <= 1, trot = this._yard && SUNG[this._yard].song;
     const packs = (assets.has(PACKS) === true && await assets.json(PACKS)) || { packs: {} };
     const inPack = new Map();

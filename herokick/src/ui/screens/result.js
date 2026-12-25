@@ -9,6 +9,7 @@ import { facesOf, markOf, plainId, fitText } from '../clash.js';
 import { sidesOf } from '../sides.js';
 import { nameParts } from './teamselect.js';
 import '../text_front.js';
+import { again } from '../../core/retry.js';
 
 /** 결과 화면의 머리글 열쇠: 사람 팀의 눈으로. 사람이 없으면(관전 · 둘 다 사람) 이긴 팀 이름을 넣는 열쇠 */
 export function resultKey(summary, humanTeam) {
@@ -112,7 +113,7 @@ export default async function result(ui, params = {}) {
   const nameOf = (p) => { try { return p.def ? p.def.name + (p.def.no ? ' ' + p.def.no : '') : ctx.data.getHero(p.heroId).name; } catch { return p.heroId; } };
   // 박자 · 아케이드 기록 (FEEL F-38, ui/resultfx.js). 못 받으면 조용히 다 보인다
   let fxm = null, fx = null, arcade = [];
-  try { fxm = await import('../resultfx.js'); arcade = summary ? fxm.arcadeRows(ctx) : []; } catch { fxm = null; }
+  try { fxm = await again(() => import('../resultfx.js')); arcade = summary ? fxm.arcadeRows(ctx) : []; } catch { fxm = null; }
   const lost = !!summary && (humanTeam === 0 || humanTeam === 1) && summary.winner >= 0 && summary.winner !== humanTeam;
   const s = summary || { home: { name: '' }, away: { name: '' }, score: [0, 0], teams: [{}, {}], players: [] };
   const actions = params.actions || [

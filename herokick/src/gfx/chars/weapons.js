@@ -111,7 +111,7 @@ function merge(scene) {
 }
 
 function loadParts(id) {
-  if (!parts.has(id)) parts.set(id, peekGLB(weaponFile(id)).then((g) => (g ? merge(g.scene) : null)));
+  if (!parts.has(id)) parts.set(id, peekGLB(weaponFile(id)).then((g) => { if (g) return merge(g.scene); parts.delete(id); return null; }));
   return parts.get(id);
 }
 

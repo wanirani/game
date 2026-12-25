@@ -48,6 +48,9 @@
 | `src/core/debug.js` | `window.__hk`, 디버그 덮개, 오류 모으기 (16.3절) |
 | `src/core/textzoom.js` | 기기의 글자 크기 설정(안드로이드 앱 안 브라우저)을 재서 시트의 글자를 나누어 되돌린다. 스크립트가 글자 크기를 적는 곳은 모두 `fz(px)` 를 거친다 (20.21절). 시험은 `?textzoom=1.3` |
 | `src/core/sheets.js` | 스타일시트 묶음 `menu` · `match` · `career` 를 타이틀 뒤에 붙인다 |
+| `src/core/bootguard.js` | 첫 화면이 뜨기 전의 고장을 한국어로 알린다. 모듈이 아니고 다른 파일을 하나도 부르지 않는다 (17.4절) |
+| `src/core/retry.js` | `again(run, waits)`: 뒤에 받는 모듈 · 스타일시트를 끊기면 다시 받는다 (13.1절) |
+| `src/core/calm.js` | `calmMode(ctx)` · `stillMode()`: 번쩍임과 움직임을 줄이는가 (17.4절) |
 | `src/core/store.js` · `store_wire.js` · `store_migrate.js` · `store_code.js` | 저장소와 뒷단 셋, 게임에 잇는 줄, 옛 문서 고치기, 내보내기 코드 (CAREER_SPEC 13장). 타이틀 뒤에 받는다 |
 | `src/scenes/boot.js` `menu.js` `match.js` | 부팅 장면, 메뉴 장면(ui 의 흐름을 부른다), 경기 장면(12.8절의 배선) |
 | `src/scenes/late.js` · `warm.js` | 이펙트 · 카메라 · HUD 를 타이틀 뒤에 만든다 · 메뉴에서 쉬는 동안 다음 경기의 것을 받아 둔다 (20.21절). ui 는 장면을 들여오지 않으므로 `ctx.loadLate` · `ctx.warmMatch` 로만 부른다 |
@@ -171,8 +174,8 @@
 | `src/ui/flow.js` | 메뉴 흐름: 타이틀 → 모드 → 팀 → 경기장 → 옵션 → VS → (경기) → 결과. 화면 모듈은 처음 쓸 때 받는다 |
 | `src/ui/stagekit.js` · `blades.js` · `menupics.js` · `css/k2.css` | 메뉴의 한 벌: 틀 셋(`picture` `dense` `dialog`) · 부품 · 화면 바꾸기 · 그림. 타이틀 뒤에 받는다 |
 | `src/ui/clash.js` | 두 팀의 충돌 화면(팀 고르기 · VS)과 팀의 색을 정하는 `faceOf` `facesOf` `markOf` |
-| `src/ui/screens/*.js` | `title` `menu` `teamselect` `pitchselect` `matchoptions` `ballpick` `vs` `loading` `pause` `halftime` `result` `cup` `dream` `practice` `settings` `help`(`help_body`), 도전 모드의 `career*` |
-| `src/ui/hud.js` | 점수판, 팀 초상 줄, 조종 선수 카드, 레이더, 알림 띠, 연타 수, 버튼 안내, 화면 밖 공 화살표. 팀 판의 색은 `plateOf(색)` 이 정한다 |
+| `src/ui/screens/*.js` | `title` `menu` `teamselect` `pitchselect` `matchoptions` `ballpick` `vs` `loading` `pause` `halftime` `result` `cup` `dream` `practice` `settings` `about`(게임 정보) `help`(`help_body`), 도전 모드의 `career*` |
+| `src/ui/hud.js` | 점수판, 팀 초상 줄, 조종 선수 카드, 레이더(우리 편은 동그라미, 상대는 네모), 알림 띠, 연타 수, 버튼 안내, 화면 밖 공 화살표. 팀 판의 색은 `plateOf(색)` 이 정한다 |
 | `src/ui/hudhelp.js` · `keycaps.js` · `cuelook.js` · `cuelook_hud.js` | 경기 중의 안내와 글쇠 그림 |
 | `src/ui/notices.js` · `resultfx.js` · `subtitle.js` · `toast.js` | 특별 알림과 해설 줄, 경기 끝의 박자, 영웅 대사의 자막, 위에서 내려오는 알림과 저장 표시 |
 | `src/ui/cutin.js` · `cutin_art.js` · `cutin_frame.js` · `cutin_gauges.js` | 필살기 컷인, 골키퍼 타이밍 고리, 격돌 막대 |
@@ -1945,6 +1948,15 @@ export default {
 - `ctx.assets.init()` 이 받는다. 받지 못하면 "모름" 모드다: `has()` 가 `null` 을 주고, 받는 쪽은 한 번 받아 본 뒤 실패를 `missing` 에 적는다(11.7절). 이때 브라우저가 찍는 404 줄은 `console.error` 가 아니므로 검사에 걸리지 않는다.
 - `progress.total` 은 `load()` 들이 실제로 부른 받기의 수다. 로딩 화면은 `done / total` 을 그린다.
 
+**끊기고 매달린 받기** (`src/core/assets.js` · `src/core/retry.js`)
+
+- 파일 하나를 세 번까지 받는다(0.5초, 2초 쉬고). 없다는 대답(4xx)은 그 자리에서 `missing` 에 적고 다시 묻지 않는다. 408 과 429 는 끊긴 것으로 본다.
+- 받는 파일이 있는데 15초 동안 한 조각도 오지 않으면 매달린 것을 끊고 다시 받는다(파일마다 두 번까지). 느려도 오고 있는 파일은 끊지 않는다.
+- 세 번에 못 받은 파일은 `null` 이고 `ctx.assets.givenUp` 이 하나 오른다. 그 뒤 8초 동안은 한 번씩만 묻는다. 못 받은 것은 4초 뒤에 다시 부르면 다시 받는다.
+- 못 받아서 생긴 `null` 을 오래 쥐지 않는다: `gltf.js` 는 실패한 약속을 버리고, `chars.js` 는 대역 인형이 된 영웅을 다음 경기에 다시 짓고, `stage.js` 는 파일이 빠진 채 지은 경기장을 다음 경기에 다시 짓는다. 그래서 한 번 끊긴 것이 그 방문 내내 남지 않는다.
+- 뒤에 받는 모듈은 `again(() => import('…'))` 으로 감싼다(0.6초, 2초 쉬고 두 번 더). 새 `import()` 를 더할 때도 감싼다. 미리 받기(`warm`)와 없어도 되는 것은 감싸지 않는다. 스타일시트(`sheets.js`)도 두 번 더 건다.
+- 증명: `node tools/simtest/release_proof.mjs lost blip hang menus`.
+
 ### 13.2 받기 도우미 (`src/gfx/gltf.js`)
 
 three 가 필요한 받기는 모두 이 파일을 거친다. 담당은 gfx-stage, 쓰는 쪽은 gfx-stage · gfx-chars · gfx-fx.
@@ -3544,6 +3556,8 @@ PerfReport {
 - 타이틀은 경기용 에셋을 기다리지 않는다. 메뉴는 글꼴과 UI 그림만 받는다. 경기용 에셋은 경기 장면의 `load` 가 로딩 화면(`ui.loading`)과 함께 받는다.
 - 경기 중에는 아무것도 새로 받지 않는다: 그 경기의 소환물(`info.summons`), 원소 공, 셰이더를 모두 `load` 에서 끝낸다(17.3절). **소리 파일만 다르다**(13.6절): 경기는 소리를 기다리지 않는다. 파일은 뒤에서 네 줄로 받고, 온 것부터 파일로 난다.
 - 타이틀은 `document.fonts.ready` 를 1.5초까지만 기다린다(그 뒤는 시스템 글꼴로 먼저 그린다).
+- 게임의 첫 화면이 뜨기 전에 파일을 잃어도 검은 화면으로 남지 않는다: `index.html` 의 `#hk-boot` 가 '불러오는 중이에요' 를 보이고, `src/core/bootguard.js`(모듈이 아닌 작은 스크립트, 가장 먼저)가 모듈 · 스타일시트의 실패와 3D 를 못 여는 기기를 한국어 창과 '다시 불러오기' 로 알린다. 25초 동안 새 파일이 오지 않으면 '오래 걸리고 있어요' 를 띄우고, 다시 오기 시작하면 걷는다. 다른 파일이 하나도 없어도 떠야 하므로 글을 스스로 가진다(`check` 의 `text` 규칙에서 이 파일만 뺀다). 증명: `release_proof.mjs boot`.
+- '번쩍임 줄이기'(설정)와 기기의 '동작 줄이기' 는 `src/core/calm.js` 한 곳이 답한다. 화면의 번쩍임 · 골의 조명 깜빡임 · 광고판의 깜빡임이 모두 이 답을 따른다.
 
 ### 17.5 모바일 · 터치
 
@@ -3552,7 +3566,8 @@ PerfReport {
 | 탭이 가려짐 | `visibilitychange` 가 `hidden` (또는 `pagehide`) → `loop.setPaused(true)`, `audio.suspend()`, bus `'pause' {paused:true, reason:'hidden'}`. 돌아오면: 사람이 조종하는 경기(`cfg.humans.length > 0`)는 멈춘 채 `ui.pauseMenu()` 를 띄우고, AI 대 AI · 관전 · 실험실은 저절로 잇는다. 돌아온 첫 프레임은 `rawDt = 0` (11.1절) | core (main) |
 | 창이 포커스를 잃음 | `blur` 는 사람이 조종하는 경기가 `play` 단계일 때만 위와 같이 멈춘다 | core |
 | 세로로 듦 | 터치 기기에서 `matchMedia('(orientation: portrait)')` 가 참이면 `#hk-system` 에 가로 돌리기 덮개(`ctx.ui.t('system.rotate')` — "기기를 가로로 돌려 주세요", GDD 17장)를 띄우고 `reason:'portrait'` 로 멈춘다. 가로로 돌아오면 위의 "돌아오면" 규칙. 데스크톱의 세로로 긴 창에는 덮개를 띄우지 않는다 | core (글자는 ui 의 `text.js`) |
-| 가로 고정 | 터치 기기에서 타이틀의 첫 누름에 `document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })` → `screen.orientation?.lock?.('landscape')`. 거절되면(iOS) 조용히 넘어간다(경고 한 번) | core |
+| 가로 고정 · 전체 화면 | 손가락은 뗄 때(`pointerup`)만 사용자 동작으로 친다. 그래서 터치 기기의 첫 `pointerup` 에 한 번만 `requestFullscreen` → `screen.orientation.lock('landscape')` 을 묻는다. 사람이 뛰는 경기 중에는 묻지 않고, 거절된 뒤와 사람이 전체 화면을 나간 뒤(저장 `fullscreen.left`)에는 다시 묻지 않는다. 그 때문에 멈추거나 누름을 잃지 않는다. 틀이 막았으면(`fullscreenEnabled === false`) 아예 묻지 않는다. 뒤에는 설정의 '전체 화면' 으로 켜고 끈다(`ctx.fullscreen`). 세로 덮개의 둘째 줄은 물을 수 있을 때 '화면을 한 번 눌러 보세요', 아니면 회전 잠금을 풀라는 말이다. 증명: `release_proof.mjs full upright` | core |
+| 뒤로 가기 | 사람이 뛰는 경기가 시작되면 `history.pushState` 로 자리를 하나 끼운다. 뒤로 가기는 페이지를 떠나는 대신 일시정지 창을 연다. 경기가 끝나면 자리를 거둔다. 방문 기록을 막은 틀에서는 아무 일도 하지 않는다. 증명: `release_proof.mjs back` | core |
 | WebGL 컨텍스트를 잃음 | 캔버스의 `webglcontextlost` 에서 `ev.preventDefault()` (되찾으려면 반드시), `reason:'context'` 로 멈춤, bus `'context' {lost:true}`, 덮개 `system.contextLost` ("화면을 다시 준비하는 중…"). `webglcontextrestored` 에서 Stage 가 렌더 타깃 · 후처리 · 그림자 지도를 다시 만들고 bus `{lost:false}` → 여섯 모듈 `resync(match)` → 멈추기 전 상태로(사람 경기면 일시정지 메뉴). 5초 안에 못 되찾으면 오류 화면과 "다시 불러오기" 단추(`location.reload()`). 시험: `__hk.loseContext()` · `shot.mjs --context-loss` | gfx-stage · core |
 | 소리 잠금 | iOS · Chrome 은 사용자 동작 안에서만 `AudioContext` 를 연다. core 가 `window` 에 `pointerdown` · `keydown` · `touchend` 를 한 번만 듣는 손잡이(capture)를 걸어 첫 동작에서 `ctx.audio.unlock()` 을 부른다. 성공하면 bus `'audio:unlocked'`. 탭에서 돌아온 뒤 `resume()` 해도 `suspended` 로 남으면 손잡이를 다시 건다 | core · audio |
 | 안전 영역 | `css/base.css` 가 `--safe-l: env(safe-area-inset-left)` · `--safe-r` · `--safe-t` · `--safe-b` 를 정한다. 캔버스는 화면 끝까지(노치 밑까지) 깔고, `#hk-hud` · `#hk-touch` · `#hk-screens` 는 이 값만큼 안으로 들인다. GDD 17.2 의 버튼 여백(오른쪽 · 아래)은 안전 영역의 가장자리에서 잰다 (2.6절의 `viewport-fit=cover`) | core · ui |

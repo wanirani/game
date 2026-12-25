@@ -1,6 +1,8 @@
 // src/core/scenes.js — 장면 전환 (ARCHITECTURE 11.8절).
 // 장면은 import('../scenes/' + id + '.js') 로 그때 받는다. go 는 지금 장면의 exit 를 기다린 뒤 enter 를 부르고, enter 의 값을 돌려준다.
 
+import { again } from './retry.js';
+
 export const SCENE_IDS = Object.freeze(['boot', 'menu', 'match', 'viewer', 'fxlab', 'stagelab', 'camlab', 'uilab', 'audiolab', 'simview']);
 
 /** 이펙트 · 카메라 · HUD 없이 여는 장면. 나머지는 scenes/late.js 가 그 셋을 만든 뒤에 연다 */
@@ -12,7 +14,7 @@ export function createScenes(ctx) {
   let seq = 0;
 
   async function load(id) {
-    const mod = await import('../scenes/' + id + '.js');
+    const mod = await again(() => import('../scenes/' + id + '.js'));
     const scene = mod && mod.default;
     if (!scene || typeof scene.enter !== 'function') throw new Error('scenes: ' + id + '.js has no default scene');
     return scene;

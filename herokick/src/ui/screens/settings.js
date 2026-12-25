@@ -3,7 +3,7 @@
 // 음량은 audio 의 버스(mixer), 시점 · 카메라 거리는 camera, 그래픽은 stage, 터치 버튼은 touch 가 듣는다.
 // 줄은 묶음 다섯(조작 · 화면 · 소리 · 경기 · 저장)의 이름표로 나눈다: Q · E, LB · RB, 누르기, 옆으로 밀기. 다섯 이하의 값은 다 펼친 칸, 퍼센트는 화살표.
 // 고른 줄의 한 줄 설명은 왼쪽 아래에 나온다 — 조작 방식의 설명은 지금 손에 쥔 것(키보드 · 패드 · 터치)의 단추로 말한다(root 의 data-dev).
-// "조작법 보기" 는 조작 묶음의 마지막 줄이다: 조작법 화면을 열고 돌아오면 다시 그 줄로. → 'back'
+// "조작법 보기" 는 조작 묶음의, "게임 정보" 는 화면 묶음의 마지막 줄이다: 그 화면을 열고 돌아오면 다시 그 줄로. → 'back'
 
 import { t, addText } from '../text.js';
 import { SCHEMES } from '../../core/input.js';
@@ -30,13 +30,15 @@ export function nearest(list, v) {
 const pct = (v) => `${Math.round(v * 100)}%`;
 const oneOf = (list, v, def) => (list.includes(v) ? v : def);
 
-/** 묶음 → 줄 이름 (차례대로). 여기 없는 줄은 화면에 나오지 않으므로 줄을 더하면 반드시 한 묶음에 넣는다. 'help' 는 조작법으로 가는 줄 */
+/** 묶음 → 줄 이름 (차례대로). 여기 없는 줄은 화면에 나오지 않으므로 줄을 더하면 반드시 한 묶음에 넣는다. 'help' · 'about' 은 다른 화면으로 가는 줄, 'fullscreen' 은 그럴 수 있는 터치 기기에만 나온다 (main.js 의 ctx.fullscreen) */
 export const GROUPS = Object.freeze([
   ['control', ['scheme', 'autoSwitch', 'stickFrame', 'haptics', 'touchSize', 'touchOpacity', 'help']],
-  ['screen', ['quality', 'view', 'camera', 'shake', 'reduceFlash', 'introVideo']],
+  ['screen', ['quality', 'view', 'camera', 'shake', 'reduceFlash', 'introVideo', 'fullscreen', 'about']],
   ['sound', ['vol.music', 'vol.sfx', 'vol.crowd', 'vol.voice', 'crowdVoice', 'voiceSubtitle']],
   ['match', ['recvAssist', 'flightSlow', 'cutin', 'replay', 'radar', 'popupSize', 'commentary']],
 ]);
+/** 다른 화면으로 가는 줄 → 그 줄의 글 */
+const LINKS = { help: 'set.controls', about: 'set.about' };
 /** 묶음마다 오른쪽에 서는 영웅 */
 const HEROES = { control: 'napoleon', screen: 'leonardo_da_vinci', sound: 'guan_yu', match: 'zhuge_liang', save: 'alexander' };
 
@@ -70,6 +72,8 @@ function specsOf(ctx) {
     shake: pick('shake', SHAKES, nearest(SHAKES, S.shakeScale ?? 1), 'shakeScale'),
     reduceFlash: onOff('reduceFlash'),
     introVideo: onOff('introVideo'),
+    // 저장하는 설정이 아니다: 지금 전체 화면인지를 보이고, 고르면 곧바로 바꾼다. 거절되면 다음에 열 때 '끔' 으로 보인다
+    ...(ctx.fullscreen ? { fullscreen: { ...onOff('fullscreen', ctx.fullscreen.on), save: (v) => ctx.fullscreen.set(v) } } : {}),
     'vol.music': vol('music'), 'vol.sfx': vol('sfx'), 'vol.crowd': vol('crowd'), 'vol.voice': vol('voice'),
     crowdVoice: onOff('crowdVoice'),                       // 관중석의 말 · 구호 · 응원가 (audio/stands.js)
     voiceSubtitle: onOff('voiceSubtitle'),                 // 영웅의 녹음 대사 밑에 뜨는 글 (ui/subtitle.js)
@@ -97,10 +101,10 @@ export default async function settings(ui, params = {}) {
   for (;;) {
     let saves = groups[tab][0] === 'save' ? await openSaves(ui) : null;
     const v = await screen(ui, params, { groups, tab, focusKey, saves, onTab: (i) => { tab = i; }, onSaves: (s) => { saves = s; } });
-    if (saves && v !== 'help' && await saves.open(v)) { focusKey = v; continue; }
-    if (v !== 'help') return 'back';
-    focusKey = 'help';
-    await ui.show('help', params.overlay ? { overlay: true, silent: params.silent } : {});
+    if (saves && !LINKS[v] && await saves.open(v)) { focusKey = v; continue; }
+    if (!LINKS[v]) return 'back';
+    focusKey = v;
+    await ui.show(v, params.overlay ? { overlay: true, silent: params.silent } : {});
   }
 }
 
@@ -137,8 +141,9 @@ function screen(ui, params, st) {
       }
 
       function row(key) {
-        if (key === 'help') { goRow('help', t('set.controls'), ''); return; }
+        if (LINKS[key]) { goRow(key, t(LINKS[key]), ''); return; }
         const sp = specs[key];
+        if (!sp) return;
         const at = Math.max(0, sp.options.findIndex((o) => o.value === sp.value));
         const many = sp.options.length > 1;                        // 고를 것이 하나뿐인 줄은 글로만 보인다
         const it = kit.row(list, {

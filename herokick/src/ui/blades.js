@@ -5,6 +5,7 @@
 // 떠나는 화면은 칼날이 다 덮을 때까지 남아 있고, 새 화면은 그 밑에서 지어진다. 새 화면의 큰 그림은 0.12초까지만 기다린다.
 // 바뀌는 동안의 누름은 하나만 남겨 두었다가 다 열린 뒤에 한다. 번쩍임 줄이기 · 움직임 줄이기면 짧게 어두워졌다 밝아지는 것으로 대신한다.
 
+import { stillMode, calmMode } from '../core/calm.js';
 import { el } from './hud.js';
 import { src, bigPath, nightPath, groundPath, hasPic } from './menupics.js';
 
@@ -21,10 +22,7 @@ const TWICE_MS = 320;         // 누른 뒤 이 안에 다시 누른 것은 두 
 const ECHO_MS = 420, ECHO_PX = 48;                   // 새 화면이 빨리 떴어도 같은 자리를 이 안에 다시 누른 것은 마찬가지다
 const TAN = 0.3;              // 기울기 16.699도
 
-/** 움직임 줄이기 (운영 체제의 설정) */
-export const stillMode = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** 번쩍임을 쓰지 않는가: 게임의 '번쩍임 줄이기' 또는 움직임 줄이기 */
-export const calmMode = (ctx) => !!(ctx.settings && ctx.settings.reduceFlash) || stillMode();
+export { stillMode, calmMode };
 
 export class Blades {
   constructor(ui) {

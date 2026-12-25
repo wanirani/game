@@ -83,12 +83,21 @@ function retain(obj) {
 
 function addRef(r) { state.refs.set(r, (state.refs.get(r) || 0) + 1); }
 
+/** 원본의 약속. 받지 못한 것은 쥐고 있지 않는다: 다음에 부르면 다시 받는다 (몰아치지 않게 막는 일은 core/assets.js 가 한다) */
+function sourceOf(path) {
+  let p = state.glb.get(path);
+  if (!p) {
+    state.glb.set(path, p = parseGLB(path));
+    p.then((src) => { if (!src && state.glb.get(path) === p) state.glb.delete(path); }, () => {});
+  }
+  return p;
+}
+
 /** → { scene, animations } | null.  path 는 assets/ 아래 상대 경로. 부를 때마다 scene 의 복제. */
 export async function loadGLB(path) {
-  if (!state.glb.has(path)) state.glb.set(path, parseGLB(path));
-  const p = state.glb.get(path), src = await p;
-  if (state.glb.get(path) !== p) return loadGLB(path);          // 기다리는 사이에 forgetGLB 가 내려놓았다
+  const p = sourceOf(path), src = await p;
   if (!src) return null;
+  if (state.glb.get(path) !== p) return loadGLB(path);          // 기다리는 사이에 forgetGLB 가 내려놓았다
   const scene = src.skinned ? SkeletonUtils.clone(src.scene) : src.scene.clone(true);
   retain(scene);
   return { scene, animations: src.animations };
@@ -127,8 +136,7 @@ export function sweepGLB() { for (const path of [...state.glb.keys()]) if (!stat
 /** 원본을 복제 없이 본다 (경계 상자 · 메시 목록을 읽을 때). 고치지 않는다. */
 export async function peekGLB(path) {
   state.peeked.add(path);
-  if (!state.glb.has(path)) state.glb.set(path, parseGLB(path));
-  return state.glb.get(path);
+  return sourceOf(path);
 }
 
 function makeCanvas(w, h) {
@@ -187,8 +195,8 @@ export async function loadTexture(path, opts = {}) {
       }
     })());
   }
-  const tex = await state.tex.get(key);
-  if (tex) addRef(tex);
+  const p = state.tex.get(key), tex = await p;
+  if (tex) addRef(tex); else if (state.tex.get(key) === p) state.tex.delete(key);
   return tex;
 }
 

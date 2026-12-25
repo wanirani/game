@@ -1,5 +1,7 @@
 # FIXLIST: release audit, after the sceptic's pass
 
+고침 상태 (2026-12-25): 스무 가지를 모두 고쳤다. 무엇이 어떻게 바뀌었고 무엇이 남았는지는 `docs/NEXT.md` 의 '시험판 7: 출시 고치기' 에 있다. 아래의 줄 번호는 고치기 전의 것이다.
+
 Tree: `audit/tree/herokick`. Compared with the live repository only the props bundle differs, so the line numbers hold for live, but not always after the missions bundle is merged (noted where it matters).
 Order = order of repair. Nothing is a blocker: no finding loses a career, and no match was found that cannot be finished.
 "Proven" = I ran it with and without the repair in a browser (desktop Chromium, software rendering, repair patched in on the fly, files untouched). "Code" = read only.

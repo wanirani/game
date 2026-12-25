@@ -9,6 +9,7 @@ import { t, keyDevice, KEY_NAMES } from './text.js';
 import { heroLook, drawPortrait } from './portrait.js';
 import { fz } from '../core/textzoom.js';
 import { el } from './dom.js';
+import { again } from '../core/retry.js';
 
 const HUD = BALANCE.hud;
 const TICK = 1 / BALANCE.tickRate;
@@ -54,7 +55,7 @@ export function litColor(hex) {
 }
 
 /** 새 단위 1u 의 화소 수 (css/k2.css 의 k2-vars 와 같은 셈) */
-export function unit(W, H) { return H <= 480 ? Math.min(H / 440, W / 880) : Math.min(W / 1000, H / 609); }
+export function unit(W, H) { return H <= 480 ? Math.min(H / 440, W / 960) : Math.min(W / 1000, H / 609); }
 
 const lum = (c) => { const f = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
 
@@ -132,9 +133,9 @@ export class Hud {
     if (this.ui && this.ui.cutin && typeof this.ui.cutin.load === 'function') await this.ui.cutin.load(info);
     await faces;
     // 알림 티어 · 칭찬 팝업 · 해설 자막 · 긴장 (FEEL F-16–F-19, ui/notices.js) — 경기 길에서만 받는다. 못 받으면 아래 옛 띠로
-    if (!this.notices) { try { const { Notices } = await import('./notices.js'); this.notices = new Notices(this); } catch { this.notices = null; } }
+    if (!this.notices) { try { const { Notices } = await again(() => import('./notices.js')); this.notices = new Notices(this); } catch { this.notices = null; } }
     // 슛 게이지 · 단추 안내 · 패스 꼬리표 · 체력 막대 · 첫 경기 안내 (FOOTBALL2 4.5 · 부록 B.4, ui/hudhelp.js) — 경기 길에서만 받는다
-    if (!this.help) { try { const { HudHelp } = await import('./hudhelp.js'); this.help = new HudHelp(this); await this.help.load(); } catch (err) { console.warn('[hk:ui] hudhelp:', err); this.help = null; } }
+    if (!this.help) { try { const { HudHelp } = await again(() => import('./hudhelp.js')); this.help = new HudHelp(this); await this.help.load(); } catch (err) { console.warn('[hk:ui] hudhelp:', err); this.help = null; } }
     try {
       if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
         await Promise.race([
@@ -784,7 +785,8 @@ export class Hud {
     g.drawImage(this.radarBase || (this.radarBase = radarLines(W, H)), 0, 0);
     const sx = (x) => 8 + ((x + HL) / (2 * HL)) * (W - 16);
     const sz = (z) => 8 + ((z + HW) / (2 * HW)) * (H - 16);
-    const tone = this._radarTone(m);
+    const tone = this._radarTone(m), hs = m.cfg && m.cfg.humans;
+    this.foe = hs && hs.length ? 1 - hs[0].team : 1;
     const mis = this.ui && this.ui.mission, star = mis ? mis.starNow() : -1;      // 도전 모드의 미션이 말하는 상대 에이스 (misline.js)
     let own = null;
     for (const p of m.players) {
@@ -811,11 +813,12 @@ export class Hud {
     return this.tones;
   }
 
-  /** 점 하나: 구단 색에 흰 테, 내가 움직이는 선수는 두꺼운 흰 테, 내가 만든 선수는 금색 별 */
+  /** 점 하나: 구단 색에 흰 테, 상대는 네모 (두 팀의 색이 비슷하게 보이는 눈을 위해), 내가 움직이는 선수는 두꺼운 흰 테, 내가 만든 선수는 금색 별 */
   _dot(g, x, y, p, color) {
     const mine = p.ctrl >= 0;
     g.beginPath();
     if (p.id === this.meId) for (let i = 0; i < 10; i++) { const a = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 5 : 11; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+    else if (p.team === this.foe) g.rect(x - 6, y - 6, 12, 12);
     else g.arc(x, y, mine ? 8 : 7, 0, Math.PI * 2);
     g.closePath();
     g.strokeStyle = mine ? '#fff' : 'rgba(255,255,255,.75)'; g.lineWidth = mine ? 9 : 3; g.lineJoin = 'round';

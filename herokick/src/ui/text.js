@@ -5,6 +5,8 @@
 export const TEXT = Object.freeze({
   // ── core 가 쓰는 것 (main.js · match.js) ──
   'system.rotate': '기기를 가로로 돌려 주세요',
+  'system.rotate.tap': '화면을 한 번 눌러 보세요. 그대로면 화면 회전 잠금을 풀어 주세요.',
+  'system.rotate.lock': '화면이 돌아가지 않으면 화면 회전 잠금을 풀어 주세요.',
   'system.contextLost': '화면을 다시 준비하는 중입니다',
   'system.error': '화면을 되살리지 못했습니다',
   'system.reload': '다시 불러오기',
@@ -30,7 +32,7 @@ export const TEXT = Object.freeze({
   'title.tag': 'HERO KICK LEAGUE',
   'title.p1': '1P 준비 완료',
   'title.roster': '{n}개국 영웅 {h}명 출전',
-  'title.ver': '시험판 2026',
+  'title.ver': '2026 개막전',
   'title.coin': '무료 출전',
   'title.demo': '시연 중',
 

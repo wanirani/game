@@ -10,7 +10,7 @@
 
 메뉴, 도전 모드의 화면, HUD 를 새로 썼다. 그래서 아래 토막은 고칠 자리가 없어졌고, 하던 일은 새 코드가 처음부터 한다. 줄마다 그 일이 지금 어디에 있는지와, 그것을 알아보는 글을 적는다. `hookup_check.mjs` 는 이 글이 그 파일에 정말 있는지 본다. 글이 없으면 '어긋남' 이다. 이 줄에 없는 토막은 전처럼 '이미 들어감' 이어야 한다.
 
-- 새로 씀: M-02 M-03 S0-01 → `src/ui/flow.js` 의 `mod.runCareer` `afterCareer(ui, summary, intent)` `import('../core/store_wire.js').then((m) => m.gameStore(ui.ctx))`
+- 새로 씀: M-02 M-03 S0-01 → `src/ui/flow.js` 의 `mod.runCareer` `afterCareer(ui, summary, intent)` `import('../core/store_wire.js')).then((m) => m.gameStore(ui.ctx))`
 - 새로 씀: M-05 → `src/ui/screens/menu.js` 의 `['career', 'menu.career'`
 - 새로 씀: M-07 → `src/ui/text_menu.js` 의 `'menu.short.career'`
 - 새로 씀: M-10 U-06 → `src/ui/screens/pause.js` 의 `'pause.forfeitBodyCareer'` `career ? 'career.forfeit'`
@@ -38,13 +38,19 @@
 - 새로 씀: U-02 → `src/ui/hud.js` 의 `this.ctx.portraits.paint(c, heroId, team)`
 - 새로 씀: G3-21 G3-22 G3-23 G3-24 G3-25 G3-26 G3-27 G3-28 G3-29 G3-31 G3-32 G3-33 G3-35 G3-36 G3-37 G3-38 G3-39 G3-40 G3-41 G3-42 G3-43 G3-44 G3-45 G3-46 G3-47 G3-48 G3-49 G3-50 G3-51 G3-53 G3-54 G3-57 G3-64 G3-66 G3-67 G3-68 G3-69 G3-70 G3-72 → `src/ui/screens/career_parts.js` 의 `ctx.portraits` `lookRoom`
 - 새로 씀: G3-34 → `src/ui/screens/career_hub.js` 의 `ui.warmMatch({ tier: st.club.tier })`
-- 새로 씀: G-12 → `src/gfx/chars.js` 의 `(e.actor.generic ? 1 : POOL_KEEP_LOADS)`
+- 새로 씀: G-12 → `src/gfx/chars.js` 의 `(e.actor.generic || e.lost ? 1 : POOL_KEEP_LOADS)`
 - 새로 씀: G5-03 → `src/gfx/replay.js` 의 `arena ? arena.goalCam : null`
 - 새로 씀: G2-16 → `src/audio/crowd.js` 의 `setPitch(pitch, sound = null)`
-- 새로 씀: G2-19 → `src/audio/index.js` 의 `import('./crowd_few.js')).soundFor(info.context)`
+- 새로 씀: G2-19 → `src/audio/index.js` 의 `import('./crowd_few.js'))).soundFor(info.context)`
 - 새로 씀: G3-58 G3-59 G3-60 G3-61 → `src/ui/screens/career_parts.js` 의 `row('hair', n(CB.create.look.hair)`
 - 새로 씀: G3-62 G3-63 → `src/ui/screens/career_parts.js` 의 `el('span', 'cr-tag', n, o.tag)`
 - 새로 씀: F-44 → `src/ui/screens/menu.js` 의 `strike:`
+- 새로 씀: G2-01 → `src/gfx/stage/arena.js` 의 `mood: moodIn = null, venue = null` `import('./venue.js'))).applyVenue({ venue, pitch, catalog, quality, assets })` `if (dress) { pitch = dress.pitch; catalog = dress.catalog; }`
+- 새로 씀: G2-04 G2-05 → `src/gfx/stage/arena.js` 의 `if (!dress || dress.show.crowdfx) try { cfx =` `if (!dress || dress.show.director) try { dir =`
+- 새로 씀: G2-11 G2-13 → `src/gfx/stage.js` 의 `text: this._text, mood, venue, calm:` `import('./stage/venue.js'))).resolveVenue(info.context)` `venue ? false : this.night, null, venue)`
+- 새로 씀: F-06 F-07 → `src/ui/hudhelp.js` 의 `plainTeam(m, humans[0].team) ? TIP.order.filter((id) => id !== 'special')` `setText(this.tipText, this._tipText(T.now))`
+- 새로 씀: F-05 → `src/ui/hudhelp.js` 의 `T.left = humans.length && plainTeam(m, humans[0].team)`
+- 새로 씀: G-01 → `src/gfx/chars/actor.js` 의 `genericModel(hero, opts)` `if (hero && hero.ext && !opts.placeholder)`
 
 세 토막(S1-54 · G2-03 · G2-19)은 소리와 관중석이 그 줄을 이어 고쳤으므로 '바꿈' 의 글을 지금의 것으로 맞췄다.
 

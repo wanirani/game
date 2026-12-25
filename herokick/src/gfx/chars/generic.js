@@ -22,7 +22,7 @@ const BUILD_RANGE = Object.freeze([0.86, 1.22]);
 const FONT_WAIT_MS = 1500;
 const GLYPHS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ -\'.';
 
-let promise = null;                 // loadGeneric 은 앱에 한 번
+let promise = null;                 // loadGeneric 은 앱에 한 번 (받지 못했으면 다음에 다시)
 let kitOfParts = null;              // { uv, parts: Map<이름, { n, pos, nor, morph: [{ pos, nor }], share: { uv, color, skinIndex, skinWeight }, index }>, joints: [[이름, 부모, Vector3]] }
 
 export function buildOf(v) {
@@ -81,7 +81,8 @@ export function loadGeneric(assets) {
       if (!glb || !uv) return false;
       kitOfParts = unpack(glb, uv);
       return true;
-    })().catch((e) => { console.warn('[hk:chars] generic body unusable - dolls instead (' + (e && e.message ? e.message : e) + ')'); return false; });
+    })().catch((e) => { console.warn('[hk:chars] generic body unusable - dolls instead (' + (e && e.message ? e.message : e) + ')'); return false; })
+      .then((ok) => { if (!ok && assets.has(GENERIC_GLB) !== false) promise = null; return ok; });
   }
   return promise;
 }

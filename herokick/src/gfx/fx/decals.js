@@ -7,6 +7,7 @@
 
 import * as THREE from '../three.js';
 import { FXB } from './elements.js';
+import { again } from '../../core/retry.js';
 
 export class Decals {
   constructor() {
@@ -25,14 +26,14 @@ export class Decals {
     this._pitch = pitch || null;
     if (this.impl) { this.impl.setPitch(this._pitch); return Promise.resolve(); }
     if (!this._loading) {
-      this._loading = Promise.all([import('./marks.js'), import('./kickup.js')]).then(([mk, ku]) => {
+      this._loading = again(() => Promise.all([import('./marks.js'), import('./kickup.js')])).then(([mk, ku]) => {
         const impl = mk.createMarks(this._cap);
         impl.setCap(this._cap);
         impl.setPitch(this._pitch);
         this.kick = ku.kickUp;
         this.impl = impl;
         this.group.add(impl.mesh);
-      }).catch((e) => { console.warn('[hk:gfx-fx] marks module failed', e && e.message); });
+      }).catch((e) => { this._loading = null; console.warn('[hk:gfx-fx] marks module failed', e && e.message); });
     }
     return this._loading;
   }

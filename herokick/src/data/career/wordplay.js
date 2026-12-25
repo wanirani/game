@@ -46,7 +46,7 @@ export const WP_CLUBS = [
   // 잉글랜드
   c('en_manchester', '맹체스터 유나이팅', '맹유', 'MYT', '맹공 군단', '맹체스터', '#C4281C', '#F3E3C3', 3, 2, 'bolt', 0.8, 'en_liverpool', 'mix'),
   c('en_bristol', '맹체스터 시루떡', '맹시루', 'TTK', '하늘빛 떡집', '맹체스터', '#7FB8DC', '#4A2F27', 2, 3, 'steam', 1, 'en_newcastle', 'food'),
-  c('en_liverpool', '비버풀', '비버풀', 'BVP', '비버 목수들', '머지 강변', '#B3262E', '#BFE6DC', 0, 4, 'wave', 0.96, 'en_manchester', 'word'),
+  c('en_liverpool', '비버네 풀장', '비버네', 'BVP', '비버 목수들', '머지 강변', '#B3262E', '#BFE6DC', 0, 4, 'wave', 0.96, 'en_manchester', 'word'),
   c('en_london', '아슬아슬날', '아슬아슬', 'ASL', '외줄 타기 명수', '북런던', '#E0403A', '#1F2A52', 3, 5, 'bridge', 0.98, 'en_birmingham', 'mime'),
   c('en_brighton', '얼씨구 첼씨구', '첼씨구', 'CSG', '어깨춤 군단', '서런던', '#2B4FC0', '#FFC94A', 2, 3, 'camellia', 0.86, 'en_leeds', 'talk'),
   c('en_birmingham', '토끼넘 핫스팟', '토끼넘', 'TKN', '깡충깡충단', '북런던', '#F2F4F8', '#3A3F8F', 2, 0, 'hill', 0.7, 'en_london', 'word'),
@@ -54,17 +54,17 @@ export const WP_CLUBS = [
   c('en_leeds', '치즈시절', '치즈시절', 'CHZ', '쭉쭉 늘어나는 팀', '요크셔', '#F6D24A', '#2F4E9E', 0, 2, 'sun', 0.42, 'en_brighton', 'food'),
 
   // 스페인
-  c('es_madrid', '레알 마들렌', '마들렌', 'MDL', '하얀 제과점', '마드리드 북쪽', '#FBF6E9', '#A87524', 0, 5, 'sun', 1, 'es_barcelona', 'food'),
+  c('es_madrid', '진짜루 마들렌', '마들렌', 'MDL', '하얀 제과점', '마드리드 북쪽', '#FBF6E9', '#A87524', 0, 5, 'sun', 1, 'es_barcelona', 'food'),
   c('es_barcelona', '바로셀카나', '바로셀카', 'SLK', '셀카 명당', '카탈루냐', '#7A1F4B', '#5B8DEB', 3, 2, 'wave', 0.98, 'es_madrid', 'mix'),
   c('es_malaga', '아들래미코 마들렌', '아들래미', 'ADL', '든든한 아들들', '마드리드 동쪽', '#D6403A', '#FFE9D6', 2, 1, 'shield', 0.84, 'es_valencia', 'word'),
   c('es_bilbao', '불러바오', '불러바오', 'BLB', '떼창 부대', '바스크', '#C2352F', '#23262D', 0, 3, 'wind', 0.68, 'es_donostia', 'talk'),
   c('es_donostia', '레알 소시지다', '소시지다', 'POP', '뽀드득 군단', '바스크 해변', '#2F6DB5', '#F6D9C4', 2, 0, 'pan', 0.6, 'es_bilbao', 'food'),
-  c('es_sevilla', '세배야', '세배야', 'SBY', '세뱃돈 부자들', '안달루시아', '#FFFFFF', '#C0392B', 3, 2, 'sunrise', 0.54, 'es_vigo', 'word'),
-  c('es_valencia', '빨래시아', '빨래시아', 'BRS', '뽀송뽀송단', '오렌지 해안', '#F7F7F2', '#D9641E', 0, 4, 'drop', 0.5, 'es_malaga', 'word'),
+  c('es_sevilla', '세뱃돈이야', '세뱃돈이야', 'SBY', '세배 올리는 팀', '안달루시아', '#FFFFFF', '#C0392B', 3, 2, 'sunrise', 0.54, 'es_vigo', 'word'),
+  c('es_valencia', '빨래했시야', '빨래했시야', 'BRS', '뽀송뽀송단', '오렌지 해안', '#F7F7F2', '#D9641E', 0, 4, 'drop', 0.5, 'es_malaga', 'word'),
   c('es_vigo', '설탕 빼고', '설탕빼고', 'NSG', '담백한 팀', '갈리시아', '#9CD0EE', '#5B3A29', 0, 3, 'steam', 0.4, 'es_sevilla', 'talk'),
 
   // 독일
-  c('de_munchen', '바위에른 뭔데', '바위에른', 'BWE', '바위 군단', '이자르 강변', '#BF2A3A', '#CFE3F5', 0, 3, 'hill', 1, 'de_dortmund', 'mix'),
+  c('de_munchen', '봐요 얼른 뭔데', '봐요얼른', 'BWE', '궁금증 대장', '이자르 강변', '#BF2A3A', '#CFE3F5', 0, 3, 'hill', 1, 'de_dortmund', 'mix'),
   c('de_dortmund', '도토리묵트', '도토리묵', 'DTR', '노란 도토리들', '루르', '#FFD43B', '#5A3A1E', 0, 5, 'tree', 0.84, 'de_munchen', 'food'),
   c('de_koln', '레벨업쿠젠', '레벨업', 'LVU', '경험치 사냥꾼', '라인 강변', '#2A2D34', '#F0483E', 3, 2, 'bolt', 0.82, 'de_frankfurt', 'word'),
   c('de_leipzig', '라이프취침', '취침', 'ZZZ', '잠꾸러기들', '작센', '#E6ECF7', '#3A3F8A', 0, 2, 'wind', 0.72, 'de_berlin', 'word'),
@@ -120,7 +120,7 @@ export const WP_CLUBS = [
   c('sa_taif', '알아맞히리', '알아맞히리', 'QIZ', '퀴즈 왕들', '홍해 언덕', '#0F6B4F', '#D9F2C4', 0, 0, 'bolt', 0.9, 'sa_jeddah', 'talk'),
   c('sa_abha', '알쌈밥', '알쌈밥', 'SBP', '한 쌈 부대', '리야드 북쪽', '#F6F8F1', '#4B7A3A', 0, 3, 'pan', 0.48, 'sa_buraidah', 'food'),
   c('sa_dammam', '알에티켓', '알에티켓', 'ETQ', '예의 바른 팀', '담맘', '#2E9E6B', '#FFF4E8', 0, 5, 'camellia', 0.5, 'sa_hail', 'word'),
-  c('sa_hail', '알까드시야', '알까드시야', 'PEL', '삶은 달걀단', '걸프 해변', '#D94B34', '#FFE3A3', 0, 4, 'drop', 0.74, 'sa_dammam', 'dial'),
+  c('sa_hail', '알 까드릴게요', '까드릴게요', 'PEL', '삶은 달걀단', '걸프 해변', '#D94B34', '#FFE3A3', 0, 4, 'drop', 0.74, 'sa_dammam', 'dial'),
   c('sa_buraidah', '알뜰타운', '알뜰타운', 'THR', '알뜰한 살림꾼', '대추야자 마을', '#38507A', '#FFD98A', 0, 1, 'hill', 0.4, 'sa_abha', 'word'),
 
   // 북미
@@ -146,13 +146,13 @@ export const WP_CLUBS = [
   // 한국 1부
   c('kr1_seoul', 'FC 서운해', '서운해', 'SUH', '토라진 한강', '서울', '#C0242F', '#22242A', 3, 1, 'drop', 0.84, 'kr1_suwon', 'word'),
   c('kr1_ulsan', '울다웃산', '울다웃산', 'UDU', '웃음보 군단', '울산', '#2F5FC4', '#F7E38B', 0, 3, 'sunrise', 0.92, 'kr1_pohang', 'mix'),
-  c('kr1_pohang', '포옹 스틸러', '포옹', 'HUG', '따뜻한 두 팔', '포항', '#E0452F', '#30333A', 1, 0, 'camellia', 0.8, 'kr1_ulsan', 'word'),
+  c('kr1_pohang', '포옹 훔치러', '포옹', 'HUG', '따뜻한 두 팔', '포항', '#E0452F', '#30333A', 1, 0, 'camellia', 0.8, 'kr1_ulsan', 'word'),
   c('kr1_jeonju', '전부 모였스', '전부모였스', 'ALL', '총출동 군단', '전주', '#2F8F4E', '#E6F08A', 2, 2, 'sun', 1, 'kr1_daejeon', 'talk'),
   c('kr1_daejeon', '대빵 시식단', '대빵', 'DPG', '빵 굽는 대장', '대전', '#6E2F8F', '#F3D9A4', 0, 2, 'crown', 0.9, 'kr1_jeonju', 'mix'),
-  c('kr1_suwon', '수월 블루윙크', '수월', 'WNK', '푸른 윙크', '수원', '#3358D4', '#FFB8B0', 2, 3, 'wave', 0.72, 'kr1_seoul', 'word'),
+  c('kr1_suwon', '수월한 윙크', '수월', 'WNK', '푸른 윙크', '수원', '#3358D4', '#FFB8B0', 2, 3, 'wave', 0.72, 'kr1_seoul', 'word'),
   c('kr1_gwangju', '꽉줘 FC', '꽉줘', 'GRP', '악력 대장', '광주', '#F5C52B', '#7A2E1D', 0, 1, 'shield', 0.6, 'kr1_daegu', 'talk'),
   c('kr1_daegu', '대굴대굴 FC', '대굴대굴', 'DGG', '구르는 공', '대구', '#6DB7E8', '#2B3A55', 0, 4, 'wind', 0.54, 'kr1_gwangju', 'mime'),
-  c('kr1_incheon', '인정 유나이팅', '인정', 'IJU', '인정 또 인정', '인천', '#2A4C9B', '#9FD0F0', 0, 5, 'boat', 0.62, 'kr1_jeju', 'talk'),
+  c('kr1_incheon', '인정이 넘쳐유', '인정', 'IJU', '인정 많은 이웃', '인천', '#2A4C9B', '#9FD0F0', 0, 5, 'boat', 0.62, 'kr1_jeju', 'talk'),
   c('kr1_jeju', '재주부려', '재주부려', 'JJB', '재주꾼들', '제주', '#F2772B', '#2C3E50', 0, 0, 'hill', 0.58, 'kr1_incheon', 'word'),
   c('kr1_gangneung', '응원 FC', '응원', 'CHR', '목청 부대', '강릉', '#2F7A63', '#FFB27A', 0, 4, 'tree', 0.66, 'kr1_changwon', 'ball'),
   c('kr1_changwon', '겨냥 FC', '겨냥', 'AIM', '명사수들', '창원', '#A62639', '#F2D35E', 0, 5, 'bolt', 0.4, 'kr1_gangneung', 'ball'),
@@ -206,9 +206,9 @@ export const WP_STARS = [
   // 세리머니로 기억되는 선수
   s('jumpturn', '크리스피 호두날', '호두날', 'CRISPYNUT', 'por', 'FW', 186, 'solid', 27, 'food', ['cele', '뛰어올라 반 바퀴 돌고 두 팔을 아래로 활짝 뻗습니다'], ['shot', '다리를 벌리고 섰다가 흔들리며 날아가는 슛을 찹니다']),
   s('skypoint', '오늘의 메시지', '메시지', 'MESSAGE', 'arg', 'FW', 170, 'slim', 28, 'word', ['drib', '공을 발에 붙이고 잔걸음으로 빠져나갑니다'], ['cele', '하늘을 올려다보며 두 손가락으로 가리킵니다']),
-  s('snapshot', '손흥부자', '흥부자', 'FUNSON', 'kor', 'FW', 183, 'normal', 37, 'word', ['cele', '두 손으로 사진기를 만들어 찰칵 찍습니다'], ['shot', '어느 발로든 먼 구석에 감아 찹니다']),
+  s('snapshot', '손뼉 흥부자', '흥부자', 'FUNSON', 'kor', 'FW', 183, 'normal', 37, 'word', ['cele', '두 손으로 사진기를 만들어 찰칵 찍습니다'], ['shot', '어느 발로든 먼 구석에 감아 찹니다']),
   s('armfold', '음바빠요', '음바빠요', 'MMBUSY', 'fra', 'FW', 178, 'normal', 19, 'talk', ['cele', '팔짱을 끼고 턱을 든 채 섭니다'], ['drib', '공을 길게 밀어 놓고 달려가 따돌립니다']),
-  s('zenseat', '헐링 놀란', '놀란', 'WHOALAND', 'nor', 'FW', 194, 'solid', 39, 'mix', ['cele', '잔디에 앉아 눈을 감고 숨을 고릅니다'], ['shot', '몸을 던지며 왼발로 세게 때립니다']),
+  s('zenseat', '허얼 놀랐네', '놀랐네', 'WHOALAND', 'nor', 'FW', 194, 'solid', 39, 'mix', ['cele', '잔디에 앉아 눈을 감고 숨을 고릅니다'], ['shot', '몸을 던지며 왼발로 세게 때립니다']),
   s('shiver', '쿨한 파마', '쿨파마', 'COOLPERM', 'eng', 'MF', 186, 'slim', 64, 'word', ['cele', '추운 듯 두 팔을 문지릅니다'], ['shot', '서두르지 않고 빈 구석에 굴려 넣습니다']),
   s('openarms', '쭈욱 벨눌러', '벨눌러', 'BELLRINGER', 'eng', 'MF', 186, 'solid', 16, 'talk', ['cele', '두 팔을 활짝 벌리고 가만히 섭니다'], ['drib', '몸으로 공을 가리며 밀고 들어갑니다']),
   w('backflip', '쌤 키커', '쌤키커', 'SAMKICKS', 'aus', 'FW', 168, 'normal', 26, 'ball', ['cele', '달려가다 뒤로 공중제비를 넘습니다'], ['shot', '높이 떠서 머리로 내리찍습니다']),
@@ -234,10 +234,10 @@ export const WP_STARS = [
   s('elastic', '호호웃지유', '호호웃지유', 'HAHADINHO', 'bra', 'FW', 181, 'normal', 20, 'dial', ['drib', '바깥으로 밀었다가 안으로 당기는 고무줄 발재간을 씁니다'], ['cele', '엄지와 새끼손가락을 펴고 손을 흔듭니다']),
   s('roulette', '빙글딘 계단', '계단', 'SPINDANE', 'fra', 'MF', 185, 'solid', 13, 'mime', ['drib', '공을 밟고 한 바퀴 돌아 빠져나갑니다'], ['shot', '높이 떨어지는 공을 왼발로 돌려 찹니다']),
   s('rainbow', '내이마를 탁', '이마탁', 'WOWMAR', 'bra', 'FW', 175, 'thin', 40, 'talk', ['drib', '뒤꿈치로 공을 띄워 수비 머리 위로 넘깁니다'], ['shot', '멈칫멈칫 잔걸음으로 다가가 구석에 찹니다']),
-  s('heelturn', '묘한 크레이프', '크레이프', 'CREPUFF', 'ned', 'MF', 178, 'slim', 21, 'food', ['drib', '차는 척하다 공을 뒤로 끌며 돌아섭니다']),
+  s('heelturn', '묘하네 크레페', '크레페', 'CREPUFF', 'ned', 'MF', 178, 'slim', 21, 'food', ['drib', '차는 척하다 공을 뒤로 끌며 돌아섭니다']),
   s('twotouch', '이리저리스타', '이리저리', 'INANDOUTA', 'esp', 'MF', 171, 'slim', 17, 'mime', ['drib', '두 발 사이로 공을 톡톡 옮겨 좁은 틈을 빠져나갑니다']),
   s('sidefeint', '이영차', '이영차', 'LEETSGO', 'kor', 'DF', 177, 'slim', 25, 'mime', ['drib', '옆줄에서 헛다리를 짚고 안쪽으로 파고듭니다']),
-  s('pivot', '이강심장', '강심장', 'BRAVELEE', 'kor', 'MF', 173, 'slim', 41, 'mix', ['drib', '등지고 버티다 왼발로 돌아 빠져나옵니다'], ['shot', '왼발로 골문 앞에 뚝 떨어지는 공을 올립니다']),
+  s('pivot', '이런 강심장', '강심장', 'BRAVELEE', 'kor', 'MF', 173, 'slim', 41, 'mix', ['drib', '등지고 버티다 왼발로 돌아 빠져나옵니다'], ['shot', '왼발로 골문 앞에 뚝 떨어지는 공을 올립니다']),
   s('cutinside', '또쏠라', '또쏠라', 'SOLARSHOT', 'egy', 'FW', 175, 'solid', 43, 'ball', ['drib', '오른쪽에서 안으로 접고 들어옵니다'], ['shot', '왼발로 먼 구석에 감아 찹니다']),
   w('rider', '말을타', '말을타', 'HORSEMART', 'bra', 'FW', 163, 'slim', 30, 'word', ['drib', '발재간으로 두 사람 사이를 뚫고 달립니다'], ['shot', '왼발로 빠르게 반대 구석을 찌릅니다']),
 
@@ -253,16 +253,16 @@ export const WP_STARS = [
 export const WP_BENCH = [
   s('outside', '모두제쳐', '모두제쳐', 'ALLPASSED', 'cro', 'MF', 172, 'slim', 46, 'ball', ['drib', '바깥발로 휘어 주는 패스를 찔러 넣습니다']),
   s('lowdrive', '캐리 어게인', '캐리', 'CARRYAGAIN', 'eng', 'FW', 188, 'solid', 47, 'ab', ['shot', '골문 멀리서 낮고 빠르게 깔아 찹니다']),
-  s('cleantackle', '파울 말되니', '말되니', 'NOTAFOUL', 'ita', 'DF', 186, 'normal', 48, 'talk', ['defend', '미끄러지며 공만 깨끗이 걷어 냅니다']),
+  s('cleantackle', '파울이 말이 되니', '말이되니', 'NOTAFOUL', 'ita', 'DF', 186, 'normal', 48, 'talk', ['defend', '미끄러지며 공만 깨끗이 걷어 냅니다']),
   s('whipcross', '덜부러우냐', '덜부러우냐', 'DEBRAVO', 'bel', 'MF', 181, 'normal', 49, 'talk', ['shot', '낮고 빠르게 휘어 골문 앞을 가릅니다']),
   s('phonedance', '그립지만', '그립지만', 'MISSYOUMAN', 'fra', 'FW', 176, 'slim', 50, 'word', ['cele', '전화를 받는 흉내를 내며 춤춥니다']),
   s('wingcurl', '라면 냠냠', '냠냠', 'YUMYUM', 'esp', 'FW', 180, 'thin', 51, 'food', ['shot', '오른쪽에서 접고 들어와 왼발로 감아 찹니다']),
   s('stopgo', '비니씌웠스', '비니씌웠스', 'BEANIEUS', 'bra', 'FW', 176, 'slim', 52, 'talk', ['drib', '뚝 멈췄다가 튀어 나가며 따돌립니다']),
   s('bulldash', '황휘찬란', '휘황찬란', 'BLINGSTAR', 'kor', 'FW', 177, 'solid', 53, 'mix', ['drib', '어깨를 넣고 힘으로 밀고 들어갑니다']),
   s('longpass', '기성복', '기성복', 'KIREADY', 'kor', 'MF', 187, 'normal', 54, 'word', ['shot', '먼 곳까지 곧게 갈라 주는 공을 찹니다']),
-  s('flagboxing', '팀 케이오', '케이오', 'TIMKO', 'aus', 'MF', 178, 'solid', 55, 'ab', ['cele', '코너 깃발에 주먹을 날리는 권투 흉내를 냅니다'], ['shot', '먼저 떠올라 골대 구석에 머리로 넣습니다']),
-  w('loudsave', '메리 어퍼컷', '어퍼컷', 'UPPERCUT', 'eng', 'GK', 173, 'normal', 56, 'word', ['save', '한쪽으로 몸을 던져 막고 크게 외칩니다']),
-  w('bothfeet', '미안 햄', '미안햄', 'SORRYHAM', 'usa', 'FW', 166, 'slim', 57, 'food', ['drib', '두 발을 고루 쓰며 빠르게 파고듭니다']),
+  s('flagboxing', '원투 케이오', '케이오', 'ONETWOKO', 'aus', 'MF', 178, 'solid', 55, 'ab', ['cele', '코너 깃발에 주먹을 날리는 권투 흉내를 냅니다'], ['shot', '먼저 떠올라 골대 구석에 머리로 넣습니다']),
+  w('loudsave', '메롱 어퍼컷', '어퍼컷', 'UPPERCUT', 'eng', 'GK', 173, 'normal', 56, 'word', ['save', '한쪽으로 몸을 던져 막고 크게 외칩니다']),
+  w('bothfeet', '햄이 미안해', '미안해', 'SORRYHAM', 'usa', 'FW', 166, 'slim', 57, 'food', ['drib', '두 발을 고루 쓰며 빠르게 파고듭니다']),
 ];
 
 // ── 대회 · 상 · 신문 · 축구화 ─────────────────────────────────────────────────────
@@ -275,7 +275,7 @@ export const WP_COMPS = [
   n('kr_cup', '골이야컵', '골이야컵', '한국의 모든 단계가 만나는 컵 (T2–T5)', 'ball'),
   n('league_cup', '머그컵', '머그컵', '해외 리그 안의 컵 (T6–T8)', 'word'),
   n('euro_cup', '꿀잼피언스 리그', '꿀잼피언스', '유럽 구단의 대륙 대회', 'mix'),
-  n('euro_cup2', '유로파전 리그', '유로파전', '유럽 구단의 둘째 대륙 대회', 'food'),
+  n('euro_cup2', '해물파전 리그', '해물파전', '유럽 구단의 둘째 대륙 대회', 'food'),
   n('asia_cup', '아참 리그', '아참 리그', '아시아 구단의 대륙 대회', 'talk'),
   n('club_world', '클럽샌드위치컵', '샌드위치컵', '대륙 우승 구단이 모이는 대회', 'food'),
 ];

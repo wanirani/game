@@ -3,6 +3,7 @@
 // 좌우로 값을 바꾸고, 정하기(Enter · J · A)는 어느 줄에서나 다음으로 간다: 거듭 눌러 넘어가는 사람이 값을 모르고 바꾸지 않는다.
 // params = { pick, dreams, n, total }. pick 을 그 자리에서 고친다. → 'next' | '' (뒤로)
 
+import { again } from '../../core/retry.js';
 import { t, clean } from '../text.js';
 import { BALANCE } from '../../data/index.js';
 import { el } from '../stagekit.js';
@@ -14,7 +15,7 @@ import '../text_front.js';
 const HALVES = (BALANCE.match.halfOptions || [60, 120, 180]).slice();
 
 export default async function matchoptions(ui, params = {}) {
-  const bp = await import('./ballpick.js');
+  const bp = await again(() => import('./ballpick.js'));
   const { data } = ui.ctx, pick = params.pick || {};
   const diffs = Object.keys(BALANCE.ai.difficulty);
   if (!HALVES.includes(pick.half)) pick.half = BALANCE.modes.quick.defaultHalfSeconds;

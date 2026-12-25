@@ -11,6 +11,8 @@ import { buildArena } from './stage/arena.js';
 import { loadCatalog, LAYOUTS_PATH } from './stage/props.js';
 import { buildProxies } from './stage/proxies.js';
 import { textureBytes } from './stage/util.js';
+import { again } from '../core/retry.js';
+import { calmMode } from '../core/calm.js';
 
 const EXPOSURE = 1.0;
 const MAX_CACHED = 1;                       // 새 경기장과 켜져 있는(바로 앞) 경기장 말고 더 들고 있는 곳 + 1: 두 곳만 든다 (한 곳이 질감 약 12 MB)
@@ -64,6 +66,7 @@ export class Stage {
     if (typeof window !== 'undefined') this.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 
     this._arenas = new Map();               // key → Promise<Arena>
+    this._short = new Set();                // 짓는 동안 파일을 받지 못한 경기장의 key
     this._assets = null;
     this.active = null;
     this._loaded = null;
@@ -162,21 +165,29 @@ export class Stage {
 
   _assetsReady() {
     if (!this._assets) {
-      const a = this.ctx.assets;
+      const a = this.ctx.assets, before = a ? a.givenUp : 0;
       this._assets = Promise.all([
         a ? loadCatalog(a) : new Map(),
         a ? a.json(LAYOUTS_PATH) : null,
-      ]).then(([catalog, layouts]) => ({ catalog, layouts }), () => ({ catalog: new Map(), layouts: null }));
+      ]).then(([catalog, layouts]) => ({ catalog, layouts }), () => ({ catalog: new Map(), layouts: null }))
+        .then((r) => { if (a && a.givenUp !== before) this._assets = null; return r; });       // 끊겨서 빠진 것이 있다: 다음에 다시 받는다
     }
     return this._assets;
   }
 
   _arenaFor(pitch, night = false, mood = null, venue = null) {
     const key = pitch.id + (night ? ':night' : '') + (venue ? ':' + venue.key : '');
+    // 파일을 잃은 채로 지은 경기장은 다시 짓는다. 서 있는 것은 새 것이 들어설 때 _activate 가 치운다
+    if (this._short.has(key) && this._arenas.has(key)) {
+      this._arenas.get(key).then((a) => { if (a && a !== this.active) a.dispose(); else if (a) a.short = true; }, () => {});
+      this._arenas.delete(key);
+    }
     if (!this._arenas.has(key)) {
-      const p = this._assetsReady().then(({ catalog, layouts }) => buildArena({ pitch, catalog, layouts, quality: this.ctx.quality, night, assets: this.ctx.assets, text: this._text, mood, venue }));
+      this._short.delete(key);
+      const A = this.ctx.assets, before = A ? A.givenUp : 0;
+      const p = this._assetsReady().then(({ catalog, layouts }) => buildArena({ pitch, catalog, layouts, quality: this.ctx.quality, night, assets: this.ctx.assets, text: this._text, mood, venue, calm: () => calmMode(this.ctx) }));
       this._arenas.set(key, p);
-      p.catch(() => this._arenas.delete(key));
+      p.then(() => { if (A && A.givenUp !== before) this._short.add(key); }, () => this._arenas.delete(key));
       this._trimCache(key);
     }
     return this._arenas.get(key);
@@ -194,8 +205,10 @@ export class Stage {
 
   _activate(arena) {
     if (this.active === arena) return;
-    if (this.active) this.groups.world.remove(this.active.root);
+    const old = this.active;
+    if (old) this.groups.world.remove(old.root);
     this.active = arena;
+    if (old && old.short) old.dispose();
     if (!arena) return;
     this.groups.world.add(arena.root);
     this.rig.apply(arena.pitch.look, arena.night, arena.pitch.id);
@@ -215,7 +228,7 @@ export class Stage {
   async load(info) {
     try {
       const pitch = this._pitchOf(info);
-      const venue = info && info.context && info.context.venue ? (await import('./stage/venue.js')).resolveVenue(info.context) : null;
+      const venue = info && info.context && info.context.venue ? (await again(() => import('./stage/venue.js'))).resolveVenue(info.context) : null;
       this._loaded = await this._arenaFor(pitch, venue ? false : this.night, null, venue);
     } catch (err) {
       warn(this.ctx, 'load failed: ' + errText(err));

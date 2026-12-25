@@ -68,7 +68,7 @@ export const TEXT_CAREER = {
   // 포지션 · 주발 · 체격
   'career.role.FW': '공격수', 'career.role.MF': '미드필더', 'career.role.DF': '수비수', 'career.role.GK': '골키퍼',
   'career.role.FW.d': '골을 넣어 경기를 끝냅니다', 'career.role.MF.d': '공을 나르고 기회를 만듭니다', 'career.role.DF.d': '상대의 공을 뺏고 길목을 막습니다',
-  'career.role.GK.d': '온몸으로 골문을 지킵니다', 'career.later': '다음 시험판부터',
+  'career.role.GK.d': '온몸으로 골문을 지킵니다', 'career.later': '준비 중',
   'career.foot.R': '오른발잡이', 'career.foot.L': '왼발잡이', 'career.foot.B': '양발잡이',
   'career.foot.R.d': '오른발이 세고 정확합니다. 왼발은 약합니다', 'career.foot.L.d': '왼발이 세고 정확합니다. 오른발은 약합니다', 'career.foot.B.d': '두 발이 고릅니다. 한 발만큼 세지는 않습니다',
   'career.body.thin': '마른 편', 'career.body.slim': '날씬한 편', 'career.body.normal': '보통', 'career.body.solid': '다부진 편', 'career.body.big': '큰 편',
@@ -77,7 +77,7 @@ export const TEXT_CAREER = {
   'career.attr.footR': '오른발', 'career.attr.footL': '왼발', 'career.attr.dribble': '드리블', 'career.attr.shotPower': '슛 강도', 'career.attr.shotAcc': '슛 정확도',
   'career.attr.heading': '헤딩', 'career.attr.pass': '패스', 'career.attr.speed': '속도', 'career.attr.stamina': '지구력', 'career.attr.tackle': '태클', 'career.attr.strength': '힘',
   'career.attr.keeper': '골키퍼', 'career.attr.touch': '볼 터치',
-  'career.attr.soon': '다음 시험판부터', 'career.attr.soon.note': '이 능력치는 다음 시험판부터 올릴 수 있습니다', 'career.attr.part.note': '지금은 경기에 조금만 반영됩니다',
+  'career.attr.soon': '준비 중', 'career.attr.soon.note': '이 능력치는 아직 올릴 수 없습니다', 'career.attr.part.note': '지금은 경기에 조금만 반영됩니다',
   'career.attr.cap': '지금은 {n}까지',
   'career.ovr': '종합',
 

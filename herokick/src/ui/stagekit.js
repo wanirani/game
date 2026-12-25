@@ -229,7 +229,7 @@ export class Kit {
     this.W = r.clientWidth || innerWidth;
     this.H = r.clientHeight || innerHeight;
     this.phone = this.H <= 480;
-    this.U = this.phone ? Math.min(this.H / 440, this.W / 880) : Math.min(this.W / 1000, this.H / 609);
+    this.U = this.phone ? Math.min(this.H / 440, this.W / 960) : Math.min(this.W / 1000, this.H / 609);
   }
 
   open() {

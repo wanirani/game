@@ -548,7 +548,7 @@ const PARTS = {
     await r.focus('next'); await r.key('Enter'); await r.wait(400);
     // 포지션과 주발
     await r.look('role'); await r.key('ArrowRight', 3); await r.wait(100); await r.look('role.end');
-    ok(`${r.tag}: 골키퍼는 아직 고를 수 없다`, (await r.focused()) !== 'r.GK' && /시험판/.test(await r.pg.evaluate(() => window.__cr.ui.cur.el.querySelector('.cr-role-shut').textContent)), await r.focused());
+    ok(`${r.tag}: 골키퍼는 아직 고를 수 없다`, (await r.focused()) !== 'r.GK' && /준비 중/.test(await r.pg.evaluate(() => window.__cr.ui.cur.el.querySelector('.cr-role-shut').textContent)), await r.focused());
     await r.focus('r.MF'); await r.key('Enter'); await r.wait(200); const f0 = await r.focused(); await r.key('ArrowLeft'); await r.wait(80); const f1 = await r.focused(); await r.key('Enter'); await r.wait(400);
     ok(`${r.tag}: 포지션을 정하면 주발로 가고, 주발을 정하면 다음 걸음이다`, /^f\./.test(f0) && /^f\./.test(f1) && f0 !== f1 && await r.pg.evaluate(() => !window.__cr.ui.cur.el.querySelector('.cr-role')), `${f0} → ${f1}`);
     // 몸: 끝에서 끝까지

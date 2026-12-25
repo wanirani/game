@@ -43,3 +43,14 @@
   .k2-main-info { bottom: 12px; }
   .k2-main-ball { width: 150px; bottom: -40px; }
 }
+/* 주소창이 남은 폰(높이 380px 아래): 여섯 줄과 아래의 셋이 겹친다 → 셋을 로고 옆 위로 올리고 줄은 남는 높이를 나눈다 */
+@media (max-height: 380px) {
+  .k2-main-tools { top: 4px; bottom: auto; left: calc(150px + var(--safe-l)); }
+  .k2-main-list { top: 58px; }
+  .k2-main-row, .k2-main-cur { height: min(44px, calc((100vh - 62px) / 6)); }
+  .k2-main-lb { line-height: min(44px, calc((100vh - 62px) / 6)); }
+  @supports (height: 1dvh) {
+    .k2-main-row, .k2-main-cur { height: min(44px, calc((100dvh - 62px) / 6)); }
+    .k2-main-lb { line-height: min(44px, calc((100dvh - 62px) / 6)); }
+  }
+}

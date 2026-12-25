@@ -16,7 +16,7 @@
 //   태클 단추   공 가진 상대가 가까우면(hint.tk) 그 머리 위에 권하는 단추, 닿으면 이름까지 진하게.
 //   필살기      켜지는 순간 안내 칸이 금색으로 부푼다 · 못 쓴 까닭을 선수 곁에 90틱 · 수비 때 멀면 거리와 '더 가까이'. hint.dOk · dWhy · dDist 만 읽는다.
 //   체력 막대   조종 선수 발밑. 달리면 줄어드는 것이 보인다 (부록 B.4 '달리기를 찾을 수 있게').
-//   첫 경기 안내 여덟 줄을 한 번만 (차례는 cuelook_hud.js, 설정 tips.intro). 조작법 화면에서 다시 볼 수 있다.
+//   첫 경기 안내 아홉 줄을 한 번만 (차례는 cuelook_hud.js, 설정 tips.intro). 패스 · 슛 · 크로스는 우리 공일 때, 태클 · 전환은 상대 공일 때 꺼낸다. 조작법 화면에서 다시 볼 수 있다.
 //               첫 차지의 '금색에서 떼면 강슛' 한 줄은 tips.gauge.
 // 글자는 한 화면에 둘까지(알림 띠 · 칭찬도 센다): 헤딩 → 필살 거부 → 게이지 안내 → 태클 → 첫 안내 → 패스 종류 → 거리 순으로 준다.
 // 옮길 수 있는 글자는 공 · 골문 · HUD 판 · 터치 단추를 비켜 놓는다. 읽기만 한다 (match · 입력 기록 core.hx). DOM 은 값이 바뀔 때만 고친다.
@@ -39,7 +39,8 @@ const H5 = IN.hud;
 const GA = H5.gauge;
 const PH = H5.passHint;
 const ST = H5.stamina;
-const TP = H5.tips;
+const TP = H5.tips;                    // startTicks · gapTicks. 차례와 보이는 시간은 cuelook_hud.js 의 tips
+const TIP = CUE_HUD.tips;
 /** 연출이 화면을 가진 동안 (컷인 · 필살 슛의 준비와 비행 · 격돌): 안내 글과 화면 밖 화살표를 걷는다 */
 const staged = (m) => !!(m.cine || m.clash || (m.ball && m.ball.mode === 'special'));
 const REF_H = BALANCE.hud.refHeight;
@@ -129,7 +130,7 @@ export class HudHelp {
     this.gauge = { lift: -1, wordY: Infinity, on: false, by: -1, t: 0, pf: 0, pt: 0, max: SH.autoReleaseTicks, enterTick: -1, overTick: -1, relTick: -1, relT: 0, grade: '' };
     this.pass = { by: -1, to: -1, kind: '', tick: -1 };
     this.sta = { lastBusy: -1e9 };
-    this.tips = { on: false, clock: 0, last: -1, idx: -1, done: false };
+    this.tips = { on: false, last: -1, now: '', age: 0, rest: TP.startTicks, waited: 0, left: [], done: false };
     this.gaugeTip = { tick: -1 };
     this.deny = { reason: '', tick: -1e9 };
     this.sp = { ready: false, t0: -1e9, far: 0, tick: -1 };
@@ -939,13 +940,14 @@ export class HudHelp {
    *  개발 바로 시작(auto=match — 시험 도구)은 tips=1 일 때만 */
   _tipsBegin() {
     const T = this.tips;
-    T.on = false; T.clock = 0; T.last = -1; T.idx = -1; T.done = false;
+    T.on = false; T.last = -1; T.now = ''; T.age = 0; T.rest = TP.startTicks; T.waited = 0; T.left = []; T.done = false;
     const m = this.hud.match;
     const p = this.ctx.params || {};
     const S = this.ctx.settings || {};
     if (!m || !m.cfg || p.tips === false) return;
     const humans = Array.isArray(m.cfg.humans) ? m.cfg.humans : [];
-    T.order = humans.length && plainTeam(m, humans[0].team) ? C.tips.order.filter((id) => id !== 'special') : C.tips.order;
+    T.team = humans.length ? humans[0].team : 0;
+    T.left = humans.length && plainTeam(m, humans[0].team) ? TIP.order.filter((id) => id !== 'special') : TIP.order.slice();
     const real = humans.some((h) => h && h.device && h.device !== 'script');
     const mode = m.cfg.mode || 'quick';
     if (!real || mode === 'practice' || mode === 'demo') return;
@@ -981,37 +983,45 @@ export class HudHelp {
     return tk(key, device);
   }
 
+  /** 지금 꺼낼 줄: 남은 것 가운데 첫 줄. 그 줄이 말하는 단추가 지금 화면에 없으면 맞는 다른 줄을 먼저, 그것도 없으면 '' (다음에 다시 본다). 너무 오래 기다렸으면 그냥 첫 줄 */
+  _tipPick(m) {
+    const T = this.tips, first = T.left[0], b = m.ball, own = b && b.owner >= 0 ? m.players[b.owner] : null, us = own && own.team === T.team;
+    const fits = (id) => !!own && (us ? TIP.ours : TIP.theirs).includes(id), bound = (id) => TIP.ours.includes(id) || TIP.theirs.includes(id);
+    if (!bound(first) || fits(first) || T.waited >= TIP.wait) return first;
+    return T.left.find(fits) || '';
+  }
+
   _tips(m, play) {
     const T = this.tips;
     if (!T.on || T.done) { toggle(this.tipEl, 'hud-hidden', true); return; }
     if (T.last < 0) T.last = m.tick;
     const dt = Math.max(0, m.tick - T.last);
     T.last = m.tick;
-    if (m.phase === 'play' && !staged(m) && !T.held) T.clock += dt;
+    const live = m.phase === 'play' && !staged(m);
+    if (live && !T.held) { if (T.now) T.age += dt; else if (T.rest > 0) T.rest -= dt; else T.waited += dt; }
     T.held = false;
-    const span = TP.showTicks + TP.gapTicks;
-    const k = T.clock - TP.startTicks;
-    const idx = k < 0 ? -1 : Math.floor(k / span);
-    if (idx >= T.order.length) {
+    if (T.now && T.age >= TIP.show) { T.left = T.left.filter((id) => id !== T.now); T.now = ''; T.rest = TP.gapTicks; T.waited = 0; }
+    if (!T.left.length) {
       T.done = true;
       if (this.ctx.save && this.ctx.settings && this.ctx.settings.tips && !this.ctx.settings.tips.intro) this.ctx.save.setSetting('tips.intro', true);
       toggle(this.tipEl, 'hud-hidden', true);
       return;
     }
-    let showing = idx >= 0 && k - idx * span < TP.showTicks && play && !staged(m);
+    let fresh = false;
+    if (!T.now && T.rest <= 0 && live && play) { T.now = this._tipPick(m); T.age = 0; fresh = !!T.now; }
+    let showing = !!T.now && play && live;
     if (showing && !this._grant()) { showing = false; T.held = true; }       // 다른 글자가 둘이면 비켜서고, 그동안 시계를 멈춘다
-    toggle(this.tipEl, 'hud-hidden', !showing);
-    if (!showing) return;
-    toggle(this.tipEl, 'hud-up', this.lowText);
-    if (idx !== T.idx) {
-      T.idx = idx;
-      setText(this.tipText, this._tipText(T.order[idx]));
-      this.tipEl.dataset.tip = T.order[idx];
+    if (fresh) {
+      setText(this.tipText, this._tipText(T.now));
+      this.tipEl.dataset.tip = T.now;
       this.tipEl.classList.remove('hud-tip-in');
       void this.tipEl.offsetWidth;
       this.tipEl.classList.add('hud-tip-in');
       T.w = 0;
     }
+    toggle(this.tipEl, 'hud-hidden', !showing);
+    if (!showing) return;
+    toggle(this.tipEl, 'hud-up', this.lowText);
     this._tipRoom(m);
   }
 }

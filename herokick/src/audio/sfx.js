@@ -3,6 +3,7 @@
 // 모든 조리법의 꼭짓점은 1.0 아래(오프라인 검사: NaN · 무음 · 넘침 없음). 실제 재생에서는 AudioSys 의 리미터를 한 번 더 지난다.
 
 import { tone, noise, bell, crackle, boom, whoosh, arp, bus } from './synth.js';
+import { again } from '../core/retry.js';
 
 export const ELEMENTS = Object.freeze(['fire', 'water', 'wind', 'earth', 'thunder', 'light', 'dark', 'ice', 'steel', 'spirit']);
 export const SURFACES = Object.freeze(['grass', 'dirt', 'sand', 'dust', 'ice', 'rock', 'stone']);
@@ -309,7 +310,7 @@ export const SFX_NAMES = Object.freeze([...new Set([...Object.keys(RECIPES), ...
 let matchSfx = null;
 /** 경기의 조리법을 받아 건다 (한 번) → Promise */
 export function loadMatchSfx() {
-  if (!matchSfx) matchSfx = import('./sfx_match.js');
+  if (!matchSfx) matchSfx = again(() => import('./sfx_match.js')).catch((e) => { matchSfx = null; throw e; });
   return matchSfx;
 }
 
