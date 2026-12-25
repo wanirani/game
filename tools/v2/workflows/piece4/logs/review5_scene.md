@@ -7,3 +7,6 @@ candidate A: autoPause (index.js 219) asks _travelBlock; bellHeld() -> 'busy' al
 - 00:59:54 read people, chapter, run.js, p4_events whole. looking at: playAs refused when dead (kneel, handover)
 - 01:00:48 read films4, index 200-384; now index 386-790, title/pages, stagecam _body/mark/_bringBran, crossing
 - 01:01:06 read bran.js first 3/4, allyshow, index 386-830/1095-1200/1385-1432
+- 01:02:02 read title/pages+index+live, index 1200-1385, p4_tables, p4_dialogs, grip, helm4, films4b
+- 01:04:13 FOUND: Markus follows Bran past the dead last fire to the wheel (node sim: z 2383), relieved inside trigger fire_end -> ev6_corridor_end never fires until he leaves z<2300 and returns (run.js checked in node)
+- 01:04:33 read since: rest of stagecam.js, drawing part of index.js, run.js queue; edit checked by reading (onFlag -> _whens -> _condN++; area.js keeps trigger fields). END: one finding (level 2). Not read: title/codebox.js, pages.js _bake, tail of p4_tables.js, crossing.js after refuse(), cut ends of long lines.

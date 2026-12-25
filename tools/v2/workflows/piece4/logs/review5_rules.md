@@ -5,3 +5,4 @@
 - 00:59 second start; reading whole part again (frozen tree)
 - 01:00 read bran, bran_yard, heroes, guests, sim, gareth, forge, tune, moves, iron; no finding yet
 - 01:01 read ult, bosskit, difficulty, ally, movers, game/duo.js; suspicion list: captain missed count on a met charge; fire rays; to test with node
+- 01:06 candidate (captain: a met charge counts as missed, 'braced' said while the shield holds) proved with a script, but what the player sees is the right lesson for 0.45 s: dropped

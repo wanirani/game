@@ -1260,7 +1260,7 @@ export class Sim {
   }
   _atkHits(e, a, h) {
     if (h.dead) return false;
-    if (a.iron !== undefined && TUNE.stepIn && (a.box ? (h.x - e.x) * e.dirX + (h.z - e.z) * e.dirZ : hyp(h.x - e.x, h.z - e.z)) - h.r > a.iron) return false;   // CONTACT: the iron is not there yet, he is still coming on
+    if (a.iron !== undefined && TUNE.stepIn && (a.box ? (h.x - e.x) * e.dirX + (h.z - e.z) * e.dirZ : hyp(h.x - e.x, h.z - e.z)) - h.r > a.iron || a.iron !== undefined && a.over !== undefined && TUNE.stepIn && e.stateT - a.windup > a.over + 1e-4) return false;   // CONTACT: the iron is not there yet, he is still coming on · `over`: the stroke has gone by (a swing passes in two ticks), it hurts nobody any more
     if (a.radius) {
       const R = a.radius, cx = e.x + e.dirX * R.fwd, cz = e.z + e.dirZ * R.fwd;
       return hyp(h.x - cx, h.z - cz) <= R.r + h.r && h.y <= e.y + R.y1 && h.y + h.h >= e.y + R.y0;
