@@ -2,12 +2,12 @@
 //
 // 사용자 동작 안의 unlock() 이 AudioContext 를 만들고, 그 위에 네 층을 세운다:
 //   mixer.js  버스(music · sfx · crowd · voice) · 음량 · 덕킹 · 리미터
-//   music.js  음악 (파일 → 없으면 다섯 음 음계의 합성 순서기). 경기 상태(골든골 · 마지막 10초 · 결과)에 따라 바뀐다
+//   music.js  음악 (파일 → 없으면 다섯 음 음계의 합성 순서기). 경기 밖에서만 흐른다: 경기가 열리면 끝날 때까지 노래가 없다 (_noSong)
 //   crowd.js  관중 바닥과 경기장 배경음, 함성 · 야유
 //   voice.js  해설과 영웅의 기합 (파일 → 없으면 음절을 따르는 합성음)
 // 효과음은 sfx.js 의 합성 조리법이 기본이고, audio/sfx/<name>.mp3 가 와 있으면 그 파일이 이긴다.
 // 파일을 받고 푸는 일 · 파일로 내는 일은 files.js 에 있다 — 타이틀이 뜬 뒤에 받는다. 그전과 파일이 오는 동안은 합성음.
-// 경기 상태는 읽기만 한다(20.13절). 음악 · 관중 · 해설은 onEvent 로 받은 사건과 sync 의 상태로만 움직인다.
+// 경기 상태는 읽기만 한다(20.13절). 관중 · 해설은 onEvent 로 받은 사건과 sync 의 상태로만 움직인다.
 // 잠금이 풀리기 전에 받은 부탁(음악 · 배경음 · 경기장)은 기억해 두었다가 풀리는 순간 건다.
 // 경기에서만 쓰는 반쪽(사건 → 소리, 관중의 두 단계 반응, 게이지 · 막판)은 matchfx.js 에 있고 load 가 받아 건다.
 
@@ -81,6 +81,7 @@ export class AudioSys {
     this._tail = null;           // 끝난 경기의 응원석: 기록 화면 아래에서 마저 난다 (matchfx.js _standDown)
     this._place = null;          // 도전 모드의 자리 (bus 'audio:place')
     this._want = { music: 'menu', ambience: null, pitch: null };
+    this._noSong = false;        // 경기가 열려 있다: 어떤 노래도 틀지 않는다 (_closeSongs)
     this._dir = { urgency: 0, golden: -1, period: 0, ended: false };
     this._vis = 1;
     this._vol = readVolumes(ctx.settings);
@@ -93,7 +94,7 @@ export class AudioSys {
     this._charge = { by: -1, pf: 0, done: true, voice: null };   // 슛 게이지의 음 (F-04)
     this._bufPrev = new Int16Array(10);                          // 두 팀 × 선입력 다섯 칸 (F-37 — matchfx.js 의 BUF_KEYS)
     this._bigUntil = 0;          // 큰 순간 뒤 작은 소리를 낮추는 끝 시각
-    this._late = 0;              // 막판 단계 0 · 1(마지막 60초) · 2(마지막 30초)
+    this._late = 0;              // 막판(한 골 차 이내의 마지막 60초)이면 1
     this._heartAt = 0;
     this._trail = [false, false]; // 그 팀이 뒤진 적이 있다 (역전골 스팅어)
     this._oneTwoTick = -1000;
@@ -110,16 +111,26 @@ export class AudioSys {
       // 메뉴 장면: 메뉴 곡. 다만 경기 뒤 결과 화면으로 돌아온 것이면 승리 · 패배 곡을 끝까지 듣고 메뉴 곡으로 (곡의 next)
       this._offs.push(bus.on('scene', (ev) => {
         if (!ev || ev.id !== 'menu' || ev.phase !== 'enter') return;
+        this._noSong = false;
         if (this._jingle()) return;
         this._goHome();
       }));
-      this._offs.push(bus.on('match', (ev) => { if (ev && ev.phase === 'end' && !ev.summary) { if (this._tailDown) this._tailDown(); this._goHome(); } }));
+      // 경기: 시작을 누른 때(prepare)와 읽기 시작할 때(load) 노래가 잦아들어 첫 그림에는 남지 않는다. 장면이 닫히면(end) 그 자리의 노래가 돌아온다
+      // 동네와 지역의 도전 모드는 끝까지 한 경기면 환호가 먼저다: 노래는 기록 화면이 부른다 (아래 'audio:place')
+      this._offs.push(bus.on('match', (ev) => {
+        if (!ev) return;
+        if (ev.phase === 'prepare' || ev.phase === 'load') this._closeSongs(ev.match, 0.6);
+        else if (ev.phase === 'end') {
+          this._noSong = false;
+          if (!ev.summary) { if (this._tailDown) this._tailDown(); this._goHome(); } else if (!this._want.music && !(this._place && this._place.tier <= 1)) this._goHome();
+        }
+      }));
       // 도전 모드의 자리 { place: 'hub' | 'shop' | 'result' | null, tier, result } (ui/career.js): 동네와 지역에서는 메뉴에도 트로트가 흐른다
       // 승리 · 패배의 곡은 기록 화면이 떠 있는 동안 끝까지 듣는다: 끝나거나(곡의 next) 그 화면을 떠나면 그 자리의 노래로
       this._offs.push(bus.on('audio:place', (ev) => {
         this._place = ev && ev.place ? ev : null;
         if (this._tail && !(ev && ev.place === 'result')) this._tailDown(0.35);
-        if (this.match || !this._want.music || (this._jingle() && ev && ev.place === 'result')) return;
+        if (this.match || this._noSong || (this._jingle() && ev && ev.place === 'result')) return;
         this._goHome();
       }));
     }
@@ -163,7 +174,7 @@ export class AudioSys {
   _build(ac) {
     this.ac = ac;
     this.mix = new Mixer(ac, { volumes: this._vol, muted: this.muted });
-    this.tracks = new MusicPlayer({ ac, out: this.mix.input.music, file: (id) => (this._songOf && this._songOf(id)) || this._listedFile('audio/music/' + id + '.mp3'), timer: false });
+    this.tracks = new MusicPlayer({ ac, out: this.mix.input.music, file: (id) => this._listedFile('audio/music/' + id + '.mp3'), timer: false });
     this.tracks.onEnd((id, next) => { if (next && this._want.music === id) this.music(next === 'menu' ? this._homeTrack() : next, { fade: 2 }); });
     this.crowd = new Crowd({
       ac, out: this.mix.input.crowd, file: (path) => this._listedFile(path),
@@ -265,9 +276,9 @@ export class AudioSys {
     return voice;
   }
 
-  /** 음악. id: 'menu' | 'match_a'…'match_d' | 'golden' | 'victory' | 'defeat' | null. opts = { fade: 1 } */
+  /** 음악. id: 'menu' | 'town' | 'town_b' | 'victory' | 'defeat' | null (소리 시험 화면은 'match_a'… · 'golden' 도). opts = { fade: 1 }. 경기가 열려 있는 동안에는 무엇을 불러도 조용하다 */
   music(id, opts = {}) {
-    const want = isMusic(id) ? id : null;
+    const want = isMusic(id) && !this._noSong ? id : null;
     this._want.music = want;
     if (!this._ready) return;
     this.tracks.setIntensity(null);
@@ -275,6 +286,16 @@ export class AudioSys {
     this.tracks.setTempo(1);
     this.tracks.play(want, { fade: opts.fade ?? 1, from: opts.from });
     if (this._sweepMusic) this._sweepMusic();
+  }
+
+  /**
+   * 경기가 열린다: 지금 노래를 fade 초에 끄고, 경기가 끝날 때(matchEnd · 장면이 닫힘)까지 어떤 노래도 막는다.
+   * 타이틀의 시연 경기는 타이틀의 것이다: 타이틀의 노래가 그대로 이어진다. match 가 없으면 이제 준비하는 경기다
+   */
+  _closeSongs(match, fade) {
+    if (match && (match.phase === 'ended' || (match.cfg && match.cfg.mode === 'demo'))) return;
+    this._noSong = true;
+    this.music(null, { fade });
   }
 
   /** 경기장 배경음 (pitch.ambience). 파일이 없으면 걸러 낸 잡음. null 이면 끈다 */
@@ -332,7 +353,7 @@ export class AudioSys {
       want: { ...this._want, pitch: this._want.pitch ? this._want.pitch.id : null },
       music: this.tracks ? this.tracks.state() : null, crowd: this.crowd ? this.crowd.state() : null,
       duckDb: this.mix ? Math.round(this.mix.duckDb() * 10) / 10 : 0, volumes: { ...this._vol }, voices: this._voices.length,
-      director: { ...this._dir }, late: this._late, crowdReact: { ...this.crowdState() },
+      noSong: this._noSong, director: { ...this._dir }, late: this._late, crowdReact: { ...this.crowdState() },
     };
   }
 
@@ -356,7 +377,8 @@ export class AudioSys {
     this._want.ambience = pitch ? pitch.ambience : null;
     if (this._ready) this.crowd.setPitch(pitch, this._want.sound);
     if (this._standUp) this._standUp(match);
-    this.music(match && match.period === 3 ? 'golden' : this._matchTrack(), { from: this._trotFrom });
+    this._closeSongs(match, 0.05);
+    if (this._noSong && this.tracks) this.tracks.stop(0.03);      // 읽기가 짧아 아직 잦아들던 것도 여기서 끊는다: 첫 그림에 노래가 남지 않는다
     if (this.react) this.react.reset();
     loadMatchAudio();            // 보통은 load 가 이미 걸었다 (load 를 거치지 않는 길의 안전망)
     this._charge.by = -1; this._charge.done = true; this._charge.voice = null;
@@ -369,16 +391,14 @@ export class AudioSys {
   resync(match) {
     this.match = match;
     if (!match) return;
-    // 빨리 감기 · 되돌리기 뒤: 골든골이면 긴장 곡, 아니면 경기장 곡 (사건 없이 상태만 보고)
-    const golden = match.period === 3;
-    const wantId = match.phase === 'ended' ? this._want.music : golden ? 'golden' : this._matchTrack();
+    // 빨리 감기 · 되돌리기 뒤: 사건 없이 상태만 보고. 끝난 경기에서 되돌아왔으면 노래를 다시 막는다
     this._dir.urgency = 0;
-    this._dir.golden = golden ? match.golden.stage : -1;
-    if (wantId !== this._want.music) this.music(wantId, { fade: 0.6 });
-    else if (this._ready) { this.tracks.setUrgency(0); this.tracks.setTempo(golden ? 1 + 0.03 * Math.max(0, match.golden.stage) : 1); }
+    this._dir.golden = match.period === 3 ? match.golden.stage : -1;
+    this._dir.ended = match.phase === 'ended';
+    this._closeSongs(match, 0.3);
   }
 
-  /** 사건 → 음악 · 관중 · 소리. 경기의 반쪽(matchfx.js)이 걸린 뒤에만 돈다 (load 가 건다) */
+  /** 사건 → 관중 · 소리. 경기의 반쪽(matchfx.js)이 걸린 뒤에만 돈다 (load 가 건다) */
   onEvent(ev, match) {
     if (!ev) return;
     this.match = match || this.match;
@@ -413,6 +433,7 @@ export class AudioSys {
     this._dir.golden = -1;
     this._played = true;         // 한 경기는 했다
     this.match = null;
+    this._noSong = false;       // 노래는 여기서 틀지 않는다: 'match' end · 'audio:place' 가 부른다 (곧바로 다시 하는 경기도 이리로 지난다)
   }
 
   dispose() {
@@ -436,12 +457,7 @@ export class AudioSys {
   setQuality() {}
   resize() {}
 
-  // ── 경기의 흐름 → 음악 · 관중 · 해설 ─────────────────────────────────────────
-
-  _matchTrack() {
-    const id = (this._stand && this._stand.trot && this._yard) || (this.pitch && this.pitch.music);     // 동네 구장: 스피커의 트로트 (stands.js)
-    return isMusic(id) ? id : 'match_a';
-  }
+  // ── 경기 밖의 노래 ──────────────────────────────────────────────────────────
 
   /** 승리 · 패배의 곡이 흐르고 있다 */
   _jingle() { return this._want.music === 'victory' || this._want.music === 'defeat'; }
@@ -543,9 +559,7 @@ export class AudioSys {
     if (w.pitch && this._standUp) this._standUp(this.match);
     else if (w.ambience) this.crowd.ambience(w.ambience);
     const st = this.tracks.state();
-    if (w.music !== st.id) this.music(w.music, { fade: 0.8, from: this._trotFrom });
-    const d = this._dir;
-    if (w.music === 'golden' && d.golden > 0) { this.tracks.setIntensity(Math.min(1, 0.85 + 0.05 * d.golden)); this.tracks.setTempo(1 + 0.03 * d.golden); }
+    if (w.music !== st.id) this.music(w.music, { fade: 0.8 });
   }
 
   /** text.js 의 글자 (ui 가 없거나 열쇠가 없으면 null) */

@@ -5,14 +5,15 @@
 
 /**
  * 단계표. 줄의 번호 = 리그 단계 (0 동네 · 1 지역 · 2 직장 · 3~5 프로 3 · 2 · 1부 · 6 해외). 7 이상은 6 을 쓴다. hero = 영웅 경기.
+ *   amb     아침 운동장의 바닥 소리(새와 바람) LUFS — 노래가 없는 동네 경기의 바닥이다
  *   people  이웃의 말 LUFS (null 이면 이웃이 말하지 않는다)   say 장내 방송 LUFS (없으면 call + 2)   gap 말과 말의 시작 사이 (초)
  *   bed     [차분할 때, 가장 달아올랐을 때 더하는 dB]          roar [골 함성 3초, 길이(초)]
  *   call    구호 · 응원가 LUFS   drum 북 LUFS (차분할 때)   gapCall 구호 사이 [초, 초]
  *   songs   응원가 { goal 골 뒤, rise 공격 · 막판, scarf 경기 전 }   pa 장내 방송의 스피커   rev 울림(초)   last 막판(초)
  */
 export const TIERS = Object.freeze({
-  0: { people: -24.5, gap: 2.2, roar: [-23.6, 1.8], trot: -32, pa: 'mega', last: 15 },
-  1: { people: -24, say: -26, gap: 2.2, roar: [-24.2, 2.2], trot: -32, pa: 'bad', last: 15, bed: [-39, 4], drum: -35 },
+  0: { people: -24.5, gap: 2.2, roar: [-23.6, 1.8], amb: -36, pa: 'mega', last: 15 },
+  1: { people: -24, say: -26, gap: 2.2, roar: [-24.2, 2.2], amb: -38, pa: 'bad', last: 15, bed: [-37, 4], drum: -35 },
   2: { people: -28.5, say: -28, gap: 3.0, roar: [-22, 2.8], bed: [-37, 5], call: -30, drum: -41, gapCall: [16, 24], songs: { goal: 'song_more' }, pa: 'mid', rev: 0.4, last: 15 },
   3: { people: -30, say: -30, gap: 4.0, roar: [-21, 3.5], bed: [-36, 6], call: -29, drum: -40, gapCall: [14, 22], songs: { goal: 'song_more', rise: 'song_rise' }, pa: 'clear', rev: 0.6, last: 20 },
   4: { people: null, gap: 2, roar: [-20.5, 4.5], bed: [-35, 7], call: -28.5, drum: -39.5, gapCall: [14, 22], songs: { goal: 'song_more', rise: 'song_rise', scarf: 'song_scarf' }, pa: 'big', rev: 1.0, last: 20 },
@@ -47,7 +48,7 @@ export const SAY = Object.freeze({
   gp: { BUILD: [1], IDLE: [2], NEAR: [3], TACK: [4], SAVE: [5], LOSS: [6] },
   away: { KO: [1], OATT: [2], OGOAL: [3], ONEAR: [4], SAVED: [5], END: [6] },
 });
-/** 목소리의 결 때문에 작게 들리는 이웃을 조금 크게 (dB): 노래와 겹치는 300~3,000 Hz 에서 잰 값으로 맞췄다 */
+/** 목소리의 결 때문에 작게 들리는 이웃을 조금 크게 (dB): 말의 자리인 300~3,000 Hz 에서 잰 값으로 맞췄다 */
 export const WHO_DB = Object.freeze({ gp: 4, lead: 2, kidb: 2, away: 2, coach: 1.5, knee: 1, mega: -1.5 });
 /** 주고받기: 앞의 말 → 답하는 말 (한 경기에 한 번) */
 export const PAIRS = Object.freeze({
@@ -58,11 +59,6 @@ export const PA_OF = Object.freeze({ PRE: 1, KO: 3, GOAL: 4, CONC: 5, HALF: 6, K
 /** 그 상황의 말이 다 막혔을 때 아무 말(IDLE)로 가도 되는 상황. 골 · 실점 · 넘어짐 · 선방에서는 떼 소리만 난다 */
 export const LOOSE = new Set(['BUILD', 'ATT', 'DEF', 'LAST']);
 
-/** 녹음 트로트의 박자: bpm, lead = 첫 큰 박(초), from = 시작해도 되는 자리(1절 · 2절 · 후렴) */
-export const TROT = Object.freeze({
-  town: { bpm: 126, lead: 0.742, from: [0, 15.238095, 30.476190] },
-  town_b: { bpm: 128, lead: 0.032, from: [0, 45, 15] },
-});
 /** 응원가: loop = 도는 구간(44,100 Hz 표본), bpm. 첫 박은 모두 파일의 0.1초 자리에 있다 */
 export const SONGS = Object.freeze({
   song_rise: { bpm: 120, loop: [2205, 1413405], bars: 16 },
@@ -82,14 +78,14 @@ const LOUD = [
 export const loudOf = (name) => { for (const [re, v] of LOUD) if (re.test(name)) return v; return -18; };
 
 /**
- * 경기의 정보 → 이 경기의 응원석 { key 단계표의 열쇠, tier, n 관중 수, home, packs 받을 묶음, songs 받을 응원가, trot 받을 트로트, size, who, speaker } | null(맥락을 모르는 경기장)
+ * 경기의 정보 → 이 경기의 응원석 { key 단계표의 열쇠, tier, n 관중 수, home, packs 받을 묶음, songs 받을 응원가, size, who, speaker } | null(맥락을 모르는 경기장)
  * crowdOn = 관중이 있는 경기장인가. sound = data/career/venues.js soundOf 의 값 (자리)
  */
 export function standsFor(info, sound = null) {
   const c = info && info.context, v = c && c.mode === 'career' ? c.venue : null;
   if (!v) {
     const on = !!(info && info.pitch && info.pitch.look && info.pitch.look.crowd);
-    return { key: 'hero', tier: -1, n: 0, home: true, career: false, crowdOn: on, size: 'l', packs: on ? ['crowd_l', 'support'] : [], late: ['voice_ann'], songs: on ? ['song_more', 'song_rise'] : [], trot: null, who: null, speaker: null };
+    return { key: 'hero', tier: -1, n: 0, home: true, career: false, crowdOn: on, size: 'l', packs: on ? ['crowd_l', 'support'] : [], late: ['voice_ann'], songs: on ? ['song_more', 'song_rise'] : [], who: null, speaker: null };
   }
   const tier = Math.max(0, v.tier | 0), key = Math.min(6, tier), T = TIERS[key], n = Number.isFinite(v.crowd) ? Math.max(0, Math.round(v.crowd)) : 0;
   const size = bedSize(key, n), packs = [];
@@ -100,7 +96,7 @@ export function standsFor(info, sound = null) {
   const late = key <= 1 || T.people !== null ? (key >= 2 ? ['town', 'town_more'] : ['town_more']) : [];
   const songs = T.songs ? Object.values(T.songs).filter((x) => x.startsWith('song_')) : [];
   return {
-    key, tier, n, home: !(c.career && c.career.home === false), career: true, crowdOn: true, size, packs, late, songs, trot: key <= 1 ? 'town' : null,
+    key, tier, n, home: !(c.career && c.career.home === false), career: true, crowdOn: true, size, packs, late, songs,
     who: (sound && sound.who) || null, speaker: (sound && sound.speaker) || null,
   };
 }

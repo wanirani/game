@@ -26,7 +26,7 @@
 //
 // look: 색은 '#RRGGBB'. sky.sun.dir 는 장면에서 빛을 향하는 단위 벡터에 가까운 값 [x, y, z] — 하늘에 보이는 해.
 //       key 는 선수를 비추는 빛 { dir, intensity(없으면 해의 세기) }. 카메라 쪽(+Z)에서 와야 화면에 보이는 앞면이 밝다. 해 쪽의 역광은 rim 이 맡는다.
-// music: 경기 음악 트랙 키 (match_a 정통 열혈 · match_b 거친 타악 · match_c 경쾌 · match_d 신비).
+// music: 그 경기장에 어울리는 곡의 열쇠 (match_a 정통 열혈 · match_b 거친 타악 · match_c 경쾌 · match_d 신비). 경기에는 노래가 없다: 소리 시험 화면에서만 쓴다.
 
 import { FL, FW } from './fieldsize.js';
 

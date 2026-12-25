@@ -191,7 +191,7 @@ export const SET_TEXT = Object.freeze({
   'set.desc.shake': '강슛과 타격 때 화면이 흔들리는 정도입니다',
   'set.desc.reduceFlash': '켜면 화면 전체가 번쩍이는 효과가 약해집니다',
   'set.desc.introVideo': '타이틀 앞에 나오는 짧은 영상입니다',
-  'set.desc.vol.music': '메뉴와 경기에 흐르는 음악의 크기입니다',
+  'set.desc.vol.music': '메뉴와 구단 화면에 흐르는 음악의 크기입니다. 경기 중에는 음악이 나오지 않습니다',
   'set.desc.vol.sfx': '공, 타격, 단추 소리의 크기입니다',
   'set.desc.vol.crowd': '관중의 응원과 함성의 크기입니다',
   'set.desc.vol.voice': '영웅과 선수의 목소리, 장내 해설의 크기입니다',

@@ -117,6 +117,7 @@ async function runFlow(ctx, my, arg) {
   else intent = await ctx.ui.flow(startScreen(ctx, arg));
   while (my === token && intent) {
     if (intent.type === 'match') {
+      ctx.bus.emit('match', { phase: 'prepare', intent });       // 시작을 누른 때부터 화면의 노래가 잦아든다 (audio/index.js). 타이틀의 시연은 알리지 않는다: 노래가 이어진다
       await prepareMatch(ctx);
       if (my !== token) return null;
       const summary = await ctx.scenes.go('match', intent);

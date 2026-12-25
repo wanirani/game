@@ -157,7 +157,7 @@ export const BALANCE_FEEL = {
     voiceCap: { low: 24, mid: 32, high: 40, ultra: 40 }, // 동시 소리 상한 (화질 등급별). 넘치면 C → B 의 오래된 것부터 끊고 A · S 는 끊지 않는다
     stealUnder: { strike: 'hit_heavy', slide: 'hit_mid', barge: 'hit_heavy', special: 'hit_heavy' }, stealUnderDb: { strike: 0, slide: -4, barge: -4, special: -4 }, // 뺏는 소리 밑에 까는 타격음: 서서 뺏기는 몸의 타격이 약한 등급(jab)이라 슬라이딩 · 어깨치기만큼 묵직하게 채운다
     smallAfterBig: { db: -6, sec: 0.15 }, // 큰 순간(A · S) 뒤 이 시간 동안 C 등급 소리를 낮춘다
-    duck: { B: [-3, 0.2], A: [-6, 0.4], S: [-12, 1.8], clash: [-8, 1.2] }, // 음악 덕킹 [dB, 초] (F-32)
+    duck: { B: [-3, 0.2], A: [-6, 0.4], S: [-12, 1.8], clash: [-8, 1.2] }, // 음악 덕킹 [dB, 초] (F-32). 경기에는 노래가 없어 타이틀의 시연에서만 들린다
     // 큰 타격 바로 앞의 숨: 필살기가 나가는 순간 · 격돌의 끝 · 퍼펙트 슛의 발이 닿기 ticks 틱 앞에서 음악과 관중이 db 만큼 꺼졌다가, 타격 뒤 hold 초에 돌아온다
     hush: { db: -9, ticks: 6, hold: 0.06 },
     swingGain: 1.9, // 헛돌아도 들리는 바람 소리 (타격보다는 작게)
@@ -193,9 +193,10 @@ export const BALANCE_FEEL = {
     kbBoost: 1.2, kbFrom: 'B', // 키보드 대체: 진동이 없는 기기에서 이 등급부터 줌 펀치 · 카메라 킥에 곱할 배율 (haptics.js keyboardBoost — 그림 쪽이 읽는다)
   },
   musicFx: {
-    stingerDb: -8, // 스팅어 크기 (음악 버스 위, 덕킹을 타지 않는다)
-    late: { from: 60, tempoFrom: 30, tempoUp: 0.06, maxDiff: 1, clapHz: 2 }, // 마지막 N초(점수 차 ≤ maxDiff): 타악 층 + 관중 박수, tempoFrom 초부터 빠르기 +6%
-    heartbeatDb: -14, // 골든골: 음악 아래 깔리는 심장 박동
+    stingerDb: -8, // 스팅어 크기 (효과음 버스 위, 덕킹을 타지 않는다)
+    late: { from: 60, maxDiff: 1, clapHz: 2 }, // 마지막 N초(점수 차 ≤ maxDiff): 관중의 박자 박수
+    heartbeatDb: -14, // 골든골 · 마지막 10초: 심장 박동
+    drumDb: -1, // 그 박동에 얹는 낮은 북 (경기에는 노래가 없다: 긴장은 북과 관중이 준다)
   },
   // ── 필살기 컷인의 그림 (F-02 의 보여 주는 쪽 — src/ui/cutin_frame.js). 정지 길이는 sim 의 special.cutin 이 정하고, 여기는 그 안에서 어떻게 보일지다 ──
   // 갈래: big(슛 · 세이브의 큰 띠) · ult(궁극기: 띠 둘 + 화면 가득 붓 제목) · clash(필살 세이브가 필살 슛을 맞는 갈라진 화면)

@@ -36,11 +36,12 @@ import careerStyle from './screens/career_style.js';
 import careerSeasonEnd from './screens/career_season_end.js';
 import careerSign from './screens/career_sign.js';
 import careerNews from './screens/career_news.js';
-import { ask, codeScreen, briefLine, slotMenu, takeIn } from './screens/career_save.js';
+import { ask, briefLine, slotMenu, keepFile, loadFile, loaded } from './screens/career_save.js';
+import { askHost } from './screens/career_file.js';
 
 const idOf = (slot) => 'career.' + slot;
 const BAK_EVERY = 3;                               // 이만큼 경기를 할 때마다 사본(.bak)을 새로 남긴다. 저장이 깨져도 잃는 것은 많아야 세 경기다
-const envs = new WeakMap();                        // ctx → 이 실행의 도전 모드 { store, slot, state, live, askAuto(빠른 시작한 선수에게 자동 배분을 한 번 물어볼 참) }
+const envs = new WeakMap();                        // ctx → 이 실행의 도전 모드 { box, store, slot, state, live, askAuto(빠른 시작한 선수에게 자동 배분을 한 번 물어볼 참), told(저장되지 않는 곳임을 알렸다) }
 
 /** 화면을 그리기 전에 필요한 것을 모두 받는다. 두 번째부터는 바로 돌아온다 */
 async function open(ui) {
@@ -49,10 +50,13 @@ async function open(ui) {
   addText(TEXT_LOOK);
   addText(TEXT_MISSIONS);
   await Promise.all([loadSheets('menu'), loadSheets('career')]);
+  askHost();                                             // 저장 파일을 내줄 수 있는지 뒤에서 물어 둔다
   let env = envs.get(ui.ctx);
   if (!env) {
-    const { store } = await gameStore(ui.ctx);
-    env = { store, slot: 0, state: null, live: false, askAuto: false };
+    const box = await gameStore(ui.ctx);
+    const { store } = box;
+    for (const c of box.carried.splice(0)) toast(ui, t(c.full ? 'career.save.carry.full' : 'career.save.in.done', c), c.full ? 'bad' : 'good');      // 파일에 담아 온 저장
+    env = { box, store, slot: 0, state: null, live: false, askAuto: false, told: false };
     store.on('status', (s, info) => { if (env.live && !(info && info.read)) saveSign(ui, s); });      // 읽기만 하다 막힌 것은 저장 실패가 아니다: 그 칸이 스스로 알린다
     envs.set(ui.ctx, env);
   }
@@ -83,15 +87,17 @@ async function trouble(ui, env, id, r, retry) {
     if (['unread', 'match', 'id', 'json'].includes(err)) { console.warn('[hk:ui] 저장 순서가 어긋남:', id, err); return { ok: false }; }
     if (err === 'newer') { await ask(ui, { title: t('career.save.newer'), body: '', rows: [['ok', 'common.ok']], back: 'ok' }); return { ok: false }; }
     const broken = err === 'broken' || err === 'migrate';
-    const code = env.store.exportText(id);
-    const rows = broken ? [['in', 'career.save.in', true], ['clear', 'career.save.clear']] : [['retry', 'career.save.retry', true]];
-    if (code) rows.push(['code', 'career.save.code']);
+    const mine = retry.write ? env.state : null;                       // 쓰지 못한 것이 있으면 그것까지 파일에 담는다
+    const rows = broken ? [['in', 'career.load.title', true], ['clear', 'career.save.clear']] : [['retry', 'career.save.retry', true]];
+    if (mine || env.store.exportText(id)) rows.push(['keep', 'career.keep.file']);
     if (!broken && (err === 'timeout' || err === 'read')) rows.push(['local', 'career.save.local']);
     rows.push(['later', 'career.save.later']);
     const v = await ask(ui, { title: t('career.save.' + (broken ? 'broken' : ['space', 'nolocal', 'read', 'write'].includes(err) ? err : retry.write ? 'write' : 'read')), body: '', rows, back: 'later' });
-    if (v === 'code') { await codeScreen(ui, code); continue; }
+    const n = Number(id.slice(-1));
+    if (v === 'keep') { await keepFile(ui, env.box, { slot: n, doc: mine, err }); continue; }
     if (v === 'in') {
-      if (await takeIn(ui, env.store, Number(id.slice(-1)))) { const got = await env.store.read(id); if (got.ok) return { ok: true, doc: got.doc || null }; r = got; }
+      const x = await loadFile(ui, env.box, { slot: n });
+      if (x && x.n === n) { const got = await env.store.read(id); if (got.ok) return { ok: true, doc: got.doc || null }; r = got; }
       continue;
     }
     if (v === 'clear') {
@@ -191,6 +197,7 @@ async function play(ui, env, at, then = null) {
       else if (v === 'end') at = 'end';
       else if (v === 'options') await options(ui, env);
       else if (v === 'style') await style(ui, env);
+      else if (v === 'keep') await keepFile(ui, env.box, { slot: env.slot, doc: env.state });
       else if (v === 'news') await careerNews(ui, { article: st.news[st.news.length - 1], me: st.me, view: true });      // 가장 새 기사 (지난 것은 리그 탭에 모여 있다)
       else if (tab(v)) at = tab(v);
       else return null;
@@ -273,6 +280,7 @@ async function play(ui, env, at, then = null) {
 export async function runCareer(ui, { seed = null } = {}) {
   const env = await open(ui);
   for (;;) {
+    if (loaded.slot) { env.slot = loaded.slot; loaded.slot = 0; }     // 방금 불러온 선수에 선다
     placeAt(ui, env, null);
     const seen = await env.store.survey({ quick: true });     // 온전한 요약이 있으면 그것으로, 없거나 이상하면 문서를 직접 보고 그린다: 요약이 사라졌어도 선수는 그대로 있다
     const slots = {}, bad = {};
@@ -282,10 +290,12 @@ export async function runCareer(ui, { seed = null } = {}) {
       if (!sum && err) bad[n] = err;
     }
     const first = [1, 2, 3].filter((n) => slots[n]).sort((a, b) => (slots[b].updatedAt || 0) - (slots[a].updatedAt || 0))[0] || [1, 2, 3].find((n) => bad[n]) || 1;      // 마지막에 뛴 선수
-    const v = await careerSlots(ui, { slots, bad, more: Object.values(slots).some(Boolean) ? env.store.survey() : null, backend: env.store.backend, focus: env.slot || first });      // 등 번호는 요약에 없어 문서에서 뒤따라 온다
+    const v = await careerSlots(ui, { slots, bad, more: Object.values(slots).some(Boolean) ? env.store.survey() : null, backend: env.store.backend, focus: env.slot || first, last: env.store.savedAt() || (slots[first] ? slots[first].updatedAt : 0) });      // 등 번호는 요약에 없어 문서에서 뒤따라 온다
     if (!v || v.act === 'back') { leave(ui, env); return null; }
     let at = 'hub';
-    if (v.act === 'more') { env.slot = v.slot; await slotMenu(ui, env.store, v.slot); continue; }
+    if (v.act === 'more') { env.slot = v.slot; await slotMenu(ui, env.box, v.slot); continue; }
+    if (v.act === 'keep') { await keepFile(ui, env.box); continue; }
+    if (v.act === 'load') { const r = await loadFile(ui, env.box, { slot: v.slot }); if (r && r.n) env.slot = r.n; else if (v.slot) env.slot = v.slot; continue; }
     let act = v.act;
     if (act === 'new') {
       const made = await create(ui, env, v.slot, seed);
@@ -312,6 +322,13 @@ async function autoAsk(ui, env) {
   return r.ok;
 }
 
+/** 저장되지 않는 곳에서 첫 경기를 마쳤다: 한 번만, 바로 파일을 받을 수 있게 알린다 */
+async function tellTemp(ui, env) {
+  env.told = true;
+  const v = await ask(ui, { title: t('career.memory.title'), body: t('career.memory.body'), rows: [['keep', 'career.keep.title', true], ['later', 'career.save.later']], back: 'later' });
+  if (v === 'keep') await keepFile(ui, env.box, { slot: env.slot, doc: env.state });
+}
+
 /** 도전 모드의 경기가 끝난 뒤 (flow.afterMatch) → Intent. toMenu = 도전 모드를 떠날 때 가는 곳 */
 export async function afterCareer(ui, summary, intent, toMenu = () => runFlow(ui, 'menu')) {
   const env = await open(ui);
@@ -328,6 +345,7 @@ export async function afterCareer(ui, summary, intent, toMenu = () => runFlow(ui
         for (const n of r.report.notes) if (n.vars && n.vars.attr) n.vars.attr = attrName(n.vars.attr);
         placeAt(ui, env, 'result', { W: 'win', D: 'draw' }[r.report.res] || 'loss');
         const v = await careerPost(ui, { state: env.state, report: r.report });
+        if (env.store.backend === 'memory' && !env.told) await tellTemp(ui, env);
         const on = r.report.ended ? 'end' : 'pre';
         if (v === 'news') await careerNews(ui, { article: env.state.news.findLast((a) => a.kind === 'special') || env.state.news[env.state.news.length - 1], me: env.state.me, next: r.report.ended ? 'career.hub.toEnd' : 'career.post.next' });      // 스페셜 미션의 기사
         at = v === 'news' ? on : v === 'next' ? 'pre' : v === 'end' ? 'end' : v === 'spend' ? 'player' : 'hub';

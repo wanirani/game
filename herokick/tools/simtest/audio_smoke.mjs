@@ -9,7 +9,8 @@
 //   4. 공개 API 전부 (play 모든 이름, music 모든 곡, ambience, duck, 음량, 음소거, suspend · resume, load(파일), dispose)
 //   5. 소리 파일 (files.js): 타이틀이 뜨기 전에는 받지 않는다 · 메뉴 곡의 넘겨주기 · 경기가 파일을 기다리지 않는다 · 녹음 대사 40줄과 자막 알림 · 놓아주기
 //   6. V8 의 정밀 덮기로 src/audio/index.js · matchfx.js · files.js 의 처리 함수 안에 한 번도 돌지 않은 블록이 없는지 본다
-// 그리고: 음악이 골든골 · 승리 · 패배로 바뀌고 승리 뒤 메뉴 곡으로 이어지는지, 소리 층이 경기 상태를 바꾸지 않는지(hashMatch).
+//   7. 경기에는 노래가 없다: 모든 방식 · 모든 때(준비 · 전반 · 하프타임 · 후반 · 종료 · 골든골)와 모든 손짓에서 원하는 곡도, 울리는 곡도, 음악 버스에 이어진 소리도 없는지
+// 그리고: 경기가 끝나면 승리 · 패배의 곡이 나오고 그 뒤 메뉴 곡으로 이어지는지, 소리 층이 경기 상태를 바꾸지 않는지(hashMatch).
 
 import { Session } from 'node:inspector/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -572,8 +573,7 @@ await guard('진짜 경기', async () => {
   ctx.bus.emit('match', { phase: 'end', match: m, summary: {} });
   note();
   notes.push(`진짜 경기: ${ticks} 틱, 끝 ${m.score.join(':')}, 기간 ${m.period}, 사건 종류 ${realTypes.size}, 곡 차례 ${musicSeen.join(' > ')}`);
-  if (m.period === 3 && !musicSeen.includes('golden')) fail('골든골에 들어갔는데 음악이 golden 으로 바뀌지 않음');
-  if (!musicSeen.includes('victory') && !musicSeen.includes('defeat')) fail('경기가 끝났는데 승리 · 패배 곡이 나오지 않음');
+  if (!/^menu,null,(victory|defeat),menu$/.test(musicSeen.map(String).join())) fail('곡의 차례가 메뉴 곡 → (경기: 없음) → 승리 · 패배 → 메뉴 곡이 아님: ' + musicSeen.map(String).join(' > '));
   if (musicSeen[musicSeen.length - 1] !== 'menu') fail('승리 곡 뒤 메뉴 곡으로 이어지지 않음 (마지막 ' + musicSeen[musicSeen.length - 1] + ')');
   audio.dispose();
 });
@@ -596,17 +596,29 @@ await guard('결과 곡', async () => {
     if (audio.info().music.id !== 'menu') fail(want + ' 뒤 menu 로 이어지지 않음: ' + audio.info().music.id);
     audio.dispose();
   }
-  // 골든골 단계와 마지막 10초
-  const audio = new AudioSys(makeCtx());
+  // 골든골과 마지막 10초의 긴장: 노래 대신 심장 박동과 낮은 북 (점수 차가 크면 마지막 10초는 조용하다)
+  const audio = new AudioSys(makeCtx()), beats = [];
   await audio.unlock();
-  audio.begin(matchAI);
-  audio.onEvent({ type: 'clock', kind: 'count', secondsLeft: 3 }, matchAI);
-  if (!(audio.info().music.urgency > 0.5)) fail('마지막 10초에 다급함이 오르지 않음');
-  audio.onEvent({ type: 'golden', stage: 0 }, matchAI);
-  if (audio.info().music.id !== 'golden') fail('golden stage 0 → golden 곡이 아님');
-  audio.onEvent({ type: 'golden', stage: 3 }, matchAI);
-  audio.ac.advance(1); pumpTimers(); audio.ac.advance(1); pumpTimers();
-  if (!(audio.info().music.tempo > 1.01)) fail('골든골 3단계에 빠르기가 오르지 않음 (' + audio.info().music.tempo + ')');
+  const thump = audio._thump;
+  audio._thump = function (t, g, drum) { beats.push([t, drum || 0]); return thump.call(this, t, g, drum); };
+  const run = (sec) => { for (let i = 0; i < sec * 25; i++) { audio.ac.advance(0.04); pumpTimers(); } };
+  const lm = { ...matchAI, clock: { ...matchAI.clock }, period: 2, phase: 'play' };
+  audio.begin(lm);
+  lm.score = [3, 0];
+  audio.onEvent({ type: 'clock', kind: 'count', secondsLeft: 9 }, lm);
+  if (beats.length) fail('점수 차가 큰데 마지막 10초의 북이 남');
+  lm.score = [1, 1];
+  for (const s of [9, 3]) audio.onEvent({ type: 'clock', kind: 'count', secondsLeft: s }, lm);
+  if (beats.length !== 2 || !(beats[1][1] > beats[0][1] && beats[0][1] > 0)) fail('마지막 10초에 북이 다가오지 않음: ' + JSON.stringify(beats));
+  beats.length = 0;
+  lm.period = 3;
+  audio.onEvent({ type: 'golden', stage: 0 }, lm);
+  run(6);
+  const slow = beats.length;
+  audio.onEvent({ type: 'golden', stage: 3 }, lm);
+  run(6);
+  if (!(slow >= 5) || !(beats.length - slow > slow) || !beats.every((b) => b[1] > 0)) fail('골든골의 심장 박동과 북이 단계마다 빨라지지 않음: ' + slow + ' → ' + (beats.length - slow));
+  if (audio.info().music.id || audio.info().want.music) fail('골든골에 노래가 나옴: ' + JSON.stringify(audio.info().music));
   audio.dispose();
 });
 
@@ -642,7 +654,7 @@ await guard('공개 API', async () => {
   if (audio.info().music.id !== 'menu') fail('victory(파일) 뒤 menu 로 이어지지 않음: ' + audio.info().music.id);
   audio.music('match_c');
   await new Promise((r) => setTimeout(r, 0));
-  audio.music('golden');     // 파일로 도는 경기 곡에 골든골 파일이 없다: 빠르게
+  audio.music('golden');     // 소리 시험 화면: 파일로 도는 곡에 골든골 파일이 없으면 빠르게
   for (const id of ['stadium', 'village', 'waves', 'space', 'wind_cold', 'lava', 'court', 'desert_wind', 'nope', null]) audio.ambience(id);
   for (const key of ANNOUNCER_KEYS) { audio.announce(key, { force: true }); audio.ac.advance(0.3); }
   audio.announce('no_such_key');
@@ -906,20 +918,18 @@ await guard('타격감 소리', async () => {
   audio.sync(shape(rm, { ball: null }), 1, {});
   if (!seen.includes('result:nearMiss') || !seen.includes('result:settle')) fail("bus 'crowd:react' 에 결과가 다 나가지 않음");
 
-  // 막판 (F-19): 마지막 60초 타악 층 + 박수, 마지막 30초 빠르기 +6%. 스팅어 (F-32)
+  // 막판 (F-19): 마지막 60초 박자 박수. 스팅어 (F-32)
   const lm = shape(m0, { phase: 'play', period: 2 });
   lm.score = [1, 1];
   const left = (sec) => { lm.clock.limit = 6000; lm.clock.ticks = 6000 - sec * 60; audio.sync(lm, 1, {}); for (let i = 0; i < 30; i++) { audio.ac.advance(0.1); pumpTimers(); } return audio.info(); };
   if (left(90).late !== 0) fail('90초 남았는데 막판');
-  if (left(50).late !== 1 || !(audio.info().music.intensity >= 0.8)) fail('마지막 60초에 타악 층이 붙지 않음');
-  if (left(20).late !== 2 || !(audio.info().music.tempo > 1.04)) fail('마지막 30초에 빠르기가 오르지 않음 (' + audio.info().music.tempo + ')');
+  if (left(50).late !== 1) fail('마지막 60초가 막판이 아님');
   lm.score = [3, 0];
-  if (left(20).late !== 0 || audio.info().music.tempo > 1.02) fail('점수 차가 큰데 막판');
+  if (left(20).late !== 0) fail('점수 차가 큰데 막판');
   lm.score = [1, 1];
   left(20);
   audio.onEvent({ type: 'clock', kind: 'count', secondsLeft: 9 }, lm);
   for (let i = 0; i < 30; i++) { audio.ac.advance(0.1); pumpTimers(); }
-  if (!(audio.info().music.tempo > 1.04)) fail('마지막 10초 초입에 빠르기가 도로 떨어짐');
   audio.onEvent({ type: 'whistle', kind: 'full' }, lm);
   for (const id of STINGER_IDS) { if (!(audio.stinger(id) > 0)) fail('스팅어 ' + id + ' 가 나지 않음'); audio.ac.advance(1.3); }
   if (audio.stinger('no_such_stinger') !== -1) fail('모르는 스팅어가 −1 이 아님');
@@ -1016,23 +1026,28 @@ await guard('소리 파일', async () => {
   if (!doors.length) fail('소리가 풀린 뒤 파일을 받지 않음');
   await audio.load(info);                                  // 파일이 하나도 오지 않아도 load 는 끝난다 (여기까지 왔으면 기다리지 않은 것)
   if (!FIRST_SFX.test(order[1] || '')) fail('먼저 받는 것이 타격 · 필살기 소리가 아님: ' + order.slice(0, 5).join());
-  audio.begin(m0);
   const v0 = audio.play('hit_heavy', { tier: 'B', power: 0.9 });
   if (!v0 || v0.file) fail('파일이 오기 전의 타격음이 합성이 아님');
   for (let i = 0; i < 12; i++) { audio.ac.advance(0.1); pumpTimers(); }
-  if (audio.info().music.source !== 'synth') fail('파일을 기다리는 동안 경기 합성 곡이 울리지 않음');
+  if (audio.info().music.source !== 'synth') fail('파일을 기다리는 동안 메뉴의 합성 곡이 울리지 않음');
   const synthRun = audio.tracks.cur;
+  doors.splice(doors.findIndex((d) => d.p.endsWith('/menu.mp3')), 1)[0].open();
+  await settle();
+  if (audio.tracks.cur === synthRun || !audio.tracks.cur.src) fail('메뉴 곡이 파일로 넘어가지 않음');
+  audio.ac.advance(1); pumpTimers();
+  audio.tracks.setUrgency(1); audio.tracks.setTempo(1.06);
+  for (let i = 0; i < 100; i++) { audio.ac.advance(0.04); pumpTimers(); }
+  if (Math.abs(audio.tracks.cur.src.playbackRate.value - 1.06) > 0.01) fail('빠르기가 파일 곡에 걸리지 않음: ' + audio.tracks.cur.src.playbackRate.value);
+  audio.tracks.setUrgency(0); audio.tracks.setTempo(1);
+  audio.begin(m0);
   for (let i = 0; i < 400 && doors.length; i++) { doors.shift().open(); await settle(); }
-  if (most > 6) fail('한꺼번에 받는 파일이 여섯(네 줄 + 메뉴 곡 + 경기 곡)보다 많음: ' + most);
-  if (audio.tracks.cur === synthRun || !audio.tracks.cur.src) fail('경기 곡이 파일로 넘어가지 않음');
-  for (const p of listed) if (!order.includes(p) && !/music\/(menu|match_b)/.test(p)) fail('받지 않은 파일: ' + p);
+  if (most > 5) fail('한꺼번에 받는 파일이 다섯(네 줄 + 메뉴 곡)보다 많음: ' + most);
+  if (order.some((p) => /music\/(match_|golden)/.test(p))) fail('경기에 나오지 않는 노래를 받음: ' + order.filter((p) => /music\//.test(p)).join());
+  if (audio._files.has('audio/music/menu.mp3')) fail('경기가 시작됐는데 메뉴 곡을 놓지 않음 (메모리)');
+  for (const p of listed) if (!order.includes(p) && !/music\/(match_|golden)/.test(p)) fail('받지 않은 파일: ' + p);
   if (new Set(order).size !== order.length) fail('같은 파일을 두 번 받음');
   audio.ac.advance(1); pumpTimers();
   for (const [n, o] of [['cutin_in', { ui: true, beat: 0.11 }], ['cutin_ult', { ui: true, beat: 0.6 }], ['shot_half', { power: 0.2, body: 1.2, low: 1 }], ['kick_soft', { power: NaN }]]) { const v = audio.play(n, o); if (!v || !v.file) fail('파일 효과음이 나지 않음: ' + n); }
-  audio.tracks.setUrgency(1); audio.tracks.setTempo(1.06);
-  for (let i = 0; i < 100; i++) { audio.ac.advance(0.04); pumpTimers(); }
-  if (Math.abs(audio.tracks.cur.src.playbackRate.value - 1.06) > 0.01) fail('막판의 빠르기가 파일 곡에 걸리지 않음: ' + audio.tracks.cur.src.playbackRate.value);
-  audio.tracks.setUrgency(0); audio.tracks.setTempo(1);
   const v1 = audio.play('hit_heavy', { tier: 'B', power: 0.9 });
   if (!v1 || !v1.file) fail('파일이 온 뒤의 타격음이 파일이 아님');
   if (!(v1.end - audio.ac.currentTime < 1.2)) fail('파일 타격음의 끝 시각이 이상함');
@@ -1074,8 +1089,10 @@ await guard('소리 파일', async () => {
   audio.begin(shape(m0, { period: 2, phase: 'play', clock: { ...m0.clock, limit: 1200, ticks: 100 }, tick: 100 }));
   audio.sync(shape(m0, { period: 2, phase: 'play', clock: { ...m0.clock, limit: 1200, ticks: 110 }, tick: 110 }), 1, {});
   while (doors.length) { doors.shift().open(); await settle(); }
-  if (!audio._files.get('audio/music/victory.mp3')) fail('막판에 끝 곡을 풀지 않음');
-  audio.music('victory');
+  if (!audio._files.get('audio/music/victory.mp3') || !audio._files.get('audio/music/defeat.mp3')) fail('막판에 끝난 뒤의 곡을 풀지 않음');
+  audio.music('match_a');
+  if (audio.info().music.id || audio.info().want.music) fail('경기 중에 부른 노래가 나옴');
+  audio.onEvent({ type: 'matchEnd', winner: 0, score: [1, 0], golden: false, judged: false, mvp: 2 }, m0);
   await settle();
   if (audio.info().music.source !== 'file') fail('승리 곡이 파일이 아님');
   // 합성으로 시작한 곡에 파일이 늦게: 도는 곡은 줄에서 넘겨받고, 표에 없는 곡도 되고, 한 번 도는 곡은 도중에 바꾸지 않는다
@@ -1087,7 +1104,7 @@ await guard('소리 파일', async () => {
     while (doors.length) { doors.shift().open(); await settle(); }
     if ((audio.tracks.cur !== was) !== swap) fail('늦게 온 파일의 넘겨주기가 틀림: ' + id);
   }
-  if (audio._files.has('audio/music/match_a.mp3')) fail('지난 곡을 놓지 않음 (메모리)');
+  if (audio._files.has('audio/music/match_b.mp3')) fail('지난 곡을 놓지 않음 (메모리)');
   audio.end();
   // 다른 나라의 경기: 지난 영웅의 녹음을 놓고, 목소리는 합성 — 자막 알림도 음악 낮추기도 없다
   audio.ac.advance(20); pumpTimers();
@@ -1180,13 +1197,21 @@ await guard('소리 묶음', async () => {
 
 // ── 8. 응원석과 동네의 노래 (stands.js · calls.js · files.js 의 구장마다의 목록, ARCHITECTURE 13.7절) ───────────────
 
-await guard('응원석', async () => {
+/** 도전 모드의 경기 하나 (그 리그와 관중 수의 응원석) → { m, context } */
+const [CS, CT, CM] = await Promise.all(['state', 'transfer', 'match'].map((x) => import(pathToFileURL(path.join(ROOT, `src/career/${x}.js`)).href)));
+function career(tier, crowd, seed, half = 30) {
+  const d = CS.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON';
+  const it = JSON.parse(JSON.stringify(CM.kickoff(CT.joinClub(CS.createCareer(d, 'smoke' + seed), 'kr6_mangwon').state).intent));
+  it.context.venue.tier = tier; it.context.venue.crowd = crowd;
+  return { m: sim.createMatch({ ...it.config, humans: [{ team: 0, device: 'touch' }], halfSeconds: half, headless: true }), context: it.context };
+}
+
+/** 진짜 목록과 묶음의 표로 소리 파일을 모두 받는 소리 층 (풀이만 가짜) */
+async function fullAudio() {
   const fs = await import('node:fs');
   const table = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/audio/packs.json'), 'utf8'));
   const all = Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/manifest.json'), 'utf8')).files).filter((p) => p.startsWith('audio/'));
   const names = Object.keys(table.packs);
-  const { getPitch } = await import(pathToFileURL(path.join(ROOT, 'src/data/index.js')).href);
-  const [CS, CT, CM] = await Promise.all(['state', 'transfer', 'match'].map((x) => import(pathToFileURL(path.join(ROOT, `src/career/${x}.js`)).href)));
   const RATE = 8000;                                 // 가짜 풀이의 표본율: 자리만 보면 된다
   const ctx = makeCtx({ listed: new Set(all) });
   const got = [];
@@ -1204,12 +1229,12 @@ await guard('응원석', async () => {
   audio.ac.decodeAudioData = decode;
   globalThis.OfflineAudioContext = class { decodeAudioData(raw) { return decode(raw); } };      // 낮은 표본율로 푸는 곳 (files.js _decoder)
   const settle = async () => { for (let k = 0; k < 800; k++) { for (let i = 0; i < 40; i++) await Promise.resolve(); await new Promise((r) => setTimeout(r, 0)); if (k > 3 && !(audio._lanes > 0) && !audio._todo.length) return; } fail('응원석의 소리 받기가 끝나지 않음'); };
-  const career = (tier, crowd, seed) => {
-    const d = CS.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON';
-    const it = JSON.parse(JSON.stringify(CM.kickoff(CT.joinClub(CS.createCareer(d, 'smoke' + seed), 'kr6_mangwon').state).intent));
-    it.context.venue.tier = tier; it.context.venue.crowd = crowd;
-    return { m: sim.createMatch({ ...it.config, humans: [{ team: 0, device: 'touch' }], halfSeconds: 30, headless: true }), context: it.context };
-  };
+  return { audio, ctx, got, table, names, decode, settle };
+}
+
+await guard('응원석', async () => {
+  const { getPitch } = await import(pathToFileURL(path.join(ROOT, 'src/data/index.js')).href);
+  const { audio, ctx, got, table, names, decode, settle } = await fullAudio();
   const hero = (seed) => ({ m: sim.createMatch({ home: 'kor', away: 'fra', pitch: 'grass', seed, headless: true, humans: [], halfSeconds: 30 }), context: null });
   const play = async ({ m, context }, late) => {
     got.length = 0;
@@ -1238,12 +1263,13 @@ await guard('응원석', async () => {
     return { st, tracks, songs: [...songs], got: got.slice(), last: audio.info().music.id, calls, hard };
   };
   const doubled = (r) => r.got.filter((p, i, a) => names.includes(p) && a.indexOf(p) !== i);      // 묶음은 한 번만 (낱개의 바이트는 assets 가 갖고 있어 다시 물어도 받지 않는다)
-  // 동네: 트로트가 처음부터 끝까지. 위 리그의 소리와 전투 음악 · 골든골 곡은 받지 않는다
+  // 동네: 트로트는 구단 화면의 것이다. 경기에는 노래가 없고, 위 리그의 소리와 전투 음악 · 골든골 곡은 받지 않는다
   ctx.bus.emit('audio:place', { place: 'hub', tier: 0 });
   if (audio.info().music.id !== 'town') fail('동네 구단 화면의 곡이 트로트가 아님: ' + audio.info().music.id);
   const a = await play(career(0, 18, 3));
   if (!a.st || !a.st.live || a.st.said < 8) fail('동네 경기에서 이웃이 말하지 않음: ' + JSON.stringify(a.st));
-  if (a.tracks.join() !== 'yard') fail('동네 경기의 곡이 스피커의 트로트 하나가 아님: ' + a.tracks.join());
+  if (a.tracks.map(String).join() !== 'null') fail('동네 경기에 노래가 나옴: ' + a.tracks.map(String).join());
+  if (!audio._files.get('audio/music/town.mp3')) fail('동네 경기의 막판에 기록 화면의 트로트를 풀어 두지 않음');
   if (a.got.some((p) => /crowd_|support|song_|voice_|golden|match_|victory|defeat|town_b/.test(p))) fail('동네 경기가 쓰지 않는 파일을 받음: ' + a.got.filter((p) => /crowd_|support|song_|voice_|golden|match_|victory|defeat|town_b/.test(p)).join());
   if (doubled(a).length) fail('같은 파일을 두 번 받음: ' + doubled(a).join());
   // 선수들의 부름: 센 타격 뒤 0.3초에는 시작하지 않고, 서로 3초 넘게 떨어지고, 같은 녹음은 30초에 한 번
@@ -1287,29 +1313,26 @@ await guard('응원석', async () => {
   ctx.bus.emit('audio:place', { place: 'result', tier: 0, result: 'win' });
   await wait(1);
   if (audio.info().music.id !== 'town_b') fail('둘째 노래를 받아 둔 뒤에 이긴 날의 곡이 그것이 아님: ' + audio.info().music.id);
-  // 둘째 판: 후반은 둘째 트로트. 받아 둔 것은 다시 받지 않는다. 소리가 경기보다 늦게 와도 된다
+  // 둘째 판: 받아 둔 것은 다시 받지 않는다. 소리가 경기보다 늦게 와도 된다
   const b = await play(career(0, 18, 5), true);
   callRules(b, '동네 둘째 판');
-  if (b.tracks.at(-1) !== 'yard_b') fail('둘째 트로트를 받아 둔 뒤의 후반이 yard_b 가 아님: ' + b.tracks.join());
+  if (b.tracks.map(String).join() !== 'null') fail('동네의 둘째 판에 노래가 나옴: ' + b.tracks.map(String).join());
   audio.end();
-  // 노래가 아주 늦게 온다: 6초 뒤에는 합성 곡이 먼저 나오고, 파일이 오면 줄에서 스피커로 넘겨받는다
+  // 구단 화면의 노래가 아주 늦게 온다: 6초 뒤에는 합성 곡이 먼저 나오고, 파일이 오면 줄에서 넘겨받는다
   {
-    const { m, context } = career(0, 18, 7), was = ctx.assets.buffer;
+    const was = ctx.assets.buffer;
     let open = null;
-    await audio.load({ heroIds: [], specials: [], pitch: getPitch(m.cfg.pitch), context });
-    await settle();
-    audio._files.delete('audio/music/town.mp3#lo'); audio._here.delete('audio/music/town.mp3');
+    audio._files.delete('audio/music/town.mp3'); audio._here.delete('audio/music/town.mp3');
     ctx.assets.buffer = (p) => new Promise((ok) => { open = () => ok(new ArrayBuffer(6400)); void p; });
-    audio.begin(m);
+    ctx.bus.emit('audio:place', { place: 'hub', tier: 0 });
     const run = (sec) => { for (let i = 0; i < sec * 25; i++) { audio.ac.advance(0.04); pumpTimers(); } };
     run(8);
     if (audio.info().music.source !== 'synth') fail('늦는 트로트 대신 합성 곡이 나오지 않음: ' + JSON.stringify(audio.info().music));
     open();
     for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
     run(4);
-    if (audio.info().music.source !== 'file' || !audio.tracks.cur.gain.outs.includes(audio.tracks.side.yard)) fail('늦게 온 트로트가 스피커로 넘어가지 않음');
+    if (audio.info().music.source !== 'file') fail('늦게 온 트로트가 합성 곡을 넘겨받지 않음');
     ctx.assets.buffer = was;
-    audio.end();
   }
   // 열려 있는 두 리그의 메모리: 푼 소리의 합이 응원석이 생기기 전(동네 한 판 38.7 MB)보다 20 MB 넘게 늘지 않는다 (진짜 표본율과 길이로 센다)
   const SONG_SEC = { town: 76.19, town_b: 75.02 };
@@ -1318,7 +1341,7 @@ await guard('응원석', async () => {
     for (const [k, b] of audio._files) {
       if (!b) continue;
       const song = /^audio\/music\/(\w+)\.mp3(#lo)?$/.exec(k), pk = Object.keys(table.packs).find((q) => table.packs[q].items[k]);
-      if (song) sum += SONG_SEC[song[1]] ? SONG_SEC[song[1]] * (song[2] ? 22050 : 24000 * 2) * 4 : 0;
+      if (song) sum += SONG_SEC[song[1]] ? SONG_SEC[song[1]] * 24000 * 2 * 4 : 0;
       else if (pk) sum += (table.packs[pk].items[k][1] / table.rate) * (/crowd_|support|voice_ann/.test(pk) ? 24000 : /pack\/(town|town_more|calls|region|pa)\./.test(pk) ? 32000 : 48000) * 4;
     }
     return sum / 1048576;
@@ -1384,7 +1407,7 @@ await guard('응원석', async () => {
     audio.end();                                      // 끝까지 가지 않은 경기: 여운 없이 멎는다
     if (audio._tail) fail('그만둔 경기에 환호가 남음');
   }
-  // 브라우저가 소리를 닫아 버렸다: 다음 손짓에 새로 짓고, 하던 경기의 음악과 응원석을 잇는다
+  // 브라우저가 소리를 닫아 버렸다: 다음 손짓에 새로 짓고, 하던 경기의 응원석을 잇는다. 노래는 되살아나지 않는다
   {
     const { m, context } = career(0, 18, 11);
     await audio.load({ heroIds: [], specials: [], pitch: getPitch(m.cfg.pitch), context });
@@ -1397,7 +1420,7 @@ await guard('응원석', async () => {
     audio.ac.decodeAudioData = decode;
     if (audio.ac === old || !audio.unlocked) fail('닫힌 소리가 다음 손짓에 되살아나지 않음');
     for (let i = 0; i < 40; i++) { await Promise.resolve(); audio.ac.advance(0.05); pumpTimers(); }
-    if (audio.info().music.id !== 'yard' || !audio.stands || !audio.stands.live) fail('되살아난 소리에 하던 경기의 음악과 응원석이 없음: ' + JSON.stringify(audio.info().music));
+    if (audio.info().music.id || audio.tracks.runs.length || !audio.stands || !audio.stands.live) fail('되살아난 소리에 하던 경기의 응원석이 없거나 노래가 나옴: ' + JSON.stringify(audio.info().music));
     // 센 태클: 때린 소리가 앞, 같은 틱의 태클 소리는 물러선다. 공만 뺀 태클이면 중간 타격이 조금 물러선다
     const T = [{ type: 'tackle', by: 1, victim: 6, how: 'slide', result: 'clean', x: 0, z: 0 }, { type: 'steal', by: 1, from: 6, how: 'slide', x: 0, y: 0, z: 0, cls: 'tackle_clean' }], was = audio.play, out = [];
     audio.play = function (n, o) { out.push([n, o && o.gain, o && o.delay]); return was.call(this, n, o); };
@@ -1424,6 +1447,163 @@ await guard('응원석', async () => {
   notes.push(`응원석: 동네 한 판의 말 ${a.st.said}줄, 받은 파일 ${a.got.length}개 (${a.got.map((p) => p.split('/').pop().slice(0, -4)).join(' ')})`);
 });
 
+// ── 7. 경기에는 노래가 없다 (모든 방식 · 모든 때 · 모든 손짓) ───────────────────
+
+await guard('경기에는 노래가 없다', async () => {
+  const [T, P, D, { getPitch }] = await Promise.all(['src/ui/tournament.js', 'src/ui/practice.js', 'src/ui/dreamteam.js', 'src/data/index.js'].map((f) => import(pathToFileURL(path.join(ROOT, f)).href)));
+  // 노래의 파일은 모두 받을 수 있다: 막혀 있어서 조용한 것이지, 파일이 없어서 조용한 것이 아니다
+  const { audio, ctx, got, decode, settle } = await fullAudio();
+  const run = async (sec) => { for (let i = 0; i < sec * 25; i++) { audio.ac.advance(0.04); pumpTimers(); if (i % 5 === 0) await Promise.resolve(); } };
+  // 음악 버스에 이어진 소리가 시작하면 적어 둔다 (곡의 이름이 비어 있어도 들리는 것은 들리는 것이다)
+  const started = [], start = FakeSource.prototype.start;
+  FakeSource.prototype.start = function (t) { started.push(this); return start.call(this, t); };
+  const reaches = (n, to, seen = new Set()) => n === to || (!seen.has(n) && (seen.add(n), (n.outs || []).some((o) => reaches(o, to, seen))));
+  const onMusic = () => started.splice(0).filter((s) => audio.mix && reaches(s, audio.mix.input.music)).length;
+  let looks = 0;
+  const quiet = (where) => {
+    looks++;
+    const i = audio.info(), n = onMusic();
+    if (i.want.music || i.music.id || audio.tracks.runs.length || n) { fail(`${where}: 경기에 노래가 있음 (원하는 곡 ${i.want.music}, 울리는 곡 ${i.music.id}, 도는 줄 ${audio.tracks.runs.length}, 음악 버스의 소리 ${n})`); return false; }
+    return true;
+  };
+  const home = async (place) => { ctx.bus.emit('scene', { id: 'menu', phase: 'enter' }); ctx.bus.emit('audio:place', place); await run(3); const id = audio.info().music.id; if (!id || !audio.tracks.runs.length) fail('메뉴와 구단 화면에 노래가 없음: ' + JSON.stringify(place)); started.length = 0; return id; };
+  /** 메뉴에서 경기장의 첫 그림까지 */
+  const enter = async (name, { m, context }) => {
+    ctx.bus.emit('match', { phase: 'prepare', intent: {} });
+    const loading = audio.load({ heroIds: m.players.map((p) => p.heroId).filter(Boolean), specials: [], pitch: getPitch(m.cfg.pitch), context: context || null });
+    await run(1);
+    quiet(name + ' 준비');
+    await loading; await settle();
+    ctx.bus.emit('match', { phase: 'load', match: m });
+    audio.begin(m);
+    await run(0.2);
+    return quiet(name + ' 시작');
+  };
+  const quick = (over = {}) => ({ m: sim.createMatch({ home: 'kor', away: 'fra', pitch: 'grass', seed: 5, headless: true, humans: [{ team: 0, device: 'touch' }], halfSeconds: 10, ...over }) });
+  const ofIntent = (it) => ({ m: sim.createMatch({ ...it.config, headless: true, ...(it.config.practice ? {} : { halfSeconds: 10 }) }), context: it.context });
+  const WALK = [
+    ['빠른 대전', quick()], ['관전', quick({ humans: [], seed: 9 })], ['리그', quick({ mode: 'league' })], ['월드컵', quick({ mode: 'worldcup' })],
+    ['드림팀', quick({ home: D.toTeam(D.newDream(0, { base: 'gre' })), seed: 6 })],
+    ['컵 대회', ofIntent(T.cupIntent(T.createCup({ human: 'kor', seed: 3 }), { device: 'touch' }))],
+    ['연습 과제', ofIntent(P.drillIntent(P.DRILLS[0].id, { home: 'kor' }))], ['자유 연습', ofIntent(P.practiceIntent({ home: 'kor' }))],
+    ...[[0, 5], [0, 18], [1, 45], [2, 400], [3, 2500], [4, 8000], [5, 15000], [6, 40000]].map(([tier, crowd]) => [`도전 모드 ${tier}단계 ${crowd}명`, career(tier, crowd, 5 + tier, 10), tier]),
+  ];
+  const report = [];
+  for (const [name, one, tier] of WALK) {
+    const { m } = one, place = tier === undefined ? null : { place: 'hub', tier }, clock = !(m.cfg.practice && m.cfg.practice.noClock), seen = new Set();
+    const was = await home(place);
+    if ((tier <= 1 ? /^town/ : /^menu$/).test(was) === false) fail(name + ' 앞의 곡이 이상함: ' + was);
+    let ok = await enter(name, one), golden = 0, fed = !(tier === undefined || tier === 0 || tier === 5);
+    const feed = () => {                                                                                   // 지어낸 사건 모두: 어떤 일이 일어나도 (골든골이 있는 방식은 그때)
+      fed = true;
+      const g = m.period === 3 ? 3 : -1;
+      for (const [i, ev] of ALL_EVENTS.entries()) { if (ev.type === 'matchEnd') continue; audio.onEvent(ev, m); audio.ac.advance(0.01); if (i % 25 === 0) { pumpTimers(); if (!quiet(`${name}, 사건 ${ev.type}`)) return false; } }
+      if (g > 0) { audio.onEvent({ type: 'golden', stage: g }, m); for (let i = 0; i < 75; i++) { audio.ac.advance(0.04); pumpTimers(); } }
+      return quiet(name + ', 지어낸 사건 뒤');
+    };
+    for (let k = 0; ok && m.phase !== 'ended' && k < (clock ? 9000 : 900); k++) {
+      sim.step(m, []);
+      for (const ev of m.events) audio.onEvent(ev, m);
+      audio.sync(m, 1, {});
+      audio.update(1 / 60, {});
+      audio.ac.advance(1 / 60);
+      if (k % 2 === 0) pumpTimers();
+      if (m.period < 3 && m.phase !== 'ended') { m.score[0] = m.score[1] = 0; }                          // 비기게 해서 골든골까지 간다
+      if (m.period === 3 && (golden += 1) > 420) break;
+      const at = m.period + ' ' + m.phase;
+      if (!seen.has(at) || k % 30 === 0) { seen.add(at); if (k % 30 === 0) await Promise.resolve(); if (m.phase !== 'ended') ok = quiet(`${name}, ${at}`); }
+      if (ok && !fed && m.phase === 'play' && (m.period === 3 || (k > 300 && !(clock && m.cfg.options.golden)))) ok = feed();
+    }
+    for (const p of clock ? ['1 play', '2 play', 'halftime', ...(m.cfg.options.golden ? ['3 play'] : [])] : ['1 play']) if (ok && ![...seen].some((s) => s.includes(p))) fail(`${name}: ${p} 를 지나지 않음 (${[...seen].join(', ')})`);
+    if (!audio.stands || !audio.stands.live) fail(name + ': 응원석이 서지 않음 (노래 대신 경기를 채우는 사람들)');
+    if (ok && !fed) fail(name + ': 지어낸 사건을 흘리지 못함');
+    // 끝: 승리 · 패배의 곡은 그때부터, 동네와 지역은 환호가 먼저고 기록 화면이 노래를 부른다
+    if (m.phase !== 'ended') { m.phase = 'ended'; audio.onEvent({ type: 'matchEnd', winner: 0, score: [1, 0], golden: true, judged: false, mvp: 2 }, m); }
+    await run(3);
+    const after = audio.info().music.id;
+    if (tier <= 1 ? after !== null : !/^(victory|defeat)$/.test(after)) fail(`${name}: 끝난 뒤의 곡이 ${after}`);
+    audio.end();
+    ctx.bus.emit('match', { phase: 'end', summary: { score: [1, 0] } });
+    started.length = 0;
+    ctx.bus.emit('scene', { id: 'menu', phase: 'enter' });
+    if (tier !== undefined) ctx.bus.emit('audio:place', { place: 'result', tier, result: 'win' });
+    await run(1);
+    if (!(tier <= 1 ? /^town/ : /^(victory|defeat)$/).test(audio.info().music.id) || !audio.tracks.runs.length) fail(name + ' 뒤 기록 화면에 노래가 돌아오지 않음: ' + JSON.stringify(audio.info().music));
+    report.push(name + ' ' + [...new Set([...seen].map((s) => s[0]))].join('·'));
+  }
+  if (got.some((p) => /music\/(match_|golden)/.test(p))) fail('경기에 나오지 않는 노래를 받음: ' + got.filter((p) => p.includes('/music/')).join());
+  // 손짓: 멈춤 · 음악 크기 · 음소거 · 탭 숨김 · 닫힌 소리 · 되감기 · 다시 하기 · 그만두기 · 이어서 한 판 더
+  for (const [name, mk, place] of [['빠른 대전', () => quick(), null], ['동네 리그', () => career(0, 18, 31, 10), { place: 'hub', tier: 0 }]]) {
+    await home(place);
+    const one = mk(), { m } = one;
+    await enter(name, one);
+    const steps = {
+      '멈춤과 계속': async () => { audio.suspend(); await run(1); audio.resume(); },
+      '음악 크기': async () => { for (const music of [1, 0, 0.7]) { ctx.bus.emit('settings', { settings: { volume: { ...ctx.settings.volume, music } } }); await run(0.3); } },
+      '음소거': async () => { audio.setMuted(true); await run(0.3); audio.setMuted(false); },
+      '탭 숨김': async () => { audio.ac._set('suspended'); await run(0.3); await audio.unlock(); ctx.bus.emit('audio:unlocked', {}); },
+      '직접 부르기': async () => { audio.music('menu'); audio.music('match_a'); audio.music('town'); audio._goHome(); },
+      '자리 알림': async () => { ctx.bus.emit('audio:place', { place: 'hub', tier: 0 }); ctx.bus.emit('audio:place', { place: 'result', tier: 0, result: 'win' }); ctx.bus.emit('audio:place', place); },
+      '단추 소리': async () => { ctx.bus.emit('ui:sfx', { name: 'ui_ok' }); audio.stinger('goal'); audio.stinger('perfect'); },
+      '닫힌 소리': async () => { await audio.ac.close(); await audio.unlock(); audio.ac.decodeAudioData = decode; await settle(); },
+      '되감기': async () => { audio.resync(m); m.period = 3; audio.resync(m); m.period = 1; audio.resync(m); },
+      '다시 하기': async () => { audio.begin(m); },
+      '잠금 풀림': async () => { audio._applyWants(); },
+    };
+    for (const [what, fn] of Object.entries(steps)) { started.length = 0; await fn(); await run(2); quiet(`${name}, ${what}`); }
+    // 그만두기: 메뉴의 노래가 바로 돌아온다
+    audio.end();
+    ctx.bus.emit('match', { phase: 'end', summary: null });
+    if (await home(place) === null) fail(name + ': 그만둔 뒤 노래가 돌아오지 않음');
+    // 읽다가 실패해 메뉴로 돌아온 경기도 노래를 막아 두지 않는다
+    ctx.bus.emit('match', { phase: 'prepare', intent: {} });
+    await run(1); quiet(name + ' 준비만');
+    if (await home(place) === null) fail(name + ': 열지 못한 경기 뒤 노래가 돌아오지 않음');
+    // 끝까지 한 경기 → 승리의 곡 → 다시 하기: 새 경기에서 다시 조용하다. 되감기로 끝나기 전으로 가도 그렇다
+    if (place) { audio.music('town_b'); await settle(); await run(1); }
+    const two = mk();
+    await enter(name + ' 두 번째', two);
+    audio.sync(two.m, 1, {});
+    two.m.phase = 'play'; two.m.period = 2; two.m.score = [1, 0]; two.m.clock.ticks = two.m.clock.limit - 300;
+    audio.sync(two.m, 1, {}); await settle(); await run(1);
+    quiet(name + ' 막판');
+    for (const id of place ? ['town_b'] : ['victory', 'defeat']) if (!audio._files.get(`audio/music/${id}.mp3`)) fail(`${name}: 막판에 끝난 뒤의 곡(${id})을 풀어 두지 않음`);
+    two.m.phase = 'ended'; audio.onEvent({ type: 'matchEnd', winner: 0, score: [1, 0], golden: false, judged: false, mvp: 2 }, two.m);
+    await run(1);
+    two.m.phase = 'play'; audio.resync(two.m); await run(1); started.length = 0; quiet(name + ' 끝에서 되감기');
+    two.m.phase = 'ended'; audio.onEvent({ type: 'matchEnd', winner: 0, score: [1, 0], golden: false, judged: false, mvp: 2 }, two.m);
+    audio.end();
+    ctx.bus.emit('match', { phase: 'end', summary: { score: [1, 0] } });
+    ctx.bus.emit('scene', { id: 'menu', phase: 'enter' });
+    if (place) ctx.bus.emit('audio:place', { place: 'result', tier: 0, result: 'win' });
+    await run(0.5);
+    if (audio.info().music.id !== (place ? 'town_b' : 'victory')) fail(`${name}: 이긴 기록 화면의 곡이 ${audio.info().music.id}`);
+    await enter(name + ' 한 판 더', mk());
+    audio.end();
+    ctx.bus.emit('match', { phase: 'end', summary: null });
+  }
+  // 타이틀의 시연 경기는 타이틀의 것이다: 노래가 끊기지 않고 이어진다
+  await home(null);
+  {
+    const { m } = quick({ mode: 'demo', humans: [] }), cur = audio.tracks.cur;
+    ctx.bus.emit('match', { phase: 'load', match: m });
+    audio.begin(m);
+    for (let k = 0; k < 600; k++) { sim.step(m, []); for (const ev of m.events) audio.onEvent(ev, m); audio.sync(m, 1, {}); audio.ac.advance(1 / 60); if (k % 2) pumpTimers(); }
+    audio.resync(m);
+    m.phase = 'ended'; audio.onEvent({ type: 'matchEnd', winner: 0, score: [1, 0], golden: false, judged: false, mvp: 2 }, m);
+    await run(1);
+    if (audio.tracks.cur !== cur || audio.info().music.id !== 'menu') fail('시연 경기에서 타이틀의 노래가 이어지지 않음: ' + JSON.stringify(audio.info().music));
+    audio.end();
+    ctx.bus.emit('match', { phase: 'end', summary: null });
+    await run(1);
+    if (audio.info().music.id !== 'menu') fail('시연 경기 뒤 타이틀의 노래가 없음');
+  }
+  FakeSource.prototype.start = start;
+  audio.dispose();
+  delete globalThis.OfflineAudioContext;
+  notes.push(`경기에는 노래가 없다: ${looks}번 봄 (${report.join(', ')})`);
+});
+
 // ── 결과 · 덮기 ────────────────────────────────────────────────────────────────
 
 const cov = await session.post('Profiler.takePreciseCoverage');
@@ -1434,7 +1614,7 @@ const HANDLERS = new Set(['onEvent', '_direct', '_event', '_feel', '_kickoff', '
   '_entSpawn', '_hazard', '_result', 'comment', 'tension', '_goal', '_matchEnd', '_voice', '_pos', '_humanTeam', '_teamOf', '_humanSide',
   '_planFiles', '_fetchPlan', '_lane', '_endFiles', '_loadFile', '_decode', '_sweepMusic', 'fileMemory', '_fileSfx', '_spoken', '_take', '_roll', '_follow', '_heroFile', 'dip', 'installFiles',   // files.js
   // 타격감 소리 줄기 (FEEL_SPEC F-06 · F-10 · F-28 · F-32 · F-37)
-  '_chargeEv', '_ching', '_crowdSink', '_watchCharge', '_watchPresses', '_watchLate', '_pace', '_heart', '_passKind', '_humanIn', '_humanCtrl', '_kb', '_cap', 'stinger', 'crowdState', '_onEvent', '_watch', '_arm']);
+  '_chargeEv', '_ching', '_crowdSink', '_watchCharge', '_watchPresses', '_watchLate', '_heart', '_thump', '_lastBeat', '_closeSongs', '_passKind', '_humanIn', '_humanCtrl', '_kb', '_cap', 'stinger', 'crowdState', '_onEvent', '_watch', '_arm']);
 // 이 시험에서 닿지 못하는 것 (이유와 함께)
 const ALLOWED_UNCOVERED = [
   '?? 3',   // BALANCE.feel.sound.crowdReactFrom 이 CLS_RANK 에 없을 때의 기본값 (데이터가 바뀔 때만)

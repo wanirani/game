@@ -5,11 +5,12 @@
 //   await store.write(id, doc)                  → { ok, rev, err }
 //   store.update(id, fn) · writeSoon(id, fn)    지금 문서에 fn 을 적용해 쓴다 · 잠깐 모았다가 한 번에 쓴다 (설정 막대)
 //   store.writeSeason(id, doc)                  '.bak' 먼저, 그다음 본문 (첫 서명 · 세 경기마다 · 시즌 넘김)
+//   store.replace(id, doc)                      칸의 선수를 바꾼다 (불러오기): 있던 선수는 '.old' 에 남고, 막히면 아무것도 바뀌지 않는다 · store.oldOf(id) → 그 선수 | null
 //   store.resolve(id, 'mine'|'theirs')          충돌 · 고르기 대화 상자의 답
 //   store.keepLocal(id)                         읽기 실패 대화 상자의 '이 기기에만 저장'
 //   store.survey({ quick })                     커리어 칸 셋 → { 1: { sum, doc, err }, … }. 문서를 직접 본다. quick = 칸 요약이 온전한 칸은 요약만 쓴다
 //   store.lift()                                이 기기에만 있던 문서를 계정에 올린다 → 올린 id 들
-//   store.remove · list · slots · exportText · importText · on('status', fn) · hold · flush · idle · migrateFrom(save)
+//   store.remove · list · slots · savedAt · exportText · importText · on('status', fn) · hold · flush · idle · migrateFrom(save)
 //
 // 규칙 (13.4): 읽기 전에는 쓰지 않는다. 문서마다 한 번에 한 쓰기, 기다리는 것은 마지막 하나. 쓰기 전에 저장된 것을 다시 읽어
 // 다른 탭 · 기기가 쓴 것을 조용히 덮지 않는다. 깨진 문서는 거울 → 백업 순서로 살리고 원본은 '<id>.broken' 으로 남긴다.
@@ -22,11 +23,12 @@
 
 import { SAVE_PREFIX } from './save.js';
 import { hashSeed } from './rng.js';
-import { DOC_IDS, isDocId, kindOf, isObj, plain, canonical, seal, faultOf, encodeText, decodeText } from './store_code.js';
+import { DOC_IDS, isDocId, kindOf, isObj, plain, canonical, seal, sumOf, faultOf, encodeText, decodeText } from './store_code.js';
 import { SCHEMA, EMPTY_SLOTS, migrateDoc, profileFromSave, slotSummary, goodSummary, briefOf } from './store_migrate.js';
 
 const READ_MS = 8000;
 const SOON_MS = 400;
+const CAREER = /^career\.\d$/;                    // 칸의 본문 (백업 '.bak' · 불러오기 전 '.old' 이 아닌 것)
 export const BIG_BYTES = 200 * 1024;
 
 const fault = (code) => Object.assign(new Error('store: ' + code), { code });
@@ -133,7 +135,7 @@ async function dbBack(claude, timed, wait) {
         return unwrapHost(x);
       },
       // 문서를 JSON 글 한 칸에 담는다: 호스트가 겹친 배열을 막거나 열쇠 순서를 바꿔도 내용이 그대로다
-      async set(id, value) { const body = value.doc ? { v: 1, rev: value.doc.rev, updatedAt: value.doc.updatedAt, json: JSON.stringify(value.doc) } : value; await twice(() => ref(id).set(body)); },
+      async set(id, value) { const { doc, ...more } = value, body = doc ? { ...more, rev: doc.rev, updatedAt: doc.updatedAt, json: JSON.stringify(doc) } : value; await twice(() => ref(id).set(body)); },
       async drop(id, rev) { await twice(() => ref(id).set({ v: 1, gone: true, rev })); },   // 지우지 않고 빈 표지를 남긴다: 다른 기기의 거울이 되살리지 않게
     };
   } catch (e) {
@@ -224,7 +226,7 @@ export async function openStore(opts = {}) {
     if (m.doc && m.from !== m.doc.v) out.from = m.from;
     if (extra && extra.recovered) out.recovered = extra.recovered;
     if (extra && extra.fresh) out.fresh = true;
-    if (/^career\.\d$/.test(r.id)) syncSlot(r.id, r.doc);
+    if (CAREER.test(r.id)) syncSlot(r.id, r.doc);
     arm(r);
     return out;
   }
@@ -233,7 +235,7 @@ export async function openStore(opts = {}) {
   async function recover(r, bad, mir) {
     for (const back of new Set([backOf(r), mirror].filter(Boolean))) { try { await back.set(r.id + '.broken', { v: 1, raw: bad.raw }); } catch { /* 남기지 못해도 살리기는 한다 */ } }
     const tries = [['mirror', async () => mir]];
-    if (/^career\.\d$/.test(r.id)) tries.push(['bak', () => peek(backOf(r), r.id + '.bak')], ['bak', () => peek(r.local ? null : mirror, r.id + '.bak')]);
+    if (CAREER.test(r.id)) tries.push(['bak', () => peek(backOf(r), r.id + '.bak')], ['bak', () => peek(r.local ? null : mirror, r.id + '.bak')]);
     for (const [name, get] of tries) {
       const got = await get();
       if (got.kind === 'doc') { warn(`${r.id} was damaged, recovered from ${name}`); return accept(r, got, { recovered: name, base: bad.token, floor: Math.max(bad.rev, got.rev) }); }
@@ -292,6 +294,7 @@ export async function openStore(opts = {}) {
       let cur;
       try { cur = await fetchDoc(back, r.id); } catch (e) { return no(codeOf(e, 'write')); }
       if (cur.token === r.attempt) { r.rev = cur.rev; r.base = cur.token; }       // 지난번에 답을 못 받은 쓰기가 실은 들어갔다
+      else if (cur.token !== r.base && job.opts && job.opts.swap) return no('conflict');
       else if (cur.token !== r.base && !rebase(r, job, cur)) {
         const last = r.queued ? r.queued.snap : snap;
         r.theirs = cur; r.mine = last; r.spare = last;
@@ -304,7 +307,7 @@ export async function openStore(opts = {}) {
     const doc = seal(r.id, job.snap, schema[kindOf(r.id)].v, r.rev + 1, Math.floor(now() / 1000));
     r.attempt = doc.rev + ':' + doc.sum;
     try { await timed(() => back.set(r.id, { v: 1, doc })); } catch (e) {
-      await toMirror(r, doc);
+      if (!(job.opts && job.opts.swap)) await toMirror(r, doc);                 // 바꾸기는 여기에도 남기지 않는다: 바꾸지 않았다고 말한 칸이 다음에 열 때 바뀌어 있으면 안 된다
       return no(codeOf(e, 'write'), { mirrored: !!mirror && !r.local });
     }
     r.rev = doc.rev; r.base = r.attempt; r.attempt = null; r.doc = doc;
@@ -344,7 +347,7 @@ export async function openStore(opts = {}) {
     writeNow(r, job).then((res) => {
       const q = r.queued;
       r.queued = null; r.busy = null; r.sending = null;
-      if (res.ok && /^career\.\d$/.test(r.id)) syncSlot(r.id, r.doc);
+      if (res.ok && CAREER.test(r.id)) syncSlot(r.id, r.doc);
       if (q) {
         const err = refuse(r, q.opts);
         if (!err) {
@@ -410,6 +413,90 @@ export async function openStore(opts = {}) {
     try { await timed(() => backOf(r).set(id + '.bak', { v: 1, doc: copy })); } catch { bak = false; }
     if (mirror && !r.local) { try { await mirror.set(id + '.bak', { v: 1, doc: copy }); } catch { /* 덤 */ } }
     return { ...(await write(id, doc)), bak };
+  }
+
+  // ── 칸의 선수를 바꾸기 (불러오기 · 되돌리기) ──
+  // 'career.N.old' = { doc: 바꾸기 전의 선수, before: 그때 되돌릴 수 있던 선수(글), to: 들어올 선수의 seed }. 본문보다 먼저 쓴다.
+  // 본문을 쓰다 막히면 바꾸기는 없던 일이고, 되돌릴 선수는 before 그대로다. 그래서 어느 걸음에서 끊겨도 사라지는 선수가 없다
+
+  const spots = (r) => [backOf(r), r.local ? null : mirror].filter(Boolean);
+  /** 문서 → 지금 판의 겉봉까지 갖춘 문서 | null */
+  const fresh = (doc) => { const m = doc ? migrateDoc('career', doc, schema) : null; return m && m.doc && !m.err ? seal('career.1', m.doc, schema.career.v, doc.rev, doc.updatedAt) : null; };
+
+  /** '.old' 에 있는 것 → 되돌릴 선수 | null. cur = 지금 칸의 선수: 바꾸기가 끝나지 못한 채면 before 가 답이다 */
+  function undoOf(id, got, cur) {
+    const doc = fresh(interpret(id, got).doc);
+    if (!doc) return null;
+    const stayed = cur && (sumOf(cur) === doc.sum || (got.value.to !== doc.seed && cur.seed === doc.seed));      // 그대로거나, 그 선수로 더 뛰었다
+    if (!stayed) return doc;
+    try { return fresh(interpret(id, { value: JSON.parse(got.value.before) }).doc); } catch { return null; }
+  }
+
+  /** 되돌릴 선수와 '.old' 의 글 그대로. strict = 정본을 읽지 못하면 던진다 */
+  async function undoFrom(r, strict = false) {
+    const was = new Map(), cur = latest(r);
+    let doc = null;
+    for (const b of spots(r)) {
+      try { const got = await timed(() => b.get(r.id + '.old')); was.set(b, got); doc = doc || undoOf(r.id, got, cur); } catch (e) { if (strict && b === backOf(r)) throw e; }
+    }
+    return { doc, was };
+  }
+
+  /** 백업(.bak)을 새 선수의 것으로 */
+  async function newBak(r) { for (const b of spots(r)) { try { await timed(() => b.set(r.id + '.bak', { v: 1, doc: r.doc })); } catch { /* 다음 백업 때 다시 */ } } }
+
+  /**
+   * 칸의 선수를 다른 문서로 바꾼다 (불러오기) → { ok, rev, err, kept, same }. ok 가 아니면 그 칸은 있던 그대로다. same = 이미 똑같은 것이 있어 쓰지 않았다.
+   * 있던 선수는 '.old' 에 먼저 남기고, 남기지 못하면 바꾸지 않는다. 그 사이 다른 창이 쓴 칸이면 아무것도 건드리지 않고 다시 읽어 둔다('conflict').
+   * 열리지 않는 칸(broken · migrate)에도 넣을 수 있다: 깨진 원본은 '.broken' 에 남아 있다
+   */
+  async function replace(id, doc) {
+    if (!CAREER.test(id)) return { ok: false, rev: 0, err: 'id', kept: false };
+    const r = recOf(id);
+    if (r.state === 'unread') await read(id);
+    const shut = r.state === 'blocked' && (r.why === 'broken' || r.why === 'migrate');
+    if (shut) { r.state = 'ready'; r.why = null; r.doc = null; }
+    const out = await swapIn(r, doc);
+    if (!out.ok && (shut || out.err === 'conflict')) await read(id);
+    return out;
+  }
+
+  async function swapIn(r, doc) {
+    const { id } = r, v = schema.career.v, back = backOf(r);
+    const no = (err) => ({ ok: false, rev: r.rev, err, kept: false });
+    while (r.busy) await r.busy;
+    const err = refuse(r);
+    if (err) return no(err);
+    let next, undo;
+    try { next = seal(id, shape(r, doc), v, 0, 0); } catch { return no('json'); }
+    try {
+      const cur = back.shared ? await fetchDoc(back, id) : null;
+      if (cur && cur.doc && cur.token === r.attempt) { r.doc = cur.doc; r.rev = cur.rev; r.base = cur.token; r.attempt = null; syncSlot(id, r.doc); }      // 지난번에 답을 못 받은 쓰기가 실은 들어갔다
+      else if (cur && cur.token !== r.base) return no('conflict');
+      undo = await undoFrom(r, true);
+    } catch (e) { return no(codeOf(e, 'write')); }
+    const was = r.doc;
+    if (was && sumOf(was) === next.sum) { await newBak(r); return { ok: true, rev: r.rev, err: null, kept: false, same: true }; }
+    if (was) {
+      const old = { v: 1, doc: seal(id, plain(was), v, r.rev, was.updatedAt), to: next.seed || 0, ...(undo.doc ? { before: JSON.stringify(undo.doc) } : null) };
+      try { await timed(() => back.set(id + '.old', old)); } catch (e) { return no(codeOf(e, 'write')); }
+      if (mirror && !r.local) { try { await mirror.set(id + '.old', old); } catch { /* 덤 */ } }
+    }
+    const w = await write(id, next, { swap: true });
+    if (!w.ok) {
+      if (was && w.err === 'space') for (const [b, got] of undo.was) { try { await (got && got.value ? b.set(id + '.old', got.value) : b.drop(id + '.old', 0)); } catch { /* 남아 있어도 undoOf 가 가려 본다 */ } }      // 쓰이지 않은 것이 분명하다: 있던 대로
+      return { ...w, kept: false };
+    }
+    r.spare = null;
+    await newBak(r);
+    return { ...w, kept: !!was };
+  }
+
+  /** 불러오기 전의 선수 → 문서 | null. 지금 판으로 올리지 못하는 것이면 null */
+  async function oldOf(id) {
+    if (!CAREER.test(id)) return null;
+    const { doc } = await undoFrom(recOf(id));
+    return doc ? plain(doc) : null;
   }
 
   // ── 칸 요약 (13.2): 커리어 문서가 늘 이긴다 ──
@@ -488,8 +575,8 @@ export async function openStore(opts = {}) {
     try {
       const cur = back.shared ? await fetchDoc(back, id) : null;
       if (cur && cur.token !== r.base && cur.token !== r.attempt) return { ok: false, rev: r.rev, err: 'conflict' };
-      if (/^career\.\d$/.test(id)) {           // 백업도 지운다: 남기면 다음 선수의 문서가 깨졌을 때 옛 선수가 되살아난다
-        for (const b of new Set([back, mirror].filter(Boolean))) await timed(() => b.drop(id + '.bak', 0));
+      if (CAREER.test(id)) {           // 백업과 불러오기 전의 선수도 지운다: 남기면 다음 선수의 문서가 깨졌을 때 옛 선수가 되살아난다
+        for (const b of new Set([back, mirror].filter(Boolean))) for (const x of ['.bak', '.old']) await timed(() => b.drop(id + x, 0));
       }
       await timed(() => back.drop(id, r.rev + 1));
     } catch (e) { return { ok: false, rev: r.rev, err: codeOf(e, 'write') }; }
@@ -552,9 +639,11 @@ export async function openStore(opts = {}) {
 
   return {
     backend: main.kind, mirrored: !!mirror,
-    read, write, update, writeSoon, writeSeason, resolve, keepLocal, remove, list, survey, exportText, importText, migrateFrom, lift, idle,
+    read, write, update, writeSoon, writeSeason, replace, oldOf, resolve, keepLocal, remove, list, survey, exportText, importText, migrateFrom, lift, idle,
     slots() { const d = latest(recOf('profile')); return plain((d && d.slots) || EMPTY_SLOTS); },
     state(id) { const r = recOf(id); return { state: r.state, err: r.why, rev: r.rev, readOnly: r.readOnly, local: r.local }; },
+    /** 마지막으로 저장된 때(초). id 가 없으면 읽어 둔 문서 가운데 가장 늦은 것. 모르면 0 */
+    savedAt(id) { return Math.max(0, ...(id ? [recOf(id)] : [...recs.values()]).map((r) => (r.doc && r.doc.updatedAt) || 0)); },
     /** 경기 중(참)에는 쓰지 않는다. 킥오프의 season.tries 만 write(id, doc, { kickoff: true }) 로 쓴다. 끝나면 모아 둔 것을 쓴다 */
     hold(on) { held = !!on; if (!held) for (const r of recs.values()) if (r.soon) fire(r); },
     /** 모아 둔 것을 지금 쓴다 (창이 가려질 때) */

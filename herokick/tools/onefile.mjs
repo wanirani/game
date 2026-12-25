@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // tools/onefile.mjs — 게임 전체를 HTML 파일 하나로 묶는다. 서버도 인터넷도 없이 브라우저로 바로 연다.
-// node tools/onefile.mjs <게임 폴더> <나올 파일.html>
+// node tools/onefile.mjs <게임 폴더> <나올 파일.html> [--carry <저장하기로 받은 저장 파일, 또는 글자 코드가 한 줄에 하나씩 든 파일>]
+//   --carry: 저장을 담아 준다. 처음 열 때 도전 모드의 선수가 빈 칸에 들어간다. 기록과 설정은 담지 않는다 (src/core/store_carry.js). 그 사람의 저장이 파일에 들어가니 본인에게만 준다
 // 게임 코드는 고치지 않는다: 모듈의 상대 경로만 이름으로 바꿔 import map 으로 잇고, 그림 · 소리 · 모델은 처음 쓸 때 풀어 blob 주소로 준다
 // (assets/manifest.json 의 urls 자리 — src/core/assets.js).
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
-const [root, out] = process.argv.slice(2);
+const args = process.argv.slice(2), ci = args.indexOf('--carry');
+const codes = ci < 0 ? [] : fs.readFileSync(args.splice(ci, 2)[1], 'utf8').split(/\s+/).filter((x) => x.startsWith('HK1.career.'));
+const [root, out] = args;
 if (!root || !out) { console.error('node tools/onefile.mjs <게임 폴더> <나올 파일.html>'); process.exit(2); }
 const R = (p) => path.join(root, p);
 const text = (p) => fs.readFileSync(R(p), 'utf8');
@@ -148,6 +151,9 @@ for (const p of css) w(pack(p, text(p)));
 w(pack('src/data/roster.json', text('src/data/roster.json')));
 w(pack('manifest', JSON.stringify(manifest.files)));
 for (const f of files) w(pack('assets/' + f, fs.readFileSync(R('assets/' + f))));
+must(ci < 0 || codes.length, '--carry 파일에 저장 코드가 없다');
+for (const c of codes) must(/^HK1\.career\.[123]\.[A-Za-z0-9_-]+\.[0-9a-f]{8}$/.test(c), '저장 코드의 모양');
+if (codes.length) w(`<script>globalThis.HK_CARRY = ${JSON.stringify(codes)};</script>\n`);
 w(`<script>${text('src/core/bootguard.js')}</script>\n<script>${loader}</script>\n</body>\n</html>\n`);
 fs.closeSync(fd);
 const mb = (n) => (n / 1048576).toFixed(1) + ' MB';

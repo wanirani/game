@@ -2,7 +2,7 @@
 //
 //   음악 입력 → [슬로모션 저역 통과] → [덕킹] → music ┐
 //   세계 효과음 → [슬로모션 저역 통과] ─────→ sfx   ┤
-//   UI 효과음 ──────────────────────────→ sfx   ├→ master(음소거) → 압축 리미터 → 부드러운 깎기 → 스피커
+//   UI 효과음 · 스팅어 ─────────────────→ sfx   ├→ master(음소거) → 압축 리미터 → 부드러운 깎기 → 스피커
 //   관중 · 배경음 ──────────────────────→ crowd ┤
 //   음성 ──────────────────────────────→ voice ┘
 //
@@ -122,10 +122,10 @@ export class Mixer {
     const soft = ac.createBiquadFilter();
     soft.type = 'peaking'; soft.frequency.value = 2000; soft.Q.value = 0.6; soft.gain.value = 0;
     soft.connect(worldLow);
-    // 스팅어 (F-32): 음악 버스로 가되 덕킹 · 슬로 거름을 타지 않는다
-    const sting = ac.createGain();
-    sting.gain.value = 1;
-    sting.connect(bus.music);
+    // 스팅어 (F-32) 와 심장 박동: 음악이 아니라 효과다 — 덕킹 · 슬로 거름을 타지 않고 효과음 버스로 간다. 크기는 음악 버스에 있던 때와 같게 (기본 음량에서)
+    const sting = ac.createGain(), std = readVolumes(null);
+    sting.gain.value = busGain('music', std.music) / busGain('sfx', std.sfx);
+    sting.connect(bus.sfx);
 
     this.nodes = { clip, limiter, master, duck, musicLow, worldLow, soft, hit, sting, hushM, hushC, ...bus };
     /** 소리를 잇는 곳 */

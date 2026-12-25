@@ -4,7 +4,7 @@
 //   사본을 만들고  node tools/career/hookup_check.mjs --root <사본> --apply  다음에  node tools/career/hooked_proof.mjs --root <사본>
 // play      메뉴 → 도전 모드 → 빠른 시작 → 로딩 · HUD → 진짜 경기(끝까지 빨리 돌린다) → 기록
 // quit      경기에서 일시정지 → 기권하기 → 기록 → 허브 · 탭 · 선택지(Q · E · Tab) → 메뉴
-// settings  설정의 '저장' 탭: 칸 셋, 칸의 창, 돌아오는 자리
+// settings  설정의 '저장' 탭: 저장하기 · 불러오기, 칸 셋, 칸의 창, 돌아오는 자리
 // shop      스타일 상점: 미리 보기의 선수가 무대에 크게 서 있고, 물건마다 새로 움직이고, 하나 사서 쓰면 저장에 남는다 (소유자의 화면, 손가락, 글자 1.3배)
 // sound     새 소리 다섯을 귀 없이 잰다 (길이 · 꼭대기 값)
 // easier    권역에서 세 판 내리 지면 '한 칸 낮춰도 괜찮아' 가 뜨고, 설정에서 따르면 다음 경기의 상대가 약해진다 (소유자의 화면 1000×609, 손가락)
@@ -232,7 +232,7 @@ const RUN = {
     ok("설정에 '저장' 탭이 있다", tabs.at(-1) === '저장', tabs.join(' '));
     await key('KeyQ', 400); await shot('settings');
     const on = await page.evaluate(() => { const l = [...document.querySelectorAll('.k2-set-list')].filter((x) => !x.hidden); return l.length === 1 ? l[0].innerText.replace(/\s+/g, ' ') : ''; });
-    ok('저장하는 곳과 칸 셋이 보인다', on.includes('이 기기') && on.includes('3번 칸'), on);
+    ok('저장하기 · 불러오기와 저장하는 곳, 칸 셋이 보인다', ['저장하기', '불러오기', '마지막 저장', '이 기기', '3번 칸'].every((x) => on.includes(x)), on);
     await focus('save.2'); await key('Enter'); await until('career_ask', 400); await shot('settings_slot');
     await key('Escape'); await until('settings', 700);
     ok('닫으면 같은 줄로 돌아온다', await page.evaluate(() => { const c = window.__hk.ctx.ui.cur; return c.items[c.focus].key === 'save.2'; }));

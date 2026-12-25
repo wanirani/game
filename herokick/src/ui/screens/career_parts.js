@@ -84,7 +84,7 @@ export function shirtOf(kit, parent, o) {
 // ── 위 띠 ──────────────────────────────────────────────────────────────────────
 
 export const TABS = ['home', 'player', 'league'];
-/** 구단의 위 띠: 문장 · 구단 이름 · 이름표 셋(또는 덧말) · 레벨과 코인. o = { tab, note, memory, back } → { bar, coin, lv } */
+/** 구단의 위 띠: 문장 · 구단 이름 · 이름표 셋(또는 덧말) · 레벨과 코인. o = { tab, note, memory, keep(저장하기 단추), back } → { bar, coin, lv } */
 export function careerBar(kit, st, o = {}) {
   const club = getClub(st.club.id);
   const bar = kit.bar(clubName(club), { note: o.note || '', back: o.back });
@@ -99,6 +99,7 @@ export function careerBar(kit, st, o = {}) {
     if (st.me.ap > 0) { g.items[1].el.classList.add('cr-tab-ap'); const n = el('i', 'cr-ap', g.items[1].el, String(st.me.ap)); n.setAttribute('aria-label', t('career.hub.ap', { n: st.me.ap })); }
   }
   if (o.memory) el('span', 'cr-warn', bar.end(), t('career.save.memory.short'));
+  if (o.keep) kit.item(el('button', 'k2-item cr-keep-btn', bar.end(), t('career.keep.title')), { key: 'keep', value: 'keep' });
   const lv = kit.coin(bar, o.lv ?? st.me.lv, t('career.look.lv'));
   const coin = kit.coin(bar, num(o.coin ?? st.wallet.coin), t('career.coin'));
   return { bar, lv, coin };

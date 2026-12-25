@@ -420,8 +420,8 @@ export function paintGeneric(g, uv, o) {
     soft(x + w * 0.86, m, 22, 20, mix(B, WHITE, 0.45), 0.55); soft(x + 6, m, 16, 34, bLo, 0.9);
     g.fillStyle = bLo; g.beginPath(); g.roundRect(x + w * 0.34, m - 6.5, w * 0.34, 13, 5); g.fill();
     for (let i = 0; i < 6; i++) stroke(bd, 1.8, 1, (q) => { const lx = x + w * (0.375 + i * 0.055); q.moveTo(lx, m - 5.6); q.lineTo(lx + (i % 2 ? 2 : -2), m + 5.6); });
+    g.fillStyle = bd; g.fillRect(x + w * 0.80, m - 24, w * 0.14, 48);   // 앞코의 반듯한 덮개. 옆면에 휘어진 무늬를 그리지 않는다: 진짜 상표처럼 보인다
     for (const s of [-1, 1]) {
-      shape(bd, 1, (q) => { q.moveTo(x + w * 0.26, m + s * 27); q.lineTo(x + w * 0.34, m + s * 27); q.quadraticCurveTo(x + w * 0.46, m + s * 21, x + w * 0.60, m + s * 11); q.quadraticCurveTo(x + w * 0.42, m + s * 17, x + w * 0.26, m + s * 27); });
       stroke(bLo, 1.1, 0.8, (q) => { q.moveTo(x + w * 0.70, m + s * 5); q.quadraticCurveTo(x + w * 0.76, m + s * 17, x + w * 0.72, m + s * 28); });
       g.fillStyle = mix(bd, B, 0.35); g.fillRect(x, s > 0 ? y + h - 5 : y, w, 5);
     }

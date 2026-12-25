@@ -21,7 +21,7 @@ const common = (ctx) => [
 
 const career = (ctx, tier) => [
   () => ctx.assets.buffer('chars/generic.glb'), () => import('../gfx/stage/venue.js'), () => import('../ui/misline.js'),
-  ...(tier <= 1 ? [() => ctx.assets.buffer(pack('town')), () => ctx.assets.buffer(pack('calls')), () => ctx.assets.buffer('audio/music/town.mp3')] : [() => ctx.assets.buffer(pack('calls')), () => ctx.assets.buffer(pack('support'))]),
+  ...(tier <= 1 ? [() => ctx.assets.buffer(pack('town')), () => ctx.assets.buffer(pack('calls'))] : [() => ctx.assets.buffer(pack('calls')), () => ctx.assets.buffer(pack('support'))]),
   () => ctx.assets.image('tex/crowd/fans.webp'),
 ];
 

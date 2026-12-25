@@ -1,6 +1,7 @@
 // src/audio/matchfx.js — AudioSys 의 경기 반쪽 (ARCHITECTURE 12.7 · 13.6절, FEEL_SPEC F-04 · F-06 · F-10 · F-14 · F-19 · F-28 · F-32 · F-37). 담당 audio.
 //
-// 사건 → 소리 · 음악의 흐름 · 해설, 관중의 두 단계 반응(reactions.js), 슛 게이지의 음, 정지 중 누름의 딸깍, 막판 · 골든골.
+// 사건 → 소리 · 해설, 관중의 두 단계 반응(reactions.js), 슛 게이지의 음, 정지 중 누름의 딸깍, 막판 · 골든골의 긴장(북과 심장 박동).
+// 경기에는 노래가 없다 (index.js _closeSongs): 끝난 뒤의 승리 · 패배 곡만 여기서 건다. 음악을 낮추는 일(duck · hush)은 노래가 이어지는 타이틀의 시연에서만 들린다.
 // AudioSys.load 가 경기를 받을 때 한 번 받아 AudioSys.prototype 에 건다 (installMatchFx) — 타이틀까지의 길에는 없다 (17.4절).
 // 여기의 메서드는 모두 AudioSys 의 것이다 (this = AudioSys). 걸리기 전의 AudioSys 는 사건을 흘려보낸다.
 
@@ -11,6 +12,7 @@ import { ELEMENTS, SURFACES } from './sfx.js';
 import { clamp } from './mixer.js';
 import { Reactions } from './reactions.js';
 import { tone } from './synth.js';
+import { DRUM } from './music.js';
 import { standsFor } from './stands_table.js';
 
 const TIER_RANK = { C: 0, B: 1, A: 2, S: 3 };
@@ -85,12 +87,8 @@ class MatchFx {
 
   // ── 응원석 (stands.js) 과 선수들의 부름 (calls.js) ─────────────────────────────
 
-  /** load: 이 경기의 응원석과 스피커의 노래를 정한다 */
-  _planStands(info) {
-    this._stand = standsFor(info, this._want.sound);
-    const A = this.ctx.assets;
-    this._yard = this._stand.trot && A && A.has('audio/music/town.mp3') === true ? 'yard' : null;
-  }
+  /** load: 이 경기의 응원석을 정한다 */
+  _planStands(info) { this._stand = standsFor(info, this._want.sound); }
 
   /** 소리가 풀린 채로 경기가 시작됐다 (또는 경기 중에 풀렸다): 응원석을 세운다 */
   _standUp(match) {
@@ -100,8 +98,6 @@ class MatchFx {
     const seed = (match && match.cfg && match.cfg.seed) | 0;
     this.stands = this.crowd.stands = new this._Stands(this, this._stand, match);
     this.calls = this._stand.career ? new this._Calls(this, seed) : null;
-    if (this._stand.career && !this._yard) this.mix.hold('tier', -6);        // 상위 리그: 응원이 앞, 음악은 뒤
-    if (this._yard) { this._yard = 'yard'; const S = [30.47619, 0, 15.238095]; this._trotFrom = S[(this._yardN = ((this._yardN ?? -1) + 1) % 3)]; }   // 지난 경기와 다른 자리에서: 후렴 · 1절 · 2절
   }
 
   /** 응원석이 물러난다. soft = 경기가 끝까지 갔다: 이긴 환호와 끝인사는 경기 장면이 닫히고도 TAIL 초 더 난다 (장면은 종료 휘슬 2초 뒤에 닫힌다) */
@@ -226,7 +222,7 @@ class MatchFx {
     this.mix.hush(H.db, left / 60 + H.hold);
   }
 
-  /** 스팅어 (F-32): 음악의 조성에 맞춘 짧은 한 마디. kind 는 music.js 의 STINGERS 열쇠 */
+  /** 스팅어 (F-32): 짧은 한 마디. kind 는 music.js 의 STINGERS 열쇠 */
   stinger(kind, level = 1) {
     if (!this._ready || this.muted) return -1;
     return this.tracks.stinger(kind, this.mix.input.sting, level * dB(BALANCE.feel.musicFx.stingerDb + 8));
@@ -242,7 +238,7 @@ class MatchFx {
 
   /**
    * 찬스 긴장 (F-19 — ui/notices.js): level 0 없음 · 1 찬스 · 2 1대1 · 3 골든골 막판. 관중이 숨을 모으고(swell),
-   * 2 이상이면 음악 아래 심장 박동을 짧게 깐다 (골든골의 _heart 와 같은 소리, 더 작게).
+   * 2 이상이면 심장 박동을 짧게 깐다 (골든골의 _heart 와 같은 소리, 더 작게).
    */
   tension(level) {
     const T = BALANCE_HUD.tension;
@@ -253,31 +249,44 @@ class MatchFx {
     if (lv >= 1) this.crowd.swell((T.crowd ?? 0.55) * (lv >= 2 ? 1 : 0.6), T.crowdSec ?? 0.6);
     if (lv >= 2 && this._dir && this._dir.golden < 0) {
       const now = this.ac.currentTime;
-      const g = dB(T.heartDb);
-      const out = this.mix.input.sting;
-      const step = 1 / T.heartHz;
-      for (let i = 0; i < 2; i++) {
-        const t = now + 0.04 + i * step;
-        tone(this.ac, out, t, { f0: 66, f1: 46, glide: 0.08, attack: 0.008, decay: 0.14, gain: g });
-        tone(this.ac, out, t + 0.17, { f0: 58, f1: 42, glide: 0.08, attack: 0.008, decay: 0.18, gain: g * 0.7 });
-      }
+      for (let i = 0; i < 2; i++) this._thump(now + 0.04 + i / T.heartHz, dB(T.heartDb));
     }
   }
 
-  /** 골든골 (F-19 · F-32): 음악 아래 깔리는 심장 박동 — 단계가 오를수록 빨라진다 */
+  /** 심장이 한 번 뛴다: 낮은 박동 둘, drum 이 있으면 그 크기의 북 하나 (태블릿의 스피커에서는 박동보다 북이 들린다) */
+  _thump(t, g, drum = 0) {
+    const ac = this.ac, out = this.mix.input.sting;
+    tone(ac, out, t, { f0: 66, f1: 46, glide: 0.08, attack: 0.008, decay: 0.14, gain: g });
+    tone(ac, out, t + 0.17, { f0: 58, f1: 42, glide: 0.08, attack: 0.008, decay: 0.18, gain: g * 0.7 });
+    if (drum > 0) { DRUM.buk(ac, out, t, drum); DRUM.kung(ac, out, t, drum); }
+  }
+
+  /**
+   * 골든골 (F-19 · F-32): 노래 대신 심장 박동과 낮은 북이 긴장을 준다. 응원석의 북이 돌고 있으면 그 박(1초)에 맞추고 3단계부터 사이에 하나 더,
+   * 응원석이 없으면 단계가 오를수록 빨라진다
+   */
   _heart() {
     const d = this._dir;
     const m = this.match;
     if (d.golden < 0 || d.ended || this.muted || !m || m.phase !== 'play') return;
     const now = this.ac.currentTime;
     if (this._heartAt > now + 0.3) return;
-    if (this._heartAt < now - 0.3) this._heartAt = now + 0.05;
-    const t = this._heartAt;
-    const g = dB(BALANCE.feel.musicFx.heartbeatDb);
-    const out = this.mix.input.sting;
-    tone(this.ac, out, t, { f0: 66, f1: 46, glide: 0.08, attack: 0.008, decay: 0.14, gain: g });
-    tone(this.ac, out, t + 0.17, { f0: 58, f1: 42, glide: 0.08, attack: 0.008, decay: 0.18, gain: g * 0.7 });
-    this._heartAt = t + Math.max(0.62, 0.92 - 0.06 * Math.max(0, d.golden));
+    const F = BALANCE.feel.musicFx, g0 = this.stands && this.stands.g0, stage = Math.max(0, d.golden);
+    if (g0) this._heartAt = g0 + Math.ceil(Math.max(now + 0.05, this._heartAt) - g0 - 1e-3);
+    else if (this._heartAt < now - 0.3) this._heartAt = now + 0.05;
+    const t = this._heartAt, drum = dB(F.drumDb);
+    this._thump(t, dB(F.heartbeatDb), drum);
+    if (g0 && stage >= 2) DRUM.kung(this.ac, this.mix.input.sting, t + 0.5, drum * 0.7);
+    this._heartAt = t + (g0 ? 1 : Math.max(0.62, 0.92 - 0.06 * stage));
+  }
+
+  /** 한 골 차 이내의 마지막 10초: 시계의 똑딱마다 낮은 북, 마지막 5초는 그 사이에도. 동네에서는 이웃의 물병과 장구와 '셋, 둘, 하나' 가 대신한다 */
+  _lastBeat(left) {
+    const m = this.match, S = this.stands;
+    if (!this._ready || this.muted || !m || m.period !== 2 || !m.score || Math.abs(m.score[0] - m.score[1]) > 1 || (S && S.live && S.town)) return;
+    const F = BALANCE.feel.musicFx, t = this.ac.currentTime + 0.02, drum = dB(F.drumDb) * (1.3 - 0.04 * left);
+    this._thump(t, dB(F.heartbeatDb), drum);
+    if (left <= 5) DRUM.kung(this.ac, this.mix.input.sting, t + 0.5, drum * 0.7);
   }
 
   // ── 상태를 지켜보는 것들 (프레임마다 — 아무것도 만들지 않는다) ─────────────────
@@ -347,33 +356,19 @@ class MatchFx {
     }
   }
 
-  /** 막판 (F-19 · F-32): 마지막 60초(점수 차 ≤ 1) 타악 층 + 박자 박수, 마지막 30초 빠르기 +6% */
+  /** 막판 (F-19 · F-32): 마지막 60초(점수 차 ≤ 1) 박자 박수. 끝난 뒤의 곡도 이 무렵 미리 풀어 둔다 */
   _watchLate(m) {
     const L = BALANCE.feel.musicFx.late;
     let late = 0;
     if (m.period !== 2) this._ends = false;
     if (m.phase === 'play' && m.period === 2 && m.clock && m.score) {
       const left = (m.clock.limit - m.clock.ticks) / 60;
-      if (left <= 40 && !this._ends && this._ready) { this._ends = true; if (this._endFiles) this._endFiles(); }      // 끝 곡의 파일을 미리 풀어 둔다 (files.js)
-      if (Math.abs(m.score[0] - m.score[1]) <= L.maxDiff) late = left <= L.tempoFrom ? 2 : left <= L.from ? 1 : 0;
+      if (left <= 40 && !this._ends && this._ready) { this._ends = true; if (this._endFiles) this._endFiles(); }      // files.js
+      if (Math.abs(m.score[0] - m.score[1]) <= L.maxDiff && left <= L.from) late = 1;
     }
     if (late === this._late) return;
     this._late = late;
-    this._pace();
-  }
-
-  /** 막판 단계와 마지막 10초의 다급함을 음악 · 관중에 건다 */
-  _pace() {
-    if (!this._ready) return;
-    const d = this._dir;
-    const L = BALANCE.feel.musicFx.late;
-    const T = this.tracks;
-    this.crowd.setLate(this._late > 0);
-    if (d.golden >= 0) return;         // 골든골의 세기 · 빠르기는 _direct 가 건다
-    T.setUrgency(d.urgency);
-    T.setTempo(Math.max(1 + 0.06 * d.urgency, this._late === 2 ? 1 + L.tempoUp : 1));
-    if (d.urgency > 0) T.setIntensity(0.65 + 0.35 * d.urgency);
-    else T.setIntensity(this._late > 0 ? 0.8 : null);
+    if (this._ready) this.crowd.setLate(late > 0);
   }
 
   _humanSide() {
@@ -381,34 +376,25 @@ class MatchFx {
     return m && m.teams ? m.teams.findIndex((t) => t.human >= 0) : -1;
   }
 
-  /** 음악의 흐름. 잠금 전에도 돌아 원하는 곡을 기억한다 (풀리면 그 곡으로) */
+  /** 경기의 흐름: 마지막 10초 · 골든골의 긴장과 끝난 뒤의 곡. 잠금 전에도 돌아 원하는 곡을 기억한다 (풀리면 그 곡으로) */
   _direct(ev) {
     const d = this._dir;
-    const T = this._ready ? this.tracks : null;
     switch (ev.type) {
       case 'clock':
         if (ev.kind === 'count' && Number.isFinite(ev.secondsLeft)) {
           d.urgency = clamp((11 - ev.secondsLeft) / 10, 0, 1);
-          this._pace();
+          this._lastBeat(ev.secondsLeft);
         }
         break;
       case 'whistle':
-        if (ev.kind === 'half' || ev.kind === 'full' || ev.kind === 'goal') {
-          d.urgency = 0;
-          if (T) { T.setUrgency(0); T.setTempo(1); T.setIntensity(ev.kind === 'half' ? 0.3 : null); }
-        }
+        if (ev.kind === 'half' || ev.kind === 'full' || ev.kind === 'goal') d.urgency = 0;
         break;
-      case 'kickoff':
-        if (T && d.urgency === 0) T.setIntensity(null);
-        break;
-      case 'golden':
-        d.golden = ev.stage;
-        if (ev.stage === 0) this.music('golden', { fade: 1.5 });
-        else if (T && ev.stage < 4) { T.setIntensity(Math.min(1, 0.85 + 0.05 * ev.stage)); T.setTempo(1 + 0.03 * ev.stage); }
-        break;
+      case 'golden': d.golden = ev.stage; break;
       case 'matchEnd': {
         d.ended = true;
-        if (this._stand && this._stand.trot && this._yard) break;        // 동네: 스피커의 노래가 그대로 흐른다. 징과 말이 승부를 알린다 (stands.js)
+        if (!this._noSong) break;                                        // 타이틀의 시연: 타이틀의 노래가 그대로 이어진다
+        if (this._stand && this._stand.career && this._stand.key <= 1) break;      // 동네와 지역: 사람들의 환호가 경기를 끝낸다. 노래는 기록 화면에서 (index.js 'audio:place')
+        this._noSong = false;
         const side = this._humanSide();
         // 사람의 팀이 이기면 승리, 지면 패배. 관전(사람 없음)과 무승부는 승리 곡으로 마무리한다
         const lose = side >= 0 && ev.winner !== side && ev.winner !== -1;

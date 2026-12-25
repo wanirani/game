@@ -123,10 +123,9 @@ export const TRACKS = Object.freeze({
 export const MUSIC_IDS = Object.freeze(Object.keys(TRACKS));
 
 /**
- * 부르는 노래: 합성 곡이 없고 녹음만 있다. as = 녹음이 없거나 늦을 때 대신할 합성 곡, yard… = 같은 노래를 운동장의 스피커로 (stands.js 가 자리를 준다).
- * 빠르기와 세기를 바꾸지 않는다 — 노래의 박에 물병과 장구가 맞춰 친다
+ * 부르는 노래(동네 구단 화면의 트로트): 합성 곡이 없고 녹음만 있다. as = 녹음이 없거나 늦을 때 대신할 합성 곡. 빠르기와 세기를 바꾸지 않는다
  */
-export const SUNG = Object.freeze({ town: { as: 'match_c' }, town_b: { as: 'match_c' }, yard: { as: 'match_c', song: 'town' }, yard_b: { as: 'match_c', song: 'town_b' } });
+export const SUNG = Object.freeze({ town: { as: 'match_c' }, town_b: { as: 'match_c' } });
 export const isMusic = (id) => !!id && (!!TRACKS[id] || !!SUNG[id]);
 isMusic.ids = MUSIC_IDS;
 
@@ -360,7 +359,10 @@ export function renderMusic(ac, out, id, { seconds = 4, intensity, tempo = 1, ur
 }
 
 // ── 스팅어 (FEEL_SPEC F-32) ────────────────────────────────────────────────────
-// 음악의 조성(지금 곡의 root · scale) 위에 얹는 .6–1.2초의 짧은 한 마디. notes = [칸(16분), 음계 칸, 길이(칸), 세기].
+// .6–1.2초의 짧은 한 마디. 경기에는 노래가 없어 늘 STING_KEY 의 조로, 노래가 흐르는 화면에서는 그 곡의 조성(root · scale)으로 난다. notes = [칸(16분), 음계 칸, 길이(칸), 세기].
+
+/** 경기의 스팅어의 조: 라장조. 경기 앞뒤에 듣는 메뉴 곡 · 승리의 곡과 같은 조다 */
+export const STING_KEY = Object.freeze({ root: 50, scale: 'gung' });
 
 export const STINGERS = Object.freeze({
   perfect: { inst: 'bell', oct: 2, gain: 1, notes: [[0, 0, 2, 1], [1, 2, 2, 0.9], [2, 4, 5, 1]], drum: null },                              // 퍼펙트 슛: 반짝 오르는 세 음
@@ -417,10 +419,10 @@ export class MusicPlayer {
     this._onEnd = null;
   }
 
-  /** 스팅어를 지금 곡의 조성으로 낸다 (out 이 없으면 음악 출력으로) → 끝 시각 | −1 */
+  /** 스팅어를 낸다: 흐르는 곡이 있으면 그 조성으로, 없으면(경기) STING_KEY 로. out 이 없으면 음악 출력으로 → 끝 시각 | −1 */
   stinger(kind, out, level = 1) {
-    const id = this.cur ? this.cur.id : this.want;
-    return renderStinger(this.ac, out || this.out, kind, id, this.ac.currentTime + 0.03, level, this.cur && this.cur.key);
+    const r = this.cur;
+    return renderStinger(this.ac, out || this.out, kind, r ? r.id : null, this.ac.currentTime + 0.03, level, r ? r.key : STING_KEY);
   }
 
   /** 한 번 도는 곡이 끝나면 부른다: fn(id, next) */
@@ -442,7 +444,7 @@ export class MusicPlayer {
     const g = ac.createGain();
     g.gain.value = 0.0001;
     g.gain.setTargetAtTime(TRACK_LEVEL, ac.currentTime, Math.max(0.01, fade / 3));
-    g.connect((this.side && this.side[id]) || this.out);          // side = 곡마다 다른 자리 (운동장의 스피커)
+    g.connect(this.out);
     const run = { id, sung: !!sung, from: sung ? from : 0, spec: TRACKS[sung ? sung.as : id], gain: g, n: 0, time: ac.currentTime + 0.06, cut: Infinity, stopping: false, stopAt: Infinity, src: null, endAt: Infinity };
     this.runs.push(run);
     this.cur = run;
@@ -458,16 +460,17 @@ export class MusicPlayer {
     this.pump();
   }
 
-  stop(fade = 1) { this.want = null; this._fadeOut(fade); this.cur = null; }
+  /** 모두 멈춘다: 이미 잦아들던 곡도 fade 초 안에 */
+  stop(fade = 1) { this.want = null; this._fadeOut(fade, true); this.cur = null; }
 
   setIntensity(x) { this.intensity = Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : null; }
   setUrgency(x) { this.urgency = Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0; }
   setTempo(mul) { this.tempoTarget = Number.isFinite(mul) ? Math.max(0.5, Math.min(1.5, mul)) : 1; }
 
-  _fadeOut(fade) {
+  _fadeOut(fade, all = false) {
     const now = this.ac.currentTime;
     for (const r of this.runs) {
-      if (r.stopping) continue;
+      if (r.stopping && !(all && r.stopAt > now + fade)) continue;
       r.stopping = true;
       r.stopAt = now + Math.max(0.05, fade);
       r.gain.gain.setTargetAtTime(0.0001, now, Math.max(0.01, fade / 3));

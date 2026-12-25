@@ -3,7 +3,7 @@
 // 음량은 audio 의 버스(mixer), 시점 · 카메라 거리는 camera, 그래픽은 stage, 터치 버튼은 touch 가 듣는다.
 // 줄은 묶음 다섯(조작 · 화면 · 소리 · 경기 · 저장)의 이름표로 나눈다: Q · E, LB · RB, 누르기, 옆으로 밀기. 다섯 이하의 값은 다 펼친 칸, 퍼센트는 화살표.
 // 고른 줄의 한 줄 설명은 왼쪽 아래에 나온다 — 조작 방식의 설명은 지금 손에 쥔 것(키보드 · 패드 · 터치)의 단추로 말한다(root 의 data-dev).
-// "조작법 보기" 는 조작 묶음의, "게임 정보" 는 화면 묶음의 마지막 줄이다: 그 화면을 열고 돌아오면 다시 그 줄로. → 'back'
+// "조작법 보기" 는 조작 묶음의, "게임 정보" 는 화면 묶음의 마지막 줄이다: 그 화면을 열고 돌아오면 다시 그 줄로. → 'back' | { to: 'career' }(저장을 불러왔다)
 
 import { t, addText } from '../text.js';
 import { SCHEMES } from '../../core/input.js';
@@ -101,7 +101,9 @@ export default async function settings(ui, params = {}) {
   for (;;) {
     let saves = groups[tab][0] === 'save' ? await openSaves(ui) : null;
     const v = await screen(ui, params, { groups, tab, focusKey, saves, onTab: (i) => { tab = i; }, onSaves: (s) => { saves = s; } });
-    if (saves && !LINKS[v] && await saves.open(v)) { focusKey = v; continue; }
+    const r = saves && !LINKS[v] ? await saves.open(v) : null;
+    if (r && r.to) return r;                                       // 불러왔다: 그 선수가 있는 곳으로
+    if (r) { focusKey = v; continue; }
     if (!LINKS[v]) return 'back';
     focusKey = v;
     await ui.show(v, params.overlay ? { overlay: true, silent: params.silent } : {});

@@ -7,9 +7,9 @@
 
 import { hashSeed } from './rng.js';
 
-/** 정해진 문서 id (13.1). 칸마다의 백업 'career.N.bak' 은 목록에 넣지 않는다 */
+/** 정해진 문서 id (13.1). 칸마다의 백업 'career.N.bak' 과 불러오기 전의 선수 'career.N.old' 는 목록에 넣지 않는다 */
 export const DOC_IDS = Object.freeze(['profile', 'career.1', 'career.2', 'career.3', 'league', 'cup', 'worldcup', 'edit']);
-const DOC_ID = /^(profile|league|cup|worldcup|edit|career\.[123](\.bak)?)$/;
+const DOC_ID = /^(profile|league|cup|worldcup|edit|career\.[123](\.bak|\.old)?)$/;
 const CODE_HEAD = 'HK1';
 const CODE = /^HK1\.([a-z0-9.]+)\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/;
 const ENVELOPE = ['rev', 'updatedAt', 'sum'];

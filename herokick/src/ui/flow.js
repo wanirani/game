@@ -258,8 +258,8 @@ export async function runFlow(ui, start = 'title') {
       if (intent) return withReplay(ui, intent);
       next = 'menu';
     } else if (next === 'settings' || next === 'help') {
-      await ui.show(next);
-      next = 'menu';
+      const r = await ui.show(next);
+      next = (r && r.to) || 'menu';                                        // 설정에서 저장을 불러왔으면 도전 모드의 칸 화면으로
     } else if (next === 'menu') {
       next = await ui.show('menu', { focus: last });
       if (!next) { next = 'menu'; await new Promise((r) => setTimeout(r, 60)); }      // 고르지 않고 닫혔다(다른 장면이 화면을 걷어 갔다): 쉬지 않고 되묻으면 쪽이 멎는다

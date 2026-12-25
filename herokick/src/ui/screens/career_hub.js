@@ -1,7 +1,7 @@
 // src/ui/screens/career_hub.js — 도전 모드 허브의 '운동장' 탭과 도전 모드 설정 (docs/CAREER_SPEC.md 14장). 담당 ui.
 // 스페셜 미션이 걸린 경기면 금색 띠와 일정의 금색 칸이 먼저 알린다.
 // 뒤 그림이 우리 동네 운동장이고 리그가 오르면 자란다. 왼쪽에 다음 상대가 가장 크고, 가운데 내 유니폼, 오른쪽에 순위표. 들어오자마자 결정 한 번이면 경기 전 화면이다.
-// params = { state, memory(저장되지 않는 곳) } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'style' | 'options' | 'news' | 'back'
+// params = { state, memory(저장되지 않는 곳) } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'style' | 'options' | 'news' | 'keep'(저장하기) | 'back'
 
 import { t } from '../text.js';
 import { el, num, careerBar, leagueTable, shirtOf, groundOf, tint, crest, clubName } from './career_parts.js';
@@ -56,7 +56,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
     build(s, kit) {
       kit.bg(groundOf(st.club.tier)).classList.add('cr-hub-bg');
       tint(s, me);
-      careerBar(kit, st, { tab: 'home', memory });
+      careerBar(kit, st, { tab: 'home', memory, keep: true });
       if (pre) kit.after(1200, () => ui.warmMatch({ tier: st.club.tier }));      // 여기서 쉬는 동안 다음 경기의 것을
 
       // 다음 상대

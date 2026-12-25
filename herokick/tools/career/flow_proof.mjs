@@ -1,5 +1,5 @@
 // tools/career/flow_proof.mjs — 도전 모드의 화면 흐름을 시험대(harness.html)에서 끝까지 밟는 증명. 담당 tools.
-//   node tools/career/flow_proof.mjs [묶음...] [--size 1280x720|844x390|1000x609|all] [--out docs/img/career] [--fail 폴더]
+//   node tools/career/flow_proof.mjs [묶음...] [--size 1280x720|844x390|1000x609|1000x755|all] [--out docs/img/career] [--fail 폴더]
 // 묶음 (저마다 1분 안팎. 이름 없이 부르면 shots 를 뺀 전부):
 //   keys    화면 글자판의 한글 조합 · 화면 문장에 글꼴에 없는 글자가 있는지 (브라우저 없음)
 //   start   빠른 시작: 타이틀에서 첫 킥오프까지 결정 10번 이하
@@ -12,7 +12,7 @@
 //   manual  직접 만들기 여섯 걸음을 키보드로 (이름을 적고, 몸 · 외형 · 포인트를 바꾼다)
 //   pad     패드 흉내로 시작부터 첫 경기 기록까지, 화면 글자판과 탭
 //   touch   손가락으로 시작부터 첫 경기 기록까지, 탭 · 쪽 · 선택지, 누르는 자리의 크기
-//   save    저장 칸: 코드로 내보내기 · 가져오기 · 덮어쓰기 · 비우기
+//   save    저장하기 · 불러오기: 저장 파일과 코드, 틀린 파일, 빈 칸 · 같은 선수 · 꽉 찬 칸, 되돌리기와 비우기
 //   tabs    선수 · 리그 · 선택지 · 외형 · 칸 비우기의 모든 갈래
 //   shots   열 화면을 두 크기로 찍는다 (JPEG)
 // 모든 묶음이 재는 것: 콘솔 오류 0, 못 찾은 파일 0, 화면을 벗어나거나 잘리거나 겹친 글 0, 굴러가는 화면 0, 글꼴에 없는 글자 0.
@@ -30,7 +30,7 @@ const opt = (name, def) => { const i = args.indexOf(name); return i < 0 ? def : 
 const sizeArg = opt('--size', 'all');
 const FAILDIR = opt('--fail', '');                    // 막히면 그때의 화면을 이 폴더에 남긴다
 const OUT = path.resolve(ROOT, opt('--out', 'docs/img/career'));
-const SIZES = { '1280x720': [1280, 720], '844x390': [844, 390], '1000x609': [1000, 609] };      // 1000x609 = 소유자의 접는 태블릿
+const SIZES = { '1280x720': [1280, 720], '844x390': [844, 390], '1000x609': [1000, 609], '1000x755': [1000, 755] };      // 1000x609 · 1000x755 = 소유자의 접는 태블릿(접은 화면 · 펼친 화면)
 const sizes = sizeArg === 'all' ? Object.keys(SIZES) : [sizeArg];
 const ALL = ['keys', 'start', 'season', 'points', 'names', 'lost', 'reopen', 'auto', 'manual', 'pad', 'touch', 'tabs', 'save'];
 const want = args.length ? args : ALL;
@@ -127,7 +127,7 @@ function auditPage() {
     }
     texts.push({ s, p, r });
   }
-  for (const i of root.querySelectorAll('input')) { add(getComputedStyle(i).fontFamily.split(',')[0].replace(/["']/g, ''), i.value); if (i.scrollWidth > i.clientWidth + 2) bad.push(`적는 칸이 넘침 "${i.value}"`); }
+  for (const i of root.querySelectorAll('input:not([type=file])')) { add(getComputedStyle(i).fontFamily.split(',')[0].replace(/["']/g, ''), i.value); if (i.scrollWidth > i.clientWidth + 2) bad.push(`적는 칸이 넘침 "${i.value}"`); }
   if (!tilted) for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
     const a = texts[i], b = texts[j];
     if (a.p === b.p || a.p.contains(b.p) || b.p.contains(a.p)) continue;
@@ -454,7 +454,7 @@ const PARTS = {
     await r.page(); await enter(); await r.look('slots.bad');
     const bad = await r.text(); await r.key('Enter'); await r.until('career_ask', 400); await r.look('ask.bad');
     const rows = await r.pg.evaluate(() => window.__cr.ui.cur.items.map((x) => x.key));
-    ok(`${r.tag}: 못 읽는 칸은 비어 보이지 않고 코드로 가져오기를 준다`, !/^\s*$/.test(bad) && rows.includes('in'), `${keys.join(' ')} / ${rows.join(' ')}`);
+    ok(`${r.tag}: 못 읽는 칸은 비어 보이지 않고 불러오기를 준다`, !/^\s*$/.test(bad) && rows.includes('in'), `${keys.join(' ')} / ${rows.join(' ')}`);
     await r.pg.evaluate(() => { window.__cr.errors.length = 0; }); r.bad = r.bad.filter((x) => !/콘솔 warning: \[hk/.test(x));      // 깨진 저장을 알리는 줄은 나와야 맞다
     await r.done();
   },
@@ -619,31 +619,67 @@ const PARTS = {
     await r.done();
   },
 
-  /** 저장 칸: 내보낸 코드를 다른 칸에 넣고, 틀린 코드는 막고, 덮어쓰기와 비우기는 먼저 묻는다 */
+  /** 저장하기로 받은 파일과 코드를 다시 불러온다. 틀린 것은 막고, 있던 선수는 말없이 바뀌지 않고, 바뀐 것은 되돌릴 수 있다 */
   async save(size) {
+    const C = await load('src/core/store_code.js'), F = await load('src/core/store_file.js');
     const r = await Rig.open('save', { size });
     const slots = () => r.pg.evaluate(() => window.__cr.slots());
+    const say = (sel) => r.pg.evaluate((q) => window.__cr.ui.cur.el.querySelector(q).textContent, sel);
     const paste = (text) => r.pg.evaluate((x) => { const b = window.__cr.ui.cur.el.querySelector('.cr-code'); b.value = x; b.dispatchEvent(new Event('input')); }, text);
-    const pick = async (key, name) => { await r.focus(key); await r.key('Enter'); await r.until(name, 250); };
+    const pick = async (key, name) => { await r.focus(key); await r.key('Enter'); await r.until(name, 350); };
+    /** '파일 고르기' 에서 결정을 누르고, 뜬 파일 창에 이 글을 준다 */
+    const give = async (text) => {
+      const wait = r.pg.waitForEvent('filechooser', { timeout: 5000 });
+      await r.focus('file'); await r.key('Enter');
+      await (await wait).setFiles({ name: '풍운축구_저장.txt', mimeType: 'text/plain', buffer: Buffer.from(text, 'utf8') });
+    };
+    const file = (...list) => F.packSave(['풍운축구 저장 파일입니다.'], list.map(([n, d]) => C.encodeText('career.' + n, C.seal('career.' + n, d, 1, 3, Math.floor(Date.now() / 1000)))));
     await quick(r);
-    await r.key('Escape'); await r.until('career_hub'); await r.key('Escape'); await r.until('career_slots');
-    await r.key('Tab'); await r.until('career_ask'); await pick('out', 'career_code'); await r.look('code');
-    const code = await r.pg.evaluate(() => window.__cr.ui.cur.el.querySelector('.cr-code').value);
-    ok(`${r.tag}: 코드로 내보낸다`, /^HK/i.test(code) && code.length > 500, `${code.length}자`);
-    await r.key('Escape'); await r.until('career_ask'); await r.key('Escape'); await r.until('career_slots', 300);
-    await r.focus('s2'); await r.key('Tab'); await r.until('career_ask'); await r.look('slot.empty'); await pick('in', 'career_paste'); await r.look('paste');
-    await paste('아무 글'); await r.focus('go'); await r.key('Enter'); await r.wait(200); await r.look('paste.bad');
-    const e1 = await r.pg.evaluate(() => window.__cr.ui.cur.el.querySelector('.cr-code-err').textContent);
-    await paste(code.slice(0, -40)); await r.key('Enter'); await r.wait(200);
-    const e2 = await r.pg.evaluate(() => window.__cr.ui.cur.el.querySelector('.cr-code-err').textContent);
-    ok(`${r.tag}: 틀린 코드와 잘린 코드를 막는다`, !!e1 && !!e2 && e1 !== e2 && !(await slots())[2], `${e1} / ${e2}`);
-    await paste(code); await r.key('Enter'); await r.until('career_slots', 500); await r.look('slots.two');
-    const s = await slots();
-    ok(`${r.tag}: 가져온 선수가 둘째 칸에 있다`, !!s[2] && s[2].name === s[1].name && s[2].club === s[1].club, `${s[2] && s[2].name} ${s[2] && s[2].club}`);
-    await r.focus('s2'); await r.key('Tab'); await r.until('career_ask'); await pick('in', 'career_paste'); await paste(code); await r.focus('go'); await r.key('Enter'); await r.until('confirm', 300); await r.look('over'); await r.key('Enter'); await r.until('career_ask', 250);
-    ok(`${r.tag}: 차 있는 칸은 먼저 묻는다`, (await slots())[2].rev === s[2].rev, `rev ${s[2].rev}`);
-    await pick('clear', 'confirm'); await r.key('ArrowRight'); await r.key('ArrowDown'); await r.key('Enter'); await r.until('career_slots', 300);
-    ok(`${r.tag}: 비운 칸만 비었다`, !(await slots())[2] && !!(await slots())[1]);
+    await r.key('Escape'); await r.until('career_hub');
+    ok(`${r.tag}: 운동장에 저장하기가 보인다`, (await r.text()).includes('저장하기'));
+    await pick('keep', 'career_keep'); await r.wait(500); await r.look('keep');
+    const got = r.pg.waitForEvent('download', { timeout: 5000 });
+    await r.key('Enter');
+    const dl = await got, text = fs.readFileSync(await dl.path(), 'utf8');
+    await r.wait(200); await r.look('keep.sent');
+    const mine = F.readSave(text);
+    ok(`${r.tag}: 저장 파일을 받는다`, text.startsWith('풍운축구 저장 파일입니다.') && mine.ok && !mine.lost && mine.careers.length === 1 && !!mine.docs.profile, `${dl.suggestedFilename()} ${text.length}자`);
+    await pick('copy', 'career_code'); await r.look('code');
+    ok(`${r.tag}: 코드로 복사하는 글은 파일과 같다`, (await r.pg.evaluate(() => window.__cr.ui.cur.el.querySelector('.cr-code').value)) === text);
+    await r.key('Escape'); await r.until('career_keep'); await r.key('Escape'); await r.until('career_hub'); await r.key('Escape'); await r.until('career_slots');
+    // 틀린 것은 막고 아무것도 바꾸지 않는다
+    const s0 = JSON.stringify(await slots()), me = mine.careers[0].doc, errs = [];
+    await pick('load', 'career_load'); await r.look('load');
+    for (const x of ['', '아무 글', text.slice(0, 300), text.replaceAll('HK1.', 'HK2.')]) { await give(x); await r.wait(250); errs.push(await say('.cr-load-say')); await r.look('load.bad' + errs.length); }
+    ok(`${r.tag}: 빈 파일 · 남의 파일 · 잘린 파일 · 더 새 판의 파일을 저마다 다른 말로 막는다`, new Set(errs).size === 4 && errs.every(Boolean) && JSON.stringify(await slots()) === s0, errs.join(' / '));
+    await pick('paste', 'career_paste'); await r.look('paste');
+    await paste('아무 글'); await r.focus('go'); await r.key('Enter'); await r.wait(200); const e1 = await say('.cr-code-err'); await r.look('paste.bad');
+    await paste(text.slice(0, 300)); await r.key('Enter'); await r.wait(200); const e2 = await say('.cr-code-err');
+    ok(`${r.tag}: 틀린 코드와 잘린 코드를 막는다`, !!e1 && !!e2 && e1 !== e2, `${e1} / ${e2}`);
+    // 같은 것을 그대로 붙이면 바뀌지 않는다
+    await paste(text); await r.key('Enter'); await r.until('career_place'); await r.look('place.equal'); await r.key('Escape'); await r.until('career_load');
+    ok(`${r.tag}: 뒤로 가면 파일을 다시 고를 수 있다`, JSON.stringify(await slots()) === s0);
+    // 다른 선수는 빈 칸에, 같은 선수는 나란히 놓고 더 나아간 쪽을
+    const other = (k, name) => ({ ...structuredClone(me), seed: 777000 + k, me: { ...me.me, name } }), more = structuredClone(me); more.playMin += 40;
+    await give(file([1, more], [2, other(2, '박도윤')])); await r.until('career_place'); await r.look('place.two');
+    ok(`${r.tag}: 같은 선수는 나란히 보이고 더 나아간 쪽이 골라져 있다`, (await say('.cr-in-c.k2-on')).includes('더 많이 진행한 기록'));
+    await r.key('Enter'); await r.until('career_slots', 600); await r.look('slots.two');
+    let s = await slots();
+    ok(`${r.tag}: 저마다 제 칸에 들어가고 그 선수에 서 있다`, s[2] && s[2].name === '박도윤' && Math.round(s[1].playMin) === Math.round(more.playMin) && (await r.focused()) === 's1', `${s[1].playMin}분, ${s[2] && s[2].name}`);
+    await r.key('Tab'); await r.until('career_ask'); await r.look('care.undo');
+    await pick('undo', 'confirm'); await r.look('undo'); await r.key('ArrowRight'); await r.key('ArrowDown'); await r.key('Enter'); await r.until('career_slots', 500);
+    s = await slots();
+    ok(`${r.tag}: 불러오기 전으로 되돌린다`, Math.round(s[1].playMin) === Math.round(me.playMin) && s[2].name === '박도윤');
+    // 꽉 차면 칸을 고르게 하고, 고르기 전에는 아무것도 하지 않는다
+    await pick('load', 'career_load'); await give(file([1, other(3, '이서준')])); await r.until('career_place'); await r.key('Enter'); await r.until('career_slots', 500);
+    await pick('load', 'career_load'); await give(file([1, other(4, '최지호')])); await r.until('career_place'); await r.look('place.full');
+    const label = await say('.k2-act, .cr-btn-main');
+    await r.focus('p0.swap3'); await r.wait(120); await r.look('place.swap'); await r.focus('go'); await r.key('Enter'); await r.until('career_slots', 500);
+    s = await slots();
+    ok(`${r.tag}: 빈 칸이 없으면 고른 칸과만 바꾼다`, !label.includes('불러오기') && s[3].name === '최지호' && s[2].name === '박도윤' && s[1].name === me.me.name, `고르기 전의 단추 ${label}`);
+    await r.key('Tab'); await r.until('career_ask'); await pick('clear', 'confirm'); await r.look('clear'); await r.key('ArrowRight'); await r.key('ArrowDown'); await r.key('Enter'); await r.until('career_slots', 300);
+    s = await slots();
+    ok(`${r.tag}: 비운 칸만 비었다`, !s[3] && !!s[2] && !!s[1]);
     await r.done();
   },
 

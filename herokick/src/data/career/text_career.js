@@ -157,7 +157,7 @@ export const TEXT_LOOK = {
   'career.look.wdl': '{w}승 {d}무 {l}패', 'career.look.opts': '설정', 'career.look.news': '지난 기사', 'career.look.mine': '내 기록',
   'career.look.rec.FW': '{m}경기 {g}골 도움 {a}개', 'career.look.rec.MF': '{m}경기 {g}골 도움 {a}개', 'career.look.rec.DF': '{m}경기 공 뺏기 {st}번 도움 {a}개', 'career.look.rec.GK': '{m}경기 선방 {sv}번 패스 {p}번',
   'career.look.rate': '평점 {n}', 'career.look.rec.none': '아직 뛴 경기가 없습니다', 'career.look.role': '{role}, 종합 {n}', 'career.look.final': '최종',
-  'career.look.out.d': '다른 기기에서 이어 할 때 씁니다', 'career.look.in.d': '다른 기기에서 복사한 코드를 넣습니다', 'career.look.over.d': '지금 선수 위에 덮어씁니다', 'career.look.clear.d': '이 칸의 선수를 지웁니다',
+  'career.look.clear.d': '이 칸의 선수를 지웁니다',
   'career.look.copied': '복사했습니다',
   'career.look.later': '준비 중', 'career.look.ovr': '종합', 'career.look.rating': '평점', 'career.look.total': '통산', 'career.look.auto': '추천대로', 'career.look.train': '특별 훈련', 'career.look.done': '마쳤습니다',
   'career.look.coin': '{n} 코인', 'career.look.tag': '이름표', 'career.look.reset': '되돌려받기', 'career.look.free': '무료',
