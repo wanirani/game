@@ -651,7 +651,7 @@ roomBeat('chain_room', '사슬에 묶인 대장장이 (ev6_chain_talk)', 1400, 1
 add('chain', '세 번 내리치고, 붙잡고, 놓는다 (ev6_chain, ev6_let_go)', async () => {
   if (await has('ev6_let_go')) return { ok: true };   // (the way to the room was walked with the whip in his hand: strokes and hold were over before)
   let used = 0; await ev(() => { const B = window.__bot; B.opt.giveUp = 1e9; B.skipMap = {}; });
-  while (used < 21600 * KB && !(await ev(() => window.__v2.scene.host.st.running === 'ev6_chain'))) { const q = await ev(() => window.__ca.group('chain_waves')); await ev((p) => window.__ca.route([p]), q.best ? [q.best[0], q.best[1]] : [1500, 1930]); const s = await run(60, true); used += Math.max(1, s.i); }
+  while (used < 21600 * KB && !(await ev(() => window.__v2.scene.host.st.running === 'ev6_chain'))) { const q = await ev(() => window.__ca.group('chain_waves')), up = await ev(() => window.__v2.scene.sim.hero.y > 100); if (!up || !(await ev(() => window.__ca.plan(1500, 1930, 60)))) await ev((p) => window.__ca.route([p]), !up && q.best ? [q.best[0], q.best[1]] : [1500, 1930]); const s = await run(up ? 200 : 60, true); used += Math.max(1, s.i); }   // (fallen in the waves he gets up at the candle of the upper floor: the way down by the stair, as at first)
   await ev(() => { window.__bot.opt.giveUp = 1500; }); const r = await ev(() => window.__ca.holdOn(3600)); note('the hold: ' + JSON.stringify(r)); await settle(9000);
   return { ok: await has('ev6_let_go'), why: 'ev6_let_go did not run after ' + used + ' ticks: ' + JSON.stringify(r) };
 });
