@@ -4,6 +4,7 @@
 // Cost rules: every static piece is baked once into an offscreen canvas (re-baked only when the scale, the text size or
 // a string changes) and blitted with drawImage; text is never laid out per frame; nothing is allocated per frame.
 import { sprite, spriteUp, spriteAspect, glassPanel, gem, plate, bakeText, fitText, makeCanvas, measure, wrapLines, chamfer, clamp, TAU, COL, FONTS, atlas, onAtlas } from './draw.js';
+import { halfSun } from './wheel.js';
 import { bakeIcon } from './icons.js';   // SCREENS: the draught beside the candles, the guide candle's line
 /** where a thing stands in the picture, `a` of the way between two ticks (a jump of more than 250 px is a move of place, not a motion) */
 const mid = (p, c, a) => p === undefined || p !== p || Math.abs(c - p) > 250 ? c : p + (c - p) * a;
@@ -456,7 +457,8 @@ export function createCanvasHud(game, opts = {}) {
       const r = ih * 0.36; c.lineWidth = px(1.6); c.strokeStyle = 'rgba(214,224,255,0.85)'; c.beginPath(); c.arc(ix, iy, r, 0, TAU); c.stroke(); c.fillStyle = 'rgba(214,224,255,0.9)';
       for (let i = 0; i < 4; i++) { const u = Math.cos(i * TAU / 4), v = Math.sin(i * TAU / 4), q = r + px(5.4), e = px(3); c.beginPath(); c.moveTo(ix + u * q, iy + v * q); c.lineTo(ix + u * (q - e) - v * e, iy + v * (q - e) + u * e); c.lineTo(ix + u * (q - e) + v * e, iy + v * (q - e) - u * e); c.closePath(); c.fill(); }
       const g = c.createRadialGradient(ix + r * 0.3, iy - r * 0.2, 0, ix + r * 0.42, iy, r * 0.62); g.addColorStop(0, '#ff9aa8'); g.addColorStop(1, '#a01c34'); c.fillStyle = g; c.beginPath(); c.arc(ix + r * 0.42, iy, r * 0.56, 0, TAU); c.fill(); c.lineWidth = px(1); c.strokeStyle = 'rgba(255,228,232,0.8)'; c.stroke();
-    } else if (mode === 'touch' && LESSON_ICON[LS.id] !== undefined) { const b = bakeIcon(LESSON_ICON[LS.id], ih * 0.94, L.s); c.drawImage(b.c, ix - b.w / 2, iy - b.w / 2, b.w, b.w); }   // PIECE 2: her buttons show her things
+    } else if (mode === 'touch' && LS.id === 'dawn_wall') halfSun(c, ix, iy, ih * 0.5);   // PIECE 4: the half sun of Bran's great blow, as on its button (shield_sun is the picture of his 「버팀」)
+    else if (mode === 'touch' && LESSON_ICON[LS.id] !== undefined) { const b = bakeIcon(LESSON_ICON[LS.id], ih * 0.94, L.s); c.drawImage(b.c, ix - b.w / 2, iy - b.w / 2, b.w, b.w); }   // PIECE 2: her buttons show her things
     else if (mode === 'touch' || !LS.action) sprite(c, LESSON_GUARD[LS.id] === 1 ? 'guard' : LS.action ? PROMPT_ICON[LS.action] ?? 'interact' : LESSON_SPRITE[LS.id] ?? 'bell', ix, iy, ih, ih);
     else {
       const name = keyName(LS.action, mode), ks = Math.max(10, ts), kw = Math.max(px(26), measure(name, ks, 800) + 10);

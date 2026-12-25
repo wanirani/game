@@ -41,7 +41,7 @@ export const TEXT = {
   },
 
   // ULT: the great blow - its name in the picture as it begins, the notice when the moon is not full yet
-  ult: { name: '만월의 종', need: '적을 때리면 달이 차고, 가득 차면 쓸 수 있습니다.' },
+  ult: { name: '만월의 종', need: '적을 때리면 달이 차고, 가득 차면 쓸 수 있습니다.', rays: '막으면 빛살이 모이고, 다섯이면 쓸 수 있습니다.' },   // (rays: Bran's. A toast is one line and is cut: no longer than the first)
 
   // death and retry (banner kind 'dead'); the spoken retry lines are DIALOGS['retry.*']
   death: { title: '촛불이 꺼졌다', sub: '종이 울린다. 다시 일어선다', retry: '화면을 누르면 촛불 앞에서 다시 일어섭니다.' },

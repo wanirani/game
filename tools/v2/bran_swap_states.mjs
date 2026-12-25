@@ -1,5 +1,5 @@
 // BRAN PLAYED (PIECE 4, ROUND 4): who stands there across the swap, a save, a load, a fall, a closed app - in the corridor and in the captain's third part. The game with ?branplay=1, its story on.
-//   node tools/v2/bran_swap_states.mjs [--out dir] [--only corridor|captain|cut]      Not honest play: the tool sets him down, sends the two brothers by their flags and lets him fall by the rules' own _die.
+//   node tools/v2/bran_swap_states.mjs [--out dir] [--only corridor|strip|captain|cut]      Not honest play: the tool sets him down, sends the two brothers by their flags and lets him fall by the rules' own _die.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import { start } from '../serve.mjs';
@@ -46,6 +46,14 @@ if (!ONLY || ONLY === 'corridor') {
   await do_('put', [2470, 1000]); await page.evaluate(() => { const h = window.__v2.scene.sim.hero; h.x = 2300; }); await run(0.1); s = await st(); ok(s.x >= 2465, 'he does not walk away from the fire', J([s.x, s.z]));
   await do_('put', [2900, 2330]); t = await long(60, "sc.duo.go !== null"); ok(t >= 0, 'the fire is out: the veil', `after ${t.toFixed(1)} s`); for (let i = 0; i < 6; i++) { await run(0.1); await pic('swap2_' + i); } await run(0.8); await pic('swap2_end'); s = await st(); ok(s.who === 'kael' && s.saved === 'kael' && Array.isArray(s.bran) && !Array.isArray(s.kael) && s.moon === 2, 'he is the hunter again, Bran beside him, his own moon', J(s)); await once('the way back');
   q = await load(); ok(q.s.who === 'kael' && q.s.moon === 2, 'a load after it: the hunter', J(q.s));
+}
+if (!ONLY || ONLY === 'strip') {
+  console.log('── the last of the two goes home while Bran stands before the wheel already'); await open(fix('bran_loan_save.json')); await boot(); await long(20, 'S.idle()'); await do_('put', [2300, 1000]); await long(60, "sc.heroId === 'bran' && S.idle()");
+  await page.evaluate(() => { const s = window.__v2.scene; for (const e of s.sim.enemies) if (e.group === 'corridor_bones' || e.group === 'fire_bones') { e.dead = true; e.active = false; e.hp = 0; } s.host.api.setFlag?.('p4_loren_sent'); s.host.st.state.flags.p4_loren_sent = true; s._whens(); });
+  await do_('put', [2900, 2330]); await run(1.5); let s = await st(); ok(s.who === 'bran' && s.z > 2300 && s.z < 2400, 'one man is still there: the corridor goes on', J(s));
+  await page.evaluate(() => { const s = window.__v2.scene, m = s.sim.enemies.find((e) => e.brother === 'markus'), h = s.sim.hero; if (m) { m.active = true; m.x = h.x + 60; m.z = h.z + 20; m.y = m.gy = h.y; m.hp = 1; } });   // (he came after him: he has no leash)
+  await page.evaluate(() => window.__v2.scene.emit('play.relief', { id: 'markus' })); const t = await long(45, 'sc.duo.go !== null'), f = await page.evaluate(() => ({ out: !!window.__v2.scene.host.st.state.flags.p4_corridor_out, les: window.__v2.scene.host.les.on ? window.__v2.scene.host.les.id : null })); await run(1.5); s = await st();
+  ok(t >= 0 && f.out && s.who === 'kael', 'Markus goes home there: the corridor ends by itself', `after ${t.toFixed(1)} s ${J(f)} ${J(s)}`); ok(f.les !== 'dawn_wall', 'and nobody is told to put out a fire that is out');
 }
 if (!ONLY || ONLY === 'captain') {
   console.log('── the captain'); await open(fix('gareth_save.json')); await boot(); await long(20, 'S.idle()'); let s = await st(); ok(s.who === 'kael', 'the hunter goes in', J(s));

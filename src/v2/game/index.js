@@ -247,7 +247,7 @@ export default class V2Game extends Scene {
   /** the rules refused the skill or the bell (PLAY: event deny): one short notice */
   _deny(what, why) {
     if (this._offT > 0 || why === 'busy') return; this._offT = 1.5;
-    if (what === 'ult') { this._toast(this.host?.STORY.TEXT?.ult?.need ?? '달이 가득 차야 쓸 수 있습니다.', 'info'); return; }   // ULT
+    if (what === 'ult') { const T = this.host?.STORY.TEXT?.ult; this._toast(this.duo.kit.gauge === 'rays' ? T?.rays ?? '막으면 빛살이 모이고, 다섯이면 쓸 수 있습니다.' : T?.need ?? '달이 가득 차야 쓸 수 있습니다.', 'info'); return; }   // ULT · PIECE 4: Bran's gauge is his rays, his blows do not fill it
     if (why === 'room') { this._toast('브란이 설 자리가 없습니다.', 'info'); return; }   // PIECE 4: the called one finds no floor to land on
     const dark = why === 'reso' && !!this.sim.stands?.length && this.sim.lits.some((l) => !l.lit);   // (a room with something to light and a lantern stand: say where the fire is)
     this._toast(dark ? '울림이 모자랍니다. 등불대 곁에서는 울림이 줄지 않습니다.' : why === 'reso' ? '울림이 모자랍니다. 적을 때리면 다시 쌓입니다.' : why === 'cd' ? '아직 쓸 수 없습니다.' : '지금은 쓸 수 없습니다.', 'info');

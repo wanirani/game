@@ -500,7 +500,7 @@ export class StoryHost {
       hideActor(id, area) { sc.setActor(id, area ?? sc.area?.id, 'hide'); }, showActor(id, area) { sc.setActor(id, area ?? sc.area?.id, 'show'); },
       prompt(p) { if (!p) { H.les.on = false; sc.hud.lessonDone?.(H.les.id); } if (!p || !p.action) { H.pillOn = false; return; } H.pill.action = p.action; H.pill.label = p.label ?? ''; H.pill.icon = p.action === 'skill1' && p !== H.STORY.TEXT?.prompts?.hook ? 'call' : undefined; H.pillOn = true; H.pillT = 20; H.note('prompt', p.label, p.action); },
       objective(text, id) { H.objective = text || ''; if (text) H.note('objective', text); },
-      onFlag(name) { H.model.touch(); if (H.world.has(name)) H._worldChanged(name); sc.grown(); sc._whens(); },   // (SCREENS: a flag may list a blank or write the half of one)
+      onFlag(name) { H.model.touch(); if (H.world.has(name)) H._worldChanged(name); sc.grown(); sc._whens(); if (name === 'p4_loren_sent' || name === 'p4_markus_sent') sc.fired.delete('fire_end'); else if (name === 'p4_corridor_out') H.unteach('dawn_wall'); /* PIECE 4: the last of the two goes home while Bran stands before the wheel already: the end of the corridor asks once more */ },   // (SCREENS: a flag may list a blank or write the half of one)
       // SCREENS: the bag. A thing given -> the card 「<name>을 얻었습니다.」 with its picture (true = shown here: the runner adds no notice of its own); a thing taken ->
       // 「<gone> — <name>」 where ITEMS[id].gone says the player should notice (the bread eaten, the shard tied into the knot)
       onItem(id, count, change) {
